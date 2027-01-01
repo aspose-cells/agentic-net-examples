@@ -1,63 +1,102 @@
-// Title: Create a PivotTable with a custom Percent‑of‑Total calculated field using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add calculated field Percent of Total to PivotTable | how to display grand total percentage in a PivotTable with Aspose.Cells | set percentage number format for calculated pivot field in C# Aspose.Cells | refresh and calculate PivotTable after adding custom field using Aspose.Cells | create PivotTable from range and add custom formula Amount/GrandTotal in .NET
-// Tags: custom calculated field in Aspose.Cells PivotTable | percentage of total pivot field Aspose.Cells | pivot field number format percentage Aspose.Cells | refresh calculate pivot Aspose.Cells C# | create pivot table from worksheet range Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example creates a workbook, populates it with Category and Amount data, builds a PivotTable on that range, adds a custom calculated field named "Percent of Total" using the formula Amount/GrandTotal, formats the field as a percentage, refreshes and calculates the PivotTable, and saves the file as PivotWithPercentage.xlsx.
-class Program
+namespace AsposeCellsPivotExample
 {
-    static void Main()
+    class Program
     {
-        // --------------------------- 1. Create a workbook and fill it with sample data ---------------------------
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Header
-        cells["A1"].PutValue("Category");
-        cells["B1"].PutValue("Amount");
-
-        // Sample rows
-        string[] categories = { "A", "B", "A", "B", "C" };
-        double[] amounts = { 100, 200, 150, 250, 300 };
-
-        for (int i = 0; i < categories.Length; i++)
+        static void Main(string[] args)
         {
-            cells[i + 2, 0].PutValue(categories[i]);   // Column A (Category)
-            cells[i + 2, 1].PutValue(amounts[i]);     // Column B (Amount)
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // -------------------------------------------------
+                // 1. Populate sample data for the pivot table
+                // -------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[,] sampleData = new string[,]
+                {
+                    { "Electronics", "Laptop",   "1200" },
+                    { "Electronics", "Phone",    "800"  },
+                    { "Furniture",   "Chair",    "150"  },
+                    { "Furniture",   "Table",    "300"  },
+                    { "Electronics", "Tablet",   "600"  },
+                    { "Furniture",   "Sofa",     "700"  }
+                };
+
+                for (int row = 0; row < sampleData.GetLength(0); row++)
+                {
+                    for (int col = 0; col < sampleData.GetLength(1); col++)
+                    {
+                        cells[row + 2, col].PutValue(sampleData[row, col]);
+                    }
+                }
+
+                // -------------------------------------------------
+                // 2. Create a PivotTable based on the data range
+                // -------------------------------------------------
+                PivotTableCollection pivotTables = worksheet.PivotTables;
+
+                // Use the newer overload with options; it returns the created PivotTable directly
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior (equivalent to the obsolete overload)
+                    IsXlsClassic = true
+                };
+                // Destination cell E2 corresponds to row index 1, column index 4 (zero‑based)
+                PivotTable pivot = pivotTables.Add("=Sheet1!A1:C7", 1, 4, options);
+
+                // -------------------------------------------------
+                // 3. Add fields to the PivotTable
+                // -------------------------------------------------
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // -------------------------------------------------
+                // 4. Add a custom data field that shows % of total
+                // -------------------------------------------------
+                // The third argument indicates whether the calculated field should be added to the data area automatically.
+                pivot.AddCalculatedField("Sales % of Total", "Sales/GrandTotal", true);
+                // Ensure the calculated field is placed in the data area
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales % of Total");
+
+                // -------------------------------------------------
+                // 5. Refresh and calculate the PivotTable
+                // -------------------------------------------------
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // -------------------------------------------------
+                // 6. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "PivotWithPercentOfTotal.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Pivot table created successfully. File saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-
-        // --------------------------- 2. Create a PivotTable ----------------------------------------------------
-        PivotTableCollection pivotTables = sheet.PivotTables;
-        // Source range = A1:B6 (including header)
-        int pivotIndex = pivotTables.Add("=Sheet1!A1:B6", "D2", "SalesPivot");
-        PivotTable pivot = pivotTables[pivotIndex];
-
-        // Add Row field (Category) and Data field (Amount)
-        pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-        pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
-
-        // --------------------------- 3. Add a custom calculated field (Percent of Total) --------------------
-        // The formula uses the source field name "Amount" and the built‑in field "GrandTotal".
-        // Aspose.Cells expects the formula in the same syntax as Excel.
-        // Example formula: Amount/GrandTotal
-        pivot.AddCalculatedField("Percent of Total", "Amount/GrandTotal");
-
-        // The newly added calculated field appears as the last data field.
-        // Set its number format to Percentage (built‑in format index 10).
-        int calculatedFieldPosition = pivot.DataFields.Count - 1; // zero‑based index
-        pivot.DataFields[calculatedFieldPosition].Number = 10;   // 10 = Percentage format
-
-        // --------------------------- 4. Refresh and calculate the PivotTable ---------------------------------
-        pivot.RefreshData();
-        pivot.CalculateData();
-
-        // --------------------------- 5. Save the workbook ----------------------------------------------------
-        string outputPath = "PivotWithPercentage.xlsx";
-        workbook.Save(outputPath, SaveFormat.Xlsx);
-        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

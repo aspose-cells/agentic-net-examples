@@ -1,47 +1,66 @@
-// Title: C# example: attempt to edit a password‑protected worksheet with Aspose.Cells and capture the resulting CellsException
-// Common Searches: Aspose.Cells C# edit cell on password protected worksheet without providing password | how to catch CellsException when modifying a locked sheet using Aspose.Cells | record failure of unauthorized edit on a protected Excel worksheet with Aspose.Cells .NET | Aspose.Cells attempt to write to a protected sheet and detect error in C# | C# Aspose.Cells protect worksheet then test edit failure
-// Tags: Aspose.Cells worksheet protection C# | CellsException handling Aspose.Cells | modify protected Excel sheet without password | Aspose.Cells ProtectionType.All usage | unauthorized edit failure recording Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, protects the first worksheet with a password using sheet.Protect(ProtectionType.All, "pwd123", null), then tries to write to cell A1 without supplying the password. The operation throws a CellsException, which is caught and logged, demonstrating how to detect and record an unauthorized edit attempt on a protected worksheet before saving the file.
-class Program
+namespace AsposeCellsProtectedEditDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Path for the output workbook
+            const string outputPath = "ProtectedEditDemo.xlsx";
+
+            // 1. Create a new workbook and add some initial data
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DataSheet";
 
-            // Protect the worksheet with a password (oldPassword not required for new protection)
-            sheet.Protect(ProtectionType.All, "pwd123", null);
+            // Populate a few cells
+            sheet.Cells["A1"].PutValue("Original");
+            sheet.Cells["B1"].PutValue(123);
+            sheet.Cells["A2"].PutValue("Another");
+            sheet.Cells["B2"].PutValue(456);
 
-            // Attempt to edit a cell without providing the password
+            // 2. Protect the worksheet with a password
+            const string password = "SecretPwd";
+            sheet.Protect(ProtectionType.All, password, null);
+            Console.WriteLine($"Worksheet protected: {sheet.IsProtected}");
+
+            // 3. Attempt to edit a cell without unprotecting
             try
             {
-                // This operation should fail because the sheet is protected
-                sheet.Cells["A1"].PutValue("Attempted Edit");
-                Console.WriteLine("Edit succeeded unexpectedly.");
+                sheet.Cells["A1"].PutValue("AttemptedChange");
+                Console.WriteLine("Cell edit succeeded unexpectedly (worksheet protection may be ignored).");
             }
-            catch (CellsException ex)
+            catch (Exception ex)
             {
-                Console.WriteLine("Failed to edit protected worksheet: " + ex.Message);
+                Console.WriteLine($"Failed to edit cell without password: {ex.Message}");
             }
 
-            // Save the workbook
-            string outputPath = "ProtectedSheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An unexpected error occurred: " + ex.Message);
+            // 4. Attempt to unprotect the worksheet without providing a password
+            try
+            {
+                sheet.Unprotect(); // This should throw because a password is set
+                Console.WriteLine("Worksheet unprotected without password (unexpected).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error unprotecting without password: {ex.Message}");
+            }
+
+            // 5. Verify that the worksheet is still protected
+            Console.WriteLine($"Worksheet still protected after failed unprotect attempt: {sheet.IsProtected}");
+
+            // 6. Save the workbook (the protection state is preserved)
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,72 +1,70 @@
-// Title: Retrieve a shape's absolute position in points, convert to centimeters, and write coordinates to Excel cells using Aspose.Cells for .NET
-// Common Searches: how to get the X and Y position of a shape in an Excel worksheet with Aspose.Cells C# | convert shape.Left and shape.Top from points to centimeters in Aspose.Cells | store shape coordinates in cells A1 and B1 using Aspose.Cells for .NET | Aspose.Cells C# example for shape position conversion to metric units | calculate shape location in centimeters from points in an Excel file with Aspose.Cells
-// Tags: convert shape points to centimeters Aspose.Cells | write shape location to worksheet cells C# | retrieve shape left top values Aspose.Cells API | pixel to centimeter conversion using DPI reference | C# metric conversion of Excel shape location
+// Title: Retrieve a shape's absolute pixel position, convert it to centimeters, and write the results to Excel cells using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shape left and top offsets in pixels | convert shape pixel coordinates to centimeters with Aspose.Cells | write shape position measurements to worksheet cells using Aspose.Cells | C# Aspose.Cells pixel to cm conversion for shape placement | store shape offsets and converted values in Excel file with Aspose.Cells
+// Tags: shape absolute position Aspose.Cells | pixel to centimeter conversion Aspose.Cells | write shape measurements to Excel worksheet | retrieve shape offsets C# | convert shape coordinates from pixels to cm
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads (or creates) an Excel workbook, accesses the first worksheet, obtains the first shape, converts its Left and Top values from points to centimeters using a 96 dpi reference, writes the rounded X and Y values to cells A1 and B1, and saves the workbook.
-class ShapePositionToCentimeters
+namespace ShapePositionToCentimeters
 {
-    static void Main()
+    // The example creates a workbook, adds a rectangle shape, reads its LeftToCorner and TopToCorner pixel offsets, converts those offsets to centimeters using the 2.54 / 96 factor, writes both pixel and centimeter values into specific cells, and saves the file as ShapePositionConversion.xlsx.
+    class Program
     {
-        try
+        // Conversion factor: 1 pixel = 2.54 cm / 96 DPI
+        private const double PixelsToCentimeters = 2.54 / 96.0;
+
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load workbook if it exists; otherwise create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape to the worksheet.
+                // Parameters: upper left row, upper left column, upper left offset (pixels),
+                // width (pixels), height (pixels), placement type (0 = FreeFloating)
+                Shape shape = worksheet.Shapes.AddRectangle(2, 1, 0, 150, 100, 0);
+
+                // Optionally set explicit position values (pixels) for demonstration
+                shape.LeftToCorner = 120; // horizontal offset from left border
+                shape.TopToCorner = 80;   // vertical offset from top border
+
+                // Retrieve the absolute position in pixels
+                int leftPixels = shape.LeftToCorner;
+                int topPixels = shape.TopToCorner;
+
+                // Convert pixels to centimeters
+                double leftCm = Math.Round(leftPixels * PixelsToCentimeters, 2);
+                double topCm = Math.Round(topPixels * PixelsToCentimeters, 2);
+
+                // Store the conversion results in cells
+                // A1: "Left (cm)", B1: value
+                // A2: "Top (cm)",  B2: value
+                worksheet.Cells["A1"].PutValue("Left (cm)");
+                worksheet.Cells["B1"].PutValue(leftCm);
+                worksheet.Cells["A2"].PutValue("Top (cm)");
+                worksheet.Cells["B2"].PutValue(topCm);
+
+                // Also write the original pixel values for reference
+                worksheet.Cells["A4"].PutValue("Left (px)");
+                worksheet.Cells["B4"].PutValue(leftPixels);
+                worksheet.Cells["A5"].PutValue("Top (px)");
+                worksheet.Cells["B5"].PutValue(topPixels);
+
+                // Save the workbook
+                string outputPath = "ShapePositionConversion.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Shape position (pixels): Left={leftPixels}, Top={topPixels}");
+                Console.WriteLine($"Converted to centimeters: Left={leftCm} cm, Top={topCm} cm");
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one shape on the worksheet.
-            if (sheet.Shapes.Count == 0)
-            {
-                Console.WriteLine("No shapes found on the worksheet.");
-                workbook.Save(outputPath);
-                return;
-            }
-
-            // Get the first shape (adjust index as needed).
-            Shape shape = sheet.Shapes[0];
-
-            // Convert shape position from points to centimeters.
-            const double dpi = 96.0;
-            double pointsToPixels = dpi / 72.0;   // 1 point = 1/72 inch.
-            double pixelToCm = 2.54 / dpi;        // 1 pixel = 2.54 / 96 cm.
-
-            // Shape.Left and Shape.Top are measured in points.
-            double xPixels = shape.Left * pointsToPixels;
-            double yPixels = shape.Top * pointsToPixels;
-
-            double xCentimeters = xPixels * pixelToCm;
-            double yCentimeters = yPixels * pixelToCm;
-
-            // Write the converted values to cells A1 (X) and B1 (Y).
-            Cells cells = sheet.Cells;
-            cells["A1"].PutValue(Math.Round(xCentimeters, 4));
-            cells["B1"].PutValue(Math.Round(yCentimeters, 4));
-
-            // Save the workbook with the new data.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

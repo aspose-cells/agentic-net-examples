@@ -1,70 +1,101 @@
-// Title: Combine two Excel worksheets into one workbook while preserving cell styles using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge two workbooks keep original cell formatting | copy rows between worksheets without losing styles Aspose.Cells | how to combine Excel sheets preserving formatting with Aspose.Cells .NET | merge multiple Excel files while retaining cell styles using Aspose.Cells | preserve cell style when appending worksheets in Aspose.Cells C#
-// Tags: workbook merge preserving cell styles Aspose.Cells | copy rows retain formatting Aspose.Cells | combine worksheets without losing styles .NET | Excel file concatenation with formatting retention | cells.copyrows keep cell formatting C#
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads two source Excel workbooks, creates a new destination workbook, clears its default sheet, adds a "Combined" worksheet, and copies each row from the source worksheets to the destination using Cells.CopyRows, which retains values, formulas, and style settings. A blank row separates the sections, and the merged workbook is saved as Combined.xlsx with all original formatting intact.
-class Program
+namespace CombineWorkbooksPreserveFormatting
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string srcPath1 = "Source1.xlsx";
-            string srcPath2 = "Source2.xlsx";
+            // Paths to the source and destination workbooks.
+            // Adjust these paths as needed for your environment.
+            string sourcePath = "Source.xlsx";
+            string destinationPath = "Destination.xlsx";
+            string outputPath = "Combined.xlsx";
 
-            // Verify that source files exist before loading
-            if (!File.Exists(srcPath1))
-                throw new FileNotFoundException($"Source file not found: {srcPath1}");
-            if (!File.Exists(srcPath2))
-                throw new FileNotFoundException($"Source file not found: {srcPath2}");
-
-            // Load source workbooks (preserves all original formatting)
-            Workbook srcWb1 = new Workbook(srcPath1);
-            Workbook srcWb2 = new Workbook(srcPath2);
-
-            // Create a new workbook for the combined result
-            Workbook destWb = new Workbook();
-            // Remove the default sheet that Aspose.Cells creates
-            destWb.Worksheets.Clear();
-
-            // Add a worksheet that will hold the combined data
-            Worksheet destSheet = destWb.Worksheets.Add("Combined");
-
-            int destRow = 0; // tracks the next free row in the destination sheet
-
-            // Helper to copy all rows from a source worksheet to the destination,
-            // using CopyRows which retains cell values, formulas, and style settings.
-            void CopyWorksheetRows(Worksheet srcSheet)
+            // Verify that the input files exist.
+            if (!File.Exists(sourcePath))
             {
-                int maxRow = srcSheet.Cells.MaxDataRow;
-                for (int r = 0; r <= maxRow; r++)
-                {
-                    destSheet.Cells.CopyRows(srcSheet.Cells, r, destRow, 1);
-                    destRow++; // advance to the next free row in the destination
-                }
+                Console.WriteLine($"Error: Source file not found at '{sourcePath}'.");
+                return;
             }
 
-            // Copy the first worksheet's rows (preserving formatting)
-            CopyWorksheetRows(srcWb1.Worksheets[0]);
+            if (!File.Exists(destinationPath))
+            {
+                Console.WriteLine($"Error: Destination file not found at '{destinationPath}'.");
+                return;
+            }
 
-            // Optional: add a blank row between combined sections
-            destRow++;
+            try
+            {
+                // Load the source and destination workbooks.
+                Workbook sourceWb = new Workbook(sourcePath);
+                Workbook destWb = new Workbook(destinationPath);
 
-            // Copy the second worksheet's rows (preserving formatting)
-            CopyWorksheetRows(srcWb2.Worksheets[0]);
+                // Work with the first worksheet of each workbook.
+                Worksheet sourceWs = sourceWb.Worksheets[0];
+                Worksheet destWs = destWb.Worksheets[0];
 
-            // Save the combined workbook (original formatting remains intact)
-            string outputPath = "Combined.xlsx";
-            destWb.Save(outputPath);
-            Console.WriteLine($"Combined workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Determine the first empty row in the destination worksheet.
+                int destStartRow = destWs.Cells.MaxDataRow + 1;
+
+                // Get the used range of the source worksheet.
+                int sourceMaxRow = sourceWs.Cells.MaxDataRow;
+                int sourceMaxCol = sourceWs.Cells.MaxDataColumn;
+
+                // Copy values only (no style) from source to destination.
+                for (int srcRow = 0; srcRow <= sourceMaxRow; srcRow++)
+                {
+                    for (int srcCol = 0; srcCol <= sourceMaxCol; srcCol++)
+                    {
+                        Cell srcCell = sourceWs.Cells[srcRow, srcCol];
+
+                        // Skip cells that have no value and no formula to avoid overwriting formatting.
+                        if (srcCell.Value == null && string.IsNullOrEmpty(srcCell.Formula))
+                            continue;
+
+                        // Retrieve the raw value (not the formatted string).
+                        object value = srcCell.Value;
+
+                        // Destination cell coordinates.
+                        int destRow = destStartRow + srcRow;
+                        int destCol = srcCol;
+
+                        Cell destCell = destWs.Cells[destRow, destCol];
+
+                        // Preserve any existing style on the destination cell by NOT modifying it.
+                        // Only set the value.
+                        destCell.PutValue(value);
+                    }
+                }
+
+                // Preserve merged cells from the source worksheet.
+                // Use the recommended GetMergedAreas() method.
+                foreach (CellArea mergedArea in sourceWs.Cells.GetMergedAreas())
+                {
+                    // Translate the merged area to the destination coordinates.
+                    CellArea destArea = mergedArea;
+                    destArea.StartRow += destStartRow;
+                    destArea.EndRow += destStartRow;
+
+                    // Apply the merged region in the destination worksheet.
+                    destWs.Cells.Merge(
+                        destArea.StartRow,
+                        destArea.StartColumn,
+                        destArea.EndRow - destArea.StartRow + 1,
+                        destArea.EndColumn - destArea.StartColumn + 1);
+                }
+
+                // Save the combined workbook.
+                destWb.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Successfully combined workbooks. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the combine operation:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,69 +1,190 @@
-// Title: Replace INDIRECT formulas with direct references in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to replace Excel INDIRECT formulas with static cell references using Aspose.Cells | how to remove INDIRECT function from formulas in a .xlsx file with Aspose.Cells library | Aspose.Cells replace INDIRECT("A1") pattern with direct reference in C# | update Excel formulas for stability by eliminating INDIRECT via Aspose.Cells | programmatically convert INDIRECT formulas to direct references in C# workbook
-// Tags: Aspose.Cells formula transformation with regex | direct cell reference substitution C# | recalculate workbook after formula updates Aspose.Cells | Excel calculation stability improvement C# | eliminate INDIRECT usage Aspose.Cells
-
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The C# program loads an XLSX workbook with Aspose.Cells, scans every worksheet and cell for formulas containing the INDIRECT function, uses a case‑insensitive regular expression to replace INDIRECT("ref") patterns with the plain reference "ref", updates the cell formula when a change occurs, recalculates all formulas, and saves the modified workbook to a new file.
-class ReplaceIndirectFormulas
+class Program
 {
-    static void Main()
+    /// <summary>
+    /// Entry point. Expects two arguments:
+    /// 1. Input Excel file path (required)
+    /// 2. Output Excel file path (optional, defaults to "output.xlsx")
+    /// </summary>
+    static void Main(string[] args)
     {
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> [output.xlsx]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Loaded workbook \"{inputPath}\" with {workbook.Worksheets.Count} worksheet(s).");
 
-            // Regex to match INDIRECT functions with a quoted reference, e.g., INDIRECT("A1")
-            Regex indirectRegex = new Regex(@"INDIRECT\(\s*""([^""]+)""\s*\)", RegexOptions.IgnoreCase);
+            // Regular expression to locate INDIRECT calls (case‑insensitive)
+            // Captures the argument inside the parentheses.
+            Regex indirectRegex = new Regex(@"INDIRECT\s*\(\s*(?<arg>[^)]+)\s*\)", RegexOptions.IgnoreCase);
 
-            // Iterate through all worksheets
+            int totalReplacements = 0;
+
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all cells in the worksheet
-                foreach (Cell cell in sheet.Cells)
+                Cells cells = sheet.Cells;
+                // Iterate over all cells that contain formulas
+                foreach (Cell cell in cells)
                 {
-                    // Check if the cell contains a formula and the formula includes INDIRECT
-                    if (cell.IsFormula && cell.Formula.Contains("INDIRECT", StringComparison.OrdinalIgnoreCase))
+                    if (string.IsNullOrEmpty(cell.Formula))
+                        continue;
+
+                    string originalFormula = cell.Formula;
+                    if (!originalFormula.Contains("INDIRECT", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string newFormula = originalFormula;
+                    bool formulaChanged = false;
+
+                    // Find all INDIRECT occurrences in the formula
+                    MatchCollection matches = indirectRegex.Matches(originalFormula);
+                    foreach (Match match in matches)
                     {
-                        string originalFormula = cell.Formula;
+                        string argText = match.Groups["arg"].Value.Trim();
 
-                        // Replace each INDIRECT("ref") with the direct reference "ref"
-                        string updatedFormula = indirectRegex.Replace(originalFormula, "$1");
+                        // Determine the address that INDIRECT resolves to
+                        string resolvedAddress = ResolveIndirectArgument(argText, sheet, cells);
 
-                        // If a replacement was made, assign the new formula back to the cell
-                        if (!originalFormula.Equals(updatedFormula, StringComparison.Ordinal))
+                        if (string.IsNullOrEmpty(resolvedAddress))
                         {
-                            cell.Formula = updatedFormula;
+                            Console.WriteLine($"Warning: Could not resolve INDIRECT argument \"{argText}\" in cell {cell.Name} on sheet \"{sheet.Name}\". Leaving original formula.");
+                            continue;
                         }
+
+                        // Build replacement string (e.g., replace INDIRECT("A1") with A1)
+                        // If the resolved address contains spaces or special characters, wrap it in single quotes.
+                        string replacement = resolvedAddress.Contains(" ") ? $"'{resolvedAddress}'" : resolvedAddress;
+
+                        // Replace only the current match (use index/length to avoid affecting other matches)
+                        int start = match.Index;
+                        int length = match.Length;
+                        newFormula = newFormula.Remove(start, length).Insert(start, replacement);
+
+                        // Since we modified the formula, break to re‑evaluate matches on the new formula
+                        formulaChanged = true;
+                        break;
+                    }
+
+                    if (formulaChanged && newFormula != originalFormula)
+                    {
+                        Console.WriteLine($"Replacing formula in {sheet.Name}!{cell.Name}:");
+                        Console.WriteLine($"  Old: {originalFormula}");
+                        Console.WriteLine($"  New: {newFormula}");
+                        cell.Formula = newFormula;
+                        totalReplacements++;
                     }
                 }
             }
 
-            // Recalculate all formulas after modifications
-            workbook.CalculateFormula();
+            // Recalculate all formulas after replacements
+            try
+            {
+                workbook.CalculateFormula(new CalculationOptions());
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Warning: Formula recalculation failed – {calcEx.Message}");
+            }
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. {totalReplacements} formula(s) updated.");
+                Console.WriteLine($"Saved modified workbook to \"{outputPath}\".");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Resolves the argument passed to INDIRECT and returns a cell address string.
+    /// Handles three common patterns:
+    /// 1. Quoted literal address, e.g. "A1" or "Sheet1!B2"
+    /// 2. Reference to another cell that contains the address as text, e.g. A1
+    /// 3. Simple concatenations using & (e.g., "A"&B1) – evaluated via Aspose.Cells calculation engine.
+    /// Returns null if the address cannot be determined.
+    /// </summary>
+    private static string ResolveIndirectArgument(string arg, Worksheet currentSheet, Cells currentCells)
+    {
+        // Trim surrounding whitespace
+        arg = arg.Trim();
+
+        // Case 1: Argument is a quoted string literal
+        if ((arg.StartsWith("\"") && arg.EndsWith("\"")) || (arg.StartsWith("'") && arg.EndsWith("'")))
+        {
+            // Remove the surrounding quotes
+            return arg.Substring(1, arg.Length - 2);
+        }
+
+        // Case 2: Argument is a direct cell reference (e.g., A1 or Sheet1!A1)
+        try
+        {
+            if (arg.Contains("!"))
+            {
+                // Split sheet name and cell reference
+                string[] parts = arg.Split('!');
+                string sheetName = parts[0].Trim('\'');
+                string cellRef = parts[1];
+
+                Worksheet targetSheet = currentSheet.Workbook.Worksheets[sheetName];
+                if (targetSheet != null)
+                {
+                    Cell refCell = targetSheet.Cells[cellRef];
+                    if (refCell != null && refCell.Type == CellValueType.IsString)
+                        return refCell.StringValue;
+                }
+            }
+            else
+            {
+                Cell refCell = currentCells[arg];
+                if (refCell != null && refCell.Type == CellValueType.IsString)
+                    return refCell.StringValue;
+            }
+        }
+        catch
+        {
+            // Ignored – fall through to next case
+        }
+
+        // Case 3: Complex expression (e.g., "A"&B1). Evaluate using the worksheet calculation engine.
+        try
+        {
+            string expr = arg.StartsWith("=") ? arg.Substring(1) : arg;
+            string formula = "=" + expr;
+            object result = currentSheet.CalculateFormula(formula, new CalculationOptions());
+            return result?.ToString();
+        }
+        catch
+        {
+            // If evaluation fails, return null.
+            return null;
         }
     }
 }

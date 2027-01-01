@@ -1,90 +1,81 @@
-// Title: Add exception handling for leader line settings on unsupported chart types using Aspose.Cells for .NET (C#)
-// Common Searches: how to safely enable leader lines on a pie chart with Aspose.Cells C# | catch exception when setting ShowLeaderLines property in Aspose.Cells chart | check if chart type supports leader lines before applying in Aspose.Cells | Aspose.Cells C# enable leader lines only for compatible chart types | handle missing ShowLeaderLines property in older Aspose.Cells versions | error handling for chart property reflection Aspose.Cells .NET
-// Tags: chart property reflection detection Aspose.Cells | leader lines support detection Aspose.Cells | pie chart leader lines Aspose.Cells | conditional chart feature enablement .NET | workbook save exception Aspose.Cells
+// Title: How to add error handling for leader lines on unsupported chart types with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells catch exception when setting HasLeaderLines on a chart | how to safely enable leader lines for chart series using Aspose.Cells | Aspose.Cells example for handling unsupported chart types with leader lines | try‑catch leader line property in Aspose.Cells chart C# code | detect chart types that support leader lines before applying them in Aspose.Cells
+// Tags: Aspose.Cells chart series leader lines exception handling | C# try‑catch for chart leader lines Aspose.Cells | validate chart type before applying leader lines Aspose.Cells | leader line styling with Aspose.Cells C# | handling unsupported chart types Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
+using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example creates a workbook, adds a pie chart, and uses reflection with try‑catch blocks to set category data and enable leader lines only when the ShowLeaderLines property exists, logging warnings or errors for unsupported chart types and handling save exceptions.
+// The sample creates a workbook, adds several different chart types, and attempts to enable leader lines on each chart's first series. Leader‑line settings are wrapped in a try‑catch block to capture exceptions thrown for chart types that do not support them, logging success or error messages, and finally saves the workbook as LeaderLinesDemo.xlsx.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Populate sample data for the charts
+        worksheet.Cells["A1"].PutValue("Category");
+        worksheet.Cells["B1"].PutValue("Value");
+        worksheet.Cells["A2"].PutValue("A");
+        worksheet.Cells["A3"].PutValue("B");
+        worksheet.Cells["A4"].PutValue("C");
+        worksheet.Cells["B2"].PutValue(10);
+        worksheet.Cells["B3"].PutValue(20);
+        worksheet.Cells["B4"].PutValue(30);
+
+        // Chart types to test – some support leader lines, others do not
+        ChartType[] chartTypes = new ChartType[]
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            ChartType.Pie,
+            ChartType.Doughnut,
+            ChartType.Column,
+            ChartType.Line,
+            ChartType.Scatter
+        };
 
-            // Populate sample data for the chart
-            worksheet.Cells["A1"].PutValue("Category");
-            worksheet.Cells["B1"].PutValue("Value");
-            worksheet.Cells["A2"].PutValue("A");
-            worksheet.Cells["B2"].PutValue(10);
-            worksheet.Cells["A3"].PutValue("B");
-            worksheet.Cells["B3"].PutValue(20);
+        int startRow = 5;
 
-            // Add a Pie chart (leader lines are not directly supported in older API versions)
-            int chartIndex = worksheet.Charts.Add(ChartType.Pie, 5, 0, 15, 5);
-            Chart chart = worksheet.Charts[chartIndex];
-
-            // Set the data source for the chart (values)
-            chart.NSeries.Add("B2:B3", true);
-
-            // Assign category (X‑axis) data if the API supports it
-            // In some versions CategoryData property may be unavailable; this block is guarded accordingly.
-            try
-            {
-                // Attempt to set category data; ignore if property does not exist.
-                var series = chart.NSeries[0];
-                var categoryProp = series.GetType().GetProperty("CategoryData");
-                if (categoryProp != null && categoryProp.CanWrite)
-                {
-                    categoryProp.SetValue(series, "A2:A3");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Warning: Unable to set category data. {ex.Message}");
-            }
-
-            // Enable leader lines via the series data label options if supported
-            try
-            {
-                var dataLabels = chart.NSeries[0].DataLabels;
-                var leaderProp = dataLabels.GetType().GetProperty("ShowLeaderLines");
-                if (leaderProp != null && leaderProp.CanWrite)
-                {
-                    leaderProp.SetValue(dataLabels, true);
-                    Console.WriteLine("Leader lines were enabled successfully.");
-                }
-                else
-                {
-                    Console.WriteLine("Leader lines property not available in this API version.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: Cannot set leader lines for chart type {chart.Type}. {ex.Message}");
-            }
-
-            // Save the workbook
-            string outputPath = "ChartWithLeaderLines.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved as {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
+        foreach (ChartType chartType in chartTypes)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            try
+            {
+                // Add the chart
+                int chartIndex = worksheet.Charts.Add(chartType, startRow, 0, startRow + 12, 8);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set data source
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Attempt to enable leader lines on the first series
+                Series series = chart.NSeries[0];
+                series.HasLeaderLines = true; // May throw for unsupported chart types
+
+                // Customize leader line appearance
+                series.LeaderLines.IsAuto = false;
+                series.LeaderLines.Style = LineType.Dot;
+                series.LeaderLines.WeightPt = 1.5;
+                series.LeaderLines.Color = Color.Blue;
+
+                Console.WriteLine($"Leader lines applied successfully to {chartType} chart.");
+            }
+            catch (Exception ex)
+            {
+                // Catch any exception that occurs when setting leader lines
+                Console.WriteLine($"Error: Cannot set leader lines on {chartType} chart. {ex.Message}");
+            }
+
+            // Move down for the next chart
+            startRow += 14;
         }
+
+        // Save the workbook
+        string outputPath = "LeaderLinesDemo.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to '{outputPath}'.");
     }
 }

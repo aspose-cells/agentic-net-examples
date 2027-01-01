@@ -1,51 +1,62 @@
-// Title: Protect an Excel worksheet with Aspose.Cells for .NET while permitting selection of locked and unlocked cells
-// Common Searches: Aspose.Cells C# protect worksheet but still allow selecting locked cells | How to enable cell selection on a protected Excel sheet using Aspose.Cells | Set AllowSelectingLockedCell and AllowSelectingUnlockedCell in Aspose.Cells .NET | Save a password‑protected workbook with selectable cells using Aspose.Cells | C# example for worksheet protection with selectable cells in Excel
-// Tags: Aspose.Cells worksheet protection allow selecting cells | C# protect Excel sheet with password using ProtectionType.All | Aspose.Cells set AllowSelectingLockedCell property | Excel workbook save with selectable locked cells Aspose.Cells | Aspose.Cells Protect method configuration .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, applies password‑protected worksheet protection using ProtectionType.All, enables selection of both locked and unlocked cells via the AllowSelectingLockedCell and AllowSelectingUnlockedCell flags, and saves the file as ProtectedWorksheet.xlsx.
-class Program
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle: create)
-            Workbook workbook = new Workbook();
+            // Path to the output Excel file
+            const string outputPath = "ProtectedSelectionOnly.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Protect the worksheet with a password (prevents editing)
-            // ProtectionType.All protects the entire sheet.
-            // The third parameter is the old password; pass null when not required.
-            sheet.Protect(ProtectionType.All, "SecurePassword", null);
-
-            // Allow users to select both locked and unlocked cells while editing remains disabled
-            sheet.Protection.AllowSelectingLockedCell = true;
-            sheet.Protection.AllowSelectingUnlockedCell = true;
-
-            // Define output file path
-            string outputPath = "ProtectedWorksheet.xlsx";
-
-            // Ensure the directory exists (if a directory part is present)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            // Save the workbook (lifecycle: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or handle exceptions as needed
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Oranges");
+                sheet.Cells["B3"].PutValue(15);
+
+                // Ensure the cells are locked (default state) – explicit for clarity
+                Aspose.Cells.Range dataRange = sheet.Cells.CreateRange("A1:B3");
+                Style lockedStyle = workbook.CreateStyle();
+                lockedStyle.IsLocked = true;                     // Correct property name
+                StyleFlag flag = new StyleFlag { Locked = true };
+                dataRange.ApplyStyle(lockedStyle, flag);
+
+                // Access the worksheet protection object
+                Protection protection = sheet.Protection;
+
+                // Allow users to select both locked and unlocked cells
+                protection.AllowSelectingLockedCell = true;
+                protection.AllowSelectingUnlockedCell = true;
+
+                // Disallow editing of locked cells (default is false, set explicitly)
+                protection.AllowEditingContent = false;
+
+                // Apply protection with a password (optional, can be null or empty)
+                const string password = "SecurePwd123";
+                sheet.Protect(ProtectionType.All, password, null);
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Worksheet is protected: cell selection is allowed, editing is prevented.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the protected workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

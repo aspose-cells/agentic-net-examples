@@ -1,62 +1,81 @@
-// Title: Add a three‑attempt retry loop when setting worksheet paper size with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells retry setting worksheet page setup PaperSize property | How to implement retry logic for PaperSize assignment in Aspose.Cells workbook | Aspose.Cells page setup paper size failure handling with multiple attempts | Retry mechanism for setting custom paper size in Aspose.Cells C# example | Worksheet PaperSize property exception handling Aspose.Cells
-// Tags: retry logic for Aspose.Cells page setup | setting worksheet paper size with Aspose.Cells | exception handling for PaperSize property | C# workbook page setup retry mechanism | Aspose.Cells custom paper size fallback
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first worksheet, retrieves its PageSetup object, and attempts to assign the PaperSize property up to three times, retrying on any exception. It includes proper exception handling, ensures the output directory exists, saves the workbook as CustomPaperSize.xlsx, and logs success or error messages.
-class Program
+namespace SetCustomPaperSizeWithRetry
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Attempts to set the workbook's default paper size up to a specified number of times.
+        /// </summary>
+        /// <param name="workbook">The workbook whose settings will be modified.</param>
+        /// <param name="paperSize">The desired PaperSizeType value.</param>
+        /// <param name="maxAttempts">Maximum number of attempts (including the first try).</param>
+        static void SetPaperSizeWithRetry(Workbook workbook, PaperSizeType paperSize, int maxAttempts = 3)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (maxAttempts < 1) throw new ArgumentOutOfRangeException(nameof(maxAttempts), "maxAttempts must be at least 1.");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get the page setup object
-            PageSetup pageSetup = sheet.PageSetup;
-
-            // Desired paper size – using Letter as a fallback when custom size setters are unavailable
-            const PaperSizeType desiredPaperSize = PaperSizeType.PaperLetter;
-
-            // Apply the paper size
-            pageSetup.PaperSize = desiredPaperSize;
-
-            // If a future Aspose.Cells version provides writable PaperWidth/PaperHeight,
-            // the following code can be uncommented to set a true custom size.
-            /*
-            double customWidthInches = 8.5;
-            double customHeightInches = 11.0;
-            double customWidthPoints = customWidthInches * 72;
-            double customHeightPoints = customHeightInches * 72;
-
-            pageSetup.PaperWidth = customWidthPoints;
-            pageSetup.PaperHeight = customHeightPoints;
-            */
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "CustomPaperSize.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            int attempt = 0;
+            while (true)
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                attempt++;
+                try
+                {
+                    // Attempt to set the paper size.
+                    workbook.Settings.PaperSize = paperSize;
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                    // Verify that the setting was applied.
+                    // For worksheets, the PageSetup inherits the workbook default unless overridden.
+                    Console.WriteLine($"Attempt {attempt}: Paper size set to {workbook.Settings.PaperSize} successfully.");
+                    break; // Success, exit loop.
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Attempt {attempt}: Failed to set paper size. Exception: {ex.Message}");
+
+                    if (attempt >= maxAttempts)
+                    {
+                        Console.WriteLine("Maximum retry attempts reached. Giving up.");
+                        // Rethrow or handle as needed. Here we rethrow to let the caller know.
+                        throw;
+                    }
+
+                    // Optional: small delay before retrying.
+                    System.Threading.Thread.Sleep(200);
+                }
+            }
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            // Handle any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            // Path to output file (adjust as needed).
+            const string outputPath = "CustomPaperSizeDemo.xlsx";
+
+            try
+            {
+                // Create a new workbook (empty workbook with a default worksheet).
+                Workbook workbook = new Workbook();
+
+                // Desired custom paper size.
+                PaperSizeType desiredPaperSize = PaperSizeType.PaperA5;
+
+                // Apply the paper size with retry logic.
+                SetPaperSizeWithRetry(workbook, desiredPaperSize, maxAttempts: 3);
+
+                // Optionally, demonstrate that the worksheet inherits the setting.
+                Worksheet ws = workbook.Worksheets[0];
+                Console.WriteLine($"Worksheet 0 PageSetup PaperSize: {ws.PageSetup.PaperSize}");
+
+                // Save the workbook to verify that the setting persists.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any unhandled exception will be reported here.
+                Console.WriteLine($"Unhandled exception: {ex.GetType().Name} - {ex.Message}");
+            }
         }
     }
 }

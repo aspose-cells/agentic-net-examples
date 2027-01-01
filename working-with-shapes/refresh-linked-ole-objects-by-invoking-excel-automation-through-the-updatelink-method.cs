@@ -1,44 +1,91 @@
-// Title: Refresh OLE linked objects in an Excel workbook using Aspose.Cells CalculateFormula in C#
-// Common Searches: C# Aspose.Cells refresh OLE links after loading workbook | Update external OLE references in .xlsx with Aspose.Cells CalculateFormula | Programmatically recalculate formulas and OLE objects using Aspose.Cells .NET | How to refresh embedded OLE objects in Excel file via Aspose.Cells | Aspose.Cells workbook.CalculateFormula to sync linked OLE data
-// Tags: Aspose.Cells CalculateFormula OLE refresh | C# refresh OLE links Excel workbook | update external references Aspose.Cells | recalculate formulas Aspose.Cells .NET | programmatic OLE link update .xlsx
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;   // Required for OleObject
 
-// The example loads an existing Excel file with Aspose.Cells, calls Workbook.CalculateFormula to recalculate all formulas and refresh external references—including OLE linked objects—and then saves the updated workbook, handling missing files and runtime errors gracefully.
-class RefreshOleLinks
+namespace RefreshLinkedOleObjects
 {
-    static void Main()
+    class Program
     {
-        // Paths for input and output workbooks
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Ensure the input file exists to prevent FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Path to the input workbook that contains linked OLE objects.
+            // Replace with an actual file path on your machine.
+            string inputPath = "input.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Path where the refreshed workbook will be saved.
+            string outputPath = "output.xlsx";
 
-            // Refresh formulas and external references (including OLE links)
-            workbook.CalculateFormula();
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the refreshed workbook
-            workbook.Save(outputPath);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            Console.WriteLine($"Workbook refreshed and saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Gracefully handle any runtime errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all OLE objects on the worksheet.
+                    for (int i = 0; i < sheet.OleObjects.Count; i++)
+                    {
+                        OleObject ole = sheet.OleObjects[i];
+
+                        // Process only linked OLE objects.
+                        if (ole.IsLink)
+                        {
+                            string sourcePath = ole.ObjectSourceFullName;
+
+                            if (string.IsNullOrEmpty(sourcePath))
+                            {
+                                Console.WriteLine($"Warning: OLE object at index {i} on sheet \"{sheet.Name}\" has no source path.");
+                                continue;
+                            }
+
+                            if (!File.Exists(sourcePath))
+                            {
+                                Console.WriteLine($"Warning: Source file \"{sourcePath}\" for OLE object at index {i} on sheet \"{sheet.Name}\" not found.");
+                                continue;
+                            }
+
+                            try
+                            {
+                                // Aspose.Cells does not provide a direct UpdateLink method for OleObject.
+                                // As a workaround, enable automatic update. This will refresh the link
+                                // the next time the workbook is opened in Excel.
+                                ole.AutoUpdate = true;
+
+                                Console.WriteLine($"Set AutoUpdate for linked OLE object (index {i}) on sheet \"{sheet.Name}\" from \"{sourcePath}\".");
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to set AutoUpdate for OLE object at index {i} on sheet \"{sheet.Name}\": {ex.Message}");
+                            }
+                        }
+                    }
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook with refreshed OLE objects.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while refreshing linked OLE objects:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

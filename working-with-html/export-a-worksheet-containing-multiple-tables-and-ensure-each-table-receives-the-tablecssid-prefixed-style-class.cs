@@ -1,101 +1,114 @@
-// Title: Export a worksheet with multiple tables and assign a TableCssId‑prefixed CSS class to each table using Aspose.Cells for .NET
-// Common Searches: how to assign a TableCssId prefix to each ListObject when exporting to HTML with Aspose.Cells C# | export a worksheet that contains several tables and apply custom CSS classes using Aspose.Cells .NET | define separate CellArea ranges for multiple tables in a single worksheet with Aspose.Cells | set different TableStyleType values for each table while saving to XLSX in Aspose.Cells | add multiple ListObjects to one worksheet and preserve their CSS classes in HTML output Aspose.Cells
-// Tags: Aspose.Cells TableCssId assignment for ListObject | multiple ListObjects with distinct CellArea ranges C# | apply built‑in TableStyleType per table Aspose.Cells | export worksheet with tables to HTML preserving CSS class | save workbook containing tables to XLSX Aspose.Cells
+// Title: Export multiple Excel tables to a single HTML file with TableCssId‑prefixed CSS classes using Aspose.Cells in C#
+// Common Searches: how to export multiple ListObjects to a single HTML file with Aspose.Cells C# | Aspose.Cells C# export worksheet to HTML preserving table CSS ids | save Excel tables as HTML with embedded CSS using Aspose.Cells | C# Aspose.Cells TableCssId style class in HTML output | export Excel tables with built‑in table styles to HTML using Aspose.Cells
+// Tags: export ListObjects to HTML Aspose.Cells | TableCssId prefixed CSS class in HTML output | HtmlSaveOptions embed worksheet CSS | apply built‑in table styles C# Aspose.Cells | save workbook as HTML Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using Aspose.Cells.Saving;
 
-// The example creates a new workbook, defines two separate CellArea ranges, adds a ListObject for each range, assigns a TableCssId‑prefixed CSS class and distinct built‑in TableStyleType to each table, and saves the workbook as an XLSX file.
-class ExportWorksheetWithTables
+namespace ExportTablesWithCssId
 {
-    static void Main()
+    // Creates a workbook, populates two data ranges, defines them as ListObjects named "Employees" and "Products", applies built‑in table styles, configures HtmlSaveOptions to embed CSS in the same HTML file, ensures the output directory exists, and saves the result as "ExportedTables.html" with TableCssId‑prefixed CSS classes for each table.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string outputHtml = "ExportedTables.html";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // ------------------------------
-            // Populate data for the first table
-            // ------------------------------
-            // Header row
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
+                // -------------------------------------------------
+                // Populate data for the first table (Employees)
+                // -------------------------------------------------
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Name");
+                cells["C1"].PutValue("Score");
 
-            // Sample data rows
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("Alice");
+                cells["C2"].PutValue(85);
 
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
+                cells["A3"].PutValue(2);
+                cells["B3"].PutValue("Bob");
+                cells["C3"].PutValue(92);
 
-            // Define the range for the first table (including header)
-            CellArea firstTableArea = CellArea.CreateCellArea("A1", "C3");
+                cells["A4"].PutValue(3);
+                cells["B4"].PutValue("Charlie");
+                cells["C4"].PutValue(78);
 
-            // Add the first ListObject (table) to the worksheet
-            int firstTableIndex = sheet.ListObjects.Add(
-                firstTableArea.StartRow,
-                firstTableArea.StartColumn,
-                firstTableArea.EndRow,
-                firstTableArea.EndColumn,
-                true);
-            ListObject firstTable = sheet.ListObjects[firstTableIndex];
+                // -------------------------------------------------
+                // Populate data for the second table (Products)
+                // -------------------------------------------------
+                cells["E1"].PutValue("Product");
+                cells["F1"].PutValue("Category");
+                cells["G1"].PutValue("Price");
 
-            // Optional: set a built‑in table style for visual appearance
-            firstTable.TableStyleType = TableStyleType.TableStyleMedium2;
+                cells["E2"].PutValue("Laptop");
+                cells["F2"].PutValue("Electronics");
+                cells["G2"].PutValue(1200);
 
-            // ------------------------------
-            // Populate data for the second table
-            // ------------------------------
-            // Header row
-            sheet.Cells["E1"].PutValue("Product");
-            sheet.Cells["F1"].PutValue("Category");
-            sheet.Cells["G1"].PutValue("Price");
+                cells["E3"].PutValue("Desk");
+                cells["F3"].PutValue("Furniture");
+                cells["G3"].PutValue(350);
 
-            // Sample data rows
-            sheet.Cells["E2"].PutValue("Laptop");
-            sheet.Cells["F2"].PutValue("Electronics");
-            sheet.Cells["G2"].PutValue(1200);
+                cells["E4"].PutValue("Pen");
+                cells["F4"].PutValue("Stationery");
+                cells["G4"].PutValue(2.5);
 
-            sheet.Cells["E3"].PutValue("Desk");
-            sheet.Cells["F3"].PutValue("Furniture");
-            sheet.Cells["G3"].PutValue(250);
+                // -------------------------------------------------
+                // Create the first table (ListObject) covering A1:C4
+                // -------------------------------------------------
+                int firstTableIndex = sheet.ListObjects.Add(0, 0, 3, 2, true);
+                ListObject firstTable = sheet.ListObjects[firstTableIndex];
+                firstTable.DisplayName = "Employees";
 
-            sheet.Cells["E4"].PutValue("Pen");
-            sheet.Cells["F4"].PutValue("Stationery");
-            sheet.Cells["G4"].PutValue(2.5);
+                // -------------------------------------------------
+                // Create the second table (ListObject) covering E1:G4
+                // -------------------------------------------------
+                int secondTableIndex = sheet.ListObjects.Add(0, 4, 3, 6, true);
+                ListObject secondTable = sheet.ListObjects[secondTableIndex];
+                secondTable.DisplayName = "Products";
 
-            // Define the range for the second table
-            CellArea secondTableArea = CellArea.CreateCellArea("E1", "G4");
+                // -------------------------------------------------
+                // Apply built‑in table styles (optional)
+                // -------------------------------------------------
+                firstTable.TableStyleType = TableStyleType.TableStyleMedium2;
+                secondTable.TableStyleType = TableStyleType.TableStyleMedium9;
 
-            // Add the second ListObject (table) to the worksheet
-            int secondTableIndex = sheet.ListObjects.Add(
-                secondTableArea.StartRow,
-                secondTableArea.StartColumn,
-                secondTableArea.EndRow,
-                secondTableArea.EndColumn,
-                true);
-            ListObject secondTable = sheet.ListObjects[secondTableIndex];
+                // -------------------------------------------------
+                // Configure HTML save options
+                // -------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Keep CSS in the same HTML file
+                    ExportWorksheetCSSSeparately = false
+                };
 
-            // Optional: set a different built‑in table style
-            secondTable.TableStyleType = TableStyleType.TableStyleMedium9;
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputHtml));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // ------------------------------
-            // Save the workbook to a file
-            // ------------------------------
-            workbook.Save("MultipleTables.xlsx", SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Save the workbook as HTML
+                workbook.Save(outputHtml, htmlOptions);
+                Console.WriteLine($"Workbook exported successfully to '{outputHtml}'.");
+                Console.WriteLine($"First table display name: '{firstTable.DisplayName}'.");
+                Console.WriteLine($"Second table display name: '{secondTable.DisplayName}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

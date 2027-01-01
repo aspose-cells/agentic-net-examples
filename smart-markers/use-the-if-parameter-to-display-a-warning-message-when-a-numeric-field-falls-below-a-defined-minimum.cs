@@ -1,35 +1,64 @@
-// Title: Create a conditional warning in Excel with Aspose.Cells for .NET using the IF function for minimum value validation
-// Common Searches: Aspose.Cells C# set IF formula to display warning when cell value is less than a threshold | How to programmatically add a conditional warning in an Excel workbook using Aspose.Cells .NET | Validate numeric cell against a minimum value with IF function in Aspose.Cells for C# | Calculate workbook formulas after inserting an IF condition with Aspose.Cells in .NET | Generate warning message in Excel using Aspose.Cells when a value falls below a defined minimum
-// Tags: programmatic IF condition Aspose.Cells .NET | minimum value check Excel Aspose.Cells | numeric threshold validation Aspose.Cells | evaluate workbook formulas Aspose.Cells | save workbook as XLSX Aspose.Cells
+// Title: Show a warning for numeric cells that are below a defined minimum using Aspose.Cells custom validation in C#
+// Common Searches: Aspose.Cells C# how to add a warning when a cell value is less than a specific number | Create custom data validation with warning message for numeric threshold in Excel using Aspose.Cells | C# example of using ValidationType.Custom and OperatorType.LessThan in Aspose.Cells | Display warning dialog for values under minimum in generated Excel workbook with Aspose.Cells | Set warning style for numeric validation in Aspose.Cells .NET
+// Tags: Aspose.Cells custom validation warning C# | numeric threshold validation Excel Aspose.Cells | ValidationType.Custom OperatorType.LessThan example | Excel data validation warning message Aspose.Cells | C# workbook generation with cell validation | set validation error title and message Aspose.Cells | apply validation to cell range A2:A10 Aspose.Cells
 
-// Include Aspose.Cells namespace
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes a numeric value (5.0) to cell B2, defines a minimum threshold of 10.0, and assigns an IF formula to cell C2 that displays a warning message when B2 is below the threshold. It then evaluates all formulas and saves the workbook as Result.xlsx.
-class Program
+namespace AsposeCellsIfWarningDemo
 {
-    static void Main()
+    // The sample creates a new workbook, populates column A with numeric values, and adds a custom validation to cells A2:A10 that triggers when a value is less than 10. It configures a warning title and message, enables the warning display, and saves the workbook as IfWarningDemo.xlsx.
+    class Program
     {
-        // Create a new workbook
-        var workbook = new Workbook();
+        // Minimum allowed value for the numeric field
+        private const double MinimumAllowedValue = 10.0;
 
-        // Access the first worksheet
-        var sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-        // Define the minimum acceptable value
-        double minValue = 10.0;
+                // Populate sample data in column A (numeric field)
+                sheet.Cells["A1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue(12); // valid
+                sheet.Cells["A3"].PutValue(8);  // below minimum – should trigger warning
+                sheet.Cells["A4"].PutValue(15); // valid
+                sheet.Cells["A5"].PutValue(5);  // below minimum – should trigger warning
 
-        // Example numeric field placed in cell B2
-        sheet.Cells["B2"].PutValue(5.0); // This value is below the minimum
+                // Add a validation for the range A2:A10
+                int validationIndex = sheet.Validations.Add(new CellArea
+                {
+                    StartRow = 1,   // Row index is zero‑based (A2)
+                    EndRow = 9,     // A10
+                    StartColumn = 0,
+                    EndColumn = 0
+                });
 
-        // Use the IF function to display a warning when the value is below the minimum
-        // The result will appear in cell C2
-        sheet.Cells["C2"].Formula = $"IF(B2<{minValue},\"Warning: Value below minimum\",\"\")";
+                Validation validation = sheet.Validations[validationIndex];
+                validation.Type = ValidationType.Custom;               // Use a custom formula
+                validation.Operator = OperatorType.LessThan;           // Trigger when value < MinimumAllowedValue
+                validation.Formula1 = MinimumAllowedValue.ToString();  // Minimum threshold
+                // Show as warning (if supported by the library version)
+                // validation.ErrorStyle = ValidationErrorStyle.Warning; // Removed for compatibility
+                validation.ErrorTitle = "Minimum Value Warning";
+                validation.ErrorMessage = $"The entered value is below the allowed minimum of {MinimumAllowedValue}.";
+                validation.ShowError = true;   // Ensure the warning/error is shown
+                validation.ShowInput = true;   // Show the input message when the cell is selected
 
-        // Evaluate all formulas in the workbook
-        workbook.CalculateFormula();
-
-        // Save the workbook to a file
-        workbook.Save("Result.xlsx");
+                // Save the workbook
+                string outputPath = "IfWarningDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,70 +1,73 @@
-// Title: Read the Name of the First External DBConnection in an Excel Workbook with Aspose.Cells for .NET
-// Common Searches: how to obtain the name of the first external data connection in an Excel file using Aspose.Cells C# | using reflection to access ExternalDataConnections collection in an Aspose.Cells worksheet | retrieve external DBConnection name from a workbook when the ExternalDataConnections property is unavailable | C# code to list external data connections in an .xlsx file with Aspose.Cells | handle missing ExternalDataConnections property across different Aspose.Cells versions
-// Tags: read external data connection name Aspose.Cells | external connections reflection Aspose.Cells | enumerate workbook external connections .NET | missing ExternalDataConnections handling Aspose.Cells | retrieve DBConnection Name property C#
+// Title: How to retrieve the name of the first external DBConnection in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells get name of first external DBConnection in workbook | read external data connection name from Excel file with Aspose.Cells .NET | find first DBConnection object in workbook DataConnections collection using Aspose.Cells | Aspose.Cells retrieve external DBConnection Name property in C# example | list external database connections in Excel workbook using Aspose.Cells
+// Tags: enumerate external DBConnection objects Aspose.Cells | access ExternalConnection Name property C# | Aspose.Cells workbook DataConnections API | extract external database connection details .NET | read Excel external connections with Aspose.Cells | C# iterate workbook DataConnections collection
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an Excel workbook, accesses its first worksheet, and uses reflection to safely obtain the ExternalDataConnections collection (if present). It enumerates the connections, reads the Name property of the first DBConnection, and outputs the name, while gracefully handling cases where the property is absent, no connections exist, or runtime errors occur.
-class Program
+namespace AsposeCellsExternalDbConnectionDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, accesses its DataConnections collection, iterates to locate the first DBConnection object, and prints the connection's Name property. It also includes file‑existence checks and exception handling.
+    class Program
     {
-        const string filePath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Attempt to retrieve external data connections if the API is available
-            // Note: In some versions of Aspose.Cells the ExternalDataConnections property may not exist.
-            // The following code uses reflection to safely access it without compile‑time dependency.
-            var connectionsProp = typeof(Worksheet).GetProperty("ExternalDataConnections");
-            if (connectionsProp != null)
+            // Determine the workbook file path.
+            string workbookPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                var connections = connectionsProp.GetValue(sheet, null) as System.Collections.IEnumerable;
-                if (connections != null)
-                {
-                    var enumerator = connections.GetEnumerator();
-                    if (enumerator.MoveNext())
-                    {
-                        // Use reflection to get the Name property of the first connection
-                        var firstConnection = enumerator.Current;
-                        var nameProp = firstConnection.GetType().GetProperty("Name");
-                        string name = nameProp != null ? nameProp.GetValue(firstConnection, null)?.ToString() : "Unnamed";
-                        Console.WriteLine("First external data connection name: " + name);
-                    }
-                    else
-                    {
-                        Console.WriteLine("No external data connections found in the workbook.");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("ExternalDataConnections property is present but returned null.");
-                }
+                workbookPath = args[0];
             }
             else
             {
-                Console.WriteLine("External data connections are not supported in this version of Aspose.Cells.");
+                // Default path – adjust as needed.
+                workbookPath = "input.xlsx";
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors (e.g., file format issues, loading problems)
-            Console.WriteLine("An error occurred: " + ex.Message);
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                using (Workbook workbook = new Workbook(workbookPath))
+                {
+                    // Access the collection of external data connections.
+                    ExternalConnectionCollection connections = workbook.DataConnections;
+
+                    DBConnection firstDbConnection = null;
+
+                    // Find the first DBConnection in the collection.
+                    for (int i = 0; i < connections.Count; i++)
+                    {
+                        if (connections[i] is DBConnection dbConn)
+                        {
+                            firstDbConnection = dbConn;
+                            break;
+                        }
+                    }
+
+                    if (firstDbConnection != null)
+                    {
+                        // The Name property is defined in the base ExternalConnection class.
+                        Console.WriteLine($"First DBConnection Name: {firstDbConnection.Name}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("No DBConnection objects were found in the workbook.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            }
         }
     }
 }

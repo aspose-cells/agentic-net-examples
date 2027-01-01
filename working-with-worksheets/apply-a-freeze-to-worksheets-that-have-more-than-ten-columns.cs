@@ -1,57 +1,73 @@
-// Title: Freeze the first ten columns of worksheets that exceed ten columns using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells freeze first ten columns when worksheet has more than 10 columns | How to apply FreezePanes conditionally based on column count in Aspose.Cells | Iterate all worksheets and set freeze pane for wide sheets using Aspose.Cells .NET | Programmatically freeze columns in Excel with Aspose.Cells if column count > 10 | Aspose.Cells .NET freeze pane only on sheets with over ten used columns
-// Tags: conditional freeze pane Aspose.Cells | detect max column Aspose.Cells | apply FreezePanes across worksheets | Excel column based freeze using .NET | Aspose.Cells worksheet iteration for freeze
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The C# program loads an input workbook, iterates each worksheet, determines the number of used columns, and if a sheet contains more than ten columns it freezes the first ten columns (no rows) using the FreezePanes method, then saves the modified workbook to an output file.
 class Program
 {
-    static void Main()
+    /// <summary>
+    /// Entry point of the application.
+    /// Expects a single argument: the path to the source Excel file.
+    /// The program will create a copy of the workbook where every worksheet
+    /// that contains more than ten columns will have its first ten columns frozen.
+    /// The resulting file is saved alongside the source with the suffix "_frozen.xlsx".
+    /// </summary>
+    static void Main(string[] args)
     {
+        // Validate arguments
+        if (args == null || args.Length != 1)
+        {
+            Console.WriteLine("Usage: Program <source_excel_file_path>");
+            return;
+        }
+
+        string sourcePath = args[0];
+
+        if (!File.Exists(sourcePath))
+        {
+            Console.WriteLine($"Error: File not found - \"{sourcePath}\"");
+            return;
+        }
+
+        // Determine output path
+        string directory = Path.GetDirectoryName(sourcePath) ?? "";
+        string filenameWithoutExt = Path.GetFileNameWithoutExtension(sourcePath);
+        string outputPath = Path.Combine(directory, $"{filenameWithoutExt}_frozen.xlsx");
+
         try
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook = new Workbook(sourcePath);
 
-            // Iterate through each worksheet
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the number of columns that contain data (zero‑based index + 1)
-                int columnCount = sheet.Cells.MaxColumn + 1;
+                // Determine the maximum column index that contains data
+                // Cells.MaxDataColumn returns zero‑based index; add 1 for count
+                int maxDataColumn = sheet.Cells.MaxDataColumn + 1;
 
-                // If the worksheet has more than ten columns, apply a freeze pane
-                if (columnCount > 10)
+                if (maxDataColumn > 10)
                 {
-                    // Freeze the first ten columns (no rows are frozen)
-                    // FreezePanes(totalRows, totalColumns, row, column)
-                    sheet.FreezePanes(0, 10, 0, 10);
+                    // Freeze the first ten columns.
+                    // FreezePanes(string cellName, int freezedRows, int freezedColumns)
+                    // Using cell "K1" (column 11) as the split point, freeze 0 rows and 10 columns.
+                    sheet.FreezePanes("K1", 0, 10);
+                    Console.WriteLine($"Applied freeze to worksheet \"{sheet.Name}\" (columns: {maxDataColumn}).");
+                }
+                else
+                {
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" has {maxDataColumn} columns – no freeze applied.");
                 }
             }
 
-            // Output workbook path
-            string outputPath = "output.xlsx";
-
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved with freezes applied to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output full exception details – never hide failures
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

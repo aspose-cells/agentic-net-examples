@@ -1,76 +1,94 @@
-// Title: Apply a custom RGB color palette to each series of a column chart using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set individual series colors in a column chart | programmatically change column chart series foreground color with Aspose.Cells | apply custom RGB palette to chart series in Aspose.Cells .NET example | Aspose.Cells chart styling set series Area.ForegroundColor C# | create column chart with specific RGB colors for each series using Aspose.Cells
-// Tags: series foreground color Aspose.Cells C# | column chart series color Aspose.Cells | RGB palette chart styling Aspose.Cells | chart series color API Aspose.Cells | Aspose.Cells set series area color
+// Title: How to assign a custom RGB color palette to each series of a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set individual series colors in a column chart with RGB values | Apply solid fill colors to chart series programmatically with Aspose.Cells .NET | Change border and fill color of each column series in an Aspose.Cells workbook | Create a custom color palette for chart series using Aspose.Cells API in C# | Set series fill format to solid and specify RGB colors in Aspose.Cells chart
+// Tags: set series solid fill color Aspose.Cells C# | column chart series RGB color Aspose.Cells | chart series border styling Aspose.Cells | apply solid fill format to chart series .NET | set series fill type Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;   // Required for FillType enum
 
-// The example creates a workbook, adds sample data, inserts a column chart, defines three RGB colors (red, green, blue), and assigns each color to the corresponding series by setting the series' Area.ForegroundColor property, then saves the file as CustomColorChart.xlsx.
+// The example creates a workbook, adds month labels and three data series, inserts a column chart, defines an RGB color array (red, green, blue), and iterates through each chart series to set a solid fill color from the palette and a black border, then saves the file as CustomPaletteChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+            // Populate sample data
+            cells["A1"].PutValue("Month");
+            cells["B1"].PutValue("Series 1");
+            cells["C1"].PutValue("Series 2");
+            cells["D1"].PutValue("Series 3");
 
-            // Populate sample data for three series
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["C1"].PutValue("Series2");
-            sheet.Cells["D1"].PutValue("Series3");
+            string[] months = { "Jan", "Feb", "Mar", "Apr" };
+            double[,] data = {
+                { 10, 20, 30 },
+                { 15, 25, 35 },
+                { 20, 30, 40 },
+                { 25, 35, 45 }
+            };
 
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            sheet.Cells["C2"].PutValue(15);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(35);
-
-            sheet.Cells["D2"].PutValue(12);
-            sheet.Cells["D3"].PutValue(22);
-            sheet.Cells["D4"].PutValue(32);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Custom Color Palette";
-
-            // Add series to the chart (use the data range)
-            chart.NSeries.Add("B2:D4", true);
-
-            // Define custom RGB colors for each series
-            Color[] customColors = new Color[]
+            for (int i = 0; i < months.Length; i++)
             {
-                Color.FromArgb(255, 0, 0),   // Red for Series1
-                Color.FromArgb(0, 255, 0),   // Green for Series2
-                Color.FromArgb(0, 0, 255)    // Blue for Series3
+                cells[i + 2, 0].PutValue(months[i]); // Column A
+                for (int j = 0; j < 3; j++)
+                {
+                    cells[i + 2, j + 1].PutValue(data[i, j]); // Columns B-D
+                }
+            }
+
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Add three series (one for each data column)
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries[0].Name = "Series 1";
+
+            chart.NSeries.Add("C2:C5", true);
+            chart.NSeries[1].Name = "Series 2";
+
+            chart.NSeries.Add("D2:D5", true);
+            chart.NSeries[2].Name = "Series 3";
+
+            // Set category (X‑axis) data
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Define a custom color palette (RGB values)
+            Color[] customPalette = new Color[]
+            {
+                Color.FromArgb(255, 0, 0),   // Red
+                Color.FromArgb(0, 128, 0),   // Green
+                Color.FromArgb(0, 0, 255)    // Blue
             };
 
             // Apply the custom colors to each series
-            for (int i = 0; i < chart.NSeries.Count && i < customColors.Length; i++)
+            for (int i = 0; i < chart.NSeries.Count; i++)
             {
-                // For a column chart, set the area foreground color of the series
-                chart.NSeries[i].Area.ForegroundColor = customColors[i];
+                Series series = chart.NSeries[i];
+
+                // Set solid fill color for the series columns
+                series.Area.FillFormat.FillType = FillType.Solid;
+                series.Area.FillFormat.SolidFill.Color = customPalette[i];
+
+                // Optional: set a black border for better visual separation
+                series.Border.Color = Color.Black;
             }
 
-            // Save the workbook with the chart
-            workbook.Save("CustomColorChart.xlsx");
+            // Save the workbook
+            string outputFile = "CustomPaletteChart.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

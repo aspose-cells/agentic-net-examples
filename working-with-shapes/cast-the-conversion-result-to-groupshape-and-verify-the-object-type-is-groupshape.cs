@@ -1,68 +1,87 @@
-// Title: How to cast a worksheet shape to GroupShape and verify its type using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells cast shape to GroupShape and test if it is a group | Determine whether a worksheet shape is a GroupShape in Aspose.Cells .NET | Aspose.Cells shape type checking example C# | Convert worksheet shape to GroupShape with Aspose.Cells and verify cast | Using Aspose.Cells drawing API to identify group shapes in an Excel file
-// Tags: Aspose.Cells GroupShape casting C# | worksheet shape type verification Aspose.Cells | Aspose.Cells drawing API group shape detection | C# Excel shape to GroupShape conversion | Aspose.Cells shape as operator usage
+// Title: How to cast a generic object to GroupShape and verify its type using Aspose.Cells for .NET (C#)
+// Common Searches: C# cast object to GroupShape in Aspose.Cells and check type | using 'is' operator to confirm GroupShape after grouping shapes Aspose.Cells | safe casting with 'as' operator for GroupShape returned by ShapeCollection.Group | verify grouped shape type before modifying properties Aspose.Cells C# | example of grouping rectangle shapes and type checking GroupShape in .NET
+// Tags: group shapes to GroupShape Aspose.Cells C# | type checking GroupShape object Aspose.Cells | casting object to GroupShape using is operator | safe cast to GroupShape with as operator | modify GroupShape properties after verification
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsGroupShapeDemo
 {
-    // The example loads an Excel workbook, retrieves the first shape on the first worksheet, attempts to cast it to a GroupShape using the C# 'as' operator, and prints whether the cast succeeded, demonstrating shape type verification with Aspose.Cells for .NET.
+    // The example creates a workbook, adds two rectangle shapes, groups them into a GroupShape, then treats the result as a generic object. It demonstrates type verification using the 'is' operator and safe casting with the 'as' operator, updates the group's properties, and saves the workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            string filePath = "sample.xlsx";
-
             try
             {
-                // Verify the input file exists
-                if (!File.Exists(filePath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get the ShapeCollection from the worksheet
+                ShapeCollection shapes = worksheet.Shapes;
+
+                // Add two rectangle shapes to the worksheet
+                // Parameters: upperLeftRow, top, upperLeftColumn, left, height, width
+                Shape rect1 = shapes.AddRectangle(2, 0, 2, 0, 80, 120);
+                rect1.Name = "Rect1";
+                rect1.Placement = PlacementType.FreeFloating;
+
+                Shape rect2 = shapes.AddRectangle(6, 0, 6, 0, 80, 120);
+                rect2.Name = "Rect2";
+                rect2.Placement = PlacementType.FreeFloating;
+
+                // Group the two shapes using the ShapeCollection.Group method
+                // This method returns a GroupShape instance
+                GroupShape groupedShape = shapes.Group(new Shape[] { rect1, rect2 });
+
+                // Save the workbook to verify the visual result
+                string outputPath = "GroupShapeDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+
+                // ------------------------------------------------------------
+                // Cast the conversion result to GroupShape and verify its type
+                // ------------------------------------------------------------
+
+                // The method already returns GroupShape, but for demonstration,
+                // we treat it as an object and perform casting/verification.
+                object conversionResult = groupedShape; // simulate a generic result
+
+                // Verify using the 'is' operator
+                if (conversionResult is GroupShape)
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
-                {
-                    Console.WriteLine("The workbook contains no worksheets.");
-                    return;
-                }
-
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one shape on the worksheet
-                if (sheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("No shapes found in the first worksheet.");
-                    return;
-                }
-
-                // Retrieve the first shape
-                Shape shape = sheet.Shapes[0];
-
-                // Attempt to cast the shape to GroupShape
-                GroupShape groupShape = shape as GroupShape;
-
-                if (groupShape != null)
-                {
-                    Console.WriteLine("The shape is a GroupShape.");
+                    Console.WriteLine("Verification passed: conversionResult is a GroupShape (using 'is').");
                 }
                 else
                 {
-                    Console.WriteLine("The shape is NOT a GroupShape.");
+                    Console.WriteLine("Verification failed: conversionResult is NOT a GroupShape (using 'is').");
                 }
+
+                // Cast using the 'as' operator and check for null
+                GroupShape castedGroup = conversionResult as GroupShape;
+                if (castedGroup != null)
+                {
+                    Console.WriteLine("Casting succeeded: conversionResult casted to GroupShape (using 'as').");
+                    // Additional demonstration: modify a property of the group
+                    castedGroup.Name = "MyGroupedShape";
+                    castedGroup.Placement = PlacementType.FreeFloating;
+                }
+                else
+                {
+                    Console.WriteLine("Casting failed: conversionResult could not be cast to GroupShape (using 'as').");
+                }
+
+                // Save again to reflect any changes made to the group
+                string updatedPath = "GroupShapeDemo_Updated.xlsx";
+                workbook.Save(updatedPath);
+                Console.WriteLine($"Updated workbook saved to {updatedPath}");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

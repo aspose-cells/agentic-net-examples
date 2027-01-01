@@ -1,45 +1,65 @@
-// Title: Adding multiple cells to the Watch Window in a loop using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET add several cells to watch window programmatically | loop through cells and add them to watch window with Aspose.Cells | how to monitor a batch of formulas using Aspose.Cells watch window | watch window feature availability in Aspose.Cells versions | sample code for adding formulas to watch window in C#
-// Tags: programmatic watch window addition Aspose.Cells | batch formula monitoring Aspose.Cells .NET | watch window API version check Aspose.Cells | add cells to watch window C# | watch window support Aspose.Cells workbook
+// Title: Adding multiple cells to the Watch Window in a loop with Aspose.Cells for .NET
+// Common Searches: asp.net add cell watches in a loop with Aspose.Cells | c# example for adding multiple worksheet watches for formulas | how to monitor a range of formulas using Aspose.Cells watch window | batch add B2:B11 cell watches programmatically Aspose.Cells | calculate workbook after adding cell watches Aspose.Cells C# | watch window automation for formula evaluation Aspose.Cells
+// Tags: batch cell watch addition Aspose.Cells | watch window automation C# | formula range monitoring Aspose.Cells | CellWatches.Add loop usage | force formula calculation Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// This example demonstrates how to programmatically add multiple cells to the Watch Window in a loop with Aspose.Cells for .NET, highlights the need to verify version support for the WatchWindow API, and saves the workbook after populating sample values and formulas.
-class Program
+namespace WatchWindowDemo
 {
-    static void Main()
+    // The sample creates a new workbook, writes the formula =ROW()*2 into cells B2 through B11, adds each cell to the worksheet's Watch Window inside a for‑loop, forces formula calculation, and saves the file as WatchWindowDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Populate sample data and formulas (A1:A5 values, B1:B5 formulas)
-            for (int i = 0; i < 5; i++)
+            try
             {
-                // Put a numeric value in column A
-                cells[i, 0].PutValue(i + 1);               // A1, A2, ...
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // Create a simple formula in column B that references column A
-                cells[i, 1].Formula = $"=A{i + 1}*2";      // B1, B2, ...
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Formulas";
+
+                // Define a range where we will place formulas (B2:B11)
+                int startRow = 1; // zero‑based index for row 2
+                int endRow = 10;  // zero‑based index for row 11
+                int column = 1;   // zero‑based index for column B
+
+                Console.WriteLine("Adding formulas and watch entries...");
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    // Build the cell name (e.g., B2, B3, ...)
+                    string cellName = CellsHelper.CellIndexToName(row, column);
+
+                    // Put a simple formula that depends on the row number
+                    // Example: =ROW()*2  (ROW() returns the 1‑based row number)
+                    sheet.Cells[cellName].Formula = $"=ROW()*2";
+
+                    // Add the cell to the Watch Window
+                    int watchIndex = sheet.CellWatches.Add(cellName);
+                    CellWatch watch = sheet.CellWatches[watchIndex];
+
+                    // Output information about the added watch
+                    Console.WriteLine($"Watch added - Index: {watchIndex}, Cell: {watch.CellName}, Row: {watch.Row}, Column: {watch.Column}");
+                }
+
+                // Force calculation so that watch values are up‑to‑date
+                workbook.CalculateFormula();
+
+                // Save the workbook to a file
+                string outputPath = "WatchWindowDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // NOTE: The WatchWindow feature is not available in the current Aspose.Cells version.
-            // If needed, ensure you are using a version that supports Worksheet.WatchWindow.
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "WatchWindowDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

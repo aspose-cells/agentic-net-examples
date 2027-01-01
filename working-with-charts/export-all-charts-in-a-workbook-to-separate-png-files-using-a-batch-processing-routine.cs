@@ -1,140 +1,103 @@
-// Title: Export every chart in an Excel workbook or a folder of workbooks to separate PNG files using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export all worksheet charts to PNG files in a batch | How to save each chart from an .xlsx workbook as an individual PNG image with Aspose.Cells | Process a directory of Excel files and extract charts as PNG images using Aspose.Cells .NET | Aspose.Cells chart.ToImage PNG export example for multiple workbooks | Create separate output folders for chart PNGs when converting Excel charts in C#
-// Tags: export charts to PNG Aspose.Cells | batch chart extraction from Excel workbooks | chart.ToImage ImageOrPrintOptions usage | per‑workbook chart export directories | process multiple .xlsx files Aspose.Cells
+// Title: Batch export all charts from an Excel workbook to individual PNG files with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export each chart in a workbook to separate PNG files | How to loop through worksheets and save charts as images using Aspose.Cells | Create filesystem‑safe file names when exporting Excel charts to PNG in .NET | Set image resolution for chart export with Aspose.Cells ImageOrPrintOptions | Command‑line tool to extract all charts from an Excel file to PNG using Aspose.Cells
+// Tags: Aspose.Cells chart export to PNG | batch export Excel charts .NET | iterate worksheets and charts C# | filesystem safe chart image naming | ImageOrPrintOptions chart resolution
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;   // Required for ImageType enum
+using Aspose.Cells.Rendering;
 
 namespace ExportChartsToPng
 {
-    // A C# console utility that accepts a single workbook or a folder of .xlsx files, creates a dedicated output directory for each workbook, loads each file with Aspose.Cells, and iterates through all worksheets. For every chart it generates a safe filename based on the sheet name and chart index, then exports the chart to a PNG file using ImageOrPrintOptions. The program logs each successful export, handles loading and export errors, and reports the total number of charts exported per workbook.
+    // A C# console utility that accepts an Excel workbook path and an output folder, loads the workbook with Aspose.Cells, iterates through every worksheet and each chart it contains, generates a filesystem‑safe filename for each chart, and uses Chart.ToImage with ImageOrPrintOptions to save every chart as an individual PNG file. The program logs successes, handles missing files or directories, and reports the total number of exported charts.
     class Program
     {
-        /// <param name="args">
-        /// args[0] – Path to a workbook file (e.g., "sample.xlsx") or a folder containing workbooks.
-        /// Optional args[1] – Output directory. If omitted, a sub‑folder named "ChartExports" is created next to each source file.
-        /// </param>
         static void Main(string[] args)
         {
-            if (args.Length == 0)
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine("Usage: ExportChartsToPng <workbookPath|folderPath> [outputFolder]");
+                Console.WriteLine("Usage: ExportChartsToPng <inputWorkbookPath> <outputFolderPath>");
                 return;
             }
 
-            string inputPath = args[0];
-            string? outputRoot = args.Length > 1 ? args[1] : null;
+            string workbookPath = args[0];
+            string outputFolder = args[1];
+
+            // Verify that the workbook file exists
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The workbook file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            // Ensure the output directory exists
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Unable to create output directory \"{outputFolder}\". {ex.Message}");
+                return;
+            }
 
             try
             {
-                if (File.Exists(inputPath))
-                {
-                    ProcessWorkbook(inputPath, outputRoot);
-                }
-                else if (Directory.Exists(inputPath))
-                {
-                    string[] files = Directory.GetFiles(inputPath, "*.xlsx", SearchOption.TopDirectoryOnly);
-                    if (files.Length == 0)
-                    {
-                        Console.WriteLine($"No .xlsx files found in folder: {inputPath}");
-                        return;
-                    }
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                int chartCounter = 0;
 
-                    foreach (string file in files)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all charts in the current worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        ProcessWorkbook(file, outputRoot);
+                        chartCounter++;
+
+                        // Prepare a unique file name for each chart
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string chartFileName = Path.Combine(
+                            outputFolder,
+                            $"Chart_{chartCounter}_{safeSheetName}.png");
+
+                        // Set image export options (resolution etc. can be set here if needed)
+                        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
+                        // imgOptions.HorizontalResolution = 300;
+                        // imgOptions.VerticalResolution = 300;
+                        // imgOptions.Transparent = true;
+
+                        try
+                        {
+                            // Export the chart to PNG
+                            chart.ToImage(chartFileName, imgOptions);
+                            Console.WriteLine($"Exported chart #{chartCounter} from sheet \"{sheet.Name}\" to \"{chartFileName}\"");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to export chart #{chartCounter} from sheet \"{sheet.Name}\": {ex.Message}");
+                        }
                     }
+                }
+
+                if (chartCounter == 0)
+                {
+                    Console.WriteLine("No charts were found in the workbook.");
                 }
                 else
                 {
-                    Console.WriteLine($"The specified path does not exist: {inputPath}");
+                    Console.WriteLine($"Successfully exported {chartCounter} chart(s).");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="workbookPath">Full path to the source workbook.</param>
-        /// <param name="outputRoot">
-        /// Optional root folder for exported images. If null, a folder named "ChartExports"
-        /// will be created beside the source workbook.
-        /// </param>
-        private static void ProcessWorkbook(string workbookPath, string? outputRoot)
-        {
-            Console.WriteLine($"Processing workbook: {workbookPath}");
-
-            // Determine output directory
-            string baseOutputDir = outputRoot ??
-                                   Path.Combine(Path.GetDirectoryName(workbookPath) ?? string.Empty, "ChartExports");
-
-            // Create a sub‑folder for this workbook to avoid name clashes
-            string workbookNameWithoutExt = Path.GetFileNameWithoutExtension(workbookPath);
-            string workbookOutputDir = Path.Combine(baseOutputDir, workbookNameWithoutExt);
-            Directory.CreateDirectory(workbookOutputDir);
-
-            // Load the workbook
-            Workbook wb;
-            try
-            {
-                wb = new Workbook(workbookPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook '{workbookPath}': {loadEx.Message}");
-                return;
-            }
-
-            // Prepare image options for PNG output
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                ImageType = ImageType.Png   // Export charts as PNG
-            };
-
-            int totalChartsExported = 0;
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in wb.Worksheets)
-            {
-                int chartCount = sheet.Charts.Count;
-                if (chartCount == 0)
-                {
-                    continue; // No charts on this sheet
-                }
-
-                for (int i = 0; i < chartCount; i++)
-                {
-                    Chart chart = sheet.Charts[i];
-
-                    // Build a unique file name: SheetName_ChartIndex.png
-                    string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                    string fileName = $"{safeSheetName}_Chart{i + 1}.png";
-                    string fullPath = Path.Combine(workbookOutputDir, fileName);
-
-                    try
-                    {
-                        // Export the chart to PNG
-                        chart.ToImage(fullPath, imgOptions);
-                        Console.WriteLine($"Exported chart to: {fullPath}");
-                        totalChartsExported++;
-                    }
-                    catch (Exception chartEx)
-                    {
-                        Console.WriteLine($"Failed to export chart (Sheet: {sheet.Name}, Index: {i}): {chartEx.Message}");
-                    }
-                }
-            }
-
-            Console.WriteLine($"Finished processing '{workbookPath}'. Total charts exported: {totalChartsExported}");
-        }
-
-        // Replace invalid filename characters with underscores
         private static string MakeFileSystemSafe(string name)
         {
             foreach (char c in Path.GetInvalidFileNameChars())

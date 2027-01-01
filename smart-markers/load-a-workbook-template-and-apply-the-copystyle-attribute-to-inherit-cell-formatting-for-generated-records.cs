@@ -1,45 +1,174 @@
-// Title: Insert rows with inherited formatting into an Excel template using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# insert row while keeping original cell style | How to use CopyStyle when adding rows to an Excel template with Aspose.Cells | Load an Excel template and populate data rows preserving formatting in .NET | Example of InsertRows with CopyStyle = true in Aspose.Cells C# | Add records to a workbook template without losing cell formatting using Aspose.Cells
-// Tags: insert rows copystyle Aspose.Cells | load workbook template C# Aspose.Cells | preserve cell formatting during row insertion | populate Excel template with data Aspose.Cells | copy style attribute InsertRows Aspose.Cells
+// Title: Copy formatting from a template row to generated rows using Aspose.Cells CopyStyle in C#
+// Common Searches: C# Aspose.Cells copy row style to multiple rows example | How to use Range.CopyStyle to inherit formatting from a template worksheet in .NET | Apply template row formatting to data rows using Aspose.Cells CopyStyle method | Aspose.Cells copy style from source range to destination range C# code sample | Generate Excel report with consistent row formatting using Aspose.Cells CopyStyle
+// Tags: Range.CopyStyle Aspose.Cells C# | inherit row formatting Excel Aspose.Cells | template workbook style copying .NET | apply cell style to generated records | auto-fit columns Aspose.Cells after copying style
 
-using Aspose.Cells;
+using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel template (Template.xlsx), iterates over a list of records, inserts new rows with the CopyStyle flag set to true so the new rows inherit the formatting of the previous row, writes the record values into the inserted cells, and saves the result as Result.xlsx.
-class Program
+namespace CopyStyleDemo
 {
-    static void Main()
+    // The example loads a template workbook (or creates one), defines a source range (A2:D2) whose style serves as a template, writes a list of records to subsequent rows, copies the source style to each destination row with destRange.CopyStyle(sourceRange), auto‑fits the columns, and saves the resulting workbook.
+    class Program
     {
-        // Load the workbook template
-        var workbook = new Workbook("Template.xlsx");
-        var worksheet = workbook.Worksheets[0];
-
-        // Sample data to be added
-        var records = new List<string[]>
+        static void Main(string[] args)
         {
-            new[] { "John", "Doe", "30" },
-            new[] { "Jane", "Smith", "25" }
-        };
+            const string templatePath = "Template.xlsx";
+            const string outputPath = "Result.xlsx";
 
-        // Assume the template has a header row at index 0 and a sample data row at index 1
-        int insertRowIndex = 1; // Row where new records start
+            Workbook workbook = null;
 
-        foreach (var record in records)
-        {
-            // Insert a new row and copy the style from the row above (CopyStyle = true)
-            worksheet.Cells.InsertRows(insertRowIndex, 1, true);
-
-            // Fill the inserted row with values
-            for (int col = 0; col < record.Length; col++)
+            // Load the template workbook or create a default one if it does not exist.
+            if (File.Exists(templatePath))
             {
-                worksheet.Cells[insertRowIndex, col].PutValue(record[col]);
+                try
+                {
+                    workbook = new Workbook(templatePath);
+                    Console.WriteLine($"Loaded template workbook from \"{templatePath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load template workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Template file \"{templatePath}\" not found. Creating a default template.");
+                workbook = CreateDefaultTemplate();
+                try
+                {
+                    workbook.Save(templatePath);
+                    Console.WriteLine($"Default template saved as \"{templatePath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save default template: {ex.Message}");
+                    return;
+                }
             }
 
-            // Move to the next row position for the following record
-            insertRowIndex++;
+            // Ensure there is at least one worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Define the source style range (first data row). We'll assume A2:D2 contains the style we want to copy.
+            const string sourceRangeAddress = "A2:D2";
+            Aspose.Cells.Range sourceRange = cells.CreateRange(sourceRangeAddress);
+
+            // If the source range has no custom style, apply a sample style.
+            if (!HasCustomStyle(sourceRange))
+            {
+                Console.WriteLine("Source range has no custom style. Applying a sample style to the source range.");
+                Style sampleStyle = workbook.CreateStyle();
+                sampleStyle.Font.Name = "Calibri";
+                sampleStyle.Font.Size = 12;
+                sampleStyle.Font.IsBold = true;
+                sampleStyle.ForegroundColor = Color.LightYellow;
+                sampleStyle.Pattern = BackgroundType.Solid;
+                sourceRange.SetStyle(sampleStyle);
+            }
+
+            // Sample data to be written as generated records.
+            List<string[]> records = new List<string[]>
+            {
+                new [] { "John Doe", "Sales", "5000", "2023-01-15" },
+                new [] { "Jane Smith", "Marketing", "6200", "2023-01-16" },
+                new [] { "Bob Johnson", "IT", "7200", "2023-01-17" }
+            };
+
+            // Starting row for generated data (row index is 0‑based). We'll start after the source row.
+            int startRowIndex = sourceRange.FirstRow + 1; // e.g., row 3 (index 2) if source is row 2.
+
+            for (int i = 0; i < records.Count; i++)
+            {
+                int currentRow = startRowIndex + i;
+
+                // Write data into columns A‑D.
+                for (int col = 0; col < records[i].Length; col++)
+                {
+                    cells[currentRow, col].PutValue(records[i][col]);
+                }
+
+                // Define destination range for the current row.
+                string destRangeAddress = $"A{currentRow + 1}:D{currentRow + 1}";
+                Aspose.Cells.Range destRange = cells.CreateRange(destRangeAddress);
+
+                // Copy style from source range to destination range.
+                try
+                {
+                    destRange.CopyStyle(sourceRange);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to copy style to range {destRangeAddress}: {ex.Message}");
+                }
+            }
+
+            // Auto‑fit columns for better appearance.
+            for (int col = 0; col < 4; col++)
+            {
+                sheet.AutoFitColumn(col);
+            }
+
+            // Save the result workbook.
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Result workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save result workbook: {ex.Message}");
+            }
         }
 
-        // Save the workbook with the generated records
-        workbook.Save("Result.xlsx", SaveFormat.Xlsx);
+        private static Workbook CreateDefaultTemplate()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Header row (A1:D1)
+            string[] headers = { "Name", "Department", "Salary", "HireDate" };
+            for (int col = 0; col < headers.Length; col++)
+            {
+                cells[0, col].PutValue(headers[col]);
+            }
+
+            // Apply a distinct style to the header row.
+            Aspose.Cells.Range headerRange = cells.CreateRange("A1:D1");
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.Name = "Arial";
+            headerStyle.Font.Size = 14;
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+            headerRange.SetStyle(headerStyle);
+
+            // Empty data row (A2:D2) – this row will be used as the source style for copying.
+            // Apply the same style as header to demonstrate inheritance.
+            Aspose.Cells.Range dataStyleSource = cells.CreateRange("A2:D2");
+            dataStyleSource.SetStyle(headerStyle);
+
+            return wb;
+        }
+
+        private static bool HasCustomStyle(Aspose.Cells.Range range)
+        {
+            foreach (Cell cell in range)
+            {
+                // If the cell's style differs from the default style, we consider it custom.
+                if (cell.GetStyle().Pattern != BackgroundType.None ||
+                    cell.GetStyle().Font.IsBold ||
+                    cell.GetStyle().ForegroundColor != Color.Empty)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 }

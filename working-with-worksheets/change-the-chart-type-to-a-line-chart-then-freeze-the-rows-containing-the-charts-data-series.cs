@@ -1,114 +1,114 @@
-// Title: Convert a column chart to a line chart and freeze its data rows with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change chart type from column to line | How to freeze worksheet rows up to the chart's data series using Aspose.Cells | Parse chart series range to get max row index in Aspose.Cells C# | Apply FreezePanes based on chart data range with Aspose.Cells for .NET | Programmatically convert chart type and lock rows in an Excel file using Aspose.Cells
-// Tags: Aspose.Cells change chart type line | Aspose.Cells freeze panes by chart data rows | C# chart series range max row Aspose.Cells | Aspose.Cells FreezePanes worksheet rows | Aspose.Cells convert column chart to line chart
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsChartManipulation
 {
-    // The example creates a workbook, fills columns A and B with sample data, adds a column chart, then switches the chart to a line type. It parses the chart's series and category ranges to find the highest row used, and uses FreezePanes to lock all rows up to that row. The workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Path to output file
-                const string outputPath = "ChartLineAndFreezeRows.xlsx";
-
-                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Populate sample data (Category in column A, Values in column B)
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used by the chart.
+                //    Column A – Category (labels)
+                //    Column B – Values for the first series
+                //    Column C – Values for a second series (optional)
+                // -----------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                for (int i = 2; i <= 10; i++)
+                sheet.Cells["B1"].PutValue("Series1");
+                sheet.Cells["C1"].PutValue("Series2");
+
+                for (int i = 2; i <= 6; i++)
                 {
-                    sheet.Cells[$"A{i}"].PutValue($"Cat {i - 1}");
-                    sheet.Cells[$"B{i}"].PutValue(i * 10);
+                    sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
+                    sheet.Cells[$"B{i}"].PutValue(i * 10);          // Series1 values
+                    sheet.Cells[$"C{i}"].PutValue(i * 12);          // Series2 values
                 }
 
-                // 3. Add a chart (initially Column type) that uses the data range
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 12, 0, 30, 8);
+                // -----------------------------------------------------------------
+                // 3. Add a chart (initially a Column chart) that uses the data.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data source for the chart (both series and categories)
-                chart.NSeries.Add("B2:B10", true);
-                chart.NSeries.CategoryData = "A2:A10";
+                // Set the data source for the chart.
+                // First series (B2:B6) and second series (C2:C6) share the same categories (A2:A6).
+                chart.NSeries.Add("B2:B6", true);
+                chart.NSeries.Add("C2:C6", true);
+                chart.NSeries.CategoryData = "A2:A6";
 
-                // 4. Change the chart type to a Line chart
+                // -----------------------------------------------------------------
+                // 4. Change the chart type to a Line chart.
+                //    The Chart.Type property controls the overall chart type.
+                // -----------------------------------------------------------------
                 chart.Type = ChartType.Line;
 
-                // 5. Determine the rows that contain the chart's data series
-                int maxDataRow = -1; // zero‑based index
+                // -----------------------------------------------------------------
+                // 5. Determine the rows that contain the chart's data series.
+                //    We will examine each series' Values range and compute the
+                //    maximum row index used across all series.
+                // -----------------------------------------------------------------
+                int maxDataRow = -1; // zero‑based row index
 
-                // Helper local function to parse a range like "B2:B10" and return the highest row index
-                int GetMaxRowFromRange(string range)
-                {
-                    if (string.IsNullOrEmpty(range))
-                        return -1;
-
-                    // Remove any leading '=' that may be present
-                    if (range.StartsWith("="))
-                        range = range.Substring(1);
-
-                    // Split start and end cells
-                    string[] parts = range.Split(':');
-                    if (parts.Length == 0)
-                        return -1;
-
-                    // Convert cell names to row/column indices
-                    int startRow, startCol, endRow, endCol;
-                    CellsHelper.CellNameToIndex(parts[0], out startRow, out startCol);
-                    if (parts.Length == 2)
-                    {
-                        CellsHelper.CellNameToIndex(parts[1], out endRow, out endCol);
-                    }
-                    else
-                    {
-                        // Single‑cell range
-                        endRow = startRow;
-                    }
-
-                    return Math.Max(startRow, endRow);
-                }
-
-                // Process each series in the chart
                 foreach (Series series in chart.NSeries)
                 {
-                    int seriesMaxRow = GetMaxRowFromRange(series.Values);
-                    if (seriesMaxRow > maxDataRow)
-                        maxDataRow = seriesMaxRow;
+                    // The Values property returns a range string like "B2:B6".
+                    string valuesRange = series.Values;
+                    if (string.IsNullOrEmpty(valuesRange))
+                        continue;
+
+                    // Split the range (it may be a single cell or a multi‑cell range).
+                    string[] parts = valuesRange.Split(':');
+                    if (parts.Length == 1)
+                    {
+                        // Single cell – convert directly.
+                        CellsHelper.CellNameToIndex(parts[0], out int row, out _);
+                        if (row > maxDataRow) maxDataRow = row;
+                    }
+                    else if (parts.Length == 2)
+                    {
+                        // Range – we need the end row.
+                        CellsHelper.CellNameToIndex(parts[1], out int endRow, out _);
+                        if (endRow > maxDataRow) maxDataRow = endRow;
+                    }
                 }
 
-                // Also consider the CategoryData range (X‑axis labels)
-                int categoryMaxRow = GetMaxRowFromRange(chart.NSeries.CategoryData);
-                if (categoryMaxRow > maxDataRow)
-                    maxDataRow = categoryMaxRow;
-
-                // Freeze rows up to and including the last data row, if any rows were found
-                if (maxDataRow >= 0)
+                // If for some reason we couldn't determine rows, fall back to a safe default.
+                if (maxDataRow < 0)
                 {
-                    // FreezePanes expects the row/column where the split occurs and the number of rows/columns to freeze.
-                    int freezeRow = maxDataRow + 1; // zero‑based index of the first unfrozen row
-                    sheet.FreezePanes(freezeRow, 0, freezeRow, 0);
-                    Console.WriteLine($"Frozen rows 0 through {maxDataRow} (total {freezeRow} rows).");
+                    Console.WriteLine("Unable to determine data series rows. No freeze applied.");
                 }
                 else
                 {
-                    Console.WriteLine("No data rows detected; skipping freeze operation.");
+                    // -----------------------------------------------------------------
+                    // 6. Freeze the rows that contain the data series.
+                    //    FreezePanes(row, column, freezedRows, freezedColumns) freezes rows above
+                    //    the specified cell. To freeze rows 0..maxDataRow we pass:
+                    //    row = maxDataRow + 1, column = 0, freezedRows = maxDataRow + 1, freezedColumns = 0.
+                    // -----------------------------------------------------------------
+                    int rowsToFreeze = maxDataRow + 1; // +1 because row index is zero‑based
+                    sheet.FreezePanes(rowsToFreeze, 0, rowsToFreeze, 0);
+                    Console.WriteLine($"Frozen the first {rowsToFreeze} rows (0‑based index up to {maxDataRow}).");
                 }
 
-                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                // 7. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "ChartLineAndFrozenRows.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

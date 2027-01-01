@@ -1,50 +1,85 @@
-// Title: Set custom PDF page margins for Excel worksheets when converting to PDF with Aspose.Cells for .NET
-// Common Searches: how to define left and right margins for PDF output using Aspose.Cells C# | Aspose.Cells C# set page margins before saving workbook as PDF | custom PDF page margin settings in Excel to PDF conversion with Aspose.Cells | adjust PDF margins in Aspose.Cells .NET when exporting a worksheet | C# code to set top, bottom, left, right margins for PDF generated from Excel
-// Tags: Aspose.Cells custom PDF margins | Excel page setup margins C# | PdfSaveOptions margin properties | FitToPagesWide PDF export Aspose.Cells | worksheet page setup for PDF conversion
+// Title: Set custom PDF page margins for each worksheet when converting Excel to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet margins before saving as PDF | how to define 1 inch PDF margins in Excel to PDF conversion using Aspose | C# convert Excel file to PDF with custom top and bottom margins Aspose.Cells | adjust PDF page layout margins in Aspose.Cells PDFSaveOptions example | set page margins for all sheets in Aspose.Cells workbook prior to PDF export
+// Tags: worksheet page margins Aspose.Cells | excel to pdf conversion custom margins | PdfSaveOptions margin configuration .NET | Aspose.Cells set PageSetup margins | C# export workbook as PDF with margin control
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace CustomMarginsPdfExample
+namespace CustomPdfMarginsDemo
 {
-    // The example creates a Workbook, accesses the first worksheet's PageSetup, assigns left, right, top, and bottom margins in points (0.5" left/right, 0.75" top/bottom), configures FitToPagesWide, and saves the workbook as a PDF using PdfSaveOptions, demonstrating how to control PDF content positioning during Excel‑to‑PDF conversion with Aspose.Cells for .NET.
+    // The example creates a sample workbook if needed, loads it, applies a 1‑inch top, bottom, left, and right margin to every worksheet via PageSetup, configures PdfSaveOptions, and saves the workbook as a PDF where the custom margins control the content positioning.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
+            // Paths for the input Excel file and the output PDF file
+            string inputExcelPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
+
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
+                // ------------------------------------------------------------
+                // Step 1 – Prepare a source workbook if it does not exist
+                // ------------------------------------------------------------
+                if (!File.Exists(inputExcelPath))
+                {
+                    Workbook sampleWb = new Workbook();
+                    Worksheet sheet = sampleWb.Worksheets[0];
 
-                // Set custom page margins for the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                PageSetup pageSetup = sheet.PageSetup;
+                    // Populate some data
+                    sheet.Cells["A1"].PutValue("Product");
+                    sheet.Cells["B1"].PutValue("Quantity");
+                    sheet.Cells["A2"].PutValue("Apples");
+                    sheet.Cells["B2"].PutValue(120);
+                    sheet.Cells["A3"].PutValue("Oranges");
+                    sheet.Cells["B3"].PutValue(85);
+                    sheet.Cells["A4"].PutValue("Total");
+                    sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-                // Margins are specified in points (1 point = 1/72 inch)
-                // Example: 0.5 inch left/right, 0.75 inch top/bottom
-                pageSetup.LeftMargin = 0.5 * 72;    // 0.5 inch
-                pageSetup.RightMargin = 0.5 * 72;   // 0.5 inch
-                pageSetup.TopMargin = 0.75 * 72;    // 0.75 inch
-                pageSetup.BottomMargin = 0.75 * 72; // 0.75 inch
+                    // Save the sample workbook
+                    sampleWb.Save(inputExcelPath);
+                    Console.WriteLine($"Sample workbook created at '{inputExcelPath}'.");
+                }
 
-                // Optional: set other page setup properties if needed
-                // Orientation property removed to avoid compatibility issues
-                pageSetup.FitToPagesWide = 1;
-                pageSetup.FitToPagesTall = 0;
+                // ------------------------------------------------------------
+                // Step 2 – Load the workbook to be converted
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(inputExcelPath);
 
-                // Convert the workbook to PDF using the defined margins
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // ------------------------------------------------------------
+                // Step 3 – Set custom page margins (in inches) for each worksheet
+                // ------------------------------------------------------------
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    ws.PageSetup.TopMargin = 1.0;    // 1 inch top margin
+                    ws.PageSetup.BottomMargin = 1.0; // 1 inch bottom margin
+                    ws.PageSetup.LeftMargin = 1.0;   // 1 inch left margin
+                    ws.PageSetup.RightMargin = 1.0;  // 1 inch right margin
+                }
 
-                // Save the workbook as a PDF file
-                string outputPath = "OutputWithCustomMargins.pdf";
-                workbook.Save(outputPath, pdfOptions);
+                // ------------------------------------------------------------
+                // Step 4 – Configure PDF save options (no margin property needed)
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep the original sheet pagination (optional)
+                    OnePagePerSheet = false
+                };
 
-                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+                // ------------------------------------------------------------
+                // Step 5 – Save the workbook as PDF using the configured options
+                // ------------------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved to PDF with custom margins at '{outputPdfPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any exception is written to the console – no hidden failures.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

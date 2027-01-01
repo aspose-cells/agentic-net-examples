@@ -1,32 +1,61 @@
-// Title: Retrieve and log the total number of custom document properties using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to get the number of custom document properties in an Excel workbook with Aspose.Cells | how to count custom document properties in a .NET Excel file using Aspose.Cells | log the count of workbook custom properties in a C# console application | Aspose.Cells API to retrieve custom document properties count | example of accessing CustomDocumentProperties.Count in C#
-// Tags: Aspose.Cells custom document properties count | C# retrieve workbook custom properties | log custom document properties Aspose.Cells | Aspose.Cells CustomDocumentProperties enumeration | Excel custom properties count .NET
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example creates or loads a Workbook, accesses its CustomDocumentProperties collection, reads the Count property to determine how many custom properties exist, and writes that number to the console using C# and Aspose.Cells.
-class Program
+namespace DocumentPropertyCountDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Determine workbook source
+                Workbook workbook;
+                if (args.Length > 0 && System.IO.File.Exists(args[0]))
+                {
+                    Console.WriteLine($"Loading workbook from \"{args[0]}\"...");
+                    workbook = new Workbook(args[0]);
+                }
+                else
+                {
+                    Console.WriteLine("No valid input file supplied. Creating a new workbook in memory.");
+                    workbook = new Workbook();
+                }
 
-            // Access the collection of custom document properties
-            var properties = workbook.CustomDocumentProperties;
+                // Retrieve built‑in document properties collection
+                DocumentPropertyCollection builtInProps = workbook.BuiltInDocumentProperties;
+                int builtInCount = builtInProps.Count;
+                Console.WriteLine($"Built‑in document properties count: {builtInCount}");
 
-            // Retrieve the total count of properties
-            int totalCount = properties.Count;
+                // Retrieve custom document properties collection
+                DocumentPropertyCollection customProps = workbook.CustomDocumentProperties;
+                int customCount = customProps.Count;
+                Console.WriteLine($"Custom document properties count: {customCount}");
 
-            // Log the count
-            Console.WriteLine($"Total document properties count: {totalCount}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Total count (both collections)
+                int totalCount = builtInCount + customCount;
+                Console.WriteLine($"Total document properties count: {totalCount}");
+
+                // Optional: demonstrate adding a custom property and recounting
+                if (customCount == 0)
+                {
+                    Console.WriteLine("Adding a sample custom property to illustrate count change...");
+                    workbook.CustomDocumentProperties.Add("SampleProperty", "SampleValue");
+                    Console.WriteLine($"New custom properties count: {workbook.CustomDocumentProperties.Count}");
+                    Console.WriteLine($"Updated total properties count: {workbook.BuiltInDocumentProperties.Count + workbook.CustomDocumentProperties.Count}");
+                }
+
+                // Save the workbook (optional) to verify that properties persist
+                string outputPath = "DocumentPropertyCountDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

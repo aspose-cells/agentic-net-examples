@@ -1,78 +1,83 @@
-// Title: C# example to verify that changing an Aspose.Cells worksheet protection password preserves formulas and values
-// Common Searches: Aspose.Cells C# check that worksheet data remains unchanged after updating protection password | How to validate Excel cell formulas are intact after changing worksheet password with Aspose.Cells | C# code to compare cell values before and after unprotect/protect using Aspose.Cells | Ensure worksheet protection password change does not affect formulas in Aspose.Cells .NET | Detect data alteration when re‑protecting a sheet with a new password in Aspose.Cells
-// Tags: worksheet protect password change validation Aspose.Cells | preserve cell formulas after worksheet unprotect Aspose.Cells | compare cell values before after protect Aspose.Cells | Excel data integrity verification Aspose.Cells .NET | unprotect protect worksheet without data loss C#
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, records each cell's formula and value, protects the first worksheet with an old password, then unprotects and re‑protects it using a new password, and finally iterates through all cells to confirm that neither formulas nor values have changed, reporting the result and saving the workbook.
-class Program
+class WorksheetProtectionValidation
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string oldPassword = "oldPassword";
-        const string newPassword = "newPassword";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Populate cells with values and a formula
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["A3"].Formula = "=A1+A2";
 
-            // Capture current formulas and values of all used cells
+            // Calculate formulas so that values are materialized
+            workbook.CalculateFormula();
+
+            // Protect the worksheet with an initial password.
+            // The overload requires oldPassword and newPassword; for first protection oldPassword is empty.
+            sheet.Protect(ProtectionType.All, "", "oldPass");
+
+            // Capture current cell formulas and values for later comparison
             var originalData = new Dictionary<string, (string Formula, object Value)>();
-            foreach (Cell cell in worksheet.Cells)
+            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+            int startRow = usedRange.FirstRow;
+            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+            int startCol = usedRange.FirstColumn;
+            int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+            for (int row = startRow; row <= endRow; row++)
             {
-                originalData[cell.Name] = (cell.Formula, cell.Value);
-            }
-
-            // Ensure the sheet is protected with the old password (if not already)
-            // The third parameter (oldPassword) is required by the API; pass null for initial protection
-            worksheet.Protect(ProtectionType.All, oldPassword, null);
-
-            // Change the protection password
-            worksheet.Unprotect(oldPassword); // remove old password
-            // Apply new password; oldPassword parameter not needed after unprotect, pass null
-            worksheet.Protect(ProtectionType.All, newPassword, null);
-
-            // Verify that formulas and values remain unchanged after password change
-            bool allUnchanged = true;
-            foreach (Cell cell in worksheet.Cells)
-            {
-                var key = cell.Name;
-                var (origFormula, origValue) = originalData[key];
-
-                bool formulaSame = string.Equals(origFormula, cell.Formula, StringComparison.Ordinal);
-                bool valueSame = (origValue == null && cell.Value == null) ||
-                                 (origValue != null && origValue.Equals(cell.Value));
-
-                if (!formulaSame || !valueSame)
+                for (int col = startCol; col <= endCol; col++)
                 {
-                    allUnchanged = false;
-                    Console.WriteLine($"Cell {key} changed. Formula: '{origFormula}' -> '{cell.Formula}', Value: '{origValue}' -> '{cell.Value}'");
+                    Cell cell = sheet.Cells[row, col];
+                    // Store only cells that have a value or formula
+                    if (cell.Type != CellValueType.IsNull)
+                    {
+                        string address = cell.Name;
+                        string formula = cell.IsFormula ? cell.Formula : string.Empty;
+                        object value = cell.Value;
+                        originalData[address] = (formula, value);
+                    }
                 }
             }
 
-            Console.WriteLine(allUnchanged
-                ? "Validation passed: No formulas or values were altered by changing the protection password."
-                : "Validation failed: Some formulas or values were altered.");
+            // Change the protection password: unprotect with old password, then protect with new password
+            sheet.Unprotect("oldPass");
+            sheet.Protect(ProtectionType.All, "", "newPass");
 
-            // Save the workbook (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // Verify that formulas and values remain unchanged after password change
+            bool isUnchanged = true;
+            foreach (var kvp in originalData)
+            {
+                string address = kvp.Key;
+                Cell cell = sheet.Cells[address];
+                string currentFormula = cell.IsFormula ? cell.Formula : string.Empty;
+                object currentValue = cell.Value;
+
+                if (currentFormula != kvp.Value.Formula ||
+                    !object.Equals(currentValue, kvp.Value.Value))
+                {
+                    isUnchanged = false;
+                    Console.WriteLine($"Cell {address} changed. Original Formula: '{kvp.Value.Formula}', Current Formula: '{currentFormula}'. Original Value: {kvp.Value.Value}, Current Value: {currentValue}");
+                }
+            }
+
+            if (isUnchanged)
+            {
+                Console.WriteLine("Validation passed: Changing the worksheet protection password did not alter any cell formulas or values.");
+            }
+            else
+            {
+                Console.WriteLine("Validation failed: Some cell formulas or values were altered after changing the password.");
+            }
         }
         catch (Exception ex)
         {

@@ -1,100 +1,80 @@
-// Title: Programmatically show a hidden column field in an Aspose.Cells PivotTable using C#
-// Common Searches: C# Aspose.Cells code to unhide a pivot table column field | add a removed column field back to an Aspose.Cells PivotTable | show hidden Year column in an Aspose.Cells pivot table programmatically | refresh pivot table after adding a column field with Aspose.Cells .NET | Aspose.Cells PivotTable column visibility toggle example in C#
-// Tags: Aspose.Cells PivotTable column field add | C# refresh pivot table after field update | Aspose.Cells hide and show pivot column | Excel Xlsx pivot column visibility C# | programmatic pivot column unhide Aspose
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace ShowHiddenPivotColumn
 {
-    // The sample creates a workbook, populates it with fruit, year, and amount data, and builds a PivotTable with Fruit as rows, Year as columns, and Amount as data. It hides the Year column by removing it from the ColumnFields collection, refreshes and recalculates the pivot, then restores the hidden column by adding the Year field back, refreshes again, and saves the result as ShowHiddenColumnPivot.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // -------------------------------------------------
-                // Populate sample data for the pivot table
-                // -------------------------------------------------
-                cells["A1"].PutValue("Fruit");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
+                // 2. Populate sample data for the pivot table
+                // Header row
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Year");
+                sheet.Cells["C1"].PutValue("Sales");
 
-                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry" };
+                // Data rows
+                string[] products = { "Apple", "Banana", "Cherry", "Date" };
                 int[] years = { 2020, 2021 };
-                int amount = 50;
+                Random rnd = new Random();
 
                 int row = 1;
-                foreach (int y in years)
+                foreach (var product in products)
                 {
-                    foreach (string f in fruits)
+                    foreach (var year in years)
                     {
-                        cells[row, 0].PutValue(f);      // Fruit
-                        cells[row, 1].PutValue(y);      // Year
-                        cells[row, 2].PutValue(amount); // Amount
-                        amount += 10;
+                        sheet.Cells[row, 0].PutValue(product);
+                        sheet.Cells[row, 1].PutValue(year);
+                        sheet.Cells[row, 2].PutValue(rnd.Next(50, 200));
                         row++;
                     }
                 }
 
-                // -------------------------------------------------
-                // Create a pivot table based on the data range
-                // -------------------------------------------------
+                // 3. Add a pivot table to the worksheet
                 PivotTableCollection pivots = sheet.PivotTables;
-                int lastDataRow = row; // row index after the last data row
-                string dataRange = $"=Sheet1!$A$1:$C${lastDataRow}";
 
-                // Add the pivot table at cell A12 with a name
-                int pivotIndex = pivots.Add(dataRange, "A12", "PivotTable1");
+                // Data range covers A1:C(1+products.Length*years.Length)
+                int dataRows = products.Length * years.Length + 1;
+                string dataRange = $"Sheet1!A1:C{dataRows}";
+
+                // Destination cell for the pivot table is A10
+                int pivotIndex = pivots.Add(dataRange, "A10", "SalesPivot");
                 PivotTable pivot = pivots[pivotIndex];
 
-                // Add fields to the pivot table
-                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                // 4. Add fields to the pivot table (initially hide the column field by not adding it)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // -------------------------------------------------
-                // Hide the column field (Year) initially by removing it
-                // -------------------------------------------------
-                PivotField yearField = pivot.ColumnFields[0];
-                Console.WriteLine($"Initially, column field '{yearField.Name}' is present.");
-                // Remove the column field to simulate hiding
-                pivot.ColumnFields.RemoveAt(0);
-
-                // Refresh and calculate to apply the change
+                // Refresh cache and calculate while the column field is not present
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                // -------------------------------------------------
-                // Show the previously hidden column field by adding it back
-                // -------------------------------------------------
-                Console.WriteLine($"Before showing, column fields count: {pivot.ColumnFields.Count}");
-                // Add the column field back
+                // Save workbook with the column field hidden (i.e., not added)
+                workbook.Save("Pivot_HiddenColumn.xlsx");
+
+                // 5. Show the previously hidden column field by adding it now
                 pivot.AddFieldToArea(PivotFieldType.Column, "Year");
 
-                // Refresh and calculate again to reflect the change
+                // Refresh cache and calculate after making the field visible
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                Console.WriteLine($"After showing, column fields count: {pivot.ColumnFields.Count}");
+                // Save the final workbook where the column field is visible
+                workbook.Save("Pivot_ColumnShown.xlsx");
 
-                // -------------------------------------------------
-                // Save the workbook to verify the result
-                // -------------------------------------------------
-                string outputPath = "ShowHiddenColumnPivot.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Pivot table created. Hidden column saved to 'Pivot_HiddenColumn.xlsx'.");
+                Console.WriteLine("Column field made visible and saved to 'Pivot_ColumnShown.xlsx'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("Error: " + ex.Message);
             }
         }
     }

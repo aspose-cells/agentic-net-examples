@@ -1,36 +1,52 @@
-// Title: How to apply a custom number format for scientific notation with two decimal places using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set cell number format to scientific notation with two decimal places | C# custom number format 0.00E+00 using Aspose.Cells style flag | Apply only number format style to a single cell in an Aspose.Cells workbook | Create a style with scientific notation format in Aspose.Cells C# | Save an Excel file with scientific notation formatting using Aspose.Cells
-// Tags: custom scientific notation format Aspose.Cells | apply number format style flag C# | 0.00E+00 custom format Aspose.Cells | single cell number format Aspose.Cells | save workbook with scientific notation Aspose.Cells
+// Title: How to apply a custom scientific notation (0.00E+00) number format with two decimal places to a cell using Aspose.Cells for .NET
+// Common Searches: c# aspose.cells set custom number format to scientific notation with two decimal places | aspose.cells use StyleFlag to apply only number format to a cell | apply 0.00E+00 format to a range in Aspose.Cells .NET | display numeric value in scientific notation using Aspose.Cells C# | format Excel cell as scientific notation with two decimal places in Aspose.Cells
+// Tags: custom scientific notation format Aspose.Cells | apply number format to cell Aspose.Cells | 0.00E+00 format Aspose.Cells | StyleFlag number format application | range.ApplyStyle usage Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, writes a numeric value to cell A1, defines a style with the custom format "0.00E+00" to display numbers in scientific notation with two decimal places, applies only the number‑format part of the style to the cell using a StyleFlag, and saves the file as ScientificNotation.xlsx.
-class Program
+namespace ApplyScientificNumberFormat
 {
-    static void Main()
+    // The example creates a workbook, inserts a numeric value into cell A1, defines a style with the custom format "0.00E+00" to show numbers in scientific notation with two decimal places, uses a StyleFlag to restrict the change to the number format, applies the style to the cell via a range, prints the formatted string, and saves the workbook as an XLSX file.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Put a numeric value into cell A1
+                cells["A1"].PutValue(123456.789);
 
-        // Put a sample numeric value into cell A1
-        Cell cell = sheet.Cells["A1"];
-        cell.PutValue(12345.6789);
+                // Create a style with a custom scientific notation format (two decimal places)
+                Style sciStyle = workbook.CreateStyle();
+                // The format string "0.00E+00" displays numbers in scientific notation with two decimal places
+                sciStyle.Custom = "0.00E+00";
 
-        // Create a style with a custom number format for scientific notation
-        // "0.00E+00" displays the number in scientific notation with two decimal places
-        Style sciStyle = workbook.CreateStyle();
-        sciStyle.Custom = "0.00E+00";
+                // Use StyleFlag to apply only the number format part of the style
+                StyleFlag flag = new StyleFlag();
+                flag.NumberFormat = true;
 
-        // Apply the style to the cell (only the number format part)
-        StyleFlag flag = new StyleFlag();
-        flag.NumberFormat = true;
-        cell.SetStyle(sciStyle, flag);
+                // Apply the style to the target cell (or range)
+                Aspose.Cells.Range range = cells.CreateRange("A1");
+                range.ApplyStyle(sciStyle, flag);
 
-        // Save the workbook to a file
-        workbook.Save("ScientificNotation.xlsx");
+                // Optional: display the formatted string in console
+                Console.WriteLine("Formatted value in A1: " + cells["A1"].StringValue);
+
+                // Save the workbook to a file
+                string outputPath = "ScientificNumberFormat_Output.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
+        }
     }
 }

@@ -1,84 +1,133 @@
-// Title: Convert an Excel workbook to HTML and inject custom document property meta tags using Aspose.Cells for .NET
-// Common Searches: how to include custom workbook properties as meta tags when saving Excel as HTML with Aspose.Cells | Aspose.Cells C# export worksheet to HTML with embedded metadata | add custom document properties to HTML head during Excel to HTML conversion in .NET | save Excel as HTML with base64 images and custom meta tags using Aspose.Cells | programmatically insert meta tags into generated HTML from Aspose.Cells workbook
-// Tags: Aspose.Cells HtmlSaveOptions for HTML export | C# embed custom properties into HTML head | export active worksheet to HTML with base64 images | convert Excel to HTML preserving document metadata | programmatic insertion of meta tags in Aspose.Cells output
+// Title: Export Excel workbook to HTML with built‑in and custom document properties as <meta> tags using Aspose.Cells for .NET
+// Common Searches: how to include custom document properties as meta tags when saving Excel to HTML with Aspose.Cells C# | Aspose.Cells export only active worksheet to HTML and add title and author meta tags | C# generate HTML <meta> elements from Excel built‑in document properties using Aspose.Cells | inject custom <meta> tags into the head section of HTML produced by Aspose.Cells .NET | escape special characters in metadata values for HTML output with Aspose.Cells C#
+// Tags: Aspose.Cells HTML export with document metadata | convert Excel built‑in properties to HTML meta tags | add custom document properties to HTML head using Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly usage | HTML escaping for Excel property values in C#
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, extracts its custom document properties, builds corresponding <meta> tags, saves the workbook as HTML using HtmlSaveOptions (exporting only the active worksheet and embedding images as base64), inserts the generated meta tags into the <head> element of the HTML, and writes the final file to disk.
-class ExcelToHtmlWithMetadata
+namespace ExportExcelToHtmlWithMetadata
 {
-    static void Main()
+    // The example creates a workbook, sets built‑in properties (Title, Author, Subject, Keywords) and custom properties, builds escaped HTML <meta> tags from them, saves the workbook as HTML with HtmlSaveOptions (exporting only the active worksheet), and then injects the generated meta tags into the <head> section of the resulting file.
+    class Program
     {
-        // Path to the source Excel file
-        string excelPath = "input.xlsx";
-
-        // Path to the output HTML file
-        string htmlPath = "output.html";
-
-        // Load the workbook
-        Workbook workbook = new Workbook(excelPath);
-
-        // Retrieve custom document properties
-        var customProps = workbook.CustomDocumentProperties;
-
-        // Build meta tags string from custom properties
-        StringBuilder metaTagsBuilder = new StringBuilder();
-        foreach (var prop in customProps)
+        static void Main(string[] args)
         {
-            // Ensure the property has a name and a value
-            if (!string.IsNullOrEmpty(prop.Name) && prop.Value != null)
+            const string outputHtmlPath = "ExportedWithMetadata.html";
+
+            try
             {
-                // Escape double quotes in the value
-                string escapedValue = prop.Value.ToString().Replace("\"", "&quot;");
-                metaTagsBuilder.AppendLine(
-                    $"<meta name=\"{prop.Name}\" content=\"{escapedValue}\" />");
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Report";
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["B3"].PutValue(85);
+
+                // ------------------------------------------------------------
+                // 2. Set built‑in document properties (metadata)
+                // ------------------------------------------------------------
+                workbook.BuiltInDocumentProperties.Title = "Quarterly Sales Report";
+                workbook.BuiltInDocumentProperties.Author = "Jane Smith";
+                workbook.BuiltInDocumentProperties.Subject = "Sales Data";
+                workbook.BuiltInDocumentProperties.Keywords = "sales,quarterly,report";
+
+                // ------------------------------------------------------------
+                // 3. Add custom document properties
+                // ------------------------------------------------------------
+                workbook.CustomDocumentProperties.Add("Project", "Alpha");
+                workbook.CustomDocumentProperties.Add("ReviewedBy", "John Doe");
+                workbook.CustomDocumentProperties.Add("Confidential", true);
+
+                // ------------------------------------------------------------
+                // 4. Build HTML <meta> tags from the properties
+                // ------------------------------------------------------------
+                List<string> metaTags = new List<string>();
+
+                // Built‑in properties
+                if (!string.IsNullOrEmpty(workbook.BuiltInDocumentProperties.Title))
+                    metaTags.Add($"<meta name=\"title\" content=\"{EscapeHtml(workbook.BuiltInDocumentProperties.Title)}\"/>");
+                if (!string.IsNullOrEmpty(workbook.BuiltInDocumentProperties.Author))
+                    metaTags.Add($"<meta name=\"author\" content=\"{EscapeHtml(workbook.BuiltInDocumentProperties.Author)}\"/>");
+                if (!string.IsNullOrEmpty(workbook.BuiltInDocumentProperties.Subject))
+                    metaTags.Add($"<meta name=\"subject\" content=\"{EscapeHtml(workbook.BuiltInDocumentProperties.Subject)}\"/>");
+                if (!string.IsNullOrEmpty(workbook.BuiltInDocumentProperties.Keywords))
+                    metaTags.Add($"<meta name=\"keywords\" content=\"{EscapeHtml(workbook.BuiltInDocumentProperties.Keywords)}\"/>");
+
+                // Custom properties (use var to avoid type‑specific compile issues)
+                foreach (var prop in workbook.CustomDocumentProperties)
+                {
+                    string name = prop.Name ?? string.Empty;
+                    string value = prop.Value?.ToString() ?? string.Empty;
+                    metaTags.Add($"<meta name=\"{EscapeHtml(name)}\" content=\"{EscapeHtml(value)}\"/>");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Configure HTML save options
+                // ------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true
+                };
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook as HTML
+                // ------------------------------------------------------------
+                workbook.Save(outputHtmlPath, htmlOptions);
+
+                // ------------------------------------------------------------
+                // 7. Inject the generated meta tags into the <head> section
+                // ------------------------------------------------------------
+                if (File.Exists(outputHtmlPath))
+                {
+                    string[] lines = File.ReadAllLines(outputHtmlPath);
+                    using (StreamWriter writer = new StreamWriter(outputHtmlPath, false))
+                    {
+                        bool headFound = false;
+                        foreach (string line in lines)
+                        {
+                            writer.WriteLine(line);
+                            if (!headFound && line.IndexOf("<head>", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                // Insert meta tags right after the opening <head> tag
+                                foreach (string meta in metaTags)
+                                {
+                                    writer.WriteLine("    " + meta);
+                                }
+                                headFound = true;
+                            }
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Workbook successfully exported to HTML with metadata at: {outputHtmlPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during the export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
-        string metaTags = metaTagsBuilder.ToString();
 
-        // Prepare HTML save options
-        HtmlSaveOptions saveOptions = new HtmlSaveOptions
+        private static string EscapeHtml(string input)
         {
-            // Export only the first worksheet (adjust as needed)
-            ExportActiveWorksheetOnly = true,
-            // Do not embed images as separate files
-            ExportImagesAsBase64 = true
-        };
+            if (string.IsNullOrEmpty(input))
+                return string.Empty;
 
-        // Save workbook to a memory stream as HTML
-        using (MemoryStream htmlStream = new MemoryStream())
-        {
-            workbook.Save(htmlStream, saveOptions);
-            htmlStream.Position = 0;
-
-            // Read the generated HTML
-            string htmlContent;
-            using (StreamReader reader = new StreamReader(htmlStream))
-            {
-                htmlContent = reader.ReadToEnd();
-            }
-
-            // Insert meta tags into the <head> section
-            const string headTag = "<head>";
-            int headIndex = htmlContent.IndexOf(headTag, StringComparison.OrdinalIgnoreCase);
-            if (headIndex != -1)
-            {
-                int insertPos = headIndex + headTag.Length;
-                htmlContent = htmlContent.Insert(insertPos, Environment.NewLine + metaTags);
-            }
-            else
-            {
-                // If <head> not found, prepend meta tags at the beginning
-                htmlContent = metaTags + Environment.NewLine + htmlContent;
-            }
-
-            // Write the final HTML to the output file
-            File.WriteAllText(htmlPath, htmlContent, Encoding.UTF8);
+            return input
+                .Replace("&", "&amp;")
+                .Replace("\"", "&quot;")
+                .Replace("<", "&lt;")
+                .Replace(">", "&gt;");
         }
-
-        Console.WriteLine("Excel exported to HTML with custom metadata tags.");
     }
 }

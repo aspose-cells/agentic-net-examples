@@ -1,65 +1,75 @@
-// Title: Increase the font size of a specific word inside an Excel textbox shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change font size of a single word in a worksheet textbox | How to highlight a word in an Excel textbox using Aspose.Cells Characters method | Set partial text formatting in a textbox shape with Aspose.Cells for .NET | C# code to enlarge font of a substring inside an Aspose.Cells textbox | Apply different font size to part of text in Excel shape using Aspose.Cells
-// Tags: Aspose.Cells textbox character range API | partial font size change in Excel shape C# | substring font styling with Aspose.Cells | C# manipulate textbox text formatting Aspose.Cells | Excel worksheet textbox font adjustment .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a textbox shape to the first worksheet, assigns full text, finds the target word, retrieves its character range via TextBox.Characters(start, length), sets Font.Size to highlight the word, and saves the workbook as HighlightedTextbox.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a textbox shape to the worksheet
-            // Parameters: upper left row, upper left column, top offset, left offset, height, width
-            int upperLeftRow = 2;
-            int upperLeftColumn = 1;
-            int top = 5;      // pixels
-            int left = 5;     // pixels
-            int height = 80;  // pixels
-            int width = 300;  // pixels
-
-            TextBox textBox = sheet.Shapes.AddTextBox(upperLeftRow, upperLeftColumn, top, left, height, width);
+            // Add a textbox to the worksheet (row, column, width, height)
+            int textboxIndex = worksheet.TextBoxes.Add(2, 2, 300, 100);
+            TextBox textbox = worksheet.TextBoxes[textboxIndex];
 
             // Set the full text of the textbox
-            string fullText = "Please review the important sections before submission.";
-            textBox.Text = fullText;
+            textbox.Text = "Important: Review the quarterly report and finalize the budget.";
 
-            // Define the word to highlight
-            string wordToHighlight = "important";
-
-            // Find the start index of the word within the textbox text
-            int startIndex = fullText.IndexOf(wordToHighlight, StringComparison.Ordinal);
-            if (startIndex >= 0)
-            {
-                // Retrieve the characters range and apply a larger font size
-                var chars = textBox.Characters(startIndex, wordToHighlight.Length);
-                chars.Font.Size = 14; // Highlight by increasing font size
-                // Optional styling:
-                // chars.Font.Color = System.Drawing.Color.Red;
-                // chars.Font.IsBold = true;
-            }
-
-            // Define output file path
-            string outputPath = "HighlightedTextbox.xlsx";
+            // Highlight specific words by increasing their font size
+            HighlightWord(textbox, "Review", 16);
+            HighlightWord(textbox, "finalize", 16);
 
             // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            string outputPath = "PartialFontSizeTextbox.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Increases the font size of the first occurrence of a word inside a TextBox.
+    /// </summary>
+    /// <param name="textbox">The TextBox object.</param>
+    /// <param name="word">The word to highlight.</param>
+    /// <param name="newFontSize">The desired font size (integer).</param>
+    static void HighlightWord(TextBox textbox, string word, int newFontSize)
+    {
+        if (textbox == null || string.IsNullOrEmpty(word))
+            return;
+
+        try
+        {
+            // Find the start index of the word in the textbox text
+            int startIndex = textbox.Text.IndexOf(word, StringComparison.Ordinal);
+            if (startIndex < 0)
+            {
+                Console.WriteLine($"Word \"{word}\" not found in the textbox text.");
+                return;
+            }
+
+            // Retrieve the FontSetting for the specified range and modify its size
+            FontSetting fontSetting = textbox.Characters(startIndex, word.Length);
+            if (fontSetting != null && fontSetting.Font != null)
+            {
+                // Font.Size expects an integer in this context; assign directly
+                fontSetting.Font.Size = newFontSize;
+            }
+            else
+            {
+                Console.WriteLine($"Unable to retrieve FontSetting for word \"{word}\".");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while highlighting word \"{word}\": {ex.Message}");
         }
     }
 }

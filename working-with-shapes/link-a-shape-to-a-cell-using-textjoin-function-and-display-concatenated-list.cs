@@ -1,64 +1,87 @@
-// Title: Create a textbox shape linked to a cell range using a TEXTJOIN formula in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add textbox shape with TEXTJOIN formula | How to bind a shape to a cell range and concatenate values using Aspose.Cells | Set TEXTJOIN function on a shape's text in a .NET workbook | Display concatenated list from A1:A5 in an Excel textbox using Aspose.Cells | Assign formula to textbox shape in Aspose.Cells .NET example
-// Tags: shape text formula using TEXTJOIN | link shape to cell range Aspose.Cells | insert shape into worksheet .NET | concatenate range values in Excel shape | format shape font Aspose.Cells
+// Title: How to link an Aspose.Cells TextBox shape to a cell using the TEXTJOIN formula in C#
+// Common Searches: Aspose.Cells C# link textbox shape to cell formula TEXTJOIN | display concatenated list from A2:A5 in a shape using TEXTJOIN | set shape text to =B1 formula programmatically with Aspose.Cells | create dynamic textbox that updates with TEXTJOIN result in Excel using C# | calculate TEXTJOIN and bind result to a shape in Aspose.Cells workbook
+// Tags: Aspose.Cells linked textbox shape | TEXTJOIN result binding to shape | C# shape text synchronization with cell | Excel shape content driven by formula | add textbox shape referencing cell formula
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ShapeLinkTextJoinDemo
 {
-    // The example creates a new workbook, populates cells A1 through A5 with fruit names, adds a textbox shape at row 5 column 0, sets its text to a TEXTJOIN formula that concatenates the range A1:A5, applies bold 12‑point font styling, and saves the file as LinkedShape_TextJoin.xlsx.
+    // The example creates a workbook, fills cells A2:A5 with sample strings, inserts a TEXTJOIN formula in B1 to concatenate those values, adds a TextBox shape at a specific location, links the shape's text to cell B1 by assigning the Text property "=B1", calculates all formulas, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Path to output file
+                const string outputPath = "ShapeLinkedTextJoin.xlsx";
 
-                // Access the first worksheet
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Fill sample data in column A (A1:A5)
-                sheet.Cells["A1"].PutValue("Apple");
-                sheet.Cells["A2"].PutValue("Banana");
-                sheet.Cells["A3"].PutValue("Cherry");
-                sheet.Cells["A4"].PutValue("Date");
-                sheet.Cells["A5"].PutValue("Elderberry");
+                // ------------------------------------------------------------
+                // 1. Populate sample data that will be concatenated
+                // ------------------------------------------------------------
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["A5"].PutValue("Date");
 
-                // Add a textbox shape.
-                // Parameters: upperLeftRow, upperLeftColumn, top, left, height, width
-                Shape shape = sheet.Shapes.AddTextBox(5, 0, 0, 0, 50, 200);
+                // ------------------------------------------------------------
+                // 2. Add a TEXTJOIN formula in a helper cell (B1)
+                // ------------------------------------------------------------
+                // The formula concatenates the values in A2:A5 separated by ", "
+                // TRUE means ignore empty cells
+                sheet.Cells["B1"].Formula = @"=TEXTJOIN("","", TRUE, A2:A5)";
 
-                // Set the shape's text to a TEXTJOIN formula that concatenates A1:A5
-                shape.Text = "=TEXTJOIN(\", \", TRUE, A1:A5)";
+                // ------------------------------------------------------------
+                // 3. Add a TextBox shape that will display the result of the formula
+                // ------------------------------------------------------------
+                // Parameters: upper left row, top offset (pixels), upper left column,
+                // left offset (pixels), height (pixels), width (pixels)
+                int upperLeftRow = 7;      // Row index (0‑based)
+                int top = 0;
+                int upperLeftColumn = 1;   // Column B (0‑based)
+                int left = 0;
+                int height = 100;
+                int width = 300;
 
-                // Format the shape (font size, bold)
-                shape.Font.Size = 12;
-                shape.Font.IsBold = true;
-                // Optional: horizontal alignment (uncomment if the enum is available)
-                // shape.TextHorizontalAlignment = TextAlignmentType.Center;
+                Shape textbox = sheet.Shapes.AddTextBox(upperLeftRow, top, upperLeftColumn, left, height, width);
 
-                // Define output file path
-                string outputPath = "LinkedShape_TextJoin.xlsx";
+                // Link the textbox text to the helper cell B1
+                // Setting the Text property to a formula (e.g., "=B1") creates a link.
+                textbox.Text = "=B1";
 
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Optional: format the textbox appearance
+                textbox.Font.Size = 12;
+                textbox.Font.IsBold = true;
+                // Note: Fill.ForeColor, Line.WeightPt, and Line.Color are not available in all versions,
+                // so they are omitted for compatibility.
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+                // ------------------------------------------------------------
+                // 4. Calculate all formulas so that the TEXTJOIN result is evaluated
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 5. Verify the result (write to console)
+                // ------------------------------------------------------------
+                string concatenatedResult = sheet.Cells["B1"].StringValue;
+                Console.WriteLine("TEXTJOIN result in B1: " + concatenatedResult);
+                Console.WriteLine("Shape linked text (should match B1): " + textbox.Text);
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

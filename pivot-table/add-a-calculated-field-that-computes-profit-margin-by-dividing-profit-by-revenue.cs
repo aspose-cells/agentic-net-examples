@@ -1,34 +1,79 @@
-// Title: Create a Profit Margin calculated column in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to insert a profit margin column with a formula in Excel using Aspose.Cells C# | Aspose.Cells C# calculate profit divided by revenue for each row | set cell formula programmatically in Aspose.Cells to compute profit margin | generate derived column profit over revenue in an existing workbook with Aspose.Cells .NET | apply custom calculation to Excel sheet and save with Aspose.Cells C#
-// Tags: Aspose.Cells profit margin formula | C# add calculated column Excel | Aspose.Cells set cell formula programmatically | Excel workbook compute profit revenue ratio .NET | auto compute derived field Aspose.Cells
+// Title: Add a profit‑margin calculated field to an Aspose.Cells PivotTable and format it as a percentage in C#
+// Common Searches: Aspose.Cells C# add calculated field profit margin to pivot table | format calculated pivot field as percentage using Aspose.Cells .NET | how to compute profit divided by revenue in an Aspose.Cells pivot table | refresh pivot cache after inserting a custom calculation with Aspose.Cells | C# example creating a pivot table from a range and adding a custom field Aspose.Cells
+// Tags: custom calculation field Aspose.Cells | pivot table data field percentage format Aspose.Cells | refresh pivot cache Aspose.Cells .NET | create pivot table from data range Aspose.Cells | ratio calculation field Aspose.Cells
 
-// Load an existing workbook (replace "input.xlsx" with your file path)
-var workbook = new Aspose.Cells.Workbook("input.xlsx");
+using System;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// Access the first worksheet (or specify by name)
-var worksheet = workbook.Worksheets[0];
-
-// Define the range where profit and revenue data exist.
-// Example: profit in column B (index 1), revenue in column C (index 2), starting from row 2 (index 1)
-int startRow = 1; // zero‑based index for row 2
-int endRow = worksheet.Cells.MaxDataRow; // last row with data
-
-// Add a calculated field "Profit Margin" in column D (index 3)
-int profitMarginColumn = 3; // column D
-
-// Set header for the calculated field
-worksheet.Cells[0, profitMarginColumn].PutValue("Profit Margin");
-
-// Fill the calculated field with the formula profit / revenue for each row
-for (int row = startRow; row <= endRow; row++)
+// The sample creates a workbook, fills it with product, revenue, and profit data, and builds a PivotTable on that range. It adds a calculated field named ProfitMargin defined as Profit/Revenue, places the field in the data area, formats it as a percentage with two decimal places, refreshes the pivot cache, recalculates the data, and saves the result as ProfitMarginPivot.xlsx.
+class Program
 {
-    // Formula: =B{row+1}/C{row+1}
-    string formula = $"=B{row + 1}/C{row + 1}";
-    worksheet.Cells[row, profitMarginColumn].Formula = formula;
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Populate sample data: Product, Revenue, Profit
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Revenue");
+            cells["C1"].PutValue("Profit");
+
+            string[] products = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+            double[] revenues = { 1200.0, 850.0, 430.0, 670.0, 290.0 };
+            double[] profits = { 300.0, 200.0, 90.0, 150.0, 70.0 };
+
+            for (int i = 0; i < products.Length; i++)
+            {
+                int row = i + 2; // data starts at row 2 (A2, B2, C2)
+                cells[$"A{row}"].PutValue(products[i]);
+                cells[$"B{row}"].PutValue(revenues[i]);
+                cells[$"C{row}"].PutValue(profits[i]);
+            }
+
+            // Create a pivot table based on the data range A1:C6
+            PivotTableCollection pivots = sheet.PivotTables;
+
+            // Use the non‑classic overload (new API) – place pivot at cell E2 (row index 1, column index 4)
+            PivotTableCreateOptions options = new PivotTableCreateOptions
+            {
+                IsXlsClassic = true // preserve classic behavior
+            };
+            // The Add method with options returns a PivotTable directly
+            PivotTable pivot = pivots.Add("=Sheet1!A1:C6", 1, 4, options);
+
+            // Add Product as a row field
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+
+            // Add Profit as a data field (base value)
+            pivot.AddFieldToArea(PivotFieldType.Data, "Profit");
+
+            // Add a calculated field: ProfitMargin = Profit / Revenue
+            pivot.AddCalculatedField("ProfitMargin", "Profit/Revenue");
+
+            // Place the calculated field in the data area
+            pivot.AddFieldToArea(PivotFieldType.Data, "ProfitMargin");
+
+            // Format the calculated field as a percentage with two decimal places
+            PivotField marginField = pivot.DataFields[pivot.DataFields.Count - 1];
+            marginField.NumberFormat = "0.00%";
+
+            // Refresh the pivot cache and calculate data
+            pivot.PivotCache.Refresh();
+            pivot.CalculateData();
+
+            // Save the workbook
+            string outputPath = "ProfitMarginPivot.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
 }
-
-// Optionally, calculate the formulas immediately
-workbook.CalculateFormula();
-
-// Save the updated workbook (replace "output.xlsx" with desired output path)
-workbook.Save("output.xlsx");

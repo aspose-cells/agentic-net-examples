@@ -1,45 +1,94 @@
-// Title: Create a formula that links to an external workbook with a relative path and auto‑updates when the source moves using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set formula to external workbook using relative path | how to make external Excel link update after moving source file with Aspose.Cells | create external reference formula in .NET workbook that handles missing source file | C# Aspose.Cells example linking cell to another workbook Sheet1!B2 | Aspose.Cells warning for absent external file when creating link
-// Tags: external workbook formula Aspose.Cells | relative path reference Excel Aspose.Cells | auto‑refresh external link Aspose.Cells | missing external file handling Aspose.Cells | C# create workbook with external cell reference
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, renames the first worksheet to "Summary", defines a relative path to an external file "ExternalData.xlsx", warns if the file is missing, sets cell A1 formula to reference B2 on Sheet1 of the external workbook, and saves the result as "ResultWithExternalLink.xlsx".
-class Program
+namespace ExternalLinkDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // -----------------------------------------------------------------
+            // 1. Create a source workbook with some data and save it.
+            // -----------------------------------------------------------------
+            string baseDir = Directory.GetCurrentDirectory();
 
-            // Access the first worksheet and give it a meaningful name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Summary";
+            string sourceFolder = Path.Combine(baseDir, "SourceFolder");
+            Directory.CreateDirectory(sourceFolder);
+            string sourceFileName = "Source.xlsx";
+            string sourceFilePath = Path.Combine(sourceFolder, sourceFileName);
 
-            // Define the external workbook file name (use a relative path if possible)
-            string externalFile = "ExternalData.xlsx";
+            Workbook sourceWb = new Workbook();
+            Worksheet sourceSheet = sourceWb.Worksheets[0];
+            sourceSheet.Name = "Sheet1";
+            sourceSheet.Cells["A1"].PutValue(12345); // sample value
+            sourceWb.Save(sourceFilePath);
+            Console.WriteLine($"Source workbook created at: {sourceFilePath}");
 
-            // Warn if the external file does not exist; the link will still be created
-            if (!File.Exists(externalFile))
-            {
-                Console.WriteLine($"Warning: External file '{externalFile}' not found. The link may be unresolved until the file exists.");
-            }
+            // -----------------------------------------------------------------
+            // 2. Create a destination workbook that references the source workbook.
+            // -----------------------------------------------------------------
+            string destFolder = Path.Combine(baseDir, "DestFolder");
+            Directory.CreateDirectory(destFolder);
+            string destFileName = "Destination.xlsx";
+            string destFilePath = Path.Combine(destFolder, destFileName);
 
-            // Set a formula that references cell B2 in Sheet1 of the external workbook
-            sheet.Cells["A1"].Formula = $"='[{externalFile}]Sheet1'!B2";
+            Workbook destWb = new Workbook();
+            Worksheet destSheet = destWb.Worksheets[0];
+            destSheet.Name = "DestSheet";
 
-            // Save the workbook containing the external reference
-            string resultFile = "ResultWithExternalLink.xlsx";
-            workbook.Save(resultFile);
-            Console.WriteLine($"Workbook saved successfully to '{resultFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Add an external link entry. The DataSource can be just the file name;
+            // the AbsolutePath property of the destination workbook will resolve it.
+            destWb.Worksheets.ExternalLinks.Add(sourceFileName, new string[] { "Sheet1!A1" });
+
+            // Set a formula that points to the external workbook.
+            // Note the syntax: ='[FileName]SheetName'!CellReference
+            destSheet.Cells["A1"].Formula = $"='[{sourceFileName}]Sheet1'!A1";
+
+            // Save the destination workbook before moving the source.
+            destWb.Save(destFilePath);
+            Console.WriteLine($"Destination workbook created at: {destFilePath}");
+
+            // -----------------------------------------------------------------
+            // 3. Simulate moving the source workbook to a new location.
+            // -----------------------------------------------------------------
+            string newSourceFolder = Path.Combine(baseDir, "NewSourceFolder");
+            Directory.CreateDirectory(newSourceFolder);
+            string newSourceFilePath = Path.Combine(newSourceFolder, sourceFileName);
+
+            // Move the file.
+            File.Move(sourceFilePath, newSourceFilePath);
+            Console.WriteLine($"Source workbook moved to: {newSourceFilePath}");
+
+            // -----------------------------------------------------------------
+            // 4. Update the destination workbook so the external link resolves
+            //    to the new location.
+            // -----------------------------------------------------------------
+            // Set the AbsolutePath to the folder that now contains the source file.
+            destWb.AbsolutePath = newSourceFolder;
+
+            // Load the moved source workbook (required for UpdateLinkedDataSource).
+            Workbook movedSourceWb = new Workbook(newSourceFilePath);
+
+            // Update linked data sources.
+            destWb.UpdateLinkedDataSource(new Workbook[] { movedSourceWb });
+
+            // Recalculate formulas to fetch the latest value.
+            destWb.CalculateFormula();
+
+            // Retrieve the updated value.
+            object linkedValue = destSheet.Cells["A1"].Value;
+            Console.WriteLine($"After updating link, Destination!A1 = {linkedValue}");
+
+            // Save the updated destination workbook.
+            string updatedDestPath = Path.Combine(destFolder, "Destination_Updated.xlsx");
+            destWb.Save(updatedDestPath);
+            Console.WriteLine($"Updated destination workbook saved at: {updatedDestPath}");
+
+            // Clean up objects.
+            sourceWb.Dispose();
+            destWb.Dispose();
+            movedSourceWb.Dispose();
         }
     }
 }

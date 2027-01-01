@@ -1,36 +1,86 @@
-// Title: Extract cell addresses of numeric values greater than 1000 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# find cells with numbers larger than 1000 and get their addresses | how to list Excel cell references where value exceeds 1000 with Aspose.Cells | C# iterate worksheet cells and collect addresses of values over 1000 using Aspose.Cells | filter numeric cells above 1000 in Aspose.Cells and retrieve cell names | retrieve high-value cell locations from Excel file using Aspose.Cells .NET
-// Tags: filter numeric cells above 1000 Aspose.Cells | extract cell addresses C# Aspose.Cells | iterate worksheet used range Aspose.Cells | Excel numeric threshold detection .NET | collect high-value cell references Aspose.Cells
+// Title: C# example to locate cells with numeric values greater than 1000 and retrieve their A1 addresses using Aspose.Cells
+// Common Searches: Aspose.Cells C# find cells where value > 1000 and get cell address | how to list Excel cell addresses for numbers above 1000 with Aspose.Cells .NET | retrieve A1 notation of cells containing values exceeding 1000 using Aspose.Cells | C# iterate all worksheets and collect addresses of large numeric values in a workbook | filter numeric cells greater than 1000 in an Excel file with Aspose.Cells API
+// Tags: filter numeric cells >1000 Aspose.Cells | extract A1 cell addresses C# | iterate worksheets Aspose.Cells .NET | numeric threshold search Excel Aspose | collect large number cell locations Aspose.Cells | C# workbook cell value comparison Aspose
 
-// Load an existing workbook (replace with your file path)
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
+using System;
+using System.Collections.Generic;
+using Aspose.Cells;
 
-// Get the first worksheet (or iterate through all worksheets if needed)
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-
-// Collection to hold the addresses of cells with numeric values > 1000
-System.Collections.Generic.List<string> addresses = new System.Collections.Generic.List<string>();
-
-// Iterate through all used cells in the worksheet
-foreach (Aspose.Cells.Cell cell in sheet.Cells)
+namespace FindNumericValuesGreaterThanThousand
 {
-    // Check if the cell contains a numeric value
-    if (cell.Type == Aspose.Cells.CellValueType.IsNumeric)
+    // The program loads an Excel workbook with Aspose.Cells, walks through every worksheet and cell, checks for numeric values, records the A1‑style addresses of cells whose numeric value exceeds 1000, and prints the collected addresses.
+    class Program
     {
-        // Compare the numeric value with 1000
-        if (cell.DoubleValue > 1000)
+        static void Main(string[] args)
         {
-            // Add the cell address (e.g., "B5") to the list
-            addresses.Add(cell.Name);
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: FindNumericValuesGreaterThanThousand <input_excel_file_path>");
+                return;
+            }
+
+            string inputFilePath = args[0];
+
+            // Verify that the file exists
+            if (!System.IO.File.Exists(inputFilePath))
+            {
+                Console.WriteLine($"Error: The file \"{inputFilePath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFilePath);
+
+                // List to hold addresses of cells that meet the criteria
+                List<string> matchingAddresses = new List<string>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Access the cells collection of the current worksheet
+                    Cells cells = worksheet.Cells;
+
+                    // Iterate through each cell in the worksheet
+                    foreach (Cell cell in cells)
+                    {
+                        // Check if the cell contains a numeric value
+                        if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            double numericValue = cell.DoubleValue;
+
+                            // Collect the address if the value is greater than 1000
+                            if (numericValue > 1000)
+                            {
+                                // cell.Name returns the address in A1 notation
+                                matchingAddresses.Add($"{worksheet.Name}!{cell.Name}");
+                            }
+                        }
+                    }
+                }
+
+                // Output the results
+                if (matchingAddresses.Count == 0)
+                {
+                    Console.WriteLine("No numeric values greater than 1000 were found in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine("Cells with numeric values greater than 1000:");
+                    foreach (string address in matchingAddresses)
+                    {
+                        Console.WriteLine(address);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display them
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }
-
-// Example: output the collected addresses to the console
-foreach (string addr in addresses)
-{
-    System.Console.WriteLine(addr);
-}
-
-// Save the workbook if any modifications were made (optional)
-workbook.Save("output.xlsx");

@@ -1,125 +1,199 @@
-// Title: Detect external workbook links in Excel formulas and create a migration checklist with Aspose.Cells for .NET
-// Common Searches: C# code to list external workbook references in an Excel file using Aspose.Cells | how to generate a checklist for migrating network‑drive linked Excel formulas in .NET | Aspose.Cells find formulas that reference other workbooks on a shared drive | extract and replace external workbook paths in Excel formulas with C# | scan Excel workbook for bracketed external references and output report Aspose.Cells | automate migration of Excel external links to local files using Aspose.Cells
-// Tags: Aspose.Cells external reference extraction | Excel formula link enumeration with C# | migration checklist generation for external workbook links | detect network drive paths in Excel formulas | C# workbook scanning for external references
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
 namespace ExternalFormulaMigration
 {
-    // The sample loads an .xlsx workbook with Aspose.Cells, iterates through each worksheet's used range, identifies cells whose formulas contain bracketed workbook references (typically network‑drive links), collects unique external references, and builds a text‑based migration checklist that outlines verification, copying, formula updating, and testing steps. The checklist is printed to the console and saved as a text file alongside the source workbook.
     class Program
     {
+        // Entry point
         static void Main(string[] args)
         {
+            // Validate arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: ExternalFormulaMigration <input-workbook-path> [output-folder]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputFolder = args.Length > 1 ? args[1] : Path.GetDirectoryName(inputPath);
+            string checklistPath = Path.Combine(outputFolder, "MigrationChecklist.txt");
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Path to the workbook to be analyzed
-                string workbookPath = @"C:\Path\To\YourWorkbook.xlsx";
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<ExternalFormulaInfo> externalFormulas = FindExternalFormulas(workbook);
 
-                // Verify that the workbook file exists
-                if (!File.Exists(workbookPath))
+                // Write the checklist
+                WriteChecklist(checklistPath, inputPath, externalFormulas);
+
+                Console.WriteLine($"Analysis complete. Checklist written to \"{checklistPath}\".");
+                if (externalFormulas.Count == 0)
                 {
-                    Console.WriteLine($"Workbook not found: {workbookPath}");
-                    return;
-                }
-
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(workbookPath);
-
-                // Store unique external references found in formulas
-                HashSet<string> externalReferences = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Get the used range of the worksheet (explicitly use Aspose.Cells.Range to avoid ambiguity)
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                    if (usedRange == null)
-                        continue;
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Iterate through each cell in the used range
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Process only cells that contain a formula
-                            if (cell.IsFormula)
-                            {
-                                string formula = cell.Formula;
-
-                                // Check for external workbook reference (enclosed in square brackets)
-                                if (formula.Contains("[") && formula.Contains("]"))
-                                {
-                                    int startIdx = formula.IndexOf('[');
-                                    int endIdx = formula.IndexOf(']', startIdx);
-                                    if (startIdx >= 0 && endIdx > startIdx)
-                                    {
-                                        string reference = formula.Substring(startIdx + 1, endIdx - startIdx - 1);
-                                        externalReferences.Add(reference);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Build migration checklist
-                List<string> checklist = new List<string>
-                {
-                    "=== External Workbook Migration Checklist ===",
-                    $"Date Generated: {DateTime.Now}",
-                    $"Source Workbook: {Path.GetFileName(workbookPath)}",
-                    ""
-                };
-
-                if (externalReferences.Count == 0)
-                {
-                    checklist.Add("No external workbook references were found.");
+                    Console.WriteLine("No external workbook references were found.");
                 }
                 else
                 {
-                    int idx = 1;
-                    foreach (string extRef in externalReferences)
-                    {
-                        checklist.Add($"{idx}. External Reference: {extRef}");
-                        checklist.Add("   - Verify accessibility of the network location.");
-                        checklist.Add("   - Copy the referenced workbook to the target environment (if required).");
-                        checklist.Add("   - Update the formula to point to the new location or embed the data.");
-                        checklist.Add("   - Test the formula after migration to ensure correct results.");
-                        checklist.Add("");
-                        idx++;
-                    }
+                    Console.WriteLine($"{externalFormulas.Count} external reference(s) detected.");
                 }
-
-                // Output the checklist to console
-                foreach (string line in checklist)
-                {
-                    Console.WriteLine(line);
-                }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(workbookPath) ?? "";
-                if (!Directory.Exists(outputDir))
-                    Directory.CreateDirectory(outputDir);
-
-                // Write the checklist to a text file
-                string outputPath = Path.Combine(outputDir, "MigrationChecklist.txt");
-                File.WriteAllLines(outputPath, checklist);
-                Console.WriteLine($"Checklist saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        // Represents a detected external formula
+        private class ExternalFormulaInfo
+        {
+            public string WorksheetName { get; set; }
+            public string CellName { get; set; }
+            public string Formula { get; set; }
+            public string ExternalPath { get; set; }
+        }
+
+        // Scan all worksheets/cells for external references
+        private static List<ExternalFormulaInfo> FindExternalFormulas(Workbook workbook)
+        {
+            var results = new List<ExternalFormulaInfo>();
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+
+                // Enumerate all cells that actually contain data/formulas
+                foreach (Cell cell in cells)
+                {
+                    string formula = cell.Formula;
+                    if (string.IsNullOrEmpty(formula))
+                        continue;
+
+                    if (IsExternalFormula(formula, out string externalPath))
+                    {
+                        results.Add(new ExternalFormulaInfo
+                        {
+                            WorksheetName = sheet.Name,
+                            CellName = cell.Name,
+                            Formula = formula,
+                            ExternalPath = externalPath
+                        });
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        // Determines whether a formula references an external workbook on a network drive.
+        // Returns true and extracts the UNC path if possible.
+        private static bool IsExternalFormula(string formula, out string externalPath)
+        {
+            externalPath = string.Empty;
+
+            // Typical external reference pattern:
+            // ='\\Server\Share\Folder\[Workbook.xlsx]Sheet1'!A1
+            // or ='C:\Folder\[Workbook.xlsx]Sheet1'!A1 (mapped drive)
+            // We'll look for a pair of brackets [] (workbook name) and a preceding UNC or drive path.
+
+            // Quick filter: must contain '[' and ']' and a '!' (sheet reference)
+            if (!formula.Contains("[") || !formula.Contains("]") || !formula.Contains("!"))
+                return false;
+
+            // Use regex to capture the path inside single quotes before the opening bracket
+            // Pattern: '([^']*\\\[[^\]]+\][^\']*)'
+            // This captures everything between the outer single quotes.
+            var match = Regex.Match(formula, @"'([^']*\\\[[^\]]+\][^']*)'");
+            if (match.Success)
+            {
+                string fullRef = match.Groups[1].Value; // e.g. \\Server\Share\Folder\[Workbook.xlsx]Sheet1
+                // Extract the part before the opening '[' which should be the path
+                int bracketIndex = fullRef.IndexOf('[');
+                if (bracketIndex > 0)
+                {
+                    externalPath = fullRef.Substring(0, bracketIndex);
+                    // Normalize UNC prefix if missing leading backslashes
+                    if (!externalPath.StartsWith(@"\\") && !externalPath.StartsWith(@"//"))
+                    {
+                        // Might be a mapped drive like C:\Folder\
+                        externalPath = externalPath.TrimEnd('\\');
+                    }
+                    return true;
+                }
+            }
+
+            // Fallback: look for a UNC pattern anywhere in the formula
+            if (formula.Contains(@"\\"))
+            {
+                // Extract the UNC part up to the first ']'
+                int start = formula.IndexOf(@"\\", StringComparison.Ordinal);
+                int end = formula.IndexOf(']', start);
+                if (end > start)
+                {
+                    externalPath = formula.Substring(start, end - start);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Generates a human‑readable checklist file
+        private static void WriteChecklist(string filePath, string sourceWorkbook, List<ExternalFormulaInfo> formulas)
+        {
+            using (var writer = new StreamWriter(filePath, false, Encoding.UTF8))
+            {
+                writer.WriteLine("=== External Workbook Reference Migration Checklist ===");
+                writer.WriteLine($"Source workbook : {sourceWorkbook}");
+                writer.WriteLine($"Generated on    : {DateTime.Now}");
+                writer.WriteLine();
+
+                if (formulas.Count == 0)
+                {
+                    writer.WriteLine("No external references were detected. No migration actions required.");
+                    return;
+                }
+
+                writer.WriteLine($"Total external references found: {formulas.Count}");
+                writer.WriteLine();
+
+                int index = 1;
+                foreach (var info in formulas)
+                {
+                    writer.WriteLine($"--- Reference #{index} ---");
+                    writer.WriteLine($"Worksheet      : {info.WorksheetName}");
+                    writer.WriteLine($"Cell           : {info.CellName}");
+                    writer.WriteLine($"Current Formula: {info.Formula}");
+                    writer.WriteLine($"External Path  : {info.ExternalPath}");
+                    writer.WriteLine();
+                    writer.WriteLine("Migration Steps:");
+                    writer.WriteLine("1. Verify that the external workbook is still accessible on the network location.");
+                    writer.WriteLine("2. Copy the external workbook to a location that will be part of the migrated environment (e.g., a shared folder or cloud storage).");
+                    writer.WriteLine("3. Update the formula to point to the new location:");
+                    writer.WriteLine("   - If the workbook will be placed in the same folder as the current workbook, you can use a relative reference:");
+                    writer.WriteLine("     Example: =[Workbook.xlsx]Sheet1!A1");
+                    writer.WriteLine("   - If a different folder is used, replace the UNC path with the new absolute or relative path.");
+                    writer.WriteLine("4. Re‑calculate the workbook to ensure the formula resolves correctly:");
+                    writer.WriteLine("   - Open the workbook in Excel and press F9, or programmatically call workbook.CalculateFormula();");
+                    writer.WriteLine("5. Test the updated workbook in the target environment to confirm that all external data is correctly linked.");
+                    writer.WriteLine("6. Document the new location and any required access permissions for future maintenance.");
+                    writer.WriteLine();
+
+                    index++;
+                }
+
+                writer.WriteLine("=== End of Checklist ===");
             }
         }
     }

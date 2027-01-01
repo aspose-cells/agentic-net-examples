@@ -1,31 +1,59 @@
-// Title: Assign workbook filename as HTML page title when converting Excel to HTML with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set HTML page title to Excel file name during save | How to use HtmlSaveOptions.PageTitle to display workbook name in generated HTML | Save Excel workbook as HTML with dynamic title based on source filename using Aspose.Cells | Aspose.Cells HtmlSaveOptions custom page title from Path.GetFileNameWithoutExtension | Generate HTML from Excel with title tag matching original workbook name in .NET
-// Tags: HtmlSaveOptions page title | dynamic HTML title for Excel conversion | Aspose.Cells set page title from file name | C# extract workbook filename for HTML title | save workbook as HTML with custom title
+// Title: Saving an Excel workbook as HTML with Aspose.Cells: set HtmlSaveOptions.PageTitle to the workbook's file name
+// Common Searches: Aspose.Cells C# set HtmlSaveOptions.PageTitle to workbook file name | Convert .xlsx to .html using Aspose.Cells and use Excel file name as HTML title | How to assign Workbook.FileName to HtmlSaveOptions.PageTitle in Aspose.Cells .NET | C# example for customizing HTML page title during Excel to HTML export with Aspose.Cells | Aspose.Cells save workbook as HTML with custom page title based on source file
+// Tags: HtmlSaveOptions page title setting | Excel workbook to HTML export Aspose.Cells | Workbook.FileName property for HTML title | C# Aspose.Cells HTML export customization | Dynamic HTML title based on source file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, extracts the file name without its extension, assigns that string to HtmlSaveOptions.PageTitle, and saves the workbook as an HTML file so the resulting page’s <title> element reflects the original workbook name.
-class Program
+namespace AsposeCellsHtmlTitleDemo
 {
-    static void Main()
+    // Loads an Excel workbook, sets its FileName property to the source file name, configures HtmlSaveOptions.PageTitle with that name, and saves the workbook as HTML so the generated page displays the workbook's filename as the HTML title.
+    class Program
     {
-        // Path to the source Excel workbook
-        string workbookPath = @"C:\Data\SampleWorkbook.xlsx";
+        static void Main(string[] args)
+        {
+            // Determine the input workbook path.
+            // Use the first command‑line argument if supplied; otherwise default to "SampleWorkbook.xlsx".
+            string inputPath = args.Length > 0 ? args[0] : "SampleWorkbook.xlsx";
 
-        // Load the workbook from the specified file
-        Workbook workbook = new Workbook(workbookPath);
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The workbook file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Extract the file name without extension to use as the HTML page title
-        string pageTitle = Path.GetFileNameWithoutExtension(workbookPath);
+            // Derive the output HTML file name – same name as the workbook but with .html extension.
+            string outputPath = Path.ChangeExtension(inputPath, ".html");
 
-        // Configure HTML save options and set the page title
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.PageTitle = pageTitle; // Ensures the HTML file displays a meaningful title
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Save the workbook as an HTML file with the specified options
-        string htmlOutputPath = @"C:\Data\SampleWorkbook.html";
-        workbook.Save(htmlOutputPath, htmlOptions);
+                // Ensure the workbook's FileName property reflects the source file.
+                workbook.FileName = Path.GetFileName(inputPath);
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Set the HTML page title to the workbook's file name.
+                    PageTitle = workbook.FileName
+                };
+
+                // Save the workbook as HTML using the configured options.
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully saved as HTML to \"{outputPath}\".");
+                Console.WriteLine($"HTML page title set to: \"{htmlOptions.PageTitle}\"");
+            }
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors.
+                Console.WriteLine("An error occurred while converting the workbook to HTML:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

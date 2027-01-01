@@ -1,33 +1,61 @@
 // Title: Measure Excel to PDF conversion time with Stopwatch in Aspose.Cells for .NET
-// Common Searches: C# how to benchmark Aspose.Cells Excel to PDF conversion using Stopwatch | log execution time of workbook.Save as PDF with Aspose.Cells | measure performance of Excel to PDF export in .NET | profile Aspose.Cells PDF export latency in a C# application | record conversion duration when saving a workbook to PDF with Aspose.Cells
-// Tags: Aspose.Cells workbook.Save performance timing | Stopwatch timing for PDF export | C# measurement of Aspose.Cells conversion latency | performance profiling of Aspose.Cells save operation | Excel workbook PDF export duration logging
+// Common Searches: C# code to profile Aspose.Cells Excel to PDF conversion duration | using Stopwatch to log load and save times when converting workbook with Aspose.Cells | how to benchmark Excel workbook conversion performance in .NET | measure total conversion latency for Aspose.Cells SaveFormat.Pdf | log elapsed milliseconds for workbook loading and PDF saving with Aspose.Cells
+// Tags: stopwatch timing workbook load Aspose.Cells | excel to pdf conversion performance Aspose.Cells | benchmark workbook save latency .NET | measure conversion duration Aspose.Cells | performance profiling Aspose.Cells PDF export
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, starts a Stopwatch, saves the workbook as a PDF using Aspose.Cells, stops the Stopwatch, and writes the elapsed milliseconds to the console for performance analysis.
+// The example checks for the source Excel file, loads it into an Aspose.Cells Workbook while timing the load with a Stopwatch, saves the workbook as a PDF with another Stopwatch, and then outputs the load, save, and total conversion times in milliseconds, including robust exception handling.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the source Excel file and the output PDF file
-        string sourcePath = @"C:\Data\Sample.xlsx";
-        string outputPath = @"C:\Data\Sample.pdf";
+        // Input Excel file (must exist in the working directory or provide a full path)
+        string inputFile = "sample.xlsx";
 
-        // Initialize a Stopwatch to measure conversion time
-        Stopwatch stopwatch = new Stopwatch();
+        // Output file – conversion target (PDF in this example)
+        string outputFile = "sample_converted.pdf";
 
-        // Load the workbook (start timing)
-        stopwatch.Start();
-        Workbook workbook = new Workbook(sourcePath);
+        // Verify that the input file exists before proceeding
+        if (!File.Exists(inputFile))
+        {
+            Console.Error.WriteLine($"[Error] Input file not found: {Path.GetFullPath(inputFile)}");
+            return;
+        }
 
-        // Perform the conversion: save the workbook as PDF
-        workbook.Save(outputPath, SaveFormat.Pdf);
-        // Stop timing after the save operation completes
-        stopwatch.Stop();
+        try
+        {
+            // -----------------------------------------------------------------
+            // Measure the time required to load the workbook
+            // -----------------------------------------------------------------
+            Stopwatch loadTimer = Stopwatch.StartNew();
+            Workbook workbook = new Workbook(inputFile);
+            loadTimer.Stop();
 
-        // Log the elapsed time
-        Console.WriteLine($"Conversion completed in {stopwatch.Elapsed.TotalMilliseconds} ms.");
+            Console.WriteLine($"[Info] Workbook loaded in {loadTimer.Elapsed.TotalMilliseconds:F2} ms.");
+
+            // -----------------------------------------------------------------
+            // Measure the time required to save/convert the workbook to PDF
+            // -----------------------------------------------------------------
+            Stopwatch saveTimer = Stopwatch.StartNew();
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            saveTimer.Stop();
+
+            Console.WriteLine($"[Info] Workbook saved as PDF in {saveTimer.Elapsed.TotalMilliseconds:F2} ms.");
+
+            // -----------------------------------------------------------------
+            // Overall conversion duration (load + save)
+            // -----------------------------------------------------------------
+            double totalMs = loadTimer.Elapsed.TotalMilliseconds + saveTimer.Elapsed.TotalMilliseconds;
+            Console.WriteLine($"[Summary] Total conversion duration: {totalMs:F2} ms.");
+        }
+        catch (Exception ex)
+        {
+            // Log any unexpected exceptions without suppressing them
+            Console.Error.WriteLine($"[Exception] {ex.GetType().FullName}: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

@@ -1,12 +1,12 @@
-// Title: Apply red fill conditional formatting to cells with values greater than 500 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# conditional formatting cells greater than 500 red fill | How to set a solid red background for values over 500 with Aspose.Cells | C# example of adding a GreaterThan format condition in an Excel workbook using Aspose.Cells | Applying conditional formatting to a specific range (A1:A10) in Aspose.Cells for .NET | Create a style with red fill and attach it to a CellValue condition in Aspose.Cells C#
-// Tags: Aspose.Cells conditional formatting style red background | C# format condition GreaterThan operator Aspose.Cells | Excel workbook solid fill style creation Aspose.Cells | Conditional format for column A cells Aspose.Cells | CellValue condition threshold 500 Aspose.Cells | Aspose.Cells CreateStyle set foreground color red
+// Title: How to apply red fill conditional formatting for cells with values over 500 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# conditional formatting cells greater than 500 red background | C# code to highlight Excel cells above 500 with red fill using Aspose.Cells | Apply cell value condition >500 in Aspose.Cells workbook C# example | Set red solid fill for high numeric values in Aspose.Cells .NET | Create conditional formatting rule for values over 500 in Aspose.Cells C#
+// Tags: conditional formatting red fill Aspose.Cells | cell value greater than 500 condition Aspose.Cells | apply conditional formatting to range Aspose.Cells C# | format condition collection example Aspose.Cells | highlight high numeric values Excel Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// The sample creates a new workbook, fills cells A1:A10 with values ranging from 400 to 600, defines a conditional formatting range for those cells, adds a CellValue condition that triggers when the value is greater than 500, applies a solid red fill style to the matching cells, and saves the workbook as 'ConditionalFormattingDemo.xlsx'.
+// The example creates a workbook, fills column A with numbers, defines the range A1:A5, adds a conditional formatting rule that triggers when a cell value exceeds 500, applies a red solid fill style to that rule, and saves the file as ConditionalFormattingDemo.xlsx.
 class Program
 {
     static void Main()
@@ -17,40 +17,36 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Populate sample data in column A (rows 1 to 10)
+            // Populate sample data in column A
             Cells cells = worksheet.Cells;
-            for (int i = 0; i < 10; i++)
-            {
-                // Example values ranging from 400 to 600
-                int value = 400 + i * 25;
-                cells[i, 0].PutValue(value);
-            }
+            cells["A1"].PutValue(120);
+            cells["A2"].PutValue(750);
+            cells["A3"].PutValue(430);
+            cells["A4"].PutValue(980);
+            cells["A5"].PutValue(250);
 
-            // Define the range to which the conditional formatting will be applied (A1:A10)
-            CellArea area = new CellArea
-            {
-                StartRow = 0,
-                EndRow = 9,
-                StartColumn = 0,
-                EndColumn = 0
-            };
+            // Define the range to which the conditional formatting will be applied
+            string rangeAddress = "A1:A5";
 
-            // Add a new Conditional Formatting collection to the worksheet
+            // Add a new conditional formatting collection to the worksheet
             int cfIndex = worksheet.ConditionalFormattings.Add();
             FormatConditionCollection cfCollection = worksheet.ConditionalFormattings[cfIndex];
 
-            // Associate the defined area with this conditional formatting
+            // Add the target area
+            CellArea area = new CellArea();
+            area.StartRow = 0;      // Row 1 (zero‑based)
+            area.EndRow = 4;        // Row 5
+            area.StartColumn = 0;   // Column A
+            area.EndColumn = 0;     // Column A
             cfCollection.AddArea(area);
 
-            // Add a condition of type CellValue (greater than 500)
+            // Add a condition: cell value greater than 500
             int conditionIndex = cfCollection.AddCondition(FormatConditionType.CellValue);
             FormatCondition condition = cfCollection[conditionIndex];
-
-            // Set the operator and the comparison value
             condition.Operator = OperatorType.GreaterThan;
             condition.Formula1 = "500";
 
-            // Create a style with solid red fill
+            // Create a style with red fill
             Style redStyle = workbook.CreateStyle();
             redStyle.ForegroundColor = Color.Red;
             redStyle.Pattern = BackgroundType.Solid;
@@ -61,11 +57,14 @@ class Program
             // Save the workbook
             string outputPath = "ConditionalFormattingDemo.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
+
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Conditional formatting applied to range {rangeAddress} for values > 500 (red fill).");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("An error occurred while creating the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,53 +1,74 @@
-// Title: Create and insert a column chart into the first worksheet of an existing Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add column chart to existing workbook first sheet | How to programmatically insert a column chart in Excel with Aspose.Cells .NET | Aspose.Cells chart positioning rows 5 to 15 columns 0 to 5 example | Set data series range for column chart in Aspose.Cells C# | Save workbook after adding chart using Aspose.Cells
-// Tags: column chart insertion Aspose.Cells .NET | first worksheet chart placement Excel | chart bounds rows 5-15 columns 0-5 Aspose.Cells | chart data series range A1:B5 Aspose.Cells | save workbook after chart addition Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example verifies the input file, loads it into a Workbook, accesses the first worksheet, adds a column chart positioned between rows 5‑15 and columns 0‑5, optionally defines the data series range (e.g., A1:B5), and saves the modified workbook as a new file.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Paths for input and output files
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Load an existing workbook if it exists; otherwise create a new one with sample data
+        Workbook workbook;
+        if (System.IO.File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add a column chart positioned from row 5, column 0 to row 15, column 5
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // (Optional) Define the data range for the chart series, e.g., cells A1:B5
-                // chart.NSeries.Add("A1:B5", true);
-
-                // Save the workbook with the new chart
-                workbook.Save(outputPath);
-                Console.WriteLine($"Chart added successfully. Workbook saved as '{outputPath}'.");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
             }
-            catch (Exception ex)
+            catch (Exception loadEx)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load '{inputPath}': {loadEx.Message}");
+                return;
             }
+        }
+        else
+        {
+            Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook with sample data.");
+            workbook = new Workbook();
+            Worksheet ws = workbook.Worksheets[0];
+            ws.Name = "Sheet1";
+
+            // Sample data for the chart
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("A");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["A3"].PutValue("B");
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["A4"].PutValue("C");
+            ws.Cells["B4"].PutValue(30);
+        }
+
+        try
+        {
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Add a column chart to the worksheet
+            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Define the data range for the chart
+            // Values series (B2:B4) – set isVertical = true to treat rows as categories
+            chart.NSeries.Add("B2:B4", true);
+            // Category (X‑axis) labels (A2:A4)
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Optional: set a chart title
+            chart.Title.Text = "Sample Column Chart";
+
+            // Save the workbook with the new chart
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while adding the chart: {ex.Message}");
         }
     }
 }

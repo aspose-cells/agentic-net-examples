@@ -1,47 +1,88 @@
-// Title: Capture and log font substitution warnings from workbook.Warnings after saving an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get font substitution warnings after workbook.Save | log missing font warnings from Aspose.Cells workbook in .NET | retrieve workbook.Warnings collection for font issues after saving Excel with Aspose | detect unavailable fonts in generated spreadsheet using Aspose.Cells and C# | how to inspect Aspose.Cells warnings for font fallback after saving file
-// Tags: Aspose.Cells font substitution warning handling | inspect workbook.Warnings after Save | log missing fonts in Aspose.Cells C# | Excel warning collection Aspose.Cells | detect unavailable fonts in spreadsheet
+// Title: Capture and Log Font Substitution Warnings After Saving a Workbook with Aspose.Cells for .NET
+// Common Searches: how to use IWarningCallback to get font substitution messages in Aspose.Cells C# | retrieve missing font warnings after saving an Excel file with Aspose.Cells .NET | log Aspose.Cells workbook warnings to console in a .NET application | detect font substitution warnings when saving a workbook as XLSX using Aspose.Cells | capture warning info collection from Aspose.Cells warning callback
+// Tags: Aspose.Cells IWarningCallback implementation | font substitution warning handling in .NET Excel generation | collect WarningInfo objects after workbook.Save | log Aspose.Cells warnings to console | detect missing fonts with Aspose.Cells SaveFormat.Xlsx
 
 using System;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a workbook, writes text to cell A1, applies a non‑existent font to trigger substitution, ensures the output directory exists, saves the file as output.xlsx, and then examines the workbook.Warnings collection to log any font substitution messages.
-class Program
+namespace AsposeCellsWarningDemo
 {
-    static void Main()
+    // Demonstrates how to register a custom IWarningCallback, apply a style with a non‑existent font, save the workbook, and then iterate the captured WarningInfo collection to identify and log ExceptionType.FontSubstitution messages.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Write some text into a cell
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Sample text");
-
-            // Apply a font that likely does not exist to trigger substitution
-            Style style = cell.GetStyle();
-            style.Font.Name = "NonExistentFont";
-            cell.SetStyle(style);
-
-            // Define output path and ensure the directory exists
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                // Output file path
+                string outputPath = "FontSubstitutionDemo.xlsx";
+
+                // Create a new workbook instance
+                Workbook workbook = new Workbook();
+
+                // Collect warnings emitted during processing
+                List<WarningInfo> capturedWarnings = new List<WarningInfo>();
+
+                // Assign a warning callback to capture warnings as they occur
+                workbook.Settings.WarningCallback = new ConsoleWarningCallback(capturedWarnings);
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Put sample text into a cell
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue("Sample text with a missing font");
+
+                // Create a style that uses a font that does not exist on the system
+                Style missingFontStyle = workbook.CreateStyle();
+                missingFontStyle.Font.Name = "NonExistentFont";
+                missingFontStyle.Font.Size = 12;
+
+                // Apply the style to the cell
+                cell.SetStyle(missingFontStyle);
+
+                // Save the workbook – this operation may trigger font substitution warnings
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                // After saving, inspect the captured warnings for font substitution warnings
+                Console.WriteLine("\n--- Font Substitution Warnings ---");
+                bool foundFontWarning = false;
+                foreach (WarningInfo warning in capturedWarnings)
+                {
+                    if (warning.Type == ExceptionType.FontSubstitution)
+                    {
+                        foundFontWarning = true;
+                        Console.WriteLine($"Warning: {warning.Description}");
+                    }
+                }
+
+                if (!foundFontWarning)
+                {
+                    Console.WriteLine("No font substitution warnings were generated.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        // Simple implementation of IWarningCallback that logs warnings to the console
+        private class ConsoleWarningCallback : IWarningCallback
+        {
+            private readonly List<WarningInfo> _warnings;
+
+            public ConsoleWarningCallback(List<WarningInfo> warnings)
+            {
+                _warnings = warnings ?? new List<WarningInfo>();
             }
 
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            public void Warning(WarningInfo warningInfo)
+            {
+                Console.WriteLine($"[Callback] Type: {warningInfo.Type}, Description: {warningInfo.Description}");
+                _warnings.Add(warningInfo);
+            }
         }
     }
 }

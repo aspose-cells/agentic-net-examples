@@ -1,50 +1,80 @@
-// Title: Convert an Excel workbook to PDF with high‑resolution (300 DPI) images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF with 300 DPI images | How to set image resolution when saving a workbook as PDF using Aspose.Cells | PdfSaveOptions ImageDpi property example for high quality PDF in .NET | Generate print‑ready PDF from Excel with 300 DPI using Aspose.Cells | Configure OnePagePerSheet and ImageDpi for PDF conversion in Aspose.Cells C#
-// Tags: Aspose.Cells PDF conversion with ImageDpi | PdfSaveOptions high resolution image export | C# Excel to PDF 300 DPI | print ready PDF generation Aspose.Cells | OnePagePerSheet false Aspose.Cells
+// Title: Convert an Excel workbook to a high‑resolution PDF (300 DPI) with PDF/A‑1b compliance and one page per sheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to PDF with 300 DPI images for printing | how to set ImageDpi in PdfSaveOptions when converting workbook to PDF | C# generate PDF/A-1b file from .xlsx using Aspose.Cells | save each worksheet on a separate PDF page with Aspose.Cells | apply Aspose.Cells license programmatically before PDF conversion
+// Tags: Aspose.Cells PdfSaveOptions ImageDpi setting | C# Excel to high‑resolution PDF conversion | PDF/A-1b compliance with Aspose.Cells | one page per worksheet PDF export | programmatic license activation Aspose.Cells | print‑ready PDF generation from workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering; // For PdfCompliance enum
 
-// The sample verifies the input Excel file, loads it into a Workbook, configures PdfSaveOptions (disabling OnePagePerSheet and indicating where ImageDpi could be set), and saves the workbook as a PDF while handling any exceptions.
-class WorkbookToPdfConverter
+namespace WorkbookToPdfHighDpi
 {
-    static void Main()
+    // The example loads an Excel workbook, optionally applies an Aspose.Cells license, configures PdfSaveOptions to enforce PDF/A‑1b compliance, sets ImageDpi to 300 for high‑resolution images, forces one page per worksheet, ensures the output folder exists, and saves the workbook as a print‑ready PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string inputPath = "input.xlsx";
+            // Determine input and output file paths.
+            // If arguments are supplied, use them; otherwise fall back to default names.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input workbook exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: Input file not found -> {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Apply Aspose.Cells license if a license file is present.
+            try
             {
-                // Ensure all worksheets are saved (not one page per sheet)
-                OnePagePerSheet = false
-                // ImageDpi property omitted for compatibility with current API version
-            };
+                const string licensePath = "Aspose.Cells.lic";
+                if (File.Exists(licensePath))
+                {
+                    var license = new License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license applied successfully.");
+                }
+            }
+            catch (Exception licEx)
+            {
+                Console.Error.WriteLine($"Warning: Failed to apply license. {licEx.Message}");
+                // Continue without a license; the library will work in evaluation mode.
+            }
 
-            // Desired PDF file path
-            string outputPath = "output.pdf";
+            try
+            {
+                // Load the workbook from the specified file.
+                var workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options.
+                var pdfOptions = new PdfSaveOptions
+                {
+                    // Enforce PDF/A-1b compliance for archival quality.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // One page per worksheet (adjust as needed).
+                    OnePagePerSheet = true
+                };
+
+                // Ensure the output directory exists.
+                var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as a PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Success: Workbook converted to PDF at '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error during conversion: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

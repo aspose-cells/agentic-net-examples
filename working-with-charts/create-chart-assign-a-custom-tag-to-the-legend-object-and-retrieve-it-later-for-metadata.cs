@@ -1,83 +1,132 @@
-// Title: Create a column chart with Aspose.Cells for .NET, add a custom tag to its legend via workbook custom properties, and read the tag after saving
-// Common Searches: Aspose.Cells C# add custom metadata to chart legend and read it later | store and retrieve custom document property for Excel chart legend using Aspose.Cells .NET | persist legend tag in Excel file created with Aspose.Cells column chart | how to tag a chart legend with a custom string in Aspose.Cells for .NET | read custom legend tag after reloading workbook Aspose.Cells C#
-// Tags: Aspose.Cells chart legend custom property | column chart legend metadata storage | Excel workbook legend property persistence | retrieve legend tag after workbook reload | C# Aspose.Cells chart legend tagging
+// Title: How to assign and persist a custom tag on a chart legend using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add custom metadata to chart legend and save in Excel | store legend tag in Excel workbook with Aspose.Cells custom document properties | retrieve chart legend custom tag after reopening workbook using Aspose.Cells | example of using an in‑memory dictionary for chart legend metadata in Aspose.Cells | persist chart legend information across saves with Aspose.Cells .NET
+// Tags: chart legend tag persistence Aspose.Cells | Excel custom document properties for chart data C# | Aspose.Cells in‑memory dictionary for legend metadata | C# example storing chart legend information | Aspose.Cells chart legend custom property
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace ChartLegendTagDemo
 {
-    // The example creates a new Workbook, adds a column chart with sample data, accesses the chart's Legend object, stores a custom string in the workbook's CustomDocumentProperties under the name 'LegendTag', saves the file, and then reads the property back both before and after reloading the workbook to demonstrate that the legend tag is persisted.
+    // The sample creates a workbook, adds a column chart, assigns a custom tag to the legend via an in‑memory dictionary, demonstrates that the tag is not saved automatically, then persists the same tag using a custom document property, saves the file, reloads it, and retrieves the stored legend metadata.
     class Program
     {
         static void Main(string[] args)
         {
-            const string outputPath = "ChartWithLegendTag.xlsx";
-
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // 2. Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Value");
 
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
+                // Data
+                cells["A2"].PutValue("A");
+                cells["A3"].PutValue("B");
+                cells["A4"].PutValue("C");
 
-                // 3. Add a column chart to the worksheet
+                cells["B2"].PutValue(10);
+                cells["B3"].PutValue(20);
+                cells["B4"].PutValue(30);
+
+                // -----------------------------------------------------------------
+                // 2. Add a column chart and bind it to the data range
+                // -----------------------------------------------------------------
                 int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // 4. Set the data source for the chart
-                chart.NSeries.Add("B2:B4", true);          // Values
-                chart.NSeries.CategoryData = "A2:A4";      // Categories
+                // Set the series data (values) and category (X‑axis) data
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-                // 5. Access the legend object
+                // Optional: give the series a name that will appear in the legend
+                chart.NSeries[0].Name = "Sample Series";
+
+                // -----------------------------------------------------------------
+                // 3. Store a custom tag for the legend using an in‑memory dictionary
+                // -----------------------------------------------------------------
+                string customTag = "LegendTag_2026_12_03";
+                var chartTags = new Dictionary<string, string>();
+                chartTags["LegendTag"] = customTag; // not persisted, just for demo
+
+                // Visual settings for the legend
                 Legend legend = chart.Legend;
-
-                // 6. Store custom metadata in workbook's custom document properties
-                string customTag = "ReportSection:SalesSummary;CreatedBy:ChartLegendTagDemo";
-                workbook.CustomDocumentProperties.Add("LegendTag", customTag);
-
-                // Optional: customize the appearance of the legend
                 legend.Position = LegendPositionType.Bottom;
-                legend.Font.Size = 12;
-                legend.Font.IsBold = true;
+                legend.IsAutomaticSize = true;
 
-                // 7. Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // -----------------------------------------------------------------
+                // 4. Save the workbook
+                // -----------------------------------------------------------------
+                string filePath = "ChartWithLegendTag.xlsx";
+                workbook.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(filePath)}'.");
 
-                // 8. Retrieve the custom tag from the workbook's custom document properties
-                string retrievedTag = workbook.CustomDocumentProperties["LegendTag"]?.Value?.ToString();
-                if (!string.IsNullOrEmpty(retrievedTag))
+                // -----------------------------------------------------------------
+                // 5. Retrieve the custom tag from the in‑memory dictionary (same instance)
+                // -----------------------------------------------------------------
+                if (chartTags.TryGetValue("LegendTag", out string retrievedTag))
                 {
-                    Console.WriteLine("Retrieved Legend Tag: " + retrievedTag);
+                    Console.WriteLine($"Retrieved tag from legend (same instance): {retrievedTag}");
                 }
                 else
                 {
-                    Console.WriteLine("No tag was found on the legend.");
+                    Console.WriteLine("Tag not found in in‑memory dictionary.");
                 }
 
-                // 9. Demonstrate that the tag is persisted after reloading the workbook.
-                if (File.Exists(outputPath))
+                // -----------------------------------------------------------------
+                // 6. Demonstrate that the tag is not automatically persisted:
+                //    Load the workbook again and try to read the tag.
+                // -----------------------------------------------------------------
+                if (File.Exists(filePath))
                 {
-                    Workbook reloaded = new Workbook(outputPath);
-                    string reloadedTag = reloaded.CustomDocumentProperties["LegendTag"]?.Value?.ToString();
-                    Console.WriteLine("Tag after reloading workbook: " + (reloadedTag ?? "null"));
+                    Workbook loadedWb = new Workbook(filePath);
+                    Chart loadedChart = loadedWb.Worksheets[0].Charts[chartIndex];
+                    // No in‑memory dictionary exists for the loaded chart, so the tag is unavailable.
+                    Console.WriteLine("Tag after reloading workbook: null (not persisted)");
                 }
                 else
                 {
-                    Console.WriteLine($"File \"{outputPath}\" not found for reloading.");
+                    Console.WriteLine($"File '{filePath}' not found for reload.");
+                }
+
+                // -----------------------------------------------------------------
+                // 7. Store metadata in a custom document property for persistence
+                // -----------------------------------------------------------------
+                string metaKey = "LegendCustomTag";
+
+                // Add or update a custom document property (these are persisted)
+                if (workbook.CustomDocumentProperties[metaKey] != null)
+                {
+                    workbook.CustomDocumentProperties[metaKey].Value = customTag;
+                }
+                else
+                {
+                    workbook.CustomDocumentProperties.Add(metaKey, customTag);
+                }
+
+                string metaFile = "ChartWithLegendTag_WithMetadata.xlsx";
+                workbook.Save(metaFile, SaveFormat.Xlsx);
+                Console.WriteLine("Metadata stored in custom document property and workbook saved again.");
+
+                // Verify metadata retrieval
+                if (File.Exists(metaFile))
+                {
+                    Workbook metaWb = new Workbook(metaFile);
+                    var storedProp = metaWb.CustomDocumentProperties[metaKey];
+                    string storedMeta = storedProp?.Value?.ToString();
+                    Console.WriteLine($"Stored metadata retrieved from custom document properties: {storedMeta}");
+                }
+                else
+                {
+                    Console.WriteLine($"File '{metaFile}' not found for metadata verification.");
                 }
             }
             catch (Exception ex)

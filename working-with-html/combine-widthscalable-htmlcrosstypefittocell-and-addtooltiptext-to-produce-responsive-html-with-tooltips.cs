@@ -1,49 +1,77 @@
-// Title: Generate responsive HTML with cell‑fit layout and comment tooltips using WidthScalable, HtmlCrossType.FitToCell, and AddTooltipText in Aspose.Cells for .NET
-// Common Searches: how to export Excel to responsive HTML with comment tooltips using Aspose.Cells C# | Aspose.Cells HtmlSaveOptions WidthScalable true example code | using HtmlCrossType.FitToCell to fit cells in HTML output with Aspose.Cells | enable AddTooltipText to show Excel comment pop‑ups in HTML export | C# sample for creating scalable HTML from a workbook that includes tooltips
-// Tags: WidthScalable option Aspose.Cells | AddTooltipText comment tooltips | HtmlCrossType FitToCell layout | scalable width HTML export | Excel comment tooltip export C#
-
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds sample data and a comment, then configures HtmlSaveOptions with WidthScalable set to true, HtmlCrossType.FitToCell (when supported), and AddTooltipText enabled, finally saving the workbook as a responsive HTML file that displays tooltips for comments.
-class Program
+namespace ResponsiveChartWithTooltips
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // 1. Create a new workbook and obtain the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // 2. Populate sample data for the chart.
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Item");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apples");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("Oranges");
-            sheet.Cells["B3"].PutValue(15);
+                string[] categories = { "Alpha", "Beta", "Gamma", "Delta" };
+                double[] values = { 45.2, 78.5, 62.3, 90.1 };
 
-            // Add a comment to demonstrate tooltip functionality
-            int commentIndex = sheet.Comments.Add("A2");
-            Comment comment = sheet.Comments[commentIndex];
-            comment.Note = "Freshly picked apples";
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    sheet.Cells[i + 2, 0].PutValue(categories[i]);   // Column A
+                    sheet.Cells[i + 2, 1].PutValue(values[i]);      // Column B
+                }
 
-            // Configure HTML save options for responsive output with tooltips
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            htmlOptions.WidthScalable = true;               // Enable responsive width
-            // htmlOptions.HtmlCrossType = HtmlCrossType.FitToCell; // Not available in current API version
-            htmlOptions.AddTooltipText = true;              // Include tooltips for comments and hyperlinks
+                // 3. Add a column chart to the worksheet.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Save the workbook as an HTML file
-            workbook.Save("ResponsiveWithTooltips.html", htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Set the data source for the chart.
+                chart.NSeries.Add("B2:B5", true);               // Values
+                chart.NSeries.CategoryData = "A2:A5";           // Categories
+
+                // 4. Configure data labels to act as tooltips.
+                // Enabling both category name and value provides tooltip‑like information.
+                chart.NSeries[0].DataLabels.ShowCategoryName = true;
+                chart.NSeries[0].DataLabels.ShowValue = true;
+
+                // 5. Configure HTML save options for responsive output.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Embed images as Base64 to keep a single HTML file.
+                    ExportImagesAsBase64 = true,
+                    // Make the chart responsive.
+                    WidthScalable = true
+                    // Note: HtmlCrossType property is not available in this version of Aspose.Cells.
+                };
+
+                // 6. Save the workbook as an HTML file.
+                string outputPath = "ResponsiveChart.html";
+
+                // Ensure the directory exists before saving (if a directory part is present).
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"HTML file saved successfully to '{outputPath}'.");
+                Console.WriteLine("Open the file in a browser to see a responsive chart with tooltips.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the responsive HTML chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

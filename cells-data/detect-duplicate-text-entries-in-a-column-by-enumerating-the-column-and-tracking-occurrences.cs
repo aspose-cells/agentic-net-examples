@@ -1,100 +1,83 @@
-// Title: Identify and list duplicate text values in an Excel column using Aspose.Cells for .NET (C#) and write results to a new worksheet
-// Common Searches: C# Aspose.Cells find duplicate strings in a specific column and export them | how to count repeated cell values in column A with Aspose.Cells .NET | Aspose.Cells create a worksheet of duplicate entries from an existing Excel file | detect case‑insensitive duplicate text in Excel using Aspose.Cells C# example | enumerate rows of a column and collect duplicates with Aspose.Cells library
-// Tags: duplicate detection in Excel column using Aspose.Cells | enumerate column cells with Aspose.Cells C# | case‑insensitive string counting in Aspose.Cells | export duplicate entries to separate worksheet using Aspose.Cells | save modified workbook to new file Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through all rows of column A, counts case‑insensitive string values with a dictionary, captures values that appear more than once, adds a new worksheet named "Duplicates" containing each duplicate value and its occurrence count, and saves the updated workbook to a new file.
-class DuplicateDetector
+namespace DuplicateTextDetector
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Load an existing workbook (replace with your actual file path)
+            Workbook workbook = new Workbook("input.xlsx");
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+            // Get the first worksheet (you can change the index or name as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the workbook (add password here if required)
-            LoadOptions loadOptions = new LoadOptions();
-            // loadOptions.Password = "your_password"; // uncomment and set if needed
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Define the column index to check (0 = column A)
+            int columnIndex = 0;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            // Dictionary to track occurrences of each text value
+            Dictionary<string, List<int>> occurrences = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
 
-            // Determine the last row with data (zero‑based)
-            int maxRow = cells.MaxDataRow;
-
-            // Count occurrences of each text value (case‑insensitive)
-            Dictionary<string, int> occurrences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            List<string> duplicates = new List<string>();
-
-            // Scan column A (index 0)
+            // Iterate through all rows in the used range of the worksheet
+            int maxRow = worksheet.Cells.MaxDataRow;
             for (int row = 0; row <= maxRow; row++)
             {
-                Cell cell = cells[row, 0];
-                if (cell.Type == CellValueType.IsString)
-                {
-                    string text = cell.StringValue.Trim();
-                    if (string.IsNullOrEmpty(text))
-                        continue;
+                // Get the cell value as a string
+                string cellValue = worksheet.Cells[row, columnIndex].StringValue?.Trim();
 
-                    if (occurrences.ContainsKey(text))
-                    {
-                        occurrences[text]++;
-                        if (occurrences[text] == 2) // first time a duplicate is detected
-                            duplicates.Add(text);
-                    }
-                    else
-                    {
-                        occurrences[text] = 1;
-                    }
+                // Skip empty cells
+                if (string.IsNullOrEmpty(cellValue))
+                    continue;
+
+                // If the value is already in the dictionary, add the current row index
+                if (occurrences.ContainsKey(cellValue))
+                {
+                    occurrences[cellValue].Add(row);
+                }
+                else
+                {
+                    // First occurrence: create a new list with the current row index
+                    occurrences[cellValue] = new List<int> { row };
                 }
             }
 
-            // Output duplicate entries to the console
-            Console.WriteLine("Duplicate entries in column A:");
-            foreach (string dup in duplicates)
+            // Output duplicate entries and their row numbers
+            Console.WriteLine("Duplicate text entries in column {0}:", GetColumnName(columnIndex));
+            bool anyDuplicates = false;
+            foreach (var kvp in occurrences)
             {
-                Console.WriteLine($"{dup} (occurs {occurrences[dup]} times)");
+                if (kvp.Value.Count > 1)
+                {
+                    anyDuplicates = true;
+                    Console.WriteLine($"Value \"{kvp.Key}\" found in rows: {string.Join(", ", kvp.Value)}");
+                }
             }
 
-            // Create a new worksheet for duplicates
-            int dupSheetIndex = workbook.Worksheets.Add();
-            Worksheet dupSheet = workbook.Worksheets[dupSheetIndex];
-            dupSheet.Name = "Duplicates";
-
-            // Header row
-            dupSheet.Cells[0, 0].PutValue("Value");
-            dupSheet.Cells[0, 1].PutValue("Count");
-
-            // Populate duplicate data
-            int dupRow = 1;
-            foreach (string dup in duplicates)
+            if (!anyDuplicates)
             {
-                dupSheet.Cells[dupRow, 0].PutValue(dup);
-                dupSheet.Cells[dupRow, 1].PutValue(occurrences[dup]);
-                dupRow++;
+                Console.WriteLine("No duplicate text entries found.");
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Optionally, you could write the results back to the workbook or another file here.
         }
-        catch (Exception ex)
+
+        // Helper method to convert a zero‑based column index to Excel column letters (e.g., 0 -> "A")
+        static string GetColumnName(int index)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            string result = string.Empty;
+            int dividend = index + 1;
+
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                result = letters[modulo] + result;
+                dividend = (dividend - modulo) / 26;
+            }
+
+            return result;
         }
     }
 }

@@ -1,63 +1,86 @@
-// Title: Export WordArt with vertical gradient fill to HTML using Aspose.Cells for .NET (reflection effect unavailable)
-// Common Searches: how to keep gradient fill on WordArt when saving a workbook as HTML with Aspose.Cells C# | Aspose.Cells C# export WordArt shape with reflection effect to HTML | preserve WordArt formatting (gradient and reflection) during HTML conversion using Aspose.Cells | C# Aspose.Cells HTML export shape gradient fill not lost | add reflection effect to a shape in Aspose.Cells before exporting to HTML
-// Tags: Aspose.Cells HTML export gradient fill | WordArt shape reflection Aspose.Cells | C# shape FillType Gradient Aspose.Cells | preserve shape formatting HTML conversion | Aspose.Cells shape effect support
-
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds a rectangle shape used as WordArt, sets its text and a vertical two‑color gradient fill, notes that reflection effects are not currently supported, and saves the workbook as an HTML file while retaining the gradient appearance.
-class WordArtReflectionHtmlExport
+namespace WordArtReflectionHtmlExport
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape (placeholder for WordArt)
-            // Parameters: shape type, upper left row, column, top, left, height, width (pixels)
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                0, 0,          // upper left cell
-                5, 5,          // top and left offset (pixels)
-                100, 200);     // height and width (pixels)
-
-            // Set shape text (acts as WordArt text)
-            shape.Text = "Aspose.Cells WordArt";
-            shape.Font.Size = 14;
-            shape.Font.Color = Color.Black;
-
-            // Apply a two‑color vertical gradient fill (LightBlue → DarkBlue)
-            shape.Fill.FillType = FillType.Gradient;
-            shape.Fill.GradientFill.SetTwoColorGradient(
-                Color.LightBlue,
-                Color.DarkBlue,
-                GradientStyleType.Vertical,
-                0);
-
-            // Note: Reflection effect is not supported in older Aspose.Cells versions.
-            // If needed, it can be added when the API provides EffectFormat support.
-
-            // Ensure output directory exists
-            string outputPath = "WordArtWithReflection.html";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook as HTML
-            workbook.Save(outputPath, SaveFormat.Html);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // -----------------------------------------------------------------
+                // 2. Add a WordArt shape.
+                // -----------------------------------------------------------------
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape wordArt = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "Aspose.Cells WordArt",
+                    2,      // top row
+                    10,     // top offset (pixels)
+                    2,      // left column
+                    10,     // left offset (pixels)
+                    100,    // height (pixels)
+                    400);   // width (pixels)
+
+                // -----------------------------------------------------------------
+                // 3. Apply a gradient fill to the WordArt.
+                // -----------------------------------------------------------------
+                FillFormat fill = wordArt.Fill;
+                fill.FillType = FillType.Gradient;
+                // Define a linear two‑color gradient (horizontal style, variant = 1)
+                fill.SetTwoColorGradient(Color.Red, Color.Blue, GradientStyleType.Horizontal, 1);
+
+                // -----------------------------------------------------------------
+                // 4. Apply a reflection effect.
+                // -----------------------------------------------------------------
+                ReflectionEffect reflection = wordArt.Reflection;
+                // Set reflection type (using the correct enum)
+                reflection.Type = ReflectionEffectType.Custom;
+                // Adjust transparency (0 = opaque, 1 = fully transparent).
+                reflection.Transparency = 0.5;
+                // Size as a proportion of the original shape height (50%).
+                reflection.Size = 0.5;
+                // Distance between shape and its reflection.
+                reflection.Distance = 0.0;
+
+                // -----------------------------------------------------------------
+                // 5. Prepare HTML save options.
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    PresentationPreference = true,
+                    ExportActiveWorksheetOnly = true
+                };
+                // Note: ExportShapesAsSvg is not available in the current API version.
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook as HTML.
+                // -----------------------------------------------------------------
+                string htmlPath = "WordArtReflection.html";
+                workbook.Save(htmlPath, htmlOptions);
+
+                Console.WriteLine($"HTML file saved successfully to '{htmlPath}'.");
+                Console.WriteLine("Open the file in a browser to verify that:");
+                Console.WriteLine("- The WordArt displays a left‑to‑right red‑to‑blue gradient.");
+                Console.WriteLine("- A reflection effect is visible beneath the WordArt.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

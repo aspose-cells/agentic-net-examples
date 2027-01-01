@@ -1,45 +1,81 @@
-// Title: Load a CSV file into an Aspose.Cells Workbook and export it as JSON using C#
-// Common Searches: C# code sample for loading a CSV file with Aspose.Cells LoadOptions | How to export an Aspose.Cells workbook to JSON in .NET | Convert CSV data to JSON format using Aspose.Cells in C# | Aspose.Cells CSV import and JSON export example for .NET developers | Saving a CSV‑loaded workbook as JSON with Aspose.Cells C# API
-// Tags: Aspose.Cells CSV LoadOptions C# | Aspose.Cells SaveFormat JSON C# | Aspose.Cells workbook CSV import | Aspose.Cells workbook JSON export | C# conversion of CSV workbook to JSON using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
+using AsposeRange = Aspose.Cells.Range;
 
-// The program verifies the CSV file exists, loads it into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Csv, then saves the workbook as a JSON file via SaveFormat.Json, handling any exceptions that may occur.
-class CsvToJsonConverter
+namespace CsvToJsonConverter
 {
-    static void Main()
+    class Program
     {
-        // Path to the source CSV file
-        string csvFilePath = "input.csv";
-
-        // Verify that the CSV file exists to avoid FileNotFoundException
-        if (!File.Exists(csvFilePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: CSV file '{csvFilePath}' not found.");
-            return;
-        }
+            const string csvFilePath = "input.csv";
+            const string jsonOutputPath = "output.json";
 
-        try
-        {
-            // Load the CSV file into an Aspose.Cells Workbook using CSV load options
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-            Workbook workbook = new Workbook(csvFilePath, loadOptions);
+            // Verify that the CSV file exists.
+            if (!File.Exists(csvFilePath))
+            {
+                Console.Error.WriteLine($"Error: CSV file not found at path \"{csvFilePath}\".");
+                return;
+            }
 
-            // Define the output JSON file path
-            string jsonFilePath = "output.json";
+            try
+            {
+                // Load the CSV file into a Workbook.
+                Workbook workbook = new Workbook(csvFilePath);
 
-            // Save the workbook as JSON
-            workbook.Save(jsonFilePath, SaveFormat.Json);
+                // Get the first worksheet (CSV data is loaded into the first sheet).
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Inform the user that the conversion is complete
-            Console.WriteLine($"CSV file '{csvFilePath}' has been converted to JSON and saved as '{jsonFilePath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Determine the used range of the worksheet.
+                int maxRow = cells.MaxDataRow;          // zero‑based index of the last row with data
+                int maxColumn = cells.MaxDataColumn;    // zero‑based index of the last column with data
+
+                // Create a range that covers all populated cells.
+                AsposeRange dataRange = cells.CreateRange(0, 0, maxRow + 1, maxColumn + 1);
+
+                // Configure JSON export options.
+                JsonSaveOptions jsonOptions = new JsonSaveOptions
+                {
+                    HasHeaderRow = true,      // First row contains column headers.
+                    ExportEmptyCells = true   // Export empty cells as null.
+                };
+
+                // Export the range to a JSON string.
+                string jsonResult = JsonUtility.ExportRangeToJson(dataRange, jsonOptions);
+
+                // Output the JSON to console.
+                Console.WriteLine("=== JSON Output ===");
+                Console.WriteLine(jsonResult);
+                Console.WriteLine("===================");
+
+                // Ensure the output directory exists.
+                try
+                {
+                    string outputDir = Path.GetDirectoryName(Path.GetFullPath(jsonOutputPath));
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    // Save the JSON string to a file.
+                    File.WriteAllText(jsonOutputPath, jsonResult);
+                    Console.WriteLine($"JSON has been saved to \"{jsonOutputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Failed to write JSON to file:");
+                    Console.Error.WriteLine(ex.Message);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display them.
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

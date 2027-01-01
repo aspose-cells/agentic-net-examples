@@ -1,38 +1,79 @@
-// Title: Remove a leading apostrophe from an Excel cell by clearing the QuotePrefix style with StyleFlag using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to clear QuotePrefix to hide leading apostrophe | programmatically remove leading apostrophe from an Excel cell with StyleFlag | disable text prefix in a worksheet cell using Aspose.Cells .NET | set cell style QuotePrefix false example in Aspose.Cells | Excel cell shows apostrophe before text how to suppress it with Aspose.Cells
-// Tags: Aspose.Cells QuotePrefix style manipulation | C# clear cell QuotePrefix flag | Excel cell style update without apostrophe prefix | StyleFlag usage for cell formatting Aspose.Cells | programmatic removal of Excel text prefix .NET
+// Title: How to remove a leading apostrophe from an Excel cell using Aspose.Cells for .NET by toggling Style.QuotePrefix with a StyleFlag (C#)
+// Common Searches: Aspose.Cells C# remove leading apostrophe from cell | Set Style.QuotePrefix false with StyleFlag in Aspose.Cells | Clear text prefix apostrophe in Excel using Aspose.Cells .NET | Programmatically disable quote prefix for a cell in Aspose.Cells | Change cell style to hide leading apostrophe Aspose.Cells C#
+// Tags: Aspose.Cells StyleFlag QuotePrefix | remove leading apostrophe Excel Aspose.Cells | C# Aspose.Cells cell style without quote prefix | Aspose.Cells toggle QuotePrefix property | Excel text prefix handling Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses a specific cell, disables its QuotePrefix property, creates a StyleFlag that targets only QuotePrefix, applies the updated style back to the cell, and saves the workbook, effectively removing the leading apostrophe displayed in Excel.
-class Program
+namespace QuotePrefixDemo
 {
-    static void Main()
+    // The example creates a workbook, writes a value with a leading apostrophe into cell B2, applies a style with QuotePrefix = true, then removes the apostrophe by applying a style where QuotePrefix = false using a StyleFlag, and saves both the prefixed and cleaned versions while printing the raw cell values.
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Access the first worksheet (or specify by name/index)
-        Worksheet worksheet = workbook.Worksheets[0];
+                // ------------------------------------------------------------
+                // Step 1: Put a value that starts with a leading apostrophe.
+                // In Excel this forces the cell to treat the content as text.
+                // ------------------------------------------------------------
+                const string cellName = "B2";
+                cells[cellName].PutValue("'12345"); // leading apostrophe
 
-        // Get the cell that contains the leading apostrophe (e.g., A1)
-        Cell cell = worksheet.Cells["A1"];
+                // Verify the raw string stored in the cell (it includes the apostrophe)
+                Console.WriteLine($"Initial raw value in {cellName}: \"{cells[cellName].StringValue}\"");
 
-        // Retrieve the current style of the cell
-        Style style = cell.GetStyle();
+                // ------------------------------------------------------------
+                // Step 2: Apply a style that sets QuotePrefix = true.
+                // This mirrors the default Excel behaviour when a leading apostrophe is entered.
+                // ------------------------------------------------------------
+                Style styleWithPrefix = workbook.CreateStyle();
+                styleWithPrefix.QuotePrefix = true;               // enable the flag in the style
+                StyleFlag flagApplyPrefix = new StyleFlag
+                {
+                    QuotePrefix = true                               // tell SetStyle to apply QuotePrefix
+                };
+                cells[cellName].SetStyle(styleWithPrefix, flagApplyPrefix);
 
-        // Remove the leading apostrophe by disabling QuotePrefix
-        style.QuotePrefix = false;
+                // Save the workbook showing the leading apostrophe effect
+                string withPrefixPath = "Cell_With_QuotePrefix.xlsx";
+                workbook.Save(withPrefixPath);
+                Console.WriteLine($"Workbook saved with leading apostrophe: {withPrefixPath}");
 
-        // Create a StyleFlag to indicate that only the QuotePrefix property should be applied
-        StyleFlag flag = new StyleFlag();
-        flag.QuotePrefix = true;
+                // ------------------------------------------------------------
+                // Step 3: Remove the leading apostrophe by setting QuotePrefix = false.
+                // We create a new style (or reuse the existing one) with QuotePrefix = false
+                // and apply it using a StyleFlag that has QuotePrefix = true.
+                // ------------------------------------------------------------
+                Style styleWithoutPrefix = workbook.CreateStyle();
+                styleWithoutPrefix.QuotePrefix = false;           // remove the flag
+                StyleFlag flagRemovePrefix = new StyleFlag
+                {
+                    QuotePrefix = true                               // ensure the property is applied
+                };
+                cells[cellName].SetStyle(styleWithoutPrefix, flagRemovePrefix);
 
-        // Apply the modified style back to the cell using the flag
-        cell.SetStyle(style, flag);
+                // After removing the QuotePrefix, the cell's displayed value no longer shows the apostrophe.
+                // The underlying string value also loses the leading apostrophe.
+                Console.WriteLine($"After removing QuotePrefix, raw value in {cellName}: \"{cells[cellName].StringValue}\"");
 
-        // Save the workbook with the changes (replace with your desired output path)
-        workbook.Save("output.xlsx");
+                // Save the workbook without the leading apostrophe
+                string withoutPrefixPath = "Cell_Without_QuotePrefix.xlsx";
+                workbook.Save(withoutPrefixPath);
+                Console.WriteLine($"Workbook saved without leading apostrophe: {withoutPrefixPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

@@ -1,44 +1,58 @@
-// Title: Ignore external link errors while recalculating Excel formulas using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET ignore missing external workbook links during formula calculation | disable external reference errors when calling Workbook.CalculateFormula in C# | prevent #REF! errors from external links in Aspose.Cells formula engine | set CalcEngineSettings to ignore external links in Aspose.Cells C# example | how to recalculate formulas without external link warnings using Aspose.Cells
-// Tags: Workbook.CalculateFormula ignore external links | CalcEngineSettings.IgnoreExternalLinks Aspose.Cells | C# recalculate Excel formulas without external references | Aspose.Cells handling missing external links | Excel formula evaluation error suppression .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace IgnoreExternalLinksDemo
 {
-    // This C# example shows how to load an Excel workbook with Aspose.Cells, configure the calculation engine to ignore missing external links, recalculate all formulas, and save the updated workbook while gracefully handling any runtime exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-                return;
-            }
+            // Path to the source workbook that may contain external links.
+            // Replace with your actual file path.
+            string inputPath = "InputWithExternalLinks.xlsx";
+            // Path where the processed workbook will be saved.
+            string outputPath = "Output_IgnoringExternalLinks.xlsx";
 
             try
             {
-                // Load the existing workbook
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: '{inputPath}'.");
+                    return;
+                }
+
+                // Load the workbook.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Recalculate all formulas (ensures formulas are evaluated)
-                workbook.CalculateFormula();
+                // ------------------------------------------------------------
+                // Configure calculation options to ignore errors (including external link errors).
+                // ------------------------------------------------------------
+                CalculationOptions calcOptions = new CalculationOptions
+                {
+                    IgnoreError = true
+                };
 
-                // Save the processed workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook has been processed and saved to \"{outputPath}\".");
+                // Perform calculation with the specified options.
+                workbook.CalculateFormula(calcOptions);
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook after calculation.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

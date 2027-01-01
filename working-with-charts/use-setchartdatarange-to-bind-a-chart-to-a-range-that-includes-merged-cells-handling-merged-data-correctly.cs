@@ -1,80 +1,74 @@
-// Title: Bind an Aspose.Cells column chart to a merged‑cell range using SetChartDataRange in C#
-// Common Searches: aspnet aspose.cells bind chart to merged cells range c# example | c# setchartdatarange with merged category cells Aspose.Cells | how to create column chart from merged cells using Aspose.Cells | Aspose.Cells chart series from merged cells vertical orientation c# | setchartdatarange vertical series merged cells Aspose.Cells tutorial
-// Tags: SetChartDataRange merged cell range | Aspose.Cells column chart merged categories | manual NSeries definition C# | Excel chart merged category cells | bind chart to merged cells Aspose.Cells | vertical series binding Aspose.Cells
+// Title: Create a column chart bound to a merged‑cell range using SetChartDataRange in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# bind chart to range that includes merged cells | SetChartDataRange with merged cells example in .NET | How to plot a column chart from merged quarter labels using Aspose.Cells | C# chart data range including merged cells Aspose.Cells tutorial | Create Excel column chart from merged cell range with Aspose.Cells API
+// Tags: SetChartDataRange merged cells | Aspose.Cells column chart from merged range | binding chart to merged cell range .NET | Excel chart data binding merged cells Aspose | create column chart with merged quarter labels
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsChartMergedCells
+// The example demonstrates how to merge cells for a quarter label, populate sales data, add a column chart, and correctly bind the chart to the range A1:B7 (which contains merged cells) using SetChartDataRange with vertical orientation, then save the workbook as MergedChartDemo.xlsx.
+class Program
 {
-    // The example creates a workbook, merges cells in column A to represent grouped categories, adds corresponding numeric values, inserts a column chart, binds the chart to the range A1:B5 with SetChartDataRange (vertical series), clears automatic series generation, manually adds the value series and sets X‑values to the merged category range, then saves the file as ChartWithMergedCells.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook.
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
+            // -------------------------------------------------
+            // Populate data where the first quarter is merged
+            // -------------------------------------------------
+            // Header row
+            worksheet.Cells["A1"].PutValue("Quarter");
+            worksheet.Cells["B1"].PutValue("Sales");
 
-                // Populate data.
-                // Column A will contain categories, some of which are merged.
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
+            // Merge cells A2:A4 to represent Q1 as a single label
+            AsposeRange q1Range = worksheet.Cells.CreateRange("A2", "A4");
+            q1Range.Merge();
+            worksheet.Cells["A2"].PutValue("Q1");
 
-                // First category spans A2:A3 (merged).
-                sheet.Cells["A2"].PutValue("Group 1");
-                sheet.Cells.Merge(1, 0, 2, 1); // Merge A2:A3
+            // Sales values for each month in Q1
+            worksheet.Cells["B2"].PutValue(1200);
+            worksheet.Cells["B3"].PutValue(1500);
+            worksheet.Cells["B4"].PutValue(1300);
 
-                // Second category spans A4:A5 (merged).
-                sheet.Cells["A4"].PutValue("Group 2");
-                sheet.Cells.Merge(3, 0, 2, 1); // Merge A4:A5
+            // Remaining quarters without merging
+            worksheet.Cells["A5"].PutValue("Q2");
+            worksheet.Cells["B5"].PutValue(1600);
 
-                // Corresponding values.
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(15);
-                sheet.Cells["B4"].PutValue(20);
-                sheet.Cells["B5"].PutValue(25);
+            worksheet.Cells["A6"].PutValue("Q3");
+            worksheet.Cells["B6"].PutValue(1700);
 
-                // Add a column chart to the worksheet.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
+            worksheet.Cells["A7"].PutValue("Q4");
+            worksheet.Cells["B7"].PutValue(1800);
 
-                // Bind the chart to a range that includes merged cells.
-                // The second argument indicates that the data series are plotted vertically.
-                chart.SetChartDataRange("A1:B5", true);
+            // -------------------------------------------------
+            // Add a column chart and bind it to the range that
+            // includes the merged cells (A1:B7)
+            // -------------------------------------------------
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 9, 0, 25, 7);
+            Chart chart = worksheet.Charts[chartIndex];
 
-                // Disable automatic series generation and define series manually.
-                chart.NSeries.Clear();
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries[0].XValues = "A2:A5";
+            // Bind chart data. The range includes the merged cells.
+            // isVertical = true means series are plotted by column.
+            chart.SetChartDataRange("A1:B7", true);
 
-                // Optional: set chart title.
-                chart.Title.Text = "Values by Group";
+            // Optional: give the chart a title
+            chart.Title.Text = "Quarterly Sales";
 
-                // Determine output file path.
-                string outputPath = "ChartWithMergedCells.xlsx";
-
-                // Ensure the directory exists (if a directory part is present).
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // -------------------------------------------------
+            // Save the workbook
+            // -------------------------------------------------
+            string outputPath = "MergedChartDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

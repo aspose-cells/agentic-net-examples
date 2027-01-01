@@ -1,51 +1,73 @@
-// Title: Template for Adding Product Subtotals on Column J with Top Summary Rows Using Aspose.Cells for .NET (C#)
-// Common Searches: how to insert product subtotal rows at the beginning of each group with Aspose.Cells C# | Aspose.Cells C# add top-of-group summary rows using Product function on column J | C# code to calculate product subtotals for grouped data in Excel with Aspose.Cells | using Aspose.Cells to place subtotal rows above groups in an Excel sheet
-// Tags: Aspose.Cells product subtotal implementation | C# top summary rows for grouped Excel data | Excel column J product aggregation Aspose.Cells | grouped data subtotal automation with Aspose.Cells | Aspose.Cells worksheet summary row insertion
+// Title: Insert product subtotals for column J with summary rows above each group using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add product subtotal for column J above each group | C# generate subtotal rows above groups using Aspose.Cells Subtotal method | How to use ConsolidationFunction.Product with Subtotal in Aspose.Cells | Insert subtotal rows before grouped data in Excel via Aspose.Cells .NET | Create product aggregation for column J while grouping by column A in Aspose.Cells
+// Tags: product aggregation subtotal Aspose.Cells | subtotal rows above groups .NET | group by column A Aspose.Cells Subtotal | ConsolidationFunction.Product usage | CellArea definition for subtotal Aspose.Cells | Excel workbook subtotal insertion C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsSubtotalDemo
 {
-    // The example loads an existing Excel file into an Aspose.Cells Workbook, accesses the first worksheet, ensures the output directory exists, and saves the workbook to a new file while handling possible exceptions. It serves as a base for inserting product subtotals on column J and adding top‑of‑group summary rows.
+    // The example loads an Excel workbook, defines the data range, groups rows by column A, inserts product subtotals for column J with the summary rows placed above each group, and saves the result as a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Paths for input and output files
+            string inputPath = Path.Combine(Environment.CurrentDirectory, "InputData.xlsx");
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "OutputWithSubtotal.xlsx");
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load the existing workbook
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet (optional further processing can be added here)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Determine the data range (including header row)
+                int firstRow = 0; // header row index
+                int lastRow = sheet.Cells.MaxDataRow;
+                int firstCol = 0;
+                int lastCol = sheet.Cells.MaxDataColumn;
+
+                // Define the area for subtotal operation
+                CellArea area = new CellArea
+                {
+                    StartRow = firstRow,
+                    StartColumn = firstCol,
+                    EndRow = lastRow,
+                    EndColumn = lastCol
+                };
+
+                // Group by column A (index 0) and apply Product on column J (index 9)
+                int groupByColumnIndex = 0;
+                int[] subtotalColumns = new int[] { 9 }; // column J
+
+                // Create subtotal rows placed above each group (isSummaryBelow = false)
+                // replace = false (do not replace existing subtotals), pageBreaks = false
+                sheet.Cells.Subtotal(area, groupByColumnIndex, ConsolidationFunction.Product, subtotalColumns, false, false, false);
 
                 // Ensure the output directory exists
                 string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                if (!Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the workbook
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Subtotal added successfully. Output saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display the message
-                Console.WriteLine($"Exception: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

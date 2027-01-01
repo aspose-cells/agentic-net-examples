@@ -1,55 +1,73 @@
-// Title: Load a TSV file into Aspose.Cells, enable OnePagePerSheet, and save as PDF with default security in C#
-// Common Searches: C# Aspose.Cells load TSV workbook and export to PDF with one page per sheet | How to use PdfSaveOptions OnePagePerSheet when converting TSV to PDF in .NET | Aspose.Cells C# convert tab-separated values to PDF preserving sheet layout | Saving a workbook loaded from TSV as PDF with default security using Aspose.Cells | LoadOptions for TSV format in Aspose.Cells C# example
-// Tags: Aspose.Cells TSV LoadOptions | PdfSaveOptions OnePagePerSheet C# | Export workbook to PDF default security Aspose.Cells | C# convert TSV to PDF Aspose.Cells | Workbook.Save PDF page fitting Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for the input TSV file, loads it into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Tsv, configures PdfSaveOptions to fit each sheet on a single page, ensures the output folder exists, and saves the workbook as a PDF with default security.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Define input and output file paths
+        string inputTsvPath = "sample.tsv";
+        string outputPdfPath = "result.pdf";
+
+        // Ensure the input TSV file exists; if not, create a simple one for demonstration
+        if (!File.Exists(inputTsvPath))
+        {
+            try
+            {
+                string[] tsvLines =
+                {
+                    "Name\tAge\tCountry",
+                    "Alice\t30\tUSA",
+                    "Bob\t25\tCanada",
+                    "Charlie\t35\tUK"
+                };
+                File.WriteAllLines(inputTsvPath, tsvLines);
+                Console.WriteLine($"Created sample TSV file at '{Path.GetFullPath(inputTsvPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to create sample TSV file: {ex.Message}");
+                Environment.Exit(1);
+            }
+        }
+
+        // Load the TSV workbook using TxtLoadOptions with tab separator
+        Workbook workbook;
         try
         {
-            // Path to the source TSV file
-            string inputPath = "input.tsv";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            TxtLoadOptions loadOptions = new TxtLoadOptions
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Path for the resulting PDF file
-            string outputPath = "output.pdf";
-
-            // Load the TSV workbook using LoadOptions to specify the format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Configure PDF save options to fit each sheet onto a single page
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                OnePagePerSheet = true
+                Separator = '\t' // Correct property for specifying the delimiter
             };
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Export the workbook to PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            workbook = new Workbook(inputTsvPath, loadOptions);
+            Console.WriteLine("TSV workbook loaded successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Error loading TSV workbook: {ex.Message}");
+            Environment.Exit(1);
+            return; // Unreachable, but required for compiler flow analysis
+        }
+
+        // Configure PDF save options with OnePagePerSheet enabled (default security)
+        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        {
+            OnePagePerSheet = true
+        };
+
+        // Save the workbook to PDF
+        try
+        {
+            workbook.Save(outputPdfPath, pdfOptions);
+            Console.WriteLine($"Workbook exported to PDF successfully at '{Path.GetFullPath(outputPdfPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error saving PDF: {ex.Message}");
+            Environment.Exit(1);
         }
     }
 }

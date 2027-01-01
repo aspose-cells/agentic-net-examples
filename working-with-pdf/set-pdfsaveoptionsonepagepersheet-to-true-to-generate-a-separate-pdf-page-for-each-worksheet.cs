@@ -1,23 +1,79 @@
-// Title: Generate a PDF with a separate page for each Excel worksheet using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: C# Aspose.Cells export Excel workbook to PDF with one page per sheet | How to enable OnePagePerSheet in PdfSaveOptions for PDF conversion with Aspose.Cells | Saving an Excel file as PDF where each worksheet becomes its own page using Aspose.Cells | Aspose.Cells PdfSaveOptions configuration for per‑worksheet PDF pagination in .NET | C# code example for PdfSaveOptions.OnePagePerSheet property
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | C# Excel to PDF per worksheet | PDF pagination per Excel sheet Aspose | .NET export workbook to PDF with separate pages | Aspose.Cells PDF conversion settings
-
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, sets PdfSaveOptions.OnePagePerSheet to true, and saves it as a PDF so that each worksheet appears on its own PDF page.
-class Program
+namespace AsposeCellsPdfOnePagePerSheetDemo
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Define input and output file names
+                string inputFile = "input.xlsx";
+                string outputFile = "output.pdf";
 
-        // Configure PDF save options to generate a separate PDF page for each worksheet
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-        pdfOptions.OnePagePerSheet = true;
+                Workbook workbook;
 
-        // Save the workbook as a PDF using the configured options
-        workbook.Save("output.pdf", pdfOptions);
+                // If the input file exists, load it; otherwise create a sample workbook with multiple sheets
+                if (File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputFile}\"...");
+                    workbook = new Workbook(inputFile);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a sample workbook with multiple worksheets.");
+
+                    workbook = new Workbook();
+
+                    // Worksheet 1
+                    Worksheet sheet1 = workbook.Worksheets[0];
+                    sheet1.Name = "FirstSheet";
+                    sheet1.Cells["A1"].PutValue("First sheet - Row 1");
+                    sheet1.Cells["A2"].PutValue("First sheet - Row 2");
+                    sheet1.Cells["A3"].PutValue("First sheet - Row 3");
+
+                    // Worksheet 2
+                    Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
+                    sheet2.Cells["A1"].PutValue("Second sheet - Row 1");
+                    sheet2.Cells["A2"].PutValue("Second sheet - Row 2");
+                    sheet2.Cells["A3"].PutValue("Second sheet - Row 3");
+
+                    // Worksheet 3
+                    Worksheet sheet3 = workbook.Worksheets.Add("ThirdSheet");
+                    sheet3.Cells["A1"].PutValue("Third sheet - Row 1");
+                    sheet3.Cells["A2"].PutValue("Third sheet - Row 2");
+                    sheet3.Cells["A3"].PutValue("Third sheet - Row 3");
+                }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Set OnePagePerSheet to true so each worksheet becomes a separate PDF page
+                    OnePagePerSheet = true,
+
+                    // Optional: set compliance, image quality, etc., as needed
+                    // Compliance = PdfCompliance.PdfA1b,
+                    // ImageQuality = 90
+                };
+
+                // Save the workbook as PDF with the configured options
+                Console.WriteLine($"Saving workbook to PDF file \"{outputFile}\" with OnePagePerSheet = true...");
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine("PDF file generated successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details – do not hide failures
+                Console.WriteLine("An error occurred while generating the PDF:");
+                Console.WriteLine(ex.GetType().FullName);
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

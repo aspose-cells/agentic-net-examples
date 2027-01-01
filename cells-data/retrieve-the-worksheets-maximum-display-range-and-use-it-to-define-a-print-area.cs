@@ -1,43 +1,43 @@
-// Title: How to set a worksheet's print area to its maximum display range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set print area to the worksheet's max display range | Get MaxDisplayRange and assign it to PageSetup.PrintArea in .NET | Define print area based on populated cells with Aspose.Cells | C# code to retrieve worksheet maximum display range for printing | Aspose.Cells automatically set print area from used cells
-// Tags: Aspose.Cells MaxDisplayRange to PageSetup.PrintArea | C# worksheet print area from used cells | retrieve maximum display range Aspose.Cells | auto define print area using RefersTo string | set worksheet print area based on MaxDisplayRange .NET
-
 using Aspose.Cells;
 using System;
+using System.IO;
 
-// The example creates a workbook, fills several cells, obtains the worksheet's MaxDisplayRange, converts it to a range string (e.g., "A1:C5"), assigns that string to the worksheet's PageSetup.PrintArea, and saves the file as Result.xlsx.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Populate some cells so the display range is not empty
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["B2"].PutValue(123);
-            sheet.Cells["C5"].PutValue("Sample Data");
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the worksheet's maximum display range (as an Aspose.Cells.Range object)
-            Aspose.Cells.Range maxDisplayRange = sheet.Cells.MaxDisplayRange;
+            // Retrieve the worksheet's maximum display range
+            Aspose.Cells.Range maxDisplayRange = worksheet.Cells.MaxDisplayRange;
 
-            // Convert the range to a string representation (e.g., "A1:C5")
-            string printArea = maxDisplayRange.RefersTo;
+            // Set the print area to the maximum display range (e.g., "A1:D10")
+            worksheet.PageSetup.PrintArea = maxDisplayRange.RefersTo;
 
-            // Set the print area to the retrieved range
-            sheet.PageSetup.PrintArea = printArea;
-
-            // Save the workbook
-            workbook.Save("Result.xlsx");
+            // Save the workbook with the updated print area
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Handle any unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

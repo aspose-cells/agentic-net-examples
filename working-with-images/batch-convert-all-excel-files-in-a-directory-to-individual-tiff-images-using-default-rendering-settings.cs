@@ -1,116 +1,77 @@
-// Title: Convert multiple Excel workbooks in a folder to individual multi‑page TIFF files using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to batch convert all .xls and .xlsx files in a directory to TIFF with Aspose.Cells | How to render each worksheet of an Excel workbook to a multi‑page TIFF using Aspose.Cells in .NET | Aspose.Cells example for converting a folder of Excel files to TIFF images with default settings | Automate Excel to TIFF conversion for multiple files using WorkbookRender in C# | Command line tool to convert Excel spreadsheets to TIFF using Aspose.Cells library
-// Tags: Aspose.Cells batch conversion Excel to TIFF | WorkbookRender multi-page TIFF output | ImageOrPrintOptions TIFF rendering defaults | C# iterate Excel files in directory | convert Excel workbook to TIFF programmatically
+// Title: Convert all Excel files in a folder to multi‑page TIFF images with Aspose.Cells for .NET (C#)
+// Common Searches: C# batch convert .xls and .xlsx files to TIFF using Aspose.Cells | How to render multiple Excel workbooks to a single multi‑page TIFF in .NET | Aspose.Cells example for converting a directory of Excel files to TIFF images | Programmatically save each Excel workbook as a TIFF file with default settings | Aspose.Cells WorkbookRender convert Excel to TIFF in a loop
+// Tags: Aspose.Cells WorkbookRender to TIFF | C# batch Excel to TIFF conversion | ImageOrPrintOptions default TIFF configuration | convert .xls/.xlsx files to multi‑page TIFF | process Excel files in a folder with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-namespace BatchExcelToTiff
+namespace ExcelToTiffBatch
 {
-    // The C# console application reads input and output folder paths (from arguments or defaults), validates them, and scans the input directory for supported Excel extensions. For each workbook it creates a Workbook object, configures ImageOrPrintOptions with ImageType set to TIFF (using default settings), and uses WorkbookRender to generate a single multi‑page TIFF file named after the source workbook. The TIFF files are saved to the output folder, with progress logging and error handling for missing files or directory issues.
+    // The C# program scans a specified input folder for .xls and .xlsx workbooks, loads each with Aspose.Cells, applies default ImageOrPrintOptions for TIFF, uses WorkbookRender to generate a single multi‑page TIFF per workbook, and writes the images to an output directory while logging successes and errors.
     class Program
     {
         static void Main(string[] args)
         {
             // Determine input and output directories.
-            string inputDirectory;
-            string outputDirectory;
-
-            if (args.Length >= 2)
-            {
-                inputDirectory = args[0];
-                outputDirectory = args[1];
-            }
-            else
-            {
-                // Default folders relative to the executable location.
-                string basePath = AppDomain.CurrentDomain.BaseDirectory;
-                inputDirectory = Path.Combine(basePath, "Input");
-                outputDirectory = Path.Combine(basePath, "Output");
-                Console.WriteLine("Usage: BatchExcelToTiff.exe <inputFolder> <outputFolder>");
-                Console.WriteLine("No arguments supplied. Using default folders:");
-                Console.WriteLine($"  Input : {inputDirectory}");
-                Console.WriteLine($"  Output: {outputDirectory}");
-            }
+            // If not supplied via command‑line arguments, use default folders relative to the executable.
+            string inputDirectory = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Input");
+            string outputDirectory = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Output");
 
             // Validate input directory.
             if (!Directory.Exists(inputDirectory))
             {
-                Console.WriteLine($"Error: Input directory does not exist: {inputDirectory}");
+                Console.Error.WriteLine($"Input directory does not exist: {inputDirectory}");
                 return;
             }
 
             // Ensure output directory exists.
-            if (!Directory.Exists(outputDirectory))
+            Directory.CreateDirectory(outputDirectory);
+
+            // Get all Excel files (both .xls and .xlsx) in the input folder.
+            string[] excelFiles = Directory.GetFiles(inputDirectory, "*.xls*");
+
+            if (excelFiles.Length == 0)
             {
-                try
-                {
-                    Directory.CreateDirectory(outputDirectory);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to create output directory '{outputDirectory}': {ex.Message}");
-                    return;
-                }
+                Console.WriteLine("No Excel files found to process.");
+                return;
             }
 
-            // Supported Excel extensions.
-            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
-            string[] files = Directory.GetFiles(inputDirectory);
-
-            int processedCount = 0;
-            foreach (string filePath in files)
+            foreach (string excelPath in excelFiles)
             {
-                string ext = Path.GetExtension(filePath);
-                // Case‑insensitive check for supported extensions.
-                if (Array.FindIndex(extensions, e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)) < 0)
-                {
-                    // Skip non‑Excel files.
-                    continue;
-                }
-
                 try
                 {
-                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
-
-                    // Verify the file exists before loading.
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
-
                     // Load the workbook.
-                    Workbook workbook = new Workbook(filePath);
+                    Workbook workbook = new Workbook(excelPath);
 
-                    // Set up default image options for TIFF.
-                    ImageOrPrintOptions options = new ImageOrPrintOptions
+                    // Set up rendering options for TIFF output.
+                    ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                     {
-                        ImageType = Aspose.Cells.Drawing.ImageType.Tiff
-                        // Other settings remain default.
+                        ImageType = ImageType.Tiff // Default rendering settings; other properties remain at their defaults.
                     };
 
-                    // Render the entire workbook to a single multi‑page TIFF file.
-                    WorkbookRender renderer = new WorkbookRender(workbook, options);
+                    // Create a renderer for the whole workbook.
+                    WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
 
-                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".tiff";
+                    // Build the output file name (same base name, .tiff extension).
+                    string outputFileName = Path.GetFileNameWithoutExtension(excelPath) + ".tiff";
                     string outputPath = Path.Combine(outputDirectory, outputFileName);
 
-                    // The ToImage(string) overload writes the whole workbook as a TIFF.
+                    // Render the workbook to a single multi‑page TIFF file.
                     renderer.ToImage(outputPath);
 
-                    Console.WriteLine($"Saved TIFF: {outputFileName}");
-                    processedCount++;
+                    Console.WriteLine($"Successfully converted: \"{excelPath}\" → \"{outputPath}\"");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to convert '{Path.GetFileName(filePath)}': {ex.Message}");
+                    // Report any failure but continue processing remaining files.
+                    Console.Error.WriteLine($"Error converting \"{excelPath}\": {ex.Message}");
                 }
             }
 
-            Console.WriteLine($"Conversion completed. {processedCount} file(s) processed.");
+            Console.WriteLine("Batch conversion completed.");
         }
     }
 }

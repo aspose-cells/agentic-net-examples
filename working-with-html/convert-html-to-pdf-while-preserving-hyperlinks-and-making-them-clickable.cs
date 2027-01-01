@@ -1,48 +1,91 @@
-// Title: Convert an HTML file to PDF while preserving clickable hyperlinks using Aspose.Cells for .NET (C#)
-// Common Searches: how to preserve hyperlink functionality when converting HTML to PDF with Aspose.Cells C# | Aspose.Cells C# convert HTML table to PDF with active links | C# example for exporting an HTML workbook to PDF while keeping links clickable using Aspose.Cells | save HTML file as PDF with clickable URLs using Aspose.Cells .NET
-// Tags: Aspose.Cells HTML workbook PDF export | hyperlink retention PdfSaveOptions Aspose.Cells | load HTML into Workbook C# Aspose.Cells | clickable links PDF generation Aspose.Cells | PDF/A compliance optional Aspose.Cells conversion
+// Title: Convert HTML to PDF with active hyperlinks using Aspose.Cells for .NET (C#)
+// Common Searches: c# convert html file to pdf preserving clickable links with Aspose.Cells | aspnet load html into workbook and export to pdf with active hyperlinks | aspose.cells pdfsaveoptions keep hyperlinks when saving html as pdf | how to ensure hyperlinks remain clickable after converting html to pdf in .net | example code for html to pdf conversion using Aspose.Cells workbook
+// Tags: Aspose.Cells HTML to PDF conversion | hyperlink preservation in PDF export | PdfSaveOptions hyperlink support | HtmlLoadOptions workbook initialization | C# convert HTML to PDF with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions (hyperlinks are retained by default), and saves the workbook as a PDF, producing a PDF where the original HTML hyperlinks remain clickable.
-class HtmlToPdfConverter
+namespace HtmlToPdfConverter
 {
-    static void Main()
+    // A C# console program that validates input arguments, loads an HTML file into an Aspose.Cells Workbook via HtmlLoadOptions, configures PdfSaveOptions, creates the output directory if needed, and saves the workbook as a PDF while preserving and making all hyperlinks clickable.
+    class Program
     {
-        // Paths for input HTML and output PDF
-        string htmlPath = "input.html";
-        string pdfPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source HTML file exists
-            if (!File.Exists(htmlPath))
+            try
             {
-                Console.WriteLine($"Error: The input file '{htmlPath}' was not found.");
-                return;
+                // Validate arguments
+                if (args.Length != 2)
+                {
+                    Console.WriteLine("Incorrect number of arguments.");
+                    Console.WriteLine("Usage: HtmlToPdfConverter.exe <inputHtmlPath> <outputPdfPath>");
+                    return;
+                }
+
+                string inputHtmlPath = args[0];
+                string outputPdfPath = args[1];
+
+                // Verify input file exists
+                if (!File.Exists(inputHtmlPath))
+                {
+                    Console.WriteLine($"Input HTML file not found: {inputHtmlPath}");
+                    return;
+                }
+
+                // Load the HTML file into a Workbook.
+                // HtmlLoadOptions can be used for additional settings if needed.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputHtmlPath, loadOptions);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine("Failed to load HTML file:");
+                    Console.WriteLine(loadEx.Message);
+                    return;
+                }
+
+                // Configure PDF save options.
+                // Hyperlinks are exported by default; additional options can be set here.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep the original layout (one page per sheet = false).
+                    OnePagePerSheet = false
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF.
+                try
+                {
+                    workbook.Save(outputPdfPath, pdfOptions);
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Failed to save PDF file:");
+                    Console.WriteLine(saveEx.Message);
+                    return;
+                }
+
+                Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to PDF \"{outputPdfPath}\".");
+                Console.WriteLine("Hyperlinks have been preserved and are clickable in the resulting PDF.");
             }
-
-            // Load the HTML file into a Workbook object.
-            // Aspose.Cells can interpret HTML tables and hyperlinks as spreadsheet data.
-            Workbook workbook = new Workbook(htmlPath);
-
-            // Configure PDF save options (hyperlinks are preserved by default).
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                // Example: set PDF/A compliance if required.
-                // Compliance = PdfCompliance.PdfA1b
-            };
-
-            // Save the workbook as a PDF file with the specified options.
-            workbook.Save(pdfPath, pdfOptions);
-
-            Console.WriteLine($"Conversion completed. PDF saved to: {pdfPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

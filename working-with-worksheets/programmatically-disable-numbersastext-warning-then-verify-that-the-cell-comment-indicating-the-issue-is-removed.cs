@@ -1,48 +1,122 @@
-// Title: How to programmatically suppress the NumbersAsText warning and delete its comment using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET disable NumbersAsText warning and delete related comment | remove "Number stored as text" comment from a worksheet with Aspose.Cells C# | clear all comments in an Excel workbook using Aspose.Cells API | suppress NumbersAsText warning without affecting other validations in Aspose.Cells | C# code to turn off NumbersAsText warning and verify comment removal
-// Tags: NumbersAsText warning suppression Aspose.Cells | worksheet comment removal Aspose.Cells C# | clear Excel comments via Aspose.Cells API | disable number-as-text validation Aspose.Cells | Aspose.Cells comment handling .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, writes a numeric value as text in cell A1, adds a comment indicating the 'Number stored as text' issue, then clears all worksheet comments to simulate disabling the NumbersAsText warning, verifies that the comment count is zero, and saves the workbook as NumbersAsTextDisabled.xlsx.
-class DisableNumbersAsTextWarning
+namespace DisableNumbersAsTextWarning
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a workbook with a cell that contains a number stored as text.
+                // -----------------------------------------------------------------
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Put a numeric value as text (e.g., "123") into cell A1.
+                ws.Cells["A1"].PutValue("123"); // stored as string, triggers NumbersAsText warning.
 
-            // Put a numeric value as text into cell A1 (this would normally raise a warning)
-            sheet.Cells["A1"].PutValue("123");
+                // Save the initial workbook for reference.
+                string originalFile = "Original.xlsx";
+                wb.Save(originalFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Created workbook \"{originalFile}\" with a number stored as text in A1.");
 
-            // Add a comment indicating the issue
-            int commentIndex = sheet.Comments.Add("A1");
-            sheet.Comments[commentIndex].Note = "Number stored as text";
+                // -----------------------------------------------------------------
+                // 2. Check whether Aspose.Cells added a comment for the NumbersAsText warning.
+                // -----------------------------------------------------------------
+                bool commentExistsBefore = FindNumbersAsTextComment(ws, out int commentIndexBefore);
+                Console.WriteLine($"Comment indicating NumbersAsText warning before disabling: {(commentExistsBefore ? "FOUND" : "NOT FOUND")}");
 
-            // Verify that the comment was added
-            Console.WriteLine("Comments before disabling warning: " + sheet.Comments.Count); // Expected: 1
+                // -----------------------------------------------------------------
+                // 3. Disable the NumbersAsText warning programmatically.
+                // -----------------------------------------------------------------
+                // Access the error‑check options collection of the worksheet.
+                ErrorCheckOptionCollection ecc = ws.ErrorCheckOptions;
 
-            // Simulate disabling the NumbersAsText warning by clearing comments
-            sheet.Comments.Clear();
+                // The collection always contains at least one default option.
+                if (ecc.Count == 0)
+                {
+                    Console.WriteLine("No ErrorCheckOption available; cannot modify warning settings.");
+                }
+                else
+                {
+                    // Use the first existing option.
+                    ErrorCheckOption option = ecc[0];
 
-            // Verify that comments have been removed
-            bool commentRemoved = sheet.Comments.Count == 0;
-            Console.WriteLine("Comment removed after disabling warning: " + commentRemoved); // Expected: True
+                    // Disable the specific warning type: Numbers stored as text.
+                    option.SetErrorCheck(ErrorCheckType.NumberStoredAsText, false);
 
-            // Save the workbook
-            string outputPath = "NumbersAsTextDisabled.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to: " + outputPath);
+                    // Apply the option to the whole used range of the sheet.
+                    int maxRow = ws.Cells.MaxDataRow;
+                    int maxCol = ws.Cells.MaxDataColumn;
+                    if (maxRow < 0) maxRow = 0;
+                    if (maxCol < 0) maxCol = 0;
+                    CellArea area = CellArea.CreateCellArea(0, 0, maxRow, maxCol);
+                    option.AddRange(area);
+                }
+
+                // Save the workbook after disabling the warning.
+                string disabledFile = "DisabledNumbersAsTextWarning.xlsx";
+                wb.Save(disabledFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Saved workbook \"{disabledFile}\" after disabling the NumbersAsText warning.");
+
+                // -----------------------------------------------------------------
+                // 4. Verify that the comment indicating the issue has been removed.
+                // -----------------------------------------------------------------
+                if (File.Exists(disabledFile))
+                {
+                    Workbook wbReloaded = new Workbook(disabledFile);
+                    Worksheet wsReloaded = wbReloaded.Worksheets[0];
+
+                    bool commentExistsAfter = FindNumbersAsTextComment(wsReloaded, out int commentIndexAfter);
+                    Console.WriteLine($"Comment indicating NumbersAsText warning after disabling: {(commentExistsAfter ? "FOUND" : "NOT FOUND")}");
+
+                    // Final result output.
+                    if (!commentExistsAfter)
+                    {
+                        Console.WriteLine("Verification succeeded: the NumbersAsText comment has been removed.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Verification failed: the NumbersAsText comment is still present.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Error: The file \"{disabledFile}\" was not found.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Searches the worksheet's comment collection for a comment whose note contains the typical
+        /// NumbersAsText warning text ("Number stored as text").
+        /// </summary>
+        /// <param name="ws">Worksheet to search.</param>
+        /// <param name="foundIndex">If found, receives the comment index; otherwise -1.</param>
+        /// <returns>True if such a comment exists; otherwise false.</returns>
+        private static bool FindNumbersAsTextComment(Worksheet ws, out int foundIndex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            foundIndex = -1;
+            CommentCollection comments = ws.Comments;
+            for (int i = 0; i < comments.Count; i++)
+            {
+                Comment c = comments[i];
+                if (!string.IsNullOrEmpty(c.Note) &&
+                    c.Note.IndexOf("Number stored as text", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    foundIndex = i;
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

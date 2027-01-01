@@ -1,42 +1,85 @@
-// Title: Configure a custom calculation engine timeout in Aspose.Cells to avoid hanging during formula recalculation (C#)
-// Common Searches: Aspose.Cells how to limit formula calculation time in .NET | set timeout for workbook.CalculateFormula to prevent hangs in C# | prevent long running Excel formulas from freezing Aspose.Cells application | custom calculation engine timeout setting for Aspose.Cells workbook | C# Aspose.Cells example to stop infinite formula loops with timeout
-// Tags: Aspose.Cells calculation timeout configuration | C# limit formula evaluation time | prevent workbook.CalculateFormula hangs | custom formula engine timeout Aspose.Cells | manage long-running Excel formulas .NET
+// Title: Configuring Aspose.Cells calculation options to evaluate heavy Excel formulas safely in C#
+// Common Searches: Aspose.Cells calculate heavy formula without freezing the application C# | set calculation options recursive option Aspose.Cells workbook | prevent long‑running Excel formulas from hanging Aspose.Cells .NET | using sheet.CalculateFormula with custom options in C# | handle calculation errors when evaluating large INDIRECT formulas Aspose.Cells
+// Tags: Aspose.Cells calculation options recursive | C# sheet.CalculateFormula with options | prevent hanging during formula evaluation Aspose.Cells | heavy INDIRECT SUM formula performance Aspose.Cells | error handling for workbook calculation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, optionally configures a custom calculation engine timeout to stop long‑running formulas, recalculates all formulas with CalculateFormula, saves the updated workbook, and includes error handling for file and runtime issues.
+// The example loads or creates a workbook, inserts a large INDIRECT‑based SUM formula, configures CalculationOptions with the Recursive flag, iterates through each worksheet calling CalculateFormula with those options, catches any calculation exceptions, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
+        // Paths to the workbook files
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        Workbook workbook;
+
+        // Load an existing workbook if it exists; otherwise create a new one with a heavy formula
+        if (File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                // Fallback to a new workbook
+                workbook = new Workbook();
+                AddHeavyFormula(workbook);
+            }
+        }
+        else
+        {
+            workbook = new Workbook();
+            AddHeavyFormula(workbook);
         }
 
+        // Set calculation options (only supported properties are used)
+        CalculationOptions calcOptions = new CalculationOptions
+        {
+            // Ensure dependent worksheets are also calculated
+            Recursive = true
+        };
+
+        // Perform calculation for each worksheet using the options
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Recalculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Save the workbook after calculation
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed successfully. Saved as \"{outputPath}\".");
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.CalculateFormula(calcOptions, true);
+            }
+            Console.WriteLine("Workbook formulas calculated successfully.");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Catch any calculation‑related errors
+            Console.WriteLine($"An error occurred during calculation: {ex.Message}");
         }
+
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+    }
+
+    // Helper method to add a heavy formula to the first worksheet
+    private static void AddHeavyFormula(Workbook workbook)
+    {
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "HeavyFormula";
+
+        // Insert a formula that can take noticeable time to evaluate.
+        // Example: sum of a large range generated by INDIRECT.
+        sheet.Cells["A1"].Formula = "=SUM(INDIRECT(\"1:1000000\"))";
     }
 }

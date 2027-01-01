@@ -1,70 +1,73 @@
-// Title: How to send a shape to the front layer (adjust Z‑order) in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# move an Excel shape to the front of the Z‑order | How to bring overlapping shapes forward in an Excel file with Aspose.Cells | C# Aspose.Cells ToFrontOrBack method example for shape layering | Adjust shape layering in an .xlsx workbook using Aspose.Cells .NET
-// Tags: Aspose.Cells ToFrontOrBack method | C# Excel shape Z-order manipulation | Aspose.Cells overlapping shape ordering | Excel .xlsx shape front layer API | Aspose.Cells shape layering technique
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeZOrderDemo
+class Program
 {
-    // The example creates a new workbook, adds two overlapping rectangle shapes, and demonstrates how to change their Z‑order using the ToFrontOrBack method—first sending a shape backward and then bringing it to the front—before saving the workbook as ShapeZOrderDemo.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Define input and output file paths
+            string inputPath = @"C:\Input\Sample.xlsx";
+            string outputPath = @"C:\Output\Sample_Modified.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Add two overlapping rectangle shapes
-                // Shape 1 (bottom shape)
-                // Parameters: topRow, top, leftColumn, left, height, width
-                Shape shape1 = worksheet.Shapes.AddRectangle(
-                    topRow: 5,
-                    top: 10,
-                    leftColumn: 2,
-                    left: 10,
-                    height: 120,
-                    width: 200);
-
-                shape1.Name = "BottomRectangle";
-                shape1.Fill.FillType = FillType.Solid;
-                shape1.Fill.SolidFill.Color = System.Drawing.Color.LightCoral;
-
-                // Shape 2 (top shape, initially behind shape1)
-                Shape shape2 = worksheet.Shapes.AddRectangle(
-                    topRow: 6,
-                    top: 30,
-                    leftColumn: 3,
-                    left: 30,
-                    height: 120,
-                    width: 200);
-
-                shape2.Name = "TopRectangle";
-                shape2.Fill.FillType = FillType.Solid;
-                shape2.Fill.SolidFill.Color = System.Drawing.Color.LightSeaGreen;
-
-                // Send shape2 to the back, then bring it to the front
-                shape2.ToFrontOrBack(-1); // move backward
-                shape2.ToFrontOrBack(2);  // move forward
-
-                // Save the workbook
-                string outputPath = "ShapeZOrderDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("Shape 'TopRectangle' was sent to the back and then brought to the front using ToFrontOrBack.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Output any unexpected errors
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Get the collection of shapes on the worksheet
+            ShapeCollection shapes = sheet.Shapes;
+
+            // Example: bring the first shape to the front layer
+            if (shapes.Count > 0)
+            {
+                try
+                {
+                    // Retrieve the shape (by index or by name)
+                    Shape shape = shapes[0]; // or shapes["MyShapeName"]
+
+                    // Adjust Z‑order to bring the shape to the front
+                    // In Aspose.Cells, a lower ZOrderPosition value places the shape behind others,
+                    // so we set it to the maximum existing position + 1 to bring it to front.
+                    int maxZ = 0;
+                    foreach (Shape s in shapes)
+                    {
+                        if (s.ZOrderPosition > maxZ)
+                            maxZ = s.ZOrderPosition;
+                    }
+                    shape.ZOrderPosition = maxZ + 1;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing shape: {ex.Message}");
+                }
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

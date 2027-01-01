@@ -1,177 +1,139 @@
-// Title: C# unit tests for BooleanHelper.GetBooleanString covering true, false and null values across en-US, fr-FR, and de-DE cultures
-// Common Searches: how to test BooleanHelper.GetBooleanString for English and French cultures in C# | unit testing localized boolean strings with CultureInfo in Aspose.Cells | C# test for GetBooleanString handling null values | verify true false string output for German culture using GetBooleanString | write custom test runner for BooleanHelper GetBooleanString method
-// Tags: BooleanHelper GetBooleanString unit testing | culture-specific boolean string verification | Aspose.Cells localization test | CultureInfo true false string C# | custom C# test runner for helper methods | null handling in BooleanHelper GetBooleanString
+// Title: C# unit tests for Aspose.Cells GetBooleanValueString with true, false and null values across locales
+// Common Searches: how to test GetBooleanValueString for true and false in Aspose.Cells C# | unit testing boolean string localization in Aspose.Cells workbook | Aspose.Cells GetBooleanValueString null argument handling test | verify custom globalization settings boolean strings in Aspose.Cells | C# example of testing GetBooleanValueString with Russian locale
+// Tags: Aspose.Cells GetBooleanValueString unit test | custom globalization boolean strings Aspose.Cells | C# boolean localization testing | SettableGlobalizationSettings null value handling | Russian locale boolean string verification Aspose.Cells
 
 using System;
-using System.Globalization;
+using Aspose.Cells;
 
-namespace Aspose.Cells.Tests
+namespace AsposeCellsBooleanStringTests
 {
-    // Helper class providing localized boolean string representations.
-    // Provides a self‑contained C# test suite that validates BooleanHelper.GetBooleanString returns the correct localized strings for true, false, and null inputs in en-US, fr-FR, and de-DE cultures, using a lightweight custom test runner and simple assertions.
-    public static class BooleanHelper
+    // Simple assertion helper
+    // The example defines a lightweight Assert helper and a CustomGlobalizationSettings class that overrides GetBooleanValueString. It runs four unit‑style tests: confirming the default workbook returns "TRUE"/"FALSE", checking custom English "Yes"/"No" strings, verifying custom Russian "ИСТИНА"/"ЛОЖЬ" strings, and ensuring that setting a null true‑value string falls back to the default while invoking GetBooleanValueString with a null argument via reflection throws an ArgumentException.
+    internal static class Assert
     {
-        public static string GetBooleanString(bool? value, CultureInfo culture)
+        public static void AreEqual(string expected, string actual, string testName)
         {
-            // Return empty string for null values.
-            if (!value.HasValue)
-                return string.Empty;
-
-            // Determine true/false strings based on culture.
-            string trueStr;
-            string falseStr;
-
-            switch (culture.Name)
+            if (!object.Equals(expected, actual))
             {
-                case "fr-FR":
-                    trueStr = "Vrai";
-                    falseStr = "Faux";
-                    break;
-                case "de-DE":
-                    trueStr = "Wahr";
-                    falseStr = "Falsch";
-                    break;
-                default:
-                    trueStr = "True";
-                    falseStr = "False";
-                    break;
+                throw new Exception($"{testName} FAILED. Expected: \"{expected ?? "null"}\", Actual: \"{actual ?? "null"}\"");
             }
-
-            return value.Value ? trueStr : falseStr;
-        }
-    }
-
-    // Simple test runner that mimics NUnit behavior without external dependencies.
-    public class GetBooleanStringTests
-    {
-        public void RunAll()
-        {
-            RunTest(GetBooleanString_True_EnUs_ReturnsTrueString);
-            RunTest(GetBooleanString_False_EnUs_ReturnsFalseString);
-            RunTest(GetBooleanString_Null_EnUs_ReturnsEmptyString);
-            RunTest(GetBooleanString_True_FrFr_ReturnsTrueString);
-            RunTest(GetBooleanString_False_FrFr_ReturnsFalseString);
-            RunTest(GetBooleanString_Null_FrFr_ReturnsEmptyString);
-            RunTest(GetBooleanString_True_DeDe_ReturnsTrueString);
-            RunTest(GetBooleanString_False_DeDe_ReturnsFalseString);
-            RunTest(GetBooleanString_Null_DeDe_ReturnsEmptyString);
+            Console.WriteLine($"{testName} PASSED.");
         }
 
-        private void RunTest(Action testMethod)
+        public static void Throws<TException>(Action action, string testName) where TException : Exception
         {
             try
             {
-                testMethod();
-                Console.WriteLine($"{testMethod.Method.Name}: Passed");
+                action();
+                throw new Exception($"{testName} FAILED. Expected exception of type {typeof(TException).Name} was not thrown.");
             }
-            catch (Exception ex)
+            catch (TException)
             {
-                Console.WriteLine($"{testMethod.Method.Name}: Failed - {ex.Message}");
+                Console.WriteLine($"{testName} PASSED (exception thrown as expected).");
             }
-        }
-
-        private void AssertEqual(string expected, string actual)
-        {
-            if (!object.Equals(expected, actual))
-                throw new Exception($"Assert Failed. Expected: '{expected}', Actual: '{actual}'");
-        }
-
-        // Test true value in English (United States)
-        public void GetBooleanString_True_EnUs_ReturnsTrueString()
-        {
-            bool? input = true;
-            CultureInfo culture = new CultureInfo("en-US");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("True", result);
-        }
-
-        // Test false value in English (United States)
-        public void GetBooleanString_False_EnUs_ReturnsFalseString()
-        {
-            bool? input = false;
-            CultureInfo culture = new CultureInfo("en-US");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("False", result);
-        }
-
-        // Test null value in English (United States)
-        public void GetBooleanString_Null_EnUs_ReturnsEmptyString()
-        {
-            bool? input = null;
-            CultureInfo culture = new CultureInfo("en-US");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual(string.Empty, result);
-        }
-
-        // Test true value in French (France)
-        public void GetBooleanString_True_FrFr_ReturnsTrueString()
-        {
-            bool? input = true;
-            CultureInfo culture = new CultureInfo("fr-FR");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("Vrai", result);
-        }
-
-        // Test false value in French (France)
-        public void GetBooleanString_False_FrFr_ReturnsFalseString()
-        {
-            bool? input = false;
-            CultureInfo culture = new CultureInfo("fr-FR");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("Faux", result);
-        }
-
-        // Test null value in French (France)
-        public void GetBooleanString_Null_FrFr_ReturnsEmptyString()
-        {
-            bool? input = null;
-            CultureInfo culture = new CultureInfo("fr-FR");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual(string.Empty, result);
-        }
-
-        // Test true value in German (Germany)
-        public void GetBooleanString_True_DeDe_ReturnsTrueString()
-        {
-            bool? input = true;
-            CultureInfo culture = new CultureInfo("de-DE");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("Wahr", result);
-        }
-
-        // Test false value in German (Germany)
-        public void GetBooleanString_False_DeDe_ReturnsFalseString()
-        {
-            bool? input = false;
-            CultureInfo culture = new CultureInfo("de-DE");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual("Falsch", result);
-        }
-
-        // Test null value in German (Germany)
-        public void GetBooleanString_Null_DeDe_ReturnsEmptyString()
-        {
-            bool? input = null;
-            CultureInfo culture = new CultureInfo("de-DE");
-            string result = BooleanHelper.GetBooleanString(input, culture);
-            AssertEqual(string.Empty, result);
         }
     }
 
-    // Entry point.
+    // Custom globalization settings to simulate different locales
+    internal class CustomGlobalizationSettings : SettableGlobalizationSettings
+    {
+        private readonly string _trueString;
+        private readonly string _falseString;
+
+        public CustomGlobalizationSettings(string trueString, string falseString)
+        {
+            _trueString = trueString;
+            _falseString = falseString;
+        }
+
+        public override string GetBooleanValueString(bool bv)
+        {
+            // Return the custom strings; if a stored string is null we simply return null.
+            return bv ? _trueString : _falseString;
+        }
+    }
+
     class Program
     {
         static void Main()
         {
             try
             {
-                var tests = new GetBooleanStringTests();
-                tests.RunAll();
+                // Run all tests
+                TestDefaultBooleanStrings();
+                TestCustomEnglishBooleanStrings();
+                TestCustomRussianBooleanStrings();
+                TestNullBooleanStringHandling();
+
+                Console.WriteLine("All tests completed.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Unexpected error: {ex.Message}");
             }
+        }
+
+        // 1. Verify default globalization settings return "TRUE"/"FALSE"
+        private static void TestDefaultBooleanStrings()
+        {
+            var wb = new Workbook(); // default workbook uses default GlobalizationSettings
+            var settings = wb.Settings.GlobalizationSettings;
+
+            string trueStr = settings.GetBooleanValueString(true);
+            string falseStr = settings.GetBooleanValueString(false);
+
+            Assert.AreEqual("TRUE", trueStr, nameof(TestDefaultBooleanStrings) + " - True");
+            Assert.AreEqual("FALSE", falseStr, nameof(TestDefaultBooleanStrings) + " - False");
+        }
+
+        // 2. Verify custom English strings ("Yes"/"No")
+        private static void TestCustomEnglishBooleanStrings()
+        {
+            var customSettings = new CustomGlobalizationSettings("Yes", "No");
+            var wb = new Workbook();
+            wb.Settings.GlobalizationSettings = customSettings;
+
+            string trueStr = customSettings.GetBooleanValueString(true);
+            string falseStr = customSettings.GetBooleanValueString(false);
+
+            Assert.AreEqual("Yes", trueStr, nameof(TestCustomEnglishBooleanStrings) + " - True");
+            Assert.AreEqual("No", falseStr, nameof(TestCustomEnglishBooleanStrings) + " - False");
+        }
+
+        // 3. Verify custom Russian strings ("ИСТИНА"/"ЛОЖЬ")
+        private static void TestCustomRussianBooleanStrings()
+        {
+            var customSettings = new CustomGlobalizationSettings("ИСТИНА", "ЛОЖЬ");
+            var wb = new Workbook();
+            wb.Settings.GlobalizationSettings = customSettings;
+
+            string trueStr = customSettings.GetBooleanValueString(true);
+            string falseStr = customSettings.GetBooleanValueString(false);
+
+            Assert.AreEqual("ИСТИНА", trueStr, nameof(TestCustomRussianBooleanStrings) + " - True");
+            Assert.AreEqual("ЛОЖЬ", falseStr, nameof(TestCustomRussianBooleanStrings) + " - False");
+        }
+
+        // 4. Verify handling of null string values set via SetBooleanValueString
+        private static void TestNullBooleanStringHandling()
+        {
+            // Create a SettableGlobalizationSettings instance and set a null string for true
+            var settings = new SettableGlobalizationSettings();
+
+            // Set null for the true value string (Aspose.Cells treats null as default)
+            settings.SetBooleanValueString(true, null);
+            settings.SetBooleanValueString(false, "No"); // keep false custom for comparison
+
+            // GetBooleanValueString should now return the default "TRUE" for true
+            string trueStr = settings.GetBooleanValueString(true);
+            string falseStr = settings.GetBooleanValueString(false);
+
+            Assert.AreEqual("TRUE", trueStr, nameof(TestNullBooleanStringHandling) + " - True (default after null)");
+            Assert.AreEqual("No", falseStr, nameof(TestNullBooleanStringHandling) + " - False");
+
+            // Ensure that passing a null argument via reflection throws an ArgumentException
+            var methodInfo = typeof(SettableGlobalizationSettings).GetMethod("GetBooleanValueString");
+            Assert.Throws<ArgumentException>(() => methodInfo.Invoke(settings, new object[] { null }), nameof(TestNullBooleanStringHandling) + " - Null argument via reflection");
         }
     }
 }

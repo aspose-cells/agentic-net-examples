@@ -1,144 +1,154 @@
-// Title: Measure and log empty worksheet detection time across multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to log detection time for empty worksheets in a batch of Excel files using Aspose.Cells C# | performance test for empty sheet detection across large workbooks with Aspose.Cells | generate CSV report of worksheet emptiness and timing in .NET Aspose.Cells | benchmark Aspose.Cells worksheet empty check using Stopwatch in C# | process multiple workbook formats (xlsx, xlsb, csv, ods) to find empty sheets and record elapsed time
-// Tags: Aspose.Cells empty worksheet detection timing | bulk Excel workbook processing with Stopwatch | worksheet emptiness CSV output Aspose.Cells | maxdatarow maxdatacolumn empty sheet check | memory optimization for large workbooks Aspose.Cells
-
 using System;
 using System.IO;
 using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace EmptyWorksheetPerformance
 {
-    // The sample scans a specified folder for supported workbook files (xlsx, xls, xlsb, xlsm, csv, ods, tsv), loads each with Aspose.Cells, iterates through all worksheets, determines if a sheet is empty by checking Cells.MaxDataRow and Cells.MaxDataColumn (both -1), records the elapsed milliseconds for each worksheet using Stopwatch, writes workbook name, worksheet name, emptiness flag and detection time to a CSV file, and prints timing information to the console while disposing workbooks promptly.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line argument: path to the folder that contains the workbooks to be processed.
+        /// If omitted, the program uses a folder named "Workbooks" located next to the executable.
+        /// </param>
         static void Main(string[] args)
         {
-            // Resolve the folder that contains the workbooks
-            string workbooksFolder;
-            if (args.Length > 0 && Directory.Exists(args[0]))
-            {
-                workbooksFolder = args[0];
-            }
-            else
-            {
-                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-                workbooksFolder = Path.Combine(exeDir, "Workbooks");
-                if (!Directory.Exists(workbooksFolder))
-                {
-                    Console.Error.WriteLine($"Error: Workbooks folder not found at '{workbooksFolder}'.");
-                    return;
-                }
-            }
+            // ------------------------------------------------------------
+            // 1. Resolve the folder that contains the workbook files.
+            // ------------------------------------------------------------
+            string baseFolder = AppDomain.CurrentDomain.BaseDirectory;
+            string workbooksFolder = args.Length > 0 ? args[0] : Path.Combine(baseFolder, "Workbooks");
 
-            // Gather all supported workbook files (xlsx, xls, csv, ods, etc.)
-            string[] supportedExtensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".csv", ".ods", ".tsv" };
-            var workbookFiles = Directory.GetFiles(workbooksFolder, "*.*", SearchOption.TopDirectoryOnly);
-            var filesToProcess = Array.FindAll(workbookFiles, f => Array.Exists(supportedExtensions, ext => ext.Equals(Path.GetExtension(f), StringComparison.OrdinalIgnoreCase)));
-
-            if (filesToProcess.Length == 0)
+            if (!Directory.Exists(workbooksFolder))
             {
-                Console.Error.WriteLine($"No workbook files found in folder '{workbooksFolder}'.");
+                Console.WriteLine($"Error: The folder \"{workbooksFolder}\" does not exist.");
                 return;
             }
 
-            Console.WriteLine($"Processing {filesToProcess.Length} workbook(s) in folder: {workbooksFolder}");
+            // ------------------------------------------------------------
+            // 2. Optionally apply a license if a license file is present.
+            // ------------------------------------------------------------
+            ApplyLicenseIfExists(baseFolder);
+
+            // ------------------------------------------------------------
+            // 3. Gather workbook files (common Excel extensions).
+            // ------------------------------------------------------------
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm" };
+            List<string> workbookFiles = new List<string>();
+            foreach (string ext in extensions)
+            {
+                workbookFiles.AddRange(Directory.GetFiles(workbooksFolder, "*" + ext, SearchOption.TopDirectoryOnly));
+            }
+
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine($"No workbook files found in \"{workbooksFolder}\".");
+                return;
+            }
+
+            Console.WriteLine($"Found {workbookFiles.Count} workbook(s) in \"{workbooksFolder}\".");
             Console.WriteLine();
 
-            // Overall timer for the whole collection
-            Stopwatch totalStopwatch = Stopwatch.StartNew();
+            // ------------------------------------------------------------
+            // 4. Process each workbook and measure the time required to
+            //    detect empty worksheets.
+            // ------------------------------------------------------------
+            long totalElapsedMs = 0;
+            int totalEmptyWorksheets = 0;
+            int totalWorksheets = 0;
 
-            // Prepare a simple CSV report (optional)
-            string reportPath = Path.Combine(workbooksFolder, "EmptyWorksheetReport.csv");
-            using (var reportWriter = new StreamWriter(reportPath, false))
+            foreach (string filePath in workbookFiles)
             {
-                // CSV header
-                reportWriter.WriteLine("Workbook,Worksheet,IsEmpty,DetectionTimeMs");
+                Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\" ...");
 
-                foreach (string filePath in filesToProcess)
+                Stopwatch sw = Stopwatch.StartNew();
+
+                try
                 {
-                    string fileName = Path.GetFileName(filePath);
-                    Console.WriteLine($"--- Processing workbook: {fileName} ---");
+                    // Load the workbook. For large files you may enable memory optimization.
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
+                    Workbook workbook = new Workbook(filePath, loadOptions);
 
-                    // Stopwatch for this workbook
-                    Stopwatch workbookStopwatch = Stopwatch.StartNew();
+                    int emptyCount = 0;
+                    int sheetCount = workbook.Worksheets.Count;
 
-                    Workbook workbook = null;
-                    try
+                    for (int i = 0; i < sheetCount; i++)
                     {
-                        // Load the workbook with default load options.
-                        // For very large files you may want to enable memory optimization:
-                        // WorkbookSettings.MemorySetting = MemorySetting.MemoryPreference;
-                        workbook = new Workbook(filePath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to load workbook '{fileName}': {ex.Message}");
-                        // Record failure in report and continue with next file
-                        reportWriter.WriteLine($"{fileName},,LoadFailed,0");
-                        continue;
-                    }
+                        Worksheet ws = workbook.Worksheets[i];
+                        // A worksheet is considered empty when both MaxDataRow and MaxDataColumn are -1.
+                        // Accessing these properties forces a scan, so we call them only once per sheet.
+                        int maxRow = ws.Cells.MaxDataRow;
+                        int maxCol = ws.Cells.MaxDataColumn;
 
-                    // Iterate through each worksheet and determine emptiness
-                    for (int i = 0; i < workbook.Worksheets.Count; i++)
-                    {
-                        Worksheet sheet = workbook.Worksheets[i];
-                        string sheetName = sheet.Name;
-
-                        // Use Cells.MaxDataRow and Cells.MaxDataColumn.
-                        // According to the API, both return -1 when the worksheet contains no data.
-                        int maxRow = sheet.Cells.MaxDataRow;
-                        int maxCol = sheet.Cells.MaxDataColumn;
-
-                        bool isEmpty = (maxRow == -1 && maxCol == -1);
-
-                        // Time taken for this worksheet detection is negligible compared to loading,
-                        // but we capture it for completeness.
-                        long detectionTimeMs = workbookStopwatch.ElapsedMilliseconds;
-
-                        // Log to console
-                        Console.WriteLine($"Worksheet: '{sheetName}' | Empty: {isEmpty} | DetectionTimeMs: {detectionTimeMs}");
-
-                        // Write to CSV
-                        reportWriter.WriteLine($"{fileName},{EscapeCsv(sheetName)},{isEmpty},{detectionTimeMs}");
-
-                        // Reset the stopwatch for the next worksheet to measure per‑worksheet time accurately
-                        workbookStopwatch.Restart();
+                        if (maxRow == -1 && maxCol == -1)
+                        {
+                            emptyCount++;
+                        }
                     }
 
-                    // Ensure workbook resources are released promptly
-                    workbook.Dispose();
+                    sw.Stop();
 
-                    Console.WriteLine($"Finished workbook '{fileName}'. Total time for this file: {workbookStopwatch.ElapsedMilliseconds} ms");
+                    Console.WriteLine($"  Worksheets: {sheetCount}, Empty: {emptyCount}");
+                    Console.WriteLine($"  Time taken: {sw.ElapsedMilliseconds} ms");
+                    Console.WriteLine();
+
+                    totalElapsedMs += sw.ElapsedMilliseconds;
+                    totalEmptyWorksheets += emptyCount;
+                    totalWorksheets += sheetCount;
+                }
+                catch (Exception ex)
+                {
+                    sw.Stop();
+                    Console.WriteLine($"  Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    Console.WriteLine($"  Elapsed before failure: {sw.ElapsedMilliseconds} ms");
                     Console.WriteLine();
                 }
-
-                // End of processing
-                totalStopwatch.Stop();
-                Console.WriteLine($"All workbooks processed. Total elapsed time: {totalStopwatch.ElapsedMilliseconds} ms");
-                Console.WriteLine($"Performance report written to: {reportPath}");
             }
+
+            // ------------------------------------------------------------
+            // 5. Summary
+            // ------------------------------------------------------------
+            Console.WriteLine("=== Performance Summary ===");
+            Console.WriteLine($"Total workbooks processed : {workbookFiles.Count}");
+            Console.WriteLine($"Total worksheets examined : {totalWorksheets}");
+            Console.WriteLine($"Total empty worksheets    : {totalEmptyWorksheets}");
+            Console.WriteLine($"Aggregate time taken      : {totalElapsedMs} ms");
+            Console.WriteLine($"Average time per workbook : {(workbookFiles.Count > 0 ? totalElapsedMs / (double)workbookFiles.Count : 0):F2} ms");
+            Console.WriteLine("=== End of Report ===");
         }
 
         /// <summary>
-        /// Escapes a CSV field by wrapping it in double quotes if it contains a comma, quote or newline.
-        /// Double quotes inside the field are escaped by doubling them.
+        /// Attempts to set an Aspose.Cells license if a license file named "Aspose.Cells.lic"
+        /// exists in the same folder as the executable. If the file is missing or invalid,
+        /// the method silently continues, allowing the library to operate in evaluation mode.
         /// </summary>
-        private static string EscapeCsv(string field)
+        /// <param name="baseFolder">Folder where the executable resides.</param>
+        private static void ApplyLicenseIfExists(string baseFolder)
         {
-            if (field == null)
-                return "";
-
-            bool mustQuote = field.Contains(",") || field.Contains("\"") || field.Contains("\r") || field.Contains("\n");
-            if (mustQuote)
+            string licensePath = Path.Combine(baseFolder, "Aspose.Cells.lic");
+            if (File.Exists(licensePath))
             {
-                string escaped = field.Replace("\"", "\"\"");
-                return $"\"{escaped}\"";
+                try
+                {
+                    License license = new License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license applied successfully.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Failed to apply Aspose.Cells license. Reason: {ex.Message}");
+                }
             }
             else
             {
-                return field;
+                Console.WriteLine("No Aspose.Cells license file found. Running in evaluation mode.");
             }
+
+            Console.WriteLine();
         }
     }
 }

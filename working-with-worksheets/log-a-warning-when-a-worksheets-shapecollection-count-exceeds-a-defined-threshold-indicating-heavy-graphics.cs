@@ -1,7 +1,3 @@
-// Title: Detect and log a warning in C# with Aspose.Cells when a worksheet's shape collection exceeds a performance threshold
-// Common Searches: Aspose.Cells C# check worksheet shape count and log warning | how to monitor number of shapes in an Excel worksheet using Aspose.Cells | log performance warning for worksheets with many shapes in C# Aspose.Cells | C# example for shape collection threshold validation with Aspose.Cells | detect heavy graphics in Excel files using Aspose.Cells C#
-// Tags: worksheet shape collection count check Aspose.Cells | log warning for excessive shapes C# | performance monitoring of Excel graphics Aspose.Cells | shape count threshold validation Aspose.Cells | detect heavy graphics in Excel using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,7 +5,6 @@ using Aspose.Cells.Drawing;
 
 namespace ShapeCollectionMonitor
 {
-    // The sample loads an Excel workbook, iterates through each worksheet, retrieves the Shapes collection, and compares its Count to a predefined threshold (100). It writes a warning to the console when the shape count exceeds the threshold, indicating potential performance issues due to heavy graphics, otherwise it logs an informational message. Errors during processing are caught and displayed.
     class Program
     {
         // Threshold for heavy graphics (number of shapes in a worksheet)
@@ -25,14 +20,14 @@ namespace ShapeCollectionMonitor
             }
             else
             {
-                Console.WriteLine("Please provide the path to an Excel workbook as the first argument.");
-                return;
+                workbookPath = "input.xlsx";
+                Console.WriteLine($"No workbook path supplied. Using default: {workbookPath}");
             }
 
-            // Validate the file existence
+            // Verify that the file exists
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                Console.Error.WriteLine($"Error: The workbook file \"{workbookPath}\" does not exist.");
                 return;
             }
 
@@ -40,32 +35,33 @@ namespace ShapeCollectionMonitor
             {
                 // Load the workbook
                 Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook \"{Path.GetFileName(workbookPath)}\" loaded successfully.");
 
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Access the ShapeCollection of the worksheet
+                    // Access the ShapeCollection for the current worksheet
                     ShapeCollection shapes = sheet.Shapes;
 
                     // Get the count of shapes
                     int shapeCount = shapes.Count;
 
-                    // Log a warning if the count exceeds the defined threshold
+                    // Log information
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {shapeCount} shape(s).");
+
+                    // Check against the threshold
                     if (shapeCount > ShapeCountThreshold)
                     {
-                        Console.WriteLine($"WARNING: Worksheet \"{sheet.Name}\" contains {shapeCount} shapes, which exceeds the threshold of {ShapeCountThreshold}. This may indicate heavy graphics and could affect performance.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"INFO: Worksheet \"{sheet.Name}\" contains {shapeCount} shapes (within acceptable limits).");
+                        Console.WriteLine($"WARNING: Worksheet \"{sheet.Name}\" exceeds the heavy graphics threshold of {ShapeCountThreshold} shapes (actual: {shapeCount}).");
                     }
                 }
+
+                Console.WriteLine("Shape analysis completed.");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+                Console.Error.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,119 +1,102 @@
-// Title: Check if a worksheet has frozen panes using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to detect frozen panes in a worksheet | C# example using GetFreezedPanes to read frozen rows and columns | Determine if worksheet panes are frozen or split with Aspose.Cells PaneState | Verify freeze panes status in an Excel file using Aspose.Cells .NET | Read frozen pane coordinates from a workbook with Aspose.Cells API
-// Tags: GetFreezedPanes Aspose.Cells C# | PaneState property Aspose.Cells | detect frozen panes Aspose.Cells | worksheet freeze panes verification .NET | read frozen rows columns Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace VerifyFreezePanesDemo
+namespace VerifyFrozenPanesDemo
 {
-    // The sample loads or creates a workbook, accesses the first worksheet, and determines whether panes are frozen by calling GetFreezedPanes and inspecting the PaneState property, then outputs the freeze status and saves the workbook.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// The program verifies whether the first worksheet of a workbook has frozen panes.
+        /// It demonstrates two ways to detect frozen panes:
+        ///   1. Using Worksheet.GetFreezedPanes (returns a bool indicating if panes are frozen).
+        ///   2. Inspecting Worksheet.PaneState (should be PaneStateType.Frozen when panes are frozen).
+        /// If a file path is supplied as the first command‑line argument, that workbook is loaded.
+        /// Otherwise a new workbook is created, frozen panes are applied for demonstration,
+        /// and the workbook is saved as "DemoWithFrozenPanes.xlsx" in the executable folder.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Determine the workbook to work with.
-            // If a file path is supplied as the first argument, load that workbook.
-            // Otherwise, create a new workbook and optionally freeze panes for demonstration.
             Workbook workbook = null;
-            string workbookPath = null;
+            string workbookPath = string.Empty;
 
             try
             {
-                if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+                if (args.Length > 0 && File.Exists(args[0]))
                 {
+                    // Load the workbook supplied by the user.
                     workbookPath = args[0];
-                    Console.WriteLine($"Loading workbook from \"{workbookPath}\"...");
                     workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
                 }
                 else
                 {
-                    Console.WriteLine("No input file supplied. Creating a new workbook for demonstration.");
+                    // No valid file supplied – create a demo workbook and freeze panes.
                     workbook = new Workbook();
-                    // Freeze panes at cell C3 (row index 2, column index 2) with 2 frozen rows and 2 frozen columns.
                     Worksheet demoSheet = workbook.Worksheets[0];
                     demoSheet.Name = "DemoSheet";
+
+                    // Populate some data so the file is not empty.
+                    demoSheet.Cells["A1"].PutValue("Header");
+                    demoSheet.Cells["A2"].PutValue("Row 1");
+                    demoSheet.Cells["A3"].PutValue("Row 2");
+                    demoSheet.Cells["B1"].PutValue("Value");
+                    demoSheet.Cells["B2"].PutValue(10);
+                    demoSheet.Cells["B3"].PutValue(20);
+
+                    // Freeze the first row and first column (cell C3 = row 2, column 2)
                     demoSheet.FreezePanes(2, 2, 2, 2);
+                    Console.WriteLine("Created a demo workbook and applied frozen panes (2 rows, 2 columns).");
+
                     // Save the demo workbook so the user can inspect it later.
-                    workbookPath = "DemoWorkbook.xlsx";
+                    workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DemoWithFrozenPanes.xlsx");
                     workbook.Save(workbookPath);
-                    Console.WriteLine($"Demo workbook saved as \"{workbookPath}\" with frozen panes.");
+                    Console.WriteLine($"Demo workbook saved to \"{workbookPath}\".");
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading or creating workbook: {ex.Message}");
-                return;
-            }
 
-            // At this point we have a valid workbook instance.
-            Worksheet worksheet = workbook.Worksheets[0];
-            Console.WriteLine($"Checking worksheet \"{worksheet.Name}\" for frozen panes...");
+                // Work with the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Inspecting worksheet \"{worksheet.Name}\".");
 
-            // Method 1: Use GetFreezedPanes which returns a bool indicating whether panes are frozen.
-            bool hasFreeze = false;
-            int freezeRow = 0, freezeColumn = 0, frozenRows = 0, frozenColumns = 0;
-
-            try
-            {
-                hasFreeze = worksheet.GetFreezedPanes(out freezeRow, out freezeColumn, out frozenRows, out frozenColumns);
-                Console.WriteLine($"GetFreezedPanes returned: {hasFreeze}");
-                if (hasFreeze)
+                // Method 1: GetFreezedPanes – returns true if panes are frozen.
+                bool hasFrozenPanes = worksheet.GetFreezedPanes(out int freezeRow, out int freezeColumn,
+                                                                out int frozenRows, out int frozenColumns);
+                Console.WriteLine($"GetFreezedPanes returned: {hasFrozenPanes}");
+                if (hasFrozenPanes)
                 {
-                    Console.WriteLine($"Freeze position - Row: {freezeRow}, Column: {freezeColumn}");
-                    Console.WriteLine($"Number of frozen rows: {frozenRows}, Number of frozen columns: {frozenColumns}");
+                    Console.WriteLine($"  Freeze position – Row: {freezeRow}, Column: {freezeColumn}");
+                    Console.WriteLine($"  Frozen rows: {frozenRows}, Frozen columns: {frozenColumns}");
                 }
-                else
-                {
-                    Console.WriteLine("No frozen panes detected via GetFreezedPanes.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error executing GetFreezedPanes: {ex.Message}");
-            }
 
-            // Method 2: Use the PaneState property. If the state is not PaneStateType.None, panes are either split or frozen.
-            try
-            {
+                // Method 2: PaneState property – should be PaneStateType.Frozen when frozen.
                 PaneStateType paneState = worksheet.PaneState;
                 Console.WriteLine($"Worksheet.PaneState = {paneState}");
-                if (paneState == PaneStateType.Frozen)
+                bool isFrozenByPaneState = paneState == PaneStateType.Frozen;
+                Console.WriteLine($"Is frozen according to PaneState? {isFrozenByPaneState}");
+
+                // Final verdict (both checks should agree, but we report both).
+                if (hasFrozenPanes || isFrozenByPaneState)
                 {
-                    Console.WriteLine("PaneState indicates that panes are frozen.");
-                }
-                else if (paneState == PaneStateType.Split)
-                {
-                    Console.WriteLine("PaneState indicates that panes are split (not frozen).");
+                    Console.WriteLine("Result: The worksheet has frozen panes.");
                 }
                 else
                 {
-                    Console.WriteLine("PaneState indicates no split or freeze.");
+                    Console.WriteLine("Result: The worksheet does NOT have frozen panes.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error accessing PaneState: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Final status summary
-            Console.WriteLine();
-            Console.WriteLine("=== Summary ===");
-            Console.WriteLine($"Worksheet \"{worksheet.Name}\" frozen panes: {hasFreeze}");
-            Console.WriteLine($"PaneState: {worksheet.PaneState}");
-
-            // Optionally, save any changes (e.g., if we created a demo workbook).
-            try
+            finally
             {
-                if (!string.IsNullOrEmpty(workbookPath))
+                // Dispose the workbook if it implements IDisposable.
+                if (workbook is IDisposable disposableWorkbook)
                 {
-                    workbook.Save(workbookPath);
-                    Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
+                    disposableWorkbook.Dispose();
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
     }

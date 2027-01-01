@@ -1,30 +1,28 @@
-// Title: Export each worksheet's charts to high‑resolution PNG files named after the sheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet chart to separate PNG file with sheet name | How to save Excel chart images as 300 dpi PNG using Aspose.Cells .NET | Generate PNG images for all charts in a workbook and include worksheet name in filename | Aspose.Cells chart.ToImage high resolution PNG per worksheet example | Command‑line tool to extract charts from Excel to PNG with Aspose.Cells
-// Tags: chart export to PNG Aspose.Cells | worksheet iteration for chart extraction .NET | high‑resolution chart image options C# | safe filename generation for Excel sheet names | batch chart image generation Aspose.Cells
+// Title: Export charts from each worksheet to PNG files named after the worksheet using Aspose.Cells for .NET
+// Common Searches: C# how to export Excel worksheet charts as PNG files with Aspose.Cells | Aspose.Cells save each chart in a workbook to separate PNG images named by sheet | batch export all charts from an Excel file to PNG using Aspose.Cells .NET API | generate file‑system safe filenames for chart images from worksheet names in C# | Aspose.Cells Chart.ToImage PNG example for multiple worksheets
+// Tags: Aspose.Cells chart export PNG | worksheet chart image generation C# | safe file name creation for sheet titles | multiple chart extraction Aspose.Cells | Chart.ToImage method usage .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing; // For ImageType enum
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsChartExport
+namespace ChartImageExporter
 {
-    // The console application validates command‑line arguments, loads an Excel workbook with Aspose.Cells, creates the output folder, and iterates through every worksheet. For each chart it builds a safe filename that combines the worksheet name and chart index, configures ImageOrPrintOptions for 300 dpi PNG output, and calls chart.ToImage to save the chart as a high‑resolution PNG file. Progress and errors are logged, and the workbook is disposed after processing.
+    // The C# program loads an Excel workbook, iterates through every worksheet, and for each chart it creates a file‑system‑safe name based on the worksheet title, appends a chart index, and saves the chart as a PNG image using Aspose.Cells' Chart.ToImage method. All images are written to the source file's directory.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length < 1)
+            // Validate arguments
+            if (args.Length != 1)
             {
-                Console.WriteLine("Usage: AsposeCellsChartExport <input_excel_file_path> [output_directory]");
+                Console.WriteLine("Usage: ChartImageExporter.exe <input_excel_file>");
                 return;
             }
 
             string inputPath = args[0];
-            string outputDir = args.Length >= 2 ? args[1] : Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
 
             if (!File.Exists(inputPath))
             {
@@ -32,73 +30,63 @@ namespace AsposeCellsChartExport
                 return;
             }
 
-            Workbook workbook = null;
             try
             {
                 // Load the workbook
-                workbook = new Workbook(inputPath);
+                Workbook workbook = new Workbook(inputPath);
                 Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" loaded successfully.");
 
-                // Ensure output directory exists
-                Directory.CreateDirectory(outputDir);
+                // Determine output directory (same as input file directory)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? Directory.GetCurrentDirectory();
 
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    string sheetName = sheet.Name;
-                    int chartCount = sheet.Charts.Count;
-
-                    if (chartCount == 0)
+                    // Skip worksheets without charts
+                    if (sheet.Charts.Count == 0)
                     {
-                        Console.WriteLine($"Worksheet \"{sheetName}\" contains no charts. Skipping.");
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no charts. Skipping.");
                         continue;
                     }
 
-                    Console.WriteLine($"Worksheet \"{sheetName}\" contains {chartCount} chart(s).");
-
                     // Iterate through each chart in the worksheet
-                    for (int i = 0; i < chartCount; i++)
+                    for (int i = 0; i < sheet.Charts.Count; i++)
                     {
-                        try
-                        {
-                            Chart chart = sheet.Charts[i];
+                        Chart chart = sheet.Charts[i];
 
-                            // Build a safe file name that includes the worksheet name and chart index
-                            string safeSheetName = string.Concat(sheetName.Split(Path.GetInvalidFileNameChars()));
-                            string outputFileName = $"{safeSheetName}_Chart{i + 1}.png";
-                            string outputPath = Path.Combine(outputDir, outputFileName);
+                        // Build a safe file name: <WorksheetName>_Chart<index>.png
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string outputFileName = $"{safeSheetName}_Chart{i + 1}.png";
+                        string outputPath = Path.Combine(outputDir, outputFileName);
 
-                            // Set image options (high resolution PNG)
-                            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                            {
-                                ImageType = ImageType.Png,
-                                HorizontalResolution = 300,
-                                VerticalResolution = 300
-                            };
+                        // Export the chart as PNG
+                        // Using the overload that accepts file name and ImageType
+                        chart.ToImage(outputPath, ImageType.Png);
 
-                            // Export the chart to PNG
-                            chart.ToImage(outputPath, imgOptions);
-                            Console.WriteLine($"Saved chart {i + 1} of worksheet \"{sheetName}\" to \"{outputPath}\".");
-                        }
-                        catch (Exception chartEx)
-                        {
-                            Console.WriteLine($"Failed to export chart {i + 1} on worksheet \"{sheetName}\": {chartEx.Message}");
-                        }
+                        Console.WriteLine($"Chart {i + 1} from worksheet \"{sheet.Name}\" saved as \"{outputFileName}\".");
                     }
                 }
 
-                Console.WriteLine("Processing completed successfully.");
+                Console.WriteLine("All chart images have been exported.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
-            finally
+        }
+
+        /// <summary>
+        /// Replaces characters that are invalid in file names with an underscore.
+        /// </summary>
+        private static string MakeFileSystemSafe(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                // Clean up resources
-                workbook?.Dispose();
+                name = name.Replace(c, '_');
             }
+            return name;
         }
     }
 }

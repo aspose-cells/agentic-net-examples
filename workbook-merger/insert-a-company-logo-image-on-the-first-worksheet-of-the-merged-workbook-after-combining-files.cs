@@ -1,105 +1,113 @@
-// Title: Insert a company logo into the first worksheet of a merged Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add company logo to first sheet after merging multiple Excel files | how to place an image at cell A1 in a merged workbook with Aspose.Cells | merge several .xlsx files and embed a logo on the first worksheet using Aspose.Cells | Aspose.Cells Pictures.Add example for inserting a logo into a combined workbook
-// Tags: Aspose.Cells insert picture into worksheet | merge Excel workbooks with Aspose.Cells C# | add company logo to first sheet after workbook merge | Pictures.Add method Aspose.Cells example | save merged workbook as XLSX with logo
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing; // Required for Picture and PlacementType
 
 namespace MergeWorkbooksWithLogo
 {
-    // The C# program validates command‑line arguments, loads the first workbook as the base, copies worksheets from additional workbooks, inserts a logo image at cell A1 of the first worksheet using the Pictures.Add method, and saves the merged workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            // -----------------------------------------------------------------
+            // Configuration - adjust these paths as needed.
+            // -----------------------------------------------------------------
+            // List of source Excel files to be merged.
+            string[] sourceFiles = new string[]
+            {
+                "Data1.xlsx",
+                "Data2.xlsx",
+                "Data3.xlsx"
+            };
+
+            // Path to the company logo image (PNG, JPEG, BMP, etc.).
+            string logoImagePath = "CompanyLogo.png";
+
+            // Path for the merged workbook output.
+            string outputFilePath = "MergedWorkbook_With_Logo.xlsx";
+
+            // -----------------------------------------------------------------
+            // Validate inputs.
+            // -----------------------------------------------------------------
             try
             {
-                // Validate arguments
-                if (args.Length < 3)
+                // Verify that each source file exists.
+                foreach (var file in sourceFiles)
                 {
-                    Console.WriteLine("Insufficient arguments.");
-                    Console.WriteLine("Usage: <logoImagePath> <outputWorkbookPath> <inputWorkbook1> [<inputWorkbook2> ...]");
-                    return;
-                }
-
-                string logoPath = args[0];
-                string outputPath = args[1];
-                string[] inputWorkbooks = new string[args.Length - 2];
-                Array.Copy(args, 2, inputWorkbooks, 0, inputWorkbooks.Length);
-
-                // Verify logo file exists
-                if (!File.Exists(logoPath))
-                {
-                    Console.WriteLine($"Logo image not found: {logoPath}");
-                    return;
-                }
-
-                // Verify each input workbook exists
-                foreach (var wbPath in inputWorkbooks)
-                {
-                    if (!File.Exists(wbPath))
+                    if (!File.Exists(file))
                     {
-                        Console.WriteLine($"Input workbook not found: {wbPath}");
+                        Console.Error.WriteLine($"Error: Source file not found -> {file}");
                         return;
                     }
                 }
 
-                // Load the first workbook as the base for merging
-                Console.WriteLine($"Loading base workbook: {inputWorkbooks[0]}");
-                Workbook mergedWorkbook = new Workbook(inputWorkbooks[0]);
-
-                // Merge remaining workbooks by copying their worksheets
-                for (int i = 1; i < inputWorkbooks.Length; i++)
+                // Verify that the logo image exists.
+                if (!File.Exists(logoImagePath))
                 {
-                    try
-                    {
-                        Console.WriteLine($"Merging workbook: {inputWorkbooks[i]}");
-                        Workbook wbToMerge = new Workbook(inputWorkbooks[i]);
+                    Console.Error.WriteLine($"Error: Logo image not found -> {logoImagePath}");
+                    return;
+                }
 
-                        foreach (Worksheet srcSheet in wbToMerge.Worksheets)
-                        {
-                            // Add a copy of each worksheet to the merged workbook by name
-                            mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
-                        }
-                    }
-                    catch (Exception ex)
+                // -----------------------------------------------------------------
+                // Create a destination workbook that will hold the merged content.
+                // -----------------------------------------------------------------
+                // Start with an empty workbook (no default worksheet).
+                Workbook mergedWorkbook = new Workbook();
+                mergedWorkbook.Worksheets.Clear(); // Remove the automatically created empty sheet.
+
+                // -----------------------------------------------------------------
+                // Merge each source workbook into the destination workbook.
+                // -----------------------------------------------------------------
+                foreach (var srcPath in sourceFiles)
+                {
+                    Console.WriteLine($"Loading source workbook: {srcPath}");
+                    Workbook srcWorkbook = new Workbook(srcPath);
+
+                    // Copy each worksheet from the source workbook.
+                    foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
                     {
-                        Console.WriteLine($"Failed to merge workbook '{inputWorkbooks[i]}': {ex.Message}");
+                        // AddCopy expects the source sheet name, not the Worksheet object.
+                        int newIndex = mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                        Console.WriteLine($"  Copied worksheet: {srcSheet.Name} (new index {newIndex})");
                     }
                 }
 
-                // Insert the logo into the first worksheet of the merged workbook
+                // Ensure there is at least one worksheet after merging.
+                if (mergedWorkbook.Worksheets.Count == 0)
+                {
+                    mergedWorkbook.Worksheets.Add("Sheet1");
+                }
+
+                // -----------------------------------------------------------------
+                // Insert the company logo into the first worksheet of the merged workbook.
+                // -----------------------------------------------------------------
                 Worksheet firstSheet = mergedWorkbook.Worksheets[0];
                 Console.WriteLine($"Inserting logo into worksheet: {firstSheet.Name}");
 
-                try
-                {
-                    // Add picture at cell A1 (row 0, column 0) – Add returns the picture index
-                    int pictureIndex = firstSheet.Pictures.Add(0, 0, logoPath);
-                    Picture logoPicture = firstSheet.Pictures[pictureIndex];
+                // Add the picture at the top‑left corner (row 0, column 0).
+                // The Add method returns the index of the newly added picture.
+                int pictureIndex = firstSheet.Pictures.Add(0, 0, logoImagePath);
 
-                    // Optional: set picture size
-                    // logoPicture.Width = 150;
-                    // logoPicture.Height = 50;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to insert logo: {ex.Message}");
-                }
+                // Adjust picture properties (size, placement, etc.).
+                Picture logoPicture = firstSheet.Pictures[pictureIndex];
+                logoPicture.Placement = PlacementType.FreeFloating; // Allows moving independently of cells.
 
-                // Save the merged workbook with the logo
-                Console.WriteLine($"Saving merged workbook to: {outputPath}");
-                mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                // Example: Resize the picture to approximately 150x150 pixels.
+                // Width and Height are integers (points). 150 pixels at 96 DPI ≈ 112.5 points.
+                logoPicture.Width = (int)112.5;
+                logoPicture.Height = (int)112.5;
 
-                Console.WriteLine("Operation completed successfully.");
+                // -----------------------------------------------------------------
+                // Save the merged workbook with the logo.
+                // -----------------------------------------------------------------
+                mergedWorkbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved successfully to: {outputFilePath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,6 +1,6 @@
-// Title: Check shape dimensions against texture image size before enabling tiling in Aspose.Cells (C#)
-// Common Searches: how to prevent texture stretching by verifying shape size versus image size in Aspose.Cells C# | Aspose.Cells C# enable texture fill tiling only when shape fits the source image | determine if a rectangle shape can be tiled with a PNG texture using Aspose.Cells | C# compare shape dimensions with image dimensions before setting IsTiling in Aspose.Cells | using reflection to read PNG dimensions for texture fill tiling decision in Aspose.Cells
-// Tags: shape dimension validation for texture fill | texture tiling based on image size | pixel-to-point conversion for shape comparison | reflection-based image size retrieval in C# | Aspose.Cells rectangle texture fill example
+// Title: How to check shape size against texture image dimensions and enable tiling only when needed using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set texture fill IsTiling only if shape is larger than the image | C# retrieve PNG pixel width and height via reflection before applying texture fill in Aspose.Cells | prevent texture tiling when the texture image exceeds the shape size in Aspose.Cells | conditionally configure TilePicOption based on shape and image dimensions with Aspose.Cells .NET | compare shape pixel dimensions with image size before using texture fill in an Excel workbook
+// Tags: conditional IsTiling Aspose.Cells | shape pixel size vs image dimensions C# | reflection based image size retrieval .NET | TilePicOption usage Aspose.Cells | rectangle shape texture fill Aspose.Cells
 
 using System;
 using System.IO;
@@ -10,101 +10,124 @@ using Aspose.Cells.Drawing;
 
 namespace ShapeTextureTilingCheck
 {
-    // The sample loads a PNG via reflection to obtain its pixel dimensions, converts them to points, creates a rectangle shape in a new workbook, assigns the image as a texture fill, and enables tiling only when the shape's width and height are less than or equal to the image's point dimensions, then saves the workbook.
+    // The example loads a PNG image using reflection to obtain its pixel width and height, creates a rectangle shape in a new workbook, assigns the image bytes to the shape's texture fill, and sets IsTiling only when the shape's pixel dimensions exceed those of the image. When tiling is enabled, TilePicOption is configured before saving the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // Configuration – adjust these paths as needed.
-            // -----------------------------------------------------------------
-            string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "texture.png");
-            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ShapeTextureTilingDemo.xlsx");
+            // Path to the image that will be used for texture fill.
+            string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.png");
 
-            // Validate image existence.
             if (!File.Exists(imagePath))
             {
                 Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
                 return;
             }
 
+            // Load the image dimensions using reflection to avoid a direct dependency on System.Drawing.Common.
+            int imagePixelWidth = 0;
+            int imagePixelHeight = 0;
+            object imgObj = null;
             try
             {
-                // Load image dimensions using reflection to avoid a direct System.Drawing dependency.
-                int imgPixelWidth, imgPixelHeight;
                 Assembly drawingAssembly = Assembly.Load("System.Drawing.Common");
                 Type imageType = drawingAssembly.GetType("System.Drawing.Image");
                 MethodInfo fromFile = imageType.GetMethod("FromFile", new[] { typeof(string) });
+                imgObj = fromFile.Invoke(null, new object[] { imagePath });
+
                 PropertyInfo widthProp = imageType.GetProperty("Width");
                 PropertyInfo heightProp = imageType.GetProperty("Height");
-
-                using (IDisposable img = (IDisposable)fromFile.Invoke(null, new object[] { imagePath }))
-                {
-                    imgPixelWidth = (int)widthProp.GetValue(img);
-                    imgPixelHeight = (int)heightProp.GetValue(img);
-                }
-
-                // Convert pixel dimensions to points (1 pixel = 0.75 point).
-                const double pixelToPoint = 0.75;
-                double imgPointWidth = imgPixelWidth * pixelToPoint;
-                double imgPointHeight = imgPixelHeight * pixelToPoint;
-
-                Console.WriteLine($"Image dimensions: {imgPixelWidth}x{imgPixelHeight} pixels ({imgPointWidth:F2}x{imgPointHeight:F2} points).");
-
-                // -----------------------------------------------------------------
-                // Create a new workbook and add a shape.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define shape position and size (in points). Adjust as needed.
-                int upperRow = 2;
-                int upperColumn = 1;
-                int upperRowOffset = 0;
-                int upperColumnOffset = 0;
-                int shapeHeight = 200; // points (int required by API)
-                int shapeWidth = 300;  // points (int required by API)
-
-                Shape shape = sheet.Shapes.AddRectangle(upperRow, upperColumn, upperRowOffset, upperColumnOffset, shapeHeight, shapeWidth);
-                shape.Name = "TextureRectangle";
-
-                // Set the shape's fill type to texture.
-                shape.Fill.FillType = FillType.Texture;
-                TextureFill textureFill = shape.Fill.TextureFill;
-
-                // Load image bytes and assign to the texture fill.
-                byte[] imageBytes = File.ReadAllBytes(imagePath);
-                textureFill.ImageData = imageBytes;
-
-                // -----------------------------------------------------------------
-                // Determine whether tiling should be enabled.
-                // -----------------------------------------------------------------
-                bool canTile = shape.Height <= imgPointHeight && shape.Width <= imgPointWidth;
-
-                if (canTile)
-                {
-                    textureFill.IsTiling = true;
-                    Console.WriteLine("Shape fits within the image. Tiling enabled.");
-                }
-                else
-                {
-                    textureFill.IsTiling = false;
-                    Console.WriteLine("Shape exceeds image dimensions. Tiling disabled to prevent stretching.");
-                    Console.WriteLine($"Shape size: {shape.Width:F2}x{shape.Height:F2} points.");
-                }
-
-                // Optional: configure additional texture options.
-                textureFill.Scale = 1.0;        // No scaling.
-                textureFill.Transparency = 0.0; // Fully opaque.
-
-                // Save the workbook.
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                imagePixelWidth = (int)widthProp.GetValue(imgObj);
+                imagePixelHeight = (int)heightProp.GetValue(imgObj);
+                Console.WriteLine($"Image dimensions: {imagePixelWidth}x{imagePixelHeight} pixels.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error loading image dimensions: {ex.Message}");
+                return;
+            }
+
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Define shape dimensions (in pixels).
+            int shapeUpperRow = 2;
+            int shapeUpperColumn = 1;
+            int shapeLowerRow = 10;
+            int shapeLowerColumn = 5;
+            int shapeWidthPixels = 400;   // Width in pixels
+            int shapeHeightPixels = 300;  // Height in pixels
+
+            // Add a rectangle shape.
+            Shape shape = worksheet.Shapes.AddRectangle(
+                shapeUpperRow,
+                shapeUpperColumn,
+                shapeLowerRow,
+                shapeLowerColumn,
+                shapeWidthPixels,
+                shapeHeightPixels);
+
+            Console.WriteLine($"Shape dimensions: {shapeWidthPixels}x{shapeHeightPixels} pixels.");
+
+            // Set the shape's fill type to texture.
+            shape.Fill.FillType = FillType.Texture;
+            TextureFill textureFill = shape.Fill.TextureFill;
+
+            // Assign the image data to the texture fill.
+            try
+            {
+                textureFill.ImageData = File.ReadAllBytes(imagePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reading image bytes: {ex.Message}");
+                return;
+            }
+
+            // Enable tiling only if the shape is larger than the image.
+            bool shouldTile = shapeWidthPixels > imagePixelWidth || shapeHeightPixels > imagePixelHeight;
+            textureFill.IsTiling = shouldTile;
+            Console.WriteLine($"IsTiling set to: {textureFill.IsTiling} (Shape larger than image: {shouldTile})");
+
+            // Configure tile options when tiling is enabled.
+            if (textureFill.IsTiling)
+            {
+                TilePicOption tileOption = new TilePicOption
+                {
+                    ScaleX = 1.0,
+                    ScaleY = 1.0,
+                    OffsetX = 0,
+                    OffsetY = 0
+                };
+                textureFill.TilePicOption = tileOption;
+                Console.WriteLine("TilePicOption configured.");
+            }
+
+            // Save the workbook.
+            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ShapeTextureTilingDemo.xlsx");
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
+
+            // Dispose the image object via reflection.
+            try
+            {
+                if (imgObj != null)
+                {
+                    MethodInfo disposeMethod = imgObj.GetType().GetMethod("Dispose");
+                    disposeMethod?.Invoke(imgObj, null);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error disposing image: {ex.Message}");
             }
         }
     }

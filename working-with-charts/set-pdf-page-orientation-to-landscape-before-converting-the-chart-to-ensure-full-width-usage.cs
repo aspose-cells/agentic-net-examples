@@ -1,39 +1,84 @@
-// Title: Set worksheet page orientation to landscape before exporting a chart to PDF using Aspose.Cells for .NET
-// Common Searches: how to export an Excel chart to PDF in landscape mode with Aspose.Cells C# | Aspose.Cells set worksheet orientation to landscape for PDF conversion | C# render chart full width on PDF page using Aspose.Cells | PdfSaveOptions OnePagePerSheet landscape orientation Aspose.Cells example | convert chart from .xlsx to landscape PDF using Aspose.Cells .NET
-// Tags: worksheet page orientation landscape Aspose.Cells | PdfSaveOptions OnePagePerSheet chart export | full width chart PDF export Aspose.Cells | C# Aspose.Cells PDF conversion configuration | set worksheet orientation before PDF rendering
+// Title: Export a chart sheet to PDF in landscape orientation using Aspose.Cells for .NET
+// Common Searches: how to export a chart sheet as a PDF in landscape mode with Aspose.Cells C# | Aspose.Cells set chart page orientation to landscape before saving to PDF | C# convert a column chart to PDF with landscape page setup using Aspose.Cells | set PDF page orientation for a chart sheet in Aspose.Cells .NET | Aspose.Cells PdfSaveOptions landscape orientation for chart sheet
+// Tags: chart sheet PDF export landscape Aspose.Cells | set chart page orientation Aspose.Cells C# | PdfSaveOptions OnePagePerSheet Aspose.Cells | column chart PDF conversion Aspose.Cells | chart page setup paper size Aspose.Cells | export chart to PDF landscape orientation .NET
 
+using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, changes the first worksheet's page orientation to landscape, configures PdfSaveOptions to place the entire sheet on a single page, and saves the workbook—including its chart—as a PDF, ensuring the chart uses the full page width.
-class Program
+namespace AsposeCellsChartToPdf
 {
-    static void Main()
+    // The example creates a workbook with sample data, adds a column chart on a chart sheet, configures the chart's PageSetup to landscape (A4 paper size, 100% zoom), and saves the workbook as a single‑page PDF using PdfSaveOptions with OnePagePerSheet and optional PDF/A‑1b compliance.
+    class Program
     {
-        // Load the workbook that contains the chart
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // OPTIONAL: Access the chart if you need to manipulate it further
-        // Chart chart = sheet.Charts[0];
-
-        // Set the page orientation of the worksheet to Landscape.
-        // This orientation will be used when the worksheet is rendered to PDF,
-        // ensuring the chart can use the full width of the page.
-        sheet.PageSetup.Orientation = PageOrientationType.Landscape;
-
-        // Configure PDF save options.
-        // OnePagePerSheet forces the entire sheet (including the chart) onto a single page,
-        // which works well with Landscape orientation.
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        static void Main(string[] args)
         {
-            OnePagePerSheet = true
-        };
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add sample data for the chart.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-        // Save the workbook (including the chart) as a PDF file.
-        workbook.Save("output.pdf", pdfOptions);
+                // Populate sample data (Category vs Value)
+                dataSheet.Cells["A1"].PutValue("Category");
+                dataSheet.Cells["B1"].PutValue("Value");
+                dataSheet.Cells["A2"].PutValue("A");
+                dataSheet.Cells["B2"].PutValue(10);
+                dataSheet.Cells["A3"].PutValue("B");
+                dataSheet.Cells["B3"].PutValue(20);
+                dataSheet.Cells["A4"].PutValue("C");
+                dataSheet.Cells["B4"].PutValue(30);
+
+                // -----------------------------------------------------------------
+                // 2. Add a chart sheet and create a column chart.
+                // -----------------------------------------------------------------
+                int chartSheetIndex = workbook.Worksheets.Add(SheetType.Chart);
+                Worksheet chartSheet = workbook.Worksheets[chartSheetIndex];
+                chartSheet.Name = "Chart";
+
+                // Add a column chart that occupies the whole sheet.
+                int chartIndex = chartSheet.Charts.Add(ChartType.Column, 0, 0, chartSheet.Cells.MaxColumn * 64, chartSheet.Cells.MaxRow * 20);
+                Chart chart = chartSheet.Charts[chartIndex];
+
+                // Set the data range for the chart.
+                chart.SetChartDataRange("A1:B4", true);
+
+                // -----------------------------------------------------------------
+                // 3. Set the chart's page orientation to Landscape.
+                // -----------------------------------------------------------------
+                chart.PageSetup.Orientation = PageOrientationType.Landscape;
+
+                // Optional: adjust other page setup properties if needed.
+                chart.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                chart.PageSetup.Zoom = 100;
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook (chart sheet) as a PDF.
+                // -----------------------------------------------------------------
+                string outputPdfPath = Path.Combine(Environment.CurrentDirectory, "ChartLandscape.pdf");
+
+                // Use PdfSaveOptions to ensure the whole chart fits on one page.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true, // each sheet (including chart sheet) on a single PDF page
+                    Compliance = PdfCompliance.PdfA1b // optional compliance setting
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Chart successfully saved as PDF with landscape orientation: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while converting the chart to PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

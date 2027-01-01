@@ -1,48 +1,62 @@
-// Title: Insert a signer name and title as a comment‑based signature line on a specific worksheet using Aspose.Cells for .NET
-// Common Searches: C# add a comment to cell A1 as a signature line with Aspose.Cells | Aspose.Cells set signer name and title in an Excel worksheet | how to simulate a signature line in .xlsx using Aspose.Cells .NET | add worksheet annotation for signer details with Aspose.Cells C# | insert comment containing signature information into a specific sheet using Aspose.Cells
-// Tags: add comment to worksheet cell Aspose.Cells | set comment text signer name title C# | simulate signature line Excel Aspose.Cells | worksheet annotation insertion Aspose.Cells .NET | save workbook after comment Aspose.Cells | comment-based signature implementation C# | Excel cell A1 comment Aspose.Cells
+// Title: Insert a custom signature line with signer name and title into an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to insert a signature line with specific signer details in an Excel file using Aspose.Cells C# | Aspose.Cells add signature line to worksheet and set signer title programmatically | C# code to create a digital signature line with custom name and title in XLSX using Aspose.Cells | using Shapes.AddSignatureLine to place a signature placeholder in a .NET workbook | adjust size of signature line picture after adding with Aspose.Cells
+// Tags: Aspose.Cells insert digital signature placeholder | configure signer information Aspose.Cells | resize signature placeholder image Aspose.Cells | Excel worksheet signature line API .NET | customize signature line properties Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing .xlsx file, accesses a chosen worksheet, creates a comment at cell A1 containing the signer’s name and title to act as a signature line, and saves the updated workbook.
+// The example loads an existing workbook or creates a new one, accesses the first worksheet, creates a SignatureLine object with signer "John Doe" and title "Chief Engineer", adds it to the sheet via Shapes.AddSignatureLine, optionally resizes the resulting picture, and saves the workbook as SignatureLineResult.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to an optional source workbook. If it does not exist, a new workbook will be created.
+            string sourcePath = "input.xlsx";
+            Workbook workbook;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (File.Exists(sourcePath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(sourcePath);
+                Console.WriteLine($"Loaded workbook from '{sourcePath}'.");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook because the source file was not found.");
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet (or create a new one if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "SignatureSheet";
 
-            // Access the specific worksheet (by name or index)
-            Worksheet worksheet = workbook.Worksheets["Sheet1"]; // replace with your sheet name or use index
+            // Create a SignatureLine object and set signer name and title
+            SignatureLine signatureLine = new SignatureLine
+            {
+                Signer = "John Doe",
+                Title = "Chief Engineer"
+            };
 
-            // Add a comment to represent a signature line (Aspose.Cells does not have a SignatureLine class)
-            // The comment contains signer name and title.
-            int commentIndex = worksheet.Comments.Add("A1");
-            Comment comment = worksheet.Comments[commentIndex];
-            comment.Note = "Signed by John Doe, Chief Executive Officer";
+            // Add the signature line to the worksheet.
+            // AddSignatureLine returns a Picture object representing the signature line.
+            Picture picture = worksheet.Shapes.AddSignatureLine(2, 1, signatureLine);
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Optionally adjust the size of the signature line picture.
+            picture.Width = 200;   // pixels
+            picture.Height = 60;   // pixels
+
+            // Save the workbook with the added signature line.
+            string outputPath = "SignatureLineResult.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Signature line added and workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

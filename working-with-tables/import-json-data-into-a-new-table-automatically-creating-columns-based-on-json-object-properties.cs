@@ -1,124 +1,70 @@
-// Title: Create an Excel table from a JSON array with automatic column generation using Aspose.Cells for .NET
-// Common Searches: how to read a JSON file and populate an Excel table with Aspose.Cells in C# | generate Excel table columns dynamically from JSON properties using Aspose.Cells | C# Aspose.Cells import JSON array into worksheet as ListObject | save JSON data to a formatted XLSX table with Aspose.Cells .NET | apply a predefined table style to a JSON‑driven Excel table in C#
-// Tags: automatic column creation from JSON Aspose.Cells | create ListObject from JSON array C# | apply table style to Excel table Aspose.Cells | import JSON data to XLSX using Aspose.Cells | auto‑populate worksheet headers from JSON properties
-
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Utility;
 
-// The example reads a JSON file containing an array, extracts the property names of the first element to build column headers, writes those headers and all row values into a new workbook worksheet, adds a ListObject (Excel table) over the populated range, applies a built‑in table style, and saves the workbook as an XLSX file.
-class Program
+namespace JsonImportExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the JSON source file
-            string jsonPath = "data.json";
+            // Define input and output file paths relative to the executable directory
+            string currentDir = Directory.GetCurrentDirectory();
+            string jsonFilePath = Path.Combine(currentDir, "input.json");
+            string outputFilePath = Path.Combine(currentDir, "output.xlsx");
 
-            // Verify that the JSON file exists to avoid FileNotFoundException
-            if (!File.Exists(jsonPath))
+            try
             {
-                Console.WriteLine($"JSON file not found: {jsonPath}");
-                return;
-            }
-
-            // Load JSON content
-            string jsonContent = File.ReadAllText(jsonPath);
-
-            // Parse the JSON document
-            using JsonDocument doc = JsonDocument.Parse(jsonContent);
-            JsonElement root = doc.RootElement;
-
-            if (root.ValueKind != JsonValueKind.Array)
-            {
-                Console.WriteLine("The JSON root element must be an array.");
-                return;
-            }
-
-            // Determine column names from the first object in the array
-            List<string> columns = new List<string>();
-            foreach (JsonProperty prop in root[0].EnumerateObject())
-            {
-                columns.Add(prop.Name);
-            }
-
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Write header row
-            for (int c = 0; c < columns.Count; c++)
-            {
-                sheet.Cells[0, c].PutValue(columns[c]);
-            }
-
-            // Write data rows
-            int rowIndex = 1; // start after header
-            foreach (JsonElement element in root.EnumerateArray())
-            {
-                for (int c = 0; c < columns.Count; c++)
+                // Verify that the JSON file exists
+                if (!File.Exists(jsonFilePath))
                 {
-                    string colName = columns[c];
-                    if (element.TryGetProperty(colName, out JsonElement value))
-                    {
-                        switch (value.ValueKind)
-                        {
-                            case JsonValueKind.Number:
-                                if (value.TryGetInt64(out long l))
-                                    sheet.Cells[rowIndex, c].PutValue(l);
-                                else if (value.TryGetDouble(out double d))
-                                    sheet.Cells[rowIndex, c].PutValue(d);
-                                break;
-                            case JsonValueKind.String:
-                                sheet.Cells[rowIndex, c].PutValue(value.GetString());
-                                break;
-                            case JsonValueKind.True:
-                            case JsonValueKind.False:
-                                sheet.Cells[rowIndex, c].PutValue(value.GetBoolean());
-                                break;
-                            case JsonValueKind.Null:
-                                sheet.Cells[rowIndex, c].PutValue(string.Empty);
-                                break;
-                            default:
-                                sheet.Cells[rowIndex, c].PutValue(value.ToString());
-                                break;
-                        }
-                    }
-                    else
-                    {
-                        sheet.Cells[rowIndex, c].PutValue(string.Empty);
-                    }
+                    Console.WriteLine($"Error: JSON input file not found at '{jsonFilePath}'.");
+                    return;
                 }
-                rowIndex++;
+
+                // Read the entire JSON content
+                string jsonContent = File.ReadAllText(jsonFilePath);
+
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
+
+                // Use the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Configure JSON import options
+                JsonLayoutOptions options = new JsonLayoutOptions
+                {
+                    // Treat JSON arrays as tables so that columns are created automatically
+                    ArrayAsTable = true,
+
+                    // Convert numeric strings and date strings to proper Excel types
+                    ConvertNumericOrDate = true,
+
+                    // Optional: set date and number formats if needed
+                    DateFormat = "yyyy-MM-dd",
+                    NumberFormat = "#,##0.00"
+                };
+
+                // Import the JSON data starting at cell A1 (row 0, column 0)
+                // The method returns an array of column indexes that were created; we ignore it here
+                JsonUtility.ImportData(jsonContent, worksheet.Cells, 0, 0, options);
+
+                // Auto‑fit columns for better readability
+                worksheet.AutoFitColumns();
+
+                // Save the workbook to the specified output file
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"JSON data successfully imported and saved to '{outputFilePath}'.");
             }
-
-            // Define the range for the table (including header row)
-            int totalRows = rowIndex - 1; // number of data rows
-            int totalCols = columns.Count;
-            string lastColLetter = CellsHelper.ColumnIndexToName(totalCols - 1);
-            string tableRange = $"A1:{lastColLetter}{totalRows + 1}"; // +1 because rows are 1‑based in Excel notation
-
-            // Add a ListObject (Excel table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add("JsonDataTable", tableRange, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "JsonDataTable";
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
-            table.ShowTableStyleFirstColumn = true;
-            table.ShowTableStyleLastColumn = true;
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred during JSON import:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

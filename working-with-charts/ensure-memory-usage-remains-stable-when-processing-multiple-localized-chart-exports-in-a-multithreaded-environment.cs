@@ -1,17 +1,19 @@
 // Title: Export Excel charts to PNG for multiple locales in parallel while keeping memory usage low with Aspose.Cells for .NET
-// Common Searches: how to export Excel chart images for each locale using Aspose.Cells in C# parallel processing | C# Aspose.Cells parallel chart export memory leak prevention | stable memory usage when generating localized chart PNGs with Aspose.Cells | multi‑threaded workbook chart extraction per locale Aspose.Cells .NET | release native resources after chart.ToImage in Aspose.Cells C#
-// Tags: parallel chart image export Aspose.Cells | localized chart PNG generation C# | memory management Aspose.Cells chart processing | chart.ToImage native resource release | region-specific workbook calculation Aspose.Cells
+// Common Searches: how to export charts from many Excel workbooks to PNG in parallel using Aspose.Cells C# | C# Aspose.Cells process localized chart images without high memory consumption | parallel processing of Excel files with region‑specific chart export Aspose.Cells | export chart images per locale by setting workbook.Settings.Region in Aspose.Cells | stable memory usage when exporting charts from multiple workbooks concurrently
+// Tags: parallel chart export Aspose.Cells | locale specific workbook region Aspose.Cells | memory efficient Excel processing C# | chart.Calculate with ChartCalculateOptions | chart image export to PNG Aspose.Cells | safe file name generation C#
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
 namespace LocalizedChartExport
 {
-    // The sample loads .xlsx workbooks from a folder, parses a comma‑separated list of locale identifiers, and uses Parallel.ForEach to process each workbook concurrently. For every locale it creates a dedicated output subfolder, sets Workbook.Settings.Region, recalculates formulas, iterates through worksheets and their charts, forces full chart calculation, and saves each chart as a PNG via Chart.ToImage. After each locale the code forces garbage collection to release native resources, ensuring stable memory consumption during multi‑threaded localized chart exports.
+    // The sample scans a folder for .xlsx files and uses Parallel.ForEach to process each workbook concurrently. For every requested locale it creates a Workbook, sets workbook.Settings.Region, iterates all worksheets and charts, updates chart data via ChartCalculateOptions, builds a file‑system‑safe PNG filename that includes workbook, locale, sheet and chart identifiers, exports the chart with chart.ToImage, and forces garbage collection after each locale to keep memory usage stable.
     class Program
     {
         static void Main(string[] args)
@@ -19,12 +21,13 @@ namespace LocalizedChartExport
             if (args.Length < 3)
             {
                 Console.WriteLine("Usage: LocalizedChartExport <inputFolder> <outputFolder> <locales>");
+                Console.WriteLine("Example: LocalizedChartExport C:\\Input C:\\Output USA,UK,Japan");
                 return;
             }
 
             string inputFolder = args[0];
             string outputFolder = args[1];
-            string[] localeTokens = args[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] locales = args[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
 
             if (!Directory.Exists(inputFolder))
             {
@@ -34,54 +37,36 @@ namespace LocalizedChartExport
 
             Directory.CreateDirectory(outputFolder);
 
-            // Parse locale strings into CountryCode enum values
-            List<CountryCode> locales = new List<CountryCode>();
-            foreach (var token in localeTokens)
-            {
-                if (Enum.TryParse(token.Trim(), true, out CountryCode code))
-                {
-                    locales.Add(code);
-                }
-                else
-                {
-                    Console.WriteLine($"Warning: Unable to parse locale '{token}'. Skipping.");
-                }
-            }
-
-            if (locales.Count == 0)
-            {
-                Console.WriteLine("No valid locales supplied. Exiting.");
-                return;
-            }
-
-            // Gather all .xlsx files
-            string[] files = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-            if (files.Length == 0)
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (excelFiles.Length == 0)
             {
                 Console.WriteLine("No .xlsx files found in the input folder.");
                 return;
             }
 
-            Console.WriteLine($"Found {files.Length} workbook(s). Starting export with {locales.Count} locale(s).");
+            Console.WriteLine($"Found {excelFiles.Length} workbook(s). Starting processing...");
 
-            var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+            ParallelOptions parallelOptions = new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            };
 
-            Parallel.ForEach(files, parallelOptions, filePath =>
+            Parallel.ForEach(excelFiles, parallelOptions, workbookPath =>
             {
                 try
                 {
-                    ExportWorkbookCharts(filePath, outputFolder, locales);
+                    ProcessWorkbook(workbookPath, outputFolder, locales);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
+                    Console.WriteLine($"ERROR processing '{Path.GetFileName(workbookPath)}': {ex.Message}");
                 }
             });
 
-            Console.WriteLine("Export completed.");
+            Console.WriteLine("Processing completed.");
         }
 
-        private static void ExportWorkbookCharts(string workbookPath, string outputRoot, List<CountryCode> locales)
+        private static void ProcessWorkbook(string workbookPath, string outputFolder, string[] locales)
         {
             if (!File.Exists(workbookPath))
             {
@@ -89,65 +74,70 @@ namespace LocalizedChartExport
                 return;
             }
 
-            string workbookName = Path.GetFileNameWithoutExtension(workbookPath);
-
-            foreach (CountryCode locale in locales)
+            foreach (string locale in locales)
             {
-                // Each locale gets its own folder
-                string localeFolder = Path.Combine(outputRoot, $"{workbookName}_{locale}");
-                Directory.CreateDirectory(localeFolder);
-
                 try
                 {
                     using (Workbook workbook = new Workbook(workbookPath))
                     {
-                        // Apply locale for number/date formatting
-                        workbook.Settings.Region = locale;
+                        // Set workbook region based on locale
+                        if (Enum.TryParse<CountryCode>(locale, true, out CountryCode country))
+                        {
+                            workbook.Settings.Region = country;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Warning: Locale '{locale}' not recognized. Using USA as default.");
+                            workbook.Settings.Region = CountryCode.USA;
+                        }
 
-                        // Recalculate all formulas under the current locale
-                        workbook.CalculateFormula();
-
-                        // Process each worksheet
+                        // Iterate through worksheets and charts
                         foreach (Worksheet sheet in workbook.Worksheets)
                         {
-                            // Process each chart in the worksheet
                             foreach (Chart chart in sheet.Charts)
                             {
-                                try
+                                // Ensure chart data points are up‑to‑date
+                                ChartCalculateOptions calcOptions = new ChartCalculateOptions
                                 {
-                                    // Ensure chart data points are fully calculated (important for localized values)
-                                    ChartCalculateOptions calcOptions = new ChartCalculateOptions
-                                    {
-                                        UpdateAllPoints = true
-                                    };
-                                    chart.Calculate(calcOptions);
+                                    UpdateAllPoints = true
+                                };
+                                chart.Calculate(calcOptions);
 
-                                    // Build a deterministic file name
-                                    int chartIdx = sheet.Charts.IndexOf(chart);
-                                    string chartName = !string.IsNullOrEmpty(chart.Name) ? chart.Name : $"Chart{chartIdx}";
-                                    string chartFileName = $"{sheet.Name}_{chartName}_{locale}.png";
-                                    string chartPath = Path.Combine(localeFolder, chartFileName);
+                                // Build safe file name components
+                                string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                                string chartIdentifier = chart.Name ??
+                                                         chart.Title?.Text ??
+                                                         $"Chart{chart.GetHashCode()}";
+                                string safeChartName = MakeFileSystemSafe(chartIdentifier);
 
-                                    // Directly save the chart image to file (avoids System.Drawing dependency)
-                                    chart.ToImage(chartPath);
-                                }
-                                catch (Exception exChart)
-                                {
-                                    Console.WriteLine($"Error processing chart in sheet '{sheet.Name}': {exChart.Message}");
-                                }
+                                string fileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_{locale}_{safeSheetName}_{safeChartName}.png";
+                                string outPath = Path.Combine(outputFolder, fileName);
+
+                                // Export chart directly to PNG file
+                                chart.ToImage(outPath, ImageType.Png);
+                                Console.WriteLine($"Exported: {outPath}");
                             }
                         }
                     }
                 }
-                catch (Exception exWorkbook)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Error loading workbook '{Path.GetFileName(workbookPath)}': {exWorkbook.Message}");
+                    Console.WriteLine($"ERROR processing locale '{locale}' for workbook '{Path.GetFileName(workbookPath)}': {ex.Message}");
                 }
 
-                // Force garbage collection to release native resources after each locale
+                // Release memory after each locale
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
+        }
+
+        private static string MakeFileSystemSafe(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

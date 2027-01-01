@@ -1,91 +1,128 @@
-// Title: Export a named Excel table to SpreadsheetML (XML) using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export a ListObject to an XML SpreadsheetML file | How to save a specific Excel table as XML with Aspose.Cells .NET | Export named table from .xlsx to SpreadsheetML using Aspose.Cells | Aspose.Cells copy table range to a new workbook and save as XML in C# | Save Excel table as XML for data interchange with Aspose.Cells
-// Tags: Aspose.Cells ListObject XML export | SpreadsheetML SaveFormat.Xml usage | C# copy Excel table range | export specific worksheet table to XML | Aspose.Cells table to SpreadsheetML conversion
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables;   // Required for ListObject and related types
 
-// The example loads an existing workbook, locates a named worksheet and ListObject (Excel table), copies the table's values and styles into a fresh workbook, and then saves that workbook as a SpreadsheetML XML file using Aspose.Cells SaveFormat.Xml. It includes file existence checks and basic exception handling.
-class Program
+namespace ExportTableToXml
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Exports a specific Excel table (ListObject) to an XML file using the Excel XML schema.
+        /// Usage:
+        ///   ExportTableToXml.exe <inputExcelPath> <outputXmlPath> <tableName>
+        /// If arguments are omitted, default values are used:
+        ///   input.xlsx  output.xml  MyTable
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xml";
+            // Default parameters
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xml";
+            string tableName = "MyTable";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            // Override defaults with command‑line arguments if provided
+            if (args.Length > 0) inputPath = args[0];
+            if (args.Length > 1) outputPath = args[1];
+            if (args.Length > 2) tableName = args[2];
+
+            Console.WriteLine("=== Export Table to XML ===");
+            Console.WriteLine($"Input Excel : {inputPath}");
+            Console.WriteLine($"Output XML  : {outputPath}");
+            Console.WriteLine($"Table name  : {tableName}");
+            Console.WriteLine();
+
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the source workbook that contains the table.
-            Workbook sourceWb = new Workbook(inputPath);
-
-            // Get the worksheet where the table resides (adjust the name as needed).
-            Worksheet sourceWs = sourceWb.Worksheets["Sheet1"];
-            if (sourceWs == null)
-            {
-                Console.WriteLine("Worksheet \"Sheet1\" not found in the source workbook.");
-                return;
-            }
-
-            // Retrieve the table (ListObject) by its name (adjust the name as needed).
-            ListObject table = sourceWs.ListObjects["MyTable"];
-            if (table == null)
-            {
-                Console.WriteLine("Table \"MyTable\" not found in the worksheet.");
-                return;
-            }
-
-            // Create a new workbook that will hold only the exported table.
-            Workbook exportWb = new Workbook();
-            Worksheet exportWs = exportWb.Worksheets[0];
-            exportWs.Name = "ExportedTable";
-
-            // Determine the range of the table (including header) using ListObject properties.
-            CellArea tableRange = new CellArea
-            {
-                StartRow = table.StartRow,
-                StartColumn = table.StartColumn,
-                EndRow = table.EndRow,
-                EndColumn = table.EndColumn
-            };
-
-            int rowCount = tableRange.EndRow - tableRange.StartRow + 1;
-            int colCount = tableRange.EndColumn - tableRange.StartColumn + 1;
-
-            // Copy the table's data (including styles) to the new worksheet.
-            for (int r = 0; r < rowCount; r++)
-            {
-                for (int c = 0; c < colCount; c++)
+                // Verify that the input file exists
+                if (!File.Exists(inputPath))
                 {
-                    // Source cell from the original table.
-                    Cell srcCell = sourceWs.Cells[tableRange.StartRow + r, tableRange.StartColumn + c];
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-                    // Destination cell in the export worksheet.
-                    Cell destCell = exportWs.Cells[r, c];
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                ListObject? targetTable = null;
+                Worksheet? targetSheet = null;
 
-                    // Copy value.
-                    destCell.PutValue(srcCell.Value);
+                // Search all worksheets for the requested table (ListObject)
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (ListObject lo in sheet.ListObjects)
+                    {
+                        // Use DisplayName; some versions may not expose Name
+                        string loName = lo.DisplayName ?? string.Empty;
+                        if (string.Equals(loName, tableName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            targetTable = lo;
+                            targetSheet = sheet;
+                            break;
+                        }
+                    }
+                    if (targetTable != null) break;
+                }
 
-                    // Copy style.
-                    destCell.SetStyle(srcCell.GetStyle());
+                if (targetTable == null)
+                {
+                    Console.Error.WriteLine($"Error: Table \"{tableName}\" was not found in any worksheet.");
+                    return;
+                }
+
+                Console.WriteLine($"Table \"{tableName}\" found on worksheet \"{targetSheet!.Name}\".");
+
+                // Obtain the XmlMap linked to the table
+                XmlMap? xmlMap = targetTable.XmlMap;
+
+                if (xmlMap == null)
+                {
+                    Console.Error.WriteLine("Error: The specified table is not linked to an XmlMap. Export cannot proceed.");
+                    return;
+                }
+
+                Console.WriteLine($"Using XmlMap \"{xmlMap.Name}\" for export.");
+
+                // Export the XML using the map name
+                try
+                {
+                    workbook.ExportXml(xmlMap.Name, outputPath);
+                    Console.WriteLine($"XML export completed successfully. File saved to \"{outputPath}\".");
+                }
+                catch (Exception exportEx)
+                {
+                    Console.Error.WriteLine($"Error during XML export: {exportEx.Message}");
                 }
             }
-
-            // Save the new workbook as an Excel XML file (SpreadsheetML) for data interchange.
-            exportWb.Save(outputPath, SaveFormat.Xml);
-            Console.WriteLine($"Table exported successfully to \"{outputPath}\".");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Escapes a string to be a valid XML element name (basic implementation).
+        /// </summary>
+        private static string EscapeXmlName(string name)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Trim and replace spaces with underscores
+            string escaped = name.Trim();
+            if (string.IsNullOrEmpty(escaped))
+                escaped = "Unnamed";
+
+            // XML element names cannot start with a digit
+            if (char.IsDigit(escaped[0]))
+                escaped = "_" + escaped;
+
+            // Replace any illegal characters with underscore
+            foreach (char c in escaped)
+            {
+                if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.'))
+                {
+                    escaped = escaped.Replace(c, '_');
+                }
+            }
+            return escaped;
         }
     }
 }

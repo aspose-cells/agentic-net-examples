@@ -1,45 +1,113 @@
-// Title: Create a tagged PDF for accessibility when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to save an Excel workbook as an accessible tagged PDF using Aspose.Cells C# | Aspose.Cells PDF/UA compliance option for screen reader friendly PDFs | C# example for generating PDF/UA compliant PDF from .xlsx with Aspose.Cells | enable accessibility tags in PDF output when converting Excel to PDF in .NET | Aspose.Cells PdfSaveOptions set compliance to PDF/UA for accessibility
-// Tags: Aspose.Cells PdfSaveOptions compliance property | tagged PDF generation from .xlsx | PDF/UA output with Aspose.Cells | screen reader friendly PDF conversion .NET | Excel workbook to accessible PDF
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample verifies the input Excel file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions (optionally setting PDF/UA compliance for accessibility), and saves the workbook as a tagged PDF, handling any errors that may occur.
-class Program
+namespace PdfTaggingDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Input Excel file path (change as needed)
+            string inputPath = "input.xlsx";
+            // Output PDF file path
+            string outputPath = "output_tagged.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // Load workbook – if the input file does not exist, create a simple workbook for demo purposes
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Use PDF/A-1b compliance – a common requirement for accessible PDFs
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Enable PDF/UA (Universal Accessibility) tagging by exporting document structure
+                    ExportDocumentStructure = true,
+
+                    // Optional: keep one page per worksheet for easier navigation
+                    OnePagePerSheet = true,
+
+                    // Optional: embed standard Windows fonts to avoid missing‑font issues
+                    EmbedStandardWindowsFonts = true
+                };
+
+                // Save the workbook as a tagged PDF
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as a tagged PDF to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during PDF conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with a few rows of data and basic formatting.
+        /// This method is used when the expected input file is not present.
+        /// </summary>
+        /// <returns>A populated Workbook instance.</returns>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Header row
+            ws.Cells["A1"].PutValue("Product");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["C1"].PutValue("Price");
+            ws.Cells["D1"].PutValue("Total");
+
+            // Sample data
+            string[] products = { "Apple", "Banana", "Cherry", "Date" };
+            int[] qty = { 10, 20, 15, 5 };
+            double[] price = { 0.5, 0.3, 0.8, 1.2 };
+
+            for (int i = 0; i < products.Length; i++)
+            {
+                int row = i + 2;
+                ws.Cells[$"A{row}"].PutValue(products[i]);
+                ws.Cells[$"B{row}"].PutValue(qty[i]);
+                ws.Cells[$"C{row}"].PutValue(price[i]);
+                ws.Cells[$"D{row}"].Formula = $"=B{row}*C{row}";
             }
 
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Apply a simple table style to improve visual structure (helps accessibility)
+            int totalRows = products.Length + 1;
+            // CreateRange(startRow, startColumn, totalRows, totalColumns)
+            ws.Cells.CreateRange(0, 0, totalRows, 4).SetStyle(CreateTableStyle(wb));
 
-            // Configure PDF save options (tagged PDF support may be enabled via compliance settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // Optional: set PDF compliance to PDF/UA for accessibility compliance
-                // Compliance = PdfCompliance.PdfUAX
-            };
+            // Auto‑fit columns for better layout
+            ws.AutoFitColumns();
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Successfully saved PDF to '{outputPath}'.");
+            return wb;
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Generates a basic style that mimics a table header and body.
+        /// </summary>
+        private static Style CreateTableStyle(Workbook wb)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Style style = wb.CreateStyle();
+            style.Font.IsBold = true;
+            style.ForegroundColor = System.Drawing.Color.LightGray;
+            style.Pattern = BackgroundType.Solid;
+            return style;
         }
     }
 }

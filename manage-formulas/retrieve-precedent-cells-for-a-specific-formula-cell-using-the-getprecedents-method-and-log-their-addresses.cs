@@ -1,61 +1,91 @@
-// Title: Retrieve and list precedent cells for a formula cell using Aspose.Cells GetPrecedents in C#
-// Common Searches: C# Aspose.Cells get cells referenced by a formula | list precedent cell addresses for a given cell using Aspose.Cells | how to use GetPrecedents to find formula dependencies in Excel with C# | iterate over ReferredArea collection to output precedent cells Aspose.Cells
-// Tags: Aspose.Cells GetPrecedents method | process ReferredArea collection Aspose.Cells | CellsHelper index-to-name conversion C# | extract Excel formula dependencies Aspose.Cells | enumerate precedent cells C#
+// Title: Retrieve precedent cell addresses for a formula using Aspose.Cells GetPrecedents in C#
+// Common Searches: C# Aspose.Cells get precedent cells for a formula and print their addresses | how to enumerate formula precedents with Aspose.Cells in .NET | using Aspose.Cells GetPrecedents to list dependent ranges in a workbook | log cell references returned by GetPrecedents in an Aspose.Cells C# project | retrieve external link precedents with Aspose.Cells GetPrecedents method
+// Tags: Aspose.Cells GetPrecedents usage | enumerate formula precedents C# | ReferredAreaCollection address formatting | log precedent cell ranges Aspose.Cells | calculate formulas before retrieving precedents Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Text;
+using Aspose.Cells;
 
-// The example loads an existing workbook, selects a formula cell (e.g., C5), calls GetPrecedents to obtain all referenced areas, iterates through each ReferredArea, converts row/column indices to A1-style addresses with CellsHelper, and writes each precedent cell address to the console while handling missing files and runtime exceptions.
-class Program
+namespace PrecedentsDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1‑B2, sets a SUM formula in C1, calculates the workbook, and then calls GetPrecedents on the formula cell. It iterates the returned ReferredAreaCollection, builds readable addresses (handling external links and sheet names), writes each address to the console, and finally saves the workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Ensure the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+                // Path where the workbook will be saved
+                string outputPath = "PrecedentsDemo.xlsx";
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Populate some sample data
+                worksheet.Cells["A1"].PutValue(5);
+                worksheet.Cells["A2"].PutValue(10);
+                worksheet.Cells["B1"].PutValue(15);
+                worksheet.Cells["B2"].PutValue(20);
 
-            // Define the address of the formula cell whose precedents we want
-            string formulaCellAddress = "C5";
+                // Set a formula that references the range A1:B2
+                Cell formulaCell = worksheet.Cells["C1"];
+                formulaCell.Formula = "=SUM(A1:B2)";
 
-            // Get the cell object
-            Cell formulaCell = sheet.Cells[formulaCellAddress];
+                // Calculate formulas so that the workbook has up‑to‑date values
+                workbook.CalculateFormula();
 
-            // Retrieve the precedent cell areas for the formula cell
-            ReferredAreaCollection precedentAreas = formulaCell.GetPrecedents();
+                // Retrieve the precedents (cells/ranges that the formula depends on)
+                ReferredAreaCollection precedents = formulaCell.GetPrecedents();
 
-            // Log the addresses of all precedent cells
-            Console.WriteLine($"Precedent cells for {formulaCellAddress}:");
-            foreach (ReferredArea area in precedentAreas)
-            {
-                // A ReferredArea may cover multiple rows/columns; iterate through each cell in the area
-                for (int row = area.StartRow; row <= area.EndRow; row++)
+                if (precedents != null && precedents.Count > 0)
                 {
-                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                    Console.WriteLine($"Precedents for cell {formulaCell.Name}:");
+                    foreach (ReferredArea area in precedents)
                     {
-                        string address = CellsHelper.CellIndexToName(row, col);
-                        Console.WriteLine(address);
+                        // Build a human‑readable address string
+                        StringBuilder addressBuilder = new StringBuilder();
+
+                        if (area.IsExternalLink)
+                        {
+                            addressBuilder.Append("[");
+                            addressBuilder.Append(area.ExternalFileName);
+                            addressBuilder.Append("]");
+                        }
+
+                        // Sheet name (if empty, default to the current sheet)
+                        string sheetName = string.IsNullOrEmpty(area.SheetName) ? worksheet.Name : area.SheetName;
+                        addressBuilder.Append(sheetName);
+                        addressBuilder.Append("!");
+
+                        // Start cell
+                        addressBuilder.Append(CellsHelper.CellIndexToName(area.StartRow, area.StartColumn));
+
+                        // If the area spans more than one cell, add the end cell
+                        if (area.IsArea)
+                        {
+                            addressBuilder.Append(":");
+                            addressBuilder.Append(CellsHelper.CellIndexToName(area.EndRow, area.EndColumn));
+                        }
+
+                        Console.WriteLine($"  {addressBuilder}");
                     }
                 }
+                else
+                {
+                    Console.WriteLine($"No precedents found for cell {formulaCell.Name}.");
+                }
+
+                // Save the workbook so the user can inspect it if desired
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

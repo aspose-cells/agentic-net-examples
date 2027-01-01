@@ -1,43 +1,64 @@
-// Title: Convert legacy XLS workbook to PDF in C# using Aspose.Cells PdfSaveOptions
-// Common Searches: C# Aspose.Cells example for converting .xls to PDF with default options | How to export an Excel 97‑2003 workbook as PDF using Aspose.Cells .NET | Aspose.Cells PdfSaveOptions usage for XLS to PDF conversion in C# | Saving legacy Excel files to PDF programmatically with Aspose.Cells
-// Tags: Aspose.Cells XLS to PDF conversion C# | PdfSaveOptions Excel to PDF export | legacy Excel workbook PDF conversion .NET | C# programmatic Excel 97-2003 to PDF | file existence check Aspose.Cells conversion
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;   // Required for PdfCompliance enum
 
-// The sample loads an XLS workbook with Aspose.Cells, applies default PdfSaveOptions, and saves it as a PDF file, including basic error handling for missing input files and runtime exceptions.
-class Program
+namespace RenderOfficeAddInsToPdf
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xls";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Expected arguments: <input.xls> <output.pdf>
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: RenderOfficeAddInsToPdf <input.xls> <output.pdf>");
+                return;
+            }
 
-        try
-        {
-            // Load the source XLS workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options (default options are sufficient for basic conversion)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
+            try
+            {
+                // Load the XLS workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Optional settings
+                    OnePagePerSheet = false,
+                    Compliance = PdfCompliance.PdfA1b   // PDF/A‑1b compliance
+                };
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("Conversion succeeded.");
+                Console.WriteLine($"Input  : {inputPath}");
+                Console.WriteLine($"Output : {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,111 +1,68 @@
-// Title: Create a Base64‑encoded PNG data URI from an Aspose.Cells worksheet and embed it in a CSS background using C#
-// Common Searches: how to render an Excel worksheet to PNG and get a data URI in C# with Aspose.Cells | C# generate CSS background-image from Aspose.Cells worksheet image | convert Aspose.Cells SheetRender output to base64 string for inline CSS | embed Excel sheet snapshot as data:image/png in stylesheet using Aspose.Cells | Aspose.Cells render worksheet to memory stream and create data URI for web page
-// Tags: Aspose.Cells SheetRender PNG data URI | C# convert rendered worksheet to base64 | inline CSS background-image from Excel image | Excel worksheet image to data URI Aspose.Cells | render worksheet to memory stream .NET | base64 PNG for CSS background C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;          // For ImageType enum
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;
 
-namespace AsposeCellsDataUriDemo
+namespace AsposeCellsDataUriExample
 {
-    // The example creates a workbook, uses Aspose.Cells SheetRender to render the first worksheet to a PNG image in a memory stream, encodes the PNG bytes to a Base64 data URI, and builds a CSS snippet that embeds the data URI as a background-image.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a sample workbook with some data
-                // ------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate a few cells so the rendered image is not empty
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Price");
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(1.20);
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(0.80);
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue(2.50);
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Age");
+                sheet.Cells["A2"].PutValue("John");
+                sheet.Cells["B2"].PutValue(30);
+                sheet.Cells["A3"].PutValue("Alice");
+                sheet.Cells["B3"].PutValue(25);
+                sheet.Cells["A4"].PutValue("Bob");
+                sheet.Cells["B4"].PutValue(28);
 
-                // Optional: adjust column widths for better appearance
-                sheet.AutoFitColumn(0);
-                sheet.AutoFitColumn(1);
-
-                // ------------------------------------------------------------
-                // 2. Render the worksheet to a PNG image in memory
-                // ------------------------------------------------------------
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                // 2. Configure rendering options for PNG output
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    ImageType = ImageType.Png,      // PNG for the data URI
-                    OnePagePerSheet = true,         // Render the whole sheet as a single page
-                    Transparent = true              // Keep background transparent (optional)
+                    ImageType = ImageType.Png,   // Ensure PNG format
+                    OnePagePerSheet = true       // Render the whole sheet as a single page
                 };
 
-                SheetRender renderer = new SheetRender(sheet, imgOptions);
-
-                // ------------------------------------------------------------
-                // 3. Convert the rendered image to a Base64‑encoded PNG data URI
-                // ------------------------------------------------------------
-                string dataUri;
-                using (MemoryStream ms = new MemoryStream())
+                // 3. Render the first (and only) page of the worksheet to a memory stream
+                SheetRender renderer = new SheetRender(sheet, renderOptions);
+                using (MemoryStream pngStream = new MemoryStream())
                 {
-                    // Render the first page directly into the memory stream
-                    renderer.ToImage(0, ms);
-                    byte[] pngBytes = ms.ToArray();
+                    // Render page index 0 (first page) to the stream
+                    renderer.ToImage(0, pngStream);
 
-                    // Encode the byte array to Base64 and build the data URI
-                    string base64 = Convert.ToBase64String(pngBytes);
-                    dataUri = $"data:image/png;base64,{base64}";
-                }
+                    // Ensure the stream position is reset before reading
+                    pngStream.Position = 0;
 
-                // ------------------------------------------------------------
-                // 4. Produce a CSS snippet that uses the data URI as a background
-                // ------------------------------------------------------------
-                string css = $@".worksheet-background {{
-    width: 100%;
-    height: auto;
-    background-image: url(""{dataUri}"");
-    background-repeat: no-repeat;
-    background-size: contain;
-}}";
+                    // 4. Convert the PNG bytes to a Base64 string
+                    byte[] pngBytes = pngStream.ToArray();
+                    string base64Png = Convert.ToBase64String(pngBytes);
 
-                // Output the CSS to the console
-                Console.WriteLine("=== CSS with embedded worksheet image ===");
-                Console.WriteLine(css);
-                Console.WriteLine("=== End of CSS ===");
+                    // 5. Build the data URI for embedding in CSS
+                    string dataUri = $"data:image/png;base64,{base64Png}";
 
-                // (Optional) Save the CSS to a file for verification
-                try
-                {
-                    File.WriteAllText("worksheet-background.css", css);
-                    Console.WriteLine("CSS file saved as 'worksheet-background.css'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to write CSS file: {ex.Message}");
-                }
+                    // 6. Create a CSS snippet that uses the data URI as a background image
+                    string cssSnippet = $".worksheet-background {{\n    background-image: url('{dataUri}');\n    background-repeat: no-repeat;\n    background-size: contain;\n}}";
 
-                // (Optional) Save the PNG image to disk for visual comparison
-                try
-                {
-                    renderer.ToImage(0, "worksheet.png");
-                    Console.WriteLine("Rendered PNG saved as 'worksheet.png'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to save PNG image: {ex.Message}");
+                    // 7. Output the CSS to the console (or write to a file if desired)
+                    Console.WriteLine("Generated CSS snippet:");
+                    Console.WriteLine(cssSnippet);
                 }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Report any errors that occur during processing
+                Console.Error.WriteLine($"Error: {ex.Message}");
                 Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
             }
         }
     }

@@ -1,62 +1,78 @@
-// Title: Extract dates from an Excel column, convert to ISO 8601 strings, and write them to the adjacent column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# read date cell and output ISO 8601 string in another column | convert Excel DateTime cell to ISO 8601 format with Aspose.Cells .NET | iterate rows and write formatted date strings to adjacent column using Aspose.Cells | how to check CellValueType.IsDateTime and format as ISO 8601 in C# | save workbook after converting dates to ISO strings with Aspose.Cells
-// Tags: read Excel date cells Aspose.Cells | format DateTime as ISO 8601 C# | write ISO string to neighboring column Aspose.Cells | CellValueType.IsDateTime usage | save modified workbook Aspose.Cells
-
 using Aspose.Cells;
 using System;
+using System.Globalization;
 using System.IO;
 
-// The example loads (or creates) an Excel workbook, scans each row in column A, detects cells that contain DateTime values, converts those dates to ISO 8601 strings, writes the strings into column B of the same rows, and finally saves the updated workbook to a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
+
+            // Load the workbook
             Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a simple template.
-            if (File.Exists(inputPath))
+            try
             {
                 workbook = new Workbook(inputPath);
             }
-            else
+            catch (Exception loadEx)
             {
-                workbook = new Workbook();
-                var ws = workbook.Worksheets[0];
-                ws.Cells[0, 0].PutValue(DateTime.Now);
-                ws.Cells[1, 0].PutValue(new DateTime(2023, 1, 15));
-                workbook.Save(inputPath);
+                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
+                return;
             }
 
-            var worksheet = workbook.Worksheets[0];
-            var cells = worksheet.Cells;
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            int sourceColumn = 0; // Column A
-            int targetColumn = 1; // Column B
+            // Determine the range of rows that contain data
+            int firstRow = worksheet.Cells.MinRow;
+            int lastRow = worksheet.Cells.MaxRow;
 
-            int maxRow = cells.MaxDataRow;
-            for (int row = 0; row <= maxRow; row++)
+            // Loop through each row
+            for (int row = firstRow; row <= lastRow; row++)
             {
-                var sourceCell = cells[row, sourceColumn];
+                // Assume the original date is in column A (index 0)
+                Cell dateCell = worksheet.Cells[row, 0];
 
-                // Process only cells recognized as DateTime
-                if (sourceCell.Type == CellValueType.IsDateTime)
+                // Process only if the cell actually contains a date/time value
+                if (dateCell.Type == CellValueType.IsDateTime)
                 {
-                    DateTime date = sourceCell.DateTimeValue;
-                    string isoString = date.ToString("o"); // ISO 8601 format
-                    cells[row, targetColumn].PutValue(isoString);
+                    // Retrieve the DateTime value directly
+                    DateTime dateValue = dateCell.DateTimeValue;
+
+                    // Convert to ISO 8601 format (e.g., 2023-08-15T13:45:30.0000000Z)
+                    string iso8601String = dateValue.ToString("o", CultureInfo.InvariantCulture);
+
+                    // Write the ISO string to column B (index 1) of the same row
+                    worksheet.Cells[row, 1].PutValue(iso8601String);
                 }
             }
 
-            workbook.Save(outputPath);
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Log unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

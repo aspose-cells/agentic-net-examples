@@ -1,66 +1,120 @@
-// Title: How to read a shape’s absolute position, apply a random offset, and save the updated location in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# get worksheet shape top and left values with Aspose.Cells | apply random movement to an Excel drawing object using Aspose.Cells .NET | programmatically shift shape position in an .xlsx workbook Aspose.Cells | retrieve and modify shape coordinates in Aspose.Cells C# example | move first shape on a worksheet by a random offset with Aspose.Cells
-// Tags: Aspose.Cells shape coordinate manipulation | C# random offset for worksheet shape | update shape Top Left properties Aspose.Cells | Excel drawing object repositioning .NET | absolute shape position retrieval Aspose.Cells
+// Title: How to read a shape's absolute pixel position, apply a random offset, and reposition it using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells get shape absolute coordinates LeftToCorner TopToCorner | move Excel shape programmatically with random pixel offset using Aspose.Cells | update shape location after calculating new LeftToCorner and TopToCorner in .NET | add rectangle shape if worksheet has no shapes Aspose.Cells example | save workbook after modifying shape position Aspose.Cells C#
+// Tags: Aspose.Cells shape LeftToCorner TopToCorner | Aspose.Cells random shape offset | Aspose.Cells add rectangle shape fallback | Aspose.Cells save workbook after shape reposition | Aspose.Cells .xlsx shape manipulation C#
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using System.Drawing;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel file with Aspose.Cells, checks for at least one shape on the first worksheet, reads the shape’s absolute Top and Left coordinates (in points), generates a random offset between –10 and +10 points for both axes, applies the offset to the shape’s position, and saves the workbook to a new file.
-class Program
+namespace ShapePositionUpdater
 {
-    static void Main()
+    // The example loads an Excel workbook (creating a sample file with a rectangle shape when none exists), reads the first shape's absolute LeftToCorner and TopToCorner pixel coordinates, generates a random offset between -30 and +30 pixels, adjusts the coordinates while keeping them non‑negative, assigns the new values back to the shape, and saves the workbook with the updated shape position.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Ensure the input workbook exists; if not, create one with a sample shape
+                if (!File.Exists(inputPath))
+                {
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(inputPath)}'.");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Verify that the worksheet contains at least one shape
+                if (worksheet.Shapes.Count == 0)
+                {
+                    Console.WriteLine("No shapes found in the worksheet. Adding a default rectangle shape.");
+                    // Add a rectangle shape as a fallback
+                    // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                    Shape rect = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 100, 150);
+                    Console.WriteLine($"Added rectangle shape named '{rect.Name}'.");
+                }
+
+                // Retrieve the first shape (index 0)
+                Shape shape = worksheet.Shapes[0];
+
+                // Get the current absolute position (in pixels) relative to the worksheet's top-left corner
+                int originalLeft = shape.LeftToCorner;
+                int originalTop = shape.TopToCorner;
+
+                Console.WriteLine($"Original Shape Position - LeftToCorner: {originalLeft}, TopToCorner: {originalTop}");
+
+                // Generate random offsets between -30 and +30 pixels
+                Random rnd = new Random();
+                int offsetX = rnd.Next(-30, 31);
+                int offsetY = rnd.Next(-30, 31);
+
+                Console.WriteLine($"Random Offsets - X: {offsetX}, Y: {offsetY}");
+
+                // Compute new positions, ensuring they stay non‑negative
+                int newLeft = Math.Max(0, originalLeft + offsetX);
+                int newTop = Math.Max(0, originalTop + offsetY);
+
+                // Update the shape's location
+                shape.LeftToCorner = newLeft;
+                shape.TopToCorner = newTop;
+
+                Console.WriteLine($"Updated Shape Position - LeftToCorner: {shape.LeftToCorner}, TopToCorner: {shape.TopToCorner}");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with updated shape at '{Path.GetFullPath(outputPath)}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (or specify the desired one)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one shape on the worksheet
-            if (worksheet.Shapes.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No shapes found on the worksheet.");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Retrieve the first shape on the worksheet
-            Shape shape = worksheet.Shapes[0];
-
-            // Get the shape's current absolute position in points (int values)
-            int currentTop = shape.Top;   // Distance from the top edge of the worksheet
-            int currentLeft = shape.Left; // Distance from the left edge of the worksheet
-
-            // Create a random offset between -10 and +10 points for both axes
-            Random random = new Random();
-            int offsetTop = (int)(random.NextDouble() * 20 - 10);   // -10 .. +10
-            int offsetLeft = (int)(random.NextDouble() * 20 - 10);  // -10 .. +10
-
-            // Apply the random offset to the shape's position
-            shape.Top = currentTop + offsetTop;
-            shape.Left = currentLeft + offsetLeft;
-
-            // Save the workbook with the updated shape location
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
-        catch (Exception ex)
+
+        /// <param name="filePath">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string filePath)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Add a rectangle shape
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                Shape rectangle = ws.Shapes.AddRectangle(1, 1, 0, 0, 80, 120);
+                rectangle.Name = "SampleRectangle";
+                rectangle.AlternativeText = "Demo rectangle shape";
+
+                // Optionally set some visual properties
+                rectangle.Line.Weight = 2;
+                rectangle.Line.DashStyle = MsoLineDashStyle.Solid;
+                rectangle.Fill.SolidFill.Color = Color.LightBlue;
+
+                // Save the workbook
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to create sample workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

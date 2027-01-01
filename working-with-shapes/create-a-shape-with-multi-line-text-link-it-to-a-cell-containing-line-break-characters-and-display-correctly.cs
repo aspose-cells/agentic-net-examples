@@ -1,48 +1,60 @@
-// Title: Add a rectangle shape with multi‑line text linked to a worksheet cell containing line breaks using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set shape text from a cell that includes newline characters | How to display multi‑line cell value inside a rectangle shape in an Excel file with Aspose.Cells | Link a shape's text to a worksheet cell with line breaks using Aspose.Cells for .NET | Create a rectangle shape that shows cell B2 multi‑line content in Aspose.Cells C# | Aspose.Cells shape text alignment for multi‑line cell values
-// Tags: add rectangle shape Aspose.Cells C# | shape text from cell with line breaks Aspose.Cells | multi‑line text in Excel shape Aspose.Cells | set shape text alignment Aspose.Cells | bind shape to worksheet cell value Aspose.Cells
+// Title: Add a rectangle shape with multi‑line text linked to a cell containing line breaks using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link shape text to cell value with line breaks | display multi line cell content inside a rectangle shape in Excel using Aspose.Cells | preserve newline characters when assigning worksheet cell text to a shape in Aspose.Cells .NET | enable text wrapping and center alignment for a linked shape in an Aspose.Cells workbook
+// Tags: add rectangle shape with linked text Aspose.Cells | preserve newline characters in shape text Aspose.Cells | enable text wrapping for Excel shape Aspose.Cells | center shape text horizontally and vertically Aspose.Cells | assign cell string value to shape Text property Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes a string with '\n' line breaks into cell B2, adds a rectangle shape, assigns the cell's string value to the shape's Text property, centers the text horizontally and vertically, and saves the workbook as output.xlsx.
-class Program
+namespace ShapeLinkedToCellDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes a multi‑line string with Environment.NewLine into cell A1, adds a rectangle shape, assigns the cell's string value to the shape's Text property, enables text wrapping, centers the text both horizontally and vertically, and saves the file as ShapeLinkedToCell.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
 
-            // Put multi‑line text into a cell using line‑break character
-            Cell cell = sheet.Cells["B2"];
-            cell.PutValue("First line\nSecond line\nThird line");
+                // Put multi‑line text into a cell (using Environment.NewLine for line breaks)
+                string multiLineText = "First line" + Environment.NewLine +
+                                       "Second line" + Environment.NewLine +
+                                       "Third line";
+                Cell sourceCell = worksheet.Cells["A1"];
+                sourceCell.PutValue(multiLineText);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 0, 5, 0, 200, 100);
+                // Add a rectangle shape that will display the same text
+                // Parameters: upperRow, leftColumn, upperOffsetPixels, leftOffsetPixels, width, height
+                Shape shape = worksheet.Shapes.AddRectangle(2, 0, 0, 0, 300, 100);
 
-            // Link the shape's text to the cell's value (including line breaks)
-            shape.Text = cell.StringValue;
+                // Link the shape's text to the cell's value (preserves line breaks)
+                shape.Text = sourceCell.StringValue;
 
-            // Ensure the shape displays the multi‑line text correctly
-            shape.TextHorizontalAlignment = TextAlignmentType.Center;
-            shape.TextVerticalAlignment = TextAlignmentType.Center;
+                // Enable text wrapping inside the shape
+                shape.IsTextWrapped = true;
 
-            // Define output file path
-            string outputPath = "output.xlsx";
+                // Optional: center the text horizontally and vertically
+                shape.TextHorizontalAlignment = TextAlignmentType.Center;
+                shape.TextVerticalAlignment = TextAlignmentType.Center;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Save the workbook
+                string outputPath = "ShapeLinkedToCell.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Cell A1 value:");
+                Console.WriteLine(sourceCell.StringValue);
+                Console.WriteLine("Shape text (should match the cell value with line breaks):");
+                Console.WriteLine(shape.Text);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

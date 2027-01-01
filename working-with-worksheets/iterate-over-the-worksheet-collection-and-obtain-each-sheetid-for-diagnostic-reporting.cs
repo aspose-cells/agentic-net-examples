@@ -1,49 +1,68 @@
-// Title: How to enumerate worksheets and obtain each sheet's internal index (SheetId) with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells loop through worksheets to read sheet index | Get worksheet IDs from an Excel file using Aspose.Cells .NET | Display sheet index and name while iterating workbook worksheets in C# | Aspose.Cells retrieve internal SheetId for diagnostic logging | Iterate workbook worksheets and output their indexes with Aspose.Cells
-// Tags: Aspose.Cells worksheet index enumeration | C# iterate workbook worksheets | retrieve sheet Id Aspose.Cells | diagnostic logging Excel sheet indexes | load workbook and enumerate sheets .NET
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates over the Worksheets collection, reads each worksheet's Index property (the internal SheetId), prints the index and sheet name for diagnostic purposes, and saves the workbook.
-class Program
+namespace WorksheetSheetIdDiagnostic
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects a single argument: the path to an Excel file.
+        /// If no argument is supplied, it attempts to load "sample.xlsx" from the executable directory.
+        /// The program iterates over all worksheets in the workbook and prints each worksheet's name
+        /// together with its internal SheetId (TabId) for diagnostic purposes.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Determine the workbook file to load
+                string workbookPath;
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    workbookPath = args[0];
+                }
+                else
+                {
+                    // Fallback to a default file in the same folder as the executable
+                    string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                    workbookPath = Path.Combine(exeDir, "sample.xlsx");
+
+                    if (!File.Exists(workbookPath))
+                    {
+                        Console.WriteLine("No workbook path supplied and default file 'sample.xlsx' not found.");
+                        Console.WriteLine("Usage: WorksheetSheetIdDiagnostic.exe <path-to-workbook>");
+                        return;
+                    }
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"Total worksheets: {workbook.Worksheets.Count}");
+                Console.WriteLine();
+
+                // Iterate over each worksheet and report its SheetId (TabId)
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Worksheet.TabId is the internal identifier for the sheet (SheetId)
+                    int sheetId = sheet.TabId;
+                    string sheetName = sheet.Name;
+
+                    Console.WriteLine($"Worksheet Name: \"{sheetName}\", SheetId (TabId): {sheetId}");
+                }
+
+                Console.WriteLine();
+                Console.WriteLine("Diagnostic reporting completed successfully.");
             }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            catch (Exception ex)
             {
-                // Obtain the internal index of the current worksheet
-                int sheetIndex = sheet.Index;
-
-                // Diagnostic output: display Index and worksheet name
-                Console.WriteLine($"Sheet Index: {sheetIndex}, Name: {sheet.Name}");
+                // Capture any unexpected errors and display them
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook (optional if modifications were made)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,41 +1,99 @@
-// Title: How to prepend an apostrophe to numeric cells in Excel using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add leading apostrophe to numeric values in a worksheet | convert numeric cells to text with an apostrophe using Aspose.Cells .NET | force Excel to treat numbers as text programmatically with Aspose.Cells | iterate over cells and prefix numbers with an apostrophe in Aspose.Cells C# | save workbook after changing cell type to text with Aspose.Cells
-// Tags: Cell.PutValue with leading apostrophe Aspose.Cells | CellValueType.IsNumeric check Aspose.Cells | Iterate over Cells collection to modify values Aspose.Cells | Convert numeric cell to text in Excel using Aspose.Cells | Workbook.Save after text conversion Aspose.Cells .NET
+// Title: Add an apostrophe prefix to numeric cells in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add leading apostrophe to numeric cells to store as text | C# set QuotePrefix on numeric values in an Excel worksheet with Aspose.Cells | How to convert numeric cells to text with an apostrophe using Aspose.Cells .NET API | Iterate over used range and apply QuotePrefix style to numbers in Aspose.Cells | Force Excel numbers to be treated as strings in Aspose.Cells C# example
+// Tags: apply QuotePrefix style to numeric cells Aspose.Cells | prepend apostrophe to Excel numbers programmatically C# | convert numeric cell to text Aspose.Cells .NET | iterate used range modify cell style Aspose.Cells | force numeric values to be stored as text Excel Aspose
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsApostrophePrefix
+namespace QuotePrefixDemo
 {
-    // The example loads an existing workbook, iterates through every used cell, detects numeric values via CellValueType.IsNumeric, prefixes each with an apostrophe using Cell.PutValue to force text interpretation, and saves the updated workbook.
+    // The sample loads an existing workbook or creates one with sample data, scans the used range, and for each numeric cell creates a style with QuotePrefix enabled, applies it via a StyleFlag, optionally prepends an explicit apostrophe to the cell's displayed text, counts the modified cells, and saves the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Load an existing workbook (replace with your file path)
-            Workbook workbook = new Workbook("Input.xlsx");
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Get the first worksheet (or iterate through all worksheets as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            Workbook workbook = null;
 
-            // Iterate through all used cells in the worksheet
-            foreach (Cell cell in cells)
+            try
             {
-                // Check if the cell contains a numeric value (int, double, decimal, etc.)
-                if (cell.Type == CellValueType.IsNumeric)
+                // Load an existing workbook if it exists; otherwise create a new one with sample data
+                if (File.Exists(inputPath))
                 {
-                    // Retrieve the original numeric value as string
-                    string originalValue = cell.Value.ToString();
-
-                    // Prefix with an apostrophe to force text interpretation
-                    // The apostrophe itself is not displayed in Excel, but forces the cell to be treated as text
-                    cell.PutValue("'" + originalValue);
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
                 }
-            }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample numeric data.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Cells cells = ws.Cells;
 
-            // Save the modified workbook (replace with your desired output path)
-            workbook.Save("Output.xlsx");
+                    // Populate some numeric and non‑numeric values for demonstration
+                    cells["A1"].PutValue(12345);          // numeric
+                    cells["A2"].PutValue(67.89);          // numeric
+                    cells["A3"].PutValue("Text");         // string
+                    cells["B1"].PutValue(0);              // numeric zero
+                    cells["B2"].PutValue(DateTime.Now);   // date/time (not numeric)
+                    cells["B3"].PutValue(true);           // boolean
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells sheetCells = worksheet.Cells;
+
+                // Determine the used range of the worksheet
+                int maxRow = sheetCells.MaxDataRow;
+                int maxCol = sheetCells.MaxDataColumn;
+
+                int processedCount = 0;
+
+                // Iterate through each cell in the used range
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = sheetCells[row, col];
+
+                        // Check if the cell contains a numeric value
+                        if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            // Create a new style with QuotePrefix enabled
+                            Style quoteStyle = workbook.CreateStyle();
+                            quoteStyle.QuotePrefix = true;
+
+                            // Create a StyleFlag that indicates only QuotePrefix should be applied
+                            StyleFlag flag = new StyleFlag();
+                            flag.QuotePrefix = true;
+
+                            // Apply the style to the cell
+                            cell.SetStyle(quoteStyle, flag);
+
+                            // Optionally, prepend an explicit apostrophe to the cell's displayed text.
+                            // This is not strictly required when QuotePrefix is set, but demonstrates the effect.
+                            string originalText = cell.StringValue; // numeric value converted to string
+                            cell.PutValue($"'{originalText}");
+
+                            processedCount++;
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Processing complete. {processedCount} numeric cell(s) were prefixed with an apostrophe.");
+                Console.WriteLine($"Modified workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

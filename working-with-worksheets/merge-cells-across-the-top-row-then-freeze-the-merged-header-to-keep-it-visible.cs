@@ -1,53 +1,94 @@
-// Title: How to merge the top row cells and freeze the header row using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge A1:D1 and keep header visible with FreezePanes | C# code to create a merged header row and freeze the first row in Excel using Aspose.Cells | Freeze top row after merging cells in an Aspose.Cells .NET workbook | Set merged cell value and apply FreezePanes on the first worksheet with Aspose.Cells | Programmatically create a merged header and freeze panes in Aspose.Cells for .NET
-// Tags: merge cells top row Aspose.Cells C# | freeze panes first row Aspose.Cells | set merged cell value Aspose.Cells | create merged header worksheet Aspose.Cells | Aspose.Cells workbook save Excel
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, merges cells A1 through D1 on the first worksheet, writes "Header" into the merged cell, freezes the top row so the header stays visible while scrolling, and saves the file as MergedHeader.xlsx.
-class Program
+namespace MergeAndFreezeHeader
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Determine input and output file paths
+            string inputPath = null;
+            string outputPath = "MergedHeaderFrozen.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Merge cells across the top row (A1 to D1)
-            // Parameters: startRow, startColumn, totalRows, totalColumns
-            sheet.Cells.Merge(0, 0, 1, 4);
-
-            // Set header text in the merged cell
-            sheet.Cells["A1"].PutValue("Header");
-
-            // Freeze the top row so the merged header stays visible while scrolling
-            // Freeze rows above row index 1 (i.e., freeze row 1)
-            sheet.FreezePanes(1, 0, 0, 0);
-
-            // Define output file path
-            string outputPath = "MergedHeader.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (args.Length > 0)
             {
-                Directory.CreateDirectory(outputDir);
+                inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The specified input file does not exist: {inputPath}");
+                    return;
+                }
             }
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Load existing workbook or create a new one
+                Workbook workbook;
+                if (inputPath != null)
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("No input file provided. Creating a new workbook.");
+                    workbook = new Workbook();
+                }
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // -------------------------------------------------
+                // 1. Merge cells across the top row (A1 to D1)
+                // -------------------------------------------------
+                // Merge 1 row starting at A1 (row 0, column 0) spanning 4 columns (A,B,C,D)
+                int startRow = 0;
+                int startColumn = 0;
+                int totalRows = 1;
+                int totalColumns = 4; // A, B, C, D
+
+                Console.WriteLine("Merging cells A1:D1...");
+                worksheet.Cells.Merge(startRow, startColumn, totalRows, totalColumns);
+
+                // Set header text in the merged cell
+                Cell headerCell = worksheet.Cells[startRow, startColumn];
+                headerCell.PutValue("Merged Header - Visible When Scrolled");
+                // Apply simple style to make the header stand out
+                Style headerStyle = headerCell.GetStyle();
+                headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+                headerStyle.VerticalAlignment = TextAlignmentType.Center;
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Size = 14;
+                headerCell.SetStyle(headerStyle);
+
+                // Adjust row height for better appearance
+                worksheet.Cells.SetRowHeight(startRow, 25);
+
+                // -------------------------------------------------
+                // 2. Freeze the merged header row
+                // -------------------------------------------------
+                // Freeze panes so that the first row stays visible.
+                // Freeze at cell A2 (row index 1, column index 0) with 1 frozen row and 0 frozen columns.
+                Console.WriteLine("Freezing the top row to keep the merged header visible...");
+                worksheet.FreezePanes(1, 0, 1, 0);
+                // Alternative using the string overload (uncomment if preferred):
+                // worksheet.FreezePanes("A2", 1, 0);
+
+                // -------------------------------------------------
+                // 3. Save the workbook
+                // -------------------------------------------------
+                Console.WriteLine($"Saving the workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,23 +1,48 @@
-// Title: C# example: hide column C in an Excel worksheet and save the workbook as a PDF using Aspose.Cells
-// Common Searches: Aspose.Cells C# hide column C in Excel before PDF conversion | How to hide a specific column in a worksheet and export to PDF with Aspose.Cells .NET | C# code to hide column index 2 in Excel and generate PDF using Aspose.Cells | Export Excel to PDF while keeping column C hidden using Aspose.Cells for .NET
-// Tags: hide column Aspose.Cells C# | Excel column visibility PDF export Aspose.Cells | Aspose.Cells hide column index 2 | convert workbook to PDF with hidden columns Aspose.Cells | C# Aspose.Cells hide column before PDF save
+// Title: C# example: Hide column C in an Excel worksheet and save as PDF with Aspose.Cells
+// Common Searches: Aspose.Cells C# hide specific column before converting Excel to PDF | How to programmatically hide column C in a worksheet using Aspose.Cells and export to PDF | C# code to hide a column in an Excel file and generate a PDF with Aspose.Cells | Hide Excel column with Aspose.Cells then save workbook as PDF | Aspose.Cells example for column visibility control during PDF conversion
+// Tags: hide column using worksheet.Cells.HideColumn | export Excel to PDF with hidden columns Aspose.Cells | C# Aspose.Cells column visibility manipulation | convert workbook to PDF after column hide | Aspose.Cells PDF conversion with column C hidden
 
 using System;
 using Aspose.Cells;
 
-// Loads 'input.xlsx', hides column C (zero‑based index 2) in the first worksheet, and saves the modified workbook as 'output.pdf' using Aspose.Cells for .NET.
+// This C# sample loads an existing Excel workbook, hides column C (zero‑based index 2) on the first worksheet using the Cells.HideColumn method, and then saves the modified workbook directly to a PDF file with Aspose.Cells, including basic error handling for missing files.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the existing spreadsheet
-        Workbook workbook = new Workbook("input.xlsx");
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
 
-        // Hide column C (zero‑based index 2) in the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells.HideColumn(2);
+        // Verify that the input file exists
+        if (!System.IO.File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+            return;
+        }
 
-        // Save the modified workbook as PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        try
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (index 0)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Hide column C (zero‑based index 2)
+            // There are two overloads: HideColumn(int columnIndex) and HideColumn(int columnIndex, bool hide)
+            // Using the overload that only requires the column index will hide the column.
+            worksheet.Cells.HideColumn(2);
+
+            // Save the modified workbook as a PDF file
+            workbook.Save(outputPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Successfully saved PDF to \"{outputPath}\" with column C hidden.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

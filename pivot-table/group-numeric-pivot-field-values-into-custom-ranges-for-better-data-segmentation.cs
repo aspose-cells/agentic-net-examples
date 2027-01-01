@@ -1,101 +1,112 @@
-// Title: C# example: create an Excel pivot table and apply custom numeric grouping to the Amount field using Aspose.Cells
-// Common Searches: how to group a numeric pivot field into custom intervals with Aspose.Cells C# | Aspose.Cells PivotField.GroupBy example for amount column | C# create pivot table and set 100‑unit ranges for numeric data in Aspose.Cells | refresh and calculate a pivot table after custom numeric grouping in Aspose.Cells | sample code for custom numeric buckets in an Excel pivot table using Aspose.Cells
-// Tags: Aspose.Cells pivot numeric grouping | C# PivotField.GroupBy custom ranges | create pivot table from worksheet data Aspose.Cells | RefreshData CalculateData Aspose.Cells pivot | Excel workbook custom numeric buckets C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotNumericCustomGroupingDemo
+namespace PivotNumericGroupingDemo
 {
-    // Shows how to build a workbook, populate it with sample data, add a pivot table, and use the PivotField.GroupBy method to group the numeric Amount field into 100‑unit ranges, then refresh, calculate, and save the Excel file with Aspose.Cells for C#.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // ------------------------------------------------------------
-                // 1. Populate sample data
-                // ------------------------------------------------------------
+                // Header row
                 cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Amount");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
 
-                string[] categories = { "Electronics", "Electronics", "Clothing", "Clothing", "Food", "Food", "Electronics", "Clothing", "Food", "Electronics" };
-                double[] amounts =    { 120, 250, 45, 80, 30, 190, 410, 75, 210, 560 };
-
-                for (int i = 0; i < categories.Length; i++)
+                // Sample data rows
+                string[,] data = new string[,]
                 {
-                    cells[i + 1, 0].PutValue(categories[i]);   // Column A
-                    cells[i + 1, 1].PutValue(amounts[i]);     // Column B
+                    { "Electronics", "North", "1200" },
+                    { "Electronics", "South", "3400" },
+                    { "Electronics", "East",  "7200" },
+                    { "Clothing",    "North", "800"  },
+                    { "Clothing",    "South", "1500" },
+                    { "Clothing",    "East",  "2600" },
+                    { "Food",        "North", "400"  },
+                    { "Food",        "South", "950"  },
+                    { "Food",        "East",  "1800" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    cells[$"A{row}"].PutValue(data[i, 0]);
+                    cells[$"B{row}"].PutValue(data[i, 1]);
+                    cells[$"C{row}"].PutValue(double.Parse(data[i, 2]));
                 }
 
-                // ------------------------------------------------------------
-                // 2. Create a pivot table based on the data range
-                // ------------------------------------------------------------
-                string sourceData = "=Sheet1!A1:B11";
+                // -----------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range
+                // -----------------------------------------------------------------
+                // Define the source data range (A1:C10)
+                string sourceRange = "=Sheet1!A1:C10";
 
-                // Destination cell D3 (row 2, column 3 in zero‑based indices)
-                int destRow = 2;
-                int destColumn = 3;
+                // Destination top‑left cell for the PivotTable (E3)
+                // Row and column indexes are zero‑based, so E3 => row 2, column 4
+                PivotTableCreateOptions createOptions = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior of the obsolete overload
+                    IsXlsClassic = true
+                };
 
-                // Use the overload that accepts row/column indices (obsolete but available)
-                int pivotIndex = sheet.PivotTables.Add(sourceData, destRow, destColumn, "PivotTable1");
-                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+                // Add the pivot table and obtain the instance directly
+                PivotTable pivotTable = sheet.PivotTables.Add(sourceRange, 2, 4, createOptions);
 
-                // Add fields: Category to Row area, Amount to Data area
+                // Add fields to the PivotTable
+                // Row fields: Category and Region
                 pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Region");
 
-                // ------------------------------------------------------------
-                // 3. Define custom numeric ranges for the Amount field
-                // ------------------------------------------------------------
-                // Base field at index 1 corresponds to "Amount"
-                PivotField amountField = pivotTable.BaseFields[1];
+                // Data field: Sales (numeric)
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Group the numeric field into ranges of 100 (0‑99, 100‑199, …, 600+)
-                // Using the obsolete overload (still functional)
-                bool grouped = amountField.GroupBy(0, double.MaxValue, 100, true);
+                // -----------------------------------------------------------------
+                // 3. Create numeric groups for the Sales field
+                // -----------------------------------------------------------------
+                // The Sales field is the first (and only) data field
+                PivotField salesField = pivotTable.DataFields[0];
+
+                // Group the Sales field into ranges: 0‑1000, 1000‑2000, …, 4000‑5000, >5000
+                // Using the overload: GroupBy(double start, double end, double interval, bool newField)
+                bool grouped = salesField.GroupBy(0, 5000, 1000, true);
                 if (!grouped)
                 {
-                    Console.WriteLine("The numeric field could not be grouped with the provided ranges.");
+                    Console.WriteLine("The Sales field could not be grouped with the specified numeric ranges.");
                 }
                 else
                 {
-                    Console.WriteLine("Custom numeric grouping applied successfully.");
+                    Console.WriteLine("Numeric grouping applied successfully.");
                 }
 
-                // ------------------------------------------------------------
-                // 4. Refresh and calculate the pivot table to reflect changes
-                // ------------------------------------------------------------
-                // RefreshData on PivotTable is obsolete but works; PivotCache.RefreshData is not available in this version
-                pivotTable.RefreshData();
+                // -----------------------------------------------------------------
+                // 4. Refresh the PivotTable to reflect the new grouping
+                // -----------------------------------------------------------------
+                // Refresh the underlying cache and recalculate the pivot data
+                pivotTable.PivotCache.Refresh();
                 pivotTable.CalculateData();
 
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 // 5. Save the workbook
-                // ------------------------------------------------------------
-                string outputPath = "PivotNumericCustomGroupingDemo.xlsx";
-
-                // Ensure the directory exists (handle possible null from GetDirectoryName)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
+                // -----------------------------------------------------------------
+                string outputPath = "PivotNumericCustomGrouping.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Any unexpected exception will be printed to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

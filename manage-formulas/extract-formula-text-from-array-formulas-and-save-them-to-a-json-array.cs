@@ -1,95 +1,94 @@
-// Title: Extract unique array formulas from an Excel workbook and save them as a JSON array using Aspose.Cells for .NET
-// Common Searches: c# extract array formulas from Excel file using Aspose.Cells | how to get distinct array formula strings from a workbook with Aspose.Cells | save Excel array formulas to JSON file in .NET | Aspose.Cells iterate cells and collect IsArrayFormula values | remove duplicate array formulas when exporting from Excel in C#
-// Tags: array formula extraction Aspose.Cells | distinct formula set C# | JSON serialization of formulas .NET | worksheet cell scanning Aspose.Cells | duplicate formula filtering HashSet
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsArrayFormulaExtractor
+namespace ExtractArrayFormulas
 {
-    // The program loads an Excel workbook with Aspose.Cells, scans each worksheet's used range, captures the Formula text of cells flagged as IsArrayFormula, stores them in a case‑insensitive HashSet to ensure uniqueness, then serializes the distinct formulas into a formatted JSON array and writes the result to a file, with error handling for missing files and I/O issues.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Paths for input workbook and output JSON
-            string excelPath = "input.xlsx";
-            string jsonPath = "arrayFormulas.json";
+            // Input workbook path – can be passed as first argument or defaults to "input.xlsx"
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Output JSON file path
+            string outputPath = "array_formulas.json";
 
-            // Verify that the source Excel file exists
-            if (!File.Exists(excelPath))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{excelPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
                 // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
+                Workbook workbook = new Workbook(inputPath);
 
-                // Use a set to avoid duplicate formulas from multiple cells in the same array range
-                HashSet<string> formulaSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                // Set to hold unique array formula strings (case‑insensitive)
+                HashSet<string> arrayFormulas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                // Iterate through each worksheet
+                // Iterate through all worksheets
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Determine the used range limits
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
+                    Cells cells = sheet.Cells;
 
-                    // Scan cells within the used range
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
                     for (int row = 0; row <= maxRow; row++)
                     {
                         for (int col = 0; col <= maxCol; col++)
                         {
-                            Cell cell = sheet.Cells[row, col];
+                            Cell cell = cells[row, col];
 
-                            // Process only cells that belong to an array formula
+                            // Check if the cell is part of an array formula
                             if (cell.IsArrayFormula)
                             {
-                                // Retrieve the formula text (includes leading '=')
-                                // In some Aspose.Cells versions the array formula is accessed via Formula property
-                                string formulaText = cell.Formula;
-                                if (!string.IsNullOrEmpty(formulaText))
+                                // The first cell of the array holds the full formula (including braces)
+                                string formula = cell.Formula;
+
+                                if (!string.IsNullOrEmpty(formula))
                                 {
-                                    formulaSet.Add(formulaText);
+                                    // Remove surrounding braces if present
+                                    string cleaned = formula.Trim();
+                                    if (cleaned.StartsWith("{") && cleaned.EndsWith("}"))
+                                    {
+                                        cleaned = cleaned.Substring(1, cleaned.Length - 2);
+                                    }
+                                    arrayFormulas.Add(cleaned);
                                 }
                             }
                         }
                     }
                 }
 
-                // Convert the set to a list for JSON serialization
-                List<string> arrayFormulas = new List<string>(formulaSet);
+                // Convert the set to a list for deterministic ordering
+                List<string> formulaList = new List<string>(arrayFormulas);
+                formulaList.Sort(StringComparer.OrdinalIgnoreCase);
 
-                // Serialize to formatted JSON
-                string json = JsonSerializer.Serialize(arrayFormulas, new JsonSerializerOptions { WriteIndented = true });
+                // Serialize to JSON array
+                string json = JsonSerializer.Serialize(formulaList, new JsonSerializerOptions { WriteIndented = true });
 
-                // Ensure the directory for the JSON file exists
-                try
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
                 {
-                    string directory = Path.GetDirectoryName(jsonPath);
-                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    {
-                        Directory.CreateDirectory(directory);
-                    }
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                    // Write JSON to file (overwrites if exists)
-                    File.WriteAllText(jsonPath, json);
-                    Console.WriteLine($"Extracted {arrayFormulas.Count} unique array formulas and saved to '{jsonPath}'.");
-                }
-                catch (Exception ioEx)
-                {
-                    Console.WriteLine($"Failed to write JSON file: {ioEx.Message}");
-                }
+                // Write to output file
+                File.WriteAllText(outputPath, json);
+
+                Console.WriteLine($"Successfully extracted {formulaList.Count} array formula(s).");
+                Console.WriteLine($"JSON saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

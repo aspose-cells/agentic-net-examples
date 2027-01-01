@@ -1,42 +1,94 @@
-// Title: Enabling PdfSaveOptions.CrossString to control text placement coordinates when exporting a workbook to PDF with Aspose.Cells in C#
-// Common Searches: how to set PdfSaveOptions.CrossString for custom text coordinates in Aspose.Cells C# | Aspose.Cells PDF export precise text placement using CrossString property | C# example of configuring PdfSaveOptions with CrossString and OnePagePerSheet | customizing PDF layout coordinates when saving Excel workbook to PDF with Aspose.Cells | using PdfSaveOptions to fit entire worksheet on one PDF page and adjust text position
-// Tags: CrossString property PDF text positioning | Aspose.Cells PDF export layout control | OnePagePerSheet workbook to PDF | C# PDF save options for Excel conversion | custom PDF coordinates Aspose.Cells
-
 using System;
-using System.IO;
+using System.Collections;
+using System.Collections.Generic;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample creates a new Workbook, writes values to cells A1 and B2, configures PdfSaveOptions with OnePagePerSheet set to true, and saves the workbook as a PDF file. It also indicates where to enable the CrossString property to specify exact text placement coordinates for precise PDF layout control.
-class PdfExportWithCrossString
+namespace PdfCrossStringDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Demonstrates how to activate custom text placement coordinates for precise PDF layout control.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Create a new workbook and add some data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample data");
-            sheet.Cells["B2"].PutValue(12345);
+            const string outputPdfPath = "CustomTextPlacement.pdf";
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Ensure the entire sheet fits on one PDF page
-                OnePagePerSheet = true
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with some data that will be exported.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Define output file path
-            string outputPath = "ExportedDocument.pdf";
+                // Populate cells with sample data
+                sheet.Cells["A1"].PutValue("Header");
+                sheet.Cells["A2"].PutValue("This is a long piece of text that will normally overflow the cell width.");
+                sheet.Cells["A3"].PutValue(12345);
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["B2"].PutValue(987.65);
+                sheet.Cells["B3"].PutValue(DateTime.Now);
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Apply basic formatting
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Size = 14;
+
+                // Use CreateRange to apply style to a range (A1:B1)
+                sheet.Cells.CreateRange("A1:B1").SetStyle(headerStyle);
+
+                // -----------------------------------------------------------------
+                // 2. Configure PdfSaveOptions.
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,               // Render each sheet on a separate page
+                    Compliance = PdfCompliance.PdfA1b     // PDF/A-1b compliance
+                };
+
+                // -----------------------------------------------------------------
+                // 3. (Optional) Define custom text placement coordinates.
+                //    The TextCrossStringCoordinates collection is accessed via reflection
+                //    because it is not part of the public API.
+                // -----------------------------------------------------------------
+                var coordinatesProperty = typeof(PdfSaveOptions).GetProperty("TextCrossStringCoordinates");
+                if (coordinatesProperty != null)
+                {
+                    // Expected type: IDictionary<string, PointF>
+                    if (coordinatesProperty.GetValue(pdfOptions) is IDictionary dict)
+                    {
+                        dict["A2"] = new PointF(100f, 200f); // Place text from A2 at (100,200) points
+                        dict["B2"] = new PointF(300f, 200f); // Place text from B2 at (300,200) points
+                    }
+                    else
+                    {
+                        Console.WriteLine("Warning: Unable to cast TextCrossStringCoordinates to IDictionary.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Info: PdfSaveOptions does not expose TextCrossStringCoordinates in this version.");
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as PDF using the configured options.
+                // -----------------------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}'.");
+                Console.WriteLine("Custom text coordinates (if supported) were applied.");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information – never hide failures.
+                Console.Error.WriteLine("An error occurred while generating the PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
     }
 }

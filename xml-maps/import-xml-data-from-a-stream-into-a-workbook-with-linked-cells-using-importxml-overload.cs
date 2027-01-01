@@ -1,148 +1,146 @@
-// Title: Import XML data from a MemoryStream into an Aspose.Cells workbook using ImportXml with an XML map (C#)
-// Common Searches: C# Aspose.Cells import XML from MemoryStream into worksheet using ImportXml overload | example adding XML map from XSD and loading XML stream into Excel with Aspose.Cells | import XML string as stream to linked cells in Aspose.Cells workbook C# | Aspose.Cells ImportXml method with stream parameter and start cell coordinates | save workbook after importing XML and export map back to XML using Aspose.Cells C#
-// Tags: ImportXml from MemoryStream Aspose.Cells | XML map integration Aspose.Cells C# | load XSD schema and import XML Aspose.Cells | export XML from workbook map Aspose.Cells | populate worksheet cells from XML stream Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Collections.Generic;
 
 namespace ImportXmlFromStreamDemo
 {
-    // Demonstrates creating a workbook, adding an XML map from an XSD file, converting an XML string to a MemoryStream, importing the XML into the first worksheet at cell A1 with ImportXml, saving the workbook, exporting the data back to XML via the map, and printing sample cell values to verify the import.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for output files
-            const string outputWorkbookPath = "ImportedXmlDemo.xlsx";
-            const string exportedXmlPath = "ExportedFromMap.xml";
-            const string xsdFilePath = "ProductsSchema.xsd";
+            // Paths for temporary files and final output
+            string tempXsdPath = Path.Combine(Path.GetTempPath(), "SampleMap.xsd");
+            string outputWorkbookPath = Path.Combine(Directory.GetCurrentDirectory(), "ImportedXmlDemo.xlsx");
 
-            // XSD schema defining the XML structure
+            // Sample XSD schema that defines the structure of the XML data
             string xsdSchema = @"
-                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-                  <xs:element name='Products'>
-                    <xs:complexType>
-                      <xs:sequence>
-                        <xs:element name='Product' maxOccurs='unbounded'>
-                          <xs:complexType>
-                            <xs:sequence>
-                              <xs:element name='Name' type='xs:string'/>
-                              <xs:element name='Price' type='xs:decimal'/>
-                            </xs:sequence>
-                          </xs:complexType>
-                        </xs:element>
-                      </xs:sequence>
-                    </xs:complexType>
-                  </xs:element>
-                </xs:schema>";
+<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Products'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Product' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Price' type='xs:decimal'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
 
-            // Sample XML data that conforms to the schema
+            // Sample XML data that conforms to the above XSD
             string xmlData = @"
-                <Products>
-                  <Product>
-                    <Name>Laptop</Name>
-                    <Price>999.99</Price>
-                  </Product>
-                  <Product>
-                    <Name>Phone</Name>
-                    <Price>699.99</Price>
-                  </Product>
-                  <Product>
-                    <Name>Tablet</Name>
-                    <Price>399.99</Price>
-                  </Product>
-                </Products>";
+<?xml version='1.0' encoding='utf-8'?>
+<Products>
+  <Product>
+    <Name>Laptop</Name>
+    <Price>999.99</Price>
+  </Product>
+  <Product>
+    <Name>Phone</Name>
+    <Price>699.99</Price>
+  </Product>
+  <Product>
+    <Name>Tablet</Name>
+    <Price>399.99</Price>
+  </Product>
+</Products>";
 
-            // Ensure the XSD file exists (write it if necessary)
+            // Ensure cleanup of temporary XSD file
             try
             {
-                if (!File.Exists(xsdFilePath))
+                // Write the XSD schema to a temporary file
+                File.WriteAllText(tempXsdPath, xsdSchema);
+                Console.WriteLine($"XSD schema written to temporary file: {tempXsdPath}");
+
+                // Create a new workbook (empty)
+                using (Workbook workbook = new Workbook())
                 {
-                    File.WriteAllText(xsdFilePath, xsdSchema);
+                    // Add the XML map based on the XSD file
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(tempXsdPath);
+                    XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+                    Console.WriteLine($"XML map added. Map name: {xmlMap.Name}, Root element: {xmlMap.RootElementName}");
+
+                    // Convert XML string to a MemoryStream (required for ImportXml overload)
+                    using (MemoryStream xmlStream = new MemoryStream())
+                    {
+                        using (StreamWriter writer = new StreamWriter(xmlStream))
+                        {
+                            writer.Write(xmlData);
+                            writer.Flush();
+                            xmlStream.Position = 0; // Reset position to the beginning
+                        }
+
+                        // Import the XML data into the first worksheet starting at cell A1 (row 0, column 0)
+                        try
+                        {
+                            workbook.ImportXml(xmlStream, "Sheet1", 0, 0);
+                            Console.WriteLine("XML data imported successfully using ImportXml(Stream, string, int, int).");
+                        }
+                        catch (Exception importEx)
+                        {
+                            Console.WriteLine($"Error during ImportXml: {importEx.Message}");
+                            return;
+                        }
+                    }
+
+                    // After import, demonstrate that cells are linked to the XML map
+                    Worksheet sheet = workbook.Worksheets["Sheet1"];
+                    try
+                    {
+                        // Query the areas linked to a specific XML path (e.g., /Products/Product/Name)
+                        CellArea[] nameAreas = sheet.GetAreasOfXmlMapQuery("/Products/Product/Name", xmlMap);
+                        CellArea[] priceAreas = sheet.GetAreasOfXmlMapQuery("/Products/Product/Price", xmlMap);
+
+                        Console.WriteLine("\nLinked cell areas for '/Products/Product/Name':");
+                        foreach (CellArea area in nameAreas)
+                        {
+                            Console.WriteLine($"  Start: ({area.StartRow}, {area.StartColumn})  End: ({area.EndRow}, {area.EndColumn})");
+                        }
+
+                        Console.WriteLine("\nLinked cell areas for '/Products/Product/Price':");
+                        foreach (CellArea area in priceAreas)
+                        {
+                            Console.WriteLine($"  Start: ({area.StartRow}, {area.StartColumn})  End: ({area.EndRow}, {area.EndColumn})");
+                        }
+                    }
+                    catch (Exception queryEx)
+                    {
+                        Console.WriteLine($"Error querying linked cells: {queryEx.Message}");
+                    }
+
+                    // Save the workbook to disk
+                    try
+                    {
+                        workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                        Console.WriteLine($"\nWorkbook saved successfully to: {outputWorkbookPath}");
+                    }
+                    catch (Exception saveEx)
+                    {
+                        Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                    }
                 }
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine($"Error creating XSD file: {ex.Message}");
-                return;
-            }
-
-            // Create a new empty workbook
-            Workbook workbook = new Workbook();
-
-            // Add the XML map to the workbook using the XSD file
-            XmlMap xmlMap;
-            try
-            {
-                int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdFilePath);
-                xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
-                Console.WriteLine($"XmlMap added. Name: {xmlMap.Name}, Root element: {xmlMap.RootElementName}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error adding XmlMap: {ex.Message}");
-                return;
-            }
-
-            // Convert the XML string into a MemoryStream (required by ImportXml overload)
-            using (MemoryStream xmlStream = new MemoryStream())
-            {
-                using (StreamWriter writer = new StreamWriter(xmlStream))
+                // Delete the temporary XSD file if it exists
+                if (File.Exists(tempXsdPath))
                 {
-                    writer.Write(xmlData);
-                    writer.Flush();
-                    xmlStream.Position = 0; // Reset to beginning
+                    try
+                    {
+                        File.Delete(tempXsdPath);
+                        Console.WriteLine($"Temporary XSD file deleted: {tempXsdPath}");
+                    }
+                    catch (Exception delEx)
+                    {
+                        Console.WriteLine($"Failed to delete temporary XSD file: {delEx.Message}");
+                    }
                 }
-
-                // Import the XML data into the first worksheet starting at cell A1
-                try
-                {
-                    workbook.ImportXml(xmlStream, "Sheet1", 0, 0);
-                    Console.WriteLine("XML data imported successfully into the workbook.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error during ImportXml: {ex.Message}");
-                    return;
-                }
-            }
-
-            // Save the workbook
-            try
-            {
-                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputWorkbookPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-                return;
-            }
-
-            // Export the data back to XML using the map
-            try
-            {
-                workbook.ExportXml(xmlMap.Name, exportedXmlPath);
-                Console.WriteLine($"Exported XML from map saved to '{exportedXmlPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error exporting XML: {ex.Message}");
-            }
-
-            // Display a few cell values to verify import
-            try
-            {
-                Worksheet sheet = workbook.Worksheets["Sheet1"];
-                Console.WriteLine("Sample imported cell values:");
-                Console.WriteLine($"A1 (Header or first mapped cell): {sheet.Cells[0, 0].StringValue}");
-                Console.WriteLine($"A2 (First product name): {sheet.Cells[1, 0].StringValue}");
-                Console.WriteLine($"B2 (First product price): {sheet.Cells[1, 1].StringValue}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error reading cell values: {ex.Message}");
             }
         }
     }

@@ -1,43 +1,93 @@
-// Title: Determine if an Excel worksheet is a dialog sheet (IsDialogSheet) with Aspose.Cells for .NET in C#
-// Common Searches: C# Aspose.Cells how to check if a worksheet is a dialog sheet | using Aspose.Cells SheetType.Dialog to identify dialog sheets in Excel | Aspose.Cells .NET example for detecting dialog sheet type | code sample to verify worksheet IsDialogSheet property with Aspose.Cells | load workbook and test for dialog sheet using Aspose.Cells C#
-// Tags: Aspose.Cells dialog sheet detection C# | SheetType.Dialog usage Aspose.Cells | check worksheet type Aspose.Cells .NET | identify dialog sheet Excel Aspose.Cells | load workbook inspect sheet type C#
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses a worksheet, and determines whether it is a dialog sheet by comparing its Type to SheetType.Dialog (equivalent to the IsDialogSheet property). The result is printed to the console, with error handling for missing files or other exceptions.
-class Program
+namespace WorksheetDialogCheck
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point of the console application.
+        /// The program determines whether each worksheet in a workbook is a dialog sheet.
+        /// It checks the Worksheet.Type property against SheetType.Dialog.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line argument: path to an existing Excel file.
+        /// If omitted, the program creates a sample workbook with a regular sheet and a dialog sheet.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook = null;
+            string workbookPath = args.Length > 0 ? args[0] : string.Empty;
+
+            if (!string.IsNullOrEmpty(workbookPath) && File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                try
+                {
+                    Console.WriteLine($"Loading workbook from \"{workbookPath}\"...");
+                    workbook = new Workbook(workbookPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // No valid input file supplied – create a sample workbook.
+                Console.WriteLine("No valid input file supplied. Creating a sample workbook...");
+
+                try
+                {
+                    workbook = new Workbook(); // creates a workbook with one default worksheet.
+
+                    // Rename the default worksheet for clarity.
+                    Worksheet regularSheet = workbook.Worksheets[0];
+                    regularSheet.Name = "RegularSheet";
+
+                    // Add a dialog sheet (Worksheets.Add returns the index of the new sheet).
+                    int dialogIndex = workbook.Worksheets.Add(SheetType.Dialog);
+                    Worksheet dialogSheet = workbook.Worksheets[dialogIndex];
+                    dialogSheet.Name = "DialogSheet";
+
+                    // Populate a cell in each sheet so the file is not empty.
+                    regularSheet.Cells["A1"].PutValue("This is a regular worksheet.");
+                    dialogSheet.Cells["A1"].PutValue("This is a dialog worksheet.");
+
+                    // Save the sample workbook so the user can inspect it later.
+                    string samplePath = "SampleWorkbook.xlsx";
+                    workbook.Save(samplePath);
+                    Console.WriteLine($"Sample workbook saved as \"{samplePath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create or save sample workbook: {ex.Message}");
+                    return;
+                }
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // At this point 'workbook' is guaranteed to be non‑null.
+            Console.WriteLine("\nWorksheet dialog sheet detection results:");
+            Console.WriteLine("---------------------------------------------------");
 
-            // Get the first worksheet (or any worksheet you need to check)
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The Worksheet.Type property returns a SheetType enum.
+                    // SheetType.Dialog corresponds to a dialog sheet.
+                    bool isDialogSheet = sheet.Type == SheetType.Dialog;
 
-            // Determine whether the worksheet is a dialog sheet using its SheetType
-            bool isDialogSheet = sheet.Type == SheetType.Dialog;
+                    Console.WriteLine($"Name: \"{sheet.Name}\", Index: {sheet.Index}, IsDialogSheet: {isDialogSheet}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing worksheets: {ex.Message}");
+            }
 
-            // Output the result
-            Console.WriteLine($"Worksheet \"{sheet.Name}\" IsDialogSheet: {isDialogSheet}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("\nProcessing completed.");
         }
     }
 }

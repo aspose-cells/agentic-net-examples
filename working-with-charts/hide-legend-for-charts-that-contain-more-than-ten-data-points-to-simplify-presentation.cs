@@ -1,6 +1,6 @@
-// Title: Hide chart legend in Aspose.Cells for .NET when a chart contains more than ten data points
-// Common Searches: Aspose.Cells C# hide chart legend if series has more than 10 points | How to programmatically remove legend from Excel chart using Aspose.Cells when data points exceed ten | Conditional legend visibility in Aspose.Cells .NET based on total data point count | C# Aspose.Cells iterate charts and hide legend for large data sets | Set legend size to zero in Aspose.Cells chart when point count > 10
-// Tags: chart legend hiding based on data point count Aspose.Cells | Aspose.Cells hide legend for charts with many points | set legend size zero Aspose.Cells C# | legend visibility control based on point count Aspose.Cells | iterate worksheet charts Aspose.Cells C#
+// Title: Hide the legend of an Excel chart when it contains more than ten data points with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide chart legend if series has over 10 points | programmatically remove Excel chart legend based on data point count using .NET | C# iterate charts in workbook and hide legends for large data sets Aspose | how to conditionally hide legend in Excel charts with Aspose.Cells library | set legend position to not docked and size zero in Aspose.Cells chart
+// Tags: chart legend visibility Aspose.Cells | hide legend based on data point count | Aspose.Cells chart series point counting | set legend position NotDocked C# | Excel chart manipulation Aspose.Cells .NET
 
 using System;
 using System.IO;
@@ -9,81 +9,86 @@ using Aspose.Cells.Charts;
 
 namespace HideChartLegends
 {
-    // The example loads an Excel workbook, walks through each worksheet and its charts, counts the total data points across all series, and hides the chart legend by setting its position to NotDocked and its size to zero when the count exceeds ten; otherwise it restores the legend to the default position with automatic sizing, then saves the updated workbook.
+    // The example loads an existing workbook or creates a new one, adds a sample chart, then iterates through every worksheet and chart. It totals the number of data points across all series, and if the count exceeds ten, it hides the chart legend by moving it off‑dock and setting its width and height to zero, finally saving the modified Excel file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.xlsx";
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputFile = "input.xlsx";
+            string outputFile = "output.xlsx";
 
-            // Verify that the input file exists before attempting to load it.
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-                return;
-            }
+            Workbook workbook = null;
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputFile);
+                // Load the workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputFile))
+                {
+                    workbook = new Workbook(inputFile);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                    // Optionally add a sample worksheet with a chart for demonstration.
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleSheet";
 
-                // Iterate through each worksheet.
+                    // Add sample data.
+                    sheet.Cells["A1"].PutValue("Category");
+                    sheet.Cells["B1"].PutValue("Value");
+                    sheet.Cells["A2"].PutValue("A");
+                    sheet.Cells["A3"].PutValue("B");
+                    sheet.Cells["A4"].PutValue("C");
+                    sheet.Cells["B2"].PutValue(5);
+                    sheet.Cells["B3"].PutValue(15);
+                    sheet.Cells["B4"].PutValue(25);
+
+                    // Add a chart.
+                    int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                    Chart chart = sheet.Charts[chartIndex];
+                    chart.NSeries.Add("B2:B4", true);
+                    chart.NSeries.CategoryData = "A2:A4";
+                }
+
+                // Iterate through every worksheet in the workbook.
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Iterate through each chart on the worksheet.
+                    // Iterate through every chart on the current worksheet.
                     foreach (Chart chart in sheet.Charts)
                     {
-                        try
+                        int totalDataPoints = 0;
+
+                        // Sum the number of points in all series of the chart.
+                        foreach (Series series in chart.NSeries)
                         {
-                            int totalDataPoints = 0;
-
-                            // Sum the number of points across all series in the chart.
-                            foreach (Series series in chart.NSeries)
-                            {
-                                // Some series may have a null Points collection; guard against it.
-                                if (series.Points != null)
-                                {
-                                    totalDataPoints += series.Points.Count;
-                                }
-                            }
-
-                            Console.WriteLine($"Worksheet \"{sheet.Name}\", Chart \"{chart.Name}\": {totalDataPoints} data points.");
-
-                            // Hide the legend if the chart has more than ten data points.
-                            if (totalDataPoints > 10)
-                            {
-                                // Hide legend by making it not docked and setting its size to zero.
-                                chart.Legend.Position = LegendPositionType.NotDocked;
-                                chart.Legend.IsAutomaticSize = false;
-                                chart.Legend.Width = 0;
-                                chart.Legend.Height = 0;
-                                Console.WriteLine("  -> Legend hidden (more than 10 data points).");
-                            }
-                            else
-                            {
-                                // Ensure the legend is visible for charts with 10 or fewer points.
-                                // Reset to default position and automatic sizing.
-                                chart.Legend.Position = LegendPositionType.Right;
-                                chart.Legend.IsAutomaticSize = true;
-                            }
+                            totalDataPoints += series.Points.Count;
                         }
-                        catch (Exception exChart)
+
+                        // If the chart contains more than ten data points, hide its legend.
+                        if (totalDataPoints > 10)
                         {
-                            Console.WriteLine($"Error processing chart \"{chart.Name}\": {exChart.Message}");
+                            // Hide legend by moving it off‑dock and setting its size to zero.
+                            chart.Legend.Position = LegendPositionType.NotDocked;
+                            chart.Legend.IsAutomaticSize = false;
+                            chart.Legend.Width = 0;
+                            chart.Legend.Height = 0;
+
+                            Console.WriteLine(
+                                $"Legend hidden for chart on sheet \"{sheet.Name}\" (Data points: {totalDataPoints}).");
                         }
                     }
                 }
 
                 // Save the modified workbook.
-                workbook.Save(outputFile, SaveFormat.Xlsx);
+                workbook.Save(outputFile);
                 Console.WriteLine($"Processing complete. Modified workbook saved as \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

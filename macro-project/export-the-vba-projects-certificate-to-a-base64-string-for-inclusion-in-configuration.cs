@@ -1,74 +1,101 @@
-// Title: Export a VBA project's certificate to a Base64 string using Aspose.Cells for .NET
-// Common Searches: C# export VBA project signature from .xlsm file to Base64 with Aspose.Cells | How to retrieve a macro-enabled workbook's VBA certificate as a Base64 string in .NET | Aspose.Cells VbaProject signature extraction to Base64 example | Convert VBA project signature to Base64 using reflection in C# | Get VBA project certificate from Excel macro file for configuration
-// Tags: aspocells vba project signature API | c# base64 encoding of vba certificate | excel macro workbook certificate extraction | reflection based ExportToStream usage | load vba project from xlsm with Aspose.Cells
+// Title: Export a signed VBA macro project's certificate to a Base64 string with Aspose.Cells for .NET
+// Common Searches: how to extract a signed VBA project's certificate as Base64 using Aspose.Cells in C# | Aspose.Cells C# retrieve VbaProject CertRawData and convert to Base64 | export signed macro certificate to a text file with Aspose.Cells .NET | command‑line tool to output VBA project certificate Base64 string in C# | retrieve VBA project certificate bytes from an Excel workbook using Aspose.Cells
+// Tags: VbaProject.CertRawData extraction Aspose.Cells | export signed VBA certificate to Base64 C# | write VBA macro certificate to file Aspose.Cells | retrieve VBA project certificate bytes .NET | convert certificate bytes to Base64 Aspose.Cells | command‑line VBA certificate exporter C#
 
 using System;
 using System.IO;
-using System.Reflection;
+using System.Text;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Required for VbaProject type
+using Aspose.Cells.Vba;
 
-// The VbaCertificateExporter class loads a macro‑enabled Excel workbook, accesses its VbaProject, uses reflection to obtain the Signature object, invokes ExportToStream to write the certificate into a memory stream, and returns the certificate as a Base64‑encoded string. It includes robust error handling for missing files, absent VBA projects, and unavailable API features.
-class VbaCertificateExporter
+namespace VbaCertificateExporter
 {
-    // Exports the VBA project's signature from an Excel file to a Base64 string.
-    public static string ExportCertificateToBase64(string excelFilePath)
+    // A C# console utility that loads an Excel workbook with Aspose.Cells, verifies the presence of a signed VBA project, extracts the raw certificate data via VbaProject.CertRawData, converts it to a Base64 string, and either writes the result to a specified file or prints it to the console, with comprehensive error handling.
+    class Program
     {
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(excelFilePath))
-            throw new FileNotFoundException($"The file '{excelFilePath}' was not found.");
-
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook (must be a macro-enabled file, e.g., .xlsm or .xlsb)
-            Workbook workbook = new Workbook(excelFilePath);
-
-            // Access the VBA project; it may be null if the workbook has no VBA project
-            VbaProject vbaProject = workbook.VbaProject;
-            if (vbaProject == null)
-                throw new InvalidOperationException("The workbook does not contain a VBA project.");
-
-            // Use reflection to obtain the Signature property (may not exist in older versions)
-            PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
-            if (signatureProp == null)
-                throw new NotSupportedException("VBA signature functionality is not available in the current Aspose.Cells version.");
-
-            object signature = signatureProp.GetValue(vbaProject);
-            if (signature == null)
-                throw new InvalidOperationException("The VBA project does not have an associated signature.");
-
-            // Use reflection to call ExportToStream on the signature object
-            MethodInfo exportMethod = signature.GetType().GetMethod("ExportToStream", new[] { typeof(Stream) });
-            if (exportMethod == null)
-                throw new NotSupportedException("ExportToStream method is not available on the VBA signature object.");
-
-            using (MemoryStream ms = new MemoryStream())
+            try
             {
-                exportMethod.Invoke(signature, new object[] { ms });
-                return Convert.ToBase64String(ms.ToArray());
+                // Validate arguments
+                if (args == null || args.Length == 0)
+                {
+                    Console.WriteLine("Error: No input workbook path specified.");
+                    Console.WriteLine("Usage: VbaCertificateExporter.exe <inputWorkbookPath> [outputFilePath]");
+                    return;
+                }
+
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                string outputPath = null;
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+
+                // Load the workbook (auto-detect format)
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    VbaProject vbaProject = workbook.VbaProject;
+
+                    // Verify that a VBA project exists
+                    if (vbaProject == null)
+                    {
+                        Console.WriteLine("The workbook does not contain a VBA project.");
+                        return;
+                    }
+
+                    // Check if the VBA project is signed
+                    if (!vbaProject.IsSigned)
+                    {
+                        Console.WriteLine("The VBA project is not signed. No certificate data available.");
+                        return;
+                    }
+
+                    // Retrieve the raw certificate data
+                    byte[] certData = vbaProject.CertRawData;
+                    if (certData == null || certData.Length == 0)
+                    {
+                        Console.WriteLine("Certificate raw data is empty.");
+                        return;
+                    }
+
+                    // Convert to Base64
+                    string base64Cert = Convert.ToBase64String(certData);
+
+                    // Output result
+                    if (!string.IsNullOrWhiteSpace(outputPath))
+                    {
+                        try
+                        {
+                            File.WriteAllText(outputPath, base64Cert, Encoding.UTF8);
+                            Console.WriteLine($"Base64 certificate written to \"{outputPath}\".");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to write to output file: {ex.Message}");
+                            Console.WriteLine("Base64 certificate (fallback to console):");
+                            Console.WriteLine(base64Cert);
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("Base64 Certificate:");
+                        Console.WriteLine(base64Cert);
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Wrap and rethrow to provide context while preserving stack trace
-            throw new ApplicationException("Failed to export VBA signature.", ex);
-        }
-    }
-
-    // Example usage
-    static void Main()
-    {
-        string excelPath = "SampleWithVba.xlsm";
-
-        try
-        {
-            string base64Cert = ExportCertificateToBase64(excelPath);
-            Console.WriteLine("Signature Base64:");
-            Console.WriteLine(base64Cert);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

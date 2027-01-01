@@ -1,63 +1,73 @@
-// Title: Refresh a PivotChart after modifying source data and save the workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to refresh a PivotChart after updating source cells with Aspose.Cells | How to programmatically refresh a PivotTable and its chart in an Excel file using Aspose.Cells .NET | Aspose.Cells example for modifying worksheet data then refreshing the associated pivot chart before saving | Refresh all pivot tables in a workbook with Aspose.Cells C# | Update a cell value and refresh the linked pivot chart in Excel using the Aspose.Cells library
-// Tags: aspnet pivot chart refresh using Aspose.Cells | update worksheet cell value with Aspose.Cells C# | programmatic pivot table data refresh .NET | save Excel workbook after pivot refresh Aspose.Cells | load workbook modify source data Aspose.Cells C#
+// Title: Refresh a PivotChart after modifying source cells and save the workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells refresh PivotChart after changing cell values | How to update pivot cache and refresh linked PivotChart with Aspose.Cells .NET | Programmatically modify source data then refresh all PivotTables before saving workbook in Aspose.Cells | Aspose.Cells .NET example to recalculate PivotTables and PivotCharts after data edit | Save workbook as XLSX after pivot refresh using Aspose.Cells C#
+// Tags: pivotchart refresh after data change Aspose.Cells | refresh pivotcache with RefreshData Aspose.Cells .NET | recalculate pivot tables after source cell update Aspose.Cells | save workbook as xlsx after pivot refresh Aspose.Cells | iterate worksheets to refresh pivot tables C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// This C# example loads an existing Excel workbook, changes a cell in the source data sheet, accesses the first PivotTable, calls RefreshData to update the linked PivotChart (or all PivotTables), and then saves the workbook to a new file, with error handling for missing files or worksheets.
-class PivotChartRefreshExample
+namespace PivotChartRefreshDemo
 {
-    static void Main()
+    // The sample loads 'input.xlsx' into an Aspose.Cells Workbook, updates cell values (B2 and C5), iterates through every worksheet to refresh each PivotTable by calling RefreshData and CalculateData (which also updates linked PivotCharts), and finally saves the modified workbook as 'output.xlsx' in XLSX format.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "InputWorkbook.xlsx";
-            const string outputPath = "OutputWorkbook.xlsx";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            // Verify that the input file exists before attempting to load it.
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
+            }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // 1. Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine("Workbook loaded successfully.");
 
-            // Access the worksheet that contains the source data (replace with actual sheet name if needed)
-            Worksheet dataSheet = workbook.Worksheets["Data"];
-            if (dataSheet == null)
-                throw new InvalidOperationException("Worksheet named 'Data' does not exist in the workbook.");
+                // 2. Modify source data that the PivotChart uses.
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Modify source data (example: update cell A2)
-            dataSheet.Cells["A2"].PutValue(12345);
+                cells["B2"].PutValue(150);   // Example modification.
+                cells["C5"].PutValue(250);
+                Console.WriteLine("Source data modified.");
 
-            // Access the worksheet that contains the PivotTable (assumed to be the first worksheet)
-            Worksheet pivotSheet = workbook.Worksheets[0];
-            if (pivotSheet.PivotTables.Count == 0)
-                throw new InvalidOperationException("No PivotTables found on the first worksheet.");
+                // 3. Refresh every PivotTable in the workbook (PivotCharts are linked to PivotTables).
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    foreach (PivotTable pivotTable in ws.PivotTables)
+                    {
+                        try
+                        {
+                            Console.WriteLine($"Refreshing PivotTable \"{pivotTable.Name}\" on sheet \"{ws.Name}\".");
 
-            // Get the first PivotTable
-            PivotTable pivotTable = pivotSheet.PivotTables[0];
+                            pivotTable.RefreshData();      // Refresh underlying pivot cache.
+                            pivotTable.CalculateData();    // Recalculate pivot data.
 
-            // Refresh the PivotTable to reflect the changed source data
-            pivotTable.RefreshData();
+                            Console.WriteLine($"PivotTable \"{pivotTable.Name}\" refreshed.");
+                        }
+                        catch (Exception exPivot)
+                        {
+                            Console.WriteLine($"Failed to refresh PivotTable \"{pivotTable.Name}\": {exPivot.Message}");
+                        }
+                    }
+                }
 
-            // Optionally, refresh all PivotTables in the workbook
-            //foreach (Worksheet ws in workbook.Worksheets)
-            //{
-            //    foreach (PivotTable pt in ws.PivotTables)
-            //        pt.RefreshData();
-            //}
-
-            // Save the workbook with the refreshed PivotChart
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+                // 4. Save the updated workbook.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

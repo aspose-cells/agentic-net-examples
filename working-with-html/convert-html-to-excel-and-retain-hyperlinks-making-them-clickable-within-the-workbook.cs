@@ -1,70 +1,84 @@
-// Title: Convert HTML to Excel workbook with active hyperlinks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load HTML file and export to XLSX while keeping hyperlinks clickable | How to preserve hyperlink formatting when converting HTML to Excel with Aspose.Cells | Apply hyperlink style to cells after importing HTML into a workbook using Aspose.Cells | Load HTML from a memory stream into an Aspose.Cells workbook and save as .xlsx with active links | Aspose.Cells convert HTML to Excel and retain clickable URLs in C#
-// Tags: Aspose.Cells HTML to XLSX conversion | preserve hyperlinks during HTML import | hyperlink styling in Aspose.Cells workbook | load HTML from stream Aspose.Cells | save workbook with active links Aspose.Cells
+// Title: Convert HTML to an Excel workbook with clickable hyperlinks using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells import HTML file and keep hyperlinks clickable | how to preserve hyperlink addresses when converting HTML to XLSX with Aspose.Cells | load HTML into a Workbook with HtmlLoadOptions and retain links in .NET | Aspose.Cells example to enumerate HyperlinkCollection after HTML import | convert sample.html to output.xlsx preserving links using Aspose.Cells
+// Tags: HTML to XLSX conversion with Aspose.Cells | preserve hyperlinks during HTML import | HtmlLoadOptions hyperlink support | HyperlinkCollection enumeration in worksheets | save workbook as SaveFormat.Xlsx
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
-using System.Drawing;
 
-// The example reads an HTML file, loads it into an Aspose.Cells Workbook via a memory stream using LoadFormat.Html, creates a blue underlined style, applies this style to the first cell of each hyperlink range, and saves the workbook as an .xlsx file where all hyperlinks remain clickable.
-class HtmlToExcelConverter
+namespace HtmlToExcelWithHyperlinks
 {
-    static void Main()
+    // The sample program loads an HTML file into an Aspose.Cells Workbook using HtmlLoadOptions (which imports hyperlinks by default), optionally iterates each worksheet's HyperlinkCollection to display link addresses, ensures the output directory exists, and saves the result as an XLSX file, keeping all hyperlinks active and clickable.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - Path to the source HTML file (optional, defaults to "sample.html").
+        /// args[1] - Path to the destination Excel file (optional, defaults to "output.xlsx").
+        /// </param>
+        static void Main(string[] args)
         {
-            // Path to the source HTML file
-            string htmlPath = "input.html";
+            // Resolve input and output file paths
+            string htmlPath = args.Length > 0 ? args[0] : "sample.html";
+            string excelPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Verify that the HTML file exists
+            // Validate the HTML source file
             if (!File.Exists(htmlPath))
             {
-                Console.WriteLine($"Error: The file '{htmlPath}' was not found.");
+                Console.Error.WriteLine($"Error: HTML file not found at \"{Path.GetFullPath(htmlPath)}\"");
                 return;
             }
 
-            // Read the HTML content
-            string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
-
-            // Load HTML into a memory stream (Aspose.Cells can load from a stream)
-            using (MemoryStream htmlStream = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
+            try
             {
-                // LoadOptions specify that the source format is HTML
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                // -----------------------------------------------------------------
+                // 1. Load the HTML file into a Workbook.
+                // -----------------------------------------------------------------
+                // HtmlLoadOptions ensures that the HTML is parsed correctly.
+                // Hyperlinks are imported by default.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-                // Create a Workbook from the HTML stream
-                Workbook workbook = new Workbook(htmlStream, loadOptions);
+                Workbook workbook = new Workbook(htmlPath, loadOptions);
 
-                // Define a typical hyperlink style (blue & underlined)
-                Style hyperlinkStyle = workbook.CreateStyle();
-                hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
-                hyperlinkStyle.Font.Color = Color.Blue;
-
-                // Apply the style to cells that contain hyperlinks
+                // -----------------------------------------------------------------
+                // 2. (Optional) Verify that hyperlinks have been imported.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Verifying imported hyperlinks...");
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    foreach (Hyperlink link in sheet.Hyperlinks)
-                    {
-                        // Hyperlink.Area provides the cell range; use the first cell of that range
-                        int row = link.Area.StartRow;
-                        int column = link.Area.StartColumn;
+                    HyperlinkCollection links = sheet.Hyperlinks;
+                    if (links.Count == 0) continue;
 
-                        Cell cell = sheet.Cells[row, column];
-                        cell.SetStyle(hyperlinkStyle);
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {links.Count} hyperlink(s):");
+                    foreach (Hyperlink link in links)
+                    {
+                        // Display the address of each hyperlink.
+                        string address = link.Address ?? "(empty)";
+                        Console.WriteLine($"  Address: {address}");
                     }
                 }
 
-                // Save the workbook to an Excel file; hyperlinks remain clickable in the saved file.
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Conversion completed. Excel file saved to '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as an Excel file.
+                // -----------------------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(excelPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(excelPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully converted \"{htmlPath}\" to \"{excelPath}\".");
+                Console.WriteLine("All hyperlinks are retained and clickable in the resulting workbook.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and display a meaningful message.
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,25 +1,42 @@
-// Title: Set PivotChart legend position to bottom in an XLSX file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set pivot chart legend to bottom | Change legend position of a PivotChart in an XLSX workbook using Aspose.Cells | C# code to move PivotChart legend to bottom with Aspose.Cells | How to modify PivotChart legend placement in .xlsx using Aspose.Cells library | Programmatically set PivotChart legend location to bottom in .NET
-// Tags: pivotchart legend placement Aspose.Cells | chart legend bottom position C# | update pivot chart properties Aspose.Cells | xlsx workbook save after chart changes Aspose.Cells | Aspose.Cells chart legend customization
+// Title: Set the legend of a PivotChart to the bottom of an XLSX workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change PivotChart legend to bottom in an existing XLSX file | How to programmatically set PivotChart legend position with Aspose.Cells .NET | Aspose.Cells example for moving PivotChart legend to the bottom | Load workbook, update PivotChart legend placement, and save using Aspose.Cells C# | Set legend placement for PivotChart via PivotOptions in Aspose.Cells
+// Tags: pivotchart legend position Aspose.Cells | set chart legend bottom C# | pivotoptions dropzones visible Aspose.Cells | iterate worksheets charts Aspose.Cells | save workbook xlsx Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;
 
-namespace PivotChartLegendExample
+namespace PivotChartLegendPosition
 {
-    // The example loads an XLSX workbook, scans its worksheets for PivotCharts, sets each chart's legend position to the bottom using the Legend.Position property, and then saves the modified workbook to a new file.
+    // The C# program opens an existing XLSX workbook with Aspose.Cells, iterates through all worksheets and charts, identifies PivotCharts via the PivotSource property, sets each chart's legend position to Bottom, optionally makes pivot drop zones visible using PivotOptions, and saves the modified workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input and output files.
-            // Adjust these paths as needed for your environment.
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-            // Verify that the input file exists.
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable directory
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "InputWorkbook.xlsx");
+                outputPath = Path.Combine(exeDir, "OutputWorkbook.xlsx");
+                Console.WriteLine("Usage: PivotChartLegendPosition.exe <input.xlsx> <output.xlsx>");
+                Console.WriteLine("No arguments supplied, using default files:");
+                Console.WriteLine($"  Input : {inputPath}");
+                Console.WriteLine($"  Output: {outputPath}");
+            }
+
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
@@ -28,64 +45,48 @@ namespace PivotChartLegendExample
 
             try
             {
-                // Load the workbook.
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Assume the first worksheet contains the pivot chart.
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                bool chartModified = false;
-
-                // Iterate through all charts on the worksheet.
-                foreach (Chart chart in worksheet.Charts)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    try
+                    // Iterate through all charts in the worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        // Identify a PivotChart by checking the PivotSource property.
+                        // Identify a PivotChart by checking if it has a PivotSource defined
                         if (!string.IsNullOrEmpty(chart.PivotSource))
                         {
-                            // Ensure the chart has a legend object.
+                            Console.WriteLine($"Found PivotChart on sheet '{sheet.Name}'.");
+
+                            // Set the legend position to bottom if a legend exists
                             if (chart.Legend != null)
                             {
-                                // Set the legend position to the bottom of the chart.
                                 chart.Legend.Position = LegendPositionType.Bottom;
-                                chartModified = true;
-                                Console.WriteLine($"PivotChart '{chart.Name}' legend position set to Bottom.");
+                                Console.WriteLine("Legend position set to Bottom.");
                             }
                             else
                             {
-                                Console.WriteLine($"PivotChart '{chart.Name}' does not have a legend object.");
+                                Console.WriteLine("Warning: Chart does not have a Legend object.");
                             }
+
+                            // Make pivot drop zones visible (optional)
+                            PivotOptions pivotOptions = chart.PivotOptions;
+                            pivotOptions.DropZonesVisible = true;
                         }
                     }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error processing chart '{chart.Name}': {exChart.Message}");
-                    }
                 }
 
-                if (!chartModified)
-                {
-                    Console.WriteLine("No PivotChart found in the workbook. No changes were made.");
-                }
-
-                // Ensure the output directory exists.
+                // Ensure output directory exists
                 string outputDir = Path.GetDirectoryName(outputPath);
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the modified workbook.
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
-                catch (Exception exSave)
-                {
-                    Console.WriteLine($"Error saving workbook: {exSave.Message}");
-                }
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {

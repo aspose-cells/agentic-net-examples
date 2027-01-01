@@ -1,68 +1,71 @@
-// Title: Load a .thmx theme (if present) and export the first worksheet as a PNG thumbnail using Aspose.Cells for .NET
-// Common Searches: how to export only the first sheet of an Excel workbook to PNG with Aspose.Cells C# | checking for a .thmx theme file before saving a workbook in Aspose.Cells .NET | generate a worksheet thumbnail image from a new workbook using Aspose.Cells | save workbook as XLSX while creating a PNG preview of the first sheet in C# | Aspose.Cells example for creating PNG thumbnail of a worksheet
-// Tags: load custom thmx theme Aspose.Cells | save first worksheet as PNG thumbnail | use ImageOrPrintOptions for single sheet image | save workbook to XLSX format Aspose.Cells | generate worksheet preview image C#
+// Title: Apply a custom theme to an Excel workbook and create a PNG thumbnail of the first worksheet using Aspose.Cells for .NET
+// Common Searches: how to set custom theme colors in an Aspose.Cells workbook with C# | generate a PNG thumbnail of the first sheet in an Excel file using Aspose.Cells .NET | Aspose.Cells C# render worksheet to image with ImageOrPrintOptions | apply default font and accent colors to an Excel workbook programmatically with Aspose.Cells | save workbook as XLSX after applying a custom theme using Aspose.Cells
+// Tags: SetThemeColor Aspose.Cells C# | custom theme colors workbook | default font style Aspose.Cells | ImageOrPrintOptions PNG output | SheetRender worksheet thumbnail
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a new workbook, optionally loads a .thmx theme if the file exists, adds sample data, saves the first worksheet as a PNG thumbnail, and finally saves the workbook as an XLSX file using Aspose.Cells for .NET.
+// The example creates a new Workbook, fills it with sample data, applies custom accent colors and a default Arial font via SetThemeColor and DefaultStyle, saves the themed workbook as XLSX, configures ImageOrPrintOptions for PNG rendering, and uses SheetRender to generate a PNG thumbnail of the first worksheet.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and populate it with sample data
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-
-            // Load a custom theme from a .thmx file if it exists
-            string themePath = "customTheme.thmx";
-            if (File.Exists(themePath))
-            {
-                // Aspose.Cells does not expose a direct LoadTheme method in the current version.
-                // Theme loading can be handled via other means if required.
-                Console.WriteLine($"Theme file found at {themePath}, but loading themes is not supported in this version.");
-            }
-            else
-            {
-                Console.WriteLine($"Theme file not found: {themePath}. Continuing without custom theme.");
-            }
-
-            // Add some sample data to the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue(123);
-            sheet.Cells["A2"].PutValue(DateTime.Now);
+            Cells cells = sheet.Cells;
 
-            // Save the first worksheet as a PNG thumbnail image
-            string thumbnailPath = "FirstSheetThumbnail.png";
-            try
+            for (int row = 0; row < 20; row++)
             {
-                // Save the entire workbook as PNG; for a single sheet image, use ImageOrPrintOptions if needed.
-                workbook.Save(thumbnailPath, SaveFormat.Png);
-                Console.WriteLine($"Thumbnail saved to {thumbnailPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save thumbnail: {ex.Message}");
+                cells[row, 0].PutValue($"Item {row + 1}");
+                cells[row, 1].PutValue(row * 10);
             }
 
-            // Save the workbook (without custom theme)
-            string workbookPath = "WorkbookWithCustomTheme.xlsx";
-            try
+            // -----------------------------------------------------------------
+            // 2. Apply a custom theme to the workbook
+            // -----------------------------------------------------------------
+            // Set custom accent colors
+            workbook.SetThemeColor(ThemeColorType.Accent1, Color.FromArgb(255, 102, 102)); // Light Red
+            workbook.SetThemeColor(ThemeColorType.Accent2, Color.FromArgb(102, 255, 102)); // Light Green
+            workbook.SetThemeColor(ThemeColorType.Accent3, Color.FromArgb(102, 102, 255)); // Light Blue
+
+            // Optionally set default font (Aspose.Cells does not expose a direct font scheme)
+            Style defaultStyle = workbook.CreateStyle();
+            defaultStyle.Font.Name = "Arial";
+            workbook.DefaultStyle = defaultStyle;
+
+            // Save the workbook to verify the theme (optional)
+            string workbookPath = "ThemedWorkbook.xlsx";
+            workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+            // -----------------------------------------------------------------
+            // 3. Generate a thumbnail image of the first worksheet
+            // -----------------------------------------------------------------
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
-                workbook.Save(workbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {workbookPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+                ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                OnePagePerSheet = true,
+                AllColumnsInOnePagePerSheet = true,
+                HorizontalResolution = 150,
+                VerticalResolution = 150
+            };
+
+            // Render the first (and only) page to a PNG file
+            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+            string thumbnailPath = "SheetThumbnail.png";
+            sheetRender.ToImage(0, thumbnailPath);
+
+            Console.WriteLine("Custom theme applied and thumbnail image generated successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Format Conversion Agent
 category: conversion
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Convert Excel workbooks to PDF, HTML, CSV, images, text, ODS, XPS, and other formats in C#
 primary_apis: [Workbook.Save, SaveFormat, PdfSaveOptions, HtmlSaveOptions, TxtSaveOptions, ImageOrPrintOptions]
 related_categories: [../open-workbook/, ../save-workbook/, ../working-with-pdf/, ../working-with-html/, ../working-with-images/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 173
 ---
 
 # File Format Conversion Agent Instructions
@@ -100,3 +103,9 @@ Verify overloads and option ownership in the installed package. Compile, run, co
 
 The example is done when source, target, scope, options, and expected artifact are explicit; output is validated proportionately to the format; and the conversion intent is easy to retrieve and cite.
 
+
+## Release catalog
+
+This category contains **173** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `conversion` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Ods`, `Aspose.Cells.Drawing`, `Aspose.Cells.Charts`, `Aspose.Cells.Properties`, `Aspose.Cells.Rendering.PdfSecurity`, `Aspose.Cells.DigitalSignatures`, `Aspose.Cells.Json`, `Aspose.Cells.LowCode`, `Aspose.Cells.Saving`, `Aspose.Cells.Utility`, `Aspose.Cells.Vba`, `System`, `System.IO`, `System.Text`, `System.Collections.Generic`, `System.Globalization`, `System.Drawing`, `System.Linq`, `System.Net.Http`, `System.Text.Json`, `System.Text.RegularExpressions`, `System.Threading.Tasks`, `System.Collections`, `System.IO.Compression`, `System.Reflection`, `System.Security.Cryptography.X509Certificates`. Import only the namespaces required by the selected source file.

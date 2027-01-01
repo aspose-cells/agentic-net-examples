@@ -1,71 +1,69 @@
-// Title: How to align a shape with a header cell in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# align shape with header cell in worksheet | set shape UpperLeftRow UpperLeftColumn to cell A1 using Aspose.Cells | position Excel shape over a specific cell programmatically with Aspose.Cells | C# move rectangle shape to top-left corner of sheet in Aspose.Cells | adjust shape absolute coordinates in an Excel file using Aspose.Cells for .NET
-// Tags: shape back ordering Aspose.Cells | position shape using UpperLeftRow UpperLeftColumn Aspose.Cells | shape layering order Excel C# | align shape with header cell Aspose.Cells | adjust shape absolute coordinates Excel .NET
+// Title: Move a rectangle shape to the back layer and align its top‑left corner with a header cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move shape to back layer and set absolute position | Align a rectangle shape with a header cell using pixel offsets in Aspose.Cells | Convert row height from points to pixels for shape placement in Aspose.Cells | Set TopToCorner and LeftToCorner properties of a shape in Aspose.Cells .NET | Send a shape behind other objects in an Excel worksheet with Aspose.Cells
+// Tags: back layer shape positioning Aspose.Cells | absolute shape coordinates Aspose.Cells | header cell alignment shape Aspose.Cells | row height to pixel conversion Aspose.Cells | rectangle shape addition worksheet Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a workbook, formats cell A1 as a header, adds a rectangle shape, moves the shape to the back layer, calculates pixel offsets from the header row height and column width, sets the shape's TopToCorner and LeftToCorner to align it with the header cell, and saves the file as an XLSX workbook.
+class Program
 {
-    // The example loads an Excel workbook, adds a rectangle shape if none exists, retrieves the first shape, sets its UpperLeftRow and UpperLeftColumn to 0 to position it over cell A1 (the header cell), and saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string outputPath = "ShapeBackLayerAligned.xlsx";
+
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // 1. Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            try
-            {
-                // Ensure the input file exists; create a sample if missing
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
-                    Workbook sampleWb = new Workbook();
-                    Worksheet sampleWs = sampleWb.Worksheets[0];
-                    // Add a simple rectangle shape as a placeholder
-                    sampleWs.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 50);
-                    sampleWb.Save(inputPath);
-                }
+            // 2. Add a header cell (A1) with styling
+            sheet.Cells[0, 0].PutValue("Report Header");
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.Font.Size = 14;
+            headerStyle.Font.Color = Color.White;
+            headerStyle.ForegroundColor = Color.DarkBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+            sheet.Cells[0, 0].SetStyle(headerStyle);
+            sheet.Cells.SetRowHeight(0, 30); // height in points
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // 3. Add a rectangle shape elsewhere on the sheet
+            // Parameters: upper left row, upper left column, top offset, left offset, height, width (pixels)
+            Shape shape = sheet.Shapes.AddRectangle(5, 2, 0, 0, 100, 200);
+            shape.Name = "DemoShape";
+            shape.Fill.FillType = FillType.Solid;
+            shape.Fill.SolidFill.Color = Color.LightCoral;
+            shape.Line.DashStyle = MsoLineDashStyle.Solid;
+            shape.Line.Weight = 2;
+            // Note: Line color property may not be available in some versions; omitted for compatibility
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // 4. Send the shape to the back layer
+            shape.ToFrontOrBack(-1000);
 
-                // Ensure at least one shape exists; add one if necessary
-                if (sheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("No shapes found. Adding a default rectangle shape.");
-                    sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 0, 0, 0, 0, 100, 50);
-                }
+            // 5. Align the shape's top‑left corner with the header cell (A1)
 
-                // Retrieve the first shape
-                Shape shape = sheet.Shapes[0];
+            // Convert row height from points to pixels (1 point ≈ 1.3333 pixels)
+            double rowHeightPoints = sheet.Cells.GetRowHeight(0);
+            int headerTopPixels = (int)Math.Round(rowHeightPoints * 1.3333);
 
-                try
-                {
-                    // Align the shape with cell A1 (row 0, column 0)
-                    shape.UpperLeftRow = 0;
-                    shape.UpperLeftColumn = 0;
-                    // Offsets default to 0; explicit setting is optional
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error adjusting shape position: {ex.Message}");
-                }
+            // Get column width of column A in pixels
+            int headerLeftPixels = sheet.Cells.GetColumnWidthPixel(0);
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            shape.TopToCorner = headerTopPixels;
+            shape.LeftToCorner = headerLeftPixels;
+
+            // 6. Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex);
         }
     }
 }

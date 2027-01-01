@@ -1,52 +1,81 @@
-// Title: How to set Automatic calculation mode and confirm instant formula updates in an Aspose.Cells .NET workbook (C#)
-// Common Searches: Aspose.Cells C# set workbook calculation mode to Automatic | verify dependent cell updates immediately after source cell change using Aspose.Cells | example of automatic formula recalculation with Aspose.Cells for .NET | force initial calculation then rely on automatic updates in Aspose.Cells C# | Aspose.Cells workbook automatic calculation mode demo code | check cell value after modifying referenced cell with Aspose.Cells C#
-// Tags: set workbook calculation mode automatic Aspose.Cells | verify instant formula update Aspose.Cells | C# calculate formulas programmatically Aspose.Cells | dependent cell recalculation after source change .NET | save workbook with automatic calculation C#
+// Title: Set Workbook to Automatic Calculation Mode and Confirm Real-Time Formula Updates with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set calculation mode to Automatic and read updated formula value | How to make dependent cells recalculate instantly after changing a precedent in Aspose.Cells | C# example of automatic formula evaluation without calling CalculateFormula in Aspose.Cells | Verify real-time cell updates in an Aspose.Cells workbook using CalcModeType.Automatic | Save workbook after enabling automatic calculation mode with Aspose.Cells for .NET
+// Tags: automatic calculation mode Aspose.Cells C# | CalcModeType.Automatic workbook setting | real-time formula evaluation Aspose.Cells | dependent cell update without CalculateFormula | save workbook after automatic calculation Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, assigns a value to A1, defines B1 with a formula referencing A1, calls CalculateFormula for the initial evaluation, then changes A1 and shows that B1 updates instantly because the workbook operates in Automatic calculation mode, and finally saves the workbook.
-class Program
+namespace AsposeCellsAutomaticCalculationDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, sets FormulaSettings.CalculationMode to Automatic, writes values to A1 and B1, assigns a sum formula to C1, reads the cells to show immediate evaluation, changes A1, demonstrates that C1 updates instantly without an explicit CalculateFormula call, optionally calls CalculateFormula (no effect in Automatic mode), and saves the workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+                // ------------------------------------------------------------
+                // 1. Set calculation mode to Automatic
+                // ------------------------------------------------------------
+                // The FormulaSettings.CalculationMode property controls how formulas are evaluated.
+                // Setting it to Automatic makes dependent cells recalculate instantly when a precedent changes.
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Automatic;
 
-            // The default calculation mode is Automatic, so no explicit setting is required.
+                // ------------------------------------------------------------
+                // 2. Populate some cells with values and a dependent formula
+                // ------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Example: A1 = 10
-            cells["A1"].PutValue(10);
+                // Input cells
+                cells["A1"].PutValue(10);   // First operand
+                cells["B1"].PutValue(20);   // Second operand
 
-            // B1 = A1 * 2 (dependent cell)
-            cells["B1"].Formula = "A1*2";
+                // Dependent cell with a formula that adds A1 and B1
+                cells["C1"].Formula = "=A1+B1";
 
-            // Force calculation to ensure initial values are computed
-            workbook.CalculateFormula();
+                // ------------------------------------------------------------
+                // 3. Verify that the formula is evaluated automatically
+                // ------------------------------------------------------------
+                // When the workbook is in Automatic mode, the value of C1 is calculated
+                // as soon as we read it – no explicit CalculateFormula call is required.
+                Console.WriteLine("Initial values:");
+                Console.WriteLine($"A1 = {cells["A1"].Value}");
+                Console.WriteLine($"B1 = {cells["B1"].Value}");
+                Console.WriteLine($"C1 (Formula = {cells["C1"].Formula}) = {cells["C1"].Value}");
 
-            // Verify initial dependent value
-            Console.WriteLine($"Initial B1 value (should be 20): {cells["B1"].Value}");
+                // ------------------------------------------------------------
+                // 4. Change a precedent cell and check that the dependent cell updates instantly
+                // ------------------------------------------------------------
+                cells["A1"].PutValue(30); // Change A1 from 10 to 30
 
-            // Change the source cell value
-            cells["A1"].PutValue(15);
+                // Because the calculation mode is Automatic, C1 should reflect the new sum without calling CalculateFormula.
+                Console.WriteLine("\nAfter changing A1 to 30:");
+                Console.WriteLine($"A1 = {cells["A1"].Value}");
+                Console.WriteLine($"C1 (Formula = {cells["C1"].Formula}) = {cells["C1"].Value}");
 
-            // Because calculation mode is Automatic, B1 updates instantly
-            Console.WriteLine($"Updated B1 value (should be 30): {cells["B1"].Value}");
+                // ------------------------------------------------------------
+                // 5. (Optional) Explicit calculation – should produce the same result
+                // ------------------------------------------------------------
+                workbook.CalculateFormula(); // No effect in Automatic mode but safe to call
+                Console.WriteLine("\nAfter explicit workbook.CalculateFormula():");
+                Console.WriteLine($"C1 = {cells["C1"].Value}");
 
-            // Save the workbook (optional)
-            string outputPath = "AutomaticCalculationDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 6. Save the workbook to verify the file contains the correct values
+                // ------------------------------------------------------------
+                string outputPath = "AutomaticCalculationDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

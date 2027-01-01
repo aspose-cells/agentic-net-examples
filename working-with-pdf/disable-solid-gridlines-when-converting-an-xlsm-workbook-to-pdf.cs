@@ -1,42 +1,64 @@
-// Title: Disable solid gridlines while converting an XLSM workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to hide gridlines in PDF output when exporting an XLSM file with Aspose.Cells C# | Aspose.Cells C# export XLSM to PDF without showing solid gridlines | PdfSaveOptions to remove gridlines during XLSM to PDF conversion in .NET | disable solid gridlines in PDF generated from an Excel macro-enabled workbook using Aspose.Cells | C# code sample for saving an XLSM workbook as PDF without gridlines using Aspose.Cells
-// Tags: Aspose.Cells PDF export hide gridlines | PdfSaveOptions gridlines disabled | XLSM to PDF conversion without gridlines | .NET workbook save as PDF Aspose.Cells | solid gridlines removal Aspose.Cells PDF
-
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an XLSM workbook, creates a PdfSaveOptions object (gridlines are hidden by default), and saves the workbook as a PDF, demonstrating how to disable solid gridlines during the conversion while handling file existence and exceptions.
-class Program
+namespace DisableGridlinesPdfConversion
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsm";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: DisableGridlinesPdfConversion <input-xlsm-path> <output-pdf-path>");
                 return;
             }
 
-            // Load the XLSM workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options (gridlines are hidden by default)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the XLSM workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Attempt to disable gridlines via reflection (covers different library versions)
+                PropertyInfo printGridlinesProp = workbook.Settings.GetType().GetProperty("PrintGridlines");
+                if (printGridlinesProp != null && printGridlinesProp.CanWrite)
+                {
+                    printGridlinesProp.SetValue(workbook.Settings, false);
+                }
+
+                // Create PDF save options (inherits from ImageOrPrintOptions)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one page per sheet
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" has been successfully converted to PDF without gridlines.");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

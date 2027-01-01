@@ -1,52 +1,81 @@
-// Title: Position a TextBox at exact point coordinates in a PDF generated with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add textbox at exact X Y points before saving as PDF | set textbox top and left offsets in points using Aspose.Cells AddTextBox | C# place custom text at (150,250) points in worksheet and export to PDF with Aspose.Cells | how to remove textbox border and format font when positioning shape in Aspose.Cells PDF output | define precise shape size and location in points for PDF generation with Aspose.Cells
-// Tags: addtextbox exact point coordinates Aspose.Cells | position shape in points Aspose.Cells | export worksheet to PDF with positioned textbox | custom text placement PDF Aspose.Cells | remove textbox border Aspose.Cells
-
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a TextBox shape at X=150 and Y=250 points with defined width and height, sets custom text and font formatting, removes the border, and saves the worksheet as a PDF.
-class Program
+namespace AsposeCellsPdfCustomText
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            // Path to the output PDF file
+            const string outputPdfPath = "CustomTextOutput.pdf";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // Define position and size in points (1 point = 1/72 inch)
-            int left = 150;   // X offset (points)
-            int top = 250;    // Y offset (points)
-            int width = 300;  // Width (points)
-            int height = 100; // Height (points)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a TextBox shape to the worksheet.
-            // Parameters: upperLeftRow, upperLeftColumn, top, left, height, width
-            TextBox textBox = sheet.Shapes.AddTextBox(0, 0, top, left, height, width);
+                // ------------------------------------------------------------
+                // 1. Add some sample data (optional, just to have a visible sheet)
+                // ------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Sample Data");
+                worksheet.Cells["A2"].PutValue(123);
+                worksheet.Cells["B1"].PutValue(DateTime.Now);
+                worksheet.Cells["B2"].PutValue(456.78);
 
-            // Set the custom text
-            textBox.Text = "Precise custom text placed at (150,250) points";
+                // ------------------------------------------------------------
+                // 2. Add a rectangle shape that will hold the custom text.
+                //    The shape's position is defined by row/column indices and
+                //    pixel offsets – this gives precise placement in the final PDF.
+                // ------------------------------------------------------------
+                int upperLeftRow = 2;            // Row 3 (zero‑based)
+                int upperLeftColumn = 2;         // Column C (zero‑based)
+                int upperLeftRowOffset = 5;      // 5 pixels down from the top of row 3
+                int upperLeftColumnOffset = 10;  // 10 pixels right from the left of column C
+                int shapeHeight = 80;            // 80 pixels tall
+                int shapeWidth = 250;            // 250 pixels wide
 
-            // Optional: format the text (font, size, color)
-            textBox.Font.Name = "Arial";
-            textBox.Font.Size = 12;
-            textBox.Font.Color = Color.Black;
+                // Use AddAutoShape with AutoShapeType.Rectangle (correct API)
+                Shape customTextShape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle,
+                    upperLeftRow,
+                    upperLeftColumn,
+                    upperLeftRowOffset,
+                    upperLeftColumnOffset,
+                    shapeHeight,
+                    shapeWidth);
 
-            // Optional: remove the border for a cleaner look
-            textBox.Line.Weight = 0;
+                // ------------------------------------------------------------
+                // 3. Configure the shape's text
+                // ------------------------------------------------------------
+                customTextShape.Text = "Precise Custom Text in PDF";
 
-            // Save the workbook as PDF (lifecycle rule: save)
-            workbook.Save("CustomText.pdf", SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // ------------------------------------------------------------
+                // 4. Save the workbook as a PDF with default options
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,50 +1,59 @@
-// Title: How to unlock all shapes in an Excel worksheet using Aspose.Cells for .NET by iterating the ShapeCollection and clearing the IsLocked property
-// Common Searches: Aspose.Cells C# unlock all shapes in a worksheet | set shape.IsLocked = false for each shape in Aspose.Cells | remove shape protection from an Excel file using Aspose.Cells .NET | iterate worksheet.Shapes collection to change locking in C# | unlock drawing objects in Excel with Aspose.Cells API
-// Tags: unlock worksheet shapes Aspose.Cells | iterate ShapeCollection C# Aspose.Cells | clear shape IsLocked property .NET | modify Excel shape locking Aspose.Cells | Aspose.Cells shape property API
+// Title: Unlock every shape in an Excel worksheet by clearing the IsLocked property with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to programmatically unlock all shapes in an Excel workbook | iterate through ShapeCollection and set IsLocked false using Aspose.Cells .NET | remove shape protection from all worksheets with Aspose.Cells API | batch unlock Excel shapes in C# without user interaction | Aspose.Cells unlock locked shapes when saving workbook
+// Tags: unlock shape IsLocked property Aspose.Cells | iterate ShapeCollection to modify shapes C# | remove locked flag from Excel shapes .NET | batch shape unlocking using Aspose.Cells API | programmatic shape protection removal Excel
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, loops through its Shapes collection, sets each shape's IsLocked property to false, and saves the workbook to a new file, demonstrating how to programmatically unlock all drawing objects using Aspose.Cells for .NET.
+// The example loads an Excel workbook, iterates over each worksheet's ShapeCollection, sets each shape's IsLocked property to false, and saves the workbook, effectively unlocking all shapes programmatically.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths to the input and output Excel files.
+        // Adjust these paths as needed for your environment.
+        string inputPath = "input.xlsx";
+        string outputPath = "output_unlocked_shapes.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists.
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
             return;
         }
 
         try
         {
-            // Load the workbook from the existing file
+            // Load the workbook from the input file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Iterate through all shapes on the worksheet and unlock them
-            foreach (Shape shape in worksheet.Shapes)
+            // Iterate through each worksheet in the workbook.
+            foreach (Worksheet worksheet in workbook.Worksheets)
             {
-                // Correct property to control locking of a shape
-                shape.IsLocked = false;
+                // Get the collection of shapes on the current worksheet.
+                ShapeCollection shapes = worksheet.Shapes;
+
+                // Iterate through all shapes and clear the Locked flag.
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape shape = shapes[i];
+
+                    // Unlock the shape. The Shape class exposes an IsLocked property.
+                    shape.IsLocked = false;
+                }
             }
 
-            // Save the modified workbook
+            // Save the modified workbook to the output path.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"All shapes have been unlocked. Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output any unexpected errors.
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

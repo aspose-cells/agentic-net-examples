@@ -1,81 +1,61 @@
-// Title: C# example: iterate all pivot table fields in an Excel workbook and print each field’s display name with Aspose.Cells
-// Common Searches: how to list every pivot table field name in an .xlsx using Aspose.Cells C# | C# code to enumerate row, column, page and data fields of a pivot table with Aspose.Cells | example for printing pivot field display names from a workbook in .NET | retrieve pivot table field names programmatically in C# Aspose.Cells | Aspose.Cells iterate pivot fields and output to console
-// Tags: Aspose.Cells pivot field enumeration | C# list pivot table field display names | iterate pivot fields .NET | read pivot table field names Aspose.Cells | console output pivot field names C#
+// Title: How to enumerate pivot table base fields and print their display names with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enumerate pivot table base fields and get display names | list all pivot fields in a workbook using Aspose.Cells for .NET | retrieve pivot field display name when DisplayName is empty Aspose.Cells C# | iterate over PivotTable.BaseFields collection in Aspose.Cells example | how to output pivot field names to console with Aspose.Cells
+// Tags: Aspose.Cells list pivot base fields | C# retrieve pivot field display name | Aspose.Cells pivot table field iteration | Console output pivot field names C# | Aspose.Cells create pivot table example
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable and PivotField classes
+using Aspose.Cells.Pivot;
 
-// The sample loads an input.xlsx workbook with Aspose.Cells, walks through each worksheet and its pivot tables, and writes the DisplayName of every row, column, page, and data PivotField to the console, with error handling for missing files and runtime exceptions.
+// The example creates a workbook, fills it with sample data, adds a pivot table, configures row, column, and data fields, refreshes and calculates the pivot, then iterates over the PivotTable.BaseFields collection to write each field's DisplayName (or Name) to the console, and finally saves the file as PivotFieldsDemo.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-        try
+        // Populate sample data
+        cells["A1"].PutValue("Fruit");
+        cells["B1"].PutValue("Year");
+        cells["C1"].PutValue("Amount");
+
+        string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+        int[] years =   { 2020,   2020,   2021,   2021,   2022,   2022 };
+        int[] amounts = { 50,    60,    70,    80,    90,    100 };
+
+        for (int i = 0; i < fruits.Length; i++)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate through each pivot table on the worksheet
-                foreach (PivotTable pivotTable in sheet.PivotTables)
-                {
-                    // Output all pivot fields (row, column, page, data) display names
-                    PrintPivotFields(pivotTable);
-                }
-            }
+            cells[i + 2, 0].PutValue(fruits[i]);   // Column A
+            cells[i + 2, 1].PutValue(years[i]);    // Column B
+            cells[i + 2, 2].PutValue(amounts[i]);  // Column C
         }
-        catch (Exception ex)
+
+        // Add a pivot table based on the data range
+        PivotTableCollection pivots = sheet.PivotTables;
+        int pivotIndex = pivots.Add("=Sheet1!A1:C7", "E3", "DemoPivot");
+        PivotTable pivot = pivots[pivotIndex];
+
+        // Configure the pivot table fields
+        pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+        pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+        pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+        // Refresh and calculate the pivot data
+        pivot.RefreshData();
+        pivot.CalculateData();
+
+        // Iterate over all pivot fields (base fields) and output their display names
+        Console.WriteLine("Pivot Fields Display Names:");
+        foreach (PivotField field in pivot.BaseFields)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // If DisplayName is not set, fall back to the field's Name
+            string displayName = string.IsNullOrEmpty(field.DisplayName) ? field.Name : field.DisplayName;
+            Console.WriteLine($"- {displayName}");
         }
-    }
 
-    // Helper method to print display names of all fields in a pivot table
-    private static void PrintPivotFields(PivotTable pivotTable)
-    {
-        try
-        {
-            // Row fields
-            foreach (PivotField field in pivotTable.RowFields)
-            {
-                Console.WriteLine(field.DisplayName);
-            }
-
-            // Column fields
-            foreach (PivotField field in pivotTable.ColumnFields)
-            {
-                Console.WriteLine(field.DisplayName);
-            }
-
-            // Page fields
-            foreach (PivotField field in pivotTable.PageFields)
-            {
-                Console.WriteLine(field.DisplayName);
-            }
-
-            // Data fields
-            foreach (PivotField field in pivotTable.DataFields)
-            {
-                Console.WriteLine(field.DisplayName);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to read pivot fields: {ex.Message}");
-        }
+        // Save the workbook (optional, just to verify the pivot table was created)
+        workbook.Save("PivotFieldsDemo.xlsx");
     }
 }

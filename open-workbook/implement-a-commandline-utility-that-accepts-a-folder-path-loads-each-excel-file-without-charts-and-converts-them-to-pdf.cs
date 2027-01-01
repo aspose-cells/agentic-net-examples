@@ -1,20 +1,21 @@
-// Title: Convert all Excel files in a directory to PDF without charts using Aspose.Cells for .NET (C# command‑line tool)
-// Common Searches: c# command line program to convert every .xlsx in a folder to PDF with Aspose.Cells | how to remove charts from Excel worksheets before exporting to PDF using Aspose.Cells | batch processing Excel files to PDF without charts in .NET | Aspose.Cells save workbook as PDF after clearing charts in C# | convert multiple Excel workbooks to PDF from a directory using Aspose.Cells CLI
-// Tags: Aspose.Cells batch conversion to PDF | clear worksheet charts Aspose.Cells | C# CLI folder Excel processing | export workbook as PDF without charts | handle .xls .xlsx .xlsm programmatically
+// Title: C# command‑line utility to batch convert Excel workbooks in a folder to PDF using Aspose.Cells
+// Common Searches: how to create a C# console app that converts all Excel files in a directory to PDF with Aspose.Cells | batch convert .xls and .xlsx files to PDF from command line using Aspose.Cells | Aspose.Cells C# example for converting multiple workbooks to PDF without loading charts | convert Excel workbooks to PDF in a folder programmatically with Aspose.Cells .NET | C# script to process a folder of Excel files and save each as PDF using Aspose.Cells
+// Tags: Aspose.Cells batch Excel to PDF conversion | C# console Excel folder processing | Workbook.Save PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet | load Excel files without charts Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
 namespace ExcelToPdfConverter
 {
-    // A C# command‑line utility that takes a folder path, loads each .xls, .xlsx, or .xlsm workbook with Aspose.Cells, removes all charts from every worksheet, and saves the workbook as a PDF with the same name in the same directory.
+    // A console application that accepts a folder path, scans for Excel files (.xls, .xlsx, .xlsm, .xlsb), loads each workbook, recalculates formulas, and saves it as a PDF using Aspose.Cells with OnePagePerSheet enabled, while reporting successes and errors.
     class Program
     {
         static void Main(string[] args)
         {
-            // Verify that a folder path was provided
-            if (args.Length == 0)
+            // Validate command‑line arguments
+            if (args.Length != 1)
             {
                 Console.WriteLine("Usage: ExcelToPdfConverter <folderPath>");
                 return;
@@ -22,49 +23,68 @@ namespace ExcelToPdfConverter
 
             string folderPath = args[0];
 
-            // Check if the folder exists
             if (!Directory.Exists(folderPath))
             {
                 Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
                 return;
             }
 
-            // Get all Excel files in the folder (supports .xls, .xlsx, .xlsm)
-            string[] excelFiles = Directory.GetFiles(folderPath, "*.xls*");
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
 
-            if (excelFiles.Length == 0)
-            {
-                Console.WriteLine("No Excel files found in the specified folder.");
-                return;
-            }
+            // Find all Excel files in the folder (non‑recursive)
+            string[] files = Directory.GetFiles(folderPath);
+            int processedCount = 0;
+            int errorCount = 0;
 
-            foreach (string excelFilePath in excelFiles)
+            foreach (string filePath in files)
             {
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // Skip non‑Excel files
+
+                // Ensure the file actually exists before attempting to load
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Skipped missing file \"{Path.GetFileName(filePath)}\".");
+                    continue;
+                }
+
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(excelFilePath);
+                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
 
-                    // Remove all charts from each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    // Load workbook (default loading loads all content; LoadDataOnly is not available in this version)
+                    LoadOptions loadOptions = new LoadOptions();
+                    Workbook workbook = new Workbook(filePath, loadOptions);
+
+                    // Calculate formulas to ensure values are up‑to‑date
+                    workbook.CalculateFormula();
+
+                    // Prepare PDF output path
+                    string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
+                    string pdfPath = Path.Combine(folderPath, pdfFileName);
+
+                    // Configure PDF save options (example: one page per sheet)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
                     {
-                        // Clear the Charts collection
-                        sheet.Charts.Clear();
-                    }
+                        OnePagePerSheet = true
+                    };
 
-                    // Determine output PDF file path (same name, .pdf extension)
-                    string pdfFilePath = Path.ChangeExtension(excelFilePath, ".pdf");
+                    // Save as PDF
+                    workbook.Save(pdfPath, pdfOptions);
 
-                    // Save the workbook as PDF
-                    workbook.Save(pdfFilePath, SaveFormat.Pdf);
-
-                    Console.WriteLine($"Converted \"{Path.GetFileName(excelFilePath)}\" to PDF successfully.");
+                    Console.WriteLine($"Saved PDF to \"{pdfFileName}\".");
+                    processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to convert \"{Path.GetFileName(excelFilePath)}\": {ex.Message}");
+                    Console.WriteLine($"Failed to convert \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    errorCount++;
                 }
             }
+
+            Console.WriteLine();
+            Console.WriteLine($"Conversion completed. Successfully processed: {processedCount}, Errors: {errorCount}");
         }
     }
 }

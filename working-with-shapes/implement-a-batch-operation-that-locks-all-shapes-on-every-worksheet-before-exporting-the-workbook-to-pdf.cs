@@ -1,56 +1,127 @@
-// Title: Lock all shapes on every worksheet and export the workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells lock every shape in workbook before PDF conversion | batch set shape.IsLocked true for all worksheets using Aspose.Cells | prevent editing of Excel shapes when saving as PDF with Aspose.Cells .NET | iterate through worksheets and lock shapes in Aspose.Cells C# | how to protect shapes in Excel file before PDF export using Aspose.Cells
-// Tags: shape.IsLocked property Aspose.Cells | lock all worksheet shapes C# | export workbook to PDF Aspose.Cells | iterate worksheets shapes Aspose.Cells | create output folder before PDF save C#
-
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing Excel file, iterates through each worksheet, sets the IsLocked property of every Shape to true, ensures the target directory exists, and then saves the workbook as a PDF using Aspose.Cells for .NET, with error handling for missing files and runtime exceptions.
-class Program
+namespace LockShapesAndExportPdf
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Path to the source Excel file. Change as needed.
+            const string inputPath = "input.xlsx";
+            // Path for the generated PDF file.
+            const string outputPdfPath = "output.pdf";
+
+            // Ensure the license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            Workbook workbook = null;
+
+            // Load existing workbook or create a sample one if the file does not exist.
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                workbook = CreateSampleWorkbook();
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets and lock every shape
+            // Iterate through every worksheet and protect objects (shapes).
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (Shape shape in sheet.Shapes)
+                // Log existing shapes.
+                for (int i = 0; i < sheet.Shapes.Count; i++)
                 {
-                    shape.IsLocked = true; // Prevent editing of the shape
+                    Shape shape = sheet.Shapes[i];
+                    Console.WriteLine($"Found shape \"{shape.Name}\" on sheet \"{sheet.Name}\".");
+                }
+
+                // Protect the worksheet for objects (shapes). This prevents editing of shapes.
+                try
+                {
+                    sheet.Protect(ProtectionType.Objects);
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" protected for objects.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to protect worksheet \"{sheet.Name}\": {ex.Message}");
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Prepare PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Directory.CreateDirectory(outputDir);
+                // Example customizations (optional):
+                // Compliance = PdfCompliance.PdfA1b,
+                // OnePagePerSheet = true
+            };
+
+            // Save the workbook as PDF.
+            try
+            {
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully exported to PDF at \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save PDF: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Creates a sample workbook with a couple of worksheets and shapes.
+        /// This method is used only when the input file does not exist.
+        /// </summary>
+        /// <returns>A Workbook instance populated with sample data and shapes.</returns>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+
+            // First worksheet with a rectangle and a line.
+            Worksheet ws1 = wb.Worksheets[0];
+            ws1.Name = "Sheet1";
+            ws1.Cells["A1"].PutValue("Sample Data Sheet 1");
+            ws1.Shapes.AddRectangle(1, 0, 0, 100, 100, 100);
+            ws1.Shapes.AddLine(2, 0, 100, 100, 100, 1);
+
+            // Second worksheet with a text box.
+            Worksheet ws2 = wb.Worksheets.Add("Sheet2");
+            ws2.Cells["A1"].PutValue("Sample Data Sheet 2");
+            Shape txtBox = ws2.Shapes.AddShape(MsoDrawingType.TextBox, 1000, 1000, 2000, 1000, 0, 0);
+            txtBox.Text = "Demo Shape";
+
+            // Third worksheet (hidden) with a picture placeholder.
+            Worksheet ws3 = wb.Worksheets.Add("HiddenSheet");
+            ws3.IsVisible = false;
+            ws3.Cells["A1"].PutValue("Hidden sheet content");
+
+            // Save the sample workbook for reference (optional).
+            try
+            {
+                wb.Save("sample_created.xlsx");
+                Console.WriteLine("Sample workbook \"sample_created.xlsx\" created.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
             }
 
-            // Save the modified workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return wb;
         }
     }
 }

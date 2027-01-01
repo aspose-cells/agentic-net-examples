@@ -1,49 +1,49 @@
-// Title: Set A4 paper size for every worksheet in an Aspose.Cells workbook using a C# foreach loop
-// Common Searches: C# foreach loop to set A4 paper size on all worksheets with Aspose.Cells | How to change page setup paper size for each sheet in an Aspose.Cells workbook | Apply default A4 page size to new worksheets using Aspose.Cells API | Iterate through worksheets and set PaperSizeType.PaperA4 in C# | Aspose.Cells set page setup paper size for multiple worksheets programmatically
-// Tags: Aspose.Cells set worksheet paper size | C# foreach iterate worksheets page setup | apply A4 paper size Aspose.Cells workbook | automate page setup for Excel sheets C# | paper size configuration Aspose.Cells API
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a Workbook, adds two uniquely named worksheets, then uses a foreach loop to set each worksheet’s PageSetup.PaperSize to PaperSizeType.PaperA4, and finally saves the file as Output.xlsx. A helper method checks for existing worksheet names.
-class Program
+namespace ApplyA4PaperSize
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (contains a default worksheet)
-            Workbook workbook = new Workbook();
+            // Define input and output file paths.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Add additional worksheets with unique names, avoiding duplicates
-            if (!WorksheetExists(workbook, "Sheet1"))
-                workbook.Worksheets.Add("Sheet1");
-            if (!WorksheetExists(workbook, "Sheet2"))
-                workbook.Worksheets.Add("Sheet2");
-
-            // Apply A4 paper size to every worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-    // Checks whether a worksheet with the specified name already exists in the workbook
-    private static bool WorksheetExists(Workbook wb, string name)
-    {
-        foreach (Worksheet ws in wb.Worksheets)
-        {
-            if (string.Equals(ws.Name, name, StringComparison.OrdinalIgnoreCase))
-                return true;
+                // Iterate through each worksheet in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Apply A4 paper size to the worksheet's PageSetup.
+                    sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                    Console.WriteLine($"Applied A4 paper size to worksheet \"{sheet.Name}\".");
+                }
+
+                // Save the modified workbook to the output file.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details for troubleshooting.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        return false;
     }
 }

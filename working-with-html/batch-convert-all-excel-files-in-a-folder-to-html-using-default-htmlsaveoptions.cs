@@ -1,50 +1,73 @@
-// Title: Convert all Excel files in a directory to HTML using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to convert every .xlsx file in a folder to HTML with Aspose.Cells | How to batch export Excel workbooks to HTML using Aspose.Cells .NET library | Aspose.Cells example for converting multiple Excel files to HTML in a loop | SaveFormat.Html batch conversion of Excel files in C# | Default HtmlSaveOptions usage for folder-wide Excel to HTML conversion
-// Tags: Aspose.Cells batch Excel to HTML conversion | C# convert folder of workbooks to HTML | SaveFormat.Html default options | process multiple .xls .xlsx .xlsm files Aspose.Cells | directory-wide Excel to HTML conversion .NET
+// Title: Batch convert Excel workbooks in a folder to HTML files using Aspose.Cells for .NET (C#)
+// Common Searches: c# program to convert every .xlsx in a directory to HTML with Aspose.Cells | how to use Aspose.Cells HtmlSaveOptions for batch Excel to HTML conversion | convert multiple Excel workbooks to HTML files in one folder using Aspose.Cells .NET | Aspose.Cells example for processing all Excel files in a folder and saving as HTML | default HtmlSaveOptions usage for folder-wide Excel to HTML conversion in C#
+// Tags: batch Excel to HTML conversion Aspose.Cells C# | HtmlSaveOptions default usage Aspose.Cells | process folder of .xls .xlsx files Aspose.Cells | export multiple workbooks to HTML programmatically | Aspose.Cells convert workbook to HTML
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample scans a specified source directory for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, and saves it as an HTML file in an output folder using the default HtmlSaveOptions.
-class ExcelToHtmlBatchConverter
+// This C# console app scans a specified directory (or the current folder), creates an "HtmlOutput" subfolder, finds all .xls, .xlsx, .xlsm, and .xlsb files, loads each workbook with Aspose.Cells, and saves it as an HTML file using the default HtmlSaveOptions, while logging successes and any conversion errors.
+class Program
 {
     static void Main(string[] args)
     {
-        // Specify the folder containing Excel files.
-        string sourceFolder = @"C:\ExcelFiles";
+        // Determine the folder that contains the Excel files.
+        // If a path is supplied as the first argument it is used, otherwise the current directory is used.
+        string sourceFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 
-        // Specify the folder where HTML files will be saved.
-        string outputFolder = @"C:\HtmlOutput";
+        // Determine where the HTML files will be written.
+        // If a second argument is supplied it is used, otherwise a sub‑folder named "HtmlOutput" is created.
+        string outputFolder = args.Length > 1 ? args[1] : Path.Combine(sourceFolder, "HtmlOutput");
+
+        if (!Directory.Exists(sourceFolder))
+        {
+            Console.WriteLine($"Error: Source folder does not exist -> {sourceFolder}");
+            return;
+        }
 
         // Ensure the output directory exists.
         Directory.CreateDirectory(outputFolder);
 
-        // Get all Excel files in the source folder (including .xls, .xlsx, .xlsm).
-        string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
+        // Collect all Excel files (common extensions) from the source folder (non‑recursive).
+        string[] extensions = new[] { "*.xls", "*.xlsx", "*.xlsm", "*.xlsb" };
+        List<string> excelFiles = new List<string>();
+        foreach (string ext in extensions)
         {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
-                continue; // Skip non‑Excel files.
+            excelFiles.AddRange(Directory.GetFiles(sourceFolder, ext, SearchOption.TopDirectoryOnly));
+        }
 
+        if (excelFiles.Count == 0)
+        {
+            Console.WriteLine($"No Excel files found in folder: {sourceFolder}");
+            return;
+        }
+
+        Console.WriteLine($"Found {excelFiles.Count} Excel file(s). Starting conversion to HTML...");
+
+        foreach (string excelPath in excelFiles)
+        {
             try
             {
                 // Load the workbook.
-                Workbook workbook = new Workbook(filePath);
+                Workbook workbook = new Workbook(excelPath);
 
-                // Prepare the output HTML file path.
-                string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
-                string htmlFilePath = Path.Combine(outputFolder, htmlFileName);
+                // Build the output HTML file name (same base name, .html extension).
+                string baseName = Path.GetFileNameWithoutExtension(excelPath);
+                string htmlPath = Path.Combine(outputFolder, baseName + ".html");
 
-                // Save the workbook as HTML using default HtmlSaveOptions.
-                workbook.Save(htmlFilePath, SaveFormat.Html);
-                
-                Console.WriteLine($"Converted: {filePath} -> {htmlFilePath}");
+                // Use the default HtmlSaveOptions (no custom settings).
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+                // Save the workbook as HTML.
+                workbook.Save(htmlPath, htmlOptions);
+
+                Console.WriteLine($"Converted: {Path.GetFileName(excelPath)} → {Path.GetFileName(htmlPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                // Report any failure but continue processing the remaining files.
+                Console.WriteLine($"Failed to convert '{excelPath}': {ex.Message}");
             }
         }
 

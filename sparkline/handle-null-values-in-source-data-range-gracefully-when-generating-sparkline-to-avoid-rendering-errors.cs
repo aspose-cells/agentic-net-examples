@@ -1,67 +1,79 @@
-// Title: Generate an Excel sparkline with Aspose.Cells for .NET while ignoring null values in the source range
-// Common Searches: how to ignore empty cells when creating a sparkline with Aspose.Cells in C# | Aspose.Cells C# example for PlotEmptyCellsType.NotPlotted in sparkline groups | create line sparkline from range that contains nulls using Aspose.Cells for .NET | skip null values in Excel sparkline source data with Aspose.Cells API | prevent rendering errors caused by blank cells in Aspose.Cells sparkline
-// Tags: Aspose.Cells sparkline null handling C# | configure PlotEmptyCellsType for sparkline groups | skip blank cells in Excel sparkline via Aspose API | line sparkline visual customization Aspose.Cells | create sparkline from range with missing values C#
+// Title: Create line sparklines in Aspose.Cells for .NET and skip null cells using PlotEmptyCellsType.NotPlotted
+// Common Searches: C# Aspose.Cells how to skip empty cells when creating line sparklines | set PlotEmptyCellsType to NotPlotted for sparklines in .NET | generate Excel sparklines with gaps for null values using Aspose.Cells | avoid sparkline rendering errors caused by blank cells in C# | customize high and low points in Aspose.Cells line sparkline group
+// Tags: Aspose.Cells line sparkline null handling | PlotEmptyCellsType NotPlotted example C# | sparkline empty cells gap rendering Aspose | C# generate Excel sparklines with null values | high low point customization Aspose.Cells sparkline
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills cells A1‑E1 with numbers and intentional nulls, adds a line sparkline group referencing that range, sets PlotEmptyCellsType to NotPlotted so empty cells are ignored, applies high/low point markers and line weight, and saves the file as SparklineWithNulls.xlsx.
-class Program
+namespace SparklineNullHandlingDemo
 {
-    static void Main()
+    // The example creates a workbook, fills a range with numeric values leaving some cells empty to represent nulls, adds a line sparkline group over that range, sets PlotEmptyCellsType to NotPlotted so empty cells appear as gaps, customizes high/low point markers and line weight, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate the source range with numeric values and intentional empty cells
-            // A1:E1 will be the data range for the sparkline
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["B1"].PutValue(null);   // empty cell
-            sheet.Cells["C1"].PutValue(30);
-            sheet.Cells["D1"].PutValue(null);   // empty cell
-            sheet.Cells["E1"].PutValue(50);
-
-            // Define the destination cell area for the sparkline (column F, same row)
-            CellArea sparkArea = new CellArea
+            try
             {
-                StartRow = 0,
-                EndRow = 0,
-                StartColumn = 5, // Column F (0‑based index)
-                EndColumn = 5
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a sparkline group; the source range includes empty cells
-            int groupIndex = sheet.SparklineGroups.Add(
-                SparklineType.Line,   // Sparkline type
-                "A1:E1",              // Source data range
-                false,                // Do not plot right‑to‑left
-                sparkArea);           // Destination area
+                // Populate source data with some empty (null) cells
+                // Row 0: 5, null, 3, 8
+                sheet.Cells["A1"].PutValue(5);
+                // B1 left empty to represent null
+                sheet.Cells["C1"].PutValue(3);
+                sheet.Cells["D1"].PutValue(8);
 
-            SparklineGroup group = sheet.SparklineGroups[groupIndex];
+                // Row 1: 2, 7, null, 1
+                sheet.Cells["A2"].PutValue(2);
+                sheet.Cells["B2"].PutValue(7);
+                // C2 left empty
+                sheet.Cells["D2"].PutValue(1);
 
-            // Skip empty cells (do not plot them)
-            group.PlotEmptyCellsType = PlotEmptyCellsType.NotPlotted;
+                // Define the area where sparklines will be placed (two rows, one column)
+                CellArea sparklineArea = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = 1,
+                    StartColumn = 4, // Column E (0‑based index)
+                    EndColumn = 4
+                };
 
-            // Optional visual customizations
-            group.ShowHighPoint = true;
-            group.ShowLowPoint = true;
-            group.HighPointColor.Color = Color.Green;
-            group.LowPointColor.Color = Color.Red;
-            group.LineWeight = 1.0;
+                // Add a sparkline group for line sparklines
+                // Data range includes possible empty cells, e.g., "A1:D2"
+                int groupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Line,
+                    "A1:D2",
+                    false,               // Do not plot right‑to‑left
+                    sparklineArea);
 
-            // Save the workbook
-            string outputPath = "SparklineWithNulls.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved as {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                SparklineGroup group = sheet.SparklineGroups[groupIndex];
+
+                // Set how empty cells are plotted.
+                // NotPlotted corresponds to leaving a gap (same as the former PlotEmptyCellsType.Gap)
+                group.PlotEmptyCellsType = PlotEmptyCellsType.NotPlotted;
+
+                // Optional visual customizations
+                group.ShowHighPoint = true;
+                group.ShowLowPoint = true;
+                group.HighPointColor.Color = Color.Green;
+                group.LowPointColor.Color = Color.Red;
+                group.LineWeight = 1.0;
+
+                // Save the workbook
+                string outputPath = "SparklineWithNullsHandled.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating sparklines:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

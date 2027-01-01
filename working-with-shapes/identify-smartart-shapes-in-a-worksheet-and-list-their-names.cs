@@ -1,48 +1,55 @@
-// Title: How to list SmartArt shape names in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get names of SmartArt objects in a worksheet | list all SmartArt diagrams from an Excel file using Aspose.Cells | iterate worksheet shapes and filter SmartArt in .NET | retrieve SmartArt shape collection from a workbook with Aspose.Cells | display SmartArt diagram names from the first worksheet using C#
-// Tags: Aspose.Cells enumerate SmartArt shapes | C# list SmartArt names Excel | worksheet.Shapes iteration Aspose.Cells | filter SmartArt objects .NET | retrieve SmartArt diagram names
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an existing Excel file, accesses the first worksheet, iterates through its Shapes collection, and prints the Name property of each shape, allowing you to identify and list SmartArt objects present in the sheet.
-    class Program
+    static void Main()
     {
-        static void Main()
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            const string inputFile = "input.xlsx";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through each worksheet in the workbook
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputFile))
+                Console.WriteLine($"Worksheet: {sheet.Name}");
+
+                // Iterate through all shapes on the worksheet
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
-                }
-
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputFile);
-
-                // Access the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Iterate through all shapes in the worksheet
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    // Print the name of each shape (original intent was SmartArt)
-                    Console.WriteLine(shape.Name);
+                    try
+                    {
+                        // Check if the shape is a SmartArt object (using IsSmartArt property)
+                        if (shape.IsSmartArt)
+                        {
+                            // Output the name of the SmartArt shape
+                            Console.WriteLine($"SmartArt Name: {shape.Name}");
+                        }
+                    }
+                    catch (Exception shapeEx)
+                    {
+                        // Handle any unexpected errors while processing a shape
+                        Console.WriteLine($"Error processing shape \"{shape.Name}\": {shapeEx.Message}");
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            // Catch any unexpected errors during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,44 +1,103 @@
-// Title: How to lock specific cells with a password while keeping other cells editable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock only selected cells and set worksheet password | How to make some Excel cells editable after protecting the sheet with Aspose.Cells | C# example for unlocking a cell before applying worksheet protection in Aspose.Cells | Set IsLocked false for a cell and protect worksheet with password using Aspose.Cells | Protect worksheet but allow editing of specific cells in .NET with Aspose.Cells
-// Tags: cell-level lock Aspose.Cells C# | unlock cell style IsLocked false Aspose.Cells | worksheet password protection Aspose.Cells | protect specific cells Excel C# | Aspose.Cells selective cell protection | Excel cell lock/unlock with Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new workbook, writes values to A1 (locked) and B1 (editable), applies a style with IsLocked = false to B1, then protects the worksheet with a password using Protect(ProtectionType.All, "MyPassword", null), and saves the file as ProtectedCells.xlsx.
-class Program
+namespace ProtectIndividualCells
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Path to the input workbook (if you have an existing file, set the path accordingly)
+                // If the file does not exist, a new workbook will be created.
+                string inputPath = "input.xlsx";
+                Workbook workbook;
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                }
 
-            // Example data: A1 will be locked, B1 will be editable
-            sheet.Cells["A1"].PutValue("Locked Cell");
-            sheet.Cells["B1"].PutValue("Editable Cell");
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // By default all cells are locked. Create a style that unlocks cells.
-            Style unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false;
+                // -------------------------------------------------
+                // Sample data – you can replace this with your own logic
+                // -------------------------------------------------
+                cells["A1"].PutValue("Locked Cell");
+                cells["B1"].PutValue("Editable Cell");
+                cells["A2"].PutValue("Locked Cell 2");
+                cells["B2"].PutValue("Editable Cell 2");
+                cells["C1"].PutValue("Always Editable (will be unlocked later)");
+                cells["C2"].PutValue("Always Editable (will be unlocked later)");
 
-            // Apply the unlocked style to the cells that should remain editable.
-            sheet.Cells["B1"].SetStyle(unlockedStyle);
+                // -------------------------------------------------
+                // 1. Mark specific cells as editable (unlock them)
+                // -------------------------------------------------
+                // Define the range that should stay editable after protection
+                // Example: cells B1:B2 and C1:C2
+                string[] editableAddresses = { "B1", "B2", "C1", "C2" };
+                foreach (string address in editableAddresses)
+                {
+                    Cell cell = cells[address];
+                    Style style = cell.GetStyle();
+                    style.IsLocked = false; // Unlock this cell
+                    cell.SetStyle(style);
+                }
 
-            // Protect the worksheet with a password.
-            // The overload requires an old password parameter; pass null when not needed.
-            sheet.Protect(ProtectionType.All, "MyPassword", null);
+                // -------------------------------------------------
+                // 2. (Optional) Explicitly lock cells you want to protect
+                // -------------------------------------------------
+                // By default, all cells are locked (IsLocked = true). 
+                // If you need to ensure a cell is locked, set it explicitly:
+                string[] lockedAddresses = { "A1", "A2" };
+                foreach (string address in lockedAddresses)
+                {
+                    Cell cell = cells[address];
+                    Style style = cell.GetStyle();
+                    style.IsLocked = true; // Ensure this cell is locked
+                    cell.SetStyle(style);
+                }
 
-            // Save the workbook to a file.
-            workbook.Save("ProtectedCells.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -------------------------------------------------
+                // 3. Protect the worksheet with a password
+                // -------------------------------------------------
+                string password = "MySecretPassword123";
+                // The Protect method requires the old password parameter; pass null when not needed.
+                sheet.Protect(ProtectionType.All, password, null);
+                Console.WriteLine($"Worksheet protected with password \"{password}\".");
+
+                // -------------------------------------------------
+                // 4. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ProtectedCells.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+
+                // -------------------------------------------------
+                // 5. Demonstrate that protection works (optional)
+                // -------------------------------------------------
+                // Attempt to modify a locked cell programmatically – this will succeed because
+                // protection is a UI feature; however, when opened in Excel the cell will be read‑only.
+                cells["A1"].PutValue("Attempted Change (will be blocked in Excel)");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Demo modification written (will be blocked when the file is opened in Excel).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

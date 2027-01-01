@@ -1,112 +1,95 @@
-// Title: Create, save, and reload a macro‑enabled XLSM workbook with VBA code using Aspose.Cells for .NET
-// Common Searches: how to add a VBA module to a new workbook and save it as .xlsm with Aspose.Cells in C# | Aspose.Cells .NET example for persisting VBA macros after saving an XLSM file | C# code to verify that a VBA macro remains in a workbook after reopening with Aspose.Cells | saving and loading macro‑enabled Excel files using Aspose.Cells VbaProject API | assign VBA code to a procedural module and check persistence in Aspose.Cells
-// Tags: add VBA module Aspose.Cells C# | save macro-enabled XLSM workbook Aspose.Cells | reload workbook verify VBA persistence Aspose.Cells | VbaProject module handling Aspose.Cells .NET | assign VBA code to procedural module Aspose.Cells
+// Title: Save a macro‑enabled XLSM workbook with VBA code and confirm macro persistence after reload using Aspose.Cells for .NET
+// Common Searches: how to add a VBA module to an XLSM workbook and save it with Aspose.Cells in C# | verify that a VBA macro remains after saving and reopening a macro‑enabled file using Aspose.Cells | Aspose.Cells C# example for creating a temporary XLSM to initialize a VbaProject | check VBA module code persistence after reloading a workbook saved with Aspose.Cells | programmatically assign and persist macros in a macro‑enabled workbook with Aspose.Cells
+// Tags: assign VBA code to macro-enabled workbook with Aspose.Cells | save workbook as XLSM macro file in C# | create VbaProject by temporary XLSM save Aspose.Cells | check macro module existence after reload Aspose.Cells | Aspose.Cells VBA persistence validation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsMacroPersistenceDemo
+namespace AsposeCellsMacroDemo
 {
-    // The sample creates a new Workbook, adds a procedural VBA module named "DemoModule" with a simple Sub, saves the file as a macro‑enabled XLSM using Aspose.Cells, then reloads the file, accesses its VbaProject, locates the module by name, and compares the persisted code with the original to confirm that the macro was saved and restored correctly.
+    // The example creates a new Workbook, forces a VbaProject by temporarily saving and reloading as XLSM, adds a VBA class module named 'TestModule' containing a simple HelloWorld macro, saves the workbook as a macro‑enabled XLSM file, reopens it, and verifies that the module and its code are still present, confirming that macro assignments persist across saves.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define file paths (use the system temporary folder to avoid permission issues)
-            string tempFolder = Path.GetTempPath();
-            string macroWorkbookPath = Path.Combine(tempFolder, "MacroDemoWorkbook.xlsm");
-
-            // The VBA code we will assign to a module
-            const string vbaCode = 
-@"Sub ShowMessage()
-    MsgBox ""Hello from Aspose.Cells VBA!""
-End Sub";
-
             try
             {
+                // Define paths
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MacroWorkbook.xlsm");
+                string tempPath = Path.Combine(Path.GetTempPath(), "temp_macro.xlsm");
+
                 // -------------------------------------------------
-                // 1. Create a new workbook and add a VBA module
+                // 1. Create a new workbook (initially non‑macro)
                 // -------------------------------------------------
                 Workbook workbook = new Workbook();
 
-                // Ensure the workbook has a VBA project (saving as macro-enabled will create it if missing)
-                // Adding a module will also create a project automatically.
-                VbaProject vbaProject = workbook.VbaProject;
-
-                // Add a standard procedural module named "DemoModule"
-                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Procedural, "DemoModule");
-                VbaModule vbaModule = vbaProject.Modules[moduleIndex];
-
-                // Assign the VBA code to the module
-                vbaModule.Codes = vbaCode;
-
-                // Save the workbook as a macro‑enabled file (Xlsm)
-                workbook.Save(macroWorkbookPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Workbook saved with macro at: {macroWorkbookPath}");
-
                 // -------------------------------------------------
-                // 2. Reopen the saved workbook and verify macro persistence
+                // 2. Ensure the workbook has a VBA project.
+                //    Aspose.Cells creates a VBA project only for
+                //    macro‑enabled files (XLSM). Save a temporary
+                //    XLSM and reload it to obtain a VbaProject.
                 // -------------------------------------------------
-                Workbook reopenedWorkbook = new Workbook(macroWorkbookPath);
-
-                // Access the VBA project of the reopened workbook
-                VbaProject reopenedVbaProject = reopenedWorkbook.VbaProject;
-
-                // Verify that at least one module exists
-                if (reopenedVbaProject == null || reopenedVbaProject.Modules.Count == 0)
+                if (workbook.VbaProject == null)
                 {
-                    Console.WriteLine("ERROR: No VBA project or modules were found after reopening the workbook.");
-                    return;
+                    workbook.Save(tempPath, SaveFormat.Xlsm);
+                    workbook = new Workbook(tempPath);
+                    // Clean up the temporary file
+                    File.Delete(tempPath);
                 }
 
-                // Retrieve the module we added earlier (by name)
-                VbaModule reopenedModule = null;
-                foreach (VbaModule mod in reopenedVbaProject.Modules)
+                // -------------------------------------------------
+                // 3. Add a VBA module and assign macro code
+                // -------------------------------------------------
+                VbaProject vbaProject = workbook.VbaProject;
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "TestModule");
+                VbaModule vbaModule = vbaProject.Modules[moduleIndex];
+                vbaModule.Codes =
+                    "Sub HelloWorld()\r\n" +
+                    "    MsgBox \"Hello from VBA!\"\r\n" +
+                    "End Sub";
+
+                // -------------------------------------------------
+                // 4. Save the workbook as a macro‑enabled file
+                // -------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved with macro at: {outputPath}");
+
+                // -------------------------------------------------
+                // 5. Reopen the saved workbook
+                // -------------------------------------------------
+                Workbook reloadedWorkbook = new Workbook(outputPath);
+                VbaProject reloadedVba = reloadedWorkbook.VbaProject;
+
+                // -------------------------------------------------
+                // 6. Verify that the macro persists
+                // -------------------------------------------------
+                bool macroFound = false;
+                if (reloadedVba != null && reloadedVba.Modules.Count > 0)
                 {
-                    if (mod.Name.Equals("DemoModule", StringComparison.OrdinalIgnoreCase))
+                    foreach (VbaModule mod in reloadedVba.Modules)
                     {
-                        reopenedModule = mod;
-                        break;
+                        if (mod.Name.Equals("TestModule", StringComparison.OrdinalIgnoreCase) &&
+                            mod.Codes.Contains("HelloWorld"))
+                        {
+                            macroFound = true;
+                            Console.WriteLine($"Macro module '{mod.Name}' successfully persisted.");
+                            Console.WriteLine("Macro code:");
+                            Console.WriteLine(mod.Codes);
+                            break;
+                        }
                     }
                 }
 
-                if (reopenedModule == null)
-                {
-                    Console.WriteLine("ERROR: The expected VBA module 'DemoModule' was not found after reopening.");
-                    return;
-                }
-
-                // Compare the code content
-                bool codeMatches = string.Equals(reopenedModule.Codes, vbaCode, StringComparison.Ordinal);
-                Console.WriteLine($"Module name: {reopenedModule.Name}");
-                Console.WriteLine($"Module type: {reopenedModule.Type}");
-                Console.WriteLine($"Macro code persisted: {(codeMatches ? "YES" : "NO")}");
-
-                if (!codeMatches)
-                {
-                    Console.WriteLine("Original code:");
-                    Console.WriteLine(vbaCode);
-                    Console.WriteLine("Persisted code:");
-                    Console.WriteLine(reopenedModule.Codes);
-                }
-                else
-                {
-                    Console.WriteLine("The VBA macro was successfully saved and restored.");
-                }
+                Console.WriteLine(macroFound
+                    ? "Verification succeeded: macro assignments persist after reload."
+                    : "Verification failed: macro not found after reload.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An exception occurred:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                // Optional cleanup: delete the temporary file
-                // Uncomment the following line if you want to remove the file after the demo
-                // File.Delete(macroWorkbookPath);
             }
         }
     }

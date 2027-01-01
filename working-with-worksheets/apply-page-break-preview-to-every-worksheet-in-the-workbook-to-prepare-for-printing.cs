@@ -1,25 +1,42 @@
-// Title: Apply Page Break Preview view to all worksheets in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set page break preview for every worksheet in a workbook | How to change worksheet view to PageBreakPreview before saving with Aspose.Cells .NET | Batch update view type to PageBreakPreview for all sheets using Aspose.Cells API | Prepare Excel file for printing by enabling Page Break Preview on all worksheets in C# | Set ViewType.PageBreakPreview for each worksheet in Aspose.Cells
-// Tags: Aspose.Cells set worksheet viewtype | page break preview view Aspose.Cells | apply viewtype to all worksheets .NET | prepare Excel workbook for printing Aspose | batch worksheet view update Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook, iterates through every worksheet, sets each sheet's ViewType to PageBreakPreview, and saves the file, enabling a print‑ready layout across the entire workbook.
-class Program
+namespace AsposeCellsPageBreakPreview
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Set each worksheet to Page Break Preview view
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            sheet.ViewType = ViewType.PageBreakPreview;
-        }
+            // Expect two arguments: input workbook path and output workbook path
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsPageBreakPreview <input-file> <output-file>");
+                return;
+            }
 
-        // Save the workbook with the updated view settings
-        workbook.Save("output.xlsx");
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Apply Page Break Preview to every worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.IsPageBreakPreview = true;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with Page Break Preview applied to all worksheets: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

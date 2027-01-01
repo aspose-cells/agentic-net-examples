@@ -1,77 +1,127 @@
-// Title: Create a grouped sales report with region subtotals using Aspose.Cells smart markers in C#
-// Common Searches: how to use Aspose.Cells WorkbookDesigner to group rows by region and add subtotal rows in C# | C# smart markers example for aggregating sales data and inserting subtotals in Excel | Aspose.Cells generate Excel report with grouped data and subtotals using smart markers | group sales data by region with subtotal rows using Aspose.Cells smart markers C# | process DataSet with smart markers to create grouped Excel report in .NET
-// Tags: WorkbookDesigner grouping smart markers | smart markers subtotal rows C# | region based sales aggregation Aspose.Cells | DataSet smart marker processing .NET | Excel report generation with grouped data Aspose.Cells
+// Title: Create a regional sales report with Aspose.Cells smart markers and add subtotal rows in C#
+// Common Searches: Aspose.Cells C# group smart marker rows by region and calculate subtotals | How to insert subtotal rows after processing smart markers with WorkbookDesigner | C# example of sorting a DataTable and using smart markers to generate an Excel report | Add formatted subtotal rows per group in an Aspose.Cells worksheet | Generate sales report with region subtotals using Aspose.Cells smart markers
+// Tags: smart markers grouping with subtotal rows | WorkbookDesigner data source sorting | insert rows programmatically Aspose.Cells | apply style to subtotal rows Excel | regional sales aggregation Aspose.Cells
 
 using System;
 using System.Data;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerExample
+// The sample builds a DataTable of sales data, sorts it by region, and creates an Excel workbook using smart markers (&=SalesData.Region, &=SalesData.Sales). After WorkbookDesigner processes the markers, the code walks through the filled rows, inserts a subtotal row whenever the region changes (and after the final region), writes the region name with "Subtotal" and the summed sales amount, applies a bold green background style to each subtotal row, formats the header row, and saves the workbook as GroupedSalesReport.xlsx.
+class Program
 {
-    // The example loads a template workbook, builds a DataTable with Region and Sales columns, adds it to a DataSet, assigns the DataSet to a WorkbookDesigner, processes smart markers that contain grouping and subtotal directives, and saves the resulting Excel file with sales data grouped by region and subtotal rows.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Path to the template workbook
-                const string templatePath = "Template.xlsx";
+            // 1. Prepare sample sales data
+            DataTable salesTable = new DataTable("SalesData");
+            salesTable.Columns.Add("Region", typeof(string));
+            salesTable.Columns.Add("Sales", typeof(double));
 
-                // Verify that the template file exists to avoid FileNotFoundException
-                if (!File.Exists(templatePath))
+            salesTable.Rows.Add("North", 100.0);
+            salesTable.Rows.Add("North", 150.0);
+            salesTable.Rows.Add("South", 200.0);
+            salesTable.Rows.Add("South", 120.0);
+            salesTable.Rows.Add("East", 80.0);
+            salesTable.Rows.Add("East", 70.0);
+            salesTable.Rows.Add("West", 130.0);
+            salesTable.Rows.Add("West", 90.0);
+
+            // Sort data by Region to make grouping easier
+            DataView view = new DataView(salesTable) { Sort = "Region ASC" };
+            DataTable sortedTable = view.ToTable();
+
+            // 2. Create a workbook template with smart markers
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Header row
+            cells["A1"].PutValue("Region");
+            cells["B1"].PutValue("Sales");
+
+            // Data rows with smart markers
+            cells["A2"].PutValue("&=SalesData.Region");
+            cells["B2"].PutValue("&=SalesData.Sales");
+
+            // 3. Process smart markers using WorkbookDesigner
+            WorkbookDesigner designer = new WorkbookDesigner
+            {
+                Workbook = workbook
+            };
+            designer.SetDataSource("SalesData", sortedTable);
+            designer.Process();
+
+            // 4. Insert subtotal rows per region
+            int startDataRow = 1; // zero‑based index (row 2 in Excel)
+            int totalRows = sortedTable.Rows.Count;
+            int currentRow = startDataRow;
+            string currentRegion = null;
+            double regionSum = 0.0;
+
+            while (currentRow < startDataRow + totalRows)
+            {
+                string region = cells[currentRow, 0].StringValue;
+                double sales = cells[currentRow, 1].DoubleValue;
+
+                if (currentRegion == null)
                 {
-                    Console.WriteLine($"Error: Template file '{templatePath}' was not found.");
-                    return;
+                    currentRegion = region;
                 }
 
-                // Load the workbook that contains the smart marker template
-                Workbook workbook = new Workbook(templatePath);
-
-                // Prepare the sales data
-                DataTable salesTable = new DataTable("Sales");
-                salesTable.Columns.Add("Region", typeof(string));
-                salesTable.Columns.Add("Sales", typeof(double));
-
-                // Sample data – in a real scenario this could come from a database or other source
-                salesTable.Rows.Add("North", 1200.00);
-                salesTable.Rows.Add("North", 800.00);
-                salesTable.Rows.Add("South", 1500.00);
-                salesTable.Rows.Add("South", 700.00);
-                salesTable.Rows.Add("East", 900.00);
-                salesTable.Rows.Add("West", 1100.00);
-
-                // Put the DataTable into a DataSet (required by the smart marker processor)
-                DataSet dataSet = new DataSet();
-                dataSet.Tables.Add(salesTable);
-
-                // Process the smart markers using WorkbookDesigner (compatible with all Aspose.Cells versions)
-                WorkbookDesigner designer = new WorkbookDesigner
+                if (region != currentRegion)
                 {
-                    Workbook = workbook
-                };
-                designer.SetDataSource(dataSet);
-                designer.Process();
+                    // Insert subtotal row before the new region starts
+                    cells.InsertRows(currentRow, 1);
+                    cells[currentRow, 0].PutValue($"{currentRegion} Subtotal");
+                    cells[currentRow, 1].PutValue(regionSum);
+                    ApplySubtotalStyle(workbook, currentRow);
 
-                // Save the resulting workbook with grouped data and subtotal rows
-                const string resultPath = "Result.xlsx";
-
-                // Ensure the directory for the result file exists
-                string resultDir = Path.GetDirectoryName(Path.GetFullPath(resultPath));
-                if (!Directory.Exists(resultDir))
-                {
-                    Directory.CreateDirectory(resultDir);
+                    // Adjust counters
+                    currentRow++;          // move past the inserted subtotal row
+                    totalRows++;           // total rows increased by one
+                    currentRegion = region;
+                    regionSum = 0.0;
                 }
 
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook processed successfully and saved as '{resultPath}'.");
+                regionSum += sales;
+                currentRow++;
             }
-            catch (Exception ex)
-            {
-                // Catch any unexpected exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Insert subtotal for the last region
+            cells.InsertRows(currentRow, 1);
+            cells[currentRow, 0].PutValue($"{currentRegion} Subtotal");
+            cells[currentRow, 1].PutValue(regionSum);
+            ApplySubtotalStyle(workbook, currentRow);
+
+            // 5. Apply header style
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightYellow;
+            headerStyle.Pattern = BackgroundType.Solid;
+            cells.CreateRange("A1:B1").SetStyle(headerStyle);
+
+            // 6. Save the result
+            string outputPath = "GroupedSalesReport.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
+    }
+
+    // Helper to apply a simple style to subtotal rows
+    private static void ApplySubtotalStyle(Workbook workbook, int rowIndex)
+    {
+        Style subtotalStyle = workbook.CreateStyle();
+        subtotalStyle.Font.IsBold = true;
+        subtotalStyle.ForegroundColor = Color.LightGreen;
+        subtotalStyle.Pattern = BackgroundType.Solid;
+        workbook.Worksheets[0].Cells.CreateRange(rowIndex, 0, 1, 2).SetStyle(subtotalStyle);
     }
 }

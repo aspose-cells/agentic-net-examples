@@ -1,72 +1,80 @@
-// Title: Remove asterisk (*) characters from every cell in a named range with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace asterisk in all cells of a named range | How to delete * characters from an Excel named range using Aspose.Cells | Iterate through GetRangeByName and remove specific symbols in C# | Aspose.Cells example to clean string values in a named range | Save workbook after modifying cells in a named range with Aspose.Cells
-// Tags: replace asterisk in named range Aspose.Cells | Aspose.Cells GetRangeByName string cleanup | iterate over cells in Excel named range C# | remove specific character from Excel cells Aspose.Cells | save modified workbook Aspose.Cells .NET
+// Title: How to remove asterisk (*) characters from all cells in a specific named range using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete asterisk characters from a named range in an Excel file with Aspose.Cells | replace * symbol in cells of a named range using Aspose.Cells .NET library | remove specific characters from string cells within a named range in C# | Aspose.Cells iterate through named range and modify cell values | how to clean up special characters in Excel named ranges programmatically
+// Tags: replace asterisk in named range Aspose.Cells | remove specific character from Excel cells C# | named range cell iteration Aspose.Cells | string value modification in workbook cells C# | Aspose.Cells named range manipulation
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace ReplaceAsteriskInNamedRange
 {
-    // The example loads an Excel workbook, obtains a named range called "MyRange" via GetRangeByName, iterates through each cell, removes any asterisk (*) characters from string values, and saves the updated workbook to a new file.
-    class ReplaceAsteriskInNamedRange
+    // The example loads an Excel workbook, accesses a named range, iterates over each cell in that range, and removes any asterisk (*) characters from string cells before saving the updated workbook.
+    class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string rangeName = "MyRange";
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // The name of the named range that should be processed.
+            string namedRangeName = "MyRange";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" was not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Retrieve the named range definition (case‑insensitive).
+                Name namedRange = workbook.Worksheets.Names[namedRangeName];
+                if (namedRange == null)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    Console.WriteLine($"Named range \"{namedRangeName}\" was not found in the workbook.");
                     return;
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Get the actual cell range that the name refers to.
+                // Use fully qualified type to avoid ambiguity with System.Range.
+                Aspose.Cells.Range range = namedRange.GetRange();
 
-                // Retrieve the named range using the correct API
-                AsposeRange? namedRange = workbook.Worksheets.GetRangeByName(rangeName);
-
-                if (namedRange != null)
+                // Iterate through each cell in the range.
+                for (int row = 0; row < range.RowCount; row++)
                 {
-                    // Iterate through each cell in the named range
-                    foreach (Cell cell in namedRange)
+                    for (int col = 0; col < range.ColumnCount; col++)
                     {
-                        // Process only string cells
-                        if (cell.Type == CellValueType.IsString && cell.Value != null)
+                        // Access the cell via the Range indexer.
+                        Cell cell = range[row, col];
+
+                        // Process only string cells.
+                        if (cell.Type == CellValueType.IsString)
                         {
                             string original = cell.StringValue;
-                            string replaced = original.Replace("*", string.Empty);
-                            cell.PutValue(replaced);
+                            if (!string.IsNullOrEmpty(original) && original.Contains("*"))
+                            {
+                                string replaced = original.Replace("*", string.Empty);
+                                cell.PutValue(replaced);
+                            }
                         }
                     }
-
-                    // Ensure the output directory exists
-                    string outputDir = Path.GetDirectoryName(outputPath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-
-                    // Save the modified workbook
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to {outputPath}");
                 }
-                else
-                {
-                    Console.WriteLine($"Named range '{rangeName}' was not found in the workbook.");
-                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"All asterisk characters have been removed from named range \"{namedRangeName}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

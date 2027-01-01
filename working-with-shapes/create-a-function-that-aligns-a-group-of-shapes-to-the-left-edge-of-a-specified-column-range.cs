@@ -1,95 +1,99 @@
-// Title: C# method to align a group of worksheet shapes to the left edge of a specific column using Aspose.Cells
-// Common Searches: how to move several shapes to the same column in Aspose.Cells C# | Aspose.Cells set shape UpperLeftColumn without changing size | align shapes to column index programmatically in .NET workbook | batch update shape positions in Excel worksheet using Aspose.Cells | C# code to align shapes to left edge of column range in Aspose.Cells
-// Tags: shape UpperLeftColumn alignment Aspose.Cells | batch shape positioning worksheet C# | preserve shape dimensions while moving Aspose.Cells | missing shape handling worksheet Aspose.Cells | column-based shape alignment Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeAlignmentDemo
+namespace AlignShapesDemo
 {
-    // The AlignShapesToLeftColumn method receives a Workbook, worksheet name, start column index, and a list of shape names, then repositions each existing shape so its UpperLeftColumn matches the specified column while retaining its original lower‑right corner, handling null arguments, missing worksheets, and absent shapes without interrupting the process.
-    public class ShapeAlignmentHelper
-    {
-        // Aligns the left edge of the specified shapes to the left edge of the start column in the given worksheet.
-        public static void AlignShapesToLeftColumn(Workbook workbook, string sheetName, int startColumn, List<string> shapeNames)
-        {
-            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
-            if (string.IsNullOrEmpty(sheetName)) throw new ArgumentException("Sheet name cannot be null or empty.", nameof(sheetName));
-            if (shapeNames == null) throw new ArgumentNullException(nameof(shapeNames));
-
-            try
-            {
-                // Get the worksheet safely; indexer returns null if not found.
-                Worksheet sheet = workbook.Worksheets[sheetName];
-                if (sheet == null)
-                {
-                    Console.Error.WriteLine($"Worksheet \"{sheetName}\" not found.");
-                    return;
-                }
-
-                foreach (string shapeName in shapeNames)
-                {
-                    if (string.IsNullOrEmpty(shapeName))
-                        continue;
-
-                    Shape shape = sheet.Shapes[shapeName];
-                    if (shape == null)
-                    {
-                        // Shape not found; continue with next.
-                        continue;
-                    }
-
-                    // Preserve the shape's lower‑right corner to keep its size unchanged.
-                    int lowerRightRow = shape.LowerRightRow;
-                    int lowerRightColumn = shape.LowerRightColumn;
-
-                    // Move the shape so its upper‑left column aligns with startColumn.
-                    shape.UpperLeftColumn = startColumn;
-                    shape.LowerRightRow = lowerRightRow;
-                    shape.LowerRightColumn = lowerRightColumn;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error aligning shapes: {ex.Message}");
-            }
-        }
-    }
-
     class Program
     {
-        static void Main()
+        /// <summary>
+        /// Aligns all shapes on the specified worksheet to the left edge of a column range.
+        /// The left edge is taken from the first column of the range.
+        /// </summary>
+        /// <param name="worksheet">The worksheet containing the shapes.</param>
+        /// <param name="startColumn">Zero‑based index of the first column in the range.</param>
+        /// <param name="totalColumns">Number of columns in the range (unused for left alignment, but kept for API symmetry).</param>
+        static void AlignShapesToColumnLeft(Worksheet worksheet, int startColumn, int totalColumns)
         {
+            if (worksheet == null)
+                throw new ArgumentNullException(nameof(worksheet));
+
+            // Validate column indexes
+            if (startColumn < 0 || startColumn >= worksheet.Cells.MaxColumn + 1)
+                throw new ArgumentOutOfRangeException(nameof(startColumn), "Start column is out of worksheet bounds.");
+
+            // Calculate the pixel position of the left edge of the start column
+            int leftPixel = 0;
+            for (int col = 0; col < startColumn; col++)
+            {
+                leftPixel += worksheet.Cells.GetColumnWidthPixel(col);
+            }
+
+            // Align each shape's left position while preserving its top position
+            foreach (Shape shape in worksheet.Shapes)
+            {
+                shape.Left = leftPixel;
+            }
+
+            Console.WriteLine($"Aligned {worksheet.Shapes.Count} shape(s) to the left edge of column index {startColumn} (pixel position {leftPixel}).");
+        }
+
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output_aligned.xlsx";
+
+            // Column range to align to (example: columns B to D => startColumn = 1, totalColumns = 3)
+            int startColumn = 1;   // B (zero‑based)
+            int totalColumns = 3;  // B, C, D
+
             try
             {
-                string inputPath = "input.xlsx";
                 Workbook workbook;
 
-                // Load existing workbook if present; otherwise create a new one.
+                // Load existing workbook if it exists; otherwise create a new one.
                 if (File.Exists(inputPath))
                 {
                     workbook = new Workbook(inputPath);
                 }
                 else
                 {
-                    workbook = new Workbook(); // New workbook with a default worksheet.
+                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
+                    workbook = new Workbook();
                 }
 
-                // Example: align shapes named "Shape 1" and "Shape 2" on "Sheet1" to column index 2 (C).
-                var shapeNames = new List<string> { "Shape 1", "Shape 2" };
-                ShapeAlignmentHelper.AlignShapesToLeftColumn(workbook, "Sheet1", 2, shapeNames);
+                Worksheet worksheet = workbook.Worksheets[0]; // Work with the first worksheet
+
+                // Ensure there is at least one shape; otherwise, add sample shapes.
+                if (worksheet.Shapes.Count == 0)
+                {
+                    Console.WriteLine("No shapes found on the worksheet. Adding sample shapes for demonstration.");
+
+                    // Rectangle shape
+                    Shape rect = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 0, 5, 0, 100, 50);
+                    rect.Placement = PlacementType.FreeFloating;
+                    rect.Text = "Sample Rectangle";
+
+                    // Oval shape (use Oval enum value)
+                    Shape oval = worksheet.Shapes.AddShape(MsoDrawingType.Oval, 10, 2, 10, 2, 80, 40);
+                    oval.Placement = PlacementType.FreeFloating;
+                    oval.Text = "Sample Oval";
+                }
+
+                // Align all shapes to the left edge of the specified column range.
+                AlignShapesToColumnLeft(worksheet, startColumn, totalColumns);
 
                 // Save the modified workbook.
-                string outputPath = "output.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

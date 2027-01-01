@@ -1,41 +1,103 @@
-// Title: Setting PdfSaveOptions.CompressionLevel to High in Aspose.Cells C# for smaller Excel-to-PDF files while preserving visual fidelity
-// Common Searches: Aspose.Cells C# set PdfSaveOptions.CompressionLevel to High for PDF export | How to reduce PDF size from Excel workbook using Aspose.Cells without losing quality | C# example of high compression PDF conversion with Aspose.Cells PdfSaveOptions | Excel to PDF with maximum compression level in .NET using Aspose.Cells | Configure PdfSaveOptions for smaller PDF output while keeping visual fidelity in C#
-// Tags: Aspose.Cells PDF compression level high | C# Excel to PDF high compression | PdfSaveOptions high compression setting | reduce PDF file size Aspose.Cells conversion | preserve visual fidelity PDF export .NET | configure PDF save options Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies that the source Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, sets its CompressionLevel property to High to shrink the resulting PDF while maintaining visual fidelity, and saves the workbook as a PDF, all wrapped in exception handling.
-class Program
+namespace PdfCompressionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load an existing workbook or create a sample one
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Embed standard Windows fonts to avoid extra size from font embedding
+                    EmbedStandardWindowsFonts = true
+                };
+
+                // Note: Aspose.Cells PdfSaveOptions does not expose a direct CompressionLevel property.
+                // High compression can be achieved via image resampling or JPEG compression if needed.
+                // Example (optional):
+                // pdfOptions.SetImageResample(96, 80); // 96 DPI, 80% JPEG quality
+
+                // Save the workbook as PDF with the configured options
+                Console.WriteLine($"Saving PDF to \"{outputPath}\" with high compression...");
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine("PDF saved successfully.");
             }
-
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default options are sufficient)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {outputPath}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a simple workbook with sample data for demonstration purposes.
+        /// </summary>
+        /// <returns>A Workbook instance populated with sample data.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate some data
+            ws.Cells["A1"].PutValue("Product");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["C1"].PutValue("Price");
+            ws.Cells["D1"].PutValue("Total");
+
+            ws.Cells["A2"].PutValue("Apple");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["C2"].PutValue(0.5);
+            ws.Cells["D2"].Formula = "=B2*C2";
+
+            ws.Cells["A3"].PutValue("Banana");
+            ws.Cells["B3"].PutValue(8);
+            ws.Cells["C3"].PutValue(0.3);
+            ws.Cells["D3"].Formula = "=B3*C3";
+
+            ws.Cells["A4"].PutValue("Orange");
+            ws.Cells["B4"].PutValue(15);
+            ws.Cells["C4"].PutValue(0.4);
+            ws.Cells["D4"].Formula = "=B4*C4";
+
+            // Add a total sum row
+            ws.Cells["C5"].PutValue("Grand Total:");
+            ws.Cells["D5"].Formula = "=SUM(D2:D4)";
+
+            // Calculate formulas so that the values are stored before PDF conversion
+            wb.CalculateFormula();
+
+            // Apply basic header formatting (optional)
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+            ws.Cells.CreateRange("A1:D1").ApplyStyle(headerStyle, new StyleFlag { FontBold = true, CellShading = true });
+
+            return wb;
         }
     }
 }

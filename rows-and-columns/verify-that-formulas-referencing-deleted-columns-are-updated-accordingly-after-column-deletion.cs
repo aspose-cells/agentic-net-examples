@@ -1,42 +1,91 @@
-// Title: Check that Aspose.Cells for .NET automatically updates SUM formulas when a worksheet column is deleted
-// Common Searches: Aspose.Cells C# update formula range after deleting column B | how to ensure Excel formulas adjust after column removal using Aspose.Cells | C# verify SUM(A1:C1) changes to SUM(A1:B1) after DeleteColumn | recalculate workbook formulas after column deletion Aspose.Cells .NET | detect formula reference changes post column delete in Aspose.Cells
-// Tags: DeleteColumn method formula reference update | Aspose.Cells automatic formula adjustment | SUM range correction after column removal | C# workbook recalculate formulas after column delete | Excel column deletion impact on formulas Aspose.Cells
+// Title: How to keep Excel formulas correct after deleting a column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# delete a column and automatically update formula references | Update Excel formula references after column removal with Aspose.Cells .NET | C# example for recalculating formulas after using Cells.DeleteColumns in Aspose.Cells | How to use Cells.DeleteColumns with updateReferences flag in Aspose.Cells | Verify formula integrity after column deletion in an Aspose.Cells workbook
+// Tags: Aspose.Cells Cells.DeleteColumns updateReferences | C# adjust Excel formulas after column deletion | Aspose.Cells recalculate workbook formulas | Excel column removal formula reference update Aspose.Cells | Aspose.Cells verify formula integrity post deletion
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, fills cells A1‑C1, sets D1 to =SUM(A1:C1), calculates the result, deletes column B with DeleteColumn, recalculates, and confirms that the formula in D1 is automatically changed to =SUM(A1:B1) with the correct new value, then saves the file.
-class Program
+namespace FormulaReferenceAfterColumnDeletion
 {
-    static void Main()
+    // The sample creates a workbook, adds data and formulas that multiply Quantity (column B) by UnitPrice (column C), calculates the results, then deletes column B using Cells.DeleteColumns with the updateReferences flag set to true. After deletion it recalculates the formulas, prints the updated formula strings and values, and saves the workbook before and after the column removal.
+    class Program
     {
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Populate columns A, B, C with sample values
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["B1"].PutValue(20);
-        sheet.Cells["C1"].PutValue(30);
+                // Populate sample data
+                // Column A: Item names
+                // Column B: Quantity
+                // Column C: Unit price
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("UnitPrice");
 
-        // Set a formula in D1 that references the range A1:C1 (includes column B)
-        sheet.Cells["D1"].Formula = "=SUM(A1:C1)";
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);
+                cells["C2"].PutValue(0.5);
 
-        // Calculate formulas before any deletion
-        workbook.CalculateFormula();
-        Console.WriteLine("Before deletion - D1 value: " + sheet.Cells["D1"].Value); // Expected 60
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(5);
+                cells["C3"].PutValue(0.3);
 
-        // Delete column B (zero‑based index 1)
-        sheet.Cells.DeleteColumn(1);
+                // Set formulas that reference the Quantity column (B)
+                cells["D1"].PutValue("Total");
+                cells["D2"].Formula = "=B2*C2";
+                cells["D3"].Formula = "=B3*C3";
 
-        // Recalculate formulas after column deletion
-        workbook.CalculateFormula();
+                // Calculate initial formulas
+                workbook.CalculateFormula();
 
-        // Verify that the formula has been updated automatically
-        Console.WriteLine("After deletion - D1 formula: " + sheet.Cells["D1"].Formula); // Expected "=SUM(A1:B1)"
-        Console.WriteLine("After deletion - D1 value: " + sheet.Cells["D1"].Value);   // Expected 40 (10 + 30)
+                Console.WriteLine("=== BEFORE DELETION ===");
+                PrintCellInfo(cells, "D2");
+                PrintCellInfo(cells, "D3");
 
-        // Save the workbook (optional, just to demonstrate lifecycle usage)
-        workbook.Save("UpdatedFormulas.xlsx");
+                // Save the workbook before deletion (optional)
+                string beforePath = "BeforeDeletion.xlsx";
+                workbook.Save(beforePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved before deletion: {beforePath}");
+
+                // Delete the Quantity column (originally column B, index 1)
+                // The third parameter 'true' updates references in other worksheets
+                cells.DeleteColumns(1, 1, true);
+
+                // Recalculate formulas after column deletion
+                workbook.CalculateFormula();
+
+                Console.WriteLine("\n=== AFTER DELETION ===");
+                // After deletion, the original D column becomes C
+                PrintCellInfo(cells, "C2");
+                PrintCellInfo(cells, "C3");
+
+                // Save the workbook after deletion for verification
+                string afterPath = "AfterDeletion.xlsx";
+                workbook.Save(afterPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved after deletion: {afterPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="cells">The Cells collection.</param>
+        /// <param name="address">A1‑style address of the cell.</param>
+        private static void PrintCellInfo(Cells cells, string address)
+        {
+            Cell cell = cells[address];
+            Console.WriteLine($"Cell {address}:");
+            Console.WriteLine($"  Formula : {cell.Formula}");
+            Console.WriteLine($"  Value   : {cell.Value}");
+        }
     }
 }

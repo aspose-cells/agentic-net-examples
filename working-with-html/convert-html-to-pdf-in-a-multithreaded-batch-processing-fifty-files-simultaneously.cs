@@ -1,70 +1,99 @@
-// Title: Batch convert HTML files to PDF with up to 50 parallel tasks using Aspose.Cells in C#
-// Common Searches: c# Aspose.Cells convert a folder of html files to pdf in parallel | how to use Parallel.ForEach with Aspose.Cells to generate PDFs from html | batch processing 50 html to pdf simultaneously using Aspose.Cells | multithreaded html to pdf conversion example with Aspose.Cells C# | convert multiple html documents to pdf using Aspose.Cells LoadOptions Html
-// Tags: Aspose.Cells HTML to PDF batch processing | Parallel.ForEach PDF export with Aspose.Cells | C# multithreaded conversion of HTML to PDF | LoadOptions Html workbook Aspose.Cells | MaxDegreeOfParallelism 50 for PDF generation
+// Title: Convert a folder of HTML files to PDF in parallel with up to 50 concurrent tasks using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells convert multiple html files to pdf in parallel | how to run 50 simultaneous html to pdf conversions with Aspose.Cells | batch html to pdf conversion using Parallel.ForEach and Aspose.Cells | Aspose.Cells load html workbook and save as pdf with PdfA1b compliance | parallel processing of html files to pdf in .net core using Aspose.Cells | example code for multithreaded html to pdf conversion with Aspose.Cells
+// Tags: Aspose.Cells high-throughput html to pdf | C# parallel task batch conversion | LoadOptions Html format Aspose.Cells | PdfSaveOptions PdfA1b compliance | maxdegreeofparallelism 50 .net tasks | multithreaded conversion using Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample scans a directory for *.html files, then uses Parallel.ForEach with MaxDegreeOfParallelism set to 50 to load each file into an Aspose.Cells Workbook via LoadOptions(LoadFormat.Html) and saves it as a PDF in an output folder, logging successes and any conversion errors.
-class HtmlToPdfBatchProcessor
+namespace HtmlToPdfBatch
 {
-    static void Main()
+    // The program scans a specified input directory for .html and .htm files, then uses Parallel.ForEach with MaxDegreeOfParallelism set to 50 to load each HTML file into an Aspose.Cells Workbook via LoadOptions(LoadFormat.Html) and saves it as a PDF using PdfSaveOptions (PdfA1b compliance, one page per sheet). Converted PDFs are written to a designated output folder, enabling high‑throughput batch conversion of up to fifty files simultaneously.
+    class Program
     {
-        // Folder containing the source HTML files
-        string inputFolder = @"C:\InputHtml";
+        // Adjust these paths as needed
+        private const string InputFolder = @"C:\HtmlInput";
+        private const string OutputFolder = @"C:\PdfOutput";
 
-        // Folder where the resulting PDF files will be saved
-        string outputFolder = @"C:\OutputPdf";
-
-        // Verify that the input directory exists
-        if (!Directory.Exists(inputFolder))
-        {
-            Console.Error.WriteLine($"Input directory not found: {inputFolder}");
-            return;
-        }
-
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Retrieve all HTML files from the input directory
-        string[] htmlFiles = Directory.GetFiles(inputFolder, "*.html");
-
-        if (htmlFiles.Length == 0)
-        {
-            Console.WriteLine("No HTML files found to process.");
-            return;
-        }
-
-        // Configure parallel execution (up to 50 files concurrently)
-        ParallelOptions parallelOptions = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = 50
-        };
-
-        // Process each HTML file concurrently
-        Parallel.ForEach(htmlFiles, parallelOptions, htmlPath =>
+        static void Main(string[] args)
         {
             try
             {
-                // Load the HTML file into an Aspose.Cells Workbook
-                Workbook workbook = new Workbook(htmlPath, new LoadOptions(LoadFormat.Html));
+                // Validate input folder
+                if (!Directory.Exists(InputFolder))
+                {
+                    Console.Error.WriteLine($"Input folder does not exist: {InputFolder}");
+                    return;
+                }
 
-                // Build the output PDF file path
-                string pdfFileName = Path.GetFileNameWithoutExtension(htmlPath) + ".pdf";
-                string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                // Ensure output folder exists
+                Directory.CreateDirectory(OutputFolder);
 
-                // Save the workbook as a PDF document
-                workbook.Save(pdfPath, SaveFormat.Pdf);
+                // Gather all HTML files (including .htm)
+                string[] htmlFiles = Directory.GetFiles(InputFolder, "*.*", SearchOption.TopDirectoryOnly);
+                List<string> filesToProcess = new List<string>();
+                foreach (var file in htmlFiles)
+                {
+                    string ext = Path.GetExtension(file).ToLowerInvariant();
+                    if (ext == ".html" || ext == ".htm")
+                        filesToProcess.Add(file);
+                }
 
-                Console.WriteLine($"Successfully converted: {htmlPath} -> {pdfPath}");
+                if (filesToProcess.Count == 0)
+                {
+                    Console.WriteLine("No HTML files found to process.");
+                    return;
+                }
+
+                Console.WriteLine($"Found {filesToProcess.Count} HTML file(s). Starting conversion with up to 50 parallel tasks...");
+
+                // Set up parallel options
+                ParallelOptions parallelOptions = new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = 50
+                };
+
+                // Process files in parallel
+                Parallel.ForEach(filesToProcess, parallelOptions, htmlPath =>
+                {
+                    try
+                    {
+                        string fileNameWithoutExt = Path.GetFileNameWithoutExtension(htmlPath);
+                        string pdfPath = Path.Combine(OutputFolder, fileNameWithoutExt + ".pdf");
+
+                        // Load HTML into a workbook
+                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                        using (Workbook workbook = new Workbook(htmlPath, loadOptions))
+                        {
+                            // Optional: customize PDF save options
+                            PdfSaveOptions pdfOptions = new PdfSaveOptions
+                            {
+                                // Example customizations (adjust as needed)
+                                Compliance = PdfCompliance.PdfA1b,
+                                OnePagePerSheet = true
+                            };
+
+                            // Save as PDF
+                            workbook.Save(pdfPath, pdfOptions);
+                        }
+
+                        Console.WriteLine($"[SUCCESS] Converted: {Path.GetFileName(htmlPath)} -> {Path.GetFileName(pdfPath)}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"[ERROR] Failed to convert '{Path.GetFileName(htmlPath)}': {ex.Message}");
+                    }
+                });
+
+                Console.WriteLine("Batch conversion completed.");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during conversion
-                Console.Error.WriteLine($"Error converting {htmlPath}: {ex.Message}");
+                Console.Error.WriteLine($"Fatal error: {ex.Message}");
             }
-        });
+        }
     }
 }

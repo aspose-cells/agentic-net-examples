@@ -1,84 +1,78 @@
-// Title: Extract CommandText, CommandType, and ConnectionInfo from DBConnection objects in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells read DBConnection command text from an Excel file | Retrieve DBConnection properties like CommandType and ConnectionInfo with Aspose.Cells .NET | List external data connections and their command details in a workbook using Aspose.Cells | How to get connection string and command of a DBConnection in Aspose.Cells | Inspect DBConnection objects in an Excel workbook programmatically with Aspose.Cells
-// Tags: Aspose.Cells extract DBConnection properties | enumerate external data connections Excel .NET | read DBConnection command text C# | inspect DBConnection command type Aspose.Cells | retrieve connection info from Excel workbook
+// Title: How to read CommandText, CommandType, and ConnectionString from DBConnection objects in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells retrieve DBConnection CommandText from an Excel workbook | list all external DB connections and their properties with Aspose.Cells .NET | get CommandType and ConnectionString of Excel data connections using Aspose.Cells | inspect obsolete ConnectionInfo of DBConnection in Aspose.Cells C# example | programmatically enumerate DBConnection objects in a .xlsx file with Aspose.Cells
+// Tags: Aspose.Cells read DBConnection properties | enumerate external data connections C# | extract CommandText from Excel DBConnection | retrieve ConnectionString Aspose.Cells | inspect CommandType of Excel data connection
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.ExternalConnections;
 
 namespace AsposeCellsDBConnectionInspector
 {
-    // The example loads an Excel workbook with Aspose.Cells, accesses its DataConnections collection, iterates through each ExternalConnection, identifies DBConnection instances, and prints their Name, Command (CommandText), CommandType, ConnectionInfo, and ConnectionString to the console.
+    // The sample loads an Excel workbook with Aspose.Cells, accesses its DataConnections collection, iterates through each ExternalConnection, identifies DBConnection instances, and prints their Name, Command (CommandText), CommandType, obsolete ConnectionInfo, and current ConnectionString to the console.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine the workbook file to open.
-            string workbookPath;
-            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            // Determine the workbook file path
+            string filePath;
+            if (args.Length > 0)
             {
-                workbookPath = args[0];
+                filePath = args[0];
             }
             else
             {
                 Console.Write("Enter the full path to the Excel workbook: ");
-                workbookPath = Console.ReadLine()?.Trim();
+                filePath = Console.ReadLine()?.Trim();
             }
 
-            if (string.IsNullOrEmpty(workbookPath))
+            if (string.IsNullOrEmpty(filePath))
             {
-                Console.WriteLine("No workbook path provided. Exiting.");
+                Console.WriteLine("No file path provided. Exiting.");
                 return;
             }
 
-            if (!System.IO.File.Exists(workbookPath))
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"File not found: {workbookPath}");
+                Console.WriteLine($"File not found: {filePath}");
                 return;
             }
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(workbookPath);
-                Console.WriteLine($"Workbook loaded: {workbookPath}");
-                Console.WriteLine();
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
-                // Access the collection of external data connections.
+                // Access the collection of external connections
                 ExternalConnectionCollection connections = workbook.DataConnections;
 
-                if (connections == null || connections.Count == 0)
-                {
-                    Console.WriteLine("No external connections found in the workbook.");
-                    return;
-                }
+                bool foundDbConnection = false;
 
-                int dbConnIndex = 0;
-                foreach (ExternalConnection conn in connections)
+                foreach (ExternalConnection connection in connections)
                 {
-                    if (conn is DBConnection dbConn)
+                    if (connection is DBConnection dbConn)
                     {
-                        dbConnIndex++;
-                        Console.WriteLine($"DBConnection #{dbConnIndex}");
-                        Console.WriteLine($"  Name           : {dbConn.Name}");
-                        Console.WriteLine($"  CommandText    : {dbConn.Command}"); // Command property holds the command text.
-                        Console.WriteLine($"  CommandType    : {dbConn.CommandType}");
-                        // ConnectionInfo is obsolete but still accessible; use with caution.
-                        Console.WriteLine($"  ConnectionInfo : {dbConn.ConnectionInfo}");
-                        Console.WriteLine($"  ConnectionString: {dbConn.ConnectionString}");
+                        foundDbConnection = true;
+                        Console.WriteLine("=== DBConnection ===");
+                        Console.WriteLine($"Name               : {dbConn.Name}");
+                        Console.WriteLine($"CommandText (Command): {dbConn.Command}");
+                        Console.WriteLine($"CommandType        : {dbConn.CommandType}");
+                        // ConnectionInfo is marked obsolete but still accessible
+                        Console.WriteLine($"ConnectionInfo (obsolete): {dbConn.ConnectionInfo}");
+                        // Show the modern alternative as well
+                        Console.WriteLine($"ConnectionString   : {dbConn.ConnectionString}");
                         Console.WriteLine();
                     }
                 }
 
-                if (dbConnIndex == 0)
+                if (!foundDbConnection)
                 {
-                    Console.WriteLine("No DBConnection objects found in the workbook.");
+                    Console.WriteLine("No DBConnection objects were found in the workbook.");
                 }
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-                Console.WriteLine("Stack Trace:");
                 Console.WriteLine(ex.StackTrace);
             }
         }

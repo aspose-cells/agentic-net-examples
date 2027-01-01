@@ -4,9 +4,14 @@ description: Create, name, style, filter, resize, total, and convert structured 
 product: Aspose.Cells for .NET
 category: working-with-tables
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 120
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **120 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create and Manage Excel Tables in C# with Aspose.Cells
 
@@ -14,10 +19,10 @@ Create and manage structured Excel tables (`ListObject`) with `Worksheet.ListObj
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 143 standalone `.cs` files |
+| Examples | 120 standalone `.cs` files |
 | Primary APIs | `ListObjectCollection`, `ListObject`, `ListColumn`, `TableStyleType` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I create an Excel table in C#?
@@ -65,7 +70,6 @@ Console.WriteLine("Created InventoryTable with two data rows.");
 
 - [Create and name a table from a range](create-a-new-worksheet-table-from-a-range-of-cells-and-assign-a-custom-name.cs)
 - [Add a totals row with sum formulas](add-a-totals-row-to-the-table-and-configure-sum-formulas-for-numeric-columns.cs)
-- [Apply a built-in table style](apply-a-builtin-table-style-that-matches-the-workbooks-theme-for-consistent-visual-appearance.cs)
 - [Enable AutoFilter and filter above a threshold](enable-autofilter-on-the-table-and-define-a-filter-to-show-only-rows-with-values-above-threshold.cs)
 - [Convert a table to a range and copy it](convert-a-table-to-a-range-and-copy-the-resulting-range-to-another-worksheet-using-rangecopy.cs)
 - [Update a table cell after locating its table](overwrite-an-existing-value-in-a-table-cell-using-cellputvalue-after-retrieving-the-table-with-cellgettable.cs)
@@ -77,7 +81,7 @@ Generated examples can be specialized or version-sensitive. Compile, run, and ve
 ```bash
 dotnet new console -n ExcelTableExample
 cd ExcelTableExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

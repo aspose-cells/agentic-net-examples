@@ -1,48 +1,100 @@
-// Title: Protect an Excel worksheet with all default restrictions using Aspose.Cells for .NET (C#)
-// Common Searches: how to protect an entire worksheet with default restrictions using Aspose.Cells in C# | Aspose.Cells C# example for applying ProtectionType.All to a worksheet | load, protect, and save an Excel file with Aspose.Cells .NET | C# code to enforce worksheet protection without custom options in Aspose.Cells | protect Excel worksheet programmatically using Aspose.Cells for .NET
-// Tags: Aspose.Cells worksheet protection C# | ProtectionType.All Aspose.Cells | default worksheet restrictions .NET | load save workbook with protection Aspose.Cells | C# Excel worksheet protection example
+// Title: Protect an Aspose.Cells worksheet in C# to allow new comment insertion while locking existing comments
+// Common Searches: Aspose.Cells protect worksheet allow new comments but lock existing comment C# | C# code to enable comment insertion on a protected Excel sheet using Aspose.Cells | Set worksheet protection with comment editing disabled for existing comments in Aspose.Cells .NET | How to lock a comment shape while permitting comment creation in Aspose.Cells | Aspose.Cells worksheet protection settings to allow object editing only for comments
+// Tags: worksheet protection with comment insertion Aspose.Cells | lock comment shape IsLocked Aspose.Cells C# | allow editing objects only Aspose.Cells protection | password protected worksheet Aspose.Cells .NET | add unlocked comment after sheet protection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing; // Required for CommentShape
 
-// The sample loads an existing Excel workbook, retrieves the first worksheet, applies full protection using sheet.Protect(ProtectionType.All) which enforces all default restrictions, and saves the protected file to a new location.
-class Program
+namespace WorksheetProtectionExample
 {
-    static void Main()
+    // The example creates a workbook, adds a locked comment to cell A1, configures the Protection object to allow object editing (which includes comments) while disabling other edits, applies a password, adds a new unlocked comment to cell B2 after protection, and saves the file as an XLSX workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        try
-        {
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+                // Populate some data
+                worksheet.Cells["A1"].PutValue("Original Data");
+                worksheet.Cells["B1"].PutValue("More Data");
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // -------------------------------------------------
+                // 1. Add an existing comment that should be locked
+                // -------------------------------------------------
+                int commentIndex = worksheet.Comments.Add("A1");
+                Comment existingComment = worksheet.Comments[commentIndex];
+                existingComment.Note = "This comment is locked and cannot be edited.";
 
-            // Protect the worksheet with all default restrictions
-            sheet.Protect(ProtectionType.All);
+                // Lock the comment shape so it cannot be edited when the sheet is protected
+                existingComment.CommentShape.IsLocked = true;
 
-            // Note: Specific protection options (e.g., AllowEditObject) are omitted
-            // because they are not available in the current Aspose.Cells version.
+                // -------------------------------------------------
+                // 2. Configure worksheet protection options
+                // -------------------------------------------------
+                Protection protection = worksheet.Protection;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Allow inserting/editing objects (comments are objects)
+                protection.AllowEditingObject = true;
+
+                // Disallow all other editing actions
+                protection.AllowEditingContent = false;
+                protection.AllowFormattingCell = false;
+                protection.AllowFormattingColumn = false;
+                protection.AllowFormattingRow = false;
+                protection.AllowInsertingColumn = false;
+                protection.AllowInsertingRow = false;
+                protection.AllowInsertingHyperlink = false;
+                protection.AllowDeletingColumn = false;
+                protection.AllowDeletingRow = false;
+                protection.AllowSorting = false;
+                protection.AllowFiltering = false;
+                protection.AllowUsingPivotTable = false;
+                protection.AllowSelectingLockedCell = true;
+                protection.AllowSelectingUnlockedCell = true;
+
+                // Set a password (optional but recommended)
+                string password = "SecurePwd123!";
+                protection.Password = password;
+
+                // Apply protection to the worksheet (oldPassword is not needed, pass null)
+                worksheet.Protect(ProtectionType.All, password, null);
+
+                // -------------------------------------------------
+                // 3. Demonstrate that a new comment can be added after protection
+                // -------------------------------------------------
+                int newCommentIdx = worksheet.Comments.Add("B2");
+                Comment newComment = worksheet.Comments[newCommentIdx];
+                newComment.Note = "This is a newly added comment after protection.";
+                // New comments are unlocked by default, allowing the user to edit them later if needed
+
+                // -------------------------------------------------
+                // 4. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "WorksheetProtection_CommentInsert.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Existing comment is locked; new comments can be inserted.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

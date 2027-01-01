@@ -1,82 +1,63 @@
-// Title: Change the text of a specific TextBox in an Excel worksheet and save the workbook as XLSX with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change TextBox content in existing XLSX workbook | Find and edit a named TextBox shape using Aspose.Cells .NET | Programmatically update Excel TextBox text and save as XLSX with Aspose.Cells | C# code to locate a TextBox by name and modify its text in Aspose.Cells | Save modified Excel file after editing TextBox using Aspose.Cells for .NET
-// Tags: modify textbox text Aspose.Cells | locate shape by name Aspose.Cells | save workbook as xlsx Aspose.Cells | excel textbox manipulation .net | update shape content C# Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing XLSX workbook, searches for a TextBox named "MyTargetBox" (or falls back to the first TextBox), updates its Text property with a new string, and then saves the modified workbook as a new XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main(string[] args)
     {
-        // Paths to the input and output files.
+        // Paths – adjust as needed
         string inputPath = "input.xlsx";
         string outputPath = "output.xlsx";
 
-        // Verify that the input file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
-
         try
         {
-            // Load the workbook from the input file.
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook;
 
-            // Work with the first worksheet (adjust index if needed).
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one TextBox.
-            if (worksheet.TextBoxes.Count == 0)
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine("Error: No TextBox objects found in the worksheet.");
-                return;
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook because the input file was not found.");
             }
 
-            // ------------------------------------------------------------
-            // Locate the specific TextBox you want to modify.
-            // ------------------------------------------------------------
-            // Option 1: Find by Name (if you know the name).
-            string targetName = "MyTargetBox"; // change this to the actual name if known.
-            TextBox targetBox = null;
+            // Work with the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            foreach (TextBox tb in worksheet.TextBoxes)
+            // Ensure there is at least one TextBox.
+            // If none exist, add a new one.
+            if (sheet.TextBoxes.Count == 0)
             {
-                if (tb.Name == targetName)
-                {
-                    targetBox = tb;
-                    break;
-                }
+                // Parameters: upper left row, upper left column, height (pixels), width (pixels)
+                int textboxIndex = sheet.TextBoxes.Add(2, 1, 160, 200);
+                TextBox tb = sheet.TextBoxes[textboxIndex];
+                tb.Text = "Original TextBox Content";
+                Console.WriteLine("Added a new TextBox at index " + textboxIndex);
             }
 
-            // Option 2: Fallback to the first TextBox if the named one is not found.
-            if (targetBox == null)
-            {
-                targetBox = worksheet.TextBoxes[0];
-                Console.WriteLine($"Info: TextBox named \"{targetName}\" not found. Using the first TextBox (index 0) with name \"{targetBox.Name}\".");
-            }
+            // Choose the TextBox to modify – here we use the first one (index 0)
+            TextBox targetBox = sheet.TextBoxes[0];
 
-            // ------------------------------------------------------------
-            // Change the text of the identified TextBox.
-            // ------------------------------------------------------------
-            string newText = "This text was changed programmatically.";
+            // Change its text
+            string newText = "Updated Text via Aspose.Cells";
             targetBox.Text = newText;
-            Console.WriteLine($"Success: TextBox \"{targetBox.Name}\" text set to \"{newText}\".");
+            Console.WriteLine($"TextBox text changed to: \"{newText}\"");
 
-            // ------------------------------------------------------------
-            // Save the workbook as XLSX.
-            // ------------------------------------------------------------
+            // Save the workbook as XLSX
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Exception occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

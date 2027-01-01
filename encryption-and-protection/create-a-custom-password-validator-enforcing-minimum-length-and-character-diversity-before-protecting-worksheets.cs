@@ -1,71 +1,109 @@
-// Title: Implement a custom password validator and protect an Excel worksheet with Aspose.Cells for .NET
-// Common Searches: how to add custom password complexity check before worksheet protection using Aspose.Cells C# | Aspose.Cells protect worksheet with password that meets length and character requirements | C# example for validating Excel sheet password before calling Worksheet.Protect | enforce uppercase, lowercase, digit, special character rules for Excel worksheet protection in .NET | validate password strength prior to saving protected workbook with Aspose.Cells
-// Tags: custom password validation Aspose.Cells .NET | worksheet protection with password criteria C# | Aspose.Cells Protect method password validation | Excel worksheet password strength enforcement | C# password complexity rules for Excel protection
-
 using System;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsPasswordValidator
+namespace CustomPasswordValidatorDemo
 {
-    // The sample creates a new workbook, defines a worksheet, validates a password for minimum length and required character types (uppercase, lowercase, digit, special character), protects the worksheet using Aspose.Cells with the validated password, and saves the workbook as ProtectedWorkbook.xlsx.
     class Program
     {
         // Minimum password length
         private const int MinLength = 8;
 
+        // Regular expressions for character categories
+        private static readonly Regex UpperCaseRegex = new Regex("[A-Z]");
+        private static readonly Regex LowerCaseRegex = new Regex("[a-z]");
+        private static readonly Regex DigitRegex = new Regex("[0-9]");
+        private static readonly Regex SpecialCharRegex = new Regex("[^a-zA-Z0-9]");
+
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (lifecycle rule: create)
-                Workbook workbook = new Workbook();
+                // Prompt user for a password to protect the worksheet
+                Console.Write("Enter password to protect the worksheet: ");
+                string password = Console.ReadLine();
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
-
-                // Example password to protect the worksheet
-                string password = "P@ssw0rd!";
-
-                // Validate password before applying protection
-                if (!ValidatePassword(password))
+                // Validate password according to custom rules
+                if (!IsValidPassword(password, out string validationMessage))
                 {
-                    Console.WriteLine("Password does not meet the required criteria.");
+                    Console.WriteLine("Password validation failed:");
+                    Console.WriteLine(validationMessage);
+                    Console.WriteLine("Worksheet will NOT be protected.");
                     return;
                 }
 
-                // Protect the worksheet with the validated password
-                // The overload requires oldPassword; pass null when there is none
-                sheet.Protect(ProtectionType.All, password, null);
+                // Create a new workbook and access the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Save the workbook (lifecycle rule: save)
-                workbook.Save("ProtectedWorkbook.xlsx");
-                Console.WriteLine("Workbook saved with protected worksheet.");
+                // Populate some sample data
+                worksheet.Cells["A1"].PutValue("Item");
+                worksheet.Cells["B1"].PutValue("Price");
+                worksheet.Cells["A2"].PutValue("Apple");
+                worksheet.Cells["B2"].PutValue(2.5);
+                worksheet.Cells["A3"].PutValue("Orange");
+                worksheet.Cells["B3"].PutValue(1.8);
+                worksheet.Cells["A4"].PutValue("Total:");
+                worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+                // Calculate formulas so that the total is evaluated
+                workbook.CalculateFormula();
+
+                // Apply protection with the validated password
+                worksheet.Protection.AllowDeletingColumn = false;
+                worksheet.Protection.AllowDeletingRow = false;
+                worksheet.Protection.Password = password;
+                worksheet.Protect(ProtectionType.All);
+
+                // Save the workbook
+                string outputPath = "ProtectedWorksheet.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Worksheet protected and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
 
-        // Custom password validator enforcing minimum length and character diversity
-        private static bool ValidatePassword(string password)
+        /// <summary>
+        /// Validates the password against custom rules:
+        /// - Minimum length
+        /// - At least one uppercase letter
+        /// - At least one lowercase letter
+        /// - At least one digit
+        /// - At least one special character
+        /// </summary>
+        /// <param name="password">Password string to validate.</param>
+        /// <param name="message">Detailed validation message.</param>
+        /// <returns>True if password meets all criteria; otherwise false.</returns>
+        private static bool IsValidPassword(string password, out string message)
         {
+            var errors = new System.Collections.Generic.List<string>();
+
             if (string.IsNullOrEmpty(password) || password.Length < MinLength)
-                return false;
+                errors.Add($"- Minimum length of {MinLength} characters required.");
 
-            bool hasUpper = false, hasLower = false, hasDigit = false, hasSpecial = false;
+            if (!UpperCaseRegex.IsMatch(password))
+                errors.Add("- At least one uppercase letter required.");
 
-            foreach (char c in password)
+            if (!LowerCaseRegex.IsMatch(password))
+                errors.Add("- At least one lowercase letter required.");
+
+            if (!DigitRegex.IsMatch(password))
+                errors.Add("- At least one digit required.");
+
+            if (!SpecialCharRegex.IsMatch(password))
+                errors.Add("- At least one special character required.");
+
+            if (errors.Count == 0)
             {
-                if (char.IsUpper(c)) hasUpper = true;
-                else if (char.IsLower(c)) hasLower = true;
-                else if (char.IsDigit(c)) hasDigit = true;
-                else if (!char.IsLetterOrDigit(c)) hasSpecial = true;
+                message = string.Empty;
+                return true;
             }
 
-            // Require at least one uppercase, one lowercase, one digit, and one special character
-            return hasUpper && hasLower && hasDigit && hasSpecial;
+            message = string.Join(Environment.NewLine, errors);
+            return false;
         }
     }
 }

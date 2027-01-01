@@ -1,37 +1,53 @@
-// Title: Add a password hint as a custom document property after protecting workbook structure with Aspose.Cells for .NET (C#)
-// Common Searches: how to store a password hint in an Excel file using Aspose.Cells C# | protect only the structure of a workbook and add a custom property with Aspose.Cells | Aspose.Cells add custom document property after workbook protection example | C# code to protect workbook structure and include a password hint comment | using Aspose.Cells to add a PasswordHint custom property to a protected Excel workbook
-// Tags: protect workbook structure Aspose.Cells C# | add custom document property Aspose.Cells | password hint custom property Excel | Aspose.Cells workbook protection with hint | Excel custom property for password hint .NET
+// Title: Add a password hint as a custom document property after protecting an Excel workbook’s structure with Aspose.Cells for .NET (C#)
+// Common Searches: how to insert a password hint into a protected Excel file using Aspose.Cells C# | Aspose.Cells C# add custom document property after workbook protection | store password hint in Excel workbook without unlocking it Aspose.Cells | protect workbook structure and add custom property with Aspose.Cells .NET | C# code example for adding a password hint to a protected workbook using Aspose.Cells
+// Tags: custom document property for password hint Aspose.Cells | protect workbook structure using Aspose.Cells C# | Excel workbook password hint without opening file | Aspose.Cells add custom property after protection | C# store password hint in Excel workbook
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new Workbook, protects its structure with a password via workbook.Protect(ProtectionType.Structure, password), adds a custom document property named "PasswordHint" containing a hint string, and saves the protected workbook.
-class Program
+namespace AsposeCellsPasswordHintDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds sample data, protects its structure and windows with a password, then inserts a custom document property named 'PasswordHint' that contains a hint, and finally saves the protected workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
 
-            // Protect the workbook's structure with a password
-            string password = "MySecretPassword";
-            // Use the correct API to protect only the structure
-            workbook.Protect(ProtectionType.Structure, password);
+                // Optionally add some data to demonstrate the workbook is functional
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+                sheet.Cells["A1"].PutValue("Sample Data");
+                sheet.Cells["B1"].PutValue(12345);
 
-            // Add a custom property to serve as a password hint comment
-            // The custom property is stored in the workbook's CustomDocumentProperties collection
-            string hint = "The password is the name of my first pet.";
-            workbook.CustomDocumentProperties.Add("PasswordHint", hint);
+                // Define the password that will protect the workbook's structure
+                string workbookPassword = "Secret123";
 
-            // Save the workbook to a file
-            string outputPath = "ProtectedWorkbook.xlsx";
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Protect the workbook's structure (and windows) using the password.
+                // ProtectionType.All protects both structure and windows.
+                workbook.Protect(ProtectionType.All, workbookPassword);
+
+                // Add a custom document property that serves as a password hint.
+                // This property can be read without needing the password.
+                string hintPropertyName = "PasswordHint";
+                string hintPropertyValue = "Your password is the name of your first pet.";
+                workbook.CustomDocumentProperties.Add(hintPropertyName, hintPropertyValue);
+
+                // Save the protected workbook to a file.
+                string outputPath = "ProtectedWorkbook_WithHint.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook is protected with a password and contains a custom property '{hintPropertyName}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

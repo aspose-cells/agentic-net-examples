@@ -1,56 +1,66 @@
-// Title: How to group rows and auto‑fit their height in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells group rows and auto fit row height example | programmatically hide and auto‑fit grouped rows in Excel with Aspose.Cells | Aspose.Cells .NET group a range of rows and adjust row height | auto fit rows after grouping using Aspose.Cells C# code sample | group rows 3 to 7 and auto‑fit in Aspose.Cells workbook
-// Tags: Aspose.Cells row grouping | Aspose.Cells auto fit rows | Excel hide grouped rows C# | Aspose.Cells adjust row height | group rows with auto fit .NET
+// Title: How to programmatically group rows and auto‑fit their height with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# group rows and keep them visible | C# auto fit row height after grouping rows using Aspose.Cells | How to use Cells.GroupRows method in Aspose.Cells for .NET | AutoFitRows for a specific row range in Aspose.Cells C# example | Saving grouped rows to an XLSX file with Aspose.Cells
+// Tags: Cells.GroupRows C# Aspose.Cells | AutoFitRows specific range Aspose.Cells | group rows without hiding Aspose.Cells | AutoFitRows method for grouped rows Aspose.Cells | save workbook as XLSX Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// Creates a new workbook, fills column A with sample data, groups rows 3‑7 (zero‑based indexes 2‑6) while hiding them, then auto‑fits the height of those grouped rows, and saves the result as GroupedRows.xlsx.
-class Program
+namespace AsposeCellsRowGroupingDemo
 {
-    static void Main()
+    // The example creates a workbook, fills rows 1‑10 with sample data, groups rows 2‑6 using Cells.GroupRows while keeping them visible, auto‑fits the height of those grouped rows with AutoFitRows, auto‑fits all columns, and saves the result as GroupedRowsDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Fill sample data into rows 0‑9, column A
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue($"Row {i + 1}");
+                // 1. Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook(); // creates a workbook with one default worksheet
+
+                // 2. Get reference to the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SampleData";
+
+                // 3. Populate some sample data (rows 0 to 9)
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Score");
+
+                for (int i = 0; i < 10; i++)
+                {
+                    int row = i + 1; // data starts from row index 1 (second row)
+                    sheet.Cells[row, 0].PutValue(i + 1);                     // ID
+                    sheet.Cells[row, 1].PutValue($"Student {i + 1}");       // Name
+                    sheet.Cells[row, 2].PutValue(50 + i * 5);               // Score
+                }
+
+                // 4. Group rows 2 through 6 (zero‑based indices 1‑5)
+                //    The third parameter indicates whether the grouped rows are hidden.
+                int firstRowToGroup = 1;   // second row in the sheet
+                int lastRowToGroup = 5;    // sixth row in the sheet
+                bool hideGroupedRows = false; // keep them visible
+
+                // Use Cells.GroupRows – the Worksheet class does not expose this method directly.
+                sheet.Cells.GroupRows(firstRowToGroup, lastRowToGroup, hideGroupedRows);
+
+                // 5. Auto‑fit the grouped rows so their height matches the content.
+                sheet.AutoFitRows(firstRowToGroup, lastRowToGroup);
+
+                // 6. (Optional) Auto‑fit all columns for better appearance
+                sheet.AutoFitColumns();
+
+                // 7. Save the workbook to disk
+                string outputPath = "GroupedRowsDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Rows 2‑6 are grouped and auto‑fitted.");
             }
-
-            // Define the rows to group (e.g., rows 3‑7 in Excel, indexes 2‑6 in zero‑based)
-            int startRow = 2;                     // zero‑based start index
-            int endRow = 6;                       // zero‑based end index
-            int totalRows = endRow - startRow + 1;
-
-            // Group the rows and hide them (true = hidden)
-            sheet.Cells.GroupRows(startRow, totalRows, true);
-
-            // Auto‑fit the grouped rows to adjust their height
-            sheet.AutoFitRows(startRow, totalRows);
-
-            // Ensure the output directory exists
-            string outputPath = "GroupedRows.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
-            if (!Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

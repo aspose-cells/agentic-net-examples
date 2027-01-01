@@ -1,47 +1,69 @@
-// Title: Add a rectangle shape with centered custom text to an Excel worksheet canvas using Aspose.Cells for .NET
-// Common Searches: aspnet add rectangle shape with text to Excel worksheet using Aspose.Cells | how to set custom text inside a shape in Aspose.Cells C# | center text horizontally and vertically in a rectangle shape Aspose.Cells | position shape on worksheet canvas by pixels Aspose.Cells | save workbook with shape as .xlsx using Aspose.Cells .NET
-// Tags: add rectangle shape to worksheet canvas | set custom text for shape Aspose.Cells | center shape text alignment C# | shape positioning using pixel offsets | save workbook as xlsx with Aspose.Cells
-
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, inserts a rectangle shape at a specific cell location on the first worksheet, assigns "Custom Text" to the shape, centers the text both horizontally and vertically, and saves the file as RectangleShape.xlsx.
-class Program
+namespace AsposeCellsRectangleWithText
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Define shape position and size (in pixels)
-        int upperLeftRow = 2;      // Row index (0‑based)
-        int upperLeftColumn = 2;   // Column index (0‑based)
-        int top = 5;               // Distance from the top of the cell (pixels)
-        int left = 5;              // Distance from the left of the cell (pixels)
-        int height = 100;          // Height of the shape (pixels)
-        int width = 200;           // Width of the shape (pixels)
+                // Get the ShapeCollection from the worksheet
+                ShapeCollection shapes = worksheet.Shapes;
 
-        // Add a rectangle shape to the worksheet canvas
-        Shape rectangle = sheet.Shapes.AddShape(
-            MsoDrawingType.Rectangle,
-            upperLeftRow,
-            upperLeftColumn,
-            top,
-            left,
-            height,
-            width);
+                // Define rectangle position and size (in pixels)
+                int topRow = 2;      // Row 3 (0‑based)
+                int top = 0;         // No vertical offset
+                int leftColumn = 2;  // Column C (0‑based)
+                int left = 0;        // No horizontal offset
+                int height = 100;    // Height in pixels
+                int width = 200;     // Width in pixels
 
-        // Set custom text inside the rectangle
-        rectangle.Text = "Custom Text";
+                // Add a rectangle shape to the worksheet
+                RectangleShape rectangle = shapes.AddRectangle(topRow, top, leftColumn, left, height, width);
 
-        // Optional: center the text horizontally and vertically
-        rectangle.TextHorizontalAlignment = TextAlignmentType.Center;
-        rectangle.TextVerticalAlignment = TextAlignmentType.Center;
+                // Set placement so the shape moves with cells (optional)
+                rectangle.Placement = PlacementType.MoveAndSize;
 
-        // Save the workbook to a file
-        workbook.Save("RectangleShape.xlsx");
+                // Set custom text inside the rectangle
+                rectangle.Text = "Custom Text Inside Rectangle";
+
+                // Format the rectangle fill
+                rectangle.Fill.FillType = FillType.Solid;
+                rectangle.Fill.SolidFill.Color = Color.LightYellow;
+
+                // Format the rectangle border (line)
+                rectangle.Line.Weight = 2.0; // line thickness
+                rectangle.Line.DashStyle = MsoLineDashStyle.Solid;
+                rectangle.Line.SolidFill.Color = Color.DarkOrange; // correct way to set line color
+
+                // Format the text
+                rectangle.Font.Color = Color.DarkBlue;
+                rectangle.Font.Size = 12;
+                rectangle.Font.IsBold = true;
+                rectangle.Font.Name = "Arial";
+
+                // Save the workbook
+                string outputPath = "RectangleWithText.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the rectangle shape:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

@@ -1,155 +1,173 @@
-// Title: Create an Excel workbook from a nested Parent‑Child object hierarchy using Aspose.Cells smart marker range syntax in C#
-// Common Searches: Aspose.Cells C# smart markers example with nested collections | How to export a parent‑child hierarchy to Excel using smart marker range syntax | C# WorkbookDesigner populate Excel from related DataSet tables | Map List<Parent> and List<Child> to Excel with Aspose.Cells smart markers | Generate Excel file from hierarchical objects using Aspose.Cells | Smart markers for hierarchical data in Aspose.Cells C# tutorial
-// Tags: smart markers hierarchical data Aspose.Cells | WorkbookDesigner populate Excel from DataSet C# | nested collections export to Excel Aspose.Cells | parent child DataRelation Excel generation | smart marker range syntax C# example
+// Title: Create an Excel workbook from nested Order, Customer, and LineItem objects using Aspose.Cells smart marker ranges in C#
+// Common Searches: how to generate Excel from nested collections with Aspose.Cells WorkbookDesigner C# | using smart marker range syntax to export hierarchical data to .xlsx in C# | Aspose.Cells map child list inside parent object with smart markers example | C# code sample for smart markers with orders and line items in Excel | populate Excel template with nested objects using Aspose.Cells smart markers
+// Tags: WorkbookDesigner smart marker range | nested object mapping Aspose.Cells | C# generate Excel from orders hierarchy | smart markers child collection export | Excel template population with hierarchical data
 
 using System;
 using System.Collections.Generic;
-using System.Data;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-namespace SmartMarkerDemo
+namespace SmartMarkerNestedObjectsDemo
 {
-    // Define the data model
-    // The sample creates a new Workbook, adds column headers, and inserts smart markers (&-Parents.Name, &-Children.Name, &-Children.Age) to iterate over a Parent collection and its nested Child collection. It builds a DataSet with Parent and Child tables linked by a DataRelation, assigns the DataSet to a WorkbookDesigner, processes the smart markers to fill the worksheet, and saves the result as NestedDataSmartMarkers.xlsx.
-    public class Parent
+    // Data model definitions
+    // The sample builds a list of Order objects that contain Customer and LineItem collections, creates an in‑memory Excel template with smart‑marker rows for orders and their line items, binds the Orders collection to a WorkbookDesigner, processes the smart markers to expand the defined ranges, and saves the populated workbook as GeneratedOrders.xlsx while ensuring the output directory exists.
+    public class Order
     {
-        public string? Name { get; set; }
-        public List<Child>? Children { get; set; }
+        public int OrderId { get; set; }
+        public DateTime OrderDate { get; set; }
+        public Customer Customer { get; set; } = null!;
+        public List<LineItem> LineItems { get; set; } = null!;
     }
 
-    public class Child
+    public class Customer
     {
-        public string? Name { get; set; }
-        public int Age { get; set; }
+        public string Name { get; set; } = null!;
+        public string Email { get; set; } = null!;
+    }
+
+    public class LineItem
+    {
+        public string ProductName { get; set; } = null!;
+        public int Quantity { get; set; }
+        public double UnitPrice { get; set; }
+
+        public double Total => Quantity * UnitPrice;
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook
-                Workbook workbook = new Workbook();
+                // 1. Prepare sample data (nested object hierarchy)
+                List<Order> orders = GetSampleOrders();
 
-                // 2. Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                // 2. Create a template workbook in memory and place smart markers
+                Workbook templateWorkbook = CreateTemplateWorkbook();
 
-                // 3. Write headers
-                sheet.Cells["A1"].PutValue("Parent Name");
-                sheet.Cells["B1"].PutValue("Child Name");
-                sheet.Cells["C1"].PutValue("Child Age");
+                // 3. Process smart markers with the nested data
+                WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+                designer.SetDataSource("Orders", orders);
+                designer.Process();
 
-                // 4. Insert smart markers.
-                //    &-Parents.Name   -> iterates over the Parent collection
-                //    &-Children.Name  -> iterates over the Child collection of the current Parent
-                //    &-Children.Age   -> iterates over the Child collection of the current Parent
-                sheet.Cells["A2"].PutValue("&-Parents.Name");
-                sheet.Cells["B2"].PutValue("&-Children.Name");
-                sheet.Cells["C2"].PutValue("&-Children.Age");
-
-                // 5. Prepare sample data
-                List<Parent> parents = new List<Parent>
-                {
-                    new Parent
-                    {
-                        Name = "Parent A",
-                        Children = new List<Child>
-                        {
-                            new Child { Name = "Child A1", Age = 10 },
-                            new Child { Name = "Child A2", Age = 12 }
-                        }
-                    },
-                    new Parent
-                    {
-                        Name = "Parent B",
-                        Children = new List<Child>
-                        {
-                            new Child { Name = "Child B1", Age = 8 },
-                            new Child { Name = "Child B2", Age = 9 },
-                            new Child { Name = "Child B3", Age = 11 }
-                        }
-                    }
-                };
-
-                // 6. Convert the hierarchical list to a DataSet for smart markers
-                DataSet dataSet = BuildDataSet(parents);
-
-                // 7. Use WorkbookDesigner to process smart markers
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSet);
-                designer.Process(); // Fills the smart markers with data
-
-                // 8. Save the populated workbook
-                string outputPath = "NestedDataSmartMarkers.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // 4. Save the generated workbook
+                string outputPath = "GeneratedOrders.xlsx";
+                EnsureDirectoryExists(outputPath);
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook generated successfully at: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Helper method to build a DataSet with Parent and Child tables and a relation
-        private static DataSet BuildDataSet(List<Parent> parents)
+        // Generates a list of orders with nested customers and line items
+        private static List<Order> GetSampleOrders()
         {
-            DataSet ds = new DataSet();
-
-            // Parent table
-            DataTable parentTable = new DataTable("Parents");
-            parentTable.Columns.Add("ParentID", typeof(int));
-            parentTable.Columns.Add("Name", typeof(string));
-            parentTable.PrimaryKey = new[] { parentTable.Columns["ParentID"] };
-
-            // Child table
-            DataTable childTable = new DataTable("Children");
-            childTable.Columns.Add("ChildID", typeof(int));
-            childTable.Columns.Add("ParentID", typeof(int));
-            childTable.Columns.Add("Name", typeof(string));
-            childTable.Columns.Add("Age", typeof(int));
-            childTable.PrimaryKey = new[] { childTable.Columns["ChildID"] };
-
-            int parentId = 1;
-            int childId = 1;
-
-            foreach (var parent in parents)
+            return new List<Order>
             {
-                // Add parent row
-                DataRow pRow = parentTable.NewRow();
-                pRow["ParentID"] = parentId;
-                pRow["Name"] = parent.Name ?? string.Empty;
-                parentTable.Rows.Add(pRow);
-
-                // Add child rows
-                if (parent.Children != null)
+                new Order
                 {
-                    foreach (var child in parent.Children)
+                    OrderId = 1001,
+                    OrderDate = new DateTime(2023, 7, 15),
+                    Customer = new Customer { Name = "Alice Johnson", Email = "alice@example.com" },
+                    LineItems = new List<LineItem>
                     {
-                        DataRow cRow = childTable.NewRow();
-                        cRow["ChildID"] = childId;
-                        cRow["ParentID"] = parentId;
-                        cRow["Name"] = child.Name ?? string.Empty;
-                        cRow["Age"] = child.Age;
-                        childTable.Rows.Add(cRow);
-                        childId++;
+                        new LineItem { ProductName = "Laptop", Quantity = 1, UnitPrice = 1200.00 },
+                        new LineItem { ProductName = "Mouse", Quantity = 2, UnitPrice = 25.50 }
+                    }
+                },
+                new Order
+                {
+                    OrderId = 1002,
+                    OrderDate = new DateTime(2023, 7, 18),
+                    Customer = new Customer { Name = "Bob Smith", Email = "bob@example.com" },
+                    LineItems = new List<LineItem>
+                    {
+                        new LineItem { ProductName = "Desk Chair", Quantity = 1, UnitPrice = 150.00 },
+                        new LineItem { ProductName = "Monitor", Quantity = 2, UnitPrice = 300.00 },
+                        new LineItem { ProductName = "Keyboard", Quantity = 1, UnitPrice = 45.00 }
                     }
                 }
+            };
+        }
 
-                parentId++;
+        // Creates a workbook with smart marker ranges that map the nested collections
+        private static Workbook CreateTemplateWorkbook()
+        {
+            // Create a new empty workbook
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // --- Header for Orders ---
+            cells["A1"].PutValue("Order ID");
+            cells["B1"].PutValue("Order Date");
+            cells["C1"].PutValue("Customer Name");
+            cells["D1"].PutValue("Customer Email");
+
+            // --- Smart marker row for each Order ---
+            cells["A2"].PutValue("&=Orders.OrderId");
+            cells["B2"].PutValue("&=Orders.OrderDate");
+            cells["C2"].PutValue("&=Orders.Customer.Name");
+            cells["D2"].PutValue("&=Orders.Customer.Email");
+
+            // Define the range that will repeat for each Order
+            Aspose.Cells.Range orderRange = cells.CreateRange("A2:D2");
+            // (Aspose.Cells automatically treats this as a smart marker range)
+
+            // --- Header for Line Items (will appear under each order) ---
+            cells["A4"].PutValue("Product");
+            cells["B4"].PutValue("Quantity");
+            cells["C4"].PutValue("Unit Price");
+            cells["D4"].PutValue("Total");
+
+            // --- Smart marker row for each LineItem ---
+            cells["A5"].PutValue("&=Orders.LineItems.ProductName");
+            cells["B5"].PutValue("&=Orders.LineItems.Quantity");
+            cells["C5"].PutValue("&=Orders.LineItems.UnitPrice");
+            cells["D5"].PutValue("&=Orders.LineItems.Total");
+
+            // Define the range for line items
+            Aspose.Cells.Range lineItemRange = cells.CreateRange("A5:D5");
+
+            // Simple formatting for readability
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+            foreach (string addr in new[] { "A1:D1", "A4:D4" })
+            {
+                cells.CreateRange(addr).ApplyStyle(headerStyle, new StyleFlag { All = true });
             }
 
-            ds.Tables.Add(parentTable);
-            ds.Tables.Add(childTable);
+            // Adjust column widths
+            ws.AutoFitColumns();
 
-            // Define relation between Parents and Children
-            DataRelation relation = new DataRelation(
-                "Parent_Children",
-                parentTable.Columns["ParentID"],
-                childTable.Columns["ParentID"]);
-            ds.Relations.Add(relation);
+            return wb;
+        }
 
-            return ds;
+        // Ensures the directory for the output file exists
+        private static void EnsureDirectoryExists(string filePath)
+        {
+            try
+            {
+                string? directory = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to ensure output directory exists: {ex.Message}");
+                // Rethrow to let the outer catch handle it
+                throw;
+            }
         }
     }
 }

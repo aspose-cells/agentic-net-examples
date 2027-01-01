@@ -1,201 +1,236 @@
-// Title: Generate a differences report for named ranges in two Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# compare named ranges in two Excel files with Aspose.Cells and export differences to a new workbook | how to detect missing named ranges between two workbooks using Aspose.Cells .NET | Aspose.Cells compare range dimensions and cell values across Excel workbooks in C# | create a named range discrepancy report with Aspose.Cells for .NET | C# code to list named range mismatches and generate Excel report using Aspose.Cells
-// Tags: Aspose.Cells named range comparison | Excel workbook difference reporting .NET | detect missing named ranges Aspose.Cells | range dimension mismatch detection C# | cell value mismatch reporting Aspose.Cells | generate named range differences report
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using System.Drawing;
 
-namespace NamedRangeComparison
+namespace NamedRangeComparer
 {
-    // The sample loads two Excel workbooks, extracts all defined named ranges into dictionaries, and then iterates over the combined set of range names. It identifies missing ranges, dimension mismatches, and cell‑by‑cell value differences, records each discrepancy in a DTO, and writes the results to a new workbook (NamedRangeDifferencesReport.xlsx) with columns for the named range, cell address, values from each source workbook, and the type of difference.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Paths to the source workbooks
-                string workbookPath1 = "Workbook1.xlsx";
-                string workbookPath2 = "Workbook2.xlsx";
+                // Determine input workbook paths
+                string workbookPath1;
+                string workbookPath2;
 
-                // Verify input files exist
-                if (!File.Exists(workbookPath1))
+                if (args.Length >= 2)
                 {
-                    Console.WriteLine($"Error: File not found - {workbookPath1}");
+                    workbookPath1 = args[0];
+                    workbookPath2 = args[1];
+                }
+                else
+                {
+                    Console.WriteLine("Please enter the full path for the first workbook:");
+                    workbookPath1 = Console.ReadLine()?.Trim();
+
+                    Console.WriteLine("Please enter the full path for the second workbook:");
+                    workbookPath2 = Console.ReadLine()?.Trim();
+                }
+
+                // Validate file existence
+                if (string.IsNullOrEmpty(workbookPath1) || !File.Exists(workbookPath1))
+                {
+                    Console.WriteLine($"Error: The first workbook path is invalid or the file does not exist: {workbookPath1}");
                     return;
                 }
-                if (!File.Exists(workbookPath2))
+
+                if (string.IsNullOrEmpty(workbookPath2) || !File.Exists(workbookPath2))
                 {
-                    Console.WriteLine($"Error: File not found - {workbookPath2}");
+                    Console.WriteLine($"Error: The second workbook path is invalid or the file does not exist: {workbookPath2}");
                     return;
                 }
 
-                // Load the two workbooks
-                Workbook wb1 = new Workbook(workbookPath1);
-                Workbook wb2 = new Workbook(workbookPath2);
-
-                // Dictionaries to hold named ranges for quick lookup
-                Dictionary<string, AsposeRange> ranges1 = GetNamedRanges(wb1);
-                Dictionary<string, AsposeRange> ranges2 = GetNamedRanges(wb2);
-
-                // List to store difference records
-                List<DifferenceRecord> differences = new List<DifferenceRecord>();
-
-                // Union of all named range names
-                HashSet<string> allNames = new HashSet<string>(ranges1.Keys, StringComparer.OrdinalIgnoreCase);
-                allNames.UnionWith(ranges2.Keys);
-
-                foreach (string name in allNames)
+                // Load workbooks
+                Workbook wb1;
+                Workbook wb2;
+                try
                 {
-                    bool hasInWb1 = ranges1.TryGetValue(name, out AsposeRange range1);
-                    bool hasInWb2 = ranges2.TryGetValue(name, out AsposeRange range2);
+                    wb1 = new Workbook(workbookPath1);
+                    wb2 = new Workbook(workbookPath2);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Failed to load workbooks: {loadEx.Message}");
+                    return;
+                }
 
-                    if (!hasInWb1)
+                // Extract named ranges into dictionaries (name -> RefersTo)
+                var namedRanges1 = GetNamedRanges(wb1);
+                var namedRanges2 = GetNamedRanges(wb2);
+
+                // Prepare report data
+                var reportRows = new List<ReportRow>();
+
+                // Compare names present in the first workbook
+                foreach (var kvp in namedRanges1)
+                {
+                    string name = kvp.Key;
+                    string refersTo1 = kvp.Value;
+
+                    if (namedRanges2.TryGetValue(name, out string refersTo2))
                     {
-                        differences.Add(new DifferenceRecord
+                        if (!string.Equals(refersTo1, refersTo2, StringComparison.OrdinalIgnoreCase))
                         {
-                            NamedRange = name,
-                            CellAddress = "",
-                            ValueInWorkbook1 = "Missing",
-                            ValueInWorkbook2 = "Exists",
-                            DifferenceType = "Named range missing in Workbook1"
-                        });
-                        continue;
-                    }
-
-                    if (!hasInWb2)
-                    {
-                        differences.Add(new DifferenceRecord
-                        {
-                            NamedRange = name,
-                            CellAddress = "",
-                            ValueInWorkbook1 = "Exists",
-                            ValueInWorkbook2 = "Missing",
-                            DifferenceType = "Named range missing in Workbook2"
-                        });
-                        continue;
-                    }
-
-                    // Both ranges exist – compare dimensions
-                    if (range1.RowCount != range2.RowCount || range1.ColumnCount != range2.ColumnCount)
-                    {
-                        differences.Add(new DifferenceRecord
-                        {
-                            NamedRange = name,
-                            CellAddress = "",
-                            ValueInWorkbook1 = $"{range1.RowCount}x{range1.ColumnCount}",
-                            ValueInWorkbook2 = $"{range2.RowCount}x{range2.ColumnCount}",
-                            DifferenceType = "Dimension mismatch"
-                        });
-                        continue;
-                    }
-
-                    // Compare cell by cell
-                    for (int i = 0; i < range1.RowCount; i++)
-                    {
-                        for (int j = 0; j < range1.ColumnCount; j++)
-                        {
-                            Cell cell1 = range1[i, j];
-                            Cell cell2 = range2[i, j];
-
-                            // Use string representation for comparison to handle different data types uniformly
-                            string val1 = cell1?.StringValue ?? "";
-                            string val2 = cell2?.StringValue ?? "";
-
-                            if (!val1.Equals(val2))
+                            reportRows.Add(new ReportRow
                             {
-                                // Build absolute address (e.g., Sheet1!A1)
-                                string address = $"{range1.Worksheet?.Name ?? "Unknown"}!{cell1?.Name ?? ""}";
-
-                                differences.Add(new DifferenceRecord
-                                {
-                                    NamedRange = name,
-                                    CellAddress = address,
-                                    ValueInWorkbook1 = val1,
-                                    ValueInWorkbook2 = val2,
-                                    DifferenceType = "Value mismatch"
-                                });
-                            }
+                                Name = name,
+                                RefersToWorkbook1 = refersTo1,
+                                RefersToWorkbook2 = refersTo2,
+                                Status = "Different reference"
+                            });
+                        }
+                        else
+                        {
+                            // Identical named range – include for completeness
+                            reportRows.Add(new ReportRow
+                            {
+                                Name = name,
+                                RefersToWorkbook1 = refersTo1,
+                                RefersToWorkbook2 = refersTo2,
+                                Status = "Identical"
+                            });
                         }
                     }
+                    else
+                    {
+                        reportRows.Add(new ReportRow
+                        {
+                            Name = name,
+                            RefersToWorkbook1 = refersTo1,
+                            RefersToWorkbook2 = "",
+                            Status = "Only in Workbook 1"
+                        });
+                    }
                 }
 
-                // Create a report workbook
-                Workbook reportWb = new Workbook();
-                Worksheet reportWs = reportWb.Worksheets[0];
-                reportWs.Name = "Differences";
-
-                // Write header
-                reportWs.Cells[0, 0].PutValue("Named Range");
-                reportWs.Cells[0, 1].PutValue("Cell Address");
-                reportWs.Cells[0, 2].PutValue("Value in Workbook1");
-                reportWs.Cells[0, 3].PutValue("Value in Workbook2");
-                reportWs.Cells[0, 4].PutValue("Difference Type");
-
-                // Populate rows
-                for (int row = 0; row < differences.Count; row++)
+                // Names only in the second workbook
+                foreach (var kvp in namedRanges2)
                 {
-                    DifferenceRecord dr = differences[row];
-                    int r = row + 1; // offset for header
-                    reportWs.Cells[r, 0].PutValue(dr.NamedRange);
-                    reportWs.Cells[r, 1].PutValue(dr.CellAddress);
-                    reportWs.Cells[r, 2].PutValue(dr.ValueInWorkbook1);
-                    reportWs.Cells[r, 3].PutValue(dr.ValueInWorkbook2);
-                    reportWs.Cells[r, 4].PutValue(dr.DifferenceType);
+                    string name = kvp.Key;
+                    if (!namedRanges1.ContainsKey(name))
+                    {
+                        reportRows.Add(new ReportRow
+                        {
+                            Name = name,
+                            RefersToWorkbook1 = "",
+                            RefersToWorkbook2 = kvp.Value,
+                            Status = "Only in Workbook 2"
+                        });
+                    }
+                }
+
+                // Output to console
+                Console.WriteLine("\nNamed Range Comparison Report");
+                Console.WriteLine("------------------------------------------------------------");
+                Console.WriteLine("{0,-30} {1,-20} {2,-20} {3}", "Name", "Workbook1 RefersTo", "Workbook2 RefersTo", "Status");
+                Console.WriteLine(new string('-', 90));
+                foreach (var row in reportRows)
+                {
+                    Console.WriteLine("{0,-30} {1,-20} {2,-20} {3}",
+                        Truncate(row.Name, 30),
+                        Truncate(row.RefersToWorkbook1, 20),
+                        Truncate(row.RefersToWorkbook2, 20),
+                        row.Status);
+                }
+
+                // Create Excel report workbook
+                Workbook reportWb = new Workbook();
+                Worksheet reportSheet = reportWb.Worksheets[0];
+                Cells cells = reportSheet.Cells;
+
+                // Header
+                cells[0, 0].PutValue("Named Range");
+                cells[0, 1].PutValue("Workbook 1 RefersTo");
+                cells[0, 2].PutValue("Workbook 2 RefersTo");
+                cells[0, 3].PutValue("Status");
+
+                // Apply a simple style to header
+                Style headerStyle = reportWb.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.ForegroundColor = Color.LightGray;
+                headerStyle.Pattern = BackgroundType.Solid;
+                // Use CellShading flag for background fill (compatible with all versions)
+                StyleFlag flag = new StyleFlag { Font = true, CellShading = true };
+                cells.CreateRange("A1:D1").ApplyStyle(headerStyle, flag);
+
+                // Fill data rows
+                int rowIndex = 1;
+                foreach (var row in reportRows)
+                {
+                    cells[rowIndex, 0].PutValue(row.Name);
+                    cells[rowIndex, 1].PutValue(row.RefersToWorkbook1);
+                    cells[rowIndex, 2].PutValue(row.RefersToWorkbook2);
+                    cells[rowIndex, 3].PutValue(row.Status);
+                    rowIndex++;
+                }
+
+                // Auto-fit columns for better readability
+                for (int col = 0; col <= 3; col++)
+                {
+                    reportSheet.AutoFitColumn(col);
                 }
 
                 // Save the report
-                string reportPath = "NamedRangeDifferencesReport.xlsx";
+                string reportPath = Path.Combine(Environment.CurrentDirectory, "NamedRangeComparisonReport.xlsx");
                 try
                 {
-                    reportWb.Save(reportPath);
-                    Console.WriteLine($"Report saved to {reportPath}");
+                    reportWb.Save(reportPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"\nReport saved to: {reportPath}");
                 }
-                catch (Exception ex)
+                catch (Exception saveEx)
                 {
-                    Console.WriteLine($"Failed to save report: {ex.Message}");
+                    Console.WriteLine($"Failed to save report: {saveEx.Message}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Helper method to extract all named ranges from a workbook into a dictionary
-        private static Dictionary<string, AsposeRange> GetNamedRanges(Workbook wb)
+        /// <summary>
+        /// Retrieves all named ranges from the given workbook as a dictionary.
+        /// </summary>
+        private static Dictionary<string, string> GetNamedRanges(Workbook workbook)
         {
-            var dict = new Dictionary<string, AsposeRange>(StringComparer.OrdinalIgnoreCase);
-            try
+            var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            NameCollection names = workbook.Worksheets.Names;
+
+            for (int i = 0; i < names.Count; i++)
             {
-                foreach (Name name in wb.Worksheets.Names)
+                Name name = names[i];
+                string rangeName = name.Text ?? string.Empty;
+                if (!string.IsNullOrEmpty(rangeName))
                 {
-                    // Retrieve the range by name; may return null if the name does not refer to a range
-                    AsposeRange rng = wb.Worksheets.GetRangeByName(name.Text);
-                    if (rng != null)
-                    {
-                        dict[name.Text] = rng;
-                    }
+                    dict[rangeName] = name.RefersTo;
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error while extracting named ranges: {ex.Message}");
-            }
+
             return dict;
         }
 
-        // Simple DTO to hold a difference entry
-        private class DifferenceRecord
+        /// <summary>
+        /// Truncates a string to the specified max length, adding ellipsis if needed.
+        /// </summary>
+        private static string Truncate(string value, int maxLength)
         {
-            public string NamedRange { get; set; } = string.Empty;
-            public string CellAddress { get; set; } = string.Empty;
-            public string ValueInWorkbook1 { get; set; } = string.Empty;
-            public string ValueInWorkbook2 { get; set; } = string.Empty;
-            public string DifferenceType { get; set; } = string.Empty;
+            if (string.IsNullOrEmpty(value)) return "";
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength - 3) + "...";
+        }
+
+        /// <summary>
+        /// Simple DTO for report rows.
+        /// </summary>
+        private class ReportRow
+        {
+            public string Name { get; set; } = string.Empty;
+            public string RefersToWorkbook1 { get; set; } = string.Empty;
+            public string RefersToWorkbook2 { get; set; } = string.Empty;
+            public string Status { get; set; } = string.Empty;
         }
     }
 }

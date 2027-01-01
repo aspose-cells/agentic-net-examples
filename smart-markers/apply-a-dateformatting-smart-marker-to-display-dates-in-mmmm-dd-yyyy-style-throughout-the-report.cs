@@ -1,75 +1,67 @@
-// Title: Apply a 'MMMM dd, yyyy' date‑format smart marker to a column in an Excel report with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set custom date format in smart marker column | How to use WorkbookDesigner to format dates as 'MMMM dd, yyyy' in an Excel template | Applying date‑format smart marker to column B in Aspose.Cells report | Smart marker syntax for date formatting in Aspose.Cells .NET | Generate Excel report with formatted dates using Aspose.Cells and DataTable
-// Tags: date format smart marker Aspose.Cells | WorkbookDesigner custom date formatting C# | Excel template column smart marker date styling | Aspose.Cells generate report with formatted dates | smart marker MMMM dd yyyy .NET
+// Title: How to apply a "MMMM dd, yyyy" date format using smart markers in Aspose.Cells with C#
+// Common Searches: C# Aspose.Cells smart marker format date as January 05, 2023 | Apply custom date format MMMM dd, yyyy in Excel report using WorkbookDesigner | Bind a DataTable to WorkbookDesigner and format dates with smart markers in C# | Generate an Excel file with formatted order dates via smart markers | Aspose.Cells example for date smart marker formatting with DataTable source
+// Tags: smart marker date formatting Aspose.Cells | WorkbookDesigner data source binding C# | custom date format MMMM dd yyyy Excel | generate Excel report with smart markers | Aspose.Cells C# date smart marker example
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample creates a template workbook, inserts a smart marker "&=Orders.OrderDate:MMMM dd, yyyy" to format dates, builds a DataTable named "Orders" with DateTime values, binds the table to a WorkbookDesigner, processes the markers, and saves the formatted report as Report.xlsx.
+class Program
 {
-    // The example loads an Excel template, inserts the smart marker '{Date:MMMM dd, yyyy}' into cells B2‑B100, binds a DataTable of DateTime values, processes the markers with WorkbookDesigner, and saves the populated report as ReportOutput.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Path to the template workbook
-                string templatePath = "ReportTemplate.xlsx";
+            // ------------------------------------------------------------
+            // 1. Create a template workbook with a smart marker that includes
+            //    a date format string "MMMM dd, yyyy".
+            // ------------------------------------------------------------
+            Workbook templateWorkbook = new Workbook();
+            Worksheet sheet = templateWorkbook.Worksheets[0];
+            sheet.Name = "Report";
 
-                // Verify that the template file exists
-                if (!File.Exists(templatePath))
-                {
-                    Console.WriteLine($"Template file not found: {templatePath}");
-                    return;
-                }
+            // Header
+            sheet.Cells["A1"].PutValue("Order Date");
 
-                // Load the template workbook
-                var workbook = new Workbook(templatePath);
-                var sheet = workbook.Worksheets[0];
+            // Smart marker with date format.
+            // The syntax "&=DataSource.ColumnName:FormatString" tells Aspose.Cells
+            // to replace the marker with the column value and apply the given format.
+            // Here we use "MMMM dd, yyyy" to get e.g. "January 05, 2023".
+            sheet.Cells["A2"].PutValue("&=Orders.OrderDate:MMMM dd, yyyy");
 
-                // Apply the date‑formatting smart marker to column B (index 1)
-                int startRow = 1; // zero‑based index for row 2
-                int endRow   = 99; // zero‑based index for row 100
+            // ------------------------------------------------------------
+            // 2. Prepare the data source – a DataTable with a DateTime column.
+            // ------------------------------------------------------------
+            DataTable ordersTable = new DataTable("Orders");
+            ordersTable.Columns.Add("OrderDate", typeof(DateTime));
 
-                for (int row = startRow; row <= endRow; row++)
-                {
-                    sheet.Cells[row, 1].PutValue("{Date:MMMM dd, yyyy}");
-                }
+            // Sample dates
+            ordersTable.Rows.Add(new DateTime(2023, 1, 5));
+            ordersTable.Rows.Add(new DateTime(2023, 2, 14));
+            ordersTable.Rows.Add(new DateTime(2023, 3, 31));
+            ordersTable.Rows.Add(new DateTime(2023, 12, 25));
 
-                // Prepare the data source
-                DataTable dt = GetYourDataTable();
+            // ------------------------------------------------------------
+            // 3. Use WorkbookDesigner to process the smart markers.
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+            // Bind the DataTable to the designer. The table name ("Orders") must match
+            // the name used in the smart marker.
+            designer.SetDataSource(ordersTable);
+            designer.Process();
 
-                // Process smart markers using WorkbookDesigner
-                var designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dt);
-                designer.Process();
-
-                // Save the resulting workbook
-                string outputPath = "ReportOutput.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Report saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // ------------------------------------------------------------
+            // 4. Save the resulting report.
+            // ------------------------------------------------------------
+            string outputPath = "Report.xlsx";
+            designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Report generated successfully: {outputPath}");
         }
-
-        // Placeholder for actual data retrieval logic
-        static DataTable GetYourDataTable()
+        catch (Exception ex)
         {
-            var table = new DataTable();
-            table.Columns.Add("Date", typeof(DateTime));
-
-            // Example rows (replace with real data)
-            table.Rows.Add(DateTime.Now);
-            table.Rows.Add(DateTime.Now.AddDays(1));
-            table.Rows.Add(DateTime.Now.AddDays(2));
-
-            return table;
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

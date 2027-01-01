@@ -1,64 +1,59 @@
-// Title: C# example: read raw text from all merged cells with Aspose.Cells, concatenate them, and write the combined string to a summary cell
-// Common Searches: Aspose.Cells C# read merged cell values and combine into one cell | How to get string value from merged cells using Aspose.Cells for .NET | Concatenate text from merged ranges in Excel with Aspose.Cells and save to another cell | Iterate merged cell areas in an Aspose.Cells workbook using C# | Write merged cells summary to a specific cell (e.g., B1) with Aspose.Cells .NET
-// Tags: Aspose.Cells merged cells extraction C# | concatenate merged cell values Aspose.Cells | write summary cell Aspose.Cells workbook | iterate merged cell areas .NET | raw string value Aspose.Cells cell
-
+using Aspose.Cells;
 using System;
 using System.IO;
 using System.Text;
-using Aspose.Cells;
 
-// The code loads an existing Excel workbook, loops through every merged cell area on the first worksheet, retrieves the raw string from each area's top‑left cell, concatenates these strings with spaces, writes the resulting text to cell B1 as a summary, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
             // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            Workbook workbook = new Workbook(inputFile);
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Accumulate raw string values from merged cells
+            // Prepare a StringBuilder to concatenate values
             StringBuilder concatenated = new StringBuilder();
 
-            // Iterate through all merged cell areas in the worksheet
-            foreach (CellArea area in sheet.Cells.MergedCells)
+            // Iterate over all merged cell areas in the worksheet
+            CellArea[] mergedAreas = sheet.Cells.GetMergedAreas();
+            foreach (CellArea area in mergedAreas)
             {
-                // The top‑left cell of the merged area holds the actual value
-                Cell firstCell = sheet.Cells[area.StartRow, area.StartColumn];
+                // Access the top‑left cell of the merged region
+                Cell topLeft = sheet.Cells[area.StartRow, area.StartColumn];
 
-                // Retrieve the raw string value (null‑safe)
-                string value = firstCell.StringValue ?? string.Empty;
+                // Retrieve raw string value: formula text if present, otherwise the cell's string value
+                string rawValue = topLeft.IsFormula ? topLeft.Formula : topLeft.StringValue;
 
-                // Append the value with a space delimiter
-                if (concatenated.Length > 0)
-                    concatenated.Append(' ');
-                concatenated.Append(value);
+                // Append non‑empty values to the result
+                if (!string.IsNullOrEmpty(rawValue))
+                {
+                    concatenated.Append(rawValue);
+                    concatenated.Append(' '); // optional separator
+                }
             }
 
-            // Write the concatenated result to a summary cell (e.g., B1)
-            Cell summaryCell = sheet.Cells["B1"];
-            summaryCell.PutValue(concatenated.ToString());
+            // Write the concatenated string to a summary cell (e.g., B1)
+            sheet.Cells["B1"].PutValue(concatenated.ToString().Trim());
 
-            // Save the workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook with the new summary cell
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
+            // Handle unexpected errors
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

@@ -1,47 +1,57 @@
-// Title: Export an Excel workbook that contains slicers to a single-page PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export Excel sheet with slicers to PDF on one page | How to keep slicers visible when saving a workbook as PDF using Aspose.Cells | PdfSaveOptions OnePagePerSheet slicer rendering example in Aspose.Cells | Save Excel workbook with slicers to PDF without page breaks in .NET | Aspose.Cells code to convert a workbook containing slicers to PDF
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | export workbook with slicers to PDF | render slicers in PDF Aspose.Cells | C# single-page PDF export Aspose.Cells | Excel slicer PDF conversion .NET
+// Title: Export an Excel workbook containing slicers to a single-page PDF with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export workbook with slicers to PDF on one page | How to keep slicers visible when converting Excel to PDF using Aspose.Cells | PdfSaveOptions OnePagePerSheet slicer rendering example in C# | C# code to save an Excel file that has slicers as a single-page PDF | Export slicer-enabled worksheet to PDF using Aspose.Cells .NET
+// Tags: Aspose.Cells PDF export with slicers | OnePagePerSheet PdfSaveOptions | SheetSet.All PDF conversion | C# export Excel slicers to PDF | render slicers in PDF using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Slicers;   // Required for Slicer class
 
-// The sample loads an existing Excel file that includes slicers, configures PdfSaveOptions.OnePagePerSheet to true so the entire sheet and its slicers are rendered on a single PDF page, and saves the result as OutputWorkbook.pdf while handling missing files and runtime exceptions.
-class ExportWorkbookWithSlicers
+namespace ExportSlicersToPdf
 {
-    static void Main()
+    // The sample loads an Excel workbook that includes slicers, sets PdfSaveOptions with OnePagePerSheet=true and SheetSet.All, and saves the workbook as a PDF where all visible slicers are rendered on a single page.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the input workbook that contains slicers
-            string inputPath = "InputWorkbook.xlsx";
+            // Paths to the input workbook (must contain slicers) and the output PDF.
+            string inputPath = "SlicerWorkbook.xlsx";
+            string outputPath = "SlicerWorkbook.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file not found – {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options to render the whole sheet (including slicers) on a single page
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                OnePagePerSheet = true
-            };
+                // Load the workbook that contains slicers.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Export the workbook to PDF; slicers will appear on the same page as the sheet content
-            workbook.Save("OutputWorkbook.pdf", pdfOptions);
+                // Note: Slicers are rendered automatically when they are visible in the worksheet.
+                // If you need to ensure slicers are visible, set their visibility in the source file.
 
-            Console.WriteLine("Workbook successfully exported to OutputWorkbook.pdf");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,
+                    SheetSet = SheetSet.All
+                };
+
+                // Save the workbook as a PDF with the specified options.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Success: Workbook exported to PDF \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details to aid troubleshooting.
+                Console.WriteLine($"Error during PDF export: {ex.GetType().Name} - {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

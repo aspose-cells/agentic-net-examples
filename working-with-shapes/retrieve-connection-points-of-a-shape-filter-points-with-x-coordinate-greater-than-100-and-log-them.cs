@@ -1,63 +1,72 @@
-// Title: List all shapes on the first worksheet and output their UpperLeftRow and UpperLeftColumn positions using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape position UpperLeftRow UpperLeftColumn in Excel worksheet | How to iterate through worksheet shapes and read their coordinates with Aspose.Cells .NET | C# code to log each shape's name and top‑left cell address using Aspose.Cells | Retrieve shape coordinates from an existing .xlsx file using Aspose.Cells for .NET | Aspose.Cells enumerate shapes and print location information in console
-// Tags: Aspose.Cells shape position extraction | enumerate worksheet shapes .NET | read shape UpperLeftRow UpperLeftColumn | log shape coordinates Excel | C# Aspose.Cells shape iteration
+// Title: How to retrieve and filter rectangle shape connection points with X > 100 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shape connection points and filter by X coordinate | C# example to list rectangle shape connection points where X is greater than 100 | Retrieve connection points of a shape in Aspose.Cells and log points with X > 100 | How to use GetConnectionPoints method in Aspose.Cells to filter points | Aspose.Cells shape connection points filtering tutorial for .NET
+// Tags: Aspose.Cells GetConnectionPoints method | C# filter shape connection points by X value | rectangle shape connection points extraction | log filtered shape points in .NET | Aspose.Cells shape connection point example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, accesses the first worksheet, iterates through all shapes in the sheet, and writes each shape's name along with its UpperLeftRow and UpperLeftColumn values to the console before saving the workbook.
-class Program
+namespace ShapeConnectionPointsDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds a rectangle shape, retrieves its connection points via GetConnectionPoints(), prints the total count, logs each point whose X coordinate exceeds 100, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                // Initialize a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape to the worksheet.
+                // Parameters: upper left row, upper left column, upper left row offset (pixels),
+                // upper left column offset (pixels), height (pixels), width (pixels)
+                Shape rectangle = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 150, 200);
+
+                // Retrieve all connection points of the shape.
+                // Each point is a float[2] array where [0] = X, [1] = Y.
+                float[][] connectionPoints = rectangle.GetConnectionPoints();
+
+                if (connectionPoints == null || connectionPoints.Length == 0)
+                {
+                    Console.WriteLine("No connection points were returned for the shape.");
+                }
+                else
+                {
+                    Console.WriteLine($"Total connection points retrieved: {connectionPoints.Length}");
+                    Console.WriteLine("Connection points with X > 100:");
+
+                    bool anyMatch = false;
+                    for (int i = 0; i < connectionPoints.Length; i++)
+                    {
+                        float x = connectionPoints[i][0];
+                        float y = connectionPoints[i][1];
+
+                        if (x > 100f)
+                        {
+                            anyMatch = true;
+                            Console.WriteLine($"  Point {i + 1}: X = {x}, Y = {y}");
+                        }
+                    }
+
+                    if (!anyMatch)
+                    {
+                        Console.WriteLine("  No connection points have an X coordinate greater than 100.");
+                    }
+                }
+
+                // Optionally save the workbook to verify the shape exists.
+                string outputPath = "ShapeConnectionPointsDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get the collection of shapes on the worksheet
-            ShapeCollection shapes = sheet.Shapes;
-
-            // Iterate through each shape
-            foreach (Shape shape in shapes)
+            catch (Exception ex)
             {
-                try
-                {
-                    // Retrieve basic position information for the shape
-                    int upperRow = shape.UpperLeftRow;
-                    int upperColumn = shape.UpperLeftColumn;
-
-                    // Log shape information
-                    Console.WriteLine($"Shape: {shape.Name}, UpperLeftRow: {upperRow}, UpperLeftColumn: {upperColumn}");
-                }
-                catch (Exception exShape)
-                {
-                    Console.WriteLine($"Error processing shape \"{shape.Name}\": {exShape.Message}");
-                }
+                // Log any unexpected errors.
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
             }
-
-            // Save the workbook after processing
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

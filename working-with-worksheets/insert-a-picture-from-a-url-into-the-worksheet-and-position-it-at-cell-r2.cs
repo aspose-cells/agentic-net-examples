@@ -1,70 +1,60 @@
-// Title: Insert an image from a web URL into cell R2 of an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells download image from URL and add to worksheet cell | How to place a picture at R2 in Excel with Aspose.Cells .NET | Insert picture into specific cell using Aspose.Cells Pictures.Add method | Set picture name after inserting image in Aspose.Cells workbook
-// Tags: Aspose.Cells picture insertion from URL | Worksheet.Pictures.Add cell positioning | Excel image placement at specific cell .NET | download image stream for Aspose.Cells | assign picture name Aspose.Cells workbook
-
-using Aspose.Cells;
 using System;
 using System.IO;
 using System.Net.Http;
-using System.Threading.Tasks;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example creates a new Workbook, downloads an image from a given URL using HttpClient, inserts the image into the first worksheet at cell R2 (row 1, column 17) with Worksheet.Pictures.Add, optionally sets a name for the picture, and saves the workbook as Output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // URL of the picture to insert
+        const string imageUrl = "https://example.com/sample-image.jpg";
+
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Download the image data into a memory stream
+        byte[] imageBytes;
+        try
         {
-            try
+            using (HttpClient client = new HttpClient())
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // URL of the picture to insert
-                string imageUrl = "https://example.com/image.png";
-
-                // Download the image and insert it if the download succeeds
-                InsertPictureFromUrl(sheet, imageUrl).Wait();
-
-                // Save the workbook to a file
-                string outputPath = "Output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                HttpResponseMessage response = client.GetAsync(imageUrl).Result;
+                response.EnsureSuccessStatusCode();
+                imageBytes = response.Content.ReadAsByteArrayAsync().Result;
             }
-            catch (Exception ex)
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to download image from '{imageUrl}'. Error: {ex.Message}");
+            return;
+        }
+
+        // Add the picture to the worksheet positioned at cell R2
+        // Column R = index 17 (0‑based), Row 2 = index 1 (0‑based)
+        using (MemoryStream ms = new MemoryStream(imageBytes))
+        {
+            // WidthScale and HeightScale are percentages; 100 means original size
+            Picture picture = worksheet.Shapes.AddPicture(1, 17, ms, 100, 100);
+            if (picture == null)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("Failed to add picture to the worksheet.");
+                return;
             }
         }
 
-        private static async Task InsertPictureFromUrl(Worksheet sheet, string url)
+        // Save the workbook
+        const string outputPath = "PictureInserted.xlsx";
+        try
         {
-            try
-            {
-                using (HttpClient client = new HttpClient())
-                using (HttpResponseMessage response = await client.GetAsync(url))
-                {
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        Console.WriteLine($"Failed to download image. HTTP {(int)response.StatusCode} - {response.ReasonPhrase}");
-                        return;
-                    }
-
-                    using (Stream imageStream = await response.Content.ReadAsStreamAsync())
-                    {
-                        // Add the picture at cell R2 (row index 1, column index 17)
-                        int pictureIndex = sheet.Pictures.Add(1, 17, imageStream);
-                        // Optional: set a name for the picture
-                        sheet.Pictures[pictureIndex].Name = "InsertedPicture";
-                        Console.WriteLine("Picture inserted successfully.");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Exception while inserting picture: {ex.Message}");
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook. Error: {ex.Message}");
         }
     }
 }

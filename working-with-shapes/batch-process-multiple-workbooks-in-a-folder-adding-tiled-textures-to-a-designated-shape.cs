@@ -1,6 +1,6 @@
-// Title: Apply a tiled blue tissue‑paper texture to a named shape across multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to add a tiled texture fill to a shape in each Excel file using Aspose.Cells C# | batch process .xlsx files to set texture fill on a specific shape with Aspose.Cells | C# Aspose.Cells replace missing shape with rectangle and apply texture fill | set TilePicOption scaling for texture fill on shapes in multiple workbooks Aspose.Cells | automate adding texture fill to named shape in a folder of Excel workbooks using Aspose.Cells
-// Tags: tiled texture fill on shapes Aspose.Cells | process multiple .xlsx workbooks Aspose.Cells C# | add placeholder rectangle shape Aspose.Cells | TilePicOption configuration Aspose.Cells | texture fill transparency setting Aspose.Cells
+// Title: Batch apply a tiled BlueTissuePaper texture fill to a named shape in multiple Excel workbooks with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set texture fill with tiling on a shape across many workbooks | how to batch apply a BlueTissuePaper texture to a specific shape in all Excel files using Aspose.Cells | iterate through a folder of .xlsx files and change shape fill to tiled texture with Aspose.Cells | search for a shape by name and apply tiled texture fill in C# with Aspose.Cells | use TilePicOption to scale tiled texture fill on a shape in multiple Excel workbooks
+// Tags: batch texture fill Aspose.Cells | shape fill type texture Aspose.Cells | apply BlueTissuePaper texture Aspose.Cells | named shape texture fill Aspose.Cells | TilePicOption scaling Aspose.Cells | process multiple workbooks Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,14 +9,20 @@ using Aspose.Cells.Drawing;
 
 namespace BatchTextureTiling
 {
-    // The C# program scans a folder for .xlsx files, loads each workbook with Aspose.Cells, locates (or creates) a shape named "TargetShape" on the first worksheet, applies a blue tissue‑paper texture fill with tiling enabled, configures tile scaling and transparency via TilePicOption, and saves the updated workbooks to an output directory.
+    // The C# program takes input and output folder paths, scans the input folder for supported Excel files, loads each workbook, locates a shape named "TargetShape" (or falls back to the first shape), sets its fill to a BlueTissuePaper texture with tiling enabled and 50% scaling via TilePicOption, and saves the modified workbook as an .xlsx file in the output folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Resolve input and output directories
-            string inputFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
-            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "Processed");
+            // Expect two arguments: input folder and output folder
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: BatchTextureTiling <inputFolder> <outputFolder>");
+                return;
+            }
+
+            string inputFolder = args[0];
+            string outputFolder = args[1];
 
             if (!Directory.Exists(inputFolder))
             {
@@ -26,44 +32,52 @@ namespace BatchTextureTiling
 
             if (!Directory.Exists(outputFolder))
             {
-                Directory.CreateDirectory(outputFolder);
-            }
-
-            // Process each .xlsx file in the input folder (non‑recursive)
-            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-            if (workbookFiles.Length == 0)
-            {
-                Console.WriteLine($"No .xlsx files found in {inputFolder}");
-                return;
-            }
-
-            foreach (string filePath in workbookFiles)
-            {
                 try
                 {
-                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder: {outputFolder}. Error: {ex.Message}");
+                    return;
+                }
+            }
 
-                    // Ensure the file exists before loading
+            // Supported workbook extensions
+            string[] supportedExtensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".ods" };
+            string[] files = Directory.GetFiles(inputFolder);
+
+            foreach (string filePath in files)
+            {
+                string ext = Path.GetExtension(filePath);
+                // Skip files with unsupported extensions (case‑insensitive)
+                if (!Array.Exists(supportedExtensions, e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                    // Ensure the file actually exists before loading
                     if (!File.Exists(filePath))
                     {
-                        Console.WriteLine($"File not found: {filePath}");
+                        Console.WriteLine($"File not found: {filePath}. Skipping.");
                         continue;
                     }
 
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Work with the first worksheet (adjust as needed)
+                    // Choose the first worksheet (adjust as needed)
                     Worksheet worksheet = workbook.Worksheets[0];
 
-                    // ------------------------------------------------------------
-                    // Locate the target shape.
-                    // ------------------------------------------------------------
-                    Shape targetShape;
+                    // Attempt to find a shape named "TargetShape". If not found, use the first shape.
+                    Shape targetShape = null;
                     const string targetShapeName = "TargetShape";
 
                     // Search by name (case‑insensitive)
-                    targetShape = null!;
                     foreach (Shape shape in worksheet.Shapes)
                     {
                         if (string.Equals(shape.Name, targetShapeName, StringComparison.OrdinalIgnoreCase))
@@ -73,29 +87,30 @@ namespace BatchTextureTiling
                         }
                     }
 
-                    // If the shape does not exist, add a rectangle shape.
-                    if (targetShape == null)
+                    // Fallback to first shape if named shape is absent
+                    if (targetShape == null && worksheet.Shapes.Count > 0)
                     {
-                        Console.WriteLine($"Shape \"{targetShapeName}\" not found. Adding a rectangle shape as a placeholder.");
-                        // AddRectangle now returns a RectangleShape instance (newer API)
-                        RectangleShape rectShape = worksheet.Shapes.AddRectangle(2, 1, 0, 0, 200, 300);
-                        targetShape = rectShape;
-                        targetShape.Name = targetShapeName;
+                        targetShape = worksheet.Shapes[0];
+                        Console.WriteLine($"Named shape \"{targetShapeName}\" not found. Using first shape: \"{targetShape.Name}\".");
                     }
 
-                    // ------------------------------------------------------------
-                    // Apply tiled texture fill to the shape.
-                    // ------------------------------------------------------------
+                    if (targetShape == null)
+                    {
+                        Console.WriteLine("No shapes found in the worksheet. Skipping this workbook.");
+                        continue;
+                    }
+
+                    // Apply texture fill with tiling
                     targetShape.Fill.FillType = FillType.Texture;
                     TextureFill textureFill = targetShape.Fill.TextureFill;
 
-                    // Choose a built‑in texture type.
+                    // Choose a built‑in texture type (adjust as required)
                     textureFill.Type = TextureType.BlueTissuePaper;
 
-                    // Enable tiling.
+                    // Enable tiling
                     textureFill.IsTiling = true;
 
-                    // Optional: configure tile options (scale, offset, etc.).
+                    // Optional: configure tile options (scale, offset, etc.)
                     TilePicOption tileOptions = new TilePicOption
                     {
                         ScaleX = 0.5,   // 50% width scaling
@@ -105,18 +120,14 @@ namespace BatchTextureTiling
                     };
                     textureFill.TilePicOption = tileOptions;
 
-                    // Optional: adjust overall transparency (0.0 = opaque, 1.0 = fully transparent)
-                    textureFill.Transparency = 0.0;
-
-                    // Save the modified workbook to the output folder.
+                    // Save the modified workbook to the output folder
                     string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
                     workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Saved processed workbook to: {outputPath}");
+                    Console.WriteLine($"Saved modified workbook to: {outputPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
                 }
             }
 

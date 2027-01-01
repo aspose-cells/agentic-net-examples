@@ -1,61 +1,106 @@
-// Title: Programmatically lock cells containing formulas and protect worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# lock cells that have formulas and protect the worksheet | how to set IsLocked style for formula cells with Aspose.Cells .NET | protect Excel sheet after locking formula cells using Aspose.Cells API | iterate used range to lock formula cells in a workbook with Aspose.Cells | C# code to prevent editing of formula cells in an existing XLSX file
-// Tags: lock formula cells Aspose.Cells | worksheet protection Aspose.Cells .NET | set cell IsLocked style C# | detect formulas in used range Aspose.Cells | save protected workbook Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing XLSX workbook, iterates each worksheet's used range, identifies cells with formulas, sets their Style.IsLocked flag to true, applies full worksheet protection, and saves the protected file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args.Length >= 2)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Get the used range of the worksheet
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-                // Iterate through each cell in the used range
-                foreach (Cell cell in usedRange)
+                inputPath = args[0];
+                outputPath = args[1];
+                if (!File.Exists(inputPath))
                 {
-                    // If the cell contains a formula, lock it
-                    if (!string.IsNullOrEmpty(cell.Formula))
-                    {
-                        Style style = cell.GetStyle();
-                        style.IsLocked = true;
-                        cell.SetStyle(style);
-                    }
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
                 }
-
-                // Protect the worksheet to enforce the locked cells
-                sheet.Protect(ProtectionType.All);
             }
+            else
+            {
+                // No arguments supplied – create a demo workbook with formulas
+                inputPath = null;
+                outputPath = "LockedFormulasDemo.xlsx";
+                CreateDemoWorkbook(outputPath);
+                Console.WriteLine($"Demo workbook created at \"{outputPath}\". It will now be processed to lock formula cells.");
+                // Reload the just‑created workbook for processing
+                inputPath = outputPath;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            // We'll work on the first worksheet (adjust as needed)
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Iterate through all used cells
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+                    // Determine if the cell contains a formula
+                    bool hasFormula = !string.IsNullOrEmpty(cell.Formula);
+
+                    // Retrieve current style, modify the Locked flag, and re‑apply
+                    Style style = cell.GetStyle();
+                    style.IsLocked = hasFormula; // lock only if it has a formula
+                    cell.SetStyle(style);
+                }
+            }
+
+            // Protect the worksheet – only the Contents protection type is needed
+            // (you may add a password if desired)
+            sheet.Protect(ProtectionType.Contents);
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved with formula cells locked at \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
+    }
+
+    /// <summary>
+    /// Creates a simple workbook containing some data and formulas.
+    /// This helper is used when the user does not supply an input file.
+    /// </summary>
+    private static void CreateDemoWorkbook(string filePath)
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        Cells c = ws.Cells;
+
+        // Header
+        c["A1"].PutValue("Item");
+        c["B1"].PutValue("Price");
+
+        // Data rows
+        c["A2"].PutValue("Apple");
+        c["B2"].PutValue(2.5);
+        c["A3"].PutValue("Orange");
+        c["B3"].PutValue(1.8);
+
+        // Formula row
+        c["A4"].PutValue("Total:");
+        c["B4"].Formula = "=SUM(B2:B3)";
+
+        // Calculate formulas so the result is stored
+        wb.CalculateFormula();
+
+        wb.Save(filePath);
     }
 }

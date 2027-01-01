@@ -1,58 +1,96 @@
-// Title: Reset an Excel workbook to the default Office theme and verify cell background color using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# reset workbook theme to default Office theme | verify cell background color after resetting Excel theme with Aspose.Cells | remove custom cell style and apply default style in Aspose.Cells .NET | programmatically clear workbook theme using Aspose.Cells and check default formatting
-// Tags: reset workbook theme Aspose.Cells | apply default style to cell Aspose.Cells | retrieve cell background color Aspose.Cells | default Office theme Excel Aspose.Cells | clear custom cell formatting Aspose.Cells
+// Title: How to reset an Aspose.Cells workbook to the default Office theme and verify cell foreground theme colors in C#
+// Common Searches: Aspose.Cells C# reset workbook theme to default Office theme | copy default theme colors from a fresh workbook using Aspose.Cells | verify cell A1 foreground theme color after resetting workbook theme in C# | how to use SetThemeColor to apply default Office theme in Aspose.Cells | compare resolved RGB color with default theme colors in Aspose.Cells
+// Tags: reset workbook theme programmatically Aspose.Cells | apply default Office theme Aspose.Cells | retrieve cell foreground ThemeColor C# | compare theme color with default workbook Aspose.Cells | set theme colors using SetThemeColor Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
-using System.IO;
+using System.Linq;
+using Aspose.Cells;
 
-// The example creates a new workbook, applies a LightBlue solid fill to cell A1, saves the file, then simulates a theme reset by assigning the workbook's DefaultStyle to the cell. It reads the resulting cell style to obtain the foreground color, determines whether the background matches the default (transparent or white), and saves the workbook after the simulated reset.
-class Program
+namespace ResetWorkbookThemeDemo
 {
-    static void Main()
+    // The example creates a workbook, applies a ThemeColorType.Accent1 style to cell A1, then resets the workbook's theme to the default Office theme by copying each ThemeColorType from a newly instantiated workbook. It retrieves the cell's foreground ThemeColor, resolves it to an RGB value using the current theme, compares this color with the default theme's color for verification, and finally saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook and apply a theme color to a cell.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Add sample data and apply a custom background color to a cell
-            Worksheet ws = wb.Worksheets[0];
-            Cell cell = ws.Cells["A1"];
-            cell.PutValue("Sample");
+                // Put some text in A1
+                cells["A1"].PutValue("Themed Text");
 
-            Style customStyle = wb.CreateStyle();
-            customStyle.ForegroundColor = Color.LightBlue;
-            customStyle.Pattern = BackgroundType.Solid;
-            cell.SetStyle(customStyle);
+                // Create a style that uses a theme color (Accent1) for the foreground
+                Style style = workbook.CreateStyle();
+                style.Pattern = BackgroundType.Solid;
+                // Use ThemeColorType.Accent1 with no tint (0.0)
+                style.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent1, 0.0);
+                cells["A1"].SetStyle(style);
 
-            // Save the workbook before attempting any theme changes (optional)
-            string beforePath = "BeforeReset.xlsx";
-            wb.Save(beforePath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(beforePath)}");
+                Console.WriteLine("Initial cell A1 style applied with ThemeColorType.Accent1.");
 
-            // Simulate a theme reset by clearing the cell style (reverting to default)
-            cell.SetStyle(wb.DefaultStyle);
+                // -----------------------------------------------------------------
+                // 2. Reset the workbook's theme to the default Office theme.
+                // -----------------------------------------------------------------
+                // The default theme can be obtained from a freshly created workbook.
+                Workbook defaultThemeWorkbook = new Workbook();
 
-            // Verify the cell's background color after the simulated theme reset
-            Style resultStyle = cell.GetStyle();
-            Color bgColor = resultStyle.ForegroundColor;
+                // Iterate over all ThemeColorType values and copy the default colors.
+                foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)).Cast<ThemeColorType>())
+                {
+                    // Get the default color for this type from the fresh workbook.
+                    Color defaultColor = defaultThemeWorkbook.GetThemeColor(type);
+                    // Apply the default color to the target workbook.
+                    workbook.SetThemeColor(type, defaultColor);
+                }
 
-            Console.WriteLine("Cell A1 background color after theme reset simulation: " + bgColor.ToArgb());
+                Console.WriteLine("Workbook theme has been reset to the default Office theme.");
 
-            // The default background is typically Transparent (no fill) or White.
-            bool isDefault = bgColor.IsEmpty || bgColor.ToArgb() == Color.White.ToArgb();
-            Console.WriteLine("Is default background: " + isDefault);
+                // -----------------------------------------------------------------
+                // 3. Verify that the cell's theme-based color now matches the default.
+                // -----------------------------------------------------------------
+                // Retrieve the style of cell A1 after the theme reset.
+                Style retrievedStyle = cells["A1"].GetStyle();
 
-            // Save the workbook after the theme simulation
-            string afterPath = "AfterReset.xlsx";
-            wb.Save(afterPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(afterPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // The cell uses a theme color; get its ThemeColor object.
+                ThemeColor cellThemeColor = retrievedStyle.ForegroundThemeColor;
+
+                if (cellThemeColor == null)
+                {
+                    Console.WriteLine("Cell A1 does not use a theme color for the foreground.");
+                }
+                else
+                {
+                    // Resolve the actual RGB color using the workbook's current theme.
+                    Color actualColor = workbook.GetThemeColor(cellThemeColor.ColorType);
+                    Console.WriteLine($"Cell A1 Foreground Theme Color Type: {cellThemeColor.ColorType}");
+                    Console.WriteLine($"Resolved RGB Color after reset: {actualColor}");
+
+                    // For additional verification, compare with the default theme's color.
+                    Color expectedDefault = defaultThemeWorkbook.GetThemeColor(cellThemeColor.ColorType);
+                    bool colorsMatch = actualColor.ToArgb() == expectedDefault.ToArgb();
+                    Console.WriteLine($"Verification against default theme: {(colorsMatch ? "PASS" : "FAIL")}");
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook to verify the result manually if needed.
+                // -----------------------------------------------------------------
+                string outputPath = "ResetThemeDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – output the full exception details.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.ToString());
+            }
         }
     }
 }

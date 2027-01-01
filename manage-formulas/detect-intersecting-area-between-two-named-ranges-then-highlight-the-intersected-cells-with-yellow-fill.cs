@@ -1,110 +1,109 @@
-// Title: How to highlight the intersecting area of two named ranges with a yellow fill using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find overlapping cells of two named ranges | C# apply yellow background to intersected range in Excel using Aspose.Cells | How to get intersection of named ranges and style cells with Aspose.Cells .NET | Detect intersecting area of named ranges and set fill color with Aspose.Cells | Calculate CellArea overlap and highlight cells in Aspose.Cells for .NET
-// Tags: named range intersection calculation Aspose.Cells | apply solid yellow fill style Aspose.Cells | CellArea overlap detection C# | highlight intersecting cells Excel Aspose.Cells | programmatic cell styling Aspose.Cells .NET
-
-using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The example loads a workbook, retrieves two named ranges, converts them to CellArea objects, computes their overlapping region, creates a solid yellow style, applies the style to each cell in the intersected area, and saves the modified workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine input and output file paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            Workbook workbook;
+            Worksheet sheet;
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Load existing workbook or create a new one with sample data and named ranges
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                workbook = new Workbook(inputPath);
+                sheet = workbook.Worksheets[0];
+                Console.WriteLine($"Loaded workbook \"{inputPath}\".");
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                workbook = new Workbook();
+                sheet = workbook.Worksheets[0];
+
+                // Populate sample data
+                sheet.Cells["A1"].PutValue("Header1");
+                sheet.Cells["B1"].PutValue("Header2");
+                sheet.Cells["C1"].PutValue("Header3");
+                for (int i = 2; i <= 6; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue(i - 1);
+                    sheet.Cells[$"B{i}"].PutValue((i - 1) * 10);
+                    sheet.Cells[$"C{i}"].PutValue((i - 1) * 100);
+                }
+
+                // Define two named ranges that partially overlap
+                // Older Aspose.Cells versions require adding the name first, then setting RefersTo
+                int idx1 = workbook.Worksheets.Names.Add("Range1");
+                Name rangeName1 = workbook.Worksheets.Names[idx1];
+                rangeName1.RefersTo = $"{sheet.Name}!B2:D4";
+
+                int idx2 = workbook.Worksheets.Names.Add("Range2");
+                Name rangeName2 = workbook.Worksheets.Names[idx2];
+                rangeName2.RefersTo = $"{sheet.Name}!C3:E5";
+
+                // Save the sample workbook so the user can inspect it if desired
+                workbook.Save(inputPath);
+                Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+            }
+
+            // Retrieve the named ranges from the workbook (named ranges are workbook‑wide)
+            Name name1 = workbook.Worksheets.Names["Range1"];
+            Name name2 = workbook.Worksheets.Names["Range2"];
+
+            if (name1 == null || name2 == null)
+            {
+                Console.WriteLine("One or both named ranges (Range1, Range2) are missing.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Convert the named ranges to Range objects
+            Aspose.Cells.Range range1 = sheet.Cells.CreateRange(name1.RefersTo);
+            Aspose.Cells.Range range2 = sheet.Cells.CreateRange(name2.RefersTo);
 
-            // Retrieve the two named ranges (ensure the names exist in the workbook)
-            AsposeRange range1 = workbook.Worksheets.GetRangeByName("Range1");
-            AsposeRange range2 = workbook.Worksheets.GetRangeByName("Range2");
+            Console.WriteLine($"Range1 address: {range1.RefersTo}");
+            Console.WriteLine($"Range2 address: {range2.RefersTo}");
 
-            if (range1 == null || range2 == null)
+            // Compute the intersection
+            Aspose.Cells.Range intersect = range1.Intersect(range2);
+
+            if (intersect == null || intersect.RowCount == 0 || intersect.ColumnCount == 0)
             {
-                Console.WriteLine("One or both named ranges (Range1, Range2) were not found.");
-                return;
+                Console.WriteLine("The two named ranges do not intersect.");
             }
-
-            // Convert ranges to CellArea objects using FirstRow/FirstColumn and RowCount/ColumnCount
-            CellArea area1 = new CellArea
+            else
             {
-                StartRow = range1.FirstRow,
-                StartColumn = range1.FirstColumn,
-                EndRow = range1.FirstRow + range1.RowCount - 1,
-                EndColumn = range1.FirstColumn + range1.ColumnCount - 1
-            };
+                Console.WriteLine($"Intersection address: {intersect.RefersTo}");
 
-            CellArea area2 = new CellArea
-            {
-                StartRow = range2.FirstRow,
-                StartColumn = range2.FirstColumn,
-                EndRow = range2.FirstRow + range2.RowCount - 1,
-                EndColumn = range2.FirstColumn + range2.ColumnCount - 1
-            };
-
-            // Calculate the intersecting area
-            CellArea intersect = new CellArea
-            {
-                StartRow = Math.Max(area1.StartRow, area2.StartRow),
-                StartColumn = Math.Max(area1.StartColumn, area2.StartColumn),
-                EndRow = Math.Min(area1.EndRow, area2.EndRow),
-                EndColumn = Math.Min(area1.EndColumn, area2.EndColumn)
-            };
-
-            // Verify that an intersection actually exists
-            if (intersect.StartRow <= intersect.EndRow && intersect.StartColumn <= intersect.EndColumn)
-            {
                 // Create a style with yellow fill
                 Style yellowStyle = workbook.CreateStyle();
                 yellowStyle.ForegroundColor = Color.Yellow;
                 yellowStyle.Pattern = BackgroundType.Solid;
 
-                // Assume both ranges are on the same worksheet; use the worksheet of the first range
-                Worksheet sheet = range1.Worksheet;
+                // Apply the style to the intersected cells
+                StyleFlag flag = new StyleFlag { All = true };
+                intersect.ApplyStyle(yellowStyle, flag);
 
-                // Apply the yellow style to each cell in the intersected area
-                for (int row = intersect.StartRow; row <= intersect.EndRow; row++)
-                {
-                    for (int col = intersect.StartColumn; col <= intersect.EndColumn; col++)
-                    {
-                        sheet.Cells[row, col].SetStyle(yellowStyle);
-                    }
-                }
-            }
-            else
-            {
-                Console.WriteLine("The named ranges do not intersect.");
-            }
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Intersection highlighted with yellow fill.");
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Result saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

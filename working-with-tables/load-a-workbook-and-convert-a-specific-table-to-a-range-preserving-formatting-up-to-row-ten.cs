@@ -1,55 +1,70 @@
-// Title: Convert a named Excel table to a regular range while preserving formatting with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert ListObject Table1 to range preserving formatting | How to change an Excel table to a normal range using Aspose.Cells .NET | C# code to convert a named Excel table to a range without losing cell styles | Aspose.Cells example for converting a worksheet table to a range and saving the workbook
-// Tags: Aspose.Cells ListObject conversion | preserve formatting during Excel table conversion | load workbook modify ListObject .NET | Excel table to range conversion C# | Aspose.Cells table to range example
+// Title: Convert the first worksheet table to a range up to row 10 while preserving formatting with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert ListObject to range with formatting up to row 10 | TableToRangeOptions LastRow usage example in Aspose.Cells | How to preserve cell styles when converting an Excel table to a range in .NET | Convert first table in a workbook to a normal range using Aspose.Cells API
+// Tags: Aspose.Cells TableToRangeOptions LastRow | ListObject conversion to range with style retention | C# Aspose.Cells table-to-range operation | restrict table conversion to specific rows Aspose.Cells | Aspose.Cells workbook table conversion sample
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads 'input.xlsx', checks its existence, accesses the first worksheet, retrieves the ListObject named 'Table1', converts the table into a regular range while keeping all data and formatting, and saves the result as 'output.xlsx', with error handling for missing files or tables.
-class Program
+namespace TableToRangeConverter
 {
-    static void Main()
+    // The program loads a workbook, accesses the first worksheet, retrieves the first ListObject (table), and uses TableToRangeOptions with LastRow set to 9 to convert that table into a normal range while keeping its formatting, then saves the modified workbook to the specified output path.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: TableToRangeConverter <inputWorkbookPath> <outputWorkbookPath>");
+                return;
+            }
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            string inputPath = args[0];
+            string outputPath = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (or specify by name if needed)
-            Worksheet worksheet = workbook.Worksheets[0]; // or workbook.Worksheets["Sheet1"]
-
-            // Retrieve the table (ListObject) by its name.
-            // Ensure the table name matches the one defined in the workbook.
-            ListObject table = worksheet.ListObjects["Table1"];
-            if (table == null)
+            try
             {
-                Console.WriteLine("Error: Table \"Table1\" not found in the worksheet.");
-                return;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // Use the first worksheet
+
+                // Ensure there is at least one table (ListObject) in the worksheet
+                ListObjectCollection tables = worksheet.ListObjects;
+                if (tables.Count == 0)
+                {
+                    Console.WriteLine("Error: No tables found in the first worksheet.");
+                    return;
+                }
+
+                // Use the first table for conversion
+                ListObject table = tables[0];
+
+                // Prepare conversion options: convert up to row 10 (zero‑based index 9)
+                TableToRangeOptions options = new TableToRangeOptions
+                {
+                    LastRow = 9 // Row index for the 10th row
+                };
+
+                // Convert the table to a normal range while preserving formatting
+                table.ConvertToRange(options);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Table successfully converted to range and saved to '{outputPath}'.");
             }
-
-            // Convert the table to a normal range while preserving data and formatting
-            table.ConvertToRange();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

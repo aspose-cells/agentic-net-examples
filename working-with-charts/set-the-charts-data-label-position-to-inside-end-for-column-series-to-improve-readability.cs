@@ -1,65 +1,69 @@
-// Title: Set data label position to InsideEnd for column series in an Excel chart with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set column chart data label position to InsideEnd | How to place data labels inside end of Excel column series using Aspose.Cells | Enable and position data labels for column charts in .NET with Aspose.Cells | Aspose.Cells example for showing data labels inside column chart series | Change data label placement for column chart series in C# Excel workbook
-// Tags: Aspose.Cells set data label position | C# Excel column chart data labels | InsideEnd label placement Aspose.Cells | modify chart series labels .NET | Excel column chart label positioning | Aspose.Cells chart series label visibility
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-// Loads an existing workbook, checks for a column or stacked column chart, enables data labels for each series, sets their position to InsideEnd, and saves the updated file.
-class Program
+namespace ChartDataLabelPositionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the column chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
+
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Quarterly Sales";
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Access the first (and only) series
+                Series series = chart.NSeries[0];
+
+                // Configure the data labels
+                DataLabels dataLabels = series.DataLabels;
+                dataLabels.ShowValue = true;               // Show the numeric value
+                dataLabels.ShowCategoryName = false;       // Hide category name
+                dataLabels.ShowSeriesName = false;         // Hide series name
+                dataLabels.Position = LabelPositionType.InsideEnd; // Set position to Inside End
+
+                // Optional: customize appearance
+                dataLabels.Font.Color = Color.White;
+                dataLabels.Font.IsBold = true;
+                dataLabels.BackgroundMode = BackgroundMode.Transparent;
+
+                // Save the workbook to a file
+                string outputPath = "ChartDataLabelPositionDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Data label position set to Inside End for the column series.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first chart
-            Chart chart = worksheet.Charts[0];
-
-            // Apply data label settings only to column-type charts
-            if (chart.Type == ChartType.Column || chart.Type == ChartType.ColumnStacked)
-            {
-                foreach (Series series in chart.NSeries)
-                {
-                    // Enable data labels for the series
-                    series.DataLabels.ShowValue = true;
-
-                    // Optional: set the data label position if the enum is available
-                    // series.DataLabels.Position = DataLabelPositionType.InsideEnd;
-                }
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

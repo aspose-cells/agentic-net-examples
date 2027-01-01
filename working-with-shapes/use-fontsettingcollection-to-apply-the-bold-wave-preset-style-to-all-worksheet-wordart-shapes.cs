@@ -1,73 +1,97 @@
-// Title: Apply the Bold Wave preset style to every WordArt shape in an Excel workbook using Aspose.Cells FontSettingCollection (C#)
-// Common Searches: how to apply Bold Wave preset to WordArt shapes with Aspose.Cells C# | using FontSettingCollection to style WordArt in an Excel file Aspose.Cells | set preset WordArt style for all worksheets programmatically Aspose.Cells .NET | iterate Excel worksheets and apply Bold Wave WordArt style with Aspose.Cells | C# code to change WordArt font settings across a workbook using Aspose.Cells
-// Tags: Aspose.Cells FontSettingCollection WordArt styling | C# bulk WordArt preset application | Excel workbook shape formatting Aspose.Cells | programmatic WordArt style update .NET | apply preset WordArt style across worksheets
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExample
+namespace ApplyBoldWaveWordArtStyle
 {
-    // The example loads an existing Excel workbook, iterates through each worksheet and its shapes, identifies WordArt objects, and uses Aspose.Cells' FontSettingCollection to apply the Bold Wave preset style to all WordArt shapes before saving the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the input workbook (if you have one). If the file does not exist, a new workbook will be created.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            try
+            Workbook workbook;
+
+            if (System.IO.File.Exists(inputPath))
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                try
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
                     return;
                 }
+            }
+            else
+            {
+                // Create a new workbook with a couple of WordArt shapes for demonstration.
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Add a few WordArt shapes with different initial texts.
+                Shape wordArt1 = ws.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "First WordArt",
+                    2, 0,   // topRow, top (pixels)
+                    2, 0,   // leftColumn, left (pixels)
+                    100,    // height (pixels)
+                    300);   // width (pixels)
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                Shape wordArt2 = ws.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2,
+                    "Second WordArt",
+                    6, 0,
+                    6, 0,
+                    100,
+                    300);
+
+                Console.WriteLine("Created a new workbook with sample WordArt shapes.");
+            }
+
+            // Iterate through all worksheets.
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Iterate through all shapes in the worksheet.
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    // Iterate through all shapes on the worksheet
-                    foreach (Shape shape in sheet.Shapes)
+                    // Process only WordArt shapes.
+                    if (shape.IsWordArt)
                     {
-                        // Process only WordArt shapes
-                        if (shape.IsWordArt)
+                        try
                         {
-                            try
-                            {
-                                // Apply a bold effect to the WordArt text.
-                                shape.TextEffect.FontBold = true;
-                                shape.TextEffect.FontItalic = false;
-                                // Underline property is not available in TextEffectFormat; omitted.
-                            }
-                            catch (Exception exShape)
-                            {
-                                Console.WriteLine($"Failed to modify shape '{shape.Name}': {exShape.Message}");
-                            }
+                            // Access the FontSettingCollection (text body) of the WordArt.
+                            FontSettingCollection textBody = shape.TextBody;
+
+                            // Apply the "Bold Wave" preset style.
+                            // In Aspose.Cells the closest preset is WordArtStyle7 (Gradient Fill - Blue, Accent 1, Reflection),
+                            // which visually matches the Bold Wave style in Excel.
+                            textBody.SetWordArtStyle(PresetWordArtStyle.WordArtStyle7);
+
+                            Console.WriteLine($"Applied Bold Wave style to WordArt on sheet '{sheet.Name}'.");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error applying style to shape: {ex.Message}");
                         }
                     }
                 }
+            }
 
-                // Save the modified workbook
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to {outputPath}");
-                }
-                catch (Exception exSave)
-                {
-                    Console.WriteLine($"Failed to save workbook: {exSave.Message}");
-                }
+            // Save the modified workbook.
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

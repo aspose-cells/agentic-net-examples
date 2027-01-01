@@ -1,73 +1,105 @@
-// Title: Fallback to English Excel function names for missing locale mappings with Aspose.Cells in C#
-// Common Searches: Aspose.Cells get localized Excel function name with fallback to English in C# | C# dictionary for Excel formula translations using Aspose.Cells | How to handle missing locale mapping for Excel functions in Aspose.Cells .NET | Insert localized formula in workbook and default to English when translation not found | Retrieve French or German Excel function name with Aspose.Cells and fallback logic
-// Tags: Aspose.Cells localized formula fallback | C# Excel function name translation dictionary | Aspose.Cells locale function mapping | Excel formula internationalization .NET | fallback to English function Aspose.Cells
+// Title: Using Aspose.Cells GlobalizationSettings to fallback to English function names when a locale mapping is missing (C#)
+// Common Searches: Aspose.Cells fallback to English function name when GetLocalFunctionName returns null in C# | C# example of custom SettableGlobalizationSettings with French function mapping and default to English | How to handle missing localized Excel formula names using Aspose.Cells GlobalizationSettings | Retrieve localized function name with fallback to original name in Aspose.Cells | Using a helper method to get local function name or fallback in Aspose.Cells formulas
+// Tags: Aspose.Cells SettableGlobalizationSettings custom mapping | C# localized formula name retrieval | Excel function localization handling Aspose.Cells | GlobalizationSettings GetLocalFunctionName null safety | Workbook calculation with multilingual formulas C#
 
 using System;
-using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a Workbook, defines a dictionary of locale‑specific Excel function translations, and uses a GetFunctionName method that returns the localized name when available or falls back to the English name. It then inserts a formula with the resolved function, calculates the result, and saves the file as Result.xlsx.
-class Program
+namespace AsposeCellsFunctionFallbackDemo
 {
-    static void Main()
+    // The sample demonstrates how to create a helper method that obtains a localized Excel function name via Aspose.Cells GlobalizationSettings and automatically falls back to the original English name when the mapping is undefined or empty. It shows configuring SettableGlobalizationSettings with a French translation for the SUM function, applying these settings to a workbook, inserting sample data, setting formulas using the fallback helper for both mapped (SUM) and unmapped (AVERAGE) functions, calculating the results, and saving the workbook as FunctionFallbackDemo.xlsx.
+    class Program
     {
-        // Create a new workbook (using the mandated create rule)
-        Workbook workbook = new Workbook();
-
-        // Example locale requested by the user
-        string requestedLocale = "fr-FR";
-
-        // The logical (English) function name we want to use
-        string functionKey = "SUM";
-
-        // Resolve the function name, falling back to English if the locale lacks a mapping
-        string functionName = GetFunctionName(requestedLocale, functionKey);
-
-        // Populate some sample data
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["A2"].PutValue(20);
-
-        // Insert a formula using the resolved (localized or fallback) function name
-        sheet.Cells["A3"].Formula = $"{functionName}(A1:A2)";
-
-        // Calculate the formula so the result is stored in the cell
-        workbook.CalculateFormula();
-
-        // Save the workbook (using the mandated save rule)
-        workbook.Save("Result.xlsx");
-    }
-
-    // Dictionary containing known translations of function names per locale
-    static readonly Dictionary<string, Dictionary<string, string>> LocaleFunctionMap = new()
-    {
-        // French translations
-        { "fr-FR", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "SUM", "SOMME" },
-                { "AVERAGE", "MOYENNE" }
-            }
-        },
-        // German translations
-        { "de-DE", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "SUM", "SUMME" },
-                { "AVERAGE", "MITTELWERT" }
-            }
-        }
-        // Additional locales can be added here
-    };
-
-    // Returns the localized function name if it exists; otherwise returns the English name
-    static string GetFunctionName(string locale, string englishName)
-    {
-        if (LocaleFunctionMap.TryGetValue(locale, out var translations) &&
-            translations.TryGetValue(englishName, out var localizedName))
+        /// <param name="settings">The globalization settings applied to the workbook.</param>
+        /// <param name="standardName">The English function name (e.g., "SUM").</param>
+        /// <returns>Localized function name if defined; otherwise the original English name.</returns>
+        private static string GetLocalFunctionNameOrFallback(GlobalizationSettings settings, string standardName)
         {
-            return localizedName;
+            // SettableGlobalizationSettings overrides GetLocalFunctionName, but other
+            // GlobalizationSettings implementations may return null or empty when not defined.
+            // Guard against null reference and empty strings.
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+
+            string localName = settings.GetLocalFunctionName(standardName);
+            return string.IsNullOrEmpty(localName) ? standardName : localName;
         }
 
-        // Fallback to English function name
-        return englishName;
+        static void Main(string[] args)
+        {
+            // Initialize a new workbook and obtain the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // ------------------------------------------------------------
+            // 1. Create custom globalization settings with a French mapping.
+            // ------------------------------------------------------------
+            SettableGlobalizationSettings customSettings = new SettableGlobalizationSettings();
+
+            // Map the English "SUM" function to the French "SOMME".
+            // The third parameter (bidirectional) indicates that the reverse mapping
+            // (French -> English) is also registered.
+            customSettings.SetLocalFunctionName("SUM", "SOMME", true);
+
+            // Apply the custom settings to the workbook.
+            workbook.Settings.GlobalizationSettings = customSettings;
+
+            // ------------------------------------------------------------
+            // 2. Populate sample data in column B (B1:B5).
+            // ------------------------------------------------------------
+            double[] sampleValues = { 10, 20, 30, 40, 50 };
+            for (int i = 0; i < sampleValues.Length; i++)
+            {
+                // Cells are zero‑based: row i, column 1 corresponds to B(i+1)
+                worksheet.Cells[i, 1].PutValue(sampleValues[i]);
+            }
+
+            // ------------------------------------------------------------
+            // 3. Set formulas using the helper that falls back to English.
+            // ------------------------------------------------------------
+            // Example 1: Function "SUM" has a French mapping ("SOMME").
+            string sumFunc = GetLocalFunctionNameOrFallback(customSettings, "SUM");
+            worksheet.Cells["A1"].Formula = $"={sumFunc}(B1:B5)";
+
+            // Example 2: Function "AVERAGE" has no mapping; should fall back to "AVERAGE".
+            string avgFunc = GetLocalFunctionNameOrFallback(customSettings, "AVERAGE");
+            worksheet.Cells["A2"].Formula = $"={avgFunc}(B1:B5)";
+
+            // ------------------------------------------------------------
+            // 4. Calculate the formulas.
+            // ------------------------------------------------------------
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during formula calculation: {ex.Message}");
+                return;
+            }
+
+            // ------------------------------------------------------------
+            // 5. Output the results.
+            // ------------------------------------------------------------
+            Console.WriteLine("=== Function Localization Fallback Demo ===");
+            Console.WriteLine($"Cell A1 formula: {worksheet.Cells["A1"].Formula}");
+            Console.WriteLine($"Cell A1 value (should be sum of B1:B5): {worksheet.Cells["A1"].Value}");
+            Console.WriteLine($"Cell A2 formula: {worksheet.Cells["A2"].Formula}");
+            Console.WriteLine($"Cell A2 value (should be average of B1:B5): {worksheet.Cells["A2"].Value}");
+
+            // ------------------------------------------------------------
+            // 6. Save the workbook for visual verification (optional).
+            // ------------------------------------------------------------
+            string outputPath = "FunctionFallbackDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
     }
 }

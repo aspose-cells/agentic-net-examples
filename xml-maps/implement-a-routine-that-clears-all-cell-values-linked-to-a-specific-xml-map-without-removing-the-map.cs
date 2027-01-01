@@ -1,104 +1,89 @@
-// Title: Clear values of cells linked to a specific XML map in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# clear data from cells linked to an XML map without deleting the map | GetAreasOfXmlMapQuery example to remove linked cell values in a .NET Excel file | How to preserve an XML map while clearing its linked cell contents using Aspose.Cells | Programmatically clear XML map linked ranges in an Excel workbook with C# | Aspose.Cells sample to clear XML map data but keep the map definition
-// Tags: Aspose.Cells clear linked cell ranges | XML map cell area extraction C# | retain XML map after clearing values | Excel workbook modify linked cells Aspose | C# Aspose.Cells clear range preserving formatting
-
 using System;
-using System.IO;
+using System.Collections;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, finds the specified XmlMap, retrieves all cell areas linked to that map via GetAreasOfXmlMapQuery, clears the values in those ranges with Cells.ClearRange while keeping formatting, and saves the workbook, leaving the XML map definition unchanged.
-class Program
+namespace ClearXmlMapValues
 {
-    /// <param name="workbookPath">Path to the input Excel workbook.</param>
-    /// <param name="xmlMapName">Name of the XML map whose linked cells should be cleared.</param>
-    /// <param name="outputPath">Path where the modified workbook will be saved.</param>
-    static void ClearXmlMapLinkedCells(string workbookPath, string xmlMapName, string outputPath)
+    class Program
     {
-        // Verify input file exists
-        if (!File.Exists(workbookPath))
+        /// <summary>
+        /// Clears all cell values that are linked to a specific XML map while keeping the map itself intact.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source Excel file (e.g., "input.xlsx")
+        /// args[1] - Name of the XML map to clear (e.g., "MyMap")
+        /// args[2] - Path for the resulting workbook (e.g., "output.xlsx")
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input workbook not found: \"{workbookPath}\"");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook wb = new Workbook(workbookPath);
-
-            // Locate the requested XmlMap
-            XmlMap targetMap = null;
-            foreach (XmlMap map in wb.Worksheets.XmlMaps)
+            if (args.Length != 3)
             {
-                if (string.Equals(map.Name, xmlMapName, StringComparison.OrdinalIgnoreCase))
-                {
-                    targetMap = map;
-                    break;
-                }
-            }
-
-            if (targetMap == null)
-            {
-                Console.WriteLine($"XmlMap \"{xmlMapName}\" was not found in the workbook.");
+                Console.WriteLine("Usage: ClearXmlMapValues <input.xlsx> <XmlMapName> <output.xlsx>");
                 return;
             }
 
-            Console.WriteLine($"Found XmlMap \"{targetMap.Name}\". Beginning to clear linked cells...");
+            string inputPath = args[0];
+            string xmlMapName = args[1];
+            string outputPath = args[2];
 
-            // Iterate through worksheets and clear cells linked to the map
-            foreach (Worksheet ws in wb.Worksheets)
+            try
             {
-                // Get all areas linked to the map (empty path returns all linked cells)
-                CellArea[] linkedAreas = ws.GetAreasOfXmlMapQuery(string.Empty, targetMap);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                if (linkedAreas == null || linkedAreas.Length == 0)
-                    continue; // No linked cells on this sheet
-
-                foreach (CellArea area in linkedAreas)
+                // Locate the requested XmlMap in the workbook's XmlMaps collection
+                XmlMap targetMap = null;
+                foreach (XmlMap map in workbook.Worksheets.XmlMaps)
                 {
-                    int totalRows = area.EndRow - area.StartRow + 1;
-                    int totalColumns = area.EndColumn - area.StartColumn + 1;
-
-                    // Clear values while preserving formatting
-                    ws.Cells.ClearRange(area.StartRow, area.StartColumn, totalRows, totalColumns);
-                    Console.WriteLine($"Cleared range {area.StartRow},{area.StartColumn} - {area.EndRow},{area.EndColumn} on sheet \"{ws.Name}\".");
+                    if (string.Equals(map.Name, xmlMapName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetMap = map;
+                        break;
+                    }
                 }
+
+                if (targetMap == null)
+                {
+                    Console.WriteLine($"XmlMap named \"{xmlMapName}\" was not found in the workbook.");
+                    return;
+                }
+
+                Console.WriteLine($"Found XmlMap \"{targetMap.Name}\". Beginning to clear linked cells...");
+
+                // Iterate through each worksheet and clear cells that are bound to the map.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The XmlMapQuery method returns an ArrayList of CellArea objects that represent
+                    // ranges linked to the supplied XPath. Using \"//*\" selects all nodes under the root,
+                    // effectively returning every cell bound to the map in the worksheet.
+                    ArrayList linkedAreas = sheet.XmlMapQuery("//*", targetMap);
+
+                    if (linkedAreas == null || linkedAreas.Count == 0)
+                        continue; // No linked cells on this sheet.
+
+                    foreach (CellArea area in linkedAreas)
+                    {
+                        // Clear each cell in the area.
+                        for (int row = area.StartRow; row <= area.EndRow; row++)
+                        {
+                            for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                            {
+                                // Setting an empty string removes the value but keeps the cell format and the XML binding.
+                                sheet.Cells[row, col].PutValue(string.Empty);
+                            }
+                        }
+                    }
+                }
+
+                // Save the workbook – the XmlMap itself remains unchanged.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"All linked cell values cleared. Result saved to \"{outputPath}\".");
             }
-
-            // Ensure output directory exists
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
-
-            // Save the modified workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\". XML map \"{xmlMapName}\" remains intact.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-        }
-    }
-
-    static void Main(string[] args)
-    {
-        if (args.Length != 3)
-        {
-            Console.WriteLine("Usage: AsposeCellsClearXmlMap <inputWorkbookPath> <xmlMapName> <outputWorkbookPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string mapName   = args[1];
-        string outputPath = args[2];
-
-        try
-        {
-            ClearXmlMapLinkedCells(inputPath, mapName, outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

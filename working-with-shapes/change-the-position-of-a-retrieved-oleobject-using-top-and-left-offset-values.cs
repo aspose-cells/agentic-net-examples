@@ -1,60 +1,86 @@
-// Title: Move an embedded OLE object to a new top‑left position in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to set OleObject top and left values with Aspose.Cells C# | Aspose.Cells .NET move embedded OLE object to specific coordinates | programmatically change position of OLE object in Excel workbook using Aspose | adjust OLE object offset in worksheet with Aspose.Cells API | C# code to reposition OleObject in Excel file using Aspose.Cells
-// Tags: Aspose.Cells set OleObject position | OleObject Top property .NET | adjust OLE object coordinates Excel | move embedded OLE object Aspose.Cells | change OleObject offset C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads a workbook, accesses the first worksheet, checks for an embedded OLE object, retrieves it, updates its Top and Left properties with specified offset values, and saves the workbook to a new file.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // ------------------------------------------------------------
+            // 1. Create a new workbook and obtain the first worksheet.
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one OLE object
-            if (sheet.OleObjects.Count == 0)
-            {
-                Console.WriteLine("No OLE objects found in the worksheet.");
-                return;
-            }
+            // ------------------------------------------------------------
+            // 2. Prepare image data for the OLE object's icon.
+            //    Use a minimal 1x1 PNG encoded as Base64 to avoid System.Drawing dependency.
+            // ------------------------------------------------------------
+            const string pngBase64 =
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZcAAAAASUVORK5CYII=";
+            byte[] imageData = Convert.FromBase64String(pngBase64);
 
-            // Retrieve the first OLE object
-            OleObject oleObject = sheet.OleObjects[0];
+            // ------------------------------------------------------------
+            // 3. Prepare dummy object data to embed (a small text file content).
+            // ------------------------------------------------------------
+            byte[] objectData = System.Text.Encoding.UTF8.GetBytes("Sample embedded text content.");
 
-            // Define new top and left offset values (in points)
-            int newTopOffset = 50;   // example top offset
-            int newLeftOffset = 100; // example left offset
+            // ------------------------------------------------------------
+            // 4. Add an OleObject to the worksheet.
+            //    Parameters: upper left row, upper left column, width, height, image data.
+            // ------------------------------------------------------------
+            int oleIndex = sheet.OleObjects.Add(5, 2, 200, 150, imageData);
+            OleObject ole = sheet.OleObjects[oleIndex];
 
-            // Change the position of the OLE object
-            oleObject.Top = newTopOffset;
-            oleObject.Left = newLeftOffset;
+            // Set the embedded object's binary data and a ProgID (example: Word document).
+            ole.ObjectData = objectData;
+            ole.ProgID = "Word.Document.12";
+            ole.DisplayAsIcon = false; // show the image instead of an icon
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // ------------------------------------------------------------
+            // 5. Display the original position.
+            // ------------------------------------------------------------
+            Console.WriteLine("=== Original Position ===");
+            Console.WriteLine($"UpperLeftRow    = {ole.UpperLeftRow}");
+            Console.WriteLine($"UpperLeftColumn = {ole.UpperLeftColumn}");
+            Console.WriteLine($"Top (pixels)    = {ole.Top}");
+            Console.WriteLine($"Left (pixels)   = {ole.Left}");
+
+            // ------------------------------------------------------------
+            // 6. Define offset values (in pixels) and apply them.
+            // ------------------------------------------------------------
+            int offsetTop = 30;   // move down 30 pixels
+            int offsetLeft = 50;  // move right 50 pixels
+
+            // Using pixel‑based properties (Top and Left are of type int in this API version).
+            ole.Top += offsetTop;
+            ole.Left += offsetLeft;
+
+            // ------------------------------------------------------------
+            // 7. Display the new position after applying offsets.
+            // ------------------------------------------------------------
+            Console.WriteLine("\n=== New Position ===");
+            Console.WriteLine($"UpperLeftRow    = {ole.UpperLeftRow}");
+            Console.WriteLine($"UpperLeftColumn = {ole.UpperLeftColumn}");
+            Console.WriteLine($"Top (pixels)    = {ole.Top}");
+            Console.WriteLine($"Left (pixels)   = {ole.Left}");
+
+            // ------------------------------------------------------------
+            // 8. Save the workbook to verify the change.
+            // ------------------------------------------------------------
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "OleObjectPositionDemo.xlsx");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Report full details of any failure.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

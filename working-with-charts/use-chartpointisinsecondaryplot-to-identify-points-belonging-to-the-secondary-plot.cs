@@ -1,93 +1,80 @@
-// Title: How to use ChartPoint.IsInSecondaryPlot to identify secondary axis points in an Aspose.Cells column chart (C#)
-// Common Searches: Aspose.Cells C# check if a chart point is plotted on the secondary axis | Iterate chart series and detect secondary plot points with ChartPoint.IsInSecondaryPlot | Identify secondary axis data points in an Aspose.Cells column chart using ChartPoint.IsInSecondaryPlot | Read CategoryData and ValueData for secondary series points in Aspose.Cells .NET | Set a series to the secondary axis and verify points in Aspose.Cells C#
-// Tags: ChartPoint.IsInSecondaryPlot detection | secondary axis point identification Aspose.Cells | iterate chart points Aspose.Cells C# | column chart secondary series Aspose.Cells | reflection set secondary axis Aspose.Cells
+// Title: Detect and list secondary plot points in a Pie‑of‑Pie chart with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to list points that are in the secondary plot of a pie of pie chart | using ChartPoint.IsInSecondaryPlot to identify secondary slices in Aspose.Cells charts | retrieve cell addresses of secondary plot points in an Aspose.Cells pie chart | C# example for marking and detecting secondary plot points in Aspose.Cells pie of pie | calculate chart and enumerate secondary plot points with Aspose.Cells API
+// Tags: ChartPoint.IsInSecondaryPlot detection | pie of pie secondary plot Aspose.Cells | enumerate chart points C# Aspose.Cells | chart point cell address extraction Aspose.Cells | Aspose.Cells secondary slice identification
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
+using System.Drawing;
 
-// The example creates a workbook with primary and secondary data series, configures the secondary series to plot on the secondary axis using reflection, then iterates through each ChartPoint, reads its category and value via reflection, and uses ChartPoint.IsInSecondaryPlot to determine whether the point belongs to the secondary plot before saving the file.
-class Program
+namespace ChartPointSecondaryPlotDemo
 {
-    static void Main()
+    // Creates a workbook with a pie‑of‑pie chart, marks selected data points as belonging to the secondary plot via IsInSecondaryPlot, calculates the chart, iterates through the series points to list those flagged as secondary along with their cell addresses and values, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate data for primary and secondary series
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Primary");
-            ws.Cells["C1"].PutValue("Secondary");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
-            ws.Cells["C2"].PutValue(100);
-            ws.Cells["C3"].PutValue(200);
-            ws.Cells["C4"].PutValue(300);
-
-            // Add a column chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
-
-            // Primary series (plotted on primary axis)
-            int primarySeriesIndex = chart.NSeries.Add("B2:B4", true);
-            chart.NSeries[primarySeriesIndex].Name = "Primary Series";
-
-            // Secondary series (plotted on secondary axis)
-            int secondarySeriesIndex = chart.NSeries.Add("C2:C4", true);
-            chart.NSeries[secondarySeriesIndex].Name = "Secondary Series";
-
-            // Set the secondary series to plot on the secondary axis.
-            // Use reflection to handle possible API differences.
-            var secondarySeries = chart.NSeries[secondarySeriesIndex];
-            var seriesType = secondarySeries.GetType();
-
-            var isPlotProp = seriesType.GetProperty("IsPlotOnSecondAxis");
-            if (isPlotProp != null && isPlotProp.CanWrite)
+            try
             {
-                isPlotProp.SetValue(secondarySeries, true);
-            }
-            else
-            {
-                var altProp = seriesType.GetProperty("PlotOnSecondAxis");
-                if (altProp != null && altProp.CanWrite)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for a pie of pie chart
+                // Column A – first series values
+                // Column B – second series values (used for secondary plot)
+                sheet.Cells["A1"].PutValue(50);
+                sheet.Cells["A2"].PutValue(100);
+                sheet.Cells["A3"].PutValue(150);
+                sheet.Cells["A4"].PutValue(200); // extra point for secondary plot
+                sheet.Cells["B1"].PutValue(60);
+                sheet.Cells["B2"].PutValue(32);
+                sheet.Cells["B3"].PutValue(50);
+                sheet.Cells["B4"].PutValue(70); // extra point for secondary plot
+
+                // Add a pie chart that supports secondary plots (Pie of Pie)
+                // Aspose.Cells uses ChartType.Pie for pie of pie charts
+                int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart (both columns)
+                chart.NSeries.Add("A1:B4", true);
+
+                // Mark specific points to appear in the secondary plot.
+                // Indexes are zero‑based.
+                chart.NSeries[0].Points[2].IsInSecondaryPlot = true;
+                chart.NSeries[0].Points[3].IsInSecondaryPlot = true;
+
+                // Optional: customize appearance so we can see the difference
+                chart.NSeries[0].Points[2].Explosion = 20; // explode secondary slice
+                chart.NSeries[0].Points[3].Explosion = 20;
+
+                // Calculate the chart layout so that properties like IsInSecondaryPlot are up‑to‑date
+                chart.Calculate();
+
+                // Identify and list points that belong to the secondary plot
+                Console.WriteLine("Points belonging to the secondary plot:");
+                for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
                 {
-                    altProp.SetValue(secondarySeries, true);
+                    ChartPoint pt = chart.NSeries[0].Points[i];
+                    if (pt.IsInSecondaryPlot)
+                    {
+                        // Retrieve the underlying cell address for the point's value
+                        // For a simple range like "A1:B4", the first series uses column A values.
+                        string cellAddress = $"A{i + 1}";
+                        Console.WriteLine($"  Point Index: {i}, Cell: {cellAddress}, Value: {pt.YValue}");
+                    }
                 }
-            }
 
-            // Iterate through all points and display whether they belong to the secondary plot
-            foreach (Series series in chart.NSeries)
+                // Save the workbook with the chart
+                string outputPath = "PieChartWithSecondaryPlot.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                foreach (ChartPoint point in series.Points)
-                {
-                    bool isInSecondary = point.IsInSecondaryPlot;
-
-                    // Retrieve category and value via reflection to stay compatible with different versions
-                    var catProp = point.GetType().GetProperty("CategoryData");
-                    var valProp = point.GetType().GetProperty("ValueData");
-                    string category = catProp?.GetValue(point)?.ToString() ?? "N/A";
-                    string value = valProp?.GetValue(point)?.ToString() ?? "N/A";
-
-                    Console.WriteLine($"Series: {series.Name}, Category: {category}, Value: {value}, IsInSecondaryPlot: {isInSecondary}");
-                }
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Save the workbook
-            string outputPath = "ChartPointSecondaryPlot.xlsx";
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

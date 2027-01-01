@@ -1,87 +1,58 @@
-// Title: Detect if an Excel workbook loaded from a MemoryStream is encrypted using Aspose.Cells for .NET
-// Common Searches: how to determine if an Excel file in a MemoryStream is password protected with Aspose.Cells | using FileFormatUtil to check encryption status of a workbook in C# | load encrypted XLSX from stream with password using Aspose.Cells LoadOptions | detect encrypted Excel workbook before opening with Aspose.Cells .NET | check IsEncrypted property after DetectFileFormat in Aspose.Cells
-// Tags: FileFormatUtil DetectFileFormat encryption detection | LoadOptions password handling for encrypted XLSX | MemoryStream based workbook loading Aspose.Cells | IsEncrypted flag evaluation in Aspose.Cells | pre‑load encryption check for Excel files
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace DetectWorkbookEncryption
+namespace AsposeCellsExample
 {
-    // The example reads an Excel file into a MemoryStream, uses Aspose.Cells.FileFormatUtil.DetectFileFormat to obtain a FileFormatInfo object, reads its IsEncrypted flag, reports the format and encryption status, then loads the workbook either with a password via LoadOptions when encrypted or normally when not, and finally accesses cell A1.
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            // Path to the source Excel file (can be encrypted or plain)
-            // Replace with an actual file path on your system for testing.
-            string sourceFilePath = "sample.xlsx";
-
-            if (!File.Exists(sourceFilePath))
-            {
-                Console.WriteLine($"Error: File not found at '{sourceFilePath}'.");
-                return;
-            }
-
             try
             {
-                // Load the file into a memory stream
-                byte[] fileBytes = File.ReadAllBytes(sourceFilePath);
-                using (MemoryStream memoryStream = new MemoryStream(fileBytes))
+                // Obtain a memory stream that contains workbook data.
+                using (MemoryStream memoryStream = GetWorkbookMemoryStream())
                 {
-                    // Detect file format and encryption status using FileFormatUtil
-                    FileFormatInfo formatInfo = FileFormatUtil.DetectFileFormat(memoryStream);
-                    bool isEncrypted = formatInfo.IsEncrypted;
+                    // Load the workbook from the memory stream with default load options.
+                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                    Workbook workbook = new Workbook(memoryStream, loadOptions);
 
-                    Console.WriteLine($"Detected file format: {formatInfo.FileFormatType}");
-                    Console.WriteLine($"Workbook encrypted: {isEncrypted}");
+                    // Determine whether the workbook is encrypted.
+                    bool isEncrypted = workbook.Settings.IsEncrypted;
 
-                    // Reset stream position before any further processing
-                    memoryStream.Position = 0;
-
-                    Workbook workbook = null;
-
-                    if (isEncrypted)
-                    {
-                        // If encrypted, you need to provide a password via LoadOptions.
-                        // Replace with the actual password for the encrypted workbook.
-                        string password = "your_password_here";
-
-                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                        {
-                            Password = password
-                        };
-
-                        try
-                        {
-                            workbook = new Workbook(memoryStream, loadOptions);
-                            Console.WriteLine("Workbook loaded successfully with the provided password.");
-                        }
-                        catch (Exception loadEx)
-                        {
-                            Console.WriteLine($"Failed to load encrypted workbook: {loadEx.Message}");
-                        }
-                    }
-                    else
-                    {
-                        // Not encrypted – load normally.
-                        workbook = new Workbook(memoryStream);
-                        Console.WriteLine("Workbook loaded successfully (no encryption).");
-                    }
-
-                    // Optional: demonstrate accessing a cell if the workbook was loaded.
-                    if (workbook != null)
-                    {
-                        Worksheet sheet = workbook.Worksheets[0];
-                        string firstCellValue = sheet.Cells["A1"].StringValue;
-                        Console.WriteLine($"First cell (A1) value: {firstCellValue}");
-                    }
+                    // Report the encryption status.
+                    Console.WriteLine(isEncrypted
+                        ? "The workbook loaded from the memory stream is encrypted."
+                        : "The workbook loaded from the memory stream is not encrypted.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Returns a MemoryStream containing workbook data.
+        /// If a sample file exists, it is loaded; otherwise, a new empty workbook is created.
+        /// </summary>
+        private static MemoryStream GetWorkbookMemoryStream()
+        {
+            const string samplePath = "sample.xlsx";
+
+            // If the sample file exists, read it into a memory stream.
+            if (File.Exists(samplePath))
+            {
+                byte[] fileBytes = File.ReadAllBytes(samplePath);
+                return new MemoryStream(fileBytes);
+            }
+
+            // If the file does not exist, create a new workbook and return its stream.
+            Workbook wb = new Workbook();
+            MemoryStream ms = new MemoryStream();
+            wb.Save(ms, SaveFormat.Xlsx);
+            ms.Position = 0; // Reset position for reading.
+            return ms;
         }
     }
 }

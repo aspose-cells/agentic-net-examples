@@ -1,71 +1,105 @@
-// Title: Add a default header row with generic column names to Excel tables missing headers using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a header row to an Excel ListObject that has no headers using Aspose.Cells C# | detect Excel tables without a header row and assign generic column names with Aspose.Cells | C# code to enable ShowHeaderRow for tables in a workbook using Aspose.Cells | automatically generate Column1 Column2 names for tables lacking headers in .xlsx files | Aspose.Cells example for iterating worksheets and adding missing table headers programmatically
-// Tags: add missing table header Aspose.Cells C# | identify tables lacking header row Aspose.Cells | set ShowHeaderRow property programmatically | generate generic column names for Excel tables | populate default headers in .xlsx using Aspose.Cells
+// Title: Add default column headers to Excel tables that lack a header row using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells detect tables without header rows | how to add a missing header row to ListObject in an Excel workbook | programmatically insert generic column names into Excel tables with Aspose.Cells | enable ShowHeaderRow and resize table after adding header using Aspose.Cells | batch process worksheets to add default headers to tables lacking them in C#
+// Tags: add missing table header Aspose.Cells | detect ListObject without header C# | insert generic column names Excel table Aspose.Cells | resize ListObject after header insertion Aspose.Cells | batch process worksheets Aspose.Cells tables
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables; // Required for ListObject
 
-// The sample loads an input XLSX workbook, loops through each worksheet and its ListObject tables, checks the ShowHeaderRow flag, and for tables where it is false enables the header row and assigns generic names (Column1, Column2, …) to each column, writing those names into the header cells before saving the modified workbook.
-class TableHeaderAdder
+namespace DetectAndAddTableHeaders
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet and its ListObjects (Excel tables), checks the ShowHeaderRow property, inserts a new top row when a header is missing, fills the row with generic names (Column1, Column2, …), enables the header display, resizes the table to include the new row, and saves the updated workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] – path to the input Excel file (required).
+        /// args[1] – path to the output Excel file (optional, defaults to "output.xlsx" in the same folder).
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file not found at '{Path.GetFullPath(inputPath)}'.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length == 0)
             {
-                // Iterate through all tables (ListObjects) in the worksheet
-                foreach (ListObject table in sheet.ListObjects)
+                Console.WriteLine("Usage: DetectAndAddTableHeaders <input.xlsx> [output.xlsx]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "output.xlsx");
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // If the table does not have a header row, add one
-                    if (!table.ShowHeaderRow)
+                    // ListObjects represent Excel tables
+                    foreach (ListObject table in sheet.ListObjects)
                     {
-                        table.ShowHeaderRow = true;
-
-                        int headerRow = table.StartRow;
-                        int startColumn = table.StartColumn;
-
-                        // Generate generic column names and assign them
-                        for (int i = 0; i < table.ListColumns.Count; i++)
+                        try
                         {
-                            string columnName = $"Column{i + 1}";
-                            table.ListColumns[i].Name = columnName;
-                            sheet.Cells[headerRow, startColumn + i].PutValue(columnName);
+                            // If the table does not display a header row, add one
+                            if (!table.ShowHeaderRow)
+                            {
+                                Console.WriteLine($"Table \"{table.DisplayName}\" in sheet \"{sheet.Name}\" lacks a header. Adding default header.");
+
+                                // Determine the current data range of the table
+                                int firstRow = table.DataRange.FirstRow;      // zero‑based index
+                                int firstCol = table.DataRange.FirstColumn;
+                                int columnCount = table.DataRange.ColumnCount;
+
+                                // Insert a new row at the top of the table to become the header row
+                                sheet.Cells.InsertRows(firstRow, 1);
+
+                                // Populate the new header row with generic names
+                                for (int c = 0; c < columnCount; c++)
+                                {
+                                    string headerName = $"Column{c + 1}";
+                                    sheet.Cells[firstRow, firstCol + c].PutValue(headerName);
+                                }
+
+                                // Enable the header display for the table
+                                table.ShowHeaderRow = true;
+
+                                // Resize the table to include the new header row (hasHeaders = true)
+                                int newRowCount = table.DataRange.RowCount + 1; // include the inserted header row
+                                table.Resize(firstRow, firstCol, newRowCount, columnCount, true);
+                            }
+                        }
+                        catch (Exception tblEx)
+                        {
+                            Console.WriteLine($"Error processing table \"{table.DisplayName}\" in sheet \"{sheet.Name}\": {tblEx.Message}");
                         }
                     }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Modified workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

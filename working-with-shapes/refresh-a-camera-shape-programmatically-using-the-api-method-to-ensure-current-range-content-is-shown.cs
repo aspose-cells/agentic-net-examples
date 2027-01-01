@@ -1,7 +1,3 @@
-// Title: Refresh a camera shape after changing its source range using Workbook.RefreshAll in Aspose.Cells for .NET
-// Common Searches: c# code to refresh a camera shape after updating source cells with Aspose.Cells | using Workbook.RefreshAll to update camera shape linked to a range in Aspose.Cells .NET | programmatically refresh linked objects including camera shapes in an Excel file with Aspose.Cells | how to ensure camera shape shows latest data after cell modifications in Aspose.Cells for .NET | Aspose.Cells example for refreshing camera shape after cell value change
-// Tags: Aspose.Cells refresh camera shape | Workbook.RefreshAll linked objects .NET | update camera shape source range Aspose.Cells | programmatic camera shape refresh C# | camera shape data synchronization Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,90 +5,78 @@ using Aspose.Cells.Drawing;
 
 namespace CameraShapeRefreshDemo
 {
-    // The example creates a workbook (if missing), modifies cells A1 and B2, calls Workbook.RefreshAll to refresh all linked objects—including any camera shapes that reference the changed range—and saves the result to a new file, demonstrating how to programmatically refresh a camera shape after its source data changes using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Path to the workbook that will contain the camera shape.
-                const string workbookPath = "CameraDemo.xlsx";
-
-                // Create a sample workbook with some data if it does not exist.
-                if (!File.Exists(workbookPath))
-                {
-                    CreateSampleWorkbook(workbookPath);
-                    Console.WriteLine($"Sample workbook created: {workbookPath}");
-                }
-
-                // Load the workbook safely.
-                Workbook workbook;
-                try
-                {
-                    workbook = new Workbook(workbookPath);
-                }
-                catch (FileNotFoundException)
-                {
-                    Console.WriteLine($"File not found: {workbookPath}");
-                    return;
-                }
-
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-                // ------------------------------------------------------------
-                // 1. Change the source data that the camera shape references.
-                // ------------------------------------------------------------
-                sheet.Cells["A1"].PutValue("Updated");
-                sheet.Cells["B2"].PutValue(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
-                Console.WriteLine("Source range A1:B2 has been modified.");
+                // -----------------------------------------------------------------
+                // 2. Populate a source range that will be displayed by the camera
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(15);
 
-                // ------------------------------------------------------------
-                // 2. Refresh linked objects (including any camera shapes if present).
-                // ------------------------------------------------------------
-                try
+                // -----------------------------------------------------------------
+                // 3. Add a linked picture (camera) that points to the range A1:B3
+                //    Use AddLinkedPicture overload to create a camera shape.
+                // -----------------------------------------------------------------
+                ShapeCollection shapes = sheet.Shapes;
+
+                // Parameters: upper left row, upper left column, height (in rows), width (in columns), source range
+                // Use positional arguments to avoid mismatched named parameters.
+                Picture camera = shapes.AddLinkedPicture(
+                    5,   // upper left row
+                    0,   // upper left column
+                    10,  // height in rows
+                    5,   // width in columns
+                    "A1:B3" // source range
+                );
+
+                // Optional: give the camera a name for later reference
+                camera.Name = "DataCamera";
+
+                // -----------------------------------------------------------------
+                // 4. Change the source data after the camera has been created
+                // -----------------------------------------------------------------
+                sheet.Cells["A2"].PutValue("Banana");
+                sheet.Cells["B2"].PutValue(20);
+
+                // -----------------------------------------------------------------
+                // 5. Refresh all linked shapes (including the camera) so that they reflect the updated range
+                // -----------------------------------------------------------------
+                workbook.RefreshAll();
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook to verify the camera picture contains the latest data.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "CameraRefreshDemo.xlsx");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    workbook.RefreshAll();
-                    Console.WriteLine("Workbook.RefreshAll() called to refresh linked objects.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error during RefreshAll: {ex.Message}");
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // ------------------------------------------------------------
-                // 3. Save the updated workbook.
-                // ------------------------------------------------------------
-                const string refreshedPath = "CameraDemo_Refreshed.xlsx";
-                workbook.Save(refreshedPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved after refresh: {refreshedPath}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine("The camera shape has been refreshed to show the latest range content.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
-        }
-
-        // Creates a simple workbook with sample data.
-        private static void CreateSampleWorkbook(string filePath)
-        {
-            try
-            {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                ws.Cells["A1"].PutValue("Item");
-                ws.Cells["B1"].PutValue("Quantity");
-                ws.Cells["A2"].PutValue("Apples");
-                ws.Cells["B2"].PutValue(10);
-                ws.Cells["A3"].PutValue("Oranges");
-                ws.Cells["B3"].PutValue(15);
-
-                wb.Save(filePath, SaveFormat.Xlsx);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

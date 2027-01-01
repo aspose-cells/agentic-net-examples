@@ -1,105 +1,141 @@
-// Title: Export named ranges and their formulas to a summary worksheet using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export defined names with formulas to a new sheet | list all named ranges and their formulas in an Excel workbook with Aspose.Cells | create a summary worksheet of named ranges in a .xlsx file using Aspose.Cells | retrieve the formula of a named range in Aspose.Cells .NET | write name, refers‑to, and formula of each defined name to a separate worksheet in C# | iterate workbook.Names and generate a named‑range report with Aspose.Cells
-// Tags: Aspose.Cells export named ranges to worksheet | C# retrieve named range formulas Aspose.Cells | Aspose.Cells iterate workbook names | Excel .xlsx named range summary generation | Aspose.Cells auto‑fit columns after export | Aspose.Cells GetRange formula extraction
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, adds a new worksheet called "NamedRangesSummary", writes headers (Name, Refers To, Formula), and then iterates through all defined names in the workbook. For each name it records the name text, the RefersTo expression, and determines the associated formula—either directly from RefersTo when it starts with '=', or by fetching the first cell's formula from the referenced range. The collected information is written to the summary sheet, columns are auto‑fitted for readability, and the workbook is saved to the specified output file.
-class Program
+namespace ExportNamedRanges
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Input and output file paths (can be passed via command‑line arguments)
+            string inputPath = args.Length > 0 ? args[0] : "InputWorkbook.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "WorkbookWithSummary.xlsx";
 
-        Workbook workbook = null;
-        try
-        {
-            // Load the existing workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Add a new worksheet for the summary
-        int summaryIndex = workbook.Worksheets.Add();
-        Worksheet summarySheet = workbook.Worksheets[summaryIndex];
-        summarySheet.Name = "NamedRangesSummary";
-
-        // Write header row
-        summarySheet.Cells[0, 0].PutValue("Name");
-        summarySheet.Cells[0, 1].PutValue("Refers To");
-        summarySheet.Cells[0, 2].PutValue("Formula");
-
-        int row = 1; // start writing data from the second row
-
-        // Iterate through all defined names in the workbook
-        foreach (Name name in workbook.Worksheets.Names)
-        {
-            // Name of the defined range
-            summarySheet.Cells[row, 0].PutValue(name.Text);
-
-            // The address or expression the name refers to
-            summarySheet.Cells[row, 1].PutValue(name.RefersTo);
-
-            // Determine the formula associated with the name, if any
-            string formula = string.Empty;
-
-            // In older Aspose.Cells versions Name does not expose IsFormula/Formula,
-            // so we infer a formula when RefersTo starts with '='
-            if (!string.IsNullOrEmpty(name.RefersTo) && name.RefersTo.StartsWith("="))
+            try
             {
-                formula = name.RefersTo; // keep the leading '=' for clarity
+                Workbook workbook;
+
+                // Load existing workbook or create a sample one if the file does not exist
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Ensure a summary worksheet exists (create if necessary)
+                const string summarySheetName = "Summary";
+                Worksheet summarySheet = GetOrCreateSummaryWorksheet(workbook, summarySheetName);
+
+                // Write header row
+                Cells cells = summarySheet.Cells;
+                cells["A1"].PutValue("Named Range");
+                cells["B1"].PutValue("Refers To");
+                cells["C1"].PutValue("Is Formula");
+
+                // Style the header (bold)
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                StyleFlag flag = new StyleFlag { FontBold = true };
+                cells["A1"].SetStyle(headerStyle, flag);
+                cells["B1"].SetStyle(headerStyle, flag);
+                cells["C1"].SetStyle(headerStyle, flag);
+
+                // Iterate over all named ranges in the workbook
+                int rowIndex = 1; // zero‑based; row 1 is the second row (after header)
+                foreach (Name namedRange in workbook.Worksheets.Names)
+                {
+                    // Aspose.Cells does not expose a built‑in flag; include all user‑defined names
+                    string nameText = namedRange.Text;          // The name itself
+                    string refersTo = namedRange.RefersTo;      // The address or formula string
+                    bool isFormula = !string.IsNullOrEmpty(refersTo) && refersTo.StartsWith("=");
+
+                    // Populate cells
+                    cells[rowIndex, 0].PutValue(nameText);
+                    cells[rowIndex, 1].PutValue(refersTo);
+                    cells[rowIndex, 2].PutValue(isFormula ? "Yes" : "No");
+
+                    rowIndex++;
+                }
+
+                // Auto‑fit columns for better readability
+                summarySheet.AutoFitColumns();
+
+                // Save the workbook with the new summary sheet
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Summary worksheet created and saved to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                // The name refers to a range; attempt to retrieve a formula from the first cell
-                try
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Retrieves an existing worksheet named <paramref name="sheetName"/> or creates a new one.
+        /// </summary>
+        private static Worksheet GetOrCreateSummaryWorksheet(Workbook workbook, string sheetName)
+        {
+            // Try to find an existing sheet with the requested name
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (string.Equals(ws.Name, sheetName, StringComparison.OrdinalIgnoreCase))
                 {
-                    Aspose.Cells.Range range = name.GetRange();
-                    if (range != null && range.RowCount > 0 && range.ColumnCount > 0)
-                    {
-                        Cell firstCell = range[0, 0];
-                        if (!string.IsNullOrEmpty(firstCell.Formula))
-                        {
-                            formula = firstCell.Formula;
-                        }
-                    }
-                }
-                catch
-                {
-                    // If GetRange fails (e.g., external reference), leave formula empty
+                    // Clear previous content
+                    ws.Cells.Clear();
+                    return ws;
                 }
             }
 
-            summarySheet.Cells[row, 2].PutValue(formula);
-            row++;
+            // Not found – add a new worksheet
+            int index = workbook.Worksheets.Add();
+            Worksheet newSheet = workbook.Worksheets[index];
+            newSheet.Name = sheetName;
+            return newSheet;
         }
 
-        // Adjust column widths for readability
-        summarySheet.AutoFitColumns();
+        /// <summary>
+        /// Creates a sample workbook containing a few named ranges for demonstration purposes.
+        /// </summary>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Data";
 
-        // Save the workbook with the new summary sheet
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Populate some data
+            ws.Cells["A1"].PutValue("Item");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["A2"].PutValue("Apples");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["A3"].PutValue("Bananas");
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["A4"].PutValue("Cherries");
+            ws.Cells["B4"].PutValue(15);
+
+            // Define named ranges
+            // Simple range
+            int idx1 = wb.Worksheets.Names.Add("ItemRange");
+            Name name1 = wb.Worksheets.Names[idx1];
+            name1.RefersTo = "=Data!$A$2:$A$4";
+
+            // Range that is a formula (sum of quantities)
+            int idx2 = wb.Worksheets.Names.Add("TotalQuantity");
+            Name name2 = wb.Worksheets.Names[idx2];
+            name2.RefersTo = "=SUM(Data!$B$2:$B$4)";
+
+            // Single cell named range
+            int idx3 = wb.Worksheets.Names.Add("Header");
+            Name name3 = wb.Worksheets.Names[idx3];
+            name3.RefersTo = "=Data!$A$1";
+
+            return wb;
         }
     }
 }

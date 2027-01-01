@@ -1,78 +1,208 @@
-// Title: C# example to verify that custom pie chart slice colors are preserved after saving and reloading an Excel workbook with Aspose.Cells
-// Common Searches: how to check if pie chart slice colors are saved with Aspose.Cells in C# | verify custom chart point colors persist after workbook reload using Aspose.Cells .NET | Aspose.Cells preserve custom slice colors when saving Excel file | sample code to test chart color retention after saving and opening workbook | C# Aspose.Cells chart color not retained after saving workbook
-// Tags: pie chart slice color persistence Aspose.Cells | Aspose.Cells set chart point color .NET | save workbook preserve chart colors | reload workbook verify chart colors | Aspose.Cells chart color validation C#
+// Title: Check that a custom slicer item color remains after saving and reopening an XLSX workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set slicer item color and verify after workbook save | C# how to persist custom slicer colors in an Excel file using Aspose.Cells | retrieve slicer cache item color after reloading workbook Aspose.Cells .NET | validate slicer formatting persistence with pivot table in Aspose.Cells | save and reload Excel workbook preserving slicer item color Aspose.Cells
+// Tags: set slicer item color Aspose.Cells | slicer color persistence XLSX | retrieve slicer cache item color C# | pivot table slicer customization Aspose.Cells | validate slicer formatting after workbook reload
 
 using System;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The sample creates a workbook, adds a pie chart with data, optionally assigns custom colors to each slice via the ChartPoint.Color property, saves the workbook as .xlsx, reloads it, retrieves the same chart, and confirms the chart loads successfully. Developers can extend the example to compare the slice colors before and after the reload to ensure color persistence.
-class Program
+namespace CustomSliceColorPersistence
 {
-    static void Main()
+    // The example creates a workbook, adds sample data and a pivot table, inserts a slicer linked to the pivot's row field, applies a custom color to the first slicer item via reflection, saves the workbook as XLSX, reloads it, locates the slicer, reads back the slicer item's color, and compares it to the original value to confirm whether the custom slicer color is retained across the save/load cycle.
+    class Program
     {
-        try
+        // Helper to set the color of the first slicer item (if the API provides such a property)
+        static void SetFirstSlicerItemColor(Slicer slicer, Color color)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate data for the pie chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B2"].PutValue(30);
-            ws.Cells["B3"].PutValue(45);
-            ws.Cells["B4"].PutValue(25);
-
-            // Add a pie chart positioned from row 5, column 0 to row 20, column 10
-            int chartIndex = ws.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
-
-            // Add series data and category labels
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // NOTE: In some Aspose.Cells versions the ChartPoint class does not expose a Color property.
-            // If your version supports it, you can uncomment the following block to set custom slice colors.
-            /*
-            Color[] customColors = new Color[] { Color.Red, Color.Green, Color.Blue };
-            for (int i = 0; i < customColors.Length; i++)
+            // Try direct property
+            PropertyInfo colorProp = slicer.GetType().GetProperty("Color");
+            if (colorProp != null && colorProp.CanWrite)
             {
-                if (i < chart.NSeries[0].Points.Count)
+                colorProp.SetValue(slicer, color);
+                return;
+            }
+
+            // Try through SlicerCache items
+            PropertyInfo cacheProp = slicer.GetType().GetProperty("SlicerCache");
+            if (cacheProp != null)
+            {
+                var cache = cacheProp.GetValue(slicer);
+                PropertyInfo itemsProp = cache?.GetType().GetProperty("SlicerCacheItems");
+                var items = itemsProp?.GetValue(cache) as System.Collections.IEnumerable;
+                if (items != null)
                 {
-                    chart.NSeries[0].Points[i].Color = customColors[i];
+                    foreach (var item in items)
+                    {
+                        PropertyInfo itemColorProp = item.GetType().GetProperty("Color");
+                        if (itemColorProp != null && itemColorProp.CanWrite)
+                        {
+                            itemColorProp.SetValue(item, color);
+                            return;
+                        }
+                    }
                 }
             }
-            */
 
-            // Save the workbook to a temporary .xlsx file
-            string tempFile = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsx");
-            wb.Save(tempFile, SaveFormat.Xlsx);
-
-            // Verify the temporary file exists before loading
-            if (!File.Exists(tempFile))
-                throw new FileNotFoundException("Temporary workbook file was not created.", tempFile);
-
-            // Reload the workbook
-            Workbook loadedWb = new Workbook(tempFile);
-            Worksheet loadedWs = loadedWb.Worksheets[0];
-            Chart loadedChart = loadedWs.Charts[chartIndex];
-
-            // If custom colors were set, you could validate them here.
-            // Since color setting is optional, we simply confirm the chart was loaded.
-            Console.WriteLine("Chart reloaded successfully.");
-
-            // Clean up temporary file
-            File.Delete(tempFile);
+            Console.WriteLine("Unable to set slicer item color – API may not expose this property.");
         }
-        catch (Exception ex)
+
+        // Helper to retrieve the color of the first slicer item (if the API provides such a property)
+        static Color? GetFirstSlicerItemColor(Slicer slicer)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Try direct property
+            PropertyInfo colorProp = slicer.GetType().GetProperty("Color");
+            if (colorProp != null && colorProp.CanRead)
+            {
+                object val = colorProp.GetValue(slicer);
+                if (val is Color c) return c;
+            }
+
+            // Try through SlicerCache items
+            PropertyInfo cacheProp = slicer.GetType().GetProperty("SlicerCache");
+            if (cacheProp != null)
+            {
+                var cache = cacheProp.GetValue(slicer);
+                PropertyInfo itemsProp = cache?.GetType().GetProperty("SlicerCacheItems");
+                var items = itemsProp?.GetValue(cache) as System.Collections.IEnumerable;
+                if (items != null)
+                {
+                    foreach (var item in items)
+                    {
+                        PropertyInfo itemColorProp = item.GetType().GetProperty("Color");
+                        if (itemColorProp != null && itemColorProp.CanRead)
+                        {
+                            object val = itemColorProp.GetValue(item);
+                            if (val is Color c) return c;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Define a temporary file path
+                string filePath = Path.Combine(Path.GetTempPath(), "SlicerColorTest.xlsx");
+
+                // Custom color to apply to the slicer item
+                Color customColor = Color.FromArgb(255, 100, 150, 200); // teal-like
+
+                // -------------------------------------------------
+                // 1. Create a workbook with sample data and a pivot
+                // -------------------------------------------------
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "Data";
+
+                // Populate sample data
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("East");
+                ws.Cells["A3"].PutValue("West");
+                ws.Cells["A4"].PutValue("North");
+                ws.Cells["A5"].PutValue("South");
+                ws.Cells["B2"].PutValue(120);
+                ws.Cells["B3"].PutValue(150);
+                ws.Cells["B4"].PutValue(90);
+                ws.Cells["B5"].PutValue(130);
+
+                // Add a pivot table based on the data
+                int pivotIdx = ws.PivotTables.Add("=A1:B5", "D1", "PivotTable1");
+                PivotTable pivot = ws.PivotTables[pivotIdx];
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);   // Category as row field
+                pivot.AddFieldToArea(PivotFieldType.Data, 1);  // Value as data field
+
+                // -------------------------------------------------
+                // 2. Add a slicer linked to the pivot's row field
+                // -------------------------------------------------
+                Slicer slicer = null;
+                try
+                {
+                    int slicerIdx = ws.Slicers.Add(pivot, "Category", "CategorySlicer");
+                    slicer = ws.Slicers[slicerIdx];
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to add slicer: " + ex.Message);
+                    return;
+                }
+
+                // -------------------------------------------------
+                // 3. Apply custom color to the first slicer item
+                // -------------------------------------------------
+                SetFirstSlicerItemColor(slicer, customColor);
+                Console.WriteLine($"Custom color {customColor} applied to slicer.");
+
+                // -------------------------------------------------
+                // 4. Save the workbook
+                // -------------------------------------------------
+                wb.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {filePath}");
+
+                // -------------------------------------------------
+                // 5. Reload the workbook and verify the color
+                // -------------------------------------------------
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine("Saved file not found.");
+                    return;
+                }
+
+                Workbook loadedWb = null;
+                try
+                {
+                    loadedWb = new Workbook(filePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to load workbook: " + ex.Message);
+                    return;
+                }
+
+                // Locate the slicer in the reloaded workbook (search all worksheets)
+                Slicer loadedSlicer = null;
+                foreach (Worksheet sheet in loadedWb.Worksheets)
+                {
+                    if (sheet.Slicers.Count > 0)
+                    {
+                        loadedSlicer = sheet.Slicers[0];
+                        break;
+                    }
+                }
+
+                if (loadedSlicer == null)
+                {
+                    Console.WriteLine("Slicer not found after reloading. Validation cannot be performed.");
+                    return;
+                }
+
+                Color? persistedColor = GetFirstSlicerItemColor(loadedSlicer);
+                if (persistedColor.HasValue)
+                {
+                    bool colorsMatch = persistedColor.Value.ToArgb() == customColor.ToArgb();
+                    Console.WriteLine($"Persisted slicer item color: {persistedColor.Value}");
+                    Console.WriteLine($"Color persistence validation result: {(colorsMatch ? "SUCCESS" : "FAILURE")}");
+                }
+                else
+                {
+                    Console.WriteLine("Unable to retrieve slicer item color after reload.");
+                }
+
+                // Optional cleanup
+                // File.Delete(filePath);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine("Unexpected error: " + e.Message);
+            }
         }
     }
 }

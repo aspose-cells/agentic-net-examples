@@ -1,42 +1,62 @@
-// Title: How to include worksheet comments when converting an Excel workbook to HTML with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export Excel worksheet comments to HTML | Set HtmlSaveOptions.IncludeComments true example Aspose.Cells | Save Excel file as HTML preserving cell notes using Aspose.Cells .NET | Aspose.Cells HTML conversion include comments option C# code sample | Convert .xlsx to .html with comments using Aspose.Cells library
-// Tags: HtmlSaveOptions IncludeComments property | Excel to HTML conversion preserving comments | Aspose.Cells HTML export settings C# | Workbook save as HTML with cell notes | C# Aspose.Cells preserve worksheet comments
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions (which includes worksheet comments when IncludeComments is true), and saves the workbook as an HTML file, demonstrating how to retain cell comments in the HTML output while handling missing files and runtime errors.
-class Program
+namespace IncludeCommentsInHtmlDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // Populate some cells with data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.25);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(0.80);
+
+                // Add comments to a few cells
+                int commentIndexA2 = sheet.Comments.Add("A2");
+                sheet.Comments[commentIndexA2].Note = "Fresh and crispy apples.";
+                int commentIndexB2 = sheet.Comments.Add("B2");
+                sheet.Comments[commentIndexB2].Note = "Price per unit in USD.";
+                int commentIndexA3 = sheet.Comments.Add("A3");
+                sheet.Comments[commentIndexA3].Note = "Ripe bananas from Ecuador.";
+
+                // Configure HTML save options to include comments
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    IsExportComments = true,               // include cell comments
+                    ExportGridLines = true,                // optional: make the output clearer
+                    ExportActiveWorksheetOnly = true,      // export only the sheet we edited
+                    PageTitle = "Worksheet with Comments"
+                };
+
+                // Define output path
+                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+                Directory.CreateDirectory(outputDir);
+                string htmlPath = Path.Combine(outputDir, "WorksheetWithComments.html");
+
+                // Save the workbook as HTML with the configured options
+                workbook.Save(htmlPath, htmlOptions);
+
+                Console.WriteLine($"HTML file successfully saved to: {htmlPath}");
+                Console.WriteLine("Open the file in a web browser to verify that cell comments are displayed.");
             }
-
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options (default behavior includes cell comments)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while generating the HTML file:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

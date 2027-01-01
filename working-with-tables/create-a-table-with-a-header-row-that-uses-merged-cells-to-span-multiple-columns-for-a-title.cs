@@ -1,15 +1,15 @@
-// Title: Create a merged title row with centered bold styling and a styled header in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge cells across columns for a table title | apply centered bold style to merged cells in Excel with Aspose.Cells | create a styled header row in an Aspose.Cells worksheet | save a workbook that contains a merged header row using Aspose.Cells C# | set font size and alignment for a merged title cell with Aspose.Cells
-// Tags: merge cells Aspose.Cells C# | styled header row Aspose.Cells | centered bold title Excel Aspose | create workbook Aspose.Cells .NET | apply style to range Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables; // For TableStyleType
 
-// The example demonstrates how to generate an Excel workbook with Aspose.Cells for .NET, merge cells A1 through D1 to create a centered, bold, larger‑font title, add a styled header row (Product, Region, Quantity, Revenue), populate sample data rows, and save the file as TableWithMergedHeader.xlsx, with exception handling.
 class Program
 {
     static void Main()
     {
+        // Path to the output Excel file
+        const string outputPath = "MergedHeaderTable.xlsx";
+
         try
         {
             // Create a new workbook
@@ -17,54 +17,88 @@ class Program
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Report";
 
-            // Set the title text in the first cell
-            sheet.Cells["A1"].PutValue("Sales Report");
+            // -------------------------------------------------
+            // 1. Create a merged title that spans columns A to D
+            // -------------------------------------------------
+            Cell titleCell = sheet.Cells["A1"];
+            titleCell.PutValue("Quarterly Sales Report");
 
-            // Merge cells A1 to D1 to span the title across four columns
-            sheet.Cells.Merge(0, 0, 1, 4); // row, column, totalRows, totalColumns
+            // Merge cells A1:D1 (row 0, column 0, 1 row, 4 columns)
+            sheet.Cells.Merge(0, 0, 1, 4);
 
-            // Apply style to the merged title (centered, bold, larger font)
+            // Apply formatting to the merged title
             Style titleStyle = workbook.CreateStyle();
-            titleStyle.HorizontalAlignment = TextAlignmentType.Center;
             titleStyle.Font.IsBold = true;
-            titleStyle.Font.Size = 14;
-            sheet.Cells["A1"].SetStyle(titleStyle);
+            titleStyle.Font.Size = 16;
+            titleStyle.HorizontalAlignment = TextAlignmentType.Center;
+            titleStyle.VerticalAlignment = TextAlignmentType.Center;
+            titleCell.SetStyle(titleStyle);
 
-            // Create header row in the second row
-            sheet.Cells["A2"].PutValue("Product");
-            sheet.Cells["B2"].PutValue("Region");
-            sheet.Cells["C2"].PutValue("Quantity");
-            sheet.Cells["D2"].PutValue("Revenue");
+            // Adjust the row height for better appearance
+            sheet.Cells.SetRowHeight(0, 25);
 
-            // Apply style to header cells (centered, bold)
-            Style headerStyle = workbook.CreateStyle();
-            headerStyle.HorizontalAlignment = TextAlignmentType.Center;
-            headerStyle.Font.IsBold = true;
+            // -------------------------------------------------
+            // 2. Populate sample data for the table (starting at row 3)
+            // -------------------------------------------------
+            sheet.Cells["A3"].PutValue("Product");
+            sheet.Cells["B3"].PutValue("Region");
+            sheet.Cells["C3"].PutValue("Units Sold");
+            sheet.Cells["D3"].PutValue("Revenue");
 
-            // Apply the style to the range A2:D2
-            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange("A2:D2");
-            StyleFlag flag = new StyleFlag() { All = true };
-            headerRange.ApplyStyle(headerStyle, flag);
+            string[,] data = new string[,]
+            {
+                { "Widget", "North", "120", "4800" },
+                { "Widget", "South", "150", "6000" },
+                { "Gadget", "North", "200", "10000" },
+                { "Gadget", "South", "180", "9000" }
+            };
 
-            // Example data rows
-            sheet.Cells["A3"].PutValue("Widget");
-            sheet.Cells["B3"].PutValue("North");
-            sheet.Cells["C3"].PutValue(120);
-            sheet.Cells["D3"].PutValue(3000);
+            int startRow = 4; // Zero‑based index where data begins
+            for (int i = 0; i < data.GetLength(0); i++)
+            {
+                for (int j = 0; j < data.GetLength(1); j++)
+                {
+                    sheet.Cells[startRow + i, j].PutValue(data[i, j]);
+                }
+            }
 
-            sheet.Cells["A4"].PutValue("Gadget");
-            sheet.Cells["B4"].PutValue("South");
-            sheet.Cells["C4"].PutValue(85);
-            sheet.Cells["D4"].PutValue(2125);
+            // -------------------------------------------------
+            // 3. Convert the range into an Excel table (ListObject)
+            // -------------------------------------------------
+            int totalRows = data.GetLength(0) + 1; // +1 for header row
+            int totalColumns = data.GetLength(1);
 
-            // Save the workbook to a file
-            string outputPath = "TableWithMergedHeader.xlsx";
-            workbook.Save(outputPath);
+            // Add the ListObject (table) to the worksheet.
+            int tableIndex = sheet.ListObjects.Add(0, startRow - 1, totalRows, totalColumns, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+
+            // Set a built‑in table style
+            table.TableStyleType = TableStyleType.TableStyleMedium9;
+
+            // Optionally, give the table a name (if supported by the library version)
+            // Commented out because some versions of Aspose.Cells do not expose the Name property.
+            // table.Name = "SalesData";
+
+            // -------------------------------------------------
+            // 4. Save the workbook
+            // -------------------------------------------------
+            // Ensure the output directory exists
+            string directory = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.Error.WriteLine("An error occurred while creating the workbook:");
+            Console.Error.WriteLine(ex.Message);
         }
     }
 }

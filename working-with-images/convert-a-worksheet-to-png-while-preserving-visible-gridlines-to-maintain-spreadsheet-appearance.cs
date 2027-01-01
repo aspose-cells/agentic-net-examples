@@ -1,129 +1,108 @@
-// Title: Convert an Excel worksheet to a PNG image with visible gridlines using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# render worksheet to PNG while keeping gridlines visible | How to export Excel sheet as PNG image with gridlines using Aspose.Cells .NET | C# code to save Excel worksheet as PNG preserving gridlines | Generate PNG from Excel workbook with gridlines using Aspose.Cells | Render Excel worksheet to PNG with one page per sheet Aspose.Cells
-// Tags: worksheet to PNG rendering Aspose.Cells | preserve gridlines image export | ImageOrPrintOptions PNG OnePagePerSheet | SheetRender C# Excel to image | IsGridlinesVisible property Aspose.Cells
+// Title: Convert an Excel worksheet to PNG while keeping gridlines visible with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells render worksheet to PNG with gridlines visible | How to keep Excel gridlines when exporting to PNG using Aspose.Cells | Save .xlsx sheet as PNG image preserving gridlines in .NET | Aspose.Cells ImageOrPrintOptions PNG OnePagePerSheet example | Command line tool to convert Excel sheet to PNG with gridlines C#
+// Tags: worksheet to PNG conversion Aspose.Cells | preserve gridlines image rendering Aspose.Cells | ImageOrPrintOptions PNG Aspose.Cells | SheetRender export worksheet image C# | OnePagePerSheet rendering option
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;   // For ImageType enum
 
-// The example loads an Excel file (or creates a sample workbook), enables worksheet gridlines via IsGridlinesVisible, configures ImageOrPrintOptions for PNG output with OnePagePerSheet, and uses SheetRender to generate PNG images that retain the original gridline appearance.
-class Program
+namespace WorksheetToPngWithGridlines
 {
-    static void Main(string[] args)
+    // This C# console application loads a workbook, forces the first worksheet’s gridlines to be visible, configures ImageOrPrintOptions for PNG with OnePagePerSheet enabled, and uses SheetRender to export each rendered page as a PNG file to a specified output folder, while handling missing files and folder creation errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath;
-            string outputPath;
+            // Validate command‑line arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Error: No input file specified.");
+                Console.WriteLine("Usage: WorksheetToPngWithGridlines.exe <input.xlsx> [outputFolder]");
+                return;
+            }
 
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Determine output folder
+            string outputFolder;
             if (args.Length >= 2)
             {
-                inputPath = args[0];
-                outputPath = args[1];
-
-                if (!File.Exists(inputPath))
+                outputFolder = args[1];
+                if (!Directory.Exists(outputFolder))
                 {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
+                    try
+                    {
+                        Directory.CreateDirectory(outputFolder);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error: Unable to create output folder \"{outputFolder}\". {ex.Message}");
+                        return;
+                    }
                 }
             }
             else
             {
-                // No arguments – create a sample workbook in memory.
-                Console.WriteLine("No input arguments supplied. Creating a sample workbook.");
-                Workbook sampleWb = CreateSampleWorkbook();
-
-                inputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsx");
-                sampleWb.Save(inputPath, SaveFormat.Xlsx);
-                outputPath = "sample_output.png";
-
-                Console.WriteLine($"Sample workbook saved to temporary file: {inputPath}");
+                // Use the directory of the input file; fallback to current directory if null
+                outputFolder = Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? Directory.GetCurrentDirectory();
             }
 
-            // Load the workbook.
-            Workbook wb = new Workbook(inputPath);
-            Worksheet sheet = wb.Worksheets[0]; // Convert the first worksheet.
-
-            // Ensure gridlines are visible in the worksheet.
-            sheet.IsGridlinesVisible = true;
-
-            // Configure image rendering options.
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                ImageType = ImageType.Png,   // Output format PNG.
-                OnePagePerSheet = true,      // Render the whole sheet on a single page.
-                Transparent = false          // Opaque background (optional).
-                // GridLines option is not required when worksheet gridlines are visible.
-            };
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Create the renderer.
-            SheetRender renderer = new SheetRender(sheet, imgOptions);
+                // Select the first worksheet (adjust index or name as needed)
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Render each page. Usually there will be only one page because of OnePagePerSheet=true.
-            for (int page = 0; page < renderer.PageCount; page++)
-            {
-                try
+                // Ensure gridlines are visible in the worksheet
+                sheet.IsGridlinesVisible = true;
+
+                // Configure image rendering options
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    // Build a filename for each page if there are multiple pages.
-                    string pageOutput = renderer.PageCount == 1
-                        ? outputPath
-                        : Path.Combine(
-                            Path.GetDirectoryName(outputPath) ?? "",
-                            Path.GetFileNameWithoutExtension(outputPath) + $"_page{page + 1}" + Path.GetExtension(outputPath));
+                    ImageType = ImageType.Png,   // PNG output
+                    OnePagePerSheet = true       // Render whole sheet on one page
+                };
 
-                    renderer.ToImage(page, pageOutput);
-                    Console.WriteLine($"Page {page + 1} rendered to \"{pageOutput}\"");
-                }
-                catch (Exception ex)
+                // Create the renderer
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+
+                Console.WriteLine($"Rendering worksheet \"{sheet.Name}\" to PNG.");
+                Console.WriteLine($"Total pages to render: {renderer.PageCount}");
+
+                // Render each page (normally one page when OnePagePerSheet = true)
+                for (int pageIndex = 0; pageIndex < renderer.PageCount; pageIndex++)
                 {
-                    Console.WriteLine($"Error rendering page {page + 1}: {ex.Message}");
+                    string outputFile = Path.Combine(
+                        outputFolder,
+                        $"{Path.GetFileNameWithoutExtension(inputPath)}_Page{pageIndex + 1}.png");
+
+                    try
+                    {
+                        renderer.ToImage(pageIndex, outputFile);
+                        Console.WriteLine($"Saved page {pageIndex + 1} to \"{outputFile}\"");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save page {pageIndex + 1}: {ex.Message}");
+                    }
                 }
+
+                Console.WriteLine("Conversion completed successfully.");
             }
-
-            Console.WriteLine("Conversion completed successfully.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
-        }
-    }
-
-    private static Workbook CreateSampleWorkbook()
-    {
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-
-        // Populate sample data.
-        ws.Cells["A1"].PutValue("Product");
-        ws.Cells["B1"].PutValue("Quantity");
-        ws.Cells["C1"].PutValue("Price");
-
-        ws.Cells["A2"].PutValue("Apple");
-        ws.Cells["B2"].PutValue(120);
-        ws.Cells["C2"].PutValue(0.5);
-
-        ws.Cells["A3"].PutValue("Banana");
-        ws.Cells["B3"].PutValue(85);
-        ws.Cells["C3"].PutValue(0.3);
-
-        ws.Cells["A4"].PutValue("Cherry");
-        ws.Cells["B4"].PutValue(60);
-        ws.Cells["C4"].PutValue(1.2);
-
-        // Apply a simple style to make the gridlines more noticeable.
-        Style headerStyle = wb.CreateStyle();
-        headerStyle.Font.IsBold = true;
-        headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
-        headerStyle.Pattern = BackgroundType.Solid;
-
-        ws.Cells.CreateRange("A1:C1").ApplyStyle(headerStyle, new StyleFlag { FontBold = true, CellShading = true });
-
-        // Ensure gridlines are visible.
-        ws.IsGridlinesVisible = true;
-
-        return wb;
     }
 }

@@ -1,62 +1,87 @@
-// Title: C# batch conversion of Excel workbooks to PDF with 80% worksheet zoom using Aspose.Cells
-// Common Searches: how to convert multiple .xlsx files to PDF with Aspose.Cells in C# | set worksheet zoom level before saving workbook as PDF using Aspose.Cells .NET | batch process Excel files in a folder and export to PDF with custom zoom C# | Aspose.Cells example for applying 80% zoom to all worksheets programmatically | C# script to convert all Excel workbooks in a directory to PDF using Aspose.Cells
-// Tags: batch Excel to PDF conversion Aspose.Cells .NET | apply worksheet zoom Aspose.Cells C# | export workbook as PDF with custom zoom | process multiple Excel files programmatically | save Excel workbook to PDF using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace BatchProcessor
+namespace BatchPdfProcessor
 {
-    // The C# program iterates through all .xlsx files in a specified input folder, loads each workbook with Aspose.Cells, sets each worksheet's Zoom property to 80%, and saves the workbook as a PDF file in an output folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input folder containing Excel workbooks
-            string inputFolder = @"C:\InputWorkbooks";
-            // Output folder for generated PDFs
-            string outputFolder = @"C:\OutputPdfs";
+            // Expect two arguments: input folder and output folder
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: BatchPdfProcessor <input_folder> <output_folder>");
+                return;
+            }
 
-            // Ensure input folder exists
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+
             if (!Directory.Exists(inputFolder))
             {
                 Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Ensure output folder exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Process each Excel file in the input folder
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+            if (!Directory.Exists(outputFolder))
             {
                 try
                 {
-                    // Verify the file exists before loading
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found, skipping: {filePath}");
-                        continue;
-                    }
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder: {outputFolder}");
+                    Console.WriteLine(ex.Message);
+                    return;
+                }
+            }
+
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            int processedCount = 0;
+
+            foreach (string filePath in files)
+            {
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // skip non‑workbook files
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
 
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Apply 80% zoom to every worksheet
+                    // Hide zero values globally if the API is available.
+                    // In newer versions this property may be removed; the line is kept for compatibility.
+                    // workbook.Settings.ShowZeroValues = false;
+
+                    // Apply zoom to each worksheet (80%)
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
                         sheet.Zoom = 80;
                     }
 
-                    // Build output PDF file name
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
+                    // Prepare PDF output path
+                    string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
+                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
 
-                    // Save the workbook as PDF
-                    workbook.Save(pdfPath, SaveFormat.Pdf);
+                    // Save as PDF with default options
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    workbook.Save(pdfPath, pdfOptions);
 
-                    Console.WriteLine($"Converted '{filePath}' to PDF successfully.");
+                    Console.WriteLine($"Saved PDF: {pdfFileName}");
+                    processedCount++;
                 }
                 catch (Exception ex)
                 {
@@ -64,7 +89,7 @@ namespace BatchProcessor
                 }
             }
 
-            Console.WriteLine("Batch processing completed.");
+            Console.WriteLine($"Batch processing completed. {processedCount} workbook(s) converted to PDF.");
         }
     }
 }

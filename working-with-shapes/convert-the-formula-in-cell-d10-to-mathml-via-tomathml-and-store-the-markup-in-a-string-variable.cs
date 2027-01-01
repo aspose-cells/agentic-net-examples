@@ -1,113 +1,117 @@
-// Title: Convert an Excel cell formula to MathML using Aspose.Cells EquationNode in C#
-// Common Searches: how to get MathML from a worksheet formula with Aspose.Cells C# | Aspose.Cells example converting cell D10 formula to MathML | C# create invisible equation shape to extract MathML using Aspose.Cells | retrieve MathML markup from Excel formula via EquationNode.ToMathML | store generated MathML in another worksheet cell with Aspose.Cells
-// Tags: Aspose.Cells EquationNode ToMathML conversion | C# generate MathML from Excel formula | add invisible equation shape for MathML extraction | store MathML markup in worksheet cell | convert formula string to MathML using Aspose.Cells
+// Title: Convert Excel cell D10 formula to a MathML string using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells convert worksheet formula to MathML | How to get MathML markup from an Excel formula with Aspose.Cells .NET | Aspose.Cells ToMathML example for equation shape in C# | Store MathML representation of a cell formula in a string variable | Convert SUM(A1:A5) formula to MathML using Aspose.Cells API
+// Tags: Aspose.Cells ToMathML conversion | C# extract Excel formula to MathML | Equation shape MathML generation Aspose.Cells | Workbook cell formula MathML output | Aspose.Cells .NET MathML markup
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing.Equations;
 
 namespace AsposeCellsFormulaToMathML
 {
-    // The sample loads or creates a workbook containing a formula in D10, adds an invisible equation shape, obtains its EquationNodeParagraph, clears default children, inserts the formula as a TextRunEquationNode, calls ToMathML() on the root node to produce MathML markup stored in a string, writes the MathML to cell E10, auto‑fits columns, and saves the workbook.
+    // The sample creates or loads an Excel workbook, ensures cell D10 contains a formula, extracts the formula text, adds it to an equation shape, converts the equation paragraph to MathML with the ToMathML() method, stores the resulting MathML markup in a string variable, writes both the original formula and its MathML representation to the worksheet, saves the file, and prints the MathML to the console.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the workbook that contains the formula in cell D10.
-            // If the file does not exist, we create a sample workbook with a formula.
-            string workbookPath = "input.xlsx";
+            // Path to the input workbook (if you have an existing file, set the path accordingly)
+            // For demonstration, we will create a new workbook and set a formula in D10.
+            string inputPath = "input.xlsx";
+            string outputPath = "FormulaToMathMLDemo.xlsx";
 
-            Workbook workbook;
-            if (File.Exists(workbookPath))
+            Workbook workbook = null;
+
+            // Try to load an existing workbook; if it fails, create a new one.
+            if (System.IO.File.Exists(inputPath))
             {
-                // Load existing workbook
-                workbook = new Workbook(workbookPath);
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                    Console.WriteLine("Creating a new workbook instead.");
+                }
+            }
+
+            if (workbook == null)
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure there is a formula in cell D10.
+            // If the cell already contains a formula, we keep it; otherwise we set a sample formula.
+            Cell targetCell = worksheet.Cells["D10"];
+            if (string.IsNullOrEmpty(targetCell.Formula))
+            {
+                // Example formula: sum of A1:A5
+                targetCell.Formula = "=SUM(A1:A5)";
+                Console.WriteLine("Set sample formula \"=SUM(A1:A5)\" in cell D10.");
             }
             else
             {
-                // Create a new workbook and add a sample formula to D10
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                // Example formula: =SUM(A1:A5)
-                ws.Cells["D10"].Formula = "=SUM(A1:A5)";
-                // Fill some sample data for the formula to be meaningful
-                ws.Cells["A1"].PutValue(1);
-                ws.Cells["A2"].PutValue(2);
-                ws.Cells["A3"].PutValue(3);
-                ws.Cells["A4"].PutValue(4);
-                ws.Cells["A5"].PutValue(5);
-                // Save the sample workbook for future runs
-                workbook.Save(workbookPath);
-                Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(workbookPath)}'.");
+                Console.WriteLine($"Cell D10 already contains formula \"{targetCell.Formula}\".");
             }
 
-            // Access the first worksheet (adjust if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Retrieve the formula string (without the leading '=')
+            string formulaText = targetCell.Formula.StartsWith("=") ? targetCell.Formula.Substring(1) : targetCell.Formula;
 
-            // Retrieve the formula from cell D10
-            string formula = worksheet.Cells["D10"].Formula;
-            if (string.IsNullOrEmpty(formula))
+            // Create an equation shape to hold the formula as an equation.
+            // Parameters: upper left row, upper left column, width, height, (optional) offset values.
+            // Using arbitrary size values; they do not affect the MathML conversion.
+            var equationShape = worksheet.Shapes.AddEquation(0, 0, 300, 100, 300, 100);
+            var equationParagraph = equationShape.GetEquationParagraph();
+
+            // Add a text node containing the formula text.
+            var textNode = equationParagraph.AddChild(EquationNodeType.Text) as TextRunEquationNode;
+            if (textNode == null)
             {
-                Console.WriteLine("Cell D10 does not contain a formula.");
+                Console.WriteLine("Failed to create a text node for the equation.");
                 return;
             }
+            textNode.Text = formulaText;
 
-            Console.WriteLine($"Formula in D10: {formula}");
-
-            // ------------------------------------------------------------
-            // Convert the formula to MathML using EquationNode.ToMathML()
-            // ------------------------------------------------------------
-            // Aspose.Cells does not provide a direct conversion from a formula string
-            // to an EquationNode. The typical approach is to create an equation shape,
-            // insert the formula text as a TextRunEquationNode, and then call ToMathML()
-            // on the root EquationNode (which represents the whole equation paragraph).
-            // This demo follows that approach.
-
-            // 1. Add an invisible equation shape to the worksheet.
-            //    Width and height are arbitrary because we only need the equation object.
-            var equationShape = worksheet.Shapes.AddEquation(0, 0, 300, 100, 0, 0);
-
-            // 2. Get the root EquationNodeParagraph (the container for the equation).
-            var equationRoot = equationShape.GetEquationParagraph();
-
-            // 3. Clear any default children (the shape may contain a default empty text node).
-            equationRoot.RemoveAllChildren();
-
-            // 4. Add a single TextRunEquationNode containing the formula string.
-            //    Note: The formula string includes the leading '=', which is typical for Excel formulas.
-            //    The EquationNode parser does not interpret the formula; it simply treats it as text.
-            //    For a true mathematical representation, you would need to construct the equation
-            //    using specific EquationNode types (Fraction, Superscript, etc.). Here we demonstrate
-            //    the conversion mechanism using the raw text.
-            var textNode = equationRoot.AddChild(EquationNodeType.Text) as TextRunEquationNode;
-            textNode.Text = formula;
-
-            // 5. Convert the equation to MathML.
+            // Convert the equation to MathML.
             string mathML;
             try
             {
-                mathML = equationRoot.ToMathML();
-                Console.WriteLine("\nGenerated MathML:");
-                Console.WriteLine(mathML);
+                mathML = equationParagraph.ToMathML();
+                Console.WriteLine("Successfully converted formula to MathML.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error converting equation to MathML: {ex.Message}");
+                Console.WriteLine($"Error during MathML conversion: {ex.Message}");
                 return;
             }
 
-            // Store the MathML markup in a string variable (already done as 'mathML')
-            // For demonstration, write the MathML back to a cell (e.g., E10)
-            worksheet.Cells["E10"].PutValue(mathML);
+            // Store the MathML markup in a string variable (already done) and optionally write it to a cell.
+            worksheet.Cells["A1"].PutValue("Original Formula:");
+            worksheet.Cells["B1"].PutValue(targetCell.Formula);
+            worksheet.Cells["A2"].PutValue("MathML Representation:");
+            worksheet.Cells["B2"].PutValue(mathML);
 
-            // Optionally, auto‑fit the column to display the result nicely.
+            // Auto-fit columns for better visibility.
             worksheet.AutoFitColumns();
 
-            // Save the workbook with the MathML result.
-            string outputPath = "output_with_mathml.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"\nWorkbook saved with MathML in cell E10: {Path.GetFullPath(outputPath)}");
+            // Save the workbook.
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+
+            // Output the MathML to console for verification.
+            Console.WriteLine("\n--- MathML Output ---");
+            Console.WriteLine(mathML);
         }
     }
 }

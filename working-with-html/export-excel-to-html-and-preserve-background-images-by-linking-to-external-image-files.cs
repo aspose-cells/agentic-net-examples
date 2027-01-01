@@ -1,57 +1,123 @@
-// Title: Export an Excel workbook to HTML with linked background images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to HTML without embedding images | How to keep worksheet background image as separate file when saving as HTML with Aspose.Cells | Save Excel as HTML with external image files using HtmlSaveOptions in .NET | Export Excel to HTML and generate _files folder for images with Aspose.Cells | C# Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 false example
-// Tags: HtmlSaveOptions external image linking | Aspose.Cells preserve worksheet background | Excel to HTML image folder generation | C# export images as separate files Aspose.Cells | HTML export without base64 encoding Aspose.Cells
+// Title: Export an Excel workbook to HTML with external image files and preserve background pictures using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspocells export excel workbook to html without embedding images | how to keep worksheet background image when converting Excel to html using Aspose.Cells | aspocells HtmlSaveOptions ExportImagesAsBase64 false example | save excel as html with external resource folder aspocells c# | aspocells export workbook to html preserve grid lines and background picture
+// Tags: HtmlSaveOptions ExportImagesAsBase64 false | Aspose.Cells external image resources folder | C# linked image files in HTML export | preserve worksheet background picture in HTML | export grid lines with Aspose.Cells HTML | Aspose.Cells HTML conversion with separate assets
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace ExcelToHtmlWithBackgroundImages
+namespace ExportExcelToHtmlWithExternalImages
 {
-    // The sample loads an Excel file with Aspose.Cells, sets HtmlSaveOptions to disable base64 image embedding, and saves the workbook as HTML. All images, including any worksheet background, are written to a separate "_files" folder, producing HTML that references external image files.
+    // The sample loads or creates an Excel workbook, configures HtmlSaveOptions to disable Base64 image embedding, ensures a dedicated resource folder for external assets, and saves the workbook as HTML. Images—including worksheet background pictures—are written as separate files linked from the HTML, while grid lines are retained for visual fidelity. The program also lists generated resource files and prints a snippet of the resulting HTML to confirm external image references.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust them if you place the files elsewhere.
-            string inputExcelPath = "input.xlsx";
-            string outputHtmlPath = "output.html";
+            // Paths for input workbook and output HTML
+            string inputPath = "SampleWithBackground.xlsx";
+            string outputHtmlPath = "Exported.html";
 
-            // Validate input file existence.
-            if (!File.Exists(inputExcelPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" does not exist.");
-                return;
-            }
+            // Folder where external resources (images, css, etc.) will be saved
+            string resourceFolder = "Exported_files";
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputExcelPath);
+                // -----------------------------------------------------------------
+                // 1. Prepare a workbook. If the sample file does not exist we create
+                //    one and add some sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Demo";
 
-                // OPTIONAL: Add a background image if needed.
-                // The BackgroundImage class may not be available in some versions,
-                // so this block is omitted to ensure compilation.
-                // If your version supports it, you can uncomment and adjust accordingly.
+                    // Add some data
+                    ws.Cells["A1"].PutValue("Background Image Demo");
+                    ws.Cells["A2"].PutValue("The worksheet contains sample data.");
 
-                // Configure HTML save options.
+                    // Save the sample workbook for future runs
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Configure HtmlSaveOptions to export images as external files.
+                // -----------------------------------------------------------------
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    // Do NOT embed images as base64; we want separate image files.
+                    // Export the whole workbook (set to true to export only the active sheet)
+                    ExportActiveWorksheetOnly = false,
+
+                    // Do NOT embed images as Base64 – they will be saved as separate files
                     ExportImagesAsBase64 = false,
 
-                    // Keep the original worksheet layout (gridlines, etc.) – adjust as needed.
+                    // Keep grid lines for visual fidelity
                     ExportGridLines = true
                 };
 
-                // Save the workbook as HTML. Images (including the background) will be written
-                // to a folder named "<outputHtmlPath>_files" next to the HTML file.
-                workbook.Save(outputHtmlPath, htmlOptions);
+                // Ensure the resource folder exists (Aspose will create it if missing,
+                // but we create it beforehand to have a clean state)
+                if (Directory.Exists(resourceFolder))
+                {
+                    // Clean previous files
+                    foreach (var file in Directory.GetFiles(resourceFolder))
+                        File.Delete(file);
+                }
+                else
+                {
+                    Directory.CreateDirectory(resourceFolder);
+                }
 
-                Console.WriteLine("HTML export completed successfully.");
-                Console.WriteLine($"HTML file: {Path.GetFullPath(outputHtmlPath)}");
-                Console.WriteLine($"Images folder: {Path.GetFullPath(outputHtmlPath + "_files")}");
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as HTML using the configured options.
+                // -----------------------------------------------------------------
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML file \"{outputHtmlPath}\".");
+
+                // -----------------------------------------------------------------
+                // 4. List the generated external resources so the user can verify
+                //    that images (if any) are linked.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nExternal resources generated:");
+                if (Directory.Exists(resourceFolder))
+                {
+                    string[] files = Directory.GetFiles(resourceFolder);
+                    foreach (string file in files)
+                    {
+                        Console.WriteLine($" - {Path.GetFileName(file)}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No external resource folder was created.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Show a short snippet of the resulting HTML to confirm that
+                //    image references are external (i.e., <img src="Exported_files/...">).
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nSnippet of generated HTML (first 10 lines):");
+                if (File.Exists(outputHtmlPath))
+                {
+                    string[] htmlLines = File.ReadAllLines(outputHtmlPath);
+                    for (int i = 0; i < Math.Min(10, htmlLines.Length); i++)
+                    {
+                        Console.WriteLine(htmlLines[i]);
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("HTML file was not created.");
+                }
             }
             catch (Exception ex)
             {

@@ -1,81 +1,83 @@
-// Title: C# example: Extract text from every TextBox shape in an Excel workbook and save to a CSV file using Aspose.Cells
-// Common Searches: C# Aspose.Cells extract all textbox strings from an Excel file and write to CSV | How to iterate over TextBoxCollection in a workbook with Aspose.Cells .NET | Export Excel shape text to a CSV file using Aspose.Cells in a console application | Read TextBox shape content from multiple worksheets with Aspose.Cells for .NET | Save extracted textbox values to UTF-8 CSV using Aspose.Cells C#
-// Tags: Aspose.Cells TextBoxCollection iteration | export textbox text to CSV C# | read Excel shape text Aspose.Cells | C# write UTF-8 CSV from Excel shapes | console app Aspose.Cells textbox extraction
-
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook with Aspose.Cells, loops through each worksheet's TextBoxCollection, captures the Text property of every TextBox (using an empty string for null values), and writes the collected strings to a UTF‑8 CSV file with a header row, properly escaping double quotes.
-class Program
+namespace TextBoxExtractor
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Expect two arguments: input Excel file path and output CSV file path
-        if (args.Length < 2)
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage:
+        ///   TextBoxExtractor.exe <inputExcelPath> <outputCsvPath>
+        /// If arguments are omitted, defaults to "input.xlsx" and "output.csv" in the current directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program.exe <input_excel_file> <output_csv_file>");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.csv";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Validate input file existence
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // List to hold extracted textbox texts
-            List<string> extractedTexts = new List<string>();
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet worksheet in workbook.Worksheets)
+            // Validate input file existence
+            if (!File.Exists(inputPath))
             {
-                // Access the collection of TextBox shapes on the worksheet
-                TextBoxCollection textBoxes = worksheet.TextBoxes;
-
-                // Loop through each TextBox in the collection
-                for (int i = 0; i < textBoxes.Count; i++)
-                {
-                    TextBox tb = textBoxes[i];
-                    // The Text property may be null; treat null as empty string
-                    string txt = tb.Text ?? string.Empty;
-                    extractedTexts.Add(txt);
-                }
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Environment.Exit(1);
             }
 
-            // Write the collected texts to a CSV file
-            using (StreamWriter writer = new StreamWriter(outputPath, false, System.Text.Encoding.UTF8))
+            try
             {
-                // Optional header row
-                writer.WriteLine("TextBoxText");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<string> collectedTexts = new List<string>();
 
-                foreach (string txt in extractedTexts)
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    // Escape double quotes by doubling them, then wrap the field in quotes
-                    string escaped = txt.Replace("\"", "\"\"");
-                    writer.WriteLine($"\"{escaped}\"");
+                    // Iterate through all TextBox shapes in the current worksheet
+                    foreach (TextBox textBox in worksheet.TextBoxes)
+                    {
+                        // TextBox.Text may be null; treat null as empty string
+                        string txt = textBox.Text ?? string.Empty;
+                        collectedTexts.Add(txt);
+                    }
                 }
-            }
 
-            Console.WriteLine($"Extraction complete. {extractedTexts.Count} textbox(es) written to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Output full exception details for troubleshooting
-            Console.WriteLine("An error occurred during processing:");
-            Console.WriteLine(ex.Message);
-            Console.WriteLine(ex.StackTrace);
+                // Write collected strings to CSV
+                using (StreamWriter writer = new StreamWriter(outputPath, false, new UTF8Encoding(false)))
+                {
+                    foreach (string line in collectedTexts)
+                    {
+                        // Escape double quotes by doubling them
+                        string escaped = line.Replace("\"", "\"\"");
+
+                        // If the field contains commas, quotes, or newlines, wrap it in quotes
+                        bool mustQuote = escaped.Contains(",") || escaped.Contains("\"") ||
+                                         escaped.Contains("\r") || escaped.Contains("\n");
+
+                        if (mustQuote)
+                        {
+                            writer.WriteLine($"\"{escaped}\"");
+                        }
+                        else
+                        {
+                            writer.WriteLine(escaped);
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Successfully extracted {collectedTexts.Count} text box(es) to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details; do not hide failures
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.ToString());
+                Environment.Exit(1);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: How to create a custom Style and apply it to a specific PivotTable cell using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set font color and background for a single pivot table cell | Apply custom style to pivot table header cell with PivotTable.Format in .NET | Create and use a Style object to format pivot table cells in Aspose.Cells | Change font to red and bold in a pivot table cell using Aspose.Cells API | Save workbook after styling a pivot table cell with Aspose.Cells C# example
-// Tags: Aspose.Cells custom pivot table cell style C# | PivotTable.Format method styling example | Style object font color background Aspose.Cells | specific pivot table cell formatting Aspose.Cells | create style set bold red font Aspose.Cells
+// Title: How to create and apply a custom red‑font style to a specific cell in an Aspose.Cells pivot table (C#)
+// Common Searches: Aspose.Cells C# apply custom style to a pivot table cell using PivotTable.Format | set red bold font for a pivot table cell in Aspose.Cells .NET | create a Style object with background color for Aspose.Cells pivot tables | format the first cell of a pivot table programmatically with Aspose.Cells | use PivotTable.Format overload to style pivot table data area in C#
+// Tags: Aspose.Cells custom pivot cell style | PivotTable.Format C# example | Aspose.Cells red font style | Aspose.Cells solid background style | Aspose.Cells Style object creation
 
 using System;
 using System.Drawing;
@@ -9,54 +9,60 @@ using Aspose.Cells.Pivot;
 
 namespace AsposeCellsPivotStyleDemo
 {
-    // The example creates a workbook, adds sample data, builds a pivot table, defines a custom Style with a red bold font and light‑yellow background, applies this style to the top‑left header cell of the pivot table using PivotTable.Format, and saves the file as an XLSX document.
+    // The example creates a workbook, adds sample sales data, builds a pivot table, defines a custom Style with a red bold Calibri font and a light‑yellow solid background, applies the style to the top‑left cell of the pivot table via PivotTable.Format(0,0,customStyle), and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path where the resulting workbook will be saved
+            const string outputFile = "PivotTableStyleDemo.xlsx";
+
             try
             {
-                // Create a new workbook and get the first worksheet
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Populate sample data for the pivot table
+                // 2. Populate sample data for the pivot table
                 // Header row
-                worksheet.Cells["A1"].Value = "Category";
-                worksheet.Cells["B1"].Value = "Region";
-                worksheet.Cells["C1"].Value = "Sales";
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Region");
+                worksheet.Cells["C1"].PutValue("Sales");
 
                 // Data rows
-                worksheet.Cells["A2"].Value = "Bikes";
-                worksheet.Cells["B2"].Value = "North";
-                worksheet.Cells["C2"].Value = 15000;
+                worksheet.Cells["A2"].PutValue("Beverages");
+                worksheet.Cells["B2"].PutValue("North");
+                worksheet.Cells["C2"].PutValue(1200);
 
-                worksheet.Cells["A3"].Value = "Bikes";
-                worksheet.Cells["B3"].Value = "South";
-                worksheet.Cells["C3"].Value = 12000;
+                worksheet.Cells["A3"].PutValue("Beverages");
+                worksheet.Cells["B3"].PutValue("South");
+                worksheet.Cells["C3"].PutValue(850);
 
-                worksheet.Cells["A4"].Value = "Cars";
-                worksheet.Cells["B4"].Value = "North";
-                worksheet.Cells["C4"].Value = 30000;
+                worksheet.Cells["A4"].PutValue("Snacks");
+                worksheet.Cells["B4"].PutValue("North");
+                worksheet.Cells["C4"].PutValue(560);
 
-                worksheet.Cells["A5"].Value = "Cars";
-                worksheet.Cells["B5"].Value = "South";
-                worksheet.Cells["C5"].Value = 25000;
+                worksheet.Cells["A5"].PutValue("Snacks");
+                worksheet.Cells["B5"].PutValue("South");
+                worksheet.Cells["C5"].PutValue(730);
 
-                // Add a pivot table based on the data range A1:C5
-                // Destination top‑left cell for the pivot table is D3
-                int pivotIndex = worksheet.PivotTables.Add("A1:C5", "D3", "SalesPivot");
+                // 3. Add a pivot table that will be placed starting at cell D5
+                // The source range is the whole data block (including headers)
+                int pivotIndex = worksheet.PivotTables.Add("A1:C5", "D5", "SalesPivot");
                 PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
 
-                // Configure the pivot table fields
+                // 4. Configure the pivot table fields
+                // Row area: Category
                 pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                // Column area: Region
                 pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+                // Data area: Sales (sum)
                 pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Populate the pivot table with calculated data
+                // 5. Populate the pivot table with calculated data
                 pivotTable.CalculateData();
 
-                // Create a custom style
+                // 6. Create a custom style
                 Style customStyle = workbook.CreateStyle();
 
                 // Set the font color to red and make it bold
@@ -65,25 +71,25 @@ namespace AsposeCellsPivotStyleDemo
                 customStyle.Font.Size = 12;
                 customStyle.Font.Name = "Calibri";
 
-                // Optionally set a background color to see the effect more clearly
+                // Optional: give the cell a light yellow background
                 customStyle.ForegroundColor = Color.LightYellow;
                 customStyle.Pattern = BackgroundType.Solid;
 
-                // Apply the style to a specific cell inside the pivot table.
-                // The cell coordinates are relative to the pivot table area (zero‑based).
-                // Here we format the top‑left header cell (row 0, column 0) of the pivot table.
+                // 7. Apply the style using PivotTable.Format
+                // The Format(row, column, style) overload formats a cell inside the pivot area.
+                // Row and column are zero‑based indexes relative to the pivot table's top‑left cell.
+                // Here we format the very first cell (the top‑left corner of the pivot table).
                 pivotTable.Format(0, 0, customStyle);
 
-                // Save the workbook to disk
-                string outputPath = "PivotTableCustomStyleDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // 8. Save the workbook
+                workbook.Save(outputFile, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Pivot table created and styled successfully. File saved to: {outputPath}");
+                Console.WriteLine($"Pivot table created and styled successfully. File saved as '{outputFile}'.");
             }
             catch (Exception ex)
             {
-                // Report any errors without hiding them
-                Console.WriteLine("An error occurred while creating the pivot table or applying the style:");
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred while creating the styled pivot table:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

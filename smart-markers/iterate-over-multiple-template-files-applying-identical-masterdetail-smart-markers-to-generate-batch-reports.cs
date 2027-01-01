@@ -1,131 +1,143 @@
-// Title: Batch generate Excel reports from multiple .xlsx templates using master‑detail smart markers with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells process all .xlsx templates in a folder with master‑detail smart markers | How to use WorkbookDesigner to apply the same smart markers to multiple Excel files in .NET | Generate batch reports from several Excel templates using a DataSet and smart markers in Aspose.Cells | Iterate over Excel template files and create reports with master‑detail smart markers in C# | Aspose.Cells batch report generation from multiple templates using WorkbookDesigner and DataSet
-// Tags: batch report generation WorkbookDesigner | process multiple Excel templates Aspose.Cells | C# load and save .xlsx files Aspose.Cells | iterate template folder Aspose.Cells | apply smart markers to Excel workbooks C#
+// Title: Batch generate Excel reports from multiple .xlsx templates using master‑detail smart markers with Aspose.Cells for .NET (C#)
+// Common Searches: C# iterate over a folder of Excel templates and apply the same smart markers with Aspose.Cells | how to generate master‑detail reports from multiple .xlsx files using WorkbookDesigner | batch processing Excel templates using Aspose.Cells smart markers in .NET | apply identical master‑detail smart markers to several workbooks programmatically | Aspose.Cells generate reports for each template in a directory
+// Tags: batch Excel template processing Aspose.Cells | master-detail data binding smart markers | WorkbookDesigner generate reports C# | process multiple .xlsx workbooks Aspose.Cells | smart markers with DataSet relation
 
 using System;
-using System.Collections.Generic;
-using System.Data;
 using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-namespace BatchReportGenerator
+namespace BatchSmartMarkerReport
 {
-    // The example scans a directory for all *.xlsx template files, loads each workbook, assigns a sample DataSet containing Orders and OrderDetails tables as the data source for master‑detail smart markers via WorkbookDesigner, processes the markers, and saves each generated report with a '_Report.xlsx' suffix to an output folder, handling missing files and runtime errors.
+    // The example scans a "Templates" folder for all .xlsx files, loads each workbook, creates a WorkbookDesigner, builds a master‑detail DataSet (Orders and OrderDetails with a relation), binds the DataSet to the designer, processes the smart markers in each template, and saves the populated workbook to a "Reports" folder with a "_Report.xlsx" suffix, handling errors per file.
     class Program
     {
         static void Main(string[] args)
         {
-            try
+            // -----------------------------------------------------------------
+            // Configuration
+            // -----------------------------------------------------------------
+            // Folder that contains the template workbooks (must be .xlsx files)
+            string templatesFolder = Path.Combine(Environment.CurrentDirectory, "Templates");
+            // Folder where generated reports will be saved
+            string outputFolder = Path.Combine(Environment.CurrentDirectory, "Reports");
+
+            // Ensure output folder exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Verify templates folder exists
+            if (!Directory.Exists(templatesFolder))
             {
-                // Folder containing the template files (e.g., *.xlsx)
-                string templateFolder = @"C:\Templates";
-                // Folder where the generated reports will be saved
-                string outputFolder = @"C:\Reports";
-
-                // Verify template folder exists
-                if (!Directory.Exists(templateFolder))
-                {
-                    Console.WriteLine($"Template folder does not exist: {templateFolder}");
-                    return;
-                }
-
-                // Ensure output folder exists
-                Directory.CreateDirectory(outputFolder);
-
-                // Get all Excel template files in the folder
-                string[] templateFiles = Directory.GetFiles(templateFolder, "*.xlsx");
-
-                if (templateFiles.Length == 0)
-                {
-                    Console.WriteLine("No template files found.");
-                    return;
-                }
-
-                // Iterate over each template file
-                foreach (string templatePath in templateFiles)
-                {
-                    try
-                    {
-                        // Verify the template file exists before loading
-                        if (!File.Exists(templatePath))
-                        {
-                            Console.WriteLine($"Template file not found: {templatePath}");
-                            continue;
-                        }
-
-                        // Load the template workbook
-                        Workbook workbook = new Workbook(templatePath);
-
-                        // Prepare the data source for master‑detail smart markers
-                        DataSet dataSet = GetSampleDataSet();
-
-                        // Use WorkbookDesigner (compatible with all Aspose.Cells versions) to process smart markers
-                        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                        designer.SetDataSource(dataSet);
-                        designer.Process();
-
-                        // Build the output file name based on the template name
-                        string templateFileName = Path.GetFileNameWithoutExtension(templatePath);
-                        string outputPath = Path.Combine(outputFolder, $"{templateFileName}_Report.xlsx");
-
-                        // Save the generated report
-                        workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                        Console.WriteLine($"Generated report: {outputPath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing template '{templatePath}': {ex.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch report generation completed.");
+                Console.WriteLine($"Templates folder not found: {templatesFolder}");
+                return;
             }
-            catch (Exception ex)
+
+            // Get all .xlsx files in the templates folder
+            string[] templateFiles = Directory.GetFiles(templatesFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (templateFiles.Length == 0)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"No template files (*.xlsx) found in {templatesFolder}");
+                return;
             }
+
+            Console.WriteLine($"Found {templateFiles.Length} template file(s). Processing...");
+
+            // -----------------------------------------------------------------
+            // Process each template
+            // -----------------------------------------------------------------
+            foreach (string templatePath in templateFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"\nProcessing template: {Path.GetFileName(templatePath)}");
+
+                    // Load the template workbook
+                    Workbook templateWorkbook = new Workbook(templatePath);
+
+                    // Create a WorkbookDesigner instance and assign the template workbook
+                    WorkbookDesigner designer = new WorkbookDesigner
+                    {
+                        Workbook = templateWorkbook
+                    };
+
+                    // -----------------------------------------------------------------
+                    // Build master‑detail data source (DataSet with relation)
+                    // -----------------------------------------------------------------
+                    DataSet ds = BuildMasterDetailDataSet();
+
+                    // Bind the DataSet to the designer
+                    designer.SetDataSource(ds);
+
+                    // Optional: verify that the expected smart markers exist
+                    string[] markers = designer.GetSmartMarkers();
+                    Console.WriteLine("Detected smart markers:");
+                    foreach (string m in markers)
+                    {
+                        Console.WriteLine($"  {m}");
+                    }
+
+                    // Process the smart markers – this populates the workbook with data
+                    designer.Process();
+
+                    // -----------------------------------------------------------------
+                    // Save the generated report
+                    // -----------------------------------------------------------------
+                    string outputFileName = Path.GetFileNameWithoutExtension(templatePath) + "_Report.xlsx";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+                    designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Report saved to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{Path.GetFileName(templatePath)}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("\nBatch processing completed.");
         }
 
-        /// <returns>DataSet with "Orders" and "OrderDetails" tables.</returns>
-        private static DataSet GetSampleDataSet()
+        /// <returns>Populated DataSet ready for use with WorkbookDesigner.</returns>
+        private static DataSet BuildMasterDetailDataSet()
         {
-            DataSet ds = new DataSet();
+            DataSet ds = new DataSet("ReportData");
 
-            // Master table: Orders
+            // -------------------- Master Table: Orders --------------------
             DataTable orders = new DataTable("Orders");
             orders.Columns.Add("OrderID", typeof(int));
-            orders.Columns.Add("CustomerName", typeof(string));
             orders.Columns.Add("OrderDate", typeof(DateTime));
+            orders.Columns.Add("CustomerName", typeof(string));
 
-            // Add sample master rows
-            orders.Rows.Add(1, "Alice", new DateTime(2023, 5, 1));
-            orders.Rows.Add(2, "Bob", new DateTime(2023, 5, 3));
-            orders.Rows.Add(3, "Charlie", new DateTime(2023, 5, 5));
+            // Sample master rows
+            orders.Rows.Add(1001, DateTime.Today.AddDays(-10), "Acme Corp");
+            orders.Rows.Add(1002, DateTime.Today.AddDays(-5), "Globex Inc");
+            orders.Rows.Add(1003, DateTime.Today.AddDays(-2), "Soylent Co");
 
-            // Detail table: OrderDetails
-            DataTable orderDetails = new DataTable("OrderDetails");
-            orderDetails.Columns.Add("OrderID", typeof(int));
-            orderDetails.Columns.Add("Product", typeof(string));
-            orderDetails.Columns.Add("Quantity", typeof(int));
-            orderDetails.Columns.Add("UnitPrice", typeof(decimal));
+            // -------------------- Detail Table: OrderDetails --------------------
+            DataTable details = new DataTable("OrderDetails");
+            details.Columns.Add("OrderID", typeof(int)); // foreign key
+            details.Columns.Add("Product", typeof(string));
+            details.Columns.Add("Quantity", typeof(int));
+            details.Columns.Add("UnitPrice", typeof(decimal));
 
-            // Add sample detail rows
-            orderDetails.Rows.Add(1, "Laptop", 1, 1200.00m);
-            orderDetails.Rows.Add(1, "Mouse", 2, 25.00m);
-            orderDetails.Rows.Add(2, "Desk", 1, 300.00m);
-            orderDetails.Rows.Add(3, "Chair", 4, 45.00m);
-            orderDetails.Rows.Add(3, "Monitor", 2, 200.00m);
+            // Sample detail rows (multiple rows per order)
+            details.Rows.Add(1001, "Widget A", 10, 9.99m);
+            details.Rows.Add(1001, "Widget B", 5, 19.95m);
+            details.Rows.Add(1002, "Gadget X", 2, 99.50m);
+            details.Rows.Add(1002, "Gadget Y", 1, 149.99m);
+            details.Rows.Add(1003, "Doohickey", 7, 4.75m);
+            details.Rows.Add(1003, "Thingamajig", 3, 14.30m);
 
             // Add tables to the DataSet
             ds.Tables.Add(orders);
-            ds.Tables.Add(orderDetails);
+            ds.Tables.Add(details);
 
-            // Define the relation between master and detail tables
-            ds.Relations.Add(
-                "Order_OrderDetails",
-                orders.Columns["OrderID"]!,
-                orderDetails.Columns["OrderID"]!);
+            // Create relation between Orders (master) and OrderDetails (detail)
+            DataRelation relation = new DataRelation(
+                "Orders_OrderDetails",
+                orders.Columns["OrderID"],
+                details.Columns["OrderID"]);
+            ds.Relations.Add(relation);
 
             return ds;
         }

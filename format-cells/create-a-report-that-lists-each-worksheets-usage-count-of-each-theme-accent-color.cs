@@ -1,136 +1,135 @@
-// Title: Generate a per‑worksheet Excel theme accent color usage report with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# count how many cells use each theme accent color in a workbook | Create a report of theme accent color occurrences per worksheet using Aspose.Cells | C# code to list usage of Accent1‑Accent6 colors across Excel sheets with Aspose | How to iterate cells and tally theme accent colors in Aspose.Cells | Generate an Excel file that summarizes theme accent color counts per sheet in .NET
-// Tags: Aspose.Cells GetThemeColor palette extraction | C# count theme accent colors in Excel | worksheet level theme color statistics | auto‑generate accent count workbook | scan cell style colors with Aspose.Cells
+// Title: Generate an Excel workbook that reports the count of each theme accent color used in every worksheet with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# count how many cells use Accent3 theme color in each worksheet | Create a theme accent color usage summary per sheet using Aspose.Cells | C# program to list Accent1‑Accent6 occurrences across all worksheets in an Excel file | How to generate a report of theme color usage with Aspose.Cells .NET | Scan Excel cells for font and fill theme colors and output counts with Aspose.Cells
+// Tags: Aspose.Cells count theme accent colors per worksheet | C# build Excel report of theme color distribution | use ThemeColorType enumeration to tally accent colors | extract font and fill theme colors from cells Aspose.Cells | auto‑fit columns in generated Excel report Aspose.Cells
 
 using System;
-using System.Drawing;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, retrieves the six theme accent colors via GetThemeColor, scans every cell in each worksheet’s used range, compares the cell’s font, foreground, and background colors to the accent palette, tallies the occurrences for each accent, and writes the worksheet name together with the six accent counts into a new workbook named "ThemeAccentReport.xlsx".
-class ThemeAccentUsageReport
+namespace ThemeAccentColorReport
 {
-    static void Main()
+    // The sample loads a source workbook, creates a new workbook named "Theme Accent Usage", iterates through each worksheet, scans the used cell range, checks font, foreground, and background theme colors, increments counters for Accent1‑Accent6, writes the worksheet name and counts to the report sheet, auto‑fits columns, and saves the result as ThemeAccentColorReport.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "ThemeAccentReport.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Input workbook path (first argument) or default file name
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Output report path
+            string outputPath = "ThemeAccentColorReport.xlsx";
 
-        try
-        {
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(inputPath);
-
-            // Create a new workbook for the report
-            Workbook reportWorkbook = new Workbook();
-            Worksheet reportSheet = reportWorkbook.Worksheets[0];
-            reportSheet.Name = "Theme Accent Usage";
-
-            // Write header row
-            reportSheet.Cells[0, 0].PutValue("Worksheet");
-            for (int i = 0; i < 6; i++)
+            // Verify input file exists
+            if (!File.Exists(inputPath))
             {
-                reportSheet.Cells[0, i + 1].PutValue($"Accent{i + 1} Count");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            int reportRow = 1;
-
-            // Iterate through each worksheet in the source workbook
-            foreach (Worksheet ws in sourceWorkbook.Worksheets)
+            try
             {
-                // Retrieve theme accent colors using GetThemeColor
-                Color[] accentColors = new Color[6];
-                try
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(inputPath);
+
+                // Prepare a new workbook for the report
+                Workbook reportWorkbook = new Workbook();
+                Worksheet reportSheet = reportWorkbook.Worksheets[0];
+                reportSheet.Name = "Theme Accent Usage";
+
+                // Write header row
+                reportSheet.Cells[0, 0].PutValue("Worksheet");
+                for (int i = 1; i <= 6; i++)
                 {
-                    accentColors[0] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent1);
-                    accentColors[1] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent2);
-                    accentColors[2] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent3);
-                    accentColors[3] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent4);
-                    accentColors[4] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent5);
-                    accentColors[5] = sourceWorkbook.GetThemeColor(ThemeColorType.Accent6);
+                    reportSheet.Cells[0, i].PutValue($"Accent{i} Count");
                 }
-                catch
+
+                int reportRow = 1; // start after header
+
+                // Iterate through each worksheet in the source workbook
+                foreach (Worksheet ws in sourceWorkbook.Worksheets)
                 {
-                    // If theme colors cannot be retrieved, leave them empty
-                }
-
-                int[] accentCounts = new int[6];
-
-                // Determine the used range to limit iteration
-                Aspose.Cells.Range usedRange = ws.Cells.MaxDisplayRange;
-                int firstRow = usedRange.FirstRow;
-                int firstColumn = usedRange.FirstColumn;
-                int totalRows = usedRange.RowCount;
-                int totalColumns = usedRange.ColumnCount;
-
-                // Iterate through each cell in the used range
-                for (int r = firstRow; r < firstRow + totalRows; r++)
-                {
-                    for (int c = firstColumn; c < firstColumn + totalColumns; c++)
+                    // Initialize counters for Accent1..Accent6
+                    Dictionary<ThemeColorType, int> accentCounts = new Dictionary<ThemeColorType, int>();
+                    for (int i = 1; i <= 6; i++)
                     {
-                        Cell cell = ws.Cells[r, c];
-                        if (cell == null) continue;
-
-                        Style style = cell.GetStyle();
-
-                        // Check Font color
-                        IncrementAccentCount(style.Font.Color, accentColors, accentCounts);
-
-                        // Check Foreground (pattern) color
-                        IncrementAccentCount(style.ForegroundColor, accentColors, accentCounts);
-
-                        // Check Background color
-                        IncrementAccentCount(style.BackgroundColor, accentColors, accentCounts);
+                        ThemeColorType type = (ThemeColorType)Enum.Parse(typeof(ThemeColorType), $"Accent{i}");
+                        accentCounts[type] = 0;
                     }
+
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = ws.Cells.MaxDataRow;
+                    int maxCol = ws.Cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = ws.Cells[row, col];
+                            if (cell == null)
+                                continue;
+
+                            // Skip cells that have no value and no formula
+                            if (cell.Value == null && string.IsNullOrEmpty(cell.Formula))
+                                continue;
+
+                            Style style = cell.GetStyle();
+
+                            // Check Font theme color
+                            IncrementIfAccent(style.Font.ThemeColor, accentCounts);
+
+                            // Check Foreground theme color
+                            IncrementIfAccent(style.ForegroundThemeColor, accentCounts);
+
+                            // Check Background theme color
+                            IncrementIfAccent(style.BackgroundThemeColor, accentCounts);
+                        }
+                    }
+
+                    // Write results to the report sheet
+                    reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
+                    for (int i = 1; i <= 6; i++)
+                    {
+                        ThemeColorType type = (ThemeColorType)Enum.Parse(typeof(ThemeColorType), $"Accent{i}");
+                        reportSheet.Cells[reportRow, i].PutValue(accentCounts[type]);
+                    }
+
+                    reportRow++;
                 }
 
-                // Write results to the report sheet
-                reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
-                for (int i = 0; i < 6; i++)
+                // Auto-fit columns for better readability
+                reportSheet.AutoFitColumns();
+
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    reportSheet.Cells[reportRow, i + 1].PutValue(accentCounts[i]);
+                    Directory.CreateDirectory(outputDir);
                 }
-                reportRow++;
+
+                // Save the report workbook
+                reportWorkbook.Save(outputPath);
+                Console.WriteLine($"Theme accent color usage report generated successfully: {outputPath}");
             }
-
-            // Auto-fit columns for better readability
-            reportSheet.AutoFitColumns();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while generating the report:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the report workbook
-            reportWorkbook.Save(outputPath);
-            Console.WriteLine($"Report saved to \"{outputPath}\".");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
 
-    // Helper method to increment the appropriate accent counter if the color matches an accent
-    private static void IncrementAccentCount(Color color, Color[] accentColors, int[] accentCounts)
-    {
-        // Ignore automatic or empty colors
-        if (color.IsEmpty) return;
-
-        for (int i = 0; i < accentColors.Length; i++)
+        // Increment counter if the provided ThemeColor belongs to an accent range
+        private static void IncrementIfAccent(ThemeColor themeColor, Dictionary<ThemeColorType, int> counts)
         {
-            if (!accentColors[i].IsEmpty && color.ToArgb() == accentColors[i].ToArgb())
+            if (themeColor == null)
+                return;
+
+            ThemeColorType type = themeColor.ColorType;
+            if (type >= ThemeColorType.Accent1 && type <= ThemeColorType.Accent6)
             {
-                accentCounts[i]++;
-                break;
+                if (counts.ContainsKey(type))
+                    counts[type]++;
+                else
+                    counts[type] = 1; // safety, though dictionary is pre‑populated
             }
         }
     }

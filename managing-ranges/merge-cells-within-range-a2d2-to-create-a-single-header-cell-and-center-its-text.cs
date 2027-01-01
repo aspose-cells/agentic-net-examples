@@ -1,38 +1,64 @@
-// Title: How to merge cells A2:D2 into a single centered header using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge a row of cells and center the header text | Create a merged header spanning A2 to D2 with centered alignment in Excel using Aspose.Cells | Set horizontal and vertical alignment for a merged range in Aspose.Cells .NET | C# code to merge cells and apply StyleFlag for a centered header in a workbook | Aspose.Cells example for merging cells and centering text in a header row
-// Tags: merge range A2:D2 Aspose.Cells | apply centered alignment merged cells | StyleFlag usage for merged cell styling | Excel header row merge C# Aspose.Cells | horizontal vertical text alignment Aspose.Cells
+// Title: How to merge cells A2:D2 into a single header and center its text with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells merge range A2:D2 and center header text | Create a merged header row in Excel using Aspose.Cells .NET | Set horizontal and vertical alignment for merged cells with Aspose.Cells C# | AutoFit row after merging cells in Aspose.Cells workbook | Load or create workbook then merge cells and apply style Aspose.Cells
+// Tags: merge cells A2:D2 Aspose.Cells .NET | centered merged header cell style C# | auto‑fit row height after range merge Aspose | apply horizontal vertical alignment to cell Aspose.Cells | header range creation worksheet Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, merges cells A2 through D2 on the first worksheet, inserts the text "Header", applies a style that centers the text both horizontally and vertically using StyleFlag, and saves the file as output.xlsx.
-class MergeHeaderExample
+// The example loads or creates a workbook, merges cells A2:D2 on the first worksheet, inserts a header text, applies both horizontal and vertical centering, auto‑fits the row height, and saves the result as MergedHeader.xlsx using Aspose.Cells for .NET.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook (lifecycle create rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Load existing workbook if path provided and file exists; otherwise create new
+            Workbook workbook;
+            if (args.Length > 0 && File.Exists(args[0]))
+            {
+                workbook = new Workbook(args[0]);
+                Console.WriteLine($"Loaded workbook from \"{args[0]}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "Sheet1";
 
-        // Merge cells A2:D2 to form a single header cell (range: row 1, column 0 to row 1, column 3)
-        sheet.Cells.Merge(1, 0, 1, 4); // Merge 1 row, 4 columns starting at A2
+            // Explicitly use Aspose.Cells.Range to avoid conflict with System.Range
+            Aspose.Cells.Range headerRange = worksheet.Cells.CreateRange("A2", "D2");
+            headerRange.Merge(); // Merge cells A2:D2
+            Console.WriteLine("Merged cells A2:D2.");
 
-        // Set the header text
-        sheet.Cells["A2"].PutValue("Header");
+            // Insert header text into the merged cell
+            Cell headerCell = worksheet.Cells["A2"];
+            headerCell.PutValue("Header Text");
+            Console.WriteLine("Inserted header text.");
 
-        // Create a style to center the text horizontally and vertically
-        Style style = workbook.CreateStyle();
-        style.HorizontalAlignment = TextAlignmentType.Center;
-        style.VerticalAlignment = TextAlignmentType.Center;
+            // Center the text horizontally and vertically
+            Style style = headerCell.GetStyle();
+            style.HorizontalAlignment = TextAlignmentType.Center;
+            style.VerticalAlignment = TextAlignmentType.Center;
+            headerCell.SetStyle(style);
+            Console.WriteLine("Applied center alignment to the header cell.");
 
-        // Apply the style to the merged cell
-        StyleFlag flag = new StyleFlag();
-        flag.All = true; // Apply all style attributes
-        sheet.Cells["A2"].SetStyle(style, flag);
+            // Auto‑fit the row height for better appearance (row index 1 = row 2)
+            worksheet.AutoFitRow(1);
 
-        // Save the workbook (lifecycle save rule)
-        workbook.Save("output.xlsx");
+            // Save the workbook
+            string outputPath = "MergedHeader.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

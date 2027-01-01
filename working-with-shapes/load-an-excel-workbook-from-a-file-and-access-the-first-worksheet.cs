@@ -1,16 +1,52 @@
-// Title: How to load an Excel workbook from a file and get the first worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# load workbook from local file path and read first sheet | C# code to open input.xlsx with Aspose.Cells and access worksheet index 0 | Example of retrieving the first worksheet after loading an Excel file using Aspose.Cells .NET | Load Excel file and get first worksheet programmatically with Aspose.Cells library | Aspose.Cells workbook initialization from file and first worksheet extraction in C#
-// Tags: load workbook from file Aspose.Cells C# | access first worksheet by index Aspose.Cells | initialize Workbook with file path .NET | retrieve worksheet from Worksheets collection Aspose.Cells | open Excel file programmatically Aspose.Cells
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Path to the Excel file
-string filePath = "input.xlsx";
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Determine the Excel file to load.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise a default file name "sample.xlsx" in the current directory is assumed.
+        string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-// Load the workbook from the specified file
-Workbook workbook = new Workbook(filePath);
+        // Verify that the file exists before attempting to open it.
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: The file \"{filePath}\" does not exist.");
+            return;
+        }
 
-// Access the first worksheet (index 0)
-Worksheet firstWorksheet = workbook.Worksheets[0];
+        try
+        {
+            // Load the workbook from the specified file.
+            // The Workbook(string) constructor opens the file and parses its contents.
+            using (Workbook workbook = new Workbook(filePath))
+            {
+                // Access the first worksheet (index 0) in the workbook.
+                Worksheet firstWorksheet = workbook.Worksheets[0];
 
-// You can now work with 'firstWorksheet' as needed.
+                Console.WriteLine($"Workbook loaded successfully from \"{filePath}\".");
+                Console.WriteLine($"First worksheet name: {firstWorksheet.Name}");
+
+                // Optional: demonstrate reading a cell value from the first worksheet.
+                // This shows that the worksheet is fully usable after loading.
+                if (firstWorksheet.Cells.MaxDataRow >= 0 && firstWorksheet.Cells.MaxDataColumn >= 0)
+                {
+                    var cell = firstWorksheet.Cells[0, 0]; // Cell A1
+                    Console.WriteLine($"Cell A1 value: {(cell.Value ?? "null")}");
+                }
+                else
+                {
+                    Console.WriteLine("The first worksheet contains no data.");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            // Any exception (e.g., file format not supported, corrupted file) is reported.
+            Console.WriteLine($"Exception while loading workbook: {ex.Message}");
+        }
+    }
+}

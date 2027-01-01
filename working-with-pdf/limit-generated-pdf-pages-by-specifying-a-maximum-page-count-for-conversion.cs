@@ -1,47 +1,50 @@
-// Title: How to limit PDF pages when converting an Excel workbook to PDF using Aspose.Cells for .NET
-// Common Searches: how to restrict PDF page count when saving Excel to PDF using Aspose.Cells C# | Aspose.Cells C# limit number of pages in generated PDF | set maximum pages for Excel to PDF conversion with Aspose.Cells .NET | workaround to control PDF page count by adjusting print area in Aspose.Cells | limit PDF output pages from Excel workbook using Aspose.Cells API
-// Tags: Aspose.Cells PDF pagination management | Excel to PDF print area configuration Aspose.Cells | PdfSaveOptions worksheet PageSetup usage | C# restrict generated PDF pages Aspose.Cells | Workbook Save method PDF page limitation
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace LimitPdfPagesDemo
 {
-    // The example loads an Excel workbook, creates a PdfSaveOptions object, and explains that Aspose.Cells lacks a direct MaximumPageCount property. It demonstrates using the worksheet's PageSetup (e.g., adjusting the PrintArea) as a workaround to limit the number of pages produced when saving the workbook as a PDF.
     class Program
     {
         static void Main(string[] args)
         {
+            // Input Excel file path (adjust as needed)
             string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            // Output PDF file path
+            string outputPath = "output_limited.pdf";
+            // Maximum number of PDF pages to generate
+            int maxPages = 5;
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
+                // Verify that the input file exists
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                     return;
                 }
 
-                // Load the existing Excel workbook
-                var workbook = new Workbook(inputPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Configure PDF save options
-                var pdfOptions = new PdfSaveOptions();
+                // Create PDF save options and set the maximum page count
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Limit the number of pages in the resulting PDF
+                    // The PdfSaveOptions class provides the PageCount property for this purpose
+                    PageCount = maxPages
+                };
 
-                // Aspose.Cells does not expose a direct MaximumPageCount property.
-                // To limit pages, adjust the worksheet's PageSetup (e.g., PrintArea) as required.
-
-                // Save the workbook as a PDF using the configured options
+                // Save the workbook as PDF with the specified options
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+
+                Console.WriteLine($"PDF successfully saved to \"{outputPath}\" with a maximum of {maxPages} pages.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during PDF conversion:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -4,9 +4,14 @@ description: Build-validated C# examples for calculating, recalculating, monitor
 product: Aspose.Cells for .NET
 category: calculate-formulas
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 135
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **135 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Calculate Excel Formulas in C# with Aspose.Cells for .NET
 
@@ -19,7 +24,7 @@ The primary API is [`Workbook.CalculateFormula`](https://reference.aspose.com/ce
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Formula calculation and recalculation |
-| Examples | 152 standalone `.cs` files |
+| Examples | 135 standalone `.cs` files |
 | Primary API | `Workbook.CalculateFormula` |
 | Other key APIs | `Worksheet.CalculateFormula`, `Cell.Calculate`, `CalculationOptions`, `FormulaSettings` |
 | Microsoft Excel required | No |
@@ -117,15 +122,13 @@ Use these C# examples to answer common developer questions such as:
 
 ### Custom functions and calculation engines
 
-- [Implement a custom function with AbstractCalculationEngine](add-a-custom-function-that-returns-the-user-name-register-it-and-invoke-via-calculateformula-for-audit-logs.cs)
+- [Write the current user name into a worksheet audit log](add-a-custom-function-that-returns-the-user-name-register-it-and-invoke-via-calculateformula-for-audit-logs.cs)
 - [Extend the default engine with a custom calculation engine](derive-a-custom-calculation-engine-from-abstractcalculationengine-and-assign-it-to-the-workbook.cs)
-- [Return a range from a custom calculation engine](create-a-class-inheriting-abstractcalculationengine-and-override-calculatecustomfunction-to-return-a-range.cs)
 - [Read range arguments with ReferredArea.GetValues](use-referredareagetvalues-to-retrieve-a-twodimensional-array-of-values-from-a-range-argument.cs)
 
 ### Circular references, monitoring, and diagnostics
 
 - [Detect circular references during formula evaluation](detect-circular-references-during-formula-evaluation-and-log-the-offending-cell-addresses.cs)
-- [Monitor circular references with AbstractCalculationMonitor](implement-a-class-inheriting-abstractcalculationmonitor-and-override-oncircular-to-log-cell-addresses.cs)
 - [Configure iterative calculation and convergence criteria](enable-iterative-calculation-for-circular-references-and-define-convergence-criteria-in-workbook-settings.cs)
 - [Inspect formula text with FORMULATEXT](use-formulatext-to-obtain-the-exact-textual-representation-of-a-cells-formula.cs)
 - [List volatile formulas after recalculation](generate-a-report-listing-all-cells-containing-volatile-functions-after-workbook-recalculation.cs)
@@ -147,7 +150,7 @@ The repository currently validates examples against its configured .NET target. 
 ```bash
 dotnet new console -n FormulaCalculationExample
 cd FormulaCalculationExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

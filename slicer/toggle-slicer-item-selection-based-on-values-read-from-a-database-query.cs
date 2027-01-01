@@ -1,17 +1,16 @@
-// Title: Toggle slicer item selection in Aspose.Cells C# based on database query results
-// Common Searches: how to set specific slicer items as selected in Aspose.Cells C# after reading values from SQL | Aspose.Cells C# programmatically select slicer items using a HashSet of database values | update slicer cache items selection in a pivot table workbook with data from a database | C# code to synchronize Excel slicer selections with an external data source using Aspose.Cells | toggle Aspose.Cells slicer selections based on a dynamic list of values
-// Tags: Aspose.Cells slicer cache item selection | C# programmatic slicer item toggle | Excel pivot table slicer integration Aspose.Cells | populate slicer from database values C# | set slicer item selected property Aspose.Cells
+// Title: How to toggle Aspose.Cells slicer items in a PivotTable using C# and a database‑derived list
+// Common Searches: C# Aspose.Cells set slicer item selected based on collection | programmatically filter slicer items in a PivotTable with Aspose.Cells | use Aspose.Cells to select specific slicer values from a database query | Aspose.Cells slicer cache item selection example in C# | toggle slicer selections in Excel workbook using Aspose.Cells API
+// Tags: Aspose.Cells slicer cache item selection | C# toggle slicer items in PivotTable | Aspose.Cells select slicer values from list | Excel workbook slicer manipulation with Aspose.Cells | PivotTable slicer filtering using C#
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
 namespace SlicerToggleDemo
 {
-    // The example creates a workbook with sample data, adds a pivot table and a linked slicer, simulates fetching a set of values (e.g., "Apple" and "Date") from a database, iterates through the slicer's cache items and sets each item's Selected flag according to the fetched list, and saves the result as an XLSX file.
+    // The sample creates a workbook with fruit sales data, builds a PivotTable, adds a slicer linked to the Fruit field, retrieves a list of allowed fruit names (simulating a database query), iterates through the slicer's cache items and sets each item's Selected property according to the list, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -19,103 +18,101 @@ namespace SlicerToggleDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a workbook with sample data, a pivot table and a slicer.
+                // 1. Prepare sample data workbook (you can replace this with loading an existing file)
                 // -----------------------------------------------------------------
+                string workbookPath = "SlicerToggleDemo.xlsx";
+
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Sample data: Fruit and Quantity
+                // Sample data: Fruit categories and sales
                 cells["A1"].PutValue("Fruit");
-                cells["B1"].PutValue("Quantity");
+                cells["B1"].PutValue("Sales");
                 string[] fruits = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
-                int[] qty = { 10, 20, 15, 5, 12 };
+                int[] sales = { 120, 80, 150, 60, 30 };
                 for (int i = 0; i < fruits.Length; i++)
                 {
                     cells[i + 1, 0].PutValue(fruits[i]);   // Column A
-                    cells[i + 1, 1].PutValue(qty[i]);     // Column B
+                    cells[i + 1, 1].PutValue(sales[i]);   // Column B
                 }
 
-                // Create a pivot table based on the data range
+                // -----------------------------------------------------------------
+                // 2. Create a PivotTable based on the data
+                // -----------------------------------------------------------------
                 PivotTableCollection pivots = sheet.PivotTables;
-                // Destination cell "D3" (row 3, column 4 in Excel notation)
-                int pivotIdx = pivots.Add("=Sheet1!A1:B6", "D3", "PivotTable1");
-                PivotTable pivot = pivots[pivotIdx];
+
+                // Use the newer overload with PivotTableCreateOptions (returns a PivotTable object)
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior (equivalent to the obsolete overload)
+                    IsXlsClassic = true
+                };
+                // D3 cell => column index 3, row index 2 (zero‑based)
+                PivotTable pivot = pivots.Add("A1:B6", 2, 3, options);
+
+                // Add fields to the pivot table
                 pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
                 pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Refresh and calculate the pivot table
-                pivot.RefreshData();
+                // Refresh data and calculate
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // Add a slicer linked to the pivot table for the "Fruit" field
-                int slicerIdx = sheet.Slicers.Add(pivot, "Fruit", "G1");
-                Slicer slicer = sheet.Slicers[slicerIdx];
+                // -----------------------------------------------------------------
+                // 3. Add a slicer linked to the PivotTable (field index 0 = Fruit)
+                // -----------------------------------------------------------------
+                // G2 cell => column index 6, row index 1 (zero‑based)
+                int slicerIndex = sheet.Slicers.Add(pivot, 6, 1, "FruitSlicer");
+                Slicer slicer = sheet.Slicers[slicerIndex];
 
                 // -----------------------------------------------------------------
-                // 2. Retrieve the list of values that should be selected from the DB.
+                // 4. Retrieve allowed fruit names (simulating a database query)
                 // -----------------------------------------------------------------
-                // NOTE: Database access is omitted for portability; replace with actual DB code as needed.
-                HashSet<string> valuesToSelect = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                try
-                {
-                    // Example placeholder: pretend we fetched "Apple" and "Date" from the database
-                    valuesToSelect.Add("Apple");
-                    valuesToSelect.Add("Date");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Database access failed: " + ex.Message);
-                    // Continue with an empty selection set if DB access fails.
-                }
+                List<string> allowedFruits = GetAllowedFruitNames();
 
                 // -----------------------------------------------------------------
-                // 3. Toggle slicer items based on the retrieved values.
+                // 5. Toggle slicer items based on the allowed values
                 // -----------------------------------------------------------------
-                try
-                {
-                    SlicerCache cache = slicer.SlicerCache;
-                    SlicerCacheItemCollection items = cache.SlicerCacheItems;
+                SlicerCache cache = slicer.SlicerCache;
+                SlicerCacheItemCollection items = cache.SlicerCacheItems;
 
-                    for (int i = 0; i < items.Count; i++)
-                    {
-                        SlicerCacheItem item = items[i];
-                        bool shouldSelect = valuesToSelect.Contains(item.Value);
-                        item.Selected = shouldSelect;
-                        Console.WriteLine($"Item \"{item.Value}\" -> Selected = {shouldSelect}");
-                    }
-                }
-                catch (Exception ex)
+                Console.WriteLine("Toggling slicer items:");
+                for (int i = 0; i < items.Count; i++)
                 {
-                    Console.WriteLine("Error while toggling slicer items: " + ex.Message);
+                    SlicerCacheItem item = items[i];
+                    bool shouldSelect = allowedFruits.Contains(item.Value);
+                    item.Selected = shouldSelect;
+                    Console.WriteLine($"  Item '{item.Value}': Selected = {item.Selected}");
                 }
 
                 // -----------------------------------------------------------------
-                // 4. Save the workbook.
+                // 6. Save the workbook
                 // -----------------------------------------------------------------
-                string outPath = "SlicerToggleResult.xlsx";
-                try
-                {
-                    // Ensure the directory exists
-                    string outDir = Path.GetDirectoryName(outPath);
-                    if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                    {
-                        Directory.CreateDirectory(outDir);
-                    }
-
-                    workbook.Save(outPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to {outPath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Failed to save workbook: " + ex.Message);
-                }
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{workbookPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Unexpected error: " + ex.Message);
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.ToString());
             }
+        }
+
+        private static List<string> GetAllowedFruitNames()
+        {
+            // In a real scenario, replace this with a database query.
+            var result = new List<string> { "Apple", "Cherry", "Elderberry" };
+
+            Console.WriteLine("Allowed fruit names retrieved from simulated data source:");
+            foreach (var name in result)
+            {
+                Console.WriteLine($"  - {name}");
+            }
+
+            return result;
         }
     }
 }

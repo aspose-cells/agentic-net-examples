@@ -1,80 +1,162 @@
-// Title: How to programmatically update the ODBC connection string of a PivotTable’s external data source using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to change the ODBC connection string of an Excel PivotTable with Aspose.Cells | Update external data source server name for PivotTables using Aspose.Cells .NET | Modify PivotTable ODBC connection string via reflection in Aspose.Cells | Change PivotTable external source connection string in a workbook programmatically | Aspose.Cells example for updating PivotTable ODBC connection to a new server
-// Tags: Aspose.Cells pivot ODBC connection update | C# external data source modification | reflection to edit PivotTable connection string | Excel workbook pivot server rename | save workbook after connection change
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
+using Aspose.Cells.ExternalConnections;
 
-// The sample loads an existing Excel workbook, iterates through all worksheets and their PivotTables, uses reflection to access each PivotTable's ExternalDataSource and its ConnectionString, replaces the old server name with a new one, and saves the workbook with the updated ODBC connection strings.
-class UpdatePivotTableOdbcConnection
+namespace UpdatePivotOdbcConnection
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Updates the ODBC connection string of all PivotTables in a workbook to point to a new server.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source workbook (e.g., "input.xlsx").
+        /// args[1] - Path where the updated workbook will be saved (e.g., "output.xlsx").
+        /// args[2] - New server name or address that should replace the old server in the ODBC connection string.
+        /// </param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length != 3)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: UpdatePivotOdbcConnection <sourceWorkbook> <targetWorkbook> <newServer>");
+                Console.WriteLine("Example: UpdatePivotOdbcConnection input.xlsx output.xlsx NewServerName");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string sourcePath = args[0];
+            string targetPath = args[1];
+            string newServer = args[2];
 
-            // Define the old and new server names (adjust as needed)
-            string oldServer = "OldServerName";
-            string newServer = "NewServerName";
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(sourcePath))
             {
-                // Iterate through all pivot tables on the current worksheet
-                foreach (PivotTable pivot in sheet.PivotTables)
+                Console.WriteLine($"Error: Source workbook not found at '{sourcePath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
+                bool anyPivotUpdated = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all PivotTables on the worksheet
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        // Get the external connections that the PivotTable uses as its source data
+                        ExternalConnection[] connections = pivot.GetSourceDataConnections();
+
+                        if (connections == null || connections.Length == 0)
+                        {
+                            Console.WriteLine($"Worksheet '{sheet.Name}' PivotTable '{pivot.Name}' has no external connections.");
+                            continue;
+                        }
+
+                        foreach (ExternalConnection conn in connections)
+                        {
+                            try
+                            {
+                                // Use the generic ConnectionString property (works for ODBC, OLEDB, etc.)
+                                string originalConnStr = conn.ConnectionString;
+                                if (string.IsNullOrEmpty(originalConnStr))
+                                {
+                                    Console.WriteLine($"Connection '{conn.Name}' does not contain a connection string. Skipping.");
+                                    continue;
+                                }
+
+                                // Update only if the string appears to be ODBC (contains typical ODBC keywords)
+                                if (!originalConnStr.Contains("Driver=", StringComparison.OrdinalIgnoreCase) &&
+                                    !originalConnStr.Contains("Provider=", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    Console.WriteLine($"Connection '{conn.Name}' does not appear to be an ODBC connection. Skipping.");
+                                    continue;
+                                }
+
+                                // Replace the server part using a simple heuristic
+                                string updatedConnStr = ReplaceServerInConnectionString(originalConnStr, newServer);
+
+                                // Apply the new connection string
+                                conn.ConnectionString = updatedConnStr;
+                                Console.WriteLine($"Updated ODBC connection string for PivotTable '{pivot.Name}' on sheet '{sheet.Name}'.");
+                                anyPivotUpdated = true;
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to update connection '{conn.Name}': {ex.Message}");
+                            }
+                        }
+                    }
+                }
+
+                if (anyPivotUpdated)
                 {
                     try
                     {
-                        // Use reflection to access the ExternalDataSource property (avoids compile‑time dependency)
-                        var externalSourceProp = pivot.GetType().GetProperty("ExternalDataSource");
-                        if (externalSourceProp == null) continue; // No external source available
+                        // Ensure the target directory exists
+                        string targetDir = Path.GetDirectoryName(Path.GetFullPath(targetPath));
+                        if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+                        {
+                            Directory.CreateDirectory(targetDir);
+                        }
 
-                        var externalSource = externalSourceProp.GetValue(pivot);
-                        if (externalSource == null) continue;
-
-                        // Use reflection to get and set the ConnectionString property
-                        var connProp = externalSource.GetType().GetProperty("ConnectionString");
-                        if (connProp == null) continue;
-
-                        string currentConnection = connProp.GetValue(externalSource) as string;
-                        if (string.IsNullOrEmpty(currentConnection)) continue;
-
-                        // Replace the old server name with the new one
-                        string updatedConnection = currentConnection.Replace(oldServer, newServer, StringComparison.OrdinalIgnoreCase);
-
-                        // Assign the updated connection string back
-                        connProp.SetValue(externalSource, updatedConnection);
+                        // Save the modified workbook
+                        workbook.Save(targetPath);
+                        Console.WriteLine($"Workbook saved with updated connections to '{targetPath}'.");
                     }
-                    catch (Exception innerEx)
+                    catch (Exception ex)
                     {
-                        // Log pivot‑specific errors but continue processing other pivots
-                        Console.WriteLine($"Warning: Could not update pivot table '{pivot.Name}': {innerEx.Message}");
+                        Console.WriteLine($"Error saving workbook: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No ODBC connections were found/updated. Workbook was not saved.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Replaces the server name in an ODBC connection string with a new server name.
+        /// Handles common keywords: Server, Data Source, Host.
+        /// </summary>
+        /// <param name="connectionString">Original ODBC connection string.</param>
+        /// <param name="newServer">New server name or address.</param>
+        /// <returns>Modified connection string.</returns>
+        private static string ReplaceServerInConnectionString(string connectionString, string newServer)
+        {
+            // Split the connection string into key=value parts
+            string[] parts = connectionString.Split(';');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i].Trim();
+                if (part.Length == 0) continue;
+
+                // Identify server related keys (case‑insensitive)
+                if (part.StartsWith("Server=", StringComparison.OrdinalIgnoreCase) ||
+                    part.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase) ||
+                    part.StartsWith("Host=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int idx = part.IndexOf('=');
+                    if (idx > -1 && idx < part.Length - 1)
+                    {
+                        string key = part.Substring(0, idx);
+                        parts[i] = $"{key}={newServer}";
                     }
                 }
             }
 
-            // Save the workbook with the updated connection strings
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Re‑assemble the connection string
+            return string.Join(";", parts);
         }
     }
 }

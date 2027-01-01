@@ -1,11 +1,7 @@
-// Title: Create a worksheet, import a DateTime array, and apply the short date format (ID 14) with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# import DateTime array into a worksheet | apply short date number format (ID 14) to cells using Aspose.Cells | how to style a range with built‑in date format in Aspose.Cells .NET | save a workbook containing dates as XLSX with Aspose.Cells C#
-// Tags: import DateTime array Aspose.Cells C# | apply short date number format Aspose.Cells | style range with built‑in date format Aspose.Cells | create worksheet and save XLSX Aspose.Cells | use ImportObjectArray for dates Aspose.Cells
-
-using System;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example creates a new Workbook, adds a worksheet named "DatesSheet", imports an array of DateTime values into cells starting at A1 using ImportObjectArray, defines a Style with the built‑in short date number format (ID 14), applies the style to the imported range via ApplyStyle, and saves the workbook as DatesWorkbook.xlsx.
 class Program
 {
     static void Main()
@@ -15,10 +11,12 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Add a new worksheet named "DatesSheet"
-            Worksheet sheet = workbook.Worksheets.Add("DatesSheet");
+            // Add a new worksheet named "Dates"
+            int sheetIndex = workbook.Worksheets.Add();
+            Worksheet sheet = workbook.Worksheets[sheetIndex];
+            sheet.Name = "Dates";
 
-            // Define an array of DateTime values
+            // Prepare an array of dates
             DateTime[] dates = new DateTime[]
             {
                 new DateTime(2023, 1, 1),
@@ -27,32 +25,34 @@ class Program
                 new DateTime(2023, 4, 1)
             };
 
-            // Convert DateTime array to object array for ImportObjectArray
-            object[] dateObjects = Array.ConvertAll(dates, d => (object)d);
+            // Insert dates into the worksheet starting at cell A1
+            for (int i = 0; i < dates.Length; i++)
+            {
+                // Put the DateTime value into the cell
+                sheet.Cells[i, 0].PutValue(dates[i]);
+            }
 
-            // Import the dates array into the worksheet starting at cell A1 (row 0, column 0)
-            sheet.Cells.ImportObjectArray(dateObjects, 0, 0, false);
+            // Create a style with short date number format (ID 14)
+            Style shortDateStyle = workbook.CreateStyle();
+            shortDateStyle.Number = 14; // Short date pattern (e.g., mm/dd/yyyy)
 
-            // Create a style with the built‑in short date number format (ID 14)
-            Style dateStyle = workbook.CreateStyle();
-            dateStyle.Number = 14; // Short date pattern
+            // Apply the style to each date cell
+            for (int i = 0; i < dates.Length; i++)
+            {
+                Cell cell = sheet.Cells[i, 0];
+                cell.SetStyle(shortDateStyle);
+            }
 
-            // Apply only the number format
-            StyleFlag styleFlag = new StyleFlag();
-            styleFlag.NumberFormat = true;
+            // Define output file path
+            string outputPath = "Dates.xlsx";
 
-            // Apply the style to the range that contains the imported dates
-            Aspose.Cells.Range dateRange = sheet.Cells.CreateRange(0, 0, dates.Length, 1);
-            dateRange.ApplyStyle(dateStyle, styleFlag);
-
-            // Save the workbook to a file
-            string outputPath = "DatesWorkbook.xlsx";
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

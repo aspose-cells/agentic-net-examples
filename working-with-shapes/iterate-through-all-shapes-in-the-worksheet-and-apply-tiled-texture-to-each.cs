@@ -1,7 +1,3 @@
-// Title: Apply a tiled texture fill to every shape in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: C# loop through worksheet shapes and set tiled texture fill with Aspose.Cells | Aspose.Cells set FillType.Texture and enable tiling for Excel shape objects | Apply built‑in BlueTissuePaper texture to all shapes in a workbook using .NET | How to check shape fill support before applying texture in Aspose.Cells | Save workbook after modifying shape fill properties in Aspose.Cells C#
-// Tags: tiled texture fill implementation Aspose.Cells | FillType.Texture usage in C# | shape enumeration in Excel worksheets | texture fill capability validation Aspose.Cells | persist workbook after shape fill changes
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,78 +5,85 @@ using Aspose.Cells.Drawing;
 
 namespace ApplyTiledTextureToShapes
 {
-    // The example loads an existing workbook (or creates a new one), adds a sample rectangle if needed, iterates through each worksheet and each shape, sets the shape's Fill.FillType to Texture, enables tiling, assigns a built‑in BlueTissuePaper texture, and saves the workbook to the specified output file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths
-            string inputPath = args.Length > 0 ? args[0] : string.Empty;
-            string outputPath = args.Length > 1 ? args[1] : "Workbook_With_TiledTexture.xlsx";
+            // Determine workbook source: first argument is path, otherwise create a demo workbook.
+            string workbookPath = args.Length > 0 ? args[0] : "DemoWorkbook.xlsx";
+
+            Workbook workbook = null;
+            Worksheet worksheet = null;
 
             try
             {
-                Workbook workbook;
-
-                // Load existing workbook if a valid path is provided; otherwise create a new one
-                if (!string.IsNullOrWhiteSpace(inputPath) && File.Exists(inputPath))
+                if (File.Exists(workbookPath))
                 {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                    // Load existing workbook
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
                 }
                 else
                 {
+                    // Create a new workbook with a single worksheet and add a sample shape
                     workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    ws.Name = "DemoSheet";
+                    worksheet = workbook.Worksheets[0];
+                    worksheet.Name = "Sheet1";
 
-                    // Add a sample rectangle shape for the demo
-                    ws.Shapes.AddRectangle(1, 0, 0, 100, 100, 80);
+                    // Add a rectangle shape so the demo has something to work on
+                    worksheet.Shapes.AddRectangle(2, 0, 1, 0, 150, 100);
                     Console.WriteLine("Created new workbook with a sample rectangle shape.");
                 }
 
-                // Iterate through all worksheets and apply tiled texture to each shape
-                foreach (Worksheet worksheet in workbook.Worksheets)
+                // Ensure we have a worksheet reference
+                if (worksheet == null)
                 {
-                    Console.WriteLine($"Processing worksheet \"{worksheet.Name}\" with {worksheet.Shapes.Count} shape(s).");
-
-                    for (int i = 0; i < worksheet.Shapes.Count; i++)
-                    {
-                        Shape shape = worksheet.Shapes[i];
-
-                        // Ensure the shape supports fill (most shapes do)
-                        if (shape.Fill == null)
-                        {
-                            Console.WriteLine($"Shape {i} ({shape.Name}) does not support fill. Skipping.");
-                            continue;
-                        }
-
-                        // Set fill type to texture and configure tiled texture
-                        shape.Fill.FillType = FillType.Texture;
-                        TextureFill textureFill = shape.Fill.TextureFill;
-                        textureFill.IsTiling = true;
-                        textureFill.Type = TextureType.BlueTissuePaper; // any built‑in texture
-
-                        Console.WriteLine($"Applied tiled texture to shape {i} ({shape.Name}).");
-                    }
+                    worksheet = workbook.Worksheets[0];
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Iterate through all shapes in the worksheet
+                int shapeCount = worksheet.Shapes.Count;
+                Console.WriteLine($"Worksheet \"{worksheet.Name}\" contains {shapeCount} shape(s).");
+
+                for (int i = 0; i < shapeCount; i++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Shape shape = worksheet.Shapes[i];
+                    Console.WriteLine($"Processing Shape {i + 1}/{shapeCount}: Type={shape.Type}, Name={shape.Name}");
+
+                    // Set the fill type to Texture
+                    shape.Fill.FillType = FillType.Texture;
+
+                    // Access the TextureFill object (created automatically after setting FillType)
+                    TextureFill textureFill = shape.Fill.TextureFill;
+
+                    // Apply a built‑in texture type (makes the effect visible)
+                    textureFill.Type = TextureType.BlueTissuePaper;
+
+                    // Enable tiling
+                    textureFill.IsTiling = true;
+
+                    // Adjust tile scaling to demonstrate tiling effect
+                    textureFill.Scale = 0.5; // 50% of original size
+                    textureFill.Transparency = 0.0; // fully opaque
+
+                    Console.WriteLine($"  -> Tiled texture applied (IsTiling={textureFill.IsTiling}, Type={textureFill.Type})");
                 }
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // Save the modified workbook
+                string outputPath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "Output_TiledTexture.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with tiled textures to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while applying tiled texture to shapes:");
+                Console.Error.WriteLine("An error occurred while applying tiled textures:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Dispose workbook if needed (Aspose.Cells implements IDisposable)
+                workbook?.Dispose();
             }
         }
     }

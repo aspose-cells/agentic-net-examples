@@ -1,6 +1,6 @@
-// Title: How to extract and display the ODBC connection string of an Excel pivot table using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to get ODBC connection string from a pivot table with Aspose.Cells | Aspose.Cells retrieve external DBConnection details of a pivot table in .NET | list source data connections of an Excel pivot table using Aspose.Cells | log ODBC connection information of a pivot table programmatically in C# | read pivot table external connections and connection string with Aspose.Cells
-// Tags: Aspose.Cells GetSourceDataConnections API | C# retrieve ODBC DBConnection from pivot table | Excel pivot table external connection extraction | Aspose.Cells external data connections handling | log pivot table ODBC connection string .NET
+// Title: Retrieve and log the ODBC connection string of an Excel PivotTable using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells get ODBC connection string from pivot table in C# | C# read external DBConnection details of Excel pivot tables using Aspose.Cells | Retrieve source data connections of a PivotTable with Aspose.Cells GetSourceDataConnections | Log external database connection string of a pivot table using Aspose.Cells .NET API | Enumerate pivot table external connections in an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells source data connections API | extract ODBC connection string from PivotTable | enumerate external DBConnection in Excel C# | log pivot table external connection details | read Excel pivot table data source using Aspose.Cells
 
 using System;
 using System.IO;
@@ -10,109 +10,100 @@ using Aspose.Cells.ExternalConnections;
 
 namespace RetrievePivotOdbcConnection
 {
-    // The sample loads an Excel workbook, iterates through its worksheets to find pivot tables, uses GetSourceDataConnections to obtain external connections, detects DBConnection (ODBC) objects, and writes their name, ID, class type, connection string and background refresh setting to the console.
+    // The example loads an Excel workbook, iterates through each worksheet and its pivot tables, calls GetSourceDataConnections on each pivot, identifies DBConnection objects (ODBC/OLE DB), and writes their properties—including the connection string—to the console, reporting when no such connections are present.
     class Program
     {
         /// <param name="args">
         /// Optional command‑line argument: full path to the workbook that contains the pivot table.
-        /// If omitted, the program will attempt to load "PivotWithOdbc.xlsx" from the current directory.
+        /// If omitted, the program looks for "PivotWithOdbc.xlsx" in the executable directory.
         /// </param>
         static void Main(string[] args)
         {
             // -----------------------------------------------------------------
-            // 1. Load the workbook
+            // 1. Determine the workbook file to open.
             // -----------------------------------------------------------------
-            string workbookPath = args.Length > 0 ? args[0] : "PivotWithOdbc.xlsx";
+            string workbookPath = args.Length > 0
+                ? args[0]
+                : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PivotWithOdbc.xlsx");
 
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
-                Console.WriteLine("Please provide a valid workbook that contains a pivot table with an ODBC connection.");
+                Console.WriteLine($"Error: Workbook file not found at \"{workbookPath}\".");
                 return;
             }
 
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(workbookPath);
-                Console.WriteLine($"Workbook loaded successfully from '{workbookPath}'.");
+                // -----------------------------------------------------------------
+                // 2. Load the workbook.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(workbookPath);
+
+                // -----------------------------------------------------------------
+                // 3. Iterate through all worksheets and their pivot tables.
+                // -----------------------------------------------------------------
+                bool anyConnectionFound = false;
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+                        continue; // No pivot tables on this sheet.
+
+                    for (int i = 0; i < sheet.PivotTables.Count; i++)
+                    {
+                        PivotTable pivot = sheet.PivotTables[i];
+                        Console.WriteLine($"Processing PivotTable \"{pivot.Name}\" on sheet \"{sheet.Name}\".");
+
+                        // -----------------------------------------------------------------
+                        // 4. Retrieve external data connections for the pivot table.
+                        //    The recommended API is GetSourceDataConnections().
+                        // -----------------------------------------------------------------
+                        ExternalConnection[] connections = pivot.GetSourceDataConnections();
+
+                        if (connections == null || connections.Length == 0)
+                        {
+                            Console.WriteLine("  No external data connections associated with this pivot table.");
+                            continue;
+                        }
+
+                        // -----------------------------------------------------------------
+                        // 5. Examine each connection; if it is a DBConnection (ODBC/OLEDB),
+                        //    output its connection string.
+                        // -----------------------------------------------------------------
+                        foreach (ExternalConnection conn in connections)
+                        {
+                            // DBConnection represents ODBC/OLE DB connections.
+                            if (conn is DBConnection dbConn)
+                            {
+                                anyConnectionFound = true;
+                                Console.WriteLine("  External DB Connection Details:");
+                                Console.WriteLine($"    Id               : {dbConn.Id}");
+                                Console.WriteLine($"    Name             : {dbConn.Name}");
+                                Console.WriteLine($"    Class Type       : {dbConn.ClassType}");
+                                Console.WriteLine($"    Connection String: {dbConn.ConnectionString}");
+                                Console.WriteLine($"    Command          : {dbConn.Command}");
+                                Console.WriteLine($"    Command Type     : {dbConn.CommandType}");
+                                Console.WriteLine($"    Background Refresh: {dbConn.BackgroundRefresh}");
+                            }
+                            else
+                            {
+                                // Other types (e.g., WebQueryConnection) can be logged as well.
+                                Console.WriteLine($"  Non‑DB external connection of type {conn.ClassType} found. Name: {conn.Name}");
+                            }
+                        }
+                    }
+                }
+
+                if (!anyConnectionFound)
+                {
+                    Console.WriteLine("No ODBC (DBConnection) external connection strings were found in any pivot table.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // -----------------------------------------------------------------
-            // 2. Iterate through worksheets and their pivot tables
-            // -----------------------------------------------------------------
-            bool anyPivotFound = false;
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
-                    continue; // No pivot tables on this sheet
-
-                for (int i = 0; i < sheet.PivotTables.Count; i++)
-                {
-                    anyPivotFound = true;
-                    PivotTable pivot = sheet.PivotTables[i];
-                    Console.WriteLine($"Processing PivotTable '{pivot.Name}' on sheet '{sheet.Name}'.");
-
-                    // -----------------------------------------------------------------
-                    // 3. Retrieve external data connections for the pivot table
-                    // -----------------------------------------------------------------
-                    ExternalConnection[] connections = null;
-                    try
-                    {
-                        // GetSourceDataConnections returns an array of ExternalConnection objects
-                        connections = pivot.GetSourceDataConnections();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"  Unable to retrieve source data connections: {ex.Message}");
-                        continue;
-                    }
-
-                    if (connections == null || connections.Length == 0)
-                    {
-                        Console.WriteLine("  No external data connections associated with this pivot table.");
-                        continue;
-                    }
-
-                    // -----------------------------------------------------------------
-                    // 4. Look for an ODBC (DBConnection) and log its connection string
-                    // -----------------------------------------------------------------
-                    bool odbcFound = false;
-                    foreach (ExternalConnection conn in connections)
-                    {
-                        if (conn is DBConnection dbConn)
-                        {
-                            odbcFound = true;
-                            Console.WriteLine("  ODBC Connection Details:");
-                            Console.WriteLine($"    Name             : {dbConn.Name}");
-                            Console.WriteLine($"    Connection Id    : {dbConn.Id}");
-                            Console.WriteLine($"    Connection Type  : {dbConn.ClassType}");
-                            Console.WriteLine($"    Connection String: {dbConn.ConnectionString}");
-                            Console.WriteLine($"    Background Refresh: {dbConn.BackgroundRefresh}");
-                        }
-                    }
-
-                    if (!odbcFound)
-                    {
-                        Console.WriteLine("  No ODBC (DBConnection) found among the external connections.");
-                    }
-                }
-            }
-
-            if (!anyPivotFound)
-            {
-                Console.WriteLine("No pivot tables were found in the workbook.");
-            }
-
-            // -----------------------------------------------------------------
-            // 5. Optional: Save any modifications (none in this example)
-            // -----------------------------------------------------------------
-            // workbook.Save("ModifiedWorkbook.xlsx");
         }
     }
 }

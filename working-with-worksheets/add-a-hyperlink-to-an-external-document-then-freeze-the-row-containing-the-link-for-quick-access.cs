@@ -1,11 +1,6 @@
-// Title: Add a hyperlink to an external PDF in a cell and freeze the header row with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add hyperlink to PDF file in Excel cell | How to freeze the first row after inserting a hyperlink using Aspose.Cells | C# code to create a hyperlink to a local document and keep header row static in Excel | Aspose.Cells example for adding external document link and freezing panes | Freeze panes on top row while linking to external PDF in Aspose.Cells workbook
-// Tags: cell hyperlink insertion Aspose.Cells C# | freeze first row panes Aspose.Cells | link external PDF file Aspose.Cells | worksheet freeze panes after adding hyperlink | Aspose.Cells hyperlink freeze example
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new workbook, writes "Open Document" to cell A1, adds a hyperlink to a local PDF file on that cell, freezes the first worksheet row, and saves the workbook as HyperlinkAndFreeze.xlsx.
 class Program
 {
     static void Main()
@@ -15,26 +10,35 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Access the first worksheet and rename it
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Links";
 
-            // Put display text into cell A1
-            sheet.Cells["A1"].PutValue("Open Document");
+            // Put display text in the cell where the hyperlink will be placed
+            const string linkCellAddress = "A1";
+            sheet.Cells[linkCellAddress].PutValue("Open External Document");
 
-            // Add a hyperlink to the external document (cell A1)
-            // Parameters: firstRow, firstColumn, totalRows, totalColumns, hyperlink address
-            sheet.Hyperlinks.Add(0, 0, 1, 1, @"C:\Docs\example.pdf");
+            // Add a hyperlink to an external document (e.g., a PDF on the web)
+            // Hyperlinks.Add(row, column, totalRows, totalColumns, address)
+            // Here we add a hyperlink that covers a single cell (A1).
+            string externalUrl = "https://example.com/documents/sample.pdf";
+            sheet.Hyperlinks.Add(0, 0, 1, 1, externalUrl);
 
-            // Freeze the first row (rows above row index 1)
-            // Parameters: row, column, totalRows, totalColumns
-            sheet.FreezePanes(1, 0, 0, 0);
+            // Freeze the first row (row 1) so the hyperlink remains visible while scrolling
+            // FreezePanes(row, column, freezedRows, freezedColumns)
+            // Freeze at cell A2 (row index 1) with 1 frozen row and 0 frozen columns.
+            sheet.FreezePanes(1, 0, 1, 0);
 
             // Save the workbook
-            workbook.Save("HyperlinkAndFreeze.xlsx");
+            string outputFile = "HyperlinkAndFreeze.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved as '{outputFile}'.");
+            Console.WriteLine("Hyperlink added to cell A1 and the first row is frozen for quick access.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,122 +1,89 @@
-// Title: Measure opening performance of a strongly password‑protected XLSX workbook with Aspose.Cells for .NET
-// Common Searches: how to benchmark loading time of an encrypted XLSX file using Aspose.Cells in C# | C# code to test opening speed of a password protected workbook with Aspose.Cells | measure performance of Aspose.Cells loading a workbook protected by a strong password | validate that strong password encryption does not impact Excel file open time in .NET | example of using LoadOptions password timing with Aspose.Cells
-// Tags: Aspose.Cells encrypted workbook load speed | C# workbook open time measurement | LoadOptions password performance Aspose.Cells | XLSX strong password encryption latency | Excel file opening latency .NET Aspose.Cells
+// Title: Measure the load time of a strongly password‑encrypted XLSX workbook with Aspose.Cells for .NET
+// Common Searches: how to time opening an encrypted Excel file using Aspose.Cells in C# | benchmark decryption speed of a password protected XLSX with Aspose.Cells .NET | measure performance of loading a workbook protected by a 64‑character password in Aspose.Cells | C# code to verify that a strongly encrypted XLSX opens quickly in modern Excel | Aspose.Cells LoadOptions password performance test example
+// Tags: Aspose.Cells load encrypted XLSX performance | C# measure workbook decryption time | strong password encryption Aspose.Cells | benchmark encrypted Excel file opening .NET | LoadOptions password timing Aspose.Cells
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, applies a 32‑character strong password via Workbook.Settings.Password, saves it as an encrypted XLSX, confirms that opening without a password fails, then loads it with the correct password using LoadOptions while timing the operation with Stopwatch. It compares the elapsed milliseconds against a 2000 ms threshold, verifies cell data integrity, and cleans up the temporary file.
+// The sample creates a 10,000‑cell XLSX workbook, applies a 64‑character strong password via Workbook.Settings.Password, saves it, confirms encryption, then reloads the file with LoadOptions.Password while measuring the elapsed time using Stopwatch, and finally validates the first cell value.
 class Program
 {
-    // Threshold (in milliseconds) that we consider "quick" for opening an encrypted workbook.
-    // Adjust as needed for the environment where the test runs.
-    private const long OpenTimeThresholdMs = 2000;
-
-    static void Main()
+    static void Main(string[] args)
     {
-        // Ensure Aspose.Cells license is set if you have one.
-        // License license = new License();
-        // license.SetLicense("Aspose.Cells.lic");
+        // Path for the temporary workbook
+        string filePath = "EncryptedWorkbook.xlsx";
 
-        string tempFolder = Path.GetTempPath();
-        string encryptedFilePath = Path.Combine(tempFolder, "EncryptedWorkbookDemo.xlsx");
+        // Define a strong password (64‑character random string)
+        string strongPassword = "a9F$3kL!pQ2zX7vB8nM0rT5yW1sE4uJ6cDgHhIiKlMnOpQrStUvWxYz0123456789";
 
-        // 1. Create a new workbook and add some data.
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-        cells["A1"].PutValue("Item");
-        cells["B1"].PutValue("Price");
-        cells["A2"].PutValue("Apple");
-        cells["B2"].PutValue(2.5);
-        cells["A3"].PutValue("Orange");
-        cells["B3"].PutValue(1.8);
-        cells["A4"].PutValue("Total:");
-        cells["B4"].Formula = "=SUM(B2:B3)";
-
-        // Calculate formulas so the workbook is fully populated.
-        workbook.CalculateFormula();
-
-        // 2. Set a strong password (e.g., 32‑character random string).
-        string strongPassword = "V3ry$tr0ngP@ssw0rd!2024#SecureKey1234";
-        workbook.Settings.Password = strongPassword;
-
-        // Verify that the workbook reports being encrypted before saving.
-        Console.WriteLine($"Before save – IsEncrypted: {workbook.Settings.IsEncrypted}");
-
-        // 3. Save the encrypted workbook.
         try
         {
-            workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
-            Console.WriteLine($"Encrypted workbook saved to: {encryptedFilePath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving encrypted workbook: {ex.Message}");
-            return;
-        }
+            // ------------------------------------------------------------
+            // 1. Create a workbook and populate it with sample data
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // 4. Load the workbook without providing a password – this should fail.
-        try
-        {
-            Workbook loadFail = new Workbook(encryptedFilePath);
-            Console.WriteLine("Unexpectedly opened encrypted workbook without password!");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Expected failure when opening without password: {ex.Message}");
-        }
+            // Fill 10,000 cells to make the file non‑trivial
+            for (int row = 0; row < 100; row++)
+            {
+                for (int col = 0; col < 100; col++)
+                {
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
+            }
 
-        // 5. Load the workbook with the correct password and measure the time.
-        LoadOptions loadOptions = new LoadOptions
-        {
-            Password = strongPassword
-        };
+            // ------------------------------------------------------------
+            // 2. Apply strong encryption password
+            // ------------------------------------------------------------
+            workbook.Settings.Password = strongPassword;
 
-        Stopwatch sw = new Stopwatch();
-        try
-        {
-            sw.Start();
-            Workbook loadedWorkbook = new Workbook(encryptedFilePath, loadOptions);
+            // Optional: ensure the workbook is marked as encrypted (default is false)
+            // workbook.Settings.IsDefaultEncrypted = true; // not required for password protection
+
+            // Save the encrypted workbook
+            workbook.Save(filePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved encrypted to \"{filePath}\".");
+
+            // ------------------------------------------------------------
+            // 3. Verify that the workbook reports being encrypted
+            // ------------------------------------------------------------
+            bool isEncrypted = workbook.Settings.IsEncrypted;
+            Console.WriteLine($"Workbook.IsEncrypted after save: {isEncrypted}");
+
+            // ------------------------------------------------------------
+            // 4. Measure the time required to open the encrypted workbook
+            // ------------------------------------------------------------
+            Stopwatch sw = Stopwatch.StartNew();
+
+            LoadOptions loadOptions = new LoadOptions
+            {
+                // Provide the password so Aspose.Cells can decrypt the file
+                Password = strongPassword
+            };
+
+            Workbook loadedWorkbook = new Workbook(filePath, loadOptions);
             sw.Stop();
 
-            Console.WriteLine($"Loaded encrypted workbook in {sw.ElapsedMilliseconds} ms.");
-            Console.WriteLine($"After load – IsEncrypted: {loadedWorkbook.Settings.IsEncrypted}");
+            Console.WriteLine($"Time to load encrypted workbook: {sw.ElapsedMilliseconds} ms");
 
-            // Simple verification that data is intact.
-            string totalValue = loadedWorkbook.Worksheets[0].Cells["B4"].StringValue;
-            Console.WriteLine($"Cell B4 (Total) value after load: {totalValue}");
+            // ------------------------------------------------------------
+            // 5. Simple validation that the content is intact
+            // ------------------------------------------------------------
+            string sampleValue = loadedWorkbook.Worksheets[0].Cells[0, 0].StringValue;
+            Console.WriteLine($"First cell value after load: \"{sampleValue}\"");
 
-            // 6. Evaluate whether the opening time is within the acceptable threshold.
-            if (sw.ElapsedMilliseconds <= OpenTimeThresholdMs)
-            {
-                Console.WriteLine("Result: Workbook opens quickly enough for modern Excel usage.");
-            }
-            else
-            {
-                Console.WriteLine($"Result: Opening time exceeds the threshold of {OpenTimeThresholdMs} ms.");
-            }
+            // ------------------------------------------------------------
+            // 6. Clean up (optional)
+            // ------------------------------------------------------------
+            // System.IO.File.Delete(filePath); // Uncomment to delete the file after test
         }
         catch (Exception ex)
         {
-            sw.Stop();
-            Console.WriteLine($"Error loading encrypted workbook with password: {ex.Message}");
-        }
-
-        // Cleanup (optional): delete the temporary file.
-        try
-        {
-            if (File.Exists(encryptedFilePath))
-            {
-                File.Delete(encryptedFilePath);
-                Console.WriteLine("Temporary encrypted file deleted.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
+            Console.WriteLine("An error occurred during the encryption validation process:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

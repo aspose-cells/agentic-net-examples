@@ -1,73 +1,107 @@
-// Title: Export an Aspose.Cells workbook to HTML in C# while removing all inline style attributes
-// Common Searches: C# export Excel workbook to HTML using Aspose.Cells without inline CSS | how to prevent Aspose.Cells from adding style attributes in generated HTML | remove inline style tags from Aspose.Cells HTML output programmatically | verify that saved HTML from Aspose.Cells contains no style= attributes in C#
-// Tags: Aspose.Cells generate HTML without embedded style attributes | HtmlSaveOptions suppress cell style rendering | C# programmatically verify absence of style attributes in HTML | Excel workbook to HTML conversion clean markup | Aspose.Cells HTML output without inline CSS
+// Title: How to export an Aspose.Cells workbook to HTML with external CSS and verify no inline style attributes in C#
+// Common Searches: C# Aspose.Cells export workbook to HTML with separate CSS file | Check generated HTML for inline style attributes using Aspose.Cells in .NET | Aspose.Cells HtmlSaveOptions to disable inline styles when saving as HTML | Validate that Aspose.Cells HTML output contains no style="" attributes in C# | Save Excel workbook as self‑contained HTML with Base64 images and no inline CSS using Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions external CSS | C# export workbook to HTML without inline styles | verify absence of style attributes in generated HTML | embed images as Base64 in Aspose.Cells HTML output | self‑contained HTML export from Excel using Aspose.Cells
 
 using System;
 using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 
-// The sample creates a workbook, applies a red font style to a cell, saves the workbook as HTML using HtmlSaveOptions, reads the HTML into a string, checks for any remaining "style=" attributes, and writes the clean HTML to a file.
-class Program
+namespace AsposeCellsHtmlInlineStyleCheck
 {
-    static void Main()
+    // The example creates a sample workbook, applies header formatting, and saves it as HTML using Aspose.Cells HtmlSaveOptions configured to place CSS in a separate block and embed images as Base64. After saving, the program reads the HTML file and checks for any "style=" attributes, reporting success when no inline styles are found.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add some data with styling
+            // -----------------------------------------------------------------
+            // 1. Create a sample workbook with some formatted cells.
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello World");
+            Cells cells = sheet.Cells;
 
-            // Apply a style to the cell (this would normally generate inline styles)
-            Style cellStyle = sheet.Cells["A1"].GetStyle();
-            cellStyle.Font.Color = Color.Red;
-            sheet.Cells["A1"].SetStyle(cellStyle);
+            // Populate data
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(1.23);
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(0.99);
+            cells["A4"].PutValue("Cherry");
+            cells["B4"].PutValue(2.50);
 
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Note: In newer Aspose.Cells versions the ExportCellStyle property may be unavailable.
-            // If needed, adjust the options according to the version you are using.
+            // Apply some formatting that would normally generate inline styles
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+            cells["A1"].SetStyle(headerStyle);
+            cells["B1"].SetStyle(headerStyle);
 
-            // Save the workbook to a memory stream as HTML
-            using (MemoryStream htmlStream = new MemoryStream())
+            // -----------------------------------------------------------------
+            // 2. Save the workbook as HTML with CSS separated (no inline styles).
+            // -----------------------------------------------------------------
+            string outputHtmlPath = Path.Combine(Directory.GetCurrentDirectory(), "SampleOutput.html");
+
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                workbook.Save(htmlStream, saveOptions);
-                htmlStream.Position = 0;
+                // Export CSS to a separate <style> block instead of inline attributes.
+                ExportWorksheetCSSSeparately = false,
+                // Export images as Base64 strings so we don't need external files.
+                ExportImagesAsBase64 = true,
+                // Keep the HTML self‑contained for the demo.
+                ExportActiveWorksheetOnly = true,
+                // Ensure hidden worksheets are not exported (not relevant for this demo).
+                ExportHiddenWorksheet = false
+            };
 
-                // Read the generated HTML into a string
-                string htmlContent;
-                using (StreamReader reader = new StreamReader(htmlStream))
-                {
-                    htmlContent = reader.ReadToEnd();
-                }
-
-                // Simple check for any remaining inline style attributes
-                if (htmlContent.Contains("style="))
-                {
-                    Console.WriteLine("Inline style attributes were found in the generated HTML.");
-                }
-                else
-                {
-                    Console.WriteLine("No inline style attributes present.");
-                }
-
-                // Optionally write the HTML to a file for manual inspection
-                string outputPath = "output.html";
-                try
-                {
-                    File.WriteAllText(outputPath, htmlContent);
-                    Console.WriteLine($"HTML output written to '{Path.GetFullPath(outputPath)}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to write HTML file: {ex.Message}");
-                }
+            try
+            {
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"HTML file saved to: {outputHtmlPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while saving HTML: " + ex.Message);
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Verify that no element contains a "style" attribute (i.e., no inline CSS).
+            // -----------------------------------------------------------------
+            if (!File.Exists(outputHtmlPath))
+            {
+                Console.WriteLine("HTML file was not created.");
+                return;
+            }
+
+            string htmlContent;
+            try
+            {
+                htmlContent = File.ReadAllText(outputHtmlPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while reading HTML file: " + ex.Message);
+                return;
+            }
+
+            // Simple check for the presence of a style attribute.
+            if (htmlContent.IndexOf("style=", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Console.WriteLine("Failure: Inline style attributes were found in the generated HTML.");
+            }
+            else
+            {
+                Console.WriteLine("Success: No inline style attributes were found in the generated HTML.");
+            }
+
+            // -----------------------------------------------------------------
+            // 4. (Optional) Clean up – delete the generated HTML file.
+            // -----------------------------------------------------------------
+            // Uncomment the following line if you want the demo to remove the file after execution.
+            // File.Delete(outputHtmlPath);
         }
     }
 }

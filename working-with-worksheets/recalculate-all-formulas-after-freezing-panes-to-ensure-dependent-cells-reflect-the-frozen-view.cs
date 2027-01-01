@@ -1,77 +1,72 @@
-// Title: Recalculate all formulas after freezing panes in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate formulas after applying FreezePanes | How to refresh dependent cells when freezing header row with Aspose.Cells | Calculate workbook formulas programmatically after setting freeze panes in .NET | C# Aspose.Cells update formulas after using FreezePanes on a worksheet | Re‑evaluate Excel formulas after FreezePanes with Aspose.Cells API
-// Tags: FreezePanes formula recalculation Aspose.Cells | Workbook.CalculateFormula after freezing rows | C# recalculate dependent cells Aspose.Cells | Excel freeze panes evaluate formulas .NET | Aspose.Cells update totals after FreezePanes
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace FreezePanesRecalculateDemo
+class Program
 {
-    // The example creates a new workbook, fills it with quantity and unit price data, sets total and grand‑total formulas, freezes the header row at A2, calls Workbook.CalculateFormula to recalculate all formulas after freezing, prints the evaluated values, and saves the file as an XLSX document.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output_frozen.xlsx";
+
+            Workbook workbook;
+
+            // Load existing workbook if provided, otherwise create a new one with sample data
+            if (File.Exists(inputPath))
             {
-                // Create a new workbook (default format is XLSX)
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Populate some sample data
-                worksheet.Cells["A1"].PutValue("Quantity");
-                worksheet.Cells["B1"].PutValue("Unit Price");
-                worksheet.Cells["C1"].PutValue("Total");
-
-                // Fill rows with data
-                for (int i = 2; i <= 6; i++)
-                {
-                    worksheet.Cells[$"A{i}"].PutValue(i - 1);               // Quantity 1..5
-                    worksheet.Cells[$"B{i}"].PutValue(10 * (i - 1));       // Unit Price 10,20,...
-                }
-
-                // Set formula for Total column (C) to multiply Quantity * Unit Price
-                for (int i = 2; i <= 6; i++)
-                {
-                    worksheet.Cells[$"C{i}"].Formula = $"=A{i}*B{i}";
-                }
-
-                // Add a grand total formula at the bottom
-                worksheet.Cells["C7"].Formula = "=SUM(C2:C6)";
-                worksheet.Cells["B7"].PutValue("Grand Total:");
-
-                // Freeze panes so that the header row stays visible
-                // Freeze at cell A2 (row index 1, column index 0) with 1 frozen row and 0 frozen columns
-                worksheet.FreezePanes(1, 0, 1, 0);
-                // Alternative using cell name:
-                // worksheet.FreezePanes("A2", 1, 0);
-
-                // Recalculate all formulas after freezing panes
-                workbook.CalculateFormula();
-
-                // Verify that formulas have been evaluated
-                Console.WriteLine("Calculated values after freezing panes:");
-                for (int i = 2; i <= 6; i++)
-                {
-                    Console.WriteLine($"Row {i}: Quantity={worksheet.Cells[$"A{i}"].IntValue}, " +
-                                      $"Unit Price={worksheet.Cells[$"B{i}"].DoubleValue}, " +
-                                      $"Total={worksheet.Cells[$"C{i}"].DoubleValue}");
-                }
-                Console.WriteLine($"Grand Total (C7) = {worksheet.Cells["C7"].DoubleValue}");
-
-                // Save the workbook to a file
-                string outputPath = "FreezePanesRecalculateDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook (input file not found).");
+
+                // Populate sample data with formulas
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleData";
+
+                ws.Cells["A1"].PutValue("Quantity");
+                ws.Cells["B1"].PutValue("UnitPrice");
+                ws.Cells["C1"].PutValue("LineTotal");
+
+                for (int i = 2; i <= 5; i++)
+                {
+                    ws.Cells[$"A{i}"].PutValue(i - 1);                 // Quantity
+                    ws.Cells[$"B{i}"].PutValue(10 * (i - 1));         // UnitPrice
+                    ws.Cells[$"C{i}"].Formula = $"=A{i}*B{i}";       // LineTotal formula
+                }
+
+                // Grand total formula
+                ws.Cells["C7"].Formula = "=SUM(C2:C5)";
+
+                Console.WriteLine("Added sample data with formulas.");
             }
+
+            // Access the first worksheet (or the one we just created)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Freeze panes at cell D4 with 3 frozen rows and 3 frozen columns
+            // Using the string overload: FreezePanes(string cellName, int freezedRows, int freezedColumns)
+            worksheet.FreezePanes("D4", 3, 3);
+            Console.WriteLine("Frozen panes at cell D4 (3 rows, 3 columns).");
+
+            // Recalculate all formulas after freezing panes
+            workbook.CalculateFormula();
+            Console.WriteLine("Recalculated all formulas.");
+
+            // Save the workbook to the output file
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,13 +1,12 @@
-// Title: Apply a red‑font conditional number format to negative values in an Excel column using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom number format for negative numbers in a column | C# conditional formatting rule for values less than zero using Aspose.Cells | How to display negative values in red with a custom format in an Aspose.Cells workbook | Apply conditional formatting to range A1:A10 for negative numbers with Aspose.Cells .NET | Aspose.Cells example red font custom format for cells below zero
-// Tags: Aspose.Cells negative number conditional format | C# custom number format red font Aspose.Cells | apply conditional formatting to Excel range Aspose.Cells | FormatConditionType CellValue less than zero Aspose.Cells | Excel workbook conditional number format .NET Aspose.Cells
+// Title: Apply a conditional number format that highlights negative values in red within an Excel column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# conditional formatting to show negative numbers in red | how to set custom number format for negative values in Excel with Aspose.Cells .NET | C# code example for applying red color to negative cells using Aspose.Cells | conditional number format for negative amounts in a worksheet using Aspose.Cells | apply less‑than‑zero conditional style to a column with Aspose.Cells for .NET
+// Tags: conditional formatting negative numbers Aspose.Cells | custom number format red negative Aspose.Cells C# | apply style to cell range Aspose.Cells | less than zero format condition Aspose.Cells | Excel column conditional number format Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 using System.Drawing;
-using System.IO;
 
-// The C# program creates a new workbook, fills cells A1‑A10 with values –5 to 4, defines a conditional formatting rule for that range, adds a CellValue condition for values less than zero, and sets the style to a red font with the custom number format "#,##0;[Red]-#,##0;0" before saving the file as ConditionalNegativeFormat.xlsx.
+// The sample creates a new workbook, fills column B with positive, negative, and zero amounts, defines the range B2:B6, adds a conditional formatting rule that triggers on values less than zero, and applies a custom number format "#,##0;[Red]-#,##0;0" so negative numbers appear in red with a minus sign, then saves the file as ConditionalNumberFormat.xlsx.
 class Program
 {
     static void Main()
@@ -15,46 +14,66 @@ class Program
         try
         {
             // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate sample data in column A (A1:A10) with values from -5 to 4
-            for (int i = 0; i < 10; i++)
+            // Populate sample data including positive and negative numbers
+            // Header
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Amount");
+
+            // Data rows
+            string[] items = { "Revenue", "Cost", "Profit", "Loss", "Adjustment" };
+            double[] amounts = { 15000, -5000, 10000, -2000, 0 };
+
+            for (int i = 0; i < items.Length; i++)
             {
-                sheet.Cells[i, 0].PutValue(i - 5);
+                cells[i + 2, 0].PutValue(items[i]);          // Column A
+                cells[i + 2, 1].PutValue(amounts[i]);       // Column B
             }
 
-            // Define the cell area for conditional formatting (A1:A10)
-            var area = new CellArea
-            {
-                StartRow = 0,
-                StartColumn = 0,
-                EndRow = 9,
-                EndColumn = 0
-            };
+            // Define the range that contains the numeric values (B2:B6)
+            int firstRow = 1;   // zero‑based index (row 2 in Excel)
+            int firstCol = 1;   // column B
+            int totalRows = items.Length;
+            int totalCols = 1;
 
-            // Add a conditional formatting rule and associate the area
+            // Add a conditional formatting rule to the range
             int cfIndex = sheet.ConditionalFormattings.Add();
-            var cf = sheet.ConditionalFormattings[cfIndex];
-            cf.AddArea(area);
+            FormatConditionCollection fcs = sheet.ConditionalFormattings[cfIndex];
 
-            // Add condition: cell value less than 0
-            int conditionIndex = cf.AddCondition(FormatConditionType.CellValue, OperatorType.LessThan, "0", "");
+            // Apply the rule to the desired area
+            CellArea area = new CellArea
+            {
+                StartRow = firstRow,
+                EndRow = firstRow + totalRows - 1,
+                StartColumn = firstCol,
+                EndColumn = firstCol + totalCols - 1
+            };
+            fcs.AddArea(area);
 
-            // Retrieve the condition object and set its style
-            var condition = cf[conditionIndex];
-            var style = condition.Style;
-            style.Font.Color = Color.Red;
-            style.Custom = "#,##0;[Red]-#,##0;0";
+            // Condition: cell value less than 0 (negative numbers)
+            int conditionIndex = fcs.AddCondition(FormatConditionType.CellValue, OperatorType.LessThan, "0", null);
+            FormatCondition condition = fcs[conditionIndex];
+
+            // Create a style with a custom number format that shows negatives in red with a minus sign
+            Style negativeStyle = workbook.CreateStyle();
+            // Custom format: positive;negative;zero
+            negativeStyle.Custom = "#,##0;[Red]-#,##0;0";
+
+            // Assign the style to the condition
+            condition.Style = negativeStyle;
 
             // Save the workbook
-            string outputPath = "ConditionalNegativeFormat.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            string outputPath = "ConditionalNumberFormat.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred while applying conditional number format:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

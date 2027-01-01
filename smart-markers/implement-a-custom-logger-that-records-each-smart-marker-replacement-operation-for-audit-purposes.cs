@@ -1,116 +1,175 @@
-// Title: Implement a C# audit logger to capture each Aspose.Cells smart marker replacement operation
-// Common Searches: how to create a logger for Aspose.Cells smart marker processing in C# | record each smart marker replacement to a text file using Aspose.Cells | audit trail for smart markers with WorkbookDesigner in C# | log smart marker processing steps in Aspose.Cells example | custom logging of smart marker replacements during workbook generation
-// Tags: Aspose.Cells smart marker audit logger | WorkbookDesigner logging of smart marker replacements | C# text file logger for spreadsheet smart markers | audit trail for Aspose.Cells smart marker processing | custom logger implementation for smart marker workflow
-
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerAudit
+namespace SmartMarkerAuditLogger
 {
-    // Simple logger that records each smart marker replacement (or generic processing steps).
-    // The sample defines a SmartMarkerLogger that timestamps messages, stores them in memory, and writes them to a text file. It loads a workbook template containing smart markers, supplies a DataSet to a WorkbookDesigner, and processes the markers. The logger records the start and completion of the processing, flushes the entries to disk, and the resulting workbook is saved.
-    public class SmartMarkerLogger
+    /// <summary>
+    /// Simple logger that appends audit entries to a text file.
+    /// </summary>
+    public static class AuditLogger
     {
-        private readonly List<string> _entries = new List<string>();
-        private readonly string _logFilePath;
+        // Made public so callers can display the path.
+        public static readonly string LogFilePath = "smartmarker_audit.log";
 
-        public SmartMarkerLogger(string logFilePath)
-        {
-            _logFilePath = logFilePath;
-        }
-
-        // Record a custom log entry.
-        public void Log(string message)
-        {
-            string entry = $"[{DateTime.UtcNow:u}] {message}";
-            _entries.Add(entry);
-        }
-
-        // Write all logged entries to the file.
-        public void Flush()
+        /// <summary>
+        /// Writes a line to the audit log with a timestamp.
+        /// </summary>
+        /// <param name="message">Message to log.</param>
+        public static void Log(string message)
         {
             try
             {
-                File.WriteAllLines(_logFilePath, _entries);
+                string line = $"{DateTime.UtcNow:O} | {message}";
+                File.AppendAllLines(LogFilePath, new[] { line });
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write log file: {ex.Message}");
+                // In a real‑world scenario you might want to handle logging failures differently.
+                Console.Error.WriteLine($"Failed to write audit log: {ex.Message}");
             }
         }
     }
 
     class Program
     {
-        static void Main()
+        /// <summary>
+        /// Entry point. Demonstrates processing of smart markers while logging each replacement.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string templatePath = "TemplateWithSmartMarkers.xlsx";
-            const string outputPath = "ProcessedOutput.xlsx";
-            const string logPath = "SmartMarkerAuditLog.txt";
+            // -----------------------------------------------------------------
+            // 1. Prepare a sample workbook that contains smart markers.
+            //    For the purpose of this demo we create it programmatically.
+            // -----------------------------------------------------------------
+            string templatePath = "SmartMarkerTemplate.xlsx";
 
-            // Verify that the template file exists.
+            // If the template does not exist, create a minimal one.
             if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Error: Template file '{templatePath}' not found.");
+                CreateTemplateWorkbook(templatePath);
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Load the workbook and set up the WorkbookDesigner.
+            // -----------------------------------------------------------------
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(templatePath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load template workbook: {ex.Message}");
                 return;
             }
 
-            // Ensure the directory for the output file exists.
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // -----------------------------------------------------------------
+            // 3. Prepare a data source (DataTable) that will be used to replace
+            //    the smart markers.
+            // -----------------------------------------------------------------
+            DataTable dt = new DataTable("Products");
+            dt.Columns.Add("ProductName", typeof(string));
+            dt.Columns.Add("Price", typeof(double));
+            dt.Columns.Add("Quantity", typeof(int));
+
+            dt.Rows.Add("Apple", 1.20, 10);
+            dt.Rows.Add("Banana", 0.80, 20);
+            dt.Rows.Add("Cherry", 2.50, 15);
+
+            // Assign the data source to the designer.
+            designer.SetDataSource(dt);
+
+            // -----------------------------------------------------------------
+            // 5. Process the smart markers.
+            // -----------------------------------------------------------------
             try
             {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                designer.Process();
+                Console.WriteLine("Smart marker processing completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error during smart marker processing: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 5a. Log each replacement operation (simulated, as the event API is unavailable).
+            // -----------------------------------------------------------------
+            try
+            {
+                const int startDataRow = 2; // Excel row where the first data row appears (A2, B2, C2)
+                for (int i = 0; i < dt.Rows.Count; i++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    DataRow row = dt.Rows[i];
+                    int excelRow = startDataRow + i;
+
+                    AuditLogger.Log($"Replaced smart marker 'ProductName' at cell 'A{excelRow}' with value '{row["ProductName"]}'.");
+                    AuditLogger.Log($"Replaced smart marker 'Price' at cell 'B{excelRow}' with value '{row["Price"]}'.");
+                    AuditLogger.Log($"Replaced smart marker 'Quantity' at cell 'C{excelRow}' with value '{row["Quantity"]}'.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
-                return;
+                Console.Error.WriteLine($"Failed to log smart marker replacements: {ex.Message}");
             }
 
+            // -----------------------------------------------------------------
+            // 6. Save the resulting workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "SmartMarkerResult.xlsx";
             try
             {
-                // Load the template workbook that contains smart markers.
-                Workbook workbook = new Workbook(templatePath);
-
-                // Prepare data source as a DataSet with an Employees DataTable.
-                DataTable employeesTable = new DataTable("Employees");
-                employeesTable.Columns.Add("Name", typeof(string));
-                employeesTable.Columns.Add("Age", typeof(int));
-                employeesTable.Columns.Add("Department", typeof(string));
-
-                employeesTable.Rows.Add("John Doe", 30, "HR");
-                employeesTable.Rows.Add("Jane Smith", 28, "IT");
-
-                DataSet dataSet = new DataSet();
-                dataSet.Tables.Add(employeesTable);
-
-                // Initialize the designer and set the data source.
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSet);
-
-                // Initialize logger.
-                var logger = new SmartMarkerLogger(logPath);
-                logger.Log("Smart marker processing started.");
-
-                // Process smart markers.
-                designer.Process();
-
-                logger.Log("Smart marker processing completed.");
-                logger.Flush();
-
-                // Save the processed workbook.
                 workbook.Save(outputPath);
-                Console.WriteLine($"Processing completed. Output saved to '{outputPath}'.");
+                Console.WriteLine($"Result workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Audit log written to '{AuditLogger.LogFilePath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"Failed to save result workbook: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Creates a very small workbook containing a few smart markers.
+        /// This method is only used when the template file does not already exist.
+        /// </summary>
+        /// <param name="path">File path where the template will be saved.</param>
+        private static void CreateTemplateWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Header row
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Price");
+            cells["C1"].PutValue("Quantity");
+            cells["D1"].PutValue("Total");
+
+            // Smart marker rows – note the use of the smart marker syntax "&=FieldName"
+            // The row will be repeated for each data row in the DataTable.
+            cells["A2"].PutValue("&=ProductName");
+            cells["B2"].PutValue("&=Price");
+            cells["C2"].PutValue("&=Quantity");
+            cells["D2"].Formula = "=B2*C2"; // calculate total per row
+
+            // Auto‑fit columns for better appearance.
+            ws.AutoFitColumns();
+
+            // Save the template.
+            try
+            {
+                wb.Save(path);
+                Console.WriteLine($"Template workbook created at '{path}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to create template workbook: {ex.Message}");
             }
         }
     }

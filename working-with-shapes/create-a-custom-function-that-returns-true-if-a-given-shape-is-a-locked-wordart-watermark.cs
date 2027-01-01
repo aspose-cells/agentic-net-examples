@@ -1,74 +1,79 @@
-// Title: C# Aspose.Cells function to check if a worksheet shape is a locked WordArt watermark
-// Common Searches: how to determine if a shape is a locked WordArt watermark using Aspose.Cells C# | Aspose.Cells C# check shape.IsWordArt and shape.IsLocked properties | C# code to find locked WordArt watermarks in an Excel worksheet with Aspose.Cells | detect locked WordArt watermark shapes in Excel file using Aspose.Cells library | sample method to identify locked WordArt watermarks in an Aspose.Cells workbook
-// Tags: detect locked WordArt shape Aspose.Cells | shape.IsWordArt usage C# | shape.IsLocked usage Aspose.Cells | scan worksheet shapes Aspose.Cells | custom shape helper C#
+// Title: Determine whether a Shape is a locked WordArt watermark using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells check if WordArt shape is locked as a watermark | How to use GetLockedProperty with ShapeLockType.Selection in Aspose.Cells | Identify locked WordArt watermark shapes in an Excel worksheet programmatically | Aspose.Cells shape.IsWordArt validation example | Protect worksheet and verify WordArt watermark lock status with C#
+// Tags: Aspose.Cells GetLockedProperty ShapeLockType.Selection | WordArt watermark lock detection Aspose.Cells | shape.IsWordArt validation C# | worksheet protection shape lock Aspose.Cells | locked WordArt shape identification .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example defines a static ShapeHelper.IsLockedWordArtWatermark method that returns true when a Shape's IsWordArt and IsLocked properties are both true, and demonstrates iterating through a worksheet's Shapes collection to locate such locked WordArt watermarks in an Excel file using Aspose.Cells for C#.
-public static class ShapeHelper
+namespace LockedWordArtWatermarkDemo
 {
-    // Returns true if the supplied shape is a locked WordArt watermark.
-    public static bool IsLockedWordArtWatermark(Shape shape)
+    // The example defines an IsLockedWordArtWatermark function that returns true only when a non‑null shape is a WordArt object and its Selection lock property is enabled via GetLockedProperty. It demonstrates creating a workbook, adding a formatted WordArt shape as a watermark, locking its selection, protecting the worksheet, invoking the function to confirm the lock status, and saving the file.
+    class Program
     {
-        // Guard against null references.
-        if (shape == null)
-            return false;
-
-        // Aspose.Cells provides IsWordArt and IsLocked properties.
-        // A shape qualifies as a locked WordArt watermark when both are true.
-        return shape.IsWordArt && shape.IsLocked;
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        try
+        /// <param name="shape">The shape to evaluate.</param>
+        /// <returns>True if the shape is WordArt and its Selection lock is enabled; otherwise false.</returns>
+        static bool IsLockedWordArtWatermark(Shape shape)
         {
-            // Ensure the input file exists; otherwise create a new workbook.
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook
-                workbook.Save(inputPath);   // optionally save the placeholder
-            }
+            if (shape == null)
+                return false;
 
-            // Work with the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+            // Verify the shape is a WordArt object.
+            if (!shape.IsWordArt)
+                return false;
 
-            // Scan all shapes on the sheet.
-            foreach (Shape shape in sheet.Shapes)
+            // Check the lock type that prevents selection when the worksheet is protected.
+            // ShapeLockType.Selection is the most appropriate for a "locked" watermark.
+            try
             {
-                if (ShapeHelper.IsLockedWordArtWatermark(shape))
-                {
-                    // Example action: output the shape name.
-                    Console.WriteLine($"Locked WordArt watermark found: {shape.Name}");
-                }
+                return shape.GetLockedProperty(ShapeLockType.Selection);
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while checking lock property: {ex.Message}");
+                return false;
+            }
+        }
 
-            // Save the workbook if any modifications were made.
+        static void Main(string[] args)
+        {
+            // Initialize a new workbook.
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add a WordArt shape that will act as a watermark.
+            // Parameters: style, text, topRow, top, leftColumn, left, height, width
+            Shape wordArt = worksheet.Shapes.AddWordArt(
+                PresetWordArtStyle.WordArtStyle1,
+                "CONFIDENTIAL",
+                5,   // topRow
+                0,   // top offset (pixels)
+                2,   // leftColumn
+                0,   // left offset (pixels)
+                100, // height (pixels)
+                400  // width (pixels)
+            );
+
+            // Apply typical watermark formatting (light gray, semi‑transparent).
+            wordArt.Fill.FillType = FillType.Solid;
+            wordArt.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+            wordArt.Fill.Transparency = 0.7; // 70% transparent
+
+            // Lock the shape so it cannot be selected when the sheet is protected.
+            // ShapeLockType.Selection controls whether the shape can be selected.
+            wordArt.SetLockedProperty(ShapeLockType.Selection, true);
+
+            // Protect the worksheet to enforce the lock (optional for demonstration).
+            worksheet.Protect(ProtectionType.All);
+
+            // Use the custom function to verify the shape status.
+            bool isLockedWatermark = IsLockedWordArtWatermark(wordArt);
+            Console.WriteLine($"Is the shape a locked WordArt watermark? {isLockedWatermark}");
+
+            // Save the workbook to verify the result manually if needed.
+            string outputPath = "LockedWordArtWatermarkDemo.xlsx";
             workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Release resources if needed.
-            workbook?.Dispose();
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
     }
 }

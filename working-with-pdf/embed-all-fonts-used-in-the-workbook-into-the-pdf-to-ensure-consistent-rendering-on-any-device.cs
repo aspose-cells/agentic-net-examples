@@ -1,41 +1,67 @@
-// Title: How to embed all fonts from an Excel workbook into a PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# embed all fonts when converting Excel to PDF | set PdfSaveOptions to embed fonts in PDF generated from XLSX using Aspose.Cells | C# code to ensure PDF contains embedded fonts after Excel to PDF conversion | force font embedding in PDF output with Aspose.Cells .NET | prevent missing fonts in PDF created from Excel using Aspose.Cells C#
-// Tags: Aspose.Cells PDF font embedding | PdfSaveOptions embed fonts C# | Excel to PDF conversion with font embedding | C# embed fonts in PDF using Aspose | consistent PDF rendering Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads an Excel workbook, configures PdfSaveOptions to embed all used fonts, and saves the workbook as a PDF, guaranteeing consistent font rendering on any device.
-class Program
+namespace EmbedFontsInPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Paths to the input Excel workbook and the output PDF file.
+            // Adjust these paths as needed for your environment.
+            string inputWorkbookPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input workbook exists to avoid FileNotFoundException.
+                if (!File.Exists(inputWorkbookPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputWorkbookPath}");
+                    return;
+                }
+
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // List all fonts that are currently used in the workbook (optional).
+                Font[] usedFonts = workbook.GetFonts();
+                Console.WriteLine($"Number of distinct fonts in workbook: {usedFonts.Length}");
+                foreach (Font font in usedFonts)
+                {
+                    Console.WriteLine($"- {font.Name}, Size={font.Size}, Bold={font.IsBold}");
+                }
+
+                // Configure PDF save options to embed standard Windows fonts.
+                // Non‑standard fonts are embedded automatically by Aspose.Cells.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    EmbedStandardWindowsFonts = true
+                    // Optional: set PDF/A compliance if you need an archival format.
+                    // Compliance = PdfCompliance.PdfA1b,
+                    // Optional: one page per worksheet (change as required).
+                    // OnePagePerSheet = true
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as a PDF using the configured options.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}' with fonts embedded.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default options are sufficient)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while embedding fonts and saving the PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

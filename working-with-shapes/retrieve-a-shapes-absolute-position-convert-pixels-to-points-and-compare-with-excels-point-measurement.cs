@@ -1,67 +1,74 @@
-// Title: How to get a shape’s absolute row, column and point coordinates with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells get shape top and left position in points C# | retrieve shape anchor row and column using Aspose.Cells .NET | convert shape pixel offset to points with Aspose.Cells API | C# code to read shape coordinates from an Excel worksheet using Aspose.Cells | determine absolute position of a shape in Excel file via Aspose.Cells
-// Tags: shape absolute position points Aspose.Cells | read shape anchor row column .NET | pixel to point conversion Aspose.Cells | Aspose.Cells shape coordinate extraction | C# Excel shape measurement
+// Title: Get a shape’s absolute position in points and verify pixel‑to‑point conversion using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# retrieve shape absolute position in points | convert shape LeftToCorner pixel offset to points Aspose.Cells | compare Shape.Left value with pixel offsets in Aspose.Cells .NET | how to calculate shape position in Excel using Aspose.Cells | pixel to point conversion factor 72/96 Aspose.Cells shape
+// Tags: shape absolute position points Aspose.Cells | pixel offset to point conversion Excel DPI | LeftToCorner property usage Aspose.Cells | Shape.Left measurement points | validate shape coordinates .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Loads a workbook, accesses the first worksheet, verifies that shapes exist, reads the first shape’s UpperLeftRow, UpperLeftColumn, Top and Left properties (expressed in points), outputs these values to the console, and saves the workbook.
-class ShapePositionExample
+namespace ShapePositionDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a rectangle shape, sets pixel offsets with LeftToCorner and TopToCorner, reads those offsets back, converts them to points using the 72/96 DPI factor, obtains the shape's absolute position via Shape.Left and Shape.Top (points), compares the converted values with the actual point measurements, outputs the comparison results, and saves the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Conversion factor from pixels to points (Excel assumes 96 DPI).
+        private const double PixelsToPointsFactor = 72.0 / 96.0;
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one shape
-            if (sheet.Shapes.Count > 0)
+            try
             {
-                // Get the first shape
-                Shape shape = sheet.Shapes[0];
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Row and column where the shape is anchored
-                int upperLeftRow = shape.UpperLeftRow;
-                int upperLeftColumn = shape.UpperLeftColumn;
+                // 2. Add a rectangle shape.
+                // Parameters: upperLeftRow, top (pixel offset), upperLeftColumn, left (pixel offset), height (pixels), width (pixels)
+                RectangleShape rectangle = worksheet.Shapes.AddRectangle(2, 0, 1, 0, 100, 200);
+                Shape shape = rectangle; // work with the base Shape type
 
-                // Offsets are stored in points (1 point = 1/72 inch)
-                double shapeTopPoints = shape.Top;   // distance from top of the sheet in points
-                double shapeLeftPoints = shape.Left; // distance from left of the sheet in points
+                // 3. Set explicit pixel offsets from the worksheet's left and top borders.
+                int pixelLeft = 120; // pixels from the left border
+                int pixelTop = 80;   // pixels from the top border
+                shape.LeftToCorner = pixelLeft;
+                shape.TopToCorner = pixelTop;
 
-                // Output the retrieved values
-                Console.WriteLine($"Shape anchored at row {upperLeftRow}, column {upperLeftColumn}");
-                Console.WriteLine($"Shape.Top (points): {shapeTopPoints:F2} pt");
-                Console.WriteLine($"Shape.Left (points): {shapeLeftPoints:F2} pt");
+                // 4. Retrieve the pixel offsets back from the shape.
+                int retrievedPixelLeft = shape.LeftToCorner;
+                int retrievedPixelTop = shape.TopToCorner;
+
+                // 5. Convert the pixel offsets to points.
+                double expectedLeftPoints = retrievedPixelLeft * PixelsToPointsFactor;
+                double expectedTopPoints = retrievedPixelTop * PixelsToPointsFactor;
+
+                // 6. Retrieve the shape's absolute position in points (Shape.Left / Shape.Top are measured in points).
+                double actualLeftPoints = shape.Left;
+                double actualTopPoints = shape.Top;
+
+                // 7. Output the values and compare.
+                Console.WriteLine("=== Shape Position Comparison ===");
+                Console.WriteLine($"Pixel offsets (LeftToCorner, TopToCorner): ({retrievedPixelLeft}, {retrievedPixelTop})");
+                Console.WriteLine($"Converted to points (using 72/96 factor): ({expectedLeftPoints:F2}, {expectedTopPoints:F2})");
+                Console.WriteLine($"Shape.Left (points): {actualLeftPoints:F2}");
+                Console.WriteLine($"Shape.Top  (points): {actualTopPoints:F2}");
+
+                const double tolerance = 0.01; // tolerance for floating‑point comparison
+                bool leftMatches = Math.Abs(expectedLeftPoints - actualLeftPoints) <= tolerance;
+                bool topMatches = Math.Abs(expectedTopPoints - actualTopPoints) <= tolerance;
+
+                Console.WriteLine($"Left position matches: {leftMatches}");
+                Console.WriteLine($"Top  position matches: {topMatches}");
+
+                // 8. Save the workbook.
+                string outputPath = "ShapePositionDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No shapes found on the worksheet.");
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

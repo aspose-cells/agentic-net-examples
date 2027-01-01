@@ -1,12 +1,12 @@
-// Title: Create a salesperson report filter (page field) in an Excel pivot table using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a page field to a pivot table with Aspose.Cells in C# | Aspose.Cells C# set report filter for salesperson column in pivot table | generate separate report filter pages for each salesperson using Aspose.Cells | C# code to create a pivot table with salesperson filter and sum sales using Aspose.Cells | disable multiple filters per field in an Aspose.Cells pivot table
-// Tags: Aspose.Cells add page field pivot table | C# pivot table report filter Aspose.Cells | Aspose.Cells set salesperson filter | Excel pivot table sum data field Aspose.Cells | Aspose.Cells disable multiple filters per field
+// Title: How to add a Salesperson report filter to an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# add a page (report) filter for Salesperson in a pivot table | Set a report filter field in an Aspose.Cells pivot table programmatically | Enable multiple page filters per field in Aspose.Cells pivot tables with C# | Create a pivot table from range A1:D9 and add Salesperson as a filter using Aspose.Cells | Refresh and calculate pivot data after adding a report filter in Aspose.Cells C#
+// Tags: Aspose.Cells pivot table page field | C# add report filter to pivot table | salesperson filter in Excel pivot using Aspose.Cells | AllowMultipleFiltersPerField property | create pivot table from range A1:D9 Aspose.Cells | refresh pivot data Aspose.Cells C#
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example creates a new workbook, populates it with sales data, defines a source range, adds a pivot table, assigns the Salesperson column as a report filter (page field), sets Region as a row field, sums the Sales column as a data field, disables multiple filters per field, refreshes and calculates the pivot, displays a separate report filter page for each salesperson, and saves the result as an XLSX file.
+// The example creates a new workbook, fills it with sample sales data, defines the source range A1:D9, adds a pivot table at E3 named "SalesPivot", configures Product as rows, Region as columns, Amount as the data field, and adds Salesperson as a page (report filter) field. It enables multiple filters per field, refreshes and calculates the pivot, and saves the workbook as SalesPivotReport.xlsx.
 class Program
 {
     static void Main()
@@ -22,64 +22,60 @@ class Program
             // Header row
             cells["A1"].PutValue("Salesperson");
             cells["B1"].PutValue("Region");
-            cells["C1"].PutValue("Sales");
+            cells["C1"].PutValue("Product");
+            cells["D1"].PutValue("Amount");
 
             // Data rows
             string[,] data = new string[,]
             {
-                { "Alice", "North", "1200" },
-                { "Bob",   "South", "1500" },
-                { "Alice", "East",  "800"  },
-                { "Charlie","North","950"  },
-                { "Bob",   "West",  "1100" },
-                { "Charlie","South","1300" },
-                { "Alice", "West",  "700"  },
-                { "Bob",   "East",  "1150" }
+                { "Alice", "North", "Laptop", "1200" },
+                { "Bob",   "South", "Tablet", "800"  },
+                { "Alice", "North", "Phone",  "600"  },
+                { "Charlie","East","Laptop", "1300" },
+                { "Bob",   "South", "Phone",  "500"  },
+                { "Alice", "West",  "Tablet", "700"  },
+                { "Charlie","East","Phone",  "400"  },
+                { "Bob",   "North","Laptop", "1100" }
             };
 
             for (int i = 0; i < data.GetLength(0); i++)
             {
-                cells[i + 2, 0].PutValue(data[i, 0]); // Salesperson
-                cells[i + 2, 1].PutValue(data[i, 1]); // Region
-                cells[i + 2, 2].PutValue(double.Parse(data[i, 2])); // Sales
+                int row = i + 2; // start from row 2 (A2)
+                cells[$"A{row}"].PutValue(data[i, 0]);
+                cells[$"B{row}"].PutValue(data[i, 1]);
+                cells[$"C{row}"].PutValue(data[i, 2]);
+                cells[$"D{row}"].PutValue(double.Parse(data[i, 3]));
             }
 
-            // Define the source data range for the pivot table
-            string sourceRange = $"A1:C{data.GetLength(0) + 1}";
+            // Define the source range for the pivot table (including header)
+            string sourceRange = "A1:D9";
 
-            // Add a pivot table to the worksheet
-            // Destination top-left cell for the pivot table is E3
+            // Add a pivot table to the worksheet at location E3
             int pivotIndex = sheet.PivotTables.Add(sourceRange, "E3", "SalesPivot");
             PivotTable pivot = sheet.PivotTables[pivotIndex];
 
             // Add fields to the pivot table
-            // Add Salesperson as a Report Filter (Page Field)
+            // Row field: Product
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            // Column field: Region
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            // Data field: Sum of Amount
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+            // Report filter (page field): Salesperson
             pivot.AddFieldToArea(PivotFieldType.Page, "Salesperson");
 
-            // Add Region as a Row field
-            pivot.AddFieldToArea(PivotFieldType.Row, "Region");
+            // Optional: allow multiple filters per field (useful if you later add more filters)
+            pivot.AllowMultipleFiltersPerField = true;
 
-            // Add Sales as a Data field (sum)
-            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
-
-            // Optional: allow multiple filters per field (not required for a single filter)
-            pivot.AllowMultipleFiltersPerField = false;
-
-            // Refresh and calculate the pivot table data
+            // Refresh and calculate the pivot data
             pivot.RefreshData();
             pivot.CalculateData();
 
-            // Show the report filter page for the Salesperson field (demonstrates API usage)
-            // This will generate separate pages for each salesperson when the workbook is opened in Excel.
-            foreach (PivotField pageField in pivot.PageFields)
-            {
-                pivot.ShowReportFilterPage(pageField);
-            }
-
             // Save the workbook to a file
-            string outputPath = "SalesPivotReportFilter.xlsx";
+            string outputPath = "SalesPivotReport.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+            Console.WriteLine($"Pivot table with report filter created successfully. File saved to: {outputPath}");
         }
         catch (Exception ex)
         {

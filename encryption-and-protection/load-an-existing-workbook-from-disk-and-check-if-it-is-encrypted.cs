@@ -1,6 +1,6 @@
-// Title: Detect whether an Excel workbook is encrypted using Aspose.Cells LoadOptions in C#
-// Common Searches: C# Aspose.Cells how to determine if an .xlsx file is password protected | Check encryption flag of Excel workbook with Aspose.Cells LoadOptions | Read Workbook.Settings.IsEncrypted property in Aspose.Cells example | Load Excel file without password and detect encryption using Aspose.Cells | Prompt for password after detecting encrypted workbook with Aspose.Cells
-// Tags: Aspose.Cells LoadOptions encryption flag | Workbook.Settings.IsEncrypted usage | C# check Excel file password protection | reload workbook with password Aspose.Cells | handle CellsException incorrect password
+// Title: How to detect if an Excel workbook is encrypted using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load Excel file and determine if it is password protected | Check .xlsx encryption status with Aspose.Cells without supplying a password | Identify encrypted workbook in .NET by catching CellsException | Retrieve Workbook.Settings.IsEncrypted value using Aspose.Cells in C# | Determine if an Excel file requires a password before opening with Aspose.Cells
+// Tags: Aspose.Cells identify password-protected workbook | Workbook.Settings.IsEncrypted property usage C# | catch CellsException for encrypted Excel file | load Excel file without password Aspose.Cells | .NET check .xlsx encryption status
 
 using System;
 using System.IO;
@@ -8,21 +8,14 @@ using Aspose.Cells;
 
 namespace WorkbookEncryptionCheck
 {
-    // This C# console program accepts a file path, verifies the file exists, loads the workbook with default LoadOptions, reads Workbook.Settings.IsEncrypted to report if the Excel file is encrypted, and if it is, prompts for a password and reloads the workbook using LoadOptions.Password. It includes specific handling for Aspose.Cells CellsException and general exception handling.
+    // The example loads an Excel workbook with Aspose.Cells using default LoadOptions, then reads the Workbook.Settings.IsEncrypted flag to report encryption. If the file is password‑protected, Aspose.Cells throws a CellsException, which is caught and interpreted as an encrypted workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length != 1)
-            {
-                Console.WriteLine("Usage: WorkbookEncryptionCheck <path-to-workbook>");
-                return;
-            }
+            // Determine the workbook file path.
+            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-            string workbookPath = args[0];
-
-            // Verify that the file exists
             if (!File.Exists(workbookPath))
             {
                 Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
@@ -31,50 +24,33 @@ namespace WorkbookEncryptionCheck
 
             try
             {
-                // Load the workbook with default options (no password supplied)
+                // Load the workbook without providing a password.
+                // If the file is encrypted, Aspose.Cells will throw a CellsException.
                 LoadOptions loadOptions = new LoadOptions();
                 Workbook workbook = new Workbook(workbookPath, loadOptions);
 
-                // Check the encryption flag via WorkbookSettings
+                // Use WorkbookSettings to check encryption status.
                 bool isEncrypted = workbook.Settings.IsEncrypted;
 
-                Console.WriteLine($"File: {Path.GetFileName(workbookPath)}");
-                Console.WriteLine($"Encrypted: {isEncrypted}");
-
-                if (isEncrypted)
+                Console.WriteLine("Workbook loaded successfully.");
+                Console.WriteLine($"IsEncrypted: {isEncrypted}");
+            }
+            catch (CellsException ex)
+            {
+                // Aspose.Cells throws a CellsException when a password is required.
+                // Check the message for password-related information.
+                if (ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    // Prompt for password to open the encrypted workbook
-                    Console.Write("The workbook is encrypted. Enter password to open it (or press Enter to skip): ");
-                    string password = Console.ReadLine();
-
-                    if (!string.IsNullOrEmpty(password))
-                    {
-                        // Reload the workbook with the supplied password
-                        LoadOptions pwdOptions = new LoadOptions { Password = password };
-                        Workbook unlockedWorkbook = new Workbook(workbookPath, pwdOptions);
-                        Console.WriteLine("Password accepted. Workbook loaded successfully.");
-                        // Additional processing can be done here...
-                    }
-                    else
-                    {
-                        Console.WriteLine("No password supplied. Workbook remains locked.");
-                    }
+                    Console.WriteLine("The workbook is encrypted and requires a password to open.");
                 }
                 else
                 {
-                    Console.WriteLine("The workbook is not encrypted and can be used directly.");
-                    // Additional processing can be done here...
+                    Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
                 }
-            }
-            catch (CellsException cex)
-            {
-                // Handles errors specific to Aspose.Cells, such as incorrect password
-                Console.WriteLine($"Aspose.Cells error: {cex.Message}");
             }
             catch (Exception ex)
             {
-                // General exception handling
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
     }

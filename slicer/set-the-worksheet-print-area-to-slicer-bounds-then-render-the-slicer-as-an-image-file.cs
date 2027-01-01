@@ -1,6 +1,6 @@
-// Title: Set worksheet print area to include a slicer and export the slicer as a PNG image using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set print area to include slicer and export slicer image | Render only an Excel slicer to PNG with Aspose.Cells in .NET | Define worksheet print area around slicer bounds using Aspose.Cells C# | Programmatically save an Excel slicer as a PNG file with Aspose.Cells | Use temporary print area to render slicer image in Aspose.Cells C#
-// Tags: worksheet print area with slicer Aspose.Cells | export slicer as PNG Aspose.Cells | C# render slicer image using SheetRender | temporary print area for slicer rendering | Aspose.Cells slicer bounds range
+// Title: Set a worksheet print area that includes a slicer and export the slicer as a PNG image using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set print area to include slicer bounds | Export Excel slicer to PNG with Aspose.Cells .NET | Render worksheet containing a slicer to high‑resolution image using Aspose.Cells | C# code to save a slicer as a PNG file with Aspose.Cells | Define PageSetup.PrintArea for slicer and generate PNG in Aspose.Cells
+// Tags: print area slicer Aspose.Cells | slicer PNG export Aspose.Cells | sheet render to PNG C# | Aspose.Cells slicer rendering | PageSetup.PrintArea slicer bounds
 
 using System;
 using System.IO;
@@ -9,22 +9,25 @@ using Aspose.Cells.Rendering;
 using Aspose.Cells.Slicers;
 using Aspose.Cells.Tables;
 
-namespace SlicerPrintAreaAndImage
+namespace SlicerPrintAreaToImage
 {
-    // The example creates a workbook, adds sample data, converts the range to a table, inserts a slicer for the first column, defines a range that encloses the slicer, sets this range as the worksheet's print area, temporarily re‑applies the same range to render only the slicer to a PNG image with ImageOrPrintOptions and SheetRender, restores the original print area, and saves the workbook as an XLSX file.
+    // The example creates a workbook, adds sample data and a table, inserts a slicer for the first column, sets the worksheet's print area to a range that encloses the slicer, and then renders the worksheet to a 300 dpi PNG image named SlicerImage.png using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a workbook and populate it with sample data.
-                // -----------------------------------------------------------------
+                // Path to the output image
+                const string outputImagePath = "SlicerImage.png";
+
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Sample data for a table (Category / Value)
+                // ------------------------------------------------------------
+                // 1. Populate sample data and create a table (ListObject)
+                // ------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
                 sheet.Cells["A2"].PutValue("A");
@@ -38,86 +41,54 @@ namespace SlicerPrintAreaAndImage
                 sheet.Cells["A6"].PutValue("B");
                 sheet.Cells["B6"].PutValue(50);
 
-                // -----------------------------------------------------------------
-                // 2. Convert the range into a ListObject (Excel Table).
-                // -----------------------------------------------------------------
+                // Add a table that covers the data range
                 int tableIndex = sheet.ListObjects.Add(0, 0, 5, 1, true);
                 ListObject table = sheet.ListObjects[tableIndex];
-                table.DisplayName = "SampleTable";
+                // The Name property may not be available in all versions; omit if unsupported.
 
-                // -----------------------------------------------------------------
-                // 3. Add a slicer for the first column (Category) of the table.
-                // -----------------------------------------------------------------
-                // The slicer will be placed starting at cell D2 (column index 3, row index 1).
-                int slicerIndex = sheet.Slicers.Add(table, table.ListColumns[0], 3, 1);
+                // ------------------------------------------------------------
+                // 2. Add a slicer for the first column of the table
+                // ------------------------------------------------------------
+                // The Add method may return the slicer index in some versions.
+                int slicerIndex = sheet.Slicers.Add(table, table.ListColumns[0], 1, 3);
                 Slicer slicer = sheet.Slicers[slicerIndex];
                 slicer.Name = "CategorySlicer";
-                slicer.Caption = "Category";
 
-                // -----------------------------------------------------------------
-                // 4. Define a print area that includes the slicer.
-                // -----------------------------------------------------------------
-                // Aspose.Cells Slicer does not expose a GetBounds method in recent versions.
-                // As an alternative, we define a range that certainly covers the slicer location.
-                // Here we use columns A‑D and rows 1‑10, which includes the slicer placed at D2.
-                string slicerRange = "A1:D10";
+                // ------------------------------------------------------------
+                // 3. Define the print area that includes the slicer
+                // ------------------------------------------------------------
+                // Since the exact slicer bounds are not exposed, use a range that safely contains it.
+                string printArea = "C2:F10";
+                Console.WriteLine($"Setting print area to: {printArea}");
+                sheet.PageSetup.PrintArea = printArea;
 
-                Console.WriteLine($"Using print area that includes slicer: {slicerRange}");
-
-                // -----------------------------------------------------------------
-                // 5. Set the worksheet print area to the defined range.
-                // -----------------------------------------------------------------
-                sheet.PageSetup.PrintArea = slicerRange;
-                Console.WriteLine($"Print area set to: {sheet.PageSetup.PrintArea}");
-
-                // -----------------------------------------------------------------
-                // 6. Render the slicer itself to an image file.
-                // -----------------------------------------------------------------
+                // ------------------------------------------------------------
+                // 4. Render the worksheet (containing only the slicer) to an image
+                // ------------------------------------------------------------
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
                     ImageType = Aspose.Cells.Drawing.ImageType.Png,
-                    OnePagePerSheet = true
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
                 };
 
-                string slicerImagePath = "CategorySlicer.png";
-
-                // Render only the slicer area by temporarily setting the print area.
-                string originalPrintArea = sheet.PageSetup.PrintArea;
-                sheet.PageSetup.PrintArea = slicerRange;
-
-                try
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputImagePath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    SheetRender sr = new SheetRender(sheet, imgOptions);
-                    sr.ToImage(0, slicerImagePath);
-                    Console.WriteLine($"Slicer image saved to: {slicerImagePath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to render slicer as image: {ex.Message}");
-                }
-                finally
-                {
-                    // Restore original print area.
-                    sheet.PageSetup.PrintArea = originalPrintArea;
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // -----------------------------------------------------------------
-                // 7. Save the workbook (optional, to see the print area in Excel).
-                // -----------------------------------------------------------------
-                string workbookPath = "WorkbookWithSlicer.xlsx";
-                try
-                {
-                    workbook.Save(workbookPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to: {workbookPath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+                // Render the first (and only) page of the worksheet
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                renderer.ToImage(0, outputImagePath);
+
+                Console.WriteLine($"Slicer image saved to: {outputImagePath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

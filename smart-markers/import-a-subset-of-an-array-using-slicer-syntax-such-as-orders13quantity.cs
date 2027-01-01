@@ -1,68 +1,94 @@
-// Title: How to sum a sliced range of a ListObject column using Aspose.Cells formula syntax in C#
-// Common Searches: Aspose.Cells C# formula to sum a specific slice of a table column | Using slicer syntax [1..3] with ListObject in Aspose.Cells | Calculate sum of Orders table rows 2 to 4 Quantity column in C# | Apply range operator 1..3 in Aspose.Cells smart markers example | C# code for summing a subset of a ListObject using Aspose.Cells formulas
-// Tags: listobject slicer syntax sum | Aspose.Cells range operator 1..3 | excel formula slice table column c# | smart markers array slicing Aspose.Cells | c# workbook listobject formula example
+// Title: Import a sliced portion of a C# Order array into an Excel worksheet using Aspose.Cells ImportCustomObjects
+// Common Searches: c# import a range of objects into Excel with Aspose.Cells | using C# 8 range operator to slice an array for Aspose.Cells import | how to write object array subset to Excel with header using Aspose.Cells | Aspose.Cells ImportCustomObjects example with array slice and field names | smart markers array slicing tutorial for Excel export in C#
+// Tags: ImportCustomObjects array slice | C# 8 range syntax Aspose.Cells | Excel export custom objects with header | smart markers array slicing | ImportTableOptions field name header
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, adds a ListObject named Orders with OrderID and Quantity columns, fills five rows of data, and then uses the slicer syntax (=SUM(Orders[1..3].Quantity)) to sum the Quantity values of rows 2‑4. The result is placed in cell D2 and the workbook is saved as Output.xlsx.
-class Program
+namespace AsposeCellsArraySliceImport
 {
-    static void Main()
+    // Simple POCO representing an order
+    // The example creates an Order[] array, extracts a subset using C# 8 range syntax (orders[1..3]), and imports that slice into the first worksheet of a new workbook with a header row by configuring ImportTableOptions.IsFieldNameShown. The workbook is saved as SubsetImport.xlsx, demonstrating how to use Aspose.Cells ImportCustomObjects for array slicing in C#.
+    public class Order
     {
-        try
+        public int Quantity { get; set; }
+        // Additional fields can be added if needed (e.g., Id, ProductName, Price, etc.)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Prepare source data – an array of Order objects
+                // -----------------------------------------------------------------
+                Order[] orders = new Order[]
+                {
+                    new Order { Quantity = 10 },
+                    new Order { Quantity = 20 },
+                    new Order { Quantity = 30 },
+                    new Order { Quantity = 40 },
+                    new Order { Quantity = 50 }
+                };
 
-            // Add header row for the Orders table
-            sheet.Cells["A1"].PutValue("OrderID");
-            sheet.Cells["B1"].PutValue("Quantity");
+                // -----------------------------------------------------------------
+                // 2. Use C# 8.0 range (slice) syntax to obtain a subset.
+                //    The range 1..3 selects elements with indexes 1 and 2
+                //    (i.e., the 2nd and 3rd orders).
+                // -----------------------------------------------------------------
+                Order[] subset = orders[1..3]; // contains orders[1] and orders[2]
 
-            // Populate sample data (5 rows)
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["A5"].PutValue(4);
-            sheet.Cells["B5"].PutValue(40);
-            sheet.Cells["A6"].PutValue(5);
-            sheet.Cells["B6"].PutValue(50);
+                // -----------------------------------------------------------------
+                // 3. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "OrderQuantities";
 
-            // Define the range for the ListObject (table) covering A1:B6
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 6;         // rows 1‑6 inclusive
-            int totalColumns = 2;      // columns A and B
+                // -----------------------------------------------------------------
+                // 4. Import the subset into the worksheet.
+                //    Use ImportTableOptions to specify that the property name
+                //    ("Quantity") should be written as a header in the first row.
+                // -----------------------------------------------------------------
+                var importOptions = new ImportTableOptions
+                {
+                    IsFieldNameShown = true // write header
+                };
+                // ImportCustomObjects(object[] customObjects, int firstRow, int firstColumn, ImportTableOptions options)
+                sheet.Cells.ImportCustomObjects(subset, 0, 0, importOptions);
 
-            // Add the ListObject and retrieve it
-            int listObjectIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
-            ListObject ordersTable = sheet.ListObjects[listObjectIndex];
-            ordersTable.DisplayName = "Orders";
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to disk.
+                // -----------------------------------------------------------------
+                const string outputPath = "SubsetImport.xlsx";
 
-            // Use slicer syntax to reference a subset of the Quantity column (rows 2‑4, i.e., index 1..3)
-            // The formula sums the Quantity values of the selected slice.
-            // Place the result in cell D2.
-            sheet.Cells["D2"].Formula = "=SUM(Orders[1..3].Quantity)";
+                // Ensure the directory exists (prevents FileNotFoundException on save)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // Save the workbook to a file
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully imported {subset.Length} orders to \"{outputPath}\".");
+                Console.WriteLine("First few cells after import:");
+                // Row 0 contains the header, rows 1..subset.Length contain data
+                for (int row = 0; row <= subset.Length; row++)
+                {
+                    Console.WriteLine($"Row {row + 1}: {sheet.Cells[row, 0].StringValue}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected error will be reported here.
+                Console.Error.WriteLine("An error occurred while importing the array slice:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

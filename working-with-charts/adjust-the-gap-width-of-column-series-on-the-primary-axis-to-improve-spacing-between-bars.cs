@@ -1,13 +1,12 @@
-// Title: Adjust column series gap width in a clustered column chart with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set gap width for clustered column chart | increase spacing between bars in Excel column chart using Aspose.Cells | how to change chart.GapWidth property in .NET workbook | customize column series spacing on primary axis with Aspose.Cells | adjust column chart bar gaps programmatically in C#
-// Tags: adjust column chart gap width Aspose.Cells | set chart.GapWidth property .NET | clustered column chart spacing Excel | modify primary axis bar spacing Aspose.Cells | column series gap width C#
+// Title: Increase column chart bar spacing by setting series GapWidth in Aspose.Cells for C#
+// Common Searches: how to increase bar spacing in a column chart using Aspose.Cells C# | Aspose.Cells set series GapWidth property for column charts | adjust column chart series overlap and gap width in .NET | increase column chart gap width percentage with Aspose.Cells | C# code to change column chart bar spacing in Excel workbook
+// Tags: column chart series gap width Aspose.Cells | set series GapWidth C# | column chart bar spacing adjustment .NET | chart series Overlap property Aspose.Cells | modify column chart spacing Excel
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// This example creates a workbook, adds sample data, inserts a clustered column chart, sets the chart's GapWidth property to 80 to widen the gaps between bars on the primary axis, and saves the file as AdjustedGapWidth.xlsx.
+// The example creates a workbook, adds sample data, inserts a column chart, and iterates through each series to set GapWidth to 250 and Overlap to 0, resulting in wider spacing between bars, then saves the file as AdjustedGapWidthChart.xlsx.
 class Program
 {
     static void Main()
@@ -16,42 +15,49 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Populate sample data for the column chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Series 1");
-            sheet.Cells["C1"].PutValue("Series 2");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["C2"].PutValue(15);
-            sheet.Cells["C3"].PutValue(25);
-            sheet.Cells["C4"].PutValue(35);
+            // Populate sample data for the chart
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["C1"].PutValue("Series2");
 
-            // Add a clustered column chart (rows: 5‑20, columns: 0‑10)
-            // Use ChartType.Column for a standard clustered column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            worksheet.Cells["A2"].PutValue("A");
+            worksheet.Cells["A3"].PutValue("B");
+            worksheet.Cells["A4"].PutValue("C");
 
-            // Set the data range for the series and categories
-            chart.NSeries.Add("B2:C4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
 
-            // Adjust the gap width (0‑500). Lower values increase spacing between bars.
-            chart.GapWidth = 80; // Example: set to 80 for wider gaps
+            worksheet.Cells["C2"].PutValue(15);
+            worksheet.Cells["C3"].PutValue(25);
+            worksheet.Cells["C4"].PutValue(35);
 
-            // Save the workbook (ensure the directory exists)
-            string outputPath = "AdjustedGapWidth.xlsx";
+            // Add a column chart to the worksheet
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:C4", true);          // Values for both series
+            chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+            // Adjust the gap width for each series on the primary axis
+            // GapWidth is expressed as a percentage (default 150). Larger values increase spacing.
+            foreach (Series series in chart.NSeries)
+            {
+                series.GapWidth = 250;   // Increase the gap between bars
+                series.Overlap = 0;      // Ensure bars do not overlap
+            }
+
+            // Save the workbook
+            string outputPath = "AdjustedGapWidthChart.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

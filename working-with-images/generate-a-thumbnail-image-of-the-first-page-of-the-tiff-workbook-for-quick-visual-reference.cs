@@ -1,61 +1,75 @@
-// Title: Create a PNG thumbnail of the first worksheet page from an Excel file using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells generate thumbnail image of first worksheet page | How to render first sheet of an Excel workbook to PNG with Aspose.Cells | Aspose.Cells ImageOrPrintOptions for low‑resolution workbook preview in .NET | Save Excel worksheet as PNG thumbnail using SheetRender in C# | Create quick visual preview of an Excel file with Aspose.Cells rendering API
-// Tags: Aspose.Cells SheetRender PNG thumbnail | ImageOrPrintOptions low‑resolution preview | render first worksheet to image C# | Excel workbook thumbnail generation .NET | save worksheet as PNG using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;
 
-namespace ThumbnailGenerator
+class Program
 {
-    // The sample loads an Excel workbook, selects the first worksheet, configures ImageOrPrintOptions for a 96 DPI PNG image, and uses SheetRender to render only the first page to a thumbnail file (thumbnail.png), including basic file‑existence checks and exception handling.
-    class Program
+    /// <summary>
+    /// Generates a thumbnail image of the first page of a workbook rendered as PNG.
+    /// </summary>
+    /// <param name="args">
+    /// args[0] - Path to the source Excel workbook (e.g., .xlsx, .xls).
+    /// args[1] - Path where the thumbnail image (PNG) will be saved.
+    /// </param>
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        if (args.Length != 2)
         {
-            // Paths – adjust as needed or pass via command‑line arguments
-            string inputPath = "input.xlsx";          // source workbook
-            string thumbnailPath = "thumbnail.png";   // final thumbnail image
+            Console.WriteLine("Usage: Program.exe <sourceWorkbookPath> <thumbnailOutputPath>");
+            return;
+        }
 
-            try
+        string workbookPath = args[0];
+        string thumbnailPath = args[1];
+
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: Source workbook not found at '{workbookPath}'.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(workbookPath);
+            Worksheet sheet = workbook.Worksheets[0]; // First worksheet
+
+            // Configure rendering options for PNG output (lower resolution for thumbnail)
+            ImageOrPrintOptions pngOptions = new ImageOrPrintOptions
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                HorizontalResolution = 150, // Adjust as needed for thumbnail size
+                VerticalResolution = 150,
+                OnePagePerSheet = true,
+                PageIndex = 0,
+                PageCount = 1
+            };
+
+            // Render the first page of the worksheet directly to a PNG stream
+            using (MemoryStream pngStream = new MemoryStream())
+            {
+                SheetRender sheetRender = new SheetRender(sheet, pngOptions);
+                sheetRender.ToImage(0, pngStream);
+                pngStream.Position = 0; // Reset stream position
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(thumbnailPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // Load the workbook
-                using (Workbook workbook = new Workbook(inputPath))
-                {
-                    // Get the first worksheet (index 0)
-                    Worksheet sheet = workbook.Worksheets[0];
-
-                    // Configure rendering options for a low‑resolution PNG thumbnail
-                    ImageOrPrintOptions options = new ImageOrPrintOptions
-                    {
-                        ImageType = ImageType.Png,          // PNG output
-                        HorizontalResolution = 96,          // Typical screen DPI
-                        VerticalResolution = 96,
-                        PageIndex = 0,                      // First page
-                        PageCount = 1                       // Render only one page
-                    };
-
-                    // Render the first page directly to a PNG file
-                    SheetRender sheetRender = new SheetRender(sheet, options);
-                    sheetRender.ToImage(0, thumbnailPath);
-                    Console.WriteLine($"Thumbnail saved to: {thumbnailPath}");
-                }
+                // Save the PNG stream to the specified thumbnail path
+                File.WriteAllBytes(thumbnailPath, pngStream.ToArray());
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine("An error occurred while generating the thumbnail:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-            }
+
+            Console.WriteLine($"Thumbnail generated successfully: {thumbnailPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while generating the thumbnail:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

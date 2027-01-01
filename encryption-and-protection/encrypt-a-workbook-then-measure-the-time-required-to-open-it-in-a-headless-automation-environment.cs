@@ -1,42 +1,36 @@
-// Title: Encrypt an Excel workbook with a password and benchmark opening time using Aspose.Cells for .NET in headless automation
-// Common Searches: C# Aspose.Cells encrypt Excel file with password and measure open duration | How to benchmark loading of a password-protected XLSX using Aspose.Cells in a headless .NET app | Measure elapsed time for opening an encrypted workbook with Aspose.Cells LoadOptions.Password | Performance test for opening password protected Excel workbook in automated C# script | Headless automation load encrypted XLSX with Aspose.Cells and get load time
-// Tags: encrypt workbook Aspose.Cells | load encrypted XLSX Aspose.Cells | benchmark workbook open time .NET | headless automation Excel loading | password protected Excel performance
-
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds data, sets a password via Workbook.Settings.Password, saves it as an XLSX, then reloads the file with LoadOptions.Password while timing the operation using Stopwatch, and finally outputs the elapsed milliseconds.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (using provided create rule)
-        var workbook = new Workbook(); // {CreateWorkbook}
-
-        // Add sample data
-        workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
+        // Create a new workbook and add some data
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        ws.Cells["A1"].PutValue("Sample Text");
+        ws.Cells["B1"].PutValue(42);
 
         // Encrypt the workbook with a password
-        workbook.Settings.Password = "SecretPwd123";
+        wb.Settings.Password = "MySecretPassword";
 
-        // Save the encrypted workbook (using provided save rule)
+        // Save the encrypted workbook to disk
         string filePath = "EncryptedWorkbook.xlsx";
-        workbook.Save(filePath, SaveFormat.Xlsx); // {SaveWorkbook}
+        wb.Save(filePath, SaveFormat.Xlsx);
 
-        // Measure time to open the encrypted workbook in a headless environment
-        var stopwatch = Stopwatch.StartNew();
+        // Measure the time required to open the encrypted workbook
+        Stopwatch stopwatch = new Stopwatch();
+        stopwatch.Start();
 
-        var loadOptions = new LoadOptions()
-        {
-            Password = "SecretPwd123"
-        };
-
-        // Load the encrypted workbook (using provided load rule)
-        var loadedWorkbook = new Workbook(filePath, loadOptions); // {LoadWorkbook}
+        // Load the workbook using the password (headless, no UI)
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+        loadOptions.Password = "MySecretPassword";
+        Workbook loadedWb = new Workbook(filePath, loadOptions);
 
         stopwatch.Stop();
 
+        // Output the elapsed time in milliseconds
         Console.WriteLine($"Time to open encrypted workbook: {stopwatch.ElapsedMilliseconds} ms");
     }
 }

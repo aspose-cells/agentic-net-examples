@@ -1,64 +1,83 @@
-// Title: Refresh an Excel chart after updating source cells with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# refresh chart after modifying cell values | update Excel chart data programmatically without reopening workbook using Aspose.Cells | how to ensure chart reflects new cell values when saving workbook in Aspose.Cells | C# Aspose.Cells automatic chart refresh on workbook save | refresh Excel chart source range after cell update Aspose.Cells .NET
-// Tags: Aspose.Cells chart refresh on workbook save | C# update Excel chart source cells | programmatic Excel chart data synchronization Aspose.Cells | save workbook to apply chart changes Aspose.Cells | automatic chart data refresh Aspose.Cells .NET
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example loads an existing workbook, updates cells B2 and B3, and saves the file. Aspose.Cells automatically refreshes any charts on save, ensuring the displayed data reflects the new cell values without additional API calls.
-class Program
+namespace RefreshChartDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook (lifecycle: load)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet containing the source data
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Update source cells with new values
-            sheet.Cells["B2"].PutValue(150);
-            sheet.Cells["B3"].PutValue(200);
-
-            // Charts in Aspose.Cells automatically reflect updated data when the workbook is saved.
-            // The loop below is kept for possible future chart-specific handling.
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                foreach (Chart chart in ws.Charts)
-                {
-                    // Placeholder for any chart-specific operations.
-                    // No explicit RefreshData call is required for current Aspose.Cells versions.
-                }
-            }
-
-            // Save the workbook with the updated data and refreshed charts (lifecycle: save)
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -------------------------------------------------
+                // Step 1: Populate source data for the chart
+                // -------------------------------------------------
+                // Header
+                cells["A1"].PutValue("Month");
+                cells["B1"].PutValue("Sales");
+
+                // Sample data
+                string[] months = { "Jan", "Feb", "Mar", "Apr" };
+                double[] sales = { 1200, 1500, 1800, 2100 };
+
+                for (int i = 0; i < months.Length; i++)
+                {
+                    cells[i + 2, 0].PutValue(months[i]);   // Column A
+                    cells[i + 2, 1].PutValue(sales[i]);   // Column B
+                }
+
+                // -------------------------------------------------
+                // Step 2: Add a column chart linked to the data
+                // -------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the series (values) and categories (months)
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Give the series a name
+                chart.NSeries[0].Name = "Quarterly Sales";
+
+                // Save the workbook with the initial chart
+                string initialFile = "ChartBeforeRefresh.xlsx";
+                workbook.Save(initialFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved: {initialFile}");
+
+                // -------------------------------------------------
+                // Step 3: Update the source cells (simulate new data)
+                // -------------------------------------------------
+                double[] newSales = { 1300, 1600, 1900, 2200 };
+                for (int i = 0; i < newSales.Length; i++)
+                {
+                    cells[i + 2, 1].PutValue(newSales[i]); // Update column B
+                }
+
+                // -------------------------------------------------
+                // Step 4: Refresh the chart so it reflects the new values
+                // -------------------------------------------------
+                // Aspose.Cells does not automatically redraw charts after cell changes.
+                // Calling CalculateFormula forces a refresh of chart data.
+                workbook.CalculateFormula();
+                Console.WriteLine("Chart data refreshed using Workbook.CalculateFormula().");
+
+                // -------------------------------------------------
+                // Step 5: Save the workbook after refresh
+                // -------------------------------------------------
+                string refreshedFile = "ChartAfterRefresh.xlsx";
+                workbook.Save(refreshedFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved after refresh: {refreshedFile}");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

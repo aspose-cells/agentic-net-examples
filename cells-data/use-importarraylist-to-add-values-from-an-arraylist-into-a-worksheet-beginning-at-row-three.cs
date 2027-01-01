@@ -1,48 +1,54 @@
-// Title: Import an ArrayList into a worksheet at row 3 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# import ArrayList into Excel starting at row 3 | How to use Worksheet.Cells.ImportArrayList to add data from a .NET ArrayList at a specific row | C# code to vertically import a collection into an Excel sheet with Aspose.Cells | Insert list of strings into the third row of an Excel workbook using Aspose.Cells | Aspose.Cells ImportArrayList method example with row offset in C#
-// Tags: ImportArrayList row offset Aspose.Cells | vertical collection import Excel C# | populate worksheet from ArrayList Aspose.Cells | start import at specific row Aspose.Cells | C# Aspose.Cells import data from .NET collection
+// Title: Import an ArrayList into an Aspose.Cells worksheet starting at the third row with C#
+// Common Searches: C# Aspose.Cells import ArrayList beginning at row 3 example | How to place ArrayList data into Excel worksheet starting from third row using Aspose.Cells | Aspose.Cells Cells.ImportArrayList offset row parameter C# | Importing a list of object arrays into Excel at a specific row with Aspose.Cells | Saving workbook after importing ArrayList and auto‑fitting columns in C#
+// Tags: ImportArrayList row offset Aspose.Cells | C# Aspose.Cells import ArrayList to worksheet | Excel worksheet data import starting at specific row | Aspose.Cells auto fit columns after data import | Save workbook as XLSX using Aspose.Cells C# | ArrayList to Excel conversion Aspose.Cells
 
 using System;
 using System.Collections;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first worksheet, builds an ArrayList of strings, and uses worksheet.Cells.ImportArrayList to vertically insert the list beginning at row index 2 (the third row) column 0, then saves the workbook as Result.xlsx.
-class Program
+namespace ImportArrayListExample
 {
-    static void Main()
+    // The example creates a new Workbook, builds an ArrayList of header and data rows, and uses Worksheet.Cells.ImportArrayList to insert the data into the first worksheet beginning at row index 2 (the third row) and column A. After importing, the columns are auto‑fitted and the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Prepare an ArrayList with sample data
-            ArrayList data = new ArrayList
+            try
             {
-                "Item 1",
-                "Item 2",
-                "Item 3",
-                "Item 4"
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Import the ArrayList into the worksheet starting at row 3 (zero‑based index 2), column 0
-            // isVertical = true places each item in a new row (vertical import)
-            worksheet.Cells.ImportArrayList(data, 2, 0, true);
+                // Prepare sample data in an ArrayList.
+                // Each element of the ArrayList is an object array representing a row.
+                ArrayList data = new ArrayList();
 
-            // Define output file path
-            string outputPath = "Result.xlsx";
+                // Header row
+                data.Add(new object[] { "ID", "Name", "Score" });
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Data rows
+                data.Add(new object[] { 1, "Alice", 85 });
+                data.Add(new object[] { 2, "Bob", 92 });
+                data.Add(new object[] { 3, "Charlie", 78 });
+                data.Add(new object[] { 4, "Diana", 90 });
+
+                // Import the ArrayList into the worksheet starting at row 3 (zero‑based index 2) and column A (index 0)
+                // The last parameter 'isVertical' is false because each object[] represents a row.
+                worksheet.Cells.ImportArrayList(data, 2, 0, false);
+
+                // Auto‑fit the columns to display the data nicely
+                worksheet.AutoFitColumns();
+
+                // Save the workbook to a file
+                string outputPath = "ImportArrayListResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Data imported successfully. Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

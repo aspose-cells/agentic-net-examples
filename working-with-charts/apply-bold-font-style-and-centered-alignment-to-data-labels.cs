@@ -1,15 +1,15 @@
-// Title: Apply bold font style and center alignment to chart data labels using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set chart data label font to bold | Aspose.Cells center align data label text in a column chart | How to format Excel chart data labels with bold and centered alignment using Aspose.Cells .NET | Apply font size and color to chart series data labels in Aspose.Cells C# | Enable and style data labels for a column chart with Aspose.Cells
-// Tags: bold chart data labels Aspose.Cells .NET | center align chart data labels Aspose.Cells | format Excel chart series data labels C# | apply font styling to chart labels Aspose.Cells | Aspose.Cells data label font customization
+// Title: How to make chart data labels bold and centered in an Aspose.Cells .NET column chart
+// Common Searches: Aspose.Cells C# set data label font to bold in column chart | center data labels vertically and horizontally using Aspose.Cells .NET | apply bold style to series data labels in an Excel chart with Aspose.Cells | format chart data labels font size and alignment in C# Aspose.Cells example | Aspose.Cells chart label formatting tutorial for .xlsx files
+// Tags: aspocells chart data label bold formatting | aspocells data label center alignment .net | c# column chart series label styling aspocells | excel xlsx chart label font customization aspocells | aspocells apply font settings to series labels
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsDataLabelsFormatting
+namespace DataLabelsFormattingDemo
 {
-    // The example creates a workbook, adds a column chart with sample data, enables data labels for the first series, and formats those labels by applying a bold 12‑point black font and centering the text horizontally before saving the file as an XLSX workbook.
+    // The example creates a workbook, adds a column chart, enables data labels for the first series, then sets the label font to bold, black, size 12 and centers the text horizontally and vertically before saving the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
@@ -44,19 +44,20 @@ namespace AsposeCellsDataLabelsFormatting
                 // Access the first series
                 Series series = chart.NSeries[0];
 
-                // Enable data labels
+                // Enable data labels for the series
                 series.DataLabels.ShowValue = true;
 
-                // Apply bold font style to data labels
+                // Apply bold font style to all data labels
                 series.DataLabels.Font.IsBold = true;
-                // Optional: set a readable font size and color
-                series.DataLabels.Font.Size = 12;
+                // Optionally change the font color or size
                 series.DataLabels.Font.Color = Color.Black;
+                series.DataLabels.Font.Size = 12;
 
-                // Center align the text of data labels
+                // Center align the text inside each data label
                 series.DataLabels.TextHorizontalAlignment = TextAlignmentType.Center;
+                series.DataLabels.TextVerticalAlignment = TextAlignmentType.Center;
 
-                // Apply the font changes to all child label nodes
+                // Apply the font changes to all child nodes (required for some versions)
                 series.DataLabels.ApplyFont();
 
                 // Save the workbook
@@ -70,7 +71,6 @@ namespace AsposeCellsDataLabelsFormatting
             {
                 Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

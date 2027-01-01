@@ -1,37 +1,80 @@
-// Title: Add a custom COM library reference to a VBA project in a macro‑enabled workbook with Aspose.Cells for .NET (C#)
-// Common Searches: how to programmatically add a COM library reference to an Excel VBA project using Aspose.Cells in C# | Aspose.Cells C# example for inserting custom VBA references into an .xlsm file | set external COM reference for VBA macro workbook with Aspose.Cells for .NET | C# code to add a custom reference to a VBA project in a macro‑enabled workbook | using Aspose.Cells to modify VBA references in an Excel macro file
-// Tags: add custom VBA COM reference Aspose.Cells | macro-enabled workbook VBA references C# | programmatic VBA reference insertion .xlsm | Aspose.Cells set external COM library in Excel VBA | C# modify VBA project references with Aspose.Cells
+// Title: Add a COM type library reference to a VBA project in an XLSM workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add stdole COM library to VBA project in XLSM file | Aspose.Cells VbaProject References.AddRegisteredReference sample code | Insert OLE Automation library into a macro-enabled workbook with Aspose.Cells | Programmatically add a COM library to a VBA module using Aspose.Cells .NET | Create VBA module that uses stdole via Aspose.Cells in C#
+// Tags: Aspose.Cells VBA COM library integration | VbaProject References.AddRegisteredReference usage | C# macro-enabled workbook COM library | stdole type library addition via Aspose.Cells | programmatic VBA module creation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The sample creates a new workbook in memory, ensures the output directory exists, saves the workbook as a macro‑enabled .xlsm file, and shows how to prepare the workbook for adding a custom COM library reference to its VBA project using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsVbaReferenceDemo
 {
-    static void Main()
+    // The example creates a macro-enabled XLSM workbook, loads its VBA project, adds a registered COM type library reference (stdole/OLE Automation) using VbaProject.References.AddRegisteredReference, inserts a simple VBA module that utilizes the reference, and saves the workbook to the desktop.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (in memory)
-            Workbook workbook = new Workbook();
-
-            // Save the workbook in a macro‑enabled format (.xlsm)
-            string outputPath = "WorkbookWithComReference.xlsm";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook (default format is XLSX, which does not contain a VBA project)
+                Workbook workbook = new Workbook();
 
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save as a macro‑enabled workbook to create an empty VBA project
+                string tempPath = Path.Combine(Path.GetTempPath(), "TempVbaWorkbook.xlsm");
+                workbook.Save(tempPath, SaveFormat.Xlsm);
+
+                // Reload the workbook so that the VBA project is fully initialized
+                workbook = new Workbook(tempPath);
+
+                // Access the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("Failed to obtain VBA project.");
+                    return;
+                }
+
+                // Define the COM library reference.
+                // Example: reference to the OLE Automation library (stdole2.tlb) that ships with Windows.
+                string comLibName = "stdole";
+                string systemFolder = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                string tlbPath = Path.Combine(systemFolder, "stdole2.tlb");
+
+                if (!File.Exists(tlbPath))
+                {
+                    Console.WriteLine($"COM type library not found at expected location: {tlbPath}");
+                    return;
+                }
+
+                // Build the LIBID string in the format required by Aspose.Cells.
+                // The GUID for stdole is {00020430-0000-0000-C000-000000000046}
+                // Version 2.0, major version 0, and the path to the .tlb file.
+                string libId = $"*\\G{{00020430-0000-0000-C000-000000000046}}#2.0#0#{tlbPath}#OLE Automation";
+
+                // Add the registered reference to the VBA project.
+                int referenceIndex = vbaProject.References.AddRegisteredReference(comLibName, libId);
+                Console.WriteLine($"Successfully added COM reference '{comLibName}' at index {referenceIndex}.");
+
+                // Optionally, add a simple VBA module that uses the reference.
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Procedural, "DemoModule");
+                VbaModule demoModule = vbaProject.Modules[moduleIndex];
+                demoModule.Codes =
+                    "Sub ShowStdOleInfo()\r\n" +
+                    "    Dim obj As stdole.StdPicture\r\n" +
+                    "    MsgBox \"StdOle reference is available.\"\r\n" +
+                    "End Sub";
+
+                // Save the final workbook
+                string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaWithComReference.xlsm");
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while adding the COM reference:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

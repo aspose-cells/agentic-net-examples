@@ -1,122 +1,134 @@
-// Title: Clone an Excel workbook and ensure worksheet‑scoped and global named ranges are retained using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy workbook while preserving named ranges | how to verify named ranges after cloning an Excel file with Aspose.Cells | C# compare original and cloned workbook named ranges using Aspose.Cells | preserve global and worksheet scoped named ranges when duplicating a workbook in .NET | Aspose.Cells GetNamedRanges after Workbook.Copy example
-// Tags: Workbook.Copy with named range retention Aspose.Cells | GetNamedRanges validation after deep copy | worksheet scoped named range cloning .NET | global name range duplication check Aspose.Cells | compare original and cloned range addresses C#
+// Title: Clone an Excel workbook and ensure all named ranges are retained using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# clone workbook preserving named ranges | how to verify named ranges after copying a workbook with Aspose.Cells | compare original and cloned named ranges in Aspose.Cells .NET | C# code to copy Excel file and keep named range definitions using Aspose | check named range count after workbook copy Aspose.Cells
+// Tags: Aspose.Cells workbook cloning with named range retention | GetNamedRanges method usage Aspose.Cells | named range reference comparison C# | verify named range count after workbook copy | copy Excel workbook while keeping named ranges .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The sample creates an Excel workbook, defines both worksheet‑scoped and workbook‑level named ranges, then deep‑copies the workbook using Workbook.Copy. It retrieves all named ranges from the original and the clone via Worksheets.GetNamedRanges, builds a lookup for the cloned ranges, and verifies that each original named range exists in the clone with the same address, reporting success or failure.
-class Program
+namespace CloneWorkbookNamedRangesDemo
 {
-    static void Main()
+    // The example creates a workbook, defines several named ranges, clones the workbook with the Copy method, retrieves named ranges from both the original and the clone via GetNamedRanges, converts them to dictionaries of name‑to‑reference, and then compares counts and RefersTo strings to confirm that every named range is preserved in the cloned workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ------------------------------------------------------------
-            // 1. Create the original workbook and add some named ranges.
-            // ------------------------------------------------------------
-            Workbook original = new Workbook();
-            Worksheet ws = original.Worksheets[0];
-            ws.Name = "DataSheet";
-
-            // Populate sample data.
-            ws.Cells["A1"].PutValue("Header1");
-            ws.Cells["B1"].PutValue("Header2");
-            ws.Cells["A2"].PutValue(10);
-            ws.Cells["B2"].PutValue(20);
-            ws.Cells["A3"].PutValue(30);
-            ws.Cells["B3"].PutValue(40);
-
-            // Create worksheet‑scoped named ranges.
-            ws.Cells.CreateRange("A1:B1").Name = "HeaderRange";
-            ws.Cells.CreateRange("A2:B3").Name = "DataRange";
-
-            // Create a workbook‑level (global) named range.
-            int globalIdx = original.Worksheets.Names.Add("GlobalRange");
-            Name globalName = original.Worksheets.Names[globalIdx];
-            globalName.RefersTo = "=DataSheet!$A$2:$B$2";
-
-            // Save the original workbook for visual verification (optional).
-            const string originalPath = "OriginalWorkbook.xlsx";
-            original.Save(originalPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Original workbook saved to '{originalPath}'.");
-
-            // ------------------------------------------------------------
-            // 2. Clone the workbook.
-            // ------------------------------------------------------------
-            Workbook clone = new Workbook();
-            clone.Copy(original); // Deep copy of the original workbook.
-
-            // Save the cloned workbook (optional).
-            const string clonePath = "ClonedWorkbook.xlsx";
-            clone.Save(clonePath, SaveFormat.Xlsx);
-            Console.WriteLine($"Cloned workbook saved to '{clonePath}'.");
-
-            // ------------------------------------------------------------
-            // 3. Retrieve named ranges from both workbooks.
-            // ------------------------------------------------------------
-            Aspose.Cells.Range[] originalRanges = original.Worksheets.GetNamedRanges();
-            Aspose.Cells.Range[] cloneRanges = clone.Worksheets.GetNamedRanges();
-
-            // Build a lookup dictionary for the clone's named ranges.
-            var cloneLookup = new Dictionary<string, Aspose.Cells.Range>(StringComparer.OrdinalIgnoreCase);
-            if (cloneRanges != null)
+            try
             {
-                foreach (Aspose.Cells.Range r in cloneRanges)
+                // ------------------------------------------------------------
+                // 1. Create the original workbook and add named ranges
+                // ------------------------------------------------------------
+                Workbook original = new Workbook();
+
+                // Populate some data in the first worksheet
+                Worksheet ws = original.Worksheets[0];
+                ws.Name = "DataSheet";
+
+                ws.Cells["A1"].PutValue("Product");
+                ws.Cells["B1"].PutValue("Price");
+                ws.Cells["A2"].PutValue("Laptop");
+                ws.Cells["B2"].PutValue(1200);
+                ws.Cells["A3"].PutValue("Phone");
+                ws.Cells["B3"].PutValue(800);
+
+                // Create a few named ranges
+                ws.Cells.CreateRange("A1:B1").Name = "HeaderRange";
+                ws.Cells.CreateRange("A2:B3").Name = "DataRange";
+                ws.Cells.CreateRange("B2").Name = "PriceCell";
+
+                // Save the original workbook (optional, for visual verification)
+                string originalPath = "OriginalWorkbook.xlsx";
+                original.Save(originalPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Original workbook saved to '{originalPath}'.");
+
+                // ------------------------------------------------------------
+                // 2. Clone the workbook
+                // ------------------------------------------------------------
+                Workbook clone = new Workbook();          // empty workbook
+                clone.Copy(original);                    // copies all content, including named ranges
+
+                // Save the cloned workbook (optional)
+                string clonePath = "ClonedWorkbook.xlsx";
+                clone.Save(clonePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Cloned workbook saved to '{clonePath}'.");
+
+                // ------------------------------------------------------------
+                // 3. Retrieve named ranges from both workbooks
+                // ------------------------------------------------------------
+                AsposeRange[] originalRanges = original.Worksheets.GetNamedRanges();
+                AsposeRange[] clonedRanges = clone.Worksheets.GetNamedRanges();
+
+                // Helper to convert to dictionary for easy comparison
+                Dictionary<string, string> ToDictionary(AsposeRange[] ranges)
                 {
-                    cloneLookup[r.Name] = r;
+                    var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    if (ranges != null)
+                    {
+                        foreach (var r in ranges)
+                        {
+                            // Guard against null or empty names
+                            if (!string.IsNullOrEmpty(r.Name))
+                            {
+                                dict[r.Name] = r.RefersTo; // RefersTo contains the formula like =Sheet1!$A$1:$B$1
+                            }
+                        }
+                    }
+                    return dict;
+                }
+
+                var originalDict = ToDictionary(originalRanges);
+                var clonedDict = ToDictionary(clonedRanges);
+
+                // ------------------------------------------------------------
+                // 4. Verify that all named ranges are preserved
+                // ------------------------------------------------------------
+                bool success = true;
+
+                // Check count
+                if (originalDict.Count != clonedDict.Count)
+                {
+                    Console.WriteLine($"Mismatch in named range count. Original: {originalDict.Count}, Clone: {clonedDict.Count}");
+                    success = false;
+                }
+
+                // Check each named range
+                foreach (var kvp in originalDict)
+                {
+                    string name = kvp.Key;
+                    string originalRef = kvp.Value;
+
+                    if (!clonedDict.TryGetValue(name, out string clonedRef))
+                    {
+                        Console.WriteLine($"Named range '{name}' is missing in the cloned workbook.");
+                        success = false;
+                        continue;
+                    }
+
+                    if (!string.Equals(originalRef, clonedRef, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Console.WriteLine($"Named range '{name}' refers to different addresses.");
+                        Console.WriteLine($"  Original: {originalRef}");
+                        Console.WriteLine($"  Clone   : {clonedRef}");
+                        success = false;
+                    }
+                }
+
+                if (success)
+                {
+                    Console.WriteLine("All named ranges have been successfully preserved in the cloned workbook.");
+                }
+                else
+                {
+                    Console.WriteLine("One or more named ranges were not correctly cloned. See messages above.");
                 }
             }
-
-            // ------------------------------------------------------------
-            // 4. Verify that every original named range exists in the clone
-            //    and that its address matches.
-            // ------------------------------------------------------------
-            bool allPreserved = true;
-
-            if (originalRanges == null || originalRanges.Length == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No named ranges were defined in the original workbook.");
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                foreach (Aspose.Cells.Range origRange in originalRanges)
-                {
-                    if (cloneLookup.TryGetValue(origRange.Name, out Aspose.Cells.Range clonedRange))
-                    {
-                        bool addressMatches = string.Equals(
-                            origRange.Address,
-                            clonedRange.Address,
-                            StringComparison.OrdinalIgnoreCase);
-
-                        Console.WriteLine($"Named range '{origRange.Name}' found in clone. " +
-                                          $"Original address: {origRange.Address}, " +
-                                          $"Clone address: {clonedRange.Address}. " +
-                                          $"Match: {addressMatches}");
-
-                        if (!addressMatches)
-                            allPreserved = false;
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Named range '{origRange.Name}' NOT found in the cloned workbook.");
-                        allPreserved = false;
-                    }
-                }
-            }
-
-            // ------------------------------------------------------------
-            // 5. Report the overall result.
-            // ------------------------------------------------------------
-            Console.WriteLine(allPreserved
-                ? "SUCCESS: All named ranges were preserved in the cloned workbook."
-                : "FAILURE: One or more named ranges are missing or have different addresses in the clone.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

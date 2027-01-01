@@ -1,97 +1,74 @@
-// Title: Remove all slicers from a PivotTable by clearing the worksheet's SlicerCollection in C# with Aspose.Cells
-// Common Searches: C# Aspose.Cells how to clear slicers linked to a pivot table | remove every slicer from a worksheet using Aspose.Cells API | Aspose.Cells clear slicer collection for pivot table in .NET | delete all slicers associated with a PivotTable programmatically | Aspose.Cells C# remove slicer after adding to pivot sheet
-// Tags: Aspose.Cells slicer collection clear method | C# delete pivot slicers Aspose | Worksheet slicer removal Aspose.Cells | PivotTable slicer unlink Aspose.Cells | Aspose.Cells workbook without slicers
+// Title: Clear all slicers from a worksheet to detach them from a PivotTable using Aspose.Cells for .NET
+// Common Searches: how to remove every slicer linked to a pivot table with Aspose.Cells C# | Aspose.Cells clear slicer collection on a worksheet | delete all Excel slicers programmatically using Aspose.Cells .NET | C# code to clear worksheet slicers after loading a workbook with Aspose.Cells | remove pivot table slicers without deleting the pivot table Aspose.Cells
+// Tags: Aspose.Cells worksheet slicer removal | C# clear all slicers Aspose.Cells | pivot table slicer cleanup .NET | Excel slicer collection clear using Aspose | Aspose.Cells delete slicers programmatically
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-namespace RemovePivotSlicersDemo
+// The example loads an Excel workbook, checks the first worksheet for a PivotTable, accesses the worksheet's SlicerCollection, clears it to remove all slicers (including those linked to the PivotTable), and saves the modified workbook to a new file.
+class Program
 {
-    // The example creates a workbook, adds sample data, builds a PivotTable, inserts a slicer linked to the PivotTable, then obtains the worksheet's SlicerCollection and calls Clear() to delete all slicers—including those attached to the PivotTable—before saving the file as PivotWithoutSlicers.xlsx.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Default file names – can be overridden via command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        if (args.Length > 0)
+            inputPath = args[0];
+        if (args.Length > 1)
+            outputPath = args[1];
+
+        // Verify that the input workbook exists
+        if (!System.IO.File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Error: Input file not found – \"{inputPath}\"");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume the first worksheet contains the PivotTable we want to process
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Check for the presence of PivotTables
+            if (worksheet.PivotTables.Count == 0)
             {
-                // -----------------------------------------------------------------
-                // 1. Create a workbook and populate it with sample data
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet dataSheet = workbook.Worksheets[0];
-                dataSheet.Name = "Data";
-
-                // Header row
-                dataSheet.Cells["A1"].PutValue("Fruit");
-                dataSheet.Cells["B1"].PutValue("Year");
-                dataSheet.Cells["C1"].PutValue("Amount");
-
-                // Sample rows
-                string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
-                int[] years = { 2020, 2020, 2021, 2021, 2022, 2022 };
-                int[] amounts = { 50, 70, 60, 80, 55, 85 };
-
-                for (int i = 0; i < fruits.Length; i++)
-                {
-                    dataSheet.Cells[i + 1, 0].PutValue(fruits[i]);   // Column A
-                    dataSheet.Cells[i + 1, 1].PutValue(years[i]);   // Column B
-                    dataSheet.Cells[i + 1, 2].PutValue(amounts[i]); // Column C
-                }
-
-                // -----------------------------------------------------------------
-                // 2. Add a PivotTable based on the data range
-                // -----------------------------------------------------------------
-                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
-                PivotTableCollection pivots = pivotSheet.PivotTables;
-                int pivotIndex = pivots.Add("=Data!A1:C7", "A3", "FruitPivot");
-                PivotTable pivot = pivots[pivotIndex];
-
-                // Configure the PivotTable fields
-                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-                pivot.RefreshData();
-                pivot.CalculateData();
-
-                // -----------------------------------------------------------------
-                // 3. Add a slicer that is linked to the PivotTable
-                // -----------------------------------------------------------------
-                // The slicer will filter the "Fruit" field.
-                // Adding the slicer at cell E3 (top‑left corner of the slicer)
-                int slicerIndex = pivotSheet.Slicers.Add(pivot, "E3", "Fruit");
-                Slicer slicer = pivotSheet.Slicers[slicerIndex];
-                slicer.Caption = "Fruit Slicer";
-                slicer.StyleType = SlicerStyleType.SlicerStyleLight1;
-
-                Console.WriteLine($"Added slicer '{slicer.Caption}' linked to PivotTable '{pivot.Name}'.");
-
-                // -----------------------------------------------------------------
-                // 4. Remove **all** slicers associated with the PivotTable
-                // -----------------------------------------------------------------
-                // The SlicerCollection belongs to the worksheet, not the PivotTable.
-                // Calling Clear() removes every slicer on that worksheet, which also
-                // removes the connection between the slicer and the PivotTable.
-                SlicerCollection slicerCollection = pivotSheet.Slicers;
-                int slicerCountBefore = slicerCollection.Count;
-                slicerCollection.Clear();
-                Console.WriteLine($"Slicer collection cleared. Count before: {slicerCountBefore}, after: {slicerCollection.Count}");
-
-                // -----------------------------------------------------------------
-                // 5. Save the workbook to verify the result
-                // -----------------------------------------------------------------
-                string outFile = "PivotWithoutSlicers.xlsx";
-                workbook.Save(outFile);
-                Console.WriteLine($"Workbook saved to '{outFile}'.");
+                Console.WriteLine("No PivotTable objects were found on the first worksheet.");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                // Retrieve the first PivotTable (you can adjust the index as needed)
+                PivotTable pivot = worksheet.PivotTables[0];
+                Console.WriteLine($"PivotTable found – Name: \"{pivot.Name}\"");
+
+                // Access the slicer collection for the worksheet
+                SlicerCollection slicers = worksheet.Slicers;
+
+                // Report how many slicers are currently associated with the worksheet
+                int slicerCount = slicers.Count;
+                Console.WriteLine($"Slicer count before clearing: {slicerCount}");
+
+                // Clear the entire slicer collection – this removes all slicers,
+                // including those linked to the selected PivotTable
+                slicers.Clear();
+
+                Console.WriteLine($"All slicers cleared. Slicer count after clearing: {slicers.Count}");
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\"");
+        }
+        catch (Exception ex)
+        {
+            // Output any unexpected errors
+            Console.WriteLine($"Exception occurred: {ex.Message}");
         }
     }
 }

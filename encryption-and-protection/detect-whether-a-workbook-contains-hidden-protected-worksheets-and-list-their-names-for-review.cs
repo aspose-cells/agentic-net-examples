@@ -1,70 +1,98 @@
-// Title: Detect hidden and protected worksheets in an Excel file and list their names using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to find hidden and password‑protected worksheets with Aspose.Cells | list names of very hidden protected sheets in an .xlsx using Aspose.Cells | how to check worksheet IsVisible and IsProtected properties in Aspose.Cells | identify hidden protected worksheets in Excel workbook via Aspose.Cells .NET | retrieve hidden protected sheet names from workbook using Aspose.Cells API
-// Tags: hidden protected worksheet detection Aspose.Cells | worksheet IsProtected property Aspose.Cells | worksheet visibility check Aspose.Cells | enumerate very hidden sheets .NET | list protected sheet names C# Aspose.Cells
+// Title: Detect hidden and password‑protected worksheets in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: how to list hidden and password protected worksheets in an Excel file using Aspose.Cells C# | Aspose.Cells C# code to find worksheets that are both hidden and protected | enumerate concealed protected sheets in .xlsx with Aspose.Cells .NET | check worksheet visibility and protection status in C# using Aspose.Cells | retrieve names of hidden protected Excel worksheets programmatically
+// Tags: detect hidden worksheets Aspose.Cells | enumerate password protected sheets C# | list hidden protected worksheets .xlsx | Aspose.Cells worksheet protection status | Excel hidden sheet detection .NET
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet, checks both the visibility (hidden or very hidden) and protection status, collects the names of worksheets that satisfy both conditions, and outputs the list or a message if none are found.
-class Program
+namespace HiddenProtectedWorksheetDetector
 {
-    static void Main()
+    // Loads an Excel workbook with Aspose.Cells, iterates through each worksheet, determines if a sheet is hidden (IsVisible false) and protected (password‑protected or IsProtected), collects the names of such sheets, and outputs the list or a message when none are found.
+    class Program
     {
-        // Path to the input workbook
-        string filePath = "input.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-            return;
-        }
+            // Determine the workbook file path
+            string workbookPath = args.Length > 0 ? args[0] : string.Empty;
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook from the specified file
-            workbook = new Workbook(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // List to hold names of hidden and protected worksheets
-        List<string> hiddenProtectedSheets = new List<string>();
-
-        // Examine each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Determine if the sheet is hidden (Hidden or VeryHidden)
-            bool isHidden = !sheet.IsVisible;
-
-            // Determine if the sheet is protected
-            bool isProtected = sheet.IsProtected;
-
-            // If both conditions are true, add the sheet name to the list
-            if (isHidden && isProtected)
+            if (string.IsNullOrWhiteSpace(workbookPath))
             {
-                hiddenProtectedSheets.Add(sheet.Name);
+                Console.Write("Enter the full path to the Excel workbook: ");
+                workbookPath = Console.ReadLine()?.Trim();
             }
-        }
 
-        // Output the results
-        if (hiddenProtectedSheets.Count > 0)
-        {
-            Console.WriteLine("Hidden and protected worksheets found:");
-            foreach (string name in hiddenProtectedSheets)
+            if (string.IsNullOrWhiteSpace(workbookPath) || !File.Exists(workbookPath))
             {
-                Console.WriteLine("- " + name);
+                Console.WriteLine("Error: The specified file does not exist.");
+                return;
             }
-        }
-        else
-        {
-            Console.WriteLine("No hidden protected worksheets found.");
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // List to hold names of hidden & protected worksheets
+                List<string> hiddenProtectedSheets = new List<string>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // A worksheet is considered hidden when IsVisible is false
+                    bool isHidden = !sheet.IsVisible;
+
+                    // Protection information is accessed via the Protection property.
+                    // We consider a sheet protected if it is password‑protected.
+                    // The IsProtectedWithPassword property indicates this state.
+                    bool isPasswordProtected = sheet.Protection != null && sheet.Protection.IsProtectedWithPassword;
+
+                    // Some worksheets may be protected without a password.
+                    // Aspose.Cells also provides the IsProtected property (available in newer versions).
+                    // We'll attempt to use it via a safe check.
+                    bool isProtected = isPasswordProtected;
+                    try
+                    {
+                        // If the IsProtected property exists, include its value.
+                        // This uses reflection to avoid compile‑time errors on older SDK versions.
+                        var isProtectedProp = sheet.Protection.GetType().GetProperty("IsProtected");
+                        if (isProtectedProp != null)
+                        {
+                            object val = isProtectedProp.GetValue(sheet.Protection);
+                            if (val is bool b && b)
+                                isProtected = true;
+                        }
+                    }
+                    catch
+                    {
+                        // Ignore any reflection issues; we already have password‑protected status.
+                    }
+
+                    if (isHidden && isProtected)
+                    {
+                        hiddenProtectedSheets.Add(sheet.Name);
+                    }
+                }
+
+                // Output results
+                if (hiddenProtectedSheets.Count == 0)
+                {
+                    Console.WriteLine("No hidden protected worksheets were found in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine("Hidden protected worksheets detected:");
+                    foreach (string name in hiddenProtectedSheets)
+                    {
+                        Console.WriteLine($"- {name}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

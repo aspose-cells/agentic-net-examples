@@ -1,50 +1,82 @@
-// Title: C# unit test that validates Worksheet.FreezePanes freezes a specific number of rows using Aspose.Cells
-// Common Searches: how to write a NUnit test for Aspose.Cells FreezePanes row freezing | verify number of frozen rows after calling Worksheet.FreezePanes in C# | Aspose.Cells FreezePanes unit test example with reflection to check row count | C# test to ensure first 5 rows are frozen using Worksheet.FreezePanes | checking FreezePanesRowCount property in Aspose.Cells unit tests
-// Tags: Aspose.Cells FreezePanes row verification | C# NUnit worksheet freeze panes test | Worksheet FreezePanes row count validation | reflection FreezePanesRowCount property Aspose.Cells | unit testing Aspose.Cells worksheet freezing
-
 using System;
-using System.Reflection;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, applies Worksheet.FreezePanes to lock the first five rows, and then uses reflection to read the optional FreezePanesRowCount property. A C# unit test asserts that the frozen row count equals the expected value, providing clear pass/fail output.
-public class FreezePanesExample
+namespace FreezePanesUnitTest
 {
-    public static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var worksheet = workbook.Worksheets[0];
-
-            // Freeze the first 5 rows (row index is 5, column index is 0)
-            // Overload requires row, column, totalRows, totalColumns
-            worksheet.FreezePanes(5, 0, 0, 0);
-
-            // Try to obtain the frozen rows count via reflection (property may differ across versions)
-            int frozenRows = 0;
-            PropertyInfo prop = typeof(Worksheet).GetProperty("FreezePanesRowCount");
-            if (prop != null)
+            try
             {
-                frozenRows = (int)prop.GetValue(worksheet);
+                FreezePanesTests.TestFreezeRows();
+                Console.WriteLine("All FreezePanes tests passed.");
             }
-
-            if (prop != null && frozenRows == 5)
+            catch (Exception ex)
             {
-                Console.WriteLine("Success: The number of frozen rows is 5.");
-            }
-            else if (prop == null)
-            {
-                Console.WriteLine("FreezePanes applied. Unable to verify row count (property not available).");
-            }
-            else
-            {
-                Console.WriteLine($"Failure: Expected 5 frozen rows, but got {frozenRows}.");
+                Console.WriteLine($"Test failed: {ex.Message}");
+                Environment.Exit(1);
             }
         }
-        catch (Exception ex)
+    }
+
+    public static class FreezePanesTests
+    {
+        /// <summary>
+        /// Verifies that FreezePanes correctly freezes the specified number of rows.
+        /// </summary>
+        public static void TestFreezeRows()
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Arrange: create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define freeze parameters
+                // To freeze the first 4 rows and no columns:
+                // - The split occurs at row index 4 (zero‑based, i.e., the 5th row)
+                // - Column index is 0 because no column split is required
+                int freezeRowIndex = 4;          // zero‑based row index where the split occurs
+                int freezeColumnIndex = 0;       // zero‑based column index (no column split)
+                int expectedFrozenRows = 4;      // number of rows that should be frozen
+                int expectedFrozenColumns = 0;   // number of columns that should be frozen
+
+                // Act: apply FreezePanes
+                worksheet.FreezePanes(freezeRowIndex, freezeColumnIndex, expectedFrozenRows, expectedFrozenColumns);
+
+                // Retrieve the freeze information
+                bool hasFreeze = worksheet.GetFreezedPanes(
+                    out int actualRow,
+                    out int actualColumn,
+                    out int actualFrozenRows,
+                    out int actualFrozenColumns);
+
+                // Assert: the worksheet must report a frozen pane
+                if (!hasFreeze)
+                    throw new InvalidOperationException("Worksheet reports no frozen panes after FreezePanes call.");
+
+                // Verify that the returned values match the expectations
+                if (actualRow != freezeRowIndex)
+                    throw new InvalidOperationException($"Expected freeze row index {freezeRowIndex}, but got {actualRow}.");
+
+                if (actualColumn != freezeColumnIndex)
+                    throw new InvalidOperationException($"Expected freeze column index {freezeColumnIndex}, but got {actualColumn}.");
+
+                if (actualFrozenRows != expectedFrozenRows)
+                    throw new InvalidOperationException($"Expected frozen rows {expectedFrozenRows}, but got {actualFrozenRows}.");
+
+                if (actualFrozenColumns != expectedFrozenColumns)
+                    throw new InvalidOperationException($"Expected frozen columns {expectedFrozenColumns}, but got {actualFrozenColumns}.");
+
+                // Optional: save the workbook for manual inspection
+                workbook.Save("FreezePanesTest.xlsx", SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                // Wrap any exception to provide context for the caller
+                throw new Exception($"TestFreezeRows encountered an error: {ex.Message}", ex);
+            }
         }
     }
 }

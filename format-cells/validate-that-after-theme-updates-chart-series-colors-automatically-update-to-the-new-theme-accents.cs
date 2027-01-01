@@ -1,67 +1,138 @@
-// Title: Check that Excel chart series colors automatically follow a new theme using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to test if chart series colors update after changing workbook theme | verify Excel chart series color changes with new theme using Aspose.Cells .NET API | programmatically validate chart theme accent propagation in a generated XLSX file | C# example to compare chart series foreground colors before and after theme modification | automated test for Aspose.Cells chart color update when applying a different theme
-// Tags: chart series color update Aspose.Cells | Excel workbook theme accent propagation C# | validate chart theme colors programmatically | Aspose.Cells chart series foreground color API | automated testing of Excel chart theme changes | C# workbook theme change impact on chart colors
+// Title: C# example to validate automatic chart series color update after changing workbook theme accents with Aspose.Cells
+// Common Searches: how to check if chart series colors are refreshed after changing workbook theme accents with Aspose.Cells in C# | C# Aspose.Cells example to capture and compare chart series foreground colors before and after SetThemeColor | verify automatic Excel chart color update when workbook theme is modified using Aspose.Cells | retrieve chart series color values in Aspose.Cells .NET and validate theme change effect | sample code for testing chart series color synchronization with workbook theme in Aspose.Cells
+// Tags: Aspose.Cells SetThemeColor chart series color refresh | capture chart series foreground color C# Aspose.Cells | validate workbook theme impact on Excel chart colors | column chart default theme accent handling Aspose.Cells | compare chart series colors pre and post theme update
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, adds a column chart with sample data, sets the series color to red, changes it to blue to simulate a theme change, compares the ARGB values before and after, prints the validation result, and saves the file as ThemeChartColorValidation.xlsx.
-class ThemeChartColorValidation
+namespace ThemeUpdateChartValidation
 {
-    static void Main()
+    // The program creates a workbook with sample data, adds a column chart that uses the default theme colors, records each series' foreground color, changes the workbook's theme accent colors via SetThemeColor, records the colors again, compares the before and after values, and reports whether the chart series colors were automatically updated to reflect the new theme accents.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data source for the chart series
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Manually set the series color to simulate a theme change
-            chart.NSeries[0].Area.ForegroundColor = Color.Red;
-            Color beforeColor = chart.NSeries[0].Area.ForegroundColor;
-            Console.WriteLine($"Color before simulated theme change: #{beforeColor.ToArgb():X8}");
-
-            // Change the series color to a different one (simulating a new theme)
-            chart.NSeries[0].Area.ForegroundColor = Color.Blue;
-            Color afterColor = chart.NSeries[0].Area.ForegroundColor;
-            Console.WriteLine($"Color after simulated theme change:  #{afterColor.ToArgb():X8}");
-
-            // Validate that the colors are different
-            if (beforeColor.ToArgb() != afterColor.ToArgb())
+            try
             {
-                Console.WriteLine("Validation passed: Series color updated with the simulated theme.");
-            }
-            else
-            {
-                Console.WriteLine("Validation failed: Series color did not change after simulated theme update.");
-            }
+                // Paths for the generated files (adjust as needed)
+                const string beforeThemePath = "Chart_BeforeThemeUpdate.xlsx";
+                const string afterThemePath = "Chart_AfterThemeUpdate.xlsx";
 
-            // Save the workbook (optional)
-            workbook.Save("ThemeChartColorValidation.xlsx");
+                // 1. Create a new workbook and populate sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Series1");
+                cells["C1"].PutValue("Series2");
+                cells["D1"].PutValue("Series3");
+
+                // Categories
+                cells["A2"].PutValue("Jan");
+                cells["A3"].PutValue("Feb");
+                cells["A4"].PutValue("Mar");
+
+                // Series data
+                cells["B2"].PutValue(10);
+                cells["B3"].PutValue(20);
+                cells["B4"].PutValue(30);
+
+                cells["C2"].PutValue(15);
+                cells["C3"].PutValue(25);
+                cells["C4"].PutValue(35);
+
+                cells["D2"].PutValue(12);
+                cells["D3"].PutValue(22);
+                cells["D4"].PutValue(32);
+
+                // 2. Add a column chart that uses the default theme colors (no explicit color set)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the series (B2:D4) and categories (A2:A4)
+                chart.NSeries.Add("B2:D4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Ensure the series use a solid fill pattern (required to read the actual color)
+                foreach (Series ser in chart.NSeries)
+                {
+                    ser.Area.FillFormat.Pattern = FillPattern.Solid;
+                }
+
+                // 3. Capture the initial colors of each series (these are derived from the current theme)
+                List<Color> colorsBeforeTheme = new List<Color>();
+                foreach (Series ser in chart.NSeries)
+                {
+                    colorsBeforeTheme.Add(ser.Area.ForegroundColor);
+                }
+
+                // Save the workbook before changing the theme (optional, for visual inspection)
+                workbook.Save(beforeThemePath);
+                Console.WriteLine($"Workbook saved before theme change: {beforeThemePath}");
+
+                // 4. Update the theme accent colors
+                workbook.SetThemeColor(ThemeColorType.Accent1, Color.Red);
+                workbook.SetThemeColor(ThemeColorType.Accent2, Color.Green);
+                workbook.SetThemeColor(ThemeColorType.Accent3, Color.Blue);
+                workbook.SetThemeColor(ThemeColorType.Accent4, Color.Orange);
+                workbook.SetThemeColor(ThemeColorType.Accent5, Color.Purple);
+                workbook.SetThemeColor(ThemeColorType.Accent6, Color.Brown);
+
+                // 5. Capture the colors after the theme update
+                List<Color> colorsAfterTheme = new List<Color>();
+                foreach (Series ser in chart.NSeries)
+                {
+                    colorsAfterTheme.Add(ser.Area.ForegroundColor);
+                }
+
+                // Save the workbook after the theme change
+                workbook.Save(afterThemePath);
+                Console.WriteLine($"Workbook saved after theme change: {afterThemePath}");
+
+                // 6. Validate that the series colors have been updated automatically
+                bool anyChange = false;
+                for (int i = 0; i < colorsBeforeTheme.Count; i++)
+                {
+                    Color before = colorsBeforeTheme[i];
+                    Color after = colorsAfterTheme[i];
+
+                    Console.WriteLine($"Series {i + 1}: Before = {ColorToString(before)}, After = {ColorToString(after)}");
+
+                    if (!before.Equals(after))
+                    {
+                        anyChange = true;
+                    }
+                }
+
+                if (anyChange)
+                {
+                    Console.WriteLine("Validation PASSED: Chart series colors automatically updated to the new theme accents.");
+                }
+                else
+                {
+                    Console.WriteLine("Validation FAILED: Chart series colors did NOT change after theme update.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static string ColorToString(Color color)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // If the color is empty (no explicit color), indicate it
+            if (color.IsEmpty)
+                return "Empty";
+
+            return $"ARGB({color.A},{color.R},{color.G},{color.B})";
         }
     }
 }

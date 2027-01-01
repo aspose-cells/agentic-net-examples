@@ -1,59 +1,87 @@
-// Title: Use WorkbookDesigner to bind an IEnumerable<Product> collection to smart markers in an Aspose.Cells workbook (C#)
-// Common Searches: C# Aspose.Cells WorkbookDesigner bind IEnumerable collection to smart markers | How to populate smart markers from a List of objects using Aspose.Cells | Set data source for smart markers with IEnumerable<Product> in Aspose.Cells .NET | Aspose.Cells example: fill smart markers from a collection across worksheets | Populate Excel smart markers using WorkbookDesigner and IEnumerable in C#
-// Tags: WorkbookDesigner set data source IEnumerable | Aspose.Cells smart markers collection binding | populate smart markers from List<Product> | C# Excel smart markers using Aspose.Cells | multiple worksheets smart marker population
+// Title: How to bind an IEnumerable collection to WorkbookDesigner for smart marker expansion across multiple worksheets in C# (Aspose.Cells)
+// Common Searches: Aspose.Cells bind List<T> to WorkbookDesigner smart markers in C# | populate smart markers on several sheets using IEnumerable with WorkbookDesigner | C# example of SetDataSource for IEnumerable in Aspose.Cells smart markers | expand smart markers from a collection across multiple worksheets Aspose.Cells | using WorkbookDesigner to process smart markers from a List<Employee>
+// Tags: WorkbookDesigner SetDataSource IEnumerable | Aspose.Cells smart markers across worksheets | C# List<Employee> data source for smart markers | smart marker expansion with Aspose.Cells | process smart markers workbook designer
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace SmartMarkerDemo
+namespace WorkbookDesignerIEnumerableDemo
 {
-    // Sample data class
-    // The example creates a new workbook, adds smart marker placeholders, prepares an IEnumerable<Product> list, configures WorkbookDesigner with the collection name matching the smart marker prefix, processes the workbook to replace the markers with actual data, and saves the populated Excel file.
-    public class Product
+    // Simple POCO class representing a data record
+    // The example creates a List<Employee>, adds smart marker placeholders to two worksheets, configures a WorkbookDesigner, binds the IEnumerable collection to the variable name "Employees" via SetDataSource, processes the smart markers to expand the data on both sheets, and saves the workbook as an XLSX file.
+    public class Employee
     {
         public string Name { get; set; }
-        public double Price { get; set; }
-        public int Quantity { get; set; }
+        public int Age { get; set; }
+        public string Department { get; set; }
+
+        public Employee(string name, int age, string department)
+        {
+            Name = name;
+            Age = age;
+            Department = department;
+        }
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // 1. Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
-
-            // 2. Add smart markers to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Products";
-
-            // Header row
-            sheet.Cells["A1"].PutValue("Product Name");
-            sheet.Cells["B1"].PutValue("Price");
-            sheet.Cells["C1"].PutValue("Quantity");
-
-            // Smart marker rows (the = indicates a smart marker)
-            sheet.Cells["A2"].PutValue("&=Products.Name");
-            sheet.Cells["B2"].PutValue("&=Products.Price");
-            sheet.Cells["C2"].PutValue("&=Products.Quantity");
-
-            // 3. Prepare an IEnumerable collection as data source
-            IEnumerable<Product> products = new List<Product>
+            try
             {
-                new Product { Name = "Apple",  Price = 0.5, Quantity = 120 },
-                new Product { Name = "Banana", Price = 0.3, Quantity = 200 },
-                new Product { Name = "Orange", Price = 0.7, Quantity = 150 }
-            };
+                // 1. Prepare the IEnumerable data source
+                List<Employee> employees = new List<Employee>
+                {
+                    new Employee("Alice Johnson", 30, "Finance"),
+                    new Employee("Bob Smith", 45, "Engineering"),
+                    new Employee("Carol White", 28, "Marketing"),
+                    new Employee("David Brown", 35, "Human Resources")
+                };
 
-            // 4. Configure WorkbookDesigner to use the collection (feature rule: chart-values not applicable, so free‑form)
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            // The collection name "Products" must match the smart marker prefix
-            designer.SetDataSource("Products", products);
-            designer.Process(); // Populate smart markers with data
+                // 2. Create a new workbook and add smart markers
+                Workbook workbook = new Workbook();
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Employees";
 
-            // 5. Save the populated workbook (lifecycle rule: save)
-            workbook.Save("SmartMarkers_Output.xlsx");
+                // Header row
+                sheet1.Cells["A1"].PutValue("Name");
+                sheet1.Cells["B1"].PutValue("Age");
+                sheet1.Cells["C1"].PutValue("Department");
+
+                // Smart marker row – these will be expanded for each item in the collection
+                sheet1.Cells["A2"].PutValue("&Employees.Name");
+                sheet1.Cells["B2"].PutValue("&Employees.Age");
+                sheet1.Cells["C2"].PutValue("&Employees.Department");
+
+                // Add a second worksheet that also uses the same data source
+                Worksheet sheet2 = workbook.Worksheets.Add("Summary");
+                sheet2.Cells["A1"].PutValue("Employee List");
+                sheet2.Cells["A2"].PutValue("&Employees.Name");
+                sheet2.Cells["B2"].PutValue("&Employees.Department");
+
+                // 3. Configure WorkbookDesigner
+                WorkbookDesigner designer = new WorkbookDesigner
+                {
+                    Workbook = workbook
+                };
+
+                // Bind the IEnumerable collection to a variable name "Employees"
+                designer.SetDataSource("Employees", employees);
+
+                // 4. Process smart markers across all worksheets
+                designer.Process();
+
+                // 5. Save the result
+                string outputPath = "EmployeesSmartMarkers.xlsx";
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

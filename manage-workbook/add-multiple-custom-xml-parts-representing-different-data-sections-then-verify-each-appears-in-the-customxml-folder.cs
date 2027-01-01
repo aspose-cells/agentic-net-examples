@@ -1,103 +1,77 @@
-// Title: Add multiple custom XML parts to an Excel workbook and verify their presence in the customXml folder with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add multiple custom XML parts to an XLSX workbook | How to check customXml folder contents after saving a workbook with Aspose.Cells | Set custom XML part ID and verify its presence in the zip package using Aspose.Cells .NET | Enumerate customXml entries in an Excel file created by Aspose.Cells | Validate that custom XML sections are stored as customXml/{ID}.xml in a saved workbook
-// Tags: add custom xml parts Aspose.Cells C# | customXml folder verification Aspose.Cells | custom xml part ID assignment .NET | inspect xlsx zip archive C# | multiple custom xml sections workbook
+// Title: Create multiple custom XML parts in an Excel workbook and confirm their entries in the customXml folder using Aspose.Cells for .NET (C#)
+// Common Searches: how to insert several custom XML parts into an Excel file with Aspose.Cells C# | verify that customXml parts are saved in the .xlsx package using Aspose.Cells | Aspose.Cells C# add custom XML part without schema and check zip entry | list custom XML part IDs and locate them in the customXml folder after saving workbook | read customXml folder contents from a saved workbook using ZipArchive in C#
+// Tags: add multiple custom XML parts Aspose.Cells | customXml folder entry verification .xlsx | custom XML part ID retrieval Aspose.Cells | save workbook with custom XML parts C# | inspect Excel package zip archive Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
-using System.Linq;
 using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Markup;
 
-namespace CustomXmlPartsDemo
+namespace AsposeCellsCustomXmlDemo
 {
-    // The example creates a new workbook, adds three custom XML parts with distinct IDs, saves the file as XLSX, opens the package as a zip archive, lists entries under the customXml folder, and confirms each part is stored as customXml/{ID}.xml.
+    // The example creates a new Workbook, adds three distinct XML strings as custom XML parts (without schemas), saves the file as an .xlsx, and then opens the saved package with ZipArchive to verify that each part appears as an entry under the customXml folder using the generated part IDs.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
+                // Path for the output workbook
+                string outputPath = "CustomXmlDemo.xlsx";
+
                 // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Add some sample data (optional)
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Sample");
-                ws.Cells["B1"].PutValue(123);
+                // (Optional) Add some data to the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Sample");
+                sheet.Cells["B1"].PutValue(123);
 
-                // Define XML strings for different sections
+                // Prepare XML strings representing different data sections
                 string xmlSection1 = @"<Section1><Item>Value1</Item></Section1>";
                 string xmlSection2 = @"<Section2><Item>Value2</Item></Section2>";
                 string xmlSection3 = @"<Section3><Item>Value3</Item></Section3>";
 
-                // Add custom XML parts to the workbook (schemaData is optional, pass null)
-                int index1 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection1), null);
-                CustomXmlPart part1 = workbook.CustomXmlParts[index1];
-                part1.ID = "section1";
+                // Add the XML strings as custom XML parts (data as byte[], no schema)
+                int idx1 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection1), null);
+                CustomXmlPart part1 = workbook.CustomXmlParts[idx1];
 
-                int index2 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection2), null);
-                CustomXmlPart part2 = workbook.CustomXmlParts[index2];
-                part2.ID = "section2";
+                int idx2 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection2), null);
+                CustomXmlPart part2 = workbook.CustomXmlParts[idx2];
 
-                int index3 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection3), null);
-                CustomXmlPart part3 = workbook.CustomXmlParts[index3];
-                part3.ID = "section3";
+                int idx3 = workbook.CustomXmlParts.Add(Encoding.UTF8.GetBytes(xmlSection3), null);
+                CustomXmlPart part3 = workbook.CustomXmlParts[idx3];
 
-                // Save workbook to a memory stream in XLSX format
-                using (MemoryStream ms = new MemoryStream())
+                // Keep track of the expected entry names inside the .xlsx package
+                List<string> expectedEntries = new List<string>
                 {
-                    workbook.Save(ms, SaveFormat.Xlsx);
-                    ms.Position = 0;
+                    $"customXml/{part1.ID}.xml",
+                    $"customXml/{part2.ID}.xml",
+                    $"customXml/{part3.ID}.xml"
+                };
 
-                    // Open the XLSX package as a zip archive
-                    using (ZipArchive zip = new ZipArchive(ms, ZipArchiveMode.Read, true))
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+
+                // Verify that each custom XML part appears in the customXml folder of the package
+                Console.WriteLine("\nVerifying custom XML parts inside the package:");
+                using (ZipArchive zip = ZipFile.OpenRead(outputPath))
+                {
+                    foreach (string entryPath in expectedEntries)
                     {
-                        // Locate all entries under the customXml folder
-                        var customXmlEntries = zip.Entries
-                            .Where(e => e.FullName.StartsWith("customXml/", StringComparison.OrdinalIgnoreCase)
-                                        && e.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
-                            .ToList();
-
-                        Console.WriteLine($"Custom XML parts found in the package: {customXmlEntries.Count}");
-                        foreach (var entry in customXmlEntries)
-                        {
-                            Console.WriteLine($" - {entry.FullName}");
-                        }
-
-                        // Verify that each added part is present
-                        bool allPresent = true;
-                        foreach (var part in new[] { part1, part2, part3 })
-                        {
-                            // Expected entry name is customXml/{ID}.xml
-                            string expectedName = $"customXml/{part.ID}.xml";
-                            bool exists = customXmlEntries.Any(e => e.FullName.Equals(expectedName, StringComparison.OrdinalIgnoreCase));
-                            Console.WriteLine($"Verification for part ID '{part.ID}': {(exists ? "Found" : "Missing")}");
-                            if (!exists) allPresent = false;
-                        }
-
-                        Console.WriteLine(allPresent
-                            ? "All custom XML parts are correctly stored."
-                            : "One or more custom XML parts are missing.");
-                    }
-
-                    // Save the workbook to disk for manual inspection (optional)
-                    string outPath = "CustomXmlDemo.xlsx";
-                    try
-                    {
-                        File.WriteAllBytes(outPath, ms.ToArray());
-                        Console.WriteLine($"Workbook saved to '{outPath}'.");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                        ZipArchiveEntry entry = zip.GetEntry(entryPath);
+                        bool exists = entry != null;
+                        Console.WriteLine($"{entryPath} : {(exists ? "Found" : "Missing")}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

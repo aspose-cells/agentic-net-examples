@@ -1,18 +1,67 @@
-// Title: Hide an Excel table header row while keeping data rows visible using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide first row of an Excel table | How to hide Excel table header with Aspose.Cells without removing data rows | Aspose.Cells HideRow method to hide header row in a .xlsx file | Programmatically hide Excel header row while preserving row data using Aspose.Cells | Hide table header row in Excel workbook with Aspose.Cells C# code
-// Tags: Aspose.Cells hide table header row | HideRow API C# Aspose.Cells | Excel worksheet row visibility Aspose.Cells | Preserve data rows while hiding header Aspose.Cells | Modify row visibility in .xlsx using Aspose.Cells
+using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables; // Required for ListObject
 
-// Create a new workbook instance (or load an existing one)
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+namespace HideTableHeaderExample
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-// Load the source workbook that contains the table
-workbook = new Aspose.Cells.Workbook("input.xlsx");
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+                return;
+            }
 
-// Access the first worksheet (adjust index if needed)
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-// Hide the header row (row index 0). Data rows remain visible.
-sheet.Cells.HideRow(0);
+                // Assume the first worksheet contains the table
+                Worksheet worksheet = workbook.Worksheets[0];
 
-// Save the modified workbook
-workbook.Save("output.xlsx");
+                // Ensure the worksheet has at least one table (ListObject)
+                if (worksheet.ListObjects.Count == 0)
+                {
+                    Console.WriteLine("Error: No tables (ListObjects) found in the worksheet.");
+                    return;
+                }
+
+                // Get the first table
+                ListObject table = worksheet.ListObjects[0];
+
+                // Hide the table header row while keeping data rows visible
+                table.ShowHeaderRow = false;
+
+                // Optional: hide the physical row that contains the header
+                // int headerRowIndex = table.StartRow;
+                // worksheet.Rows[headerRowIndex].IsHidden = true;
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Successfully hid the table header row. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+    }
+}

@@ -1,87 +1,92 @@
-// Title: C# code to delete the 'Temp' VBA module from all .xlsx workbooks in a folder using Aspose.Cells
-// Common Searches: C# Aspose.Cells remove VBA module named Temp from multiple Excel files | batch delete specific VBA module in .xlsx workbooks with Aspose.Cells .NET | how to programmatically strip Temp VBA module from Excel workbooks using Aspose.Cells | iterate over a folder of .xlsx files and remove a VBA module with Aspose.Cells C# | skip password‑protected Excel files while removing VBA modules using Aspose.Cells
-// Tags: Aspose.Cells delete VBA module Temp | batch VBA project cleanup .xlsx | C# overwrite workbook after VBA modification | skip password protected Excel files Aspose.Cells | iterate Excel files folder Aspose.Cells
+// Title: Delete the 'Temp' VBA module from a batch of Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# code to remove a specific VBA module from all .xlsm files with Aspose.Cells | how to batch delete a VBA module named Temp in Excel workbooks using Aspose.Cells .NET | Aspose.Cells remove VBA module programmatically from multiple workbooks | automate removal of unwanted VBA modules from macro‑enabled Excel files in C#
+// Tags: Aspose.Cells remove VBA module from macro‑enabled Excel files | C# batch processing of .xlsm workbooks with VBA cleanup | programmatic deletion of specific VBA modules using Aspose.Cells API | iterate and remove VBA modules safely in Aspose.Cells | preserve original workbook format after VBA module removal
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample enumerates every .xlsx file in a specified directory, loads each workbook with Aspose.Cells, checks for a VBA project, removes any module whose name matches "Temp", and saves the workbook back to the original file. It includes error handling for password‑protected files and other exceptions, ensuring batch processing of workbooks without manual intervention.
-class Program
+namespace RemoveTempVbaModules
 {
-    static void Main()
+    // The C# utility scans an Input folder for Excel workbooks (.xlsx, .xls, .xlsm, .xlsb), loads each file with Aspose.Cells, checks for a VBA project, iterates the modules in reverse order, deletes any module named 'Temp' (case‑insensitive), and saves the updated workbook to an Output folder while preserving the original file format and logging progress.
+    class Program
     {
-        // Path to the folder containing the workbooks
-        string folderPath = @"C:\Workbooks";
-
-        // Verify that the folder exists
-        if (!Directory.Exists(folderPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
+            // Define the folder that contains the workbooks.
+            // You can change this path as needed or pass it via command‑line arguments.
+            string inputFolder = Path.Combine(Directory.GetCurrentDirectory(), "Input");
+            string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "Output");
 
-        // Retrieve all Excel files in the folder (adjust pattern if needed)
-        string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-        foreach (string filePath in workbookFiles)
-        {
-            // Ensure the file still exists (safety check)
-            if (!File.Exists(filePath))
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"File not found, skipping: {filePath}");
-                continue;
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
             }
 
-            try
+            // Ensure the output folder exists.
+            Directory.CreateDirectory(outputFolder);
+
+            // Process all Excel files (including macro‑enabled files) in the input folder.
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in excelFiles)
             {
-                // Load the workbook (no password supplied; if required an exception will be thrown)
-                Workbook workbook = new Workbook(filePath);
-
-                // Process VBA modules only if a VBA project exists
-                if (workbook.VbaProject != null && workbook.VbaProject.Modules != null && workbook.VbaProject.Modules.Count > 0)
+                // Filter by known Excel extensions.
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm" && ext != ".xlsb")
                 {
-                    // Collect indices of modules named "Temp"
-                    List<int> indicesToRemove = new List<int>();
+                    continue;
+                }
 
-                    for (int i = 0; i < workbook.VbaProject.Modules.Count; i++)
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(filePath);
+
+                    // If the workbook contains VBA project, attempt to remove the "Temp" module.
+                    if (workbook.HasMacro && workbook.VbaProject != null && workbook.VbaProject.Modules != null)
                     {
-                        var module = workbook.VbaProject.Modules[i];
-                        if (string.Equals(module.Name, "Temp", StringComparison.OrdinalIgnoreCase))
+                        var modules = workbook.VbaProject.Modules;
+                        bool removedAny = false;
+
+                        // Iterate backwards so removal does not affect the index of remaining items.
+                        for (int i = modules.Count - 1; i >= 0; i--)
                         {
-                            indicesToRemove.Add(i);
+                            var module = modules[i];
+                            if (string.Equals(module.Name, "Temp", StringComparison.OrdinalIgnoreCase))
+                            {
+                                modules.RemoveAt(i);
+                                removedAny = true;
+                                Console.WriteLine($"  Removed VBA module named 'Temp' (index {i}).");
+                            }
+                        }
+
+                        if (!removedAny)
+                        {
+                            Console.WriteLine("  No VBA module named 'Temp' found.");
                         }
                     }
-
-                    // Remove modules in reverse order to avoid index shifting
-                    for (int i = indicesToRemove.Count - 1; i >= 0; i--)
+                    else
                     {
-                        workbook.VbaProject.Modules.RemoveAt(indicesToRemove[i]);
+                        Console.WriteLine("  Workbook does not contain a VBA project.");
                     }
-                }
 
-                // Save the modified workbook (overwrites the original file)
-                workbook.Save(filePath);
-                Console.WriteLine($"Processed: {filePath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files or other CellsException cases
-                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine($"Password required, skipping file: {filePath}");
+                    // Determine output path – keep the same file name in the Output folder.
+                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+
+                    // Save the workbook. Preserve the original format.
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"  Saved modified workbook to: {outputPath}");
                 }
-                else
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"CellsException processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"  Error processing file '{filePath}': {ex.Message}");
                 }
             }
-            catch (Exception ex)
-            {
-                // Log any other errors and continue processing remaining files
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("Processing completed.");
         }
     }
 }

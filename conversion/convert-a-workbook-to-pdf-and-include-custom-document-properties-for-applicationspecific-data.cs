@@ -1,64 +1,64 @@
-// Title: Convert an Excel workbook to PDF and embed custom document properties with Aspose.Cells for .NET (C#)
-// Common Searches: how to add custom document properties to an Excel file before converting to PDF using Aspose.Cells C# | Aspose.Cells export workbook to PDF with custom metadata example | C# save .xlsx as PDF and include custom properties via Aspose.Cells | set custom document properties in Aspose.Cells workbook then convert to PDF | Aspose.Cells PDF conversion with custom metadata in .NET
-// Tags: Aspose.Cells workbook custom metadata addition | PDF export of Excel with Aspose.Cells C# | using SaveFormat.Pdf in Aspose.Cells | pre-conversion file existence check | ensure output folder before saving PDF
+// Title: Convert an Excel workbook to PDF/A‑1b and embed custom document properties with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add custom document properties and save workbook as PDF/A-1b | How to export Excel custom properties to PDF using PdfSaveOptions in .NET | Aspose.Cells PDF/A conversion with one page per worksheet and metadata | Embedding application-specific metadata into PDF generated from .xlsx with Aspose.Cells | Set PdfSaveOptions.CustomPropertiesExport to Standard in C# example
+// Tags: Aspose.Cells PDF/A conversion with custom document properties | PdfSaveOptions CustomPropertiesExport Standard C# | OnePagePerSheet PDF export from Excel workbook | Embedding application metadata into PDF using Aspose.Cells | C# workbook.Save to PDF with custom properties
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace MyApp
+namespace WorkbookToPdfWithCustomProperties
 {
-    // The sample loads an XLSX workbook, adds custom document properties (ProjectId and Version), verifies the input file and creates the output directory if needed, then saves the workbook as a PDF using Aspose.Cells' SaveFormat.Pdf, with handling for password‑protected files and general errors.
+    // The example loads an .xlsx file, adds custom document properties (AppId, GeneratedBy, ExportDate), configures PdfSaveOptions to export those properties, enforce PDF/A‑1b compliance, and generate one PDF page per worksheet, then saves the workbook as a PDF with the metadata embedded.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            // Paths to the input workbook and the output PDF.
+            string inputWorkbookPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // Verify that the input file exists.
+                if (!File.Exists(inputWorkbookPath))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    Console.Error.WriteLine($"Input file not found: {inputWorkbookPath}");
                     return;
                 }
 
-                // Load the workbook (no password supplied)
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputWorkbookPath);
 
-                // Add custom document properties
-                workbook.CustomDocumentProperties.Add("ProjectId", "PRJ-2023-001");
-                workbook.CustomDocumentProperties.Add("Version", 3);
+                // Add custom document properties (application‑specific data).
+                workbook.CustomDocumentProperties.Add("AppId", "MyApp-2024");
+                workbook.CustomDocumentProperties.Add("GeneratedBy", Environment.UserName);
+                workbook.CustomDocumentProperties.Add("ExportDate", DateTime.UtcNow);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Configure PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
+                    // Export custom document properties to the PDF (standard export).
+                    CustomPropertiesExport = PdfCustomPropertiesExport.Standard,
 
-                // Save the workbook as PDF
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files or other Cells-specific errors
-                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine("The workbook is password protected. Provide a valid password to load it.");
-                }
-                else
-                {
-                    Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-                }
+                    // Create a PDF/A‑1b compliant file.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // One page per worksheet.
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputWorkbookPath}\" successfully converted to PDF \"{outputPdfPath}\".");
+                Console.WriteLine("Custom document properties were embedded in the PDF.");
             }
             catch (Exception ex)
             {
-                // General error handling
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

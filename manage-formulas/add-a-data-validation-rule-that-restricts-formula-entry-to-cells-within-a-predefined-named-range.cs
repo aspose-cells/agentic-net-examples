@@ -1,114 +1,76 @@
-// Title: Add a custom data validation that limits formulas to a predefined named range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create data validation that only allows a specific named range formula | restrict user‑entered formulas to a predefined named range with Aspose.Cells .NET | set custom validation using FORMULATEXT in an Aspose.Cells workbook | apply validation to cells C1:C5 to enforce the =AllowedRange formula in Aspose.Cells | define a global named range and use it in a validation rule with Aspose.Cells
-// Tags: Aspose.Cells custom validation using FORMULATEXT | named range enforcement in Excel via Aspose.Cells | validation rule for specific formula Aspose.Cells .NET | cell area validation C1:C5 Aspose.Cells | input and error message configuration Aspose.Cells validation
+// Title: Create a custom data validation in Aspose.Cells for .NET that restricts formulas to a predefined named range
+// Common Searches: Aspose.Cells C# custom validation to allow only formulas referencing a named range | How to enforce formula references within a named range using Aspose.Cells for .NET | C# Aspose.Cells set data validation rule that checks FORMULATEXT against a defined name | Validate that entered formulas point to cells in a specific named range with Aspose.Cells | Aspose.Cells example restrict formula entry to B1:B5 named range
+// Tags: named range based custom validation Aspose.Cells | FORMULATEXT based formula check C# | cell area data validation Aspose.Cells | validation.SetFormula1 custom formula .NET | limit formula entry to specific range Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
 namespace DataValidationWithNamedRange
 {
-    // The example creates a new workbook, defines a global named range "AllowedRange" (B1:B5), and adds a custom data validation to cells C1:C5 that permits only the exact formula "=AllowedRange" by leveraging the FORMULATEXT function. It also configures user‑friendly input and error messages before saving the workbook as an XLSX file.
+    // The example creates a workbook, defines a named range (B1:B5), and applies a custom validation to cells C1:C5 that uses a FORMULATEXT‑based formula to ensure any entered formula references only cells inside the named range, then saves the file as an XLSX document.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output workbook
-            string outputPath = "DataValidationNamedRangeDemo.xlsx";
+            // Path where the resulting workbook will be saved
+            const string outputPath = "DataValidation_NamedRange.xlsx";
 
             try
             {
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
 
-                // ------------------------------------------------------------
-                // 1. Define a named range "AllowedRange" that contains cells B1:B5
-                // ------------------------------------------------------------
-                // Fill some sample data in the allowed range
+                // 2. Populate sample data in the range that will become the named range (B1:B5)
                 for (int i = 0; i < 5; i++)
                 {
                     sheet.Cells[i, 1].PutValue($"Item{i + 1}");
                 }
 
-                // Create the named range (B1:B5)
-                int firstRow = 0;      // zero‑based index
-                int firstColumn = 1;   // column B
-                int totalRows = 5;
-                int totalColumns = 1;
-                CellArea rangeArea = CellArea.CreateCellArea(
-                    firstRow,
-                    firstColumn,
-                    firstRow + totalRows - 1,
-                    firstColumn + totalColumns - 1);
+                // 3. Define a named range called "MyRange" that refers to B1:B5
+                //    Add the name first, then set its RefersTo property.
+                int nameIndex = workbook.Worksheets.Names.Add("MyRange");
+                Name myRange = workbook.Worksheets.Names[nameIndex];
+                myRange.RefersTo = $"='{sheet.Name}'!$B$1:$B$5";
 
-                // Convert CellArea to address string (e.g., "B1:B5")
-                string rangeAddress = rangeArea.ToString();
+                // 4. Define the area where we want to apply the validation (C1:C5)
+                CellArea validationArea = CellArea.CreateCellArea(0, 2, 4, 2); // rows 0‑4, column 2 (C)
 
-                // Add the named range to the workbook's global Names collection
-                // (Names are accessed via the Worksheets collection)
-                int nameIndex = workbook.Worksheets.Names.Add("AllowedRange");
-                Name allowedName = workbook.Worksheets.Names[nameIndex];
-                allowedName.RefersTo = rangeAddress;
-
-                // ------------------------------------------------------------
-                // 2. Add a custom data validation rule that restricts formula entry
-                //    to the exact formula "=AllowedRange"
-                // ------------------------------------------------------------
-                // Target cells where the validation will be applied (C1:C5)
-                int targetFirstRow = 0;
-                int targetFirstColumn = 2; // column C
-                int targetLastRow = 4;
-                int targetLastColumn = 2;
-
-                CellArea validationArea = CellArea.CreateCellArea(
-                    targetFirstRow,
-                    targetFirstColumn,
-                    targetLastRow,
-                    targetLastColumn);
-
-                // Add a new validation to the worksheet
+                // 5. Add a new validation to the worksheet
                 ValidationCollection validations = sheet.Validations;
                 int validationIndex = validations.Add(validationArea);
                 Validation validation = validations[validationIndex];
 
-                // Set the validation type to Custom
+                // 6. Configure the validation:
+                //    - Type: Custom (allows us to supply a formula)
+                //    - Formula1: checks whether the formula entered references only cells inside "MyRange".
                 validation.Type = ValidationType.Custom;
+                validation.Operator = OperatorType.None; // not used for Custom type
+                validation.InCellDropDown = false; // no dropdown needed for custom validation
 
-                // Build the custom formula.
-                // The formula uses FORMULATEXT to obtain the entered formula of the cell itself.
-                // It then checks whether the formula string equals "=AllowedRange".
-                string customFormula = "=FORMULATEXT(C1)=\"=AllowedRange\"";
+                // Build the custom formula string.
+                string customFormula = "=ISNUMBER(MATCH(LEFT(FORMULATEXT(C1),FIND(\"!\",FORMULATEXT(C1))-1),MyRange,0))";
 
-                // Apply the formula (A1 notation, non‑local format)
-                validation.SetFormula1(customFormula, false, false);
+                // Set the formula (A1 style, not locale‑specific)
+                validation.SetFormula1(customFormula, isR1C1: false, isLocal: false);
 
-                // Optional: Provide user‑friendly messages
-                validation.ShowInput = true;
-                validation.InputTitle = "Enter Formula";
-                validation.InputMessage = "Only the formula =AllowedRange is permitted.";
-                validation.ShowError = true;
+                // Optional: user‑friendly messages
+                validation.InputTitle = "Enter a formula";
+                validation.InputMessage = "Formula must reference a cell inside the named range \"MyRange\" (B1:B5).";
                 validation.ErrorTitle = "Invalid Formula";
-                validation.ErrorMessage = "The entered formula must be exactly =AllowedRange.";
+                validation.ErrorMessage = "The formula you entered does not reference a cell within the allowed range.";
+                validation.ShowInput = true;
+                validation.ShowError = true;
 
-                // ------------------------------------------------------------
-                // 3. Save the workbook
-                // ------------------------------------------------------------
+                // 7. Save the workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

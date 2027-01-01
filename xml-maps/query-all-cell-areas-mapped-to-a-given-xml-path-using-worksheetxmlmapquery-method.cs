@@ -1,24 +1,21 @@
-// Title: How to retrieve cell areas mapped to an XML XPath using Worksheet.XmlMapQuery in Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# retrieve cells linked to an XML map XPath | Worksheet.XmlMapQuery example with namespace prefixes | Get cell ranges for a specific XML path in a workbook using Aspose.Cells | C# code to list cell addresses mapped to an XML element with Aspose.Cells | How to query mapped cells after importing XML into an Aspose.Cells worksheet
-// Tags: Worksheet.XmlMapQuery cell area extraction | Aspose.Cells XML namespace mapping | C# import XML into worksheet with Aspose.Cells | Enumerate mapped cell addresses using XmlMapQuery | CellArea list from XML path query
-
 using System;
 using System.Collections;
 using Aspose.Cells;
 
-// The sample creates a Workbook, imports an XML string containing a namespace (which automatically creates an XmlMap), defines an XPath with the namespace prefix, and calls Worksheet.XmlMapQuery to obtain an ArrayList of CellArea objects representing the cells mapped to that path. It then iterates the results, prints each cell's address and value, and saves the workbook as 'XmlMapQueryResult.xlsx'.
-class Program
+namespace XmlMapQueryDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Sample XML containing a namespace and two items
-        string xml = @"<?xml version='1.0' encoding='UTF-8'?>
+                // 2. Define a sample XML with a namespace.
+                string xml = @"<?xml version='1.0' encoding='UTF-8'?>
 <ns1:Root xmlns:ns1='http://example.com'>
     <ns1:Data>
         <ns1:Item>Value1</ns1:Item>
@@ -26,47 +23,72 @@ class Program
     </ns1:Data>
 </ns1:Root>";
 
-        // Import the XML into the worksheet.
-        // This creates an XmlMap automatically and populates cells starting at A1.
-        workbook.ImportXml(xml, "Sheet1", 0, 0);
+                // 3. Import the XML into the worksheet.
+                // This creates an XmlMap automatically and fills the cells with the XML data.
+                workbook.ImportXml(xml, "Sheet1", 0, 0);
 
-        // Verify that an XmlMap was created
-        if (workbook.Worksheets.XmlMaps.Count == 0)
-        {
-            Console.WriteLine("No XML maps were created during import.");
-            return;
-        }
+                // 4. Retrieve the XmlMap that was created.
+                if (workbook.Worksheets.XmlMaps.Count == 0)
+                {
+                    Console.WriteLine("No XmlMap was created during ImportXml.");
+                    return;
+                }
 
-        // Retrieve the first (and only) XmlMap
-        XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
 
-        // Define the XML path we want to query.
-        // The path must include the namespace prefix defined in the XML.
-        string path = "/ns1:Root/ns1:Data/ns1:Item";
+                // 5. Define the XML element path we want to query.
+                // Note: Use the same namespace prefix as defined in the XML.
+                string path = "/ns1:Root/ns1:Data/ns1:Item";
 
-        // Query the worksheet for cell areas linked to the specified XML path.
-        // XmlMapQuery returns an ArrayList of CellArea objects.
-        ArrayList cellAreas = worksheet.XmlMapQuery(path, xmlMap);
+                // 6. Use the obsolete XmlMapQuery method (returns ArrayList of CellArea).
+                Console.WriteLine("=== Using Worksheet.XmlMapQuery (obsolete) ===");
+                ArrayList legacyAreas = worksheet.XmlMapQuery(path, xmlMap);
 
-        // Output the query results
-        if (cellAreas == null || cellAreas.Count == 0)
-        {
-            Console.WriteLine($"No cells are mapped to the XML path '{path}'.");
-        }
-        else
-        {
-            Console.WriteLine($"Found {cellAreas.Count} cell area(s) mapped to the XML path '{path}':");
-            for (int i = 0; i < cellAreas.Count; i++)
+                if (legacyAreas.Count == 0)
+                {
+                    Console.WriteLine("XmlMapQuery returned no mapped cell areas.");
+                }
+                else
+                {
+                    foreach (CellArea area in legacyAreas)
+                    {
+                        // The query returns a CellArea for each mapped cell.
+                        // For this simple XML each Item maps to a single cell.
+                        Console.WriteLine($"Mapped Area: Row {area.StartRow}, Column {area.StartColumn}");
+                        Console.WriteLine($"Cell Address: {CellsHelper.CellIndexToName(area.StartRow, area.StartColumn)}");
+                        Console.WriteLine($"Cell Value: {worksheet.Cells[area.StartRow, area.StartColumn].StringValue}");
+                    }
+                }
+
+                // 7. Use the recommended GetAreasOfXmlMapQuery method (returns CellArea[]).
+                Console.WriteLine("\n=== Using Worksheet.GetAreasOfXmlMapQuery (recommended) ===");
+                CellArea[] modernAreas = worksheet.GetAreasOfXmlMapQuery(path, xmlMap);
+
+                if (modernAreas.Length == 0)
+                {
+                    Console.WriteLine("GetAreasOfXmlMapQuery returned no mapped cell areas.");
+                }
+                else
+                {
+                    foreach (CellArea area in modernAreas)
+                    {
+                        Console.WriteLine($"Mapped Area: Row {area.StartRow}, Column {area.StartColumn}");
+                        Console.WriteLine($"Cell Address: {CellsHelper.CellIndexToName(area.StartRow, area.StartColumn)}");
+                        Console.WriteLine($"Cell Value: {worksheet.Cells[area.StartRow, area.StartColumn].StringValue}");
+                    }
+                }
+
+                // 8. Save the workbook (optional, just to verify the import succeeded).
+                string outputPath = "XmlMapQueryResult.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                CellArea area = (CellArea)cellAreas[i];
-                // Each Item maps to a single cell, so start == end.
-                string address = CellsHelper.CellIndexToName(area.StartRow, area.StartColumn);
-                Console.WriteLine($"  Area {i + 1}: {address} (Row {area.StartRow}, Column {area.StartColumn})");
-                Console.WriteLine($"    Cell value: {worksheet.Cells[area.StartRow, area.StartColumn].StringValue}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the workbook so you can inspect the mapping visually if desired.
-        workbook.Save("XmlMapQueryResult.xlsx");
     }
 }

@@ -1,25 +1,32 @@
-// Title: Read the Text property of child shapes inside a Gear SmartArt group in an Excel worksheet with Aspose.Cells for .NET
-// Common Searches: how to get text from child shapes of a SmartArt group using Aspose.Cells C# | Aspose.Cells read Gear SmartArt node text in Excel workbook | C# iterate worksheet shapes and extract grouped shape text Aspose.Cells | detect SmartArt groups in Excel and read their child shape content with Aspose.Cells | Aspose.Cells .NET retrieve Text property from shapes inside SmartArt
-// Tags: worksheet shape enumeration Aspose.Cells | grouped shape detection .NET | Gear SmartArt node access limitation | extract shape Text property Aspose.Cells | Excel SmartArt group handling Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsSmartArtExample
+namespace SmartArtGearExtractor
 {
-    // The example loads an Excel file, checks for its existence, iterates over all shapes on the first worksheet, identifies grouped shapes that may contain SmartArt using the IsGroup property, logs their names, and notes that direct extraction of SmartArt node text (e.g., Gear SmartArt) is not supported by Aspose.Cells.
     class Program
     {
-        static void Main()
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects a single argument: the path to an existing Excel file that contains SmartArt.
+        /// The program extracts the text of each child shape inside SmartArt objects (Gear type or any type)
+        /// and prints it to the console.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Validate arguments
+            if (args.Length != 1)
+            {
+                Console.WriteLine("Usage: SmartArtGearExtractor <input.xlsx>");
+                return;
+            }
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            string inputPath = args[0];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: File not found - {inputPath}");
                 return;
             }
 
@@ -28,24 +35,84 @@ namespace AsposeCellsSmartArtExample
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in worksheet.Shapes)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Group shapes can contain SmartArt; check using IsGroup property
-                    if (shape.IsGroup)
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+                    ShapeCollection shapes = sheet.Shapes;
+                    int shapeCounter = 0;
+
+                    // Iterate through each shape in the worksheet
+                    foreach (Shape shape in shapes)
                     {
-                        Console.WriteLine($"Possible SmartArt shape detected: {shape.Name}");
-                        // SmartArt node extraction is not supported in Aspose.Cells.
+                        shapeCounter++;
+
+                        // Identify SmartArt shapes
+                        if (!shape.IsSmartArt)
+                            continue;
+
+                        Console.WriteLine($"Found SmartArt shape (Shape #{shapeCounter})");
+
+                        // Cast to SmartArtShape to access SmartArt specific methods
+                        if (shape is not SmartArtShape smartArt)
+                        {
+                            Console.WriteLine("  Unable to cast to SmartArtShape – skipping.");
+                            continue;
+                        }
+
+                        try
+                        {
+                            // Convert SmartArt to a GroupShape which contains the individual child shapes
+                            GroupShape group = smartArt.GetResultOfSmartArt();
+                            if (group == null)
+                            {
+                                Console.WriteLine("  GetResultOfSmartArt returned null – cannot extract children.");
+                                continue;
+                            }
+
+                            // Retrieve the child shapes that belong to the group
+                            Shape[] childShapes = group.GetGroupedShapes();
+                            Console.WriteLine($"  SmartArt contains {childShapes.Length} child shape(s).");
+
+                            // Iterate through child shapes and output their textual content
+                            for (int i = 0; i < childShapes.Length; i++)
+                            {
+                                Shape child = childShapes[i];
+                                string displayedText = child.AlternativeText ?? string.Empty;
+
+                                // Attempt to read Text property via reflection for shapes that expose it.
+                                var textProp = child.GetType().GetProperty("Text");
+                                if (textProp != null && textProp.CanRead)
+                                {
+                                    try
+                                    {
+                                        object value = textProp.GetValue(child);
+                                        if (value != null)
+                                            displayedText = value.ToString();
+                                    }
+                                    catch
+                                    {
+                                        // Ignore reflection errors – fall back to AlternativeText.
+                                    }
+                                }
+
+                                Console.WriteLine($"    Child #{i + 1}: Type={child.Type}, Text=\"{displayedText}\"");
+                            }
+                        }
+                        catch (Exception exShape)
+                        {
+                            Console.WriteLine($"  Error processing SmartArt shape: {exShape.Message}");
+                        }
                     }
                 }
+
+                Console.WriteLine("Processing completed.");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

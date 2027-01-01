@@ -1,83 +1,67 @@
-// Title: How to replace Light2 theme background with a diagonal stripe pattern while keeping the original theme color using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace Light2 theme background with patterned fill | preserve original theme color when applying diagonal stripe fill in Excel using Aspose.Cells | change theme-based cell background to a pattern programmatically in .NET | detect theme background color and set BackgroundType.DiagonalStripe with Aspose.Cells | iterate through workbook cells to convert theme background to pattern fill C#
-// Tags: theme background pattern conversion Aspose.Cells | diagonal stripe BackgroundType usage Aspose.Cells | retain theme color reference cell formatting | programmatic Light2 theme modification .NET | cell style pattern fill API Aspose.Cells
+// Title: How to set a diagonal stripe patterned fill using the workbook’s Theme Background2 color in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set diagonal stripe pattern with ThemeColor Background2 | preserve Excel theme colors when applying a patterned fill using Aspose.Cells | apply a default style with diagonal stripe fill to all cells in a workbook Aspose.Cells | use ThemeColor Background2 for both foreground and background in an Aspose.Cells style | create a patterned background fill for an Excel file with Aspose.Cells .NET
+// Tags: diagonal stripe patterned fill Aspose.Cells | theme background2 color Aspose.Cells | default workbook style Aspose.Cells .NET | apply style to cell range Aspose.Cells | preserve theme color reference Excel Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, walks through every worksheet and each used cell, checks for a theme‑based background, switches the cell style to a DiagonalStripe pattern, assigns the original theme color to the foreground, and saves the updated workbook.
+// The example creates a new Workbook, defines a Style that uses the theme's Background2 color for both foreground and background, applies a diagonal stripe pattern, sets this style as the workbook's default style, writes sample data to cells A1‑A3, explicitly applies the style to the range, and saves the file as Background2PatternedFill.xlsx.
 class Program
 {
     static void Main()
     {
-        // Paths to the input and output workbooks
-        const string inputPath = "InputWorkbook.xlsx";
-        const string outputPath = "OutputWorkbook.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook from the specified file
-            workbook = new Workbook(inputPath);
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            // -----------------------------------------------------------------
+            // 2. Create a style that uses the theme's Background2 color for both
+            //    foreground and background, and apply a diagonal pattern.
+            // -----------------------------------------------------------------
+            Style patternedStyle = workbook.CreateStyle();
+
+            // Set a diagonal pattern for the fill (LightDown equivalent).
+            patternedStyle.Pattern = BackgroundType.DiagonalStripe;
+
+            // Preserve the theme reference by using ThemeColor with Background2.
+            // Tint of 0 means no change to the original theme color.
+            ThemeColor themeColor = new ThemeColor(ThemeColorType.Background2, 0);
+
+            patternedStyle.ForegroundThemeColor = themeColor;
+            patternedStyle.BackgroundThemeColor = themeColor;
+
+            // Apply the style as the default style so that all cells inherit it.
+            workbook.DefaultStyle = patternedStyle;
+
+            // -----------------------------------------------------------------
+            // 3. Demonstrate that the style is applied.
+            // -----------------------------------------------------------------
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            cells["A1"].PutValue("Patterned Background2 Fill");
+            cells["A2"].PutValue("Cell 2");
+            cells["A3"].PutValue("Cell 3");
+
+            // Apply the style explicitly to a range to show that it works.
+            StyleFlag flag = new StyleFlag { All = true };
+            cells.CreateRange("A1:A3").ApplyStyle(patternedStyle, flag);
+
+            // -----------------------------------------------------------------
+            // 4. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "Background2PatternedFill.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-
-                // Iterate through all used cells in the worksheet
-                foreach (Cell cell in cells)
-                {
-                    Style style = cell.GetStyle();
-
-                    // If the cell has a theme background color, replace it with a patterned fill
-                    // while preserving the original theme reference.
-                    ThemeColor bgTheme = style.BackgroundThemeColor;
-                    if (bgTheme != null)
-                    {
-                        // Use a valid pattern type (e.g., DiagonalStripe)
-                        style.Pattern = BackgroundType.DiagonalStripe;
-
-                        // Preserve the original theme color for the foreground
-                        style.ForegroundThemeColor = bgTheme;
-
-                        // Apply the modified style back to the cell
-                        cell.SetStyle(style);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error while processing workbook: {ex.Message}");
-            return;
-        }
-
-        // Save the modified workbook
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

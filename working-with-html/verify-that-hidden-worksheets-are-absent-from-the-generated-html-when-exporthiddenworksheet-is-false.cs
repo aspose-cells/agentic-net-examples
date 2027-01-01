@@ -1,53 +1,87 @@
-// Title: Verify hidden worksheets are omitted from HTML export when ExportHiddenWorksheet is false using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide worksheet from HTML export using ExportHiddenWorksheet | How to prevent hidden sheets from appearing in generated HTML with Aspose.Cells | C# example checking that hidden worksheet is not included in HTML output | ExportHiddenWorksheet property false usage in Aspose.Cells .NET | Validate HTML save options to exclude hidden worksheets in Aspose.Cells
-// Tags: HtmlSaveOptions ExportHiddenWorksheet false C# | exclude hidden worksheets from HTML export Aspose.Cells | Aspose.Cells hidden sheet omission in HTML output | C# workbook HTML save without hidden sheets | verify hidden worksheet exclusion Aspose.Cells
+// Title: How to export a workbook to HTML without hidden worksheets using Aspose.Cells for .NET (ExportHiddenWorksheet = false)
+// Common Searches: Aspose.Cells C# export workbook to HTML exclude hidden sheets | How to set ExportHiddenWorksheet false in HtmlSaveOptions for HTML export | Check that hidden worksheet is not in generated HTML using Aspose.Cells | C# example to verify hidden sheet omission after saving as HTML | Aspose.Cells hide invisible worksheets from HTML output
+// Tags: HtmlSaveOptions hide hidden worksheets | Aspose.Cells export visible sheets only | C# verify hidden sheet exclusion from HTML | Workbook to HTML without hidden sheets | ExportHiddenWorksheet setting usage Aspose.Cells
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-// The sample creates a workbook with one visible and one hidden worksheet, sets HtmlSaveOptions.ExportHiddenWorksheet to false, saves the workbook as HTML to a memory stream, reads the generated HTML, and confirms that the hidden sheet name is absent while the visible sheet name is present, demonstrating how to exclude hidden worksheets from HTML export in Aspose.Cells for .NET.
-class ExportHiddenWorksheetTest
+namespace HiddenWorksheetHtmlExportCheck
 {
-    static void Main()
+    // The sample creates a workbook with one visible and one hidden worksheet, configures HtmlSaveOptions with ExportHiddenWorksheet set to false, saves the workbook as HTML, reads the output file, and confirms that the visible sheet name appears while the hidden sheet name does not, indicating successful omission of hidden worksheets.
+    class Program
     {
-        // Create a new workbook with two worksheets
-        Workbook wb = new Workbook();
-        // Add a visible worksheet
-        Worksheet visibleSheet = wb.Worksheets[0];
-        visibleSheet.Name = "VisibleSheet";
-        // Add a hidden worksheet
-        int hiddenIndex = wb.Worksheets.Add();
-        Worksheet hiddenSheet = wb.Worksheets[hiddenIndex];
-        hiddenSheet.Name = "HiddenSheet";
-        hiddenSheet.IsVisible = false; // Mark as hidden
-
-        // Configure HTML save options: do NOT export hidden worksheets
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.ExportHiddenWorksheet = false;
-
-        // Save the workbook to a memory stream as HTML
-        using (MemoryStream htmlStream = new MemoryStream())
+        static void Main(string[] args)
         {
-            wb.Save(htmlStream, htmlOptions);
-            htmlStream.Position = 0;
-            string htmlContent = new StreamReader(htmlStream, Encoding.UTF8).ReadToEnd();
+            // Path for the generated HTML file
+            string htmlOutputPath = "ExportedWorkbook.html";
 
-            // Verify that the hidden worksheet name does NOT appear in the HTML
-            bool hiddenSheetPresent = htmlContent.Contains("HiddenSheet");
-            bool visibleSheetPresent = htmlContent.Contains("VisibleSheet");
-
-            Console.WriteLine("Visible sheet present in HTML: " + visibleSheetPresent);
-            Console.WriteLine("Hidden sheet present in HTML: " + hiddenSheetPresent);
-
-            if (visibleSheetPresent && !hiddenSheetPresent)
+            try
             {
-                Console.WriteLine("Test passed: hidden worksheets are absent from the generated HTML.");
+                // 1. Create a new workbook and add data to two worksheets
+                Workbook workbook = new Workbook();
+
+                // First (visible) worksheet
+                Worksheet visibleSheet = workbook.Worksheets[0];
+                visibleSheet.Name = "VisibleSheet";
+                visibleSheet.Cells["A1"].PutValue("This sheet is visible.");
+
+                // Second worksheet that will be hidden
+                int hiddenIndex = workbook.Worksheets.Add();
+                Worksheet hiddenSheet = workbook.Worksheets[hiddenIndex];
+                hiddenSheet.Name = "HiddenSheet";
+                hiddenSheet.Cells["A1"].PutValue("You should not see this in HTML.");
+                // Hide the worksheet
+                hiddenSheet.IsVisible = false;
+
+                // 2. Configure HTML save options: do NOT export hidden worksheets
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportHiddenWorksheet = false, // critical setting for the test
+                    ExportGridLines = true,
+                    ExportHeadings = true
+                };
+
+                // 3. Save the workbook as HTML using the configured options
+                workbook.Save(htmlOutputPath, htmlOptions);
+
+                // 4. Load the generated HTML and verify that the hidden worksheet name is absent
+                if (File.Exists(htmlOutputPath))
+                {
+                    string htmlContent = File.ReadAllText(htmlOutputPath);
+
+                    bool hiddenSheetFound = htmlContent.IndexOf(hiddenSheet.Name, StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool visibleSheetFound = htmlContent.IndexOf(visibleSheet.Name, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    Console.WriteLine("=== Verification Result ===");
+                    Console.WriteLine($"HTML file generated at: {Path.GetFullPath(htmlOutputPath)}");
+                    Console.WriteLine($"Visible worksheet \"{visibleSheet.Name}\" present in HTML: {visibleSheetFound}");
+                    Console.WriteLine($"Hidden worksheet \"{hiddenSheet.Name}\" present in HTML: {hiddenSheetFound}");
+
+                    if (visibleSheetFound && !hiddenSheetFound)
+                    {
+                        Console.WriteLine("SUCCESS: Hidden worksheet was correctly omitted from the HTML output.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("FAILURE: Hidden worksheet handling did not work as expected.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Error: HTML file was not created at expected path: {htmlOutputPath}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Test failed: hidden worksheets are incorrectly included.");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Optional cleanup: delete the generated HTML file
+                // if (File.Exists(htmlOutputPath)) File.Delete(htmlOutputPath);
             }
         }
     }

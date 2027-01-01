@@ -1,14 +1,14 @@
-// Title: Place an Excel chart legend at the bottom‑right corner and apply Calibri 10 font with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set chart legend to bottom right corner | change legend font to Calibri size 10 in Aspose.Cells chart | use XRatioToChart to move Excel chart legend in .NET | disable automatic legend size and define custom dimensions Aspose.Cells | position Excel chart legend at bottom‑right using Aspose.Cells API
-// Tags: chart legend positioning Aspose.Cells | legend font customization Calibri Aspose.Cells | bottom right legend placement .NET Excel | XRatioToChart YRatioToChart usage Aspose.Cells | custom legend size Aspose.Cells chart
+// Title: How to position a chart legend at the bottom‑right and set its font to Calibri 10 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# place chart legend in bottom right corner | set legend font to Calibri size 10 in an Aspose.Cells chart | adjust legend X and Y coordinates for bottom‑right placement in .NET | manual sizing of chart legend with Aspose.Cells API | move chart legend to plot area bottom right using Aspose.Cells
+// Tags: bottom‑right legend placement Aspose.Cells | Calibri font setting for chart legend Aspose.Cells | manual legend sizing with offsets Aspose.Cells | column chart legend layout customization .NET | Aspose.Cells legend position and size API
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ChartLegendPositioning
+namespace ChartLegendCustomization
 {
-    // The example creates a workbook, adds a column chart, and configures the chart legend to appear in the bottom‑right corner by setting Position to Bottom, disabling automatic sizing, specifying Width and Height, and adjusting XRatioToChart/YRatioToChart. It also changes the legend font to Calibri size 10 before saving the file as an XLSX workbook.
+    // The example creates a workbook, adds a column chart, manually sizes the legend, moves it to the bottom‑right of the plot area using X/Y offsets, applies Calibri 10 font to the legend, ensures it is visible, and saves the file as ChartLegendBottomRight.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -30,37 +30,49 @@ namespace ChartLegendPositioning
                 sheet.Cells["B4"].PutValue(30);
 
                 // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
                 // Set the data source for the chart
                 chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
 
-                // Configure the legend: place it at the bottom‑right corner
+                // ------------------------------
+                // Legend customization
+                // ------------------------------
+
+                // Access the legend object
                 Legend legend = chart.Legend;
+
+                // Position the legend at the bottom‑right corner.
+                // The enum does not contain BottomRight, so use Bottom and adjust offsets.
                 legend.Position = LegendPositionType.Bottom;
-                legend.IsAutomaticSize = false;
-                legend.Width = 300;   // Width in points
-                legend.Height = 100;  // Height in points
+                legend.IsAutomaticSize = false;          // Enable manual sizing
+                legend.Width = 200;                      // Desired width
+                legend.Height = 50;                      // Desired height
 
-                // Use ratio properties to move legend toward the right side
-                legend.XRatioToChart = 0.7; // Approx. 70% from the left edge
-                legend.YRatioToChart = 0.9; // Near the bottom edge
+                // Move the legend to the right side of the plot area.
+                // X and Y are expressed in points (1/4000 of the chart area).
+                legend.X = chart.PlotArea.Width - legend.Width - 10;   // 10‑point margin
+                legend.Y = chart.PlotArea.Height - legend.Height - 10; // 10‑point margin
 
-                // Set legend font to Calibri, size 10
+                // Set the legend font to Calibri, size 10
                 legend.Font.Name = "Calibri";
                 legend.Font.Size = 10;
 
-                // Save the workbook
-                string outputPath = "ChartWithLegendBottomRight.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Ensure the legend is visible
+                legend.IsDeleted = false;
 
-                Console.WriteLine($"Workbook saved to '{outputPath}'. Legend positioned at bottom‑right with Calibri 10 font.");
+                // Save the workbook
+                string outputPath = "ChartLegendBottomRight.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the chart legend:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

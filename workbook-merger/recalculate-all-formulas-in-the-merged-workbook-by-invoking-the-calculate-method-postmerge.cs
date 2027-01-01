@@ -1,72 +1,75 @@
-// Title: Recalculate all formulas in a merged Excel workbook using Aspose.Cells CalculateFormula (C#)
-// Common Searches: Aspose.Cells C# recalculate formulas after merging multiple .xlsx files | How to refresh all formulas in a merged workbook with Aspose.Cells CalculateFormula | Merge several Excel workbooks and evaluate formulas programmatically in .NET | C# code to combine workbooks and recalculate all formulas using Aspose.Cells | CalculateFormula method on a workbook that contains copied worksheets
-// Tags: Aspose.Cells CalculateFormula merged workbook | C# merge Excel worksheets with formula refresh | recalculate formulas after workbook copy Aspose.Cells | merged workbook formula evaluation .NET | Excel file merge and formula recalculation using Aspose.Cells
+// Title: Merge two Excel workbooks and recalculate all formulas with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# combine two workbooks and recalculate formulas | How to recalculate formulas after merging Excel files using Aspose.Cells | C# code to merge Excel workbooks and update all formulas with Aspose.Cells | CalculateFormula after Combine method in Aspose.Cells .NET | Programmatically merge Excel workbooks and refresh formulas in C#
+// Tags: Aspose.Cells Combine method workbook merge | CalculateFormula after workbook combine | C# merge Excel workbooks Aspose.Cells | recalculate all formulas .NET Aspose.Cells | save merged workbook as XLSX Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsMergeAndCalculate
+namespace MergeAndRecalculate
 {
-    // The example loads multiple source Excel files, creates an empty Workbook, copies each worksheet from the source workbooks into the new workbook, calls mergedWorkbook.CalculateFormula() to recalculate every formula across all merged sheets, and saves the result as MergedAndCalculated.xlsx while handling missing files and runtime errors.
+    // The example loads a primary and a secondary Excel workbook, merges the secondary into the primary using the Combine method, recalculates every formula in the merged workbook with CalculateFormula, and saves the resulting workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // List of source workbook file paths to be merged
-            List<string> sourceFiles = new List<string>
+            if (args.Length != 3)
             {
-                "Source1.xlsx",
-                "Source2.xlsx",
-                // Add more source files as needed
-            };
+                Console.WriteLine("Usage: MergeAndRecalculate <PrimaryWorkbookPath> <SecondaryWorkbookPath> <OutputWorkbookPath>");
+                return;
+            }
 
-            // Create a new workbook that will hold the merged content
-            Workbook mergedWorkbook = new Workbook();
+            string primaryPath = args[0];
+            string secondaryPath = args[1];
+            string outputPath = args[2];
 
-            // Remove the default empty worksheet created by the constructor
-            mergedWorkbook.Worksheets.Clear();
-
-            // Iterate through each source workbook and copy its worksheets into the merged workbook
-            foreach (string filePath in sourceFiles)
+            // Validate input files
+            if (!File.Exists(primaryPath))
             {
-                try
-                {
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
+                Console.WriteLine($"Error: Primary workbook not found at '{primaryPath}'.");
+                return;
+            }
 
-                    // Load the source workbook
-                    Workbook sourceWorkbook = new Workbook(filePath);
-
-                    // Copy each worksheet from the source workbook
-                    foreach (Worksheet sheet in sourceWorkbook.Worksheets)
-                    {
-                        // Add a copy of the worksheet to the merged workbook using its name
-                        mergedWorkbook.Worksheets.AddCopy(sheet.Name);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-                }
+            if (!File.Exists(secondaryPath))
+            {
+                Console.WriteLine($"Error: Secondary workbook not found at '{secondaryPath}'.");
+                return;
             }
 
             try
             {
+                // Load the primary workbook
+                Workbook primaryWorkbook = new Workbook(primaryPath);
+                Console.WriteLine($"Loaded primary workbook: '{primaryPath}' (Worksheets: {primaryWorkbook.Worksheets.Count})");
+
+                // Load the secondary workbook
+                Workbook secondaryWorkbook = new Workbook(secondaryPath);
+                Console.WriteLine($"Loaded secondary workbook: '{secondaryPath}' (Worksheets: {secondaryWorkbook.Worksheets.Count})");
+
+                // Merge the secondary workbook into the primary workbook using Combine
+                primaryWorkbook.Combine(secondaryWorkbook);
+                Console.WriteLine("Merge (Combine) completed successfully.");
+
                 // Recalculate all formulas in the merged workbook
-                mergedWorkbook.CalculateFormula();
+                primaryWorkbook.CalculateFormula();
+                Console.WriteLine("All formulas recalculated.");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
                 // Save the merged and recalculated workbook
-                mergedWorkbook.Save("MergedAndCalculated.xlsx");
-                Console.WriteLine("Merged workbook saved successfully.");
+                primaryWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error saving merged workbook: {ex.Message}");
+                // Output full exception details – do not hide failures.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

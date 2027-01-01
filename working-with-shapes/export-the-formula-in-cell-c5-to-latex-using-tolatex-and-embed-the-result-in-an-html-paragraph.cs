@@ -1,92 +1,93 @@
-// Title: Convert an Excel cell formula to LaTeX and embed it in an HTML paragraph using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export cell C5 formula as LaTeX string | How to generate LaTeX from an Excel formula with Aspose.Cells .NET | Save LaTeX representation of a worksheet formula to an HTML file using Aspose.Cells | Aspose.Cells ToLaTeX example for converting a formula to an HTML paragraph | Retrieve Excel formula and convert to LaTeX in C# without persisting the shape
-// Tags: Aspose.Cells ToLaTeX API usage | convert Excel formula to LaTeX in .NET | write LaTeX output to HTML paragraph C# | create transient equation shape for conversion | extract cell formula without saving workbook
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing.Equations;
 
-namespace AsposeCellsFormulaToLaTeX
+namespace ExportFormulaToLaTeX
 {
-    // The sample loads a workbook, accesses cell C5, obtains its formula (or displayed value if no formula), strips a leading '=', creates a temporary equation shape, inserts the formula as a text node, converts the equation node to a LaTeX string via ToLaTeX(), HTML‑encodes the result, and writes it inside a <p> element to an output HTML file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the input workbook (must exist)
-            const string inputPath = "input.xlsx";
+            // Path to the input workbook (change as needed)
+            string inputPath = "input.xlsx";
             // Path to the output HTML file
-            const string outputPath = "output.html";
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            string htmlOutputPath = "formula_latex.html";
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                // Use the first worksheet (adjust index if needed)
+                // Load the workbook; if the file does not exist, create a demo workbook
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    // Create a demo workbook with a formula in C5
+                    workbook = new Workbook();
+                    Worksheet wsDemo = workbook.Worksheets[0];
+                    wsDemo.Name = "Demo";
+                    // Example formula: sum of A1:A4
+                    wsDemo.Cells["A1"].PutValue(10);
+                    wsDemo.Cells["A2"].PutValue(20);
+                    wsDemo.Cells["A3"].PutValue(30);
+                    wsDemo.Cells["A4"].PutValue(40);
+                    wsDemo.Cells["C5"].Formula = "=SUM(A1:A4)";
+                    // Save the demo workbook for reference
+                    workbook.Save(inputPath);
+                }
+
+                // Access the first worksheet (or change index/name as required)
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Retrieve the cell C5
+                // Retrieve the formula from cell C5
                 Cell targetCell = worksheet.Cells["C5"];
-                if (targetCell == null)
-                {
-                    Console.WriteLine("Error: Cell C5 does not exist.");
-                    return;
-                }
-
-                // Get the formula string (if the cell contains a formula)
                 string formula = targetCell.Formula;
-                // If the cell does not contain a formula, fall back to its displayed value
+
                 if (string.IsNullOrEmpty(formula))
                 {
-                    formula = targetCell.StringValue;
-                    Console.WriteLine("Info: Cell C5 does not contain a formula. Using its displayed value instead.");
-                }
-
-                // Remove leading '=' if present – EquationNode expects plain text
-                if (formula.StartsWith("="))
-                {
-                    formula = formula.Substring(1);
-                }
-
-                // Create a temporary equation shape (it will not be saved)
-                // Parameters: upper left row, upper left column, width, height, upper left offset X, offset Y
-                var shape = worksheet.Shapes.AddEquation(0, 0, 200, 50, 0, 0);
-
-                // Get the root equation paragraph node
-                EquationNode equationRoot = shape.GetEquationParagraph();
-
-                // Add a text node containing the formula string
-                var textNode = equationRoot.AddChild(EquationNodeType.Text) as TextRunEquationNode;
-                if (textNode == null)
-                {
-                    Console.WriteLine("Error: Unable to create a text node for the equation.");
+                    Console.WriteLine("Cell C5 does not contain a formula.");
                     return;
                 }
-                textNode.Text = formula;
+
+                // Create an equation shape to hold the formula as an equation node
+                // Parameters: upper left row, upper left column, width, height, offsetX, offsetY
+                // Using simple dimensions; adjust as needed.
+                var equationShape = worksheet.Shapes.AddEquation(0, 0, 300, 50, 0, 0);
+
+                // Get the root equation node (paragraph)
+                EquationNode rootNode = equationShape.GetEquationParagraph();
+
+                // Add a text node containing the formula string (without the leading '=')
+                string formulaWithoutEquals = formula.StartsWith("=") ? formula.Substring(1) : formula;
+                var textNode = rootNode.AddChild(EquationNodeType.Text) as TextRunEquationNode;
+                if (textNode == null)
+                {
+                    Console.WriteLine("Failed to create a text node for the equation.");
+                    return;
+                }
+                textNode.Text = formulaWithoutEquals;
 
                 // Convert the equation node to LaTeX
-                string latexExpression = equationRoot.ToLaTeX();
+                string latexExpression = rootNode.ToLaTeX();
 
                 // Build the HTML paragraph
                 string htmlParagraph = $"<p>{System.Net.WebUtility.HtmlEncode(latexExpression)}</p>";
 
-                // Write the HTML to the output file
-                File.WriteAllText(outputPath, htmlParagraph);
-                Console.WriteLine("LaTeX conversion successful. HTML written to: " + Path.GetFullPath(outputPath));
-                Console.WriteLine("Generated HTML:");
-                Console.WriteLine(htmlParagraph);
+                // Write the HTML to a file
+                File.WriteAllText(htmlOutputPath, htmlParagraph);
+                Console.WriteLine($"LaTeX expression exported to HTML file: {htmlOutputPath}");
+                Console.WriteLine($"LaTeX: {latexExpression}");
+
+                // Optionally, save the workbook with the added equation shape
+                string outputWorkbookPath = "output_with_equation.xlsx";
+                workbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved with equation shape: {outputWorkbookPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An exception occurred: " + ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

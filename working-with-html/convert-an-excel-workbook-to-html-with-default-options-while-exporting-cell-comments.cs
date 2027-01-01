@@ -1,45 +1,82 @@
-// Title: Convert an Excel workbook to HTML with default settings and include cell comments using Aspose.Cells for .NET (C#)
-// Common Searches: c# convert xlsx to html with cell comments using aspose.cells | how to export excel cell comments to html with aspose.cells in .net | asp | asp | asp
-// Tags: Aspose.Cells HTML conversion with cell comments | C# HtmlSaveOptions default export | Workbook.Save HTML Aspose.Cells | XLSX to HTML conversion default settings | export Excel comments to HTML .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
 namespace ExcelToHtmlWithComments
 {
-    // The example loads an existing XLSX file into an Aspose.Cells Workbook, creates a default HtmlSaveOptions object (which automatically includes cell comments), and saves the workbook as an HTML file. It also checks for the source file's existence and handles any runtime exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for source Excel file and generated HTML file
-            string excelPath = "input.xlsx";
-            string htmlPath = "output.html";
+            // Define input and output paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
             try
             {
-                // Verify that the input Excel file exists
-                if (!File.Exists(excelPath))
+                // Ensure the input file exists; if not, create a sample workbook with a comment
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Error: Input file not found – {excelPath}");
-                    return;
+                    CreateSampleWorkbookWithComment(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(inputPath)}'.");
                 }
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(excelPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook '{inputPath}' loaded successfully.");
 
-                // Configure HTML save options (comments are exported by default)
-                HtmlSaveOptions saveOptions = new HtmlSaveOptions();
+                // Configure HTML save options (default options are sufficient for exporting comments)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-                // Save the workbook as HTML using the configured options
-                workbook.Save(htmlPath, saveOptions);
-
-                Console.WriteLine($"Workbook has been converted to HTML with comments exported: {htmlPath}");
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully converted to HTML at '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with some data and a cell comment.
+        /// </summary>
+        /// <param name="filePath">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbookWithComment(string filePath)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Add some data
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Widget");
+                cells["B2"].PutValue(19.99);
+                cells["A3"].PutValue("Gadget");
+                cells["B3"].PutValue(29.99);
+
+                // Add a comment to cell B2
+                int commentIndex = ws.Comments.Add("B2");
+                Comment comment = ws.Comments[commentIndex];
+                comment.Author = "Author";
+                comment.Note = "This is the price of the Widget.";
+                comment.HtmlNote = "Price includes tax.";
+
+                // Save the workbook
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to create sample workbook:");
+                Console.Error.WriteLine(ex.Message);
+                throw;
             }
         }
     }

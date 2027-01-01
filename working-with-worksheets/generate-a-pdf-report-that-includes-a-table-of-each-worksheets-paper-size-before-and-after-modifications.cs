@@ -1,88 +1,111 @@
-// Title: Create a PDF report showing each worksheet’s original and updated paper size using Aspose.Cells for .NET (C#)
-// Common Searches: how to export worksheet paper size changes to a PDF with Aspose.Cells in C# | Aspose.Cells C# generate PDF table of before and after page setup paper size | C# code to list Excel sheet paper size, modify to A4, and save report as PDF using Aspose.Cells | Aspose.Cells save workbook as PDF with custom worksheet information table | retrieve and compare worksheet PaperSizeType values in Aspose.Cells .NET
-// Tags: Aspose.Cells retrieve worksheet paper size | Aspose.Cells modify page setup paper size | Aspose.Cells export worksheet data to PDF | Aspose.Cells create custom PDF report from Excel | Aspose.Cells compare before after page setup values
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing Excel workbook, records each worksheet's PaperSize before modification, sets the paper size to A4, records the new value, and stores the before/after data. It then builds a new workbook with a table of worksheet names and their paper sizes, applies bold styling to the header, and saves the table as a PDF report.
-class Program
+namespace PaperSizePdfReport
 {
-    static void Main()
+    class SheetPaperInfo
     {
-        const string inputPath = "input.xlsx";
-        const string reportPath = "PaperSizeReport.pdf";
+        public string SheetName { get; set; }
+        public PaperSizeType Before { get; set; }
+        public PaperSizeType After { get; set; }
+    }
 
-        // Load the source workbook safely
-        Workbook sourceWorkbook;
-        try
+    class Program
+    {
+        static void Main(string[] args)
         {
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Expect two arguments: input workbook path and output PDF path.
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: PaperSizePdfReport <inputWorkbookPath> <outputPdfPath>");
+                return;
+            }
 
-            sourceWorkbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            string inputPath = args[0];
+            string outputPdfPath = args[1];
 
-        // Collect worksheet name and paper size information
-        var paperSizeInfo = new List<(string SheetName, string Before, string After)>();
+            // Verify input file exists
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        foreach (Worksheet ws in sourceWorkbook.Worksheets)
-        {
-            // Paper size before modification
-            PaperSizeType beforeSize = ws.PageSetup.PaperSize;
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(inputPath);
+                List<SheetPaperInfo> reportData = new List<SheetPaperInfo>();
 
-            // Modify the paper size (example: set to A4)
-            ws.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                // Iterate through each worksheet to capture paper size before and after modification
+                foreach (Worksheet ws in sourceWorkbook.Worksheets)
+                {
+                    // Capture the original paper size (default is from PageSetup)
+                    PaperSizeType beforeSize = ws.PageSetup.PaperSize;
 
-            // Paper size after modification
-            PaperSizeType afterSize = ws.PageSetup.PaperSize;
+                    // Decide a new paper size for demonstration:
+                    // If the current size is not A4, set to A4; otherwise set to A5.
+                    PaperSizeType afterSize = beforeSize != PaperSizeType.PaperA4
+                        ? PaperSizeType.PaperA4
+                        : PaperSizeType.PaperA5;
 
-            // Store the information
-            paperSizeInfo.Add((ws.Name, beforeSize.ToString(), afterSize.ToString()));
-        }
+                    ws.PageSetup.PaperSize = afterSize;
 
-        // Create a new workbook for the PDF report
-        Workbook reportWorkbook = new Workbook();
-        Worksheet reportSheet = reportWorkbook.Worksheets[0];
-        reportSheet.Name = "PaperSizeReport";
+                    // Store the information for the report
+                    reportData.Add(new SheetPaperInfo
+                    {
+                        SheetName = ws.Name,
+                        Before = beforeSize,
+                        After = afterSize
+                    });
+                }
 
-        // Write table headers
-        reportSheet.Cells["A1"].PutValue("Worksheet");
-        reportSheet.Cells["B1"].PutValue("Paper Size Before");
-        reportSheet.Cells["C1"].PutValue("Paper Size After");
+                // Create a new workbook that will hold the PDF report
+                Workbook reportWorkbook = new Workbook();
+                Worksheet reportSheet = reportWorkbook.Worksheets[0];
+                reportSheet.Name = "PaperSizeReport";
 
-        // Populate the table with collected data
-        int currentRow = 1; // zero‑based index; row 1 is the second row
-        foreach (var entry in paperSizeInfo)
-        {
-            reportSheet.Cells[currentRow, 0].PutValue(entry.SheetName);
-            reportSheet.Cells[currentRow, 1].PutValue(entry.Before);
-            reportSheet.Cells[currentRow, 2].PutValue(entry.After);
-            currentRow++;
-        }
+                // Write table headers
+                reportSheet.Cells["A1"].PutValue("Worksheet");
+                reportSheet.Cells["B1"].PutValue("Paper Size (Before)");
+                reportSheet.Cells["C1"].PutValue("Paper Size (After)");
 
-        // Apply a simple style to the header row
-        Style headerStyle = reportWorkbook.CreateStyle();
-        headerStyle.Font.IsBold = true;
-        StyleFlag styleFlag = new StyleFlag { FontBold = true };
-        reportSheet.Cells.CreateRange(0, 0, 1, 3).ApplyStyle(headerStyle, styleFlag);
+                // Populate rows with data
+                int currentRow = 1; // zero‑based index; row 1 is the second row in the sheet
+                foreach (var info in reportData)
+                {
+                    reportSheet.Cells[currentRow, 0].PutValue(info.SheetName);
+                    reportSheet.Cells[currentRow, 1].PutValue(info.Before.ToString());
+                    reportSheet.Cells[currentRow, 2].PutValue(info.After.ToString());
+                    currentRow++;
+                }
 
-        // Save the report as a PDF file safely
-        try
-        {
-            reportWorkbook.Save(reportPath, SaveFormat.Pdf);
-            Console.WriteLine($"Report saved successfully to {reportPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save PDF report: {ex.Message}");
+                // Optional: Auto‑fit columns for better appearance
+                reportSheet.AutoFitColumns();
+
+                // Save the report workbook as PDF
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true // Ensure the whole table fits on a single PDF page
+                };
+
+                reportWorkbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF report generated successfully at \"{outputPdfPath}\".");
+                Console.WriteLine("Report contents:");
+                foreach (var info in reportData)
+                {
+                    Console.WriteLine($"{info.SheetName}: {info.Before} -> {info.After}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the PDF report:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

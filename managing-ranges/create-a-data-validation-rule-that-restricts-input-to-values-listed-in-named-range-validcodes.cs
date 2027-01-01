@@ -1,12 +1,12 @@
-// Title: Create a list‑type data validation that uses a hidden named range in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add dropdown validation from a hidden named range | how to reference a workbook named range in data validation using Aspose.Cells | C# generate Excel file with list validation based on a named range | Aspose.Cells create hidden sheet for lookup values and apply list validation | set data validation list formula to a named range in Aspose.Cells .NET
-// Tags: Aspose.Cells list‑type validation using named range | hidden lookup worksheet for validation Aspose.Cells | C# define global name collection Aspose.Cells | Excel data validation list formula Aspose.Cells | create named range referencing hidden sheet .NET
+// Title: Add a dropdown list data validation to a cell range in Aspose.Cells for .NET using a hidden named range "ValidCodes"
+// Common Searches: how to create a dropdown list validation from a hidden named range with Aspose.Cells in C# | Aspose.Cells C# set data validation list source to a named range | programmatically hide a worksheet that stores validation list in Aspose.Cells | define a named range and use it for list validation in an Aspose.Cells workbook | C# Aspose.Cells restrict cell input to predefined codes using a named range
+// Tags: aspocells list-type data validation using named range | c# aspocells hidden worksheet for validation source | aspocells define named range programmatically | aspocells apply dropdown validation to cell area | aspocells save workbook with data validation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds a hidden "Lookup" sheet populated with sample codes, defines a global named range "ValidCodes" that points to that list, applies a list‑type data validation to cells B2:B20 on the "Data" sheet using the named range, and saves the workbook as DataValidationWithNamedRange.xlsx.
+// The example creates a new workbook, adds a hidden sheet called "Lists" that holds valid codes, defines a named range "ValidCodes" pointing to those codes, and applies a list‑type data validation with an in‑cell dropdown to cells B2:B10 on the "Data" sheet. The hidden sheet is concealed before saving the workbook as an .xlsx file.
 class Program
 {
     static void Main()
@@ -15,72 +15,66 @@ class Program
         {
             // 1. Create a new workbook and get the first worksheet.
             Workbook workbook = new Workbook();
-            Worksheet mainSheet = workbook.Worksheets[0];
-            mainSheet.Name = "Data";
+            Worksheet targetSheet = workbook.Worksheets[0];
+            targetSheet.Name = "Data";
 
             // 2. Create a hidden sheet that will hold the list of valid codes.
-            int lookupSheetIndex = workbook.Worksheets.Add();
-            Worksheet lookupSheet = workbook.Worksheets[lookupSheetIndex];
-            lookupSheet.Name = "Lookup";
-            lookupSheet.IsVisible = false; // hide the sheet
+            int listSheetIdx = workbook.Worksheets.Add();
+            Worksheet listSheet = workbook.Worksheets[listSheetIdx];
+            listSheet.Name = "Lists";
 
-            // Populate the lookup sheet with sample codes.
-            string[] validCodes = { "A001", "B002", "C003", "D004", "E005" };
+            // Sample valid codes – replace or extend as needed.
+            string[] validCodes = { "A001", "B002", "C003", "D004" };
             for (int i = 0; i < validCodes.Length; i++)
             {
-                // Cells are zero‑based: row i, column 0 (A column).
-                lookupSheet.Cells[i, 0].PutValue(validCodes[i]);
+                // Put each code in column A of the hidden sheet.
+                listSheet.Cells[i, 0].PutValue(validCodes[i]);
             }
 
-            // 3. Define a named range "ValidCodes" that points to the list above.
-            // The formula must be an absolute reference to the range on the lookup sheet.
-            string namedRangeFormula = "='Lookup'!$A$1:$A$5";
-
-            // Add the name to the workbook's global name collection.
-            // Use the overload that adds only the name, then set RefersTo.
+            // 3. Define a named range "ValidCodes" that points to the list.
+            // Build the address string, e.g. Lists!$A$1:$A$4
+            string address = $"Lists!$A$1:$A${validCodes.Length}";
+            // Add the name and set its reference.
             int nameIdx = workbook.Worksheets.Names.Add("ValidCodes");
             Name namedRange = workbook.Worksheets.Names[nameIdx];
-            namedRange.RefersTo = namedRangeFormula;
+            namedRange.RefersTo = $"={address}";
 
-            // 4. Apply a data‑validation rule to a target area (B2:B20) that restricts input to the named range.
-            CellArea validationArea = new CellArea
-            {
-                StartRow = 1,   // Row 2 (zero‑based)
-                EndRow = 19,    // Row 20
-                StartColumn = 1, // Column B
-                EndColumn = 1   // Column B
-            };
+            // 4. Apply a List‑type data validation to the desired cells (B2:B10).
+            CellArea validationArea = CellArea.CreateCellArea(1, 1, 9, 1); // rows 2‑10, column B (zero‑based)
+            ValidationCollection validations = targetSheet.Validations;
+            int validationIdx = validations.Add(validationArea);
+            Validation validation = validations[validationIdx];
 
-            ValidationCollection validations = mainSheet.Validations;
-            int validationIndex = validations.Add(validationArea);
-            Validation validation = validations[validationIndex];
-
+            // Configure the validation.
             validation.Type = ValidationType.List;
-            validation.Formula1 = "=ValidCodes"; // reference the named range
+            validation.Formula1 = "=ValidCodes";
             validation.InCellDropDown = true;
-
-            // Optional UI messages.
             validation.ShowInput = true;
             validation.InputTitle = "Select Code";
             validation.InputMessage = "Choose a code from the predefined list.";
             validation.ShowError = true;
             validation.ErrorTitle = "Invalid Code";
-            validation.ErrorMessage = "The entered value is not in the list of valid codes.";
+            validation.ErrorMessage = "The entered value is not in the allowed list.";
 
-            // 5. Save the workbook.
+            // 5. Hide the sheet that contains the source list.
+            listSheet.IsVisible = false;
+
+            // 6. Save the workbook.
             string outputPath = "DataValidationWithNamedRange.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
+
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

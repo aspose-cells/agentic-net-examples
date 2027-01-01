@@ -1,91 +1,98 @@
-// Title: How to remove all existing trendlines from an Excel chart and add new linear trendlines using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to delete all trendlines from a chart with Aspose.Cells | Aspose.Cells remove existing chart trendlines before adding new ones | clear trendlines in an Excel chart using the Aspose.Cells .NET API | add a linear trendline after clearing previous trendlines in Aspose.Cells C# | use reflection to access Trendlines property of a chart series in Aspose.Cells
-// Tags: remove chart trendlines Aspose.Cells | add linear trendline Aspose.Cells C# | trendline collection reflection Aspose.Cells | chart series trendline management .NET | excel workbook trendline cleanup Aspose.Cells
+// Title: How to remove all existing trendlines from Excel charts and add a new linear trendline using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete all trendlines from an Excel chart with Aspose.Cells | Aspose.Cells remove existing trendlines before adding a new one | clear trendlines in each series of a workbook chart using reflection Aspose.Cells | add linear trendline with equation and R-squared after clearing previous trendlines in .NET | programmatically reset chart trendlines in an Excel file using Aspose.Cells API
+// Tags: remove chart trendlines Aspose.Cells C# | add linear trendline Aspose.Cells .NET | clear series trendlines using reflection | Excel chart trendline manipulation Aspose.Cells | update workbook chart trendlines programmatically
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsTrendlineExample
+namespace RemoveTrendlinesDemo
 {
-    // The example loads an Excel workbook, checks for a worksheet and a chart, iterates through each series to clear any existing trendlines via reflection (handling both Trendlines and TrendlineCollection properties), then adds a linear trendline to each series, and finally saves the modified workbook.
+    // The example loads an Excel workbook, iterates through every worksheet and chart, uses reflection to clear any existing Trendlines collection from each series, then adds a new linear trendline (showing equation and R‑squared) to the first series, and finally saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine("Error: The workbook does not contain any worksheets.");
-                    return;
-                }
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Error: No charts found in the first worksheet.");
-                    return;
-                }
-
-                // Access the first chart
-                Chart chart = worksheet.Charts[0];
-
-                // -------------------------------------------------
-                // Remove all existing trendlines from every series
-                // -------------------------------------------------
-                foreach (Series series in chart.NSeries)
-                {
-                    try
+                    // Iterate through all charts in the worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        // Some Aspose.Cells versions expose Trendlines via TrendlineCollection property
-                        // Use whichever property is available at runtime
-                        var trendlines = GetTrendlineCollection(series);
-                        trendlines?.Clear();
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Warning: Unable to clear trendlines for a series – {ex.Message}");
-                    }
-                }
+                        try
+                        {
+                            // Remove existing trendlines from each series using reflection
+                            foreach (Series series in chart.NSeries)
+                            {
+                                PropertyInfo trendlinesProp = series.GetType().GetProperty("Trendlines");
+                                if (trendlinesProp != null)
+                                {
+                                    object trendlinesObj = trendlinesProp.GetValue(series);
+                                    if (trendlinesObj != null)
+                                    {
+                                        MethodInfo clearMethod = trendlinesObj.GetType().GetMethod("Clear");
+                                        clearMethod?.Invoke(trendlinesObj, null);
+                                        Console.WriteLine($"Cleared existing trendlines from series of chart \"{chart.Name}\" on sheet \"{sheet.Name}\".");
+                                    }
+                                }
+                            }
 
-                // -------------------------------------------------
-                // Add new analytical trendlines (example: linear)
-                // -------------------------------------------------
-                foreach (Series series in chart.NSeries)
-                {
-                    try
-                    {
-                        var trendlines = GetTrendlineCollection(series);
-                        trendlines?.Add(TrendlineType.Linear);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Warning: Unable to add trendline to a series – {ex.Message}");
+                            // Add a new linear trendline to the first series, if any, using reflection
+                            if (chart.NSeries.Count > 0)
+                            {
+                                Series firstSeries = chart.NSeries[0];
+                                PropertyInfo trendlinesProp = firstSeries.GetType().GetProperty("Trendlines");
+                                if (trendlinesProp != null)
+                                {
+                                    object trendlinesObj = trendlinesProp.GetValue(firstSeries);
+                                    if (trendlinesObj != null)
+                                    {
+                                        MethodInfo addMethod = trendlinesObj.GetType().GetMethod("Add", new[] { typeof(TrendlineType) });
+                                        if (addMethod != null)
+                                        {
+                                            object trendline = addMethod.Invoke(trendlinesObj, new object[] { TrendlineType.Linear });
+                                            // Set display options via reflection
+                                            PropertyInfo displayEqProp = trendline.GetType().GetProperty("DisplayEquation");
+                                            PropertyInfo displayRSqProp = trendline.GetType().GetProperty("DisplayRSquared");
+                                            displayEqProp?.SetValue(trendline, true);
+                                            displayRSqProp?.SetValue(trendline, true);
+                                            Console.WriteLine($"Added new linear trendline to series 0 of chart \"{chart.Name}\".");
+                                        }
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Chart \"{chart.Name}\" on sheet \"{sheet.Name}\" has no series; no trendline added.");
+                            }
+                        }
+                        catch (Exception chartEx)
+                        {
+                            Console.WriteLine($"Error processing chart \"{chart.Name}\" on sheet \"{sheet.Name}\": {chartEx.Message}");
+                        }
                     }
                 }
 
                 // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
@@ -97,31 +104,9 @@ namespace AsposeCellsTrendlineExample
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-        }
-
-        private static TrendlineCollection GetTrendlineCollection(Series series)
-        {
-            // Prefer the 'Trendlines' property if it exists
-            var type = series.GetType();
-
-            var trendlinesProp = type.GetProperty("Trendlines");
-            if (trendlinesProp != null)
-            {
-                return trendlinesProp.GetValue(series) as TrendlineCollection;
-            }
-
-            // Fallback to 'TrendlineCollection' property for older versions
-            var trendlineCollectionProp = type.GetProperty("TrendlineCollection");
-            if (trendlineCollectionProp != null)
-            {
-                return trendlineCollectionProp.GetValue(series) as TrendlineCollection;
-            }
-
-            // If neither property exists, return null
-            return null;
         }
     }
 }

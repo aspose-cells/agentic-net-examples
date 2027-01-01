@@ -1,49 +1,50 @@
-// Title: Load an Excel workbook, keep only worksheets 0 and 2, and export to PDF with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export only selected sheets to PDF | how to remove unwanted worksheets before saving Excel as PDF using Aspose.Cells | Aspose.Cells keep sheet index 0 and 2 when converting to PDF | filter worksheets in a workbook prior to PDF export with Aspose.Cells .NET | Aspose.Cells convert specific worksheets to PDF without loading all sheets
-// Tags: select specific worksheets Aspose.Cells C# | worksheet filtering before PDF conversion Aspose.Cells | Aspose.Cells save workbook as PDF C# | remove worksheets programmatically Aspose.Cells | Excel to PDF conversion with sheet selection Aspose.Cells
+// Title: Export only the first and third worksheets of an Excel file to PDF with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export selected worksheets to PDF | How to save specific sheets from an XLSX as PDF using Aspose.Cells | Aspose.Cells remove a worksheet before PDF conversion in .NET | Save only certain Excel tabs to PDF with Aspose.Cells C# example | Export Excel workbook to PDF while excluding middle sheet using Aspose.Cells
+// Tags: worksheet filtering for PDF output Aspose.Cells | C# remove middle sheet before PDF generation | Aspose.Cells selective sheet conversion to PDF | Excel to PDF conversion with sheet exclusion .NET | Aspose.Cells workbook manipulation for PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks that the input Excel file exists, loads it with Aspose.Cells, removes every worksheet except those at indexes 0 and 2, and then saves the resulting workbook as a PDF file, handling any exceptions that may occur.
-class Program
+namespace AsposeCellsLoadAndSavePdf
 {
-    static void Main()
+    // The C# program checks for the input XLSX file, loads it into an Aspose.Cells Workbook, removes the worksheet at index 1 when more than two sheets exist (leaving only sheets 0 and 2), and then saves the modified workbook as a PDF to the specified output path, handling any exceptions that occur.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook (full load)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Keep only worksheets with indexes 0 and 2 (if they exist)
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            try
             {
-                if (i != 0 && i != 2)
+                // Load the workbook (default load options)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Remove the middle sheet (index 1) to keep only sheets 0 and 2
+                if (workbook.Worksheets.Count > 2)
                 {
-                    workbook.Worksheets.RemoveAt(i);
+                    workbook.Worksheets.RemoveAt(1);
                 }
+
+                // Save the workbook as PDF
+                workbook.Save(outputPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
             }
-
-            // Save the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: \"{outputPath}\"");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

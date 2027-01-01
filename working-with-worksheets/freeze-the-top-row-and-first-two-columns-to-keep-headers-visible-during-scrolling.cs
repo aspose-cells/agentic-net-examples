@@ -1,35 +1,83 @@
-// Title: How to freeze the first row and the first two columns in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# freeze top row and first two columns in Excel | C# code to set frozen panes for header row and columns with Aspose.Cells | Freeze panes on worksheet using Aspose.Cells .NET API | How to keep Excel headers visible while scrolling with Aspose.Cells | Programmatically freeze rows and columns in an Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells FreezePanes C# | freeze top row Excel Aspose.Cells | freeze first two columns Excel Aspose | Excel worksheet frozen panes .NET | programmatic frozen panes Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, applies FreezePanes(1, 2, 1, 2) to lock the top row and the first two columns, and saves the file as FrozenPane.xlsx, with exception handling for any runtime errors.
-class Program
+namespace FreezePanesDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Workbook workbook = null;
 
-            // Freeze the top row and the first two columns.
-            // Parameters: row, column, totalRows, totalColumns
-            // row = 1 (freeze rows above row 1), column = 2 (freeze columns left of column 2)
-            // totalRows = 1 (freeze one row), totalColumns = 2 (freeze two columns)
-            sheet.FreezePanes(1, 2, 1, 2);
+            try
+            {
+                // If an input file exists, load it; otherwise create a new workbook with sample data
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
 
-            // Save the workbook
-            workbook.Save("FrozenPane.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Populate some sample data for demonstration
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Data";
+
+                    // Header row (first row)
+                    ws.Cells["A1"].PutValue("ID");
+                    ws.Cells["B1"].PutValue("Name");
+                    ws.Cells["C1"].PutValue("Score");
+                    ws.Cells["D1"].PutValue("Remarks");
+
+                    // Sample rows
+                    for (int i = 2; i <= 20; i++)
+                    {
+                        ws.Cells[i - 1, 0].PutValue(i - 1);                     // ID
+                        ws.Cells[i - 1, 1].PutValue($"Item {i - 1}");          // Name
+                        ws.Cells[i - 1, 2].PutValue((i - 1) * 5);              // Score
+                        ws.Cells[i - 1, 3].PutValue("N/A");                    // Remarks
+                    }
+                }
+
+                // Access the first worksheet (or the one we just created)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Freeze the top row and the first two columns.
+                // The split occurs at cell C2 (row index 1, column index 2).
+                // Freeze 1 row (the top row) and 2 columns (A and B).
+                Console.WriteLine("Applying FreezePanes to keep the top row and first two columns visible...");
+                worksheet.FreezePanes("C2", 1, 2);
+                // Alternative overload:
+                // worksheet.FreezePanes(1, 2, 1, 2);
+
+                // Save the modified workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Dispose the workbook if it implements IDisposable
+                if (workbook is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
         }
     }
 }

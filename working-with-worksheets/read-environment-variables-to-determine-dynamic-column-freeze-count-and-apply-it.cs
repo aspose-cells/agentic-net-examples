@@ -1,57 +1,109 @@
-// Title: Use an environment variable to set a dynamic column freeze count with Aspose.Cells FreezePanes in C#
-// Common Searches: C# Aspose.Cells freeze first N columns using an environment variable | How to read FREEZE_COLUMN_COUNT and apply FreezePanes in .NET | Set dynamic column freeze panes in an Excel workbook with Aspose.Cells | Programmatically freeze columns based on env variable in Aspose.Cells for C# | Aspose.Cells FreezePanes overload example reading column count from environment
-// Tags: environment variable column freeze Aspose.Cells | FreezePanes overload with column count C# | dynamic column freeze Excel workbook | read environment variable Aspose.Cells worksheet | programmatic column freeze Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates a workbook, reads the FREEZE_COLUMN_COUNT environment variable, parses it to an integer, and uses worksheet.FreezePanes(0, count, 0, count) to freeze that many columns before saving the file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Environment variable names
+        const string INPUT_PATH_VAR = "INPUT_PATH";
+        const string OUTPUT_PATH_VAR = "OUTPUT_PATH";
+        const string FREEZE_COLUMNS_VAR = "FREEZE_COLUMNS";
 
-        try
+        // Resolve input file path and other variables
+        string inputPath = Environment.GetEnvironmentVariable(INPUT_PATH_VAR) ?? string.Empty;
+        string outputPath = Environment.GetEnvironmentVariable(OUTPUT_PATH_VAR) ?? string.Empty;
+        string freezeColumnsStr = Environment.GetEnvironmentVariable(FREEZE_COLUMNS_VAR) ?? string.Empty;
+
+        // Validate freeze column count
+        int freezeColumns = 0;
+        if (!string.IsNullOrWhiteSpace(freezeColumnsStr))
         {
-            // Ensure the input file exists; if not, create a new workbook as a fallback.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            if (!int.TryParse(freezeColumnsStr, out freezeColumns) || freezeColumns < 0)
+            {
+                Console.WriteLine($"Invalid value for {FREEZE_COLUMNS_VAR}: '{freezeColumnsStr}'. Using 0.");
+                freezeColumns = 0;
+            }
+        }
+
+        Workbook workbook = null;
+
+        // Load existing workbook if a valid path is provided
+        if (!string.IsNullOrWhiteSpace(inputPath) && File.Exists(inputPath))
+        {
+            try
             {
                 workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                Console.WriteLine($"Failed to load workbook from '{inputPath}': {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            // Create a sample workbook when no valid input file is found
+            try
+            {
                 workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleData";
+
+                ws.Cells["A1"].PutValue("Header1");
+                ws.Cells["B1"].PutValue("Header2");
+                ws.Cells["C1"].PutValue("Header3");
+
+                for (int i = 2; i <= 20; i++)
+                {
+                    ws.Cells[$"A{i}"].PutValue($"R{i - 1}C1");
+                    ws.Cells[$"B{i}"].PutValue($"R{i - 1}C2");
+                    ws.Cells[$"C{i}"].PutValue($"R{i - 1}C3");
+                }
+
+                Console.WriteLine("Created a new workbook with sample data.");
             }
-
-            // Get the first worksheet.
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Read the environment variable that specifies how many columns to freeze.
-            string envValue = Environment.GetEnvironmentVariable("FREEZE_COLUMN_COUNT");
-            int freezeColumnCount = 0;
-
-            if (!string.IsNullOrEmpty(envValue) && int.TryParse(envValue, out int parsedValue))
+            catch (Exception ex)
             {
-                freezeColumnCount = parsedValue;
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                return;
             }
+        }
 
-            // Apply freeze panes: freeze rows = 0, columns = freezeColumnCount.
-            // Use the overload that includes total rows/columns to freeze.
-            worksheet.FreezePanes(0, freezeColumnCount, 0, freezeColumnCount);
+        // Apply freeze panes based on the column count
+        try
+        {
+            Worksheet firstSheet = workbook.Worksheets[0];
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // Freeze only columns: row index = 0, column index = freezeColumns,
+            // freezedRows = 0, freezedColumns = freezeColumns
+            firstSheet.FreezePanes(0, freezeColumns, 0, freezeColumns);
+            Console.WriteLine($"Applied FreezePanes: frozen columns = {freezeColumns}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error applying FreezePanes: {ex.Message}");
+            return;
+        }
+
+        // Determine output path if not supplied
+        if (string.IsNullOrWhiteSpace(outputPath))
+        {
+            string baseName = Path.GetFileNameWithoutExtension(string.IsNullOrWhiteSpace(inputPath) ? "output.xlsx" : inputPath);
+            outputPath = Path.Combine(Directory.GetCurrentDirectory(), $"{baseName}_Frozen.xlsx");
+        }
+
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

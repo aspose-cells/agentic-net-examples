@@ -1,31 +1,46 @@
-// Title: Add alternative text to a textbox shape in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to set alt text for a textbox shape in Excel | adding accessibility description to Excel textbox using Aspose.Cells .NET | set AlternativeText property on shape with Aspose.Cells in C# example | Aspose.Cells tutorial for screen reader support on Excel shapes | write alternative text for Excel textbox programmatically with Aspose.Cells
-// Tags: Aspose.Cells set textbox AlternativeText .NET | C# Excel shape accessibility with Aspose.Cells | Aspose.Cells shape AlternativeText property example | Excel textbox alt text using Aspose.Cells | Aspose.Cells accessibility features for shapes
+// Title: How to add alternative (accessible) text to a TextBox shape in an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set AlternativeText for TextBox in C# | add accessibility description to Excel textbox with Aspose.Cells .NET | C# code to make Excel shape readable by screen readers using Aspose.Cells | Aspose.Cells TextBox placement MoveAndSize example | save workbook with accessible textbox using Aspose.Cells | how to create a textbox with alt text in an XLSX using Aspose.Cells
+// Tags: Aspose.Cells TextBox AlternativeText | Excel shape accessibility C# | Aspose.Cells MoveAndSize placement | create textbox worksheet Aspose.Cells | screen reader friendly Excel shapes
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates how to create a workbook, add a textbox shape, assign visible text, set the AlternativeText property for screen‑reader accessibility, and save the file using Aspose.Cells for .NET.
+// The example creates a new workbook, inserts a TextBox on the first worksheet, sets its visible text, assigns AlternativeText for screen‑reader accessibility, configures the shape to move and size with cells, and saves the file as TextboxWithAltText.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        var workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+            // Add a textbox to the worksheet
+            // Parameters: topRow, leftColumn, height (pixels), width (pixels)
+            int textBoxIndex = worksheet.TextBoxes.Add(1, 1, 100, 200);
+            TextBox textBox = worksheet.TextBoxes[textBoxIndex];
 
-        // Add a textbox shape (row, column, offsetX, offsetY, height, width)
-        var textbox = sheet.Shapes.AddTextBox(2, 2, 0, 0, 100, 200);
+            // Set the visible text of the textbox
+            textBox.Text = "Important note for users.";
 
-        // Set visible text inside the textbox
-        textbox.Text = "Sample Text";
+            // Set alternative (accessible) text for screen readers
+            textBox.AlternativeText = "This textbox contains an important note about the data displayed in the sheet.";
 
-        // Set alternative text for screen readers (accessibility)
-        textbox.AlternativeText = "This textbox contains sample text for demonstration purposes.";
+            // Optional: make the textbox move and size with cells
+            textBox.Placement = PlacementType.MoveAndSize;
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+            // Save the workbook
+            string outputPath = "TextboxWithAltText.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

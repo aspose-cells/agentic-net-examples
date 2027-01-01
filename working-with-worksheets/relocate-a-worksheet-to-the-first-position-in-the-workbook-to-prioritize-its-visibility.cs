@@ -1,62 +1,86 @@
-// Title: Programmatically move a worksheet to the first tab in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspose.cells move worksheet to first tab | how to set a specific sheet as the first sheet in an Excel file using Aspose.Cells | using Worksheet.MoveTo to reorder sheets in a .NET workbook | move last worksheet to the beginning of an Excel workbook with Aspose.Cells
-// Tags: Worksheet.MoveTo method Aspose.Cells | reorder Excel worksheets programmatically C# | set first worksheet Aspose.Cells .NET | change worksheet order in workbook using C# | move sheet to index 0 Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, selects a worksheet by name (or defaults to the last sheet), moves that worksheet to the first position (index 0) using the Worksheet.MoveTo method, and saves the updated file.
-class Program
+namespace WorksheetRelocator
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Default file names – can be overridden via command‑line arguments
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-        string sheetName = null; // if null, the last worksheet will be used
-
-        if (args.Length > 0) inputPath = args[0];
-        if (args.Length > 1) outputPath = args[1];
-        if (args.Length > 2) sheetName = args[2];
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Determine which worksheet to move
-            Worksheet worksheetToMove;
-            if (!string.IsNullOrEmpty(sheetName))
+            if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                // Try to get the worksheet by name
-                worksheetToMove = workbook.Worksheets[sheetName];
-                if (worksheetToMove == null)
-                    throw new ArgumentException($"Worksheet named '{sheetName}' does not exist in the workbook.");
+                inputPath = args[0];
+                outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                                          Path.GetFileNameWithoutExtension(inputPath) + "_Relocated.xlsx");
             }
             else
             {
-                // If no name is supplied, use the last worksheet (as an example)
-                if (workbook.Worksheets.Count == 0)
-                    throw new InvalidOperationException("The workbook contains no worksheets.");
-                worksheetToMove = workbook.Worksheets[workbook.Worksheets.Count - 1];
+                // No arguments supplied – create a sample workbook in memory
+                inputPath = null;
+                outputPath = "SampleWorkbook_Relocated.xlsx";
             }
 
-            // Relocate the worksheet to the first position (index 0)
-            worksheetToMove.MoveTo(0);
+            try
+            {
+                Workbook workbook;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Worksheet '{worksheetToMove.Name}' has been moved to the first position and saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
-            Environment.Exit(1);
+                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("No valid input file provided. Creating a sample workbook with three sheets.");
+                    workbook = new Workbook(); // creates a default sheet named "Sheet1"
+                    workbook.Worksheets.Add("Sheet2");
+                    workbook.Worksheets.Add("Sheet3");
+
+                    // Populate each sheet with a simple identifier so we can see the order after relocation
+                    for (int i = 0; i < workbook.Worksheets.Count; i++)
+                    {
+                        Worksheet ws = workbook.Worksheets[i];
+                        ws.Cells["A1"].PutValue($"This is {ws.Name}");
+                    }
+                }
+
+                // Choose the worksheet to move.
+                // For demonstration we move the last worksheet to the first position.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook contains no worksheets. Exiting.");
+                    return;
+                }
+
+                Worksheet sheetToMove = workbook.Worksheets[workbook.Worksheets.Count - 1];
+                Console.WriteLine($"Moving worksheet \"{sheetToMove.Name}\" (index {sheetToMove.Index}) to position 0...");
+
+                // Relocate the worksheet to the first position (index 0)
+                sheetToMove.MoveTo(0);
+
+                // Verify the new order
+                Console.WriteLine("Current worksheet order after relocation:");
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Console.WriteLine($"  Index {i}: {workbook.Worksheets[i].Name}");
+                }
+
+                // Save the modified workbook
+                Console.WriteLine($"Saving relocated workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Save completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

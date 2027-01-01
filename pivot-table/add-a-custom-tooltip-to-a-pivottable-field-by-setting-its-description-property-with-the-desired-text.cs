@@ -1,18 +1,20 @@
-// Title: How to add a custom hover tooltip to an Excel PivotTable using Aspose.Cells in C#
-// Common Searches: how to set a hover tooltip for a pivot table with Aspose.Cells C# | Aspose.Cells example for assigning AltTextDescription to a PivotTable | C# code to display custom tooltip when hovering over an Excel pivot table | setting pivot table description property in Aspose.Cells .NET | sample program to create a pivot table with tooltip using Aspose.Cells
-// Tags: pivot table AltTextDescription Aspose.Cells | custom tooltip Excel pivot table C# | Aspose.Cells set pivot table description | C# create pivot table with hover text | Aspose.Cells workbook save with tooltip
+// Title: Add a custom tooltip to an Aspose.Cells PivotTable in C# using AltTextDescription
+// Common Searches: how to set AltTextDescription for a pivot table with Aspose.Cells in C# | Aspose.Cells C# example for adding hover text to an Excel pivot table | set custom tooltip for whole pivot table using Aspose.Cells API | C# code to assign AltTextTitle and AltTextDescription to a pivot table
+// Tags: Aspose.Cells pivot table AltTextDescription | C# Excel pivot table custom tooltip | Aspose.Cells set AltTextTitle property | Excel pivot table hover text with Aspose.Cells | pivot table tooltip implementation .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotTooltipDemo
+namespace AsposeCellsPivotTooltipDemo
 {
-    // The example creates a new workbook, fills it with sample sales data, adds a PivotTable, sets a custom hover tooltip by assigning the AltTextDescription property, and saves the file as PivotTooltipDemo.xlsx.
+    // The sample creates a workbook, populates it with sample data, adds a pivot table, and assigns a custom title and description via the AltTextTitle and AltTextDescription properties to provide a tooltip for the entire pivot table. It then refreshes the cache, calculates the data, and saves the file as PivotTableWithTooltip.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPath = "PivotTableWithTooltip.xlsx";
+
             try
             {
                 // Create a new workbook and get the first worksheet
@@ -20,57 +22,57 @@ namespace PivotTooltipDemo
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate sample data for the pivot table
+                // Populate sample data
                 cells["A1"].PutValue("Category");
                 cells["B1"].PutValue("Product");
                 cells["C1"].PutValue("Sales");
 
-                cells["A2"].PutValue("Electronics");
-                cells["B2"].PutValue("Laptop");
-                cells["C2"].PutValue(1200);
+                string[] categories = { "Electronics", "Electronics", "Furniture", "Furniture", "Office Supplies", "Office Supplies" };
+                string[] products = { "Laptop", "Smartphone", "Chair", "Desk", "Pen", "Notebook" };
+                double[] sales = { 1200, 800, 150, 300, 20, 45 };
 
-                cells["A3"].PutValue("Electronics");
-                cells["B3"].PutValue("Phone");
-                cells["C3"].PutValue(800);
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (A2, B2, C2)
+                    cells[$"A{row}"].PutValue(categories[i]);
+                    cells[$"B{row}"].PutValue(products[i]);
+                    cells[$"C{row}"].PutValue(sales[i]);
+                }
 
-                cells["A4"].PutValue("Furniture");
-                cells["B4"].PutValue("Chair");
-                cells["C4"].PutValue(150);
+                // Create a pivot table
+                string sourceData = "=Sheet1!A1:C7";
+                int destRow = 2;    // zero‑based index (row 3)
+                int destColumn = 4; // zero‑based index (column E)
 
-                cells["A5"].PutValue("Furniture");
-                cells["B5"].PutValue("Table");
-                cells["C5"].PutValue(300);
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    IsXlsClassic = true
+                };
 
-                // Add a pivot table
-                PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add("=Sheet1!A1:C5", "E1", "SalesPivot");
-                PivotTable pivot = pivots[pivotIndex];
+                // Add the pivot table and obtain the PivotTable object directly
+                PivotTable pivot = sheet.PivotTables.Add(sourceData, destRow, destColumn, options);
 
                 // Add fields to the pivot table
                 pivot.AddFieldToArea(PivotFieldType.Row, "Category");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Product");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Refresh and calculate the pivot data
-                pivot.RefreshData();   // Obsolete but still functional
+                // Set custom tooltips for the whole pivot table (Aspose.Cells does not support per‑field tooltip via Description)
+                pivot.AltTextTitle = "Pivot Table Tooltip Demo";
+                pivot.AltTextDescription = "Hover over the pivot table to see this custom tooltip.";
+
+                // Refresh the pivot cache and calculate the pivot table
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // Set a custom tooltip for the entire pivot table
-                // AltTextDescription is displayed as a tooltip in Excel
-                pivot.AltTextDescription = "Pivot Table showing sales by category and product.";
-
                 // Save the workbook
-                string outputPath = "PivotTooltipDemo.xlsx";
                 workbook.Save(outputPath);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
                 Console.WriteLine("Open the file in Excel and hover over the pivot table to see the custom tooltip.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

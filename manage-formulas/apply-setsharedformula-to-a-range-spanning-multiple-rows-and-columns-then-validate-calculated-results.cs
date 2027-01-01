@@ -1,81 +1,79 @@
-// Title: Apply a shared formula to a multi‑row, multi‑column range and verify results with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shared formula for B2:D5 range | how to validate calculated values after workbook.CalculateFormula in Aspose.Cells | assign same formula to multiple rows and columns using Aspose.Cells API | C# example for using shared formulas with relative row references in Aspose.Cells | check formula evaluation results programmatically with Aspose.Cells
-// Tags: shared formula assignment Aspose.Cells C# | apply formula to range Aspose.Cells | calculate workbook formulas Aspose.Cells | validate cell calculation results C# | relative row reference formula Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// The sample creates a Workbook, fills A2:A5 with incremental numbers, assigns the formula "=A{row}*2" to every cell in the B2:D5 block using shared formulas, recalculates all formulas with workbook.CalculateFormula(), and then iterates through the range to confirm each cell's value equals the corresponding A‑column value multiplied by two, reporting any mismatches.
-class SetSharedFormulaExample
+namespace AsposeCellsSharedFormulaDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Populate column A with base values (A2:A5).
-            for (int row = 1; row <= 4; row++) // rows are zero‑based; row 1 = A2
+            try
             {
-                cells[row, 0].PutValue(row * 10); // A2=10, A3=20, A4=30, A5=40
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Define the target range B2:D5 (rows 1‑4, columns 1‑3).
-            int firstRow = 1, firstCol = 1;
-            int totalRows = 4, totalCols = 3;
-
-            // Apply a formula to each cell in the range.
-            // The formula refers to the cell in column A of the same row: =A2*2
-            for (int r = 0; r < totalRows; r++)
-            {
-                int worksheetRow = firstRow + r;
-                for (int c = 0; c < totalCols; c++)
+                // Populate sample data in columns A and B (rows 2 to 5)
+                // Row indices are zero‑based, so row 1 corresponds to Excel row 2
+                int startRow = 1; // Excel row 2
+                int endRow = 4;   // Excel row 5
+                for (int i = startRow; i <= endRow; i++)
                 {
-                    int worksheetCol = firstCol + c;
-                    // Build a formula that points to column A of the current row.
-                    string formula = $"=A{worksheetRow + 1}*2";
-                    cells[worksheetRow, worksheetCol].Formula = formula;
+                    // Column A values: 1, 2, 3, 4
+                    cells[i, 0].PutValue(i - startRow + 1);
+                    // Column B values: 10, 20, 30, 40
+                    cells[i, 1].PutValue((i - startRow + 1) * 10);
                 }
-            }
 
-            // Recalculate all formulas in the workbook.
-            workbook.CalculateFormula();
+                // Apply a shared formula to range C2:C5 (column index 2)
+                // The formula for the first cell (C2) is "=A2+B2"
+                // Aspose.Cells will automatically adjust the references for the rest of the range
+                string sharedFormula = "=A2+B2";
+                int firstRow = startRow;   // 1 (C2)
+                int firstColumn = 2;       // Column C
 
-            // Validate the calculated results.
-            bool allCorrect = true;
-            for (int r = 0; r < totalRows; r++)
-            {
-                int worksheetRow = firstRow + r;
-                double baseValue = cells[worksheetRow, 0].DoubleValue;
-                double expected = baseValue * 2;
+                // SetSharedFormula overload in recent Aspose.Cells versions expects
+                // (string formula, int firstRow, int firstColumn, bool isRowAbsolute, bool isColumnAbsolute)
+                // Using 'true' for both flags to indicate relative references.
+                Cell firstCell = cells[firstRow, firstColumn];
+                firstCell.SetSharedFormula(sharedFormula, firstRow, firstColumn, true, true);
 
-                for (int c = 0; c < totalCols; c++)
+                // Force calculation of all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Validate the calculated results
+                bool allCorrect = true;
+                Console.WriteLine("Validating shared formula results:");
+                for (int i = startRow; i <= endRow; i++)
                 {
-                    int worksheetCol = firstCol + c;
-                    double actual = cells[worksheetRow, worksheetCol].DoubleValue;
+                    double a = cells[i, 0].DoubleValue;
+                    double b = cells[i, 1].DoubleValue;
+                    double expected = a + b;
+                    double actual = cells[i, 2].DoubleValue; // Column C
+
+                    Console.WriteLine($"Row {i + 1}: A={a}, B={b}, C (Formula)={actual}, Expected={expected}");
 
                     if (Math.Abs(actual - expected) > 1e-9)
                     {
                         allCorrect = false;
-                        Console.WriteLine($"Mismatch at {cells[worksheetRow, worksheetCol].Name}: expected {expected}, got {actual}");
+                        Console.WriteLine($"  -> MISMATCH at row {i + 1}");
                     }
                 }
-            }
 
-            if (allCorrect)
+                Console.WriteLine(allCorrect
+                    ? "All shared formula calculations are correct."
+                    : "There were mismatches in the shared formula calculations.");
+
+                // Save the workbook for visual inspection (optional)
+                string outputPath = "SharedFormulaDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine("All shared formula calculations are correct.");
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Optional: Save the workbook to verify manually.
-            // workbook.Save("SharedFormulaResult.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

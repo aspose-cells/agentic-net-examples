@@ -1,36 +1,41 @@
-// Title: Add a mailto hyperlink to cell N3 in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add email hyperlink to a specific cell | Create a mailto link in Excel cell N3 using .NET | How to insert a clickable email address in an Aspose.Cells worksheet | C# code to set a mailto hyperlink on a single cell in an XLSX file | Aspose.Cells example for adding a mailto hyperlink to a workbook
-// Tags: Aspose.Cells create mailto link | C# insert hyperlink into Excel cell | Excel N3 hyperlink Aspose.Cells | Aspose.Cells save workbook as xlsx | define 1x1 hyperlink range Aspose
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new workbook, writes "Send Email" into cell N3, adds a mailto hyperlink that opens support@example.com covering a 1 × 1 range, and saves the file as HyperlinkEmail.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define the target cell (N3) and the email hyperlink
+            const string targetCell = "N3";
+            const string emailAddress = "mailto:support@example.com";
 
-            // Target cell N3 (zero‑based indexing)
-            Cell cell = sheet.Cells["N3"];
-            cell.PutValue("Send Email"); // Display text for the hyperlink
+            // Convert the cell address to zero‑based row and column indices
+            // Column N = 13 (A=0), Row 3 = 2
+            int rowIndex = 2;
+            int columnIndex = 13;
 
-            // Add a mailto hyperlink to the cell (1 row × 1 column span)
-            sheet.Hyperlinks.Add(cell.Row, cell.Column, 1, 1, "mailto:support@example.com");
+            // Add the hyperlink to the worksheet
+            // Parameters: firstRow, firstColumn, totalRows, totalColumns, address
+            worksheet.Hyperlinks.Add(rowIndex, columnIndex, 1, 1, emailAddress);
 
-            // Save the workbook
-            workbook.Save("HyperlinkEmail.xlsx", SaveFormat.Xlsx);
+            // Set the display text for the cell
+            worksheet.Cells[targetCell].PutValue("Contact Support");
+
+            // Save the workbook to disk
+            const string outputPath = "EmailHyperlinkDemo.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved to \"{outputPath}\". Click cell N3 to open the default mail client.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

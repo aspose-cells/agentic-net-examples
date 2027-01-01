@@ -1,81 +1,85 @@
-// Title: Format Z‑axis (Series axis) labels as percentages in a 3‑D column chart with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set Z axis tick label format to percent in 3D column chart | how to display series axis values as percentages using Aspose.Cells .NET | C# Aspose.Cells change depth axis number format to 0% for 3D charts | apply percentage number format to chart Z axis in Aspose.Cells workbook | format 3D column chart series axis labels as percent with Aspose.Cells
-// Tags: set series axis number format Aspose.Cells | 3D column chart Z axis percentage formatting | Aspose.Cells C# chart tick label number format | apply percentage format to chart axis labels | Aspose.Cells series axis formatting example
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds a 3‑D column chart with two data series, accesses the chart's SeriesAxis (Z‑axis), and sets its TickLabels.NumberFormat to "0%" so the axis labels appear as percentages. The workbook is then saved as an XLSX file.
-class Program
+namespace ZAxisPercentageDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for a 3‑D chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("Q1");
-            sheet.Cells["A3"].PutValue("Q2");
-            sheet.Cells["A4"].PutValue("Q3");
-            sheet.Cells["A5"].PutValue("Q4");
-
-            sheet.Cells["B1"].PutValue("Series1");
-            sheet.Cells["B2"].PutValue(0.10);
-            sheet.Cells["B3"].PutValue(0.25);
-            sheet.Cells["B4"].PutValue(0.40);
-            sheet.Cells["B5"].PutValue(0.15);
-
-            sheet.Cells["C1"].PutValue("Series2");
-            sheet.Cells["C2"].PutValue(0.20);
-            sheet.Cells["C3"].PutValue(0.30);
-            sheet.Cells["C4"].PutValue(0.35);
-            sheet.Cells["C5"].PutValue(0.25);
-
-            // Add a 3‑D column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column3D, 7, 0, 25, 15);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries[0].Name = "Series1";
-            chart.NSeries.Add("C2:C5", true);
-            chart.NSeries[1].Name = "Series2";
-
-            // Set category (X) data
-            chart.NSeries.CategoryData = "A2:A5";
-
-            // Enable data labels
-            chart.NSeries[0].DataLabels.ShowValue = true;
-            chart.NSeries[1].DataLabels.ShowValue = true;
-
-            // ------------------------------------------------------------
-            // Set Z‑axis (Series axis) label number format to percentage
-            // ------------------------------------------------------------
-            Axis zAxis = chart.SeriesAxis; // Depth axis for 3‑D charts
-            if (zAxis != null)
+            try
             {
-                // Apply percentage format to the tick labels
-                zAxis.TickLabels.NumberFormat = "0%";
-                // No need to set IsNumberFormatLinked (property does not exist)
-            }
-            else
-            {
-                Console.WriteLine("Series (Z) axis not found on the chart.");
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            string outputPath = "ZAxisPercentageChart.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -------------------------------------------------
+                // Populate sample data for a 3‑D column chart
+                // -------------------------------------------------
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["D1"].PutValue("Series 3");
+
+                // Category labels
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
+
+                // Series values (these will be interpreted as percentages later)
+                sheet.Cells["B2"].PutValue(0.10); // 10%
+                sheet.Cells["B3"].PutValue(0.25); // 25%
+                sheet.Cells["B4"].PutValue(0.40); // 40%
+                sheet.Cells["B5"].PutValue(0.15); // 15%
+
+                sheet.Cells["C2"].PutValue(0.20);
+                sheet.Cells["C3"].PutValue(0.30);
+                sheet.Cells["C4"].PutValue(0.35);
+                sheet.Cells["C5"].PutValue(0.15);
+
+                sheet.Cells["D2"].PutValue(0.30);
+                sheet.Cells["D3"].PutValue(0.20);
+                sheet.Cells["D4"].PutValue(0.15);
+                sheet.Cells["D5"].PutValue(0.35);
+
+                // -------------------------------------------------
+                // Add a 3‑D column chart
+                // -------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column3D, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the series (B2:D5) and categories (A2:A5)
+                chart.NSeries.Add("B2:D5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // -------------------------------------------------
+                // Configure the Z (depth) axis to display values as percentages
+                // -------------------------------------------------
+                // In a 3‑D chart the depth axis is accessed via SeriesAxis.
+                // Use TickLabels.NumberFormat to set the display format.
+                chart.SeriesAxis.TickLabels.NumberFormat = "0%";
+
+                // (Optional) Show data labels so the effect can be seen directly on the series
+                chart.NSeries[0].DataLabels.ShowValue = true;
+                chart.NSeries[1].DataLabels.ShowValue = true;
+                chart.NSeries[2].DataLabels.ShowValue = true;
+
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ZAxisPercentageChart.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The Z‑axis of the 3‑D column chart now displays values as percentages.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

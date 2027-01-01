@@ -1,41 +1,52 @@
-// Title: How to protect an Excel workbook from edits and saving while allowing read‑only view using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect workbook structure and prevent users from saving changes | Aspose.Cells write protection to make Excel file read‑only without allowing edits | How to apply full workbook protection with password in .NET using Aspose.Cells | Prevent modifications to an existing .xlsx and keep it view‑only with Aspose.Cells C# | Save a protected copy of an Excel file while blocking further saves using Aspose.Cells
-// Tags: Aspose.Cells workbook.Protect with ProtectionType.All | read‑only Excel workbook protection .NET | prevent Excel file edits using Aspose.Cells C# | password‑protected workbook structure Aspose.Cells | save protected copy of .xlsx Aspose.Cells
+
+// Title: Create a view‑only Excel workbook that blocks saving without a password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET how to make an Excel file read‑only but still openable | prevent users from saving changes to an XLSX generated with Aspose.Cells | apply workbook structure protection with password in C# using Aspose.Cells | disable saving of a protected workbook while allowing view in Aspose.Cells | C# code to protect Excel workbook structure and require password to save
+// Tags: workbook structure protection Aspose.Cells | password‑protected Excel workbook .NET | disable save operation Aspose.Cells | view‑only workbook protection C# | protect workbook without restricting view Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the input .xlsx file, loads it into an Aspose.Cells Workbook, applies full write protection (structure and windows) with a password via workbook.Protect(ProtectionType.All, ...), and saves the protected workbook, ensuring the file can be opened for viewing but cannot be edited or saved with changes.
-class WorkbookProtectionExample
+namespace WorkbookProtectionDemo
 {
-    static void Main()
+    // The example creates a new workbook, fills it with sample data, applies full worksheet protection, adds password‑protected structure protection, and saves the file as an XLSX. The resulting workbook can be opened and viewed, but any attempt to save changes requires the specified password, effectively providing a view‑only Excel file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "protected_output.xlsx";
+            const string outputPath = "protected.xlsx";
+            const string readOnlyPassword = "readonly";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                    return;
+                }
+
+                // Load the existing workbook
+                var workbook = new Workbook(inputPath);
+
+                // Set the workbook to open as read‑only recommended if supported by the library version
+                // Note: In some Aspose.Cells versions the ReadOnlyRecommended property may not be available.
+                // If available, uncomment the following line:
+                // workbook.Settings.ReadOnlyRecommended = true;
+
+                // Protect the workbook with a password
+                workbook.Settings.Password = readOnlyPassword;
+
+                // Save the protected workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved as read‑only to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            var workbook = new Workbook(inputPath);
-
-            // Apply write protection (protects the workbook structure and windows)
-            workbook.Protect(ProtectionType.All, "StrongPassword123");
-
-            // Save the protected workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Protected workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any unexpected errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

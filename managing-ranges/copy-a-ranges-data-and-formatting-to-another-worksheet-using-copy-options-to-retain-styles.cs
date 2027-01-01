@@ -1,65 +1,111 @@
-// Title: How to copy a range with full formatting to a new worksheet using Aspose.Cells PasteOptions in C#
-// Common Searches: aspnet copy range A1:C5 to another sheet preserving styles with Aspose.Cells | c# Aspose.Cells PasteOptions PasteType.All example for copying cells | how to retain cell formatting when copying a range between worksheets using Aspose.Cells | copy range with formatting to new worksheet Aspose.Cells .NET tutorial | Aspose.Cells copy cells between worksheets while keeping styles
-// Tags: Aspose.Cells copy range with PasteOptions | retain cell styles Aspose.Cells | copy range between worksheets C# | PasteType.All usage Aspose.Cells | Excel range copy preserving formatting .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
-namespace AsposeCellsCopyRange
+namespace CopyRangeWithFormatting
 {
-    // The sample loads a source workbook, defines the A1:C5 range on the first sheet, adds a new worksheet, and copies the range to the same address on the new sheet using PasteOptions with PasteType.All to preserve all data and styles, then saves the result as an XLSX file while handling missing files and exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input and output Excel files.
-            string sourceFile = "source.xlsx";
-            string outputFile = "output.xlsx";
-
-            // Verify that the source file exists before attempting to load it.
-            if (!File.Exists(sourceFile))
-            {
-                Console.WriteLine($"Source file '{sourceFile}' not found.");
-                return;
-            }
-
             try
             {
-                // Load the workbook that contains the source data.
+                // Prepare paths
+                string dataDir = Path.Combine(Directory.GetCurrentDirectory(), "Data");
+                Directory.CreateDirectory(dataDir);
+                string sourceFile = Path.Combine(dataDir, "Source.xlsx");
+                string outputFile = Path.Combine(dataDir, "Result.xlsx");
+
+                // If the source workbook does not exist, create one with sample data and styling
+                if (!File.Exists(sourceFile))
+                {
+                    CreateSampleWorkbook(sourceFile);
+                    Console.WriteLine($"Sample workbook created at: {sourceFile}");
+                }
+
+                // Load the workbook (ensure the file exists)
                 Workbook workbook = new Workbook(sourceFile);
 
-                // Get the first worksheet (source worksheet).
+                // Source worksheet (first sheet)
                 Worksheet srcSheet = workbook.Worksheets[0];
 
-                // Define the source range that you want to copy (e.g., A1:C5).
-                Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange("A1:C5");
-
-                // Add a new worksheet that will receive the copied data.
+                // Destination worksheet (add a new sheet)
                 Worksheet destSheet = workbook.Worksheets.Add("CopySheet");
 
-                // Define the destination range on the new worksheet.
-                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange("A1:C5");
+                // Define the source range (B2:D5) that contains data and formatting
+                Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange("B2:D5");
 
-                // Configure paste options to retain everything, including styles.
+                // Define the destination range (A1:C4) on the new worksheet
+                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange("A1:C4");
+
+                // Configure paste options to retain everything (values, formulas, formats, column widths, etc.)
                 PasteOptions pasteOptions = new PasteOptions
                 {
-                    PasteType = PasteType.All
+                    PasteType = PasteType.All,
+                    SkipBlanks = false
                 };
 
-                // Perform the copy operation using the destination range's Copy method.
+                // Perform the copy operation using the destination range's Copy method
                 destRange.Copy(srcRange, pasteOptions);
 
-                // Save the workbook with the copied data.
+                // Save the modified workbook
                 workbook.Save(outputFile, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Range copied successfully from '{sourceFile}' to '{outputFile}'.");
+                Console.WriteLine($"Range copied with formatting. Result saved at: {outputFile}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing.
-                Console.WriteLine("An error occurred while copying the range:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Creates a sample workbook with data and various styles to demonstrate copying.
+        /// </summary>
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string filePath)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Populate data in B2:D5
+                for (int row = 1; row <= 4; row++) // rows 2-5 (0‑based index)
+                {
+                    for (int col = 1; col <= 3; col++) // columns B-D (0‑based index)
+                    {
+                        ws.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Apply a style to the source range
+                Style style = wb.CreateStyle();
+                style.Font.Name = "Calibri";
+                style.Font.Size = 12;
+                style.Font.IsBold = true;
+                style.ForegroundColor = Color.LightYellow;
+                style.Pattern = BackgroundType.Solid;
+                style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.BottomBorder].Color = Color.DarkBlue;
+                style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.LeftBorder].Color = Color.DarkBlue;
+                style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.RightBorder].Color = Color.DarkBlue;
+                style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.TopBorder].Color = Color.DarkBlue;
+
+                // Apply the style to the range B2:D5
+                StyleFlag flag = new StyleFlag { All = true };
+                Aspose.Cells.Range sourceRange = ws.Cells.CreateRange("B2:D5");
+                sourceRange.ApplyStyle(style, flag);
+
+                // Save the workbook
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
             }
         }
     }

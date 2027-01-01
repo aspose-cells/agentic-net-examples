@@ -1,55 +1,73 @@
-// Title: Set a fixed 0‑to‑1000 Y‑axis range on a column chart using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set chart value axis minimum and maximum | how to disable automatic Y axis scaling in a bar chart with Aspose.Cells | C# code to define custom Y axis limits for a column chart in Excel | Aspose.Cells chart axis range 0 to 1000 example | programmatically adjust value axis range in Aspose.Cells .NET
-// Tags: custom Y axis limits Aspose.Cells | column chart axis scaling .NET | disable automatic value axis Aspose.Cells | Excel chart axis range configuration C# | fixed 0‑1000 Y axis Aspose.Cells chart
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, populates sample data, adds a vertical column chart, disables automatic scaling on the value axis, sets the Y‑axis minimum to 0 and maximum to 1000, and saves the file as BarChartWithCustomYAxis.xlsx.
-class Program
+namespace AdjustBarChartYAxis
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Populate sample data for the bar chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(200);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(500);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(800);
+                // Populate sample data for the bar chart
+                // Category labels in column A
+                cells["A1"].PutValue("Category");
+                cells["A2"].PutValue("Item 1");
+                cells["A3"].PutValue("Item 2");
+                cells["A4"].PutValue("Item 3");
+                cells["A5"].PutValue("Item 4");
 
-            // Add a column chart (vertical bar chart) to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // Corresponding values in column B (some values exceed 500 to demonstrate scaling)
+                cells["B1"].PutValue("Value");
+                cells["B2"].PutValue(250);
+                cells["B3"].PutValue(750);
+                cells["B4"].PutValue(1200);
+                cells["B5"].PutValue(900);
 
-            // Define the data series and categories for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Add a bar chart to the worksheet
+                // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Bar, 7, 0, 25, 10);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // ---- Adjust Y‑axis (value axis) scale ----
-            // Disable automatic scaling for the value axis
-            chart.ValueAxis.IsAutomaticMinValue = false;
-            chart.ValueAxis.IsAutomaticMaxValue = false;
-            // Set the desired minimum and maximum values
-            chart.ValueAxis.MinValue = 0;
-            chart.ValueAxis.MaxValue = 1000;
-            // -----------------------------------------
+                // Set the data source for the chart
+                // The first parameter is the range for the series values, the second indicates that the range is for values (true)
+                chart.NSeries.Add("B2:B5", true);
+                // Set the category (X‑axis) labels
+                chart.NSeries.CategoryData = "A2:A5";
 
-            // Save the workbook with the customized chart
-            workbook.Save("BarChartWithCustomYAxis.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Adjust the Y‑axis (value axis) scale to display from 0 to 1000
+                Axis valueAxis = chart.ValueAxis;
+
+                // Disable automatic min/max so we can set explicit values
+                valueAxis.IsAutomaticMinValue = false;
+                valueAxis.IsAutomaticMaxValue = false;
+
+                // Set the desired range
+                valueAxis.MinValue = 0;
+                valueAxis.MaxValue = 1000;
+
+                // Optional: set major unit for better readability (e.g., every 200 units)
+                valueAxis.MajorUnit = 200;
+
+                // Save the workbook to a file
+                string outputPath = "BarChartYAxisScale.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Bar chart created successfully. Y‑axis scaled to 0‑1000.");
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

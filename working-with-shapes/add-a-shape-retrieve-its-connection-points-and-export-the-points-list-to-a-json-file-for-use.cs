@@ -1,6 +1,6 @@
-// Title: Create a rectangle shape in an Excel worksheet, read its connection points, and export them to a JSON file using Aspose.Cells for .NET
-// Common Searches: how to get connection points of a shape in Aspose.Cells C# | export shape connection point coordinates to JSON with Aspose.Cells | add rectangle shape to Excel workbook and retrieve its connection points using .NET | serialize Aspose.Cells shape connection points to a JSON file in C# | Aspose.Cells get shape connection points list and save as JSON
-// Tags: Aspose.Cells add rectangle shape | Aspose.Cells retrieve shape connection points | Aspose.Cells export shape data to JSON | C# serialize shape connection points | Excel workbook shape connection points extraction
+// Title: Export rectangle shape connection points to JSON using Aspose.Cells for .NET
+// Common Searches: how to retrieve connection points of a shape in Aspose.Cells C# | save shape connection points as JSON file with Aspose.Cells | Aspose.Cells get rectangle shape connection points and export to JSON | C# Aspose.Cells export shape geometry to JSON | extract shape connection points from Excel worksheet using Aspose.Cells
+// Tags: Aspose.Cells GetConnectionPoints method | export shape connection points to JSON | add rectangle shape to worksheet using Aspose.Cells | serialize connection points list in C# | write JSON file from Excel shape data
 
 using System;
 using System.Collections.Generic;
@@ -9,59 +9,70 @@ using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, obtains the shape's connection points, builds a collection of each point's index and X/Y coordinates, serializes this collection to formatted JSON, writes the JSON to a file, and saves the workbook containing the shape.
-class ShapeConnectionPointsExport
+namespace ShapeConnectionPointsExport
 {
-    static void Main()
+    // The example creates a new workbook, adds a rectangle shape to the first worksheet, retrieves its connection points via GetConnectionPoints, maps each point to a simple object with index, X and Y coordinates, serializes the collection to indented JSON, and writes the result to a connectionPoints.json file in the application directory.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, upper left offset X, upper left offset Y, width, height
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 150, 80);
-
-            // Retrieve the collection of connection points from the shape
-            // GetConnectionPoints() returns a collection that can be enumerated; use var to avoid version‑specific type issues
-            var points = shape.GetConnectionPoints();
-
-            // Prepare a list to hold the connection point data
-            var pointList = new List<object>();
-
-            // Iterate through each connection point and collect its index and coordinates
-            foreach (var pt in points)
+            try
             {
-                // Use dynamic to access properties safely across different library versions
-                dynamic point = pt;
-                pointList.Add(new
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // 2. Add a rectangle shape to the worksheet.
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                // Using row 2, column 2 (zero‑based), no offset, height 100px, width 200px.
+                Shape shape = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 100, 200);
+
+                // 3. Retrieve the connection points of the shape.
+                // GetConnectionPoints returns float[][] where each inner array is [X, Y].
+                float[][] rawPoints = shape.GetConnectionPoints();
+
+                // 4. Transform the raw points into a serializable structure.
+                var points = new List<ConnectionPoint>();
+                for (int i = 0; i < rawPoints.Length; i++)
                 {
-                    Index = point.Index,
-                    X = point.X,
-                    Y = point.Y
-                });
+                    // Guard against malformed inner arrays.
+                    if (rawPoints[i] != null && rawPoints[i].Length >= 2)
+                    {
+                        points.Add(new ConnectionPoint
+                        {
+                            Index = i,
+                            X = rawPoints[i][0],
+                            Y = rawPoints[i][1]
+                        });
+                    }
+                }
+
+                // 5. Serialize the points list to JSON.
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string json = JsonSerializer.Serialize(points, jsonOptions);
+
+                // 6. Write the JSON to a file.
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "connectionPoints.json");
+                File.WriteAllText(outputPath, json);
+
+                Console.WriteLine($"Connection points exported successfully to: {outputPath}");
             }
-
-            // Serialize the list to JSON
-            string json = JsonSerializer.Serialize(pointList, new JsonSerializerOptions { WriteIndented = true });
-
-            // Define the output JSON file path
-            string jsonPath = "ShapeConnectionPoints.json";
-
-            // Write the JSON string to the file
-            File.WriteAllText(jsonPath, json);
-            Console.WriteLine($"Connection points exported to '{jsonPath}'.");
-
-            // Optionally, save the workbook to see the shape in Excel (not required for JSON export)
-            string workbookPath = "ShapeWithConnectionPoints.xlsx";
-            workbook.Save(workbookPath);
-            Console.WriteLine($"Workbook saved to '{workbookPath}'.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        // Helper class representing a single connection point.
+        private class ConnectionPoint
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            public int Index { get; set; }
+            public float X { get; set; }
+            public float Y { get; set; }
         }
     }
 }

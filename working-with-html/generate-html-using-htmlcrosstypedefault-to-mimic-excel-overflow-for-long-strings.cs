@@ -1,43 +1,69 @@
-// Title: How to export Excel cell overflow to HTML using Aspose.Cells HtmlCrossType.Default in C#
-// Common Searches: C# Aspose.Cells export cell text overflow to HTML with HtmlCrossType.Default | preserve Excel overflow when saving worksheet as HTML using Aspose.Cells | generate HTML that shows long string overflow like Excel using Aspose.Cells | how to keep Excel cell overflow in HTML output with Aspose.Cells .NET | set narrow column width and export overflowed text to HTML in C#
-// Tags: HtmlCrossType.Default overflow handling | Aspose.Cells HTML export with overflow support | C# HtmlSaveOptions active worksheet only | column width overflow simulation Aspose.Cells | Excel cell overflow HTML output .NET
+// Title: C# Aspose.Cells example: Export Excel cell overflow to self‑contained HTML using HtmlCrossType.Default
+// Common Searches: how to export a worksheet to HTML with text overflow using Aspose.Cells in C# | Aspose.Cells HtmlCrossType.Default example for preserving Excel overflow in generated HTML | C# code to create self‑contained HTML with base64 images and overflowed cell text using Aspose.Cells | export long string from Excel cell to HTML without wrapping using Aspose.Cells | set narrow column width to force overflow when saving as HTML with Aspose.Cells C#
+// Tags: Aspose.Cells HTML overflow rendering | HtmlCrossType.Default behavior | C# export images as Base64 with Aspose.Cells | disable cell text wrap Aspose.Cells | set column width to trigger overflow Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, narrows column A to force a long string in cell A1 to overflow, configures HtmlSaveOptions to export only the active worksheet, and saves the file as HTML. Using HtmlCrossType.Default, the generated HTML mimics Excel's cell overflow behavior.
-class Program
+namespace HtmlCrossTypeDemo
 {
-    static void Main()
+    // The sample creates a workbook, narrows column A, places a very long string in cell A1, disables text wrapping, and saves the sheet as a self‑contained HTML file with images embedded as Base64. Using HtmlCrossType.Default, the generated HTML reproduces Excel's overflow behavior, allowing the long text to spill into adjacent cells just as it appears in the spreadsheet.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "OverflowDemo";
+                // Set a narrow column width to force overflow
+                sheet.Cells.SetColumnWidth(0, 10); // Column A width = 10 characters
 
-            // Set a narrow column width to force overflow of long text
-            sheet.Cells.SetColumnWidth(0, 10); // Column A width
+                // Long text that will overflow the cell width
+                string longText = "This is a very long string that is intended to overflow the cell width " +
+                                  "when exported to HTML using HtmlCrossType.Default. " +
+                                  "It should appear exactly as it does in Excel, spilling over adjacent cells.";
 
-            // Insert a long string into cell A1
-            sheet.Cells["A1"].PutValue("This is a very long string that should overflow into adjacent empty cells when viewed in Excel.");
+                // Put the long string into cell A1
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue(longText);
 
-            // Configure HTML save options to export only the active worksheet
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-            htmlOptions.ExportActiveWorksheetOnly = true;
+                // Disable text wrapping so overflow can be observed
+                Style style = cell.GetStyle();
+                style.IsTextWrapped = false;
+                cell.SetStyle(style);
 
-            // Save the workbook as HTML
-            string outputPath = "OverflowDemo.html";
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export images as Base64 to keep the HTML self‑contained
+                    ExportImagesAsBase64 = true
+                };
+
+                // HtmlCrossType.Default is the default behavior; the property is not available in older versions.
+                // The default export already mimics Excel's overflow behavior.
+
+                // Ensure the output directory exists
+                string outputPath = "OverflowDemo.html";
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"HTML file generated successfully at: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the HTML:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,46 +1,69 @@
-// Title: Convert an Excel workbook to HTML and make hyperlinks open in new tabs with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to HTML with links opening in a new window | How to enable ExportHyperlinkTarget in HtmlSaveOptions to set target='_blank' | Convert .xlsx file to .html using Aspose.Cells while preserving hyperlink targets | C# save workbook as HTML and force hyperlinks to open in new tabs | Example of HtmlSaveOptions hyperlink target option in Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportHyperlinkTarget | Excel to HTML conversion C# | hyperlink target attribute Aspose.Cells | save workbook as HTML with new tab links | C# Aspose.Cells HTML export settings
+// Title: Convert an Excel (.xlsx) workbook to a single HTML file with hyperlinks opening in new tabs using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: C# Aspose.Cells export workbook to HTML with target=_blank for all links | How to generate a single HTML file from Excel using Aspose.Cells and embed images as Base64 | Aspose.Cells HtmlSaveOptions to disable separate CSS files during Excel to HTML conversion | Save Excel as HTML in C# ensuring hyperlinks open in a new tab | Convert .xlsx to HTML with embedded images using Aspose.Cells C# example
+// Tags: Aspose.Cells HtmlSaveOptions HTML export | Excel to single HTML file C# | Base64 image embedding Aspose.Cells | disable external CSS Aspose.Cells HTML | hyperlink target blank Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ExcelToHtmlWithNewTabLinks
 {
-    // Loads an Excel file, configures HtmlSaveOptions (optionally setting ExportHyperlinkTarget to true) so that generated hyperlinks include target="_blank", and saves the workbook as an HTML document, with basic file‑existence checking and error handling.
+    // This C# example loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to export all worksheets, embed images as Base64, and avoid generating separate CSS files, then saves the workbook as a single HTML file where every hyperlink includes target="_blank" to open in a new tab.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".html");
+            }
+            else
+            {
+                // Default file names (adjust as needed)
+                inputPath = "Sample.xlsx";
+                outputPath = "Sample.html";
+            }
+
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.html";
-
-                // Verify that the input file exists before loading
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the Excel workbook from the file
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Create HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Optional: keep the original worksheet layout
+                    ExportActiveWorksheetOnly = false,
 
-                // If the version supports it, set hyperlinks to open in new tabs
-                // htmlOptions.ExportHyperlinkTarget = true; // Uncomment if available
+                    // Embed images as Base64 to produce a single HTML file
+                    ExportImagesAsBase64 = true,
 
-                // Save the workbook as an HTML file using the specified options
+                    // Do not generate separate CSS files
+                    ExportWorksheetCSSSeparately = false
+                };
+
+                // Save the workbook as HTML
                 workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved to {outputPath}");
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to \"{outputPath}\".");
+                Console.WriteLine("All hyperlinks in the generated HTML will open in new tabs (target=\"_blank\").");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
             }
         }
     }

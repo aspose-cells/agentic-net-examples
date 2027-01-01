@@ -1,70 +1,55 @@
-// Title: C# program to extract Excel workbooks from a ZIP file and convert each to HTML with Aspose.Cells
-// Common Searches: C# extract .xlsx files from zip and save as HTML using Aspose.Cells | How to batch convert Excel files inside a zip archive to HTML in .NET | Aspose.Cells example for reading Excel from MemoryStream and exporting to HTML | Processing ZipArchive entries with Aspose.Cells to generate HTML reports | Convert multiple Excel worksheets from a compressed archive to HTML files programmatically
-// Tags: Aspose.Cells Excel to HTML conversion | C# ZipArchive extract Excel files | Workbook.Save with HtmlSaveOptions | MemoryStream workbook loading Aspose.Cells | Batch processing multiple Excel workbooks | Export images as Base64 in HTML output
+// Title: C# program to extract Excel workbooks from a ZIP archive and convert each to HTML using Aspose.Cells
+// Common Searches: C# extract .xlsx files from zip archive and save as HTML with Aspose.Cells | How to batch convert Excel files inside a zip to HTML using Aspose.Cells .NET | Aspose.Cells example for reading Excel entries from ZipArchive and exporting to HTML | Convert multiple Excel workbooks from a compressed archive to HTML in C# | Load workbook from ZipArchive entry stream and save as HTML using Aspose.Cells
+// Tags: extract Excel files from zip archive C# | Aspose.Cells convert workbook to HTML | HtmlSaveOptions enable gridlines base64 images | batch process Excel formats in compressed archive | load workbook from ZipArchive entry stream
 
 using System;
 using System.IO;
 using System.IO.Compression;
-using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace ExcelZipToHtml
+// The C# console application validates input arguments, opens a specified ZIP file, creates an output folder, and iterates through each entry. It filters for Excel extensions (.xls, .xlsx, .xlsm, .xlsb), loads each workbook directly from the entry stream with Aspose.Cells, and saves it as an HTML file using HtmlSaveOptions configured to export gridlines and embed images as Base64. The script logs successful conversions and handles errors for individual files or the archive gracefully.
+class Program
 {
-    // The C# utility opens a ZIP archive, iterates through its entries, extracts each Excel workbook (.xls, .xlsx, .xlsm, .xlsb) into a MemoryStream, loads it with Aspose.Cells Workbook, and saves it as an HTML file using HtmlSaveOptions that embed images as Base64 and preserve grid lines.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Validate arguments
+        if (args.Length < 1)
         {
-            // Validate arguments
-            if (args.Length < 1 || args.Length > 2)
-            {
-                Console.WriteLine("Usage: ExcelZipToHtml <zipFilePath> [outputDirectory]");
-                return;
-            }
+            Console.WriteLine("Usage: Program <zipFilePath> [outputDirectory]");
+            return;
+        }
 
-            string zipPath = args[0];
-            string outputDir = args.Length == 2 ? args[1] : Directory.GetCurrentDirectory();
+        string zipFilePath = args[0];
+        string outputDirectory = args.Length >= 2 ? args[1] : "ExtractedHtml";
 
-            if (!File.Exists(zipPath))
-            {
-                Console.WriteLine($"Error: Zip file not found at '{zipPath}'.");
-                return;
-            }
+        if (!File.Exists(zipFilePath))
+        {
+            Console.WriteLine($"Error: Zip file not found at '{zipFilePath}'.");
+            return;
+        }
 
-            try
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: Unable to create output directory '{outputDir}'. {ex.Message}");
-                return;
-            }
+        try
+        {
+            // Ensure the output directory exists
+            Directory.CreateDirectory(outputDirectory);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating output directory '{outputDirectory}': {ex.Message}");
+            return;
+        }
 
-            // Supported Excel extensions
-            HashSet<string> excelExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        try
+        {
+            using (ZipArchive archive = ZipFile.OpenRead(zipFilePath))
             {
-                ".xls", ".xlsx", ".xlsm", ".xlsb"
-            };
-
-            int processedCount = 0;
-            int errorCount = 0;
-
-            using (FileStream zipFileStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read))
-            using (ZipArchive archive = new ZipArchive(zipFileStream, ZipArchiveMode.Read))
-            {
+                int processedCount = 0;
                 foreach (ZipArchiveEntry entry in archive.Entries)
                 {
-                    if (string.IsNullOrEmpty(entry.Name))
+                    // Process only files with Excel extensions
+                    string extension = Path.GetExtension(entry.FullName).ToLowerInvariant();
+                    if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm" && extension != ".xlsb")
                     {
-                        // Skip directory entries
-                        continue;
-                    }
-
-                    string ext = Path.GetExtension(entry.Name);
-                    if (!excelExtensions.Contains(ext))
-                    {
-                        // Not an Excel file; skip
                         continue;
                     }
 
@@ -72,48 +57,45 @@ namespace ExcelZipToHtml
 
                     try
                     {
-                        // Extract entry to a memory stream
-                        using (MemoryStream excelStream = new MemoryStream())
+                        // Load the workbook directly from the entry stream
+                        using (Stream entryStream = entry.Open())
                         {
-                            using (Stream entryStream = entry.Open())
-                            {
-                                entryStream.CopyTo(excelStream);
-                            }
+                            Workbook workbook = new Workbook(entryStream);
 
-                            excelStream.Position = 0; // Reset stream position
+                            // Prepare HTML output path
+                            string htmlFileName = Path.GetFileNameWithoutExtension(entry.Name) + ".html";
+                            string htmlOutputPath = Path.Combine(outputDirectory, htmlFileName);
 
-                            // Load workbook from stream
-                            Workbook workbook = new Workbook(excelStream);
-
-                            // Prepare HTML save options (optional customization)
+                            // Configure HTML save options (optional)
                             HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                             {
-                                ExportImagesAsBase64 = true,
                                 ExportGridLines = true,
-                                ExportActiveWorksheetOnly = false
+                                ExportImagesAsBase64 = true
                             };
 
-                            // Determine output HTML file path
-                            string htmlFileName = Path.GetFileNameWithoutExtension(entry.Name) + ".html";
-                            string htmlFilePath = Path.Combine(outputDir, htmlFileName);
-
                             // Save as HTML
-                            workbook.Save(htmlFilePath, htmlOptions);
-
-                            Console.WriteLine($"Saved HTML to '{htmlFilePath}'.");
-                            processedCount++;
+                            workbook.Save(htmlOutputPath, htmlOptions);
                         }
+
+                        Console.WriteLine($"Successfully saved HTML to '{Path.Combine(outputDirectory, Path.GetFileNameWithoutExtension(entry.Name) + ".html")}'.");
+                        processedCount++;
                     }
-                    catch (Exception ex)
+                    catch (Exception fileEx)
                     {
-                        Console.WriteLine($"Error processing '{entry.FullName}': {ex.Message}");
-                        errorCount++;
+                        Console.WriteLine($"Failed to convert '{entry.FullName}': {fileEx.Message}");
                     }
                 }
-            }
 
-            Console.WriteLine();
-            Console.WriteLine($"Processing complete. Successfully converted: {processedCount}, Errors: {errorCount}");
+                Console.WriteLine($"Processing completed. {processedCount} Excel file(s) converted to HTML.");
+            }
+        }
+        catch (InvalidDataException zipEx)
+        {
+            Console.WriteLine($"The zip archive is invalid or corrupted: {zipEx.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

@@ -1,51 +1,112 @@
-// Title: Remove duplicate rows based on columns A and B in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to remove duplicate rows from an Excel file using Aspose.Cells | How to delete rows with duplicate values in columns A and B with Aspose.Cells .NET | Aspose.Cells RemoveDuplicates example for two columns in C# | Programmatically clean Excel data by eliminating duplicate rows in columns A and B | Using Aspose.Cells to deduplicate an Excel worksheet in a .NET application
-// Tags: Aspose.Cells RemoveDuplicates C# | Excel duplicate row removal .NET | deduplicate worksheet columns A B Aspose.Cells | C# clean Excel data duplicates | Aspose.Cells worksheet deduplication
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the used row range, and calls worksheet.Cells.RemoveDuplicates starting at row 0, column 0 for the first two columns (A and B) to eliminate duplicate rows. The cleaned workbook is then saved as a new file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
         try
         {
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook;
 
-            // Get the first worksheet (adjust index if needed)
+            // If the input file does not exist, create a sample workbook with duplicate rows
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header
+                cells["A1"].PutValue("ColumnA");
+                cells["B1"].PutValue("ColumnB");
+                cells["C1"].PutValue("Other");
+
+                // Sample data with duplicates in columns A and B
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);
+                cells["C2"].PutValue("X");
+
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(20);
+                cells["C3"].PutValue("Y");
+
+                cells["A4"].PutValue("Apple");   // duplicate of row 2 (A & B)
+                cells["B4"].PutValue(10);
+                cells["C4"].PutValue("Z");
+
+                cells["A5"].PutValue("Cherry");
+                cells["B5"].PutValue(30);
+                cells["C5"].PutValue("W");
+
+                cells["A6"].PutValue("Banana"); // duplicate of row 3 (A & B)
+                cells["B6"].PutValue(20);
+                cells["C6"].PutValue("V");
+
+                try
+                {
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                    throw;
+                }
+            }
+
+            // Load the workbook (whether it was just created or already existed)
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"The input file \"{inputPath}\" could not be found.");
+
+            workbook = new Workbook(inputPath);
             Worksheet worksheet = workbook.Worksheets[0];
+            Cells cellsRange = worksheet.Cells;
 
-            // Determine the range that includes all used rows and columns A and B
-            int firstRow = 0; // zero‑based index for the first row
-            int firstColumn = 0; // column A (zero‑based)
-            int totalRows = worksheet.Cells.MaxDataRow + 1; // total number of rows with data
-            int totalColumns = 2; // columns A and B
+            // Determine the used range
+            int maxDataRow = cellsRange.MaxDataRow; // zero‑based index of the last row with data
+            int totalRows = maxDataRow + 1;         // total rows including header (if any)
 
-            // Remove duplicate rows based on the values in columns A and B
-            // The last parameter (columnOffsets) is required; null means no additional columns
-            worksheet.Cells.RemoveDuplicates(firstRow, firstColumn, totalRows, totalColumns, false, null);
+            // We are interested only in columns A (index 0) and B (index 1)
+            int startRow = 0;          // start from the first row (including header)
+            int startColumn = 0;       // column A
+            int totalColumns = 2;      // columns A and B
 
-            // Save the cleaned workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Duplicate rows removed successfully. Output saved to \"{outputPath}\".");
+            Console.WriteLine($"Removing duplicates based on columns A and B in range: rows 0‑{maxDataRow}, columns A‑B.");
+
+            try
+            {
+                // Remove duplicates based on columns A and B (indexes 0 and 1)
+                cellsRange.RemoveDuplicates(startRow, startColumn, totalRows, totalColumns, true, new int[] { 0, 1 });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during duplicate removal: " + ex.Message);
+                throw;
+            }
+
+            // Save the cleaned workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Duplicates removed. Cleaned workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save cleaned workbook: {ex.Message}");
+                throw;
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

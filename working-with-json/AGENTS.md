@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells JSON Agent
 category: working-with-json
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Import JSON into Excel cells and export worksheet ranges to JSON in C#
 primary_apis: [JsonUtility.ImportData, JsonLayoutOptions, JsonUtility.ExportRangeToJson, JsonSaveOptions]
 search_intents: [JSON to Excel C#, Excel range to JSON, import JSON with Aspose.Cells, export worksheet data as JSON]
 related_categories: [../cells-data/, ../working-with-tables/, ../working-with-worksheets/, ../xml-maps/]
+package_version: 26.11.0
+file_count: 33
 ---
 
 # Aspose.Cells JSON Agent Instructions
@@ -103,3 +105,9 @@ Use `ImportData` for JSON text to cells and `ExportRangeToJson` for cells to JSO
 
 The example compiles, runs, uses current verified JSON APIs, checks exact imported or exported structure, limits the data scope, and contains no unrelated serializer or integration dependency.
 
+
+## Release catalog
+
+This category contains **33** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-json` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Utility`, `Aspose.Cells.Json`, `Aspose.Cells.Saving`, `Aspose.Cells.Pivot`, `System`, `System.IO`, `System.Text.Json`, `System.Collections.Generic`, `System.Text`, `System.Data`, `System.Globalization`, `System.Net.Http`, `System.Reflection`, `System.Security.Cryptography`, `System.Text.RegularExpressions`, `System.Threading.Tasks`. Import only the namespaces required by the selected source file.

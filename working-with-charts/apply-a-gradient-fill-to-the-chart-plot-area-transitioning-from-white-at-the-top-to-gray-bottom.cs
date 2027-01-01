@@ -1,6 +1,6 @@
-// Title: How to add a vertical white‑to‑gray gradient to a chart’s plot area with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set vertical gradient fill on chart plot area | C# code to apply two‑color gradient to chart background using Aspose.Cells | Create chart with white to gray gradient plot area in Aspose.Cells .NET | Set plot area FillFormat gradient style vertical Aspose.Cells example | Aspose.Cells chart plot area gradient color transition white gray
-// Tags: vertical two‑color gradient fill Aspose.Cells | chart plot area fill format C# | Aspose.Cells gradient style vertical | apply gradient to chart area .NET | SetTwoColorGradient Aspose.Cells example
+// Title: How to apply a vertical two‑color gradient (white to gray) to a chart’s plot area using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set vertical gradient fill on chart plot area | Aspose.Cells FillFormat SetTwoColorGradient example for chart background | Apply white to gray gradient to Excel chart area with Aspose.Cells .NET | How to hide chart plot area border and add gradient using Aspose.Cells | Create column chart with gradient-filled plot area in C# Aspose.Cells
+// Tags: Aspose.Cells gradient fill for chart area | SetTwoColorGradient FillFormat C# | vertical two‑color gradient fill | white to gray chart background gradient | remove plot area border Aspose.Cells
 
 using System;
 using System.Drawing;
@@ -8,59 +8,53 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// This example creates a workbook, adds a column chart with sample data, accesses the chart's PlotArea, and uses the Area.FillFormat.SetTwoColorGradient method to apply a vertical gradient that transitions from white at the top to gray at the bottom. It also demonstrates setting a black border for the plot area and saving the workbook as an XLSX file.
+// The example creates a workbook, adds sample data, inserts a column chart, accesses the chart's PlotArea, and uses FillFormat.SetTwoColorGradient to apply a vertical white‑to‑gray gradient while hiding the plot area border, then saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Initialize a new workbook
+        Workbook workbook = new Workbook();
 
-            // Populate sample data for the chart
-            worksheet.Cells["A1"].PutValue("Category");
-            worksheet.Cells["B1"].PutValue("Value");
-            worksheet.Cells["A2"].PutValue("A");
-            worksheet.Cells["A3"].PutValue("B");
-            worksheet.Cells["A4"].PutValue("C");
-            worksheet.Cells["B2"].PutValue(10);
-            worksheet.Cells["B3"].PutValue(20);
-            worksheet.Cells["B4"].PutValue(30);
+        // Get the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a column chart to the worksheet
-            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-            Chart chart = worksheet.Charts[chartIndex];
+        // Populate some sample data for the chart
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["B1"].PutValue("Value");
+        sheet.Cells["A2"].PutValue("Jan");
+        sheet.Cells["A3"].PutValue("Feb");
+        sheet.Cells["A4"].PutValue("Mar");
+        sheet.Cells["B2"].PutValue(120);
+        sheet.Cells["B3"].PutValue(150);
+        sheet.Cells["B4"].PutValue(180);
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+        // Add a column chart to the worksheet
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+        Chart chart = sheet.Charts[chartIndex];
 
-            // Access the plot area of the chart
-            PlotArea plotArea = chart.PlotArea;
+        // Set the data range for the chart
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
 
-            // Apply a vertical gradient fill to the plot area:
-            // White at the top, Gray at the bottom
-            Area plotAreaArea = plotArea.Area;
-            plotAreaArea.FillFormat.SetTwoColorGradient(
-                Color.White,          // Start color (top)
-                Color.Gray,           // End color (bottom)
-                GradientStyleType.Vertical, // Gradient direction
-                1);                   // Variant (1 is the default)
+        // Access the PlotArea of the chart
+        PlotArea plotArea = chart.PlotArea;
 
-            // Optional: make the plot area border visible
-            plotArea.Border.Color = Color.Black;
+        // Apply a vertical two‑color gradient fill to the plot area:
+        //   - Top color: White
+        //   - Bottom color: Gray
+        //   - Gradient style: Vertical
+        //   - Variant: 1 (standard vertical gradient)
+        FillFormat fill = plotArea.Area.FillFormat;
+        fill.SetTwoColorGradient(Color.White, Color.Gray, GradientStyleType.Vertical, 1);
 
-            // Save the workbook
-            string outputPath = "ChartWithGradientPlotArea.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
-        }
+        // Optional: make sure the gradient is visible (no line)
+        plotArea.Border.IsVisible = false;
+
+        // Save the workbook
+        string outputPath = "ChartGradientFill.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved to {outputPath}");
     }
 }

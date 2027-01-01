@@ -1,52 +1,75 @@
-// Title: Set worksheet default print resolution to 600 DPI for PDF export using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set default image resolution to 600 DPI for PDF output | How to increase PDF export resolution to 600 DPI with Aspose.Cells workbook | C# change worksheet print quality to 600 DPI using Aspose.Cells settings | Set high‑definition print resolution in Aspose.Cells before saving as PDF | DefaultImageResolution property 600 DPI Aspose.Cells example
-// Tags: configure workbook DPI using Aspose.Cells | high‑definition PDF generation C# Aspose.Cells | worksheet page setup for print quality | Aspose.Cells image resolution property example | export workbook to PDF with 600 DPI
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace SetPrintResolutionDemo
+namespace SetWorksheetPrintResolution
 {
-    // The sample creates a workbook, adds data, configures page orientation and paper size, sets the workbook's DefaultImageResolution to 600 DPI, and saves the worksheet as a high‑definition PDF using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // OPTIONAL: Set Aspose.Cells license if you have one.
-                // var license = new Aspose.Cells.License();
-                // license.SetLicense("Aspose.Cells.lic");
-
-                // Create a new workbook and access the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "HighDefSheet";
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "HighDefPrint";
 
-                // Add sample data
-                worksheet.Cells["A1"].PutValue("High‑definition print resolution demo");
-                worksheet.Cells["A2"].PutValue(DateTime.Now);
-                worksheet.Cells["A3"].PutValue("Resolution set to 600 DPI");
+                // Add some sample data so the output is not empty.
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Cherries");
+                sheet.Cells["B4"].PutValue(45);
 
-                // Adjust page‑setup settings
-                worksheet.PageSetup.Orientation = PageOrientationType.Portrait;
-                worksheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-                worksheet.PageSetup.FitToPagesWide = 1;
-                worksheet.PageSetup.FitToPagesTall = 0; // auto height
+                // -----------------------------------------------------------------
+                // 2. Set the worksheet's default print resolution to 600 DPI.
+                //    Use PageSetup.PrintQuality which represents DPI.
+                // -----------------------------------------------------------------
+                sheet.PageSetup.PrintQuality = 600; // 600 DPI
 
-                // Set default image (and PDF) resolution to 600 DPI
-                workbook.Settings.DefaultImageResolution = 600;
+                // -----------------------------------------------------------------
+                // 3. When rendering the sheet to an image, also set the
+                //    horizontal and vertical resolution to 600 DPI.
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 600,
+                    VerticalResolution = 600,
+                    OnePagePerSheet = true // Render the whole sheet on a single page
+                };
 
-                // Save the workbook to PDF
-                string outputPath = "HighResolutionOutput.pdf";
-                workbook.Save(outputPath, SaveFormat.Pdf);
+                // Render the worksheet to a PNG image.
+                string imagePath = Path.Combine(Environment.CurrentDirectory, "HighDefSheet.png");
+                SheetRender renderer = new SheetRender(sheet, renderOptions);
+                renderer.ToImage(0, imagePath);
+                Console.WriteLine($"Worksheet rendered to image at 600 DPI: {imagePath}");
 
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\" with print resolution set to 600 DPI.");
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as PDF. The PDF will inherit the 600 DPI
+                //    setting from PageSetup.PrintQuality.
+                // -----------------------------------------------------------------
+                string pdfPath = Path.Combine(Environment.CurrentDirectory, "HighDefSheet.pdf");
+                workbook.Save(pdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook saved as PDF with 600 DPI print resolution: {pdfPath}");
+
+                // -----------------------------------------------------------------
+                // 5. Inform the user that the operation completed successfully.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

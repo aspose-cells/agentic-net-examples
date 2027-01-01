@@ -1,54 +1,100 @@
-// Title: Apply red background conditional formatting to cells > 50 and save worksheet as HTML with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add conditional formatting rule for values greater than 50 before exporting to HTML | How to preserve cell background colors when converting Excel to HTML using Aspose.Cells | C# conditional formatting range A1:A10 red fill and save as HTML with Aspose.Cells | Apply cell value based conditional formatting and generate HTML output in Aspose.Cells .NET | Set solid red background for cells > 50 and export workbook to HTML using Aspose.Cells API
-// Tags: FormatConditionCollection conditional formatting Aspose.Cells | red background style for cell value greater than 50 C# | save workbook as HTML with conditional formats Aspose.Cells | apply conditional formatting to range A1:A10 Aspose.Cells | cell value based conditional formatting Aspose.Cells .NET
+// Title: Apply conditional formatting to cells B2:B10 and export the worksheet as HTML using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add red fill conditional formatting for values > 50 before HTML export | How to preserve conditional formatting when saving an Excel worksheet to HTML with Aspose.Cells | Aspose.Cells .NET export only active worksheet to HTML with presentation preference | Set conditional formatting on a specific range and generate HTML output using Aspose.Cells | Apply cell‑value based conditional formatting and save workbook as HTML in C#
+// Tags: conditional formatting range Aspose.Cells C# | HTML export presentation preference Aspose.Cells | export active worksheet only Aspose.Cells | red fill style condition greater than 50 Aspose.Cells | save workbook as HTML Aspose.Cells .NET
 
 using System;
+using System.IO;
 using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, defines the range A1:A10, creates a conditional formatting rule that applies a solid red background to cells with values greater than 50, and then saves the worksheet as an HTML file, ensuring the formatting is retained in the HTML output.
+// The example loads an Excel workbook, adds a conditional formatting rule to the B2:B10 range that highlights cells with values greater than 50 using a red solid fill, configures HtmlSaveOptions to keep visual fidelity and export only the active worksheet, and then saves the result as an HTML file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Paths for input and output files
+        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        string inputPath = Path.Combine(baseDir, "input.xlsx");
+        string outputPath = Path.Combine(baseDir, "output.html");
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Define the range to which the conditional formatting will be applied (e.g., A1:A10)
-        CellArea area = new CellArea
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            StartRow = 0,      // Row 1 (zero‑based)
-            StartColumn = 0,   // Column A (zero‑based)
-            EndRow = 9,        // Row 10
-            EndColumn = 0      // Column A
-        };
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
 
-        // Add a new ConditionalFormatting collection to the worksheet
-        int cfIndex = sheet.ConditionalFormattings.Add();
-        FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Associate the defined range with the collection
-        cfCollection.AddArea(area);
+            // ------------------------------------------------------------
+            // 1. Apply Conditional Formatting to range B2:B10
+            // ------------------------------------------------------------
+            // Define the range (B2:B10)
+            CellArea area = new CellArea
+            {
+                StartRow = 1,   // Row 2 (zero‑based)
+                EndRow = 9,     // Row 10
+                StartColumn = 1, // Column B
+                EndColumn = 1
+            };
 
-        // Create a condition: cells with value > 50 will have a red background
-        int conditionIndex = cfCollection.AddCondition(
-            FormatConditionType.CellValue,          // Type of condition
-            OperatorType.GreaterThan,               // Operator
-            "50",                                   // First operand (value to compare)
-            null);                                  // Second operand (not used)
+            // Add a new conditional formatting rule
+            int cfIndex = worksheet.ConditionalFormattings.Add();
+            // The collection returned is a FormatConditionCollection
+            FormatConditionCollection cfCollection = worksheet.ConditionalFormattings[cfIndex];
 
-        FormatCondition condition = cfCollection[conditionIndex];
+            // Set the range for the conditional formatting
+            cfCollection.AddArea(area);
 
-        // Define the style for the condition
-        Style style = workbook.CreateStyle();
-        style.ForegroundColor = Color.Red;
-        style.Pattern = BackgroundType.Solid;
-        condition.Style = style;
+            // Add a condition: cell value > 50
+            int conditionIndex = cfCollection.AddCondition(
+                FormatConditionType.CellValue,
+                OperatorType.GreaterThan,
+                "50",
+                null);
 
-        // Save the workbook as HTML (replace with desired output path)
-        workbook.Save("output.html", SaveFormat.Html);
+            // Create a style (red fill) to apply when the condition is met
+            Style style = workbook.CreateStyle();
+            style.ForegroundColor = Color.Red;
+            style.Pattern = BackgroundType.Solid;
+
+            // Apply the style to the condition
+            FormatCondition condition = cfCollection[conditionIndex];
+            condition.Style = style;
+
+            // ------------------------------------------------------------
+            // 2. Prepare HTML save options
+            // ------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                PresentationPreference = true,          // Better visual fidelity
+                ExportActiveWorksheetOnly = true        // Export only the active sheet
+                // GridLinesVisible property is not available in the current API version
+            };
+
+            // ------------------------------------------------------------
+            // 3. Save the workbook as HTML
+            // ------------------------------------------------------------
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Successfully saved HTML file to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

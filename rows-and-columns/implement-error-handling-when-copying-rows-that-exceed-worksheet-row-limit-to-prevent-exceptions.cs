@@ -1,73 +1,99 @@
-// Title: Validate worksheet row limit before copying rows with Aspose.Cells in C#
-// Common Searches: how to prevent Aspose.Cells row overflow when copying rows in C# | C# code to check Excel max rows before using CopyRows with Aspose.Cells | adjust number of rows to copy to stay within .xlsx row limit using Aspose.Cells | handle exception for copying rows beyond worksheet row limit in Aspose.Cells | safe row copy pattern with MaxRow validation in Aspose.Cells C#
-// Tags: row limit validation Aspose.Cells | copy rows with MaxRow check C# | prevent worksheet row overflow Aspose.Cells | adjustable row copy count .xlsx | exception handling for CopyRows Aspose.Cells
+// Title: How to safely copy a row in Aspose.Cells for .NET without exceeding Excel's maximum row limit
+// Common Searches: Aspose.Cells copy row with validation for Excel row limit in C# | C# prevent out of range exception when copying rows using Aspose.Cells | Check row index before using Cells.CopyRow in Aspose.Cells | Handle Excel max rows error while copying rows with Aspose.Cells .NET | Validate destination row index in Aspose.Cells row copy operation
+// Tags: Aspose.Cells row copy bounds checking | Excel maximum rows validation Aspose.Cells | C# Cells.CopyRow safe usage | Aspose.Cells exception handling row copy | Workbook save error handling Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, retrieves the destination worksheet's MaxRow value, verifies that the requested copy range does not exceed the Excel row limit, adjusts the row count if necessary, and then copies rows inside a try‑catch block, providing console warnings or errors and saving the result.
-class CopyRowsWithLimitCheck
+namespace AsposeCellsRowCopyExample
 {
-    static void Main()
+    // The example loads a workbook, verifies that both source and destination row indices are within Excel's 1,048,576‑row limit using a helper method, and then copies the row with Cells.CopyRow inside a try‑catch block. It also checks for missing input files, creates the output directory if needed, and handles any errors that occur while saving the workbook, providing clear console messages for each failure scenario.
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("Input.xlsx");
+        // Excel's maximum number of rows (1‑based count). 0‑based index max is MaxRows - 1.
+        private const int MaxRows = 1_048_576;
 
-        // Get source and destination worksheets
-        Worksheet srcSheet = workbook.Worksheets[0];
-        Worksheet destSheet = workbook.Worksheets[1];
-
-        // Define the range of rows to copy (0‑based index)
-        int startRow = 100;          // first row to copy
-        int totalRowsToCopy = 5000;  // number of rows to copy
-
-        // Define the destination start row
-        int destStartRow = 1048000;  // example that may exceed the limit
-
-        // Get the maximum row index allowed in the worksheet (0‑based)
-        int maxRowIndex = destSheet.Cells.MaxRow; // for .xlsx this is 1,048,575
-
-        // Calculate the last row index after copying
-        long lastRowIndex = (long)destStartRow + totalRowsToCopy - 1;
-
-        // Check if the copy operation would exceed the worksheet row limit
-        if (lastRowIndex > maxRowIndex)
+        static void Main(string[] args)
         {
-            // Adjust the number of rows to copy so it fits within the limit
-            int allowableRows = (int)(maxRowIndex - destStartRow + 1);
-            if (allowableRows <= 0)
+            // Paths – adjust as needed or pass via command‑line arguments.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Validate input file existence.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("Error: Destination start row is beyond the worksheet row limit. No rows will be copied.");
-                // Optionally, you could abort the operation here.
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            Console.WriteLine($"Warning: Requested copy exceeds row limit. Adjusting rows to copy from {totalRowsToCopy} to {allowableRows}.");
-            totalRowsToCopy = allowableRows;
-        }
-
-        // Perform the copy row operation within a try‑catch block for safety
-        try
-        {
-            // Copy rows one by one (you could also use CopyRows if the range is contiguous)
-            for (int i = 0; i < totalRowsToCopy; i++)
+            try
             {
-                int srcRowIndex = startRow + i;
-                int destRowIndex = destStartRow + i;
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                // Work with the first worksheet for this demo.
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Copy the entire row
-                destSheet.Cells.CopyRows(srcSheet.Cells, srcRowIndex, destRowIndex, 1);
+                // Example parameters – copy row 2 (zero‑based) to row 1,000,000.
+                int sourceRowIndex = 2;               // third row in the sheet.
+                int destinationRowIndex = 1_000_000;  // a row close to the limit.
+
+                Console.WriteLine($"Attempting to copy row {sourceRowIndex} to row {destinationRowIndex}...");
+
+                // Perform safe copy with explicit bounds checking.
+                if (IsRowIndexValid(sourceRowIndex) && IsRowIndexValid(destinationRowIndex))
+                {
+                    try
+                    {
+                        // Copy within the same worksheet. Use overload that takes source Cells.
+                        cells.CopyRow(cells, sourceRowIndex, destinationRowIndex);
+                        Console.WriteLine("Row copied successfully.");
+                    }
+                    catch (Exception copyEx)
+                    {
+                        Console.WriteLine("Error during row copy:");
+                        Console.WriteLine(copyEx.Message);
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Copy operation aborted: source or destination row index exceeds worksheet limits.");
+                }
+
+                // Ensure the output directory exists.
+                try
+                {
+                    string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    // Save the modified workbook.
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving the workbook:");
+                    Console.WriteLine(saveEx.Message);
+                }
             }
-
-            Console.WriteLine("Rows copied successfully.");
+            catch (Exception ex)
+            {
+                // Catch any unexpected exceptions (e.g., out‑of‑range, file I/O, etc.).
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="rowIndex">Zero‑based row index to validate.</param>
+        /// <returns>True if the index is valid; otherwise false.</returns>
+        private static bool IsRowIndexValid(int rowIndex)
         {
-            // Handle any unexpected exceptions gracefully
-            Console.WriteLine($"Exception occurred during row copy: {ex.Message}");
+            // Row index must be non‑negative and less than the maximum rows supported by Excel.
+            return rowIndex >= 0 && rowIndex < MaxRows;
         }
-
-        // Save the workbook (replace with your desired output path)
-        workbook.Save("Output.xlsx");
     }
 }

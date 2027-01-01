@@ -1,12 +1,12 @@
-// Title: Apply conditional formatting using the workbook’s Accent2 theme color to highlight values above a threshold with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to highlight cells greater than a value using the workbook theme Accent2 color | Aspose.Cells conditional formatting with theme colors in .NET | Apply solid background style from workbook theme to cells exceeding a threshold using Aspose.Cells | Retrieve Accent2 color from workbook theme and use it in conditional formatting Aspose.Cells C# | Create conditional formatting rule for cell values greater than 60 in Aspose.Cells
-// Tags: conditional formatting with theme accent2 color | apply solid background style Aspose.Cells | cell value greater than threshold condition | retrieve workbook theme color Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: C# Aspose.Cells example: Apply conditional formatting with the workbook’s Accent2 theme color to highlight values greater than a threshold
+// Common Searches: C# Aspose.Cells conditional formatting using theme Accent2 color for values above 50 | How to set Excel conditional formatting to use workbook theme colors in Aspose.Cells C# | Apply a greater‑than rule with solid fill style from GetThemeColor in Aspose.Cells | Sample code for conditional formatting with Accent2 theme color in Aspose.Cells | Aspose.Cells C# highlight cells over a threshold using theme accent color
+// Tags: Aspose.Cells conditional formatting with theme color | C# conditional formatting Accent2 Excel | GetThemeColor usage in Aspose.Cells | highlight cells greater than threshold Aspose.Cells | solid fill style conditional rule C#
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills cells A1:A10 with random numbers, defines a threshold of 60, adds a conditional formatting rule that highlights cells with values above the threshold, retrieves the workbook's Accent2 theme color, applies it as a solid background style to the rule, and saves the workbook as an XLSX file.
+// The sample creates a new workbook, fills column A (A1:A10) with values 10‑100, defines a conditional formatting range, adds a rule that triggers when a cell value exceeds 50, builds a style that uses the workbook's Accent2 theme color with a solid fill, applies the style to the rule, and saves the file as ConditionalFormattingAccent2.xlsx.
 class Program
 {
     static void Main()
@@ -15,63 +15,59 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Populate sample data in column A (rows 1-10)
-            const int startRow = 0; // zero‑based index
-            const int endRow = 9;
-            Random rnd = new Random();
-            for (int i = startRow; i <= endRow; i++)
+            // Populate sample data (values 10 to 100)
+            for (int row = 0; row < 10; row++)
             {
-                // Random values between 10 and 100
-                double value = rnd.Next(10, 101);
-                cells[i, 0].PutValue(value);
+                cells[row, 0].PutValue((row + 1) * 10); // Column A
             }
 
-            // Define the threshold
-            double threshold = 60.0;
-
-            // Add a conditional formatting collection to the worksheet
-            int cfIndex = sheet.ConditionalFormattings.Add();
-            FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
-
-            // Define the cell area to which the rule applies (A1:A10)
+            // Define the range to which the conditional formatting will be applied (A1:A10)
             CellArea area = new CellArea
             {
-                StartRow = startRow,
-                EndRow = endRow,
+                StartRow = 0,
+                EndRow = 9,
                 StartColumn = 0,
                 EndColumn = 0
             };
+
+            // Add a new ConditionalFormatting collection to the worksheet
+            int cfIndex = worksheet.ConditionalFormattings.Add();
+            var cfCollection = worksheet.ConditionalFormattings[cfIndex];
             cfCollection.AddArea(area);
 
-            // Add a condition of type CellValue (greater than threshold)
+            // Add a condition: Cell value greater than the threshold (e.g., 50)
             int conditionIndex = cfCollection.AddCondition(FormatConditionType.CellValue);
-            FormatCondition condition = cfCollection[conditionIndex];
-            condition.Operator = OperatorType.GreaterThan; // corrected operator
-            condition.Formula1 = threshold.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var condition = cfCollection[conditionIndex];
+            condition.Operator = OperatorType.GreaterThan;
+            condition.Formula1 = "50";
 
-            // Retrieve the workbook's theme Accent2 color
-            Color accent2 = workbook.GetThemeColor(ThemeColorType.Accent2);
+            // Create a style that uses the workbook's theme Accent2 color
+            Style accentStyle = workbook.CreateStyle();
+            accentStyle.ForegroundColor = workbook.GetThemeColor(ThemeColorType.Accent2);
+            accentStyle.Pattern = BackgroundType.Solid; // Solid fill
 
-            // Create a style that uses the Accent2 background color
-            Style style = workbook.CreateStyle();
-            style.BackgroundColor = accent2;
-            style.Pattern = BackgroundType.Solid; // Ensure solid fill
+            // Assign the style to the condition
+            condition.Style = accentStyle;
 
-            // Apply the style to the condition
-            condition.Style = style;
+            // Prepare output path
+            string outputPath = "ConditionalFormattingAccent2.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            string outputPath = "ConditionalFormattingAccent2.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

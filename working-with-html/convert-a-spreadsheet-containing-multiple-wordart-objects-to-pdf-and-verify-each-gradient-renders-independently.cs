@@ -1,79 +1,152 @@
-// Title: Convert an Excel workbook with multiple WordArt shapes to PDF and validate each gradient fill using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel WordArt shapes with gradient fill to PDF | How to inspect gradient fill of WordArt objects in a worksheet before PDF conversion using Aspose.Cells | Iterate over worksheet shapes in C# and log gradient type and angle with Aspose.Cells | Preserve individual WordArt gradient colors when converting Excel to PDF in .NET | Validate that each WordArt shape retains its gradient after saving workbook as PDF with Aspose.Cells
-// Tags: Aspose.Cells WordArt gradient export | C# shape fill format inspection | preserve shape gradients during PDF conversion | validate individual WordArt gradients .NET | worksheet shapes iteration Aspose.Cells
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-namespace Example
+namespace WordArtPdfConversion
 {
-    // The example loads an Excel workbook, iterates through all shapes on the first worksheet, checks each shape's Fill.GradientColorType to determine if a gradient is applied, logs the gradient type and angle, and then saves the workbook as a PDF, ensuring the output directory exists.
-    class WordArtGradientPdfConverter
+    class Program
     {
-        static void Main()
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   0 - Path to the input Excel file containing WordArt objects.
+        ///   1 - (Optional) Path to the output PDF file. If omitted, a PDF with the same name as the input file will be created.
+        /// </summary>
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-
-                // Verify the input file exists
-                if (!File.Exists(inputPath))
+                // -----------------------------------------------------------------
+                // Validate input arguments
+                // -----------------------------------------------------------------
+                if (args.Length == 0)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    Console.WriteLine("Usage: WordArtPdfConversion <input_excel_path> [output_pdf_path]");
                     return;
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
                 {
-                    try
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
+
+                // -----------------------------------------------------------------
+                // Load the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+
+                // -----------------------------------------------------------------
+                // Collect WordArt shapes and verify their gradient fills
+                // -----------------------------------------------------------------
+                List<Shape> wordArtShapes = new List<Shape>();
+                for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
+                {
+                    Worksheet sheet = workbook.Worksheets[sheetIndex];
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    for (int i = 0; i < shapes.Count; i++)
                     {
-                        // Get the fill format of the shape
-                        FillFormat fill = shape.Fill;
-
-                        // Determine if a gradient fill is applied
-                        bool hasGradient = fill != null && fill.GradientColorType != GradientColorType.None;
-
-                        Console.WriteLine($"Shape '{shape.Name}': Gradient applied = {hasGradient}");
-
-                        // Print gradient details for manual inspection
-                        if (hasGradient)
+                        Shape shape = shapes[i];
+                        if (shape.IsWordArt)
                         {
-                            Console.WriteLine($"  Gradient Type: {fill.GradientColorType}");
-                            // Use GradientDegree to represent the angle of the gradient
-                            Console.WriteLine($"  Gradient Angle (Degree): {fill.GradientDegree}");
+                            wordArtShapes.Add(shape);
+                            Console.WriteLine($"Found WordArt shape on sheet \"{sheet.Name}\" (Index: {i}).");
+
+                            // Verify gradient fill (use FillType to detect a gradient)
+                            FillFormat fill = shape.Fill;
+                            if (fill != null && fill.FillType == FillType.Gradient)
+                            {
+                                Console.WriteLine("  -> Gradient fill detected.");
+                            }
+                            else
+                            {
+                                Console.WriteLine("  -> No gradient fill detected on this WordArt shape.");
+                            }
                         }
                     }
-                    catch (Exception exShape)
+                }
+
+                if (wordArtShapes.Count == 0)
+                {
+                    Console.WriteLine("No WordArt objects were found in the workbook. Exiting.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // Convert the workbook to PDF
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Ensure each worksheet is rendered on a separate page (default behavior)
+                    OnePagePerSheet = false,
+                    // Keep the original rendering quality
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                try
+                {
+                    workbook.Save(outputPath, pdfOptions);
+                    Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save PDF: {ex.Message}");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // Post‑conversion verification (optional)
+                // -----------------------------------------------------------------
+                try
+                {
+                    // Attempt to load Aspose.Pdf (optional dependency)
+                    var pdfDocumentType = Type.GetType("Aspose.Pdf.Document, Aspose.Pdf");
+                    if (pdfDocumentType != null)
                     {
-                        Console.WriteLine($"Error processing shape '{shape.Name}': {exShape.Message}");
+                        dynamic pdfDoc = Activator.CreateInstance(pdfDocumentType, outputPath);
+                        int pageCount = pdfDoc?.Pages?.Count ?? 0;
+                        Console.WriteLine($"PDF verification: The generated PDF contains {pageCount} page(s).");
+                        pdfDoc?.Dispose();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Optional PDF verification skipped (Aspose.Pdf not referenced).");
                     }
                 }
-
-                // Convert the workbook to PDF
-                string outputPath = "output.pdf";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                catch (Exception ex)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"PDF verification failed: {ex.Message}");
                 }
 
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"Conversion to PDF completed. File saved as '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // Summary
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Total WordArt objects processed: {wordArtShapes.Count}");
+                Console.WriteLine("Each WordArt's gradient (if any) was reported before conversion.");
+                Console.WriteLine("Conversion completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

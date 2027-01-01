@@ -1,71 +1,104 @@
-// Title: Validate date strings in column E (yyyy‑MM‑dd) with Aspose.Cells for .NET before saving the workbook
-// Common Searches: C# Aspose.Cells validate yyyy-MM-dd dates in a specific Excel column | How to enforce a date format in column E using Aspose.Cells before saving | Throw exception for invalid date cells with Aspose.Cells .NET | Check Excel column for correct date pattern programmatically with Aspose.Cells | Validate Excel worksheet dates format using Aspose.Cells C#
-// Tags: Aspose.Cells column E date validation | C# yyyy-MM-dd pattern check in Excel | Excel cell format verification with Aspose.Cells | Invalid date exception handling Aspose.Cells | Workbook save after date validation Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, iterates through all used rows in column E, skips empty cells, and uses DateTime.TryParseExact with the "yyyy-MM-dd" pattern to ensure each cell's text matches the required format. If any cell fails the check, an InvalidOperationException is thrown; otherwise the workbook is saved to the specified output file.
-class Program
+namespace ValidateDateColumnE
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point.
+        /// Expected arguments:
+        ///   args[0] - input Excel file path (e.g., "input.xlsx")
+        ///   args[1] - output Excel file path (e.g., "output.xlsx")
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the last row that contains data
-            int maxRow = sheet.Cells.MaxDataRow;
-
-            // Column E (zero‑based index)
-            const int columnE = 4;
-
-            // Iterate through each used row in column E
-            for (int row = 0; row <= maxRow; row++)
+            if (args.Length < 2)
             {
-                Cell cell = sheet.Cells[row, columnE];
-
-                // Skip null or empty cells
-                if (cell.Type == CellValueType.IsNull || string.IsNullOrWhiteSpace(cell.StringValue))
-                    continue;
-
-                // Retrieve the cell's displayed text safely
-                string cellText = (cell.StringValue ?? string.Empty).Trim();
-
-                // Validate the date format yyyy-MM-dd
-                if (!DateTime.TryParseExact(
-                        cellText,
-                        "yyyy-MM-dd",
-                        CultureInfo.InvariantCulture,
-                        DateTimeStyles.None,
-                        out _))
-                {
-                    throw new InvalidOperationException(
-                        $"Cell {cell.Name} does not follow the required date format yyyy-MM-dd.");
-                }
+                Console.WriteLine("Usage: ValidateDateColumnE <inputFile> <outputFile>");
+                return;
             }
 
-            // Save the workbook after successful validation
-            workbook.Save(outputPath);
-            Console.WriteLine($"Validation succeeded. Workbook saved as '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // We'll validate the first worksheet; modify as needed for multiple sheets
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Determine the last used row in column E (index 4)
+                int maxRow = cells.MaxDataRow;
+                const int columnEIndex = 4; // Zero‑based index for column E
+
+                List<int> invalidRows = new List<int>();
+                const string requiredFormat = "yyyy-MM-dd";
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    Cell cell = cells[row, columnEIndex];
+                    if (cell == null || cell.Type == CellValueType.IsNull)
+                        continue; // Empty cell – skip
+
+                    string cellText = cell.StringValue?.Trim();
+
+                    if (string.IsNullOrEmpty(cellText))
+                        continue; // Treat empty string as valid
+
+                    bool isValid = false;
+
+                    // Try to parse as DateTime using the exact format
+                    if (DateTime.TryParseExact(cellText, requiredFormat, CultureInfo.InvariantCulture,
+                                               DateTimeStyles.None, out DateTime dtParsed))
+                    {
+                        isValid = true;
+                    }
+                    else if (cell.Type == CellValueType.IsDateTime)
+                    {
+                        // Cell stores a DateTime value; format it and compare
+                        DateTime dt = cell.DateTimeValue;
+                        string formattedString = dt.ToString(requiredFormat, CultureInfo.InvariantCulture);
+                        isValid = formattedString.Equals(cellText, StringComparison.Ordinal);
+                    }
+
+                    if (!isValid)
+                    {
+                        // Record the 1‑based row number for user friendliness
+                        invalidRows.Add(row + 1);
+                    }
+                }
+
+                if (invalidRows.Count > 0)
+                {
+                    Console.WriteLine("Validation failed. The following rows in column E do not match the required format (yyyy-MM-dd):");
+                    Console.WriteLine(string.Join(", ", invalidRows));
+                    Console.WriteLine("Workbook will NOT be saved.");
+                }
+                else
+                {
+                    // All dates are valid – save the workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Validation succeeded. Workbook saved to \"{outputPath}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

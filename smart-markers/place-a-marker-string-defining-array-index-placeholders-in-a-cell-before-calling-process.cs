@@ -1,36 +1,83 @@
-// Title: How to place an array index placeholder smart marker (e.g., "{0},{1},{2}") into cell A1 using Aspose.Cells for .NET before workbook processing
-// Common Searches: Aspose.Cells C# insert smart marker placeholder string into a specific cell | place array index placeholders {0},{1},{2} in Excel cell using Aspose.Cells | set up marker string in cell A1 before calling Process method with Aspose.Cells | initialize worksheet cell with placeholder for smart markers in .NET | write custom marker string to Excel cell using Aspose.Cells API
-// Tags: placeholder string insertion Aspose.Cells | cell PutValue method with array index markers C# | initialize worksheet cell before workbook processing | Aspose.Cells workbook marker setup C# | write custom marker to Excel cell using Aspose.Cells
+// Title: Place smart marker strings with array index placeholders into Excel cells using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells place smart marker &=Products[0].Name in a worksheet cell | How to use array index placeholders in Aspose.Cells smart markers | Binding a DataTable to smart markers with WorkbookDesigner in .NET | Process smart markers while preserving unknown markers in Aspose.Cells | Save Excel file after processing smart markers that contain array indexes in C#
+// Tags: smart markers with explicit row index | WorkbookDesigner data source binding for smart markers | preserve unrecognized smart markers during processing | C# insert smart marker syntax into worksheet cell | Aspose.Cells generate Excel from DataTable using smart markers
 
+using System;
+using System.Data;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first worksheet, defines a marker string "{0},{1},{2}" representing array index placeholders, writes this string into cell A1 with PutValue, calls a Process routine on the workbook, and saves the result as Output.xlsx.
+// The example creates a DataTable of products, writes smart marker strings that include explicit array index placeholders (e.g., '&=Products[0].Name') into worksheet cells, binds the DataTable to the marker name with WorkbookDesigner, processes the markers while keeping any unknown markers, and saves the populated workbook as an Excel file.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (using the provided create rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // ------------------------------------------------------------
+            // 1. Prepare a data source (DataTable) with sample data.
+            // ------------------------------------------------------------
+            DataTable dt = new DataTable("Products");
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("Price", typeof(double));
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            dt.Rows.Add("Laptop", 1299.99);
+            dt.Rows.Add("Smartphone", 799.49);
+            dt.Rows.Add("Tablet", 499.00);
 
-        // Marker string that defines array index placeholders
-        string marker = "{0},{1},{2}";
+            // ------------------------------------------------------------
+            // 2. Create a new workbook and place smart marker strings
+            //    that contain explicit array index placeholders.
+            //    The syntax "&=Products[0].Name" tells Aspose.Cells to
+            //    fetch the value from the first row (index 0) of the
+            //    data source named "Products".
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Place the marker string into cell A1 before calling Process
-        sheet.Cells["A1"].PutValue(marker);
+            // Header row
+            cells["A1"].PutValue("Product Name");
+            cells["B1"].PutValue("Price");
 
-        // Call the processing routine (implementation assumed to exist elsewhere)
-        Process(workbook);
+            // Smart markers with array index placeholders
+            cells["A2"].PutValue("&=Products[0].Name");
+            cells["B2"].PutValue("&=Products[0].Price");
 
-        // Save the workbook (using the provided save rule)
-        workbook.Save("Output.xlsx");
-    }
+            // Demonstrate a second placeholder for the next array element
+            cells["A3"].PutValue("&=Products[1].Name");
+            cells["B3"].PutValue("&=Products[1].Price");
 
-    // Stub for the Process method; actual logic is external to this snippet
-    static void Process(Workbook wb)
-    {
-        // Processing logic goes here
+            // And a third one
+            cells["A4"].PutValue("&=Products[2].Name");
+            cells["B4"].PutValue("&=Products[2].Price");
+
+            // ------------------------------------------------------------
+            // 3. Initialize WorkbookDesigner, bind the data source and
+            //    process the smart markers.
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner();
+            designer.Workbook = workbook;
+
+            // Bind the DataTable to the name used in the markers ("Products")
+            designer.SetDataSource("Products", dt);
+
+            // Process the markers. The boolean parameter indicates that
+            // unrecognized markers (if any) should be preserved.
+            designer.Process(true);
+
+            // ------------------------------------------------------------
+            // 4. Save the result.
+            // ------------------------------------------------------------
+            string outputPath = "SmartMarkerArrayIndexDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Any exception is printed to the console – no failures are hidden.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

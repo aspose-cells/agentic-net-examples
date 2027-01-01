@@ -1,69 +1,91 @@
-// Title: Replace an existing named range with a new address and recalculate formulas in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update named range reference to a new cell address | replace existing named range and recalculate formulas in .xlsx using Aspose.Cells | add missing named range programmatically with Aspose.Cells for .NET | recalculate all formulas after changing a named range in Aspose.Cells workbook | load workbook, modify named range, and save with Aspose.Cells C# example
-// Tags: named range address update Aspose.Cells | add new named range Aspose.Cells C# | Workbook.CalculateFormula after range change | modify Name.RefersTo property Aspose.Cells | Excel workbook formula recalculation Aspose.Cells
+// Title: Replace a named range with a new address and recalculate formulas in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace existing named range with a different address | move a named range to new cells and recalculate formulas using Aspose.Cells | C# code to detach a named range and assign it to another range in Excel with Aspose | update named range address and recalc all formulas Aspose.Cells .NET | load workbook, change named range location, and save file using Aspose.Cells C#
+// Tags: named range relocation Aspose.Cells | range address creation Aspose.Cells C# | formula recalculation Aspose.Cells workbook | named range reassignment Aspose.Cells | excel workbook modification Aspose.Cells C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace ReplaceNamedRangeDemo
 {
-    // The example loads an Excel workbook (creating a new one if the file does not exist), checks for a named range called "MyRange", updates its RefersTo address to "Sheet1!$C$1:$D$5" or adds the range if it is missing, triggers a full formula recalculation, and saves the result to a new file.
+    // The example loads an Excel workbook, finds a specified named range, detaches its name, creates a new range at a given address on the same worksheet, reassigns the original name to the new range, recalculates all formulas, and saves the updated workbook to the output path.
     class Program
     {
         static void Main(string[] args)
         {
+            // Validate arguments
+            if (args == null || args.Length < 4)
+            {
+                Console.WriteLine("Usage: ReplaceNamedRangeDemo <inputFile> <namedRange> <newRangeAddress> <outputFile>");
+                return;
+            }
+
+            string inputFile = args[0];
+            string targetRangeName = args[1];
+            string newRangeAddress = args[2];
+            string outputFile = args[3];
+
+            // Verify input file exists
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                return;
+            }
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook \"{inputFile}\" loaded successfully.");
 
-                // Load existing workbook or create a new one if the file is missing.
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                // Locate the existing named range
+                AsposeRange oldRange = workbook.Worksheets.GetRangeByName(targetRangeName);
+                if (oldRange == null)
                 {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    // Ensure there is at least one worksheet named "Sheet1".
-                    Worksheet sheet = workbook.Worksheets[0];
-                    sheet.Name = "Sheet1";
+                    Console.WriteLine($"Error: Named range \"{targetRangeName}\" was not found in the workbook.");
+                    return;
                 }
 
-                // Name of the range to update or create.
-                string oldRangeName = "MyRange";
+                // Detach the old name
+                oldRange.Name = null;
+                Console.WriteLine($"Existing named range \"{targetRangeName}\" detached from its previous address ({oldRange.Address}).");
 
-                // New address for the named range (e.g., Sheet1!$C$1:$D$5).
-                string newRangeAddress = "Sheet1!$C$1:$D$5";
+                // Determine the worksheet for the new range (use the same worksheet as the old range)
+                Worksheet targetWorksheet = oldRange.Worksheet ?? workbook.Worksheets[0];
 
-                // Retrieve the existing named range, if any.
-                Name existingName = workbook.Worksheets.Names[oldRangeName];
-
-                if (existingName != null)
+                // Create the new range
+                AsposeRange newRange = targetWorksheet.Cells.CreateRange(newRangeAddress);
+                if (newRange == null)
                 {
-                    // Update the reference of the existing named range.
-                    existingName.RefersTo = newRangeAddress;
-                }
-                else
-                {
-                    // Add a new named range with the desired address.
-                    int index = workbook.Worksheets.Names.Add(oldRangeName);
-                    Name newName = workbook.Worksheets.Names[index];
-                    newName.RefersTo = newRangeAddress;
+                    Console.WriteLine($"Error: Unable to create a range with address \"{newRangeAddress}\" on worksheet \"{targetWorksheet.Name}\".");
+                    return;
                 }
 
-                // Recalculate all formulas to reflect the changed range.
+                // Assign the original name to the new range
+                newRange.Name = targetRangeName;
+                Console.WriteLine($"New range \"{newRange.Address}\" created and named \"{targetRangeName}\".");
+
+                // Recalculate all formulas
                 workbook.CalculateFormula();
+                Console.WriteLine("Workbook formulas recalculated.");
 
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(outputFile);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

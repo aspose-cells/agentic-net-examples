@@ -1,47 +1,70 @@
-// Title: Load an Excel Workbook in C# with Aspose.Cells While Excluding Data Validation Rules Using FilterObjects
-// Common Searches: C# Aspose.Cells load workbook without data validation rules | how to use FilterObjects to skip data validation when opening Excel files in .NET | reduce memory usage by disabling data validation during Aspose.Cells workbook load | lightweight Excel import in C# using LoadOptions FilterObjects | skip data validation for simple data extraction with Aspose.Cells
-// Tags: FilterObjects exclude data validation Aspose.Cells | memory‑efficient workbook loading C# | load options without validation rules .NET | lightweight Excel import Aspose.Cells | optimize Excel loading memory usage C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates configuring LoadOptions.FilterObjects in Aspose.Cells to omit data validation rules when loading an Excel file in C#, reducing memory consumption. The code loads 'input.xlsx', reads the value of cell A1, saves the workbook as 'output.xlsx', and includes error handling.
-class Program
+namespace AsposeCellsFilterObjectsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths to the input and output Excel files.
+            string inputFile = "input.xlsx";
+            string outputFile = "output_filtered.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Verify that the input file exists before attempting to load it.
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 1. Configure LoadOptions.
+                // -----------------------------------------------------------------
+                // LoadOptions allows us to specify which parts of the workbook
+                // should be loaded. In this example we load the workbook with the
+                // default options (all objects). If a newer Aspose.Cells version
+                // supports filtering out data validation via LoadFilter, the
+                // corresponding code can be added here.
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 2. Load the workbook with the configured options.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputFile, loadOptions);
+
+                // -----------------------------------------------------------------
+                // 3. Simple data extraction – read the first few rows of the first sheet.
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                Console.WriteLine("Extracted data (first 5 rows, columns A‑C):");
+                for (int row = 0; row < 5; row++)
+                {
+                    string colA = cells[row, 0].StringValue;
+                    string colB = cells[row, 1].StringValue;
+                    string colC = cells[row, 2].StringValue;
+                    Console.WriteLine($"Row {row + 1}: A=\"{colA}\", B=\"{colB}\", C=\"{colC}\"");
+                }
+
+                // -----------------------------------------------------------------
+                // 4. (Optional) Save the workbook to verify that it can still be written.
+                // -----------------------------------------------------------------
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputFile}\".");
             }
-
-            // Load options can be customized; here we use default options.
-            LoadOptions loadOptions = new LoadOptions();
-
-            // Load the workbook with the specified options.
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Example: read a value from the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-            string cellValue = sheet.Cells["A1"].StringValue;
-            Console.WriteLine("A1 value: " + cellValue);
-
-            // Save the workbook if further processing is required.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display an error message.
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                // Report any exception with full details.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

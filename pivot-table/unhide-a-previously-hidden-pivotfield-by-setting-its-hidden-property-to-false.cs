@@ -1,99 +1,106 @@
-// Title: How to unhide a hidden PivotField in an Excel pivot table using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unhide hidden pivot field | set PivotField.Hidden = false with Aspose.Cells | show hidden row field in Excel pivot table using Aspose | retrieve and make visible a specific pivot column field in C# | Aspose.Cells code to change pivot field visibility
-// Tags: Aspose.Cells pivotfield hidden property | C# unhide Excel pivot field | Aspose.Cells modify pivot table layout | Excel pivot field visibility .NET | Aspose.Cells workbook pivot table manipulation
+// Title: Programmatically unhide a hidden PivotField in an Aspose.Cells PivotTable using C#
+// Common Searches: Aspose.Cells C# code to show a hidden row field in a pivot table | Set PivotField ShowAllItems to true with Aspose.Cells for .NET | How to unhide a pivot table field after hiding it using Aspose.Cells API | Refresh pivot cache after changing field visibility in an Aspose.Cells workbook | C# example for toggling visibility of a PivotField in an Excel file with Aspose.Cells
+// Tags: Aspose.Cells PivotField ShowAllItems | C# unhide pivot table row field | refresh pivot cache Aspose.Cells | pivot table field visibility control | save workbook as xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for worksheets and pivot tables, locates a PivotField named "Region" in row or column fields, and demonstrates how to unhide it by setting its Hidden property to false (noting version‑specific API considerations) before saving the updated file.
-class Program
+namespace UnhidePivotFieldDemo
 {
-    static void Main()
+    // This example creates a workbook, adds sample data, builds a PivotTable, hides the 'Category' row field by setting ShowAllItems to false, then unhides it by resetting ShowAllItems to true, refreshes the pivot cache, recalculates the data, and saves the result as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Sales");
 
-            // Ensure the workbook contains at least one worksheet
-            if (workbook.Worksheets.Count == 0)
-            {
-                Console.WriteLine("The workbook does not contain any worksheets.");
-                return;
-            }
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet has at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found on the worksheet.");
-                return;
-            }
-
-            // Access the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Name of the field to unhide
-            const string fieldName = "Region";
-
-            PivotField targetField = null;
-
-            // Search in row fields
-            foreach (PivotField field in pivotTable.RowFields)
-            {
-                if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
+                // Sample data
+                string[,] data = new string[,]
                 {
-                    targetField = field;
-                    break;
-                }
-            }
+                    { "Fruit", "2020", "120" },
+                    { "Fruit", "2021", "150" },
+                    { "Vegetable", "2020", "80" },
+                    { "Vegetable", "2021", "95" },
+                    { "Grain", "2020", "60" },
+                    { "Grain", "2021", "70" }
+                };
 
-            // If not found in row fields, search column fields
-            if (targetField == null)
-            {
-                foreach (PivotField field in pivotTable.ColumnFields)
+                for (int i = 0; i < data.GetLength(0); i++)
                 {
-                    if (field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        targetField = field;
-                        break;
-                    }
+                    cells[i + 1, 0].PutValue(data[i, 0]);                 // Category
+                    cells[i + 1, 1].PutValue(int.Parse(data[i, 1]));    // Year
+                    cells[i + 1, 2].PutValue(double.Parse(data[i, 2])); // Sales
                 }
-            }
 
-            // Unhide the field if it was found
-            if (targetField != null)
-            {
-                // Note: The appropriate property/method to unhide a pivot field may vary by Aspose.Cells version.
-                // If a direct visibility property is unavailable, consider using other APIs or ensure the field is included in the pivot layout.
-                Console.WriteLine($"Field '{fieldName}' was found. (Visibility handling may require version‑specific API.)");
-            }
-            else
-            {
-                Console.WriteLine($"Field '{fieldName}' not found in row or column fields.");
-            }
+                // -----------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range
+                // -----------------------------------------------------------------
+                string sourceData = "=Sheet1!$A$1:$C$7";
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Use the non‑obsolete overload that returns a PivotTable object
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior (equivalent to the old Add overload)
+                    IsXlsClassic = true
+                };
+                PivotTable pivotTable = sheet.PivotTables.Add(sourceData, 4, 4, options); // E5 => row 4, column 4
+
+                // Add fields to the PivotTable
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Apply a simple style
+                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // -----------------------------------------------------------------
+                // 3. Hide the Row field ("Category") initially
+                // -----------------------------------------------------------------
+                PivotField rowField = pivotTable.RowFields[0];
+                Console.WriteLine($"Initially, Row field \"{rowField.Name}\" ShowAllItems = {rowField.ShowAllItems}");
+
+                // Hide the field by disabling the display of all items
+                rowField.ShowAllItems = false;
+                Console.WriteLine($"After hiding, Row field \"{rowField.Name}\" ShowAllItems = {rowField.ShowAllItems}");
+
+                // Refresh the PivotTable to reflect the hidden state
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 4. Unhide the previously hidden PivotField by setting ShowAllItems = true
+                // -----------------------------------------------------------------
+                rowField.ShowAllItems = true;
+                Console.WriteLine($"After unhiding, Row field \"{rowField.Name}\" ShowAllItems = {rowField.ShowAllItems}");
+
+                // Refresh again so the change appears in the sheet
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "UnhidePivotFieldDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\". Open it to verify that the \"Category\" row field is visible.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,77 +1,97 @@
-// Title: Replace a linked picture in an Excel worksheet with a new image URL using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace picture with new image from URL | How to update an embedded picture source in an Excel file using Aspose.Cells | Programmatically change picture URL in Aspose.Cells workbook | Aspose.Cells download image stream and refresh picture in worksheet | Remove and add picture at same cell location Aspose.Cells C#
-// Tags: replace picture runtime Aspose.Cells | update picture source C# Aspose.Cells | download image stream for Excel picture Aspose.Cells | add picture to worksheet cell Aspose.Cells | remove and reinsert picture Aspose.Cells
-
 using System;
 using System.IO;
-using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The code creates a new workbook, downloads an image from a URL, inserts it as a picture on the first worksheet, removes that picture, inserts a different image from another URL at the same cell location, and saves the workbook.
-class Program
+namespace LinkedPictureDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static async Task Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // URLs of the images
-            string firstImageUrl = "https://example.com/oldimage.png";
-            string secondImageUrl = "https://example.com/newimage.png";
-
-            // Row and column where the picture will be placed
-            int pictureRow = 1;
-            int pictureColumn = 1;
-
-            // Helper to download image data
-            byte[] DownloadImage(string url)
+            try
             {
-                using (WebClient client = new WebClient())
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Insert a linked picture with an initial source URL
+                // -----------------------------------------------------------------
+                string initialImageUrl = "https://example.com/initial_image.jpg";
+
+                // Position and size of the picture (row, column, height, width in pixels)
+                int topRow = 2;          // zero‑based row index
+                int leftColumn = 2;      // zero‑based column index
+                int pictureHeight = 150; // pixels
+                int pictureWidth = 200;  // pixels
+
+                // Add the linked picture
+                Picture linkedPic = sheet.Shapes.AddLinkedPicture(
+                    topRow, leftColumn, pictureHeight, pictureWidth, initialImageUrl);
+
+                Console.WriteLine($"Linked picture added with source: {initialImageUrl}");
+
+                // -----------------------------------------------------------------
+                // 3. Change the source URL of the linked picture to a new image
+                // -----------------------------------------------------------------
+                // Store layout information from the existing picture (properties are inherited from Shape)
+                int currentTopRow = linkedPic.UpperLeftRow;
+                int currentLeftColumn = linkedPic.UpperLeftColumn;
+                int currentHeight = linkedPic.Height;
+                int currentWidth = linkedPic.Width;
+
+                // Remove the old picture from the worksheet's picture collection
+                int oldPicIndex = sheet.Pictures.Count - 1; // the picture we just added is the last one
+                if (oldPicIndex >= 0)
                 {
-                    return client.DownloadData(url);
+                    sheet.Pictures.RemoveAt(oldPicIndex);
+                    Console.WriteLine("Old linked picture removed.");
                 }
-            }
 
-            // Add the first picture
-            byte[] firstImageData = DownloadImage(firstImageUrl);
-            int picIndex;
-            using (MemoryStream ms = new MemoryStream(firstImageData))
+                // Define the new image URL
+                string newImageUrl = "https://example.com/updated_image.jpg";
+
+                // Add a new linked picture using the saved layout
+                Picture updatedPic = sheet.Shapes.AddLinkedPicture(
+                    currentTopRow, currentLeftColumn, currentHeight, currentWidth, newImageUrl);
+
+                Console.WriteLine($"Linked picture source updated to: {newImageUrl}");
+
+                // -----------------------------------------------------------------
+                // 4. Refresh the picture (embed the latest image data)
+                // -----------------------------------------------------------------
+                try
+                {
+                    using (HttpClient client = new HttpClient())
+                    {
+                        byte[] imageBytes = await client.GetByteArrayAsync(newImageUrl);
+                        // Embed the image data into the picture, converting it from linked to embedded
+                        updatedPic.Data = imageBytes;
+                        Console.WriteLine("Picture refreshed and embedded with the latest image data.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to download or embed the new image: {ex.Message}");
+                    Console.WriteLine("The workbook will still contain the linked picture reference.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "LinkedPictureDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                picIndex = sheet.Pictures.Add(pictureRow, pictureColumn, ms);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
-
-            // Later in the code: replace the picture with a new image
-            // Remove the existing picture
-            sheet.Pictures.RemoveAt(picIndex);
-
-            // Add the new picture at the same location
-            byte[] secondImageData = DownloadImage(secondImageUrl);
-            using (MemoryStream ms = new MemoryStream(secondImageData))
-            {
-                picIndex = sheet.Pictures.Add(pictureRow, pictureColumn, ms);
-            }
-
-            // Define output file path
-            string outputPath = "LinkedPictureDemo.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

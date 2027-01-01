@@ -1,57 +1,83 @@
-// Title: How to validate that required worksheets like Invoice and Summary exist in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells check if worksheet exists before processing in C# | C# code to ensure specific sheets are present in an Excel file with Aspose.Cells | Throw exception when a required sheet is missing in an Aspose.Cells workbook | Validate presence of multiple worksheets in a .xlsx using Aspose.Cells .NET | How to verify required worksheets in an Excel workbook loaded with Aspose.Cells
-// Tags: worksheet existence check Aspose.Cells | required sheet verification .NET | missing worksheet invalid operation exception | Excel workbook sheet validation C# | Aspose.Cells ensure specific worksheets
+// Title: C# code to verify that an Excel workbook contains the required “Invoice” and “Summary” worksheets with Aspose.Cells and throw an exception if missing
+// Common Searches: C# Aspose.Cells check if workbook contains Invoice and Summary sheets | how to enforce presence of specific worksheets in an Excel file using Aspose.Cells .NET | throw InvalidOperationException when a required worksheet is not found in Aspose.Cells | validate required worksheet names before processing Excel with Aspose.Cells C# | ensure mandatory sheets exist in an Excel workbook loaded by Aspose.Cells
+// Tags: Aspose.Cells required sheet verification | C# Excel mandatory worksheet check | InvalidOperationException for missing worksheet Aspose.Cells | Excel workbook sheet presence validation .NET | validate worksheet collection using Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, iterates over a list of required sheet names (e.g., "Invoice" and "Summary"), and throws an InvalidOperationException if any of those worksheets are absent, ensuring the workbook contains all needed sheets before further processing.
-class Program
+namespace WorksheetValidator
 {
-    static void Main()
+    // The sample loads an Excel file with Aspose.Cells, iterates over a list of required worksheet names ("Invoice" and "Summary"), checks the Workbook.Worksheets collection for each, and throws an InvalidOperationException if any required sheet is absent.
+    class Program
     {
-        try
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            string filePath = "input.xlsx";
-
-            // Ensure the file exists before attempting to load it
-            if (!File.Exists(filePath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-                return;
+                // Validate command‑line arguments.
+                if (args == null || args.Length != 1)
+                {
+                    Console.WriteLine("Usage: WorksheetValidator <path-to-excel-file>");
+                    return;
+                }
+
+                string filePath = args[0];
+
+                // Ensure the file exists before attempting to load.
+                if (!File.Exists(filePath))
+                {
+                    throw new FileNotFoundException($"The specified file does not exist: {filePath}");
+                }
+
+                // Load the workbook using Aspose.Cells.
+                Workbook workbook = new Workbook(filePath);
+
+                // Perform the required worksheet validation.
+                ValidateRequiredWorksheets(workbook, new[] { "Invoice", "Summary" });
+
+                Console.WriteLine("Validation succeeded: All required worksheets are present.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Validate that the required worksheets exist
-            ValidateWorksheets(workbook, new[] { "Invoice", "Summary" });
-
-            // Further processing can continue here...
-            Console.WriteLine("All required worksheets are present.");
-        }
-        catch (InvalidOperationException ex)
-        {
-            // Handle missing worksheet errors
-            Console.WriteLine($"Validation error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any other unexpected errors
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-        }
-    }
-
-    static void ValidateWorksheets(Workbook workbook, string[] requiredSheets)
-    {
-        foreach (string sheetName in requiredSheets)
-        {
-            // workbook.Worksheets returns null if the sheet is not found
-            if (workbook.Worksheets[sheetName] == null)
+            catch (Exception ex)
             {
-                throw new InvalidOperationException($"Required worksheet \"{sheetName}\" is missing.");
+                // Any exception is considered a failure of the validation process.
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Environment.ExitCode = 1;
+            }
+        }
+
+        /// <summary>
+        /// Checks that each worksheet name in <paramref name="requiredNames"/> exists in the workbook.
+        /// Throws an <see cref="InvalidOperationException"/> if any are missing.
+        /// </summary>
+        /// <param name="workbook">The loaded Aspose.Cells workbook.</param>
+        /// <param name="requiredNames">Array of worksheet names that must be present.</param>
+        private static void ValidateRequiredWorksheets(Workbook workbook, string[] requiredNames)
+        {
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (requiredNames == null) throw new ArgumentNullException(nameof(requiredNames));
+
+            WorksheetCollection sheets = workbook.Worksheets;
+
+            foreach (string name in requiredNames)
+            {
+                // WorksheetCollection provides an indexer by name; it throws if not found,
+                // but we prefer an explicit check to control the exception message.
+                bool exists = false;
+                for (int i = 0; i < sheets.Count; i++)
+                {
+                    if (string.Equals(sheets[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if (!exists)
+                {
+                    throw new InvalidOperationException($"Required worksheet '{name}' is missing from the workbook.");
+                }
             }
         }
     }

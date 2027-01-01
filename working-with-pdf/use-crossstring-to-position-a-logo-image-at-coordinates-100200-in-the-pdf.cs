@@ -1,61 +1,82 @@
-// Title: Insert a PNG logo at coordinates (100,200) in a PDF generated from an Aspose.Cells workbook (C#)
-// Common Searches: C# Aspose.Cells add image to worksheet at absolute position before exporting to PDF | How to set picture.Left and picture.Top for logo placement in Aspose.Cells PDF output | Aspose.Cells free-floating picture placement at specific X Y coordinates in PDF | Saving workbook as PDF with logo positioned at (100,200) using Aspose.Cells .NET | Place PNG watermark at exact coordinates in PDF using Aspose.Cells rendering options
-// Tags: free-floating picture Aspose.Cells | absolute image coordinates PDF | insert PNG logo worksheet | PdfSaveOptions one page per sheet | picture.Left picture.Top C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
 namespace AsposeCellsPdfLogoExample
 {
-    // Creates a new workbook, adds a PNG logo as a free‑floating picture, sets its Left and Top properties to 100 and 200 points for absolute positioning, and saves the workbook as a single‑page PDF.
     class Program
     {
         static void Main(string[] args)
         {
-            const string logoPath = "logo.png";
-            const string outputPdfPath = "Result.pdf";
+            // Paths for input logo image and output PDF
+            string logoPath = "logo.png";
+            string outputPdfPath = "Result.pdf";
 
             // Verify that the logo image exists
             if (!File.Exists(logoPath))
             {
-                Console.WriteLine($"Error: Logo image not found at \"{logoPath}\".");
+                Console.WriteLine($"Error: Logo image file not found at path \"{logoPath}\".");
+                return;
+            }
+
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to prepare output directory:");
+                Console.WriteLine(ex.Message);
                 return;
             }
 
             try
             {
-                // 1. Create a new workbook and obtain the first worksheet
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Insert the logo image onto the worksheet
+                // (Optional) Add some sample data to visualize the sheet
+                sheet.Cells["A1"].PutValue("Sample Data");
+                sheet.Cells["A2"].PutValue(123);
+                sheet.Cells["B1"].PutValue("More Data");
+                sheet.Cells["B2"].PutValue(456);
+
+                // Add the logo picture to the worksheet
                 int pictureIndex = sheet.Pictures.Add(0, 0, logoPath);
-                Aspose.Cells.Drawing.Picture picture = sheet.Pictures[pictureIndex];
+                Picture logoPicture = sheet.Pictures[pictureIndex];
 
-                // 3. Set the picture to be free‑floating for absolute positioning
-                picture.Placement = Aspose.Cells.Drawing.PlacementType.FreeFloating;
+                // Position the picture using point coordinates (approx. 1 point = 1/72 inch)
+                // Desired coordinates: (X = 100 points, Y = 200 points)
+                // Picture.Left and Top are integer properties (pixels), so cast the values.
+                logoPicture.Left = (int)100;   // X coordinate
+                logoPicture.Top = (int)200;    // Y coordinate
 
-                // 4. Position the picture at (100, 200) points
-                picture.Left = 100; // X‑coordinate
-                picture.Top = 200;  // Y‑coordinate
+                // Optionally, set the picture size (width & height in points)
+                // logoPicture.Width = 150;
+                // logoPicture.Height = 80;
 
-                // 5. Prepare PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    OnePagePerSheet = true
-                };
+                // Prepare PDF save options (default options are sufficient for this demo)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // 6. Save the workbook as a PDF
+                // Save the workbook as PDF
                 workbook.Save(outputPdfPath, pdfOptions);
 
-                Console.WriteLine($"PDF successfully created at \"{outputPdfPath}\" with the logo positioned at (100, 200).");
+                Console.WriteLine($"PDF successfully created at \"{Path.GetFullPath(outputPdfPath)}\".");
+                Console.WriteLine("The logo image has been positioned at (100, 200) points on the PDF page.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred while creating the PDF:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

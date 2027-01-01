@@ -1,68 +1,81 @@
-// Title: Rename an Excel form control button while preserving its macro using Aspose.Cells for .NET
-// Common Searches: C# code to rename a form control button in an Excel file without breaking its macro link using Aspose.Cells | How to change the name of a button shape in a workbook while keeping the VBA macro reference | Aspose.Cells rename button shape programmatically and retain macro association | Update Excel form control button name via Aspose.Cells .NET API | Preserve macro assignment when renaming an Excel button with Aspose.Cells
-// Tags: Aspose.Cells rename button shape | form control button macro preservation | C# modify Excel button name | shape name change Aspose.Cells | retain VBA macro link after button rename
+// Title: Rename an Excel form control button while preserving its macro reference using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# rename form control button without losing macro | preserve macro assignment when changing Excel button name with Aspose.Cells | C# code to change button shape name and keep MacroName in .xlsx | how to keep macro reference after renaming a Forms control button in Excel using Aspose.Cells | update Excel button name programmatically while retaining linked macro in C# | Aspose.Cells rename button shape macro retention example
+// Tags: rename form control button Aspose.Cells | preserve macro reference Excel button C# | Aspose.Cells button shape macro handling | modify button name in .xlsx using Aspose.Cells | C# Aspose.Cells shape rename macro preservation | Excel form control macro retention Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, locates a form control button named "Button 1" on the first worksheet, renames it to "NewButtonName" while automatically retaining its associated VBA macro, and saves the updated file.
-class Program
+namespace RenameFormControlButton
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, locates the first form control button on the first worksheet, saves its MacroName, changes the button's Name, reassigns the original MacroName to ensure it remains unchanged, and saves the modified workbook to a new file.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = "{InputFilePath}";
-        string outputPath = "{OutputFilePath}";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Input and output file paths (can be passed as command‑line arguments)
+            string inputPath = args.Length > 0 ? args[0] : "InputWithButton.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "RenamedButton.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Locate the form control button by its current name
-            Button buttonShape = null;
-            foreach (Shape shape in sheet.Shapes)
+            // Verify that the input file exists
+            if (!System.IO.File.Exists(inputPath))
             {
-                // Identify the button by type and name
-                if (shape is Button btn && shape.Name == "Button 1")
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook that contains the form control button
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // assuming the button is on the first sheet
+
+                // Find the first button (Forms control) on the worksheet
+                Button targetButton = null;
+                foreach (Shape shape in worksheet.Shapes)
                 {
-                    buttonShape = btn;
-                    break;
+                    // The Button class derives from Shape; use 'as' to test the actual type
+                    targetButton = shape as Button;
+                    if (targetButton != null)
+                    {
+                        // Optionally, you can add extra checks such as matching an existing name
+                        break;
+                    }
                 }
-            }
 
-            if (buttonShape != null)
+                if (targetButton == null)
+                {
+                    Console.WriteLine("No form control button was found on the worksheet.");
+                    return;
+                }
+
+                // Preserve the macro reference
+                string originalMacro = targetButton.MacroName;
+
+                // Output current state
+                Console.WriteLine($"Original button name : {targetButton.Name}");
+                Console.WriteLine($"Original macro name  : {originalMacro}");
+
+                // Rename the button
+                string newButtonName = "MyRenamedButton";
+                targetButton.Name = newButtonName;
+
+                // Re‑assign the macro name to guarantee it is unchanged
+                targetButton.MacroName = originalMacro;
+
+                // Output new state
+                Console.WriteLine($"Button renamed to    : {targetButton.Name}");
+                Console.WriteLine($"Macro name after rename (should be unchanged) : {targetButton.MacroName}");
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                // Rename the button; macro association is retained automatically
-                buttonShape.Name = "NewButtonName";
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-            else
-            {
-                Console.WriteLine("Button with name 'Button 1' not found.");
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Basic error handling
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

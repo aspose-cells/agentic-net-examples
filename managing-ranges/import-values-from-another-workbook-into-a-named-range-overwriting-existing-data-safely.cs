@@ -1,73 +1,155 @@
-// Title: Import values from a source Excel workbook into a named range of another workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy values from one workbook to a named range in another workbook | clear existing data and overwrite a named range with data from another Excel file using Aspose.Cells | create a matching sized range and transfer cell values between workbooks in .NET | load source and destination workbooks and copy named range values with Aspose.Cells | how to safely replace data in a named range from another workbook using Aspose.Cells for .NET
-// Tags: copy values between named ranges Aspose.Cells | clear and overwrite named range .NET | create range with matching dimensions Aspose.Cells | import workbook data into specific range C# | transfer cells across workbooks Aspose.Cells
+// Title: Copy a 3x3 range from one Excel workbook to a named range in another workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy range from one workbook to a named range in another workbook | How to overwrite a named range with data from a different Excel file using Aspose.Cells .NET | Validate source and target range dimensions before copying with Aspose.Cells C# | Programmatically create and reference named ranges in Aspose.Cells for .NET | Copy values, formulas, and formatting between workbooks using Aspose.Cells C#
+// Tags: copy range between workbooks Aspose.Cells | overwrite named range Aspose.Cells | range size validation Aspose.Cells | create demo workbook Aspose.Cells | retrieve named range by name Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a source and a destination workbook, retrieves the named ranges "SourceRange" and "TargetRange", clears the destination range, creates a new range with the same dimensions as the source, copies each cell's value from the source range to the destination range, and saves the updated workbook.
-class Program
+namespace ImportIntoNamedRange
 {
-    static void Main()
+    // The example loads a source and a target workbook, creates demo files if they are missing, defines a 3×3 source range (A1:C3), retrieves the named range "ImportRange" from the target workbook, checks that both ranges have matching dimensions, copies the source range into the named range (overwriting existing content), and saves the updated target workbook.
+    class Program
     {
-        try
+        // Paths to the workbooks – adjust as needed or pass via command‑line arguments.
+        private const string SourceWorkbookPath = "Source.xlsx";
+        private const string TargetWorkbookPath = "Target.xlsx";
+
+        static void Main(string[] args)
         {
-            string sourcePath = "Source.xlsx";
-            string destinationPath = "Destination.xlsx";
-
-            // Ensure input files exist
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
-            if (!File.Exists(destinationPath))
-                throw new FileNotFoundException($"Destination file not found: {destinationPath}");
-
-            // Load workbooks
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-            Workbook destinationWorkbook = new Workbook(destinationPath);
-
-            // Retrieve the named range "TargetRange" from the destination workbook
-            Aspose.Cells.Range destinationRange = destinationWorkbook.Worksheets.GetRangeByName("TargetRange");
-            if (destinationRange == null)
-                throw new InvalidOperationException("Named range 'TargetRange' not found in destination workbook.");
-
-            // Clear existing data in the destination range
-            destinationRange.ClearContents();
-
-            // Retrieve the named range "SourceRange" from the source workbook
-            Aspose.Cells.Range sourceRange = sourceWorkbook.Worksheets.GetRangeByName("SourceRange");
-            if (sourceRange == null)
-                throw new InvalidOperationException("Named range 'SourceRange' not found in source workbook.");
-
-            // Determine size of the source data
-            int rowCount = sourceRange.RowCount;
-            int columnCount = sourceRange.ColumnCount;
-
-            // Top‑left cell of the destination range
-            int startRow = destinationRange.FirstRow;
-            int startColumn = destinationRange.FirstColumn;
-
-            // Create a target range in the destination worksheet with matching dimensions
-            Worksheet destSheet = destinationRange.Worksheet;
-            Aspose.Cells.Range targetRange = destSheet.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
-
-            // Copy values cell by cell
-            for (int i = 0; i < rowCount; i++)
+            try
             {
-                for (int j = 0; j < columnCount; j++)
+                // -----------------------------------------------------------------
+                // 1. Ensure the source workbook exists (create a demo if missing).
+                // -----------------------------------------------------------------
+                if (!File.Exists(SourceWorkbookPath))
                 {
-                    targetRange[i, j].Value = sourceRange[i, j].Value;
+                    CreateDemoSourceWorkbook(SourceWorkbookPath);
+                    Console.WriteLine($"Demo source workbook created at '{SourceWorkbookPath}'.");
                 }
-            }
 
-            // Save the updated destination workbook
-            string outputPath = "Destination_Updated.xlsx";
-            destinationWorkbook.Save(outputPath);
-            Console.WriteLine($"Updated workbook saved as '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // 2. Ensure the target workbook exists and contains a named range.
+                // -----------------------------------------------------------------
+                if (!File.Exists(TargetWorkbookPath))
+                {
+                    CreateDemoTargetWorkbook(TargetWorkbookPath);
+                    Console.WriteLine($"Demo target workbook created at '{TargetWorkbookPath}'.");
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Load both workbooks.
+                // -----------------------------------------------------------------
+                Workbook sourceWb = new Workbook(SourceWorkbookPath);
+                Workbook targetWb = new Workbook(TargetWorkbookPath);
+
+                // -----------------------------------------------------------------
+                // 4. Identify the source range.
+                //    For this example we use a fixed address, but you could also
+                //    retrieve a named range from the source workbook.
+                // -----------------------------------------------------------------
+                Worksheet sourceSheet = sourceWb.Worksheets[0];
+                Aspose.Cells.Range sourceRange = sourceSheet.Cells.CreateRange("A1:C3"); // 3 rows × 3 columns
+
+                // -----------------------------------------------------------------
+                // 5. Locate the named range in the target workbook.
+                // -----------------------------------------------------------------
+                Aspose.Cells.Range targetNamedRange = targetWb.Worksheets.GetRangeByName("ImportRange");
+                if (targetNamedRange == null)
+                {
+                    Console.WriteLine("ERROR: Named range 'ImportRange' was not found in the target workbook.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 6. Validate that source and target ranges are compatible.
+                //    If they differ, we either resize the target range or abort.
+                // -----------------------------------------------------------------
+                if (sourceRange.RowCount != targetNamedRange.RowCount ||
+                    sourceRange.ColumnCount != targetNamedRange.ColumnCount)
+                {
+                    Console.WriteLine("ERROR: Source range size does not match the target named range size.");
+                    Console.WriteLine($"Source size: {sourceRange.RowCount} rows × {sourceRange.ColumnCount} columns");
+                    Console.WriteLine($"Target size: {targetNamedRange.RowCount} rows × {targetNamedRange.ColumnCount} columns");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 7. Overwrite the target named range with the source data.
+                //    The Copy method copies values, formulas, formatting, etc.
+                // -----------------------------------------------------------------
+                sourceRange.Copy(targetNamedRange);
+                Console.WriteLine("Data successfully copied into the named range.");
+
+                // -----------------------------------------------------------------
+                // 8. Save the target workbook.
+                // -----------------------------------------------------------------
+                targetWb.Save(TargetWorkbookPath);
+                Console.WriteLine($"Target workbook saved at '{TargetWorkbookPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
+            }
         }
-        catch (Exception ex)
+
+        private static void CreateDemoSourceWorkbook(string path)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Fill a 3x3 block with sample values.
+                int value = 1;
+                for (int row = 0; row < 3; row++)
+                {
+                    for (int col = 0; col < 3; col++)
+                    {
+                        cells[row, col].PutValue(value++);
+                    }
+                }
+
+                wb.Save(path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create demo source workbook: {ex.Message}");
+                throw;
+            }
+        }
+
+        private static void CreateDemoTargetWorkbook(string path)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Populate the area with placeholder data so we can see the overwrite.
+                for (int row = 0; row < 3; row++)
+                {
+                    for (int col = 0; col < 3; col++)
+                    {
+                        cells[row, col].PutValue($"Old{row}{col}");
+                    }
+                }
+
+                // Define the named range.
+                Aspose.Cells.Range namedRange = cells.CreateRange("A1:C3");
+                namedRange.Name = "ImportRange";
+
+                wb.Save(path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create demo target workbook: {ex.Message}");
+                throw;
+            }
         }
     }
 }

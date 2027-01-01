@@ -1,63 +1,113 @@
-// Title: Disable automatic formula calculation during bulk data import and recalculate afterward with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET disable automatic formula calculation while importing large arrays | ImportTwoDimensionArray without triggering calculation in Aspose.Cells | Recalculate all formulas after bulk data load with Aspose.Cells C# | Best practice for turning off calculation engine during massive data import in Aspose.Cells | Improve performance of bulk Excel import by suspending calculation in Aspose.Cells
-// Tags: disable automatic calculation Aspose.Cells | bulk import ImportTwoDimensionArray Aspose.Cells | Workbook.CalculateFormula after data load | performance optimization Excel import Aspose.Cells | suspend formula engine Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads or creates a workbook, disables automatic formula calculation, imports a 1000 × 5 two‑dimensional array into the first worksheet using ImportTwoDimensionArray, then forces a full recalculation with Workbook.CalculateFormula before saving the file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the workbook that will be created
+        const string outputPath = "BulkImportResult.xlsx";
+
+        // Path to a CSV file that simulates bulk data.
+        // If the file does not exist we create a simple one with 10,000 rows.
+        const string csvPath = "bulkdata.csv";
+        EnsureCsvExists(csvPath, 10000);
+
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // ------------------------------------------------------------
+        // 1. Disable automatic calculation
+        // ------------------------------------------------------------
+        // Setting CalculationMode to Manual prevents recalculation after each cell change.
+        workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+        Console.WriteLine("Calculation mode set to: " + workbook.Settings.FormulaSettings.CalculationMode);
+
+        // ------------------------------------------------------------
+        // 2. Perform bulk import (read CSV line‑by‑line and write to cells)
+        // ------------------------------------------------------------
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            try
+            using (var reader = new StreamReader(csvPath))
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one.
-                if (File.Exists(inputPath))
+                int rowIndex = 0;
+                while (!reader.EndOfStream)
                 {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
+                    string line = reader.ReadLine();
+                    if (string.IsNullOrEmpty(line))
+                        continue;
 
-                // ----- Begin bulk data import -----
-                Worksheet sheet = workbook.Worksheets[0];
+                    // Split CSV line (comma as delimiter)
+                    string[] values = line.Split(',');
 
-                // Example: import a large 2‑dimensional array into the worksheet.
-                object[,] bulkData = new object[1000, 5];
-                for (int r = 0; r < 1000; r++)
-                {
-                    for (int c = 0; c < 5; c++)
+                    for (int col = 0; col < values.Length; col++)
                     {
-                        bulkData[r, c] = $"R{r + 1}C{c + 1}";
+                        // Put the raw string value; Aspose.Cells will keep it as text.
+                        cells[rowIndex, col].PutValue(values[col]);
                     }
+
+                    rowIndex++;
                 }
-
-                // Write the array to the sheet starting at cell A1.
-                sheet.Cells.ImportTwoDimensionArray(bulkData, 0, 0);
-                // ----- End bulk data import -----
-
-                // Force a full recalculation of all formulas.
-                workbook.CalculateFormula();
-
-                // Save the workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception ex)
+
+            Console.WriteLine($"Imported {cells.MaxDataRow + 1} rows into the worksheet.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error during bulk import: " + ex.Message);
+            // Restore automatic calculation before exiting
+            workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Automatic;
+            throw;
+        }
+
+        // ------------------------------------------------------------
+        // 3. Re‑enable automatic calculation and force a full recalculation
+        // ------------------------------------------------------------
+        workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Automatic;
+        Console.WriteLine("Calculation mode restored to: " + workbook.Settings.FormulaSettings.CalculationMode);
+
+        // Force calculation of all formulas in the workbook
+        workbook.CalculateFormula();
+        Console.WriteLine("Workbook formulas have been recalculated.");
+
+        // ------------------------------------------------------------
+        // 4. Save the workbook
+        // ------------------------------------------------------------
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error saving workbook: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Creates a simple CSV file with the requested number of rows if it does not already exist.
+    /// Each row contains three columns: Id, Name, and a simple value.
+    /// </summary>
+    private static void EnsureCsvExists(string path, int rows)
+    {
+        if (File.Exists(path))
+            return;
+
+        using (var writer = new StreamWriter(path))
+        {
+            // Header
+            writer.WriteLine("Id,Name,Value");
+
+            for (int i = 1; i <= rows; i++)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Example data: Id, Name, Value
+                writer.WriteLine($"{i},Item{i},{i * 10}");
             }
         }
+
+        Console.WriteLine($"Created dummy CSV file with {rows} rows at '{Path.GetFullPath(path)}'.");
     }
 }

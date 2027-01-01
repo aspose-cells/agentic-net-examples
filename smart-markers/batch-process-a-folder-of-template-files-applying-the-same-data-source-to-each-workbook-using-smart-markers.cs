@@ -1,90 +1,117 @@
-// Title: Batch fill multiple Excel template workbooks with a shared DataTable using Aspose.Cells smart markers in C#
-// Common Searches: c# how to use WorkbookDesigner to apply one DataTable to all Excel templates in a folder | batch fill .xlsx templates with smart markers using Aspose.Cells | process multiple Excel workbooks with the same smart‑marker data source in C# | apply shared smart marker data to a directory of Excel files with Aspose.Cells | automate filling of many Excel templates from a single DataTable using smart markers
-// Tags: WorkbookDesigner batch processing smart markers | shared DataTable smart marker source Aspose.Cells | populate multiple .xlsx templates C# | folder-wide Excel template filling using smart markers | bulk smart marker processing Aspose.Cells
+// Title: C# batch processing of Excel .xlsx templates with a shared smart‑marker data source using Aspose.Cells
+// Common Searches: how to use Aspose.Cells WorkbookDesigner to apply the same DataTable to multiple Excel templates in C# | batch process a folder of .xlsx files with smart markers using Aspose.Cells console application | C# code to load all Excel templates from a directory and populate smart markers from one DataTable | Aspose.Cells smart marker processing for multiple workbooks with a single data source | automate Excel template generation with smart markers and shared data in C#
+// Tags: batch smart marker processing Aspose.Cells | WorkbookDesigner shared DataTable | process multiple .xlsx templates C# | apply smart markers to directory of workbooks | automated Excel template generation Aspose.Cells
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The program scans a specified input folder for .xlsx template files, loads each workbook, assigns a single DataTable as the smart‑marker data source via WorkbookDesigner, processes the smart markers, and saves the populated workbooks to an output folder with modified filenames.
-class Program
+namespace SmartMarkerBatchProcessor
 {
-    static void Main()
+    // The console program validates input arguments, scans a specified folder for .xlsx template files, loads each workbook, creates a WorkbookDesigner, assigns one DataTable named "Data" as the smart‑marker source, processes all smart markers, and saves the populated workbooks to an output directory (defaulting to a "Processed" subfolder). Errors for individual files are caught and reported, and a final completion message is displayed.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - Path to the folder containing template workbooks (required).
+        /// args[1] - Path to the folder where processed workbooks will be saved (optional, defaults to "Processed" subfolder).
+        /// </param>
+        static void Main(string[] args)
         {
-            // Folder containing the template workbooks
-            string inputFolder = @"C:\Templates";
-
-            // Folder where processed workbooks will be saved
-            string outputFolder = @"C:\Processed";
-
-            // Verify input folder exists
-            if (!Directory.Exists(inputFolder))
+            // Validate arguments
+            if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine("Usage: SmartMarkerBatchProcessor <TemplateFolderPath> [OutputFolderPath]");
                 return;
             }
 
-            // Ensure the output directory exists
+            string templateFolder = args[0];
+            string outputFolder = args.Length > 1 && !string.IsNullOrWhiteSpace(args[1])
+                ? args[1]
+                : Path.Combine(templateFolder, "Processed");
+
+            if (!Directory.Exists(templateFolder))
+            {
+                Console.WriteLine($"Error: Template folder does not exist: {templateFolder}");
+                return;
+            }
+
+            // Ensure output folder exists
             Directory.CreateDirectory(outputFolder);
 
-            // Create a single data source that will be applied to all workbooks
-            DataTable dataSource = CreateDataSource();
+            // Prepare a single data source that will be applied to every workbook
+            DataTable dataSource = BuildSampleDataTable();
 
-            // Iterate over each Excel template in the input folder
-            foreach (string templatePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+            // Enumerate all Excel files in the template folder (non‑recursive)
+            string[] templateFiles = Directory.GetFiles(templateFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (templateFiles.Length == 0)
             {
-                // Verify the template file exists before attempting to load
-                if (!File.Exists(templatePath))
-                {
-                    Console.WriteLine($"Template file not found: {templatePath}");
-                    continue;
-                }
+                Console.WriteLine($"No .xlsx files found in folder: {templateFolder}");
+                return;
+            }
+
+            Console.WriteLine($"Found {templateFiles.Length} template file(s). Processing...");
+
+            foreach (string templatePath in templateFiles)
+            {
+                string fileName = Path.GetFileName(templatePath);
+                string outputPath = Path.Combine(outputFolder, fileName);
 
                 try
                 {
-                    // Load the workbook (load rule)
+                    // Load the template workbook
                     Workbook workbook = new Workbook(templatePath);
 
-                    // Process smart markers with the shared data source (smart‑marker rule)
+                    // Create a WorkbookDesigner for smart marker processing
                     WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                    designer.SetDataSource(dataSource);
+
+                    // Assign the data source. The name "Data" can be referenced in smart markers as &=$Data.ColumnName
+                    designer.SetDataSource("Data", dataSource);
+
+                    // Optional: If the template uses a variables worksheet, you can set its name here
+                    // designer.VariablesWorksheetName = "Variables";
+
+                    // Process all smart markers in the workbook
                     designer.Process();
 
-                    // Build the output file name
-                    string fileName = Path.GetFileNameWithoutExtension(templatePath);
-                    string outputPath = Path.Combine(outputFolder, $"{fileName}_filled.xlsx");
+                    // Save the processed workbook
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                    // Save the processed workbook (save rule)
-                    workbook.Save(outputPath);
                     Console.WriteLine($"Processed and saved: {outputPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{templatePath}': {ex.Message}");
+                    Console.WriteLine($"Failed to process '{fileName}'. Exception: {ex.Message}");
                 }
             }
+
+            Console.WriteLine("Batch processing completed.");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Builds a sample DataTable that mimics a typical data source.
+        /// Adjust column names and data as needed for your actual templates.
+        /// </summary>
+        /// <returns>A populated DataTable.</returns>
+        private static DataTable BuildSampleDataTable()
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            DataTable table = new DataTable("Data");
+
+            // Define columns
+            table.Columns.Add("Product", typeof(string));
+            table.Columns.Add("Category", typeof(string));
+            table.Columns.Add("Price", typeof(double));
+            table.Columns.Add("Quantity", typeof(int));
+            table.Columns.Add("InStock", typeof(bool));
+
+            // Add rows
+            table.Rows.Add("Apple", "Fruit", 1.20, 150, true);
+            table.Rows.Add("Banana", "Fruit", 0.80, 200, true);
+            table.Rows.Add("Carrot", "Vegetable", 0.60, 120, true);
+            table.Rows.Add("Detergent", "Household", 3.50, 80, false);
+            table.Rows.Add("Eggs", "Dairy", 2.10, 60, true);
+
+            return table;
         }
-    }
-
-    // Generates a sample DataTable used as the smart‑marker data source
-    static DataTable CreateDataSource()
-    {
-        DataTable table = new DataTable("Employees");
-        table.Columns.Add("Name", typeof(string));
-        table.Columns.Add("Age", typeof(int));
-        table.Columns.Add("Department", typeof(string));
-
-        table.Rows.Add("John Doe", 30, "Sales");
-        table.Rows.Add("Jane Smith", 28, "Marketing");
-        table.Rows.Add("Bob Johnson", 35, "IT");
-
-        return table;
     }
 }

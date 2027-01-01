@@ -1,74 +1,97 @@
-// Title: Extract and save a worksheet background image as PNG using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get worksheet background image bytes | How to save Excel worksheet background to PNG file with Aspose.Cells | Extract worksheet background image stream in .NET | Aspose.Cells export worksheet background picture to file | Read and write worksheet background image using MemoryStream in C#
-// Tags: worksheet background image extraction Aspose.Cells | write background bytes to PNG in C# | memory stream copy of Excel background image | retrieve background picture bytes .NET | export worksheet background picture Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses the first worksheet, extracts its BackgroundImage byte array, and saves the image directly as a PNG file. It also demonstrates writing the same bytes to a MemoryStream and then to a second PNG file, handling cases where the worksheet has no background image.
-class ExtractWorksheetBackground
+namespace ExtractWorksheetBackgroundImage
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Extracts the background image of the first worksheet in the specified workbook
+        /// and saves it as a separate image file.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source Excel file (required).
+        /// args[1] - Path to the output image file (optional, defaults to "background_image.png").
+        /// </param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputImagePath = "worksheet_background.png";
-            const string outputStreamImagePath = "worksheet_background_stream.png";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the background image bytes (may be null)
-            byte[] backgroundBytes = sheet.BackgroundImage;
-
-            if (backgroundBytes != null && backgroundBytes.Length > 0)
-            {
-                // Save the background image directly to a file
-                try
+                // Validate input arguments
+                if (args == null || args.Length == 0)
                 {
-                    File.WriteAllBytes(outputImagePath, backgroundBytes);
-                    Console.WriteLine($"Background image saved to: {outputImagePath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error saving image to file: {ex.Message}");
+                    Console.WriteLine("Usage: ExtractWorksheetBackgroundImage <input_excel_path> [output_image_path]");
+                    return;
                 }
 
-                // Optionally, write the image bytes to a stream first and then to another file
+                string inputExcelPath = args[0];
+                string outputImagePath = args.Length > 1 ? args[1] : "background_image.png";
+
+                // Verify that the input file exists
+                if (!File.Exists(inputExcelPath))
+                {
+                    Console.WriteLine($"Error: The file \"{inputExcelPath}\" does not exist.");
+                    return;
+                }
+
+                // Ensure the output directory exists
                 try
                 {
-                    using (MemoryStream ms = new MemoryStream(backgroundBytes))
-                    using (FileStream file = new FileStream(outputStreamImagePath, FileMode.Create, FileAccess.Write))
+                    string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputImagePath));
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                     {
-                        ms.CopyTo(file);
+                        Directory.CreateDirectory(outputDir);
                     }
-                    Console.WriteLine($"Background image saved via stream to: {outputStreamImagePath}");
                 }
-                catch (Exception ex)
+                catch (Exception dirEx)
                 {
-                    Console.WriteLine($"Error saving via stream: {ex.Message}");
+                    Console.WriteLine("Failed to prepare output directory:");
+                    Console.WriteLine(dirEx.Message);
+                    return;
+                }
+
+                // Load the workbook (Workbook implements IDisposable)
+                using (Workbook workbook = new Workbook(inputExcelPath))
+                {
+                    // Ensure there is at least one worksheet
+                    if (workbook.Worksheets.Count == 0)
+                    {
+                        Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                        return;
+                    }
+
+                    // Get the first worksheet (change the index if needed)
+                    Worksheet worksheet = workbook.Worksheets[0];
+
+                    // Retrieve the background image as a byte array
+                    byte[] backgroundImageData = worksheet.BackgroundImage;
+
+                    if (backgroundImageData == null || backgroundImageData.Length == 0)
+                    {
+                        Console.WriteLine("The selected worksheet does not have a background image.");
+                        return;
+                    }
+
+                    // Write the image data to the output file
+                    try
+                    {
+                        File.WriteAllBytes(outputImagePath, backgroundImageData);
+                        Console.WriteLine($"Background image extracted successfully and saved to \"{outputImagePath}\" ({backgroundImageData.Length} bytes).");
+                    }
+                    catch (Exception writeEx)
+                    {
+                        Console.WriteLine("Failed to write the background image file:");
+                        Console.WriteLine(writeEx.Message);
+                    }
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("The selected worksheet does not have a background image.");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

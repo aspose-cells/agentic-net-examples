@@ -1,53 +1,82 @@
-// Title: Delete Excel worksheet comments with Aspose.Cells for .NET – iterate worksheets and remove comments
-// Common Searches: c# code to delete all comments from an Excel workbook using Aspose.Cells | how to remove Excel cell notes programmatically with Aspose.Cells in .NET | asp.net iterate worksheet comments collection and delete them | filter and delete Excel comments older than a specific date using Aspose.Cells | remove Excel comments in bulk with Aspose.Cells C# example | Aspose.Cells comment removal loop backwards C#
-// Tags: Aspose.Cells delete worksheet comments | C# remove Excel cell notes | iterate comments collection Aspose.Cells | bulk comment removal .NET Excel | filter comments by date Aspose.Cells | backwards loop comment deletion C#
+// Title: C# code to delete Excel threaded comments older than 30 days using Aspose.Cells
+// Common Searches: Aspose.Cells C# delete threaded comments older than 30 days | How to remove Excel comments created before a certain date with Aspose.Cells | Filter and purge old threaded comments in an Excel workbook using .NET | Iterate through worksheets to clean up outdated comments with Aspose.Cells | Remove Excel threaded comments based on CreatedTime property in C#
+// Tags: threaded comment removal Aspose.Cells | delete comments by creation date .NET | Excel workbook comment cleanup C# | worksheet iteration for comment management | Aspose.Cells filter comments by age
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel file with Aspose.Cells, iterates each worksheet, and removes every comment by looping backwards through the Comments collection (the API does not expose a creation timestamp, so custom date logic would be needed for age‑based filtering). The modified workbook is then saved.
-class RemoveOldComments
+namespace RemoveOldThreadedComments
 {
-    static void Main()
+    // The program loads an Excel workbook, calculates a cutoff date 30 days ago, iterates each worksheet's comments, checks each threaded comment's CreatedTime, removes comments older than the cutoff, and saves the cleaned workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 1)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: RemoveOldThreadedComments <inputWorkbookPath> [outputWorkbookPath]");
                 return;
             }
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
             {
-                var comments = sheet.Comments;
-
-                // Loop backwards to safely remove comments while iterating
-                for (int i = comments.Count - 1; i >= 0; i--)
-                {
-                    // Aspose.Cells.Comment does not expose a creation date.
-                    // Remove the comment (or add custom date logic here if needed).
-                    comments.RemoveAt(i);
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Define the cutoff date (30 days ago from now)
+                DateTime cutoffDate = DateTime.Now.AddDays(-30);
+                Console.WriteLine($"Removing threaded comments created before {cutoffDate:u}...");
+
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    CommentCollection comments = worksheet.Comments;
+
+                    // Iterate through each comment in the worksheet
+                    for (int cIdx = 0; cIdx < comments.Count; cIdx++)
+                    {
+                        Comment comment = comments[cIdx];
+                        ThreadedCommentCollection threadedComments = comment.ThreadedComments;
+
+                        // Iterate backwards so removal does not affect the loop index
+                        for (int tIdx = threadedComments.Count - 1; tIdx >= 0; tIdx--)
+                        {
+                            ThreadedComment tComment = threadedComments[tIdx];
+                            DateTime created = tComment.CreatedTime;
+
+                            if (created < cutoffDate)
+                            {
+                                // Get cell address for logging
+                                string cellName = CellsHelper.CellIndexToName(comment.Row, comment.Column);
+                                Console.WriteLine($"Removing comment in cell {cellName} (Author: {tComment.Author?.Name ?? "Unknown"}, Created: {created:u})");
+                                // Remove the threaded comment at the current index
+                                threadedComments.RemoveAt(tIdx);
+                            }
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

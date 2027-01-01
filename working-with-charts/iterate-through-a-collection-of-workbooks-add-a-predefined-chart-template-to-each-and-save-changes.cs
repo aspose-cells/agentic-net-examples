@@ -1,86 +1,133 @@
-// Title: Batch add a column chart to multiple Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add column chart to each workbook in a folder | How to programmatically insert the same chart into many .xlsx files using Aspose.Cells | Iterate over Excel files and apply a chart template with Aspose.Cells .NET | Batch processing Excel workbooks to add charts in C# | Save modified workbooks to a different directory using Aspose.Cells
-// Tags: Aspose.Cells batch chart insertion C# | add column chart to Excel workbook using Aspose.Cells | process multiple .xlsx files programmatically Aspose.Cells | save modified workbooks to separate folder Aspose.Cells | apply chart template to worksheets Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts;   // Required for chart related enums and classes
 
-// The C# program scans a directory for .xlsx files, loads each workbook with Aspose.Cells, adds a column chart to the first worksheet using a fixed data range, optionally sets a title and legend, and saves the updated workbook to a designated output folder.
-class Program
+namespace WorkbookChartAppender
 {
-    static void Main()
+    class Program
     {
-        // Folder containing the workbooks to process
-        string sourceFolder = @"C:\Workbooks";
-        // Optional: folder to save the modified workbooks (can be same as sourceFolder to overwrite)
-        string outputFolder = @"C:\Workbooks\Modified";
-
-        // Ensure source folder exists
-        if (!Directory.Exists(sourceFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Source folder does not exist: {sourceFolder}");
-            return;
-        }
+            // Define input and output directories relative to the executable location
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string inputDir = Path.Combine(baseDir, "InputWorkbooks");
+            string outputDir = Path.Combine(baseDir, "OutputWorkbooks");
 
-        // Ensure output folder exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Get all Excel files in the source folder
-        string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.xlsx");
-
-        foreach (string filePath in workbookFiles)
-        {
-            try
+            // Ensure the output directory exists
+            if (!Directory.Exists(outputDir))
             {
-                // Verify the file still exists before loading
-                if (!File.Exists(filePath))
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Verify that the input directory exists
+            if (!Directory.Exists(inputDir))
+            {
+                Console.WriteLine($"Input directory not found: {inputDir}");
+                Console.WriteLine("Create the directory and place .xlsx files to process.");
+                return;
+            }
+
+            // Get all .xlsx files in the input directory
+            string[] workbookFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in {inputDir}");
+                return;
+            }
+
+            Console.WriteLine($"Found {workbookFiles.Length} workbook(s) to process.");
+
+            foreach (string filePath in workbookFiles)
+            {
+                try
                 {
-                    Console.WriteLine($"File not found (skipped): {filePath}");
-                    continue;
+                    // Verify the file still exists before loading
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found (skipped): {filePath}");
+                        continue;
+                    }
+
+                    Console.WriteLine($"\nProcessing workbook: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Use the first worksheet (or create one if none exist)
+                    Worksheet worksheet;
+                    if (workbook.Worksheets.Count > 0)
+                    {
+                        worksheet = workbook.Worksheets[0];
+                    }
+                    else
+                    {
+                        int newIndex = workbook.Worksheets.Add();
+                        worksheet = workbook.Worksheets[newIndex];
+                    }
+
+                    // Ensure there is sample data for the chart; populate if empty
+                    if (worksheet.Cells.MaxDataRow < 1)
+                    {
+                        PopulateSampleData(worksheet);
+                    }
+
+                    // Add a column chart to the worksheet (rows 5‑20, columns 0‑10)
+                    int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                    Chart chart = worksheet.Charts[chartIndex];
+
+                    // Configure chart title
+                    chart.Title.Text = "Sales Overview";
+
+                    // Define data ranges (values in B2:B5, categories in A2:A5)
+                    string valueRange = "B2:B5";
+                    string categoryRange = "A2:A5";
+
+                    // Add series and set category data
+                    chart.NSeries.Add(valueRange, true);
+                    chart.NSeries.CategoryData = categoryRange;
+
+                    // Optional visual settings
+                    chart.ShowLegend = true;
+                    chart.Legend.Position = LegendPositionType.Bottom;
+
+                    // Save the modified workbook to the output directory
+                    string outputPath = Path.Combine(outputDir, Path.GetFileName(filePath));
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Workbook saved with chart: {outputPath}");
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Use the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define chart placement
-                int upperLeftRow = 5;
-                int upperLeftColumn = 0;
-                int lowerRightRow = 20;
-                int lowerRightColumn = 10;
-
-                // Add a column chart and obtain its index
-                int chartIndex = sheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
-                // Retrieve the chart object
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Define the data range for the chart (adjust as needed)
-                // Here we assume data is in cells A1:B5 on the same worksheet
-                chart.NSeries.Add("A1:B5", true);
-
-                // Optional: set chart title
-                chart.Title.Text = "Sample Chart";
-
-                // Optional: set legend position
-                chart.Legend.Position = LegendPositionType.Right;
-
-                // Save the modified workbook (overwrites original or saves to new location)
-                string fileName = Path.GetFileName(filePath);
-                string outputPath = Path.Combine(outputFolder, fileName);
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Processed and saved: {outputPath}");
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+
+            Console.WriteLine("\nProcessing completed.");
         }
 
-        Console.WriteLine("All workbooks have been processed.");
+        /// <summary>
+        /// Populates the worksheet with a simple sample data table used by the chart.
+        /// </summary>
+        /// <param name="ws">Worksheet to populate.</param>
+        private static void PopulateSampleData(Worksheet ws)
+        {
+            // Header row
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+
+            // Sample rows
+            ws.Cells["A2"].PutValue("Q1");
+            ws.Cells["B2"].PutValue(120);
+
+            ws.Cells["A3"].PutValue("Q2");
+            ws.Cells["B3"].PutValue(150);
+
+            ws.Cells["A4"].PutValue("Q3");
+            ws.Cells["B4"].PutValue(170);
+
+            ws.Cells["A5"].PutValue("Q4");
+            ws.Cells["B5"].PutValue(200);
+        }
     }
 }

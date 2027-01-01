@@ -1,82 +1,85 @@
-// Title: Apply a built‑in monochromatic color palette and standardize fonts for a column chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# apply built‑in chart color palette to column chart | Change chart series colors to monochrome using Aspose.Cells .NET | Set chart title and axis font styles with Aspose.Cells in C# | Create a column chart with standardized fonts using Aspose.Cells | How to use ChangeColors method in Aspose.Cells for .NET
-// Tags: Aspose.Cells ChangeColors method C# | built-in chart color palette Aspose.Cells | standardize chart fonts Aspose.Cells | column chart styling Aspose.Cells .NET | Excel chart theming Aspose.Cells | apply chart theme Aspose.Cells C#
+// Title: How to apply a built-in monochromatic theme and standardized fonts to a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to apply a built-in theme to a column chart | how to change chart series colors to a monochromatic palette with Aspose.Cells | setting chart title and axis fonts using theme colors in Aspose.Cells C# | apply built-in theme and standard fonts to an Excel chart using Aspose.Cells .NET | Aspose.Cells change chart legend font to a theme color in C#
+// Tags: apply built-in theme Aspose.Cells chart | change chart colors monochromatic palette Aspose.Cells | set chart title font theme Aspose.Cells | customize legend font theme Aspose.Cells | format axis titles font Aspose.Cells | save workbook as Xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-namespace ApplyChartThemeDemo
+// The sample creates a workbook, fills it with month and sales data, adds a column chart, assigns the data range, applies the built-in MonochromaticPalette6 to all series, and standardizes the title, legend, and axis fonts using Calibri and theme colors before saving the file as ChartWithBuiltInTheme.xlsx.
+class Program
 {
-    // The example creates a workbook, adds sample sales data, generates a column chart, applies the built‑in MonochromaticPalette6 via ChangeColors, sets the chart title, legend, and axis titles to Calibri fonts, and saves the file as ChartWithBuiltInTheme.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Populate sample data for the chart
+            worksheet.Cells["A1"].PutValue("Month");
+            worksheet.Cells["B1"].PutValue("Sales");
+
+            string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+            double[] sales = { 1200, 1500, 1800, 1300, 1700 };
+
+            for (int i = 0; i < months.Length; i++)
             {
-                // 1. Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // 2. Populate sample data for the chart
-                cells["A1"].PutValue("Month");
-                cells["B1"].PutValue("Sales");
-                cells["A2"].PutValue("Jan");
-                cells["A3"].PutValue("Feb");
-                cells["A4"].PutValue("Mar");
-                cells["A5"].PutValue("Apr");
-                cells["B2"].PutValue(120);
-                cells["B3"].PutValue(150);
-                cells["B4"].PutValue(180);
-                cells["B5"].PutValue(200);
-
-                // 3. Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // 4. Set the data range for the chart
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries.CategoryData = "A2:A5";
-
-                // 5. Apply a built‑in color palette to the chart series
-                SeriesCollection seriesColl = chart.NSeries;
-                seriesColl.ChangeColors(ChartColorPaletteType.MonochromaticPalette6);
-
-                // 6. Standardize fonts for chart elements
-                // Title
-                chart.Title.Text = "Quarterly Sales";
-                chart.Title.Font.Name = "Calibri";
-                chart.Title.Font.Size = 14;
-                chart.Title.Font.IsBold = true;
-
-                // Legend
-                chart.Legend.Font.Name = "Calibri";
-                chart.Legend.Font.Size = 11;
-
-                // Axis titles
-                chart.CategoryAxis.Title.Text = "Month";
-                chart.CategoryAxis.Title.Font.Name = "Calibri";
-                chart.CategoryAxis.Title.Font.Size = 12;
-                chart.CategoryAxis.Title.Font.IsBold = true;
-
-                chart.ValueAxis.Title.Text = "Sales (Units)";
-                chart.ValueAxis.Title.Font.Name = "Calibri";
-                chart.ValueAxis.Title.Font.Size = 12;
-                chart.ValueAxis.Title.Font.IsBold = true;
-
-                // 7. Save the workbook
-                string outputPath = "ChartWithBuiltInTheme.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                worksheet.Cells[i + 1, 0].PutValue(months[i]);   // Column A
+                worksheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while applying the chart theme:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+
+            // Add a column chart to the worksheet
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B6", true);          // Values
+            chart.NSeries.CategoryData = "A2:A6";      // Categories
+
+            // ------------------------------------------------------------
+            // Apply a built‑in theme to standardize colors and fonts
+            // ------------------------------------------------------------
+
+            // 1. Apply a monochromatic color palette to all series.
+            //    This standardizes the series colors using a built‑in theme.
+            chart.NSeries.ChangeColors(ChartColorPaletteType.MonochromaticPalette6);
+
+            // 2. Standardize fonts using theme colors.
+            //    Title
+            chart.Title.Text = "Monthly Sales";
+            chart.Title.Font.Name = "Calibri";
+            chart.Title.Font.Size = 14;
+            chart.Title.Font.IsBold = true;
+            chart.Title.Font.ThemeColor = new ThemeColor(ThemeColorType.Accent1, 0);
+
+            //    Legend
+            chart.Legend.Font.Name = "Calibri";
+            chart.Legend.Font.Size = 11;
+            chart.Legend.Font.ThemeColor = new ThemeColor(ThemeColorType.Text1, 0);
+
+            //    Category (X) Axis
+            chart.CategoryAxis.Title.Text = "Month";
+            chart.CategoryAxis.Title.Font.Name = "Calibri";
+            chart.CategoryAxis.Title.Font.Size = 12;
+            chart.CategoryAxis.Title.Font.ThemeColor = new ThemeColor(ThemeColorType.Text1, 0);
+
+            //    Value (Y) Axis
+            chart.ValueAxis.Title.Text = "Sales";
+            chart.ValueAxis.Title.Font.Name = "Calibri";
+            chart.ValueAxis.Title.Font.Size = 12;
+            chart.ValueAxis.Title.Font.ThemeColor = new ThemeColor(ThemeColorType.Text1, 0);
+
+            // Save the workbook with the themed chart
+            string outputPath = "ChartWithBuiltInTheme.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

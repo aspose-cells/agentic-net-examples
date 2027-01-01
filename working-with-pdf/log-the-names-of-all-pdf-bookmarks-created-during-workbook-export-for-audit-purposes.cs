@@ -1,42 +1,135 @@
-// Title: Log PDF bookmark names generated from worksheet export using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells retrieve PDF bookmark titles after saving a workbook | how to output worksheet names that become PDF bookmarks in Aspose.Cells | audit PDF bookmarks created during workbook to PDF conversion with Aspose.Cells | log PDF bookmark names during Aspose.Cells export in .NET | extract list of PDF bookmarks from exported workbook using Aspose.Cells
-// Tags: Aspose.Cells export workbook to PDF with bookmarks | C# retrieve worksheet names for PDF bookmarks | log PDF bookmark names Aspose.Cells | audit PDF bookmarks during workbook conversion | PdfSaveOptions generate worksheet bookmarks
-
 using System;
+using System.Collections;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a Workbook, adds worksheets, and saves it to PDF using Aspose.Cells' PdfSaveOptions, which automatically creates a bookmark for each worksheet. After saving, it iterates through the workbook's Worksheets collection and writes each worksheet's Name to the console, providing an audit log of the PDF bookmark names.
-class Program
+namespace PdfBookmarkAudit
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add worksheets for demonstration
-            Workbook workbook = new Workbook();
-            workbook.Worksheets[0].Name = "Summary";
-            workbook.Worksheets[0].Cells["A1"].PutValue("Summary Sheet");
-
-            Worksheet dataSheet = workbook.Worksheets.Add("Data");
-            dataSheet.Cells["A1"].PutValue("Data Sheet");
-
-            // Configure PDF save options (Aspose.Cells automatically creates bookmarks for each worksheet)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Export the workbook to PDF
-            string pdfPath = "ExportedWorkbook.pdf";
-            workbook.Save(pdfPath, pdfOptions);
-
-            // Log the names of worksheets which correspond to PDF bookmarks
-            Console.WriteLine("PDF Bookmarks (worksheet names):");
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                Console.WriteLine($"Bookmark Name: {sheet.Name}");
+                // Path to output PDF and audit log
+                string pdfPath = "WorkbookWithBookmarks.pdf";
+                string logPath = "bookmark_audit.log";
+
+                // Create a new workbook and add sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Summary";
+                sheet1.Cells["A1"].PutValue("Summary Sheet");
+                sheet1.Cells["A2"].PutValue("See details in the following sections.");
+
+                // Add a second worksheet
+                Worksheet sheet2 = workbook.Worksheets.Add("Details");
+                sheet2.Cells["A1"].PutValue("Details Sheet");
+                sheet2.Cells["A2"].PutValue("Item");
+                sheet2.Cells["B2"].PutValue("Quantity");
+                sheet2.Cells["A3"].PutValue("Apples");
+                sheet2.Cells["B3"].PutValue(10);
+                sheet2.Cells["A4"].PutValue("Oranges");
+                sheet2.Cells["B4"].PutValue(20);
+
+                // Build PDF bookmark hierarchy
+                PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Workbook Root",
+                    Destination = sheet1.Cells["A1"],
+                    IsOpen = true,
+                    SubEntry = new ArrayList()
+                };
+
+                PdfBookmarkEntry summaryBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Summary Section",
+                    Destination = sheet1.Cells["A1"],
+                    IsOpen = true
+                };
+
+                PdfBookmarkEntry detailsBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Details Section",
+                    Destination = sheet2.Cells["A1"],
+                    IsOpen = true,
+                    SubEntry = new ArrayList()
+                };
+
+                PdfBookmarkEntry applesBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Apples",
+                    Destination = sheet2.Cells["A3"]
+                };
+
+                PdfBookmarkEntry orangesBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Oranges",
+                    Destination = sheet2.Cells["A4"]
+                };
+
+                // Assemble hierarchy
+                detailsBookmark.SubEntry.Add(applesBookmark);
+                detailsBookmark.SubEntry.Add(orangesBookmark);
+                rootBookmark.SubEntry.Add(summaryBookmark);
+                rootBookmark.SubEntry.Add(detailsBookmark);
+
+                // Prepare PDF save options with the bookmark structure
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Bookmark = rootBookmark
+                };
+
+                // Log bookmark names to a file (and console) before saving
+                using (StreamWriter logWriter = new StreamWriter(logPath, false))
+                {
+                    logWriter.WriteLine("PDF Bookmark Audit Log");
+                    logWriter.WriteLine($"Generated on: {DateTime.Now}");
+                    logWriter.WriteLine(new string('-', 40));
+
+                    Console.WriteLine("Logging PDF bookmarks:");
+                    LogBookmarkEntry(rootBookmark, logWriter, 0);
+                }
+
+                // Save the workbook as PDF
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved to '{pdfPath}'.");
+                Console.WriteLine($"Bookmark audit written to '{logPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Recursively logs the Text of each PdfBookmarkEntry.
+        /// </summary>
+        /// <param name="entry">Current bookmark entry.</param>
+        /// <param name="writer">Writer to output the log.</param>
+        /// <param name="level">Depth level for indentation.</param>
+        private static void LogBookmarkEntry(PdfBookmarkEntry entry, StreamWriter writer, int level)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (entry == null) return;
+
+            string indent = new string(' ', level * 2);
+            string text = string.IsNullOrEmpty(entry.Text) ? "(no title)" : entry.Text;
+
+            writer.WriteLine($"{indent}- {text}");
+            Console.WriteLine($"{indent}- {text}");
+
+            // SubEntry is an ArrayList of child PdfBookmarkEntry objects
+            if (entry.SubEntry != null)
+            {
+                foreach (object obj in entry.SubEntry)
+                {
+                    if (obj is PdfBookmarkEntry childEntry)
+                    {
+                        LogBookmarkEntry(childEntry, writer, level + 1);
+                    }
+                }
+            }
         }
     }
 }

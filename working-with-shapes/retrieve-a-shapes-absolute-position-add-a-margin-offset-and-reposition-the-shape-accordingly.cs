@@ -1,65 +1,57 @@
-// Title: Reposition an Excel worksheet shape with custom top/left offsets using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells shift shape position by specific points | how to get and set shape top left coordinates in Aspose.Cells workbook | add margin to a picture shape in Excel using Aspose.Cells .NET | adjust worksheet shape location programmatically with Aspose.Cells | retrieve shape absolute position and apply offset in Aspose.Cells C#
-// Tags: shape top left offset Aspose.Cells | reposition excel shape programmatically C# | apply margin offset to worksheet shape | Aspose.Cells shape positioning points | modify shape coordinates in .NET workbook
+// Title: Read a shape's absolute position and shift it by pixel margins using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get shape absolute coordinates and move shape by pixels | add left and top pixel margin to an Excel rectangle shape with Aspose.Cells | retrieve and adjust LeftToCorner and TopToCorner properties of a shape in Aspose.Cells | shift worksheet shape position using pixel offset in Aspose.Cells C# | Aspose.Cells example for repositioning a shape with margin offsets
+// Tags: Aspose.Cells shape coordinate retrieval | C# modify LeftToCorner TopToCorner properties | apply pixel margin to Excel shape | move rectangle shape in XLSX workbook | Aspose.Cells shape repositioning example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel file, reads the first shape's Top and Left properties (in points), adds defined margin offsets, updates the shape's absolute position, and saves the workbook.
-class ShapePositionAdjuster
+namespace ShapePositionDemo
 {
-    static void Main()
+    // The sample creates a new workbook, inserts a rectangle shape, reads its absolute LeftToCorner and TopToCorner values, adds specified X and Y pixel margins, updates the shape's position with the new coordinates, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Output workbook path
+                string outputPath = "ShapePositionDemo.xlsx";
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape so we have a shape to work with
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                // Row and column indices are zero‑based
+                Shape shape = sheet.Shapes.AddRectangle(2, 2, 0, 0, 100, 200);
+                Console.WriteLine($"Added rectangle shape. Initial LeftToCorner={shape.LeftToCorner}, TopToCorner={shape.TopToCorner}");
+
+                // Retrieve the shape's absolute position
+                int originalLeft = shape.LeftToCorner;
+                int originalTop = shape.TopToCorner;
+                Console.WriteLine($"Original absolute position: Left={originalLeft}, Top={originalTop}");
+
+                // Define margin offsets (pixels)
+                int marginX = 30; // move right by 30 pixels
+                int marginY = 20; // move down by 20 pixels
+
+                // Apply the margin offsets
+                shape.LeftToCorner = originalLeft + marginX;
+                shape.TopToCorner = originalTop + marginY;
+                Console.WriteLine($"Applied margins. New LeftToCorner={shape.LeftToCorner}, TopToCorner={shape.TopToCorner}");
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (or specify the desired one)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains shapes before accessing
-            if (sheet.Shapes.Count > 0)
+            catch (Exception ex)
             {
-                // Get the first shape
-                Shape shape = sheet.Shapes[0];
-
-                // Current absolute position (in points)
-                int currentTop = shape.Top;
-                int currentLeft = shape.Left;
-
-                // Margin offsets (in points)
-                int offsetTop = 10;   // move down by 10 points
-                int offsetLeft = 15;  // move right by 15 points
-
-                // New position (cast to int if needed)
-                shape.Top = currentTop + offsetTop;
-                shape.Left = currentLeft + offsetLeft;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                Console.WriteLine("No shapes found on the worksheet.");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

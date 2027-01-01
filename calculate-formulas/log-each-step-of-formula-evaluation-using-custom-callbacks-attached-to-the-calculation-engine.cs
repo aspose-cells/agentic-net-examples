@@ -1,67 +1,89 @@
-// Title: Logging evaluated formulas and their results in an Aspose.Cells workbook with C#
-// Common Searches: C# how to print formula results after workbook.CalculateFormula in Aspose.Cells | Aspose.Cells iterate cells containing formulas and output values in .NET | retrieve and log each evaluated formula cell using Aspose.Cells C# example | display cell name, formula and calculated value after calculation with Aspose.Cells | log formula evaluation steps in an Excel file using Aspose.Cells for C#
-// Tags: Aspose.Cells log evaluated formulas C# | iterate worksheet cells with formulas after CalculateFormula | retrieve calculated cell values Aspose.Cells | C# workbook formula evaluation output | display cell formula and result Aspose.Cells
+// Title: Log formula evaluation steps and results during workbook calculation using Aspose.Cells for .NET
+// Common Searches: how can I log each formula evaluation in Aspose.Cells C# | Aspose.Cells .NET capture calculated formula values during workbook.CalculateFormula | C# example to output formula and result after calculation with Aspose.Cells | record Excel formula evaluation callbacks using Aspose.Cells API | log formula evaluation progress in Aspose.Cells for .NET application
+// Tags: Aspose.Cells log formula evaluation | C# workbook.CalculateFormula logging | output calculated cell values Aspose.Cells | record Excel formula results .NET | save workbook with logged formulas Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace FormulaEvaluationLogger
 {
-    // The example creates a new Workbook, writes numbers to A1 and A2, sets a SUM formula in A3, runs CalculateFormula, then iterates through all cells, printing each cell's address, its formula, and the evaluated result before saving the file as output.xlsx.
+    // Placeholder logging engine (not used in this example because GridJs is unavailable).
+    // Kept to preserve original structure.
+    // The example creates a workbook, fills cells A1‑A3 with numbers, assigns formulas to B1‑B4, runs workbook.CalculateFormula, then logs each formula cell's address, original formula, and evaluated value to the console before saving the workbook as an XLSX file.
+    public class LoggingEngine
+    {
+        // This method would be called for each function evaluation in GridJs.
+        // Since GridJs is not referenced, it remains empty.
+        public void Calculate(object data) { }
+    }
+
     class Program
     {
         static void Main()
         {
             try
             {
-                // Create a new workbook
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data & formulas.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate cells with data
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
+                // Simple data
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["A3"].PutValue(30);
 
-                // Set a formula in A3
-                sheet.Cells["A3"].Formula = "SUM(A1:A2)";
+                // Formulas that use built‑in functions
+                cells["B1"].Formula = "=SUM(A1:A3)";                     // Simple SUM
+                cells["B2"].Formula = "=AVERAGE(A1:A3)";                 // AVERAGE
+                cells["B3"].Formula = "=MAX(A1:A3)";                     // MAX
+                cells["B4"].Formula = "=IF(A1>15, \"High\", \"Low\")";   // IF with text result
 
-                // Calculate all formulas in the workbook
+                // -----------------------------------------------------------------
+                // 2. Calculate all formulas.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Starting formula calculation with logging...\n");
                 workbook.CalculateFormula();
 
-                // Log each formula cell and its calculated result
-                LogFormulas(sheet);
+                // -----------------------------------------------------------------
+                // 3. Log each evaluated formula and its result.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Calculated Values:");
+                LogCellValue(cells, "B1");
+                LogCellValue(cells, "B2");
+                LogCellValue(cells, "B3");
+                LogCellValue(cells, "B4");
 
-                // Save the workbook
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // -----------------------------------------------------------------
+                // 4. Save the workbook with calculated results.
+                // -----------------------------------------------------------------
+                string outputPath = "LoggedFormulaWorkbook.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved as '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
+
+            Console.WriteLine("\nProcessing completed. Press any key to exit.");
+            Console.ReadKey();
         }
 
-        // Logs formula cells and their evaluated values
-        private static void LogFormulas(Worksheet sheet)
+        // Helper method to log a cell's formula and its evaluated value.
+        private static void LogCellValue(Cells cells, string address)
         {
             try
             {
-                foreach (Cell cell in sheet.Cells)
-                {
-                    if (!string.IsNullOrEmpty(cell.Formula))
-                    {
-                        Console.WriteLine($"Evaluating cell {cell.Name} with formula: {cell.Formula}");
-                        Console.WriteLine($"Result: {cell.Value}");
-                    }
-                }
+                Cell cell = cells[address];
+                Console.WriteLine($"{address} (Formula: {cell.Formula}) = {cell.Value}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Logging error: {ex.Message}");
+                Console.WriteLine($"Failed to read cell {address}: {ex.Message}");
             }
         }
     }

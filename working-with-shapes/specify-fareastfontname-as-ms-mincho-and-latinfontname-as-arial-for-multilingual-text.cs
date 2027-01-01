@@ -1,65 +1,56 @@
-// Title: Apply MS Mincho to Japanese characters and Arial to Latin characters in an Excel cell with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set different fonts for Japanese and English text in the same cell | How to use the Characters range to apply MS Mincho to Far East text in Excel with Aspose.Cells | C# Aspose.Cells example for mixed language font styling in a worksheet cell | Set Latin font to Arial and FarEast font to MS Mincho in an Aspose.Cells workbook | Apply rich‑text font changes to part of a cell using Aspose.Cells .NET
-// Tags: mixed language font assignment Aspose.Cells | far east font MS Mincho Excel .NET | latin font Arial cell styling Aspose | rich text character range API Aspose.Cells | save workbook with multilingual fonts .NET
+// Title: Set FarEast and Latin fonts for multilingual text in a rectangle shape using Aspose.Cells for .NET (C#)
+// Common Searches: how to assign MS Mincho to FarEast characters in an Aspose.Cells shape C# | Aspose.Cells C# set different fonts for Japanese and English text in a shape | changing LatinName and FarEastName properties of shape text in Excel with Aspose.Cells | multilingual font formatting for rectangle shape in Aspose.Cells .NET example | C# code to set FarEastName and LatinName for shape text in an XLSX workbook
+// Tags: Aspose.Cells set FarEastName property C# | Aspose.Cells set LatinName property C# | multilingual font formatting shape Aspose.Cells | rectangle shape text font assignment Aspose.Cells | Excel shape text options FarEast Latin fonts .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-// The sample creates a workbook, writes "Hello こんにちは" to cell A1, applies Arial as the default Latin font to the whole cell, then uses the Characters range to set MS Mincho for the Japanese characters, and saves the file as MultilingualFontExample.xlsx.
-class Program
+namespace AsposeCellsMultilingualFontDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a rectangle shape containing mixed Latin and FarEast characters, and configures the shape's TextOptions so that the FarEast font is set to "MS Mincho" and the Latin font to "Arial" before saving the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Multilingual text to place in cell A1
-            const string text = "Hello こんにちは";
-
-            // Set the text in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue(text);
-
-            // Create a style for Latin characters (Arial)
-            Style latinStyle = workbook.CreateStyle();
-            latinStyle.Font.Name = "Arial";
-
-            // Apply the Latin style to the whole cell (font-related settings only)
-            StyleFlag flag = new StyleFlag { Font = true };
-            cell.SetStyle(latinStyle, flag);
-
-            // Apply a different font (MS Mincho) to the Far East characters using rich text
-            int startIndex = text.IndexOf('こ'); // first Japanese character
-            if (startIndex >= 0)
+            try
             {
-                int length = text.Length - startIndex;
-                // Set the Far East font for the specific character range
-                cell.Characters(startIndex, length).Font.Name = "MS Mincho";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape that will contain multilingual text
+                // Parameters: upper left row, upper left column, lower right row, lower right column, width (pixels), height (pixels)
+                Shape shape = worksheet.Shapes.AddRectangle(2, 1, 5, 4, 300, 100);
+                shape.Text = "Hello 世界!"; // Latin + FarEast characters
+
+                // Access the first paragraph of the shape's text body
+                TextParagraph paragraph = shape.TextBody.TextParagraphs[0];
+                TextOptions textOptions = paragraph.TextOptions;
+
+                // Set the FarEast (East Asian) font name and the Latin font name
+                textOptions.FarEastName = "MS Mincho"; // FarEast font for Japanese/Chinese characters
+                textOptions.LatinName = "Arial";       // Latin font for English characters
+
+                // Optional: make the shape auto-size to its content
+                // Note: In some Aspose.Cells versions Shape does not expose TextFrame; this line is omitted.
+                // shape.TextFrame.AutoSize = true;
+
+                // Save the workbook to a file
+                string outputPath = "MultilingualFontDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"FarEast font set to: {textOptions.FarEastName}");
+                Console.WriteLine($"Latin font set to: {textOptions.LatinName}");
             }
-
-            // Define output file path
-            string outputPath = "MultilingualFontExample.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook (lifecycle rule: save)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

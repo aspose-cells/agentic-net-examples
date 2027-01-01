@@ -1,146 +1,157 @@
-// Title: Export a list of Person objects with multiple addresses to an XLSX file by flattening nested collections into separate columns using Aspose.Cells for .NET
-// Common Searches: c# export list of objects with nested address collections to Excel using Aspose.Cells | how to flatten a Person object with multiple addresses into separate worksheet columns in Aspose.Cells | generate dynamic Excel columns based on the maximum number of items in a collection with Aspose.Cells .NET | map custom C# objects to a flat dictionary for spreadsheet export with Aspose.Cells | create fixed address columns for varying address counts when writing to XLSX in Aspose.Cells
-// Tags: flatten nested objects to Excel columns Aspose.Cells | dynamic column creation from collection size Aspose.Cells | export custom C# objects to XLSX Aspose.Cells | object‑to‑dictionary mapping for spreadsheet export Aspose.Cells | auto‑fit worksheet columns after data write Aspose.Cells
-
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Aspose.Cells;
 
-namespace AsposeCellsNestedImport
+namespace AsposeCellsNestedObjectsDemo
 {
-    // Sample custom classes
-    // The example defines Person and Address classes, determines the maximum number of addresses across all persons, and uses a mapping function to convert each Person into a flat dictionary with columns for Name, Age, and a fixed set of AddressN_Street and AddressN_City fields. It writes a header row and data rows to the first worksheet of a new Workbook, auto‑fits the columns, and saves the file as PeopleFlattened.xlsx.
-    public class Person
+    // Domain model: Order with nested collection of LineItem
+    public class Order
     {
-        public string Name { get; set; }
-        public int Age { get; set; }
-        public List<Address> Addresses { get; set; }
+        public int OrderId { get; set; }
+        public string? CustomerName { get; set; }
+        public List<LineItem> LineItems { get; set; } = new List<LineItem>();
     }
 
-    public class Address
+    public class LineItem
     {
-        public string Street { get; set; }
-        public string City { get; set; }
+        public string? Product { get; set; }
+        public int Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+    }
+
+    // Flattened representation that will be imported into the worksheet
+    public class FlattenedOrderLine
+    {
+        public int OrderId { get; set; }
+        public string? CustomerName { get; set; }
+        public string? Product { get; set; }
+        public int Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public decimal Total => Quantity * UnitPrice;
     }
 
     class Program
     {
-        // Flattens a Person object into a dictionary of column names and values.
-        static Dictionary<string, object> MapPersonToFlatColumns(Person person, int maxAddressCount)
-        {
-            // Guard against null Person
-            if (person == null)
-                person = new Person { Name = string.Empty, Age = 0, Addresses = new List<Address>() };
-
-            var dict = new Dictionary<string, object>
-            {
-                { "Name", person.Name ?? string.Empty },
-                { "Age", person.Age }
-            };
-
-            // Ensure a fixed number of address columns (maxAddressCount)
-            for (int i = 0; i < maxAddressCount; i++)
-            {
-                if (i < (person.Addresses?.Count ?? 0) && person.Addresses[i] != null)
-                {
-                    dict[$"Address{i + 1}_Street"] = person.Addresses[i].Street ?? string.Empty;
-                    dict[$"Address{i + 1}_City"]   = person.Addresses[i].City ?? string.Empty;
-                }
-                else
-                {
-                    // Fill empty cells for missing addresses
-                    dict[$"Address{i + 1}_Street"] = string.Empty;
-                    dict[$"Address{i + 1}_City"]   = string.Empty;
-                }
-            }
-
-            return dict;
-        }
-
         static void Main(string[] args)
         {
             try
             {
-                // Sample data with nested collections
-                var people = new List<Person>
+                // 1. Prepare sample data
+                List<Order> orders = GetSampleOrders();
+
+                // 2. Flatten nested collections
+                List<FlattenedOrderLine> flatRows = FlattenOrders(orders).ToList();
+
+                // 3. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // 4. Define import options – show column headers based on property names
+                ImportTableOptions importOptions = new ImportTableOptions
                 {
-                    new Person
-                    {
-                        Name = "Alice",
-                        Age = 30,
-                        Addresses = new List<Address>
-                        {
-                            new Address { Street = "123 Main St", City = "Springfield" },
-                            new Address { Street = "456 Oak Ave", City = "Shelbyville" }
-                        }
-                    },
-                    new Person
-                    {
-                        Name = "Bob",
-                        Age = 45,
-                        Addresses = new List<Address>
-                        {
-                            new Address { Street = "789 Pine Rd", City = "Capital City" }
-                        }
-                    },
-                    new Person
-                    {
-                        Name = "Charlie",
-                        Age = 28,
-                        Addresses = null // No addresses
-                    }
+                    IsFieldNameShown = true // Show property names as header row
                 };
 
-                // Determine the maximum number of addresses any person has (used to create consistent columns)
-                int maxAddressCount = 0;
-                foreach (var p in people)
+                // 5. Import the flattened data into the worksheet starting at cell A1
+                int importedRows = cells.ImportCustomObjects(flatRows.ToArray(), 0, 0, importOptions);
+                Console.WriteLine($"Successfully imported {importedRows} rows (including header).");
+
+                // Auto‑fit columns after import
+                worksheet.AutoFitColumns();
+
+                // 6. Optionally format the Total column as currency
+                Style currencyStyle = workbook.CreateStyle();
+                currencyStyle.Custom = "\"$\"#,##0.00";
+                int totalColumnIndex = cells[0, 5].Column; // Column F (0‑based)
+                for (int row = 1; row < importedRows; row++) // Skip header row
                 {
-                    int count = p.Addresses?.Count ?? 0;
-                    if (count > maxAddressCount) maxAddressCount = count;
+                    cells[row, totalColumnIndex].SetStyle(currencyStyle);
                 }
 
-                // Create a new workbook (lifecycle rule)
-                var workbook = new Workbook();
-
-                // Access the first worksheet
-                var sheet = workbook.Worksheets[0];
-                sheet.Name = "People";
-
-                // Prepare header row using a dummy person (no addresses needed)
-                var headerDict = MapPersonToFlatColumns(
-                    new Person { Name = "Name", Age = 0, Addresses = new List<Address>() },
-                    maxAddressCount);
-
-                int colIndex = 0;
-                foreach (var header in headerDict.Keys)
-                {
-                    sheet.Cells[0, colIndex].PutValue(header);
-                    colIndex++;
-                }
-
-                // Write data rows
-                int rowIndex = 1;
-                foreach (var person in people)
-                {
-                    var rowDict = MapPersonToFlatColumns(person, maxAddressCount);
-                    colIndex = 0;
-                    foreach (var value in rowDict.Values)
-                    {
-                        sheet.Cells[rowIndex, colIndex].PutValue(value);
-                        colIndex++;
-                    }
-                    rowIndex++;
-                }
-
-                // Auto-fit columns for better appearance
-                sheet.AutoFitColumns();
-
-                // Save the workbook to a file (lifecycle rule)
-                workbook.Save("PeopleFlattened.xlsx");
+                // 7. Save the workbook to disk
+                string outputPath = "FlattenedOrders.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any failures
+                Console.Error.WriteLine($"Error: {ex.GetType().Name} - {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        // Sample data generator
+        private static List<Order> GetSampleOrders()
+        {
+            return new List<Order>
+            {
+                new Order
+                {
+                    OrderId = 1001,
+                    CustomerName = "Alice Johnson",
+                    LineItems = new List<LineItem>
+                    {
+                        new LineItem { Product = "Laptop", Quantity = 1, UnitPrice = 1299.99m },
+                        new LineItem { Product = "Mouse", Quantity = 2, UnitPrice = 25.50m }
+                    }
+                },
+                new Order
+                {
+                    OrderId = 1002,
+                    CustomerName = "Bob Smith",
+                    LineItems = new List<LineItem>
+                    {
+                        new LineItem { Product = "Desk Chair", Quantity = 1, UnitPrice = 199.00m },
+                        new LineItem { Product = "Monitor", Quantity = 2, UnitPrice = 299.99m },
+                        new LineItem { Product = "Keyboard", Quantity = 1, UnitPrice = 49.99m }
+                    }
+                },
+                new Order
+                {
+                    OrderId = 1003,
+                    CustomerName = "Carol Lee",
+                    LineItems = new List<LineItem>
+                    {
+                        new LineItem { Product = "Smartphone", Quantity = 3, UnitPrice = 699.00m }
+                    }
+                }
+            };
+        }
+
+        // Custom mapping function that flattens Order → multiple FlattenedOrderLine rows
+        private static IEnumerable<FlattenedOrderLine> FlattenOrders(IEnumerable<Order> orders)
+        {
+            foreach (var order in orders)
+            {
+                if (order.LineItems == null || order.LineItems.Count == 0)
+                {
+                    // Preserve orders with no line items – output a row with empty product fields
+                    yield return new FlattenedOrderLine
+                    {
+                        OrderId = order.OrderId,
+                        CustomerName = order.CustomerName,
+                        Product = string.Empty,
+                        Quantity = 0,
+                        UnitPrice = 0m
+                    };
+                }
+                else
+                {
+                    foreach (var item in order.LineItems)
+                    {
+                        yield return new FlattenedOrderLine
+                        {
+                            OrderId = order.OrderId,
+                            CustomerName = order.CustomerName,
+                            Product = item.Product,
+                            Quantity = item.Quantity,
+                            UnitPrice = item.UnitPrice
+                        };
+                    }
+                }
             }
         }
     }

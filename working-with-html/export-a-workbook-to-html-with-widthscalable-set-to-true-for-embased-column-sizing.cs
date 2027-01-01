@@ -1,48 +1,73 @@
-// Title: Export an Excel workbook to HTML with column widths expressed in em units using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export workbook to HTML with WidthScalable true | how to generate HTML from .xlsx with scalable column widths in Aspose.Cells | set column width units to em when saving Excel as HTML using Aspose.Cells .NET | HtmlSaveOptions WidthScalable example for C# Aspose.Cells | convert Excel file to HTML preserving column width scaling in .NET
-// Tags: HtmlSaveOptions WidthScalable setting | C# Excel to HTML conversion Aspose.Cells | em based column width scaling | Aspose.Cells HTML export options | save workbook as HTML with scalable width
+// Title: Export an Excel workbook to HTML with em‑based column widths using Aspose.Cells for .NET
+// Common Searches: how to enable em based column sizing when saving Excel as HTML with Aspose.Cells C# | Aspose.Cells HtmlSaveOptions WidthScalable true example | export Excel worksheet to HTML with scalable column widths in .NET | save workbook as HTML with grid lines and base64 images using Aspose.Cells | C# code to export Excel to HTML with responsive column widths
+// Tags: HtmlSaveOptions WidthScalable | export workbook to HTML Aspose.Cells | em based column sizing Aspose.Cells | export grid lines HTML Aspose.Cells | export images as base64 HTML Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX workbook, configures HtmlSaveOptions with WidthScalable set to true so column widths are output in em units, and saves the workbook as an HTML file, handling missing files and runtime exceptions.
-class Program
+namespace ExportWorkbookToHtml
 {
-    static void Main()
+    // Creates a workbook, fills sample data, configures HtmlSaveOptions with WidthScalable=true for em‑based column widths, enables grid lines and Base64 image export, and saves the file as WorkbookExport.html.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate the worksheet with sample data.
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(0.5);
+
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["C3"].PutValue(0.3);
+
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(15);
+                sheet.Cells["C4"].PutValue(0.8);
+
+                // -----------------------------------------------------------------
+                // 2. Configure HTML save options.
+                //    WidthScalable = true enables em‑based column sizing,
+                //    which makes column widths scale proportionally with the
+                //    surrounding text size.
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Enable em‑based column sizing.
+                    WidthScalable = true,
+
+                    // Optional: make the output easier to read.
+                    ExportGridLines = true,
+                    ExportImagesAsBase64 = true,
+                    ExportWorksheetCSSSeparately = false
+                };
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as an HTML file using the configured options.
+                // -----------------------------------------------------------------
+                string outputPath = "WorkbookExport.html";
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully exported to HTML at: {outputPath}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            catch (Exception ex)
             {
-                // Enable scalable width so column widths are expressed in em units
-                WidthScalable = true
-                // Note: ColumnWidthType property may not be available in older versions;
-                // if needed, it can be set here when supported.
-            };
-
-            // Export the workbook to HTML with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any errors that occur during processing.
+                Console.WriteLine("An error occurred while exporting the workbook to HTML:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

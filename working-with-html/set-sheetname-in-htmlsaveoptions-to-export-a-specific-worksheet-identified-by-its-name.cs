@@ -1,63 +1,64 @@
-// Title: Export a single worksheet to HTML by specifying its name with HtmlSaveOptions in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export only one worksheet to HTML by sheet name | How to set HtmlSaveOptions SheetName to save a specific worksheet as HTML | C# export selected worksheet to HTML using Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly vs SheetName property in Aspose.Cells | Save particular worksheet as HTML with Aspose.Cells .NET API
-// Tags: HtmlSaveOptions sheet name export | export single worksheet to HTML Aspose.Cells | Aspose.Cells C# HTML export selected sheet | set active worksheet only HtmlSaveOptions | Aspose.Cells HTML export options C#
+// Title: Export only a named worksheet to HTML using HtmlSaveOptions in Aspose.Cells for .NET
+// Common Searches: How can I export only Sheet2 as an HTML file with Aspose.Cells in C#? | C# code to save a particular worksheet to HTML using Aspose.Cells | Set the active worksheet for HtmlSaveOptions to export a single sheet | Aspose.Cells export selected worksheet to HTML without other sheets | Using HtmlSaveOptions to generate HTML for a named worksheet in .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly usage | C# export single worksheet as HTML Aspose.Cells | activate worksheet by index for HTML export | HTML conversion of a specific sheet Aspose.Cells | select worksheet by name before HTML save
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook with two sheets, activates the "Details" sheet, configures HtmlSaveOptions (ExportActiveWorksheetOnly = true, ExportGridLines = true, ExportImagesAsBase64 = true) and saves that specific worksheet as an HTML file.
+// The example creates a workbook with three sheets, configures HtmlSaveOptions to export only the active worksheet, sets the active sheet to the one named "Sheet2" by assigning its index, and saves that sheet as an HTML file.
 class Program
 {
     static void Main()
     {
-        const string outputHtml = "ExportedSheet.html";
-
         try
         {
-            // Create a new workbook and add sample data
+            // ------------------------------------------------------------
+            // 1. Create a workbook with multiple worksheets.
+            // ------------------------------------------------------------
             Workbook workbook = new Workbook();
 
-            // First worksheet (default name: Sheet1)
+            // First worksheet (default)
             Worksheet sheet1 = workbook.Worksheets[0];
-            sheet1.Name = "Summary";
-            sheet1.Cells["A1"].PutValue("Product");
-            sheet1.Cells["B1"].PutValue("Quantity");
-            sheet1.Cells["A2"].PutValue("Apple");
-            sheet1.Cells["B2"].PutValue(150);
-            sheet1.Cells["A3"].PutValue("Banana");
-            sheet1.Cells["B3"].PutValue(200);
+            sheet1.Name = "Sheet1";
+            sheet1.Cells["A1"].PutValue("This is Sheet1");
+            sheet1.Cells["A2"].PutValue(100);
 
-            // Second worksheet (the one to export)
-            Worksheet sheet2 = workbook.Worksheets.Add("Details");
-            sheet2.Cells["A1"].PutValue("Order ID");
-            sheet2.Cells["B1"].PutValue("Customer");
-            sheet2.Cells["C1"].PutValue("Amount");
-            sheet2.Cells["A2"].PutValue(1001);
-            sheet2.Cells["B2"].PutValue("John Doe");
-            sheet2.Cells["C2"].PutValue(123.45);
-            sheet2.Cells["A3"].PutValue(1002);
-            sheet2.Cells["B3"].PutValue("Jane Smith");
-            sheet2.Cells["C3"].PutValue(678.90);
+            // Second worksheet
+            Worksheet sheet2 = workbook.Worksheets.Add("Sheet2");
+            sheet2.Cells["A1"].PutValue("This is Sheet2");
+            sheet2.Cells["A2"].PutValue(200);
 
-            // Make the desired worksheet the active one
-            workbook.Worksheets.ActiveSheetIndex = sheet2.Index;
+            // Third worksheet (optional, to prove the filter works)
+            Worksheet sheet3 = workbook.Worksheets.Add("Sheet3");
+            sheet3.Cells["A1"].PutValue("This is Sheet3");
+            sheet3.Cells["A2"].PutValue(300);
 
-            // Configure HTML save options to export only the active worksheet
+            // ------------------------------------------------------------
+            // 2. Configure HtmlSaveOptions to export only a specific sheet.
+            // ------------------------------------------------------------
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
+                ExportActiveWorksheetOnly = true, // Export only the active sheet
                 ExportGridLines = true,
-                ExportImagesAsBase64 = true,
-                ExportActiveWorksheetOnly = true
+                ExportImagesAsBase64 = true
             };
 
-            // Save the selected worksheet as an HTML file
-            workbook.Save(outputHtml, htmlOptions);
-            Console.WriteLine($"Worksheet \"{sheet2.Name}\" has been exported to \"{outputHtml}\" successfully.");
+            // Set the worksheet we want to export as the active sheet
+            workbook.Worksheets.ActiveSheetIndex = sheet2.Index;
+
+            // ------------------------------------------------------------
+            // 3. Save the workbook to an HTML file using the configured options.
+            // ------------------------------------------------------------
+            string outputFile = "Sheet2_Export.html";
+            workbook.Save(outputFile, htmlOptions);
+
+            Console.WriteLine($"HTML export completed. Only worksheet '{sheet2.Name}' was saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while exporting the worksheet:");
-            Console.WriteLine(ex.Message);
+            // Report any runtime errors (e.g., missing license, I/O issues)
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

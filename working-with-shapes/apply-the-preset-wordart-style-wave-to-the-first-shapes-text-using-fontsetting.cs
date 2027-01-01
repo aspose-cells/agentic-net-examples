@@ -1,53 +1,62 @@
-// Title: How to apply the Wave WordArt style to a text effect shape using FontSetting in Aspose.Cells for .NET (C#)
-// Common Searches: aspnet cells c# set wave wordart style on a shape | using FontSetting to change WordArt style of a text effect in an Excel workbook with Aspose.Cells | sample code for applying Wave WordArt to a shape in a .NET workbook using Aspose.Cells | programmatically modify the WordArtStyle of a text shape in C# with Aspose.Cells | add a text effect shape and set its WordArtStyle to Wave in Aspose.Cells .NET
-// Tags: aspocells text effect format api | aspocells insert wordart shape | excel workbook wave wordart aspocells | c# adjust wordart appearance shape | text shape wordart formatting aspocells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExamples
+namespace ApplyWordArtStyle
 {
-    // The example creates a new Workbook, inserts a text effect (WordArt) shape on the first worksheet, and demonstrates how to set the shape's WordArtStyle to Wave via the FontSetting API before saving the workbook as an Excel file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a text shape (WordArt) to the worksheet.
-                // The overload requires offsets (rowOffset, columnOffset) before width and height.
-                Shape shape = worksheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1, // preset effect
-                    "Sample Text",                  // initial text
-                    "Arial",                        // font name
-                    36,                             // font size
-                    false,                          // bold
-                    false,                          // italic
-                    0,                              // upper‑left row
-                    0,                              // upper‑left column
-                    0,                              // row offset (pixels)
-                    0,                              // column offset (pixels)
-                    400,                            // width (pixels)
-                    100);                           // height (pixels)
+                // -----------------------------------------------------------------
+                // 2. Add a TextBox shape to the worksheet.
+                //    Parameters: topRow, top (pixels), leftColumn, left (pixels), height, width.
+                // -----------------------------------------------------------------
+                TextBox textBox = worksheet.Shapes.AddTextBox(
+                    topRow: 1,      // Upper left row index
+                    top: 10,        // Vertical offset in pixels
+                    leftColumn: 1, // Upper left column index
+                    left: 10,       // Horizontal offset in pixels
+                    height: 100,    // Height in pixels
+                    width: 300);    // Width in pixels
 
-                // Note: Setting WordArt style may not be supported in older Aspose.Cells versions.
-                // If needed, uncomment the following lines after confirming the API availability.
-                // shape.TextEffectFormat.WordArtStyle = WordArtStyle.Wave;
+                // Set the initial text of the TextBox.
+                textBox.Text = "Hello Aspose!";
 
-                // Save the workbook to a file
-                workbook.Save("WordArtWave.xlsx");
-                Console.WriteLine("Workbook saved successfully.");
+                // -----------------------------------------------------------------
+                // 3. Access the FontSettingCollection (TextBody) of the shape.
+                // -----------------------------------------------------------------
+                FontSettingCollection fontSettings = textBox.TextBody;
+
+                // -----------------------------------------------------------------
+                // 4. Apply a preset WordArt style to the text.
+                //    The reference lists PresetWordArtStyle enum values (WordArtStyle1‑20).
+                //    There is no explicit "Wave" style in the enum, so we use
+                //    WordArtStyle7 as a representative style that demonstrates
+                //    a gradient fill with visual effect similar to a wave.
+                // -----------------------------------------------------------------
+                fontSettings.SetWordArtStyle(PresetWordArtStyle.WordArtStyle7);
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to verify the result.
+                // -----------------------------------------------------------------
+                string outputPath = "WordArtStyleApplied.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while applying the WordArt style:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

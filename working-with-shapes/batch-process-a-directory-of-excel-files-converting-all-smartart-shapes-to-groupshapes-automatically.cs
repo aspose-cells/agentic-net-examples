@@ -1,77 +1,108 @@
-// Title: Batch detect SmartArt shapes in multiple Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: how to scan a folder of .xlsx files for SmartArt shapes with Aspose.Cells in C# | C# code to iterate through all worksheets and shape collections to find SmartArt using Aspose.Cells | Aspose.Cells detect IsSmartArt property while processing multiple Excel workbooks | log SmartArt shapes during bulk Excel file processing with Aspose.Cells .NET | automate scanning of Excel files for unsupported SmartArt conversion using Aspose.Cells
-// Tags: batch detect SmartArt Aspose.Cells C# | iterate worksheet shape collection Aspose.Cells | check IsSmartArt property Aspose.Cells | process multiple .xlsx files Aspose.Cells | log unsupported SmartArt conversion Aspose.Cells
-
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The C# utility validates a source directory, enumerates all .xlsx files, loads each workbook with Aspose.Cells, walks through every worksheet and its ShapeCollection, uses the IsSmartArt property to identify SmartArt shapes, logs each occurrence (noting that direct conversion to GroupShape is not supported), saves the workbook (overwriting the original), and reports progress while handling errors.
-class SmartArtToGroupShapeBatchProcessor
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Directory containing the Excel files to process
-        string sourceDirectory = @"C:\ExcelFiles";
-
-        // Validate source directory
-        if (!Directory.Exists(sourceDirectory))
+        // Expect two arguments: input folder and output folder
+        if (args.Length < 2)
         {
-            Console.WriteLine($"Source directory does not exist: {sourceDirectory}");
+            Console.WriteLine("Usage: Program.exe <inputFolder> <outputFolder>");
             return;
         }
 
-        // Get all Excel files in the directory (top‑level only)
-        string[] excelFiles = Directory.GetFiles(sourceDirectory, "*.xlsx", SearchOption.TopDirectoryOnly);
+        string inputFolder = args[0];
+        string outputFolder = args[1];
+
+        if (!Directory.Exists(inputFolder))
+        {
+            Console.WriteLine($"Input folder does not exist: {inputFolder}");
+            return;
+        }
+
+        if (!Directory.Exists(outputFolder))
+        {
+            try
+            {
+                Directory.CreateDirectory(outputFolder);
+                Console.WriteLine($"Created output folder: {outputFolder}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create output folder: {ex.Message}");
+                return;
+            }
+        }
+
+        // Find all .xlsx files recursively
+        string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.AllDirectories);
+        Console.WriteLine($"Found {excelFiles.Length} Excel file(s) to process.");
 
         foreach (string filePath in excelFiles)
         {
             try
             {
-                // Ensure the file exists before loading
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found, skipping: {filePath}");
-                    continue;
-                }
-
-                // Load the workbook
+                Console.WriteLine($"Processing file: {filePath}");
                 Workbook workbook = new Workbook(filePath);
+                bool anySmartArtConverted = false;
 
                 // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    ShapeCollection shapes = sheet.Shapes;
+                    ShapeCollection shapes = worksheet.Shapes;
 
-                    // Iterate backwards because the collection may change during processing
-                    for (int i = shapes.Count - 1; i >= 0; i--)
+                    // Collect SmartArt shapes first to avoid modifying collection during enumeration
+                    List<Shape> smartArtShapes = new List<Shape>();
+                    foreach (Shape shape in shapes)
                     {
-                        Shape shape = shapes[i];
+                        if (shape.IsSmartArt)
+                        {
+                            smartArtShapes.Add(shape);
+                        }
+                    }
 
-                        // Determine whether the shape is a SmartArt shape
-                        bool isSmartArt = false;
+                    // Convert each SmartArt shape to a GroupShape
+                    foreach (Shape smartArt in smartArtShapes)
+                    {
                         try
                         {
-                            isSmartArt = shape.IsSmartArt;
-                        }
-                        catch
-                        {
-                            // Property not supported – ignore
-                        }
+                            GroupShape group = smartArt.GetResultOfSmartArt();
+                            if (group != null)
+                            {
+                                // Preserve original position
+                                group.Left = smartArt.Left;
+                                group.Top = smartArt.Top;
 
-                        if (isSmartArt)
+                                // Remove the original SmartArt shape
+                                shapes.Remove(smartArt);
+                                anySmartArtConverted = true;
+                                Console.WriteLine($"Converted SmartArt in worksheet '{worksheet.Name}' to GroupShape.");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"GetResultOfSmartArt returned null for a shape in worksheet '{worksheet.Name}'.");
+                            }
+                        }
+                        catch (Exception innerEx)
                         {
-                            // Current Aspose.Cells versions do not provide a direct conversion method.
-                            // Log the presence of SmartArt for awareness.
-                            Console.WriteLine($"SmartArt detected (no conversion available) in shape '{shape.Name}' of file '{filePath}'.");
+                            Console.WriteLine($"Failed to convert a SmartArt shape in worksheet '{worksheet.Name}': {innerEx.Message}");
                         }
                     }
                 }
 
-                // Save the (potentially unchanged) workbook, overwriting the original file
-                workbook.Save(filePath);
-                Console.WriteLine($"Processed and saved: {filePath}");
+                // Prepare output file path
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                string outputFilePath = Path.Combine(outputFolder, $"{fileNameWithoutExt}_converted.xlsx");
+
+                // Save the workbook
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine(anySmartArtConverted
+                    ? $"Saved converted workbook to: {outputFilePath}"
+                    : $"No SmartArt found. Saved copy to: {outputFilePath}");
             }
             catch (Exception ex)
             {
@@ -79,6 +110,6 @@ class SmartArtToGroupShapeBatchProcessor
             }
         }
 
-        Console.WriteLine("Processing completed. All accessible SmartArt shapes have been handled.");
+        Console.WriteLine("Batch processing completed.");
     }
 }

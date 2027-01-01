@@ -1,64 +1,66 @@
-// Title: Set OnePagePerSheet and save each Excel worksheet as a separate PDF file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export each worksheet to its own PDF file | How to use PdfSaveOptions.OnePagePerSheet when converting Excel to PDF | Iterate through worksheets and save them as individual PDFs using Aspose.Cells | Create a single‑page PDF for each sheet in an Excel workbook with Aspose.Cells | Save Excel sheets as separate PDF documents in .NET without affecting the original workbook
-// Tags: OnePagePerSheet PDFSaveOptions Aspose.Cells | per-sheet PDF export .NET | iterate worksheets save as PDF C# | temporary workbook copy worksheet Aspose.Cells | single-page PDF conversion Excel Aspose | separate PDF files per Excel sheet
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, loops through all worksheets, creates a temporary workbook containing only the current sheet, sets PdfSaveOptions.OnePagePerSheet to true, and saves each sheet as an individual PDF named after the worksheet, handling missing files and conversion errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
+        // Path to the source Excel file. Adjust as needed.
+        string inputFile = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Verify that the input file exists before attempting to load it.
+        if (!File.Exists(inputFile))
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            Console.Error.WriteLine($"Error: The file '{inputFile}' does not exist.");
             return;
         }
 
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Load the source workbook.
+            Workbook sourceWorkbook = new Workbook(inputFile);
 
-            // Iterate through each worksheet in the workbook
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            // Iterate through each worksheet in the source workbook.
+            for (int i = 0; i < sourceWorkbook.Worksheets.Count; i++)
             {
                 try
                 {
-                    // Create a temporary workbook containing only the current sheet
-                    Workbook sheetWorkbook = new Workbook();
-                    sheetWorkbook.Worksheets.Clear(); // Remove the default sheet
+                    Worksheet sheet = sourceWorkbook.Worksheets[i];
+                    string sheetName = sheet.Name;
 
-                    // Add a copy of the current worksheet by name
-                    sheetWorkbook.Worksheets.AddCopy(workbook.Worksheets[i].Name);
+                    // Create a temporary workbook containing only the current sheet.
+                    Workbook tempWorkbook = new Workbook();
+                    tempWorkbook.Worksheets.Clear();
 
-                    // Prepare PDF save options
+                    // Add a copy of the current sheet by name.
+                    tempWorkbook.Worksheets.AddCopy(sheetName);
+
+                    // Configure PDF save options.
                     PdfSaveOptions pdfOptions = new PdfSaveOptions
                     {
-                        OnePagePerSheet = true // Render the sheet on a single page
+                        OnePagePerSheet = true // Ensure the sheet fits on a single PDF page.
                     };
 
-                    // Construct output file name based on the worksheet name
-                    string sheetName = workbook.Worksheets[i].Name;
-                    string outputFile = $"{sheetName}.pdf";
+                    // Build output file name.
+                    string outputFile = $"{Path.GetFileNameWithoutExtension(inputFile)}_{sheetName}.pdf";
 
-                    // Save the single-sheet workbook as a PDF file
-                    sheetWorkbook.Save(outputFile, pdfOptions);
+                    // Save the temporary workbook (single sheet) as PDF.
+                    tempWorkbook.Save(outputFile, pdfOptions);
+
+                    Console.WriteLine($"Sheet '{sheetName}' saved to '{outputFile}'.");
                 }
-                catch (Exception ex)
+                catch (Exception sheetEx)
                 {
-                    Console.WriteLine($"Failed to convert sheet '{workbook.Worksheets[i].Name}': {ex.Message}");
+                    Console.Error.WriteLine($"Failed to save sheet index {i}: {sheetEx.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            Console.Error.WriteLine("An exception occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

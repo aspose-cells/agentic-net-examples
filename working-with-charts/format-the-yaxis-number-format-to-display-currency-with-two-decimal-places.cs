@@ -1,58 +1,86 @@
-// Title: How to format the Y‑axis of an Aspose.Cells column chart as currency with two decimal places in C#
-// Common Searches: Aspose.Cells C# set chart value axis currency format | format y axis numbers as $0.00 in Aspose.Cells chart | C# Aspose.Cells chart axis number format with two decimal places | apply currency number format to Excel chart axis using Aspose.Cells .NET | display revenue values as currency on chart Y axis with Aspose.Cells
-// Tags: chart value axis number format Aspose.Cells | apply currency format to chart axis C# | set y axis display format Excel Aspose.Cells | two decimal places number format Aspose.Cells | Excel chart axis formatting .NET
+// Title: How to format the Y‑axis of an Aspose.Cells chart as currency with two decimal places in C#
+// Common Searches: Aspose.Cells C# set chart value axis tick label to currency format | C# change Y axis number format to $#,##0.00 in Excel chart using Aspose.Cells | How to display monetary values on a chart Y‑axis with Aspose.Cells .NET | Set currency number format for chart axis in Aspose.Cells workbook C# | Apply two‑decimal currency format to Excel chart axis with Aspose.Cells API
+// Tags: Aspose.Cells chart value axis number format | C# set Y axis tick label format | currency number format $#,##0.00 Aspose.Cells | Excel chart axis formatting .NET | apply monetary format to chart axis
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds sample revenue data, inserts a column chart, and demonstrates how to set the chart's value (Y) axis to a currency number format with two decimal places using Aspose.Cells for .NET, then saves the file as ChartWithCurrencyAxis.xlsx.
-class Program
+namespace AsposeCellsYAxisCurrencyFormat
 {
-    static void Main()
+    // The example loads or creates a workbook, adds a column chart with sample sales data, accesses the chart's value (Y) axis, and sets its TickLabels.NumberFormat to "$#,##0.00" so the axis displays currency with two decimal places, then saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
+            // Paths for input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+            try
+            {
+                Workbook workbook;
 
-            // Add sample data for the chart
-            ws.Cells["A1"].PutValue("Month");
-            ws.Cells["B1"].PutValue("Revenue");
-            ws.Cells["A2"].PutValue("Jan");
-            ws.Cells["B2"].PutValue(1234.5);
-            ws.Cells["A3"].PutValue("Feb");
-            ws.Cells["B3"].PutValue(2345.67);
-            ws.Cells["A4"].PutValue("Mar");
-            ws.Cells["B4"].PutValue(3456.78);
+                // Load existing workbook if present; otherwise create a new one with sample data.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Cells cells = ws.Cells;
 
-            // Add a column chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
+                    // Sample data for a column chart.
+                    cells["A1"].PutValue("Month");
+                    cells["B1"].PutValue("Sales");
+                    cells["A2"].PutValue("Jan");
+                    cells["B2"].PutValue(1200.5);
+                    cells["A3"].PutValue("Feb");
+                    cells["B3"].PutValue(1500.75);
+                    cells["A4"].PutValue("Mar");
+                    cells["B4"].PutValue(1800.25);
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                    // Add a column chart.
+                    int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                    Chart chart = ws.Charts[chartIndex];
+                    chart.NSeries.Add("B2:B4", true);
+                    chart.NSeries.CategoryData = "A2:A4";
 
-            // Format the Y‑axis to display currency with two decimal places
-            // Note: In some older Aspose.Cells versions the Axis class may not expose NumberFormat.
-            // If available, uncomment the following line:
-            // chart.ValueAxis.NumberFormat = "$#,##0.00";
+                    Console.WriteLine("Created a new workbook with sample data and a chart.");
+                }
 
-            // Determine output file path
-            string outputPath = "ChartWithCurrencyAxis.xlsx";
+                // Ensure the worksheet contains at least one chart.
+                Worksheet worksheet = workbook.Worksheets[0];
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the worksheet. Exiting.");
+                    return;
+                }
 
-            // Save the workbook to a file
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Get the first chart and its value (Y) axis.
+                Chart targetChart = worksheet.Charts[0];
+                Axis valueAxis = targetChart.ValueAxis;
+
+                // Set the Y‑axis number format to currency with two decimal places.
+                // The NumberFormat property is available on TickLabels.
+                valueAxis.TickLabels.NumberFormat = "$#,##0.00";
+
+                Console.WriteLine("Y‑axis number format set to currency with two decimal places.");
+
+                // Save the workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details for debugging.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.ToString());
+            }
         }
     }
 }

@@ -1,61 +1,84 @@
-// Title: C# example: load an XLSX workbook, apply a custom style to a range, and export to PDF with Aspose.Cells
-// Common Searches: how to load an existing .xlsx file and convert it to PDF with custom cell formatting using Aspose.Cells in C# | Aspose.Cells C# apply background color and font style to a range before saving as PDF | saving a styled Excel worksheet as PDF with Aspose.Cells .NET API | C# code to create a custom style and apply it to cells A1:C3 in Aspose.Cells | export Excel to PDF while preserving cell alignment and colors using Aspose.Cells
-// Tags: load xlsx workbook Aspose.Cells C# | create custom cell style Aspose.Cells | apply style to cell range Aspose.Cells | export styled worksheet to PDF Aspose.Cells | save workbook as PDF C# Aspose.Cells
+// Title: Create a custom cell style in C# with Aspose.Cells, apply it to a range, and export the workbook to PDF/A‑1b
+// Common Searches: how to define and apply a custom style to a range in Aspose.Cells C# before saving as PDF | Aspose.Cells C# export styled Excel worksheet to PDF with PDF/A-1b compliance | C# code to set bold dark blue font and light yellow background for cells A1:C3 using Aspose.Cells | set OnePagePerSheet false in PdfSaveOptions when converting Excel to PDF with Aspose.Cells | calculate formulas in an Aspose.Cells workbook before PDF conversion in C#
+// Tags: custom cell style Aspose.Cells C# | apply style to range A1:C3 Aspose.Cells | PdfSaveOptions OnePagePerSheet false | PDF/A-1b compliance Aspose.Cells | calculate formulas before PDF export Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells.Rendering;
 
-// The program loads an XLSX workbook (or creates a new one if missing), defines a custom style with Arial font, blue text, light‑yellow background, and centered alignment, applies this style to the A1:C3 range on the first worksheet, and then saves the workbook as a PDF document using Aspose.Cells for .NET.
+// The example loads an XLSX workbook, creates a custom style (Arial 12 pt bold dark‑blue font, light‑yellow background, thin gray borders), applies it to the A1:C3 range, recalculates any formulas, and saves the workbook as a PDF using PdfSaveOptions with OnePagePerSheet disabled and PDF/A‑1b compliance.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Load the XLSX workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load existing workbook or create a new one if the file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                // Optional: add placeholder data
-                Worksheet newSheet = workbook.Worksheets[0];
-                newSheet.Cells["A1"].PutValue("Placeholder");
-            }
+            // Access the first worksheet (you can change the index or name as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
+            // -------------------------------------------------
             // Create a custom style
+            // -------------------------------------------------
             Style customStyle = workbook.CreateStyle();
             customStyle.Font.Name = "Arial";
             customStyle.Font.Size = 12;
-            customStyle.Font.Color = Color.Blue;
+            customStyle.Font.IsBold = true;
+            customStyle.Font.Color = Color.DarkBlue;
             customStyle.ForegroundColor = Color.LightYellow;
             customStyle.Pattern = BackgroundType.Solid;
-            customStyle.HorizontalAlignment = TextAlignmentType.Center;
-            customStyle.VerticalAlignment = TextAlignmentType.Center;
+            customStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+            customStyle.Borders[BorderType.BottomBorder].Color = Color.Gray;
+            customStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+            customStyle.Borders[BorderType.TopBorder].Color = Color.Gray;
+            customStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+            customStyle.Borders[BorderType.LeftBorder].Color = Color.Gray;
+            customStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+            customStyle.Borders[BorderType.RightBorder].Color = Color.Gray;
 
-            // Apply the custom style to a specific range (e.g., A1:C3)
-            AsposeRange targetRange = sheet.Cells.CreateRange("A1:C3");
+            // Define which parts of the style should be applied
             StyleFlag styleFlag = new StyleFlag { All = true };
+
+            // Apply the style to a specific range (A1:C3 in this example)
+            Aspose.Cells.Range targetRange = worksheet.Cells.CreateRange("A1", "C3");
             targetRange.ApplyStyle(customStyle, styleFlag);
 
-            // Save the workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
+            // Ensure any formulas are calculated before saving
+            workbook.CalculateFormula();
+
+            // -------------------------------------------------
+            // Save the workbook as PDF with optional settings
+            // -------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false,
+                Compliance = PdfCompliance.PdfA1b
+                // Additional options like ImageQuality, OptimizeImage can be set here
+            };
+
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Success: Workbook has been saved as PDF to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Exception occurred: {ex.Message}");
+            Console.WriteLine($"Stack Trace: {ex.StackTrace}");
         }
     }
 }

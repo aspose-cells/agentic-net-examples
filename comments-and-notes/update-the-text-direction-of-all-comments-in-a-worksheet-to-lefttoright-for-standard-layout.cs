@@ -1,54 +1,93 @@
-// Title: How to set comment text direction to LeftToRight for all comments in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change all worksheet comment text direction to left-to-right | Set left-to-right text direction for Excel comments with Aspose.Cells .NET | Iterate through comments and update TextDirection property in Aspose.Cells | Aspose.Cells comment shape TextDirection left to right example | Programmatically modify Excel comment orientation using Aspose.Cells C#
-// Tags: Aspose.Cells CommentShape TextDirection | C# update Excel comment direction | iterate worksheet comments Aspose.Cells | set left-to-right comment layout .NET | modify Excel comment orientation programmatically
+// Title: How to change all Excel comment text directions to LeftToRight using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set comment text direction left to right for all worksheets | programmatically update Excel comment orientation to LeftToRight with Aspose.Cells | iterate through worksheet comments and change TextDirectionType in .NET | convert right-to-left comment shape to left-to-right using Aspose.Cells API | bulk modify Excel comment text direction in C# Aspose.Cells example
+// Tags: Aspose.Cells comment shape orientation | set TextDirectionType LeftToRight .NET | bulk modify worksheet comments C# | iterate Excel comments Aspose.Cells | update Excel comment direction programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook (or creates one), accesses the first worksheet, loops through each comment, sets each CommentShape.TextDirection to TextDirectionType.LeftToRight, and saves the workbook as output.xlsx.
-class UpdateCommentTextDirection
+namespace UpdateCommentTextDirection
 {
-    static void Main()
+    // The sample loads an Excel workbook (creating one with a right‑to‑left comment if needed), iterates over every worksheet, and sets each comment's CommentShape.TextDirection to TextDirectionType.LeftToRight, then saves the modified file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            Workbook workbook;
-
-            // Load existing workbook if present; otherwise create a new one with a sample comment
-            if (File.Exists(inputPath))
+            // Ensure the input file exists; if not, create a sample workbook with a comment
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                int commentIndex = ws.Comments.Add("A1");
-                Comment sampleComment = ws.Comments[commentIndex];
-                sampleComment.Note = "Sample comment";
-            }
-
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Update text direction for each comment in the worksheet
-            foreach (Comment comment in worksheet.Comments)
-            {
-                if (comment.CommentShape != null)
+                try
                 {
-                    comment.CommentShape.TextDirection = TextDirectionType.LeftToRight;
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
                 }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook '{inputPath}' loaded successfully.");
+
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    UpdateCommentsTextDirection(sheet);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"All comment text directions updated and workbook saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="sheet">The worksheet to process.</param>
+        private static void UpdateCommentsTextDirection(Worksheet sheet)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Iterate through all comments safely
+            foreach (Comment comment in sheet.Comments)
+            {
+                // Set the text direction of the comment shape
+                comment.CommentShape.TextDirection = TextDirectionType.LeftToRight;
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with a single comment for demonstration purposes.
+        /// </summary>
+        /// <param name="path">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Put some text in A1
+            ws.Cells["A1"].PutValue("Cell with comment");
+
+            // Add a comment to A1
+            int commentIndex = ws.Comments.Add("A1");
+            Comment comment = ws.Comments[commentIndex];
+            comment.Note = "This is a sample comment.";
+
+            // Set an initial text direction (RightToLeft) to demonstrate the change
+            comment.CommentShape.TextDirection = TextDirectionType.RightToLeft;
+
+            // Save the sample workbook
+            wb.Save(path);
         }
     }
 }

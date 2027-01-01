@@ -1,56 +1,90 @@
-// Title: Embedding a Base64‑encoded PNG into a merged Excel range using the HtmlString property with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# insert image into merged cells using HTML | display a PNG in a merged Excel range with HtmlString property | C# embed base64 image in Excel cell with Aspose.Cells | how to set row height and column width for images in merged cells Aspose.Cells | load image file and convert to data URI for Excel using Aspose.Cells .NET
-// Tags: HtmlString image embedding Aspose.Cells | merged range picture rendering Aspose.Cells | Base64 data URI for Excel cell image | C# image to Base64 conversion Aspose.Cells | row height column width adjustment for embedded images
+// Title: Insert a Base64‑encoded PNG into a merged Excel cell using Aspose.Cells HtmlString in C#
+// Common Searches: Aspose.Cells C# embed base64 image in Excel cell with HtmlString | how to display a PNG image across merged cells using Aspose.Cells | set HtmlString property for a merged range in an Aspose.Cells workbook | C# create Excel file with embedded image using data URI and merge cells | Aspose.Cells example for inserting <img> tag into a cell then merging
+// Tags: HtmlString image embedding | base64 PNG data URI | merged cells picture display | row and column sizing for embedded images | C# sample PNG generation
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, merges cells B2:D4, reads a PNG file, converts it to a Base64 data URI, and assigns an <img> tag to the merged cell via the HtmlString property. Row heights and column widths are adjusted for proper image display, and the workbook is saved as output.xlsx, with fallback text if the image is missing.
+// The program creates a sample PNG if it does not exist, reads the file, converts it to a Base64 data URI, builds an <img> tag, assigns the tag to a cell's HtmlString property, merges a range so the picture spans the merged area, optionally adjusts row heights and column widths for visibility, and saves the workbook as an Excel file.
 class Program
 {
     static void Main()
     {
+        // Path to the image that will be embedded.
+        // If the file does not exist we create a simple red PNG on‑the‑fly.
+        string imagePath = Path.Combine(Directory.GetCurrentDirectory(), "sample.png");
+        EnsureSampleImageExists(imagePath);
+
+        // Load the image bytes.
+        byte[] imageBytes;
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Merge cells B2:D4 (rows 1‑3, columns 1‑3)
-            sheet.Cells.Merge(1, 1, 3, 3);
-
-            // Path to the image file
-            string imagePath = "sample.png";
-            string imgSrc = string.Empty;
-
-            if (File.Exists(imagePath))
-            {
-                // Load image bytes and convert to Base64 data URI
-                byte[] imageBytes = File.ReadAllBytes(imagePath);
-                string base64 = Convert.ToBase64String(imageBytes);
-                imgSrc = $"data:image/png;base64,{base64}";
-
-                // Insert HTML img tag into the merged cell (top‑left cell B2)
-                Cell targetCell = sheet.Cells[1, 1];
-                targetCell.HtmlString = $"<img src=\"{imgSrc}\" style=\"width:100%;height:auto;\"/>";
-            }
-            else
-            {
-                // If the image is missing, place a placeholder text
-                sheet.Cells[1, 1].PutValue("Image not found");
-            }
-
-            // Adjust row heights and column widths for better display
-            for (int r = 1; r <= 3; r++) sheet.Cells.SetRowHeight(r, 80);
-            for (int c = 1; c <= 3; c++) sheet.Cells.SetColumnWidth(c, 20);
-
-            // Save the workbook
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            imageBytes = File.ReadAllBytes(imagePath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Failed to read image file '{imagePath}': {ex.Message}");
+            return;
+        }
+
+        // Convert image to Base64 string for embedding in HTML.
+        string base64 = Convert.ToBase64String(imageBytes);
+        string imgTag = $"<img src=\"data:image/png;base64,{base64}\"/>";
+
+        // Create a new workbook and get the first worksheet.
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Set the HTML string (which contains the <img> tag) into a cell.
+        // Aspose.Cells provides the HtmlString property on the Cell class.
+        // The image will be rendered when the workbook is opened in Excel.
+        Cell targetCell = sheet.Cells["A1"];
+        targetCell.HtmlString = imgTag;
+
+        // Merge a range that includes the target cell.
+        // After merging, the HTML content (the picture) will be displayed
+        // across the merged area.
+        sheet.Cells.Merge(0, 0, 3, 3); // Merge A1:D4 (rows 0‑3, columns 0‑3)
+
+        // Optional: adjust the row height and column width so the picture is visible.
+        for (int i = 0; i < 4; i++)
+        {
+            sheet.Cells.SetRowHeight(i, 30);      // 30 points height
+            sheet.Cells.SetColumnWidth(i, 20);   // 20 characters width
+        }
+
+        // Save the workbook.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "HtmlImageInCell.xlsx");
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+    }
+
+    /// <param name="path">Full file path for the sample image.</param>
+    private static void EnsureSampleImageExists(string path)
+    {
+        if (File.Exists(path))
+            return;
+
+        try
+        {
+            // Base64 for a 1x1 red PNG.
+            const string pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+            byte[] pngBytes = Convert.FromBase64String(pngBase64);
+            File.WriteAllBytes(path, pngBytes);
+            Console.WriteLine($"Created sample image at '{path}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample image: {ex.Message}");
+            throw;
         }
     }
 }

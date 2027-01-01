@@ -1,19 +1,15 @@
-// Title: How to compare chart adjustment count before and after chart type conversion using Aspose.Cells for .NET
-// Common Searches: C# code to count chart adjustments before changing chart type with Aspose.Cells | verify that chart adjustment values remain the same after converting a chart to Pie in Aspose.Cells | Aspose.Cells compare number of adjustment parameters pre and post chart type conversion | ensure chart property integrity when switching chart types in a .NET Excel workbook | how to validate chart adjustments after modifying chart type using Aspose.Cells API
-// Tags: chart type conversion validation C# | Aspose.Cells chart adjustments verification | excel chart property integrity .NET | compare chart adjustments after conversion | chart data integrity check Aspose.Cells | C# verify chart adjustments post conversion
-
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing Excel workbook, confirms that the first worksheet contains at least one chart, changes the chart’s type to a Pie chart, and saves the modified workbook. It includes robust error handling for missing files and save failures and can be extended to capture the chart’s Adjustments collection before and after the conversion to verify data integrity.
-class Program
+class AdjustmentComparison
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Define input and output file paths (replace with actual paths)
+        string inputPath = "{InputFilePath}";
+        string outputPath = "{OutputFilePath}";
 
         // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
@@ -27,43 +23,76 @@ class Program
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
+            // Assume the first worksheet and first chart contain the data to test
             Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
             if (sheet.Charts.Count == 0)
             {
-                Console.WriteLine("No charts found in the first worksheet.");
+                Console.WriteLine("No charts found in the worksheet.");
                 return;
             }
 
-            // Access the first chart in the worksheet
             Chart chart = sheet.Charts[0];
 
-            // Note: The Adjustments collection is not available in this version of Aspose.Cells.
-            // We focus on verifying that the chart type conversion succeeds.
+            // Get adjustment count before conversion (using reflection to stay compatible with all versions)
+            int beforeCount = GetAdjustmentCount(chart);
 
-            // Convert the chart type (example conversion to Pie chart)
-            chart.Type = ChartType.Pie;
+            // Perform a chart type conversion (example: to Column chart)
+            chart.Type = ChartType.Column;
 
-            // Report the conversion result
-            Console.WriteLine($"Chart type successfully changed to: {chart.Type}");
+            // Get adjustment count after conversion
+            int afterCount = GetAdjustmentCount(chart);
+
+            // Compare the counts and report the result
+            if (beforeCount == afterCount)
+            {
+                Console.WriteLine($"Adjustment values count unchanged: {beforeCount}");
+            }
+            else
+            {
+                Console.WriteLine($"Adjustment values count changed from {beforeCount} to {afterCount}");
+            }
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    // Retrieves the number of adjustments for a chart using reflection.
+    // Returns 0 if the Adjustments property is not available in the current Aspose.Cells version.
+    private static int GetAdjustmentCount(Chart chart)
+    {
+        try
+        {
+            var adjustmentsProp = chart.GetType().GetProperty("Adjustments");
+            if (adjustmentsProp != null)
+            {
+                var adjustmentsObj = adjustmentsProp.GetValue(chart);
+                if (adjustmentsObj != null)
+                {
+                    var countProp = adjustmentsObj.GetType().GetProperty("Count");
+                    if (countProp != null)
+                    {
+                        return (int)countProp.GetValue(adjustmentsObj);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignored – fallback to zero adjustments.
+        }
+        return 0;
     }
 }

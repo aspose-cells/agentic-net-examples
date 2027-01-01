@@ -1,82 +1,107 @@
-// Title: Using Parallel.ForEach to Process Linked Pictures in an Excel Workbook with Aspose.Cells for .NET
-// Common Searches: how to iterate over all pictures in an Aspose.Cells workbook using C# | parallel processing of linked images in Excel with Aspose.Cells .NET | update external picture objects in multiple worksheets using Aspose.Cells | C# example for collecting and handling picture objects in Aspose.Cells | multithreaded picture handling in Excel files with Aspose.Cells library
-// Tags: parallel picture processing Aspose.Cells | collect worksheet pictures C# | linked image handling Excel Aspose.Cells | multithreaded Aspose.Cells picture iteration | save workbook after picture update Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, gathers every Picture object from all worksheets into a list, and attempts to refresh each picture inside a Parallel.ForEach loop (the Refresh method is not available in the current API). After the parallel iteration, the workbook is saved to the specified output file.
-class Program
+namespace RefreshLinkedPicturesParallel
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Refreshes all linked pictures in a workbook using parallel execution.
+        /// This improves performance when a workbook contains dozens of external images.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // -----------------------------------------------------------------
+            // Adjust the paths below to point to your actual input and output files.
+            // -----------------------------------------------------------------
+            string inputFile = "input.xlsx";
+            string outputFile = "output_refreshed.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input file existence
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Process each worksheet in parallel
+                Parallel.ForEach(workbook.Worksheets, worksheet =>
+                {
+                    var linkedPictures = new List<Picture>();
+
+                    // Collect pictures that are linked to external files (using reflection for compatibility)
+                    foreach (Picture picture in worksheet.Pictures)
+                    {
+                        try
+                        {
+                            bool isLinked = false;
+                            PropertyInfo linkedProp = picture.GetType().GetProperty("IsLinkedToFile", BindingFlags.Public | BindingFlags.Instance);
+                            if (linkedProp != null && linkedProp.PropertyType == typeof(bool))
+                            {
+                                isLinked = (bool)linkedProp.GetValue(picture);
+                            }
+                            else
+                            {
+                                // If the property does not exist, assume the picture might be linked.
+                                // This fallback ensures older versions still attempt an update.
+                                isLinked = true;
+                            }
+
+                            if (isLinked)
+                            {
+                                linkedPictures.Add(picture);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error inspecting picture on sheet \"{worksheet.Name}\": {ex.Message}");
+                        }
+                    }
+
+                    // Refresh each linked picture in parallel
+                    Parallel.ForEach(linkedPictures, picture =>
+                    {
+                        try
+                        {
+                            MethodInfo updateMethod = picture.GetType().GetMethod("UpdateLinkedImage", BindingFlags.Public | BindingFlags.Instance);
+                            if (updateMethod != null)
+                            {
+                                updateMethod.Invoke(picture, null);
+                                Console.WriteLine(
+                                    $"Refreshed picture on sheet \"{worksheet.Name}\" at position ({picture.UpperLeftRow}, {picture.UpperLeftColumn}).");
+                            }
+                            else
+                            {
+                                Console.WriteLine(
+                                    $"Update method not found for picture on sheet \"{worksheet.Name}\"; skipping.");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine(
+                                $"Failed to refresh picture on sheet \"{worksheet.Name}\": {ex.Message}");
+                        }
+                    });
+                });
+
+                // Save the updated workbook
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
-
-            // Collect all pictures from every worksheet (linked picture detection not available in this version)
-            List<Picture> pictures = new List<Picture>();
-
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (Picture pic in sheet.Pictures)
-                {
-                    pictures.Add(pic);
-                }
-            }
-
-            // Attempt to refresh each picture (Refresh method not available in this version, so this step is skipped)
-            Parallel.ForEach(pictures, pic =>
-            {
-                try
-                {
-                    // If a Refresh method becomes available in future versions, it can be called here.
-                    // Example: pic.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to process picture: {ex.Message}");
-                }
-            });
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

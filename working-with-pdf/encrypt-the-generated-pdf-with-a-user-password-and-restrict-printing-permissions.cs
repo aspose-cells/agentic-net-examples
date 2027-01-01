@@ -1,6 +1,6 @@
-// Title: Encrypt a PDF generated from an Aspose.Cells workbook with a user password and disable printing in C#
-// Common Searches: C# how to add a user password to a PDF exported from Aspose.Cells workbook | Aspose.Cells PDF save options to prevent printing in .NET | set owner and user passwords for PDF output using Aspose.Cells in C# | disable high‑quality printing when converting Excel to PDF with Aspose.Cells | example of PdfSecurityOptions to restrict PDF permissions in Aspose.Cells
-// Tags: Aspose.Cells PDF encryption C# | PdfSecurityOptions printing restriction | user password PDF Aspose.Cells | owner password PDF Aspose.Cells | disable PDF printing Aspose.Cells | Aspose.Cells PDF save options security
+// Title: How to encrypt a PDF with a user password and disable printing using Aspose.Cells in C# (.NET)
+// Common Searches: C# Aspose.Cells encrypt PDF with user password and block print permission | How to set user and owner passwords for PDF output using Aspose.Cells .NET | Disable printing when saving an Excel workbook as PDF with Aspose.Cells | Apply PdfSecurityOptions to restrict printing in PDF generated from Excel in C# | Create a password‑protected PDF from a workbook and prevent high‑quality printing with Aspose.Cells
+// Tags: Aspose.Cells PDF password protection | PdfSecurityOptions restrict printing C# | Aspose.Cells set PDF owner password .NET | Encrypt Excel workbook to PDF with Aspose.Cells | Aspose.Cells PDF save options security configuration
 
 using System;
 using Aspose.Cells;
@@ -9,55 +9,68 @@ using Aspose.Cells.Rendering.PdfSecurity;
 
 namespace AsposeCellsPdfEncryptionDemo
 {
-    // The sample creates a workbook, populates cells and a formula, then configures PdfSecurityOptions with a user password, an owner password, and disables all printing permissions before saving the workbook as an encrypted PDF using PdfSaveOptions.
+    // The example creates a Workbook, fills it with sample data, calculates formulas, configures PdfSaveOptions with a PdfSecurityOptions object that sets user and owner passwords, disables printing and other permissions, and then saves the workbook as an encrypted PDF file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string outputPdfPath = "EncryptedOutput.pdf";
+            // Define output PDF file name
+            const string outputPdfPath = "EncryptedReport.pdf";
+
+            // Define passwords
+            const string userPassword = "User@123";
+            const string ownerPassword = "Owner@456";
 
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a sample workbook and populate it with data
-                // ------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Add some sample data
-                sheet.Cells["A1"].PutValue("Aspose.Cells PDF Encryption Demo");
-                sheet.Cells["A2"].PutValue("Date:");
-                sheet.Cells["B2"].PutValue(DateTime.Now);
-                sheet.Cells["A3"].PutValue("Value 1");
-                sheet.Cells["B3"].PutValue(123.45);
-                sheet.Cells["A4"].PutValue("Value 2");
-                sheet.Cells["B4"].PutValue(678.90);
-                sheet.Cells["A5"].PutValue("Total");
-                sheet.Cells["B5"].Formula = "=SUM(B3:B4)";
+                cells["A1"].PutValue("Sales Report");
+                cells["A3"].PutValue("Product");
+                cells["B3"].PutValue("Quantity");
+                cells["C3"].PutValue("Price");
 
-                // Calculate formulas so that the total is stored in the cell
+                cells["A4"].PutValue("Apple");
+                cells["B4"].PutValue(120);
+                cells["C4"].PutValue(0.5);
+
+                cells["A5"].PutValue("Banana");
+                cells["B5"].PutValue(85);
+                cells["C5"].PutValue(0.3);
+
+                // Add a total formula
+                cells["B6"].Formula = "=SUM(B4:B5)";
+                cells["C6"].Formula = "=SUMPRODUCT(B4:B5,C4:C5)";
+
+                // Calculate formulas so that values are stored before saving
                 workbook.CalculateFormula();
 
-                // ------------------------------------------------------------
-                // 2. Configure PDF security options
-                // ------------------------------------------------------------
-                // Create a PdfSecurityOptions instance
+                // 2. Configure PDF save options
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
+                {
+                    // Optional: set compliance, page layout, etc.
+                    OnePagePerSheet = true
+                };
+
+                // 3. Configure security options
                 PdfSecurityOptions securityOptions = new PdfSecurityOptions
                 {
-                    // User password required to open the PDF
-                    UserPassword = "User@1234",
+                    // Set the user password required to open the PDF
+                    UserPassword = userPassword,
 
-                    // Owner password gives full access (kept secret)
-                    OwnerPassword = "Owner@5678",
+                    // Set the owner password (full access)
+                    OwnerPassword = ownerPassword,
 
-                    // Restrict printing – set to false to disallow printing
+                    // Restrict printing by disabling the print permission
                     PrintPermission = false,
 
                     // Optionally, also disable high‑quality printing
                     FullQualityPrintPermission = false,
 
-                    // You can keep other permissions as needed; here we keep them false
+                    // You can fine‑tune other permissions as needed
                     ModifyDocumentPermission = false,
                     ExtractContentPermission = false,
                     FillFormsPermission = false,
@@ -65,25 +78,18 @@ namespace AsposeCellsPdfEncryptionDemo
                     AssembleDocumentPermission = false
                 };
 
-                // Create PdfSaveOptions and assign the security options
-                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
-                {
-                    // PDF/A compliance does NOT allow security settings, so we use default compliance
-                    // (or set to PdfCompliance.Pdf15 if you need a specific version)
-                    SecurityOptions = securityOptions
-                };
+                // Attach the security options to the PDF save options
+                pdfSaveOptions.SecurityOptions = securityOptions;
 
-                // ------------------------------------------------------------
-                // 3. Save the workbook as an encrypted PDF
-                // ------------------------------------------------------------
+                // 4. Save the workbook as an encrypted PDF
                 workbook.Save(outputPdfPath, pdfSaveOptions);
 
                 Console.WriteLine($"PDF successfully created at '{outputPdfPath}'.");
-                Console.WriteLine("The PDF is protected with a user password and printing is disabled.");
+                Console.WriteLine($"User password: {userPassword}");
+                Console.WriteLine("Printing has been disabled for users with the user password.");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
                 Console.Error.WriteLine("An error occurred while creating the encrypted PDF:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);

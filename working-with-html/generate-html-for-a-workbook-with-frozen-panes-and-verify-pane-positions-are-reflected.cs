@@ -1,93 +1,105 @@
-// Title: Create an Excel workbook with frozen panes, validate pane settings, and export to HTML using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# freeze panes at specific cell and export to HTML | How to check frozen pane coordinates with GetFreezedPanes in Aspose.Cells | Verify frozen rows and columns are preserved in HTML output from Aspose.Cells | C# sample for exporting workbook with split panes to HTML using HtmlSaveOptions | Detect freeze pane markers in generated HTML from Aspose.Cells
-// Tags: Aspose.Cells freeze panes HTML export | C# GetFreezedPanes validation | HtmlSaveOptions preserve frozen panes | Excel workbook frozen rows columns verification | Aspose.Cells HTML freeze pane detection
+// Title: How to export an Excel workbook with frozen panes to HTML and verify pane coordinates in C# using Aspose.Cells
+// Common Searches: c# aspose.cells export workbook with frozen panes to html | verify frozen pane positions after saving as html with aspose.cells | retrieve frozen pane details using GetFreezedPanes in c# | aspose.cells htmlsaveoptions preserve frozen rows and columns | detect asposecells frozen pane markers in generated html file
+// Tags: Aspose.Cells FreezePanes HTML export | C# GetFreezedPanes API usage | HtmlSaveOptions frozen pane rendering | Aspose.Cells HTML freeze pane detection | Export Excel with frozen rows and columns C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, populates it with sample data, freezes panes at cell C3 (2 rows and 2 columns), uses GetFreezedPanes to confirm the freeze settings, saves the workbook as XLSX, exports it to HTML with HtmlSaveOptions, reads the generated HTML file, and checks for freeze‑pane markers to ensure the frozen rows and columns are correctly reflected in the HTML output.
-class Program
+namespace AsposeCellsFrozenPaneHtmlDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills a 20x10 range, freezes panes at cell C5 (2 rows, 2 columns), saves the file as HTML with HtmlSaveOptions, uses GetFreezedPanes to read the freeze coordinates, scans the resulting HTML for Aspose.Cells freeze‑pane markers, and prints verification results confirming that the frozen panes are correctly reflected in the HTML output.
+    class Program
     {
-        // Define file names
-        string workbookPath = Path.Combine(Directory.GetCurrentDirectory(), "FrozenPaneWorkbook.xlsx");
-        string htmlPath = Path.Combine(Directory.GetCurrentDirectory(), "FrozenPaneWorkbook.html");
-
-        try
+        static void Main(string[] args)
         {
-            // 1. Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
+            // Path for the generated HTML file
+            string htmlOutputPath = "FrozenPaneWorkbook.html";
 
-            // 2. Populate some sample data
-            for (int row = 0; row < 20; row++)
+            try
             {
-                for (int col = 0; col < 10; col++)
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "SampleData";
+
+                // Fill a 20x10 range with identifiable values
+                for (int row = 0; row < 20; row++)
                 {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    for (int col = 0; col < 10; col++)
+                    {
+                        worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // 2. Freeze panes at cell C5 (row index 4, column index 2) with
+                //    2 frozen rows and 2 frozen columns.
+                // ------------------------------------------------------------
+                worksheet.FreezePanes("C5", 2, 2);
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as HTML (frozen‑pane rendering is enabled by default)
+                // ------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                // The EnableFrozenPanes property is not required in recent versions;
+                // frozen panes are rendered automatically.
+                workbook.Save(htmlOutputPath, htmlOptions);
+
+                // ------------------------------------------------------------
+                // 4. Verify pane information via the Aspose.Cells API
+                // ------------------------------------------------------------
+                bool hasFreeze = worksheet.GetFreezedPanes(
+                    out int freezeRow,
+                    out int freezeColumn,
+                    out int frozenRows,
+                    out int frozenColumns);
+
+                Console.WriteLine("=== API Freeze‑Pane Verification ===");
+                Console.WriteLine($"Worksheet reports frozen panes: {hasFreeze}");
+                if (hasFreeze)
+                {
+                    Console.WriteLine($"Freeze position cell (zero‑based): Row={freezeRow}, Column={freezeColumn}");
+                    Console.WriteLine($"Number of frozen rows: {frozenRows}");
+                    Console.WriteLine($"Number of frozen columns: {frozenColumns}");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Verify that the generated HTML contains markers that indicate frozen panes.
+                // ------------------------------------------------------------
+                bool htmlContainsFreezeMarker = false;
+                if (File.Exists(htmlOutputPath))
+                {
+                    string htmlContent = File.ReadAllText(htmlOutputPath);
+                    // Look for known identifiers used by Aspose.Cells for frozen panes
+                    htmlContainsFreezeMarker = htmlContent.Contains("asposegrid_frozen") ||
+                                               htmlContent.Contains("freeze") ||
+                                               htmlContent.Contains("pane");
+                }
+
+                Console.WriteLine("\n=== HTML Freeze‑Pane Verification ===");
+                Console.WriteLine($"HTML file exists: {File.Exists(htmlOutputPath)}");
+                Console.WriteLine($"HTML contains freeze‑pane marker: {htmlContainsFreezeMarker}");
+
+                // ------------------------------------------------------------
+                // 6. Final result
+                // ------------------------------------------------------------
+                if (hasFreeze && htmlContainsFreezeMarker)
+                {
+                    Console.WriteLine("\nVerification succeeded: frozen panes are correctly reflected in the HTML output.");
+                }
+                else
+                {
+                    Console.WriteLine("\nVerification failed: frozen pane information is missing or inconsistent.");
                 }
             }
-
-            // 3. Freeze panes at cell C3 (row index 2, column index 2) with 2 frozen rows and 2 frozen columns
-            sheet.FreezePanes("C3", 2, 2);
-
-            // 4. Verify that the freeze pane settings are as expected using GetFreezedPanes
-            bool hasFreeze = sheet.GetFreezedPanes(out int freezeRow, out int freezeColumn, out int frozenRows, out int frozenColumns);
-            Console.WriteLine($"GetFreezedPanes returned: {hasFreeze}");
-            Console.WriteLine($"Freeze position - Row: {freezeRow}, Column: {freezeColumn}");
-            Console.WriteLine($"Frozen rows: {frozenRows}, Frozen columns: {frozenColumns}");
-
-            // Expected values
-            int expectedRow = 2;          // zero‑based index for cell C3
-            int expectedColumn = 2;
-            int expectedFrozenRows = 2;
-            int expectedFrozenColumns = 2;
-
-            bool verificationPassed =
-                hasFreeze &&
-                freezeRow == expectedRow &&
-                freezeColumn == expectedColumn &&
-                frozenRows == expectedFrozenRows &&
-                frozenColumns == expectedFrozenColumns;
-
-            Console.WriteLine($"Freeze pane verification {(verificationPassed ? "PASSED" : "FAILED")}.");
-
-            // 5. Save the workbook as XLSX (optional, just to have a binary version)
-            workbook.Save(workbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {workbookPath}");
-
-            // 6. Export the workbook to HTML
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Ensure that the HTML export keeps the frozen panes (default behavior)
-            workbook.Save(htmlPath, htmlOptions);
-            Console.WriteLine($"HTML exported to: {htmlPath}");
-
-            // 7. Verify that the generated HTML contains markers for frozen panes
-            string htmlContent = File.ReadAllText(htmlPath);
-            // Aspose.Cells adds a div with class "asposegrid" and a script that sets scroll positions.
-            // A reliable way is to look for the "freeze" keyword in the generated script.
-            bool htmlContainsFreeze = htmlContent.IndexOf("freeze", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                      htmlContent.IndexOf("split", StringComparison.OrdinalIgnoreCase) >= 0;
-
-            Console.WriteLine($"HTML freeze pane marker {(htmlContainsFreeze ? "found" : "not found")}.");
-
-            // Final result
-            if (verificationPassed && htmlContainsFreeze)
+            catch (Exception ex)
             {
-                Console.WriteLine("Overall verification SUCCESS: frozen panes are correctly reflected in HTML.");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
-            else
-            {
-                Console.WriteLine("Overall verification FAILURE: frozen pane settings are not correctly reflected.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,72 +1,100 @@
-// Title: How to automatically spill excess rows to a secondary worksheet when the primary sheet reaches Excel’s 1,048,576‑row limit using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# write data beyond Excel row limit to another sheet | C# split large dataset across multiple worksheets with Aspose.Cells | How to handle Excel max rows in Aspose.Cells by creating overflow worksheet | Aspose.Cells example for spilling rows to secondary worksheet after row limit | Write 2 million rows to Excel using Aspose.Cells and overflow to second sheet
-// Tags: spill rows to secondary worksheet Aspose.Cells | handle Excel max row limit C# | auto overflow rows Aspose.Cells | multiple worksheets data export Aspose.Cells | large dataset Excel generation Aspose.Cells
+// Title: Use Aspose.Cells WorkbookDesigner to auto‑populate excess rows into new worksheets for XLS (97‑2003) files in C#
+// Common Searches: c# Aspose.Cells auto populate data to a new sheet when Excel 97-2003 row limit is reached | how to split a large collection across multiple worksheets using WorkbookDesigner smart markers | Aspose.Cells smart markers overflow rows into additional worksheets example | populate 70,000 rows into an XLS file with Aspose.Cells C# WorkbookDesigner | automatic worksheet creation on row limit exceed using Aspose.Cells
+// Tags: WorkbookDesigner auto‑populate across worksheets | smart markers row overflow handling | Excel 97‑2003 row limit workaround Aspose.Cells | C# generate multiple worksheets from large collection | Aspose.Cells save as XLS with automatic sheet splitting
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using Aspose.Cells;
 
-// The sample defines Excel's maximum row count, generates two million rows, creates a workbook with a primary and a secondary worksheet, writes headers, fills the primary sheet until the 1,048,576‑row limit is reached, then continues writing remaining rows to the secondary sheet, and saves the file as Spillover.xlsx.
-class Program
+namespace AutoPopulateDemo
 {
-    static void Main()
+    // Simple POCO class representing a data row
+    // The example creates an in‑memory workbook with smart markers for a Person collection, binds 70,000 Person objects, and calls WorkbookDesigner.Process() to automatically generate new worksheets when the 65,535‑row limit of the XLS (Excel 97‑2003) format is reached. The workbook is saved as an XLS file and the program reports the number of worksheets created and the row count in each.
+    public class Person
     {
-        // Maximum rows per worksheet in Excel (1,048,576)
-        const int MaxRows = 1048576;
+        public string Name { get; set; }
+        public int Age { get; set; }
 
-        // Example data source with more rows than the limit
-        List<string[]> data = GenerateData(2000000); // 2 million rows
-
-        // Create a new workbook (primary sheet is created by default)
-        Workbook workbook = new Workbook();
-
-        // Rename the default sheet to "Primary"
-        Worksheet primarySheet = workbook.Worksheets[0];
-        primarySheet.Name = "Primary";
-
-        // Add a secondary worksheet to receive overflow rows
-        Worksheet secondarySheet = workbook.Worksheets.Add("Secondary");
-
-        // Optional: write column headers on both sheets
-        primarySheet.Cells[0, 0].PutValue("Column1");
-        primarySheet.Cells[0, 1].PutValue("Column2");
-        secondarySheet.Cells[0, 0].PutValue("Column1");
-        secondarySheet.Cells[0, 1].PutValue("Column2");
-
-        // Start writing data after the header row
-        int primaryRow = 1;
-        int secondaryRow = 1;
-
-        foreach (var row in data)
+        public Person(string name, int age)
         {
-            if (primaryRow < MaxRows)
-            {
-                // Write to primary sheet while within row limit
-                primarySheet.Cells[primaryRow, 0].PutValue(row[0]);
-                primarySheet.Cells[primaryRow, 1].PutValue(row[1]);
-                primaryRow++;
-            }
-            else
-            {
-                // Spill excess rows into secondary sheet
-                secondarySheet.Cells[secondaryRow, 0].PutValue(row[0]);
-                secondarySheet.Cells[secondaryRow, 1].PutValue(row[1]);
-                secondaryRow++;
-            }
+            Name = name;
+            Age = age;
         }
-
-        // Save the workbook to a file
-        workbook.Save("Spillover.xlsx");
     }
 
-    // Generates dummy data for demonstration purposes
-    static List<string[]> GenerateData(int rowCount)
+    class Program
     {
-        var list = new List<string[]>(rowCount);
-        for (int i = 0; i < rowCount; i++)
+        static void Main(string[] args)
         {
-            list.Add(new string[] { $"Item {i + 1}", $"Value {i + 1}" });
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a workbook that contains smart markers for the data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(); // In‑memory workbook
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "PrimaryData";
+
+                // Header row
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Age");
+
+                // Smart marker rows – the designer will repeat this row for each item
+                sheet.Cells["A2"].PutValue("&=Person.Name");
+                sheet.Cells["B2"].PutValue("&=Person.Age");
+
+                // -----------------------------------------------------------------
+                // 2. Build a data source that exceeds the row limit of the target format.
+                //    For XLS (Excel 97‑2003) the limit is 65,535 rows. We'll create 70,000 rows.
+                // -----------------------------------------------------------------
+                const int totalRows = 70000;
+                List<Person> persons = new List<Person>(totalRows);
+                for (int i = 1; i <= totalRows; i++)
+                {
+                    persons.Add(new Person($"Person_{i}", i % 100));
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Configure WorkbookDesigner.
+                //    Auto‑populate will automatically create new worksheets when the
+                //    current sheet reaches its row limit.
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource("Person", persons); // Bind the collection to the marker name
+
+                // Process the smart markers – this will populate the primary sheet and,
+                // when the row limit is hit, automatically create a new sheet and continue.
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. Save the result as an XLS file (so the 65,535 row limit applies).
+                // -----------------------------------------------------------------
+                string outputPath = "AutoPopulateDemo.xls";
+                workbook.Save(outputPath, SaveFormat.Excel97To2003);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+
+                // -----------------------------------------------------------------
+                // 5. Report how many worksheets were created and the row count of each.
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Total worksheets created: {workbook.Worksheets.Count}");
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet ws = workbook.Worksheets[i];
+                    // MaxDataRow is zero‑based; add 1 for human‑readable count.
+                    int populatedRows = ws.Cells.MaxDataRow + 1;
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" contains {populatedRows} rows of data.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+            finally
+            {
+                // Keep console window open when run from IDE
+                Console.WriteLine("Press any key to exit...");
+                Console.ReadKey();
+            }
         }
-        return list;
     }
 }

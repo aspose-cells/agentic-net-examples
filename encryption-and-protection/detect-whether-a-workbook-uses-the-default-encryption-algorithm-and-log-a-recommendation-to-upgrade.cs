@@ -1,77 +1,82 @@
-// Title: Check if an Excel workbook uses the default encryption algorithm with Aspose.Cells for .NET and log a security upgrade recommendation
-// Common Searches: how to determine if an Excel file is encrypted with the default algorithm using Aspose.Cells C# | Aspose.Cells C# detect legacy workbook encryption (IsDefaultEncrypted) and suggest stronger protection | log recommendation to upgrade Excel workbook encryption to AES-256 when default encryption is detected with Aspose.Cells | load Excel workbook without password and inspect encryption settings using Aspose.Cells .NET | sample code for checking Workbook.Settings.IsEncrypted and IsDefaultEncrypted in Aspose.Cells
-// Tags: detect default workbook encryption Aspose.Cells | Workbook.Settings.IsEncrypted check C# | recommend AES-256 for Excel protection | load password‑protected workbook with LoadOptions Aspose.Cells | log security recommendation for Excel encryption
+// Title: Check if an Excel workbook uses Aspose.Cells default encryption and log a recommendation to upgrade to AES‑256 in C#
+// Common Searches: C# Aspose.Cells how to determine if an Excel file is encrypted with the default algorithm | Aspose.Cells detect default workbook encryption and suggest stronger AES-256 protection | Load encrypted Excel workbook with password in C# and check encryption algorithm using Aspose.Cells | Console application to log encryption status and recommend upgrade for default encrypted Excel files | Using Workbook.Settings.IsDefaultEncrypted to identify weak encryption in .xlsx files
+// Tags: Aspose.Cells default encryption detection | Workbook.Settings.IsDefaultEncrypted usage | upgrade Excel encryption to AES-256 C# | load password protected workbook Aspose.Cells | log encryption recommendation console
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
 namespace WorkbookEncryptionChecker
 {
-    // The C# program loads an Excel file with Aspose.Cells, examines Workbook.Settings.IsEncrypted and Workbook.Settings.IsDefaultEncrypted, prints the encryption status, and logs a recommendation to upgrade to a stronger algorithm (e.g., AES‑256) when the default legacy encryption is detected. It also handles password‑protected files by catching load exceptions and suggesting the use of LoadOptions with a password.
+    // A C# console program that loads an Excel workbook with Aspose.Cells (optionally using a password), checks the workbook's encryption status via Settings.IsEncrypted, determines whether the default encryption algorithm was used with Settings.IsDefaultEncrypted, and writes console messages recommending an upgrade to a stronger algorithm such as AES‑256 when the default encryption is detected.
     class Program
     {
-        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            if (args == null || args.Length == 0)
+            if (args.Length == 0)
             {
-                Console.WriteLine("Usage: WorkbookEncryptionChecker <path-to-workbook>");
+                Console.WriteLine("Error: No workbook path supplied.");
+                Console.WriteLine("Usage: WorkbookEncryptionChecker.exe <workbookPath> [password]");
                 return;
             }
 
             string workbookPath = args[0];
-
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
-                return;
-            }
+            string password = args.Length > 1 ? args[1] : string.Empty;
 
             try
             {
-                // Load the workbook. If the file is password‑protected, an exception will be thrown.
-                // For the purpose of detection we only need the settings, so we attempt a plain load.
-                using (Workbook workbook = new Workbook(workbookPath))
+                // Prepare load options – password may be empty if the workbook is not protected.
+                LoadOptions loadOptions = new LoadOptions
                 {
-                    Console.WriteLine($"Analyzing workbook: {Path.GetFileName(workbookPath)}");
-                    Console.WriteLine($"Full path: {Path.GetFullPath(workbookPath)}");
-                    Console.WriteLine();
+                    Password = password
+                };
 
-                    bool isEncrypted = workbook.Settings.IsEncrypted;
-                    bool isDefaultEncrypted = workbook.Settings.IsDefaultEncrypted;
+                // Load the workbook. If the password is incorrect for an encrypted file,
+                // Aspose.Cells will throw an exception which we catch below.
+                Workbook workbook = new Workbook(workbookPath, loadOptions);
 
-                    if (isEncrypted)
-                    {
-                        Console.WriteLine("Status: The workbook is encrypted (password required to open).");
+                // Determine encryption status.
+                bool isEncrypted = workbook.Settings.IsEncrypted;
+                Console.WriteLine($"Workbook \"{workbookPath}\" encryption status: {(isEncrypted ? "Encrypted" : "Not Encrypted")}");
 
-                        if (isDefaultEncrypted)
-                        {
-                            Console.WriteLine("Detail: Encryption uses the default algorithm (the legacy algorithm employed by Excel when the structure/windows are locked without a custom password).");
-                            Console.WriteLine("Recommendation: Upgrade the workbook protection to a stronger algorithm (e.g., AES‑256) and set a custom, strong password.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Detail: Encryption uses a non‑default (custom) algorithm.");
-                            Console.WriteLine("Recommendation: Ensure the chosen algorithm meets your organization’s security standards.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("Status: The workbook is not encrypted.");
-                        Console.WriteLine("Recommendation: If the workbook contains sensitive data, consider applying password protection with a strong encryption algorithm.");
-                    }
+                if (!isEncrypted)
+                {
+                    // No encryption – nothing further to evaluate.
+                    Console.WriteLine("No encryption detected. No recommendation needed.");
+                    return;
+                }
+
+                // When encrypted, check whether the default encryption algorithm was used.
+                // Aspose.Cells exposes this via the IsDefaultEncrypted property.
+                bool isDefaultEncrypted = workbook.Settings.IsDefaultEncrypted;
+
+                if (isDefaultEncrypted)
+                {
+                    Console.WriteLine("The workbook is encrypted using the default encryption algorithm.");
+                    Console.WriteLine("Recommendation: Upgrade to a stronger encryption algorithm (e.g., AES-256) and set a custom password.");
+                    Console.WriteLine("Example of upgrading (uncomment and adjust as needed):");
+                    Console.WriteLine(@"    // Set a strong password");
+                    Console.WriteLine(@"    workbook.Settings.Password = ""YourStrongPasswordHere"";");
+                    Console.WriteLine(@"    // Optionally, specify a stronger algorithm if supported by the SDK");
+                    Console.WriteLine(@"    // workbook.Settings.EncryptionAlgorithm = EncryptionAlgorithm.AES256;");
+                    Console.WriteLine(@"    // Save the workbook to apply the new protection");
+                    Console.WriteLine(@"    // workbook.Save(""upgraded_" + System.IO.Path.GetFileName(workbookPath) + @""");");
+                }
+                else
+                {
+                    Console.WriteLine("The workbook uses a non‑default (stronger) encryption algorithm.");
+                    Console.WriteLine("No immediate upgrade recommendation is required.");
                 }
             }
             catch (Exception ex)
             {
-                // Aspose.Cells throws a generic exception when a password is required.
-                // We surface a clear message for the user.
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                Console.WriteLine("If the workbook is password‑protected, provide the correct password via LoadOptions.");
-                Console.WriteLine("Example:");
-                Console.WriteLine("    var loadOptions = new LoadOptions { Password = \"yourPassword\" };");
-                Console.WriteLine("    var workbook = new Workbook(path, loadOptions);");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                // For encrypted files with an incorrect or missing password, Aspose.Cells throws a specific exception.
+                // Provide a helpful hint to the user.
+                if (ex.Message.Contains("Password") || ex.Message.Contains("encrypted"))
+                {
+                    Console.WriteLine("If the workbook is password‑protected, ensure you supply the correct password as the second argument.");
+                }
             }
         }
     }

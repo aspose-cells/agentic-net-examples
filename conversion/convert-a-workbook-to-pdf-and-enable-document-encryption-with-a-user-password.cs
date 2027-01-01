@@ -1,70 +1,70 @@
-// Title: Convert an Excel workbook to a password‑protected PDF with Aspose.Cells for .NET
-// Common Searches: C# code to save an .xlsx file as an encrypted PDF using Aspose.Cells | how to apply user and owner passwords when exporting Excel to PDF with Aspose.Cells | Aspose.Cells PdfSaveOptions set security permissions example in C# | encrypt PDF generated from workbook with specific permissions Aspose.Cells .NET | convert Excel to PDF and require password to open using Aspose.Cells library
-// Tags: Aspose.Cells PdfSecurityOptions configuration | Excel workbook to password protected PDF .NET | PdfSaveOptions with user and owner passwords | PDF permission settings using Aspose.Cells | Encrypt PDF output from Aspose.Cells conversion
+// Title: How to convert an Excel workbook to a password‑protected PDF with user and owner passwords using Aspose.Cells for .NET (C#)
+// Common Searches: C# convert Excel file to PDF and set user password with Aspose.Cells | Aspose.Cells PDF encryption example with owner and user passwords in .NET | Apply PDF security permissions when saving a workbook as PDF using Aspose.Cells | Encrypt PDF generated from .xlsx using Aspose.Cells PdfSaveOptions | Set print and modify permissions for PDF output from Excel in C# Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions encryption | C# workbook to password protected PDF | PdfSecurityOptions user and owner passwords | PDF permission configuration Aspose.Cells | Excel to PDF conversion with security .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 using Aspose.Cells.Rendering.PdfSecurity;
 
-namespace WorkbookToPdfWithEncryption
+namespace AsposeCellsPdfEncryptionDemo
 {
-    // Loads an Excel workbook, configures PdfSaveOptions with PdfSecurityOptions (user and owner passwords plus granular permissions), and saves the workbook as an encrypted PDF, handling conversion and encryption errors.
+    // The sample loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions and PdfSecurityOptions to define user and owner passwords plus specific permissions, and saves the workbook as an encrypted PDF while handling missing files and runtime errors.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths.
-            // If arguments are supplied, use them; otherwise fall back to default names in the executable directory.
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output_encrypted.pdf";
+            // Define file paths and passwords
+            string inputFile = "input.xlsx";
+            string outputFile = "output.pdf";
+            string userPassword = "user123";   // Password required to open the PDF
+            string ownerPassword = "owner123"; // Password that grants full permissions
 
-            // Define the user password that will be required to open the PDF.
-            const string userPassword = "UserPassword123";
-
-            // (Optional) Define an owner password that grants full permissions when supplied.
-            const string ownerPassword = "OwnerPassword456";
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
+            }
 
             try
             {
-                // Load the workbook. This will throw if the file does not exist or is not a valid Excel file.
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
 
-                // Prepare PDF save options.
+                // Create PDF save options
                 PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
 
-                // Configure security options.
+                // Configure security options
                 PdfSecurityOptions securityOptions = new PdfSecurityOptions
                 {
                     UserPassword = userPassword,
                     OwnerPassword = ownerPassword,
-                    // Example permissions – adjust as needed.
+                    // Example permissions – adjust as needed
                     PrintPermission = true,
                     ModifyDocumentPermission = false,
                     FillFormsPermission = true,
                     FullQualityPrintPermission = true,
                     AssembleDocumentPermission = false,
-                    AccessibilityExtractContent = true,
-                    ExtractContentPermission = false,
-                    AnnotationsPermission = true
+                    AccessibilityExtractContent = true
                 };
 
-                // Attach the security options to the PDF save options.
+                // Assign the security options to the PDF save options
                 pdfSaveOptions.SecurityOptions = securityOptions;
 
-                // Save the workbook as a PDF with the specified security settings.
-                workbook.Save(outputPath, pdfSaveOptions);
-                Console.WriteLine($"Workbook successfully saved as encrypted PDF to \"{outputPath}\".");
-                Console.WriteLine($"User password required to open the PDF: \"{userPassword}\"");
+                // Save the workbook as an encrypted PDF
+                workbook.Save(outputFile, pdfSaveOptions);
+
+                Console.WriteLine($"Successfully saved encrypted PDF to \"{outputFile}\".");
+                Console.WriteLine($"User password: \"{userPassword}\"");
+                Console.WriteLine($"Owner password: \"{ownerPassword}\"");
             }
             catch (Exception ex)
             {
-                // Output detailed error information.
-                Console.Error.WriteLine("An error occurred during conversion or encryption:");
+                Console.Error.WriteLine("An error occurred during conversion:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
-                Environment.Exit(1);
             }
         }
     }

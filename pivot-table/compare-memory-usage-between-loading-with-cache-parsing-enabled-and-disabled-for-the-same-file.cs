@@ -1,58 +1,102 @@
-// Title: Measure memory usage of Aspose.Cells Workbook loading with default caching vs MemoryPreference setting in C#
-// Common Searches: C# how to measure memory consumption when loading an Excel workbook with Aspose.Cells default options | Aspose.Cells load workbook with MemorySetting.MemoryPreference memory usage comparison | compare Aspose.Cells default load options memory impact versus reduced memory setting | benchmark GC.GetTotalMemory for Aspose.Cells workbook loading with and without cache | C# Aspose.Cells memory usage when disabling cache parsing while opening Excel file
-// Tags: Aspose.Cells workbook loading memory usage | LoadOptions MemorySetting MemoryPreference | Excel file loading memory optimization | GC.GetTotalMemory benchmark Aspose.Cells | disable cache parsing Aspose.Cells
+// Title: Measure and compare memory consumption of loading an XLSX workbook with PivotCache parsing enabled vs disabled using Aspose.Cells for .NET
+// Common Searches: how to benchmark memory usage of Aspose.Cells workbook loading with ParsingPivotCacheRecords | Aspose.Cells load options memory impact pivot cache parsing | C# compare memory footprint of loading Excel file with and without pivot cache parsing | measure GC memory difference when using LoadOptions ParsingPivotCacheRecords in Aspose.Cells | performance test Aspose.Cells workbook load memory consumption pivot cache
+// Tags: ParsingPivotCacheRecords load options | Aspose.Cells memory profiling | pivot cache load impact | workbook load memory overhead .NET | GC memory measurement Aspose.Cells
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 
-// The example loads the same Excel file twice using Aspose.Cells for .NET: first with the default LoadOptions (caching enabled) and then with LoadOptions.MemorySetting set to MemoryPreference to lower memory consumption. GC.GetTotalMemory is called before and after each load to calculate the bytes allocated, and the results are printed to the console.
-class MemoryComparison
+// The example loads the same .xlsx file twice with Aspose.Cells Workbook, toggling the ParsingPivotCacheRecords property via LoadOptions (using reflection). It records memory before and after each load with GC.GetTotalMemory, calculates the difference, and prints the memory usage for both scenarios along with a simple comparison.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the Excel file to be loaded
-        string filePath = "sample.xlsx";
-
-        // Ensure the file exists before attempting to load
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
         try
         {
-            // -------------------------------------------------
-            // Load with default options (caching enabled by default)
-            // -------------------------------------------------
-            var defaultLoadOptions = new LoadOptions(); // default behavior includes caching
-            long memoryBeforeDefault = GC.GetTotalMemory(true);
-            var workbookDefault = new Workbook(filePath, defaultLoadOptions);
-            long memoryAfterDefault = GC.GetTotalMemory(true);
-            long memoryUsedDefault = memoryAfterDefault - memoryBeforeDefault;
+            // Path to the Excel file to be tested.
+            // Change this path to point to an existing .xlsx file on your machine.
+            string excelFilePath = "sample.xlsx";
 
-            // -------------------------------------------------
-            // Load with reduced memory usage using MemorySetting
-            // -------------------------------------------------
-            var reducedLoadOptions = new LoadOptions
+            if (!File.Exists(excelFilePath))
             {
-                // Prefer lower memory consumption (may affect performance)
-                MemorySetting = MemorySetting.MemoryPreference
-            };
-            long memoryBeforeReduced = GC.GetTotalMemory(true);
-            var workbookReduced = new Workbook(filePath, reducedLoadOptions);
-            long memoryAfterReduced = GC.GetTotalMemory(true);
-            long memoryUsedReduced = memoryAfterReduced - memoryBeforeReduced;
+                Console.WriteLine($"Error: The file \"{excelFilePath}\" does not exist.");
+                return;
+            }
 
-            // Output the memory usage comparison
-            Console.WriteLine($"Memory used with default loading : {memoryUsedDefault} bytes");
-            Console.WriteLine($"Memory used with reduced memory : {memoryUsedReduced} bytes");
+            // First load: cache parsing disabled (default)
+            long memoryUsedWithoutCache = LoadWorkbookAndMeasureMemory(excelFilePath, parsingEnabled: false);
+            Console.WriteLine($"Memory used when ParsingPivotCacheRecords = false : {memoryUsedWithoutCache:N0} bytes");
+
+            // Second load: cache parsing enabled
+            long memoryUsedWithCache = LoadWorkbookAndMeasureMemory(excelFilePath, parsingEnabled: true);
+            Console.WriteLine($"Memory used when ParsingPivotCacheRecords = true  : {memoryUsedWithCache:N0} bytes");
+
+            // Simple comparison
+            if (memoryUsedWithCache > memoryUsedWithoutCache)
+            {
+                Console.WriteLine("Enabling cache parsing increased memory consumption.");
+            }
+            else if (memoryUsedWithCache < memoryUsedWithoutCache)
+            {
+                Console.WriteLine("Enabling cache parsing decreased memory consumption.");
+            }
+            else
+            {
+                Console.WriteLine("Memory consumption is identical in both scenarios.");
+            }
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
+    }
+
+    /// <param name="filePath">Path to the Excel file.</param>
+    /// <param name="parsingEnabled">True to enable cache parsing, false to disable.</param>
+    /// <returns>Memory used (bytes) for the load operation.</returns>
+    private static long LoadWorkbookAndMeasureMemory(string filePath, bool parsingEnabled)
+    {
+        // Force a full garbage collection before measurement to get a clean baseline.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        // Record memory before loading.
+        long memoryBefore = GC.GetTotalMemory(forceFullCollection: true);
+
+        try
+        {
+            // Configure load options.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+            // Attempt to set the ParsingPivotCacheRecords property via reflection.
+            // This property may not exist in older Aspose.Cells versions.
+            PropertyInfo prop = typeof(LoadOptions).GetProperty("ParsingPivotCacheRecords",
+                BindingFlags.Public | BindingFlags.Instance);
+            if (prop != null && prop.CanWrite)
+            {
+                prop.SetValue(loadOptions, parsingEnabled);
+            }
+
+            // Load the workbook.
+            Workbook workbook = new Workbook(filePath, loadOptions);
+
+            // Perform a lightweight operation to ensure the workbook is fully materialized.
+            string sheetName = workbook.Worksheets[0].Name;
+            Console.WriteLine($"Loaded workbook (ParsingPivotCacheRecords={parsingEnabled}) – first sheet: {sheetName}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while loading workbook with ParsingPivotCacheRecords={parsingEnabled}: {ex.Message}");
+            // Return a sentinel value indicating failure.
+            return -1;
+        }
+
+        // Record memory after loading.
+        long memoryAfter = GC.GetTotalMemory(forceFullCollection: true);
+
+        // Return the difference.
+        return memoryAfter - memoryBefore;
     }
 }

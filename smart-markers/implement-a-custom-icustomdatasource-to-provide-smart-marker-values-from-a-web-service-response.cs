@@ -1,130 +1,169 @@
-// Title: Create a custom ICustomDataSource in C# that loads JSON from a web service for Aspose.Cells smart markers and binds it to a chart
-// Common Searches: C# custom ICustomDataSource for Aspose.Cells smart markers pulling data from a REST API | populate Aspose.Cells worksheet with JSON array returned by a web service | bind dynamic data range to Aspose.Cells chart series using smart markers | fetch JSON data synchronously in Aspose.Cells example for chart creation | use HttpClient to retrieve data for Aspose.Cells smart marker chart in .NET
-// Tags: custom ICustomDataSource for Aspose.Cells smart markers | retrieve JSON data with HttpClient for Excel chart | populate worksheet cells from web service response C# | bind chart series to dynamic range Aspose.Cells | smart markers chart from REST API data
+// Title: Use Aspose.Cells WorkbookDesigner with a custom ICustomDataSource to populate smart markers from a JSON web service in C#
+// Common Searches: how to bind Aspose.Cells smart markers to a DataTable created from a JSON API in C# | C# example of implementing ICustomDataSource for Aspose.Cells list smart markers | populate Excel smart markers using WorkbookDesigner with data from a web service | convert JSON array to DataTable for Aspose.Cells smart marker processing in C# | Aspose.Cells ICustomDataSource usage with HttpClient JSON response C#
+// Tags: Aspose.Cells WorkbookDesigner data binding | list smart markers from JSON | C# JSON to DataTable conversion for Excel | populate Excel template with web API data using Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Net.Http;
-using System.Threading.Tasks;
+using System.Text.Json;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 
-// The example defines a SmartMarkerDataSource class that synchronously fetches a JSON array of arrays from a given URL using HttpClient, parses the values into a List<List<object>>, and exposes them via GetAllData. In Main, a Workbook and Worksheet are created, a column chart is added, the fetched data is written to cells starting at A1, the resulting range is bound to the chart series, a title is set, and the workbook is saved as an XLSX file.
-public class SmartMarkerDataSource
+namespace AsposeCellsCustomDataSourceDemo
 {
-    // Internal storage for the fetched data (rows x columns).
-    private readonly List<List<object>> _data = new List<List<object>>();
-
-    // Constructor initiates the async fetch and waits for completion.
-    public SmartMarkerDataSource(string requestUrl)
+    // The sample creates or loads an Excel template, adds list‑type smart markers, retrieves a JSON array from a web service, converts the JSON into a DataTable, sets the DataTable as the data source for WorkbookDesigner, processes the smart markers, and saves the populated workbook.
+    class Program
     {
-        // Synchronously wait for the async operation (for simplicity in this example).
-        Task.Run(() => FetchDataAsync(requestUrl)).GetAwaiter().GetResult();
-    }
-
-    // Asynchronously calls the web service, parses JSON array of arrays, and fills _data.
-    private async Task FetchDataAsync(string url)
-    {
-        try
+        static void Main(string[] args)
         {
-            using (HttpClient client = new HttpClient())
-            {
-                // Example: the service returns JSON like [[1,2,3],[4,5,6],...]
-                string json = await client.GetStringAsync(url);
+            const string templatePath = "Template.xlsx";
+            const string outputPath = "Result.xlsx";
 
-                // Simple JSON parsing without external libraries (assumes well‑formed numeric data).
-                // For production code use Json.NET or System.Text.Json.
-                json = json.Trim('[', ']');
-                string[] rows = json.Split(new[] { "]," }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (string row in rows)
+            // Ensure a template workbook exists
+            if (!File.Exists(templatePath))
+            {
+                try
                 {
-                    string cleanedRow = row.Trim('[', ']');
-                    string[] cells = cleanedRow.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-                    List<object> rowData = new List<object>();
-                    foreach (string cell in cells)
-                    {
-                        // Try to parse as double; if fails keep as string.
-                        if (double.TryParse(cell, out double num))
-                            rowData.Add(num);
-                        else
-                            rowData.Add(cell.Trim('\"'));
-                    }
-                    _data.Add(rowData);
+                    CreateTemplateWorkbook(templatePath);
+                    Console.WriteLine($"Created template workbook at '{templatePath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create template workbook: {ex.Message}");
+                    return;
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error fetching data from '{url}': {ex.Message}");
-        }
-    }
 
-    // Exposes the fetched data.
-    public List<List<object>> GetAllData()
-    {
-        return _data;
-    }
-}
-
-public class Program
-{
-    public static void Main()
-    {
-        try
-        {
-            // 1. Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // 2. Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // 3. Add a chart of type Column.
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // 4. Retrieve data from the web service.
-            string serviceUrl = "https://example.com/api/chartdata";
-            SmartMarkerDataSource dataSource = new SmartMarkerDataSource(serviceUrl);
-            List<List<object>> data = dataSource.GetAllData();
-
-            if (data.Count == 0)
+            // Load the workbook safely
+            Workbook workbook;
+            try
             {
-                Console.WriteLine("No data retrieved from the web service.");
+                workbook = new Workbook(templatePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook '{templatePath}': {ex.Message}");
                 return;
             }
 
-            // 5. Write the data to the worksheet starting at cell A1.
-            for (int i = 0; i < data.Count; i++)
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Insert smart markers (list markers)
+            cells["A2"].PutValue("&=$Name");
+            cells["B2"].PutValue("&=$Age");
+            cells["C2"].PutValue("&=$Country");
+
+            // Header row (optional)
+            cells["A1"].PutValue("Name");
+            cells["B1"].PutValue("Age");
+            cells["C1"].PutValue("Country");
+
+            // Retrieve data from web service and convert to DataTable
+            const string webServiceUrl = "https://mocki.io/v1/0a5c2c5e-1c2b-4d6a-9c5e-2f9b8e6d7a1f";
+            DataTable dataTable;
+            try
             {
-                List<object> row = data[i];
-                for (int j = 0; j < row.Count; j++)
+                dataTable = FetchDataAsDataTable(webServiceUrl);
+                if (dataTable == null || dataTable.Rows.Count == 0)
                 {
-                    sheet.Cells[i, j].PutValue(row[j]);
+                    Console.WriteLine("No data retrieved from the web service.");
+                    return;
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching data: {ex.Message}");
+                return;
+            }
 
-            // 6. Determine the range of the data (e.g., A1:C3).
-            int rows = data.Count;
-            int cols = data[0].Count;
-            string startCell = CellsHelper.CellIndexToName(0, 0);
-            string endCell = CellsHelper.CellIndexToName(rows - 1, cols - 1);
-            string dataRange = $"{startCell}:{endCell}";
+            // Set the data source for the designer
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dataTable); // default data source
 
-            // 7. Bind the data range to the chart series (by rows).
-            chart.NSeries.Add(dataRange, true);
+            // Process smart markers
+            try
+            {
+                designer.Process();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing smart markers: {ex.Message}");
+                return;
+            }
 
-            // 8. Optionally set chart title.
-            chart.Title.Text = "Smart Marker Chart from Web Service";
-
-            // 9. Save the workbook.
-            string outputPath = "SmartMarkerChart.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            // Save the result
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Fetch JSON array from a web service and convert it to a DataTable
+        private static DataTable FetchDataAsDataTable(string requestUrl)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            if (string.IsNullOrWhiteSpace(requestUrl))
+                throw new ArgumentException("Request URL cannot be null or empty.", nameof(requestUrl));
+
+            try
+            {
+                using HttpClient client = new HttpClient();
+                string json = client.GetStringAsync(requestUrl).Result;
+
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                var records = JsonSerializer.Deserialize<List<Dictionary<string, object>>>(json, options);
+                if (records == null || records.Count == 0)
+                    return null;
+
+                DataTable table = new DataTable();
+
+                // Create columns based on keys of the first record
+                foreach (var key in records[0].Keys)
+                    table.Columns.Add(key, typeof(string));
+
+                // Populate rows
+                foreach (var record in records)
+                {
+                    DataRow row = table.NewRow();
+                    foreach (var kvp in record)
+                        row[kvp.Key] = kvp.Value?.ToString() ?? string.Empty;
+                    table.Rows.Add(row);
+                }
+
+                return table;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to retrieve or parse data from '{requestUrl}'.", ex);
+            }
+        }
+
+        // Helper method to create a very simple template workbook if none exists.
+        private static void CreateTemplateWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells c = ws.Cells;
+
+            // Add a title row (optional)
+            c["A1"].PutValue("Employee Report");
+            ws.Cells.Merge(0, 0, 1, 3);
+
+            // Apply style using GetStyle/SetStyle (Cell.Style is not available)
+            var titleStyle = c["A1"].GetStyle();
+            titleStyle.HorizontalAlignment = TextAlignmentType.Center;
+            titleStyle.Font.Size = 14;
+            titleStyle.Font.IsBold = true;
+            c["A1"].SetStyle(titleStyle);
+
+            // Save the empty template
+            wb.Save(path, SaveFormat.Xlsx);
         }
     }
 }

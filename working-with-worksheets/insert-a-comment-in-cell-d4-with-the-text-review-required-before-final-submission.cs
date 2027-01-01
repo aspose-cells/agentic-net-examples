@@ -1,20 +1,31 @@
-// Title: Insert a review comment into cell D4 of an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add comment to cell D4 in Excel workbook | how to insert a note in a specific Excel cell using Aspose.Cells .NET | C# example for adding a worksheet comment with Aspose.Cells | Aspose.Cells comment API usage for Excel file generation
-// Tags: Aspose.Cells add cell comment C# | Excel worksheet comment insertion Aspose.Cells | C# generate Excel file with cell notes | Aspose.Cells comment API example
+using System;
+using Aspose.Cells;
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+class Program
+{
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook (or load an existing one if needed)
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-// Get the first worksheet (index 0)
-Aspose.Cells.Worksheet worksheet = workbook.Worksheets[0];
+            // Add a comment to cell D4
+            int commentIndex = worksheet.Comments.Add("D4");
+            Comment comment = worksheet.Comments[commentIndex];
+            comment.Note = "Review required before final submission.";
+            comment.IsVisible = true; // Make the comment visible by default
 
-// Reference cell D4 (row 3, column 3 – zero‑based indexing)
-Aspose.Cells.Cell targetCell = worksheet.Cells["D4"];
+            // Save the workbook to a file
+            string outputFile = "CommentDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
 
-// Add a comment to the cell
-int commentIndex = worksheet.Comments.Add(targetCell.Row, targetCell.Column);
-Aspose.Cells.Comment comment = worksheet.Comments[commentIndex];
-comment.Note = "Review required before final submission";
-
-// Save the workbook to a file
-workbook.Save("CommentExample.xlsx");
+            Console.WriteLine($"Comment successfully added to D4 and workbook saved as '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}

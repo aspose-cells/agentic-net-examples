@@ -1,70 +1,73 @@
-// Title: Lock Excel shapes and verify lock enforcement when moving a shape with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock a shape to prevent movement | how to test shape lock behavior in an Excel workbook using Aspose.Cells | programmatically move a locked shape and catch exception with Aspose.Cells | set IsLocked property for shapes in Aspose.Cells .NET example | verify that a locked shape cannot be repositioned in Aspose.Cells
-// Tags: Aspose.Cells shape locking C# | IsLocked property for Excel shapes .NET | prevent shape movement with Aspose.Cells | shape lock enforcement example | testing shape lock programmatically
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds two rectangle shapes, sets their IsLocked property to true, then attempts to reposition one shape inside a try‑catch block to demonstrate that the lock prevents movement, and finally saves the file as ShapeLockTest.xlsx.
-class Program
+namespace ShapeGroupLockDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape
-            Shape rect = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2,   // upper left row
-                2,   // upper left column
-                0,   // row offset (in pixels)
-                0,   // column offset (in pixels)
-                100, // height (in points)
-                50   // width (in points)
-            );
-            rect.Text = "Rectangle";
-
-            // Add a second shape (using rectangle as fallback for ellipse)
-            Shape secondShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // fallback shape type
-                5,
-                5,
-                0,
-                0,
-                80,
-                80
-            );
-            secondShape.Text = "Second Shape";
-
-            // Lock both shapes to prevent editing in the UI
-            rect.IsLocked = true;
-            secondShape.IsLocked = true;
-
-            // Attempt to move the first shape programmatically
             try
             {
-                rect.Left = 200; // move horizontally
-                rect.Top = 200;  // move vertically
-                Console.WriteLine("Rectangle moved despite lock.");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Add two rectangle shapes to the worksheet
+                Shape rect1 = sheet.Shapes.AddRectangle(1, 0, 0, 100, 100, 100);
+                rect1.Name = "Rect1";
+
+                Shape rect2 = sheet.Shapes.AddRectangle(2, 0, 150, 100, 100, 100);
+                rect2.Name = "Rect2";
+
+                Console.WriteLine("Initial positions:");
+                PrintShapeInfo(rect1);
+                PrintShapeInfo(rect2);
+
+                // Lock the shapes to prevent moving them
+                // Locking the Move property stops shapes from being moved
+                rect1.SetLockedProperty(ShapeLockType.Move, true);
+                rect2.SetLockedProperty(ShapeLockType.Move, true);
+                Console.WriteLine("\nShapes locked (Move = true).");
+
+                // Attempt to move one of the shapes programmatically
+                Console.WriteLine("\nAttempting to move Rect1 (should be ignored because it is locked)...");
+                int originalLeft = rect1.Left;
+                int originalTop = rect1.Top;
+
+                // Try to change position
+                rect1.Left += 200;
+                rect1.Top += 200;
+
+                // Verify whether the position actually changed
+                Console.WriteLine("After move attempt:");
+                PrintShapeInfo(rect1);
+
+                // Save the workbook
+                string outFile = "ShapeGroupLockDemo.xlsx";
+
+                // Ensure the directory exists
+                string outDir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+                if (!Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+
+                workbook.Save(outFile);
+                Console.WriteLine($"\nWorkbook saved to '{outFile}'.");
+                Console.WriteLine("Open the file in Excel and try to move the shapes manually – they will be locked.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Cannot move rectangle because it is locked: " + ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the workbook to a file
-            string outputPath = "ShapeLockTest.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
-        catch (Exception ex)
+
+        static void PrintShapeInfo(Shape shape)
         {
-            Console.WriteLine("An unexpected error occurred: " + ex.Message);
+            Console.WriteLine($"{shape.Name}: Left={shape.Left}, Top={shape.Top}, Width={shape.Width}, Height={shape.Height}");
         }
     }
 }

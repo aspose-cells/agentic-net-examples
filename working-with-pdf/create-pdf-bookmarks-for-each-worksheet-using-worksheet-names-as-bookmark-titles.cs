@@ -1,51 +1,71 @@
-// Title: Generate PDF bookmarks from Excel worksheet names using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: how to enable worksheet bookmarks when saving Excel as PDF with Aspose.Cells C# | Aspose.Cells PdfSaveOptions Bookmarks property example for .NET | add PDF outline for each sheet in Excel to PDF conversion using Aspose.Cells | use reflection to set PdfSaveOptions.Bookmarks for older Aspose.Cells versions | C# code to export workbook to PDF with sheet bookmarks using Aspose.Cells
-// Tags: Aspose.Cells PDF outline from worksheets | reflection set PDF bookmarks option Aspose.Cells | Excel workbook to PDF with sheet bookmarks | Aspose.Cells PDF bookmark feature .NET | enable PDF bookmarks Aspose.Cells save options
-
-using Aspose.Cells;
-using Aspose.Cells.Saving;
 using System;
-using System.IO;
+using System.Collections;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, uses reflection to enable the PdfSaveOptions.Bookmarks property when it exists, and saves the workbook as a PDF so that each worksheet appears as a bookmark in the generated document.
-class Program
+namespace PdfBookmarkDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Input Excel file path (change as needed)
             string inputPath = "input.xlsx";
+            // Output PDF file path
             string outputPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create the root bookmark entry.
+                // If Text is null, its children will be placed at the top level.
+                PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+                {
+                    Text = null,
+                    SubEntry = new ArrayList(),
+                    IsOpen = true
+                };
+
+                // Iterate through each worksheet and create a bookmark entry.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Use the first cell (A1) of the sheet as the destination.
+                    // If A1 is empty you can choose any other cell.
+                    Cell destinationCell = sheet.Cells["A1"];
+
+                    // Create a bookmark entry for the current worksheet.
+                    PdfBookmarkEntry sheetBookmark = new PdfBookmarkEntry
+                    {
+                        Text = sheet.Name,          // Bookmark title = worksheet name
+                        Destination = destinationCell,
+                        IsOpen = true
+                    };
+
+                    // Add the entry to the root's SubEntry collection.
+                    rootBookmark.SubEntry.Add(sheetBookmark);
+                }
+
+                // Configure PDF save options with the bookmark hierarchy.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Assign the root bookmark (its children become top‑level bookmarks)
+                    Bookmark = rootBookmark,
+                    // Optional: one page per sheet makes navigation clearer
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF with bookmarks.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // If the current Aspose.Cells version supports the Bookmarks property,
-            // enable it via reflection to keep the code compatible with older versions.
-            var bookmarksProp = typeof(PdfSaveOptions).GetProperty("Bookmarks");
-            if (bookmarksProp != null && bookmarksProp.CanWrite)
+            catch (Exception ex)
             {
-                bookmarksProp.SetValue(pdfOptions, true);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook as a PDF file with the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

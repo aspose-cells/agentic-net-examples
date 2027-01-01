@@ -1,67 +1,88 @@
-// Title: Saving a workbook with processed Smart Markers to XLSX using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to export a WorkbookDesigner processed workbook to XLSX | preserve smart marker formatting when saving workbook as XLSX in .NET | Aspose.Cells save workbook after smart marker processing with custom output folder | example code for saving processed smart markers to an XLSX file using Aspose.Cells | Aspose.Cells WorkbookDesigner output file path and format selection in C#
-// Tags: Aspose.Cells WorkbookDesigner save as XLSX | C# smart marker processing output file | retain smart marker styling Aspose.Cells | create result directory before workbook save C# | Aspose.Cells save format options .NET | smart markers to Excel file using Aspose.Cells
+// Title: Save a processed smart‑marker workbook as an XLSX file using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to export a WorkbookDesigner processed smart marker workbook to XLSX with Aspose.Cells | how to keep smart marker formatting when saving workbook as XLSX in Aspose.Cells .NET | Aspose.Cells save workbook after smart marker processing to a specific file path | create output folder and save processed smart markers workbook using Aspose.Cells C# | export DataTable‑driven smart markers to XLSX with Aspose.Cells WorkbookDesigner
+// Tags: Aspose.Cells save workbook as xlsx | WorkbookDesigner smart marker processing | export smart markers to xlsx in C# | create output folder before saving Aspose.Cells | preserve formatting of smart markers xlsx
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a template workbook containing Smart Markers, builds a DataTable as the data source, processes the markers with WorkbookDesigner, ensures the target directory exists, and then saves the resulting workbook as an XLSX file, preserving all generated content and formatting.
-class Program
+namespace AsposeCellsSmartMarkerDemo
 {
-    static void Main()
+    // The example creates a workbook, adds smart markers, fills a matching DataTable, processes the markers with WorkbookDesigner, ensures the target directory exists, and saves the final workbook as an XLSX file, preserving all generated content and formatting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
+            // Define path for the output file
+            string outputPath = "ProcessedWorkbook.xlsx";
 
-            // Verify that the template file exists before loading.
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
-                return;
-            }
-
-            // Load the workbook that contains smart markers.
-            Workbook workbook = new Workbook(templatePath);
-
-            // Create a data source for the smart markers.
-            DataTable data = new DataTable();
-            data.Columns.Add("Name", typeof(string));
-            data.Columns.Add("Age", typeof(int));
-            data.Rows.Add("John", 30);
-            data.Rows.Add("Jane", 28);
-
-            // Process the smart markers using WorkbookDesigner.
             try
             {
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add smart markers manually
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header
+                cells["A1"].PutValue("Customer Report");
+                Style headerStyle = cells["A1"].GetStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Size = 14;
+                cells["A1"].SetStyle(headerStyle);
+
+                // Column titles
+                cells["A2"].PutValue("Name");
+                cells["B2"].PutValue("Age");
+                Style titleStyle = cells["A2"].GetStyle();
+                titleStyle.Font.IsBold = true;
+                cells["A2"].SetStyle(titleStyle);
+                titleStyle = cells["B2"].GetStyle();
+                titleStyle.Font.IsBold = true;
+                cells["B2"].SetStyle(titleStyle);
+
+                // Smart markers – they will be replaced by data rows
+                cells["A3"].PutValue("&=Customers.Name");
+                cells["B3"].PutValue("&=Customers.Age");
+
+                // ------------------------------------------------------------
+                // 2. Prepare a DataTable that matches the smart marker name
+                // ------------------------------------------------------------
+                DataTable dt = new DataTable("Customers");
+                dt.Columns.Add("Name", typeof(string));
+                dt.Columns.Add("Age", typeof(int));
+
+                dt.Rows.Add("Alice", 30);
+                dt.Rows.Add("Bob", 45);
+                dt.Rows.Add("Charlie", 28);
+
+                // ------------------------------------------------------------
+                // 3. Process the smart markers using WorkbookDesigner
+                // ------------------------------------------------------------
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(data);
+                designer.SetDataSource(dt);
                 designer.Process();
+
+                // ------------------------------------------------------------
+                // 4. Ensure output directory exists and save the workbook as XLSX
+                // ------------------------------------------------------------
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook processed and saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Smart marker processing failed: {ex.Message}");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Ensure the output directory exists.
-            string resultDir = Path.GetDirectoryName(Path.GetFullPath(resultPath));
-            if (!string.IsNullOrEmpty(resultDir) && !Directory.Exists(resultDir))
-            {
-                Directory.CreateDirectory(resultDir);
-            }
-
-            // Save the processed workbook.
-            workbook.Save(resultPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors.
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,59 +1,98 @@
-// Title: Enumerate embedded OLE objects in an Excel workbook and display their CLSID placeholder using Aspose.Cells for .NET (C#)
-// Common Searches: c# enumerate embedded ole objects in an excel file with aspose.cells | asp.net retrieve ole object index and class id placeholder using aspose.cells | how to audit embedded ole objects in a workbook with aspose.cells c# | list ole objects and their clsid values in excel using aspose.cells for .net | read ole object metadata from excel workbook using aspose.cells c# example
-// Tags: enumerate ole objects Aspose.Cells C# | extract ole object metadata Excel .NET | audit embedded ole objects Aspose.Cells | list ole objects workbook Aspose.Cells | placeholder clsid retrieval Aspose.Cells
-
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet and its OleObjects collection, obtains a placeholder CLSID value (since the API does not expose the real CLSID), and prints the worksheet name, OLE object index, and the placeholder CLSID for auditing purposes.
-class Program
+namespace OleObjectClassIdAuditor
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects a single argument: the full path to the Excel workbook to audit.
+        /// </summary>
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Console.OutputEncoding = Encoding.UTF8;
+
+            if (args.Length != 1)
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine("Usage: OleObjectClassIdAuditor <path-to-workbook>");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
 
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(workbookPath))
             {
-                try
+                Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook (auto‑detect format)
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
+
+                // Iterate through each worksheet
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
                 {
-                    // Iterate through each embedded OLE object in the current worksheet
-                    foreach (OleObject ole in sheet.OleObjects)
+                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    OleObjectCollection oleObjects = sheet.OleObjects;
+
+                    if (oleObjects.Count == 0)
                     {
-                        // CLSID retrieval is not available in this API version; use placeholder
-                        string classId = "N/A";
+                        continue; // No OLE objects on this sheet
+                    }
 
-                        // Determine the index of the OLE object within the collection
-                        int oleIndex = sheet.OleObjects.IndexOf(ole);
+                    Console.WriteLine($"\nWorksheet \"{sheet.Name}\" contains {oleObjects.Count} OLE object(s):");
 
-                        // Output worksheet name, OLE object index, and its CLSID (placeholder)
-                        Console.WriteLine($"Worksheet: {sheet.Name}, OLE Object Index: {oleIndex}, CLSID: {classId}");
+                    // Iterate through each OLE object
+                    for (int oleIndex = 0; oleIndex < oleObjects.Count; oleIndex++)
+                    {
+                        OleObject ole = oleObjects[oleIndex];
+
+                        // Retrieve the ClassIdentifier (CLSID) as a byte array
+                        byte[] clsIdBytes = ole.ClassIdentifier;
+
+                        // Prepare a readable representation
+                        string clsIdHex = clsIdBytes != null && clsIdBytes.Length > 0
+                            ? BitConverter.ToString(clsIdBytes).Replace("-", "")
+                            : "null";
+
+                        // If the byte array is exactly 16 bytes, format it as a GUID
+                        string clsIdGuid = string.Empty;
+                        if (clsIdBytes != null && clsIdBytes.Length == 16)
+                        {
+                            // GUID layout: 4-2-2-2-6 bytes (little‑endian for first three groups)
+                            Guid guid = new Guid(clsIdBytes);
+                            clsIdGuid = guid.ToString();
+                        }
+
+                        Console.WriteLine($"  OLE Object #{oleIndex + 1}");
+                        Console.WriteLine($"    ProgID          : {ole.ProgID ?? "null"}");
+                        Console.WriteLine($"    Label           : {ole.Label ?? "null"}");
+                        Console.WriteLine($"    DisplayAsIcon   : {ole.DisplayAsIcon}");
+                        Console.WriteLine($"    ClassIdentifier : {clsIdHex}");
+                        if (!string.IsNullOrEmpty(clsIdGuid))
+                        {
+                            Console.WriteLine($"    ClassIdentifier (GUID) : {clsIdGuid}");
+                        }
                     }
                 }
-                catch (Exception exSheet)
-                {
-                    Console.WriteLine($"Error processing worksheet '{sheet.Name}': {exSheet.Message}");
-                }
+
+                Console.WriteLine("\nAudit completed successfully.");
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine("StackTrace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

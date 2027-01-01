@@ -1,55 +1,61 @@
-// Title: Use a DataTable as the data source and apply IF conditional logic in Aspose.Cells smart markers (C#)
-// Common Searches: how to set a DataTable as the data source for WorkbookDesigner smart markers in C# | aspnet cells smart marker IF syntax for conditional values | example of conditional smart markers based on age using Aspose.Cells | populate Excel worksheet with smart markers from a .NET DataTable | using WorkbookDesigner to process smart markers with conditional expressions
-// Tags: WorkbookDesigner DataTable source | smart markers IF expression Aspose.Cells | conditional smart markers C# | Excel generation from DataTable Aspose.Cells | smart marker data binding .NET
+// Title: Bind anonymous C# objects to WorkbookDesigner and use IF conditional smart markers with row repetition in Aspose.Cells for .NET
+// Common Searches: how to bind an array of anonymous objects to WorkbookDesigner in Aspose.Cells C# | asp.net generate Excel rows using smart markers repeat operator &= with a collection | syntax for IF conditional smart marker to show Active or Inactive in Aspose.Cells | setting data source for smart markers using SetDataSource method in Aspose.Cells .NET | example of creating an employee list Excel file with smart markers in C#
+// Tags: WorkbookDesigner SetDataSource with anonymous collection | smart marker row repeat &= operator | IF conditional smart marker expression | generate Excel workbook using Aspose.Cells smart markers | C# anonymous objects as smart marker data source
 
 using System;
-using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, adds column headers, inserts smart markers with an IF expression to label ages as "Adult" or "Minor", builds a DataTable containing Name and Age rows, assigns the DataTable as the data source to a WorkbookDesigner, processes the smart markers, and saves the resulting Excel file.
-class Program
+namespace SmartMarkersDemo
 {
-    static void Main()
+    // The example creates a workbook template with smart markers, uses the '&=' prefix to repeat rows for each employee, applies an IF conditional smart marker to display "Active" or "Inactive", binds an array of anonymous C# objects as the "Employees" data source via WorkbookDesigner.SetDataSource, processes the markers, and saves the populated Excel file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Set up column headers
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Age");
-            sheet.Cells["C1"].PutValue("Category");
+            // Build a simple template with smart markers
+            // Header row
+            cells["A1"].PutValue("Name");
+            cells["B1"].PutValue("Age");
+            cells["C1"].PutValue("Status");
 
-            // Insert smart markers starting from row 2
-            sheet.Cells["A2"].PutValue("&=Name");
-            sheet.Cells["B2"].PutValue("&=Age");
-            sheet.Cells["C2"].PutValue("&=IF([Age]>=18,\"Adult\",\"Minor\")");
+            // Data rows using smart markers
+            // The '&=' prefix tells Aspose.Cells to repeat the row for each item in the collection
+            cells["A2"].PutValue("&=Employees.Name");
+            cells["B2"].PutValue("&=Employees.Age");
+            // Conditional smart marker: if IsActive is true show "Active", otherwise "Inactive"
+            cells["C2"].PutValue("&IF(Employees.IsActive, \"Active\", \"Inactive\")");
 
-            // Prepare data source as a DataTable (required by WorkbookDesigner)
-            DataTable peopleTable = new DataTable("People");
-            peopleTable.Columns.Add("Name", typeof(string));
-            peopleTable.Columns.Add("Age", typeof(int));
+            // Create a collection of anonymous objects to serve as the data source
+            var employees = new[]
+            {
+                new { Name = "Alice",   Age = 28, IsActive = true  },
+                new { Name = "Bob",     Age = 35, IsActive = false },
+                new { Name = "Charlie", Age = 22, IsActive = true  }
+            };
 
-            peopleTable.Rows.Add("John", 30);
-            peopleTable.Rows.Add("Alice", 15);
-            peopleTable.Rows.Add("Bob", 22);
-
-            // Process smart markers using WorkbookDesigner
+            // Set the data source for the smart markers
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(peopleTable);
-            designer.Process();
+            designer.SetDataSource("Employees", employees);
 
-            // Save the workbook (lifecycle rule: save)
-            string outputFile = "SmartMarkersConditional.xlsx";
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputFile)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Process the smart markers – this will expand the template rows and apply the conditional logic
+            try
+            {
+                designer.Process();
+                // Save the result
+                string outputPath = "SmartMarkersOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Smart markers processed successfully. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing smart markers:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

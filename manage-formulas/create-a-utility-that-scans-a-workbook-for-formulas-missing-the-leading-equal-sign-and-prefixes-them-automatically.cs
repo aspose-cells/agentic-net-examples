@@ -1,99 +1,113 @@
-// Title: C# utility that scans an Excel workbook and automatically prefixes missing leading '=' to formula text using Aspose.Cells
-// Common Searches: C# code to add a leading equal sign to Excel formula strings using Aspose.Cells | how to batch fix missing '=' in Excel formulas with Aspose.Cells .NET | scan all worksheets and convert text that looks like a formula into a real formula in C# | regex pattern to detect Excel function syntax and prepend '=' via Aspose.Cells | automate correction of formula cells lacking '=' in .xlsx files with Aspose.Cells
-// Tags: batch prepend equal sign to Excel formulas Aspose.Cells | detect formula-like text with regex in .xlsx using C# | convert string cells to formulas Aspose.Cells .NET | iterate worksheets and cells to fix missing '=' Aspose.Cells | automated Excel formula correction utility C#
+// Title: Automatically prepend missing '=' to Excel formulas in a workbook using Aspose.Cells for .NET
+// Common Searches: C# program to add leading equal sign to formulas stored as text in an .xlsx with Aspose.Cells | how to detect and fix string formulas without '=' in an Excel file using Aspose.Cells .NET | batch correct malformed Excel formulas across all worksheets with Aspose.Cells library | Aspose.Cells C# scan workbook for formulas missing equal sign and recalculate after fixing | command‑line tool to repair Excel formulas that lack the leading '=' using Aspose.Cells
+// Tags: prepend missing equal sign to cell formulas Aspose.Cells | detect string formulas without leading equals Aspose.Cells | batch fix Excel formulas .NET | recalculate workbook after formula correction Aspose.Cells | command line Excel formula fixer C#
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsUtilities
+namespace FormulaFixer
 {
-    // Loads a workbook, iterates through every worksheet and used cell, identifies string cells that match a function‑style pattern but lack a leading '=', prefixes the '=', assigns the value as a formula, and saves the corrected workbook to the specified output path.
-    public static class FormulaFixer
+    // A C# console utility that loads an Excel workbook with Aspose.Cells, iterates through every worksheet and used cell range, identifies string cells that look like formulas but lack a leading '=', prefixes them with '=', assigns the corrected value to the cell's Formula property, recalculates all formulas, and saves the updated file. The tool reports the number of formulas fixed and supports optional output file naming.
+    class Program
     {
-        /// <param name="inputPath">Path to the source workbook.</param>
-        /// <param name="outputPath">Path where the corrected workbook will be saved.</param>
-        public static void FixMissingEqualSign(string inputPath, string outputPath)
+        static void Main(string[] args)
         {
-            // Load the workbook (provided load rule)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Regular expression to identify text that looks like a formula (e.g., SUM(A1:B2))
-            // It matches a function name followed by parentheses.
-            Regex formulaPattern = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*\s*\(.*\)$", RegexOptions.Compiled);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate command‑line arguments
+            if (args.Length == 0)
             {
-                // Iterate through all used cells in the worksheet
-                foreach (Cell cell in sheet.Cells)
-                {
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString)
-                    {
-                        string text = cell.StringValue;
-
-                        // Skip if the text already starts with '='
-                        if (text.StartsWith("="))
-                            continue;
-
-                        // If the text matches the formula pattern, treat it as a missing‑equal formula
-                        if (formulaPattern.IsMatch(text))
-                        {
-                            // Prefix the missing equal sign and assign as a formula
-                            cell.Formula = "=" + text;
-                        }
-                    }
-                }
+                Console.WriteLine("Error: No input file specified.");
+                Console.WriteLine("Usage: FormulaFixer.exe <input.xlsx> [output.xlsx]");
+                return;
             }
 
-            // Save the corrected workbook (provided save rule)
-            workbook.Save(outputPath);
-        }
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Entry point for the console application
-        public static void Main(string[] args)
-        {
+            string outputPath = args.Length > 1 ? args[1] : inputPath;
+
             try
             {
-                string inputFile;
-                string outputFile;
-
-                if (args.Length >= 2)
+                // Load the workbook inside a using block for proper disposal
+                using (Workbook workbook = new Workbook(inputPath))
                 {
-                    inputFile = args[0];
-                    outputFile = args[1];
-                }
-                else
-                {
-                    // Default sample paths – adjust as needed
-                    inputFile = @"C:\Temp\Sample.xlsx";
-                    outputFile = @"C:\Temp\Sample_Fixed.xlsx";
-                }
+                    int totalFixed = 0;
 
-                // Verify that the input file exists
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Error: Input file not found – {inputFile}");
-                    return;
-                }
+                    // Iterate through all worksheets
+                    foreach (Worksheet worksheet in workbook.Worksheets)
+                    {
+                        Cells cells = worksheet.Cells;
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFile);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                        // Determine the used range
+                        int maxRow = cells.MaxDataRow;
+                        int maxCol = cells.MaxDataColumn;
 
-                // Perform the formula fix
-                FixMissingEqualSign(inputFile, outputFile);
-                Console.WriteLine("Formula correction completed successfully.");
+                        // Scan each cell in the used range
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = cells[row, col];
+
+                                // Process only cells that contain a string value
+                                if (cell.Type == CellValueType.IsString)
+                                {
+                                    string raw = cell.StringValue?.Trim();
+
+                                    if (string.IsNullOrEmpty(raw))
+                                        continue;
+
+                                    // Skip if it already starts with '='
+                                    if (raw.StartsWith("="))
+                                        continue;
+
+                                    // Heuristic: treat as a formula if it contains '(' and ')' and has a letter before '('
+                                    int openParenIndex = raw.IndexOf('(');
+                                    int closeParenIndex = raw.IndexOf(')');
+
+                                    if (openParenIndex > 0 && closeParenIndex > openParenIndex)
+                                    {
+                                        string beforeParen = raw.Substring(0, openParenIndex);
+                                        if (ContainsLetter(beforeParen))
+                                        {
+                                            // Prefix with '=' and assign as a formula
+                                            cell.Formula = "=" + raw;
+                                            totalFixed++;
+                                            Console.WriteLine($"Fixed formula at {worksheet.Name}!{cell.Name}: \"{raw}\" -> \"={raw}\"");
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Recalculate all formulas after fixing
+                    workbook.CalculateFormula();
+
+                    // Save the workbook
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Processing complete. Fixed {totalFixed} formula(s). Workbook saved to \"{outputPath}\".");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        private static bool ContainsLetter(string text)
+        {
+            foreach (char ch in text)
+            {
+                if (char.IsLetter(ch))
+                    return true;
+            }
+            return false;
         }
     }
 }

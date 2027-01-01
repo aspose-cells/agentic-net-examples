@@ -1,56 +1,85 @@
-// Title: Disable the totals row of an Excel table with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide totals row in Excel ListObject | remove totals row from Excel table using Aspose.Cells .NET | set ShowTotals false for worksheet table in C# | how to turn off totals row display in Aspose.Cells workbook | programmatically hide Excel table totals row with Aspose.Cells API
-// Tags: Aspose.Cells ShowTotals property | C# hide Excel table totals row | disable worksheet ListObject totals row | Aspose.Cells table display settings | Excel table totals row removal .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // Required for ListObject, TotalsRowFunction, etc.
 
-// The example loads a workbook, checks the first worksheet for a ListObject, sets its ShowTotals property to false to hide the totals row, and saves the result, demonstrating how to disable the totals row display in an Excel table using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsTableTotalsRowDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks.
+            string inputPath = "SampleData.xlsx";
+            string outputPath = "SampleData_NoTotals.xlsx";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load existing workbook if it exists; otherwise create a new one with sample data.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Populate sample data (A1:C5).
+                    cells["A1"].PutValue("Product");
+                    cells["B1"].PutValue("Category");
+                    cells["C1"].PutValue("Sales");
+
+                    cells["A2"].PutValue("Apple");
+                    cells["B2"].PutValue("Fruit");
+                    cells["C2"].PutValue(120);
+
+                    cells["A3"].PutValue("Banana");
+                    cells["B3"].PutValue("Fruit");
+                    cells["C3"].PutValue(80);
+
+                    cells["A4"].PutValue("Carrot");
+                    cells["B4"].PutValue("Vegetable");
+                    cells["C4"].PutValue(50);
+
+                    cells["A5"].PutValue("Broccoli");
+                    cells["B5"].PutValue("Vegetable");
+                    cells["C5"].PutValue(70);
+
+                    // Add a table (ListObject) covering the data range and enable the totals row.
+                    // The Add method requires a table name, source range, and a flag indicating whether the range has headers.
+                    int tableIndex = sheet.ListObjects.Add("Table1", "A1:C5", true);
+                    ListObject table = sheet.ListObjects[tableIndex];
+                    table.ShowTotals = true; // Ensure the totals row exists initially.
+
+                    // Optionally set a totals calculation for the Sales column.
+                    // This line is omitted because older Aspose.Cells versions may not expose TotalsRowFunction.
+                }
+
+                // Locate the first table (ListObject) in the first worksheet.
+                Worksheet ws = workbook.Worksheets[0];
+                if (ws.ListObjects.Count == 0)
+                {
+                    Console.WriteLine("No tables found in the worksheet. Exiting.");
+                    return;
+                }
+
+                ListObject firstTable = ws.ListObjects[0];
+
+                // Hide the totals row.
+                firstTable.ShowTotals = false;
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully without totals row: {outputPath}");
             }
-
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // If the worksheet contains at least one table (ListObject)
-            if (worksheet.ListObjects.Count > 0)
+            catch (Exception ex)
             {
-                ListObject table = worksheet.ListObjects[0];
-
-                // Disable the display of the totals row
-                table.ShowTotals = false;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-            else
-            {
-                Console.WriteLine("No tables found in the worksheet.");
-            }
-
-            // Save the modified workbook to the output file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

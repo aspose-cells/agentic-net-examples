@@ -1,54 +1,89 @@
-// Title: Add a PNG image as a worksheet background in Aspose.Cells for .NET (C#)
-// Common Searches: how to set a worksheet background image using Aspose.Cells C# | Aspose.Cells add picture to entire sheet programmatically | C# insert branding logo as Excel worksheet background with Aspose | using Aspose.Cells picture covering sheet as background example | load external PNG as background for Excel worksheet in .NET
-// Tags: worksheet.Pictures.Add background image | Aspose.Cells set worksheet background PNG | add sheet‑wide picture Aspose.Cells C# | brand Excel workbook with image using Aspose | load external image as worksheet background .NET
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies a PNG file, creates a new Workbook, accesses the first Worksheet, inserts the image at cell A1 with Worksheet.Pictures.Add to act as a sheet‑wide background, and saves the workbook as BrandedWorkbook.xlsx.
-class Program
+namespace WorksheetBackgroundDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Sets the background picture of the first worksheet in a workbook.
+        /// Usage:
+        ///   WorksheetBackgroundDemo.exe [workbookPath] [imagePath] [outputPath]
+        /// If workbookPath does not exist, a new workbook will be created.
+        /// If outputPath is omitted, the original workbookPath will be overwritten.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Path to the image that will be used as the worksheet background
-            string imagePath = @"C:\Images\brand.png";
-
-            // Verify that the image file exists before attempting to load it
-            if (!File.Exists(imagePath))
+            try
             {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
+                // Validate arguments
+                if (args.Length < 2)
+                {
+                    Console.WriteLine("Insufficient arguments.");
+                    Console.WriteLine("Usage: WorksheetBackgroundDemo.exe <workbookPath> <imagePath> [outputPath]");
+                    return;
+                }
+
+                string workbookPath = args[0];
+                string imagePath = args[1];
+                string outputPath = args.Length >= 3 ? args[2] : workbookPath;
+
+                // Verify image file exists
+                if (!File.Exists(imagePath))
+                {
+                    Console.WriteLine($"Image file not found: {imagePath}");
+                    return;
+                }
+
+                // Load or create workbook
+                Workbook workbook;
+                if (File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Loading existing workbook: {workbookPath}");
+                    workbook = new Workbook(workbookPath);
+                }
+                else
+                {
+                    Console.WriteLine("Workbook not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                }
+
+                // Access the first worksheet (or create one if none)
+                Worksheet worksheet;
+                if (workbook.Worksheets.Count > 0)
+                {
+                    worksheet = workbook.Worksheets[0];
+                }
+                else
+                {
+                    int newIndex = workbook.Worksheets.Add();
+                    worksheet = workbook.Worksheets[newIndex];
+                }
+
+                // Add the picture to cover the whole sheet (acts as a background)
+                // The picture is placed at the top-left cell (0,0) and spans a large range.
+                // Adjust the range as needed for your specific sheet size.
+                worksheet.Pictures.Add(0, 0, 0, 0, imagePath);
+                Console.WriteLine($"Background picture added from: {imagePath}");
+
+                // Ensure the output directory exists (if any)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with background picture to: {outputPath}");
             }
-
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Add the image as a picture covering the sheet (acts as a background)
-            // Position at cell A1 (row 0, column 0)
-            worksheet.Pictures.Add(0, 0, imagePath);
-
-            // Save the workbook with the applied picture
-            string outputPath = "BrandedWorkbook.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while setting the worksheet background picture:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

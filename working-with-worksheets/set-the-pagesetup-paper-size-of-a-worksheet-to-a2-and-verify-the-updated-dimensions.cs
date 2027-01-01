@@ -1,58 +1,58 @@
-// Title: How to set a worksheet’s page‑setup paper size to A2 and confirm it using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet page setup to A2 paper size | assign A2 paper size with numeric enum value in Aspose.Cells | verify worksheet page setup paper size after setting it in .NET | save workbook after changing page setup paper size with Aspose.Cells | create in‑memory workbook and apply A2 paper size using Aspose.Cells C#
-// Tags: worksheet page setup paper size Aspose.Cells | cast numeric value to PaperSizeType C# | validate page setup property after assignment Aspose.Cells | persist page setup changes by saving workbook Aspose.Cells | in‑memory workbook creation Aspose.Cells C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates an in‑memory workbook, accesses the first worksheet, casts the numeric value 2 to PaperSizeType to represent A2, assigns it to the worksheet's PageSetup.PaperSize, checks that the assignment succeeded, saves the workbook as "PageSetup_A2.xlsx" to persist the setting, and outputs status messages while handling any exceptions.
-class Program
+namespace PageSetupPaperSizeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (in‑memory)
-            Workbook workbook = new Workbook();
+            // Path where the workbook will be saved
+            const string outputPath = "Worksheet_A2_PaperSize.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // PaperSizeType does not expose A2 in some older versions.
-            // Use the numeric value (2) that corresponds to A2.
-            const int a2NumericValue = 2;
-            PaperSizeType a2Size = (PaperSizeType)a2NumericValue;
-
-            // Set the page‑setup paper size to A2
-            sheet.PageSetup.PaperSize = a2Size;
-
-            // Verify that the paper size was updated
-            if (sheet.PageSetup.PaperSize == a2Size)
+            try
             {
-                Console.WriteLine("Paper size successfully set to A2.");
+                // 1. Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook();
+
+                // 2. Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "A2Demo";
+
+                // 3. Set the page‑setup paper size to A2
+                //    PaperSizeType enumeration contains predefined sizes.
+                worksheet.PageSetup.PaperSize = PaperSizeType.PaperA2;
+
+                // 4. Verify that the paper size was set correctly
+                PaperSizeType setSize = worksheet.PageSetup.PaperSize;
+                Console.WriteLine($"Paper size set on worksheet \"{worksheet.Name}\": {setSize}");
+
+                // Optional: Show the physical dimensions of A2 (in millimeters)
+                // A2 = 420 mm × 594 mm
+                if (setSize == PaperSizeType.PaperA2)
+                {
+                    const double widthMm = 420.0;
+                    const double heightMm = 594.0;
+                    Console.WriteLine($"Expected dimensions for A2: {widthMm} mm × {heightMm} mm");
+                }
+                else
+                {
+                    Console.WriteLine("The paper size is not A2; verification failed.");
+                }
+
+                // 5. Add a few sample cells so the file is not empty
+                worksheet.Cells["A1"].PutValue("Demo of setting PaperSize to A2");
+                worksheet.Cells["A2"].PutValue(DateTime.Now);
+
+                // 6. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Failed to set paper size to A2.");
+                Console.WriteLine("An error occurred while setting the page‑setup paper size:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Optional: save the workbook to verify the setting persists
-            string outputPath = "PageSetup_A2.xlsx";
-
-            // Ensure the directory exists before saving
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,84 +1,75 @@
-// Title: How to map business status strings to theme accent fill colors for Excel cells using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set cell background color based on status value | apply theme accent colors to Excel cells with Aspose.Cells .NET | map status text to solid fill color in a worksheet using Aspose.Cells | conditional cell styling by status string in Aspose.Cells for .NET | save Excel file with status‑based cell colors using Aspose.Cells C#
-// Tags: status string to theme accent color Aspose.Cells | apply solid fill background to worksheet cell C# | custom color mapping for Excel cell styling .NET | set cell style foreground and background Aspose.Cells | write status text and color cell Aspose.Cells C# | save workbook with colored status cells .NET
+// Title: Assign Excel cell background colors from business status using Aspose.Cells ThemeColor in C#
+// Common Searches: Aspose.Cells C# set cell background theme color based on string value | How to apply theme accent fill to Excel cells according to status in C# | C# map business status to ThemeColor for cell styling with Aspose.Cells | Using ThemeColor constructor to color Excel rows by status in Aspose.Cells | Create conditional theme color fill without Excel conditional formatting using Aspose.Cells
+// Tags: Aspose.Cells theme accent fill C# | map status to ThemeColor Aspose.Cells | cell background theme color based on value | ThemeColor constructor usage Aspose.Cells | Excel workbook styling by business status
 
 using System;
-using System.Drawing;
+using System.Collections.Generic;
 using Aspose.Cells;
+using System.Drawing;
 
-// This example defines a GetColorForStatus method that converts business status strings (Open, Closed, Pending, In Progress, Canceled) into specific theme accent ARGB colors, and an ApplyStatusFill method that writes the status into a cell, applies a solid background fill with the mapped color and white font using Aspose.Cells style objects. The Main routine demonstrates creating a workbook, applying the status‑based fills to several cells, and saving the result as an Excel file.
-public class StatusColorMapper
+namespace BusinessStatusColorMapping
 {
-    // Maps a business status string to a specific solid fill color.
-    private static Color? GetColorForStatus(string status)
+    // The example defines a GetThemeColor method that maps business status strings (Open, Closed, Pending, Cancelled) to specific ThemeColor objects using theme accent types. It creates a workbook, writes sample statuses into column A, then iterates through the cells, builds a solid fill style, sets the ForegroundThemeColor via GetThemeColor, applies the style to each cell, and saves the file as BusinessStatusThemeColors.xlsx.
+    class Program
     {
-        if (string.IsNullOrWhiteSpace(status))
-            return null;
-
-        switch (status.Trim().ToLower())
+        /// <param name="status">The business status value (e.g., "Open", "Closed", "Pending").</param>
+        /// <returns>A ThemeColor representing the accent color for the given status.</returns>
+        private static ThemeColor GetThemeColor(string status)
         {
-            case "open":
-                return Color.FromArgb(0, 112, 192);   // Blue (Accent 1)
-            case "closed":
-                return Color.FromArgb(255, 0, 0);     // Red (Accent 2)
-            case "pending":
-                return Color.FromArgb(255, 192, 0);   // Orange (Accent 3)
-            case "in progress":
-                return Color.FromArgb(0, 176, 80);    // Green (Accent 4)
-            case "canceled":
-                return Color.FromArgb(112, 48, 160);  // Purple (Accent 5)
-            default:
-                return null;                         // No specific mapping
+            // Define the mapping between status values and theme accent colors.
+            // ThemeColor constructor: new ThemeColor(ThemeColorType type, double tint)
+            // Tint range: -1.0 (darkest) to 1.0 (lightest). 0.0 is the base accent color.
+            var map = new Dictionary<string, ThemeColor>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Open",    new ThemeColor(ThemeColorType.Accent1, 0.0) },   // Base Accent1
+                { "Closed",  new ThemeColor(ThemeColorType.Accent2, 0.0) },   // Base Accent2
+                { "Pending", new ThemeColor(ThemeColorType.Accent3, 0.0) },   // Base Accent3
+                { "Cancelled", new ThemeColor(ThemeColorType.Accent4, 0.0) } // Base Accent4
+            };
+
+            // Return the mapped ThemeColor or a default (Accent5) if the status is unknown.
+            if (map.TryGetValue(status, out ThemeColor themeColor))
+                return themeColor;
+
+            return new ThemeColor(ThemeColorType.Accent5, 0.0);
         }
-    }
 
-    // Applies the mapped solid fill color to the specified cell.
-    public static void ApplyStatusFill(Worksheet sheet, string cellName, string status)
-    {
-        // Write the status text into the cell.
-        var cell = sheet.Cells[cellName];
-        cell.PutValue(status);
-
-        // Retrieve the color for the given status.
-        var fillColor = GetColorForStatus(status);
-        if (!fillColor.HasValue)
-            return; // No color mapping; leave default formatting.
-
-        // Configure the cell style with a solid background using the mapped color.
-        var style = cell.GetStyle();
-        style.Pattern = BackgroundType.Solid;
-        style.ForegroundColor = fillColor.Value;
-
-        // Optional: set font color for better contrast.
-        style.Font.Color = Color.White;
-
-        // Apply the style back to the cell.
-        cell.SetStyle(style);
-    }
-
-    // Example entry point demonstrating usage.
-    public static void Main()
-    {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Apply status-based fill colors to a range of cells.
-            ApplyStatusFill(sheet, "A1", "Open");
-            ApplyStatusFill(sheet, "A2", "Closed");
-            ApplyStatusFill(sheet, "A3", "Pending");
-            ApplyStatusFill(sheet, "A4", "In Progress");
-            ApplyStatusFill(sheet, "A5", "Canceled");
-            ApplyStatusFill(sheet, "A6", "Other"); // No mapping; default style.
+            // Sample data: business statuses in column A.
+            string[] statuses = { "Open", "Closed", "Pending", "Cancelled", "Unknown" };
+            for (int i = 0; i < statuses.Length; i++)
+            {
+                cells[i, 0].PutValue(statuses[i]); // Column A
+            }
 
-            // Save the workbook.
-            workbook.Save("StatusColors.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Apply theme accent fill based on status.
+            for (int i = 0; i < statuses.Length; i++)
+            {
+                string status = cells[i, 0].StringValue;
+
+                // Create a new style for the cell.
+                Style style = workbook.CreateStyle();
+
+                // Use solid fill pattern.
+                style.Pattern = BackgroundType.Solid;
+
+                // Set the foreground theme color according to the status.
+                style.ForegroundThemeColor = GetThemeColor(status);
+
+                // Apply the style to the same cell (or another cell if desired).
+                cells[i, 0].SetStyle(style);
+            }
+
+            // Save the workbook to demonstrate the result.
+            string outputPath = "BusinessStatusThemeColors.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

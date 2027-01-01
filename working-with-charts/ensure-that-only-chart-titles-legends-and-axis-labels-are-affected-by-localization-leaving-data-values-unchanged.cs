@@ -1,83 +1,74 @@
-// Title: How to localize Excel chart titles, legends, and axis labels with Aspose.Cells for .NET while preserving data values
-// Common Searches: C# Aspose.Cells translate chart titles without changing series data | example code to localize Excel chart legends using Aspose.Cells .NET | preserve chart series values while changing axis titles in Aspose.Cells | apply custom localization to chart axis labels in an existing workbook with Aspose.Cells | localize Excel chart titles and legends programmatically in .NET
-// Tags: chart title localization Aspose.Cells | legend text localization Aspose.Cells | axis title localization Aspose.Cells | preserve chart series values Aspose.Cells | Excel chart localization C#
+// Title: How to localize only chart titles, axis titles, and legend text in Aspose.Cells for .NET while preserving worksheet data
+// Common Searches: Aspose.Cells C# localize chart title and axis labels without changing worksheet data | SettableChartGlobalizationSettings example for translating chart legend in .NET | Change chart language in an Excel file using Aspose.Cells while keeping numeric values intact | C# code to apply Spanish labels to Excel chart elements with Aspose.Cells | How to keep data values unchanged when localizing Excel chart text with Aspose.Cells
+// Tags: Aspose.Cells chart title translation C# | SettableChartGlobalizationSettings axis title localization | Excel chart legend text localization Aspose.Cells | preserve numeric data during chart localization .NET | localize chart elements without modifying cell values
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample loads an existing Excel workbook, iterates through each worksheet and its charts, and applies a placeholder localization routine to the chart title, legend text, and the primary category and value axis titles, while deliberately leaving the chart series data untouched, then saves the updated file.
-class ChartLocalization
+namespace ChartLocalizationDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells with month and sales data, adds a column chart, and uses SettableChartGlobalizationSettings to assign Spanish strings to the chart title, axis titles, and the series name shown in the legend. Only the chart's textual elements are localized; the underlying numeric data remains unchanged. The workbook is saved as LocalizedChart.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data (these values will NOT be localized)
+            cells["A1"].PutValue("Month");
+            cells["B1"].PutValue("Sales");
+            cells["A2"].PutValue("Jan");
+            cells["A3"].PutValue("Feb");
+            cells["A4"].PutValue("Mar");
+            cells["B2"].PutValue(1200);
+            cells["B3"].PutValue(1500);
+            cells["B4"].PutValue(1800);
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Add a column chart that uses the data above
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+            // -----------------------------------------------------------------
+            // Localization: only affect chart title, axis titles, and legend
+            // -----------------------------------------------------------------
+            // Create a SettableChartGlobalizationSettings instance and define
+            // the localized strings you want to appear on the chart.
+            SettableChartGlobalizationSettings localization = new SettableChartGlobalizationSettings();
+
+            // Example: Spanish localization
+            localization.SetChartTitleName("Ventas Mensuales");      // Chart title
+            localization.SetAxisTitleName("Valor de Ventas");       // Axis titles
+            localization.SetLegendIncreaseName("Incremento");       // Legend entry (series name)
+            localization.SetLegendDecreaseName("Decremento");       // Not used in this demo
+            localization.SetLegendTotalName("Total");               // Not used in this demo
+            localization.SetOtherName("Otro");                      // Not used in this demo
+
+            // Apply the localized strings to the chart elements
+            chart.Title.Text = localization.GetChartTitleName();
+
+            // Axis titles (both value and category axes)
+            chart.ValueAxis.Title.Text = localization.GetAxisTitleName();
+            chart.CategoryAxis.Title.Text = localization.GetAxisTitleName();
+
+            // Legend: the legend displays the series name. Set it to a localized value.
+            if (chart.NSeries.Count > 0)
             {
-                // Iterate through all charts in the worksheet
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Localize chart title
-                    if (chart.Title != null && !string.IsNullOrEmpty(chart.Title.Text))
-                    {
-                        chart.Title.Text = Localize(chart.Title.Text);
-                    }
-
-                    // Localize legend text if a custom text is set
-                    if (chart.Legend != null && !string.IsNullOrEmpty(chart.Legend.Text))
-                    {
-                        chart.Legend.Text = Localize(chart.Legend.Text);
-                    }
-
-                    // Localize primary category axis title
-                    Axis categoryAxis = chart.CategoryAxis;
-                    if (categoryAxis != null && categoryAxis.Title != null && !string.IsNullOrEmpty(categoryAxis.Title.Text))
-                    {
-                        categoryAxis.Title.Text = Localize(categoryAxis.Title.Text);
-                    }
-
-                    // Localize primary value axis title
-                    Axis valueAxis = chart.ValueAxis;
-                    if (valueAxis != null && valueAxis.Title != null && !string.IsNullOrEmpty(valueAxis.Title.Text))
-                    {
-                        valueAxis.Title.Text = Localize(valueAxis.Title.Text);
-                    }
-
-                    // NOTE: Secondary axes are not available in the current Aspose.Cells version.
-                    // Chart series values are left unchanged.
-                }
+                chart.NSeries[0].Name = localization.GetLegendIncreaseName();
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // -----------------------------------------------------------------
+            // Save the workbook – data values remain unchanged, only the
+            // chart's textual elements are localized.
+            // -----------------------------------------------------------------
+            string outputPath = "LocalizedChart.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Placeholder localization method – replace with real translation logic.
-    static string Localize(string original)
-    {
-        // Example: prepend a marker to indicate localization.
-        return "[LOC]" + original;
     }
 }

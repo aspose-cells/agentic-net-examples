@@ -1,57 +1,97 @@
-// Title: Embedding a video file as an attachment in a PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add MP4 video as PDF attachment | how to create a hyperlink to a video attachment in a PDF using Aspose.Cells | Aspose.Cells PDFSaveOptions embed media file limitation | reference an attached video file from a cell hyperlink in a generated PDF | why Aspose.Cells does not embed video files when saving to PDF
-// Tags: Aspose.Cells PDF attachment video | C# PDF attachment URI scheme Aspose.Cells | hyperlink to embedded media in PDF workbook | Aspose.Cells PDFSaveOptions attachment support | embedding media files in PDF using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The sample creates a new Workbook, writes link text in cell A1, adds a hyperlink using the `attachment://sample_video.mp4` URI scheme, and saves the workbook as a PDF with `PdfSaveOptions`. Aspose.Cells for .NET does not currently embed the video file as an attachment in the generated PDF, so the hyperlink references a non‑existent attachment.
-class EmbedVideoInPdf
+namespace EmbedVideoInPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths – adjust as needed
-            string videoPath = @"C:\Path\To\Your\sample_video.mp4";
-            string outputPath = @"C:\Path\To\Output\WorkbookWithVideo.pdf";
+            // Paths to the required files (place them in the same folder as the executable or provide full paths)
+            const string videoFilePath = "sample_video.mp4";
+            const string iconImagePath = "video_icon.png";
+            const string outputPdfPath = "WorkbookWithVideo.pdf";
 
-            // Verify the video file exists
-            if (!File.Exists(videoPath))
+            // Verify that the video file exists
+            if (!File.Exists(videoFilePath))
             {
-                Console.WriteLine($"Video file not found: {videoPath}");
+                Console.WriteLine($"Error: Video file \"{videoFilePath}\" not found.");
                 return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Verify that the icon image exists
+            if (!File.Exists(iconImagePath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: Icon image file \"{iconImagePath}\" not found.");
+                return;
             }
 
-            // Create a new workbook and access the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load video and icon bytes
+                byte[] videoBytes = File.ReadAllBytes(videoFilePath);
+                byte[] iconBytes = File.ReadAllBytes(iconImagePath);
 
-            // Write link text
-            sheet.Cells["A1"].PutValue("Click here to open the video attachment");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a hyperlink that points to the attachment using the PDF attachment URI scheme
-            sheet.Hyperlinks.Add(0, 0, 0, 0, "attachment://sample_video.mp4");
+                // Add a descriptive text cell
+                sheet.Cells["A1"].PutValue("Embedded Video Example");
+                sheet.Cells["A2"].PutValue("Click the video icon below to open the attached video.");
 
-            // Prepare PDF save options (no attachment support in Aspose.Cells PDF conversion)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Add the OLE object (video) to the worksheet.
+                // The Add method requires the position (row, column) and size (height, width) in pixels,
+                // plus the image data that will be shown as the icon.
+                int oleIndex = sheet.OleObjects.Add(
+                    topRow: 4,          // Row index (0‑based)
+                    leftColumn: 1,      // Column index (0‑based)
+                    height: 100,        // Height in pixels
+                    width: 100,         // Width in pixels
+                    imageData: iconBytes);
 
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
+                // Retrieve the newly added OleObject
+                OleObject oleObject = sheet.OleObjects[oleIndex];
 
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Embed the video data into the OLE object.
+                // Using the overload with six parameters to control icon update.
+                oleObject.SetEmbeddedObject(
+                    linkToFile: false,
+                    objectData: videoBytes,
+                    sourceFileName: Path.GetFileName(videoFilePath),
+                    displayAsIcon: true,
+                    label: "Sample Video",
+                    updateIcon: false);
+
+                // Optional OLE object properties to improve user experience
+                oleObject.DisplayAsIcon = true;
+                oleObject.Label = "Sample Video";
+                oleObject.ProgID = "MediaPlayer.Media.1"; // ProgID for Windows Media Player
+                oleObject.AutoLoad = true;
+                oleObject.AutoUpdate = false;
+                oleObject.ImageData = iconBytes;
+
+                // Save the workbook as a PDF. The embedded OLE object becomes an attachment in the PDF.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: set PDF/A compliance (optional)
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to \"{outputPdfPath}\".");
+                Console.WriteLine("The video file is embedded as an attachment and referenced by the icon in the document.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,66 +1,79 @@
-// Title: Load an Excel workbook from a MemoryStream, modify a cell formula, and recalculate all formulas with custom CalculationOptions using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook from MemoryStream and recalculate formulas with options | How to change a cell formula and run CalculateFormula with custom CalculationOptions in .NET | Update Excel formula programmatically and ignore errors during calculation using Aspose.Cells | Recalculate dependent formulas recursively after modifying a workbook in C# | Save modified workbook to a new file after applying CalculationOptions with Aspose.Cells
-// Tags: memory stream workbook loading Aspose.Cells | modify cell formula C# Aspose.Cells | custom calculationoptions for formula evaluation | recursive formula recalculation Aspose.Cells | ignore errors during Excel calculation Aspose.Cells | save workbook to file after calculation Aspose.Cells
+// Title: Loading an Excel workbook from a MemoryStream, updating a cell formula, and performing a full recalculation with CalculationOptions in Aspose.Cells for .NET (C#)
+// Common Searches: asp.net load excel from memory stream using Aspose.Cells C# | programmatically change a cell formula with Aspose.Cells | recalculate worksheet formulas with custom options Aspose.Cells C# | use CalculationOptions recursive true in Aspose.Cells | force full worksheet recalculation Aspose.Cells C#
+// Tags: memory stream workbook loading Aspose.Cells | update cell formula Aspose.Cells C# | Worksheet.CalculateFormula with CalculationOptions | recursive formula evaluation Aspose.Cells | force full recalculation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example reads an existing XLSX file into a byte array, loads it into an Aspose.Cells Workbook via a MemoryStream, changes the formula in cell A1 to "=SUM(B1:B10)", sets CalculationOptions to ignore errors and recalculate dependent formulas recursively, invokes Workbook.CalculateFormula with those options, and finally saves the updated workbook to a new file using another MemoryStream, with basic file‑existence checks and exception handling.
+// The example creates a workbook in memory, saves it to a MemoryStream, reloads it, replaces the SUM formula in cell B1 with AVERAGE, configures CalculationOptions (Recursive=true, IgnoreError=false), and calls Worksheet.CalculateFormula with those options and a full‑recalculation flag, then outputs the updated value.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Read the workbook bytes.
-            byte[] workbookData = File.ReadAllBytes(inputPath);
+            // ------------------------------------------------------------
+            // 1. Create a sample workbook in memory.
+            // ------------------------------------------------------------
+            Workbook sourceWorkbook = new Workbook();
+            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+            sourceSheet.Name = "Sample";
 
-            // Load the workbook from a memory stream.
-            using (MemoryStream inputStream = new MemoryStream(workbookData))
+            // Populate some numeric data.
+            sourceSheet.Cells["A1"].PutValue(10);
+            sourceSheet.Cells["A2"].PutValue(20);
+            sourceSheet.Cells["A3"].PutValue(30);
+
+            // Initial formula – sum of the three numbers.
+            sourceSheet.Cells["B1"].Formula = "=SUM(A1:A3)";
+
+            // ------------------------------------------------------------
+            // 2. Save the workbook to a MemoryStream.
+            // ------------------------------------------------------------
+            using (MemoryStream memory = new MemoryStream())
             {
-                Workbook workbook = new Workbook(inputStream);
+                sourceWorkbook.Save(memory, SaveFormat.Xlsx);
+                memory.Position = 0; // rewind for reading
 
-                // Change the formula of cell A1 in the first worksheet.
+                // ------------------------------------------------------------
+                // 3. Load a new workbook from the MemoryStream.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(memory);
+
+                // ------------------------------------------------------------
+                // 4. Change the formula in cell B1.
+                // ------------------------------------------------------------
                 Worksheet sheet = workbook.Worksheets[0];
-                Cell targetCell = sheet.Cells["A1"];
-                targetCell.Formula = "=SUM(B1:B10)";
+                sheet.Cells["B1"].Formula = "=AVERAGE(A1:A3)";
 
-                // Set calculation options.
-                CalculationOptions calcOptions = new CalculationOptions
+                // ------------------------------------------------------------
+                // 5. Prepare calculation options.
+                // ------------------------------------------------------------
+                CalculationOptions options = new CalculationOptions
                 {
-                    // Example options – adjust as needed.
-                    IgnoreError = true,   // Ignore errors during calculation.
-                    Recursive = true      // Recalculate dependent formulas recursively.
+                    // Calculate dependent cells in other worksheets as well.
+                    Recursive = true,
+
+                    // Do not ignore errors – we want to see any problems.
+                    IgnoreError = false
                 };
 
-                // Recalculate all formulas using the specified options.
-                workbook.CalculateFormula(calcOptions);
+                // ------------------------------------------------------------
+                // 6. Invoke Worksheet.CalculateFormula with the options.
+                // ------------------------------------------------------------
+                // The second argument (true) forces a full recalculation.
+                sheet.CalculateFormula(options, true);
 
-                // Save the modified workbook to a new memory stream and then to a file.
-                using (MemoryStream outputStream = new MemoryStream())
-                {
-                    workbook.Save(outputStream, SaveFormat.Xlsx);
-                    File.WriteAllBytes(outputPath, outputStream.ToArray());
-                }
-
-                Console.WriteLine($"Workbook processed successfully. Output saved to \"{outputPath}\".");
+                // ------------------------------------------------------------
+                // 7. Output the result.
+                // ------------------------------------------------------------
+                Console.WriteLine("After recalculation, B1 = " + sheet.Cells["B1"].StringValue);
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

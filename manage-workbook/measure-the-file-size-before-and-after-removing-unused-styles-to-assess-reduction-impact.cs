@@ -1,40 +1,75 @@
-// Title: Calculate Excel workbook size reduction after removing unused styles with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to get file size before and after RemoveUnusedStyles | measure XLSX size reduction after cleaning unused styles using Aspose.Cells | Aspose.Cells .NET compare original and optimized workbook file sizes | determine percentage of size saved by removing unused styles in Excel with C# | programmatically check Excel file size change after style cleanup Aspose.Cells
-// Tags: Aspose.Cells RemoveUnusedStyles API | measure Excel file size C# | calculate workbook size reduction | optimize XLSX size by cleaning styles | compare original and cleaned workbook sizes
+// Title: How to measure Excel workbook file size before and after removing unused styles using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells compare workbook size before and after RemoveUnusedStyles | How to get file size of an Excel workbook saved with Aspose.Cells .NET | Calculate percentage reduction of Excel file after removing unused styles in C# | Measure impact of RemoveUnusedStyles on .xlsx file size using Aspose.Cells | Save temporary copies of workbook to evaluate size change with Aspose.Cells
+// Tags: removeunusedstyles file size impact | aspocells workbook size measurement | c# save workbook as xlsx for comparison | excel style cleanup size reduction | percentage reduction calculation aspocells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an XLSX workbook, records its original byte size, calls Workbook.RemoveUnusedStyles(), saves the cleaned workbook, then measures the new file size and reports both absolute and percentage reduction.
+// The example loads an Excel workbook with Aspose.Cells, saves a copy to capture the original file size, calls RemoveUnusedStyles to delete unused styles, saves a second copy, measures both file sizes, computes the byte and percentage reduction, and outputs the results. Optional cleanup of the temporary files is also shown.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Paths to the original and the processed workbook
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        // Validate arguments
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program <input_excel_file_path>");
+            return;
+        }
 
-        // Load the workbook from the original file
-        Workbook workbook = new Workbook(inputPath);
+        string inputPath = args[0];
 
-        // Measure the original file size
-        long originalSize = new FileInfo(inputPath).Length;
-        Console.WriteLine($"Original file size: {originalSize} bytes");
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-        // Remove styles that are not used in the workbook
-        workbook.RemoveUnusedStyles();
+        // Determine temporary file names for the before/after saves
+        string beforePath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
+                                         Path.GetFileNameWithoutExtension(inputPath) + "_BeforeRemoveUnusedStyles.xlsx");
+        string afterPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
+                                        Path.GetFileNameWithoutExtension(inputPath) + "_AfterRemoveUnusedStyles.xlsx");
 
-        // Save the modified workbook to a new file
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+        try
+        {
+            // Load the workbook
+            using (Workbook wb = new Workbook(inputPath))
+            {
+                // Save the original workbook (as‑is) to capture its size
+                wb.Save(beforePath, SaveFormat.Xlsx);
+                long sizeBefore = new FileInfo(beforePath).Length;
+                Console.WriteLine($"Size before removing unused styles: {sizeBefore} bytes");
 
-        // Measure the new file size after removing unused styles
-        long newSize = new FileInfo(outputPath).Length;
-        Console.WriteLine($"New file size after removing unused styles: {newSize} bytes");
+                // Remove unused styles
+                wb.RemoveUnusedStyles();
 
-        // Calculate and display the size reduction
-        long reduction = originalSize - newSize;
-        double reductionPercent = originalSize > 0 ? (double)reduction / originalSize * 100 : 0;
-        Console.WriteLine($"Size reduction: {reduction} bytes ({reductionPercent:F2}%)");
+                // Save after removal
+                wb.Save(afterPath, SaveFormat.Xlsx);
+                long sizeAfter = new FileInfo(afterPath).Length;
+                Console.WriteLine($"Size after removing unused styles:  {sizeAfter} bytes");
+
+                // Calculate reduction
+                long reductionBytes = sizeBefore - sizeAfter;
+                double reductionPercent = sizeBefore > 0
+                    ? (double)reductionBytes / sizeBefore * 100
+                    : 0;
+
+                Console.WriteLine($"Reduction: {reductionBytes} bytes ({reductionPercent:F2}%)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
+        }
+        finally
+        {
+            // Optional cleanup of temporary files if you don't want to keep them
+            // Uncomment the following lines to delete the temporary files after execution
+            //if (File.Exists(beforePath)) File.Delete(beforePath);
+            //if (File.Exists(afterPath)) File.Delete(afterPath);
+        }
     }
 }

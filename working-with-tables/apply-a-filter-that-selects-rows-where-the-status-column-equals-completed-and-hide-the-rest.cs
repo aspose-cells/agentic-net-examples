@@ -1,30 +1,26 @@
-// Title: C# Aspose.Cells example: Apply an AutoFilter to display only rows with Status = "Completed" and hide the rest
-// Common Searches: C# Aspose.Cells filter rows where Status column equals Completed | How to hide rows that are not Completed using Aspose.Cells AutoFilter | Programmatically set an Excel AutoFilter for a specific column in .NET | Aspose.Cells custom filter on a column value in C# | Apply AutoFilter to an Excel sheet and hide non‑matching rows with Aspose.Cells
-// Tags: Aspose.Cells AutoFilter custom filter C# | filter rows by column value Excel .NET | hide non‑matching rows Aspose.Cells | status column equal Completed Excel automation | apply autofilter programmatically C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, identifies the "Status" header, defines an AutoFilter range covering the used cells, applies a custom filter that keeps only rows where the Status column equals "Completed", refreshes the filter to hide all other rows, and saves the updated workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Paths – adjust as needed
-        string inputFile = "input.xlsx";
-        string outputFile = "output.xlsx";
+        // Input and output file paths (can be passed as command‑line arguments)
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output_filtered.xlsx";
 
-        // Verify input file exists
-        if (!System.IO.File.Exists(inputFile))
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputFile}");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
         try
         {
             // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
+            Workbook workbook = new Workbook(inputPath);
             Worksheet sheet = workbook.Worksheets[0]; // work with the first worksheet
 
             // Determine the used range
@@ -32,44 +28,53 @@ class Program
             int maxRow = cells.MaxDataRow;      // zero‑based index of last row with data
             int maxCol = cells.MaxDataColumn;   // zero‑based index of last column with data
 
-            // Find the column index of the header "Status" in the first row (row 0)
+            // Find the column index of the header named "Status"
             int statusColIndex = -1;
             for (int col = 0; col <= maxCol; col++)
             {
-                string header = cells[0, col].StringValue?.Trim();
-                if (string.Equals(header, "Status", StringComparison.OrdinalIgnoreCase))
+                Cell headerCell = cells[0, col];
+                if (headerCell != null && headerCell.Type == CellValueType.IsString)
                 {
-                    statusColIndex = col;
-                    break;
+                    string header = headerCell.StringValue.Trim();
+                    if (string.Equals(header, "Status", StringComparison.OrdinalIgnoreCase))
+                    {
+                        statusColIndex = col;
+                        break;
+                    }
                 }
             }
 
             if (statusColIndex == -1)
             {
-                Console.WriteLine("Column \"Status\" not found in the first row.");
+                Console.WriteLine("Error: Could not find a column with header \"Status\".");
                 return;
             }
 
             // Define the autofilter range (including header row)
-            // Example: "A1:D10"
-            string startCell = cells[0, 0].Name; // top‑left cell of the used range
+            string startCell = cells[0, 0].Name; // top‑left cell of the data block
             string endCell = cells[maxRow, maxCol].Name;
             sheet.AutoFilter.Range = $"{startCell}:{endCell}";
 
-            // Apply filter: keep rows where Status = "Completed"
-            // FilterOperatorType.Equal is used for exact match
-            sheet.AutoFilter.Custom(statusColIndex, FilterOperatorType.Equal, "Completed");
+            // Apply a simple filter: keep rows where Status = "Completed"
+            sheet.AutoFilter.Filter(statusColIndex, "Completed");
 
-            // Refresh the filter to hide non‑matching rows
+            // Refresh the filter to make the changes effective
             sheet.AutoFilter.Refresh();
 
-            // Save the result
-            workbook.Save(outputFile);
-            Console.WriteLine($"Filter applied successfully. Result saved to {outputFile}");
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Filter applied successfully. Result saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

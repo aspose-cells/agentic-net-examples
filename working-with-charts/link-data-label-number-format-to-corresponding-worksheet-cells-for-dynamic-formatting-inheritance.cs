@@ -1,120 +1,93 @@
-// Title: C# Aspose.Cells example: link chart data label number format to source cells for dynamic inheritance
-// Common Searches: c# aspose.cells link chart data label format to source cell style | how to make Excel chart data labels inherit number format from cells using Aspose.Cells | Aspose.Cells DataLabels NumberFormatLinked property example in C# | update cell number format and automatically refresh chart data labels with Aspose.Cells | dynamic chart label formatting based on cell style Aspose.Cells .NET
-// Tags: Aspose.Cells chart label format inheritance | NumberFormatLinked API C# | custom number format for Excel cells Aspose.Cells | auto update chart labels after cell style modification | column chart with linked label formatting using Aspose.Cells | dynamic cell style propagation to chart data labels
+// Title: C# example: dynamically link chart data label number format to a worksheet cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set chart data label number format from a cell | Update Excel chart label format dynamically without recreating the chart in .NET | Link custom number format in a worksheet cell to chart data labels using Aspose.Cells | How to inherit number format changes from a source cell for Excel chart labels in C# | Aspose.Cells chart data labels custom format based on cell style
+// Tags: Aspose.Cells chart data label number format linking | dynamic chart label formatting from worksheet cell | C# Aspose.Cells custom number format for chart labels | Excel chart data labels inheritance using cell style | Aspose.Cells column chart with linked number format
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsDataLabelNumberFormatLink
+namespace AsposeCellsDynamicDataLabelNumberFormat
 {
-    // The sample creates a workbook with sales data, applies a custom number format to the value cells, builds a column chart, enables data labels, and sets DataLabels.NumberFormatLinked to true so the labels inherit the cells' formatting. After saving, the cell format is changed, the workbook is recalculated and saved again, demonstrating that the chart data labels automatically reflect the updated number format. A verification step reads back the file to confirm the linked formatting behavior.
+    // The sample creates a workbook, populates sample data, defines a custom number format in cell D1, adds a column chart with data labels, assigns the data label NumberFormat property to the format retrieved from D1, saves the file, then changes the format in D1 to a percentage, reapplies the updated format to the chart's data labels, and saves again, demonstrating how to link and dynamically inherit number formats for chart data labels without recreating the chart.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPath = "DynamicDataLabelNumberFormat.xlsx";
+
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data.
-                // -----------------------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
 
-                // Header
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
-
-                // Data rows
+                // 2. Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
                 sheet.Cells["A2"].PutValue("Jan");
                 sheet.Cells["A3"].PutValue("Feb");
                 sheet.Cells["A4"].PutValue("Mar");
-
+                sheet.Cells["A5"].PutValue("Apr");
                 sheet.Cells["B2"].PutValue(1234.56);
-                sheet.Cells["B3"].PutValue(7890.12);
+                sheet.Cells["B3"].PutValue(2345.67);
                 sheet.Cells["B4"].PutValue(3456.78);
+                sheet.Cells["B5"].PutValue(4567.89);
 
-                // -----------------------------------------------------------------
-                // 2. Apply an initial number format to the source cells (B2:B4).
-                // -----------------------------------------------------------------
-                Style sourceStyle = workbook.CreateStyle();
-                sourceStyle.Custom = "#,##0.00"; // two decimal places
+                // 3. Define a cell that holds the desired number format (source cell)
+                const string formatSourceCellName = "D1";
+                sheet.Cells[formatSourceCellName].PutValue(0); // value is irrelevant
+                Style formatSourceStyle = workbook.CreateStyle();
+                // Example custom format: currency with two decimals
+                formatSourceStyle.Custom = "\"$\"#,##0.00;[Red]\"$\"-#,##0.00";
+                sheet.Cells[formatSourceCellName].SetStyle(formatSourceStyle);
 
-                StyleFlag flag = new StyleFlag();
-                flag.NumberFormat = true; // only change number format
-
-                // Apply the style to the range B2:B4
-                Aspose.Cells.Range sourceRange = sheet.Cells.CreateRange("B2:B4");
-                sourceRange.ApplyStyle(sourceStyle, flag);
-
-                // -----------------------------------------------------------------
-                // 3. Create a column chart that uses the data.
-                // -----------------------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 25, 15);
+                // 4. Create a column chart using the data
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
                 chart.Title.Text = "Monthly Sales";
 
-                // Set the series data and category (X‑axis) data.
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                // Set the data range for the series (values) and categories
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // -----------------------------------------------------------------
-                // 4. Enable data labels and link their number format to the source cells.
-                // -----------------------------------------------------------------
+                // 5. Enable data labels to show the value of each point
                 Series series = chart.NSeries[0];
-                // DataLabels are automatically created when accessed.
-                DataLabels dataLabels = series.DataLabels;
-                dataLabels.ShowValue = true;               // show the numeric value
-                dataLabels.NumberFormatLinked = true;      // link number format to source cells
+                series.DataLabels.ShowValue = true; // corrected property
 
-                // -----------------------------------------------------------------
-                // 5. Save the workbook – data labels should reflect the initial format.
-                // -----------------------------------------------------------------
-                string initialPath = "ChartDataLabelLinked_initial.xlsx";
-                workbook.Save(initialPath);
-                Console.WriteLine($"Workbook saved with initial number format: {initialPath}");
-
-                // -----------------------------------------------------------------
-                // 6. Change the number format of the source cells (B2:B4) to a different pattern.
-                // -----------------------------------------------------------------
-                Style updatedStyle = workbook.CreateStyle();
-                updatedStyle.Custom = "#,##0.0000"; // four decimal places
-
-                // Re‑apply the new style to the same range.
-                sourceRange.ApplyStyle(updatedStyle, flag);
-
-                // -----------------------------------------------------------------
-                // 7. Re‑calculate (not strictly required for static values) and save again.
-                // -----------------------------------------------------------------
-                workbook.CalculateFormula(); // ensures any formulas are up‑to‑date
-                string updatedPath = "ChartDataLabelLinked_updated.xlsx";
-                workbook.Save(updatedPath);
-                Console.WriteLine($"Workbook saved after updating number format: {updatedPath}");
-
-                // -----------------------------------------------------------------
-                // 8. Verify that the data label format has changed by reading back.
-                // -----------------------------------------------------------------
-                if (!File.Exists(updatedPath))
+                // 6. Link the data label number format to the format source cell
+                string linkedNumberFormat = sheet.Cells[formatSourceCellName].GetStyle().Custom;
+                if (string.IsNullOrEmpty(linkedNumberFormat))
                 {
-                    Console.WriteLine($"Error: File \"{updatedPath}\" was not found.");
-                    return;
+                    linkedNumberFormat = "0.00"; // fallback format
                 }
+                series.DataLabels.NumberFormat = linkedNumberFormat;
 
-                try
-                {
-                    Workbook verifyWb = new Workbook(updatedPath);
-                    Worksheet verifySheet = verifyWb.Worksheets[0];
-                    Chart verifyChart = verifySheet.Charts[0];
-                    string labelFormat = verifyChart.NSeries[0].DataLabels.NumberFormat;
-                    Console.WriteLine($"Data label number format after update (should be empty because it's linked): \"{labelFormat}\"");
-                    Console.WriteLine("If NumberFormatLinked is true, the label inherits the cell format dynamically.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Verification failed: {ex.Message}");
-                }
+                // 7. Save the workbook (first version)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Data labels use format: {linkedNumberFormat}");
+
+                // -----------------------------------------------------------------
+                // Demonstrate dynamic inheritance: change the format in the source cell
+                // and reapply it to the chart's data labels without recreating the chart.
+                // -----------------------------------------------------------------
+                formatSourceStyle.Custom = "0.00%";
+                sheet.Cells[formatSourceCellName].SetStyle(formatSourceStyle);
+
+                // Retrieve the new format string and reapply
+                string updatedNumberFormat = sheet.Cells[formatSourceCellName].GetStyle().Custom;
+                series.DataLabels.NumberFormat = updatedNumberFormat;
+
+                // Save the workbook again (overwrites the previous file)
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook updated. Data labels now use format: {updatedNumberFormat}");
             }
             catch (Exception ex)
             {

@@ -1,26 +1,23 @@
-// Title: Update Excel worksheet TabIds chronologically using creation‑date metadata with Aspose.Cells for .NET
-// Common Searches: how to assign worksheet TabId based on custom CreationDate property using Aspose.Cells C# | reorder Excel sheet tabs by creation date programmatically with Aspose.Cells | read worksheet custom properties to get creation timestamp in Aspose.Cells .NET | set sequential TabId values after sorting worksheets by metadata in C# | Aspose.Cells example for chronological tab ordering of worksheets
-// Tags: assign worksheet TabId by creation date Aspose.Cells | order Excel worksheets using custom property metadata | read custom property CreationDate Aspose.Cells .NET | programmatic chronological tab ordering Aspose.Cells | reassign TabId after sorting worksheets by date
-
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using Aspose.Cells;
-using Aspose.Cells.Properties; // For CustomProperty
 
-namespace UpdateWorksheetTabIdsByCreationDate
+namespace UpdateWorksheetTabIds
 {
-    // The example loads an Excel workbook, extracts each worksheet's creation date from a custom property named "CreationDate" (falling back to the workbook's built‑in CreatedTime or DateTime.MinValue), sorts the worksheets from oldest to newest, reassigns their TabId values sequentially starting at 1, and saves the updated workbook.
     class Program
     {
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        /// 1. Path to the input workbook (any format supported by Aspose.Cells)
+        /// 2. Path where the updated workbook will be saved.
+        /// </summary>
         static void Main(string[] args)
         {
             if (args.Length != 2)
             {
-                Console.WriteLine("Incorrect number of arguments.");
-                Console.WriteLine("Usage: UpdateWorksheetTabIdsByCreationDate.exe <inputWorkbookPath> <outputWorkbookPath>");
+                Console.WriteLine("Usage: UpdateWorksheetTabIds <inputWorkbookPath> <outputWorkbookPath>");
                 return;
             }
 
@@ -29,7 +26,7 @@ namespace UpdateWorksheetTabIdsByCreationDate
 
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
@@ -37,94 +34,69 @@ namespace UpdateWorksheetTabIdsByCreationDate
             {
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook: {inputPath}");
-                Console.WriteLine($"Worksheet count: {workbook.Worksheets.Count}");
+                WorksheetCollection sheets = workbook.Worksheets;
 
-                // Collect worksheets together with their creation dates
-                var sheetInfoList = new List<(Worksheet sheet, DateTime creationDate)>();
+                // List to hold worksheet together with its creation date and original index
+                var sheetInfoList = new List<(Worksheet sheet, DateTime creationDate, int originalIndex)>();
 
-                foreach (Worksheet sheet in workbook.Worksheets)
+                for (int i = 0; i < sheets.Count; i++)
                 {
-                    DateTime creationDate = GetWorksheetCreationDate(sheet);
-                    sheetInfoList.Add((sheet, creationDate));
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" - Parsed creation date: {creationDate:u}");
+                    Worksheet ws = sheets[i];
+                    DateTime creationDate = DateTime.MaxValue; // default if not found
+
+                    // Attempt to read a custom property named "CreationDate"
+                    try
+                    {
+                        var prop = ws.CustomProperties["CreationDate"];
+                        if (prop != null)
+                        {
+                            object rawValue = prop.Value ?? prop.StringValue;
+                            if (rawValue is DateTime dt)
+                            {
+                                creationDate = dt;
+                            }
+                            else if (rawValue is string s && DateTime.TryParse(s, out DateTime parsed))
+                            {
+                                creationDate = parsed;
+                            }
+                            else if (rawValue is double oa && oa > 0)
+                            {
+                                // OLE Automation date
+                                creationDate = DateTime.FromOADate(oa);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Property not present or other error – keep default MaxValue
+                    }
+
+                    sheetInfoList.Add((ws, creationDate, i));
                 }
 
-                // Order by creation date (oldest first)
-                var orderedSheets = sheetInfoList.OrderBy(info => info.creationDate).ToList();
+                // Sort by creation date (ascending). Preserve original order when dates are equal.
+                var sortedSheets = sheetInfoList
+                    .OrderBy(info => info.creationDate)
+                    .ThenBy(info => info.originalIndex)
+                    .ToList();
 
-                // Reassign TabId sequentially based on the ordered list
-                int tabId = 1;
-                foreach (var info in orderedSheets)
+                // Assign new TabId values sequentially starting from 1
+                for (int idx = 0; idx < sortedSheets.Count; idx++)
                 {
-                    info.sheet.TabId = tabId;
-                    Console.WriteLine($"Assigned TabId {tabId} to worksheet \"{info.sheet.Name}\"");
-                    tabId++;
+                    Worksheet ws = sortedSheets[idx].sheet;
+                    ws.TabId = idx + 1;
+                    Console.WriteLine($"Worksheet '{ws.Name}' assigned TabId {ws.TabId} (CreationDate: {(sortedSheets[idx].creationDate == DateTime.MaxValue ? "N/A" : sortedSheets[idx].creationDate.ToString("u"))})");
                 }
 
-                // Save the modified workbook
+                // Save the updated workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved with updated TabIds to: {outputPath}");
+                Console.WriteLine($"Workbook saved with updated TabIds to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        private static DateTime GetWorksheetCreationDate(Worksheet sheet)
-        {
-            // Attempt to read a custom property named "CreationDate"
-            try
-            {
-                CustomPropertyCollection customProps = sheet.CustomProperties;
-                CustomProperty prop = null;
-
-                // The indexer throws if the property does not exist, so we guard with a try/catch
-                try
-                {
-                    prop = customProps["CreationDate"];
-                }
-                catch
-                {
-                    // Property not present
-                }
-
-                if (prop != null && !string.IsNullOrEmpty(prop.Value))
-                {
-                    if (DateTime.TryParse(prop.Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime parsed))
-                    {
-                        return parsed;
-                    }
-                }
-            }
-            catch
-            {
-                // Swallow any exception – fallback will be used
-            }
-
-            // Fallback: use the workbook's built‑in creation time (if available)
-            try
-            {
-                Workbook wb = sheet.Workbook;
-                if (wb != null && wb.BuiltInDocumentProperties != null)
-                {
-                    // CreatedTime is a DateTime property
-                    DateTime created = wb.BuiltInDocumentProperties.CreatedTime;
-                    if (created != DateTime.MinValue)
-                    {
-                        return created;
-                    }
-                }
-            }
-            catch
-            {
-                // Ignore and fall back further
-            }
-
-            // Final fallback: treat as the earliest possible date
-            return DateTime.MinValue;
         }
     }
 }

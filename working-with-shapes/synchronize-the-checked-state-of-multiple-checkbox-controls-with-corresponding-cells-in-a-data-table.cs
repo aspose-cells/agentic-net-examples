@@ -1,72 +1,76 @@
-// Title: Sync the checked state of multiple CheckBox shapes with their linked Excel cells using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set linked cell for each CheckBox shape in a worksheet | how to update Excel cell boolean value based on CheckBox shape state with Aspose.Cells | iterate over worksheet shapes and synchronize CheckBox state in Aspose.Cells .NET | initialize empty cells to false when linking CheckBox controls in Aspose.Cells | save workbook after linking CheckBox shapes to column A cells using Aspose.Cells
-// Tags: Aspose.Cells set CheckBox linked cell | Aspose.Cells synchronize CheckBox state with cell | Aspose.Cells iterate worksheet shapes C# | Aspose.Cells initialize boolean cell from CheckBox | Aspose.Cells save workbook after shape processing
-
 using System;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsCheckBoxSync
 {
-    // The example loads an Excel workbook with Aspose.Cells, loops through all shapes on the first worksheet, identifies CheckBox shapes, assigns each CheckBox's LinkedCell to the cell in column A of its upper‑left row, ensures the linked cell holds a boolean value (initializing it to false when empty), and saves the updated workbook.
-    class Program
+    /// <summary>
+    /// Demonstrates synchronization between worksheet cells and checkbox shapes.
+    /// </summary>
+    internal static class Program
     {
-        static void Main()
+        [STAThread]
+        private static void Main()
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook and populate data.
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
+                // Header row.
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Selected");
+
+                // Add sample rows (Item 1‑5) with initial unchecked state.
+                for (int row = 1; row <= 5; row++)
                 {
-                    // Process only CheckBox shapes
-                    if (shape is CheckBox checkBox)
-                    {
-                        try
-                        {
-                            // Row index where the CheckBox is anchored (upper‑left corner)
-                            int rowIndex = shape.UpperLeftRow;
-
-                            // Address of the linked cell in column A (e.g., "A2")
-                            string linkedCellAddress = sheet.Cells[rowIndex, 0].Name;
-                            checkBox.LinkedCell = linkedCellAddress;
-
-                            // Synchronize the cell value with the CheckBox state
-                            Cell targetCell = sheet.Cells[rowIndex, 0];
-                            if (targetCell.Value == null)
-                            {
-                                // Initialize the cell with the CheckBox's default state (unchecked)
-                                targetCell.Value = false;
-                            }
-                            else
-                            {
-                                // Ensure the cell contains a boolean value
-                                bool cellValue = Convert.ToBoolean(targetCell.Value);
-                                // If needed, additional logic can be added here to reflect the cell value elsewhere
-                            }
-                        }
-                        catch (Exception exShape)
-                        {
-                            Console.WriteLine($"Error processing CheckBox at row {shape.UpperLeftRow}: {exShape.Message}");
-                        }
-                    }
+                    sheet.Cells[row, 0].PutValue($"Item {row}");
+                    sheet.Cells[row, 1].PutValue(false); // column B (index 1)
                 }
 
-                // Save the modified workbook
+                // Add a CheckBox shape for each data row (column C).
+                const int checkBoxColumn = 2; // column C (zero‑based)
+                const int checkBoxHeight = 20;
+                const int checkBoxWidth = 100;
+
+                // Keep a mapping between the shape and its linked cell for later sync.
+                var checkBoxToCellMap = new Dictionary<CheckBox, Cell>();
+
+                for (int row = 1; row <= 5; row++)
+                {
+                    // Add a checkbox shape at the desired location.
+                    int cbIndex = sheet.CheckBoxes.Add(row, checkBoxColumn, checkBoxHeight, checkBoxWidth);
+                    CheckBox cb = sheet.CheckBoxes[cbIndex];
+
+                    // Link the checkbox to the logical cell in column B of the same row.
+                    string linkedCellAddress = $"B{row + 1}";
+                    cb.LinkedCell = linkedCellAddress;
+
+                    // Initialize visual state from the cell value.
+                    bool isChecked = sheet.Cells[row, 1].BoolValue;
+                    cb.CheckedValue = isChecked ? CheckValueType.Checked : CheckValueType.UnChecked;
+
+                    // Store mapping for later synchronization (optional, shown for clarity).
+                    checkBoxToCellMap[cb] = sheet.Cells[row, 1];
+                }
+
+                // Example: change some cell values programmatically and sync checkboxes.
+                sheet.Cells["B2"].PutValue(true);   // Row 2 -> checked
+                sheet.Cells["B4"].PutValue(true);   // Row 4 -> checked
+
+                // Synchronize checkboxes with their linked cells.
+                foreach (var kvp in checkBoxToCellMap)
+                {
+                    CheckBox cb = kvp.Key;
+                    Cell linkedCell = kvp.Value;
+                    cb.CheckedValue = linkedCell.BoolValue ? CheckValueType.Checked : CheckValueType.UnChecked;
+                }
+
+                // Save the workbook.
+                string outputPath = "CheckBoxSyncDemo.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }

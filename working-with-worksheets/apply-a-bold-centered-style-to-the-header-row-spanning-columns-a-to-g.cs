@@ -1,57 +1,70 @@
-// Title: How to apply bold and centered formatting to the header row (A1:G1) using Aspose.Cells for .NET
-// Common Searches: c# aspnet apply bold font and center alignment to Excel header row using Aspose.Cells | aspocells styleflag to format range A1:G1 in a workbook | set horizontal alignment to center and make text bold in Excel with Aspose.Cells C# | apply custom style to the first row of an XLSX file using Aspose.Cells .NET API | create and apply a style object for header cells in an Aspose.Cells workbook
-// Tags: bold font style Aspose.Cells C# | horizontal center alignment Aspose.Cells | styleflag usage for range formatting Aspose.Cells | header row Excel styling Aspose.Cells | apply style to cell range Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace HeaderStyleExample
+namespace ApplyHeaderStyle
 {
-    // The example creates a new XLSX workbook, writes header text into cells A1 through G1, defines a style with a bold font and horizontal center alignment, configures a StyleFlag to apply those attributes, applies the style to the A1:G1 range, and saves the workbook as HeaderStyled.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : string.Empty;
+            string outputPath = "StyledHeader.xlsx";
+
+            Workbook workbook = null;
+            Worksheet worksheet = null;
+
             try
             {
-                // Create a new workbook (default format is XLSX)
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Optionally put some sample header text in the cells A1 to G1
-                string[] headers = { "Column A", "Column B", "Column C", "Column D", "Column E", "Column F", "Column G" };
-                for (int i = 0; i < headers.Length; i++)
+                // Load existing workbook if the file exists; otherwise create a new one
+                if (!string.IsNullOrWhiteSpace(inputPath) && File.Exists(inputPath))
                 {
-                    worksheet.Cells[0, i].PutValue(headers[i]); // Row 0 is the first row (A1, B1, ...)
+                    workbook = new Workbook(inputPath);
+                    worksheet = workbook.Worksheets[0];
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    worksheet = workbook.Worksheets[0];
+                    Console.WriteLine("Created a new workbook.");
                 }
 
-                // Create a style object
+                // ------------------------------------------------------------
+                // Create a style: bold font and centered horizontally
+                // ------------------------------------------------------------
                 Style headerStyle = workbook.CreateStyle();
-
-                // Set the font to bold
                 headerStyle.Font.IsBold = true;
-
-                // Center the text horizontally
                 headerStyle.HorizontalAlignment = TextAlignmentType.Center;
 
-                // Define which style attributes should be applied
+                // Define which style attributes we want to apply
                 StyleFlag flag = new StyleFlag
                 {
                     FontBold = true,
                     HorizontalAlignment = true
                 };
 
-                // Apply the style to the range A1:G1
-                Aspose.Cells.Range headerRange = worksheet.Cells.CreateRange("A1:G1");
+                // Apply the style to the header row (A1:G1)
+                // Row index is 0 (first row), column index is 0 (A), 1 row high, 7 columns wide (A‑G)
+                AsposeRange headerRange = worksheet.Cells.CreateRange(0, 0, 1, 7);
                 headerRange.ApplyStyle(headerStyle, flag);
 
-                // Save the workbook to a file
-                string outputPath = "HeaderStyled.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Optional: put sample header text if the cells are empty
+                string[] headers = { "Header A", "Header B", "Header C", "Header D", "Header E", "Header F", "Header G" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    Cell cell = worksheet.Cells[0, i];
+                    if (cell.Value == null)
+                    {
+                        cell.PutValue(headers[i]);
+                    }
+                }
 
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'. Header row styled as bold and centered.");
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with styled header to \"{outputPath}\".");
             }
             catch (Exception ex)
             {

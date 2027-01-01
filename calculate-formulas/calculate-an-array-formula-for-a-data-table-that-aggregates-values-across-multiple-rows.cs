@@ -1,73 +1,61 @@
-// Title: Calculate a SUMPRODUCT formula with Aspose.Cells for .NET to sum values for a specific category in Excel
-// Common Searches: how to calculate conditional sum with SUMPRODUCT using Aspose.Cells C# | set array-like formula in Aspose.Cells to sum values for Group A | programmatically add SUMPRODUCT formula to an Excel workbook with Aspose.Cells .NET | aggregate grouped numeric data in Excel via Aspose.Cells formula calculation | calculate all workbook formulas after populating data using Aspose.Cells C#
-// Tags: SUMPRODUCT implementation Aspose.Cells .NET | assign Excel formula via C# Aspose.Cells | calculate workbook formulas programmatically | populate worksheet data for aggregation | grouped value aggregation Excel C#
+// Title: Calculate total revenue using a SUMPRODUCT array‑style formula in an Aspose.Cells workbook with C#
+// Common Searches: how to set a SUMPRODUCT formula in Aspose.Cells C# to calculate revenue | using Aspose.Cells .NET to compute total sales from quantity and price columns | programmatically add and evaluate array‑like formulas in an Excel file with Aspose.Cells | C# code example for summing product of two ranges in Aspose.Cells workbook | Aspose.Cells calculate formula after populating worksheet data C#
+// Tags: SUMPRODUCT array formula Aspose.Cells C# | total revenue calculation Aspose.Cells .NET | populate worksheet rows programmatically C# | evaluate workbook formulas Aspose.Cells | save Excel workbook Aspose.Cells C#
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsArrayFormulaDemo
+namespace ArrayFormulaDemo
 {
-    // The example creates a new workbook, fills column A with category names and column B with numeric values, assigns a SUMPRODUCT formula to cell C2 that sums the values where the category equals "Group A", triggers formula calculation, outputs the result, and saves the file as ArrayFormulaDemo.xlsx.
+    // The example creates a new workbook, fills columns A‑C with items, quantities, and prices, inserts a SUMPRODUCT formula in D2 to compute total revenue, forces formula calculation, reads the result, and saves the file as an .xlsx document using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and get the first worksheet.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();                     // creates a new empty workbook
-                Worksheet sheet = workbook.Worksheets[0];              // get the first (default) worksheet
-                Cells cells = sheet.Cells;                             // shortcut to the cells collection
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // -----------------------------------------------------------------
-                // 2. Populate sample data.
-                //    Column A : Category (Group A / Group B)
-                //    Column B : Numeric values to be aggregated.
-                // -----------------------------------------------------------------
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Value");
-                string[] categories = { "Group A", "Group B", "Group A", "Group B", "Group A" };
-                double[] values = { 100, 150, 200, 250, 300 };
+                // Populate sample data
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-                for (int i = 0; i < categories.Length; i++)
+                string[] items = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                int[] quantities = { 10, 20, 15, 5, 12 };
+                double[] prices = { 0.5, 0.3, 0.8, 1.2, 0.9 };
+
+                for (int i = 0; i < items.Length; i++)
                 {
-                    cells[i + 2, 0].PutValue(categories[i]);   // A2, A3, ...
-                    cells[i + 2, 1].PutValue(values[i]);      // B2, B3, ...
+                    int row = i + 2; // Data starts at row 2
+                    cells[$"A{row}"].PutValue(items[i]);
+                    cells[$"B{row}"].PutValue(quantities[i]);
+                    cells[$"C{row}"].PutValue(prices[i]);
                 }
 
-                // -----------------------------------------------------------------
-                // 3. Define a formula that aggregates (sums) the values belonging to "Group A".
-                //    Using SUMPRODUCT avoids the need for an explicit array formula.
-                //    Excel equivalent: =SUMPRODUCT((A2:A6="Group A")*B2:B6)
-                // -----------------------------------------------------------------
-                string formula = "SUMPRODUCT((A2:A6=\"Group A\")*B2:B6)";
-                cells["C2"].Formula = formula;   // set regular formula (no FormulaArray property in this version)
+                // Use SUMPRODUCT (regular formula) to calculate total revenue
+                // This avoids the need for the unavailable FormulaArray property
+                cells["D2"].Formula = "=SUMPRODUCT(B2:B6, C2:C6)";
 
-                // -----------------------------------------------------------------
-                // 4. Calculate all formulas in the workbook.
-                // -----------------------------------------------------------------
+                // Calculate all formulas in the workbook
                 workbook.CalculateFormula();
 
-                // -----------------------------------------------------------------
-                // 5. Retrieve and display the result of the formula.
-                // -----------------------------------------------------------------
-                double result = cells["C2"].DoubleValue;
-                Console.WriteLine("Formula result (sum of Group A values): " + result);
+                // Retrieve and display the result
+                double totalRevenue = cells["D2"].DoubleValue;
+                Console.WriteLine($"Total Revenue (calculated by formula): {totalRevenue}");
 
-                // -----------------------------------------------------------------
-                // 6. Save the workbook to verify the formula and result.
-                // -----------------------------------------------------------------
+                // Save the workbook
                 string outputPath = "ArrayFormulaDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine("Workbook saved to: " + outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Any unexpected error will be printed to the console.
-                Console.WriteLine("Error: " + ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

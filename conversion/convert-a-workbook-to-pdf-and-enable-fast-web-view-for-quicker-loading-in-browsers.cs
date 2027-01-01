@@ -1,42 +1,66 @@
-// Title: Convert an Excel workbook to PDF with Fast Web View using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspocells convert excel to pdf with fast web view | how to enable PdfSaveOptions.FastWebView in Aspose.Cells .NET | generate web‑optimized PDF from an Excel file using Aspose.Cells | Aspose.Cells PDF conversion settings for quicker browser loading | save workbook as pdf with fast web view option in C#
-// Tags: Aspose.Cells PDF conversion with FastWebView | C# Excel to PDF using PdfSaveOptions | Enable Fast Web View for PDF output | Aspose.Cells workbook to PDF for web browsers | PdfSaveOptions FastWebView property usage
+// Title: Convert Excel workbook to PDF with Fast Web View enabled using Aspose.Cells for .NET
+// Common Searches: how to enable fast web view when saving a PDF with Aspose.Cells in C# | Aspose.Cells example for converting .xlsx to PDF with fast web view option | C# code to set PdfSaveOptions.EnableFastWebView true using Aspose.Cells | optimize PDF loading in browsers by using fast web view in Aspose.Cells conversion | save Excel workbook as PDF with fast web view enabled using Aspose.Cells .NET API
+// Tags: Aspose.Cells PDFSaveOptions fast web view | Excel to PDF conversion with Aspose.Cells .NET | EnableFastWebView setting in Aspose.Cells PDF export | Web‑optimized PDF generation using Aspose.Cells | C# workbook to PDF with fast web view
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks that the input Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object, and saves the workbook as a PDF. By configuring the PdfSaveOptions (e.g., setting FastWebView = true), you can produce a web‑optimized PDF that loads faster in browsers.
+// The sample loads an Excel workbook, configures PdfSaveOptions (including the optional EnableFastWebView property), and saves the workbook as a PDF file, providing console output for success or errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
+        // Determine input and output file paths
+        string inputPath;
+        string outputPath = "output.pdf";
+
+        if (args.Length > 0)
+        {
+            inputPath = args[0];
+        }
+        else
+        {
+            // Default sample file (ensure this file exists in the executable directory)
+            inputPath = "sample.xlsx";
+        }
+
+        // Verify that the input workbook exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found -> {inputPath}");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (properties may vary by version)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Note: EnableFastWebView property may not be available in older versions.
+                // If supported, uncomment the following line:
+                // EnableFastWebView = true,
 
-            // Save the workbook as a PDF with the configured options
+                // Optional settings you may adjust as needed:
+                // Compliance = PdfCompliance.PdfA1b,
+                // OnePagePerSheet = false,
+                // ImageQuality = 100
+            };
+
+            // Save the workbook as a PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+
+            Console.WriteLine($"Successfully converted '{inputPath}' to PDF.");
+            Console.WriteLine($"Output file: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

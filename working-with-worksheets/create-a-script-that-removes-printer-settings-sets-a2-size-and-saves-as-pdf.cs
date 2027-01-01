@@ -1,32 +1,73 @@
-// Title: How to remove worksheet printer settings, set A2 paper size, and export to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# clear printer settings for all worksheets before PDF export | set A2 paper size using Aspose.Cells PageSetup in C# | remove printer configuration and save workbook as PDF with Aspose.Cells .NET | C# Aspose.Cells change page setup to A2 and generate PDF
-// Tags: clear worksheet printer settings Aspose.Cells | A2 paper size PageSetup Aspose.Cells | export workbook to PDF Aspose.Cells | remove PrinterSettings Aspose.Cells .NET | modify page setup for PDF conversion Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using System.Drawing.Printing;
+using Aspose.Cells.Rendering;
 
-// The code loads a workbook, clears PrinterSettings and sets PaperSize to A2 for each worksheet, then saves the workbook as a PDF file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Paths for input Excel file and output PDF file
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
 
-        // Iterate through all worksheets to modify page settings
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            PageSetup pageSetup = sheet.PageSetup;
-
-            // Remove any existing printer settings
-            pageSetup.PrinterSettings = null;
-
-            // Set the paper size to A2
-            pageSetup.PaperSize = PaperSizeType.PaperA2;
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
         }
 
-        // Save the workbook as a PDF file
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        try
+        {
+            // Load the workbook from the input file
+            Workbook workbook = new Workbook(inputPath);
+
+            // -----------------------------------------------------------------
+            // 1. Remove printer settings from each worksheet
+            // -----------------------------------------------------------------
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                // Clear any defined print area
+                ws.PageSetup.PrintArea = string.Empty;
+
+                // Attempt to clear printer-specific settings (may be read‑only on some versions)
+                try
+                {
+                    ws.PageSetup.PrinterSettings = null;
+                }
+                catch
+                {
+                    // Ignore if the property cannot be set
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Set paper size to A2 for the whole workbook
+            // -----------------------------------------------------------------
+            // Set the default paper size for new worksheets
+            workbook.Settings.PaperSize = PaperSizeType.PaperA2;
+
+            // Enforce A2 size on each existing worksheet
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                ws.PageSetup.PaperSize = PaperSizeType.PaperA2;
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as PDF
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Customize pdfOptions here if needed (e.g., Compliance, OnePagePerSheet, etc.)
+
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Success: Workbook has been saved as PDF to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.ToString());
+        }
     }
 }

@@ -1,50 +1,52 @@
-// Title: How to read the Hyperlink theme color RGB value from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get hyperlink theme color RGB from workbook | retrieve Excel theme hyperlink color using Aspose.Cells .NET API | Aspose.Cells GetThemeColor Hyperlink example in C# | read workbook theme colors as RGB values with Aspose.Cells | extract hyperlink theme color hex code from Excel file using Aspose.Cells
-// Tags: Aspose.Cells GetThemeColor Hyperlink | Excel workbook theme color extraction C# | hyperlink theme RGB retrieval Aspose.Cells | C# read Excel theme colors Aspose | convert theme color to hex Aspose.Cells
-
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook with Aspose.Cells, calls GetThemeColor(ThemeColorType.Hyperlink) to obtain the hyperlink theme color, extracts its R, G, B components, combines them into a 0xRRGGBB value, and outputs both the individual RGB values and the hexadecimal representation.
-class Program
+namespace HyperlinkThemeColorRetriever
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine("Usage: HyperlinkThemeColorRetriever <path-to-workbook>");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
 
-            // Get the Hyperlink theme color from the workbook's theme
-            Color hyperlinkColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
+            // Verify that the file exists
+            if (!System.IO.File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
 
-            // Retrieve individual RGB components
-            int red = hyperlinkColor.R;
-            int green = hyperlinkColor.G;
-            int blue = hyperlinkColor.B;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Combine into a single RGB integer (0xRRGGBB)
-            int rgbValue = (red << 16) | (green << 8) | blue;
+                // Retrieve the Hyperlink theme color using the ThemeColorType enum
+                // ThemeColorType.Hyperlink corresponds to the theme color used for hyperlinks
+                Color hyperlinkThemeColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
 
-            // Output the RGB values
-            Console.WriteLine($"Hyperlink Theme Color - R:{red} G:{green} B:{blue}");
-            Console.WriteLine($"RGB Hex: #{rgbValue:X6}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Output the RGB components
+                Console.WriteLine("Hyperlink Theme Color (RGB):");
+                Console.WriteLine($"Red   : {hyperlinkThemeColor.R}");
+                Console.WriteLine($"Green : {hyperlinkThemeColor.G}");
+                Console.WriteLine($"Blue  : {hyperlinkThemeColor.B}");
+
+                // Also display the full hexadecimal representation for convenience
+                string hex = $"#{hyperlinkThemeColor.R:X2}{hyperlinkThemeColor.G:X2}{hyperlinkThemeColor.B:X2}";
+                Console.WriteLine($"Hex   : {hex}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

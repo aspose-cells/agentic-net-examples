@@ -1,61 +1,93 @@
-// Title: Set a custom font for chart data labels and let Aspose.Cells automatically resize label shapes in a .NET column chart
-// Common Searches: how to set data label font in Aspose.Cells column chart C# | Aspose.Cells automatically adjust data label size after changing font | C# example for customizing chart data label appearance with Aspose.Cells | increase data label font size without clipping in Aspose.Cells chart | apply bold red Arial font to Excel chart labels using Aspose.Cells .NET
-// Tags: chart data label font customization Aspose.Cells | auto resize chart label shape .NET | column chart data label styling C# | Aspose.Cells set data label appearance | Excel chart label formatting with Aspose.Cells
+// Title: Style chart data labels with a custom font and auto‑resize their shapes using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set custom font for chart data labels and resize shape | enable IsResizeShapeToFitText for Excel chart labels with Aspose.Cells | apply bold Calibri font to column chart data labels in Aspose.Cells .NET | disable AutoScaleFont for chart data labels using Aspose.Cells example | C# tutorial for formatting chart data labels in Aspose.Cells
+// Tags: chart data label custom font Aspose.Cells | IsResizeShapeToFitText property chart labels | disable AutoScaleFont for Excel chart labels | column chart data label styling C# | Aspose.Cells chart label shape resizing
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsCustomDataLabelFont
+namespace AsposeCellsDataLabelStyling
 {
-    // This example creates a workbook, adds sample data, inserts a column chart, enables data labels, and customizes the label font to Arial 14pt bold red using Aspose.Cells for .NET. The library automatically resizes the label shapes to accommodate the new styling, and the workbook is saved as CustomDataLabelFont.xlsx.
+    // The example creates a workbook, adds sample data, inserts a column chart, shows data label values, applies a Calibri 12 pt dark‑blue bold font with single underline, enables the label shape to auto‑resize to fit the styled text, disables automatic font scaling, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for the chart
+                // -----------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("Alpha");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["A3"].PutValue("Beta");
+                worksheet.Cells["B3"].PutValue(55);
+                worksheet.Cells["A4"].PutValue("Gamma");
+                worksheet.Cells["B4"].PutValue(80);
 
-                // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["B3"].PutValue(45);
-                sheet.Cells["B4"].PutValue(25);
+                // -----------------------------------------------------------------
+                // 3. Add a column chart to the worksheet
+                // -----------------------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set the data source for the chart series
+                // Set the data range for the series
                 chart.NSeries.Add("B2:B4", true);
-                // Category data can be inferred; explicit setting is optional and omitted for compatibility
+                chart.NSeries.CategoryData = "A2:A4";
 
-                // Enable data labels for the series
-                chart.NSeries[0].DataLabels.ShowValue = true;
+                // -----------------------------------------------------------------
+                // 4. Access the DataLabels of the first series
+                // -----------------------------------------------------------------
+                DataLabels dataLabels = chart.NSeries[0].DataLabels;
 
-                // Apply custom font style to data labels
-                chart.NSeries[0].DataLabels.Font.Name = "Arial";
-                chart.NSeries[0].DataLabels.Font.Size = 14;
-                chart.NSeries[0].DataLabels.Font.Color = Color.Red;
-                chart.NSeries[0].DataLabels.Font.IsBold = true;
-                chart.NSeries[0].DataLabels.Font.IsItalic = false;
+                // Show the values on the data labels
+                dataLabels.ShowValue = true;
 
-                // Save the workbook to a file
-                workbook.Save("CustomDataLabelFont.xlsx");
+                // -----------------------------------------------------------------
+                // 5. Apply a custom font style to the data labels
+                // -----------------------------------------------------------------
+                // Font name, size, color, bold, italic, underline
+                dataLabels.Font.Name = "Calibri";
+                dataLabels.Font.Size = 12;
+                dataLabels.Font.Color = Color.DarkBlue;
+                dataLabels.Font.IsBold = true;
+                dataLabels.Font.IsItalic = false;
+                dataLabels.Font.Underline = FontUnderlineType.Single;
+
+                // -----------------------------------------------------------------
+                // 6. Ensure the shape containing the data label resizes to fit the new style
+                // -----------------------------------------------------------------
+                // The DataLabels class inherits from ChartTextFrame, which provides
+                // the IsResizeShapeToFitText property.
+                dataLabels.IsResizeShapeToFitText = true;
+
+                // Optionally, turn off automatic font scaling so the shape size drives the text size
+                dataLabels.AutoScaleFont = false;
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "ChartWithStyledDataLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output any unexpected errors – do not hide failures
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

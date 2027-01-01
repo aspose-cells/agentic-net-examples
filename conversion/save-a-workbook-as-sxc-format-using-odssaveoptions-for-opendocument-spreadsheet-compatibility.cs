@@ -1,28 +1,57 @@
-// Title: How to save a workbook as SXC (OpenDocument Spreadsheet) with Aspose.Cells using OdsSaveOptions in C#
-// Common Searches: C# Aspose.Cells export workbook to SXC file | How to use OdsSaveOptions for SXC output in .NET | Convert Excel workbook to OpenDocument Spreadsheet (SXC) with Aspose.Cells | Saving workbook as SXC using SaveFormat.SXC in C# | Set ODS options when generating SXC with Aspose.Cells
-// Tags: OdsSaveOptions for SXC generation | Aspose.Cells OpenDocument Spreadsheet export | C# workbook save to SXC format | SaveFormat.SXC with Aspose.Cells | OpenDocument spreadsheet creation using .NET
+// Title: Save an Excel workbook as an SXC (OpenDocument Spreadsheet) using Aspose.Cells OdsSaveOptions in C#
+// Common Searches: C# code to export a Workbook to .sxc with Aspose.Cells | Using OdsSaveOptions to create OpenDocument Spreadsheet files in .NET | How to set ODF strict version when saving SXC with Aspose.Cells | Aspose.Cells example for saving workbook as SXC in C# | Convert Excel data to OpenDocument Spreadsheet (SXC) using Aspose.Cells
+// Tags: Aspose.Cells export SXC with OdsSaveOptions | C# generate OpenDocument Spreadsheet file | set ODF strict version in Aspose.Cells | calculate formulas before saving workbook | OpenDocument Spreadsheet conversion .NET
 
+using System;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Ods;
 
-// The example creates a new Workbook, adds data, configures OdsSaveOptions with SaveFormat.SXC, and saves the workbook as an SXC file compatible with OpenDocument Spreadsheet.
-class Program
+namespace SaveAsSxcWithOdsOptions
 {
-    static void Main()
+    // The example creates a new Workbook, fills cells with sample data, recalculates formulas, configures OdsSaveOptions, and saves the workbook as an SXC file (OpenDocument Spreadsheet) by calling Workbook.Save with a .sxc extension.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Path where the resulting SXC file will be saved
+            string outputPath = "SampleOutput.sxc";
 
-        // Add sample data to the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Sample");
-        sheet.Cells["B1"].PutValue("Data");
+            try
+            {
+                // 1. Create a new workbook and obtain the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Configure ODS save options to produce SXC (OpenDocument Spreadsheet) format
-        OdsSaveOptions saveOptions = new OdsSaveOptions(SaveFormat.SXC);
-        // Additional ODS options can be set here if needed, e.g., saveOptions.CheckWorksheetNames = true;
+                // 2. Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Oranges");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "SUM(B2:B3)";
 
-        // Save the workbook as an SXC file using the configured options
-        workbook.Save("SampleOutput.sxc", saveOptions);
+                // 3. Recalculate formulas so that the total is stored
+                workbook.CalculateFormula();
+
+                // 4. Create OdsSaveOptions – this class is used for OpenDocument Spreadsheet formats.
+                //    By saving to a file with the .sxc extension, Aspose.Cells will produce an SXC file.
+                OdsSaveOptions odsOptions = new OdsSaveOptions();
+
+                // Optional: set the ODF strict version if required (e.g., ODF 1.2)
+                // odsOptions.OdfStrictVersion = OpenDocumentFormatVersionType.Odf12;
+
+                // 5. Save the workbook as SXC using the OdsSaveOptions
+                workbook.Save(outputPath, odsOptions);
+
+                Console.WriteLine($"Workbook successfully saved as SXC at: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while saving the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

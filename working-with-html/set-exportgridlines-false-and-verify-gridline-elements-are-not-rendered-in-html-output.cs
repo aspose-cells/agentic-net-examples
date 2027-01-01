@@ -1,6 +1,6 @@
-// Title: Export an Excel worksheet to HTML without grid lines using Aspose.Cells for .NET and verify the result
-// Common Searches: Aspose.Cells C# export worksheet to HTML without grid lines | how to set ExportGridLines false in HtmlSaveOptions and check output | C# read generated HTML file to ensure no gridline CSS classes | validate that Aspose.Cells HTML export does not include border styles | save Excel as HTML without gridlines and confirm via code
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines false | C# export Excel to HTML without grid lines | verify HTML output for gridline CSS Aspose.Cells | disable grid lines in HTML export Aspose.Cells | read and validate generated HTML file C#
+// Title: How to export an Aspose.Cells workbook to HTML without gridlines and verify the output in C#
+// Common Searches: C# Aspose.Cells export workbook to HTML without gridlines | how to set ExportGridLines false in Aspose.Cells HtmlSaveOptions | sample code to verify gridline CSS is not present after HTML export | check generated HTML for border styles when using Aspose.Cells | disable cell borders in HTML output using Aspose.Cells .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines false | disable gridlines in HTML export C# | verify absence of border CSS in Aspose.Cells HTML output | export workbook to HTML without cell borders | C# Aspose.Cells HTML export gridline removal
 
 using System;
 using System.IO;
@@ -8,89 +8,72 @@ using Aspose.Cells;
 
 namespace ExportGridLinesDemo
 {
-    // The example creates a workbook, populates it with sample data, and saves it as an HTML file using HtmlSaveOptions with ExportGridLines set to false. It then reads the generated HTML and checks for any gridline-related CSS classes or border styles, reporting whether the verification passed or failed.
+    // The example creates a Workbook, fills it with sample data, configures HtmlSaveOptions with ExportGridLines set to false, saves the workbook as an HTML file, then reads the generated HTML to confirm that no border CSS (gridline styles) is present, reporting pass or fail.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path for the temporary HTML file
-            string htmlPath = Path.Combine(Path.GetTempPath(), "ExportGridLinesDemo.html");
+            // Path for the generated HTML file
+            string htmlPath = "ExportGridLinesDemo.html";
 
-            // 1. Create a workbook and populate it with sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Fill a small table
-            cells["A1"].PutValue("Product");
-            cells["B1"].PutValue("Price");
-            cells["A2"].PutValue("Apple");
-            cells["B2"].PutValue(1.20);
-            cells["A3"].PutValue("Banana");
-            cells["B3"].PutValue(0.80);
-            cells["A4"].PutValue("Cherry");
-            cells["B4"].PutValue(2.50);
-
-            // 2. Configure HTML save options: ExportGridLines = false
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-            {
-                ExportGridLines = false,          // Ensure grid lines are NOT exported
-                ExportHeadings = true,            // Export row/column headings for readability
-                ExportActiveWorksheetOnly = true  // Only the active sheet is saved
-            };
-
-            // 3. Save the workbook to HTML using the configured options
             try
             {
+                // 1. Create a new workbook and populate it with sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Fill some cells with data
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(1.20);
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(0.80);
+                cells["A4"].PutValue("Cherry");
+                cells["B4"].PutValue(2.50);
+
+                // 2. Configure HTML save options (using HtmlSaveOptions from Aspose.Cells)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Explicitly set ExportGridLines to false (default is false, but set for clarity)
+                    ExportGridLines = false,
+                    // Optional: make the HTML more readable
+                    Encoding = System.Text.Encoding.UTF8
+                };
+
+                // 3. Save the workbook as HTML using the configured options
                 workbook.Save(htmlPath, htmlOptions);
-                Console.WriteLine($"HTML file saved to: {htmlPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during HTML save: {ex.Message}");
-                return;
-            }
+                Console.WriteLine($"Workbook saved to HTML at: {Path.GetFullPath(htmlPath)}");
 
-            // 4. Verify that the generated HTML does NOT contain grid line definitions
-            //    Grid lines are typically rendered via CSS classes like "gridlines" or inline styles with "border"
-            bool gridLinesFound = false;
-            try
-            {
-                if (!File.Exists(htmlPath))
+                // 4. Verify that gridline elements are not present in the generated HTML
+                if (File.Exists(htmlPath))
                 {
-                    Console.WriteLine("HTML file was not found for verification.");
-                    return;
+                    string htmlContent = File.ReadAllText(htmlPath);
+
+                    // Simple verification: look for CSS border definitions that Aspose.Cells uses for gridlines.
+                    // When ExportGridLines is true, cells contain style like "border:1px solid #C0C0C0;"
+                    bool containsBorderStyle = htmlContent.IndexOf("border:", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    if (containsBorderStyle)
+                    {
+                        Console.WriteLine("Verification FAILED: Gridline styles were found in the HTML output.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Verification PASSED: No gridline styles detected in the HTML output.");
+                    }
                 }
-
-                string htmlContent = File.ReadAllText(htmlPath);
-
-                // Simple heuristics:
-                // - Look for a CSS class named "gridlines"
-                // - Look for any occurrence of "border:" in style attributes
-                if (htmlContent.IndexOf("gridlines", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    htmlContent.IndexOf("border:", StringComparison.OrdinalIgnoreCase) >= 0)
+                else
                 {
-                    gridLinesFound = true;
+                    Console.WriteLine("Verification FAILED: HTML file was not created.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error reading HTML file: {ex.Message}");
-                return;
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
-
-            // 5. Output verification result
-            if (gridLinesFound)
-            {
-                Console.WriteLine("Verification FAILED: Grid line elements were found in the HTML output.");
-            }
-            else
-            {
-                Console.WriteLine("Verification PASSED: No grid line elements are present in the HTML output.");
-            }
-
-            // Optional: Clean up the temporary file (uncomment if you want automatic deletion)
-            // try { File.Delete(htmlPath); } catch { /* ignore */ }
         }
     }
 }

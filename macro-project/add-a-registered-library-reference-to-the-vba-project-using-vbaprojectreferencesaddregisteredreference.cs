@@ -1,46 +1,63 @@
-// Title: Add a registered Scripting library reference to a VBA project in a macro‑enabled workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add registered reference to VBA project in .xlsm workbook | How to include Scripting library in Excel macro with Aspose.Cells VbaProject | C# example for VbaProject.References.AddRegisteredReference method | Saving macro‑enabled workbook after adding VBA library reference using Aspose.Cells | Programmatically create VBA project and add library reference in .NET
-// Tags: Aspose.Cells VbaProject add registered reference | C# add VBA library reference Aspose.Cells | macro-enabled workbook save with VBA references | Add Scripting library to Excel VBA project | VbaProject References.AddRegisteredReference example
+// Title: How to add a registered type library (e.g., stdole) to a VBA project in a macro‑enabled Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add stdole type library to VBA project in .xlsm workbook | using VbaProject.References.AddRegisteredReference to include a registered reference in an Excel macro file | programmatically add a registered VBA reference with Aspose.Cells .NET API | how to attach a COM type library to a VBA project in a macro‑enabled workbook using C# | Aspose.Cells example for adding a registered reference to a VBA project
+// Tags: Aspose.Cells VbaProject.AddRegisteredReference method | register COM type library in Excel VBA project using .NET | insert stdole library into macro-enabled workbook via Aspose.Cells | C# code to add VBA reference to .xlsm file | automate VBA project references with Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba; // Required for VbaProject
+using Aspose.Cells.Vba;
 
-// The sample creates or loads a workbook, accesses its VbaProject, adds a registered "Scripting" library reference using VbaProject.References.AddRegisteredReference, ensures the output directory exists, and saves the file as a macro‑enabled .xlsm workbook while handling exceptions.
+// The example creates an empty workbook, saves it as an .xlsm file to generate a VBA project, reloads the workbook, accesses its VbaProject, and calls VbaProject.References.AddRegisteredReference to add the stdole type library using its libid. The workbook is then saved with the new reference and the temporary file is cleaned up.
 class Program
 {
     static void Main()
     {
+        // Paths for temporary and final workbooks
+        string tempPath = Path.Combine(Path.GetTempPath(), "temp_vba_project.xlsm");
+        string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaProjectWithReference.xlsm");
+
         try
         {
-            // Create a new workbook (or load an existing one)
+            // 1. Create an empty workbook
             Workbook workbook = new Workbook();
 
-            // Ensure the workbook has a VBA project (Aspose.Cells creates one automatically if missing)
-            VbaProject vbaProject = workbook.VbaProject;
+            // 2. Save it as a macro‑enabled workbook to force creation of a VBA project
+            workbook.Save(tempPath, SaveFormat.Xlsm);
 
-            // Add a registered library reference to the VBA project.
-            // The second argument is the library ID (LibID). For many built‑in libraries an empty string works.
-            vbaProject.References.AddRegisteredReference("Scripting", "");
+            // 3. Reload the workbook so that the VBA project is available
+            Workbook macroWorkbook = new Workbook(tempPath);
 
-            // Define output file path
-            string outputPath = "OutputWithReference.xlsm";
-
-            // Ensure the directory for the output file exists (handle cases where the path has no directory part)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // 4. Access the VBA project
+            VbaProject vbaProject = macroWorkbook.VbaProject;
+            if (vbaProject == null)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Failed to obtain VBA project.");
+                return;
             }
 
-            // Save the workbook in a macro‑enabled format to preserve the VBA project.
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // 5. Add a registered reference (example: stdole)
+            // The libid string is the standard identifier for the stdole type library.
+            string referenceName = "stdole";
+            string libId = "*\\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\\Windows\\system32\\stdole2.tlb#OLE Automation";
+
+            int addedIndex = vbaProject.References.AddRegisteredReference(referenceName, libId);
+            Console.WriteLine($"Registered reference added at index {addedIndex}.");
+
+            // 6. Save the workbook with the new reference
+            macroWorkbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved with VBA reference at: {outputPath}");
         }
         catch (Exception ex)
         {
             Console.WriteLine("An error occurred: " + ex.Message);
+        }
+        finally
+        {
+            // Clean up the temporary file
+            if (File.Exists(tempPath))
+            {
+                try { File.Delete(tempPath); } catch { /* ignore */ }
+            }
         }
     }
 }

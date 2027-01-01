@@ -1,24 +1,61 @@
-// Title: Insert five rows at row 30 with formatting preserved and save the worksheet as PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# insert multiple rows at a specific index while keeping cell styles | convert modified Excel worksheet to PDF after inserting rows with Aspose.Cells | C# code to add rows at row 30 and export workbook to PDF using Aspose.Cells | preserve formatting when inserting rows in an Aspose.Cells workbook | Aspose.Cells insert rows and generate PDF in a single operation
-// Tags: Aspose.Cells InsertRows preserving formatting | C# insert rows at specific worksheet index | Aspose.Cells export worksheet to PDF | SaveFormat.Pdf parameter in Aspose.Cells Save method | copy cell styles during row insertion Aspose.Cells
+// Title: C# example: Insert five rows at row 31 with formatting and save the workbook as PDF using Aspose.Cells
+// Common Searches: Aspose.Cells C# insert rows at specific index and keep cell styles | How to add rows to an Excel sheet and export to PDF with Aspose.Cells .NET | Insert multiple rows with formatting then convert workbook to PDF using Aspose.Cells | C# code to insert rows at row 31 and generate PDF from an Excel file | Aspose.Cells insert rows and PdfSaveOptions usage example
+// Tags: worksheet.cells.insertrows style copy | excel row insertion Aspose.Cells .NET | aspose.cells save workbook to pdf | pdfsaveoptions configuration example | c# command line file parameters Aspose.Cells
 
+using System;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing Excel file (input.xlsx), inserts five rows at zero‑based index 29 (row 30) on the first worksheet while copying the original formatting, and then saves the updated workbook directly as a PDF file (output.pdf) using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsInsertRowsAndPdf
 {
-    static void Main()
+    // The sample loads an Excel workbook, inserts five rows starting at zero‑based index 30 (Excel row 31) while copying existing formatting, and then saves the modified workbook as a PDF using customizable PdfSaveOptions.
+    class Program
     {
-        // Load the existing workbook
-        var workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Default file names – can be overridden by command‑line arguments
+            string inputFile = "input.xlsx";
+            string outputPdf = "output.pdf";
 
-        // Access the first worksheet (adjust index if needed)
-        var worksheet = workbook.Worksheets[0];
+            if (args.Length > 0)
+                inputFile = args[0];
+            if (args.Length > 1)
+                outputPdf = args[1];
 
-        // Insert five rows at position 30 (row index 29, zero‑based) and copy formatting
-        worksheet.Cells.InsertRows(29, 5, true);
+            Console.WriteLine($"Loading workbook from \"{inputFile}\"...");
 
-        // Save the modified workbook as a PDF file
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+            try
+            {
+                // Load the workbook (throws if the file does not exist or is invalid)
+                Workbook workbook = new Workbook(inputFile);
+
+                // Work with the first worksheet – adjust if a different sheet is required
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Insert 5 rows starting at row index 30 (Excel row 31) and copy formatting
+                // Parameters: (rowIndex, totalRows, copyStyle)
+                worksheet.Cells.InsertRows(30, 5, true);
+                Console.WriteLine("Inserted 5 rows at position 30 with formatting copied.");
+
+                // Prepare PDF save options (optional – customize as needed)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example option – one page per sheet; change to true/false as required
+                    OnePagePerSheet = false
+                };
+
+                // Save the workbook as PDF
+                workbook.Save(outputPdf, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPdf}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any error – do not hide failures
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
+        }
     }
 }

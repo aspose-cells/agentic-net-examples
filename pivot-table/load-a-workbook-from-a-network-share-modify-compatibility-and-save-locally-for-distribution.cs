@@ -1,54 +1,78 @@
-// Title: Load an Excel workbook from a UNC network share, adjust compatibility mode, and save it locally with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load workbook from UNC path and save to local folder | How to set Excel compatibility mode when using Aspose.Cells in .NET | Saving an Aspose.Cells workbook to a specific directory after verifying file existence | Create output directory programmatically before saving an Aspose.Cells workbook | Handle FileNotFoundException for network Excel files with Aspose.Cells
-// Tags: load workbook from network share using Aspose.Cells | set Excel2007 compatibility mode Aspose.Cells | save workbook as Xlsx to local directory C# | ensure output folder exists before workbook save | catch missing network file exception Aspose.Cells
+// Title: Load an Excel workbook from a UNC network share, disable compatibility checks, and save it as .xlsx to a local folder using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook from UNC path and save to local directory | how to turn off Settings.CheckCompatibility before saving as xlsx with Aspose.Cells | C# create output folder if missing when saving Excel using Aspose.Cells | validate network file existence before loading workbook in Aspose.Cells | save Excel file from network share to local path using Aspose.Cells .NET
+// Tags: load workbook from UNC share Aspose.Cells | disable Settings.CheckCompatibility Aspose.Cells | save workbook as SaveFormat.Xlsx Aspose.Cells | ensure output directory exists C# Excel | validate network file existence before loading Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorkbookCompatibilityDemo
 {
-    // The example checks for an Excel file on a UNC network share, loads it into an Aspose.Cells Workbook, optionally sets Excel2007 compatibility mode, creates the destination folder if it does not exist, and then saves the workbook as an .xlsx file to a local distribution path, with basic error handling.
+    // Demonstrates loading an Excel workbook from a UNC network share, turning off compatibility enforcement, ensuring the target directory exists, and saving the workbook locally as an .xlsx file with Aspose.Cells for .NET.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Path to the workbook on the network share
-            string networkPath = @"\\Server\Share\Folder\source.xlsx";
+            // Define the UNC path to the source workbook on the network share.
+            // Example: \\fileserver\shared\reports\SourceReport.xlsx
+            string networkPath = @"\\fileserver\shared\reports\SourceReport.xlsx";
 
-            // Local path where the modified workbook will be saved
-            string localPath = @"C:\Distribution\output.xlsx";
+            // Define the local path where the modified workbook will be saved.
+            // Example: C:\Distribution\ModifiedReport.xlsx
+            string localOutputPath = @"C:\Distribution\ModifiedReport.xlsx";
 
             try
             {
-                // Verify that the source file exists to avoid FileNotFoundException
+                // Validate that the network file exists before attempting to load.
                 if (!File.Exists(networkPath))
                 {
-                    Console.WriteLine($"Source file not found: {networkPath}");
+                    Console.Error.WriteLine($"Error: The source workbook was not found at '{networkPath}'.");
                     return;
                 }
 
-                // Load the workbook from the network location
+                // Load the workbook from the network share.
+                // Using the constructor that accepts a file name.
                 Workbook workbook = new Workbook(networkPath);
+                Console.WriteLine($"Workbook loaded successfully from '{networkPath}'.");
+                Console.WriteLine($"Original format: {workbook.FileFormat} (SaveFormat.{workbook.FileFormat})");
+                Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
 
-                // Optional: set compatibility mode if the API supports it
-                // workbook.Settings.Compatibility = CompatibilityMode.Excel2007;
+                // ------------------------------------------------------------
+                // Modify compatibility settings.
+                // ------------------------------------------------------------
+                // The CheckCompatibility flag determines whether Aspose.Cells
+                // will enforce compatibility with earlier Excel versions (e.g., Excel 97-2003)
+                // when saving. This is relevant when the target distribution format is .xls.
+                // For modern .xlsx distribution we typically set it to false to avoid
+                // unnecessary restrictions.
+                workbook.Settings.CheckCompatibility = false;
+                Console.WriteLine($"Workbook Settings.CheckCompatibility set to {workbook.Settings.CheckCompatibility}.");
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(localPath);
-                if (!Directory.Exists(outputDir))
+                // Optionally, you can also control WPS compatibility if the target audience
+                // uses WPS Office. Here we leave it at its default (false).
+                // workbook.Settings.WpsCompatibility = true; // Uncomment if needed.
+
+                // ------------------------------------------------------------
+                // Ensure the output directory exists.
+                // ------------------------------------------------------------
+                string outputDirectory = Path.GetDirectoryName(localOutputPath);
+                if (!Directory.Exists(outputDirectory))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Directory.CreateDirectory(outputDirectory);
+                    Console.WriteLine($"Created output directory: {outputDirectory}");
                 }
 
-                // Save the workbook locally for distribution
-                workbook.Save(localPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook successfully saved to: {localPath}");
+                // Save the workbook locally.
+                // Using SaveFormat.Xlsx to produce a modern Excel file.
+                workbook.Save(localOutputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{localOutputPath}'.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Catch any unexpected exceptions and report them.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,142 +1,113 @@
-// Title: How to update a cell in an XML‑mapped Excel table and export the modified XML using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update value in XML mapped ListObject cell | Export modified XML after changing Excel cell with Aspose.Cells .NET | Change product price in XML‑mapped worksheet using Aspose.Cells C# example | Programmatically edit XML map data in Excel and save updated XML with Aspose.Cells | C# code to import XML schema, bind to table, modify cell, and export XML using Aspose.Cells
-// Tags: XML map cell update Aspose.Cells C# | export updated XML workbook Aspose.Cells | ListObject bound to XmlMap Aspose.Cells | import XML schema into worksheet Aspose.Cells | modify product price in Excel table Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
 namespace XmlMapUpdateDemo
 {
-    // The example creates a Workbook, adds an XML schema as an XmlMap, imports XML data into Sheet1, creates a ListObject covering the imported range, finds the row with ID 2, updates its Price cell to 0.35, then exports the XmlMap to an updated XML file and saves the workbook as an XLSX.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for output files (adjust as needed)
-            string outputXmlPath = Path.Combine(Environment.CurrentDirectory, "UpdatedData.xml");
-            string outputXlsxPath = Path.Combine(Environment.CurrentDirectory, "WorkbookWithXmlMap.xlsx");
-
-            // Sample XML schema (XSD) defining the structure of the XML data
-            string xmlSchema = @"
-                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-                  <xs:element name='Products'>
-                    <xs:complexType>
-                      <xs:sequence>
-                        <xs:element name='Product' maxOccurs='unbounded'>
-                          <xs:complexType>
-                            <xs:sequence>
-                              <xs:element name='ID' type='xs:int'/>
-                              <xs:element name='Name' type='xs:string'/>
-                              <xs:element name='Price' type='xs:double'/>
-                            </xs:sequence>
-                          </xs:complexType>
-                        </xs:element>
-                      </xs:sequence>
-                    </xs:complexType>
-                  </xs:element>
-                </xs:schema>";
-
-            // Sample XML data that conforms to the above schema
-            string xmlData = @"
-                <Products>
-                  <Product>
-                    <ID>1</ID>
-                    <Name>Apple</Name>
-                    <Price>0.5</Price>
-                  </Product>
-                  <Product>
-                    <ID>2</ID>
-                    <Name>Banana</Name>
-                    <Price>0.3</Price>
-                  </Product>
-                  <Product>
-                    <ID>3</ID>
-                    <Name>Cherry</Name>
-                    <Price>1.2</Price>
-                  </Product>
-                </Products>";
-
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and add the XML map (schema) to it
-                // ------------------------------------------------------------
+                // Sample XML data
+                string xmlData = @"<?xml version='1.0' encoding='UTF-8'?>
+<Data>
+    <Item>
+        <Name>Apple</Name>
+        <Value>100</Value>
+    </Item>
+    <Item>
+        <Name>Banana</Name>
+        <Value>150</Value>
+    </Item>
+</Data>";
+
+                // Sample XML schema (XSD) that defines the structure of the XML above
+                string xmlSchema = @"<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Data'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Item' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Value' type='xs:integer'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Add the XML map using the schema string
+                // Add the XML map to the workbook using the schema
                 int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
                 XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
 
-                // ------------------------------------------------------------
-                // 2. Import the XML data into the first worksheet using the map
-                // ------------------------------------------------------------
-                // The Workbook.ImportXml overload imports XML data and links it to the map.
-                // The default sheet name for a new workbook is "Sheet1".
+                // Import the XML data into the workbook.
+                // This creates a ListObject (table) that is linked to the XmlMap.
                 workbook.ImportXml(xmlData, "Sheet1", 0, 0);
 
-                // ------------------------------------------------------------
-                // 3. Create a ListObject (table) that is bound to the imported XML map
-                // ------------------------------------------------------------
-                Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet (the one where the XML was imported)
+                Worksheet worksheet = workbook.Worksheets["Sheet1"];
 
-                // Determine the used range after import
-                int lastRow = sheet.Cells.MaxDataRow;
-                int lastCol = sheet.Cells.MaxDataColumn;
-
-                // Add a ListObject covering the whole used range (including header)
-                int tableIndex = sheet.ListObjects.Add(0, 0, lastRow, lastCol, true);
-                ListObject table = sheet.ListObjects[tableIndex];
-
-                // Verify that the ListObject is linked to our XmlMap
-                Console.WriteLine($"ListObject '{table.DisplayName}' is linked to XmlMap: {table.XmlMap.Name}");
-
-                // ------------------------------------------------------------
-                // 4. Update a value in a mapped cell via the ListObject API
-                // ------------------------------------------------------------
-                // Example: Change the price of the product with ID = 2 (Banana) to 0.35
-                int idColumnIndex = table.StartColumn;               // ID column
-                int priceColumnIndex = table.StartColumn + 2;        // Price column (ID, Name, Price)
-
-                int targetRow = -1;
-                for (int r = table.StartRow + 1; r <= table.EndRow; r++) // skip header row
+                // Retrieve the ListObject that was created by the import operation
+                if (worksheet.ListObjects.Count == 0)
                 {
-                    Cell idCell = sheet.Cells[r, idColumnIndex];
-                    if (idCell.IntValue == 2)
-                    {
-                        targetRow = r;
-                        break;
-                    }
+                    Console.WriteLine("No ListObject was created from the XML import.");
+                    return;
                 }
 
-                if (targetRow != -1)
+                ListObject listObject = worksheet.ListObjects[0];
+
+                // Display original values
+                Console.WriteLine("Original XML-derived values:");
+                for (int row = 1; row <= listObject.EndRow; row++)
                 {
-                    // Update the price cell directly; the change will be reflected in the XML map
-                    sheet.Cells[targetRow, priceColumnIndex].PutValue(0.35);
-                    Console.WriteLine("Updated price for product ID 2 to 0.35.");
-                }
-                else
-                {
-                    Console.WriteLine("Product with ID 2 not found.");
+                    string name = worksheet.Cells[row, listObject.StartColumn].StringValue;
+                    string value = worksheet.Cells[row, listObject.StartColumn + 1].StringValue;
+                    Console.WriteLine($"Row {row}: Name = {name}, Value = {value}");
                 }
 
                 // ------------------------------------------------------------
-                // 5. Export the updated XML document – changes are reflected automatically
+                // Update values in the mapped cells.
+                // Changes made here will be reflected when we export the XML.
                 // ------------------------------------------------------------
+
+                // Example: Change the first item's name from "Apple" to "Orange"
+                int firstDataRow = listObject.StartRow + 1; // Header row is at StartRow
+                worksheet.Cells[firstDataRow, listObject.StartColumn].PutValue("Orange");
+
+                // Example: Increase the second item's value by 50
+                int secondDataRow = firstDataRow + 1;
+                int valueColumn = listObject.StartColumn + 1;
+                int currentValue = worksheet.Cells[secondDataRow, valueColumn].IntValue;
+                worksheet.Cells[secondDataRow, valueColumn].PutValue(currentValue + 50);
+
+                // Display updated values
+                Console.WriteLine("\nUpdated values before exporting XML:");
+                for (int row = 1; row <= listObject.EndRow; row++)
+                {
+                    string name = worksheet.Cells[row, listObject.StartColumn].StringValue;
+                    string value = worksheet.Cells[row, listObject.StartColumn + 1].StringValue;
+                    Console.WriteLine($"Row {row}: Name = {name}, Value = {value}");
+                }
+
+                // Export the modified data back to an XML file using the same map name
+                string outputXmlPath = "UpdatedData.xml";
                 workbook.ExportXml(xmlMap.Name, outputXmlPath);
-                Console.WriteLine($"Updated XML exported to: {outputXmlPath}");
+                Console.WriteLine($"\nUpdated XML has been exported to: {outputXmlPath}");
 
-                // ------------------------------------------------------------
-                // 6. Save the workbook (optional, for visual verification)
-                // ------------------------------------------------------------
-                workbook.Save(outputXlsxPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to: {outputXlsxPath}");
+                // Optionally, save the workbook to inspect the table and mapping
+                workbook.Save("WorkbookWithXmlMap.xlsx", SaveFormat.Xlsx);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

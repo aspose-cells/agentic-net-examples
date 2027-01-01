@@ -1,7 +1,3 @@
-// Title: Create WordArt with vertical gradient fill in Excel and export to PDF with gradient preserved using Aspose.Cells for .NET
-// Common Searches: how to add WordArt with gradient fill to an Excel worksheet using Aspose.Cells C# | preserve WordArt gradient when converting Excel to PDF with Aspose.Cells | embed gradient fill as PDF shading pattern using Aspose.Cells PdfSaveOptions | set two‑color vertical gradient on WordArt shape in Aspose.Cells .NET | export Excel workbook containing WordArt to PDF/A‑1b with gradient rendering
-// Tags: Aspose.Cells gradient fill on WordArt | PDF conversion with gradient shading pattern | PdfSaveOptions for gradient embedding | C# vertical two‑color gradient shape | WordArt shape manipulation Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
@@ -9,64 +5,75 @@ using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The example creates an Excel workbook, inserts a WordArt shape, applies a vertical two‑color gradient fill, and saves the file as XLSX for verification. It then converts the workbook to a PDF/A‑1b document using PdfSaveOptions, ensuring the gradient is rendered and embedded as a PDF shading pattern.
-class Program
+namespace WordArtGradientPdfDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // 1. Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to the output PDF file
+            const string outputPdfPath = "WordArtGradient.pdf";
 
-            // 2. Add a WordArt shape with preset style and position/size in pixels.
-            Shape wordArt = sheet.Shapes.AddWordArt(
-                PresetWordArtStyle.WordArtStyle1, // preset style
-                "Gradient WordArt",               // displayed text
-                2,    // top row index
-                20,   // vertical offset (pixels) from the top row
-                2,    // left column index
-                20,   // horizontal offset (pixels) from the left column
-                100,  // height (pixels)
-                400   // width (pixels)
-            );
-
-            // 3. Apply a two‑color vertical gradient fill (blue → orange).
-            wordArt.Fill.FillType = FillType.Gradient;
-            wordArt.Fill.GradientFill.SetTwoColorGradient(
-                Color.FromArgb(0, 112, 192),   // start color (blue)
-                Color.FromArgb(255, 165, 0),   // end color (orange)
-                GradientStyleType.Vertical,
-                1                               // variant (first variant)
-            );
-
-            // Optional: give the WordArt a thin black outline (weight only; color omitted for compatibility).
-            wordArt.Line.Weight = 0.75f;
-
-            // 4. Save the workbook as XLSX for visual verification.
-            string xlsxPath = "WordArtGradient.xlsx";
-            workbook.Save(xlsxPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Excel file saved to: {Path.GetFullPath(xlsxPath)}");
-
-            // 5. Convert the workbook to PDF while preserving the gradient.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // EmbedStandardFonts property is not available in all versions; omitted for compatibility.
-                Compliance = PdfCompliance.PdfA1b,
-                OnePagePerSheet = true
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            string pdfPath = "WordArtGradient.pdf";
-            workbook.Save(pdfPath, pdfOptions);
-            Console.WriteLine($"PDF file saved to: {Path.GetFullPath(pdfPath)}");
+                // ------------------------------------------------------------
+                // 1. Add a WordArt shape
+                // ------------------------------------------------------------
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape wordArt = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "Gradient WordArt",
+                    2,          // top row
+                    20,         // top offset (pixels)
+                    2,          // left column
+                    20,         // left offset (pixels)
+                    100,        // height (pixels)
+                    400);       // width (pixels)
 
-            // 6. Inform the user that the gradient has been embedded as a PDF shading pattern.
-            Console.WriteLine("The WordArt gradient has been rendered and embedded as a PDF shading pattern.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 2. Apply a two‑color gradient fill to the WordArt
+                // ------------------------------------------------------------
+                // FillFormat provides SetTwoColorGradient which works for shapes as well.
+                // GradientStyleType.Vertical creates a top‑to‑bottom gradient.
+                // Variant = 1 corresponds to the first variant in the Excel UI.
+                wordArt.Fill.SetTwoColorGradient(
+                    Color.FromArgb(255, 255, 0, 0),   // Red (start)
+                    Color.FromArgb(255, 0, 0, 255),   // Blue (end)
+                    GradientStyleType.Vertical,
+                    1);
+
+                // Ensure the shape uses the gradient fill (not a solid fill)
+                wordArt.Fill.FillType = FillType.Gradient;
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as PDF with shading pattern embedding
+                // ------------------------------------------------------------
+                // PdfSaveOptions controls PDF rendering. By default Aspose.Cells
+                // embeds gradient fills as PDF shading patterns when the PDF
+                // compliance level allows it (PDF/A does not). We'll use the
+                // default compliance (PDF/A is disabled) so the gradient is kept.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Optional: one page per worksheet for clarity
+                    OnePagePerSheet = true,
+
+                    // Ensure that the PDF is not forced to PDF/A (which would strip gradients)
+                    Compliance = PdfCompliance.Pdf15
+                };
+
+                // Save the workbook to PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF file with WordArt gradient saved to: {Path.GetFullPath(outputPdfPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

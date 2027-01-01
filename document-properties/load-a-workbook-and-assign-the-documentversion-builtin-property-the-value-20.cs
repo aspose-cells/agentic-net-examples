@@ -1,50 +1,53 @@
-// Title: Set the DocumentVersion custom property to 2.0 in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom document property DocumentVersion to 2.0 | How to add or update a custom property in an existing Excel file with Aspose.Cells | C# code to create DocumentVersion property when it is missing in a workbook | Saving an Excel workbook after changing custom document properties using Aspose.Cells | Error handling for custom document properties in Aspose.Cells .NET
-// Tags: Aspose.Cells metadata update | C# Excel workbook property modification | DocumentVersion handling with Aspose | modify workbook metadata .NET | save workbook after property update
+// Title: Set the DocumentVersion built‑in property of an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set BuiltInDocumentProperties.DocumentVersion to 2.0 | How to change the DocumentVersion metadata of an Excel file using Aspose.Cells | C# code example for updating workbook DocumentVersion property with Aspose | Assign a custom document version to an .xlsx workbook via Aspose.Cells API | Save Excel workbook after modifying built‑in properties in .NET
+// Tags: Aspose.Cells set document version property | C# modify built-in workbook metadata | Excel file DocumentVersion update .NET | save workbook after property change Aspose | built-in document properties manipulation Aspose.Cells | load or create workbook then set metadata C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new one), ensures a custom document property named "DocumentVersion" exists, sets its value to "2.0", and saves the workbook, including error handling for property access and overall execution.
-class Program
+namespace DocumentVersionDemo
 {
-    static void Main()
+    // The example loads an existing Excel file (or creates a new workbook if the file is missing), assigns the BuiltInDocumentProperties.DocumentVersion to "2.0", and saves the workbook as output.xlsx, with error handling for robust execution.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Determine input workbook path
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Load existing workbook if the file exists; otherwise create a new workbook.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+            Workbook workbook = null;
 
-            // Ensure the custom property "DocumentVersion" exists, then set its value.
             try
             {
-                var customProps = workbook.CustomDocumentProperties;
-                var docVersionProp = customProps["DocumentVersion"];
-                if (docVersionProp == null)
+                if (File.Exists(inputPath))
                 {
-                    customProps.Add("DocumentVersion", "2.0");
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
                 }
                 else
                 {
-                    docVersionProp.Value = "2.0";
+                    // Create a new workbook if the file does not exist
+                    workbook = new Workbook();
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Created a new workbook.");
                 }
-            }
-            catch (Exception propEx)
-            {
-                Console.WriteLine($"Property error: {propEx.Message}");
-            }
 
-            // Save the workbook with the updated property.
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            // Log or handle exceptions as needed.
-            Console.WriteLine($"Error: {ex.Message}");
+                // Assign the DocumentVersion built‑in property
+                workbook.BuiltInDocumentProperties.DocumentVersion = "2.0";
+                Console.WriteLine($"DocumentVersion set to: {workbook.BuiltInDocumentProperties.DocumentVersion}");
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

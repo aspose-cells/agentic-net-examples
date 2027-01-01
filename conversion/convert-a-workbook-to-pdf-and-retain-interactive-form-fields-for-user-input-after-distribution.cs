@@ -1,46 +1,64 @@
-// Title: Convert an Excel workbook to a fillable PDF while preserving form fields using Aspose.Cells for .NET
-// Common Searches: how to generate a fillable PDF from an .xlsx file with Aspose.Cells C# | preserve Excel form controls when saving as PDF using Aspose.Cells .NET | Aspose.Cells PdfSaveOptions keep interactive fields in exported PDF | C# code to export workbook to PDF with fillable form fields | convert Excel to PDF without losing data validation drop‑downs using Aspose
-// Tags: Aspose.Cells PDFSaveOptions fillable PDF | export Excel workbook to PDF with interactive fields C# | keep Excel form controls in PDF export using Aspose | convert .xlsx to fillable PDF .NET | retain data validation drop-downs in PDF conversion
+// Title: How to convert an Excel workbook to PDF and keep interactive form fields with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save Excel as PDF with editable form controls | retain Excel form fields after converting to PDF using Aspose.Cells .NET | C# code to export workbook to PDF while preserving user input fields | PdfSaveOptions keep form fields enabled Aspose.Cells example | convert .xlsx to .pdf preserving drop‑down lists and checkboxes Aspose | command line tool for Excel to PDF conversion with form field retention Aspose.Cells
+// Tags: Aspose.Cells PDF conversion preserving form fields | PdfSaveOptions retain interactive controls | C# export workbook to PDF with editable fields | Excel to PDF conversion keeping user input | command line Aspose.Cells PDF generation with form fields
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfExport
+namespace WorkbookToPdfWithFormFields
 {
-    // The example verifies the source Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (default settings preserve fillable form fields), and saves the workbook as a PDF, handling any runtime exceptions.
+    // The example validates command‑line arguments, loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions (form fields are retained by default), and saves the workbook as a PDF, ensuring that any interactive form controls such as text boxes, check boxes, or drop‑downs remain editable in the resulting PDF.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Validate arguments
+            if (args.Length < 1 || args.Length > 2)
+            {
+                Console.WriteLine("Usage: WorkbookToPdfWithFormFields <inputWorkbookPath> [outputPdfPath]");
+                return;
+            }
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            string inputPath = args[0];
+            string outputPath = args.Length == 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
+
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the existing Excel workbook
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
+                workbook.FileName = inputPath; // Helps with external references
 
-                // Configure PDF save options (default options are sufficient for preserving form fields)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Note: In newer Aspose.Cells versions the EnableFormFields property may be unavailable.
+                    // Form fields are retained by default when saving to PDF.
+                    // Additional options can be set here, e.g.:
+                    // Compliance = PdfCompliance.PdfA1b,
+                    // OnePagePerSheet = false
+                };
 
-                // Save the workbook as a PDF with the specified options
+                // Save the workbook as PDF
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" successfully converted to PDF.");
+                Console.WriteLine($"Output PDF path: {outputPath}");
+                Console.WriteLine("Interactive form fields are retained in the PDF.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

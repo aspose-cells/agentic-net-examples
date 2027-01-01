@@ -1,74 +1,110 @@
-// Title: Create a slicer linked to a pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# asp.net add slicer to a pivot table with Aspose.Cells | how to programmatically create an Excel slicer linked to a pivot table using Aspose.Cells | sample code for linking a slicer to a pivot table in a .xlsx file with C# | Aspose.Cells example to insert a slicer for a pivot table and save workbook | create and save Excel workbook with slicer for pivot table using .NET API
-// Tags: Aspose.Cells add slicer to pivot table | C# create Excel slicer programmatically | Aspose.Cells slicer API | Excel pivot table slicer .NET | Save workbook with slicer Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-namespace AsposeCellsSlicerDemo
+namespace SlicerDemo
 {
-    // The example creates a new workbook, populates it with sample fruit, year, and amount data, builds a pivot table, applies a style, refreshes and calculates the pivot data, adds a slicer linked to the pivot table, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for input and output workbooks.
+            string sourcePath = "InputWorkbook.xlsx";
+            string outputPath = "WorkbookWithSlicer.xlsx";
+
+            Workbook workbook = null;
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Populate sample data (A1:C9)
-                cells["A1"].PutValue("Fruit");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
-
-                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry", "Grape", "Blueberry", "Kiwi", "Cherry" };
-                int[] years =   { 2020,   2020,      2020,   2020,    2021,   2021,       2021,   2021 };
-                int[] amounts = { 50,    60,        70,     80,      90,     100,        110,    120 };
-
-                for (int i = 0; i < fruits.Length; i++)
+                // Load existing workbook if it exists; otherwise create a new one with sample data.
+                if (File.Exists(sourcePath))
                 {
-                    cells[i + 2, 0].PutValue(fruits[i]);   // Column A
-                    cells[i + 2, 1].PutValue(years[i]);   // Column B
-                    cells[i + 2, 2].PutValue(amounts[i]); // Column C
+                    workbook = new Workbook(sourcePath);
+                    Console.WriteLine($"Loaded workbook from \"{sourcePath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet dataSheet = workbook.Worksheets[0];
+                    dataSheet.Name = "Data";
+
+                    // Header row.
+                    dataSheet.Cells["A1"].PutValue("Fruit");
+                    dataSheet.Cells["B1"].PutValue("Year");
+                    dataSheet.Cells["C1"].PutValue("Amount");
+
+                    // Sample data.
+                    string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Cherry", "Apple", "Cherry", "Banana", "Cherry" };
+                    int[] years =   { 2020,   2020,   2021,   2021,   2020,   2022,   2022,   2022,   2021 };
+                    int[] amounts = { 50,    70,    30,    90,    40,    60,    80,    55,    65 };
+
+                    for (int i = 0; i < fruits.Length; i++)
+                    {
+                        dataSheet.Cells[i + 1, 0].PutValue(fruits[i]);   // Column A
+                        dataSheet.Cells[i + 1, 1].PutValue(years[i]);   // Column B
+                        dataSheet.Cells[i + 1, 2].PutValue(amounts[i]); // Column C
+                    }
+
+                    Console.WriteLine("Created a new workbook with sample data.");
                 }
 
-                // Create a pivot table based on the data range A1:C9
-                // Use the overload that does not require NewPivotTableOptions
-                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C9", 2, 4, "FruitPivot");
-                PivotTable pivot = sheet.PivotTables[pivotIndex];
+                // ------------------------------------------------------------
+                // 1. Create a PivotTable that will be the source of the slicer.
+                // ------------------------------------------------------------
+                Worksheet pivotSheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                pivotSheet.Name = "Pivot";
 
-                // Add fields to the pivot table
-                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                // Source range for the pivot table (including header row).
+                string sourceRange = "=Data!A1:C9";
 
-                // Apply a built‑in style (optional)
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+                // Add the pivot table.
+                PivotTableCollection pivots = pivotSheet.PivotTables;
+                int pivotIndex = pivots.Add(sourceRange, "A3", "FruitPivot");
+                PivotTable pivotTable = pivots[pivotIndex];
 
-                // Refresh and calculate the pivot table data
-                pivot.RefreshData();   // correct method
-                pivot.CalculateData();
+                // Configure fields.
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // Add a slicer linked to the pivot table.
-                int slicerIndex = sheet.Slicers.Add(pivot, 0, 0, "FruitSlicer");
-                Slicer slicer = sheet.Slicers[slicerIndex];
+                // Apply a style.
+                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Save the workbook with the slicer attached
-                string outputPath = "Workbook_With_Slicer.xlsx";
+                // Refresh data.
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                Console.WriteLine("Pivot table created and populated.");
+
+                // ------------------------------------------------------------
+                // 2. Add a slicer linked to the pivot table.
+                // ------------------------------------------------------------
+                // Place the slicer at cell E3 (column index 4, row index 2, zero‑based).
+                int slicerIndex = pivotSheet.Slicers.Add(pivotTable, 4, 2, "FruitSlicer");
+                Slicer slicer = pivotSheet.Slicers[slicerIndex];
+
+                // Link the slicer to the pivot table.
+                slicer.AddPivotConnection(pivotTable);
+
+                // Optional: set a visual style for the slicer if supported.
+                // slicer.SlicerStyle = SlicerStyleType.SlicerStyleLight1; // Uncomment if property exists in your version.
+
+                Console.WriteLine("Slicer added and linked to the pivot table.");
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook.
+                // ------------------------------------------------------------
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Report any errors.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

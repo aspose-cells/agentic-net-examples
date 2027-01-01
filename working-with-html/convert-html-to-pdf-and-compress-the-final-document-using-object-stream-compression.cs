@@ -1,42 +1,58 @@
-// Title: Convert an HTML file to PDF using Aspose.Cells for .NET (C#) – note on PDF compression availability
-// Common Searches: c# convert html file to pdf with Aspose.Cells workbook | aspnet load html tables into Aspose.Cells and export as pdf | how to save an Aspose.Cells workbook as a PDF in .NET | is object stream compression supported when saving PDF with Aspose.Cells | aspose.cells pdf output compression options c#
-// Tags: aspnet aspose.cells html to pdf conversion | aspose.cells workbook save as pdf c# | pdf compression settings aspose.cells | load html into aspose.cells worksheet | object stream compression not available aspose.cells
+// Title: Convert HTML to a compressed PDF with Aspose.Cells for .NET using Flate object stream compression
+// Common Searches: c# Aspose.Cells convert html file to pdf with flate compression | how to enable object stream compression when saving pdf from html workbook in .NET | Aspose.Cells PdfSaveOptions PdfCompressionCore.Flate example for html to pdf | saving html workbook as single-page pdf using Aspose.Cells C# | reduce pdf file size after converting html using Aspose.Cells compression options
+// Tags: Aspose.Cells HTML to PDF conversion | PdfSaveOptions Flate compression | LoadOptions LoadFormat.Html workbook loading | OnePagePerSheet PDF generation | PDF file size reduction Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for an input HTML file, loads it into an Aspose.Cells Workbook (HTML tables become worksheet data), and saves the workbook as a PDF using the Pdf SaveFormat. It also clarifies that object stream compression settings are not exposed in the current Aspose.Cells API.
-class HtmlToPdfConverter
+namespace HtmlToPdfCompressionDemo
 {
-    static void Main()
+    // This C# example loads an HTML file into an Aspose.Cells Workbook with LoadOptions set to LoadFormat.Html, configures PdfSaveOptions to use PdfCompressionCore.Flate for object stream compression (and optionally OnePagePerSheet), saves the workbook as a compressed PDF, and reports the resulting file size while handling potential errors.
+    class Program
     {
-        const string inputFile = "input.html";
-        const string outputFile = "output.pdf";
-
-        // Verify that the input HTML file exists.
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
-        }
+            // Paths for the input HTML file and the output PDF file.
+            // Adjust these paths as needed for your environment.
+            string htmlFilePath = "input.html";
+            string pdfFilePath = "output_compressed.pdf";
 
-        try
-        {
-            // Load the HTML file into a workbook.
-            // Aspose.Cells interprets HTML tables as worksheet data.
-            Workbook workbook = new Workbook(inputFile);
+            // Verify that the input HTML file exists.
+            if (!File.Exists(htmlFilePath))
+            {
+                Console.WriteLine($"Error: The HTML file \"{htmlFilePath}\" was not found.");
+                return;
+            }
 
-            // (Optional) Compression setting is not available in the current API version.
-            // If needed, configure compression using the appropriate API for your Aspose.Cells version.
+            try
+            {
+                // Load the HTML file into a Workbook.
+                // LoadOptions with LoadFormat.Html tells Aspose.Cells to treat the source as HTML.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                Workbook workbook = new Workbook(htmlFilePath, loadOptions);
 
-            // Save the workbook as a PDF document.
-            workbook.Save(outputFile, SaveFormat.Pdf);
-            Console.WriteLine($"Successfully converted \"{inputFile}\" to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options.
+                // PdfCompressionCore.Flate enables object stream compression (Flate compression).
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
+                {
+                    PdfCompression = PdfCompressionCore.Flate, // Set compression type
+                    OnePagePerSheet = true                     // Optional: one PDF page per worksheet
+                };
+
+                // Save the workbook as a compressed PDF.
+                workbook.Save(pdfFilePath, pdfSaveOptions);
+
+                Console.WriteLine($"HTML file \"{htmlFilePath}\" has been successfully converted to a compressed PDF:");
+                Console.WriteLine($"   {pdfFilePath}");
+                Console.WriteLine($"File size after compression: {new FileInfo(pdfFilePath).Length} bytes");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion or compression:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

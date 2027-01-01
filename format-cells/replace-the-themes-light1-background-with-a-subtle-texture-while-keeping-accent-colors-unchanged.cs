@@ -1,71 +1,87 @@
-// Title: Change cells with white font to a light gray solid fill using Aspose.Cells for .NET
-// Common Searches: how to replace white font cells with light gray background in Excel using Aspose.Cells C# | Aspose.Cells iterate all worksheets and set solid background for specific cells | C# code to apply solid fill pattern to cells based on foreground color with Aspose.Cells | update cell style conditionally and save workbook using Aspose.Cells .NET | set background type solid and color light gray for cells in Aspose.Cells
-// Tags: Aspose.Cells conditional cell background C# | set solid fill pattern Aspose.Cells | iterate worksheets modify cell styles .NET | apply light gray background based on font color Aspose.Cells | save workbook after style changes Aspose.Cells
+// Title: How to replace the Light1 (Background1) theme color with a subtle gray texture in an Excel workbook using Aspose.Cells for .NET while keeping accent colors unchanged
+// Common Searches: Aspose.Cells C# replace Light1 theme background with custom color | set texture-like background for cells using Background1 theme in .NET | preserve accent theme colors when changing workbook background in Aspose.Cells | apply solid gray fill to cells that use Background1 theme in C# | change theme background color without affecting accent colors Aspose.Cells | modify Light1 theme background to subtle texture in generated Excel file
+// Tags: BackgroundThemeColor manipulation Aspose.Cells | solid pattern assignment for theme cells C# | custom cell background color while keeping theme accents | theme-based styling of Excel cells Aspose.Cells | replace Background1 theme color with custom RGB
 
 using System;
-using System.IO;
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System.Drawing;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a workbook, fills it with data, applies a style that uses the Light1 (Background1) theme color, then scans all used cells and swaps any Background1 theme reference for a solid light‑gray fill that mimics a subtle texture, ensuring that accent theme colors remain untouched, and finally saves the file as an .xlsx document.
+class Program
 {
-    // The example loads an XLSX workbook, loops through every worksheet and populated cell, checks for cells whose font color is white, applies a solid light gray background fill, and then saves the updated workbook.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Get the first worksheet and its cells collection.
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Populate sample data.
+            for (int row = 0; row < 10; row++)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                for (int col = 0; col < 5; col++)
+                {
+                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            try
+            // Create a style that uses the Light1 (Background1) theme color.
+            Style light1Style = workbook.CreateStyle();
+            light1Style.Pattern = BackgroundType.Solid;
+            light1Style.BackgroundThemeColor = new ThemeColor(ThemeColorType.Background1, 0);
+
+            // Apply the Light1 style to all used cells.
+            int maxRow = cells.MaxDataRow;      // highest row index containing data
+            int maxCol = cells.MaxDataColumn;   // highest column index containing data
+            for (int r = 0; r <= maxRow; r++)
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all worksheets and cells
-                foreach (Worksheet sheet in workbook.Worksheets)
+                for (int c = 0; c <= maxCol; c++)
                 {
-                    Cells cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
+                    cells[r, c].SetStyle(light1Style);
+                }
+            }
 
-                    for (int row = 0; row <= maxRow; row++)
+            // -------------------------------------------------------------------------
+            // Replace the Light1 background with a subtle texture-like color while
+            // keeping accent colors unchanged.
+            // -------------------------------------------------------------------------
+
+            // Define a subtle color to simulate a texture background.
+            Color subtleTextureColor = Color.FromArgb(240, 240, 240); // light gray
+
+            // Iterate through all used cells and modify those that use Background1.
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+                    Style currentStyle = cell.GetStyle();
+
+                    ThemeColor bgTheme = currentStyle.BackgroundThemeColor;
+                    if (bgTheme != null && bgTheme.ColorType == ThemeColorType.Background1)
                     {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-                            Style style = cell.GetStyle();
+                        // Change the pattern to solid and set a subtle color.
+                        currentStyle.Pattern = BackgroundType.Solid;
+                        currentStyle.BackgroundColor = subtleTextureColor;
 
-                            // Example condition: change background of cells with white foreground
-                            if (style.ForegroundColor.ToArgb() == Color.White.ToArgb())
-                            {
-                                // Apply a solid background pattern with a light gray color
-                                style.Pattern = BackgroundType.Solid;
-                                style.ForegroundColor = Color.LightGray;
-
-                                cell.SetStyle(style);
-                            }
-                        }
+                        // Keep the original theme reference (accent colors remain untouched).
+                        cell.SetStyle(currentStyle);
                     }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook.
+            const string outputPath = "Workbook_With_Texture_Background.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

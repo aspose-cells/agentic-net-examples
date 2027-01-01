@@ -1,7 +1,3 @@
-// Title: Create an Excel workbook and save it as PDF/A‑1a using Aspose.Cells in C#
-// Common Searches: how to save an Excel file as PDF/A-1a with Aspose.Cells in C# | Aspose.Cells C# set PdfSaveOptions compliance to PDF/A-1a | C# generate PDF/A-1a from workbook and embed fonts using Aspose | verify PDF/A-1a compliance when exporting Excel to PDF with Aspose.Cells | sample code for PDF/A-1a export using Aspose.Cells PdfSaveOptions
-// Tags: Aspose.Cells PdfSaveOptions compliance PDF/A-1a | C# export Excel to PDF/A-1a | embed fonts in PDF/A-1a Aspose.Cells | generate PDF/A-1a from workbook C# | validate PDF/A-1a compliance Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,33 +5,27 @@ using Aspose.Cells.Rendering;
 
 namespace PdfAComplianceCheck
 {
-    // The example creates a simple workbook, populates cells, configures PdfSaveOptions with Compliance set to PdfA1a and font embedding enabled, then saves the workbook as a PDF/A‑1a file, demonstrating how to produce standards‑compliant PDFs from Excel using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            const string workbookPath = "SampleWorkbook.xlsx";
-            const string pdfPath = "SamplePdfA1a.pdf";
+            // Paths for input (if any) and output PDF
+            string outputPdfPath = "output_PdfA1a.pdf";
 
             try
             {
                 // ------------------------------------------------------------
-                // 1. Create a simple workbook that will be saved as PDF/A‑1a
+                // 1. Create a sample workbook with some content
                 // ------------------------------------------------------------
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-                ws.Name = "Report";
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sample";
 
-                // Populate some data
-                ws.Cells["A1"].PutValue("Product");
-                ws.Cells["B1"].PutValue("Quantity");
-                ws.Cells["A2"].PutValue("Apples");
-                ws.Cells["B2"].PutValue(120);
-                ws.Cells["A3"].PutValue("Oranges");
-                ws.Cells["B3"].PutValue(85);
-
-                // Save the workbook as an intermediate XLSX (optional)
-                wb.Save(workbookPath, SaveFormat.Xlsx);
+                // Populate a few cells
+                sheet.Cells["A1"].PutValue("Aspose.Cells PDF/A‑1a Compliance Demo");
+                sheet.Cells["A2"].PutValue(DateTime.Now);
+                sheet.Cells["B1"].PutValue(123.45);
+                sheet.Cells["B2"].PutValue("Some text");
 
                 // ------------------------------------------------------------
                 // 2. Configure PDF save options for PDF/A‑1a compliance
@@ -44,28 +34,58 @@ namespace PdfAComplianceCheck
                 {
                     // Set the compliance level to PDF/A‑1a
                     Compliance = PdfCompliance.PdfA1a,
-                    // Ensure fonts are embedded (true by default)
-                    EmbedStandardWindowsFonts = true
+
+                    // For PDF/A the fonts must be embedded; this is the default,
+                    // but we set it explicitly for clarity.
+                    EmbedStandardWindowsFonts = true,
+
+                    // Ensure document structure is exported (required for PDF/A‑1a)
+                    ExportDocumentStructure = true
                 };
 
                 // ------------------------------------------------------------
-                // 3. Save the workbook as PDF/A‑1a
+                // 3. Save the workbook as PDF with the above options
                 // ------------------------------------------------------------
-                wb.Save(pdfPath, pdfOptions);
-                Console.WriteLine($"Workbook saved as PDF/A‑1a to '{pdfPath}'.");
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF/A‑1a to \"{outputPdfPath}\".");
+
+                // ------------------------------------------------------------
+                // 4. Verify that the generated PDF contains the PDF/A‑1a identifier
+                // ------------------------------------------------------------
+                bool isPdfA1a = VerifyPdfACompliance(outputPdfPath, "PDF/A-1a");
+                Console.WriteLine(isPdfA1a
+                    ? "Verification succeeded: PDF is marked as PDF/A‑1a."
+                    : "Verification failed: PDF does not contain PDF/A‑1a marker.");
+
             }
             catch (Exception ex)
             {
-                // Report any unexpected errors (e.g., missing license, I/O issues)
-                Console.WriteLine("An error occurred while processing the PDF/A‑1a check:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
             }
-            finally
-            {
-                // Optional clean‑up of temporary files
-                // if (File.Exists(workbookPath)) File.Delete(workbookPath);
-                // if (File.Exists(pdfPath)) File.Delete(pdfPath);
-            }
+        }
+
+        /// <summary>
+        /// Very basic verification that a PDF file contains the expected PDF/A compliance marker.
+        /// This method reads the PDF as a binary string and looks for the compliance identifier.
+        /// For production‑grade validation use Aspose.Pdf or a dedicated PDF/A validator.
+        /// </summary>
+        /// <param name="pdfPath">Path to the PDF file.</param>
+        /// <param name="complianceMarker">String that should appear in the PDF (e.g., "PDF/A-1a").</param>
+        /// <returns>True if the marker is found; otherwise false.</returns>
+        private static bool VerifyPdfACompliance(string pdfPath, string complianceMarker)
+        {
+            if (!File.Exists(pdfPath))
+                return false;
+
+            // Read the file as a byte array and convert to a string using ISO‑8859‑1 (PDFs are binary,
+            // but the marker is stored as ASCII, which maps directly in this encoding).
+            byte[] pdfBytes = File.ReadAllBytes(pdfPath);
+            string pdfContent = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(pdfBytes);
+
+            // The PDF/A identifier is usually stored in the /GTS_PDFXVersion or /PDFXConformance entry.
+            // Searching for the plain marker is sufficient for this simple demo.
+            return pdfContent.IndexOf(complianceMarker, StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

@@ -1,42 +1,57 @@
-// Title: Configuring MemorySetting.MemoryPreference to Normal for faster processing of a small XLSX workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set MemoryPreference to Normal for small Excel files | C# improve speed of loading tiny XLSX using MemorySetting | Is MemoryPreference option supported in current Aspose.Cells .NET version | How to enable normal memory mode in Aspose.Cells when processing a workbook | Workaround for missing MemorySetting API in older Aspose.Cells releases
-// Tags: Aspose.Cells MemoryPreference Normal | small XLSX performance optimization | C# workbook memory configuration | fallback for unavailable MemorySetting | fast Excel processing Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for a small XLSX file, loads it into an Aspose.Cells Workbook, notes that the MemorySetting.MemoryPreference property is unavailable in the used library version, and then saves the workbook while handling any runtime exceptions.
-class Program
+namespace AsposeCellsMemorySettingDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Path to the input XLSX file (replace with your actual file path)
+            string inputPath = "input.xlsx";
+            // Path to the output XLSX file
+            string outputPath = "output.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                Workbook workbook;
+
+                // Load the workbook if the input file exists; otherwise create a new workbook
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                    // Add some sample data to make the workbook non‑empty
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Cells["A1"].PutValue("Sample");
+                    sheet.Cells["B1"].PutValue(DateTime.Now);
+                }
+
+                // Set the memory usage option to Normal for faster processing of a small file
+                // This uses the MemorySetting enum defined in Aspose.Cells
+                workbook.Settings.MemorySetting = MemorySetting.Normal;
+                Console.WriteLine("Workbook memory setting set to Normal.");
+
+                // Perform a simple operation to demonstrate that the workbook is usable
+                // For example, calculate all formulas (if any)
+                workbook.CalculateFormula();
+                Console.WriteLine("Formulas calculated (if any).");
+
+                // Save the workbook to the output path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with Normal memory setting.");
             }
-
-            // Load the existing XLSX file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Note: MemoryPreference setting is not available in this version of Aspose.Cells.
-            // The workbook will use default memory management.
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

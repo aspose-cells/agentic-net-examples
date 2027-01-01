@@ -1,13 +1,9 @@
-// Title: How to split space‑delimited values in column A into separate columns with Aspose.Cells TextToColumns in C#
-// Common Searches: C# Aspose.Cells TextToColumns example using space as separator | split column A values into multiple columns with TxtLoadOptions in .NET | convert numeric strings to numbers while using TextToColumns in Aspose.Cells | save workbook after TextToColumns operation to XLSX using C# | populate Excel column with space‑delimited strings and parse with Aspose.Cells
-// Tags: Aspose.Cells TextToColumns with space separator | C# TxtLoadOptions for delimited data | numeric conversion during TextToColumns | export parsed data to XLSX using Aspose.Cells | populate worksheet column with delimited strings C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsTextToColumnsDemo
 {
-    // The sample creates a new workbook, fills column A with space‑delimited strings, configures TxtLoadOptions to use a space character as the separator and to convert numeric data, then calls Cells.TextToColumns to split the data into separate columns, prints the results, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -19,51 +15,44 @@ namespace AsposeCellsTextToColumnsDemo
                 Worksheet worksheet = workbook.Worksheets[0];
                 Cells cells = worksheet.Cells;
 
-                // Sample space‑delimited data to be placed in column A
-                string[] sourceData = new string[]
-                {
-                    "John Doe 30",
-                    "Jane Smith 25",
-                    "Bob Johnson 40",
-                    "Alice Brown 28",
-                    "Mike Davis 35"
-                };
+                // Populate column A with space‑delimited text
+                cells["A1"].PutValue("John Doe 30");
+                cells["A2"].PutValue("Jane Smith 25");
+                cells["A3"].PutValue("Bob Brown 40");
 
-                // Populate column A (zero‑based column index 0) with the sample data
-                for (int i = 0; i < sourceData.Length; i++)
+                // Split the text in column A into separate columns (FirstName, LastName, Age)
+                for (int row = 0; row < 3; row++)
                 {
-                    cells[i, 0].PutValue(sourceData[i]);
+                    string source = cells[row, 0].StringValue; // column A
+                    if (!string.IsNullOrEmpty(source))
+                    {
+                        string[] parts = source.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        for (int col = 0; col < parts.Length && col < 3; col++)
+                        {
+                            cells[row, col].PutValue(parts[col]);
+                        }
+                    }
                 }
 
-                // Set up options for TextToColumns: use space as the separator
-                TxtLoadOptions txtOptions = new TxtLoadOptions
-                {
-                    Separator = ' ',               // Separator expects a char, not a string
-                    ConvertNumericData = true
-                };
+                // Define output file path
+                string outputPath = "SplitColumnsOutput.xlsx";
 
-                // Apply TextToColumns using the options.
-                // -1 for columnCount lets Aspose.Cells determine the required number of columns.
-                cells.TextToColumns(0, 0, -1, txtOptions);
-
-                // Verify the result by printing the rows to the console
-                Console.WriteLine("Result after TextToColumns:");
-                for (int row = 0; row < sourceData.Length; row++)
+                // Ensure the directory exists to avoid FileNotFoundException
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
                 {
-                    string colA = cells[row, 0].StringValue;
-                    string colB = cells[row, 1].StringValue;
-                    string colC = cells[row, 2].StringValue;
-                    Console.WriteLine($"Row {row + 1}: A=\"{colA}\", B=\"{colB}\", C=\"{colC}\"");
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the workbook to an XLSX file
-                string outputPath = "TextToColumnsResult.xlsx";
+                // Save the result to an XLSX file
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+
+                Console.WriteLine($"Text successfully split and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

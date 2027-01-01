@@ -1,47 +1,74 @@
-// Title: Convert HTML to Excel (XLSX) and apply French (fr-FR) culture for comma decimal separators using Aspose.Cells for .NET
-// Common Searches: how to load an HTML file with Aspose.Cells and save as XLSX using French locale in C# | Aspose.Cells C# convert HTML table to Excel with comma as decimal separator | set workbook culture to fr-FR when converting HTML to Excel with Aspose.Cells | C# Aspose.Cells load HTML using LoadOptions and apply French number formatting | convert HTML to Excel workbook with French culture settings using Aspose.Cells .NET
-// Tags: html to xlsx conversion aspose.cells | loadoptions html aspose.cells | apply french culture workbook aspose.cells | comma decimal separator excel c# | save workbook as xlsx aspose.cells
+// Title: Convert HTML to Excel (XLSX) with French locale for decimal separators using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load HTML with French (fr-FR) culture to keep decimal commas | How to set workbook culture to fr-FR when converting HTML to XLSX with Aspose.Cells | Aspose.Cells HtmlLoadOptions CultureInfo example for HTML to Excel conversion in C#
+// Tags: HTML to XLSX conversion with Aspose.Cells | HtmlLoadOptions CultureInfo fr-FR | Workbook culture setting for decimal parsing | AutoFit rows and columns after HTML import | French locale handling in Aspose.Cells
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook with HTML LoadOptions, sets the workbook's CultureInfo to French (fr-FR) to enforce comma decimal separators, and saves the result as an XLSX file, handling any exceptions that may occur.
-class Program
+namespace HtmlToExcelConverter
 {
-    static void Main()
+    // The C# program loads an HTML file into an Aspose.Cells Workbook using HtmlLoadOptions with a French (fr-FR) CultureInfo, applies the same culture to the workbook settings to ensure correct decimal separators, auto‑fits all rows and columns, and saves the result as an XLSX file while handling missing files and runtime exceptions.
+    class Program
     {
-        // Path to the source HTML file
-        string htmlFilePath = "input.html";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(htmlFilePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{htmlFilePath}\" was not found.");
-            return;
-        }
+            // Determine input HTML file path
+            string inputHtmlPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputHtmlPath = args[0];
+            }
+            else
+            {
+                // Default file name in the executable directory
+                inputHtmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.html");
+            }
 
-        try
-        {
-            // Set load options for HTML format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+            // Verify that the HTML file exists
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.Error.WriteLine($"Error: The HTML file \"{inputHtmlPath}\" does not exist.");
+                return;
+            }
 
-            // Load the HTML file into a new workbook instance
-            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
+            // Determine output Excel file path
+            string outputExcelPath = Path.ChangeExtension(inputHtmlPath, ".xlsx");
 
-            // Set the workbook culture to French (France) to use comma as decimal separator
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+            try
+            {
+                // Configure load options with French culture (fr-FR) to ensure proper decimal parsing
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions
+                {
+                    // The CultureInfo property is inherited from LoadOptions
+                    CultureInfo = new CultureInfo("fr-FR")
+                };
 
-            // Save the workbook as an Excel file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors (including Aspose.Cells specific exceptions)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the HTML file into a workbook using the specified culture
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+
+                // Additionally, enforce French culture on the workbook settings (affects later operations)
+                workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+
+                // Optional: Auto‑fit all rows and columns for better appearance
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.AutoFitColumns();
+                    sheet.AutoFitRows();
+                }
+
+                // Save the workbook as an Excel file (XLSX format)
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Success: HTML file \"{inputHtmlPath}\" has been converted to Excel \"{outputExcelPath}\" using French culture.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,72 +1,83 @@
-// Title: Export an Excel workbook to HTML with bold and italic text preserved via CSS using Aspose.Cells for .NET
-// Common Searches: how to save an Aspose.Cells workbook as HTML with bold and italic formatting in C# | Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately example C# | C# export Excel to HTML retaining font styles using CSS classes Aspose.Cells | generate HTML from workbook with separate CSS file and Base64 images using Aspose.Cells | preserve cell font bold/italic when converting Excel to HTML with Aspose.Cells .NET
-// Tags: Aspose.Cells HtmlSaveOptions CSS output | Excel to HTML conversion with bold/italic retention | ExportWorksheetCSSSeparately usage example | Base64 image embedding in HTML export | grid line visibility in HTML workbook export
+// Title: Export an Excel workbook to HTML with bold headers and italic rows using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: c# aspocells export workbook to html preserve bold header style | how to keep italic font formatting when saving Excel as HTML with Aspose.Cells | aspocells HtmlSaveOptions ExportWorksheetCSSSeparately example c# | generate HTML from Excel with external CSS folder using Aspose.Cells | c# save Excel as HTML with grid lines and separate resources folder
+// Tags: Aspose.Cells HtmlSaveOptions HTML export with CSS separation | preserve bold and italic font styles in HTML output c# | export Excel to HTML with external resources folder Aspose.Cells | C# generate HTML workbook with grid lines using Aspose.Cells | Excel to HTML conversion retaining font formatting Aspose.Cells
 
 using System;
+using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
 namespace AsposeCellsHtmlExport
 {
-    // The sample creates a workbook, applies bold, italic, and combined bold‑italic styles to cells, and saves the workbook as HTML using HtmlSaveOptions configured to export worksheet CSS separately, keep grid lines visible, and embed images as Base64, ensuring the font styles are retained through generated CSS classes.
+    // The sample creates a workbook, adds sample data, applies a bold style to the header row and an italic style to the first data row, configures HtmlSaveOptions to export worksheet CSS separately, include grid lines, and store images in an external folder, then saves the workbook as an HTML file with a companion resources directory, handling any exceptions that may occur.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define paths for the output files
+            string outputHtmlPath = Path.Combine(Directory.GetCurrentDirectory(), "StyledWorkbook.html");
+            string outputResourcesFolder = Path.Combine(Directory.GetCurrentDirectory(), "StyledWorkbook_files");
+
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Ensure the resources folder exists
+                Directory.CreateDirectory(outputResourcesFolder);
+
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate cells with sample text
-                sheet.Cells["A1"].PutValue("Normal Text");
-                sheet.Cells["A2"].PutValue("Bold Text");
-                sheet.Cells["A3"].PutValue("Italic Text");
-                sheet.Cells["A4"].PutValue("Bold & Italic Text");
+                // 2. Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Widget");
+                sheet.Cells["B2"].PutValue(19.99);
+                sheet.Cells["A3"].PutValue("Gadget");
+                sheet.Cells["B3"].PutValue(29.99);
 
-                // Apply bold style to A2
-                Style boldStyle = workbook.CreateStyle();
-                boldStyle.Font.IsBold = true;
-                sheet.Cells["A2"].SetStyle(boldStyle);
+                // 3. Apply bold to header row
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Font.Size = 12;
+                headerStyle.Font.Color = Color.Blue;
+                headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+                headerStyle.Pattern = BackgroundType.Solid;
+                headerStyle.ForegroundColor = Color.LightYellow;
 
-                // Apply italic style to A3
+                sheet.Cells["A1"].SetStyle(headerStyle);
+                sheet.Cells["B1"].SetStyle(headerStyle);
+
+                // 4. Apply italic to the first data row
                 Style italicStyle = workbook.CreateStyle();
                 italicStyle.Font.IsItalic = true;
-                sheet.Cells["A3"].SetStyle(italicStyle);
+                italicStyle.Font.Size = 11;
+                italicStyle.Font.Color = Color.DarkGreen;
 
-                // Apply both bold and italic to A4
-                Style boldItalicStyle = workbook.CreateStyle();
-                boldItalicStyle.Font.IsBold = true;
-                boldItalicStyle.Font.IsItalic = true;
-                sheet.Cells["A4"].SetStyle(boldItalicStyle);
+                sheet.Cells["A2"].SetStyle(italicStyle);
+                sheet.Cells["B2"].SetStyle(italicStyle);
 
-                // Configure HTML save options to retain font styles via CSS
+                // 5. Configure HTML save options to retain CSS and font styles
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    // Export the worksheet CSS into a separate file (demonstrates CSS usage)
                     ExportWorksheetCSSSeparately = true,
-
-                    // Keep grid lines visible for easier visual verification
                     ExportGridLines = true,
-
-                    // Export images as Base64 to keep the HTML self‑contained
-                    ExportImagesAsBase64 = true
+                    ExportImagesAsBase64 = false
+                    // ExportFontStyles, ExportImagesFolder, and ExportCssFolder are not available in the current API version
                 };
 
-                // Define output path for the HTML file (CSS will be generated automatically)
-                string outputHtml = "ExportedWorkbook.html";
+                // 6. Save the workbook as HTML using the configured options
+                workbook.Save(outputHtmlPath, htmlOptions);
 
-                // Save the workbook as HTML
-                workbook.Save(outputHtml, htmlOptions);
-
-                Console.WriteLine($"HTML file saved to: {outputHtml}");
-                Console.WriteLine("Bold and italic formatting are retained via CSS classes.");
+                Console.WriteLine("HTML export completed successfully.");
+                Console.WriteLine($"HTML file: {outputHtmlPath}");
+                Console.WriteLine($"External resources folder: {outputResourcesFolder}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during HTML export:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                // Report any errors without suppressing them
+                Console.Error.WriteLine("An error occurred during HTML export:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

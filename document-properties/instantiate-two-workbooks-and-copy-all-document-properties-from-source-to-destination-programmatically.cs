@@ -1,77 +1,110 @@
-// Title: Copy all workbook document properties from one Excel file to another using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy document properties from source workbook to new workbook | how to transfer Excel file metadata using Aspose.Cells .NET | copy author title keywords between Excel workbooks programmatically | Aspose.Cells reflection example for copying WorkbookProperties | duplicate Excel workbook custom properties with Aspose.Cells in C#
-// Tags: Aspose.Cells workbook metadata copy .NET | copy Excel document properties using reflection | transfer workbook properties programmatically C# | Aspose.Cells WorkbookProperties example | duplicate Excel file metadata Aspose.Cells
+// Title: Copy built‑in and custom document properties from one Excel workbook to another using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy built‑in document properties from one workbook to another | How to transfer custom Excel properties with Aspose.Cells in .NET | Programmatically duplicate workbook metadata using Aspose.Cells for .NET | Copy all document properties between two .xlsx files using Aspose.Cells C# | Sample code to copy Excel file properties with Aspose.Cells API
+// Tags: Aspose.Cells built‑in property cloning C# | Aspose.Cells custom property synchronization | Excel workbook metadata migration Aspose.Cells | .NET copy workbook properties Aspose.Cells | Aspose.Cells document property transfer example
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The sample loads a source Excel workbook, creates an empty destination workbook, accesses their WorkbookProperties via reflection, copies a set of standard document properties (Author, Title, Subject, Keywords, etc.) from the source to the destination, and saves the new workbook.
-class Program
+namespace CopyDocumentPropertiesDemo
 {
-    static void Main()
+    // The C# example loads a source .xlsx workbook (or creates one with sample built‑in and custom properties), creates an empty destination workbook, copies every built‑in property by assigning values, copies each custom property by updating existing entries or adding new ones, and saves the destination file, demonstrating how to migrate all document metadata with Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string sourcePath = "source.xlsx";
-            const string destPath = "destination.xlsx";
+            // Paths for the source and destination workbooks.
+            // Adjust these paths as needed for your environment.
+            string sourcePath = "source.xlsx";
+            string destinationPath = "destination.xlsx";
 
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
-
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Create a new (empty) destination workbook
-            Workbook destWorkbook = new Workbook();
-
-            // Copy document properties from source to destination (if supported)
             try
             {
-                // Document properties are accessed via the DocumentProperties class
-                // Some Aspose.Cells versions expose them through the WorkbookProperties property.
-                // Use reflection as a fallback to handle version differences.
-                var sourceProps = sourceWorkbook.GetType().GetProperty("WorkbookProperties")?.GetValue(sourceWorkbook);
-                var destProps = destWorkbook.GetType().GetProperty("WorkbookProperties")?.GetValue(destWorkbook);
+                // ------------------------------------------------------------
+                // 1. Load an existing source workbook or create a new one.
+                // ------------------------------------------------------------
+                Workbook sourceWorkbook;
 
-                if (sourceProps != null && destProps != null)
+                if (File.Exists(sourcePath))
                 {
-                    // Copy common properties using reflection
-                    var propNames = new[]
-                    {
-                        "Author", "Title", "Subject", "Keywords", "Comments",
-                        "Category", "Company", "Manager", "HyperlinkBase",
-                        "CreatedDate", "LastSavedTime", "Application", "Version"
-                    };
+                    sourceWorkbook = new Workbook(sourcePath);
+                    Console.WriteLine($"Loaded source workbook from \"{sourcePath}\".");
+                }
+                else
+                {
+                    sourceWorkbook = new Workbook();
 
-                    foreach (var name in propNames)
+                    // Set a few built‑in properties for demonstration.
+                    sourceWorkbook.Worksheets.BuiltInDocumentProperties["Title"].Value = "Demo Document";
+                    sourceWorkbook.Worksheets.BuiltInDocumentProperties["Author"].Value = "Jane Doe";
+                    sourceWorkbook.Worksheets.BuiltInDocumentProperties["CreatedDate"].Value = DateTime.Now;
+
+                    // Add some custom properties.
+                    sourceWorkbook.Worksheets.CustomDocumentProperties.Add("ProjectId", 12345);
+                    sourceWorkbook.Worksheets.CustomDocumentProperties.Add("Reviewed", false);
+                    sourceWorkbook.Worksheets.CustomDocumentProperties.Add("Notes", "Initial draft");
+
+                    // Save the source workbook so we can see the result.
+                    sourceWorkbook.Save(sourcePath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Created a new source workbook and saved to \"{sourcePath}\".");
+                }
+
+                // ------------------------------------------------------------
+                // 2. Create an empty destination workbook.
+                // ------------------------------------------------------------
+                Workbook destWorkbook = new Workbook();
+                Console.WriteLine("Created an empty destination workbook.");
+
+                // ------------------------------------------------------------
+                // 3. Copy Built‑in Document Properties.
+                // ------------------------------------------------------------
+                BuiltInDocumentPropertyCollection srcBuiltIn = sourceWorkbook.Worksheets.BuiltInDocumentProperties;
+                BuiltInDocumentPropertyCollection dstBuiltIn = destWorkbook.Worksheets.BuiltInDocumentProperties;
+
+                foreach (DocumentProperty srcProp in srcBuiltIn)
+                {
+                    // The destination collection already contains the same set of built‑in properties,
+                    // so we can simply assign the value.
+                    dstBuiltIn[srcProp.Name].Value = srcProp.Value;
+                    Console.WriteLine($"Copied built‑in property \"{srcProp.Name}\" = \"{srcProp.Value}\"");
+                }
+
+                // ------------------------------------------------------------
+                // 4. Copy Custom Document Properties.
+                // ------------------------------------------------------------
+                CustomDocumentPropertyCollection srcCustom = sourceWorkbook.Worksheets.CustomDocumentProperties;
+                CustomDocumentPropertyCollection dstCustom = destWorkbook.Worksheets.CustomDocumentProperties;
+
+                foreach (DocumentProperty srcProp in srcCustom)
+                {
+                    if (dstCustom.Contains(srcProp.Name))
                     {
-                        var srcProp = sourceProps.GetType().GetProperty(name);
-                        var dstProp = destProps.GetType().GetProperty(name);
-                        if (srcProp != null && dstProp != null && dstProp.CanWrite)
-                        {
-                            var value = srcProp.GetValue(sourceProps);
-                            dstProp.SetValue(destProps, value);
-                        }
+                        // Update existing property.
+                        dstCustom[srcProp.Name].Value = srcProp.Value;
+                        Console.WriteLine($"Updated custom property \"{srcProp.Name}\" = \"{srcProp.Value}\"");
+                    }
+                    else
+                    {
+                        // Add new property. Convert value to string to match the available overload.
+                        string valueAsString = srcProp.Value?.ToString() ?? string.Empty;
+                        dstCustom.Add(srcProp.Name, valueAsString);
+                        Console.WriteLine($"Added custom property \"{srcProp.Name}\" = \"{valueAsString}\"");
                     }
                 }
-            }
-            catch (Exception propEx)
-            {
-                Console.WriteLine($"Warning: Unable to copy document properties. {propEx.Message}");
-            }
 
-            // Save the destination workbook
-            destWorkbook.Save(destPath);
-            Console.WriteLine($"Destination workbook saved to: {destPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 5. Save the destination workbook.
+                // ------------------------------------------------------------
+                destWorkbook.Save(destinationPath, SaveFormat.Xlsx);
+                Console.WriteLine($"All properties copied successfully. Destination saved to \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while copying document properties:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

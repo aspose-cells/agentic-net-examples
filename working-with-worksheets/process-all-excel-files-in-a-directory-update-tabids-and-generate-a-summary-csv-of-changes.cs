@@ -1,23 +1,18 @@
-// Title: Batch update worksheet TabId values in all Excel files of a folder and generate a CSV change log with Aspose.Cells for .NET
-// Common Searches: C# script to assign sequential TabId to every sheet in multiple .xlsx files using Aspose.Cells | How to create a summary CSV of worksheet TabId changes after batch processing Excel workbooks in .NET | Automate updating sheet TabId across a directory of Excel workbooks with Aspose.Cells | Aspose.Cells example for iterating worksheets and modifying the TabId property in bulk | Generate a UTF‑8 CSV report of old and new TabId values for Excel sheets processed in C#
-// Tags: batch worksheet TabId update Aspose.Cells | CSV change log generation Aspose.Cells | process all Excel files in a directory C# | sequential TabId assignment workbook | overwrite workbook after TabId modification
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace TabIdUpdater
 {
-    // Scans a specified (or current) folder for Excel files (.xls, .xlsx, .xlsb, .xlsm), iterates each worksheet, assigns a globally incremented TabId, saves the workbooks in place, and writes a UTF‑8 CSV summarizing file path, sheet name, old TabId, and new TabId for every change.
     class Program
     {
-        // Structure to hold change information for CSV output
-        private class TabIdChange
+        // Record for a single worksheet change
+        private class ChangeRecord
         {
             public string FilePath { get; set; }
-            public string SheetName { get; set; }
+            public string WorksheetName { get; set; }
             public int OldTabId { get; set; }
             public int NewTabId { get; set; }
         }
@@ -39,90 +34,103 @@ namespace TabIdUpdater
             // Supported Excel extensions
             string[] extensions = new[] { ".xls", ".xlsx", ".xlsb", ".xlsm" };
 
-            // Collect all Excel files recursively
-            List<string> excelFiles = new List<string>();
-            foreach (var ext in extensions)
+            // Collect all change records
+            List<ChangeRecord> changes = new List<ChangeRecord>();
+
+            // Process each Excel file
+            foreach (string filePath in Directory.EnumerateFiles(targetDirectory, "*.*", SearchOption.TopDirectoryOnly))
             {
-                excelFiles.AddRange(Directory.GetFiles(targetDirectory, "*" + ext, SearchOption.AllDirectories));
-            }
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                {
+                    // Skip non‑Excel files
+                    continue;
+                }
 
-            if (excelFiles.Count == 0)
-            {
-                Console.WriteLine("No Excel files found in the specified directory.");
-                return;
-            }
-
-            // List to store all changes for CSV generation
-            List<TabIdChange> changes = new List<TabIdChange>();
-
-            // Global counter for new TabIds (starts at 1)
-            int globalTabIdCounter = 1;
-
-            foreach (var filePath in excelFiles)
-            {
-                Console.WriteLine($"Processing file: {filePath}");
+                Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
                 try
                 {
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Iterate through each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    // Iterate through worksheets
+                    for (int i = 0; i < workbook.Worksheets.Count; i++)
                     {
-                        int oldTabId = sheet.TabId;
-                        int newTabId = globalTabIdCounter++;
+                        Worksheet ws = workbook.Worksheets[i];
+                        int oldTabId = ws.TabId;
+                        int newTabId = i + 1; // Simple deterministic new ID (1‑based index)
 
-                        // Update the TabId
-                        sheet.TabId = newTabId;
-
-                        // Record the change
-                        changes.Add(new TabIdChange
+                        if (oldTabId != newTabId)
                         {
-                            FilePath = filePath,
-                            SheetName = sheet.Name,
-                            OldTabId = oldTabId,
-                            NewTabId = newTabId
-                        });
-
-                        Console.WriteLine($"  Sheet \"{sheet.Name}\": TabId changed from {oldTabId} to {newTabId}");
+                            ws.TabId = newTabId;
+                            changes.Add(new ChangeRecord
+                            {
+                                FilePath = filePath,
+                                WorksheetName = ws.Name,
+                                OldTabId = oldTabId,
+                                NewTabId = newTabId
+                            });
+                            Console.WriteLine($"  Worksheet \"{ws.Name}\": TabId changed from {oldTabId} to {newTabId}");
+                        }
                     }
 
-                    // Save the workbook back to the same file (overwrite)
+                    // Save the workbook back to the same file (overwrites)
                     workbook.Save(filePath);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
-                    // Continue with next file
+                    Console.WriteLine($"ERROR processing file \"{filePath}\": {ex.Message}");
                 }
             }
 
-            // Generate summary CSV
-            string csvPath = Path.Combine(targetDirectory, "TabIdChangesSummary.csv");
+            // Write summary CSV
+            string summaryPath = Path.Combine(targetDirectory, "TabIdUpdateSummary.csv");
             try
             {
-                using (var writer = new StreamWriter(csvPath, false, Encoding.UTF8))
+                using (var writer = new StreamWriter(summaryPath, false, Encoding.UTF8))
                 {
-                    // Write header
-                    writer.WriteLine("FilePath,SheetName,OldTabId,NewTabId");
+                    // Header
+                    writer.WriteLine("FilePath,WorksheetName,OldTabId,NewTabId");
 
-                    // Write each change
-                    foreach (var change in changes)
+                    // Data rows
+                    foreach (var rec in changes)
                     {
-                        // Escape double quotes in file path or sheet name
-                        string escapedFilePath = $"\"{change.FilePath.Replace("\"", "\"\"")}\"";
-                        string escapedSheetName = $"\"{change.SheetName.Replace("\"", "\"\"")}\"";
-
-                        writer.WriteLine($"{escapedFilePath},{escapedSheetName},{change.OldTabId},{change.NewTabId}");
+                        // Escape commas in file path or worksheet name if needed
+                        string fileEscaped = EscapeCsvField(rec.FilePath);
+                        string sheetEscaped = EscapeCsvField(rec.WorksheetName);
+                        writer.WriteLine($"{fileEscaped},{sheetEscaped},{rec.OldTabId},{rec.NewTabId}");
                     }
                 }
 
-                Console.WriteLine($"Summary CSV generated at: {csvPath}");
+                Console.WriteLine($"Summary CSV written to: {summaryPath}");
+                Console.WriteLine($"Total worksheets updated: {changes.Count}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write summary CSV: {ex.Message}");
+                Console.WriteLine($"ERROR writing summary CSV: {ex.Message}");
             }
+        }
+
+        // Helper to escape CSV fields containing commas, quotes or newlines
+        private static string EscapeCsvField(string field)
+        {
+            if (field == null)
+                return "";
+
+            bool mustEscape = field.Contains(",") || field.Contains("\"") || field.Contains("\r") || field.Contains("\n");
+            if (!mustEscape)
+                return field;
+
+            var sb = new StringBuilder();
+            sb.Append('"');
+            foreach (char c in field)
+            {
+                if (c == '"')
+                    sb.Append("\"\""); // escape double quote
+                else
+                    sb.Append(c);
+            }
+            sb.Append('"');
+            return sb.ToString();
         }
     }
 }

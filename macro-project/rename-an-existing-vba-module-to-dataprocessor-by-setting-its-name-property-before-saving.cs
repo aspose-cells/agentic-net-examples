@@ -1,20 +1,70 @@
-// Title: How to rename a VBA module to DataProcessor by setting its Name property with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# rename VBA module to DataProcessor before saving workbook | set VBA module Name property using Aspose.Cells .NET example | change first VBA module name in Excel file with Aspose.Cells C# code | update VBA project module name programmatically in .xlsx using Aspose.Cells | rename VBA module in workbook without opening Excel using Aspose.Cells
-// Tags: rename VBA module Aspose.Cells C# | set VBA module Name property .NET | modify VBA project module name Excel workbook | Aspose.Cells VBA module rename example | update VBA module identifier programmatically
+// Title: Rename a VBA module to "DataProcessor" using Aspose.Cells for .NET and save the macro‑enabled workbook
+// Common Searches: C# code to change the name of a VBA module in an Xlsm file with Aspose.Cells | How to set VbaModule.Name property in Aspose.Cells .NET before saving workbook | Renaming the first VBA module programmatically using Aspose.Cells for .NET | Update VBA module identifier in a macro‑enabled Excel workbook via C# Aspose.Cells | Aspose.Cells example for renaming VBA modules in .NET projects
+// Tags: set vba module name aspose.cells | rename vba module xlsm aspose.cells | modify vba project macro-enabled workbook c# | asp.net vba module renaming example | aspose.cells change vba module identifier
 
-// Load the existing workbook
-var workbook = new Aspose.Cells.Workbook("input.xlsx");
+using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// Access the VBA project
-var vbaProject = workbook.VbaProject;
-
-// Ensure there is at least one VBA module
-if (vbaProject != null && vbaProject.Modules.Count > 0)
+namespace AsposeCellsVbaRename
 {
-    // Rename the first module (or adjust index as needed)
-    var vbaModule = vbaProject.Modules[0];
-    vbaModule.Name = "DataProcessor";
-}
+    // The sample loads a macro‑enabled Excel workbook, checks for a VBA project and at least one module, renames the first VbaModule to "DataProcessor" by assigning its Name property, and then saves the workbook as an Xlsm file to retain the VBA changes.
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Paths – adjust as needed or pass via command‑line arguments
+            string inputPath = "input.xlsm";
+            string outputPath = "output.xlsm";
 
-// Save the workbook with the updated VBA module name
-workbook.Save("output.xlsx", Aspose.Cells.SaveFormat.Xlsx);
+            try
+            {
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook (must be a macro‑enabled format to retain VBA)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.Error.WriteLine("Error: The workbook does not contain a VBA project.");
+                    return;
+                }
+
+                // Ensure there is at least one module to rename
+                VbaModuleCollection modules = vbaProject.Modules;
+                if (modules == null || modules.Count == 0)
+                {
+                    Console.Error.WriteLine("Error: No VBA modules found in the project.");
+                    return;
+                }
+
+                // For demonstration, rename the first module.
+                // If you need to target a specific module, locate it by its current name or type.
+                VbaModule targetModule = modules[0];
+                Console.WriteLine($"Original module name: \"{targetModule.Name}\" (Type: {targetModule.Type})");
+
+                // Set the new name
+                targetModule.Name = "DataProcessor";
+                Console.WriteLine($"Module renamed to: \"{targetModule.Name}\"");
+
+                // Save the workbook as a macro‑enabled file to preserve VBA changes
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details – never hide failures
+                Console.Error.WriteLine("An exception occurred:");
+                Console.Error.WriteLine(ex.ToString());
+            }
+        }
+    }
+}

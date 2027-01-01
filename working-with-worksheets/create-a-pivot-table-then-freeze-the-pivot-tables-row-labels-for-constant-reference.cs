@@ -1,95 +1,84 @@
-// Title: Create an Excel pivot table and freeze its row labels using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to create a pivot table and freeze row headers | How to apply FreezePanes to a pivot table's row labels with Aspose.Cells | Set PivotTableStyleMedium9 and freeze row labels in Aspose.Cells .NET | Generate sample data and build a pivot table programmatically with Aspose.Cells C# | Refresh and calculate pivot data before freezing panes in Aspose.Cells
-// Tags: Aspose.Cells create pivot table C# | Aspose.Cells freeze panes pivot row labels | Aspose.Cells apply PivotTableStyleMedium9 | Aspose.Cells refresh calculate pivot data | Aspose.Cells populate sample data for pivot
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotFreezeDemo
+class Program
 {
-    // The sample program creates a new workbook, fills columns A‑C with sample Category, Year, and Amount values, defines the source range, adds a pivot table at cell E5, assigns Category to rows, Year to columns, and Amount to data, applies the PivotTableStyleMedium9 style, refreshes and calculates the pivot data, then freezes panes so the pivot's row labels stay visible, and finally saves the file as an XLSX workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string outputPath = "PivotTable_FrozenRowLabels.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            try
+            // -------------------------
+            // Populate sample source data
+            // -------------------------
+            // Header row
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Year");
+            cells["C1"].PutValue("Amount");
+
+            // Data rows
+            string[] categories = { "Fruit", "Vegetable", "Fruit", "Vegetable", "Fruit", "Vegetable" };
+            int[] years = { 2020, 2020, 2021, 2021, 2022, 2022 };
+            int[] amounts = { 120, 80, 150, 90, 200, 110 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                // Create a new workbook
-                using (Workbook workbook = new Workbook())
-                {
-                    // Access the first worksheet
-                    Worksheet sheet = workbook.Worksheets[0];
-                    Cells cells = sheet.Cells;
-
-                    // -------------------------------------------------
-                    // Populate sample data for the pivot table
-                    // -------------------------------------------------
-                    cells["A1"].PutValue("Category");
-                    cells["B1"].PutValue("Year");
-                    cells["C1"].PutValue("Amount");
-
-                    string[] categories = { "Fruit", "Vegetable", "Beverage", "Snack" };
-                    int[] years = { 2020, 2021, 2022 };
-                    Random rnd = new Random();
-
-                    int row = 2; // 1‑based index for Excel rows
-                    for (int i = 0; i < 30; i++)
-                    {
-                        cells[$"A{row}"].PutValue(categories[rnd.Next(categories.Length)]);
-                        cells[$"B{row}"].PutValue(years[rnd.Next(years.Length)]);
-                        cells[$"C{row}"].PutValue(rnd.Next(10, 100));
-                        row++;
-                    }
-
-                    // -------------------------------------------------
-                    // Create the pivot table
-                    // -------------------------------------------------
-                    string sourceData = $"=Sheet1!A1:C{row - 1}";
-                    string pivotDestination = "E5";
-
-                    PivotTableCollection pivots = sheet.PivotTables;
-                    // Using the obsolete overload is acceptable; it still compiles.
-                    int pivotIndex = pivots.Add(sourceData, pivotDestination, "SalesPivot");
-                    PivotTable pivot = pivots[pivotIndex];
-
-                    // Add fields to the pivot table
-                    pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-                    pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                    pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
-
-                    // Apply a built‑in style
-                    pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-
-                    // Refresh and calculate the pivot data
-#pragma warning disable CS0618 // Suppress obsolete warnings for demonstration
-                    pivot.RefreshData();
-#pragma warning restore CS0618
-                    pivot.CalculateData();
-
-                    // -------------------------------------------------
-                    // Freeze the row labels (first column of the pivot)
-                    // -------------------------------------------------
-                    int pivotStartRow = sheet.Cells[pivotDestination].Row;       // zero‑based
-                    int pivotStartColumn = sheet.Cells[pivotDestination].Column; // zero‑based
-
-                    // Freeze rows above the pivot and columns up to (and including) the pivot's first column.
-                    // The overload requires: row, column, freezedRows, freezedColumns.
-                    sheet.FreezePanes(pivotStartRow, pivotStartColumn + 1, pivotStartRow, pivotStartColumn + 1);
-
-                    // -------------------------------------------------
-                    // Save the workbook
-                    // -------------------------------------------------
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                }
+                cells[i + 2, 0].PutValue(categories[i]); // Column A
+                cells[i + 2, 1].PutValue(years[i]);     // Column B
+                cells[i + 2, 2].PutValue(amounts[i]);   // Column C
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // -------------------------
+            // Create the pivot table
+            // -------------------------
+            // Define the source data range (including header)
+            string sourceRange = "=Sheet1!$A$1:$C$7";
+
+            // Add a pivot table starting at cell A10 (row index 9, column index 0)
+            PivotTableCollection pivots = sheet.PivotTables;
+            var options = new PivotTableCreateOptions(); // default options
+
+            // The Add method returns a PivotTable object in recent API versions
+            PivotTable pivot = pivots.Add(sourceRange, 9, 0, options);
+
+            // Add fields to the pivot table
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+            // Apply a built‑in style (optional)
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+            // Refresh and calculate the pivot data
+            pivot.PivotCache.Refresh();   // newer API replaces RefreshData()
+            pivot.CalculateData();
+
+            // -------------------------
+            // Freeze the pivot table's row labels
+            // -------------------------
+            // Row labels appear in the first column of the pivot table.
+            // FreezePanes(row, column, totalRows, totalColumns) freezes rows above 'row' and columns left of 'column'.
+            int pivotStartRow = pivot.RowRange.StartRow;          // zero‑based index of the first pivot row
+            int pivotStartColumn = pivot.ColumnRange.StartColumn; // zero‑based index of the first pivot column
+
+            // Freeze rows above the pivot header and columns left of the row‑label column
+            sheet.FreezePanes(pivotStartRow, pivotStartColumn + 1, 0, 0);
+
+            // -------------------------
+            // Save the workbook
+            // -------------------------
+            string outFile = "PivotTableWithFrozenRowLabels.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

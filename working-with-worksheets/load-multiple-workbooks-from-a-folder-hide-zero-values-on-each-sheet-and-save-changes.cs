@@ -1,59 +1,119 @@
-// Title: Batch load Excel workbooks from a folder, hide zero values on every worksheet, and overwrite files with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells hide zero values on all worksheets in multiple workbooks | Iterate through a folder of .xlsx files and apply custom formatting with Aspose.Cells | Batch update Excel workbooks to suppress zero values using Aspose.Cells .NET API | Overwrite original Excel files after processing with Aspose.Cells in C#
-// Tags: batch processing .xlsx files Aspose.Cells | suppress zero display worksheet Aspose.Cells | load workbooks from folder Aspose.Cells .NET | overwrite original Excel workbook Aspose.Cells | custom zero‑value formatting Aspose.Cells
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example enumerates all .xlsx files in a specified directory, loads each workbook with Aspose.Cells, provides a placeholder for custom logic to suppress zero values on every worksheet, and then saves the workbook back to the original file, handling common file‑system errors.
-class Program
+namespace HideZeroValuesInWorkbooks
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage:
+        ///   HideZeroValuesInWorkbooks.exe &lt;inputFolder&gt; [outputFolder]
+        /// If &lt;outputFolder&gt; is omitted, each workbook will be overwritten in place.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Folder containing the workbooks
-            string folderPath = @"C:\Path\To\Folder";
-
-            if (!Directory.Exists(folderPath))
+            if (args.Length < 1 || args.Length > 2)
             {
-                Console.WriteLine($"Folder not found: {folderPath}");
+                Console.WriteLine("Invalid arguments.");
+                Console.WriteLine("Usage: HideZeroValuesInWorkbooks.exe <inputFolder> [outputFolder]");
                 return;
             }
 
-            // Get all Excel files in the folder (adjust the pattern if needed)
-            string[] files = Directory.GetFiles(folderPath, "*.xlsx");
+            string inputFolder = args[0];
+            string outputFolder = args.Length == 2 ? args[1] : null;
 
-            foreach (string filePath in files)
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            if (outputFolder != null && !Directory.Exists(outputFolder))
             {
                 try
                 {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
+                    return;
+                }
+            }
+
+            // Supported Excel file extensions
+            string[] extensions = new[] { "*.xlsx", "*.xls", "*.xlsm", "*.xlsb", "*.csv", "*.ods" };
+            var files = new List<string>();
+
+            foreach (var ext in extensions)
+            {
+                files.AddRange(Directory.GetFiles(inputFolder, ext, SearchOption.TopDirectoryOnly));
+            }
+
+            if (files.Count == 0)
+            {
+                Console.WriteLine("No workbook files found in the specified folder.");
+                return;
+            }
+
+            Console.WriteLine($"Found {files.Count} workbook(s). Processing...");
+
+            foreach (var filePath in files)
+            {
+                try
+                {
+                    // Ensure the file exists before attempting to load it
                     if (!File.Exists(filePath))
                     {
                         Console.WriteLine($"File not found: {filePath}");
                         continue;
                     }
 
-                    // Load the workbook from file
+                    // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // NOTE: The ShowZeroValues property is not available in the current Aspose.Cells version.
-                    // If needed, implement custom logic to hide zero values here.
+                    // Hide zero values on each worksheet by applying a custom number format:
+                    // Positive;Negative;;@  -> zero values are not displayed
+                    Style zeroHideStyle = workbook.CreateStyle();
+                    zeroHideStyle.Custom = "0;-0;;@";
 
-                    // Save the changes back to the same file (overwrites original)
-                    workbook.Save(filePath);
-                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+                    StyleFlag styleFlag = new StyleFlag
+                    {
+                        NumberFormat = true
+                    };
+
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        sheet.Cells.ApplyStyle(zeroHideStyle, styleFlag);
+                    }
+
+                    // Determine where to save the modified workbook
+                    string savePath;
+                    if (outputFolder != null)
+                    {
+                        string fileName = Path.GetFileName(filePath);
+                        savePath = Path.Combine(outputFolder, fileName);
+                    }
+                    else
+                    {
+                        // Overwrite the original file
+                        savePath = filePath;
+                    }
+
+                    // Save the workbook preserving the original format
+                    workbook.Save(savePath);
+                    Console.WriteLine($"Processed and saved: {savePath}");
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+
+            Console.WriteLine("Processing completed.");
         }
     }
 }

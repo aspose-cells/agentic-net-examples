@@ -1,68 +1,73 @@
-// Title: Create two Aspose.Cells Range objects, union them, and iterate over each cell in C#
-// Common Searches: Aspose.Cells C# combine two ranges with Union and loop through cells | example of iterating cells from multiple Aspose.Cells ranges in .NET | C# Aspose.Cells create range A1:B2 and C1:C2 then enumerate union | using Aspose.Cells to union non‑contiguous ranges and read cell values | Aspose.Cells range collection enumeration after union operation
-// Tags: Aspose.Cells range union enumeration | C# Aspose.Cells combine multiple ranges | Aspose.Cells iterate cells in unioned ranges | Aspose.Cells create specific range A1:B2 | Aspose.Cells workbook save after range union
-
-using Aspose.Cells;
 using System;
-using System.Collections;
-using System.IO;
-
-// Alias to avoid conflict with System.Range introduced in C# 8.0
+using Aspose.Cells;
+using System.Drawing;
 using AsposeRange = Aspose.Cells.Range;
 
-// The sample program creates a workbook, fills cells A1 through C2, defines two ranges (A1:B2 and C1:C2) with Aspose.Cells, adds them to a collection to form a union, iterates each cell in the combined ranges to display its address and value, and saves the workbook as UnionRangeExample.xlsx.
-class Program
+namespace AsposeCellsUnionRangeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some sample data
-            sheet.Cells["A1"].PutValue(1);
-            sheet.Cells["A2"].PutValue(2);
-            sheet.Cells["B1"].PutValue(3);
-            sheet.Cells["B2"].PutValue(4);
-            sheet.Cells["C1"].PutValue(5);
-            sheet.Cells["C2"].PutValue(6);
-
-            // Create the first range (A1:B2)
-            AsposeRange range1 = sheet.Cells.CreateRange("A1:B2");
-
-            // Create the second range (C1:C2)
-            AsposeRange range2 = sheet.Cells.CreateRange("C1:C2");
-
-            // Combine both ranges into a collection (union)
-            ArrayList unionRanges = new ArrayList { range1, range2 };
-
-            // Iterate through each cell in the combined ranges
-            foreach (AsposeRange rng in unionRanges)
-            {
-                foreach (Cell cell in rng)
-                {
-                    Console.WriteLine($"Cell {cell.Name} = {cell.Value}");
-                }
-            }
-
-            // Save the workbook (optional)
-            string outputPath = "UnionRangeExample.xlsx";
             try
             {
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate sample data for the first range (A1:C3)
+                worksheet.Cells["A1"].PutValue("R1C1");
+                worksheet.Cells["B1"].PutValue("R1C2");
+                worksheet.Cells["C1"].PutValue("R1C3");
+                worksheet.Cells["A2"].PutValue("R2C1");
+                worksheet.Cells["B2"].PutValue("R2C2");
+                worksheet.Cells["C2"].PutValue("R2C3");
+                worksheet.Cells["A3"].PutValue("R3C1");
+                worksheet.Cells["B3"].PutValue("R3C2");
+                worksheet.Cells["C3"].PutValue("R3C3");
+
+                // Populate sample data for the second range (A5:C7)
+                worksheet.Cells["A5"].PutValue("R5C1");
+                worksheet.Cells["B5"].PutValue("R5C2");
+                worksheet.Cells["C5"].PutValue("R5C3");
+                worksheet.Cells["A6"].PutValue("R6C1");
+                worksheet.Cells["B6"].PutValue("R6C2");
+                worksheet.Cells["C6"].PutValue("R6C3");
+                worksheet.Cells["A7"].PutValue("R7C1");
+                worksheet.Cells["B7"].PutValue("R7C2");
+                worksheet.Cells["C7"].PutValue("R7C3");
+
+                // Create two separate Range objects
+                AsposeRange range1 = worksheet.Cells.CreateRange("A1:C3");
+                AsposeRange range2 = worksheet.Cells.CreateRange("A5:C7");
+
+                // Perform Union operation using the UnionRanges method
+                UnionRange unionRange = range1.UnionRanges(new AsposeRange[] { range1, range2 });
+
+                // Optional: Apply a visual style to the union range so it is visible in the saved file
+                Style unionStyle = workbook.CreateStyle();
+                unionStyle.ForegroundColor = Color.LightGreen;
+                unionStyle.Pattern = BackgroundType.Solid;
+                unionRange.ApplyStyle(unionStyle, new StyleFlag { All = true });
+
+                // Iterate through the resulting UnionRange collection and output cell addresses and values
+                Console.WriteLine("Iterating through the union range cells:");
+                foreach (Cell cell in unionRange)
+                {
+                    string value = cell.Value != null ? cell.Value.ToString() : "<empty>";
+                    Console.WriteLine($"{cell.Name}: {value}");
+                }
+
+                // Save the workbook to demonstrate the result
+                string outputPath = "UnionRangeResult.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred while processing the union range:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

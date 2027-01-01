@@ -1,14 +1,10 @@
-// Title: Link a column chart series to a named range for dynamic updates using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link chart series to a named range for dynamic data | how to create a named range and bind it to a column chart in .NET | dynamic Excel chart that updates when a named range changes using Aspose.Cells | C# example of adding a named range and using it as a chart data source
-// Tags: chart series binding to named range Aspose.Cells | dynamic chart data source Excel .NET | create named range for chart series C# | column chart linked to named range Aspose.Cells | Aspose.Cells chart series data binding example
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartNamedRangeDemo
+namespace ChartSeriesNamedRangeDemo
 {
-    // The sample creates a workbook, defines a named range "SalesData" covering cells B2:B6, adds a column chart, and links the chart's series to the named range so the chart updates automatically when the range changes, then saves the file as ChartWithNamedRange.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -20,50 +16,66 @@ namespace AsposeCellsChartNamedRangeDemo
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate sample data
-                cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Sales");
+                // Populate sample data (Months in column A, Sales figures in column B)
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                double[] sales = { 1200, 1500, 1800, 1300, 1700, 1600 };
 
-                string[] products = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
-                int[] sales = { 120, 150, 90, 200, 130 };
-
-                for (int i = 0; i < products.Length; i++)
+                for (int i = 0; i < months.Length; i++)
                 {
-                    // Column A – Product names
-                    cells[i + 1, 0].PutValue(products[i]);
-                    // Column B – Sales figures
-                    cells[i + 1, 1].PutValue(sales[i]);
+                    cells[i + 1, 0].PutValue(months[i]);   // Column A (0‑indexed)
+                    cells[i + 1, 1].PutValue(sales[i]);   // Column B
                 }
 
-                // Define a named range "SalesData" that refers to the sales column (B2:B6)
-                int nameIndex = workbook.Worksheets.Names.Add("SalesData");
-                Name salesName = workbook.Worksheets.Names[nameIndex];
-                string startCell = $"${CellsHelper.ColumnIndexToName(1)}${2}"; // B2
-                string endCell = $"${CellsHelper.ColumnIndexToName(1)}${products.Length + 1}"; // B6
-                salesName.RefersTo = $"=Sheet1!{startCell}:{endCell}";
+                // Define a named range "SalesData" that refers to the sales values (B2:B7)
+                int salesNameIdx = workbook.Worksheets.Names.Add("SalesData");
+                Name salesName = workbook.Worksheets.Names[salesNameIdx];
+                salesName.RefersTo = "=Sheet1!$B$2:$B$7";
+
+                // Define a named range for categories (months)
+                int monthNameIdx = workbook.Worksheets.Names.Add("MonthNames");
+                Name monthName = workbook.Worksheets.Names[monthNameIdx];
+                monthName.RefersTo = "=Sheet1!$A$2:$A$7";
 
                 // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 10, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
-                chart.Title.Text = "Dynamic Sales Chart";
+                chart.Title.Text = "Monthly Sales";
 
                 // Link the chart series to the named range "SalesData"
                 chart.NSeries.Add("=SalesData", true);
 
-                // Optionally set category (X‑axis) data – using the product names range
-                // This line is omitted because the Series class in the current Aspose.Cells version
-                // does not expose a CategoryData property. The chart will use the default categories.
+                // Link category (X) axis to the month names named range
+                // Use the NSeries collection's CategoryData property (not per Series)
+                chart.NSeries.CategoryData = "=MonthNames";
 
-                // Save the workbook
+                // Recalculate formulas (if any) and refresh the chart
+                workbook.CalculateFormula();
+
+                // Ensure the output directory exists
                 string outputPath = "ChartWithNamedRange.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the initial workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The chart series is linked to the named range 'SalesData' and will update dynamically when the range changes.");
+                Console.WriteLine($"Workbook saved as '{outputPath}'. Chart series linked to named range 'SalesData'.");
+
+                // Demonstrate dynamic update: modify the sales data and refresh the chart
+                Console.WriteLine("Updating sales data to demonstrate dynamic chart refresh...");
+                // Change the sales for March (row 4, column B) from 1800 to 2500
+                cells[3, 1].PutValue(2500);
+                workbook.CalculateFormula();
+
+                string updatedPath = "ChartWithNamedRange_Updated.xlsx";
+                workbook.Save(updatedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Updated workbook saved as '{updatedPath}'. Chart reflects new sales data.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

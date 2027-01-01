@@ -1,57 +1,87 @@
-// Title: Insert the same picture into cell A1 of every worksheet in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add identical image to cell A1 on all worksheets | how to loop through worksheets and insert a picture at A1 with Aspose.Cells | batch insert PNG into each sheet's A1 cell using Aspose.Cells for .NET | C# code to add a picture anchored to A1 across multiple Excel sheets | save workbook after adding same picture to every worksheet with Aspose.Cells
-// Tags: Aspose.Cells insert picture at cell coordinates | batch add same image to all worksheets C# | picture anchoring to cell using Aspose.Cells API | save modified workbook after shape insertion .NET | iterate through worksheets to add shapes Aspose
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example validates the presence of an input XLSX file and a PNG image, loads the workbook with Aspose.Cells, iterates over each worksheet, and inserts the image so its top‑left corner aligns with cell A1 using the Pictures.Add method. After processing all sheets, the workbook is saved to a new file, with comprehensive exception handling for file, Aspose.Cells, and general errors.
-class Program
+namespace BatchInsertPicture
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Inserts a picture anchored to cell A1 in every worksheet of the workbook.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source Excel file (e.g., input.xlsx)
+        /// args[1] - Path to the image file to insert (e.g., picture.png)
+        /// args[2] - Path for the output Excel file (e.g., output.xlsx)
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            const string inputPath = "input.xlsx";
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Verify that the picture file exists
-            const string picturePath = "image.png";
-            if (!File.Exists(picturePath))
-                throw new FileNotFoundException($"Picture file not found: {picturePath}");
-
-            // Iterate through all worksheets and insert the picture anchored to cell A1
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length != 3)
             {
-                // Get cell A1 in the current worksheet
-                Cell cellA1 = sheet.Cells["A1"];
-
-                // Insert the picture with its top‑left corner at cell A1
-                sheet.Pictures.Add(cellA1.Row, cellA1.Column, picturePath);
+                Console.WriteLine("Usage: BatchInsertPicture <inputWorkbook> <imageFile> <outputWorkbook>");
+                return;
             }
 
-            // Save the modified workbook to a new file
-            const string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine($"File error: {ex.Message}");
-        }
-        catch (CellsException ex)
-        {
-            Console.Error.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            string workbookPath = args[0];
+            string imagePath = args[1];
+            string outputPath = args[2];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
+
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Read the image once into a byte array to avoid opening the file repeatedly
+                byte[] imageBytes = File.ReadAllBytes(imagePath);
+
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the shape collection for the current worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Anchor the picture to cell A1 (row 0, column 0)
+                    // Using the overload that takes topRow, leftColumn, bottomRow, rightColumn, Stream
+                    // Setting bottomRow and rightColumn to the same cell keeps the picture anchored to that cell.
+                    using (MemoryStream ms = new MemoryStream(imageBytes))
+                    {
+                        // AddPicture returns a Picture object which can be further customized if needed
+                        Picture pic = shapes.AddPicture(
+                            topRow: 0,          // Row index of upper‑left corner (A1 => row 0)
+                            leftColumn: 0,      // Column index of upper‑left corner (A1 => column 0)
+                            bottomRow: 0,       // Row index of lower‑right corner (same cell to anchor)
+                            rightColumn: 0,     // Column index of lower‑right corner
+                            stream: ms);
+
+                        // Optional: make the picture move and size with the cell
+                        pic.Placement = PlacementType.MoveAndSize;
+                    }
+
+                    Console.WriteLine($"Inserted picture into worksheet '{sheet.Name}'.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

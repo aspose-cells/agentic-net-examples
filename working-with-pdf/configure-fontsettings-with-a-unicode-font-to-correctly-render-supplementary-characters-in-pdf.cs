@@ -1,51 +1,65 @@
-// Title: Set FontSettings to a Unicode font for correct supplementary character rendering when converting Excel to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set default Unicode font for PDF export | how to display emoji in PDF generated from Excel using Aspose.Cells | configure FontSettings to render supplementary characters in Aspose.Cells PDF conversion | C# Aspose.Cells PDF output missing Unicode characters | set fallback font for Unicode characters in Aspose.Cells PDF save
-// Tags: Aspose.Cells FontSettings Unicode fallback | C# Excel to PDF Unicode character support | supplementary character rendering Aspose.Cells PDF | default font setup for PDF export Aspose.Cells | emoji display in PDF using Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace Example
+namespace FontSettingsPdfDemo
 {
-    // This example loads an Excel workbook, optionally configures FontSettings with a Unicode font to ensure supplementary characters (e.g., emoji) are rendered correctly, and saves the workbook as a PDF while handling errors and creating the output directory.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.pdf";
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add a supplementary Unicode character.
+                //    Example character: 😀 (U+1F600) – GRINNING FACE emoji.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
+                // Put a string that contains a supplementary character into cell A1.
+                // The string also contains some normal text to demonstrate mixed content.
+                string mixedText = "Hello, world! 😀";
+                sheet.Cells["A1"].PutValue(mixedText);
+
+                // -----------------------------------------------------------------
+                // 2. Set a Unicode‑capable default font for the workbook.
+                // -----------------------------------------------------------------
+                // This ensures that cells without an explicit font use a font that can render the emoji.
+                workbook.DefaultStyle.Font.Name = "Arial Unicode MS";
+
+                // -----------------------------------------------------------------
+                // 3. Prepare PDF save options.
+                //    Enable PDF/A-1b compliance to ensure the document is
+                //    self‑contained and fonts are embedded where required.
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                    // Embed all fonts (including the Unicode font) to guarantee correct rendering.
+                    EmbedStandardWindowsFonts = true,
+                    // One page per worksheet makes the output easier to verify.
+                    OnePagePerSheet = true,
+                    // PDF/A-1b compliance forces full font embedding for non‑ASCII characters.
+                    Compliance = PdfCompliance.PdfA1b
+                };
 
-                // Load the source workbook
-                Workbook workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as PDF.
+                // -----------------------------------------------------------------
+                string outputPdfPath = "SupplementaryCharactersDemo.pdf";
 
-                // NOTE: Setting a default Unicode font is optional.
-                // If needed, ensure the font is installed and use the appropriate API for your Aspose.Cells version.
+                // Save the workbook using the specified PDF options.
+                workbook.Save(outputPdfPath, pdfOptions);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook as PDF
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"PDF successfully saved to: {outputPath}");
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}'.");
+                Console.WriteLine("Open the PDF and verify that the emoji (😀) is rendered correctly.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any exception is printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

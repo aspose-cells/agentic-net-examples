@@ -1,69 +1,87 @@
-// Title: Add WordArt to a protected worksheet with exception handling using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add WordArt to a locked worksheet with try‑catch | how to handle AddTextEffect exception on a protected Excel sheet in .NET | protect Excel worksheet then insert text effect using Aspose.Cells C# example | catch errors when inserting shapes into a protected workbook with Aspose.Cells | Aspose.Cells C# sample for adding WordArt after worksheet protection
-// Tags: add wordart to protected worksheet Aspose.Cells | exception handling for AddTextEffect C# | protect worksheet before inserting shapes Aspose.Cells | c# workbook save after shape addition Aspose.Cells | handling shape insertion errors Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, protects the first worksheet, attempts to add a WordArt text effect inside a try‑catch block, logs any exception, ensures the output directory exists, and saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
 
-            // Protect the worksheet (all protection types)
-            sheet.Protect(ProtectionType.All);
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "ProtectedSheet";
 
+            // Protect the worksheet with a password (all protection types)
+            // The overload requires the old password; pass null when not changing it
+            worksheet.Protect(ProtectionType.All, "SecretPwd", null);
+
+            // Attempt to add WordArt to the protected worksheet
             try
             {
-                // Add WordArt (text effect) to the protected worksheet
-                // Parameters: preset, text, font name, font size, bold, italic,
-                // upper left row, upper left column, top offset, left offset,
-                // height, width
-                sheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1,
+                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                Shape wordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
                     "Protected WordArt",
-                    "Arial",
-                    20,
-                    false,
-                    false,
-                    1,
-                    1,
-                    0,
-                    0,
-                    100,   // height
-                    300);  // width
+                    2,      // topRow
+                    0,      // top (pixel offset)
+                    2,      // leftColumn
+                    0,      // left (pixel offset)
+                    100,    // height (pixels)
+                    300);   // width (pixels)
+
+                Console.WriteLine("WordArt added successfully to the protected worksheet.");
             }
             catch (Exception ex)
             {
-                // Display any exception that occurs while adding WordArt
-                Console.WriteLine("Error adding WordArt to a protected worksheet: " + ex.Message);
+                // Expected: an exception because the worksheet is protected
+                Console.WriteLine("Failed to add WordArt to a protected worksheet.");
+                Console.WriteLine("Exception Message: " + ex.Message);
             }
 
-            // Save the workbook
-            string outputPath = "ProtectedWorksheetWithWordArt.xlsx";
+            // Unprotect the worksheet to allow further modifications
+            worksheet.Unprotect("SecretPwd");
 
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Now add WordArt again – this time it should succeed
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                Shape wordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2,
+                    "Unprotected WordArt",
+                    5,      // topRow
+                    0,      // top
+                    5,      // leftColumn
+                    0,      // left
+                    120,    // height
+                    350);   // width
+
+                // Optionally modify WordArt properties
+                wordArt.TextEffect.FontBold = true;
+                wordArt.TextEffect.FontSize = 16;
+                wordArt.TextEffect.FontName = "Arial";
+
+                Console.WriteLine("WordArt added successfully after unprotecting the worksheet.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unexpected error while adding WordArt after unprotecting:");
+                Console.WriteLine("Exception Message: " + ex.Message);
             }
 
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to: " + outputPath);
+            // Save the workbook to verify the result
+            string outputPath = "WordArtProtectedDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
-            Console.WriteLine("Unexpected error: " + ex.Message);
+            // Catch any unexpected errors in the overall process
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

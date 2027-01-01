@@ -1,112 +1,131 @@
-// Title: Create a keyword‑to‑cell address index by reading the Excel "Keywords" built‑in property with Aspose.Cells for .NET
-// Common Searches: how to read the Keywords built‑in property from an Excel file using Aspose.Cells in C# | build a keyword search index of cell locations in a .xlsx workbook with Aspose.Cells | extract document property keywords and map them to cell addresses in .NET | scan all worksheets for keyword matches and list cell references using Aspose.Cells | C# code to split Excel Keywords property and create a dictionary of matches
-// Tags: read built‑in Keywords property Aspose.Cells | create keyword dictionary from Excel cells C# | parse Keywords property delimiters Aspose.Cells | associate keywords with worksheet cell addresses .NET | enumerate worksheets and cells Aspose.Cells
+// Title: Extract the Keywords built‑in document property from an Excel workbook and build a JSON inverted index of cell locations using Aspose.Cells for .NET
+// Common Searches: how to read the Keywords built‑in document property from an Excel file with Aspose.Cells in C# | create an inverted index of keyword occurrences in Excel cells using Aspose.Cells | export a keyword‑to‑cell address map to JSON in a .NET console application | scan all worksheets for specific keywords defined in document properties with Aspose.Cells | generate a searchable keyword index from Excel workbook metadata in C#
+// Tags: Aspose.Cells read built-in Keywords property | C# build inverted keyword index from Excel | Excel cell search by document property keywords | serialize keyword index to JSON with .NET | scan worksheets for keyword matches Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace AsposeCellsKeywordIndexer
+namespace KeywordsSearchIndex
 {
-    // The example loads an Excel workbook with Aspose.Cells, reads the built‑in "Keywords" document property, splits it into individual terms, scans every cell across all worksheets, and builds a case‑insensitive dictionary that maps each keyword to the sheet name and cell address where it appears.
+    // The example loads an Excel workbook with Aspose.Cells, retrieves the built‑in Keywords property, parses the comma/semicolon‑separated list, scans every worksheet for cells containing each keyword, builds an inverted index mapping keywords to cell addresses, displays the results, and optionally writes the index to a formatted JSON file.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            if (args == null || args.Length < 1)
             {
-                Console.WriteLine($"Error: File '{inputPath}' not found.");
+                Console.WriteLine("Error: Missing required argument.");
+                Console.WriteLine("Usage: KeywordsSearchIndex.exe <inputWorkbookPath> [outputIndexPath]");
                 return;
             }
 
-            Workbook workbook = null;
-            try
+            string workbookPath = args[0];
+            string outputPath = args.Length >= 2 ? args[1] : null;
+
+            if (!File.Exists(workbookPath))
             {
-                // Load the workbook (no password). If a password is required, an exception will be thrown.
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error while loading workbook: {ex.Message}");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
                 return;
             }
 
             try
             {
-                // Access built‑in document properties
-                var builtInProps = workbook.BuiltInDocumentProperties;
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded: {workbookPath}");
 
-                // Retrieve the "Keywords" property value (may be null or empty)
-                string keywordsValue = builtInProps["Keywords"]?.ToString() ?? string.Empty;
+                // Retrieve the built‑in Keywords property
+                DocumentProperty keywordsProp = workbook.BuiltInDocumentProperties["Keywords"];
+                string rawKeywords = keywordsProp?.Value?.ToString() ?? string.Empty;
 
-                // Split the keywords using common delimiters
-                char[] delimiters = new char[] { ';', ',', '\n', '\r' };
-                string[] keywords = keywordsValue.Split(delimiters, StringSplitOptions.RemoveEmptyEntries);
-
-                // Trim whitespace and collect non‑empty keywords
-                List<string> keywordList = new List<string>();
-                foreach (var kw in keywords)
+                if (string.IsNullOrWhiteSpace(rawKeywords))
                 {
-                    string trimmed = kw.Trim();
-                    if (!string.IsNullOrEmpty(trimmed))
-                        keywordList.Add(trimmed);
+                    Console.WriteLine("Warning: No Keywords property found or it is empty.");
+                }
+                else
+                {
+                    Console.WriteLine($"Raw Keywords value: \"{rawKeywords}\"");
                 }
 
-                // Build a simple search index: keyword -> list of cell addresses
-                var searchIndex = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                // Split the keywords (comma or semicolon separated) and clean them
+                List<string> keywords = rawKeywords
+                    .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(k => k.Trim())
+                    .Where(k => !string.IsNullOrEmpty(k))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
 
+                Console.WriteLine($"Parsed {keywords.Count} keyword(s): {string.Join(", ", keywords)}");
+
+                // Build a simple inverted index: keyword -> list of cell addresses containing the keyword
+                Dictionary<string, List<string>> index = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
+                // Initialize index entries
+                foreach (string kw in keywords)
+                {
+                    index[kw] = new List<string>();
+                }
+
+                // Scan all worksheets and cells
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    var cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
+                    Cells cells = sheet.Cells;
+                    foreach (Cell cell in cells)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        if (cell.Type != CellValueType.IsString)
+                            continue;
+
+                        string cellText = cell.StringValue;
+                        if (string.IsNullOrEmpty(cellText))
+                            continue;
+
+                        foreach (string kw in keywords)
                         {
-                            var cell = cells[row, col];
-                            if (cell.Value == null) continue;
-
-                            string cellText = cell.Value.ToString();
-
-                            foreach (string keyword in keywordList)
+                            if (cellText.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                if (cellText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
-                                {
-                                    string address = cell.Name; // e.g., "A1"
-                                    if (!searchIndex.ContainsKey(keyword))
-                                        searchIndex[keyword] = new List<string>();
-
-                                    searchIndex[keyword].Add($"{sheet.Name}!{address}");
-                                }
+                                string address = $"{sheet.Name}!{cell.Name}";
+                                index[kw].Add(address);
                             }
                         }
                     }
                 }
 
-                // Output the constructed search index
-                foreach (var entry in searchIndex)
+                // Display the index
+                Console.WriteLine("\nSearch Index:");
+                foreach (var kvp in index)
                 {
-                    Console.WriteLine($"Keyword: {entry.Key}");
-                    foreach (var location in entry.Value)
+                    Console.WriteLine($"Keyword: \"{kvp.Key}\"");
+                    if (kvp.Value.Count == 0)
                     {
-                        Console.WriteLine($"  Found in: {location}");
+                        Console.WriteLine("  No occurrences found.");
                     }
+                    else
+                    {
+                        foreach (string loc in kvp.Value)
+                        {
+                            Console.WriteLine($"  {loc}");
+                        }
+                    }
+                }
+
+                // Optionally persist the index as JSON
+                if (!string.IsNullOrWhiteSpace(outputPath))
+                {
+                    var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                    string json = JsonSerializer.Serialize(index, jsonOptions);
+                    File.WriteAllText(outputPath, json);
+                    Console.WriteLine($"\nIndex written to JSON file: {outputPath}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error during processing: {ex.Message}");
+                Console.WriteLine($"Error: An exception occurred - {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,71 +1,69 @@
-// Title: Create line sparklines in a worksheet and freeze the rows that contain them with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add line sparklines and freeze panes in the same worksheet | how to keep sparklines visible by freezing rows using Aspose.Cells .NET | C# code to insert a sparkline group and apply FreezePanes with Aspose.Cells | freeze rows up to the sparkline range Aspose.Cells example | set high and low point colors for line sparklines in Aspose.Cells C#
-// Tags: line sparkline group Aspose.Cells | freeze panes rows Aspose.Cells | customize sparkline high low point colors | populate worksheet random numeric data C# | save workbook as xlsx Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace SparklineFreezeDemo
+namespace SparklinesFreezeDemo
 {
-    // The sample creates a new workbook, fills cells A1:D10 with random numbers, adds a line sparkline group in column F referencing that data, customizes high/low point colors and line weight, freezes all rows up to the last sparkline using FreezePanes, and saves the file as SparklinesWithFrozenRows.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // Create a new workbook
                 Workbook workbook = new Workbook();
+
+                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Populate sample data (A1:D10) with random numbers
-                Random rnd = new Random();
-                int dataRows = 10;
-                int dataCols = 4; // A, B, C, D
-                for (int row = 0; row < dataRows; row++)
+                // Populate sample data (10 rows, 4 columns)
+                for (int row = 0; row < 10; row++)
                 {
-                    for (int col = 0; col < dataCols; col++)
+                    for (int col = 0; col < 4; col++)
                     {
-                        sheet.Cells[row, col].PutValue(rnd.Next(1, 100));
+                        // Simple data: (row+1) * (col+1)
+                        sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
                     }
                 }
 
-                // 3. Define the source and destination ranges for sparklines
-                //    Source: A1:D10, Destination: F1:F10
-                string sourceRange = "A1:D10";
-                CellArea destination = CellArea.CreateCellArea("F1", "F10");
+                // Define the area where sparklines will be placed (column F, rows 1‑10)
+                // Zero‑based indexes: column 5 (F), rows 0‑9
+                CellArea sparklineArea = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = 9,
+                    StartColumn = 5,
+                    EndColumn = 5
+                };
 
-                // 4. Add a line sparkline group
+                // Add a line sparkline group that uses the data range A1:D10
                 int groupIndex = sheet.SparklineGroups.Add(
-                    SparklineType.Line,   // sparkline type
-                    sourceRange,          // source data range
-                    false,                // isVertical = false (data series are rows)
-                    destination);         // where sparklines will be placed
+                    SparklineType.Line,   // Type of sparkline
+                    "A1:D10",             // Data range
+                    false,                // Plot right‑to‑left = false
+                    sparklineArea);       // Destination cells for sparklines
 
-                SparklineGroup sparkGroup = sheet.SparklineGroups[groupIndex];
+                // Retrieve the created group to customize it (optional)
+                SparklineGroup group = sheet.SparklineGroups[groupIndex];
 
-                // Optional: customize appearance
-                sparkGroup.ShowHighPoint = true;
-                sparkGroup.ShowLowPoint = true;
-                sparkGroup.HighPointColor.Color = System.Drawing.Color.Green;
-                sparkGroup.LowPointColor.Color = System.Drawing.Color.Red;
-                sparkGroup.LineWeight = 1.0;
-                sparkGroup.SeriesColor = workbook.CreateCellsColor();
-                sparkGroup.SeriesColor.Color = System.Drawing.Color.Blue;
+                // Example customizations
+                group.ShowHighPoint = true;
+                group.ShowLowPoint = true;
+                group.HighPointColor.Color = Color.Green;
+                group.LowPointColor.Color = Color.Red;
+                group.LineWeight = 1.0;
 
-                // 5. Freeze rows that contain the sparklines.
-                //    Freeze rows up to the row after the last sparkline.
-                int freezeRowIndex = destination.EndRow + 1; // zero‑based index of first unfrozen row
-                // FreezePanes(row, column, freezedRows, freezedColumns)
-                sheet.FreezePanes(freezeRowIndex, 0, freezeRowIndex, 0);
+                // Freeze the rows that contain the sparklines.
+                // Freeze first 10 rows (rows 0‑9). Use the 4‑parameter overload.
+                sheet.FreezePanes(10, 0, 10, 0); // Freeze rows 1‑10, no columns frozen
 
-                // 6. Save the workbook
-                string outputPath = "SparklinesWithFrozenRows.xlsx";
+                // Save the workbook
+                string outputPath = "SparklinesWithFreeze.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
+
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine($"Rows 1‑{freezeRowIndex} are frozen to keep the sparklines visible.");
+                Console.WriteLine("Rows containing sparklines are frozen.");
             }
             catch (Exception ex)
             {

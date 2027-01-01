@@ -1,47 +1,92 @@
-// Title: Download an Excel file via HttpClient, load it from a network stream, and save as XLSB with Level9 compression using Aspose.Cells for .NET
-// Common Searches: c# download xlsx from url and save as xlsb with level9 compression using Aspose.Cells | how to set OoxmlCompressionType.Level9 when saving a workbook to XLSB in Aspose.Cells | load workbook from HttpClient stream Aspose.Cells example | save workbook as compressed XLSB file in .NET with Aspose.Cells | Aspose.Cells XlsbSaveOptions compression level9 sample code
-// Tags: Aspose.Cells HttpClient stream workbook loading | XlsbSaveOptions OoxmlCompressionType Level9 configuration | save workbook to XLSB with maximum compression Aspose.Cells | network stream Excel file handling Aspose.Cells | compressed XLSB output using Aspose.Cells .NET
+// Title: Load an Excel workbook from a URL stream, set XlsbSaveOptions compression to Level9, and save as .xlsb using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells download Excel file from a web URL and save with Level9 compression | How to use XlsbSaveOptions to set CompressionType to Level9 in Aspose.Cells | Saving a workbook loaded from HttpClient stream as a compressed .xlsb file | Example of loading Excel from network stream and applying maximum binary compression with Aspose.Cells | Aspose.Cells .NET code to fetch Excel via HttpClient and write to .xlsb with high compression
+// Tags: Aspose.Cells XlsbSaveOptions Level9 compression | load workbook from HttpClient response stream | save workbook to .xlsb binary format | configure maximum compression for binary Excel files | C# network stream handling with Aspose.Cells
 
 using System;
 using System.IO;
 using System.Net.Http;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example downloads an Excel workbook from a URL using HttpClient, loads it directly from the network stream into an Aspose.Cells Workbook, configures XlsbSaveOptions with OoxmlCompressionType.Level9 for maximum compression, and saves the workbook as an XLSB file to a specified path.
+// The sample program uses HttpClient to download an Excel file from a specified URL, loads it into an Aspose.Cells Workbook directly from the response stream, configures XlsbSaveOptions with CompressionType set to OoxmlCompressionType.Level9 for maximum compression, and saves the workbook as a .xlsb file while handling directory creation and error reporting.
 class Program
 {
-    static async Task Main(string[] args)
+    static void Main(string[] args)
     {
-        // URL of the workbook to download. Can be passed as first argument.
-        string workbookUrl = args.Length > 0 ? args[0] : "https://example.com/sample.xlsx";
+        // Validate input arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program <excel-url> <output-file.xlsb>");
+            return;
+        }
 
-        // Destination file path for the saved XLSB file. Can be passed as second argument.
-        string outputPath = args.Length > 1 ? args[1] : "output.xlsb";
+        string excelUrl = args[0];
+        string outputPath = args[1];
 
+        // Ensure the output directory exists
         try
         {
-            // Download the workbook into a network stream.
-            using HttpClient httpClient = new HttpClient();
-            using Stream networkStream = await httpClient.GetStreamAsync(workbookUrl);
-
-            // Load the workbook from the stream.
-            using Workbook workbook = new Workbook(networkStream);
-
-            // Configure XLSB save options with maximum compression (Level9).
-            XlsbSaveOptions saveOptions = new XlsbSaveOptions
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
             {
-                CompressionType = OoxmlCompressionType.Level9
-            };
-
-            // Save the workbook to the specified file using the configured options.
-            workbook.Save(outputPath, saveOptions);
-
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}' with compression Level9.");
+                Directory.CreateDirectory(outputDir);
+            }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+            return;
+        }
+
+        // Download the workbook from the network stream
+        using (HttpClient httpClient = new HttpClient())
+        {
+            HttpResponseMessage response;
+            try
+            {
+                response = httpClient.GetAsync(excelUrl).Result;
+                response.EnsureSuccessStatusCode();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error downloading the file from '{excelUrl}': {ex.Message}");
+                return;
+            }
+
+            using (Stream networkStream = response.Content.ReadAsStreamAsync().Result)
+            {
+                // Load the workbook from the stream
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(networkStream);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading workbook from stream: {ex.Message}");
+                    return;
+                }
+
+                // Configure Xlsb save options with maximum compression (Level9)
+                XlsbSaveOptions saveOptions = new XlsbSaveOptions
+                {
+                    CompressionType = OoxmlCompressionType.Level9
+                };
+
+                // Save the workbook to the specified file
+                try
+                {
+                    workbook.Save(outputPath, saveOptions);
+                    Console.WriteLine($"Workbook successfully saved to '{outputPath}' with compression Level9.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
+                finally
+                {
+                    workbook.Dispose();
+                }
+            }
         }
     }
 }

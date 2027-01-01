@@ -1,45 +1,91 @@
-// Title: Merge cells vertically in an Excel worksheet and export the result to an HTML file with tables using Aspose.Cells for .NET (C#)
-// Common Searches: c# merge a vertical range of cells and save as html with Aspose.Cells | asp.net export only the active worksheet to html using HtmlSaveOptions | how to embed images as base64 when converting Excel to html with Aspose.Cells | aspose.cells convert merged cells to html table in c# | save excel workbook as html file with merged cells using Aspose.Cells
-// Tags: vertical cell merging Aspose.Cells C# | export worksheet to html Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly C# | embed images base64 Aspose.Cells HTML | save workbook as html table Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsMergeAndExport
+namespace AsposeCellsMergeExport
 {
-    // The example loads an Excel workbook, merges cells A1:A3 vertically on the first worksheet, sets a value for the merged cell, and then saves only that active worksheet as an HTML file. HtmlSaveOptions are configured to export the worksheet as an HTML table and embed any images as Base64 strings.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source Excel file
+            // Define input and output file paths
             string inputPath = "input.xlsx";
-
-            // Path for the output HTML file
             string outputPath = "output.html";
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Ensure the input workbook exists; if not, create a simple workbook for demonstration
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
 
-            // Get the first worksheet (you can change the index or name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                    Workbook sampleWorkbook = new Workbook();
+                    Worksheet sampleSheet = sampleWorkbook.Worksheets[0];
+                    Cells cells = sampleSheet.Cells;
 
-            // Example: Merge cells vertically across rows (A1:A3)
-            // This creates a single cell that spans rows 1 to 3 in column A
-            sheet.Cells.Merge(0, 0, 3, 1); // (firstRow, firstColumn, totalRows, totalColumns)
+                    // Populate some sample data
+                    cells["A1"].PutValue("Header 1");
+                    cells["B1"].PutValue("Header 2");
+                    cells["C1"].PutValue("Header 3");
+                    cells["A2"].PutValue("Row 1, Col A");
+                    cells["B2"].PutValue("Row 1, Col B");
+                    cells["C2"].PutValue("Row 1, Col C");
+                    cells["A3"].PutValue("Row 2, Col A");
+                    cells["B3"].PutValue("Row 2, Col B");
+                    cells["C3"].PutValue("Row 2, Col C");
 
-            // Optionally, you can set a value for the merged cell
-            sheet.Cells[0, 0].PutValue("Merged Cells");
+                    // Save the sample workbook so the rest of the code can load it normally
+                    sampleWorkbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
 
-            // Save the workbook as an HTML file with tables
-            // The HtmlSaveOptions can be customized if needed
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
-            saveOptions.ExportActiveWorksheetOnly = true; // Export only the active sheet
-            saveOptions.ExportImagesAsBase64 = true;      // Embed images as Base64
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cellsToMerge = worksheet.Cells;
 
-            workbook.Save(outputPath, saveOptions);
+                // Merge cells across rows.
+                // Example: merge range A1:C2 (rows 0-1, columns 0-2) into a single cell.
+                // Parameters: firstRow, firstColumn, totalRows, totalColumns
+                int firstRow = 0;      // Row index for A1
+                int firstColumn = 0;   // Column index for A1
+                int totalRows = 2;     // Merge two rows (A1:C2)
+                int totalColumns = 3;  // Merge three columns (A, B, C)
 
-            Console.WriteLine("Workbook has been processed and saved as HTML.");
+                Console.WriteLine($"Merging cells from ({firstRow},{firstColumn}) spanning {totalRows} rows and {totalColumns} columns.");
+                cellsToMerge.Merge(firstRow, firstColumn, totalRows, totalColumns);
+
+                // Optional: set a style for the merged cell to demonstrate that merging worked
+                Style mergedStyle = workbook.CreateStyle();
+                mergedStyle.HorizontalAlignment = TextAlignmentType.Center;
+                mergedStyle.VerticalAlignment = TextAlignmentType.Center;
+                mergedStyle.Font.IsBold = true;
+                mergedStyle.Font.Size = 12;
+                mergedStyle.ForegroundColor = System.Drawing.Color.LightYellow;
+                mergedStyle.Pattern = BackgroundType.Solid;
+                cellsToMerge[firstRow, firstColumn].SetStyle(mergedStyle);
+                cellsToMerge[firstRow, firstColumn].PutValue("Merged Header");
+
+                // Prepare HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true,          // Export grid lines for better table visibility
+                    ExportActiveWorksheetOnly = true // Export only the first worksheet
+                };
+
+                // Save the workbook as an HTML file with tables
+                Console.WriteLine($"Saving merged workbook to HTML file \"{outputPath}\".");
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine("Export completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without suppressing them
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

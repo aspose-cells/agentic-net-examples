@@ -1,6 +1,6 @@
-// Title: Load a password‑protected XLSX using Aspose.Cells LoadOptions, edit built‑in and custom document properties, and save it unprotected (C#)
-// Common Searches: C# Aspose.Cells example for opening a password‑protected Excel file using LoadOptions | How to change Author and Title properties in an Excel workbook with Aspose.Cells .NET | Remove password protection and add a custom property to an XLSX file using Aspose.Cells C# | Save an unprotected copy of a protected workbook after updating metadata with Aspose.Cells
-// Tags: load encrypted Excel file with LoadOptions Aspose.Cells | edit built‑in document properties Aspose.Cells | add or update custom document property Aspose.Cells | save workbook without password Aspose.Cells | modify Excel workbook metadata C# Aspose.Cells
+// Title: Load a password‑protected XLSX workbook with Aspose.Cells LoadOptions, modify built‑in and custom document properties, and save the file in C#
+// Common Searches: C# Aspose.Cells load encrypted Excel file using LoadOptions with password | How to set built‑in document properties like Author and Title in an Aspose.Cells workbook | Add custom document properties to an Excel workbook before saving with Aspose.Cells .NET | Save a password‑protected workbook after updating metadata using Aspose.Cells | Aspose.Cells example for opening, editing metadata, and saving a protected XLSX file
+// Tags: load password protected XLSX with Aspose.Cells LoadOptions | modify built‑in document properties Aspose.Cells | add custom document properties to workbook .NET | save workbook after metadata changes Aspose.Cells | Aspose.Cells encrypted Excel handling C#
 
 using System;
 using System.IO;
@@ -8,79 +8,58 @@ using Aspose.Cells;
 
 namespace AsposeCellsPasswordProtectedDemo
 {
-    // The sample demonstrates using Aspose.Cells LoadOptions with a password to open a protected XLSX file, updating the Author and Title built‑in properties, adding or updating a custom property (e.g., ReviewedBy), and then saving the workbook as an unprotected file.
+    // The C# program uses Aspose.Cells LoadOptions with a password to open a protected XLSX file, updates built‑in properties (Author, Title) and adds custom properties (ProcessedBy, ProcessedOn), then saves the workbook to a new location, handling command‑line arguments and output directory creation.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - Path to the password‑protected input workbook (e.g., "protected.xlsx")
-        /// args[1] - Password for the input workbook (e.g., "Secret123")
-        /// args[2] - Path for the output workbook (e.g., "unprotected_with_metadata.xlsx")
-        /// </param>
         static void Main(string[] args)
         {
             if (args.Length < 3)
             {
-                Console.WriteLine("Usage: AsposeCellsPasswordProtectedDemo <inputFile> <password> <outputFile>");
-                Console.WriteLine("Example: AsposeCellsPasswordProtectedDemo protected.xlsx Secret123 output.xlsx");
+                Console.WriteLine("Usage: AsposeCellsPasswordProtectedDemo <inputFilePath> <password> <outputFilePath>");
                 return;
             }
 
-            string inputPath = args[0];
+            string inputFilePath = args[0];
             string password = args[1];
-            string outputPath = args[2];
+            string outputFilePath = args[2];
 
-            if (!File.Exists(inputPath))
+            if (!File.Exists(inputFilePath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Error: Input file does not exist: {inputFilePath}");
                 return;
             }
 
             try
             {
-                // Configure LoadOptions with the password for the protected workbook.
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                loadOptions.Password = password;
-
-                // Load the workbook using the constructor that accepts a file name and LoadOptions.
-                using (Workbook workbook = new Workbook(inputPath, loadOptions))
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputFilePath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                    // -----------------------------------------------------------------
-                    // OPTIONAL METADATA: Add or modify built‑in and custom properties.
-                    // -----------------------------------------------------------------
+                // Configure load options with the password
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
 
-                    // Built‑in property example: Author
-                    if (workbook.BuiltInDocumentProperties["Author"] != null)
-                    {
-                        workbook.BuiltInDocumentProperties["Author"].Value = "John Doe";
-                        Console.WriteLine("Built‑in property 'Author' set to 'John Doe'.");
-                    }
+                // Load the workbook using the password‑protected options
+                using (Workbook workbook = new Workbook(inputFilePath, loadOptions))
+                {
+                    Console.WriteLine($"Workbook loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
 
-                    // Built‑in property example: Title
-                    if (workbook.BuiltInDocumentProperties["Title"] != null)
-                    {
-                        workbook.BuiltInDocumentProperties["Title"].Value = "Processed Workbook";
-                        Console.WriteLine("Built‑in property 'Title' set to 'Processed Workbook'.");
-                    }
+                    // Set built‑in document properties
+                    workbook.BuiltInDocumentProperties["Author"].Value = "John Doe";
+                    workbook.BuiltInDocumentProperties["Title"].Value = "Processed Workbook";
 
-                    // Custom property example: ReviewedBy
-                    const string customPropName = "ReviewedBy";
-                    if (workbook.CustomDocumentProperties[customPropName] != null)
-                    {
-                        workbook.CustomDocumentProperties[customPropName].Value = "Jane Smith";
-                        Console.WriteLine($"Custom property '{customPropName}' updated to 'Jane Smith'.");
-                    }
-                    else
-                    {
-                        workbook.CustomDocumentProperties.Add(customPropName, "Jane Smith");
-                        Console.WriteLine($"Custom property '{customPropName}' added with value 'Jane Smith'.");
-                    }
+                    // Add custom document properties
+                    workbook.CustomDocumentProperties.Add("ProcessedBy", "AsposeCellsPasswordProtectedDemo");
+                    workbook.CustomDocumentProperties.Add("ProcessedOn", DateTime.Now);
 
-                    // Save the workbook to the specified output path.
-                    // The workbook will be saved without a password (unprotected) unless you set a new password.
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                    // Save the modified workbook
+                    workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to: {outputFilePath}");
                 }
             }
             catch (Exception ex)

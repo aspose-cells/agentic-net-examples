@@ -1,35 +1,67 @@
-// Title: Configure Aspose.Cells for .NET to use the 1904 date system for legacy Excel calculations
-// Common Searches: C# Aspose.Cells set workbook to 1904 date system for old Excel files | How to enable 1904 date system in Aspose.Cells calculation engine | Aspose.Cells .NET example for legacy date handling with 1904 system | Set workbook.Settings.Is1904DateSystem true in C# Aspose.Cells | Enable 1904 date system when creating a new workbook with Aspose.Cells
-// Tags: Aspose.Cells workbook.Settings.Is1904DateSystem | 1904 date system configuration in .NET | legacy Excel date handling with Aspose.Cells | C# set 1904 date system for XLSX workbook | Aspose.Cells calculation engine legacy dates
+// Title: Enable the 1904 date system in Aspose.Cells for .NET and evaluate date formulas with C#
+// Common Searches: C# Aspose.Cells set workbook to use 1904 date system for legacy Mac Excel files | How to calculate dates with the 1904 date system in Aspose.Cells .NET | Aspose.Cells workbook.Settings.Date1904 true example code | Add days to a date cell using Aspose.Cells with the 1904 date system | Force formula calculation after enabling 1904 date system in Aspose.Cells
+// Tags: Aspose.Cells 1904 date system activation | C# workbook.Settings.Date1904 property | date formula calculation with legacy 1904 system | custom number format mm/dd/yyyy in Aspose.Cells | calculate formulas and save workbook Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, optionally activates the 1904 date system by setting workbook.Settings.Is1904DateSystem to true, saves the file as LegacyDateWorkbook.xlsx, outputs the full path, and catches any exceptions.
+// The example creates a new Workbook, activates the 1904 date system via workbook.Settings.Date1904, inserts a sample date with a custom "mm/dd/yyyy" format, adds a formula that adds 30 days, forces formula calculation, prints the original and calculated values, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook (empty)
             Workbook workbook = new Workbook();
 
-            // Enable the 1904 date system if the property exists in your Aspose.Cells version
-            // Uncomment the line below when supported:
-            // workbook.Settings.Is1904DateSystem = true;
+            // ------------------------------------------------------------
+            // Set the calculation engine to use the 1904 date system.
+            // This is required for legacy spreadsheets that were created
+            // with the 1904 date system (e.g., older Mac Excel files).
+            // ------------------------------------------------------------
+            workbook.Settings.Date1904 = true;
 
-            // Define the output file path
-            string outputPath = "LegacyDateWorkbook.xlsx";
+            // Access the first worksheet and its cells collection
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+            // -----------------------------------------------------------------
+            // Demonstrate how dates are interpreted under the 1904 system.
+            // Insert a known date (January 1, 2000) into cell A1.
+            // Apply a custom number format so the date is displayed as text.
+            // -----------------------------------------------------------------
+            DateTime sampleDate = new DateTime(2000, 1, 1);
+            cells["A1"].PutValue(sampleDate);
+
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Custom = "mm/dd/yyyy";
+            cells["A1"].SetStyle(dateStyle);
+
+            // -----------------------------------------------------------------
+            // Add a simple date-dependent formula: add 30 days to the date in A1.
+            // The formula will be evaluated using the 1904 date system.
+            // -----------------------------------------------------------------
+            cells["B1"].Formula = "=A1+30";
+
+            // Force calculation of all formulas
+            workbook.CalculateFormula();
+
+            // Output the results to the console
+            Console.WriteLine("Cell A1 (original date)   : " + cells["A1"].StringValue);
+            Console.WriteLine("Cell B1 (formula)         : " + cells["B1"].Formula);
+            Console.WriteLine("Cell B1 (calculated value): " + cells["B1"].StringValue);
+
+            // Save the workbook so you can inspect it manually if needed
+            string outputPath = "1904DateSystemDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\"");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Any exception (e.g., missing license, I/O errors) will be reported here.
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

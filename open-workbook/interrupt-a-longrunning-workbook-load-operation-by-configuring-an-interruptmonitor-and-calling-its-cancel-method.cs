@@ -1,92 +1,111 @@
-// Title: How to cancel a long‑running Excel workbook load with Aspose.Cells InterruptMonitor in C#
-// Common Searches: c# cancel Aspose.Cells workbook load using InterruptMonitor | stop loading large XLSX file with Aspose.Cells interrupt monitor | Aspose.Cells LoadOptions interrupt monitor example for .NET | cancel long running workbook loading thread Aspose.Cells | handle OperationCanceledException when aborting Aspose.Cells load
-// Tags: InterruptMonitor usage with LoadOptions | cancelling workbook load Aspose.Cells | threaded Excel load cancellation .NET | OperationCanceledException handling Aspose.Cells | large XLSX load abort Aspose.Cells
+// Title: How to cancel a long‑running Excel workbook load in C# using Aspose.Cells InterruptMonitor
+// Common Searches: C# Aspose.Cells interrupt long running workbook load | Cancel loading large .xlsx file with InterruptMonitor in .NET | Example of using InterruptMonitor to stop workbook load in Aspose.Cells | Handle CellsException Interrupted when loading Excel with Aspose.Cells | Terminate slow workbook load operation using Aspose.Cells API
+// Tags: Aspose.Cells InterruptMonitor cancel load | interrupt workbook loading C# | handle CellsException Interrupted code | load large .xlsx with cancellation support | .NET Excel load interruption example | monitor long-running workbook load Aspose.Cells
 
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Aspose.Cells;
 
-// Demonstrates loading a large XLSX workbook on a separate thread with LoadOptions that reference an InterruptMonitor, then issuing monitor.Interrupt() after a short delay to cancel the operation. The code catches OperationCanceledException, reports cancellation, and only saves the workbook if the load completes successfully.
-class Program
+namespace InterruptMonitorDemo
 {
-    static void Main()
+    // The sample creates a sizable temporary workbook, sets an InterruptMonitor in LoadOptions, and launches a background task that calls Interrupt shortly after the load starts. When the Workbook constructor is invoked, the load is aborted, a CellsException with the Interrupted code is caught, and the temporary file is cleaned up.
+    class Program
     {
-        // Path to a large workbook that takes noticeable time to load
-        string filePath = @"C:\Data\LargeWorkbook.xlsx";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Source file not found: {filePath}");
-            return;
+            // Path for a temporary large workbook
+            string tempFilePath = Path.Combine(Path.GetTempPath(), "LargeWorkbook.xlsx");
+
+            // Create a large workbook to make the load operation take noticeable time
+            try
+            {
+                CreateLargeWorkbook(tempFilePath);
+                Console.WriteLine($"Large workbook created at: {tempFilePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create large workbook: {ex.Message}");
+                return;
+            }
+
+            // Instantiate the interrupt monitor
+            InterruptMonitor monitor = new InterruptMonitor();
+
+            // Prepare load options with the monitor assigned before loading
+            LoadOptions loadOptions = new LoadOptions
+            {
+                InterruptMonitor = monitor
+            };
+
+            // Start a background task that will request interruption shortly after load begins
+            Task.Run(() =>
+            {
+                // Give the load operation a moment to start
+                Thread.Sleep(200); // 200 ms delay (adjust as needed)
+                Console.WriteLine("Interruption requested via InterruptMonitor.Interrupt().");
+                // The Interrupt method signals the running operation to stop
+                monitor.Interrupt();
+            });
+
+            Workbook workbook = null;
+            try
+            {
+                Console.WriteLine("Beginning workbook load operation...");
+                // Load the workbook with interrupt monitoring
+                workbook = new Workbook(tempFilePath, loadOptions);
+                Console.WriteLine("Workbook loaded successfully (unexpected, should have been interrupted).");
+            }
+            catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
+            {
+                // Expected path when the operation is interrupted
+                Console.WriteLine("Load operation was successfully interrupted.");
+            }
+            catch (Exception ex)
+            {
+                // Any other unexpected exception
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
+            finally
+            {
+                // Clean up the temporary file
+                if (File.Exists(tempFilePath))
+                {
+                    try
+                    {
+                        File.Delete(tempFilePath);
+                        Console.WriteLine("Temporary file deleted.");
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        Console.WriteLine($"Failed to delete temporary file: {cleanupEx.Message}");
+                    }
+                }
+            }
         }
 
-        // Create an InterruptMonitor instance
-        InterruptMonitor monitor = new InterruptMonitor();
-
-        // Configure LoadOptions to use the monitor
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        private static void CreateLargeWorkbook(string filePath)
         {
-            InterruptMonitor = monitor
-        };
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
 
-        // Variable to hold the workbook reference
-        Workbook workbook = null;
+            // Populate the worksheet with data (e.g., 5,000 rows × 50 columns)
+            const int rows = 5000;
+            const int cols = 50;
 
-        // Start the load operation on a separate thread
-        Thread loadThread = new Thread(() =>
-        {
-            try
+            for (int row = 0; row < rows; row++)
             {
-                // This call will respect the InterruptMonitor
-                workbook = new Workbook(filePath, loadOptions);
-                Console.WriteLine("Workbook loaded successfully.");
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine("Workbook load was cancelled.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Load failed: {ex.Message}");
-            }
-        });
-
-        loadThread.Start();
-
-        // Wait a short period before cancelling (simulating user interruption)
-        Thread.Sleep(2000); // 2 seconds
-
-        // Request cancellation of the long‑running load operation
-        monitor.Interrupt(); // Correct method to signal cancellation
-        Console.WriteLine("Cancel request sent to InterruptMonitor.");
-
-        // Wait for the load thread to finish
-        loadThread.Join();
-
-        // Proceed only if the workbook was loaded successfully
-        if (workbook != null)
-        {
-            try
-            {
-                string outputPath = @"C:\Data\ProcessedWorkbook.xlsx";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
+                for (int col = 0; col < cols; col++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    ws.Cells[row, col].PutValue(row * col);
                 }
+            }
 
-                // Save to a new file (demonstrating normal lifecycle)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // Save the workbook to the specified location
+            wb.Save(filePath);
         }
     }
 }

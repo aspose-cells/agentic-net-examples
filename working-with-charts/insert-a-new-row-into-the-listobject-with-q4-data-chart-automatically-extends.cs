@@ -1,72 +1,129 @@
-// Title: Add a Q4 row to an Excel ListObject and automatically expand linked charts with Aspose.Cells for .NET
-// Common Searches: how to programmatically add a new row to an Excel table and extend its chart using Aspose.Cells C# | Aspose.Cells insert row into ListObject and auto‑update chart range in .NET | C# code to add Q4 sales data to a table and refresh linked chart with Aspose.Cells | resize Excel ListObject after inserting rows so chart grows automatically Aspose.Cells | extend chart data source after adding rows to a table using Aspose.Cells for .NET
-// Tags: Excel ListObject row addition Aspose.Cells | chart data source auto‑extension after table update C# | Q4 sales entry into Excel table using Aspose.Cells | programmatic table resize triggers chart growth .NET | Aspose.Cells dynamic chart linked to ListObject
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing workbook, checks for a ListObject, inserts a new blank row after the current data range, resizes the table to include the new row, writes Q4 sales and profit values, and saves the file. Any charts linked to the ListObject automatically expand to include the newly added data.
-class Program
+namespace InsertRowIntoListObject
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for Q1‑Q3
+                // -----------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Q1");
+                cells["C1"].PutValue("Q2");
+                cells["D1"].PutValue("Q3");
+
+                // Data rows
+                string[] products = { "Apple", "Banana", "Cherry" };
+                int[,] sales = {
+                    { 120, 150, 130 },
+                    { 80,  95,  100 },
+                    { 200, 210, 190 }
+                };
+
+                for (int i = 0; i < products.Length; i++)
+                {
+                    int row = i + 2; // Excel rows are 1‑based; row 2 is first data row
+                    cells[row, 0].PutValue(products[i]);          // Product name
+                    cells[row, 1].PutValue(sales[i, 0]);          // Q1
+                    cells[row, 2].PutValue(sales[i, 1]);          // Q2
+                    cells[row, 3].PutValue(sales[i, 2]);          // Q3
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Convert the range into a ListObject (table)
+                // -----------------------------------------------------------------
+                // Table covers A1:D4 (header + 3 data rows)
+                int tableIndex = sheet.ListObjects.Add(0, 0, 3, 3, true);
+                ListObject table = sheet.ListObjects[tableIndex];
+                table.DisplayName = "SalesTable";
+                table.ShowTotals = true;
+                // Add a total row that sums each quarter column
+                table.ListColumns[1].TotalsCalculation = TotalsCalculation.Sum; // Q1
+                table.ListColumns[2].TotalsCalculation = TotalsCalculation.Sum; // Q2
+                table.ListColumns[3].TotalsCalculation = TotalsCalculation.Sum; // Q3
+
+                // -----------------------------------------------------------------
+                // 4. Add a chart that uses the table as its data source
+                // -----------------------------------------------------------------
+                int chartIdx = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIdx];
+                // Use structured table references – the chart will automatically
+                // expand when the table grows.
+                chart.NSeries.Add($"{table.DisplayName}[Q1]", true);
+                chart.NSeries.Add($"{table.DisplayName}[Q2]", true);
+                chart.NSeries.Add($"{table.DisplayName}[Q3]", true);
+                chart.NSeries.CategoryData = $"{table.DisplayName}[Product]";
+                chart.Title.Text = "Quarterly Sales";
+                chart.ShowLegend = true;
+
+                // -----------------------------------------------------------------
+                // 5. Insert a new row with Q4 data into the ListObject
+                // -----------------------------------------------------------------
+                // First, resize the table to add one more data row.
+                // New total rows = existing rows + 1 (keep header and totals row)
+                int currentDataRows = table.EndRow - table.StartRow; // excludes header
+                int newDataRows = currentDataRows + 1; // add one row
+                int totalRows = newDataRows + 1; // +1 for header row
+                // Resize keeps existing data (keepData = true)
+                table.Resize(table.StartRow, table.StartColumn, totalRows, table.EndColumn - table.StartColumn + 1, true);
+
+                // Determine the index of the newly added data row (zero‑based inside the table)
+                int newRowInsideTable = newDataRows - 1; // because header is row 0
+                // Populate Q4 data for the new product
+                string newProduct = "Date";
+                int q1 = 110;
+                int q2 = 120;
+                int q3 = 115;
+                int q4 = 130; // Q4 value we want to add
+
+                // Put values into the cells of the new row
+                table.PutCellValue(newRowInsideTable, 0, newProduct); // Product column
+                table.PutCellValue(newRowInsideTable, 1, q1);         // Q1
+                table.PutCellValue(newRowInsideTable, 2, q2);         // Q2
+                table.PutCellValue(newRowInsideTable, 3, q3);         // Q3
+                // Add the Q4 column to the table (extend the table structure)
+                // First, add a new column header for Q4
+                cells[0, 4].PutValue("Q4");
+                // Resize the table again to include the new column
+                table.Resize(table.StartRow, table.StartColumn,
+                             table.EndRow - table.StartRow + 1,
+                             table.EndColumn - table.StartColumn + 2, // +1 column
+                             true);
+                // Now put the Q4 value for the new row
+                table.PutCellValue(newRowInsideTable, 4, q4);
+
+                // Update totals calculation for the new Q4 column
+                table.ListColumns[4].TotalsCalculation = TotalsCalculation.Sum;
+
+                // Add Q4 series to the chart (it will automatically pick up the new column)
+                chart.NSeries.Add($"{table.DisplayName}[Q4]", true);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                string outFile = "SalesWithQ4.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (sheet.ListObjects.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No tables (ListObjects) found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Get the first ListObject (table) on the worksheet
-            ListObject table = sheet.ListObjects[0];
-
-            // Determine the row index where the new data row should be inserted (after the last data row)
-            int insertRowIndex = table.DataRange.FirstRow + table.DataRange.RowCount;
-
-            // Insert a new blank row into the worksheet
-            sheet.Cells.InsertRows(insertRowIndex, 1);
-
-            // Resize the ListObject to include the newly inserted row.
-            // The last parameter indicates whether the table has headers (true for typical tables).
-            table.Resize(
-                table.DataRange.FirstRow,
-                table.DataRange.FirstColumn,
-                table.DataRange.RowCount + 1,
-                table.DataRange.ColumnCount,
-                true);
-
-            // Populate the new row with Q4 data (adjust column indexes as needed)
-            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 0].PutValue("Q4");
-            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 1].PutValue(125000); // Sales
-            sheet.Cells[insertRowIndex, table.DataRange.FirstColumn + 2].PutValue(30000);  // Profit
-
-            // Save the workbook; charts linked to the ListObject will automatically extend
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,45 +1,73 @@
-// Title: Apply a bold red font and thin borders to an Excel cell with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set cell font to bold red and add thin borders | programmatically style Excel cell with bold red text using Aspose.Cells | C# example for applying thin borders to a cell in Aspose.Cells workbook | how to create and assign a custom style to a worksheet cell in Aspose.Cells .NET | set cell style with red font and borders in Aspose.Cells for .NET
-// Tags: Aspose.Cells bold red font style | apply thin borders using CellBorderType.Thin | C# workbook.CreateStyle custom cell style | SetStyle method cell formatting Aspose.Cells | Excel cell formatting with Aspose.Cells .NET
-
 using System;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes "Styled Text" to cell A1, defines a style with a bold red font and thin borders on all sides, applies this style to the cell, and saves the workbook as StyledWorkbook.xlsx.
-class Program
+namespace AsposeCellsStyleDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Determine the output file name
+                string outputPath = "StyledOutput.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Create a new workbook (or load an existing one if a path is provided)
+                Workbook workbook;
+                if (args.Length > 0 && System.IO.File.Exists(args[0]))
+                {
+                    workbook = new Workbook(args[0]);
+                    Console.WriteLine($"Loaded workbook from \"{args[0]}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
 
-        // Access a specific cell (e.g., A1)
-        Cell cell = sheet.Cells["A1"];
-        cell.PutValue("Styled Text");
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Create a new style object
-        Style style = workbook.CreateStyle();
+                // Put some sample text into cell A1
+                Cell targetCell = cells["A1"];
+                targetCell.PutValue("Styled Text");
 
-        // Set font to bold
-        style.Font.IsBold = true;
+                // Create a new style
+                Style style = workbook.CreateStyle();
 
-        // Set font color to red
-        style.Font.Color = Color.Red;
+                // Set bold font
+                style.Font.IsBold = true;
 
-        // Apply thin borders on all sides
-        style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-        style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-        style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-        style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+                // Set red text color
+                style.Font.Color = Color.Red;
 
-        // Apply the style to the cell
-        cell.SetStyle(style);
+                // Apply thin borders on all sides
+                style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-        // Save the workbook to a file
-        workbook.Save("StyledWorkbook.xlsx");
+                // Optionally set border color (black for visibility)
+                style.Borders[BorderType.TopBorder].Color = Color.Black;
+                style.Borders[BorderType.BottomBorder].Color = Color.Black;
+                style.Borders[BorderType.LeftBorder].Color = Color.Black;
+                style.Borders[BorderType.RightBorder].Color = Color.Black;
+
+                // Apply the style to the target cell
+                targetCell.SetStyle(style);
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while applying the style:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

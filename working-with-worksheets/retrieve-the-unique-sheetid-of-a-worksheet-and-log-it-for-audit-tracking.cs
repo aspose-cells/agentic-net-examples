@@ -1,46 +1,95 @@
-// Title: Retrieve a worksheet's unique index (SheetId) and log it for audit tracking with Aspose.Cells for .NET
-// Common Searches: how to obtain worksheet index as identifier with Aspose.Cells in C# | log Excel worksheet unique id for audit using Aspose.Cells .NET | retrieve worksheet.Index value for tracking changes in Aspose.Cells | C# Aspose.Cells get worksheet unique identifier for logging | audit trail worksheet id Aspose.Cells workbook
-// Tags: Aspose.Cells worksheet index extraction | C# audit log worksheet unique id | Worksheet.Index as SheetId in .NET | track Excel sheet identifier with Aspose.Cells | unique worksheet identifier for logging
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorksheetIdAudit
 {
-    // The example verifies the presence of an input Excel file, loads it into an Aspose.Cells Workbook, accesses the first worksheet, uses the worksheet's zero‑based Index property as a unique SheetId, and writes the worksheet name and identifier to the console. It includes exception handling to ensure robust audit‑ready logging.
     class Program
     {
-        static void Main()
-        {
-            const string filePath = "input.xlsx";
+        // Path to the workbook to process. Change as needed or pass as a command‑line argument.
+        private const string DefaultWorkbookPath = "SampleWorkbook.xlsx";
 
+        // Path to the audit log file.
+        private const string AuditLogPath = "audit.log";
+
+        static void Main(string[] args)
+        {
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(filePath))
+                // Determine workbook path.
+                string workbookPath = args.Length > 0 ? args[0] : DefaultWorkbookPath;
+
+                // Ensure the workbook exists; if not, create a minimal one.
+                if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Input file not found: {filePath}");
-                    return;
+                    Console.WriteLine($"Workbook not found at '{workbookPath}'. Creating a new workbook.");
+                    CreateSampleWorkbook(workbookPath);
                 }
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(filePath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Access the first worksheet (index 0)
+                // Choose the worksheet to audit. Here we use the first worksheet.
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Aspose.Cells for .NET does not expose a SheetId property.
-                // Use the worksheet's zero‑based Index as a unique identifier.
-                int sheetId = worksheet.Index;
+                // Retrieve the unique identifiers.
+                string uniqueId = worksheet.UniqueId;
+                int tabId = worksheet.TabId;
 
-                // Log the identifier for audit tracking
-                Console.WriteLine($"Worksheet '{worksheet.Name}' has SheetId (Index): {sheetId}");
+                // If UniqueId is empty, generate and assign one, then save.
+                if (string.IsNullOrWhiteSpace(uniqueId))
+                {
+                    uniqueId = "{" + Guid.NewGuid().ToString() + "}";
+                    worksheet.UniqueId = uniqueId;
+                    workbook.Save(workbookPath);
+                    Console.WriteLine("Generated and saved a new UniqueId for the worksheet.");
+                }
+
+                // Prepare audit message.
+                string auditMessage = $"[{DateTime.UtcNow:O}] Workbook: '{Path.GetFileName(workbookPath)}', " +
+                                      $"Worksheet: '{worksheet.Name}', UniqueId: '{uniqueId}', TabId: {tabId}";
+
+                // Output to console.
+                Console.WriteLine(auditMessage);
+
+                // Append to audit log.
+                AppendToAuditLog(auditMessage);
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                string errorMsg = $"[{DateTime.UtcNow:O}] ERROR: {ex.GetType().Name} - {ex.Message}";
+                Console.Error.WriteLine(errorMsg);
+                AppendToAuditLog(errorMsg);
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with one worksheet and saves it to the specified path.
+        /// </summary>
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Sheet1";
+            ws.Cells["A1"].PutValue("Sample data");
+            // Assign a UniqueId so that the property exists for later retrieval.
+            ws.UniqueId = "{" + Guid.NewGuid().ToString() + "}";
+            wb.Save(path);
+        }
+
+        /// <summary>
+        /// Appends a line to the audit log file, creating the file if it does not exist.
+        /// </summary>
+        private static void AppendToAuditLog(string line)
+        {
+            try
+            {
+                File.AppendAllText(AuditLogPath, line + Environment.NewLine);
+            }
+            catch (Exception logEx)
+            {
+                // If logging fails, write to console but do not rethrow to avoid masking the original error.
+                Console.Error.WriteLine($"Failed to write to audit log: {logEx.GetType().Name} - {logEx.Message}");
             }
         }
     }

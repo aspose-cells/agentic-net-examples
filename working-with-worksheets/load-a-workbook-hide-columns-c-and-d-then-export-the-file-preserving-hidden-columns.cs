@@ -1,27 +1,77 @@
-// Title: Hide columns C and D in an Excel workbook and export to PDF with Aspose.Cells for .NET
-// Common Searches: C# hide specific columns in Excel with Aspose.Cells and export to PDF | Aspose.Cells hide column C and D before saving workbook as PDF | Preserve hidden column settings when converting Excel to PDF using Aspose.Cells .NET | How to hide columns in a worksheet and generate PDF with Aspose.Cells C# | Export Excel to PDF while keeping columns hidden using Aspose.Cells library
-// Tags: hide columns Aspose.Cells C# | export workbook to PDF Aspose.Cells | preserve hidden column state PDF conversion | worksheet column visibility control Aspose.Cells | Excel to PDF conversion with hidden columns
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file, hides columns C and D on the first worksheet using Aspose.Cells, and then saves the workbook as a PDF. The hidden columns remain omitted in the generated PDF, preserving the worksheet's column visibility settings.
-class Program
+namespace HideColumnsExample
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths.
+            // If a path is supplied as the first argument, use it; otherwise use a default name.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        // Get the first worksheet (you can change the index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                Workbook workbook;
 
-        // Hide column C (zero‑based index 2) and column D (index 3)
-        sheet.Cells.HideColumn(2);
-        sheet.Cells.HideColumn(3);
+                // Load an existing workbook if the file exists; otherwise create a new one with sample data.
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
 
-        // Export the workbook while preserving hidden columns.
-        // When exporting to PDF, hidden columns are not rendered.
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+                    // Populate some sample data so the hidden columns are visible in the result.
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleData";
+
+                    // Fill columns A through E with example values.
+                    sheet.Cells["A1"].PutValue("Header A");
+                    sheet.Cells["B1"].PutValue("Header B");
+                    sheet.Cells["C1"].PutValue("Header C (will be hidden)");
+                    sheet.Cells["D1"].PutValue("Header D (will be hidden)");
+                    sheet.Cells["E1"].PutValue("Header E");
+
+                    for (int row = 2; row <= 10; row++)
+                    {
+                        sheet.Cells[row - 1, 0].PutValue($"A{row}");
+                        sheet.Cells[row - 1, 1].PutValue($"B{row}");
+                        sheet.Cells[row - 1, 2].PutValue($"C{row}");
+                        sheet.Cells[row - 1, 3].PutValue($"D{row}");
+                        sheet.Cells[row - 1, 4].PutValue($"E{row}");
+                    }
+
+                    // Save the temporary input file so that the rest of the code works uniformly.
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+                }
+
+                // Hide columns C and D (zero‑based indices 2 and 3).
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine("Hiding columns C and D...");
+
+                // HideColumn(int columnIndex) hides the column using the default hidden width.
+                worksheet.Cells.HideColumn(2); // Column C
+                worksheet.Cells.HideColumn(3); // Column D
+
+                // Export (save) the workbook. Hidden columns are preserved automatically.
+                Console.WriteLine($"Saving the modified workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

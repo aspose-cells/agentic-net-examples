@@ -1,139 +1,218 @@
-// Title: Step‑by‑step guide to create a workbook, populate rows and columns, insert a column chart, and save/load an XLSX file using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net c# generate XLSX workbook, add data to cells and insert column chart with Aspose.Cells | using Aspose.Cells .NET to save a workbook to a folder and then reload it | read a specific cell value after loading an Excel file with Aspose.Cells C# example | populate month and sales data in Aspose.Cells and create a column chart programmatically | Aspose.Cells chart NSeries Add range syntax C#
-// Tags: Aspose.Cells workbook creation C# | cell data population Aspose.Cells | column chart generation Aspose.Cells | XLSX file saving Aspose.Cells | workbook loading and cell read Aspose.Cells
+// Title: Step‑by‑step C# guide to create an Excel workbook, add data, a SUM formula, a picture linked to a range, and a column chart with customized axis line using Aspose.Cells
+// Common Searches: c# Aspose.Cells tutorial for creating a workbook and writing cell values | how to add a SUM formula and calculate it with Aspose.Cells in .NET | insert a picture and bind it to a cell range using Aspose.Cells Pictures.Add | Aspose.Cells C# example for adding a column chart and changing the axis line style | generate a developer guide text file that contains Aspose.Cells code snippets
+// Tags: create workbook Aspose.Cells C# | write cell values Aspose.Cells Cells collection | add sum formula Aspose.Cells CalculateFormula | insert picture Aspose.Cells Pictures.Add with range formula | customize chart axis line style Aspose.Cells MsoLineStyle | save workbook as Xlsx Aspose.Cells SaveFormat
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsGuide
+namespace AsposeCellsDeveloperGuide
 {
-    // This example demonstrates how to create a new Workbook, fill the first worksheet with month and sales data, add a column chart based on that range, save the workbook as Output.xlsx, reload the file, and verify the content by reading cell A1 using Aspose.Cells for .NET.
+    // The sample program writes a plain‑text developer guide and demonstrates a typical Aspose.Cells workflow: creating a new Workbook, accessing the first Worksheet, populating cells with sample data, adding a SUM formula and calculating it, inserting a picture linked to a cell range, adding a column chart and customizing its category axis line style using MsoLineStyle, and finally saving the workbook as Result.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the output guide file
+            string guidePath = "DeveloperGuide.txt";
+
             try
             {
-                // Step 1: Create a new workbook
-                Workbook workbook = CreateWorkbook();
-
-                // Step 2: Add sample data to the first worksheet
-                PopulateData(workbook);
-
-                // Step 3: Insert a chart based on the data
-                AddChart(workbook);
-
-                // Step 4: Save the workbook to a file
-                string outputPath = "Output.xlsx";
-                SaveWorkbook(workbook, outputPath);
-
-                // Step 5: Load the workbook back from the file
-                Workbook loaded = LoadWorkbook(outputPath);
-
-                // Step 6: Verify that data was loaded correctly
-                Console.WriteLine("Value in A1: " + loaded.Worksheets[0].Cells["A1"].StringValue);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
-        }
-
-        // Creates a new workbook with a default worksheet
-        static Workbook CreateWorkbook()
-        {
-            return new Workbook();
-        }
-
-        // Populates sample data into the first worksheet
-        static void PopulateData(Workbook wb)
-        {
-            Worksheet sheet = wb.Worksheets[0];
-
-            // Header row
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-
-            // Sample rows
-            string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
-            double[] sales = { 1200, 1500, 1800, 1600, 2000 };
-
-            for (int i = 0; i < months.Length; i++)
-            {
-                sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A
-                sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B
-            }
-        }
-
-        // Adds a simple column chart based on the populated data
-        static void AddChart(Workbook wb)
-        {
-            try
-            {
-                Worksheet sheet = wb.Worksheets[0];
-
-                // Add a column chart positioned from row 7, column 0 to row 20, column 10
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set chart title
-                chart.Title.Text = "Monthly Sales";
-
-                // Define the data range for the series (values)
-                chart.NSeries.Add("B2:B6", true);
-
-                // Optional: set series name
-                chart.NSeries[0].Name = "Sales";
-
-                // Note: CategoryData property may not be available in some versions.
-                // If needed, uncomment the line below and ensure the Aspose.Cells version supports it.
-                // chart.NSeries[0].CategoryData = "A2:A6";
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to add chart: {ex.Message}");
-                throw;
-            }
-        }
-
-        // Saves the workbook to the specified file path in XLSX format
-        static void SaveWorkbook(Workbook wb, string filePath)
-        {
-            try
-            {
-                string directory = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                using (StreamWriter guide = new StreamWriter(guidePath, false))
                 {
-                    Directory.CreateDirectory(directory);
+                    // -----------------------------------------------------------------
+                    // 1. Introduction
+                    // -----------------------------------------------------------------
+                    guide.WriteLine("Aspose.Cells for .NET – Developer Guide");
+                    guide.WriteLine("======================================");
+                    guide.WriteLine();
+                    guide.WriteLine("This guide demonstrates a typical workflow for creating and");
+                    guide.WriteLine("manipulating an Excel workbook using Aspose.Cells. The steps");
+                    guide.WriteLine("are presented as code snippets that can be copied into a C#");
+                    guide.WriteLine("project.");
+                    guide.WriteLine();
+
+                    // -----------------------------------------------------------------
+                    // 2. Prerequisites
+                    // -----------------------------------------------------------------
+                    guide.WriteLine("Prerequisites");
+                    guide.WriteLine("-------------");
+                    guide.WriteLine("1. .NET Framework 4.6+ or .NET Core 3.1+");
+                    guide.WriteLine("2. Aspose.Cells for .NET library (installed via NuGet)");
+                    guide.WriteLine("   Install-Package Aspose.Cells");
+                    guide.WriteLine();
+
+                    // -----------------------------------------------------------------
+                    // 3. Step‑by‑step code snippets
+                    // -----------------------------------------------------------------
+                    guide.WriteLine("Step‑by‑step code snippets");
+                    guide.WriteLine("--------------------------");
+                    guide.WriteLine();
+
+                    // Step 1 – Create a new workbook
+                    guide.WriteLine("Step 1: Create a new workbook");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("Workbook workbook = new Workbook();");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 2 – Access the first worksheet
+                    guide.WriteLine("Step 2: Access the first worksheet");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("Worksheet worksheet = workbook.Worksheets[0];");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 3 – Use the Worksheet.Cells property
+                    guide.WriteLine("Step 3: Use the Worksheet.Cells property to write data");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("Cells cells = worksheet.Cells;");
+                    guide.WriteLine("cells[\"A1\"].PutValue(\"Item\");");
+                    guide.WriteLine("cells[\"B1\"].PutValue(\"Price\");");
+                    guide.WriteLine("cells[\"A2\"].PutValue(\"Apple\");");
+                    guide.WriteLine("cells[\"B2\"].PutValue(2.5);");
+                    guide.WriteLine("cells[\"A3\"].PutValue(\"Orange\");");
+                    guide.WriteLine("cells[\"B3\"].PutValue(1.8);");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 4 – Add a formula and calculate it
+                    guide.WriteLine("Step 4: Add a formula and calculate it");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("cells[\"A4\"].PutValue(\"Total:\");");
+                    guide.WriteLine("cells[\"B4\"].Formula = \"=SUM(B2:B3)\";");
+                    guide.WriteLine("// Calculate all formulas in the workbook");
+                    guide.WriteLine("workbook.CalculateFormula();");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 5 – Insert a picture and set its formula
+                    guide.WriteLine("Step 5: Insert a picture and set its formula");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("// Ensure the image file exists in the executable folder");
+                    guide.WriteLine("string imagePath = \"example.jpg\"; // replace with your image");
+                    guide.WriteLine("int pictureIndex = worksheet.Pictures.Add(5, 0, imagePath);");
+                    guide.WriteLine("Picture picture = worksheet.Pictures[pictureIndex];");
+                    guide.WriteLine("// Associate the picture with a range using the Formula property");
+                    guide.WriteLine("picture.Formula = \"A1:A3\";");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 6 – Add a chart and customize its axis line style
+                    guide.WriteLine("Step 6: Add a chart and customize its axis line style");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("// Add a column chart");
+                    guide.WriteLine("int chartIndex = worksheet.Charts.Add(ChartType.Column, 10, 0, 20, 5);");
+                    guide.WriteLine("Chart chart = worksheet.Charts[chartIndex];");
+                    guide.WriteLine("// Set the data range for the chart");
+                    guide.WriteLine("chart.SetChartDataRange(\"A1:B4\", true);");
+                    guide.WriteLine("// Access the primary category axis");
+                    guide.WriteLine("Axis categoryAxis = chart.CategoryAxis;");
+                    guide.WriteLine("// Change the line style using MsoLineStyle enum");
+                    guide.WriteLine("Line axisLine = categoryAxis.AxisLine;");
+                    guide.WriteLine("axisLine.CompoundType = MsoLineStyle.ThickBetweenThin;");
+                    guide.WriteLine("axisLine.Color = System.Drawing.Color.Blue;");
+                    guide.WriteLine("axisLine.WeightPt = 2.0;");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // Step 7 – Save the workbook
+                    guide.WriteLine("Step 7: Save the workbook");
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("workbook.Save(\"Result.xlsx\", SaveFormat.Xlsx);");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // -----------------------------------------------------------------
+                    // 4. Full source code (ready to copy)
+                    // -----------------------------------------------------------------
+                    guide.WriteLine("Full source code");
+                    guide.WriteLine("---------------");
+                    guide.WriteLine("Below is a complete, ready‑to‑run console application that");
+                    guide.WriteLine("executes all the steps described above.");
+                    guide.WriteLine();
+                    guide.WriteLine("```csharp");
+                    guide.WriteLine("using System;");
+                    guide.WriteLine("using Aspose.Cells;");
+                    guide.WriteLine("using Aspose.Cells.Drawing;");
+                    guide.WriteLine("using Aspose.Cells.Charts;");
+                    guide.WriteLine();
+                    guide.WriteLine("namespace AsposeCellsDemo");
+                    guide.WriteLine("{");
+                    guide.WriteLine("    class Program");
+                    guide.WriteLine("    {");
+                    guide.WriteLine("        static void Main(string[] args)");
+                    guide.WriteLine("        {");
+                    guide.WriteLine("            // 1. Create a new workbook");
+                    guide.WriteLine("            Workbook workbook = new Workbook();");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 2. Access the first worksheet");
+                    guide.WriteLine("            Worksheet worksheet = workbook.Worksheets[0];");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 3. Write data using the Cells collection");
+                    guide.WriteLine("            Cells cells = worksheet.Cells;");
+                    guide.WriteLine("            cells[\"A1\"].PutValue(\"Item\");");
+                    guide.WriteLine("            cells[\"B1\"].PutValue(\"Price\");");
+                    guide.WriteLine("            cells[\"A2\"].PutValue(\"Apple\");");
+                    guide.WriteLine("            cells[\"B2\"].PutValue(2.5);");
+                    guide.WriteLine("            cells[\"A3\"].PutValue(\"Orange\");");
+                    guide.WriteLine("            cells[\"B3\"].PutValue(1.8);");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 4. Add a total formula and calculate it");
+                    guide.WriteLine("            cells[\"A4\"].PutValue(\"Total:\");");
+                    guide.WriteLine("            cells[\"B4\"].Formula = \"=SUM(B2:B3)\";");
+                    guide.WriteLine("            workbook.CalculateFormula();");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 5. Insert a picture and bind it to a range");
+                    guide.WriteLine("            string imagePath = \"example.jpg\"; // Ensure this file exists");
+                    guide.WriteLine("            int picIdx = worksheet.Pictures.Add(5, 0, imagePath);");
+                    guide.WriteLine("            Picture picture = worksheet.Pictures[picIdx];");
+                    guide.WriteLine("            picture.Formula = \"A1:A3\";");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 6. Add a chart and customize axis line style");
+                    guide.WriteLine("            int chartIdx = worksheet.Charts.Add(ChartType.Column, 10, 0, 20, 5);");
+                    guide.WriteLine("            Chart chart = worksheet.Charts[chartIdx];");
+                    guide.WriteLine("            chart.SetChartDataRange(\"A1:B4\", true);");
+                    guide.WriteLine("            Axis catAxis = chart.CategoryAxis;");
+                    guide.WriteLine("            Line axisLine = catAxis.AxisLine;");
+                    guide.WriteLine("            axisLine.CompoundType = MsoLineStyle.ThickBetweenThin;");
+                    guide.WriteLine("            axisLine.Color = System.Drawing.Color.Blue;");
+                    guide.WriteLine("            axisLine.WeightPt = 2.0;");
+                    guide.WriteLine();
+                    guide.WriteLine("            // 7. Save the workbook");
+                    guide.WriteLine("            workbook.Save(\"Result.xlsx\", SaveFormat.Xlsx);");
+                    guide.WriteLine();
+                    guide.WriteLine("            Console.WriteLine(\"Workbook created successfully: Result.xlsx\");");
+                    guide.WriteLine("        }");
+                    guide.WriteLine("    }");
+                    guide.WriteLine("}");
+                    guide.WriteLine("```");
+                    guide.WriteLine();
+
+                    // -----------------------------------------------------------------
+                    // 5. Conclusion
+                    // -----------------------------------------------------------------
+                    guide.WriteLine("Conclusion");
+                    guide.WriteLine("----------");
+                    guide.WriteLine("The above guide covers the most common operations when working");
+                    guide.WriteLine("with Aspose.Cells: creating workbooks, accessing worksheets,");
+                    guide.WriteLine("manipulating cells, adding formulas, inserting pictures,");
+                    guide.WriteLine("customizing chart appearance, and saving the result.");
+                    guide.WriteLine();
+                    guide.WriteLine("For more advanced scenarios (e.g., GridWeb, GridDesktop,");
+                    guide.WriteLine("AI features, etc.) refer to the official Aspose.Cells");
+                    guide.WriteLine("documentation.");
                 }
 
-                wb.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Developer guide generated successfully at: {Path.GetFullPath(guidePath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                throw;
-            }
-        }
-
-        // Loads a workbook from the specified file path
-        static Workbook LoadWorkbook(string filePath)
-        {
-            if (!File.Exists(filePath))
-            {
-                throw new FileNotFoundException($"The file '{filePath}' does not exist.");
-            }
-
-            try
-            {
-                return new Workbook(filePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                throw;
+                Console.Error.WriteLine("An error occurred while generating the developer guide:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

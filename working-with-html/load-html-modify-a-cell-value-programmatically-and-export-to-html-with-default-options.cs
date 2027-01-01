@@ -1,25 +1,65 @@
-// Title: Load an HTML workbook, modify a cell, and save back to HTML with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load HTML file and update cell value | How to change cell A1 in an HTML workbook using Aspose.Cells | Save modified spreadsheet to HTML with default options in Aspose.Cells .NET | Aspose.Cells example for editing HTML workbook programmatically | Convert HTML workbook to HTML after editing cells in C#
-// Tags: Aspose.Cells load HTML workbook C# | Worksheet.Cells PutValue to update cell | Workbook.Save with SaveFormat.Html export | default HTML export options Aspose.Cells | programmatic cell editing in Aspose.Cells
+// Title: Load an HTML file, modify a cell, and export to HTML with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells load HTML workbook and edit a cell | How to change cell A1 in an HTML workbook using Aspose.Cells for .NET | Save a modified workbook as HTML with default HtmlSaveOptions in C# | Aspose.Cells example: read HTML, update a cell, and write HTML output | Auto‑fit rows and columns after editing an HTML workbook with Aspose.Cells
+// Tags: html workbook loading Aspose.Cells C# | cell A1 update Aspose.Cells | default HtmlSaveOptions usage | auto fit rows columns Aspose.Cells | html to workbook conversion Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example loads an existing HTML file into an Aspose.Cells Workbook, updates the value of cell A1 on the first worksheet, and saves the workbook back to HTML using the default SaveFormat.Html settings.
-class Program
+namespace AsposeCellsHtmlDemo
 {
-    static void Main()
+    // The sample verifies the input HTML file, loads it into an Aspose.Cells Workbook, updates cell A1 on the first worksheet, auto‑fits the first row and column, and then saves the workbook back to HTML using the default HtmlSaveOptions.
+    class Program
     {
-        // Load the workbook from an existing HTML file
-        Workbook workbook = new Workbook("input.html");
+        static void Main(string[] args)
+        {
+            // Define input and output file names (relative to the executable directory)
+            string inputHtmlPath = "input.html";
+            string outputHtmlPath = "output.html";
 
-        // Get the first worksheet (you can change the index if needed)
-        Worksheet worksheet = workbook.Worksheets[0];
+            // Verify that the input HTML file exists
+            if (!System.IO.File.Exists(inputHtmlPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputHtmlPath}\" was not found.");
+                return;
+            }
 
-        // Modify the value of cell A1 (change the address as required)
-        worksheet.Cells["A1"].PutValue("New Value");
+            try
+            {
+                // Load the HTML file into a Workbook object.
+                // Aspose.Cells automatically detects the format based on the file extension.
+                Workbook workbook = new Workbook(inputHtmlPath);
 
-        // Export the workbook back to HTML using default options
-        workbook.Save("output.html", SaveFormat.Html);
+                // Ensure there is at least one worksheet.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: No worksheets were loaded from the HTML file.");
+                    return;
+                }
+
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Modify a specific cell value. Here we change cell A1.
+                // If the cell already contains data, it will be overwritten.
+                sheet.Cells["A1"].PutValue("Modified by Aspose.Cells");
+
+                // Optionally, you can autofit the row/column to see the change clearly.
+                sheet.AutoFitColumn(0); // Column A
+                sheet.AutoFitRow(0);    // Row 1
+
+                // Save the workbook back to HTML using default options.
+                // The SaveFormat.Html overload uses default HtmlSaveOptions internally.
+                workbook.Save(outputHtmlPath, SaveFormat.Html);
+
+                Console.WriteLine($"Successfully modified the workbook and saved to \"{outputHtmlPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details to aid debugging.
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

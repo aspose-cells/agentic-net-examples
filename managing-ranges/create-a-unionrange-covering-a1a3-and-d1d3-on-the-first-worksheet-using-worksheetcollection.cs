@@ -1,43 +1,49 @@
-// Title: Create a UnionRange for cells A1:A3 and D1:D3 using Aspose.Cells WorksheetCollection in C#
-// Common Searches: how to create a union range for A1:A3 and D1:D3 with Aspose.Cells in C# | using WorksheetCollection to define a non‑contiguous UnionRange in Aspose.Cells .NET | apply a solid background style to a UnionRange with Aspose.Cells | set a single value for multiple separate ranges using Aspose.Cells C# | save a workbook after creating a UnionRange in Aspose.Cells
-// Tags: Aspose.Cells CreateUnionRange API | non contiguous UnionRange Aspose.Cells | apply solid background style UnionRange C# | set value for multiple ranges Aspose.Cells | WorksheetCollection union range example
+// Title: Create a UnionRange covering A1:A3 and D1:D3 using WorksheetCollection in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create UnionRange for non‑contiguous cells A1:A3 and D1:D3 | WorksheetCollection.CreateUnionRange example with multiple areas in .NET | how to apply a style to a UnionRange using Aspose.Cells C# | set a common value for a UnionRange in an Aspose.Cells workbook | save a workbook after formatting a UnionRange with Aspose.Cells
+// Tags: WorksheetCollection CreateUnionRange API | non‑contiguous cell range handling Aspose.Cells | union range visual formatting Aspose.Cells | assign value to union range Aspose.Cells | export workbook with union range Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills cells A1:A3 and D1:D3 with sample data, constructs a UnionRange that spans those non‑adjacent ranges via Worksheets.CreateUnionRange, assigns the text "Union" to the entire range, applies a light‑yellow solid background style, and saves the file as UnionRangeDemo.xlsx.
+// The example creates a new workbook, populates cells A1‑A3 and D1‑D3, uses WorksheetCollection.CreateUnionRange to build a UnionRange that spans those two areas, assigns a common value, applies a solid light‑yellow style, and saves the file as UnionRangeDemo.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook (contains one default worksheet)
         Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
+        // Access the worksheet collection
+        WorksheetCollection worksheets = workbook.Worksheets;
 
-        // Populate some sample data in the target cells
-        for (int row = 0; row < 3; row++)
-        {
-            worksheet.Cells[row, 0].PutValue($"A{row + 1}");
-            worksheet.Cells[row, 3].PutValue($"D{row + 1}");
-        }
+        // Reference the first worksheet (index 0)
+        Worksheet sheet = worksheets[0];
+
+        // Populate some sample data in the target ranges
+        sheet.Cells["A1"].PutValue("A1");
+        sheet.Cells["A2"].PutValue("A2");
+        sheet.Cells["A3"].PutValue("A3");
+        sheet.Cells["D1"].PutValue("D1");
+        sheet.Cells["D2"].PutValue("D2");
+        sheet.Cells["D3"].PutValue("D3");
 
         // Create a UnionRange that covers A1:A3 and D1:D3 using WorksheetCollection
-        UnionRange unionRange = workbook.Worksheets.CreateUnionRange("A1:A3,D1:D3", 0);
+        UnionRange unionRange = worksheets.CreateUnionRange("A1:A3,D1:D3", 0);
 
-        // Set a value for the entire union range
+        // Optionally set a common value for the whole union range
         unionRange.Value = "Union";
 
-        // Apply a style to make the union range visible
+        // Apply a visual style to the union range so it is easy to see
         Style style = workbook.CreateStyle();
         style.ForegroundColor = Color.LightYellow;
         style.Pattern = BackgroundType.Solid;
         unionRange.ApplyStyle(style, new StyleFlag { All = true });
 
-        // Save the workbook
-        workbook.Save("UnionRangeDemo.xlsx");
-        Console.WriteLine("Workbook saved as UnionRangeDemo.xlsx");
+        // Save the workbook to a file
+        string outputPath = "UnionRangeDemo.xlsx";
+        workbook.Save(outputPath);
+
+        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

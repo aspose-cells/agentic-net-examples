@@ -1,32 +1,65 @@
-// Title: Load an unencrypted Excel workbook and confirm its file format using Aspose.Cells for .NET
-// Common Searches: how to open an unencrypted .xlsx file with Aspose.Cells in C# and read its format | Aspose.Cells C# check workbook FileFormat after loading | determine Excel file type using Aspose.Cells Workbook.FileFormat property | C# console app verify Excel workbook format with Aspose.Cells | load Excel workbook without password and get format Aspose.Cells .NET
-// Tags: Aspose.Cells load unencrypted workbook | Workbook.FileFormat property C# | detect Excel file format with Aspose.Cells | verify workbook format after loading | console output workbook format Aspose.Cells
+// Title: Load an unencrypted Excel workbook, verify its format, and output details to the console using Aspose.Cells for .NET
+// Common Searches: how to load an unencrypted .xlsx file with Aspose.Cells in C# and check the file format | c# console application using Aspose.Cells to read a workbook and print the detected format | asp.net load workbook with Aspose.Cells and display worksheet count after loading | handling missing Excel file error when opening a workbook with Aspose.Cells in .NET
+// Tags: load unencrypted workbook Aspose.Cells | detect workbook file format Aspose.Cells | verify worksheet count Aspose.Cells | log workbook details to console Aspose.Cells | missing file error handling Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading an unencrypted Excel file (input.xlsx) with Aspose.Cells' Workbook class, retrieving the Workbook.FileFormat property to identify the workbook's format, and writing a confirmation message to the console indicating either the detected format or that the format could not be determined.
-class Program
+namespace AsposeCellsLoadVerify
 {
-    static void Main()
+    // The sample determines the workbook path from command‑line arguments or a default file, validates its existence, loads the workbook with Aspose.Cells (which auto‑detects the format), reads the FileFormat property, logs the successful load, detected format, and worksheet count to the console, and reports errors such as missing or corrupted files.
+    class Program
     {
-        // Path to the workbook file (unencrypted)
-        string filePath = "input.xlsx";
-
-        // Load the workbook
-        Workbook workbook = new Workbook(filePath);
-
-        // Verify the workbook format
-        FileFormatType format = workbook.FileFormat;
-
-        // Log confirmation to the console
-        if (format != FileFormatType.Unknown)
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Workbook loaded successfully. Detected format: {format}");
-        }
-        else
-        {
-            Console.WriteLine("Unable to determine the workbook format.");
+            // Determine the workbook file path.
+            string workbookPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                workbookPath = args[0];
+            }
+            else
+            {
+                // Fallback to a sample file in the same directory as the executable.
+                workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
+            }
+
+            // Validate that the file exists.
+            if (!File.Exists(workbookPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook. The constructor automatically detects the format.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Verify the format using the FileFormat property.
+                // The property returns a FileFormatType enum value.
+                FileFormatType format = workbook.FileFormat;
+
+                // Log confirmation to the console.
+                Console.WriteLine($"Workbook loaded successfully from \"{workbookPath}\".");
+                Console.WriteLine($"Detected format: {format}");
+
+                // Additional sanity check: ensure the workbook actually contains at least one worksheet.
+                if (workbook.Worksheets.Count > 0)
+                {
+                    Console.WriteLine($"Worksheet count: {workbook.Worksheets.Count}");
+                }
+                else
+                {
+                    Console.WriteLine("Warning: The workbook contains no worksheets.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any errors (e.g., corrupted file, unsupported format) and report them.
+                Console.Error.WriteLine($"Failed to load workbook: {ex.Message}");
+            }
         }
     }
 }

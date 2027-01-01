@@ -1,42 +1,88 @@
-// Title: Enable original numeric formatting when converting an Excel workbook to HTML with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# keep Excel number formatting when saving as HTML | How to preserve numeric cell styles during Excel to HTML conversion using Aspose.Cells | HtmlSaveOptions to retain original number format in HTML output from .NET | Convert Excel to HTML with Aspose.Cells while maintaining numeric formats | C# Aspose.Cells export workbook to HTML without losing number formatting
-// Tags: Aspose.Cells HtmlSaveOptions numeric formatting | Excel to HTML conversion preserve number style | C# save workbook as HTML with original cell formatting | retain numeric format Aspose.Cells export | HTML export keep Excel number format .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, configures Aspose.Cells HtmlSaveOptions (which preserve numeric formatting by default), and saves the workbook as an HTML file, demonstrating how to keep original number formats in the HTML output.
-class Program
+namespace KeepOriginalNumberFormatHtmlExport
 {
-    static void Main()
+    class Program
     {
-        try
+        static int Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
+            // Define input and output paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Ensure the Aspose.Cells license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                Workbook workbook;
+
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a sample workbook with numeric data and custom formatting
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Populate some numeric values
+                    cells["A1"].PutValue(1234.567);
+                    cells["A2"].PutValue(0.1234);
+                    cells["A3"].PutValue(987654321);
+
+                    // Apply different number formats
+                    Style style1 = workbook.CreateStyle();
+                    style1.Number = 10; // "#,##0.00"
+                    cells["A1"].SetStyle(style1);
+
+                    Style style2 = workbook.CreateStyle();
+                    style2.Number = 2; // "0.00%"
+                    cells["A2"].SetStyle(style2);
+
+                    Style style3 = workbook.CreateStyle();
+                    style3.Number = 14; // "mm-dd-yy"
+                    cells["A3"].PutValue(DateTime.Now);
+                    cells["A3"].SetStyle(style3);
+
+                    // Save the sample workbook for reference
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook created and saved as \"{inputPath}\".");
+                }
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export only the first worksheet (adjust as needed)
+                    ExportActiveWorksheetOnly = true,
+
+                    // Export images as base64 to keep a single HTML file
+                    ExportImagesAsBase64 = true
+
+                    // The original numeric formatting is preserved by default.
+                };
+
+                // Perform the conversion
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine("Workbook successfully converted to HTML with original numeric formatting preserved.");
+                Console.WriteLine($"HTML file saved at \"{Path.GetFullPath(outputPath)}\".");
+
+                return 0;
             }
-
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options (numeric format is preserved by default)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during the conversion process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 1;
+            }
         }
     }
 }

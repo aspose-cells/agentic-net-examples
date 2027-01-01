@@ -1,62 +1,109 @@
-// Title: Load an Excel workbook in C# with Aspose.Cells and prompt for a password when the file is protected
-// Common Searches: C# Aspose.Cells load encrypted xlsx file with user password prompt | How to open a password protected Excel workbook using Aspose.Cells in .NET | Catch CellsException for protected workbook and request password with Aspose.Cells | Use LoadOptions Password property to open protected Excel files in C# | Check if an Excel file is password protected before loading with Aspose.Cells | Prompt console for Excel password when opening workbook via Aspose.Cells
-// Tags: Aspose.Cells load password protected workbook | C# LoadOptions Password property | detect encrypted Excel file Aspose.Cells | handle CellsException protected workbook | console password prompt for Excel file
+// Title: C# console application to open an Excel file with Aspose.Cells, detect password protection, and request a password interactively
+// Common Searches: how to open a password protected .xlsx file using Aspose.Cells in a C# console app | detect if an Excel workbook is protected with a password before loading with Aspose.Cells | prompt for masked password input in .NET when opening an encrypted Excel workbook | reload an Excel workbook using LoadOptions.Password in Aspose.Cells C# | list worksheet names after opening a protected Excel file with Aspose.Cells
+// Tags: Aspose.Cells load encrypted workbook C# | Workbook.IsWorkbookProtectedWithPassword property | LoadOptions.Password usage for protected Excel | masked password entry console .NET | enumerate worksheet names Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the Excel file's existence, attempts to open it with Aspose.Cells without a password, catches a CellsException for protected files, prompts the user for the password via the console, reloads the workbook using LoadOptions with the supplied password, and finally reports the worksheet count or any loading errors.
+// The sample prompts the user for an Excel file path, attempts to open it with Aspose.Cells, checks Workbook.IsWorkbookProtectedWithPassword, asks for a masked password if needed, reloads the workbook using LoadOptions.Password, and finally enumerates all worksheet names.
 class Program
 {
     static void Main()
     {
-        // Path to the Excel file (adjust as needed)
-        string filePath = "sample.xlsx";
+        // Prompt for the Excel file path
+        Console.Write("Enter the full path to the Excel file: ");
+        string filePath = Console.ReadLine()?.Trim();
 
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            Console.WriteLine("Error: The specified file does not exist.");
             return;
         }
 
         Workbook workbook = null;
 
+        // Attempt to load the workbook without a password first
         try
         {
-            // Attempt to load the workbook without a password
             workbook = new Workbook(filePath);
-        }
-        catch (CellsException)
-        {
-            // Assume the exception is due to a password-protected file
-            Console.Write("Enter password for the Excel file: ");
-            string password = Console.ReadLine() ?? string.Empty;
-
-            try
-            {
-                // Load the workbook using the provided password
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                {
-                    Password = password
-                };
-                workbook = new Workbook(filePath, loadOptions);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load the workbook with the supplied password: {ex.Message}");
-                return;
-            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to load the workbook: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
             return;
         }
 
-        // At this point the workbook is loaded (either without password or with the supplied one)
-        Console.WriteLine($"Workbook loaded successfully. Number of worksheets: {workbook?.Worksheets?.Count ?? 0}");
-        // Further processing can be added here
+        // Check if the workbook is password protected
+        if (workbook.IsWorkbookProtectedWithPassword)
+        {
+            Console.WriteLine("The workbook is password protected.");
+
+            // Prompt the user for the password (masked input)
+            Console.Write("Enter password: ");
+            string password = ReadPassword();
+
+            // Reload the workbook using the supplied password
+            try
+            {
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                loadOptions.Password = password;
+                workbook = new Workbook(filePath, loadOptions);
+                Console.WriteLine("Workbook opened successfully with the provided password.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unable to open workbook with the supplied password: {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            Console.WriteLine("The workbook is not password protected.");
+        }
+
+        // Example operation: list all worksheet names
+        Console.WriteLine("\nWorksheets in the workbook:");
+        foreach (Worksheet ws in workbook.Worksheets)
+        {
+            Console.WriteLine($"- {ws.Name}");
+        }
+
+        // Keep console window open
+        Console.WriteLine("\nPress any key to exit...");
+        Console.ReadKey();
+    }
+
+    // Reads password from console without echoing characters
+    private static string ReadPassword()
+    {
+        string password = string.Empty;
+        ConsoleKeyInfo keyInfo;
+
+        while (true)
+        {
+            keyInfo = Console.ReadKey(intercept: true);
+
+            if (keyInfo.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                break;
+            }
+            else if (keyInfo.Key == ConsoleKey.Backspace)
+            {
+                if (password.Length > 0)
+                {
+                    password = password.Substring(0, password.Length - 1);
+                    Console.Write("\b \b");
+                }
+            }
+            else if (!char.IsControl(keyInfo.KeyChar))
+            {
+                password += keyInfo.KeyChar;
+                Console.Write("*");
+            }
+        }
+
+        return password;
     }
 }

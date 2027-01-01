@@ -1,85 +1,84 @@
-// Title: Flag Excel worksheets that have a positive MaxDataRow but contain only formatting (no cell values) using Aspose.Cells for .NET
-// Common Searches: how to detect worksheets that contain only formatting with Aspose.Cells in C# | Aspose.Cells flag sheets where MaxDataRow is greater than zero but cells are empty | C# code to identify Excel worksheets with no data despite a reported MaxDataRow | check for formatting‑only worksheets in a workbook using Aspose.Cells | determine if a worksheet has only styles and no values in .NET
-// Tags: detect formatting‑only worksheets Aspose.Cells | maxdatarow without cell values .NET | worksheet data presence verification C# | scan worksheet cells for null values Aspose.Cells | flag empty data region Excel Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetFormattingOnlyFlagger
+namespace WorksheetFormattingFlagger
 {
-    // The example loads an Excel workbook, iterates through each worksheet, and uses Cells.MaxDataRow/MaxDataColumn to define the data region. It then scans every cell within that region; if MaxDataRow is greater than zero yet no cell contains a non‑null Value, the worksheet is flagged as containing only formatting.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Resolve input file
-                string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-
-                if (!File.Exists(inputPath))
+                // Determine the input workbook path
+                string workbookPath = string.Empty;
+                if (args.Length > 0 && File.Exists(args[0]))
                 {
-                    Console.WriteLine($"Error: File \"{inputPath}\" does not exist.");
-                    return;
+                    workbookPath = args[0];
+                }
+                else
+                {
+                    Console.Write("Enter the full path to the Excel workbook: ");
+                    workbookPath = Console.ReadLine();
+
+                    if (string.IsNullOrWhiteSpace(workbookPath) || !File.Exists(workbookPath))
+                    {
+                        Console.WriteLine("Invalid file path. Exiting.");
+                        return;
+                    }
                 }
 
                 // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" loaded successfully.");
-                Console.WriteLine($"Total worksheets: {workbook.Worksheets.Count}");
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine();
 
                 bool anyFlagged = false;
 
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // MaxDataRow and MaxDataColumn are based on cells that contain *data*.
-                    // Some UI‑oriented APIs (GridDesktop/GridWeb) may return a positive index even when only formatting exists.
-                    // Therefore we perform an additional scan to verify the presence of actual values.
-                    int maxDataRow = sheet.Cells.MaxDataRow;       // zero‑based index, -1 if no data
-                    int maxDataColumn = sheet.Cells.MaxDataColumn; // zero‑based index, -1 if no data
+                    // Retrieve the maximum data row and column indices (zero‑based)
+                    int maxDataRow = sheet.Cells.MaxDataRow;
+                    int maxDataColumn = sheet.Cells.MaxDataColumn;
 
-                    // If MaxDataRow is -1, there is definitely no data – skip.
-                    if (maxDataRow < 0)
+                    // If MaxDataRow is greater than 0, there is at least one row that Aspose.Cells thinks contains data
+                    if (maxDataRow > 0)
                     {
-                        continue;
-                    }
+                        bool hasActualValue = false;
 
-                    // Flag condition: MaxDataRow > 0 (i.e., at least one row index beyond the header) 
-                    // but *none* of the cells up to MaxDataRow/MaxDataColumn contain a value.
-                    bool hasAnyValue = false;
-
-                    // Scan the rectangular area defined by MaxDataRow/MaxDataColumn
-                    for (int row = 0; row <= maxDataRow && !hasAnyValue; row++)
-                    {
-                        for (int col = 0; col <= maxDataColumn && !hasAnyValue; col++)
+                        // Scan the range that Aspose.Cells reports as containing data
+                        for (int row = 0; row <= maxDataRow && !hasActualValue; row++)
                         {
-                            Cell cell = sheet.Cells[row, col];
-                            // Cell.Value is null when the cell holds only formatting.
-                            if (cell.Value != null)
+                            for (int col = 0; col <= maxDataColumn && !hasActualValue; col++)
                             {
-                                hasAnyValue = true;
+                                Cell cell = sheet.Cells[row, col];
+
+                                // Consider a cell to have a value if its Value property is not null
+                                if (cell.Value != null)
+                                {
+                                    hasActualValue = true;
+                                }
                             }
                         }
-                    }
 
-                    // If we have a MaxDataRow > 0 but no actual values, flag the worksheet.
-                    if (maxDataRow > 0 && !hasAnyValue)
-                    {
-                        anyFlagged = true;
-                        Console.WriteLine($"[FLAGGED] Worksheet \"{sheet.Name}\" (Index {sheet.Index}) appears to contain only formatting.");
+                        // If no cell actually holds a value, flag the worksheet
+                        if (!hasActualValue)
+                        {
+                            anyFlagged = true;
+                            Console.WriteLine($"[Formatting‑Only] Worksheet \"{sheet.Name}\" (Index {sheet.Index})");
+                        }
                     }
                 }
 
                 if (!anyFlagged)
                 {
-                    Console.WriteLine("No worksheets with formatting‑only content were detected.");
+                    Console.WriteLine("No worksheets were found that contain only formatting without actual data.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }

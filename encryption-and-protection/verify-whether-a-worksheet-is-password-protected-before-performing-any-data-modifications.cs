@@ -1,87 +1,98 @@
-// Title: Check if a worksheet is password protected and skip it before editing with Aspose.Cells for .NET
-// Common Searches: how to determine if an Excel worksheet is protected using Aspose.Cells in C# | skip password‑protected sheets when updating cells with Aspose.Cells | prompt for workbook password and load with LoadOptions in Aspose.Cells | iterate worksheets and modify only unprotected ones Aspose.Cells C# | check worksheet IsProtected flag before writing data with Aspose.Cells
-// Tags: Aspose.Cells detect worksheet protection | C# skip protected worksheets Aspose.Cells | LoadOptions password handling Aspose.Cells | IsProtected property Excel worksheet Aspose.Cells | modify unprotected sheets Aspose.Cells
+// Title: Check if an Excel worksheet is password‑protected before modifying it using Aspose.Cells for .NET
+// Common Searches: how to determine if an Excel worksheet is password protected with Aspose.Cells C# | Aspose.Cells C# detect worksheet protection before writing data | skip modifications on password‑protected sheet using Aspose.Cells .NET | C# code to test worksheet lock status with Aspose.Cells | unprotect Excel sheet with empty password Aspose.Cells exception handling
+// Tags: detect worksheet password protection Aspose.Cells | unprotect worksheet with empty password .NET | conditional data update based on sheet protection | skip edits on protected Excel worksheet Aspose.Cells | C# worksheet lock status check Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, asks for a password if the file is encrypted, then iterates through each worksheet, uses the IsProtected flag to identify protected sheets, skips those sheets, writes a value to cell A1 of unprotected sheets, and saves the modified workbook to a new file.
-class Program
+namespace WorksheetProtectionCheck
 {
-    static void Main()
+    // The example loads an Excel workbook, attempts to unprotect the first worksheet with an empty password, and uses the resulting exception to determine if the sheet is password‑protected. If unprotected, it writes values, updates formulas, and saves the file; otherwise it skips any modifications.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
+            // Input and output file paths (can be overridden via command‑line arguments)
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Attempt to load without a password
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            // If loading fails due to password protection, prompt for password
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                Console.Write("Workbook is password protected. Enter password: ");
-                string password = Console.ReadLine() ?? string.Empty;
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                try
-                {
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                catch (Exception innerEx)
-                {
-                    Console.WriteLine($"Failed to load workbook with password: {innerEx.Message}");
-                    return;
-                }
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Choose the worksheet to work with (first worksheet in this example)
+            Worksheet sheet = workbook.Worksheets[0];
+            Console.WriteLine($"Working with worksheet \"{sheet.Name}\".");
+
+            // Determine if the worksheet is password protected
+            bool isPasswordProtected = false;
+            try
+            {
+                // Attempt to unprotect with an empty password.
+                // If the worksheet is protected with a password, an exception will be thrown.
+                sheet.Unprotect(string.Empty);
+            }
+            catch
+            {
+                // Exception indicates a password is required.
+                isPasswordProtected = true;
+            }
+
+            if (isPasswordProtected)
+            {
+                Console.WriteLine("The worksheet is password protected. No modifications will be performed.");
             }
             else
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
-        }
+                Console.WriteLine("The worksheet is not password protected. Performing data modifications...");
 
-        if (workbook == null)
-        {
-            Console.WriteLine("Workbook could not be loaded.");
-            return;
-        }
-
-        try
-        {
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                if (sheet.IsProtected)
+                try
                 {
-                    Console.WriteLine($"Worksheet '{sheet.Name}' is password protected. Skipping modifications.");
-                    continue;
-                }
+                    // Example modification: write a value into cell A1
+                    sheet.Cells["A1"].PutValue("Modified by Aspose.Cells");
 
-                // Example modification
-                sheet.Cells["A1"].PutValue("Modified");
+                    // Additional modifications
+                    sheet.Cells["B2"].PutValue(DateTime.Now);
+                    sheet.Cells["C3"].Formula = "=SUM(B2:B10)";
+
+                    // Re‑calculate formulas after changes
+                    workbook.CalculateFormula();
+
+                    Console.WriteLine("Modifications completed.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error during modifications: {ex.Message}");
+                }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            // Save the workbook (overwrites if the same file is used)
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

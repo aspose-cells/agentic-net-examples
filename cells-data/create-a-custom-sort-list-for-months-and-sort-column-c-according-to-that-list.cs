@@ -1,70 +1,105 @@
-// Title: Sort an Excel column of month names with a custom month order using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells sort column by custom month sequence | apply predefined month ordering to Excel data with Aspose.Cells .NET | how to implement custom list sorting for month names in Aspose.Cells | using Array.IndexOf for custom month sort in an Aspose.Cells workbook | sort rows based on a month array in C# Excel library
-// Tags: custom month ordering Aspose.Cells | sort column C by predefined month list | Aspose.Cells custom list sort .NET | C# Excel month array sorting | write sorted months to worksheet Aspose.Cells
+// Title: Sort Excel column by custom month order using Aspose.Cells DataSorter in C#
+// Common Searches: asp.net sort Excel column C by custom month list using Aspose.Cells | c# Aspose.Cells DataSorter example for month ordering | how to sort Excel rows by month name with Aspose.Cells in C# | using a helper column to sort months in an Aspose.Cells workbook | custom month sorting for an Xlsx file with Aspose.Cells C# code
+// Tags: Aspose.Cells DataSorter custom month order | C# Excel month sorting with helper column | custom list sorting Aspose.Cells Xlsx | Excel column sort by predefined order C# | Aspose.Cells sort range by auxiliary column
 
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Aspose.Cells;
 
-// The example creates a workbook, fills column C with month names, defines a custom month order array, extracts the month values, sorts the rows according to that order using Array.IndexOf, writes the sorted months back to column C, and saves the file as SortedMonths.xlsx.
-class Program
+namespace CustomMonthSortExample
 {
-    static void Main()
+    // The example creates a workbook, fills columns A‑C with IDs, values, and unsorted month names, defines a January‑December order array, maps each month to an index via a dictionary, writes the indices to a helper column D, configures Aspose.Cells.DataSorter to sort by that helper column, sorts the range A1:D13, removes the helper column, prints the sorted months from column C, and saves the workbook as SortedMonths.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data in column C (index 2)
-            sheet.Cells["C1"].PutValue("Month");
-            sheet.Cells["C2"].PutValue("March");
-            sheet.Cells["C3"].PutValue("January");
-            sheet.Cells["C4"].PutValue("February");
-            sheet.Cells["C5"].PutValue("December");
-
-            // Define custom month order
-            string[] monthOrder = new[]
+            try
             {
-                "January", "February", "March", "April", "May", "June",
-                "July", "August", "September", "October", "November", "December"
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Collect month values from rows 2 to 5 (zero‑based indices 1‑4)
-            int startRow = 1; // C2
-            int endRow = 4;   // C5
-            List<(int RowIndex, string Month)> rows = new List<(int, string)>();
+                // Populate sample data
+                // Header in row 0
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["C1"].PutValue("Month");
 
-            for (int i = startRow; i <= endRow; i++)
-            {
-                string month = sheet.Cells[i, 2].StringValue; // column C (index 2)
-                rows.Add((i, month));
+                // Sample rows (unsorted months)
+                string[] sampleMonths = new string[]
+                {
+                    "March", "January", "December", "July", "May", "October",
+                    "February", "August", "November", "June", "September", "April"
+                };
+
+                for (int i = 0; i < sampleMonths.Length; i++)
+                {
+                    int row = i + 1; // data starts at row 1 (second row)
+                    sheet.Cells[row, 0].PutValue(i + 1);               // ID
+                    sheet.Cells[row, 1].PutValue(i * 10);              // Some numeric value
+                    sheet.Cells[row, 2].PutValue(sampleMonths[i]);     // Month name
+                }
+
+                // Define the custom month order (full month names)
+                string[] monthOrder = new string[]
+                {
+                    "January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December"
+                };
+
+                // Build a lookup dictionary: month name -> order index
+                var monthIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < monthOrder.Length; i++)
+                {
+                    monthIndex[monthOrder[i]] = i + 1; // 1‑based index
+                }
+
+                // Add a helper column (D) with the month order index
+                sheet.Cells["D1"].PutValue("MonthOrder");
+                for (int i = 0; i < sampleMonths.Length; i++)
+                {
+                    int row = i + 1;
+                    int order = monthIndex.TryGetValue(sampleMonths[i], out int idx) ? idx : 0;
+                    sheet.Cells[row, 3].PutValue(order);
+                }
+
+                // Configure the DataSorter to sort by the helper column (D)
+                DataSorter sorter = workbook.DataSorter;
+                sorter.Order1 = SortOrder.Ascending;
+                sorter.Key1 = sheet.Cells["D1"].Column; // Column D (index 3)
+
+                // Define the range to sort (including header row)
+                CellArea sortArea = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = sampleMonths.Length,   // includes header + all data rows
+                    StartColumn = 0,
+                    EndColumn = 3                  // columns A to D
+                };
+
+                // Perform the sort
+                sorter.Sort(sheet.Cells, sortArea);
+
+                // Remove the helper column after sorting
+                sheet.Cells.DeleteColumn(3);
+
+                // Output the sorted month column to console
+                Console.WriteLine("Sorted Months (Column C):");
+                for (int row = 1; row <= sampleMonths.Length; row++)
+                {
+                    Console.WriteLine($"{row}: {sheet.Cells[row, 2].StringValue}");
+                }
+
+                // Save the workbook to verify the result
+                string outputPath = "SortedMonths.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Sort rows according to the custom month order
-            List<(int RowIndex, string Month)> sortedRows = rows
-                .OrderBy(r => Array.IndexOf(monthOrder, r.Month))
-                .ToList();
-
-            // Write sorted month values back to the worksheet
-            for (int i = 0; i < sortedRows.Count; i++)
+            catch (Exception ex)
             {
-                sheet.Cells[startRow + i, 2].PutValue(sortedRows[i].Month);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Define output file path
-            string outputPath = "SortedMonths.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

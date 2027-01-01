@@ -1,112 +1,129 @@
-// Title: Replace a specific VBA function in an .xlsm workbook and save it macro‑enabled using Aspose.Cells for .NET
-// Common Searches: C# replace VBA function body in an existing .xlsm workbook with Aspose.Cells | How to update a VBA module code and save as macro‑enabled file using Aspose.Cells .NET | Aspose.Cells modify specific VBA function in Excel macro file programmatically | Save edited workbook as .xlsm after changing VBA code with Aspose.Cells | Replace VBA function in Excel macro project using C# Aspose.Cells API
-// Tags: modify VBA function code Aspose.Cells | edit VBA module .xlsm C# | save workbook as macro-enabled Aspose.Cells | Aspose.Cells VBA project manipulation | update macro code programmatically .NET
+// Title: Programmatically replace a VBA function and save the workbook as a macro‑enabled .xlsm file using Aspose.Cells for .NET
+// Common Searches: C# replace specific VBA function in Excel workbook with Aspose.Cells and save as .xlsm | How to modify VBA module code using the Aspose.Cells .NET API | Save workbook as macro‑enabled file after updating VBA project with Aspose.Cells | Aspose.Cells replace AddNumbers function in a VBA module programmatically | Create temporary .xlsm to enable VBA project when using Aspose.Cells
+// Tags: replace VBA function Aspose.Cells .NET | save workbook as macro-enabled xlsm Aspose.Cells | modify VbaProject modules C# | optimize VBA code programmatically Aspose.Cells | temporary xlsm conversion for VBA project Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The ReplaceMacroFunction method loads a macro‑enabled .xlsm workbook, verifies the presence of a VBA project, locates the specified module, parses the target Function declaration, substitutes its body while preserving the original declaration and End Function lines, updates the module's source code, and finally saves the workbook as a macro‑enabled Xlsm file using Aspose.Cells for .NET.
-class MacroUpdater
+namespace AsposeCellsVbaOptimizer
 {
-    // Replaces the body of a specific VBA function in a workbook and saves it as macro‑enabled.
-    public static void ReplaceMacroFunction(string sourcePath, string destPath,
-                                            string moduleName, string functionName, string newFunctionBody)
+    // The example loads an Excel workbook, ensures a VBA project exists by temporarily saving as .xlsm if necessary, accesses the first VBA module, replaces or appends the AddNumbers function with an optimized implementation, updates the module's code, and finally saves the workbook as a macro‑enabled .xlsm file using Aspose.Cells for .NET.
+    class Program
     {
-        // Verify source file exists
-        if (!File.Exists(sourcePath))
-            throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
-
-        // Load the existing workbook (must be macro‑enabled format, e.g., .xlsm)
-        Workbook workbook = new Workbook(sourcePath);
-
-        // Ensure the workbook contains a VBA project
-        if (workbook.VbaProject == null)
-            throw new InvalidOperationException("The workbook does not contain any VBA project.");
-
-        // Find the target VBA module by name
-        VbaModule targetModule = null;
-        foreach (VbaModule module in workbook.VbaProject.Modules)
+        static void Main(string[] args)
         {
-            if (string.Equals(module.Name, moduleName, StringComparison.OrdinalIgnoreCase))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                targetModule = module;
-                break;
+                Console.WriteLine("Usage: AsposeCellsVbaOptimizer.exe <inputWorkbookPath> <outputWorkbookPath>");
+                return;
             }
-        }
 
-        if (targetModule == null)
-            throw new InvalidOperationException($"VBA module '{moduleName}' not found.");
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-        // Get the current source code of the module
-        string moduleCode = targetModule.Codes;
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Build a simple parser to replace the function body.
-        // This assumes the function is declared as: Function FunctionName(...) ... End Function
-        string patternStart = $"Function {functionName}";
-        int startIdx = moduleCode.IndexOf(patternStart, StringComparison.OrdinalIgnoreCase);
-        if (startIdx == -1)
-            throw new InvalidOperationException($"Function '{functionName}' not found in module '{moduleName}'.");
+            try
+            {
+                // Load the workbook (it may be .xls, .xlsx, .xlsm, etc.)
+                Workbook workbook = new Workbook(inputPath);
 
-        // Find the end of the function declaration line
-        int declEndIdx = moduleCode.IndexOf('\n', startIdx);
-        if (declEndIdx == -1) declEndIdx = moduleCode.Length - 1;
+                // Ensure the workbook has a VBA project.
+                // If the workbook was not originally macro‑enabled, Aspose.Cells creates a VbaProject
+                // only after the workbook is saved as a macro‑enabled format.
+                if (workbook.VbaProject == null || workbook.VbaProject.Modules.Count == 0)
+                {
+                    Console.WriteLine("No VBA project detected. Converting workbook to macro‑enabled format to create a VBA project.");
+                    // Save temporarily as .xlsm to create the VBA container, then reload.
+                    string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
+                    workbook.Save(tempPath, SaveFormat.Xlsm);
+                    workbook = new Workbook(tempPath);
+                    File.Delete(tempPath);
+                }
 
-        // Locate the matching End Function
-        int endIdx = moduleCode.IndexOf("End Function", declEndIdx, StringComparison.OrdinalIgnoreCase);
-        if (endIdx == -1)
-            throw new InvalidOperationException($"End Function for '{functionName}' not found.");
+                // Get the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
 
-        // Preserve the original declaration line and the End Function line
-        string declarationLine = moduleCode.Substring(startIdx, declEndIdx - startIdx + 1);
-        string endFunctionLine = "End Function";
+                // Choose the module to modify.
+                // For this example we modify the first module (index 0). Adjust as needed.
+                if (vbaProject.Modules.Count == 0)
+                {
+                    // If there are still no modules, create a new standard module.
+                    int newIndex = vbaProject.Modules.Add(VbaModuleType.Procedural, "OptimizedModule");
+                    Console.WriteLine($"Created new VBA module \"OptimizedModule\" at index {newIndex}.");
+                }
 
-        // Assemble the new module code
-        string newModuleCode = moduleCode.Substring(0, startIdx) +
-                               declarationLine +
-                               newFunctionBody.TrimEnd() + Environment.NewLine +
-                               endFunctionLine +
-                               moduleCode.Substring(endIdx + endFunctionLine.Length);
+                // Use the first module for replacement
+                VbaModule targetModule = vbaProject.Modules[0];
+                Console.WriteLine($"Modifying VBA module \"{targetModule.Name}\" (type: {targetModule.Type}).");
 
-        // Update the module's source code
-        targetModule.Codes = newModuleCode;
+                // Original code (for reference/debugging)
+                string originalCode = targetModule.Codes ?? string.Empty;
+                Console.WriteLine("Original VBA code (first 200 chars):");
+                Console.WriteLine(originalCode.Length > 200 ? originalCode.Substring(0, 200) + "..." : originalCode);
 
-        // Save the workbook as macro‑enabled (.xlsm)
-        workbook.Save(destPath, SaveFormat.Xlsm);
-    }
+                // Define the function name we want to replace and the optimized implementation.
+                const string functionNameToReplace = "Function AddNumbers";
+                const string optimizedFunctionCode =
+@"Function AddNumbers(a As Double, b As Double) As Double
+    ' Optimized implementation using direct addition without intermediate variables
+    AddNumbers = a + b
+End Function";
 
-    // Example usage
-    static void Main()
-    {
-        try
-        {
-            string sourceFile = @"C:\Temp\Original.xlsm";
-            string destinationFile = @"C:\Temp\Updated.xlsm";
-            string module = "Module1";
-            string function = "CalculateTotal";
+                // Perform replacement. If the function does not exist, we simply append it.
+                string updatedCode;
+                if (originalCode.Contains(functionNameToReplace, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Simple replace of the whole function block.
+                    // This naive approach assumes the original function ends with "End Function".
+                    int startIdx = originalCode.IndexOf(functionNameToReplace, StringComparison.OrdinalIgnoreCase);
+                    int endIdx = originalCode.IndexOf("End Function", startIdx, StringComparison.OrdinalIgnoreCase);
+                    if (endIdx != -1)
+                    {
+                        endIdx += "End Function".Length;
+                        string before = originalCode.Substring(0, startIdx);
+                        string after = originalCode.Substring(endIdx);
+                        updatedCode = before + optimizedFunctionCode + Environment.NewLine + after;
+                        Console.WriteLine($"Replaced existing function \"{functionNameToReplace}\" with optimized version.");
+                    }
+                    else
+                    {
+                        // Fallback: append the optimized function.
+                        updatedCode = originalCode + Environment.NewLine + optimizedFunctionCode;
+                        Console.WriteLine($"Could not locate end of function. Appended optimized function.");
+                    }
+                }
+                else
+                {
+                    // Append the optimized function if it does not exist.
+                    updatedCode = originalCode + Environment.NewLine + optimizedFunctionCode;
+                    Console.WriteLine($"Function \"{functionNameToReplace}\" not found. Appended optimized version.");
+                }
 
-            // New optimized VBA code (without the Function/End Function lines)
-            string optimizedBody = @"
-    Dim sum As Double
-    sum = Application.WorksheetFunction.Sum(Range(""A1:A10""))
-    CalculateTotal = sum
-";
+                // Assign the new code back to the module.
+                targetModule.Codes = updatedCode;
 
-            ReplaceMacroFunction(sourceFile, destinationFile, module, function, optimizedBody);
-            Console.WriteLine("Macro function replaced and workbook saved as macro‑enabled.");
-        }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine($"File error: {ex.Message}");
-        }
-        catch (InvalidOperationException ex)
-        {
-            Console.Error.WriteLine($"Operation error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                // Optional: verify the change
+                Console.WriteLine("Updated VBA code (first 200 chars):");
+                Console.WriteLine(updatedCode.Length > 200 ? updatedCode.Substring(0, 200) + "..." : updatedCode);
+
+                // Save the workbook as macro‑enabled (.xlsm)
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved successfully as macro‑enabled file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

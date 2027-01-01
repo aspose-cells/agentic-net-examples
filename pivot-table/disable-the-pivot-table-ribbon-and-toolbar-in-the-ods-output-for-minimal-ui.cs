@@ -1,45 +1,87 @@
-// Title: Export an Excel workbook to OpenDocument Spreadsheet (ODS) using Aspose.Cells for .NET
-// Common Searches: C# how to save an Excel file as ODS with Aspose.Cells | Aspose.Cells OdsSaveOptions usage example in .NET | convert .xlsx to .ods programmatically using C# | export workbook to OpenDocument Spreadsheet format with Aspose.Cells | Aspose.Cells .NET save workbook as ODS without data loss
-// Tags: ODS export options in Aspose.Cells | C# convert XLSX to OpenDocument Spreadsheet | Aspose.Cells save workbook as ODS format | programmatic ODS generation using Aspose.Cells .NET | OpenDocument Spreadsheet export Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Ods;
 
-// The example loads an existing Excel workbook (or creates a new one if missing), configures OdsSaveOptions for the ODS format, and saves the workbook as an OpenDocument Spreadsheet file. No settings are applied to hide the pivot table ribbon or toolbar in the resulting ODS document.
-class Program
+namespace DisablePivotTableUIInOds
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.ods";
-
-            // Ensure the input file exists; otherwise create a new workbook.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used for the pivot table
+                // -----------------------------------------------------------------
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
+
+                cells["A2"].PutValue("Fruit");
+                cells["B2"].PutValue("Apple");
+                cells["C2"].PutValue(1200);
+
+                cells["A3"].PutValue("Fruit");
+                cells["B3"].PutValue("Banana");
+                cells["C3"].PutValue(850);
+
+                cells["A4"].PutValue("Vegetable");
+                cells["B4"].PutValue("Carrot");
+                cells["C4"].PutValue(560);
+
+                cells["A5"].PutValue("Vegetable");
+                cells["B5"].PutValue("Broccoli");
+                cells["C5"].PutValue(730);
+
+                // -----------------------------------------------------------------
+                // 3. Add a pivot table based on the data range
+                // -----------------------------------------------------------------
+                // Data source range: A1:C5
+                // Destination top‑left cell for the pivot table: E3
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "PivotTable1");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // -----------------------------------------------------------------
+                // 4. Disable UI elements related to the pivot table
+                // -----------------------------------------------------------------
+                // The EnableWizard property controls the visibility of the PivotTable
+                // wizard (ribbon and toolbar) when the file is opened in a supporting UI.
+                // Setting it to false removes those UI components from the saved file.
+                pivot.EnableWizard = false;
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook as an ODS file
+                // -----------------------------------------------------------------
+                // OdsSaveOptions can be used for additional ODS‑specific settings.
+                // Here we use the default options because the UI disabling is already
+                // handled by the PivotTable.EnableWizard property.
+                OdsSaveOptions odsOptions = new OdsSaveOptions();
+
+                // Save to ODS format
+                string outputPath = "PivotTable_MinimalUI.ods";
+                workbook.Save(outputPath, odsOptions);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Pivot table UI (wizard, ribbon, toolbar) has been disabled.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
-                // Optionally add sample data here.
+                Console.WriteLine("An error occurred while creating the ODS file:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Configure ODS save options.
-            OdsSaveOptions odsOptions = new OdsSaveOptions(SaveFormat.Ods);
-
-            // Save the workbook as ODS with the specified options.
-            workbook.Save(outputPath, odsOptions);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,29 +1,55 @@
-// Title: Add a SUM(E2:E100) formula to cell F1 in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set SUM formula for range E2 to E100 | How to insert a column total formula with Aspose.Cells .NET | Assign Excel formula SUM(E2:E100) to a cell using Aspose.Cells API | Calculate workbook formulas immediately after adding SUM in Aspose.Cells C# | Save workbook after adding formula with Aspose.Cells for .NET
-// Tags: Aspose.Cells add cell formula C# | Excel SUM range formula Aspose.Cells | calculate workbook formulas Aspose.Cells .NET | set formula result cell F1 Aspose | save workbook as xlsx Aspose.Cells
-
+using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, places the formula "SUM(E2:E100)" into cell F1, forces immediate calculation of the formula, and saves the file as Output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace AddSumFormulaExample
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (or load an existing one if needed)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Add a formula to calculate the sum of column E from rows 2 to 100
-        // The result will be placed in cell F1 (you can change the target cell as required)
-        Cell formulaCell = sheet.Cells["F1"];
-        formulaCell.Formula = "SUM(E2:E100)";
+                // Populate column E (index 4) with sample numeric data from row 2 to row 100
+                // Row and column indexes are zero‑based
+                for (int row = 1; row <= 99; row++) // rows 2‑100 => indexes 1‑99
+                {
+                    // Example: value = row number * 10
+                    worksheet.Cells[row, 4].PutValue((row + 1) * 10);
+                }
 
-        // Optionally calculate the formula immediately
-        workbook.CalculateFormula();
+                // Define the cell where the sum formula will be placed (e.g., E101)
+                int formulaRowIndex = 100; // row 101 (zero‑based)
+                int formulaColumnIndex = 4; // column E (zero‑based)
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+                // Set the SUM formula for E2:E100
+                // Formula string must use A1 style notation
+                string sumFormula = "SUM(E2:E100)";
+                worksheet.Cells[formulaRowIndex, formulaColumnIndex].Formula = sumFormula;
+
+                // Calculate the formula so the result is stored in the cell
+                workbook.CalculateFormula();
+
+                // Save the workbook to a file
+                string outputPath = "SumFormulaResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Formula in cell E101: {worksheet.Cells[formulaRowIndex, formulaColumnIndex].Formula}");
+                Console.WriteLine($"Calculated result in cell E101: {worksheet.Cells[formulaRowIndex, formulaColumnIndex].Value}");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while adding the sum formula:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

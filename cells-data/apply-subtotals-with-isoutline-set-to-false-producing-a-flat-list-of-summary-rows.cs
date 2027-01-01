@@ -1,104 +1,72 @@
-// Title: Generate a flat list of subtotal rows without outlines in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create subtotal rows and hide outline | how to disable worksheet outline after applying subtotal in Aspose.Cells | C# example for flat list of subtotal summary rows with Aspose.Cells | using worksheet.IsOutlineShown false with Subtotal method in Aspose.Cells | retrieve SubtotalSetting options after applying subtotal in Aspose.Cells
-// Tags: subtotal flat list Aspose.Cells | disable worksheet outline Aspose.Cells | retrieve subtotal setting C# | apply subtotal with grouping Aspose.Cells | excel xlsx subtotal without outline
+// Title: Generate a flat list of sum subtotal rows by disabling outline in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide outline after applying subtotal to get flat summary rows | How to create sum subtotals by category and display them as a flat list using Aspose.Cells | Retrieve SubtotalSetting properties after using Worksheet.Cells.Subtotal in .NET | Disable worksheet outline to show only subtotal rows in an Excel file with Aspose.Cells | Apply subtotal with summary below data and produce a non‑hierarchical list in C#
+// Tags: worksheet.cells.subtotal sum Aspose.Cells | flat subtotal rows Aspose.Cells | disable outline worksheet Aspose.Cells | subtotalsetting retrieval Aspose.Cells | save workbook as xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
 namespace SubtotalFlatListDemo
 {
-    // The sample creates a workbook, fills columns A (Category) and B (Amount) with data, defines a CellArea covering the range, applies a SUM subtotal grouped by the Category column, places summary rows below each group, sets worksheet.IsOutlineShown to false to produce a flat list of subtotal rows, retrieves the SubtotalSetting for verification, and saves the file as SubtotalFlatList.xlsx.
+    // The example creates a workbook, fills it with Category and Amount data, applies a sum subtotal grouped by the Category column with summary rows placed below each group, turns off the worksheet outline to present the subtotals as a flat list, retrieves the SubtotalSetting for verification, and saves the result as an XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "Data";
+
+            // Populate sample data
+            // Header
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Amount");
+
+            // Data rows
+            string[] categories = { "A", "A", "A", "B", "B", "C", "C", "C", "C" };
+            double[] amounts = { 100, 150, 200, 80, 120, 50, 60, 70, 90 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and get the first worksheet
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "Data";
-
-                // -----------------------------------------------------------------
-                // 2. Populate sample data
-                //    Column A : Category (grouping field)
-                //    Column B : Amount (numeric field to subtotal)
-                // -----------------------------------------------------------------
-                Cells cells = worksheet.Cells;
-
-                // Header row
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Amount");
-
-                // Sample rows
-                string[] categories = { "A", "A", "A", "B", "B", "C", "C", "C", "C" };
-                double[] amounts = { 100, 150, 200, 80, 120, 50, 75, 125, 100 };
-
-                for (int i = 0; i < categories.Length; i++)
-                {
-                    int row = i + 2; // data starts at row 2 (A2, B2)
-                    cells[$"A{row}"].PutValue(categories[i]);
-                    cells[$"B{row}"].PutValue(amounts[i]);
-                }
-
-                // -----------------------------------------------------------------
-                // 3. Define the cell area that contains the data (including header)
-                // -----------------------------------------------------------------
-                int lastRow = categories.Length + 1; // +1 for header
-                CellArea area = CellArea.CreateCellArea(0, 0, lastRow, 1); // rows and columns are zero‑based
-
-                // -----------------------------------------------------------------
-                // 4. Apply subtotals
-                //    - Group by the first column (Category) -> groupBy = 0
-                //    - Use SUM as the consolidation function
-                //    - Add subtotal for the second column (Amount) -> totalList = {1}
-                //    - replace = true   (replace any existing subtotals)
-                //    - pageBreaks = false (no page breaks)
-                //    - summaryBelowData = true (summary rows appear below each group)
-                // -----------------------------------------------------------------
-                bool replace = true;
-                bool pageBreaks = false;
-                bool summaryBelowData = true;
-
-                // Note: The current Aspose.Cells API does not include an 'isOutline' parameter.
-                // Setting worksheet.IsOutlineShown = false after applying subtotals yields a flat list.
-                worksheet.Cells.Subtotal(
-                    area,
-                    groupBy: 0,
-                    function: ConsolidationFunction.Sum,
-                    totalList: new int[] { 1 },
-                    replace: replace,
-                    pageBreaks: pageBreaks,
-                    summaryBelowData: summaryBelowData);
-
-                // -----------------------------------------------------------------
-                // 5. Ensure the worksheet does not display outlines (produces flat list)
-                // -----------------------------------------------------------------
-                worksheet.IsOutlineShown = false;
-
-                // -----------------------------------------------------------------
-                // 6. Retrieve the SubtotalSetting to verify the applied options
-                // -----------------------------------------------------------------
-                SubtotalSetting setting = worksheet.Cells.RetrieveSubtotalSetting(area);
-                Console.WriteLine("Subtotal applied:");
-                Console.WriteLine($"  GroupBy column index      : {setting.GroupBy}");
-                Console.WriteLine($"  SummaryBelowData (true)   : {setting.SummaryBelowData}");
-                Console.WriteLine($"  IsOutline (should be false): {worksheet.IsOutlineShown}");
-
-                // -----------------------------------------------------------------
-                // 7. Save the workbook
-                // -----------------------------------------------------------------
-                string outputPath = "SubtotalFlatList.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                int row = i + 2; // Data starts at row 2
+                worksheet.Cells[row, 0].PutValue(categories[i]); // Column A
+                worksheet.Cells[row, 1].PutValue(amounts[i]);   // Column B
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-            }
+
+            // Define the range that contains the data (including header)
+            CellArea dataArea = CellArea.CreateCellArea("A1", $"B{categories.Length + 1}");
+
+            // Apply subtotals:
+            //   - Group by the first column (Category) -> groupBy = 0
+            //   - Use Sum function for the second column (Amount)
+            //   - TotalList contains the index of the column to subtotal (1 for Amount)
+            //   - replace = true (replace existing subtotals if any)
+            //   - pageBreaks = false (no page breaks)
+            //   - summaryBelowData = true (place summary rows below each group)
+            worksheet.Cells.Subtotal(
+                dataArea,
+                0,                                 // group by column A
+                ConsolidationFunction.Sum,         // sum the values
+                new int[] { 1 },                   // subtotal column B
+                true,                              // replace existing subtotals
+                false,                             // no page breaks
+                true                               // summary rows below data
+            );
+
+            // Hide the outline so that the result appears as a flat list of summary rows
+            worksheet.IsOutlineShown = false;
+
+            // Optional: Retrieve the subtotal setting to verify properties
+            SubtotalSetting setting = worksheet.Cells.RetrieveSubtotalSetting(dataArea);
+            Console.WriteLine("Subtotal applied:");
+            Console.WriteLine($"  GroupBy column index : {setting.GroupBy}");
+            Console.WriteLine($"  SummaryBelowData    : {setting.SummaryBelowData}");
+            Console.WriteLine($"  TotalList (columns) : {string.Join(",", setting.TotalList)}");
+
+            // Save the workbook
+            string outputPath = "SubtotalsFlatList.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

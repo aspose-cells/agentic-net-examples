@@ -1,67 +1,71 @@
-// Title: Count cells with custom number formats on each worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to count cells that have custom number formats per worksheet | How to enumerate all cells in a workbook and detect custom number format styles with Aspose.Cells | Report the number of cells using user‑defined number formats for each sheet in an Excel file using Aspose.Cells .NET | Aspose.Cells C# code to list worksheets and tally cells with non‑built‑in number formats | Command‑line tool to find custom formatted cells in an Excel workbook with Aspose.Cells
-// Tags: custom number format counting Aspose.Cells | enumerate worksheet cells C# Aspose.Cells | detect user‑defined number formats Excel .NET | cell style Custom property Aspose.Cells | command line workbook processing Aspose.Cells | per‑sheet custom format statistics .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace CustomNumberFormatCounter
+class Program
 {
-    // A C# console application that loads an Excel workbook, iterates through each worksheet, enumerates every cell, checks the Style.Custom property to identify user‑defined number formats, counts such cells, and prints the count per worksheet. Includes command‑line argument validation, file‑existence checks, and exception handling.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Validate arguments
+        if (args.Length == 0)
         {
-            // Validate input arguments
-            if (args.Length == 0)
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> [outputReportPath]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args.Length > 1 ? args[1] : null;
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Prepare a StringWriter to collect the report
+            StringWriter reportWriter = new StringWriter();
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine("Usage: CustomNumberFormatCounter <input-workbook-path>");
-                return;
-            }
+                int customFormatCount = 0;
 
-            string inputPath = args[0];
-
-            if (!System.IO.File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: File not found - {inputPath}");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Workbook loaded: {inputPath}");
-                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
-                Console.WriteLine();
-
-                // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Enumerate all cells in the worksheet
+                foreach (Cell cell in sheet.Cells)
                 {
-                    int customFormatCount = 0;
+                    // Retrieve the style of the cell
+                    Style style = cell.GetStyle();
 
-                    // Enumerate all cells in the worksheet
-                    foreach (Cell cell in sheet.Cells)
+                    // The Custom property returns an empty string if the format is built‑in.
+                    // A non‑empty value indicates a custom number format.
+                    if (!string.IsNullOrEmpty(style.Custom))
                     {
-                        // Retrieve the style of the cell
-                        Style style = cell.GetStyle();
-
-                        // The Custom property returns an empty string if the format is built‑in.
-                        // A non‑empty string indicates a custom number format.
-                        if (!string.IsNullOrEmpty(style.Custom))
-                        {
-                            customFormatCount++;
-                        }
+                        customFormatCount++;
                     }
-
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\": {customFormatCount} cell(s) with custom number formats.");
                 }
+
+                string line = $"Worksheet \"{sheet.Name}\": {customFormatCount} cell(s) with custom number formats.";
+                Console.WriteLine(line);
+                reportWriter.WriteLine(line);
             }
-            catch (Exception ex)
+
+            // If an output path was supplied, write the report to the file
+            if (!string.IsNullOrEmpty(outputPath))
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                File.WriteAllText(outputPath, reportWriter.ToString());
+                Console.WriteLine($"Report written to \"{outputPath}\".");
             }
+        }
+        catch (Exception ex)
+        {
+            // Output full exception details – do not hide failures
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

@@ -1,86 +1,71 @@
-// Title: Load an Excel workbook from a Stream, set Aspose.Cells compression to Level6, and save it to a MemoryStream in C#
-// Common Searches: C# Aspose.Cells load workbook from FileStream and write to MemoryStream | how to enable Level6 compression when saving an XLSX with Aspose.Cells | Aspose.Cells compress workbook while saving to a MemoryStream | saving Excel workbook to MemoryStream without creating a temporary file using Aspose.Cells | reset MemoryStream position after calling Workbook.Save in Aspose.Cells
-// Tags: Aspose.Cells compression Level6 setting | stream-based workbook loading Aspose.Cells | saving workbook to MemoryStream in XLSX format | Aspose.Cells Save method with MemoryStream | resetting stream position after Aspose.Cells save
+// Title: Load an Excel workbook from a MemoryStream, apply XLSB Level 6 compression with XlsbSaveOptions, and save to another MemoryStream using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook from MemoryStream and save as XLSB with Level 6 compression | how to configure XlsbSaveOptions for Level6 compression in Aspose.Cells .NET | save Excel workbook to MemoryStream with XLSB compression using Aspose.Cells | C# example setting OoxmlCompressionType.Level6 in Aspose.Cells | convert in‑memory workbook to compressed XLSB stream Aspose.Cells
+// Tags: XlsbSaveOptions compression Level6 Aspose.Cells | load workbook from stream C# Aspose.Cells | save workbook to stream with XLSB compression | OoxmlCompressionType Level6 usage | in‑memory Excel to XLSB Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to load an Excel workbook from an input Stream, optionally set the workbook's compression level to Level6, save the workbook into a MemoryStream as XLSX, and reset the stream position for downstream use, using Aspose.Cells for .NET.
-public class WorkbookProcessor
+// The sample creates a simple workbook, writes it to a source MemoryStream as XLSX, reloads it from that stream, configures XlsbSaveOptions with OoxmlCompressionType.Level6, and then saves the workbook into a new MemoryStream as a compressed XLSB file, outputting the resulting stream size.
+class Program
 {
-    // Loads a workbook from the given input stream, optionally sets compression,
-    // and returns the workbook saved into a new MemoryStream.
-    public MemoryStream Process(Stream inputStream)
+    static void Main()
     {
+        // Step 1: Create a simple workbook and save it to a MemoryStream (source stream)
+        MemoryStream sourceStream = new MemoryStream();
         try
         {
-            // Load the workbook from the input stream
-            Workbook workbook = new Workbook(inputStream);
-
-            // Uncomment the following line if the Aspose.Cells version supports compression settings
-            // workbook.Settings.Compression = CompressionLevel.Level6;
-
-            // Save the workbook into a memory stream in XLSX format
-            MemoryStream outputStream = new MemoryStream();
-            workbook.Save(outputStream, SaveFormat.Xlsx);
-
-            // Reset the stream position to the beginning for downstream consumers
-            outputStream.Position = 0;
-
-            return outputStream;
+            Workbook tempWorkbook = new Workbook();
+            Worksheet sheet = tempWorkbook.Worksheets[0];
+            sheet.Name = "Demo";
+            sheet.Cells["A1"].PutValue("Hello");
+            sheet.Cells["B1"].PutValue("World");
+            // Save as XLSX into the source stream
+            tempWorkbook.Save(sourceStream, SaveFormat.Xlsx);
+            // Reset position to the beginning for reading
+            sourceStream.Position = 0;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
-            throw;
-        }
-    }
-}
-
-public class Program
-{
-    // Entry point required for compilation
-    public static void Main(string[] args)
-    {
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: Program <inputFilePath> <outputFilePath>");
+            Console.WriteLine("Error creating source workbook: " + ex.Message);
             return;
         }
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Prevent FileNotFoundException for the input file
-        if (!File.Exists(inputPath))
-        {
-            Console.Error.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
+        // Step 2: Load a workbook from the source stream
+        Workbook workbook;
         try
         {
-            using (FileStream inputStream = File.OpenRead(inputPath))
+            workbook = new Workbook(sourceStream);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error loading workbook from stream: " + ex.Message);
+            return;
+        }
+
+        // Step 3: Set compression to Level6 using XlsbSaveOptions
+        XlsbSaveOptions saveOptions = new XlsbSaveOptions
+        {
+            CompressionType = OoxmlCompressionType.Level6
+        };
+
+        // Step 4: Save the workbook to a new MemoryStream with the specified compression
+        using (MemoryStream targetStream = new MemoryStream())
+        {
+            try
             {
-                WorkbookProcessor processor = new WorkbookProcessor();
-                using (MemoryStream resultStream = processor.Process(inputStream))
-                {
-                    // Ensure the output directory exists
-                    Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
-
-                    using (FileStream outputStream = File.Create(outputPath))
-                    {
-                        resultStream.CopyTo(outputStream);
-                    }
-                }
+                workbook.Save(targetStream, saveOptions);
+                Console.WriteLine("Workbook saved to MemoryStream with Level6 compression.");
+                Console.WriteLine("Resulting stream length: " + targetStream.Length + " bytes");
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error saving workbook to stream: " + ex.Message);
+            }
+        }
 
-            Console.WriteLine($"Workbook processed and saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
-        }
+        // Clean up
+        sourceStream.Dispose();
+        workbook.Dispose();
     }
 }

@@ -1,44 +1,78 @@
-// Title: How to set PdfSaveOptions.OptimizationType to MinimumSize for XLSX to PDF conversion using Aspose.Cells in C#
-// Common Searches: how to configure Aspose.Cells PdfSaveOptions for minimum PDF size in C# | C# code to export an Excel workbook to PDF with MinimumSize optimization using Aspose.Cells | Aspose.Cells example for smallest PDF output when converting XLSX to PDF | setting PDF optimization type to MinimumSize when saving XLSX as PDF with Aspose.Cells
-// Tags: PdfSaveOptions OptimizationType MinimumSize | XLSX to PDF conversion Aspose.Cells | reduce PDF file size Aspose.Cells | Aspose.Cells PDF export configuration | Workbook.Save PDF options C#
+// Title: How to save an XLSX workbook as a PDF with MinimumSize optimization using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set PdfSaveOptions OptimizationType to MinimumSize when converting Excel to PDF | C# code to generate smallest PDF from XLSX using Aspose.Cells PdfSaveOptions | How to reduce PDF file size during Excel to PDF conversion with Aspose.Cells .NET | Example of PdfOptimizationType.MinimumSize in Aspose.Cells PDF export | Saving workbook as PDF with minimum size using Aspose.Cells for .NET
+// Tags: PdfSaveOptions MinimumSize optimization | Aspose.Cells Excel to PDF conversion | C# PDF size reduction Aspose.Cells | PdfOptimizationType.MinimumSize usage | save workbook as PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfOptimizationDemo
 {
-    // The example loads an XLSX workbook, creates a PdfSaveOptions object with OptimizationType set to MinimumSize, and saves the workbook as a PDF, producing the smallest possible PDF file using Aspose.Cells for C#.
+    // This C# example loads or creates an XLSX workbook, configures PdfSaveOptions with OptimizationType = MinimumSize, and saves the workbook as a PDF, demonstrating how to produce the smallest possible PDF output using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
             try
             {
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                Workbook workbook;
+
+                // Load existing workbook if it exists; otherwise create a new one with sample data
+                if (File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleData";
+
+                    // Populate some sample data
+                    sheet.Cells["A1"].PutValue("Product");
+                    sheet.Cells["B1"].PutValue("Quantity");
+                    sheet.Cells["C1"].PutValue("Price");
+                    sheet.Cells["A2"].PutValue("Apple");
+                    sheet.Cells["B2"].PutValue(10);
+                    sheet.Cells["C2"].PutValue(0.5);
+                    sheet.Cells["A3"].PutValue("Banana");
+                    sheet.Cells["B3"].PutValue(20);
+                    sheet.Cells["C3"].PutValue(0.3);
+                    sheet.Cells["A4"].PutValue("Total");
+                    sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+                    sheet.Cells["C4"].Formula = "=SUMPRODUCT(B2:B3,C2:C3)";
+
+                    // Calculate formulas so that values are stored
+                    workbook.CalculateFormula();
+
+                    // Optionally save the generated XLSX for reference
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
                 }
 
-                // Load the existing XLSX workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create PDF save options and set optimization type to MinimumSize
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OptimizationType = PdfOptimizationType.MinimumSize
+                };
 
-                // Create PDF save options (default optimization)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Save the workbook as a PDF using the specified options
+                // Save the workbook as PDF using the specified options
+                Console.WriteLine($"Saving workbook as PDF to \"{outputPath}\" with MinimumSize optimization...");
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
+                Console.WriteLine("PDF file saved successfully.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,37 +1,74 @@
-// Title: How to evaluate a SUM formula and read the resulting value from cell E3 using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get the value of a cell after workbook.CalculateFormula | How to read the result of =SUM(A1:D1) placed in E3 with Aspose.Cells | Retrieve numeric result of a formula cell in Aspose.Cells after recalculation | Aspose.Cells example to calculate formulas and access cell E3 value
-// Tags: SUM formula evaluation Aspose.Cells C# | access calculated cell value Aspose.Cells | workbook.CalculateFormula usage .NET | read formula result from worksheet cell | retrieve cell value after formula recalculation
+// Title: C# program to calculate all formulas and read the resulting value of cell E3 from an Excel workbook using Aspose.Cells
+// Common Searches: Aspose.Cells C# evaluate all formulas and get cell E3 value | how to retrieve the calculated result of a specific Excel cell after workbook.CalculateFormula in .NET | C# read numeric or date result from cell E3 in input.xlsx with Aspose.Cells | display formula outcome of Excel cell E3 using Aspose.Cells for .NET
+// Tags: calculate workbook formulas Aspose.Cells | read cell value after calculation .NET | convert Excel cell object to string C# | handle numeric and datetime cell types Aspose.Cells | load workbook from file path Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, assigns numbers to cells A1‑D1, sets a SUM formula in E3, runs workbook.CalculateFormula to evaluate all formulas, then reads the computed value of E3 and prints it to the console.
+// The example loads an Excel file (defaulting to input.xlsx), forces full formula recalculation with workbook.CalculateFormula(), accesses the first worksheet, retrieves cell E3, determines its runtime type, formats the value appropriately (numeric, DateTime, or string), and prints the final calculated result to the console.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Determine the workbook file to process.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise the program looks for "input.xlsx" in the current directory.
+        string filePath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            return;
+        }
 
-        // Populate some cells that will be used in a formula
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["B1"].PutValue(20);
-        sheet.Cells["C1"].PutValue(30);
-        sheet.Cells["D1"].PutValue(40);
+        try
+        {
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(filePath);
 
-        // Set a formula in E3 (e.g., sum of A1:D1)
-        sheet.Cells["E3"].Formula = "=SUM(A1:D1)";
+            // Force calculation of all formulas in the workbook.
+            // This ensures that any dependent formulas are evaluated
+            // before we read the value of cell E3.
+            workbook.CalculateFormula();
 
-        // Recalculate all formulas in the workbook
-        workbook.CalculateFormula();
+            // Access the first worksheet (index 0). Adjust if a different
+            // sheet is required.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Retrieve the final calculated value of cell E3
-        object e3Value = sheet.Cells["E3"].Value;
+            // Retrieve cell E3.
+            Cell cellE3 = worksheet.Cells["E3"];
 
-        // Display the value
-        Console.WriteLine("Calculated value of E3: " + e3Value);
+            // The Value property returns the calculated result as an object.
+            // It may be null, a numeric type, a string, a DateTime, etc.
+            object rawValue = cellE3.Value;
+
+            // Convert the raw value to a readable string.
+            string displayValue;
+            if (rawValue == null)
+            {
+                displayValue = "null";
+            }
+            else if (rawValue is double || rawValue is int || rawValue is decimal || rawValue is float)
+            {
+                // Use invariant culture for consistent numeric formatting.
+                displayValue = Convert.ToDouble(rawValue).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else if (rawValue is DateTime dt)
+            {
+                displayValue = dt.ToString("o"); // ISO 8601 format
+            }
+            else
+            {
+                displayValue = rawValue.ToString();
+            }
+
+            Console.WriteLine($"Calculated value of cell E3: {displayValue}");
+        }
+        catch (Exception ex)
+        {
+            // Any exception (e.g., corrupted file, unsupported formula) is reported.
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+        }
     }
 }

@@ -1,61 +1,96 @@
-// Title: Hide and later unhide an Excel column with a specific width using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide a column in an Excel worksheet | How to unhide a hidden column and set its width with Aspose.Cells .NET | Toggle Excel column visibility based on user decision using Aspose.Cells | Programmatically hide column B then reveal it later in Aspose.Cells for C#
-// Tags: hide column Aspose.Cells .NET | unhide column set width Aspose.Cells | Excel column visibility control Aspose.Cells | conditional column toggle Aspose.Cells C# | programmatic column hide unhide Aspose.Cells
+// Title: Programmatically hide a column in an Excel workbook and later unhide it with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells hide column in Excel workbook C# example | C# unhide column and set width using Aspose.Cells | Toggle column visibility based on user input with Aspose.Cells .NET | Save Excel file after hiding a column using Aspose.Cells | Prompt user to unhide hidden column in Aspose.Cells C#
+// Tags: Aspose.Cells hidecolumn API | Aspose.Cells unhidecolumn with custom width | Excel column visibility management C# | Worksheet cells hide column method | Worksheet cells unhide column method
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, adds sample data, hides column B with Cells.HideColumn, saves the file, then checks a user decision; if true it unhides the column with a defined width using Cells.UnhideColumn and saves a second workbook.
-class Program
+namespace HideUnhideColumnDemo
 {
-    static void Main()
+    // The sample loads an existing workbook or creates a new one, hides column B (index 1) using Worksheet.Cells.HideColumn, saves the workbook, then asks the user whether to unhide the column. If confirmed, it unhides the column with a specified width via Worksheet.Cells.UnhideColumn and saves the updated file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define file paths
+            string sourceFile = "SampleWorkbook.xlsx";
+            string hiddenFile = "WorkbookColumnHidden.xlsx";
+            string unhiddenFile = "WorkbookColumnUnhidden.xlsx";
 
-            // Add sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["A2"].PutValue("Data1");
-            sheet.Cells["B2"].PutValue("Data2");
-
-            // Hide column B (zero‑based index 1)
-            sheet.Cells.HideColumn(1);
-
-            // Save the workbook with the column hidden
-            string hiddenPath = "HiddenColumn.xlsx";
-            workbook.Save(hiddenPath);
-            Console.WriteLine($"Workbook saved: {Path.GetFullPath(hiddenPath)}");
-
-            // Determine whether the user wants to unhide the column
-            bool unhideRequested = GetUserDecision();
-
-            if (unhideRequested)
+            try
             {
-                // Unhide column B, specifying a width (e.g., 10 characters)
-                sheet.Cells.UnhideColumn(1, 10);
+                // Ensure the source workbook exists; if not, create a simple workbook with sample data
+                Workbook workbook;
+                if (File.Exists(sourceFile))
+                {
+                    workbook = new Workbook(sourceFile);
+                    Console.WriteLine($"Loaded existing workbook: {sourceFile}");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Data";
 
-                // Save the workbook with the column visible again
-                string unhiddenPath = "UnhiddenColumn.xlsx";
-                workbook.Save(unhiddenPath);
-                Console.WriteLine($"Workbook saved: {Path.GetFullPath(unhiddenPath)}");
+                    // Populate some sample data in columns A to D
+                    ws.Cells["A1"].PutValue("Header A");
+                    ws.Cells["B1"].PutValue("Header B");
+                    ws.Cells["C1"].PutValue("Header C");
+                    ws.Cells["D1"].PutValue("Header D");
+
+                    for (int i = 2; i <= 10; i++)
+                    {
+                        ws.Cells[$"A{i}"].PutValue($"A{i - 1}");
+                        ws.Cells[$"B{i}"].PutValue($"B{i - 1}");
+                        ws.Cells[$"C{i}"].PutValue($"C{i - 1}");
+                        ws.Cells[$"D{i}"].PutValue($"D{i - 1}");
+                    }
+
+                    workbook.Save(sourceFile);
+                    Console.WriteLine($"Created sample workbook: {sourceFile}");
+                }
+
+                // Hide column B (index 1)
+                Worksheet worksheet = workbook.Worksheets[0];
+                int columnToHide = 1; // Column B (0‑based index)
+
+                // Hide the column
+                worksheet.Cells.HideColumn(columnToHide);
+                Console.WriteLine($"Column B (index {columnToHide}) has been hidden.");
+
+                // Save the workbook with the hidden column
+                workbook.Save(hiddenFile);
+                Console.WriteLine($"Workbook saved with hidden column: {hiddenFile}");
+
+                // Prompt user for unhide action
+                Console.WriteLine("Do you want to unhide column B? (y/n)");
+                string response = Console.ReadLine()?.Trim().ToLowerInvariant();
+
+                if (response == "y" || response == "yes")
+                {
+                    // Unhide the column. Provide a width (e.g., 12 points)
+                    double columnWidth = 12.0;
+                    worksheet.Cells.UnhideColumn(columnToHide, columnWidth);
+                    Console.WriteLine($"Column B (index {columnToHide}) has been unhidden with width {columnWidth}.");
+
+                    // Save the workbook with the column unhidden
+                    workbook.Save(unhiddenFile);
+                    Console.WriteLine($"Workbook saved with column unhidden: {unhiddenFile}");
+                }
+                else
+                {
+                    Console.WriteLine("Column remains hidden. No further action taken.");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
 
-    // Placeholder for user interaction logic
-    static bool GetUserDecision()
-    {
-        // Replace with actual UI or input handling.
-        // For demonstration, we simply return true.
-        return true;
+            Console.WriteLine("Press any key to exit.");
+            Console.ReadKey();
+        }
     }
 }

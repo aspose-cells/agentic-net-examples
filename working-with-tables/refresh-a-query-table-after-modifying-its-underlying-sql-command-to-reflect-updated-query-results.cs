@@ -1,6 +1,6 @@
-// Title: Refresh a QueryTable after modifying its SQL command using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# refresh QueryTable after updating external connection command | How to re-execute a QueryTable with a new SQL statement in an .xlsx workbook using Aspose.Cells | C# code to change a QueryTable SQL query and refresh data with Workbook.RefreshAll | Update external connection command for a QueryTable and refresh the workbook in Aspose.Cells .NET | Refresh all external data sources after modifying a QueryTable query with Aspose.Cells
-// Tags: querytable sql command update Aspose.Cells | refresh workbook external connections .NET | modify externalconnection command C# | Workbook.RefreshAll querytable example | Aspose.Cells querytable refresh workflow
+// Title: Refresh an Excel query table after updating its SQL command with Aspose.Cells for .NET (C#)
+// Common Searches: c# change sql command of an Excel query table using Aspose.Cells and refresh data | asp.net refresh query table after modifying external connection command Aspose.Cells | how to programmatically refresh Excel query tables with new SQL in Aspose.Cells | using Workbook.RefreshAll to update query table results after SQL change in C# | example of updating ExternalConnection command and refreshing query table in Aspose.Cells
+// Tags: update query table SQL command Aspose.Cells | refresh query table results C# | Workbook.RefreshAll external connections | modify ExternalConnection command Excel | save refreshed workbook Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,81 +9,68 @@ using Aspose.Cells.ExternalConnections;
 
 namespace RefreshQueryTableDemo
 {
-    // The example loads a workbook containing a QueryTable, accesses its ExternalConnection, replaces the original SQL command with a new query, calls Workbook.RefreshAll to re‑run the external connection, and saves the refreshed workbook to a new file.
+    // The sample loads an existing workbook, checks for a query table, updates the SQL command of its ExternalConnection, calls Workbook.RefreshAll to re‑run the query, and saves the workbook with the refreshed data.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input and output workbooks.
-            // Ensure that the input file exists and contains at least one QueryTable.
-            const string inputFile = "QueryTableInput.xlsx";
-            const string outputFile = "QueryTableRefreshed.xlsx";
+            const string inputPath = "InputWithQueryTable.xlsx";
+            const string outputPath = "OutputRefreshed.xlsx";
+
+            // Ensure the input workbook exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException.
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Input file '{inputFile}' not found.");
-                    return;
-                }
-
-                // Load the workbook that already contains a QueryTable.
-                Workbook workbook = new Workbook(inputFile);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Verify that the worksheet actually has a QueryTable.
+                // Verify that the worksheet contains at least one query table.
                 if (worksheet.QueryTables.Count == 0)
                 {
-                    Console.WriteLine("No QueryTables were found in the first worksheet of the workbook.");
+                    Console.WriteLine("No query tables found in the worksheet.");
                     return;
                 }
 
-                // Work with the first QueryTable.
+                // Get the first query table.
                 QueryTable queryTable = worksheet.QueryTables[0];
 
-                // Retrieve the external connection associated with the QueryTable.
-                ExternalConnection extConn = queryTable.ExternalConnection;
+                // Display current information.
+                Console.WriteLine($"Original Query Table Name: {queryTable.Name}");
+                Console.WriteLine($"Original Result Range: {queryTable.ResultRange.Address}");
+                Console.WriteLine($"Original Command: {queryTable.ExternalConnection?.Command}");
 
+                // Modify the underlying SQL command.
+                ExternalConnection extConn = queryTable.ExternalConnection;
                 if (extConn == null)
                 {
-                    Console.WriteLine("The QueryTable does not have an associated ExternalConnection.");
+                    Console.WriteLine("The query table does not have an associated external connection.");
                     return;
                 }
 
-                // Display the original command for reference.
-                Console.WriteLine("Original SQL Command:");
-                Console.WriteLine(extConn.Command ?? "<null>");
-
-                // Modify the SQL command.
-                // NOTE: The command must be compatible with the data source defined in the connection string.
-                string newSql = "SELECT * FROM Employees WHERE Salary > 50000";
+                string newSql = "SELECT Id, Name, Price FROM Products WHERE Price > 50";
                 extConn.Command = newSql;
+                Console.WriteLine($"Updated Command: {extConn.Command}");
 
-                Console.WriteLine("\nUpdated SQL Command:");
-                Console.WriteLine(extConn.Command);
+                // Refresh all external data connections (including query tables).
+                workbook.RefreshAll();
 
-                // Refresh the workbook to re-execute external connections (including QueryTables).
-                // Aspose.Cells does not provide a direct Refresh method on QueryTable,
-                // but Workbook.RefreshAll updates external data sources.
-                try
-                {
-                    workbook.RefreshAll();
-                    Console.WriteLine("\nWorkbook refreshed successfully.");
-                }
-                catch (Exception refreshEx)
-                {
-                    Console.WriteLine($"\nError while refreshing the workbook: {refreshEx.Message}");
-                    return;
-                }
+                // After refresh, the result range may have changed.
+                Console.WriteLine($"New Result Range after refresh: {queryTable.ResultRange.Address}");
 
                 // Save the workbook with the refreshed data.
-                workbook.Save(outputFile, SaveFormat.Xlsx);
-                Console.WriteLine($"\nWorkbook saved as '{outputFile}'.");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
             }
         }
     }

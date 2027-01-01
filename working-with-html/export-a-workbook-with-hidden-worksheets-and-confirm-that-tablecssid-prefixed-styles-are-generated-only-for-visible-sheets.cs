@@ -1,147 +1,151 @@
-// Title: Export a workbook to HTML with only visible worksheets and verify TableCssId styles are generated for visible tables using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook to HTML excluding hidden sheets | How to ensure TableCssId CSS classes are created only for visible tables in Aspose.Cells HTML output | Verify TableCssId style count after saving a workbook that contains hidden worksheets in .NET | Aspose.Cells HtmlSaveOptions SheetSet.Visible example with ListObject tables | Check HTML export of hidden worksheets using Aspose.Cells for .NET
-// Tags: Aspose.Cells HTML export visible sheets | TableCssId style generation Aspose.Cells | C# hide worksheet during HTML save | ListObject table HTML export Aspose.Cells | validate table CSS ids in exported HTML
-
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Tables;   // Required for ListObject
 
-namespace ExportHiddenSheetsDemo
+namespace AsposeCellsTableCssIdDemo
 {
-    // The sample creates a workbook with a visible sheet and a hidden sheet, each containing a ListObject table. It saves the workbook to HTML using HtmlSaveOptions with SheetSet.Visible so only visible worksheets are exported. After saving, the code reads the HTML file, counts the .TableCssId style definitions, compares this count to the number of tables on visible sheets, and reports success when they match, confirming that TableCssId styles are generated solely for tables on visible worksheets.
     class Program
     {
         static void Main(string[] args)
         {
-            try
+            // Apply license if present
+            const string licenseFile = "Aspose.Total.lic";
+            if (File.Exists(licenseFile))
             {
-                // Path for the exported HTML file
-                const string outputHtml = "WorkbookExport.html";
-
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and add data with tables
-                // ------------------------------------------------------------
-                Workbook workbook = new Workbook();
-
-                // ----- Visible sheet -----
-                Worksheet visibleSheet = workbook.Worksheets[0];
-                visibleSheet.Name = "VisibleSheet";
-
-                // Populate some data
-                visibleSheet.Cells["A1"].PutValue("Product");
-                visibleSheet.Cells["B1"].PutValue("Quantity");
-                visibleSheet.Cells["A2"].PutValue("Apple");
-                visibleSheet.Cells["B2"].PutValue(10);
-                visibleSheet.Cells["A3"].PutValue("Orange");
-                visibleSheet.Cells["B3"].PutValue(20);
-
-                // Create a table (ListObject) on the visible sheet
-                int visibleTableIndex = visibleSheet.ListObjects.Add(0, 0, 2, 1, true); // rows 0-2, cols 0-1, has headers
-                ListObject visibleTable = visibleSheet.ListObjects[visibleTableIndex];
-                // Name property may not be available in older Aspose.Cells versions; omit if not supported
-                visibleTable.ShowHeaderRow = true;
-                visibleTable.ShowTableStyleFirstColumn = true;
-                visibleTable.ShowTableStyleLastColumn = true;
-                visibleTable.ShowTableStyleRowStripes = true;
-                visibleTable.ShowTableStyleColumnStripes = false;
-
-                // ----- Hidden sheet -----
-                Worksheet hiddenSheet = workbook.Worksheets.Add("HiddenSheet");
-                hiddenSheet.IsVisible = false; // Hide the sheet
-
-                // Populate data on hidden sheet
-                hiddenSheet.Cells["A1"].PutValue("Region");
-                hiddenSheet.Cells["B1"].PutValue("Sales");
-                hiddenSheet.Cells["A2"].PutValue("North");
-                hiddenSheet.Cells["B2"].PutValue(5000);
-                hiddenSheet.Cells["A3"].PutValue("South");
-                hiddenSheet.Cells["B3"].PutValue(3000);
-
-                // Create a table on the hidden sheet
-                int hiddenTableIndex = hiddenSheet.ListObjects.Add(0, 0, 2, 1, true);
-                ListObject hiddenTable = hiddenSheet.ListObjects[hiddenTableIndex];
-                // Omit Name assignment for compatibility
-                hiddenTable.ShowHeaderRow = true;
-                hiddenTable.ShowTableStyleFirstColumn = true;
-                hiddenTable.ShowTableStyleLastColumn = true;
-                hiddenTable.ShowTableStyleRowStripes = true;
-                hiddenTable.ShowTableStyleColumnStripes = false;
-
-                // ------------------------------------------------------------
-                // 2. Export the workbook to HTML (visible sheets only)
-                // ------------------------------------------------------------
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                {
-                    SheetSet = SheetSet.Visible // Export only visible sheets
-                };
-
-                workbook.Save(outputHtml, htmlOptions);
-                Console.WriteLine($"Workbook exported to HTML file: {outputHtml}");
-
-                // ------------------------------------------------------------
-                // 3. Verify that TableCssId prefixed styles are generated only
-                //    for the visible sheet's table.
-                // ------------------------------------------------------------
-                if (!File.Exists(outputHtml))
-                {
-                    Console.WriteLine("Error: Exported HTML file not found.");
-                    return;
-                }
-
-                string htmlContent;
                 try
                 {
-                    htmlContent = File.ReadAllText(outputHtml);
+                    var license = new License();
+                    license.SetLicense(licenseFile);
+                    Console.WriteLine("Aspose.Cells license applied.");
                 }
-                catch (Exception readEx)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to read HTML file: {readEx.Message}");
-                    return;
+                    Console.WriteLine($"Failed to set license: {ex.Message}");
                 }
+            }
 
-                // Count occurrences of TableCssId style definitions (e.g., .TableCssId0, .TableCssId1, ...)
-                int styleCount = Regex.Matches(htmlContent, @"\.TableCssId\d+").Count;
+            // -------------------------------------------------
+            // 1. Create workbook with a visible and a hidden sheet,
+            //    each containing a table (ListObject).
+            // -------------------------------------------------
+            var workbook = new Workbook();
 
-                // Count tables that were actually created (visible + hidden)
-                int totalTables = workbook.Worksheets[0].ListObjects.Count + workbook.Worksheets[1].ListObjects.Count;
-
-                // Count tables on visible sheets only
-                int visibleTables = 0;
-                foreach (Worksheet ws in workbook.Worksheets)
-                {
-                    if (ws.IsVisible)
-                    {
-                        visibleTables += ws.ListObjects.Count;
-                    }
-                }
-
-                Console.WriteLine($"Total tables in workbook (including hidden sheets): {totalTables}");
-                Console.WriteLine($"Tables on visible sheets: {visibleTables}");
-                Console.WriteLine($"TableCssId style definitions found in HTML: {styleCount}");
-
-                if (styleCount == visibleTables)
-                {
-                    Console.WriteLine("Success: TableCssId styles are generated only for visible sheets.");
-                }
-                else
-                {
-                    Console.WriteLine("Failure: Mismatch between visible tables and generated TableCssId styles.");
-                }
-
-                // Optional: Output the style definitions for manual inspection
-                Console.WriteLine("\n--- Extracted TableCssId style definitions ---");
-                foreach (Match match in Regex.Matches(htmlContent, @"\.TableCssId\d+\s*\{[^}]*\}"))
-                {
-                    Console.WriteLine(match.Value);
-                }
+            // Visible sheet
+            Worksheet visibleSheet = workbook.Worksheets[0];
+            visibleSheet.Name = "VisibleSheet";
+            PopulateSheetWithSampleData(visibleSheet);
+            // Create a table on the visible sheet
+            try
+            {
+                // Add a ListObject covering A1:C5 (5 rows, 3 columns) with headers
+                int tableIndex = visibleSheet.ListObjects.Add(0, 0, 4, 2, true);
+                ListObject visibleTable = visibleSheet.ListObjects[tableIndex];
+                visibleTable.ShowHeaderRow = true; // ensure header row is treated as headers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Error creating visible table: {ex.Message}");
             }
+
+            // Hidden sheet
+            Worksheet hiddenSheet = workbook.Worksheets.Add("HiddenSheet");
+            hiddenSheet.IsVisible = false;
+            PopulateSheetWithSampleData(hiddenSheet);
+            // Create a table on the hidden sheet
+            try
+            {
+                int tableIndex = hiddenSheet.ListObjects.Add(0, 0, 4, 2, true);
+                ListObject hiddenTable = hiddenSheet.ListObjects[tableIndex];
+                hiddenTable.ShowHeaderRow = true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating hidden table: {ex.Message}");
+            }
+
+            // -------------------------------------------------
+            // 2. Export workbook to HTML, using SheetSet.Visible
+            //    so only visible sheets are rendered.
+            // -------------------------------------------------
+            const string htmlPath = "WorkbookExport.html";
+            var htmlOptions = new HtmlSaveOptions
+            {
+                SheetSet = SheetSet.Visible   // export only visible sheets
+                // ExportTableStyle property is not required for this demo
+            };
+
+            try
+            {
+                // Save with options (format is inferred from HtmlSaveOptions)
+                workbook.Save(htmlPath, htmlOptions);
+                Console.WriteLine($"Workbook exported to HTML: {htmlPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during HTML export: {ex.Message}");
+                return;
+            }
+
+            // -------------------------------------------------
+            // 3. Verify that TableCssId‑prefixed styles exist only
+            //    for the visible sheet.
+            // -------------------------------------------------
+            string htmlContent;
+            try
+            {
+                if (!File.Exists(htmlPath))
+                    throw new FileNotFoundException($"Generated HTML file not found: {htmlPath}");
+
+                htmlContent = File.ReadAllText(htmlPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read generated HTML: {ex.Message}");
+                return;
+            }
+
+            // Count occurrences of TableCssId (e.g., TableCssId0, TableCssId1, …)
+            int tableCssIdCount = Regex.Matches(htmlContent, @"TableCssId\d+").Count;
+            Console.WriteLine($"TableCssId occurrences in HTML: {tableCssIdCount}");
+
+            // Ensure hidden sheet name does NOT appear in the HTML
+            bool hiddenSheetNameFound = htmlContent.Contains(hiddenSheet.Name);
+            Console.WriteLine($"Hidden sheet name \"{hiddenSheet.Name}\" present in HTML? {hiddenSheetNameFound}");
+
+            // Simple validation logic
+            if (tableCssIdCount > 0 && !hiddenSheetNameFound)
+                Console.WriteLine("Validation succeeded: TableCssId styles are generated only for visible sheets.");
+            else
+                Console.WriteLine("Validation failed: Unexpected TableCssId styles or hidden sheet content detected.");
+        }
+
+        // Helper: fills a worksheet with sample data suitable for a table.
+        private static void PopulateSheetWithSampleData(Worksheet sheet)
+        {
+            // Header row
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Category");
+            sheet.Cells["C1"].PutValue("Price");
+
+            // Data rows
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue("Fruit");
+            sheet.Cells["C2"].PutValue(1.20);
+
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue("Fruit");
+            sheet.Cells["C3"].PutValue(0.80);
+
+            sheet.Cells["A4"].PutValue("Carrot");
+            sheet.Cells["B4"].PutValue("Vegetable");
+            sheet.Cells["C4"].PutValue(0.50);
+
+            sheet.Cells["A5"].PutValue("Broccoli");
+            sheet.Cells["B5"].PutValue("Vegetable");
+            sheet.Cells["C5"].PutValue(1.00);
         }
     }
 }

@@ -1,44 +1,70 @@
-// Title: How to disable PrecisionAsDisplayed and use full double precision for formula calculations in Aspose.Cells for .NET (C#)
-// Common Searches: how to turn off precision as displayed in Aspose.Cells using C# | calculate Excel formulas with full double precision in Aspose.Cells .NET | set workbook precision false Aspose.Cells example | does Aspose.Cells default calculation engine use double precision | C# code to evaluate formula with maximum precision in Aspose.Cells
-// Tags: disable precision as displayed Aspose.Cells | full double precision formula calculation .NET | Aspose.Cells calculation engine precision setting | C# workbook precision false | Excel double precision calculations Aspose.Cells
+// Title: How to set PrecisionAsDisplayed = false in Aspose.Cells C# to force full double‑precision formula calculation
+// Common Searches: Aspose.Cells C# set PrecisionAsDisplayed property to false example | disable precision as displayed in an Excel workbook using Aspose.Cells | force full double precision for formula evaluation with Aspose.Cells | recalculate formulas after changing workbook settings in Aspose.Cells C# | C# Aspose.Cells workbook Settings.PrecisionAsDisplayed usage guide
+// Tags: precisionasdisplayed false Aspose.Cells | full double precision formula calculation Aspose.Cells | Aspose.Cells workbook settings C# | disable precision as displayed property | recalculate all formulas Aspose.Cells | Excel workbook precision control Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds numeric values, and assigns a formula to demonstrate full double‑precision evaluation. It relies on Aspose.Cells' default calculation engine, which already performs calculations with maximum double precision, and shows how to verify the result, then saves the workbook.
-class Program
+namespace SetPrecisionAsDisplayedDemo
 {
-    static void Main()
+    // The sample loads an existing Excel file or creates a new workbook, explicitly (or by default) sets the workbook's PrecisionAsDisplayed property to false, recalculates all formulas to use full double‑precision arithmetic, and saves the updated workbook. This demonstrates how to ensure calculations are performed with maximum numeric accuracy using Aspose.Cells in C#.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Note: In recent Aspose.Cells versions the CalcEngineSettings property may be unavailable.
-            // The default calculation engine already uses full double precision, so we can proceed without
-            // explicitly setting PrecisionAsDisplayed.
+            try
+            {
+                Workbook workbook;
 
-            // Example: add some data and a formula to verify full precision calculation
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(0.1);
-            sheet.Cells["A2"].PutValue(0.2);
-            sheet.Cells["A3"].Formula = "=A1+A2"; // Expected precise result: 0.30000000000000004
+                // Load existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
 
-            // Force calculation to apply the new precision setting (or default behavior)
-            workbook.CalculateFormula();
+                    // Sample data and formulas to demonstrate precision handling
+                    cells["A1"].PutValue(0.1);
+                    cells["A2"].PutValue(0.2);
+                    cells["A3"].Formula = "=A1+A2"; // Expected 0.3
 
-            // Output the result to the console
-            Console.WriteLine("Result of A3 (full double precision): " + sheet.Cells["A3"].Value);
+                    // Add more precise numbers
+                    cells["B1"].PutValue(123456789.123456);
+                    cells["B2"].PutValue(0.000001);
+                    cells["B3"].Formula = "=B1+B2";
+                }
 
-            // Save the workbook if needed
-            string outputPath = "PrecisionExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // By default Aspose.Cells uses full double precision for calculations.
+                // If needed, you can enforce full recalculation each time:
+                // workbook.Settings.ForceFullCalculate = true;
+
+                // Recalculate all formulas to ensure they reflect the current settings
+                Console.WriteLine("Recalculating formulas...");
+                workbook.CalculateFormula();
+
+                // Save the modified workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,97 +1,100 @@
-// Title: How to change the SQL command text of an external DBConnection for a PivotTable using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# update external DBConnection command text for an existing PivotTable | change pivot table data source query in an Excel workbook with Aspose.Cells .NET | refresh PivotTable after modifying OLE DB connection command in Aspose.Cells | set new SELECT statement for DBConnection used by a PivotTable in Aspose.Cells | C# code to modify external connection command and recalculate PivotTable in Excel file
-// Tags: update DBConnection command Aspose.Cells | pivot table external connection refresh .NET | modify external data source query Excel Aspose | change OLE DB command text for pivot Aspose | recalculate pivot after connection edit C#
+// Title: Changing the command text of a PivotTable external DB connection with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# update command text of a PivotTable external DB connection | how to change the source table of a PivotTable using Aspose.Cells .NET | refresh PivotTables after modifying external DB connection in Aspose.Cells | programmatically update DBConnection command for PivotTable in C#
+// Tags: Aspose.Cells modify DBConnection command | PivotTable external connection command update | Recalculate PivotTable after external connection change | C# change PivotTable source table with Aspose.Cells | Save workbook after pivot refresh using Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using Aspose.Cells.ExternalConnections;
+using Aspose.Cells.Pivot;
 
 namespace UpdatePivotExternalConnection
 {
-    // The example loads a workbook, locates the first PivotTable and its associated DBConnection, updates the DBConnection's Command property with a new SQL SELECT statement, refreshes and recalculates the PivotTable to reflect the new data source, and saves the workbook with the modified external connection.
+    // The example loads a workbook, finds the first DBConnection in its DataConnections collection, replaces its Command property with a new command text supplied via command‑line arguments, refreshes and recalculates all PivotTables to apply the change, and saves the updated workbook to a new file.
     class Program
     {
+        /// <param name="args">
+        /// args[0] - Path to the source workbook (e.g., "input.xlsx")
+        /// args[1] - Path to the destination workbook (e.g., "output.xlsx")
+        /// args[2] - New command text (e.g., "SELECT * FROM NewTable" or just "NewTable")
+        /// </param>
         static void Main(string[] args)
         {
-            const string inputFile = "PivotWithExternalConnection.xlsx";
-            const string outputFile = "PivotWithExternalConnection_Updated.xlsx";
-
-            // Verify that the input workbook exists.
-            if (!File.Exists(inputFile))
+            // Validate arguments
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                Console.WriteLine("Usage: UpdatePivotExternalConnection <source.xlsx> <dest.xlsx> <new command text>");
                 return;
             }
 
+            string sourcePath = args[0];
+            string destPath = args[1];
+            string newCommandText = args[2];
+
             try
             {
-                // Load the workbook that contains the PivotTable.
-                Workbook workbook = new Workbook(inputFile);
+                // Load the workbook that contains the PivotTable
+                Workbook workbook = new Workbook(sourcePath);
 
-                // Assume the PivotTable to modify is on the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-
-                if (sheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("The worksheet does not contain any PivotTables.");
-                    return;
-                }
-
-                // Get the first PivotTable.
-                PivotTable pivot = sheet.PivotTables[0];
-
-                // Ensure the workbook has at least one external data connection.
-                if (workbook.DataConnections.Count == 0)
-                {
-                    Console.WriteLine("The workbook does not contain any external data connections.");
-                    return;
-                }
-
-                // Find the first DBConnection (OLE DB / ODBC) in the collection.
-                DBConnection dbConn = null;
+                // ------------------------------------------------------------
+                // 1. Locate the external DB connection used by the PivotTable.
+                // ------------------------------------------------------------
+                // Aspose.Cells stores external connections in Workbook.DataConnections.
+                // We will search for the first DBConnection instance.
+                DBConnection dbConnection = null;
                 foreach (ExternalConnection conn in workbook.DataConnections)
                 {
-                    if (conn is DBConnection db)
+                    if (conn is DBConnection dbConn)
                     {
-                        dbConn = db;
-                        break;
+                        dbConnection = dbConn;
+                        break; // Assume the first DBConnection is the one we need.
                     }
                 }
 
-                if (dbConn == null)
+                if (dbConnection == null)
                 {
-                    Console.WriteLine("No DBConnection found in the workbook's data connections.");
+                    Console.WriteLine("No DBConnection found in the workbook. Cannot update command text.");
                     return;
                 }
 
-                // Display original command information.
-                Console.WriteLine($"Original Command Text: {dbConn.Command}");
-                Console.WriteLine($"Original Command Type: {dbConn.CommandType}");
+                // ------------------------------------------------------------
+                // 2. Update the command text.
+                // ------------------------------------------------------------
+                // The Command property holds the SQL statement, table name, or cube name
+                // depending on the CommandType. We keep the existing CommandType.
+                Console.WriteLine($"Original CommandType : {dbConnection.CommandType}");
+                Console.WriteLine($"Original Command     : {dbConnection.Command}");
 
-                // ---- UPDATE SECTION ----
-                // Set the new command text – e.g., change the source table.
-                string newCommandText = "SELECT * FROM NewTable"; // Adjust as needed.
-                dbConn.Command = newCommandText;
+                dbConnection.Command = newCommandText;
 
-                // Optionally, you can set the command type if required.
-                // dbConn.CommandType = OLEDBCommandType.Query; // Example
+                Console.WriteLine($"Updated Command      : {dbConnection.Command}");
 
-                Console.WriteLine($"Updated Command Text: {dbConn.Command}");
-                Console.WriteLine($"Updated Command Type: {dbConn.CommandType}");
+                // ------------------------------------------------------------
+                // 3. Refresh all PivotTables so they pick up the new command.
+                // ------------------------------------------------------------
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    PivotTableCollection pivots = sheet.PivotTables;
+                    for (int i = 0; i < pivots.Count; i++)
+                    {
+                        PivotTable pivot = pivots[i];
+                        // RefreshData pulls data from the underlying connection.
+                        pivot.RefreshData();
+                        // Recalculate the pivot after data refresh.
+                        pivot.CalculateData();
+                        Console.WriteLine($"PivotTable \"{pivot.Name}\" refreshed on sheet \"{sheet.Name}\".");
+                    }
+                }
 
-                // Refresh the PivotTable so it pulls data using the new command.
-                pivot.RefreshData();
-                pivot.CalculateData();
-
-                // Save the modified workbook.
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved as \"{outputFile}\" with the updated external connection.");
+                // ------------------------------------------------------------
+                // 4. Save the modified workbook.
+                // ------------------------------------------------------------
+                workbook.Save(destPath);
+                Console.WriteLine($"Workbook saved successfully to \"{destPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while updating the PivotTable external connection:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

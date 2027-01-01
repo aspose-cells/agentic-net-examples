@@ -1,82 +1,114 @@
-// Title: Determine whether an Aspose.Cells slicer has any selected items in C# using reflection
-// Common Searches: how to check if a slicer has selected items using Aspose.Cells C# | C# reflection to read slicer selected items in an Aspose.Cells workbook | detect slicer selection state in Excel with Aspose.Cells API | verify if an Aspose.Cells slicer contains selections without compile‑time reference | retrieve selected items count from slicer cache levels in Aspose.Cells C#
-// Tags: Aspose.Cells slicer selection detection | C# reflection SlicerCacheLevels | read slicer selected items array | Excel slicer selection status check | runtime inspection Aspose.Cells slicer
+// Title: C# function to check if an Aspose.Cells slicer has any selected items
+// Common Searches: how to check if a slicer has any selected items using Aspose.Cells in C# | Aspose.Cells C# determine slicer selection state | C# code to detect selected slicer items in an Excel workbook with Aspose | verify whether an Aspose.Cells slicer contains selected items programmatically | using SlicerCacheItem.Selected to test slicer selection in C#
+// Tags: Aspose.Cells slicer selection check | SlicerCacheItem.Selected property usage | programmatic slicer state evaluation C# | Excel slicer selection detection Aspose.Cells | pivot table slicer selection verification C#
 
 using System;
-using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The HasSelectedItems method uses reflection to obtain the SlicerCache from a slicer object, iterates through its SlicerCacheLevels, and returns true when any level's SelectedItems array contains entries, handling nulls and exceptions to safely report slicer selection status.
-public class SlicerHelper
+namespace SlicerSelectionCheck
 {
-    // Returns true if the specified slicer has any selected items, otherwise false.
-    // Uses reflection to avoid compile‑time dependency on the Slicer type (may be unavailable in older Aspose.Cells versions).
-    public static bool HasSelectedItems(object slicer)
+    // Provides a C# helper method that iterates through a slicer's SlicerCacheItems and returns true if any item's Selected flag is set. The example creates a workbook, adds data, builds a pivot table, attaches a slicer, programmatically selects an item, calls the method to assess selection, outputs the result, and saves the file.
+    class Program
     {
-        try
+        /// <param name="slicer">The slicer to examine.</param>
+        /// <returns>True when any SlicerCacheItem.Selected is true; otherwise false.</returns>
+        static bool SlicerHasSelectedItems(Slicer slicer)
         {
-            if (slicer == null)
-                return false;
+            if (slicer == null) throw new ArgumentNullException(nameof(slicer));
 
-            // Get the SlicerCache property.
-            var slicerType = slicer.GetType();
-            var cacheProp = slicerType.GetProperty("SlicerCache");
-            if (cacheProp == null)
-                return false;
+            // Access the collection of items belonging to the slicer's cache.
+            SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
 
-            var cache = cacheProp.GetValue(slicer);
-            if (cache == null)
-                return false;
-
-            // Get the collection of SlicerCacheLevels.
-            var levelsProp = cache.GetType().GetProperty("SlicerCacheLevels");
-            var levels = levelsProp?.GetValue(cache) as IEnumerable;
-            if (levels == null)
-                return false;
-
-            // Iterate through each level and check SelectedItems.
-            foreach (var level in levels)
+            // Iterate through the items and check the Selected flag.
+            foreach (SlicerCacheItem item in items)
             {
-                var selectedProp = level.GetType().GetProperty("SelectedItems");
-                var selected = selectedProp?.GetValue(level) as int[];
-                if (selected != null && selected.Length > 0)
+                if (item.Selected)
+                {
                     return true;
+                }
             }
 
-            // No selected items found.
             return false;
         }
-        catch (Exception)
-        {
-            // In case of any unexpected error, treat as no selection.
-            return false;
-        }
-    }
-}
 
-public class Program
-{
-    // Entry point required for compilation.
-    public static void Main()
-    {
-        try
+        static void Main(string[] args)
         {
-            // Example usage: check a null slicer (no selection expected).
-            bool hasSelection = SlicerHelper.HasSelectedItems(null);
-            Console.WriteLine($"Has selected items: {hasSelection}");
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a workbook with sample data.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // If you have a workbook with slicers, load it safely:
-            // string filePath = "sample.xlsx";
-            // if (System.IO.File.Exists(filePath))
-            // {
-            //     Workbook wb = new Workbook(filePath);
-            //     // Retrieve a slicer object from the workbook as needed and pass it to HasSelectedItems.
-            // }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Sample data (Category / Year / Amount)
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                string[] categories = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+                int[] years = { 2020, 2020, 2020, 2021, 2021, 2021 };
+                int[] amounts = { 50, 70, 90, 60, 80, 100 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    cells[i + 1, 0].PutValue(categories[i]);
+                    cells[i + 1, 1].PutValue(years[i]);
+                    cells[i + 1, 2].PutValue(amounts[i]);
+                }
+
+                // ------------------------------------------------------------
+                // 2. Create a pivot table based on the data.
+                // ------------------------------------------------------------
+                PivotTableCollection pivots = sheet.PivotTables;
+                int pivotIdx = pivots.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+                PivotTable pivot = pivots[pivotIdx];
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Add a slicer linked to the pivot table (field: Category).
+                // ------------------------------------------------------------
+                int slicerIdx = sheet.Slicers.Add(pivot, "Category", "G1");
+                Slicer slicer = sheet.Slicers[slicerIdx];
+
+                // ------------------------------------------------------------
+                // 4. Programmatically select the first item in the slicer.
+                // ------------------------------------------------------------
+                SlicerCacheItemCollection cacheItems = slicer.SlicerCache.SlicerCacheItems;
+                if (cacheItems.Count > 0)
+                {
+                    // Deselect all first (ensuring a clean state)
+                    foreach (SlicerCacheItem itm in cacheItems)
+                    {
+                        itm.Selected = false;
+                    }
+
+                    // Select the first item
+                    cacheItems[0].Selected = true;
+                }
+
+                // ------------------------------------------------------------
+                // 5. Use the helper function to determine if any items are selected.
+                // ------------------------------------------------------------
+                bool anySelected = SlicerHasSelectedItems(slicer);
+                Console.WriteLine($"Slicer \"{slicer.Name}\" has selected items: {anySelected}");
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook (optional, for visual verification).
+                // ------------------------------------------------------------
+                workbook.Save("SlicerSelectionDemo.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

@@ -1,64 +1,109 @@
-// Title: Detect Excel formulas that reference hidden worksheets with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to find Excel formulas that point to hidden sheets using Aspose.Cells | how to audit hidden worksheet references in Excel workbooks with Aspose.Cells .NET | scan all formulas for hidden sheet links in a workbook using Aspose.Cells C# | identify formulas referencing invisible worksheets in Excel via Aspose.Cells API | security check for hidden sheet references in Excel formulas with Aspose.Cells | list cells containing hidden sheet references in .xlsx using Aspose.Cells C#
-// Tags: detect hidden sheet references Aspose.Cells | audit Excel formulas C# | scan workbook formulas for invisible worksheets | Aspose.Cells formula security analysis | enumerate hidden worksheets .NET | identify hidden worksheet links in Excel
-
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-namespace HiddenSheetFormulaAudit
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, gathers the names of all hidden worksheets, then iterates through every cell that contains a formula across all sheets. For each formula it checks whether the text includes a hidden sheet name followed by an exclamation mark, handling both quoted and unquoted sheet references, and logs any matches. This enables a security audit of formulas that reference hidden worksheets.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
-        {
-            // Load the workbook (replace the path with your actual file)
-            Workbook workbook = new Workbook("input.xlsx");
+        // Path to the workbook to audit
+        string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Collect names of hidden worksheets
-            HashSet<string> hiddenSheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: File not found - {workbookPath}");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(workbookPath);
+
+            // Gather hidden worksheet names
+            HashSet<string> hiddenSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Worksheet ws in workbook.Worksheets)
             {
-                if (ws.IsVisible == false) // Hidden worksheet
+                if (!ws.IsVisible)
                 {
-                    hiddenSheetNames.Add(ws.Name);
+                    hiddenSheets.Add(ws.Name);
                 }
             }
 
-            // Iterate through all cells with formulas and check if they reference hidden sheets
+            if (hiddenSheets.Count == 0)
+            {
+                Console.WriteLine("No hidden worksheets found. Audit complete.");
+                return;
+            }
+
+            Console.WriteLine("Hidden worksheets detected:");
+            foreach (var name in hiddenSheets)
+                Console.WriteLine($" - {name}");
+            Console.WriteLine();
+
+            // List to store findings
+            List<string> findings = new List<string>();
+
+            // Scan all worksheets for formulas that reference hidden sheets
             foreach (Worksheet ws in workbook.Worksheets)
             {
-                // Get the cells collection for the current worksheet
                 Cells cells = ws.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                // Iterate over all cells that contain formulas
-                foreach (Cell cell in cells)
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        // Simple detection: check if the formula string contains any hidden sheet name followed by '!'
-                        foreach (string hiddenName in hiddenSheetNames)
-                        {
-                            // Formulas may reference sheets with or without single quotes
-                            // e.g., Sheet1!A1 or 'My Hidden Sheet'!B2
-                            string pattern1 = hiddenName + "!";
-                            string pattern2 = $"'{hiddenName}'!";
+                        Cell cell = cells[row, col];
+                        if (cell == null) continue;
 
-                            if (cell.Formula.IndexOf(pattern1, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                cell.Formula.IndexOf(pattern2, StringComparison.OrdinalIgnoreCase) >= 0)
+                        string formula = cell.Formula;
+                        if (string.IsNullOrEmpty(formula)) continue; // Not a formula cell
+
+                        // Get all precedent areas for this formula
+                        ReferredAreaCollection precedents = cell.GetPrecedents();
+                        if (precedents == null) continue;
+
+                        foreach (ReferredArea area in precedents)
+                        {
+                            // The SheetName may represent a single sheet or a range like "Sheet1:Sheet3"
+                            string sheetName = area.SheetName;
+                            if (string.IsNullOrEmpty(sheetName)) continue;
+
+                            // Split possible multi‑sheet references
+                            string[] referencedSheets = sheetName.Split(new[] { ':' }, StringSplitOptions.RemoveEmptyEntries);
+                            foreach (string refSheet in referencedSheets)
                             {
-                                Console.WriteLine($"Formula in sheet '{ws.Name}' cell {cell.Name} references hidden sheet '{hiddenName}': {cell.Formula}");
-                                break; // No need to check other hidden sheets for this cell
+                                if (hiddenSheets.Contains(refSheet.Trim()))
+                                {
+                                    string cellAddress = CellsHelper.CellIndexToName(row, col);
+                                    findings.Add($"Formula cell {cellAddress} in worksheet \"{ws.Name}\" references hidden worksheet \"{refSheet.Trim()}\" (Formula: {formula})");
+                                }
                             }
                         }
                     }
                 }
             }
 
-            // Optionally, save a report workbook (replace the path as needed)
-            // Here we just demonstrate saving the original workbook unchanged
-            workbook.Save("output.xlsx");
+            // Output results
+            if (findings.Count == 0)
+            {
+                Console.WriteLine("No formulas referencing hidden worksheets were found.");
+            }
+            else
+            {
+                Console.WriteLine("Formulas referencing hidden worksheets:");
+                foreach (string line in findings)
+                {
+                    Console.WriteLine(line);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

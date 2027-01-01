@@ -1,49 +1,51 @@
-// Title: Hide rows 20‑30 in an Excel worksheet and save the workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells hide rows 20 to 30 in a worksheet | How to conceal a range of rows and save the Excel file with Aspose.Cells .NET | Aspose.Cells set IsHidden property for multiple rows and export workbook | Saving an Excel workbook after hiding specific rows using Aspose.Cells C# | Programmatically hide rows in Excel with Aspose.Cells and write to file
-// Tags: hide rows Aspose.Cells | row visibility control Aspose.Cells | save workbook Aspose.Cells | Excel row concealment .NET | Aspose.Cells hide row range
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace Example
+namespace HideRowsExample
 {
-    // The example creates a new Workbook, accesses the first Worksheet, loops through rows 20‑30 (zero‑based indices 19‑29) and sets each row's IsHidden property to true, ensures the output directory exists, then saves the file as HiddenRows.xlsx while handling any exceptions.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the output workbook
+            const string outputPath = "HiddenRows.xlsx";
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Hide rows 20 to 30 (zero‑based index: 19 to 29)
-                for (int rowIndex = 19; rowIndex <= 29; rowIndex++)
+                // Create a new workbook (or load an existing one)
+                using (Workbook workbook = new Workbook())
                 {
-                    // Use Cells.Rows collection to hide the row
-                    sheet.Cells.Rows[rowIndex].IsHidden = true;
+                    // Access the first worksheet
+                    Worksheet worksheet = workbook.Worksheets[0];
+                    worksheet.Name = "DataSheet";
+
+                    // Populate sample data
+                    for (int row = 0; row < 40; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
+
+                    // Hide rows 20 through 30 (Excel rows are 1‑based, API rows are 0‑based)
+                    int startRowIndex = 20 - 1; // 19
+                    int endRowIndex   = 30 - 1; // 29
+
+                    for (int i = startRowIndex; i <= endRowIndex; i++)
+                    {
+                        // Use the correct property to hide a row
+                        worksheet.Cells.Rows[i].IsHidden = true;
+                    }
+
+                    // Save the workbook with hidden rows
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'. Rows {startRowIndex + 1}–{endRowIndex + 1} are hidden.");
                 }
-
-                string outputPath = "HiddenRows.xlsx";
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
             }
         }
     }

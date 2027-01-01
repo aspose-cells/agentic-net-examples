@@ -1,85 +1,120 @@
-// Title: How to center an Excel chart on a PDF page using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export chart to PDF with horizontal and vertical centering | center chart in PDF output when converting an Excel workbook with Aspose.Cells | remove page margins to make a chart fill the PDF page using Aspose.Cells .NET | set print area for a specific chart before saving as PDF in C# Aspose.Cells | adjust worksheet PageSetup to center chart during PDF conversion with Aspose.Cells
-// Tags: chart centering PDF export Aspose.Cells | worksheet pagesetup margins removal Aspose.Cells | print area configuration chart Aspose.Cells | C# Aspose.Cells PDF layout adjustment | Excel chart to PDF centered Aspose.Cells
+// Title: Center an Excel chart on a PDF page using Aspose.Cells Chart.ToPdf in C#
+// Common Searches: Aspose.Cells C# example for centering a chart in PDF conversion | How to use Chart.ToPdf with PageLayoutAlignmentType.Center | C# code to align Excel chart horizontally and vertically in PDF | Centering Excel chart output in PDF with Aspose.Cells | Set PDF page dimensions and center chart using Aspose.Cells API
+// Tags: Aspose.Cells chart ToPdf centering | C# Excel chart PDF conversion alignment | PageLayoutAlignmentType.Center usage | PDF page size and chart positioning Aspose.Cells | center chart in PDF output C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, checks for a chart, configures the worksheet's PageSetup to center content horizontally and vertically, optionally removes all margins, and saves the result as a PDF, ensuring the chart appears centered on the page.
-class Program
+namespace ChartPdfCenteringDemo
 {
-    static void Main()
+    // The sample loads or creates an Excel workbook with a column chart, then calls Chart.ToPdf specifying page width, height, and PageLayoutAlignmentType.Center for both horizontal and vertical alignment, resulting in a PDF where the chart is perfectly centered on the page.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            // Define file names
+            const string excelPath = "SampleData.xlsx";
+            const string pdfPath = "CenteredChart.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            // Ensure we have a workbook with a chart
+            Workbook workbook = PrepareWorkbook(excelPath);
 
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
+            // Get the first worksheet (the one we just created)
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
+            // Retrieve the first chart in the worksheet
             if (sheet.Charts.Count == 0)
             {
-                Console.WriteLine("Error: No charts found in the first worksheet.");
+                Console.WriteLine("No chart found in the worksheet. Exiting.");
                 return;
             }
 
-            // Access the first chart
             Chart chart = sheet.Charts[0];
 
-            // OPTIONAL: Define a print area that includes the chart.
-            // If the Chart class does not expose UpperLeft/LowerRight properties in the current version,
-            // we fall back to printing the entire sheet.
-            // Uncomment and adjust the following lines if your version supports these properties.
-            /*
-            int topRow = chart.UpperLeftRow;
-            int leftColumn = chart.UpperLeftColumn;
-            int bottomRow = chart.LowerRightRow;
-            int rightColumn = chart.LowerRightColumn;
+            // Desired PDF page size (in inches). Using standard Letter size.
+            const float pageWidthInches = 8.5f;
+            const float pageHeightInches = 11f;
 
-            string startCell = CellsHelper.CellIndexToName(topRow, leftColumn);
-            string endCell = CellsHelper.CellIndexToName(bottomRow, rightColumn);
-            sheet.PageSetup.PrintArea = $"{startCell}:{endCell}";
-            */
-
-            // Center the printed content horizontally and vertically on the PDF page
-            sheet.PageSetup.CenterHorizontally = true;
-            sheet.PageSetup.CenterVertically = true;
-
-            // Optional: remove margins to let the chart occupy the full page width/height
-            sheet.PageSetup.LeftMargin = 0;
-            sheet.PageSetup.RightMargin = 0;
-            sheet.PageSetup.TopMargin = 0;
-            sheet.PageSetup.BottomMargin = 0;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Center the chart both horizontally and vertically
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                chart.ToPdf(
+                    pdfPath,
+                    pageWidthInches,
+                    pageHeightInches,
+                    PageLayoutAlignmentType.Center,
+                    PageLayoutAlignmentType.Center);
+
+                Console.WriteLine($"Chart successfully saved to PDF with centering: {pdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while converting chart to PDF: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="excelPath">Path to the Excel file.</param>
+        /// <returns>Workbook instance ready for chart extraction.</returns>
+        private static Workbook PrepareWorkbook(string excelPath)
+        {
+            Workbook workbook;
+
+            if (File.Exists(excelPath))
+            {
+                try
+                {
+                    workbook = new Workbook(excelPath);
+                    Console.WriteLine($"Loaded existing workbook: {excelPath}");
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Failed to load workbook '{excelPath}': {loadEx.Message}");
+                    Console.WriteLine("Creating a new workbook instead.");
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(excelPath);
+                }
+            }
+            else
+            {
+                workbook = CreateSampleWorkbook();
+                workbook.Save(excelPath);
+                Console.WriteLine($"Created new workbook with sample data: {excelPath}");
             }
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
+            return workbook;
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a workbook with sample data and a simple column chart.
+        /// </summary>
+        /// <returns>Newly created Workbook.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("Apples");
+            ws.Cells["B2"].PutValue(120);
+            ws.Cells["A3"].PutValue("Bananas");
+            ws.Cells["B3"].PutValue(80);
+            ws.Cells["A4"].PutValue("Cherries");
+            ws.Cells["B4"].PutValue(150);
+
+            // Add a column chart
+            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 12);
+            Chart chart = ws.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+            chart.Title.Text = "Fruit Sales";
+
+            return wb;
         }
     }
 }

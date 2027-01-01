@@ -1,29 +1,97 @@
-// Title: Set PreserveFormatting = true for all QueryTables across every worksheet with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PreserveFormatting on all QueryTables in a workbook | how to enable formatting preservation for each QueryTable when processing Excel files with Aspose.Cells | iterate through worksheets and QueryTables to apply PreserveFormatting using Aspose.Cells .NET API | C# code to preserve Excel query table formatting after import with Aspose.Cells | bulk update QueryTable PreserveFormatting property in multiple sheets using Aspose.Cells
-// Tags: querytable preserveformatting aspnet | aspose.cells bulk querytable formatting | excel workbook iterate querytables c# | aspose.cells set querytable formatting property | c# preserve querytable style aspnet
+// Title: How to set PreserveFormatting = true for every QueryTable in all worksheets using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set PreserveFormatting on all QueryTables in a workbook | Iterate through worksheets to enable PreserveFormatting for Excel data connections with Aspose.Cells | Batch update QueryTable PreserveFormatting property using Aspose.Cells .NET API | C# example to preserve formatting of query tables when refreshing Excel connections with Aspose.Cells | Save workbook after modifying QueryTable PreserveFormatting across multiple sheets in Aspose.Cells
+// Tags: Aspose.Cells QueryTable PreserveFormatting property | C# iterate worksheets QueryTables | batch modify Excel data connection settings Aspose.Cells | set preserve formatting for query tables .NET | update QueryTable properties across workbook
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, loops through each worksheet and each QueryTable within those sheets, sets the QueryTable's PreserveFormatting property to true, and saves the updated workbook to a new file.
+// This C# program loads an Excel workbook with Aspose.Cells, loops through every worksheet and each QueryTable it contains, sets the PreserveFormatting property to true, reports the number of tables processed, and saves the modified workbook to a new file (adding a suffix if no output path is supplied).
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Loop through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Validate arguments
+        if (args.Length == 0)
         {
-            // Loop through each QueryTable in the current worksheet
-            foreach (QueryTable queryTable in sheet.QueryTables)
-            {
-                // Enable PreserveFormatting for the QueryTable
-                queryTable.PreserveFormatting = true;
-            }
+            Console.WriteLine("Error: No input workbook path supplied.");
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> [outputWorkbookPath]");
+            return;
         }
 
-        // Save the modified workbook (replace with desired output path)
-        workbook.Save("output.xlsx");
+        string inputPath = args[0];
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        // Determine output path
+        string outputPath;
+        if (args.Length >= 2)
+        {
+            outputPath = args[1];
+        }
+        else
+        {
+            // Append suffix to original file name
+            string dir = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+            string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+            string ext = Path.GetExtension(inputPath);
+            outputPath = Path.Combine(dir, $"{nameWithoutExt}_PreserveFormatting{ext}");
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+            Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
+
+            int totalQueryTables = 0;
+            int modifiedCount = 0;
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                QueryTableCollection qTables = sheet.QueryTables;
+                if (qTables == null || qTables.Count == 0)
+                {
+                    // No query tables on this sheet
+                    continue;
+                }
+
+                totalQueryTables += qTables.Count;
+
+                // Iterate through each QueryTable in the current worksheet
+                for (int i = 0; i < qTables.Count; i++)
+                {
+                    QueryTable qt = qTables[i];
+                    if (qt == null)
+                    {
+                        continue;
+                    }
+
+                    // Set PreserveFormatting to true
+                    qt.PreserveFormatting = true;
+                    modifiedCount++;
+
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\": QueryTable \"{qt.Name}\" (Index {i}) - PreserveFormatting set to true.");
+                }
+            }
+
+            Console.WriteLine($"Total QueryTables found: {totalQueryTables}");
+            Console.WriteLine($"QueryTables modified: {modifiedCount}");
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved with updated settings to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An exception occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

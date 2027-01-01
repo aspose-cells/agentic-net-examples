@@ -1,158 +1,244 @@
-// Title: C# program using Aspose.Cells to detect formulas that reference named ranges on hidden worksheets and generate a remediation report
-// Common Searches: Aspose.Cells C# find formulas that use hidden worksheet named ranges | list Excel formulas referencing hidden sheet names with Aspose.Cells .NET | generate remediation report for hidden named ranges in an Excel workbook using C# | detect hidden worksheet visibility and named range usage in Aspose.Cells | how to scan all formulas for hidden named range references in .NET
-// Tags: detect hidden worksheet named ranges Aspose.Cells | scan Excel formulas for hidden name references C# | remediation report generation Aspose.Cells .NET | worksheet visibility check Aspose.Cells API | named range extraction from hidden sheets C#
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, identifies worksheets that are hidden, collects both local and global named ranges defined on those hidden sheets, scans every cell formula across the workbook for references to those hidden names, and builds a detailed remediation report that lists each offending formula and provides step‑by‑step corrective actions. The report is printed to the console and saved as a text file.
-class Program
+namespace HiddenNamedRangeAnalyzer
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Validate input arguments
-        if (args.Length == 0)
+        /// <summary>
+        /// Entry point. Expects one optional argument: path to the Excel workbook to analyze.
+        /// If omitted, the program looks for "input.xlsx" in the current directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program.exe <path-to-workbook>");
-            return;
-        }
+            // -----------------------------------------------------------------
+            // 1. Load workbook
+            // -----------------------------------------------------------------
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        string workbookPath = args[0];
-        if (!File.Exists(workbookPath))
-        {
-            Console.WriteLine($"Error: File not found - {workbookPath}");
-            return;
-        }
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded: {workbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
 
-            // Step 1: Identify hidden worksheets
-            var hiddenSheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // -----------------------------------------------------------------
+            // 2. Identify hidden worksheets and collect their named ranges
+            // -----------------------------------------------------------------
+            var hiddenSheetIndices = new HashSet<int>(); // zero‑based indices of hidden sheets
+            var hiddenSheetNames   = new Dictionary<int, string>(); // index -> sheet name
+
             for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
                 Worksheet ws = workbook.Worksheets[i];
-                // Worksheet.IsVisible is a bool; false means hidden or very hidden
+                // Worksheet.IsVisible is true for visible sheets; false for hidden.
                 if (!ws.IsVisible)
                 {
-                    hiddenSheetNames.Add(ws.Name);
+                    hiddenSheetIndices.Add(i);
+                    hiddenSheetNames[i] = ws.Name;
                 }
             }
 
-            // Collect named ranges that are defined on hidden worksheets
-            var hiddenNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // name -> sheet name
-
-            // Use the NameCollection from the workbook's worksheets
-            NameCollection nameCollection = workbook.Worksheets.Names;
-            foreach (Name name in nameCollection)
+            // Collect named ranges that belong to hidden sheets (local or global with sheet index)
+            var hiddenNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // name -> owner sheet name
+            NameCollection allNames = workbook.Worksheets.Names;
+            foreach (Name name in allNames)
             {
-                // Determine if the name is worksheet‑scoped (local) or workbook‑scoped (global)
-                bool isLocal = name.SheetIndex >= 0; // SheetIndex >= 0 indicates a local name
-
-                if (isLocal)
+                int sheetIdx = name.SheetIndex; // 0 = global, otherwise 1‑based sheet index
+                if (sheetIdx > 0)
                 {
-                    // Resolve the sheet the name belongs to
-                    string sheetName = workbook.Worksheets[name.SheetIndex].Name;
-                    if (hiddenSheetNames.Contains(sheetName) && !string.IsNullOrWhiteSpace(name.Text))
+                    int zeroBasedIdx = sheetIdx - 1;
+                    if (hiddenSheetIndices.Contains(zeroBasedIdx))
                     {
-                        hiddenNames[name.Text] = sheetName;
+                        hiddenNames[name.Text] = hiddenSheetNames[zeroBasedIdx];
                     }
                 }
-                else // Global name
+            }
+
+            Console.WriteLine($"Found {hiddenNames.Count} named ranges defined in hidden worksheets.");
+
+            // -----------------------------------------------------------------
+            // 3. Scan all formulas for references to those hidden names
+            // -----------------------------------------------------------------
+            var findings = new List<FormulaFinding>();
+
+            try
+            {
+                foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    string refersTo = name.RefersTo;
-                    if (!string.IsNullOrEmpty(refersTo))
+                    Cells cells = ws.Cells;
+                    foreach (Cell cell in cells)
                     {
-                        // Extract sheet name from the RefersTo string (e.g., =HiddenSheet!A1:B2)
-                        Match m = Regex.Match(refersTo, @"^=([^!]+)!");
-                        if (m.Success)
+                        if (cell.IsFormula)
                         {
-                            string targetSheet = m.Groups[1].Value.Trim('\'');
-                            if (hiddenSheetNames.Contains(targetSheet))
+                            string formula = cell.Formula;
+                            foreach (var hiddenName in hiddenNames.Keys)
                             {
-                                hiddenNames[name.Text] = targetSheet;
+                                if (FormulaReferencesName(formula, hiddenName))
+                                {
+                                    findings.Add(new FormulaFinding
+                                    {
+                                        SheetName      = ws.Name,
+                                        CellName       = cell.Name,
+                                        Formula        = formula,
+                                        ReferencedName = hiddenName,
+                                        NameOwnerSheet = hiddenNames[hiddenName]
+                                    });
+                                    // Avoid duplicate entries for the same cell
+                                    break;
+                                }
                             }
                         }
                     }
                 }
             }
-
-            if (hiddenNames.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No named ranges were found on hidden worksheets.");
+                Console.WriteLine($"Error while scanning formulas: {ex.Message}");
                 return;
             }
 
-            // Step 2: Scan all formulas for references to those hidden names
-            var findings = new List<string>();
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                Cells cells = ws.Cells;
-                foreach (Cell cell in cells)
-                {
-                    if (!string.IsNullOrEmpty(cell.Formula))
-                    {
-                        foreach (var kvp in hiddenNames)
-                        {
-                            string name = kvp.Key;
-                            // Use word boundary to avoid partial matches (e.g., MyName vs MyName2)
-                            if (Regex.IsMatch(cell.Formula, $@"\b{name}\b", RegexOptions.IgnoreCase))
-                            {
-                                string report = $"Worksheet: '{ws.Name}' Cell: {cell.Name} Formula: \"{cell.Formula}\" references hidden name '{name}' defined in hidden sheet '{kvp.Value}'.";
-                                findings.Add(report);
-                            }
-                        }
-                    }
-                }
-            }
+            // -----------------------------------------------------------------
+            // 4. Output findings and generate remediation plan
+            // -----------------------------------------------------------------
+            var reportBuilder = new StringBuilder();
 
-            // Step 3: Generate remediation plan
+            reportBuilder.AppendLine("=== Hidden Named Range Reference Analysis ===");
+            reportBuilder.AppendLine($"Workbook: {Path.GetFileName(workbookPath)}");
+            reportBuilder.AppendLine($"Date: {DateTime.Now}");
+            reportBuilder.AppendLine();
+
             if (findings.Count == 0)
             {
-                Console.WriteLine("No formulas reference named ranges defined in hidden worksheets.");
-                return;
+                reportBuilder.AppendLine("No formulas reference named ranges defined in hidden worksheets.");
             }
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("=== Remediation Report ===");
-            sb.AppendLine($"Workbook: {Path.GetFileName(workbookPath)}");
-            sb.AppendLine($"Generated on: {DateTime.Now}");
-            sb.AppendLine();
-            sb.AppendLine("Detected Issues:");
-            foreach (string line in findings)
+            else
             {
-                sb.AppendLine("- " + line);
+                reportBuilder.AppendLine($"Found {findings.Count} formula(s) referencing hidden named ranges:");
+                reportBuilder.AppendLine();
+
+                int idx = 1;
+                foreach (var f in findings)
+                {
+                    reportBuilder.AppendLine($"{idx}. Sheet: {f.SheetName}, Cell: {f.CellName}");
+                    reportBuilder.AppendLine($"   Formula: {f.Formula}");
+                    reportBuilder.AppendLine($"   References hidden name: '{f.ReferencedName}' (defined in hidden sheet '{f.NameOwnerSheet}')");
+                    reportBuilder.AppendLine();
+                    idx++;
+                }
+
+                reportBuilder.AppendLine("--- Remediation Plan ---");
+                reportBuilder.AppendLine();
+
+                foreach (var f in findings)
+                {
+                    reportBuilder.AppendLine($"Formula in {f.SheetName}!{f.CellName} references hidden name '{f.ReferencedName}'.");
+                    reportBuilder.AppendLine("Recommended actions:");
+                    reportBuilder.AppendLine("  1. Unhide the worksheet that defines the named range:");
+                    reportBuilder.AppendLine($"       Worksheet: {f.NameOwnerSheet}");
+                    reportBuilder.AppendLine("     - In Aspose.Cells: ws.IsVisible = true;");
+                    reportBuilder.AppendLine("  2. If the hidden sheet must stay hidden, relocate the named range to a visible sheet:");
+                    reportBuilder.AppendLine("       - Create a new name on a visible sheet with the same definition.");
+                    reportBuilder.AppendLine("       - Update the formula to reference the new name.");
+                    reportBuilder.AppendLine("  3. Replace the named range reference with its explicit address:");
+                    string explicitAddress = ResolveNameToAddress(workbook, f.ReferencedName);
+                    if (!string.IsNullOrEmpty(explicitAddress))
+                    {
+                        reportBuilder.AppendLine($"       - Example replacement: =SUM({explicitAddress})");
+                    }
+                    else
+                    {
+                        reportBuilder.AppendLine("       - Unable to resolve the named range to an address (may be external or invalid).");
+                    }
+                    reportBuilder.AppendLine();
+                }
             }
-            sb.AppendLine();
-            sb.AppendLine("Suggested Remediation Steps:");
-            sb.AppendLine("1. Review each hidden worksheet that defines a named range.");
-            sb.AppendLine("   a) If the worksheet should remain hidden, consider converting the named range to a direct cell/range reference in the formulas.");
-            sb.AppendLine("   b) If the named range is required, unhide the worksheet (set Worksheet.IsVisible = true) or change its visibility after updating dependent formulas.");
-            sb.AppendLine("2. For each formula listed above, replace the hidden name with an explicit range reference, e.g., replace =MyHiddenName+1 with =HiddenSheet!A1:B2+1.");
-            sb.AppendLine("3. After modifications, recalculate the workbook:");
-            sb.AppendLine("   workbook.CalculateFormula();");
-            sb.AppendLine("4. Save the updated workbook to a new file to preserve the original.");
-            sb.AppendLine();
-            sb.AppendLine("=== End of Report ===");
 
-            // Output to console
-            Console.WriteLine(sb.ToString());
+            // Write report to console
+            Console.WriteLine(reportBuilder.ToString());
 
-            // Optionally write to a file next to the workbook
-            string reportPath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "HiddenNameRemediationReport.txt");
-            File.WriteAllText(reportPath, sb.ToString());
-            Console.WriteLine($"Report saved to: {reportPath}");
+            // Also write to a file
+            string reportPath = "remediation_plan.txt";
+            try
+            {
+                File.WriteAllText(reportPath, reportBuilder.ToString());
+                Console.WriteLine($"Remediation plan saved to '{reportPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write remediation plan file: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Determines whether a formula string references a given named range.
+        /// Uses simple word‑boundary logic to avoid false positives (e.g., "MyName" vs "MyNameRange").
+        /// </summary>
+        private static bool FormulaReferencesName(string formula, string name)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
+            if (string.IsNullOrEmpty(formula) || string.IsNullOrEmpty(name))
+                return false;
+
+            // Formulas start with '=', remove it for easier parsing
+            string trimmed = formula.StartsWith("=") ? formula.Substring(1) : formula;
+
+            // Split on typical delimiters used in formulas
+            char[] delimiters = { '+', '-', '*', '/', '^', '&', ',', '(', ')', ':', ' ', '\t', '\n', '\r' };
+            string[] tokens = trimmed.Split(delimiters, StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string token in tokens)
+            {
+                if (string.Equals(token, name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Resolves a named range to its absolute address (e.g., Sheet1!$A$1:$B$5).
+        /// Returns empty string if the name cannot be resolved.
+        /// </summary>
+        private static string ResolveNameToAddress(Workbook workbook, string nameText)
+        {
+            // Search all names (global and local) and return the first match with a valid RefersTo
+            foreach (Name name in workbook.Worksheets.Names)
+            {
+                if (string.Equals(name.Text, nameText, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(name.RefersTo))
+                {
+                    return name.RefersTo;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Simple DTO to hold information about a formula that references a hidden name.
+        /// </summary>
+        private class FormulaFinding
+        {
+            public string SheetName      { get; set; } = string.Empty;
+            public string CellName       { get; set; } = string.Empty;
+            public string Formula        { get; set; } = string.Empty;
+            public string ReferencedName { get; set; } = string.Empty;
+            public string NameOwnerSheet { get; set; } = string.Empty;
         }
     }
 }

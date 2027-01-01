@@ -1,52 +1,64 @@
-// Title: Write a DateTime array to an Excel worksheet and format the cells as HH:mm:ss with Aspose.Cells for .NET
-// Common Searches: how to write a DateTime[] to an Excel column using Aspose.Cells in C# | Aspose.Cells set cell format to display time as hh:mm:ss | apply a custom time number format to a range of cells in Aspose.Cells | C# import timestamps into Excel and format as HH:mm:ss with Aspose.Cells | use StyleFlag to apply number format to a cell range in Aspose.Cells
-// Tags: Aspose.Cells write DateTime array to worksheet | time format style Aspose.Cells | apply StyleFlag number format Aspose.Cells | format Excel cells as HH:mm:ss C# | save workbook as Excel file Aspose.Cells
+// Title: Import a DateTime[] into an Excel worksheet and display only the time (HH:mm:ss) with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells import DateTime array into Excel column | how to show only time hh:mm:ss in Excel cells using Aspose.Cells | apply custom time style to a range of cells Aspose.Cells .NET | format imported timestamps as HH:mm:ss and save workbook with Aspose.Cells | create and apply StyleFlag for time format in Aspose.Cells C# example
+// Tags: import datetime array Aspose.Cells | custom time format hh:mm:ss style | style range cells for time format Aspose.Cells | save workbook with formatted timestamps | create style with custom format Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, writes a predefined DateTime[] array into column A of the first worksheet, defines a Style with the custom number format "hh:mm:ss", applies this style to the populated range using a StyleFlag that enables number formatting, and saves the workbook as "Timestamps.xlsx" while handling any exceptions.
-class TimestampFormatter
+// The example creates a new workbook, imports a DateTime[] into column A, defines a style with the custom format "hh:mm:ss", applies this style to the entire range of timestamps, and saves the workbook as TimestampsFormatted.xlsx.
+class Program
 {
     static void Main()
     {
+        // 1. Prepare an array of timestamps
+        DateTime[] timestamps = new DateTime[]
+        {
+            new DateTime(2023, 1, 1, 8, 30, 15),
+            new DateTime(2023, 1, 1, 12, 45, 0),
+            new DateTime(2023, 1, 1, 16, 5, 30),
+            new DateTime(2023, 1, 1, 23, 59, 59)
+        };
+
+        // 2. Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // 3. Import timestamps into column A (zero‑based index)
+        for (int i = 0; i < timestamps.Length; i++)
+        {
+            sheet.Cells[i, 0].PutValue(timestamps[i]); // native Excel datetime
+        }
+
+        // 4. Define a style that displays only the time part (HH:mm:ss)
+        Style timeStyle = workbook.CreateStyle();
+        timeStyle.Custom = "hh:mm:ss";
+
+        // 5. Apply the style to the range that holds the timestamps
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Create a range covering the inserted timestamps (rows 0‑N‑1, column A)
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, timestamps.Length, 1);
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Sample array of timestamps (DateTime values)
-            DateTime[] timestamps = new DateTime[]
-            {
-                new DateTime(2023, 1, 1, 8, 15, 30),
-                new DateTime(2023, 1, 1, 12, 45, 5),
-                new DateTime(2023, 1, 1, 16, 0, 0),
-                new DateTime(2023, 1, 1, 23, 59, 59)
-            };
-
-            // Write timestamps to column A starting from row 1 (0‑based index)
-            for (int i = 0; i < timestamps.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(timestamps[i]);
-            }
-
-            // Create a style with the desired time format HH:mm:ss
-            Style timeStyle = workbook.CreateStyle();
-            timeStyle.Custom = "hh:mm:ss";
-
-            // Apply the style to the range that contains the timestamps
-            Aspose.Cells.Range timeRange = sheet.Cells.CreateRange(0, timestamps.Length, 0, 1);
-            timeRange.ApplyStyle(timeStyle, new StyleFlag() { NumberFormat = true });
-
-            // Save the workbook to a file
-            workbook.Save("Timestamps.xlsx");
+            // Apply the style to the entire range
+            StyleFlag flag = new StyleFlag { All = true };
+            range.ApplyStyle(timeStyle, flag);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error applying style: {ex.Message}");
+        }
+
+        // 6. Save the workbook
+        string outputPath = "TimestampsFormatted.xlsx";
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

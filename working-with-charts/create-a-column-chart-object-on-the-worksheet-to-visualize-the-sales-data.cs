@@ -1,75 +1,60 @@
-// Title: Generate a column chart for monthly sales data in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a column chart from a range of cells using Aspose.Cells C# | Aspose.Cells C# add chart title and series name to an Excel column chart | save Excel workbook with a column chart to XLSX using Aspose.Cells .NET | populate worksheet with month and sales values and generate a chart Aspose.Cells | set chart categories and values programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells create column chart | Aspose.Cells set chart title | Aspose.Cells add series from range | Aspose.Cells populate worksheet with data | Aspose.Cells save workbook as xlsx
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartExample
+class Program
 {
-    // The example creates a new workbook, writes month names and sales figures into columns A and B, adds a column chart covering rows 5‑25, sets the chart title to "Monthly Sales", defines the series values from B2:B6 with categories from A2:A6, names the series "Sales", and saves the file as SalesColumnChart.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            using (Workbook workbook = new Workbook())
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet and rename it
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "SalesData";
 
-                // Populate sales data (Month and Sales)
+                // Populate the worksheet with sample sales data
+                // Header row
                 sheet.Cells["A1"].PutValue("Month");
                 sheet.Cells["B1"].PutValue("Sales");
 
-                string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
-                double[] sales = { 15000, 18000, 12000, 21000, 17000 };
+                // Data rows
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                double[] sales = { 15000, 18000, 12000, 21000, 17000, 19000 };
 
                 for (int i = 0; i < months.Length; i++)
                 {
-                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A (Month)
-                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B (Sales)
+                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A (0‑based index)
+                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B (1‑based index)
                 }
 
                 // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
+                // Parameters: ChartType, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 10, 0, 25, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set chart title
+                // Set the data source for the chart
+                // Series values (Y‑axis) are in B2:B7, categories (X‑axis) are in A2:A7
+                chart.NSeries.Add("B2:B7", true);
+                chart.NSeries.CategoryData = "A2:A7";
+
+                // Optional: set chart title and axis titles
                 chart.Title.Text = "Monthly Sales";
+                chart.Title.IsVisible = true;   // Correct property to show the title
 
-                // Add a series (values from B2:B6)
-                int seriesIndex = chart.NSeries.Add("B2:B6", true);
-                // Set categories for the whole NSeries collection
-                chart.NSeries.CategoryData = "A2:A6";
+                chart.ValueAxis.Title.Text = "Sales (USD)";
+                chart.CategoryAxis.Title.Text = "Month";
 
-                // Optional: Customize the series name
-                chart.NSeries[seriesIndex].Name = "Sales";
-
-                // Determine output file path
-                string outputFile = "SalesColumnChart.xlsx";
-                string outputPath = Path.GetFullPath(outputFile);
-
-                // Ensure the directory exists (if any)
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook to a file
+                // Save the workbook with the chart
+                string outputPath = "SalesChart.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

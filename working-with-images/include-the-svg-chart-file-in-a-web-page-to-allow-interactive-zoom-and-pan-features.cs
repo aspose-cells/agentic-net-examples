@@ -1,30 +1,26 @@
-// Title: Generate an SVG column chart with Aspose.Cells in C# and embed it in an HTML page with client‑side zoom and pan
-// Common Searches: C# Aspose.Cells export column chart to SVG file | How to embed an Aspose.Cells generated SVG chart in a web page | JavaScript mouse wheel zoom and drag pan for an embedded SVG chart | Render Excel chart as SVG using Aspose.Cells and create an interactive viewer | Aspose.Cells ImageOrPrintOptions settings for SVG output in web applications
-// Tags: Aspose.Cells export chart to SVG | C# SheetRender ToImage SVG output | ImageOrPrintOptions SVG rendering options | JavaScript viewBox zoom pan for embedded SVG | HTML object element embed SVG chart | Aspose.Cells column chart generation
+// Title: Generate an Excel column chart as SVG with Aspose.Cells in C# and embed it in an interactive HTML page with zoom and pan
+// Common Searches: C# Aspose.Cells export column chart to SVG and add zoom/pan in HTML | How to render an Excel chart to SVG using Aspose.Cells and make it interactive | Embedding Aspose.Cells generated SVG chart in a web page with JavaScript viewBox zoom | Create zoomable and pannable SVG chart from Excel data in .NET | Aspose.Cells chart to SVG then display with mouse wheel zoom in browser
+// Tags: Aspose.Cells export chart to SVG | C# render Excel chart as SVG | interactive SVG zoom pan JavaScript | embed inline SVG in HTML page | chart viewBox manipulation script
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsSvgChartWeb
+namespace AsposeCellsSvgChartWebDemo
 {
-    // The sample creates a workbook with fruit‑sales data, adds a column chart, and uses Aspose.Cells ImageOrPrintOptions and SheetRender to export the chart as an SVG file. It then generates an HTML page that loads the SVG via an <object> element and implements simple JavaScript that adjusts the SVG viewBox to provide mouse‑wheel zoom and drag‑to‑pan interactivity.
+    // The sample program creates a workbook with fruit‑sales data, adds a column chart, and uses Aspose.Cells to render the worksheet containing the chart to an SVG file. It then builds an HTML page that inlines the SVG markup and includes lightweight JavaScript that adjusts the SVG viewBox to provide mouse‑wheel zoom and click‑drag panning, producing an interactive chart that can be opened directly in a browser.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define output file names (relative to the executable folder)
-            const string svgFileName = "chart.svg";
-            const string htmlFileName = "chart.html";
-
             try
             {
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 // 1. Create a workbook and populate it with sample data
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
@@ -40,140 +36,138 @@ namespace AsposeCellsSvgChartWeb
                 sheet.Cells["A4"].PutValue("Banana");
                 sheet.Cells["B4"].PutValue(1500);
 
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 // 2. Add a column chart that uses the data above
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
                 Chart chart = sheet.Charts[chartIndex];
                 chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
                 chart.Title.Text = "Fruit Sales";
 
-                // ------------------------------------------------------------
-                // 3. Configure rendering options to produce an SVG file
-                // ------------------------------------------------------------
-                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                // -----------------------------------------------------------------
+                // 3. Render the chart to an SVG file
+                // -----------------------------------------------------------------
+                // Configure image options for SVG output
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    ImageType = ImageType.Svg,          // Output format
-                    OnePagePerSheet = true,             // Render the whole sheet as one SVG page
-                    SvgCssPrefix = "chart_",            // CSS prefix to avoid style collisions (obsolete but still functional)
-                    SVGFitToViewPort = true             // Fit SVG to viewport (obsolete but still functional)
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true,
+                    // Deprecated but still functional; kept for compatibility.
+                    SVGFitToViewPort = true
                 };
 
-                // ------------------------------------------------------------
-                // 4. Render the worksheet (which contains the chart) to SVG
-                // ------------------------------------------------------------
-                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
-                // Ensure the output directory exists
-                string svgFullPath = Path.GetFullPath(svgFileName);
-                Directory.CreateDirectory(Path.GetDirectoryName(svgFullPath) ?? string.Empty);
-                sheetRender.ToImage(0, svgFullPath);
-                Console.WriteLine($"SVG chart saved to: {svgFullPath}");
+                // Render the worksheet (which contains the chart) to SVG.
+                using (MemoryStream svgStream = new MemoryStream())
+                {
+                    SheetRender renderer = new SheetRender(sheet, imgOptions);
+                    // Render the first (and only) page to the stream
+                    renderer.ToImage(0, svgStream);
+                    svgStream.Position = 0;
 
-                // ------------------------------------------------------------
-                // 5. Build an HTML page that loads the SVG and adds zoom/pan
-                // ------------------------------------------------------------
-                string htmlContent = $@"
-<!DOCTYPE html>
+                    // Read the SVG content as text
+                    string svgContent;
+                    using (StreamReader reader = new StreamReader(svgStream, Encoding.UTF8))
+                    {
+                        svgContent = reader.ReadToEnd();
+                    }
+
+                    // Save the SVG to a file
+                    string svgFilePath = Path.Combine(Environment.CurrentDirectory, "chart.svg");
+                    File.WriteAllText(svgFilePath, svgContent, Encoding.UTF8);
+                    Console.WriteLine($"SVG chart saved to: {svgFilePath}");
+
+                    // -----------------------------------------------------------------
+                    // 4. Create an HTML page that embeds the SVG and adds zoom/pan
+                    // -----------------------------------------------------------------
+                    string htmlTemplate = @"<!DOCTYPE html>
 <html lang=""en"">
 <head>
     <meta charset=""UTF-8"">
-    <title>Aspose.Cells SVG Chart with Zoom & Pan</title>
+    <title>Interactive SVG Chart</title>
     <style>
-        body {{ margin:0; overflow:hidden; }}
+        html, body {{ height: 100%; margin: 0; overflow: hidden; }}
         #svgContainer {{
-            width:100vw;
-            height:100vh;
-            background:#f0f0f0;
-            display:flex;
-            justify-content:center;
-            align-items:center;
+            width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            background-color: #f0f0f0;
         }}
-        svg {{ border:1px solid #ccc; }}
+        svg {{ border: 1px solid #ccc; }}
     </style>
 </head>
 <body>
     <div id=""svgContainer"">
-        <!-- Embed the generated SVG -->
-        <object id=""chartSvg"" type=""image/svg+xml"" data=""{svgFileName}"" width=""90%"" height=""90%""></object>
+        <!-- Inline the SVG so that we can manipulate it with JS -->
+        {0}
     </div>
 
     <script>
-        // Simple zoom & pan implementation for the embedded SVG
-        (function () {{
-            const obj = document.getElementById('chartSvg');
-            obj.addEventListener('load', function () {{
-                const svgDoc = obj.contentDocument;
-                const svgRoot = svgDoc.documentElement;
+        // Simple pan & zoom implementation
+        const svg = document.querySelector('svg');
+        let viewBox = svg.getAttribute('viewBox').split(' ').map(Number);
+        let isPanning = false;
+        let startX, startY;
 
-                // Ensure viewBox exists
-                let viewBox = svgRoot.getAttribute('viewBox');
-                if (!viewBox) {{
-                    const w = svgRoot.getAttribute('width') || 800;
-                    const h = svgRoot.getAttribute('height') || 600;
-                    viewBox = `0 0 ${{w}} ${{h}}`;
-                    svgRoot.setAttribute('viewBox', viewBox);
-                }}
+        // Mouse wheel for zoom
+        svg.addEventListener('wheel', function (e) {{
+            e.preventDefault();
+            const scaleFactor = 1.1;
+            const mouseX = e.offsetX;
+            const mouseY = e.offsetY;
+            const [x, y, w, h] = viewBox;
 
-                let [vbX, vbY, vbW, vbH] = viewBox.split(' ').map(Number);
-                const scaleFactor = 0.1; // Zoom step (10%)
-                let isPanning = false;
-                let startX, startY;
+            const zoom = e.deltaY < 0 ? 1 / scaleFactor : scaleFactor;
+            const newW = w * zoom;
+            const newH = h * zoom;
 
-                // Zoom with mouse wheel
-                obj.addEventListener('wheel', function (e) {{
-                    e.preventDefault();
-                    const delta = Math.sign(e.deltaY);
-                    const zoom = delta > 0 ? (1 - scaleFactor) : (1 + scaleFactor);
-                    const mx = e.offsetX / obj.clientWidth;
-                    const my = e.offsetY / obj.clientHeight;
+            // Keep the mouse position stable
+            const dx = (mouseX / svg.clientWidth) * (w - newW);
+            const dy = (mouseY / svg.clientHeight) * (h - newH);
 
-                    const newW = vbW * zoom;
-                    const newH = vbH * zoom;
-                    const newX = vbX + (vbW - newW) * mx;
-                    const newY = vbY + (vbH - newH) * my;
+            viewBox = [x + dx, y + dy, newW, newH];
+            svg.setAttribute('viewBox', viewBox.join(' '));
+        }});
 
-                    vbX = newX; vbY = newY; vbW = newW; vbH = newH;
-                    svgRoot.setAttribute('viewBox', `${{vbX}} ${{vbY}} ${{vbW}} ${{vbH}}`);
-                }});
+        // Mouse down to start panning
+        svg.addEventListener('mousedown', function (e) {{
+            isPanning = true;
+            startX = e.clientX;
+            startY = e.clientY;
+        }});
 
-                // Pan with mouse drag
-                obj.addEventListener('mousedown', function (e) {{
-                    if (e.button !== 0) return;
-                    isPanning = true;
-                    startX = e.clientX;
-                    startY = e.clientY;
-                }});
-                window.addEventListener('mousemove', function (e) {{
-                    if (!isPanning) return;
-                    const dx = (e.clientX - startX) * (vbW / obj.clientWidth);
-                    const dy = (e.clientY - startY) * (vbH / obj.clientHeight);
-                    vbX -= dx;
-                    vbY -= dy;
-                    startX = e.clientX;
-                    startY = e.clientY;
-                    svgRoot.setAttribute('viewBox', `${{vbX}} ${{vbY}} ${{vbW}} ${{vbH}}`);
-                }});
-                window.addEventListener('mouseup', function () {{
-                    isPanning = false;
-                }});
-            }});
-        }})();
+        // Mouse move to pan
+        svg.addEventListener('mousemove', function (e) {{
+            if (!isPanning) return;
+            const dx = (e.clientX - startX) * (viewBox[2] / svg.clientWidth);
+            const dy = (e.clientY - startY) * (viewBox[3] / svg.clientHeight);
+            viewBox[0] -= dx;
+            viewBox[1] -= dy;
+            svg.setAttribute('viewBox', viewBox.join(' '));
+            startX = e.clientX;
+            startY = e.clientY;
+        }});
+
+        // Mouse up to stop panning
+        window.addEventListener('mouseup', function () {{
+            isPanning = false;
+        }});
     </script>
 </body>
 </html>";
 
-                // Write the HTML file
-                string htmlFullPath = Path.GetFullPath(htmlFileName);
-                Directory.CreateDirectory(Path.GetDirectoryName(htmlFullPath) ?? string.Empty);
-                File.WriteAllText(htmlFullPath, htmlContent);
-                Console.WriteLine($"HTML page saved to: {htmlFullPath}");
-                Console.WriteLine("Open the HTML file in a browser to view the interactive SVG chart.");
+                    // Insert the raw SVG markup into the HTML template
+                    string htmlContent = string.Format(htmlTemplate, svgContent);
+
+                    string htmlFilePath = Path.Combine(Environment.CurrentDirectory, "chart.html");
+                    File.WriteAllText(htmlFilePath, htmlContent, Encoding.UTF8);
+                    Console.WriteLine($"HTML page with interactive SVG saved to: {htmlFilePath}");
+                }
+
+                Console.WriteLine("Process completed successfully. Open chart.html in a browser to view the interactive chart.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while generating the SVG chart or HTML page:");
-                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
                 Console.Error.WriteLine(ex.StackTrace);
             }
         }

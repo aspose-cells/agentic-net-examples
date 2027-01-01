@@ -4,17 +4,22 @@ description: C# examples for converting XLSX and Excel workbooks to PDF, HTML, C
 product: Aspose.Cells for .NET
 category: conversion
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 173
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **173 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Convert Excel Files in C# with Aspose.Cells for .NET
 
-Convert Microsoft Excel files to PDF, HTML, CSV, text, images, ODS, XPS, and other formats in C# with Aspose.Cells for .NET. These 177 examples cover format-specific options, streams, encoding, pagination, worksheet selection, batch processing, and output validation without Microsoft Excel.
+Convert Microsoft Excel files to PDF, HTML, CSV, text, images, ODS, XPS, and other formats in C# with Aspose.Cells for .NET. These 173 examples cover format-specific options, streams, encoding, pagination, worksheet selection, batch processing, and output validation without Microsoft Excel.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 177 |
+| Examples | 173 |
 | Primary API | `Workbook.Save` |
 | Key options | `PdfSaveOptions`, `HtmlSaveOptions`, `TxtSaveOptions`, `ImageOrPrintOptions` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |

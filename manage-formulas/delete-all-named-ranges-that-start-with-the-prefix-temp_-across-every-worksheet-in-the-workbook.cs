@@ -1,52 +1,60 @@
-// Title: How to delete all workbook‑level named ranges that start with the 'Temp_' prefix across every worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove all named ranges beginning with Temp_ from a workbook | Delete workbook level names that have a specific prefix in Aspose.Cells .NET | Programmatically filter and delete Excel named ranges with a prefix using Aspose.Cells | C# iterate NameCollection in reverse to remove temporary named ranges | How to clean up temporary named ranges across all sheets with Aspose.Cells
-// Tags: remove workbook named ranges Aspose.Cells | delete named ranges with prefix .NET | NameCollection iteration removal Aspose.Cells | clean temporary Excel names C# | Aspose.Cells workbook cleanup temporary names
-
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// Loads an Excel workbook, accesses its NameCollection, iterates the collection in reverse, removes any named range whose text starts with "Temp_", and saves the updated file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+        // Paths – adjust as needed
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
 
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                return;
+            }
 
-            // Access the collection of named ranges (workbook‑level)
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
+
+            // Access the collection of named ranges (names) in the workbook
             NameCollection names = workbook.Worksheets.Names;
 
-            // Remove named ranges that start with "Temp_"
-            // Iterate in reverse order to safely remove items while looping
-            for (int i = names.Count - 1; i >= 0; i--)
+            // Gather indices of names that start with the prefix "Temp_"
+            List<int> indicesToDelete = new List<int>();
+            for (int i = 0; i < names.Count; i++)
             {
-                Name name = names[i];
-                if (name.Text.StartsWith("Temp_", StringComparison.OrdinalIgnoreCase))
+                // The Name class uses the Text property to get the defined name
+                string definedName = names[i].Text;
+                if (!string.IsNullOrEmpty(definedName) &&
+                    definedName.StartsWith("Temp_", StringComparison.OrdinalIgnoreCase))
                 {
-                    names.RemoveAt(i);
+                    indicesToDelete.Add(i);
                 }
             }
 
+            // Remove the identified names in reverse order to keep indices valid
+            foreach (int idx in indicesToDelete.OrderByDescending(i => i))
+            {
+                Console.WriteLine($"Deleting named range: {names[idx].Text}");
+                names.RemoveAt(idx);
+            }
+
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputFile}\" with the specified named ranges removed.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

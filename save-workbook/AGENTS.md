@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Save Workbook Agent
 category: save-workbook
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for saving workbooks to files and streams, selecting formats, configuring compression, compliance, PDF, HTML, text, and ODS options
 primary_apis: [Workbook.Save, SaveFormat, PdfSaveOptions, HtmlSaveOptions, TxtSaveOptions, OdsSaveOptions]
 search_intents: [save Excel workbook in C#, save XLSX to stream, save Excel as PDF, save strict OOXML]
 related_categories: [../open-workbook/, ../conversion/, ../working-with-pdf/, ../working-with-html/]
+package_version: 26.11.0
+file_count: 32
 ---
 
 # Aspose.Cells Save Workbook Agent Instructions
@@ -317,3 +319,9 @@ Interpret one developer intent
 
 A `save-workbook` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **32** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `save-workbook` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Json`, `Aspose.Cells.LowCode`, `System`, `System.IO`, `System.Text`, `System.Collections.Generic`, `System.Drawing`, `System.Diagnostics`, `System.Globalization`, `System.Net.Http`, `System.Text.Json`. Import only the namespaces required by the selected source file.

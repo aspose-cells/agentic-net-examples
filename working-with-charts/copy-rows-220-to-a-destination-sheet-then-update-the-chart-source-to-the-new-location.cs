@@ -1,137 +1,120 @@
-// Title: Copy rows 2‑20 from a source worksheet to another sheet and update chart series source with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy a range of rows to a different worksheet while preserving formulas | How to move rows 2 to 20 to another sheet and change the chart data source using Aspose.Cells | Preserve cell styles when transferring rows between worksheets in Aspose.Cells for .NET | Update chart series range to point to a new worksheet after copying data with Aspose.Cells | Extract column letter from a chart formula in Aspose.Cells C# example
-// Tags: transfer row range between worksheets Aspose.Cells C# | reassign chart series data range Aspose.Cells | retain cell formatting and formulas during copy Aspose.Cells | parse column identifier from chart formula Aspose.Cells | manual cell‑by‑cell copy using Cells collection Aspose.Cells
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample loads or creates a workbook, ensures "Source" and "Destination" worksheets exist, copies rows 2‑20 (zero‑based 1‑19) from the source sheet to the top of the destination sheet while preserving values, styles, and formulas, then locates the first chart on the source sheet and rewrites its series Values and XValues formulas to reference the newly copied range on the Destination sheet using a helper that extracts column letters from the original formulas, and finally saves the workbook as output.xlsx.
-class Program
+namespace AsposeCellsRowCopyAndChartUpdate
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Paths – adjust as needed
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Load workbook if it exists; otherwise create a new one with required sheets.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets.Add("Source");
-                workbook.Worksheets.Add("Destination");
-            }
-
-            // Ensure source and destination worksheets exist.
-            Worksheet srcSheet = workbook.Worksheets["Source"] ?? workbook.Worksheets.Add("Source");
-            Worksheet destSheet = workbook.Worksheets["Destination"] ?? workbook.Worksheets.Add("Destination");
-
-            // Define rows to copy (rows 2‑20 => zero‑based indices 1‑19)
-            int srcStartRow = 1;          // row 2
-            int srcEndRow = 19;           // row 20
-            int rowCount = srcEndRow - srcStartRow + 1;
-            int destStartRow = 0;         // copy to row 1 in destination sheet
-
-            // Copy rows from source sheet to destination sheet manually
             try
             {
-                int maxColumn = srcSheet.Cells.MaxColumn + 1;
-                for (int i = 0; i < rowCount; i++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the source data is on the first worksheet
+                Worksheet srcSheet = workbook.Worksheets[0];
+                string srcName = srcSheet.Name;
+
+                // Add a destination worksheet
+                Worksheet destSheet = workbook.Worksheets.Add("CopySheet");
+                string destName = destSheet.Name;
+
+                // Determine the last used column in the source sheet
+                int maxColumn = srcSheet.Cells.MaxColumn;
+
+                // Copy rows 2‑20 (zero‑based indices 1‑19) from source to destination,
+                // starting at row 2 in the destination sheet (so the layout matches)
+                int sourceStartRow = 1;   // Row 2
+                int sourceEndRow   = 19;  // Row 20
+                int rowsToCopy     = sourceEndRow - sourceStartRow + 1;
+                int destStartRow   = 1;   // Row 2 in destination sheet
+
+                for (int r = 0; r < rowsToCopy; r++)
                 {
-                    int srcRow = srcStartRow + i;
-                    int destRow = destStartRow + i;
-                    for (int col = 0; col < maxColumn; col++)
+                    int srcRow = sourceStartRow + r;
+                    int destRow = destStartRow + r;
+
+                    for (int c = 0; c <= maxColumn; c++)
                     {
-                        Cell srcCell = srcSheet.Cells[srcRow, col];
-                        Cell destCell = destSheet.Cells[destRow, col];
+                        // Get source cell
+                        Cell srcCell = srcSheet.Cells[srcRow, c];
+                        // Get destination cell
+                        Cell destCell = destSheet.Cells[destRow, c];
 
                         // Copy value
                         destCell.PutValue(srcCell.Value);
 
-                        // Copy style
+                        // Copy style (including number format, font, etc.)
                         destCell.SetStyle(srcCell.GetStyle());
 
                         // Copy formula if present
                         if (!string.IsNullOrEmpty(srcCell.Formula))
                         {
+                            // Adjust any relative references that point to the source sheet
+                            // For simplicity we copy the formula unchanged; complex adjustments
+                            // would require parsing the formula string.
                             destCell.Formula = srcCell.Formula;
                         }
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Row copy error: {ex.Message}");
-            }
 
-            // Update chart source to point to the new location (assumes chart is on source sheet)
-            try
-            {
-                if (srcSheet.Charts.Count > 0)
+                // Update chart series to refer to the new location on the destination sheet
+                // (Assumes charts are on the source sheet; adjust if they are elsewhere)
+                foreach (Chart chart in srcSheet.Charts)
                 {
-                    Chart chart = srcSheet.Charts[0];
-
-                    for (int s = 0; s < chart.NSeries.Count; s++)
+                    foreach (Series series in chart.NSeries)
                     {
-                        dynamic series = chart.NSeries[s];
-
-                        // Update Values formula
-                        if (series.Values != null && series.Values.Length > 0)
-                        {
-                            string originalFormula = series.Values[0];
-                            string column = ExtractColumnFromFormula(originalFormula);
-                            string newFormula = $"=Destination!${column}$1:${column}${rowCount}";
-                            series.Values = new[] { newFormula };
-                        }
-
-                        // Update XValues formula if present
-                        if (series.XValues != null && series.XValues.Length > 0)
-                        {
-                            string xOriginal = series.XValues[0];
-                            string xColumn = ExtractColumnFromFormula(xOriginal);
-                            string xNew = $"=Destination!${xColumn}$1:${xColumn}${rowCount}";
-                            series.XValues = new[] { xNew };
-                        }
+                        // Helper to replace sheet name in a formula string
+                        series.Name = ReplaceSheetName(series.Name, srcName, destName);
+                        series.Values = ReplaceSheetName(series.Values, srcName, destName);
+                        series.XValues = ReplaceSheetName(series.XValues, srcName, destName);
                     }
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Rows copied and chart sources updated successfully. Output saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Chart update error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook
-            workbook.Save(outputPath);
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Replaces the worksheet name in a chart formula with a new name.
+        /// Handles formulas of the form Sheet1!$A$2:$B$20 or 'Sheet 1'!$A$2.
+        /// </summary>
+        private static string ReplaceSheetName(string formula, string oldSheet, string newSheet)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (string.IsNullOrEmpty(formula))
+                return formula;
+
+            // Trim possible leading '=' that Aspose may include
+            string trimmed = formula.TrimStart('=');
+
+            // If the sheet name contains spaces or special characters it may be quoted with single quotes
+            string oldQuoted = $"'{oldSheet}'!";
+            string newQuoted = $"'{newSheet}'!";
+
+            // Normal (no quotes) form
+            string oldPlain = $"{oldSheet}!";
+
+            if (trimmed.StartsWith(oldQuoted, StringComparison.OrdinalIgnoreCase))
+                trimmed = newQuoted + trimmed.Substring(oldQuoted.Length);
+            else if (trimmed.StartsWith(oldPlain, StringComparison.OrdinalIgnoreCase))
+                trimmed = $"{newSheet}!" + trimmed.Substring(oldPlain.Length);
+
+            // Return with leading '=' to keep it a valid formula string for Aspose
+            return "=" + trimmed;
         }
-    }
-
-    // Extract column letters (e.g., "B") from a formula like =Sheet!$B$2:$B$20
-    static string ExtractColumnFromFormula(string formula)
-    {
-        if (string.IsNullOrEmpty(formula))
-            return "A";
-
-        int exclPos = formula.IndexOf('!');
-        if (exclPos < 0) exclPos = -1;
-
-        int firstDollar = formula.IndexOf('$', exclPos);
-        if (firstDollar < 0) return "A";
-
-        int secondDollar = formula.IndexOf('$', firstDollar + 1);
-        if (secondDollar < 0) secondDollar = formula.Length;
-
-        return formula.Substring(firstDollar + 1, secondDollar - firstDollar - 1);
     }
 }

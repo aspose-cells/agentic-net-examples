@@ -1,86 +1,84 @@
-// Title: Batch set IsNillable = true for a shared custom document property in multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to set IsNillable flag on a custom document property for all .xlsx files with Aspose.Cells C# | C# code to make a shared custom property optional in a folder of Excel workbooks | batch update custom document properties to be nillable using Aspose.Cells .NET | process multiple Excel workbooks and set custom property IsNillable to true programmatically | Aspose.Cells example for setting optional metadata on a shared property across workbooks
-// Tags: Aspose.Cells batch modify custom document properties | set IsNillable flag for Excel custom property .NET | make shared custom property optional in .xlsx files | process multiple workbooks with Aspose.Cells C# | dynamic assignment of custom property attributes
-
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example scans a folder for all *.xlsx files, loads each workbook with Aspose.Cells, ensures a custom document property named "SharedProperty" exists, sets its IsNillable flag to true using dynamic typing to make the property optional, saves the workbook, and logs the outcome for each file.
-class SetIsNillableForSharedProperty
+namespace SetIsNillableForSharedProperty
 {
-    static void Main()
+    class Program
     {
-        // Folder containing the workbooks to process
-        string folderPath = @"C:\Workbooks";
-
-        // Verify that the folder exists
-        if (!Directory.Exists(folderPath))
+        /// <summary>
+        /// Entry point.
+        /// Usage: SetIsNillableForSharedProperty.exe <folderPath> [propertyName]
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
-
-        // Name of the shared custom property to modify
-        string propertyName = "SharedProperty";
-
-        // Iterate through all Excel files in the folder
-        foreach (string filePath in Directory.GetFiles(folderPath, "*.xlsx"))
-        {
-            // Ensure the file still exists before processing
-            if (!File.Exists(filePath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
+                Console.WriteLine("Please provide the folder path containing workbooks.");
+                Console.WriteLine("Optional second argument: name of the shared content type property (default: \"SharedProperty\").");
+                return;
             }
 
-            try
+            string folderPath = args[0];
+            string propertyName = args.Length > 1 ? args[1] : "SharedProperty";
+
+            if (!Directory.Exists(folderPath))
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
+                Console.WriteLine($"Folder does not exist: {folderPath}");
+                return;
+            }
 
-                // Access the custom document properties collection
-                var customProps = workbook.CustomDocumentProperties;
+            string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in folder: {folderPath}");
+                return;
+            }
 
-                // Try to find the property by name
-                object propObj = null;
-                foreach (var p in customProps)
+            Console.WriteLine($"Processing {workbookFiles.Length} workbook(s) in \"{folderPath}\"...");
+
+            foreach (string filePath in workbookFiles)
+            {
+                // Ensure the file actually exists before attempting to load it
+                if (!File.Exists(filePath))
                 {
-                    dynamic dp = p; // use dynamic to avoid compile‑time type dependency
-                    if (dp.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        propObj = dp;
-                        break;
-                    }
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
                 }
 
-                // If the property does not exist, create it with a default empty value
-                if (propObj == null)
-                {
-                    propObj = customProps.Add(propertyName, string.Empty);
-                }
-
-                // Set IsNillable to true to make the property optional (allow null)
                 try
                 {
-                    // Use dynamic to set the property at runtime
-                    ((dynamic)propObj).IsNillable = true;
+                    // Load the workbook
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        // Try to locate an existing property with the specified name
+                        ContentTypeProperty property = workbook.ContentTypeProperties
+                            .FirstOrDefault(p => p.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase));
+
+                        // If it does not exist, add a new one
+                        if (property == null)
+                        {
+                            int index = workbook.ContentTypeProperties.Add(propertyName, string.Empty, "text");
+                            property = workbook.ContentTypeProperties[index];
+                        }
+
+                        // Set IsNillable to true
+                        property.IsNillable = true;
+
+                        // Save the workbook (overwrite original)
+                        workbook.Save(filePath);
+                        Console.WriteLine($"Updated IsNillable for \"{propertyName}\" in \"{Path.GetFileName(filePath)}\".");
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Unable to set IsNillable for '{propertyName}' in file '{Path.GetFileName(filePath)}': {ex.Message}");
+                    Console.WriteLine($"Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
+            }
 
-                // Save the workbook (overwrites the original file)
-                workbook.Save(filePath);
-                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+            Console.WriteLine("Operation completed.");
         }
-
-        Console.WriteLine("IsNillable set to true for the shared property in all workbooks.");
     }
 }

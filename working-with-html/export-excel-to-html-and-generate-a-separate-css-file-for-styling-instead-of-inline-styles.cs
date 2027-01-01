@@ -1,51 +1,66 @@
-// Title: Convert an Excel workbook to HTML with a linked external CSS stylesheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# save Excel as HTML with external CSS file | How to generate a separate CSS stylesheet when converting XLSX to HTML using Aspose.Cells | C# example exporting workbook to HTML without inline styles Aspose.Cells | HtmlSaveOptions to create linked CSS file instead of embedded styles in Aspose.Cells | Saving Excel to HTML with external resources (images, CSS) using Aspose.Cells .NET
-// Tags: Aspose.Cells HtmlSaveOptions external stylesheet | C# convert Excel to HTML separate CSS | Aspose.Cells generate linked CSS file | HTML export without inline styles Aspose.Cells | Aspose.Cells save workbook as HTML external resources
+// Title: Generate HTML from an Excel workbook with a separate CSS stylesheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel to HTML with external CSS file | How to save workbook as HTML without inline styles using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately example in .NET | Create separate CSS file when converting Excel to HTML with Aspose.Cells C# | Export Excel worksheet styles to .css using Aspose.Cells HTML export
+// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately | C# generate external CSS during HTML export | Excel to HTML conversion without inline styles | separate stylesheet creation using Aspose.Cells | HTML export of workbook with linked CSS file
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample checks for the source XLSX file, loads it into an Aspose.Cells Workbook, configures HtmlSaveOptions to disable Base64 image embedding and use full‑path links, then saves the workbook as HTML. The operation creates an HTML file together with separate resource files such as images and a CSS stylesheet, avoiding inline style definitions.
-class Program
+namespace ExcelToHtmlWithSeparateCss
 {
-    static void Main()
+    // The sample loads an existing Excel workbook, configures HtmlSaveOptions with ExportWorksheetCSSSeparately set to true, and saves the workbook as an HTML file. Aspose.Cells automatically generates a matching .css file containing the worksheet styles, allowing the HTML to reference an external stylesheet instead of using inline CSS. The code also checks for the CSS file's presence and reports success or warnings, handling any exceptions that may occur.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputHtml = "output.html";
+            // Input Excel file (must exist in the same folder as the executable or provide a full path)
+            const string inputFilePath = "input.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            // Desired output HTML file name
+            const string outputHtmlPath = "output.html";
+
+            // Validate input file existence
+            if (!File.Exists(inputFilePath))
             {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputFilePath}\" was not found.");
                 return;
             }
 
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            try
             {
-                // Keep images as separate files rather than embedding them as Base64
-                ExportImagesAsBase64 = false,
-                // Use full path links for external resources (if needed)
-                IsFullPathLink = true
-                // Note: CssStyleSheetType and CssFileName are not available in the current Aspose.Cells version
-            };
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFilePath);
 
-            // Save the workbook as HTML; external resources (images, CSS) will be generated alongside the HTML file
-            workbook.Save(outputHtml, htmlOptions);
+                // Configure HTML save options to generate a separate CSS file
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export CSS for the worksheet(s) into an external .css file instead of inline styles
+                    ExportWorksheetCSSSeparately = true,
 
-            Console.WriteLine($"Workbook successfully converted to HTML: {outputHtml}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Optional: give the CSS file a specific name (if the property exists in the version you use)
+                    // CssFileName = "output.css"
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"HTML file saved successfully to \"{outputHtmlPath}\".");
+
+                // The CSS file is generated with the same base name but .css extension
+                string cssFilePath = Path.ChangeExtension(outputHtmlPath, ".css");
+                if (File.Exists(cssFilePath))
+                {
+                    Console.WriteLine($"Separate CSS file generated at \"{cssFilePath}\".");
+                }
+                else
+                {
+                    Console.WriteLine("Warning: CSS file was not generated. Verify that the Aspose.Cells version supports ExportWorksheetCSSSeparately.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while exporting to HTML:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

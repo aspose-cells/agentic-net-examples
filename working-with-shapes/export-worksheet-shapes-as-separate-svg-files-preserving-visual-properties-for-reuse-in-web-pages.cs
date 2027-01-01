@@ -1,102 +1,108 @@
-// Title: Export each worksheet shape to a separate SVG file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export individual shape from Excel to SVG | How to save worksheet shapes as separate SVG images with Aspose.Cells | Aspose.Cells ImageOrPrintOptions SVG CssPrefix example in C# | Batch export Excel drawing objects to SVG files using Aspose.Cells | Extract Excel shapes to SVG files with .NET API
-// Tags: shape.ToImage SVG export with Aspose.Cells | ImageOrPrintOptions SvgCssPrefix configuration | export worksheet shapes to individual SVG files | batch extract Excel shapes as SVG using .NET | sanitize worksheet name for SVG filenames
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
 namespace ExportWorksheetShapesToSvg
 {
-    // The sample loads an Excel workbook, creates an output folder, iterates through each worksheet's ShapeCollection, and exports every shape as an individual SVG file. It builds a safe filename using the worksheet name, configures ImageOrPrintOptions for SVG output with a CSS prefix, and calls shape.ToImage to generate the SVG files while handling missing files and export errors.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input workbook path (first argument) or default file name.
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Path to the source Excel file
+            const string inputFile = "input.xlsx";
 
-            if (!File.Exists(inputPath))
+            // Directory where SVG files will be saved
+            const string outputDir = "ShapesSvg";
+
+            // Validate input file existence
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
-            // Prepare output folder.
-            string outputFolder = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), "output_shapes");
-            Directory.CreateDirectory(outputFolder);
-            Console.WriteLine($"SVG files will be saved to: {outputFolder}");
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputDir);
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
 
-                // Iterate through each worksheet.
-                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
                     ShapeCollection shapes = sheet.Shapes;
 
                     if (shapes == null || shapes.Count == 0)
                     {
-                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no shapes.");
+                        Console.WriteLine("  No shapes found on this sheet.");
                         continue;
                     }
 
-                    Console.WriteLine($"Exporting {shapes.Count} shape(s) from worksheet \"{sheet.Name}\"...");
-
-                    // Export each shape as an individual SVG file.
-                    for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++)
+                    // Prepare SVG rendering options
+                    ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
                     {
-                        Shape shape = shapes[shapeIndex];
+                        ImageType = ImageType.Svg,
+                        OnePagePerSheet = true,
+                        // Use deprecated property to set CSS prefix (current API does not expose SvgImageOptions)
+                        SvgCssPrefix = "shape_"
+                    };
 
-                        // Build a unique file name for the shape.
-                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                        string fileName = $"{safeSheetName}_Shape_{shapeIndex + 1}.svg";
-                        string fullPath = Path.Combine(outputFolder, fileName);
-
-                        // Configure image options for SVG output.
-                        ImageOrPrintOptions options = new ImageOrPrintOptions
+                    // Export each shape individually
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+                        string safeShapeName = MakeFileSystemSafeName(shape.Name);
+                        if (string.IsNullOrWhiteSpace(safeShapeName))
                         {
-                            ImageType = ImageType.Svg,
-                            OnePagePerSheet = true,
-                            // Use the (now deprecated) property to set a CSS prefix for the SVG.
-                            SvgCssPrefix = $"shape{shapeIndex + 1}_"
-                        };
+                            safeShapeName = $"Shape_{i + 1}";
+                        }
+
+                        string outputPath = Path.Combine(outputDir, $"{sheet.Name}_{safeShapeName}.svg");
 
                         try
                         {
-                            // Export the shape.
-                            shape.ToImage(fullPath, options);
-                            Console.WriteLine($"  Saved shape #{shapeIndex + 1} to \"{fileName}\"");
+                            // Render the shape as SVG
+                            shape.ToImage(outputPath, svgOptions);
+                            Console.WriteLine($"  Exported shape \"{shape.Name}\" to \"{outputPath}\"");
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"  Failed to export shape #{shapeIndex + 1}: {ex.Message}");
+                            Console.WriteLine($"  Failed to export shape \"{shape.Name}\": {ex.Message}");
                         }
                     }
                 }
 
-                Console.WriteLine("Export completed successfully.");
+                Console.WriteLine("Shape export completed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        // Replaces invalid filename characters with underscores.
-        private static string MakeFileSystemSafe(string name)
+        /// <summary>
+        /// Creates a file‑system safe string from a shape name by removing or replacing invalid characters.
+        /// </summary>
+        private static string MakeFileSystemSafeName(string name)
         {
-            foreach (char c in Path.GetInvalidFileNameChars())
+            if (string.IsNullOrEmpty(name))
+                return string.Empty;
+
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            foreach (char c in invalidChars)
             {
                 name = name.Replace(c, '_');
             }
-            return name;
+
+            // Trim whitespace and limit length to avoid path issues
+            name = name.Trim();
+            return name.Length <= 100 ? name : name.Substring(0, 100);
         }
     }
 }

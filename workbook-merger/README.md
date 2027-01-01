@@ -4,9 +4,14 @@ description: Combine XLS and XLSX workbooks or copy selected worksheets between 
 product: Aspose.Cells for .NET
 category: workbook-merger
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 29
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **29 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Merge Excel Workbooks in C# with Aspose.Cells for .NET
 
@@ -14,10 +19,10 @@ Use `Workbook.Combine` to append complete workbooks and `Worksheet.Copy` to copy
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 30 standalone `.cs` files |
+| Examples | 29 standalone `.cs` files |
 | Primary APIs | `Workbook.Combine`, `Worksheet.Copy`, `Workbook.Save` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I merge Excel files in C#?
@@ -71,7 +76,7 @@ Generated examples may depend on files or contain version-sensitive APIs. Valida
 ```bash
 dotnet new console -n WorkbookMerger
 cd WorkbookMerger
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

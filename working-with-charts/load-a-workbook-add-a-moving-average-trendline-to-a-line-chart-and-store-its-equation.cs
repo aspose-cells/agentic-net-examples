@@ -1,91 +1,121 @@
-// Title: Add a Moving‑Average Trendline to a Line Chart and Save Its Equation with Aspose.Cells for .NET (C#)
-// Common Searches: C# add moving average trendline to Excel line chart using Aspose.Cells | How to get the equation of a chart trendline and write it to a cell with Aspose.Cells .NET | Create a line chart in Aspose.Cells if none exists and then add a trendline | Set moving average period and display equation on a chart with Aspose.Cells C# example | Save workbook after inserting trendline equation using Aspose.Cells for .NET
-// Tags: aspocells trendline addition csharp | aspocells moving-average period configuration | aspocells generate chart programmatically | aspocells extract chart equation | aspocells write values to cells
+// Title: Create a line chart, add a moving‑average trendline, display its equation, and save the workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# how to add a moving average trendline to an Aspose.Cells line chart and show the equation | Aspose.Cells retrieve moving average trendline equation from chart programmatically | Add trendline to a line chart and export its equation with Aspose.Cells .NET | Generate line chart with moving average trendline and get equation using Aspose.Cells | Aspose.Cells calculate chart to display trendline label in C#
+// Tags: add moving average trendline Aspose.Cells C# | display trendline equation line chart Aspose.Cells | chart.Calculate generate trendline label Aspose.Cells | extract trendline datalabel text Aspose.Cells | save workbook with updated chart Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, creates a line chart when none is present, binds all worksheet data, adds a moving‑average trendline (period 3) to the first series, enables equation display, writes the equation text into cells A1 and B1, and saves the workbook to a new file.
-class Program
+namespace AsposeCellsTrendlineExample
 {
-    static void Main()
+    // The example loads an existing workbook or creates a new one with sample data, ensures a line chart is present, adds a moving‑average trendline (period 3) to the first series, enables equation display, forces chart calculation to generate the label, reads the equation from the trendline's data label, and saves the workbook with the updated chart.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Obtain or create a chart
-            Chart chart;
-            if (sheet.Charts.Count > 0)
-            {
-                chart = sheet.Charts[0];
-            }
-            else
-            {
-                // Determine data range
-                int firstRow = 0;
-                int firstColumn = 0;
-                int totalRows = sheet.Cells.MaxDataRow + 1;
-                int totalColumns = sheet.Cells.MaxDataColumn + 1;
-
-                // Add a line chart
-                int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
-                chart = sheet.Charts[chartIndex];
-
-                // Bind data to the chart
-                var range = sheet.Cells.CreateRange(firstRow, firstColumn, totalRows, totalColumns);
-                chart.NSeries.Add(range.RefersTo, true);
-            }
-
-            // Ensure the chart has at least one series
-            if (chart.NSeries.Count == 0)
-                throw new InvalidOperationException("The chart does not contain any series to which a trendline can be added.");
-
-            // Use dynamic to access Trendlines (handles API variations)
-            dynamic series = chart.NSeries[0];
+            Workbook workbook = null;
 
             try
             {
-                // Add a moving average trendline
-                Trendline trendline = series.Trendlines.Add(TrendlineType.MovingAverage);
-                trendline.Period = 3;               // Set moving average period
-                trendline.DisplayEquation = true;   // Show equation on chart
+                // Try to load an existing workbook; if it does not exist, create a new one with sample data
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
 
-                // Retrieve the equation (if any)
-                string equation = trendline.Name ?? string.Empty;
+                    // Populate sample data for a line chart
+                    ws.Cells["A1"].PutValue("Category");
+                    ws.Cells["B1"].PutValue("Value");
+                    ws.Cells["A2"].PutValue("Jan");
+                    ws.Cells["A3"].PutValue("Feb");
+                    ws.Cells["A4"].PutValue("Mar");
+                    ws.Cells["A5"].PutValue("Apr");
+                    ws.Cells["A6"].PutValue("May");
+                    ws.Cells["B2"].PutValue(10);
+                    ws.Cells["B3"].PutValue(20);
+                    ws.Cells["B4"].PutValue(15);
+                    ws.Cells["B5"].PutValue(25);
+                    ws.Cells["B6"].PutValue(30);
+                }
 
-                // Write the equation to the worksheet
-                sheet.Cells["A1"].PutValue("Moving Average Equation:");
-                sheet.Cells["B1"].PutValue(equation);
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one line chart; create one if necessary
+                Chart chart = null;
+                if (worksheet.Charts.Count > 0)
+                {
+                    // Use the first chart that is a line chart; otherwise create a new one
+                    foreach (Chart c in worksheet.Charts)
+                    {
+                        if (c.Type == ChartType.Line || c.Type == ChartType.LineWithDataMarkers ||
+                            c.Type == ChartType.LineStacked || c.Type == ChartType.Line100PercentStacked)
+                        {
+                            chart = c;
+                            break;
+                        }
+                    }
+                }
+
+                if (chart == null)
+                {
+                    // Add a new line chart
+                    int chartIndex = worksheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
+                    chart = worksheet.Charts[chartIndex];
+                    Console.WriteLine("Created a new line chart.");
+                }
+
+                // Define the data range for the chart if it has no series yet
+                if (chart.NSeries.Count == 0)
+                {
+                    // Assume data is in columns A (categories) and B (values) starting from row 2
+                    chart.NSeries.Add("B2:B6", true);
+                    chart.NSeries.CategoryData = "A2:A6";
+                    Console.WriteLine("Added data series to the chart.");
+                }
+
+                // Add a Moving Average trendline to the first series
+                Series series = chart.NSeries[0];
+                int trendlineIndex = series.TrendLines.Add(TrendlineType.MovingAverage);
+                Trendline movingAvgTrendline = series.TrendLines[trendlineIndex];
+
+                // Configure the moving average (period can be any positive integer; using 3 as example)
+                movingAvgTrendline.Period = 3;
+
+                // Display the equation on the chart
+                movingAvgTrendline.DisplayEquation = true;
+
+                // Optionally, you can also display the R‑squared value
+                movingAvgTrendline.DisplayRSquared = false;
+
+                // Force chart calculation so that the trendline label (equation) is generated
+                chart.Calculate();
+
+                // Retrieve the equation text from the trendline's data label
+                string equation = movingAvgTrendline.DataLabels.Text;
+                Console.WriteLine($"Moving Average Trendline Equation: {equation}");
+
+                // Save the workbook with the updated chart
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Trendline feature may not be supported in older versions
-                Console.WriteLine($"Trendline could not be added: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

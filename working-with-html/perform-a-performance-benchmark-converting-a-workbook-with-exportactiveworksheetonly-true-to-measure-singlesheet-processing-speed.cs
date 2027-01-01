@@ -1,77 +1,108 @@
-// Title: Benchmarking the export speed of the active worksheet to PDF with Aspose.Cells for .NET
-// Common Searches: C# benchmark export of active worksheet to PDF using Aspose.Cells | measure performance of single-sheet PDF conversion with Aspose.Cells .NET | how to time Aspose.Cells ExportActiveWorksheetOnly PDF save | stopwatch example for active worksheet PDF export speed Aspose.Cells | performance test for large workbook single sheet PDF export in C#
-// Tags: Aspose.Cells active worksheet PDF export benchmark | single sheet conversion speed Aspose.Cells | ExportActiveWorksheetOnly performance measurement | PdfSaveOptions timing test .NET | large workbook single sheet PDF conversion C#
+// Title: C# benchmark for exporting only the active worksheet to HTML with Aspose.Cells ExportActiveWorksheetOnly
+// Common Searches: how to measure Aspose.Cells HTML export time for a single worksheet in C# | C# benchmark ExportActiveWorksheetOnly performance with Aspose.Cells | average milliseconds for active sheet to HTML conversion using Aspose.Cells | Aspose.Cells ExportActiveWorksheetOnly speed test code example | timing workbook.Save to HTML for one sheet with Aspose.Cells
+// Tags: Aspose.Cells HTMLSaveOptions active worksheet export | single sheet HTML conversion performance C# | ExportActiveWorksheetOnly speed analysis | Workbook.Save HTML timing measurement | Aspose.Cells single sheet export performance
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-namespace SingleSheetExportBenchmarkApp
+namespace AsposeCellsBenchmark
 {
-    // The sample loads a large Excel workbook, isolates the active worksheet into a new workbook, and saves it as a PDF using Aspose.Cells' PdfSaveOptions. A Stopwatch records the elapsed time, providing a simple benchmark of single‑sheet export performance while handling missing files and ensuring the output directory exists.
-    class SingleSheetExportBenchmark
+    // The sample loads a workbook, activates the first worksheet, configures HtmlSaveOptions with ExportActiveWorksheetOnly=true, runs a warm‑up export, then repeatedly saves the workbook to HTML while deleting the output file each iteration. Stopwatch records each run, and the program reports the average time in milliseconds required to export only the active worksheet to HTML.
+    class Program
     {
-        static void Main()
-        {
-            // Paths for the source workbook and the exported PDF
-            string inputPath = @"C:\Data\LargeWorkbook.xlsx";
-            string outputPath = @"C:\Data\SingleSheetExport.pdf";
+        // Path to the source workbook (ensure this file exists in the executable directory)
+        private const string SourceWorkbookPath = "sample.xlsx";
 
+        // Path to the output HTML file (will be overwritten each iteration)
+        private const string OutputHtmlPath = "output.html";
+
+        // Number of iterations for the benchmark
+        private const int Iterations = 5;
+
+        static void Main(string[] args)
+        {
+            // Validate source file
+            if (!File.Exists(SourceWorkbookPath))
+            {
+                Console.WriteLine($"Error: Source workbook \"{SourceWorkbookPath}\" not found.");
+                return;
+            }
+
+            Workbook workbook;
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Start measuring time
-                Stopwatch sw = Stopwatch.StartNew();
-
-                // Load the source workbook
-                Workbook sourceWb = new Workbook(inputPath);
-
-                // Get the active worksheet
-                int activeIndex = sourceWb.Worksheets.ActiveSheetIndex;
-                Worksheet activeSheet = sourceWb.Worksheets[activeIndex];
-
-                // Create a new workbook that will contain only the active worksheet
-                Workbook singleSheetWb = new Workbook();
-
-                // Remove the default empty sheet that comes with a new workbook
-                if (singleSheetWb.Worksheets.Count > 0)
-                {
-                    singleSheetWb.Worksheets.RemoveAt(0);
-                }
-
-                // Add a copy of the active sheet to the new workbook
-                // Use the sheet name overload to avoid version‑specific API issues
-                singleSheetWb.Worksheets.AddCopy(activeSheet.Name);
-
-                // Configure PDF save options (default options are sufficient)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Export the single‑sheet workbook to PDF
-                singleSheetWb.Save(outputPath, pdfOptions);
-
-                // Stop measuring time
-                sw.Stop();
-
-                Console.WriteLine($"Export of active worksheet completed in {sw.Elapsed.TotalSeconds:F3} seconds.");
+                // Load the workbook once (the same instance will be reused for each iteration)
+                workbook = new Workbook(SourceWorkbookPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
             }
+
+            // Ensure there is at least one worksheet and set the first as active
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.WriteLine("The workbook contains no worksheets.");
+                return;
+            }
+            workbook.Worksheets.ActiveSheetIndex = 0;
+
+            // Prepare HtmlSaveOptions with ExportActiveWorksheetOnly = true
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                ExportActiveWorksheetOnly = true
+                // Other options can be set here if needed
+            };
+
+            // Warm‑up run (helps JIT compilation before timing)
+            try
+            {
+                workbook.Save(OutputHtmlPath, htmlOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warm‑up export failed: {ex.Message}");
+                return;
+            }
+
+            // Benchmark loop
+            long totalMilliseconds = 0;
+            for (int i = 0; i < Iterations; i++)
+            {
+                // Reset the output file to avoid any caching side‑effects
+                if (File.Exists(OutputHtmlPath))
+                {
+                    try { File.Delete(OutputHtmlPath); } catch { /* ignore */ }
+                }
+
+                Stopwatch sw = Stopwatch.StartNew();
+                try
+                {
+                    // Export only the active worksheet to HTML
+                    workbook.Save(OutputHtmlPath, htmlOptions);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Iteration {i + 1} failed: {ex.Message}");
+                    return;
+                }
+                sw.Stop();
+
+                long elapsedMs = sw.ElapsedMilliseconds;
+                totalMilliseconds += elapsedMs;
+                Console.WriteLine($"Iteration {i + 1}: {elapsedMs} ms");
+            }
+
+            double averageMs = totalMilliseconds / (double)Iterations;
+            Console.WriteLine();
+            Console.WriteLine($"Benchmark completed over {Iterations} iterations.");
+            Console.WriteLine($"Average time for single‑sheet export (ExportActiveWorksheetOnly = true): {averageMs:F2} ms");
+
+            // Optional clean‑up of the generated file
+            // if (File.Exists(OutputHtmlPath)) File.Delete(OutputHtmlPath);
         }
     }
 }

@@ -1,45 +1,63 @@
-// Title: Auto‑fit all rows on workbook load with Aspose.Cells for .NET to keep original layout
-// Common Searches: C# Aspose.Cells auto fit rows after opening an existing Excel workbook | How to preserve row height formatting when loading an XLSX file using Aspose.Cells | Automatically adjust row heights for each worksheet on workbook load in .NET | Aspose.Cells iterate worksheets and call AutoFitRows on load | Load Excel file and auto‑size rows programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells AutoFitRows method | row height auto‑adjustment on workbook load | preserve Excel row height layout with Aspose.Cells | C# iterate worksheets for row sizing | load XLSX and apply row height scaling Aspose.Cells
+// Title: Auto‑fit all row heights automatically when loading an Excel workbook with Aspose.Cells for .NET
+// Common Searches: c# how to auto fit rows after loading an xlsx using Aspose.Cells | asp.net preserve original row height layout when opening Excel file with Aspose.Cells | apply AutoFitRows to every worksheet on workbook load in C# | adjust Excel row heights based on content during workbook import using Aspose.Cells | auto adjust row height on workbook open with Aspose.Cells .NET
+// Tags: Aspose.Cells AutoFitRows method | auto adjust row height on workbook load | preserve original row layout Excel .NET | apply AutoFitRows to all worksheets | load workbook and auto fit rows C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input XLSX file, loads it into an Aspose.Cells Workbook, loops through each worksheet calling AutoFitRows() to automatically adjust row heights, and then saves the modified workbook, handling any exceptions that may occur.
-class Program
+namespace AutoFitRowsOnLoad
 {
-    static void Main()
+    // The example loads an XLSX workbook with Aspose.Cells, iterates through each worksheet, calls AutoFitRows() to automatically adjust every row's height according to its content, and saves the updated file, ensuring the original layout is retained.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Validate arguments
+                if (args.Length < 2)
+                {
+                    Console.WriteLine("Usage: AutoFitRowsOnLoad.exe <inputFilePath> <outputFilePath>");
+                    return;
+                }
+
+                string inputPath = args[0];
+                string outputPath = args[1];
+
+                // Ensure the input file exists
+                if (!System.IO.File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook with default load options.
+                // LoadOptions can be customized if needed (e.g., for password-protected files).
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Iterate through each worksheet and auto‑fit all rows.
+                // AutoFitRows() adjusts the height of every row based on its content.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // AutoFitRows(startRow, totalRows) can be used for a specific range.
+                    // Calling without parameters fits all rows in the sheet.
+                    sheet.AutoFitRows();
+                }
+
+                // Save the modified workbook.
+                // The format is inferred from the file extension; SaveFormat.Xlsx is used explicitly here.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook processed successfully. Output saved to \"{outputPath}\".");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Auto‑fit rows for each worksheet to adjust row heights
-            foreach (Worksheet sheet in workbook.Worksheets)
+            catch (Exception ex)
             {
-                sheet.AutoFitRows();
+                // Catch any unexpected errors and display a meaningful message.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

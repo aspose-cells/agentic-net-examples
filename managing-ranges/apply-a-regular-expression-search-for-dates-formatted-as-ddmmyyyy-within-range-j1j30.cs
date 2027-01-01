@@ -1,83 +1,66 @@
-// Title: How to highlight cells with dates in dd/MM/yyyy format within J1:J30 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find cells with dd/MM/yyyy pattern in column J | apply regex to Excel range J1:J30 using Aspose.Cells .NET | highlight date strings formatted as dd/MM/yyyy in a specific range with Aspose.Cells | C# code to search and style cells matching a date regex in an Excel workbook | using Aspose.Cells to validate and color cells containing dates in dd/MM/yyyy format
-// Tags: Aspose.Cells regex date highlighting | C# Excel range regex search | style cells based on date pattern | validate dd/MM/yyyy format in Excel | process J1:J30 with Aspose.Cells
+// Title: Highlight cells in column J (J1:J30) that match the dd/MM/yyyy date format using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# highlight cells with dd/MM/yyyy dates in column J | How to use regex to find and style date strings in a specific Excel range with Aspose.Cells | C# code to apply yellow background to cells matching a date pattern in J1:J30 | Iterate over rows 1‑30 in column J and format cells that contain exact date format using Aspose.Cells | Search for exact dd/MM/yyyy pattern in Excel column and change cell style with Aspose.Cells .NET
+// Tags: Aspose.Cells regex date highlighting | apply style based on cell pattern Aspose.Cells | process column J range J1:J30 Aspose.Cells | validate dd/MM/yyyy format workbook C# | conditional formatting with regex Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
-using System.Drawing;
 
-namespace AsposeCellsRegexDateSearch
+// The example loads an Excel workbook, iterates through rows 1 to 30 of column J, uses a regular expression ^\d{2}/\d{2}/\d{4}$ to detect cells whose text exactly matches the dd/MM/yyyy date format, applies a solid yellow background style to those cells, and saves the updated workbook.
+class Program
 {
-    // The example loads an Excel workbook, defines the range J1:J30, and uses a compiled regular expression (^\d{2}/\d{2}/\d{4}$) to detect cells whose displayed text matches the dd/MM/yyyy date format. Matching cells are highlighted with a yellow background style, the number of matches is logged, and the modified workbook is saved as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the input workbook. Adjust the path as needed.
+        const string inputPath = "input.xlsx";
+        // Path where the modified workbook will be saved.
+        const string outputPath = "output.xlsx";
+
+        try
         {
-            // Input and output file paths (adjust as needed)
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            // Work with the first worksheet (index 0).
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Regular expression for dates in the format dd/MM/yyyy.
+            // ^ and $ ensure the whole cell content matches the pattern.
+            string datePattern = @"^\d{2}/\d{2}/\d{4}$";
+
+            // Column J is the 10th column, zero‑based index is 9.
+            const int columnIndex = 9;
+            // Rows 1 to 30 correspond to zero‑based indices 0 to 29.
+            const int startRow = 0;
+            const int endRow = 29;
+
+            // Iterate through the specified range and highlight cells that match the pattern.
+            for (int row = startRow; row <= endRow; row++)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+                Cell cell = cells[row, columnIndex];
+                string cellText = cell.StringValue?.Trim() ?? string.Empty;
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                // Use the first worksheet (or change index/name as required)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Define the range J1:J30
-                int startRow = 0;   // Row index is zero‑based (J1 -> row 0)
-                int endRow = 29;    // J30 -> row 29
-                int columnIndex = 9; // Column J is the 10th column (zero‑based index 9)
-
-                // Prepare a style to highlight matching cells
-                Style highlightStyle = workbook.CreateStyle();
-                highlightStyle.ForegroundColor = Color.Yellow;
-                highlightStyle.Pattern = BackgroundType.Solid;
-                StyleFlag styleFlag = new StyleFlag
+                if (Regex.IsMatch(cellText, datePattern))
                 {
-                    CellShading = true
-                };
-
-                // Regular expression for dates in dd/MM/yyyy format
-                string datePattern = @"^\d{2}/\d{2}/\d{4}$";
-                Regex regex = new Regex(datePattern, RegexOptions.Compiled);
-
-                int matchCount = 0;
-
-                // Iterate through the cells in the specified range
-                for (int row = startRow; row <= endRow; row++)
-                {
-                    Cell cell = worksheet.Cells[row, columnIndex];
-                    // Get the cell's displayed string (works for both text and formatted dates)
-                    string cellText = cell.StringValue?.Trim() ?? string.Empty;
-
-                    if (regex.IsMatch(cellText))
-                    {
-                        // Highlight the cell
-                        cell.SetStyle(highlightStyle, styleFlag);
-                        matchCount++;
-                        Console.WriteLine($"Match found at {cell.Name}: \"{cellText}\"");
-                    }
+                    // Apply a yellow background to indicate a match.
+                    Style style = cell.GetStyle();
+                    style.ForegroundColor = Color.Yellow;
+                    style.Pattern = BackgroundType.Solid;
+                    cell.SetStyle(style);
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Processing complete. {matchCount} matching cell(s) highlighted.");
-                Console.WriteLine($"Modified workbook saved as \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Processing completed. Modified file saved as \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during processing.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

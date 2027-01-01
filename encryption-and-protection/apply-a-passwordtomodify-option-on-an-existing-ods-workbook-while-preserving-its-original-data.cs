@@ -1,38 +1,58 @@
-// Title: How to add a modify‑password protection to an existing ODS workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set modify password for existing ODS workbook | How to protect an ODS file with a password to edit using Aspose.Cells .NET | Apply password‑to‑modify protection without changing data in ODS spreadsheet Aspose.Cells | Workbook.Protect example for ODS files in C# | Saving ODS workbook with password protection using Aspose.Cells
-// Tags: protect ODS workbook with password Aspose.Cells | set modify password ODS Aspose.Cells .NET | Workbook.Protect method ODS format | save protected ODS file Aspose.Cells | apply password protection to existing ODS spreadsheet
+// Title: Apply a write‑protection password to an existing ODS workbook using Aspose.Cells for .NET
+// Common Searches: how to add a modify password to an ODS file using Aspose.Cells in C# | Aspose.Cells C# set write protection on existing ODS workbook without encrypting | preserve original data while applying password‑to‑modify to ODS with Aspose.Cells | C# code example for applying write‑protection password to ODS using Aspose.Cells | overwrite ODS file with modify protection using Aspose.Cells .NET
+// Tags: apply write‑protection password to ODS workbook Aspose.Cells | modify protection for ODS files using .NET API | preserve ODS content while setting write protection | Aspose.Cells Workbook.Settings.WriteProtection usage | save ODS format after applying password to modify
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing ODS workbook, applies a password‑to‑modify protection using Workbook.Protect with ProtectionType.All, and saves the file, preserving all original data.
-class Program
+namespace ApplyPasswordToModifyOds
 {
-    static void Main()
+    // Loads an existing ODS workbook, assigns a write‑protection password via Workbook.Settings.WriteProtection.Password, and saves the file back in ODS format, keeping all original data intact.
+    class Program
     {
-        const string inputPath = "input.ods";
-        const string outputPath = "output.ods";
-        const string password = "YourPasswordHere";
-
-        try
+        /// <param name="args">
+        /// args[0] - Path to the source ODS file (required).
+        /// args[1] - Password to set for modify protection (required).
+        /// args[2] - (Optional) Path for the output ODS file. If omitted, the source file is overwritten.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: ApplyPasswordToModifyOds <source.ods> <password> [output.ods]");
+                return;
+            }
 
-            // Load the existing ODS workbook
-            Workbook workbook = new Workbook(inputPath);
+            string sourcePath = args[0];
+            string modifyPassword = args[1];
+            string outputPath = args.Length >= 3 ? args[2] : sourcePath;
 
-            // Protect the workbook so that a password is required to modify it
-            workbook.Protect(ProtectionType.All, password);
+            try
+            {
+                // Load the existing ODS workbook.
+                // Aspose.Cells automatically detects the format from the file extension.
+                Workbook workbook = new Workbook(sourcePath);
 
-            // Save the workbook, preserving all original data
-            workbook.Save(outputPath, SaveFormat.Ods);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Apply write‑protection (password‑to‑modify) using the WriteProtection object.
+                // This does NOT encrypt the file; it only prevents modifications without the password.
+                workbook.Settings.WriteProtection.Password = modifyPassword;
+
+                // Save the workbook back as ODS, preserving all original data.
+                workbook.Save(outputPath, SaveFormat.Ods);
+
+                Console.WriteLine($"Password‑to‑modify applied successfully.");
+                Console.WriteLine($"Source : {sourcePath}");
+                Console.WriteLine($"Output : {outputPath}");
+                Console.WriteLine($"Password: {modifyPassword}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while applying the password to modify:");
+                Console.WriteLine(ex.Message);
+                // For debugging purposes, you may want to output the stack trace.
+                // Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

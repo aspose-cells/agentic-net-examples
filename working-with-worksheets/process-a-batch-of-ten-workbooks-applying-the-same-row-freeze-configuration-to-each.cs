@@ -1,77 +1,105 @@
-// Title: Freeze the top row in up to ten Excel workbooks from a folder using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch freeze first row in multiple workbooks | How to apply FreezePanes to all worksheets in a directory of Excel files with Aspose.Cells | Process up to 10 Excel files and set row freeze while preserving original filenames in .NET | Load workbooks from a folder and freeze the top row programmatically using Aspose.Cells | Save modified workbooks to a separate output folder after applying freeze panes in C#
-// Tags: freeze panes first row Aspose.Cells | batch workbook processing C# | apply FreezePanes to all worksheets | preserve original filenames Aspose.Cells | load and save workbooks from directory
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace BatchFreezeRowsApp
+namespace BatchFreezePanes
 {
-    // The example scans an input directory, loads up to ten Excel workbooks of any supported format, iterates through each worksheet, freezes the first row (no column freeze) using Worksheet.FreezePanes, and saves the updated files to an output folder while keeping the original file names.
-    class BatchFreezeRows
+    class Program
     {
-        static void Main()
+        /// <summary>
+        /// Applies a freeze pane configuration to the first worksheet of the workbook located at <paramref name="inputPath"/>
+        /// and saves the result to <paramref name="outputPath"/>.
+        /// </summary>
+        /// <param name="inputPath">Full path to the source workbook.</param>
+        /// <param name="outputPath">Full path where the modified workbook will be saved.</param>
+        /// <param name="cellName">Cell name that defines the freeze position (e.g., "C3").</param>
+        /// <param name="frozenRows">Number of rows to keep visible above the freeze line.</param>
+        /// <param name="frozenColumns">Number of columns to keep visible left of the freeze line.</param>
+        private static void ApplyFreeze(string inputPath, string outputPath, string cellName, int frozenRows, int frozenColumns)
         {
-            // Define input and output folders
-            string inputFolder = @"C:\Workbooks\Input";
-            string outputFolder = @"C:\Workbooks\Output";
-
-            // Verify input folder exists
-            if (!Directory.Exists(inputFolder))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine($"[ERROR] Input file not found: {inputPath}");
                 return;
             }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine($"[WARN] Workbook has no worksheets: {inputPath}");
+                    return;
+                }
+
+                // Get the first worksheet (or you could iterate all worksheets if required)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Apply the freeze pane configuration
+                // Using the overload that accepts a cell name for clarity
+                worksheet.FreezePanes(cellName, frozenRows, frozenColumns);
+
+                // Optional: verify that the freeze was applied
+                bool hasFreeze = worksheet.GetFreezedPanes(out int row, out int column, out int freezedRows, out int freezedColumns);
+                if (hasFreeze)
+                {
+                    Console.WriteLine($"[INFO] Freeze applied to '{Path.GetFileName(inputPath)}' at cell {cellName} " +
+                                      $"(Row:{row}, Column:{column}, FrozenRows:{frozenRows}, FrozenColumns:{frozenColumns})");
+                }
+                else
+                {
+                    Console.WriteLine($"[WARN] Freeze not reported after applying to '{Path.GetFileName(inputPath)}'");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"[SUCCESS] Saved modified workbook to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[EXCEPTION] Failed to process '{inputPath}'. Message: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        static void Main(string[] args)
+        {
+            // Define the folder containing the source workbooks.
+            // Adjust these paths as needed for your environment.
+            string inputFolder = Path.Combine(Directory.GetCurrentDirectory(), "InputWorkbooks");
+            string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "OutputWorkbooks");
 
             // Ensure output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Get workbook files (any supported format) from the input folder
-            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-            int filesToProcess = Math.Min(10, workbookFiles.Length);
-
-            // Freeze configuration: freeze the first row, no column freeze
-            int freezeRow = 1;    // rows above this index are frozen
-            int freezeColumn = 0; // columns left of this index are frozen
-
-            for (int i = 0; i < filesToProcess; i++)
+            // Prepare a list of expected input file names (input1.xlsx ... input10.xlsx)
+            List<string> inputFiles = new List<string>();
+            for (int i = 1; i <= 10; i++)
             {
-                string inputPath = workbookFiles[i];
-
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"File not found: {inputPath}");
-                    continue;
-                }
-
-                try
-                {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(inputPath);
-
-                    // Apply freeze panes to each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // Freeze first row (freezeRow rows, freezeColumn columns)
-                        sheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
-                    }
-
-                    // Build the output file path (preserve original file name)
-                    string fileName = Path.GetFileName(inputPath);
-                    string outputPath = Path.Combine(outputFolder, fileName);
-
-                    // Save the modified workbook
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Processed: {fileName}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{inputPath}': {ex.Message}");
-                }
+                string fileName = $"input{i}.xlsx";
+                inputFiles.Add(Path.Combine(inputFolder, fileName));
             }
 
-            Console.WriteLine($"Processed {filesToProcess} workbook(s) and applied row freeze configuration.");
+            // Freeze configuration: freeze at cell C3 with 3 rows and 3 columns frozen
+            string freezeCell = "C3";
+            int frozenRows = 3;
+            int frozenColumns = 3;
+
+            // Process each workbook
+            foreach (string inputPath in inputFiles)
+            {
+                string fileName = Path.GetFileNameWithoutExtension(inputPath);
+                string outputPath = Path.Combine(outputFolder, $"{fileName}_frozen.xlsx");
+
+                ApplyFreeze(inputPath, outputPath, freezeCell, frozenRows, frozenColumns);
+            }
+
+            Console.WriteLine("Batch processing completed. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

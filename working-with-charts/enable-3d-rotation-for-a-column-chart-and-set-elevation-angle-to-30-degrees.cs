@@ -1,63 +1,70 @@
-// Title: Generate a 3‑D Column chart in Aspose.Cells for .NET (rotation and elevation not available)
-// Common Searches: how to create a 3d column chart with Aspose.Cells in C# | Aspose.Cells column3d chart rotation properties C# | set elevation angle for Excel 3d chart using Aspose.Cells .NET | C# Aspose.Cells 3d chart view angle limitation | add 3d column chart to workbook with Aspose.Cells
-// Tags: Aspose.Cells create 3d column chart | Aspose.Cells column3d rotation unsupported | Aspose.Cells chart elevation angle limitation | Aspose.Cells .NET Excel 3d visualization | Aspose.Cells chart view angle configuration
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a new workbook, populates sample data, adds a 3‑D column chart (ChartType.Column3D), defines the series and category ranges, and saves the file. It also notes that the RotationX, RotationY, and Elevation properties are not available in the current Aspose.Cells version, so 3‑D rotation and elevation angle cannot be set programmatically.
-class Program
+namespace AsposeCells3DRotationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(15);
-
-            // Add a 3‑D column chart (type Column3D)
-            int chartIndex = sheet.Charts.Add(ChartType.Column3D, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the series and categories
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Note: RotationX, RotationY, and Elevation properties are not available
-            // in the current Aspose.Cells version; they have been omitted.
-
-            // Define output file path
-            string outputPath = "3DColumnChart.xlsx";
-
-            // Delete existing file to avoid conflicts
-            if (File.Exists(outputPath))
+            try
             {
-                File.Delete(outputPath);
-            }
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+                // Access the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate sample data for the column chart.
+                // Header row.
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+
+                // Sample data rows.
+                string[] categories = { "Q1", "Q2", "Q3", "Q4" };
+                double[] values = { 120.5, 150.0, 98.75, 180.25 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    worksheet.Cells[i + 1, 0].PutValue(categories[i]); // Column A
+                    worksheet.Cells[i + 1, 1].PutValue(values[i]);    // Column B
+                }
+
+                // Add a 3‑D column chart.
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column.
+                int chartIndex = worksheet.Charts.Add(ChartType.Column3D, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data source for the chart.
+                // Series values (Y) are in B2:B5, categories (X) are in A2:A5.
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Enable 3‑D rotation and set the elevation angle to 30 degrees.
+                // RotationAngle is optional; here we set it to 45 degrees for better visual effect.
+                chart.RotationAngle = 45;   // Rotation around the vertical axis.
+                chart.Elevation = 30;       // Elevation angle (tilt) of the chart.
+
+                // Optional: give the chart a title.
+                chart.Title.Text = "3‑D Column Chart with Elevation 30°";
+
+                // Save the workbook to a file.
+                string outputPath = "3DRotationColumnChart.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Chart type: {chart.Type}");
+                Console.WriteLine($"RotationAngle: {chart.RotationAngle} degrees");
+                Console.WriteLine($"Elevation: {chart.Elevation} degrees");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred while creating the 3‑D column chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,13 +1,8 @@
-// Title: Programmatically set the top and left pixel coordinates of a slicer in an Aspose.Cells .NET workbook (C#)
-// Common Searches: C# Aspose.Cells how to move a slicer to a specific location on a worksheet | set slicer TopPixel and LeftPixel values using Aspose.Cells API | position pivot table slicer by pixel coordinates in Aspose.Cells for .NET | Aspose.Cells slicer placement example C# | adjust slicer location programmatically in Excel file with Aspose.Cells
-// Tags: Aspose.Cells slicer positioning by pixel | C# set slicer TopPixel LeftPixel | Aspose.Cells pivot slicer location | Excel slicer placement .NET | programmatic slicer coordinates Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-// The example creates a workbook, adds sample data and a pivot table, inserts a slicer linked to the "Category" field, and then positions the slicer by assigning TopPixel = 100 and LeftPixel = 400 (with WidthPixel and HeightPixel). It also sets a caption and style before saving the file as SlicerPositionDemo.xlsx.
 class Program
 {
     static void Main()
@@ -16,55 +11,58 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
             // Populate sample data for the pivot table
             cells["A1"].PutValue("Category");
             cells["B1"].PutValue("Product");
             cells["C1"].PutValue("Quantity");
 
-            string[,] sampleData = new string[,]
-            {
-                { "Fruits", "Apple", "10" },
-                { "Fruits", "Banana", "15" },
-                { "Vegetables", "Carrot", "20" },
-                { "Vegetables", "Tomato", "12" }
-            };
+            cells["A2"].PutValue("Fruits");
+            cells["B2"].PutValue("Apple");
+            cells["C2"].PutValue(10);
 
-            for (int i = 0; i < sampleData.GetLength(0); i++)
-            {
-                cells[i + 2, 0].PutValue(sampleData[i, 0]); // Category
-                cells[i + 2, 1].PutValue(sampleData[i, 1]); // Product
-                cells[i + 2, 2].PutValue(int.Parse(sampleData[i, 2])); // Quantity
-            }
+            cells["A3"].PutValue("Fruits");
+            cells["B3"].PutValue("Banana");
+            cells["C3"].PutValue(15);
 
-            // Add a pivot table based on the sample data
-            int pivotIndex = worksheet.PivotTables.Add("A1:C5", "E1", "PivotTable1");
-            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
-            pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-            pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
-            pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
+            cells["A4"].PutValue("Vegetables");
+            cells["B4"].PutValue("Carrot");
+            cells["C4"].PutValue(8);
+
+            cells["A5"].PutValue("Vegetables");
+            cells["B5"].PutValue("Tomato");
+            cells["C5"].PutValue(12);
+
+            // Create a pivot table based on the data range
+            int pivotIndex = sheet.PivotTables.Add("A1:C5", "E1", "PivotTable1");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // Configure the pivot table fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+            pivot.RefreshData();
+            pivot.CalculateData();
 
             // Add a slicer linked to the "Category" field of the pivot table
-            int slicerIndex = worksheet.Slicers.Add(pivotTable, "Category", "CategorySlicer");
-            Slicer slicer = worksheet.Slicers[slicerIndex];
+            int slicerIndex = sheet.Slicers.Add(pivot, "Category", "CategorySlicer");
+            Slicer slicer = sheet.Slicers[slicerIndex];
 
             // Position the slicer using precise pixel coordinates
-            slicer.TopPixel = 100;    // Pixels from the top edge of the worksheet
-            slicer.LeftPixel = 400;   // Pixels from the left edge of the worksheet
-            slicer.WidthPixel = 200;  // Width of the slicer in pixels
-            slicer.HeightPixel = 150; // Height of the slicer in pixels
+            slicer.TopPixel = 100;    // distance from the top edge of the worksheet (in pixels)
+            slicer.LeftPixel = 300;   // distance from the left edge of the worksheet (in pixels)
 
-            // Optional: set additional slicer properties
+            // Optionally set size and other visual properties
+            slicer.HeightPixel = 150;
+            slicer.WidthPixel = 200;
             slicer.Caption = "Category Filter";
-            slicer.StyleType = SlicerStyleType.SlicerStyleLight2;
 
             // Save the workbook
-            workbook.Save("SlicerPositionDemo.xlsx");
-            Console.WriteLine("Workbook saved successfully with slicer positioned at TopPixel=100, LeftPixel=400.");
+            string outputPath = "SlicerPositionDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'. Slicer positioned at Top={slicer.TopPixel}, Left={slicer.LeftPixel}.");
         }
         catch (Exception ex)
         {

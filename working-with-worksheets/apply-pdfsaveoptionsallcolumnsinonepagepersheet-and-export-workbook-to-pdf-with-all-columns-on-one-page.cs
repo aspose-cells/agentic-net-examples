@@ -1,25 +1,76 @@
-// Title: How to export an Excel workbook to PDF with all columns fitting on one page per sheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to PDF with all columns on one page per sheet | PdfSaveOptions AllColumnsInOnePagePerSheet usage example in .NET | Fit all worksheet columns onto a single PDF page using Aspose.Cells | C# code to save workbook as PDF with columns scaled to one page | Configure Aspose.Cells PDF export to fit columns per sheet
-// Tags: Aspose.Cells PdfSaveOptions column fit | C# Excel to PDF conversion with column scaling | AllColumnsInOnePagePerSheet configuration | single-page PDF export per worksheet | fit worksheet columns to PDF using Aspose.Cells
-
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// This example loads an Excel workbook, sets the PdfSaveOptions.AllColumnsInOnePagePerSheet flag to true, and saves the file as a PDF so that each worksheet's columns are compressed to fit on a single page.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Configure PDF save options to fit all columns on one page per sheet
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        static void Main(string[] args)
         {
-            AllColumnsInOnePagePerSheet = true
-        };
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "Sample.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "Sample_AllColumnsOnePage.pdf";
 
-        // Export the workbook to PDF using the configured options
-        workbook.Save("output.pdf", pdfOptions);
+            // Load or create a workbook
+            Workbook workbook;
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a sample workbook with enough columns to demonstrate the option
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Populate 30 columns and 20 rows with sample data
+                for (int row = 0; row < 20; row++)
+                {
+                    for (int col = 0; col < 30; col++)
+                    {
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Created a sample workbook in memory.");
+            }
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Ensure all columns of each sheet fit on a single PDF page
+                AllColumnsInOnePagePerSheet = true,
+
+                // Optional: keep rows on multiple pages (default) or force one page per sheet
+                // OnePagePerSheet = true,
+
+                // Keep the original page orientation and size (you can adjust if needed)
+                // PageSetup = workbook.Worksheets[0].PageSetup // not required, kept for reference
+            };
+
+            // Save the workbook as PDF
+            try
+            {
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF with all columns on one page per sheet:");
+                Console.WriteLine($"  Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during PDF export: {ex.Message}");
+            }
+        }
     }
 }

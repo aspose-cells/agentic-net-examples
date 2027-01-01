@@ -1,90 +1,156 @@
-// Title: How to locate and list INDIRECT formulas in an Excel workbook using Aspose.Cells for C# and evaluate their performance impact
-// Common Searches: C# code to scan an Excel file for cells that use the INDIRECT function with Aspose.Cells | detect volatile INDIRECT formulas in a .xlsx workbook using Aspose.Cells .NET | list cell addresses of INDIRECT formulas and assess calculation speed in C# | Aspose.Cells example for enumerating formulas containing INDIRECT and reporting performance concerns | programmatically identify performance‑heavy INDIRECT functions in Excel via Aspose.Cells
-// Tags: Aspose.Cells enumerate INDIRECT formulas | C# detect volatile Excel functions | scan .xlsx for INDIRECT using Aspose.Cells | performance impact of volatile functions in .NET Excel processing | list formula locations Aspose.Cells C#
-
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace IndirectFormulaScanner
 {
-    // The sample loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used cells, checks each formula for the INDIRECT function (case‑insensitive), records the sheet name, cell address, and formula, and prints a summary. It also notes that INDIRECT is a volatile function that can degrade calculation speed in large workbooks and includes optional code to trigger a full recalculation for demonstration.
     class Program
     {
-        /// <param name="args">Command‑line arguments.</param>
+        /// <summary>
+        /// Entry point. Expects a single argument: path to the Excel file to analyze.
+        /// If no argument is supplied, a demo workbook with INDIRECT formulas is created and analyzed.
+        /// </summary>
         static void Main(string[] args)
         {
-            if (args.Length != 1)
-            {
-                Console.WriteLine("Usage: IndirectFormulaScanner <excel-file-path>");
-                return;
-            }
-
-            string filePath = args[0];
-
-            // Load the workbook. If the file does not exist or is corrupted, an exception will be thrown.
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(filePath);
+                Workbook workbook;
+                string sourcePath;
+
+                if (args.Length > 0 && System.IO.File.Exists(args[0]))
+                {
+                    sourcePath = args[0];
+                    workbook = new Workbook(sourcePath);
+                    Console.WriteLine($"Loaded workbook: {sourcePath}");
+                }
+                else
+                {
+                    // Create a demo workbook with a few INDIRECT formulas
+                    sourcePath = "DemoIndirect.xlsx";
+                    workbook = CreateDemoWorkbook();
+                    workbook.Save(sourcePath, SaveFormat.Xlsx);
+                    Console.WriteLine($"No valid input file supplied. Created demo workbook: {sourcePath}");
+                }
+
+                // Scan for INDIRECT formulas
+                var indirectFormulas = FindIndirectFormulas(workbook);
+
+                // Report results
+                Console.WriteLine();
+                Console.WriteLine("=== INDIRECT Formula Scan Report ===");
+                Console.WriteLine($"Total worksheets scanned: {workbook.Worksheets.Count}");
+                Console.WriteLine($"Formulas containing INDIRECT: {indirectFormulas.Count}");
+                Console.WriteLine();
+
+                foreach (var entry in indirectFormulas)
+                {
+                    Console.WriteLine($"Worksheet: {entry.WorksheetName}");
+                    Console.WriteLine($"Cell: {entry.CellName}");
+                    Console.WriteLine($"Formula: {entry.Formula}");
+                    Console.WriteLine();
+                }
+
+                if (indirectFormulas.Count > 0)
+                {
+                    Console.WriteLine("NOTE:");
+                    Console.WriteLine("- INDIRECT is a volatile function. Every time the workbook recalculates,");
+                    Console.WriteLine("  all INDIRECT formulas are re‑evaluated regardless of whether their inputs changed.");
+                    Console.WriteLine("- Excessive use of INDIRECT can dramatically increase calculation time, especially");
+                    Console.WriteLine("  in large workbooks or when combined with other volatile functions (e.g., OFFSET, NOW).");
+                    Console.WriteLine("- Consider replacing INDIRECT with direct references or using structured tables");
+                    Console.WriteLine("  where possible to improve performance.");
+                }
+                else
+                {
+                    Console.WriteLine("No INDIRECT formulas were found. Your workbook is free from this particular performance risk.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook \"{filePath}\": {ex.Message}");
-                return;
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
+        }
 
-            // List to hold information about cells that contain INDIRECT formulas.
-            var indirectFormulas = new List<(string SheetName, string CellName, string Formula)>();
+        /// <summary>
+        /// Scans all worksheets in the given workbook and returns a list of cells whose formulas contain the word INDIRECT.
+        /// </summary>
+        private static List<IndirectFormulaInfo> FindIndirectFormulas(Workbook workbook)
+        {
+            var result = new List<IndirectFormulaInfo>();
 
-            // Iterate through each worksheet.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Access the Cells collection of the current worksheet.
                 Cells cells = sheet.Cells;
 
-                // Iterate over all used cells only (more efficient than scanning the whole grid).
-                foreach (Cell cell in cells)
-                {
-                    // Only interested in cells that actually contain a formula.
-                    if (cell.IsFormula)
-                    {
-                        string formula = cell.Formula;
+                // Use the maximum used row/column to limit iteration.
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                        // Check for the presence of the INDIRECT function (case‑insensitive).
+                // If the sheet is empty, MaxDataRow/Column are -1; skip.
+                if (maxRow < 0 || maxCol < 0)
+                    continue;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        if (cell == null)
+                            continue;
+
+                        string formula = cell.Formula;
                         if (!string.IsNullOrEmpty(formula) &&
                             formula.IndexOf("INDIRECT", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            indirectFormulas.Add((sheet.Name, cell.Name, formula));
+                            result.Add(new IndirectFormulaInfo
+                            {
+                                WorksheetName = sheet.Name,
+                                CellName = cell.Name,
+                                Formula = formula
+                            });
                         }
                     }
                 }
             }
 
-            // Output results.
-            Console.WriteLine($"Scanned workbook: {filePath}");
-            Console.WriteLine($"Total worksheets: {workbook.Worksheets.Count}");
-            Console.WriteLine($"Found {indirectFormulas.Count} formula(s) using INDIRECT.\n");
+            return result;
+        }
 
-            foreach (var entry in indirectFormulas)
-            {
-                Console.WriteLine($"Sheet: {entry.SheetName}");
-                Console.WriteLine($"Cell : {entry.CellName}");
-                Console.WriteLine($"Formula: {entry.Formula}");
-                Console.WriteLine("Impact : INDIRECT is a volatile function. Each occurrence forces a full recalculation of dependent cells whenever any cell changes, which can significantly degrade calculation performance in large workbooks.");
-                Console.WriteLine(new string('-', 80));
-            }
+        /// <summary>
+        /// Creates a small workbook containing a few INDIRECT formulas for demonstration purposes.
+        /// </summary>
+        private static Workbook CreateDemoWorkbook()
+        {
+            var wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Demo";
 
-            if (indirectFormulas.Count == 0)
-            {
-                Console.WriteLine("No INDIRECT formulas were detected. Your workbook is unlikely to suffer from INDIRECT‑related performance issues.");
-            }
+            // Simple data
+            ws.Cells["A1"].PutValue(10);
+            ws.Cells["A2"].PutValue(20);
+            ws.Cells["B1"].PutValue("A1");
+            ws.Cells["B2"].PutValue("A2");
 
-            // Optional: force a full calculation to demonstrate performance impact (comment out for large files).
-            // Console.WriteLine("\nRunning full workbook calculation to illustrate potential slowdown...");
-            // var calcOptions = new CalculationOptions { Recursive = true };
-            // workbook.CalculateFormula(calcOptions);
-            // Console.WriteLine("Calculation completed.");
+            // INDIRECT formulas
+            ws.Cells["C1"].Formula = "=INDIRECT(B1)"; // refers to A1
+            ws.Cells["C2"].Formula = "=INDIRECT(B2)"; // refers to A2
+            ws.Cells["D1"].Formula = "=SUM(INDIRECT(\"A1:A2\"))"; // volatile sum
+
+            // Non‑INDIRECT formula for contrast
+            ws.Cells["E1"].Formula = "=SUM(A1:A2)";
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Simple DTO to hold information about a cell containing an INDIRECT formula.
+        /// </summary>
+        private class IndirectFormulaInfo
+        {
+            public string WorksheetName { get; set; }
+            public string CellName { get; set; }
+            public string Formula { get; set; }
         }
     }
 }

@@ -1,7 +1,3 @@
-// Title: Reset all shape effects (shadow, glow, reflection) to default values in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# reset shadow, glow and reflection for every shape in a workbook | remove all shape formatting effects from Excel worksheets with Aspose.Cells .NET | reset shape line and fill transparency to defaults using Aspose.Cells API | clear 3D shadow property of shapes across multiple worksheets in C# | utility method to restore default visual effects of shapes in an Excel file with Aspose.Cells
-// Tags: Aspose.Cells reset shape effects | clear shape formatting Excel .NET | default shape visual effects | iterate workbook shape collections C# | remove 3d shadow Aspose.Cells shape
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,20 +5,25 @@ using Aspose.Cells.Drawing;
 
 namespace ResetShapeEffectsDemo
 {
-    // The example loads an Excel workbook, iterates through each worksheet's ShapeCollection, and for every shape resets shadow, glow, reflection, line and fill transparency to their default values, clears any 3‑D shadow flag, then saves the workbook to the specified output path.
     class Program
     {
         static void Main(string[] args)
         {
-            if (args.Length != 2)
+            // Validate arguments
+            if (args.Length < 1)
             {
-                Console.WriteLine("Usage: ResetShapeEffectsDemo <inputWorkbookPath> <outputWorkbookPath>");
+                Console.WriteLine("Usage: ResetShapeEffectsDemo <inputWorkbookPath> [outputWorkbookPath]");
                 return;
             }
 
             string inputPath = args[0];
-            string outputPath = args[1];
+            string outputPath = args.Length >= 2
+                ? args[1]
+                : Path.Combine(
+                    Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                    Path.GetFileNameWithoutExtension(inputPath) + "_ResetEffects.xlsx");
 
+            // Ensure the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
@@ -34,32 +35,37 @@ namespace ResetShapeEffectsDemo
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Reset shape effects in every worksheet
+                // Reset all shape effects in the workbook
                 ResetAllShapeEffects(workbook);
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved with reset shape effects to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
             }
         }
 
+        /// <summary>
+        /// Resets all visual effect properties (shadow, glow, reflection) of every shape
+        /// in every worksheet of the supplied workbook to their default values.
+        /// </summary>
         /// <param name="workbook">The workbook whose shapes will be processed.</param>
         private static void ResetAllShapeEffects(Workbook workbook)
         {
+            // Iterate through each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                ShapeCollection shapes = sheet.Shapes;
-                for (int i = 0; i < shapes.Count; i++)
+                // Iterate through each shape in the worksheet
+                foreach (Shape shape in sheet.Shapes)
                 {
-                    Shape shape = shapes[i];
                     try
                     {
-                        ResetShapeEffects(shape);
+                        ResetShadowEffect(shape);
+                        ResetGlowEffect(shape);
+                        ResetReflectionEffect(shape);
                     }
                     catch (Exception ex)
                     {
@@ -70,70 +76,53 @@ namespace ResetShapeEffectsDemo
         }
 
         /// <summary>
-        /// Resets the visual effect properties of a single shape to their default states.
+        /// Resets the ShadowEffect of a shape to default values.
         /// </summary>
-        /// <param name="shape">The shape to reset.</param>
-        private static void ResetShapeEffects(Shape shape)
+        /// <param name="shape">The shape whose shadow effect will be reset.</param>
+        private static void ResetShadowEffect(Shape shape)
         {
-            // Reset ShadowEffect
             ShadowEffect shadow = shape.ShadowEffect;
-            // Use the enum value that represents no preset shadow (if available)
-            shadow.PresetType = PresetShadowType.NoShadow;
-            shadow.Angle = 0;
-            shadow.Blur = 0;
-            shadow.Distance = 0;
-            shadow.Size = 0;
-            shadow.Transparency = 0;
+
+            // Default values based on Aspose.Cells documentation
+            shadow.Angle = 0;                         // 0 degrees
+            shadow.Blur = 0;                          // no blur
+            shadow.Distance = 0;                      // no offset
+            // PresetType does not have a 'None' value; leaving it unchanged preserves validity
+            shadow.Size = 0;                          // no size scaling
+            shadow.Transparency = 0;                  // fully opaque
+
+            // Reset color to default (transparent). Assign null if supported.
             shadow.Color = null;
-
-            // Reset Glow effect
-            GlowEffect glow = shape.Glow;
-            glow.Size = 0;
-            glow.Transparency = 0;
-            glow.Color = null;
-
-            // Reset Reflection effect
-            ReflectionEffect reflection = shape.Reflection;
-            // Use the enum value that represents no reflection (if available)
-            reflection.Type = ReflectionEffectType.None;
-            reflection.Transparency = 0;
-            reflection.Size = 0;
-            reflection.Blur = 0;
-            reflection.Distance = 0;
-
-            // Reset line format transparency (new API)
-            if (shape.Line != null)
-            {
-                shape.Line.Transparency = 0;
-            }
-
-            // Reset fill format transparency (new API)
-            if (shape.Fill != null)
-            {
-                shape.Fill.Transparency = 0;
-            }
-
-            // Clear any 3‑D shadow flags that may exist on specific shape types
-            try
-            {
-                dynamic dynShape = shape;
-                if (HasProperty(dynShape, "Shadow"))
-                {
-                    dynShape.Shadow = false;
-                }
-            }
-            catch
-            {
-                // Ignored – not all shapes expose a boolean Shadow property.
-            }
         }
 
         /// <summary>
-        /// Helper that checks at runtime whether an object has a given property.
+        /// Resets the Glow effect of a shape to default values.
         /// </summary>
-        private static bool HasProperty(object obj, string propertyName)
+        /// <param name="shape">The shape whose glow effect will be reset.</param>
+        private static void ResetGlowEffect(Shape shape)
         {
-            return obj.GetType().GetProperty(propertyName) != null;
+            GlowEffect glow = shape.Glow;
+
+            glow.Size = 0;            // no glow radius
+            glow.Transparency = 0;    // fully opaque
+            glow.Color = null;        // default (no color)
+        }
+
+        /// <summary>
+        /// Resets the Reflection effect of a shape to default values.
+        /// </summary>
+        /// <param name="shape">The shape whose reflection effect will be reset.</param>
+        private static void ResetReflectionEffect(Shape shape)
+        {
+            ReflectionEffect reflection = shape.Reflection;
+
+            // Use a valid enum value; HalfReflection4PtOffset is a common default placeholder
+            reflection.Type = ReflectionEffectType.HalfReflection4PtOffset;
+            reflection.Blur = 0;
+            reflection.Distance = 0;
+            reflection.Size = 0;
+            reflection.Transparency = 0;
+            // Angle and Color properties are not part of ReflectionEffect; omitted.
         }
     }
 }

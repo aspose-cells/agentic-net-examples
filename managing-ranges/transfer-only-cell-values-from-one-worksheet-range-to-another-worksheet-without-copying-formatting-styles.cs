@@ -1,69 +1,96 @@
-// Title: Copy only cell values from a source range to another worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: how to copy only the values of a range to another sheet using Aspose.Cells C# | Aspose.Cells CopyValue example for transferring data without formatting | C# code to copy range values to a new worksheet while preserving original formatting | create matching destination range and clear contents before copying values in Aspose.Cells | transfer A1:C5 values to a different worksheet using Aspose.Cells .NET API | copy cell values without styles between worksheets Aspose.Cells
-// Tags: CopyValue method range values Aspose.Cells | transfer range values without formatting .NET | create matching destination range Aspose.Cells | clear destination range contents Aspose.Cells | add worksheet for values‑only Aspose.Cells | copy cell values between worksheets C#
+// Title: Transfer only cell values from a source range to a destination range on another worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to copy only values from one worksheet range to another using Aspose.Cells C# | Aspose.Cells copy cell values without preserving formatting | C# example to move Excel range values between worksheets | using CopyValue method to transfer data between worksheets in Aspose.Cells | copy values only between worksheets with Aspose.Cells .NET
+// Tags: CopyValue method Aspose.Cells | range value transfer between worksheets C# | copy cell values without formatting Aspose.Cells | Aspose.Cells worksheet value copy | Excel range value migration .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a workbook, defines a source range (A1:C5) on the first worksheet, ensures a destination worksheet named "ValuesOnly" exists, creates a same‑size destination range starting at A1, clears any existing content, copies only the cell values (no formatting) using the CopyValue method, and saves the result as output.xlsx.
+// The sample loads source.xlsx, defines a source range (A1:C5) on the first worksheet, creates a matching destination range starting at E1 on the second worksheet, and calls srcRange.CopyValue(dstRange) to copy only the cell values—excluding formatting, formulas, and comments—before saving the result to result.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string sourcePath = "source.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths to the input and output Excel files.
+        // Adjust these paths as needed for your environment.
+        string inputPath = "source.xlsx";
+        string outputPath = "result.xlsx";
 
-        // Verify that the source file exists before proceeding
-        if (!File.Exists(sourcePath))
+        // Verify that the input file exists to avoid FileNotFoundException.
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Source file \"{sourcePath}\" not found.");
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
             return;
         }
 
+        // Load the workbook.
+        Workbook workbook;
         try
         {
-            // Load the source workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Get the first worksheet (source)
-            Worksheet srcSheet = workbook.Worksheets[0];
-
-            // Define the source range address
-            const string srcRangeAddress = "A1:C5";
-
-            // Create the source range object
-            AsposeRange srcRange = srcSheet.Cells.CreateRange(srcRangeAddress);
-
-            // Ensure the destination worksheet exists; create it if necessary
-            const string destSheetName = "ValuesOnly";
-            Worksheet destSheet = workbook.Worksheets[destSheetName] ??
-                                 workbook.Worksheets.Add(destSheetName);
-
-            // Create a destination range with the same size as the source range
-            int destFirstRow = 0;
-            int destFirstColumn = 0;
-            int rowCount = srcRange.RowCount;
-            int columnCount = srcRange.ColumnCount;
-            AsposeRange destRange = destSheet.Cells.CreateRange(destFirstRow, destFirstColumn, rowCount, columnCount);
-
-            // Optional: clear any existing content in the destination range
-            destRange.ClearContents();
-
-            // Copy only the cell values (no formatting) from source to destination
-            srcRange.CopyValue(destRange);
-
-            // Save the workbook with the transferred values
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Values transferred successfully from \"{srcRangeAddress}\" of sheet \"{srcSheet.Name}\" to sheet \"{destSheet.Name}\".");
-            Console.WriteLine($"Result saved to \"{outputPath}\".");
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred during processing:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+            return;
+        }
+
+        // Ensure there are at least two worksheets.
+        if (workbook.Worksheets.Count < 2)
+        {
+            workbook.Worksheets.Add();
+        }
+
+        // Get source and destination worksheets.
+        Worksheet srcSheet = workbook.Worksheets[0]; // first worksheet
+        Worksheet dstSheet = workbook.Worksheets[1]; // second worksheet
+
+        // Define the source range (e.g., A1:C5).
+        string srcAddress = "A1:C5";
+        Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange(srcAddress);
+
+        // Define the destination range starting at cell E1.
+        int dstStartRow = 0;      // zero‑based index (row 1)
+        int dstStartColumn = 4;   // zero‑based index (column E)
+        int dstEndRow = dstStartRow + srcRange.RowCount - 1;
+        int dstEndColumn = dstStartColumn + srcRange.ColumnCount - 1;
+        Aspose.Cells.Range dstRange = dstSheet.Cells.CreateRange(dstStartRow, dstStartColumn, dstEndRow, dstEndColumn);
+
+        // Transfer only the values (no formatting, formulas, comments, etc.).
+        try
+        {
+            srcRange.CopyValue(dstRange);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during value copy: {ex.Message}");
+            return;
+        }
+
+        // Ensure the output directory exists.
+        try
+        {
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+            return;
+        }
+
+        // Save the modified workbook.
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Values transferred successfully. Output saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

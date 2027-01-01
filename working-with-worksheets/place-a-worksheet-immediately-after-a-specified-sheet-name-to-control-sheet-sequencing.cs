@@ -1,74 +1,101 @@
-// Title: Insert a new worksheet immediately after a specific sheet name using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a worksheet after an existing sheet by name using Aspose.Cells C# | Aspose.Cells insert new worksheet after target tab in .NET workbook | C# place a new worksheet right after a specific worksheet name with Aspose.Cells | programmatically add blank sheet after "TargetSheet" using Aspose.Cells | Aspose.Cells .NET insert worksheet at a given index based on sheet name
-// Tags: Aspose.Cells insert worksheet after named sheet | C# add worksheet at specific index | set worksheet name after insertion Aspose.Cells | save modified workbook Aspose.Cells .NET | ensure output directory exists C# file IO
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook, locates the worksheet named "TargetSheet", inserts a new blank worksheet directly after it, assigns the name "InsertedSheet" to the new sheet, writes a message into cell A1, creates the output directory if needed, and saves the updated workbook to a new file.
-class Program
+namespace AsposeCellsWorksheetInsertDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Inserts a new worksheet immediately after a specified existing worksheet.
+        /// Usage:
+        ///   AsposeCellsWorksheetInsertDemo.exe <inputFilePath> <targetSheetName> <newSheetName> <outputFilePath>
+        /// If arguments are omitted, a new workbook is created in memory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                Workbook workbook;
+                string targetSheetName;
+                string newSheetName;
+                string outputPath;
+
+                if (args.Length >= 4)
+                {
+                    // Load existing workbook after verifying the file exists
+                    string inputPath = args[0];
+                    targetSheetName = args[1];
+                    newSheetName = args[2];
+                    outputPath = args[3];
+
+                    if (!File.Exists(inputPath))
+                    {
+                        Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                        return;
+                    }
+
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    // Create a fresh workbook with sample sheets for demonstration
+                    Console.WriteLine("Insufficient arguments supplied. Creating a new workbook with sample sheets.");
+                    workbook = new Workbook();
+                    WorksheetCollection sheets = workbook.Worksheets;
+
+                    // Add sample sheets
+                    sheets[0].Name = "Summary";
+                    sheets.Add("Data");
+                    sheets.Add("Report");
+
+                    targetSheetName = "Data";                     // default target
+                    newSheetName = "InsertedAfterData";           // default new sheet name
+                    outputPath = "InsertedWorkbook.xlsx";         // default output
+                }
+
+                WorksheetCollection worksheets = workbook.Worksheets;
+
+                // Verify the target sheet exists
+                Worksheet targetSheet = worksheets[targetSheetName];
+                if (targetSheet == null)
+                {
+                    Console.WriteLine($"Error: Worksheet \"{targetSheetName}\" not found in the workbook.");
+                    return;
+                }
+
+                // Determine the index of the target sheet
+                int targetIndex = worksheets.IndexOf(targetSheet);
+                if (targetIndex < 0)
+                {
+                    Console.WriteLine($"Error: Unable to determine index of worksheet \"{targetSheetName}\".");
+                    return;
+                }
+
+                // Insert the new worksheet immediately after the target sheet
+                int insertIndex = targetIndex + 1;
+                Console.WriteLine($"Inserting new worksheet \"{newSheetName}\" after \"{targetSheetName}\" at index {insertIndex}.");
+
+                // Insert a blank worksheet (type Worksheet) and then rename it
+                Worksheet insertedSheet = worksheets.Insert(insertIndex, SheetType.Worksheet);
+                insertedSheet.Name = newSheetName;
+
+                // Optional: verify insertion
+                Console.WriteLine($"Inserted worksheet name: {insertedSheet.Name}");
+                Console.WriteLine($"Total worksheets after insertion: {worksheets.Count}");
+
+                // Save the workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath);
+                Console.WriteLine("Operation completed successfully.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // The sheet after which the new worksheet should be placed
-            string targetSheetName = "TargetSheet";
-
-            // Retrieve the target worksheet by name
-            Worksheet targetSheet = workbook.Worksheets[targetSheetName];
-            if (targetSheet == null)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Sheet '{targetSheetName}' not found.");
-                return;
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Index of the target sheet
-            int targetIndex = targetSheet.Index;
-
-            // Name for the new worksheet to be inserted
-            string newSheetName = "InsertedSheet";
-
-            // Insert a new blank worksheet immediately after the target sheet
-            workbook.Worksheets.Insert(targetIndex + 1, SheetType.Worksheet);
-
-            // Retrieve the newly inserted worksheet and set its name
-            Worksheet newSheet = workbook.Worksheets[targetIndex + 1];
-            newSheet.Name = newSheetName;
-
-            // Optional: add some content to the newly inserted sheet
-            newSheet.Cells["A1"].PutValue($"This sheet was inserted after '{targetSheetName}'.");
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,71 +1,120 @@
-// Title: Rotate all chart axis tick labels to 90° across every worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# rotate chart axis tick labels 90 degrees for all worksheets | How to set chart tick label orientation to vertical in Excel using Aspose.Cells .NET | Programmatically change chart label rotation on each sheet with Aspose.Cells | Bulk update chart axis label angle to 90° in a workbook using Aspose.Cells | C# iterate worksheets and modify chart tick label rotation in Aspose.Cells
-// Tags: chart axis tick label rotation Aspose.Cells | iterate worksheets modify charts .NET | CategoryAxis TickLabelRotationAngle property Aspose.Cells | ValueAxis TickLabelRotationAngle Aspose.Cells | bulk chart formatting Excel Aspose.Cells
+// Title: Rotate Excel chart axis tick labels 90° for all worksheets using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set chart tick label direction to Rotate90 across all sheets | How to change Excel chart axis label orientation to vertical with Aspose.Cells | Iterate worksheets and apply Rotate90 to chart tick labels in .NET | Aspose.Cells rotate category and value axis tick labels 90 degrees programmatically | Bulk update chart label direction in an Excel workbook using Aspose.Cells C#
+// Tags: chart tick label rotation Aspose.Cells | axis label direction Rotate90 .NET | bulk update chart formatting Excel | category axis label orientation C# | value axis label orientation C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// Loads an Excel workbook, loops through every worksheet and each chart, and (when supported) sets the CategoryAxis and ValueAxis TickLabelRotationAngle to 90 degrees, then saves the updated file with error handling for missing files and chart issues.
-class Program
+namespace AsposeCellsChartTickLabelDirection
 {
-    static void Main()
+    // The example loads an existing workbook or creates a sample one, iterates through every worksheet and each chart, and sets both the Category (X) and Value (Y) axis tick label DirectionType to ChartTextDirectionType.Rotate90, then saves the modified file as an XLSX document.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1 && File.Exists(args[0]))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                inputPath = args[0];
+                outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", 
+                                          Path.GetFileNameWithoutExtension(inputPath) + "_TickLabelRotate90.xlsx");
+                Console.WriteLine($"Loading workbook from: {inputPath}");
+            }
+            else
+            {
+                // No valid input file supplied – create a sample workbook with a chart
+                inputPath = null;
+                outputPath = "Sample_TickLabelRotate90.xlsx";
+                Console.WriteLine("No valid input file provided. Creating a sample workbook.");
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            Workbook workbook;
 
-            // Iterate through all worksheets in the workbook
+            if (inputPath != null)
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a simple workbook with sample data and a chart
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleData";
+
+                // Populate sample data
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("Alpha");
+                ws.Cells["A3"].PutValue("Beta");
+                ws.Cells["A4"].PutValue("Gamma");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["B3"].PutValue(20);
+                ws.Cells["B4"].PutValue(30);
+
+                // Add a column chart
+                int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = ws.Charts[chartIdx];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Sample Chart";
+            }
+
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Iterate through all charts on the current worksheet
+                Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+                // Iterate through all charts in the worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
+                    Console.WriteLine($"  Modifying chart: {chart.Name ?? "(unnamed)"} (Type: {chart.Type})");
+
                     try
                     {
-                        // Set rotation for primary axes if the property is available
-                        if (chart.CategoryAxis != null)
+                        // Set tick label direction for Category (X) axis
+                        if (chart.CategoryAxis != null && chart.CategoryAxis.TickLabels != null)
                         {
-                            // Uncomment the line below if TickLabelRotationAngle is supported:
-                            // chart.CategoryAxis.TickLabelRotationAngle = 90;
+                            chart.CategoryAxis.TickLabels.DirectionType = ChartTextDirectionType.Rotate90;
+                            Console.WriteLine("    Category axis tick labels set to Rotate90.");
                         }
 
-                        if (chart.ValueAxis != null)
+                        // Set tick label direction for Value (Y) axis
+                        if (chart.ValueAxis != null && chart.ValueAxis.TickLabels != null)
                         {
-                            // Uncomment the line below if TickLabelRotationAngle is supported:
-                            // chart.ValueAxis.TickLabelRotationAngle = 90;
+                            chart.ValueAxis.TickLabels.DirectionType = ChartTextDirectionType.Rotate90;
+                            Console.WriteLine("    Value axis tick labels set to Rotate90.");
                         }
-
-                        // Note: Secondary axes properties may not be available in all versions.
-                        // The following blocks are omitted to maintain compatibility.
                     }
-                    catch (Exception exChart)
+                    catch (Exception ex)
                     {
-                        Console.WriteLine($"Error processing chart '{chart.Name}': {exChart.Message}");
+                        Console.WriteLine($"    Error while modifying chart '{chart.Name}': {ex.Message}");
                     }
                 }
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

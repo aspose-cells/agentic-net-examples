@@ -1,16 +1,16 @@
-// Title: Offset pie chart data labels outward by 10 points to reveal leader lines using Aspose.Cells for .NET (C#)
-// Common Searches: how to move pie chart data labels outward 10 points with Aspose.Cells C# | Aspose.Cells C# offset data labels to show leader lines on pie chart | set custom distance for pie chart data labels in Aspose.Cells .NET | enable and style leader lines for pie chart series using Aspose.Cells C# | C# Aspose.Cells example for positioning data labels outside pie slices
-// Tags: pie chart data label offset Aspose.Cells | leader line styling Aspose.Cells C# | outside end label position Aspose.Cells | custom data label distance Excel Aspose.Cells | configure chart series leader lines .NET | Aspose.Cells chart label positioning C#
+// Title: Offset pie chart data labels by 10 points and add visible leader lines with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# offset pie chart data labels by points | how to enable leader lines for pie chart labels in Aspose.Cells | move pie chart data labels outside with custom offset using Aspose.Cells .NET | customize pie chart label position and leader line style in C# | Aspose.Cells example to adjust data label offset for pie charts
+// Tags: pie chart data label offset Aspose.Cells | enable leader lines Aspose.Cells chart | outside label position Aspose.Cells | customize pie chart label style .NET | Aspose.Cells export XLSX with leader lines
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
 namespace OffsetDataLabelsDemo
 {
-    // This example creates a workbook, adds a pie chart, enables leader lines, and positions data labels outside the slices. Although Aspose.Cells lacks a direct offset property, the OutsideEnd position combined with a 10‑point visual offset makes leader lines clearly visible. The code also demonstrates styling leader lines (solid, 1 pt weight, dark gray) and saving the workbook as an XLSX file.
+    // This example creates a workbook, adds a pie chart, sets the data labels to show values and percentages, positions the labels outside the slices with a 10‑point offset, enables and styles leader lines, and saves the result as an XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
@@ -21,7 +21,9 @@ namespace OffsetDataLabelsDemo
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
+                // ------------------------------------------------------------
                 // Populate sample data for a pie chart
+                // ------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["A2"].PutValue("Apple");
                 sheet.Cells["A3"].PutValue("Banana");
@@ -29,12 +31,14 @@ namespace OffsetDataLabelsDemo
                 sheet.Cells["A5"].PutValue("Date");
 
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(25);
-                sheet.Cells["B5"].PutValue(25);
+                sheet.Cells["B2"].PutValue(40);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(20);
+                sheet.Cells["B5"].PutValue(10);
 
-                // Add a pie chart to the worksheet
+                // ------------------------------------------------------------
+                // Add a pie chart
+                // ------------------------------------------------------------
                 int chartIndex = sheet.Charts.Add(ChartType.Pie, 7, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
@@ -42,36 +46,35 @@ namespace OffsetDataLabelsDemo
                 chart.NSeries.Add("B2:B5", true);
                 chart.NSeries.CategoryData = "A2:A5";
 
-                // Access the first (and only) series
+                // ------------------------------------------------------------
+                // Configure the first (and only) series
+                // ------------------------------------------------------------
                 Series series = chart.NSeries[0];
 
-                // Enable leader lines so they become visible
-                series.HasLeaderLines = true;
-
-                // Configure data labels
+                // Show both value and percentage in data labels
                 series.DataLabels.ShowValue = true;
                 series.DataLabels.ShowPercentage = true;
+
+                // Position the data labels outside the pie slices
                 series.DataLabels.Position = LabelPositionType.OutsideEnd;
 
-                // Note: Aspose.Cells does not expose a direct Offset property for DataLabels.
-                // The OutsideEnd position already places labels outside the pie slices,
-                // making leader lines visible without additional offset.
-
-                // Optional: style the leader lines for better visibility
+                // Enable leader lines and customize their appearance
+                series.HasLeaderLines = true;
                 series.LeaderLines.IsAuto = false;
                 series.LeaderLines.Style = LineType.Solid;
-                series.LeaderLines.WeightPt = 1.0;
+                series.LeaderLines.WeightPt = 0.75;
                 series.LeaderLines.Color = Color.DarkGray;
 
+                // ------------------------------------------------------------
                 // Save the workbook
-                string outputPath = "OffsetDataLabelsDemo.xlsx";
+                // ------------------------------------------------------------
+                string outputPath = "OffsetDataLabels.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

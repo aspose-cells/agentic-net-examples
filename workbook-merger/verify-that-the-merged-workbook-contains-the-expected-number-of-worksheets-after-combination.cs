@@ -1,73 +1,72 @@
-// Title: Verify worksheet count after merging two Excel workbooks with Aspose.Cells in C#
-// Common Searches: C# code to check number of sheets after merging Excel workbooks with Aspose.Cells | How to assert expected worksheet count when using Workbook.Worksheets.AddCopy in Aspose.Cells | Validate merged Excel file sheet total using Aspose.Cells .NET library | Confirm sheet count after combining two .xlsx files with Aspose.Cells in C# | Unit test worksheet count after workbook merge using Aspose.Cells
-// Tags: Aspose.Cells merge worksheets verification | C# workbook AddCopy sheet count check | Excel workbook merge sheet total validation .NET | Aspose.Cells expected vs actual worksheet count | C# verify merged workbook sheet number
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a target and a source workbook, copies each worksheet from the source into the target using Workbook.Worksheets.AddCopy, then compares the actual worksheet count of the merged workbook to an expected value, outputs a success or error message, and saves the combined workbook.
-class Program
+namespace WorkbookMergeVerification
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string targetPath = "Book1.xlsx";
-            const string sourcePath = "Book2.xlsx";
-            const string outputPath = "MergedWorkbook.xlsx";
-
-            // Verify that input files exist to avoid FileNotFoundException
-            if (!File.Exists(targetPath))
+            try
             {
-                Console.WriteLine($"Error: Target workbook \"{targetPath}\" not found.");
-                return;
-            }
+                // -------------------------------------------------
+                // Step 1: Create the first workbook with 2 sheets
+                // -------------------------------------------------
+                Workbook wbFirst = new Workbook(); // contains one default sheet
+                wbFirst.Worksheets[0].Name = "First_Sheet_1";
+                wbFirst.Worksheets.Add("First_Sheet_2"); // now total 2 sheets
 
-            if (!File.Exists(sourcePath))
+                int firstCount = wbFirst.Worksheets.Count;
+                Console.WriteLine($"First workbook created with {firstCount} worksheets.");
+
+                // -------------------------------------------------
+                // Step 2: Create the second workbook with 3 sheets
+                // -------------------------------------------------
+                Workbook wbSecond = new Workbook(); // contains one default sheet
+                wbSecond.Worksheets[0].Name = "Second_Sheet_1";
+                wbSecond.Worksheets.Add("Second_Sheet_2");
+                wbSecond.Worksheets.Add("Second_Sheet_3"); // now total 3 sheets
+
+                int secondCount = wbSecond.Worksheets.Count;
+                Console.WriteLine($"Second workbook created with {secondCount} worksheets.");
+
+                // -------------------------------------------------
+                // Step 3: Combine the second workbook into the first
+                // -------------------------------------------------
+                // Expected total worksheets after combination
+                int expectedTotal = firstCount + secondCount;
+
+                // Combine method merges all worksheets from the source workbook
+                wbFirst.Combine(wbSecond);
+
+                // -------------------------------------------------
+                // Step 4: Verify the worksheet count after merge
+                // -------------------------------------------------
+                int actualTotal = wbFirst.Worksheets.Count;
+
+                Console.WriteLine($"Expected total worksheets after merge: {expectedTotal}");
+                Console.WriteLine($"Actual total worksheets after merge:   {actualTotal}");
+
+                if (actualTotal == expectedTotal)
+                {
+                    Console.WriteLine("Verification passed: The merged workbook contains the expected number of worksheets.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: Worksheet count mismatch.");
+                }
+
+                // Optional: Save the merged workbook for visual inspection
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MergedWorkbook.xlsx");
+                wbFirst.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error: Source workbook \"{sourcePath}\" not found.");
-                return;
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Load the target workbook (the workbook that will receive the sheets)
-            Workbook targetWorkbook = new Workbook(targetPath);
-
-            // Load the source workbook (the workbook whose sheets will be copied)
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Merge: copy each worksheet from the source workbook into the target workbook
-            foreach (Worksheet sourceSheet in sourceWorkbook.Worksheets)
-            {
-                // AddCopy expects the name of the source worksheet, not the Worksheet object itself
-                targetWorkbook.Worksheets.AddCopy(sourceSheet.Name);
-            }
-
-            // Define the expected number of worksheets after the merge.
-            // Adjust this value according to the known contents of the source workbooks.
-            int expectedWorksheetCount = targetWorkbook.Worksheets.Count; // or set a fixed value if known
-
-            // Get the actual number of worksheets in the merged workbook
-            int actualWorksheetCount = targetWorkbook.Worksheets.Count;
-
-            // Verify that the actual count matches the expected count
-            if (actualWorksheetCount == expectedWorksheetCount)
-            {
-                Console.WriteLine($"Success: The merged workbook contains the expected number of worksheets ({actualWorksheetCount}).");
-            }
-            else
-            {
-                Console.WriteLine($"Error: Expected {expectedWorksheetCount} worksheets, but found {actualWorksheetCount}.");
-            }
-
-            // Save the merged workbook
-            targetWorkbook.Save(outputPath);
-            Console.WriteLine($"Merged workbook saved as \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

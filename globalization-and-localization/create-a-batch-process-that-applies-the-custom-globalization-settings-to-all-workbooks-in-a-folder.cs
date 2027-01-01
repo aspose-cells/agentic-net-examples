@@ -1,66 +1,117 @@
-// Title: Batch apply a custom CultureInfo (e.g., French) to all Excel .xlsx workbooks in a folder using Aspose.Cells for .NET
-// Common Searches: C# code to set workbook CultureInfo for every .xlsx file in a directory with Aspose.Cells | batch processing Excel files to change locale to fr-FR using Aspose.Cells .NET | apply custom globalization settings to multiple workbooks programmatically Aspose.Cells | process all Excel workbooks in a folder and set Use1904DateSystem flag with Aspose.Cells | automate applying French culture to Excel files in a folder using Aspose.Cells
-// Tags: Aspose.Cells batch CultureInfo update | C# set workbook locale fr-FR | process multiple .xlsx files Aspose.Cells | overwrite Excel workbooks with custom globalization | automated workbook Settings.CultureInfo assignment
+// Title: How to batch apply a custom GlobalizationSettings class to all .xlsx workbooks in a folder using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells batch update globalization settings for multiple Excel files | apply custom GlobalizationSettings to every workbook in a directory with Aspose.Cells | automate localization of boolean and error strings in .xlsx files using Aspose.Cells | process all Excel files in a folder with custom globalization in Aspose.Cells .NET | script to set custom error value strings for a collection of workbooks using Aspose.Cells
+// Tags: globalization settings batch processing Aspose.Cells | custom boolean value localization C# | override Excel error messages Aspose.Cells | bulk .xlsx workbook modification .NET | folder-wide workbook globalization automation
 
 using System;
-using System.Globalization;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Settings;
 
-// The example scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, assigns a French (fr-FR) CultureInfo to the workbook's Settings, optionally prepares the 1904 date system flag, and saves the workbook back, overwriting the original files.
-class GlobalizationBatchProcessor
+namespace AsposeCellsBatchGlobalization
 {
-    static void Main()
+    // Custom globalization settings – you can override any members you need.
+    // This example overrides boolean and error value strings, but you can add more overrides.
+    // The C# program validates input arguments, enumerates every .xlsx file in a specified folder, loads each workbook with Aspose.Cells, assigns a CustomGlobalizationSettings instance that overrides boolean and error string representations, optionally recalculates formulas, and saves the updated workbook to an output folder (or in‑place), enabling batch localization of Excel content.
+    public class CustomGlobalizationSettings : GlobalizationSettings
     {
-        // Folder containing the workbooks to process
-        string folderPath = @"C:\Workbooks";
-
-        // Verify that the folder exists
-        if (!Directory.Exists(folderPath))
+        // Example: Localize boolean values.
+        public override string GetBooleanValueString(bool value)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
+            return value ? "TRUE (Localized)" : "FALSE (Localized)";
         }
 
-        // Define the custom globalization settings
-        CultureInfo customCulture = new CultureInfo("fr-FR");
-        bool use1904DateSystem = true; // retained for possible future use
-
-        // Get all Excel files in the folder (top‑level only)
-        string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-        foreach (string filePath in workbookFiles)
+        // Example: Localize Excel error strings.
+        public override string GetErrorValueString(string error)
         {
-            // Ensure the file still exists before processing
-            if (!File.Exists(filePath))
+            return error switch
             {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Apply custom globalization settings
-                workbook.Settings.CultureInfo = customCulture;
-
-                // NOTE: In recent Aspose.Cells versions the 1904 date system is set via
-                // WorkbookSettings.Use1904DateSystem property, which may not be available.
-                // If needed, uncomment the line below when the property exists.
-                // workbook.Settings.Use1904DateSystem = use1904DateSystem;
-
-                // Save the workbook (overwrites the original file)
-                workbook.Save(filePath, SaveFormat.Xlsx);
-                Console.WriteLine($"Processed: {filePath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-            }
+                "#NAME?" => "#NAME? (L)",
+                "#DIV/0!" => "#DIV/0! (L)",
+                "#REF!" => "#REF! (L)",
+                "#VALUE!" => "#VALUE! (L)",
+                "#N/A" => "#N/A (L)",
+                "#NUM!" => "#NUM! (L)",
+                "#NULL!" => "#NULL! (L)",
+                _ => base.GetErrorValueString(error)
+            };
         }
 
-        Console.WriteLine("Batch processing completed.");
+        // You can override additional methods such as GetTextOfAll, GetTextOfGrandTotal, etc.
+        // For brevity, only a couple of overrides are shown.
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Validate arguments.
+            if (args.Length < 1 || args.Length > 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsBatchGlobalization <inputFolder> [outputFolder]");
+                return;
+            }
+
+            string inputFolder = args[0];
+            string outputFolder = args.Length == 2 ? args[1] : inputFolder; // default to in‑place if not provided.
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
+                return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\". {ex.Message}");
+                    return;
+                }
+            }
+
+            // Process each workbook file in the input folder (including subfolders if desired).
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine("No .xlsx files found in the specified folder.");
+                return;
+            }
+
+            Console.WriteLine($"Found {workbookFiles.Length} workbook(s). Starting processing...");
+
+            foreach (string filePath in workbookFiles)
+            {
+                string fileName = Path.GetFileName(filePath);
+                string outputPath = Path.Combine(outputFolder, fileName);
+
+                try
+                {
+                    // Load the workbook.
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        // Apply the custom globalization settings.
+                        workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+
+                        // Optionally, you can force a calculation to ensure formulas respect the new settings.
+                        workbook.CalculateFormula();
+
+                        // Save the workbook (overwrites if input and output folders are the same).
+                        workbook.Save(outputPath, SaveFormat.Xlsx);
+                    }
+
+                    Console.WriteLine($"Successfully processed: {fileName}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process {fileName}: {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch processing completed.");
+        }
     }
 }

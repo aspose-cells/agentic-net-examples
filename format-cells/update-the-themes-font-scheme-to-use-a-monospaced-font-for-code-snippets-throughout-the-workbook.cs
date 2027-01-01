@@ -1,81 +1,88 @@
-// Title: Programmatically set a monospaced Consolas font for the workbook theme and all cells with Aspose.Cells for .NET
-// Common Searches: how to change the default font to Consolas in an Excel workbook using Aspose.Cells C# | Aspose.Cells C# set monospaced font for all worksheets and existing cells | update Excel theme font to Consolas programmatically with Aspose.Cells .NET | apply a monospaced font to every cell in an existing .xlsx file using Aspose.Cells | C# code to enforce Consolas font across an entire workbook with Aspose.Cells
-// Tags: Aspose.Cells default workbook font | monospaced font for Excel worksheets C# | set cell style font name Aspose.Cells | programmatic Excel theme font change .NET | apply Consolas font to all cells Aspose.Cells
+// Title: How to set a monospaced font (e.g., Consolas) for the entire workbook theme using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change workbook default font to Consolas for code snippets | set global monospaced font in an Excel file with Aspose.Cells .NET | apply a custom font scheme to all cells in a workbook using Aspose.Cells API | update Excel theme font to a monospaced type programmatically in C# | use Aspose.Cells to modify default style font across worksheets
+// Tags: Aspose.Cells default style monospaced font | C# workbook theme font update Aspose.Cells | global font style Excel Aspose.Cells | apply Consolas font to entire workbook | modify workbook default style Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, sets the workbook's DefaultStyle font to "Consolas", updates each worksheet's default style, and iterates through all populated cells to apply the same font before saving the file.
-class UpdateThemeFont
+namespace UpdateThemeFontScheme
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a new one), changes the workbook's default style to use a monospaced font such as Consolas, optionally demonstrates the change on a sample cell, and saves the updated file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            Workbook workbook = null;
+
+            // Load existing workbook or create a new one.
+            try
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Input file not found. Created a new workbook.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Define the monospaced font to be used for code snippets.
+            string monoFont = "Consolas";
 
-            // Set a monospaced font (e.g., Consolas) as the default font for the workbook
-            workbook.DefaultStyle.Font.Name = "Consolas";
-
-            // Apply the same font to each worksheet's default cell style
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Update the default style of the workbook to use the monospaced font.
+            try
             {
-                try
-                {
-                    // Update the worksheet's default style
-                    Style wsStyle = sheet.Cells.Style;
-                    wsStyle.Font.Name = "Consolas";
-                    sheet.Cells.Style = wsStyle;
-
-                    // Optionally, update all existing cells that already have a style
-                    Cells cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-                            Style cellStyle = cell.GetStyle();
-                            cellStyle.Font.Name = "Consolas";
-                            cell.SetStyle(cellStyle);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing worksheet '{sheet.Name}': {ex.Message}");
-                }
+                Style defaultStyle = workbook.DefaultStyle;
+                defaultStyle.Font.Name = monoFont;
+                // Apply the modified default style back to the workbook.
+                workbook.DefaultStyle = defaultStyle;
+                Console.WriteLine($"Default workbook font set to \"{monoFont}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating default style: {ex.Message}");
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // OPTIONAL: Demonstrate that the font change is applied by adding a sample cell.
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                Worksheet sheet = workbook.Worksheets[0];
+                Cell sampleCell = sheet.Cells["A1"];
+                sampleCell.PutValue("Code snippet example: Console.WriteLine(\"Hello World\");");
+
+                // Create a style that explicitly uses the monospaced font.
+                Style style = workbook.CreateStyle();
+                style.Font.Name = monoFont;
+                sampleCell.SetStyle(style);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error adding sample cell: {ex.Message}");
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display the message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the modified workbook.
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

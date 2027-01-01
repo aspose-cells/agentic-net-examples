@@ -1,58 +1,97 @@
-// Title: How to apply a predefined PivotTable style in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to set a built‑in PivotTable style with Aspose.Cells | Aspose.Cells .NET example for applying PivotTableStyleInfo to an existing workbook | Programmatically change Excel PivotTable visual formatting using Aspose.Cells | Apply a predefined style to the first PivotTable in a worksheet with Aspose.Cells C# | Update PivotTable appearance in an Excel file via Aspose.Cells library
-// Tags: Aspose.Cells apply PivotTableStyleInfo | C# set Excel PivotTable style | programmatic PivotTable formatting Aspose.Cells | update PivotTable visual appearance .NET | Excel workbook style modification using Aspose.Cells
+// Title: Apply a built‑in PivotTable style (e.g., PivotTableStyleMedium10) to a pivot table using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells apply built‑in PivotTable style to a pivot table | set PivotTableStyleMedium10 with Aspose.Cells .NET example | enable auto formatting for pivot tables in Aspose.Cells C# | Aspose.Cells .NET create pivot table and apply visual style | apply predefined Excel pivot table style using Aspose.Cells API
+// Tags: Aspose.Cells apply pivot table style | C# set PivotTableStyleMedium10 | Aspose.Cells enable pivot autoformat | programmatic Excel pivot table formatting .NET | Aspose.Cells pivot table visual style
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The example loads an existing Excel file, verifies its presence, accesses the first worksheet and its first PivotTable, notes that the PivotTableStyleInfo class (available in newer Aspose.Cells versions) can be used to apply a predefined style, and then saves the modified workbook to a new file.
-class Program
+namespace ApplyPivotTableStyleDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates it with sample sales data, adds a pivot table, assigns Region, Product, and Sales fields, refreshes and calculates the data, enables automatic formatting, applies the built‑in PivotTableStyleMedium10 style, and saves the file as PivotTableWithStyle.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook (or load an existing one if you have a file)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(); // creates an empty workbook
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used as the pivot table source
+                // -----------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Region");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[] regions = { "North", "South", "East", "West" };
+                string[] products = { "Laptop", "Phone", "Tablet" };
+                Random rnd = new Random();
+
+                int row = 1;
+                for (int i = 0; i < 20; i++)
+                {
+                    cells[row, 0].PutValue(regions[rnd.Next(regions.Length)]);
+                    cells[row, 1].PutValue(products[rnd.Next(products.Length)]);
+                    cells[row, 2].PutValue(rnd.Next(500, 5000)); // random sales amount
+                    row++;
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Add a pivot table based on the data range
+                // -----------------------------------------------------------------
+                // Define the source range (A1:C21) – adjust if you change the data size
+                string sourceRange = $"=Sheet1!A1:C{row}";
+                // Destination cell for the pivot table
+                string destinationCell = "E3";
+
+                // Add the pivot table to the worksheet
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destinationCell, "SalesPivot");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // -----------------------------------------------------------------
+                // 4. Configure the pivot table fields
+                // -----------------------------------------------------------------
+                // Row field: Region
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Region");
+                // Column field: Product
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Product");
+                // Data field: Sales (sum)
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Refresh and calculate the pivot data
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 5. Apply a predefined pivot table style for consistent visual formatting
+                // -----------------------------------------------------------------
+                // Enable automatic formatting (optional but often required for style to take effect)
+                pivotTable.IsAutoFormat = true;
+                // Choose one of the built‑in styles, e.g., PivotTableStyleMedium10
+                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "PivotTableWithStyle.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
+                // Report any errors – do not hide failures
+                Console.WriteLine("An error occurred while creating the pivot table with style:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Access the first pivot table
-            PivotTable pivot = sheet.PivotTables[0];
-
-            // NOTE:
-            // Applying a style to a pivot table uses the PivotTableStyleInfo class,
-            // which is available in newer versions of Aspose.Cells.
-            // If your version does not contain this class, update the package
-            // or omit the style assignment as shown below.
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

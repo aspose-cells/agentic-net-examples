@@ -1,45 +1,53 @@
-// Title: Select a worksheet by its name and obtain the Cells collection with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get cells from a worksheet named 'Data' | How to access a specific worksheet's cells using workbook.Worksheets indexer | C# code to select worksheet by name and write to cell A1 with Aspose.Cells | Retrieve Cells object from named worksheet in Aspose.Cells for .NET | Example of selecting a worksheet by name and saving workbook in Aspose.Cells
-// Tags: worksheet name selection Aspose.Cells | cells collection retrieval C# | write value to cell A1 Aspose.Cells | Aspose.Cells workbook save example | access named worksheet cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace Example
 {
-    // The sample creates a Workbook, adds a worksheet named "Data", selects that worksheet via workbook.Worksheets["Data"], obtains its Cells collection, writes "Hello Aspose.Cells" to cell A1, and saves the file as Output.xlsx.
-    class Program
+    public class WorksheetSelector
     {
-        static void Main(string[] args)
+        public void SelectWorksheetAndGetCells()
         {
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook(); // creates a new workbook
+                string filePath = "input.xlsx";
 
-                // Add a worksheet with a specific name if it does not already exist
-                int sheetIndex = workbook.Worksheets.Add();
-                Worksheet sheet = workbook.Worksheets[sheetIndex];
-                sheet.Name = "Data";
+                // Verify that the input file exists before loading
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
 
                 // Select the worksheet by its name
-                Worksheet selectedSheet = workbook.Worksheets["Data"];
+                Worksheet worksheet = workbook.Worksheets["MySheet"];
+                if (worksheet == null)
+                {
+                    Console.WriteLine("Worksheet 'MySheet' not found.");
+                    return;
+                }
 
-                // Obtain the Cells collection of the selected worksheet for further operations
-                Cells cells = selectedSheet.Cells;
+                // Obtain the Cells collection
+                Cells cells = worksheet.Cells;
 
-                // Example usage: write a value to cell A1
-                cells["A1"].PutValue("Hello Aspose.Cells");
-
-                // Optionally, save the workbook to verify the result
-                string outputPath = "Output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Example usage: read the value of cell A1
+                string a1Value = cells["A1"].StringValue;
+                Console.WriteLine($"A1 value: {a1Value}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
+        }
+
+        // Entry point for the application
+        public static void Main(string[] args)
+        {
+            WorksheetSelector selector = new WorksheetSelector();
+            selector.SelectWorksheetAndGetCells();
         }
     }
 }

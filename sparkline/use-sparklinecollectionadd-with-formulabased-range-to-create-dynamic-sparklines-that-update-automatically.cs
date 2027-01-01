@@ -1,82 +1,98 @@
-// Title: Add line sparklines with OFFSET formula ranges using SparklineCollection.Add in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add sparkline with OFFSET formula for each row | create dynamic sparklines that update when source data changes in .NET | use SparklineCollection.Add to set formula‑based data range in Excel workbook | programmatically generate line sparklines with formula ranges using Aspose.Cells | refresh sparkline data after modifying worksheet cells in C#
-// Tags: SparklineCollection.Add with OFFSET formula | dynamic line sparklines Aspose.Cells | formula‑based sparkline data range .NET | auto‑updating sparklines Excel C# | SparklineGroup programmatic source range
+// Title: Create a dynamic line sparkline in Aspose.Cells for .NET using a formula‑based named range
+// Common Searches: how to create a sparkline that expands with an OFFSET named range in Aspose.Cells C# | Aspose.Cells C# add line sparkline with formula‑driven data source | dynamic sparkline that updates automatically when cell range changes in .NET | using SparklineGroup.Add with a named range to generate live sparklines in Excel via Aspose | C# example of recalculating formulas to refresh sparkline after adding rows
+// Tags: add line sparkline with formula range Aspose.Cells | dynamic sparkline using OFFSET named range | sparkline group data source named range C# | auto‑updating sparkline after row insertion Aspose | customize sparkline high low point colors Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
 
-namespace DynamicSparklineDemo
+namespace SparklineDynamicDemo
 {
-    // The example creates a new workbook, fills a 5 × 4 data table, adds a line sparkline group in column E, and inserts a sparkline for each row using an OFFSET formula so the source range updates automatically. After changing the values of the second row, it recalculates formulas to refresh the sparklines, prints each sparkline's data range, and saves the workbook as DynamicSparkline.xlsx.
+    // The sample creates a workbook, defines a named range "DataRange" using an OFFSET formula that reads its height from cell E1, adds a line sparkline group at cell F1 referencing that named range, customizes high/low point colors, saves the file, then adds a new data row, updates E1, recalculates formulas, and saves a second file showing the sparkline automatically expanding to include the new row.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "DataSheet";
+                Cells cells = sheet.Cells;
 
-                // 2. Populate sample data (5 rows, 4 columns)
+                // Populate initial data (5 rows, 4 columns)
                 for (int row = 0; row < 5; row++)
                 {
                     for (int col = 0; col < 4; col++)
                     {
-                        sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+                        cells[row, col].PutValue((row + 1) * (col + 1));
                     }
                 }
 
-                // 3. Define the location area where sparklines will be placed (E1:E5)
-                CellArea locationArea = CellArea.CreateCellArea("E1", "E5");
+                // Cell E1 will hold the number of rows to include in the dynamic range
+                cells["E1"].PutValue(5);
 
-                // 4. Add a SparklineGroup (initial range will be overridden per sparkline)
-                int groupIdx = sheet.SparklineGroups.Add(
-                    SparklineType.Line,
-                    "A1:D1",          // dummy initial range
-                    false,            // plot empty cells as gaps
-                    locationArea);    // where sparklines appear
+                // Define a named range "DataRange" that expands based on the value in E1
+                // OFFSET(start, rows, cols, height, width)
+                // Start at A1, height = value in E1, width = 4 columns (A:D)
+                string formula = "=OFFSET(Sheet1!$A$1,0,0,$E$1,4)";
 
-                SparklineGroup sparklineGroup = sheet.SparklineGroups[groupIdx];
-                SparklineCollection sparklineCollection = sparklineGroup.Sparklines;
+                // Add the name and set its reference formula
+                int nameIndex = workbook.Worksheets.Names.Add("DataRange");
+                Name dataRangeName = workbook.Worksheets.Names[nameIndex];
+                dataRangeName.RefersTo = formula;
 
-                // 5. Add a sparkline for each data row using an OFFSET formula
-                for (int i = 0; i < 5; i++)
+                // Define the location where the sparkline will be placed (cell F1)
+                CellArea sparklineLocation = new CellArea
                 {
-                    // OFFSET(DataSheet!$A$1, rowOffset, 0, 1, 4)
-                    string formulaRange = $"=OFFSET(DataSheet!$A$1,{i},0,1,4)";
-                    sparklineCollection.Add(formulaRange, i, 4); // column 4 = E
+                    StartRow = 0,
+                    EndRow = 0,
+                    StartColumn = 5,
+                    EndColumn = 5
+                };
+
+                // Add a sparkline group of type Line, using the named range as the data source
+                int groupIndex = sheet.SparklineGroups.Add(SparklineType.Line, "DataRange", false, sparklineLocation);
+                SparklineGroup sparklineGroup = sheet.SparklineGroups[groupIndex];
+
+                // Add a sparkline to the group at F1 referencing the named range
+                sparklineGroup.Sparklines.Add("DataRange", 0, 5);
+
+                // Optional: customize appearance
+                sparklineGroup.ShowHighPoint = true;
+                sparklineGroup.ShowLowPoint = true;
+                sparklineGroup.HighPointColor.Color = Color.Green;
+                sparklineGroup.LowPointColor.Color = Color.Red;
+                sparklineGroup.SeriesColor.Color = Color.Blue;
+                sparklineGroup.LineWeight = 1.0;
+
+                // Save the initial workbook
+                string initialFile = "DynamicSparkline.xlsx";
+                workbook.Save(initialFile);
+                Console.WriteLine($"Initial workbook saved as '{initialFile}'. Sparkline reflects rows 1-5.");
+
+                // ------------------------------
+                // Update data to demonstrate dynamic behavior
+                // Add a new row of data (row 6) and increase the row count in E1
+                for (int col = 0; col < 4; col++)
+                {
+                    cells[5, col].PutValue(6 * (col + 1)); // Row index 5 = 6th row
                 }
+                cells["E1"].PutValue(6); // Expand the named range to include the new row
 
-                // 6. Modify source data for row 2 (zero‑based index 1)
-                Console.WriteLine("Modifying source data for row 2 (zero‑based index 1)...");
-                sheet.Cells[1, 0].PutValue(100); // A2
-                sheet.Cells[1, 1].PutValue(200); // B2
-                sheet.Cells[1, 2].PutValue(300); // C2
-                sheet.Cells[1, 3].PutValue(400); // D2
-
-                // Recalculate formulas so that OFFSET ranges are refreshed
+                // Recalculate formulas (required for the OFFSET named range to refresh)
                 workbook.CalculateFormula();
 
-                // 7. Output each sparkline's data range to verify formulas
-                Console.WriteLine("Sparkline data ranges after modification:");
-                for (int i = 0; i < sparklineCollection.Count; i++)
-                {
-                    Sparkline sp = sparklineCollection[i];
-                    Console.WriteLine($"Row {i + 1} (Cell {sp.Row + 1},{sp.Column + 1}): {sp.DataRange}");
-                }
-
-                // 8. Save the workbook
-                string outFile = "DynamicSparkline.xlsx";
-                workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outFile}'. Open it in Excel to see dynamic sparklines.");
+                // Save the updated workbook
+                string updatedFile = "DynamicSparklineUpdated.xlsx";
+                workbook.Save(updatedFile);
+                Console.WriteLine($"Updated workbook saved as '{updatedFile}'. Sparkline now reflects rows 1-6.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

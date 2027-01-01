@@ -1,107 +1,120 @@
-// Title: Compare a rendered worksheet PNG to a baseline image pixel‑by‑pixel using Aspose.Cells in C#
-// Common Searches: c# compare generated worksheet png with reference image using Aspose.Cells | how to validate Aspose.Cells SheetRender PNG output against baseline file | byte level comparison of Excel worksheet image in .NET | detect differences between two worksheet PNG files rendered by Aspose.Cells | automated image regression test for Excel sheet rendering in C#
-// Tags: Aspose.Cells worksheet PNG rendering validation | pixel‑level image comparison .NET | SheetRender PNG output verification | byte‑array file equality Aspose.Cells | Excel image regression testing C#
+// Title: Perform pixel‑by‑pixel comparison of a worksheet rendered to PNG with a baseline image using Aspose.Cells in C#
+// Common Searches: C# compare rendered Excel worksheet PNG to reference image using Aspose.Cells | How to validate Aspose.Cells SheetRender PNG output against a baseline file | Detect pixel differences between two PNG files generated from Excel in .NET | Aspose.Cells generate worksheet image and perform byte‑level comparison in C# | Automated image diff for Excel sheet PNG using Aspose.Cells and C#
+// Tags: Aspose.Cells SheetRender PNG comparison | pixel‑level image diff Aspose.Cells | validate generated worksheet PNG against baseline | C# byte array comparison of PNG files | high‑resolution Excel to PNG rendering verification
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, populates sample cells, renders the first worksheet to a PNG using SheetRender, then loads a baseline PNG and performs a byte‑by‑byte comparison to report size mismatches or the first differing byte, indicating whether the images are identical.
-class WorksheetImageComparer
+namespace WorksheetImageComparison
 {
-    static void Main()
+    // The example loads an Excel workbook, renders the first worksheet to a 300 dpi PNG with Aspose.Cells SheetRender, reads the generated PNG and a baseline PNG as byte arrays, compares their sizes and each byte to count differences, and optionally saves a diff copy when mismatches are found.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths for generated image and baseline reference image
-            string generatedImagePath = "generated.png";
-            string baselineImagePath = "baseline.png";
-
-            // -------------------------------------------------
-            // 1. Create a workbook and populate some data
-            // -------------------------------------------------
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "Sample";
-
-            // Fill some sample data
-            ws.Cells["A1"].PutValue("Header");
-            ws.Cells["A2"].PutValue(123);
-            ws.Cells["B2"].PutValue(456);
-            ws.Cells["C2"].PutValue(789);
-            ws.Cells["A3"].PutValue(DateTime.Now);
-            ws.Cells["B3"].PutValue(true);
-
-            // -------------------------------------------------
-            // 2. Render the worksheet to a PNG image
-            // -------------------------------------------------
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                // ImageFormat defaults to PNG, so no need to set it explicitly
-                OnePagePerSheet = true,
-                Transparent = false,
-                HorizontalResolution = 96,
-                VerticalResolution = 96
-            };
-
-            // Render the first worksheet (index 0)
-            SheetRender sr = new SheetRender(ws, imgOptions);
-            sr.ToImage(0, generatedImagePath); // Save as PNG
-
-            // -------------------------------------------------
-            // 3. Verify baseline image exists before comparison
-            // -------------------------------------------------
-            if (!File.Exists(baselineImagePath))
-            {
-                Console.WriteLine($"Baseline image not found at '{baselineImagePath}'. Comparison skipped.");
-                return;
-            }
-
-            // -------------------------------------------------
-            // 4. Load both images for byte‑by‑byte comparison
-            // -------------------------------------------------
-            bool imagesAreEqual = CompareFilesByteByByte(generatedImagePath, baselineImagePath, out string diffInfo);
-            Console.WriteLine(imagesAreEqual
-                ? "Images are identical."
-                : $"Images differ: {diffInfo}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    private static bool CompareFilesByteByByte(string filePath1, string filePath2, out string diffInfo)
-    {
-        diffInfo = string.Empty;
-
-        try
-        {
-            byte[] bytes1 = File.ReadAllBytes(filePath1);
-            byte[] bytes2 = File.ReadAllBytes(filePath2);
-
-            if (bytes1.Length != bytes2.Length)
-            {
-                diffInfo = $"File size mismatch. Generated: {bytes1.Length} bytes, Baseline: {bytes2.Length} bytes.";
-                return false;
-            }
-
-            for (int i = 0; i < bytes1.Length; i++)
-            {
-                if (bytes1[i] != bytes2[i])
+                // Validate arguments
+                if (args.Length < 2)
                 {
-                    diffInfo = $"Byte difference at position {i}. Generated=0x{bytes1[i]:X2}, Baseline=0x{bytes2[i]:X2}.";
-                    return false;
+                    Console.WriteLine("Usage: WorksheetImageComparison <excelFile> <baselinePng> [generatedPng] [diffPng]");
+                    return;
                 }
-            }
 
-            return true;
-        }
-        catch (Exception ex)
-        {
-            diffInfo = $"Comparison failed: {ex.Message}";
-            return false;
+                string excelPath = args[0];
+                string baselinePath = args[1];
+                string generatedPath = args.Length > 2 ? args[2] : "generated.png";
+                string diffPath = args.Length > 3 ? args[3] : "diff.png";
+
+                // Validate input files
+                if (!File.Exists(excelPath))
+                {
+                    Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                    return;
+                }
+
+                if (!File.Exists(baselinePath))
+                {
+                    Console.WriteLine($"Error: Baseline image not found at '{baselinePath}'.");
+                    return;
+                }
+
+                // Load workbook and render first worksheet to PNG
+                Workbook workbook = new Workbook(excelPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                SheetRender render = new SheetRender(sheet, options);
+                render.ToImage(0, generatedPath);
+                Console.WriteLine($"Generated image saved to '{generatedPath}'.");
+
+                // Compare the generated image with the baseline image byte‑by‑byte
+                byte[] generatedBytes;
+                byte[] baselineBytes;
+
+                try
+                {
+                    generatedBytes = File.ReadAllBytes(generatedPath);
+                    baselineBytes = File.ReadAllBytes(baselinePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error reading image files: {ex.Message}");
+                    return;
+                }
+
+                if (generatedBytes.Length != baselineBytes.Length)
+                {
+                    Console.WriteLine("Image files differ in size.");
+                    Console.WriteLine($"Generated size: {generatedBytes.Length} bytes");
+                    Console.WriteLine($"Baseline size : {baselineBytes.Length} bytes");
+                    return;
+                }
+
+                int diffCount = 0;
+                for (int i = 0; i < generatedBytes.Length; i++)
+                {
+                    if (generatedBytes[i] != baselineBytes[i])
+                        diffCount++;
+                }
+
+                if (diffCount > 0)
+                {
+                    Console.WriteLine($"Differences found: {diffCount} byte(s) differ between images.");
+                    // Optionally copy the generated image as a diff placeholder
+                    try
+                    {
+                        File.Copy(generatedPath, diffPath, true);
+                        Console.WriteLine($"Diff image (copy of generated) saved to '{diffPath}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save diff image: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No differences detected. Images are identical.");
+                }
+
+                // Clean up Aspose objects
+                render.Dispose();
+                workbook.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

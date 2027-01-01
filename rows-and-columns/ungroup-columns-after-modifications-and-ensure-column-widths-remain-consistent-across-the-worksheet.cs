@@ -1,72 +1,133 @@
-// Title: How to ungroup columns and preserve original column widths in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# ungroup columns without changing column width | retain column widths after ungrouping columns in Excel with Aspose.Cells | save original column widths before ungrouping columns using Aspose.Cells .NET | C# code to ungroup previously grouped columns and keep column sizes in Aspose.Cells | Aspose.Cells set column width after ungrouping columns in workbook
-// Tags: ungroup columns Aspose.Cells .NET | preserve column width Aspose.Cells | column width restoration after ungrouping | Excel workbook column width consistency Aspose.Cells | grouped columns hide ungroup Aspose.Cells
+// Title: How to ungroup columns while preserving original column widths using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# ungroup columns keep original column width | restore column widths after grouping columns in Excel with Aspose.Cells | C# set column width before grouping and retain after ungrouping using Aspose.Cells | Aspose.Cells .NET example for grouping columns then ungrouping without losing width | maintain column width consistency after ungrouping columns in Aspose.Cells workbook
+// Tags: ungroup columns Aspose.Cells .NET | preserve column width Aspose.Cells | column width management Excel Aspose.Cells | group columns restore width C# | Aspose.Cells column width consistency
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, groups columns B‑D, modifies data inside the group, records the widths of all used columns, then ungroups the columns and reapplies the saved widths so the worksheet layout stays unchanged before saving the file.
-class Program
+namespace AsposeCellsUngroupColumnsDemo
 {
-    static void Main()
+    // The sample creates a workbook, assigns distinct widths to columns A‑C, groups them, modifies a column width while grouped, then ungroups the columns and restores the original widths before saving the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            const string outputPath = "UngroupColumnsDemo.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["C1"].PutValue("Header3");
-            sheet.Cells["D1"].PutValue("Header4");
-
-            // Group columns B to D (indexes 1 to 3) and hide them
-            sheet.Cells.GroupColumns(1, 3, true);
-
-            // Modify data within the grouped columns
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["C2"].PutValue(20);
-            sheet.Cells["D2"].PutValue(30);
-
-            // Store current column widths for all used columns
-            int maxColumn = sheet.Cells.MaxColumn + 1;
-            double[] originalWidths = new double[maxColumn];
-            for (int i = 0; i < maxColumn; i++)
+            try
             {
-                originalWidths[i] = sheet.Cells.GetColumnWidth(i);
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();                     // Creates a new empty workbook (default format: Xlsx)
+                Worksheet worksheet = workbook.Worksheets[0];          // Access the default worksheet
+
+                // ------------------------------------------------------------
+                // 2. Populate some sample data (optional, just for visual reference)
+                // ------------------------------------------------------------
+                for (int row = 0; row < 10; row++)
+                {
+                    worksheet.Cells[row, 0].PutValue($"Item {row + 1}");
+                    worksheet.Cells[row, 1].PutValue((row + 1) * 10);
+                    worksheet.Cells[row, 2].PutValue((row + 1) * 100);
+                }
+
+                // ------------------------------------------------------------
+                // 3. Set initial column widths for columns A, B, C (indexes 0‑2)
+                // ------------------------------------------------------------
+                double[] originalWidths = new double[3];
+                for (int col = 0; col < 3; col++)
+                {
+                    // Example: set each column to a distinct width
+                    double width = 15 + col * 5;               // 15, 20, 25 points
+                    worksheet.Cells.SetColumnWidth(col, width);
+                    originalWidths[col] = width;               // Store for later verification
+                }
+
+                Console.WriteLine("Initial column widths set:");
+                PrintColumnWidths(worksheet, 0, 2);
+
+                // ------------------------------------------------------------
+                // 4. Group columns A‑C (indexes 0‑2)
+                // ------------------------------------------------------------
+                // The third parameter (true/false) indicates whether the group is collapsed.
+                worksheet.Cells.GroupColumns(0, 2, false);
+                Console.WriteLine("Columns A‑C grouped.");
+
+                // ------------------------------------------------------------
+                // 5. Modify a column width while the group exists
+                //    (e.g., make column B wider)
+                // ------------------------------------------------------------
+                worksheet.Cells.SetColumnWidth(1, 40); // Column B becomes 40 points
+                Console.WriteLine("Column B width changed to 40 while grouped.");
+                PrintColumnWidths(worksheet, 0, 2);
+
+                // ------------------------------------------------------------
+                // 6. Ungroup the columns
+                // ------------------------------------------------------------
+                worksheet.Cells.UngroupColumns(0, 2);
+                Console.WriteLine("Columns A‑C ungrouped.");
+
+                // ------------------------------------------------------------
+                // 7. Ensure column widths are consistent after ungrouping
+                //    Here we restore the original widths captured before grouping.
+                // ------------------------------------------------------------
+                for (int col = 0; col < 3; col++)
+                {
+                    worksheet.Cells.SetColumnWidth(col, originalWidths[col]);
+                }
+
+                Console.WriteLine("Column widths restored to original values after ungrouping:");
+                PrintColumnWidths(worksheet, 0, 2);
+
+                // ------------------------------------------------------------
+                // 8. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Ungroup the previously grouped columns
-            sheet.Cells.UngroupColumns(1, 3);
-
-            // Reapply the original column widths to keep them consistent
-            for (int i = 0; i < maxColumn; i++)
+            catch (Exception ex)
             {
-                sheet.Cells.SetColumnWidth(i, originalWidths[i]);
+                // Any unexpected exception will be reported to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Define output file path
-            string outputPath = "Output.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
-        catch (Exception ex)
+
+        /// <param name="worksheet">Worksheet containing the columns.</param>
+        /// <param name="firstColIndex">Zero‑based index of the first column.</param>
+        /// <param name="lastColIndex">Zero‑based index of the last column.</param>
+        private static void PrintColumnWidths(Worksheet worksheet, int firstColIndex, int lastColIndex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            for (int col = firstColIndex; col <= lastColIndex; col++)
+            {
+                double width = worksheet.Cells.GetColumnWidth(col);
+                // Column letters for readability (A = 0, B = 1, etc.)
+                string colLetter = ConvertColumnIndexToLetter(col);
+                Console.WriteLine($"  Column {colLetter}: {width} points");
+            }
+        }
+
+        /// <summary>
+        /// Converts a zero‑based column index to its Excel column letter representation.
+        /// Supports indexes up to 16383 (column XFD).
+        /// </summary>
+        private static string ConvertColumnIndexToLetter(int index)
+        {
+            const int letters = 26;
+            string result = string.Empty;
+            int current = index;
+
+            while (current >= 0)
+            {
+                int remainder = current % letters;
+                result = (char)('A' + remainder) + result;
+                current = (current / letters) - 1;
+            }
+
+            return result;
         }
     }
 }

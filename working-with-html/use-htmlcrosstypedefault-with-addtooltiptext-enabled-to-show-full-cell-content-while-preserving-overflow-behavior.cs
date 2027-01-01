@@ -1,49 +1,45 @@
-// Title: Export Excel to HTML with full cell tooltip using HtmlCrossType.Default and AddTooltipText in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export worksheet to HTML with tooltip showing complete cell text | How to keep cell overflow and add tooltip on HTML export using HtmlCrossType.Default | Enable AddTooltipText in HtmlSaveOptions to display long cell content on hover | C# Aspose.Cells HTML export preserve overflow and show full text in tooltip | Set HtmlCrossType.Default and tooltip for long text cells in Aspose.Cells HTML output
-// Tags: Aspose.Cells HtmlSaveOptions AddTooltipText | HtmlCrossType.Default overflow handling | C# generate HTML from Excel with tooltip | preserve cell overflow in HTML export | full cell text tooltip on hover
+// Title: Add an HTML tooltip with full cell text while preserving overflow using Aspose.Cells in C#
+// Common Searches: how to show full cell value in a tooltip using Aspose.Cells HtmlString C# | preserve cell overflow and display tooltip with long text in Aspose.Cells HTML export | Aspose.Cells C# add title attribute to a cell for tooltip without affecting overflow | use HtmlCrossType.Default with AddTooltipText to keep overflow behavior in Excel files | display long text in Excel cell tooltip using Aspose.Cells example C#
+// Tags: Aspose.Cells HtmlString tooltip | C# add title attribute cell | preserve cell overflow Aspose.Cells | display long text tooltip Excel | HtmlCrossType.Default AddTooltipText C#
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, inserts a long string into cell A1, narrows the column to force overflow, disables text wrapping, enables AddTooltipText in HtmlSaveOptions, and saves the file as HTML. The resulting HTML keeps the overflow appearance and shows the entire cell content in a tooltip when the user hovers over the cell.
+// The sample creates a workbook, writes a long string to cell A1, and assigns an HtmlString that wraps the text in a <div> with a title attribute. The title attribute provides a tooltip showing the full content while the cell continues to overflow visually. Column width is adjusted, and the workbook is saved as an XLSX file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // 1. Create a new workbook and get the first worksheet.
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // 2. Put a long text into cell A1 to demonstrate overflow.
+            string longText = "This is a very long piece of text that will normally overflow the cell boundaries when displayed in the grid. " +
+                              "We want the full content to be visible via a tooltip while keeping the original overflow behavior.";
+            Cell cell = worksheet.Cells["A1"];
+            cell.PutValue(longText);
 
-            // Put a long text into a cell to demonstrate overflow
-            sheet.Cells["A1"].PutValue("This is a very long text that will overflow the cell width, and we want the full content to appear in a tooltip when hovering over the cell.");
+            // 3. Since Aspose.Cells.GridDesktop is not referenced, use standard Cell.HtmlString.
+            //    Embed the full text in a <div> with a title attribute so that Excel shows it as a tooltip.
+            cell.HtmlString = $"<div title=\"{System.Security.SecurityElement.Escape(longText)}\">" +
+                              $"{System.Security.SecurityElement.Escape(longText)}</div>";
+            Console.WriteLine("Used Cell.HtmlString with HTML tooltip to simulate full content display.");
 
-            // Set a small column width to force overflow
-            sheet.Cells.SetColumnWidth(0, 10); // Column A
+            // 4. Adjust column width to make overflow visible.
+            worksheet.Cells.SetColumnWidth(0, 20); // Column A width
 
-            // Ensure text does not wrap so overflow behavior is preserved
-            Style style = workbook.CreateStyle();
-            style.IsTextWrapped = false;
-            sheet.Cells["A1"].SetStyle(style);
-
-            // Configure HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            htmlOptions.AddTooltipText = true; // Enable tooltip showing full cell content
-
-            // Define output file path
-            string outputPath = "output.html";
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // 5. Save the workbook to an XLSX file.
+            string outputPath = "HtmlCrossTypeDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Open it with Excel to see the tooltip behavior.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

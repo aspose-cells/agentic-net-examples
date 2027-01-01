@@ -1,66 +1,95 @@
-// Title: Fill a 10×10 date‑mapped matrix in an Excel worksheet using Aspose.Cells Range.PutValue in C#
-// Common Searches: C# Aspose.Cells how to write a 2D array to Excel starting at cell B2 | populate Excel worksheet with date headers for rows and columns using Aspose.Cells Range | create a date‑based matrix and fill numeric values with Aspose.Cells in .NET | Aspose.Cells Range.PutValue example for writing a matrix with date row and column labels | generate a 10x10 grid of dates and numbers in an Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells Range.PutValue 2D array | Aspose.Cells date header row column | Aspose.Cells generate date matrix C# | Aspose.Cells write numeric grid to worksheet | Aspose.Cells save workbook as .xlsx
+// Title: Generate a 7‑day date matrix with row and column headers and day‑difference values using Aspose.Cells Range in C#
+// Common Searches: how to build a date matrix in Excel with Aspose.Cells C# | Aspose.Cells C# fill range with dates as row and column headers | calculate day difference between dates in an Excel grid using Aspose.Cells | apply bold light blue style to header row and column with Aspose.Cells | auto fit columns after populating a matrix with Aspose.Cells C#
+// Tags: Aspose.Cells range fill date headers | C# create Excel date matrix | Aspose.Cells compute day differences | header formatting Aspose.Cells | adjust column width Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 
-// This C# example creates a new workbook, writes a start date across the first row and down the first column to serve as headers, builds a 10 × 10 numeric matrix, writes the matrix into the sheet beginning at B2 using Range.PutValue, and saves the file as DateMatrix.xlsx while handling potential exceptions.
-class DateMatrixFiller
+// The example determines a start date (from arguments or today), creates a 7‑day square matrix in a new workbook, uses a Range to write date strings as column and row headers, fills each intersecting cell with the day difference between the corresponding dates, applies a bold light‑blue style to the header row and column, auto‑fits all columns, and saves the result as DateMatrix.xlsx.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
+            // Determine the start date (argument or today)
+            DateTime startDate;
+            if (args.Length > 0 && DateTime.TryParse(args[0], out DateTime parsedDate))
+            {
+                startDate = parsedDate;
+            }
+            else
+            {
+                startDate = DateTime.Today;
+            }
+
+            // Define matrix size (7‑day square)
+            const int days = 7;                     // rows and columns (excluding headers)
+            int totalRows = days + 1;               // +1 for the header row
+            int totalCols = days + 1;               // +1 for the header column
+
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define start date and matrix size
-            DateTime startDate = new DateTime(2023, 1, 1);
-            int matrixSize = 10; // 10x10 matrix
+            // Create a Range that covers the whole matrix area (headers + data)
+            Aspose.Cells.Range matrixRange = worksheet.Cells.CreateRange(0, 0, totalRows, totalCols);
 
-            // Fill first row (columns) with dates, leaving column A for row dates
-            for (int col = 0; col < matrixSize; col++)
+            // Fill the first row (column headers) with dates
+            for (int col = 1; col < totalCols; col++)
             {
-                sheet.Cells[0, col + 1].PutValue(startDate.AddDays(col).ToString("yyyy-MM-dd"));
+                DateTime colDate = startDate.AddDays(col - 1);
+                matrixRange[0, col].PutValue(colDate.ToString("yyyy-MM-dd"));
             }
 
-            // Fill first column (rows) with dates, leaving row 0 for column dates
-            for (int row = 0; row < matrixSize; row++)
+            // Fill the first column (row headers) with dates
+            for (int row = 1; row < totalRows; row++)
             {
-                sheet.Cells[row + 1, 0].PutValue(startDate.AddDays(row).ToString("yyyy-MM-dd"));
+                DateTime rowDate = startDate.AddDays(row - 1);
+                matrixRange[row, 0].PutValue(rowDate.ToString("yyyy-MM-dd"));
             }
 
-            // Prepare sample values for the inner matrix
-            object[,] values = new object[matrixSize, matrixSize];
-            for (int i = 0; i < matrixSize; i++)
+            // Fill the data cells with day differences
+            for (int row = 1; row < totalRows; row++)
             {
-                for (int j = 0; j < matrixSize; j++)
+                for (int col = 1; col < totalCols; col++)
                 {
-                    // Example value: (i+1)*(j+1)
-                    values[i, j] = (i + 1) * (j + 1);
+                    DateTime rowDate = startDate.AddDays(row - 1);
+                    DateTime colDate = startDate.AddDays(col - 1);
+                    int dayDifference = (colDate - rowDate).Days;
+                    matrixRange[row, col].PutValue(dayDifference);
                 }
             }
 
-            // Manually write the 2‑D array into the worksheet starting at B2 (row 1, column 1)
-            for (int i = 0; i < matrixSize; i++)
+            // Apply a simple style to the header row and column
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+
+            // Header row (A1 to G1, excluding the top‑left corner)
+            Aspose.Cells.Range headerRow = worksheet.Cells.CreateRange(0, 1, 1, days);
+            headerRow.ApplyStyle(headerStyle, new StyleFlag { FontBold = true, CellShading = true });
+
+            // Header column (A2 to A8)
+            Aspose.Cells.Range headerColumn = worksheet.Cells.CreateRange(1, 0, days, 1);
+            headerColumn.ApplyStyle(headerStyle, new StyleFlag { FontBold = true, CellShading = true });
+
+            // Auto‑fit all columns so the dates are fully visible
+            for (int i = 0; i < totalCols; i++)
             {
-                for (int j = 0; j < matrixSize; j++)
-                {
-                    sheet.Cells[i + 1, j + 1].PutValue(values[i, j]);
-                }
+                worksheet.AutoFitColumn(i);
             }
 
             // Save the workbook
-            string outputPath = "DateMatrix.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            const string outputFile = "DateMatrix.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

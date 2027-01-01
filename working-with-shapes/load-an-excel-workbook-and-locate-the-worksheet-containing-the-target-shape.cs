@@ -1,73 +1,80 @@
-// Title: Find the worksheet that contains a specific named shape in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find worksheet that holds a shape with a given name | search all worksheets for a shape named "MyTargetShape" using Aspose.Cells .NET | iterate through workbook shapes to locate a specific shape in C# | how to get the worksheet name of a shape in Aspose.Cells | case‑insensitive shape name lookup across worksheets Aspose.Cells
-// Tags: iterate worksheets Aspose.Cells shape lookup | find shape by name Aspose.Cells .NET | retrieve worksheet containing specific shape | case‑insensitive shape name comparison C# | Aspose.Cells workbook shape search
+// Title: Locate a specific named shape in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# find shape by name across all worksheets | how to get worksheet name of a drawing object in an Excel file with Aspose.Cells | search for a specific shape in a loaded workbook using Aspose.Cells API | C# code to locate a named shape in Excel using Aspose.Cells library | iterate worksheets to locate a shape with a given Name property in Aspose.Cells
+// Tags: find shape by name Aspose.Cells C# | iterate worksheets shapes collection Aspose.Cells | retrieve worksheet index for named shape Aspose.Cells | load workbook and search drawing objects Aspose.Cells | shape Name property comparison Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example verifies the Excel file exists, loads it with Aspose.Cells, then loops through each worksheet and its Shapes collection to locate a shape whose Name matches the target (ignoring case). When found, it records the containing worksheet and outputs its name; otherwise it reports that the shape was not found.
-class Program
+namespace AsposeCellsShapeLocator
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's Shapes collection, compares each shape's Name property to a target name (default "MyShape"), and outputs the worksheet name and index where the shape is found, including file‑existence validation and exception handling.
+    class Program
     {
-        // Path to the Excel file
-        string filePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        /// <param name="args">
+        /// args[0] - Path to the Excel file (required).
+        /// args[1] - Name of the target shape to locate (optional, defaults to "MyShape").
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(filePath);
-
-            // Name of the shape we are looking for
-            string targetShapeName = "MyTargetShape";
-
-            // Variable to hold the worksheet that contains the target shape
-            Worksheet targetWorksheet = null;
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet ws in workbook.Worksheets)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                // Iterate through all shapes on the current worksheet
-                foreach (Shape shape in ws.Shapes)
+                Console.WriteLine("Usage: AsposeCellsShapeLocator <excel-file-path> [shape-name]");
+                return;
+            }
+
+            string excelPath = args[0];
+            string targetShapeName = args.Length > 1 ? args[1] : "MyShape";
+
+            // Ensure the file exists before attempting to load
+            if (!System.IO.File.Exists(excelPath))
+            {
+                Console.WriteLine($"Error: The file \"{excelPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook using the file path constructor
+                using (Workbook workbook = new Workbook(excelPath))
                 {
-                    // Check if the shape's name matches the target name
-                    if (shape.Name.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
+                    bool shapeFound = false;
+
+                    // Iterate through all worksheets in the workbook
+                    foreach (Worksheet worksheet in workbook.Worksheets)
                     {
-                        targetWorksheet = ws; // Found the worksheet
-                        break; // Exit inner loop
+                        // Each worksheet has a Shapes collection
+                        foreach (Shape shape in worksheet.Shapes)
+                        {
+                            // Compare the shape's Name property with the target name
+                            if (string.Equals(shape.Name, targetShapeName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                Console.WriteLine($"Shape \"{targetShapeName}\" found in worksheet \"{worksheet.Name}\" (Index: {worksheet.Index}).");
+                                shapeFound = true;
+                                break; // Exit inner loop
+                            }
+                        }
+
+                        if (shapeFound)
+                        {
+                            break; // Exit outer loop once the shape is located
+                        }
+                    }
+
+                    if (!shapeFound)
+                    {
+                        Console.WriteLine($"Shape \"{targetShapeName}\" was not found in any worksheet of \"{excelPath}\".");
                     }
                 }
-
-                if (targetWorksheet != null)
-                    break; // Exit outer loop once the worksheet is found
             }
-
-            // Output the result
-            if (targetWorksheet != null)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Shape \"{targetShapeName}\" found in worksheet: {targetWorksheet.Name}");
+                // Catch any unexpected exceptions and display details
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                Console.WriteLine($"Shape \"{targetShapeName}\" not found in any worksheet.");
-            }
-
-            // (Optional) Save the workbook if any modifications were made (lifecycle rule: save)
-            // workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,104 +1,116 @@
-// Title: Enable OnePagePerSheet and export each Excel worksheet to an individual single‑page PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set OnePagePerSheet option when saving to PDF | export each worksheet of an Excel file to a separate PDF file using Aspose.Cells | C# generate single‑page PDF per sheet from a workbook with Aspose.Cells | how to copy a worksheet to a new workbook before PDF conversion in Aspose.Cells | save Excel worksheets as individual PDF pages with PdfA1b compliance Aspose.Cells
-// Tags: OnePagePerSheet PdfSaveOptions Aspose.Cells | export worksheet to single-page PDF C# | split Excel workbook into separate PDF files Aspose | copy worksheet to temporary workbook before PDF export | PdfA1b compliance setting Aspose.Cells | save each sheet as individual PDF Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace OnePagePerSheetPdfDemo
+namespace AsposeCellsOnePagePerSheetPdf
 {
-    // The example loads an Excel workbook, configures PdfSaveOptions with OnePagePerSheet enabled (and optional PdfA1b compliance), iterates through all worksheets, copies each sheet into a temporary workbook, and saves each sheet as a separate single‑page PDF file in a designated output folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length == 0)
+            // Paths for input and output files
+            string inputFile = "input.xlsx";
+            string outputFile = "output.pdf";
+
+            // Ensure the input workbook exists; if not, create a sample workbook with multiple worksheets
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine("Usage: OnePagePerSheetPdfDemo <input_excel_file_path> [output_folder]");
-                return;
+                CreateSampleWorkbook(inputFile);
+                Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(inputFile)}'.");
             }
 
-            string inputPath = args[0];
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
-                return;
-            }
-
-            // Determine output folder
-            string outputFolder = args.Length > 1
-                ? args[1]
-                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "PdfPages");
-
+            // Load the workbook
+            Workbook workbook;
             try
             {
-                Directory.CreateDirectory(outputFolder);
+                workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook '{inputFile}' loaded successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: Unable to create output folder \"{outputFolder}\". {ex.Message}");
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
                 return;
             }
 
+            // Display worksheet names (for verification)
+            Console.WriteLine("Worksheets in the workbook:");
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                Console.WriteLine($"- {ws.Name}");
+            }
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // OnePagePerSheet forces the entire content of each sheet onto a single PDF page
+                OnePagePerSheet = true,
+
+                // Optional: set PDF/A compliance (can be omitted if not required)
+                Compliance = PdfCompliance.PdfA1b
+            };
+
+            // Save the workbook as a PDF. With OnePagePerSheet = true,
+            // each worksheet will occupy exactly one page in the resulting PDF.
             try
             {
-                // Load the source workbook
-                Workbook sourceWorkbook = new Workbook(inputPath);
-                int sheetCount = sourceWorkbook.Worksheets.Count;
-
-                // Common PDF save options (OnePagePerSheet = true)
-                PdfSaveOptions commonPdfOptions = new PdfSaveOptions
-                {
-                    OnePagePerSheet = true,
-                    Compliance = PdfCompliance.PdfA1b // optional
-                };
-
-                Console.WriteLine($"Workbook loaded. Contains {sheetCount} worksheet(s).");
-
-                // Process each worksheet individually
-                for (int i = 0; i < sheetCount; i++)
-                {
-                    try
-                    {
-                        // Create a temporary workbook containing only the current sheet
-                        Workbook singleSheetWb = new Workbook();
-                        singleSheetWb.Worksheets.Clear();
-
-                        // Copy the sheet by name (compatible with all Aspose.Cells versions)
-                        string sheetName = sourceWorkbook.Worksheets[i].Name;
-                        singleSheetWb.Worksheets.AddCopy(sheetName);
-
-                        // Prepare PDF save options for this sheet
-                        PdfSaveOptions pdfOptions = new PdfSaveOptions
-                        {
-                            OnePagePerSheet = commonPdfOptions.OnePagePerSheet,
-                            Compliance = commonPdfOptions.Compliance
-                        };
-
-                        // Build a safe file name for the sheet
-                        string safeSheetName = string.Concat(sheetName.Split(Path.GetInvalidFileNameChars()));
-                        string outputPath = Path.Combine(outputFolder, $"{safeSheetName}.pdf");
-
-                        // Save the single-sheet workbook as PDF using the options
-                        singleSheetWb.Save(outputPath, pdfOptions);
-                        Console.WriteLine($"Saved sheet \"{sheetName}\" to \"{outputPath}\" (single PDF page).");
-                    }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Failed to save sheet index {i}: {exSheet.Message}");
-                    }
-                }
-
-                Console.WriteLine("All sheets have been processed.");
+                workbook.Save(outputFile, pdfOptions);
+                Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputFile)}'.");
+                Console.WriteLine("Each worksheet is rendered on a single PDF page.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Failed to save PDF: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Creates a sample workbook with three worksheets and populates them with data.
+        /// This method is used only when the expected input file does not exist.
+        /// </summary>
+        /// <param name="filePath">The full path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string filePath)
+        {
+            Workbook wb = new Workbook();
+
+            // Worksheet 1
+            Worksheet ws1 = wb.Worksheets[0];
+            ws1.Name = "Sales";
+            ws1.Cells["A1"].PutValue("Product");
+            ws1.Cells["B1"].PutValue("Quantity");
+            ws1.Cells["C1"].PutValue("Price");
+            ws1.Cells["A2"].PutValue("Apple");
+            ws1.Cells["B2"].PutValue(120);
+            ws1.Cells["C2"].PutValue(0.5);
+            ws1.Cells["A3"].PutValue("Banana");
+            ws1.Cells["B3"].PutValue(80);
+            ws1.Cells["C3"].PutValue(0.3);
+            ws1.Cells["D2"].Formula = "=B2*C2";
+            ws1.Cells["D3"].Formula = "=B3*C3";
+            ws1.Cells["D4"].Formula = "=SUM(D2:D3)";
+            ws1.Cells["D4"].PutValue("Total");
+
+            // Worksheet 2
+            Worksheet ws2 = wb.Worksheets.Add("Employees");
+            ws2.Cells["A1"].PutValue("ID");
+            ws2.Cells["B1"].PutValue("Name");
+            ws2.Cells["C1"].PutValue("Department");
+            ws2.Cells["A2"].PutValue(101);
+            ws2.Cells["B2"].PutValue("John Doe");
+            ws2.Cells["C2"].PutValue("Finance");
+            ws2.Cells["A3"].PutValue(102);
+            ws2.Cells["B3"].PutValue("Jane Smith");
+            ws2.Cells["C3"].PutValue("HR");
+
+            // Worksheet 3
+            Worksheet ws3 = wb.Worksheets.Add("Summary");
+            ws3.Cells["A1"].PutValue("Report generated on:");
+            ws3.Cells["B1"].PutValue(DateTime.Now);
+            ws3.Cells["A2"].PutValue("Total worksheets:");
+            ws3.Cells["B2"].PutValue(wb.Worksheets.Count);
+
+            // Save the sample workbook
+            wb.Save(filePath, SaveFormat.Xlsx);
         }
     }
 }

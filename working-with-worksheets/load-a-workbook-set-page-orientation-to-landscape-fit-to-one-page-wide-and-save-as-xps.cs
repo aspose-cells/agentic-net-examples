@@ -1,30 +1,86 @@
-// Title: Set worksheet orientation to landscape, fit each sheet to one page width, and export the workbook as XPS using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet orientation to landscape and fit to one page width | How to export an Excel workbook to XPS with Aspose.Cells .NET | Apply page setup settings to all worksheets in Aspose.Cells C# | Fit Excel sheet to a single page wide using Aspose.Cells API | Save workbook as XPS file programmatically with Aspose.Cells for .NET
-// Tags: Aspose.Cells set landscape orientation | Aspose.Cells configure page scaling | Aspose.Cells save as XPS format | Aspose.Cells apply page setup to all worksheets | C# export Excel to XPS using Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file, iterates through every worksheet to set the page orientation to landscape and configure the page setup to fit the content to one page wide (height adjusts automatically), and then saves the workbook as an XPS document using the Aspose.Cells SaveFormat.Xps option.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        // Define input and output file names
+        string inputFile = "input.xlsx";
+        string outputFile = "output.xps";
 
-        // Configure page settings for each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            PageSetup pageSetup = sheet.PageSetup;
-            // Set orientation to landscape
-            pageSetup.Orientation = PageOrientationType.Landscape;
-            // Fit the sheet to one page wide (height will adjust automatically)
-            pageSetup.FitToPagesWide = 1;
-            pageSetup.FitToPagesTall = 0;
-        }
+            // Ensure the input file exists; create a sample workbook if it does not
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a sample workbook.");
+                CreateSampleWorkbook(inputFile);
+            }
 
-        // Save the workbook as XPS
-        workbook.Save("output.xps", SaveFormat.Xps);
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
+            Console.WriteLine($"Workbook \"{inputFile}\" loaded successfully. Contains {workbook.Worksheets.Count} worksheet(s).");
+
+            // Apply page setup to each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Set orientation to Landscape
+                sheet.PageSetup.Orientation = PageOrientationType.Landscape;
+
+                // Fit to one page wide (height will be adjusted automatically)
+                sheet.PageSetup.FitToPagesWide = 1;
+                sheet.PageSetup.FitToPagesTall = 0; // 0 means "auto"
+            }
+
+            // Prepare XPS save options
+            XpsSaveOptions saveOptions = new XpsSaveOptions
+            {
+                // Render each sheet on a single page (works well with FitToPagesWide)
+                OnePagePerSheet = true
+            };
+
+            // Save the workbook as XPS
+            workbook.Save(outputFile, saveOptions);
+            Console.WriteLine($"Workbook saved as XPS to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+
+    // Helper method to create a simple workbook with some data
+    private static void CreateSampleWorkbook(string path)
+    {
+        try
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "SampleData";
+
+            // Populate a few rows and columns with sample data
+            ws.Cells["A1"].PutValue("Item");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["C1"].PutValue("Price");
+
+            for (int i = 2; i <= 10; i++)
+            {
+                ws.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                ws.Cells[$"B{i}"].PutValue(i * 5);
+                ws.Cells[$"C{i}"].PutValue(i * 1.99);
+            }
+
+            wb.Save(path, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created at \"{path}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Failed to create sample workbook:");
+            Console.Error.WriteLine(ex.Message);
+        }
     }
 }

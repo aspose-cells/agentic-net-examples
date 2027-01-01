@@ -1,65 +1,178 @@
-// Title: C# batch conversion of multiple Excel (.xlsx) files to PDF with Aspose.Cells and generate a detailed conversion report
-// Common Searches: C# code to convert all .xlsx files in a folder to PDF using Aspose.Cells | how to create a conversion log for batch Excel to PDF conversion in .NET | Aspose.Cells batch processing example with error handling and report file | save multiple workbooks as PDF and write status to a text file using Aspose.Cells | automate Excel to PDF conversion for many files and capture failures in C#
-// Tags: batch excel to pdf conversion Aspose.Cells | c# generate conversion report for workbook saves | aspocells saveformat pdf batch operation | c# exception handling for workbook conversion | process multiple xlsx files with Aspose.Cells
+// Title: C# batch conversion of mixed spreadsheet files to XLSX using Aspose.Cells Low‑Code API with a summary report of successes and failures
+// Common Searches: how to convert a folder of .xls, .csv and .ods files to .xlsx in C# with Aspose.Cells | Aspose.Cells low‑code API batch processing example for multiple Excel formats | generate a text report of successful and failed spreadsheet conversions in C# | C# program to iterate over input directory and convert supported spreadsheets to XLSX | using SpreadsheetConverter.Process for bulk file format conversion in Aspose.Cells
+// Tags: batch spreadsheet format conversion with Aspose.Cells Low‑Code API | convert .xls .xlsb .csv .ods to .xlsx C# | generate conversion summary report text file | handle unsupported file extensions during bulk conversion | populate sample workbooks for testing Aspose.Cells conversion
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.LowCode;
 
-namespace BatchConversion
+namespace BatchConversionDemo
 {
-    // The program scans a specified input directory for .xlsx files, loads each workbook with Aspose.Cells, saves it as a PDF in an output folder, and writes a tab‑delimited report that records the file name, conversion status (Success or Failed), and any error messages.
+    // The C# demo creates input and output folders, generates sample workbooks if none exist, then scans the input directory for supported spreadsheet formats (.xlsx, .xls, .xlsb, .csv, .ods). Each file is converted to .xlsx using Aspose.Cells.LowCode SpreadsheetConverter.Process. Successful conversions and any errors are collected, and a timestamped text report is written listing both successful and failed conversions.
     class Program
     {
+        // Entry point
         static void Main(string[] args)
         {
-            // Input folder containing source Excel files
-            string inputFolder = @"C:\Input";
+            // Define directories
+            string inputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InputFiles");
+            string outputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OutputFiles");
+            string reportPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConversionReport.txt");
 
-            // Output folder where converted files and the report will be saved
-            string outputFolder = @"C:\Output";
+            // Ensure directories exist
+            Directory.CreateDirectory(inputDir);
+            Directory.CreateDirectory(outputDir);
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Path for the summary report
-            string reportPath = Path.Combine(outputFolder, "ConversionReport.txt");
-
-            // Collection to hold report lines
-            List<string> reportLines = new List<string>();
-
-            // Header for the report
-            reportLines.Add("FileName\tStatus\tMessage");
-
-            // Process each Excel file in the input folder
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+            // If no input files exist, create a few sample workbooks for demonstration
+            if (Directory.GetFiles(inputDir).Length == 0)
             {
-                string fileName = Path.GetFileName(filePath);
+                Console.WriteLine("No input files found. Creating sample workbooks...");
+                CreateSampleWorkbooks(inputDir);
+            }
+
+            // Supported source extensions (add more if needed)
+            var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".xlsx", ".xls", ".xlsb", ".csv", ".ods"
+            };
+
+            // Prepare result collections
+            var successes = new List<string>();
+            var failures = new List<(string File, string Error)>();
+
+            // Process each file
+            foreach (var filePath in Directory.GetFiles(inputDir))
+            {
+                string ext = Path.GetExtension(filePath);
+                if (!supportedExtensions.Contains(ext))
+                {
+                    Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
+                    continue;
+                }
+
+                string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".xlsx";
+                string outputFilePath = Path.Combine(outputDir, outputFileName);
+
                 try
                 {
-                    // Load the workbook (load rule)
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Determine the output file path (PDF in this example)
-                    string outputFilePath = Path.Combine(outputFolder,
-                        Path.GetFileNameWithoutExtension(filePath) + ".pdf");
-
-                    // Save the workbook in the desired format (save rule)
-                    workbook.Save(outputFilePath, SaveFormat.Pdf);
-
-                    // Record successful conversion
-                    reportLines.Add($"{fileName}\tSuccess\t");
+                    // Use low‑code API for conversion
+                    SpreadsheetConverter.Process(filePath, outputFilePath);
+                    successes.Add($"{Path.GetFileName(filePath)} -> {outputFileName}");
+                    Console.WriteLine($"Converted: {Path.GetFileName(filePath)}");
                 }
                 catch (Exception ex)
                 {
-                    // Record failure with the exception message
-                    reportLines.Add($"{fileName}\tFailed\t{ex.Message}");
+                    failures.Add((Path.GetFileName(filePath), ex.Message));
+                    Console.WriteLine($"Failed: {Path.GetFileName(filePath)} – {ex.Message}");
                 }
             }
 
-            // Write the summary report to disk
-            File.WriteAllLines(reportPath, reportLines);
+            // Generate summary report
+            using (var writer = new StreamWriter(reportPath, false))
+            {
+                writer.WriteLine("=== Batch Conversion Summary ===");
+                writer.WriteLine($"Timestamp: {DateTime.Now}");
+                writer.WriteLine();
+
+                writer.WriteLine("Successful Conversions:");
+                if (successes.Count == 0)
+                {
+                    writer.WriteLine("  None");
+                }
+                else
+                {
+                    foreach (var line in successes)
+                    {
+                        writer.WriteLine($"  {line}");
+                    }
+                }
+
+                writer.WriteLine();
+                writer.WriteLine("Failed Conversions:");
+                if (failures.Count == 0)
+                {
+                    writer.WriteLine("  None");
+                }
+                else
+                {
+                    foreach (var (file, error) in failures)
+                    {
+                        writer.WriteLine($"  {file} – Error: {error}");
+                    }
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"Conversion report written to: {reportPath}");
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+        }
+
+        // Helper to create a few sample workbooks in different formats
+        private static void CreateSampleWorkbooks(string folder)
+        {
+            // Sample data for all workbooks
+            var sampleData = new[]
+            {
+                new { Sheet = "Products", Cells = new Dictionary<string, object>
+                    {
+                        {"A1", "Item"},
+                        {"B1", "Price"},
+                        {"A2", "Apple"},
+                        {"B2", 2.5},
+                        {"A3", "Orange"},
+                        {"B3", 1.8},
+                        {"A4", "Total:"},
+                        {"B4", "=SUM(B2:B3)"}
+                    }
+                }
+            };
+
+            // Create .xlsx
+            var wbXlsx = new Workbook();
+            PopulateWorkbook(wbXlsx, sampleData);
+            wbXlsx.Save(Path.Combine(folder, "Sample.xlsx"), SaveFormat.Xlsx);
+
+            // Create .xls
+            var wbXls = new Workbook();
+            PopulateWorkbook(wbXls, sampleData);
+            wbXls.Save(Path.Combine(folder, "Sample.xls"), SaveFormat.Excel97To2003);
+
+            // Create .xlsb
+            var wbXlsb = new Workbook();
+            PopulateWorkbook(wbXlsb, sampleData);
+            wbXlsb.Save(Path.Combine(folder, "Sample.xlsb"), SaveFormat.Xlsb);
+
+            // Create .csv
+            var wbCsv = new Workbook();
+            PopulateWorkbook(wbCsv, sampleData);
+            wbCsv.Save(Path.Combine(folder, "Sample.csv"), SaveFormat.CSV);
+
+            // Create .ods
+            var wbOds = new Workbook();
+            PopulateWorkbook(wbOds, sampleData);
+            wbOds.Save(Path.Combine(folder, "Sample.ods"), SaveFormat.ODS);
+        }
+
+        // Populates a workbook with the provided sample data
+        private static void PopulateWorkbook(Workbook workbook, IEnumerable<dynamic> sheetsData)
+        {
+            foreach (var sheetInfo in sheetsData)
+            {
+                Worksheet sheet = workbook.Worksheets[workbook.Worksheets.Count - 1];
+                sheet.Name = sheetInfo.Sheet;
+                foreach (var kvp in sheetInfo.Cells)
+                {
+                    sheet.Cells[kvp.Key].PutValue(kvp.Value);
+                }
+                // Add a new sheet for next iteration if needed
+                if (sheet != workbook.Worksheets[workbook.Worksheets.Count - 1])
+                {
+                    workbook.Worksheets.Add();
+                }
+            }
         }
     }
 }

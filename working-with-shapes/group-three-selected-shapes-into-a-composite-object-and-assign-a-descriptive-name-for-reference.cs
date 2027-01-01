@@ -1,13 +1,13 @@
-// Title: Group multiple shapes into a composite object and assign a name using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to group several worksheet shapes into one composite shape | assign a custom name to a shape group in an Excel file with Aspose.Cells .NET | combine rectangle and line shapes and reference them as a single object using Aspose.Cells | create a named shape collection in a workbook with Aspose.Cells for C# | using Shape.Name property after grouping shapes in Aspose.Cells
-// Tags: grouping shapes Aspose.Cells C# | composite shape creation Aspose.Cells | shape group naming Aspose.Cells | worksheet shape collection Aspose.Cells | Excel shape grouping .NET | Aspose.Cells shape API composite
+// Title: How to group three rectangle shapes into a named GroupShape in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# group multiple shapes into a single GroupShape | set a custom name for a GroupShape in an Aspose.Cells workbook | combine rectangle shapes and assign a group name with Aspose.Cells .NET | create a composite shape from several rectangles using the Aspose.Cells API | save grouped shapes to an XLSX file with Aspose.Cells C#
+// Tags: Aspose.Cells group shape API | named GroupShape in Excel workbook | composite rectangle shape creation | C# shape collection manipulation | export grouped shapes to XLSX
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds three shapes (two rectangles and a line) to the first worksheet, sets a Name for each shape, and saves the workbook as GroupedShapes.xlsx.
+// The example creates a new workbook, adds three rectangle shapes to the first worksheet, groups them into a GroupShape, assigns a descriptive Name along with Placement, Text, and AlternativeText properties, and saves the workbook as GroupedShapes.xlsx.
 class Program
 {
     static void Main()
@@ -16,52 +16,43 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Add three shapes to the worksheet
-            Shape shape1 = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,   // upper left row
-                1,   // upper left column
-                0,   // top offset in pixels
-                0,   // left offset in pixels
-                120, // width in pixels
-                60); // height in pixels
+            // Access the shape collection of the worksheet
+            ShapeCollection shapes = sheet.Shapes;
 
-            // Use Rectangle as a fallback for older Aspose.Cells versions that lack Ellipse
-            Shape shape2 = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                5,
-                1,
-                0,
-                0,
-                120,
-                60);
+            // Add three rectangle shapes to the worksheet
+            // Parameters: upperLeftRow, top (pixel offset), upperLeftColumn, left (pixel offset), height (pixels), width (pixels)
+            Shape rect1 = shapes.AddRectangle(2, 0, 2, 0, 80, 120);
+            Shape rect2 = shapes.AddRectangle(6, 0, 5, 0, 80, 120);
+            Shape rect3 = shapes.AddRectangle(10, 0, 8, 0, 80, 120);
 
-            Shape shape3 = worksheet.Shapes.AddShape(
-                MsoDrawingType.Line,
-                9,
-                1,
-                0,
-                0,
-                120,
-                0);
+            // Optional: give each rectangle some visible text
+            rect1.Text = "Rect1";
+            rect2.Text = "Rect2";
+            rect3.Text = "Rect3";
 
-            // Assign names to the shapes for later reference
-            shape1.Name = "Shape1";
-            shape2.Name = "Shape2";
-            shape3.Name = "Shape3";
+            // Group the three shapes into a composite object
+            Shape[] shapeArray = new Shape[] { rect1, rect2, rect3 };
+            GroupShape group = shapes.Group(shapeArray);
 
-            // Define output file path
-            string outputPath = "GroupedShapes.xlsx";
+            // Assign a descriptive name to the group for later reference
+            group.Name = "MyCompositeGroup";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Optional: set additional properties on the group
+            group.Placement = PlacementType.FreeFloating;
+            group.Text = "Composite Shape";
+            group.AlternativeText = "Group of three rectangles";
+
+            // Save the workbook to a file
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "GroupedShapes.xlsx");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine("Workbook successfully saved to: " + outputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

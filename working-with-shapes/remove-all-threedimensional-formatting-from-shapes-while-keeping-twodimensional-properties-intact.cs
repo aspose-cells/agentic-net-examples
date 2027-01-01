@@ -1,84 +1,84 @@
-// Title: Remove 3‑D formatting from Excel shapes while preserving 2‑D properties using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to clear 3D effects from shapes in an Excel file with Aspose.Cells | how to disable ThreeDFormat on worksheet shapes using Aspose.Cells .NET | remove depth and rotation from Excel shapes programmatically with Aspose.Cells | preserve shape size and position while stripping 3D formatting in C# | Aspose.Cells example to reset shape ThreeDFormat properties to default
-// Tags: Aspose.Cells remove shape ThreeDFormat | reset shape 3D properties C# | clear depth rotation perspective Aspose.Cells | preserve 2D shape attributes Excel .NET | iterate worksheet shapes Aspose.Cells example
-
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace Remove3DFromShapes
+namespace AsposeCellsExample
 {
-    // The sample loads an Excel workbook, iterates through each worksheet and its shapes, and uses reflection to set the ThreeDFormat properties (Depth, RotationX, RotationY, RotationZ, Perspective) to zero and the Is3D flag to false. This removes all 3‑D formatting while keeping the original 2‑D size, position, and other attributes, then saves the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: Remove3DFromShapes <input.xlsx> <output.xlsx>");
-                return;
-            }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            // Ensure the input file exists
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             try
             {
-                // Load the workbook
+                // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
 
                 // Iterate through all worksheets
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Iterate through all shapes in the worksheet
+                    // Iterate through all shapes on the worksheet
                     foreach (Shape shape in sheet.Shapes)
                     {
-                        // Check if the shape has a ThreeDFormat object
+                        // Process only shapes that support 3‑D formatting
                         if (shape.ThreeDFormat != null)
                         {
-                            // Reset numeric 3‑D related properties via reflection (compatible with various SDK versions)
-                            string[] numericProps = { "Depth", "RotationX", "RotationY", "RotationZ", "Perspective" };
-                            foreach (string propName in numericProps)
+                            try
                             {
-                                PropertyInfo prop = shape.ThreeDFormat.GetType().GetProperty(propName, BindingFlags.Public | BindingFlags.Instance);
-                                if (prop != null && prop.CanWrite)
+                                // The ThreeDFormat properties (Depth, RotationX, etc.) may not be
+                                // available in older Aspose.Cells versions. To keep the code
+                                // compatible across versions, we avoid compile‑time references
+                                // and use reflection to set them when they exist.
+
+                                var threeD = shape.ThreeDFormat;
+
+                                // Helper to set a property via reflection safely
+                                void SetProperty(string name, object value)
                                 {
-                                    // Set numeric properties to zero (use appropriate type)
-                                    object zeroValue = Convert.ChangeType(0, prop.PropertyType);
-                                    prop.SetValue(shape.ThreeDFormat, zeroValue);
+                                    var prop = threeD.GetType().GetProperty(name);
+                                    if (prop != null && prop.CanWrite)
+                                    {
+                                        prop.SetValue(threeD, value);
+                                    }
                                 }
-                            }
 
-                            // Set Is3D flag to false if the property exists
-                            PropertyInfo is3DProp = shape.ThreeDFormat.GetType().GetProperty("Is3D", BindingFlags.Public | BindingFlags.Instance);
-                            if (is3DProp != null && is3DProp.CanWrite)
+                                // Reset common 3‑D attributes if the corresponding properties exist
+                                SetProperty("Depth", 0);
+                                SetProperty("RotationX", 0);
+                                SetProperty("RotationY", 0);
+                                SetProperty("RotationZ", 0);
+                                SetProperty("BevelTop", null);
+                                SetProperty("BevelBottom", null);
+                                SetProperty("Lighting", null);
+                                SetProperty("Material", null);
+                            }
+                            catch (Exception exShape)
                             {
-                                is3DProp.SetValue(shape.ThreeDFormat, false);
+                                // Log but continue processing other shapes
+                                Console.WriteLine($"Warning: Unable to modify 3‑D format for shape \"{shape.Name}\": {exShape.Message}");
                             }
-
-                            Console.WriteLine($"3‑D formatting removed from shape \"{shape.Name}\" on sheet \"{sheet.Name}\".");
                         }
                     }
                 }
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved without 3‑D shape formatting to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

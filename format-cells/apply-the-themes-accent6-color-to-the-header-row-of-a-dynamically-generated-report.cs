@@ -1,57 +1,81 @@
-// Title: How to apply the theme’s Accent6 background color to the header row of a generated Excel report using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set header row background to theme Accent6 color | apply theme accent color to first row in Excel with Aspose.Cells .NET | create style with Accent6 background for header cells in Aspose.Cells | use StyleFlag to style header row with theme color in Aspose.Cells C# | set solid fill background for header row in generated workbook Aspose.Cells
-// Tags: theme accent6 background styling Aspose.Cells | header row formatting C# Aspose.Cells | solid fill style application Aspose.Cells | styleflag usage for row styling Aspose.Cells | export workbook to xlsx Aspose.Cells
+// Title: Apply the Theme Accent6 Color to the Header Row of an Excel Report with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set ThemeColor Accent6 for header row | how to style Excel header using theme accent colors in Aspose.Cells | apply solid background Accent6 theme to Excel header cells with Aspose.Cells | create bold header style with Accent6 theme color in C# Aspose.Cells | generate Excel report with themed header row using Aspose.Cells .NET
+// Tags: theme accent6 header style Aspose.Cells | foreground theme color Accent6 C# | solid background theme color Accent6 Excel | bold header font with theme color Aspose.Cells | styled Excel report generation Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
-using System.Drawing;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes header titles to the first row, defines a solid‑fill style using the theme’s Accent6 (fallback LightBlue) color, applies the style to the entire header row with a StyleFlag, and saves the file as Report.xlsx using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsThemeAccent6Demo
 {
-    static void Main()
+    // The example creates a new workbook, writes header titles to the first row, defines a style that uses the ThemeColor Accent6 for the foreground and a lighter Accent6 shade for the solid background, makes the font bold, applies this style to each header cell, fills sample data rows with formulas, auto‑fits columns, and saves the file as Report.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
-            var workbook = new Workbook();
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Define header titles
-            string[] headers = { "ID", "Name", "Date", "Amount" };
-
-            // Write headers to the first row (row index 0)
-            for (int col = 0; col < headers.Length; col++)
+            try
             {
-                sheet.Cells[0, col].PutValue(headers[col]);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Define header titles
+                string[] headers = { "Product", "Category", "Quantity", "Unit Price", "Total" };
+
+                // Populate header row (row index 0)
+                for (int col = 0; col < headers.Length; col++)
+                {
+                    cells[0, col].PutValue(headers[col]);
+                }
+
+                // Create a style that uses the theme's Accent6 color for the foreground (text) and a solid background
+                Style headerStyle = workbook.CreateStyle();
+                // Set the foreground (text) to Accent6 with no tint adjustment
+                headerStyle.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent6, 0);
+                // Optionally set a background theme color (e.g., a lighter shade of Accent6)
+                headerStyle.BackgroundThemeColor = new ThemeColor(ThemeColorType.Accent6, 0.5);
+                headerStyle.Pattern = BackgroundType.Solid;
+                // Make the header bold
+                headerStyle.Font.IsBold = true;
+
+                // Apply the style to each cell in the header row
+                for (int col = 0; col < headers.Length; col++)
+                {
+                    cells[0, col].SetStyle(headerStyle);
+                }
+
+                // Add some sample data rows starting from row index 1
+                object[,] data = {
+                    { "Apple", "Fruit", 120, 0.5 },
+                    { "Banana", "Fruit", 85, 0.3 },
+                    { "Carrot", "Vegetable", 60, 0.2 },
+                    { "Detergent", "Household", 30, 3.5 }
+                };
+
+                for (int row = 0; row < data.GetLength(0); row++)
+                {
+                    for (int col = 0; col < data.GetLength(1); col++)
+                    {
+                        cells[row + 1, col].PutValue(data[row, col]);
+                    }
+                    // Calculate Total = Quantity * Unit Price
+                    cells[row + 1, 4].Formula = $"=C{row + 2}*D{row + 2}";
+                }
+
+                // Auto-fit columns for better appearance
+                sheet.AutoFitColumns();
+
+                // Save the workbook to a file
+                string outputPath = "Report.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Report generated successfully and saved to '{outputPath}'.");
             }
-
-            // Use a predefined color for the header background (e.g., Accent6 equivalent)
-            Color headerBackgroundColor = Color.LightBlue; // fallback color
-
-            // Create a style that uses the selected background color
-            Style headerStyle = workbook.CreateStyle();
-            headerStyle.ForegroundColor = headerBackgroundColor;
-            headerStyle.Pattern = BackgroundType.Solid;
-
-            // Apply the style to the entire header row
-            var headerRange = sheet.Cells.CreateRange(0, 0, 1, headers.Length);
-            var styleFlag = new StyleFlag { All = true };
-            headerRange.ApplyStyle(headerStyle, styleFlag);
-
-            // Define output file path
-            string outputPath = "Report.xlsx";
-
-            // Save the workbook (lifecycle rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the report:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

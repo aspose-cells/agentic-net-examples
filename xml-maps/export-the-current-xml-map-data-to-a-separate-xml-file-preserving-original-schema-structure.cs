@@ -1,67 +1,98 @@
-// Title: Export an Excel workbook's XML map to a separate .xml file while preserving the original schema using Aspose.Cells for .NET (C#)
-// Common Searches: how to export an XML map from an Excel file to a .xml file using Aspose.Cells C# | Aspose.Cells ExportXml preserving original schema example | C# code to save the first XML map of a workbook as an external XML file | export xml map defined in an Excel workbook with Aspose.Cells .NET | write Excel XML map data to a separate XML file while keeping the schema in C#
-// Tags: Aspose.Cells ExportXml C# | export xml map workbook Aspose.Cells | preserve original xml schema Aspose.Cells | save first xml map to external file | excel xml map extraction using .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace ExportXmlMapDemo
 {
-    // The sample loads an Excel workbook, checks for defined XML maps, selects the first map, and uses Workbook.ExportXml to write the map's data to a separate .xml file, preserving the original schema structure.
     class Program
     {
+        /// <summary>
+        /// Exports the XML map data from an Excel workbook to a separate .xml file,
+        /// preserving the original schema structure.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source Excel workbook (e.g., "input.xlsx").
+        /// args[1] - (Optional) Name of the XML map to export. If omitted, the first map is used.
+        /// args[2] - (Optional) Path for the output XML file. If omitted, "<workbookName>_Exported.xml" is used.
+        /// </param>
         static void Main(string[] args)
         {
-            // Path to the source Excel workbook that contains an XML map.
-            // Adjust this path to point to a real file on your system.
-            string workbookPath = "input.xlsx";
-
-            // Path where the exported XML will be saved.
-            string exportPath = "exported.xml";
-
-            // Verify that the workbook file exists.
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: The workbook file '{workbookPath}' was not found.");
-                return;
-            }
-
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(workbookPath);
-
-                // Ensure that the workbook contains at least one XML map.
-                if (workbook.Worksheets.XmlMaps.Count == 0)
+                // Validate arguments
+                if (args.Length < 1)
                 {
-                    Console.WriteLine("No XML maps are defined in the workbook. Nothing to export.");
+                    Console.WriteLine("Usage: ExportXmlMapDemo <WorkbookPath> [XmlMapName] [OutputXmlPath]");
                     return;
                 }
 
-                // For this demo we export the first XML map found.
-                XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
-                string mapName = xmlMap.Name;
-
-                Console.WriteLine($"Exporting XML map '{mapName}' to '{exportPath}'...");
-
-                // Export the XML data using the map name.
-                // This method preserves the original schema structure defined by the map.
-                workbook.ExportXml(mapName, exportPath);
-
-                // Verify that the file was created.
-                if (File.Exists(exportPath))
+                string workbookPath = args[0];
+                if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Export successful. XML file saved at: {Path.GetFullPath(exportPath)}");
+                    Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook '{Path.GetFileName(workbookPath)}' loaded successfully.");
+
+                // Ensure there is at least one XML map in the workbook
+                if (workbook.Worksheets.XmlMaps.Count == 0)
+                {
+                    Console.WriteLine("Error: No XML maps are defined in the workbook.");
+                    return;
+                }
+
+                // Determine which XML map to export
+                string mapName;
+                if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+                {
+                    mapName = args[1];
+                    // Verify that the requested map exists
+                    bool mapExists = false;
+                    foreach (XmlMap xm in workbook.Worksheets.XmlMaps)
+                    {
+                        if (string.Equals(xm.Name, mapName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            mapExists = true;
+                            break;
+                        }
+                    }
+
+                    if (!mapExists)
+                    {
+                        Console.WriteLine($"Error: XML map named '{mapName}' was not found in the workbook.");
+                        return;
+                    }
                 }
                 else
                 {
-                    Console.WriteLine("Export completed but the output file was not found. Check permissions and path.");
+                    // Use the first map if no name is supplied
+                    mapName = workbook.Worksheets.XmlMaps[0].Name;
+                    Console.WriteLine($"No XML map name supplied. Using the first map: '{mapName}'.");
                 }
+
+                // Determine output XML file path
+                string outputXmlPath;
+                if (args.Length >= 3 && !string.IsNullOrWhiteSpace(args[2]))
+                {
+                    outputXmlPath = args[2];
+                }
+                else
+                {
+                    string workbookDir = Path.GetDirectoryName(workbookPath) ?? Directory.GetCurrentDirectory();
+                    string workbookBase = Path.GetFileNameWithoutExtension(workbookPath);
+                    outputXmlPath = Path.Combine(workbookDir, $"{workbookBase}_Exported.xml");
+                }
+
+                // Export the XML map data
+                workbook.ExportXml(mapName, outputXmlPath);
+                Console.WriteLine($"XML map '{mapName}' exported successfully to '{outputXmlPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

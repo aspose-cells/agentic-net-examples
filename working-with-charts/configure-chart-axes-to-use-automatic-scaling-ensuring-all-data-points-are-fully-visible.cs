@@ -1,54 +1,79 @@
-// Title: Configure automatic axis scaling for a column chart in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set chart axis to auto range for column chart | How to make Excel chart axes automatically adjust to data using Aspose.Cells .NET | C# Aspose.Cells example of chart auto scaling | Configure automatic Y‑axis scaling in an Aspose.Cells generated column chart | Ensure all data points are displayed in an Aspose.Cells chart
-// Tags: Aspose.Cells automatic axis scaling | C# column chart axis range configuration | Excel chart auto range with Aspose.Cells | full data visibility in Aspose.Cells chart | auto scaling of chart axes in .NET
+// Title: Configure chart axes to use automatic scaling in Aspose.Cells for .NET so every data point is displayed
+// Common Searches: Aspose.Cells C# set chart value axis automatic minimum and maximum | How to enable auto scaling for X and Y axes in an Aspose.Cells column chart | C# Aspose.Cells automatic major and minor units for chart axes | Make all data points visible by using automatic axis scaling in Aspose.Cells | Aspose.Cells .NET chart axis visibility and auto scaling example
+// Tags: chart axes auto scaling Aspose.Cells | value axis auto min max Aspose.Cells | category axis auto major unit Aspose.Cells | column chart auto scaling .NET | chart data visibility Aspose.Cells | chart axis visibility Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The code creates a workbook, fills cells A1:B6 with sample data, adds a column chart, and relies on Aspose.Cells' default automatic axis scaling to keep all values visible before saving the file as ChartWithAutoScaling.xlsx.
-class Program
+namespace ChartAutomaticScalingDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds month labels and sales values, inserts a column chart, and configures both the value (Y) and category (X) axes to use automatic minimum, maximum, major unit, and minor unit settings while keeping the axes visible, ensuring all data points are fully displayed in the saved XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Populate sample data
+                // Categories (X‑axis)
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
+                sheet.Cells["A6"].PutValue("May");
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B4"].PutValue(15);
-            sheet.Cells["A5"].PutValue("Apr");
-            sheet.Cells["B5"].PutValue(30);
-            sheet.Cells["A6"].PutValue("May");
-            sheet.Cells["B6"].PutValue(25);
+                // Values (Y‑axis) – deliberately include a wide range to test scaling
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(450);
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["B5"].PutValue(800);
+                sheet.Cells["B6"].PutValue(210);
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            var chart = sheet.Charts[chartIndex];
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Define the data range for the chart series
-            chart.NSeries.Add("B2:B6", true);
-            chart.NSeries.CategoryData = "A2:A6";
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B6", true);          // Values
+                chart.NSeries.CategoryData = "A2:A6";     // Categories
 
-            // The chart axes automatically scale; explicit automatic scaling properties are not required.
+                // Configure the value (Y) axis for automatic scaling
+                Axis valueAxis = chart.ValueAxis;
+                valueAxis.IsAutomaticMinValue = true;
+                valueAxis.IsAutomaticMaxValue = true;
+                valueAxis.IsAutomaticMajorUnit = true;
+                valueAxis.IsAutomaticMinorUnit = true;
+                // Ensure the axis is visible
+                valueAxis.IsVisible = true;
 
-            // Save the workbook with the configured chart
-            workbook.Save("ChartWithAutoScaling.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure the category (X) axis for automatic scaling as well
+                Axis categoryAxis = chart.CategoryAxis;
+                categoryAxis.IsAutomaticMajorUnit = true;
+                categoryAxis.IsAutomaticMinorUnit = true;
+                categoryAxis.IsVisible = true;
+
+                // Optional: give the chart a title
+                chart.Title.Text = "Monthly Sales";
+                chart.Title.IsVisible = true;
+
+                // Save the workbook
+                string outputPath = "ChartAutomaticScaling.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The chart axes are set to automatic scaling, ensuring all data points are fully visible.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

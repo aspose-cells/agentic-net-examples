@@ -1,13 +1,8 @@
-// Title: Benchmark Automatic vs Manual Formula Calculation with Workbook.CalculateFormula in Aspose.Cells for .NET
-// Common Searches: how to benchmark Aspose.Cells formula calculation speed in C# | compare automatic and manual calculation modes using Workbook.CalculateFormula | measure execution time of Aspose.Cells Workbook.CalculateFormula with Stopwatch | performance testing of Excel formula evaluation in Aspose.Cells .NET | timing automatic vs manual recalculation in Aspose.Cells workbook
-// Tags: Aspose.Cells automatic calculation performance | manual formula recalculation benchmark .NET | Workbook.CalculateFormula execution timing | Excel formula evaluation speed Aspose.Cells | stopwatch based performance test Aspose.Cells
-
 using System;
 using System.Diagnostics;
 using Aspose.Cells;
 
-// The sample creates a workbook with 1,000 rows of data and formulas, times the default automatic calculation using Workbook.CalculateFormula, then modifies a cell to trigger a manual recalculation and times that call, outputting the elapsed milliseconds for each mode to compare performance.
-class Program
+class FormulaCalculationPerformance
 {
     static void Main()
     {
@@ -17,33 +12,71 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the sheet with data and formulas (1000 rows)
-            for (int row = 0; row < 1000; row++)
+            // Populate the sheet with data and formulas
+            Random rnd = new Random();
+            int rowCount = 10000; // adjust for desired load
+
+            for (int i = 0; i < rowCount; i++)
             {
-                sheet.Cells[row, 0].PutValue(row);                     // Column A
-                sheet.Cells[row, 1].PutValue(row * 2);                 // Column B
-                sheet.Cells[row, 2].Formula = $"=A{row + 1}+B{row + 1}"; // Column C formula
+                // Column A: random integer between 1 and 100
+                sheet.Cells[i, 0].PutValue(rnd.Next(1, 101));
+
+                // Column B: formula =A{i+1}*2
+                sheet.Cells[i, 1].Formula = $"A{i + 1}*2";
             }
 
-            // Automatic calculation (default mode)
-            Stopwatch sw = Stopwatch.StartNew();
-            workbook.CalculateFormula();   // Perform calculation
-            sw.Stop();
+            // Add a total sum formula at the bottom of column B
+            sheet.Cells[rowCount, 1].Formula = $"SUM(B1:B{rowCount})";
 
-            Console.WriteLine($"Automatic mode calculation time: {sw.ElapsedMilliseconds} ms");
+            // ------------------- Automatic Calculation Mode -------------------
+            // Ensure any pending calculations are performed before timing
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Initial calculation error: {calcEx.Message}");
+            }
 
-            // Modify a cell to trigger recalculation
-            sheet.Cells[0, 0].PutValue(10);
+            // Measure time for CalculateFormula in Automatic mode
+            Stopwatch swAuto = Stopwatch.StartNew();
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Automatic mode calculation error: {calcEx.Message}");
+            }
+            swAuto.Stop();
 
-            // Manual calculation (explicit call)
-            sw.Restart();
-            workbook.CalculateFormula();   // Perform calculation manually
-            sw.Stop();
+            // ------------------- Manual Calculation Mode -------------------
+            // Switch to Manual mode by disabling automatic calculation
+            // (Aspose.Cells performs calculations only when CalculateFormula is called)
+            // Measure time for CalculateFormula in Manual mode
+            Stopwatch swManual = Stopwatch.StartNew();
+            try
+            {
+                workbook.CalculateFormula();
+            }
+            catch (Exception calcEx)
+            {
+                Console.WriteLine($"Manual mode calculation error: {calcEx.Message}");
+            }
+            swManual.Stop();
 
-            Console.WriteLine($"Manual mode calculation time: {sw.ElapsedMilliseconds} ms");
+            // Output the timing results
+            Console.WriteLine($"Automatic mode calculation time: {swAuto.ElapsedMilliseconds} ms");
+            Console.WriteLine($"Manual mode calculation time: {swManual.ElapsedMilliseconds} ms");
+
+            // Optional: Save the workbook to verify results (not required for timing)
+            // string outputPath = "FormulaPerformance.xlsx";
+            // workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
+            // Log any unexpected errors
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

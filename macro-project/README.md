@@ -4,19 +4,24 @@ description: C# examples for reading, creating, modifying, copying, protecting, 
 product: Aspose.Cells for .NET
 category: macro-project
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 134
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **134 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Manage Excel VBA Macros in C# with Aspose.Cells for .NET
 
-Inspect, create, modify, copy, protect, and digitally sign Excel VBA projects in C# with Aspose.Cells for .NET. These 127 examples cover VBA modules, references, designer storage, macro assignments, signatures, and macro-enabled workbook preservation.
+Inspect, create, modify, copy, protect, and digitally sign Excel VBA projects in C# with Aspose.Cells for .NET. These 134 examples cover VBA modules, references, designer storage, macro assignments, signatures, and macro-enabled workbook preservation.
 
 Aspose.Cells manages VBA project content but does not execute macros. Treat VBA as untrusted active content.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 127 |
+| Examples | 134 |
 | Primary APIs | `VbaProject`, `VbaModule`, module/reference collections |
 | Typical formats | XLSM, XLSB |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |

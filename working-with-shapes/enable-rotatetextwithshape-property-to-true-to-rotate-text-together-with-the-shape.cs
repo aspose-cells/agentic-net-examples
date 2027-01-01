@@ -1,56 +1,58 @@
-// Title: Enable RotateTextWithShape to rotate shape text together with the shape using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to set RotateTextWithShape to true for rotating shape text | example of rotating both shape and its text in Excel with Aspose.Cells .NET | Aspose.Cells RotateTextWithShape property usage in C# workbook | rotate shape text along with shape angle Aspose.Cells C# code sample | enable text rotation with shape rotation Aspose.Cells .NET tutorial
-// Tags: RotateTextWithShape true Aspose.Cells | rotate shape text together Aspose.Cells | C# shape text rotation Excel Aspose.Cells | Aspose.Cells shape rotation with text property | Excel workbook shape text rotation .NET
+// Title: Rotate text together with a shape in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells rotate shape text together | Enable RotateTextWithShape property in Aspose.Cells example | How to make text rotate with a rectangle shape in Excel using Aspose.Cells | Aspose.Cells set shape rotation angle and rotate text C#
+// Tags: Aspose.Cells RotateTextWithShape API | shape text rotation Aspose.Cells C# | Excel rectangle shape rotation Aspose.Cells | text body alignment settings Aspose.Cells | rotate shape with text Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExamples
+namespace RotateTextWithShapeDemo
 {
-    // This C# example demonstrates how to enable the RotateTextWithShape property in Aspose.Cells, add a rectangle shape to a worksheet, assign text, set the shape's RotationAngle, and save the workbook so that the text rotates together with the shape.
+    // The sample creates a new workbook, adds a rectangle shape with text, sets the RotateTextWithShape property to true so the text rotates with the shape, applies a 45° rotation to the shape, configures wrapping and overflow options, and saves the file as an .xlsx workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Add a rectangle shape to the worksheet
-                // Parameters: shape type, upper‑left row, upper‑left column, row offset, column offset, width, height
-                Shape shape = worksheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle,
-                    2, 2, 0, 0, 120, 60);
-
-                // Set the shape's text
+                // Add a rectangle shape (you can also use AddTextBox, AddShape, etc.)
+                // Parameters: upper left row, upper left column, upper left row offset, upper left column offset,
+                // width (pixels), height (pixels)
+                Shape shape = sheet.Shapes.AddRectangle(2, 1, 0, 0, 150, 80);
                 shape.Text = "Rotated Text";
 
-                // Rotate the shape itself (e.g., 45 degrees)
+                // Access the text alignment object of the shape
+                ShapeTextAlignment textAlignment = shape.TextBody.TextAlignment;
+
+                // Enable rotating the text together with the shape
+                textAlignment.RotateTextWithShape = true;
+
+                // Rotate the shape itself to see the effect (e.g., 45 degrees)
                 shape.RotationAngle = 45;
 
-                // Define output file path
-                string outputPath = "RotateTextWithShape.xlsx";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Optional: adjust other text alignment properties for better appearance
+                textAlignment.IsTextWrapped = true;
+                textAlignment.TextVerticalType = TextVerticalType.Horizontal;
+                textAlignment.TextHorizontalOverflow = TextOverflowType.Clip;
+                textAlignment.TextVerticalOverflow = TextOverflowType.Clip;
 
                 // Save the workbook
+                string outputPath = "RotateTextWithShapeDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The rectangle shape is rotated 45°, and its text rotates together with the shape.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,6 +1,6 @@
-// Title: How to set PivotItem.Position to reorder a row field after RefreshData and CalculateData using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set pivot row item position after RefreshData | move a specific PivotItem to first position in an Aspose.Cells pivot table | reorder pivot table row items programmatically with Aspose.Cells .NET | change order of pivot field items after CalculateData in C# | example of setting PivotItem.Position index in Aspose.Cells
-// Tags: Aspose.Cells set PivotItem.Position | pivot table row item reordering .NET | RefreshData before pivot item ordering | CalculateData after changing PivotItem position | C# programmatic pivot item index
+// Title: Set PivotItem.Position to reorder a row field after RefreshData and CalculateData using Aspose.Cells for .NET
+// Common Searches: how to change pivot row item order with Aspose.Cells C# after refreshing data | set PivotItem.Position programmatically in Aspose.Cells .NET | move a specific pivot item to the first position using Aspose.Cells API | reorder pivot table rows by index after CalculateData in C# | example of adjusting pivot item index after RefreshData in Aspose.Cells
+// Tags: C# pivot table row item reordering | Aspose.Cells RefreshData CalculateData sequence | modify pivot item ordering with Aspose.Cells | save reordered pivot table to XLSX using .NET | Aspose.Cells .NET pivot table manipulation
 
 using System;
 using Aspose.Cells;
@@ -8,7 +8,7 @@ using Aspose.Cells.Pivot;
 
 namespace AsposeCellsPivotItemPositionDemo
 {
-    // The example creates a workbook, adds sample data, builds a pivot table, refreshes and calculates the pivot cache, retrieves the row field's PivotItem collection, finds the "Grain" item, sets its Position to 0 to move it to the first slot, recalculates the pivot table to apply the new order, and saves the file as PivotItemPositionDemo.xlsx.
+    // The example creates a workbook, adds sample data, builds a pivot table, refreshes and calculates the pivot cache, then changes the Position of the "Vegetable" row item to zero to move it to the top, recalculates the pivot table to apply the new ordering, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -36,23 +36,23 @@ namespace AsposeCellsPivotItemPositionDemo
                 sheet.Cells["A6"].PutValue("Vegetable");
                 sheet.Cells["B6"].PutValue(70);
 
-                // 3. Add a pivot table that uses the data range A1:B6
-                // Place the pivot table starting at cell D3
-                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:B6", "D3", "PivotTable1");
+                // 3. Add a pivot table based on the data range
+                // The pivot table will be placed starting at cell E3
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:B6", "E3", "SalesPivot");
                 PivotTable pivotTable = sheet.PivotTables[pivotIndex];
 
                 // 4. Configure the pivot table fields
-                // Row field: Category
+                // Add "Category" as a row field
                 pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                // Data field: Sum of Amount
+                // Add "Amount" as a data field (sum)
                 pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // 5. Refresh the pivot cache from the source data and calculate the pivot table
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
+                // 5. Refresh the pivot cache from the source data and calculate the pivot results
+                pivotTable.RefreshData();      // Gathers data into the pivot cache
+                pivotTable.CalculateData();   // Calculates the pivot table based on the cache
 
-                // 6. Access the PivotItem collection for the Row field (Category)
-                PivotField rowField = pivotTable.RowFields[0];
+                // 6. Access the row field's pivot items
+                PivotField rowField = pivotTable.RowFields[0]; // "Category" field
                 PivotItemCollection items = rowField.PivotItems;
 
                 Console.WriteLine("Pivot items before reordering:");
@@ -61,48 +61,39 @@ namespace AsposeCellsPivotItemPositionDemo
                     Console.WriteLine($"  Name = {item.Name}, Position = {item.Position}");
                 }
 
-                // 7. Set a specific Position for a pivot item.
-                // Example: Move the item "Grain" to the first position (index 0)
-                // Find the item by name
-                PivotItem grainItem = null;
-                foreach (PivotItem item in items)
+                // 7. Set a specific position for a pivot item
+                // Example: Move the item "Vegetable" to the first position (index 0)
+                // Note: Position is zero‑based. Setting it to 0 makes it the first item.
+                PivotItem vegetableItem = items["Vegetable"];
+                if (vegetableItem != null)
                 {
-                    if (item.Name.Equals("Grain", StringComparison.OrdinalIgnoreCase))
-                    {
-                        grainItem = item;
-                        break;
-                    }
-                }
-
-                if (grainItem == null)
-                {
-                    Console.WriteLine("Error: Pivot item 'Grain' not found.");
+                    vegetableItem.Position = 0; // Move to the top
+                    Console.WriteLine($"\nSet Position of \"Vegetable\" to {vegetableItem.Position}");
                 }
                 else
                 {
-                    // Set the Position property. Valid range is 0 .. items.Count-1
-                    grainItem.Position = 0;
-
-                    // After changing Position, recalculate the pivot table to apply the new order
-                    pivotTable.CalculateData();
-
-                    Console.WriteLine("\nPivot items after setting Position of 'Grain' to 0:");
-                    foreach (PivotItem item in items)
-                    {
-                        Console.WriteLine($"  Name = {item.Name}, Position = {item.Position}");
-                    }
+                    Console.WriteLine("\nPivot item \"Vegetable\" not found.");
                 }
 
-                // 8. Save the workbook to a file
+                // 8. Re‑calculate the pivot table to apply the new ordering
+                pivotTable.CalculateData();
+
+                // 9. Verify the new ordering
+                Console.WriteLine("\nPivot items after reordering:");
+                foreach (PivotItem item in items)
+                {
+                    Console.WriteLine($"  Name = {item.Name}, Position = {item.Position}");
+                }
+
+                // 10. Save the workbook to a file
                 string outputPath = "PivotItemPositionDemo.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\"");
             }
             catch (Exception ex)
             {
-                // Do not hide failures – output the full exception details
-                Console.WriteLine("An exception occurred:");
-                Console.WriteLine(ex.ToString());
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

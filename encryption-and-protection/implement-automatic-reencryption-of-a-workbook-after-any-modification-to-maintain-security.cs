@@ -1,53 +1,188 @@
-// Title: How to re‑encrypt an encrypted Excel workbook after editing with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change password of a protected XLSX after modifying cells | load password‑protected workbook, edit data, and save with a new password using Aspose.Cells | automatic re‑encryption of Excel file after changes in .NET | C# example for updating an encrypted Excel file and setting a new workbook password | handle missing encrypted Excel file when using Aspose.Cells LoadOptions
-// Tags: load encrypted XLSX with password Aspose.Cells | modify worksheet cell Aspose.Cells C# | assign new workbook password Aspose.Cells | save workbook with encryption Aspose.Cells .NET | automatic re‑encryption after workbook changes Aspose.Cells
+// Title: How to automatically re‑encrypt an Aspose.Cells workbook after each cell edit in C#
+// Common Searches: C# Aspose.Cells re‑encrypt workbook after modifying a cell | Automatically re‑encrypt Excel file with password after each change using Aspose.Cells | Save Aspose.Cells workbook to a memory stream to enforce encryption in .NET | Update cell value while keeping workbook encrypted with Aspose.Cells C# | Reload encrypted workbook from stream to maintain security Aspose.Cells | How to keep an Excel workbook encrypted after each edit in C#
+// Tags: Aspose.Cells automatic re‑encryption after cell edit | C# password protected workbook using Workbook.Settings | memory stream reload to enforce Excel encryption Aspose.Cells | re‑encrypt encrypted workbook on each modification .NET | secure workbook save with SaveFormat.Xlsx Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorkbookReEncryptionDemo
 {
-    // Loads a password‑protected XLSX using LoadOptions, updates cell A1, assigns a new workbook password via Settings.Password, and saves the file with encryption while handling missing file errors.
+    // The SecureWorkbook class wraps an Aspose.Cells Workbook, applies a password, and forces re‑encryption after every cell change by saving the workbook to a MemoryStream and reloading it with the same password. ModifyCell updates or creates a worksheet cell, then calls ReEncrypt, which writes the encrypted workbook to the stream, reloads it, and preserves the IsEncrypted flag. Save writes the final encrypted file to disk, and IsEncrypted reports the current encryption status.
+    internal class SecureWorkbook : IDisposable
+    {
+        private Workbook _workbook;
+        private readonly string _password;
+        private readonly string _originalPath;
+
+        /// <summary>
+        /// Creates a SecureWorkbook instance.
+        /// </summary>
+        /// <param name="filePath">Path to an existing workbook or null to create a new one.</param>
+        /// <param name="password">Password used for encryption.</param>
+        public SecureWorkbook(string filePath, string password)
+        {
+            _password = password ?? throw new ArgumentNullException(nameof(password));
+            _originalPath = filePath;
+
+            try
+            {
+                if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                {
+                    // Load existing workbook (if it is already encrypted, provide the password)
+                    var loadOptions = new LoadOptions { Password = password };
+                    _workbook = new Workbook(filePath, loadOptions);
+                }
+                else
+                {
+                    // Create a new workbook
+                    _workbook = new Workbook();
+                }
+
+                // Ensure the workbook is encrypted with the supplied password
+                _workbook.Settings.Password = _password;
+                // Save once to embed the encryption flag
+                ReEncrypt();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error initializing SecureWorkbook: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Modifies a cell value in the specified worksheet.
+        /// After the change the workbook is re‑encrypted automatically.
+        /// </summary>
+        /// <param name="sheetName">Name of the worksheet.</param>
+        /// <param name="cellName">Cell address (e.g., "A1").</param>
+        /// <param name="value">Value to put into the cell.</param>
+        public void ModifyCell(string sheetName, string cellName, object value)
+        {
+            try
+            {
+                Worksheet sheet = _workbook.Worksheets[sheetName] ??
+                                  _workbook.Worksheets.Add(sheetName);
+
+                sheet.Cells[cellName].PutValue(value);
+                Console.WriteLine($"Modified {sheetName}!{cellName} = {value}");
+
+                // Re‑encrypt immediately after the modification
+                ReEncrypt();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error modifying cell {sheetName}!{cellName}: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Saves the encrypted workbook to the specified path.
+        /// </summary>
+        /// <param name="outputPath">Destination file path.</param>
+        public void Save(string outputPath)
+        {
+            try
+            {
+                // Ensure the password is still set before final save
+                _workbook.Settings.Password = _password;
+                _workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved securely to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Returns true if the workbook is currently encrypted.
+        /// </summary>
+        public bool IsEncrypted => _workbook.Settings.IsEncrypted;
+
+        /// <summary>
+        /// Performs the re‑encryption by saving to a memory stream and re‑loading.
+        /// This forces Aspose.Cells to embed the encryption flag after each change.
+        /// </summary>
+        private void ReEncrypt()
+        {
+            try
+            {
+                // Ensure password is set before saving
+                _workbook.Settings.Password = _password;
+
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    // Save the workbook (encrypted) into the stream
+                    _workbook.Save(ms, SaveFormat.Xlsx);
+                    ms.Position = 0;
+
+                    // Reload the workbook from the encrypted stream
+                    var loadOptions = new LoadOptions { Password = _password };
+                    _workbook = new Workbook(ms, loadOptions);
+                }
+
+                Console.WriteLine($"Re‑encryption completed. IsEncrypted = {IsEncrypted}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during re‑encryption: {ex.Message}");
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            // Dispose of the workbook if needed (Aspose.Cells implements IDisposable via WorkbookSettings)
+            _workbook?.Dispose();
+        }
+    }
+
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "EncryptedInput.xlsx";
-            const string outputPath = "EncryptedOutput.xlsx";
-            const string oldPassword = "oldPassword";
-            const string newPassword = "newPassword";
+            const string password = "Secret123!";
+            const string outputPath = "SecureWorkbook.xlsx";
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-                // Load the encrypted workbook using the original password
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                // Initialize a SecureWorkbook (creates a new workbook because we pass null)
+                using (var secureWb = new SecureWorkbook(null, password))
                 {
-                    Password = oldPassword
-                };
-                var workbook = new Workbook(inputPath, loadOptions);
+                    // Perform a series of modifications; each call triggers automatic re‑encryption
+                    secureWb.ModifyCell("Sheet1", "A1", "Product");
+                    secureWb.ModifyCell("Sheet1", "B1", "Price");
+                    secureWb.ModifyCell("Sheet1", "A2", "Apple");
+                    secureWb.ModifyCell("Sheet1", "B2", 2.5);
+                    secureWb.ModifyCell("Sheet1", "A3", "Orange");
+                    secureWb.ModifyCell("Sheet1", "B3", 1.8);
 
-                // Example modification: change the value of cell A1 in the first worksheet
-                var sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Modified content");
+                    // Add a formula and recalculate
+                    secureWb.ModifyCell("Sheet1", "A4", "Total:");
+                    secureWb.ModifyCell("Sheet1", "B4", "=SUM(B2:B3)");
+                    secureWb.ModifyCell("Sheet1", "C1", DateTime.Now); // just another change
 
-                // Set a new password for the workbook before saving
-                workbook.Settings.Password = newPassword;
+                    // Verify encryption status before final save
+                    Console.WriteLine($"Workbook encrypted before final save? {secureWb.IsEncrypted}");
 
-                // Save the workbook with the new password
-                var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
-                workbook.Save(outputPath, saveOptions);
+                    // Save the final encrypted workbook
+                    secureWb.Save(outputPath);
+                }
 
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Load the saved file to demonstrate that it remains encrypted
+                var loadOptions = new LoadOptions { Password = password };
+                var loadedWb = new Workbook(outputPath, loadOptions);
+                Console.WriteLine($"Loaded workbook IsEncrypted: {loadedWb.Settings.IsEncrypted}");
+                Console.WriteLine($"Author property (example of other settings): {loadedWb.Settings.Author}");
+                loadedWb.Dispose();
             }
             catch (Exception ex)
             {
-                // Handle any errors that occur during processing
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

@@ -1,106 +1,86 @@
-// Title: Generate a detailed VBA module report with line counts and export it as a UTF-8 text file using Aspose.Cells for .NET (C#)
-// Common Searches: how to list VBA modules and line numbers using Aspose.Cells in C# | Aspose.Cells C# create text file containing VBA module summary | count lines of code in each VBA module of an Excel workbook with Aspose.Cells | export VBA project details to a UTF-8 report file using .NET | C# program to read VBA project and generate module report from workbook
-// Tags: Aspose.Cells retrieve VBA modules | C# write VBA module details to UTF-8 file | calculate line count for VBA code with Aspose.Cells | extract VBA project information from Excel workbook | generate summary of VBA modules using .NET
+// Title: Create a VBA module summary with line counts and export to a text file using Aspose.Cells for .NET
+// Common Searches: how to generate a report of VBA modules and line numbers with Aspose.Cells in C# | C# Aspose.Cells example to list VBA modules and count code lines | export VBA module details to a txt file using Aspose.Cells .NET library | retrieve VBA project modules and line counts from an .xlsm workbook in C# | count lines of VBA code in each module of an Excel macro file with Aspose.Cells
+// Tags: Aspose.Cells VBA module enumeration | C# count lines in VBA modules | write VBA module summary to text file | VbaProject module details extraction | generate VBA modules report .xlsm
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
 namespace VbaModuleSummary
 {
-    // The example loads an Excel workbook with Aspose.Cells, checks for an embedded VBA project, iterates through each VbaModule to obtain its name, type, and source code, counts the lines handling both CRLF and LF line endings, builds a formatted report, and writes the summary to a UTF‑8 text file. It also includes argument validation, default output path handling, and error reporting.
+    // The sample loads an Excel workbook with Aspose.Cells, accesses its VbaProject, and iterates through each VbaModule. For every module it obtains the name, type, and source code, counts the number of lines using a StringReader, and writes a formatted summary—including module name, type, line count, and total module count—to a specified text file. It also handles workbooks without a VBA project or without modules and logs any processing errors.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine input and output paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsm";
+            string outputPath = args.Length > 1 ? args[1] : "VbaModulesReport.txt";
+
             try
             {
-                // Validate arguments
-                if (args.Length == 0)
-                {
-                    Console.WriteLine("Usage: VbaModuleSummary <inputWorkbookPath> [outputReportPath]");
-                    return;
-                }
-
-                string inputPath = args[0];
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
-                string outputPath;
-                if (args.Length >= 2)
-                {
-                    outputPath = args[1];
-                }
-                else
-                {
-                    string folder = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-                    outputPath = Path.Combine(folder, "VbaModulesReport.txt");
-                }
-
-                // Load the workbook (Aspose.Cells automatically detects format)
+                // Load the workbook (throws if file not found or not a valid Excel file)
                 Workbook workbook = new Workbook(inputPath);
 
-                // Access the VBA project
+                // Access the VBA project; it may be null for workbooks without macros
                 VbaProject vbaProject = workbook.VbaProject;
-                if (vbaProject == null)
+
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
                 {
-                    Console.WriteLine("The workbook does not contain a VBA project.");
-                    File.WriteAllText(outputPath, "No VBA project found in the workbook.");
-                    return;
-                }
-
-                VbaModuleCollection modules = vbaProject.Modules;
-                if (modules == null || modules.Count == 0)
-                {
-                    Console.WriteLine("The VBA project contains no modules.");
-                    File.WriteAllText(outputPath, "VBA project is empty – no modules found.");
-                    return;
-                }
-
-                // Build the report
-                StringBuilder reportBuilder = new StringBuilder();
-                reportBuilder.AppendLine($"VBA Modules Summary for \"{Path.GetFileName(inputPath)}\"");
-                reportBuilder.AppendLine(new string('=', 50));
-                reportBuilder.AppendLine();
-
-                foreach (VbaModule module in modules)
-                {
-                    // Module name
-                    string name = module.Name ?? "(Unnamed)";
-                    // Module type (enum)
-                    VbaModuleType type = module.Type;
-                    // VBA source code (may be null)
-                    string code = module.Codes ?? string.Empty;
-
-                    // Count lines – treat both CRLF and LF as line separators
-                    int lineCount = 0;
-                    if (!string.IsNullOrEmpty(code))
+                    if (vbaProject == null)
                     {
-                        // Split on \r\n first, then on remaining \n to handle mixed line endings
-                        string[] lines = code.Replace("\r\n", "\n").Split('\n');
-                        lineCount = lines.Length;
+                        writer.WriteLine($"No VBA project found in workbook \"{Path.GetFileName(inputPath)}\".");
+                        Console.WriteLine("No VBA project found.");
+                        return;
                     }
 
-                    reportBuilder.AppendLine($"Module Name : {name}");
-                    reportBuilder.AppendLine($"Module Type : {type}");
-                    reportBuilder.AppendLine($"Line Count  : {lineCount}");
-                    reportBuilder.AppendLine(new string('-', 30));
+                    VbaModuleCollection modules = vbaProject.Modules;
+
+                    if (modules == null || modules.Count == 0)
+                    {
+                        writer.WriteLine($"VBA project exists but contains no modules in workbook \"{Path.GetFileName(inputPath)}\".");
+                        Console.WriteLine("VBA project contains no modules.");
+                        return;
+                    }
+
+                    writer.WriteLine($"VBA Modules Summary for \"{Path.GetFileName(inputPath)}\"");
+                    writer.WriteLine(new string('=', 50));
+                    writer.WriteLine();
+
+                    foreach (VbaModule module in modules)
+                    {
+                        string moduleName = module.Name ?? "(Unnamed)";
+                        string moduleType = module.Type.ToString();
+                        string code = module.Codes ?? string.Empty;
+
+                        // Count lines: treat both CRLF and LF as line separators
+                        int lineCount = 0;
+                        using (StringReader sr = new StringReader(code))
+                        {
+                            while (sr.ReadLine() != null)
+                            {
+                                lineCount++;
+                            }
+                        }
+
+                        writer.WriteLine($"Module Name : {moduleName}");
+                        writer.WriteLine($"Module Type : {moduleType}");
+                        writer.WriteLine($"Line Count  : {lineCount}");
+                        writer.WriteLine(new string('-', 30));
+                    }
+
+                    writer.WriteLine();
+                    writer.WriteLine($"Total Modules: {modules.Count}");
                 }
 
-                // Write the report to the output file
-                File.WriteAllText(outputPath, reportBuilder.ToString(), Encoding.UTF8);
-                Console.WriteLine($"Report successfully written to \"{outputPath}\".");
+                Console.WriteLine($"VBA summary written to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Unexpected errors are reported to the console and also written to the output file if possible
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                // Ensure any failure is reported; do not hide exceptions
+                Console.Error.WriteLine($"Error processing workbook \"{inputPath}\": {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,66 +1,82 @@
-// Title: Freeze the first two columns of every worksheet in multiple Excel workbooks in parallel using Aspose.Cells for .NET
-// Common Searches: C# code to freeze first two columns in every sheet of multiple Excel files with Aspose.Cells | How to apply FreezePanes to all worksheets while processing workbooks concurrently | Parallel.ForEach example for batch freezing columns in Excel workbooks using Aspose.Cells | Batch update Excel files to freeze columns A and B across all worksheets in .NET
-// Tags: freeze panes first two columns Aspose.Cells .NET | parallel workbook processing Aspose.Cells | batch freeze columns Excel Aspose.Cells | apply FreezePanes to all worksheets C# | concurrent Excel worksheet modification Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace WorkbookProcessing
+namespace FreezeFirstTwoColumnsParallel
 {
-    // The example demonstrates a WorkbookProcessor class that receives a collection of Excel file paths, loads each workbook with Aspose.Cells, freezes columns A and B on every worksheet using FreezePanes(0,2,0,0), saves the workbook, and runs the entire operation concurrently via Parallel.ForEach while handling missing files and exceptions.
-    public class WorkbookProcessor
-    {
-        /// <param name="workbookPaths">Collection of full file paths to the workbooks.</param>
-        public void FreezeFirstTwoColumns(IEnumerable<string> workbookPaths)
-        {
-            Parallel.ForEach(workbookPaths, path =>
-            {
-                try
-                {
-                    if (!File.Exists(path))
-                    {
-                        Console.WriteLine($"File not found: {path}");
-                        return;
-                    }
-
-                    // Load the workbook from the specified file.
-                    var workbook = new Workbook(path);
-
-                    // Freeze the first two columns (A and B) in each worksheet.
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // row = 0 (no rows frozen), column = 2 (freeze columns before index 2), totalRows = 0, totalColumns = 0.
-                        sheet.FreezePanes(0, 2, 0, 0);
-                    }
-
-                    // Save the changes back to the original file (overwrites the existing workbook).
-                    workbook.Save(path);
-                    Console.WriteLine($"Processed: {path}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing {path}: {ex.Message}");
-                }
-            });
-        }
-    }
-
     class Program
     {
         static void Main(string[] args)
         {
-            // Example usage: replace with actual file paths or command‑line arguments.
-            var files = new List<string>
+            // Determine input and output directories.
+            // If arguments are provided, use them; otherwise default to subfolders.
+            string inputDir = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InputWorkbooks");
+            string outputDir = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OutputWorkbooks");
+
+            if (!Directory.Exists(inputDir))
             {
-                @"C:\Books\Book1.xlsx",
-                @"C:\Books\Book2.xlsx"
+                Console.Error.WriteLine($"Input directory does not exist: {inputDir}");
+                return;
+            }
+
+            // Ensure output directory exists.
+            Directory.CreateDirectory(outputDir);
+
+            // Gather all workbook files (support common Excel extensions).
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".csv", ".ods" };
+            List<string> workbookFiles = new List<string>();
+            foreach (var ext in extensions)
+            {
+                workbookFiles.AddRange(Directory.GetFiles(inputDir, "*" + ext, SearchOption.TopDirectoryOnly));
+            }
+
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine("No workbook files found to process.");
+                return;
+            }
+
+            Console.WriteLine($"Found {workbookFiles.Count} workbook(s). Starting parallel processing...");
+
+            // Parallel processing of each workbook.
+            ParallelOptions parallelOptions = new ParallelOptions
+            {
+                // Use as many threads as there are logical processors.
+                MaxDegreeOfParallelism = Environment.ProcessorCount
             };
 
-            var processor = new WorkbookProcessor();
-            processor.FreezeFirstTwoColumns(files);
+            Parallel.ForEach(workbookFiles, parallelOptions, workbookPath =>
+            {
+                string fileName = Path.GetFileName(workbookPath);
+                try
+                {
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(workbookPath);
+
+                    // Iterate through all worksheets.
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Freeze the first two columns.
+                        // Using the overload that takes row, column, freezedRows, freezedColumns.
+                        // Row index = 0 (no frozen rows), column index = 2 (C column), freezedRows = 0, freezedColumns = 2.
+                        sheet.FreezePanes(0, 2, 0, 2);
+                    }
+
+                    // Save the modified workbook to the output directory, preserving format.
+                    string outputPath = Path.Combine(outputDir, fileName);
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Processed and saved: {fileName}");
+                }
+                catch (Exception ex)
+                {
+                    // Log the error but continue processing other files.
+                    Console.Error.WriteLine($"Error processing '{fileName}': {ex.Message}");
+                }
+            });
+
+            Console.WriteLine("Processing completed.");
         }
     }
 }

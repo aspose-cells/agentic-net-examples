@@ -1,45 +1,83 @@
-// Title: Preserve leading apostrophe while applying bold style with StyleFlag in Aspose.Cells for .NET (C#)
-// Common Searches: how to keep a leading apostrophe in an Excel cell when applying a style using Aspose.Cells C# | Aspose.Cells StyleFlag QuotePrefix false example for preserving cell text prefix | apply bold formatting to a cell without removing the quote character in .NET | C# code to style a cell while retaining the apostrophe prefix in Aspose.Cells | using StyleFlag to prevent stripping of leading single quote in Excel via Aspose.Cells
-// Tags: StyleFlag QuotePrefix false Aspose.Cells | retain leading apostrophe during cell formatting | bold font style with preserved quote prefix | Aspose.Cells cell styling keep text prefix | C# Excel cell style without stripping apostrophe
+// Title: How to preserve a leading apostrophe (QuotePrefix) while changing cell font color using StyleFlag in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply a new style while keeping the QuotePrefix flag | How to change the font color of a cell without removing the leading apostrophe using Aspose.Cells | StyleFlag example to preserve QuotePrefix when formatting cells in Aspose.Cells | C# code to set StyleFlag QuotePrefix false in Aspose.Cells workbook | Maintain apostrophe prefix after styling a cell with Aspose.Cells .NET
+// Tags: StyleFlag Font true Aspose.Cells | preserve leading apostrophe Aspose.Cells | apply new style without clearing leading apostrophe Aspose.Cells | C# cell font color change Aspose.Cells | Excel apostrophe handling Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a workbook, writes a value with a leading apostrophe into cell A1, defines a bold font style, sets a StyleFlag with FontBold true and QuotePrefix false to keep the apostrophe, applies the style to the cell range, and saves the file as StyledOutput.xlsx.
-class Program
+namespace AsposeCellsStyleFlagQuotePrefixDemo
 {
-    static void Main()
+    // The sample creates a workbook, writes a string with a leading apostrophe into cell A1, and initially sets QuotePrefix to true. It then defines a new style that changes the font color to red and builds a StyleFlag with Font = true and QuotePrefix = false. Applying the new style with this flag updates the font while preserving the original QuotePrefix, and the workbook is saved as QuotePrefixPreserved.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Example data that contains an apostrophe prefix
-            worksheet.Cells["A1"].PutValue("'Sample Text");
-
-            // Create a style (e.g., make the font bold)
-            Style boldStyle = workbook.CreateStyle();
-            boldStyle.Font.IsBold = true;
-
-            // Configure a StyleFlag
-            StyleFlag flag = new StyleFlag
+            try
             {
-                FontBold = true,        // Apply the bold attribute
-                QuotePrefix = false     // Preserve existing apostrophe (quote) prefixes
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Apply the style with the flag to the target cell
-            Aspose.Cells.Range targetRange = worksheet.Cells.CreateRange("A1");
-            targetRange.ApplyStyle(boldStyle, flag);
+                // -----------------------------------------------------------------
+                // 2. Put a value that starts with a single quote (apostrophe) into A1.
+                //    In Excel this forces the cell to treat the content as text.
+                // -----------------------------------------------------------------
+                Cell cell = worksheet.Cells["A1"];
+                cell.PutValue("'12345"); // The leading apostrophe is part of the string.
 
-            // Save the workbook
-            workbook.Save("StyledOutput.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 3. Apply an initial style that explicitly sets QuotePrefix = true.
+                //    This mimics a scenario where the cell already has the apostrophe
+                //    flag set.
+                // -----------------------------------------------------------------
+                Style initialStyle = workbook.CreateStyle();
+                initialStyle.QuotePrefix = true; // Mark the cell as having a quote prefix.
+                cell.SetStyle(initialStyle);
+
+                Console.WriteLine("Step 3 – Initial QuotePrefix flag: " + cell.GetStyle().QuotePrefix);
+
+                // -----------------------------------------------------------------
+                // 4. Create a new style that changes the font color to Red.
+                //    We want to apply this visual change without altering the
+                //    existing QuotePrefix flag.
+                // -----------------------------------------------------------------
+                Style newStyle = workbook.CreateStyle();
+                newStyle.Font.Color = Color.Red;
+
+                // -----------------------------------------------------------------
+                // 5. Build a StyleFlag:
+                //    - Font = true  (apply font changes)
+                //    - QuotePrefix = false (preserve existing apostrophe prefix)
+                // -----------------------------------------------------------------
+                StyleFlag flag = new StyleFlag
+                {
+                    Font = true,
+                    QuotePrefix = false
+                };
+
+                // -----------------------------------------------------------------
+                // 6. Apply the new style using the flag. Because QuotePrefix is false
+                //    in the flag, the existing QuotePrefix setting on the cell will
+                //    remain unchanged.
+                // -----------------------------------------------------------------
+                cell.SetStyle(newStyle, flag);
+
+                Console.WriteLine("Step 6 – QuotePrefix after applying new style: " + cell.GetStyle().QuotePrefix);
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook to verify the result in Excel.
+                // -----------------------------------------------------------------
+                string outputPath = "QuotePrefixPreserved.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open it in Excel to see the red font while the leading apostrophe is still preserved.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

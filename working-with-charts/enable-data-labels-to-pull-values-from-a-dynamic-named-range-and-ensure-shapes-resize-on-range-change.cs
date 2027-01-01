@@ -1,134 +1,116 @@
-// Title: Generate a column chart with data labels linked to a dynamic named range and automatically resize the chart shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# bind chart series to a structured named range that expands with a ListObject | C# resize Aspose.Cells chart shape after adding rows to an Excel table | How to show category names and values in data labels of an Aspose.Cells column chart | Create dynamic named ranges for chart categories and values using Aspose.Cells tables | Update chart range automatically when ListObject size changes in Aspose.Cells
-// Tags: dynamic named range chart series Aspose.Cells | auto resize chart shape Aspose.Cells | structured references chart Aspose.Cells | listobject table expansion chart update | data labels show value and category Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, populates categories and values, converts the data into a ListObject (Excel table) and defines structured named ranges that reference the table columns. A column chart is added using these named ranges, with data labels configured to display both the value and the category name. After adding new rows, the ListObject is resized, causing the named ranges to expand automatically, and the chart shape's dimensions are recalculated based on the updated table size. The workbook is then saved as DynamicRangeChart.xlsx.
-class Program
+namespace AsposeCellsDynamicRangeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
-
-            // ------------------------------------------------------------
-            // 1. Populate initial data (Category / Value)
-            // ------------------------------------------------------------
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Value");
-
-            string[] initialCategories = { "A", "B", "C" };
-            double[] initialValues = { 10, 20, 30 };
-
-            for (int i = 0; i < initialCategories.Length; i++)
+            try
             {
-                cells[i + 1, 0].PutValue(initialCategories[i]); // Column A
-                cells[i + 1, 1].PutValue(initialValues[i]);    // Column B
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate initial data.
+                string[] categories = { "Q1", "Q2", "Q3", "Q4" };
+                double[] values = { 12000, 15000, 13000, 17000 };
+
+                cells["A1"].PutValue("Quarter");
+                cells["B1"].PutValue("Sales");
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    cells[i + 1, 0].PutValue(categories[i]); // Row index is zero‑based
+                    cells[i + 1, 1].PutValue(values[i]);
+                }
+
+                // 3. Define dynamic named ranges for categories and values.
+                string sheetName = sheet.Name; // usually "Sheet1"
+                string categoryFormula = $"=OFFSET({sheetName}!$A$2,0,0,COUNTA({sheetName}!$A$2:$A$100),1)";
+                string valuesFormula = $"=OFFSET({sheetName}!$B$2,0,0,COUNTA({sheetName}!$A$2:$A$100),1)";
+
+                // Add named ranges at the workbook level.
+                int catIdx = workbook.Worksheets.Names.Add("CategoryRange");
+                Name catName = workbook.Worksheets.Names[catIdx];
+                catName.RefersTo = categoryFormula;
+
+                int valIdx = workbook.Worksheets.Names.Add("ValuesRange");
+                Name valName = workbook.Worksheets.Names[valIdx];
+                valName.RefersTo = valuesFormula;
+
+                // 4. Create a column chart that uses the dynamic named ranges.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 25, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                chart.NSeries.Add("=ValuesRange", true);
+                // Set category data to the dynamic range (property belongs to NSeries collection).
+                chart.NSeries.CategoryData = "=CategoryRange";
+
+                // Enable data labels to show values.
+                chart.NSeries[0].DataLabels.ShowValue = true;
+                chart.Title.Text = "Quarterly Sales";
+
+                // 5. Add a rectangle shape that visually frames the data range.
+                // AddAutoShape requires height and width parameters.
+                Shape dataFrame = sheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle, // shape type
+                    1,   // upper left row
+                    0,   // upper left column
+                    0,   // top offset (pixels)
+                    0,   // left offset (pixels)
+                    100, // height (pixels)
+                    200  // width (pixels)
+                );
+                dataFrame.Name = "DataFrame";
+                dataFrame.AlternativeText = "Data range frame";
+
+                // 6. Simulate adding more data rows after the chart and shape are created.
+                string[] newCategories = { "Q5", "Q6" };
+                double[] newValues = { 19000, 21000 };
+
+                int startRow = cells.MaxDataRow + 1;
+                for (int i = 0; i < newCategories.Length; i++)
+                {
+                    cells[startRow + i, 0].PutValue(newCategories[i]);
+                    cells[startRow + i, 1].PutValue(newValues[i]);
+                }
+
+                // 7. Recalculate formulas so that the dynamic named ranges expand.
+                workbook.CalculateFormula();
+
+                // 8. Resize the rectangle shape to match the new data range.
+                int newLastRow = cells.MaxDataRow; // zero‑based index
+                dataFrame.UpperLeftRow = 1;          // A2
+                dataFrame.UpperLeftColumn = 0;       // Column A
+                dataFrame.LowerRightRow = newLastRow;
+                dataFrame.LowerRightColumn = 1;      // Column B
+
+                // 9. Refresh the chart (recalculate formulas again).
+                workbook.CalculateFormula();
+
+                // 10. Save the workbook.
+                string outputPath = "DynamicRangeChartWithResizedShape.xlsx";
+
+                // Ensure the directory exists if a path is provided.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-
-            // ------------------------------------------------------------
-            // 2. Create a ListObject (Excel Table) – this will act as a
-            //    dynamic named range because the table can be resized.
-            // ------------------------------------------------------------
-            ListObjectCollection tables = worksheet.ListObjects;
-            int tableIdx = tables.Add(0, 0, initialCategories.Length, 1, true);
-            ListObject table = tables[tableIdx];
-            table.DisplayName = "DataTable";
-            table.ShowHeaderRow = true;
-            table.ShowTotals = false;
-
-            // ------------------------------------------------------------
-            // 3. Define structured named ranges that point to the table columns.
-            //    Structured references automatically expand when the table grows.
-            // ------------------------------------------------------------
-            int valuesIdx = workbook.Worksheets.Names.Add("ValuesRange");
-            Name valuesRange = workbook.Worksheets.Names[valuesIdx];
-            valuesRange.RefersTo = "=DataTable[Value]";
-
-            int categoriesIdx = workbook.Worksheets.Names.Add("CategoriesRange");
-            Name categoriesRange = workbook.Worksheets.Names[categoriesIdx];
-            categoriesRange.RefersTo = "=DataTable[Category]";
-
-            // ------------------------------------------------------------
-            // 4. Add a chart that uses the named ranges.
-            // ------------------------------------------------------------
-            int chartIdx = worksheet.Charts.Add(ChartType.Column, 5, 0, 25, 8);
-            Chart chart = worksheet.Charts[chartIdx];
-
-            // Add series using the named range for values
-            chart.NSeries.Add("=ValuesRange", true);
-
-            // Set category data using the structured range
-            // Note: In some older Aspose.Cells versions the Series class may not expose CategoryData.
-            // If available, uncomment the following line:
-            // chart.NSeries[0].CategoryData = "=CategoriesRange";
-
-            // Enable data labels to show the values and categories
-            Series series = chart.NSeries[0];
-            series.DataLabels.ShowValue = true;
-            series.DataLabels.ShowCategoryName = true;
-
-            // Keep a reference to the ChartShape – we will resize it later.
-            ChartShape chartShape = (ChartShape)chart.ChartObject;
-
-            // ------------------------------------------------------------
-            // 5. Simulate adding more rows to the data table.
-            //    After adding rows we resize the ListObject so the structured
-            //    named ranges automatically include the new data.
-            // ------------------------------------------------------------
-            string[] newCategories = { "D", "E" };
-            double[] newValues = { 40, 50 };
-
-            int startRowForNewData = table.EndRow + 1; // first empty row after the table
-            for (int i = 0; i < newCategories.Length; i++)
+            catch (Exception ex)
             {
-                cells[startRowForNewData + i, 0].PutValue(newCategories[i]); // Column A
-                cells[startRowForNewData + i, 1].PutValue(newValues[i]);    // Column B
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Resize the table to include the newly added rows
-            int newEndRow = startRowForNewData + newCategories.Length - 1;
-            table.Resize(table.StartRow, table.StartColumn, newEndRow, table.EndColumn, true);
-
-            // ------------------------------------------------------------
-            // 6. Resize the chart shape based on the new size of the table.
-            //    This is a simple example: height grows with row count,
-            //    width grows with column count.
-            // ------------------------------------------------------------
-            int rowCount = newEndRow - table.StartRow + 1;          // total rows in the table (including header)
-            int columnCount = table.EndColumn - table.StartColumn + 1;
-
-            const int pixelsPerRow = 15;
-            const int pixelsPerColumn = 80;
-
-            chartShape.Height = (rowCount + 2) * pixelsPerRow; // +2 for extra space
-            chartShape.Width = columnCount * pixelsPerColumn;
-
-            // ------------------------------------------------------------
-            // 7. Recalculate any formulas (good practice)
-            // ------------------------------------------------------------
-            workbook.CalculateFormula();
-
-            // ------------------------------------------------------------
-            // 8. Save the workbook
-            // ------------------------------------------------------------
-            string outputPath = "DynamicRangeChart.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

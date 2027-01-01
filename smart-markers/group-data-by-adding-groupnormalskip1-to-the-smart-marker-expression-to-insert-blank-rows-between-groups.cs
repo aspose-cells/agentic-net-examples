@@ -1,60 +1,85 @@
-// Title: Insert blank rows between groups using Aspose.Cells smart markers with (group:normal,skip:1) in C#
-// Common Searches: how to add an empty row between grouped records with Aspose.Cells smart markers C# | Aspose.Cells smart marker group:normal skip:1 example for Excel export | C# code to separate data groups with blank rows using WorkbookDesigner | using Aspose.Cells smart markers to create grouped sections with spacing | generate Excel file with grouped rows and blank lines via Aspose.Cells C#
-// Tags: Aspose.Cells smart marker grouping blank rows | WorkbookDesigner group normal skip 1 | C# Excel export grouped data Aspose.Cells | smart marker start end syntax Aspose.Cells | insert blank rows between groups Excel C#
+// Title: Insert blank rows between grouped records using (group:normal,skip:1) in Aspose.Cells smart markers (C#)
+// Common Searches: C# Aspose.Cells smart marker group:normal skip:1 to add empty rows between categories | How to insert separator rows after each group in an Excel report with Aspose.Cells WorkbookDesigner | Group DataTable rows with a blank line between groups using Aspose.Cells smart markers | Aspose.Cells smart marker syntax for grouping and skipping rows in .NET | Create Excel report with blank rows between grouped sections using Aspose.Cells
+// Tags: smart marker grouping blank rows Aspose.Cells | WorkbookDesigner group normal skip option C# | Excel template separator rows Aspose.Cells | DataTable export grouped sections Aspose.Cells | group:normal skip:1 syntax Aspose.Cells
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// This C# example demonstrates how to use Aspose.Cells smart markers to group data and automatically insert a blank row between each group. The code creates a DataTable, places the smart marker start expression '&=dt.Start(group:normal,skip:1)&' in cell A1, defines column headers, and ends the range with '&=dt.End&'. WorkbookDesigner processes the markers, producing an Excel workbook where each distinct group (e.g., Fruits, Vegetables) is separated by an empty row. The resulting file is saved as 'GroupedData.xlsx'.
-class Program
+namespace SmartMarkerGroupingDemo
 {
-    static void Main()
+    // The example builds a DataTable of products, defines an Excel template with smart markers that use the (group:normal,skip:1) option to group rows by Category and insert a blank row after each group, processes the template with WorkbookDesigner, and saves the resulting workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
-            var workbook = new Workbook();
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Prepare sample data (DataTable) to be merged into the template
+                // ------------------------------------------------------------
+                DataTable dt = new DataTable("Products");
+                dt.Columns.Add("Category", typeof(string));
+                dt.Columns.Add("Product", typeof(string));
+                dt.Columns.Add("Price", typeof(double));
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Category A
+                dt.Rows.Add("Beverages", "Tea", 1.20);
+                dt.Rows.Add("Beverages", "Coffee", 2.50);
+                dt.Rows.Add("Beverages", "Juice", 3.00);
 
-            // Prepare sample data to be used with smart markers
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Category");
-            dt.Columns.Add("Product");
-            dt.Columns.Add("Price", typeof(double));
+                // Category B
+                dt.Rows.Add("Snacks", "Chips", 1.00);
+                dt.Rows.Add("Snacks", "Cookies", 1.50);
+                dt.Rows.Add("Snacks", "Nuts", 2.20);
 
-            dt.Rows.Add("Fruits", "Apple", 1.2);
-            dt.Rows.Add("Fruits", "Banana", 0.8);
-            dt.Rows.Add("Vegetables", "Carrot", 0.5);
-            dt.Rows.Add("Vegetables", "Tomato", 0.9);
+                // Category C
+                dt.Rows.Add("Desserts", "Cake", 4.00);
+                dt.Rows.Add("Desserts", "Ice Cream", 3.50);
+                dt.Rows.Add("Desserts", "Pie", 3.80);
 
-            // Insert smart marker expressions with grouping.
-            // (group:normal,skip:1) adds a blank row between each group.
-            // The marker starts at A1 and ends after the data rows.
-            sheet.Cells["A1"].PutValue("&=dt.Start(group:normal,skip:1)&"); // start marker with grouping
-            sheet.Cells["A2"].PutValue("&=Category&");   // column header for Category
-            sheet.Cells["B2"].PutValue("&=Product&");    // column header for Product
-            sheet.Cells["C2"].PutValue("&=Price&");      // column header for Price
-            sheet.Cells["A3"].PutValue("&=dt.End&");     // end marker
+                // ------------------------------------------------------------
+                // 2. Create a workbook that will act as the Smart Marker template
+                // ------------------------------------------------------------
+                Workbook templateWorkbook = new Workbook();
+                Worksheet sheet = templateWorkbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Use WorkbookDesigner (compatible with all Aspose.Cells versions) to process smart markers
-            var designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("dt", dt);
-            designer.Process();
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Price");
 
-            // Define output file path
-            string outputPath = "GroupedData.xlsx";
+                // Smart marker row (starting at row 2)
+                // The (group:normal,skip:1) option tells Aspose.Cells to group by Category,
+                // insert a blank row after each group, and keep the normal processing order.
+                cells["A2"].PutValue("&=Category(group:normal,skip:1)");
+                cells["B2"].PutValue("&=Product");
+                cells["C2"].PutValue("&=Price");
 
-            // Save the workbook (lifecycle rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 3. Process the Smart Markers using WorkbookDesigner
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+                designer.SetDataSource(dt);
+                designer.Process(); // This expands the smart markers and inserts blank rows between groups
+
+                // ------------------------------------------------------------
+                // 4. Save the result workbook
+                // ------------------------------------------------------------
+                string outputPath = "SmartMarker_Grouping_Output.xlsx";
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Smart marker processing completed successfully. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected error will be reported here.
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

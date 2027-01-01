@@ -1,58 +1,76 @@
-// Title: Create an Excel hyperlink to a PDF on a UNC network share using Aspose.Cells for .NET (C#)
-// Common Searches: how to insert a UNC path hyperlink to a PDF in an Excel file using Aspose.Cells C# | Aspose.Cells add hyperlink to network share PDF example | C# code to link a worksheet cell to a PDF located on a file server with Aspose.Cells | using Aspose.Cells Hyperlinks.Add to reference a PDF on a Windows share | save workbook after adding external PDF link with Aspose.Cells .NET
-// Tags: Aspose.Cells Hyperlinks.Add UNC path | add external PDF hyperlink Excel C# | link to network share PDF Aspose.Cells | set TextToDisplay for worksheet hyperlink | save workbook after adding hyperlink Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes "Open PDF" to cell B2, defines a UNC path to a PDF on a network share, adds a hyperlink to that cell using Hyperlinks.Add, sets the display text, ensures the output directory exists, and saves the workbook as HyperlinkExample.xlsx while handling potential errors.
-class Program
+namespace AddHyperlinkExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Path to the output Excel file
+                const string outputPath = "HyperlinkToPdfDemo.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // UNC path to the PDF document on a network share
+                // Example: \\fileserver\shared\documents\example.pdf
+                // Use verbatim string literal to avoid escaping backslashes
+                const string pdfNetworkPath = @"\\fileserver\shared\documents\example.pdf";
 
-            // Define the cell where the hyperlink will be placed
-            Cell cell = sheet.Cells["B2"];
-            cell.PutValue("Open PDF");
+                // Create a new workbook and get the first worksheet
+                var workbook = new Workbook();
+                var worksheet = workbook.Worksheets[0];
 
-            // Path to the external PDF on a network share
-            // Example: \\ServerName\ShareFolder\Document.pdf
-            string pdfPath = @"\\ServerName\ShareFolder\Document.pdf";
+                // Put some descriptive text in the cell that will contain the hyperlink
+                worksheet.Cells["A1"].PutValue("Open PDF Document");
 
-            // Ensure the PDF path is not empty (actual existence check is optional for network shares)
-            if (string.IsNullOrWhiteSpace(pdfPath))
-                throw new FileNotFoundException("PDF path is not specified.");
+                // Add a hyperlink to cell A1 that points to the network PDF
+                // Parameters: firstRow, firstColumn, totalRows, totalColumns, address
+                worksheet.Hyperlinks.Add(0, 0, 1, 1, pdfNetworkPath);
 
-            // Add a hyperlink to the cell that points to the PDF.
-            // Hyperlinks.Add(row, column, totalRows, totalColumns, hyperlinkAddress)
-            // Row and column indices are zero‑based; B2 => row 1, column 1.
-            int hyperlinkIndex = sheet.Hyperlinks.Add(1, 1, 1, 1, pdfPath);
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
 
-            // Set the display text for the hyperlink
-            sheet.Hyperlinks[hyperlinkIndex].TextToDisplay = "Open PDF";
+                // Verify that the hyperlink was added by reading it back
+                if (File.Exists(outputPath))
+                {
+                    try
+                    {
+                        var loadedWorkbook = new Workbook(outputPath);
+                        var loadedSheet = loadedWorkbook.Worksheets[0];
 
-            // Save the workbook to a file
-            string outputPath = "HyperlinkExample.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                        if (loadedSheet.Hyperlinks.Count > 0)
+                        {
+                            Hyperlink link = loadedSheet.Hyperlinks[0];
+                            Console.WriteLine("Hyperlink details:");
+                            Console.WriteLine($"  Address          : {link.Address}");
+                            Console.WriteLine($"  Text to display  : {link.TextToDisplay}");
+                            Console.WriteLine($"  Screen tip       : {link.ScreenTip}");
+                        }
+                        else
+                        {
+                            Console.WriteLine("No hyperlinks found in the saved workbook.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine("Error while loading or inspecting the workbook:");
+                        Console.Error.WriteLine(ex.Message);
+                    }
+                }
+                else
+                {
+                    Console.Error.WriteLine($"Failed to locate the saved workbook at \"{outputPath}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook with a hyperlink:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

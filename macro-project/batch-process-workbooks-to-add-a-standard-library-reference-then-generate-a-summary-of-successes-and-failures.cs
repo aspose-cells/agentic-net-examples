@@ -1,6 +1,6 @@
-// Title: Add stdole VBA library reference to multiple Excel workbooks and produce a batch summary using Aspose.Cells for .NET
-// Common Searches: C# code to add stdole reference to all .xls, .xlsx, .xlsm files in a folder with Aspose.Cells | How to convert a non‑macro Excel workbook to macro‑enabled and insert a VBA library reference programmatically | Batch update Excel workbooks with VBA references and get a success/failure report in .NET | Aspose.Cells VbaProject AddRegisteredReference for bulk workbook processing | Automate adding the standard OLE library to multiple Excel files using Aspose.Cells
-// Tags: add stdole reference Aspose.Cells VbaProject | batch update VBA references in Excel workbooks C# | convert Excel to macro-enabled Aspose.Cells | bulk process .xls .xlsx .xlsm files Aspose.Cells | generate processing summary Aspose.Cells batch
+// Title: C# program to batch add the stdole VBA library reference to macro‑enabled Excel workbooks using Aspose.Cells
+// Common Searches: how to add stdole reference to multiple .xlsm files with Aspose.Cells C# | batch update VBA references in Excel workbooks using Aspose.Cells for .NET | C# code to ensure a VBA project exists before adding a library reference in Excel files | process a folder of .xlsx and .xlsm files to insert stdole library via Aspose.Cells | Aspose.Cells macro project automation to add standard OLE library to workbooks
+// Tags: batch add VBA reference Aspose.Cells | insert stdole library into macro-enabled workbook C# | ensure VBA project exists before saving Aspose.Cells | process .xlsm and .xlsx files programmatically | macro project reference management Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,9 +8,9 @@ using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace BatchVbaReferenceAdder
+namespace AsposeCellsBatchVbaReference
 {
-    // The C# utility scans a given directory for .xls, .xlsx, and .xlsm files, loads each workbook with Aspose.Cells, creates a temporary macro‑enabled copy when necessary, ensures a VBA project exists, adds the stdole library reference via VbaProject.References.AddRegisteredReference, saves the workbook back as a macro‑enabled file, cleans up any temporary files, and records successful and failed updates. At the end it prints a concise summary of total files processed, successes, and failures with detailed error information.
+    // The C# utility validates input and output directories, scans for .xlsm and .xlsx files, loads each workbook with Aspose.Cells, creates a VBA project when missing, adds the stdole library reference if not already present, saves the workbook as a macro‑enabled file, logs successes and failures, and finally prints a summary of total, successful, and failed files.
     class Program
     {
         // Standard library reference details (stdole)
@@ -19,100 +19,167 @@ namespace BatchVbaReferenceAdder
 
         static void Main(string[] args)
         {
-            // Determine the folder to process
-            string folderPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
-
-            if (!Directory.Exists(folderPath))
+            // Validate arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                Console.WriteLine("Usage: AsposeCellsBatchVbaReference <input_folder> [output_folder]");
                 return;
             }
 
-            // Supported Excel extensions
-            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm" };
+            string inputFolder = args[0];
+            string outputFolder = args.Length > 1 ? args[1] : inputFolder;
 
-            // Collect files
-            var files = new List<string>();
-            foreach (var ext in extensions)
+            if (!Directory.Exists(inputFolder))
             {
-                files.AddRange(Directory.GetFiles(folderPath, "*" + ext, SearchOption.TopDirectoryOnly));
-            }
-
-            if (files.Count == 0)
-            {
-                Console.WriteLine("No Excel files found in the specified folder.");
+                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
                 return;
             }
 
-            var successes = new List<string>();
-            var failures = new List<string>();
-
-            foreach (var filePath in files)
+            if (!Directory.Exists(outputFolder))
             {
-                Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
-
-                    bool createdTempFile = false;
-                    string tempFilePath = filePath;
-
-                    // Ensure the workbook is macro-enabled (.xlsm) so that a VBA project can exist
-                    if (!Path.GetExtension(filePath).Equals(".xlsm", StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Save a temporary macro-enabled copy
-                        tempFilePath = Path.Combine(Path.GetTempPath(),
-                            Path.GetFileNameWithoutExtension(filePath) + "_temp.xlsm");
-                        workbook.Save(tempFilePath, SaveFormat.Xlsm);
-                        workbook = new Workbook(tempFilePath);
-                        createdTempFile = true;
-                    }
-
-                    // Verify that a VBA project is present
-                    if (workbook.VbaProject == null)
-                    {
-                        throw new InvalidOperationException("VBA project could not be created.");
-                    }
-
-                    // Add the standard library reference (stdole)
-                    workbook.VbaProject.References.AddRegisteredReference(StdOleName, StdOleLibId);
-
-                    // Save the workbook back to the original location (as .xlsm)
-                    workbook.Save(filePath, SaveFormat.Xlsm);
-
-                    // Clean up temporary file if one was created
-                    if (createdTempFile && File.Exists(tempFilePath))
-                    {
-                        File.Delete(tempFilePath);
-                    }
-
-                    successes.Add(filePath);
-                    Console.WriteLine("  Success");
+                    Directory.CreateDirectory(outputFolder);
                 }
                 catch (Exception ex)
                 {
-                    failures.Add($"{filePath}: {ex.Message}");
-                    Console.WriteLine($"  Failed: {ex.Message}");
+                    Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\": {ex.Message}");
+                    return;
+                }
+            }
+
+            // Gather workbook files (process .xlsm and .xlsx)
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            List<string> supportedFiles = new List<string>();
+            foreach (var file in workbookFiles)
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (ext == ".xlsm" || ext == ".xlsx")
+                {
+                    supportedFiles.Add(file);
+                }
+            }
+
+            if (supportedFiles.Count == 0)
+            {
+                Console.WriteLine("No .xlsm or .xlsx files found in the input folder.");
+                return;
+            }
+
+            int total = supportedFiles.Count;
+            int successCount = 0;
+            int failureCount = 0;
+            List<string> failureDetails = new List<string>();
+
+            foreach (var sourcePath in supportedFiles)
+            {
+                string fileName = Path.GetFileName(sourcePath);
+                string destPath = Path.Combine(outputFolder, fileName);
+
+                try
+                {
+                    // Load workbook (auto-detect format)
+                    Workbook workbook = new Workbook(sourcePath);
+
+                    // Ensure workbook is macro-enabled (has a VBA project)
+                    EnsureVbaProjectExists(workbook, ref destPath);
+
+                    // Add the standard library reference
+                    AddStandardReference(workbook);
+
+                    // Save workbook (overwrite or to output folder)
+                    workbook.Save(destPath, SaveFormat.Xlsm);
+                    workbook.Dispose();
+
+                    Console.WriteLine($"[SUCCESS] Processed \"{fileName}\" -> \"{Path.GetFileName(destPath)}\"");
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[FAIL]   {fileName} : {ex.Message}");
+                    failureCount++;
+                    failureDetails.Add($"{fileName}: {ex.Message}");
                 }
             }
 
             // Summary
             Console.WriteLine();
-            Console.WriteLine("Batch processing completed.");
-            Console.WriteLine($"Total files processed: {files.Count}");
-            Console.WriteLine($"Successful updates:   {successes.Count}");
-            Console.WriteLine($"Failures:            {failures.Count}");
+            Console.WriteLine("=== Batch Processing Summary ===");
+            Console.WriteLine($"Total files examined : {total}");
+            Console.WriteLine($"Successfully processed: {successCount}");
+            Console.WriteLine($"Failed                : {failureCount}");
 
-            if (failures.Count > 0)
+            if (failureCount > 0)
             {
                 Console.WriteLine();
                 Console.WriteLine("Failure details:");
-                foreach (var fail in failures)
+                foreach (var detail in failureDetails)
                 {
-                    Console.WriteLine($" - {fail}");
+                    Console.WriteLine($" - {detail}");
                 }
             }
+        }
+
+        private static void EnsureVbaProjectExists(Workbook workbook, ref string destPath)
+        {
+            // If the workbook already has a VBA project, nothing to do.
+            if (workbook.VbaProject != null)
+                return;
+
+            // Save as temporary macro-enabled workbook
+            string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
+            workbook.Save(tempPath, SaveFormat.Xlsm);
+            workbook.Dispose();
+
+            // Reload the temporary workbook which now contains a VBA project
+            Workbook macroWorkbook = new Workbook(tempPath);
+            // Replace the original workbook reference with the macro-enabled one
+            workbook = macroWorkbook;
+
+            // Update destination path to ensure we save as .xlsm
+            string originalExt = Path.GetExtension(destPath).ToLowerInvariant();
+            if (originalExt != ".xlsm")
+            {
+                destPath = Path.ChangeExtension(destPath, ".xlsm");
+            }
+
+            // Clean up temporary file
+            try
+            {
+                File.Delete(tempPath);
+            }
+            catch
+            {
+                // Ignored – not critical
+            }
+        }
+
+        /// <summary>
+        /// Adds the standard library reference (stdole) to the workbook's VBA project.
+        /// If the reference already exists, the method silently skips adding it again.
+        /// </summary>
+        private static void AddStandardReference(Workbook workbook)
+        {
+            VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
+                throw new InvalidOperationException("VBA project could not be created.");
+
+            VbaProjectReferenceCollection references = vbaProject.References;
+
+            // Check if the reference already exists to avoid duplicates
+            foreach (var refItem in references)
+            {
+                if (string.Equals(refItem.Name, StdOleName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Reference already present
+                    return;
+                }
+            }
+
+            // Add the registered reference
+            int addedIndex = references.AddRegisteredReference(StdOleName, StdOleLibId);
+            if (addedIndex < 0)
+                throw new InvalidOperationException("Failed to add the standard library reference.");
         }
     }
 }

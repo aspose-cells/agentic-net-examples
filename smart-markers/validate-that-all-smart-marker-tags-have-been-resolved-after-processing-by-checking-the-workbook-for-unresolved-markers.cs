@@ -1,100 +1,95 @@
-// Title: C# example to confirm all Aspose.Cells smart markers are resolved after WorkbookDesigner processing
-// Common Searches: how to check if smart markers were resolved after calling WorkbookDesigner.Process in C# | detect remaining '&=' smart marker tags in an Excel file using Aspose.Cells | validate smart marker resolution in a workbook after processing with Aspose.Cells | C# code to scan worksheets for unresolved smart marker patterns in Excel
-// Tags: smart marker resolution validation Aspose.Cells | WorkbookDesigner processing verification C# | detect unresolved &= markers in Excel | iterate worksheet cells for smart marker check | post‑processing smart marker verification Aspose.Cells
+// Title: Check for unresolved smart markers after processing an Excel workbook with Aspose.Cells WorkbookDesigner in C#
+// Common Searches: C# Aspose.Cells how to verify that all smart markers are resolved after processing | using WorkbookDesigner GetSmartMarkers to find remaining smart markers in an Excel file | detect leftover smart markers in a processed .xlsx file with Aspose.Cells | Aspose.Cells process smart markers without preserving unknown tags and validate | retrieve unresolved smart marker list after Aspose.Cells Designer.Process call
+// Tags: Aspose.Cells WorkbookDesigner GetSmartMarkers method | smart marker resolution check C# | process smart markers while discarding unknown tags | unresolved smart markers detection in Excel | Aspose.Cells smart marker validation workflow
 
 using System;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, runs WorkbookDesigner.Process to resolve smart markers, then iterates every cell in each worksheet to look for the '&=' prefix that indicates an unresolved smart marker, reports the result, and saves the processed file.
-class SmartMarkerValidator
+namespace SmartMarkerValidation
 {
-    static void Main(string[] args)
+    // Loads an Excel template containing smart markers, binds a DataTable as the data source, processes the markers without preserving unknown tags, uses GetSmartMarkers to retrieve any unresolved markers, reports the result, and saves the processed workbook.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] (optional) – Path to the Excel template that contains smart markers.
+        /// args[1] (optional) – Path where the processed workbook will be saved.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Path to the source workbook containing smart markers
-            string sourcePath = "InputWithSmartMarkers.xlsx";
+            // Determine input and output file paths
+            string templatePath = args.Length > 0 ? args[0] : "SmartMarkerTemplate.xlsx";
+            string outputPath   = args.Length > 1 ? args[1] : "ProcessedWorkbook.xlsx";
 
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            // Verify that the template file exists
+            if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Error: Template file \"{templatePath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook (lifecycle rule: load)
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Process smart markers using WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner
+            try
             {
-                Workbook = workbook
-            };
-            designer.Process(); // resolves all smart markers
+                // ------------------------------------------------------------
+                // 1. Load the workbook that contains smart markers
+                // ------------------------------------------------------------
+                var designer = new WorkbookDesigner();
+                designer.Workbook = new Workbook(templatePath);
 
-            // Validate that no unresolved smart marker tags remain
-            bool allResolved = AreSmartMarkersResolved(workbook);
-            Console.WriteLine(allResolved
-                ? "All smart marker tags have been resolved."
-                : "Unresolved smart marker tags were found.");
+                // ------------------------------------------------------------
+                // 2. Prepare a data source that matches the smart markers
+                // ------------------------------------------------------------
+                var data = new DataTable("Employees");
+                data.Columns.Add("Name", typeof(string));
+                data.Columns.Add("Age", typeof(int));
+                data.Columns.Add("Department", typeof(string));
 
-            // Optionally save the processed workbook (lifecycle rule: save)
-            string outputPath = "ProcessedOutput.xlsx";
+                data.Rows.Add("Alice Johnson", 30, "Finance");
+                data.Rows.Add("Bob Smith", 45, "Engineering");
+                data.Rows.Add("Carol White", 28, "Marketing");
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Bind the data source to the designer.
+                designer.SetDataSource(data);
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Processed workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+                // ------------------------------------------------------------
+                // 3. Process the smart markers
+                // ------------------------------------------------------------
+                // false = do not preserve unrecognized markers
+                designer.Process(false);
 
-    // Checks every cell in every worksheet for unresolved smart marker patterns.
-    private static bool AreSmartMarkersResolved(Workbook workbook)
-    {
-        // Unresolved smart markers typically start with "&=" (e.g., "&=Customer.Name")
-        const string unresolvedPrefix = "&=";
+                // ------------------------------------------------------------
+                // 4. Validate that all smart markers have been resolved
+                // ------------------------------------------------------------
+                // GetSmartMarkers returns an array of unresolved marker strings.
+                string[] remainingMarkers = designer.GetSmartMarkers();
 
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Get the used range; if null, skip the sheet
-            Aspose.Cells.Range range = sheet.Cells.MaxDisplayRange;
-            if (range == null)
-                continue;
-
-            int startRow = range.FirstRow;
-            int endRow = range.FirstRow + range.RowCount - 1;
-            int startCol = range.FirstColumn;
-            int endCol = range.FirstColumn + range.ColumnCount - 1;
-
-            for (int row = startRow; row <= endRow; row++)
-            {
-                for (int col = startCol; col <= endCol; col++)
+                if (remainingMarkers == null || remainingMarkers.Length == 0)
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    if (cell.Type == CellValueType.IsString)
+                    Console.WriteLine("Success: All smart markers have been resolved.");
+                }
+                else
+                {
+                    Console.WriteLine($"Warning: {remainingMarkers.Length} smart marker(s) remain unresolved.");
+                    for (int i = 0; i < remainingMarkers.Length; i++)
                     {
-                        string text = cell.StringValue;
-                        if (!string.IsNullOrEmpty(text) && text.Contains(unresolvedPrefix))
-                        {
-                            // Unresolved smart marker found
-                            return false;
-                        }
+                        Console.WriteLine($"  Marker {i + 1}: {remainingMarkers[i]}");
                     }
                 }
+
+                // ------------------------------------------------------------
+                // 5. Save the processed workbook (even if unresolved markers exist)
+                // ------------------------------------------------------------
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processed workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any exception that occurs during processing
+                Console.WriteLine("An exception occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // No unresolved markers detected
-        return true;
     }
 }

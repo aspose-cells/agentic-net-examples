@@ -1,64 +1,67 @@
-// Title: Set a line chart’s category axis to a Date (TimeScale) axis with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart category axis to TimeScale | Create line chart with monthly dates on X axis using Aspose.Cells | Programmatically configure date based X axis in an Excel chart with Aspose.Cells | Adjust BaseUnitScale to months for date axis in Aspose.Cells .NET
-// Tags: Aspose.Cells chart category axis Date type | C# line chart date axis implementation | TimeScale axis configuration Aspose.Cells | Excel chart X axis date handling Aspose.Cells | Configure month tick spacing Aspose.Cells
+// Title: Set a chart’s category axis to a Date (TimeScale) axis with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change chart category axis to time scale for date values | Create line chart with dates on X‑axis using Aspose.Cells .NET | How to use CategoryType.TimeScale in Aspose.Cells chart | Set base unit scale to days for date axis in Aspose.Cells C# | Convert chart category axis to DateAxis in Aspose.Cells workbook
+// Tags: Aspose.Cells chart category axis TimeScale | C# date axis for line chart Aspose.Cells | set base unit scale days Aspose.Cells | populate worksheet with dates for chart Aspose.Cells | save workbook as Xlsx Aspose.Cells chart example
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills column A with monthly dates starting January 2023 and column B with sales figures, adds a line chart, links the data ranges, sets the category axis type to TimeScale to treat the X‑axis as dates, optionally sets the BaseUnitScale to months for appropriate tick intervals, and saves the file as DateAxisChart.xlsx.
-class Program
+namespace ChangeCategoryAxisToDateAxis
 {
-    static void Main()
+    // The sample creates a workbook, fills column A with sequential dates and column B with numeric values, adds a line chart, assigns the date range as the category data, changes the chart's CategoryAxis to a TimeScale (date) axis, sets the base unit scale to days for proper tick spacing, and saves the result as DateAxisChart.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Populate the worksheet with date‑based data
-            worksheet.Cells["A1"].PutValue("Date");
-            worksheet.Cells["B1"].PutValue("Sales");
-
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 12; i++)
-            {
-                // Column A – dates (one per month)
-                worksheet.Cells[i + 1, 0].PutValue(startDate.AddMonths(i));
-                // Column B – some numeric values
-                worksheet.Cells[i + 1, 1].PutValue(1000 + i * 200);
-            }
-
-            // Add a line chart to the worksheet
-            int chartIndex = worksheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
-            Chart chart = worksheet.Charts[chartIndex];
-
-            // Set the data source for the series and the category (X) axis
-            chart.NSeries.Add("B2:B13", true);          // Values
-            chart.NSeries.CategoryData = "A2:A13";     // Dates
-
-            // Use TimeScale for date‑based category axis
-            chart.CategoryAxis.CategoryType = CategoryType.TimeScale;
-
-            // Optional: define the base unit scale (e.g., months) for better tick spacing
-            chart.CategoryAxis.BaseUnitScale = TimeUnit.Months;
-
-            // Save the workbook
-            string outputPath = "DateAxisChart.xlsx";
             try
             {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample time‑based data
+                // Column A – dates, Column B – numeric values
+                sheet.Cells["A1"].PutValue("Date");
+                sheet.Cells["B1"].PutValue("Value");
+
+                DateTime startDate = new DateTime(2023, 1, 1);
+                for (int i = 0; i < 10; i++)
+                {
+                    // Dates: 2023‑01‑01, 2023‑01‑02, ...
+                    sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i));
+                    // Some arbitrary values
+                    sheet.Cells[i + 1, 1].PutValue((i + 1) * 10);
+                }
+
+                // Add a line chart that will use the date column as the category axis
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series (values column)
+                chart.NSeries.Add("B2:B11", true);
+                // Set the category (X) data source – the dates column
+                chart.NSeries.CategoryData = "A2:A11";
+
+                // ------------------------------------------------------------
+                // Change the category axis type to TimeScale (date axis)
+                // ------------------------------------------------------------
+                Axis categoryAxis = chart.CategoryAxis;
+                categoryAxis.CategoryType = CategoryType.TimeScale; // Use TimeScale for date axis
+
+                // Optional: define the base unit scale (e.g., days) for better tick spacing
+                categoryAxis.BaseUnitScale = TimeUnit.Days;
+
+                // Save the workbook
+                string outFile = "DateAxisChart.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error saving workbook: " + saveEx.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

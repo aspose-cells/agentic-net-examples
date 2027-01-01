@@ -1,46 +1,74 @@
-// Title: How to enforce ISO‑8601 date format when saving an Aspose.Cells workbook to JSON using InvariantCulture in C#
-// Common Searches: c# Aspose.Cells save workbook to JSON with ISO 8601 dates | how to use InvariantCulture with Aspose.Cells JsonSaveOptions | set workbook Settings.CultureInfo before exporting to JSON in .NET | Aspose.Cells date formatting in JSON output using culture settings | export Excel dates as ISO 8601 string with Aspose.Cells C#
-// Tags: Aspose.Cells workbook cultureinfo configuration | JSON export date format ISO 8601 Aspose.Cells | C# JsonSaveOptions invariant culture | Excel to JSON conversion with standardized dates | Aspose.Cells date serialization settings
+// Title: How to use a custom CultureInfo to export dates in ISO‑8601 format from an Aspose.Cells worksheet to JSON in C#
+// Common Searches: C# Aspose.Cells export worksheet to JSON with ISO 8601 date format | set workbook culture to ISO 8601 for JSON serialization using Aspose.Cells | custom CultureInfo for date formatting in Aspose.Cells JsonSaveOptions | Aspose.Cells ToJson date output ISO 8601 C# example | change date pattern when converting Excel to JSON with Aspose.Cells
+// Tags: override CultureInfo date patterns Aspose.Cells | ISO 8601 date output in JSON using Aspose.Cells | Workbook.Settings.CultureInfo affects JSON export | Range.ToJson with JsonSaveOptions date formatting | export Excel worksheet to JSON with specific date format
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Utility;   // For JsonUtility if needed
+using Aspose.Cells.Json;      // Namespace for JSON related classes (if any)
 
-// The example creates a workbook, inserts DateTime values, sets the workbook's Settings.CultureInfo to InvariantCulture to guarantee culture‑independent formatting, configures JsonSaveOptions, and saves the workbook as JSON where dates are automatically rendered in ISO‑8601 format.
+// The example creates a workbook, inserts a DateTime value, clones the invariant CultureInfo and sets ISO‑8601 short and long date patterns, assigns this culture to Workbook.Settings.CultureInfo, then exports the used range to JSON via Range.ToJson with JsonSaveOptions, producing ISO‑8601 formatted dates in the output file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add a date value
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Insert sample date values
-            sheet.Cells["A1"].PutValue(DateTime.Now);
-            sheet.Cells["A2"].PutValue(new DateTime(2023, 5, 15, 13, 45, 30));
+            // Put a DateTime value into cell A1
+            DateTime sampleDate = new DateTime(2023, 7, 21, 14, 35, 0);
+            cells["A1"].PutValue(sampleDate);
+            cells["A1"].PutValue(sampleDate); // ensure the cell type is DateTime
 
-            // Apply invariant culture to ensure culture‑independent formatting
-            workbook.Settings.CultureInfo = CultureInfo.InvariantCulture;
+            // -----------------------------------------------------------------
+            // 2. Create a custom CultureInfo that uses ISO‑8601 date patterns
+            // -----------------------------------------------------------------
+            // Clone the invariant culture (which is culture‑neutral) and then
+            // override the date patterns to ISO‑8601.
+            CultureInfo isoCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
 
-            // Configure JSON save options (default ISO 8601 format is used)
+            // Short date pattern (e.g., 2023-07-21)
+            isoCulture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
+
+            // Long date pattern (e.g., 2023-07-21T14:35:00)
+            isoCulture.DateTimeFormat.LongDatePattern = "yyyy-MM-ddTHH:mm:ss";
+
+            // Ensure the culture is used for number and date formatting
+            workbook.Settings.CultureInfo = isoCulture;
+
+            // -----------------------------------------------------------------
+            // 3. Export the worksheet (or a specific range) to JSON
+            // -----------------------------------------------------------------
+            // The Range.ToJson method accepts a JsonSaveOptions object.
+            // We will use the default options; the custom culture set above
+            // will drive the date formatting.
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Define output file path
-            string outputPath = "output.json";
+            // Export the whole used range of the first worksheet
+            string json = sheet.Cells.MaxDisplayRange.ToJson(jsonOptions);
 
-            // Save the workbook as JSON using the specified options
-            workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // -----------------------------------------------------------------
+            // 4. Write JSON to a file and display it
+            // -----------------------------------------------------------------
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "output.json");
+            File.WriteAllText(outputPath, json);
+
+            Console.WriteLine("JSON exported successfully:");
+            Console.WriteLine(json);
+            Console.WriteLine($"\nFile saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
         }
     }
 }

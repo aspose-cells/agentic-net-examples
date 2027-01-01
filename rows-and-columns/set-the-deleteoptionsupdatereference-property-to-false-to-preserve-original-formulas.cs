@@ -1,28 +1,89 @@
-// Title: Delete a row in an Excel file without updating formula references using Aspose.Cells DeleteOptions in C#
-// Common Searches: C# Aspose.Cells delete row keep formula references unchanged | How to set DeleteOptions.UpdateReference false when deleting rows in Aspose.Cells | Preserve original formulas after removing rows with Aspose.Cells .NET | Aspose.Cells DeleteRows example with UpdateReference set to false | Prevent formula reference shift when deleting rows using Aspose.Cells in C#
-// Tags: DeleteRows DeleteOptions UpdateReference false | Aspose.Cells formula reference preservation | C# Excel row deletion without formula update | Aspose.Cells DeleteOptions configuration | Excel workbook row removal maintaining formulas
+// Title: How to preserve original Excel formulas when deleting rows with Aspose.Cells DeleteOptions.UpdateReference set to false in C#
+// Common Searches: C# Aspose.Cells delete row without updating formula references | Set DeleteOptions.UpdateReference false to keep formulas unchanged in .NET | Aspose.Cells preserve SUM range after removing a row in Excel workbook | Disable automatic formula reference adjustment when deleting rows using Aspose.Cells | Example of using DeleteOptions to delete rows while keeping original formulas in C#
+// Tags: DeleteOptions.UpdateReference false | preserve formulas after row deletion | Aspose.Cells row removal without reference update | C# Excel formula reference handling | disable formula adjustment on delete
 
+using System;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, creates a DeleteOptions object with UpdateReference set to false to keep existing formulas unchanged, deletes the fifth row, and saves the modified workbook.
-class Program
+namespace DeleteOptionsDemo
 {
-    static void Main()
+    // Demonstrates creating an Excel workbook with formulas, then deleting a row using DeleteOptions with UpdateReference set to false so that existing formulas retain their original references, followed by recalculation and saving the file.
+    class Program
     {
-        // Load an existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Path to the output file
+            const string outputPath = "PreserveFormulasAfterDelete.xlsx";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // ------------------------------------------------------------
+            // 1. Create a workbook and populate it with sample data.
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Create DeleteOptions and set UpdateReference to false
-        DeleteOptions deleteOptions = new DeleteOptions();
-        deleteOptions.UpdateReference = false; // Preserve original formulas
+            // Header
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Price");
+            cells["D1"].PutValue("Total");
 
-        // Example: delete the 5th row (zero‑based index 4) using the options
-        sheet.Cells.DeleteRows(4, 1, deleteOptions);
+            // Row that will be deleted later (row 2)
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(10);
+            cells["C2"].PutValue(0.5);
+            // Total = Quantity * Price
+            cells["D2"].Formula = "=B2*C2";
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+            // Row that will stay (row 3)
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(5);
+            cells["C3"].PutValue(0.3);
+            cells["D3"].Formula = "=B3*C3";
+
+            // Summary row (row 4) that references the row to be deleted
+            cells["A4"].PutValue("Grand Total");
+            // Sum of totals (including the row that will be deleted)
+            cells["D4"].Formula = "=SUM(D2:D3)";
+
+            // ------------------------------------------------------------
+            // 2. Calculate formulas before deletion (optional, just for demo)
+            // ------------------------------------------------------------
+            workbook.CalculateFormula();
+
+            Console.WriteLine("Before deletion:");
+            Console.WriteLine($"D2 (to be deleted) = {cells["D2"].StringValue}");
+            Console.WriteLine($"D3 (kept)          = {cells["D3"].StringValue}");
+            Console.WriteLine($"D4 (sum)           = {cells["D4"].StringValue}");
+
+            // ------------------------------------------------------------
+            // 3. Delete the second row (index 1) but preserve original formulas.
+            //    By default, Aspose.Cells updates references when rows/columns
+            //    are removed. Setting DeleteOptions.UpdateReference to false
+            //    disables that behaviour.
+            // ------------------------------------------------------------
+            DeleteOptions deleteOptions = new DeleteOptions();
+            deleteOptions.UpdateReference = false; // Preserve original formulas
+
+            // Delete 1 row starting at index 1 (the row with Apple)
+            sheet.Cells.DeleteRows(1, 1, deleteOptions);
+
+            // ------------------------------------------------------------
+            // 4. Re‑calculate formulas after deletion.
+            // ------------------------------------------------------------
+            workbook.CalculateFormula();
+
+            Console.WriteLine("\nAfter deletion (UpdateReference = false):");
+            // D2 now refers to the former D3 because rows shifted up,
+            // but the formula in D4 still points to the original range D2:D3.
+            Console.WriteLine($"D2 (was D3) = {cells["D2"].StringValue}");
+            Console.WriteLine($"D4 (sum)    = {cells["D4"].StringValue}");
+
+            // ------------------------------------------------------------
+            // 5. Save the workbook to verify the result.
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+        }
     }
 }

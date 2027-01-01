@@ -1,58 +1,87 @@
-// Title: How to set ShowValuesSetting.CalculationType to RankLargestToSmallest for multiple pivot value fields using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set ShowValuesSetting.CalculationType to RankLargestToSmallest for all pivot value fields | programmatically change pivot table value field calculation to RankLargestToSmallest with Aspose.Cells | apply ranking calculation type to multiple pivot fields in an Excel workbook using Aspose.Cells | C# code to uniformly set ShowValuesSetting calculation type for several pivot table fields | Aspose.Cells example for setting ShowValuesSetting to RankLargestToSmallest across pivot table values
-// Tags: set ShowValuesSetting calculation type ranklargesttosmallest Aspose.Cells | apply ranking calculation to multiple pivot value fields C# | uniform pivot table value field configuration Aspose.Cells | programmatic ShowValuesSetting adjustment for Excel pivot tables | Aspose.Cells pivot table calculation type bulk update
+// Title: Setting ShowValuesSetting.CalculationType to RankLargestToSmallest for every data field in an Aspose.Cells pivot table (C#)
+// Common Searches: Aspose.Cells C# set ShowValuesSetting calculation type to RankLargestToSmallest for each pivot data field | Apply ranking (largest to smallest) to all data fields in an Aspose.Cells pivot table using .NET | Iterate over pivot table data fields to change ShowValuesSetting in Aspose.Cells | How to uniformly configure ShowValuesSetting.CalculationType in a C# Aspose.Cells pivot | Rank data values descending in an Aspose.Cells pivot table programmatically
+// Tags: ShowValuesSetting.RankLargestToSmallest Aspose.Cells | pivot table data field ranking Aspose.Cells .NET | apply uniform ShowValuesSetting to pivot fields C# | programmatic ranking of pivot data fields Aspose.Cells | C# Aspose.Cells set calculation type for all data fields
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook, verifies the input file, accesses the first worksheet, checks for a pivot table, refreshes and recalculates its data, and saves the workbook. To change the calculation type for several value fields, you would iterate over the pivot table's ValueFields collection and assign ShowValuesSetting.CalculationType = RankLargestToSmallest for each field before calling CalculateData.
-class Program
+namespace ShowValuesSettingDemo
 {
-    static void Main()
+    // The example creates a workbook, populates it with sample sales data, adds a pivot table, and then loops through each data field to set its ShowValuesSetting.CalculationType to RankLargestToSmallest. After recalculating the pivot, the workbook is saved as an XLSX file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Populate sample data
+                // Header row
+                cells["A1"].Value = "Region";
+                cells["B1"].Value = "Product";
+                cells["C1"].Value = "SalesQ1";
+                cells["D1"].Value = "SalesQ2";
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Data rows
+                string[] regions = { "North", "South", "East", "West" };
+                string[] products = { "Apple", "Banana", "Cherry" };
+                int row = 1;
+                var rand = new Random();
 
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count > 0)
-            {
-                // Access the first pivot table
-                PivotTable pivotTable = sheet.PivotTables[0];
+                for (int i = 0; i < 20; i++)
+                {
+                    cells[row, 0].Value = regions[rand.Next(regions.Length)];
+                    cells[row, 1].Value = products[rand.Next(products.Length)];
+                    cells[row, 2].Value = rand.Next(100, 1000); // SalesQ1
+                    cells[row, 3].Value = rand.Next(100, 1000); // SalesQ2
+                    row++;
+                }
 
-                // Example operation: refresh the pivot table to reflect any data changes
-                pivotTable.RefreshData();
+                // Add a pivot table covering the data range
+                // Use A1:D21 as the source (including header)
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:D21", "F3", "SalesPivot");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                // Row field: Region
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Region");
+                // Column field: Product
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Product");
+                // Data fields: SalesQ1 and SalesQ2
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "SalesQ1");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "SalesQ2");
+
+                // Uniformly set ShowValuesSetting.CalculationType to RankLargestToSmallest
+                // for all data fields in the pivot table
+                foreach (PivotField dataField in pivotTable.DataFields)
+                {
+                    // Access the ShowValuesSetting of the data field
+                    PivotShowValuesSetting showValues = dataField.ShowValuesSetting;
+
+                    // Set the calculation type to RankLargestToSmallest
+                    showValues.CalculationType = PivotFieldDataDisplayFormat.RankLargestToSmallest;
+                }
+
+                // Recalculate the pivot table to apply the new settings
                 pivotTable.CalculateData();
-            }
-            else
-            {
-                Console.WriteLine("No pivot tables found in the first worksheet.");
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                string outputPath = "ShowValuesSetting_RankLargestToSmallest.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,100 +1,80 @@
-// Title: Generate separate high‑resolution PNG timeline images for each worksheet in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet as a PNG timeline image | batch convert all Excel sheets to high‑resolution PNG files with transparent background | how to render multiple worksheets to one‑page‑per‑sheet PNG using Aspose.Cells | save Excel workbook worksheets as individual PNG images in C# | Aspose.Cells render worksheet to PNG with 300 dpi and transparent background
-// Tags: Aspose.Cells SheetRender PNG export | one page per sheet image rendering | high resolution PNG output with ImageOrPrintOptions | transparent background timeline image generation | filesystem safe worksheet image filenames
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace BatchWorksheetTimeline
+namespace WorksheetTimelineBatchRenderer
 {
-    // The C# program loads an Excel workbook, iterates through every worksheet, and uses Aspose.Cells' SheetRender with ImageOrPrintOptions (PNG format, OnePagePerSheet, 300 dpi, transparent) to create a timeline‑style image for each sheet. Each image is saved as an individual PNG file with a filesystem‑safe name in a designated output folder, handling multi‑page worksheets when needed.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects a single argument: the path to the source Excel workbook.
+        /// Renders each worksheet to a separate PNG file named "Worksheet_{index}_{name}.png".
+        /// </summary>
         static void Main(string[] args)
         {
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: WorksheetTimelineBatchRenderer <inputWorkbookPath>");
+                return;
+            }
+
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Validate arguments
-                if (args.Length < 1)
-                {
-                    Console.WriteLine("Error: Input workbook path is required.");
-                    Console.WriteLine("Usage: BatchWorksheetTimeline.exe <inputWorkbookPath> [outputDirectory]");
-                    return;
-                }
-
-                string inputPath = args[0];
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
-                // Determine output directory
-                string outputDir = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "TimelineOutputs");
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
                 // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" loaded successfully.");
-                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Iterate through each worksheet
+                // Prepare rendering options: PNG, one page per sheet, high resolution
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // Iterate through all worksheets
                 for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
                     Worksheet sheet = workbook.Worksheets[i];
-                    string sheetName = sheet.Name;
+                    string safeSheetName = MakeFileSystemSafeName(sheet.Name);
+                    string outputFileName = $"Worksheet_{i + 1}_{safeSheetName}.png";
 
-                    // Configure rendering options
-                    ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
-                    {
-                        ImageType = Aspose.Cells.Drawing.ImageType.Png,
-                        // Render the whole sheet on a single page (timeline style)
-                        OnePagePerSheet = true,
-                        // Optional: set higher resolution for better quality
-                        HorizontalResolution = 300,
-                        VerticalResolution = 300,
-                        // Transparent background can be useful for overlaying timelines
-                        Transparent = true
-                    };
-
-                    // Create the SheetRender object
+                    // Create a SheetRender for the current worksheet
                     SheetRender sheetRender = new SheetRender(sheet, renderOptions);
 
-                    // Determine how many pages the sheet occupies (usually 1 because of OnePagePerSheet)
-                    int pageCount = sheetRender.PageCount;
-                    Console.WriteLine($"Rendering worksheet \"{sheetName}\" ({pageCount} page(s)).");
-
-                    // Render each page to a separate PNG file
-                    for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                    // Since OnePagePerSheet = true, there will be exactly one page (index 0)
+                    // However, we still check PageCount for safety.
+                    if (sheetRender.PageCount > 0)
                     {
-                        // Build output file name: SheetName_PageIndex.png (pageIndex starts at 0)
-                        string safeSheetName = MakeFileSystemSafe(sheetName);
-                        string outputFileName = pageCount == 1
-                            ? $"{safeSheetName}.png"
-                            : $"{safeSheetName}_Page{pageIndex + 1}.png";
-
-                        string outputPath = Path.Combine(outputDir, outputFileName);
-
-                        // Render and save
-                        sheetRender.ToImage(pageIndex, outputPath);
-                        Console.WriteLine($"Saved: {outputPath}");
+                        // Render the first (and only) page to PNG file
+                        sheetRender.ToImage(0, outputFileName);
+                        Console.WriteLine($"Rendered worksheet \"{sheet.Name}\" to \"{outputFileName}\".");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Warning: Worksheet \"{sheet.Name}\" produced no pages and was skipped.");
                     }
 
-                    // Dispose the renderer for the current sheet
+                    // Dispose the renderer to free native resources promptly
                     sheetRender.Dispose();
                 }
 
-                Console.WriteLine("All worksheets have been processed successfully.");
+                Console.WriteLine("Batch rendering completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
@@ -102,11 +82,18 @@ namespace BatchWorksheetTimeline
         /// <summary>
         /// Replaces characters that are invalid in file names with an underscore.
         /// </summary>
-        private static string MakeFileSystemSafe(string name)
+        private static string MakeFileSystemSafeName(string name)
         {
-            foreach (char c in Path.GetInvalidFileNameChars())
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            foreach (char c in invalidChars)
             {
                 name = name.Replace(c, '_');
+            }
+            // Trim to a reasonable length to avoid path length issues
+            const int maxLength = 50;
+            if (name.Length > maxLength)
+            {
+                name = name.Substring(0, maxLength);
             }
             return name;
         }

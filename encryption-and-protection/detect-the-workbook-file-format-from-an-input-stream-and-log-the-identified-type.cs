@@ -1,60 +1,55 @@
-// Title: Detect the Excel workbook format from a Stream using Aspose.Cells LoadOptions in C#
-// Common Searches: Aspose.Cells C# detect workbook file type from memory stream | How to get FileFormatType after loading an Excel file with Aspose.Cells | Load Excel workbook from a stream and identify .xlsx or .xls using Aspose.Cells | C# code to auto‑detect Excel format when opening a workbook from a file stream | Retrieve detected workbook format with Aspose.Cells LoadOptions in .NET
-// Tags: Aspose.Cells stream workbook format detection | LoadOptions auto detect Excel file type .NET | FileFormatType retrieval after loading workbook | C# detect .xlsx vs .xls using Aspose.Cells | exception handling for missing workbook stream Aspose.Cells
+// Title: Detect Excel workbook format from a read‑only stream and log the result using Aspose.Cells for .NET
+// Common Searches: how to use Aspose.Cells FileFormatUtil to detect Excel file type from a stream in C# | C# console application to identify workbook format (xls, xlsx, csv) with Aspose.Cells | log detected Excel workbook format using Aspose.Cells .NET library | detect and display Excel file format from a file path using Aspose.Cells FileFormatUtil | handle unsupported or corrupted Excel files when detecting format with Aspose.Cells
+// Tags: Aspose.Cells FileFormatUtil format detection | C# read‑only stream Excel format identification | log workbook file format .NET console | exception handling Aspose.Cells format detection | detect xls xlsx csv using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example opens an Excel file as a Stream, uses default LoadOptions to enable automatic format detection, loads the Workbook with Aspose.Cells, reads the detected FileFormatType via workbook.FileFormat, and writes the result to the console while handling missing file and other exceptions.
-class WorkbookFormatDetector
+namespace WorkbookFormatDetector
 {
-    static void Main()
+    // A C# console program that validates a workbook path, opens the file as a read‑only stream, uses Aspose.Cells.FileFormatUtil.DetectFileFormat to determine the Excel file format (e.g., XLS, XLSX, CSV), and writes the file name and detected format to the console while providing robust exception handling for corrupted or unsupported files.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Obtain the workbook stream (file, memory, etc.).
-            using Stream inputStream = GetWorkbookStream();
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: WorkbookFormatDetector <path-to-workbook>");
+                return;
+            }
 
-            // Use default LoadOptions to enable auto‑detection of the format.
-            LoadOptions loadOptions = new LoadOptions();
+            string filePath = args[0];
 
-            // Load the workbook from the stream with the specified options.
-            Workbook workbook = new Workbook(inputStream, loadOptions);
+            // Ensure the file exists before attempting to open it
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Error: File not found – \"{filePath}\"");
+                return;
+            }
 
-            // Retrieve the detected file format.
-            FileFormatType detectedFormat = workbook.FileFormat;
+            try
+            {
+                // Open the file as a read‑only stream
+                using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    // Detect the file format using Aspose.Cells utility
+                    FileFormatInfo formatInfo = FileFormatUtil.DetectFileFormat(stream);
 
-            // Output the identified format.
-            Console.WriteLine($"Detected workbook format: {detectedFormat}");
+                    // Log the detected format
+                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+                    Console.WriteLine($"Detected Format Type : {formatInfo.FileFormatType}");
+
+                    // Additional format details can be derived from FileFormatType if needed
+                }
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors (e.g., corrupted file, unsupported format)
+                Console.WriteLine($"An error occurred while detecting the file format: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            }
         }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine($"File not found: {ex.FileName}");
-        }
-        catch (NotImplementedException ex)
-        {
-            Console.Error.WriteLine($"Implementation missing: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Retrieves a stream containing workbook data.
-    // Attempts to open "sample.xlsx" from the application directory.
-    private static Stream GetWorkbookStream()
-    {
-        const string fileName = "sample.xlsx";
-
-        if (!File.Exists(fileName))
-        {
-            // If the sample file is missing, inform the caller.
-            throw new FileNotFoundException("The required workbook file was not found.", fileName);
-        }
-
-        // Open the file for reading and return the stream.
-        return new FileStream(fileName, FileMode.Open, FileAccess.Read);
     }
 }

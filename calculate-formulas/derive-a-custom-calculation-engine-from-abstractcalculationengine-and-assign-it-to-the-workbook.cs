@@ -1,51 +1,120 @@
-// Title: Calculate worksheet formulas and save an Aspose.Cells workbook to XLSX using C#
-// Common Searches: how to programmatically calculate formulas in an Aspose.Cells workbook with C# | C# code to evaluate SUM formula in Aspose.Cells and export to XLSX | saving a workbook after formula calculation using Aspose.Cells for .NET | ensure output folder exists before saving Aspose.Cells workbook in C# | run workbook.CalculateFormula() in Aspose.Cells .NET example
-// Tags: calculate workbook formulas Aspose.Cells C# | save workbook as XLSX Aspose.Cells | initialize worksheet cells with values C# | run CalculateFormula method Aspose.Cells | create output directory before workbook save
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace CustomCalculationEngineDemo
 {
-    // The example creates a new Workbook, writes numeric values to cells A1 and A2, sets a SUM formula in A3, triggers formula calculation with CalculateFormula(), ensures the target directory exists, and saves the result as CustomEngineResult.xlsx.
+    // Simple helper class for cell operations (not a custom calculation engine)
+    public class MyCalculationEngine
+    {
+        private readonly Workbook _workbook;
+
+        // Constructor receives the workbook instance
+        public MyCalculationEngine(Workbook workbook)
+        {
+            _workbook = workbook ?? throw new ArgumentNullException(nameof(workbook));
+        }
+
+        // Perform calculation using the workbook's built‑in calculation method
+        public void Calculate(CalculationData data)
+        {
+            if (data?.Worksheet == null)
+                throw new ArgumentNullException(nameof(data));
+
+            // Recalculate all formulas in the workbook that contains the worksheet
+            data.Worksheet.Workbook.CalculateFormula();
+        }
+
+        // Retrieve a single cell value
+        public object GetCellValue(CalculationData data, int row, int column)
+        {
+            if (data?.Worksheet == null)
+                throw new ArgumentNullException(nameof(data));
+
+            return data.Worksheet.Cells[row, column].Value;
+        }
+
+        // Set a single cell value
+        public void SetCellValue(CalculationData data, int row, int column, object value)
+        {
+            if (data?.Worksheet == null)
+                throw new ArgumentNullException(nameof(data));
+
+            data.Worksheet.Cells[row, column].Value = value;
+        }
+
+        // Retrieve a rectangular range of values
+        public object[,] GetRangeValue(CalculationData data, int firstRow, int firstColumn, int totalRows, int totalColumns)
+        {
+            if (data?.Worksheet == null)
+                throw new ArgumentNullException(nameof(data));
+
+            var values = new object[totalRows, totalColumns];
+            for (int i = 0; i < totalRows; i++)
+            {
+                for (int j = 0; j < totalColumns; j++)
+                {
+                    values[i, j] = data.Worksheet.Cells[firstRow + i, firstColumn + j].Value;
+                }
+            }
+            return values;
+        }
+
+        // Set a rectangular range of values
+        public void SetRangeValue(CalculationData data, int firstRow, int firstColumn, int totalRows, int totalColumns, object[,] values)
+        {
+            if (data?.Worksheet == null)
+                throw new ArgumentNullException(nameof(data));
+
+            for (int i = 0; i < totalRows; i++)
+            {
+                for (int j = 0; j < totalColumns; j++)
+                {
+                    data.Worksheet.Cells[firstRow + i, firstColumn + j].Value = values[i, j];
+                }
+            }
+        }
+    }
+
+    // Placeholder for calculation data; adjust as needed in real scenarios
+    public class CalculationData
+    {
+        public Worksheet Worksheet { get; set; }
+    }
+
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
                 // Create a new workbook
-                Workbook workbook = new Workbook();
+                var workbook = new Workbook();
 
-                // Get the first worksheet
+                // Example usage: set some values and calculate
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].Formula = "5+3";
+                sheet.Cells["A2"].Formula = "A1*2";
 
-                // Add sample data
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
-                sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
-
-                // Calculate all formulas in the workbook
+                // Trigger calculation using the default engine
                 workbook.CalculateFormula();
 
-                // Define output file path
+                // Determine output path and ensure directory exists
                 string outputPath = "CustomEngineResult.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                if (!Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
                 // Save the workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

@@ -1,91 +1,89 @@
-// Title: Enumerate XmlMapCollection and log each XML map’s Name and RootElementName with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells enumerate all XML maps in a workbook and display their names | How to retrieve root element names of XmlMapCollection using Aspose.Cells .NET | Debugging XML maps in an Excel file with Aspose.Cells C# example | List XmlMap names and root elements from a workbook programmatically | Aspose.Cells .NET code to iterate XmlMapCollection for troubleshooting
-// Tags: Aspose.Cells XmlMapCollection iteration | C# retrieve xml map name | Aspose.Cells root element extraction | debugging Excel xml maps .NET | list workbook xml maps programmatically
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace XmlMapDebugger
+namespace XmlMapEnumeratorDemo
 {
-    // The sample loads an existing workbook or creates a new one with a sample XML map, accesses the workbook's XmlMapCollection, iterates through each XmlMap, and writes the map's Name and RootElementName to the console (handling unnamed maps). It then saves the workbook and outputs any errors.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine workbook path (first argument or default)
+            string workbookPath = args.Length > 0 ? args[0] : "SampleWorkbook.xlsx";
+
+            // Ensure Aspose.Cells can locate the license if you have one (optional)
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
             try
             {
-                // Determine the workbook to work with.
-                // If a file path is supplied as the first argument and the file exists, load it.
-                // Otherwise, create a new workbook and add a sample XML map.
                 Workbook workbook;
-                if (args.Length > 0 && File.Exists(args[0]))
+
+                if (File.Exists(workbookPath))
                 {
-                    string inputPath = args[0];
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                    // Load existing workbook
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
                 }
                 else
                 {
+                    // Create a new workbook if the file does not exist
                     workbook = new Workbook();
-                    Console.WriteLine("Created a new workbook (no input file supplied).");
-
-                    // Create a temporary XML file to serve as a sample map.
-                    // The XmlMapCollection.Add method expects a file path, not a raw XML string.
-                    string sampleXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
-<root>
-    <item>
-        <Name>Item1</Name>
-        <Value>100</Value>
-    </item>
-    <item>
-        <Name>Item2</Name>
-        <Value>200</Value>
-    </item>
-</root>";
-
-                    string tempXmlPath = Path.Combine(Path.GetTempPath(), "SampleMap.xml");
-                    File.WriteAllText(tempXmlPath, sampleXml);
-                    Console.WriteLine($"Temporary XML file created at \"{tempXmlPath}\".");
-
-                    // Add the XML map to the workbook.
-                    int mapIndex = workbook.Worksheets.XmlMaps.Add(tempXmlPath);
-                    XmlMap addedMap = workbook.Worksheets.XmlMaps[mapIndex];
-                    addedMap.Name = "SampleMap";
-                    Console.WriteLine($"Added XML map \"{addedMap.Name}\" with root element \"{addedMap.RootElementName}\".");
+                    Console.WriteLine($"Workbook \"{workbookPath}\" not found. Created a new workbook.");
                 }
 
-                // Retrieve the XmlMapCollection from the workbook.
+                // Access the XmlMapCollection
                 XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
 
-                // Debug output: enumerate each map and log its Name and RootElementName.
+                // If there are no XmlMaps, create a temporary one for demonstration
                 if (xmlMaps.Count == 0)
                 {
-                    Console.WriteLine("No XML maps are present in the workbook.");
+                    Console.WriteLine("No XmlMaps found. Adding a temporary XmlMap for demonstration.");
+
+                    // Create a simple XML file on disk
+                    string tempXmlPath = Path.Combine(Path.GetTempPath(), "TempDemoMap.xml");
+                    string xmlContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<Root>
+    <Item>
+        <Name>DemoItem</Name>
+        <Value>123</Value>
+    </Item>
+</Root>";
+
+                    File.WriteAllText(tempXmlPath, xmlContent);
+
+                    // Add the XML map (Add expects a file path)
+                    int mapIndex = xmlMaps.Add(tempXmlPath);
+                    XmlMap addedMap = xmlMaps[mapIndex];
+                    addedMap.Name = "DemoMap";
+
+                    Console.WriteLine($"Added temporary XmlMap \"{addedMap.Name}\" with root element \"{addedMap.RootElementName}\".");
+
+                    // Clean up the temporary file after adding (Aspose loads the file content immediately)
+                    try { File.Delete(tempXmlPath); } catch { /* ignore cleanup errors */ }
                 }
-                else
+
+                // Enumerate and log each XmlMap's Name and RootElementName
+                Console.WriteLine("\n--- XmlMap Collection Details ---");
+                for (int i = 0; i < xmlMaps.Count; i++)
                 {
-                    Console.WriteLine($"Found {xmlMaps.Count} XML map(s) in the workbook:");
-                    for (int i = 0; i < xmlMaps.Count; i++)
-                    {
-                        XmlMap map = xmlMaps[i];
-                        // Name may be empty if not explicitly set; handle gracefully.
-                        string mapName = string.IsNullOrEmpty(map.Name) ? "(unnamed)" : map.Name;
-                        string rootName = string.IsNullOrEmpty(map.RootElementName) ? "(no root element)" : map.RootElementName;
+                    XmlMap map = xmlMaps[i];
+                    string mapName = string.IsNullOrEmpty(map.Name) ? "(no name)" : map.Name;
+                    string rootName = string.IsNullOrEmpty(map.RootElementName) ? "(no root element)" : map.RootElementName;
 
-                        Console.WriteLine($"  Map #{i + 1}: Name = \"{mapName}\", RootElementName = \"{rootName}\"");
-                    }
+                    Console.WriteLine($"Map #{i + 1}");
+                    Console.WriteLine($"  Name           : {mapName}");
+                    Console.WriteLine($"  RootElementName: {rootName}");
                 }
+                Console.WriteLine("--- End of XmlMap Collection ---\n");
 
-                // Save the workbook so that the added map (if any) can be inspected later.
-                string outputPath = "XmlMapDebugOutput.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // Optionally save the workbook (preserves any added maps)
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
             }
             catch (Exception ex)
             {
-                // Do not hide failures – output full error information.
-                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine("An error occurred while processing XmlMaps:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

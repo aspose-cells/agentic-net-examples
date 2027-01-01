@@ -1,6 +1,6 @@
-// Title: Create a stacked column progress bar chart in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to generate a progress bar chart with stacked columns using Aspose.Cells C# | Aspose.Cells C# set custom fill colors for stacked column series | hide legend in an Aspose.Cells chart programmatically | add task names as category axis labels in an Aspose.Cells stacked column chart | save Excel file with a progress bar visualization using Aspose.Cells .NET
-// Tags: custom series fill colors Aspose.Cells | chart legend visibility Aspose.Cells | category axis task labels Aspose.Cells | export progress bar chart to Excel Aspose.Cells | stacked column progress visualization Aspose.Cells
+// Title: Generate a progress‑bar style stacked column chart with completed and remaining series using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a stacked column chart that looks like a progress bar in Aspose.Cells C# | Aspose.Cells set gap width to zero for continuous bars in stacked column chart | assign custom colors to completed and remaining series in Aspose.Cells chart | configure value axis range 0 to 100 for percentage‑based progress chart using Aspose.Cells | add task names as category labels to a stacked column chart in Aspose.Cells .NET
+// Tags: stacked column progress bar Aspose.Cells | chart gap width zero Aspose.Cells | series colors green gray Aspose.Cells | percentage axis 0-100 Aspose.Cells | category labels from cells Aspose.Cells
 
 using System;
 using System.Drawing;
@@ -8,79 +8,82 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ProgressBarChartExample
+// The sample creates a workbook, writes task names with completed and remaining percentages, adds a stacked column chart that functions as a progress bar, sets custom green and light‑gray colors for the series, removes column gaps for a continuous look, configures the value axis from 0 to 100, assigns task names as X‑axis labels, and saves the file as ProgressBarChart.xlsx.
+class Program
 {
-    // The example creates a new workbook, fills it with task names and completed/remaining percentages, adds a stacked column chart that acts as a progress bar, customizes the series colors (green for completed, light gray for remaining), assigns task names to the category axis, hides the legend, and saves the workbook as ProgressBarChart.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Sample data for progress bar chart
+            string[] tasks = { "Task A", "Task B", "Task C", "Task D" };
+            double[] completed = { 30, 70, 45, 90 };
+            double[] remaining = { 70, 30, 55, 10 };
+
+            // Write headers
+            cells["A1"].PutValue("Task");
+            cells["B1"].PutValue("Completed");
+            cells["C1"].PutValue("Remaining");
+
+            // Populate data rows
+            for (int i = 0; i < tasks.Length; i++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add sample data for progress bar chart
-                // Column A: Task names
-                // Column B: Completed work (percentage)
-                // Column C: Remaining work (percentage)
-                sheet.Cells["A1"].PutValue("Task");
-                sheet.Cells["B1"].PutValue("Completed");
-                sheet.Cells["C1"].PutValue("Remaining");
-
-                // Example rows
-                sheet.Cells["A2"].PutValue("Task 1");
-                sheet.Cells["B2"].PutValue(70);   // 70% completed
-                sheet.Cells["C2"].PutValue(30);   // 30% remaining
-
-                sheet.Cells["A3"].PutValue("Task 2");
-                sheet.Cells["B3"].PutValue(45);
-                sheet.Cells["C3"].PutValue(55);
-
-                sheet.Cells["A4"].PutValue("Task 3");
-                sheet.Cells["B4"].PutValue(90);
-                sheet.Cells["C4"].PutValue(10);
-
-                // Add a stacked column chart (acts as a progress bar)
-                int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set chart title
-                chart.Title.Text = "Progress Bar Chart";
-
-                // Add Completed series (first series)
-                int completedSeriesIndex = chart.NSeries.Add("B2:B4", true);
-                Series completedSeries = chart.NSeries[completedSeriesIndex];
-                completedSeries.Name = "Completed";
-                // Set fill color for completed portion (e.g., green)
-                completedSeries.Area.ForegroundColor = Color.Green;
-
-                // Add Remaining series (second series)
-                int remainingSeriesIndex = chart.NSeries.Add("C2:C4", true);
-                Series remainingSeries = chart.NSeries[remainingSeriesIndex];
-                remainingSeries.Name = "Remaining";
-                // Set fill color for remaining portion (e.g., light gray)
-                remainingSeries.Area.ForegroundColor = Color.LightGray;
-
-                // Set category axis labels (Task names)
-                chart.NSeries.CategoryData = "A2:A4";
-
-                // Optional: Hide the legend if not needed
-                chart.ShowLegend = false;
-
-                // Save the workbook to a file in the current directory
-                string outputPath = Path.Combine(Environment.CurrentDirectory, "ProgressBarChart.xlsx");
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                cells[i + 1, 0].PutValue(tasks[i]);          // Column A
+                cells[i + 1, 1].PutValue(completed[i]);      // Column B
+                cells[i + 1, 2].PutValue(remaining[i]);      // Column C
             }
-            catch (Exception ex)
+
+            // Add a stacked column chart (acts as a progress bar)
+            int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.Title.Text = "Progress Bar Chart";
+
+            // Add series for Completed and Remaining work
+            chart.NSeries.Add("B2:B5", true); // Completed
+            chart.NSeries.Add("C2:C5", true); // Remaining
+
+            // Assign series names
+            chart.NSeries[0].Name = "Completed";
+            chart.NSeries[1].Name = "Remaining";
+
+            // Set category (X‑axis) labels to task names
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Format series colors
+            chart.NSeries[0].Area.ForegroundColor = Color.Green;
+            chart.NSeries[1].Area.ForegroundColor = Color.LightGray;
+
+            // Remove gaps between columns to make the bars appear continuous
+            chart.GapWidth = 0;
+
+            // Configure the value axis to reflect percentages (0‑100)
+            chart.ValueAxis.MinValue = 0;
+            chart.ValueAxis.MaxValue = 100;
+            chart.ValueAxis.MajorUnit = 20;
+
+            // Keep legend for clarity
+            chart.ShowLegend = true;
+
+            // Save the workbook
+            string outputPath = "ProgressBarChart.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Log or display the exception details for debugging
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

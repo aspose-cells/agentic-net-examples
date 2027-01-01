@@ -1,75 +1,77 @@
-// Title: Replace HTML <br> tags with newline characters in Excel cells after loading HTML with Aspose.Cells for .NET
-// Common Searches: how to convert <br> tags to newline in cells after loading HTML with Aspose.Cells C# | Aspose.Cells replace HTML line break tags in worksheet string values | C# remove <br> elements from imported HTML using HtmlLoadOptions | post‑import HTML cleanup Aspose.Cells replace br with \n | regex replace <br> in Excel cells using Aspose.Cells .NET
-// Tags: replace br tags Aspose.Cells | html line break conversion .NET workbook | post load cell string cleanup | regex br to newline Excel cells | HtmlLoadOptions cell value processing
+// Title: C# – Replace HTML <br> tags with line feed characters in worksheet cells after importing HTML into an Aspose.Cells workbook
+// Common Searches: how to convert <br> tags to newline characters in Aspose.Cells after loading an HTML file | C# replace HTML line break tags in Excel cells using Aspose.Cells | remove <br> elements from imported HTML content in Aspose.Cells worksheets | Aspose.Cells replace <br/> with \n in string cells after HTML import | auto‑fit rows after inserting line feeds in Aspose.Cells C#
+// Tags: br tag replacement in Aspose.Cells worksheets | HTML to Excel line feed conversion using Aspose.Cells | auto‑fit rows after newline insertion Aspose.Cells | load HTML workbook with LoadFormat.Html Aspose | string cell regex processing Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
-using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example reads an HTML file, loads it into an Aspose.Cells Workbook via HtmlLoadOptions, iterates through all worksheets and string cells, and uses a case‑insensitive regular expression to replace <br>, <br/>, and <br /> tags with a line feed character. Updated cell values are saved to an XLSX file.
-class Program
+namespace HtmlImportReplaceBr
 {
-    static void Main()
+    // The example loads an HTML file into an Aspose.Cells Workbook using LoadFormat.Html, scans all used string cells, and uses a case‑insensitive regular expression to replace <br>, <br/>, and <br /> tags with a newline character. Updated values are written back to the cells, rows are auto‑fitted for proper display, and the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the HTML file to import
-            string htmlPath = "input.html";
+            // Paths for input HTML and output workbook
+            const string inputHtmlPath = "input.html";
+            const string outputExcelPath = "output.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(htmlPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {htmlPath}");
-                return;
-            }
+                // Load the HTML file into a workbook.
+                // LoadOptions with LoadFormat.Html tells Aspose.Cells to treat the source as HTML.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            // Read HTML content from the file
-            string htmlContent = File.ReadAllText(htmlPath);
+                // Regular expression that matches <br>, <br/>, <br />, case‑insensitively.
+                Regex brRegex = new Regex(@"<br\s*/?>", RegexOptions.IgnoreCase);
 
-            // Load HTML content into a workbook using HtmlLoadOptions and a memory stream
-            Workbook workbook;
-            using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
-            {
-                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-                workbook = new Workbook(ms, loadOptions);
-            }
-
-            // Iterate through all worksheets and replace <br> tags with line feeds in string cells
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through all worksheets and cells.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    Cells cells = sheet.Cells;
+                    // Loop through used range to avoid scanning empty cells.
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        Cell cell = cells[row, col];
-                        if (cell.Type == CellValueType.IsString)
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            string text = cell.StringValue;
-                            if (!string.IsNullOrEmpty(text) && text.IndexOf("<br", StringComparison.OrdinalIgnoreCase) >= 0)
+                            Cell cell = cells[row, col];
+                            // Process only string cells that may contain HTML.
+                            if (cell.Type == CellValueType.IsString)
                             {
-                                // Replace <br>, <br/>, <br /> (case‑insensitive) with "\n"
-                                string newText = Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
-                                cell.PutValue(newText);
+                                string original = cell.StringValue;
+                                if (string.IsNullOrEmpty(original))
+                                    continue;
+
+                                // Replace any <br> tags with a line feed character.
+                                string replaced = brRegex.Replace(original, "\n");
+
+                                // If a replacement occurred, write the new value back.
+                                if (!ReferenceEquals(original, replaced))
+                                {
+                                    cell.PutValue(replaced);
+                                }
                             }
                         }
                     }
-                }
-            }
 
-            // Save the modified workbook to an Excel file
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Optional: autofit rows so the new line feeds are displayed correctly.
+                    sheet.AutoFitRows();
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"HTML imported and <br> tags replaced. Output saved to '{outputExcelPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,91 +1,182 @@
-// Title: Log worksheet enumeration start and end timestamps to a file with Aspose.Cells for .NET
-// Common Searches: how to write start and end timestamps to a log file while iterating worksheets using Aspose.Cells C# | Aspose.Cells performance logging example for large Excel workbooks in .NET | measure worksheet enumeration duration with Aspose.Cells and output to a text log | C# code to record enumeration time of rows in each sheet using Aspose.Cells | append timestamp and duration to a performance.log during Excel file processing with Aspose.Cells
-// Tags: worksheet enumeration logging Aspose.Cells | performance monitoring Excel workbook .NET | write timestamps to log file C# | measure row iteration duration Aspose.Cells | loadoptions error handling Aspose.Cells | append performance data to text log C#
+// Title: Logging worksheet enumeration start and end timestamps with Aspose.Cells in C# to measure processing duration
+// Common Searches: C# log start and end time of worksheet cell enumeration using Aspose.Cells | measure processing time of large Excel worksheets with Aspose.Cells enumeration | Aspose.Cells IPageSavingCallback log page save events during PDF export in .NET | record worksheet enumeration duration to a file with Aspose.Cells .NET | performance monitoring of Excel workbook loading and cell iteration using Aspose.Cells C#
+// Tags: worksheet cell enumeration timing Aspose.Cells | Aspose.Cells performance logging C# | IPageSavingCallback PDF rendering logging Aspose.Cells | log enumeration duration Excel .NET | single sheet workbook PDF export Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for the input XLSX file, loads it with Aspose.Cells, and iterates through every worksheet up to the last data row. It creates the log directory if needed, appends a start timestamp, end timestamp, and total duration to a performance.log file, and includes robust error handling for workbook loading and I/O operations.
-class PerformanceMonitor
+namespace WorksheetPerformanceMonitor
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, writes a UTC start timestamp before iterating every cell of each worksheet, records an end timestamp, calculates the elapsed milliseconds, and logs all entries to a configurable file. It also implements IPageSavingCallback to log page‑start and page‑end events while rendering each worksheet to a separate PDF using PdfSaveOptions. This provides detailed performance monitoring for large worksheets in a .NET application.
+    public static class WorksheetEnumerator
     {
-        // Paths for the workbook and the log file
-        string workbookPath = "input.xlsx";
-        string logFilePath = "performance.log";
-
-        // Verify that the workbook file exists
-        if (!File.Exists(workbookPath))
+        /// <param name="worksheet">The worksheet to enumerate.</param>
+        /// <param name="logWriter">The writer used for logging.</param>
+        public static void EnumerateCells(Worksheet worksheet, StreamWriter logWriter)
         {
-            Console.WriteLine($"Workbook file not found: {workbookPath}");
-            return;
-        }
+            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
+            if (logWriter == null) throw new ArgumentNullException(nameof(logWriter));
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Load the workbook (no password assumed; adjust LoadOptions if needed)
-            LoadOptions loadOptions = new LoadOptions();
-            workbook = new Workbook(workbookPath, loadOptions);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Open the log file for appending (create directory if necessary)
-            string logDir = Path.GetDirectoryName(logFilePath);
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-            {
-                Directory.CreateDirectory(logDir);
-            }
-
-            using (StreamWriter log = new StreamWriter(logFilePath, true))
+            try
             {
                 // Log start timestamp
-                DateTime startTime = DateTime.Now;
-                log.WriteLine($"Enumeration started: {startTime:O}");
+                DateTime startTime = DateTime.UtcNow;
+                logWriter.WriteLine($"{startTime:O} - Enumeration START for worksheet \"{worksheet.Name}\"");
+                logWriter.Flush();
 
-                // Enumerate all worksheets and their rows
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Perform enumeration
+                Cells cells = worksheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxColumn = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    // Determine the last row that contains data
-                    int maxDataRow = sheet.Cells.MaxDataRow;
-
-                    // Simple enumeration: read the first cell of each row
-                    for (int row = 0; row <= maxDataRow; row++)
+                    for (int col = 0; col <= maxColumn; col++)
                     {
-                        Cell cell = sheet.Cells[row, 0];
-                        // Optionally read the value (commented out to avoid unnecessary processing)
-                        // var value = cell.Value;
+                        // Access the cell to force any lazy loading/computation
+                        Cell cell = cells[row, col];
+                        var _ = cell.Value;
                     }
                 }
 
-                // Log end timestamp and duration
-                DateTime endTime = DateTime.Now;
-                log.WriteLine($"Enumeration ended: {endTime:O}");
-                TimeSpan duration = endTime - startTime;
-                log.WriteLine($"Duration (seconds): {duration.TotalSeconds}");
-                log.WriteLine(new string('-', 50));
+                // Log end timestamp
+                DateTime endTime = DateTime.UtcNow;
+                logWriter.WriteLine($"{endTime:O} - Enumeration END for worksheet \"{worksheet.Name}\"");
+                logWriter.WriteLine($"Duration: {(endTime - startTime).TotalMilliseconds} ms");
+                logWriter.Flush();
+            }
+            catch (Exception ex)
+            {
+                logWriter.WriteLine($"{DateTime.UtcNow:O} - Error enumerating worksheet \"{worksheet.Name}\": {ex.Message}");
+                logWriter.Flush();
             }
         }
-        catch (IOException ex)
+    }
+
+    /// <summary>
+    /// Implements IPageSavingCallback to log page rendering timestamps.
+    /// </summary>
+    public class PageSavingLogger : IPageSavingCallback
+    {
+        private readonly StreamWriter _logWriter;
+
+        public PageSavingLogger(StreamWriter logWriter)
         {
-            Console.WriteLine($"I/O error while writing log: {ex.Message}");
+            _logWriter = logWriter ?? throw new ArgumentNullException(nameof(logWriter));
         }
-        catch (Exception ex)
+
+        public void PageStartSaving(PageStartSavingArgs args)
         {
-            Console.WriteLine($"Unexpected error during processing: {ex.Message}");
+            _logWriter.WriteLine($"{DateTime.UtcNow:O} - Page START saving. Index={args.PageIndex}, IsToOutput={args.IsToOutput}");
+            _logWriter.Flush();
+        }
+
+        public void PageEndSaving(PageEndSavingArgs args)
+        {
+            _logWriter.WriteLine($"{DateTime.UtcNow:O} - Page END   saving. Index={args.PageIndex}, HasMorePages={args.HasMorePages}");
+            _logWriter.Flush();
+        }
+    }
+
+    class Program
+    {
+        /// <summary>
+        /// Entry point.
+        /// Usage: WorksheetPerformanceMonitor.exe <inputWorkbookPath> [logFilePath]
+        /// </summary>
+        static void Main(string[] args)
+        {
+            if (args.Length < 1)
+            {
+                Console.WriteLine("Usage: WorksheetPerformanceMonitor.exe <inputWorkbookPath> [logFilePath]");
+                return;
+            }
+
+            string workbookPath = args[0];
+            string logPath = args.Length >= 2 ? args[1] : "performance.log";
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Ensure the log file directory exists
+                string logDir = Path.GetDirectoryName(Path.GetFullPath(logPath));
+                if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+                {
+                    Directory.CreateDirectory(logDir);
+                }
+
+                using (var logWriter = new StreamWriter(logPath, append: true))
+                {
+                    logWriter.WriteLine($"=== Run started at {DateTime.UtcNow:O} ===");
+                    logWriter.Flush();
+
+                    // Load workbook
+                    var loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                    Workbook workbook = new Workbook(workbookPath, loadOptions);
+                    logWriter.WriteLine($"{DateTime.UtcNow:O} - Loaded workbook \"{workbookPath}\" with {workbook.Worksheets.Count} worksheet(s).");
+                    logWriter.Flush();
+
+                    // Enumerate each worksheet
+                    foreach (Worksheet ws in workbook.Worksheets)
+                    {
+                        WorksheetEnumerator.EnumerateCells(ws, logWriter);
+                    }
+
+                    // OPTIONAL: Render each worksheet to PDF while logging page callbacks
+                    foreach (Worksheet ws in workbook.Worksheets)
+                    {
+                        try
+                        {
+                            string pdfOutput = Path.Combine(
+                                Path.GetDirectoryName(workbookPath) ?? string.Empty,
+                                $"{Path.GetFileNameWithoutExtension(workbookPath)}_{ws.Name}.pdf");
+
+                            var pdfOptions = new PdfSaveOptions
+                            {
+                                PageSavingCallback = new PageSavingLogger(logWriter)
+                            };
+
+                            logWriter.WriteLine($"{DateTime.UtcNow:O} - Starting PDF render for worksheet \"{ws.Name}\" to \"{pdfOutput}\".");
+                            logWriter.Flush();
+
+                            // Create a temporary workbook containing only the current sheet
+                            Workbook singleSheetWb = new Workbook();
+                            // Add a copy of the current worksheet by name (API expects a string)
+                            singleSheetWb.Worksheets.AddCopy(ws.Name);
+                            // Remove the default empty sheet that exists in a new workbook
+                            singleSheetWb.Worksheets.RemoveAt(0);
+
+                            // Save the single‑sheet workbook as PDF
+                            singleSheetWb.Save(pdfOutput, pdfOptions);
+
+                            logWriter.WriteLine($"{DateTime.UtcNow:O} - Completed PDF render for worksheet \"{ws.Name}\".");
+                            logWriter.Flush();
+                        }
+                        catch (Exception ex)
+                        {
+                            logWriter.WriteLine($"{DateTime.UtcNow:O} - Error rendering worksheet \"{ws.Name}\" to PDF: {ex.Message}");
+                            logWriter.Flush();
+                        }
+                    }
+
+                    logWriter.WriteLine($"=== Run finished at {DateTime.UtcNow:O} ===");
+                    logWriter.Flush();
+                }
+
+                Console.WriteLine($"Performance logging completed. See log file at \"{logPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

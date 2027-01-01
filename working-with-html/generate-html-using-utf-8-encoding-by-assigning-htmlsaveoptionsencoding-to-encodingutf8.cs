@@ -1,28 +1,62 @@
-// Title: Export an Excel workbook to UTF-8 encoded HTML with Aspose.Cells for .NET (C#)
-// Common Searches: how to export Excel to UTF-8 HTML using Aspose.Cells in C# | Aspose.Cells C# set HtmlSaveOptions.Encoding to UTF8 | save workbook as HTML with UTF-8 encoding Aspose.Cells .NET | generate UTF-8 HTML file from Excel workbook using Aspose.Cells API | C# code sample for saving workbook as UTF-8 HTML with Aspose.Cells
-// Tags: HtmlSaveOptions UTF-8 configuration Aspose.Cells | Excel to HTML conversion .NET Aspose.Cells | specify output encoding for HTML export Aspose.Cells | workbook HTML export with UTF-8 charset | C# Aspose.Cells HTML save options example
+// Title: Save an Aspose.Cells workbook as UTF-8 encoded HTML using HtmlSaveOptions in C#
+// Common Searches: C# how to export Excel workbook to HTML with UTF-8 charset using Aspose.Cells | setting HtmlSaveOptions.Encoding to UTF8 for Aspose.Cells HTML export in .NET | Aspose.Cells save workbook as HTML with UTF-8 encoding example code | configure HTML output encoding when converting Excel to HTML with Aspose.Cells C# | Aspose.Cells HtmlSaveOptions UTF-8 HTML export tutorial
+// Tags: Aspose.Cells HtmlSaveOptions UTF-8 encoding | C# Excel to HTML conversion Aspose.Cells | configure HTML charset Aspose.Cells | HTML export options for Excel workbook C# | save workbook as HTML with base64 images Aspose
 
+using System;
 using System.Text;
 using Aspose.Cells;
 
-// The example creates a Workbook, writes values to cells, configures HtmlSaveOptions.Encoding to UTF-8, and saves the workbook as an HTML file named output.html.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The sample creates a Workbook, fills it with sample data, configures HtmlSaveOptions to use UTF-8 encoding (enabling grid lines, base64 images, and inline CSS), and saves the workbook as an HTML file named "ExportedWorkbook.html".
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
 
-        // Example: add some data to the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello");
-        sheet.Cells["B1"].PutValue("World");
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Configure HTML save options with UTF-8 encoding
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.Encoding = Encoding.UTF8; // Set UTF-8 encoding
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.25);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(0.80);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(2.50);
 
-        // Save the workbook as an HTML file using the specified options
-        workbook.Save("output.html", htmlOptions);
+                // Configure HTML save options with UTF-8 encoding
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Ensure the output HTML file is encoded in UTF-8
+                    Encoding = Encoding.UTF8,
+
+                    // Optional: make the HTML more readable
+                    ExportGridLines = true,
+                    ExportImagesAsBase64 = true,
+                    ExportWorksheetCSSSeparately = false
+                };
+
+                // Define output file name
+                string outputPath = "ExportedWorkbook.html";
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved as HTML with UTF-8 encoding to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while exporting the workbook to HTML:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

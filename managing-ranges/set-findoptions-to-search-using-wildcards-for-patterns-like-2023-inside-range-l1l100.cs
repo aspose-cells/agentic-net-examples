@@ -1,89 +1,85 @@
-// Title: How to use Aspose.Cells FindOptions for wildcard '*2023*' search within column L (L1:L100) in C#
-// Common Searches: Aspose.Cells C# find cells containing '2023' using wildcard pattern in a specific column range | C# wildcard search in Excel column L with Aspose.Cells FindOptions | How to limit Aspose.Cells Find method to range L1:L100 while using * wildcard | Search Excel worksheet for '*2023*' in column L using Aspose.Cells C# API | Case‑insensitive wildcard cell search in Aspose.Cells example
-// Tags: FindOptions wildcard pattern configuration | restrict Find search to column L Aspose.Cells | C# Excel cell value search using Aspose.Cells | case‑insensitive lookup with FindOptions | search range L1:L100 Aspose.Cells example
+// Title: Search for cells with wildcard pattern *2023* in column L (L1:L100) using Aspose.Cells FindOptions in C#
+// Common Searches: how to use wildcards with FindOptions to search a specific Excel column in C# | Aspose.Cells find cells containing 2023 in column L between rows 1 and 100 | limit FindOptions search to range L1:L100 in a .xlsx workbook using C# | C# example of LookAtType.Contains for wildcard pattern matching with Aspose.Cells | search cell values with a pattern in Excel using Aspose.Cells Find method
+// Tags: Aspose.Cells FindOptions LookAtType.Contains | Excel column L range L1-L100 search C# | wildcard pattern matching in .xlsx with Aspose.Cells | restrict Find method to specific rows Aspose.Cells | C# find cells by substring using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace FindWildcardDemo
+namespace FindWithWildcardsDemo
 {
-    // The sample loads (or creates) an Excel workbook, sets up FindOptions for a case‑insensitive value search, and uses the Find method to locate cells whose contents match the wildcard pattern "*2023*" within the L1:L100 range (column L). It iterates through all matches, prints each cell address and value, and demonstrates how to confine the search to a specific column range.
+    // The example loads an Excel workbook, configures FindOptions to search cell values using the wildcard pattern "*2023*", and scans column L from L1 to L100 to locate the first matching cell, reporting its address or indicating that no match was found.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
+            const string inputPath = "input.xlsx";
+
+            // Ensure the input file exists before attempting to load it.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File \"{inputPath}\" not found.");
+                return;
+            }
 
             try
             {
-                // Ensure the input file exists; if not, create a sample workbook.
-                if (!File.Exists(inputFile))
-                {
-                    CreateSampleWorkbook(inputFile);
-                    Console.WriteLine($"Sample workbook created: {inputFile}");
-                }
-
                 // Load the workbook.
-                Workbook workbook = new Workbook(inputFile);
+                Workbook workbook = new Workbook(inputPath);
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Configure FindOptions to use wildcards.
-                FindOptions findOptions = new FindOptions
-                {
-                    LookInType = LookInType.Values,   // Search within cell values.
-                    CaseSensitive = false             // Case‑insensitive search.
-                    // Wildcard processing is enabled automatically when the pattern contains '*'.
-                };
-
+                // Define the search pattern with wildcards.
                 const string pattern = "*2023*";
 
-                Console.WriteLine($"Searching for pattern \"{pattern}\" in range L1:L100...");
+                // Configure FindOptions (wildcards are supported by default in Aspose.Cells).
+                FindOptions findOptions = new FindOptions
+                {
+                    LookInType = LookInType.Values,   // Search cell values.
+                    LookAtType = LookAtType.Contains   // Match if the pattern is contained in the cell.
+                };
 
-                // Start searching from the first cell of the range.
+                // Start searching from the first cell of column L (L1).
                 Cell startCell = worksheet.Cells["L1"];
-                Cell foundCell = worksheet.Cells.Find(pattern, startCell, findOptions);
+                Cell foundCell = null;
 
-                // Iterate through all matches within the specified range.
-                while (foundCell != null && foundCell.Row <= 99 && foundCell.Column == 11) // Column L index = 11
+                // Iterate through the column until row 100 (index 99) is exceeded.
+                while (true)
                 {
-                    Console.WriteLine($"Found at {foundCell.Name}: \"{foundCell.StringValue}\"");
+                    Cell temp = worksheet.Cells.Find(pattern, startCell, findOptions);
+                    if (temp == null)
+                        break; // No more matches.
 
-                    // Search for the next occurrence starting after the current cell.
-                    foundCell = worksheet.Cells.Find(pattern, foundCell, findOptions);
+                    // Verify the match is within the desired range L1:L100.
+                    if (temp.Column == 11 && temp.Row <= 99)
+                    {
+                        foundCell = temp;
+                        break;
+                    }
+
+                    // Move the start cell to the next cell after the current match.
+                    int nextRow = temp.Row;
+                    int nextCol = temp.Column + 1;
+                    if (nextCol > worksheet.Cells.MaxColumn)
+                    {
+                        nextRow++;
+                        nextCol = 0;
+                    }
+                    startCell = worksheet.Cells[nextRow, nextCol];
                 }
 
-                Console.WriteLine("Search completed.");
+                if (foundCell != null)
+                {
+                    Console.WriteLine($"Pattern \"{pattern}\" found at address: {foundCell.Name}");
+                }
+                else
+                {
+                    Console.WriteLine($"Pattern \"{pattern}\" was not found in the range L1:L100.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
-
-        private static void CreateSampleWorkbook(string filePath)
-        {
-            try
-            {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                // Populate column L with sample data.
-                for (int row = 0; row < 100; row++)
-                {
-                    string value = (row % 10 == 3)
-                        ? $"Report_2023_Q{(row / 10) + 1}"
-                        : $"Data_{row + 1}";
-
-                    ws.Cells[row, 11].PutValue(value); // Column L is index 11 (0‑based).
-                }
-
-                wb.Save(filePath, SaveFormat.Xlsx);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw;
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

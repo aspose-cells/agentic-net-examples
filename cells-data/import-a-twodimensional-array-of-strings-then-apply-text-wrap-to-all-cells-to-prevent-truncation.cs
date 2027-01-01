@@ -1,61 +1,70 @@
-// Title: Import a 2D string array into an Excel worksheet and apply text wrap to all cells using Aspose.Cells for .NET
-// Common Searches: how to import a two dimensional string array into an Excel sheet using Aspose.Cells C# | apply text wrap to all cells after importing data with Aspose.Cells | prevent cell text truncation when using ImportTwoDimensionArray in Aspose.Cells | set wrap text style for a range in Aspose.Cells .NET
-// Tags: ImportTwoDimensionArray with wrap style Aspose.Cells | apply wrap text to range Aspose.Cells | prevent cell text truncation Aspose.Cells | style flag wrap text Excel .NET | save workbook as Xlsx Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, imports a two‑dimensional string array starting at A1, defines a style with text wrapping enabled, applies the wrap style to the entire imported range using a StyleFlag, and saves the file as WrappedText.xlsx.
-class Program
+namespace AsposeCellsWrapExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define a two‑dimensional array of strings
-            string[,] data = new string[,]
+            try
             {
-                { "Header1", "Header2", "Header3" },
-                { "This is a long piece of text that should wrap inside the cell", "Short", "Another long text that needs wrapping" },
-                { "Row3Col1", "Row3Col2", "Row3Col3" }
-            };
+                // 1. Prepare a two‑dimensional array of strings.
+                string[,] data = new string[,]
+                {
+                    { "Header 1", "Header 2", "Header 3" },
+                    { "Short", "This is a longer piece of text that should wrap inside the cell.", "Medium length" },
+                    { "Another short", "Another very long text that will definitely need wrapping to be fully visible.", "End" }
+                };
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+                // 2. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // 3. Import the array into the worksheet starting at cell A1 (row 0, column 0).
+                //    The ImportTwoDimensionArray method expects an object[,] array.
+                object[,] objData = new object[data.GetLength(0), data.GetLength(1)];
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    for (int j = 0; j < data.GetLength(1); j++)
+                    {
+                        objData[i, j] = data[i, j];
+                    }
+                }
 
-            // Import the array into the worksheet starting at cell A1 (row 0, column 0)
-            sheet.Cells.ImportTwoDimensionArray(data, 0, 0);
+                // false = do not shift existing cells.
+                worksheet.Cells.ImportTwoDimensionArray(objData, 0, 0, false);
 
-            // Determine the size of the imported range
-            int rows = data.GetLength(0);
-            int cols = data.GetLength(1);
+                // 4. Create a style that enables text wrapping.
+                Style wrapStyle = workbook.CreateStyle();
+                wrapStyle.IsTextWrapped = true;
 
-            // Create a style with text wrap enabled
-            Style wrapStyle = workbook.CreateStyle();
-            wrapStyle.IsTextWrapped = true;
+                // 5. Define a StyleFlag that tells Aspose.Cells to apply only the wrap setting.
+                StyleFlag flag = new StyleFlag
+                {
+                    WrapText = true
+                };
 
-            // Define which style attributes to apply (only wrap text)
-            StyleFlag flag = new StyleFlag();
-            flag.WrapText = true;
+                // 6. Apply the wrap style to the whole used range.
+                int totalRows = data.GetLength(0);
+                int totalCols = data.GetLength(1);
+                Aspose.Cells.Range usedRange = worksheet.Cells.CreateRange(0, 0, totalRows, totalCols);
+                usedRange.ApplyStyle(wrapStyle, flag);
 
-            // Apply the wrap style to the entire imported range
-            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, rows, cols);
-            range.ApplyStyle(wrapStyle, flag);
+                // 7. Optionally, auto‑fit columns so the wrapped text can be seen clearly.
+                worksheet.AutoFitColumns();
 
-            // Define output file path
-            string outputPath = "WrappedText.xlsx";
-
-            // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // 8. Save the workbook.
+                string outputPath = "WrappedTextExample.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: C# program to update Excel external link paths with Aspose.Cells and gracefully handle missing or inaccessible files
-// Common Searches: Aspose.Cells C# change external link datasource to new folder and skip missing files | How to verify external workbook file accessibility before updating DataSource with Aspose.Cells | C# update linked Excel file paths and handle UnauthorizedAccessException using Aspose.Cells | Refresh external data sources after moving linked Excel files in Aspose.Cells .NET | Backup Excel workbook while updating external links with Aspose.Cells
-// Tags: modify external link path Aspose.Cells | check external file existence C# | handle unauthorized access exception Aspose.Cells | refresh linked data sources Aspose.Cells | save workbook with backup Aspose.Cells
+// Title: C# – Update Excel external link path and create a placeholder workbook when the source file is missing using Aspose.Cells
+// Common Searches: Aspose.Cells C# update external link path after source workbook is deleted | how to replace broken external workbook reference with a new file in .NET | C# code to detect missing external link DataSource and create placeholder Excel file | refresh linked data sources in Aspose.Cells after changing external link location | handle FileNotFoundException for external links when updating Excel workbook with Aspose.Cells
+// Tags: update external link DataSource Aspose.Cells | handle missing external workbook .NET | create placeholder Excel file programmatically | refresh linked data sources Aspose.Cells | external link path correction Excel workbook
 
 using System;
 using System.IO;
@@ -8,44 +8,51 @@ using Aspose.Cells;
 
 namespace ExternalLinkPathUpdater
 {
-    // The example loads a workbook, iterates through its ExternalLinks collection, extracts each link's file name, and attempts to replace the DataSource with a new location. It validates that the target file exists and can be opened for reading, handling missing files, access‑denied errors, and other I/O issues. Valid links are refreshed using UpdateLinkedDataSource, and the workbook is saved under a new name to preserve the original file.
+    // The sample creates an external workbook and a source workbook that references it, then deletes the original external file to simulate a missing link. It loads the source workbook, iterates through its ExternalLinkCollection, detects missing DataSource files, creates a placeholder external workbook if needed, updates each link's DataSource path, reloads the external workbooks, calls UpdateLinkedDataSource and CalculateFormula, and finally saves the updated source workbook while handling any exceptions.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - Path to the workbook that contains external links.
-        /// args[1] - New directory where the external files are expected to reside.
-        /// </param>
         static void Main(string[] args)
         {
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: ExternalLinkPathUpdater <WorkbookPath> <NewExternalFilesDirectory>");
-                return;
-            }
+            // Define directories and file names
+            string baseDir = Path.GetFullPath("DemoFiles");
+            string sourceWorkbookPath = Path.Combine(baseDir, "SourceWorkbook.xlsx");
+            string originalExternalPath = Path.Combine(baseDir, "ExternalData.xlsx");
+            string newExternalPath = Path.Combine(baseDir, "NewExternalData.xlsx");
 
-            string workbookPath = args[0];
-            string newExternalDir = args[1];
+            // Ensure the demo directory exists
+            Directory.CreateDirectory(baseDir);
 
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
-                return;
-            }
+            // -----------------------------------------------------------------
+            // Step 1: Create an external workbook (the data source)
+            // -----------------------------------------------------------------
+            CreateExternalWorkbook(originalExternalPath, "Original Data");
 
-            if (!Directory.Exists(newExternalDir))
-            {
-                Console.WriteLine($"Error: Target directory for external files does not exist: '{newExternalDir}'.");
-                return;
-            }
+            // Step 2: Create a source workbook that references the external workbook
+            CreateSourceWorkbookWithExternalLink(sourceWorkbookPath, originalExternalPath);
 
+            // -----------------------------------------------------------------
+            // Step 3: Simulate missing external file by deleting the original file
+            // -----------------------------------------------------------------
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(workbookPath);
-                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+                File.Delete(originalExternalPath);
+                Console.WriteLine($"Deleted original external file to simulate missing file: {originalExternalPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Could not delete original external file. {ex.Message}");
+            }
 
-                // Process each external link
-                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+            // -----------------------------------------------------------------
+            // Step 4: Attempt to update the external link to a new file location
+            // -----------------------------------------------------------------
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(sourceWorkbookPath);
+
+                // Iterate through all external links in the workbook
+                ExternalLinkCollection externalLinks = sourceWorkbook.Worksheets.ExternalLinks;
                 if (externalLinks.Count == 0)
                 {
                     Console.WriteLine("No external links found in the workbook.");
@@ -55,98 +62,120 @@ namespace ExternalLinkPathUpdater
                     for (int i = 0; i < externalLinks.Count; i++)
                     {
                         ExternalLink link = externalLinks[i];
-                        string oldDataSource = link.DataSource;
-                        Console.WriteLine($"Processing external link #{i + 1}: {oldDataSource}");
+                        Console.WriteLine($"Processing external link #{i + 1}: Current DataSource = '{link.DataSource}'");
 
-                        // Determine the file name from the old data source (could be a full path or just a file name)
-                        string fileName = Path.GetFileName(oldDataSource);
-                        if (string.IsNullOrEmpty(fileName))
+                        // Check if the current data source file exists
+                        if (!File.Exists(link.DataSource))
                         {
-                            Console.WriteLine($"  Warning: Unable to extract file name from data source '{oldDataSource}'. Skipping.");
-                            continue;
-                        }
+                            Console.WriteLine($"  -> Data source file not found: {link.DataSource}");
+                            // Attempt to replace with the new external file path
+                            Console.WriteLine($"  -> Updating DataSource to new path: {newExternalPath}");
 
-                        string proposedPath = Path.Combine(newExternalDir, fileName);
-
-                        // Verify that the target file exists and is accessible
-                        if (!File.Exists(proposedPath))
-                        {
-                            Console.WriteLine($"  Error: Target external file does not exist: '{proposedPath}'. Link will remain unchanged.");
-                            continue;
-                        }
-
-                        try
-                        {
-                            // Attempt to open the file with read permission to ensure accessibility
-                            using (FileStream fs = File.Open(proposedPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                            // Verify that the new external file exists; if not, create it
+                            if (!File.Exists(newExternalPath))
                             {
-                                // If we reach here, the file is accessible
+                                Console.WriteLine($"  -> New external file does not exist. Creating placeholder file at {newExternalPath}");
+                                CreateExternalWorkbook(newExternalPath, "New Data");
                             }
 
                             // Update the DataSource property
-                            link.DataSource = proposedPath;
-                            Console.WriteLine($"  Updated link to new path: {proposedPath}");
-                        }
-                        catch (UnauthorizedAccessException uae)
-                        {
-                            Console.WriteLine($"  Error: Access denied to file '{proposedPath}'. {uae.Message}");
-                        }
-                        catch (IOException ioex)
-                        {
-                            Console.WriteLine($"  Error: I/O problem with file '{proposedPath}'. {ioex.Message}");
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"  Unexpected error while updating link: {ex.Message}");
-                        }
-                    }
-
-                    // After updating paths, attempt to refresh data from the external sources
-                    try
-                    {
-                        // Collect the external workbooks that correspond to the updated links
-                        Workbook[] externalWorkbooks = new Workbook[externalLinks.Count];
-                        for (int i = 0; i < externalLinks.Count; i++)
-                        {
-                            string ds = externalLinks[i].DataSource;
-                            if (File.Exists(ds))
-                            {
-                                externalWorkbooks[i] = new Workbook(ds);
-                            }
-                            else
-                            {
-                                externalWorkbooks[i] = null; // Will be ignored by UpdateLinkedDataSource
-                            }
-                        }
-
-                        // Remove null entries before calling the method
-                        externalWorkbooks = Array.FindAll(externalWorkbooks, w => w != null);
-                        if (externalWorkbooks.Length > 0)
-                        {
-                            workbook.UpdateLinkedDataSource(externalWorkbooks);
-                            Console.WriteLine("External data sources refreshed successfully.");
+                            link.DataSource = newExternalPath;
+                            Console.WriteLine($"  -> DataSource updated successfully.");
                         }
                         else
                         {
-                            Console.WriteLine("No valid external workbooks found to refresh data.");
+                            Console.WriteLine("  -> Data source file exists. No update required.");
                         }
                     }
-                    catch (Exception ex)
+
+                    // After fixing paths, attempt to refresh the linked data
+                    // Load the external workbook(s) that correspond to the updated links
+                    Workbook[] externalWorkbooks = new Workbook[externalLinks.Count];
+                    for (int i = 0; i < externalLinks.Count; i++)
                     {
-                        Console.WriteLine($"Error while refreshing external data sources: {ex.Message}");
+                        string ds = externalLinks[i].DataSource;
+                        if (File.Exists(ds))
+                        {
+                            externalWorkbooks[i] = new Workbook(ds);
+                        }
+                        else
+                        {
+                            // This should not happen because we just ensured the file exists,
+                            // but guard against race conditions.
+                            Console.WriteLine($"Error: Expected external file not found after update: {ds}");
+                            externalWorkbooks[i] = null;
+                        }
                     }
+
+                    // Remove any null entries before calling UpdateLinkedDataSource
+                    externalWorkbooks = Array.FindAll(externalWorkbooks, w => w != null);
+
+                    // Update linked data sources
+                    sourceWorkbook.UpdateLinkedDataSource(externalWorkbooks);
+                    sourceWorkbook.CalculateFormula();
+
+                    // Save the updated workbook
+                    string updatedWorkbookPath = Path.Combine(baseDir, "SourceWorkbook_Updated.xlsx");
+                    sourceWorkbook.Save(updatedWorkbookPath);
+                    Console.WriteLine($"Updated workbook saved to: {updatedWorkbookPath}");
                 }
-
-                // Save the workbook with a new name to avoid overwriting the original
-                string backupPath = Path.Combine(Path.GetDirectoryName(workbookPath),
-                    Path.GetFileNameWithoutExtension(workbookPath) + "_Updated" + Path.GetExtension(workbookPath));
-
-                workbook.Save(backupPath);
-                Console.WriteLine($"Workbook saved with updated links to: {backupPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred while updating external links: {ex.Message}");
+            }
+
+            Console.WriteLine("Processing complete. Press any key to exit.");
+            Console.ReadKey();
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with a single cell containing the specified text.
+        /// </summary>
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        /// <param name="cellContent">Text to place in cell A1.</param>
+        private static void CreateExternalWorkbook(string filePath, string cellContent)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Cells["A1"].PutValue(cellContent);
+                wb.Save(filePath);
+                Console.WriteLine($"External workbook created: {filePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create external workbook at {filePath}. Error: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Creates a source workbook that contains a formula referencing an external workbook.
+        /// </summary>
+        /// <param name="sourcePath">Path where the source workbook will be saved.</param>
+        /// <param name="externalPath">Path to the external workbook to be linked.</param>
+        private static void CreateSourceWorkbookWithExternalLink(string sourcePath, string externalPath)
+        {
+            try
+            {
+                Workbook sourceWb = new Workbook();
+                Worksheet ws = sourceWb.Worksheets[0];
+                // Formula that references the external workbook's Sheet1!A1
+                ws.Cells["A1"].Formula = $"='[{Path.GetFileName(externalPath)}]Sheet1'!A1";
+
+                // Add the external link to the workbook's collection so Aspose.Cells knows about it
+                sourceWb.Worksheets.ExternalLinks.Add(externalPath, new string[] { "Sheet1!A1" });
+
+                // Save the source workbook
+                sourceWb.Save(sourcePath);
+                Console.WriteLine($"Source workbook with external link created: {sourcePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create source workbook at {sourcePath}. Error: {ex.Message}");
+                throw;
             }
         }
     }

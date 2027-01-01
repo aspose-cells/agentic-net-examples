@@ -1,68 +1,85 @@
-// Title: Decrypt a password‑protected XLSX workbook and force full formula recalculation with Aspose.Cells for .NET
-// Common Searches: how to open a password protected xlsx file using Aspose.Cells in C# | decrypt Excel workbook with known password and recalculate formulas Aspose.Cells | Aspose.Cells C# load encrypted workbook and save as unencrypted file | handle CellsException for incorrect password when loading Excel in .NET | force workbook.CalculateFormula after opening encrypted Excel with Aspose.Cells
-// Tags: Aspose.Cells LoadOptions password decryption | Workbook.CalculateFormula after decryption | save workbook as unencrypted XLSX C# | CellsException handling for password errors | open protected Excel file Aspose.Cells .NET
+// Title: Decrypt a password‑protected XLSX workbook, recalculate its formulas, and save it unencrypted with Aspose.Cells for .NET
+// Common Searches: asp.net load encrypted xlsx with password using Aspose.Cells LoadOptions | c# decrypt password protected Excel file and force formula calculation with Aspose.Cells | asp.net verify formula value in a specific cell after opening encrypted workbook | asp.net save decrypted workbook as plain xlsx using Aspose.Cells | asp.net handle incorrect password exception when opening encrypted Excel with Aspose.Cells
+// Tags: open secured XLSX via Aspose.Cells API | trigger full formula recalculation in Aspose.Cells workbook | retrieve cell formula and evaluated value after decryption Aspose.Cells | export decrypted workbook to plain XLSX using Aspose.Cells | manage invalid password exception Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the existence of an encrypted XLSX file, opens it with Aspose.Cells using LoadOptions.Password, forces a full workbook formula recalculation, reads the recalculated value of a sample cell, and optionally saves the decrypted workbook as a new XLSX file while gracefully handling password‑related CellsException errors.
-class DecryptAndRecalculate
+// The sample loads an encrypted XLSX file with a known password using LoadOptions, forces a complete formula recalculation, reads the formula and calculated value of a target cell, saves the workbook as an unencrypted XLSX file, and demonstrates handling of incorrect‑password errors.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the encrypted XLSX file
-        string encryptedFilePath = "encrypted.xlsx";
+        // Paths to the encrypted source file and the decrypted output file.
+        const string encryptedFilePath = "encrypted.xlsx";
+        const string decryptedFilePath = "decrypted.xlsx";
 
-        // Password used to encrypt the file
-        string password = "YourPassword";
+        // The known password for the encrypted workbook.
+        const string password = "myPassword";
 
-        // Verify that the input file exists
+        // Verify that the encrypted file exists before attempting to load it.
         if (!File.Exists(encryptedFilePath))
         {
-            Console.WriteLine($"File not found: {encryptedFilePath}");
+            Console.WriteLine($"Error: Encrypted file '{encryptedFilePath}' not found.");
             return;
         }
 
         try
         {
-            // LoadOptions with the password to open the encrypted workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // -----------------------------------------------------------------
+            // 1. Load the encrypted workbook using LoadOptions with the password.
+            // -----------------------------------------------------------------
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = password
+                Password = password // Set the password required to open the file.
             };
 
-            // Load the encrypted workbook using the password
             Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
+            Console.WriteLine("Workbook loaded successfully with the provided password.");
 
-            // Force formula recalculation for the entire workbook
+            // ---------------------------------------------------------------
+            // 2. Force formula recalculation to ensure all formulas are up‑to‑date.
+            // ---------------------------------------------------------------
             workbook.CalculateFormula();
+            Console.WriteLine("Formula recalculation completed.");
 
-            // Example verification: read a cell that contains a formula
+            // ---------------------------------------------------------------
+            // 3. Verify a specific formula cell (example: B4) and display its value.
+            // ---------------------------------------------------------------
             Worksheet sheet = workbook.Worksheets[0];
-            Cell formulaCell = sheet.Cells["A1"]; // assume A1 has a formula
-            Console.WriteLine($"Recalculated value in {formulaCell.Name}: {formulaCell.Value}");
+            Cells cells = sheet.Cells;
 
-            // Save the decrypted workbook (optional)
-            string decryptedFilePath = "decrypted.xlsx";
-            workbook.Save(decryptedFilePath, SaveFormat.Xlsx);
-            Console.WriteLine($"Decrypted workbook saved to {decryptedFilePath}");
-        }
-        catch (CellsException ex)
-        {
-            // Aspose.Cells throws CellsException for password issues; check the message
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Adjust the cell reference as needed for your workbook.
+            const string targetCellName = "B4";
+
+            string formula = cells[targetCellName].Formula;
+            if (string.IsNullOrEmpty(formula))
             {
-                Console.WriteLine("Invalid password provided for the encrypted workbook.");
+                Console.WriteLine($"Cell {targetCellName} does not contain a formula.");
             }
             else
             {
-                Console.WriteLine($"CellsException: {ex.Message}");
+                object calculatedValue = cells[targetCellName].Value;
+                Console.WriteLine($"Cell {targetCellName} Formula: {formula}");
+                Console.WriteLine($"Cell {targetCellName} Calculated Value: {calculatedValue}");
             }
+
+            // ---------------------------------------------------------------
+            // 4. Save the decrypted workbook (now plain XLSX) to a new file.
+            // ---------------------------------------------------------------
+            workbook.Save(decryptedFilePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Decrypted workbook saved to '{decryptedFilePath}'.");
+        }
+        catch (CellsException ex) when (ex.Message.Contains("password"))
+        {
+            // Handles incorrect password scenarios.
+            Console.WriteLine("Failed to open the workbook: the supplied password is incorrect.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // General exception handling for any other runtime errors.
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

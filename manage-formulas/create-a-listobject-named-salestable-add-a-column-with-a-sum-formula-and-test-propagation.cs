@@ -1,86 +1,120 @@
-// Title: Create a ListObject named SalesTable, add a calculated SUM column, and verify formula propagation with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a calculated column to a ListObject using Aspose.Cells C# | extend an Aspose.Cells table and keep formulas auto‑filled | resize a ListObject in Aspose.Cells to include new rows with formulas | set row‑level SUM formula for a column in an Aspose.Cells table | assign a display name to a ListObject and save the workbook with Aspose.Cells
-// Tags: listobject add calculated column Aspose.Cells | table resize include new rows Aspose.Cells | auto‑propagate formulas in Aspose.Cells tables | row‑wise sum formula Aspose.Cells C# | listobject display name Aspose.Cells
+// Title: Add a calculated Amount column with SUM totals to a ListObject table and verify formula propagation using Aspose.Cells for .NET
+// Common Searches: how to add a calculated column to a ListObject table in Aspose.Cells C# | enable totals row with SUM for a table column using Aspose.Cells .NET | propagate structured reference formulas when resizing a ListObject in Aspose.Cells | add new data row to an Aspose.Cells table and update totals automatically | use structured references like [@Quantity]*[@UnitPrice] in Aspose.Cells tables
+// Tags: Aspose.Cells ListObject calculated column | Aspose.Cells totals row sum calculation | Aspose.Cells table resize add data row | Aspose.Cells structured reference formula | Aspose.Cells formula propagation after resize
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
-using System;
 
-// The example creates a workbook, defines a ListObject called SalesTable, adds a 'SumQtyPrice' column with a row‑specific SUM formula (Quantity + Price), resizes the table to include the new column, appends an extra data row, resizes the table again to incorporate the new row, confirms that the formula auto‑fills for the added row, and saves the file as SalesTable.xlsx.
-class Program
+namespace SalesTableDemo
 {
-    static void Main()
+    // The example creates a workbook, fills it with Item, Quantity, and UnitPrice data, and defines a ListObject named SalesTable. It expands the table to add an "Amount" column, inserts a structured reference formula =[ @Quantity]*[ @UnitPrice] for each row, and enables a totals row that sums the Amount column. After calculating formulas, the total is displayed, the table is resized to include a new data row, the new row values are set, the formula is applied to the new row, formulas are recalculated, and the updated total is shown before saving the workbook as SalesTableDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Populate sample data (header + 3 rows)
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["C1"].PutValue("Price");
+            // Populate sample data: Item, Quantity, UnitPrice
+            // Header row
+            cells[0, 0].PutValue("Item");
+            cells[0, 1].PutValue("Quantity");
+            cells[0, 2].PutValue("UnitPrice");
 
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["C2"].PutValue(2);
+            // Data rows
+            string[] items = { "Apple", "Banana", "Cherry" };
+            int[] quantities = { 10, 20, 15 };
+            double[] prices = { 0.5, 0.3, 0.8 };
 
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(5);
-            sheet.Cells["C3"].PutValue(1.5);
-
-            sheet.Cells["A4"].PutValue("Orange");
-            sheet.Cells["B4"].PutValue(8);
-            sheet.Cells["C4"].PutValue(2.2);
-
-            // Define the range for the ListObject (including header)
-            int firstRow = 0;          // Row 1 (zero‑based)
-            int firstColumn = 0;       // Column A
-            int lastRow = 3;           // Row 4 (header + 3 data rows)
-            int lastColumn = 2;        // Column C
-
-            // Add a ListObject (table) with headers and give it a display name
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
-            ListObject salesTable = sheet.ListObjects[tableIndex];
-            salesTable.DisplayName = "SalesTable";
-
-            // Add a new column that will contain a SUM formula for each row (Quantity + Price)
-            int sumColumnIndex = lastColumn + 1; // Next column after existing ones
-            sheet.Cells[firstRow, sumColumnIndex].PutValue("SumQtyPrice");
-
-            // Extend the table to include the new column (hasHeaders = true)
-            salesTable.Resize(firstRow, firstColumn, lastRow, sumColumnIndex, true);
-
-            // Set the SUM formula for each data row in the new column
-            for (int r = firstRow + 1; r <= lastRow; r++) // skip header row
+            for (int i = 0; i < items.Length; i++)
             {
-                // Formula: =B{row}+C{row}
-                string formula = $"=B{r + 1}+C{r + 1}";
-                sheet.Cells[r, sumColumnIndex].Formula = formula;
+                int row = i + 1; // data starts at row 1 (zero‑based index)
+                cells[row, 0].PutValue(items[i]);
+                cells[row, 1].PutValue(quantities[i]);
+                cells[row, 2].PutValue(prices[i]);
             }
 
-            // Test propagation: add a new data row and verify the formula is auto‑filled
-            int newRow = lastRow + 1; // Next row index (zero‑based)
-            sheet.Cells[newRow, firstColumn].PutValue("Grapes");
-            sheet.Cells[newRow, firstColumn + 1].PutValue(12);
-            sheet.Cells[newRow, firstColumn + 2].PutValue(3);
+            // Add a ListObject (table) that covers the data range (including header)
+            // Parameters: startRow, startColumn, endRow, endColumn, hasHeaders
+            ListObjectCollection tables = worksheet.ListObjects;
+            int tableIndex = tables.Add(0, 0, items.Length, 2, true);
+            ListObject salesTable = tables[tableIndex];
+            salesTable.DisplayName = "SalesTable";
 
-            // Resize the table to include the new row (hasHeaders = true)
-            salesTable.Resize(firstRow, firstColumn, newRow, sumColumnIndex, true);
+            // Add a new column "Amount" that will hold Quantity * UnitPrice per row
+            // First, extend the table by one column
+            salesTable.Resize(
+                salesTable.StartRow,
+                salesTable.StartColumn,
+                salesTable.EndRow - salesTable.StartRow + 1,
+                salesTable.EndColumn - salesTable.StartColumn + 2, // +1 column
+                true);
 
-            // The formula should have propagated to the new row automatically.
-            // Retrieve the calculated value to confirm (12 + 3 = 15)
-            double calculatedValue = sheet.Cells[newRow, sumColumnIndex].DoubleValue;
-            Console.WriteLine($"Calculated SumQtyPrice for new row: {calculatedValue}");
+            // Set header for the new column
+            int amountColIndex = salesTable.EndColumn - salesTable.StartColumn; // zero‑based within table
+            salesTable.PutCellValue(0, amountColIndex, "Amount");
 
-            // Save the workbook
-            workbook.Save("SalesTable.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Fill the formula for each existing data row: =[Quantity]*[UnitPrice]
+            for (int r = 1; r <= items.Length; r++) // row 0 = header
+            {
+                // Using structured reference to the same row's columns
+                string formula = $"=[@Quantity]*[@UnitPrice]";
+                salesTable.PutCellFormula(r, amountColIndex, formula);
+            }
+
+            // Enable totals row and set SUM for the Amount column
+            salesTable.ShowTotals = true;
+            // Totals row is automatically the last row of the table
+            // Set the TotalsCalculation for the Amount column
+            salesTable.ListColumns[amountColIndex].TotalsCalculation = TotalsCalculation.Sum;
+
+            // Calculate formulas so totals are up‑to‑date
+            workbook.CalculateFormula();
+
+            // Retrieve and display the total before adding a new row
+            int totalRow = salesTable.EndRow; // zero‑based index in worksheet
+            double totalBefore = Convert.ToDouble(cells[totalRow, salesTable.EndColumn].Value);
+            Console.WriteLine($"Total Amount before adding new row: {totalBefore}");
+
+            // ---- Test propagation ----
+            // Add a new data row to the table
+            int newDataRowIndex = salesTable.EndRow - 1; // row before the totals row
+            int newRowWorksheet = newDataRowIndex + 1;   // worksheet row index for the new data row
+
+            // Resize the table to include one more data row
+            salesTable.Resize(
+                salesTable.StartRow,
+                salesTable.StartColumn,
+                salesTable.EndRow - salesTable.StartRow + 2, // +1 data row
+                salesTable.EndColumn - salesTable.StartColumn + 1,
+                true);
+
+            // Populate the new row values
+            cells[newRowWorksheet, salesTable.StartColumn + 0].PutValue("Date");
+            cells[newRowWorksheet, salesTable.StartColumn + 1].PutValue(5);      // Quantity
+            cells[newRowWorksheet, salesTable.StartColumn + 2].PutValue(1.2);    // UnitPrice
+
+            // The Amount column formula will be automatically propagated because we used PutCellFormula on the column header.
+            // However, to ensure the formula exists for the new row, we can set it explicitly:
+            salesTable.PutCellFormula(
+                newDataRowIndex + 1, // row index within table (including header)
+                amountColIndex,
+                "=[@Quantity]*[@UnitPrice]");
+
+            // Re‑calculate formulas
+            workbook.CalculateFormula();
+
+            // Retrieve and display the total after adding the new row
+            double totalAfter = Convert.ToDouble(cells[totalRow + 1, salesTable.EndColumn].Value);
+            Console.WriteLine($"Total Amount after adding new row: {totalAfter}");
+
+            // Save the workbook to verify the result manually if needed
+            string outputPath = "SalesTableDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

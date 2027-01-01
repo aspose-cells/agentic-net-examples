@@ -1,63 +1,64 @@
-// Title: How to enable automatic calculation mode after merging cells with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge cells and automatically recalculate dependent formulas | Set workbook calculation mode to Automatic after merging a range using Aspose.Cells | Refresh Excel formulas instantly after cell merge in a .NET application | C# Aspose.Cells calculate formulas automatically after merging cells | Enable auto‑calc for merged cells in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells automatic calculation mode | merge cells recalculate formulas Aspose.Cells | C# workbook calculation settings Aspose.Cells | Excel cell merge formula refresh Aspose.Cells | Aspose.Cells workbook save after merge
+// Title: Set workbook calculation mode to Automatic after merging cells to instantly refresh dependent formulas with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set calculation mode to automatic after merging a range | How to recalculate formulas automatically after cell merge using Aspose.Cells .NET | Force immediate formula update after merging cells in an Aspose.Cells workbook | Enable automatic formula calculation after worksheet merge in C# Aspose.Cells | Aspose.Cells merge cells and refresh dependent formulas without manual calculate
+// Tags: Workbook.Settings.FormulaSettings.CalculationMode automatic | merge cells trigger formula recalculation Aspose.Cells | CalculateFormula method after cell merge | Aspose.Cells automatic formula update after merge | C# Aspose.Cells merged range formula refresh
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, merges the range A1:B2 on the first worksheet, forces an immediate formula recalculation to keep dependent cells up‑to‑date, and then saves the modified file. It demonstrates how to ensure formulas are refreshed instantly after a merge using Aspose.Cells for .NET with robust error handling.
-class Program
+namespace AsposeCellsMergeAutoCalc
 {
-    static void Main()
+    // The example creates a workbook, populates cells, adds formulas that depend on a range to be merged, merges A1:A2, sets the workbook's FormulaSettings.CalculationMode to Automatic, forces a calculation with CalculateFormula, outputs the updated results, and saves the file as MergedAutoCalc.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge a range of cells (A1:B2)
-            worksheet.Cells.Merge(0, 0, 2, 2);
+                // Populate some data
+                // A1 will be merged later and used in a formula
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(20);
+                sheet.Cells["B1"].PutValue(5);
+                sheet.Cells["B2"].PutValue(15);
 
-            // Recalculate all formulas in the workbook
-            workbook.CalculateFormula();
+                // Add a formula that depends on the cells that will be merged
+                // For example, sum of A1:A2 (which will become a merged range)
+                sheet.Cells["C1"].Formula = "=SUM(A1:A2)";
 
-            // Save the workbook
-            try
-            {
-                workbook.Save(outputPath);
+                // Add another formula that references the merged range directly
+                sheet.Cells["C2"].Formula = "=A1 * 2";
+
+                // Perform the merge (merge A1:A2)
+                sheet.Cells.Merge(0, 0, 2, 1); // rows:0-1, columns:0-0 (A1:A2)
+
+                // Ensure the workbook calculation mode is set to Automatic
+                // This will make dependent formulas recalculate immediately after changes
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Automatic;
+
+                // Force a calculation to update formulas after the merge
+                workbook.CalculateFormula();
+
+                // Output the results to console
+                Console.WriteLine("After merging and automatic calculation:");
+                Console.WriteLine($"C1 (SUM of merged A1:A2): {sheet.Cells["C1"].StringValue}");
+                Console.WriteLine($"C2 (A1 * 2): {sheet.Cells["C2"].StringValue}");
+
+                // Save the workbook to verify the result
+                string outputPath = "MergedAutoCalc.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

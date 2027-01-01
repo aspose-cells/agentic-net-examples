@@ -1,74 +1,58 @@
-// Title: Lock a WordArt watermark shape in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock WordArt shape so it cannot be selected or moved | prevent editing of Excel WordArt watermark using Aspose.Cells API | set shape lock properties for WordArt watermark in .NET workbook | protect worksheet to enforce locked WordArt watermark with Aspose.Cells | add and lock semi‑transparent diagonal WordArt watermark in C# Excel file
-// Tags: Aspose.Cells shape lock API | Excel WordArt watermark protection C# | SetLockedProperty ShapeLockType usage | worksheet.Protect to enforce shape locks | add diagonal WordArt watermark Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace WordArtWatermarkLock
+namespace WordArtWatermarkLockDemo
 {
-    // The example creates or loads an Excel workbook, inserts a WordArt shape as a semi‑transparent diagonal watermark, configures its fill and rotation, applies locked properties (selection, move, resize, adjust handles) via SetLockedProperty, protects the worksheet to enforce those locks, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (or load an existing one if the file exists)
-                Workbook workbook;
-                string templatePath = "Template.xlsx";
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                if (File.Exists(templatePath))
-                {
-                    workbook = new Workbook(templatePath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                // Access the first worksheet
+                // Get the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
                 // Add a WordArt shape that will act as a watermark
-                // Parameters: style, text, topRow, top, leftColumn, left, height, width
+                // Parameters: style, text, topRow, top (pixels), leftColumn, left (pixels), height (pixels), width (pixels)
                 Shape watermark = worksheet.Shapes.AddWordArt(
                     PresetWordArtStyle.WordArtStyle1,
                     "CONFIDENTIAL",
-                    0,   // topRow
-                    0,   // top (pixel offset)
-                    0,   // leftColumn
-                    0,   // left (pixel offset)
-                    100, // height (pixels)
-                    500  // width (pixels)
-                );
+                    0,          // top row
+                    0,          // top offset in pixels
+                    0,          // left column
+                    0,          // left offset in pixels
+                    200,        // height
+                    600);       // width
 
-                // Format the watermark (semi‑transparent, diagonal)
-                watermark.Fill.FillType = FillType.Solid;
-                watermark.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(50, System.Drawing.Color.Gray);
-                watermark.RotationAngle = -45;
+                // Make the watermark semi‑transparent and remove its outline
+                watermark.Fill.Transparency = 0.5;          // 50% transparent
+                watermark.HasLine = false;                 // no border
+                watermark.RotationAngle = -45;             // diagonal appearance (degrees)
 
-                // Lock the shape so that users cannot select, move, resize or edit it
-                watermark.SetLockedProperty(ShapeLockType.Selection, true);
-                watermark.SetLockedProperty(ShapeLockType.Move, true);
-                watermark.SetLockedProperty(ShapeLockType.Resize, true);
-                watermark.SetLockedProperty(ShapeLockType.AdjustHandles, true);
-                // Note: ShapeLockType.Delete is not available in the current API; omitted.
+                // Lock the shape so that users cannot select, move, edit or resize it
+                watermark.SetLockedProperty(ShapeLockType.Selection, true);      // lock selection
+                watermark.SetLockedProperty(ShapeLockType.Move, true);           // lock movement
+                watermark.SetLockedProperty(ShapeLockType.Resize, true);         // lock resizing
+                watermark.SetLockedProperty(ShapeLockType.AdjustHandles, true); // lock adjustment handles
 
-                // Protect the worksheet to enforce the locked properties
+                // Protect the worksheet to enforce the locked settings
                 worksheet.Protect(ProtectionType.All);
 
                 // Save the workbook
-                string outputPath = "WatermarkedLocked.xlsx";
+                string outputPath = "WordArtWatermarkLocked.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Workbook saved to '{outputPath}'. The WordArt watermark is locked.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The WordArt watermark is locked against selection, movement, editing, and resizing.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

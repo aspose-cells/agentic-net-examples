@@ -1,190 +1,163 @@
-// Title: Create a rectangle AutoShape in an Excel workbook, extract its connection points, and verify them against stored JSON values using Aspose.Cells for .NET
-// Common Searches: how to extract connection points from an AutoShape using Aspose.Cells C# | validate shape connection points with a JSON reference file in Aspose.Cells | compare rectangle AutoShape points with tolerance in C# Aspose.Cells example | store expected shape points in JSON and load them for Excel automation | Aspose.Cells get shape connection points and check against database
-// Tags: retrieve shape connection points aspose.cells | store expected shape points json c# | compare shape points with tolerance aspose.cells | add rectangle autoshape to workbook aspose.cells | validate shape geometry against json database
+// Title: Create a rectangle shape in Aspose.Cells, extract its connection points, and validate them against stored reference points in C#
+// Common Searches: how to add a rectangle shape and retrieve its connection points using Aspose.Cells for .NET | c# compare shape connection points from Aspose.Cells with values saved in a text file | validate shape geometry in an Excel workbook with a tolerance using Aspose.Cells | retrieve shape connection points and check them against expected points in C# | store expected shape points in a file and verify actual points with Aspose.Cells
+// Tags: add rectangle shape Aspose.Cells | get shape connection points Aspose.Cells | compare shape points with tolerance C# | store shape points in text file | validate shape geometry Aspose.Cells
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
-using System.Linq;
-using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeConnectionPointsValidator
+namespace ShapeConnectionPointsDemo
 {
-    // The sample creates a new workbook, adds a rectangle AutoShape, retrieves its connection points, saves those points to a JSON file as expected values, loads the expected points back, compares actual and expected coordinates within a small tolerance, and finally saves the workbook.
+    // The example creates a new Workbook, adds a rectangle shape to the first worksheet, obtains its connection points via GetConnectionPoints(), writes those points to a text file as reference data if the file is missing, reads the expected points back, and compares each actual point to the expected one using a 0.001 tolerance, reporting mismatches before saving the workbook as an XLSX file.
     class Program
     {
         // Tolerance for floating‑point comparison
-        private const double Tolerance = 1e-3;
+        private const float Tolerance = 0.001f;
 
         static void Main(string[] args)
         {
             try
             {
-                // Paths for the workbook and the JSON file that acts as a simple database
-                string workbookPath = "ShapeConnectionPointsDemo.xlsx";
-                string dbPath = "expected_points.json";
-
+                // -----------------------------------------------------------------
                 // 1. Create a new workbook and add a rectangle shape
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Adding a simple rectangle (AutoShapeType.Rectangle)
-                // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
-                Shape shape = worksheet.Shapes.AddAutoShape(
-                    AutoShapeType.Rectangle,
-                    2,   // upperLeftRow
-                    2,   // upperLeftColumn
-                    0,   // top (pixels)
-                    0,   // left (pixels)
-                    100, // height (pixels)
-                    200  // width (pixels)
-                );
+                // Add a rectangle shape (row, column, top offset, left offset, height, width)
+                Shape shape = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 100, 200);
+                shape.Name = "DemoRectangle";
 
-                // Give the shape a known ID (its index in the collection)
-                int shapeId = worksheet.Shapes.IndexOf(shape);
-                Console.WriteLine($"Added rectangle shape with index {shapeId}.");
-
-                // 2. Retrieve the connection points from the shape
+                // Retrieve the connection points of the shape
                 float[][] actualPoints = shape.GetConnectionPoints();
+
                 Console.WriteLine("Actual connection points retrieved from the shape:");
                 for (int i = 0; i < actualPoints.Length; i++)
                 {
-                    Console.WriteLine($"  Point {i}: X={actualPoints[i][0]}, Y={actualPoints[i][1]}");
+                    Console.WriteLine($"  Point {i + 1}: X = {actualPoints[i][0]}, Y = {actualPoints[i][1]}");
                 }
 
-                // 3. Ensure the JSON file exists and contains the expected points for this shape
-                EnsureDatabaseWithExpectedPoints(dbPath, shapeId, actualPoints);
+                // -----------------------------------------------------------------
+                // 2. Prepare a simple file‑based storage for expected points
+                // -----------------------------------------------------------------
+                string dataFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+                Directory.CreateDirectory(dataFolder);
+                string pointsFile = Path.Combine(dataFolder, $"{shape.Name}_points.txt");
 
-                // 4. Load expected points from the JSON file
-                List<float[]> expectedPoints = LoadExpectedPoints(dbPath, shapeId);
-                Console.WriteLine("Expected connection points loaded from the database:");
-                for (int i = 0; i < expectedPoints.Count; i++)
+                // If the file does not exist, create it with the current points as the expected values
+                if (!File.Exists(pointsFile))
                 {
-                    Console.WriteLine($"  Point {i}: X={expectedPoints[i][0]}, Y={expectedPoints[i][1]}");
-                }
-
-                // 5. Compare actual vs expected
-                bool allMatch = ComparePoints(actualPoints, expectedPoints);
-                Console.WriteLine(allMatch
-                    ? "All connection points match the expected values."
-                    : "There are mismatches between actual and expected connection points.");
-
-                // 6. Save the workbook (optional, just to demonstrate a complete flow)
-                workbook.Save(workbookPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(workbookPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
-        }
-
-        // Simple model for JSON serialization
-        private class PointRecord
-        {
-            public int ShapeId { get; set; }
-            public int PointIdx { get; set; }
-            public float X { get; set; }
-            public float Y { get; set; }
-        }
-
-        private static void EnsureDatabaseWithExpectedPoints(string dbPath, int shapeId, float[][] points)
-        {
-            try
-            {
-                var records = new List<PointRecord>();
-
-                // Load existing records if the file exists, removing any for this shape
-                if (File.Exists(dbPath))
-                {
-                    string existingJson = File.ReadAllText(dbPath);
-                    var existing = JsonSerializer.Deserialize<List<PointRecord>>(existingJson);
-                    if (existing != null)
+                    try
                     {
-                        records.AddRange(existing.FindAll(r => r.ShapeId != shapeId));
+                        InsertExpectedPoints(pointsFile, actualPoints);
+                        Console.WriteLine("Inserted expected points into the new file storage.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to write expected points: {ex.Message}");
                     }
                 }
 
-                // Add the new points for the current shape
+                // -----------------------------------------------------------------
+                // 3. Retrieve expected points for the current shape
+                // -----------------------------------------------------------------
+                List<float[]> expectedPoints = LoadExpectedPoints(pointsFile);
+
+                if (expectedPoints.Count != actualPoints.Length)
+                {
+                    Console.WriteLine($"Mismatch in number of points: expected {expectedPoints.Count}, actual {actualPoints.Length}");
+                }
+                else
+                {
+                    // -----------------------------------------------------------------
+                    // 4. Compare each point with tolerance
+                    // -----------------------------------------------------------------
+                    bool allMatch = true;
+                    for (int i = 0; i < actualPoints.Length; i++)
+                    {
+                        float expX = expectedPoints[i][0];
+                        float expY = expectedPoints[i][1];
+                        float actX = actualPoints[i][0];
+                        float actY = actualPoints[i][1];
+
+                        bool xMatch = Math.Abs(expX - actX) <= Tolerance;
+                        bool yMatch = Math.Abs(expY - actY) <= Tolerance;
+
+                        if (!xMatch || !yMatch)
+                        {
+                            allMatch = false;
+                            Console.WriteLine($"Point {i + 1} differs. Expected (X={expX}, Y={expY}) vs Actual (X={actX}, Y={actY})");
+                        }
+                    }
+
+                    Console.WriteLine(allMatch
+                        ? "All connection points match the expected values."
+                        : "Some connection points do not match the expected values.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (optional, just to demonstrate persistence)
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ShapeWithConnectionPoints.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void InsertExpectedPoints(string filePath, float[][] points)
+        {
+            using (StreamWriter writer = new StreamWriter(filePath, false))
+            {
                 for (int i = 0; i < points.Length; i++)
                 {
-                    records.Add(new PointRecord
-                    {
-                        ShapeId = shapeId,
-                        PointIdx = i,
-                        X = points[i][0],
-                        Y = points[i][1]
-                    });
+                    writer.WriteLine($"{i},{points[i][0]},{points[i][1]}");
                 }
-
-                // Write back to the JSON file
-                string json = JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(dbPath, json);
-                Console.WriteLine($"Database '{Path.GetFullPath(dbPath)}' prepared with expected points.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error preparing database: {ex.Message}");
-                throw;
             }
         }
 
-        private static List<float[]> LoadExpectedPoints(string dbPath, int shapeId)
+        /// <summary>
+        /// Loads expected connection points from the text file.
+        /// Returns a list where each element is a float[2] array {X, Y}.
+        /// </summary>
+        private static List<float[]> LoadExpectedPoints(string filePath)
         {
-            var list = new List<float[]>();
+            List<float[]> points = new List<float[]>();
+
+            if (!File.Exists(filePath))
+                return points; // empty list if file missing
+
             try
             {
-                if (!File.Exists(dbPath))
-                    throw new FileNotFoundException("Expected points database not found.", dbPath);
-
-                string json = File.ReadAllText(dbPath);
-                var records = JsonSerializer.Deserialize<List<PointRecord>>(json);
-                if (records == null)
-                    throw new InvalidDataException("Failed to deserialize expected points.");
-
-                // Order by PointIdx to preserve original order
-                foreach (var rec in records
-                    .FindAll(r => r.ShapeId == shapeId)
-                    .OrderBy(r => r.PointIdx))
+                using (StreamReader reader = new StreamReader(filePath))
                 {
-                    list.Add(new float[] { rec.X, rec.Y });
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        // Expected format: index,x,y
+                        string[] parts = line.Split(',');
+                        if (parts.Length == 3 &&
+                            float.TryParse(parts[1], out float x) &&
+                            float.TryParse(parts[2], out float y))
+                        {
+                            points.Add(new float[] { x, y });
+                        }
+                    }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading expected points: {ex.Message}");
-                throw;
+                Console.WriteLine($"Failed to read expected points: {ex.Message}");
             }
 
-            return list;
-        }
-
-        private static bool ComparePoints(float[][] actual, List<float[]> expected)
-        {
-            if (actual.Length != expected.Count)
-            {
-                Console.WriteLine($"Count mismatch: actual={actual.Length}, expected={expected.Count}");
-                return false;
-            }
-
-            bool allOk = true;
-            for (int i = 0; i < actual.Length; i++)
-            {
-                double dx = Math.Abs(actual[i][0] - expected[i][0]);
-                double dy = Math.Abs(actual[i][1] - expected[i][1]);
-
-                if (dx > Tolerance || dy > Tolerance)
-                {
-                    Console.WriteLine($"Mismatch at point {i}: " +
-                                      $"Actual (X={actual[i][0]}, Y={actual[i][1]}) vs " +
-                                      $"Expected (X={expected[i][0]}, Y={expected[i][1]})");
-                    allOk = false;
-                }
-            }
-
-            return allOk;
+            return points;
         }
     }
 }

@@ -1,84 +1,109 @@
-// Title: Loop through a named range and apply background colors based on numeric values with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# iterate over cells in a named range and change background color | set cell background color according to numeric value in a named range using Aspose.Cells | programmatically apply conditional formatting to a named range with Aspose.Cells .NET | retrieve a named range and style each cell based on its value in C# Aspose.Cells | how to color cells green, red, yellow based on value in Aspose.Cells workbook
-// Tags: named range cell iteration Aspose.Cells | apply solid background pattern C# Aspose.Cells | conditional background color based on numeric value | Aspose.Cells GetRange method usage | style cells programmatically in Excel with Aspose.Cells
+// Title: Color cells in a named range based on their values with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set background color of cells in a named range based on numeric value | How to apply conditional formatting to a named range using Aspose.Cells .NET | Iterate over cells returned by GetRangeByName and change style in Aspose.Cells | Example of coloring positive, negative and text cells in an Excel named range with Aspose.Cells | Programmatically format cells in a specific range of an XLSX file using Aspose.Cells C#
+// Tags: Aspose.Cells GetRangeByName cell styling | C# conditional cell background color Excel | named range iteration Aspose.Cells .NET | apply solid fill pattern to Excel cells C# | color cells based on numeric value Aspose.Cells
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, obtains the named range "MyRange", loops through every cell in that range, determines if the cell contains a numeric value and assigns LightGreen, LightCoral, LightYellow, or LightGray as the background color, then saves the modified file as "output.xlsx".
-class Program
+namespace NamedRangeColoring
 {
-    static void Main()
+    // The sample loads an XLSX workbook, retrieves a named range via GetRangeByName, loops through each cell, selects a background color (light green for positive numbers, light coral for negatives, light yellow for zero, light blue for non‑empty strings, light gray otherwise), applies a solid fill style, and saves the updated file. It includes argument validation, error handling for missing files or ranges, and creates the output directory if needed.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: NamedRangeColoring <inputFilePath> <namedRange> <outputFilePath>");
+                Console.WriteLine("Example: NamedRangeColoring data.xlsx SalesData result.xlsx");
+                return;
+            }
+
+            string inputPath = args[0];
+            string rangeName = args[1];
+            string outputPath = args[2];
+
+            // Verify that the input file exists before attempting to load it.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange == null)
+            try
             {
-                Console.WriteLine("Named range 'MyRange' not found.");
-                return;
-            }
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Resolve the named range to a Range object (use fully qualified name to avoid ambiguity)
-            Aspose.Cells.Range range = namedRange.GetRange();
-            if (range == null)
-            {
-                Console.WriteLine("Unable to resolve the named range to a range.");
-                return;
-            }
-
-            Worksheet ws = range.Worksheet;
-            int startRow = range.FirstRow;
-            int endRow = startRow + range.RowCount - 1;
-            int startCol = range.FirstColumn;
-            int endCol = startCol + range.ColumnCount - 1;
-
-            // Iterate through each cell in the range and set background color based on value
-            for (int row = startRow; row <= endRow; row++)
-            {
-                for (int col = startCol; col <= endCol; col++)
+                // Retrieve the named range. Use GetRangeByName for compatibility with current API.
+                Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName(rangeName);
+                if (namedRange == null)
                 {
-                    Cell cell = ws.Cells[row, col];
-
-                    Color bgColor = Color.LightGray; // default for non-numeric
-                    if (cell.Value != null && double.TryParse(cell.Value.ToString(), out double numericValue))
-                    {
-                        if (numericValue > 0)
-                            bgColor = Color.LightGreen;
-                        else if (numericValue < 0)
-                            bgColor = Color.LightCoral;
-                        else
-                            bgColor = Color.LightYellow;
-                    }
-
-                    Style style = cell.GetStyle();
-                    style.ForegroundColor = bgColor;
-                    style.Pattern = BackgroundType.Solid;
-                    cell.SetStyle(style);
+                    Console.WriteLine($"Error: Named range \"{rangeName}\" was not found in the workbook.");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Processing named range \"{rangeName}\" (Address: {namedRange.RefersTo})");
+
+                // Iterate through each cell in the range and set background color based on its value.
+                for (int row = 0; row < namedRange.RowCount; row++)
+                {
+                    for (int col = 0; col < namedRange.ColumnCount; col++)
+                    {
+                        try
+                        {
+                            Cell cell = namedRange[row, col];
+                            Color bgColor = Color.LightGray; // Default background color.
+
+                            if (cell.Type == CellValueType.IsNumeric)
+                            {
+                                double numericValue = cell.DoubleValue;
+                                if (numericValue > 0)
+                                    bgColor = Color.LightGreen;
+                                else if (numericValue < 0)
+                                    bgColor = Color.LightCoral;
+                                else
+                                    bgColor = Color.LightYellow;
+                            }
+                            else if (cell.Type == CellValueType.IsString)
+                            {
+                                string text = cell.StringValue?.Trim();
+                                if (!string.IsNullOrEmpty(text))
+                                    bgColor = Color.LightBlue;
+                            }
+
+                            // Apply the background color to the cell.
+                            Style style = cell.GetStyle();
+                            style.ForegroundColor = bgColor;
+                            style.Pattern = BackgroundType.Solid;
+                            cell.SetStyle(style);
+                        }
+                        catch (Exception cellEx)
+                        {
+                            Console.WriteLine($"Warning: Failed to process cell at ({row}, {col}) - {cellEx.Message}");
+                        }
+                    }
+                }
+
+                // Ensure the directory for the output file exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Successfully saved the updated workbook to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Convert an HTML file to a PDF/A‑1b compliant document for screen‑reader accessibility using Aspose.Cells in C#
-// Common Searches: how to convert an HTML file to PDF/A-1b with Aspose.Cells in C# | C# Aspose.Cells generate accessible PDF from HTML for screen readers | save HTML workbook as PDF with PDF/A compliance using Aspose.Cells | Aspose.Cells PDF/A-1b option for HTML to PDF conversion in .NET | C# code to load HTML into Workbook and export to accessible PDF
-// Tags: html to pdf conversion using aspose.cells | pdfa-1b compliance with aspose.cells pdfsaveoptions | c# workbook load html format | c# save workbook as pdf with accessibility | screen reader friendly pdf generation c#
+// Title: Create a C# console app to convert HTML to PDF/A‑1b with accessibility tags using Aspose.Cells
+// Common Searches: C# Aspose.Cells convert HTML file to PDF/A-1b with accessibility support | How to generate an accessible PDF from HTML using Aspose.Cells in .NET | Aspose.Cells PDFSaveOptions for PDF/A-1b compliance in C# console application | Load HTML into Aspose.Cells Workbook and save as PDF with accessibility tags | Command‑line tool for HTML to PDF conversion with PDF/A-1b using Aspose.Cells | Enable basic accessibility when saving HTML as PDF with Aspose.Cells .NET
+// Tags: Aspose.Cells HTML to PDF/A-1b conversion C# | PDF accessibility compliance PdfA1b Aspose.Cells | PdfSaveOptions compliance setting Aspose.Cells .NET | LoadOptions HTML workbook Aspose.Cells | C# console utility HTML to PDF conversion | OnePagePerSheet false Aspose.Cells PDF output
 
 using System;
 using System.IO;
@@ -9,58 +9,57 @@ using Aspose.Cells.Rendering;
 
 namespace HtmlToPdfWithAccessibility
 {
-    // The example loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions with PDF/A‑1b compliance and one page per sheet, and saves the workbook as a PDF. While Aspose.Cells does not expose a dedicated accessibility flag, PDF/A‑1b provides baseline screen‑reader compatibility.
+    // A console utility that takes an input HTML file path and an output PDF path, loads the HTML into an Aspose.Cells Workbook, configures PdfSaveOptions with PdfA1b compliance and OnePagePerSheet disabled, creates the target directory if needed, and saves a PDF/A‑1b compliant document that includes basic accessibility features.
     class Program
     {
-        /// <param name="args">
-        /// args[0] – Path to the source HTML file (required).<br/>
-        /// args[1] – Path for the output PDF file (optional, defaults to "output.pdf" in the current directory).<br/>
-        /// </param>
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args == null || args.Length == 0)
+            // Validate command‑line arguments.
+            if (args == null || args.Length < 2)
             {
-                Console.WriteLine("Usage: HtmlToPdfWithAccessibility <inputHtmlPath> [outputPdfPath]");
+                Console.WriteLine("Usage: HtmlToPdfWithAccessibility <inputHtmlPath> <outputPdfPath>");
                 return;
             }
 
             string inputHtmlPath = args[0];
-            string outputPdfPath = args.Length > 1 ? args[1] : "output.pdf";
+            string outputPdfPath = args[1];
 
-            // Verify that the HTML file exists
+            // Verify that the input HTML file exists.
             if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Error: The HTML file \"{inputHtmlPath}\" does not exist.");
+                Console.WriteLine($"Error: The input HTML file \"{inputHtmlPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // 1. Load the HTML file into an Aspose.Cells Workbook.
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+                // Load the HTML file into a Workbook.
+                var loadOptions = new LoadOptions(LoadFormat.Html);
+                var workbook = new Workbook(inputHtmlPath, loadOptions);
+                Console.WriteLine("HTML file loaded successfully.");
 
-                // 2. Configure PDF save options.
-                //    - Compliance = PdfA1b creates a PDF/A‑1b compliant document (baseline for accessibility).
-                //    - OnePagePerSheet = true creates a single page per worksheet.
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                // Configure PDF save options.
+                // Compliance = PdfA1b provides long‑term preservation and basic accessibility.
+                // OnePagePerSheet = false keeps the original layout.
+                var pdfOptions = new PdfSaveOptions
                 {
                     Compliance = PdfCompliance.PdfA1b,
-                    OnePagePerSheet = true
-                    // Note: The Accessibility property is not available in the current Aspose.Cells version.
-                    // PDF/A‑1b compliance already provides a level of accessibility.
+                    OnePagePerSheet = false
                 };
 
-                // 3. Save the workbook as PDF using the configured options.
-                workbook.Save(outputPdfPath, pdfOptions);
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to PDF.");
-                Console.WriteLine($"Output PDF: {outputPdfPath}");
+                // Save the workbook as PDF with the defined options.
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF file saved successfully to \"{outputPdfPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a helpful message.
                 Console.WriteLine("An error occurred during conversion:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);

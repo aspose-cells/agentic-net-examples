@@ -1,75 +1,65 @@
-// Title: Set custom minimum and maximum values for a chart Y‑axis with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set Y axis minimum value for column chart | How to define maximum value for chart value axis using Aspose.Cells .NET | C# code to fix Y axis range of an Excel chart with Aspose.Cells | Adjust chart Y axis scaling in an Aspose.Cells workbook | Set major tick unit on chart value axis with Aspose.Cells C#
-// Tags: set y‑axis min max Aspose.Cells | chart value axis scaling .NET | custom y‑axis range Excel chart Aspose.Cells | define major unit chart axis Aspose.Cells | column chart y‑axis limits Aspose.Cells
+// Title: Set explicit minimum and maximum values for a column chart’s Y‑axis with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set Y axis minimum value for column chart | how to fix Y‑axis range in Aspose.Cells chart programmatically | disable automatic Y‑axis scaling in Aspose.Cells .NET chart | custom major unit for value axis using Aspose.Cells C# | control Y‑axis limits of Excel chart with Aspose.Cells API
+// Tags: value axis min max Aspose.Cells C# | turn off automatic axis scaling Aspose.Cells | column chart axis configuration Aspose.Cells | set major unit value axis Aspose.Cells | custom Y axis scaling .NET Excel chart
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartAxisScaling
+// The example creates a workbook, adds sample data, inserts a column chart, accesses the chart's value (Y) axis, disables automatic scaling, sets the minimum to 0 and maximum to 400, defines a major unit of 50, and saves the file as ChartWithCustomYAxis.xlsx.
+class Program
 {
-    // The example creates a workbook, adds sample data, inserts a column chart, and configures the chart's Y‑axis by setting MinValue to 0, MaxValue to 100, and MajorUnit to 20 before saving the file as an Excel workbook.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["B2"].PutValue(50);
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["B3"].PutValue(120);
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B4"].PutValue(200);
+            sheet.Cells["A5"].PutValue("D");
+            sheet.Cells["B5"].PutValue(300);
 
-                // Populate sample data for the chart
-                // Column A: Categories, Column B: Values
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
-                sheet.Cells["B2"].PutValue(20);
-                sheet.Cells["B3"].PutValue(55);
-                sheet.Cells["B4"].PutValue(35);
-                sheet.Cells["B5"].PutValue(80);
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 22, 10);
-                Chart chart = sheet.Charts[chartIndex];
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B5", true);          // Values
+            chart.NSeries.CategoryData = "A2:A5";      // Categories
 
-                // Set the data range for the chart series
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries.CategoryData = "A2:A5";
+            // Access the value (Y) axis of the chart
+            Axis valueAxis = chart.ValueAxis;
 
-                // ----- Axis scaling -----
-                // Define custom minimum and maximum values for the Y‑axis
-                chart.ValueAxis.MinValue = 0;    // Minimum value
-                chart.ValueAxis.MaxValue = 100; // Maximum value
+            // Turn off automatic scaling for min and max values
+            valueAxis.IsAutomaticMinValue = false;
+            valueAxis.IsAutomaticMaxValue = false;
 
-                // Optional: set major unit for better tick spacing
-                chart.ValueAxis.MajorUnit = 20;
+            // Define the desired minimum and maximum values for the Y‑axis
+            valueAxis.MinValue = 0;      // Minimum value displayed on the axis
+            valueAxis.MaxValue = 400;    // Maximum value displayed on the axis
 
-                // Determine output file path
-                string outputPath = "ChartWithCustomYAxis.xlsx";
+            // (Optional) Define a custom major unit to control tick spacing
+            valueAxis.IsAutomaticMajorUnit = false;
+            valueAxis.MajorUnit = 50;
 
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook to a file
+            string outputPath = "ChartWithCustomYAxis.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

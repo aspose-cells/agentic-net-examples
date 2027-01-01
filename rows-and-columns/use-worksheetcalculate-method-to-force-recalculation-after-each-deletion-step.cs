@@ -1,51 +1,125 @@
-// Title: Force worksheet formula recalculation after deleting rows or columns with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# recalculate formulas after deleting a row | how to trigger worksheet calculation after DeleteColumn in Aspose.Cells | C# delete multiple rows and update formulas with Aspose.Cells | force workbook formula evaluation after removing columns using Aspose.Cells .NET
-// Tags: delete row worksheet.CalculateFormula Aspose.Cells | column deletion formula refresh C# Aspose.Cells | batch row removal recalculate workbook Aspose.Cells | force formula evaluation after DeleteRows Aspose.Cells | Excel file manipulation recalculate formulas Aspose.Cells
+// Title: Using Worksheet.Calculate to force formula recalculation after deleting rows or columns with Aspose.Cells in C#
+// Common Searches: Aspose.Cells recalculate formulas after deleting a row in C# | C# delete a column and force worksheet calculation using Aspose.Cells | How to update SUM formula after removing rows with Aspose.Cells | Worksheet.Calculate example after structural changes in an Excel workbook | Force worksheet recalculation after column removal in Aspose.Cells .NET
+// Tags: recalculate formulas after row deletion Aspose.Cells | force worksheet calculation after column removal C# | Worksheet.Calculate usage with Excel file format Xlsx | update aggregate formulas after structural changes Aspose.Cells | delete row then recalc workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, deletes a specific row, a column, and a range of rows, and calls CalculateFormula after each deletion to ensure all formulas are recomputed before saving the updated file.
-class Program
+namespace WorksheetCalculateDemo
 {
-    static void Main()
+    // The example creates a workbook, populates it with data and formulas, deletes a specific data row and then a column, invokes Worksheet.Calculate (via Workbook.CalculateFormula) after each deletion to refresh all formulas, prints the current sheet values, and saves the final file as WorksheetCalculateAfterDeletions.xlsx.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data and formulas
+                // -----------------------------------------------------------------
+                // Header row
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Unit Price");
+                sheet.Cells["D1"].PutValue("Total");
+
+                // Data rows
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(0.5);
+                sheet.Cells["D2"].Formula = "=B2*C2";
+
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(5);
+                sheet.Cells["C3"].PutValue(0.3);
+                sheet.Cells["D3"].Formula = "=B3*C3";
+
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(20);
+                sheet.Cells["C4"].PutValue(0.2);
+                sheet.Cells["D4"].Formula = "=B4*C4";
+
+                // Grand total formula (will be affected by deletions)
+                sheet.Cells["D5"].Formula = "=SUM(D2:D4)";
+
+                // Initial calculation
+                workbook.CalculateFormula();
+                Console.WriteLine("Initial calculation completed.");
+                PrintSheetValues(sheet);
+
+                // -----------------------------------------------------------------
+                // 3. Delete the second data row (originally row 3, index 2 after header)
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nDeleting row 3 (Banana)...");
+                sheet.Cells.DeleteRow(2); // Zero‑based index; deletes row 3 in Excel
+                workbook.CalculateFormula(); // Recalculate after deletion
+                Console.WriteLine("Recalculation after row deletion completed.");
+                PrintSheetValues(sheet);
+
+                // -----------------------------------------------------------------
+                // 4. Delete the second column (Quantity column)
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nDeleting column B (Quantity)...");
+                sheet.Cells.DeleteColumn(1); // Zero‑based index; deletes column B
+                workbook.CalculateFormula(); // Recalculate after column deletion
+                Console.WriteLine("Recalculation after column deletion completed.");
+                PrintSheetValues(sheet);
+
+                // -----------------------------------------------------------------
+                // 5. Save the final workbook
+                // -----------------------------------------------------------------
+                string outputPath = "WorksheetCalculateAfterDeletions.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
 
-        try
+        /// <param name="sheet">Worksheet to read from.</param>
+        private static void PrintSheetValues(Worksheet sheet)
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-            Worksheet ws = workbook.Worksheets[0];
+            try
+            {
+                Console.WriteLine("Current sheet values:");
 
-            // Delete row 2 (zero‑based index 1) and recalculate
-            ws.Cells.DeleteRow(1);
-            workbook.CalculateFormula();
+                // Determine the used range based on the last non‑empty row/column
+                int maxRow = sheet.Cells.MaxDataRow;
+                int maxCol = sheet.Cells.MaxDataColumn;
 
-            // Delete column 3 (zero‑based index 2) and recalculate
-            ws.Cells.DeleteColumn(2);
-            workbook.CalculateFormula();
-
-            // Delete rows 2 to 4 (start index 1, total 3 rows) and recalculate
-            ws.Cells.DeleteRows(1, 3);
-            workbook.CalculateFormula();
-
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = sheet.Cells[row, col];
+                        string display = cell.IsFormula ? cell.Value?.ToString() ?? "" : cell.StringValue;
+                        Console.Write($"{display}\t");
+                    }
+                    Console.WriteLine();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while printing sheet values: " + ex.Message);
+            }
         }
     }
 }

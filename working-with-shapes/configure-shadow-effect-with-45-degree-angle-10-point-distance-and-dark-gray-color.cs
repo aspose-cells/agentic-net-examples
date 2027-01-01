@@ -1,43 +1,54 @@
-// Title: Add a 45‑degree dark gray shadow with 10‑point offset to a rectangle shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape shadow angle to 45 degrees | how to apply a dark gray shadow with specific distance to a shape in Aspose.Cells | configure shadow offset and color for rectangle shape in Aspose.Cells .NET | set shadow distance 10 points for shape using Aspose.Cells API | apply custom shadow effect to shapes in an Excel workbook with Aspose.Cells
-// Tags: shadow angle setting Aspose.Cells | shadow distance setting Aspose.Cells | custom shadow color Aspose.Cells | rectangle shape shadow Aspose.Cells | shape shadow configuration Aspose.Cells
-
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates creating a workbook, adding a rectangle shape, and applying a shadow effect with a 45° angle, 10‑point distance, and dark gray color using Aspose.Cells for .NET, then saving the file.
-class Program
+namespace ShadowEffectDemo
 {
-    static void Main()
+    class Program
     {
-        // Initialize a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Add a rectangle shape to demonstrate the shadow effect
-        // Parameters: upper left row, upper left column, upper left offset X, upper left offset Y, width, height
-        Shape shape = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 200, 100);
+                // Add a rectangle shape to demonstrate the shadow effect
+                // Parameters: upper left row, upper left column, upper left offset (pixels),
+                // lower right row, lower right column, lower right offset (pixels)
+                Shape shape = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 100);
 
-        // Configure the shadow effect
-        ShadowEffect shadow = shape.ShadowEffect;
-        shadow.Angle = 45;          // 45 degree angle
-        shadow.Distance = 10;       // 10 points distance
+                // Access the shadow effect of the shape
+                ShadowEffect shadow = shape.ShadowEffect;
 
-        // Create a dark gray CellsColor and assign it to the shadow
-        CellsColor darkGray = workbook.CreateCellsColor();
-        darkGray.Color = Color.DarkGray; // System.Drawing.Color
-        shadow.Color = darkGray;
+                // Set the required shadow properties
+                shadow.Angle = 45;               // 45 degree lighting angle
+                shadow.Distance = 10;            // 10 points distance
 
-        // Optional: adjust other shadow properties if desired
-        // shadow.Blur = 5;
-        // shadow.Transparency = 0.2;
+                // Create a CellsColor for dark gray and assign it to the shadow
+                CellsColor darkGray = workbook.CreateCellsColor();
+                darkGray.Color = Color.DarkGray; // System.Drawing.Color.DarkGray
+                shadow.Color = darkGray;
 
-        // Save the workbook
-        string outputPath = "ShadowEffectDemo.xlsx";
-        workbook.Save(outputPath);
+                // Optional: make the shadow slightly transparent for better visibility
+                shadow.Transparency = 0.2; // 20% transparent
 
-        Console.WriteLine($"Workbook saved to '{outputPath}'. Shadow effect applied: Angle=45°, Distance=10pt, Color=DarkGray.");
+                // Save the workbook to a file
+                string outputPath = "ShadowEffectDemo.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Shadow Angle: {shadow.Angle}°");
+                Console.WriteLine($"Shadow Distance: {shadow.Distance} points");
+                Console.WriteLine($"Shadow Color (ARGB): {shadow.Color.Argb:X8}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while configuring the shadow effect:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

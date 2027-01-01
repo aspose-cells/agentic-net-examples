@@ -1,98 +1,80 @@
-// Title: Validate and truncate custom textbox label text to Excel’s 32,767‑character limit using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells check if textbox label exceeds Excel’s maximum characters before assignment | how to enforce Excel shape text length limit when adding a TextBox with Aspose.Cells | truncate string to 32767 characters for Aspose.Cells TextBox in .NET | catch ArgumentException for overlong shape text using Aspose.Cells | prevent Excel error by validating custom label length in Aspose.Cells workbook
-// Tags: validate textbox text length Aspose.Cells | Excel shape text character limit .NET | truncate long label Aspose.Cells TextBox | AddTextBox text length validation | handle ArgumentException shape text Aspose.Cells | custom label size check before workbook save
+// Title: C# example: Validate and truncate custom label text to Excel's 32,767‑character limit with Aspose.Cells
+// Common Searches: c# aspnet truncate string to 32767 characters before writing to Excel cell using Aspose.Cells | how to check and limit label length when adding a comment in an Excel workbook with Aspose.Cells for .NET | read label text from file and ensure it fits Excel's maximum cell length in Aspose.Cells | Aspose.Cells .NET warning when cell text exceeds Excel's 32767 character limit | sample code to validate custom label length for Excel worksheets using Aspose.Cells
+// Tags: validate label length Aspose.Cells | truncate cell text Aspose.Cells .NET | Excel maximum characters limit C# | read external label file Aspose.Cells | add comment with validated text Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-namespace CustomLabelValidationDemo
+namespace ValidateCustomLabelLength
 {
-    // The example defines Excel's 32,667‑character text limit, provides a ValidateLabelLength method that throws on null or over‑length strings, demonstrates assigning a short label to a TextBox, catches the exception for an excessively long label, truncates it to the allowed size, assigns the truncated text to another TextBox, and saves the workbook as an XLSX file.
+    // The sample reads a label from a file (or generates a long string), checks if its length exceeds Excel's 32,767‑character limit, truncates it when necessary, assigns the validated text to a worksheet cell and a comment, and saves the workbook using Aspose.Cells for .NET.
     class Program
     {
-        // Excel's maximum allowed characters for a cell or shape text.
+        // Excel's maximum allowed characters for a cell (and most text objects) is 32,767.
         private const int ExcelMaxTextLength = 32767;
-
-        /// <param name="text">The label text to validate.</param>
-        private static void ValidateLabelLength(string text)
-        {
-            if (text == null)
-                throw new ArgumentNullException(nameof(text));
-
-            if (text.Length > ExcelMaxTextLength)
-                throw new ArgumentException(
-                    $"Label text length ({text.Length}) exceeds Excel's maximum allowed characters ({ExcelMaxTextLength}).",
-                    nameof(text));
-        }
 
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook.
+                // Path to the output workbook
+                string outputPath = "ValidatedLabelWorkbook.xlsx";
+
+                // Example: read label text from an external file (if it exists)
+                // If the file does not exist, we fall back to a generated long string.
+                string labelText = GetLabelText("CustomLabel.txt");
+
+                // Validate length before assigning
+                if (labelText.Length > ExcelMaxTextLength)
+                {
+                    Console.WriteLine($"Warning: Label text length ({labelText.Length}) exceeds Excel's maximum of {ExcelMaxTextLength} characters.");
+                    Console.WriteLine("The text will be truncated to fit the limit.");
+                    labelText = labelText.Substring(0, ExcelMaxTextLength);
+                }
+
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet.
                 Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "Demo";
 
-                // Example 1: Assign a valid label (short text).
-                string shortLabel = "This is a short custom label.";
-                try
-                {
-                    ValidateLabelLength(shortLabel);
-                    // Add a textbox shape to the worksheet.
-                    TextBox tb = worksheet.Shapes.AddTextBox(1, 1, 0, 0, 200, 50);
-                    tb.Text = shortLabel;
-                    Console.WriteLine("Short label assigned successfully.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to assign short label: {ex.Message}");
-                }
+                // Assign the validated label text to cell A1
+                Cell targetCell = worksheet.Cells["A1"];
+                targetCell.PutValue(labelText);
 
-                // Example 2: Attempt to assign an overly long label.
-                // Build a string longer than Excel's limit.
-                string longLabel = new string('X', ExcelMaxTextLength + 10);
-                try
-                {
-                    ValidateLabelLength(longLabel);
-                    // This line will not be reached because the validation throws.
-                    TextBox tb = worksheet.Shapes.AddTextBox(5, 1, 0, 0, 300, 100);
-                    tb.Text = longLabel;
-                    Console.WriteLine("Long label assigned successfully (unexpected).");
-                }
-                catch (ArgumentException argEx)
-                {
-                    Console.WriteLine($"Validation caught: {argEx.Message}");
-                    // Optionally truncate and assign the allowed portion.
-                    string truncated = longLabel.Substring(0, ExcelMaxTextLength);
-                    TextBox tb = worksheet.Shapes.AddTextBox(5, 1, 0, 0, 300, 100);
-                    tb.Text = truncated;
-                    Console.WriteLine($"Truncated label assigned with length {truncated.Length}.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Unexpected error: {ex.Message}");
-                }
+                // Optionally, add a comment to demonstrate another place where text can be stored
+                Comment comment = worksheet.Comments[worksheet.Comments.Add("A1")];
+                comment.Note = labelText;
 
-                // Save the workbook to disk.
-                string outputPath = "CustomLabelValidation.xlsx";
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
+        }
+
+        /// <param name="filePath">Path to the text file containing the label.</param>
+        /// <returns>Label text.</returns>
+        private static string GetLabelText(string filePath)
+        {
+            if (File.Exists(filePath))
+            {
+                try
+                {
+                    return File.ReadAllText(filePath);
+                }
+                catch (Exception readEx)
+                {
+                    Console.WriteLine($"Failed to read '{filePath}': {readEx.Message}");
+                }
+            }
+
+            // Generate a sample long string (35,000 characters) for demonstration
+            Console.WriteLine($"File '{filePath}' not found. Generating a sample long string for testing.");
+            return new string('X', 35000);
         }
     }
 }

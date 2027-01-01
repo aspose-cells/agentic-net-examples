@@ -1,69 +1,75 @@
-// Title: Add a PivotChart to an existing XLS workbook and bind it to a PivotTable using Aspose.Cells for .NET
-// Common Searches: C# code to insert a PivotChart into an existing XLS file with Aspose.Cells | how to bind a column chart to a pivot table in Aspose.Cells .NET | Aspose.Cells example for creating and positioning a PivotChart in an XLS workbook | load XLS, add PivotChart, save workbook using Aspose.Cells C# | Aspose.Cells .NET add chart to worksheet and link to pivot table
-// Tags: pivotchart creation in XLS using Aspose.Cells | column chart pivot source assignment Aspose.Cells | chart positioning rows columns Aspose.Cells | loading and saving XLS workbook Aspose.Cells | setting chart title Aspose.Cells example
+// Title: Add a column PivotChart to an existing XLS workbook and bind it to a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add column PivotChart to existing XLS workbook | How to bind a PivotChart to a PivotTable in an XLS file with Aspose.Cells | Refresh PivotTable cache and create PivotChart in Excel 97-2003 using Aspose.Cells | Save workbook with PivotChart as Excel97To2003 format using C# | Aspose.Cells create PivotChart from an existing PivotTable in .NET
+// Tags: Aspose.Cells column PivotChart creation | PivotChart binding to PivotTable C# | PivotTable cache refresh Aspose.Cells | Excel97To2003 workbook save Aspose.Cells | Chart addition to worksheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
 using Aspose.Cells.Pivot;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing XLS workbook, checks for a PivotTable on the first worksheet, adds a column PivotChart at a specified range, assigns the PivotTable as the chart's data source, sets a chart title, and saves the updated workbook to a new file.
-class Program
+namespace AsposeCellsPivotChartDemo
 {
-    static void Main()
+    // The example loads an existing XLS workbook, checks for a PivotTable on the first worksheet, refreshes its cache, adds a column chart, binds the chart to the PivotTable via the PivotSource property, refreshes the chart data, and saves the updated workbook in Excel 97-2003 format.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xls";
-            const string outputPath = "output.xls";
+            // Input and output file paths
+            string inputPath = "input.xls";
+            string outputPath = "output.xls";
 
-            // Verify the input file exists before loading
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one pivot table on the worksheet
-            if (worksheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
+                // Load the existing workbook (XLS format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the first worksheet contains the PivotTable we need
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet has at least one PivotTable
+                if (worksheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("Error: No PivotTable found in the first worksheet.");
+                    return;
+                }
+
+                // Get the first PivotTable
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                // Refresh the PivotTable data using the recommended API
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                // Add a new chart (Column chart) to the worksheet
+                // Parameters: ChartType, topRow, leftColumn, bottomRow, rightColumn
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Bind the chart to the existing PivotTable
+                // The PivotSource string format is: "SheetName!PivotTableName"
+                chart.PivotSource = $"{worksheet.Name}!{pivotTable.Name}";
+
+                // Refresh the chart so it picks up the PivotTable data
+                chart.RefreshPivotData();
+
+                // Save the workbook with the new PivotChart (Excel 97-2003 format)
+                workbook.Save(outputPath, SaveFormat.Excel97To2003);
+
+                Console.WriteLine($"Success: Workbook saved with PivotChart to \"{outputPath}\".");
             }
-
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Define chart position
-            int upperLeftRow = 5;
-            int upperLeftColumn = 0;
-            int lowerRightRow = 20;
-            int lowerRightColumn = 10;
-
-            // Add a new column chart and obtain its reference
-            int chartIndex = worksheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
-            Chart chart = worksheet.Charts[chartIndex];
-
-            // Bind the chart to the pivot table (pivot chart)
-            chart.PivotSource = pivotTable.Name;
-
-            // Set chart title
-            chart.Title.Text = "PivotChart Example";
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

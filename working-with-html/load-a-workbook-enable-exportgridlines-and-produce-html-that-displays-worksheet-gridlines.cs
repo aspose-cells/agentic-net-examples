@@ -1,23 +1,63 @@
-// Title: Generate HTML from an Excel workbook with gridlines using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export worksheet to HTML with grid lines visible | How to enable gridlines when saving Excel as HTML with Aspose.Cells | C# HtmlSaveOptions ExportGridLines property example | Save Excel file as HTML preserving cell borders using Aspose.Cells | Aspose.Cells HTML export showing Excel gridlines in .NET
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | HTML export of Excel workbook with gridlines in .NET | C# generate HTML from Excel preserving gridlines | configure Aspose.Cells HTML options for gridline visibility | export worksheet to HTML with visible gridlines using Aspose
+// Title: Convert an Excel workbook to HTML with visible gridlines using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export worksheet to HTML with gridlines | How to enable grid lines when saving Excel as HTML using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportGridLines example in .NET | Save only active worksheet to HTML while including hidden sheets with Aspose.Cells | Generate HTML from .xlsx preserving grid lines in C#
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | export active worksheet only HtmlSaveOptions | include hidden worksheets Html export | Aspose.Cells SaveFormat.Html usage | C# convert .xlsx to HTML with gridlines
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The code loads an existing workbook, sets HtmlSaveOptions.ExportGridLines to true, and saves the file as HTML, producing output that displays the original Excel worksheet's gridlines.
-class Program
+namespace ExportGridLinesToHtml
 {
-    static void Main()
+    // The sample loads an existing .xlsx file, configures HtmlSaveOptions to turn on ExportGridLines, export only the active sheet, and include hidden worksheets, then saves the workbook as an HTML file using SaveFormat.Html while handling missing files and creating the output directory.
+    class Program
     {
-        // Load the existing workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Paths for input workbook and output HTML file.
+            // Adjust these paths as needed for your environment.
+            string inputWorkbookPath = "input.xlsx";
+            string outputHtmlPath = "output.html";
 
-        // Configure HTML save options to export grid lines
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.ExportGridLines = true; // Enable grid lines in the HTML output
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.WriteLine($"Input file not found: {inputWorkbookPath}");
+                return;
+            }
 
-        // Save the workbook as an HTML file with the specified options
-        workbook.Save("output.html", htmlOptions);
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Configure HTML save options to export grid lines.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    ExportGridLines = true,               // Show grid lines in the generated HTML.
+                    ExportActiveWorksheetOnly = true,     // Export only the active worksheet.
+                    ExportHiddenWorksheet = true          // Include hidden worksheets if any.
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as an HTML file using the configured options.
+                workbook.Save(outputHtmlPath, htmlOptions);
+
+                Console.WriteLine("Workbook successfully converted to HTML with gridlines.");
+                Console.WriteLine($"Input : {inputWorkbookPath}");
+                Console.WriteLine($"Output: {outputHtmlPath}");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing.
+                Console.WriteLine("An error occurred while exporting the workbook to HTML:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

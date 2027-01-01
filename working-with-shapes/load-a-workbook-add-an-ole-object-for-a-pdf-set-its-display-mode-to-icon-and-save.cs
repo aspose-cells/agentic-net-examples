@@ -1,6 +1,6 @@
-// Title: How to embed a PDF file as an OLE object with a custom icon in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# embed PDF as OLE object and show as icon in Excel | Add OLE object with custom icon to worksheet using Aspose.Cells .NET | Set DisplayAsIcon property for PDF OLE object in Aspose.Cells workbook | Save workbook with embedded PDF OLE object using Aspose.Cells C# | Load PDF bytes and icon image into OLE object in Aspose.Cells
-// Tags: add OLE object with custom icon Aspose.Cells | embed PDF as OLE object Excel .NET | set OLE object DisplayAsIcon property C# | assign ObjectData bytes to OLE object Aspose.Cells | specify FileFormatType Pdf for OLE object
+// Title: Embedding a PDF as an OLE object with a custom icon in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells embed PDF file as OLE object with custom icon in Excel | How to add a PDF OLE object to a worksheet and show it as an icon using Aspose.Cells | Set DisplayAsIcon for an OLE object in Aspose.Cells C# example | Assign PDF byte array to OleObject.ObjectData in Aspose.Cells | Load workbook and insert PDF OLE object with label using Aspose.Cells for .NET | Aspose.Cells C# code to embed PDF and use PNG as OLE icon
+// Tags: embed pdf oleobject aspocells c# | displayasicon property aspocells oleobject | custom png icon for pdf oleobject | assign objectdata bytearray worksheet aspocells | add oleobject to worksheet aspocells example | set oleobject label aspocells c#
 
 using System;
 using System.IO;
@@ -9,66 +9,64 @@ using Aspose.Cells.Drawing;
 
 namespace OleObjectPdfDemo
 {
-    // The example reads a PDF file and an icon image, creates a new workbook, adds an OLE object at a specific cell using the icon bytes, assigns the PDF bytes to the object's data, sets the file format to PDF, enables display as an icon, labels the object with the PDF filename, and saves the workbook as an .xlsx file.
+    // Loads an existing workbook, reads a PDF and a PNG icon, adds the PDF as an OLE object to the first worksheet, configures it to display as an icon with a label, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust if necessary. Files must exist in the same folder as the executable
-            const string pdfPath = "sample.pdf";
-            const string iconPath = "icon.png";
-            const string outputPath = "WorkbookWithPdfOle.xlsx";
+            // Paths – adjust these if necessary. The program will report any missing file.
+            string workbookPath = "input.xlsx";
+            string pdfPath = "sample.pdf";
+            string iconPath = "icon.png";
+            string outputPath = "output.xlsx";
 
             try
             {
-                // Verify input files
+                // Verify input files exist
+                if (!File.Exists(workbookPath))
+                    throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
                 if (!File.Exists(pdfPath))
                     throw new FileNotFoundException($"PDF file not found: {pdfPath}");
                 if (!File.Exists(iconPath))
                     throw new FileNotFoundException($"Icon image file not found: {iconPath}");
 
-                // Load PDF bytes (the data that will be embedded)
-                byte[] pdfBytes = File.ReadAllBytes(pdfPath);
-
-                // Load icon image bytes (the picture shown in the worksheet)
-                byte[] iconBytes = File.ReadAllBytes(iconPath);
-
-                // Create a new workbook (empty)
-                Workbook workbook = new Workbook();
-
-                // Get the first worksheet
+                // Load the existing workbook
+                Workbook workbook = new Workbook(workbookPath);
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Add an OLE object to the sheet.
-                // Parameters: upper left row, upper left column, height (pixels), width (pixels), image data (icon)
-                int oleIndex = sheet.OleObjects.Add(2, 2, 100, 100, iconBytes);
+                // Read the PDF file (the data that will be embedded)
+                byte[] pdfData = File.ReadAllBytes(pdfPath);
+
+                // Read an image that will be used as the icon representation
+                byte[] iconData = File.ReadAllBytes(iconPath);
+
+                // Add an OLE object to the worksheet.
+                // Parameters: upper left row, upper left column, height (pixels), width (pixels), icon image bytes
+                int oleIndex = sheet.OleObjects.Add(2, 2, 100, 100, iconData);
 
                 // Retrieve the newly added OleObject
                 OleObject oleObject = sheet.OleObjects[oleIndex];
 
-                // Set the embedded PDF data
-                oleObject.ObjectData = pdfBytes;
+                // Assign the PDF data to the OLE object
+                oleObject.ObjectData = pdfData;
 
-                // Specify that the embedded object is a PDF file
-                oleObject.FileFormatType = FileFormatType.Pdf;
-
-                // Display the OLE object as an icon
+                // Set the object to be displayed as an icon
                 oleObject.DisplayAsIcon = true;
 
-                // Optional: set a friendly label that appears when the icon is hovered
-                oleObject.Label = Path.GetFileName(pdfPath);
+                // Optional: set a friendly label that appears under the icon
+                oleObject.Label = "Embedded PDF Document";
 
-                // Save the workbook
+                // Save the workbook with the embedded OLE object
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The PDF is embedded as an OLE object displayed as an icon.");
             }
             catch (Exception ex)
             {
-                // Do not hide failures – report the full exception
+                // Report any error – do not hide failures
                 Console.Error.WriteLine("An error occurred:");
-                Console.Error.WriteLine(ex.ToString());
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

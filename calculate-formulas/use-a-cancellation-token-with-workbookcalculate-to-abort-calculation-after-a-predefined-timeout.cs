@@ -1,79 +1,95 @@
-// Title: Cancel Aspose.Cells workbook.CalculateFormula with a CancellationToken after a timeout (C#)
-// Common Searches: c# set timeout for Aspose.Cells workbook.CalculateFormula | using CancellationToken to stop Aspose.Cells formula calculation | example of aborting long‑running Excel calculation in Aspose.Cells .NET | how to handle timeout when calling workbook.CalculateFormula in Aspose.Cells | cancel workbook.CalculateFormula task with CancellationTokenSource
-// Tags: cancellation token workbook.CalculateFormula | Aspose.Cells formula calculation timeout | abort long-running Excel calculation .NET | task‑based calculation cancellation Aspose.Cells | timeout handling Aspose.Cells workbook
+// Title: Use a CancellationToken to cancel Workbook.CalculateFormula after a timeout in Aspose.Cells for .NET
+// Common Searches: c# how to stop Aspose.Cells CalculateFormula after a few seconds | using CancellationTokenSource to interrupt long running formula calculation in Aspose.Cells | example of InterruptMonitor with timeout for workbook.CalculateFormula in .NET | cancel Excel formula evaluation in Aspose.Cells when operation exceeds time limit | Aspose.Cells calculateformula cancellation token timeout sample
+// Tags: cancellation token interrupt aspose cells calculation | interruptmonitor usage aspose cells | calculateformula timeout handling .net | excel formula evaluation cancellation aspose | large workbook formula performance aspose cells
 
 using System;
-using System.IO;
 using System.Threading;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, creates a CancellationTokenSource that triggers after 5 seconds, runs workbook.CalculateFormula inside a Task, waits for the task with the same timeout, and handles cancellation, errors, or successful completion before saving the workbook.
-class Program
+namespace AsposeCellsCancellationDemo
 {
-    static void Main()
+    // The example creates a workbook filled with thousands of formulas, assigns an InterruptMonitor to the workbook, and uses a CancellationTokenSource with a 3‑second timeout. When the token fires, it calls interruptMonitor.Interrupt(), causing Workbook.CalculateFormula() to throw a CellsException with the Interrupted code. The exception is caught, the partial results are saved, and the process demonstrates how to abort long‑running formula calculations in Aspose.Cells for .NET.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to the source workbook (can be any existing file or a newly created one)
+            const string sourceFile = "LargeFormulas.xlsx";
 
-        Workbook workbook;
-        try
-        {
-            // Load the existing workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Create a workbook with a large number of formulas to ensure calculation takes noticeable time
+            Workbook workbook = CreateLargeFormulaWorkbook();
 
-        // Create a cancellation token source that cancels after 5 seconds
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            // Save the workbook to a file so we can see the effect of cancellation later (optional)
+            workbook.Save(sourceFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook with many formulas saved to '{sourceFile}'.");
 
-        try
-        {
-            // Run calculation in a separate task to allow timeout handling
-            Task calcTask = Task.Run(() => workbook.CalculateFormula(), cts.Token);
+            // Prepare the interrupt monitor – this allows us to abort long‑running operations
+            InterruptMonitor interruptMonitor = new InterruptMonitor();
+            workbook.InterruptMonitor = interruptMonitor;
 
-            // Wait for completion or timeout
-            if (!calcTask.Wait(TimeSpan.FromSeconds(5)))
+            // Define a timeout after which the calculation should be cancelled
+            TimeSpan timeout = TimeSpan.FromSeconds(3);
+            using (CancellationTokenSource cts = new CancellationTokenSource(timeout))
             {
-                Console.WriteLine("Workbook calculation timed out.");
-                // Optionally, you could attempt to cancel the task if supported
-                // cts.Cancel();
+                // When the token is cancelled (i.e., timeout elapsed), trigger the interrupt
+                cts.Token.Register(() =>
+                {
+                    Console.WriteLine("Timeout reached – requesting calculation interruption...");
+                    interruptMonitor.Interrupt();
+                });
+
+                try
+                {
+                    Console.WriteLine("Starting full workbook calculation...");
+                    // Calculate all formulas in the workbook.
+                    // The calculation will be aborted automatically when the interrupt monitor is triggered.
+                    workbook.CalculateFormula();
+
+                    Console.WriteLine("Calculation completed successfully.");
+                }
+                catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
+                {
+                    Console.WriteLine("Calculation was interrupted due to timeout.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                }
             }
-            else if (calcTask.IsFaulted && calcTask.Exception != null)
-            {
-                // Rethrow the inner exception for clearer error reporting
-                throw calcTask.Exception.InnerException ?? calcTask.Exception;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine("Workbook calculation was cancelled.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during calculation: {ex.Message}");
+
+            // Save the (potentially partially calculated) workbook
+            const string resultFile = "ResultAfterCancellation.xlsx";
+            workbook.Save(resultFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{resultFile}'.");
         }
 
-        try
+        /// <returns>A Workbook instance populated with formulas.</returns>
+        private static Workbook CreateLargeFormulaWorkbook()
         {
-            // Save the workbook to the output file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate column A with numeric values
+            for (int row = 0; row < 5000; row++)
+            {
+                ws.Cells[row, 0].PutValue(row + 1);
+            }
+
+            // Add a heavy formula in column B that sums a large range.
+            // Repeating the same heavy formula many times forces the engine to spend time.
+            for (int row = 0; row < 5000; row++)
+            {
+                // Example: each cell in B sums the first 4000 rows of column A
+                ws.Cells[row, 1].Formula = $"=SUM(A1:A4000)";
+            }
+
+            // Optionally, add some volatile functions to increase calculation load
+            for (int row = 0; row < 500; row++)
+            {
+                ws.Cells[row, 2].Formula = "=NOW()";
+            }
+
+            return wb;
         }
     }
 }

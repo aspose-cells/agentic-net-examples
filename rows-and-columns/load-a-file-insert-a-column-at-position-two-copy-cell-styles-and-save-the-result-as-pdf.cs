@@ -1,68 +1,76 @@
-// Title: Insert a new column at position 2, copy its style from the left column, and export the worksheet to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells insert column at second position and copy formatting | How to duplicate column styles after inserting a column using Aspose.Cells .NET | Save modified Excel workbook as PDF with Aspose.Cells in C# | Copy cell style from one column to another before PDF export using Aspose.Cells | Insert column with style copy and export to PDF Aspose.Cells example
-// Tags: insert column with style copy Aspose.Cells | copy column cell style C# Aspose.Cells | save worksheet as PDF Aspose.Cells .NET | Excel to PDF conversion after column insertion Aspose.Cells | preserve formatting when inserting column Aspose.Cells
+// Title: Insert a column at position 2, copy its formatting, and save the worksheet as PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells insert column B and copy formatting from column A | How to copy column styles after inserting a new column using Aspose.Cells | Export modified Excel worksheet to PDF with Aspose.Cells C# example | Aspose.Cells insert column and preserve cell style before PDF conversion | Save workbook as PDF after column insertion using PdfSaveOptions in C#
+// Tags: add new column Aspose.Cells C# | copy column formatting Aspose.Cells | PdfSaveOptions configuration Aspose.Cells | export worksheet to PDF Aspose.Cells | maintain formatting after column insertion
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The C# program loads an existing Excel file, checks its presence, inserts a new column at index 1 (second position) while copying the style from the adjacent left column, iterates through all populated rows to transfer the original column's cell styles to the new column, ensures the output directory exists, and finally saves the updated workbook as a PDF file using Aspose.Cells' SaveFormat.Pdf, with basic error handling for missing files and runtime exceptions.
-class Program
+namespace AsposeCellsColumnInsertPdf
 {
-    static void Main()
+    // The example loads an Excel file, inserts a new column at index 1 (column B) in the first worksheet, copies the style from the adjacent left column to each cell in the inserted column, and then saves the updated workbook as a PDF using PdfSaveOptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string inputPath = "input.xlsx";
+            // Determine input file path
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Insert a new column at position two (zero‑based index 1)
-            // The second argument 'true' copies the style from the left column
-            sheet.Cells.InsertColumn(1, true);
-
-            // Copy cell styles from the original column (now at index 0) to the new column (index 1)
-            // Iterate through all rows that have data
-            int maxRow = sheet.Cells.MaxDataRow;
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                // Source cell (original column)
-                Cell sourceCell = sheet.Cells[row, 0];
-                // Destination cell (new column)
-                Cell destCell = sheet.Cells[row, 1];
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                // Work with the first worksheet (you can change the index as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Copy the style
-                destCell.SetStyle(sourceCell.GetStyle());
+                // Insert a new column at position 2 (zero‑based index 1)
+                int insertIndex = 1; // Column B
+                cells.InsertColumn(insertIndex);
+                Console.WriteLine($"Inserted a new column at index {insertIndex}.");
+
+                // Copy styles from the column to the left (index insertIndex - 1) to the new column
+                int sourceColumn = insertIndex - 1;
+                int maxRow = cells.MaxDataRow; // Number of rows that contain data
+                // Ensure we also cover rows that may be empty but have formatting
+                int totalRows = Math.Max(maxRow + 1, worksheet.Cells.Rows.Count);
+
+                for (int row = 0; row < totalRows; row++)
+                {
+                    // Get style from source cell (if it exists)
+                    Cell sourceCell = cells[row, sourceColumn];
+                    Style sourceStyle = sourceCell.GetStyle();
+
+                    // Apply the style to the destination cell
+                    Cell destCell = cells[row, insertIndex];
+                    destCell.SetStyle(sourceStyle);
+                }
+                Console.WriteLine("Copied cell styles from the left column to the inserted column.");
+
+                // Save the workbook as PDF
+                // You can customize PDF options if required
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false // Example option; adjust as needed
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF to \"{outputPdfPath}\".");
             }
-
-            // Ensure the output directory exists
-            string outputPath = "output.pdf";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

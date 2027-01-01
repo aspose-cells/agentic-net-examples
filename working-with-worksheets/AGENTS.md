@@ -1,14 +1,14 @@
-﻿---
+---
 name: Aspose.Cells Worksheet Operations Agent
 category: working-with-worksheets
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, access, copy, organize, configure, and protect Excel worksheets in C#
 primary_apis:
   - Workbook.Worksheets
@@ -31,6 +31,8 @@ related_categories:
   - ../cells-data/
   - ../format-cells/
   - ../working-with-tables/
+package_version: 26.11.0
+file_count: 497
 ---
 
 # Aspose.Cells Worksheet Operations Agent Instructions
@@ -402,3 +404,9 @@ Useful aliases:
 
 The installed Aspose.Cells package and official API reference are authoritative. Existing generated files may contain speculative, version-sensitive, third-party, or externally dependent scenarios. Validate API signatures, compile, execute, and inspect the claimed result before accepting or featuring any example.
 
+
+## Release catalog
+
+This category contains **497** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-worksheets` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `Aspose.Cells.Charts`, `Aspose.Cells.Pivot`, `Aspose.Cells.Vba`, `Aspose.Cells.Tables`, `Aspose.Cells.Slicers`, `Aspose.Cells.Markup`, `Aspose.Cells.Ods`, `Aspose.Cells.Saving`, `System`, `System.IO`, `System.Collections.Generic`, `System.Drawing`, `System.Linq`, `System.Text.Json`, `System.Text`, `System.Diagnostics`, `System.Threading.Tasks`, `System.IO.Compression`, `System.Net.Http`, `System.Xml.Linq`, `System.Collections`, `System.Globalization`, `System.Reflection`, `System.Security.Cryptography`, `System.Threading`, `System.Xml`. Import only the namespaces required by the selected source file.

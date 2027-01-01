@@ -1,6 +1,6 @@
-// Title: Create a hierarchical PDF bookmark outline from an Excel workbook using Aspose.Cells PdfBookmarkEntry in C#
-// Common Searches: how to add child PDF bookmarks with Aspose.Cells in C# | Aspose.Cells PdfBookmarkEntry nested bookmark hierarchy example | C# export Excel workbook to PDF with custom bookmark tree | set PdfSaveOptions.Bookmark to a multi‑level outline in Aspose.Cells | create PDF outline from multiple worksheets using Aspose.Cells
-// Tags: Aspose.Cells PDF bookmark hierarchy | PdfBookmarkEntry child entries C# | nested PDF outline from Excel worksheets | PdfSaveOptions custom bookmark tree | export workbook to PDF with bookmarks
+// Title: Create a nested PDF bookmark hierarchy from an Excel workbook with Aspose.Cells in C#
+// Common Searches: C# code to add child PdfBookmarkEntry objects under a parent bookmark in Aspose.Cells | How to generate PDF with hierarchical bookmarks from multiple worksheets using Aspose.Cells | Aspose.Cells PdfSaveOptions bookmark tree example for .NET | Add sub‑bookmarks to PDF generated from Excel using Aspose.Cells C# | Set one page per sheet and custom PDF bookmarks with Aspose.Cells | Create PDF navigation outline from Excel cells with Aspose.Cells PdfBookmarkEntry
+// Tags: Aspose.Cells PDF bookmark hierarchy C# | PdfBookmarkEntry child entries Aspose.Cells | PdfSaveOptions bookmark tree .NET | Excel worksheet to PDF navigation bookmarks | OnePagePerSheet option Aspose.Cells | Nested PDF bookmarks generation C#
 
 using System;
 using System.Collections;
@@ -9,100 +9,108 @@ using Aspose.Cells.Rendering;
 
 namespace PdfBookmarkHierarchyDemo
 {
-    // The sample builds a Workbook with three sheets, creates a PdfBookmarkEntry tree (root, Section 1, Section 2 with a sub‑section), assigns it to PdfSaveOptions.Bookmark, and saves the workbook as a PDF that displays the defined hierarchical bookmarks.
+    // The sample creates a workbook with three worksheets, builds a root PdfBookmarkEntry and adds child and sub‑child entries linked to specific cells, assigns the hierarchy to PdfSaveOptions.Bookmark, enables one page per sheet, and saves the result as a PDF with a navigable bookmark outline.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a workbook with three worksheets and put some sample data
-                // -----------------------------------------------------------------
+                // Create a new workbook and add three worksheets
                 Workbook workbook = new Workbook();
+                workbook.Worksheets.Add("Section1");
+                workbook.Worksheets.Add("Section2");
+                workbook.Worksheets.Add("Section3");
 
-                // Ensure we have three worksheets
-                workbook.Worksheets.Add("Sheet2");
-                workbook.Worksheets.Add("Sheet3");
+                // Populate each worksheet with a title cell
+                workbook.Worksheets[0].Cells["A1"].PutValue("Content of Section 1");
+                workbook.Worksheets[1].Cells["A1"].PutValue("Content of Section 2");
+                workbook.Worksheets[2].Cells["A1"].PutValue("Content of Section 3");
 
-                // Worksheet 1 (default)
-                Worksheet sheet1 = workbook.Worksheets[0];
-                sheet1.Name = "Cover";
-                sheet1.Cells["A1"].PutValue("Cover Page");
+                // -------------------------------------------------
+                // Build PDF bookmark hierarchy
+                // -------------------------------------------------
 
-                // Worksheet 2
-                Worksheet sheet2 = workbook.Worksheets[1];
-                sheet2.Cells["A1"].PutValue("Section 1 Content");
-
-                // Worksheet 3
-                Worksheet sheet3 = workbook.Worksheets[2];
-                sheet3.Cells["A1"].PutValue("Section 2 Content");
-                sheet3.Cells["B1"].PutValue("Sub‑section Content");
-
-                // -----------------------------------------------------------------
-                // 2. Build the PDF bookmark hierarchy
-                // -----------------------------------------------------------------
-                // Root bookmark (will appear as the top‑level entry in the PDF outline)
+                // Root bookmark (will appear as the top level entry)
                 PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
                 {
-                    Text = "Document Outline",
-                    Destination = sheet1.Cells["A1"],
+                    Text = "Document Overview",
+                    Destination = workbook.Worksheets[0].Cells["A1"], // link to first sheet
                     IsOpen = true,
                     SubEntry = new ArrayList()
                 };
 
-                // First child – points to Sheet2!A1
-                PdfBookmarkEntry section1 = new PdfBookmarkEntry
+                // First child bookmark
+                PdfBookmarkEntry child1 = new PdfBookmarkEntry
                 {
                     Text = "Section 1",
-                    Destination = sheet2.Cells["A1"],
+                    Destination = workbook.Worksheets[0].Cells["A1"],
                     IsOpen = true
                 };
 
-                // Second child – points to Sheet3!A1 and will have its own sub‑entry
-                PdfBookmarkEntry section2 = new PdfBookmarkEntry
+                // Second child bookmark with its own sub‑children
+                PdfBookmarkEntry child2 = new PdfBookmarkEntry
                 {
                     Text = "Section 2",
-                    Destination = sheet3.Cells["A1"],
+                    Destination = workbook.Worksheets[1].Cells["A1"],
                     IsOpen = false,
                     SubEntry = new ArrayList()
                 };
 
-                // Sub‑child under Section 2 – points to Sheet3!B1
-                PdfBookmarkEntry subSection = new PdfBookmarkEntry
+                // Sub‑child under Section 2
+                PdfBookmarkEntry subChild21 = new PdfBookmarkEntry
                 {
-                    Text = "Section 2 – Subsection",
-                    Destination = sheet3.Cells["B1"],
+                    Text = "Sub‑section 2.1",
+                    Destination = workbook.Worksheets[1].Cells["B1"]
+                };
+
+                PdfBookmarkEntry subChild22 = new PdfBookmarkEntry
+                {
+                    Text = "Sub‑section 2.2",
+                    Destination = workbook.Worksheets[1].Cells["C1"]
+                };
+
+                // Add sub‑children to child2
+                child2.SubEntry.Add(subChild21);
+                child2.SubEntry.Add(subChild22);
+
+                // Third child bookmark
+                PdfBookmarkEntry child3 = new PdfBookmarkEntry
+                {
+                    Text = "Section 3",
+                    Destination = workbook.Worksheets[2].Cells["A1"],
                     IsOpen = true
                 };
 
-                // Assemble the hierarchy
-                section2.SubEntry.Add(subSection);
-                rootBookmark.SubEntry.Add(section1);
-                rootBookmark.SubEntry.Add(section2);
+                // Assemble hierarchy
+                rootBookmark.SubEntry.Add(child1);
+                rootBookmark.SubEntry.Add(child2);
+                rootBookmark.SubEntry.Add(child3);
 
-                // -----------------------------------------------------------------
-                // 3. Configure PDF save options with the bookmark hierarchy
-                // -----------------------------------------------------------------
+                // -------------------------------------------------
+                // Configure PDF save options with the bookmark hierarchy
+                // -------------------------------------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    // Attach the root bookmark; Aspose.Cells will render the whole tree.
-                    Bookmark = rootBookmark
+                    // Attach the root bookmark (the whole tree is reachable from here)
+                    Bookmark = rootBookmark,
+                    // Optional: one page per worksheet for clearer navigation
+                    OnePagePerSheet = true
                 };
 
-                // -----------------------------------------------------------------
-                // 4. Save the workbook as PDF
-                // -----------------------------------------------------------------
+                // Define output file path (relative to executable directory)
                 string outputPath = "BookmarksDemo.pdf";
+
+                // Save the workbook as PDF with the defined bookmarks
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-                Console.WriteLine("Open the PDF and view the bookmarks pane to see the hierarchy.");
+                Console.WriteLine($"PDF successfully created at: {System.IO.Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the PDF with bookmarks:");
-                Console.WriteLine(ex.Message);
+                Console.Error.WriteLine("An error occurred while creating the PDF with bookmarks:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

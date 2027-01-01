@@ -1,93 +1,65 @@
-// Title: Add a (noadd) parameter to the first template row to keep the header static during smart‑marker merging with Aspose.Cells in C#
-// Common Searches: how to prevent a header row from being duplicated when using Aspose.Cells smart markers in C# | C# Aspose.Cells add noadd parameter to a smart marker row | keep first row static during WorkbookDesigner smart marker processing | Aspose.Cells example of using noadd to stop row insertion | merge data into an Excel template without adding new rows using Aspose.Cells
-// Tags: smart markers noadd parameter | static header row Aspose.Cells | WorkbookDesigner process smart markers C# | add noadd to template row Aspose.Cells | prevent row insertion during smart marker merge | Aspose.Cells template modification C#
+// Title: Use the ?noadd? smart marker option to keep a header row static when merging data with Aspose.Cells WorkbookDesigner in C#
+// Common Searches: how to prevent row duplication with Aspose.Cells smart markers in C# | Aspose.Cells ?noadd? option example for keeping header static | merge a DataTable into an Excel template without adding extra header rows using WorkbookDesigner | C# code to keep first row unchanged during smart marker processing with Aspose.Cells | using ?noadd? smart marker to stop adding rows in Aspose.Cells template
+// Tags: Aspose.Cells smart marker noadd option | keep header row unchanged Excel template | WorkbookDesigner merge DataTable C# | prevent duplicate rows Aspose.Cells | Excel template static header Aspose.Cells
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads a template workbook, scans the first row for smart marker strings, appends the (noadd) parameter to keep that row static during merging, sets a DataTable as the data source, processes the markers with WorkbookDesigner, and saves the merged result.
-class MergeWithStaticHeader
+// Demonstrates how to apply the "?noadd?" smart marker option to the first column of a template row so the header remains static while WorkbookDesigner merges a DataTable of employee records into an Excel workbook using Aspose.Cells for .NET.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Path to the template workbook that contains smart markers
-            const string templatePath = "Template.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a template workbook with a header row and a smart marker row.
+            // -----------------------------------------------------------------
+            Workbook templateWorkbook = new Workbook();
+            Worksheet sheet = templateWorkbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Verify that the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Error: Template file '{templatePath}' not found.");
-                return;
-            }
+            // Header row (static, will not be duplicated)
+            cells["A1"].PutValue("Employee Name");
+            cells["B1"].PutValue("Joining Date");
 
-            // Load the template workbook
-            Workbook workbook = new Workbook(templatePath);
+            // Data row with smart markers.
+            // The "?noadd?" option on the first column prevents the row from being added
+            // when the data source has multiple records, keeping the header static.
+            cells["A2"].PutValue("&=Employees.Name?noadd?");
+            cells["B2"].PutValue("&=Employees.JoinDate");
 
-            // Get the first worksheet (assumed to contain the template rows)
-            Worksheet sheet = workbook.Worksheets[0];
+            // -----------------------------------------------------------------
+            // 2. Prepare the data source (DataTable) that will be merged into the template.
+            // -----------------------------------------------------------------
+            DataTable employeeTable = new DataTable("Employees");
+            employeeTable.Columns.Add("Name", typeof(string));
+            employeeTable.Columns.Add("JoinDate", typeof(DateTime));
 
-            // Define the index of the first template row (0‑based). Adjust if the header is on a different row.
-            int templateRowIndex = 0;
+            employeeTable.Rows.Add("Alice", new DateTime(2020, 1, 15));
+            employeeTable.Rows.Add("Bob", new DateTime(2021, 6, 30));
+            employeeTable.Rows.Add("Charlie", new DateTime(2022, 11, 5));
 
-            // Iterate through all cells in the first template row
-            for (int col = 0; col < sheet.Cells.MaxColumn; col++)
-            {
-                Cell cell = sheet.Cells[templateRowIndex, col];
-                if (cell.Type == CellValueType.IsString && cell.StringValue.Contains("&="))
-                {
-                    // Example marker: &=Data.Column
-                    // Append "(noadd)" to keep this row static during merging
-                    string marker = cell.StringValue;
+            // -----------------------------------------------------------------
+            // 3. Use WorkbookDesigner to bind the data source and process the template.
+            // -----------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+            designer.SetDataSource(employeeTable);
+            designer.Process(); // Merges data respecting the "?noadd?" option
 
-                    // If the marker already contains parameters, insert noadd before the closing parenthesis
-                    if (marker.Contains("(") && marker.EndsWith(")"))
-                    {
-                        int insertPos = marker.LastIndexOf(')');
-                        marker = marker.Insert(insertPos, ",noadd");
-                    }
-                    else
-                    {
-                        // No existing parameters – simply add (noadd)
-                        marker = marker + "(noadd)";
-                    }
-
-                    cell.PutValue(marker);
-                }
-            }
-
-            // Prepare the data source (example DataTable)
-            DataTable dt = new DataTable("Data");
-            dt.Columns.Add("Column", typeof(string));
-            dt.Rows.Add("Value 1");
-            dt.Rows.Add("Value 2");
-            dt.Rows.Add("Value 3");
-
-            // Process smart markers – the first row will stay static because of the noadd parameter
-            try
-            {
-                // Use WorkbookDesigner to process smart markers
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dt);
-                designer.Process();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Smart marker processing failed: {ex.Message}");
-                return;
-            }
-
-            // Save the merged workbook
-            const string resultPath = "MergedResult.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Merged workbook saved to '{resultPath}'.");
+            // -----------------------------------------------------------------
+            // 4. Save the resulting workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "MergedResult.xlsx";
+            designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

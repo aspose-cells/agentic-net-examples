@@ -1,115 +1,74 @@
-// Title: Protect an Excel worksheet with a password and export it to CSV using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect worksheet with password before saving as CSV | Export a password‑protected Excel sheet to CSV using Aspose.Cells .NET | How to keep worksheet protection while converting to CSV in Aspose.Cells | Set active worksheet and save to CSV after applying ProtectionType.All in Aspose.Cells | Aspose.Cells SaveFormat.Csv example for protected worksheet
-// Tags: worksheet protection with Protect method Aspose.Cells | protected sheet CSV conversion Aspose.Cells | ProtectionType.All usage C# Aspose.Cells | SaveFormat.Csv conversion from Excel Aspose.Cells | set active sheet index before saving Aspose.Cells
+// Title: Protect an Excel worksheet with a password and still export its data to CSV using Aspose.Cells for .NET (C#)
+// Common Searches: C# protect Excel worksheet with password using Aspose.Cells and export to CSV | Aspose.Cells export data from a protected worksheet to CSV without losing values | How to ignore worksheet protection when saving as CSV with Aspose.Cells for .NET | Save protected workbook as XLSX then generate CSV using Aspose.Cells C# example | Export password‑protected worksheet data to CSV using Aspose.Cells SaveFormat.Csv
+// Tags: worksheet password protection Aspose.Cells | CSV export from protected worksheet | Aspose.Cells SaveFormat.Csv handling protection | C# protect worksheet then export CSV | ignore protection during CSV save Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads or creates an Excel workbook, applies full protection to the first worksheet using Protect(ProtectionType.All) with a password, makes that sheet the active one, and then saves it as a CSV file via SaveFormat.Csv, demonstrating that protection does not interfere with the exported data.
-class Program
+namespace WorksheetProtectionAndCsvExport
 {
-    static void Main()
+    // This example creates a workbook, fills it with sample data, applies password protection to the first worksheet, saves the protected workbook as XLSX, and then exports the same worksheet to CSV using SaveFormat.Csv. The CSV export ignores the protection settings, ensuring all cell values are written to the CSV file.
+    class Program
     {
-        // Paths for input Excel file and output CSV file
-        string inputPath = "Sample.xlsx";
-        string csvPath = "ProtectedSheet.csv";
-
-        Workbook workbook = null;
-
-        // Load existing workbook if it exists; otherwise create a new one with sample data
-        if (File.Exists(inputPath))
+        static void Main(string[] args)
         {
             try
             {
-                workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DataSheet";
+
+                // Fill header
+                worksheet.Cells["A1"].PutValue("Name");
+                worksheet.Cells["B1"].PutValue("Score");
+
+                // Fill some rows
+                worksheet.Cells["A2"].PutValue("Alice");
+                worksheet.Cells["B2"].PutValue(85);
+                worksheet.Cells["A3"].PutValue("Bob");
+                worksheet.Cells["B3"].PutValue(92);
+                worksheet.Cells["A4"].PutValue("Charlie");
+                worksheet.Cells["B4"].PutValue(78);
+
+                // -----------------------------------------------------------------
+                // 2. Protect the worksheet with a password.
+                //    Protection does not affect data retrieval or CSV export.
+                // -----------------------------------------------------------------
+                string password = "SecretPwd";
+                worksheet.Protect(ProtectionType.All, password, null);
+
+                // Save the protected workbook (optional, just to demonstrate protection)
+                string protectedXlsxPath = "ProtectedWorkbook.xlsx";
+                workbook.Save(protectedXlsxPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Protected workbook saved to: {protectedXlsxPath}");
+
+                // -----------------------------------------------------------------
+                // 3. Export the worksheet data to CSV.
+                //    The protection settings are ignored during CSV export,
+                //    so all cell values appear in the CSV file.
+                // -----------------------------------------------------------------
+                string csvPath = "ExportedData.csv";
+                workbook.Save(csvPath, SaveFormat.Csv);
+                Console.WriteLine($"Worksheet exported to CSV at: {csvPath}");
+
+                // -----------------------------------------------------------------
+                // 4. Verify the CSV content by reading it back and printing to console.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\n--- CSV Content ---");
+                string csvContent = File.ReadAllText(csvPath);
+                Console.WriteLine(csvContent);
+                Console.WriteLine("--- End of CSV ---");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                return;
+                // Any unexpected errors are reported here.
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-        }
-        else
-        {
-            // Create a new workbook and populate it with sample data
-            workbook = new Workbook();
-            Worksheet ws = workbook.Worksheets[0];
-            ws.Name = "DataSheet";
-
-            ws.Cells["A1"].PutValue("Name");
-            ws.Cells["B1"].PutValue("Score");
-            ws.Cells["A2"].PutValue("Alice");
-            ws.Cells["B2"].PutValue(85);
-            ws.Cells["A3"].PutValue("Bob");
-            ws.Cells["B3"].PutValue(92);
-            ws.Cells["A4"].PutValue("Charlie");
-            ws.Cells["B4"].PutValue(78);
-
-            // Save the newly created workbook for reference (optional)
-            try
-            {
-                workbook.Save(inputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Created sample workbook and saved to '{inputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving sample workbook: {ex.Message}");
-                return;
-            }
-        }
-
-        // Protect the first worksheet with a password
-        Worksheet worksheet = workbook.Worksheets[0];
-        string password = "Secret123";
-
-        try
-        {
-            // Protect all aspects of the worksheet
-            worksheet.Protect(ProtectionType.All, password, null);
-            Console.WriteLine($"Worksheet '{worksheet.Name}' protected with password.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error protecting worksheet: {ex.Message}");
-            return;
-        }
-
-        // Ensure the protected worksheet is the active sheet before exporting
-        workbook.Worksheets.ActiveSheetIndex = worksheet.Index;
-
-        // Export the protected worksheet to CSV
-        try
-        {
-            workbook.Save(csvPath, SaveFormat.Csv);
-            Console.WriteLine($"Protected worksheet exported to CSV at '{csvPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error exporting to CSV: {ex.Message}");
-            return;
-        }
-
-        // Verify CSV content (optional preview)
-        if (File.Exists(csvPath))
-        {
-            Console.WriteLine("\nCSV content preview:");
-            try
-            {
-                foreach (string line in File.ReadLines(csvPath))
-                {
-                    Console.WriteLine(line);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error reading CSV file: {ex.Message}");
-            }
-        }
-        else
-        {
-            Console.WriteLine("CSV file was not created.");
         }
     }
 }

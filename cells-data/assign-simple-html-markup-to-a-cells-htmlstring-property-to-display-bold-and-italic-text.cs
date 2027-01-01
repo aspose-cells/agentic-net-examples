@@ -1,27 +1,44 @@
-// Title: Set bold and italic text in an Excel cell using the HtmlString property with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to write bold italic HTML into a worksheet cell | Assign HtmlString to Excel cell for rich text formatting using Aspose.Cells | Display bold and italic text in Excel file with Aspose.Cells .NET API | Use HtmlString property to format cell content as HTML in Aspose.Cells | Example of inserting <b><i> tags into an Excel cell with Aspose.Cells C#
-// Tags: Aspose.Cells HtmlString formatting | C# set HTML content in Excel cell | Excel cell bold italic via HtmlString | Aspose.Cells write rich text to worksheet | Save workbook with HTML formatted cell
+// Title: Use Aspose.Cells HtmlString in C# to display bold and italic text in an Excel cell
+// Common Searches: how to set bold and italic text in an Excel cell using Aspose.Cells HtmlString C# | C# example of applying HTML markup to a worksheet cell with Aspose.Cells | Aspose.Cells HtmlString property to format cell A1 with <b> and <i> tags | adjust column width for HTML‑formatted cell in Aspose.Cells C# | save workbook as XLSX after using HtmlString formatting in Aspose.Cells
+// Tags: Aspose.Cells HtmlString usage | bold italic HTML in Excel cell | set column width after HtmlString assignment | export workbook to XLSX with HtmlString | HTML markup assignment to worksheet cell
 
+using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, accesses cell A1 on the first worksheet, assigns the HTML string "<b><i>Bold and Italic Text</i></b>" to the cell's HtmlString property to render bold and italic text, and saves the workbook as output.xlsx.
-class Program
+namespace HtmlStringDemo
 {
-    static void Main()
+    // Creates a new workbook, accesses cell A1, assigns HTML markup containing <b> and <i> tags to the cell's HtmlString property, adjusts the column width so the formatted text is fully visible, and saves the workbook as an XLSX file.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Get the target cell (e.g., A1)
-        Cell cell = sheet.Cells["A1"];
+                // Get the target cell
+                Cell cell = worksheet.Cells["A1"];
 
-        // Assign HTML markup to display bold and italic text
-        cell.HtmlString = "<b><i>Bold and Italic Text</i></b>";
+                // Assign simple HTML markup to display bold and italic text
+                cell.HtmlString = "<b>Bold Text</b> and <i>Italic Text</i>";
 
-        // Save the workbook to a file
-        workbook.Save("output.xlsx");
+                // Adjust column width so the formatted text is fully visible
+                worksheet.Cells.SetColumnWidth(0, 30);
+
+                // Save the workbook to an XLSX file
+                string outputPath = "HtmlStringDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
+        }
     }
 }

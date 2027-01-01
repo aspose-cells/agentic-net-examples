@@ -1,67 +1,60 @@
-// Title: Decrease a shape's Z-order by three positions and save the Excel workbook with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells reduce shape ZOrderPosition by three | how to move an Excel shape backward three layers using Aspose.Cells | ensure shape Z-order does not become negative in Aspose.Cells C# | retrieve and modify Z-order of a rectangle shape in Aspose.Cells | save workbook after adjusting shape Z-order with Aspose.Cells .NET
-// Tags: adjust shape ZOrderPosition Aspose.Cells | decrease shape Z-order C# | prevent negative Z-order Aspose.Cells | save workbook after shape order change Aspose.Cells | rectangle shape Z-order manipulation Aspose.Cells
+// Title: How to decrease a shape's Z‑order by three positions and verify the new order using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# reduce shape ZOrderPosition by a specific number | move a shape backward three layers in an Excel worksheet with Aspose.Cells | verify shape stacking order after modifying ZOrderPosition in Aspose.Cells for .NET | prevent negative Z‑order values when adjusting shape order in Aspose.Cells | example of programmatically adjusting and checking shape Z‑order in .NET
+// Tags: adjust shape ZOrderPosition Aspose.Cells | decrease shape stacking order C# | clamp shape Z-order to non‑negative Aspose.Cells | retrieve shape ZOrderPosition Aspose.Cells | save workbook after shape order change .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape, sets its initial ZOrderPosition to 5, computes a new position by subtracting three while ensuring it does not drop below zero, updates the shape, outputs the previous and adjusted Z-order values, and saves the workbook as ZOrderAdjusted.xlsx.
+// The example creates a workbook, adds three overlapping rectangle shapes, displays their initial Z‑order positions, subtracts three from the second shape's ZOrderPosition (ensuring it does not go below zero), sets the new value, verifies the updated order, and saves the workbook as ShapeZOrderAdjusted.xlsx.
 class Program
 {
     static void Main()
     {
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Add three overlapping shapes so we have a meaningful Z‑order
+        Shape shape1 = worksheet.Shapes.AddRectangle(5, 5, 100, 100, 0, 0);
+        Shape shape2 = worksheet.Shapes.AddRectangle(30, 30, 100, 100, 0, 0);
+        Shape shape3 = worksheet.Shapes.AddRectangle(60, 60, 100, 100, 0, 0);
+
+        // Show the initial Z‑order positions
+        Console.WriteLine("Initial Z‑order positions:");
+        PrintZOrder(shape1, "Shape1");
+        PrintZOrder(shape2, "Shape2");
+        PrintZOrder(shape3, "Shape3");
+
+        // Adjust the Z‑order of shape2 by subtracting three from its current value
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            int currentZ = shape2.ZOrderPosition;
+            Console.WriteLine($"\nCurrent Z‑order of Shape2: {currentZ}");
 
-            // Add a rectangle shape to the worksheet and obtain the Shape object directly
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,   // upper left row
-                0,   // upper left column
-                0,   // top offset (in points)
-                0,   // left offset (in points)
-                100, // height (in points)
-                100  // width (in points)
-            );
+            // Subtract three, but never go below zero (the frontmost position)
+            int newZ = currentZ - 3;
+            if (newZ < 0) newZ = 0;
 
-            // Set an initial Z-order position for demonstration (e.g., 5)
-            shape.ZOrderPosition = 5;
+            shape2.ZOrderPosition = newZ;
+            Console.WriteLine($"New Z‑order of Shape2 set to: {newZ}");
 
-            // Store the current Z-order
-            int currentZOrder = shape.ZOrderPosition;
-
-            // Subtract three from the current Z-order, ensuring it does not go below zero
-            int newZOrder = Math.Max(0, currentZOrder - 3);
-            shape.ZOrderPosition = newZOrder;
-
-            // Output the Z-order values
-            Console.WriteLine($"Previous Z-order: {currentZOrder}");
-            Console.WriteLine($"Adjusted Z-order: {shape.ZOrderPosition}");
-
-            // Define output file path
-            string outputPath = "ZOrderAdjusted.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (the shape persists in the file)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            // Verify the change
+            Console.WriteLine($"Verified Z‑order of Shape2: {shape2.ZOrderPosition}");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error while adjusting Z‑order: {ex.Message}");
         }
+
+        // Save the workbook so the result can be inspected manually
+        string outputPath = "ShapeZOrderAdjusted.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"\nWorkbook saved to \"{outputPath}\"");
+    }
+
+    static void PrintZOrder(Shape shape, string label)
+    {
+        Console.WriteLine($"{label}: {shape.ZOrderPosition}");
     }
 }

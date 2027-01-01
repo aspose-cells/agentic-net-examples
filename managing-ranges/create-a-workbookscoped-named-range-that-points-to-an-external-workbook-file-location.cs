@@ -1,85 +1,92 @@
-// Title: Add a workbook‑scoped named range that references an external Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create workbook scoped named range pointing to another workbook | How to set RefersTo for an external workbook reference in Aspose.Cells | Define Excel external reference syntax for named range using Aspose.Cells .NET | C# code example for adding a named range that links to an external .xlsx file with Aspose.Cells | Create external data range in a main workbook using Aspose.Cells for .NET
-// Tags: workbook scoped named range Aspose.Cells | external workbook reference C# | add named range RefersTo property Aspose.Cells | Excel external reference syntax .NET | create external data range .xlsx Aspose.Cells
+// Title: How to create a workbook‑scoped named range that references an external Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add workbook scoped named range pointing to another workbook | set external reference for a named range with Aspose.Cells .NET | create named range that refers to a range in an external .xlsx using Aspose.Cells | Aspose.Cells example for external workbook reference in a named range | C# code to define a named range referencing an external workbook with Aspose.Cells
+// Tags: workbook scoped named range Aspose.Cells | external reference syntax Aspose.Cells | RefersTo property usage Aspose.Cells | add named range to Worksheets.Names Aspose.Cells | create external workbook for range Aspose.Cells | C# Aspose.Cells external named range example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates an external workbook (ExternalData.xlsx) with sample data, then builds a main workbook and defines an Excel‑style external reference string (='[ExternalData.xlsx]Sheet1'!$A$1:$B$10). It adds a workbook‑scoped named range named "ExternalDataRange" using the RefersTo property, and saves both the external and main workbooks.
+// The sample ensures an external workbook (ExternalData.xlsx) exists, creates a main workbook, adds a workbook‑scoped named range called "ExternalDataRange" to the main workbook's Names collection, sets its RefersTo property to an Excel‑style external reference (='[ExternalData.xlsx]Sheet1'!$A$1:$B$5), and saves the result as MainWorkbookWithExternalRange.xlsx.
 class Program
 {
     static void Main()
     {
-        // Paths for the external workbook and the workbook that will contain the named range
-        string externalWorkbookPath = Path.Combine(Environment.CurrentDirectory, "ExternalData.xlsx");
-        string mainWorkbookPath = Path.Combine(Environment.CurrentDirectory, "MainWorkbookWithExternalNamedRange.xlsx");
-
         try
         {
-            // ------------------------------------------------------------
-            // Step 1: Create an external workbook (the target of the reference)
-            // ------------------------------------------------------------
-            Workbook externalWb = new Workbook();
-            Worksheet extSheet = externalWb.Worksheets[0];
-            extSheet.Name = "Sheet1";
+            // -----------------------------------------------------------------
+            // Step 1: Prepare an external workbook that will be referenced.
+            // -----------------------------------------------------------------
+            string externalFileName = "ExternalData.xlsx";
+            string externalFullPath = Path.GetFullPath(externalFileName);
+            EnsureExternalWorkbookExists(externalFullPath);
 
-            // Populate some sample data in the external workbook
-            extSheet.Cells["A1"].PutValue("ID");
-            extSheet.Cells["B1"].PutValue("Value");
-            for (int i = 2; i <= 11; i++)
-            {
-                extSheet.Cells[$"A{i}"].PutValue(i - 1);
-                extSheet.Cells[$"B{i}"].PutValue((i - 1) * 10);
-            }
+            // -----------------------------------------------------------------
+            // Step 2: Create the main workbook where the named range will live.
+            // -----------------------------------------------------------------
+            Workbook mainWorkbook = new Workbook();
 
-            // Ensure the directory exists before saving
-            string externalDir = Path.GetDirectoryName(externalWorkbookPath) ?? Environment.CurrentDirectory;
-            Directory.CreateDirectory(externalDir);
+            // -----------------------------------------------------------------
+            // Step 3: Define a workbook‑scoped named range that points to a range
+            //         in the external workbook. The reference string follows Excel's
+            //         external reference syntax: ='[FileName]SheetName'!$A$1:$B$5
+            // -----------------------------------------------------------------
+            string externalReference = $"='[{Path.GetFileName(externalFullPath)}]Sheet1'!$A$1:$B$5";
 
-            // Save the external workbook
-            externalWb.Save(externalWorkbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"External workbook created at: {externalWorkbookPath}");
+            // Add the named range to the workbook's Names collection (workbook‑scoped).
+            // In some Aspose.Cells versions Add takes only the name; the reference is set afterwards.
+            int nameIndex = mainWorkbook.Worksheets.Names.Add("ExternalDataRange");
+            Name namedRange = mainWorkbook.Worksheets.Names[nameIndex];
+            namedRange.RefersTo = externalReference;
+            Console.WriteLine($"Named range 'ExternalDataRange' added at index {nameIndex}.");
+            Console.WriteLine($"Reference: {externalReference}");
 
-            // ------------------------------------------------------------
-            // Step 2: Create the main workbook that will hold the workbook‑scoped named range
-            // ------------------------------------------------------------
-            Workbook mainWb = new Workbook();
-            Worksheet mainSheet = mainWb.Worksheets[0];
-            mainSheet.Name = "MainSheet";
-
-            // Optional: put a description cell
-            mainSheet.Cells["A1"].PutValue("Named range pointing to external workbook");
-
-            // ------------------------------------------------------------
-            // Step 3: Define the external reference string
-            // ------------------------------------------------------------
-            // The reference must follow Excel's external reference syntax:
-            // ='[FileName]SheetName'!$StartCell:$EndCell
-            string externalFileName = Path.GetFileName(externalWorkbookPath); // only the file name, not full path
-            string externalReference = $"='[{externalFileName}]Sheet1'!$A$1:$B$10";
-
-            // ------------------------------------------------------------
-            // Step 4: Add a workbook‑scoped named range that points to the external workbook
-            // ------------------------------------------------------------
-            // Add the name first, then set its RefersTo property
-            int nameIdx = mainWb.Worksheets.Names.Add("ExternalDataRange");
-            Name addedName = mainWb.Worksheets.Names[nameIdx];
-            addedName.RefersTo = externalReference;
-            Console.WriteLine($"Workbook‑scoped named range '{addedName.Text}' added, refers to: {addedName.RefersTo}");
-
-            // ------------------------------------------------------------
-            // Step 5: Save the main workbook
-            // ------------------------------------------------------------
-            string mainDir = Path.GetDirectoryName(mainWorkbookPath) ?? Environment.CurrentDirectory;
-            Directory.CreateDirectory(mainDir);
-            mainWb.Save(mainWorkbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Main workbook saved at: {mainWorkbookPath}");
+            // -----------------------------------------------------------------
+            // Step 4: Save the main workbook.
+            // -----------------------------------------------------------------
+            string outputFile = "MainWorkbookWithExternalRange.xlsx";
+            mainWorkbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Main workbook saved to '{outputFile}'.");
         }
         catch (Exception ex)
         {
+            // Report any unexpected errors.
             Console.WriteLine("An error occurred:");
             Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
+    }
+
+    /// <param name="fullPath">Full file path of the external workbook.</param>
+    private static void EnsureExternalWorkbookExists(string fullPath)
+    {
+        try
+        {
+            if (File.Exists(fullPath))
+            {
+                Console.WriteLine($"External workbook already exists at '{fullPath}'.");
+                return;
+            }
+
+            // Create a new workbook with a single worksheet named "Sheet1".
+            Workbook externalWb = new Workbook();
+            Worksheet sheet = externalWb.Worksheets[0];
+            sheet.Name = "Sheet1";
+
+            // Populate some sample data in the range A1:B5.
+            for (int row = 0; row < 5; row++)
+            {
+                sheet.Cells[row, 0].PutValue($"Item{row + 1}");
+                sheet.Cells[row, 1].PutValue((row + 1) * 10);
+            }
+
+            // Save the external workbook.
+            externalWb.Save(fullPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Created external workbook at '{fullPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to ensure external workbook exists: {ex.Message}");
+            throw;
         }
     }
 }

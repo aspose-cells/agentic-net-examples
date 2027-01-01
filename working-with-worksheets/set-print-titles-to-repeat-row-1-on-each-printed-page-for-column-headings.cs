@@ -1,55 +1,53 @@
-// Title: Set the first worksheet row as a repeating print title on every printed page with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# repeat header row on each printed page | how to set print title rows in Excel using Aspose.Cells .NET | C# PageSetup.PrintTitleRows example for Excel workbook | Aspose.Cells set print titles for worksheet pages | repeat first row as print title when saving XLSX with Aspose.Cells
-// Tags: Aspose.Cells PageSetup PrintTitleRows | C# repeat header row Excel print | Excel worksheet print titles Aspose.Cells | set print title rows .NET | XLSX print title rows Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds a header row with sample data, configures the first row as a print title that repeats on every printed page using the PageSetup.PrintTitleRows property, and saves the workbook as an XLSX file.
-class Program
+namespace PrintTitlesExample
 {
-    static void Main(string[] args)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Populate some sample data with a header row
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Category");
-            sheet.Cells["C1"].PutValue("Price");
-            sheet.Cells["D1"].PutValue("Quantity");
-
-            for (int i = 2; i <= 50; i++)
+            try
             {
-                sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
-                sheet.Cells[$"B{i}"].PutValue("General");
-                sheet.Cells[$"C{i}"].PutValue(10 + i);
-                sheet.Cells[$"D{i}"].PutValue(i * 2);
+                // Create a new workbook (you can also load an existing file by using new Workbook("input.xlsx"))
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Data";
+
+                // Populate some sample data with a header row (row 1)
+                worksheet.Cells["A1"].PutValue("Product");
+                worksheet.Cells["B1"].PutValue("Category");
+                worksheet.Cells["C1"].PutValue("Price");
+
+                for (int i = 2; i <= 30; i++)
+                {
+                    worksheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
+                    worksheet.Cells[$"B{i}"].PutValue("General");
+                    worksheet.Cells[$"C{i}"].PutValue(10 + i);
+                }
+
+                // Set the print title to repeat the first row on every printed page
+                // The format is "startRow:endRow". To repeat only row 1, use "1:1".
+                worksheet.PageSetup.PrintTitleRows = "1:1";
+
+                // (Optional) If you also want to repeat a column, you could set:
+                // worksheet.PageSetup.PrintTitleColumns = "A:A";
+
+                // Save the workbook to a file
+                string outputPath = "PrintTitlesDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Row 1 will repeat as a print title on each printed page.");
             }
-
-            // Set the first row as print title (repeat on each printed page)
-            // The format is "startRow:endRow"
-            sheet.PageSetup.PrintTitleRows = "1:1";
-
-            // Optional: you can also set print title columns if needed
-            // sheet.PageSetup.PrintTitleColumns = "A:A";
-
-            // Save the workbook
-            string outputPath = "PrintTitleRowsDemo.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

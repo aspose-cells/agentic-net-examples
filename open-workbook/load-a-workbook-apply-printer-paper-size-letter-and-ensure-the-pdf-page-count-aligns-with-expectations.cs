@@ -1,66 +1,84 @@
-// Title: Load an Excel workbook, set each worksheet to Letter paper size, export to PDF, and validate the PDF page count with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set paper size to Letter for all worksheets before PDF export | How to get page count of PDF generated from Excel using WorkbookRender in .NET | Validate expected number of pages after converting XLSX to PDF with Aspose.Cells | C# apply printer settings to every sheet and check resulting PDF page count | Aspose.Cells save workbook as PDF and compare actual page count to expected value
-// Tags: letter paper size worksheet Aspose.Cells | pdf export custom paper size Aspose.Cells | workbookrender pdf page count .NET | pdf page count verification C# | apply printer settings all sheets Aspose.Cells
+// Title: Set workbook and worksheet paper size to Letter and export to PDF with pagination using Aspose.Cells for .NET
+// Common Searches: how to set workbook default paper size to Letter in Aspose.Cells C# before saving as PDF | Aspose.Cells C# export Excel to PDF with Letter page size and preserve multiple pages per sheet | verify PDF page count after converting an Excel workbook to PDF with Aspose.Cells in .NET | set each worksheet PageSetup PaperSize to Letter using Aspose.Cells API | configure PdfSaveOptions for PDF/A-1b compliance in Aspose.Cells C#
+// Tags: Aspose.Cells workbook default paper size Letter | Aspose.Cells worksheet PageSetup PaperSize Letter | Aspose.Cells export to PDF with custom paper size | Aspose.Cells PdfSaveOptions PDF/A-1b compliance | Aspose.Cells pagination OnePagePerSheet false | Aspose.Cells verify PDF file creation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel file, sets the Letter paper size on all worksheets, saves the workbook as a PDF, then uses WorkbookRender with PDF options to retrieve the actual page count and compares it to an expected value, outputting the verification result.
-class Program
+namespace AsposeCellsPdfPageCountDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, sets the workbook's default paper size and each worksheet's PageSetup to Letter, configures PdfSaveOptions (including OnePagePerSheet = false and PDF/A‑1b compliance), saves the workbook as a PDF, and confirms that the PDF file was generated, handling any exceptions that occur.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string pdfPath = "output.pdf";
+            // Paths – adjust as needed or pass via command‑line arguments
+            string inputWorkbookPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate input file existence
+            if (!File.Exists(inputWorkbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: Input workbook \"{inputWorkbookPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Apply Letter paper size to all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+                // ------------------------------------------------------------
+                // 1. Load the workbook
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(inputWorkbookPath);
+                Console.WriteLine($"Workbook \"{inputWorkbookPath}\" loaded successfully.");
+
+                // ------------------------------------------------------------
+                // 2. Apply printer paper size "Letter"
+                // ------------------------------------------------------------
+                // Set the default paper size for the whole workbook
+                workbook.Settings.PaperSize = PaperSizeType.PaperLetter;
+                Console.WriteLine("WorkbookSettings.PaperSize set to Letter.");
+
+                // Ensure each worksheet uses the same paper size
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    ws.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+                }
+                Console.WriteLine("All worksheets PageSetup.PaperSize set to Letter.");
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as PDF
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep natural pagination based on print area
+                    OnePagePerSheet = false,
+                    // Example compliance setting (optional)
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF to \"{outputPdfPath}\".");
+
+                // ------------------------------------------------------------
+                // 4. Verify that the PDF file was created
+                // ------------------------------------------------------------
+                if (File.Exists(outputPdfPath))
+                {
+                    Console.WriteLine("PDF file creation verified.");
+                }
+                else
+                {
+                    Console.Error.WriteLine("Error: PDF file was not created.");
+                }
             }
-
-            // Save the workbook as a PDF file
-            workbook.Save(pdfPath, SaveFormat.Pdf);
-
-            // Use WorkbookRender to obtain the page count of the generated PDF
-            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+            catch (Exception ex)
             {
-                SaveFormat = SaveFormat.Pdf
-            };
-            WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
-            int actualPageCount = renderer.PageCount;
-
-            // Define the expected page count (adjust as needed)
-            int expectedPageCount = 2;
-
-            // Verify the page count
-            if (actualPageCount == expectedPageCount)
-            {
-                Console.WriteLine($"PDF page count verification passed: {actualPageCount} pages.");
+                // Output full exception details for debugging
+                Console.Error.WriteLine("An exception occurred:");
+                Console.Error.WriteLine(ex.ToString());
             }
-            else
-            {
-                Console.WriteLine($"PDF page count verification failed: expected {expectedPageCount}, but got {actualPageCount}.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

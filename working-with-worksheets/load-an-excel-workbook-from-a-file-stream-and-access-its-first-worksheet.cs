@@ -1,33 +1,52 @@
-// Title: Load an Excel workbook from a FileStream and retrieve the first worksheet using Aspose.Cells for .NET
-// Common Searches: c# load excel workbook from filestream using aspose.cells | how to get the first worksheet after opening a workbook from a stream in .net | read worksheet name from a workbook loaded via file stream with Aspose.Cells | asp.net console app open xlsx file with FileStream and access worksheet collection | example code for loading .xlsx from a stream and selecting worksheet index 0 Aspose.Cells
-// Tags: aspose.cells workbook initialization from stream | aspose.cells first worksheet retrieval | aspose.cells worksheet name extraction | aspose.cells open xlsx stream .net | aspose.cells worksheet collection index access
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example opens an Excel file (sample.xlsx) using a FileStream, loads it into an Aspose.Cells Workbook, accesses the first worksheet (index 0), and prints the worksheet's name to the console.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Path to the Excel file to be loaded.
+        const string filePath = "input.xlsx";
+
+        // Verify that the file exists before attempting to open it.
+        if (!File.Exists(filePath))
         {
-            // Path to the Excel file
-            string filePath = "sample.xlsx";
+            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            return;
+        }
 
-            // Open a file stream for reading the workbook
-            using (FileStream fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+        try
+        {
+            // Open a read‑only file stream.
+            using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
             {
-                // Load the workbook from the stream
-                Workbook workbook = new Workbook(fileStream);
+                // Load the workbook from the stream.
+                using (Workbook workbook = new Workbook(stream))
+                {
+                    // Access the first worksheet (index 0).
+                    Worksheet firstWorksheet = workbook.Worksheets[0];
 
-                // Access the first worksheet (index 0)
-                Worksheet firstWorksheet = workbook.Worksheets[0];
+                    // Output basic information to confirm successful access.
+                    Console.WriteLine($"First worksheet name: {firstWorksheet.Name}");
 
-                // Example: output the name of the first worksheet
-                Console.WriteLine("First worksheet name: " + firstWorksheet.Name);
+                    // Demonstrate reading a cell value (A1) if it exists.
+                    Cell cellA1 = firstWorksheet.Cells["A1"];
+                    if (cellA1.Value != null)
+                    {
+                        Console.WriteLine($"Cell A1 value: {cellA1.Value}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Cell A1 is empty.");
+                    }
+                }
             }
+        }
+        catch (Exception ex)
+        {
+            // Report any errors that occur during loading or processing.
+            Console.WriteLine($"Exception: {ex.Message}");
         }
     }
 }

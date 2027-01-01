@@ -1,60 +1,84 @@
 // Title: How to recalculate Excel formulas after inserting smart markers with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# recalculate workbook formulas after WorkbookDesigner.Process | Update Excel calculations after smart marker processing using Aspose.Cells | C# example to call CalculateFormula after smart markers insertion | How to force formula evaluation after using WorkbookDesigner with a DataSet | Ensure formulas are refreshed in generated Excel file with Aspose.Cells
-// Tags: Aspose.Cells WorkbookDesigner calculate formulas | C# recalculate Excel after smart marker processing | post‑processing formula evaluation Aspose.Cells | Excel workbook formula refresh with WorkbookDesigner | smart markers workbook.CalculateFormula usage
+// Common Searches: Aspose.Cells C# recalculate formulas after WorkbookDesigner processes smart markers | C# example to update LEN formula values after smart marker expansion using Aspose.Cells | How to force formula evaluation in an Excel file after smart marker replacement with Aspose.Cells | Calculate Excel formulas automatically after smart marker data binding in .NET | Ensure up‑to‑date calculations when using smart markers in Aspose.Cells workbook
+// Tags: smart marker formula recalculation Aspose.Cells | WorkbookDesigner calculate formulas C# | Aspose.Cells recalc after smart marker processing | Excel LEN formula update after smart marker expansion | set workbook options for formula evaluation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.Data;
-using System.IO;
+using Aspose.Cells;
 
-// Loads a template workbook, sets a DataSet as the data source for smart markers, processes them with WorkbookDesigner, calls workbook.CalculateFormula to update all formulas, and saves the resulting Excel file.
-class Program
+namespace SmartMarkerRecalcDemo
 {
-    static void Main()
+    // This example creates a workbook, places a smart marker '&=Name' in cell A2, adds a LEN formula in B2, binds a DataTable as the data source, processes the smart markers with WorkbookDesigner, calls CalculateFormula to refresh all formulas, and saves the updated Excel file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string templatePath = "Template.xlsx";
+            // Path to the output workbook
+            const string outputPath = "SmartMarkerResult.xlsx";
 
-            // Verify template file exists
-            if (!File.Exists(templatePath))
+            try
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add a worksheet with smart markers
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+
+                // Place a smart marker in cell A2. The marker will be replaced by data from the "Name" column.
+                sheet.Cells["A2"].PutValue("&=Name");
+
+                // Put a header for clarity
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Name Length");
+
+                // Add a formula that calculates the length of the name placed by the smart marker.
+                // This formula will reference the cell where the smart marker is expanded.
+                sheet.Cells["B2"].Formula = "=LEN(A2)";
+
+                // ------------------------------------------------------------
+                // 2. Prepare the data source (DataTable) for the smart marker
+                // ------------------------------------------------------------
+                DataTable dt = new DataTable("Employees");
+                dt.Columns.Add("Name", typeof(string));
+                dt.Rows.Add("Alice");
+                dt.Rows.Add("Bob");
+                dt.Rows.Add("Charlie");
+
+                // ------------------------------------------------------------
+                // 3. Configure WorkbookDesigner and bind the data source
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(dt);
+
+                // ------------------------------------------------------------
+                // 4. Process the smart markers
+                // ------------------------------------------------------------
+                designer.Process();
+
+                // ------------------------------------------------------------
+                // 5. Ensure formulas are calculated after processing
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 6. Save the resulting workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Sample output values:");
+                for (int row = 1; row <= dt.Rows.Count; row++)
+                {
+                    string name = sheet.Cells[$"A{row + 1}"].StringValue;
+                    string length = sheet.Cells[$"B{row + 1}"].StringValue;
+                    Console.WriteLine($"Row {row}: Name = {name}, Length = {length}");
+                }
             }
-
-            // Load the workbook that contains smart markers
-            Workbook workbook = new Workbook(templatePath);
-
-            // Prepare data source for smart markers using a DataSet
-            DataSet dataSet = new DataSet();
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Salary", typeof(double));
-
-            // Add sample rows
-            employeeTable.Rows.Add("John", 5000);
-            employeeTable.Rows.Add("Jane", 6000);
-
-            dataSet.Tables.Add(employeeTable);
-
-            // Process smart markers using WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSet);
-            designer.Process();
-
-            // Ensure formulas are calculated after processing
-            workbook.CalculateFormula();
-
-            // Save the updated workbook
-            const string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

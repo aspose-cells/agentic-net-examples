@@ -1,32 +1,45 @@
-// Title: How to hide both horizontal and vertical scrollbars in an Aspose.Cells workbook before exporting to XLSX (C#)
-// Common Searches: Aspose.Cells C# hide horizontal scrollbar in worksheet | disable vertical scroll bar in Aspose.Cells before saving Excel file | C# code to turn off both scrollbars in an Aspose.Cells workbook | export Excel file without scrollbars using Aspose.Cells library | set ShowHorizontalScrollBar false and ShowVerticalScrollBar false Aspose.Cells C#
-// Tags: hide workbook scrollbars Aspose.Cells C# | disable horizontal scrollbar Aspose.Cells worksheet | disable vertical scrollbar Aspose.Cells worksheet | export workbook without scrollbars Aspose.Cells | Aspose.Cells worksheet view settings C#
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example demonstrates how to configure an Aspose.Cells Workbook to hide the horizontal and vertical scrollbars via worksheet view properties, then save the workbook as HiddenScrollbars.xlsx in XLSX format, with proper exception handling.
-class Program
+namespace HideScrollBarsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            string outputPath = "HiddenScrollBars.xlsx";
 
-            // Get the first worksheet (optional, shown for completeness)
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook (default format is XLSX)
+                using (Workbook workbook = new Workbook())
+                {
+                    // Access the workbook settings
+                    WorkbookSettings settings = workbook.Settings;
 
-            // Save the workbook to an XLSX file
-            string outputPath = "HiddenScrollbars.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any errors that occur during processing
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Hide both horizontal and vertical scroll bars
+                    settings.IsHScrollBarVisible = false;
+                    settings.IsVScrollBarVisible = false;
+
+                    // Optional: add some sample data to demonstrate the workbook is functional
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Demo";
+                    sheet.Cells["A1"].PutValue("Scroll bars are hidden");
+                    sheet.Cells["A2"].PutValue(DateTime.Now.ToString());
+
+                    // Save the workbook to the specified file
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                }
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Both horizontal and vertical scroll bars are hidden in the saved file.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating or saving the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

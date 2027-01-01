@@ -1,81 +1,172 @@
-// Title: Batch replace external workbook link paths in multiple Excel .xlsx files with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch update external link paths for a folder of .xlsx files | How to change ExternalFileName for all external links in multiple workbooks using Aspose.Cells | Programmatically replace old external workbook references with new locations in Excel files using Aspose.Cells .NET | Iterate through Worksheets.ExternalLinks collection to modify link paths in bulk with C# | Update external data source paths in a batch of Excel workbooks using Aspose.Cells API
-// Tags: batch external link path update Aspose.Cells | modify Worksheets.ExternalLinks C# | replace ExternalFileName in .xlsx files | process multiple Excel workbooks Aspose.Cells | update linked workbook references programmatically
+// Title: C# batch program to update external link paths in Excel workbooks using Aspose.Cells and recalculate formulas
+// Common Searches: How to replace external workbook references in many Excel files with Aspose.Cells C# | C# code for changing DataSource paths of ExternalLinkCollection items in a folder of .xlsx files | Batch update Excel external links using a CSV mapping file with Aspose.Cells .NET | Recalculate formulas after modifying external link locations in Aspose.Cells workbooks | Process all workbooks in a directory to modify external link DataSource values programmatically
+// Tags: Aspose.Cells external link path replacement | C# batch update Excel external references | ExternalLinkCollection DataSource modification | CSV driven external link mapping Aspose.Cells | Recalculate formulas after external link change | Process multiple workbooks folder Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program scans a specified input folder for .xlsx workbooks, loads each with Aspose.Cells, iterates the Worksheets.ExternalLinks collection, replaces any ExternalFileName that starts with an old base path with a new base path, and saves the modified workbook to an output directory.
-class BatchExternalLinkUpdater
+namespace ExternalLinkBatchUpdater
 {
-    static void Main()
+    // The sample iterates through every Excel file in a given input folder, optionally reads a CSV that maps old external link paths to new ones, and updates each workbook's ExternalLinkCollection DataSource values using Aspose.Cells. After any changes, it recalculates all formulas and saves the workbook to an output folder, copying unchanged files unchanged. This enables bulk relocation of external data sources across .xlsx, .xls, and .xlsm files.
+    class Program
     {
-        // Folder containing the source workbooks
-        string inputFolder = @"C:\InputWorkbooks";
-        // Folder where the updated workbooks will be saved
-        string outputFolder = @"C:\UpdatedWorkbooks";
-
-        // Define old and new base paths for external links
-        // Example: replace "C:\OldData\" with "D:\NewData\"
-        string oldBasePath = @"C:\OldData\";
-        string newBasePath = @"D:\NewData\";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Get all Excel files in the input folder
-            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            foreach (string filePath in workbookFiles)
+            if (args.Length < 2)
             {
-                // Verify the source file exists before loading
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"Source file not found: {filePath}");
-                    continue;
-                }
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: ExternalLinkBatchUpdater.exe <inputFolder> <outputFolder> [mappingCsv]");
+                return;
+            }
 
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+            string mappingCsv = args.Length >= 3 ? args[2] : null;
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Iterate through all external links in the workbook
-                    foreach (var linkObj in workbook.Worksheets.ExternalLinks)
-                    {
-                        // Use dynamic to access the ExternalFileName property (avoids compile‑time binding issues)
-                        dynamic link = linkObj;
-
-                        // Get the current source file path of the external link
-                        string currentPath = link.ExternalFileName as string;
-
-                        // If the path starts with the old base path, replace it with the new base path
-                        if (!string.IsNullOrEmpty(currentPath) &&
-                            currentPath.StartsWith(oldBasePath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            string updatedPath = newBasePath + currentPath.Substring(oldBasePath.Length);
-                            link.ExternalFileName = updatedPath;
-                        }
-                    }
-
-                    // Save the updated workbook to the output folder, preserving the original file name
-                    string outputFilePath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                    workbook.Save(outputFilePath);
+                    Directory.CreateDirectory(outputFolder);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Failed to create output folder '{outputFolder}': {ex.Message}");
+                    return;
+                }
+            }
+
+            // Load mapping if provided
+            var pathMapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(mappingCsv) && File.Exists(mappingCsv))
+            {
+                try
+                {
+                    foreach (var line in File.ReadAllLines(mappingCsv))
+                    {
+                        if (string.IsNullOrWhiteSpace(line)) continue;
+                        var parts = line.Split(new[] { ',' }, 2);
+                        if (parts.Length == 2)
+                        {
+                            string oldPath = parts[0].Trim();
+                            string newPath = parts[1].Trim();
+                            if (!string.IsNullOrEmpty(oldPath) && !string.IsNullOrEmpty(newPath))
+                            {
+                                pathMapping[oldPath] = newPath;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error reading mapping CSV '{mappingCsv}': {ex.Message}");
+                    return;
+                }
+            }
+
+            // Fallback base path replacement (customize as needed)
+            const string oldBasePath = @"C:\OldExternalFiles";
+            const string newBasePath = @"D:\NewExternalFiles";
+
+            // Process each workbook file in the input folder
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (var filePath in workbookFiles)
+            {
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm")
+                {
+                    // Skip non‑Excel files
+                    continue;
+                }
+
+                Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
+                try
+                {
+                    // Load the workbook
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        bool anyLinkUpdated = false;
+
+                        // Access external links collection
+                        ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+                        for (int i = 0; i < externalLinks.Count; i++)
+                        {
+                            ExternalLink link = externalLinks[i];
+                            string originalSource = link.DataSource; // e.g., "C:\OldExternalFiles\Source.xlsx"
+
+                            string updatedSource = GetUpdatedSource(originalSource, pathMapping, oldBasePath, newBasePath);
+                            if (!string.Equals(originalSource, updatedSource, StringComparison.OrdinalIgnoreCase))
+                            {
+                                Console.WriteLine($"  Updating link #{i + 1}:");
+                                Console.WriteLine($"    Old: {originalSource}");
+                                Console.WriteLine($"    New: {updatedSource}");
+
+                                link.DataSource = updatedSource;
+                                anyLinkUpdated = true;
+                            }
+                        }
+
+                        if (anyLinkUpdated)
+                        {
+                            // Re‑calculate formulas so that values reflect the new external data
+                            workbook.CalculateFormula();
+
+                            // Save to output folder preserving original file name
+                            string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                            workbook.Save(outputPath);
+                            Console.WriteLine($"  Saved updated workbook to: {outputPath}");
+                        }
+                        else
+                        {
+                            Console.WriteLine("  No external links required updating. Workbook copied unchanged.");
+                            // Still copy the original file to the output folder for completeness
+                            string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                            File.Copy(filePath, outputPath, overwrite: true);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing '{filePath}': {ex.Message}");
                 }
             }
 
             Console.WriteLine("Batch processing completed.");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Determines the new external data source path.
+        /// </summary>
+        /// <param name="original">Original DataSource string.</param>
+        /// <param name="mapping">Explicit mapping dictionary (oldPath → newPath).</param>
+        /// <param name="oldBase">Fallback old base folder to replace.</param>
+        /// <param name="newBase">Fallback new base folder.</param>
+        /// <returns>Updated path if a change is required; otherwise the original value.</returns>
+        private static string GetUpdatedSource(string original, Dictionary<string, string> mapping, string oldBase, string newBase)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            if (string.IsNullOrEmpty(original))
+                return original;
+
+            // Direct mapping takes precedence
+            if (mapping.TryGetValue(original, out string mapped))
+                return mapped;
+
+            // If the original contains the old base folder, replace it
+            if (!string.IsNullOrEmpty(oldBase) && original.IndexOf(oldBase, StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return original.Replace(oldBase, newBase, StringComparison.OrdinalIgnoreCase);
+            }
+
+            // No change required
+            return original;
         }
     }
 }

@@ -1,43 +1,84 @@
-// Title: Load an Excel workbook from a FileStream and save it as a TIFF image with Aspose.Cells for .NET
-// Common Searches: how to load an Excel workbook from a FileStream and export to TIFF using Aspose.Cells in C# | Aspose.Cells C# save workbook as TIFF image directly from a stream | convert XLSX to TIFF without intermediate file using Aspose.Cells | C# Aspose.Cells TIFF export options and compression settings | read Excel file from memory stream and generate TIFF with Aspose.Cells
-// Tags: load workbook from filestream Aspose.Cells | save workbook as tiff Aspose.Cells | excel to tiff conversion C# | aspnet cells image export tiff | tiff export compression options Aspose.Cells | stream based workbook loading Aspose.Cells
+// Title: Convert an Excel workbook to a LZW‑compressed TIFF from a FileStream using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert Excel file to TIFF with LZW compression from a stream | How to render a workbook to a high‑resolution LZW TIFF using Aspose.Cells | Load Excel workbook from FileStream and export as TIFF with custom DPI in .NET | Aspose.Cells WorkbookRender ToImage LZW TIFF example | Saving Excel as 300 DPI LZW compressed TIFF using Aspose.Cells C#
+// Tags: Aspose.Cells WorkbookRender to TIFF | LZW compression with ImageOrPrintOptions | FileStream workbook loading Aspose.Cells | high resolution TIFF export Aspose.Cells | C# Excel to TIFF conversion Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example verifies the input XLSX file, loads it into an Aspose.Cells Workbook via a FileStream, and saves the workbook as a TIFF image using the SaveFormat.Tiff option, which applies the default compression.
-class Program
+namespace AsposeCellsTiffLzwDemo
 {
-    static void Main()
+    // The sample program reads an Excel file via a read‑only FileStream, loads it into an Aspose.Cells Workbook, configures ImageOrPrintOptions for TIFF output with LZW compression and 300 DPI resolution, and uses WorkbookRender to generate a single TIFF image. It handles command‑line arguments, ensures output directories exist, disposes resources properly, and reports success or any conversion errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.tiff";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate command‑line arguments.
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: AsposeCellsTiffLzwDemo <input_excel_file> <output_tiff_file>");
                 return;
             }
 
-            // Load the workbook from the file
-            Workbook workbook;
-            using (FileStream inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputStream);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook as a TIFF image (default compression)
-            workbook.Save(outputPath, SaveFormat.Tiff);
-            Console.WriteLine($"Workbook successfully saved as TIFF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            try
+            {
+                // Open the Excel file as a read‑only stream.
+                using (FileStream inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+                {
+                    // Load the workbook from the stream.
+                    using (Workbook workbook = new Workbook(inputStream))
+                    {
+                        // Configure image rendering options for TIFF with LZW compression.
+                        ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                        {
+                            ImageType = ImageType.Tiff,                         // Output format
+                            TiffCompression = TiffCompression.CompressionLZW, // LZW compression
+                            HorizontalResolution = 300,                        // Optional: higher DPI
+                            VerticalResolution = 300
+                        };
+
+                        // Render the entire workbook to a single TIFF file.
+                        WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+                        try
+                        {
+                            renderer.ToImage(outputPath);
+                        }
+                        finally
+                        {
+                            // Explicitly release resources used by the renderer.
+                            renderer.Dispose();
+                        }
+
+                        Console.WriteLine($"Successfully converted \"{inputPath}\" to TIFF with LZW compression.");
+                        Console.WriteLine($"Output file: {outputPath}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

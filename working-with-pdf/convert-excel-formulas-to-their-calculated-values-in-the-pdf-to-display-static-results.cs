@@ -1,31 +1,102 @@
-// Title: Export Excel workbook to PDF with evaluated formulas as static values using Aspose.Cells for .NET
-// Common Searches: how to export an Excel file to PDF with calculated results using Aspose.Cells C# | Aspose.Cells C# render formulas as values when saving to PDF | force formula evaluation before PDF conversion in .NET with Aspose.Cells | save Excel worksheet as PDF showing static values not formulas Aspose | configure PdfSaveOptions to calculate formulas during PDF export in C#
-// Tags: calculate formulas before PDF export Aspose.Cells | static values in PDF using Aspose.Cells | PdfSaveOptions CalculateFormula property C# | one page per worksheet PDF Aspose.Cells | export Excel to PDF with evaluated formulas
-
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.LowCode;
 
-// The example loads an Excel workbook, forces all formulas to be calculated, sets PdfSaveOptions to evaluate formulas and optionally place each worksheet on a separate PDF page, then saves the workbook as a PDF containing static calculated results.
-class Program
+namespace AsposeCellsFormulaToPdf
 {
-    static void Main()
+    class Program
     {
-        // Load the Excel file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Force calculation of all formulas so that cells contain static values
-        workbook.CalculateFormula();
-
-        // Configure PDF save options to render calculated values
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        static void Main(string[] args)
         {
-            // Ensure formulas are evaluated before rendering
-            CalculateFormula = true,
-            // Optional: one PDF page per worksheet
-            OnePagePerSheet = true
-        };
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-        // Save the workbook as a PDF with static results
-        workbook.Save("output.pdf", pdfOptions);
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names (ensure they exist in the working directory)
+                inputPath = "input.xlsx";
+                outputPath = "output.pdf";
+                Console.WriteLine("Usage: AsposeCellsFormulaToPdf.exe <input.xlsx> <output.pdf>");
+                Console.WriteLine($"No arguments supplied, falling back to default files: {inputPath} -> {outputPath}");
+            }
+
+            // Validate input file
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Optional: Apply license if a license file is present
+                ApplyLicenseIfExists();
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure formulas are calculated
+                // Set calculation mode to Manual to avoid automatic recalculation during load
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+                // Force full calculation of all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Prepare PDF save options (static values will be written)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example options – adjust as needed
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b,
+                    // Ensure that the PDF contains the calculated values, not the formulas
+                    // (this is the default behavior when formulas are already calculated)
+                };
+
+                // Save the workbook as PDF using the options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted \"{Path.GetFileName(inputPath)}\" to PDF with static formula results.");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Loads an Aspose.Cells license from "Aspose.Cells.lic" if the file exists in the executable directory.
+        /// </summary>
+        private static void ApplyLicenseIfExists()
+        {
+            string licensePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Cells.lic");
+            if (File.Exists(licensePath))
+            {
+                try
+                {
+                    License license = new License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license applied successfully.");
+                }
+                catch (Exception licEx)
+                {
+                    Console.Error.WriteLine("Failed to apply Aspose.Cells license:");
+                    Console.Error.WriteLine(licEx.Message);
+                }
+            }
+            else
+            {
+                Console.WriteLine("License file not found. Running in evaluation mode (watermarks may appear).");
+            }
+        }
     }
 }

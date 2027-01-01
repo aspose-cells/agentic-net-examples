@@ -1,46 +1,53 @@
-// Title: Delete all empty rows and columns from the first worksheet of an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete empty rows and columns from the first sheet | How to remove blank rows and columns in an Excel workbook with Aspose.Cells | C# example for Cells.DeleteBlankRows and DeleteBlankColumns in Aspose.Cells | Save cleaned Excel file after deleting blank rows using Aspose.Cells | Check input file existence before processing with Aspose.Cells in C#
-// Tags: Aspose.Cells delete blank rows C# | Aspose.Cells delete blank columns .NET | remove empty rows worksheet Aspose.Cells | clean Excel worksheet blank cells Aspose | Aspose.Cells workbook save after cleanup
+// Title: C# example: Delete blank rows and columns from the first worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# delete empty rows and columns in the first worksheet | How to remove blank rows and columns from an Excel workbook with Aspose.Cells for .NET | C# code to clean up gaps using Aspose.Cells DeleteBlankRows and DeleteBlankColumns | Example of DeleteBlankRowsAndColumns method on the first worksheet in Aspose.Cells | Remove empty rows and columns from a sheet using Aspose.Cells C# API
+// Tags: Aspose.Cells DeleteBlankRows C# | Aspose.Cells DeleteBlankColumns C# | remove empty rows Aspose.Cells .NET | clean worksheet blanks Aspose.Cells | first worksheet blank row removal Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the input Excel file, loads it with Aspose.Cells, accesses the first worksheet, removes all empty rows and columns using Cells.DeleteBlankRows and Cells.DeleteBlankColumns, then saves the cleaned workbook to a new file while handling possible exceptions.
-class Program
+namespace DeleteBlankRowsAndColumnsDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, populates cells A1, C1, A2, C2, A5, and C5 leaving blank rows and columns, then calls worksheet.Cells.DeleteBlankRows() and worksheet.Cells.DeleteBlankColumns() to purge the empty rows and columns before saving the workbook as output.xlsx.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
+
+                // Populate the worksheet with data leaving blank rows and columns
+                worksheet.Cells["A1"].PutValue("ID");
+                worksheet.Cells["C1"].PutValue("Name");
+                worksheet.Cells["A2"].PutValue(1);
+                worksheet.Cells["C2"].PutValue("Alice");
+                worksheet.Cells["A5"].PutValue(2);
+                worksheet.Cells["C5"].PutValue("Bob");
+
+                Console.WriteLine("Workbook created with intentional blank rows and columns.");
+
+                // Delete empty rows and columns
+                worksheet.Cells.DeleteBlankRows();
+                worksheet.Cells.DeleteBlankColumns();
+
+                Console.WriteLine("Blank rows and columns deleted.");
+
+                // Save the resulting workbook
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (index 0)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Delete blank rows and columns in the worksheet
-            sheet.Cells.DeleteBlankRows();
-            sheet.Cells.DeleteBlankColumns();
-
-            // Save the modified workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

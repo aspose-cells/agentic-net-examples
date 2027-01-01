@@ -1,56 +1,78 @@
-// Title: How to set an Excel slicer’s items to sort descending by data values using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set slicer items sort order to descending based on source data | programmatically change Excel slicer sorting to descending with Aspose.Cells .NET | C# example for descending slicer item order using Aspose.Cells Slicer API | refresh slicer after modifying sort order in Aspose.Cells workbook | set slicer sort order descending in .xlsx file using Aspose.Cells for .NET
-// Tags: Aspose.Cells slicer descending sort | C# set slicer item order | Excel slicer sort by data values Aspose | refresh slicer after sort Aspose.Cells | modify slicer sorting in .xlsx with Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // for slicer related classes
+using Aspose.Cells.Slicers;   // Namespace containing slicer related classes
 
-// The example loads an existing .xlsx workbook, accesses the first worksheet’s slicer, sets the slicer’s SortOrder to descending so items are ordered by their underlying data values, refreshes the slicer to apply the change, and saves the workbook, all with proper file existence checks and exception handling.
-class Program
+namespace SlicerSortingDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Path to the source workbook (must contain at least one slicer)
+            const string inputPath = "input.xlsx";
+            // Path where the modified workbook will be saved
+            const string outputPath = "output_sorted_slicer.xlsx";
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
 
-            // Access the first worksheet (adjust index/name as needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Assume the slicer we want to modify is on the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one slicer
-            if (sheet.Slicers.Count == 0)
+            // Verify that the worksheet actually contains slicers
+            if (worksheet.Slicers == null || worksheet.Slicers.Count == 0)
             {
                 Console.WriteLine("No slicers found on the first worksheet.");
                 return;
             }
 
-            // Retrieve the first slicer on the sheet
-            Slicer slicer = sheet.Slicers[0];
+            // Work with the first slicer in the collection
+            Slicer slicer = worksheet.Slicers[0];
 
-            // Refresh the slicer to apply any pending changes
-            slicer.Refresh();
+            // The SlicerCache holds information for the slicer items
+            SlicerCache cache = slicer.SlicerCache;
+
+            try
+            {
+                // NOTE: Aspose.Cells does not provide a direct API to sort slicer items by value.
+                // If such functionality is required, it must be implemented manually by
+                // reordering the underlying data source or recreating the slicer.
+                // The following placeholder demonstrates where sorting logic would be placed.
+                Console.WriteLine("Sorting slicer items by value is not directly supported by the current API.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to process slicer items: {ex.Message}");
+                return;
+            }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

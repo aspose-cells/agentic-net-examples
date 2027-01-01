@@ -1,53 +1,60 @@
-// Title: Rename an Excel defined name from ReportData to SummaryData and save the workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# rename a defined name in an existing workbook | how to change the text of a named range using Aspose.Cells .NET | update Excel named range programmatically and save file with Aspose.Cells | C# code to modify a workbook's name collection and export to a new file | Aspose.Cells example for renaming ReportData to SummaryData
-// Tags: defined name modification Aspose.Cells | named range text update C# | Excel name collection manipulation Aspose.Cells | workbook save after name edit Aspose.Cells | Aspose.Cells change defined name property
+// Title: How to rename a defined name from ReportData to SummaryData in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# rename defined name ReportData to SummaryData | change Excel named range text property with Aspose.Cells .NET | programmatically update a workbook's Name object using Aspose.Cells | C# code to modify a named range in an existing .xlsx file | Aspose.Cells example for renaming a workbook name reference
+// Tags: rename defined name Aspose.Cells .NET | modify Name.Text property Excel | Aspose.Cells workbook Names collection update | C# change Excel named range programmatically | update named range reference Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsNameUpdate
 {
-    // The sample loads an existing Excel workbook, accesses the defined name "ReportData" from the workbook's name collection, changes its Text property to "SummaryData", and then saves the updated workbook to a new file, with error handling for missing files and exceptions.
+    // The sample loads an Excel workbook with Aspose.Cells, retrieves the Name object named "ReportData" from the workbook's Names collection, changes its Text property to "SummaryData", and saves the updated workbook to a new file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsNameUpdate <input.xlsx> <output.xlsx>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: \"{inputPath}\"");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
                 // Load the workbook from the specified file
                 Workbook workbook = new Workbook(inputPath);
 
-                // Retrieve the named range "ReportData" from the workbook's name collection
-                Name reportName = workbook.Worksheets.Names["ReportData"];
-                if (reportName != null)
+                // Retrieve the Name object named "ReportData" from the workbook's Names collection
+                Name targetName = workbook.Worksheets.Names["ReportData"];
+
+                if (targetName == null)
                 {
-                    // Change the name of the defined range to "SummaryData"
-                    reportName.Text = "SummaryData";
-                }
-                else
-                {
-                    Console.WriteLine("Named range 'ReportData' not found.");
+                    Console.WriteLine("Name object \"ReportData\" was not found in the workbook.");
+                    return;
                 }
 
-                // Save the modified workbook to the desired output path
+                // Change the Text property to the new name "SummaryData"
+                targetName.Text = "SummaryData";
+
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\" with the name updated.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

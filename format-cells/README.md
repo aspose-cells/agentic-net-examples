@@ -4,17 +4,22 @@ description: C# examples for Excel fonts, fills, borders, number and date format
 product: Aspose.Cells for .NET
 category: format-cells
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 172
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **172 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Format Excel Cells in C# with Aspose.Cells for .NET
 
-Format Excel cells, rows, columns, and ranges in C# with Aspose.Cells for .NET. These 143 examples cover fonts, colors, fills, borders, alignment, number/date formats, themes, gradients, style flags, and efficient style reuse without Microsoft Excel.
+Format Excel cells, rows, columns, and ranges in C# with Aspose.Cells for .NET. These 172 examples cover fonts, colors, fills, borders, alignment, number/date formats, themes, gradients, style flags, and efficient style reuse without Microsoft Excel.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 143 |
+| Examples | 172 |
 | Primary APIs | `Style`, `GetStyle`, `SetStyle`, `CreateStyle`, `StyleFlag` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 

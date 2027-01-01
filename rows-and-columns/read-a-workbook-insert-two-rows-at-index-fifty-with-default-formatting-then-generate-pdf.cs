@@ -1,25 +1,46 @@
-// Title: Insert two rows at row 51 in an Excel worksheet and export the workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to add two rows at a specific position in an Excel file with Aspose.Cells | How to insert rows with default formatting in Aspose.Cells before saving as PDF | Aspose.Cells example for inserting rows at index 50 and converting workbook to PDF | Convert modified Excel workbook to PDF after row insertion using Aspose.Cells in .NET | Insert rows at row 51 in Excel and export to PDF with Aspose.Cells C# tutorial
-// Tags: insert rows Aspose.Cells C# | default row formatting Aspose.Cells | save workbook as PDF Aspose.Cells | worksheet row insertion before PDF export | Excel to PDF conversion after modifying rows C#
+// Title: C# – Insert two rows at row index 50 in an Excel worksheet and export the workbook to PDF using Aspose.Cells
+// Common Searches: Aspose.Cells C# insert rows at row 51 then save workbook as PDF | how to add multiple rows at a specific index in an Excel file with Aspose.Cells for .NET | convert modified Excel workbook to PDF after inserting rows using Aspose.Cells | C# example for Worksheet.Cells.InsertRows followed by PDF export with Aspose.Cells | Aspose.Cells insert rows preserving default style and generate PDF
+// Tags: Worksheet.Cells.InsertRows usage | Aspose.Cells default row formatting | Excel to PDF conversion Aspose.Cells | add rows at index Aspose.Cells | save workbook as PDF C# Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file, inserts two rows at zero‑based index 50 (row 51) on the first worksheet using default formatting, and then saves the updated workbook directly as a PDF document.
-class Program
+namespace InsertRowsAndConvertToPdf
 {
-    static void Main()
+    // The sample loads an Excel workbook, inserts two rows at zero‑based index 50 on the first worksheet while retaining the worksheet's default formatting, and then saves the updated workbook as a PDF file, with error handling for any exceptions.
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Define input and output file paths.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Insert two rows at index 50 (zero‑based). This adds rows with default formatting.
-        sheet.Cells.InsertRows(50, 2);
+                // Get the first worksheet (index 0). Change the index if you need a different sheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Save the modified workbook as a PDF document
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+                // Insert two rows at row index 50 (zero‑based). The inserted rows inherit the default style of the worksheet.
+                // If the worksheet has fewer than 51 rows, Aspose.Cells will automatically expand the sheet.
+                worksheet.Cells.InsertRows(50, 2);
+
+                // Save the modified workbook as a PDF file.
+                workbook.Save(outputPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Successfully inserted rows and saved PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

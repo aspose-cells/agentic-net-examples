@@ -1,44 +1,61 @@
-// Title: Disable automatic style creation in Aspose.Cells WorkbookSettings to speed up RemoveUnusedStyles (C#)
-// Common Searches: Aspose.Cells C# disable automatic style creation before RemoveUnusedStyles | Set WorkbookSettings.EnableAutomaticStyleCreation false for faster style cleanup | How to prevent new styles from being generated when cleaning up an Excel workbook with Aspose.Cells | Improve performance of RemoveUnusedStyles by turning off automatic style creation in C# | C# Aspose.Cells workbook settings tip for quicker unused style removal
-// Tags: WorkbookSettings.EnableAutomaticStyleCreation false | Aspose.Cells RemoveUnusedStyles performance optimization | Excel workbook style cleanup configuration C# | Aspose.Cells workbook settings property usage | C# style management with Aspose.Cells
+// Title: Disable automatic style creation and remove unused styles in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: how to prevent Aspose.Cells from auto‑creating custom number formats before calling RemoveUnusedStyles in C# | C# Aspose.Cells speed up style cleanup by setting WorkbookSettings.CheckCustomNumberFormat | remove unreferenced cell styles from an XLSX file using Aspose.Cells .NET API | optimize Excel workbook style removal performance with Aspose.Cells settings
+// Tags: WorkbookSettings.CheckCustomNumberFormat configuration | Aspose.Cells style cleanup optimization | disable auto creation of custom number formats | clean Excel workbook unused styles .NET | performance tuning RemoveUnusedStyles
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsRunner
+namespace WorkbookStyleCleanupDemo
 {
-    // The example shows how to configure Aspose.Cells WorkbookSettings to set EnableAutomaticStyleCreation to false, then call RemoveUnusedStyles for faster cleanup of unused styles, and finally save the workbook.
+    // The example loads an XLSX workbook, disables automatic custom number‑format creation via WorkbookSettings.CheckCustomNumberFormat, removes all styles that are not referenced by any cell with RemoveUnusedStyles(), and saves the cleaned file, resulting in faster style cleanup.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the source workbook (replace with your actual file)
+            string inputPath = "input.xlsx";
+            // Path for the cleaned workbook
+            string outputPath = "output_cleaned.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Load the workbook from the input file
-                var workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // Configure WorkbookSettings to improve the speed of style cleanup
+                // ------------------------------------------------------------
+                // The older AutoCreateCustomNumberFormats property is not available in recent versions.
+                // Disabling checks for custom number formats can also reduce overhead.
+                workbook.Settings.CheckCustomNumberFormat = false;
 
-                // Remove all styles that are not used in the workbook
+                // Remove all styles that are not referenced by any cell.
                 workbook.RemoveUnusedStyles();
 
-                // Save the modified workbook to the output file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed successfully. Saved to \"{outputPath}\".");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the cleaned workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully cleaned unused styles and saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

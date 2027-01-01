@@ -1,105 +1,99 @@
-// Title: Export the underlying data source range of an Aspose.Cells pivot table to a JSON file using C#
-// Common Searches: C# Aspose.Cells export pivot table source range as JSON file | How to retrieve a pivot table data source range and save it to JSON with Aspose.Cells | Aspose.Cells ToJson method for converting an Excel range to JSON in .NET | Export Excel range to JSON while preserving data types using JsonSaveOptions | Save pivot table underlying data to JSON using Aspose.Cells C# example
-// Tags: pivot table data source range export JSON | Aspose.Cells ToJson with JsonSaveOptions | C# export Excel range as JSON | save JSON file from Excel range Aspose.Cells | retrieve pivot table source range Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using Aspose.Cells.Utility; // For JsonSaveOptions
+using Aspose.Cells.Utility;
 
 namespace PivotTableJsonExport
 {
-    // The example creates a workbook, fills it with sample data, adds a pivot table, obtains the original source range, configures JsonSaveOptions to keep the header row and preserve data types, converts the range to a JSON string with ToJson, writes the JSON to a file, and finally saves the workbook containing the pivot table.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate sample data for the pivot table
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Product");
-                sheet.Cells["C1"].PutValue("Quantity");
-                sheet.Cells["D1"].PutValue("Price");
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Quantity");
+                cells["D1"].PutValue("Price");
 
-                sheet.Cells["A2"].PutValue("Fruit");
-                sheet.Cells["B2"].PutValue("Apple");
-                sheet.Cells["C2"].PutValue(120);
-                sheet.Cells["D2"].PutValue(0.5);
+                // Sample data rows
+                cells["A2"].PutValue("Fruit");
+                cells["B2"].PutValue("Apple");
+                cells["C2"].PutValue(120);
+                cells["D2"].PutValue(0.5);
 
-                sheet.Cells["A3"].PutValue("Fruit");
-                sheet.Cells["B3"].PutValue("Banana");
-                sheet.Cells["C3"].PutValue(150);
-                sheet.Cells["D3"].PutValue(0.3);
+                cells["A3"].PutValue("Fruit");
+                cells["B3"].PutValue("Banana");
+                cells["C3"].PutValue(150);
+                cells["D3"].PutValue(0.3);
 
-                sheet.Cells["A4"].PutValue("Vegetable");
-                sheet.Cells["B4"].PutValue("Carrot");
-                sheet.Cells["C4"].PutValue(200);
-                sheet.Cells["D4"].PutValue(0.2);
+                cells["A4"].PutValue("Vegetable");
+                cells["B4"].PutValue("Carrot");
+                cells["C4"].PutValue(200);
+                cells["D4"].PutValue(0.2);
 
-                sheet.Cells["A5"].PutValue("Vegetable");
-                sheet.Cells["B5"].PutValue("Tomato");
-                sheet.Cells["C5"].PutValue(180);
-                sheet.Cells["D5"].PutValue(0.4);
+                cells["A5"].PutValue("Vegetable");
+                cells["B5"].PutValue("Tomato");
+                cells["C5"].PutValue(180);
+                cells["D5"].PutValue(0.4);
 
-                // Define source and destination ranges
+                // -----------------------------------------------------------------
+                // 2. Add a pivot table based on the data range A1:D5
+                // -----------------------------------------------------------------
                 string sourceRange = "A1:D5";
                 string destination = "F3";
 
-                // Add a pivot table (obsolete overload – kept for simplicity)
-#pragma warning disable CS0618 // Suppress obsolete warning
+                // Add the pivot table (classic overload kept for simplicity)
                 int pivotIndex = sheet.PivotTables.Add(sourceRange, destination, "SalesPivot");
-#pragma warning restore CS0618
                 PivotTable pivotTable = sheet.PivotTables[pivotIndex];
 
-                // Configure the pivot table fields
+                // Configure the pivot table (Category as row, Product as column, Sum of Quantity as data)
                 pivotTable.AddFieldToArea(PivotFieldType.Row, 0);      // Category
-                pivotTable.AddFieldToArea(PivotFieldType.Column, 1); // Product
-                pivotTable.AddFieldToArea(PivotFieldType.Data, 2);   // Quantity
-                pivotTable.AddFieldToArea(PivotFieldType.Data, 3);   // Price
+                pivotTable.AddFieldToArea(PivotFieldType.Column, 1);   // Product
+                pivotTable.AddFieldToArea(PivotFieldType.Data, 2);    // Quantity
 
-                // Refresh the pivot table so that it reflects the source data
-#pragma warning disable CS0618 // Suppress obsolete warning for RefreshData
-                pivotTable.RefreshData();
-#pragma warning restore CS0618
+                // Refresh the pivot cache and calculate data
+                pivotTable.PivotCache.Refresh();
                 pivotTable.CalculateData();
 
-                // Obtain the data source range (same as the original source range)
+                // -----------------------------------------------------------------
+                // 3. Export the underlying data source range of the pivot table to JSON
+                // -----------------------------------------------------------------
+                // The data source range is the same as the source range used to create the pivot table
                 Aspose.Cells.Range dataSourceRange = sheet.Cells.CreateRange(sourceRange);
-                if (dataSourceRange == null)
-                {
-                    Console.WriteLine("Unable to obtain the data source range from the pivot table.");
-                    return;
-                }
 
                 // Set up JSON export options
-                JsonSaveOptions jsonOptions = new JsonSaveOptions
+                ExportRangeToJsonOptions jsonOptions = new ExportRangeToJsonOptions
                 {
-                    HasHeaderRow = true,   // First row contains column names
-                    ExportAsString = false // Preserve original data types where possible
+                    HasHeaderRow = true,    // Treat first row as header
+                    ExportAsString = false // Export values with their native types
                 };
 
                 // Export the range to a JSON string
-                string json = dataSourceRange.ToJson(jsonOptions);
+                string jsonResult = JsonUtility.ExportRangeToJson(dataSourceRange, jsonOptions);
 
-                // Output the JSON to console
+                // Output JSON to console
                 Console.WriteLine("Exported JSON:");
-                Console.WriteLine(json);
+                Console.WriteLine(jsonResult);
 
-                // Save the JSON to a file
-                string jsonFilePath = "PivotDataSource.json";
-                File.WriteAllText(jsonFilePath, json);
-                Console.WriteLine($"JSON has been saved to: {Path.GetFullPath(jsonFilePath)}");
+                // Save JSON to a file
+                string jsonFilePath = Path.Combine(Environment.CurrentDirectory, "PivotDataSource.json");
+                File.WriteAllText(jsonFilePath, jsonResult);
+                Console.WriteLine($"JSON saved to: {jsonFilePath}");
 
-                // Optionally, save the workbook to verify the pivot table creation
-                string workbookPath = "PivotTableDemo.xlsx";
+                // Optionally, save the workbook to verify the pivot table
+                string workbookPath = Path.Combine(Environment.CurrentDirectory, "PivotDemo.xlsx");
                 workbook.Save(workbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook with pivot table saved as {Path.GetFullPath(workbookPath)}");
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
             }
             catch (Exception ex)
             {

@@ -1,57 +1,51 @@
-// Title: How to apply a custom number format in Aspose.Cells for .NET (C#) that shows zero values as a dash
-// Common Searches: Aspose.Cells C# custom number format to display zero as a dash | How to hide zero values with a hyphen in Excel using Aspose.Cells .NET | Set positive, negative, and zero patterns in Aspose.Cells style | Apply custom numeric format to a range of cells in Aspose.Cells C# | Create workbook with custom number format string in Aspose.Cells
-// Tags: custom numeric format pattern dash zero Aspose.Cells | apply style with custom number format C# | set number format for cell range Aspose.Cells | Excel .xlsx hide zero values using Aspose.Cells | C# Aspose.Cells style flag numberformat
+// Title: Apply a custom number format in Aspose.Cells for .NET that displays zero values as a dash
+// Common Searches: Aspose.Cells C# custom number format to show zero as a dash | How to set zero display character in Excel using Aspose.Cells .NET | Apply number format pattern "#,##0;-#,##0;-" to a range with Aspose.Cells | Using StyleFlag to change only number format in Aspose.Cells workbook | Create Excel file with dash for zero values using Aspose.Cells API
+// Tags: custom number format zero dash Aspose.Cells | apply style to cell range Aspose.Cells C# | StyleFlag number format only Aspose.Cells | Excel dash for zero values .NET | Aspose.Cells number format pattern example
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a Workbook, writes positive, negative, and zero values to cells A1‑A3, defines the custom format "#,##0;-#,##0;-" to render zeros as a dash, builds a Style with this format, applies it to the range via a StyleFlag, and saves the file as CustomNumberFormat.xlsx.
+// The example creates a workbook, writes positive, negative and zero values to cells A1‑A5, defines a custom number format "#,##0;-#,##0;-" that renders zeros as a dash, applies the format to the range using a StyleFlag that targets only the number format, and saves the file as CustomZeroDash.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet.
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Populate some test values, including zeros.
+            cells["A1"].PutValue(12345);   // positive
+            cells["A2"].PutValue(0);       // zero
+            cells["A3"].PutValue(-987);    // negative
+            cells["A4"].PutValue(0.0);     // zero as double
+            cells["A5"].PutValue(456.78);  // positive with decimals
 
-            // Sample data: positive, negative, and zero values
-            sheet.Cells["A1"].PutValue(123);
-            sheet.Cells["A2"].PutValue(-456);
-            sheet.Cells["A3"].PutValue(0);
+            // Create a style and set a custom number format.
+            // Format: positive;negative;zero (zero displayed as a dash).
+            Style customStyle = workbook.CreateStyle();
+            customStyle.SetCustom("#,##0;-#,##0;-", false);
 
-            // Custom number format:
-            //   Positive numbers:  #,##0
-            //   Negative numbers: -#,##0
-            //   Zero values:      -
-            string customFormat = "#,##0;-#,##0;-";
-
-            // Create a style with the custom format
-            Style style = workbook.CreateStyle();
-            style.Custom = customFormat;
-
-            // Indicate that the number format should be applied
+            // Prepare a StyleFlag to apply only the number format.
             StyleFlag flag = new StyleFlag();
             flag.NumberFormat = true;
 
-            // Apply the style to the range A1:A3
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1:A3");
-            range.ApplyStyle(style, flag);
+            // Apply the style to the range A1:A5.
+            // Use fully qualified name to avoid ambiguity with System.Range.
+            Aspose.Cells.Range range = cells.CreateRange("A1", "A5");
+            range.ApplyStyle(customStyle, flag);
 
-            // Determine output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "CustomNumberFormat.xlsx");
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the workbook.
+            string outputPath = "CustomZeroDash.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

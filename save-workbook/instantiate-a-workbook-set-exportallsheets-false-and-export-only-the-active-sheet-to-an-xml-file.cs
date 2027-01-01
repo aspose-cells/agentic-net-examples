@@ -1,52 +1,58 @@
-// Title: How to export only the active worksheet to an XML file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export the currently active worksheet as XML | Save a single sheet to XML using Aspose.Cells .NET API | C# copy active worksheet to a new workbook and save as XML | Set ExportAllSheets false in Aspose.Cells and export active sheet | Generate XML from one worksheet with Aspose.Cells for .NET
-// Tags: active sheet XML export using Aspose.Cells | single-sheet SaveFormat.Xml Aspose.Cells | worksheet copy to new workbook C# Aspose.Cells | ExportAllSheets property false Aspose.Cells | export specific worksheet as XML .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, populates the first worksheet, ensures it is the active sheet, copies that sheet into a new workbook after clearing the default sheet, and then saves the new workbook as an XML file using Aspose.Cells' SaveFormat.Xml.
-class ExportActiveSheetToXml
+namespace ExportActiveSheetToXml
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add sample data to the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["B1"].PutValue(123);
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-            // Ensure the first sheet is the active sheet
-            workbook.Worksheets.ActiveSheetIndex = 0;
+                // First (default) worksheet
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "FirstSheet";
+                sheet1.Cells["A1"].PutValue("Data from the first sheet");
+                sheet1.Cells["A2"].PutValue(123);
 
-            // Get the index of the active worksheet
-            int activeIndex = workbook.Worksheets.ActiveSheetIndex;
+                // Add a second worksheet
+                Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
+                sheet2.Cells["A1"].PutValue("Data from the second (active) sheet");
+                sheet2.Cells["A2"].PutValue(456);
 
-            // Create a new workbook that will contain only the active worksheet
-            Workbook activeOnlyWorkbook = new Workbook();
-            // Remove the default sheet created with the new workbook
-            activeOnlyWorkbook.Worksheets.Clear();
+                // -----------------------------------------------------------------
+                // 2. Set the second worksheet as the active sheet.
+                // -----------------------------------------------------------------
+                workbook.Worksheets.ActiveSheetIndex = 1; // zero‑based index
 
-            // Add an empty worksheet to serve as the copy destination
-            int destIndex = activeOnlyWorkbook.Worksheets.Add();
-            Worksheet destSheet = activeOnlyWorkbook.Worksheets[destIndex];
+                // -----------------------------------------------------------------
+                // 3. Prepare save options.
+                //    TxtSaveOptions is used for text based formats (CSV, TSV, XML, …).
+                //    Setting ExportAllSheets = false ensures only the active sheet
+                //    is written to the output file.
+                // -----------------------------------------------------------------
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Xml);
+                saveOptions.ExportAllSheets = false; // export only the active sheet
 
-            // Copy the active worksheet to the new workbook
-            workbook.Worksheets[activeIndex].Copy(destSheet);
+                // -----------------------------------------------------------------
+                // 4. Export the active sheet to an XML file.
+                // -----------------------------------------------------------------
+                string outputFile = "ActiveSheetExport.xml";
+                workbook.Save(outputFile, saveOptions);
 
-            // Define output file path
-            string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "ActiveSheetExport.xml");
-
-            // Export the active sheet to an XML file
-            activeOnlyWorkbook.Save(outputFile, SaveFormat.Xml);
-            Console.WriteLine($"Active sheet exported successfully to {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Successfully exported the active sheet to '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,51 +1,65 @@
-// Title: Create a macro‑style loop in C# with Aspose.Cells to add a running total formula to each row of a financial worksheet
-// Common Searches: Aspose.Cells C# loop to insert cumulative SUM formula in column B | how to generate running total column programmatically using Aspose.Cells | C# example adding dynamic SUM(A1:Arow) formulas with Aspose.Cells | automate cumulative totals in Excel workbook using Aspose.Cells for .NET | macro style iteration for financial sheet running total in Aspose.Cells
-// Tags: cumulative sum formula Aspose.Cells C# | dynamic range SUM formula workbook | loop insert formulas column B Aspose.Cells | financial worksheet running total automation | calculate running total programmatically Aspose.Cells
+// Title: Add a running total column with SUM formulas to each row of a financial worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# insert cumulative SUM formula in each row | how to create running total column in Excel programmatically with Aspose.Cells | C# loop to add SUM($B$2:Brow) formula for financial sheet using Aspose | calculate running totals in a workbook with Aspose.Cells and CalculateFormula | generate dynamic range for SUM formula in Aspose.Cells C# example
+// Tags: running total formula insertion Aspose.Cells | cumulative SUM column C# Aspose.Cells | financial worksheet data population Aspose.Cells | dynamic SUM range generation Aspose.Cells | calculate workbook formulas Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new workbook, populates column A with sequential values, then uses a macro‑style C# loop to set a running total SUM formula in column B for each row (e.g., =SUM($A$1:A5)). After recalculating formulas, the workbook is saved as FinancialRunningTotal.xlsx.
+// The example creates a new workbook, adds headers, fills dates and amounts, then loops through each data row to place a SUM formula in column C that computes the cumulative total up to that row, evaluates all formulas, and saves the file as FinancialRunningTotal.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Get the first worksheet and name it "Financial"
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "Financial";
-
-        // -------------------------------------------------
-        // Sample data: populate column A with amounts
-        // (In a real scenario the data would already exist)
-        // -------------------------------------------------
-        int dataRows = 10; // number of rows with data
-        for (int i = 0; i < dataRows; i++)
+        try
         {
-            // Row i, column 0 (A) -> put a sample value
-            sheet.Cells[i, 0].PutValue(i + 1); // values 1,2,3,...
-        }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // -------------------------------------------------
-        // Insert a running total formula in column B
-        // -------------------------------------------------
-        for (int i = 0; i < dataRows; i++)
+            // Populate sample financial data
+            // Header
+            cells["A1"].PutValue("Date");
+            cells["B1"].PutValue("Amount");
+            cells["C1"].PutValue("Running Total");
+
+            // Sample rows (you can replace this with loading an existing file)
+            DateTime startDate = new DateTime(2023, 1, 1);
+            double[] amounts = { 1200.50, 850.75, 430.00, 1025.30, 760.20 };
+
+            for (int i = 0; i < amounts.Length; i++)
+            {
+                int row = i + 1; // zero‑based index; row 1 is the second row in the sheet
+                cells[row, 0].PutValue(startDate.AddDays(i)); // Column A – Date
+                cells[row, 1].PutValue(amounts[i]);           // Column B – Amount
+            }
+
+            // Determine the last row that contains data
+            int lastDataRow = cells.MaxDataRow; // zero‑based index of the last row with data
+
+            // Insert running total formula in column C for each data row
+            // Formula: =SUM($B$2:B{currentRow})
+            for (int row = 1; row <= lastDataRow; row++)
+            {
+                // Build the A1‑style range for the SUM function
+                // $B$2 is absolute; B{row+1} is relative to the current row (row index + 1 because rows are 0‑based)
+                string formula = $"=SUM($B$2:B{row + 1})";
+                cells[row, 2].Formula = formula;
+            }
+
+            // Calculate all formulas so that the running totals are materialized
+            workbook.CalculateFormula();
+
+            // Save the workbook
+            string outputPath = "FinancialRunningTotal.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
         {
-            // Build the formula for the running total:
-            // =SUM($A$1:A{rowNumber})
-            // A1‑style formulas use 1‑based row numbers
-            string formula = $"=SUM($A$1:A{i + 1})";
-
-            // Set the formula in column B (index 1) of the current row
-            sheet.Cells[i, 1].Formula = formula;
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
-
-        // Recalculate all formulas so the workbook contains the computed values
-        workbook.CalculateFormula();
-
-        // Save the workbook to a file
-        workbook.Save("FinancialRunningTotal.xlsx");
     }
 }

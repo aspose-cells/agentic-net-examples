@@ -1,50 +1,114 @@
-// Title: Configuring Aspose.Cells XML map to ignore whitespace nodes during XML import in C#
-// Common Searches: Aspose.Cells C# import XML ignore whitespace nodes | skip blank rows when importing XML into Excel with Aspose.Cells | set XmlMap to ignore whitespace during ImportXml in .NET | prevent empty cells caused by XML whitespace using Aspose.Cells | how to use ImportXmlOptions to suppress whitespace in C#
-// Tags: Aspose.Cells ImportXmlOptions whitespace suppression | XML map whitespace handling Aspose.Cells | C# import XML to Excel without blank rows | Aspose.Cells XmlMap configuration for whitespace | Excel workbook XML import whitespace control
-
 using System;
 using System.IO;
+using System.Xml.Linq;
 using Aspose.Cells;
 
 namespace XmlMapIgnoreWhitespaceDemo
 {
-    // Demonstrates how to add an XML map to a workbook, configure ImportXmlOptions to ignore whitespace nodes, import the XML data into a worksheet without creating blank entries, and save the result as an Excel file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            const string xmlFilePath = "data.xml";
+            // XML schema (XSD) defining the map.
+            string xmlSchema = @"
+                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                  <xs:element name='Products'>
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element name='Product' maxOccurs='unbounded'>
+                          <xs:complexType>
+                            <xs:sequence>
+                              <xs:element name='Name' type='xs:string'/>
+                              <xs:element name='Price' type='xs:decimal'/>
+                            </xs:sequence>
+                          </xs:complexType>
+                        </xs:element>
+                      </xs:sequence>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:schema>";
 
-            if (!File.Exists(xmlFilePath))
-            {
-                Console.WriteLine($"Error: XML file \"{xmlFilePath}\" not found.");
-                return;
-            }
+            // Sample XML containing whitespace-only text nodes.
+            string xmlData = @"
+                <Products>
+                    <Product>
+                        <Name> Laptop </Name>
+                        <Price> 999.99 </Price>
+                    </Product>
 
+                    <Product>
+                        <Name> Phone </Name>
+                        <Price> 699.99 </Price>
+                    </Product>
+                </Products>";
+
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
+
+            // Write the schema to a temporary XSD file (required by the Add method).
+            string tempXsdPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xsd");
             try
             {
-                // 1. Create a new workbook.
-                Workbook workbook = new Workbook();
+                File.WriteAllText(tempXsdPath, xmlSchema);
+                if (!File.Exists(tempXsdPath))
+                {
+                    Console.WriteLine("Failed to create temporary XSD file.");
+                    return;
+                }
 
-                // 2. Add the XML map to the workbook.
-                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
-                int mapIndex = xmlMaps.Add(xmlFilePath);
-                XmlMap xmlMap = xmlMaps[mapIndex];
+                // Add the XML map using the temporary XSD file.
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(tempXsdPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
 
-                // 3. Import the XML data into the first worksheet.
-                //    The ImportXml method without additional options works with the current API.
-                workbook.ImportXml(xmlFilePath, "Sheet1", 0, 0);
+                // Parse XML with LINQ to XML (ignores insignificant whitespace by default).
+                XDocument xDoc;
+                try
+                {
+                    xDoc = XDocument.Parse(xmlData);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error parsing XML data: " + ex.Message);
+                    return;
+                }
 
-                // 4. Save the result.
-                const string outputPath = "Result.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Save the XDocument to a MemoryStream without formatting to eliminate extra whitespace nodes.
+                using (MemoryStream xmlStream = new MemoryStream())
+                {
+                    xDoc.Save(xmlStream, System.Xml.Linq.SaveOptions.DisableFormatting);
+                    xmlStream.Position = 0;
 
-                Console.WriteLine($"XML imported successfully. Workbook saved as \"{outputPath}\".");
+                    try
+                    {
+                        // Import XML data into the workbook (whitespace already trimmed).
+                        workbook.ImportXml(xmlStream, "Sheet1", 0, 0);
+                        Console.WriteLine("XML imported successfully with whitespace ignored.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("Error during XML import: " + ex.Message);
+                    }
+                }
+
+                // Save the workbook.
+                string outputPath = "XmlMapIgnoreWhitespaceResult.xlsx";
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error saving workbook: " + ex.Message);
+                }
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine("An error occurred during the import process:");
-                Console.WriteLine(ex.Message);
+                // Clean up the temporary XSD file.
+                if (File.Exists(tempXsdPath))
+                {
+                    try { File.Delete(tempXsdPath); } catch { /* ignore cleanup errors */ }
+                }
             }
         }
     }

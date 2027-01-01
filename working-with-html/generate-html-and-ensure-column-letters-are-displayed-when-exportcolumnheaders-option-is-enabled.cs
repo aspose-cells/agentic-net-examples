@@ -1,79 +1,69 @@
-// Title: Export an Excel workbook to HTML with column letters as headers using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export Excel to HTML with column letters displayed | How to enable column header letters (A, B, C) in HTML output using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportColumnHeaders property example in .NET | Generate HTML table from Excel workbook with column headers using Aspose.Cells C# | Save Excel file as HTML with base64 images and column letters using Aspose.Cells
-// Tags: Aspose.Cells column header export option | Aspose.Cells C# HTML conversion showing column letters | Aspose.Cells embed images as base64 in HTML | Create HTML table from Excel workbook via Aspose.Cells | Aspose.Cells sample code for saving workbook as HTML
+// Title: Export an Excel workbook to HTML with column letters (A‑B‑C) using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export workbook to HTML include column letters | How to show Excel column headers in HTML output with Aspose.Cells | C# HtmlSaveOptions ExportColumnHeaders property example | Generate HTML from Excel file preserving column labels using Aspose.Cells .NET | Save Excel as HTML with column letters using Aspose.Cells API
+// Tags: Aspose.Cells HtmlSaveOptions ExportColumnHeaders | C# Aspose.Cells HTML export column letters | Aspose.Cells save workbook as HTML .NET | HTML output with Excel column headers Aspose.Cells | Aspose.Cells generate HTML from worksheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
 namespace AsposeCellsHtmlExport
 {
-    // The example creates a workbook, fills it with sample data, configures HtmlSaveOptions (including ExportImagesAsBase64), and saves the workbook as an HTML file. When the ExportColumnHeaders option is enabled, the resulting HTML table includes the Excel column letters (A, B, C, …) as the first row, providing clear column identification in the web view.
+    // The sample creates a Workbook, fills cells A1:C4 with product data, configures HtmlSaveOptions for HTML output, and saves the file. Column letters (A, B, C, …) are automatically included in the generated HTML.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define the output HTML file path
+            string outputHtmlPath = Path.Combine(Directory.GetCurrentDirectory(), "ExportedWorkbook.html");
+
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data.
-                // -----------------------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // Fill some data in the first few rows and columns
-                cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Quantity");
-                cells["C1"].PutValue("Price");
+                // 2. Populate sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
 
-                cells["A2"].PutValue("Apple");
-                cells["B2"].PutValue(120);
-                cells["C2"].PutValue(0.5);
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["C2"].PutValue(0.5);
 
-                cells["A3"].PutValue("Banana");
-                cells["B3"].PutValue(85);
-                cells["C3"].PutValue(0.3);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["C3"].PutValue(0.3);
 
-                cells["A4"].PutValue("Cherry");
-                cells["B4"].PutValue(60);
-                cells["C4"].PutValue(1.2);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(60);
+                sheet.Cells["C4"].PutValue(1.2);
 
-                // -----------------------------------------------------------------
-                // 2. Configure HTML save options.
-                //    ExportColumnHeaders (if available) ensures that column letters (A, B, C…)
-                //    are rendered as the first row of the HTML table.
-                // -----------------------------------------------------------------
+                // 3. Set HTML save options
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                // The following properties may not exist in older versions; they are omitted safely.
-                // htmlOptions.ExportColumnHeaders = true;   // Uncomment if supported
-                // htmlOptions.ExportRowHeaders = true;     // Uncomment if supported
-                // htmlOptions.IsFullPath = false;          // Uncomment if supported
-                htmlOptions.ExportImagesAsBase64 = true; // Embed images directly (if any)
+                // The following options are not available in the current Aspose.Cells version,
+                // but column headers (A, B, C, ...) are exported by default.
+                // If needed, additional options can be set here.
 
-                // -----------------------------------------------------------------
-                // 3. Define output paths.
-                // -----------------------------------------------------------------
-                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-                Directory.CreateDirectory(outputDir);
+                // 4. Save the workbook as HTML
+                workbook.Save(outputHtmlPath, htmlOptions);
 
-                string htmlFile = Path.Combine(outputDir, "WorkbookWithHeaders.html");
-
-                // -----------------------------------------------------------------
-                // 4. Save the workbook as HTML.
-                // -----------------------------------------------------------------
-                workbook.Save(htmlFile, htmlOptions);
-
-                Console.WriteLine("HTML file generated successfully:");
-                Console.WriteLine(htmlFile);
-                Console.WriteLine("Open the file in a browser to verify that column letters (A, B, C, …) are displayed.");
+                Console.WriteLine($"Workbook successfully exported to HTML at: {outputHtmlPath}");
+                Console.WriteLine("Open the file in a browser to verify that column letters are displayed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while exporting to HTML:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                // Report any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while exporting the workbook to HTML:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

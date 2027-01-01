@@ -1,24 +1,44 @@
-// Title: How to set rows 1‑3 as repeatable print titles on every page using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set first three rows as print titles for each printed page | repeat header rows on each page with Aspose.Cells PageSetup in .NET | C# code to assign PrintTitleRows property in Aspose.Cells workbook | configure page setup to repeat rows in Aspose.Cells for .NET | Aspose.Cells example for printing rows 1 to 3 on every page
-// Tags: Aspose.Cells PageSetup PrintTitleRows property | C# configure print titles for rows | Excel workbook page setup with Aspose.Cells | Aspose.Cells .NET repeat rows on each printed page | set print title rows in Aspose.Cells workbook
-
+using System;
 using Aspose.Cells;
 
-// The program creates a new workbook, accesses the first worksheet, assigns rows 1‑3 as print titles using the PageSetup.PrintTitleRows property, and saves the file as Output.xlsx.
-class Program
+namespace PrintTitlesDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
 
-        // Get the active worksheet (first worksheet by default)
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first (active) worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set rows 1 to 3 as print titles so they repeat on each printed page
-        sheet.PageSetup.PrintTitleRows = "$1:$3";
+                // Optional: add some sample data to visualize the print titles effect
+                for (int row = 0; row < 30; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+                // Set print titles for rows 1 to 3 (Excel rows are 1‑based, API expects a string range)
+                worksheet.PageSetup.PrintTitleRows = "1:3";
+
+                // Save the workbook to a file
+                string outputPath = "PrintTitlesDemo.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Rows 1‑3 are set as print titles and will repeat on each printed page.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

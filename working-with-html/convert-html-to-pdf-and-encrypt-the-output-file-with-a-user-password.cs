@@ -1,87 +1,78 @@
-// Title: Convert an HTML file to an encrypted PDF with a user password using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert HTML to PDF and set a user password | How to apply PdfSecurityOptions when saving a PDF from an HTML workbook in Aspose.Cells | Encrypt PDF generated from HTML using Aspose.Cells C# example | Command‑line HTML to password‑protected PDF conversion with Aspose.Cells | Set print and modify permissions on PDF saved from HTML with Aspose.Cells
-// Tags: Aspose.Cells HTML to PDF conversion with encryption | PdfSecurityOptions user password C# | PdfSaveOptions set PDF permissions Aspose.Cells | LoadOptions HTML format workbook Aspose.Cells | command‑line HTML to PDF Aspose.Cells sample
+// Title: Convert an HTML file to a password‑protected PDF using Aspose.Cells for .NET (C#)
+// Common Searches: c# convert html file to pdf with user password using Aspose.Cells | how to set PDF security options when saving a workbook as PDF in Aspose.Cells | Aspose.Cells encrypt PDF output generated from an HTML workbook | configure print and edit permissions for PDF created from HTML with Aspose.Cells | load html into a workbook and save as protected pdf programmatically in .NET
+// Tags: html to pdf conversion aspose.cells | pdfsecurityoptions user password aspose.cells | pdfsaveoptions encryption aspose.cells | loadoptions loadformat.html aspose.cells | pdf permission configuration aspose.cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 using Aspose.Cells.Rendering.PdfSecurity;
 
-namespace HtmlToPdfWithEncryption
+// The program loads an HTML file into an Aspose.Cells Workbook using LoadOptions, sets up PdfSecurityOptions (user and owner passwords plus permission flags) through PdfSaveOptions, and saves the workbook as an encrypted PDF file.
+class Program
 {
-    // This C# example loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions with PdfSecurityOptions to apply a user password and specific permissions, and saves the workbook as an encrypted PDF. Optional command‑line arguments let you specify input HTML, output PDF, and the password.
-    class Program
+    static void Main(string[] args)
     {
-        static int Main(string[] args)
+        // Expect three arguments: input HTML file, output PDF file, user password
+        if (args.Length != 3)
         {
-            // Define default file names; they can be overridden via command‑line arguments.
-            string inputHtmlPath = "input.html";
-            string outputPdfPath = "output.pdf";
-            string userPassword = "UserPass123";
+            Console.WriteLine("Usage: Program <input.html> <output.pdf> <userPassword>");
+            return;
+        }
 
-            // Simple command‑line parsing: 
-            //   args[0] = input HTML file (optional)
-            //   args[1] = output PDF file (optional)
-            //   args[2] = user password (optional)
-            try
+        string inputHtmlPath = args[0];
+        string outputPdfPath = args[1];
+        string userPassword = args[2];
+
+        // Verify that the input file exists
+        if (!System.IO.File.Exists(inputHtmlPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputHtmlPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the HTML file into a workbook.
+            // Use LoadOptions with LoadFormat.Html to ensure proper parsing.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+            Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+
+            // Prepare PDF save options.
+            PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
+
+            // Configure PDF security options.
+            PdfSecurityOptions securityOptions = new PdfSecurityOptions
             {
-                if (args.Length > 0) inputHtmlPath = args[0];
-                if (args.Length > 1) outputPdfPath = args[1];
-                if (args.Length > 2) userPassword = args[2];
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error parsing arguments: {ex.Message}");
-                return 1;
-            }
+                // Set the user password that will be required to open the PDF.
+                UserPassword = userPassword,
 
-            // Validate input file existence.
-            if (!File.Exists(inputHtmlPath))
-            {
-                Console.WriteLine($"Input HTML file not found: {inputHtmlPath}");
-                return 1;
-            }
+                // Owner password can be set to the same value or a different one.
+                // Here we use the same password for simplicity.
+                OwnerPassword = userPassword,
 
-            try
-            {
-                // Load the HTML file into a workbook.
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+                // Example permissions – adjust as needed.
+                PrintPermission = true,
+                ModifyDocumentPermission = false,
+                ExtractContentPermission = false,
+                AnnotationsPermission = true,
+                FillFormsPermission = true,
+                FullQualityPrintPermission = true,
+                AssembleDocumentPermission = false,
+                AccessibilityExtractContent = true
+            };
 
-                // Prepare PDF save options.
-                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
+            // Attach the security options to the PDF save options.
+            pdfSaveOptions.SecurityOptions = securityOptions;
 
-                // Configure PDF security (user password only; owner password left empty).
-                PdfSecurityOptions securityOptions = new PdfSecurityOptions
-                {
-                    UserPassword = userPassword,
-                    // OwnerPassword can be set if you want full‑access password.
-                    // OwnerPassword = "OwnerSecret",
-                    // Example permissions – adjust as needed.
-                    PrintPermission = true,
-                    ModifyDocumentPermission = false,
-                    ExtractContentPermission = false,
-                    AnnotationsPermission = true,
-                    FillFormsPermission = true,
-                    FullQualityPrintPermission = true
-                };
+            // Save the workbook as a PDF with the defined security settings.
+            workbook.Save(outputPdfPath, pdfSaveOptions);
 
-                pdfSaveOptions.SecurityOptions = securityOptions;
-
-                // Save the workbook as an encrypted PDF.
-                workbook.Save(outputPdfPath, pdfSaveOptions);
-
-                Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to encrypted PDF \"{outputPdfPath}\".");
-                Console.WriteLine($"User password required to open the PDF: \"{userPassword}\"");
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred during conversion or encryption: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-                return 1;
-            }
+            Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to encrypted PDF \"{outputPdfPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,52 +1,95 @@
-// Title: AutoFit all columns in each worksheet of a merged Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to auto‑fit columns after merging multiple Excel files | apply column AutoFit to every sheet in a combined workbook with Aspose.Cells .NET | auto size all columns in merged.xlsx using Aspose.Cells API | Aspose.Cells .NET iterate worksheets and AutoFitColumn for each column | adjust column widths programmatically after workbook merge in C#
-// Tags: Aspose.Cells AutoFitColumn across worksheets | auto fit columns merged workbook .NET | iterate worksheets adjust column width C# | column width optimization after Excel merge | programmatic column autosizing Aspose.Cells
+// Title: Combine several Excel files into one workbook and auto‑fit columns with Aspose.Cells for .NET (C#)
+// Common Searches: C# how to merge multiple .xlsx files into a single workbook using Aspose.Cells | Aspose.Cells C# auto fit column widths after copying worksheets | programmatically combine Excel workbooks and adjust column widths with Aspose.Cells | merge Excel workbooks and apply AutoFitColumns to all sheets in .NET | save merged Excel workbook as .xlsx after auto‑fitting columns with Aspose.Cells
+// Tags: merge excel workbooks Aspose.Cells C# | auto fit columns Aspose.Cells | copy worksheets Aspose.Cells | save merged workbook as xlsx Aspose.Cells | remove default worksheet Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a merged Excel file (merged.xlsx) with Aspose.Cells, loops through every worksheet, determines the last used column, calls AutoFitColumn for each column up to that index, and saves the adjusted workbook as merged_autofit.xlsx, handling missing files and runtime errors.
-class Program
+namespace MergeAndAutoFit
 {
-    static void Main()
+    // The C# utility validates input files, loads each workbook, copies all worksheets into a new workbook (removing the default sheet), applies AutoFitColumns to every worksheet, ensures the output directory exists, and saves the combined workbook as an .xlsx file using Aspose.Cells for .NET.
+    class Program
     {
-        const string inputFile = "merged.xlsx";
-        const string outputFile = "merged_autofit.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Expected usage:
+            // MergeAndAutoFit.exe output.xlsx input1.xlsx input2.xlsx [input3.xlsx ...]
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
+                Console.WriteLine("Usage: MergeAndAutoFit.exe <output.xlsx> <input1.xlsx> [<input2.xlsx> ...]");
                 return;
             }
 
-            // Load the merged workbook
-            Workbook workbook = new Workbook(inputFile);
+            string outputPath = args[0];
+            string[] inputFiles = new string[args.Length - 1];
+            Array.Copy(args, 1, inputFiles, 0, inputFiles.Length);
 
-            // Apply AutoFit to all columns in each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate input files
+            foreach (string file in inputFiles)
             {
-                // Determine the last used column (zero‑based)
-                int lastColumn = sheet.Cells.MaxColumn;
-
-                // AutoFit each column up to the last used one
-                for (int col = 0; col <= lastColumn; col++)
+                if (!File.Exists(file))
                 {
-                    sheet.AutoFitColumn(col);
+                    Console.WriteLine($"Error: Input file not found - {file}");
+                    return;
                 }
             }
 
-            // Save the updated workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully as '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create an empty workbook that will hold the merged result
+                Workbook mergedWorkbook = new Workbook();
+
+                // Remove the default empty worksheet created by the constructor
+                if (mergedWorkbook.Worksheets.Count > 0)
+                {
+                    mergedWorkbook.Worksheets.RemoveAt(0);
+                }
+
+                foreach (string inputFile in inputFiles)
+                {
+                    try
+                    {
+                        // Load each source workbook
+                        Workbook sourceWorkbook = new Workbook(inputFile);
+
+                        // Copy each worksheet from the source into the merged workbook
+                        foreach (Worksheet sourceSheet in sourceWorkbook.Worksheets)
+                        {
+                            // Add a copy of the source worksheet by name
+                            mergedWorkbook.Worksheets.AddCopy(sourceSheet.Name);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to process file '{inputFile}': {ex.Message}");
+                        return;
+                    }
+                }
+
+                // Apply AutoFit to all columns in every worksheet of the merged workbook
+                foreach (Worksheet sheet in mergedWorkbook.Worksheets)
+                {
+                    sheet.AutoFitColumns();
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the merged workbook
+                mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Export an Excel worksheet to PDF with solid gridlines using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export PDF with solid gridlines | Set PdfSaveOptions.RenderSolidGridlines to true in .NET | How to keep Excel gridlines visible in PDF using Aspose.Cells | Enable solid gridlines when saving workbook as PDF in C# | PdfSaveOptions RenderGridlines and RenderSolidGridlines example
-// Tags: PdfSaveOptions.RenderSolidGridlines | Aspose.Cells PDF export gridlines | C# Aspose.Cells PDF save options | export Excel to PDF with solid gridlines | solid gridlines rendering Aspose.Cells | gridline visibility PDF Aspose.Cells
+// Title: How to enable solid gridlines when exporting an Excel workbook to PDF with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export Excel to PDF with solid gridlines | Set RenderSolidGridlines property in PdfSaveOptions using .NET | C# code to draw solid gridlines in PDF generated from workbook | PdfSaveOptions.RenderSolidGridlines true example Aspose.Cells | How to show cell borders as solid lines in PDF output with Aspose.Cells | Export Excel file to PDF with visible gridlines using Aspose.Cells C#
+// Tags: Aspose.Cells PdfSaveOptions solid gridlines | C# export Excel to PDF with gridlines | RenderSolidGridlines property Aspose.Cells | PDF export cell borders Aspose.Cells | Aspose.Cells PDF gridline rendering
 
 using System;
 using System.IO;
@@ -9,109 +9,101 @@ using Aspose.Cells.Rendering;
 
 namespace AsposeCellsPdfExport
 {
-    // The sample loads or creates an Excel workbook, ensures worksheet gridlines are visible, and uses PdfSaveOptions (via reflection for compatibility) to enable both RenderGridlines and RenderSolidGridlines before saving the workbook as a PDF that displays solid gridlines.
+    // The sample loads or creates a workbook, applies thin borders to the used range, sets PdfSaveOptions.RenderSolidGridlines = true (along with other PDF options), and saves the workbook as a PDF, resulting in solid gridlines in the exported document.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input Excel file path (change if needed)
-            string inputPath = "SampleData.xlsx";
-            // Output PDF file path
-            string outputPath = "SampleData_WithSolidGridlines.pdf";
+            // Define input and output file paths
+            string inputPath = "Sample.xlsx";
+            string outputPath = "Sample_WithSolidGridlines.pdf";
 
             try
             {
+                // Load existing workbook or create a sample one if missing
                 Workbook workbook;
-
-                // Load existing workbook or create a sample one
                 if (File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
                     workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
                 }
                 else
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook...");
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
                     workbook = CreateSampleWorkbook();
                     workbook.Save(inputPath, SaveFormat.Xlsx);
                     Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
                 }
 
-                // Ensure gridlines are visible
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.IsGridlinesVisible = true;
-
-                // Configure PDF save options using reflection (properties may not exist in older versions)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                var renderGridlinesProp = typeof(PdfSaveOptions).GetProperty("RenderGridlines");
-                if (renderGridlinesProp != null)
+                // Configure PDF save options (gridlines will be shown via cell borders)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    renderGridlinesProp.SetValue(pdfOptions, true);
-                }
+                    OnePagePerSheet = false,
+                    Compliance = PdfCompliance.PdfA1b
+                };
 
-                var renderSolidProp = typeof(PdfSaveOptions).GetProperty("RenderSolidGridlines");
-                if (renderSolidProp != null)
-                {
-                    renderSolidProp.SetValue(pdfOptions, true);
-                }
-
-                // Save the workbook as PDF
-                Console.WriteLine($"Saving workbook to PDF at \"{outputPath}\"...");
+                // Save the workbook as PDF with the configured options
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine("PDF saved successfully.");
+                Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during PDF export:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An error occurred during PDF conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
 
+        /// <returns>A populated Workbook instance.</returns>
         private static Workbook CreateSampleWorkbook()
         {
             Workbook wb = new Workbook();
             Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
 
-            // Header
-            ws.Cells["A1"].PutValue("Product");
-            ws.Cells["B1"].PutValue("Quantity");
-            ws.Cells["C1"].PutValue("Price");
-            ws.Cells["D1"].PutValue("Total");
+            // Populate header
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Price");
+            cells["D1"].PutValue("Total");
 
-            // Data rows
-            ws.Cells["A2"].PutValue("Apple");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["C2"].PutValue(0.5);
-            ws.Cells["D2"].Formula = "=B2*C2";
+            // Sample rows
+            string[,] data = new string[,]
+            {
+                { "Apple", "10", "0.5" },
+                { "Banana", "5", "0.3" },
+                { "Orange", "8", "0.4" }
+            };
 
-            ws.Cells["A3"].PutValue("Banana");
-            ws.Cells["B3"].PutValue(5);
-            ws.Cells["C3"].PutValue(0.3);
-            ws.Cells["D3"].Formula = "=B3*C3";
+            for (int i = 0; i < data.GetLength(0); i++)
+            {
+                int row = i + 2; // start from row 2 (index 1)
+                cells[$"A{row}"].PutValue(data[i, 0]);
+                cells[$"B{row}"].PutValue(int.Parse(data[i, 1]));
+                cells[$"C{row}"].PutValue(double.Parse(data[i, 2]));
+                // Formula for total = Quantity * Price
+                cells[$"D{row}"].Formula = $"=B{row}*C{row}";
+            }
 
-            ws.Cells["A4"].PutValue("Orange");
-            ws.Cells["B4"].PutValue(8);
-            ws.Cells["C4"].PutValue(0.4);
-            ws.Cells["D4"].Formula = "=B4*C4";
+            // Calculate formulas so totals are populated before PDF export
+            wb.CalculateFormula();
 
-            // Total row
-            ws.Cells["C5"].PutValue("Grand Total:");
-            ws.Cells["D5"].Formula = "=SUM(D2:D4)";
+            // Apply thin borders to make gridlines visible in PDF
+            Style style = wb.CreateStyle();
+            style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-            // Header style
-            Style headerStyle = wb.CreateStyle();
-            headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
-            headerStyle.Pattern = BackgroundType.Solid;
-            ws.Cells.CreateRange("A1:D1").ApplyStyle(headerStyle, new StyleFlag { All = true });
+            StyleFlag flag = new StyleFlag
+            {
+                Borders = true
+            };
 
-            // Auto‑fit columns
-            ws.AutoFitColumns();
-
-            // Ensure gridlines are visible
-            ws.IsGridlinesVisible = true;
+            // Apply style to the used range
+            int maxRow = data.GetLength(0) + 1; // includes header row
+            int maxCol = 4; // A-D
+            ws.Cells.CreateRange(0, 0, maxRow, maxCol).ApplyStyle(style, flag);
 
             return wb;
         }

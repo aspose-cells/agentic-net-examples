@@ -1,88 +1,139 @@
-// Title: How to switch workbook globalization settings at runtime for language‑specific chart formatting using Aspose.Cells for .NET
-// Common Searches: set workbook cultureinfo dynamically before creating an Excel chart with Aspose.Cells C# | change Aspose.Cells globalization settings based on user selected language code | apply language specific number and date formats to charts in Aspose.Cells .NET | runtime localization of Excel chart data using Aspose.Cells workbook settings | C# example for switching CultureInfo for chart generation in Aspose.Cells
-// Tags: runtime workbook cultureinfo Aspose.Cells | chart localization Aspose.Cells .NET | language specific formatting Excel chart | globalizationsettings per language Aspose.Cells | excel chart cultureinfo switch C#
+// Title: Switch Aspose.Cells ChartGlobalizationSettings at runtime using a user‑selected language in C#
+// Common Searches: how to change chart globalization settings at runtime in Aspose.Cells C# | apply user selected language to Excel chart titles with Aspose.Cells | dynamic localization of chart axis titles using Aspose.Cells .NET | create custom ChartGlobalizationSettings based on ISO language code | save workbook with language specific chart filename Aspose.Cells
+// Tags: runtime chart globalization settings Aspose.Cells | custom ChartGlobalizationSettings C# implementation | localized chart titles and axes Aspose.Cells | dynamic language selection for Excel charts | save localized chart workbook Xlsx Aspose.Cells
 
 using System;
-using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace GlobalizationSwitchDemo
 {
-    // The CreateChart method accepts a language code, assigns Workbook.Settings.CultureInfo to a new CultureInfo for that language, populates sample data, adds a column chart linked to the data range, sets a title, and saves the workbook. It also ensures the output directory exists and handles exceptions, enabling language‑aware number and date formatting in generated charts.
-    public class ChartGenerator
+    // Custom globalization settings that provide localized strings for charts
+    // The example prompts the user for a two‑letter ISO language code, builds a workbook with sample data, adds a column chart, and creates a custom ChartGlobalizationSettings object that returns localized strings for the chart title, axis titles, and series name. These strings are applied to the chart before saving the workbook as an XLSX file whose name reflects the chosen language.
+    public class CustomChartGlobalizationSettings : ChartGlobalizationSettings
     {
-        // Switches globalization settings based on user language and creates a chart.
-        public void CreateChart(string languageCode, string outputPath)
+        private readonly string _language;
+
+        public CustomChartGlobalizationSettings(string language)
         {
-            try
+            _language = language?.Trim().ToLowerInvariant() ?? "en";
+        }
+
+        public override string GetChartTitleName()
+        {
+            return _language switch
             {
-                // Ensure the output directory exists.
-                string directory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
+                "fr" => "Titre du graphique",
+                "de" => "Diagrammtitel",
+                "es" => "Título del gráfico",
+                _ => "Chart Title"
+            };
+        }
 
-                // Initialize a new workbook.
-                Workbook workbook = new Workbook();
-
-                // Switch globalization settings at runtime.
-                // This influences number/date formatting in the chart.
-                workbook.Settings.CultureInfo = new CultureInfo(languageCode);
-
-                // Add sample data.
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B2"].PutValue(1200.5);
-                sheet.Cells["B3"].PutValue(1500.75);
-                sheet.Cells["B4"].PutValue(1100.25);
-
-                // Add a column chart.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set chart data source.
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
-
-                // Set chart title.
-                chart.Title.Text = "Sales";
-
-                // Save the workbook.
-                workbook.Save(outputPath);
-            }
-            catch (Exception ex)
+        public override string GetAxisTitleName()
+        {
+            return _language switch
             {
-                Console.WriteLine($"Error creating chart: {ex.Message}");
-                // Optionally rethrow or handle specific exceptions.
-            }
+                "fr" => "Titre de l'axe",
+                "de" => "Achsentitel",
+                "es" => "Título del eje",
+                _ => "Axis Title"
+            };
+        }
+
+        public override string GetSeriesName()
+        {
+            return _language switch
+            {
+                "fr" => "Série",
+                "de" => "Serie",
+                "es" => "Serie",
+                _ => "Series"
+            };
+        }
+
+        public override string GetOtherName()
+        {
+            return _language switch
+            {
+                "fr" => "Autre",
+                "de" => "Andere",
+                "es" => "Otro",
+                _ => "Other"
+            };
         }
     }
 
-    public class Program
+    class Program
     {
-        // Entry point required for the application.
-        public static void Main(string[] args)
+        /// <param name="languageCode">Two‑letter ISO language code (e.g., "en", "fr", "de", "es").</param>
+        /// <returns>Instance of ChartGlobalizationSettings with localized strings.</returns>
+        private static ChartGlobalizationSettings CreateGlobalizationSettings(string languageCode)
+        {
+            if (string.IsNullOrWhiteSpace(languageCode))
+                languageCode = "en";
+
+            return new CustomChartGlobalizationSettings(languageCode);
+        }
+
+        static void Main(string[] args)
         {
             try
             {
-                string languageCode = "en-US"; // Example language code.
-                string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartOutput.xlsx");
+                // Prompt user for language selection
+                Console.WriteLine("Select language for chart globalization:");
+                Console.WriteLine("  en – English (default)");
+                Console.WriteLine("  fr – French");
+                Console.WriteLine("  de – German");
+                Console.WriteLine("  es – Spanish");
+                Console.Write("Enter language code: ");
+                string userLang = Console.ReadLine();
 
-                ChartGenerator generator = new ChartGenerator();
-                generator.CreateChart(languageCode, outputPath);
+                if (string.IsNullOrWhiteSpace(userLang))
+                    userLang = "en";
 
-                Console.WriteLine($"Chart workbook saved to: {outputPath}");
+                // Create a new workbook and populate sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                cells["A1"].PutValue("Category");
+                cells["A2"].PutValue("A");
+                cells["A3"].PutValue("B");
+                cells["A4"].PutValue("C");
+
+                cells["B1"].PutValue("Value");
+                cells["B2"].PutValue(10);
+                cells["B3"].PutValue(20);
+                cells["B4"].PutValue(30);
+
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set data source
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Create localization settings
+                ChartGlobalizationSettings gSettings = CreateGlobalizationSettings(userLang);
+
+                // Apply localized strings to the chart
+                chart.Title.Text = gSettings.GetChartTitleName();
+                chart.ValueAxis.Title.Text = gSettings.GetAxisTitleName();
+                chart.CategoryAxis.Title.Text = gSettings.GetAxisTitleName();
+
+                // Optionally set series name (used in legend)
+                chart.NSeries[0].Name = gSettings.GetSeriesName();
+
+                // Save the workbook with a name that reflects the chosen language
+                string outputFile = $"Chart_{userLang}.xlsx";
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully as \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

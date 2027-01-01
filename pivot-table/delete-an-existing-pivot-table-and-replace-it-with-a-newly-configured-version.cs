@@ -1,135 +1,116 @@
-// Title: Delete existing pivot tables and create a new configured pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# delete all pivot tables on a worksheet | Create a new pivot table after removing existing ones with Aspose.Cells for .NET | C# replace an existing pivot table in an Excel file using Aspose.Cells | How to refresh and calculate pivot table data after adding it with Aspose.Cells | Sample code for adding a pivot table to an empty worksheet using Aspose.Cells
-// Tags: Aspose.Cells pivot table removal C# | Aspose.Cells create new pivot table C# | Aspose.Cells assign row column data fields | Aspose.Cells determine source data range | Aspose.Cells refresh and calculate pivot
+// Title: Delete existing pivot tables and add a new configured pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove all pivot tables from a worksheet | Aspose.Cells .NET add a new pivot table after deleting old ones | How to replace an existing pivot table in an Excel file with Aspose.Cells | Aspose.Cells refresh and calculate a pivot table programmatically | Sample code for deleting and recreating pivot tables using Aspose.Cells C# | Programmatically set row, column, and data fields of a pivot table with Aspose.Cells
+// Tags: delete pivot tables Aspose.Cells C# | add pivot table Aspose.Cells .NET | configure pivot fields Aspose.Cells | refresh calculate pivot Aspose.Cells | replace Excel pivot table programmatically Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook (or creates a new one), removes any existing pivot tables on the first worksheet, ensures sample source data is present, adds a new pivot table named "MyPivotTable" at cell E3 using the worksheet's used range, assigns row, column, and data fields, refreshes and calculates the pivot data, and saves the result to output.xlsx.
-class Program
+namespace PivotTableReplaceDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, removes any existing pivot tables on the first worksheet, writes sample data, creates a new pivot table named "SalesPivot" at cell E3, assigns row, column, and data fields, renames the data field, refreshes and calculates the pivot, and saves the updated workbook as an XLSX file.
+    class Program
     {
-        // Paths for input and output workbooks
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook (if the file does not exist, a new workbook will be created)
-            Workbook workbook;
-            if (System.IO.File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-            }
-            else
-            {
-                workbook = new Workbook();
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Created a new workbook.");
-            }
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Use the first worksheet (you can change the index or name as needed)
+            // Load the workbook (throws if file not found)
+            Workbook workbook = new Workbook(inputPath);
+
+            // Assume we work with the first worksheet; change index if required
             Worksheet worksheet = workbook.Worksheets[0];
-            Console.WriteLine($"Working with worksheet: \"{worksheet.Name}\".");
+            Console.WriteLine($"Processing worksheet: {worksheet.Name}");
 
             // ------------------------------------------------------------
-            // 1. Delete all existing pivot tables on the worksheet
+            // 1. Delete existing pivot tables (if any)
             // ------------------------------------------------------------
-            PivotTableCollection pivotTables = worksheet.PivotTables;
-            if (pivotTables.Count > 0)
+            PivotTableCollection pivots = worksheet.PivotTables;
+            if (pivots.Count > 0)
             {
-                // Remove from the end to avoid index shifting
-                for (int i = pivotTables.Count - 1; i >= 0; i--)
+                // Remove all pivot tables one by one (RemoveAt shifts indices)
+                for (int i = pivots.Count - 1; i >= 0; i--)
                 {
-                    string ptName = pivotTables[i].Name;
-                    pivotTables.RemoveAt(i);
-                    Console.WriteLine($"Removed existing pivot table \"{ptName}\" at index {i}.");
+                    Console.WriteLine($"Removing pivot table '{pivots[i].Name}' at index {i}");
+                    pivots.RemoveAt(i);
                 }
+                Console.WriteLine("All existing pivot tables have been removed.");
             }
             else
             {
-                Console.WriteLine("No existing pivot tables found to delete.");
+                Console.WriteLine("No existing pivot tables found.");
             }
 
             // ------------------------------------------------------------
-            // 2. Ensure source data exists for the new pivot table
+            // 2. Add a new pivot table
             // ------------------------------------------------------------
-            // For demonstration, we will create a simple data table if it is empty.
-            // Data range: A1:C5
-            Cells cells = worksheet.Cells;
-            if (cells.MaxDataRow < 1) // No data present
-            {
-                Console.WriteLine("Worksheet appears empty. Adding sample data for the pivot table.");
+            // Prepare some sample data in the worksheet if the file is empty.
+            // This ensures the demo works even with a blank input file.
+            // Data range: A1:C6
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Product");
+            worksheet.Cells["C1"].PutValue("Sales");
 
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
+            worksheet.Cells["A2"].PutValue("Fruit");
+            worksheet.Cells["B2"].PutValue("Apple");
+            worksheet.Cells["C2"].PutValue(120);
 
-                cells["A2"].PutValue("Fruit");
-                cells["B2"].PutValue(2020);
-                cells["C2"].PutValue(120);
+            worksheet.Cells["A3"].PutValue("Fruit");
+            worksheet.Cells["B3"].PutValue("Banana");
+            worksheet.Cells["C3"].PutValue(80);
 
-                cells["A3"].PutValue("Fruit");
-                cells["B3"].PutValue(2021);
-                cells["C3"].PutValue(150);
+            worksheet.Cells["A4"].PutValue("Vegetable");
+            worksheet.Cells["B4"].PutValue("Carrot");
+            worksheet.Cells["C4"].PutValue(60);
 
-                cells["A4"].PutValue("Vegetable");
-                cells["B4"].PutValue(2020);
-                cells["C4"].PutValue(80);
+            worksheet.Cells["A5"].PutValue("Vegetable");
+            worksheet.Cells["B5"].PutValue("Broccoli");
+            worksheet.Cells["C5"].PutValue(90);
 
-                cells["A5"].PutValue("Vegetable");
-                cells["B5"].PutValue(2021);
-                cells["C5"].PutValue(95);
-            }
-            else
-            {
-                Console.WriteLine("Existing data detected. Using current data range for the pivot table.");
-            }
+            worksheet.Cells["A6"].PutValue("Fruit");
+            worksheet.Cells["B6"].PutValue("Orange");
+            worksheet.Cells["C6"].PutValue(70);
 
-            // Determine the used range for the source data
-            string sourceData = worksheet.Cells.MaxDisplayRange.RefersTo; // e.g., "A1:C5"
-            Console.WriteLine($"Source data range for pivot table: {sourceData}");
+            // Define the source data range (including headers)
+            string sourceData = $"='{worksheet.Name}'!A1:C6";
 
-            // ------------------------------------------------------------
-            // 3. Add a new pivot table
-            // ------------------------------------------------------------
-            const string destinationCell = "E3";
-            const string pivotName = "MyPivotTable";
+            // Destination cell for the pivot table
+            string destinationCell = "E3";
 
-            int pivotIndex = worksheet.PivotTables.Add(sourceData, destinationCell, pivotName);
-            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
-            Console.WriteLine($"Added new pivot table \"{pivotName}\" at {destinationCell} with source {sourceData}.");
+            // Name of the new pivot table
+            string pivotName = "SalesPivot";
+
+            // Add the pivot table
+            int pivotIndex = pivots.Add(sourceData, destinationCell, pivotName);
+            PivotTable pivotTable = pivots[pivotIndex];
+            Console.WriteLine($"Added new pivot table '{pivotTable.Name}' at {destinationCell}");
 
             // ------------------------------------------------------------
-            // 4. Configure the pivot table fields
+            // 3. Configure the pivot table fields
             // ------------------------------------------------------------
             // Row field: Category (column 0)
             pivotTable.AddFieldToArea(PivotFieldType.Row, 0);
-            // Column field: Year (column 1)
+
+            // Column field: Product (column 1)
             pivotTable.AddFieldToArea(PivotFieldType.Column, 1);
-            // Data field: Amount (column 2) – default aggregation is Sum
+
+            // Data field: Sales (column 2) – default aggregation is Sum
             pivotTable.AddFieldToArea(PivotFieldType.Data, 2);
 
             // Optional: set a custom name for the data field
-            pivotTable.DataFields[0].Name = "Total Amount";
+            pivotTable.DataFields[0].Name = "Total Sales";
 
-            // Refresh and calculate the pivot table data
+            // Refresh and calculate the pivot table
             pivotTable.RefreshData();
             pivotTable.CalculateData();
-            Console.WriteLine("Pivot table fields configured and data refreshed.");
 
             // ------------------------------------------------------------
-            // 5. Save the modified workbook
+            // 4. Save the workbook
             // ------------------------------------------------------------
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

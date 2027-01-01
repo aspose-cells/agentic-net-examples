@@ -1,83 +1,98 @@
-// Title: Create and resize an Aspose.Cells ListObject (Excel table) from a dynamic range with automatic expansion in C#
-// Common Searches: how to add a ListObject to a worksheet from a dynamic range using Aspose.Cells C# | programmatically expand an Aspose.Cells Excel table when new rows are inserted | resize Aspose.Cells ListObject after adding rows in .NET | apply table style and autofit columns for a ListObject created with Aspose.Cells | save workbook with a dynamically growing table using Aspose.Cells for .NET
-// Tags: Aspose.Cells ListObject creation from range | dynamic Excel table resizing Aspose.Cells | auto‑expand ListObject rows C# | apply table style Aspose.Cells | auto‑fit columns Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace DynamicTableExample
+namespace AsposeCellsListObjectDemo
 {
-    // The example creates a new workbook, fills cells A1:C4 with sample data, adds a ListObject (Excel table) covering that range, sets a display name and style, inserts an additional row, resizes the ListObject to include the new row, auto‑fits the columns, and saves the file as DynamicTable.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                var workbook = new Workbook();
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Access the first worksheet
-                var sheet = workbook.Worksheets[0];
+                // 2. Populate some initial data (including a header row)
+                // Header
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Name");
+                cells["C1"].PutValue("Quantity");
 
-                // Populate sample data (dynamic range will start from A1)
-                sheet.Cells["A1"].PutValue("ID");
-                sheet.Cells["B1"].PutValue("Name");
-                sheet.Cells["C1"].PutValue("Score");
-
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Alice");
-                sheet.Cells["C2"].PutValue(85);
-
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Bob");
-                sheet.Cells["C3"].PutValue(92);
-
-                sheet.Cells["A4"].PutValue(3);
-                sheet.Cells["B4"].PutValue("Charlie");
-                sheet.Cells["C4"].PutValue(78);
-
-                // Define the initial range for the list object (A1:C4)
-                int firstRow = 0;   // zero‑based index for row 1
-                int firstCol = 0;   // zero‑based index for column A
-                int lastRow = 3;    // row 4
-                int lastCol = 2;    // column C
-
-                // Add a ListObject (Excel Table) based on the range
-                int listObjectIndex = sheet.ListObjects.Add(firstRow, firstCol, lastRow, lastCol, true);
-                var listObject = sheet.ListObjects[listObjectIndex];
-
-                // Set a meaningful display name for the table
-                listObject.DisplayName = "DynamicTable";
-
-                // Apply a table style
-                listObject.TableStyleType = TableStyleType.TableStyleMedium9;
-
-                // Example: Add a new row below the current table range
-                int newRowIndex = lastRow + 1; // row 5 (zero‑based index 4)
-                sheet.Cells[newRowIndex, firstCol].PutValue(4);
-                sheet.Cells[newRowIndex, firstCol + 1].PutValue("Diana");
-                sheet.Cells[newRowIndex, firstCol + 2].PutValue(88);
-
-                // Resize the ListObject to include the new row
-                listObject.Resize(firstRow, firstCol, newRowIndex, lastCol, true);
-
-                // Auto‑fit columns for better appearance
-                for (int col = firstCol; col <= lastCol; col++)
+                // Sample rows
+                for (int i = 2; i <= 6; i++)
                 {
-                    sheet.AutoFitColumn(col);
+                    cells[i - 1, 0].PutValue(i - 1);                 // ID
+                    cells[i - 1, 1].PutValue($"Item {i - 1}");      // Name
+                    cells[i - 1, 2].PutValue((i - 1) * 10);        // Quantity
                 }
 
-                // Save the workbook
-                string outputPath = "DynamicTable.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // 3. Determine the dynamic range that currently contains data
+                int lastDataRow = cells.MaxDataRow;          // zero‑based index
+                int lastDataColumn = cells.MaxDataColumn;    // zero‑based index
+
+                int firstRow = 0;
+                int firstColumn = 0;
+                int totalRows = lastDataRow - firstRow + 1;
+                int totalColumns = lastDataColumn - firstColumn + 1;
+
+                // 4. Create a ListObject (Excel table) from the dynamic range
+                ListObjectCollection tables = worksheet.ListObjects;
+                int tableIndex = tables.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+                ListObject table = tables[tableIndex];
+
+                // Give the table a friendly name and enable the totals row
+                table.DisplayName = "ProductsTable";
+                table.ShowTotals = true;
+                // Set a totals calculation for the Quantity column (index 2)
+                table.ListColumns[2].TotalsCalculation = TotalsCalculation.Sum;
+
+                Console.WriteLine($"Created table '{table.DisplayName}' covering range: {table.DataRange.RefersTo}");
+
+                // 5. Demonstrate automatic expansion by adding rows and resizing the table
+                for (int i = 0; i < 3; i++)
+                {
+                    // Determine the next row index after the current table range
+                    int newRowIndex = table.EndRow + 1;
+
+                    // Populate the new row
+                    cells[newRowIndex, table.StartColumn + 0].PutValue(newRowIndex + 1);               // ID
+                    cells[newRowIndex, table.StartColumn + 1].PutValue($"NewItem {newRowIndex + 1}"); // Name
+                    cells[newRowIndex, table.StartColumn + 2].PutValue((newRowIndex + 1) * 10);       // Quantity
+
+                    // Resize the table to include the newly added row
+                    int newTotalRows = newRowIndex - table.StartRow + 1;
+                    table.Resize(table.StartRow, table.StartColumn, newTotalRows, totalColumns, true);
+                }
+
+                // Verify that the table has expanded
+                Console.WriteLine($"After adding rows, table now covers: {table.DataRange.RefersTo}");
+
+                // Calculate total rows (header + data + totals if shown)
+                int totalTableRows = 1 + table.DataRange.RowCount + (table.ShowTotals ? 1 : 0);
+                Console.WriteLine($"Total rows in table (including header and totals): {totalTableRows}");
+
+                // 6. Save the workbook to verify the result
+                string outputPath = "DynamicListObjectDemo.xlsx";
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving workbook:");
+                    Console.WriteLine(saveEx.Message);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

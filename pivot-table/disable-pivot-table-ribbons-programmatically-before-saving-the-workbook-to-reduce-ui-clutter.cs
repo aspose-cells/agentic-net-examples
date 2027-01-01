@@ -1,43 +1,54 @@
-// Title: Programmatically hide PivotTable UI ribbons in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells hide pivot table ribbon before saving workbook C# | disable pivot table UI in Excel file with Aspose.Cells .NET | remove pivot table toolbar programmatically using Aspose.Cells | how to suppress pivot table ribbon in generated Excel via Aspose.Cells | Aspose.Cells workbook settings to turn off pivot table UI
-// Tags: pivot table UI suppression Aspose.Cells | disable pivot table ribbon .NET | hide Excel pivot table UI programmatically | Aspose.Cells workbook settings for UI | reduce Excel UI clutter Aspose.Cells
+// Title: Disable the PivotTable wizard ribbon in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide PivotTable wizard ribbon before saving workbook | programmatically turn off PivotTable UI ribbon in generated Excel file with Aspose.Cells | set EnableWizard false for all PivotTables using Aspose.Cells .NET | remove PivotTable ribbon items from Excel workbook via Aspose.Cells API | disable PivotTable wizard UI in .NET Excel export
+// Tags: Aspose.Cells PivotTable EnableWizard | remove PivotTable wizard ribbon .NET | programmatic Excel UI customization Aspose.Cells | C# iterate workbook worksheets PivotTables | save workbook without PivotTable UI elements
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook with Aspose.Cells, notes that the current library version does not provide a direct property to hide the PivotTable UI ribbon, includes a commented placeholder for a future EnablePivotTableUI setting, and saves the workbook to a new file.
-class Program
+namespace DisablePivotTableRibbons
 {
-    static void Main()
+    // The example loads an existing or new workbook, loops through each worksheet and its PivotTable collection, sets the EnableWizard property of every PivotTable to false to suppress the PivotTable wizard ribbon, and then saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths to the input and output workbooks.
+            // Adjust these paths as needed for your environment.
+            string inputFile = "input.xlsx";
+            string outputFile = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Load the workbook. If the file does not exist, a new workbook will be created.
+                Workbook workbook = File.Exists(inputFile) ? new Workbook(inputFile) : new Workbook();
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Each worksheet may contain zero or more PivotTables.
+                    PivotTableCollection pivotTables = sheet.PivotTables;
+
+                    // Disable the PivotTable wizard (ribbon) for each PivotTable.
+                    for (int i = 0; i < pivotTables.Count; i++)
+                    {
+                        PivotTable pivot = pivotTables[i];
+                        // The EnableWizard property controls whether the PivotTable wizard UI is available.
+                        // Setting it to false removes the related ribbon items when the workbook is opened in Excel.
+                        pivot.EnableWizard = false;
+                    }
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // The property to hide PivotTable UI is not available in the current Aspose.Cells version.
-            // If a future version provides it, uncomment the line below:
-            // workbook.Settings.EnablePivotTableUI = false;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

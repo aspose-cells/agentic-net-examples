@@ -1,94 +1,78 @@
-// Title: Load a legacy .xls workbook from a Stream and iterate its used cells using Aspose.Cells for .NET
-// Common Searches: c# load .xls workbook from a memory stream with Aspose.Cells | read used range of an Excel file from Stream using Aspose.Cells .NET | process legacy Excel file without saving to disk Aspose.Cells C# | how to iterate non‑empty cells in a workbook loaded from Stream Aspose.Cells | Aspose.Cells open Excel file from FileStream and enumerate cells
-// Tags: load legacy xls stream Aspose.Cells | auto detect workbook format Aspose.Cells | enumerate used range cells Aspose.Cells | read Excel from memory stream C# | access first worksheet Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example demonstrates loading a legacy .xls workbook directly from a Stream (or FileStream) with Aspose.Cells for .NET, automatically detecting the format, accessing the first worksheet, determining the used range, and iterating over non‑empty cells to output their values, while handling null streams and exceptions.
-    public class ExcelProcessor
+    static void Main(string[] args)
     {
-        /// <param name="xlsStream">Stream containing the Excel file.</param>
-        public void LoadAndProcess(Stream xlsStream)
+        // Path to the legacy XLS file. You can pass the path as a command‑line argument.
+        string xlsPath = args.Length > 0 ? args[0] : "sample.xls";
+
+        if (!File.Exists(xlsPath))
         {
-            if (xlsStream == null) throw new ArgumentNullException(nameof(xlsStream));
+            Console.WriteLine($"File not found: {xlsPath}");
+            return;
+        }
 
-            try
+        try
+        {
+            // Open the file as a read‑only stream.
+            using (FileStream stream = new FileStream(xlsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                // Ensure the stream is positioned at the beginning
-                if (xlsStream.CanSeek)
-                    xlsStream.Position = 0;
-
-                // Load the workbook (format is auto‑detected)
-                Workbook workbook = new Workbook(xlsStream);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Determine the used range
-                Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                // Iterate through used cells
-                for (int row = startRow; row <= endRow; row++)
+                // Configure load options (auto‑detect format) and prefer memory‑efficient loading.
+                LoadOptions loadOptions = new LoadOptions
                 {
-                    for (int col = startCol; col <= endCol; col++)
+                    MemorySetting = MemorySetting.MemoryPreference
+                };
+
+                // Load the workbook from the stream using the specified load options.
+                Workbook workbook = new Workbook(stream, loadOptions);
+
+                Console.WriteLine($"Workbook loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
+
+                // Iterate through each worksheet and output its cell values.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"\nWorksheet: {worksheet.Name}");
+                    Cells cells = worksheet.Cells;
+
+                    // Determine the used range of the worksheet.
+                    Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
+                    if (usedRange == null)
                     {
-                        Cell cell = cells[row, col];
-                        // Skip empty cells
-                        if (cell.Type != CellValueType.IsNull)
+                        Console.WriteLine("  (empty worksheet)");
+                        continue;
+                    }
+
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    for (int row = startRow; row <= endRow; row++)
+                    {
+                        for (int col = startCol; col <= endCol; col++)
                         {
-                            Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
+                            Cell cell = cells[row, col];
+                            if (cell.Value != null)
+                            {
+                                // Print the string representation of the cell value.
+                                Console.Write($"{cell.StringValue}\t");
+                            }
+                            else
+                            {
+                                Console.Write("\t");
+                            }
                         }
+                        Console.WriteLine();
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
-            }
         }
-    }
-
-    class Program
-    {
-        static void Main(string[] args)
+        catch (Exception ex)
         {
-            // Expect a file path as the first argument
-            if (args.Length == 0)
-            {
-                Console.WriteLine("Usage: AsposeCellsExample <excel-file-path>");
-                return;
-            }
-
-            string filePath = args[0];
-
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"File not found: {filePath}");
-                return;
-            }
-
-            try
-            {
-                using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
-                {
-                    ExcelProcessor processor = new ExcelProcessor();
-                    processor.LoadAndProcess(fs);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
-            }
+            Console.WriteLine($"Error loading or processing the XLS file: {ex.Message}");
         }
     }
 }

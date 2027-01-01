@@ -1,84 +1,100 @@
-// Title: Download an Excel file via HttpWebRequest, load it with Aspose.Cells, edit the first worksheet, and save the changes in C#
-// Common Searches: C# download Excel file from URL and open with Aspose.Cells Workbook constructor | Read and write cells in the first worksheet after loading workbook from a web response stream using Aspose.Cells | Aspose.Cells fallback to local file when web request fails in .NET | Save modified workbook to a new file after editing cells with Aspose.Cells in C# | Handle WebException while loading Excel workbook with Aspose.Cells
-// Tags: HttpWebRequest Excel download Aspose.Cells | Workbook initialization from response stream | first worksheet cell A1 read Aspose.Cells | cell B2 write Aspose.Cells | save workbook as new file Aspose.Cells | exception handling fallback local workbook Aspose.Cells
-
 using System;
 using System.IO;
-using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace LoadWorkbookFromUrl
 {
-    // The example demonstrates how to use HttpWebRequest to fetch an Excel file from a remote URL, load the workbook directly from the response stream with Aspose.Cells, and gracefully fall back to a local file if the download fails. It accesses the first worksheet, reads the value of cell A1, writes "Processed" to cell B2, and saves the updated workbook as a new file, while handling relevant exceptions.
     class Program
     {
-        static void Main()
+        // Entry point - async to allow awaiting HttpClient calls
+        static async Task Main(string[] args)
         {
-            Workbook workbook = null;
-            string fileUrl = "https://example.com/sample.xlsx";
-            string localPath = "sample.xlsx";
+            // URL of the workbook to download. Can be passed as a command‑line argument.
+            string workbookUrl = args.Length > 0
+                ? args[0]
+                : "https://github.com/aspose-cells/Aspose.Cells-for-.NET/raw/master/Examples/Data/Book1.xlsx";
 
-            // Try to download the workbook from the URL
+            // Optional: local file name to save the downloaded workbook for inspection.
+            string localFilePath = "downloaded_workbook.xlsx";
+
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(fileUrl);
-                request.Method = "GET";
-
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream responseStream = response.GetResponseStream())
+                // Download the workbook into a memory stream.
+                using (HttpClient httpClient = new HttpClient())
+                using (HttpResponseMessage response = await httpClient.GetAsync(workbookUrl))
                 {
-                    workbook = new Workbook(responseStream);
+                    response.EnsureSuccessStatusCode();
+
+                    // Read the content as a stream.
+                    using (Stream contentStream = await response.Content.ReadAsStreamAsync())
+                    {
+                        // Optionally copy to a file so you can open it later.
+                        using (FileStream fileStream = new FileStream(localFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                        {
+                            await contentStream.CopyToAsync(fileStream);
+                        }
+
+                        // Reset the stream position to the beginning for Aspose.Cells.
+                        contentStream.Position = 0;
+
+                        // Load the workbook from the stream.
+                        Workbook workbook = new Workbook(contentStream);
+
+                        // Process the first worksheet.
+                        if (workbook.Worksheets.Count == 0)
+                        {
+                            Console.WriteLine("The workbook does not contain any worksheets.");
+                            return;
+                        }
+
+                        Worksheet firstSheet = workbook.Worksheets[0];
+                        Cells cells = firstSheet.Cells;
+
+                        Console.WriteLine($"Processing worksheet: \"{firstSheet.Name}\"");
+                        Console.WriteLine("First 5 rows (A to D columns):");
+
+                        // Print values from the first 5 rows and first 4 columns (A‑D).
+                        for (int row = 0; row < 5; row++)
+                        {
+                            string rowValues = "";
+                            for (int col = 0; col < 4; col++)
+                            {
+                                // Use .StringValue to get a readable representation.
+                                string cellValue = cells[row, col].StringValue;
+                                rowValues += $"{cellValue}\t";
+                            }
+                            Console.WriteLine(rowValues.TrimEnd('\t'));
+                        }
+
+                        // Example of a simple calculation: count non‑empty cells in column A.
+                        int nonEmptyCount = 0;
+                        for (int row = 0; row < cells.MaxDataRow + 1; row++)
+                        {
+                            if (!string.IsNullOrWhiteSpace(cells[row, 0].StringValue))
+                                nonEmptyCount++;
+                        }
+                        Console.WriteLine($"Non‑empty cells in column A: {nonEmptyCount}");
+
+                        // Save the workbook to a new file after processing (optional).
+                        string outputPath = "processed_workbook.xlsx";
+                        workbook.Save(outputPath, SaveFormat.Xlsx);
+                        Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+                    }
                 }
             }
-            catch (WebException ex)
+            catch (HttpRequestException httpEx)
             {
-                Console.WriteLine($"Failed to download file from URL: {ex.Message}");
-
-                // Fallback to a local file if it exists
-                if (File.Exists(localPath))
-                {
-                    try
-                    {
-                        workbook = new Workbook(localPath);
-                    }
-                    catch (Exception e)
-                    {
-                        Console.WriteLine($"Failed to load local workbook: {e.Message}");
-                        return;
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No local workbook found. Exiting.");
-                    return;
-                }
+                Console.Error.WriteLine($"Error downloading workbook from URL \"{workbookUrl}\": {httpEx.Message}");
+            }
+            catch (IOException ioEx)
+            {
+                Console.Error.WriteLine($"IO error while handling the workbook file: {ioEx.Message}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-                return;
-            }
-
-            // Process the workbook
-            try
-            {
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Read value of cell A1
-                Cell cellA1 = sheet.Cells["A1"];
-                Console.WriteLine("Value of A1: " + cellA1.StringValue);
-
-                // Write a new value to cell B2
-                sheet.Cells["B2"].PutValue("Processed");
-
-                // Save the modified workbook
-                string outputPath = "ProcessedSample.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
     }

@@ -1,54 +1,59 @@
-// Title: Add the Excel workbook name as a repeating header on every PDF page using Aspose.Cells in C#
-// Common Searches: how to add workbook name as a header on each PDF page with Aspose.Cells C# | Aspose.Cells export Excel to PDF with custom page header .NET | C# set CenterHeader before saving workbook as PDF using Aspose.Cells | repeat header on every page when converting XLSX to PDF in Aspose.Cells | include file name in PDF header during Excel to PDF conversion C#
-// Tags: Aspose.Cells worksheet header PDF export | PdfSaveOptions custom header .NET | C# Excel to PDF repeating header | PageSetup CenterHeader Aspose.Cells | export workbook name PDF header C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AddWorkbookHeaderToPdf
 {
-    // The sample loads an Excel workbook, assigns the workbook's file name (without extension) to the worksheet's CenterHeader, ensures the output directory exists, and saves the workbook as a PDF. The CenterHeader setting causes the workbook name to appear as a header on every PDF page during the Aspose.Cells .NET export.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputFile = "input.xlsx";
-            string outputFile = "output.pdf";
+            // Input Excel file path (change as needed)
+            string inputPath = "input.xlsx";
+            // Output PDF file path
+            string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputFile);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // OPTIONAL: Set a header that will appear on every PDF page.
-                // The CenterHeader property may not be available in older Aspose.Cells versions.
-                // If needed, uncomment the following line after confirming the API supports it.
-                // workbook.Worksheets[0].PageSetup.CenterHeader = Path.GetFileNameWithoutExtension(inputFile);
+                // Determine the workbook name to use in the header (file name without extension)
+                string workbookName = Path.GetFileNameWithoutExtension(inputPath);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFile);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Apply the header to every worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Set the center header (section 1) to the workbook name
+                    // You can also use SetHeader(0, ...) for left or SetHeader(2, ...) for right
+                    sheet.PageSetup.SetHeader(1, $"&\"Arial,Bold\"&12 {workbookName}");
                 }
 
-                // Save the workbook as PDF
-                workbook.Save(outputFile, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputFile}'.");
+                // Configure PDF save options (optional customizations)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one PDF page per worksheet
+                    OnePagePerSheet = false,
+                    // Example: compliance level (PdfCompliance.PdfA1b, PdfCompliance.PdfA1a, etc.)
+                    // Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook as PDF with the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to \"{outputPath}\" with workbook name header on each page.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

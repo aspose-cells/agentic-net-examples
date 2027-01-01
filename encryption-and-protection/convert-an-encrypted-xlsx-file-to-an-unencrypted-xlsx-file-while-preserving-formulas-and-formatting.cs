@@ -1,58 +1,84 @@
-// Title: Decrypt an encrypted XLSX file and save it as an unencrypted workbook while preserving formulas and formatting with Aspose.Cells for .NET
-// Common Searches: how to open a password‑protected XLSX in C# using Aspose.Cells LoadOptions | remove password from Excel file programmatically with Aspose.Cells .NET | save encrypted workbook as unencrypted while keeping formulas Aspose.Cells | C# code to decrypt an Excel file and retain cell formatting using Aspose.Cells | Aspose.Cells example for loading encrypted XLSX and exporting without password
-// Tags: Aspose.Cells encrypted workbook loading | Aspose.Cells save workbook as unencrypted XLSX | Aspose.Cells preserve formulas during decryption | C# decrypt Excel file with Aspose.Cells | unprotected XLSX creation using Aspose.Cells
+// Title: Decrypt a password‑protected XLSX workbook and save it as an unencrypted XLSX using Aspose.Cells for .NET while preserving formulas and formatting
+// Common Searches: C# Aspose.Cells load password protected XLSX and export without password | How to remove encryption from an Excel file with Aspose.Cells .NET | Decrypt an encrypted XLSX file while keeping formulas using Aspose.Cells | Save an encrypted workbook as a plain XLSX in C# with Aspose.Cells | Aspose.Cells example for opening protected Excel and saving unprotected
+// Tags: Aspose.Cells load encrypted XLSX | Aspose.Cells save unencrypted XLSX | Excel decryption preserving formulas C# | remove password from workbook Aspose.Cells | C# open protected Excel file
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads a password‑protected XLSX file using Aspose.Cells LoadOptions with the supplied password, then saves the workbook to a new XLSX file without specifying a password. All formulas, styles, and other content are retained, and the code includes basic error handling for missing files and invalid passwords.
-class Program
+namespace AsposeCellsDecrypt
 {
-    static void Main()
+    // The sample program accepts an encrypted XLSX file path, its password, and an output path, loads the workbook with LoadOptions using the supplied password, and then saves a new XLSX file without a password. All formulas, formatting, and other workbook content are retained.
+    class Program
     {
-        // Path to the encrypted XLSX file
-        string encryptedFilePath = "encrypted.xlsx";
-
-        // Password used to encrypt the source file
-        string password = "yourPassword";
-
-        // Verify that the encrypted file exists before attempting to load it
-        if (!File.Exists(encryptedFilePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{encryptedFilePath}\" was not found.");
-            return;
-        }
+            string encryptedFilePath;
+            string password;
+            string outputFilePath;
 
-        try
-        {
-            // Load options with the password to open the encrypted workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Get parameters: either from command line or interactive input
+            if (args.Length == 3)
             {
-                Password = password
-            };
-
-            // Load the encrypted workbook; formulas, formatting, and other content are preserved
-            Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
-
-            // Path for the unencrypted output file
-            string unencryptedFilePath = "unencrypted.xlsx";
-
-            // Save the workbook without specifying a password (resulting file is unencrypted)
-            workbook.Save(unencryptedFilePath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Workbook has been saved unencrypted to \"{unencryptedFilePath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Detect invalid password scenario based on exception message
-            if (ex.Message != null && ex.Message.IndexOf("invalid password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.WriteLine("Error: The provided password is invalid for the encrypted workbook.");
+                encryptedFilePath = args[0];
+                password = args[1];
+                outputFilePath = args[2];
             }
             else
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine("Enter the path to the encrypted XLSX file:");
+                encryptedFilePath = Console.ReadLine()?.Trim();
+
+                Console.WriteLine("Enter the password for the encrypted file:");
+                password = Console.ReadLine();
+
+                Console.WriteLine("Enter the desired output path for the decrypted file:");
+                outputFilePath = Console.ReadLine()?.Trim();
+            }
+
+            // Verify input file exists
+            if (string.IsNullOrWhiteSpace(encryptedFilePath) || !File.Exists(encryptedFilePath))
+            {
+                Console.WriteLine($"Error: Encrypted file not found at '{encryptedFilePath}'.");
+                return;
+            }
+
+            // Ensure the output directory exists
+            try
+            {
+                string? outputDir = Path.GetDirectoryName(outputFilePath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.WriteLine($"Error creating output directory: {dirEx.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load options with password
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
+
+                // Load the encrypted workbook
+                Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
+
+                // Save without password (decrypted)
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully decrypted and saved to '{outputFilePath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the decryption process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

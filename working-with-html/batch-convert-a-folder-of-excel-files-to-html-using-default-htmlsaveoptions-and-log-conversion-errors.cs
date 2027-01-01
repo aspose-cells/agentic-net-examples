@@ -1,71 +1,86 @@
-// Title: Batch convert Excel files in a folder to HTML with Aspose.Cells for .NET and log conversion errors
-// Common Searches: C# code to batch convert .xls and .xlsx files to HTML using Aspose.Cells | How to export all Excel workbooks in a directory to HTML with error handling in .NET | Aspose.Cells example for converting a folder of Excel files to HTML and creating a log file | Program to save multiple Excel files as HTML using default HtmlSaveOptions in C# | Create a conversion log when converting Excel to HTML with Aspose.Cells
-// Tags: Aspose.Cells batch conversion to HTML | C# convert Excel folder to HTML | HtmlSaveOptions default usage | Excel to HTML error handling | log conversion errors Aspose.Cells
+// Title: C# program to batch convert Excel workbooks in a folder to HTML using Aspose.Cells with default HtmlSaveOptions and error logging
+// Common Searches: how to convert all Excel files in a directory to HTML with Aspose.Cells in C# | C# batch processing of .xlsx files to HTML preserving folder hierarchy | Aspose.Cells example for recursive Excel to HTML conversion with error log | save Excel workbook as HTML using default HtmlSaveOptions and log failures | convert mixed Excel formats (.xls, .xlsx, .csv) to HTML in bulk with Aspose.Cells
+// Tags: excel to html batch conversion aspocells c# | default HtmlSaveOptions usage aspocells | recursive directory processing aspocells | conversion error logging c# | preserve folder hierarchy html output aspocells
 
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Linq;
 using Aspose.Cells;
 
-namespace ExcelToHtmlBatchConverter
+namespace BatchExcelToHtml
 {
-    // The sample scans a source directory for Excel files, loads each workbook with Aspose.Cells, saves it as an HTML file using the default HtmlSaveOptions, and records any conversion exceptions to a log file in the destination folder.
+    // The C# utility scans a specified input folder (or the default "Input" subfolder), recursively finds all supported Excel files, and converts each workbook to HTML using Aspose.Cells with the default HtmlSaveOptions. It recreates the original directory structure in the output folder, writes successful conversions to the console, and logs any conversion errors with timestamps to a "conversion_errors.log" file in the output directory.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define source and destination folders
-            string sourceFolder = @"C:\ExcelFiles";          // Folder containing Excel files
-            string destinationFolder = @"C:\HtmlOutput";    // Folder where HTML files will be saved
-            string logFilePath = Path.Combine(destinationFolder, "ConversionLog.txt");
+            // Determine input and output folders.
+            // If not supplied, default to "Input" and "Output" subfolders of the executable directory.
+            string exeDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string inputFolder = args.Length > 0 ? args[0] : Path.Combine(exeDirectory, "Input");
+            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(exeDirectory, "Output");
 
-            // Ensure the destination folder exists
-            Directory.CreateDirectory(destinationFolder);
-
-            // Prepare a list to collect error messages
-            List<string> errorLog = new List<string>();
-
-            // Get all Excel files in the source folder (including subfolders if needed)
-            string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
-            foreach (string filePath in excelFiles)
+            // Validate input folder.
+            if (!Directory.Exists(inputFolder))
             {
-                // Process only supported Excel extensions
-                string extension = Path.GetExtension(filePath).ToLowerInvariant();
-                if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm" && extension != ".xlsb")
-                {
-                    continue; // Skip non‑Excel files
-                }
+                Console.WriteLine($"[ERROR] Input folder does not exist: {inputFolder}");
+                return;
+            }
 
-                try
-                {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
+            // Ensure output folder exists.
+            Directory.CreateDirectory(outputFolder);
 
-                    // Prepare the output HTML file path (same name, .html extension)
-                    string htmlFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
-                    string htmlFilePath = Path.Combine(destinationFolder, htmlFileName);
+            // Path for the error log file.
+            string logPath = Path.Combine(outputFolder, "conversion_errors.log");
 
-                    // Save the workbook as HTML using default HtmlSaveOptions
-                    workbook.Save(htmlFilePath, SaveFormat.Html);
-                }
-                catch (Exception ex)
+            // Extensions that Aspose.Cells can open as spreadsheets.
+            string[] excelExtensions = new[]
+            {
+                ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods", ".xml"
+            };
+
+            // Gather all files with supported extensions (recursive search).
+            var files = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories)
+                                 .Where(f => excelExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                                 .ToList();
+
+            Console.WriteLine($"[INFO] Found {files.Count} Excel file(s) to convert from \"{inputFolder}\".");
+
+            using (StreamWriter logWriter = new StreamWriter(logPath, append: false))
+            {
+                foreach (string sourcePath in files)
                 {
-                    // Record the error with file name and exception message
-                    string errorMessage = $"Error converting '{Path.GetFileName(filePath)}': {ex.Message}";
-                    errorLog.Add(errorMessage);
+                    try
+                    {
+                        // Load the workbook.
+                        using (Workbook workbook = new Workbook(sourcePath))
+                        {
+                            // Determine relative path to preserve folder hierarchy in the output folder.
+                            string relativePath = Path.GetRelativePath(inputFolder, sourcePath);
+                            string targetPath = Path.Combine(outputFolder, Path.ChangeExtension(relativePath, ".html"));
+
+                            // Ensure the target directory exists.
+                            Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
+
+                            // Use default HtmlSaveOptions.
+                            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+                            // Save as HTML.
+                            workbook.Save(targetPath, htmlOptions);
+
+                            Console.WriteLine($"[SUCCESS] Converted: \"{relativePath}\" → \"{targetPath}\"");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        string errorMessage = $"[ERROR] Failed to convert \"{sourcePath}\": {ex.Message}";
+                        Console.WriteLine(errorMessage);
+                        logWriter.WriteLine($"{DateTime.UtcNow:u} {errorMessage}");
+                    }
                 }
             }
 
-            // Write the error log to a text file (if any errors occurred)
-            if (errorLog.Count > 0)
-            {
-                File.WriteAllLines(logFilePath, errorLog);
-                Console.WriteLine($"Conversion completed with errors. See log at: {logFilePath}");
-            }
-            else
-            {
-                Console.WriteLine("All files converted successfully.");
-            }
+            Console.WriteLine($"[INFO] Batch conversion completed. Errors (if any) are logged to \"{logPath}\".");
         }
     }
 }

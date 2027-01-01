@@ -1,62 +1,66 @@
-// Title: Export an Excel chart to a 300 DPI PNG file using Aspose.Cells for .NET (C#)
-// Common Searches: how to export an Excel chart as a 300 DPI PNG with Aspose.Cells in C# | Aspose.Cells C# set chart image resolution to 300 DPI when saving to PNG | C# ImageOrPrintOptions HorizontalResolution VerticalResolution example for chart export | export high‑resolution chart image from workbook using Aspose.Cells ToImage method | generate print‑ready PNG of Excel chart at 300 DPI with Aspose.Cells
-// Tags: chart export high DPI PNG Aspose.Cells | ImageOrPrintOptions set resolution C# | Aspose.Cells ToImage method high quality output | export Excel chart as 300 DPI image | C# generate print‑ready chart PNG | Aspose.Cells chart rendering with custom DPI
+// Title: Export a column chart to a 300 DPI PNG file with Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# set chart export DPI to 300 for PNG | How to export a chart as high‑resolution PNG using ImageOrPrintOptions in C# | C# Aspose.Cells chart ToImage with 300 DPI horizontal and vertical resolution | Generate print‑ready PNG chart at 300 DPI with Aspose.Cells library | Set ImageOrPrintOptions resolution for chart export in Aspose.Cells C#
+// Tags: Aspose.Cells chart PNG export DPI | ImageOrPrintOptions resolution settings C# | high‑resolution chart export Aspose.Cells | column chart ToImage 300 DPI | print‑ready PNG chart Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, retrieves the first chart, configures ImageOrPrintOptions with 300 DPI horizontal and vertical resolution, and uses Chart.ToImage to export the chart as a high‑quality PNG suitable for print production.
-class ExportChartWithHighDpi
+namespace AsposeCellsChartDpiExport
 {
-    static void Main()
+    // The example creates a workbook, adds sample data and a column chart, configures ImageOrPrintOptions with ImageType.Png and both HorizontalResolution and VerticalResolution set to 300 DPI, and then uses chart.ToImage to export the chart as a high‑quality 300 DPI PNG suitable for print production.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "ChartExport.png";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // Path to the output PNG file
+                string outputPath = "Chart_300dpi.png";
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Product A");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Product B");
+                sheet.Cells["B3"].PutValue(250);
+                sheet.Cells["A4"].PutValue("Product C");
+                sheet.Cells["B4"].PutValue(180);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Sales by Product";
+
+                // Configure image export options
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,          // Export as PNG
+                    HorizontalResolution = 300,         // Set horizontal DPI
+                    VerticalResolution = 300,           // Set vertical DPI
+                    // Optional: ensure the chart fits the image size
+                    // SetDesiredSize can be used if a specific pixel size is required
+                };
+
+                // Export the chart to a PNG file with the specified DPI
+                chart.ToImage(outputPath, imgOptions);
+
+                Console.WriteLine($"Chart successfully exported to \"{outputPath}\" with 300 DPI.");
             }
-
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: No charts found in the first worksheet.");
-                return;
+                Console.WriteLine("An error occurred while exporting the chart:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first chart on the worksheet
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image export options with 300 DPI for high‑quality PNG
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                HorizontalResolution = 300, // DPI horizontally
-                VerticalResolution = 300    // DPI vertically
-            };
-
-            // Export the chart to a PNG file using the specified DPI
-            chart.ToImage(outputPath, imgOptions);
-
-            Console.WriteLine($"Chart exported successfully with 300 DPI to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

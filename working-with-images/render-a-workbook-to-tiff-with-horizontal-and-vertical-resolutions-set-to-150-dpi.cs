@@ -1,90 +1,57 @@
-// Title: Create a multi‑page TIFF from an Excel workbook with 150 DPI resolution using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export Excel to TIFF with 150 DPI horizontal and vertical resolution | How to set custom DPI when rendering a workbook to multi‑page TIFF in Aspose.Cells | Aspose.Cells ImageOrPrintOptions set HorizontalResolution and VerticalResolution for TIFF output | Render all worksheets to a single TIFF file using Aspose.Cells .NET | Apply LZW compression while exporting Excel to TIFF with Aspose.Cells
-// Tags: Aspose.Cells render workbook to TIFF | ImageOrPrintOptions DPI settings | WorkbookRender multi-page TIFF export | C# set TiffCompression LZW Aspose.Cells | Excel to TIFF conversion with custom resolution
+// Title: Export an Excel workbook to a single TIFF file with 150 DPI resolution using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to TIFF with 150 DPI resolution | How to set horizontal and vertical DPI when rendering a workbook to TIFF in .NET | C# render entire workbook to a single TIFF image using ImageOrPrintOptions | Aspose.Cells ImageOrPrintOptions configure DPI and LZW compression for TIFF output | Generate high‑resolution TIFF from Excel with Aspose.Cells WorkbookRender
+// Tags: Aspose.Cells workbook to TIFF conversion | ImageOrPrintOptions DPI configuration | WorkbookRender single TIFF export | TIFF LZW compression Aspose.Cells | C# export Excel with custom resolution
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsTiffRender
+namespace RenderWorkbookToTiff
 {
-    // The example creates or loads an Excel workbook, populates it with data and a formula, then configures ImageOrPrintOptions to use TIFF format, sets HorizontalResolution and VerticalResolution to 150 DPI, applies LZW compression, and uses WorkbookRender to export all worksheets into a single multi‑page TIFF file, handling output folder creation and proper disposal of resources.
+    // The example loads an Excel file (or creates a simple workbook), sets ImageOrPrintOptions to TIFF format with 150 DPI horizontal and vertical resolution and optional LZW compression, and uses WorkbookRender to produce a single high‑resolution TIFF image at the specified output path.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Load or create a workbook.
-                // -----------------------------------------------------------------
-                // If you have an existing Excel file, replace the below line with:
-                // Workbook workbook = new Workbook("input.xlsx");
-                Workbook workbook = new Workbook();
+                // Path to the source Excel file. Change as needed.
+                string inputPath = "input.xlsx";
 
-                // Add some sample data to demonstrate the rendering.
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "SampleData";
+                // Path for the generated TIFF file.
+                string outputPath = "output.tiff";
 
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Quantity");
-                sheet.Cells["C1"].PutValue("Price");
-
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["C2"].PutValue(0.5);
-
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(85);
-                sheet.Cells["C3"].PutValue(0.3);
-
-                sheet.Cells["A4"].PutValue("Orange");
-                sheet.Cells["B4"].PutValue(60);
-                sheet.Cells["C4"].PutValue(0.4);
-
-                // Add a simple total formula.
-                sheet.Cells["B5"].PutValue("Total:");
-                sheet.Cells["C5"].Formula = "=SUM(C2:C4)";
-
-                // Calculate formulas so that the result is stored.
-                workbook.CalculateFormula();
-
-                // -----------------------------------------------------------------
-                // 2. Configure image rendering options for TIFF with 150 DPI.
-                // -----------------------------------------------------------------
-                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                // Load the workbook. If the file does not exist, create a simple workbook.
+                Workbook workbook;
+                if (System.IO.File.Exists(inputPath))
                 {
-                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff, // Output format
-                    HorizontalResolution = 150,                     // 150 DPI horizontally
-                    VerticalResolution = 150,                       // 150 DPI vertically
-                    TiffCompression = TiffCompression.CompressionLZW // Optional: LZW compression
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Cells["A1"].PutValue("Sample Data");
+                    ws.Cells["A2"].PutValue(DateTime.Now);
+                    ws.Cells["B1"].PutValue(123);
+                    ws.Cells["B2"].PutValue(456.78);
+                }
+
+                // Configure image rendering options.
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,          // Render to TIFF format.
+                    HorizontalResolution = 150,          // 150 DPI horizontally.
+                    VerticalResolution = 150,            // 150 DPI vertically.
+                    TiffCompression = TiffCompression.CompressionLZW // Optional: LZW compression.
                 };
 
-                // -----------------------------------------------------------------
-                // 3. Render the entire workbook to a single multi‑page TIFF file.
-                // -----------------------------------------------------------------
-                string outputPath = "WorkbookOutput.tiff";
+                // Render the entire workbook to a single TIFF file.
+                WorkbookRender renderer = new WorkbookRender(workbook, options);
+                renderer.ToImage(outputPath);
 
-                // Ensure the directory for the output file exists.
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                WorkbookRender renderer = null;
-                try
-                {
-                    renderer = new WorkbookRender(workbook, renderOptions);
-                    renderer.ToImage(outputPath); // Renders all worksheets into one TIFF
-                    Console.WriteLine($"Workbook successfully rendered to TIFF at: {outputPath}");
-                }
-                finally
-                {
-                    // Dispose the renderer if it was created.
-                    renderer?.Dispose();
-                }
+                Console.WriteLine($"Workbook successfully rendered to TIFF at '{outputPath}' with 150 DPI.");
             }
             catch (Exception ex)
             {

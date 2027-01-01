@@ -1,14 +1,7 @@
-// Title: How to abort Aspose.Cells Workbook.CalculateFormula with a CancellationToken after a timeout in C#
-// Common Searches: c# cancel Aspose.Cells CalculateFormula after 5 seconds | use CancellationToken to stop long running workbook.CalculateFormula in .NET | Aspose.Cells formula calculation timeout handling example | interrupt Excel formula evaluation with Aspose.Cells and CancellationToken | run Workbook.CalculateFormula on a background task with timeout in C#
-// Tags: Aspose.Cells Workbook.CalculateFormula cancellation | c# cancellation token for Excel formula evaluation | timeout enforcement for workbook.CalculateFormula | background task execution of Aspose.Cells calculations | saving workbook after interrupted calculation
-
 using System;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, creates a CancellationTokenSource set to a 5‑second timeout, runs Workbook.CalculateFormula on a background task, waits for completion within the timeout, cancels the operation if it exceeds the limit, handles cancellation and other exceptions, and finally saves the workbook.
 class Program
 {
     static void Main()
@@ -16,16 +9,17 @@ class Program
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input workbook exists
+        // Verify that the input file exists before attempting to load it
         if (!File.Exists(inputPath))
         {
             Console.WriteLine($"Input file \"{inputPath}\" not found.");
             return;
         }
 
-        Workbook workbook = null;
+        Workbook workbook;
         try
         {
+            // Load the existing workbook
             workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
@@ -34,45 +28,27 @@ class Program
             return;
         }
 
-        // Define a timeout for the calculation (5 seconds)
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-
         try
         {
-            // Run calculation on a background task so we can enforce the timeout
-            Task calcTask = Task.Run(() => workbook.CalculateFormula(), cts.Token);
-
-            // Wait for the task to complete within the timeout period
-            bool completed = calcTask.Wait(TimeSpan.FromSeconds(5), cts.Token);
-            if (!completed)
+            // Optional: configure calculation options
+            var calcOptions = new CalculationOptions
             {
-                // Timeout elapsed – cancel the operation
-                cts.Cancel();
-                throw new OperationCanceledException(cts.Token);
-            }
+                // Enable recursive calculation if needed
+                Recursive = true
+            };
 
-            Console.WriteLine("Formula calculation completed successfully.");
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine("Formula calculation was cancelled after the timeout period.");
-        }
-        catch (AggregateException ae)
-        {
-            // Unwrap any exceptions thrown inside the task
-            foreach (var inner in ae.InnerExceptions)
-            {
-                Console.WriteLine($"Error during calculation: {inner.Message}");
-            }
+            // Perform formula calculation
+            workbook.CalculateFormula(calcOptions);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Handle any errors that occur during calculation
+            Console.WriteLine($"Formula calculation error: {ex.Message}");
         }
 
-        // Save the workbook (full or partial calculation)
         try
         {
+            // Save the workbook after calculation (or after handling errors)
             workbook.Save(outputPath);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }

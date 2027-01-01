@@ -1,95 +1,87 @@
-// Title: Set default row height and auto‑fit rows containing formulas with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet default row height and auto‑fit rows that have formulas | How to auto‑fit only rows that contain a formula using Aspose.Cells .NET | Iterate rows in a workbook to adjust height based on formula cells with Aspose.Cells | Detect formula cells and apply AutoFitRow after loading an Excel file in C# | Aspose.Cells .NET set StandardHeight then AutoFitRow for rows with formulas
-// Tags: standardheight property Aspose.Cells | autofitrow based on formula detection | formula cell detection Aspose.Cells C# | worksheet row height adjustment Aspose.Cells | excel workbook processing Aspose.Cells .NET
+// Title: Set default row height and auto‑fit only formula‑containing rows in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to set default row height and auto‑fit rows with formulas in Aspose.Cells C# | Aspose.Cells C# auto‑fit row height after calculating formulas only for rows that have formulas | C# code to apply Cells.StandardHeight then auto‑fit rows containing formulas in an XLSX file with Aspose.Cells | auto‑fit row height for formula rows using Aspose.Cells .NET after workbook.CalculateFormula | detect IsFormula cells and auto‑fit those rows in Aspose.Cells worksheet
+// Tags: Cells.StandardHeight property Aspose.Cells | row auto‑fit based on formula detection | Workbook.CalculateFormula before row sizing | IsFormula cell check Aspose.Cells | worksheet iteration set default row height
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Loads an existing Excel workbook, sets each worksheet's StandardHeight to 15 points, scans every row for cells that contain formulas, auto‑fits only those rows, and saves the modified file, with error handling for missing files and runtime exceptions.
-class Program
+namespace AsposeCellsStandardHeightAutoFit
 {
-    static void Main()
+    // The example loads an XLSX workbook with Aspose.Cells, sets each worksheet's default row height via Cells.StandardHeight, recalculates all formulas, scans each row for formula cells using the IsFormula flag, auto‑fits the height of rows that contain formulas with AutoFitRow, and saves the modified file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Validate input arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsStandardHeightAutoFit <input.xlsx> <output.xlsx>");
+                return;
+            }
 
-            // Verify that the input file exists
+            string inputPath = args[0];
+            string outputPath = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                try
+                // Iterate through all worksheets in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Set the default row height (15 points)
-                    sheet.Cells.StandardHeight = 15;
+                    // Set the default row height (StandardHeight) for the worksheet
+                    // The value is in points; 15 is a typical default height
+                    sheet.Cells.StandardHeight = 15.0;
 
-                    // Determine the last used row and column indices
+                    // Ensure all formulas are calculated before auto‑fitting
+                    // (optional but guarantees that formula results are up‑to‑date)
+                    workbook.CalculateFormula();
+
+                    // Determine the range that actually contains data
                     int maxRow = sheet.Cells.MaxDataRow;
                     int maxCol = sheet.Cells.MaxDataColumn;
 
-                    // Scan rows for formulas
+                    // Loop through each row that has data
                     for (int row = 0; row <= maxRow; row++)
                     {
-                        bool hasFormula = false;
+                        bool rowHasFormula = false;
 
-                        // Check each cell in the current row for a formula
+                        // Scan the cells in the current row for a formula
                         for (int col = 0; col <= maxCol; col++)
                         {
                             Cell cell = sheet.Cells[row, col];
-                            if (!string.IsNullOrEmpty(cell.Formula))
+                            if (cell != null && cell.IsFormula)
                             {
-                                hasFormula = true;
-                                break; // No need to check further cells in this row
+                                rowHasFormula = true;
+                                break; // No need to check remaining cells in this row
                             }
                         }
 
-                        // Auto‑fit the row height if a formula is present
-                        if (hasFormula)
+                        // If the row contains at least one formula, auto‑fit its height
+                        if (rowHasFormula)
                         {
                             sheet.AutoFitRow(row);
                         }
                     }
                 }
-                catch (Exception sheetEx)
-                {
-                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {sheetEx.Message}");
-                }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook to the output path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed successfully. Saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

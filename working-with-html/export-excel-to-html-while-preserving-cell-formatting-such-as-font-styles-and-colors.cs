@@ -1,51 +1,70 @@
-// Title: Convert an Excel workbook to HTML with full cell formatting using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook to HTML preserving fonts and colors | How to keep Excel cell styles when saving as HTML with Aspose.Cells | Save Excel as HTML with gridlines and embedded images using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions to retain cell formatting in HTML output | Convert .xlsx to .html while preserving cell formatting in C#
-// Tags: HtmlSaveOptions PreserveFormatting | Aspose.Cells HTML export with base64 images | C# Excel to HTML conversion retaining fonts | gridlines inclusion in HTML output Aspose.Cells | full worksheet export to HTML Aspose.Cells
+// Title: Convert an Excel workbook to HTML with full cell formatting (fonts, colors, gridlines) using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export .xlsx to HTML preserving cell font styles and colors | How to keep grid lines when converting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions embed images as Base64 in HTML output | Export hidden worksheets to a single HTML file using Aspose.Cells in .NET | Save Excel workbook as HTML with formulas displayed as text using Aspose.Cells
+// Tags: HtmlSaveOptions full cell style preservation | Excel to HTML conversion with grid line rendering | Base64 image embedding in Aspose.Cells HTML output | Include hidden worksheets in HTML export | Export formulas as displayed values in HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample loads an existing .xlsx file with Aspose.Cells, configures HtmlSaveOptions to export all worksheets, embed images as Base64, keep gridlines and cell styles, and saves the result as an .html file while handling missing files and runtime exceptions.
+// The sample loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to export the entire workbook to a single HTML file while preserving fonts, colors, grid lines, formulas, hidden worksheets, and embedding images as Base64, then saves the output and handles command‑line paths and file validation.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine input and output paths. Command‑line arguments override defaults.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.html";
+
+        if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+            inputPath = args[0];
+
+        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+            outputPath = args[1];
+
+        // Validate the input file.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the existing Excel workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options to preserve cell formatting
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Configure HTML export options.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                ExportActiveWorksheetOnly = false,   // Export all worksheets
-                ExportImagesAsBase64 = true,         // Embed images directly
-                ExportGridLines = true               // Keep grid lines visible
-                // Note: Properties such as ExportColumnHeaders, ExportRowHeaders,
-                // FontEmbeddingMode, and PreserveFormatting are not available in
-                // the current Aspose.Cells version and have been omitted.
+                // Export the whole workbook.
+                ExportActiveWorksheetOnly = false,
+
+                // Preserve grid lines.
+                ExportGridLines = true,
+
+                // Export formulas as they appear.
+                ExportFormula = true,
+
+                // Include hidden worksheets.
+                ExportHiddenWorksheet = true,
+
+                // Embed images as Base64.
+                ExportImagesAsBase64 = true,
+
+                // Keep all CSS in a single file.
+                ExportWorksheetCSSSeparately = false
             };
 
-            // Save the workbook as an HTML file with the specified options
+            // Perform the conversion.
             workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
+
+            Console.WriteLine($"Successfully exported \"{inputPath}\" to HTML at \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Handle unexpected errors.
+            Console.WriteLine("An error occurred during the export process:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

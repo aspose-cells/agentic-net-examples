@@ -1,46 +1,59 @@
-// Title: C# – Using Aspose.Cells PdfSaveOptions to prevent blank pages when converting an empty Excel workbook to PDF
-// Common Searches: C# Aspose.Cells how to stop blank page in PDF when sheet has no data | PdfSaveOptions setting to avoid empty page generation in Aspose.Cells conversion | Convert Excel workbook to PDF without extra blank page using Aspose.Cells .NET | Aspose.Cells PDF export blank page issue when workbook contains no printable content | Skip generating a blank PDF page when saving an empty workbook with Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions suppress empty PDF page | C# Excel to PDF conversion without blank pages | PDF export settings for empty worksheets Aspose.Cells | disable blank page generation Aspose.Cells PDF | Aspose.Cells PDF output skip empty content
+// Title: How to suppress blank page creation when exporting an empty Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export empty workbook to PDF without generating a blank page | C# PdfSaveOptions OutputBlankPageWhenNothingToPrint false example | prevent blank page in PDF conversion using Aspose.Cells .NET | verify zero pages after saving empty workbook as PDF with Aspose.Cells | disable blank page generation in Aspose.Cells PDF export settings
+// Tags: PdfSaveOptions OutputBlankPageWhenNothingToPrint | Aspose.Cells suppress blank PDF page | C# SheetRender page count zero | OnePagePerSheet option Aspose.Cells | empty workbook PDF conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;   // Required for ImageType enum
 
-// The example loads an Excel file, creates a PdfSaveOptions object, and saves the workbook as a PDF. It highlights that the current Aspose.Cells version lacks a direct property to disable blank page creation, guiding developers on how to configure PDF export when the workbook has no printable content.
+// The sample creates an empty Workbook, sets PdfSaveOptions.OutputBlankPageWhenNothingToPrint to false and OnePagePerSheet to true, saves the workbook as a PDF, and uses SheetRender with matching ImageOrPrintOptions to confirm that no pages are generated.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
+        // Path for the output PDF
+        string outputPdfPath = "EmptyWorkbook.pdf";
 
         try
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // 1. Create a new empty workbook
+            Workbook workbook = new Workbook();
+
+            // 2. Ensure the first worksheet has no printable content (leave it empty)
+
+            // 3. Configure PdfSaveOptions to suppress blank pages
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+                OutputBlankPageWhenNothingToPrint = false, // Do not generate a blank page
+                OnePagePerSheet = true                     // Keep each sheet on a single page
+            };
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // 4. Save the workbook as PDF using the configured options
+            workbook.Save(outputPdfPath, pdfOptions);
+            Console.WriteLine($"Workbook saved to PDF: {outputPdfPath}");
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // 5. Verify that no pages were generated using SheetRender
+            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+            {
+                ImageType = ImageType.Png,                 // Required property
+                OutputBlankPageWhenNothingToPrint = false,
+                OnePagePerSheet = true
+            };
 
-            // Note: The DisablePageBreaks property is not available in the current Aspose.Cells version.
-            // If needed, other options (e.g., OnePagePerSheet) can be set here.
+            SheetRender renderer = new SheetRender(workbook.Worksheets[0], renderOptions);
+            Console.WriteLine($"Page count reported by SheetRender: {renderer.PageCount}");
 
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
+            if (renderer.PageCount == 0)
+                Console.WriteLine("Success: No blank page was generated for the empty workbook.");
+            else
+                Console.WriteLine("Warning: A blank page was generated despite the setting.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

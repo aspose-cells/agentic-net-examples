@@ -1,83 +1,118 @@
-// Title: Export a specific named range from an Excel workbook to a PDF file using Aspose.Cells for .NET
-// Common Searches: how to convert a named range in an Excel file to PDF using Aspose.Cells C# | Aspose.Cells set print area to named range before saving as PDF in .NET | C# code to export only the MyRange named range to PDF with Aspose.Cells | using PdfSaveOptions to generate PDF from a specific worksheet range in Aspose.Cells | parse RefersTo property of a named range for PDF export with Aspose.Cells
-// Tags: named range PDF export Aspose.Cells | worksheet print area configuration Aspose.Cells | PdfSaveOptions OnePagePerSheet usage | extract range address from RefersTo Aspose.Cells | export specific range to PDF .NET
+// Title: Export a specific named range from an Excel workbook to a PDF file with Aspose.Cells for .NET (C#)
+// Common Searches: how to convert a named range in an Excel file to PDF using Aspose.Cells C# | Aspose.Cells set print area to a defined name and save as PDF | C# code to export only the cells of a named range to a PDF document | Aspose.Cells .NET export worksheet area defined by a name to PDF | save Excel named range as PDF with Aspose.Cells without including other sheets
+// Tags: aspocells export specific range as pdf | c# set printarea from named range | aspocells save workbook pdf selected cells | retrieve named range address aspocells | clear print titles aspocells pdf export | c# workbook pdf conversion limited to range
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
 namespace ExportNamedRangeToPdf
 {
-    // The example loads an Excel workbook, retrieves a named range, extracts its sheet and address from the RefersTo string, sets the worksheet's print area to that range, configures PdfSaveOptions with OnePagePerSheet, and saves the selected area as a PDF file.
+    // The example loads an Excel workbook, locates a named range, extracts its sheet and address, assigns that address to the worksheet's PrintArea, clears any PrintTitle settings, and then saves the workbook as a PDF so that only the defined named range appears in the output.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths
-            const string inputFile = "input.xlsx";
-            const string outputFile = "named_range_output.pdf";
-            const string namedRangeName = "MyRange";
+            // Paths to the input workbook and the output PDF file.
+            // Adjust these paths as needed for your environment.
+            string inputWorkbookPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // The name of the defined named range that should be exported.
+            // Ensure that this named range exists in the workbook.
+            string namedRangeName = "MyRange";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputWorkbookPath))
             {
-                Console.WriteLine($"Input file \"{inputFile}\" was not found.");
+                Console.WriteLine($"Input workbook not found: '{inputWorkbookPath}'.");
                 return;
             }
 
+            // Load the workbook from the specified file.
+            Workbook workbook;
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
-
-                // Retrieve the named range object
-                Name namedRange = workbook.Worksheets.Names[namedRangeName];
-                if (namedRange == null)
-                {
-                    Console.WriteLine($"Named range \"{namedRangeName}\" was not found in the workbook.");
-                    return;
-                }
-
-                // The RefersTo string includes the sheet name, e.g. "Sheet1!$A$1:$C$10"
-                // Extract the range part after the '!' character.
-                string refersTo = namedRange.RefersTo;
-                int exclPos = refersTo.IndexOf('!');
-                if (exclPos == -1 || exclPos == refersTo.Length - 1)
-                {
-                    Console.WriteLine($"Unable to parse the RefersTo property of the named range: {refersTo}");
-                    return;
-                }
-
-                string sheetName = refersTo.Substring(0, exclPos);
-                string rangeAddress = refersTo.Substring(exclPos + 1).Trim('\'');
-
-                // Get the worksheet that contains the named range
-                Worksheet targetSheet = workbook.Worksheets[sheetName];
-                if (targetSheet == null)
-                {
-                    Console.WriteLine($"Worksheet \"{sheetName}\" referenced by the named range does not exist.");
-                    return;
-                }
-
-                // Set the print area of the target worksheet to the named range
-                targetSheet.PageSetup.PrintArea = rangeAddress;
-
-                // Configure PDF save options (OnePagePerSheet keeps each sheet on a separate page)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    OnePagePerSheet = true
-                };
-
-                // Save the workbook as PDF using the configured options
-                workbook.Save(outputFile, pdfOptions);
-
-                Console.WriteLine($"PDF successfully created: {outputFile}");
+                workbook = new Workbook(inputWorkbookPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while exporting the named range to PDF:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Failed to load workbook '{inputWorkbookPath}'. Exception: {ex.Message}");
+                return;
+            }
+
+            // Retrieve the named range definition.
+            Name namedRange = null;
+            try
+            {
+                // Use the indexer to get the named range; returns null if not found.
+                namedRange = workbook.Worksheets.Names[namedRangeName];
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while accessing named ranges: {ex.Message}");
+                return;
+            }
+
+            if (namedRange == null)
+            {
+                Console.WriteLine($"Named range '{namedRangeName}' was not found in the workbook.");
+                return;
+            }
+
+            // The RefersTo property contains a string like "Sheet1!$A$1:$C$10" (may start with '=').
+            string refersTo = namedRange.RefersTo.TrimStart('=');
+            string sheetName = string.Empty;
+            string address = string.Empty;
+
+            int exclPos = refersTo.IndexOf('!');
+            if (exclPos >= 0 && exclPos < refersTo.Length - 1)
+            {
+                sheetName = refersTo.Substring(0, exclPos).Trim('\'');
+                address = refersTo.Substring(exclPos + 1);
+            }
+            else
+            {
+                // If no sheet name is specified, use the first worksheet.
+                sheetName = workbook.Worksheets[0].Name;
+                address = refersTo;
+            }
+
+            // Get the worksheet that owns the named range.
+            Worksheet targetWorksheet = null;
+            try
+            {
+                targetWorksheet = workbook.Worksheets[sheetName];
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while retrieving worksheet '{sheetName}': {ex.Message}");
+                return;
+            }
+
+            if (targetWorksheet == null)
+            {
+                Console.WriteLine($"Worksheet '{sheetName}' referenced by the named range was not found.");
+                return;
+            }
+
+            // Set the print area of the target worksheet to the named range address.
+            targetWorksheet.PageSetup.PrintArea = address;
+
+            // Clear any existing print titles that might affect pagination.
+            targetWorksheet.PageSetup.PrintTitleRows = string.Empty;
+            targetWorksheet.PageSetup.PrintTitleColumns = string.Empty;
+
+            // Save the workbook as PDF. The PDF will contain only the defined print area.
+            try
+            {
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}'.");
+                Console.WriteLine($"Exported area: Sheet '{targetWorksheet.Name}'!{address}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save PDF. Exception: {ex.Message}");
             }
         }
     }

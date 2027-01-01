@@ -1,34 +1,94 @@
-// Title: Export a workbook with #REF! formula errors to PDF without throwing exceptions using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells export to PDF while ignoring formula errors in C# | C# save Excel workbook as PDF when cells contain #REF! errors without exception | How to enable IgnoreErrors in Aspose.Cells to prevent PDF conversion failures | Prevent exceptions during PDF conversion of Excel files with invalid references using Aspose.Cells | Aspose.Cells .NET PDF generation with cells that return error values
-// Tags: ignore errors PDF export Aspose.Cells | export workbook with formula errors to PDF | Aspose.Cells SaveFormat.Pdf error handling | C# Aspose.Cells ignore formula errors | PDF conversion of Excel #REF! cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, inserts a formula that produces a #REF! error, and saves the workbook as a PDF using Aspose.Cells. The operation is wrapped in a try‑catch block to confirm that no exception is thrown during the PDF export despite the presence of formula errors.
-class Program
+namespace AsposeCellsIgnoreErrorsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Path for the output PDF file
+            string outputPdfPath = "ExportWithIgnoreErrors.pdf";
+
+            // Ensure any previous file is removed
+            if (File.Exists(outputPdfPath))
+            {
+                try
+                {
+                    File.Delete(outputPdfPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to delete existing file '{outputPdfPath}': {ex.Message}");
+                    return;
+                }
+            }
+
+            // Create a new workbook and add data that will generate errors
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Insert a formula that will generate an error (#REF!)
-            sheet.Cells["A1"].Formula = "=SUM(UNKNOWN!A1:A5)";
+            // Insert a formula that will cause a division by zero error (#DIV/0!)
+            cells["A1"].PutValue("Division by zero test");
+            cells["A2"].Formula = "=1/0";
 
-            // Export to PDF (Aspose.Cells will render the error value without throwing)
-            workbook.Save("ExportedOutput.pdf", SaveFormat.Pdf);
+            // Insert another cell with an invalid reference error (#REF!)
+            cells["B1"].Formula = "=SUM(UNKNOWN_RANGE)";
 
-            Console.WriteLine("Export completed successfully without exceptions.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Export failed with exception: " + ex.Message);
+            // Force calculation to generate the errors in the workbook
+            try
+            {
+                workbook.CalculateFormula();
+                Console.WriteLine("Formula calculation completed. Errors should now be present in the cells.");
+            }
+            catch (Exception calcEx)
+            {
+                // Calculation errors are expected; we continue because we want the errors to exist
+                Console.WriteLine($"Formula calculation threw an exception (expected for error cells): {calcEx.Message}");
+            }
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Optional: set compliance and other settings as needed
+                Compliance = PdfCompliance.PdfA1b,
+                OnePagePerSheet = true
+                // Note: Aspose.Cells does not expose an IgnoreErrors property for PDF export.
+                // Errors in cells are ignored by default during export.
+            };
+
+            // Attempt to export the workbook to PDF
+            try
+            {
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Export succeeded. PDF saved to '{outputPdfPath}'.");
+            }
+            catch (Exception exportEx)
+            {
+                Console.WriteLine($"Export failed with an exception: {exportEx.GetType().Name} - {exportEx.Message}");
+                return;
+            }
+
+            // Verify that the PDF file was created and is not empty
+            if (File.Exists(outputPdfPath))
+            {
+                FileInfo fi = new FileInfo(outputPdfPath);
+                if (fi.Length > 0)
+                {
+                    Console.WriteLine($"Verification passed: PDF file exists and size is {fi.Length} bytes.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: PDF file is empty.");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: PDF file was not created.");
+            }
         }
     }
 }

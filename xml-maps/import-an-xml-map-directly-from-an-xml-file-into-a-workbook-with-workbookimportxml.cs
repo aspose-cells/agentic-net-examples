@@ -1,35 +1,24 @@
-// Title: Import an XML file as an XmlMap into an Excel workbook using Aspose.Cells Workbook.ImportXml (C#)
-// Common Searches: C# Aspose.Cells import XML file into worksheet with Workbook.ImportXml | How to create an XmlMap from an external XML file using Aspose.Cells | Retrieve XmlMap name and root element after importing XML in Aspose.Cells | Save workbook as XLSX after importing XML data with Aspose.Cells .NET | Delete temporary XML file after importing it into an Excel workbook using Aspose.Cells
-// Tags: Workbook.ImportXml XML to Excel conversion | Aspose.Cells create XmlMap from file | import XML data into worksheet C# | access XmlMap properties Aspose.Cells | save workbook as XLSX after XML import
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ImportXmlMapDemo
+class Program
 {
-    // The example creates a temporary XML file containing product data, uses Aspose.Cells Workbook.ImportXml to import the XML into the first worksheet at cell A1 (automatically generating an XmlMap), displays the XmlMap's name and root element, prints the imported cell values, saves the workbook as an XLSX file, and finally removes the temporary XML file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Define file names
-            const string xmlFilePath = "SampleData.xml";
-            const string outputWorkbookPath = "ImportedXmlWorkbook.xlsx";
+        // Define file names (in the same directory as the executable)
+        string xmlFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xml");
+        string outputWorkbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ImportedXmlWorkbook.xlsx");
 
-            // Prepare a simple XML file that matches a typical schema
-            // The XML structure will be:
-            // <Products>
-            //   <Product>
-            //     <Name>Laptop</Name>
-            //     <Price>999.99</Price>
-            //   </Product>
-            //   <Product>
-            //     <Name>Phone</Name>
-            //     <Price>699.99</Price>
-            //   </Product>
-            // </Products>
-            string xmlContent = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+        // Ensure any previous files are removed to avoid confusion
+        if (File.Exists(xmlFilePath))
+            File.Delete(xmlFilePath);
+        if (File.Exists(outputWorkbookPath))
+            File.Delete(outputWorkbookPath);
+
+        // 1. Create a simple XML file that will be imported.
+        // The XML structure does not need to match any existing schema; ImportXml will create an XML map automatically.
+        string xmlContent = @"<?xml version=""1.0"" encoding=""UTF-8""?>
 <Products>
     <Product>
         <Name>Laptop</Name>
@@ -39,69 +28,73 @@ namespace ImportXmlMapDemo
         <Name>Phone</Name>
         <Price>699.99</Price>
     </Product>
+    <Product>
+        <Name>Tablet</Name>
+        <Price>399.99</Price>
+    </Product>
 </Products>";
 
-            try
+        try
+        {
+            File.WriteAllText(xmlFilePath, xmlContent);
+            Console.WriteLine($"XML file created at: {xmlFilePath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to write XML file: {ex.Message}");
+            return;
+        }
+
+        // 2. Create a new workbook.
+        Workbook workbook = new Workbook();
+
+        // 3. Import the XML file into the workbook.
+        // Parameters:
+        //   url       -> path to the XML file
+        //   sheetName -> name of the worksheet where data will be placed (will be created if it does not exist)
+        //   row       -> zero‑based start row (0 = first row)
+        //   col       -> zero‑based start column (0 = first column)
+        try
+        {
+            workbook.ImportXml(xmlFilePath, "Sheet1", 0, 0);
+            Console.WriteLine("XML data imported successfully into the workbook.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during ImportXml: {ex.Message}");
+            return;
+        }
+
+        // 4. Save the workbook to verify the import.
+        try
+        {
+            workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved at: {outputWorkbookPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+
+        // 5. Optional: List the names of XML maps now present in the workbook.
+        try
+        {
+            if (workbook.Worksheets.XmlMaps.Count > 0)
             {
-                // Write the XML content to a file
-                File.WriteAllText(xmlFilePath, xmlContent);
-                Console.WriteLine($"XML file '{xmlFilePath}' created.");
-
-                // Create a new empty workbook
-                Workbook workbook = new Workbook();
-
-                // Import the XML data into the first worksheet starting at cell A1 (row 0, column 0)
-                // This also creates an XmlMap internally.
-                workbook.ImportXml(xmlFilePath, "Sheet1", 0, 0);
-                Console.WriteLine("XML data imported into workbook.");
-
-                // Verify that an XmlMap was created
-                if (workbook.Worksheets.XmlMaps.Count > 0)
+                Console.WriteLine("XML Maps present in the workbook:");
+                foreach (XmlMap map in workbook.Worksheets.XmlMaps)
                 {
-                    XmlMap map = workbook.Worksheets.XmlMaps[0];
-                    Console.WriteLine($"XmlMap created with name: {map.Name}");
-                    Console.WriteLine($"Root element of the map: {map.RootElementName}");
-                }
-                else
-                {
-                    Console.WriteLine("No XmlMap was created after ImportXml.");
-                }
-
-                // Optionally, display a few imported cell values to the console
-                Worksheet sheet = workbook.Worksheets["Sheet1"];
-                Console.WriteLine("Imported cell values:");
-                Console.WriteLine($"A1: {sheet.Cells["A1"].StringValue}");
-                Console.WriteLine($"B1: {sheet.Cells["B1"].StringValue}");
-                Console.WriteLine($"A2: {sheet.Cells["A2"].StringValue}");
-                Console.WriteLine($"B2: {sheet.Cells["B2"].StringValue}");
-                Console.WriteLine($"A3: {sheet.Cells["A3"].StringValue}");
-                Console.WriteLine($"B3: {sheet.Cells["B3"].StringValue}");
-
-                // Save the workbook to disk
-                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved as '{outputWorkbookPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                // Clean up the temporary XML file
-                try
-                {
-                    if (File.Exists(xmlFilePath))
-                    {
-                        File.Delete(xmlFilePath);
-                        Console.WriteLine($"Temporary XML file '{xmlFilePath}' deleted.");
-                    }
-                }
-                catch (Exception cleanupEx)
-                {
-                    Console.WriteLine($"Failed to delete temporary XML file: {cleanupEx.Message}");
+                    Console.WriteLine($"- Map Name: {map.Name}, Root Element: {map.RootElementName}");
                 }
             }
+            else
+            {
+                Console.WriteLine("No XML maps were created.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error accessing XmlMaps: {ex.Message}");
         }
     }
 }

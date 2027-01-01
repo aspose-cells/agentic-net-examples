@@ -1,67 +1,97 @@
-// Title: Copy rows values only from one Excel workbook to another using Aspose.Cells for .NET (ignore formulas and formatting)
-// Common Searches: asp.net copy rows from source workbook to destination workbook without formulas using Aspose.Cells | c# copy only cell values from Excel sheet with Aspose.Cells | how to ignore cell formatting when copying rows in Aspose.Cells for .NET | copy multiple rows values only Aspose.Cells C# example | transfer Excel data values only using Aspose.Cells PutValue method
-// Tags: row value copy Aspose.Cells .NET | ignore formulas Aspose.Cells C# | skip formatting during Excel row transfer Aspose.Cells | PutValue method for copying cell values Aspose.Cells | bulk row copy values only Aspose.Cells
-
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a source workbook, creates a new destination workbook, and iterates over the first ten rows. For each cell it uses PutValue to transfer only the raw value, deliberately skipping formulas and any formatting, then saves the destination file.
-class Program
+namespace PasteValuesDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string sourcePath = "source.xlsx";
-            string destinationPath = "destination.xlsx";
+            // Output file path (can be overridden via command‑line arguments)
+            string outputPath = "PasteValuesDemo_Output.xlsx";
 
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a source workbook with sample data, formulas and formatting
+                // -----------------------------------------------------------------
+                Workbook sourceWorkbook = new Workbook();
+                Worksheet srcSheet = sourceWorkbook.Worksheets[0];
+                Cells srcCells = srcSheet.Cells;
 
-            // Load the source workbook
-            Workbook srcWb = new Workbook(sourcePath);
-            Worksheet srcWs = srcWb.Worksheets[0];
+                // Header row with formatting
+                srcCells["A1"].PutValue("Item");
+                srcCells["B1"].PutValue("Quantity");
+                srcCells["C1"].PutValue("Price");
+                srcCells["D1"].PutValue("Total");
+                Style headerStyle = sourceWorkbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.ForegroundColor = Color.LightGray;
+                headerStyle.Pattern = BackgroundType.Solid;
+                srcCells["A1:D1"].SetStyle(headerStyle);
 
-            // Create a new destination workbook
-            Workbook destWb = new Workbook();
-            Worksheet destWs = destWb.Worksheets[0];
+                // Data rows
+                srcCells["A2"].PutValue("Apple");
+                srcCells["B2"].PutValue(10);
+                srcCells["C2"].PutValue(0.5);
+                srcCells["D2"].Formula = "=B2*C2";
 
-            // Define the rows to copy (example: rows 0‑9)
-            int sourceStartRow = 0;
-            int destinationStartRow = 0;
-            int rowCount = 10;
+                srcCells["A3"].PutValue("Orange");
+                srcCells["B3"].PutValue(20);
+                srcCells["C3"].PutValue(0.3);
+                srcCells["D3"].Formula = "=B3*C3";
 
-            // Copy values only (ignore formulas and formatting)
-            for (int i = 0; i < rowCount; i++)
-            {
-                int srcRow = sourceStartRow + i;
-                int destRow = destinationStartRow + i;
+                // Calculate formulas so that values are materialised
+                sourceWorkbook.CalculateFormula();
 
-                // Determine the number of columns with data in the source sheet
-                int maxColumn = srcWs.Cells.MaxColumn + 1; // MaxColumn is zero‑based
+                // -----------------------------------------------------------------
+                // 2. Create a destination worksheet where we will paste only values
+                // -----------------------------------------------------------------
+                Worksheet destSheet = sourceWorkbook.Worksheets.Add("ValuesOnly");
 
-                for (int col = 0; col < maxColumn; col++)
+                // -----------------------------------------------------------------
+                // 3. Configure PasteOptions to copy only values (no formulas, no formatting)
+                // -----------------------------------------------------------------
+                PasteOptions pasteOptions = new PasteOptions
                 {
-                    Cell srcCell = srcWs.Cells[srcRow, col];
-                    Cell destCell = destWs.Cells[destRow, col];
+                    // PasteType.Values copies only the raw values of the source cells.
+                    PasteType = PasteType.Values
+                };
 
-                    // Transfer only the cell value
-                    destCell.PutValue(srcCell.Value);
+                // -----------------------------------------------------------------
+                // 4. Perform the copy operation
+                //    Copy rows 1‑3 (zero‑based indices 0‑2) from source to destination.
+                // -----------------------------------------------------------------
+                // Define the source range (rows 0‑2, columns A‑D)
+                AsposeRange srcRange = srcSheet.Cells.CreateRange(0, 0, 3, 4);
+                // Define the destination range starting at A1
+                AsposeRange destRange = destSheet.Cells.CreateRange(0, 0, 3, 4);
+                // Copy using the PasteOptions (values only)
+                srcRange.Copy(destRange, pasteOptions);
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
-            }
 
-            // Save the destination workbook
-            destWb.Save(destinationPath);
-            Console.WriteLine($"Rows copied successfully to '{destinationPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                sourceWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Rows were copied with PasteOptions set to Values only (formulas and formatting ignored).");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,116 +1,113 @@
-// Title: Extract Excel chart images, localize the "Other" label, and export each chart as a separate PDF page using Aspose.Cells for .NET
-// Common Searches: how to export each chart from an Excel workbook to a separate PDF page using Aspose.Cells C# | replace pie chart "Other" slice label with localized text in Aspose.Cells | render an Excel chart to a PNG image with ImageOrPrintOptions in Aspose.Cells | add a chart image to a new worksheet and save the workbook as PDF with one page per sheet Aspose.Cells | set PDF/A compliance when saving a workbook to PDF with Aspose.Cells .NET
-// Tags: chart image extraction to PNG Aspose.Cells | localize pie chart other label Aspose.Cells | insert picture into worksheet Aspose.Cells | save workbook as PDF one page per sheet Aspose.Cells | PDF/A compliance Aspose.Cells PDF export
+// Title: C# example: extract Excel charts, localize the pie‑chart “Other” slice label, and save each chart as a separate PDF page using Aspose.Cells
+// Common Searches: c# extract all charts from an Excel workbook and convert each to PDF with Aspose.Cells | how to change the label of the last slice in a pie chart using Aspose.Cells .NET | render an Excel chart to PNG and insert it into a new worksheet before PDF export in C# | Aspose.Cells generate separate PDF pages for each chart in a workbook | localize chart data labels for pie charts in Aspose.Cells C# example
+// Tags: pie chart other slice localization Aspose.Cells | chart to PNG rendering Aspose.Cells | insert chart image into worksheet Aspose.Cells | one page per sheet PDF export Aspose.Cells | extract all charts from workbook Aspose.Cells | globalization of chart data labels Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing; // for ImageType enum
+using Aspose.Cells.Drawing;
 
-// The program loads an Excel workbook, updates the last data point of each chart to a localized "Other" label, renders each chart to a high‑resolution PNG image, inserts the image into a new worksheet of a separate workbook, and saves that workbook as a PDF where each worksheet becomes an individual PDF page with optional PDF/A‑1b compliance.
-class Program
+namespace ChartImageToPdf
 {
-    static void Main(string[] args)
+    // The program loads an Excel workbook, calculates formulas, iterates through every worksheet and chart, applies a localized "Other" label to the last data point of pie charts, renders each chart to a PNG image, inserts the image into a newly created worksheet of a separate workbook, and finally saves that workbook as a PDF with one page per sheet.
+    class Program
     {
-        // Input Excel file containing charts
-        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-        // Output PDF file that will contain one page per chart
-        string outputPdfPath = "charts.pdf";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
+            const string inputFile = "input.xlsx";
+            const string outputPdf = "ChartsOutput.pdf";
 
-        try
-        {
-            // Load the source workbook
-            Workbook srcWorkbook = new Workbook(inputPath);
-
-            // Create a new workbook that will hold the chart images
-            Workbook pdfWorkbook = new Workbook();
-            pdfWorkbook.Worksheets.Clear(); // Remove the default sheet
-
-            // Iterate through all worksheets and their charts
-            foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+            // Verify that the input file exists
+            if (!File.Exists(inputFile))
             {
-                foreach (Chart chart in srcSheet.Charts)
-                {
-                    try
-                    {
-                        // -------------------------------------------------
-                        // 1. Localize the "Other" label for Pie/Bar of Pie charts
-                        // -------------------------------------------------
-                        foreach (Series series in chart.NSeries)
-                        {
-                            if (series.Points.Count > 0)
-                            {
-                                ChartPoint otherPoint = series.Points[series.Points.Count - 1];
-                                otherPoint.DataLabels.ShowValue = true;
-                                otherPoint.DataLabels.ShowCategoryName = false;
-                                otherPoint.DataLabels.ShowSeriesName = false;
-                                otherPoint.DataLabels.Text = "Other"; // Replace with localized text if needed
-                            }
-                        }
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                return;
+            }
 
-                        // -------------------------------------------------
-                        // 2. Render the chart to an image (PNG)
-                        // -------------------------------------------------
-                        using (MemoryStream chartImageStream = new MemoryStream())
+            try
+            {
+                // Load the source workbook and calculate formulas
+                Workbook srcWorkbook = new Workbook(inputFile);
+                srcWorkbook.CalculateFormula();
+
+                // Create a new workbook that will hold the chart images
+                Workbook pdfWorkbook = new Workbook();
+                pdfWorkbook.Worksheets.Clear();
+
+                int chartPageIndex = 0;
+
+                // Iterate through all worksheets and their charts
+                foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+                {
+                    foreach (Chart chart in srcSheet.Charts)
+                    {
+                        try
                         {
+                            // ----- Localize the "Other" label for pie‑type charts -----
+                            // For Pie charts the last point can represent the "Other" slice
+                            if (chart.Type == ChartType.Pie)
+                            {
+                                foreach (Series series in chart.NSeries)
+                                {
+                                    if (series.Points.Count > 0)
+                                    {
+                                        // The last point is the "Other" point
+                                        ChartPoint otherPoint = series.Points[series.Points.Count - 1];
+
+                                        // Apply the localized label
+                                        otherPoint.DataLabels.Text = "Other";
+                                        otherPoint.DataLabels.ShowValue = true;
+                                    }
+                                }
+                            }
+
+                            // ----- Render the chart to an image (PNG) -----
                             ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                             {
-                                ImageType = ImageType.Png,          // Set image type to PNG
-                                OnePagePerSheet = true,
-                                HorizontalResolution = 300,
-                                VerticalResolution = 300
+                                ImageType = ImageType.Png
                             };
 
-                            // Render chart to the memory stream
-                            chart.ToImage(chartImageStream, imgOptions);
-                            chartImageStream.Position = 0; // Reset stream position for reading
+                            using (MemoryStream imgStream = new MemoryStream())
+                            {
+                                chart.ToImage(imgStream, imgOptions);
+                                imgStream.Position = 0; // Reset for reading
 
-                            // -------------------------------------------------
-                            // 3. Insert the image into a new worksheet of the PDF workbook
-                            // -------------------------------------------------
-                            int sheetIndex = pdfWorkbook.Worksheets.Add();
-                            Worksheet imgSheet = pdfWorkbook.Worksheets[sheetIndex];
-                            imgSheet.Pictures.Add(0, 0, chartImageStream);
+                                // ----- Add a new worksheet to the PDF workbook and insert the image -----
+                                Worksheet imgSheet = pdfWorkbook.Worksheets.Add($"Chart{chartPageIndex + 1}");
+                                imgSheet.Pictures.Add(0, 0, imgStream);
+                            }
+
+                            chartPageIndex++;
+                        }
+                        catch (Exception chartEx)
+                        {
+                            Console.WriteLine($"Error processing chart on sheet \"{srcSheet.Name}\": {chartEx.Message}");
                         }
                     }
-                    catch (Exception chartEx)
-                    {
-                        Console.WriteLine($"Warning: Failed to process chart \"{chart.Name}\": {chartEx.Message}");
-                    }
                 }
+
+                if (chartPageIndex == 0)
+                {
+                    Console.WriteLine("No charts were found in the input workbook.");
+                    return;
+                }
+
+                // Save the workbook as PDF, one page per sheet
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                pdfWorkbook.Save(outputPdf, pdfOptions);
+                Console.WriteLine($"Successfully saved {chartPageIndex} chart(s) to \"{outputPdf}\".");
             }
-
-            // -------------------------------------------------
-            // 4. Save the workbook as a PDF with one page per sheet
-            // -------------------------------------------------
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                OnePagePerSheet = true,
-                Compliance = PdfCompliance.PdfA1b // optional: set PDF/A compliance
-            };
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            pdfWorkbook.Save(outputPdfPath, pdfOptions);
-            Console.WriteLine($"Successfully saved chart images to PDF: {outputPdfPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

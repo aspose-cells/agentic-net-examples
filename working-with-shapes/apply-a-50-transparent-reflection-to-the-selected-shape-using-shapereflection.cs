@@ -1,65 +1,54 @@
-// Title: How to apply a 50% transparent reflection to a specific shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set shape reflection transparency to 50 percent | Apply reflection effect with 0.5 transparency to a named shape in Excel using Aspose.Cells | Aspose.Cells shape.Reflection.Transparency example for .NET | How to add a semi‑transparent reflection to an Excel shape programmatically | Modify shape reflection properties in a workbook with Aspose.Cells C#
-// Tags: Aspose.Cells shape reflection transparency | C# shape reflection API Aspose.Cells | Excel shape visual effect Aspose.Cells | apply semi-transparent reflection .NET | update shape reflection settings C#
-
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an existing workbook, retrieves the shape named "MyShape" from the first worksheet, sets its Reflection.Transparency to 0.5 (50% transparent), and saves the workbook, handling missing files and ensuring the output directory exists.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            try
+            // Add a rectangle shape to the worksheet
+            // Parameters: upper left row, upper left column, upper left offsetX, offsetY, height, width (points)
+            Shape shape = worksheet.Shapes.AddRectangle(2, 1, 0, 0, 100, 200);
+
+            // Optional visual styling (commented out if not supported in the current API version)
+            // shape.Fill.SetSolidColor(Color.LightBlue);
+            // shape.Line.Color = Color.DarkBlue;
+
+            // Apply a custom reflection effect with 50% transparency
+            ReflectionEffect reflection = shape.Reflection;
+            reflection.Type = ReflectionEffectType.Custom;   // Enable custom settings
+            reflection.Transparency = 0.5;                  // 50% transparent
+            reflection.Size = 80;                           // Size of the reflection (percentage)
+            reflection.Blur = 5;                            // Blur radius (points)
+            reflection.Distance = 10;                       // Distance from the shape (points)
+            reflection.Direction = 90;                      // Direction of the gradient ramp (degrees)
+            reflection.FadeDirection = 90;                  // Fade direction (degrees)
+            reflection.RotWithShape = true;                 // Rotate reflection with the shape
+
+            // Save the workbook
+            string outputPath = "ShapeWithReflection.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (or any specific worksheet)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the shape by name
-                Shape shape = worksheet.Shapes["MyShape"];
-                if (shape == null)
-                {
-                    Console.WriteLine("Shape 'MyShape' not found in the worksheet.");
-                    return;
-                }
-
-                // Apply a reflection effect with 50% transparency
-                // The reflection type defaults to a standard reflection; only transparency is set explicitly
-                shape.Reflection.Transparency = 0.5; // 0.5 = 50% transparent
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with the updated shape
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Directory.CreateDirectory(outputDir);
             }
-            catch (Exception ex)
-            {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,106 +1,72 @@
-// Title: How to programmatically unprotect an Excel worksheet by testing common passwords using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells load password‑protected workbook with a list of possible passwords | aspnet unprotect Excel worksheet by trying multiple passwords using Aspose.Cells | iterate through common passwords to remove worksheet protection in C# | Aspose.Cells open encrypted .xlsx file with fallback passwords | C# code to unprotect worksheet when password is unknown using Aspose.Cells
-// Tags: Aspose.Cells load workbook with password enumeration | Aspose.Cells worksheet unprotect multiple passwords | C# Excel worksheet password brute force | Excel .xlsx protection removal Aspose.Cells | LoadOptions password list Aspose.Cells
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-// The example checks for a protected.xlsx file, defines a list of common passwords, attempts to open the workbook using each password via LoadOptions, then iterates through the same list to call Worksheet.Unprotect on the first sheet. If unprotected, the workbook is saved as unprotected.xlsx.
-class Program
+namespace AsposeCellsUnprotectDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "protected.xlsx";
-        const string outputPath = "unprotected.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        // Attempts to unprotect the given worksheet using a list of passwords.
+        // Returns true if the worksheet was successfully unprotected, otherwise false.
+        static bool TryUnprotectWorksheet(Worksheet sheet, IEnumerable<string> passwords)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        // Common passwords to try for both workbook and worksheet protection
-        List<string> commonPasswords = new List<string>
-        {
-            "", "password", "123456", "12345", "1234", "1111", "0000", "admin",
-            "letmein", "welcome", "qwerty", "abc123", "iloveyou", "123123",
-            "master", "sunshine", "princess", "football", "monkey", "shadow"
-        };
-
-        // Attempt to load the workbook using the password list
-        Workbook workbook = LoadWorkbookWithPasswords(inputPath, commonPasswords);
-        if (workbook == null)
-        {
-            Console.WriteLine("Failed to open the workbook. No valid password found.");
-            return;
-        }
-
-        // Assume we want to unprotect the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Attempt to unprotect the worksheet
-        bool success = TryUnprotectWorksheet(sheet, commonPasswords);
-        Console.WriteLine(success ? "Worksheet successfully unprotected." : "Failed to unprotect worksheet.");
-
-        // Save the workbook only if it was unprotected
-        if (success)
-        {
-            try
+            foreach (var pwd in passwords)
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
-        }
-    }
-
-    // Tries to load a workbook using a list of possible passwords
-    static Workbook LoadWorkbookWithPasswords(string path, List<string> passwords)
-    {
-        foreach (string pwd in passwords)
-        {
-            try
-            {
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = pwd };
-                return new Workbook(path, loadOptions);
-            }
-            catch (CellsException)
-            {
-                // Continue trying next password
-            }
-            catch (Exception)
-            {
-                // Non‑password related error; stop trying
-                break;
-            }
-        }
-        return null;
-    }
-
-    // Attempts to unprotect a worksheet using a list of possible passwords
-    static bool TryUnprotectWorksheet(Worksheet sheet, List<string> passwords)
-    {
-        foreach (string pwd in passwords)
-        {
-            try
-            {
-                sheet.Unprotect(pwd);
-                if (!sheet.IsProtected)
+                try
                 {
+                    // Attempt to unprotect with the current password.
+                    sheet.Unprotect(pwd);
+                    
+                    // If no exception is thrown, the password was correct.
+                    Console.WriteLine($"Worksheet unprotected with password: \"{pwd}\"");
                     return true;
                 }
+                catch (CellsException)
+                {
+                    // Incorrect password – continue to the next one.
+                }
             }
-            catch
-            {
-                // Ignored – continue trying next password
-            }
+
+            // None of the passwords worked.
+            Console.WriteLine("Failed to unprotect the worksheet with the provided passwords.");
+            return false;
         }
-        return false;
+
+        static void Main(string[] args)
+        {
+            // Load the workbook (replace with your actual file path).
+            Workbook workbook = new Workbook("protected.xlsx");
+
+            // Get the first worksheet (or any specific worksheet you need).
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // List of common passwords to try.
+            List<string> commonPasswords = new List<string>
+            {
+                "password",
+                "123456",
+                "admin",
+                "letmein",
+                "welcome",
+                "1234",
+                "12345",
+                "12345678",
+                "qwerty",
+                "abc123"
+            };
+
+            // Attempt to unprotect the worksheet.
+            bool success = TryUnprotectWorksheet(sheet, commonPasswords);
+
+            // If unprotected, you can proceed with further processing.
+            if (success)
+            {
+                // Example: modify a cell after unprotecting.
+                sheet.Cells["A1"].PutValue("Unprotected!");
+            }
+
+            // Save the workbook (replace with your desired output path).
+            workbook.Save("output.xlsx");
+        }
     }
 }

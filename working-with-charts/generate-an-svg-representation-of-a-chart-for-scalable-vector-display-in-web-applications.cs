@@ -1,57 +1,102 @@
-// Title: Save an Excel worksheet containing a column chart as an SVG file using Aspose.Cells for .NET
-// Common Searches: c# aspnet save excel worksheet chart to svg with aspose.cells | how to export column chart from workbook to svg using Aspose.Cells .NET | convert Excel chart to scalable vector graphic programmatically in C# | Aspose.Cells SaveFormat.Svg example for chart export | generate SVG image of Excel column chart in a .NET application
-// Tags: Aspose.Cells SaveFormat.Svg usage | C# Excel chart SVG generation | Aspose.Cells worksheet SVG export | column chart to SVG with Aspose.Cells | SVG output for Excel charts .NET
+// Title: Generate a Column Chart and Export it as SVG with a Custom CSS Prefix Using Aspose.Cells for C#
+// Common Searches: C# Aspose.Cells export column chart to SVG with custom CSS class prefix | How to render an Aspose.Cells chart as scalable SVG in .NET | Saving an Aspose.Cells chart as an SVG file using ImageOrPrintOptions in C# | Apply a CSS prefix to SVG output generated from an Aspose.Cells chart | Create a column chart from worksheet data and convert it to SVG with Aspose.Cells
+// Tags: Aspose.Cells chart to SVG conversion | C# column chart SVG export | ImageOrPrintOptions SVG configuration | custom CSS prefix Aspose.Cells SVG | render worksheet chart as scalable vector
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // Needed for ImageType enum
 
-// The sample creates a workbook, fills cells A1:B5 with category and value data, adds a column chart linked to that range, sets a chart title, and saves the entire worksheet—including the chart—as an SVG file by using Workbook.Save with SaveFormat.Svg.
-class ChartToSvgExample
+namespace AsposeCellsSvgChartDemo
 {
-    static void Main()
+    // The example creates a new Workbook, fills cells A1:B4 with fruit sales data, adds a column chart, and sets a title. It configures ImageOrPrintOptions to use ImageType.Svg, enables one-page rendering, applies a CSS class prefix (myPrefix_), and fits the SVG to the viewport. The chart is then saved as an SVG file via chart.ToImage, and the code verifies the file creation and the presence of the custom CSS prefix.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            using (Workbook workbook = new Workbook())
+            try
             {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data for the chart
-                // A1:A5 - Categories, B1:B5 - Values
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for the chart
+                // -----------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
+                sheet.Cells["A2"].PutValue("Apple");
                 sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(180);
-                sheet.Cells["B5"].PutValue(130);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(150);
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 27, 10);
+                // -----------------------------------------------------------------
+                // 3. Add a column chart to the worksheet
+                // -----------------------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data range for the chart series
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries.CategoryData = "A2:A5";
+                // Set the data range for the chart (including headers)
+                chart.SetChartDataRange("A1:B4", true);
 
-                // Optional: set chart title
-                chart.Title.Text = "Monthly Sales";
+                // Optional: give the chart a title
+                chart.Title.Text = "Fruit Sales";
 
-                // Save the entire worksheet (including the chart) as SVG
-                string svgPath = "Worksheet.svg";
-                workbook.Save(svgPath, SaveFormat.Svg);
-                Console.WriteLine($"Worksheet saved as SVG: {Path.GetFullPath(svgPath)}");
+                // -----------------------------------------------------------------
+                // 4. Configure SVG rendering options
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Svg,          // Output format (requires Aspose.Cells.Drawing)
+                    OnePagePerSheet = true,             // Render the whole sheet (or chart) on a single page
+                    SvgCssPrefix = "myPrefix_",         // Prefix for generated CSS classes (obsolete but still functional)
+                    SVGFitToViewPort = true             // Make the SVG fit the viewport (obsolete but still functional)
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Render the chart to an SVG file
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartOutput.svg");
+
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save chart as SVG
+                chart.ToImage(outputPath, svgOptions);
+
+                // -----------------------------------------------------------------
+                // 6. Verify that the file was created and contains the CSS prefix
+                // -----------------------------------------------------------------
+                if (File.Exists(outputPath))
+                {
+                    string svgContent = File.ReadAllText(outputPath);
+                    bool containsPrefix = svgContent.Contains("myPrefix_");
+                    Console.WriteLine($"SVG chart generated successfully at: {outputPath}");
+                    Console.WriteLine($"CSS prefix applied: {containsPrefix}");
+                }
+                else
+                {
+                    Console.WriteLine("Failed to create the SVG file.");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while generating the SVG chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,95 +1,98 @@
-// Title: Export a VBA project's digital certificate to a password‑protected PFX file using Aspose.Cells for .NET
-// Common Searches: how to extract a VBA project's certificate from an XLSM workbook with Aspose.Cells in C# | C# code to save a VBA macro certificate as a password protected .pfx file | using reflection to retrieve VBA project signature certificate via Aspose.Cells | export X509Certificate2 from an Aspose.Cells VBA project to a PFX file with a password | store VBA project certificate securely as PFX using .NET
-// Tags: VBA certificate export to PFX Aspose.Cells | Aspose.Cells VBA signature extraction | C# generate password protected PFX | reflection based VBA certificate access | secure macro certificate storage .NET
+// Title: Export a signed VBA project certificate to a password‑protected PFX file using Aspose.Cells for .NET (C#)
+// Common Searches: how to extract a signed VBA project's certificate from an Excel macro workbook using Aspose.Cells C# | C# Aspose.Cells export VBA project certificate to PFX with password | save VBA macro certificate as PKCS#12 file using Aspose.Cells .NET | retrieve CertRawData from VbaProject and create password protected PFX in C# | export signed macro workbook certificate to .pfx using Aspose.Cells library
+// Tags: Aspose.Cells VBA certificate to PKCS12 | C# extract signed VBA project certificate | create password protected PFX from Excel macro | VbaProject CertRawData retrieval Aspose | X509Certificate2 export PFX .NET
 
 using System;
 using System.IO;
-using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads an XLSM workbook with Aspose.Cells, uses reflection to access the VBA project's SignatureInfo and its X509Certificate2, then exports the certificate to a password‑protected PFX byte array and writes it to a .pfx file, handling missing files and errors throughout.
-class ExportVbaCertificate
+namespace ExportVbaCertificate
 {
-    static void Main()
+    // The example loads a macro‑enabled workbook with Aspose.Cells, verifies that the VBA project is signed, extracts the certificate's raw DER data via VbaProject.CertRawData, creates an X509Certificate2 object, and exports it as a password‑protected PFX/PKCS#12 file to a user‑specified location, handling missing files, directory creation, and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsm";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Expect three arguments: input workbook, output PFX file, PFX password
+            if (args.Length != 3)
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: ExportVbaCertificate.exe <inputWorkbookPath> <outputPfxPath> <pfxPassword>");
                 return;
             }
 
-            // Load the workbook that contains the VBA project
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string pfxPassword = args[2];
 
-            // Attempt to retrieve the VBA project's certificate via reflection
-            X509Certificate2 certificate = null;
+            // Verify input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
+                return;
+            }
+
+            // Ensure the output directory exists
             try
             {
-                var vbaProject = workbook.VbaProject;
-                if (vbaProject != null)
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Look for a property named "SignatureInfo"
-                    PropertyInfo signatureInfoProp = vbaProject.GetType().GetProperty("SignatureInfo");
-                    if (signatureInfoProp != null)
-                    {
-                        object signatureInfo = signatureInfoProp.GetValue(vbaProject);
-                        if (signatureInfo != null)
-                        {
-                            // Look for a property named "Certificate" inside SignatureInfo
-                            PropertyInfo certProp = signatureInfo.GetType().GetProperty("Certificate");
-                            if (certProp != null)
-                            {
-                                certificate = certProp.GetValue(signatureInfo) as X509Certificate2;
-                            }
-                        }
-                    }
+                    Directory.CreateDirectory(outputDir);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error retrieving certificate via reflection: {ex.Message}");
+                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+                return;
             }
 
-            if (certificate != null)
+            try
             {
-                const string pfxFilePath = "vba_certificate.pfx";
-                const string password = "StrongPassword123";
+                // Load the workbook (must be a macro‑enabled format to contain a VBA project)
+                Workbook workbook = new Workbook(inputPath);
 
-                try
+                // Access the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
                 {
-                    // Export the certificate to a byte array in PFX format protected by the password
-                    byte[] pfxBytes = certificate.Export(X509ContentType.Pfx, password);
-
-                    // Ensure the directory for the output file exists
-                    string outputDir = Path.GetDirectoryName(pfxFilePath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-
-                    // Write the PFX data to the file system
-                    File.WriteAllBytes(pfxFilePath, pfxBytes);
-                    Console.WriteLine($"Certificate exported successfully to '{pfxFilePath}'.");
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
                 }
-                catch (Exception ex)
+
+                // Verify that the VBA project is signed
+                if (!vbaProject.IsSigned)
                 {
-                    Console.WriteLine($"Failed to export certificate: {ex.Message}");
+                    Console.WriteLine("The VBA project is not signed. No certificate to export.");
+                    return;
                 }
+
+                // Retrieve the raw certificate data (DER‑encoded X.509)
+                byte[] certRawData = vbaProject.CertRawData;
+                if (certRawData == null || certRawData.Length == 0)
+                {
+                    Console.WriteLine("Certificate raw data is empty.");
+                    return;
+                }
+
+                // Load the certificate from the raw data
+                X509Certificate2 certificate = new X509Certificate2(certRawData);
+
+                // Export the certificate (including any private key if present) to a PFX/PKCS#12 blob
+                byte[] pfxData = certificate.Export(X509ContentType.Pfx, pfxPassword);
+
+                // Write the PFX file
+                File.WriteAllBytes(outputPath, pfxData);
+                Console.WriteLine($"Certificate exported successfully to '{outputPath}'.");
+                Console.WriteLine($"PFX password: '{pfxPassword}' (keep it safe).");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No certificate is associated with the VBA project or the API does not expose it.");
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

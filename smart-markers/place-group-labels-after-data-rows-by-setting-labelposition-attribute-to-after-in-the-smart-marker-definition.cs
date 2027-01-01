@@ -1,60 +1,83 @@
-// Title: Place a group label after data rows with LabelPosition='After' in Aspose.Cells smart markers (C#)
-// Common Searches: C# Aspose.Cells smart marker labelposition after to put group header after rows | How to add a group label after data rows using smart markers in Aspose.Cells | Setting the LabelPosition attribute to After in WorkbookDesigner for smart markers | Aspose.Cells example for exporting a DataTable with a trailing group label
-// Tags: group label placement after rows smart marker | configure smart marker label position in Aspose.Cells | Aspose.Cells WorkbookDesigner data grouping with smart markers | C# generate Excel using smart markers and DataTable
+// Title: Place a group label after data rows using LabelPosition=After in Aspose.Cells smart markers (C#)
+// Common Searches: Aspose.Cells C# smart marker group label after rows example | how to use LabelPosition=After to render a group label after data in Excel | WorkbookDesigner set group label position after grouped rows C# | add trailing group label with smart markers in Aspose.Cells C# | group label placement after data rows Aspose.Cells smart markers tutorial
+// Tags: LabelPosition=After attribute Aspose.Cells | smart markers group label after rows | WorkbookDesigner group label positioning | C# generate grouped Excel with smart markers | Aspose.Cells group label after data rows | Excel smart marker label placement C#
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads a template workbook (or creates a new one), defines a smart marker in cell A1 using '&=Employees.Name[LabelPosition=After]' to place the group label after the data rows, fills a DataTable with employee names, assigns it as the data source for the smart marker via WorkbookDesigner, processes the markers, and saves the result to 'Result.xlsx'.
-class Program
+namespace SmartMarkerGroupLabelAfterDemo
 {
-    static void Main()
+    // The example creates an in‑memory Excel template with smart markers, defines a group label row using the "&=Group1.Category,LabelPosition=After" syntax so the label appears after the grouped data rows, populates a DataTable with Category and Amount values, processes the template with WorkbookDesigner, and saves the result as GroupLabelAfter.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the template workbook
-            string templatePath = "Template.xlsx";
-
-            // Load existing template or create a new workbook if the file is missing
-            Workbook workbook;
-            if (File.Exists(templatePath))
+            try
             {
-                workbook = new Workbook(templatePath);
+                // ------------------------------------------------------------
+                // 1. Create a template workbook that contains smart markers.
+                // ------------------------------------------------------------
+                Workbook templateWorkbook = new Workbook();
+                Worksheet sheet = templateWorkbook.Worksheets[0];
+                sheet.Name = "Template";
+
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Amount");
+
+                // Data row – this row will be repeated for each record in the group
+                // Note: No "=" sign – this is a normal data row.
+                sheet.Cells["A2"].PutValue("&Group1.Category");
+                sheet.Cells["B2"].PutValue("&Group1.Amount");
+
+                // Group label row – placed AFTER the data rows of the group
+                // The "LabelPosition=After" attribute tells Aspose.Cells to render the label
+                // after the group's data rows.
+                sheet.Cells["A3"].PutValue("&=Group1.Category,LabelPosition=After");
+                sheet.Cells["B3"].PutValue(""); // empty cell for the label row
+
+                // ------------------------------------------------------------
+                // 2. Prepare the data source (a DataTable with grouping column).
+                // ------------------------------------------------------------
+                DataTable dt = new DataTable("Group1");
+                dt.Columns.Add("Category", typeof(string));
+                dt.Columns.Add("Amount", typeof(double));
+
+                // Sample data – two groups: "Fruits" and "Vegetables"
+                dt.Rows.Add("Fruits", 120.5);
+                dt.Rows.Add("Fruits", 85.0);
+                dt.Rows.Add("Fruits", 60.75);
+                dt.Rows.Add("Vegetables", 45.0);
+                dt.Rows.Add("Vegetables", 30.25);
+                dt.Rows.Add("Vegetables", 55.5);
+
+                // ------------------------------------------------------------
+                // 3. Use WorkbookDesigner to process the smart markers.
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner();
+                // Load the template from the in‑memory workbook
+                designer.Workbook = templateWorkbook;
+
+                // Set the data source – the name of the DataTable must match the group name
+                designer.SetDataSource(dt);
+
+                // Process the smart markers
+                designer.Process();
+
+                // ------------------------------------------------------------
+                // 4. Save the result.
+                // ------------------------------------------------------------
+                string outputPath = "GroupLabelAfter.xlsx";
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                Console.WriteLine($"Template file not found. A new workbook has been created.");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Define the smart marker with LabelPosition set to "After"
-            // This places the group label after the data rows.
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell smartMarkerCell = sheet.Cells["A1"];
-            smartMarkerCell.PutValue("&=Employees.Name[LabelPosition=After]");
-
-            // Prepare sample data source
-            DataTable dt = new DataTable("Employees");
-            dt.Columns.Add("Name", typeof(string));
-            dt.Rows.Add("Alice");
-            dt.Rows.Add("Bob");
-            dt.Rows.Add("Charlie");
-
-            // Set the data source for the smart marker and process it
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("Employees", dt);
-            designer.Process();
-
-            // Save the resulting workbook
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

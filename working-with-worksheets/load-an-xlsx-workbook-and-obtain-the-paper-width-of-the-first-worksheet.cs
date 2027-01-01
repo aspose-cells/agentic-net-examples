@@ -1,24 +1,46 @@
-// Title: Read the paper width of the first worksheet in an XLSX workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get paper width of first worksheet from XLSX | how to read worksheet page setup paper width using Aspose.Cells | retrieve print layout dimensions of a worksheet with Aspose.Cells .NET | Aspose.Cells example to obtain worksheet paper size in points | load XLSX and query PageSetup.PaperWidth property in C#
-// Tags: Aspose.Cells worksheet page setup paper width | C# read worksheet print dimensions from XLSX | Aspose.Cells get PageSetup.PaperWidth property | retrieve worksheet paper size using Aspose.Cells .NET | XLSX workbook paper width extraction with Aspose
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an XLSX workbook with Aspose.Cells, accesses the first worksheet, reads its PageSetup.PaperWidth property (in points), and prints the value to the console.
-class Program
+namespace AsposeCellsPaperWidthDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the XLSX workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Determine the input file path.
+            // If a command‑line argument is supplied, use it; otherwise fall back to "sample.xlsx" in the executable directory.
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
 
-        // Access the first worksheet
-        Worksheet firstSheet = workbook.Worksheets[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                Environment.Exit(1);
+            }
 
-        // Obtain the paper width (in points) of the first worksheet
-        double paperWidth = firstSheet.PageSetup.PaperWidth;
+            try
+            {
+                // Load the workbook from the specified XLSX file.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Output the paper width
-        System.Console.WriteLine($"Paper width of the first worksheet: {paperWidth} points");
+                // Access the first worksheet (index 0).
+                Worksheet firstWorksheet = workbook.Worksheets[0];
+
+                // Obtain the paper width from the worksheet's PageSetup.
+                // PaperWidth is expressed in points (1 point = 1/72 inch).
+                double paperWidth = firstWorksheet.PageSetup.PaperWidth;
+
+                // Output the result.
+                Console.WriteLine($"Paper width of the first worksheet (\"{firstWorksheet.Name}\"): {paperWidth} points");
+                Console.WriteLine($"(Approximately {paperWidth / 72.0:F2} inches)");
+            }
+            catch (Exception ex)
+            {
+                // Any exception (e.g., corrupted file, unsupported format) is reported.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Environment.Exit(1);
+            }
+        }
     }
 }

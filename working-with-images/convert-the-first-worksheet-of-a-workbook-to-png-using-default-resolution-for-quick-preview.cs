@@ -1,50 +1,72 @@
-// Title: Generate a PNG preview of the first worksheet in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells render first worksheet to PNG image | How to create a quick PNG preview of the first sheet in an .xlsx with Aspose.Cells | Aspose.Cells SheetRender to PNG default resolution example in .NET | Saving first Excel worksheet as PNG using Aspose.Cells C# code | Render Excel worksheet page to PNG with default settings in Aspose.Cells
-// Tags: sheetrender png export aspnet | first worksheet image rendering aspose.cells | excel to png preview using aspose.cells | default resolution png generation aspose.cells | c# workbook first sheet png conversion
+// Title: Export the first worksheet of an Excel workbook to a PNG file with default DPI using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export first worksheet to PNG with default resolution | How to generate a quick preview PNG of the first sheet in an Excel file using Aspose.Cells | Aspose.Cells SheetRender ToImage example for first page PNG in .NET | Render Excel worksheet to PNG without specifying DPI in C# | Create a PNG preview of an Excel workbook's first sheet using Aspose.Cells API
+// Tags: SheetRender first worksheet PNG | ImageOrPrintOptions default DPI | Aspose.Cells export worksheet to PNG | C# generate Excel sheet preview image | Aspose.Cells quick preview PNG
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The sample verifies the input file, loads the workbook, selects the first worksheet, applies default ImageOrPrintOptions (PNG format), uses SheetRender to render the first page, and saves it as a PNG preview file, handling any exceptions.
-class Program
+namespace AsposeCellsWorksheetToPng
 {
-    static void Main()
+    // The sample loads an Excel workbook, checks for at least one worksheet, and uses Aspose.Cells' ImageOrPrintOptions (PNG type, default 96 DPI) together with SheetRender to render only the first page of the first worksheet to a PNG file. Resources are disposed after rendering and success or error messages are displayed.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "FirstSheetPreview.png";
+            // Paths for input workbook and output PNG image
+            string inputFile = "input.xlsx";
+            string outputFile = "output.png";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputFile);
 
-            // Get the first worksheet (index 0)
-            Worksheet firstSheet = workbook.Worksheets[0];
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                    return;
+                }
 
-            // Set image rendering options – default format is PNG
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
+                // Get the first worksheet (index 0)
+                Worksheet firstSheet = workbook.Worksheets[0];
 
-            // Create a SheetRender object for the worksheet with the specified options
-            SheetRender sheetRender = new SheetRender(firstSheet, imgOptions);
+                // Create default image/print options.
+                // No custom resolution is set – defaults (96 DPI) are used.
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png // Explicitly set PNG output type
+                };
 
-            // Render the first page (page index 0) of the worksheet to a PNG file
-            sheetRender.ToImage(0, outputPath);
+                // Initialize the SheetRender with the worksheet and options
+                SheetRender sheetRender = new SheetRender(firstSheet, options);
 
-            Console.WriteLine($"Preview image saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Render the first page (page index 0) to a PNG file.
+                // For quick preview we render only the first page.
+                sheetRender.ToImage(0, outputFile);
+
+                // Clean up resources
+                sheetRender.Dispose();
+                firstSheet.Dispose();
+                workbook.Dispose();
+
+                Console.WriteLine($"Successfully rendered the first worksheet to \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during rendering:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

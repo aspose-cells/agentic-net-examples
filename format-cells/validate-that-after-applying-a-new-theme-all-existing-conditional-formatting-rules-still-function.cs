@@ -1,79 +1,118 @@
-// Title: C# code to verify that conditional formatting rules are preserved when applying an Excel theme using Aspose.Cells
-// Common Searches: how to check if conditional formatting is lost after applying a theme with Aspose.Cells in C# | Aspose.Cells count conditional formatting before and after ApplyTheme method | verify workbook theme change does not remove conditional formats .NET | C# sample to compare conditional formatting counts in an Excel file using Aspose.Cells
-// Tags: Aspose.Cells ApplyTheme preserve conditional formatting | count conditional formatting rules C# Aspose.Cells | recalculate formulas after theme change Aspose.Cells | validate workbook theme application .NET | conditional formatting integrity Excel theme Aspose.Cells
+// Title: Check that conditional formatting remains active after changing an Excel theme with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells verify conditional formatting after SetThemeColor in C# | C# code to test conditional formatting persistence when applying a new workbook theme | How to ensure conditional formatting rules are not lost after changing theme colors with Aspose.Cells | Validate conditional formatting after modifying theme accent colors using Aspose.Cells .NET | Aspose.Cells example for checking conditional formatting after theme change
+// Tags: conditional formatting persistence after theme modification | Aspose.Cells SetThemeColor API example | C# above average conditional formatting rule | validate conditional formatting with workbook.CalculateFormula | xlsx workbook theme color change Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, counts all conditional formatting rules across worksheets, attempts to apply a built‑in theme (if supported), recalculates formulas, recounts the rules, compares the before/after totals to ensure no rules were lost, and saves the updated file.
-class Program
+namespace ConditionalFormattingThemeValidation
 {
-    static void Main()
+    // The sample creates an XLSX workbook, adds an AboveAverage conditional formatting rule that highlights cells in yellow, confirms the rule works, changes an accent color via Workbook.SetThemeColor, recalculates formulas, and then re‑checks that the same cells are still highlighted, demonstrating that conditional formatting remains functional after a theme change.
+    class Program
     {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "Output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string outputPath = "ConditionalFormattingAfterTheme.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Count conditional formatting rules before any changes
-            int cfCountBefore = 0;
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                cfCountBefore += ws.ConditionalFormattings.Count;
-            }
-
-            // Apply a built‑in theme if the API is available.
-            // The ApplyTheme method may not exist in older Aspose.Cells versions,
-            // so it is wrapped in a try/catch to prevent compilation/runtime errors.
             try
             {
-                // Uncomment the line below if your Aspose.Cells version supports ApplyTheme.
-                // workbook.ApplyTheme("Office");
-            }
-            catch (MissingMethodException)
-            {
-                // Theme application not supported; continue without it.
-            }
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and populate sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Recalculate formulas so that conditional formatting is evaluated
-            workbook.CalculateFormula();
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Value");
 
-            // Count conditional formatting rules after the (potential) theme change
-            int cfCountAfter = 0;
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                cfCountAfter += ws.ConditionalFormattings.Count;
-            }
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(20);
+                cells["A4"].PutValue("Banana");
+                cells["B4"].PutValue(30);
+                cells["A5"].PutValue("Grape");
+                cells["B5"].PutValue(40);
 
-            // Compare counts to confirm no rules were lost
-            if (cfCountBefore == cfCountAfter)
-            {
-                Console.WriteLine("All conditional formatting rules are preserved after applying the new theme.");
-            }
-            else
-            {
-                Console.WriteLine($"Conditional formatting count changed from {cfCountBefore} to {cfCountAfter}.");
-            }
+                // ------------------------------------------------------------
+                // 2. Add a conditional formatting rule (Above Average)
+                // ------------------------------------------------------------
+                int cfIndex = sheet.ConditionalFormattings.Add();
+                FormatConditionCollection cfCollection = sheet.ConditionalFormattings[cfIndex];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+                CellArea area = new CellArea
+                {
+                    StartRow = 1,   // B2 (zero‑based)
+                    EndRow = 4,     // B5
+                    StartColumn = 1,
+                    EndColumn = 1
+                };
+                cfCollection.AddArea(area);
+
+                int conditionIndex = cfCollection.AddCondition(FormatConditionType.AboveAverage);
+                FormatCondition condition = cfCollection[conditionIndex];
+
+                Style style = workbook.CreateStyle();
+                style.BackgroundColor = Color.Yellow;
+                condition.Style = style;
+
+                // ------------------------------------------------------------
+                // 3. Verify the rule works before applying a new theme
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                bool beforeThemeValid = IsCellHighlighted(cells["B4"], Color.Yellow) &&
+                                        IsCellHighlighted(cells["B5"], Color.Yellow) &&
+                                        !IsCellHighlighted(cells["B2"], Color.Yellow) &&
+                                        !IsCellHighlighted(cells["B3"], Color.Yellow);
+
+                Console.WriteLine("Conditional formatting before theme applied: " + (beforeThemeValid ? "PASS" : "FAIL"));
+
+                // ------------------------------------------------------------
+                // 4. Apply a new theme (change a theme color)
+                // ------------------------------------------------------------
+                try
+                {
+                    // Change one of the theme accent colors to simulate applying a new theme
+                    workbook.SetThemeColor(ThemeColorType.Accent1, Color.LightBlue);
+                    Console.WriteLine("Theme color changed successfully.");
+                }
+                catch (Exception themeEx)
+                {
+                    Console.WriteLine("Failed to change theme color: " + themeEx.Message);
+                }
+
+                // ------------------------------------------------------------
+                // 5. Re‑calculate and validate that conditional formatting still works
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                bool afterThemeValid = IsCellHighlighted(cells["B4"], Color.Yellow) &&
+                                       IsCellHighlighted(cells["B5"], Color.Yellow) &&
+                                       !IsCellHighlighted(cells["B2"], Color.Yellow) &&
+                                       !IsCellHighlighted(cells["B3"], Color.Yellow);
+
+                Console.WriteLine("Conditional formatting after theme applied: " + (afterThemeValid ? "PASS" : "FAIL"));
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook for visual inspection (optional)
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unexpected error: " + ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        private static bool IsCellHighlighted(Cell cell, Color expectedColor)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Get the effective style after conditional formatting
+            Style effectiveStyle = cell.GetStyle();
+            return effectiveStyle.BackgroundColor.ToArgb() == expectedColor.ToArgb();
         }
     }
 }

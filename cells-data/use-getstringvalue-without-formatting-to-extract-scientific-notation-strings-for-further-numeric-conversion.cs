@@ -1,74 +1,107 @@
-// Title: Read raw scientific notation string from an Excel cell using Aspose.Cells GetStringValue in C#
-// Common Searches: how to get the original scientific notation text of a cell with Aspose.Cells in C# | using GetStringValue to retrieve unformatted cell values in Aspose.Cells | parse a double from a scientific notation string returned by Aspose.Cells | Aspose.Cells C# example for reading cell value without number formatting | extract raw string from Excel cell that contains 1.23E+04 using Aspose.Cells
-// Tags: Aspose.Cells GetStringValue raw string extraction | read scientific notation cell value C# | parse double from unformatted Excel string Aspose | retrieve cell text without formatting Aspose.Cells | handle Excel scientific notation using Aspose.Cells API
-
-using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, accesses a target cell, attempts to read its numeric value directly, and if needed falls back to GetStringValue to obtain the raw scientific notation string, trims it, parses it to a double with invariant culture, and saves the workbook.
-class Program
+namespace AsposeCellsScientificNotationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the source Excel file that contains a pivot table.
+            // The file must exist in the same folder as the executable or provide a full path.
+            const string inputFile = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.Error.WriteLine($"Error: The file \"{inputFile}\" was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Access the cell that contains a number in scientific notation (e.g., "1.23E+04")
-            Cell cell = sheet.Cells["A1"];
-
-            double numericValue;
-
-            // Try to obtain the numeric value directly from the cell
-            if (cell.Value is double d)
+            try
             {
-                numericValue = d;
-                Console.WriteLine($"Extracted numeric value: {numericValue}");
-            }
-            else
-            {
-                // Fallback: get the cell's string representation and parse it
-                string rawString = cell.StringValue?.Trim();
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
 
-                if (double.TryParse(rawString, NumberStyles.Float, CultureInfo.InvariantCulture, out numericValue))
+                // Assume the first worksheet contains the pivot table we are interested in.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                if (worksheet.PivotTables.Count == 0)
                 {
-                    Console.WriteLine($"Extracted numeric value from string: {numericValue}");
+                    Console.Error.WriteLine("Error: No pivot tables found in the first worksheet.");
+                    return;
                 }
-                else
+
+                // Get the first pivot table.
+                PivotTable pivotTable = worksheet.PivotTables[0];
+
+                // Iterate through all row fields and their items.
+                Console.WriteLine("Extracting raw string values from pivot items (unformatted):");
+                foreach (PivotField rowField in pivotTable.RowFields)
                 {
-                    Console.WriteLine($"Unable to parse the string '{rawString}' as a number.");
+                    Console.WriteLine($"Row Field: {rowField.Name}");
+                    PivotItemCollection items = rowField.PivotItems;
+
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        PivotItem item = items[i];
+
+                        // GetStringValue returns the raw string without any formatting.
+                        string rawValue = item.GetStringValue();
+
+                        // Display the raw string.
+                        Console.Write($"  Item {i}: Raw string = \"{rawValue}\"");
+
+                        // Attempt to convert the raw string to a double.
+                        // Scientific notation such as "1.23E+04" is handled by Double.TryParse with Float style.
+                        if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double numericValue))
+                        {
+                            Console.WriteLine($", Parsed numeric = {numericValue}");
+                        }
+                        else
+                        {
+                            Console.WriteLine(", Unable to parse as numeric.");
+                        }
+                    }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Optionally, demonstrate the same extraction from data cells (non‑pivot) using Cells.
+                // This shows how to get the unformatted string from a regular cell.
+                Console.WriteLine("\nExtracting raw string values from regular cells:");
+                Cells cells = worksheet.Cells;
+                // Example: read cells A1 through A5 (adjust as needed).
+                for (int row = 0; row < 5; row++)
+                {
+                    Cell cell = cells[row, 0]; // Column A
+                    string cellRaw = cell.StringValue; // This returns the displayed string, which may be formatted.
+                    // To get the underlying value without formatting, use the Value property and convert.
+                    object rawObj = cell.Value;
+                    string rawFromValue = rawObj?.ToString() ?? string.Empty;
+
+                    Console.Write($"  Cell {cell.Name}: Displayed = \"{cellRaw}\", Underlying = \"{rawFromValue}\"");
+
+                    if (double.TryParse(rawFromValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double cellNumber))
+                    {
+                        Console.WriteLine($", Parsed numeric = {cellNumber}");
+                    }
+                    else
+                    {
+                        Console.WriteLine(", Unable to parse as numeric.");
+                    }
+                }
+
+                // Save a copy of the workbook to demonstrate that no changes were made.
+                string outputFile = "output_copy.xlsx";
+                workbook.Save(outputFile);
+                Console.WriteLine($"\nWorkbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine($"Exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook if any modifications were made (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

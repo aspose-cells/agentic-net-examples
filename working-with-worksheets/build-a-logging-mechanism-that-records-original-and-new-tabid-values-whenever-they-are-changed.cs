@@ -1,174 +1,119 @@
-// Title: C# example: Log original and new Worksheet TabId values with Aspose.Cells and thread‑safe file output
-// Common Searches: Aspose.Cells C# how to log worksheet TabId changes to a file | record original and new TabId when updating Excel sheet tabs using Aspose.Cells | thread‑safe logging of worksheet TabId property changes in .NET | sample code for setting and auditing Worksheet TabId with Aspose.Cells | C# program to change Excel worksheet TabId and write audit log
-// Tags: Aspose.Cells worksheet TabId audit logging | C# thread‑safe file logging for Excel sheet identifiers | set worksheet TabId with Aspose.Cells | log Excel worksheet TabId changes | Aspose.Cells workbook TabId modification example
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace TabIdLoggingDemo
 {
-    // The TabIdLogger class demonstrates a thread‑safe way to change a worksheet's TabId using Aspose.Cells for .NET while writing an audit entry that includes the worksheet name, original TabId, new TabId, and UTC timestamp to the console and optionally to a specified log file. The accompanying program loads or creates a workbook, applies deterministic TabId updates to each sheet, saves the workbook, and verifies the persisted values.
-    internal static class TabIdLogger
+    /// <summary>
+    /// Provides functionality to change a worksheet's TabId while logging the original and new values.
+    /// </summary>
+    public static class TabIdLogger
     {
-        private static readonly object _lock = new object();
+        // Log file is placed in the application base directory.
+        public static readonly string LogFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TabIdChanges.log");
+        private static readonly object LogLock = new object();
 
         /// <summary>
-        /// Logs a TabId change.
-        /// </summary>
-        /// <param name="worksheetName">Name of the worksheet whose TabId is being changed.</param>
-        /// <param name="originalTabId">The original TabId value.</param>
-        /// <param name="newTabId">The new TabId value.</param>
-        /// <param name="logFilePath">Optional full path to a log file. If null or empty, file logging is skipped.</param>
-        public static void LogChange(string worksheetName, int originalTabId, int newTabId, string logFilePath = null)
-        {
-            string message = $"[{DateTime.UtcNow:O}] Worksheet \"{worksheetName}\": TabId changed from {originalTabId} to {newTabId}";
-            // Write to console
-            Console.WriteLine(message);
-
-            // Write to file if a path is supplied
-            if (!string.IsNullOrWhiteSpace(logFilePath))
-            {
-                try
-                {
-                    lock (_lock)
-                    {
-                        File.AppendAllText(logFilePath, message + Environment.NewLine);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Do not hide the failure – report it to the console.
-                    Console.Error.WriteLine($"Failed to write log entry to \"{logFilePath}\": {ex.Message}");
-                }
-            }
-        }
-
-        /// <summary>
-        /// Sets a new TabId on the supplied worksheet and logs the change.
+        /// Sets the TabId of the specified worksheet and records the change.
         /// </summary>
         /// <param name="worksheet">The worksheet whose TabId will be changed.</param>
         /// <param name="newTabId">The new TabId value to assign.</param>
-        /// <param name="logFilePath">Optional log file path.</param>
-        public static void SetTabId(Worksheet worksheet, int newTabId, string logFilePath = null)
+        public static void SetTabId(Worksheet worksheet, int newTabId)
         {
             if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
 
             int originalTabId = worksheet.TabId;
-            if (originalTabId == newTabId)
-            {
-                // No change – still log for completeness.
-                LogChange(worksheet.Name, originalTabId, newTabId, logFilePath);
-                return;
-            }
-
             worksheet.TabId = newTabId;
-            LogChange(worksheet.Name, originalTabId, newTabId, logFilePath);
+            LogChange(worksheet.Name, originalTabId, newTabId);
+        }
+
+        private static void LogChange(string sheetName, int originalTabId, int newTabId)
+        {
+            string logEntry = $"{DateTime.UtcNow:O} | Sheet: \"{sheetName}\" | Original TabId: {originalTabId} -> New TabId: {newTabId}";
+            try
+            {
+                lock (LogLock)
+                {
+                    File.AppendAllText(LogFilePath, logEntry + Environment.NewLine);
+                }
+                Console.WriteLine(logEntry);
+            }
+            catch (Exception ex)
+            {
+                // Logging should not crash the application; report the issue.
+                Console.WriteLine($"Failed to write log entry: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Clears the existing log file. Call this at the start of a run if you want a fresh log.
+        /// </summary>
+        public static void ClearLog()
+        {
+            lock (LogLock)
+            {
+                try
+                {
+                    if (File.Exists(LogFilePath))
+                    {
+                        File.Delete(LogFilePath);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to clear log file: {ex.Message}");
+                }
+            }
         }
     }
 
-    internal class Program
+    class Program
     {
-        /// <summary>
-        /// Entry point.
-        /// Usage:
-        ///   TabIdLoggingDemo.exe <inputExcelPath> <outputExcelPath> [logFilePath]
-        /// If <inputExcelPath> does not exist, a new workbook with a single sheet is created.
-        /// </summary>
-        private static void Main(string[] args)
+        static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
+            // Ensure Aspose.Cells license is applied if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            // Clear previous log entries for a clean run.
+            TabIdLogger.ClearLog();
+
+            // Path to the input workbook. Adjust as needed.
+            string inputPath = "InputWorkbook.xlsx";
+
+            if (!File.Exists(inputPath))
             {
-                Console.Error.WriteLine("Insufficient arguments.");
-                Console.Error.WriteLine("Usage: TabIdLoggingDemo.exe <inputExcelPath> <outputExcelPath> [logFilePath]");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            string inputPath = args[0];
-            string outputPath = args[1];
-            string logPath = args.Length >= 3 ? args[2] : null;
-
-            // Ensure the directory for the output file exists
             try
             {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" with {workbook.Worksheets.Count} worksheet(s).");
+
+                // Example scenario: assign new TabId values sequentially starting from 100.
+                int nextTabId = 100;
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Log and set the new TabId using the helper.
+                    TabIdLogger.SetTabId(sheet, nextTabId);
+                    nextTabId++;
                 }
+
+                // Save the modified workbook.
+                string outputPath = "OutputWorkbook.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with updated TabIds to \"{outputPath}\".");
+                Console.WriteLine($"All changes have been logged to \"{Path.GetFileName(TabIdLogger.LogFilePath)}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to prepare output directory: {ex.Message}");
-                return;
-            }
-
-            // Load or create workbook
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
-                    return;
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with a default sheet.");
-                workbook = new Workbook(); // creates a workbook with one default worksheet
-            }
-
-            // Demonstrate changing TabId values.
-            // For this demo we will assign a deterministic new TabId:
-            //   newTabId = originalTabId + 1000 * (worksheet index + 1)
-            // This ensures each sheet gets a unique new TabId.
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
-            {
-                Worksheet ws = workbook.Worksheets[i];
-                int originalTabId = ws.TabId;
-                int newTabId = originalTabId + 1000 * (i + 1);
-                try
-                {
-                    TabIdLogger.SetTabId(ws, newTabId, logPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Error setting TabId for worksheet \"{ws.Name}\": {ex.Message}");
-                }
-            }
-
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to save workbook to \"{outputPath}\": {ex.Message}");
-                return;
-            }
-
-            // Verify that the TabId values were persisted
-            try
-            {
-                Workbook verificationWb = new Workbook(outputPath);
-                Console.WriteLine("Verification of saved TabId values:");
-                foreach (Worksheet ws in verificationWb.Worksheets)
-                {
-                    Console.WriteLine($"Worksheet \"{ws.Name}\" – TabId = {ws.TabId}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to verify saved workbook: {ex.Message}");
+                // Capture any unexpected errors.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

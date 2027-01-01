@@ -1,82 +1,77 @@
-// Title: C# example: Load an XLSX workbook, add a linear trendline to the first chart series with Aspose.Cells, retrieve its equation, and save the file
-// Common Searches: C# Aspose.Cells add linear trendline to first chart series in an existing XLSX workbook | How to retrieve the equation of a trendline from an Excel chart using Aspose.Cells .NET | Aspose.Cells recalculate chart after adding a trendline to access the equation label | Save a modified workbook that includes a new trendline with Aspose.Cells for .NET | Read trendline data label text from a chart series using Aspose.Cells C#
-// Tags: Aspose.Cells add linear trendline to chart series | Aspose.Cells retrieve trendline equation C# | Aspose.Cells recalculate chart after trendline addition | Aspose.Cells save workbook with updated chart | Aspose.Cells chart series manipulation .NET
+// Title: Add a linear trendline to the first series of an Excel chart and read its equation using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add linear trendline to first chart series and get equation | How to display and retrieve trendline equation from an Excel chart with Aspose.Cells .NET | Programmatically add trendline to chart in XLSX using Aspose.Cells and read its label text | Aspose.Cells calculate chart after adding trendline to extract equation in C# | Retrieve trendline data label text from Excel workbook using Aspose.Cells API
+// Tags: add linear trendline to chart series Aspose.Cells | show trendline equation on Excel chart using Aspose.Cells | read trendline data label text C# Aspose.Cells | recalculate chart after adding trendline Aspose.Cells | save modified XLSX workbook with updated chart Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads an XLSX workbook, finds the first chart, adds a linear trendline to its first series, enables equation display, recalculates the chart to generate the label, extracts the equation text, logs it, and saves the modified workbook to a new file.
-class Program
+namespace TrendlineExample
 {
-    static void Main()
+    // The example loads an XLSX workbook with Aspose.Cells, checks for a chart and series, adds a linear trendline to the first series, enables equation display, recalculates the chart, extracts the equation from the trendline's data label, writes it to the console, and saves the workbook to a new file.
+    class Program
     {
-        // Paths for input and output files
-        string inputPath = "input.xlsx";
-        string outputPath = "output_with_trendline.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
-        }
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook from the specified XLSX file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Locate the first chart in the workbook (search worksheets sequentially)
-            Chart chart = null;
-            foreach (Worksheet ws in workbook.Worksheets)
+            try
             {
-                if (ws.Charts.Count > 0)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
                 {
-                    chart = ws.Charts[0];
-                    break;
+                    Console.WriteLine("No charts found in the workbook.");
+                    return;
                 }
-            }
 
-            if (chart == null)
+                // Access the first chart
+                Chart chart = worksheet.Charts[0];
+
+                // Ensure the chart has at least one series
+                if (chart.NSeries.Count == 0)
+                {
+                    Console.WriteLine("The chart does not contain any series.");
+                    return;
+                }
+
+                // Access the first series
+                Series series = chart.NSeries[0];
+
+                // Add a linear trendline to the series
+                int trendlineIndex = series.TrendLines.Add(TrendlineType.Linear);
+                Trendline trendline = series.TrendLines[trendlineIndex];
+
+                // Configure the trendline to display its equation
+                trendline.DisplayEquation = true;
+                trendline.DisplayRSquared = false; // optional: hide R‑squared
+                trendline.Name = "Linear Trendline";
+
+                // Recalculate the chart so that data labels (including the equation) are generated
+                chart.Calculate();
+
+                // Retrieve the equation from the trendline's data label
+                string equation = trendline.DataLabels.Text;
+
+                // Log the equation
+                Console.WriteLine($"Trendline equation: {equation}");
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: No chart found in the workbook.");
-                return;
+                // Log any unexpected errors
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Ensure the chart has at least one series to which a trendline can be added
-            if (chart.NSeries.Count == 0)
-            {
-                Console.WriteLine("Error: The found chart does not contain any series.");
-                return;
-            }
-
-            // Add a linear trendline to the first series of the chart
-            int trendlineIndex = chart.NSeries[0].TrendLines.Add(TrendlineType.Linear);
-            Trendline trendline = chart.NSeries[0].TrendLines[trendlineIndex];
-
-            // Configure the trendline to display its equation on the chart
-            trendline.DisplayEquation = true;
-            trendline.DisplayRSquared = false; // optional: hide R‑squared value
-
-            // Recalculate the chart so that the data label (which holds the equation) is generated
-            chart.Calculate();
-
-            // Retrieve the equation text from the trendline's data label
-            string equation = trendline.DataLabels.Text;
-
-            // Log the retrieved equation
-            Console.WriteLine($"Trendline equation: {equation}");
-
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Modified workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

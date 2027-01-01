@@ -1,74 +1,114 @@
-// Title: Conditionally apply a slicer style in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to set slicer style based on caption text with Aspose.Cells C# | Aspose.Cells iterate slicers and change style when caption contains Sales | apply conditional formatting to Excel slicers using Aspose.Cells .NET API | C# code to change slicer style programmatically in an existing workbook | check slicer caption and assign predefined slicer style with Aspose.Cells
-// Tags: conditional slicer styling with Aspose.Cells | assign slicer style by caption in C# | enumerate worksheet slicers using Aspose.Cells API | apply predefined slicer style to Excel workbook | handle missing SlicerStyles collection Aspose.Cells
+// Title: Programmatically change Excel slicer style based on total sales threshold using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set slicer style after calculating pivot totals | how to apply dark slicer style in Excel with Aspose.Cells when sales exceed threshold | C# code to change slicer appearance based on data values using Aspose.Cells | update slicer style dynamically in an Aspose.Cells workbook C# example | conditional formatting of slicer style with Aspose.Cells .NET
+// Tags: set slicer style Aspose.Cells C# | conditional slicer formatting .NET | pivot table slicer style update using Aspose | apply SlicerStyleType based on calculated total | Excel workbook slicer appearance change C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-namespace AsposeCellsExample
+namespace SlicerStyleUpdater
 {
-    // The example loads an existing Excel file, enumerates all slicers on the first worksheet, and for each slicer whose Caption contains the word "Sales" it attempts to assign a predefined slicer style (code commented out due to possible API version limits). It logs a placeholder message when the style cannot be applied and then saves the workbook to a new file.
+    // The example creates a workbook, populates it with sample sales data, builds a pivot table on the Category field, adds a slicer linked to that pivot, calculates the total sales, and then sets the slicer's StyleType to a dark or light preset depending on whether the total exceeds a defined threshold, finally saving the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define output file path (in the same folder as the executable)
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "SlicerStyleUpdated.xlsx");
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data (Category, Product, Sales)
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Product");
+                sheet.Cells["C1"].PutValue("Sales");
+
+                sheet.Cells["A2"].PutValue("Fruits");
+                sheet.Cells["B2"].PutValue("Apple");
+                sheet.Cells["C2"].PutValue(1200);
+
+                sheet.Cells["A3"].PutValue("Fruits");
+                sheet.Cells["B3"].PutValue("Banana");
+                sheet.Cells["C3"].PutValue(800);
+
+                sheet.Cells["A4"].PutValue("Vegetables");
+                sheet.Cells["B4"].PutValue("Carrot");
+                sheet.Cells["C4"].PutValue(600);
+
+                sheet.Cells["A5"].PutValue("Vegetables");
+                sheet.Cells["B5"].PutValue("Broccoli");
+                sheet.Cells["C5"].PutValue(400);
+
+                // 3. Create a pivot table based on the data range A1:C5
+                // Destination cell for the pivot table is E1
+                int pivotIndex = sheet.PivotTables.Add("A1:C5", "E1", "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields: Category as Row, Sales as Data (Sum)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Refresh and calculate the pivot table
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // 4. Add a slicer linked to the pivot table for the "Category" field
+                // Destination cell for the slicer must be a valid cell address (e.g., "G1")
+                int slicerIndex = sheet.Slicers.Add(pivot, "G1", "Category");
+                Slicer slicer = sheet.Slicers[slicerIndex];
+
+                // Configure slicer appearance
+                slicer.Caption = "Select Category";
+                slicer.TopPixel = 20;
+                slicer.LeftPixel = 400;
+                slicer.WidthPixel = 150;
+                slicer.HeightPixel = 100;
+                slicer.NumberOfColumns = 1;
+
+                // 5. Calculate total sales amount
+                double totalSales = 0;
+                for (int row = 1; row <= 4; row++) // rows 2‑5 (zero‑based index)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    object val = sheet.Cells[row, 2].Value; // column C (index 2)
+                    if (val is double d)
+                        totalSales += d;
+                    else if (val is int i)
+                        totalSales += i;
                 }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Total Sales = {totalSales}");
 
-                // Access the first worksheet (adjust index as needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Iterate through all slicers on the worksheet
-                foreach (Slicer slicer in worksheet.Slicers)
+                // 6. Update slicer style based on the total sales threshold
+                const double threshold = 2500.0;
+                if (totalSales > threshold)
                 {
-                    // Apply style when the slicer caption contains the word "Sales"
-                    if (!string.IsNullOrEmpty(slicer.Caption) && slicer.Caption.Contains("Sales"))
-                    {
-                        try
-                        {
-                            // NOTE: The SlicerStyles collection may not be available in some versions.
-                            // If it is available, you can uncomment the following lines and adjust as needed.
-                            // if (workbook.SlicerStyles.IndexOf("SlicerStyle1") != -1)
-                            // {
-                            //     slicer.Style = workbook.SlicerStyles["SlicerStyle1"];
-                            // }
-                            // else
-                            // {
-                            //     Console.WriteLine("Style 'SlicerStyle1' not found in the workbook.");
-                            // }
-
-                            // Placeholder action when style cannot be applied
-                            Console.WriteLine($"Slicer '{slicer.Caption}' matches criteria but style application is skipped (API not available).");
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to apply style to slicer '{slicer.Caption}': {ex.Message}");
-                        }
-                    }
+                    // High sales – use a dark style to draw attention
+                    slicer.StyleType = SlicerStyleType.SlicerStyleDark2;
+                    Console.WriteLine("Total sales exceed threshold. Applied dark slicer style.");
+                }
+                else
+                {
+                    // Low/normal sales – use a light style
+                    slicer.StyleType = SlicerStyleType.SlicerStyleLight1;
+                    Console.WriteLine("Total sales within threshold. Applied light slicer style.");
                 }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // 7. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output full exception details for debugging
+                Console.Error.WriteLine("An error occurred while updating slicer style:");
+                Console.Error.WriteLine(ex.ToString());
+                Environment.Exit(1);
             }
         }
     }

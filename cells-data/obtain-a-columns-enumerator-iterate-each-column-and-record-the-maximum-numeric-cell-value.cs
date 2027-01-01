@@ -1,81 +1,66 @@
-// Title: How to enumerate columns in an Excel worksheet and get the maximum numeric value per column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# iterate columns and find column max numeric value | C# read Excel file and compute maximum number in each column with Aspose.Cells | Get per‑column maximum numeric cell value from a workbook using Aspose.Cells .NET | How to loop through columns in Aspose.Cells and record highest numeric value | Extract column-wise numeric maxima from an Excel sheet in C#
-// Tags: enumerate columns Aspose.Cells | column-wise max numeric value C# | iterate rows and columns Aspose.Cells | extract numeric maxima from Excel worksheet | Aspose.Cells per column max calculation
-
-using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
+using System;
+using System.IO;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, and enumerates each column up to the last data column. For every column it scans all rows, checks for numeric cells, tracks the highest numeric value, stores the result in a dictionary, and finally prints each column index alongside its maximum numeric value.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: File not found - {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
         try
         {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Dictionary to hold maximum numeric value per column (key = column index)
-        Dictionary<int, double> columnMaxValues = new Dictionary<int, double>();
-
-        // Iterate through all columns that have data
-        int maxColumn = sheet.Cells.MaxDataColumn; // last column with data
-        for (int colIndex = 0; colIndex <= maxColumn; colIndex++)
-        {
-            double maxInColumn = double.MinValue;
-            bool hasNumeric = false;
-
-            // Iterate through all rows that have data in the worksheet
-            int maxRow = sheet.Cells.MaxDataRow; // last row with data
-            for (int row = 0; row <= maxRow; row++)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Get the cell at the current row and column
-                Cell cell = sheet.Cells[row, colIndex];
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-                // Check if the cell contains a numeric value
-                if (cell.Type == CellValueType.IsNumeric)
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Obtain the Columns collection for the worksheet
+            var columns = sheet.Cells.Columns;
+
+            double maxValue = double.MinValue;
+
+            // Determine the last row that contains data
+            int maxRow = sheet.Cells.MaxDataRow;
+            if (maxRow < 0) maxRow = 0; // handle empty sheet
+
+            // Iterate each column in the worksheet
+            for (int colIndex = 0; colIndex < columns.Count; colIndex++)
+            {
+                // Iterate each cell within the current column by row index
+                for (int rowIndex = 0; rowIndex <= maxRow; rowIndex++)
                 {
-                    double val = cell.DoubleValue;
-                    if (!hasNumeric || val > maxInColumn)
+                    Cell cell = sheet.Cells[rowIndex, colIndex];
+                    if (cell.Type == CellValueType.IsNumeric)
                     {
-                        maxInColumn = val;
-                        hasNumeric = true;
+                        double val = cell.DoubleValue;
+                        if (val > maxValue)
+                        {
+                            maxValue = val;
+                        }
                     }
                 }
             }
 
-            // Record the maximum if at least one numeric cell was found
-            if (hasNumeric)
-            {
-                columnMaxValues[colIndex] = maxInColumn;
-            }
-        }
+            // Output the maximum numeric value found
+            Console.WriteLine("Maximum numeric value: " + maxValue);
 
-        // Output the results
-        foreach (var kvp in columnMaxValues)
+            // Optionally write the result back to the worksheet and save
+            sheet.Cells["A1"].PutValue(maxValue);
+            workbook.Save(outputPath);
+            Console.WriteLine($"Result saved to {outputPath}");
+        }
+        catch (Exception ex)
         {
-            Console.WriteLine($"Column {kvp.Key}: Max Numeric Value = {kvp.Value}");
+            // Handle unexpected errors gracefully
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

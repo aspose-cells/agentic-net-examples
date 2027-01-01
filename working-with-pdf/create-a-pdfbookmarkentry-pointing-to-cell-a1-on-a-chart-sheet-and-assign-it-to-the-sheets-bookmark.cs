@@ -1,7 +1,3 @@
-// Title: Add a PDF bookmark to cell A1 of a chart sheet and export the workbook as PDF using Aspose.Cells for .NET (C#)
-// Common Searches: how to create a PdfBookmarkEntry for a chart sheet cell in Aspose.Cells C# | Aspose.Cells export chart sheet to PDF with bookmark pointing to A1 | C# code to add PDF bookmark to Excel chart sheet using Aspose.Cells | save workbook as PDF with chart sheet bookmark using Aspose.Cells for .NET | Aspose.Cells PdfSaveOptions bookmark on chart sheet example
-// Tags: PdfBookmarkEntry chart sheet cell A1 | Aspose.Cells export chart sheet to PDF with bookmark | C# Aspose.Cells PDF bookmark configuration | chart sheet PDF generation Aspose.Cells | PdfSaveOptions bookmark assignment Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
@@ -9,7 +5,6 @@ using Aspose.Cells.Rendering;
 
 namespace PdfBookmarkOnChartSheet
 {
-    // The sample creates a workbook, adds a data worksheet, inserts a chart sheet with a column chart bound to the data, and builds a PdfBookmarkEntry that targets cell A1 on the chart sheet. The bookmark is set to open automatically, assigned to PdfSaveOptions, and the workbook is saved as a PDF containing the defined bookmark.
     class Program
     {
         static void Main(string[] args)
@@ -19,9 +14,9 @@ namespace PdfBookmarkOnChartSheet
                 // 1. Create a new workbook.
                 Workbook workbook = new Workbook();
 
-                // 2. Prepare a data worksheet that will be the source of the chart.
+                // 2. Add a regular worksheet that will hold data for the chart.
                 Worksheet dataSheet = workbook.Worksheets[0];
-                dataSheet.Name = "DataSheet";
+                dataSheet.Name = "Data";
 
                 dataSheet.Cells["A1"].PutValue("Category");
                 dataSheet.Cells["B1"].PutValue("Value");
@@ -32,44 +27,41 @@ namespace PdfBookmarkOnChartSheet
                 dataSheet.Cells["A4"].PutValue("C");
                 dataSheet.Cells["B4"].PutValue(30);
 
-                // 3. Add a chart sheet (a sheet that contains only a chart).
-                // Use SheetType.Chart to create a chart sheet.
-                int chartSheetIndex = workbook.Worksheets.Add(SheetType.Chart);
-                Worksheet chartSheet = workbook.Worksheets[chartSheetIndex];
-                chartSheet.Name = "MyChartSheet";
+                // 3. Add a worksheet that will act as a chart sheet (contains only a chart).
+                Worksheet chartSheet = workbook.Worksheets.Add("MyChartSheet");
 
-                // The chart is automatically created on the chart sheet.
-                Chart chart = chartSheet.Charts[0];
-                chart.Type = ChartType.Column; // set desired chart type
+                // 4. Add a chart to the chart sheet using the data from the data worksheet.
+                int chartIndex = chartSheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = chartSheet.Charts[chartIndex];
+                chart.SetChartDataRange("Data!A1:B4", true);
+                chart.Title.Text = "Sample Column Chart";
 
-                // Bind the chart to the data range on the data worksheet.
-                chart.SetChartDataRange($"{dataSheet.Name}!A1:B4", true);
+                // 5. Put a visible marker in cell A1 of the chart sheet – the bookmark destination.
+                chartSheet.Cells["A1"].PutValue("Start of Chart Sheet");
 
-                // 4. Create a PdfBookmarkEntry that points to cell A1 on the chart sheet.
-                PdfBookmarkEntry chartSheetBookmark = new PdfBookmarkEntry
+                // 6. Create a PdfBookmarkEntry that points to cell A1 on the chart sheet.
+                PdfBookmarkEntry bookmarkEntry = new PdfBookmarkEntry
                 {
-                    Text = "Start of Chart Sheet",
-                    Destination = chartSheet.Cells["A1"], // Cell A1 on the chart sheet
-                    IsOpen = true // Expand this bookmark when the PDF is opened
+                    Text = "Chart Sheet Start",          // Title shown in PDF bookmarks pane
+                    Destination = chartSheet.Cells["A1"], // Destination cell
+                    IsOpen = true                         // Expanded when the PDF is opened
                 };
 
-                // 5. Assign the bookmark to the PDF save options.
+                // 7. Assign the bookmark entry to the PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Bookmark = chartSheetBookmark
+                    Bookmark = bookmarkEntry // Embed the bookmark in the PDF
                 };
 
-                // 6. Save the workbook as PDF, preserving the bookmark.
-                string outputPath = "ChartSheetBookmark.pdf";
+                // 8. Save the workbook as PDF.
+                string outputPath = "ChartSheetWithBookmark.pdf";
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-                Console.WriteLine("The PDF contains a bookmark that points to cell A1 on the chart sheet.");
+                Console.WriteLine($"PDF file '{outputPath}' created successfully with a bookmark pointing to cell A1 on the chart sheet.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

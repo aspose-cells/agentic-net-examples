@@ -1,47 +1,108 @@
-// Title: Implement retry logic for PDF export with OutputBlankPageWhenNothingToPrint using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells retry PDF save after exception with OutputBlankPageWhenNothingToPrint | How to catch workbook.Save failure and retry with blank page option in Aspose.Cells | Aspose.Cells PDF export fallback to blank page when nothing to print in C# | Exception handling for Aspose.Cells PdfSaveOptions OutputBlankPageWhenNothingToPrint | Retrying PDF generation in Aspose.Cells after first save fails
-// Tags: Aspose.Cells PDF export retry logic | PdfSaveOptions OutputBlankPageWhenNothingToPrint usage | C# workbook.Save exception handling | fallback PDF generation with blank page | retry PDF save after failure Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, attempts to save it as a PDF, catches any exception, logs the error, and then retries the export using PdfSaveOptions with OutputBlankPageWhenNothingToPrint set to true, logging success or rethrowing if the retry also fails.
-class PdfExportWithRetry
+namespace AsposeCellsPdfExportRetry
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();               // empty workbook
-        // Workbook workbook = new Workbook("input.xlsx"); // load from file if needed
-
-        // First attempt to export PDF with default settings
-        try
+        /// <summary>
+        /// Entry point of the console application.
+        /// Expected arguments:
+        ///   1. Input Excel file path (e.g., "input.xlsx")
+        ///   2. Output PDF file path (e.g., "output.pdf")
+        /// </summary>
+        static void Main(string[] args)
         {
-            PdfSaveOptions options = new PdfSaveOptions();
-            // By default OutputBlankPageWhenNothingToPrint is false
-            workbook.Save("output.pdf", options);
-        }
-        catch (Exception ex)
-        {
-            // Log the failure of the first attempt
-            Console.WriteLine("First PDF export failed: " + ex.Message);
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsPdfExportRetry <inputExcelPath> <outputPdfPath>");
+                return;
+            }
 
-            // Retry export with OutputBlankPageWhenNothingToPrint set to true
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                PdfSaveOptions retryOptions = new PdfSaveOptions
-                {
-                    OutputBlankPageWhenNothingToPrint = true
-                };
-                workbook.Save("output.pdf", retryOptions);
-                Console.WriteLine("PDF export succeeded on retry with blank page option.");
+                ExportPdfWithRetry(inputPath, outputPath);
+                Console.WriteLine($"PDF export completed successfully: {outputPath}");
             }
-            catch (Exception retryEx)
+            catch (Exception ex)
             {
-                // Log the failure of the retry and rethrow if necessary
-                Console.WriteLine("Retry PDF export also failed: " + retryEx.Message);
-                throw;
+                Console.WriteLine($"PDF export failed after retries. Exception: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Attempts to export an Excel workbook to PDF.
+        /// If the first attempt fails, it retries once after enabling
+        /// ImageOrPrintOptions.OutputBlankPageWhenNothingToPrint.
+        /// </summary>
+        /// <param name="excelPath">Path to the source Excel file.</param>
+        /// <param name="pdfPath">Desired output PDF file path.</param>
+        private static void ExportPdfWithRetry(string excelPath, string pdfPath)
+        {
+            const int maxAttempts = 2;
+            int attempt = 0;
+            bool useBlankPageOption = false;
+
+            while (attempt < maxAttempts)
+            {
+                attempt++;
+                try
+                {
+                    using (Workbook workbook = new Workbook(excelPath))
+                    {
+                        // If this is a retry, configure ImageOrPrintOptions to output a blank page when nothing is printed.
+                        if (useBlankPageOption)
+                        {
+                            ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                            {
+                                OutputBlankPageWhenNothingToPrint = true,
+                                OnePagePerSheet = true
+                            };
+
+                            // Render each worksheet to an image (discarded) to trigger the option.
+                            for (int i = 0; i < workbook.Worksheets.Count; i++)
+                            {
+                                Worksheet sheet = workbook.Worksheets[i];
+                                SheetRender renderer = new SheetRender(sheet, renderOptions);
+                                using (MemoryStream ms = new MemoryStream())
+                                {
+                                    renderer.ToImage(0, ms);
+                                }
+                            }
+                        }
+
+                        // Save the workbook as PDF.
+                        workbook.Save(pdfPath, SaveFormat.Pdf);
+                    }
+
+                    // Export succeeded; exit the loop.
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Attempt {attempt} failed: {ex.Message}");
+
+                    if (attempt >= maxAttempts)
+                    {
+                        // No more retries left; rethrow the exception.
+                        throw;
+                    }
+
+                    // Prepare for the retry: enable the blank‑page option.
+                    useBlankPageOption = true;
+                    Console.WriteLine("Retrying export with OutputBlankPageWhenNothingToPrint = true...");
+                }
             }
         }
     }

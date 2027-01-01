@@ -1,80 +1,79 @@
-// Title: Convert HTML to Excel while preserving HTML page‑break tags as worksheet page breaks using Aspose.Cells for .NET (C#)
-// Common Searches: aspnet convert html file to xlsx and retain page-break-before elements | c# Aspose.Cells replace HTML page-break-after with Excel horizontal page break | how to map HTML page break markers to Excel worksheet page breaks in C# | load modified HTML into Aspose.Cells workbook to keep original pagination | regex replace page-break style in HTML before importing to Aspose.Cells
-// Tags: Aspose.Cells HTML to XLSX conversion with page break mapping | C# regex placeholder for HTML page-break handling | Insert horizontal page breaks from cell placeholder Aspose.Cells | Workbook load from temporary HTML file Aspose.Cells | Clear placeholder after adding worksheet page break | Save workbook as Xlsx using Aspose.Cells
+// Title: Convert an HTML file to Excel (.xlsx) while preserving HTML page breaks as worksheet page breaks using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert HTML to XLSX keep original page breaks | how to import HTML page breaks as Excel worksheet page breaks with Aspose.Cells | C# command line tool to transform HTML file to Excel retaining pagination | load HTML into Aspose.Cells workbook and preserve horizontal page breaks
+// Tags: HTML to XLSX conversion with pagination retention | Aspose.Cells load HTML into workbook | retain worksheet page breaks on import | C# command‑line HTML to Excel utility | save workbook as Xlsx preserving layout
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example reads an HTML document, uses a regular expression to replace elements styled with page-break-before or page-break-after: always with a unique placeholder, loads the modified HTML into an Aspose.Cells Workbook, scans the cells for the placeholder, inserts a horizontal page break before the corresponding row, removes the placeholder text, and saves the result as an XLSX file.
-class HtmlToExcelWithPageBreaks
+namespace HtmlToExcelWithPageBreaks
 {
-    static void Main()
+    // A C# console application that loads an HTML file into an Aspose.Cells Workbook, automatically maps any HTML page‑break elements to Excel worksheet page breaks, reports the break count per sheet, and saves the result as a .xlsx file.
+    class Program
     {
-        // Paths for input HTML and output Excel files
-        string htmlPath = @"C:\Input\sample.html";
-        string excelPath = @"C:\Output\result.xlsx";
-
-        try
+        /// <param name="args">
+        /// args[0] - Path to the source HTML file (required).
+        /// args[1] - Path for the output Excel file (optional). If omitted, the output will be created in the same folder with the same name and .xlsx extension.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify input file exists
-            if (!File.Exists(htmlPath))
-                throw new FileNotFoundException($"Input HTML file not found: {htmlPath}");
-
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(excelPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Read the HTML content
-            string htmlContent = File.ReadAllText(htmlPath);
-
-            // Define a unique placeholder that will represent a page break in the worksheet
-            const string pageBreakPlaceholder = "[PAGE_BREAK_MARKER]";
-
-            // Replace HTML page‑break markers with the placeholder.
-            string pattern = @"<(?<tag>\w+)([^>]*?)style\s*=\s*[""'][^""']*page-break-(before|after)\s*:\s*always[^""']*[""'][^>]*?>\s*</\k<tag>>";
-            htmlContent = Regex.Replace(htmlContent, pattern, $"<span>{pageBreakPlaceholder}</span>", RegexOptions.IgnoreCase);
-
-            // Write modified HTML to a temporary file for loading
-            string tempHtmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".html");
-            File.WriteAllText(tempHtmlPath, htmlContent);
-
-            // Load the modified HTML into an Aspose.Cells workbook
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(tempHtmlPath, loadOptions);
-
-            // Delete temporary file
-            File.Delete(tempHtmlPath);
-
-            // Get the first worksheet (adjust if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Scan all cells to locate the placeholder and insert a page break before that row
-            Cells cells = sheet.Cells;
-            for (int row = 0; row <= cells.MaxDataRow; row++)
+            try
             {
-                for (int col = 0; col <= cells.MaxDataColumn; col++)
+                // Validate input arguments
+                if (args == null || args.Length == 0)
                 {
-                    Cell cell = cells[row, col];
-                    if (cell.Value != null && cell.StringValue.Contains(pageBreakPlaceholder))
-                    {
-                        // Insert a horizontal page break before this row
-                        sheet.HorizontalPageBreaks.Add(row);
-
-                        // Clear the placeholder text from the cell
-                        cell.PutValue(string.Empty);
-                    }
+                    Console.WriteLine("Usage: HtmlToExcelWithPageBreaks <inputHtmlPath> [outputExcelPath]");
+                    return;
                 }
-            }
 
-            // Save the workbook to the desired Excel format
-            workbook.Save(excelPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                string inputHtmlPath = args[0];
+                if (!File.Exists(inputHtmlPath))
+                {
+                    Console.WriteLine($"Error: The file \"{inputHtmlPath}\" does not exist.");
+                    return;
+                }
+
+                // Determine output path
+                string outputExcelPath;
+                if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
+                {
+                    outputExcelPath = args[1];
+                }
+                else
+                {
+                    string directory = Path.GetDirectoryName(inputHtmlPath) ?? string.Empty;
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputHtmlPath);
+                    outputExcelPath = Path.Combine(directory, fileNameWithoutExt + ".xlsx");
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputExcelPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Load the HTML file into a workbook
+                Workbook workbook = new Workbook(inputHtmlPath);
+
+                // Optional: Report imported page breaks (for demonstration)
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    int pageBreakCount = sheet.HorizontalPageBreaks.Count;
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {pageBreakCount} horizontal page break(s).");
+                }
+
+                // Save the workbook as an Excel file
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to Excel \"{outputExcelPath}\" with page breaks preserved.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

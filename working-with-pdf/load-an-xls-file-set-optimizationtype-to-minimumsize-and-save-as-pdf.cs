@@ -1,47 +1,48 @@
-// Title: Convert an XLS workbook to PDF with MinimumSize optimization using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert XLS to PDF with MinimumSize optimization | How to reduce PDF size when saving an Excel file with Aspose.Cells | Set PdfSaveOptions.OptimizationType to MinimumSize in Aspose.Cells example | C# code to load .xls and save as compressed PDF using Aspose.Cells | Aspose.Cells PDFSaveOptions minimum file size setting for Excel to PDF conversion | Saving an Excel workbook as the smallest possible PDF with Aspose.Cells .NET
-// Tags: Aspose.Cells PDFSaveOptions MinimumSize optimization | XLS to PDF conversion C# Aspose.Cells | reduce PDF file size Aspose.Cells | Workbook.Save with PdfSaveOptions C# | Excel to compressed PDF Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace Example
+namespace AsposeCellsPdfOptimization
 {
-    // The example loads an existing XLS file into an Aspose.Cells Workbook, configures PdfSaveOptions with the MinimumSize optimization type, and saves the workbook as a PDF, producing a smaller output file while handling errors gracefully.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Define input and output file names.
+            // Ensure that the input XLS file exists in the same directory as the executable
+            // or provide a full path to the file.
+            string inputPath = "input.xls";
+            string outputPath = "output.pdf";
+
+            // Verify that the input file exists.
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                return;
+            }
+
             try
             {
-                string inputPath = "input.xls";
-                string outputPath = "output.pdf";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing XLS file
+                // Load the XLS workbook.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Configure PDF save options
-                PdfSaveOptions saveOptions = new PdfSaveOptions();
+                // Create PDF save options and set the optimization type to MinimumSize.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OptimizationType = PdfOptimizationType.MinimumSize
+                };
 
-                // Set minimum size optimization if the enum is available
-                // Uncomment the following line if your Aspose.Cells version supports OptimizationType
-                // saveOptions.OptimizationType = OptimizationType.MinimumSize;
+                // Save the workbook as a PDF using the specified options.
+                workbook.Save(outputPath, pdfOptions);
 
-                // Save the workbook as PDF
-                workbook.Save(outputPath, saveOptions);
-                Console.WriteLine($"PDF saved successfully to {outputPath}");
+                Console.WriteLine($"Successfully saved PDF to \"{outputPath}\" with OptimizationType = MinimumSize.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Output any exception details to the console.
+                Console.Error.WriteLine("An error occurred while converting the XLS file to PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

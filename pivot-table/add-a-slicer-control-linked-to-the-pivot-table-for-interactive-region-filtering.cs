@@ -1,70 +1,92 @@
-// Title: Create a Region slicer linked to a pivot table in an existing Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a slicer for the Region field to a pivot table with Aspose.Cells C# | Aspose.Cells C# example linking slicer to pivot table field | add interactive slicer control to existing Excel workbook using Aspose.Cells .NET | C# code to place a slicer at specific cell location in worksheet with Aspose.Cells
-// Tags: Aspose.Cells insert slicer into pivot table | C# create region slicer for Excel | Aspose.Cells slicer linked to pivot field | Excel workbook slicer placement .NET | interactive pivot filtering with slicer
+// Title: Add a Region slicer to a PivotTable for interactive filtering using Aspose.Cells in C#
+// Common Searches: how to add a region slicer to a pivot table with Aspose.Cells C# | Aspose.Cells example linking slicer to a pivot table field | C# code to create an interactive region filter in an Excel workbook | add slicer control to a pivot table using Aspose.Cells .NET | save Excel file with slicer attached to pivot table in C#
+// Tags: Aspose.Cells add slicer to pivot table | C# region slicer linked to pivot table | Excel workbook slicer control example | Aspose.Cells pivot table interactive filter | Save workbook with slicer using Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;      // Required for PivotTable class
-using Aspose.Cells.Slicers;   // Required for Slicer functionality
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-namespace AsposeCellsSlicerExample
+namespace AsposeCellsSlicerDemo
 {
-    // The example loads an existing workbook, checks for a worksheet named "Sheet1" and a pivot table, then inserts a slicer linked to the "Region" field at cell E5, sets its name and caption, and saves the modified file as a new Excel workbook.
+    // The sample creates a workbook, fills it with product, region, and sales data, builds a PivotTable, adds a slicer named "RegionSlicer" linked to the Region field for interactive filtering, and saves the file as PivotWithRegionSlicer.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // 1. Populate sample data with a "Region" column for slicer use
+                // ------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[] products = { "Apple", "Apple", "Banana", "Banana", "Cherry", "Cherry", "Apple", "Banana", "Cherry" };
+                string[] regions = { "North", "South", "North", "South", "North", "South", "East", "East", "East" };
+                double[] sales = { 120, 150, 80, 95, 200, 210, 130, 85, 190 };
+
+                for (int i = 0; i < products.Length; i++)
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
+                    int row = i + 2; // data starts at row 2 (1‑based)
+                    cells[$"A{row}"].PutValue(products[i]);
+                    cells[$"B{row}"].PutValue(regions[i]);
+                    cells[$"C{row}"].PutValue(sales[i]);
                 }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // 2. Create a PivotTable based on the data range
+                // ------------------------------------------------------------
+                // Define the source data range (including headers)
+                string sourceData = "=Sheet1!A1:C10";
 
-                // Get the worksheet that contains the pivot table (named "Sheet1")
-                Worksheet worksheet = workbook.Worksheets["Sheet1"];
-                if (worksheet == null)
-                {
-                    Console.WriteLine("Worksheet \"Sheet1\" not found in the workbook.");
-                    return;
-                }
+                // Add the PivotTable to the worksheet at cell E3
+                PivotTableCollection pivots = sheet.PivotTables;
+                int pivotIndex = pivots.Add(sourceData, "E3", "SalesPivot");
+                PivotTable pivot = pivots[pivotIndex];
 
-                // Ensure the worksheet has at least one pivot table
-                if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found on the worksheet.");
-                    return;
-                }
+                // Configure the PivotTable fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+                // Default aggregation is Sum; explicit setting omitted for compatibility
 
-                // Assume the first pivot table on the sheet is the target
-                PivotTable pivotTable = worksheet.PivotTables[0];
+                // Apply a built‑in style (optional)
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Add a slicer linked to the "Region" field of the pivot table
-                // Note: In this API version the parameters are (pivotTable, firstRow, firstColumn, fieldName)
-                int slicerIndex = worksheet.Slicers.Add(pivotTable, 5, 5, "Region");
+                // Refresh and calculate the PivotTable data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-                // Retrieve the slicer object to customize it if needed
-                Slicer slicer = worksheet.Slicers[slicerIndex];
-                slicer.Name = "RegionSlicer";
-                slicer.Caption = "Region Filter";
+                // ------------------------------------------------------------
+                // 3. Add a Slicer linked to the PivotTable for the "Region" field
+                // ------------------------------------------------------------
+                // Add slicer at row 2, column 6 (zero‑based) with name "RegionSlicer"
+                int slicerIndex = sheet.Slicers.Add(pivot, 2, 6, "RegionSlicer");
+                Slicer slicer = sheet.Slicers[slicerIndex];
 
-                // Save the workbook with the new slicer
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Link the slicer to the pivot table
+                slicer.AddPivotConnection(pivot);
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "PivotWithRegionSlicer.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the workbook with slicer:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

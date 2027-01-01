@@ -1,14 +1,10 @@
-// Title: Create multiple PivotTables on separate worksheets in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add a PivotTable to each worksheet in a loop | batch generate PivotTables on new sheets with Aspose.Cells .NET | programmatically create PivotTables from range A1:D20 on separate worksheets | C# example for automating multiple PivotTables using Aspose.Cells | how to use PivotTables.Add to create PivotTables on different sheets in Aspose.Cells
-// Tags: Aspose.Cells PivotTables.Add method | C# batch PivotTable creation | multiple worksheets PivotTable automation | Excel workbook PivotTable generation Aspose | source range A1:D20 PivotTable Aspose.Cells | create PivotTable on new sheet C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable related classes
+using Aspose.Cells.Pivot;
 
-namespace PivotTableBatchExample
+namespace BatchPivotTablesDemo
 {
-    // The sample program creates a new workbook, adds three data worksheets populated with sample rows, then loops through each sheet to add a corresponding PivotTable on a newly added worksheet using the PivotTables.Add method (source range A1:D20). The workbook is saved as BatchPivotTables.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -18,62 +14,117 @@ namespace PivotTableBatchExample
                 // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Ensure three worksheets exist
-                for (int i = 0; i < 3; i++)
+                // Number of worksheets to create
+                int sheetCount = 3;
+
+                // Sample data definitions
+                string[] categories = { "Fruit", "Vegetable", "Beverage", "Snack" };
+                int[] years = { 2020, 2021, 2022 };
+                Random rnd = new Random();
+
+                // Create worksheets and fill them with data
+                for (int i = 0; i < sheetCount; i++)
                 {
-                    if (i >= workbook.Worksheets.Count)
-                        workbook.Worksheets.Add();
-                }
-
-                // Add sample data to three worksheets
-                for (int i = 0; i < 3; i++)
-                {
-                    Worksheet ws = workbook.Worksheets[i];
-                    ws.Name = $"DataSheet{i + 1}";
-
-                    // Header row
-                    ws.Cells["A1"].PutValue("Category");
-                    ws.Cells["B1"].PutValue("Product");
-                    ws.Cells["C1"].PutValue("Quantity");
-                    ws.Cells["D1"].PutValue("Price");
-
-                    // Data rows (A2:D20)
-                    for (int row = 2; row <= 20; row++)
+                    try
                     {
-                        ws.Cells[row - 1, 0].PutValue($"Cat{(row % 5) + 1}");
-                        ws.Cells[row - 1, 1].PutValue($"Prod{(row % 10) + 1}");
-                        ws.Cells[row - 1, 2].PutValue(row * 2);          // Quantity
-                        ws.Cells[row - 1, 3].PutValue(row * 1.5);        // Price
+                        Worksheet ws;
+                        if (i == 0)
+                        {
+                            // First worksheet already exists
+                            ws = workbook.Worksheets[0];
+                        }
+                        else
+                        {
+                            // Add returns the index of the new sheet
+                            int newIndex = workbook.Worksheets.Add();
+                            ws = workbook.Worksheets[newIndex];
+                        }
+
+                        ws.Name = $"Sheet{i + 1}";
+
+                        // Write headers
+                        ws.Cells["A1"].Value = "Category";
+                        ws.Cells["B1"].Value = "Year";
+                        ws.Cells["C1"].Value = "Amount";
+
+                        int row = 1;
+                        // Populate 30 rows of sample data
+                        for (int r = 0; r < 30; r++)
+                        {
+                            ws.Cells[row, 0].Value = categories[r % categories.Length];
+                            ws.Cells[row, 1].Value = years[r % years.Length];
+                            ws.Cells[row, 2].Value = rnd.Next(10, 200);
+                            row++;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error while creating data for worksheet {i + 1}: {ex.Message}");
                     }
                 }
 
-                // Loop over each data worksheet and create a PivotTable
-                for (int i = 0; i < 3; i++)
+                // Loop over each worksheet and create a PivotTable
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    Worksheet dataWs = workbook.Worksheets[i];
-                    string sourceDataRange = "A1:D20";
+                    try
+                    {
+                        Worksheet ws = workbook.Worksheets[i];
+                        PivotTableCollection pivots = ws.PivotTables;
 
-                    // Add a new worksheet to host the PivotTable
-                    Worksheet pivotWs = workbook.Worksheets.Add($"PivotSheet{i + 1}");
+                        // Define source data range (A1:C31) – adjust row count if needed
+                        string sourceRange = $"=Sheet{i + 1}!A1:C31";
 
-                    // Destination cell for the PivotTable on the pivot worksheet
-                    string pivotTableLocation = "A3";
+                        // Destination cell for the PivotTable (E5)
+                        string destCell = "E5";
 
-                    // Create the PivotTable (using the obsolete overload for simplicity)
-                    int pivotTableIndex = pivotWs.PivotTables.Add(pivotTableLocation, sourceDataRange, $"PivotTable{i + 1}");
-                    PivotTable pivotTable = pivotWs.PivotTables[pivotTableIndex];
+                        // Add the PivotTable (using overload that returns the index)
+                        int pivotIndex = pivots.Add(sourceRange, destCell, $"PivotTable_{i + 1}");
+                        PivotTable pivot = pivots[pivotIndex];
 
-                    // NOTE: Adding fields and styles is omitted to maintain compatibility with the current Aspose.Cells version.
-                    // If needed, you can configure RowFields, ColumnFields, DataFields, and styles using the appropriate API overloads.
+                        // Configure the PivotTable fields
+                        pivot.AddFieldToArea(PivotFieldType.Row, 0);    // Category
+                        pivot.AddFieldToArea(PivotFieldType.Column, 1); // Year
+                        pivot.AddFieldToArea(PivotFieldType.Data, 2);   // Amount
+
+                        // Apply a built‑in style
+                        pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                        // Refresh the cache and calculate data
+                        pivot.PivotCache.Refresh();
+                        pivot.CalculateData();
+
+                        Console.WriteLine($"Created PivotTable 'PivotTable_{i + 1}' on worksheet '{ws.Name}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error while creating pivot table on worksheet {i + 1}: {ex.Message}");
+                    }
                 }
 
                 // Save the workbook
-                workbook.Save("BatchPivotTables.xlsx", SaveFormat.Xlsx);
-                Console.WriteLine("Workbook saved successfully as 'BatchPivotTables.xlsx'.");
+                string outputPath = "BatchPivotTables.xlsx";
+                try
+                {
+                    // Ensure the directory exists (if a directory part is present)
+                    string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                    {
+                        Directory.CreateDirectory(directory);
+                    }
+
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while saving workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

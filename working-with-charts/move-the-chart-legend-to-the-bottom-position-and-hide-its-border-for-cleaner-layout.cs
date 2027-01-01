@@ -1,67 +1,57 @@
-// Title: Move an Excel chart legend to the bottom and hide its border with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart legend to bottom position | remove border from chart legend using Aspose.Cells .NET | how to reposition and style Excel chart legend programmatically | C# code to place chart legend at bottom and disable its border | Aspose.Cells example for customizing chart legend layout
-// Tags: chart legend bottom placement Aspose.Cells | disable legend border .NET | Excel chart legend formatting Aspose.Cells | modify chart legend layout C# | set legend position enum Aspose.Cells
+// Title: Move chart legend to the bottom and hide its border using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart legend position to bottom | remove legend border in Aspose.Cells chart with C# | how to customize chart legend layout in Aspose.Cells for .NET | C# Aspose.Cells example moving legend and disabling its border | Aspose.Cells column chart legend formatting options
+// Tags: chart legend bottom placement Aspose.Cells | disable legend border Aspose.Cells | Aspose.Cells column chart legend styling | chart layout customization Aspose.Cells | set legend position Aspose.Cells C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads a workbook, accesses the first chart, moves its legend to the bottom, hides the legend border, and saves the updated file using Aspose.Cells for .NET.
+// This example creates a workbook, adds a column chart, displays the legend, moves the legend to the bottom, hides the legend border, and saves the file as an XLSX using Aspose.Cells for .NET (C#).
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
 
-            // Get the first chart on the worksheet
-            Chart chart = sheet.Charts[0];
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
+
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 15);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data range for the chart
+            chart.SetChartDataRange("A1:B4", true);
+
+            // Ensure the legend is displayed
+            chart.ShowLegend = true;
 
             // Move the legend to the bottom of the chart
-            // Use LegendPositionType enum (compatible with various Aspose.Cells versions)
             chart.Legend.Position = LegendPositionType.Bottom;
 
             // Hide the legend border for a cleaner layout
             chart.Legend.Border.IsVisible = false;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Save the workbook
+            string outputPath = "ChartLegendDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

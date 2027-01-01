@@ -1,67 +1,88 @@
-// Title: C# code to count comments per author in an Excel worksheet using Aspose.Cells
-// Common Searches: Aspose.Cells C# count how many comments each author has in an Excel sheet | Get comment author statistics from a .xlsx file with Aspose.Cells for .NET | Iterate worksheet comments and group by author using Aspose.Cells API | C# example to tally Excel cell comments per author with Aspose.Cells | How to handle missing comment author values when counting comments in Aspose.Cells
-// Tags: Aspose.Cells comment author counting | enumerate worksheet comments .NET | group Excel comments by author C# | case‑insensitive dictionary for comment aggregation | load workbook and process comments Aspose.Cells | error handling for missing Excel file Aspose.Cells
+// Title: Count threaded comments per author in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# count threaded comments by author in Excel file | retrieve author-wise threaded comment statistics from worksheet with Aspose.Cells | enumerate all threaded comments in a .xlsx using Aspose.Cells .NET API | C# program to list comment authors and comment counts in Excel workbook
+// Tags: Aspose.Cells enumerate threaded comments | Excel worksheet comment author aggregation | C# dictionary tally comment counts | Aspose.Cells read worksheet comments | threaded comment author statistics .NET
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an .xlsx workbook, selects the first worksheet, iterates through its Comments collection, and uses a case‑insensitive dictionary to tally the number of comments each author made. It prints each author with their comment count and includes checks for missing files and load errors.
-class Program
+namespace ThreadedCommentCounter
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, selects the first worksheet, iterates through each cell's comment collection, extracts all threaded comments, and uses a case‑insensitive C# dictionary to count how many threaded comments each author has made, then outputs the author‑wise totals to the console.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // Choose the first worksheet for processing
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Dictionary to store comment count per author (case‑insensitive)
-        var authorCommentCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        try
-        {
-            // Iterate through all regular comments in the worksheet
-            foreach (Comment comment in worksheet.Comments)
+            // Expect the first argument to be the path to the Excel file.
+            if (args.Length == 0)
             {
-                string author = comment.Author ?? "Unknown";
-
-                if (authorCommentCount.ContainsKey(author))
-                    authorCommentCount[author]++;
-                else
-                    authorCommentCount[author] = 1;
+                Console.WriteLine("Usage: ThreadedCommentCounter <input.xlsx>");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing comments: {ex.Message}");
-            return;
-        }
 
-        // Output the results
-        foreach (KeyValuePair<string, int> kvp in authorCommentCount)
-        {
-            Console.WriteLine($"Author: {kvp.Key}, Comments: {kvp.Value}");
+            string inputPath = args[0];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File not found - {inputPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Choose the worksheet to process. Here we use the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Processing worksheet: {worksheet.Name}");
+
+                // Dictionary to hold author name -> comment count.
+                Dictionary<string, int> authorCommentCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                // Iterate over all comments in the worksheet.
+                CommentCollection comments = worksheet.Comments;
+                for (int i = 0; i < comments.Count; i++)
+                {
+                    Comment comment = comments[i];
+
+                    // Each comment may have a collection of threaded comments.
+                    ThreadedCommentCollection threadedComments = comment.ThreadedComments;
+                    if (threadedComments == null || threadedComments.Count == 0)
+                        continue; // No threaded comments in this cell.
+
+                    for (int j = 0; j < threadedComments.Count; j++)
+                    {
+                        ThreadedComment tComment = threadedComments[j];
+                        string authorName = tComment.Author?.Name ?? "Unknown";
+
+                        if (authorCommentCounts.ContainsKey(authorName))
+                            authorCommentCounts[authorName]++;
+                        else
+                            authorCommentCounts[authorName] = 1;
+                    }
+                }
+
+                // Output the results.
+                Console.WriteLine("\nThreaded comment count per author:");
+                if (authorCommentCounts.Count == 0)
+                {
+                    Console.WriteLine("No threaded comments found in the worksheet.");
+                }
+                else
+                {
+                    foreach (var kvp in authorCommentCounts)
+                    {
+                        Console.WriteLine($"Author: {kvp.Key} - Comments: {kvp.Value}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,103 +1,94 @@
-// Title: How to verify a chart's secondary axis exists and safely assign series using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if a chart has a secondary axis before adding series | prevent runtime exception when setting IsOnSecondaryAxis in Aspose.Cells chart | add data series to the secondary axis of an Excel chart with Aspose.Cells .NET | use reflection to access IsOnSecondaryAxis property in Aspose.Cells C# | create secondary axis in an Aspose.Cells chart when it is missing
-// Tags: Aspose.Cells chart secondary axis validation | C# set series on secondary axis Aspose.Cells | Aspose.Cells reflection IsOnSecondaryAxis handling | add dummy series to force secondary axis Aspose.Cells | prevent IsOnSecondaryAxis runtime error Aspose.Cells
+// Title: How to verify and create a secondary value axis before plotting a series in an Aspose.Cells column chart (C#)
+// Common Searches: Aspose.Cells C# check if secondary axis exists before assigning series | C# Aspose.Cells column chart add secondary axis to avoid runtime exception | Enable secondary value axis in Aspose.Cells chart programmatically | Plot profit series on secondary axis using Aspose.Cells C# example | Aspose.Cells chart.HasAxis method usage for secondary axis validation
+// Tags: assign series to second value axis Aspose.Cells | secondary axis existence check Aspose.Cells | secondary axis visibility enable Aspose.Cells | secondary axis title and range customization Aspose.Cells | column chart secondary axis handling C#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example loads an Excel workbook, ensures a chart is present, checks via reflection whether any series are already on a secondary axis, adds a dummy series to create the secondary axis if needed, then safely assigns the actual data series to the secondary axis, and finally saves the workbook.
-class Program
+namespace ChartSecondaryAxisValidation
 {
-    static void Main()
+    // The sample creates a workbook, adds sample data and a column chart, then uses chart.HasAxis to verify the presence of a secondary value axis. If missing, it makes the secondary axis visible, assigns the second series to that axis, customizes the axis title and range, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Populate sample data
+                // Category column
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Primary series data (e.g., Sales)
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
 
-            // Ensure at least one chart exists; create a simple one if none are present
-            if (worksheet.Charts.Count == 0)
-            {
-                int chartIdx = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-                Chart newChart = worksheet.Charts[chartIdx];
-                newChart.NSeries.Add("A1:A5", true); // dummy series
-            }
+                // Secondary series data (e.g., Profit)
+                sheet.Cells["C1"].PutValue("Profit");
+                sheet.Cells["C2"].PutValue(30);
+                sheet.Cells["C3"].PutValue(45);
+                sheet.Cells["C4"].PutValue(60);
 
-            // Access the first chart
-            Chart chart = worksheet.Charts[0];
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Determine whether a secondary axis already exists
-            bool secondaryAxisExists = false;
-            foreach (Series s in chart.NSeries)
-            {
-                // Use reflection to check for the property in case the API version differs
-                var prop = s.GetType().GetProperty("IsOnSecondaryAxis");
-                if (prop != null && prop.PropertyType == typeof(bool))
+                // Set the primary series (Sales) – this will be plotted on the primary axis by default
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries[0].Name = "Sales";
+
+                // Add the secondary series (Profit) – we will attempt to plot it on the secondary axis
+                chart.NSeries.Add("C2:C4", true);
+                chart.NSeries[1].Name = "Profit";
+
+                // Assign category (X) data for both series
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Validate that a secondary value axis exists before assigning the series to it
+                bool hasSecondaryValueAxis = chart.HasAxis(AxisType.Value, false);
+
+                if (!hasSecondaryValueAxis)
                 {
-                    if ((bool)prop.GetValue(s))
-                    {
-                        secondaryAxisExists = true;
-                        break;
-                    }
-                }
-            }
-
-            // Helper to set the IsOnSecondaryAxis flag safely
-            void SetSeriesOnSecondaryAxis(Series series)
-            {
-                var prop = series.GetType().GetProperty("IsOnSecondaryAxis");
-                if (prop != null && prop.CanWrite)
-                {
-                    prop.SetValue(series, true);
+                    Console.WriteLine("Secondary value axis does not exist. Enabling it now.");
+                    // Make the secondary axis visible – this creates the axis internally
+                    chart.SecondValueAxis.IsVisible = true;
                 }
                 else
                 {
-                    // If the property does not exist, ignore – the chart will use the primary axis.
+                    Console.WriteLine("Secondary value axis already exists.");
                 }
-            }
 
-            // If no secondary axis, add a dummy series to force its creation
-            if (!secondaryAxisExists)
+                // After ensuring the secondary axis exists, assign the second series to it
+                chart.NSeries[1].PlotOnSecondAxis = true;
+
+                // Optional: customize the secondary axis (e.g., title, min/max)
+                Axis secondaryAxis = chart.SecondValueAxis;
+                secondaryAxis.Title.Text = "Profit (Secondary Axis)";
+                secondaryAxis.IsAutomaticMinValue = false;
+                secondaryAxis.MinValue = 0;
+                secondaryAxis.IsAutomaticMaxValue = false;
+                secondaryAxis.MaxValue = 100;
+
+                // Save the workbook
+                string outputPath = "ChartWithValidatedSecondaryAxis.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                int dummyIdx = chart.NSeries.Add("A1", true);
-                Series dummySeries = chart.NSeries[dummyIdx];
-                SetSeriesOnSecondaryAxis(dummySeries);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Add the actual series and assign it to the secondary axis
-            int actualIdx = chart.NSeries.Add("B2:B5", true);
-            Series actualSeries = chart.NSeries[actualIdx];
-            SetSeriesOnSecondaryAxis(actualSeries);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

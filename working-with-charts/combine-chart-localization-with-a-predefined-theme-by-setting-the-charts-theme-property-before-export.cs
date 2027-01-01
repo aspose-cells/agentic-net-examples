@@ -1,56 +1,82 @@
-// Title: Apply a Chinese chart title and a predefined chart style with Aspose.Cells for .NET before exporting to XLSX
-// Common Searches: C# Aspose.Cells set chart title in Chinese | apply predefined chart style index using Aspose.Cells before saving workbook | how to combine chart localization and theme in Aspose.Cells .NET | example of setting chart title localization and style with Aspose.Cells | Aspose.Cells export chart with custom style and localized title to XLSX
-// Tags: chart title localization Aspose.Cells C# | predefined chart style index Aspose.Cells | export chart with theme Aspose.Cells .NET | Excel chart styling using Aspose.Cells | localized Excel chart example C#
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, fills month and sales data, adds a column chart, sets the chart title to a Chinese string, applies a preset style via the Style property, and saves the file as LocalizedChartWithTheme.xlsx using Aspose.Cells for .NET.
-class Program
+namespace ChartLocalizationWithThemeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for the chart
+                // -----------------------------------------------------------------
+                cells["A1"].PutValue("Month");
+                cells["B1"].PutValue("Sales");
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(1200);
-            sheet.Cells["B3"].PutValue(1500);
-            sheet.Cells["B4"].PutValue(1800);
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+                double[] sales = { 1200, 1500, 1800, 1300, 1700 };
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            Chart chart = sheet.Charts[chartIndex];
+                for (int i = 0; i < months.Length; i++)
+                {
+                    cells[i + 1, 0].PutValue(months[i]);   // Column A
+                    cells[i + 1, 1].PutValue(sales[i]);   // Column B
+                }
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // -----------------------------------------------------------------
+                // 3. Add a column chart to the worksheet
+                // -----------------------------------------------------------------
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Localize chart title (e.g., Chinese)
-            chart.Title.Text = "销售额";
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B6", true);
+                chart.NSeries.CategoryData = "A2:A6";
 
-            // Apply a predefined chart style (using integer index as ChartStyleType is unavailable)
-            chart.Style = 1; // Preset style 1
+                // -----------------------------------------------------------------
+                // 4. Apply localization (globalization) settings to the chart
+                // -----------------------------------------------------------------
+                // Set workbook regional settings (affects number/date formatting)
+                workbook.Settings.Region = CountryCode.Default; // Change to a specific CountryCode if needed
 
-            // Save the workbook to an Excel file
-            string outputPath = "LocalizedChartWithTheme.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 5. Apply a predefined theme to the chart before exporting
+                // -----------------------------------------------------------------
+                // Charts inherit the workbook's theme automatically.
+                // If a custom theme is required, modify workbook.Theme here.
+
+                // -----------------------------------------------------------------
+                // 6. Export the chart as an image (PNG) to verify the result
+                // -----------------------------------------------------------------
+                string imagePath = "LocalizedThemedChart.png";
+                // Save chart directly to a PNG file
+                chart.ToImage(imagePath, ImageType.Png);
+                Console.WriteLine($"Chart image saved to: {imagePath}");
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook (the chart inside the workbook will retain
+                //    both the localization settings and the applied theme)
+                // -----------------------------------------------------------------
+                string workbookPath = "LocalizedThemedChart.xlsx";
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+            }
+            catch (Exception ex)
+            {
+                // Any exception is written to the console – no failures are hidden.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

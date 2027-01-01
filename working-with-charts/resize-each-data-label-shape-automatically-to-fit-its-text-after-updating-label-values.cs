@@ -1,90 +1,74 @@
-// Title: Automatically resize Aspose.Cells chart data label shapes to fit updated text in C#
-// Common Searches: C# Aspose.Cells resize chart data label shape after changing label text | auto fit data label size in Aspose.Cells column chart programmatically | adjust chart data label dimensions to match content using Aspose.Cells .NET | Aspose.Cells chart data labels auto size when values are updated in C# | set data labels to auto fit text in Aspose.Cells chart series
-// Tags: auto-fit chart data labels Aspose.Cells | resize data label shape C# | Aspose.Cells chart series data label sizing | dynamic data label dimensions .NET | chart data label auto size after value change
+// Title: Automatically resize chart data label shapes to fit custom text using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# resize data label shape to fit text | set custom data label text and auto‑fit shape in a chart with Aspose.Cells | enable IsResizeShapeToFitText and AutoScaleFont for chart points in .NET | update column chart point labels from cell values and auto resize shape Aspose.Cells | example of chart data label auto size for column chart in C#
+// Tags: chart data label auto resize Aspose.Cells | IsResizeShapeToFitText property C# | AutoScaleFont chart labels .NET | custom data label text chart point Aspose.Cells | column chart label customization Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook with a column chart if needed, loads the workbook, enables value and category data labels for each series in the first chart, and saves the workbook, allowing Aspose.Cells to automatically adjust each data label shape to fit its text.
+// The example creates a workbook, adds a column chart, enables data labels, and then iterates through each chart point to assign custom label text derived from the worksheet cells. It activates IsResizeShapeToFitText and AutoScaleFont so each label shape automatically resizes to fit the new text, and saves the result as DataLabelsAutoResize.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Ensure the input file exists; create a simple workbook with a chart if missing
-            if (!File.Exists(inputPath))
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Alpha");
+            sheet.Cells["B2"].PutValue(15);
+            sheet.Cells["A3"].PutValue("Beta");
+            sheet.Cells["B3"].PutValue(30);
+            sheet.Cells["A4"].PutValue("Gamma");
+            sheet.Cells["B4"].PutValue(45);
+
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data range for the series
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Enable data labels for the first series
+            DataLabels seriesLabels = chart.NSeries[0].DataLabels;
+            seriesLabels.ShowValue = true;               // show the numeric value
+            seriesLabels.Position = LabelPositionType.Center;
+
+            // Update each point's data label text and enable auto‑resize
+            var points = chart.NSeries[0].Points;
+            for (int i = 0; i < points.Count; i++)
             {
-                Workbook tempWb = new Workbook();
-                Worksheet tempWs = tempWb.Worksheets[0];
+                ChartPoint point = points[i];
 
-                // Sample data
-                tempWs.Cells["A1"].PutValue("Category");
-                tempWs.Cells["B1"].PutValue("Value");
-                tempWs.Cells["A2"].PutValue("A");
-                tempWs.Cells["B2"].PutValue(10);
-                tempWs.Cells["A3"].PutValue("B");
-                tempWs.Cells["B3"].PutValue(20);
+                // Retrieve the original value from the corresponding cell (B2, B3, B4)
+                var cell = sheet.Cells[i + 1, 1]; // Row index starts at 0, column B is index 1
+                string originalValue = cell.Value?.ToString() ?? string.Empty;
 
-                // Add a column chart
-                int chartIdx = tempWs.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                Chart tempChart = tempWs.Charts[chartIdx];
-                tempChart.NSeries.Add("B2:B3", true);
-                // Category data is automatically inferred; explicit assignment is optional
-                // tempChart.NSeries[0].CategoryData = "A2:A3";
+                // Set custom label text
+                point.DataLabels.Text = $"Val: {originalValue}";
 
-                tempWb.Save(inputPath);
+                // Enable automatic shape resizing to fit the text
+                point.DataLabels.IsResizeShapeToFitText = true;
+
+                // Allow the font to scale automatically when the shape size changes
+                point.DataLabels.AutoScaleFont = true;
             }
 
-            // Load the workbook (ensure the file exists before loading)
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Verify that at least one chart exists
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Process the first chart
-            Chart chart = worksheet.Charts[0];
-
-            try
-            {
-                // Iterate through each series in the chart
-                foreach (Series series in chart.NSeries)
-                {
-                    // Enable data labels for the series
-                    // Use Show* properties for compatibility with older Aspose.Cells versions
-                    series.DataLabels.ShowValue = true;
-                    series.DataLabels.ShowCategoryName = true;
-                    series.DataLabels.ShowSeriesName = false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error while configuring chart series: {ex.Message}");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook
+            string outFile = "DataLabelsAutoResize.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,97 +1,134 @@
-// Title: Protect an Excel worksheet with a password using Aspose.Cells for .NET and verify that protected cells cannot be edited
-// Common Searches: C# Aspose.Cells example to protect a worksheet and test cell edit restrictions | how to check if worksheet protection prevents changes to a cell with Aspose.Cells .NET | Aspose.Cells protect worksheet password and attempt to modify a locked cell in C# | verify worksheet protection enforcement after saving workbook using Aspose.Cells | Aspose.Cells C# code to confirm a protected cell remains unchanged
-// Tags: password protect worksheet Aspose.Cells .NET | worksheet protection enforcement verification C# | attempt modify locked cell Aspose.Cells | protect Excel sheet programmatically using Aspose.Cells | cell edit restriction test Aspose.Cells
+// Title: Encrypt an Excel workbook with a file password and verify worksheet protection blocks edits to a locked cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# encrypt workbook with password and protect worksheet then test locked cell edit | load password protected xlsx with Aspose.Cells and attempt to modify a locked cell | how to enforce worksheet protection on an encrypted Excel file using Aspose.Cells .NET | C# example for file‑level encryption and cell‑level protection with Aspose.Cells | verify that a protected cell cannot be changed after opening an encrypted workbook in Aspose.Cells
+// Tags: file-level password encryption Aspose.Cells | worksheet protection with locked cells Aspose.Cells | loading password‑protected XLSX Aspose.Cells | modifying a protected cell without unprotecting Aspose.Cells | saving encrypted workbook after edit attempt Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, writes a value to cell A1, applies full worksheet protection with a password, saves the file, then reloads it and tries to change A1 without unprotecting. After saving the attempted change, the code reloads the workbook again to confirm whether the cell value stayed unchanged, demonstrating that the protection restriction is enforced.
+// The sample creates a workbook, locks cell A1, applies worksheet protection, encrypts the file with an opening password, reloads the encrypted workbook using the password, attempts to change the locked cell without unprotecting, reports whether the edit was blocked, and saves the workbook again while preserving the encryption.
 class Program
 {
     static void Main()
     {
-        // Path for the intermediate and final files
-        string protectedFile = "ProtectedWorkbook.xlsx";
-        string attemptFile = "AttemptModify.xlsx";
+        // File paths
+        const string encryptedFile = "EncryptedProtectedWorkbook.xlsx";
+        const string modifiedAttemptFile = "ModifiedAttempt.xlsx";
+
+        // Passwords
+        const string filePassword = "filepwd";
+        const string sheetPassword = "sheetpwd";
 
         // -----------------------------------------------------------------
-        // 1. Create a new workbook and add some data
+        // 1. Create a workbook, add data and protect a worksheet (cell lock)
         // -----------------------------------------------------------------
         Workbook workbook = new Workbook();
         Worksheet sheet = workbook.Worksheets[0];
         sheet.Name = "DataSheet";
 
-        // Put an initial value into cell A1
+        // Put an initial value into A1
         sheet.Cells["A1"].PutValue("Original Value");
-        Console.WriteLine("Initial value written to A1: Original Value");
 
-        // -----------------------------------------------------------------
-        // 2. Protect the worksheet with a password (all protection types)
-        // -----------------------------------------------------------------
-        string password = "SecretPwd123";
-        sheet.Protect(ProtectionType.All, password, null);
-        Console.WriteLine("Worksheet protected with password.");
+        // Lock the cell (default is locked, but we set explicitly for clarity)
+        var style = sheet.Cells["A1"].GetStyle();
+        style.IsLocked = true;
+        sheet.Cells["A1"].SetStyle(style);
 
-        // Save the protected workbook
-        workbook.Save(protectedFile, SaveFormat.Xlsx);
-        Console.WriteLine($"Protected workbook saved as '{protectedFile}'.");
+        // Protect the entire worksheet with a password (all protection types)
+        sheet.Protect(ProtectionType.All, sheetPassword, null);
 
-        // -----------------------------------------------------------------
-        // 3. Attempt to modify the protected cell without unprotecting
-        // -----------------------------------------------------------------
+        // -------------------------------------------------
+        // 2. Encrypt the workbook (file‑level password)
+        // -------------------------------------------------
+        workbook.Settings.Password = filePassword; // set opening password
         try
         {
-            // Load the protected workbook again to simulate a fresh operation
-            Workbook loadedProtected = new Workbook(protectedFile);
-            Worksheet protectedSheet = loadedProtected.Worksheets[0];
-
-            // Try to change the value of the protected cell
-            protectedSheet.Cells["A1"].PutValue("Tampered Value");
-            Console.WriteLine("Attempted to modify protected cell A1 to 'Tampered Value'.");
-
-            // Save the workbook after the attempted modification
-            loadedProtected.Save(attemptFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook after attempted modification saved as '{attemptFile}'.");
+            workbook.Save(encryptedFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved and encrypted as \"{encryptedFile}\".");
         }
         catch (Exception ex)
         {
-            // Aspose.Cells may throw an exception if the operation is not allowed
-            Console.WriteLine($"Exception caught while modifying protected cell: {ex.Message}");
+            Console.WriteLine($"Failed to save encrypted workbook: {ex.Message}");
+            return;
         }
 
-        // -----------------------------------------------------------------
-        // 4. Verify whether the modification was actually persisted
-        // -----------------------------------------------------------------
+        // -------------------------------------------------
+        // 3. Load the encrypted workbook (using the file password)
+        // -------------------------------------------------
+        if (!File.Exists(encryptedFile))
+        {
+            Console.WriteLine($"File not found: {encryptedFile}");
+            return;
+        }
+
+        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        {
+            Password = filePassword
+        };
+
+        Workbook loadedWorkbook;
         try
         {
-            Workbook verification = new Workbook(attemptFile);
-            string finalValue = verification.Worksheets[0].Cells["A1"].StringValue;
-            Console.WriteLine($"Value in A1 after attempted modification: '{finalValue}'");
-
-            if (finalValue == "Original Value")
-            {
-                Console.WriteLine("Edit restriction enforced: cell value unchanged.");
-            }
-            else if (finalValue == "Tampered Value")
-            {
-                Console.WriteLine("Edit restriction NOT enforced: cell value was changed.");
-            }
-            else
-            {
-                Console.WriteLine("Unexpected cell value detected.");
-            }
+            loadedWorkbook = new Workbook(encryptedFile, loadOptions);
+            Console.WriteLine("Encrypted workbook loaded successfully.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Exception during verification: {ex.Message}");
+            Console.WriteLine($"Failed to load encrypted workbook: {ex.Message}");
+            return;
         }
 
-        // -----------------------------------------------------------------
-        // 5. Clean up (optional)
-        // -----------------------------------------------------------------
-        // Uncomment the following lines if you want to delete the generated files after the run
-        // File.Delete(protectedFile);
-        // File.Delete(attemptFile);
+        Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+        // -------------------------------------------------
+        // 4. Attempt to modify the protected cell without unprotecting
+        // -------------------------------------------------
+        bool modificationSucceeded = false;
+        try
+        {
+            // This line should be blocked by the worksheet protection.
+            loadedSheet.Cells["A1"].PutValue("Attempted Modification");
+            modificationSucceeded = true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception while modifying protected cell: {ex.Message}");
+        }
+
+        // -------------------------------------------------
+        // 5. Report the result of the modification attempt
+        // -------------------------------------------------
+        if (modificationSucceeded)
+        {
+            Console.WriteLine("Modification call succeeded, but the worksheet is still protected.");
+        }
+        else
+        {
+            Console.WriteLine("Modification was blocked by worksheet protection.");
+        }
+
+        // Verify the actual cell value after the attempt
+        string cellValue = loadedSheet.Cells["A1"].StringValue;
+        Console.WriteLine($"Current value in A1: \"{cellValue}\"");
+
+        // -------------------------------------------------
+        // 6. Save the workbook after the attempt (still encrypted)
+        // -------------------------------------------------
+        // Re‑apply the file password before saving
+        loadedWorkbook.Settings.Password = filePassword;
+        try
+        {
+            loadedWorkbook.Save(modifiedAttemptFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook after modification attempt saved as \"{modifiedAttemptFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook after modification attempt: {ex.Message}");
+        }
+
+        // -------------------------------------------------
+        // 7. Clean‑up message
+        // -------------------------------------------------
+        Console.WriteLine("Demo completed. The protected cell value should remain unchanged if protection is enforced.");
     }
 }

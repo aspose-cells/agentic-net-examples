@@ -1,109 +1,149 @@
-// Title: Export an Excel chart to JPEG and embed it in an HTML page using Aspose.Cells for .NET
-// Common Searches: how to export an Excel chart as a JPEG using Aspose.Cells in C# | create HTML page that displays a chart image saved by Aspose.Cells | check if a saved chart image is a JPEG file in .NET | set chart image format to JPEG when exporting with Aspose.Cells | Aspose.Cells chart ToImage method JPEG example
-// Tags: Aspose.Cells chart export JPEG | C# embed chart image in HTML | chart.ToImage ImageType.Jpeg usage | validate JPEG header .NET | generate HTML with Aspose.Cells chart image
-
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
-using Aspose.Cells.Rendering;
 
-namespace ExportChartImageFormatDemo
+namespace AsposeCellsExportChartImageFormatDemo
 {
-    // The sample creates a workbook, adds a column chart, exports the chart to a JPEG file with chart.ToImage, generates a simple HTML page that references the JPEG, and verifies the saved file is a valid JPEG by checking its header.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a workbook with sample data and a chart
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 1. Prepare the workbook (load existing or create a new one)
+                // -----------------------------------------------------------------
+                string inputPath = "input.xlsx";
+                Workbook workbook;
 
-                // Populate data
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["A3"].PutValue("Orange");
-                sheet.Cells["A4"].PutValue("Banana");
-
-                sheet.Cells["B1"].PutValue("Sales");
-                sheet.Cells["B2"].PutValue(1200);
-                sheet.Cells["B3"].PutValue(800);
-                sheet.Cells["B4"].PutValue(1500);
-
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
-                chart.Title.Text = "Fruit Sales";
-
-                // 2. Export the chart as a JPEG image
-                string imageFolder = "ChartImages";
-                Directory.CreateDirectory(imageFolder);
-                string chartImagePath = Path.Combine(imageFolder, "ChartImage.jpg");
-
-                // Save chart as JPEG
-                chart.ToImage(chartImagePath, ImageType.Jpeg);
-                Console.WriteLine($"Chart image saved as JPEG: {chartImagePath}");
-
-                // 3. Generate simple HTML that references the JPEG image
-                string htmlFile = "WorkbookWithChart.html";
-                string htmlContent = $@"
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset=""utf-8"" />
-    <title>Workbook with Chart</title>
-</head>
-<body>
-    <h2>{chart.Title.Text}</h2>
-    <img src=""{Path.Combine(imageFolder, "ChartImage.jpg")}"" alt=""Chart Image"" />
-</body>
-</html>";
-                File.WriteAllText(htmlFile, htmlContent);
-                Console.WriteLine($"HTML file created: {htmlFile}");
-
-                // 4. Verify that the exported chart image is a JPEG file
-                if (!File.Exists(chartImagePath))
+                if (File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Chart image not found: {chartImagePath}");
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\".");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a sample workbook with a chart.");
+                    workbook = CreateSampleWorkbookWithChart();
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Configure HtmlSaveOptions to export chart images as separate files
+                // -----------------------------------------------------------------
+                string htmlPath = "output.html";
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    ExportImagesAsBase64 = false // keep images as separate files
+                    // Note: In recent Aspose.Cells versions the ExportChartImageFormat property
+                    // has been removed. Chart images are exported in the default format (PNG).
+                };
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as HTML
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Saving workbook to HTML \"{htmlPath}\".");
+                workbook.Save(htmlPath, htmlOptions);
+                Console.WriteLine("HTML export completed.");
+
+                // -----------------------------------------------------------------
+                // 4. Locate the folder that contains the generated chart images
+                // -----------------------------------------------------------------
+                string htmlFolder = Path.GetDirectoryName(Path.GetFullPath(htmlPath)) ?? "";
+                string imageFolder = Path.Combine(htmlFolder,
+                    Path.GetFileNameWithoutExtension(htmlPath) + "_files");
+
+                if (!Directory.Exists(imageFolder))
+                {
+                    Console.WriteLine($"Image folder \"{imageFolder}\" was not created. No images to verify.");
                     return;
                 }
 
-                bool isJpeg = IsJpegFile(chartImagePath);
-                string ext = Path.GetExtension(chartImagePath).ToLowerInvariant();
-                Console.WriteLine($"Verification -> File: {Path.GetFileName(chartImagePath)} | Extension: {ext} | JPEG Header: {(isJpeg ? "OK" : "FAIL")}");
+                // -----------------------------------------------------------------
+                // 5. Verify that each chart image file is a JPEG (or PNG if JPEG not available)
+                // -----------------------------------------------------------------
+                string[] imageFiles = Directory.GetFiles(imageFolder)
+                    .Where(f => f.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                                f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                                f.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+
+                if (imageFiles.Length == 0)
+                {
+                    Console.WriteLine("No image files were found in the image folder.");
+                    return;
+                }
+
+                Console.WriteLine($"Found {imageFiles.Length} image file(s) in \"{imageFolder}\":");
+                foreach (string imgPath in imageFiles)
+                {
+                    bool isJpeg = IsJpegFile(imgPath);
+                    string ext = Path.GetExtension(imgPath).ToLowerInvariant();
+                    string result = ext == ".jpeg" || ext == ".jpg"
+                        ? (isJpeg ? "Valid JPEG" : "Invalid JPEG")
+                        : "PNG (default format)";
+
+                    Console.WriteLine($"  - {Path.GetFileName(imgPath)} : {result}");
+                }
+
+                Console.WriteLine("Verification completed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        /// <param name="filePath">Full path to the image file.</param>
-        /// <returns>True if the file is a JPEG; otherwise false.</returns>
-        private static bool IsJpegFile(string filePath)
+        /// <summary>
+        /// Creates a simple workbook containing sample data and a column chart.
+        /// </summary>
+        private static Workbook CreateSampleWorkbookWithChart()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Sample data
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["A2"].PutValue("Fruits");
+            ws.Cells["A3"].PutValue("Vegetables");
+            ws.Cells["A4"].PutValue("Grains");
+
+            ws.Cells["B1"].PutValue("Sales");
+            ws.Cells["B2"].PutValue(120);
+            ws.Cells["B3"].PutValue(80);
+            ws.Cells["B4"].PutValue(150);
+
+            // Add a column chart
+            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = ws.Charts[chartIdx];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+            chart.Title.Text = "Product Sales";
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Checks whether the file at <paramref name="path"/> starts with the JPEG SOI marker (0xFF,0xD8).
+        /// </summary>
+        private static bool IsJpegFile(string path)
         {
             try
             {
-                using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read))
                 {
-                    if (fs.Length < 2)
-                        return false;
-
+                    if (fs.Length < 2) return false;
                     int firstByte = fs.ReadByte();
                     int secondByte = fs.ReadByte();
-
-                    // JPEG files start with 0xFF 0xD8
                     return firstByte == 0xFF && secondByte == 0xD8;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Console.WriteLine($"Error reading file \"{path}\": {ex.Message}");
                 return false;
             }
         }

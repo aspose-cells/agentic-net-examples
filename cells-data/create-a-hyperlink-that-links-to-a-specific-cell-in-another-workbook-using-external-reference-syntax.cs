@@ -1,13 +1,8 @@
-// Title: Add a hyperlink that points to a specific cell in another workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add hyperlink to cell in external workbook | how to use external reference syntax for hyperlinks in Aspose.Cells | create link to another workbook's sheet cell with Aspose.Cells .NET | C# Aspose.Cells Hyperlinks.Add external workbook example | reference "[Workbook]Sheet'!Cell" in Aspose.Cells hyperlink
-// Tags: add external workbook hyperlink Aspose.Cells | Hyperlinks.Add external reference C# | Aspose.Cells external cell link syntax | C# create hyperlink to another workbook | Aspose.Cells workbook-to-workbook hyperlink
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes display text in cell A1, builds an external reference address using the "'[Workbook]Sheet'!Cell" syntax, adds a hyperlink to that address with Worksheet.Hyperlinks.Add, and saves the file as HyperlinkExternal.xlsx.
-class Program
+class HyperlinkExample
 {
     static void Main()
     {
@@ -16,27 +11,51 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Set display text for the hyperlink in cell A1
-            worksheet.Cells["A1"].PutValue("Link to external cell");
+            // Define the cell where the hyperlink will be placed (e.g., A1)
+            Cell targetCell = sheet.Cells["A1"];
+            targetCell.PutValue("Go to external cell");
 
-            // Define the external reference address.
-            // Syntax: '[WorkbookName]SheetName'!CellReference
-            string externalAddress = "'[ExternalWorkbook.xlsx]Sheet1'!B2";
+            // Build the external reference address.
+            // Format: FullPathToWorkbook#SheetName!CellReference
+            // Example: C:\Data\OtherWorkbook.xlsx#Data!B5
+            string externalWorkbookPath = @"C:\Data\OtherWorkbook.xlsx";
+            string externalSheetName = "Data";
+            string externalCellReference = "B5";
 
-            // Add a hyperlink that points to the external cell.
-            // The Add method returns the index of the created hyperlink.
-            int hyperlinkIndex = worksheet.Hyperlinks.Add(0, 0, 0, 0, externalAddress);
+            // Ensure the external workbook path is valid to avoid FileNotFoundException
+            if (!File.Exists(externalWorkbookPath))
+            {
+                Console.WriteLine($"Warning: External workbook not found at '{externalWorkbookPath}'. The hyperlink will still be created.");
+            }
 
-            // (Optional) Retrieve the hyperlink object if further customization is needed
-            // Hyperlink hyperlink = worksheet.Hyperlinks[hyperlinkIndex];
+            string hyperlinkAddress = $"{externalWorkbookPath}#{externalSheetName}!{externalCellReference}";
 
-            // Save the workbook
-            string outputPath = "HyperlinkExternal.xlsx";
+            // Add the hyperlink (returns the index) and then retrieve the Hyperlink object
+            int hyperlinkIndex = sheet.Hyperlinks.Add(
+                targetCell.Row,
+                targetCell.Column,
+                1,
+                1,
+                hyperlinkAddress);
+
+            Hyperlink hyperlink = sheet.Hyperlinks[hyperlinkIndex];
+            hyperlink.TextToDisplay = "Go to external cell";
+            hyperlink.ScreenTip = "Opens OtherWorkbook.xlsx and selects Data!B5";
+
+            // Save the workbook to a file
+            string outputPath = "HyperlinkToExternalCell.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
+
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

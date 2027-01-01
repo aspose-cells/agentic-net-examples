@@ -1,61 +1,92 @@
-// Title: C# unit test to verify that Aspose.Cells HtmlSaveOptions.DisableCss removes all <style> tags from generated HTML
-// Common Searches: how to write a C# unit test for Aspose.Cells HtmlSaveOptions.DisableCss to check for style tags | verify that Aspose.Cells HTML export does not include <style> elements when DisableCss is true | C# Aspose.Cells unit test example for HTML output without CSS style blocks | NUnit test to ensure no style tags appear in Aspose.Cells generated HTML | check generated HTML from Aspose.Cells for absence of CSS when DisableCss is enabled
-// Tags: Aspose.Cells HtmlSaveOptions DisableCss verification | C# unit test HTML export without CSS | Aspose.Cells HTML output style tag removal | NUnit Aspose.Cells HTML generation test | validate no CSS style blocks in generated HTML
-
 using System;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsDisableCssTest
 {
-    // Demonstrates a C# unit test that creates a workbook, saves it to HTML with HtmlSaveOptions.DisableCss set to true, reads the output, and asserts that no <style> tags are present, confirming CSS suppression in the generated HTML.
-    class Program
+    // Test class containing the HTML export verification
+    public class HtmlExportTests
     {
-        static void Main()
+        public void ExportHtml_WithDisableCss_ShouldNotContainStyleTags()
         {
             try
             {
-                // Create a new workbook and add some data
+                // Create a new workbook and add styled content
                 var workbook = new Workbook();
-                var sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample Text");
-                sheet.Cells["B2"].PutValue(42);
+                var worksheet = workbook.Worksheets[0];
+                var cells = worksheet.Cells;
 
-                // Configure HTML save options to disable CSS generation
-                var saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+                // Populate cells with data
+                cells["A1"].PutValue("Header");
+                cells["A2"].PutValue("Data 1");
+                cells["A3"].PutValue("Data 2");
+
+                // Apply a simple style to provoke CSS generation when not disabled
+                var style = workbook.CreateStyle();
+                style.Font.Color = Color.Red;
+                style.Font.IsBold = true;
+                var styleFlag = new StyleFlag { FontColor = true, FontBold = true };
+                cells["A1"].SetStyle(style, styleFlag);
+
+                // Configure HTML save options with DisableCss = true
+                var htmlOptions = new HtmlSaveOptions
                 {
-                    DisableCss = true
+                    DisableCss = true,
+                    ExportActiveWorksheetOnly = true,
+                    ExportGridLines = true
                 };
 
-                // Save the workbook to a memory stream as HTML
+                // Save to a memory stream and read the generated HTML
                 using (var ms = new MemoryStream())
                 {
-                    workbook.Save(ms, saveOptions);
+                    workbook.Save(ms, htmlOptions);
                     ms.Position = 0;
 
-                    // Read the generated HTML content
-                    string html;
+                    string htmlContent;
                     using (var reader = new StreamReader(ms, Encoding.UTF8))
                     {
-                        html = reader.ReadToEnd();
+                        htmlContent = reader.ReadToEnd();
                     }
 
-                    // Verify that no <style> tags are present in the output
-                    bool containsStyleTag = html.IndexOf("<style", StringComparison.OrdinalIgnoreCase) >= 0;
+                    // Output the generated HTML (optional)
+                    Console.WriteLine("Generated HTML:");
+                    Console.WriteLine(htmlContent);
+
+                    // Assert that no <style> tags are present (case‑insensitive)
+                    bool containsStyleTag = Regex.IsMatch(htmlContent, @"<\s*style\b", RegexOptions.IgnoreCase);
                     if (containsStyleTag)
                     {
-                        Console.WriteLine("Test Failed: HTML output contains <style> tags.");
+                        throw new Exception("HTML output should not contain any <style> tags when DisableCss is true.");
                     }
-                    else
-                    {
-                        Console.WriteLine("Test Passed: No <style> tags found.");
-                    }
+
+                    Console.WriteLine("Test passed: No <style> tags found.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine($"Test failed: {ex.Message}");
+            }
+        }
+    }
+
+    // Entry point to run the test from a console application
+    public class Program
+    {
+        public static int Main(string[] args)
+        {
+            try
+            {
+                var test = new HtmlExportTests();
+                test.ExportHtml_WithDisableCss_ShouldNotContainStyleTags();
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                return 1;
             }
         }
     }

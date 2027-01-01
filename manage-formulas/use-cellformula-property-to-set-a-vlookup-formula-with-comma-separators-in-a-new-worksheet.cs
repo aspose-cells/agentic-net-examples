@@ -1,41 +1,86 @@
-// Title: Add a VLOOKUP formula with comma separators to a cell using Cell.Formula in Aspose.Cells for .NET
-// Common Searches: how to assign a VLOOKUP formula to a cell with commas in Aspose.Cells C# | using Cell.Formula to insert VLOOKUP in a new worksheet with Aspose.Cells .NET | Aspose.Cells C# create lookup table and apply VLOOKUP formula programmatically | set VLOOKUP formula with comma delimiter in Excel file using Aspose.Cells API | save workbook after adding VLOOKUP formula with Aspose.Cells for .NET
-// Tags: Cell.Formula set VLOOKUP Aspose.Cells | comma-separated formula syntax C# | create lookup table worksheet Aspose.Cells | save workbook as XLSX Aspose.Cells | programmatic VLOOKUP Excel C#
+// Title: Set a VLOOKUP formula with comma separators in a newly added worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to assign a VLOOKUP formula with commas to a cell using Aspose.Cells C# | Aspose.Cells C# add new worksheet and set VLOOKUP formula | using Cell.Formula property to insert VLOOKUP in an Aspose.Cells workbook | calculate VLOOKUP result after adding a worksheet with Aspose.Cells | save workbook containing VLOOKUP formula as XLSX with Aspose.Cells .NET
+// Tags: Cell.Formula VLOOKUP comma separator | add worksheet set formula Aspose.Cells | populate lookup table source worksheet Aspose.Cells | calculate workbook formulas Aspose.Cells | save workbook as Xlsx Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds a worksheet named "Data", builds a lookup table in A1:B5, places the lookup key in C2, assigns a VLOOKUP formula with comma separators to D2 using the Cell.Formula property, and saves the file as VlookupExample.xlsx.
-class Program
+namespace VlookupDemo
 {
-    static void Main()
+    // The example creates an XLSX workbook, builds a key/value lookup table on the first sheet, adds a second sheet, assigns a VLOOKUP formula using comma separators via the Cell.Formula property, forces calculation of all formulas, saves the file, and prints the lookup key, result, and stored formula to the console.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-        // Add a new worksheet and name it
-        Worksheet ws = workbook.Worksheets[workbook.Worksheets.Add()];
-        ws.Name = "Data";
+                // -------------------------------------------------
+                // 1. Prepare the lookup table on the first worksheet
+                // -------------------------------------------------
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                sourceSheet.Name = "Source";
 
-        // Populate a lookup table in A1:B5
-        ws.Cells["A1"].PutValue("Key");
-        ws.Cells["B1"].PutValue("Value");
-        ws.Cells["A2"].PutValue("Apple");
-        ws.Cells["B2"].PutValue(10);
-        ws.Cells["A3"].PutValue("Banana");
-        ws.Cells["B3"].PutValue(20);
-        ws.Cells["A4"].PutValue("Cherry");
-        ws.Cells["B4"].PutValue(30);
-        ws.Cells["A5"].PutValue("Date");
-        ws.Cells["B5"].PutValue(40);
+                // Fill column A with keys and column B with values
+                sourceSheet.Cells["A1"].PutValue("Key");
+                sourceSheet.Cells["B1"].PutValue("Value");
+                sourceSheet.Cells["A2"].PutValue("Apple");
+                sourceSheet.Cells["B2"].PutValue(10);
+                sourceSheet.Cells["A3"].PutValue("Banana");
+                sourceSheet.Cells["B3"].PutValue(20);
+                sourceSheet.Cells["A4"].PutValue("Cherry");
+                sourceSheet.Cells["B4"].PutValue(30);
+                sourceSheet.Cells["A5"].PutValue("Date");
+                sourceSheet.Cells["B5"].PutValue(40);
 
-        // Value to look up
-        ws.Cells["C2"].PutValue("Banana");
+                // -------------------------------------------------
+                // 2. Add a new worksheet where the VLOOKUP will be used
+                // -------------------------------------------------
+                int lookupSheetIndex = workbook.Worksheets.Add();
+                Worksheet lookupSheet = workbook.Worksheets[lookupSheetIndex];
+                lookupSheet.Name = "Lookup";
 
-        // Set VLOOKUP formula with comma separators using Cell.Formula
-        ws.Cells["D2"].Formula = "VLOOKUP(C2, A1:B5, 2, FALSE)";
+                // Put a lookup key that exists in the source table
+                lookupSheet.Cells["A2"].PutValue("Cherry");
 
-        // Save the workbook
-        workbook.Save("VlookupExample.xlsx");
+                // -------------------------------------------------
+                // 3. Set the VLOOKUP formula using comma separators
+                // -------------------------------------------------
+                // Formula syntax: =VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])
+                // Using commas as argument separators (standard for US locale)
+                string vlookupFormula = "=VLOOKUP(A2,Source!$A$2:$B$5,2,FALSE)";
+                lookupSheet.Cells["B2"].Formula = vlookupFormula;
+
+                // Optional: Show the formula text in another cell for verification
+                lookupSheet.Cells["C2"].PutValue("Formula:");
+                lookupSheet.Cells["D2"].PutValue(vlookupFormula);
+
+                // -------------------------------------------------
+                // 4. Calculate all formulas in the workbook
+                // -------------------------------------------------
+                workbook.CalculateFormula();
+
+                // -------------------------------------------------
+                // 5. Save the workbook to disk
+                // -------------------------------------------------
+                string outputPath = "VlookupDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                // -------------------------------------------------
+                // 6. Output the result to the console
+                // -------------------------------------------------
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Lookup key (A2): {lookupSheet.Cells["A2"].StringValue}");
+                Console.WriteLine($"VLOOKUP result (B2): {lookupSheet.Cells["B2"].StringValue}");
+                Console.WriteLine($"Formula stored in B2: {lookupSheet.Cells["B2"].Formula}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the VLOOKUP workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

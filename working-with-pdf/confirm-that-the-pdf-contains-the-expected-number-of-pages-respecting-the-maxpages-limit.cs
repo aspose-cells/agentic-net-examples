@@ -1,70 +1,106 @@
-// Title: Validate that an Excel workbook contains no more than a specified number of worksheets using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells check worksheet count against a maximum limit | how to enforce a maximum number of sheets in an Excel file with Aspose.Cells | validate Excel workbook sheet count programmatically using .NET | Aspose.Cells example to limit number of worksheets in a workbook | C# code to verify Excel file does not exceed allowed sheet count
-// Tags: worksheet count validation Aspose.Cells | limit Excel workbook sheets C# | Aspose.Cells workbook sheet enumeration | Excel file sheet count constraint .NET | validate workbook sheet limit programmatically
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example shows how to use Aspose.Cells for .NET to load an Excel workbook, retrieve its Worksheets.Count, and compare it with a user‑defined maximum. The ValidateSheetCount method returns true when the sheet count is within the limit, and the sample Main method demonstrates handling missing files, reporting the result, and catching exceptions.
-public class ExcelSheetValidator
+namespace PdfPageCountValidator
 {
-    // Checks if the Excel file at the given path has a worksheet count within the specified limit.
-    public static bool ValidateSheetCount(string excelFilePath, int maxSheets)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            if (!File.Exists(excelFilePath))
+            // Paths for the temporary workbook and the resulting PDF
+            const string workbookPath = "sample.xlsx";
+            const string pdfPath = "sample.pdf";
+
+            // Define the maximum number of pages allowed in the PDF
+            const int maxPages = 5;
+
+            try
             {
-                Console.WriteLine($"File not found: {excelFilePath}");
-                return false;
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with enough data to generate many pages
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate the sheet with data that will span multiple printed pages
+                for (int row = 0; row < 200; row++)
+                {
+                    for (int col = 0; col < 10; col++)
+                    {
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Optional: set print area to the whole used range
+                sheet.PageSetup.PrintArea = "A1:J200";
+
+                // Save the workbook to a file (optional, just for reference)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 2. Determine the number of pages that will be generated
+                // -----------------------------------------------------------------
+                int actualPageCount;
+                try
+                {
+                    // Use WorkbookRender to obtain the page count without saving the PDF
+                    ImageOrPrintOptions renderOptions = new ImageOrPrintOptions();
+                    WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+                    actualPageCount = renderer.PageCount;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to retrieve page count: {ex.Message}");
+                    throw;
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as PDF
+                // -----------------------------------------------------------------
+                try
+                {
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // One page per sheet disabled to allow pagination
+                        OnePagePerSheet = false
+                    };
+
+                    workbook.Save(pdfPath, pdfOptions);
+                    Console.WriteLine($"Workbook saved to PDF at '{pdfPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save PDF: {ex.Message}");
+                    throw;
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Validate the page count against the MaxPages limit
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Estimated PDF page count: {actualPageCount}");
+                if (actualPageCount <= maxPages)
+                {
+                    Console.WriteLine("SUCCESS: PDF page count respects the MaxPages limit.");
+                }
+                else
+                {
+                    Console.WriteLine($"FAILURE: PDF contains {actualPageCount} pages, which exceeds the MaxPages limit of {maxPages}.");
+                }
             }
-
-            // Load the Excel workbook.
-            Workbook workbook = new Workbook(excelFilePath);
-            // Retrieve the total number of worksheets.
-            int sheetCount = workbook.Worksheets.Count;
-            // Return true if the sheet count does not exceed the limit.
-            return sheetCount <= maxSheets;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error validating sheet count: {ex.Message}");
-            return false;
-        }
-    }
-
-    // Example usage.
-    public static void Main()
-    {
-        string excelPath = "sample.xlsx";
-        int maxSheets = 5;
-
-        bool isWithinLimit = ValidateSheetCount(excelPath, maxSheets);
-
-        try
-        {
-            if (!File.Exists(excelPath))
+            catch (Exception ex)
             {
-                Console.WriteLine($"File not found: {excelPath}");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            Workbook workbook = new Workbook(excelPath);
-            int totalSheets = workbook.Worksheets.Count;
-
-            if (isWithinLimit)
+            finally
             {
-                Console.WriteLine($"Excel file has {totalSheets} worksheets, which is within the allowed maximum of {maxSheets}.");
+                // Clean up temporary files if desired
+                // Uncomment the following lines to delete the intermediate files
+                // if (File.Exists(workbookPath)) File.Delete(workbookPath);
+                // if (File.Exists(pdfPath)) File.Delete(pdfPath);
             }
-            else
-            {
-                Console.WriteLine($"Excel file has {totalSheets} worksheets, exceeding the allowed maximum of {maxSheets}.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing Excel file: {ex.Message}");
         }
     }
 }

@@ -1,53 +1,52 @@
-// Title: Export an Excel workbook to HTML using a custom IStreamProvider to store images and sheet fragments in a designated folder (C# Aspose.Cells)
-// Common Searches: how to implement a custom IStreamProvider for HTML export in Aspose.Cells C# | save Excel workbook as HTML with external resources placed in a specific directory using Aspose.Cells | Aspose.Cells C# example for directing image files to a custom folder during HTML conversion | C# code to export Excel to HTML and control the path of generated HTML fragments with IStreamProvider | Aspose.Cells HTMLSaveOptions custom resource path tutorial
-// Tags: custom IStreamProvider HTML export Aspose.Cells | Aspose.Cells HTMLSaveOptions external resource directory | C# export workbook to HTML with custom resource path | Aspose.Cells control image output folder | HTML conversion external files handling Aspose.Cells
+// Title: Export Excel workbook to HTML with external resources using a custom IStreamProvider in C# (Aspose.Cells)
+// Common Searches: c# aspnet export excel workbook to html and store images in a separate folder using Aspose.Cells | how to use Aspose.Cells IStreamProvider to write HTML resources to a custom directory | Aspose.Cells HtmlSaveOptions custom stream provider example for saving external CSS files | save excel as html with external resources using Aspose.Cells .NET | C# code to export workbook to html with custom resource path Aspose.Cells
+// Tags: Aspose.Cells custom IStreamProvider for HTML export | HTML export external resources folder Aspose.Cells | C# HtmlSaveOptions StreamProvider usage | export workbook to HTML with images and CSS Aspose.Cells | save Excel as HTML with custom resource path
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
 namespace AsposeCellsHtmlExport
 {
-    // Custom stream provider that writes external resources (e.g., images, sheet html fragments)
-    // to a specified directory and sets a custom relative path used in the generated HTML.
-    // The sample loads an Excel workbook, configures HtmlSaveOptions to export the entire workbook to HTML, and attaches a CustomHtmlStreamProvider that creates a specified folder, generates custom relative URLs, and writes external resources (images, sheet fragments) to that folder while saving the main HTML file.
+    // Custom stream provider that writes external HTML resources (sheets, images, CSS) to a specified folder.
+    // The sample loads an Excel file with Aspose.Cells, creates a folder for external HTML resources, configures HtmlSaveOptions to use a custom IStreamProvider that writes each resource (sheets, images, CSS) to the specified folder, and saves the workbook as an HTML file.
     public class CustomHtmlStreamProvider : IStreamProvider
     {
-        private readonly string _resourceDirectory;
+        private readonly string _outputRoot;
 
-        public CustomHtmlStreamProvider(string resourceDirectory)
+        public CustomHtmlStreamProvider(string outputRoot)
         {
-            _resourceDirectory = resourceDirectory;
+            _outputRoot = outputRoot ?? throw new ArgumentNullException(nameof(outputRoot));
         }
 
-        // Called by Aspose.Cells before a resource stream is needed.
+        // Called by Aspose.Cells before writing each external resource.
         public void InitStream(StreamProviderOptions options)
         {
-            // Ensure the target directory exists.
-            Directory.CreateDirectory(_resourceDirectory);
+            if (options == null) throw new ArgumentNullException(nameof(options));
 
-            // Derive a file name from the default path supplied by the library.
-            // DefaultPath is something like "output_files/sheet001.htm".
-            string fileName = Path.GetFileName(options.DefaultPath);
-            if (string.IsNullOrEmpty(fileName))
+            // Determine the relative path that Aspose.Cells wants to use.
+            // Prefer a user‑defined CustomPath; otherwise fall back to the default path.
+            string relativePath = !string.IsNullOrEmpty(options.CustomPath)
+                ? options.CustomPath
+                : options.DefaultPath;
+
+            // Combine with the root folder and ensure the directory exists.
+            string fullPath = Path.Combine(_outputRoot, relativePath);
+            string directory = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(directory))
             {
-                // Fallback to a GUID if the library does not provide a name.
-                fileName = Guid.NewGuid().ToString() + ".dat";
+                Directory.CreateDirectory(directory);
             }
 
-            // Set the custom URL that will appear in the main HTML file.
-            // Use forward slashes for URL compatibility.
-            options.CustomPath = $"{_resourceDirectory.Replace("\\", "/")}/{fileName}";
-
-            // Create the physical file stream where the resource will be written.
-            string fullPath = Path.Combine(_resourceDirectory, fileName);
+            // Provide a writable stream for Aspose.Cells to write the resource.
             options.Stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write);
         }
 
-        // Called after the resource has been written.
+        // Called by Aspose.Cells after the resource has been written.
         public void CloseStream(StreamProviderOptions options)
         {
-            if (options.Stream != null)
+            if (options?.Stream != null)
             {
                 options.Stream.Close();
                 options.Stream = null;
@@ -59,15 +58,30 @@ namespace AsposeCellsHtmlExport
     {
         static void Main(string[] args)
         {
-            // Paths – adjust as needed. The input workbook must exist.
-            string inputWorkbookPath = "input.xlsx";
+            // Input Excel file – adjust the path as needed or pass via command line.
+            string inputExcelPath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+            // Output HTML file.
             string outputHtmlPath = "output.html";
-            string resourceDirectory = "output_resources";
+
+            // Folder where external resources (sheets, images, CSS) will be stored.
+            string resourcesFolder = "html_resources";
 
             try
             {
-                // Load the workbook from the file system.
-                Workbook workbook = new Workbook(inputWorkbookPath);
+                // Verify the input file exists.
+                if (!File.Exists(inputExcelPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputExcelPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputExcelPath);
+                Console.WriteLine($"Workbook \"{inputExcelPath}\" loaded successfully.");
+
+                // Ensure the resources folder exists.
+                Directory.CreateDirectory(resourcesFolder);
 
                 // Configure HTML save options.
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
@@ -75,23 +89,19 @@ namespace AsposeCellsHtmlExport
                     // Export the whole workbook (set to true to export only the active sheet).
                     ExportActiveWorksheetOnly = false,
 
-                    // Attach the custom stream provider so that external resources are saved
-                    // into the specified folder and referenced via a custom URL.
-                    StreamProvider = new CustomHtmlStreamProvider(resourceDirectory)
+                    // Use the custom stream provider for external resources.
+                    StreamProvider = new CustomHtmlStreamProvider(resourcesFolder)
                 };
 
-                // Perform the conversion.
+                // Save the workbook as HTML.
                 workbook.Save(outputHtmlPath, htmlOptions);
-
-                Console.WriteLine($"Workbook '{inputWorkbookPath}' successfully exported to HTML:");
-                Console.WriteLine($"  Main HTML file: {Path.GetFullPath(outputHtmlPath)}");
-                Console.WriteLine($"  External resources directory: {Path.GetFullPath(resourceDirectory)}");
+                Console.WriteLine($"HTML export completed. Main file: \"{outputHtmlPath}\"");
+                Console.WriteLine($"External resources saved under: \"{resourcesFolder}\"");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred during the export process:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

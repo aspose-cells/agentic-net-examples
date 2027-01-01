@@ -1,101 +1,121 @@
-// Title: Generate a monthly timeline line chart that skips weekends and export it as a high‑resolution TIFF image with Aspose.Cells for .NET
-// Common Searches: asp.net generate timeline line chart excluding weekends with Aspose.Cells | save Aspose.Cells chart as high quality TIFF in C# | create monthly date axis chart hiding Saturdays and Sundays using Aspose.Cells | render a line chart to LZW compressed TIFF with Aspose.Cells | Aspose.Cells C# image options for exporting charts to TIFF
-// Tags: timeline line chart generation Aspose.Cells | skip weekends in chart axis Aspose.Cells | tiff image export options Aspose.Cells | 300 DPI TIFF rendering Aspose.Cells | monthly date axis chart Aspose.Cells C#
-
 using System;
-using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
 namespace TimelineChartToTiff
 {
-    // The example creates a workbook, fills column A with weekday dates from January to March 2023 and column B with random values, adds a line chart that uses these ranges, configures the axes to display monthly ticks while omitting weekends, and renders the chart to a 300 DPI, 24‑bit LZW‑compressed TIFF file named "TimelineChart.tiff" using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+                Cells cells = sheet.Cells;
 
-                // Prepare sample data: dates (only weekdays) and random values for three months
+                // -----------------------------------------------------------------
+                // 2. Populate sample data:
+                //    Column A – Dates (only weekdays)
+                //    Column B – Random numeric values
+                // -----------------------------------------------------------------
                 DateTime startDate = new DateTime(2023, 1, 1);
-                DateTime endDate = new DateTime(2023, 3, 31);
-                List<DateTime> dates = new List<DateTime>();
-                List<double> values = new List<double>();
                 Random rnd = new Random();
+                int row = 0;
 
-                for (DateTime dt = startDate; dt <= endDate; dt = dt.AddDays(1))
+                for (int i = 0; i < 31; i++)
                 {
-                    // Skip weekends
-                    if (dt.DayOfWeek == DayOfWeek.Saturday || dt.DayOfWeek == DayOfWeek.Sunday)
+                    DateTime cur = startDate.AddDays(i);
+                    // Skip Saturday and Sunday
+                    if (cur.DayOfWeek == DayOfWeek.Saturday || cur.DayOfWeek == DayOfWeek.Sunday)
                         continue;
 
-                    dates.Add(dt);
-                    values.Add(Math.Round(50 + rnd.NextDouble() * 100, 2));
+                    // Put date value
+                    cells[row, 0].PutValue(cur);
+                    // Apply short date format (Number = 14)
+                    Style dateStyle = cells[row, 0].GetStyle();
+                    dateStyle.Number = 14;
+                    cells[row, 0].SetStyle(dateStyle);
+
+                    // Put random numeric value
+                    cells[row, 1].PutValue(rnd.Next(50, 150));
+                    row++;
                 }
 
-                // Fill the worksheet with the data (Column A: Dates, Column B: Values)
-                for (int i = 0; i < dates.Count; i++)
+                // -----------------------------------------------------------------
+                // 3. Add a line chart (used as a timeline)
+                // -----------------------------------------------------------------
+                // Chart placed from C3 (row 2, column 2) to L20 (row 20, column 11)
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 2, 2, 20, 11);
+                Chart timeline = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart (A1:B<lastRow>)
+                string dataRange = $"A1:B{row}";
+                timeline.SetChartDataRange(dataRange, true);
+
+                // -----------------------------------------------------------------
+                // 4. (Optional) Configure the Category (X) axis
+                // -----------------------------------------------------------------
+                // Some versions support setting a number format for the axis.
+                // This block is kept safe – if the property is unavailable, it is ignored.
+                try
                 {
-                    // Date
-                    Cell dateCell = sheet.Cells[i, 0];
-                    dateCell.PutValue(dates[i]);
-                    Style dateStyle = dateCell.GetStyle();
-                    dateStyle.Number = 14; // Short date format
-                    dateCell.SetStyle(dateStyle);
-
-                    // Value
-                    sheet.Cells[i, 1].PutValue(values[i]);
+                    Axis categoryAxis = timeline.CategoryAxis;
+                    // Attempt to set a date format; ignore if not supported.
+                    // The NumberFormat property may not exist in all versions.
+                    // Uncomment the following line if your version supports it:
+                    // categoryAxis.NumberFormat = "mmm yyyy";
+                }
+                catch
+                {
+                    // Axis configuration not supported in this version; continue without it.
                 }
 
-                // Add a line chart to represent the timeline
-                int chartIndex = sheet.Charts.Add(ChartType.Line, dates.Count + 2, 0, dates.Count + 20, 8);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.Title.Text = "Monthly Timeline (Weekends Hidden)";
-
-                // Set data ranges
-                string valuesRange = $"B1:B{dates.Count}";
-                string datesRange = $"A1:A{dates.Count}";
-                chart.NSeries.Add(valuesRange, true);
-                chart.NSeries.CategoryData = datesRange;
-
-                // Configure the category (X) axis
-                Axis categoryAxis = chart.CategoryAxis;
-                // Optional: customize date format if needed (commented out to avoid missing API)
-                // categoryAxis.NumberFormat = "mmm yyyy";
-
-                // Configure the value (Y) axis range
-                Axis valueAxis = chart.ValueAxis;
-                valueAxis.MinValue = 0;
-                valueAxis.MaxValue = 200;
-                valueAxis.MajorUnit = 50;
-
-                // Render the chart to a high‑quality TIFF image
+                // -----------------------------------------------------------------
+                // 5. Prepare high‑quality TIFF image options
+                // -----------------------------------------------------------------
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
                     ImageType = ImageType.Tiff,
-                    TiffCompression = TiffCompression.CompressionLZW,
                     HorizontalResolution = 300,   // DPI
                     VerticalResolution = 300,     // DPI
+                    TiffCompression = TiffCompression.CompressionLZW,
                     TiffColorDepth = ColorDepth.Format24bpp
                 };
 
-                string outputPath = "TimelineChart.tiff";
+                // -----------------------------------------------------------------
+                // 6. Render the chart to a TIFF file
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "TimelineChart.tiff");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Save the chart image
-                chart.ToImage(outputPath, imgOptions);
-
-                Console.WriteLine($"Timeline chart saved as high‑quality TIFF at: {outputPath}");
+                try
+                {
+                    // Save the chart as a TIFF image using the specified options
+                    timeline.ToImage(outputPath, imgOptions);
+                    Console.WriteLine("Timeline chart successfully saved as high‑quality TIFF at:");
+                    Console.WriteLine(outputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to save the chart as TIFF:");
+                    Console.WriteLine(ex.Message);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the timeline chart:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

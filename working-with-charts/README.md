@@ -4,9 +4,14 @@ description: Create, bind, customize, inspect, and export Excel charts in C# wit
 product: Aspose.Cells for .NET
 category: working-with-charts
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 508
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **508 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create Excel Charts in C# with Aspose.Cells for .NET
 
@@ -14,10 +19,10 @@ Use `Worksheet.Charts`, `Chart`, and `Chart.NSeries` to create and customize Exc
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 521 standalone `.cs` files |
+| Examples | 508 standalone `.cs` files |
 | Primary APIs | `ChartCollection`, `Chart`, `SeriesCollection`, `Series`, `Axis` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I create an Excel chart in C#?
@@ -80,7 +85,7 @@ Generated chart examples can be specialized or version-sensitive. Compile, run, 
 ```bash
 dotnet new console -n ExcelChartExample
 cd ExcelChartExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

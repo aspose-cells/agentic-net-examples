@@ -1,54 +1,65 @@
-// Title: Enable iterative calculation and set convergence criteria for circular references in an Aspose.Cells workbook using C#
-// Common Searches: Aspose.Cells C# enable iterative calculation for circular references | Set MaxIterations and MaxChange in Aspose.Cells workbook settings with C# | Configure convergence tolerance for circular formulas in Aspose.Cells .NET | Use reflection to assign iterative calculation properties in older Aspose.Cells versions | Calculate circular reference formulas with iterative mode in Aspose.Cells C#
-// Tags: iterative calculation workbook settings Aspose.Cells | circular reference convergence Aspose.Cells | maxiterations property Aspose.Cells | maxchange tolerance Aspose.Cells | reflection based property assignment Aspose.Cells C#
+// Title: Enable iterative calculation and set convergence criteria for circular references in an Aspose.Cells workbook (C#)
+// Common Searches: C# code to enable iterative calculation for circular references in Aspose.Cells | How to set MaxIteration and convergence tolerance in Aspose.Cells workbook | Aspose.Cells calculate formulas with iteration turned on using dynamic settings | Example of handling circular reference formulas in Aspose.Cells C# | Saving workbook after applying iterative calculation settings in Aspose.Cells
+// Tags: iterative calculation Aspose.Cells C# | circular reference iteration Aspose.Cells | maxiteration setting Aspose.Cells workbook | convergence criteria Aspose.Cells formula engine | dynamic workbook settings C# | save workbook after iterative calculation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
-using System.Reflection;
+using Aspose.Cells;
 
-// The example creates a new Workbook, uses reflection to enable iterative calculation and set MaxIterations (200) and MaxChange (0.0001) when those properties exist, defines circular formulas in cells A1 and B1, runs formula calculation with the iterative settings, and saves the file as IterativeCalculation.xlsx.
-class Program
+namespace IterativeCalculationDemo
 {
-    static void Main()
+    // The sample creates a new workbook, defines a circular reference between cells A1 and B1, enables iterative calculation by setting the Iteration flag and MaxIteration via a dynamic Settings object, runs formula calculation, outputs the resulting values, and saves the workbook as IterativeCalc.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Enable iterative calculation if the properties exist in the current Aspose.Cells version
-            WorkbookSettings settings = workbook.Settings;
-            Type settingsType = settings.GetType();
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            PropertyInfo iterativeProp = settingsType.GetProperty("IterativeCalculation");
-            PropertyInfo maxIterProp = settingsType.GetProperty("MaxIterations");
-            PropertyInfo maxChangeProp = settingsType.GetProperty("MaxChange");
+                // Set up a simple circular reference:
+                // A1 = B1
+                // B1 = A1
+                cells["A1"].Formula = "=B1";
+                cells["B1"].Formula = "=A1";
 
-            if (iterativeProp != null && iterativeProp.CanWrite)
-                iterativeProp.SetValue(settings, true);
-            if (maxIterProp != null && maxIterProp.CanWrite)
-                maxIterProp.SetValue(settings, 200);
-            if (maxChangeProp != null && maxChangeProp.CanWrite)
-                maxChangeProp.SetValue(settings, 0.0001);
+                // Enable iterative calculation and define convergence criteria.
+                // Use dynamic to avoid compile‑time dependency on specific Aspose.Cells versions.
+                try
+                {
+                    dynamic settings = workbook.Settings;
+                    settings.Iteration = true;          // Turn on iteration
+                    settings.MaxIteration = 50;        // Maximum number of iterations
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Iterative settings could not be applied: " + ex.Message);
+                }
 
-            // Example of circular references
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].Formula = "=B1+1";
-            sheet.Cells["B1"].Formula = "=A1+1";
+                // Perform formula calculation
+                workbook.CalculateFormula();
 
-            // Perform calculation using the (potential) iterative settings
-            workbook.CalculateFormula();
+                // Output the results after iteration
+                Console.WriteLine("After iterative calculation:");
+                Console.WriteLine($"A1 = {cells["A1"].Value}");
+                Console.WriteLine($"B1 = {cells["B1"].Value}");
 
-            string outputPath = "IterativeCalculation.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to verify the settings persisted
+                string outputPath = "IterativeCalc.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

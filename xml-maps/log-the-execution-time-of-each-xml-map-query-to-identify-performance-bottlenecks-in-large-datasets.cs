@@ -1,97 +1,148 @@
-// Title: How to log execution time of each XML map query in Aspose.Cells for .NET using Stopwatch
-// Common Searches: Aspose.Cells C# measure GetAreasOfXmlMapQuery execution time | benchmark XML map query performance on large dataset with Aspose.Cells | log execution time of worksheet XML map queries in .NET | profile XML map query speed using Stopwatch in Aspose.Cells | determine bottlenecks of XML map queries in large Excel workbooks
-// Tags: GetAreasOfXmlMapQuery execution timing | Aspose.Cells XML map performance profiling | stopwatch based XML map query measurement | large dataset XML map benchmarking Aspose.Cells | worksheet XML map query latency logging
-
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 using Aspose.Cells;
 
-// The sample creates a Workbook, generates a large XML document, imports it to automatically create an XmlMap, and then runs several XPath queries using GetAreasOfXmlMapQuery. Each query is timed with a Stopwatch, and the elapsed milliseconds are printed, allowing developers to identify performance bottlenecks in XML map queries on large datasets.
-class Program
+namespace XmlMapQueryPerformance
 {
-    static void Main()
+    class Program
     {
-        // Initialize a new workbook
-        Workbook workbook = new Workbook();
-
-        // Create a large XML string with many repeated items to simulate a large dataset
-        const int itemCount = 5000; // Adjust this number to increase dataset size
-        string xmlData = GenerateSampleXml(itemCount);
-
-        // Import the XML data into the first worksheet.
-        // This also creates an XmlMap automatically.
-        workbook.ImportXml(xmlData, "Sheet1", 0, 0);
-
-        // Retrieve the worksheet and the XmlMap that was created
-        Worksheet worksheet = workbook.Worksheets[0];
-        if (workbook.Worksheets.XmlMaps.Count == 0)
+        static void Main(string[] args)
         {
-            Console.WriteLine("No XmlMap was created during ImportXml.");
-            return;
+            const string outputWorkbookPath = "XmlMapPerformanceDemo.xlsx";
+
+            // XML schema (XSD) defining the structure of the XML data
+            string xmlSchema = @"
+                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                  <xs:element name='Data'>
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element name='Item' maxOccurs='unbounded'>
+                          <xs:complexType>
+                            <xs:sequence>
+                              <xs:element name='Name' type='xs:string'/>
+                              <xs:element name='Value' type='xs:integer'/>
+                              <xs:element name='Category' type='xs:string'/>
+                            </xs:sequence>
+                          </xs:complexType>
+                        </xs:element>
+                      </xs:sequence>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:schema>";
+
+            // Generate a large XML string (10,000 items)
+            string xmlData = GenerateLargeXml(10000);
+
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Add the XML map to the workbook (use overload that accepts only the schema string)
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+                xmlMap.Name = "DemoMap";
+
+                // Import the XML data into the first worksheet (starting at cell A1)
+                workbook.ImportXml(xmlData, "Sheet1", 0, 0);
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Paths to query within the XML map
+                var queryPaths = new List<string>
+                {
+                    "/Data/Item/Name",
+                    "/Data/Item/Value",
+                    "/Data/Item/Category"
+                };
+
+                Console.WriteLine("Starting XML map query performance measurement...");
+                Console.WriteLine($"Total items in XML: {CountItemsInXml(xmlData)}");
+                Console.WriteLine();
+
+                // Measure execution time for each query
+                foreach (string path in queryPaths)
+                {
+                    Stopwatch sw = Stopwatch.StartNew();
+
+                    // Query the map – returns an array of CellArea objects
+                    CellArea[] areas = worksheet.GetAreasOfXmlMapQuery(path, xmlMap);
+
+                    sw.Stop();
+
+                    Console.WriteLine($"Path: {path}");
+                    Console.WriteLine($"  Areas returned: {areas?.Length ?? 0}");
+                    Console.WriteLine($"  Execution time: {sw.ElapsedMilliseconds} ms");
+                    Console.WriteLine();
+
+                    // Demonstrate accessing the first area (if any)
+                    if (areas != null && areas.Length > 0)
+                    {
+                        CellArea first = areas[0];
+                        Console.WriteLine($"  First area - StartRow: {first.StartRow}, StartColumn: {first.StartColumn}");
+                        Console.WriteLine($"  First cell value: {worksheet.Cells[first.StartRow, first.StartColumn].StringValue}");
+                        Console.WriteLine();
+                    }
+                }
+
+                // Save the workbook (optional)
+                try
+                {
+                    workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to '{outputWorkbookPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+            }
+
+            Console.WriteLine("Performance measurement completed.");
         }
-        XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
 
-        // Define the list of XML element paths we want to query.
-        // These paths correspond to the schema used in the generated XML.
-        List<string> queryPaths = new List<string>
+        /// <summary>
+        /// Generates a large XML string containing the specified number of &lt;Item&gt; elements.
+        /// Each item has Name, Value, and Category sub‑elements.
+        /// </summary>
+        private static string GenerateLargeXml(int itemCount)
         {
-            "/Root/Data/Item/Name",
-            "/Root/Data/Item/Value",
-            "/Root/Data/Item"
-        };
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine(@"<?xml version='1.0' encoding='UTF-8'?>");
+            sb.AppendLine("<Data>");
 
-        Console.WriteLine($"Starting XML map queries on a dataset with {itemCount} items...");
-        Console.WriteLine();
+            for (int i = 1; i <= itemCount; i++)
+            {
+                sb.AppendLine("  <Item>");
+                sb.AppendLine($"    <Name>Item{i}</Name>");
+                sb.AppendLine($"    <Value>{i * 10}</Value>");
+                sb.AppendLine($"    <Category>{(i % 5 == 0 ? "CategoryA" : "CategoryB")}</Category>");
+                sb.AppendLine("  </Item>");
+            }
 
-        foreach (string path in queryPaths)
-        {
-            Stopwatch sw = Stopwatch.StartNew();
-
-            // Perform the query using the recommended API (GetAreasOfXmlMapQuery)
-            CellArea[] areas = worksheet.GetAreasOfXmlMapQuery(path, xmlMap);
-
-            sw.Stop();
-
-            // Output the results
-            Console.WriteLine($"Query Path: {path}");
-            Console.WriteLine($"  Areas Returned : {areas?.Length ?? 0}");
-            Console.WriteLine($"  Execution Time : {sw.ElapsedMilliseconds} ms");
-            Console.WriteLine();
+            sb.AppendLine("</Data>");
+            return sb.ToString();
         }
 
-        // Optionally, save the workbook for inspection
-        try
+        /// <summary>
+        /// Counts the number of &lt;Item&gt; elements in the generated XML.
+        /// Used only for logging purposes.
+        /// </summary>
+        private static int CountItemsInXml(string xml)
         {
-            workbook.Save("XmlMapQueryPerformanceDemo.xlsx", SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved as 'XmlMapQueryPerformanceDemo.xlsx'.");
+            int count = 0;
+            int index = 0;
+            while ((index = xml.IndexOf("<Item>", index, StringComparison.Ordinal)) != -1)
+            {
+                count++;
+                index += "<Item>".Length;
+            }
+            return count;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
-        }
-    }
-
-    /// <param name="itemCount">Number of Item elements to generate.</param>
-    /// <returns>XML string.</returns>
-    private static string GenerateSampleXml(int itemCount)
-    {
-        StringBuilder sb = new StringBuilder();
-        sb.AppendLine(@"<?xml version='1.0' encoding='UTF-8'?>");
-        sb.AppendLine("<Root xmlns='http://example.com'>");
-        sb.AppendLine("  <Data>");
-
-        for (int i = 1; i <= itemCount; i++)
-        {
-            sb.AppendLine("    <Item>");
-            sb.AppendLine($"      <Name>Item{i}</Name>");
-            sb.AppendLine($"      <Value>{i * 10}</Value>");
-            sb.AppendLine("    </Item>");
-        }
-
-        sb.AppendLine("  </Data>");
-        sb.AppendLine("</Root>");
-        return sb.ToString();
     }
 }

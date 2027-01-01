@@ -1,43 +1,53 @@
-// Title: How to ensure UTF-8 encoding when exporting an Excel workbook to JSON with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells export Excel to JSON UTF-8 C# | C# set JSON encoding to UTF-8 using JsonSaveOptions Aspose | Does JsonSaveOptions allow specifying character set in Aspose.Cells | Save workbook as UTF-8 JSON with Aspose.Cells .NET example | Default character encoding for JSON output in Aspose.Cells
-// Tags: Aspose.Cells JSON export UTF-8 | JsonSaveOptions character encoding | C# export Excel to JSON Aspose.Cells | Workbook.Save JSON options .NET | Aspose.Cells default JSON encoding
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsJsonUtf8Example
 {
-    // The example loads an existing XLSX file into an Aspose.Cells Workbook, creates a JsonSaveOptions object (which uses UTF-8 encoding by default), and saves the workbook as a JSON file. It demonstrates that no explicit encoding setting is required because Aspose.Cells outputs JSON in UTF-8 automatically.
-    class JsonExportExample
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.json";
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Name");
+                cells["C1"].PutValue("Comment");
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("Alice");
+                // Include characters that require UTF‑8 encoding
+                cells["C2"].PutValue("こんにちは世界 🌏");
 
-                // Configure JSON save options (no Encoding property needed)
+                cells["A3"].PutValue(2);
+                cells["B3"].PutValue("Bob");
+                cells["C3"].PutValue("Привет мир 🚀");
+
+                // -----------------------------------------------------------------
+                // 2. Configure JsonSaveOptions (UTF‑8 is the default encoding).
+                // -----------------------------------------------------------------
                 JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-                // Save the workbook as JSON
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as a JSON file using the configured options.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "WorkbookOutput.json");
                 workbook.Save(outputPath, jsonOptions);
-                Console.WriteLine($"Workbook successfully saved as JSON to '{outputPath}'.");
+
+                Console.WriteLine($"Workbook successfully saved as JSON with UTF‑8 encoding to:\n{outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while creating or saving the JSON file:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

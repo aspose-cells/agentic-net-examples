@@ -1,104 +1,73 @@
-// Title: How to enable automatic scaling of the secondary value axis in an Aspose.Cells column chart (C#)
-// Common Searches: Aspose.Cells C# set secondary axis automatic min and max values | Enable auto scaling for secondary value axis in an Aspose.Cells chart | C# Aspose.Cells column chart secondary axis automatic scaling example | Make secondary axis visible and let Aspose.Cells calculate limits | Use chart.Calculate to apply automatic scaling on secondary axis in C#
-// Tags: secondary value axis auto scaling Aspose.Cells | C# Aspose.Cells column chart secondary axis | chart.Calculate to resolve axis limits Aspose.Cells | make secondary axis visible Aspose.Cells | automatic major and minor units Aspose.Cells chart
+// Title: Enable automatic scaling of the secondary value axis in an Aspose.Cells chart using C#
+// Common Searches: Aspose.Cells C# enable automatic scaling for secondary chart axis | How to set secondary Y-axis to auto min and max in Aspose.Cells | C# Aspose.Cells chart secondary value axis auto range example | Automatic scaling of secondary axis in Aspose.Cells column chart | Aspose.Cells chart.Calculate to apply secondary axis auto scaling C#
+// Tags: secondary axis automatic scaling Aspose.Cells | chart secondary value axis auto min max C# | Aspose.Cells chart axis auto range calculation | enable auto scaling for secondary Y axis C# | Aspose.Cells chart automatic axis limits
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsAutomaticSecondaryAxisScaling
+// Creates a workbook with month, sales, and profit data, adds a column chart, plots profit on the secondary Y-axis, enables automatic minimum and maximum values for both primary and secondary value axes, forces chart calculation, and saves the file as AutomaticScalingSecondaryAxis.xlsx.
+class Program
 {
-    // The example creates a workbook, adds category, revenue, and units‑sold data, builds a column chart, assigns revenue to the primary axis and units sold to the secondary axis, makes the secondary axis visible, enables automatic minimum, maximum, major and minor units, calls chart.Calculate to compute the optimal axis limits, prints the calculated values, and saves the file as AutomaticSecondaryAxisScaling.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // ------------------------------------------------------------
-                // Populate sample data
-                // ------------------------------------------------------------
-                // Category (X) values
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
+            // Populate sample data
+            worksheet.Cells["A1"].PutValue("Month");
+            worksheet.Cells["A2"].PutValue("Jan");
+            worksheet.Cells["A3"].PutValue("Feb");
+            worksheet.Cells["A4"].PutValue("Mar");
 
-                // Primary series values (left Y axis)
-                sheet.Cells["B1"].PutValue("Revenue");
-                sheet.Cells["B2"].PutValue(12000);
-                sheet.Cells["B3"].PutValue(15000);
-                sheet.Cells["B4"].PutValue(18000);
-                sheet.Cells["B5"].PutValue(21000);
+            worksheet.Cells["B1"].PutValue("Sales");
+            worksheet.Cells["B2"].PutValue(200);
+            worksheet.Cells["B3"].PutValue(300);
+            worksheet.Cells["B4"].PutValue(250);
 
-                // Secondary series values (right Y axis)
-                sheet.Cells["C1"].PutValue("Units Sold");
-                sheet.Cells["C2"].PutValue(300);
-                sheet.Cells["C3"].PutValue(450);
-                sheet.Cells["C4"].PutValue(500);
-                sheet.Cells["C5"].PutValue(650);
+            worksheet.Cells["C1"].PutValue("Profit");
+            worksheet.Cells["C2"].PutValue(20);
+            worksheet.Cells["C3"].PutValue(50);
+            worksheet.Cells["C4"].PutValue(30);
 
-                // ------------------------------------------------------------
-                // Add a column chart
-                // ------------------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
-                Chart chart = sheet.Charts[chartIndex];
+            // Add a column chart
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
 
-                // Add the primary series (Revenue)
-                chart.NSeries.Add("B2:B5", true);
-                // Add the secondary series (Units Sold)
-                chart.NSeries.Add("C2:C5", true);
-                // Set the category (X) axis data
-                chart.NSeries.CategoryData = "A2:A5";
+            // Add two series: Sales (primary axis) and Profit (secondary axis)
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries[0].Name = "Sales";
 
-                // Plot the second series on the secondary value axis
-                chart.NSeries[1].PlotOnSecondAxis = true;
+            chart.NSeries.Add("C2:C4", true);
+            chart.NSeries[1].Name = "Profit";
+            chart.NSeries[1].PlotOnSecondAxis = true; // Plot profit on secondary Y axis
 
-                // ------------------------------------------------------------
-                // Enable automatic scaling for the secondary value axis
-                // ------------------------------------------------------------
-                Axis secondaryValueAxis = chart.SecondValueAxis;
+            // Set category (X) axis data
+            chart.NSeries.CategoryData = "A2:A4";
 
-                // Ensure the secondary axis is visible (some chart types hide it by default)
-                secondaryValueAxis.IsVisible = true;
+            // Enable automatic scaling for the secondary value axis
+            Axis secondaryValueAxis = chart.SecondValueAxis;
+            secondaryValueAxis.IsAutomaticMinValue = true;
+            secondaryValueAxis.IsAutomaticMaxValue = true;
 
-                // Let Excel/Aspose.Cells calculate optimal min/max values automatically
-                secondaryValueAxis.IsAutomaticMinValue = true;
-                secondaryValueAxis.IsAutomaticMaxValue = true;
-                secondaryValueAxis.IsAutomaticMajorUnit = true;
-                secondaryValueAxis.IsAutomaticMinorUnit = true;
+            // (Optional) Ensure primary axis also uses automatic scaling
+            chart.ValueAxis.IsAutomaticMinValue = true;
+            chart.ValueAxis.IsAutomaticMaxValue = true;
 
-                // ------------------------------------------------------------
-                // Force chart calculation so that automatic values are resolved
-                // ------------------------------------------------------------
-                chart.Calculate();
+            // Force chart calculation so that automatic scaling is applied
+            chart.Calculate();
 
-                // After calculation, the axis objects contain the computed values.
-                Console.WriteLine("Secondary Axis Automatic Scaling Results:");
-                Console.WriteLine($"  MinValue : {secondaryValueAxis.MinValue}");
-                Console.WriteLine($"  MaxValue : {secondaryValueAxis.MaxValue}");
-                Console.WriteLine($"  MajorUnit: {secondaryValueAxis.MajorUnit}");
-                Console.WriteLine($"  MinorUnit: {secondaryValueAxis.MinorUnit}");
-
-                // ------------------------------------------------------------
-                // Save the workbook
-                // ------------------------------------------------------------
-                string outputPath = "AutomaticSecondaryAxisScaling.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Output any unexpected errors – do not hide failures
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            // Save the workbook
+            string outputPath = "AutomaticScalingSecondaryAxis.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

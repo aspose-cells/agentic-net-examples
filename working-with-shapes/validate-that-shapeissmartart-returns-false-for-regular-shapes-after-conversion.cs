@@ -1,68 +1,123 @@
-// Title: Check that a regular rectangle shape remains non‑SmartArt after saving and loading an XLSX workbook with Aspose.Cells for .NET
-// Common Searches: how to determine if a shape is SmartArt using Aspose.Cells in C# | verify Shape.IsSmartArt returns false for a rectangle after workbook save and load | retrieve a shape by its name from a loaded XLSX file with Aspose.Cells | test whether shape type persists after converting a workbook to XLSX in C# | C# example for checking SmartArt flag on regular shapes in an Excel workbook
-// Tags: Aspose.Cells Shape.IsSmartArt verification | C# rectangle shape non‑SmartArt check | workbook save and load shape property persistence | XLSX conversion shape type validation | Aspose.Cells retrieve shape by name
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, adds a rectangle shape named "MyRectangle" to the first worksheet, saves the workbook to a memory stream as XLSX, reloads it, retrieves the shape by its name, and confirms that the Shape.IsSmartArt property is false, demonstrating that regular shapes are not mistakenly identified as SmartArt after conversion.
-class Program
+namespace ShapeSmartArtValidation
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (creation rule)
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Add a regular rectangle shape to the worksheet
-            // AddShape returns a Shape object in recent versions
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,   // upper left row
-                1,   // upper left column
-                0,   // top offset (in pixels)
-                0,   // left offset (in pixels)
-                100, // height (in pixels)
-                50   // width (in pixels)
-            );
-
-            // Assign a unique name to retrieve the shape after loading
-            const string shapeName = "MyRectangle";
-            shape.Name = shapeName;
-
-            // Save the workbook to a memory stream (save rule)
-            using (MemoryStream stream = new MemoryStream())
+            try
             {
-                workbook.Save(stream, SaveFormat.Xlsx);
-                stream.Position = 0;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Load the workbook from the memory stream (load rule)
-                Workbook loadedWorkbook = new Workbook(stream);
-                Worksheet loadedWorksheet = loadedWorkbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Add a regular auto shape (Rectangle) to the worksheet.
+                //    This shape is NOT a SmartArt object.
+                // -----------------------------------------------------------------
+                // Parameters: AutoShapeType, upper left row, upper left column,
+                //             top offset (pixels), left offset (pixels),
+                //             width (pixels), height (pixels)
+                Shape regularShape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle, 2, 2, 0, 0, 150, 80);
 
-                // Retrieve the shape by its name
-                Shape loadedShape = loadedWorksheet.Shapes[shapeName];
+                // Give the shape a name for easier debugging.
+                regularShape.Name = "RegularRectangle";
 
-                // Validate that IsSmartArt is false for the regular shape after conversion
-                bool isSmartArt = loadedShape.IsSmartArt;
-                Console.WriteLine($"IsSmartArt: {isSmartArt}");
+                // -----------------------------------------------------------------
+                // 3. Verify that IsSmartArt returns false for the regular shape.
+                // -----------------------------------------------------------------
+                bool isSmartArt = regularShape.IsSmartArt;
+                Console.WriteLine($"Shape \"{regularShape.Name}\" IsSmartArt = {isSmartArt}");
+
                 if (!isSmartArt)
                 {
-                    Console.WriteLine("Validation passed: Regular shape is not SmartArt.");
+                    Console.WriteLine("PASS: Regular shape correctly reports IsSmartArt = false.");
                 }
                 else
                 {
-                    Console.WriteLine("Validation failed: Shape incorrectly identified as SmartArt.");
+                    Console.WriteLine("FAIL: Regular shape incorrectly reports IsSmartArt = true.");
                 }
+
+                // -----------------------------------------------------------------
+                // 4. (Optional) Demonstrate conversion of a SmartArt shape to a group
+                //    and verify that the resulting shapes are also not SmartArt.
+                // -----------------------------------------------------------------
+                string smartArtFile = "SmartArtSample.xlsx";
+
+                if (File.Exists(smartArtFile))
+                {
+                    try
+                    {
+                        Workbook smartArtWb = new Workbook(smartArtFile);
+                        Worksheet smartArtWs = smartArtWb.Worksheets[0];
+
+                        // Find the first SmartArtShape in the worksheet.
+                        SmartArtShape smartArtShape = null;
+                        foreach (Shape shp in smartArtWs.Shapes)
+                        {
+                            if (shp is SmartArtShape sa)
+                            {
+                                smartArtShape = sa;
+                                break;
+                            }
+                        }
+
+                        if (smartArtShape != null)
+                        {
+                            Console.WriteLine($"Found SmartArt shape \"{smartArtShape.Name}\". Converting to group...");
+
+                            // Convert SmartArt to a grouped shape.
+                            GroupShape group = smartArtShape.GetResultOfSmartArt();
+
+                            // After conversion, each shape inside the group should not be SmartArt.
+                            Shape[] innerShapes = group.GetGroupedShapes();
+                            foreach (Shape innerShape in innerShapes)
+                            {
+                                Console.WriteLine($"Inner shape \"{innerShape.Name}\" IsSmartArt = {innerShape.IsSmartArt}");
+                                if (!innerShape.IsSmartArt)
+                                {
+                                    Console.WriteLine("PASS: Converted inner shape correctly reports IsSmartArt = false.");
+                                }
+                                else
+                                {
+                                    Console.WriteLine("FAIL: Converted inner shape incorrectly reports IsSmartArt = true.");
+                                }
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("No SmartArt shape found in the sample file.");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing SmartArt file: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Optional SmartArt sample file \"{smartArtFile}\" not found. Skipping SmartArt conversion test.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (optional, just to demonstrate that the file is valid).
+                // -----------------------------------------------------------------
+                string outputPath = "ShapeSmartArtValidationResult.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

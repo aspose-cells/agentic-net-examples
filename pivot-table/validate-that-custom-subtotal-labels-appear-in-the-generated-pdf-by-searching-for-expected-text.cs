@@ -1,0 +1,111 @@
+// Title: How to verify a custom subtotal label in a PDF generated from an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# set custom total name for pivot table and check PDF output | read text from PDF created by Aspose.Cells to confirm custom subtotal label | validate custom sum total label in PDF generated from Excel pivot table with Aspose.Cells | C# Aspose.Cells PdfSaveOptions ensure selectable text for label verification | search for custom subtotal label in PDF using File.ReadAllText Aspose.Cells example
+// Tags: custom subtotal label Aspose.Cells | pivot table total name customization .NET | PDF text extraction Aspose.Cells C# | PdfSaveOptions selectable text Aspose.Cells | SettableGlobalizationSettings total name
+
+using System;
+using System.IO;
+using System.Text;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Rendering;
+
+namespace AsposeCellsPdfSubtotalValidation
+{
+    // The example creates a workbook, populates it with category and amount data, and uses SettableGlobalizationSettings to replace the default Sum total label with a custom string. A pivot table is added that aggregates the Amount column using Sum, then the workbook is saved as a PDF with selectable text via PdfSaveOptions. The generated PDF is read as UTF‑8 text and searched for the custom label to confirm its presence, outputting success or failure. The workbook is also saved as an Excel file for reference.
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Paths for the generated files
+            string workbookPath = "SubtotalDemo.xlsx";
+            string pdfPath = "SubtotalDemo.pdf";
+
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data
+                // Header
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Amount");
+
+                // Data rows
+                sheet.Cells["A2"].PutValue("Food");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Food");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Transport");
+                sheet.Cells["B4"].PutValue(50);
+                sheet.Cells["A5"].PutValue("Transport");
+                sheet.Cells["B5"].PutValue(70);
+                sheet.Cells["A6"].PutValue("Utilities");
+                sheet.Cells["B6"].PutValue(200);
+
+                // 3. Create custom globalization settings to define a custom total label
+                SettableGlobalizationSettings globalizationSettings = new SettableGlobalizationSettings();
+
+                // Set a custom name for the Sum total label
+                // The method SetTotalName exists in the API (mirrors GetTotalName)
+                // If the method name differs, adjust accordingly.
+                globalizationSettings.SetTotalName(ConsolidationFunction.Sum, "Custom Sum Total");
+
+                // Apply the custom globalization settings to the workbook
+                workbook.Settings.GlobalizationSettings = globalizationSettings;
+
+                // 4. Add a pivot table that will use the Sum function (so the custom label appears)
+                // Define the source range
+                string sourceRange = "A1:B6";
+                // Destination top‑left cell for the pivot table
+                string destCell = "D1";
+
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                int pivotIndex = pivotTables.Add(sourceRange, destCell, "PivotTable1");
+                PivotTable pivotTable = pivotTables[pivotIndex];
+
+                // Add the Category field to the Row area
+                pivotTable.AddFieldToArea(PivotFieldType.Row, 0); // Column 0 = Category
+
+                // Add the Amount field to the Data area with Sum aggregation
+                pivotTable.AddFieldToArea(PivotFieldType.Data, 1); // Column 1 = Amount
+                pivotTable.DataFields[0].Function = ConsolidationFunction.Sum;
+
+                // 5. Save the workbook as PDF using PdfSaveOptions
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Ensure that the PDF contains the text as selectable (no image only)
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF to '{pdfPath}'.");
+
+                // 6. Validate that the custom subtotal label appears in the PDF
+                // Simple validation: read the PDF file as UTF‑8 text and search for the label.
+                // Note: This works for most PDFs generated by Aspose.Cells because text is stored as plain strings.
+                string pdfContent = File.ReadAllText(pdfPath, Encoding.UTF8);
+                string expectedLabel = "Custom Sum Total";
+
+                if (pdfContent.Contains(expectedLabel))
+                {
+                    Console.WriteLine($"SUCCESS: The custom subtotal label \"{expectedLabel}\" was found in the PDF.");
+                }
+                else
+                {
+                    Console.WriteLine($"FAILURE: The custom subtotal label \"{expectedLabel}\" was NOT found in the PDF.");
+                }
+
+                // Optional: Save the workbook as Excel for reference
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook also saved as Excel to '{workbookPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+    }
+}

@@ -1,51 +1,59 @@
-// Title: Set German locale for Excel chart axis labels using Aspose.Cells C# example
-// Common Searches: how to display Excel chart axis labels in German with Aspose.Cells C# | Aspose.Cells chart globalization to German culture example | C# code to apply de-DE culture to chart axis labels in an Excel workbook | using Aspose.Cells workbook Settings.CultureInfo for German chart localization
-// Tags: Aspose.Cells workbook culture German | chart axis label localization Aspose.Cells | C# Excel chart globalization de-DE | apply German locale to chart series Aspose.Cells | ChartGlobalizationSettings example C#
+// Title: Localize an Aspose.Cells chart to German using SettableChartGlobalizationSettings in C#
+// Common Searches: c# how to set German axis titles on an Aspose.Cells chart | using SettableChartGlobalizationSettings to translate chart legends to German in Aspose.Cells | example of localizing Aspose.Cells column chart labels to German | apply custom chart globalization settings for German language in Aspose.Cells .NET | Aspose.Cells chart localization German axis and legend
+// Tags: settablechartglobalizationsettings german localization | aspocells chart axis title german | c# aspocells chart legend localization | aspocells apply chart globalization settings | c# excel chart localization with aspose
 
 using System;
-using System.Globalization;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace AsposeCellsChartLocalization
 {
-    // The sample creates a new Workbook, sets its Settings.CultureInfo to "de-DE", fills sample data, adds a column chart, assigns series and category labels, and saves the file as ChartGerman.xlsx. It demonstrates workbook‑level culture affecting chart axis labels but does not instantiate a ChartGlobalizationSettings object.
+    // The sample creates a workbook, adds sample data and a column chart, configures a SettableChartGlobalizationSettings object with German strings for axis titles, chart title, and legend entries, applies these values to the chart's ValueAxis, CategoryAxis, and Title, and saves the result as GermanLocalizedChart.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Set workbook culture to German (affects number/date formatting)
-                workbook.Settings.CultureInfo = new CultureInfo("de-DE");
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // Populate sample data for the chart
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Value");
-                cells["A2"].PutValue("Jan");
-                cells["A3"].PutValue("Feb");
-                cells["A4"].PutValue("Mar");
-                cells["B2"].PutValue(10);
-                cells["B3"].PutValue(20);
-                cells["B4"].PutValue(30);
+                // 2. Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Kategorie");
+                sheet.Cells["A2"].PutValue("Januar");
+                sheet.Cells["A3"].PutValue("Februar");
+                sheet.Cells["A4"].PutValue("März");
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+                sheet.Cells["B1"].PutValue("Umsatz");
+                sheet.Cells["B2"].PutValue(12000);
+                sheet.Cells["B3"].PutValue(15000);
+                sheet.Cells["B4"].PutValue(18000);
+
+                // 3. Add a column chart that uses the data above
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
                 Chart chart = sheet.Charts[chartIndex];
-
-                // Set the data series and category (axis) labels
                 chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
 
-                // Save the workbook
-                string outputPath = "ChartGerman.xlsx";
+                // 4. Create a SettableChartGlobalizationSettings instance with German strings
+                SettableChartGlobalizationSettings germanSettings = new SettableChartGlobalizationSettings();
+                germanSettings.SetAxisTitleName("Umsatz (EUR)");
+                germanSettings.SetChartTitleName("Monatlicher Umsatz");
+                germanSettings.SetLegendIncreaseName("Zunahme");
+                germanSettings.SetLegendDecreaseName("Abnahme");
+                germanSettings.SetLegendTotalName("Gesamt");
+                germanSettings.SetOtherName("Andere");
+                germanSettings.SetAxisUnitName(DisplayUnitType.Thousands, "Tausend");
+
+                // 5. Apply the localized titles directly to the chart
+                chart.ValueAxis.Title.Text = germanSettings.GetAxisTitleName();
+                chart.CategoryAxis.Title.Text = "Monat";
+                chart.Title.Text = germanSettings.GetChartTitleName();
+
+                // 6. Save the workbook
+                string outputPath = "GermanLocalizedChart.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }

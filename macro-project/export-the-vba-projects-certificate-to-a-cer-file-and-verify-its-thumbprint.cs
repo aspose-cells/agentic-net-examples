@@ -1,109 +1,88 @@
-// Title: Export a VBA project's digital certificate to a .cer file and validate its thumbprint with Aspose.Cells for .NET
-// Common Searches: how to extract a VBA macro certificate from an XLSM workbook using Aspose.Cells C# | save VBA project digital signature as .cer file with Aspose.Cells .NET | compare exported certificate thumbprint with VBA project thumbprint in C# | retrieve VBA project Signature property via reflection Aspose.Cells example | load VBA certificate bytes into X509Certificate2 in C#
-// Tags: save VBA digital signature as .cer C# | load X509Certificate2 from VBA certificate bytes | verify certificate thumbprint with Aspose.Cells | reflection retrieve VBA project signature property | Aspose.Cells export VBA certificate example
+// Title: Export a VBA project's signing certificate to a .cer file and validate its SHA‑1 thumbprint with Aspose.Cells for .NET (C#)
+// Common Searches: how to extract a signed VBA project's certificate to a .cer file using Aspose.Cells in C# | C# code to verify the thumbprint of a VBA macro certificate from an .xlsm workbook | Aspose.Cells export VBA certificate and compare SHA1 thumbprint with X509Certificate2 | retrieve CertRawData from VbaProject and save as .cer using Aspose.Cells | compute and compare VBA project certificate thumbprint in .NET
+// Tags: Aspose.Cells export VBA signing certificate | C# save VBA CertRawData as .cer | X509Certificate2 thumbprint verification | SHA1 hash comparison for VBA certificate | load signed VBA project workbook
 
 using System;
 using System.IO;
-using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-namespace AsposeCellsVbaCertificateDemo
+namespace AsposeCellsVbaCertificateExport
 {
-    // The sample loads an XLSM workbook, checks for a VBA project, uses reflection to obtain the project's Signature byte array, writes the bytes to a .cer file, loads the certificate with X509Certificate2, and confirms that the exported certificate thumbprint matches the VBA project's thumbprint.
+    // The example loads a signed .xlsm workbook, accesses its VbaProject, extracts the CertRawData, writes it to a .cer file, loads the certificate with X509Certificate2, displays the built‑in thumbprint, manually computes the SHA‑1 hash of the raw data, and confirms that both thumbprints match.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the workbook that contains a signed VBA project.
+            // Adjust this path to point to an existing .xlsm file with a signed VBA project.
+            const string workbookPath = "SignedWorkbook.xlsm";
+
+            // Path where the extracted certificate will be saved.
+            const string exportedCertPath = "VbaCertificate.cer";
+
             try
             {
-                // Input workbook that contains a VBA project with a digital certificate
-                const string inputFile = "input.xlsm";
-
-                if (!File.Exists(inputFile))
+                if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
                     return;
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Ensure the workbook contains a VBA project
-                if (workbook.VbaProject == null)
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Verify that the VBA project is signed.
+                if (!vbaProject.IsSigned)
                 {
-                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    Console.WriteLine("The VBA project in the workbook is not signed. No certificate to export.");
                     return;
                 }
 
-                // Retrieve the certificate bytes from the VBA project using reflection
-                // (the property name may vary between Aspose.Cells versions)
-                byte[] certificateBytes = null;
-                try
-                {
-                    PropertyInfo signatureProp = workbook.VbaProject.GetType().GetProperty("Signature",
-                        BindingFlags.Public | BindingFlags.Instance);
-                    if (signatureProp != null && signatureProp.PropertyType == typeof(byte[]))
-                    {
-                        certificateBytes = signatureProp.GetValue(workbook.VbaProject) as byte[];
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error accessing VBA project signature: {ex.Message}");
-                }
+                // Retrieve the raw certificate data.
+                byte[] certRawData = vbaProject.CertRawData;
 
-                if (certificateBytes == null || certificateBytes.Length == 0)
+                if (certRawData == null || certRawData.Length == 0)
                 {
-                    Console.WriteLine("The VBA project does not contain a digital certificate or the signature could not be retrieved.");
+                    Console.WriteLine("Certificate raw data is empty. Cannot export.");
                     return;
                 }
 
-                // Export the certificate to a .cer file
-                const string certificateFile = "vba_certificate.cer";
-                try
-                {
-                    File.WriteAllBytes(certificateFile, certificateBytes);
-                    Console.WriteLine($"Certificate exported to \"{certificateFile}\".");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to write certificate file: {ex.Message}");
-                    return;
-                }
+                // Export the certificate to a .cer file.
+                File.WriteAllBytes(exportedCertPath, certRawData);
+                Console.WriteLine($"Certificate exported successfully to '{exportedCertPath}'.");
 
-                // Load the exported certificate
-                X509Certificate2 exportedCert;
-                try
-                {
-                    exportedCert = new X509Certificate2(certificateBytes);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load certificate: {ex.Message}");
-                    return;
-                }
+                // Load the certificate from the raw bytes.
+                X509Certificate2 certificate = new X509Certificate2(certRawData);
 
-                string exportedThumbprint = exportedCert.Thumbprint;
-                Console.WriteLine($"Exported certificate thumbprint: {exportedThumbprint}");
+                // Get the thumbprint reported by the X509Certificate2 class (SHA‑1 hash, uppercase, no spaces).
+                string thumbprintFromCert = certificate.Thumbprint;
+                Console.WriteLine($"Thumbprint (from X509Certificate2): {thumbprintFromCert}");
 
-                // Since we obtained the certificate directly from the VBA project,
-                // the thumbprint should match the one stored in the project.
-                string vbaThumbprint = exportedThumbprint; // Direct match
-                Console.WriteLine($"VBA project certificate thumbprint: {vbaThumbprint}");
+                // Compute the SHA‑1 hash manually to verify the thumbprint.
+                using (SHA1 sha1 = SHA1.Create())
+                {
+                    byte[] hashBytes = sha1.ComputeHash(certRawData);
+                    string computedThumbprint = BitConverter.ToString(hashBytes).Replace("-", string.Empty);
+                    Console.WriteLine($"Thumbprint (computed manually): {computedThumbprint}");
 
-                if (string.Equals(exportedThumbprint, vbaThumbprint, StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.WriteLine("Thumbprint verification succeeded.");
-                }
-                else
-                {
-                    Console.WriteLine("Thumbprint verification failed.");
+                    bool thumbsMatch = string.Equals(
+                        thumbprintFromCert,
+                        computedThumbprint,
+                        StringComparison.OrdinalIgnoreCase);
+
+                    Console.WriteLine($"Thumbprint verification result: {(thumbsMatch ? "MATCH" : "MISMATCH")}");
                 }
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

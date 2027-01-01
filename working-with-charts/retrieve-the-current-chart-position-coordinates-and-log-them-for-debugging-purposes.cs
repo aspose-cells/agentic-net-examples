@@ -1,77 +1,82 @@
-// Title: How to retrieve and log chart position and size (including PlotArea) using Aspose.Cells for .NET C#
-// Common Searches: Aspose.Cells get chart X and Y coordinates in C# | C# code to read chart object position points with Aspose.Cells | Retrieve plot area dimensions of a chart using Aspose.Cells .NET | Log chart placement coordinates and size in Aspose.Cells for .NET | How to obtain chart shape size in points with Aspose.Cells C#
-// Tags: Aspose.Cells chart object position | Aspose.Cells retrieve chart coordinates | Aspose.Cells plot area dimensions | Aspose.Cells chart shape size points | Aspose.Cells C# chart placement debugging
+// Title: Read and log Excel chart shape and plot area coordinates using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get chart X and Y position in worksheet | How to obtain chart shape dimensions with Aspose.Cells .NET | Retrieve plot area coordinates of an Excel chart using Aspose.Cells | Debug Excel chart placement by logging chart object size in C# | C# code to read chart object location from an .xlsx file with Aspose.Cells
+// Tags: Aspose.Cells chart shape position | Aspose.Cells plot area coordinates | C# retrieve chart dimensions | Excel chart placement debugging | Aspose.Cells iterate worksheet charts
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace ChartPositionLogger
+namespace ChartPositionDemo
 {
-    // The example creates a workbook, adds sample data and a column chart, then accesses the ChartObject to obtain its X, Y, width, and height values (in points). It also reads the PlotArea's X, Y, width, and height, logs all coordinates to the console for debugging, and saves the workbook.
+    // The example loads an Excel workbook, iterates through each worksheet and its charts, extracts the ChartShape X, Y, Width, and Height as well as the PlotArea X, Y, Width, and Height, and writes these coordinate values to the console for debugging purposes.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the workbook that contains charts.
+            // Adjust the file name/path as needed for your environment.
+            string inputFile = "ChartSample.xlsx";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"[Error] Input file not found: {Path.GetFullPath(inputFile)}");
+                return;
+            }
+
             try
             {
-                // Create a new workbook and add sample data
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"[Info] Loaded workbook \"{inputFile}\" successfully.");
 
-                // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
+                // Iterate through all worksheets.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // If the worksheet has no charts, skip it.
+                    if (worksheet.Charts == null || worksheet.Charts.Count == 0)
+                    {
+                        Console.WriteLine($"[Info] Worksheet \"{worksheet.Name}\" contains no charts.");
+                        continue;
+                    }
 
-                // Add a chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-                Chart chart = sheet.Charts[chartIndex];
+                    Console.WriteLine($"[Info] Processing worksheet \"{worksheet.Name}\" with {worksheet.Charts.Count} chart(s).");
 
-                // Set the data range for the chart
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                    // Iterate through each chart in the worksheet.
+                    for (int i = 0; i < worksheet.Charts.Count; i++)
+                    {
+                        Chart chart = worksheet.Charts[i];
 
-                // Retrieve chart position coordinates via ChartObject
-                ChartShape chartShape = chart.ChartObject;
+                        // The ChartShape (ChartObject) holds the position and size of the chart on the sheet.
+                        ChartShape chartShape = chart.ChartObject;
 
-                double chartX = chartShape.X;          // X position (in points)
-                double chartY = chartShape.Y;          // Y position (in points)
-                double chartWidth = chartShape.Width;  // Width (in points)
-                double chartHeight = chartShape.Height;// Height (in points)
+                        // Retrieve position and size (units are points; 1 point = 1/72 inch).
+                        double chartX = chartShape.X;
+                        double chartY = chartShape.Y;
+                        double chartWidth = chartShape.Width;
+                        double chartHeight = chartShape.Height;
 
-                // Log the coordinates for debugging
-                Console.WriteLine("Chart Position and Size (ChartObject):");
-                Console.WriteLine($"  X      = {chartX} points");
-                Console.WriteLine($"  Y      = {chartY} points");
-                Console.WriteLine($"  Width  = {chartWidth} points");
-                Console.WriteLine($"  Height = {chartHeight} points");
+                        // Retrieve PlotArea coordinates as well (optional, but often useful for debugging).
+                        PlotArea plotArea = chart.PlotArea;
+                        double plotX = plotArea.X;
+                        double plotY = plotArea.Y;
+                        double plotWidth = plotArea.Width;
+                        double plotHeight = plotArea.Height;
 
-                // Additionally, log PlotArea coordinates if needed
-                PlotArea plotArea = chart.PlotArea;
-                Console.WriteLine("\nPlotArea Position and Size:");
-                Console.WriteLine($"  X      = {plotArea.X} points");
-                Console.WriteLine($"  Y      = {plotArea.Y} points");
-                Console.WriteLine($"  Width  = {plotArea.Width} points");
-                Console.WriteLine($"  Height = {plotArea.Height} points");
-
-                // Save the workbook (optional, just to verify that everything works)
-                string outputPath = "ChartPositionDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
+                        // Log the retrieved values.
+                        Console.WriteLine($"[Debug] Worksheet: \"{worksheet.Name}\", Chart Index: {i}");
+                        Console.WriteLine($"        ChartObject Position -> X: {chartX}, Y: {chartY}, Width: {chartWidth}, Height: {chartHeight}");
+                        Console.WriteLine($"        PlotArea Position   -> X: {plotX}, Y: {plotY}, Width: {plotWidth}, Height: {plotHeight}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.Error.WriteLine("An error occurred while retrieving chart coordinates:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                // Log any unexpected errors.
+                Console.WriteLine($"[Error] An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

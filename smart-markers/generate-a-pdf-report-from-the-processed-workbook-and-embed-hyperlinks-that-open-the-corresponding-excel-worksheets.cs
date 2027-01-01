@@ -1,65 +1,99 @@
-// Title: Create a PDF report from a processed Excel workbook with internal worksheet hyperlinks using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add hyperlink to another worksheet before saving as PDF | How to embed internal worksheet links in a PDF generated from Excel with Aspose.Cells | Save Excel workbook as PDF/A-1b with navigation links using Aspose.Cells in .NET | Aspose.Cells PdfSaveOptions fit columns to page width while keeping sheet layout | Generate PDF report from a processed workbook and link to a specific cell using Aspose.Cells
-// Tags: add internal worksheet hyperlink Aspose.Cells | PdfSaveOptions column fit per sheet | save workbook as PDF/A-1b Aspose.Cells | generate PDF report from Excel Aspose.Cells | embed worksheet navigation links PDF Aspose.Cells
-
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads a processed Excel workbook, verifies it contains at least two worksheets, adds an internal hyperlink from cell A1 on the first sheet to cell B2 on the second sheet, sets the display text, configures PdfSaveOptions to keep the original sheet layout, fit all columns to the page width, and optionally enforce PDF/A-1b compliance, then saves the workbook as a PDF report with the embedded navigation hyperlink.
-class PdfReportGenerator
+namespace AsposeCellsPdfReport
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "ProcessedWorkbook.xlsx";
-            const string outputFile = "Report.pdf";
+            // Paths – adjust as needed or pass via command line arguments
+            string inputExcelPath = "input.xlsx";
+            string outputPdfPath = "report.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Validate input file existence
+            if (!File.Exists(inputExcelPath))
             {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                Console.Error.WriteLine($"Error: Input Excel file not found at '{Path.GetFullPath(inputExcelPath)}'.");
                 return;
             }
 
-            // Load the processed workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Ensure there are at least two worksheets for the example
-            if (workbook.Worksheets.Count < 2)
+            try
             {
-                Console.WriteLine("Error: The workbook must contain at least two worksheets.");
-                return;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputExcelPath);
+                // Set FileName property – required for document hyperlinks that reference the file
+                workbook.FileName = Path.GetFullPath(inputExcelPath);
+
+                // Create (or reuse) a summary worksheet that will contain hyperlinks to each sheet
+                int summaryIndex = workbook.Worksheets.Add();
+                Worksheet summarySheet = workbook.Worksheets[summaryIndex];
+                summarySheet.Name = "Summary";
+
+                // Header
+                summarySheet.Cells["A1"].PutValue("Worksheet");
+                summarySheet.Cells["B1"].PutValue("Link to Sheet");
+
+                // Apply bold style to header cells
+                var headerStyle = summarySheet.Cells["A1"].GetStyle();
+                headerStyle.Font.IsBold = true;
+                summarySheet.Cells["A1"].SetStyle(headerStyle);
+                headerStyle = summarySheet.Cells["B1"].GetStyle();
+                headerStyle.Font.IsBold = true;
+                summarySheet.Cells["B1"].SetStyle(headerStyle);
+
+                int rowIndex = 2; // start from row 2 (1‑based index)
+
+                // Iterate through all worksheets except the summary sheet itself
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    if (ws.Name.Equals(summarySheet.Name, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    // Write sheet name
+                    summarySheet.Cells[rowIndex, 0].PutValue(ws.Name);
+
+                    // Build a document hyperlink that points to cell A1 of the target sheet
+                    // Format: file://<full_path>#<SheetName>!A1
+                    string hyperlinkAddress = $"file://{workbook.FileName}#{ws.Name}!A1";
+
+                    // Add hyperlink to column B (single cell range)
+                    summarySheet.Cells[rowIndex, 1].PutValue("Open Sheet");
+                    summarySheet.Hyperlinks.Add(rowIndex, 1, rowIndex, 1, hyperlinkAddress);
+
+                    // Style the hyperlink (blue & underlined)
+                    var linkStyle = summarySheet.Cells[rowIndex, 1].GetStyle();
+                    linkStyle.Font.Color = System.Drawing.Color.Blue;
+                    linkStyle.Font.Underline = FontUnderlineType.Single;
+                    summarySheet.Cells[rowIndex, 1].SetStyle(linkStyle);
+
+                    rowIndex++;
+                }
+
+                // Adjust column widths for better appearance
+                summarySheet.AutoFitColumns();
+
+                // Prepare PDF save options – you can customize as needed
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,               // each worksheet on a separate PDF page
+                    Compliance = PdfCompliance.PdfA1b    // optional PDF/A compliance
+                };
+
+                // Save the workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF report generated successfully at '{Path.GetFullPath(outputPdfPath)}'.");
+                Console.WriteLine("Hyperlinks in the PDF will open the original Excel file and navigate to the respective worksheets.");
             }
-
-            // Reference worksheets
-            Worksheet firstSheet = workbook.Worksheets[0];
-            Worksheet targetSheet = workbook.Worksheets[1];
-
-            // Add an internal hyperlink pointing to the target sheet cell B2
-            // Use the 5‑parameter overload (row, column, rowsCount, columnsCount, address)
-            firstSheet.Hyperlinks.Add(0, 0, 1, 1, $"{targetSheet.Name}!B2");
-
-            // Set display text for the hyperlink
-            firstSheet.Cells["A1"].PutValue($"Go to {targetSheet.Name} B2");
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                OnePagePerSheet = false,               // Keep original sheet layout
-                AllColumnsInOnePagePerSheet = true,    // Fit columns to page width
-                Compliance = PdfCompliance.PdfA1b      // PDF/A-1b compliance (optional)
-            };
-
-            // Save the workbook as a PDF report with embedded hyperlinks
-            workbook.Save(outputFile, pdfOptions);
-            Console.WriteLine($"PDF report generated successfully: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while generating the PDF report:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,49 +1,48 @@
-// Title: Verify that Aspose.Cells throws a CellsException when exporting a chart without a data source in C#
-// Common Searches: C# Aspose.Cells test exporting a chart with no data source throws exception | How to catch CellsException from chart.ToImage when chart has no data source | Aspose.Cells chart export error handling without setting data source in .NET | Unit testing chart export failure in Aspose.Cells C# example | What exception is raised by Aspose.Cells when exporting an empty chart
-// Tags: chart export exception Aspose.Cells | Aspose.Cells chart without data source | CellsException handling chart export | C# Aspose.Cells ToImage error | validate chart data source requirement
+// Title: How to verify that Chart.ToImage throws an exception when exporting a chart without a data source using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells Chart.ToImage throws exception when no data source is set in C# | how to catch missing data source error while exporting chart to PNG using Aspose.Cells | verify that chart export fails if data source is not defined in .NET workbook | example of handling Aspose.Cells chart export exception for empty data source | what exception does Aspose.Cells raise when exporting a chart without data source
+// Tags: Chart.ToImage error handling Aspose.Cells | export chart to PNG without data source C# | Aspose.Cells missing chart data source exception | validate chart data source before export .NET | catch Aspose.Cells chart export exception
 
-// Verify that exporting a chart without setting a data source throws an exception
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing; // For ImageType enum
 
-// The sample creates a workbook, adds a column chart without assigning a data source, and attempts to export it with chart.ToImage. It demonstrates that Aspose.Cells raises a CellsException (or another exception) in this scenario, and shows how to catch and verify the error.
-class ChartExportTest
+namespace ExportChartWithoutDataSource
 {
-    static void Main()
+    // The sample creates a workbook, adds a column chart without assigning any data source, and attempts to export the chart to a PNG file using Chart.ToImage. It demonstrates catching the expected exception that indicates the chart lacks a data source.
+    class Program
     {
-        // Create a new workbook (create rule)
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet (create rule)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Add a chart to the worksheet (create rule)
-        // Chart type can be any; using Column as an example
-        int chartIndex = sheet.Charts.Add(ChartType.Column, 0, 0, 15, 10);
-        Chart chart = sheet.Charts[chartIndex];
-
-        // Do NOT set any data source for the chart
-
-        try
+        static void Main(string[] args)
         {
-            // Attempt to export the chart to an image (export operation)
-            // This should fail because the chart has no data source
-            chart.ToImage("ChartWithoutData.png");
-            // If no exception is thrown, the test has failed
-            Console.WriteLine("Test Failed: No exception was thrown when exporting a chart without data source.");
-        }
-        catch (CellsException ex)
-        {
-            // Expected path: an exception is thrown
-            Console.WriteLine("Test Passed: Caught expected CellsException.");
-            Console.WriteLine("Exception Message: " + ex.Message);
-        }
-        catch (Exception ex)
-        {
-            // Any other exception type is also acceptable for verification
-            Console.WriteLine("Test Passed: Caught exception of type " + ex.GetType().Name);
-            Console.WriteLine("Exception Message: " + ex.Message);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add a chart to the worksheet but do NOT set any data source for it
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Attempt to export the chart to an image file.
+            // Since no data source has been defined, Aspose.Cells should throw an exception.
+            try
+            {
+                // Export the chart to a PNG image file
+                chart.ToImage("ExportedChart.png", ImageType.Png);
+
+                // If we reach this line, the export succeeded unexpectedly.
+                Console.WriteLine("Chart exported successfully (unexpected).");
+            }
+            catch (Exception ex)
+            {
+                // Expected path: an exception indicating that the chart has no data source.
+                Console.WriteLine("Expected exception caught while exporting chart without data source:");
+                Console.WriteLine($"Exception Type: {ex.GetType().FullName}");
+                Console.WriteLine($"Message: {ex.Message}");
+            }
+
+            // Keep console window open when running from an IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

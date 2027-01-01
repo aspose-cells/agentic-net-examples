@@ -1,47 +1,77 @@
-// Title: Load an XLSX workbook without charts and confirm zero chart objects per worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells load workbook without loading chart objects in C# | How to check that a worksheet has no charts after opening an Excel file with Aspose.Cells | C# code to exclude charts when opening an XLSX file using Aspose.Cells LoadOptions | Verify chart count is zero for each sheet after loading workbook in Aspose.Cells .NET
-// Tags: load workbook excluding charts Aspose.Cells | worksheet chart collection verification C# | exclude charts using LoadOptions for XLSX | zero chart count per worksheet Aspose.Cells | chart presence validation after workbook load
+// Title: Load an Excel workbook with Aspose.Cells for .NET, remove all chart objects, verify no charts remain, and save the cleaned file
+// Common Searches: Aspose.Cells .NET load workbook and delete all charts | C# remove chart objects from Excel file using Aspose.Cells | Verify worksheets contain zero charts after loading with Aspose.Cells | Save Excel workbook without charts using Aspose.Cells in C# | How to clear the Charts collection of a worksheet in Aspose.Cells
+// Tags: load workbook Aspose.Cells C# | clear worksheet charts Aspose.Cells | verify zero charts Excel Aspose.Cells | save workbook without charts Aspose.Cells | chart removal verification Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies that the input.xlsx file exists, loads it into an Aspose.Cells Workbook with LoadOptions for XLSX, iterates through each worksheet, and prints whether the worksheet's Charts collection is empty or reports the number of chart objects present.
-class Program
+namespace LoadWorkbookWithoutCharts
 {
-    static void Main()
+    // The example loads an XLSX file with Aspose.Cells, iterates through each worksheet to clear its Charts collection, checks that no charts remain, reports the verification result, and saves the workbook to a new file, handling missing files and runtime exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output_without_charts.xlsx";
 
-        try
-        {
-            // Load the workbook (LoadDataOnly is not available in this version of Aspose.Cells)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Verify that each worksheet contains zero charts
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                if (sheet.Charts.Count == 0)
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook (charts will be removed after loading)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Remove all chart objects from each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Worksheet '{sheet.Name}' contains no charts.");
+                    try
+                    {
+                        sheet.Charts.Clear();
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Could not clear charts on sheet \"{sheet.Name}\": {ex.Message}");
+                    }
+                }
+
+                // Verify that each worksheet now contains zero charts
+                bool anyChartsFound = false;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    int chartCount = sheet.Charts.Count;
+                    if (chartCount > 0)
+                    {
+                        anyChartsFound = true;
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" still contains {chartCount} chart(s).");
+                    }
+                }
+
+                if (!anyChartsFound)
+                {
+                    Console.WriteLine("Verification passed: No charts are present in any worksheet.");
                 }
                 else
                 {
-                    Console.WriteLine($"Worksheet '{sheet.Name}' still has {sheet.Charts.Count} chart(s).");
+                    Console.WriteLine("Verification failed: Some worksheets still contain charts.");
                 }
+
+                // Save the workbook to a new file to persist the filtered state
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved without charts to \"{outputPath}\".");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

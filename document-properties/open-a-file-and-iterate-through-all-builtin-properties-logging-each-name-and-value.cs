@@ -1,43 +1,45 @@
-// Title: Read and log all built‑in document properties from an Excel workbook using Aspose.Cells for .NET
-// Common Searches: c# read built-in document properties from Excel using Aspose.Cells | list all workbook built-in properties Aspose.Cells example | iterate over BuiltInDocumentProperties collection in Aspose.Cells | log Excel file metadata with Aspose.Cells C# console app | handle missing Excel file when reading properties Aspose.Cells
-// Tags: Aspose.Cells BuiltInDocumentProperties enumeration | C# iterate Excel workbook metadata collection | validate input.xlsx existence before Aspose.Cells load | console logging of Excel document properties in .NET | Aspose.Cells workbook loading error handling
+// Title: Enumerate all built‑in document properties of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enumerate built‑in document properties of an .xlsx file | How to get Excel workbook metadata such as author and created date with Aspose.Cells .NET | Iterate through BuiltInDocumentPropertyCollection in Aspose.Cells example | Retrieve and print all built‑in properties of a spreadsheet using Aspose.Cells API | Aspose.Cells .NET code sample for listing workbook document properties
+// Tags: Aspose.Cells built-in property extraction | C# workbook metadata retrieval Aspose.Cells | Aspose.Cells document property enumeration | Excel .xlsx property listing with Aspose.Cells | Aspose.Cells document property access pattern
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The program verifies that input.xlsx exists, loads it with Aspose.Cells, accesses the BuiltInDocumentProperties collection, iterates through each property, and writes the property name and value to the console while handling any runtime exceptions.
+// The example loads an Excel workbook, accesses its BuiltInDocumentPropertyCollection, and iterates through each DocumentProperty, outputting the property name and value (or "null" if missing). It includes file‑existence validation and exception handling, demonstrating how to programmatically list all built‑in document properties of a spreadsheet using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
+        // Determine the input file path (first argument or default)
+        string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        if (!System.IO.File.Exists(filePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Error: File not found -> {filePath}");
             return;
         }
 
         try
         {
-            // Load the Excel workbook
-            var workbook = new Workbook(inputPath);
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(filePath);
 
-            // Get the collection of built‑in document properties
-            var builtInProps = workbook.BuiltInDocumentProperties;
+            // Access the collection of built‑in document properties
+            BuiltInDocumentPropertyCollection builtInProps = workbook.BuiltInDocumentProperties;
 
-            // Iterate through each property and display its name and value
-            foreach (var prop in builtInProps)
+            Console.WriteLine($"Built‑in document properties for \"{filePath}\":");
+
+            // Iterate through each property and log its name and value
+            foreach (DocumentProperty prop in builtInProps)
             {
-                Console.WriteLine($"{prop.Name}: {prop.Value}");
+                string valueText = prop.Value != null ? prop.Value.ToString() : "null";
+                Console.WriteLine($"{prop.Name}: {valueText}");
             }
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Exception occurred while processing the workbook: {ex.Message}");
         }
     }
 }

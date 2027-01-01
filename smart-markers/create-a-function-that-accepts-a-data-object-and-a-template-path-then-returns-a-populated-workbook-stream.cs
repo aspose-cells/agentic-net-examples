@@ -1,124 +1,161 @@
-// Title: Populate an Excel template from a C# object and obtain a MemoryStream using Aspose.Cells
-// Common Searches: C# Aspose.Cells populate Excel template with POCO and retrieve as MemoryStream | How to map C# object fields to named cells in an Excel workbook using Aspose.Cells | Saving an Aspose.Cells workbook to a MemoryStream instead of a file | Loading an Excel template and filling it with data from a C# object using Aspose.Cells | Best way to handle missing template file when using Aspose.Cells in .NET
-// Tags: populate workbook using object data Aspose.Cells | load Excel template file C# Aspose.Cells | map object properties to named cells Aspose.Cells | export workbook to MemoryStream Aspose.Cells | template file not found handling Aspose.Cells
+// Title: C# function to populate an Excel template with smart markers from various data sources and return a XLSX MemoryStream using Aspose.Cells
+// Common Searches: how to use WorkbookDesigner to fill an Excel smart‑marker template from a DataSet in C# | populate an Aspose.Cells template with a List<T> and retrieve the result as a MemoryStream | binding a dictionary to smart markers in an Excel file using Aspose.Cells C# | validate template file path before processing smart markers with Aspose.Cells | convert a populated Excel workbook to a stream without writing to disk using Aspose.Cells
+// Tags: WorkbookDesigner data source binding Aspose.Cells | populate Excel smart markers from IList C# | return populated workbook as MemoryStream Aspose | template path validation Aspose.Cells | process smart markers with DataView C#
 
 using System;
+using System.Data;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-namespace MyApp
+namespace AsposeCellsTemplateProcessor
 {
-    // The PopulateWorkbook method checks the input object and template path, loads the specified Excel template with Aspose.Cells, iterates over the object's public properties, writes each value into a cell whose name matches the property name, saves the modified workbook to a MemoryStream in XLSX format, resets the stream position, and returns the stream, while handling missing files and load errors.
-    public class WorkbookHelper
+    // The PopulateWorkbook method checks the template path, loads the Excel file into a WorkbookDesigner, automatically binds the supplied data source (DataSet, DataTable, DataView, IList, IDictionary, or any object) to smart markers, processes the markers, saves the populated workbook to a MemoryStream in XLSX format, resets the stream position, and returns it while handling errors with clear exceptions.
+    class Program
     {
-        /// <param name="data">An object whose public properties will be written to the workbook.</param>
-        /// <param name="templatePath">Full path to the Excel template file.</param>
-        /// <returns>A MemoryStream containing the populated workbook.</returns>
-        public MemoryStream PopulateWorkbook(object data, string templatePath)
+        /// <param name="dataSource">An object that can be used as a data source (DataSet, DataTable, DataView, IList, etc.).</param>
+        /// <param name="templatePath">Full path to the Excel template file that contains smart markers.</param>
+        /// <returns>A MemoryStream containing the populated workbook in XLSX format.</returns>
+        public static MemoryStream PopulateWorkbook(object dataSource, string templatePath)
         {
-            if (data == null) throw new ArgumentNullException(nameof(data));
-            if (string.IsNullOrWhiteSpace(templatePath)) throw new ArgumentException("Template path is required.", nameof(templatePath));
+            if (string.IsNullOrWhiteSpace(templatePath))
+                throw new ArgumentException("Template path must be a non‑empty string.", nameof(templatePath));
 
-            // Ensure the template file exists before attempting to load it.
             if (!File.Exists(templatePath))
                 throw new FileNotFoundException("Template file not found.", templatePath);
 
-            Workbook workbook;
             try
             {
-                // Load the template workbook.
-                workbook = new Workbook(templatePath);
+                // Load the template workbook into a designer
+                WorkbookDesigner designer = new WorkbookDesigner
+                {
+                    Workbook = new Workbook(templatePath)
+                };
+
+                // Bind the data source based on its runtime type
+                switch (dataSource)
+                {
+                    case DataSet ds:
+                        designer.SetDataSource(ds);
+                        break;
+
+                    case DataTable dt:
+                        designer.SetDataSource(dt);
+                        break;
+
+                    case DataView dv:
+                        designer.SetDataSource(dv);
+                        break;
+
+                    case IList list when list.Count > 0:
+                        // Use the type name of the first element as the binding name
+                        string name = list[0].GetType().Name;
+                        designer.SetDataSource(name, list);
+                        break;
+
+                    case IDictionary dict:
+                        // Bind each dictionary entry as a separate variable
+                        foreach (DictionaryEntry entry in dict)
+                        {
+                            designer.SetDataSource(entry.Key.ToString(), entry.Value);
+                        }
+                        break;
+
+                    default:
+                        // Bind as a single variable with a generic name
+                        designer.SetDataSource("DataObject", dataSource);
+                        break;
+                }
+
+                // Process smart markers
+                designer.Process();
+
+                // Save the populated workbook into a memory stream
+                MemoryStream resultStream = new MemoryStream();
+                designer.Workbook.Save(resultStream, SaveFormat.Xlsx);
+                resultStream.Position = 0; // Reset for reading by the caller
+                return resultStream;
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("Failed to load workbook template.", ex);
+                // Wrap and rethrow to preserve stack trace while providing context
+                throw new InvalidOperationException("Failed to populate workbook.", ex);
             }
-
-            // Use the first worksheet (adjust if needed).
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Iterate over all public instance properties of the data object.
-            PropertyInfo[] properties = data.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-            foreach (PropertyInfo prop in properties)
-            {
-                try
-                {
-                    // Attempt to retrieve a cell with the same name as the property.
-                    Cell cell = cells[prop.Name];
-                    if (cell != null)
-                    {
-                        // Write the property value into the cell.
-                        cell.PutValue(prop.GetValue(data, null));
-                    }
-                }
-                catch
-                {
-                    // If the cell name does not exist, skip this property.
-                }
-            }
-
-            // Save the populated workbook into a memory stream.
-            MemoryStream stream = new MemoryStream();
-            workbook.Save(stream, SaveFormat.Xlsx);
-            stream.Position = 0; // Reset stream position for reading.
-
-            return stream;
         }
-    }
 
-    // Sample data class used in the demo.
-    public class SampleData
-    {
-        public string Name { get; set; }
-        public int Age { get; set; }
-        public double Salary { get; set; }
-    }
-
-    public class Program
-    {
-        public static void Main(string[] args)
+        static void Main(string[] args)
         {
             try
             {
-                string templatePath = "template.xlsx";
+                // -----------------------------------------------------------------
+                // Step 1: Create a simple template workbook with smart markers.
+                // -----------------------------------------------------------------
+                string templatePath = Path.Combine(Path.GetTempPath(), "TemplateWithSmartMarkers.xlsx");
+                CreateSampleTemplate(templatePath);
 
-                // Verify that the template file exists.
-                if (!File.Exists(templatePath))
+                // -----------------------------------------------------------------
+                // Step 2: Prepare a data source (DataSet with one DataTable).
+                // -----------------------------------------------------------------
+                DataSet ds = new DataSet();
+                DataTable dt = new DataTable("Employees");
+                dt.Columns.Add("Name", typeof(string));
+                dt.Columns.Add("Age", typeof(int));
+                dt.Columns.Add("Department", typeof(string));
+
+                dt.Rows.Add("Alice", 30, "HR");
+                dt.Rows.Add("Bob", 45, "Finance");
+                dt.Rows.Add("Charlie", 28, "IT");
+
+                ds.Tables.Add(dt);
+
+                // -----------------------------------------------------------------
+                // Step 3: Populate the template using the function.
+                // -----------------------------------------------------------------
+                using (MemoryStream populatedStream = PopulateWorkbook(ds, templatePath))
                 {
-                    Console.WriteLine($"Template file '{templatePath}' not found.");
-                    return;
-                }
-
-                // Create sample data to populate the workbook.
-                var data = new SampleData
-                {
-                    Name = "John Doe",
-                    Age = 30,
-                    Salary = 12345.67
-                };
-
-                var helper = new WorkbookHelper();
-
-                // Populate the workbook and obtain the result as a MemoryStream.
-                using (MemoryStream ms = helper.PopulateWorkbook(data, templatePath))
-                {
-                    string outputPath = "output.xlsx";
-
-                    // Write the stream to a physical file.
+                    // Save the result to a file for verification
+                    string outputPath = Path.Combine(Environment.CurrentDirectory, "PopulatedResult.xlsx");
                     using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
                     {
-                        ms.CopyTo(file);
+                        populatedStream.CopyTo(file);
                     }
 
-                    Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                    Console.WriteLine($"Populated workbook saved to: {outputPath}");
                 }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message.
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="filePath">Full path where the template will be saved.</param>
+        private static void CreateSampleTemplate(string filePath)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Header row
+                cells["A1"].PutValue("Name");
+                cells["B1"].PutValue("Age");
+                cells["C1"].PutValue("Department");
+
+                // Data row with smart markers (using the table name "Employees")
+                cells["A2"].PutValue("&Employees.Name");
+                cells["B2"].PutValue("&Employees.Age");
+                cells["C2"].PutValue("&Employees.Department");
+
+                // Save the template
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("Failed to create sample template.", ex);
             }
         }
     }

@@ -1,64 +1,111 @@
-// Title: How to verify that embedded images are preserved when merging Excel workbooks using Workbook.Combine in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# combine two workbooks and keep pictures | check if pictures are retained after Workbook.Combine in .NET | merge Excel files with embedded images using Aspose.Cells | count pictures in combined workbook Aspose.Cells C# | preserve embedded PNGs when merging workbooks with Workbook.Combine
-// Tags: Workbook.Combine image retention | Aspose.Cells merge workbooks with embedded pictures | C# verify picture count after combine | Excel workbook combine preserving graphics | temporary workbook picture verification Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates two temporary workbooks, adds a PNG picture to each worksheet, saves and reloads them, then merges the workbooks with Workbook.Combine. It iterates through all worksheets in the combined workbook, sums the Pictures.Count, and prints the total to confirm that both embedded images are retained before cleaning up the temporary files.
-class Program
+namespace EmbeddedImagesCombineCheck
 {
-    static void Main()
+    class Program
     {
-        // Create first workbook and embed an image
-        Workbook wb1 = new Workbook();
-        Worksheet ws1 = wb1.Worksheets[0];
-        // Add a picture from a sample image file (ensure the file exists)
-        string imagePath = "sample1.png"; // replace with actual image path
-        if (File.Exists(imagePath))
+        static void Main(string[] args)
         {
-            ws1.Pictures.Add(1, 1, imagePath);
+            try
+            {
+                // Paths for temporary workbooks
+                string wb1Path = "Workbook1.xlsx";
+                string wb2Path = "Workbook2.xlsx";
+                string combinedPath = "CombinedWorkbook.xlsx";
+
+                // Create first workbook with an embedded image
+                Workbook wb1 = new Workbook();
+                Worksheet ws1 = wb1.Worksheets[0];
+                ws1.Name = "Sheet1";
+                AddSamplePicture(ws1, "Image1.png", 0, 0); // top‑left cell A1
+                wb1.Save(wb1Path, SaveFormat.Xlsx);
+                Console.WriteLine($"Created {wb1Path} with {ws1.Pictures.Count} picture(s).");
+
+                // Create second workbook with an embedded image
+                Workbook wb2 = new Workbook();
+                Worksheet ws2 = wb2.Worksheets[0];
+                ws2.Name = "Sheet2";
+                AddSamplePicture(ws2, "Image2.png", 2, 2); // cell C3
+                wb2.Save(wb2Path, SaveFormat.Xlsx);
+                Console.WriteLine($"Created {wb2Path} with {ws2.Pictures.Count} picture(s).");
+
+                // Verify that the source files exist before loading
+                if (!File.Exists(wb1Path) || !File.Exists(wb2Path))
+                {
+                    Console.WriteLine("One or both source workbook files are missing.");
+                    return;
+                }
+
+                // Load the workbooks (could also reuse wb1 and wb2 objects)
+                Workbook source1 = new Workbook(wb1Path);
+                Workbook source2 = new Workbook(wb2Path);
+
+                // Combine the second workbook into the first
+                source1.Combine(source2);
+                source1.Save(combinedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Combined workbook saved as {combinedPath}.");
+
+                // Verify that embedded images are retained
+                int totalPictures = 0;
+                foreach (Worksheet ws in source1.Worksheets)
+                {
+                    totalPictures += ws.Pictures.Count;
+                }
+
+                // Expected picture count is sum of original pictures (2)
+                int expectedPictures = 2;
+
+                Console.WriteLine($"Total pictures after combine: {totalPictures}");
+                if (totalPictures == expectedPictures)
+                {
+                    Console.WriteLine("SUCCESS: All embedded images are retained in the merged workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"FAILURE: Expected {expectedPictures} pictures, but found {totalPictures}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
 
-        // Save first workbook to a temporary file
-        string tempFile1 = Path.GetTempFileName();
-        wb1.Save(tempFile1);
-
-        // Create second workbook and embed another image
-        Workbook wb2 = new Workbook();
-        Worksheet ws2 = wb2.Worksheets[0];
-        string imagePath2 = "sample2.png"; // replace with actual image path
-        if (File.Exists(imagePath2))
+        /// <summary>
+        /// Adds a sample PNG picture to the specified worksheet.
+        /// If the image file does not exist, a 1x1 pixel PNG is generated and saved.
+        /// </summary>
+        /// <param name="worksheet">Target worksheet.</param>
+        /// <param name="imageFileName">File name for the image (saved alongside the executable).</param>
+        /// <param name="row">Zero‑based row index where the picture will be placed.</param>
+        /// <param name="column">Zero‑based column index where the picture will be placed.</param>
+        private static void AddSamplePicture(Worksheet worksheet, string imageFileName, int row, int column)
         {
-            ws2.Pictures.Add(2, 2, imagePath2);
+            EnsureDummyImage(imageFileName);
+
+            // Load image into a memory stream and add to the worksheet
+            using (FileStream imgStream = new FileStream(imageFileName, FileMode.Open, FileAccess.Read))
+            {
+                // The Add method places the picture with its top‑left corner at the specified cell
+                worksheet.Pictures.Add(row, column, imgStream);
+            }
         }
 
-        // Save second workbook to a temporary file
-        string tempFile2 = Path.GetTempFileName();
-        wb2.Save(tempFile2);
-
-        // Load the workbooks (using the provided load mechanism)
-        Workbook loadWb1 = new Workbook(tempFile1);
-        Workbook loadWb2 = new Workbook(tempFile2);
-
-        // Combine the two workbooks into a new workbook
-        Workbook combined = new Workbook();
-        combined.Combine(loadWb1);
-        combined.Combine(loadWb2);
-
-        // Verify that embedded images are retained after combine
-        int totalPictures = 0;
-        foreach (Worksheet sheet in combined.Worksheets)
+        /// <summary>
+        /// Creates a minimal PNG file (1x1 pixel) if the specified file does not exist.
+        /// </summary>
+        /// <param name="path">File path to create.</param>
+        private static void EnsureDummyImage(string path)
         {
-            totalPictures += sheet.Pictures.Count;
+            if (File.Exists(path))
+                return;
+
+            // Base64‑encoded 1x1 transparent PNG
+            const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK9cAAAAASUVORK5CYII=";
+            byte[] pngBytes = Convert.FromBase64String(base64Png);
+            File.WriteAllBytes(path, pngBytes);
         }
-
-        Console.WriteLine($"Total pictures in combined workbook: {totalPictures}");
-        // Expect totalPictures to be at least 2 if both images were retained
-
-        // Clean up temporary files
-        File.Delete(tempFile1);
-        File.Delete(tempFile2);
     }
 }

@@ -1,61 +1,97 @@
-// Title: Programmatically unlock a locked WordArt watermark shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells code to unlock a locked WordArt watermark in an existing Excel file | how to remove shape lock from WordArt watermark with Aspose.Cells .NET | unlocking protected shapes in Excel workbook using Aspose.Cells API | set IsLocked false for WordArt shapes in Aspose.Cells C# example | modify Excel watermark shape after loading workbook with Aspose.Cells
-// Tags: unlock WordArt shape Aspose.Cells | remove shape lock Excel .NET | modify workbook watermark programmatically | iterate worksheet shapes C# Aspose.Cells | set shape IsLocked false Aspose.Cells
-
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, iterates through each worksheet and its shapes, checks the IsLocked property of every shape (including WordArt watermarks), sets it to false to unlock the shape, and saves the workbook to a new file while handling file‑not‑found and shape‑processing errors.
-class UnlockWatermark
+namespace UnlockWordArtWatermark
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output_unlocked.xlsx";
-
-        try
+        /// <summary>
+        /// Unlocks a locked WordArt watermark in an existing workbook so that users can edit it.
+        /// The program:
+        ///   1. Loads a workbook from a file (if it exists).
+        ///   2. Scans all worksheets and their shape collections.
+        ///   3. Identifies WordArt shapes (Shape.IsWordArt == true).
+        ///   4. Clears the locked properties that prevent selection, adjustment and movement.
+        ///   5. Saves the modified workbook to a new file.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source workbook (required).
+        /// args[1] - Path to the destination workbook (optional, defaults to "UnlockedWatermark.xlsx").
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: UnlockWordArtWatermark <sourceWorkbookPath> [destinationWorkbookPath]");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string sourcePath = args[0];
+            string destPath = args.Length > 1 ? args[1] : "UnlockedWatermark.xlsx";
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Ensure the source file exists before attempting to load it
+            if (!File.Exists(sourcePath))
             {
-                // Iterate through all shapes in the worksheet
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    try
-                    {
-                        // Unlock any locked shape (including WordArt) to allow modifications
-                        if (shape.IsLocked)
-                        {
-                            shape.IsLocked = false;
-                        }
-                    }
-                    catch (Exception exShape)
-                    {
-                        Console.WriteLine($"Failed to process a shape on sheet \"{sheet.Name}\": {exShape.Message}");
-                    }
-                }
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook with the unlocked watermark
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
+                Console.WriteLine($"Workbook loaded from \"{sourcePath}\".");
+
+                bool anyUnlocked = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Iterate through each shape in the worksheet
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+
+                        // Process only WordArt shapes
+                        if (shape.IsWordArt)
+                        {
+                            Console.WriteLine($"Found WordArt shape \"{shape.Name}\" on sheet \"{sheet.Name}\".");
+
+                            // Unlock the properties that are commonly available across Aspose.Cells versions
+                            shape.SetLockedProperty(ShapeLockType.Selection, false);
+                            shape.SetLockedProperty(ShapeLockType.AdjustHandles, false);
+                            shape.SetLockedProperty(ShapeLockType.Move, false);
+
+                            // Ensure the shape itself is not locked
+                            shape.IsLocked = false;
+
+                            anyUnlocked = true;
+                            Console.WriteLine($"Unlocked shape \"{shape.Name}\".");
+                        }
+                    }
+                }
+
+                if (!anyUnlocked)
+                {
+                    Console.WriteLine("No WordArt shapes were found in the workbook.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(destPath);
+                Console.WriteLine($"Workbook saved with unlocked watermark to \"{destPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors without swallowing them
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

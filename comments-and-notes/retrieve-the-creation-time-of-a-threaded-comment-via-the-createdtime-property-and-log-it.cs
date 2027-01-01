@@ -1,47 +1,57 @@
-// Title: How to access and log the CreatedTime of a threaded comment in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get CreatedTime of a threaded comment in Excel | log creation timestamp of Excel comment thread using Aspose.Cells .NET | retrieve threaded comment metadata CreatedTime property Aspose.Cells C# example | how to read comment thread creation date with Aspose.Cells for .NET
-// Tags: Aspose.Cells retrieve threaded comment CreatedTime | log Excel comment thread timestamp .NET | access comment thread metadata Aspose.Cells | C# read Excel threaded comment creation time | Aspose.Cells comment thread properties logging
+// Title: How to retrieve and log the creation time of a threaded comment with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get created time of a threaded comment | retrieve timestamp of a threaded comment in a worksheet using Aspose.Cells | log threaded comment creation date with Aspose.Cells .NET API | access ThreadedComment.CreatedTime property in C# code | save workbook after reading threaded comment creation time Aspose.Cells
+// Tags: Aspose.Cells ThreadedComment.CreatedTime | C# retrieve threaded comment timestamp | log threaded comment creation time Aspose.Cells | add threaded comment author Aspose.Cells | save workbook with threaded comments .NET
 
 using System;
-using System.IO;
-using Aspose.Cells; // Aspose.Cells namespace
+using Aspose.Cells;
 
-// The sample loads an existing workbook, accesses the first worksheet, and iterates through its regular CommentCollection, outputting each comment's Author and Note. It highlights that the CreatedTime and Id properties are not available for regular comments, indicating that these properties are only supported for threaded comments, which would require using the ThreadedComments collection to retrieve and log the creation time.
-class Program
+namespace ThreadedCommentCreatedTimeDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a threaded comment author and a regular comment, attaches a threaded comment, reads its CreatedTime property, writes the timestamp to the console, and saves the workbook as an .xlsx file.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the collection of regular comments on the worksheet
-            CommentCollection comments = sheet.Comments;
-
-            // Iterate through each comment and display its details
-            foreach (Comment comment in comments)
+            try
             {
-                // Display author and note text; CreatedTime and Id are not available for regular comments
-                Console.WriteLine($"Author: {comment.Author}, Note: {comment.Note}");
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a threaded comment author (if none exists, this creates one)
+                int authorIndex = workbook.Worksheets.ThreadedCommentAuthors.Add(
+                    "Demo Author",          // Name
+                    "demo.author@example.com", // UserId (email)
+                    "DemoProvider");        // ProviderId
+                ThreadedCommentAuthor author = workbook.Worksheets.ThreadedCommentAuthors[authorIndex];
+
+                // Add a regular comment to cell A1 (required to host threaded comments)
+                int commentIndex = worksheet.Comments.Add("A1");
+                Comment comment = worksheet.Comments[commentIndex];
+
+                // Add a threaded comment to the comment
+                int threadedCommentIndex = comment.ThreadedComments.Add("This is a threaded comment.", author);
+                ThreadedComment threadedComment = comment.ThreadedComments[threadedCommentIndex];
+
+                // Retrieve the creation time of the threaded comment
+                DateTime createdTime = threadedComment.CreatedTime;
+
+                // Log the creation time
+                Console.WriteLine($"Threaded comment created at: {createdTime:O}");
+
+                // Optionally, save the workbook to verify the comment persists
+                string outputPath = "ThreadedCommentCreatedTimeDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an informative message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Log any unexpected errors
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

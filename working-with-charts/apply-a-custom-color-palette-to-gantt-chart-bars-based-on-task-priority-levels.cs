@@ -1,125 +1,139 @@
-// Title: Apply a priority‑based custom color palette to Gantt chart bars using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set bar color in stacked chart based on cell value | Create Gantt chart with custom priority colors using Aspose.Cells .NET | Change workbook palette and assign point colors in Aspose.Cells C# example | Conditional formatting of Gantt chart bars by priority in Aspose.Cells | How to color code Gantt chart tasks in Excel with Aspose.Cells API
-// Tags: priority based bar coloring Aspose.Cells | custom palette stacked bar chart .NET | set chart point foreground color C# | Gantt chart color coding Aspose.Cells | change workbook palette Aspose.Cells
+// Title: Color Gantt chart bars by task priority using a custom palette in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set Gantt bar color based on priority column | apply custom workbook palette to stacked bar chart points in Aspose.Cells .NET | change Gantt task bar colors dynamically using priority values with Aspose.Cells | C# example mapping priority levels to chart point colors in Excel file | use ChangePalette method to color Gantt chart series via Aspose.Cells
+// Tags: priority color mapping using ChangePalette Aspose.Cells | Gantt chart bar color customization .NET | programmatic chart point color setting C# | Excel workbook palette modification Aspose.Cells | dynamic bar coloring based on data values
 
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace GanttChartCustomPalette
+namespace GanttChartWithCustomPalette
 {
-    // The example creates a workbook, defines red, orange, and green colors for high, medium, and low priorities, updates the workbook palette, builds a stacked bar chart that mimics a Gantt schedule, and programmatically assigns each task bar a color according to its priority before saving the file as GanttChartWithCustomPalette.xlsx.
+    // The sample creates a workbook, fills it with tasks that include a priority field, inserts a stacked bar chart to represent a Gantt schedule, defines custom palette entries for High, Medium, and Low priorities, and then assigns each task bar the corresponding palette color by setting the chart point's ForegroundColor. It adjusts chart axes, calculates formulas, and saves the result as an XLSX file.
     class Program
     {
+        // Mapping of priority levels to custom palette indices
+        private static readonly Dictionary<string, int> PriorityPaletteIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "High",   0 },   // Red
+            { "Medium", 1 },   // Orange
+            { "Low",    2 }    // Green
+        };
+
+        // Mapping of priority levels to actual colors (will be stored in the palette)
+        private static readonly Dictionary<string, Color> PriorityColors = new Dictionary<string, Color>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "High",   Color.FromArgb(255, 200, 0, 0) },   // Dark Red
+            { "Medium", Color.FromArgb(255, 255, 165, 0) }, // Orange
+            { "Low",    Color.FromArgb(255, 34, 139, 34) }  // Forest Green
+        };
+
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
                 sheet.Name = "Tasks";
 
-                // -------------------------------------------------
-                // 1. Prepare sample data for a Gantt chart
-                // -------------------------------------------------
-                // Header row
-                sheet.Cells["A1"].PutValue("Task");
-                sheet.Cells["B1"].PutValue("Start Date");
-                sheet.Cells["C1"].PutValue("Duration (days)");
-                sheet.Cells["D1"].PutValue("Priority"); // High, Medium, Low
-
-                // Sample tasks
-                sheet.Cells["A2"].PutValue("Design");
-                sheet.Cells["B2"].PutValue(new DateTime(2024, 1, 2));
-                sheet.Cells["C2"].PutValue(5);
-                sheet.Cells["D2"].PutValue("High");
-
-                sheet.Cells["A3"].PutValue("Development");
-                sheet.Cells["B3"].PutValue(new DateTime(2024, 1, 8));
-                sheet.Cells["C3"].PutValue(10);
-                sheet.Cells["D3"].PutValue("Medium");
-
-                sheet.Cells["A4"].PutValue("Testing");
-                sheet.Cells["B4"].PutValue(new DateTime(2024, 1, 20));
-                sheet.Cells["C4"].PutValue(4);
-                sheet.Cells["D4"].PutValue("Low");
-
-                sheet.Cells["A5"].PutValue("Deployment");
-                sheet.Cells["B5"].PutValue(new DateTime(2024, 1, 25));
-                sheet.Cells["C5"].PutValue(2);
-                sheet.Cells["D5"].PutValue("High");
-
-                // -------------------------------------------------
-                // 2. Define custom colors for priorities
-                // -------------------------------------------------
-                Color highPriorityColor   = Color.FromArgb(255, 0, 0);      // Red
-                Color mediumPriorityColor = Color.FromArgb(255, 165, 0);    // Orange
-                Color lowPriorityColor    = Color.FromArgb(0, 128, 0);      // Green
-
-                // Change the workbook palette (indices 0‑2 are arbitrary but must be within 0‑55)
-                workbook.ChangePalette(highPriorityColor,   0);
-                workbook.ChangePalette(mediumPriorityColor, 1);
-                workbook.ChangePalette(lowPriorityColor,    2);
-
-                // -------------------------------------------------
-                // 3. Create a Gantt‑like chart using a stacked bar chart
-                // -------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 7, 0, 25, 8);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Series 0 – Start dates (will be made invisible)
-                chart.NSeries.Add("B2:B5", true);
-                // Series 1 – Durations (visible)
-                chart.NSeries.Add("C2:C5", true);
-
-                // Set categories (task names)
-                chart.NSeries.CategoryData = "A2:A5";
-
-                // Chart title
-                chart.Title.Text = "Project Schedule";
-
-                // Make the start‑date series invisible by setting its color to transparent
-                var startSeries = chart.NSeries[0];
-                startSeries.Area.ForegroundColor = Color.Transparent;
-
-                // -------------------------------------------------
-                // 4. Apply custom colors to each bar based on priority
-                // -------------------------------------------------
-                var durationSeries = chart.NSeries[1];
-
-                // Loop through each task row and set point color
-                for (int i = 0; i < sheet.Cells.MaxDataRow - 1; i++) // data rows start at row 2 (index 1)
+                // 2. Populate sample task data
+                // Columns: A - Task Name, B - Start Date, C - End Date, D - Priority, E - Duration (calculated)
+                string[,] tasks = new string[,]
                 {
-                    int dataRow = i + 2; // Excel row number (2‑based)
-                    string priority = sheet.Cells[$"D{dataRow}"].StringValue.Trim().ToLowerInvariant();
+                    { "Task A", "2024-01-01", "2024-01-05", "High" },
+                    { "Task B", "2024-01-03", "2024-01-10", "Medium" },
+                    { "Task C", "2024-01-06", "2024-01-12", "Low" },
+                    { "Task D", "2024-01-08", "2024-01-15", "High" },
+                    { "Task E", "2024-01-11", "2024-01-20", "Low" }
+                };
 
-                    Color pointColor = priority switch
-                    {
-                        "high"   => highPriorityColor,
-                        "medium" => mediumPriorityColor,
-                        "low"    => lowPriorityColor,
-                        _        => Color.Gray
-                    };
+                int rows = tasks.GetLength(0);
+                for (int i = 0; i < rows; i++)
+                {
+                    int row = i + 1; // Excel rows are 1‑based
+                    sheet.Cells[row, 0].PutValue(tasks[i, 0]); // Task Name
+                    sheet.Cells[row, 1].PutValue(DateTime.Parse(tasks[i, 1])); // Start Date
+                    sheet.Cells[row, 2].PutValue(DateTime.Parse(tasks[i, 2])); // End Date
+                    sheet.Cells[row, 3].PutValue(tasks[i, 3]); // Priority
 
-                    // Apply the color to the corresponding point
-                    ChartPoint point = durationSeries.Points[i];
-                    point.Area.ForegroundColor = pointColor;
+                    // Duration = End - Start (in days)
+                    sheet.Cells[row, 4].Formula = $"=C{row}-B{row}";
                 }
 
-                // -------------------------------------------------
-                // 5. Save the workbook
-                // -------------------------------------------------
-                string outputPath = "GanttChartWithCustomPalette.xlsx";
+                // Set column headers
+                sheet.Cells[0, 0].PutValue("Task");
+                sheet.Cells[0, 1].PutValue("Start");
+                sheet.Cells[0, 2].PutValue("End");
+                sheet.Cells[0, 3].PutValue("Priority");
+                sheet.Cells[0, 4].PutValue("Duration");
+
+                // Format date columns
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Number = 14; // Short date
+                sheet.Cells.CreateRange($"B2:C{rows + 1}").ApplyStyle(dateStyle, new StyleFlag { All = true });
+
+                // 3. Insert a stacked bar chart (Gantt style)
+                int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 1, 6, 20, 15);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Project Schedule (Gantt)";
+                chart.Legend.Position = LegendPositionType.Bottom;
+
+                // Series 0 – Start (invisible)
+                chart.NSeries.Add($"B2:B{rows + 1}", true);
+                // Series 1 – Duration (colored)
+                chart.NSeries.Add($"E2:E{rows + 1}", true);
+                chart.NSeries.CategoryData = $"A2:A{rows + 1}";
+
+                // Hide the start series (make it transparent)
+                Series startSeries = chart.NSeries[0];
+                startSeries.Area.ForegroundColor = Color.Transparent;
+                startSeries.Border.IsVisible = false;
+
+                // 4. Prepare custom palette entries for priority colors
+                foreach (var kvp in PriorityColors)
+                {
+                    int index = PriorityPaletteIndex[kvp.Key];
+                    workbook.ChangePalette(kvp.Value, index);
+                }
+
+                // 5. Apply colors to each task bar based on priority
+                Series durationSeries = chart.NSeries[1];
+                for (int i = 0; i < rows; i++)
+                {
+                    // Read priority from the worksheet
+                    string priority = sheet.Cells[i + 1, 3].StringValue.Trim();
+                    if (!PriorityPaletteIndex.TryGetValue(priority, out int paletteIdx))
+                    {
+                        // Default to first custom color if unknown priority
+                        paletteIdx = 0;
+                    }
+
+                    // Retrieve the color from the workbook palette
+                    Color priorityColor = workbook.Colors[paletteIdx];
+
+                    // Apply the color to the corresponding point (bar)
+                    ChartPoint point = durationSeries.Points[i];
+                    point.Area.ForegroundColor = priorityColor;
+                    // No explicit pattern property; the default solid fill is sufficient
+                }
+
+                // 6. Adjust axes to look like a Gantt chart
+                chart.ValueAxis.MinValue = 0; // Start at day 0
+                // Category axis reversal is not supported directly; omit this setting
+
+                // 7. Calculate formulas and save the workbook
+                workbook.CalculateFormula();
+                string outputPath = "GanttChartWithPriorityColors.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("An error occurred while creating the Gantt chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

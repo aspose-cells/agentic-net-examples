@@ -1,61 +1,72 @@
-// Title: Read a formatted Excel cell, replace commas with semicolons, and write the result back using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read displayed cell text and replace commas with semicolons | How to update an Excel cell value without losing its formatting using Aspose.Cells | Replace commas in an Excel cell string programmatically with Aspose.Cells .NET | Write modified string back to the same cell and save workbook in Aspose.Cells | Aspose.Cells get cell string value, perform text replace, and preserve formatting
-// Tags: formatted cell text retrieval Aspose.Cells | cell string replacement .NET | preserve cell formatting during value update C# | write back modified cell value Aspose.Cells | save workbook after cell modification .NET
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, reads the displayed text of cell A1, replaces every comma with a semicolon, writes the updated string back to the same cell while keeping its original formatting, and saves the workbook to a new file.
-class Program
+namespace AsposeCellsCellTextReplace
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Entry point.
+        /// Expected arguments:
+        ///   1. Input Excel file path (e.g., input.xlsx)
+        ///   2. Target cell address (e.g., A1)
+        ///   3. Output Excel file path (e.g., output.xlsx)
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Usage: AsposeCellsCellTextReplace <inputFile> <cellAddress> <outputFile>");
+                return;
+            }
 
-        try
-        {
-            // Load the workbook (no password supplied). If the file is password‑protected,
-            // an exception will be caught below.
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string cellAddress = args[1];
+            string outputPath = args[2];
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Target cell (adjust address as required)
-            Cell cell = worksheet.Cells["A1"];
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the cell's displayed text
-            string formattedText = cell.StringValue;
+                // Access the first worksheet (you can modify this to target a specific sheet if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Replace commas with semicolons
-            string modifiedText = formattedText.Replace(",", ";");
+                // Retrieve the cell
+                Cell cell = worksheet.Cells[cellAddress];
 
-            // Write the modified string back to the same cell
-            cell.PutValue(modifiedText);
+                // Get the formatted (display) text of the cell
+                // StringValue returns the value formatted according to the cell's style
+                string originalText = cell.StringValue ?? string.Empty;
 
-            // Save the workbook with the changes
-            workbook.Save(outputPath);
+                Console.WriteLine($"Original formatted text in {cellAddress}: \"{originalText}\"");
 
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handles Aspose.Cells specific errors (e.g., password protection)
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handles any other unexpected errors
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                // Replace commas with semicolons
+                string modifiedText = originalText.Replace(",", ";");
+
+                Console.WriteLine($"Modified text: \"{modifiedText}\"");
+
+                // Write the modified string back to the same cell
+                // PutValue stores the value as a string; the existing style (if any) will still apply
+                cell.PutValue(modifiedText);
+
+                // Save the workbook to the specified output path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

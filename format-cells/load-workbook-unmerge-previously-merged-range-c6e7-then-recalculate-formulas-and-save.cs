@@ -1,52 +1,72 @@
-// Title: C# example: Unmerge range C6:E7, recalculate all formulas, and save the workbook with Aspose.Cells
-// Common Searches: Aspose.Cells C# unmerge cells C6:E7 and refresh formulas | How to programmatically unmerge a merged range in an Excel file using Aspose.Cells .NET | Recalculate workbook formulas after unmerging cells with Aspose.Cells for .NET | Save workbook after unmerging a specific range using Aspose.Cells C# | Example code to unmerge a range and recalculate formulas in Aspose.Cells
-// Tags: Aspose.Cells unmerge range C6:E7 | Aspose.Cells recalculate formulas .NET | Aspose.Cells save workbook after unmerge | C# Excel unmerge cells example | Aspose.Cells workbook manipulation
+// Title: Unmerge cells in range C6:E7, recalculate formulas, and save the workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# unmerge cells C6:E7 and recalculate workbook formulas | How to programmatically unmerge a merged range and refresh formulas using Aspose.Cells .NET | Saving an Excel file after unmerging cells with Aspose.Cells in C# | Recalculate all formulas after modifying merged cells with Aspose.Cells for .NET | Create and unmerge a specific range in an Excel worksheet using Aspose.Cells API
+// Tags: unmerge cell range Aspose.Cells .NET | recalculate formulas Aspose.Cells | save workbook as XLSX Aspose.Cells | create specific range C6:E7 Aspose.Cells | load Excel file Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// This C# program loads an existing Excel workbook (or creates one if missing), unmerges the merged range C6:E7, recalculates all formulas in the workbook, and saves the updated file as output.xlsx using Aspose.Cells.
-class Program
+namespace UnmergeRangeExample
 {
-    static void Main()
+    // The example loads an existing XLSX workbook, creates the range C6:E7 on the first worksheet, unmerges that range, recalculates all formulas in the workbook, and then saves the modified file as a new XLSX document.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Load existing workbook or create a new one if the input file is missing
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
-                workbook = new Workbook();
-                // Example merged range to demonstrate unmerge (C6:E7)
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells.Merge(5, 2, 2, 3);
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
 
-            // Unmerge the range C6:E7
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("C6:E7");
-            mergedRange.UnMerge();
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Working on worksheet \"{worksheet.Name}\".");
 
-            // Recalculate all formulas
-            workbook.CalculateFormula();
+                // Create the range C6:E7 and unmerge it
+                Aspose.Cells.Range rangeToUnmerge = worksheet.Cells.CreateRange("C6", "E7");
+                try
+                {
+                    rangeToUnmerge.UnMerge();
+                    Console.WriteLine("Range C6:E7 has been unmerged (if it was merged).");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to unmerge range C6:E7: {ex.Message}");
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Recalculate all formulas in the workbook
+                workbook.CalculateFormula();
+                Console.WriteLine("All formulas have been recalculated.");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,72 +1,61 @@
-// Title: Iterate through worksheet cells with a foreach loop and extract all numeric values using Aspose.Cells for .NET
-// Common Searches: how to loop through all cells in an Excel worksheet using Aspose.Cells C# | extract numeric data from every cell in a workbook with Aspose.Cells | C# foreach cell enumeration example for Aspose.Cells | collect double, int, and decimal values from Excel using Aspose.Cells API | load an XLSX file and read numeric cells without modifying the workbook in C# | Aspose.Cells read‑only style cell iteration to gather numbers
-// Tags: Aspose.Cells cell collection iteration | numeric value extraction from Excel cells C# | load workbook with LoadOptions Xlsx Aspose.Cells | read‑only mode cell enumeration Aspose.Cells | aggregate numeric types from Excel cells Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an XLSX workbook with LoadOptions, accesses the first worksheet, iterates over its Cells collection using a foreach loop, checks each cell's Value for numeric types (double, int, decimal, float), adds the numbers to a List<double>, and prints the total count of numeric entries found.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            try
+            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            return;
+        }
+
+        Workbook workbook;
+        try
+        {
+            // Load the workbook
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Access the first worksheet
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // List to store all numeric values found in the worksheet
+        List<double> numericValues = new List<double>();
+
+        try
+        {
+            // Enumerate through all cells in the worksheet
+            foreach (Cell cell in worksheet.Cells)
             {
-                string inputPath = "input.xlsx";
-
-                // Prevent FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Check if the cell contains a numeric value
+                if (cell.Type == CellValueType.IsNumeric)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    numericValues.Add(cell.DoubleValue);
                 }
-
-                // Load the workbook (read‑only mode not supported in this version)
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                Workbook workbook = new Workbook(inputPath, loadOptions);
-
-                // Get the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Collect all numeric values
-                List<double> numericValues = new List<double>();
-
-                // Iterate over all cells using foreach
-                foreach (Cell cell in worksheet.Cells)
-                {
-                    if (cell.Value != null)
-                    {
-                        switch (cell.Value)
-                        {
-                            case double d:
-                                numericValues.Add(d);
-                                break;
-                            case int i:
-                                numericValues.Add(i);
-                                break;
-                            case decimal dec:
-                                numericValues.Add((double)dec);
-                                break;
-                            case float f:
-                                numericValues.Add(f);
-                                break;
-                            // Extend with other numeric types if needed
-                        }
-                    }
-                }
-
-                Console.WriteLine($"Total numeric values found: {numericValues.Count}");
-                // Example: print values
-                // foreach (double val in numericValues) Console.WriteLine(val);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during cell enumeration: {ex.Message}");
+            return;
+        }
+
+        // Output the collected numeric values
+        foreach (double value in numericValues)
+        {
+            Console.WriteLine(value);
         }
     }
 }

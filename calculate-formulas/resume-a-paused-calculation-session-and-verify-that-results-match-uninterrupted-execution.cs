@@ -1,73 +1,111 @@
-// Title: Resume a paused formula calculation in Aspose.Cells for .NET and verify that the result matches an uninterrupted calculation
-// Common Searches: Aspose.Cells C# resume formula calculation after modifying cells | compare results of paused and continuous workbook calculation using Aspose.Cells | verify that CalculateFormula returns same value after clearing and recalculating a cell in .NET | recalculate workbook after cell update and check consistency with Aspose.Cells | how to force recalculation of a SUM formula after changing input values in Aspose.Cells
-// Tags: resume paused calculation Aspose.Cells | recalculate workbook after cell update C# | validate formula consistency Aspose.Cells | clear cell value to force recalculation Aspose.Cells | compare uninterrupted and resumed calculation results
+// Title: Resume a paused calculation session and verify identical results with uninterrupted execution using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# resume calculation after changing cell values | How to verify that CalculateFormula returns the same result after a paused session in .NET | Compare SUM formula results between baseline and resumed workbook using Aspose.Cells | C# example for pausing and resuming formula calculation with Aspose.Cells | Check consistency of workbook calculation after data updates in Aspose.Cells | Save and compare baseline and resumed calculation results in Excel files with Aspose.Cells
+// Tags: resume calculation Aspose.Cells | calculate formula after data changes | compare workbook calculation results | baseline vs resumed calculation verification | save workbook as xlsx Aspose.Cells | C# formula consistency check Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, fills A1‑A3 with numbers, assigns a SUM formula to B1, and calculates it. It stores the result, clears B1, changes A1, recalculates, and then verifies that the resumed calculation produces the same value as the uninterrupted run before saving the file.
-class ResumePausedCalculation
+namespace AsposeCellsCalculationResumeDemo
 {
-    static void Main()
+    // The sample creates two workbooks, runs an uninterrupted calculation as a baseline, then simulates a paused session by modifying cell values before calling CalculateFormula. It captures both results, compares them for equality, and saves the workbooks as XLSX files for visual inspection.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ---------- Create a workbook (create rule) ----------
-            Workbook workbook = new Workbook(); // creates a new workbook
-
-            // Add sample data and formulas
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Populate some numbers
-            cells["A1"].PutValue(10);
-            cells["A2"].PutValue(20);
-            cells["A3"].PutValue(30);
-
-            // Add a formula that sums the range
-            cells["B1"].Formula = "=SUM(A1:A3)";
-
-            // ---------- Uninterrupted calculation ----------
-            // Perform full calculation in one go
-            workbook.CalculateFormula();
-
-            // Store the result for later comparison
-            double uninterruptedResult = cells["B1"].DoubleValue;
-
-            // ---------- Simulate pause ----------
-            // Clear the result to force recalculation later
-            cells["B1"].PutValue(null);
-
-            // Simulate other operations while "paused"
-            cells["A1"].PutValue(15);
-
-            // ---------- Resume calculation ----------
-            // Explicitly recalculate after modifications
-            workbook.CalculateFormula();
-
-            // Retrieve the result after paused/resumed calculation
-            double resumedResult = cells["B1"].DoubleValue;
-
-            // ---------- Verify that both results match ----------
-            if (Math.Abs(uninterruptedResult - resumedResult) < 1e-9)
+            try
             {
-                Console.WriteLine("Success: Results match. Value = " + resumedResult);
-            }
-            else
-            {
-                Console.WriteLine("Failure: Results differ.");
-                Console.WriteLine("Uninterrupted: " + uninterruptedResult);
-                Console.WriteLine("Resumed: " + resumedResult);
-            }
+                // ------------------------------------------------------------
+                // 1. Prepare data that will be used for both scenarios
+                // ------------------------------------------------------------
+                string[] data = { "10", "20", "30" };
+                string formula = "=SUM(A1:A3)";
 
-            // ---------- Save the workbook (save rule) ----------
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to " + outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // ------------------------------------------------------------
+                // 2. Uninterrupted calculation (baseline)
+                // ------------------------------------------------------------
+                Workbook wbBaseline = new Workbook();
+                Worksheet wsBaseline = wbBaseline.Worksheets[0];
+
+                // Fill cells A1:A3
+                for (int i = 0; i < data.Length; i++)
+                {
+                    wsBaseline.Cells[$"A{i + 1}"].PutValue(data[i]);
+                }
+
+                // Set formula in B1
+                wsBaseline.Cells["B1"].Formula = formula;
+
+                // Perform full calculation
+                wbBaseline.CalculateFormula();
+
+                // Capture result
+                object baselineResult = wsBaseline.Cells["B1"].Value;
+                Console.WriteLine($"Baseline calculation result (B1): {baselineResult}");
+
+                // ------------------------------------------------------------
+                // 3. Paused calculation session (simulated)
+                // ------------------------------------------------------------
+                Workbook wbPaused = new Workbook();
+                Worksheet wsPaused = wbPaused.Worksheets[0];
+
+                // Fill cells A1:A3 with the same initial data
+                for (int i = 0; i < data.Length; i++)
+                {
+                    wsPaused.Cells[$"A{i + 1}"].PutValue(data[i]);
+                }
+
+                // Set the same formula
+                wsPaused.Cells["B1"].Formula = formula;
+
+                // ------------------------------------------------------------
+                // 4. Simulate data modifications while "paused"
+                // ------------------------------------------------------------
+                wsPaused.Cells["A1"].PutValue(15);
+                wsPaused.Cells["A2"].PutValue(25);
+                wsPaused.Cells["A3"].PutValue(35);
+
+                // ------------------------------------------------------------
+                // 5. Resume calculation (perform full calculation)
+                // ------------------------------------------------------------
+                wbPaused.CalculateFormula();
+
+                // Capture result
+                object pausedResult = wsPaused.Cells["B1"].Value;
+                Console.WriteLine($"Paused‑then‑resumed calculation result (B1): {pausedResult}");
+
+                // ------------------------------------------------------------
+                // 6. Verify that both results match
+                // ------------------------------------------------------------
+                bool resultsMatch = Equals(baselineResult, pausedResult);
+                Console.WriteLine($"Results match: {resultsMatch}");
+
+                if (!resultsMatch)
+                {
+                    Console.WriteLine("ERROR: The resumed calculation did not produce the same result as the uninterrupted calculation.");
+                }
+                else
+                {
+                    Console.WriteLine("SUCCESS: The resumed calculation produced identical results.");
+                }
+
+                // ------------------------------------------------------------
+                // 7. Optional: Save both workbooks for visual inspection
+                // ------------------------------------------------------------
+                try
+                {
+                    wbBaseline.Save("BaselineResult.xlsx", SaveFormat.Xlsx);
+                    wbPaused.Save("PausedResult.xlsx", SaveFormat.Xlsx);
+                    Console.WriteLine("Workbooks saved as 'BaselineResult.xlsx' and 'PausedResult.xlsx'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbooks: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,43 +1,62 @@
-// Title: How to export an Excel workbook to indented (pretty‑printed) JSON using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to save an Excel file as pretty printed JSON with Aspose.Cells | Aspose.Cells JsonSaveOptions indentation example for workbook export | Export Excel workbook to formatted JSON file using .NET SDK | How to generate indented JSON from an .xlsx workbook in C# | Saving workbook to JSON with readable formatting using Aspose.Cells
-// Tags: JsonSaveOptions pretty print Aspose.Cells | Excel workbook JSON export .NET | formatted JSON output from workbook | save workbook as indented JSON | Aspose.Cells Excel to JSON conversion
+// Title: Export a worksheet range to indented, pretty‑printed JSON using Aspose.Cells for .NET (C#)
+// Common Searches: how to export a selected Excel range to formatted JSON with Aspose.Cells in C# | Aspose.Cells ExportRangeToJsonOptions example for adding indentation | C# generate readable JSON from a worksheet range using Aspose.Cells | export empty Excel cells as null when converting to JSON with Aspose.Cells | write JSON output file from Excel workbook using Aspose.Cells .NET
+// Tags: ExportRangeToJsonOptions indentation setting | Aspose.Cells export range to JSON with header row | C# pretty printed JSON from worksheet data | include null for empty cells in JSON export | write JSON file from Excel workbook using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-// The sample verifies that input.xlsx exists, loads it into an Aspose.Cells Workbook, uses JsonSaveOptions (which default to readable formatting) to export the workbook, and saves the result as output.json with pretty‑printed indentation, handling errors and reporting success.
+// The sample creates a new workbook, fills cells A1:B4 with names and ages, defines a range covering those cells, and configures ExportRangeToJsonOptions to include a header row, export empty cells as null, preserve original data types, and apply four‑space indentation. JsonUtility.ExportRangeToJson generates a formatted JSON string, which is then written to 'ExportedWorkbook.json' and the file path is displayed. Exception handling reports any processing errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
+            // Initialize a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Populate the worksheet with sample data
+            worksheet.Cells["A1"].PutValue("Name");
+            worksheet.Cells["B1"].PutValue("Age");
+            worksheet.Cells["A2"].PutValue("John");
+            worksheet.Cells["B2"].PutValue(30);
+            worksheet.Cells["A3"].PutValue("Alice");
+            worksheet.Cells["B3"].PutValue(25);
+            worksheet.Cells["A4"].PutValue("Bob");
+            worksheet.Cells["B4"].PutValue(40);
+
+            // Define the range that contains the data (including header row)
+            // Rows: 0‑3 (A1:B4), Columns: 0‑1 (A‑B)
+            Aspose.Cells.Range dataRange = worksheet.Cells.CreateRange(0, 0, 4, 2);
+
+            // Configure export options for pretty‑printed JSON
+            ExportRangeToJsonOptions exportOptions = new ExportRangeToJsonOptions
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+                HasHeaderRow = true,          // First row is a header
+                ExportEmptyCells = true,      // Export empty cells as null
+                ExportAsString = false,       // Keep original data types
+                Indent = "    "               // 4 spaces indentation for readability
+            };
 
-            // Load the workbook from the existing Excel file
-            Workbook workbook = new Workbook(inputPath);
+            // Export the defined range to a JSON string
+            string jsonResult = JsonUtility.ExportRangeToJson(dataRange, exportOptions);
 
-            // Configure JSON save options (default formatting is already readable)
-            JsonSaveOptions jsonOptions = new JsonSaveOptions();
+            // Write the JSON to a file
+            string outputPath = "ExportedWorkbook.json";
+            File.WriteAllText(outputPath, jsonResult);
 
-            // Export the workbook to a JSON file using the configured options
-            workbook.Save(outputPath, jsonOptions);
-
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+            Console.WriteLine($"Workbook successfully exported to JSON at: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
+            // Report any errors that occur during processing
             Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

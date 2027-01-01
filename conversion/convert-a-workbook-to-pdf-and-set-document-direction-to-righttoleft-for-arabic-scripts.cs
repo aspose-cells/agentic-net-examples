@@ -1,45 +1,67 @@
-// Title: Convert an Excel workbook to PDF with right‑to‑left layout for Arabic scripts using Aspose.Cells for .NET
-// Common Searches: how to save an .xlsx as PDF with right-to-left direction in Aspose.Cells C# | Aspose.Cells C# enable Arabic RTL layout when exporting to PDF | set IsRightToLeft property before converting Excel to PDF with Aspose.Cells | C# convert Excel to PDF preserving Arabic script orientation using Aspose.Cells | Aspose.Cells PDF export Arabic right-to-left formatting example
-// Tags: Aspose.Cells right-to-left PDF export | Excel to PDF conversion with Arabic RTL | IsRightToLeft property usage in Aspose.Cells | C# workbook save as PDF Aspose.Cells | Arabic script orientation in PDF via Aspose.Cells
+// Title: C# – Convert Excel workbook to PDF with right‑to‑left (RTL) layout for Arabic using Aspose.Cells
+// Common Searches: how to export an Excel file to PDF with right-to-left direction in C# using Aspose.Cells | Aspose.Cells C# set DisplayRightToLeft for worksheets before saving as PDF | convert multiple worksheets to a single PDF page with RTL Arabic support in Aspose.Cells | C# PdfSaveOptions OnePagePerSheet false example for Excel to PDF conversion | save Excel workbook as PDF with Arabic RTL layout using Aspose.Cells library
+// Tags: DisplayRightToLeft worksheet property Aspose.Cells | PdfSaveOptions OnePagePerSheet false C# | Arabic RTL PDF generation Aspose.Cells | convert Excel workbook to single PDF page C# | Aspose.Cells multi‑sheet PDF export settings
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an existing XLSX file with Aspose.Cells, optionally enables the IsRightToLeft setting for Arabic right‑to‑left layout, and saves the workbook as a PDF, handling missing files and runtime errors.
-class Program
+namespace WorkbookToPdfRtl
 {
-    static void Main()
+    // The example loads an Excel workbook, enables the DisplayRightToLeft property on each worksheet for Arabic RTL rendering, configures PdfSaveOptions with OnePagePerSheet set to false to place all sheets on a single PDF page, ensures the output folder exists, and saves the result as a PDF using Aspose.Cells.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Paths for input and output files.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        try
-        {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-            // If the current Aspose.Cells version supports right‑to‑left layout for Arabic scripts,
-            // the following property can be set. It is commented out to maintain compatibility
-            // with versions where the property may not exist.
-            // workbook.Settings.IsRightToLeft = true;
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Convert and save the workbook as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
+                // Set right‑to‑left display direction for each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.DisplayRightToLeft = true;
+                }
 
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // One page per worksheet (set to false to allow multiple sheets on one page).
+                    OnePagePerSheet = false
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully converted to PDF with RTL direction.\nInput:  {inputPath}\nOutput: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred while converting the workbook to PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

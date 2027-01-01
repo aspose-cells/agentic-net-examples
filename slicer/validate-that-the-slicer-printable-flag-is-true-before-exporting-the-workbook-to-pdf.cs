@@ -1,56 +1,142 @@
-// Title: Validate that all slicers are printable before saving an Excel workbook as PDF with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells check slicer IsPrintable property before PDF conversion | how to enforce printable slicers when exporting workbook to PDF using Aspose.Cells | prevent PDF export if any slicer is not set to printable in Aspose.Cells .NET | validate slicer printable flag in each worksheet prior to saving as PDF | Aspose.Cells .NET verify slicer printable status before workbook PDF save
-// Tags: slicer printable flag validation Aspose.Cells | export workbook to PDF after slicer check | Aspose.Cells verify slicer IsPrintable C# | prevent PDF conversion non‑printable slicer | worksheet slicer printable property enforcement
+// Title: Check and set slicer IsPrintable flag before saving an Excel workbook to PDF with Aspose.Cells for .NET
+// Common Searches: how to verify slicer printable property in Aspose.Cells before exporting to PDF | Aspose.Cells C# set slicer IsPrintable to true when saving workbook as PDF | validate slicer printable flag for each worksheet using Aspose.Cells .NET | export Excel to PDF ensuring slicers appear using Aspose.Cells | C# iterate workbook slicers and enable printing before PDF conversion
+// Tags: slicer printable flag Aspose.Cells | C# workbook to PDF with slicer validation | Aspose.Cells PDF export slicer visibility | iterate worksheets slicers collection Aspose.Cells | PdfSaveOptions OnePagePerSheet compliance
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;
+using Aspose.Cells.Slicers;   // Required for Slicer class
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, iterates through every worksheet's slicers to ensure the IsPrintable flag is true, throws an exception if a non‑printable slicer is found, and only then saves the workbook as a PDF.
-class Program
+namespace SlicerPdfExport
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through all worksheets' slicers, checks the IsPrintable property and sets it to true when needed, then saves the workbook as a PDF using PdfSaveOptions configured for one page per sheet and PDF/A‑1b compliance, applying an Aspose.Cells license if available.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // -----------------------------------------------------------------
+            // 1. Validate input arguments
+            // -----------------------------------------------------------------
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+                Console.WriteLine("Usage: SlicerPdfExport <input_excel_file_path>");
                 return;
             }
 
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Validate that every slicer in the workbook has its printable flag set to true
-            foreach (Worksheet sheet in workbook.Worksheets)
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
             {
-                foreach (Slicer slicer in sheet.Slicers)
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 2. (Optional) Apply Aspose.Cells license if a license file is present
+            // -----------------------------------------------------------------
+            ApplyLicenseIfExists();
+
+            try
+            {
+                // -----------------------------------------------------------------
+                // 3. Load the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // -----------------------------------------------------------------
+                // 4. Validate slicer printable flag
+                // -----------------------------------------------------------------
+                bool allSlicersPrintable = ValidateAndFixSlicerPrintableFlag(workbook);
+
+                if (!allSlicersPrintable)
                 {
-                    if (!slicer.IsPrintable)
+                    Console.WriteLine("One or more slicers had their printable flag set to false. The flag has been corrected to true.");
+                }
+                else
+                {
+                    Console.WriteLine("All slicers already have the printable flag set to true.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Export to PDF
+                // -----------------------------------------------------------------
+                string outputPdfPath = Path.ChangeExtension(inputPath, ".pdf");
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook exported to PDF successfully: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static bool ValidateAndFixSlicerPrintableFlag(Workbook workbook)
+        {
+            bool allPrintable = true;
+
+            try
+            {
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The Slicers collection is accessed via the sheet's Slicers property.
+                    foreach (Slicer slicer in sheet.Slicers)
                     {
-                        throw new InvalidOperationException(
-                            $"Slicer \"{slicer.Name}\" on sheet \"{sheet.Name}\" is not printable.");
+                        if (!slicer.IsPrintable)
+                        {
+                            Console.WriteLine($"Slicer \"{slicer.Name}\" on sheet \"{sheet.Name}\" has IsPrintable = false. Setting to true.");
+                            slicer.IsPrintable = true;
+                            allPrintable = false;
+                        }
                     }
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while validating slicers: {ex.Message}");
+                // In case of error, assume not all slicers are printable to be safe.
+                allPrintable = false;
+            }
 
-            // Export the workbook to PDF after validation succeeds
-            workbook.Save(outputFile, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputFile}\".");
+            return allPrintable;
         }
-        catch (InvalidOperationException ex)
+
+        /// <summary>
+        /// Attempts to set a license for Aspose.Cells if a license file named
+        /// "Aspose.Cells.lic" is found in the same directory as the executable.
+        /// If the file is missing or loading fails, the library runs in evaluation mode.
+        /// </summary>
+        private static void ApplyLicenseIfExists()
         {
-            Console.WriteLine($"Validation error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            try
+            {
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                string licensePath = Path.Combine(exeDir, "Aspose.Cells.lic");
+
+                if (File.Exists(licensePath))
+                {
+                    Aspose.Cells.License license = new Aspose.Cells.License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license applied successfully.");
+                }
+                else
+                {
+                    Console.WriteLine("License file not found. Running in evaluation mode.");
+                }
+            }
+            catch (Exception licEx)
+            {
+                Console.WriteLine($"Failed to apply license: {licEx.Message}");
+                Console.WriteLine("Continuing in evaluation mode.");
+            }
         }
     }
 }

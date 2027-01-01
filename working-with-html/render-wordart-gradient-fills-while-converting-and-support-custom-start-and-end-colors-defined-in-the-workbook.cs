@@ -1,102 +1,118 @@
-// Title: Create WordArt with a custom two‑color gradient from worksheet RGB values and save as PDF using Aspose.Cells for .NET
-// Common Searches: how to set a two‑color gradient fill on WordArt shape using Aspose.Cells C# | read RGB color strings from Excel cells and apply to WordArt gradient in Aspose.Cells | export WordArt with vertical gradient to PDF with Aspose.Cells for .NET | parse R,G,B color values from worksheet and use in Aspose.Cells shape fill | apply custom start and end colors to WordArt gradient in Aspose.Cells
-// Tags: WordArt two-color gradient Aspose.Cells | parse RGB string to System.Drawing.Color in C# | apply gradient fill to WordArt shape | save workbook as PDF with gradient WordArt | PresetWordArtStyle configuration Aspose.Cells
+// Title: Apply custom two‑color gradient fill to WordArt shape and export workbook to PDF and PNG using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set vertical two‑color gradient on WordArt shape | How to read HTML color codes from worksheet cells and use them for WordArt fill in Aspose.Cells | Export worksheet containing gradient WordArt to PDF with Aspose.Cells .NET | Render WordArt with custom start and end colors to PNG using Aspose.Cells | C# parse HTML color string for Aspose.Cells shape fill
+// Tags: Aspose.Cells set two‑color gradient fill | WordArt shape gradient fill .NET | parse HTML color string C# | export workbook to PDF Aspose.Cells | render worksheet to PNG Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example stores start and end RGB values as strings in cells A1 and A2, parses them into System.Drawing.Color objects, adds a WordArt shape, applies a vertical two‑color gradient using the parsed colors, sets font styling for visibility, and saves the workbook as a PDF, demonstrating custom gradient fills for WordArt with Aspose.Cells for .NET.
-class Program
+namespace WordArtGradientDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes HTML color codes to cells A1 and A2, parses them into System.Drawing.Color values, adds a WordArt shape, applies a vertical two‑color gradient using the parsed start and end colors, sets the fill type to gradient, then saves the workbook as a PDF and renders the worksheet as a PNG image before disposing the workbook.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // ------------------------------------------------------------
-        // Define custom start and end colors for the gradient in cells.
-        // The colors are stored as "R,G,B" strings (e.g., "255,0,0").
-        // ------------------------------------------------------------
-        worksheet.Cells["A1"].PutValue("255,0,0"); // Start color – Red
-        worksheet.Cells["A2"].PutValue("0,0,255"); // End color – Blue
-
-        // Parse the color strings from the cells
-        Color startColor = ParseColor(worksheet.Cells["A1"].StringValue);
-        Color endColor = ParseColor(worksheet.Cells["A2"].StringValue);
-
-        // ------------------------------------------------------------
-        // Add a WordArt shape to the worksheet.
-        // ------------------------------------------------------------
-        // Parameters: style, text, topRow, top (pixel offset), leftColumn, left (pixel offset), height, width
-        Shape wordArt = worksheet.Shapes.AddWordArt(
-            PresetWordArtStyle.WordArtStyle1,
-            "Gradient WordArt",
-            2,   // topRow
-            10,  // top offset (pixels)
-            2,   // leftColumn
-            10,  // left offset (pixels)
-            100, // height (pixels)
-            300  // width (pixels)
-        );
-
-        // ------------------------------------------------------------
-        // Apply a two‑color gradient fill to the WordArt.
-        // ------------------------------------------------------------
-        wordArt.Fill.FillType = FillType.Gradient;
-        // GradientStyleType.Vertical creates a top‑to‑bottom gradient.
-        // Variant = 1 corresponds to the first variant in the Fill Effects dialog.
-        wordArt.Fill.SetTwoColorGradient(startColor, endColor, GradientStyleType.Vertical, 1);
-
-        // Optional: adjust font properties so the text is visible over the gradient.
-        wordArt.Font.Size = 24;
-        wordArt.Font.Color = Color.White;
-        wordArt.Font.IsBold = true;
-
-        // ------------------------------------------------------------
-        // Save the workbook to PDF (or any other format) to render the gradient.
-        // ------------------------------------------------------------
-        string outputPath = "WordArtGradient.pdf";
-        workbook.Save(outputPath, SaveFormat.Pdf);
-        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-    }
-
-    static Color ParseColor(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return Color.Empty;
-
-        value = value.Trim();
-
-        // HTML hex notation
-        if (value.StartsWith("#"))
+        static void Main(string[] args)
         {
+            Workbook workbook = null;
             try
             {
-                return ColorTranslator.FromHtml(value);
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // -----------------------------------------------------------------
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // -----------------------------------------------------------------
+                // 2. Prepare custom start and end colors.
+                //    Store them in cells A1 and A2 as HTML color strings.
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("#FF5733"); // Start color (orange)
+                sheet.Cells["A2"].PutValue("#33A1FF"); // End color (blue)
+
+                Color startColor = ParseHtmlColor(sheet.Cells["A1"].StringValue);
+                Color endColor   = ParseHtmlColor(sheet.Cells["A2"].StringValue);
+
+                // -----------------------------------------------------------------
+                // 3. Add a WordArt shape.
+                // -----------------------------------------------------------------
+                // Parameters: style, text, upperLeftRow, upperLeftColumn, top, left, height, width
+                Shape wordArt = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "Gradient WordArt",
+                    2,   // upper left row index
+                    2,   // upper left column index
+                    10,  // top offset (pixels)
+                    10,  // left offset (pixels)
+                    100, // height (pixels)
+                    400  // width (pixels)
+                );
+
+                Console.WriteLine($"IsWordArt: {wordArt.IsWordArt}");
+
+                // -----------------------------------------------------------------
+                // 4. Apply a two‑color gradient fill to the WordArt.
+                // -----------------------------------------------------------------
+                wordArt.Fill.SetTwoColorGradient(startColor, endColor, GradientStyleType.Vertical, 1);
+                wordArt.Fill.FillType = FillType.Gradient;
+                wordArt.Fill.Transparency = 0; // 0 = opaque
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to PDF and PNG to verify the rendering.
+                // -----------------------------------------------------------------
+                string pdfPath = "WordArtGradientDemo.pdf";
+                string pngPath = "WordArtGradientDemo.png";
+
+                workbook.Save(pdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook saved as PDF: {pdfPath}");
+
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    // Default image format is PNG; explicit setting omitted to avoid API mismatch.
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 200,
+                    VerticalResolution = 200
+                };
+
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
+                renderer.ToImage(0, pngPath);
+                Console.WriteLine($"Worksheet rendered as PNG: {pngPath}");
             }
-            catch
+            catch (Exception ex)
             {
-                return Color.Empty;
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+            finally
+            {
+                // -----------------------------------------------------------------
+                // 6. Clean up.
+                // -----------------------------------------------------------------
+                workbook?.Dispose();
             }
         }
 
-        // "R,G,B" notation
-        string[] parts = value.Split(',');
-        if (parts.Length == 3 &&
-            int.TryParse(parts[0], out int r) &&
-            int.TryParse(parts[1], out int g) &&
-            int.TryParse(parts[2], out int b))
+        /// <param name="htmlColor">HTML color string.</param>
+        /// <returns>Corresponding Color.</returns>
+        private static Color ParseHtmlColor(string htmlColor)
         {
-            // Clamp values to 0‑255 just in case
-            r = Math.Clamp(r, 0, 255);
-            g = Math.Clamp(g, 0, 255);
-            b = Math.Clamp(b, 0, 255);
-            return Color.FromArgb(r, g, b);
-        }
+            if (string.IsNullOrWhiteSpace(htmlColor))
+                throw new ArgumentException("Color string cannot be null or empty.");
 
-        return Color.Empty;
+            string normalized = htmlColor.Trim();
+            if (!normalized.StartsWith("#"))
+                normalized = "#" + normalized;
+
+            try
+            {
+                return ColorTranslator.FromHtml(normalized);
+            }
+            catch (Exception ex)
+            {
+                throw new FormatException($"Failed to parse color '{htmlColor}'. Ensure it is a valid HTML color code.", ex);
+            }
+        }
     }
 }

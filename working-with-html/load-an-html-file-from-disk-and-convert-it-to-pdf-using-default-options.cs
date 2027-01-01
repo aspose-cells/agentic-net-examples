@@ -1,18 +1,41 @@
-// Title: Load an HTML file into an Aspose.Cells Workbook and save it as PDF with default settings in C#
-// Common Searches: how to load an HTML file into Aspose.Cells workbook using C# | convert HTML to PDF with Aspose.Cells default save options | C# example for saving an Aspose.Cells workbook as PDF without custom settings | Aspose.Cells code to read an HTML document and export to PDF in .NET | using Aspose.Cells to transform an HTML file into a PDF file in C#
-// Tags: load HTML into Aspose.Cells Workbook | save Workbook as PDF default options | Aspose.Cells HTML to PDF conversion | C# Aspose.Cells Workbook.Save usage | Aspose.Cells default PDF export
+// Title: Convert a local HTML file to PDF with Aspose.Cells for .NET using default save options (C#)
+// Common Searches: C# Aspose.Cells convert HTML workbook to PDF with default settings | How to load an HTML file into Aspose.Cells Workbook and save as PDF in .NET | Aspose.Cells LoadOptions for HTML format example in C# | Saving an Aspose.Cells workbook as PDF without custom options | Check file existence before converting HTML to PDF using Aspose.Cells
+// Tags: LoadOptions with LoadFormat.Html in Aspose.Cells | Workbook.Save method for PDF output | File.Exists validation in C# conversion workflow | HTML workbook loading for PDF generation | Default PDF save settings in Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// This example demonstrates loading an HTML file (input.html) into an Aspose.Cells Workbook and then exporting it to a PDF file (output.pdf) using the Workbook.Save method with SaveFormat.Pdf and the library's default conversion settings.
+// The sample verifies the input HTML file exists, loads it into an Aspose.Cells Workbook using LoadOptions set to LoadFormat.Html, and then saves the workbook as a PDF with the default PDF save options, handling any exceptions that may occur.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the HTML file from disk into a Workbook object
-        Workbook workbook = new Workbook("input.html");
+        // Define input HTML file and output PDF file paths.
+        string inputHtmlPath = "input.html";
+        string outputPdfPath = "output.pdf";
 
-        // Convert and save the workbook as PDF using default options
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        // Verify that the input file exists.
+        if (!File.Exists(inputHtmlPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputHtmlPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the HTML file into a Workbook using LoadOptions for HTML format.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+            Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+
+            // Save the workbook as PDF using default PDF save options.
+            workbook.Save(outputPdfPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Successfully converted \"{inputHtmlPath}\" to PDF at \"{outputPdfPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+        }
     }
 }

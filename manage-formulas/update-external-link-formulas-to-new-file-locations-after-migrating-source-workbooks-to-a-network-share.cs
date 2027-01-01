@@ -1,71 +1,113 @@
-// Title: How to update external link file paths to a network share in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells update external link source file path after moving workbook to network share | replace local file references in Excel external links with UNC paths using Aspose.Cells .NET | modify ExternalLinkCollection SourceFileName property programmatically in C# | bulk remap external workbook links to network location with Aspose.Cells | handle missing external link files after migration using Aspose.Cells C#
-// Tags: Aspose.Cells external link path update | C# ExternalLinkCollection SourceFileName modification | Excel external links UNC path migration | Aspose.Cells workbook external link remapping | dynamic property access Aspose.Cells external link
+// Title: C# example for updating external link paths in an Excel workbook after moving source files to a network share with Aspose.Cells
+// Common Searches: how to change external link datasource paths in an Excel file using Aspose.Cells C# | update Excel external links after moving source workbooks to a shared network folder in .NET | replace old base directory with new network share in Aspose.Cells external link collection | recalculate formulas after modifying external link locations with Aspose.Cells | C# command line tool to migrate Excel external link paths to a new server location
+// Tags: update external link datasource Aspose.Cells | replace base path in Excel external links | recalculate workbook formulas after link change | migrate Excel external links to network share | Aspose.Cells external link collection handling
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, defines a dictionary that maps old local source file paths to new UNC network share locations, iterates through the workbook's ExternalLinkCollection, and updates each link's SourceFileName property (using dynamic access) when a matching mapping exists, then saves the modified workbook to a new file.
-class Program
+namespace UpdateExternalLinks
 {
-    static void Main()
+    // The sample loads a target workbook, iterates through its ExternalLinkCollection, and replaces each link's DataSource that begins with the specified old base path with a new network‑share base path while preserving the relative segment. It normalizes path separators, ensures trailing separators, recalculates all formulas to reflect the new sources, and saves the workbook either in‑place or to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = @"C:\Reports\Report.xlsx";
-            const string outputPath = @"C:\Reports\Report_Updated.xlsx";
-
-            // Verify that the source workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException("Input workbook not found.", inputPath);
-
-            // Load the workbook that contains external link formulas
-            Workbook workbook = new Workbook(inputPath);
-
-            // Mapping of old source file paths to new network share locations
-            var pathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            if (args.Length < 3 || args.Length > 4)
             {
-                { @"C:\Data\Source1.xlsx", @"\\NetworkShare\Data\Source1.xlsx" },
-                { @"C:\Data\Source2.xlsx", @"\\NetworkShare\Data\Source2.xlsx" }
-                // Add more mappings as needed
-            };
-
-            // Access the collection of external links in the workbook
-            ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
-
-            // Iterate through each external link and update its file path if a mapping exists
-            foreach (ExternalLink link in externalLinks)
-            {
-                try
-                {
-                    // Use dynamic to access SourceFileName (property may vary across versions)
-                    dynamic dynLink = link;
-                    string oldPath = dynLink.SourceFileName as string;
-
-                    if (oldPath != null && pathMap.TryGetValue(oldPath, out string newPath))
-                    {
-                        dynLink.SourceFileName = newPath;
-                    }
-                }
-                catch (Exception exLink)
-                {
-                    Console.WriteLine($"Failed to process an external link: {exLink.Message}");
-                }
+                Console.WriteLine("Invalid arguments.");
+                Console.WriteLine("Usage: UpdateExternalLinks.exe <targetWorkbookPath> <oldBasePath> <newBasePath> [outputWorkbookPath]");
+                return;
             }
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            string targetWorkbookPath = args[0];
+            string oldBasePath = args[1];
+            string newBasePath = args[2];
+            string outputWorkbookPath = args.Length == 4 ? args[3] : targetWorkbookPath; // overwrite if not specified
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
+            if (!File.Exists(targetWorkbookPath))
+            {
+                Console.WriteLine($"Error: Target workbook not found at '{targetWorkbookPath}'.");
+                return;
+            }
+
+            // Ensure base paths end with directory separator for reliable replacement
+            oldBasePath = EnsureTrailingSeparator(oldBasePath);
+            newBasePath = EnsureTrailingSeparator(newBasePath);
+
+            try
+            {
+                // Load the workbook that contains external links
+                Workbook workbook = new Workbook(targetWorkbookPath);
+                Console.WriteLine($"Loaded workbook: {targetWorkbookPath}");
+
+                // Access external links collection
+                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+                if (externalLinks == null || externalLinks.Count == 0)
+                {
+                    Console.WriteLine("No external links found in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {externalLinks.Count} external link(s). Updating...");
+
+                    for (int i = 0; i < externalLinks.Count; i++)
+                    {
+                        ExternalLink link = externalLinks[i];
+                        string oldDataSource = link.DataSource;
+
+                        if (string.IsNullOrEmpty(oldDataSource))
+                        {
+                            Console.WriteLine($"Link #{i} has an empty DataSource. Skipping.");
+                            continue;
+                        }
+
+                        // Normalize path separators for comparison
+                        string normalizedOld = oldDataSource.Replace('/', Path.DirectorySeparatorChar)
+                                                            .Replace('\\', Path.DirectorySeparatorChar);
+
+                        if (normalizedOld.StartsWith(oldBasePath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            string relativePart = normalizedOld.Substring(oldBasePath.Length);
+                            string newDataSource = Path.Combine(newBasePath, relativePart);
+                            link.DataSource = newDataSource;
+                            Console.WriteLine($"Link #{i} updated:");
+                            Console.WriteLine($"  Old: {oldDataSource}");
+                            Console.WriteLine($"  New: {newDataSource}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Link #{i} does not match the old base path. No change.");
+                        }
+                    }
+
+                    // Recalculate formulas so that values reflect the new sources
+                    workbook.CalculateFormula();
+                }
+
+                // Save the workbook (overwrite or to a new file)
+                workbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved to: {outputWorkbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Ensures the provided path ends with the system directory separator.
+        /// </summary>
+        private static string EnsureTrailingSeparator(string path)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (string.IsNullOrEmpty(path))
+                return path;
+
+            if (!path.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                return path + Path.DirectorySeparatorChar;
+            return path;
         }
     }
 }

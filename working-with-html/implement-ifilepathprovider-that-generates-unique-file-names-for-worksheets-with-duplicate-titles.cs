@@ -1,82 +1,69 @@
-// Title: Create a custom IFilePathProvider that generates unique, file‑system‑safe names for worksheets with duplicate titles in Aspose.Cells for .NET
-// Common Searches: how to implement IFilePathProvider in Aspose.Cells to avoid filename collisions for worksheets | Aspose.Cells export each worksheet to a separate file with unique name when sheet titles repeat | C# generate safe file names from worksheet titles using Aspose.Cells low‑code API | unique filename strategy for duplicate sheet names in Aspose.Cells .NET | custom file path provider example for splitting an Aspose.Cells workbook into individual sheets
-// Tags: custom IFilePathProvider Aspose.Cells | unique worksheet filename generation | duplicate sheet title handling .NET | export worksheet to individual workbook | file system safe sheet names | worksheet cloning with unique file paths
+// Title: Export each worksheet to a separate .xlsx file with unique names using a custom IFilePathProvider in Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export worksheets to individual files when sheet names are duplicated | how to create a custom IFilePathProvider for unique worksheet file names in .NET | generate safe file names from worksheet titles with Aspose.Cells | avoid filename collisions when saving multiple worksheets with the same name using Aspose.Cells | example of sanitizing worksheet titles for Windows file system in C#
+// Tags: worksheet export unique filenames Aspose.Cells | duplicate sheet title handling Aspose.Cells | custom IFilePathProvider .NET implementation | sanitize worksheet title for Windows file system | save single worksheet to Xlsx file C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsFilePathProviderDemo
+namespace UniqueWorksheetFileNamesDemo
 {
-    // The interface is part of Aspose.Cells.LowCode namespace in the real SDK.
-    // For demonstration we define it here with the expected signature.
+    // Interface for providing unique file paths for worksheets.
     public interface IFilePathProvider
     {
-        /// <param name="worksheetTitle">The title (Name property) of the worksheet.</param>
+        /// <param name="worksheetTitle">The title of the worksheet.</param>
         /// <returns>A unique file name (with extension) for the worksheet.</returns>
         string GetFilePath(string worksheetTitle);
     }
 
-    // The UniqueWorksheetFilePathProvider class implements Aspose.Cells' IFilePathProvider to produce Windows‑safe file names for worksheets. It normalizes titles, tracks occurrence counts, appends incremental suffixes for duplicates, and returns a full path that combines the output directory, a unique file name, and the chosen extension, enabling reliable export of each worksheet to its own workbook.
-    public sealed class UniqueWorksheetFilePathProvider : IFilePathProvider
+    // The sample defines an IFilePathProvider interface and a UniqueFilePathProvider class that sanitizes worksheet titles, tracks how many times each title appears, and returns a distinct file path (adding an incremental suffix for duplicates). It creates an output folder, builds a workbook with several sheets sharing the same name, and then iterates through each worksheet, using the provider to obtain a unique .xlsx file path and exporting the sheet via Aspose.Cells. This ensures each worksheet is saved to its own file without naming conflicts.
+    public class UniqueFilePathProvider : IFilePathProvider
     {
+        private readonly Dictionary<string, int> _titleCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         private readonly string _outputDirectory;
         private readonly string _extension;
-        private readonly Dictionary<string, int> _titleCounters = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        /// <param name="outputDirectory">Directory where files will be saved. Must exist.</param>
-        /// <param name="extension">File extension without leading dot (e.g., "xlsx").</param>
-        public UniqueWorksheetFilePathProvider(string outputDirectory, string extension = "xlsx")
+        public UniqueFilePathProvider(string outputDirectory, string extension = "xlsx")
         {
             if (string.IsNullOrWhiteSpace(outputDirectory))
-                throw new ArgumentException("Output directory cannot be null or whitespace.", nameof(outputDirectory));
+                throw new ArgumentException("Output directory must be a valid path.", nameof(outputDirectory));
 
-            if (string.IsNullOrWhiteSpace(extension))
-                throw new ArgumentException("Extension cannot be null or whitespace.", nameof(extension));
+            _outputDirectory = outputDirectory;
+            _extension = extension.StartsWith(".", StringComparison.Ordinal) ? extension : "." + extension;
 
-            _outputDirectory = outputDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            _extension = extension.StartsWith(".") ? extension.Substring(1) : extension;
+            // Ensure the directory exists.
+            Directory.CreateDirectory(_outputDirectory);
         }
 
-        /// <inheritdoc/>
         public string GetFilePath(string worksheetTitle)
         {
-            if (worksheetTitle == null)
-                throw new ArgumentNullException(nameof(worksheetTitle));
+            if (worksheetTitle == null) worksheetTitle = "Sheet";
 
-            // Normalise the title to a safe file name (remove invalid chars)
-            string safeTitle = MakeFileSystemSafe(worksheetTitle);
+            // Sanitize title to be a valid file name.
+            string safeTitle = SanitizeFileName(worksheetTitle);
 
-            // Determine the next suffix for this title
-            int count = 0;
-            if (_titleCounters.TryGetValue(safeTitle, out int existing))
+            // Determine a unique name.
+            if (!_titleCounts.TryGetValue(safeTitle, out int count))
             {
-                count = existing + 1;
-                _titleCounters[safeTitle] = count;
+                _titleCounts[safeTitle] = 0;
+                return Path.Combine(_outputDirectory, $"{safeTitle}{_extension}");
             }
             else
             {
-                _titleCounters[safeTitle] = 0;
+                count++;
+                _titleCounts[safeTitle] = count;
+                return Path.Combine(_outputDirectory, $"{safeTitle}_{count}{_extension}");
             }
-
-            string fileName = count == 0
-                ? $"{safeTitle}.{_extension}"
-                : $"{safeTitle}_{count}.{_extension}";
-
-            return Path.Combine(_outputDirectory, fileName);
         }
 
-        // Removes characters that are illegal in Windows file names.
-        private static string MakeFileSystemSafe(string name)
+        private static string SanitizeFileName(string name)
         {
-            char[] invalid = Path.GetInvalidFileNameChars();
-            foreach (char c in invalid)
-            {
-                name = name.Replace(c.ToString(), "_");
-            }
-            // Trim trailing spaces or periods which are also illegal.
-            return name.TrimEnd(' ', '.');
+            // Replace any character that is not allowed in Windows file names with an underscore.
+            string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+            string pattern = $"[{Regex.Escape(invalidChars)}]";
+            return Regex.Replace(name, pattern, "_");
         }
     }
 
@@ -87,81 +74,76 @@ namespace AsposeCellsFilePathProviderDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Prepare a workbook with duplicate worksheet titles.
+                // 1. Prepare a workbook with duplicate worksheet titles for demo.
                 // -----------------------------------------------------------------
-                Workbook sourceWorkbook = new Workbook();
+                Workbook workbook = new Workbook();
 
-                // First worksheet – default name "Sheet1"
-                Worksheet ws1 = sourceWorkbook.Worksheets[0];
+                // Ensure we have at least three worksheets with the same name.
+                Worksheet ws1 = workbook.Worksheets[0];
                 ws1.Name = "Report";
-                ws1.Cells["A1"].PutValue("Data for first Report sheet");
+                ws1.Cells["A1"].PutValue("Data for first Report sheet.");
 
-                // Add a second worksheet with the same title "Report"
-                Worksheet ws2 = sourceWorkbook.Worksheets.Add("Report");
-                ws2.Cells["A1"].PutValue("Data for second Report sheet");
+                Worksheet ws2 = workbook.Worksheets.Add("Report");
+                ws2.Cells["A1"].PutValue("Data for second Report sheet.");
 
-                // Add a third worksheet with a distinct title
-                Worksheet ws3 = sourceWorkbook.Worksheets.Add("Summary");
-                ws3.Cells["A1"].PutValue("Summary data");
+                Worksheet ws3 = workbook.Worksheets.Add("Report");
+                ws3.Cells["A1"].PutValue("Data for third Report sheet.");
 
-                // Add a fourth worksheet that also collides with "Summary"
-                Worksheet ws4 = sourceWorkbook.Worksheets.Add("Summary");
-                ws4.Cells["A1"].PutValue("Another summary sheet");
+                // Add another distinct sheet to show mixed naming.
+                Worksheet ws4 = workbook.Worksheets.Add("Summary");
+                ws4.Cells["A1"].PutValue("Summary data.");
 
                 // -----------------------------------------------------------------
-                // 2. Create the file‑path provider.
+                // 2. Create the file path provider.
                 // -----------------------------------------------------------------
-                string outputDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                    "AsposeCellsDemo");
-
-                // Ensure the directory exists.
-                Directory.CreateDirectory(outputDir);
-
-                IFilePathProvider pathProvider = new UniqueWorksheetFilePathProvider(outputDir, "xlsx");
+                string outputFolder = Path.Combine(Environment.CurrentDirectory, "WorksheetExports");
+                IFilePathProvider pathProvider = new UniqueFilePathProvider(outputFolder);
 
                 // -----------------------------------------------------------------
-                // 3. Export each worksheet to its own workbook using the provider.
+                // 3. Export each worksheet to its own file using the provider.
                 // -----------------------------------------------------------------
-                for (int i = 0; i < sourceWorkbook.Worksheets.Count; i++)
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Worksheet srcSheet = sourceWorkbook.Worksheets[i];
-                    string targetPath = pathProvider.GetFilePath(srcSheet.Name);
-
-                    // Create a new workbook that will contain only this sheet.
-                    using (Workbook singleSheetWorkbook = new Workbook())
-                    {
-                        // Remove the default sheet that Aspose.Cells creates.
-                        singleSheetWorkbook.Worksheets.Clear();
-
-                        // Clone the source worksheet into the new workbook.
-                        // AddCopy returns the index of the newly added sheet.
-                        int newIndex = singleSheetWorkbook.Worksheets.AddCopy(srcSheet.Name);
-                        Worksheet cloned = singleSheetWorkbook.Worksheets[newIndex];
-
-                        // Preserve the original sheet name.
-                        cloned.Name = srcSheet.Name;
-
-                        try
-                        {
-                            singleSheetWorkbook.Save(targetPath, SaveFormat.Xlsx);
-                            Console.WriteLine($"Saved worksheet \"{srcSheet.Name}\" to \"{targetPath}\"");
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to save worksheet \"{srcSheet.Name}\": {ex.Message}");
-                        }
-                    }
+                    string targetPath = pathProvider.GetFilePath(sheet.Name);
+                    ExportWorksheet(sheet, targetPath);
+                    Console.WriteLine($"Exported worksheet \"{sheet.Name}\" to \"{targetPath}\"");
                 }
 
-                // Clean up the original workbook.
-                sourceWorkbook.Dispose();
-
-                Console.WriteLine("All worksheets have been exported.");
+                Console.WriteLine("All worksheets have been exported successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Saves a single worksheet to a new workbook file.
+        /// </summary>
+        /// <param name="sourceWorksheet">The worksheet to export.</param>
+        /// <param name="filePath">Full file path where the worksheet will be saved.</param>
+        private static void ExportWorksheet(Worksheet sourceWorksheet, string filePath)
+        {
+            try
+            {
+                // Create a fresh workbook that will contain only the copied worksheet.
+                Workbook singleSheetWorkbook = new Workbook();
+
+                // Remove the default sheet that comes with a new workbook.
+                singleSheetWorkbook.Worksheets.Clear();
+
+                // Copy the source worksheet into the new workbook.
+                // Use the worksheet name overload for compatibility with all Aspose.Cells versions.
+                int newIndex = singleSheetWorkbook.Worksheets.AddCopy(sourceWorksheet.Name);
+
+                // Save the workbook to the specified path.
+                singleSheetWorkbook.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to export worksheet \"{sourceWorksheet?.Name}\": {ex.Message}");
+                throw; // Re‑throw to allow outer handling if needed.
             }
         }
     }

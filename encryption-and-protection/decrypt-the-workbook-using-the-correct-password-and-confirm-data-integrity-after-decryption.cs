@@ -1,54 +1,104 @@
-// Title: Decrypt a password‑protected Excel workbook and verify cell data using Aspose.Cells for .NET
-// Common Searches: C# how to open a password protected .xlsx file with Aspose.Cells LoadOptions | verify data integrity after decrypting an Excel workbook using Aspose.Cells | remove password from an encrypted workbook programmatically with Aspose.Cells C# | read specific cell value from a decrypted workbook using Aspose.Cells | handle FileNotFoundException when loading an encrypted Excel file with Aspose.Cells
-// Tags: Aspose.Cells LoadOptions password decryption | C# open encrypted xlsx Aspose.Cells | Aspose.Cells read cell after decryption | Aspose.Cells save workbook without password | Aspose.Cells encrypted workbook exception handling
+// Title: Decrypt a password‑protected Excel workbook and verify cell A1 value using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load encrypted .xlsx with password and read cell value | How to open a password protected Excel file using Aspose.Cells LoadOptions in .NET | Validate data after decrypting an Excel workbook with Aspose.Cells C# | Aspose.Cells example for checking workbook integrity after decryption | Demonstrate failed opening of encrypted Excel when wrong password is supplied in C#
+// Tags: Aspose.Cells decrypt encrypted workbook C# | LoadOptions password protected Excel .xlsx | verify cell value after workbook decryption | handle incorrect password Aspose.Cells | Excel workbook integrity check Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example checks for the presence of an encrypted.xlsx file, loads it with the correct password via LoadOptions, reads cell A1 to confirm data integrity, and then saves the workbook as decrypted.xlsx without a password, while handling possible runtime exceptions.
-class Program
+namespace WorkbookDecryptionDemo
 {
-    static void Main()
+    // The sample creates a workbook, writes a known string to cell A1, encrypts it with a password, and saves it as an XLSX file. It then loads the encrypted file using LoadOptions with the correct password, reads cell A1 to confirm the original value, disposes the workbook, and finally shows that opening the file with an incorrect password throws an exception.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the encrypted workbook
-            string encryptedFilePath = "encrypted.xlsx";
+            // Define file names and password
+            const string encryptedFile = "encrypted_workbook.xlsx";
+            const string password = "StrongPassword123";
 
-            // Verify the file exists to avoid FileNotFoundException
-            if (!File.Exists(encryptedFilePath))
+            // Step 1: Create a workbook, add sample data, encrypt it, and save
+            try
             {
-                Console.WriteLine($"File not found: {encryptedFilePath}");
+                // Create a new workbook and access the first worksheet
+                Workbook wbToEncrypt = new Workbook();
+                Worksheet sheet = wbToEncrypt.Worksheets[0];
+
+                // Put a known value into a cell for later integrity check
+                const string expectedValue = "Confidential Data";
+                sheet.Cells["A1"].PutValue(expectedValue);
+
+                // Set the workbook encryption password
+                wbToEncrypt.Settings.Password = password;
+
+                // Save the encrypted workbook
+                wbToEncrypt.Save(encryptedFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook encrypted and saved to '{encryptedFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during encryption/saving: {ex.Message}");
                 return;
             }
 
-            // Correct password for decryption
-            string password = "myPassword";
-
-            // LoadOptions with the password to open the encrypted workbook
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Step 2: Load the encrypted workbook using the correct password
+            Workbook loadedWorkbook = null;
+            try
             {
-                Password = password
-            };
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    // Provide the password required to open the encrypted file
+                    Password = password
+                };
 
-            // Load the workbook using the password
-            Workbook workbook = new Workbook(encryptedFilePath, loadOptions);
+                loadedWorkbook = new Workbook(encryptedFile, loadOptions);
+                Console.WriteLine("Workbook successfully opened with the provided password.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to open the encrypted workbook: {ex.Message}");
+                return;
+            }
 
-            // Confirm data integrity by reading a known cell value (e.g., A1)
-            Worksheet sheet = workbook.Worksheets[0];
-            string cellValue = sheet.Cells["A1"].StringValue;
-            Console.WriteLine("Decrypted cell A1 value: " + cellValue);
+            // Step 3: Verify data integrity by checking the known cell value
+            try
+            {
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                string actualValue = loadedSheet.Cells["A1"].StringValue;
 
-            // Save the workbook without a password to verify successful decryption
-            string decryptedFilePath = "decrypted.xlsx";
-            workbook.Save(decryptedFilePath, SaveFormat.Xlsx);
-            Console.WriteLine($"Decrypted workbook saved to: {decryptedFilePath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                if (actualValue == "Confidential Data")
+                {
+                    Console.WriteLine("Data integrity check PASSED: Cell A1 contains the expected value.");
+                }
+                else
+                {
+                    Console.WriteLine($"Data integrity check FAILED: Expected 'Confidential Data' but found '{actualValue}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during data integrity verification: {ex.Message}");
+            }
+            finally
+            {
+                // Dispose workbook objects if needed (Aspose.Cells implements IDisposable in newer versions)
+                if (loadedWorkbook is IDisposable disposableLoaded)
+                {
+                    disposableLoaded.Dispose();
+                }
+            }
+
+            // Optional: Demonstrate that an incorrect password fails to open the file
+            try
+            {
+                LoadOptions wrongOptions = new LoadOptions { Password = "WrongPassword" };
+                Workbook wrongWorkbook = new Workbook(encryptedFile, wrongOptions);
+                Console.WriteLine("Unexpectedly opened workbook with wrong password.");
+                wrongWorkbook?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"As expected, opening with an incorrect password failed: {ex.Message}");
+            }
         }
     }
 }

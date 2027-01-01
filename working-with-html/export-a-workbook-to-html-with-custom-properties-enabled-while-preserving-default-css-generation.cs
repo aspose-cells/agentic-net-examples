@@ -1,45 +1,73 @@
-// Title: Export an Aspose.Cells workbook to HTML with custom document properties while keeping default CSS generation (C#)
-// Common Searches: C# Aspose.Cells save workbook as HTML with custom document properties | How to include custom document properties in HTML output using Aspose.Cells | Aspose.Cells HTML export default CSS style preservation C# | Save Excel workbook to HTML with custom properties using HtmlSaveOptions | Export workbook to HTML while retaining built‑in CSS in Aspose.Cells C#
-// Tags: Aspose.Cells HtmlSaveOptions custom document properties | export workbook to HTML default CSS Aspose.Cells | C# Aspose.Cells HTML export with custom properties | preserve built‑in CSS when saving Excel as HTML Aspose.Cells | HtmlSaveOptions SaveFormat.Html example
+// Title: Export an Excel workbook to HTML with embedded CSS and custom document properties using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML with custom document properties and embedded CSS | How to preserve default CSS while saving Excel as HTML using Aspose.Cells | Save Excel file as HTML with gridlines and custom properties in .NET | C# Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately false example | Export Excel to HTML with embedded stylesheet and custom properties using Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately | HTML export with embedded CSS Aspose.Cells | custom document properties Excel to HTML Aspose.Cells | preserve gridlines Excel HTML conversion C# | C# Aspose.Cells HTML conversion options
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds sample data and a custom document property, configures HtmlSaveOptions for HTML output (relying on the default CSS generation), and saves the workbook as an HTML file using Aspose.Cells in C#.
-class ExportWorkbookToHtml
+namespace ExportWorkbookToHtml
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, adds custom document properties, configures HtmlSaveOptions to embed CSS and keep gridlines, and then saves the workbook as an HTML file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Path to the input Excel file (replace with your actual file if needed)
+                string inputPath = "SampleWorkbook.xlsx";
 
-            // Add sample data to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Score");
-            sheet.Cells["A2"].PutValue("Alice");
-            sheet.Cells["B2"].PutValue(85);
-            sheet.Cells["A3"].PutValue("Bob");
-            sheet.Cells["B3"].PutValue(92);
+                // Load the workbook. If the file does not exist, create a new workbook with sample data.
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "DemoSheet";
 
-            // Set a custom document property (will be exported to HTML if supported)
-            workbook.CustomDocumentProperties.Add("Project", "Aspose.Cells Demo");
+                    // Add some sample data
+                    ws.Cells["A1"].PutValue("Product");
+                    ws.Cells["B1"].PutValue("Price");
+                    ws.Cells["A2"].PutValue("Apple");
+                    ws.Cells["B2"].PutValue(1.25);
+                    ws.Cells["A3"].PutValue("Banana");
+                    ws.Cells["B3"].PutValue(0.80);
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // The properties ExportCustomProperties and ExportCssStyle are not available in this version;
-            // default behavior will handle CSS generation and property export.
+                    // Add custom document properties to demonstrate export of custom properties
+                    workbook.CustomDocumentProperties.Add("ExportedBy", "Aspose.Cells Demo");
+                    workbook.CustomDocumentProperties.Add("ExportDate", DateTime.Now);
 
-            // Export the workbook to HTML with the specified options
-            string outputFile = "ExportedWorkbook.html";
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine($"Workbook successfully exported to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    Console.WriteLine("Created a new workbook with sample data and custom properties.");
+                }
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Preserve default CSS generation (embed CSS in the HTML file)
+                    ExportWorksheetCSSSeparately = false,
+
+                    // Keep gridlines visible (default is true)
+                    ExportGridLines = true
+                };
+
+                // Output HTML file path
+                string outputHtml = "WorkbookExport.html";
+
+                // Perform the export
+                workbook.Save(outputHtml, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML file \"{outputHtml}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,46 +1,84 @@
-// Title: Adjust row height for wrapped text using AutoFitRows rendering option in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells AutoFitRows rendering flag to avoid wrapped text clipping | How to auto‑fit rows for wrapped cells in an Excel workbook with Aspose.Cells .NET | Example of AutoFitRows with isForRendering true in Aspose.Cells C# | Increase row height for long wrapped text programmatically using Aspose.Cells | Prevent text cut‑off when auto‑sizing rows in Aspose.Cells for .NET
-// Tags: AutoFitRows with rendering flag Aspose.Cells | wrapped cell row height auto fit C# | prevent clipped wrapped text Aspose.Cells | Excel row auto sizing Aspose.Cells .NET | Aspose.Cells workbook row height adjustment
+// Title: AutoFitRows with ForRendering option to preserve wrapped text when rendering an Excel worksheet to PNG using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells AutoFitRows ForRendering to keep wrapped cell text from being cut off in PNG export | How to adjust row heights for wrapped text when rendering an Excel sheet to an image with Aspose.Cells | Using AutoFitWrappedTextType Paragraph to prevent text clipping during Excel to PNG conversion in .NET | Set maximum row height in AutoFitterOptions to avoid overly tall rows while rendering with Aspose.Cells | Render worksheet with multi‑line cells without clipping using Aspose.Cells rendering options
+// Tags: AutoFitRows rendering mode | Paragraph AutoFitWrappedTextType | row height auto‑fit for wrapped cells | Excel worksheet PNG export Aspose.Cells | AutoFitterOptions maximum row height
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a new Workbook, writes a long string to cell A1, enables text wrapping, then uses AutoFitRows with the rendering option to automatically expand row heights so the wrapped text is fully visible, and saves the workbook as an .xlsx file.
-class AutoFitRowsExample
+namespace AutoFitRowsForRenderingDemo
 {
-    static void Main()
+    // The example creates a workbook, narrows column A, inserts long wrapped text and a cell with explicit line breaks, enables text wrapping, configures AutoFitterOptions with ForRendering=true, AutoFitWrappedTextType=Paragraph and a MaxRowHeight, applies sheet.AutoFitRows(options), saves the file as XLSX, and renders the first worksheet to a PNG image, demonstrating how to prevent wrapped text clipping during rendering.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Prepare output directory
+                string outputDir = Path.Combine(Environment.CurrentDirectory, "output");
+                Directory.CreateDirectory(outputDir);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Paths for the generated files
+                string workbookPath = Path.Combine(outputDir, "AutoFitRowsForRendering.xlsx");
+                string imagePath = Path.Combine(outputDir, "Sheet1.png");
 
-            // Put a long text into cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("This is a very long piece of text that should wrap within the cell and demonstrate how AutoFitRows with rendering options prevents clipping.");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Enable text wrapping for the cell
-            Style style = cell.GetStyle();
-            style.IsTextWrapped = true;
-            cell.SetStyle(style);
+                // Set a narrow column width to force text wrapping
+                sheet.Cells.SetColumnWidth(0, 15); // Column A
 
-            // AutoFit rows for all used rows (default auto‑fit)
-            int startRow = 0;
-            int totalRows = sheet.Cells.MaxDataRow + 1; // include all rows with data
-            sheet.AutoFitRows(startRow, totalRows);
+                // Insert a long text with line breaks and enable wrap text
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue("This is a very long piece of text that should wrap within the cell. " +
+                              "It contains multiple sentences to demonstrate how AutoFitRows works " +
+                              "when the ForRendering option is used to avoid clipping of wrapped text.");
+                Style style = cell.GetStyle();
+                style.IsTextWrapped = true;
+                cell.SetStyle(style);
 
-            // Save the workbook
-            string outputPath = "AutoFitRowsForRendering.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Also add a second cell with explicit line breaks
+                Cell cell2 = sheet.Cells["A3"];
+                cell2.PutValue("Line 1\nLine 2\nLine 3\nLine 4\nLine 5");
+                Style style2 = cell2.GetStyle();
+                style2.IsTextWrapped = true;
+                cell2.SetStyle(style2);
+
+                // Configure AutoFitterOptions for rendering
+                AutoFitterOptions options = new AutoFitterOptions
+                {
+                    // Indicates that the autofit is performed for rendering purposes
+                    ForRendering = true,
+
+                    // Use paragraph mode for wrapped text to consider each line as a paragraph
+                    AutoFitWrappedTextType = AutoFitWrappedTextType.Paragraph,
+
+                    // Optional: set a reasonable maximum row height to avoid excessively tall rows
+                    MaxRowHeight = 200
+                };
+
+                // Apply AutoFitRows with the rendering options
+                sheet.AutoFitRows(options);
+
+                // Save the workbook to verify the row heights
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+
+                // Render the worksheet to an image to visually confirm no clipping
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions(); // defaults render to PNG
+
+                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+                sheetRender.ToImage(0, imagePath);
+                Console.WriteLine($"Worksheet rendered to image: {imagePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

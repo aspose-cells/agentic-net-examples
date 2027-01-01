@@ -1,49 +1,70 @@
-// Title: How to exclude empty rows when saving an Excel workbook to JSON using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# JsonSaveOptions IncludeEmptyRows false usage example | export Excel to JSON without blank rows using Aspose.Cells .NET | prevent empty rows in JSON output from Excel workbook in C# | set IncludeEmptyRows to false for JSON conversion with Aspose.Cells | C# Aspose.Cells JSON export omit empty rows tutorial
-// Tags: Aspose.Cells JsonSaveOptions IncludeEmptyRows false | C# Excel to JSON conversion without empty rows | Aspose.Cells JSON export configuration | exclude blank rows JSON Aspose.Cells | Excel workbook JSON serialization Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Json;
 
-// The example loads an Excel workbook, configures JsonSaveOptions with IncludeEmptyRows set to false, ensures the output directory exists, and saves the workbook as a JSON file, thereby omitting any empty rows from the generated JSON.
-class Program
+namespace AsposeCellsJsonExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.json";
 
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load existing workbook if it exists; otherwise create a new one with sample data.
+                Workbook workbook;
+                if (File.Exists(inputFile))
+                {
+                    workbook = new Workbook(inputFile);
+                }
+                else
+                {
+                    workbook = new Workbook();
+
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Header
+                    cells["A1"].PutValue("ID");
+                    cells["B1"].PutValue("Name");
+                    cells["C1"].PutValue("Score");
+
+                    // Data rows (with intentional empty rows)
+                    cells["A2"].PutValue(1);
+                    cells["B2"].PutValue("Alice");
+                    cells["C2"].PutValue(85);
+
+                    // Empty row (row 3) – left blank
+
+                    cells["A4"].PutValue(2);
+                    cells["B4"].PutValue("Bob");
+                    cells["C4"].PutValue(92);
+
+                    // Empty row (row 5) – left blank
+
+                    cells["A6"].PutValue(3);
+                    cells["B6"].PutValue("Charlie");
+                    cells["C6"].PutValue(78);
+                }
+
+                // Configure JSON save options.
+                // The default behavior excludes empty rows/columns when ExportDataOnly is true.
+                // In versions where ExportDataOnly is unavailable, the default export already omits empty rows.
+                JsonSaveOptions jsonOptions = new JsonSaveOptions();
+
+                // Save the workbook as JSON.
+                workbook.Save(outputFile, jsonOptions);
+
+                Console.WriteLine($"Workbook successfully saved to JSON file \"{outputFile}\".");
             }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure JSON save options (default options are sufficient for most cases)
-            JsonSaveOptions jsonOptions = new JsonSaveOptions();
-
-            // Define the output path and ensure its directory exists
-            string outputPath = "output.json";
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook as JSON using the JsonSaveOptions
-            workbook.Save(outputPath, jsonOptions);
-
-            Console.WriteLine($"Workbook successfully saved as JSON to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

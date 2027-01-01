@@ -1,101 +1,138 @@
-// Title: C# code to compare custom document properties of two Excel workbooks and generate an audit report with Aspose.Cells
-// Common Searches: C# compare custom document properties of two Excel files using Aspose.Cells | how to create a custom property differences report for workbooks in .NET | Aspose.Cells detect added modified removed custom properties between Excel workbooks | generate audit worksheet for Excel workbook metadata differences with C# | compare workbook custom properties and export differences to a new Excel file
-// Tags: custom document property comparison Aspose.Cells C# | Excel workbook metadata audit report .NET | detect added modified removed properties Aspose.Cells | write property differences to worksheet C# | case-insensitive property dictionary Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads two Excel workbooks, extracts their CustomDocumentProperties, builds case‑insensitive dictionaries, identifies added, modified, and removed properties, writes each difference as a text line into a new worksheet named "Custom Property Differences", and saves the audit report as an Xlsx file using Aspose.Cells for .NET.
-class Program
+namespace WorkbookCustomPropertyComparer
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths to the workbooks to compare
-            string workbookPath1 = "Workbook1.xlsx";
-            string workbookPath2 = "Workbook2.xlsx";
+            // Paths to the two workbooks to compare
+            string workbookPath1 = @"C:\Path\To\Workbook1.xlsx";
+            string workbookPath2 = @"C:\Path\To\Workbook2.xlsx";
 
-            // Verify that source files exist
+            // Verify that the input files exist
             if (!File.Exists(workbookPath1))
-                throw new FileNotFoundException($"File not found: {workbookPath1}");
+            {
+                Console.WriteLine($"File not found: {workbookPath1}");
+                return;
+            }
+
             if (!File.Exists(workbookPath2))
-                throw new FileNotFoundException($"File not found: {workbookPath2}");
-
-            // Load the workbooks
-            Workbook wb1 = new Workbook(workbookPath1);
-            Workbook wb2 = new Workbook(workbookPath2);
-
-            // Retrieve custom document properties from each workbook
-            var props1 = wb1.CustomDocumentProperties;
-            var props2 = wb2.CustomDocumentProperties;
-
-            // Build dictionaries for quick lookup (case‑insensitive keys)
-            var dict1 = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-            foreach (var prop in props1)
             {
-                dict1[prop.Name] = prop.Value;
+                Console.WriteLine($"File not found: {workbookPath2}");
+                return;
             }
 
-            var dict2 = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-            foreach (var prop in props2)
+            try
             {
-                dict2[prop.Name] = prop.Value;
-            }
+                // Load the workbooks
+                Workbook wb1 = new Workbook(workbookPath1);
+                Workbook wb2 = new Workbook(workbookPath2);
 
-            // Collect differences
-            List<string> differences = new List<string>();
+                // Retrieve custom property collections
+                var props1 = wb1.CustomDocumentProperties;
+                var props2 = wb2.CustomDocumentProperties;
 
-            // Detect added or modified properties
-            foreach (var kvp in dict2)
-            {
-                if (!dict1.ContainsKey(kvp.Key))
+                // Prepare a list to hold difference descriptions
+                List<string> differences = new List<string>();
+
+                // Create dictionaries for quick lookup (case‑insensitive)
+                var dict1 = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                var dict2 = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+                // Populate dictionary for workbook 1
+                foreach (var prop in props1)
                 {
-                    differences.Add($"Added: {kvp.Key} = {kvp.Value}");
+                    dict1[prop.Name] = prop.Value;
+                }
+
+                // Populate dictionary for workbook 2
+                foreach (var prop in props2)
+                {
+                    dict2[prop.Name] = prop.Value;
+                }
+
+                // Compare properties present in workbook 1
+                foreach (var kvp in dict1)
+                {
+                    string name = kvp.Key;
+                    object value1 = kvp.Value;
+
+                    if (dict2.TryGetValue(name, out object value2))
+                    {
+                        // Property exists in both workbooks – compare values
+                        if (!AreValuesEqual(value1, value2))
+                        {
+                            differences.Add($"Value mismatch for property '{name}': Workbook1 = '{value1}', Workbook2 = '{value2}'.");
+                        }
+                    }
+                    else
+                    {
+                        // Property missing in workbook 2
+                        differences.Add($"Property '{name}' exists in Workbook1 but not in Workbook2.");
+                    }
+                }
+
+                // Check for properties present only in workbook 2
+                foreach (var kvp in dict2)
+                {
+                    string name = kvp.Key;
+                    if (!dict1.ContainsKey(name))
+                    {
+                        differences.Add($"Property '{name}' exists in Workbook2 but not in Workbook1.");
+                    }
+                }
+
+                // Output the differences
+                if (differences.Count == 0)
+                {
+                    Console.WriteLine("No differences found in custom property sets.");
                 }
                 else
                 {
-                    object oldValue = dict1[kvp.Key];
-                    if (!object.Equals(oldValue, kvp.Value))
+                    Console.WriteLine("Differences found:");
+                    foreach (string diff in differences)
                     {
-                        differences.Add($"Modified: {kvp.Key} from '{oldValue}' to '{kvp.Value}'");
+                        Console.WriteLine(diff);
+                    }
+
+                    // Optionally, write differences to a text file for auditing
+                    string auditFilePath = @"C:\Path\To\Differences.txt";
+                    try
+                    {
+                        // Ensure the directory exists
+                        string auditDir = Path.GetDirectoryName(auditFilePath);
+                        if (!string.IsNullOrEmpty(auditDir) && !Directory.Exists(auditDir))
+                        {
+                            Directory.CreateDirectory(auditDir);
+                        }
+
+                        File.WriteAllLines(auditFilePath, differences);
+                        Console.WriteLine($"Differences have been written to: {auditFilePath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to write audit file: {ex.Message}");
                     }
                 }
             }
-
-            // Detect removed properties
-            foreach (var kvp in dict1)
+            catch (Exception ex)
             {
-                if (!dict2.ContainsKey(kvp.Key))
-                {
-                    differences.Add($"Removed: {kvp.Key} = {kvp.Value}");
-                }
+                Console.WriteLine($"An error occurred while processing workbooks: {ex.Message}");
             }
-
-            // Create a new workbook to hold the audit report
-            Workbook reportWb = new Workbook();
-            Worksheet sheet = reportWb.Worksheets[0];
-            sheet.Name = "Custom Property Differences";
-
-            // Write header
-            sheet.Cells[0, 0].PutValue("Difference");
-
-            // Write each difference line
-            for (int i = 0; i < differences.Count; i++)
-            {
-                sheet.Cells[i + 1, 0].PutValue(differences[i]);
-            }
-
-            // Save the audit report
-            string reportPath = "CustomPropertiesDifferences.xlsx";
-            reportWb.Save(reportPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Report saved to {reportPath}");
         }
-        catch (Exception ex)
+
+        // Helper method to compare property values considering possible types
+        private static bool AreValuesEqual(object val1, object val2)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (val1 == null && val2 == null) return true;
+            if (val1 == null || val2 == null) return false;
+
+            // Use invariant culture string comparison for simplicity
+            return string.Equals(Convert.ToString(val1), Convert.ToString(val2), StringComparison.InvariantCulture);
         }
     }
 }

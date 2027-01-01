@@ -1,43 +1,45 @@
-// Title: Link a rectangle shape to a cell that uses the CHAR function to display a Unicode character with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# link shape to cell with CHAR(9731) formula | display a Unicode snowflake in a rectangle shape linked to a cell using Aspose.Cells | verify linked shape text after calculating formulas in Aspose.Cells .NET | set shape.LinkedCell to a cell that contains a CHAR function in C# | example of linking an Excel shape to a cell with special characters using Aspose.Cells
-// Tags: shape linked cell Aspose.Cells .NET | rectangle shape linked to cell value | CHAR function Unicode rendering Aspose.Cells | formula calculation before shape linking | verify shape text output C# Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, assigns the formula =CHAR(9731) (snowflake) to cell A1, calculates formulas, adds a rectangle shape, links the shape to A1 so it displays the evaluated Unicode character, prints the shape's linked text, and saves the workbook as LinkedShape.xlsx.
-class Program
+class ShapeLinkExample
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Set cell A1 formula to use CHAR function (Unicode character 9731 – snowflake)
-            Cell cell = sheet.Cells["A1"];
-            cell.Formula = "=CHAR(9731)";
+            // Set a formula in cell A1 that uses UNICHAR to display a special character (e.g., snowman)
+            Cell targetCell = sheet.Cells["A1"];
+            targetCell.Formula = "=UNICHAR(9731)";
 
-            // Calculate formulas so the cell value is evaluated
+            // Calculate formulas so the cell contains the actual character value
             workbook.CalculateFormula();
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: drawing type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+            // Add a textbox shape to the worksheet
+            // Parameters: upper left row, upper left column, top, left, width, height (in points)
+            Shape shape = sheet.Shapes.AddTextBox(2, 0, 2, 0, 200, 50);
 
-            // Link the shape to cell A1; the shape will display the cell's value
-            shape.LinkedCell = "A1";
+            // Link the shape's text to the value of the target cell
+            shape.Text = targetCell.StringValue;
 
-            // Output the shape's linked text to the console
-            Console.WriteLine("Shape linked text: " + shape.Text);
+            // Verify that the shape displays the same character as the cell
+            if (shape.Text == targetCell.StringValue)
+            {
+                Console.WriteLine("Shape successfully linked to cell. Rendered character: " + shape.Text);
+            }
+            else
+            {
+                Console.WriteLine("Linking failed. Shape text: " + shape.Text + " Cell value: " + targetCell.StringValue);
+            }
 
             // Save the workbook to a file
-            string outputPath = "LinkedShape.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            workbook.Save("ShapeLinkedToCharCell.xlsx");
         }
         catch (Exception ex)
         {

@@ -1,86 +1,118 @@
-// Title: How to export rows that fail validation to a separate worksheet for error reporting with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# copy rows with empty cells to a new sheet for error log | C# generate an error report worksheet by filtering invalid rows using Aspose.Cells | Export rows containing null or whitespace values to another worksheet with Aspose.Cells | Create an error report tab in Excel from validation failures using Aspose.Cells C# | How to programmatically move rows that fail data validation to a separate sheet in C#
-// Tags: Aspose.Cells filter rows by empty cells | Aspose.Cells transfer invalid rows to new sheet | Aspose.Cells generate error report worksheet | C# export validation failures to separate worksheet | Aspose.Cells row-level validation error extraction
+// Title: Create an error‑report worksheet by exporting rows that fail numeric range validation with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export rows that do not meet numeric range validation to a separate worksheet | How to generate an error report sheet for invalid Excel rows using Aspose.Cells in .NET | Aspose.Cells copy rows with validation errors to a new worksheet and remove empty sheet | Save rows failing column B validation to an "ErrorReport" sheet with Aspose.Cells C# | Export invalid data rows to a new worksheet in an Excel file using Aspose.Cells API
+// Tags: copy rows with validation errors Aspose.Cells | create error report sheet Aspose.Cells | numeric range check column B Aspose.Cells | remove empty worksheet after validation Aspose.Cells | Aspose.Cells worksheet manipulation C#
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, scans each row for cells that are null or whitespace, collects rows with such invalid cells, creates a new worksheet named "ErrorReport", copies the header and the identified error rows into it, and saves the workbook, providing a ready‑to‑use error‑report sheet.
+// The example loads an Excel workbook, validates that each cell in column B contains a numeric value between 1 and 100, copies the header and any rows that violate the rule to a newly added worksheet named ErrorReport, deletes the sheet when no violations are found, and saves the modified workbook as a new file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output_with_errors.xlsx";
+        // Input and output file paths (adjust as needed)
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
 
         try
         {
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the source workbook
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
+            Worksheet dataSheet = workbook.Worksheets[0];
+            Cells dataCells = dataSheet.Cells;
 
-            // Get the first worksheet (assumed to contain the data)
-            Worksheet sourceSheet = workbook.Worksheets[0];
-            Cells cells = sourceSheet.Cells;
+            // Prepare (or replace) the error reporting worksheet
+            const string errorSheetName = "ErrorReport";
+            Worksheet existingErrorSheet = workbook.Worksheets[errorSheetName];
+            int errorSheetIndex;
 
-            // Determine the used range of the worksheet
-            int maxRow = cells.MaxDataRow;      // zero‑based index of the last used row
-            int maxCol = cells.MaxDataColumn;   // zero‑based index of the last used column
-
-            // Simple validation: treat a cell as invalid if its value is null or empty
-            HashSet<int> errorRows = new HashSet<int>();
-            for (int row = 0; row <= maxRow; row++)
+            if (existingErrorSheet != null)
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Remove existing sheet
+                errorSheetIndex = workbook.Worksheets.IndexOf(existingErrorSheet);
+                workbook.Worksheets.RemoveAt(errorSheetIndex);
+            }
+
+            // Add a fresh error sheet
+            errorSheetIndex = workbook.Worksheets.Add();
+            Worksheet errorSheet = workbook.Worksheets[errorSheetIndex];
+            errorSheet.Name = errorSheetName;
+            Cells errorCells = errorSheet.Cells;
+
+            // Copy header row (row 0) from data sheet to error sheet
+            int headerRow = 0;
+            errorCells.CopyRow(dataCells, headerRow, 0);
+
+            // Destination row index in the error sheet (start after header)
+            int errorDestRow = 1;
+
+            // Example validation: Column B (index 1) must be a number between 1 and 100 (inclusive)
+            int validationColumnIndex = 1; // B column
+            double minAllowed = 1;
+            double maxAllowed = 100;
+
+            // Iterate through data rows (skip header)
+            for (int row = dataCells.MinRow + 1; row <= dataCells.MaxRow; row++)
+            {
+                Cell cell = dataCells[row, validationColumnIndex];
+                bool isValid = true;
+
+                // Check if the cell contains a numeric value
+                if (cell.Type == CellValueType.IsNumeric)
                 {
-                    object val = cells[row, col].Value;
-                    if (val == null || string.IsNullOrWhiteSpace(val.ToString()))
+                    double val = cell.DoubleValue;
+                    if (val < minAllowed || val > maxAllowed)
                     {
-                        errorRows.Add(row);
-                        break; // move to next row after first invalid cell is found
+                        isValid = false;
                     }
                 }
-            }
-
-            // Create a new worksheet to hold the error report
-            Worksheet errorSheet = workbook.Worksheets.Add("ErrorReport");
-
-            // Copy the header row (assumed to be the first row) to the error sheet
-            for (int col = 0; col <= maxCol; col++)
-            {
-                errorSheet.Cells[0, col].PutValue(cells[0, col].Value);
-            }
-
-            // Copy each row that has validation errors to the error sheet
-            int destRow = 1; // start after header
-            foreach (int srcRow in errorRows)
-            {
-                // Skip the header row itself if it appears in the error set
-                if (srcRow == 0) continue;
-
-                for (int col = 0; col <= maxCol; col++)
+                else
                 {
-                    errorSheet.Cells[destRow, col].PutValue(cells[srcRow, col].Value);
+                    // Non‑numeric values are considered invalid for this rule
+                    isValid = false;
                 }
-                destRow++;
+
+                if (!isValid)
+                {
+                    // Copy the entire row to the error sheet
+                    errorCells.CopyRow(dataCells, row, errorDestRow);
+                    errorDestRow++;
+                }
             }
 
-            // Save the workbook with the new error reporting worksheet
+            // If no errors were found, optionally remove the empty error sheet
+            if (errorDestRow == 1)
+            {
+                Console.WriteLine("No validation errors found. Removing empty error sheet.");
+                workbook.Worksheets.RemoveAt(errorSheetIndex);
+            }
+            else
+            {
+                Console.WriteLine($"Validation errors exported to worksheet \"{errorSheetName}\".");
+            }
+
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook with the error report
             workbook.Save(outputPath);
-            Console.WriteLine($"Processing completed. Output saved to '{outputPath}'.");
-        }
-        catch (FileNotFoundException ex)
-        {
-            Console.Error.WriteLine(ex.Message);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

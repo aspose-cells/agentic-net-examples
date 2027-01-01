@@ -1,71 +1,97 @@
-// Title: C# example: enumerate worksheet rows with Aspose.Cells to sum numeric values in the first column and write the result to another cell
-// Common Searches: how to iterate over rows in an Excel worksheet using Aspose.Cells for .NET | C# code to calculate total of first column values with Aspose.Cells | write sum of a column back to a specific cell using Aspose.Cells API | example of summing numeric cells in the first column with Aspose.Cells | save modified workbook after updating a cell in Aspose.Cells C#
-// Tags: row enumeration with Aspose.Cells C# | first column numeric aggregation Aspose.Cells | update cell B1 with computed sum Aspose.Cells | workbook load and save Aspose.Cells | exception handling for CellsException Aspose.Cells
-
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // Loads an Excel workbook, enumerates each row of the first worksheet, adds up numeric values from the first column, writes the calculated sum to cell B1, saves the workbook, and includes handling for Aspose.Cells‑specific and general exceptions.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load workbook using the provided load rule
+            Workbook workbook = LoadWorkbook("input.xlsx");
 
-            try
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            double sum = 0;
+
+            // Enumerate each row in the worksheet
+            foreach (Row row in cells.Rows)
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // Get the cell in the first column (index 0)
+                Cell cell = row[0];
+
+                // Add numeric values to the sum
+                if (cell.Type == CellValueType.IsNumeric)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    sum += cell.DoubleValue;
                 }
-
-                // Load the workbook (no password supplied)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet and its cells
-                Worksheet worksheet = workbook.Worksheets[0];
-                Cells cells = worksheet.Cells;
-
-                double sum = 0;
-
-                // Iterate through rows that contain data
-                foreach (Row row in cells.Rows)
-                {
-                    Cell cell = row[0]; // first column (index 0)
-
-                    // Add numeric values only
-                    if (cell.Type == CellValueType.IsNumeric)
-                    {
-                        sum += cell.DoubleValue;
-                    }
-                }
-
-                // Output the result
-                Console.WriteLine("Sum of first column: " + sum);
-
-                // Write the sum back to cell B1
-                cells["B1"].PutValue(sum);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
             }
-            catch (CellsException ex)
+
+            Console.WriteLine($"Sum of first column: {sum}");
+
+            // Save workbook using the provided save rule
+            SaveWorkbook(workbook, "output.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Loads a workbook from the specified path. If the file does not exist, creates a new empty workbook.
+    static Workbook LoadWorkbook(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
             {
-                // Handle password‑protected files or other Aspose.Cells specific errors
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+                return new Workbook(path);
             }
-            catch (Exception ex)
+            else
             {
-                // General exception handling
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"File '{path}' not found. Creating a new workbook.");
+                return CreateWorkbook();
             }
         }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load workbook: {ex.Message}");
+            // Return an empty workbook to allow continuation
+            return CreateWorkbook();
+        }
+    }
+
+    // Saves the workbook to the specified path, creating directories if needed.
+    static void SaveWorkbook(Workbook wb, string path)
+    {
+        try
+        {
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+            wb.Save(path);
+            Console.WriteLine($"Workbook saved to '{path}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+    }
+
+    // Creates a new empty workbook with a single worksheet.
+    static Workbook CreateWorkbook()
+    {
+        Workbook wb = new Workbook();
+        // Ensure at least one worksheet exists
+        if (wb.Worksheets.Count == 0)
+        {
+            wb.Worksheets.Add();
+        }
+        return wb;
     }
 }

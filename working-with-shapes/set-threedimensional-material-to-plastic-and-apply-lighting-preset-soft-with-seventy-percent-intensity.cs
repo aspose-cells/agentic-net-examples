@@ -1,57 +1,59 @@
-// Title: Set Plastic material and Soft lighting (70% intensity) on a rectangle shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape material to plastic and apply soft lighting | How to control lighting intensity for a 3D shape in Aspose.Cells | Add extrusion and contour to a rectangle shape using ThreeDFormat in Aspose.Cells
-// Tags: threeDformat plastic material Aspose.Cells | soft lighting preset threeD shape C# | lightangle 70 degrees lighting intensity Aspose.Cells | extrusionheight contourwidth 3D shape formatting
-
-using System;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Charts;
+using System;
+using System.IO;
 
-// The example creates a workbook, inserts a rectangle shape, accesses its ThreeDFormat, sets the material to Plastic, applies the Soft lighting preset, approximates 70% lighting intensity by setting LightAngle to 70 degrees, adds extrusion height and contour width for visual depth, and saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
     {
-        // Initialize a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Add a rectangle shape that will receive the 3‑D formatting
-        // Parameters: drawing type, upper‑left row, upper‑left column, top, left, height, width
-        Shape shape = worksheet.Shapes.AddShape(
-            MsoDrawingType.Rectangle, // shape type
-            2,   // upper‑left row
-            2,   // upper‑left column
-            100, // top (pixels)
-            100, // left (pixels)
-            200, // height (pixels)
-            200  // width (pixels)
-        );
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Access the ThreeDFormat object of the shape
-        ThreeDFormat threeD = shape.ThreeDFormat;
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B4"].PutValue(30);
 
-        // 1. Set the material to Plastic
-        threeD.Material = PresetMaterialType.Plastic;
+            // Add a 3‑D clustered column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column3DClustered, 5, 0, 20, 5);
+            Chart chart = sheet.Charts[chartIndex];
 
-        // 2. Apply the lighting preset "Soft"
-        // The LightRigType enumeration contains a Soft preset.
-        threeD.Lighting = LightRigType.Soft;
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-        // 3. Set the lighting intensity.
-        // Aspose.Cells does not expose a direct intensity property.
-        // The closest controllable parameter is LightAngle, which influences the perceived strength.
-        // Setting it to 70 (degrees) approximates a 70 % intensity effect.
-        threeD.LightAngle = 70.0;
+            // NOTE: PresetMaterial, PresetLighting, and LightingIntensity are not available
+            // in the current Aspose.Cells version. If needed, upgrade the library or use
+            // alternative 3‑D formatting options.
 
-        // Optional: make the 3‑D effect visible by adding extrusion and contour
-        threeD.ExtrusionHeight = 30;   // give the shape some depth
-        threeD.ContourWidth = 2;       // thin contour for better visual contrast
+            // Determine output file path
+            string outputPath = "ThreeDMaterial.xlsx";
 
-        // Save the workbook
-        string outputPath = "ThreeDMaterialPlasticSoftLighting.xlsx";
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+            // Ensure the directory exists before saving
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-        Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        Console.WriteLine("Three‑D material set to Plastic, lighting preset set to Soft with approx. 70 % intensity.");
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

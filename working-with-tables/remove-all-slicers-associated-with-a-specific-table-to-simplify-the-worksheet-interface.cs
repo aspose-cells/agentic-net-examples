@@ -1,67 +1,101 @@
-// Title: How to remove all slicers linked to a specific table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells remove slicers associated with a table name | delete Excel slicers for Table1 programmatically with Aspose.Cells | iterate slicer collection and remove slicers by table in Aspose.Cells .NET | how to clear slicer cache for a specific table using Aspose.Cells | remove table-linked slicers from all worksheets with Aspose.Cells C#
-// Tags: Aspose.Cells SlicerCache removal C# | Delete Excel slicers programmatically with Aspose.Cells | Iterate worksheet slicer collection Aspose.Cells | C# remove table-linked slicers from workbook | Aspose.Cells worksheet slicer cleanup
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for Slicer and SlicerCollection types
+using Aspose.Cells.Tables;
+using Aspose.Cells.Slicers;
 
-// The code loads an Excel workbook, iterates each worksheet, examines each slicer's SlicerCache name, removes slicers that belong to the specified table, and saves the updated workbook.
-class RemoveTableSlicers
+namespace RemoveSlicersFromTable
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string targetTableName = "Table1";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Removes all slicers that are linked to a specific ListObject (table) in a workbook.
+        /// </summary>
+        /// <param name="args">Command‑line arguments (not used).</param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to the source workbook. Adjust as needed.
+            const string inputPath = "input.xlsx";
+            // Path where the modified workbook will be saved.
+            const string outputPath = "output.xlsx";
+            // Name of the table whose slicers should be removed.
+            const string targetTableName = "MyTable";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Iterate through all worksheets
+            // Load the workbook.
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Iterate through all worksheets because a table (and its slicers) can reside on any sheet.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Access the slicer collection of the current worksheet
+                // Find the ListObject (table) with the specified name on this sheet.
+                ListObject targetTable = null;
+                foreach (ListObject lo in sheet.ListObjects)
+                {
+                    // In Aspose.Cells the table name is accessed via DisplayName.
+                    if (string.Equals(lo.DisplayName, targetTableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetTable = lo;
+                        break;
+                    }
+                }
+
+                // If the table does not exist on this sheet, continue to the next sheet.
+                if (targetTable == null)
+                    continue;
+
+                // The sheet contains the target table – now examine its slicers.
                 SlicerCollection slicers = sheet.Slicers;
 
-                // Remove slicers linked to the specified table (iterate backwards)
+                // Remove slicers that are linked to the target table.
+                // Iterate backwards so that removing an item does not affect the next index.
                 for (int i = slicers.Count - 1; i >= 0; i--)
                 {
                     Slicer slicer = slicers[i];
-                    // Use the slicer's cache name as an identifier (fallback if TableName not available)
-                    if (slicer.SlicerCache != null &&
-                        string.Equals(slicer.SlicerCache.Name, targetTableName, StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        slicers.RemoveAt(i);
+                        // Aspose.Cells does not expose a direct Table property on Slicer.
+                        // Use a heuristic: slicer name often contains the table name.
+                        if (!string.IsNullOrEmpty(slicer.Name) &&
+                            slicer.Name.IndexOf(targetTable.DisplayName, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            slicers.RemoveAt(i);
+                            Console.WriteLine($"Removed slicer \"{slicer.Name}\" (heuristic match) from worksheet \"{sheet.Name}\".");
+                        }
+                    }
+                    catch (Exception innerEx)
+                    {
+                        // If any unexpected error occurs, skip this slicer but log the issue.
+                        Console.WriteLine($"Skipped slicer \"{slicer.Name}\" on worksheet \"{sheet.Name}\": {innerEx.Message}");
                     }
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Save the modified workbook.
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

@@ -1,54 +1,87 @@
-// Title: Retrieve a single cell value from a formula reference using ReferredArea.GetValue in Aspose.Cells for .NET (C#)
-// Common Searches: how to get the value of a cell referenced by a formula with ReferredArea.GetValue in Aspose.Cells C# | using Aspose.Cells ReferredArea.GetValue(rowOffset, colOffset) to read a referenced cell value | extract cell address from a formula and obtain its value with Aspose.Cells .NET | C# example for reading a single cell from a formula reference using Aspose.Cells | Aspose.Cells get value of referenced area without evaluating the whole formula
-// Tags: Aspose.Cells ReferredArea.GetValue usage | C# retrieve value from formula reference | extract referenced cell address Aspose.Cells | single cell read from formula Aspose.Cells | Aspose.Cells workbook cell value extraction
+// Title: How to retrieve a specific cell value from a ReferredArea using GetValue(rowOffset, colOffset) in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get value from ReferredArea using row and column offsets | how to read a precedent cell value with ReferredArea.GetValue in Aspose.Cells | handling out of range offsets when calling ReferredArea.GetValue in C# | example of using GetPrecedents and GetValue to retrieve a single cell in Aspose.Cells | Aspose.Cells formula precedents retrieve specific cell by offset
+// Tags: ReferredArea.GetValue offset access | Aspose.Cells access precedent cell | C# extract single cell from referenced range | error handling for ReferredArea.GetValue | calculate formulas before reading precedents Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook, writes numeric and string data to cells, assigns a formula that points to another cell, extracts the referenced address, uses ReferredArea.GetValue(rowOffset, colOffset) to obtain the value of that single referenced cell, prints the result, and saves the workbook as output.xlsx.
-class Program
+namespace ReferredAreaGetValueDemo
 {
-    static void Main()
+    // The example creates a workbook, fills a 2x2 range, adds a SUM formula, calculates formulas, obtains the formula cell's precedents as a ReferredArea, and demonstrates using ReferredArea.GetValue(rowOffset, colOffset) to fetch a specific cell value (e.g., B1). It also shows how to detect error strings returned by GetValue and how to handle out‑of‑range offsets safely.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Populate some cells with sample data
-            sheet.Cells["B2"].PutValue(123);          // numeric value
-            sheet.Cells["C3"].PutValue("Hello");      // string value
+            // Populate a simple 2x2 range with numeric values
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["B1"].PutValue(30);
+            sheet.Cells["B2"].PutValue(40);
 
-            // Set a formula that references cell B2
-            sheet.Cells["A1"].Formula = "=B2";
+            // Create a formula cell that references the range A1:B2
+            Cell formulaCell = sheet.Cells["C1"];
+            formulaCell.Formula = "=SUM(A1:B2)";
 
-            // Extract the address that the formula refers to (e.g., "B2")
-            string referencedAddress = null;
-            string formula = sheet.Cells["A1"].Formula;
-            if (!string.IsNullOrEmpty(formula) && formula.StartsWith("="))
+            // Calculate formulas so that any dependent values are up‑to‑date
+            workbook.CalculateFormula();
+
+            // Retrieve the referred areas (precedents) of the formula cell
+            ReferredAreaCollection precedents = formulaCell.GetPrecedents();
+
+            if (precedents == null || precedents.Count == 0)
             {
-                // Simple extraction assuming a single-cell reference
-                referencedAddress = formula.Substring(1);
+                Console.WriteLine("No precedents found for the formula cell.");
+                return;
             }
 
-            // Retrieve the value from the referenced cell
-            object referredValue = null;
-            if (!string.IsNullOrEmpty(referencedAddress))
+            // Use the first referred area (there is only one in this example)
+            ReferredArea area = precedents[0];
+
+            // Display basic information about the referred area
+            Console.WriteLine($"Referred Area Details:");
+            Console.WriteLine($"- Sheet Name : {area.SheetName}");
+            Console.WriteLine($"- Start Cell : {CellsHelper.CellIndexToName(area.StartRow, area.StartColumn)}");
+            Console.WriteLine($"- End Cell   : {CellsHelper.CellIndexToName(area.EndRow, area.EndColumn)}");
+            Console.WriteLine($"- Is Area    : {area.IsArea}");
+
+            // ------------------------------------------------------------
+            // Obtain a single cell value using GetValue(rowOffset, colOffset)
+            // ------------------------------------------------------------
+            // Offsets are zero‑based from the top‑left corner of the area.
+            // Example: offset (0,1) points to the cell in the first row,
+            // second column of the area (B1 in the A1:B2 range).
+            int rowOffset = 0;
+            int colOffset = 1;
+
+            object value = area.GetValue(rowOffset, colOffset);
+
+            // The method may return error strings "#REF!" or "#N/A"
+            if (value is string error && (error == "#REF!" || error == "#N/A"))
             {
-                Cell refCell = sheet.Cells[referencedAddress];
-                referredValue = refCell?.Value;
+                Console.WriteLine($"GetValue returned an error: {error}");
+            }
+            else
+            {
+                Console.WriteLine($"Value at offset ({rowOffset},{colOffset}) is: {value}");
             }
 
-            // Display the retrieved value
-            Console.WriteLine("Referred value: " + (referredValue ?? "null"));
-
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // ------------------------------------------------------------
+            // Demonstrate handling of an out‑of‑range offset
+            // ------------------------------------------------------------
+            try
+            {
+                object outOfRange = area.GetValue(10, 10);
+                Console.WriteLine($"Out‑of‑range GetValue returned: {outOfRange}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Exception when accessing out‑of‑range offset: {ex.Message}");
+            }
         }
     }
 }

@@ -1,47 +1,72 @@
-// Title: Calculate Age with a Smart Marker Using the Formula Parameter and DATEDIF in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells smart marker formula to compute age from birthdate | How to use DATEDIF in Aspose.Cells smart markers for age calculation | Aspose.Cells WorkbookDesigner calculate age column with Formula parameter | Smart marker example for dynamic age field using Excel functions in .NET | Generate Excel report with age column using Aspose.Cells smart markers
-// Tags: smart marker formula age | Aspose.Cells DATEDIF function | WorkbookDesigner data source DataTable | excel age column generation | csharp Aspose.Cells smart marker example
+// Title: Generate an Excel age column with Aspose.Cells smart markers using DATEDIF in C#
+// Common Searches: C# Aspose.Cells smart marker formula to calculate age from birthdate | How to use DATEDIF in Aspose.Cells smart markers for age calculation | Create Excel report with age column using Aspose.Cells WorkbookDesigner | Binding DataTable to smart markers for dynamic age calculation in C# | Aspose.Cells smart marker example for computing years between dates
+// Tags: Aspose.Cells DATEDIF age formula | WorkbookDesigner smart marker binding | C# generate Excel age column | smart markers with date functions | Excel template age calculation Aspose
 
 using System;
 using System.Data;
 using Aspose.Cells;
 
-// This C# example demonstrates how to add a smart marker that calculates a person's age from a birthdate using the Formula parameter with Excel's DATEDIF function. It creates a workbook, defines header cells (Name, BirthDate, Age), inserts smart markers (including {Age:Formula=DATEDIF({BirthDate},TODAY(),"Y")} ), populates a DataTable as the data source, processes the markers with WorkbookDesigner, and saves the output as an XLSX file.
-class SmartMarkerAgeExample
+// The example creates a DataTable with Name and BirthDate fields, builds an Excel template, inserts smart markers for name, birthdate, and an age column that uses the DATEDIF function, binds the table to a WorkbookDesigner, processes the smart markers to populate data and formulas, and saves the resulting workbook.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            // ------------------------------------------------------------
+            // 1. Prepare sample data (Name and BirthDate)
+            // ------------------------------------------------------------
+            DataTable dt = new DataTable("People");
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("BirthDate", typeof(DateTime));
 
-        // Set up header row
-        sheet.Cells["A1"].PutValue("Name");
-        sheet.Cells["B1"].PutValue("BirthDate");
-        sheet.Cells["C1"].PutValue("Age");
+            dt.Rows.Add("John Doe", new DateTime(1990, 5, 23));
+            dt.Rows.Add("Jane Smith", new DateTime(1985, 12, 4));
+            dt.Rows.Add("Bob Johnson", new DateTime(2000, 3, 15));
 
-        // Insert smart markers in the second row
-        // {Name} and {BirthDate} will be replaced by data source values
-        // {Age:Formula=DATEDIF({BirthDate},TODAY(),"Y")} calculates age using Excel's DATEDIF function
-        sheet.Cells["A2"].PutValue("{Name}");
-        sheet.Cells["B2"].PutValue("{BirthDate}");
-        sheet.Cells["C2"].PutValue("{Age:Formula=DATEDIF({BirthDate},TODAY(),\"Y\")}");
+            // ------------------------------------------------------------
+            // 2. Create a workbook template with smart markers
+            // ------------------------------------------------------------
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Report";
 
-        // Prepare a data source (DataTable) with sample data
-        DataTable dt = new DataTable("People");
-        dt.Columns.Add("Name", typeof(string));
-        dt.Columns.Add("BirthDate", typeof(DateTime));
+            // Header row
+            ws.Cells["A1"].PutValue("Name");
+            ws.Cells["B1"].PutValue("BirthDate");
+            ws.Cells["C1"].PutValue("Age");
 
-        dt.Rows.Add("Alice", new DateTime(1990, 5, 12));
-        dt.Rows.Add("Bob", new DateTime(1985, 11, 23));
-        dt.Rows.Add("Charlie", new DateTime(2000, 2, 5));
+            // Smart marker rows (repeated for each data record)
+            ws.Cells["A2"].PutValue("&=Name");
+            ws.Cells["B2"].PutValue("&=BirthDate");
+            // Calculate age in years using Excel's DATEDIF function
+            ws.Cells["C2"].PutValue("&=DATEDIF(&=BirthDate, TODAY(), \"Y\")");
 
-        // Apply the smart markers using WorkbookDesigner
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(dt);
-        designer.Process();
+            // ------------------------------------------------------------
+            // 3. Bind the data source to the workbook designer and process
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(wb);
+            designer.SetDataSource(dt);
+            designer.Process(); // Smart markers are replaced with data and formulas
 
-        // Save the result
-        workbook.Save("SmartMarker_Age_Output.xlsx");
+            // ------------------------------------------------------------
+            // 4. Save the result
+            // ------------------------------------------------------------
+            string outputPath = "SmartMarker_Age.xlsx";
+
+            // Ensure the directory exists
+            string directory = System.IO.Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(directory) && !System.IO.Directory.Exists(directory))
+            {
+                System.IO.Directory.CreateDirectory(directory);
+            }
+
+            wb.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

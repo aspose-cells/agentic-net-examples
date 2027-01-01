@@ -1,84 +1,128 @@
-// Title: Compare tiled versus stretched texture fill on rectangle shapes with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set IsTiling true for texture fill on a shape | C# example of applying tiled texture to a rectangle shape in Excel using Aspose.Cells | How to stretch a texture fill on an Excel shape with Aspose.Cells .NET | Create labeled rectangle shapes with texture fill and compare tiling in Aspose.Cells | Aspose.Cells texture fill scaling and tiling properties tutorial
-// Tags: texture fill tiling Aspose.Cells | rectangle shape texture fill C# | IsTiling property Aspose.Cells | label shapes with text boxes Excel C# | texture fill scaling Aspose.Cells
+// Title: How to compare tiled and stretched texture fills on rectangle shapes using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set IsTiling true for texture fill on a shape | C# example of tiling versus stretching an image fill in Excel using Aspose.Cells | How to add rectangle shape with texture fill and control tiling in Aspose.Cells | Visual comparison of tiled and stretched texture fills in an Excel workbook with Aspose.Cells | Create texture fill for shape from a byte array in Aspose.Cells .NET
+// Tags: Aspose.Cells texture fill tiling | C# rectangle shape with image fill | IsTiling property usage Aspose.Cells | Excel workbook shape texture from byte array | tiled vs stretched texture comparison Aspose.Cells
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, adds two rectangle shapes, applies the same PNG texture as a fill, sets IsTiling to true for the first shape (tiled) and false for the second (stretched), adds text‑box labels identifying each shape, and saves the file as 'TextureTilingComparison.xlsx'.
-class Program
+namespace TextureComparisonDemo
 {
-    // Base64 encoded 8x8 PNG (a simple checker pattern) used as texture.
-    private const string Base64Texture =
-        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQYV2NkYGD4z0AEYBxVSFIAABcAAf+XKcUAAAAASUVORK5CYII=";
-
-    static void Main()
+    // The sample creates a workbook, adds two rectangle shapes, and applies the same PNG image as a texture fill. One shape uses IsTiling = true to tile the image, the other uses IsTiling = false to stretch it. Text boxes label each shape, and the workbook is saved as TextureComparison.xlsx for visual side‑by‑side comparison.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Decode the texture image.
-            byte[] textureData = Convert.FromBase64String(Base64Texture);
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Prepare a small PNG image as a byte array.
+                //    Using a Base64 string avoids external file dependencies.
+                // -----------------------------------------------------------------
+                const string base64Png =
+                    "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAAAKklEQVR4AWP8//8/AyWg" +
+                    "gJGBgYGB4T8YGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY" +
+                    "GAAABJRU5ErkJggg=="; // 16x16 red square
 
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+                byte[] textureData = Convert.FromBase64String(base64Png);
 
-            // -------------------------------------------------
-            // Shape 1 – Tiled texture (IsTiling = true)
-            // -------------------------------------------------
-            Shape tiledShape = sheet.Shapes.AddRectangle(1, 0, 1, 0, 300, 200);
-            tiledShape.Fill.FillType = FillType.Texture;
-            TextureFill tiledFill = tiledShape.Fill.TextureFill;
-            tiledFill.ImageData = textureData;
-            tiledFill.IsTiling = true;               // Tile the picture.
-            tiledFill.Transparency = 0.0;            // Fully opaque.
-            tiledFill.Scale = 1.0;                   // No additional scaling.
-            tiledShape.AlternativeText = "Tiled texture";
+                // -----------------------------------------------------------------
+                // 2. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "TextureComparison";
 
-            // -------------------------------------------------
-            // Shape 2 – Stretched texture (IsTiling = false)
-            // -------------------------------------------------
-            Shape stretchedShape = sheet.Shapes.AddRectangle(5, 0, 1, 0, 300, 200);
-            stretchedShape.Fill.FillType = FillType.Texture;
-            TextureFill stretchedFill = stretchedShape.Fill.TextureFill;
-            stretchedFill.ImageData = textureData;
-            stretchedFill.IsTiling = false;          // Stretch the picture.
-            stretchedFill.Transparency = 0.0;
-            stretchedFill.Scale = 1.0;
-            stretchedShape.AlternativeText = "Stretched texture";
+                // -----------------------------------------------------------------
+                // 3. Add the first rectangle shape – tiled texture.
+                // -----------------------------------------------------------------
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffsetPixels,
+                // upperLeftColumnOffsetPixels, widthPixels, heightPixels
+                Shape tiledShape = sheet.Shapes.AddRectangle(2, 1, 0, 0, 300, 200);
+                tiledShape.Name = "TiledTextureShape";
 
-            // Add labels so the user can see which shape is which.
-            AddLabel(sheet, "Tiled (IsTiling = true)", 1, 0, 0, 0);
-            AddLabel(sheet, "Stretched (IsTiling = false)", 5, 0, 0, 0);
+                // Configure texture fill
+                tiledShape.Fill.FillType = FillType.Texture;
+                TextureFill tiledFill = tiledShape.Fill.TextureFill;
+                tiledFill.ImageData = textureData;          // Use the same image data
+                tiledFill.IsTiling = true;                 // Tile the picture
+                tiledFill.Transparency = 0.0;              // Fully opaque
 
-            // Save the workbook.
-            string outFile = "TextureTilingComparison.xlsx";
-            workbook.Save(outFile);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outFile)}'.");
+                // Optional: adjust tile scaling/offset to make the tiling visible
+                tiledFill.TilePicOption = new TilePicOption
+                {
+                    ScaleX = 50,   // 50% of original size
+                    ScaleY = 50,
+                    OffsetX = 5,
+                    OffsetY = 5
+                };
 
-            // Simple verification output.
-            Console.WriteLine($"Tiled shape IsTiling: {tiledFill.IsTiling}");
-            Console.WriteLine($"Stretched shape IsTiling: {stretchedFill.IsTiling}");
+                // -----------------------------------------------------------------
+                // 4. Add the second rectangle shape – stretched texture.
+                // -----------------------------------------------------------------
+                Shape stretchedShape = sheet.Shapes.AddRectangle(2, 6, 0, 0, 300, 200);
+                stretchedShape.Name = "StretchedTextureShape";
+
+                // Configure texture fill
+                stretchedShape.Fill.FillType = FillType.Texture;
+                TextureFill stretchedFill = stretchedShape.Fill.TextureFill;
+                stretchedFill.ImageData = textureData;      // Same image data
+                stretchedFill.IsTiling = false;            // Stretch the picture
+                stretchedFill.Transparency = 0.0;          // Fully opaque
+
+                // -----------------------------------------------------------------
+                // 5. Add descriptive text boxes above each shape.
+                // -----------------------------------------------------------------
+                AddLabel(sheet, "Tiled (IsTiling = true)", 1, 1);
+                AddLabel(sheet, "Stretched (IsTiling = false)", 1, 6);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                const string outputPath = "TextureComparison.xlsx";
+
+                // Ensure the directory exists (handles cases where a path is provided)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine("Open the file to visually compare the tiled vs. stretched texture.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the texture comparison workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static void AddLabel(Worksheet sheet, string text, int row, int column)
         {
-            Console.Error.WriteLine("An error occurred: " + ex.Message);
-            Console.Error.WriteLine(ex.StackTrace);
-        }
-    }
+            try
+            {
+                // Add a textbox shape
+                Shape label = sheet.Shapes.AddTextBox(row, column, 0, 0, 300, 30);
+                label.Text = text;
+                label.Font.Size = 12;
+                label.Font.IsBold = true;
 
-    private static void AddLabel(Worksheet sheet, string text, int row, int col, int offsetX, int offsetY)
-    {
-        // Position the label a few rows above the target shape.
-        Shape label = sheet.Shapes.AddTextBox(row, col, offsetX, offsetY, 300, 30);
-        label.Text = text;
-        label.Font.Size = 12;
-        label.Font.IsBold = true;
-        label.Fill.FillType = FillType.Solid;
-        // Use ForeColor for solid fill (SolidColor is not a valid property).
-        label.Fill.ForeColor = System.Drawing.Color.LightYellow;
-        label.Line.Weight = 0.5;
+                // Set solid fill for the label background
+                label.Fill.FillType = FillType.Solid;
+                // Note: SolidColor property may not be available in some versions; default color is used.
+
+                // Light border
+                label.Line.Weight = 0.5;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to add label '{text}': {ex.Message}");
+            }
+        }
     }
 }

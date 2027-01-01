@@ -1,57 +1,77 @@
-// Title: Retrieve a TextBox by its assigned name and modify its properties with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# find textbox by its Name property in a worksheet | how to get a specific TextBox object from an Aspose.Cells workbook | programmatically change font color and fill of a named textbox using Aspose.Cells | iterate through TextBox collection to locate a shape by name in Aspose.Cells | set textbox placement to MoveAndSize after retrieving it in Aspose.Cells .NET
-// Tags: Aspose.Cells named textbox retrieval | C# modify Aspose.Cells textbox appearance | Aspose.Cells textbox placement MoveAndSize | iterate Aspose.Cells TextBox collection | Aspose.Cells shape property update C#
-
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsTextBoxDemo
+namespace AsposeCellsTextBoxByName
 {
-    // The example creates a workbook, adds a TextBox with a unique Name, iterates the worksheet's TextBox collection to locate that shape, updates its text, font, fill, line style, and placement, and saves the file as an XLSX document.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for the workbooks
+            const string createdFile = "CreatedWorkbook.xlsx";
+            const string modifiedFile = "ModifiedWorkbook.xlsx";
+
+            // -----------------------------------------------------------------
+            // Step 1: Create a new workbook and add a named TextBox
+            // -----------------------------------------------------------------
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and get the first worksheet.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "DemoSheet";
+                // Create a new workbook with a single worksheet
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "DemoSheet";
 
-                // -----------------------------------------------------------------
-                // 2. Add a textbox to the worksheet.
-                //    The Add method returns the index of the newly created textbox.
-                // -----------------------------------------------------------------
-                // Parameters: upper left row, upper left column, height (pixels), width (pixels)
-                int textboxIndex = worksheet.TextBoxes.Add(2, 2, 120, 250);
-                TextBox addedTextBox = worksheet.TextBoxes[textboxIndex];
+                // Add a TextBox (row index, column index, height, width)
+                int tbIndex = ws.TextBoxes.Add(2, 2, 200, 300);
+                TextBox tb = ws.TextBoxes[tbIndex];
 
-                // Assign a unique name to the textbox so we can retrieve it later.
-                addedTextBox.Name = "MySpecialTextBox";
+                // Assign a unique name to the TextBox
+                tb.Name = "MyUniqueTextBox";
 
-                // Set some initial properties.
-                addedTextBox.Text = "Initial Text";
-                addedTextBox.Font.Color = Color.Blue;
-                addedTextBox.Font.Size = 12;
-                addedTextBox.Font.IsBold = true;
-                addedTextBox.Fill.SolidFill.Color = Color.LightYellow;
-                addedTextBox.Line.Weight = 2;
-                // Line color may not be supported in all versions; omitted.
+                // Set initial properties
+                tb.Text = "Initial Text";
+                tb.Font.Size = 12;
+                tb.Font.Color = Color.DarkBlue;
+                tb.Font.IsBold = true;
+                tb.Fill.SolidFill.Color = Color.LightYellow;
+                tb.Line.Weight = 2;
+                // Line color property is not available in some versions; omitted for compatibility
 
-                // -----------------------------------------------------------------
-                // 3. Retrieve the textbox by its assigned name.
-                //    TextBoxCollection does not provide a direct GetByName method,
-                //    so we iterate through the collection.
-                // -----------------------------------------------------------------
-                TextBox targetTextBox = null;
-                foreach (TextBox tb in worksheet.TextBoxes)
+                // Save the workbook containing the TextBox
+                wb.Save(createdFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook with TextBox saved to '{createdFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during creation of the workbook:");
+                Console.WriteLine(ex.Message);
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // Step 2: Load the workbook and retrieve the TextBox by its assigned name
+            // -----------------------------------------------------------------
+            try
+            {
+                // Ensure the file exists before loading
+                if (!File.Exists(createdFile))
                 {
-                    if (tb.Name == "MySpecialTextBox")
+                    Console.WriteLine($"File '{createdFile}' not found.");
+                    return;
+                }
+
+                // Load the previously saved workbook
+                Workbook wb = new Workbook(createdFile);
+                Worksheet ws = wb.Worksheets[0];
+
+                // Search for the TextBox with the specific Name
+                TextBox targetTextBox = null;
+                foreach (TextBox tb in ws.TextBoxes)
+                {
+                    if (tb.Name == "MyUniqueTextBox")
                     {
                         targetTextBox = tb;
                         break;
@@ -60,35 +80,26 @@ namespace AsposeCellsTextBoxDemo
 
                 if (targetTextBox == null)
                 {
-                    Console.WriteLine("Textbox with the specified name was not found.");
+                    Console.WriteLine("TextBox with the name 'MyUniqueTextBox' was not found.");
                     return;
                 }
 
-                // -----------------------------------------------------------------
-                // 4. Modify the retrieved textbox's properties programmatically.
-                // -----------------------------------------------------------------
-                targetTextBox.Text = "Updated Text after retrieval";
-                targetTextBox.Font.Color = Color.Green;
+                // Modify properties of the retrieved TextBox
+                targetTextBox.Text = "Modified Text after retrieval";
+                targetTextBox.Font.Size = 16;
+                targetTextBox.Font.Color = Color.Red;
                 targetTextBox.Font.IsItalic = true;
-                targetTextBox.Font.Size = 14;
-                targetTextBox.Fill.SolidFill.Color = Color.LightCyan;
-                targetTextBox.Line.DashStyle = MsoLineDashStyle.Solid;
+                targetTextBox.Fill.SolidFill.Color = Color.LightCoral;
                 targetTextBox.Line.Weight = 3;
-                // Line color property may not be available; omitted.
+                // Line color property omitted for compatibility
 
-                // Optionally, change placement so the textbox moves with cells.
-                targetTextBox.Placement = PlacementType.MoveAndSize;
-
-                // -----------------------------------------------------------------
-                // 5. Save the workbook to verify the changes.
-                // -----------------------------------------------------------------
-                string outputPath = "TextBoxByNameDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Save the modified workbook
+                wb.Save(modifiedFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Modified workbook saved to '{modifiedFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("Error during retrieval/modification of the TextBox:");
                 Console.WriteLine(ex.Message);
             }
         }

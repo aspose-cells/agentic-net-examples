@@ -1,145 +1,129 @@
-// Title: Generate HTML with all workbook styles and then a reduced‑style version using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export workbook to HTML preserving every style | How to disable ExcludeUnusedStyles when saving Excel as HTML with Aspose.Cells | Remove unused styles from a workbook before HTML conversion using Aspose.Cells | Compare full‑style and minimized‑style HTML output from the same Excel file in C# | Aspose.Cells SaveFormat.Html example with ExcludeUnusedStyles false
-// Tags: HtmlSaveOptions ExcludeUnusedStyles false | RemoveUnusedStyles workbook Aspose.Cells | full style HTML export Aspose.Cells | reduced style HTML export Aspose.Cells | C# compare HTML style outputs Excel
+// Title: Export an Excel workbook to HTML with full style set and with unused styles excluded using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML keep all cell styles | how to set ExcludeUnusedStyles false in HtmlSaveOptions Aspose.Cells | compare HTML file size with and without unused styles using Aspose.Cells | C# example of HtmlSaveOptions ExcludeUnusedStyles true | generate HTML from Excel and remove unused CSS classes with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions ExcludeUnusedStyles | export Excel workbook to HTML with full style set | remove unused CSS styles from HTML export | C# compare HTML output sizes Aspose.Cells | create sample styled workbook Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-namespace AsposeCellsHtmlStyleComparison
+namespace AsposeCellsHtmlExport
 {
-    // The sample loads or creates an Excel workbook, saves it to HTML with ExcludeUnusedStyles set to false to retain every style, then calls RemoveUnusedStyles on the workbook and saves a second HTML file using the default ExcludeUnusedStyles (true). This produces a full‑style HTML file and a reduced‑style HTML file for side‑by‑side comparison.
+    // The sample loads or creates an Excel workbook, applies distinct column styles, then saves the workbook to HTML twice—once with ExcludeUnusedStyles set to false to retain every style, and once with it set to true to omit unused styles—finally reporting the file sizes and percentage reduction.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputWorkbookPath = "input.xlsx";
-            const string fullStyleHtmlPath = "full_styles.html";
-            const string reducedStyleHtmlPath = "reduced_styles.html";
+            // Paths for the generated files
+            const string workbookPath = "SampleWorkbook.xlsx";
+            const string fullHtmlPath = "FullStyles.html";
+            const string reducedHtmlPath = "ReducedStyles.html";
 
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Load an existing workbook or create a new one with sample data.
+                // 1. Create a sample workbook (or load an existing one if it exists)
                 // -----------------------------------------------------------------
                 Workbook workbook;
-                if (File.Exists(inputWorkbookPath))
+                if (File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Loading workbook from \"{inputWorkbookPath}\"...");
-                    workbook = new Workbook(inputWorkbookPath);
+                    Console.WriteLine($"Loading existing workbook from \"{workbookPath}\".");
+                    workbook = new Workbook(workbookPath);
                 }
                 else
                 {
-                    Console.WriteLine("Input workbook not found. Creating a sample workbook...");
-                    workbook = CreateSampleWorkbook();
-                    workbook.Save(inputWorkbookPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Sample workbook saved to \"{inputWorkbookPath}\".");
+                    Console.WriteLine("Creating a new workbook with styled data.");
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Populate some data
+                    for (int row = 0; row < 10; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            cell.PutValue($"R{row + 1}C{col + 1}");
+
+                            // Apply a distinct style per column to generate many styles
+                            Style style = workbook.CreateStyle();
+                            style.Font.Name = "Arial";
+                            style.Font.Size = 10 + col;
+                            style.Font.IsBold = (col % 2 == 0);
+                            style.ForegroundColor = GetColorByIndex(col);
+                            style.Pattern = BackgroundType.Solid;
+                            cell.SetStyle(style);
+                        }
+                    }
+
+                    // Save the workbook for reference
+                    workbook.Save(workbookPath);
+                    Console.WriteLine($"Sample workbook saved to \"{workbookPath}\".");
                 }
 
-                // ---------------------------------------------------------------
-                // 2. Save HTML with all styles (ExcludeUnusedStyles = false)
-                // ---------------------------------------------------------------
-                var fullStyleOptions = new HtmlSaveOptions(SaveFormat.Html)
+                // -----------------------------------------------------------------
+                // 2. Export HTML with all styles (ExcludeUnusedStyles = false)
+                // -----------------------------------------------------------------
+                HtmlSaveOptions fullStyleOptions = new HtmlSaveOptions(SaveFormat.Html)
                 {
-                    ExcludeUnusedStyles = false,               // keep every style in the output
-                    ExportActiveWorksheetOnly = false          // export whole workbook
+                    // Keep every style that exists in the workbook, even if not used
+                    ExcludeUnusedStyles = false,
+                    // Optional: make the output easier to read
+                    ExportGridLines = true,
+                    ExportHeadings = true,
+                    ExportImagesAsBase64 = true
                 };
-                Console.WriteLine($"Saving HTML with full style set to \"{fullStyleHtmlPath}\"...");
-                workbook.Save(fullStyleHtmlPath, fullStyleOptions);
-                Console.WriteLine("Full‑style HTML saved successfully.");
 
-                // ---------------------------------------------------------------
-                // 3. Remove unused styles from the workbook
-                // ---------------------------------------------------------------
-                Console.WriteLine("Removing unused styles from the workbook...");
-                workbook.RemoveUnusedStyles();
+                workbook.Save(fullHtmlPath, fullStyleOptions);
+                Console.WriteLine($"HTML with full style set saved to \"{fullHtmlPath}\".");
 
-                // ---------------------------------------------------------------
-                // 4. Save HTML after style reduction (default ExcludeUnusedStyles = true)
-                // ---------------------------------------------------------------
-                var reducedStyleOptions = new HtmlSaveOptions(SaveFormat.Html)
+                // -----------------------------------------------------------------
+                // 3. Export HTML with unused styles removed (ExcludeUnusedStyles = true)
+                // -----------------------------------------------------------------
+                HtmlSaveOptions reducedStyleOptions = new HtmlSaveOptions(SaveFormat.Html)
                 {
-                    ExportActiveWorksheetOnly = false // use default ExcludeUnusedStyles = true
+                    // Remove styles that are not referenced by any cell
+                    ExcludeUnusedStyles = true,
+                    ExportGridLines = true,
+                    ExportHeadings = true,
+                    ExportImagesAsBase64 = true
                 };
-                Console.WriteLine($"Saving HTML with reduced style set to \"{reducedStyleHtmlPath}\"...");
-                workbook.Save(reducedStyleHtmlPath, reducedStyleOptions);
-                Console.WriteLine("Reduced‑style HTML saved successfully.");
 
-                Console.WriteLine("Comparison files are ready:");
-                Console.WriteLine($"  Full style HTML   : {fullStyleHtmlPath}");
-                Console.WriteLine($"  Reduced style HTML: {reducedStyleHtmlPath}");
+                workbook.Save(reducedHtmlPath, reducedStyleOptions);
+                Console.WriteLine($"HTML with reduced style set saved to \"{reducedHtmlPath}\".");
+
+                // -----------------------------------------------------------------
+                // 4. Simple comparison output (file sizes)
+                // -----------------------------------------------------------------
+                long fullSize = new FileInfo(fullHtmlPath).Length;
+                long reducedSize = new FileInfo(reducedHtmlPath).Length;
+
+                Console.WriteLine();
+                Console.WriteLine("=== Comparison Summary ===");
+                Console.WriteLine($"Full style HTML size   : {fullSize:N0} bytes");
+                Console.WriteLine($"Reduced style HTML size: {reducedSize:N0} bytes");
+                Console.WriteLine($"Size reduction: {(fullSize - reducedSize) * 100.0 / fullSize:0.##}%");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred during processing:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private static Workbook CreateSampleWorkbook()
+        private static System.Drawing.Color GetColorByIndex(int index)
         {
-            var wb = new Workbook();
-
-            // Worksheet 1 – simple table with varied styles
-            var ws1 = wb.Worksheets[0];
-            ws1.Name = "Products";
-
-            // Header row
-            ws1.Cells["A1"].PutValue("Product");
-            ws1.Cells["B1"].PutValue("Category");
-            ws1.Cells["C1"].PutValue("Price");
-            // Use CreateRange to obtain a Range object
-            ApplyHeaderStyle(wb, ws1.Cells.CreateRange("A1:C1"));
-
-            // Data rows with different styles
-            string[,] data = {
-                { "Apple", "Fruit", "1.20" },
-                { "Carrot", "Vegetable", "0.80" },
-                { "Steak", "Meat", "5.50" },
-                { "Milk", "Dairy", "1.00" }
-            };
-
-            for (int i = 0; i < data.GetLength(0); i++)
+            // Cycle through a small set of colors
+            System.Drawing.Color[] palette = new[]
             {
-                int row = i + 2;
-                ws1.Cells[$"A{row}"].PutValue(data[i, 0]);
-                ws1.Cells[$"B{row}"].PutValue(data[i, 1]);
-                ws1.Cells[$"C{row}"].PutValue(data[i, 2]);
-
-                var style = wb.CreateStyle();
-                style.Font.Name = "Calibri";
-                style.Font.Size = 11 + i;                     // different font size per row
-                style.Font.IsBold = (i % 2 == 0);
-                style.ForegroundColor = (i % 2 == 0) ? Color.LightYellow : Color.LightCyan;
-                style.Pattern = BackgroundType.Solid;
-                ws1.Cells[$"A{row}:C{row}"].SetStyle(style);
-            }
-
-            // Worksheet 2 – contains some cells that will be deleted later,
-            // leaving behind unused styles.
-            var ws2 = wb.Worksheets.Add("TempData");
-            ws2.Cells["A1"].PutValue("Temporary");
-            var tempStyle = wb.CreateStyle();
-            tempStyle.Font.Color = Color.Red;
-            tempStyle.Font.IsItalic = true;
-            ws2.Cells["A1"].SetStyle(tempStyle);
-
-            // Delete the row to make the style unused
-            ws2.Cells.DeleteRows(0, 1);
-
-            return wb;
-        }
-
-        private static void ApplyHeaderStyle(Workbook wb, Aspose.Cells.Range range)
-        {
-            var headerStyle = wb.CreateStyle();
-            headerStyle.Font.IsBold = true;
-            headerStyle.Font.Color = Color.White;
-            headerStyle.ForegroundColor = Color.DarkBlue;
-            headerStyle.Pattern = BackgroundType.Solid;
-            range.SetStyle(headerStyle);
+                System.Drawing.Color.LightCoral,
+                System.Drawing.Color.LightSeaGreen,
+                System.Drawing.Color.LightSkyBlue,
+                System.Drawing.Color.LightGoldenrodYellow,
+                System.Drawing.Color.LightPink
+            };
+            return palette[index % palette.Length];
         }
     }
 }

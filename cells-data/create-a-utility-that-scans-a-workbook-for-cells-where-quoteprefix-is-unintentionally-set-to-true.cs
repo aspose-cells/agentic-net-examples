@@ -1,66 +1,114 @@
-// Title: C# utility to locate Excel cells where the QuotePrefix style flag is true using Aspose.Cells
-// Common Searches: how to programmatically detect cells with QuotePrefix set in an Excel file using Aspose.Cells C# | C# code to scan a workbook and list addresses of cells that have QuotePrefix enabled | Aspose.Cells find cells with unintended QuotePrefix property in .NET | retrieve cell references with QuotePrefix true from an Excel workbook in C#
-// Tags: Aspose.Cells detect QuotePrefix flag | C# scan Excel for QuotePrefix cells | list cell addresses with QuotePrefix true | Excel style QuotePrefix detection utility | identify unintended QuotePrefix in worksheets
+// Title: C# utility to locate and optionally clear QuotePrefix flag in Excel cells using Aspose.Cells
+// Common Searches: C# find cells with QuotePrefix true in an Excel file using Aspose.Cells | how to remove unwanted QuotePrefix style from an Excel workbook programmatically | Aspose.Cells scan workbook for QuotePrefix flag and reset it | detect and clear QuotePrefix property in .NET Excel processing | list cell addresses where QuotePrefix is enabled with Aspose.Cells | batch clear QuotePrefix style in Excel using C# Aspose API
+// Tags: Aspose.Cells QuotePrefix detection | remove QuotePrefix flag Aspose.Cells | iterate used range cells C# | batch clear Excel cell style Aspose | save corrected workbook .NET
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The QuotePrefixScanner class loads an Excel workbook, iterates through each worksheet's used range, checks each cell's style for the QuotePrefix flag, and collects the sheet name and cell address of every cell where QuotePrefix is true, returning the list for further processing or reporting.
-class QuotePrefixScanner
+namespace QuotePrefixScanner
 {
-    // Scans the workbook at the given path and returns a list of cell addresses
-    // where the QuotePrefix property is set to true.
-    public static List<string> FindQuotePrefixCells(string filePath)
+    // A C# console program that loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range, identifies cells whose Style.QuotePrefix property is true, logs their addresses, optionally resets the flag, and saves the corrected workbook to a specified output path.
+    class Program
     {
-        // Load the workbook from the specified file.
-        Workbook workbook = new Workbook(filePath);
-        List<string> cellsWithQuotePrefix = new List<string>();
-
-        // Iterate through each worksheet in the workbook.
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <param name="args">
+        /// args[0] - path to the input workbook (required)
+        /// args[1] - path to the output workbook (optional, if provided the utility will clear the flag and save)
+        /// </param>
+        static void Main(string[] args)
         {
-            // Determine the used range of rows and columns.
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
-
-            // Loop through all cells within the used range.
-            for (int row = 0; row <= maxRow; row++)
+            if (args == null || args.Length == 0)
             {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    Cell cell = sheet.Cells[row, col];
-                    if (cell == null) continue;
+                Console.WriteLine("Usage: QuotePrefixScanner <inputWorkbookPath> [outputWorkbookPath]");
+                return;
+            }
 
-                    // Access the cell's style and check the QuotePrefix flag.
-                    if (cell.GetStyle().QuotePrefix)
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : string.Empty;
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found: {inputPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<string> cellsWithQuotePrefix = new List<string>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+
+                    // Use the used range to limit scanning
+                    var usedRange = cells.MaxDisplayRange; // returns Aspose.Cells.Range
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        // Record the cell address with its sheet name.
-                        cellsWithQuotePrefix.Add($"{sheet.Name}!{cell.Name}");
+                        for (int col = startCol; col <= endCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            Style style = cell.GetStyle();
+
+                            // Check the QuotePrefix flag
+                            if (style.QuotePrefix)
+                            {
+                                string address = cell.Name; // e.g., "A1"
+                                string fullAddress = $"{sheet.Name}!{address}";
+                                cellsWithQuotePrefix.Add(fullAddress);
+                                Console.WriteLine($"QuotePrefix TRUE detected at {fullAddress}");
+
+                                // If an output path is supplied, clear the flag
+                                if (!string.IsNullOrEmpty(outputPath))
+                                {
+                                    style.QuotePrefix = false;
+                                    cell.SetStyle(style);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Console.WriteLine();
+                Console.WriteLine($"Total cells with QuotePrefix = true: {cellsWithQuotePrefix.Count}");
+
+                // Save corrected workbook if requested
+                if (!string.IsNullOrEmpty(outputPath))
+                {
+                    try
+                    {
+                        // Ensure the output directory exists
+                        string? outputDir = Path.GetDirectoryName(outputPath);
+                        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                        {
+                            Directory.CreateDirectory(outputDir);
+                        }
+
+                        workbook.Save(outputPath);
+                        Console.WriteLine($"Corrected workbook saved to: {outputPath}");
+                    }
+                    catch (Exception saveEx)
+                    {
+                        Console.WriteLine("Failed to save the corrected workbook:");
+                        Console.WriteLine(saveEx.Message);
                     }
                 }
             }
-        }
-
-        return cellsWithQuotePrefix;
-    }
-
-    // Example entry point: accepts a file path argument and prints the results.
-    static void Main(string[] args)
-    {
-        if (args.Length == 0)
-        {
-            Console.WriteLine("Usage: QuotePrefixScanner <excel-file-path>");
-            return;
-        }
-
-        string filePath = args[0];
-        List<string> quotePrefixCells = FindQuotePrefixCells(filePath);
-
-        Console.WriteLine("Cells with QuotePrefix set to true:");
-        foreach (string address in quotePrefixCells)
-        {
-            Console.WriteLine(address);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

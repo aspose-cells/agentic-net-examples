@@ -1,75 +1,71 @@
-// Title: Add a custom data validation rule in Aspose.Cells for .NET to restrict Excel formula length
-// Common Searches: Aspose.Cells C# how to limit formula character count with data validation | create custom validation in .NET workbook to enforce maximum formula length | using LEN function in Aspose.Cells validation to check formula size | prevent Excel formulas longer than 20 characters in Aspose.Cells | apply formula length restriction to a range with Aspose.Cells API
-// Tags: custom data validation formula length Aspose.Cells | maximum formula characters C# Aspose.Cells | LEN function validation rule .NET | restrict Excel formula size Aspose.Cells | validation collection add custom rule C#
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, writes sample formulas, defines a maximum formula length (e.g., 20 characters), and adds a custom data validation rule to cells A1:A100 using the LEN function (LEN(A1)<=20). The rule shows an error message when a formula exceeds the limit, then saves the file as FormulaLengthValidation.xlsx.
-class Program
+namespace FormulaLengthValidationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// The maximum allowed length for a formula (in characters).
+        /// Adjust this value as needed.
+        /// </summary>
+        private const int MaxFormulaLength = 30;
+
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Example formulas placed in column A
-            sheet.Cells["A1"].Formula = "SUM(B1:B10)";
-            sheet.Cells["A2"].Formula = "IF(C1>0, D1, E1)";
-
-            // Define the maximum allowed formula length
-            int maxLength = 20;
-
-            // Apply data validation to the range A1:A100
-            int firstRow = 0;   // zero‑based index for row 1
-            int lastRow = 99;   // row 100
-
-            // Get the validation collection for the worksheet
-            ValidationCollection validations = sheet.Validations;
-
-            // Define the address of the range to validate (for reference only)
-            string rangeAddress = $"A{firstRow + 1}:A{lastRow + 1}";
-
-            // Convert the address to a CellArea (required by the Add method)
-            // Column A corresponds to column index 0
-            CellArea area = new CellArea
+            try
             {
-                StartRow = firstRow,
-                StartColumn = 0,
-                EndRow = lastRow,
-                EndColumn = 0
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a custom validation rule for the specified range
-            int validationIndex = validations.Add(area);
-            Validation validation = validations[validationIndex];
-            validation.Type = ValidationType.Custom;
+                // Define the range where the validation will be applied (A1:A10)
+                CellArea validationArea = CellArea.CreateCellArea(0, 0, 9, 0); // rows 0‑9, column 0 (A)
 
-            // Custom formula: length of the cell's formula must be <= maxLength
-            // Excel evaluates the formula relative to each cell in the range.
-            validation.Formula1 = $"LEN(A1)<={maxLength}";
+                // Access the validations collection of the worksheet
+                ValidationCollection validations = worksheet.Validations;
 
-            // Configure error display
-            validation.ShowError = true;
-            validation.ErrorTitle = "Formula Too Long";
-            validation.ErrorMessage = $"The formula length must not exceed {maxLength} characters.";
+                // Add a new validation for the defined area
+                int validationIndex = validations.Add(validationArea);
+                Validation validation = validations[validationIndex];
 
-            // Define output file path
-            string outputPath = "FormulaLengthValidation.xlsx";
+                // Configure the validation as a custom rule that checks formula length
+                // The FORMULATEXT function returns the formula as a string.
+                // LEN calculates its length. The rule ensures it does not exceed MaxFormulaLength.
+                validation.Type = ValidationType.Custom;
+                // Use the correct enum for alert style
+                validation.AlertStyle = ValidationAlertType.Stop;
+                validation.ErrorTitle = "Formula Too Long";
+                validation.ErrorMessage = $"The formula entered exceeds the allowed length of {MaxFormulaLength} characters.";
+                validation.ShowError = true;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Build the custom formula. Using relative A1 reference (A1) so Excel adjusts it per cell.
+                // Example: =LEN(FORMULATEXT(A1))<=30
+                string customFormula = $"=LEN(FORMULATEXT(A1))<={MaxFormulaLength}";
+                // Set the formula for the validation. The formula is not R1C1 and not locale‑specific.
+                validation.SetFormula1(customFormula, isR1C1: false, isLocal: false);
+
+                // OPTIONAL: Demonstrate the validation by inserting a short and a long formula.
+                // Short formula (within limit)
+                worksheet.Cells["A1"].Formula = "=SUM(B1:B5)"; // length 12
+                // Long formula (exceeds limit)
+                worksheet.Cells["A2"].Formula = "=IF(AND(SUM(B1:B5)>100,AVERAGE(C1:C5)<50),\"OK\",\"TooLongFormulaExample\")";
+
+                // Save the workbook
+                string outputPath = "FormulaLengthValidationDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Data validation rule applied to range A1:A10:");
+                Console.WriteLine($"  - Custom formula: {customFormula}");
+                Console.WriteLine($"  - Maximum allowed formula length: {MaxFormulaLength} characters");
+                Console.WriteLine("Try opening the file in Excel and entering a formula longer than the limit to see the validation in action.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

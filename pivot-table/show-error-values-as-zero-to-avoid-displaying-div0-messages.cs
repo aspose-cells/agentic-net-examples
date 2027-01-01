@@ -1,47 +1,128 @@
-// Title: Replace #DIV/0! error values with zero in an Aspose.Cells workbook using C#
-// Common Searches: C# Aspose.Cells replace #DIV/0! error with 0 in Excel file | how to set error cells to zero after formula calculation using Aspose.Cells .NET | Aspose.Cells C# change division by zero error value to numeric | remove #DIV/0! from generated workbook with Aspose.Cells API | replace Excel error values programmatically using Aspose.Cells C#
-// Tags: replace Excel error values with zero Aspose.Cells C# | handle division by zero error Aspose.Cells workbook | set cell error type to numeric Aspose.Cells | calculate formulas and substitute #DIV/0! Aspose.Cells | C# Aspose.Cells error value substitution
+// Title: Replace Excel #DIV/0! and other error values with zero using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells replace #DIV/0! error with 0 after formula calculation | How to clear Excel error cells (e.g., #N/A, #VALUE!) using Aspose.Cells in .NET | Aspose.Cells iterate all worksheets and set error values to zero programmatically | Suppress division by zero messages in generated Excel files with Aspose.Cells C# | Replace error values in a workbook before saving with Aspose.Cells API
+// Tags: replace error values Aspose.Cells C# | Aspose.Cells zero out #DIV/0! cells | calculate formulas then clear errors Aspose.Cells | iterate worksheets replace errors Aspose.Cells | Excel error handling Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, adds a formula that causes a #DIV/0! error, recalculates the sheet, detects the error cell, replaces the error value with zero, and saves the file.
-class Program
+namespace AsposeCellsErrorHandlingDemo
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, calculates all formulas, then walks through every worksheet and replaces any cell whose type is an error (such as #DIV/0!, #N/A, #VALUE!) with the numeric value zero before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to the input workbook (if you have an existing file, set the path here)
+            string inputPath = "input.xlsx";
 
-            // Set up data that will cause a division by zero error
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(0);   // divisor = 0
-            sheet.Cells["A2"].PutValue(10);  // dividend = 10
-            sheet.Cells["B1"].Formula = "A2/A1"; // division by zero
-
-            // Recalculate formulas so the error value is generated
-            workbook.CalculateFormula();
-
-            // Replace error values (e.g., #DIV/0!) with zero
-            Cell resultCell = sheet.Cells["B1"];
-            if (resultCell.Type == CellValueType.IsError)
-            {
-                resultCell.PutValue(0);
-            }
-
-            // Define output file path
+            // Path to the output workbook
             string outputPath = "output.xlsx";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            try
+            {
+                Workbook workbook;
+
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a sample workbook with a division‑by‑zero formula to illustrate the technique
+                    workbook = CreateSampleWorkbook();
+                    Console.WriteLine("Created a sample workbook with a division‑by‑zero formula.");
+                }
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+                Console.WriteLine("Formulas calculated.");
+
+                // Replace any error values with zero across all worksheets
+                ReplaceErrorValuesInWorkbook(workbook);
+                Console.WriteLine("Error values replaced with zero.");
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a sample workbook containing a division‑by‑zero scenario.
+        /// </summary>
+        /// <returns>A new Workbook instance.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Populate sample data
+            cells["A1"].PutValue(10);   // Numerator
+            cells["B1"].PutValue(0);    // Denominator (zero)
+
+            // Formula that will generate #DIV/0!
+            cells["C1"].Formula = "=A1/B1";
+
+            // Another cell with a valid formula for comparison
+            cells["A2"].PutValue(20);
+            cells["B2"].PutValue(5);
+            cells["C2"].Formula = "=A2/B2";
+
+            // Calculate formulas immediately so that error values are present before we replace them
+            wb.CalculateFormula();
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Iterates through all worksheets and replaces cells that contain errors with zero.
+        /// </summary>
+        /// <param name="workbook">The workbook to process.</param>
+        private static void ReplaceErrorValuesInWorkbook(Workbook workbook)
+        {
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                ReplaceErrorValuesInWorksheet(ws);
+            }
+        }
+
+        /// <summary>
+        /// Replaces error cells in a single worksheet with zero.
+        /// </summary>
+        /// <param name="worksheet">The worksheet to process.</param>
+        private static void ReplaceErrorValuesInWorksheet(Worksheet worksheet)
+        {
+            // Get the maximum used row and column to limit the iteration range
+            int maxRow = worksheet.Cells.MaxDataRow;
+            int maxCol = worksheet.Cells.MaxDataColumn;
+
+            // If the sheet is completely empty, nothing to do
+            if (maxRow < 0 || maxCol < 0)
+                return;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = worksheet.Cells[row, col];
+
+                    // Check if the cell contains an error value (e.g., #DIV/0!, #N/A, etc.)
+                    if (cell.Type == CellValueType.IsError)
+                    {
+                        // Replace the error with numeric zero
+                        cell.PutValue(0);
+                    }
+                }
+            }
         }
     }
 }

@@ -1,58 +1,77 @@
-// Title: Export an Excel workbook to HTML with timeout handling using Aspose.Cells in C#
-// Common Searches: how to export an Excel file to HTML with a timeout using Aspose.Cells C# | c# Aspose.Cells HTML export cancellation token example | implement custom timeout for workbook.Save to HTML in Aspose.Cells | stop long running Aspose.Cells HTML conversion after a set time in .NET | Aspose.Cells export to HTML with interrupt monitor alternative in C#
-// Tags: Aspose.Cells HTML export with timeout | custom cancellation for workbook.Save in C# | Excel to HTML conversion performance control Aspose.Cells | handling OperationCanceledException during Aspose.Cells export | fallback timeout logic for Aspose.Cells HtmlSaveOptions
+// Title: Export an Excel workbook to HTML with a 5‑second timeout using Aspose.Cells InterruptMonitor in C#
+// Common Searches: c# export excel to html with Aspose.Cells and cancel after 5 seconds | using Aspose.Cells InterruptMonitor to stop a long‑running HTML export | set a timeout for workbook.Save to HTML in Aspose.Cells .NET | handle CellsException Interrupted during HTML conversion with Aspose.Cells | example of background thread interrupting Aspose.Cells export operation
+// Tags: Aspose.Cells HTML export timeout handling | InterruptMonitor implementation in C# | c# workbook.Save interruption pattern | time‑limited Excel to HTML conversion | asynchronous cancellation of Aspose.Cells export
 
 using System;
 using System.IO;
+using System.Threading;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions, and saves it as HTML while demonstrating how to apply custom timeout or cancellation logic (since InterruptMonitor is not available) and handling OperationCanceledException and other errors.
-class Program
+namespace AsposeCellsInterruptHtmlExport
 {
-    static void Main()
+    // The sample loads an Excel file into a Workbook, assigns an InterruptMonitor, and launches a background thread that waits 5 seconds before calling monitor.Interrupt. The workbook is then saved as HTML; if the export exceeds the timeout, a CellsException with the Interrupted code is caught, allowing graceful handling of the cancelled conversion.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
+        // Timeout in milliseconds after which the export will be interrupted.
+        private const int ExportTimeoutMs = 5000; // 5 seconds
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Input and output file paths.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook from the existing file
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Validate input file.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // NOTE: Interrupt monitor APIs are not available in the current Aspose.Cells version.
-        // If needed, implement custom cancellation logic here.
+            // Create the workbook inside a using block to ensure proper disposal.
+            using (Workbook workbook = new Workbook(inputPath))
+            {
+                // Create an InterruptMonitor and assign it to the workbook.
+                InterruptMonitor monitor = new InterruptMonitor();
+                workbook.InterruptMonitor = monitor;
 
-        try
-        {
-            // Define HTML save options (default options are sufficient for basic export)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                // Start a background thread that will interrupt the operation after the timeout.
+                Thread interruptThread = new Thread(() =>
+                {
+                    // Wait for the defined timeout.
+                    Thread.Sleep(ExportTimeoutMs);
+                    // Request interruption.
+                    Console.WriteLine("Timeout reached – requesting interruption of the export operation.");
+                    monitor.Interrupt();
+                });
 
-            // Export the workbook to HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
-        }
-        catch (OperationCanceledException ex)
-        {
-            // This exception is thrown when the operation is cancelled (e.g., by a custom monitor)
-            Console.WriteLine("Export cancelled: " + ex.Message);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred during export: {ex.Message}");
+                // Ensure the thread runs as a background thread so it does not block process exit.
+                interruptThread.IsBackground = true;
+                interruptThread.Start();
+
+                try
+                {
+                    Console.WriteLine("Starting HTML export...");
+
+                    // Perform the export. This call may be interrupted by the monitor.
+                    workbook.Save(outputPath, SaveFormat.Html);
+
+                    Console.WriteLine($"Export completed successfully. HTML file saved to \"{outputPath}\".");
+                }
+                catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
+                {
+                    Console.WriteLine("Export was interrupted due to timeout.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                }
+                finally
+                {
+                    // Clean up the monitor reference.
+                    workbook.InterruptMonitor = null;
+                }
+            }
         }
     }
 }

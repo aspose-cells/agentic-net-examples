@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells PDF Export Agent
 category: working-with-pdf
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Convert Excel workbooks and selected worksheets to PDF in C#
 primary_apis: [Workbook.Save, SaveFormat.Pdf, PdfSaveOptions, Worksheet.PageSetup]
 search_intents: [Excel to PDF C#, convert XLSX to PDF without Excel, PDF/A from Excel, selected sheets to PDF]
 related_categories: [../conversion/, ../working-with-worksheets/, ../calculate-formulas/, ../working-with-images/]
+package_version: 26.11.0
+file_count: 214
 ---
 
 # Aspose.Cells PDF Export Agent Instructions
@@ -106,3 +108,9 @@ Use `SaveFormat.Pdf` for default conversion and `PdfSaveOptions` for selection, 
 
 The example compiles, runs, uses verified PDF options, produces a nonempty PDF, validates its stated layout or option, reports warnings, and introduces no unrelated PDF dependency.
 
+
+## Release catalog
+
+This category contains **214** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-pdf` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering.PdfSecurity`, `Aspose.Cells.Charts`, `Aspose.Cells.LowCode`, `Aspose.Cells.DigitalSignatures`, `Aspose.Cells.Tables`, `Aspose.Cells.Slicers`, `Aspose.Cells.WebExtensions`, `System`, `System.IO`, `System.Drawing`, `System.Collections`, `System.Collections.Generic`, `System.Text`, `System.Reflection`, `System.Security.Cryptography.X509Certificates`, `System.Threading.Tasks`, `System.Diagnostics`, `System.Globalization`, `System.Net.Http`, `System.Net.Http.Headers`. Import only the namespaces required by the selected source file.

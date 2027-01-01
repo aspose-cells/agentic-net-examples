@@ -1,74 +1,102 @@
 // Title: Refresh every PivotTable in an Excel workbook after bulk data updates using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# refresh all pivot tables after modifying worksheet data | Loop through worksheets to refresh PivotTableCollection in .NET | Update pivot cache and recalculate pivots after bulk cell changes using Aspose.Cells | C# foreach example for PivotTable.RefreshData and CalculateData | Programmatically refresh Excel pivot tables after data edit with Aspose.Cells
-// Tags: PivotTable.RefreshData and CalculateData in Aspose.Cells | bulk data modification then pivot refresh .NET | iterate worksheets to refresh pivot tables Aspose.Cells | refresh Excel pivot tables programmatically C# | Aspose.Cells pivot cache update after cell changes
+// Common Searches: Aspose.Cells C# refresh all pivot tables after modifying worksheet data | How to programmatically recalculate pivot tables in a .NET Excel file | Iterate through worksheets and refresh pivot tables with Aspose.Cells | Update numeric column values and refresh pivot caches using Aspose.Cells | C# code to refresh pivot tables after bulk data changes in Excel
+// Tags: Aspose.Cells refresh pivot tables | C# bulk data update Excel worksheet | PivotTable.RefreshData Aspose.Cells | PivotTable.CalculateData .NET | Iterate worksheets Aspose.Cells | Clear pivot filters Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace RefreshPivotTablesDemo
+namespace RefreshAllPivotTables
 {
-    // The sample loads an Excel workbook, adds 10 to numeric values in column B rows 2‑10 of the first worksheet, then iterates over every worksheet and each PivotTable, calling RefreshData() and CalculateData() to update the source data cache and recalculate the pivots, and finally saves the workbook to the specified output file.
+    // The example loads an Excel workbook, increases each numeric value in column B by 10% across all worksheets, then loops through every worksheet's PivotTable collection, calling RefreshData, CalculateData, and clearing filters to fully refresh each pivot table before saving the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths can be supplied as command‑line arguments.
-            // If not provided, default file names are used (ensure these files exist in the working directory).
-            string inputPath = args.Length > 0 ? args[0] : "InputWorkbook.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "OutputWorkbook.xlsx";
+            // Validate arguments
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Error: Insufficient arguments.");
+                Console.WriteLine("Usage: RefreshAllPivotTables.exe <input.xlsx> <output.xlsx>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Load the workbook from the specified file.
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // -----------------------------------------------------------------
-                // Example bulk data change: modify numeric values in column B (index 1)
-                // of the first worksheet. Adjust this section to match your actual data changes.
-                // -----------------------------------------------------------------
-                Worksheet dataSheet = workbook.Worksheets[0];
-                Cells cells = dataSheet.Cells;
-
-                // Iterate rows 2‑10 (zero‑based indices 1‑9) and add 10 to each numeric cell.
-                for (int row = 1; row <= 9; row++)
-                {
-                    Cell cell = cells[row, 1]; // Column B
-                    if (cell.Type == CellValueType.IsNumeric)
-                    {
-                        double current = cell.DoubleValue;
-                        cell.PutValue(current + 10);
-                    }
-                }
-
-                // -----------------------------------------------------------------
-                // Refresh every PivotTable in every worksheet.
-                // -----------------------------------------------------------------
+                // ------------------------------------------------------------
+                // Example bulk data change: increase every numeric value in column B by 10%
+                // Adjust this block to match your actual data modification logic.
+                // ------------------------------------------------------------
                 foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    PivotTableCollection pivotTables = ws.PivotTables;
-                    if (pivotTables == null || pivotTables.Count == 0)
-                        continue;
+                    Cells cells = ws.Cells;
+                    // Determine the used range
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
 
-                    foreach (PivotTable pt in pivotTables)
+                    // Iterate through all cells; modify numeric cells in column B (index 1)
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Refresh the source data cache and recalculate the pivot.
-                        pt.RefreshData();
-                        pt.CalculateData();
-
-                        Console.WriteLine($"Refreshed PivotTable '{pt.Name}' on worksheet '{ws.Name}'.");
+                        Cell cell = cells[row, 1]; // Column B
+                        if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            double original = cell.DoubleValue;
+                            double updated = original * 1.10; // increase by 10%
+                            cell.PutValue(updated);
+                        }
                     }
                 }
 
-                // Save the modified workbook.
+                // ------------------------------------------------------------
+                // Refresh all PivotTables in every worksheet
+                // ------------------------------------------------------------
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    PivotTableCollection pivots = ws.PivotTables;
+                    if (pivots == null || pivots.Count == 0)
+                    {
+                        // No pivot tables on this sheet; continue to next sheet
+                        continue;
+                    }
+
+                    foreach (PivotTable pivot in pivots)
+                    {
+                        // Refresh the source data cache
+                        pivot.RefreshData();
+
+                        // Recalculate the pivot table based on the refreshed cache
+                        pivot.CalculateData();
+
+                        // Optional: clear any existing filters to ensure full refresh
+                        pivot.PivotFilters.Clear();
+
+                        Console.WriteLine($"Refreshed PivotTable \"{pivot.Name}\" on worksheet \"{ws.Name}\".");
+                    }
+                }
+
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while processing the workbook:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                // Output full exception details for troubleshooting
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

@@ -1,52 +1,82 @@
-// Title: Create a non‑contiguous data range for a column chart using Aspose.Cells in C#
-// Common Searches: how to specify a union range for chart series in Aspose.Cells C# | Aspose.Cells column chart from separate columns A C and E | C# example of NSeries.Add with comma separated ranges in Aspose.Cells | define multi‑column data source for Excel chart using Aspose.Cells | non‑contiguous range syntax for Aspose.Cells chart data
-// Tags: Aspose.Cells union range chart series | non‑contiguous chart data source Aspose.Cells | C# NSeries.Add multiple ranges | column chart from separate columns Aspose.Cells | Excel chart creation Aspose.Cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a workbook, fills columns A, C, and E with values, defines a union range "A1:A5,C1:C5,E1:E5", adds a column chart, assigns the non‑contiguous range as the series source via NSeries.Add, sets a chart title, and saves the file as NonSequentialRangeChart.xlsx.
-class Program
+namespace NonSequentialRangeChartDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate data in non‑contiguous columns (A, C, E)
-            for (int i = 0; i < 5; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue(i + 1);          // Column A
-                sheet.Cells[i, 2].PutValue((i + 1) * 10);   // Column C
-                sheet.Cells[i, 4].PutValue((i + 1) * 100);  // Column E
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // 2. Populate sample data in several separate blocks
+                // Block 1: A1:B4
+                for (int row = 0; row < 4; row++)
+                {
+                    cells[row, 0].PutValue($"Item {row + 1}");
+                    cells[row, 1].PutValue(10 + row * 5);
+                }
+
+                // Block 2: D1:E3 (non‑contiguous with block 1)
+                for (int row = 0; row < 3; row++)
+                {
+                    cells[row, 3].PutValue($"Alt {row + 1}");
+                    cells[row, 4].PutValue(20 + row * 7);
+                }
+
+                // Block 3: G5:H7 (another separate area)
+                for (int row = 4; row < 7; row++)
+                {
+                    cells[row, 6].PutValue($"Extra {row - 3}");
+                    cells[row, 7].PutValue(30 + (row - 4) * 4);
+                }
+
+                // 3. Build a non‑sequential range string (used as chart source)
+                string nonSequentialSource = $"{worksheet.Name}!A1:B4,{worksheet.Name}!D1:E3,{worksheet.Name}!G5:H7";
+
+                // 4. Create a column chart positioned at rows 10‑25 and columns 0‑10
+                int chartUpperLeftRow = 10;
+                int chartUpperLeftColumn = 0;
+                int chartLowerRightRow = 25;
+                int chartLowerRightColumn = 10;
+
+                // Add the chart (returns the chart index)
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, chartUpperLeftRow, chartUpperLeftColumn,
+                                                      chartLowerRightRow, chartLowerRightColumn);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // 5. Add the non‑sequential range to the chart's series collection
+                // The second parameter (true) indicates that the range contains category (X) data.
+                chart.NSeries.Add(nonSequentialSource, true);
+
+                // Optional: give the chart a title
+                chart.Title.Text = "Complex Chart with Non‑Sequential Data";
+
+                // 6. Save the workbook
+                string outputPath = "NonSequentialRangeChart.xlsx";
+
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Define a non‑sequential range that includes A1:A5, C1:C5 and E1:E5
-            // Aspose.Cells supports union ranges separated by commas
-            string nonSequentialRange = "A1:A5,C1:C5,E1:E5";
-
-            // Add the series using the non‑sequential range as the source data
-            chart.NSeries.Add(nonSequentialRange, true);
-
-            // Set chart title
-            chart.Title.Text = "Non‑Sequential Range Chart";
-
-            // Save the workbook
-            workbook.Save("NonSequentialRangeChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

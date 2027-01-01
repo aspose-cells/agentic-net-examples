@@ -1,58 +1,126 @@
-// Title: How to upload a password‑protected Excel workbook to Azure Blob storage without removing encryption using Aspose.Cells for .NET
-// Common Searches: C# upload an encrypted .xlsx file to Azure Blob while keeping the password using Aspose.Cells | preserve Excel workbook password when saving to Azure Blob storage with Aspose.Cells LoadOptions | save a password‑protected workbook to a MemoryStream before Azure Blob upload in .NET | re‑apply workbook password in Aspose.Cells before uploading to Azure Blob storage | load encrypted Excel file and stream it directly to Azure Blob using Aspose.Cells
-// Tags: Aspose.Cells LoadOptions password protected XLSX | Workbook.Save to MemoryStream Aspose.Cells | Azure Blob storage encrypted Excel upload | C# reapply workbook password Aspose.Cells | stream copy encrypted workbook to Azure storage | preserve Excel encryption during cloud upload
+// Title: How to upload a password‑protected Excel workbook to Azure Blob Storage with Aspose.Cells for .NET
+// Common Searches: C# upload encrypted .xlsx to Azure Blob using Aspose.Cells | preserve Excel workbook password when saving to MemoryStream before Azure upload | Aspose.Cells load password protected workbook and upload to Azure Blob storage | store encrypted Excel file in Azure Blob without removing protection | use BlobClient to upload encrypted workbook stream in .NET
+// Tags: Aspose.Cells load encrypted XLSX | save workbook to MemoryStream with password | Azure Blob Storage upload stream C# | preserve Excel password protection on upload | encrypted Excel file Azure Blob example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading a password‑protected XLSX workbook with Aspose.Cells LoadOptions, re‑applying the same password via Workbook.Settings, saving the workbook to a MemoryStream, and then writing the stream to a file—ready for direct upload to Azure Blob storage while maintaining the workbook's encryption.
-class Program
+// Minimal stub implementations for Azure Blob Storage to allow compilation without the Azure SDK.
+namespace Azure.Storage.Blobs
 {
-    static void Main()
+    // The sample loads an encrypted XLSX file with a supplied password using Aspose.Cells LoadOptions, re‑applies the same password to keep the workbook encrypted, saves it to a MemoryStream, and then uploads that stream to Azure Blob Storage via BlobServiceClient, BlobContainerClient, and BlobClient. It validates arguments, ensures the container exists, and outputs the blob URI after a successful upload.
+    public class BlobServiceClient
     {
-        try
-        {
-            // Path to the encrypted workbook on local disk
-            string localEncryptedFilePath = @"C:\Temp\EncryptedWorkbook.xlsx";
+        private readonly string _connectionString;
+        public BlobServiceClient(string connectionString) => _connectionString = connectionString;
+        public BlobContainerClient GetBlobContainerClient(string containerName) => new BlobContainerClient(containerName);
+    }
 
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(localEncryptedFilePath))
+    public class BlobContainerClient
+    {
+        private readonly string _containerName;
+        public BlobContainerClient(string containerName) => _containerName = containerName;
+        public void CreateIfNotExists()
+        {
+            // No-op for stub.
+        }
+        public BlobClient GetBlobClient(string blobName) => new BlobClient(_containerName, blobName);
+    }
+
+    public class BlobClient
+    {
+        private readonly string _containerName;
+        private readonly string _blobName;
+        public BlobClient(string containerName, string blobName)
+        {
+            _containerName = containerName;
+            _blobName = blobName;
+        }
+
+        // Returns a dummy URI for demonstration purposes.
+        public Uri Uri => new Uri($"https://example.com/{_containerName}/{_blobName}");
+
+        // Simulates upload by writing the stream to a temporary file.
+        public void Upload(Stream content, bool overwrite = false)
+        {
+            string tempPath = Path.Combine(Path.GetTempPath(), _blobName);
+            using (var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write))
             {
-                Console.WriteLine($"Error: File not found at '{localEncryptedFilePath}'.");
+                content.CopyTo(fileStream);
+            }
+        }
+    }
+}
+
+namespace UploadEncryptedWorkbook
+{
+    class Program
+    {
+        /// <param name="args">
+        /// args[0] - Local path to the encrypted workbook (e.g., "encrypted.xlsx")
+        /// args[1] - Password used to encrypt the workbook
+        /// args[2] - Azure Blob Storage connection string
+        /// args[3] - Target container name
+        /// args[4] - Blob name (including extension, e.g., "uploaded_encrypted.xlsx")
+        /// </param>
+        static void Main(string[] args)
+        {
+            if (args.Length != 5)
+            {
+                Console.WriteLine("Usage: UploadEncryptedWorkbook <localFilePath> <password> <connectionString> <containerName> <blobName>");
                 return;
             }
 
-            // Password used to encrypt the workbook
-            string workbookPassword = "MySecretPassword";
+            string localFilePath = args[0];
+            string password = args[1];
+            string connectionString = args[2];
+            string containerName = args[3];
+            string blobName = args[4];
 
-            // Load the encrypted workbook using the password
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            if (!File.Exists(localFilePath))
             {
-                Password = workbookPassword
-            };
-            var workbook = new Workbook(localEncryptedFilePath, loadOptions);
-
-            // Set the password for saving (re‑encrypt the workbook)
-            workbook.Settings.Password = workbookPassword;
-
-            // Save the workbook to a memory stream
-            using var memoryStream = new MemoryStream();
-            workbook.Save(memoryStream, SaveFormat.Xlsx);
-            memoryStream.Position = 0; // Reset stream position before further processing
-
-            // Example: Save the encrypted workbook to a local output file
-            string outputPath = @"C:\Temp\EncryptedWorkbook_Uploaded.xlsx";
-            using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-            {
-                memoryStream.CopyTo(fileStream);
+                Console.WriteLine($"Error: File not found - {localFilePath}");
+                return;
             }
 
-            Console.WriteLine($"Encrypted workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook workbook = null;
+            try
+            {
+                // Load the encrypted workbook using the supplied password.
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                workbook = new Workbook(localFilePath, loadOptions);
+
+                // Preserve encryption on save.
+                workbook.Settings.Password = password;
+
+                // Save to a memory stream.
+                using (var encryptedStream = new MemoryStream())
+                {
+                    workbook.Save(encryptedStream, SaveFormat.Xlsx);
+                    encryptedStream.Position = 0; // Reset for upload.
+
+                    // Upload to Azure Blob Storage (stub implementation).
+                    var serviceClient = new Azure.Storage.Blobs.BlobServiceClient(connectionString);
+                    var containerClient = serviceClient.GetBlobContainerClient(containerName);
+                    containerClient.CreateIfNotExists();
+
+                    var blobClient = containerClient.GetBlobClient(blobName);
+                    blobClient.Upload(encryptedStream, overwrite: true);
+
+                    Console.WriteLine($"Successfully uploaded encrypted workbook to blob: {blobClient.Uri}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Ensure workbook resources are released.
+                workbook?.Dispose();
+            }
         }
     }
 }

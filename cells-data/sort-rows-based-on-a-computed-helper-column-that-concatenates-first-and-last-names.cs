@@ -1,13 +1,13 @@
-// Title: How to sort Excel rows by a concatenated full name helper column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# sort worksheet rows by a calculated full name column | use DataSorter to order Excel data on a helper column that concatenates first and last names | remove temporary helper column after sorting with Aspose.Cells .NET | calculate formulas before sorting rows in an Aspose.Cells workbook | define CellArea range for sorting with Aspose.Cells DataSorter
-// Tags: DataSorter sort by computed column Aspose.Cells | helper column concatenation first name last name C# | calculate formulas before DataSorter Aspose.Cells | delete temporary column after sorting Aspose.Cells | CellArea range definition for sorting Aspose.Cells
+// Title: Sorting Excel rows by a concatenated full‑name helper column with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# sort rows by a formula column that combines first and last name | C# example using DataSorter to order worksheet data by a computed full name column | How to create a temporary helper column for full name and sort Excel data with Aspose.Cells | Remove helper column after sorting rows in Aspose.Cells for .NET | Sorting Excel sheet by concatenated name column without VBA using Aspose.Cells
+// Tags: DataSorter sort by computed column Aspose.Cells | concatenate first and last name formula Aspose.Cells | temporary helper column Excel sorting C# | delete column after sorting Aspose.Cells | save sorted workbook as Xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsSortByHelperColumn
+namespace SortRowsByHelperColumn
 {
-    // The example creates a workbook, adds first name, last name, and age columns, builds a helper column that concatenates first and last names with a formula, calculates the formulas, defines a CellArea covering the data, configures DataSorter to sort ascending by the helper column, performs the sort, deletes the temporary helper column, and saves the sorted file as SortedByFullName.xlsx.
+    // The example creates a workbook, fills columns with first name, last name, and age, adds a helper column that concatenates first and last names via a formula, evaluates the formulas, configures Aspose.Cells' DataSorter to sort rows ascending by the helper column, applies the sort to the defined range, deletes the temporary helper column, and saves the sorted file as SortedByFullName.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -18,7 +18,7 @@ namespace AsposeCellsSortByHelperColumn
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Sample data: First Name (Column A), Last Name (Column B), Age (Column C)
+                // Populate sample data: First Name (A), Last Name (B), Age (C)
                 // Header row
                 sheet.Cells["A1"].PutValue("FirstName");
                 sheet.Cells["B1"].PutValue("LastName");
@@ -41,45 +41,47 @@ namespace AsposeCellsSortByHelperColumn
                 sheet.Cells["B5"].PutValue("Adams");
                 sheet.Cells["C5"].PutValue(30);
 
-                // Add a helper column (Column D) that concatenates FirstName and LastName
+                // Add a helper column (D) that concatenates FirstName and LastName
                 // Header for helper column
                 sheet.Cells["D1"].PutValue("FullNameHelper");
 
-                // Populate helper column with formulas
-                // Rows start at index 1 (second row) because row 0 is header
-                for (int row = 1; row <= 4; row++)
+                // Apply formula for each data row: =A2&B2 (or =CONCATENATE(A2,B2))
+                // We'll use the simple concatenation operator &
+                for (int row = 1; row <= 4; row++) // rows 2..5 (zero‑based index)
                 {
                     // Formula: =A{row+1}&B{row+1}
-                    // Using CONCATENATE function for clarity (optional)
-                    sheet.Cells[row, 3].Formula = $"=A{row + 1}&B{row + 1}";
+                    string formula = $"=A{row + 1}&B{row + 1}";
+                    sheet.Cells[row, 3].Formula = formula; // column index 3 = D
                 }
 
-                // Calculate the formulas so the helper column contains actual values
+                // Calculate formulas so the helper column contains actual text values
                 workbook.CalculateFormula();
 
-                // Configure the DataSorter to sort by the helper column (column index 3)
+                // Configure the DataSorter to sort by the helper column (column D, index 3)
                 DataSorter sorter = workbook.DataSorter;
                 sorter.Order1 = SortOrder.Ascending;   // Ascending order
-                sorter.Key1 = 3;                       // Zero‑based column index for column D
+                sorter.Key1 = 3;                       // Zero‑based column index for D
 
-                // Define the sort range (including the helper column)
+                // Define the sort range: include all rows and columns that participate in sorting
+                // Here we sort rows 2..5 (including header row if you want to keep it unsorted, start at row 1)
                 CellArea sortArea = new CellArea
                 {
-                    StartRow = 0,          // Include header row
-                    EndRow = 4,            // Last data row (row index 4)
-                    StartColumn = 0,       // Column A
-                    EndColumn = 3          // Column D (helper column)
+                    StartRow = 1,      // Row 2 (skip header)
+                    EndRow = 5,        // Row 6 (last data row)
+                    StartColumn = 0,   // Column A
+                    EndColumn = 3      // Column D (helper column)
                 };
 
                 // Perform the sort
                 sorter.Sort(sheet.Cells, sortArea);
 
-                // Optional: Remove the helper column after sorting
-                sheet.Cells.DeleteColumn(3); // Deletes column D (zero‑based index)
+                // Optional: remove the helper column after sorting
+                sheet.Cells.DeleteColumn(3); // Delete column D (zero‑based index)
 
-                // Save the sorted workbook
+                // Save the result to a file
                 string outputPath = "SortedByFullName.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
+
                 Console.WriteLine($"Workbook sorted successfully and saved to '{outputPath}'.");
             }
             catch (Exception ex)

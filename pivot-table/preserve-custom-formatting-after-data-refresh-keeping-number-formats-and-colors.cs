@@ -1,117 +1,158 @@
-// Title: How to retain custom number format and font color on Excel cells after refreshing data with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# keep custom number format after updating cell values | preserve cell font color when modifying worksheet data using Aspose.Cells | maintain percentage style on refreshed Excel data with Aspose.Cells .NET | apply StyleFlag to prevent formatting loss during data refresh in Aspose.Cells | C# Aspose.Cells refresh worksheet values without losing custom styles
-// Tags: preserve cell formatting after data refresh Aspose.Cells | custom number format retention C# Aspose.Cells | font color preservation on refreshed cells Aspose.Cells | StyleFlag NumberFormat FontColor usage Aspose.Cells | Excel workbook refresh without losing styles .NET
+// Title: Retaining custom number formats and cell colors when refreshing a PivotTable with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells preserve cell formatting after pivot table refresh C# | keep custom number format in pivot table when updating source data using Aspose | refresh PivotTable without losing background color Aspose.Cells .NET | C# example of PreserveCellFormattingOnUpdate flag for pivot tables | add new rows and recalculate pivot while retaining styles with Aspose.Cells
+// Tags: pivot table style preservation Aspose.Cells | retain custom number format after pivot refresh | Aspose.Cells keep cell colors on pivot update | C# refresh pivot cache without losing formatting | apply custom currency style to pivot data cell
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using System.Drawing;
 
 namespace PreserveFormattingAfterRefresh
 {
-    // The example creates a workbook, adds a Product‑Sales table, applies a custom percentage format ("0.00%") and blue font color to the Sales column using a Style and StyleFlag, then simulates a data refresh by overwriting the sales values, recalculates formulas, and verifies that the custom number format and font color remain unchanged before saving the file.
+    // The sample creates a workbook with a PivotTable, applies a custom currency style, dark‑green font, and light‑yellow background to a data cell, enables the PreserveCellFormattingOnUpdate flag, adds a new source row, refreshes the pivot cache, recalculates the table, verifies that the formatting remains, and saves the refreshed file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the workbook that will be created/processed
-            const string outputPath = "PreserveFormattingAfterRefresh_Output.xlsx";
+            // Paths for the sample workbook
+            string inputPath = "SamplePivot.xlsx";
+            string outputPath = "SamplePivot_Refreshed.xlsx";
 
             try
             {
                 // ------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data
+                // Step 1: Ensure a sample workbook exists (create if missing)
                 // ------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Header row
-                cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Sales");
-
-                // Sample data
-                string[] products = { "Apple", "Banana", "Cherry", "Date" };
-                double[] sales = { 0.1234, 0.5678, 0.9101, 0.1121 }; // values as fractions (will be shown as percentages)
-
-                for (int i = 0; i < products.Length; i++)
+                if (!File.Exists(inputPath))
                 {
-                    cells[i + 2, 0].PutValue(products[i]); // Column A
-                    cells[i + 2, 1].PutValue(sales[i]);   // Column B
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook...");
+
+                    // Create a new workbook and get the first worksheet
+                    Workbook wbCreate = new Workbook();
+                    Worksheet wsCreate = wbCreate.Worksheets[0];
+                    Cells cells = wsCreate.Cells;
+
+                    // Populate sample data (A1:C6)
+                    // Header
+                    cells["A1"].PutValue("Category");
+                    cells["B1"].PutValue("Date");
+                    cells["C1"].PutValue("Amount");
+
+                    // Data rows
+                    string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Grain" };
+                    DateTime[] dates = {
+                        new DateTime(2023, 1, 10),
+                        new DateTime(2023, 2, 15),
+                        new DateTime(2023, 1, 20),
+                        new DateTime(2023, 3, 5),
+                        new DateTime(2023, 2, 28)
+                    };
+                    double[] amounts = { 120.5, 85.75, 60.0, 45.25, 30.0 };
+
+                    for (int i = 0; i < categories.Length; i++)
+                    {
+                        int row = i + 1;
+                        cells[row, 0].PutValue(categories[i]);
+                        cells[row, 1].PutValue(dates[i]);
+                        cells[row, 2].PutValue(amounts[i]);
+                    }
+
+                    // Create a PivotTable based on the data range A1:C6
+                    PivotTableCollection pivots = wsCreate.PivotTables;
+                    var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                    // "E3" corresponds to row index 2, column index 4 (zero‑based)
+                    PivotTable pivot = pivots.Add("=Sheet1!A1:C6", 2, 4, options);
+
+                    // Configure the PivotTable fields
+                    pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                    pivot.AddFieldToArea(PivotFieldType.Column, "Date");
+                    pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                    // ------------------------------------------------------------
+                    // Step 2: Apply custom formatting to a sample data cell in the PivotTable
+                    // ------------------------------------------------------------
+                    // Create a style for the data field (currency with two decimals)
+                    Style dataStyle = wbCreate.CreateStyle();
+                    dataStyle.Custom = "$#,##0.00";               // Custom number format
+                    dataStyle.Font.Color = Color.DarkGreen;       // Font color
+                    dataStyle.ForegroundColor = Color.LightYellow;
+                    dataStyle.Pattern = BackgroundType.Solid;
+
+                    // Apply the style to the first data cell (E5) of the PivotTable
+                    Cell pivotDataCell = wsCreate.Cells["E5"];
+                    pivotDataCell.SetStyle(dataStyle);
+
+                    // Preserve formatting on refresh
+                    pivot.PreserveCellFormattingOnUpdate = true;
+
+                    // Save the workbook
+                    wbCreate.Save(inputPath);
+                    Console.WriteLine($"Sample workbook created at \"{inputPath}\".");
                 }
 
                 // ------------------------------------------------------------
-                // 2. Apply custom number format and font color to the Sales column
+                // Step 3: Load the workbook and modify source data
                 // ------------------------------------------------------------
-                // Create a style with a custom number format (percentage with two decimals)
-                // and a blue font color.
-                Style percentStyle = workbook.CreateStyle();
-                percentStyle.Custom = "0.00%";               // Custom number format
-                percentStyle.Font.Color = Color.Blue;       // Font color
+                Console.WriteLine($"Loading workbook \"{inputPath}\"...");
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells srcCells = worksheet.Cells;
 
-                // Apply the style to the entire Sales column (B2:B5)
-                StyleFlag styleFlag = new StyleFlag
+                // Add a new data row to simulate a data change
+                int newRowIdx = srcCells.MaxDataRow + 1;
+                srcCells[newRowIdx, 0].PutValue("Fruit");
+                srcCells[newRowIdx, 1].PutValue(new DateTime(2023, 4, 12));
+                srcCells[newRowIdx, 2].PutValue(95.3);
+                Console.WriteLine("Added a new data row to the source table.");
+
+                // ------------------------------------------------------------
+                // Step 4: Refresh the PivotTable while preserving formatting
+                // ------------------------------------------------------------
+                PivotTableCollection pivotTables = worksheet.PivotTables;
+                if (pivotTables.Count == 0)
                 {
-                    NumberFormat = true,
-                    FontColor = true
-                };
-                cells.CreateRange("B2:B5").ApplyStyle(percentStyle, styleFlag);
-
-                Console.WriteLine("Initial data and formatting applied:");
-                PrintColumnValues(cells, "B", 2, 5);
-
-                // ------------------------------------------------------------
-                // 3. Simulate a data refresh: modify the source data values
-                // ------------------------------------------------------------
-                // In a real scenario this could be a PivotTable.RefreshData() call,
-                // but for demonstration we simply change the underlying values.
-                double[] newSales = { 0.2222, 0.3333, 0.4444, 0.5555 };
-                for (int i = 0; i < newSales.Length; i++)
-                {
-                    cells[i + 2, 1].PutValue(newSales[i]); // Update Column B values
+                    Console.WriteLine("No PivotTable found in the worksheet. Exiting.");
+                    return;
                 }
 
-                // Recalculate formulas (if any) in the workbook
-                workbook.CalculateFormula();
+                PivotTable pivotTable = pivotTables[0];
 
-                Console.WriteLine("\nAfter data refresh (values changed):");
-                PrintColumnValues(cells, "B", 2, 5);
+                // Ensure the PreserveCellFormattingOnUpdate flag is set (redundant if already set)
+                pivotTable.PreserveCellFormattingOnUpdate = true;
 
-                // ------------------------------------------------------------
-                // 4. Verify that the custom formatting and font color are still intact
-                // ------------------------------------------------------------
-                // Retrieve the style of one of the refreshed cells (e.g., B2)
-                Style refreshedStyle = cells["B2"].GetStyle();
-
-                Console.WriteLine("\nVerification of preserved formatting on cell B2:");
-                Console.WriteLine($"Custom Number Format : {(string.IsNullOrEmpty(refreshedStyle.Custom) ? "(none)" : refreshedStyle.Custom)}");
-                Console.WriteLine($"Font Color (ARGB)    : {refreshedStyle.Font.Color.ToArgb():X8}");
+                // Refresh data via the underlying cache and recalculate the PivotTable
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+                Console.WriteLine("PivotTable refreshed.");
 
                 // ------------------------------------------------------------
-                // 5. Save the workbook so the result can be inspected manually
+                // Step 5: Verify that custom formatting is still applied
+                // ------------------------------------------------------------
+                Cell pivotDataCellAfter = worksheet.Cells["E5"];
+                Style afterRefreshStyle = pivotDataCellAfter.GetStyle();
+
+                Console.WriteLine("After refresh, sample data cell formatting:");
+                Console.WriteLine($"  Custom Number Format: \"{afterRefreshStyle.Custom}\"");
+                Console.WriteLine($"  Font Color: {afterRefreshStyle.Font.Color}");
+                Console.WriteLine($"  Background Color: {afterRefreshStyle.ForegroundColor}");
+
+                // ------------------------------------------------------------
+                // Step 6: Save the refreshed workbook
                 // ------------------------------------------------------------
                 workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Refreshed workbook saved as \"{outputPath}\".");
+
+                // ------------------------------------------------------------
+                // Completion message
+                // ------------------------------------------------------------
+                Console.WriteLine("Process completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while processing the workbook:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-            }
-        }
-
-        /// <param name="cells">The Cells collection.</param>
-        /// <param name="columnLetter">Column letter (e.g., "B").</param>
-        /// <param name="startRow">1‑based start row index.</param>
-        /// <param name="endRow">1‑based end row index.</param>
-        private static void PrintColumnValues(Cells cells, string columnLetter, int startRow, int endRow)
-        {
-            for (int row = startRow; row <= endRow; row++)
-            {
-                string address = $"{columnLetter}{row}";
-                Cell cell = cells[address];
-                // StringValue respects the cell's number format, which is what we want to display.
-                Console.WriteLine($"{address}: {cell.StringValue}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,14 +1,9 @@
-// Title: Add a custom left-aligned footer to each PDF page when saving an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: aspnet add left footer to PDF pages using Aspose.Cells C# | set custom footer text for every page in PDF generated from Excel with Aspose.Cells | Worksheet.PageSetup SetFooter example for PDF output in C# | configure PdfSaveOptions to include footer in Aspose.Cells PDF conversion | how to place footer at bottom left of each PDF page with Aspose.Cells .NET
-// Tags: Aspose.Cells custom PDF footer | C# Worksheet.PageSetup SetFooter | PdfSaveOptions PDF/A-1b footer | Excel to PDF conversion with footer Aspose | one page per sheet PDF generation Aspose.Cells | add left section footer Aspose.Cells PDF
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace CustomFooterPdfDemo
+namespace AsposeCellsPdfFooterExample
 {
-    // The example creates a workbook, fills it with sample data, uses Worksheet.PageSetup.SetFooter to define a left‑section footer, configures PdfSaveOptions (PDF/A‑1b compliance and one page per sheet), and saves the workbook as a PDF where the custom footer appears at the bottom‑left of every page.
     class Program
     {
         static void Main(string[] args)
@@ -16,13 +11,13 @@ namespace CustomFooterPdfDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a sample workbook with some data
+                // 1. Create a new workbook and add some sample data
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate a few rows of data
+                // Populate a simple table
                 cells["A1"].PutValue("Product");
                 cells["B1"].PutValue("Quantity");
                 cells["C1"].PutValue("Price");
@@ -35,34 +30,60 @@ namespace CustomFooterPdfDemo
                 cells["B3"].PutValue(20);
                 cells["C3"].PutValue(0.3);
 
-                // Auto‑fit columns for better appearance
-                sheet.AutoFitColumns();
+                cells["A4"].PutValue("Total");
+                cells["C4"].Formula = "=SUM(C2:C3)";
 
                 // -----------------------------------------------------------------
-                // 2. Configure PDF save options and add a footer
+                // 2. Configure page setup for each worksheet to place footer at (0,0)
+                // -----------------------------------------------------------------
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    PageSetup ps = ws.PageSetup;
+
+                    // Set all margins to zero so the footer starts at the very edge
+                    ps.LeftMargin = 0;
+                    ps.RightMargin = 0;
+                    ps.TopMargin = 0;
+                    ps.BottomMargin = 0;
+
+                    // Ensure the footer is printed (some printers may ignore zero margins)
+                    ps.FooterMargin = 0;
+
+                    // Set the custom footer text. Section 0 = left footer.
+                    // Using a plain string places the text at the defined margin position.
+                    ps.SetFooter(0, "Custom Footer Text – placed at (0,0)");
+
+                    // Optionally, you can also clear the center and right footers
+                    ps.SetFooter(1, string.Empty);
+                    ps.SetFooter(2, string.Empty);
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Prepare PDF save options (optional customizations)
                 // -----------------------------------------------------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Compliance = PdfCompliance.PdfA1b,
-                    OnePagePerSheet = true
+                    // One page per worksheet makes the layout predictable
+                    OnePagePerSheet = true,
+
+                    // Ensure the PDF uses the same margins we defined (zero)
+                    // No additional compliance settings are required for this demo
                 };
 
-                // Set footer text (left section) – appears at the bottom‑left of each page
-                sheet.PageSetup.SetFooter(0, "© My Company - Confidential");
-
                 // -----------------------------------------------------------------
-                // 3. Save the workbook as PDF using the configured options
+                // 4. Save the workbook as PDF
                 // -----------------------------------------------------------------
-                string outputPdfPath = "CustomFooterDemo.pdf";
-                workbook.Save(outputPdfPath, pdfOptions);
+                string outputPath = "WorkbookWithFooter.pdf";
+                workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"PDF saved successfully to '{outputPdfPath}'.");
-                Console.WriteLine("Custom footer text is positioned at the bottom‑left corner on each page.");
+                Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while generating the PDF:");
+                // Report any errors that occur during processing
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

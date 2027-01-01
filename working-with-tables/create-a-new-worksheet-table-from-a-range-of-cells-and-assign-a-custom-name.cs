@@ -1,89 +1,61 @@
-// Title: Create a worksheet table from a cell range and assign a custom display name using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create a ListObject from a specific cell range with header row | Aspose.Cells set custom display name for a worksheet table in .NET | How to define CellArea and add a table with style in Aspose.Cells C# | Saving a workbook with a named table to XLSX using Aspose.Cells | Apply built‑in table style to a ListObject in Aspose.Cells C#
-// Tags: CellArea‑based ListObject generation Aspose.Cells | Assigning DisplayName to Aspose.Cells tables | Setting TableStyleType for Aspose.Cells ListObject | Workbook.Save to XLSX format Aspose.Cells | Renaming worksheet and adding table Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // For ListObject
 
-// The example creates a new Workbook, renames the first worksheet, fills cells A1:C5 with sample data, defines a CellArea covering that range, adds a ListObject (table) with headers, sets its DisplayName to a custom value, applies a built‑in table style, and saves the workbook as an XLSX file.
-class Program
+namespace AsposeCellsTableDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet and give it a name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
-
-            // Populate sample data in the range A1:C5
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
-
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
-
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
-
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue("Charlie");
-            sheet.Cells["C4"].PutValue(78);
-
-            sheet.Cells["A5"].PutValue(4);
-            sheet.Cells["B5"].PutValue("Diana");
-            sheet.Cells["C5"].PutValue(88);
-
-            // Define the cell area that will become the table (A1:C5)
-            CellArea tableArea = new CellArea
+            try
             {
-                StartRow = 0,      // Row 1 (zero‑based)
-                StartColumn = 0,   // Column A
-                EndRow = 4,        // Row 5
-                EndColumn = 2      // Column C
-            };
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Add a ListObject (table) to the worksheet using the defined area
-            int tableIndex = sheet.ListObjects.Add(
-                tableArea.StartRow,
-                tableArea.StartColumn,
-                tableArea.EndRow,
-                tableArea.EndColumn,
-                true); // true indicates the first row contains column headers
+                // Get the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            ListObject table = sheet.ListObjects[tableIndex];
+                // Populate sample data.
+                worksheet.Cells["A1"].PutValue("ID");
+                worksheet.Cells["B1"].PutValue("Name");
+                worksheet.Cells["C1"].PutValue("Score");
 
-            // Assign a custom display name to the table (Aspose.Cells uses DisplayName)
-            table.DisplayName = "MyCustomTable";
+                worksheet.Cells["A2"].PutValue(1);
+                worksheet.Cells["B2"].PutValue("Alice");
+                worksheet.Cells["C2"].PutValue(85);
 
-            // Apply a built‑in table style
-            table.TableStyleType = TableStyleType.TableStyleMedium9;
+                worksheet.Cells["A3"].PutValue(2);
+                worksheet.Cells["B3"].PutValue("Bob");
+                worksheet.Cells["C3"].PutValue(92);
 
-            // Define output path
-            string outputPath = "Output.xlsx";
+                worksheet.Cells["A4"].PutValue(3);
+                worksheet.Cells["B4"].PutValue("Charlie");
+                worksheet.Cells["C4"].PutValue(78);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                worksheet.Cells["A5"].PutValue(4);
+                worksheet.Cells["B5"].PutValue("Diana");
+                worksheet.Cells["C5"].PutValue(90);
+
+                // Add a ListObject (table) to the worksheet.
+                // The Add method returns the index of the newly created table.
+                int tableIndex = worksheet.ListObjects.Add("MyCustomTable", "A1:C5", true);
+                ListObject table = worksheet.ListObjects[tableIndex];
+
+                // Save the workbook.
+                string outputPath = "CustomNamedTable.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Table '{table.DisplayName}' created on worksheet '{worksheet.Name}' covering range {table.DataRange.RefersTo}.");
             }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

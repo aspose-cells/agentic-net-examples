@@ -1,60 +1,47 @@
-// Title: Set Excel table header cells with ListObject.PutCellValue using row and column offsets in Aspose.Cells for .NET
-// Common Searches: how to use ListObject.PutCellValue to write header values in an Aspose.Cells table C# | populate Excel table column names with row and column offsets in Aspose.Cells .NET | Aspose.Cells C# example for adding a ListObject and setting header cells | using PutCellValue to assign table headers in a workbook created with Aspose.Cells | C# code to create a table range and set header text via ListObject offsets
-// Tags: listobject putcellvalue header cells | aspocells create table range c# | excel table column names aspocells | c# set table header offsets | aspocells workbook save output.xlsx
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables; // Required for ListObject
 
-// The sample creates a new Workbook, adds a ListObject covering A1:C5, assigns a display name, and uses ListObject.PutCellValue with row/column offsets (0,0), (0,1), (0,2) to set three header cells before saving the file as output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            var workbook = new Workbook();
+            var worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Sample data (optional)
+            worksheet.Cells["A2"].PutValue(1);
+            worksheet.Cells["B2"].PutValue("Alice");
+            worksheet.Cells["A3"].PutValue(2);
+            worksheet.Cells["B3"].PutValue("Bob");
 
-            // Define the range for the table (e.g., A1:C5)
+            // Define the range that will become the table (including header row)
             int firstRow = 0;      // Row index for A1
-            int firstColumn = 0;   // Column index for A1
-            int totalRows = 5;     // Total rows including header
-            int totalColumns = 3;  // Total columns
+            int firstColumn = 0;   // Column index for A
+            int totalRows = 3;     // Header + 2 data rows
+            int totalColumns = 2;  // Two columns: A and B
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
+            // Add a ListObject (table) to the worksheet; the last argument indicates that the table has a header row
+            int listObjectIndex = worksheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+            var listObject = worksheet.ListObjects[listObjectIndex];
 
-            ListObject table = sheet.ListObjects[tableIndex];
+            // Ensure the header row is visible (default is true)
+            listObject.ShowHeaderRow = true;
 
-            // Set a display name for the table (Aspose.Cells uses DisplayName)
-            table.DisplayName = "MyTable";
+            // Populate header cells using PutCellValue with row/column offsets
+            // Row offset -1 refers to the header row; column offsets start at 0
+            listObject.PutCellValue(-1, 0, "ID");   // Header for first column
+            listObject.PutCellValue(-1, 1, "Name"); // Header for second column
 
-            // Populate header cells using PutCellValue with row and column offsets
-            table.PutCellValue(0, 0, "Header1"); // Row offset 0, Column offset 0
-            table.PutCellValue(0, 1, "Header2"); // Row offset 0, Column offset 1
-            table.PutCellValue(0, 2, "Header3"); // Row offset 0, Column offset 2
-
-            // Determine output path and ensure the directory exists
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "output.xlsx");
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Define output file path
+            string outputPath = "output.xlsx";
 
             // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {

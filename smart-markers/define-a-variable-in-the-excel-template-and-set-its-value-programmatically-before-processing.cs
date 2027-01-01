@@ -1,82 +1,68 @@
-// Title: Set a smart‑marker variable in an Excel template using Aspose.Cells WorkbookDesigner (C#)
-// Common Searches: C# Aspose.Cells set value for a smart marker variable before processing | WorkbookDesigner SetDataSource example for &=MyVar in an .xlsx template | programmatically assign a variable to a smart marker in an Excel file using Aspose.Cells | create Excel template with a smart marker variable and replace it with C# code | Aspose.Cells replace smart marker variable with custom string in .NET
-// Tags: Aspose.Cells WorkbookDesigner SetDataSource | smart marker variable binding C# | replace smart marker &=MyVar Aspose.Cells | create Excel template with smart marker | process smart markers after variable assignment
+// Title: Programmatically set smart marker variables in an Excel template using Aspose.Cells WorkbookDesigner (C#)
+// Common Searches: how to set smart marker values with WorkbookDesigner in C# Aspose.Cells | assign report title and generated date to smart markers before processing Excel template | using SetDataSource to bind scalar data to smart markers in Aspose.Cells .NET | create in‑memory Excel template with smart markers and populate them programmatically | Aspose.Cells example for setting smart marker variables and generating result workbook
+// Tags: WorkbookDesigner SetDataSource smart markers | Aspose.Cells populate smart marker variables C# | in‑memory Excel template creation Aspose.Cells | process smart markers before saving workbook | bind scalar values to smart markers Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsVariableDemo
+// The sample creates an Excel template in memory, defines smart markers for a report title and generated date, loads the template into a WorkbookDesigner, assigns values to the markers using SetDataSource, processes the template to replace the markers, and saves the final workbook to a file.
+class Program
 {
-    // The example creates an Excel template containing the smart‑marker variable '&=MyVar', saves it, loads it with WorkbookDesigner, assigns a value to the variable using SetDataSource, processes the smart markers to replace the marker with the provided value, saves the resulting workbook, and verifies the output by reading the cell value.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Paths for the template and the resulting workbook
-            string templatePath = "template.xlsx";
-            string resultPath = "output.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create an Excel template in memory and define smart markers
+            // -----------------------------------------------------------------
+            Workbook templateWorkbook = new Workbook();
+            Worksheet templateSheet = templateWorkbook.Worksheets[0];
+            templateSheet.Name = "Template";
 
-            try
+            // Smart marker variables
+            templateSheet.Cells["A1"].PutValue("&=ReportTitle");
+            templateSheet.Cells["A2"].PutValue("Generated on:");
+            templateSheet.Cells["B2"].PutValue("&=GeneratedDate");
+
+            // Save the template to a memory stream
+            using (MemoryStream templateStream = new MemoryStream())
             {
-                // ------------------------------------------------------------
-                // Step 1: Create an Excel template that contains a variable.
-                // The variable is defined as a smart marker: &=MyVar
-                // ------------------------------------------------------------
-                Workbook templateWorkbook = new Workbook();
-                Worksheet templateSheet = templateWorkbook.Worksheets[0];
-                Cells templateCells = templateSheet.Cells;
+                templateWorkbook.Save(templateStream, SaveFormat.Xlsx);
+                templateStream.Position = 0; // Reset for reading
 
-                // Place the smart marker in cell A1
-                templateCells["A1"].PutValue("&=MyVar");
+                // -----------------------------------------------------------------
+                // 2. Load the template into WorkbookDesigner
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner();
+                designer.Workbook = new Workbook(templateStream);
 
-                // Optionally add a label next to it
-                templateCells["B1"].PutValue("This value is set programmatically.");
+                // -----------------------------------------------------------------
+                // 3. Set variable values programmatically before processing
+                // -----------------------------------------------------------------
+                // Bind scalar values to the smart marker variables
+                designer.SetDataSource("ReportTitle", "Quarterly Sales Report");
+                designer.SetDataSource("GeneratedDate", DateTime.Now);
 
-                // Save the template to disk
-                templateWorkbook.Save(templatePath, SaveFormat.Xlsx);
-                Console.WriteLine($"Template workbook created at '{templatePath}'.");
-
-                // ------------------------------------------------------------
-                // Step 2: Load the template with WorkbookDesigner, set the variable,
-                // and process the smart markers.
-                // ------------------------------------------------------------
-                if (!File.Exists(templatePath))
-                    throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-                WorkbookDesigner designer = new WorkbookDesigner
-                {
-                    // Load the template workbook
-                    Workbook = new Workbook(templatePath)
-                };
-
-                // Bind the variable defined in the template.
-                // Use SetDataSource(string variable, object data) for simple variables.
-                designer.SetDataSource("MyVar", "Hello, Aspose.Cells!");
-
-                // Process the smart markers – this will replace the marker with the value
+                // -----------------------------------------------------------------
+                // 4. Process the template (replace smart markers with values)
+                // -----------------------------------------------------------------
                 designer.Process();
 
-                // ------------------------------------------------------------
-                // Step 3: Save the processed workbook
-                // ------------------------------------------------------------
-                designer.Workbook.Save(resultPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Processed workbook saved at '{resultPath}'.");
+                // -----------------------------------------------------------------
+                // 5. Save the resulting workbook to disk
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "Result.xlsx");
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                // ------------------------------------------------------------
-                // Step 4: Verify the result by reading back the cell value
-                // ------------------------------------------------------------
-                if (!File.Exists(resultPath))
-                    throw new FileNotFoundException($"Result file not found: {resultPath}");
-
-                Workbook resultWorkbook = new Workbook(resultPath);
-                string resultValue = resultWorkbook.Worksheets[0].Cells["A1"].StringValue;
-                Console.WriteLine($"Cell A1 after processing contains: \"{resultValue}\"");
+                Console.WriteLine($"Workbook processed successfully. Output saved to: {outputPath}");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

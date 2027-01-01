@@ -1,47 +1,43 @@
-// Title: Enable Page Break Preview view and print gridlines on an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet view to PageBreakPreview | How to display printed page divisions in Excel with Aspose.Cells | Enable print gridlines while using page break preview in Aspose.Cells | Saving an Excel file with page break preview mode using Aspose.Cells for .NET | Aspose.Cells example to configure worksheet viewtype in C#
-// Tags: Aspose.Cells worksheet viewtype PageBreakPreview | Aspose.Cells print gridlines configuration | Aspose.Cells save workbook with page layout preview | Aspose.Cells C# worksheet view settings | Aspose.Cells Excel page break visualization
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook (or loads an existing one), accesses the first Worksheet, sets its ViewType to PageBreakPreview to visualize printed page divisions, enables PrintGridlines in the PageSetup, ensures the output directory exists, and saves the workbook as "PageBreakPreview.xlsx".
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing file with new Workbook("input.xlsx"))
+            // Create a new workbook (default format is XLSX)
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet and give it a friendly name
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "PageBreakPreviewDemo";
 
-            // Enable Page Break Preview mode to visualize printed page divisions
-            sheet.ViewType = ViewType.PageBreakPreview;
-
-            // Show gridlines in the printed output
-            sheet.PageSetup.PrintGridlines = true;
-
-            // Define output file path
-            string outputPath = "PageBreakPreview.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            // Populate the sheet with enough rows to generate visible page breaks
+            // (Assuming default print settings, roughly 50 rows per printed page)
+            for (int row = 0; row < 120; row++)
             {
-                Directory.CreateDirectory(outputDir);
+                worksheet.Cells[row, 0].PutValue($"Row {row + 1}");
+                worksheet.Cells[row, 1].PutValue(row * 10);
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Enable Page Break Preview mode for this worksheet
+            worksheet.IsPageBreakPreview = true;
+
+            // Set a comfortable zoom level so the preview is readable
+            worksheet.Zoom = 100;
+
+            // Save the workbook to disk
+            string outputFile = "PageBreakPreviewDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            Console.WriteLine("Page Break Preview mode is enabled for the first worksheet.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

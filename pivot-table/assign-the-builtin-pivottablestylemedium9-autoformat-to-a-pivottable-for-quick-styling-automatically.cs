@@ -1,6 +1,6 @@
-// Title: Apply the built‑in PivotTableStyleMedium9 format to a PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set PivotTableStyleMedium9 on a pivot table | how to enable auto‑formatting for pivot tables with Aspose.Cells | apply built‑in medium9 style to Aspose.Cells pivot table programmatically | C# example for changing pivot table style in Aspose.Cells workbook | Aspose.Cells .NET pivot table styling using built‑in themes
-// Tags: PivotTableStyleMedium9 Aspose.Cells | auto‑format pivot table C# | pivot table style assignment .NET | Aspose.Cells pivot formatting example | programmatic pivot table styling
+// Title: Apply the built‑in PivotTableStyleMedium9 to a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set PivotTableStyleMedium9 on a pivot table | how to use PivotTableStyleType enum to format a pivot table in .NET | example of auto‑formatting pivot tables with Aspose.Cells | apply built‑in pivot table style and save as XLSX using Aspose.Cells | C# code to refresh and calculate styled pivot table in Aspose.Cells
+// Tags: PivotTableStyleMedium9 Aspose.Cells | pivot table styling with PivotTableStyleType | auto format pivot table C# | save styled pivot workbook XLSX | refresh calculate pivot Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -8,7 +8,7 @@ using Aspose.Cells.Pivot;
 
 namespace PivotTableStyleDemo
 {
-    // Creates a workbook, populates sample data, adds a pivot table, enables auto‑formatting, assigns the built‑in PivotTableStyleMedium9 style, refreshes and calculates the pivot data, and saves the workbook as PivotTableStyleMedium9Demo.xlsx.
+    // The example creates a workbook, populates sample data, adds a pivot table, assigns row, column, and data fields, then sets the built‑in PivotTableStyleMedium9 via the PivotTableStyleType property, enables auto‑formatting, refreshes and calculates the pivot, and finally saves the styled workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -29,32 +29,33 @@ namespace PivotTableStyleDemo
                 cells["C1"].PutValue("Amount");
 
                 // Data rows
-                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry", "Grape", "Blueberry", "Kiwi", "Cherry" };
-                int[] years =   { 2020,   2020,       2020,   2020,   2021,   2021,       2021,   2021 };
-                int[] amounts = { 50,    60,         70,     80,     90,     100,        110,    120 };
+                string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+                int[] years = { 2020, 2020, 2021, 2021, 2022, 2022 };
+                int[] amounts = { 120, 150, 130, 160, 140, 170 };
 
                 for (int i = 0; i < fruits.Length; i++)
                 {
-                    cells[i + 2, 0].PutValue(fruits[i]);   // Column A
-                    cells[i + 2, 1].PutValue(years[i]);   // Column B
-                    cells[i + 2, 2].PutValue(amounts[i]); // Column C
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    cells[$"A{row}"].PutValue(fruits[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amounts[i]);
                 }
 
                 // -------------------------------------------------
                 // Add a pivot table to the worksheet
                 // -------------------------------------------------
-                // Define the source range (including header row)
-                string sourceRange = "=Sheet1!A1:C9";
+                // Define the source range (including headers)
+                string sourceRange = "=Sheet1!A1:C7";
 
-                // Destination top‑left cell for the pivot table
+                // Destination cell where the pivot table will be placed
                 string destinationCell = "E3";
 
-                // Add the pivot table and retrieve the object
-                int pivotIndex = sheet.PivotTables.Add(sourceRange, destinationCell, "FruitPivot");
+                // Add the pivot table and retrieve the created object
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destinationCell, "FruitYearPivot");
                 PivotTable pivot = sheet.PivotTables[pivotIndex];
 
                 // -------------------------------------------------
-                // Configure the pivot fields
+                // Configure the pivot table fields
                 // -------------------------------------------------
                 // Row field: Fruit
                 pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
@@ -68,11 +69,12 @@ namespace PivotTableStyleDemo
                 // -------------------------------------------------
                 // Apply the built‑in style PivotTableStyleMedium9
                 // -------------------------------------------------
-                // Enable auto‑formatting (optional, but ensures the style is applied)
-                pivot.IsAutoFormat = true;
-
-                // Assign the specific built‑in style
+                // The PivotTableStyleType enum contains all built‑in styles.
+                // Setting this property automatically applies the style to the whole pivot table.
                 pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Optionally enable auto‑formatting (not required for the style itself)
+                pivot.IsAutoFormat = true;
 
                 // Refresh and calculate the pivot data
                 pivot.RefreshData();
@@ -87,8 +89,10 @@ namespace PivotTableStyleDemo
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the pivot table:");
+                // Any exception will be printed to the console – no hidden failures.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

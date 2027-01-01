@@ -1,6 +1,6 @@
-// Title: Save an Aspose.Cells workbook as CSV with original data types preserved using TxtSaveOptions (C#)
-// Common Searches: C# Aspose.Cells export worksheet to CSV preserving number and date formats | How to keep cell formatting when saving Excel to CSV with Aspose.Cells | Use TxtSaveOptions DisplayStyle to retain original data types in CSV output | Aspose.Cells CSV export with UTF-8 encoding and custom delimiter in C# | Save only active sheet as CSV while maintaining data representations using Aspose.Cells
-// Tags: Aspose.Cells TxtSaveOptions CSV generation | preserve cell data types Aspose.Cells | DisplayStyle format strategy for CSV | C# export active worksheet as CSV | UTF-8 encoded CSV with Aspose.Cells
+// Title: Save an Aspose.Cells workbook as CSV while preserving original cell data types using TxtSaveOptions in C#
+// Common Searches: C# Aspose.Cells export worksheet to CSV without converting numbers to text | How to keep date and boolean types when saving Excel as CSV with Aspose.Cells | Round‑trip CSV with Aspose.Cells preserving numeric and datetime values | Use CellValueFormatStrategy.None to write raw cell values to CSV in Aspose.Cells | Load CSV into Aspose.Cells and automatically convert numeric strings back to numbers
+// Tags: Aspose.Cells CSV export raw values | TxtSaveOptions FormatStrategy None example | preserve cell data types during CSV export | Csv round‑trip numeric datetime conversion Aspose.Cells | C# Aspose.Cells load CSV with TxtLoadOptions
 
 using System;
 using System.IO;
@@ -9,7 +9,7 @@ using Aspose.Cells;
 
 namespace SaveWorkbookAsCsvPreserveTypes
 {
-    // The example creates a workbook with text, integers, currency‑formatted decimals, dates, and booleans, applies appropriate styles, configures TxtSaveOptions to use a comma separator, UTF‑8 encoding, and the DisplayStyle strategy, then saves the active worksheet as a CSV file while preserving the original data representations.
+    // The sample creates a workbook containing text, integer, double, DateTime, Boolean, and a formula, calculates the formula, and then saves the active sheet as a CSV file using TxtSaveOptions with FormatStrategy set to None so raw underlying values are written. It reloads the CSV with TxtLoadOptions that convert numeric and DateTime strings back to their native types, and prints each cell's value and detected CellValueType to confirm that the original data types are retained after the round‑trip.
     class Program
     {
         static void Main(string[] args)
@@ -17,83 +17,118 @@ namespace SaveWorkbookAsCsvPreserveTypes
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a workbook and populate it with diverse data types
+                // 1. Create a sample workbook with a variety of data types
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
                 // Text
-                cells["A1"].PutValue("Product");
-                cells["A2"].PutValue("Apple");
-                cells["A3"].PutValue("Banana");
+                cells["A1"].PutValue("Text Example");
 
                 // Integer
-                cells["B1"].PutValue("Quantity");
-                cells["B2"].PutValue(150);
-                cells["B3"].PutValue(200);
+                cells["A2"].PutValue(12345);
 
-                // Decimal with formatting
-                cells["C1"].PutValue("Price");
-                cells["C2"].PutValue(0.99);
-                cells["C3"].PutValue(1.49);
-                // Apply currency format to price column
-                Style currencyStyle = workbook.CreateStyle();
-                currencyStyle.Number = 164; // Built‑in currency format
-                cells["C2"].SetStyle(currencyStyle);
-                cells["C3"].SetStyle(currencyStyle);
+                // Double
+                cells["A3"].PutValue(12345.6789);
 
-                // Date
-                cells["D1"].PutValue("ReleaseDate");
-                cells["D2"].PutValue(new DateTime(2023, 5, 1));
-                cells["D3"].PutValue(new DateTime(2023, 6, 15));
-                // Apply date format
-                Style dateStyle = workbook.CreateStyle();
-                dateStyle.Number = 14; // Built‑in short date format
-                cells["D2"].SetStyle(dateStyle);
-                cells["D3"].SetStyle(dateStyle);
+                // DateTime
+                cells["A4"].PutValue(new DateTime(2023, 12, 31, 15, 30, 0));
 
                 // Boolean
-                cells["E1"].PutValue("InStock");
-                cells["E2"].PutValue(true);
-                cells["E3"].PutValue(false);
+                cells["A5"].PutValue(true);
+
+                // Formula (will be calculated)
+                cells["A6"].Formula = "=SUM(A2:A3)";
+
+                // Calculate formulas so that the result is stored in the cell
+                workbook.CalculateFormula();
 
                 // -----------------------------------------------------------------
-                // 2. Configure TxtSaveOptions to preserve data representation
+                // 2. Configure TxtSaveOptions to export raw values (preserve types)
                 // -----------------------------------------------------------------
-                TxtSaveOptions saveOptions = new TxtSaveOptions
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
                 {
-                    // Use comma as CSV delimiter
-                    Separator = ',',
-                    // Ensure UTF‑8 encoding for full character support
-                    Encoding = Encoding.UTF8,
-                    // Export values as they appear in the UI (respect number/date formats)
-                    FormatStrategy = CellValueFormatStrategy.DisplayStyle,
-                    // Do not quote every field; only when necessary
-                    AlwaysQuoted = false,
-                    // Export only the active sheet (standard CSV behavior)
-                    ExportAllSheets = false,
-                    // Keep separators for blank rows (optional, set to false to omit empty lines)
-                    KeepSeparatorsForBlankRow = false
+                    Separator = ',',                     // Use comma as CSV delimiter
+                    Encoding = Encoding.UTF8,            // UTF‑8 encoding
+                    FormatStrategy = CellValueFormatStrategy.None, // Export raw underlying values
+                    ExportAllSheets = false,             // Export only the active sheet (default behavior)
+                    ExportQuotePrefix = false,           // Do not export leading quote prefix
+                    KeepSeparatorsForBlankRow = false    // No extra separators for blank rows
                 };
 
-                // -----------------------------------------------------------------
-                // 3. Save the workbook as CSV
-                // -----------------------------------------------------------------
-                string outputCsvPath = Path.Combine(Directory.GetCurrentDirectory(), "SampleOutput.csv");
-                workbook.Save(outputCsvPath, saveOptions);
+                string csvPath = "SampleOutput.csv";
 
-                Console.WriteLine($"Workbook successfully saved as CSV to: {outputCsvPath}");
-                Console.WriteLine();
-                Console.WriteLine("=== CSV Content Preview ===");
-                Console.WriteLine(File.ReadAllText(outputCsvPath, Encoding.UTF8));
+                // Save workbook as CSV
+                workbook.Save(csvPath, saveOptions);
+                Console.WriteLine($"Workbook saved as CSV to '{Path.GetFullPath(csvPath)}'.");
+
+                // -----------------------------------------------------------------
+                // 3. Load the CSV back with TxtLoadOptions that mirrors the save settings
+                // -----------------------------------------------------------------
+                if (!File.Exists(csvPath))
+                {
+                    Console.WriteLine($"Error: CSV file '{csvPath}' was not found.");
+                    return;
+                }
+
+                TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+                {
+                    Separator = ',',
+                    ConvertNumericData = true,   // Convert numeric strings back to numbers
+                    ConvertDateTimeData = true, // Convert date strings back to DateTime
+                    HasFormula = false,          // Formulas are not stored in CSV, treat as plain text
+                    Encoding = Encoding.UTF8
+                };
+
+                Workbook loadedWorkbook = new Workbook(csvPath, loadOptions);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                Cells loadedCells = loadedSheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 4. Verify that the cell data types are preserved after round‑trip
+                // -----------------------------------------------------------------
+                Console.WriteLine("\n--- Verification of loaded cell types ---");
+                PrintCellInfo(loadedCells, "A1"); // Text
+                PrintCellInfo(loadedCells, "A2"); // Integer
+                PrintCellInfo(loadedCells, "A3"); // Double
+                PrintCellInfo(loadedCells, "A4"); // DateTime
+                PrintCellInfo(loadedCells, "A5"); // Boolean
+                PrintCellInfo(loadedCells, "A6"); // Formula result (numeric)
+
+                // -----------------------------------------------------------------
+                // 5. Clean up (optional)
+                // -----------------------------------------------------------------
+                // File.Delete(csvPath); // Uncomment to delete the CSV after verification
             }
             catch (Exception ex)
             {
-                // Any exception is reported directly – no hidden failures
-                Console.Error.WriteLine("An error occurred while saving the workbook as CSV:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void PrintCellInfo(Cells cells, string address)
+        {
+            try
+            {
+                var cell = cells[address];
+                string typeName = cell.Type.ToString(); // CellValueType enum
+
+                string valueRepresentation = cell.Type switch
+                {
+                    CellValueType.IsString => cell.StringValue,
+                    CellValueType.IsNumeric => cell.DoubleValue.ToString(),
+                    CellValueType.IsDateTime => cell.DateTimeValue.ToString("o"),
+                    CellValueType.IsBool => cell.BoolValue.ToString(),
+                    _ => cell.Value?.ToString() ?? "null"
+                };
+
+                Console.WriteLine($"{address}: Value = {valueRepresentation}, Type = {typeName}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read cell {address}: {ex.Message}");
             }
         }
     }

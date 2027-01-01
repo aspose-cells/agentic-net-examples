@@ -1,43 +1,93 @@
-// Title: Preserve Excel formulas by setting calculation mode to Automatic before and after merging cells with Aspose.Cells for .NET (C#)
-// Common Searches: how to keep formulas from breaking when merging cells using Aspose.Cells C# | set workbook calculation mode to automatic before merging cells Aspose.Cells .NET | Aspose.Cells preserve formula integrity during cell merge in C# | C# merge cells A1:C3 without losing formulas Aspose.Cells | automatic calculation mode after merging cells Aspose.Cells example
-// Tags: automatic calculation mode Aspose.Cells | merge cells preserve formulas C# | Aspose.Cells workbook calculation settings | cell range merge Excel Aspose.Cells | C# Aspose.Cells formula integrity
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, sets the calculation mode to Automatic before merging the A1:C3 range, performs the merge, re‑applies Automatic mode to ensure formulas stay intact, and saves the workbook, handling any errors that may occur.
-class Program
+namespace AsposeCellsMergePreserveFormulas
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Ensure we have a workbook to work with.
+                // If the input file does not exist, create a sample workbook with formulas.
+                if (!File.Exists(inputPath))
+                {
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                }
+
+                // Load the workbook (input file is guaranteed to exist here)
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Example merge: merge cells B2:C3 (rows 1‑2, columns 1‑2)
+                // This range includes a formula cell to demonstrate preservation.
+                int firstRow = 1;      // Row index (0‑based) -> B2
+                int firstColumn = 1;   // Column index (0‑based) -> B
+                int totalRows = 2;     // Merge 2 rows (B2:C3)
+                int totalColumns = 2;  // Merge 2 columns
+
+                // Before merging, display the formula/value in the top‑left cell of the range
+                Console.WriteLine($"Before merge - Cell B2 formula: {cells[firstRow, firstColumn].Formula}");
+                Console.WriteLine($"Before merge - Cell B2 value: {cells[firstRow, firstColumn].StringValue}");
+
+                // Perform the merge
+                cells.Merge(firstRow, firstColumn, totalRows, totalColumns);
+                Console.WriteLine($"Merged range starting at B2 spanning {totalRows} rows and {totalColumns} columns.");
+
+                // After merging, the formula should still be present in the merged cell (top‑left corner)
+                Console.WriteLine($"After merge - Merged cell B2 formula: {cells[firstRow, firstColumn].Formula}");
+                Console.WriteLine($"After merge - Merged cell B2 value: {cells[firstRow, firstColumn].StringValue}");
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with merged cells at '{outputPath}'.");
             }
-
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Merge cells A1:C3 in the first worksheet (rows 0‑2, columns 0‑2)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells.Merge(0, 0, 3, 3);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a simple workbook containing a formula that will be used for the merge demonstration.
+        /// </summary>
+        /// <param name="path">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells c = ws.Cells;
+
+                // Populate some data
+                c["A2"].PutValue(10);
+                c["A3"].PutValue(20);
+                c["A4"].PutValue(30);
+
+                // Place a formula that sums the three numbers
+                c["B2"].Formula = "=SUM(A2:A4)";
+
+                // Add a label for clarity
+                c["A1"].PutValue("Values");
+                c["B1"].PutValue("Sum");
+
+                // Save the sample workbook
+                wb.Save(path, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                throw;
+            }
         }
     }
 }

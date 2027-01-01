@@ -1,58 +1,115 @@
-// Title: Hide the header row of an Excel ListObject to create a compact table layout for a dashboard using Aspose.Cells for .NET
-// Common Searches: how to hide the header row of an Excel table with Aspose.Cells in C# | Aspose.Cells C# remove ListObject header for a compact dashboard layout | set ShowHeaderRow false on a ListObject using Aspose.Cells .NET | create a compact Excel table without header for reporting dashboards with Aspose.Cells | save workbook after hiding table header row with Aspose.Cells C#
-// Tags: Aspose.Cells ListObject header visibility | C# ShowHeaderRow property false | Excel table without header using Aspose.Cells | reporting dashboard table formatting Aspose | Workbook.Save after ListObject modification
-
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads a workbook, checks for a ListObject on the first worksheet, sets its ShowHeaderRow property to false to produce a compact table layout suitable for dashboards, and saves the updated file.
-class Program
+namespace AsposeCellsDashboardDemo
 {
-    static void Main()
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks
+            string inputPath = "DashboardInput.xlsx";
+            string outputPath = "DashboardView.xlsx";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Dashboard";
+
+                    // Populate sample data (A1:C5)
+                    sheet.Cells["A1"].PutValue("Product");
+                    sheet.Cells["B1"].PutValue("Category");
+                    sheet.Cells["C1"].PutValue("Sales");
+
+                    sheet.Cells["A2"].PutValue("Apple");
+                    sheet.Cells["B2"].PutValue("Fruit");
+                    sheet.Cells["C2"].PutValue(1200);
+
+                    sheet.Cells["A3"].PutValue("Carrot");
+                    sheet.Cells["B3"].PutValue("Vegetable");
+                    sheet.Cells["C3"].PutValue(800);
+
+                    sheet.Cells["A4"].PutValue("Banana");
+                    sheet.Cells["B4"].PutValue("Fruit");
+                    sheet.Cells["C4"].PutValue(950);
+
+                    sheet.Cells["A5"].PutValue("Broccoli");
+                    sheet.Cells["B5"].PutValue("Vegetable");
+                    sheet.Cells["C5"].PutValue(670);
+
+                    // Add a table (ListObject) covering the data range.
+                    // The last parameter indicates that the range has a header row.
+                    int firstRow = 0;      // zero‑based index
+                    int firstColumn = 0;
+                    int totalRows = 5;     // includes header row
+                    int totalColumns = 3;
+                    int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+                    ListObject table = sheet.ListObjects[tableIndex];
+                    table.DisplayName = "SalesTable";
+
+                    // Apply a built‑in style (optional)
+                    table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+                    Console.WriteLine("Created a new workbook with a sample table.");
+                }
+
+                // Retrieve the first table from the first worksheet
+                Worksheet ws = workbook.Worksheets[0];
+                if (ws.ListObjects.Count == 0)
+                {
+                    Console.WriteLine("No tables found in the worksheet. Exiting.");
+                    return;
+                }
+
+                ListObject targetTable = ws.ListObjects[0];
+
+                // ------------------------------------------------------------
+                // Task: Set the table's ShowHeaderRow option to false for a
+                // compact layout in a dashboard view.
+                // ------------------------------------------------------------
+
+                // Hide the header row
+                targetTable.ShowHeaderRow = false;
+                Console.WriteLine($"Table '{targetTable.DisplayName}' ShowHeaderRow set to false.");
+
+                // Adjust visual aspects for a more compact appearance
+                targetTable.ShowTableStyleFirstColumn = false;
+                targetTable.ShowTableStyleLastColumn = false;
+                // Optionally, turn off banded rows/columns:
+                // targetTable.ShowTableStyleRowStripes = false;
+                // targetTable.ShowTableStyleColumnStripes = false;
+                Console.WriteLine("Adjusted table visual settings for a compact layout.");
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (worksheet.ListObjects.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No tables (ListObjects) found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Access the first table
-            ListObject table = worksheet.ListObjects[0];
-
-            // Hide the header row for a compact layout
-            table.ShowHeaderRow = false;
-
-            // Optional: apply a compact style
-            // table.TableStyleType = TableStyleType.Light1;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            finally
+            {
+                // Dispose the workbook if it implements IDisposable
+                if (workbook != null)
+                {
+                    workbook.Dispose();
+                }
+            }
         }
     }
 }

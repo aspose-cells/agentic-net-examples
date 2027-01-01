@@ -1,75 +1,79 @@
-// Title: How to read a chart title's position ratios and convert them to 1/4000 units using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells get chart title XRatioToChart and YRatioToChart values in C# | convert chart title position ratio to 1/4000 units Aspose.Cells example | log chart title coordinates after creating a column chart with Aspose.Cells | retrieve chart title position in an Excel workbook using Aspose.Cells .NET | calculate chart title location in 1/4000 of chart area with Aspose.Cells
-// Tags: chart title position ratios Aspose.Cells | title ratio to 4000 unit conversion | Aspose.Cells column chart title visibility | chart title coordinate extraction C# | Excel chart element position measurement
+// Title: Retrieve chart title position and convert its ratio to 1/4000 units with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get chart title X and Y offsets in 1/4000 units | How to convert XRatioToChart and YRatioToChart to 4000‑unit values with Aspose.Cells | Make chart title visible before reading its properties using Aspose.Cells | Retrieve chart title text and position information with Aspose.Cells in .NET | Log chart title position and ratio values to console using Aspose.Cells
+// Tags: Aspose.Cells chart title position offsets | Aspose.Cells title ratio to 4000 units conversion | Aspose.Cells ensure chart title visibility | Aspose.Cells read XRatioToChart property | Aspose.Cells log title coordinates C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds sample data, inserts a column chart with a visible title, reads the title's XRatioToChart and YRatioToChart properties, converts each ratio to 1/4000‑unit values, writes both the raw ratios and converted positions to the console, and saves the file as ChartWithTitlePosition.xlsx.
-class Program
+namespace ChartTitlePositionDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, accesses the first chart on the first worksheet, ensures the chart title is visible, reads its X and Y offsets (in 1/4000 units) and the corresponding XRatioToChart/YRatioToChart values, converts those ratios back to 1/4000‑unit integers, and writes the title text and all position data to the console.
+    class Program
     {
-        // -----------------------------------------------------------------
-        // 1. Create a workbook and add sample data for the chart.
-        // -----------------------------------------------------------------
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
 
-        // Sample data
-        cells["A1"].PutValue("Category");
-        cells["B1"].PutValue("Value");
-        cells["A2"].PutValue("Jan");
-        cells["A3"].PutValue("Feb");
-        cells["A4"].PutValue("Mar");
-        cells["B2"].PutValue(120);
-        cells["B3"].PutValue(150);
-        cells["B4"].PutValue(180);
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File '{inputPath}' does not exist.");
+                return;
+            }
 
-        // -----------------------------------------------------------------
-        // 2. Add a chart and configure its title.
-        // -----------------------------------------------------------------
-        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-        Chart chart = sheet.Charts[chartIndex];
-        chart.NSeries.Add("B2:B4", true);
-        chart.NSeries.CategoryData = "A2:A4";
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Ensure the chart has a title and set some text.
-        chart.Title.Text = "Quarterly Sales";
-        // Optionally set the title to be visible (default is true).
-        chart.Title.IsVisible = true;
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the first worksheet.");
+                    return;
+                }
 
-        // -----------------------------------------------------------------
-        // 3. Retrieve the title position ratios (relative to the chart area).
-        //    These are expressed as fractions (0.0 – 1.0).
-        // -----------------------------------------------------------------
-        double xRatio = chart.Title.XRatioToChart; // Horizontal position ratio
-        double yRatio = chart.Title.YRatioToChart; // Vertical position ratio
+                Chart chart = worksheet.Charts[0];
+                Title title = chart.Title;
 
-        // -----------------------------------------------------------------
-        // 4. Convert the ratios to 1/4000 units.
-        //    1 unit = 1/4000 of the chart area, therefore:
-        //    positionInUnits = ratio * 4000
-        // -----------------------------------------------------------------
-        int xPositionUnits = (int)Math.Round(xRatio * 4000);
-        int yPositionUnits = (int)Math.Round(yRatio * 4000);
+                // Ensure the title is visible so its properties can be accessed.
+                if (!title.IsVisible)
+                {
+                    Console.WriteLine("Chart title is not visible. Making it visible.");
+                    title.IsVisible = true;
+                }
 
-        // -----------------------------------------------------------------
-        // 5. Log the retrieved values.
-        // -----------------------------------------------------------------
-        Console.WriteLine("Chart Title Position (Ratios):");
-        Console.WriteLine($"  X Ratio = {xRatio:F6}");
-        Console.WriteLine($"  Y Ratio = {yRatio:F6}");
-        Console.WriteLine();
-        Console.WriteLine("Chart Title Position (1/4000 units):");
-        Console.WriteLine($"  X Position = {xPositionUnits} (units of 1/4000 of chart area)");
-        Console.WriteLine($"  Y Position = {yPositionUnits} (units of 1/4000 of chart area)");
+                // Position in 1/4000 units (X and Y offsets).
+                int positionXUnits = title.X; // Horizontal offset.
+                int positionYUnits = title.Y; // Vertical offset.
 
-        // -----------------------------------------------------------------
-        // 6. Save the workbook (optional, just to verify the chart is correct).
-        // -----------------------------------------------------------------
-        workbook.Save("ChartWithTitlePosition.xlsx");
+                // Position ratios (fraction of chart area).
+                double positionXRatio = title.XRatioToChart;
+                double positionYRatio = title.YRatioToChart;
+
+                // Convert ratios back to 1/4000 units.
+                int convertedXUnits = (int)Math.Round(positionXRatio * 4000);
+                int convertedYUnits = (int)Math.Round(positionYRatio * 4000);
+
+                Console.WriteLine("=== Chart Title Position Information ===");
+                Console.WriteLine($"Chart Title Text          : {title.Text}");
+                Console.WriteLine($"X Position (1/4000 units) : {positionXUnits}");
+                Console.WriteLine($"Y Position (1/4000 units) : {positionYUnits}");
+                Console.WriteLine($"X Ratio (0‑1)             : {positionXRatio}");
+                Console.WriteLine($"Y Ratio (0‑1)             : {positionYRatio}");
+                Console.WriteLine($"Converted X Ratio → Units : {convertedXUnits}");
+                Console.WriteLine($"Converted Y Ratio → Units : {convertedYUnits}");
+                Console.WriteLine("========================================");
+
+                // Optional: Save if modifications were made.
+                // workbook.Save("output.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

@@ -1,28 +1,30 @@
-// Title: Copy all VBA macros, modules, and references from one XLSM workbook to another in C# with Aspose.Cells while preserving macro security
-// Common Searches: C# copy VBA macros from one .xlsm file to another using Aspose.Cells | How to transfer VBA modules and references with Aspose.Cells in .NET | Preserve macro security settings when cloning a macro‑enabled workbook in C# | Aspose.Cells copy designer storage for UserForm VBA modules | Programmatically copy VBA project from source workbook to destination workbook
-// Tags: Aspose.Cells copy VBA project C# | copy VBA modules Aspose.Cells | transfer VBA references Aspose.Cells | preserve macro security Aspose.Cells | clone macro-enabled XLSM workbook C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace MacroCopyDemo
+namespace CopyMacrosDemo
 {
-    // The example loads a source macro‑enabled workbook, extracts its VbaProject, and then loads or creates a destination workbook. It clears any existing VBA content, copies all VBA references, each module (standard, class, and designer), and associated designer storage, and finally saves the destination as an XLSM file, ensuring that macro security settings are retained.
     class Program
     {
+        /// <summary>
+        /// Copies all VBA macros (including code modules, class modules, userforms and designer storage)
+        /// from a source workbook to a destination workbook while preserving macro security settings.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - full path to the source workbook (must be a macro‑enabled file, e.g., .xlsm)
+        /// args[1] - full path to the destination workbook (can be any workbook; will be saved as .xlsm)
+        /// </param>
         static void Main(string[] args)
         {
-            // Expect two arguments: source workbook path and destination workbook path
             if (args.Length != 2)
             {
-                Console.WriteLine("Usage: MacroCopyDemo <source.xlsm> <destination.xlsm>");
+                Console.WriteLine("Usage: CopyMacrosDemo.exe <sourceWorkbookPath> <destinationWorkbookPath>");
                 return;
             }
 
             string sourcePath = args[0];
-            string destPath = args[1];
+            string destPath   = args[1];
 
             if (!File.Exists(sourcePath))
             {
@@ -32,11 +34,10 @@ namespace MacroCopyDemo
 
             try
             {
-                // Load source workbook (must be macro‑enabled)
+                // Load source workbook
                 Workbook srcWorkbook = new Workbook(sourcePath);
-                VbaProject srcVbaProject = srcWorkbook.VbaProject;
 
-                // Load or create destination workbook
+                // Load destination workbook if it exists; otherwise create a new one
                 Workbook destWorkbook;
                 if (File.Exists(destPath))
                 {
@@ -44,73 +45,64 @@ namespace MacroCopyDemo
                 }
                 else
                 {
-                    destWorkbook = new Workbook(); // creates a new empty workbook
+                    destWorkbook = new Workbook(); // creates a new workbook with a default sheet
                 }
 
-                VbaProject destVbaProject = destWorkbook.VbaProject;
+                // ------------------------------------------------------------
+                // 1. Prepare destination VBA project
+                // ------------------------------------------------------------
+                VbaProject srcVba = srcWorkbook.VbaProject;
+                VbaProject destVba = destWorkbook.VbaProject;
 
-                // -----------------------------------------------------------------
-                // Clear any existing VBA content in the destination workbook
-                // -----------------------------------------------------------------
-                destVbaProject.Modules.Clear();
-                destVbaProject.References.Clear();
+                // Clear any existing modules in the destination to avoid name clashes
+                destVba.Modules.Clear();
 
-                // -----------------------------------------------------------------
-                // Copy VBA references from source to destination (if any)
-                // -----------------------------------------------------------------
-                foreach (VbaProjectReference srcRef in srcVbaProject.References)
+                // ------------------------------------------------------------
+                // 2. Copy each VBA module
+                // ------------------------------------------------------------
+                foreach (VbaModule srcModule in srcVba.Modules)
                 {
-                    // AddProjectRefrernce adds a reference to an external VBA project.
-                    // Use the same name and lib IDs from the source reference.
-                    // If the source reference does not expose lib IDs, add with empty strings.
-                    string absoluteLibId = string.Empty;
-                    string relativeLibId = string.Empty;
+                    // Add a new module with the same type and name in the destination project
+                    int newIndex = destVba.Modules.Add(srcModule.Type, srcModule.Name);
+                    VbaModule destModule = destVba.Modules[newIndex];
 
-                    // Attempt to retrieve lib IDs via reflection as a fallback (optional)
-                    var absProp = srcRef.GetType().GetProperty("AbsoluteLibId");
-                    var relProp = srcRef.GetType().GetProperty("RelativeLibId");
-                    if (absProp != null && relProp != null)
+                    // Copy the source code (for standard, class and designer modules)
+                    if (!string.IsNullOrEmpty(srcModule.Codes))
                     {
-                        absoluteLibId = absProp.GetValue(srcRef) as string ?? string.Empty;
-                        relativeLibId = relProp.GetValue(srcRef) as string ?? string.Empty;
+                        destModule.Codes = srcModule.Codes;
                     }
 
-                    destVbaProject.References.AddProjectRefrernce(srcRef.Name, absoluteLibId, relativeLibId);
-                }
-
-                // -----------------------------------------------------------------
-                // Copy each VBA module (standard, class, designer, etc.)
-                // -----------------------------------------------------------------
-                foreach (VbaModule srcModule in srcVbaProject.Modules)
-                {
-                    // Add a new module of the same type and name to the destination project
-                    int newIndex = destVbaProject.Modules.Add(srcModule.Type, srcModule.Name);
-                    VbaModule destModule = destVbaProject.Modules[newIndex];
-
-                    // Copy the source code (textual VBA)
-                    destModule.Codes = srcModule.Codes;
-
-                    // If the module is a Designer (UserForm), copy its designer storage as well
-                    if (srcModule.Type == VbaModuleType.Designer)
+                    // Copy designer storage if present
+                    byte[] designerData = srcVba.Modules.GetDesignerStorage(srcModule.Name);
+                    if (designerData != null && designerData.Length > 0)
                     {
-                        byte[] designerData = srcVbaProject.Modules.GetDesignerStorage(srcModule.Name);
-                        if (designerData != null && designerData.Length > 0)
+                        if (srcModule.Type == VbaModuleType.Designer)
                         {
-                            destVbaProject.Modules.AddDesignerStorage(srcModule.Name, designerData);
+                            // Designer modules (userforms) – add storage directly
+                            destVba.Modules.AddDesignerStorage(srcModule.Name, designerData);
+                        }
+                        else
+                        {
+                            // For other module types that may contain designer data, use AddUserForm
+                            destVba.Modules.AddUserForm(srcModule.Name, srcModule.Codes ?? string.Empty, designerData);
                         }
                     }
                 }
 
-                // -----------------------------------------------------------------
-                // Save the destination workbook as a macro‑enabled file
-                // -----------------------------------------------------------------
-                destWorkbook.Save(destPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Successfully copied macros from \"{sourcePath}\" to \"{destPath}\".");
+                // ------------------------------------------------------------
+                // 3. Save the destination workbook as a macro‑enabled file
+                // ------------------------------------------------------------
+                string destDirectory = Path.GetDirectoryName(destPath) ?? Directory.GetCurrentDirectory();
+                string destFileName   = Path.GetFileNameWithoutExtension(destPath);
+                string outputPath     = Path.Combine(destDirectory, destFileName + "_WithMacros.xlsm");
+
+                destWorkbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Macros successfully copied. Output saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while copying macros:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

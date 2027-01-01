@@ -1,92 +1,90 @@
-// Title: Create a dynamic array formula referencing a table column and capture the #REF! error after deleting the table with Aspose.Cells for .NET
-// Common Searches: how to insert a SORT dynamic array formula that uses a ListObject column in Aspose.Cells C# | Aspose.Cells C# retrieve #REF! error when a structured table reference is removed | recalculate workbook formulas after deleting a ListObject in Aspose.Cells | example of using structured references with dynamic arrays in Aspose.Cells .NET | save workbook after dynamic array formula spills and table deletion using Aspose.Cells
-// Tags: dynamic array formula with structured table reference | Aspose.Cells SORT function on ListObject column | handle #REF! error after table removal | recalculate formulas after ListObject deletion | C# Aspose.Cells create and delete ListObject
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The sample builds a workbook, fills column A with fruit names, creates a ListObject named MyTable with a Fruit column, inserts a =SORT(MyTable[Fruit]) dynamic array formula in B1, calculates and prints the spilled results, then removes the table, recalculates, verifies that the formula cell returns a #REF! error, and saves the workbook.
-class DynamicArrayFormulaDemo
+namespace DynamicArrayFormulaDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Fill sample data in column A (A1:A5)
-            string[] data = { "Apple", "Banana", "Apple", "Cherry", "Banana" };
-            for (int i = 0; i < data.Length; i++)
-            {
-                cells[i, 0].PutValue(data[i]); // A1, A2, ...
-            }
+            // Populate sample data (including header row) in A1:B5
+            sheet.Cells["A1"].PutValue("Column1");
+            sheet.Cells["B1"].PutValue("Column2");
+            sheet.Cells["A2"].PutValue(10);
+            sheet.Cells["B2"].PutValue(5);
+            sheet.Cells["A3"].PutValue(20);
+            sheet.Cells["B3"].PutValue(15);
+            sheet.Cells["A4"].PutValue(30);
+            sheet.Cells["B4"].PutValue(25);
+            sheet.Cells["A5"].PutValue(40);
+            sheet.Cells["B5"].PutValue(35);
 
-            // Create a table (ListObject) over the data range A1:A5
-            int firstRow = 0, firstCol = 0, totalRows = data.Length, totalCols = 1;
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstCol, firstRow + totalRows - 1, firstCol + totalCols - 1, true);
+            // Add a table (ListObject) covering the data range A1:B5
+            // The table will be named "MyTable"
+            int tableIndex = sheet.ListObjects.Add(0, 0, 4, 1, true);
             ListObject table = sheet.ListObjects[tableIndex];
-
-            // Set table name (use DisplayName for compatibility)
             table.DisplayName = "MyTable";
 
-            // Set a column name for the table (required for structured references)
-            table.ListColumns[0].Name = "Fruit";
+            // Set a dynamic array formula that references a column of the table.
+            // Example: SORT the values in Column1.
+            // The formula will spill into the cells D1, D2, ...
+            Cell formulaCell = sheet.Cells["D1"];
+            string dynamicFormula = "=SORT(MyTable[Column1])";
+            // SetDynamicArrayFormula(string formula, FormulaParseOptions options, bool calculate)
+            formulaCell.SetDynamicArrayFormula(dynamicFormula, new FormulaParseOptions(), true);
 
-            // Insert a dynamic array formula that references the table column.
-            // The formula will spill into adjacent cells starting at B1.
-            cells[0, 1].Formula = "=SORT(MyTable[Fruit])";
+            // At this point the formula is calculated and the spill range is populated.
+            Console.WriteLine("=== After setting dynamic array formula ===");
+            PrintSpillRange(sheet, "D", 1, 10);
 
-            // Calculate all formulas
-            workbook.CalculateFormula();
+            // Save the workbook before deleting the table (optional, for inspection)
+            workbook.Save("DynamicArray_BeforeTableDeletion.xlsx");
 
-            // Display the results of the array formula before deleting the table
-            Console.WriteLine("Array formula results before deleting the table:");
-            for (int r = 0; r < data.Length; r++)
-            {
-                // The spilled results start at B1 and occupy B1:B5
-                Console.WriteLine(cells[r, 1].StringValue);
-            }
+            // Delete the table (ListObject). This should break the reference used by the formula.
+            sheet.ListObjects.RemoveAt(tableIndex);
 
-            // Delete the table (ListObject) from the worksheet
-            sheet.ListObjects.RemoveAt(0); // Removes "MyTable"
+            // Refresh dynamic array formulas so that the workbook updates the spilled cells.
+            // The 'calculate' flag is true to recalculate the formulas after the reference change.
+            workbook.RefreshDynamicArrayFormulas(true);
 
-            // Recalculate formulas after the table has been removed
-            workbook.CalculateFormula();
+            // Output the formula and the first cell of the spill range after deletion.
+            Console.WriteLine("\n=== After deleting the table ===");
+            Console.WriteLine($"Formula in D1: {formulaCell.Formula}");
+            Console.WriteLine($"Value in D1: {formulaCell.Value}");
 
-            // Observe the formula error after the table deletion
-            Console.WriteLine("\nAfter deleting the table, the formula cell contains:");
-            Cell formulaCell = cells[0, 1];
-            if (formulaCell.Type == CellValueType.IsError)
-            {
-                // Expected: #REF! error because the structured reference is no longer valid
-                Console.WriteLine(formulaCell.StringValue); // Should display "#REF!"
-            }
-            else
-            {
-                // If not an error, display whatever value is present
-                Console.WriteLine(formulaCell.StringValue);
-            }
+            // Print the spill range again to see the error values (#REF!)
+            PrintSpillRange(sheet, "D", 1, 10);
 
-            // Optionally, save the workbook to inspect the result manually
-            string outputPath = "DynamicArrayFormulaDemo.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved to '{Path.GetFullPath(outputPath)}'");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine("Failed to save workbook: " + saveEx.Message);
-            }
+            // Save the final workbook to observe the error in Excel.
+            workbook.Save("DynamicArray_AfterTableDeletion.xlsx");
+
+            Console.WriteLine("\nDemo completed. Check the generated Excel files for details.");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Helper method to print values of a vertical spill range starting at a given column and row.
+        /// Stops when it encounters an empty cell or reaches maxRows.
+        /// </summary>
+        static void PrintSpillRange(Worksheet sheet, string columnLetter, int startRow, int maxRows)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            for (int i = 0; i < maxRows; i++)
+            {
+                string address = $"{columnLetter}{startRow + i}";
+                Cell cell = sheet.Cells[address];
+                if (cell == null || (cell.Value == null && string.IsNullOrEmpty(cell.Formula)))
+                {
+                    // Assume spill range ended
+                    break;
+                }
+
+                string display = cell.IsFormula ? $"Formula: {cell.Formula}" : "Value";
+                Console.WriteLine($"{address}: {cell.Value} ({display})");
+            }
         }
     }
 }

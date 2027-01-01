@@ -1,125 +1,150 @@
-// Title: Read a UTF‑16 JSON file and export it as a UTF‑8 CSV using Aspose.Cells in C#
-// Common Searches: c# read utf-16 json file and convert to csv with aspose.cells | aspose.cells export json array to csv with utf-8 encoding | how to use TxtSaveOptions to save csv in utf-8 from json data in c# | convert json objects to spreadsheet rows and save as csv using aspose.cells | parse unicode json and generate utf-8 csv file in .net
-// Tags: aspose.cells json to csv conversion | utf-16 json parsing c# | utf-8 csv export aspose.cells | json array to workbook rows | txtsaveoptions encoding csv | c# workbook save as csv with custom encoding
+// Title: Read a UTF-16 encoded JSON file and export it to a UTF-8 CSV using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells convert UTF-16 JSON array to CSV with UTF-8 encoding | How to read a Unicode (UTF-16) JSON file and save as CSV using Aspose.Cells | Export JSON data to CSV with specific encoding using TxtSaveOptions in C# | Aspose.Cells C# parse JSON and generate UTF-8 CSV file | Create CSV from JSON while handling missing properties in Aspose.Cells
+// Tags: Aspose.Cells JSON to CSV conversion | UTF-16 JSON reading C# | TxtSaveOptions UTF-8 CSV export | parse JSON array into workbook cells | handle missing JSON properties Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Collections.Generic;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
 namespace JsonToCsvConverter
 {
-    // The sample reads a UTF‑16 encoded JSON file containing an array of objects, extracts column headers from the first object, populates an Aspose.Cells Workbook with the data, and saves the workbook as a CSV file encoded in UTF‑8 using TxtSaveOptions. It also creates the output directory if needed and includes basic validation and error handling.
+    // The example reads a UTF-16 encoded JSON file containing an array of objects, extracts property names for headers, writes the data into an Aspose.Cells workbook, and saves the workbook as a UTF-8 encoded CSV using TxtSaveOptions. It creates the output directory if needed and gracefully handles various JSON value types and absent properties.
     class Program
     {
         static void Main(string[] args)
         {
-            if (args.Length != 2)
+            // Expect two arguments: input JSON file (UTF‑16) and output CSV file (UTF‑8)
+            if (args.Length < 2)
             {
                 Console.WriteLine("Usage: JsonToCsvConverter <inputJsonUtf16Path> <outputCsvUtf8Path>");
                 return;
             }
 
-            string inputJsonPath = args[0];
-            string outputCsvPath = args[1];
+            string jsonPath = args[0];
+            string csvPath = args[1];
 
-            // Verify that the input file exists before proceeding.
-            if (!File.Exists(inputJsonPath))
+            if (!File.Exists(jsonPath))
             {
-                Console.WriteLine($"Error: Input JSON file not found: {inputJsonPath}");
+                Console.WriteLine($"Error: Input file \"{jsonPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // 1. Read the JSON file using UTF‑16 (Unicode) encoding.
-                string jsonText = File.ReadAllText(inputJsonPath, Encoding.Unicode);
+                // 1. Read the JSON file using UTF‑16 encoding (Unicode)
+                string jsonContent = File.ReadAllText(jsonPath, Encoding.Unicode);
 
-                // 2. Parse the JSON. Expecting an array of objects (each object = one row).
-                using JsonDocument document = JsonDocument.Parse(jsonText);
-                JsonElement root = document.RootElement;
+                // 2. Parse JSON. Expect an array of objects.
+                using JsonDocument doc = JsonDocument.Parse(jsonContent);
+                JsonElement root = doc.RootElement;
 
                 if (root.ValueKind != JsonValueKind.Array)
                 {
-                    Console.WriteLine("The JSON root element must be an array of objects.");
+                    Console.WriteLine("Error: JSON root element is not an array.");
                     return;
                 }
 
-                // 3. Extract column names from the first object and collect rows.
+                // 3. Determine column headers (property names) from the first element
                 List<string> headers = new List<string>();
-                List<Dictionary<string, string>> rows = new List<Dictionary<string, string>>();
-                bool firstRow = true;
-
-                foreach (JsonElement element in root.EnumerateArray())
+                if (root.GetArrayLength() > 0)
                 {
-                    if (element.ValueKind != JsonValueKind.Object)
+                    JsonElement firstObj = root[0];
+                    if (firstObj.ValueKind != JsonValueKind.Object)
                     {
-                        Console.WriteLine("Each array element must be a JSON object.");
+                        Console.WriteLine("Error: Elements of the JSON array are not objects.");
                         return;
                     }
 
-                    var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (JsonProperty prop in element.EnumerateObject())
+                    foreach (JsonProperty prop in firstObj.EnumerateObject())
                     {
-                        string propName = prop.Name;
-                        string propValue = prop.Value.ToString();
-
-                        row[propName] = propValue;
-
-                        if (firstRow && !headers.Contains(propName))
-                            headers.Add(propName);
+                        headers.Add(prop.Name);
                     }
-
-                    rows.Add(row);
-                    firstRow = false;
+                }
+                else
+                {
+                    Console.WriteLine("Warning: JSON array is empty. An empty CSV will be created.");
                 }
 
-                // 4. Create a workbook and populate it with the extracted data.
-                var workbook = new Workbook();
-                var sheet = workbook.Worksheets[0];
-                var cells = sheet.Cells;
+                // 4. Create a workbook and fill cells
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Write header row.
+                // Write header row
                 for (int col = 0; col < headers.Count; col++)
-                    cells[0, col].PutValue(headers[col]);
-
-                // Write data rows.
-                for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
                 {
-                    var row = rows[rowIndex];
+                    cells[0, col].PutValue(headers[col]);
+                }
+
+                // Write data rows
+                int rowIndex = 1;
+                foreach (JsonElement element in root.EnumerateArray())
+                {
+                    if (element.ValueKind != JsonValueKind.Object)
+                        continue; // skip non‑object entries
+
                     for (int col = 0; col < headers.Count; col++)
                     {
                         string header = headers[col];
-                        if (row.TryGetValue(header, out string value))
-                            cells[rowIndex + 1, col].PutValue(value);
+                        if (element.TryGetProperty(header, out JsonElement value))
+                        {
+                            // Simple handling based on JSON value kind
+                            switch (value.ValueKind)
+                            {
+                                case JsonValueKind.String:
+                                    cells[rowIndex, col].PutValue(value.GetString());
+                                    break;
+                                case JsonValueKind.Number:
+                                    if (value.TryGetInt64(out long l))
+                                        cells[rowIndex, col].PutValue(l);
+                                    else if (value.TryGetDouble(out double d))
+                                        cells[rowIndex, col].PutValue(d);
+                                    break;
+                                case JsonValueKind.True:
+                                case JsonValueKind.False:
+                                    cells[rowIndex, col].PutValue(value.GetBoolean());
+                                    break;
+                                case JsonValueKind.Null:
+                                    cells[rowIndex, col].PutValue(string.Empty);
+                                    break;
+                                default:
+                                    // For complex types, store the raw JSON text
+                                    cells[rowIndex, col].PutValue(value.GetRawText());
+                                    break;
+                            }
+                        }
                         else
-                            cells[rowIndex + 1, col].PutValue(string.Empty);
+                        {
+                            // Property missing in this object – leave cell empty
+                            cells[rowIndex, col].PutValue(string.Empty);
+                        }
                     }
+                    rowIndex++;
                 }
 
-                // 5. Save the workbook as CSV with UTF‑8 encoding.
-                var csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(csvPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // 5. Save workbook as CSV with UTF‑8 encoding
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
                 {
                     Encoding = Encoding.UTF8,
-                    Separator = ',',
-                    CreateDirectory = true // ensure output directory is created if missing
+                    Separator = ',' // standard comma separator
                 };
 
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputCsvPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    Directory.CreateDirectory(outputDir);
-
-                workbook.Save(outputCsvPath, csvOptions);
-
-                Console.WriteLine($"Successfully converted '{inputJsonPath}' to UTF‑8 CSV at '{outputCsvPath}'.");
+                workbook.Save(csvPath, saveOptions);
+                Console.WriteLine($"Successfully converted \"{jsonPath}\" to \"{csvPath}\" with UTF‑8 encoding.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error during conversion: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }

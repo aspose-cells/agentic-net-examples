@@ -1,69 +1,143 @@
-// Title: Refresh an Aspose.Cells pivot table after updating source worksheet cells in C#
-// Common Searches: Aspose.Cells C# refresh pivot table after modifying source range | programmatically update pivot cache in Aspose.Cells after cell change | C# code to recalculate pivot table when source data changes using Aspose.Cells | how to call RefreshData and CalculateData on Aspose.Cells pivot table | update Excel pivot table with Aspose.Cells after editing worksheet values
-// Tags: Aspose.Cells RefreshData API | Aspose.Cells CalculateData method | C# pivot table source range update | Aspose.Cells modify worksheet cell then refresh pivot | Excel pivot cache refresh using Aspose.Cells
+// Title: Refresh an Excel pivot table after modifying source data with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# refresh pivot table after updating source worksheet range | How to programmatically refresh pivot cache in Excel using Aspose.Cells .NET | C# example for RefreshData and CalculateData on Aspose.Cells pivot tables | Update Excel sales data and recalculate pivot table with Aspose.Cells API | Refresh pivot table data without reopening workbook using Aspose.Cells
+// Tags: Aspose.Cells RefreshData API | Aspose.Cells CalculateData method | programmatic pivot cache refresh .NET | Excel pivot table update C# Aspose.Cells | modify source worksheet range Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Ensure PivotTable class is available
+using Aspose.Cells.Pivot;
 
-// The example loads a workbook, changes a cell in the source worksheet, retrieves the first pivot table on another sheet, invokes RefreshData() and CalculateData() to synchronize the pivot with the new data, and saves the updated file, demonstrating error handling throughout.
-class Program
+namespace RefreshPivotTableDemo
 {
-    static void Main()
+    // The sample loads or creates a workbook, updates sales values in the source sheet, locates the first pivot table, refreshes its cache with RefreshData, recalculates it with CalculateData, and saves the workbook, demonstrating how to programmatically refresh a pivot table after source data changes using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        // Input and output file names
+        private const string InputFile = "PivotSource.xlsx";
+        private const string OutputFile = "PivotRefreshed.xlsx";
+
+        static void Main(string[] args)
         {
-            const string sourcePath = "SourceData.xlsx";
-            const string outputPath = "Updated.xlsx";
+            try
+            {
+                // Load workbook if it exists; otherwise create a sample workbook with data and a pivot table
+                Workbook workbook;
+                if (File.Exists(InputFile))
+                {
+                    Console.WriteLine($"Loading workbook \"{InputFile}\"...");
+                    workbook = new Workbook(InputFile);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{InputFile}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                }
 
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
+                // Get the first worksheet (source data) and the worksheet that contains the pivot table
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                Worksheet pivotSheet = workbook.Worksheets[1]; // pivot table is placed on the second sheet in the sample
 
-            // Load the workbook containing source data and the pivot table
-            var workbook = new Workbook(sourcePath);
+                // -----------------------------------------------------------------
+                // 1. Modify the underlying source data range
+                // -----------------------------------------------------------------
+                // For demonstration, increase all sales values by 10%
+                Cells sourceCells = sourceSheet.Cells;
+                // Assuming data range is A1:B5 (header + 4 rows)
+                for (int row = 1; row <= 4; row++) // skip header row (row 0)
+                {
+                    double currentValue = sourceCells[row, 1].DoubleValue; // column B (index 1) holds sales
+                    double newValue = currentValue * 1.10;
+                    sourceCells[row, 1].PutValue(newValue);
+                    Console.WriteLine($"Row {row + 1} sales updated from {currentValue} to {newValue}");
+                }
 
-            // -------------------------------------------------
-            // Modify the underlying source data range
-            // -------------------------------------------------
-            // Example: change the value in cell A2 of the source worksheet named "Data"
-            Worksheet sourceSheet = workbook.Worksheets["Data"];
-            if (sourceSheet == null)
-                throw new InvalidOperationException("Worksheet 'Data' not found.");
+                // -----------------------------------------------------------------
+                // 2. Refresh the pivot table data
+                // -----------------------------------------------------------------
+                // Locate the pivot table (assumes only one pivot table on the sheet)
+                if (pivotSheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found on the pivot sheet. Exiting.");
+                    return;
+                }
 
-            sourceSheet.Cells["A2"].PutValue(12345); // put your new value here
+                PivotTable pivotTable = pivotSheet.PivotTables[0];
 
-            // -------------------------------------------------
-            // Refresh the pivot table to reflect the changed data
-            // -------------------------------------------------
-            // Assume the pivot table resides on a worksheet named "Pivot"
-            Worksheet pivotSheet = workbook.Worksheets["Pivot"];
-            if (pivotSheet == null)
-                throw new InvalidOperationException("Worksheet 'Pivot' not found.");
+                // Option A: Use RefreshData + CalculateData (simpler)
+                Console.WriteLine("Refreshing pivot cache and recalculating pivot table using RefreshData/CalculateData...");
+                pivotTable.RefreshData();          // Gathers data from the modified source range into the pivot cache
+                pivotTable.CalculateData();       // Calculates the pivot table based on the refreshed cache
 
-            // Get the first pivot table on that sheet
-            if (pivotSheet.PivotTables.Count == 0)
-                throw new InvalidOperationException("No pivot tables found on the 'Pivot' sheet.");
+                // Option B: Use PivotTableCalculateOption with RefreshData = true
+                // (Demonstrates the alternative API)
+                //PivotTableCalculateOption calcOptions = new PivotTableCalculateOption
+                //{
+                //    RefreshData = true
+                //};
+                //pivotTable.CalculateData(calcOptions);
 
-            PivotTable pivotTable = pivotSheet.PivotTables[0];
-
-            // Refresh the data source of the pivot table
-            pivotTable.RefreshData();
-
-            // Recalculate the pivot table (optional but ensures values are updated)
-            pivotTable.CalculateData();
-
-            // -------------------------------------------------
-            // Save the workbook with the refreshed pivot table
-            // -------------------------------------------------
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // 3. Save the updated workbook
+                // -----------------------------------------------------------------
+                workbook.Save(OutputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{OutputFile}\". Pivot table data has been refreshed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <returns>A Workbook instance ready for pivot refresh demonstration.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            // Log or display the error details
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet dataSheet = wb.Worksheets[0];
+            dataSheet.Name = "SourceData";
+
+            // Populate header
+            dataSheet.Cells["A1"].PutValue("Product");
+            dataSheet.Cells["B1"].PutValue("Sales");
+
+            // Sample rows
+            string[] products = { "Apple", "Banana", "Cherry", "Date" };
+            double[] sales = { 1200, 850, 430, 670 };
+
+            for (int i = 0; i < products.Length; i++)
+            {
+                dataSheet.Cells[i + 1, 0].PutValue(products[i]); // Column A
+                dataSheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
+            }
+
+            // Add a second worksheet for the pivot table
+            Worksheet pivotSheet = wb.Worksheets[wb.Worksheets.Add()];
+            pivotSheet.Name = "PivotReport";
+
+            // Define the source range (including header)
+            string sourceRange = "SourceData!A1:B5";
+
+            // Add pivot table at cell E3 on the pivot sheet
+            int pivotIndex = pivotSheet.PivotTables.Add(sourceRange, "E3", "SalesPivot");
+            PivotTable pt = pivotSheet.PivotTables[pivotIndex];
+
+            // Configure pivot fields: Product as Row, Sales as Data
+            pt.AddFieldToArea(PivotFieldType.Row, "Product");
+            pt.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // Optional: set a display name for the data field
+            pt.DataFields[0].DisplayName = "Total Sales";
+
+            // Refresh and calculate to ensure the pivot is populated initially
+            pt.RefreshData();
+            pt.CalculateData();
+
+            // Save the sample workbook so that the user can inspect it if desired
+            string sampleFile = InputFile;
+            wb.Save(sampleFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created and saved as \"{sampleFile}\".");
+
+            return wb;
         }
     }
 }

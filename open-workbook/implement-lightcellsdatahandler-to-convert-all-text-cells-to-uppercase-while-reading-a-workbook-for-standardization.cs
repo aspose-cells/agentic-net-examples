@@ -1,62 +1,55 @@
-// Title: Convert all text cells to uppercase with a custom LightCellsDataProvider in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells LightCellsDataProvider example to uppercase all string cells while saving | How to transform Excel text to uppercase using LightCells mode in Aspose.Cells .NET | Custom LightCellsDataHandler for standardizing cell text case in a workbook | Uppercase conversion of string values during Aspose.Cells workbook save with LightCells | Using LightCellsDataProvider to modify cell values on the fly in C#
-// Tags: uppercase text cells LightCellsDataProvider | Aspose.Cells LightCells mode text transformation | C# custom LightCellsDataHandler for string values | save workbook with uppercase conversion Aspose.Cells | Excel cell value manipulation LightCells .NET | standardize cell case using LightCellsDataProvider
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace LightCellsUpperCaseDemo
 {
-    // Custom LightCellsDataProvider that converts all string cell values to uppercase
-    // The example defines UpperCaseLightCellsDataProvider, a custom LightCellsDataProvider that iterates every sheet, row, and cell, detects string cells, converts their content to upper‑case with ToUpperInvariant, and writes the value back via PutValue. The workbook is loaded normally and saved using XlsSaveOptions with this provider, producing an output file where all text cells are standardized to uppercase.
+    // Custom LightCellsDataProvider that converts all text cell values to uppercase
     public class UpperCaseLightCellsDataProvider : LightCellsDataProvider
     {
-        // Indicates that string values should be gathered for processing
+        // Indicates that string values should be gathered (required for processing text)
         public bool IsGatherString()
         {
             return true;
         }
 
-        // Return -1 to let Aspose.Cells iterate over all rows automatically
-        public int NextRow()
-        {
-            return -1; // Process all rows
-        }
-
-        // Return -1 to let Aspose.Cells iterate over all cells automatically
+        // Return -1 to let Aspose.Cells handle default cell iteration
         public int NextCell()
         {
-            return -1; // Process all cells
+            return -1;
         }
 
-        // Called when a new sheet is about to be processed.
-        // Return true to process the sheet, false to skip it.
-        public bool StartSheet(int sheetIndex)
+        // Return -1 to let Aspose.Cells handle default row iteration
+        public int NextRow()
         {
-            return true; // Process every sheet
+            return -1;
         }
 
-        // Called at the beginning of each row. No special handling needed.
-        public void StartRow(Row row)
-        {
-            // No row-level initialization required.
-        }
-
-        // Called for each cell. Convert string values to uppercase.
+        // Called for each cell that is about to be written out.
+        // Here we convert string values to uppercase.
         public void StartCell(Cell cell)
         {
-            // Ensure the cell contains a string value.
-            if (cell.Type == CellValueType.IsString && cell.Value != null)
+            // Process only cells that contain a plain string (not formulas)
+            if (cell.Type == CellValueType.IsString)
             {
                 string original = cell.StringValue;
                 if (!string.IsNullOrEmpty(original))
                 {
-                    string upper = original.ToUpperInvariant();
-                    // Update the cell with the uppercase string.
-                    cell.PutValue(upper);
+                    cell.PutValue(original.ToUpperInvariant());
                 }
             }
+        }
+
+        // Called when a new row starts – no special handling needed.
+        public void StartRow(Row row)
+        {
+            // No custom row logic required.
+        }
+
+        // Called when a new sheet starts. Return true to process the sheet.
+        public bool StartSheet(int sheetIndex)
+        {
+            return true; // Process all sheets.
         }
     }
 
@@ -64,37 +57,58 @@ namespace LightCellsUpperCaseDemo
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files.
+            // Input and output file paths (adjust as needed)
             string inputPath = "input.xlsx";
-            string outputPath = "output_uppercase.xls";
+            string outputPath = "output_uppercase.xlsx";
 
-            // Verify that the input file exists.
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook normally.
+                // Load the workbook normally
                 Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine("Workbook loaded successfully.");
 
-                // Prepare save options with the custom LightCellsDataProvider.
-                XlsSaveOptions saveOptions = new XlsSaveOptions
+                // Prepare save options with the custom LightCellsDataProvider
+                // OoxmlSaveOptions is appropriate for Xlsx output and supports LightCellsDataProvider
+                OoxmlSaveOptions saveOptions = new OoxmlSaveOptions
                 {
                     LightCellsDataProvider = new UpperCaseLightCellsDataProvider()
                 };
 
-                // Save the workbook using LightCells mode; all text cells will be uppercased.
+                // Save the workbook; the provider will modify cell values on the fly
                 workbook.Save(outputPath, saveOptions);
-
-                Console.WriteLine($"Workbook has been saved to '{outputPath}' with all text cells converted to uppercase.");
+                Console.WriteLine($"Workbook saved with uppercase text cells to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An exception occurred during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+                return;
+            }
+
+            // Optional: Load the saved workbook to demonstrate the transformation
+            try
+            {
+                Workbook resultWorkbook = new Workbook(outputPath);
+                Worksheet firstSheet = resultWorkbook.Worksheets[0];
+                Console.WriteLine("Sample of transformed cells (first 5 rows, first 2 columns):");
+                for (int row = 0; row < Math.Min(5, firstSheet.Cells.MaxDataRow + 1); row++)
+                {
+                    string colA = firstSheet.Cells[row, 0].StringValue;
+                    string colB = firstSheet.Cells[row, 1].StringValue;
+                    Console.WriteLine($"Row {row + 1}: A = '{colA}', B = '{colB}'");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred while reading the result workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

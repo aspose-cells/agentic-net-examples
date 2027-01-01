@@ -1,75 +1,97 @@
-// Title: Convert an Excel table to a regular range while keeping only the header row formatting and save the workbook as ODS using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert ListObject to range preserving header style | How to retain table header formatting after converting to range with Aspose.Cells | Save Excel workbook as ODS after table-to-range conversion in .NET | C# code to export a table as ODS while keeping header formatting using Aspose.Cells | Aspose.Cells example for converting Excel table to range and exporting to ODS
-// Tags: ListObject to range conversion Aspose.Cells | header style preservation Aspose.Cells | export workbook to ODS Aspose.Cells | Excel table conversion C# Aspose.Cells | retain table header formatting .NET
-
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The sample loads an Excel file, captures the styles of the table's header cells, converts the ListObject to a normal range, reapplies the saved header styles, and saves the workbook as an ODS file using Aspose.Cells for .NET.
-class TableToRangeConverter
+namespace TableToRangeHeaderPreserve
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.ods";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Define the size of the sample data (5 columns, 10 rows including header)
+                int totalRows = 10;   // including header row
+                int totalCols = 5;
+
+                // 3. Populate header row with text
+                for (int col = 0; col < totalCols; col++)
+                {
+                    cells[0, col].PutValue($"Header{col + 1}");
+                }
+
+                // 4. Apply a distinct style to the header row (bold + light gray background)
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.ForegroundColor = Color.LightGray;
+                headerStyle.Pattern = BackgroundType.Solid;
+
+                for (int col = 0; col < totalCols; col++)
+                {
+                    cells[0, col].SetStyle(headerStyle);
+                }
+
+                // 5. Fill the rest of the data rows with sample values
+                for (int row = 1; row < totalRows; row++)
+                {
+                    for (int col = 0; col < totalCols; col++)
+                    {
+                        cells[row, col].PutValue($"R{row}C{col + 1}");
+                    }
+                }
+
+                // 6. Add a ListObject (table) that covers the data range
+                ListObjectCollection tables = sheet.ListObjects;
+                int tableIndex = tables.Add(0, 0, totalRows - 1, totalCols - 1, true);
+                ListObject table = tables[tableIndex];
+                table.TableStyleType = TableStyleType.TableStyleMedium2; // optional visual style
+
+                // 7. Preserve the header row style before converting the table to a range
+                Style[] savedHeaderStyles = new Style[totalCols];
+                for (int col = 0; col < totalCols; col++)
+                {
+                    // GetStyle returns a copy of the cell's style, suitable for later reapplication
+                    savedHeaderStyles[col] = cells[0, col].GetStyle();
+                }
+
+                // 8. Convert the table to a normal range
+                TableToRangeOptions options = new TableToRangeOptions(); // default options
+                table.ConvertToRange(options);
+
+                // 9. Reapply the saved header style to the first row (header) after conversion
+                for (int col = 0; col < totalCols; col++)
+                {
+                    cells[0, col].SetStyle(savedHeaderStyles[col]);
+                }
+
+                // 10. Save the workbook as an ODS file
+                string outputPath = "TableToRangeHeaderPreserved.ods";
+
+                // Ensure the directory exists (prevent FileNotFoundException for path issues)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (string.IsNullOrEmpty(outputDir))
+                {
+                    outputDir = Directory.GetCurrentDirectory();
+                }
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Ods);
+                Console.WriteLine($"Workbook successfully saved as ODS: {outputPath}");
             }
-
-            // Load the source workbook (Excel file)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (sheet.ListObjects.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No tables found on the worksheet.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Get the first table on the sheet
-            ListObject table = sheet.ListObjects[0];
-
-            // Calculate column count from start and end columns
-            int headerColumnCount = table.EndColumn - table.StartColumn + 1;
-
-            // Preserve header row formatting by storing each header cell's style
-            Style[] headerStyles = new Style[headerColumnCount];
-            for (int col = 0; col < headerColumnCount; col++)
-            {
-                // Header cells are located at the first row of the table range
-                Cell headerCell = sheet.Cells[table.StartRow, table.StartColumn + col];
-                headerStyles[col] = headerCell.GetStyle(); // GetStyle returns a copy
-            }
-
-            // Convert the table to a normal range
-            table.ConvertToRange();
-
-            // Reapply the saved header styles to the first row (header) of the new range
-            for (int col = 0; col < headerColumnCount; col++)
-            {
-                Cell headerCell = sheet.Cells[table.StartRow, table.StartColumn + col];
-                headerCell.SetStyle(headerStyles[col]);
-            }
-
-            // Save the workbook as ODS format
-            workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

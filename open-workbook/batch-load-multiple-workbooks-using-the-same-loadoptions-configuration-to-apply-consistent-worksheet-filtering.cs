@@ -1,79 +1,139 @@
-// Title: How to batch load multiple Excel workbooks with a shared LoadOptions and worksheet filter using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load multiple XLSX files with the same LoadOptions | reuse LoadOptions for batch workbook processing in Aspose.Cells .NET | apply LoadFilter to select worksheets while loading several Excel workbooks in C# | rename first worksheet after loading workbooks with Aspose.Cells | save processed workbooks to a specific folder using Aspose.Cells C#
-// Tags: batch workbook loading shared LoadOptions | LoadFilter worksheet selection Aspose.Cells | rename first worksheet C# Aspose.Cells | save processed Excel files to output directory | missing file handling Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a single LoadOptions object with a LoadFilter, then iterates over a list of XLSX file paths, loading each workbook using the shared options, renaming the first worksheet, and saving the modified workbook to an output folder while handling missing files and other errors.
-class Program
+namespace BatchLoadWithLoadOptions
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Demonstrates batch loading of multiple workbooks using a shared LoadOptions instance.
+        /// The same worksheet filter is applied to every workbook, ensuring consistent data loading.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Create a single LoadOptions instance that will be reused for all workbooks.
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-            // Example: configure a LoadFilter to load only worksheets whose name starts with "Data".
-            // Here we demonstrate loading all worksheets; replace with your own logic if required.
-            LoadFilter filter = new LoadFilter();
-            // In newer Aspose.Cells versions, LoadDataOnly is a property rather than a method.
-            // Uncomment the following line if you want to load only cell data without formatting.
-            // filter.LoadDataOnly = true;
-            loadOptions.LoadFilter = filter;
-
-            // List of workbook file paths to be processed.
-            List<string> workbookFiles = new List<string>
+            try
             {
-                "Book1.xlsx",
-                "Book2.xlsx",
-                "Book3.xlsx"
-            };
+                // -----------------------------------------------------------------
+                // 1. Prepare a list of workbook file paths to be processed.
+                // -----------------------------------------------------------------
+                List<string> workbookFiles = new List<string>
+                {
+                    "Data/Workbook1.xlsx",
+                    "Data/Workbook2.xlsx",
+                    "Data/Workbook3.xlsx"
+                };
 
-            // Ensure the output directory exists.
-            string outputDir = "output";
-            Directory.CreateDirectory(outputDir);
+                // Verify that each file exists before proceeding.
+                foreach (var file in workbookFiles)
+                {
+                    if (!File.Exists(file))
+                    {
+                        Console.WriteLine($"Error: File not found -> {file}");
+                        return;
+                    }
+                }
 
-            // Batch load each workbook using the shared LoadOptions.
-            foreach (string filePath in workbookFiles)
-            {
+                // -----------------------------------------------------------------
+                // 2. Create a single LoadOptions instance that will be reused.
+                // -----------------------------------------------------------------
+                LoadOptions sharedLoadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // Configure the LoadFilter to load only the first worksheet (index 0).
+                var loadFilter = new LoadFilter();
+
                 try
                 {
-                    // Verify that the source file exists to avoid FileNotFoundException.
-                    if (!File.Exists(filePath))
+                    // Use reflection to support both property‑based and method‑based APIs.
+                    var type = typeof(LoadFilter);
+
+                    // Try to set StartSheet via property.
+                    var startProp = type.GetProperty("StartSheet");
+                    if (startProp != null && startProp.CanWrite)
                     {
-                        Console.WriteLine($"Source file not found: {filePath}");
-                        continue;
+                        startProp.SetValue(loadFilter, 0);
+                    }
+                    else
+                    {
+                        // Fallback to method SetStartSheet (older versions).
+                        var setStartMethod = type.GetMethod("SetStartSheet");
+                        setStartMethod?.Invoke(loadFilter, new object[] { 0 });
                     }
 
-                    // Load the workbook with the predefined LoadOptions.
-                    Workbook workbook = new Workbook(filePath, loadOptions);
-
-                    // Example processing: prepend "Processed_" to the first worksheet's name.
-                    if (workbook.Worksheets.Count > 0)
+                    // Try to set EndSheet via property.
+                    var endProp = type.GetProperty("EndSheet");
+                    if (endProp != null && endProp.CanWrite)
                     {
-                        Worksheet firstSheet = workbook.Worksheets[0];
-                        firstSheet.Name = "Processed_" + firstSheet.Name;
+                        endProp.SetValue(loadFilter, 0);
                     }
-
-                    // Save the modified workbook to the output folder.
-                    string outputPath = Path.Combine(outputDir,
-                        Path.GetFileNameWithoutExtension(filePath) + "_processed.xlsx");
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Processed and saved: {outputPath}");
+                    else
+                    {
+                        // Fallback to method SetEndSheet (older versions).
+                        var setEndMethod = type.GetMethod("SetEndSheet");
+                        setEndMethod?.Invoke(loadFilter, new object[] { 0 });
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Warning: Unable to configure LoadFilter. {ex.Message}");
                 }
+
+                sharedLoadOptions.LoadFilter = loadFilter;
+
+                // -----------------------------------------------------------------
+                // 3. Batch load each workbook using the shared LoadOptions.
+                // -----------------------------------------------------------------
+                foreach (var filePath in workbookFiles)
+                {
+                    try
+                    {
+                        // Load the workbook with the pre‑configured options.
+                        Workbook wb = new Workbook(filePath, sharedLoadOptions);
+
+                        // Display loaded sheets.
+                        Console.WriteLine($"Loaded workbook: {Path.GetFileName(filePath)}");
+                        Console.WriteLine($"  Sheets loaded ({wb.Worksheets.Count}):");
+                        foreach (Worksheet ws in wb.Worksheets)
+                        {
+                            Console.WriteLine($"    - {ws.Name}");
+                        }
+
+                        // Example operation: add a simple header to the loaded sheet.
+                        if (wb.Worksheets.Count > 0)
+                        {
+                            Worksheet firstSheet = wb.Worksheets[0];
+                            Cells cells = firstSheet.Cells;
+                            cells["A1"].PutValue("Processed by Batch Loader");
+
+                            // Apply bold style to the header.
+                            Style style = cells["A1"].GetStyle();
+                            style.Font.IsBold = true;
+                            cells["A1"].SetStyle(style);
+                        }
+
+                        // Save the processed workbook to an output folder.
+                        string outputDir = "Output";
+                        Directory.CreateDirectory(outputDir);
+                        string outputPath = Path.Combine(outputDir,
+                            Path.GetFileNameWithoutExtension(filePath) + "_processed.xlsx");
+                        wb.Save(outputPath, SaveFormat.Xlsx);
+                        Console.WriteLine($"  Saved processed workbook to: {outputPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to process '{filePath}'. Exception: {ex.Message}");
+                    }
+
+                    Console.WriteLine(new string('-', 60));
+                }
+
+                Console.WriteLine("Batch processing completed.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

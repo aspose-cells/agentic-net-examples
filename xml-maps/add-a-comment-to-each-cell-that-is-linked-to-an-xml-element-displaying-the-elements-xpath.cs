@@ -1,80 +1,120 @@
-// Title: Add XPath comments to Excel cells linked via an XML map using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add comment showing XML element XPath for mapped cells | How to retrieve cell areas of an XML map query and annotate them in Excel with Aspose | Aspose.Cells .NET add visible comment with XPath to cells bound to an XML schema | Iterate XML maps in a workbook and insert XPath comments using Aspose.Cells C# | Save Excel workbook with XPath comments for XML mapped cells using Aspose.Cells
-// Tags: annotate xml mapped cells with xpath aspose.cells | getareasofxmlmapquery example aspose.cells c# | xml map cell binding comment aspose.cells | visible excel comment containing xpath aspose.cells | import xml data bind cells aspose.cells
-
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Xml;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace XmlMapCommentDemo
+namespace XmlMapCellCommentDemo
 {
-    // The example loads or creates an Excel workbook with an XML map, defines known XPaths, iterates through each worksheet and XML map, uses GetAreasOfXmlMapQuery to locate cells bound to each XPath, adds a visible comment containing the XPath to those cells, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputFile = "XmlMappedComments.xlsx";
+
             try
             {
-                // Paths for input and output workbooks.
-                string inputPath = "InputWithXmlMap.xlsx";
-                string outputPath = "OutputWithComments.xlsx";
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                Workbook workbook;
+                cells["A1"].PutValue("Name");
+                cells["B1"].PutValue("Value");
+                cells["A2"].PutValue("Item1");
+                cells["B2"].PutValue(100);
+                cells["A3"].PutValue("Item2");
+                cells["B3"].PutValue(200);
 
-                // Load existing workbook if present; otherwise create a sample one.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = CreateSampleWorkbookWithXmlMap();
-                }
+                // -----------------------------------------------------------------
+                // 2. Define an XML schema (XSD) that matches the sample data
+                // -----------------------------------------------------------------
+                string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Root'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Item' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Name' type='xs:string'/>
+              <xs:element name='Value' type='xs:integer'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
 
-                // For the demo schema we know the relevant XPaths.
-                // In a real scenario you would extract them from the schema.
-                string[] knownXPaths = new[]
-                {
-                    "/Root/Item/Name",
-                    "/Root/Item/Value"
-                };
+                // Save schema to a temporary file to satisfy XmlMaps.Add(string url)
+                string schemaPath = Path.Combine(Path.GetTempPath(), "tempSchema.xsd");
+                File.WriteAllText(schemaPath, xmlSchema);
 
-                // Iterate through worksheets and add comments for linked XML cells.
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // -----------------------------------------------------------------
+                // 3. Add the XML map to the workbook
+                // -----------------------------------------------------------------
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(schemaPath);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // -----------------------------------------------------------------
+                // 4. Import a sample XML document so that the map becomes linked
+                // -----------------------------------------------------------------
+                string sampleXml = @"
+<Root>
+  <Item>
+    <Name>Item1</Name>
+    <Value>100</Value>
+  </Item>
+  <Item>
+    <Name>Item2</Name>
+    <Value>200</Value>
+  </Item>
+</Root>";
+
+                // Save sample XML to a temporary file for ImportXml
+                string xmlPath = Path.Combine(Path.GetTempPath(), "tempData.xml");
+                File.WriteAllText(xmlPath, sampleXml);
+
+                // Import the XML data starting at cell A1
+                workbook.ImportXml(xmlPath, sheet.Name, 0, 0);
+
+                // -----------------------------------------------------------------
+                // 5. Parse the XML schema to obtain every element's XPath.
+                // -----------------------------------------------------------------
+                XmlDocument schemaDoc = new XmlDocument();
+                schemaDoc.LoadXml(xmlSchema);
+                List<string> xpaths = new List<string>();
+                BuildElementXPaths(schemaDoc.DocumentElement, "", xpaths);
+
+                // -----------------------------------------------------------------
+                // 6. Add a comment with the XPath to each mapped cell.
+                // -----------------------------------------------------------------
+                foreach (string xpath in xpaths)
                 {
-                    for (int mapIdx = 0; mapIdx < workbook.Worksheets.XmlMaps.Count; mapIdx++)
+                    CellArea[] areas = sheet.GetAreasOfXmlMapQuery(xpath, xmlMap);
+                    foreach (CellArea area in areas)
                     {
-                        XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIdx];
-
-                        foreach (string xpath in knownXPaths)
+                        for (int row = area.StartRow; row <= area.EndRow; row++)
                         {
-                            // Get all cell areas linked to the current XPath.
-                            CellArea[] areas = sheet.GetAreasOfXmlMapQuery(xpath, xmlMap);
-                            if (areas == null || areas.Length == 0)
-                                continue;
-
-                            foreach (CellArea area in areas)
+                            for (int col = area.StartColumn; col <= area.EndColumn; col++)
                             {
-                                for (int row = area.StartRow; row <= area.EndRow; row++)
-                                {
-                                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
-                                    {
-                                        string cellName = CellsHelper.CellIndexToName(row, col);
-                                        int commentIndex = sheet.Comments.Add(cellName);
-                                        Comment comment = sheet.Comments[commentIndex];
-                                        comment.Note = $"XPath: {xpath}";
-                                        comment.IsVisible = true;
-                                    }
-                                }
+                                string cellName = CellsHelper.CellIndexToName(row, col);
+                                int commentIdx = sheet.Comments.Add(cellName);
+                                Comment comment = sheet.Comments[commentIdx];
+                                comment.Note = $"XPath: {xpath}";
                             }
                         }
                     }
                 }
 
-                // Save the workbook with added comments.
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with comments at: {outputPath}");
+                // -----------------------------------------------------------------
+                // 7. Save the workbook
+                // -----------------------------------------------------------------
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputFile}'. Each XML‑mapped cell now has a comment with its XPath.");
             }
             catch (Exception ex)
             {
@@ -82,72 +122,37 @@ namespace XmlMapCommentDemo
             }
         }
 
-        private static Workbook CreateSampleWorkbookWithXmlMap()
+        /// <summary>
+        /// Recursively builds XPath strings for all element nodes in an XSD.
+        /// </summary>
+        /// <param name="node">Current XML node.</param>
+        /// <param name="currentPath">XPath accumulated so far.</param>
+        /// <param name="paths">Collection to store the resulting XPaths.</param>
+        private static void BuildElementXPaths(XmlNode node, string currentPath, List<string> paths)
         {
-            // Sample XML schema (XSD) defining a simple structure.
-            string xmlSchema = @"
-                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-                  <xs:element name='Root'>
-                    <xs:complexType>
-                      <xs:sequence>
-                        <xs:element name='Item' maxOccurs='unbounded'>
-                          <xs:complexType>
-                            <xs:sequence>
-                              <xs:element name='Name' type='xs:string'/>
-                              <xs:element name='Value' type='xs:integer'/>
-                            </xs:sequence>
-                          </xs:complexType>
-                        </xs:element>
-                      </xs:sequence>
-                    </xs:complexType>
-                  </xs:element>
-                </xs:schema>";
+            if (node == null) return;
 
-            // Sample XML data that conforms to the above schema.
-            string xmlData = @"
-                <Root>
-                  <Item>
-                    <Name>Apple</Name>
-                    <Value>10</Value>
-                  </Item>
-                  <Item>
-                    <Name>Banana</Name>
-                    <Value>20</Value>
-                  </Item>
-                </Root>";
-
-            // Create a new workbook and add the XML map.
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "Data";
-
-            int mapIndex = wb.Worksheets.XmlMaps.Add(xmlSchema);
-            XmlMap xmlMap = wb.Worksheets.XmlMaps[mapIndex];
-
-            // Import XML data using the map (creates the cell bindings).
-            wb.ImportXml(xmlData, ws.Name, 0, 0);
-
-            return wb;
-        }
-
-        // Helper to extract attribute values from a tag (kept for completeness).
-        private static string GetAttributeValue(string tag, string attributeName)
-        {
-            string[] patterns = { $"{attributeName}='", $"{attributeName}=\"" };
-            foreach (var pattern in patterns)
+            if (node.LocalName == "element")
             {
-                int start = tag.IndexOf(pattern, StringComparison.Ordinal);
-                if (start >= 0)
+                string name = node.Attributes["name"]?.Value;
+                if (!string.IsNullOrEmpty(name))
                 {
-                    start += pattern.Length;
-                    int end = tag.IndexOfAny(new[] { '\'', '\"' }, start);
-                    if (end > start)
+                    string newPath = $"{currentPath}/{name}";
+                    paths.Add(newPath);
+
+                    foreach (XmlNode child in node.ChildNodes)
                     {
-                        return tag.Substring(start, end - start);
+                        BuildElementXPaths(child, newPath, paths);
                     }
                 }
             }
-            return null;
+            else
+            {
+                foreach (XmlNode child in node.ChildNodes)
+                {
+                    BuildElementXPaths(child, currentPath, paths);
+                }
+            }
         }
     }
 }

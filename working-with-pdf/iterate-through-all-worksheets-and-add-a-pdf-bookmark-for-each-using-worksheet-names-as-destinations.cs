@@ -1,96 +1,80 @@
-// Title: Add PDF bookmarks for every worksheet using worksheet names as destinations with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to create PDF bookmarks for each worksheet | generate PDF with a bookmark for every Excel sheet using Aspose.Cells | set worksheet name as PDF bookmark destination in Aspose.Cells C# | Aspose.Cells PdfSaveOptions bookmark property example for multiple sheets | one page per sheet PDF export with bookmarks using Aspose.Cells
-// Tags: add worksheet bookmarks to PDF Aspose.Cells | hierarchical PDF bookmarks via PdfSaveOptions C# | single sheet per PDF page setting Aspose.Cells | define PDF bookmark target cell Aspose.Cells | iterate worksheets create PDF bookmarks C#
+// Title: Add a PDF bookmark for each Excel worksheet using its name as the destination with Aspose.Cells in C#
+// Common Searches: how to generate PDF bookmarks from each worksheet name using Aspose.Cells C# | Aspose.Cells C# add bookmarks to PDF for all sheets | set worksheet A1 as PDF bookmark destination with Aspose.Cells | save Excel workbook as PDF with a bookmark hierarchy in .NET | iterate through worksheets and create PDF bookmarks Aspose.Cells example | C# code to assign PdfBookmarkEntry to PdfSaveOptions
+// Tags: Aspose.Cells PDF bookmark creation | worksheet-to-PDF bookmark mapping | PdfSaveOptions Bookmark property usage | PdfBookmarkEntry hierarchy C# | Excel sheet name as PDF bookmark destination | C# iterate worksheets add PDF bookmarks
 
 using System;
 using System.Collections;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The C# program loads (or creates) an Excel workbook, builds a root PdfBookmarkEntry named "Worksheets", iterates through each worksheet adding a PdfBookmarkEntry with the sheet name and cell A1 as the destination, attaches these entries to the root, configures PdfSaveOptions with the bookmark hierarchy and optional OnePagePerSheet, and saves the workbook as a PDF containing navigable bookmarks for every worksheet.
-class Program
+namespace AsposeCellsPdfBookmarks
 {
-    static void Main(string[] args)
+    // The sample loads an Excel workbook, ensures at least one worksheet exists, creates a root PdfBookmarkEntry, and then loops through every worksheet. For each sheet it writes the sheet name to cell A1, creates a PdfBookmarkEntry that points to that cell, and adds the entry to the root. The root bookmark hierarchy is assigned to PdfSaveOptions.Bookmark, and the workbook is saved as a PDF with a bookmark for each worksheet.
+    class Program
     {
-        // Path to the source Excel file. Change as needed.
-        string inputPath = "input.xlsx";
-        // Path for the generated PDF file.
-        string outputPath = "output.pdf";
-
-        // Load the workbook. If the file does not exist, create a sample workbook.
-        Workbook workbook;
-        if (System.IO.File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            workbook = new Workbook(inputPath);
-        }
-        else
-        {
-            workbook = CreateSampleWorkbook();
-            workbook.Save(inputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Sample workbook created at '{inputPath}'.");
-        }
+            // Path to the source Excel file. Change as needed.
+            const string inputPath = "input.xlsx";
+            // Path for the generated PDF file.
+            const string outputPath = "output.pdf";
 
-        // Build the root bookmark entry.
-        PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
-        {
-            Text = "Worksheets",
-            IsOpen = true,
-            SubEntry = new ArrayList()
-        };
-
-        // Iterate through all worksheets and create a bookmark for each.
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Ensure the worksheet has at least one cell to act as a destination.
-            // Using cell A1 as the destination point.
-            Cell destinationCell = sheet.Cells["A1"];
-            destinationCell.PutValue($"Start of sheet \"{sheet.Name}\"");
-
-            PdfBookmarkEntry sheetBookmark = new PdfBookmarkEntry
+            try
             {
-                Text = sheet.Name,
-                Destination = destinationCell,
-                IsOpen = true
-            };
+                // Load the workbook (if the file does not exist, a new workbook will be created).
+                Workbook workbook = System.IO.File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-            // Add the sheet bookmark to the root's sub‑entries.
-            rootBookmark.SubEntry.Add(sheetBookmark);
+                // Ensure there is at least one worksheet.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    workbook.Worksheets.Add();
+                }
+
+                // Create the root bookmark entry that will contain all worksheet bookmarks.
+                PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Worksheets",
+                    IsOpen = true,
+                    SubEntry = new ArrayList()
+                };
+
+                // Iterate through all worksheets and create a bookmark for each.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Use cell A1 of the worksheet as the bookmark destination.
+                    // Optionally write the worksheet name into the cell so the destination is visible.
+                    Cell destCell = sheet.Cells["A1"];
+                    destCell.PutValue(sheet.Name);
+
+                    PdfBookmarkEntry sheetBookmark = new PdfBookmarkEntry
+                    {
+                        Text = sheet.Name,
+                        Destination = destCell,
+                        IsOpen = true
+                    };
+
+                    // Add the sheet bookmark to the root's sub‑entries.
+                    rootBookmark.SubEntry.Add(sheetBookmark);
+                }
+
+                // Configure PDF save options and assign the bookmark hierarchy.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // The Bookmark property holds the root of the bookmark tree.
+                    Bookmark = rootBookmark
+                };
+
+                // Save the workbook as PDF with the defined bookmarks.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF file created successfully at '{outputPath}'.");
+                Console.WriteLine("Bookmarks have been added for each worksheet using their names as destinations.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the PDF with bookmarks:");
+                Console.WriteLine(ex.Message);
+            }
         }
-
-        // Configure PDF save options with the constructed bookmark hierarchy.
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
-        {
-            // Assign the root bookmark entry.
-            Bookmark = rootBookmark,
-            // Optional: one page per sheet for clearer navigation.
-            OnePagePerSheet = true
-        };
-
-        // Save the workbook as PDF with bookmarks.
-        workbook.Save(outputPath, pdfOptions);
-        Console.WriteLine($"PDF saved with bookmarks at '{outputPath}'.");
-    }
-
-    private static Workbook CreateSampleWorkbook()
-    {
-        Workbook wb = new Workbook();
-
-        // First sheet (default) already exists.
-        Worksheet ws1 = wb.Worksheets[0];
-        ws1.Name = "Summary";
-        ws1.Cells["A1"].PutValue("Summary Sheet");
-        ws1.Cells["A2"].PutValue(DateTime.Now);
-
-        // Add additional sheets.
-        Worksheet ws2 = wb.Worksheets.Add("Data");
-        ws2.Cells["A1"].PutValue("Data Sheet");
-        ws2.Cells["A2"].PutValue(123);
-        ws2.Cells["B2"].PutValue(456);
-
-        Worksheet ws3 = wb.Worksheets.Add("Report");
-        ws3.Cells["A1"].PutValue("Report Sheet");
-        ws3.Cells["A2"].PutValue("Lorem ipsum dolor sit amet.");
-
-        return wb;
     }
 }

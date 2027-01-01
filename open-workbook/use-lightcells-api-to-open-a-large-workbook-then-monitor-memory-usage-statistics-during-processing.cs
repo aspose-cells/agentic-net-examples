@@ -1,98 +1,134 @@
-// Title: How to monitor peak memory usage while processing a large Excel workbook with Aspose.Cells LightCells API in C#
-// Common Searches: C# example for tracking memory consumption during row‑by‑row iteration with Aspose.Cells LightCells | measure peak memory while processing a large .xlsx file using Aspose.Cells in .NET | using GC.GetTotalMemory to profile memory when copying a workbook with LightCells API | best practice for memory profiling of large Excel workbooks in C# with Aspose.Cells | detect memory spikes while reading rows from an Excel workbook via LightCells
-// Tags: Aspose.Cells LightCells row iteration memory profiling | C# peak memory monitoring Aspose.Cells workbook | large Excel file processing LightCells API | GC.GetTotalMemory usage with Aspose.Cells | memory usage statistics during workbook copy C#
+// Title: C# example: monitor private memory while saving a large Excel workbook with Aspose.Cells LightCells API
+// Common Searches: how to track private memory usage during LightCells save in Aspose.Cells C# | log memory consumption per row when exporting large Excel file using LightCellsDataProvider | Aspose.Cells LightCells memory monitoring example for large workbooks in .NET | measure process memory while copying worksheet data with LightCellsDataProvider | C# code to monitor memory while saving Excel using LightCells mode
+// Tags: LightCellsDataProvider memory monitoring | Aspose.Cells large workbook save | C# private memory logging during Excel export | row-wise memory tracking with LightCells | copy worksheet cells using LightCellsDataProvider
 
 using System;
-using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 
-// The sample loads a largeWorkbook.xlsx using Aspose.Cells, iterates each row of the first worksheet, and records current and peak memory usage with GC.GetTotalMemory (forcing a full collection). It prints progress and memory statistics, saves a copy as processedWorkbook.xlsx, and reports final memory consumption, demonstrating how to monitor memory while processing large Excel files with the LightCells API in C#.
-class Program
+namespace LightCellsMemoryMonitor
 {
-    static void Main()
+    // The sample loads a source workbook, creates an empty target workbook, and saves it with LightCells mode while a custom LightCellsDataProvider logs the process's private memory at start, after each processed row, and at the end, enabling developers to monitor memory consumption when handling large Excel files in C#.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the large workbook to be processed
-            string inputPath = "largeWorkbook.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: LightCellsMemoryMonitor <inputWorkbookPath> <outputWorkbookPath>");
                 return;
             }
 
-            // Load the workbook using the standard Aspose.Cells API
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Variables for tracking memory usage
-            long peakMemory = 0;
-            int processedRows = 0;
+            // Show initial memory usage
+            LogMemory("Application start");
 
-            // Process the workbook row by row
-            foreach (Row row in worksheet.Cells.Rows)
-            {
-                try
-                {
-                    // Placeholder for any row‑level processing logic
-                    processedRows++;
-
-                    // Get current memory usage (force a full collection for more accurate reading)
-                    long currentMemory = GC.GetTotalMemory(forceFullCollection: true);
-                    if (currentMemory > peakMemory)
-                    {
-                        peakMemory = currentMemory;
-                    }
-
-                    // Output progress and memory information
-                    Console.WriteLine($"Rows processed: {processedRows} | " +
-                                      $"Current memory used: {currentMemory} bytes | " +
-                                      $"Peak memory used: {peakMemory} bytes");
-                }
-                catch (Exception exRow)
-                {
-                    Console.WriteLine($"Error processing row {processedRows}: {exRow.Message}");
-                }
-            }
-
-            // OPTIONAL: Save the processed data to a new workbook (if any modifications were made)
-            // Here we simply copy the original workbook to a new file.
-            string outputPath = "processedWorkbook.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to the output path
+            // Load the large workbook normally (this may use memory, but we will later save with LightCells)
+            Workbook sourceWorkbook;
             try
             {
-                workbook.Save(outputPath);
+                sourceWorkbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
             }
-            catch (Exception exSave)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
                 return;
             }
 
-            // Report final memory usage after the save operation
-            long finalMemory = GC.GetTotalMemory(forceFullCollection: true);
-            if (finalMemory > peakMemory)
+            // Create a new workbook that will receive data via LightCells
+            Workbook targetWorkbook = new Workbook();
+            Worksheet targetSheet = targetWorkbook.Worksheets[0];
+
+            // Configure LightCells save options with a custom data provider that monitors memory
+            XlsSaveOptions saveOptions = new XlsSaveOptions();
+            saveOptions.LightCellsDataProvider = new MemoryMonitoringLightCellsDataProvider(
+                sourceWorkbook.Worksheets[0],
+                targetSheet);
+
+            // Save using LightCells mode
+            try
             {
-                peakMemory = finalMemory;
+                Console.WriteLine("Saving workbook using LightCells mode...");
+                targetWorkbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during LightCells save: {ex.Message}");
+                return;
             }
 
-            Console.WriteLine($"Copy completed. Final memory used: {finalMemory} bytes | " +
-                              $"Peak memory used during operation: {peakMemory} bytes");
+            // Final memory usage
+            LogMemory("Application end");
         }
-        catch (Exception ex)
+
+        private static void LogMemory(string context)
         {
-            // Catch any unexpected exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Process proc = Process.GetCurrentProcess();
+            long privateBytes = proc.PrivateMemorySize64;
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} [{context}] Private Memory: {privateBytes / (1024 * 1024)} MB");
+        }
+    }
+
+    public class MemoryMonitoringLightCellsDataProvider : LightCellsDataProvider
+    {
+        private readonly Worksheet _sourceWorksheet;
+        private readonly Worksheet _targetWorksheet;
+
+        public MemoryMonitoringLightCellsDataProvider(Worksheet sourceWorksheet, Worksheet targetWorksheet)
+        {
+            _sourceWorksheet = sourceWorksheet ?? throw new ArgumentNullException(nameof(sourceWorksheet));
+            _targetWorksheet = targetWorksheet ?? throw new ArgumentNullException(nameof(targetWorksheet));
+        }
+
+        // Indicates whether string values should be gathered (required for most scenarios)
+        public bool IsGatherString()
+        {
+            return true;
+        }
+
+        // Called once for each sheet. Return true to process the sheet.
+        public bool StartSheet(int sheetIndex)
+        {
+            // Process only the first sheet (index 0) for this demo.
+            return sheetIndex == 0;
+        }
+
+        // Called at the beginning of each row.
+        public void StartRow(Row row)
+        {
+            LogMemory($"StartRow {row.Index}");
+        }
+
+        // Called for each cell that needs to be processed.
+        public void StartCell(Cell cell)
+        {
+            // Copy the value from the source worksheet to the target cell.
+            Cell srcCell = _sourceWorksheet.Cells[cell.Row, cell.Column];
+            cell.PutValue(srcCell.Value);
+        }
+
+        // Determines the next row to process. Returning -1 lets Aspose.Cells continue sequentially.
+        public int NextRow()
+        {
+            return -1; // Process all rows in order.
+        }
+
+        // Determines the next cell to process within the current row. Returning -1 processes all cells.
+        public int NextCell()
+        {
+            return -1; // Process all cells in order.
+        }
+
+        private void LogMemory(string context)
+        {
+            Process proc = Process.GetCurrentProcess();
+            long privateBytes = proc.PrivateMemorySize64;
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} [{context}] Private Memory: {privateBytes / (1024 * 1024)} MB");
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Remove an ActiveX CommandButton from a worksheet and confirm its removal from the Shapes collection using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove ActiveX CommandButton from worksheet | how to delete an ActiveX control shape with Aspose.Cells .NET | verify that no ActiveX controls remain in a worksheet's Shapes collection using Aspose.Cells | remove ActiveX control from a shape and save the workbook in C# | check for remaining ActiveX shapes after removal with Aspose.Cells
-// Tags: remove ActiveX control Aspose.Cells | ActiveX CommandButton shape deletion .NET | verify absence of ActiveX shapes Aspose.Cells | worksheet shapes collection check C# | Aspose.Cells shape ActiveXControl removal
+// Title: How to remove an ActiveX CommandButton from an Excel worksheet and verify its absence using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove ActiveX CommandButton from worksheet | Verify no ActiveX controls remain in worksheet Shapes collection after deletion | C# code to delete ActiveX control and check Shapes collection with Aspose.Cells | Remove ActiveX control from shape and confirm ActiveXControl property is null Aspose.Cells | Aspose.Cells example for iterating worksheet shapes to detect ActiveX controls
+// Tags: remove ActiveX control Aspose.Cells .NET | ActiveX CommandButton deletion worksheet | validate shape ActiveXControl null Aspose.Cells | iterate worksheet shapes Aspose.Cells C# | save workbook after ActiveX removal Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -9,82 +9,76 @@ using Aspose.Cells.Drawing.ActiveXControls;
 
 namespace RemoveActiveXControlDemo
 {
-    // The example creates a workbook, adds an ActiveX CommandButton to the first worksheet, saves the file, removes the control from the shape, validates that the shape's ActiveXControl property is null, iterates through all worksheet shapes to ensure no ActiveX controls remain, and finally saves the workbook after removal.
+    // The example creates a workbook, adds an ActiveX CommandButton shape, removes the control with RemoveActiveXControl, checks that the shape's ActiveXControl property is null, iterates through all worksheet shapes to ensure no ActiveX controls remain, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path for the output workbook
+            const string outputPath = "RemovedActiveXControlDemo.xlsx";
+
             try
             {
-                // 1. Create a new workbook and get the first worksheet.
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // 2. Add an ActiveX CommandButton control to the worksheet.
+                // 2. Add an ActiveX CommandButton control to the worksheet
                 // Parameters: ControlType, upper left row, upper left column,
                 // upper left row offset, upper left column offset, width, height
-                Shape axShape = worksheet.Shapes.AddActiveXControl(
+                Shape activeXShape = worksheet.Shapes.AddActiveXControl(
                     ControlType.CommandButton,
-                    2, 2,   // upper left row, column
-                    0, 0,   // row offset, column offset (pixels)
-                    120, 30 // width, height (pixels)
+                    2, 2,   // upper left row/column
+                    0, 0,   // row/column offsets in pixels
+                    120, 30 // width and height in points
                 );
 
-                // Verify that the control was added.
-                if (axShape.ActiveXControl == null)
+                Console.WriteLine("ActiveX CommandButton added. Shape index: " + worksheet.Shapes.IndexOf(activeXShape));
+
+                // Verify that the shape indeed contains an ActiveX control
+                if (activeXShape.ActiveXControl == null)
                 {
-                    Console.WriteLine("Failed to add ActiveX control.");
+                    Console.WriteLine("ERROR: The added shape does not contain an ActiveX control as expected.");
                     return;
                 }
-                else
+
+                // 3. Remove the ActiveX control from the shape
+                activeXShape.RemoveActiveXControl();
+                Console.WriteLine("ActiveX control removed from the shape.");
+
+                // 4. Verify that the shape no longer has an ActiveX control
+                if (activeXShape.ActiveXControl != null)
                 {
-                    Console.WriteLine("ActiveX control added successfully.");
-                }
-
-                // Optionally save the workbook before removal for inspection.
-                workbook.Save("ActiveXControl_BeforeRemoval.xlsx", SaveFormat.Xlsx);
-
-                // 3. Remove the ActiveX control from the shape.
-                axShape.RemoveActiveXControl();
-
-                // 4. Verify that the shape no longer contains an ActiveX control.
-                if (axShape.ActiveXControl == null)
-                {
-                    Console.WriteLine("ActiveX control removed successfully from the shape.");
+                    Console.WriteLine("ERROR: ActiveX control still present after removal.");
                 }
                 else
                 {
-                    Console.WriteLine("ActiveX control removal failed.");
+                    Console.WriteLine("Verification passed: Shape.ActiveXControl is null.");
                 }
 
-                // 5. Verify that no shape in the worksheet's Shapes collection contains an ActiveX control.
-                bool anyActiveX = false;
+                // 5. Verify that no shape in the worksheet's Shapes collection contains an ActiveX control
+                bool anyActiveXFound = false;
                 foreach (Shape shape in worksheet.Shapes)
                 {
                     if (shape.ActiveXControl != null)
                     {
-                        anyActiveX = true;
-                        // Shape does not expose an Index property; use Type for identification.
-                        Console.WriteLine($"Found remaining ActiveX control in shape: Type={shape.Type}");
+                        anyActiveXFound = true;
+                        Console.WriteLine($"ERROR: Found ActiveX control in shape at index {worksheet.Shapes.IndexOf(shape)}.");
                     }
                 }
 
-                if (!anyActiveX)
+                if (!anyActiveXFound)
                 {
-                    Console.WriteLine("No ActiveX controls remain in the worksheet's Shapes collection.");
-                }
-                else
-                {
-                    Console.WriteLine("There are still ActiveX controls present after removal.");
+                    Console.WriteLine("Verification passed: No shapes in the worksheet contain an ActiveX control.");
                 }
 
-                // 6. Save the final workbook.
-                workbook.Save("ActiveXControl_AfterRemoval.xlsx", SaveFormat.Xlsx);
-                Console.WriteLine("Workbook saved as 'ActiveXControl_AfterRemoval.xlsx'.");
+                // 6. Save the workbook to demonstrate the final state
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("An exception occurred: " + ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

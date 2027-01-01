@@ -4,20 +4,25 @@ description: C# examples for loading Excel, CSV, HTML, streams, encrypted files,
 product: Aspose.Cells for .NET
 category: open-workbook
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 124
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **124 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Open and Load Excel Workbooks in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for open workbook workflows in C# without Microsoft Excel. This category contains 133 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for open workbook workflows in C# without Microsoft Excel. This category contains 124 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Open Workbook |
-| Examples | 133 standalone `.cs` files |
+| Examples | 124 standalone `.cs` files |
 | Primary APIs | `Workbook`, `LoadOptions`, `LoadFilter`, `LightCellsDataHandler` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -91,7 +96,7 @@ Expected outcome: `input.xlsx` loads successfully and a positive worksheet count
 ```bash
 dotnet new console -n OpenWorkbookExample
 cd OpenWorkbookExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

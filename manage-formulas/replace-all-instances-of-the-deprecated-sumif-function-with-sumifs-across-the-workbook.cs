@@ -1,136 +1,99 @@
-// Title: Programmatically replace deprecated SUMIF formulas with SUMIFS across all worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace SUMIF with SUMIFS in entire workbook | convert SUMIF formulas to SUMIFS using .NET API | bulk update Excel formulas from SUMIF to SUMIFS with Aspose.Cells | iterate through worksheets and modify formulas in C# | parse and transform SUMIF to SUMIFS programmatically
-// Tags: SUMIF to SUMIFS conversion Aspose.Cells | bulk Excel formula update .NET | worksheet iteration replace formulas C# | deprecated function handling Aspose.Cells | custom formula parsing SUMIFS transformation
-
 using System;
-using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, walks through every worksheet and cell, detects any formula containing the SUMIF function, converts it to an equivalent SUMIFS formula using custom parsing logic, updates the cell's formula, and saves the modified workbook.
 class Program
 {
-    static void Main()
+    /// <summary>
+    /// Replaces all deprecated SUMIF functions with SUMIFS in the given workbook.
+    /// </summary>
+    /// <param name="inputPath">Path to the source Excel file.</param>
+    /// <param name="outputPath">Path where the modified workbook will be saved.</param>
+    static void ReplaceSumIfWithSumIfs(string inputPath, string outputPath)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-        // Iterate through all worksheets in the workbook
+        // Load the workbook
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        // Regular expression to locate SUMIF calls.
+        // Captures: 1 = range, 2 = criteria, 3 = optional sum_range
+        string pattern = @"(?i)SUMIF\s*\(\s*([^,]+?)\s*,\s*([^,]+?)\s*(?:,\s*([^,\)]+?)\s*)?\)";
+        int totalReplacements = 0;
+
+        // Iterate through all worksheets and cells
         foreach (Worksheet sheet in workbook.Worksheets)
         {
             Cells cells = sheet.Cells;
-
-            // Iterate through all cells that contain formulas
+            // Use the cell iterator for efficiency
             foreach (Cell cell in cells)
             {
-                if (cell.IsFormula)
+                if (cell == null || string.IsNullOrEmpty(cell.Formula))
+                    continue;
+
+                string originalFormula = cell.Formula;
+
+                // Perform replacement using a MatchEvaluator to build the SUMIFS syntax
+                string replacedFormula = Regex.Replace(originalFormula, pattern, match =>
                 {
-                    string formula = cell.Formula;
-                    if (!string.IsNullOrEmpty(formula) &&
-                        formula.IndexOf("SUMIF", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        // Replace deprecated SUMIF with SUMIFS
-                        string newFormula = ReplaceSumIfWithSumifs(formula);
-                        cell.Formula = newFormula;
-                    }
+                    string range = match.Groups[1].Value.Trim();
+                    string criteria = match.Groups[2].Value.Trim();
+                    string sumRange = match.Groups[3].Success ? match.Groups[3].Value.Trim() : range;
+
+                    // Build the new SUMIFS formula (preserve any leading "=" if present)
+                    string prefix = originalFormula.StartsWith("=") ? "=" : "";
+                    string newFormulaBody = $"SUMIFS({sumRange},{range},{criteria})";
+                    totalReplacements++;
+                    return prefix + newFormulaBody;
+                }, RegexOptions.IgnoreCase);
+
+                // If a change occurred, assign the new formula back to the cell
+                if (!originalFormula.Equals(replacedFormula, StringComparison.Ordinal))
+                {
+                    cell.Formula = replacedFormula;
                 }
             }
         }
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+        // Save the modified workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Total SUMIF occurrences replaced: {totalReplacements}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
     }
 
-    // Converts a SUMIF formula to an equivalent SUMIFS formula
-    static string ReplaceSumIfWithSumifs(string formula)
+    static void Main(string[] args)
     {
-        // Locate the SUMIF function name
-        int funcPos = formula.IndexOf("SUMIF", StringComparison.OrdinalIgnoreCase);
-        if (funcPos < 0) return formula;
+        // Expect two arguments: input file and output file.
+        // If not provided, use default names in the current directory.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        // Find the opening parenthesis of the function
-        int openParen = formula.IndexOf('(', funcPos);
-        if (openParen < 0) return formula;
+        Console.WriteLine("=== SUMIF to SUMIFS Converter ===");
+        Console.WriteLine($"Input : {inputPath}");
+        Console.WriteLine($"Output: {outputPath}");
+        Console.WriteLine();
 
-        // Find the matching closing parenthesis
-        int closeParen = FindMatchingParen(formula, openParen);
-        if (closeParen < 0) return formula;
-
-        // Extract the argument string inside the parentheses
-        string argsContent = formula.Substring(openParen + 1, closeParen - openParen - 1);
-
-        // Split arguments while respecting nested parentheses
-        List<string> args = SplitArguments(argsContent);
-
-        // SUMIF can have 2 or 3 arguments:
-        //   SUMIF(range, criteria)               -> SUMIFS(range, range, criteria)
-        //   SUMIF(range, criteria, sum_range)    -> SUMIFS(sum_range, range, criteria)
-        string range, criteria, sumRange;
-
-        if (args.Count == 2)
-        {
-            range = args[0];
-            criteria = args[1];
-            sumRange = range; // When sum_range is omitted, it defaults to range
-        }
-        else if (args.Count >= 3)
-        {
-            range = args[0];
-            criteria = args[1];
-            sumRange = args[2];
-        }
-        else
-        {
-            // Unexpected argument count; return original formula
-            return formula;
-        }
-
-        // Build the new SUMIFS argument list: sum_range, range, criteria
-        string newArgs = $"{sumRange},{range},{criteria}";
-
-        // Construct the new formula string
-        string newFormula = formula.Substring(0, funcPos) + "SUMIFS(" + newArgs + ")" + formula.Substring(closeParen + 1);
-        return newFormula;
-    }
-
-    // Finds the position of the matching closing parenthesis for a given opening parenthesis
-    static int FindMatchingParen(string text, int openPos)
-    {
-        int depth = 0;
-        for (int i = openPos; i < text.Length; i++)
-        {
-            if (text[i] == '(') depth++;
-            else if (text[i] == ')')
-            {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1; // No matching parenthesis found
-    }
-
-    // Splits a comma‑separated argument string, ignoring commas inside nested parentheses
-    static List<string> SplitArguments(string args)
-    {
-        var result = new List<string>();
-        int start = 0;
-        int depth = 0;
-
-        for (int i = 0; i < args.Length; i++)
-        {
-            char c = args[i];
-            if (c == '(') depth++;
-            else if (c == ')') depth--;
-            else if (c == ',' && depth == 0)
-            {
-                result.Add(args.Substring(start, i - start).Trim());
-                start = i + 1;
-            }
-        }
-
-        // Add the final argument
-        if (start < args.Length)
-            result.Add(args.Substring(start).Trim());
-
-        return result;
+        ReplaceSumIfWithSumIfs(inputPath, outputPath);
     }
 }

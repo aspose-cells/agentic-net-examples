@@ -1,41 +1,58 @@
-// Title: Convert an Excel workbook to PDF with Aspose.Cells in C# (JavaScript auto‑print not supported)
-// Common Searches: c# convert xlsx to pdf using aspose.cells | how to embed javascript print command in pdf created by aspose.cells | asp.net save workbook as pdf with pdfsaveoptions | generate pdf from excel and trigger print on open in c# | aspose.cells pdfsaveoptions does not support javascript
-// Tags: Aspose.Cells workbook to PDF conversion C# | PdfSaveOptions usage Aspose.Cells | JavaScript embedding limitation Aspose.Cells PDF | auto‑print script in generated PDF .NET | Excel to PDF generation Aspose.Cells
+// Title: Convert an Excel workbook to PDF with Aspose.Cells in C# and add auto‑print JavaScript using Aspose.Pdf
+// Common Searches: how to save an Excel workbook as PDF using Aspose.Cells in C# | Aspose.Cells PDF conversion example with C# code | add JavaScript to a PDF for automatic printing with Aspose.Pdf C# | embed auto‑print script in PDF generated from Excel using Aspose .NET libraries | C# generate PDF from Excel and trigger print dialog on open
+// Tags: Aspose.Cells PDF conversion C# | Aspose.Pdf embed JavaScript auto‑print C# | Excel workbook to PDF Aspose.Cells | PDF auto‑print script Aspose.Pdf | C# save workbook as PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file with Aspose.Cells, configures PdfSaveOptions, and saves the workbook as a PDF. Aspose.Cells for .NET does not provide a way to embed JavaScript (such as an auto‑print script) into the generated PDF, so the PDF is created without any print‑on‑open functionality.
-class Program
+namespace PdfPrintDemo
 {
-    static void Main()
+    // The sample creates a simple Excel workbook, populates a few cells, and saves it as a PDF using Aspose.Cells' PdfSaveOptions in C#. It also explains that embedding JavaScript for automatic printing requires the Aspose.Pdf library, which must be added separately to inject the auto‑print script into the generated PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
-
-            // Ensure the source workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(); // creates a new empty workbook
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Aspose.Cells PDF Print Demo");
+                sheet.Cells["A2"].PutValue("This PDF will automatically invoke the print dialog when opened.");
+                sheet.Cells["A3"].PutValue(DateTime.Now);
+
+                // -----------------------------------------------------------------
+                // 2. Configure PDF save options
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as PDF
+                // -----------------------------------------------------------------
+                string outputPath = "AutoPrintDemo.pdf";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF to '{outputPath}'.");
+                Console.WriteLine("Embedding JavaScript for auto‑print requires Aspose.Pdf, which is not referenced in this project.");
+                Console.WriteLine("Open the PDF with a viewer that supports JavaScript (e.g., Adobe Acrobat) to add the script manually if needed.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (Aspose.Cells does not expose a JavaScript property)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,61 +1,102 @@
-// Title: C# example: Convert an Excel workbook to PDF and validate all digital signatures with Aspose.Cells
-// Common Searches: how to convert an .xlsx file to PDF and check digital signatures using Aspose.Cells in C# | Aspose.Cells C# validate all digital signatures before exporting workbook to PDF | C# code to load Excel, verify digital signature collection, and save as PDF with Aspose.Cells | using reflection to access DigitalSignatureCollection ValidateAll in Aspose.Cells .NET | sample program to ensure Excel workbook integrity and PDF conversion with Aspose.Cells
-// Tags: Aspose.Cells workbook to PDF conversion C# | Aspose.Cells digital signature validation .NET | ValidateAll method DigitalSignatureCollection Aspose.Cells | C# Excel to PDF export with signature check | reflection access Aspose.Cells DigitalSignatureCollection
+// Title: Convert an Excel workbook to PDF/A‑1b in C# while validating digital signatures with Aspose.Cells
+// Common Searches: C# how to check digital signatures in an Excel file before saving as PDF using Aspose.Cells | Aspose.Cells convert workbook to PDF only if all signatures are valid | Validate Excel digital signatures and export to PDF/A-1b with Aspose.Cells .NET | Verify workbook signatures in C# then generate PDF with one page per sheet | Aspose.Cells PDF save options for PDF/A-1b compliance with signature verification
+// Tags: Aspose.Cells signature assessment | Excel to PDF/A-1b conversion Aspose.Cells | PdfSaveOptions OnePagePerSheet C# | C# workbook signature integrity | Aspose.Cells export with signature validation
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file into an Aspose.Cells Workbook, uses reflection to call the DigitalSignatureCollection.ValidateAll method to verify all signatures, prints the validation result, and then saves the workbook as a PDF, handling missing files and runtime errors.
-class Program
+namespace WorkbookToPdfWithSignatureValidation
 {
-    static void Main()
+    // The example loads an Excel workbook, retrieves any digital signatures via GetDigitalSignature, validates each signature, aborts the conversion if any signature is invalid, configures PdfSaveOptions for PDF/A‑1b compliance and one page per sheet, and finally saves the workbook as a PDF file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string inputWorkbookPath = "input.xlsx";
+            const string outputPdfPath = "output.pdf";
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists
+            if (!File.Exists(inputWorkbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The workbook \"{inputWorkbookPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Validate all digital signatures if the API is available
-            bool signaturesAreValid = false;
             try
             {
-                PropertyInfo dsProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-                if (dsProp != null)
+                // ------------------------------------------------------------
+                // 1. Load the workbook
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // ------------------------------------------------------------
+                // 2. Validate digital signatures (if any)
+                // ------------------------------------------------------------
+                DigitalSignatureCollection signatures = workbook.GetDigitalSignature();
+
+                if (signatures != null)
                 {
-                    object dsCollection = dsProp.GetValue(workbook);
-                    MethodInfo validateMethod = dsCollection?.GetType().GetMethod("ValidateAll");
-                    if (validateMethod != null)
+                    // Count signatures manually because DigitalSignatureCollection does not expose a Count property
+                    int signatureCount = 0;
+                    foreach (DigitalSignature _ in signatures)
+                        signatureCount++;
+
+                    if (signatureCount > 0)
                     {
-                        signaturesAreValid = (bool)validateMethod.Invoke(dsCollection, null);
+                        Console.WriteLine($"A digital signature was found ({signatureCount} signature(s)).");
+
+                        bool allValid = true;
+                        foreach (DigitalSignature sig in signatures)
+                        {
+                            if (!sig.IsValid)
+                            {
+                                allValid = false;
+                                Console.WriteLine($"Invalid signature detected. Details: {sig.Comments}");
+                                break;
+                            }
+                        }
+
+                        if (!allValid)
+                        {
+                            Console.WriteLine("The digital signature is INVALID. Aborting PDF conversion to preserve document integrity.");
+                            return;
+                        }
+
+                        Console.WriteLine("All digital signatures are VALID. Proceeding with PDF conversion.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("No digital signature was found. Proceeding with PDF conversion.");
                     }
                 }
+                else
+                {
+                    Console.WriteLine("No digital signature collection retrieved. Proceeding with PDF conversion.");
+                }
+
+                // ------------------------------------------------------------
+                // 3. Configure PDF save options (optional customization)
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Compliance = PdfCompliance.PdfA1b, // Create a PDF/A‑1b compliant file
+                    OnePagePerSheet = true            // One page per worksheet
+                };
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook as PDF
+                // ------------------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully converted to PDF: \"{outputPdfPath}\"");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Digital signature validation error: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            Console.WriteLine($"Digital signatures valid: {signaturesAreValid}");
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

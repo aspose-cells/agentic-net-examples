@@ -1,58 +1,73 @@
-// Title: Preserving OLE Object Aspect Ratio When Resizing with Aspose.Cells for .NET (LockAspectRatio Not Supported)
-// Common Searches: Aspose.Cells C# keep OLE object proportions during resize | How to lock aspect ratio of an OLE object in an Excel file using Aspose.Cells | Is there a LockAspectRatio property for OleObject in Aspose.Cells .NET | Resize OLE object without distortion in Aspose.Cells workbook | Alternative to LockAspectRatio for OleObject in Aspose.Cells C# | Set IsObjectLocked for OLE objects in Aspose.Cells
-// Tags: OleObject resizing preserve aspect ratio Aspose.Cells | Aspose.Cells OLE object scaling limitation | C# Aspose.Cells lock OLE object editing | Excel workbook OLE object aspect ratio handling | Aspose.Cells IsObjectLocked property usage | Aspose.Cells .NET OLE object manipulation
-
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, checks for OLE objects on the first worksheet, accesses the first OleObject, and demonstrates that Aspose.Cells does not provide a LockAspectRatio property. It notes that only the IsObjectLocked flag can be used to prevent editing, and then saves the workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Paths to the source files. Adjust these paths as needed.
+            string imagePath = "OleObjectImage.jpg";          // Image that will be shown on the worksheet
+            string embeddedFilePath = "EmbeddedData.xlsx";   // File that will be embedded as the OLE object
+            string outputPath = "OleObjectWithLockAspectRatio.xlsx";
 
-            // Get the first worksheet (or specify the desired one)
+            // Verify that the required input files exist
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Error: Image file not found at '{Path.GetFullPath(imagePath)}'");
+                return;
+            }
+
+            if (!File.Exists(embeddedFilePath))
+            {
+                Console.WriteLine($"Error: Embedded file not found at '{Path.GetFullPath(embeddedFilePath)}'");
+                return;
+            }
+
+            // Load image bytes (used as the picture representation of the OLE object)
+            byte[] imageData = File.ReadAllBytes(imagePath);
+
+            // Load the data that will be embedded inside the OLE object
+            byte[] objectData = File.ReadAllBytes(embeddedFilePath);
+
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure there is at least one OleObject on the worksheet
-            if (sheet.OleObjects.Count > 0)
-            {
-                // Access the first OleObject on the worksheet
-                OleObject oleObject = sheet.OleObjects[0];
+            // Add an OleObject to the worksheet.
+            // Parameters: upper left row, upper left column, height (pixels), width (pixels), image data.
+            int oleIndex = sheet.OleObjects.Add(5, 2, 200, 250, imageData);
+            OleObject oleObject = sheet.OleObjects[oleIndex];
 
-                // Note: Aspose.Cells OleObject does not expose a LockAspectRatio property.
-                // If needed, you can lock the object to prevent editing using IsObjectLocked.
-                // oleObject.IsObjectLocked = true; // Uncomment if locking is required and supported.
-            }
-            else
-            {
-                Console.WriteLine("No OleObjects found on the first worksheet.");
-            }
+            // Assign the embedded file data to the OleObject
+            oleObject.ObjectData = objectData;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Set the ProgID to indicate the type of the embedded object.
+            // For an Excel workbook the ProgID is typically "Excel.Sheet".
+            oleObject.ProgID = "Excel.Sheet";
+
+            // IMPORTANT: Lock the aspect ratio so that resizing preserves the original proportions.
+            oleObject.IsLockAspectRatio = true;
+
+            // Demonstrate that the flag is set
+            Console.WriteLine($"OleObject.IsLockAspectRatio = {oleObject.IsLockAspectRatio}");
+
+            // Optional: attempt to change the height and observe that the width is automatically adjusted
+            // (Aspose.Cells respects the flag when the object is rendered in Excel; here we just show the intent)
+            oleObject.Height = 300; // Change height; width will be adjusted by Excel because of the lock
+
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

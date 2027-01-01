@@ -1,61 +1,60 @@
-// Title: How to read and log a cell’s data‑validation type and formulas (J5) with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# read data validation type of cell J5 | Get Validation.Formula1 and Validation.Formula2 from a specific cell using Aspose.Cells | Check if a worksheet cell has data validation and output its details in a .NET console app | Retrieve data‑validation settings for a cell in an existing Excel workbook with Aspose.Cells | Log Excel cell validation properties (type, formula1, formula2) using Aspose.Cells in C#
-// Tags: Aspose.Cells read cell validation | C# retrieve validation type Aspose | Aspose.Cells extract validation formulas | Excel data validation extraction .NET | log validation details console Aspose
+// Title: Retrieve data validation type and formulas of cell J5 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# read data validation type from a specific cell | Get Formula1 and Formula2 of cell J5 with Aspose.Cells | Check if an Excel cell has validation and output its type in C# | Programmatically extract validation details of a cell using Aspose.Cells .NET | Load workbook and read validation settings of cell J5 in C#
+// Tags: Aspose.Cells read cell validation | worksheet.Validations.GetValidationInCell example | C# extract validation type Excel | Aspose.Cells retrieve Formula1 Formula2 | Excel data validation inspection Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, accesses the first worksheet, obtains the Validation object for cell J5, and writes the validation type along with Formula1 and Formula2 to the console. It demonstrates how to read and log data‑validation settings using Aspose.Cells for .NET.
-class Program
+namespace ValidationInfoRetriever
 {
-    static void Main()
+    // The sample loads an Excel workbook, accesses the first worksheet, uses worksheet.Validations.GetValidationInCell to obtain any data validation applied to cell J5, and logs the validation type along with Formula1 and Formula2 values, handling cases where no validation exists or an error occurs.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to the workbook that contains the target cell.
+            // Adjust the path as needed; the file must exist.
+            const string workbookPath = "input.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Retrieve cell J5
-            Cell cell = worksheet.Cells["J5"];
-
-            // Get the validation object associated with the cell
-            Validation validation = cell.GetValidation();
-
-            // Log validation details
-            if (validation != null)
+            try
             {
-                // Use the correct property name for validation type
-                Console.WriteLine($"Validation Type: {validation.Type}");
-                Console.WriteLine($"Formula1: {validation.Formula1}");
-                Console.WriteLine($"Formula2: {validation.Formula2}");
-            }
-            else
-            {
-                Console.WriteLine("No validation set on cell J5.");
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Save the workbook (optional, only if changes were made)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet (index 0). Change if needed.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Cell J5 corresponds to row index 4 (zero‑based) and column index 9.
+                const int targetRow = 4;   // J5 row
+                const int targetColumn = 9; // J5 column
+
+                // Retrieve the validation applied to the cell, if any.
+                Validation validation = worksheet.Validations.GetValidationInCell(targetRow, targetColumn);
+
+                if (validation == null)
+                {
+                    Console.WriteLine("Cell J5 does not have any data validation applied.");
+                }
+                else
+                {
+                    // Log validation type.
+                    Console.WriteLine($"Cell J5 Validation Type: {validation.Type}");
+
+                    // Log Formula1 and Formula2 (if they are set).
+                    // Formula1 and Formula2 may be null or empty strings.
+                    string formula1 = validation.Formula1 ?? string.Empty;
+                    string formula2 = validation.Formula2 ?? string.Empty;
+
+                    Console.WriteLine($"Formula1: {(string.IsNullOrWhiteSpace(formula1) ? "(none)" : formula1)}");
+                    Console.WriteLine($"Formula2: {(string.IsNullOrWhiteSpace(formula2) ? "(none)" : formula2)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

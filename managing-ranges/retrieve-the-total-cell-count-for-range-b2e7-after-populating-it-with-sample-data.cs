@@ -1,49 +1,60 @@
-// Title: Calculate total cells in the B2:E7 range after filling it with data using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get total cell count for a specific range | C# count cells in Excel range B2:E7 using Aspose.Cells | How to determine number of cells in a populated range with Aspose.Cells for .NET | Retrieve row and column count of range B2:E7 in Aspose.Cells C# example
-// Tags: Aspose.Cells calculate range cell count | C# Aspose.Cells CreateRange example | Excel range RowCount ColumnCount with Aspose.Cells | populate Excel range B2:E7 using Aspose.Cells | total cells in specific Excel range Aspose.Cells
+// Title: Calculate the total number of cells in range B2:E7 after populating it with data using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get total cells in range B2:E7 | How to retrieve row and column counts of a specific range with Aspose.Cells .NET | C# Aspose.Cells calculate cell count after filling a range with values | Determine number of cells in Excel range B2:E7 using Aspose.Cells API | Create a range and count its cells programmatically with Aspose.Cells in C#
+// Tags: Aspose.Cells calculate range cell count | C# Aspose.Cells create range B2:E7 | Aspose.Cells get rowcount columncount | Aspose.Cells populate range with values | Aspose.Cells save workbook as xlsx
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills cells B2 through E7 with incremental numbers, defines the area with CreateRange, calculates the total number of cells by multiplying RowCount and ColumnCount, and writes the result to the console.
-class Program
+namespace AsposeCellsRangeCellCount
 {
-    static void Main()
+    // The example creates a new workbook, fills cells B2:E7 with sample numeric data, creates an Aspose.Cells.Range for that address, reads the RowCount (6) and ColumnCount (4), multiplies them to obtain the total cell count (24), prints the results, and saves the workbook as RangeCellCountDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate range B2:E7 with incremental numbers
-            int startRow = 1; // Row index for B2 (zero‑based)
-            int startCol = 1; // Column index for B2 (zero‑based)
-            int value = 1;
-
-            for (int row = startRow; row <= 6; row++)          // Rows 2 to 7
+            try
             {
-                for (int col = startCol; col <= 4; col++)      // Columns B to E
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Populate sample data in the range B2:E7 (rows 2‑7, columns B‑E)
+                // Row and column indices are zero‑based, so B2 is (1,1) and E7 is (6,4)
+                for (int row = 1; row <= 6; row++)          // rows 2 to 7
                 {
-                    sheet.Cells[row, col].PutValue(value++);
+                    for (int col = 1; col <= 4; col++)      // columns B to E
+                    {
+                        cells[row, col].PutValue(row * 10 + col);
+                    }
                 }
+
+                // Create a Range object that represents B2:E7
+                // Use fully qualified name to avoid conflict with System.Range
+                Aspose.Cells.Range range = cells.CreateRange("B2:E7");
+
+                // Retrieve row and column counts
+                int rowCount = range.RowCount;          // Expected: 6 rows (2‑7)
+                int columnCount = range.ColumnCount;    // Expected: 4 columns (B‑E)
+
+                // Calculate total cell count
+                int totalCellCount = rowCount * columnCount;
+
+                // Output the results
+                Console.WriteLine($"Range address: {range.Address}");
+                Console.WriteLine($"Rows in range: {rowCount}");
+                Console.WriteLine($"Columns in range: {columnCount}");
+                Console.WriteLine($"Total cell count in range B2:E7: {totalCellCount}");
+
+                // Save the workbook to verify the data
+                string outputPath = "RangeCellCountDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-
-            // Define the range B2:E7 using Aspose.Cells.Range to avoid ambiguity with System.Range
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("B2:E7");
-
-            // Retrieve total cell count in the range
-            int totalCellCount = range.RowCount * range.ColumnCount;
-
-            // Output the result
-            Console.WriteLine($"Total cell count in range B2:E7: {totalCellCount}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

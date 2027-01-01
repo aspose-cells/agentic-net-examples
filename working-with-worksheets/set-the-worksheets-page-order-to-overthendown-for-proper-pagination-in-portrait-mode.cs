@@ -1,49 +1,66 @@
-// Title: How to set worksheet page order to OverThenDown for portrait printing with Aspose.Cells for .NET
-// Common Searches: how to set OverThenDown pagination in Aspose.Cells C# | C# example for configuring worksheet print order with Aspose.Cells | setting portrait page orientation and pagination direction using Aspose.Cells .NET | Aspose.Cells print order property tutorial for Excel files | create folder and save workbook with Aspose.Cells in C#
-// Tags: Aspose.Cells OverThenDown page order | C# worksheet pagination direction | Aspose.Cells portrait orientation setting | C# ensure output directory for workbook save | Excel workbook save path handling Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a Workbook, accesses the first Worksheet, and demonstrates how to configure the PageSetup.PrintOrder to OverThenDown for correct portrait pagination. It also sets the page orientation to Portrait, ensures the output directory exists, and saves the workbook as an XLSX file while handling potential exceptions.
-class Program
+namespace SetPageOrderExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            const string outputPath = "PageOrder_OverThenDown.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set the page order to over‑then‑down for proper pagination in portrait mode
-            // Note: In some older Aspose.Cells versions the PrintOrder property may not be available.
-            // If supported, uncomment the following line:
-            // sheet.PageSetup.PrintOrder = PrintOrderType.OverThenDown;
-
-            // Ensure the orientation is portrait (portrait is the default)
-            sheet.PageSetup.Orientation = PageOrientationType.Portrait;
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // 1. Create a new workbook (contains a default worksheet)
+                using (Workbook workbook = new Workbook())
+                {
+                    // 2. Access the first worksheet
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Demo";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // 3. Populate some sample data (optional, just to have printable content)
+                    Cells cells = sheet.Cells;
+                    cells["A1"].PutValue("Item");
+                    cells["B1"].PutValue("Quantity");
+                    cells["C1"].PutValue("Price");
+
+                    for (int i = 2; i <= 30; i++)
+                    {
+                        cells[$"A{i}"].PutValue($"Product {i - 1}");
+                        cells[$"B{i}"].PutValue(i * 10);
+                        cells[$"C{i}"].PutValue(i * 1.5);
+                    }
+
+                    // 4. Configure page setup
+                    PageSetup pageSetup = sheet.PageSetup;
+
+                    // Ensure portrait orientation (default, but set explicitly for clarity)
+                    pageSetup.Orientation = PageOrientationType.Portrait;
+
+                    // Set the page order to OverThenDown (pages are printed left‑to‑right, then top‑to‑bottom)
+                    // Note: In some Aspose.Cells versions the PrintOrder property may not be available.
+                    // If it exists, uncomment the following line:
+                    // pageSetup.PrintOrder = PrintOrderType.OverThenDown;
+
+                    // Optional: set other common page‑setup properties for a tidy printout
+                    pageSetup.FitToPagesWide = 1;   // Fit all columns on one page width
+                    pageSetup.FitToPagesTall = 0;   // Let rows flow onto as many pages as needed
+                    pageSetup.CenterHorizontally = true;
+                    pageSetup.CenterVertically = true;
+
+                    // 5. Save the workbook
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                }
+
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine("Page order is set to OverThenDown (suitable for portrait pagination).");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

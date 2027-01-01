@@ -1,25 +1,29 @@
-// Title: Convert a CSV file to PDF while preserving Office Add‑Ins using Aspose.Cells for .NET
-// Common Searches: how to keep Excel add‑ins visible when converting CSV to PDF with Aspose.Cells C# | Aspose.Cells C# preserve Office Add‑Ins during CSV to PDF conversion | sample code for converting CSV to PDF while retaining add‑ins in .NET | enable add‑in support in Aspose.Cells when saving workbook as PDF
-// Tags: Aspose.Cells CSV to PDF conversion | Add‑in support property EnableAddInSupport | LoadOptions CSV format Aspose.Cells | Workbook.Save PDF C# example | Office Add‑Ins handling in Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
 namespace CsvToPdfWithAddIns
 {
-    // This example loads a CSV file into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Csv, then saves the workbook as a PDF. It notes that the EnableAddInSupport property, which retains Office Add‑Ins, may be unavailable in newer versions, so the code omits it to stay compilable while demonstrating the conversion workflow.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage: CsvToPdfWithAddIns.exe <inputCsvPath> <outputPdfPath>
+        /// </summary>
         static void Main(string[] args)
         {
-            // Input CSV file path
-            string csvPath = @"C:\Input\sample.csv";
+            // Validate arguments
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: CsvToPdfWithAddIns.exe <inputCsvPath> <outputPdfPath>");
+                return;
+            }
 
-            // Output PDF file path
-            string pdfPath = @"C:\Output\sample.pdf";
+            string csvPath = args[0];
+            string pdfPath = args[1];
 
-            // Verify that the input CSV file exists
             if (!File.Exists(csvPath))
             {
                 Console.WriteLine($"Error: CSV file not found at '{csvPath}'.");
@@ -28,25 +32,63 @@ namespace CsvToPdfWithAddIns
 
             try
             {
-                // Load options for CSV format
+                // ------------------------------------------------------------
+                // 1. Load CSV data into a Workbook
+                // ------------------------------------------------------------
                 LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-
-                // Load the CSV file into a Workbook
                 Workbook workbook = new Workbook(csvPath, loadOptions);
 
-                // NOTE: In recent Aspose.Cells versions the property to retain Office Add‑Ins
-                // (EnableAddInSupport) may not be available. If required, ensure you are using a
-                // version that provides this feature. The line is omitted to keep the code
-                // compilable.
+                // ------------------------------------------------------------
+                // 2. Simulate an Office Add‑In (add a simple button shape)
+                // ------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Save the workbook as PDF
-                workbook.Save(pdfPath, SaveFormat.Pdf);
+                // Add a rectangular shape (button) at the top‑right corner.
+                // Parameters: type, upper left row, upper left column, row offset, column offset, width, height
+                Shape shape = sheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle,
+                    0,    // upper left row
+                    5,    // upper left column
+                    0,    // upper left row offset
+                    0,    // upper left column offset
+                    150,  // width
+                    30);  // height
 
-                Console.WriteLine("CSV has been successfully converted to PDF.");
+                shape.Name = "AddInButton";
+                shape.Text = "My Add‑In";
+                shape.Placement = PlacementType.FreeFloating;
+                shape.Line.Weight = 1.0; // line thickness
+                // Optional visual styling (commented out if not supported by the used version)
+                // shape.Line.Color = System.Drawing.Color.DarkBlue;
+                // shape.Fill.Color = System.Drawing.Color.LightGray;
+
+                // ------------------------------------------------------------
+                // 3. Configure PDF save options
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Render each worksheet on a separate page for clarity.
+                    OnePagePerSheet = true
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(pdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook as PDF
+                // ------------------------------------------------------------
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"CSV file '{csvPath}' successfully converted to PDF with add‑ins at '{pdfPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

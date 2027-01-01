@@ -1,7 +1,3 @@
-// Title: Duplicating a chart and assigning a new category axis range in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# duplicate existing chart and change its category axis range | Copy a chart in an Excel file and set a new category data range using Aspose.Cells | How to clone a chart and modify the category axis values in .NET with Aspose.Cells | C# Aspose.Cells example for copying chart series and updating category range | Programmatically copy an Excel chart and assign a different category axis range with Aspose.Cells
-// Tags: chart duplication Aspose.Cells C# | set category axis range Aspose.Cells | copy chart series Aspose.Cells | excel chart cloning Aspose.Cells .NET | modify chart data range Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,94 +5,94 @@ using Aspose.Cells.Charts;
 
 namespace DuplicateChartExample
 {
-    // The sample loads an existing workbook, duplicates the first chart on the first worksheet, copies each series and its properties, assigns a new category axis range (C2:C5) to the duplicated chart, replicates the title and legend settings, and saves the result as a new Excel file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths – adjust as needed
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException.
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the existing workbook.
+                // Load the existing workbook
                 Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0]; // work with the first sheet
 
-                // Ensure there is at least one chart to duplicate.
+                // Ensure there is at least one chart to duplicate
                 if (worksheet.Charts.Count == 0)
                 {
                     Console.WriteLine("The worksheet does not contain any charts to duplicate.");
                     return;
                 }
 
-                // Source chart (first chart in the worksheet).
-                Chart sourceChart = worksheet.Charts[0];
+                // Get the first chart (source chart)
+                Chart srcChart = worksheet.Charts[0];
 
-                // Add a new chart. Position is set to a default area; adjust as needed.
+                // Create a new chart with the same type.
+                // Position is set to a default area (you can adjust as needed).
                 int newChartIndex = worksheet.Charts.Add(
-                    sourceChart.Type,
-                    0,   // top row
-                    0,   // left column
-                    15,  // bottom row
-                    5);  // right column
+                    srcChart.Type,
+                    5,   // upper left row
+                    0,   // upper left column
+                    20,  // lower right row
+                    8);  // lower right column
 
-                Chart duplicatedChart = worksheet.Charts[newChartIndex];
+                Chart newChart = worksheet.Charts[newChartIndex];
 
-                // Clear any automatically added series.
-                duplicatedChart.NSeries.Clear();
-
-                // Duplicate each series from the source chart.
-                foreach (Series srcSeries in sourceChart.NSeries)
+                // -----------------------------------------------------------------
+                // Copy series from the source chart to the new chart
+                // -----------------------------------------------------------------
+                foreach (Series srcSeries in srcChart.NSeries)
                 {
-                    try
-                    {
-                        // Add series using the same data range; assume vertical orientation.
-                        duplicatedChart.NSeries.Add(srcSeries.Values, true);
+                    // Add a new series to the destination chart using the same data range.
+                    // The second argument (isVertical) is set to true – adjust if your data is horizontal.
+                    newChart.NSeries.Add(srcSeries.Values, true);
 
-                        // Retrieve the newly added series (last in the collection).
-                        Series dupSeries = duplicatedChart.NSeries[duplicatedChart.NSeries.Count - 1];
+                    // Retrieve the series we just added (it will be the last one in the collection)
+                    Series destSeries = newChart.NSeries[newChart.NSeries.Count - 1];
 
-                        // Copy common properties.
-                        dupSeries.Name = srcSeries.Name;
-                        dupSeries.Type = srcSeries.Type;
-                        dupSeries.Marker.MarkerStyle = srcSeries.Marker.MarkerStyle;
-                    }
-                    catch (Exception exSeries)
-                    {
-                        Console.WriteLine($"Failed to duplicate a series: {exSeries.Message}");
-                    }
+                    // Copy common series properties
+                    destSeries.Name = srcSeries.Name;
+                    destSeries.Type = srcSeries.Type;
+                    destSeries.Marker.MarkerStyle = srcSeries.Marker.MarkerStyle;
+                    destSeries.Marker.ForegroundColor = srcSeries.Marker.ForegroundColor;
+                    destSeries.Marker.BackgroundColor = srcSeries.Marker.BackgroundColor;
                 }
 
-                // Assign a new category axis range to the duplicated chart.
-                string newCategoryRange = "C2:C5"; // Adjust as required.
-                duplicatedChart.NSeries.CategoryData = newCategoryRange;
+                // -----------------------------------------------------------------
+                // Copy category axis data (if any) and then assign a new range
+                // -----------------------------------------------------------------
+                // Preserve the original category data
+                newChart.NSeries.CategoryData = srcChart.NSeries.CategoryData;
 
-                // Copy title if it exists.
-                if (sourceChart.Title != null && !string.IsNullOrEmpty(sourceChart.Title.Text))
+                // Assign a new category axis range – change this to whatever you need
+                // Example: using cells D2:D5 as the new categories
+                newChart.NSeries.CategoryData = "D2:D5";
+
+                // If the original chart used a secondary category axis, copy that as well
+                if (!string.IsNullOrEmpty(srcChart.NSeries.SecondCategoryData))
                 {
-                    duplicatedChart.Title.Text = sourceChart.Title.Text + " (Copy)";
+                    newChart.NSeries.SecondCategoryData = srcChart.NSeries.SecondCategoryData;
                 }
 
-                // Copy legend position.
-                duplicatedChart.Legend.Position = sourceChart.Legend.Position;
-
-                // Save the modified workbook.
+                // -----------------------------------------------------------------
+                // Save the workbook with the duplicated chart
+                // -----------------------------------------------------------------
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An exception occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

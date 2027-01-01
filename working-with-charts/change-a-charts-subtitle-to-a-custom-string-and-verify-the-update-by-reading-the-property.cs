@@ -1,46 +1,77 @@
-// Title: How to set a custom subtitle on a chart and read back the title text using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to add a subtitle to a chart title | read chart title after setting subtitle using Aspose.Cells | example of column chart with custom subtitle in .NET | verify chart title text contains subtitle Aspose.Cells | include line break in chart title with Aspose.Cells C#
-// Tags: custom chart subtitle Aspose.Cells C# | retrieve chart title text Aspose.Cells | generate column chart Aspose.Cells | newline in chart title Aspose.Cells | validate chart title update Aspose.Cells | save workbook with chart subtitle Aspose.Cells
+// Title: How to set and verify a custom subtitle on a column chart in an ODS workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set subtitle on chart and read it back after saving | verify chart subtitle persistence in ODS file with Aspose.Cells | C# example for customizing chart subtitle font in ODS workbook | read chart.SubTitle.Text property after workbook reload Aspose.Cells | add subtitle to column chart using Aspose.Cells for .NET
+// Tags: chart subtitle assignment Aspose.Cells | ODS chart subtitle retrieval | column chart subtitle formatting | chart subtitle persistence verification | Aspose.Cells chart subtitle API
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, adds a column chart, sets the chart's Title.Text to include a newline separating the main title and a custom subtitle, reads back the Title.Text to confirm the change, prints it to the console, and saves the workbook as ChartSubtitle.xlsx.
+// The sample creates a workbook, fills it with data, adds a column chart, assigns a custom subtitle with bold formatting, saves the file as ODS, reloads the workbook, reads the subtitle back, and confirms that the saved subtitle matches the expected value.
 class Program
 {
     static void Main()
     {
+        const string filePath = "ChartWithSubtitle.ods";
+        const string expectedSubtitle = "Custom Chart Subtitle";
+
         try
         {
-            // Create a new workbook
+            // 1. Create a new workbook and populate sample data
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate some data for the chart
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
+            cells["A1"].PutValue("Category");
+            cells["A2"].PutValue("A");
+            cells["A3"].PutValue("B");
+            cells["A4"].PutValue("C");
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+            cells["B1"].PutValue("Value");
+            cells["B2"].PutValue(10);
+            cells["B3"].PutValue(20);
+            cells["B4"].PutValue(30);
+
+            // 2. Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the main title (including a subtitle using a line break)
-            chart.Title.Text = "Sample Chart\nCustom subtitle text";
+            // Set data series
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Verify the title (which now contains the subtitle)
-            string title = chart.Title.Text;
-            Console.WriteLine("Chart Title (with subtitle): " + title);
+            // Set main title (optional)
+            chart.Title.Text = "Sample Chart";
 
-            // Save the workbook (optional, just to persist the chart)
-            workbook.Save("ChartSubtitle.xlsx");
+            // 3. Set the subtitle
+            chart.SubTitle.Text = expectedSubtitle;
+            chart.SubTitle.Font.Size = 12;
+            chart.SubTitle.Font.IsBold = true;
+
+            // Save as ODS (subtitle is supported for ODS files)
+            workbook.Save(filePath, SaveFormat.Ods);
+            Console.WriteLine($"Workbook saved to '{filePath}'. Subtitle set to \"{expectedSubtitle}\".");
+
+            // 4. Reload the workbook to verify the subtitle persisted
+            Workbook loadedWorkbook = new Workbook(filePath);
+            Chart loadedChart = loadedWorkbook.Worksheets[0].Charts[chartIndex];
+
+            string actualSubtitle = loadedChart.SubTitle.Text;
+            Console.WriteLine($"Subtitle read from saved file: \"{actualSubtitle}\"");
+
+            // 5. Verify
+            if (actualSubtitle == expectedSubtitle)
+            {
+                Console.WriteLine("Verification succeeded: Subtitle matches the expected value.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: Subtitle does not match the expected value.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

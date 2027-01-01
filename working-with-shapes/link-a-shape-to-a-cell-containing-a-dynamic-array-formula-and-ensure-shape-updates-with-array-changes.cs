@@ -1,51 +1,97 @@
-// Title: Link a rectangle shape to a SEQUENCE dynamic array cell and enable MoveAndSize behavior with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# bind rectangle shape text to a cell containing a SEQUENCE dynamic array | Set shape placement to MoveAndSize for a shape linked to a dynamic array cell in Aspose.Cells | How to make a shape follow and resize with a dynamic array range in an Excel workbook using Aspose.Cells | C# update shape position automatically when SEQUENCE array expands with Aspose.Cells | Link shape to a cell with a dynamic array formula and keep it synchronized in .NET
-// Tags: link shape to dynamic array cell Aspose.Cells | shape placement MoveAndSize Aspose.Cells | rectangle shape text formula binding C# | SEQUENCE function shape linking .NET | shape resize with cell range Aspose.Cells
+// Title: Synchronize a rectangle shape’s text with a SEQUENCE dynamic array cell using Aspose.Cells for .NET
+// Common Searches: aspnet c# link rectangle shape to a cell containing a SEQUENCE dynamic array in Aspose.Cells | how to keep shape text updated when a SEQUENCE spill range changes using Aspose.Cells | refresh dynamic array formulas and synchronize shape content in a .NET workbook | bind a shape to B1 cell with dynamic array and update after recalculation Aspose.Cells | using RefreshDynamicArrayFormulas to update shape text linked to a dynamic array cell
+// Tags: shape text binding to cell Aspose.Cells | RefreshDynamicArrayFormulas usage C# | SEQUENCE spill range handling Aspose.Cells | rectangle shape synchronization with workbook cell | update shape after formula recalculation Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, inserts a SEQUENCE dynamic array formula into cell A1, adds a rectangle shape at a specific location, sets the shape's Placement to MoveAndSize so it moves and resizes with the cells it occupies, binds the shape's displayed text to cell A1 using a formula, assigns alternative text for identification, and saves the file as LinkedShape.xlsx.
-class Program
+namespace ShapeLinkDynamicArrayDemo
 {
-    static void Main()
+    // The example creates a workbook, fills column A, inserts a SEQUENCE dynamic array formula in B1, adds a rectangle shape, calculates and refreshes dynamic arrays, and sets the shape's text to B1's value. After modifying the source data, it recalculates, refreshes the spill, updates the shape text to reflect the new B1 value, and saves both the initial and updated workbooks.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Paths to the output files
+                const string outputInitial = "DynamicArrayShape_Initial.xlsx";
+                const string outputUpdated = "DynamicArrayShape_Updated.xlsx";
 
-            // Insert a dynamic array formula in cell A1 (example: SEQUENCE)
-            sheet.Cells["A1"].Formula = "=SEQUENCE(5,1,1,1)";
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: type, upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                5,          // upper left row
-                5,          // upper left column
-                0,          // row offset (pixels)
-                0,          // column offset (pixels)
-                100,        // height (pixels)
-                200);       // width (pixels)
+                // ------------------------------------------------------------
+                // 2. Populate source data that will be used by the dynamic array
+                // ------------------------------------------------------------
+                // Fill A1:A5 with numbers 1..5
+                for (int i = 0; i < 5; i++)
+                {
+                    cells[i, 0].PutValue(i + 1); // Column A (index 0)
+                }
 
-            // Make the shape move and resize with the cells it occupies
-            shape.Placement = PlacementType.MoveAndSize;
+                // ------------------------------------------------------------
+                // 3. Insert a dynamic array formula in B1
+                //    Using SEQUENCE to generate a vertical array of the same size as column A
+                // ------------------------------------------------------------
+                // The formula will spill into B1:B5
+                cells["B1"].Formula = "=SEQUENCE(COUNTA(A:A))";
 
-            // Link the shape's displayed text to the first cell of the array (A1)
-            shape.Text = "=A1";
+                // ------------------------------------------------------------
+                // 4. Add a shape (a rectangle) and display the value of the first cell of the spill range (B1)
+                // ------------------------------------------------------------
+                // Add a rectangle shape
+                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 1, 1, 150, 30);
+                shape.Name = "LinkedShape";
 
-            // Optional: give the shape an alternative text for identification
-            shape.AlternativeText = "DynamicArrayLinkedShape";
+                // Initial formatting
+                shape.Text = ""; // Clear any default text
+                shape.TextHorizontalAlignment = TextAlignmentType.Center;
+                shape.TextVerticalAlignment = TextAlignmentType.Center;
+                shape.Font.Color = System.Drawing.Color.Blue;
+                shape.Font.Size = 12;
 
-            // Save the workbook
-            workbook.Save("LinkedShape.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // ------------------------------------------------------------
+                // 5. Calculate formulas, refresh dynamic array spill and set shape text
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+                workbook.RefreshDynamicArrayFormulas(true);
+                shape.Text = cells["B1"].StringValue; // Show the current value of B1
+
+                // Save the initial workbook
+                workbook.Save(outputInitial, SaveFormat.Xlsx);
+                Console.WriteLine($"Initial workbook saved to '{outputInitial}'.");
+                Console.WriteLine($"Shape linked to B1 shows value: {shape.Text}");
+
+                // ------------------------------------------------------------
+                // 6. Change source data to demonstrate that the shape updates
+                // ------------------------------------------------------------
+                // Add two more numbers in column A
+                cells[5, 0].PutValue(6);
+                cells[6, 0].PutValue(7);
+
+                // Re‑calculate, refresh spill and update shape text
+                workbook.CalculateFormula();
+                workbook.RefreshDynamicArrayFormulas(true);
+                shape.Text = cells["B1"].StringValue; // Update displayed value
+
+                Console.WriteLine("After modifying source data:");
+                Console.WriteLine($"New value in B1: {cells["B1"].StringValue}");
+                Console.WriteLine($"Shape linked text (should match B1): {shape.Text}");
+
+                // Save the updated workbook
+                workbook.Save(outputUpdated, SaveFormat.Xlsx);
+                Console.WriteLine($"Updated workbook saved to '{outputUpdated}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

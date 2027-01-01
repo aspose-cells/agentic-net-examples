@@ -1,63 +1,62 @@
-// Title: Open an Excel template, merge cells A5:A8, apply italic font style, and save a new workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to merge a range of cells and set italic font | How to open an Excel template, merge cells A5 to A8 and save a new file with Aspose.Cells | Applying italic style to merged cells in an existing workbook using Aspose.Cells for .NET | Aspose.Cells C# code to merge cells and use StyleFlag for font formatting | Save a copy of a modified Excel workbook after merging cells with Aspose.Cells
-// Tags: Aspose.Cells merge cell range C# | apply italic font style Aspose.Cells | open template workbook Aspose.Cells | save modified workbook Aspose.Cells | StyleFlag font italic Aspose.Cells
+// Title: Merge cells A5:A8 and apply italic font style in an Excel template with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells merge range A5:A8 and set italic font | How to apply italic style to merged cells in an Excel template using Aspose.Cells .NET | Aspose.Cells example for merging cells and formatting text in a workbook | Save a copy of a template workbook after merging cells with Aspose.Cells C# | Apply StyleFlag to a merged range in Aspose.Cells C# code
+// Tags: Aspose.Cells merge cells range C# | Aspose.Cells italic font style application | Aspose.Cells StyleFlag All property usage | Aspose.Cells save workbook as Xlsx | Aspose.Cells load template workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel template (or creates a new workbook if the template is missing), merges cells A5 through A8 on the first worksheet, applies an italic font style using a StyleFlag, and saves the result as a separate output file.
-class Program
+namespace AsposeCellsMergeExample
 {
-    static void Main()
+    // Loads a template Excel file, merges cells A5:A8, creates an italic font style, applies it to the merged range using a StyleFlag with All=true, and saves the workbook as a new .xlsx file.
+    class Program
     {
-        // Paths for the template and output workbooks
-        string templatePath = "Template.xlsx";
-        string outputPath = "Output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
+            // Determine template and output file paths (allow command‑line overrides).
+            string templatePath = args.Length > 0 ? args[0] : "template.xlsx";
+            string outputPath   = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Load existing template if it exists; otherwise create a new workbook
-            if (File.Exists(templatePath))
+            try
             {
-                workbook = new Workbook(templatePath);
+                // Verify that the template file exists to avoid FileNotFoundException.
+                if (!File.Exists(templatePath))
+                {
+                    Console.Error.WriteLine($"Template file not found: '{templatePath}'.");
+                    return;
+                }
+
+                // Load the template workbook.
+                Workbook workbook = new Workbook(templatePath);
+
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Create the range A5:A8 and merge the cells.
+                Aspose.Cells.Range mergeRange = sheet.Cells.CreateRange("A5:A8");
+                mergeRange.Merge();
+
+                // Create an italic style.
+                Style italicStyle = workbook.CreateStyle();
+                italicStyle.Font.IsItalic = true;
+
+                // Apply the style to the merged range (apply all style attributes).
+                StyleFlag flag = new StyleFlag { All = true };
+                mergeRange.ApplyStyle(italicStyle, flag);
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully processed '{templatePath}' and saved as '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                // Report any runtime errors.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
             }
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range A5:A8 using Aspose.Cells.Range to avoid ambiguity with System.Range
-            Aspose.Cells.Range labelRange = sheet.Cells.CreateRange("A5", "A8");
-
-            // Merge the cells in the range
-            labelRange.Merge();
-
-            // Create a style with italic font
-            Style italicStyle = workbook.CreateStyle();
-            italicStyle.Font.IsItalic = true;
-
-            // Specify that only the italic font attribute should be applied
-            StyleFlag styleFlag = new StyleFlag
-            {
-                FontItalic = true
-            };
-
-            // Apply the italic style to the merged range
-            labelRange.ApplyStyle(italicStyle, styleFlag);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

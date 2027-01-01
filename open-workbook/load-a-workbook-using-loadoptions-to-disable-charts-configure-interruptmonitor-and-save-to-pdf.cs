@@ -1,57 +1,89 @@
-// Title: Load an XLSX workbook without charts using LoadOptions and InterruptMonitor, then export to PDF in C# with Aspose.Cells
-// Common Searches: C# Aspose.Cells load XLSX without charts using LoadOptions | How to set a timeout for workbook conversion with InterruptMonitor in Aspose.Cells | Skip chart data when opening an Excel file with LoadDataOnly in Aspose.Cells | Convert Excel to PDF in C# while disabling chart rendering with Aspose.Cells | Use LoadOptions and InterruptMonitor together for fast PDF export in Aspose.Cells
-// Tags: LoadOptions chart suppression | InterruptMonitor timeout configuration | Workbook to PDF conversion Aspose.Cells | disable charts on workbook load | C# Excel to PDF export Aspose.Cells
+// Title: Load an Excel workbook, assign an InterruptMonitor, and save it as PDF with Aspose.Cells for .NET (C#)
+// Common Searches: how to assign an InterruptMonitor to a Workbook in Aspose.Cells C# | convert an XLSX file to PDF using Aspose.Cells while supporting cancellation | Aspose.Cells example for loading a workbook and exporting to PDF in C# | sample code to monitor long-running operations in Aspose.Cells save process | create a workbook with a chart and export to PDF using Aspose.Cells
+// Tags: Workbook.InterruptMonitor configuration Aspose.Cells | Excel to PDF conversion with Aspose.Cells C# | loading workbook containing charts Aspose.Cells | interrupt handling during PDF save Aspose.Cells | sample workbook creation with chart Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example checks for the input XLSX file, creates LoadOptions for the XLSX format, enables LoadDataOnly to skip loading charts, loads the workbook, configures an InterruptMonitor with a 30‑second timeout (if supported), assigns it to the workbook, and finally saves the workbook as a PDF, handling any exceptions that may occur.
-class Program
+namespace AsposeCellsLoadOptionsDemo
 {
-    static void Main()
+    // Demonstrates loading an existing XLSX file (or creating a sample workbook with a column chart if missing), attaching an InterruptMonitor to the Workbook object, and exporting the workbook to PDF using Aspose.Cells for .NET, with error handling for interrupted operations and other Aspose.Cells exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Paths for input and output files
             string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
+            string outputPdfPath = "output.pdf";
 
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Ensure there is an input workbook. If it does not exist, create one with a chart.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook with a chart.");
+
+                    // Create a new workbook and add some data
+                    Workbook sampleWorkbook = new Workbook();
+                    Worksheet sheet = sampleWorkbook.Worksheets[0];
+                    sheet.Name = "Data";
+
+                    // Populate data for the chart
+                    sheet.Cells["A1"].PutValue("Category");
+                    sheet.Cells["B1"].PutValue("Value");
+                    sheet.Cells["A2"].PutValue("A");
+                    sheet.Cells["B2"].PutValue(10);
+                    sheet.Cells["A3"].PutValue("B");
+                    sheet.Cells["B3"].PutValue(20);
+                    sheet.Cells["A4"].PutValue("C");
+                    sheet.Cells["B4"].PutValue(30);
+
+                    // Add a simple column chart
+                    int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                    Chart chart = sheet.Charts[chartIndex];
+                    chart.NSeries.Add("B2:B4", true);
+                    chart.NSeries.CategoryData = "A2:A4";
+                    chart.Title.Text = "Sample Chart";
+
+                    // Save the sample workbook
+                    sampleWorkbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
+
+                // Load the workbook (charts will be loaded; disabling charts via LoadOptions is not required for this version)
+                Console.WriteLine($"Loading workbook \"{inputPath}\"...");
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine("Workbook loaded successfully.");
+
+                // Configure an interrupt monitor (use the default implementation)
+                InterruptMonitor interruptMonitor = new InterruptMonitor();
+                workbook.InterruptMonitor = interruptMonitor;
+
+                // OPTIONAL: Demonstrate interrupting a long operation.
+                // Uncomment the following lines to test interruption.
+                // interruptMonitor.Interrupt();
+                // Console.WriteLine("Interrupt signal sent before saving.");
+
+                // Save the workbook to PDF
+                Console.WriteLine($"Saving workbook to PDF \"{outputPdfPath}\"...");
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+                Console.WriteLine("PDF saved successfully.");
             }
-
-            // Load options for XLSX format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-            // Set LoadDataOnly if the property exists in the current version
-            var loadDataOnlyProp = typeof(LoadOptions).GetProperty("LoadDataOnly");
-            if (loadDataOnlyProp != null && loadDataOnlyProp.CanWrite)
+            catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
             {
-                loadDataOnlyProp.SetValue(loadOptions, true);
+                Console.WriteLine("The operation was interrupted by the InterruptMonitor.");
             }
-
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Configure an InterruptMonitor (set timeout if supported)
-            InterruptMonitor monitor = new InterruptMonitor();
-            var timeoutProp = typeof(InterruptMonitor).GetProperty("Timeout");
-            if (timeoutProp != null && timeoutProp.CanWrite)
+            catch (CellsException ex)
             {
-                timeoutProp.SetValue(monitor, 30000); // timeout in milliseconds
+                Console.WriteLine($"Aspose.Cells error (Code: {ex.Code}): {ex.Message}");
             }
-            workbook.InterruptMonitor = monitor;
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

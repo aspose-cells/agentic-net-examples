@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Comments and Notes Agent
 category: comments-and-notes
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Add, read, update, format, copy, and remove Excel comments and threaded comments in C#
 primary_apis: [Comment, CommentCollection, ThreadedComment, ThreadedCommentCollection, ThreadedCommentAuthor]
 related_categories: [../cells-data/, ../format-cells/, ../working-with-shapes/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 28
 ---
 
 # Comments and Notes Agent Instructions
@@ -88,3 +91,9 @@ Verify exact author, collection, shape, and removal APIs against the installed p
 
 The example is done when the annotation type and API are unambiguous, synthetic content is safe, the saved workbook preserves the verified text/author/cell relationship, and the intent is immediately retrievable.
 
+
+## Release catalog
+
+This category contains **28** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `comments-and-notes` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Linq`. Import only the namespaces required by the selected source file.

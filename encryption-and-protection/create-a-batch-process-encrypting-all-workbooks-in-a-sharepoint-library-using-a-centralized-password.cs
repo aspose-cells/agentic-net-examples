@@ -1,88 +1,105 @@
-// Title: Batch encrypt all Excel workbooks in a SharePoint library using Aspose.Cells for .NET with a single central password
-// Common Searches: C# Aspose.Cells code to encrypt every .xlsx and .xls file in a SharePoint folder with one password | How to apply password protection to multiple Excel workbooks stored in SharePoint using Aspose.Cells | Recursive workbook encryption in .NET for SharePoint document library with Aspose.Cells | Batch protect Excel files in a local folder representing a SharePoint library using Aspose.Cells SaveOptions | Encrypt all Excel workbooks in bulk with a common password using Aspose.Cells for .NET
-// Tags: Aspose.Cells batch workbook encryption | central password Excel protection C# | recursive SharePoint Excel file processing Aspose.Cells | OoxmlSaveOptions password encryption .xlsx | XlsSaveOptions workbook password protection | overwrite original workbook with encrypted version Aspose.Cells
+// Title: Encrypt all Excel workbooks in a SharePoint library with a single password using Aspose.Cells for .NET
+// Common Searches: C# code to encrypt every Excel file in a SharePoint folder using Aspose.Cells | how to apply a single password to multiple workbooks with Aspose.Cells .NET | recursive encryption of .xlsx, .xls, .xlsm and .xlsb files programmatically | set strong 128‑bit encryption for Excel workbooks in a SharePoint library | batch protect Excel workbooks stored on SharePoint with Aspose.Cells
+// Tags: Aspose.Cells encrypt workbook password .NET | batch encrypt Excel files Aspose.Cells | apply 128-bit encryption Aspose.Cells | process SharePoint library Excel workbooks C# | recursive Excel workbook protection Aspose.Cells
 
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
 
-// The utility scans a specified folder (mirroring a SharePoint library), loads each .xlsx or .xls workbook with Aspose.Cells, sets a shared password via Workbook.Settings.Password, selects the appropriate SaveOptions (OoxmlSaveOptions for .xlsx, XlsSaveOptions for .xls), saves to a temporary file, and overwrites the original file, thereby batch‑encrypting all workbooks with a single central password.
-class SharePointWorkbookEncryptor
+namespace SharePointWorkbookEncryption
 {
-    // Central password to encrypt all workbooks
-    private const string EncryptionPassword = "YourCentralPassword";
-
-    static void Main()
+    // The sample scans a folder that represents a SharePoint library, recursively finds Excel files (.xlsx, .xls, .xlsm, .xlsb), loads each workbook with Aspose.Cells, assigns a common password, sets strong 128‑bit encryption, and saves the workbook back in its original format, overwriting the original files while handling errors.
+    class Program
     {
-        try
+        // Centralized password for all workbooks
+        private const string WorkbookPassword = "YourCentralPassword";
+
+        // Local folder path that simulates a SharePoint library (replace with actual path)
+        private const string LocalFolderPath = @"C:\SharePointLibrary";
+
+        static void Main(string[] args)
         {
-            // Local folder containing workbooks to encrypt
-            const string folderPath = @"C:\InputWorkbooks";
+            Console.WriteLine("Starting batch encryption of workbooks...");
 
-            // Verify folder exists to avoid FileNotFoundException
-            if (!Directory.Exists(folderPath))
+            try
             {
-                Console.WriteLine($"Folder not found: {folderPath}");
-                return;
-            }
-
-            // Get all Excel files recursively
-            var excelFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories)
-                .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
-                            f.EndsWith(".xls", StringComparison.OrdinalIgnoreCase));
-
-            foreach (var filePath in excelFiles)
-            {
-                try
+                if (!Directory.Exists(LocalFolderPath))
                 {
-                    // Ensure the file still exists before loading
-                    if (!File.Exists(filePath))
+                    Console.WriteLine($"Error: The folder \"{LocalFolderPath}\" does not exist.");
+                    return;
+                }
+
+                // Retrieve all files in the folder (including subfolders)
+                string[] allFiles = Directory.GetFiles(LocalFolderPath, "*.*", SearchOption.AllDirectories);
+                Console.WriteLine($"Found {allFiles.Length} files in folder \"{LocalFolderPath}\".");
+
+                foreach (string filePath in allFiles)
+                {
+                    string fileName = Path.GetFileName(filePath);
+
+                    // Process only Excel files (based on extension)
+                    if (!IsExcelFile(fileName))
                     {
-                        Console.WriteLine($"File not found (skipped): {filePath}");
+                        Console.WriteLine($"Skipping non‑Excel file: {fileName}");
                         continue;
                     }
 
-                    // Load workbook from file
-                    var workbook = new Workbook(filePath);
-
-                    // Set workbook password for encryption
-                    workbook.Settings.Password = EncryptionPassword;
-
-                    // Choose appropriate save options based on file extension
-                    SaveOptions saveOptions;
-                    if (filePath.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+                    try
                     {
-                        // OOXML (XLSX) format options
-                        saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+                        // Ensure the file exists before loading
+                        if (!File.Exists(filePath))
+                        {
+                            Console.WriteLine($"File not found: {filePath}");
+                            continue;
+                        }
+
+                        // Load workbook with Aspose.Cells
+                        using (Workbook workbook = new Workbook(filePath))
+                        {
+                            // Apply password protection and encryption options
+                            workbook.Settings.Password = WorkbookPassword;
+                            workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 128);
+
+                            // Determine the appropriate save format based on original extension
+                            SaveFormat format = GetSaveFormat(fileName);
+
+                            // Save encrypted workbook back to the same location (overwrites original)
+                            workbook.Save(filePath, format);
+                        }
+
+                        Console.WriteLine($"Encrypted: {fileName}");
                     }
-                    else // .xls
+                    catch (Exception ex)
                     {
-                        // Legacy Excel format options
-                        saveOptions = new XlsSaveOptions();
+                        Console.WriteLine($"Error processing \"{fileName}\": {ex.Message}");
                     }
-
-                    // Save encrypted workbook to a temporary file
-                    string tempFile = Path.GetTempFileName();
-                    workbook.Save(tempFile, saveOptions);
-
-                    // Overwrite original file with encrypted version
-                    File.Copy(tempFile, filePath, true);
-                    File.Delete(tempFile);
-
-                    Console.WriteLine($"Encrypted: {filePath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
 
-            Console.WriteLine("Encryption of all workbooks completed.");
+            Console.WriteLine("Batch encryption completed.");
         }
-        catch (Exception ex)
+
+        private static bool IsExcelFile(string fileName)
         {
-            Console.WriteLine($"Fatal error: {ex.Message}");
+            string ext = Path.GetExtension(fileName).ToLowerInvariant();
+            return ext == ".xlsx" || ext == ".xls" || ext == ".xlsm" || ext == ".xlsb";
+        }
+
+        private static SaveFormat GetSaveFormat(string fileName)
+        {
+            string ext = Path.GetExtension(fileName).ToLowerInvariant();
+            return ext switch
+            {
+                ".xlsx" => SaveFormat.Xlsx,
+                ".xls"  => SaveFormat.Excel97To2003,
+                ".xlsm" => SaveFormat.Xlsm,
+                ".xlsb" => SaveFormat.Xlsb,
+                _ => SaveFormat.Xlsx
+            };
         }
     }
 }

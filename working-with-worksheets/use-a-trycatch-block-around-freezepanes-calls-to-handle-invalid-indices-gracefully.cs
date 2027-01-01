@@ -1,54 +1,81 @@
-// Title: Using try‑catch to safely call Worksheet.FreezePanes in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to catch exception when FreezePanes indices are out of range | example of wrapping Worksheet.FreezePanes in try catch to avoid runtime error | Aspose.Cells FreezePanes invalid row or column index error handling in .NET | prevent crash by handling FreezePanes exceptions in C# workbook code | best practice for exception handling around FreezePanes method Aspose.Cells
-// Tags: Worksheet FreezePanes error handling | Aspose.Cells try-catch usage | invalid FreezePanes indices handling | C# freeze panes exception management | protect workbook freeze operation
-
 using System;
 using Aspose.Cells;
 
-// The sample creates a Workbook, fills the first worksheet with data, and attempts to freeze the first row and column using Worksheet.FreezePanes inside a try‑catch block that logs any exception, then saves the file with additional error handling.
-class Program
+namespace FreezePanesDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DemoSheet";
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["A2"].PutValue(123);
-            sheet.Cells["B2"].PutValue(456);
+            // Populate some sample data
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Quantity");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["A3"].PutValue("Banana");
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["A4"].PutValue("Total");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Freeze the first row and first column (row index 1, column index 1)
-            // totalRows = 1, totalColumns = 1 to freeze that row/column
+            // Calculate formulas so that the total is evaluated
+            workbook.CalculateFormula();
+
+            // First attempt: valid freeze pane indices
             try
             {
-                sheet.FreezePanes(1, 1, 1, 1);
+                // Freeze panes at row 3, column 3 with 3 frozen rows and 3 frozen columns
+                // (Indices are 0‑based, so row 3 means the fourth row in Excel)
+                worksheet.FreezePanes(3, 3, 3, 3);
+                Console.WriteLine("Successfully froze panes at row 3, column 3.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to freeze panes: {ex.Message}");
+                Console.WriteLine($"Error freezing panes (valid indices): {ex.Message}");
             }
 
-            // Save the workbook
+            // Second attempt: invalid freeze pane indices (all zeros)
             try
             {
-                workbook.Save("Output.xlsx");
-                Console.WriteLine("Workbook saved successfully.");
+                // According to the API, row and column cannot both be zero,
+                // and frozen rows/columns cannot both be zero.
+                // This call is expected to throw an exception.
+                worksheet.FreezePanes(0, 0, 0, 0);
+                Console.WriteLine("Unexpectedly succeeded in freezing panes with invalid indices.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Handled invalid FreezePanes call gracefully: {ex.Message}");
+            }
+
+            // Demonstrate unfreezing panes
+            try
+            {
+                worksheet.UnFreezePanes();
+                Console.WriteLine("Panes have been unfrozen.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error unfreezing panes: {ex.Message}");
+            }
+
+            // Save the workbook to a file
+            string outputPath = "FreezePanesDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

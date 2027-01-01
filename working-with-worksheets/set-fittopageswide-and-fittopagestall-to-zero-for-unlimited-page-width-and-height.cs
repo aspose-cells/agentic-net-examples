@@ -1,19 +1,56 @@
-// Title: Configure unlimited page scaling in Aspose.Cells for .NET by setting FitToPagesWide and FitToPagesTall to 0
-// Common Searches: Aspose.Cells C# set FitToPagesWide to 0 for no page width limit | How to remove page height restriction with FitToPagesTall in Aspose.Cells .NET | Unlimited printing area using PageSetup in Aspose.Cells workbook | C# Aspose.Cells page setup auto scaling without fit-to-page constraints | Set worksheet page scaling to automatic in Aspose.Cells for Excel export
-// Tags: Aspose.Cells page setup unlimited scaling | FitToPagesWide zero configuration | FitToPagesTall zero configuration | C# worksheet printing without page limits | Aspose.Cells auto page scaling .NET | Excel export page setup Aspose.Cells
+using System;
+using System.IO;
+using Aspose.Cells;
 
-// Create a new workbook
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+class Program
+{
+    static void Main(string[] args)
+    {
+        try
+        {
+            // Determine input and output file paths from command‑line arguments.
+            // If no input file is supplied, a new workbook will be created.
+            string inputPath = args.Length > 0 ? args[0] : null;
+            string outputPath = args.Length > 1 ? args[1] : "output_unlimited_pages.xlsx";
 
-// Access the first worksheet (or any worksheet you need)
-Aspose.Cells.Worksheet worksheet = workbook.Worksheets[0];
+            Workbook workbook;
 
-// Get the PageSetup object for the worksheet
-Aspose.Cells.PageSetup pageSetup = worksheet.PageSetup;
+            if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+            {
+                // Load an existing workbook.
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                // Create a fresh workbook with a single worksheet.
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
 
-// Set FitToPagesWide and FitToPagesTall to 0 for unlimited width and height
-pageSetup.FitToPagesWide = 0;
-pageSetup.FitToPagesTall = 0;
+            // Access the first worksheet (index 0).
+            Worksheet worksheet = workbook.Worksheets[0];
 
-// Save the workbook to a file
-workbook.Save("Result.xlsx");
+            // Set unlimited page width and height.
+            // In Aspose.Cells, setting FitToPagesWide or FitToPagesTall to 0 disables the
+            // corresponding constraint, allowing the content to span any number of pages.
+            worksheet.PageSetup.FitToPagesWide = 0;
+            worksheet.PageSetup.FitToPagesTall = 0;
+            Console.WriteLine("Set FitToPagesWide = 0 and FitToPagesTall = 0 (unlimited).");
+
+            // Optional: define a print area so that the effect can be observed when printing or exporting.
+            worksheet.PageSetup.PrintArea = "A1:G50";
+
+            // Save the workbook.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any unexpected errors.
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+}

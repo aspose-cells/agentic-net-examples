@@ -1,51 +1,65 @@
-// Title: How to assign an absolute address to a named range using Aspose.Cells for .NET to keep it fixed
-// Common Searches: Aspose.Cells C# set named range RefersTo with absolute address to avoid shifting | Create a fixed named range in an Excel workbook using the Aspose.Cells .NET API | Prevent a named range from moving when rows are inserted with Aspose.Cells | Set the RefersTo property to $A$1:$B$10 in Aspose.Cells C# example | Absolute reference for a named range in an Aspose.Cells workbook
-// Tags: Aspose.Cells named range RefersTo absolute address | C# lock named range reference Aspose.Cells | Excel workbook fixed named range Aspose.Cells | Aspose.Cells prevent range shift on row insert | named range absolute reference .NET Aspose.Cells
+// Title: How to set a named range RefersTo to an absolute address in Aspose.Cells for .NET so it stays fixed after inserting rows or columns
+// Common Searches: Aspose.Cells C# set named range RefersTo with absolute $A$1:$A$3 address | prevent named range from moving when inserting rows using Aspose.Cells | C# Aspose.Cells example of absolute reference in a named range | keep named range fixed after adding columns in Aspose.Cells | Aspose.Cells named range RefersTo formula syntax C#
+// Tags: Aspose.Cells named range absolute address | C# set RefersTo property Aspose.Cells | named range stability after row insertion Aspose.Cells | Aspose.Cells workbook named range formula usage | absolute cell reference in Aspose.Cells named range
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, builds an absolute address string such as "DataSheet!$A$1:$B$10", adds a named range called "MyAbsoluteRange", assigns the absolute address to its RefersTo property to lock the reference, and saves the file as NamedRangeAbsoluteAddress.xlsx.
-class SetNamedRangeAbsoluteAddress
+namespace AsposeCellsNamedRangeDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1:A3, adds a named range "MyRange" with RefersTo set to the absolute address "=Sheet1!$A$1:$A$3", inserts a row and a column to show the RefersTo string remains unchanged, uses the named range in a SUM formula, calculates the result, and saves the file as NamedRangeAbsoluteDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Sheet1";
 
-            // Access the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
+                // Populate some data in column A (A1:A3)
+                worksheet.Cells["A1"].PutValue(10);
+                worksheet.Cells["A2"].PutValue(20);
+                worksheet.Cells["A3"].PutValue(30);
 
-            // Define the range dimensions (e.g., A1:B10)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 10;        // number of rows in the range
-            int totalColumns = 2;      // number of columns in the range
+                // Add a named range called "MyRange"
+                int nameIndex = workbook.Worksheets.Names.Add("MyRange");
+                Name namedRange = workbook.Worksheets.Names[nameIndex];
 
-            // Build an absolute address string like "DataSheet!$A$1:$B$10"
-            string startCell = $"${CellsHelper.ColumnIndexToName(firstColumn)}${firstRow + 1}";
-            string endCell = $"${CellsHelper.ColumnIndexToName(firstColumn + totalColumns - 1)}${firstRow + totalRows}";
-            string absoluteAddress = $"{sheet.Name}!{startCell}:{endCell}";
+                // Set the RefersTo property using an absolute address.
+                // The leading "=" is required for a formula-like reference.
+                namedRange.RefersTo = "=Sheet1!$A$1:$A$3";
 
-            // Add a named range to the workbook
-            int nameIndex = workbook.Worksheets.Names.Add("MyAbsoluteRange");
-            Name namedRange = workbook.Worksheets.Names[nameIndex];
+                // Display the RefersTo value before any modifications
+                Console.WriteLine("RefersTo before any insertions: " + namedRange.RefersTo);
 
-            // Set the RefersTo property using the absolute address
-            namedRange.RefersTo = absoluteAddress;
+                // Insert a row above the first row (row index 0)
+                worksheet.Cells.InsertRows(0, 1);
+                Console.WriteLine("RefersTo after inserting a row: " + namedRange.RefersTo);
 
-            // Optional: verify the RefersTo value
-            Console.WriteLine($"Named range '{namedRange.Text}' refers to: {namedRange.RefersTo}");
+                // Insert a column to the left of the first column (column index 0)
+                worksheet.Cells.InsertColumns(0, 1);
+                Console.WriteLine("RefersTo after inserting a column: " + namedRange.RefersTo);
 
-            // Save the workbook to a file
-            workbook.Save("NamedRangeAbsoluteAddress.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Use the named range in a formula to verify it still points to the original cells
+                // After the insertions, the original data now resides in B2:B4
+                worksheet.Cells["C1"].Formula = "=SUM(MyRange)";
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Result of SUM(MyRange): " + worksheet.Cells["C1"].Value);
+
+                // Save the workbook to verify the named range persists correctly
+                string outputPath = "NamedRangeAbsoluteDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine("Workbook saved to: " + outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

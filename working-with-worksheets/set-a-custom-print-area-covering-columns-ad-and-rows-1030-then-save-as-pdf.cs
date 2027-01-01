@@ -1,29 +1,67 @@
-// Title: How to set a custom print area (A10:D30) and save a worksheet as PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set print area A10:D30 before PDF conversion | C# code to define custom print range and export to PDF using Aspose.Cells | Save specific rows and columns as PDF with Aspose.Cells page setup | Fit printed area to one page width when generating PDF with Aspose.Cells | Create PDF from worksheet with limited print area using Aspose.Cells .NET
-// Tags: custom print area Aspose.Cells | worksheet to PDF conversion C# | PageSetup.PrintArea range Aspose.Cells | fit to page width Aspose.Cells PDF | export selected cells as PDF Aspose.Cells | Aspose.Cells PDF save format .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering; // For PdfSaveOptions if needed
 
-// The example creates a new Workbook, accesses the first Worksheet, sets the PageSetup.PrintArea to "A10:D30", configures the page to fit one page wide, and saves the workbook as a PDF file named "CustomPrintArea.pdf" using Aspose.Cells for .NET.
-class Program
+namespace SetPrintAreaAndSavePdf
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Define input and output file names
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                Workbook workbook;
 
-        // Set the custom print area to columns A‑D and rows 10‑30
-        sheet.PageSetup.PrintArea = "A10:D30";
+                // Load existing workbook if it exists; otherwise create a new one with sample data
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleData";
 
-        // Optional: fit the print area to one page width
-        sheet.PageSetup.FitToPagesWide = 1;
-        sheet.PageSetup.FitToPagesTall = 0;
+                    // Populate some data in the range that will be printed
+                    for (int row = 9; row < 30; row++) // rows 10‑30 (0‑based index)
+                    {
+                        for (int col = 0; col < 4; col++) // columns A‑D
+                        {
+                            ws.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
+                }
 
-        // Save the workbook as a PDF file
-        workbook.Save("CustomPrintArea.pdf", SaveFormat.Pdf);
+                // Access the first worksheet (or any specific worksheet you need)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Set the custom print area to columns A‑D and rows 10‑30
+                // PrintArea expects an A1‑style reference string
+                worksheet.PageSetup.PrintArea = "A10:D30";
+                Console.WriteLine("Custom print area set to A10:D30.");
+
+                // Optional: ensure the worksheet uses the defined print area when saving
+                // (Aspose.Cells respects PageSetup.PrintArea automatically for PDF export)
+
+                // Save the workbook as PDF
+                // You can use simple Save with SaveFormat.Pdf or provide PdfSaveOptions for more control
+                Console.WriteLine($"Saving workbook as PDF to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine("PDF file saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

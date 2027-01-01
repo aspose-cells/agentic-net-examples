@@ -1,62 +1,140 @@
-// Title: Convert a folder of Excel workbooks to PDF with one page per sheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells batch convert all Excel files in a directory to PDF with one page per worksheet | How to save multiple .xls and .xlsx workbooks as PDFs using PdfSaveOptions.OnePagePerSheet in .NET | Automate folder‑wide Excel to PDF conversion with Aspose.Cells and preserve single‑sheet pagination | Aspose.Cells code to export every workbook in a folder to PDF with one‑page‑per‑sheet layout | Convert Excel files to PDF in bulk using Aspose.Cells PDFSaveOptions in a console application
-// Tags: Aspose.Cells batch Excel to PDF conversion | PdfSaveOptions OnePagePerSheet setting | C# directory processing of Excel workbooks | export multiple workbooks as PDF Aspose.Cells | automated Excel to PDF conversion .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The console program scans a specified input folder for .xls and .xlsx files, creates the output folder if it does not exist, loads each workbook with Aspose.Cells, applies PdfSaveOptions with OnePagePerSheet set to true, and saves each workbook as a PDF using the same base name. It logs each conversion and handles any errors, enabling bulk conversion of Excel workbooks to PDFs with consistent one‑page‑per‑sheet pagination.
-class ExcelToPdfConverter
+namespace ExcelToPdfBatchConverter
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Input folder containing Excel workbooks
-        string inputFolder = @"C:\InputExcelFiles";
-        // Output folder for generated PDFs
-        string outputFolder = @"C:\OutputPdfFiles";
-
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputFolder))
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage:
+        ///   ExcelToPdfBatchConverter.exe <inputFolder> <outputFolder>
+        /// If arguments are omitted, the program uses the current directory for input
+        /// and creates an "PdfOutput" subfolder for the results.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Directory.CreateDirectory(outputFolder);
-        }
+            // Determine input and output folders
+            string inputFolder;
+            string outputFolder;
 
-        // Get all Excel files in the input folder (supports .xls and .xlsx)
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
-        {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx")
-                continue; // Skip non‑Excel files
+            if (args.Length >= 2)
+            {
+                inputFolder = args[0];
+                outputFolder = args[1];
+            }
+            else
+            {
+                inputFolder = Directory.GetCurrentDirectory();
+                outputFolder = Path.Combine(inputFolder, "PdfOutput");
+                Console.WriteLine("No command‑line arguments supplied. Using defaults:");
+                Console.WriteLine($"  Input folder : {inputFolder}");
+                Console.WriteLine($"  Output folder: {outputFolder}");
+            }
 
+            // Validate input folder
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.Error.WriteLine($"Error: Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            // Ensure output folder exists
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Configure PDF save options to force one page per worksheet
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    OnePagePerSheet = true
-                };
-
-                // Determine output PDF file name
-                string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
-                string pdfPath = Path.Combine(outputFolder, pdfFileName);
-
-                // Save the workbook as PDF with the specified options
-                workbook.Save(pdfPath, pdfOptions);
-
-                Console.WriteLine($"Converted: {Path.GetFileName(filePath)} -> {pdfFileName}");
+                Directory.CreateDirectory(outputFolder);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Error: Could not create output folder '{outputFolder}'. {ex.Message}");
+                return;
             }
-        }
 
-        Console.WriteLine("Conversion process completed.");
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods" };
+
+            // Get all files recursively
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error while enumerating files in '{inputFolder}'. {ex.Message}");
+                return;
+            }
+
+            int processedCount = 0;
+            int errorCount = 0;
+
+            foreach (string filePath in files)
+            {
+                string ext = Path.GetExtension(filePath);
+                // Case‑insensitive check for supported extensions
+                if (Array.FindIndex(extensions, e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)) < 0)
+                {
+                    // Skip non‑Excel files
+                    continue;
+                }
+
+                // Verify the source file actually exists (prevents FileNotFoundException)
+                if (!File.Exists(filePath))
+                {
+                    Console.Error.WriteLine($"Source file not found: {filePath}");
+                    errorCount++;
+                    continue;
+                }
+
+                string relativePath = Path.GetRelativePath(inputFolder, filePath);
+                string outputPdfPath = Path.Combine(outputFolder,
+                    Path.ChangeExtension(relativePath, ".pdf"));
+
+                // Ensure the directory for the output PDF exists
+                try
+                {
+                    string? outputDir = Path.GetDirectoryName(outputPdfPath);
+                    if (!string.IsNullOrEmpty(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to create directory for '{outputPdfPath}'. {ex.Message}");
+                    errorCount++;
+                    continue;
+                }
+
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Prepare PDF save options
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // OnePagePerSheet forces each worksheet to be rendered on a single PDF page
+                        OnePagePerSheet = true
+                    };
+
+                    // Save as PDF
+                    workbook.Save(outputPdfPath, pdfOptions);
+
+                    Console.WriteLine($"Converted: {relativePath} -> {Path.GetRelativePath(outputFolder, outputPdfPath)}");
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to convert '{relativePath}'. {ex.Message}");
+                    errorCount++;
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($"Processing complete. Successfully converted: {processedCount}, Errors: {errorCount}");
+        }
     }
 }

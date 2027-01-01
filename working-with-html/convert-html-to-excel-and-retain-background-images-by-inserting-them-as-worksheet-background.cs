@@ -1,159 +1,155 @@
-// Title: Convert HTML to XLSX while preserving the page background image as a worksheet background using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert HTML file to Excel and keep CSS background-image as sheet background | how to extract background-image URL from HTML and set it as worksheet background in Aspose.Cells | programmatically add a free‑floating picture as worksheet background after loading HTML with Aspose.Cells | download remote background image from HTML and apply it to an Excel workbook using Aspose.Cells C# | load HTML into Aspose.Cells workbook and insert background picture on first sheet
-// Tags: HTML to XLSX conversion with Aspose.Cells C# | worksheet background picture insertion Aspose.Cells | extract CSS background-image URL C# | download remote image for Excel sheet Aspose.Cells | freefloating picture placement Aspose.Cells workbook
+// Title: Convert HTML to Excel (XLSX) and preserve CSS background images by inserting them as worksheet backgrounds using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert HTML file to XLSX and keep CSS background-image | How to set worksheet background picture from an HTML background-image URL with Aspose.Cells .NET | Extract background-image URLs from HTML and apply as Excel sheet background using Aspose.Cells | Download image from web or local path and insert as picture covering the sheet in Aspose.Cells C# | Load HTML into a Workbook and add a background picture to each worksheet with Aspose.Cells
+// Tags: Aspose.Cells HTML to XLSX conversion with background image | worksheet background picture insertion Aspose.Cells C# | regex extraction CSS background-image URLs C# | download image from URL for Excel background Aspose.Cells | temporary file handling for picture insertion Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example reads an HTML file, extracts the first CSS background‑image URL using a regular expression, loads the HTML into an Aspose.Cells Workbook, resolves the image path (downloading remote images or locating local files), inserts the image as a free‑floating picture on the first worksheet to simulate a sheet background, and saves the workbook as an XLSX file.
+// The example loads an HTML file into an Aspose.Cells Workbook, extracts CSS background-image URLs using a regular expression, downloads the first image (supporting both local files and web URLs), writes it to a temporary file, inserts it as a picture that spans each worksheet, and saves the result as an XLSX file while handling directory creation and temporary file cleanup.
 class Program
 {
-    static async Task Main(string[] args)
+    static void Main(string[] args)
     {
-        // ------------------------------------------------------------
-        // 1. Determine input HTML file and output Excel file paths
-        // ------------------------------------------------------------
-        string htmlPath = args.Length > 0 ? args[0] : "input.html";
-        string excelPath = args.Length > 1 ? args[1] : "output.xlsx";
+        // Validate arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input.html> <output.xlsx>");
+            return;
+        }
+
+        string htmlPath = args[0];
+        string excelPath = args[1];
 
         if (!File.Exists(htmlPath))
         {
-            Console.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
+            Console.WriteLine($"Error: HTML file \"{htmlPath}\" does not exist.");
             return;
         }
 
-        // ------------------------------------------------------------
-        // 2. Read HTML content
-        // ------------------------------------------------------------
-        string htmlContent = File.ReadAllText(htmlPath);
-
-        // ------------------------------------------------------------
-        // 3. Extract the first background‑image URL from the HTML
-        // ------------------------------------------------------------
-        string bgImageUrl = ExtractBackgroundImageUrl(htmlContent);
-        if (string.IsNullOrEmpty(bgImageUrl))
-        {
-            Console.WriteLine("Warning: No background image URL found in the HTML. The workbook will be created without a sheet background.");
-        }
-
-        // ------------------------------------------------------------
-        // 4. Load the HTML into an Aspose.Cells Workbook
-        // ------------------------------------------------------------
-        Workbook workbook;
         try
         {
-            workbook = new Workbook(htmlPath); // Aspose.Cells detects HTML format automatically
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading HTML into workbook: {ex.Message}");
-            return;
-        }
+            // -----------------------------------------------------------------
+            // 1. Load the HTML into a workbook.
+            // -----------------------------------------------------------------
+            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            Workbook workbook = new Workbook(htmlPath, loadOptions);
 
-        // ------------------------------------------------------------
-        // 5. If a background image was found, add it as a picture on the first worksheet
-        // ------------------------------------------------------------
-        if (!string.IsNullOrEmpty(bgImageUrl))
-        {
-            try
+            // -----------------------------------------------------------------
+            // 2. Extract background‑image URLs from the HTML.
+            // -----------------------------------------------------------------
+            string htmlContent = File.ReadAllText(htmlPath);
+            List<string> bgUrls = ExtractBackgroundImageUrls(htmlContent);
+
+            if (bgUrls.Count == 0)
             {
-                string baseDir = Path.GetDirectoryName(htmlPath) ?? Directory.GetCurrentDirectory();
-                string localImagePath = await ResolveImagePath(bgImageUrl, baseDir);
+                Console.WriteLine("No background images detected in the HTML.");
+            }
+            else
+            {
+                Console.WriteLine($"Found {bgUrls.Count} background image(s).");
+            }
 
-                if (string.IsNullOrEmpty(localImagePath) || !File.Exists(localImagePath))
+            // -----------------------------------------------------------------
+            // 3. Apply the first detected background image to each worksheet.
+            //    Aspose.Cells supports inserting a picture; true background
+            //    image API may differ between versions, so we insert a picture
+            //    that covers the sheet.
+            // -----------------------------------------------------------------
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                if (bgUrls.Count == 0)
+                    break; // nothing to set
+
+                byte[] imgData = DownloadImage(bgUrls[0]);
+                if (imgData == null || imgData.Length == 0)
                 {
-                    Console.WriteLine($"Error: Resolved image path is invalid: '{localImagePath}'.");
+                    Console.WriteLine($"Failed to download image from \"{bgUrls[0]}\".");
+                    continue;
                 }
-                else
+
+                // Save image to a temporary file because Pictures.Add expects a file path.
+                string tempFile = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".png");
+                try
                 {
-                    Worksheet sheet = workbook.Worksheets[0];
+                    File.WriteAllBytes(tempFile, imgData);
 
-                    // Insert the image at the top‑left corner (cell A1). This mimics a sheet background.
-                    int pictureIndex = sheet.Pictures.Add(0, 0, localImagePath);
-                    Picture pic = sheet.Pictures[pictureIndex];
-                    pic.Placement = PlacementType.FreeFloating; // ensure it stays behind cells
-
-                    Console.WriteLine($"Background image applied from '{localImagePath}'.");
+                    // Insert picture at the top‑left corner (cell A1) and let it span the sheet.
+                    int picIndex = sheet.Pictures.Add(0, 0, tempFile);
+                    Picture pic = sheet.Pictures[picIndex];
+                    pic.Placement = PlacementType.MoveAndSize; // ensure it moves with cells
+                    Console.WriteLine($"Background image applied to worksheet \"{sheet.Name}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error applying background to worksheet \"{sheet.Name}\": {ex.Message}");
+                }
+                finally
+                {
+                    // Clean up temporary file.
+                    if (File.Exists(tempFile))
+                    {
+                        try { File.Delete(tempFile); } catch { /* ignore */ }
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error applying background image: {ex.Message}");
-            }
-        }
 
-        // ------------------------------------------------------------
-        // 6. Save the workbook as Excel
-        // ------------------------------------------------------------
-        try
-        {
+            // -----------------------------------------------------------------
+            // 4. Ensure output directory exists and save the workbook as Excel.
+            // -----------------------------------------------------------------
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(excelPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(excelPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook successfully saved to '{excelPath}'.");
+            Console.WriteLine($"Conversion completed. Excel file saved to \"{excelPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 
-    private static string ExtractBackgroundImageUrl(string html)
+    private static List<string> ExtractBackgroundImageUrls(string html)
     {
-        // Regex looks for url(...) inside a background or background-image property
-        var regex = new Regex(@"background(?:-image)?\s*:\s*url\(\s*['""]?(?<url>[^'"")]+)['""]?\s*\)", RegexOptions.IgnoreCase);
-        var match = regex.Match(html);
-        if (match.Success)
+        var urls = new List<string>();
+        // Regex matches: background-image: url('...') or url("...") or url(...)
+        string pattern = @"background-image\s*:\s*url\(\s*['""]?(?<url>[^'"")]+)['""]?\s*\)";
+        foreach (Match m in Regex.Matches(html, pattern, RegexOptions.IgnoreCase))
         {
-            return match.Groups["url"].Value.Trim();
+            string url = m.Groups["url"].Value.Trim();
+            if (!string.IsNullOrEmpty(url) && !urls.Contains(url))
+                urls.Add(url);
         }
-
-        // Fallback: look for <body ... style="...background-image:url(...)...">
-        var bodyStyleRegex = new Regex(@"<body[^>]*\sstyle\s*=\s*[""'](?<style>[^""']+)[""']", RegexOptions.IgnoreCase);
-        var bodyMatch = bodyStyleRegex.Match(html);
-        if (bodyMatch.Success)
-        {
-            var style = bodyMatch.Groups["style"].Value;
-            var styleMatch = regex.Match(style);
-            if (styleMatch.Success)
-                return styleMatch.Groups["url"].Value.Trim();
-        }
-
-        return null;
+        return urls;
     }
 
-    private static async Task<string> ResolveImagePath(string url, string baseDirectory)
+    private static byte[] DownloadImage(string url)
     {
-        // Remote image – download it to a temporary file
-        if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) &&
-            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        try
         {
-            try
+            // If the URL is a local file path, read directly.
+            if (File.Exists(url))
             {
-                using HttpClient client = new HttpClient();
-                byte[] data = await client.GetByteArrayAsync(uri);
-                string tempFile = Path.Combine(Path.GetTempPath(),
-                    Guid.NewGuid().ToString() + Path.GetExtension(uri.AbsolutePath));
-                await File.WriteAllBytesAsync(tempFile, data);
-                return tempFile;
+                return File.ReadAllBytes(url);
             }
-            catch (Exception ex)
+
+            // Otherwise treat it as a web URL.
+            using (HttpClient client = new HttpClient())
             {
-                Console.WriteLine($"Error downloading remote image: {ex.Message}");
-                return null;
+                return client.GetByteArrayAsync(url).Result;
             }
         }
-
-        // Assume local file path (relative to the HTML file location)
-        string combinedPath = Path.IsPathRooted(url) ? url : Path.Combine(baseDirectory, url);
-        if (!File.Exists(combinedPath))
+        catch (Exception ex)
         {
-            Console.WriteLine($"Error: Background image file not found at '{combinedPath}'.");
+            Console.WriteLine($"Error downloading image \"{url}\": {ex.Message}");
             return null;
         }
-        return combinedPath;
     }
 }

@@ -1,53 +1,103 @@
-// Title: C# – Validate VBA project password length before calling Workbook.VbaProject.Protect with Aspose.Cells
-// Common Searches: how to check VBA project password length before using Workbook.VbaProject.Protect in C# | Aspose.Cells C# enforce minimum password length for VBA project protection | validate VBA password length and protect VBA project in an Excel workbook using Aspose.Cells | C# code to ensure VBA project password meets 8 characters before protecting with Aspose.Cells | prevent Aspose.Cells Protect call when VBA password is too short in .NET
-// Tags: aspocells vba project protect password validation | c# workbook vba project protect aspocells | minimum password length check aspocells | excel vba project security c# aspocells | validate vba password before protect aspocells
+// Title: C# example: Validate password length before protecting a VBA project in a macro‑enabled workbook with Aspose.Cells
+// Common Searches: how to enforce a minimum password length when protecting a VBA project using Aspose.Cells in C# | Aspose.Cells C# protect VBA project after validating password length | check VBA project password length before calling VbaProject.Protect in .NET | create or load .xlsm workbook and protect its VBA project with password validation using Aspose.Cells | C# code sample for password validation prior to VBA project protection with Aspose.Cells
+// Tags: VbaProject.Protect password validation C# | macro-enabled workbook VBA protection Aspose.Cells | minimum password length check Aspose.Cells | load or create .xlsm workbook Aspose.Cells C# | validate VBA project password before protection | Aspose.Cells VBA project protect example
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads an Excel workbook, confirms the file exists, checks that a VBA project password is at least eight characters long, verifies the workbook contains a VBA project, then protects the VBA project with the validated password using Aspose.Cells for .NET and saves the updated file.
-class VbaProtectionExample
+// The sample defines a minimum password length, validates the supplied password, loads or creates a macro‑enabled .xlsm workbook, obtains its VbaProject, protects the project with the validated password using VbaProject.Protect, confirms the protection flag, and saves the workbook.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths for input and output workbooks
+        const string inputPath = "input.xlsm";
+        const string outputPath = "protected_output.xlsm";
+
+        // Minimum password length requirement
+        const int minPasswordLength = 8;
+
+        // Password can be supplied via command‑line argument; otherwise a default is used
+        string password = args.Length > 0 && !string.IsNullOrEmpty(args[0])
+            ? args[0]
+            : "Secret123";
+
+        // Validate password length before attempting protection
+        if (string.IsNullOrEmpty(password) || password.Length < minPasswordLength)
+        {
+            Console.WriteLine($"Error: VBA project password must be at least {minPasswordLength} characters long. Provided length: {password?.Length ?? 0}");
+            return;
+        }
+
+        Workbook workbook;
+
+        // Load an existing workbook if it exists; otherwise create a new macro‑enabled workbook
+        if (System.IO.File.Exists(inputPath))
+        {
+            try
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            // Create a new workbook and immediately save as .xlsm to ensure a VBA project container exists
+            workbook = new Workbook();
+            const string tempPath = "temp.xlsm";
+            try
+            {
+                workbook.Save(tempPath, SaveFormat.Xlsm);
+                workbook = new Workbook(tempPath);
+                System.IO.File.Delete(tempPath);
+                Console.WriteLine("Created a new macro‑enabled workbook.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create macro‑enabled workbook: {ex.Message}");
+                return;
+            }
+        }
+
+        // Access the VBA project (always present for .xlsm files)
+        VbaProject vbaProject = workbook.VbaProject;
+        if (vbaProject == null)
+        {
+            Console.WriteLine("Error: Unable to obtain VbaProject from the workbook.");
+            return;
+        }
+
+        // Protect the VBA project using the validated password
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define the VBA project password
-            string vbaPassword = "MySecretPwd";
-
-            // Minimum password length requirement
-            const int MinPasswordLength = 8;
-
-            // Validate password length before protecting the VBA project
-            if (string.IsNullOrEmpty(vbaPassword) || vbaPassword.Length < MinPasswordLength)
-                throw new ArgumentException($"VBA project password must be at least {MinPasswordLength} characters long.");
-
-            // Ensure the workbook contains a VBA project before attempting protection
-            if (workbook.VbaProject == null)
-                throw new InvalidOperationException("The workbook does not contain a VBA project to protect.");
-
-            // Protect the VBA project with the validated password (first argument indicates password protection is required)
-            workbook.VbaProject.Protect(true, vbaPassword);
-
-            // Save the workbook with the protected VBA project
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // false => do not lock the project for viewing, just protect it
+            vbaProject.Protect(false, password);
+            Console.WriteLine("VBA project protected successfully.");
         }
         catch (Exception ex)
         {
-            // Log the exception details for troubleshooting
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error while protecting VBA project: {ex.Message}");
+            return;
+        }
+
+        // Verify that the protection flag is set
+        Console.WriteLine($"Is VBA project protected? {vbaProject.IsProtected}");
+
+        // Save the protected workbook
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

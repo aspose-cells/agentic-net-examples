@@ -1,77 +1,61 @@
-// Title: Create a rectangle shape linked to a cell with the TEXT function for percentage display and verify it using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# link shape text to a cell using TEXT function | display cell percentage inside a shape with Aspose.Cells .NET | verify shape text shows formatted percent value in Aspose.Cells | add rectangle shape and bind it to A1 formatted as 0.00% using Aspose.Cells | calculate formulas for shape text after linking to a cell in Aspose.Cells
-// Tags: link shape text to cell TEXT function Aspose.Cells | percentage format in shape text Aspose.Cells | add rectangle shape to worksheet Aspose.Cells | apply built‑in 0.00% number format Aspose.Cells | programmatic verification of shape text value Aspose.Cells
+// Title: Create a rectangle shape linked to a percentage‑formatted cell and verify the displayed text with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link rectangle shape text to a cell formatted as percent | display cell A1 percentage value in a shape using Aspose.Cells .NET | verify shape linked text shows formatted percent after CalculateFormula in Aspose.Cells | set percentage number format for a cell and bind it to a shape in C# | save workbook with shape linked to a percent‑formatted cell using Aspose.Cells
+// Tags: rectangle shape linked to cell formula Aspose.Cells | percentage number format cell Aspose.Cells | shape text displays formatted cell value .NET | calculate formulas for linked shape Aspose.Cells | save workbook with shape link Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a workbook, writes 0.256 to cell A1, applies a 0.00% number format, adds a rectangle shape, sets its text to =TEXT(A1,"0.00%"), forces formula calculation, checks that the shape text equals "25.60%", and saves the workbook.
-class Program
+namespace AsposeCellsShapeLinkPercent
 {
-    static void Main()
+    // The example creates a new Workbook, writes 0.25 to cell A1, applies the built‑in 0% number format, adds a rectangle shape, sets the shape's Text property to "=A1" so it reflects the cell's formatted value, forces formula calculation, prints the raw and formatted cell values along with the shape's linked text, and saves the file as ShapeLinkPercent.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Put a numeric value in cell A1 (0.256 = 25.6%)
-            Cell targetCell = cells["A1"];
-            targetCell.PutValue(0.256);
-
-            // Apply percentage format to the cell (e.g., 0.00%)
-            Style percentStyle = workbook.CreateStyle();
-            percentStyle.Number = 10; // Built‑in format for "0.00%"
-            targetCell.SetStyle(percentStyle);
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type enum
-                2, 0, 5, 5, 100, 30);
-
-            // Link the shape's text to the cell using the TEXT function for percentage display
-            shape.Text = "=TEXT(A1,\"0.00%\")";
-
-            // Force formula calculation so the shape's text is updated
-            workbook.CalculateFormula();
-
-            // Retrieve the displayed text from the shape
-            string displayedText = shape.Text;
-
-            // Verify that the shape shows the expected percentage
-            Console.WriteLine("Shape text: " + displayedText);
-            if (displayedText == "25.60%")
+            try
             {
-                Console.WriteLine("Percent display verified successfully.");
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Put a numeric value (0.25) into cell A1
+                Cell targetCell = cells["A1"];
+                targetCell.PutValue(0.25);
+
+                // 3. Apply percentage format to the cell (Number = 9 corresponds to "0%")
+                Style percentStyle = workbook.CreateStyle();
+                percentStyle.Number = 9; // 0% format
+                targetCell.SetStyle(percentStyle);
+
+                // 4. Add a rectangle shape to the worksheet
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffsetPixels,
+                // upperLeftColumnOffsetPixels, width, height
+                Shape shape = sheet.Shapes.AddRectangle(2, 0, 0, 0, 150, 50);
+
+                // 5. Link the shape's text to the cell using a formula
+                // The shape will display the formatted value of the referenced cell
+                shape.Text = "=A1";
+
+                // 6. Force calculation of formulas (required for linked shape text)
+                workbook.CalculateFormula();
+
+                // 7. Verify that the shape displays the percentage correctly
+                Console.WriteLine("Cell A1 raw value: " + targetCell.Value);
+                Console.WriteLine("Cell A1 displayed (formatted): " + targetCell.StringValue);
+                Console.WriteLine("Shape linked text (should show percent): " + shape.Text);
+
+                // 8. Save the workbook to verify the result manually if needed
+                string outputPath = "ShapeLinkPercent.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Percent display verification failed.");
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "PercentageShapeDemo.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

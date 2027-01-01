@@ -1,76 +1,79 @@
-// Title: How to implement ISmartMarkerCallBack and register it with WorkbookDesigner for smart‑marker event notifications in C# (Aspose.Cells)
-// Common Searches: C# Aspose.Cells register ISmartMarkerCallBack to get smart marker processing callbacks | How to capture smart marker processing events using WorkbookDesigner in .NET | Implement custom smart marker callback for detailed logging in Aspose.Cells | Example of ISmartMarkerCallBack usage with WorkbookDesigner and dynamic data source | Debug smart marker execution by handling ISmartMarkerCallBack events in C#
-// Tags: ISmartMarkerCallBack implementation Aspose.Cells C# | WorkbookDesigner smart marker callback registration | smart marker processing events .NET | custom smart marker logging Aspose.Cells | dynamic data source smart markers C#
+// Title: Implementing ISmartMarkerCallBack and registering it with WorkbookDesigner to receive smart‑marker processing notifications in Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells implement ISmartMarkerCallBack to log smart marker processing | register custom smart marker callback with WorkbookDesigner in .NET | receive detailed smart marker processing events using Aspose.Cells WorkbookDesigner | how to use ISmartMarkerCallBack interface with Aspose.Cells smart markers | Aspose.Cells smart marker callback example with DataTable binding | debug smart markers in Aspose.Cells by implementing ISmartMarkerCallBack
+// Tags: ISmartMarkerCallBack implementation Aspose.Cells | WorkbookDesigner smart marker callback registration | smart marker processing notifications .NET | binding DataTable to smart markers Aspose.Cells | saving processed smart markers to XLSX with Aspose.Cells
 
 using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-// The sample demonstrates loading a template workbook, assigning a dynamic Employees list as the data source, implementing ISmartMarkerCallBack to receive start, finish, and error notifications for each smart‑marker, registering the callback with WorkbookDesigner, processing the markers, and saving the output workbook while handling possible exceptions.
-class Program
+namespace SmartMarkerCallbackDemo
 {
-    static void Main()
+    // Implementation of the ISmartMarkerCallBack interface to receive processing notifications
+    // The example shows how to create a class that implements the ISmartMarkerCallBack interface, register it via the WorkbookDesigner.CallBack property, bind a DataTable as the data source, process smart markers, and save the resulting workbook to an XLSX file, while outputting detailed information for each processed smart marker.
+    public class MySmartMarkerCallback : ISmartMarkerCallBack
     {
-        try
+        // This method is called for each smart marker that is processed
+        public void Process(int sheetIndex, int rowIndex, int colIndex, string tableName, string columnName)
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
-
-            // Verify that the template file exists before loading
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"[Error] Template file '{templatePath}' not found.");
-                return;
-            }
-
-            // Load the template workbook (lifecycle rule: load)
-            WorkbookDesigner designer;
-            try
-            {
-                designer = new WorkbookDesigner { Workbook = new Workbook(templatePath) };
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Error] Failed to load template workbook: {ex.Message}");
-                return;
-            }
-
-            // Example data source
-            var employees = new List<dynamic>
-            {
-                new { Name = "John Doe", Age = 30 },
-                new { Name = "Jane Smith", Age = 25 }
-            };
-
-            // Set the data source for smart markers
-            designer.SetDataSource("Employees", employees);
-
-            // Process smart markers (lifecycle rule: process)
-            try
-            {
-                designer.Process();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Error] Smart marker processing failed: {ex.Message}");
-                return;
-            }
-
-            // Save the resulting workbook (lifecycle rule: save)
-            try
-            {
-                designer.Workbook.Save(resultPath);
-                Console.WriteLine($"[Info] Result workbook saved to '{resultPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Error] Failed to save result workbook: {ex.Message}");
-            }
+            Console.WriteLine($"[Callback] Processing Smart Marker:");
+            Console.WriteLine($"    Sheet Index : {sheetIndex}");
+            Console.WriteLine($"    Row Index   : {rowIndex}");
+            Console.WriteLine($"    Column Index: {colIndex}");
+            Console.WriteLine($"    Table Name  : {tableName}");
+            Console.WriteLine($"    Column Name : {columnName}");
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine($"[Fatal] An unexpected error occurred: {ex.Message}");
+            try
+            {
+                // 1. Create a new WorkbookDesigner instance
+                WorkbookDesigner designer = new WorkbookDesigner();
+
+                // 2. Create a new empty workbook and assign it to the designer
+                Workbook workbook = new Workbook();
+                designer.Workbook = workbook;
+
+                // 3. Insert a smart marker into the worksheet.
+                //    The syntax "&=$Table1.Column1" tells Aspose.Cells to replace this cell
+                //    with values from the "Column1" column of the "Table1" data source.
+                Worksheet sheet = designer.Workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+                sheet.Cells["A1"].PutValue("&=$Table1.Column1");
+
+                // 4. Register the callback implementation with the designer
+                designer.CallBack = new MySmartMarkerCallback();
+
+                // 5. Prepare a DataTable as the data source for the smart marker
+                DataTable dataTable = new DataTable("Table1");
+                dataTable.Columns.Add("Column1", typeof(string));
+                dataTable.Rows.Add("First Row");
+                dataTable.Rows.Add("Second Row");
+                dataTable.Rows.Add("Third Row");
+
+                // 6. Bind the DataTable to the designer
+                designer.SetDataSource(dataTable);
+
+                // 7. Process the smart markers.
+                //    The boolean parameter indicates whether unrecognized smart markers should be preserved.
+                //    Here we set it to false so that only recognized markers are processed.
+                designer.Process(false);
+
+                // 8. Save the resulting workbook to a file
+                string outputPath = "SmartMarkerCallbackOutput.xlsx";
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any exception should be reported; do not hide failures.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

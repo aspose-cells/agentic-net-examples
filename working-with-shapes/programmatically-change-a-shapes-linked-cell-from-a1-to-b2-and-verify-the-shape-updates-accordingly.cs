@@ -1,61 +1,76 @@
-// Title: How to change a shape's linked cell from A1 to B2 and update its text using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change shape linked cell from A1 to B2 | update rectangle shape text after modifying LinkedCell property in Aspose.Cells | programmatically set shape.LinkedCell to another cell with Aspose.Cells .NET | link shape to a different worksheet cell using Aspose.Cells API | verify shape reflects new linked cell value in an Aspose.Cells workbook
-// Tags: Aspose.Cells shape LinkedCell update | C# rectangle shape linked cell change | synchronizing shape text with worksheet cell Aspose.Cells | programmatic shape linking to cell Aspose.Cells | Aspose.Cells workbook shape text refresh
+// Title: How to programmatically change a ListBox shape's linked cell from A6 to B6 and verify the selection with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change ListBox linked cell from A6 to B6 | Update ListBox shape linked cell and refresh selection in a .NET workbook | C# code to set a new linked cell for a ListBox shape and read the selected item using Aspose.Cells | Verify ListBox selection after modifying the linked cell with Aspose.Cells | Call UpdateSelectedValue after changing ListBox linked cell in Aspose.Cells for .NET | Example of saving a workbook after altering a ListBox linked cell in Aspose.Cells
+// Tags: Aspose.Cells ListBox linked cell manipulation | C# shape linked cell modification Aspose.Cells | UpdateSelectedValue method Aspose.Cells | ListBox selection verification Aspose.Cells | Workbook save with ListBox shape Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a rectangle shape linked to cell A1, sets the shape's text from the cell value, then changes the shape's LinkedCell to B2, updates the new cell's value, refreshes the shape text, and saves the workbook.
-class Program
+namespace LinkedCellShapeDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a ListBox shape, sets its input range and an initial linked cell (A6), assigns a matching value, calls UpdateSelectedValue, checks that the correct item is selected, then changes the linked cell to B6, updates the cell value, calls UpdateSelectedValue again, verifies the new selection, and finally saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Add a rectangle shape and link it to cell A1
-            // Parameters: drawing type, upper left row, upper left column, top, left, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2,    // upper left row
-                0,    // upper left column
-                0,    // top (in pixels)
-                0,    // left (in pixels)
-                100,  // height (in pixels)
-                100   // width (in pixels)
-            );
+                // 2. Populate sample data for the ListBox input range (A1:A5)
+                for (int i = 0; i < 5; i++)
+                {
+                    // Fill column A with values 1,2,3,4,5
+                    cells[i, 0].PutValue(i + 1);
+                }
 
-            shape.Placement = PlacementType.FreeFloating; // allow linked cell behavior
-            shape.LinkedCell = "A1";
+                // 3. Add a ListBox shape to the worksheet
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftPixel, upperLeftPixel2, width, height
+                Shape listBoxShape = worksheet.Shapes.AddListBox(2, 0, 2, 0, 130, 130);
 
-            // Set initial value in A1 and update shape text manually
-            sheet.Cells["A1"].PutValue("Old Value");
-            shape.Text = sheet.Cells["A1"].StringValue; // reflect linked cell value
+                // 4. Configure the ListBox: set the input range and an initial linked cell (A6)
+                listBoxShape.SetInputRange("$A$1:$A$5", false, false);
+                listBoxShape.SetLinkedCell("$A$6", false, true);
 
-            Console.WriteLine("After linking to A1, shape text: " + shape.Text); // Expected: Old Value
+                // Cast to ListBox to access ListBox‑specific members
+                ListBox listBox = (ListBox)listBoxShape;
 
-            // Change the linked cell to B2
-            shape.LinkedCell = "B2";
+                // 5. Set a value in the initial linked cell (A6) that matches an item in the input range
+                // Value 3 corresponds to the third item (index 2)
+                cells["A6"].PutValue(3);
 
-            // Set value in B2 and update shape text
-            sheet.Cells["B2"].PutValue("New Value");
-            shape.Text = sheet.Cells["B2"].StringValue; // reflect new linked cell value
+                // 6. Update the shape selection based on the linked cell value
+                listBoxShape.UpdateSelectedValue();
 
-            Console.WriteLine("After linking to B2, shape text: " + shape.Text); // Expected: New Value
+                // 7. Verify that the correct item is selected
+                bool isThirdSelected = listBox.IsSelected(2); // zero‑based index
+                Console.WriteLine($"After linking to A6 (value=3): Option 3 selected? {isThirdSelected}");
 
-            // Save the workbook (optional, just to demonstrate lifecycle)
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "LinkedShapeDemo.xlsx");
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved to: " + outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // 8. Change the linked cell to B6
+                listBoxShape.SetLinkedCell("$B$6", false, true);
+
+                // 9. Put a matching value into B6 (e.g., 4, which is the fourth item in the input range)
+                cells["B6"].PutValue(4);
+
+                // 10. Update the shape selection again
+                listBoxShape.UpdateSelectedValue();
+
+                // 11. Verify that the fourth item is now selected
+                bool isFourthSelected = listBox.IsSelected(3); // index 3 -> fourth item
+                Console.WriteLine($"After linking to B6 (value=4): Option 4 selected? {isFourthSelected}");
+
+                // 12. Save the workbook for visual inspection
+                string outputPath = "LinkedCellShapeDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

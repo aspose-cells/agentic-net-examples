@@ -1,57 +1,73 @@
-// Title: Convert Excel workbook to PDF with 0.5‑inch page margins in C# using Aspose.Cells
-// Common Searches: c# aspnet set page margins to 0.5 inch before exporting Excel to PDF with Aspose.Cells | aspocells convert xlsx to pdf with custom 0.5 inch margins | how to apply the same margins to all worksheets when saving as PDF in Aspose.Cells | set left right top bottom margins in points for PDF output using Aspose.Cells C# | handle missing file error while converting Excel to PDF with Aspose.Cells
-// Tags: Aspose.Cells worksheet page setup margins | custom margins Excel to PDF conversion C# | uniform page margins Aspose.Cells PDF export | 0.5 inch margin points configuration Aspose.Cells | SaveFormat.Pdf margin settings Aspose.Cells
+// Title: How to convert an Excel workbook to PDF with 0.5‑inch page margins in C# using Aspose.Cells
+// Common Searches: C# set 0.5 inch margins for each worksheet before saving Excel as PDF with Aspose.Cells | Aspose.Cells PDFSaveOptions custom margins example in .NET | Apply half‑inch page margins to all sheets when converting XLSX to PDF | Convert Excel to PDF with specific page margins using Aspose.Cells library | Set left, right, top, bottom margins in points for PDF conversion in Aspose.Cells C#
+// Tags: Aspose.Cells set worksheet page margins | Excel to PDF conversion with custom margins | PdfSaveOptions margin configuration Aspose.Cells | C# apply half‑inch margins to workbook | Aspose.Cells PDF/A‑1b compliance example
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an .xlsx file, sets each worksheet's left, right, top, and bottom margins to 0.5 inches (36 points) via PageSetup, and saves the workbook as a PDF using Aspose.Cells, including checks for missing files and CellsException handling.
-class Program
+namespace WorkbookToPdfWithMargins
 {
-    static void Main()
+    // The sample loads an Excel workbook, sets a 0.5‑inch (36 pt) margin on all sides of every worksheet, configures PdfSaveOptions (including PDF/A‑1b compliance), and saves the workbook as a PDF file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] – path to the source workbook (e.g., input.xlsx).  
+        /// args[1] – path for the generated PDF (e.g., output.pdf).  
+        /// If arguments are omitted, defaults "input.xlsx" and "output.pdf" are used.
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Resolve input and output file names
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
 
-        try
-        {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define margin size: 0.5 inches = 36 points (1 inch = 72 points)
-            const double marginPoints = 36.0;
-
-            // Apply the custom margins to each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate source file existence
+            if (!File.Exists(inputPath))
             {
-                PageSetup pageSetup = sheet.PageSetup;
-                pageSetup.LeftMargin = marginPoints;
-                pageSetup.RightMargin = marginPoints;
-                pageSetup.TopMargin = marginPoints;
-                pageSetup.BottomMargin = marginPoints;
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF file saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handle password-protected files or other Cells-specific errors
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any other unexpected errors
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Define margin size: 0.5 inch = 36 points (1 inch = 72 points)
+                const double halfInchInPoints = 36.0;
+
+                // Apply margins to every worksheet in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    PageSetup ps = sheet.PageSetup;
+                    ps.LeftMargin = halfInchInPoints;
+                    ps.RightMargin = halfInchInPoints;
+                    ps.TopMargin = halfInchInPoints;
+                    ps.BottomMargin = halfInchInPoints;
+                }
+
+                // Optional: configure PDF save options (e.g., compliance, one page per sheet)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example settings – adjust as needed
+                    Compliance = PdfCompliance.PdfA1b,
+                    OnePagePerSheet = false
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" successfully converted to PDF with 0.5‑inch margins.");
+                Console.WriteLine($"PDF saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

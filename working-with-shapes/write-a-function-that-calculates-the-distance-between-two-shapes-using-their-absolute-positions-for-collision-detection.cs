@@ -1,94 +1,88 @@
-// Title: Compute Euclidean distance between two worksheet shapes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get distance between two shapes on a worksheet | calculate center point of an Excel shape with Aspose.Cells | how to detect collision between shapes in an Excel file using Aspose.Cells | C# example for measuring separation of shape objects in an Aspose.Cells workbook | retrieve shape left top width height properties Aspose.Cells to compute spacing
-// Tags: shape center distance Aspose.Cells | worksheet shape absolute position C# | collision detection Excel shapes Aspose.Cells | euclidean separation of shapes Aspose.Cells | retrieve shape dimensions Aspose.Cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace ShapeDistanceDemo
 {
-    // The sample loads an Excel workbook, accesses the first worksheet's shape collection, obtains two shapes (by name or the first two entries), computes each shape's center using its Left, Top, Width, and Height properties, and returns the Euclidean distance between the centers for collision detection purposes.
     class Program
     {
-        /// <param name="shapeA">First shape.</param>
-        /// <param name="shapeB">Second shape.</param>
-        /// <returns>Distance in points.</returns>
-        static double CalculateShapeCenterDistance(Shape shapeA, Shape shapeB)
-        {
-            // Center of shape A
-            double centerAX = shapeA.Left + shapeA.Width / 2.0;
-            double centerAY = shapeA.Top + shapeA.Height / 2.0;
-
-            // Center of shape B
-            double centerBX = shapeB.Left + shapeB.Width / 2.0;
-            double centerBY = shapeB.Top + shapeB.Height / 2.0;
-
-            // Euclidean distance
-            double deltaX = centerAX - centerBX;
-            double deltaY = centerAY - centerBY;
-            return Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
-        }
-
         static void Main(string[] args)
         {
-            // Path to the Excel file that contains the shapes.
-            // Ensure the file exists at this location before running the program.
-            string workbookPath = "input.xlsx";
+            const string inputPath = "shapes.xlsx";
 
-            if (!System.IO.File.Exists(workbookPath))
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
             try
             {
                 // Load the workbook.
-                Workbook workbook = new Workbook(workbookPath);
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Use the first worksheet for this demo.
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the shapes collection.
-                ShapeCollection shapes = worksheet.Shapes;
-
-                if (shapes.Count < 2)
+                // Ensure there are at least two shapes.
+                if (sheet.Shapes.Count < 2)
                 {
-                    Console.WriteLine("Error: The worksheet must contain at least two shapes for distance calculation.");
+                    Console.WriteLine("The worksheet must contain at least two shapes for distance calculation.");
                     return;
                 }
 
-                // Attempt to locate shapes by name; fallback to the first two shapes if not found.
-                Shape shape1 = null;
-                Shape shape2 = null;
+                // Get the first two shapes.
+                Shape shape1 = sheet.Shapes[0];
+                Shape shape2 = sheet.Shapes[1];
 
-                // Replace these names with the actual names of your shapes if known.
-                string shapeNameA = "Shape 1";
-                string shapeNameB = "Shape 2";
-
-                try { shape1 = shapes[shapeNameA]; } catch { /* ignore */ }
-                try { shape2 = shapes[shapeNameB]; } catch { /* ignore */ }
-
-                if (shape1 == null || shape2 == null)
-                {
-                    Console.WriteLine("Info: Named shapes not found. Using the first two shapes in the collection.");
-                    shape1 = shapes[0];
-                    shape2 = shapes[1];
-                }
-
-                // Output basic shape information.
-                Console.WriteLine($"Shape A: Name='{shape1.Name}', Top={shape1.Top}, Left={shape1.Left}, Width={shape1.Width}, Height={shape1.Height}");
-                Console.WriteLine($"Shape B: Name='{shape2.Name}', Top={shape2.Top}, Left={shape2.Left}, Width={shape2.Width}, Height={shape2.Height}");
-
-                // Calculate and display the distance.
-                double distance = CalculateShapeCenterDistance(shape1, shape2);
-                Console.WriteLine($"Distance between shape centers: {distance:F2} points");
+                // Calculate the Euclidean distance between the shapes using absolute positions.
+                double distance = CalculateDistanceBetweenShapes(shape1, shape2);
+                Console.WriteLine($"Distance between shape \"{shape1.Name}\" and shape \"{shape2.Name}\": {distance:F2} pixels");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An exception occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Calculates the Euclidean distance (in pixels) between two shapes based on their absolute top‑left positions.
+        /// </summary>
+        /// <param name="s1">First shape.</param>
+        /// <param name="s2">Second shape.</param>
+        /// <returns>Distance in pixels.</returns>
+        private static double CalculateDistanceBetweenShapes(Shape s1, Shape s2)
+        {
+            // Get absolute top‑left coordinates for each shape.
+            (double x1, double y1) = GetAbsoluteTopLeftPosition(s1);
+            (double x2, double y2) = GetAbsoluteTopLeftPosition(s2);
+
+            // Euclidean distance.
+            double dx = x2 - x1;
+            double dy = y2 - y1;
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>
+        /// Returns the absolute top‑left pixel coordinates of a shape.
+        /// </summary>
+        /// <param name="shape">The shape whose position is required.</param>
+        /// <returns>Tuple (X, Y) in pixels.</returns>
+        private static (double X, double Y) GetAbsoluteTopLeftPosition(Shape shape)
+        {
+            try
+            {
+                // GetActualBox returns {x, y, width, height} in pixels.
+                float[] box = shape.GetActualBox();
+                if (box == null || box.Length < 2)
+                    throw new InvalidOperationException("Unable to retrieve shape position.");
+
+                return (box[0], box[1]);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to get position for shape \"{shape.Name}\": {ex.Message}");
+                return (0, 0);
             }
         }
     }

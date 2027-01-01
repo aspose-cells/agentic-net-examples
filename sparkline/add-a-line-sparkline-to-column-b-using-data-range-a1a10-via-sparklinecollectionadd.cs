@@ -1,6 +1,6 @@
-// Title: Create a line sparkline in column B (cell B1) from range A1:A10 using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspso cells add a line sparkline to cell B1 using range A1:A10 | how to use SparklineGroup.Add to create a line sparkline in Excel with Aspose.Cells | example of SparklineCollection.Add for a single sparkline in column B in C# | setting high point low point first and last point for a sparkline with Aspose.Cells | saving an Excel workbook with a line sparkline as .xlsx using Aspose.Cells
-// Tags: sparklinegroup.add c# | sparklinecollection.add data range A1:A10 | excel sparkline column B aspso cells | configure sparkline visual options aspso cells | save workbook xlsx with sparkline aspso cells
+// Title: Create a line sparkline in column B from range A1:A10 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add line sparkline to column B using SparklineCollection.Add | How to generate a line sparkline from A1:A10 and place it in B1 with Aspose.Cells | Aspose.Cells SparklineGroup line type example for .NET | Set high, low, first, last markers on a line sparkline in C# | Save workbook with sparkline to XLSX using Aspose.Cells
+// Tags: Aspose.Cells line sparkline creation | SparklineCollection.Add method usage | SparklineGroup data range A1:A10 | place sparkline in column B C# | configure sparkline markers Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -8,74 +8,66 @@ using Aspose.Cells.Charts;
 
 namespace SparklineDemo
 {
-    // The sample creates a new workbook, fills cells A1:A10 with incremental values, adds a line SparklineGroup, inserts a sparkline into cell B1 using the same range, enables high/low/first/last point markers, and saves the result as SparklineLine_B1.xlsx.
+    // The example creates a new workbook, fills cells A1‑A10 with numeric data, defines B1 as the sparkline location, adds a line SparklineGroup for the range A1:A10, inserts the sparkline into column B using SparklineCollection.Add, enables high/low/first/last point markers, and saves the file as LineSparklineInColumnB.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Get the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
                 // Populate sample data in column A (A1:A10)
                 for (int i = 0; i < 10; i++)
                 {
-                    // Cells are zero‑based indexed: row i, column 0 (A)
-                    worksheet.Cells[i, 0].PutValue(i + 1); // simple incremental data
+                    // Put some numeric values; you can replace with any data you need
+                    worksheet.Cells[i, 0].PutValue(i + 1);
                 }
 
-                // Define the location where the sparkline will be placed: cell B1
-                // CellArea uses zero‑based indexes as well
+                // Define the location where the sparkline will be placed (column B, row 1 -> B1)
                 CellArea sparklineLocation = new CellArea
                 {
                     StartRow = 0,
                     EndRow = 0,
-                    StartColumn = 1, // Column B
+                    StartColumn = 1,
                     EndColumn = 1
                 };
 
-                // Add a sparkline group of type Line.
-                // Parameters: SparklineType, data range for the group (can be a superset), 
-                // isVertical (false for horizontal), and the location area.
+                // Add a new SparklineGroup of type Line.
+                // The data range is also A1:A10 (the same range we filled above).
                 int groupIndex = worksheet.SparklineGroups.Add(
-                    SparklineType.Line,
-                    "A1:A10",          // group data range (can be same as individual sparkline)
-                    false,             // not vertical
-                    sparklineLocation  // where the sparklines will be placed
-                );
+                    SparklineType.Line,   // Line sparkline
+                    "A1:A10",             // Data range for the sparkline group
+                    false,                // No need to plot empty cells as zero
+                    sparklineLocation);   // Location of the first sparkline (B1)
 
                 // Retrieve the created SparklineGroup
                 SparklineGroup sparklineGroup = worksheet.SparklineGroups[groupIndex];
 
-                // Add a single sparkline to the group.
-                // Signature: Add(string dataRange, int row, int column)
-                // Data range is the source data for this sparkline.
-                // Row and column specify the cell that will contain the sparkline.
-                sparklineGroup.Sparklines.Add("A1:A10", 0, 1); // B1
+                // Add a sparkline to the group using SparklineCollection.Add.
+                // Parameters: data range, row index, column index where the sparkline will appear.
+                // Here we add it to B1 (row 0, column 1).
+                sparklineGroup.Sparklines.Add("A1:A10", 0, 1);
 
-                // Optional: set some visual properties for demonstration
+                // Optional: set some visual properties for the sparkline group
                 sparklineGroup.ShowHighPoint = true;
                 sparklineGroup.ShowLowPoint = true;
                 sparklineGroup.ShowFirstPoint = true;
                 sparklineGroup.ShowLastPoint = true;
 
                 // Save the workbook to a file
-                string outputPath = "SparklineLine_B1.xlsx";
+                string outputPath = "LineSparklineInColumnB.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine($"Sparkline added to column B (cell B1) using data range A1:A10.");
+                Console.WriteLine("A line sparkline has been added to column B using data range A1:A10.");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
-                Console.WriteLine("An error occurred while creating the sparkline:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

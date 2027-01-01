@@ -1,119 +1,128 @@
-// Title: C# console tool to extract Excel workbook encryption and protection details with Aspose.Cells
-// Common Searches: how to get encryption status of an Excel file using Aspose.Cells in C# | list worksheet protection settings from a password‑protected workbook with Aspose.Cells .NET | retrieve write‑protection password presence from an Excel workbook programmatically in C# | extract protected range information from an Excel file using Aspose.Cells API | load encrypted Excel file with optional password using Aspose.Cells LoadOptions C#
-// Tags: Aspose.Cells extract workbook encryption metadata | C# read Excel file protection flags | Aspose.Cells list worksheet protection status | C# detect write protection in Excel workbook | Aspose.Cells enumerate protected ranges
+// Title: C# console utility to read and display Excel workbook encryption, write‑protection, worksheet protection, and ODS cell field metadata using Aspose.Cells
+// Common Searches: how to retrieve workbook encryption flags and password status with Aspose.Cells in C# | Aspose.Cells C# example to list worksheet protection settings and protected ranges | read ODS specific cell fields metadata from an Excel file using Aspose.Cells .NET | C# program to detect if an Excel file is password protected and prompt for password with Aspose.Cells | extract Excel file protection details (open, write, sheet) using Aspose.Cells LoadOptions
+// Tags: Aspose.Cells read workbook encryption metadata | C# extract Excel password protection Aspose.Cells | Aspose.Cells worksheet protection status | Aspose.Cells list protected ranges C# | Aspose.Cells ODS cell fields extraction
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExcelEncryptionMetadataExtractor
+// A C# console application that loads an Excel file with Aspose.Cells, prompts for a password when needed, and prints encryption flags, workbook open/write‑protection status, each worksheet's protection state and passwords, any protected ranges with their passwords, and, for ODS files, detailed ODS cell field information.
+class Program
 {
-    // A C# console utility that accepts an Excel file path (and optional password), loads the workbook with Aspose.Cells, and prints encryption metadata such as IsEncrypted, open‑password presence, default encryption flag, write‑protection status, worksheet protection states, and any defined protected ranges, while handling missing files and password errors gracefully.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
             if (args.Length == 0)
             {
-                Console.WriteLine("Error: No file path supplied.");
-                Console.WriteLine("Usage: ExcelEncryptionMetadataExtractor.exe <excelFilePath> [password]");
+                Console.WriteLine("Usage: Program.exe <excel-file-path>");
                 return;
             }
 
             string filePath = args[0];
-            string suppliedPassword = args.Length > 1 ? args[1] : null;
-
             if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Error: File not found – {filePath}");
+                Console.WriteLine($"Error: File not found -> {filePath}");
                 return;
             }
 
-            // Prepare load options – set password if supplied.
-            LoadOptions loadOptions = new LoadOptions();
-            if (!string.IsNullOrEmpty(suppliedPassword))
-            {
-                loadOptions.Password = suppliedPassword;
-            }
-
             Workbook workbook = null;
+            LoadOptions loadOptions = new LoadOptions();
 
+            // Attempt to load without a password
             try
             {
                 workbook = new Workbook(filePath, loadOptions);
             }
-            catch (CellsException ex)
+            catch (CellsException)
             {
-                // Aspose.Cells throws CellsException for password issues.
-                if (!string.IsNullOrEmpty(ex.Message) &&
-                    ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                // Workbook may be password protected
+                Console.WriteLine("The workbook appears to be password protected.");
+                Console.Write("Enter password: ");
+                string pwd = Console.ReadLine();
+
+                loadOptions.Password = pwd;
+                try
                 {
-                    Console.WriteLine("The workbook is password‑protected and the supplied password is incorrect or missing.");
-                    Console.WriteLine("If you know the password, run the tool again providing it as the second argument.");
+                    workbook = new Workbook(filePath, loadOptions);
                 }
-                else
+                catch (Exception innerEx)
                 {
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    Console.WriteLine($"Failed to open workbook with provided password: {innerEx.Message}");
+                    return;
                 }
-                return;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                Console.WriteLine($"Failed to open workbook: {ex.Message}");
                 return;
             }
 
-            try
+            // At this point the workbook is loaded
+            Console.WriteLine("=== Encryption Metadata ===");
+            Console.WriteLine($"File: {filePath}");
+            Console.WriteLine($"IsEncrypted (WorkbookSettings.IsEncrypted): {workbook.Settings.IsEncrypted}");
+            Console.WriteLine($"IsDefaultEncrypted (WorkbookSettings.IsDefaultEncrypted): {workbook.Settings.IsDefaultEncrypted}");
+
+            // Workbook opening password (if set via Settings.Password)
+            bool hasOpenPassword = !string.IsNullOrEmpty(workbook.Settings.Password);
+            Console.WriteLine($"Workbook opening password set: {hasOpenPassword}");
+
+            // Write protection password (prevents modification)
+            var writeProtection = workbook.Settings.WriteProtection;
+            bool hasWriteProtectionPassword = writeProtection != null && !string.IsNullOrEmpty(writeProtection.Password);
+            Console.WriteLine($"Write protection password set: {hasWriteProtectionPassword}");
+
+            // Worksheet protection details
+            Console.WriteLine("\n--- Worksheet Protection ---");
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                // At this point the workbook is loaded.
-                Console.WriteLine("=== Encryption Metadata ===");
-                Console.WriteLine($"File: {filePath}");
-                Console.WriteLine($"Is Encrypted (WorkbookSettings.IsEncrypted): {workbook.Settings.IsEncrypted}");
+                Worksheet ws = workbook.Worksheets[i];
+                bool isProtected = ws.IsProtected; // Worksheet-level protection flag
+                var protection = ws.Protection;
+                bool hasWsPassword = protection != null && !string.IsNullOrEmpty(protection.Password);
+                Console.WriteLine($"Worksheet \"{ws.Name}\":");
+                Console.WriteLine($"  Protected: {isProtected}");
+                Console.WriteLine($"  Protection password set: {hasWsPassword}");
+            }
 
-                // Password used for opening (not exposed by Aspose.Cells, will be null).
-                string workbookOpenPassword = workbook.Settings.Password;
-                Console.WriteLine($"Workbook Open Password Set: {(string.IsNullOrEmpty(workbookOpenPassword) ? "No" : "Yes")}");
+            // Protected ranges (if any)
+            Console.WriteLine("\n--- Protected Ranges ---");
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                var ranges = ws.AllowEditRanges;
+                if (ranges == null || ranges.Count == 0) continue;
 
-                Console.WriteLine($"Is Default Encrypted (WorkbookSettings.IsDefaultEncrypted): {workbook.Settings.IsDefaultEncrypted}");
+                Console.WriteLine($"Worksheet \"{ws.Name}\" has {ranges.Count} protected range(s):");
+                foreach (ProtectedRange range in ranges)
+                {
+                    bool hasRangePassword = !string.IsNullOrEmpty(range.Password);
+                    Console.WriteLine($"  Range \"{range.Name}\": Password set = {hasRangePassword}");
+                }
+            }
 
-                // Write protection (password required to modify the file)
-                string writeProtectionPassword = workbook.Settings.WriteProtection?.Password;
-                Console.WriteLine($"Write Protection Password Set: {(string.IsNullOrEmpty(writeProtectionPassword) ? "No" : "Yes")}");
-
-                // Worksheet protection details
-                Console.WriteLine("\n--- Worksheet Protection Details ---");
+            // ODS specific fields (if the file is ODS)
+            if (workbook.FileFormat == FileFormatType.Ods)
+            {
+                Console.WriteLine("\n--- ODS Cell Fields ---");
                 foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    if (ws.IsProtected)
+                    var odsFields = ws.Cells.OdsCellFields;
+                    if (odsFields == null || odsFields.Count == 0) continue;
+
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" ODS fields count: {odsFields.Count}");
+                    foreach (var field in odsFields)
                     {
-                        Console.WriteLine($"Worksheet: {ws.Name}");
-                        Console.WriteLine($"  Protection: Enabled");
-                        Console.WriteLine($"  Password Set: {(string.IsNullOrEmpty(ws.Protection?.Password) ? "No" : "Yes")}");
+                        Console.WriteLine($"  Row={field.Row}, Column={field.Column}, Type={field.FieldType}, CustomFormat={field.CustomFormat ?? "None"}");
                     }
                 }
-
-                // Protected ranges
-                Console.WriteLine("\n--- Protected Ranges ---");
-                foreach (Worksheet ws in workbook.Worksheets)
-                {
-                    var ranges = ws.AllowEditRanges;
-                    if (ranges != null && ranges.Count > 0)
-                    {
-                        Console.WriteLine($"Worksheet: {ws.Name}");
-                        foreach (ProtectedRange range in ranges)
-                        {
-                            Console.WriteLine($"  Range Name: {range.Name}");
-                            Console.WriteLine($"    Password Set: {(string.IsNullOrEmpty(range.Password) ? "No" : "Yes")}");
-                        }
-                    }
-                }
-
-                Console.WriteLine("\nMetadata extraction completed.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred while extracting metadata: {ex.Message}");
-            }
+
+            Console.WriteLine("\nMetadata extraction completed.");
+        }
+        catch (Exception unexpectedEx)
+        {
+            Console.WriteLine($"An unexpected error occurred: {unexpectedEx.Message}");
         }
     }
 }

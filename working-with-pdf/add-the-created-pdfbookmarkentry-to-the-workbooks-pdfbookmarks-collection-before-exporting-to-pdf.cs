@@ -1,93 +1,77 @@
-// Title: Add a PdfBookmarkEntry to a workbook’s PdfBookmarks collection and export the workbook to PDF with hierarchical bookmarks using Aspose.Cells in C#
-// Common Searches: how to add a PdfBookmarkEntry to a workbook's PdfBookmarks collection before saving as PDF using Aspose.Cells C# | Aspose.Cells C# create hierarchical PDF bookmarks from Excel worksheets | C# export Excel workbook to PDF with custom bookmarks using PdfSaveOptions | set root PdfBookmarkEntry for PDF export in Aspose.Cells | add PDF bookmarks to specific cells in an Aspose.Cells workbook C# example
-// Tags: Aspose.Cells add PdfBookmarkEntry to workbook | PdfBookmarkEntry hierarchy Aspose.Cells C# | export workbook to PDF with bookmarks Aspose.Cells | PdfSaveOptions Bookmark property usage | create PDF bookmarks from Excel cells C#
+// Title: How to add a PdfBookmarkEntry to Workbook.PdfBookmarks before exporting to PDF with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells add PdfBookmarkEntry to workbook PdfBookmarks collection C# | C# export Excel workbook to PDF with bookmark hierarchy using Aspose.Cells | set PDF outline entries from Excel cells before saving with Aspose.Cells | how to include PDF bookmarks when saving a workbook as PDF in .NET | Aspose.Cells PdfSaveOptions Bookmark property example with child entries
+// Tags: add PdfBookmarkEntry to Workbook.PdfBookmarks | Aspose.Cells export workbook to PDF with bookmarks | PdfSaveOptions Bookmark hierarchy C# | create PDF outline from Excel cells Aspose.Cells | set PDF bookmark destination cell Aspose.Cells
 
 using System;
 using System.Collections;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook with three worksheets, builds a hierarchical set of PdfBookmarkEntry objects that point to specific cells, assigns the root bookmark to PdfSaveOptions.Bookmark, and saves the workbook as a PDF containing the defined bookmarks.
-class Program
+namespace AsposeCellsPdfBookmarkDemo
 {
-    static void Main()
+    // This example demonstrates creating a workbook with three worksheets, defining a root PdfBookmarkEntry and child entries that point to specific cells, adding the root entry to the workbook's PdfBookmarks collection, assigning the hierarchy to PdfSaveOptions.Bookmark, and then saving the workbook as a PDF with a functional bookmark outline.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -------------------------------------------------------------
-            // 1. Create a new workbook and add worksheets with sample data
-            // -------------------------------------------------------------
-            Workbook workbook = new Workbook();
-
-            // First worksheet (default)
-            Worksheet sheet1 = workbook.Worksheets[0];
-            sheet1.Name = "FirstSheet";
-            sheet1.Cells["A1"].PutValue("Content of the first sheet");
-
-            // Second worksheet
-            Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
-            sheet2.Cells["A1"].PutValue("Content of the second sheet");
-
-            // Third worksheet
-            Worksheet sheet3 = workbook.Worksheets.Add("ThirdSheet");
-            sheet3.Cells["A1"].PutValue("Content of the third sheet");
-
-            // -------------------------------------------------------------
-            // 2. Build a PDF bookmark hierarchy using PdfBookmarkEntry objects
-            // -------------------------------------------------------------
-            PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+            try
             {
-                Text = "Workbook Overview",
-                Destination = sheet1.Cells["A1"],
-                IsOpen = true,
-                SubEntry = new ArrayList()
-            };
+                // Create a new workbook and add three worksheets
+                Workbook workbook = new Workbook();
+                workbook.Worksheets.Add("Sheet1");
+                workbook.Worksheets.Add("Sheet2");
+                workbook.Worksheets.Add("Sheet3");
 
-            PdfBookmarkEntry child1 = new PdfBookmarkEntry
+                // Populate cells that will serve as bookmark destinations
+                workbook.Worksheets[0].Cells["A1"].PutValue("First Sheet - Introduction");
+                workbook.Worksheets[1].Cells["A1"].PutValue("Second Sheet - Details");
+                workbook.Worksheets[2].Cells["A1"].PutValue("Third Sheet - Summary");
+
+                // Create the root PDF bookmark entry
+                PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+                {
+                    Text = "Document Overview",
+                    Destination = workbook.Worksheets[0].Cells["A1"],
+                    IsOpen = true,
+                    SubEntry = new ArrayList()
+                };
+
+                // Create child bookmarks
+                PdfBookmarkEntry childBookmark1 = new PdfBookmarkEntry
+                {
+                    Text = "Details Section",
+                    Destination = workbook.Worksheets[1].Cells["A1"],
+                    IsOpen = false
+                };
+
+                PdfBookmarkEntry childBookmark2 = new PdfBookmarkEntry
+                {
+                    Text = "Summary Section",
+                    Destination = workbook.Worksheets[2].Cells["A1"],
+                    IsOpen = false
+                };
+
+                // Add child bookmarks to the root entry
+                rootBookmark.SubEntry.Add(childBookmark1);
+                rootBookmark.SubEntry.Add(childBookmark2);
+
+                // Assign the bookmark hierarchy to PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Bookmark = rootBookmark
+                };
+
+                // Save the workbook as PDF with bookmarks
+                string outputPath = "WorkbookWithBookmarks.pdf";
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF file saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Text = "Second Sheet",
-                Destination = sheet2.Cells["A1"]
-            };
-
-            PdfBookmarkEntry child2 = new PdfBookmarkEntry
-            {
-                Text = "Third Sheet",
-                Destination = sheet3.Cells["A1"],
-                SubEntry = new ArrayList()
-            };
-
-            PdfBookmarkEntry subChild = new PdfBookmarkEntry
-            {
-                Text = "Details in Third Sheet",
-                Destination = sheet3.Cells["A1"]
-            };
-            child2.SubEntry.Add(subChild);
-
-            // Assemble the hierarchy
-            rootBookmark.SubEntry.Add(child1);
-            rootBookmark.SubEntry.Add(child2);
-
-            // -------------------------------------------------------------
-            // 3. Assign the bookmark hierarchy to PDF save options
-            // -------------------------------------------------------------
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
-            {
-                // The Bookmark property expects the root PdfBookmarkEntry
-                Bookmark = rootBookmark
-            };
-
-            // -------------------------------------------------------------
-            // 4. Export the workbook to PDF – the bookmarks will be embedded
-            // -------------------------------------------------------------
-            string outputPath = "WorkbookWithBookmarks.pdf";
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully saved to '{outputPath}' with bookmarks.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

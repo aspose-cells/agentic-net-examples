@@ -1,76 +1,96 @@
-// Title: How to add error handling for missing image files when applying a texture fill to a shape using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape texture from external image with fallback if file is missing | Load image bytes into TextureFill.ImageData and catch exceptions in Aspose.Cells | Apply built‑in texture type when texture image cannot be read in Aspose.Cells workbook | Check File.Exists before assigning TextureFill.ImageData in a C# Aspose.Cells project | Configure tiling, scaling and transparency for a shape texture while handling missing files in Aspose.Cells
-// Tags: Aspose.Cells texture fill error handling | TextureFill.ImageData file existence verification | default texture type Aspose.Cells | shape rectangle texture fill C# | tiling scaling transparency texture Aspose.Cells
+// Title: Adding file‑existence checks and fallback texture when setting a shape’s texture fill in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set shape texture from external image with file existence validation | Aspose.Cells apply texture fill to a rectangle shape and fallback to built‑in texture if image missing | How to read image bytes and use them as a tiled texture fill for a shape in Aspose.Cells | Handle missing image file when assigning texture to a shape in Aspose.Cells .NET | Error handling for workbook save after applying shape texture in Aspose.Cells
+// Tags: shape texture fill Aspose.Cells | validate image file existence C# | fallback to built‑in texture Aspose.Cells | read image bytes for texture fill | error handling workbook save Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a workbook, adds a rectangle shape, sets its fill to texture, attempts to load image bytes from a specified path, falls back to a built‑in texture when the file is missing or unreadable, configures tiling, scaling and transparency, and saves the file.
+// The example demonstrates how to verify that an external image file exists before using it as a texture fill for a rectangle shape in Aspose.Cells for .NET. It reads the image bytes when the file is present, applies the image as a tiled and scaled texture, and falls back to a built‑in blue tissue‑paper texture when the file is missing or unreadable. The code also includes error handling for reading the image and for saving the workbook.
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine the image file path. Use the first command‑line argument if provided,
-        // otherwise fall back to a default file name in the current directory.
-        string imagePath = args.Length > 0 ? args[0] : "texture.png";
-
-        // Create a new workbook and get the first worksheet.
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Add a rectangle shape that will receive the texture fill.
-        Shape shape = worksheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 300);
-
-        // Set the fill type to texture and obtain the TextureFill object.
-        shape.Fill.FillType = FillType.Texture;
-        TextureFill textureFill = shape.Fill.TextureFill;
-
-        // Attempt to load the image file and assign it to the texture fill.
-        // If the file does not exist or cannot be read, fall back to a built‑in texture.
-        if (File.Exists(imagePath))
+        // ------------------------------------------------------------
+        // Expect the full path to an image file as the first argument.
+        // ------------------------------------------------------------
+        if (args.Length == 0)
         {
-            try
-            {
-                textureFill.ImageData = File.ReadAllBytes(imagePath);
-                Console.WriteLine($"Image data successfully loaded from \"{imagePath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error reading image file \"{imagePath}\": {ex.Message}");
-                ApplyBuiltInTexture(textureFill);
-            }
+            Console.WriteLine("Usage: Program.exe <imageFilePath>");
+            return;
+        }
+
+        string imagePath = args[0];
+        byte[] imageData = null;
+        bool imageLoaded = false;
+
+        // ------------------------------------------------------------
+        // Validate the image file existence and read its bytes.
+        // ------------------------------------------------------------
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
         }
         else
         {
-            Console.WriteLine($"Image file \"{imagePath}\" not found.");
-            ApplyBuiltInTexture(textureFill);
+            try
+            {
+                imageData = File.ReadAllBytes(imagePath);
+                imageLoaded = true;
+                Console.WriteLine($"Image file loaded successfully ({imageData.Length} bytes).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reading image file: {ex.Message}");
+            }
         }
 
-        // Configure additional texture properties.
-        textureFill.IsTiling = true;          // Tile the picture across the shape.
-        textureFill.Scale = 0.8;              // Scale the picture to 80 % of its original size.
-        textureFill.Transparency = 0.1;       // 10 % transparent.
+        // ------------------------------------------------------------
+        // Create a new workbook and add a rectangle shape.
+        // ------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
 
+        // Add a rectangle shape (row, column, top, left, height, width)
+        Shape shape = sheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 300);
+        shape.Name = "TextureShape";
+
+        // Set the fill type to texture.
+        shape.Fill.FillType = FillType.Texture;
+        TextureFill textureFill = shape.Fill.TextureFill;
+
+        // ------------------------------------------------------------
+        // Apply texture: use custom image if available, otherwise fallback.
+        // ------------------------------------------------------------
+        if (imageLoaded)
+        {
+            // Use the loaded image as the texture.
+            textureFill.ImageData = imageData;
+            textureFill.IsTiling = true;      // Tile the picture.
+            textureFill.Scale = 0.8;           // Scale the texture.
+            Console.WriteLine("Custom image applied as texture.");
+        }
+        else
+        {
+            // Fallback to a built‑in texture type.
+            textureFill.Type = TextureType.BlueTissuePaper;
+            textureFill.IsTiling = true;
+            Console.WriteLine("Fallback to built‑in texture type.");
+        }
+
+        // ------------------------------------------------------------
         // Save the workbook.
-        string outputFile = "ShapeTextureDemo.xlsx";
+        // ------------------------------------------------------------
+        string outFile = "TextureShapeDemo.xlsx";
         try
         {
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
+            workbook.Save(outFile);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
-    }
-
-    /// <param name="textureFill">The TextureFill instance to configure.</param>
-    private static void ApplyBuiltInTexture(TextureFill textureFill)
-    {
-        // Choose any built‑in texture type; here we use BlueTissuePaper.
-        textureFill.Type = TextureType.BlueTissuePaper;
-        Console.WriteLine("Applied built‑in texture type \"BlueTissuePaper\" as fallback.");
     }
 }

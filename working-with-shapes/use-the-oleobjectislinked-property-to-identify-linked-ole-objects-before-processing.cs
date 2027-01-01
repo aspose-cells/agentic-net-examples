@@ -1,6 +1,6 @@
-// Title: Identify linked OLE objects and extract embedded OLE data from Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells check if an OLE object is linked before extracting data | How to extract embedded OLE objects from an Excel file with Aspose.Cells .NET | Skip linked OLE objects while iterating worksheets using Aspose.Cells | Save embedded OLE object files to disk with Aspose.Cells in C# | Get source path of linked OLE objects using Aspose.Cells IsLink property
-// Tags: Aspose.Cells identify linked OLE objects | extract embedded OLE data Aspose.Cells | OleObject.IsLink C# | save embedded OLE files Aspose.Cells | Excel workbook OLE object processing .NET
+// Title: Identify linked OLE objects and export embedded OLE data from Excel workbooks using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to detect linked OLE objects in an Excel workbook | Aspose.Cells export embedded OLE object data to a file using C# | list all OLE objects on each worksheet with Aspose.Cells | retrieve external file path of a linked OLE object in Excel via Aspose.Cells | determine file extension from OLE ProgID when extracting data with Aspose.Cells C#
+// Tags: detect linked OLE objects Aspose.Cells | export embedded OLE binary Aspose.Cells | list OLE objects worksheet Aspose.Cells | extract OLE object data C# | get OLE object source path Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,152 +9,120 @@ using Aspose.Cells.Drawing;
 
 namespace OleObjectLinkChecker
 {
-    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet's OleObjectCollection, uses the OleObject.IsLink property to separate linked from embedded OLE objects, logs linked object details, extracts and writes embedded object data to a user‑specified folder (inferring file extensions from the ProgID), and finally reports counts of total, linked, and embedded OLE objects.
+    // The sample loads an Excel workbook with Aspose.Cells, iterates through each worksheet, and examines every OleObject. It uses OleObject.IsLink to flag linked OLE objects and prints their external file paths, while embedded objects have their binary data extracted and saved to appropriately‑named files based on the object's ProgID.
     class Program
     {
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 1)
+            if (args.Length != 1)
             {
-                Console.WriteLine("Error: Input workbook path is required.");
-                Console.WriteLine("Usage: OleObjectLinkChecker.exe <inputWorkbookPath> [outputFolder]");
+                Console.WriteLine("Usage: OleObjectLinkChecker <workbookPath>");
                 return;
             }
 
-            string inputPath = args[0];
-            string outputFolder = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "OleObjectData");
+            string workbookPath = args[0];
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Error: File not found – {workbookPath}");
                 return;
             }
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook: {Path.GetFileName(inputPath)}");
-                Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
+                // Load the workbook (auto‑detect format)
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
 
-                // Ensure output folder exists
+                // Create an output folder for extracted OLE data
+                string outputFolder = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "OleObjectExports");
                 Directory.CreateDirectory(outputFolder);
-                Console.WriteLine($"OLE object data will be saved to: {outputFolder}");
 
-                int totalOleObjects = 0;
-                int linkedOleObjects = 0;
-                int embeddedOleObjects = 0;
-
-                // Iterate through each worksheet
+                // Iterate through all worksheets
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"\nProcessing worksheet: {sheet.Name}");
+                    Console.WriteLine($"\nWorksheet: {sheet.Name}");
 
                     OleObjectCollection oleObjects = sheet.OleObjects;
-                    if (oleObjects == null || oleObjects.Count == 0)
+                    if (oleObjects.Count == 0)
                     {
-                        Console.WriteLine("  No OLE objects found on this sheet.");
+                        Console.WriteLine("  No OLE objects found.");
                         continue;
                     }
 
-                    Console.WriteLine($"  OLE objects count: {oleObjects.Count}");
-
-                    // Iterate through each OleObject
                     for (int i = 0; i < oleObjects.Count; i++)
                     {
                         OleObject ole = oleObjects[i];
-                        totalOleObjects++;
+                        Console.WriteLine($"  OLE Object #{i + 1}");
+                        Console.WriteLine($"    Label          : {ole.Label}");
+                        Console.WriteLine($"    IsLink         : {ole.IsLink}");
+                        Console.WriteLine($"    UpperLeftCell  : ({ole.UpperLeftRow}, {ole.UpperLeftColumn})");
+                        Console.WriteLine($"    Size (px)      : {ole.Width} x {ole.Height}");
 
-                        // Identify if the OLE object is linked
-                        bool isLinked = ole.IsLink;
-                        if (isLinked)
+                        if (ole.IsLink)
                         {
-                            linkedOleObjects++;
-                            Console.WriteLine($"    [Linked] OleObject #{i + 1} - Label: \"{ole.Label}\"");
-                            Console.WriteLine($"      Linked source: {ole.ObjectSourceFullName}");
-                            // Linked objects typically do not contain embedded data, so we skip extraction.
+                            // Linked OLE objects reference an external file.
+                            // The path is stored in ObjectSourceFullName.
+                            Console.WriteLine($"    Linked file    : {ole.ObjectSourceFullName}");
                         }
                         else
                         {
-                            embeddedOleObjects++;
-                            Console.WriteLine($"    [Embedded] OleObject #{i + 1} - Label: \"{ole.Label}\"");
-                            Console.WriteLine($"      ProgID: {ole.ProgID}");
-                            Console.WriteLine($"      Size: {ole.Width}x{ole.Height} pixels");
-
-                            // Extract embedded data if available
-                            byte[] objectData = ole.ObjectData;
-                            if (objectData != null && objectData.Length > 0)
+                            // Embedded OLE objects contain binary data.
+                            // Export the data to a file for inspection.
+                            byte[] data = ole.ObjectData;
+                            if (data == null || data.Length == 0)
                             {
-                                // Determine a safe file name
-                                string safeLabel = string.IsNullOrWhiteSpace(ole.Label) ? $"OleObject_{i + 1}" : ole.Label;
-                                foreach (char c in Path.GetInvalidFileNameChars())
-                                    safeLabel = safeLabel.Replace(c, '_');
-
-                                // Use the ProgID or file format to guess an extension
-                                string extension = GetExtensionFromProgID(ole.ProgID) ?? ".bin";
-
-                                string outputFilePath = Path.Combine(outputFolder, $"{sheet.Name}_{safeLabel}{extension}");
-                                File.WriteAllBytes(outputFilePath, objectData);
-                                Console.WriteLine($"      Embedded data saved to: {outputFilePath}");
+                                Console.WriteLine("    Warning: Embedded object has no data.");
+                                continue;
                             }
-                            else
-                            {
-                                Console.WriteLine("      No embedded data found for this OLE object.");
-                            }
+
+                            // Determine a file extension based on the ProgID if possible.
+                            string extension = GetExtensionFromProgID(ole.ProgID);
+                            string fileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_{sheet.Name}_Ole_{i + 1}{extension}";
+                            string outPath = Path.Combine(outputFolder, fileName);
+
+                            File.WriteAllBytes(outPath, data);
+                            Console.WriteLine($"    Exported data  : {outPath}");
                         }
                     }
                 }
 
-                // Summary
-                Console.WriteLine("\n=== Processing Summary ===");
-                Console.WriteLine($"Total OLE objects examined: {totalOleObjects}");
-                Console.WriteLine($"Linked OLE objects: {linkedOleObjects}");
-                Console.WriteLine($"Embedded OLE objects: {embeddedOleObjects}");
-                Console.WriteLine("Processing completed successfully.");
+                Console.WriteLine($"\nProcessing completed. Exported files are located in: {outputFolder}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Fatal error: {ex.Message}");
-                Console.WriteLine("Stack Trace:");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
         /// <summary>
-        /// Attempts to map a ProgID to a common file extension.
-        /// This is a best‑effort helper; if the ProgID is unknown, null is returned.
+        /// Attempts to map a ProgID (e.g., "Excel.Sheet.8") to a common file extension.
+        /// This is a best‑effort heuristic; unknown ProgIDs return ".bin".
         /// </summary>
+        /// <param name="progId">The ProgID of the OLE object.</param>
+        /// <returns>A file extension beginning with a dot.</returns>
         private static string GetExtensionFromProgID(string progId)
         {
-            if (string.IsNullOrWhiteSpace(progId))
-                return null;
+            if (string.IsNullOrEmpty(progId))
+                return ".bin";
 
-            // Common ProgID mappings
-            switch (progId.ToLowerInvariant())
-            {
-                case "excel.sheet.8":
-                case "excel.sheet":
-                    return ".xls";
-                case "excel.sheet.12":
-                    return ".xlsx";
-                case "word.document.8":
-                case "word.document":
-                    return ".doc";
-                case "word.document.12":
-                    return ".docx";
-                case "powerpoint.show.8":
-                case "powerpoint.show":
-                    return ".ppt";
-                case "powerpoint.show.12":
-                    return ".pptx";
-                case "package":
-                    return ".zip";
-                default:
-                    // Unknown ProgID – return null to let caller decide default extension
-                    return null;
-            }
+            progId = progId.ToLowerInvariant();
+
+            if (progId.Contains("excel"))
+                return ".xlsx";
+            if (progId.Contains("word"))
+                return ".docx";
+            if (progId.Contains("powerpoint"))
+                return ".pptx";
+            if (progId.Contains("pdf"))
+                return ".pdf";
+            if (progId.Contains("image"))
+                return ".png";
+
+            // Default fallback
+            return ".bin";
         }
     }
 }

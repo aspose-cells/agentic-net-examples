@@ -1,74 +1,95 @@
-// Title: Add integer data validation to a column that automatically expands when rows are inserted using CellArea in Aspose.Cells for .NET
-// Common Searches: how to add integer validation that grows with inserted rows using Aspose.Cells C# | Aspose.Cells CellArea validation range expansion after inserting rows | C# example of dynamic data validation range in Excel with Aspose.Cells | automatically extend whole number validation when adding new rows in Aspose.Cells | using CellArea to create expandable data validation in a .NET Excel workbook
-// Tags: CellArea dynamic validation range | Aspose.Cells whole number validation | expand validation after inserting rows | C# Aspose.Cells data validation | automatic validation range adjustment
+// Title: Expanding list validation for a dynamic range with CellArea after inserting rows in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# expand data validation range after inserting rows | add list validation to dynamic range using CellArea in Aspose.Cells | preserve Excel data validation when inserting rows programmatically with Aspose.Cells | C# example of updating validation areas after row insertion in Aspose.Cells | how to use Validation.AddArea with CellArea in Aspose.Cells .NET
+// Tags: list validation with CellArea Aspose.Cells | dynamic validation range after row insertion | add validation area programmatically .NET | expand Excel data validation Aspose.Cells | preserve validation on inserted rows C#
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a workbook, defines a CellArea covering A2:A5, applies whole‑number validation (0‑100) to that range, inserts a new row, and shows that the validation range automatically expands to include the inserted row before saving the file as DynamicValidation.xlsx.
-class Program
+namespace DynamicValidationDemo
 {
-    static void Main()
+    // The example creates a workbook, applies a list validation (Apple, Banana, Cherry) to cells A1:A5 using a CellArea, inserts rows at specific positions, and expands the validation by adding new CellArea objects for the inserted rows. It then lists all validation areas and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate initial data in column A (A2:A5)
-            ws.Cells["A2"].PutValue(10);
-            ws.Cells["A3"].PutValue(20);
-            ws.Cells["A4"].PutValue(30);
-            ws.Cells["A5"].PutValue(40);
-
-            // Define a CellArea for the validation range (A2:A5)
-            CellArea area = new CellArea
+            try
             {
-                StartRow = 1,    // Row 2 (zero‑based)
-                StartColumn = 0, // Column A
-                EndRow = 4,      // Row 5
-                EndColumn = 0    // Column A
-            };
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add integer (whole number) validation to the defined area
-            int index = ws.Validations.Add(area);
-            Validation validation = ws.Validations[index];
-            validation.Type = ValidationType.WholeNumber;
-            validation.Operator = OperatorType.Between;
-            validation.Formula1 = "0";
-            validation.Formula2 = "100";
+                // 2. Populate some initial data in column A (0‑based index)
+                for (int i = 0; i < 5; i++)
+                {
+                    sheet.Cells[i, 0].PutValue($"Item {i + 1}");
+                }
 
-            // Input message settings
-            validation.InputTitle = "Enter a number";
-            validation.InputMessage = "Please enter an integer between 0 and 100.";
-            // ShowInputMessage is true by default; no explicit property needed in this version
+                // 3. Create a list validation for the initial range A1:A5
+                //    The validation will allow only the values "Apple", "Banana", "Cherry"
+                ValidationCollection validations = sheet.Validations;
+                CellArea initialArea = CellArea.CreateCellArea(0, 0, 4, 0); // rows 0‑4, column 0
+                int validationIndex = validations.Add(initialArea);
+                Validation validation = validations[validationIndex];
+                validation.Type = ValidationType.List;
+                validation.InCellDropDown = true;
+                validation.Formula1 = "\"Apple,Banana,Cherry\"";
 
-            // Insert a new row at Excel row 3 (zero‑based index 2)
-            ws.Cells.InsertRows(2, 1);
+                Console.WriteLine("Initial validation applied to range A1:A5.");
 
-            // After insertion, the validation range automatically expands.
-            // Approximate the new range based on the original area.
-            int newEndRow = area.EndRow + 1; // one extra row added
-            Console.WriteLine($"Validation now covers rows {area.StartRow + 1} to {newEndRow + 1}");
+                // 4. Insert a new row at position 3 (zero‑based, i.e., between rows 3 and 4)
+                //    After insertion the sheet will have rows: 0‑2, new row 3, old rows 3‑4 become 4‑5
+                int insertRow = 3;
+                int rowsToInsert = 1;
+                sheet.Cells.InsertRows(insertRow, rowsToInsert);
+                Console.WriteLine($"Inserted {rowsToInsert} row(s) at index {insertRow}.");
 
-            // Save the workbook
-            string outputPath = "DynamicValidation.xlsx";
+                // 5. Expand the validation to cover the newly inserted row(s)
+                //    Because Aspose.Cells automatically shifts existing validation areas,
+                //    we only need to add a new area that corresponds to the inserted rows.
+                CellArea newArea = new CellArea
+                {
+                    StartRow = insertRow,
+                    EndRow = insertRow + rowsToInsert - 1,
+                    StartColumn = 0,
+                    EndColumn = 0
+                };
+                validation.AddArea(newArea);
+                Console.WriteLine($"Extended validation to include rows {insertRow + 1} to {insertRow + rowsToInsert} in column A.");
 
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // 6. Demonstrate a second insertion to show continuous expansion
+                insertRow = 6; // after the previous insertion the data ends at row 5
+                rowsToInsert = 2;
+                sheet.Cells.InsertRows(insertRow, rowsToInsert);
+                Console.WriteLine($"Inserted {rowsToInsert} row(s) at index {insertRow}.");
+
+                // Add the new rows to the validation
+                CellArea secondNewArea = new CellArea
+                {
+                    StartRow = insertRow,
+                    EndRow = insertRow + rowsToInsert - 1,
+                    StartColumn = 0,
+                    EndColumn = 0
+                };
+                validation.AddArea(secondNewArea);
+                Console.WriteLine($"Extended validation to include rows {insertRow + 1} to {insertRow + rowsToInsert} in column A.");
+
+                // 7. Output all validation areas for verification
+                Console.WriteLine("\nCurrent validation areas:");
+                foreach (CellArea area in validation.Areas)
+                {
+                    Console.WriteLine($"StartRow: {area.StartRow + 1}, EndRow: {area.EndRow + 1}, " +
+                                      $"StartColumn: {area.StartColumn + 1}, EndColumn: {area.EndColumn + 1}");
+                }
+
+                // 8. Save the workbook to verify the result manually if needed
+                string outFile = "DynamicValidationDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved as '{outFile}'.");
             }
-
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

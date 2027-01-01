@@ -1,103 +1,110 @@
-// Title: Batch detect and list WebQuery external connections in Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells find WebQuery data connections in multiple Excel files | how to list WebQueryConnection details for all workbooks in a folder using Aspose.Cells | enumerate external WebQuery connections across a directory of .xlsx files with Aspose.Cells .NET | retrieve URL and settings of WebQuery connections from Excel workbooks programmatically | scan Excel workbooks for WebQuery external connections using Aspose.Cells API
-// Tags: batch enumerate WebQuery connections Aspose.Cells | extract WebQueryConnection properties .NET | scan Excel files for external data connections C# | list DataConnections in .xlsx workbooks using Aspose.Cells | detect WebQuery external connections programmatically
+// Title: List WebQuery external connections across multiple Excel workbooks with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells enumerate WebQuery connections in a folder of Excel files | how to extract web query URLs from multiple .xlsx workbooks using Aspose.Cells | batch process Excel workbooks to find external WebQuery data connections in .NET | list DataConnections of type WebQuery in Excel files with Aspose.Cells C# | detect and display WebQueryConnection properties across several workbooks
+// Tags: enumerate WebQueryConnection in Excel workbooks | Aspose.Cells batch external data connections | retrieve web query URLs from .xlsx files | filter DataConnections by WebQuery type in C# | process multiple workbooks for external connections
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.ExternalConnections;
 
-// The C# program scans a given folder (or a default "Workbooks" directory) for Excel files, loads each workbook with Aspose.Cells, iterates its DataConnections collection, and outputs details of any connections whose ClassType is WebQuery. It prints connection name, type, command, refresh settings, connection string, and WebQuery‑specific properties such as Url, IsHtmlTables, IsXml, HtmlFormat, and IsConsecutive, while handling missing files and load errors.
-class Program
+namespace DetectWebQueryConnections
 {
-    static void Main(string[] args)
+    // The C# utility scans a given directory for Excel-compatible files, loads each workbook with Aspose.Cells, iterates its DataConnections collection, identifies WebQueryConnection objects, and prints detailed properties such as name, URL, HTML format, and refresh settings, while handling missing files and processing errors.
+    class Program
     {
-        // Determine the folder that contains the workbooks.
-        // If a folder path is supplied as the first argument, use it; otherwise use a default folder named "Workbooks" in the current directory.
-        string folderPath = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "Workbooks");
-
-        if (!Directory.Exists(folderPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
-            return;
-        }
+            // Determine the folder to scan. If not provided, use the current directory.
+            string folderPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 
-        // Get all Excel files in the folder (including subfolders).
-        string[] workbookFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
-        if (workbookFiles.Length == 0)
-        {
-            Console.WriteLine($"No workbook files found in \"{folderPath}\".");
-            return;
-        }
-
-        Console.WriteLine($"Scanning {workbookFiles.Length} file(s) for WebQuery external connections...\n");
-
-        foreach (string filePath in workbookFiles)
-        {
-            // Only attempt to load files with known Excel extensions.
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm" && ext != ".xlsb")
-                continue;
-
-            Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
-
-            try
+            if (!Directory.Exists(folderPath))
             {
-                // Ensure the file actually exists before loading.
+                Console.Error.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                Environment.Exit(1);
+            }
+
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".ods", ".csv" };
+
+            string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+            bool anyWorkbookFound = false;
+
+            foreach (string filePath in files)
+            {
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // Skip non‑Excel files
+
+                anyWorkbookFound = true;
+                Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
+
+                // Ensure the file actually exists before attempting to load it
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"  File not found: {filePath}");
+                    Console.Error.WriteLine($"  File not found: {filePath}");
                     continue;
                 }
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(filePath);
-
-                // Access the collection of external connections.
-                ExternalConnectionCollection connections = workbook.DataConnections;
-
-                bool anyWebQuery = false;
-                for (int i = 0; i < connections.Count; i++)
+                try
                 {
-                    ExternalConnection conn = connections[i];
-
-                    // Identify WebQuery connections by their ClassType.
-                    if (conn.ClassType == ExternalConnectionClassType.WebQuery)
+                    // Load the workbook inside a using block to ensure resources are released.
+                    using (Workbook workbook = new Workbook(filePath))
                     {
-                        anyWebQuery = true;
-                        Console.WriteLine($"  Connection #{i + 1}:");
-                        Console.WriteLine($"    Name               : {conn.Name}");
-                        Console.WriteLine($"    ClassType          : {conn.ClassType}");
-                        Console.WriteLine($"    SourceType         : {conn.SourceType}");
-                        Console.WriteLine($"    Command            : {conn.Command}");
-                        Console.WriteLine($"    BackgroundRefresh  : {conn.BackgroundRefresh}");
-                        Console.WriteLine($"    ConnectionString   : {conn.ConnectionString}");
+                        ExternalConnectionCollection connections = workbook.DataConnections;
 
-                        // Attempt to cast to WebQueryConnection for WebQuery‑specific properties.
-                        if (conn is WebQueryConnection webConn)
+                        if (connections == null || connections.Count == 0)
                         {
-                            Console.WriteLine($"    URL                : {webConn.Url}");
-                            Console.WriteLine($"    IsHtmlTables       : {webConn.IsHtmlTables}");
-                            Console.WriteLine($"    IsXml              : {webConn.IsXml}");
-                            Console.WriteLine($"    HtmlFormat         : {webConn.HtmlFormat}");
-                            Console.WriteLine($"    IsConsecutive      : {webConn.IsConsecutive}");
+                            Console.WriteLine("  No external connections found.");
+                            continue;
+                        }
+
+                        bool anyWebQuery = false;
+
+                        for (int i = 0; i < connections.Count; i++)
+                        {
+                            ExternalConnection conn = connections[i];
+
+                            // Identify WebQuery connections by checking the concrete type.
+                            if (conn is WebQueryConnection webConn)
+                            {
+                                anyWebQuery = true;
+                                Console.WriteLine($"  Connection #{i + 1}:");
+                                Console.WriteLine($"    Name               : {conn.Name}");
+                                Console.WriteLine($"    ClassType          : {conn.ClassType}");
+                                Console.WriteLine($"    URL                : {webConn.Url}");
+                                Console.WriteLine($"    BackgroundRefresh  : {conn.BackgroundRefresh}");
+                                Console.WriteLine($"    HtmlFormat         : {webConn.HtmlFormat}");
+                                Console.WriteLine($"    IsHtmlTables       : {webConn.IsHtmlTables}");
+                                Console.WriteLine($"    IsXml              : {webConn.IsXml}");
+                                Console.WriteLine($"    IsTextDates        : {webConn.IsTextDates}");
+                                Console.WriteLine($"    IsConsecutive      : {webConn.IsConsecutive}");
+                            }
+                        }
+
+                        if (!anyWebQuery)
+                        {
+                            Console.WriteLine("  No WebQuery connections in this workbook.");
                         }
                     }
                 }
-
-                if (!anyWebQuery)
+                catch (Exception ex)
                 {
-                    Console.WriteLine("  No WebQuery external connections found in this workbook.");
+                    Console.Error.WriteLine($"  Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
+
+                Console.WriteLine(); // Blank line for readability between workbooks
             }
-            catch (Exception ex)
+
+            if (!anyWorkbookFound)
             {
-                Console.WriteLine($"  Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                Console.WriteLine("No Excel workbooks were found in the specified folder.");
             }
 
-            Console.WriteLine(); // Blank line between workbooks.
+            // Keep console window open when run from IDE (optional)
+            if (Environment.UserInteractive)
+            {
+                Console.WriteLine("Press any key to exit...");
+                Console.ReadKey();
+            }
         }
-
-        Console.WriteLine("Scanning completed.");
     }
 }

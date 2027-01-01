@@ -1,58 +1,76 @@
-// Title: Apply a Brazilian Portuguese custom percentage format (comma decimal) to a cell range using Aspose.Cells for .NET
-// Common Searches: how to format percentages with a comma decimal separator in Aspose.Cells C# | set pt-BR culture and apply custom number format to Excel range using Aspose.Cells | apply only number format to a cell range with StyleFlag in Aspose.Cells | Aspose.Cells custom number format for Brazilian Portuguese locale | C# load workbook and format B2:B10 as 0,00% using Aspose.Cells
-// Tags: custom percentage format with comma Aspose.Cells | Brazilian Portuguese pt-BR number format Excel | apply number format to range Aspose.Cells | StyleFlag NumberFormat only Aspose.Cells | culture-specific workbook formatting Aspose.Cells | custom number format string 0,00% Aspose.Cells
-
 using System;
 using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 
-// The example sets the current culture to pt-BR, loads an existing workbook, creates a style with the custom number format "0,00%" (Brazilian percentage format using a comma), applies this style only to the number format of cells B2:B10 via a StyleFlag, and saves the modified workbook.
-class Program
+namespace ApplyCustomPercentageFormat
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Apply Brazilian Portuguese culture (pt-BR)
-            CultureInfo ptBR = new CultureInfo("pt-BR");
-            CultureInfo.CurrentCulture = ptBR;
+            // Paths to the input and output Excel files.
+            // Ensure that the input file exists at the specified location.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Prevent FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Load the workbook from the input file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Set the workbook's culture to Brazilian Portuguese (pt-BR).
+                // This influences number formatting, decimal separators, etc.
+                workbook.Settings.CultureInfo = new CultureInfo("pt-BR");
+                Console.WriteLine($"Workbook culture set to: {workbook.Settings.CultureInfo.Name}");
+
+                // Define the custom number format for percentages.
+                // The format string uses the culture's decimal separator automatically.
+                // Example: 0,75 will be displayed as 75,00% in pt-BR.
+                Style percentageStyle = workbook.CreateStyle();
+                percentageStyle.Custom = "#,##0.00%";
+
+                // Prepare a StyleFlag so that only the number format is applied
+                // (other style attributes remain unchanged).
+                StyleFlag flag = new StyleFlag
+                {
+                    NumberFormat = true
+                };
+
+                // Iterate through all worksheets and cells.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    // Determine the used range to avoid scanning empty cells.
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            // Check if the cell already has a built‑in percentage format (index 10).
+                            // Built‑in format indexes are documented by Excel; 10 corresponds to "0%".
+                            Style currentStyle = cell.GetStyle();
+                            if (currentStyle.Number == 10)
+                            {
+                                // Apply only the custom number format to this cell.
+                                cell.SetStyle(percentageStyle, flag);
+                                Console.WriteLine($"Applied custom percentage format to cell {cell.Name} on sheet \"{sheet.Name}\".");
+                            }
+                        }
+                    }
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range that contains percentage values
-            Aspose.Cells.Range percentRange = sheet.Cells.CreateRange("B2:B10");
-
-            // Create a style with a custom number format for percentages
-            Style percentStyle = workbook.CreateStyle();
-            // Brazilian format uses comma as decimal separator
-            percentStyle.Custom = "0,00%";
-
-            // Apply only the number format to the range
-            StyleFlag flag = new StyleFlag { NumberFormat = true };
-            percentRange.ApplyStyle(percentStyle, flag);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

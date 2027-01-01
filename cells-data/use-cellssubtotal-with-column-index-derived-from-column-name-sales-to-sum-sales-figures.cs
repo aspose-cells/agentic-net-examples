@@ -1,119 +1,119 @@
-// Title: C# Aspose.Cells example: locate the "Sales" column by header and insert region subtotals using Cells.Subtotal
-// Common Searches: C# Aspose.Cells find column index from header name and calculate subtotals | How to use Cells.Subtotal with a dynamic column index for sales totals in Aspose.Cells | Insert subtotal rows per region in an Excel file using Aspose.Cells C# | Group Excel data by Region and sum the Sales column with Aspose.Cells Subtotal method | Aspose.Cells C# example for header‑driven subtotal calculation
-// Tags: header driven column index lookup Aspose.Cells | region grouping subtotal creation Aspose.Cells | dynamic sales column subtotal C# | insert styled subtotal row Excel Aspose.Cells | group by column sum values Aspose.Cells
+// Title: Use Aspose.Cells C# to locate the "Sales" column by header and apply a SUM subtotal grouped by Region
+// Common Searches: aspnet cells subtotal sum sales column by header name | c# find column index from header and apply subtotal using Aspose.Cells | how to group rows by region and sum sales with Aspose.Cells Subtotal | Aspose.Cells Subtotal function with dynamic column index | C# example for applying subtotal on Excel sheet using Aspose.Cells
+// Tags: Aspose.Cells Subtotal API | dynamic column index lookup Aspose.Cells | group by column subtotal Excel C# | sum aggregation with Cells.Subtotal | Excel workbook generation Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a workbook, scans the first row to locate the "Sales" column index, groups rows by the "Region" column, computes each region's sales total, inserts a bold‑styled subtotal row for each group, and saves the file as SalesSubtotal.xlsx.
-class Program
+namespace SubtotalDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills it with Region, Sales, and Quantity data, programmatically finds the zero‑based index of the "Sales" header, defines the data range, and uses Cells.Subtotal to group by the Region column and sum the Sales column, then saves the file as SubtotalDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // ----- Sample data (header + rows) -----
-            sheet.Cells["A1"].PutValue("Region");
-            sheet.Cells["B1"].PutValue("Sales");
+            // -----------------------------------------------------------------
+            // 2. Populate sample data.
+            //    Row 0 – header row.
+            //    Columns: Region | Sales | Quantity
+            // -----------------------------------------------------------------
+            cells["A1"].PutValue("Region");
+            cells["B1"].PutValue("Sales");
+            cells["C1"].PutValue("Quantity");
 
-            sheet.Cells["A2"].PutValue("North");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("South");
-            sheet.Cells["B3"].PutValue(200);
-            sheet.Cells["A4"].PutValue("North");
-            sheet.Cells["B4"].PutValue(150);
-            sheet.Cells["A5"].PutValue("South");
-            sheet.Cells["B5"].PutValue(180);
-            // ---------------------------------------
+            // Sample data rows
+            string[] regions = { "North", "South", "East", "West", "North", "South", "East", "West" };
+            double[] sales   = { 1200.5, 850.0, 430.75, 1020.3, 780.0, 660.5, 540.2, 910.0 };
+            int[]    qty     = { 12, 8, 5, 10, 7, 6, 4, 9 };
 
-            // Find the column index for the header named "Sales"
+            for (int i = 0; i < regions.Length; i++)
+            {
+                int row = i + 2; // Data starts at row 2 (index 1)
+                cells[$"A{row}"].PutValue(regions[i]);
+                cells[$"B{row}"].PutValue(sales[i]);
+                cells[$"C{row}"].PutValue(qty[i]);
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Determine the column index of the header "Sales".
+            //    The index is zero‑based (A = 0, B = 1, …).
+            // -----------------------------------------------------------------
             int salesColumnIndex = -1;
-            int headerRow = 0;
-            int maxColumn = sheet.Cells.MaxDataColumn;
+            int headerRow = 0; // first row (zero‑based)
+            int maxColumn = cells.MaxDataColumn; // last column that contains data
+
             for (int col = 0; col <= maxColumn; col++)
             {
-                if (sheet.Cells[headerRow, col].StringValue.Equals("Sales", StringComparison.OrdinalIgnoreCase))
+                Cell headerCell = cells[headerRow, col];
+                if (headerCell != null && headerCell.Type == CellValueType.IsString)
                 {
-                    salesColumnIndex = col;
-                    break;
+                    if (string.Equals(headerCell.StringValue, "Sales", StringComparison.OrdinalIgnoreCase))
+                    {
+                        salesColumnIndex = col;
+                        break;
+                    }
                 }
             }
 
             if (salesColumnIndex == -1)
-                throw new Exception("Column 'Sales' not found in the worksheet.");
-
-            // Manual subtotal: group by Region (first column) and sum Sales
-            int startDataRow = 1; // first data row after header (zero‑based index)
-            int endDataRow = sheet.Cells.MaxDataRow;
-            int groupByColumn = 0; // Region column
-
-            // Store rows to process (will be adjusted as we insert subtotal rows)
-            int currentRow = startDataRow;
-            string currentRegion = null;
-            double regionSum = 0;
-
-            while (currentRow <= endDataRow)
             {
-                string region = sheet.Cells[currentRow, groupByColumn].StringValue;
-                double sales = sheet.Cells[currentRow, salesColumnIndex].DoubleValue;
-
-                if (currentRegion == null)
-                {
-                    // First iteration
-                    currentRegion = region;
-                }
-
-                if (region.Equals(currentRegion, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Same group – accumulate sum
-                    regionSum += sales;
-                    currentRow++;
-                }
-                else
-                {
-                    // Region changed – insert subtotal row for previous group
-                    InsertSubtotalRow(sheet, currentRow, groupByColumn, salesColumnIndex, currentRegion, regionSum);
-                    // Adjust indices after insertion
-                    endDataRow++;
-                    currentRow++; // move past the inserted subtotal row
-                    // Reset for new group
-                    currentRegion = region;
-                    regionSum = sales;
-                    currentRow++;
-                }
+                Console.WriteLine("Error: Could not find a column named \"Sales\".");
+                return;
             }
 
-            // Insert subtotal for the last region
-            InsertSubtotalRow(sheet, currentRow, groupByColumn, salesColumnIndex, currentRegion, regionSum);
+            Console.WriteLine($"\"Sales\" column found at index {salesColumnIndex} (Excel column {(char)('A' + salesColumnIndex)}).");
 
-            // Save the workbook to a file (ensure the directory exists)
-            string outputPath = "SalesSubtotal.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            // -----------------------------------------------------------------
+            // 4. Define the area that contains the data (including the header row).
+            // -----------------------------------------------------------------
+            int firstRow = 0; // include header
+            int lastRow = cells.MaxDataRow; // last row with data
+            int firstCol = 0;
+            int lastCol = maxColumn;
 
-    private static void InsertSubtotalRow(Worksheet sheet, int insertAtRow, int regionCol, int salesCol, string region, double sum)
-    {
-        // Insert a new row
-        sheet.Cells.InsertRows(insertAtRow, 1);
-        // Write label and sum
-        sheet.Cells[insertAtRow, regionCol].PutValue($"{region} Subtotal");
-        sheet.Cells[insertAtRow, salesCol].PutValue(sum);
-        // Optionally apply a style (bold)
-        Style style = sheet.Cells[insertAtRow, regionCol].GetStyle();
-        style.Font.IsBold = true;
-        sheet.Cells[insertAtRow, regionCol].SetStyle(style);
-        sheet.Cells[insertAtRow, salesCol].SetStyle(style);
+            CellArea dataArea = CellArea.CreateCellArea(firstRow, firstCol, lastRow, lastCol);
+
+            // -----------------------------------------------------------------
+            // 5. Apply Subtotal:
+            //    - Group by the first column (Region) -> column index 0.
+            //    - Use SUM as the aggregation function.
+            //    - Subtotal the "Sales" column only.
+            // -----------------------------------------------------------------
+            int groupByColumnIndex = 0; // Region column
+            ConsolidationFunction function = ConsolidationFunction.Sum;
+            int[] subtotalColumns = new int[] { salesColumnIndex };
+
+            try
+            {
+                cells.Subtotal(dataArea, groupByColumnIndex, function, subtotalColumns);
+                Console.WriteLine("Subtotal applied successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to apply subtotal: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "SubtotalDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
     }
 }

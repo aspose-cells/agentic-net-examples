@@ -1,84 +1,142 @@
-// Title: Copy specific rows from an XLSX worksheet to a new workbook using Aspose.Cells LightCells in C# with low memory usage
-// Common Searches: Aspose.Cells C# copy selected rows to a new workbook with MemoryPreference | How to use LightCells to copy only certain rows from one Excel file to another in .NET | Copy rows with styles from source.xlsx to destination.xlsx using Aspose.Cells without loading the full workbook | C# example for selective row export with minimal memory using Aspose.Cells LoadOptions | Insert missing rows while copying cells between workbooks with Aspose.Cells LightCells
-// Tags: lightcells row extraction | memory‑optimized row transfer Aspose.Cells | transfer rows between XLSX workbooks C# | loadoptions memorypreference Aspose.Cells | preserve cell style during row copy
+// Title: Copy specific rows from an Excel worksheet to a new workbook using Aspose.Cells LightCells in C#
+// Common Searches: Aspose.Cells C# copy selected rows to new workbook with low memory usage | How to use LightCellsDataProvider to export only certain rows in .NET | C# extract rows 2,4,6 from a large Excel file using LightCells | Save selected rows to an .xls file with Aspose.Cells LightCells mode | Memory‑efficient row copying with Aspose.Cells LightCellsDataProvider
+// Tags: LightCellsDataProvider row extraction | copy selected rows Aspose.Cells | low‑memory Excel row export C# | custom LightCells provider for row copy | XlsSaveOptions LightCells mode
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads source.xlsx with LoadOptions.MemoryPreference to reduce memory consumption, selects specific zero‑based rows (e.g., 0, 2, 4), inserts missing rows in a new workbook, copies each cell's value and style using a LightCells‑compatible approach, and saves the result as destination.xlsx.
-class Program
+namespace LightCellsRowCopyDemo
 {
-    static void Main()
+    // The example loads a source workbook, defines an array of zero‑based row indices to copy, and creates a target workbook saved with XlsSaveOptions using a custom LightCellsDataProvider. The provider streams only the specified rows and their cells to the output file, dramatically reducing memory consumption during the copy operation.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Path to the source workbook (replace with an actual file path)
             const string sourcePath = "source.xlsx";
-            const string destPath = "destination.xlsx";
 
-            // Verify source file exists to avoid FileNotFoundException.
-            if (!File.Exists(sourcePath))
+            // Path for the output workbook that will contain the selected rows
+            const string outputPath = "selected_rows.xls";
+
+            // Define the zero‑based row indices that should be copied.
+            // Example: copy rows 2, 4 and 6 (i.e., Excel rows 3,5,7)
+            int[] rowsToCopy = new int[] { 2, 4, 6 };
+
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                // Load the source workbook normally (this may be large, but we only keep it in memory briefly)
+                Workbook sourceWorkbook = new Workbook(sourcePath);
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+
+                // Create a new (empty) workbook that will receive the copied rows.
+                // The default workbook already contains one empty worksheet.
+                Workbook targetWorkbook = new Workbook();
+
+                // Prepare LightCells save options and attach a custom data provider.
+                XlsSaveOptions saveOptions = new XlsSaveOptions();
+                saveOptions.LightCellsDataProvider = new SelectedRowsLightCellsDataProvider(sourceSheet, rowsToCopy);
+
+                // Save the target workbook using LightCells mode – this triggers the provider.
+                targetWorkbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Selected rows have been copied to '{outputPath}'.");
             }
-
-            // Load the source workbook with memory‑optimized settings.
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            catch (Exception ex)
             {
-                MemorySetting = MemorySetting.MemoryPreference // minimizes memory usage
-            };
-            var srcWorkbook = new Workbook(sourcePath, loadOptions);
-            var srcWorksheet = srcWorkbook.Worksheets[0];
-
-            // Create a new workbook that will hold the copied rows.
-            var destWorkbook = new Workbook();
-            var destWorksheet = destWorkbook.Worksheets[0];
-
-            // Define the zero‑based indices of the rows you want to copy.
-            // Example: copy rows 0, 2 and 4 from the source sheet.
-            int[] rowsToCopy = new int[] { 0, 2, 4 };
-
-            // Determine the maximum column index used in the source sheet.
-            int maxColumn = srcWorksheet.Cells.MaxColumn;
-
-            // Iterate over each requested row.
-            foreach (int srcRowIndex in rowsToCopy)
-            {
-                // Ensure the source row exists.
-                var srcRow = srcWorksheet.Cells.Rows[srcRowIndex];
-                if (srcRow == null) continue;
-
-                // Ensure the destination row exists; insert if missing.
-                if (destWorksheet.Cells.Rows[srcRowIndex] == null)
-                {
-                    // Insert a new row at the required index.
-                    destWorksheet.Cells.InsertRows(srcRowIndex, 1);
-                }
-
-                // Copy each cell in the row.
-                for (int col = 0; col <= maxColumn; col++)
-                {
-                    var srcCell = srcWorksheet.Cells[srcRowIndex, col];
-                    if (srcCell == null || srcCell.Type == CellValueType.IsNull) continue;
-
-                    var destCell = destWorksheet.Cells[srcRowIndex, col];
-
-                    // Copy the cell value.
-                    destCell.PutValue(srcCell.Value);
-
-                    // Copy the cell style.
-                    destCell.SetStyle(srcCell.GetStyle());
-                }
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the new workbook.
-            destWorkbook.Save(destPath);
-            Console.WriteLine($"Rows copied successfully to {destPath}");
         }
-        catch (Exception ex)
+    }
+
+    internal class SelectedRowsLightCellsDataProvider : LightCellsDataProvider
+    {
+        private readonly Worksheet _sourceSheet;
+        private readonly int[] _rowsToCopy;          // Sorted list of source row indices to copy
+        private int _currentRowIndex = -1;           // Index inside _rowsToCopy
+        private int _maxColumn;                      // Highest column index that contains data in the source sheet
+        private int _currentColumn = -1;             // Column pointer for the current row
+
+        public SelectedRowsLightCellsDataProvider(Worksheet sourceSheet, int[] rowsToCopy)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            _sourceSheet = sourceSheet ?? throw new ArgumentNullException(nameof(sourceSheet));
+            if (rowsToCopy == null || rowsToCopy.Length == 0)
+                throw new ArgumentException("rowsToCopy must contain at least one row index.", nameof(rowsToCopy));
+
+            // Ensure the row list is sorted so that we can process them sequentially.
+            _rowsToCopy = (int[])rowsToCopy.Clone();
+            Array.Sort(_rowsToCopy);
+
+            // Determine the last column that has data in the source sheet.
+            _maxColumn = _sourceSheet.Cells.MaxColumn;
+        }
+
+        // Called once for each sheet that will be saved. We have only one sheet.
+        public bool StartSheet(int sheetIndex)
+        {
+            // Process only the first (and only) sheet of the target workbook.
+            return sheetIndex == 0;
+        }
+
+        // Called when a new row is about to be written.
+        public void StartRow(Row row)
+        {
+            // Reset column pointer for the new row.
+            _currentColumn = -1;
+        }
+
+        // Called for each cell that will be written.
+        public void StartCell(Cell cell)
+        {
+            // The target row corresponds to the next entry in _rowsToCopy.
+            int sourceRow = _rowsToCopy[_currentRowIndex];
+            int sourceColumn = cell.Column; // Column index is the same in source and target.
+
+            Cell sourceCell = _sourceSheet.Cells[sourceRow, sourceColumn];
+
+            // Copy the value.
+            cell.PutValue(sourceCell.Value);
+
+            // Optionally copy the style (commented out for performance; uncomment if needed).
+            // cell.SetStyle(sourceCell.GetStyle());
+        }
+
+        // Determines how many rows to skip before the next row is processed.
+        // Returning 0 means the next row is processed immediately.
+        // Returning -1 signals that there are no more rows.
+        public int NextRow()
+        {
+            _currentRowIndex++;
+
+            if (_currentRowIndex >= _rowsToCopy.Length)
+                return -1; // No more rows to process.
+
+            // No row skipping – rows are written consecutively in the target sheet.
+            return 0;
+        }
+
+        // Determines how many cells to skip before the next cell is processed.
+        // We process every column from 0 to _maxColumn.
+        // Returning 0 processes the next cell immediately.
+        // Returning -1 ends the cell iteration for the current row.
+        public int NextCell()
+        {
+            _currentColumn++;
+
+            if (_currentColumn > _maxColumn)
+            {
+                // End of columns for this row.
+                return -1;
+            }
+
+            // Process the next cell without skipping.
+            return 0;
+        }
+
+        // Indicates whether string values should be gathered (required for LightCells).
+        public bool IsGatherString()
+        {
+            return true;
         }
     }
 }

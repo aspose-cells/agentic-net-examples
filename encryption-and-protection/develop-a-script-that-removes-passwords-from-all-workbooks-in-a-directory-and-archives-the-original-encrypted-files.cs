@@ -1,128 +1,145 @@
-// Title: C# script to batch remove passwords from Excel workbooks in a folder and zip the original encrypted files using Aspose.Cells
-// Common Searches: how to remove password protection from multiple Excel files using Aspose.Cells in C# | C# script to batch decrypt Excel workbooks and archive the original encrypted files | load an Excel workbook with a password and save it without protection using Aspose.Cells | create a zip archive of original encrypted Excel files after stripping passwords in .NET | process .xls .xlsx .xlsm .xlsb files to strip passwords with Aspose.Cells C#
-// Tags: batch password removal Aspose.Cells | load workbook using LoadOptions password | save workbook without password Aspose.Cells | zip archive original encrypted Excel files C# | process multiple Excel extensions Aspose.Cells
-
 using System;
 using System.IO;
-using System.IO.Compression;
 using Aspose.Cells;
 
-// The C# program validates a source directory, creates a zip archive named EncryptedArchive.zip, iterates over .xls, .xlsx, .xlsm, and .xlsb files, adds each original encrypted workbook to the archive, loads each workbook with a supplied password via LoadOptions, then saves it back in its original format without a password, handling errors and reporting progress.
-class Program
+namespace RemoveWorkbookPasswords
 {
-    static void Main(string[] args)
+    class Program
     {
-        try
+        /// <summary>
+        /// Removes workbook passwords from all Excel files in a given directory and archives the original encrypted files.
+        /// Usage:
+        ///   RemoveWorkbookPasswords.exe <directoryPath> [password]
+        /// If a password is supplied, it will be used for all files. If omitted, the program will attempt to open each file
+        /// without a password first and, on failure, will skip the file.
+        /// </summary>
+        static void Main(string[] args)
         {
-            if (args.Length < 1)
+            if (args.Length < 1 || args.Length > 2)
             {
-                Console.WriteLine("Error: Source directory path is required.");
-                Console.WriteLine("Usage: dotnet run <sourceDirectory> [password]");
+                Console.WriteLine("Invalid arguments.");
+                Console.WriteLine("Usage: RemoveWorkbookPasswords.exe <directoryPath> [password]");
                 return;
             }
 
-            string sourceDir = args[0];
-            string password = args.Length >= 2 ? args[1] : string.Empty;
+            string targetDirectory = args[0];
+            string commonPassword = args.Length == 2 ? args[1] : null;
 
-            if (!Directory.Exists(sourceDir))
+            if (!Directory.Exists(targetDirectory))
             {
-                Console.WriteLine($"Error: Directory \"{sourceDir}\" does not exist.");
+                Console.WriteLine($"Error: Directory \"{targetDirectory}\" does not exist.");
                 return;
             }
 
-            // Archive file that will contain the original encrypted workbooks
-            string archivePath = Path.Combine(sourceDir, "EncryptedArchive.zip");
-            // Ensure any previous archive is removed so we start fresh
-            if (File.Exists(archivePath))
-            {
-                File.Delete(archivePath);
-            }
+            // Create (or clean) archive folder
+            string archiveDirectory = Path.Combine(targetDirectory, "archive");
+            Directory.CreateDirectory(archiveDirectory);
 
-            // Create a zip archive for the original files
-            using (FileStream zipToOpen = new FileStream(archivePath, FileMode.Create))
-            using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Update))
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb" };
+
+            string[] files = Directory.GetFiles(targetDirectory, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in files)
             {
-                // Process each Excel file in the directory (non‑recursive)
-                string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
-                foreach (string filePath in Directory.GetFiles(sourceDir))
+                // Ensure the file actually exists before processing
+                if (!File.Exists(filePath))
                 {
-                    if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                        continue; // skip non‑Excel files
+                    Console.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
 
-                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                {
+                    // Not an Excel workbook – skip
+                    continue;
+                }
 
-                    // Verify the file exists before any operation
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine("  File not found – skipping.");
-                        continue;
-                    }
+                Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
 
-                    // Add the original (still encrypted) file to the archive before we modify it
+                Workbook workbook = null;
+                bool loaded = false;
+
+                // Attempt to load without password (if no common password supplied)
+                if (string.IsNullOrEmpty(commonPassword))
+                {
                     try
                     {
-                        archive.CreateEntryFromFile(filePath, Path.GetFileName(filePath), CompressionLevel.Optimal);
+                        workbook = new Workbook(filePath);
+                        loaded = true;
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"  Failed to add to archive: {ex.Message}");
-                        continue;
+                        Console.WriteLine($"  Unable to open without password: {ex.Message}");
                     }
+                }
 
-                    // Load the workbook with the supplied password (if any)
-                    LoadOptions loadOptions = new LoadOptions
-                    {
-                        Password = password
-                    };
-
-                    Workbook workbook;
+                // If not loaded yet, try with the supplied password (if any)
+                if (!loaded && !string.IsNullOrEmpty(commonPassword))
+                {
                     try
                     {
+                        LoadOptions loadOptions = new LoadOptions { Password = commonPassword };
                         workbook = new Workbook(filePath, loadOptions);
-                    }
-                    catch (CellsException cex)
-                    {
-                        // Aspose.Cells throws CellsException for incorrect password or other load issues
-                        Console.WriteLine($"  Unable to load workbook: {cex.Message}");
-                        continue;
+                        loaded = true;
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"  Unexpected error while loading: {ex.Message}");
-                        continue;
+                        Console.WriteLine($"  Failed to open with provided password: {ex.Message}");
                     }
+                }
 
-                    // Save the workbook back without a password
+                if (!loaded || workbook == null)
+                {
+                    Console.WriteLine("  Skipping file (cannot open).");
+                    continue;
+                }
+
+                // Archive the original encrypted file
+                try
+                {
+                    string archivePath = Path.Combine(archiveDirectory, Path.GetFileName(filePath));
+                    File.Copy(filePath, archivePath, overwrite: true);
+                    Console.WriteLine($"  Archived original to: {archivePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Failed to archive original file: {ex.Message}");
+                    // Continue processing; we still want to remove the password if possible
+                }
+
+                // Remove any password protection
+                try
+                {
+                    // Clear the opening password
+                    workbook.Settings.Password = null;
+
+                    // Clear write protection if it exists (some versions expose it via Settings.WriteProtection)
+                    // If the property is not available, this block safely does nothing.
                     try
                     {
-                        SaveFormat format = GetSaveFormatFromExtension(Path.GetExtension(filePath));
-                        workbook.Save(filePath, format);
-                        Console.WriteLine("  Password removed and workbook saved.");
+                        // Attempt to clear write protection password if the API exists
+                        var writeProtectionPasswordProp = workbook.Settings.GetType().GetProperty("WriteProtectionPassword");
+                        if (writeProtectionPasswordProp != null && writeProtectionPasswordProp.CanWrite)
+                        {
+                            writeProtectionPasswordProp.SetValue(workbook.Settings, null);
+                        }
                     }
-                    catch (Exception ex)
+                    catch
                     {
-                        Console.WriteLine($"  Failed to save workbook: {ex.Message}");
+                        // Ignored – property may not exist in this version
                     }
+
+                    // Save the workbook back to the original location (unprotected)
+                    workbook.Save(filePath);
+                    Console.WriteLine("  Password removed and workbook saved.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Failed to save unprotected workbook: {ex.Message}");
                 }
             }
 
-            Console.WriteLine($"All done. Original encrypted files are stored in \"{archivePath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Fatal error: {ex.Message}");
-        }
-    }
-
-    private static SaveFormat GetSaveFormatFromExtension(string ext)
-    {
-        switch (ext.ToLowerInvariant())
-        {
-            case ".xls":  return SaveFormat.Excel97To2003;
-            case ".xlsx": return SaveFormat.Xlsx;
-            case ".xlsm": return SaveFormat.Xlsm;
-            case ".xlsb": return SaveFormat.Xlsb;
-            default:      return SaveFormat.Xlsx; // fallback
+            Console.WriteLine("Processing completed.");
         }
     }
 }

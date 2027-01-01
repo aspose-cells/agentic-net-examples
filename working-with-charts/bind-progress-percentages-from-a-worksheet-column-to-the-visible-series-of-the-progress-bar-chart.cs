@@ -1,72 +1,69 @@
-// Title: Bind an Excel column of progress percentages to a stacked column progress bar chart using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# bind column C2:C11 to stacked column chart series | How to set values of a progress bar chart from an Excel range with Aspose.Cells | Create or update a ColumnStacked chart as a progress bar in .NET | Assign worksheet range to chart series programmatically using Aspose.Cells | Load existing workbook and bind progress percentages to chart series in C#
-// Tags: bind worksheet range to chart series Aspose.Cells | column stacked progress bar chart .NET | set chart series values from Excel range C# | update existing chart series Aspose.Cells | create progress bar visualization Excel .NET
+// Title: Create a progress‑bar chart in Aspose.Cells for .NET by binding task progress percentages from a worksheet column
+// Common Searches: Aspose.Cells C# bind worksheet column to bar chart series for a progress bar | How to show task progress percentages inside bars using Aspose.Cells .NET | Create an Excel progress bar chart from cell data with Aspose.Cells example | Aspose.Cells chart data labels formatted as percentage from cell range | Generate a progress‑bar style bar chart in C# using Aspose.Cells
+// Tags: chart series binding from worksheet range Aspose.Cells | progress bar visualization using Aspose.Cells bar chart | data label percentage format Aspose.Cells .NET | Aspose.Cells bar chart creation from cell values | recalculate chart after data binding Aspose.Cells | save workbook as XLSX with progress chart Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, locates or creates a ColumnStacked chart, defines the range C2:C11 containing progress percentages, ensures the chart has a series, assigns the range to the series values, and saves the workbook with the updated progress‑bar visualization.
-class Program
+namespace ProgressBarChartDemo
 {
-    static void Main()
+    // The sample creates a new workbook, writes task names and their progress percentages (as fractions) into columns A and B, adds a bar chart, binds the B2:B6 range as the series values and A2:A6 as categories, configures data labels to display percentages inside the bars, recalculates the chart, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            const string outputPath = "ProgressBarChart.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
+                // Sample data
+                string[] tasks = { "Design", "Development", "Testing", "Deployment", "Documentation" };
+                double[] progress = { 80, 45, 0, 20, 100 };
 
-            // Try to find an existing ColumnStacked chart (used as a progress‑bar placeholder)
-            Chart progressChart = null;
-            foreach (Chart c in sheet.Charts)
-            {
-                if (c.Type == ChartType.ColumnStacked)
+                // Write headers
+                sheet.Cells["A1"].PutValue("Task");
+                sheet.Cells["B1"].PutValue("Progress (%)");
+
+                // Write data rows (store progress as fraction for chart)
+                for (int i = 0; i < tasks.Length; i++)
                 {
-                    progressChart = c;
-                    break;
+                    int row = i + 2; // Data starts from row 2
+                    sheet.Cells[row, 0].PutValue(tasks[i]);               // Column A
+                    sheet.Cells[row, 1].PutValue(progress[i] / 100.0);    // Column B (0‑1)
                 }
-            }
 
-            // If not found, create a new ColumnStacked chart
-            if (progressChart == null)
+                // Add a bar chart (acts as a progress‑bar visualisation)
+                int chartIndex = sheet.Charts.Add(ChartType.Bar, 8, 0, 23, 6);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Project Progress";
+
+                // Bind the data range to the chart
+                chart.NSeries.Add("B2:B6", true);          // Values
+                chart.NSeries.CategoryData = "A2:A6";      // Categories (task names)
+
+                // Configure data labels to show percentage values
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true;
+                series.DataLabels.NumberFormat = "0%";
+                series.DataLabels.Position = LabelPositionType.InsideEnd;
+
+                // Recalculate the chart
+                chart.Calculate();
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                // Add a new chart; Add returns the index of the chart in the collection
-                int chartIndex = sheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 15, 10);
-                progressChart = sheet.Charts[chartIndex];
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Define the range that holds the progress percentages
-            const string progressRange = "C2:C11";
-
-            // Ensure the chart has at least one series
-            if (progressChart.NSeries.Count == 0)
-            {
-                // Add a series; false indicates that data is in columns
-                progressChart.NSeries.Add(progressRange, false);
-            }
-
-            // Bind the progress percentages to the first series
-            progressChart.NSeries[0].Values = progressRange;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,79 +1,62 @@
-// Title: Detect email addresses in Excel cells and convert them to mailto hyperlinks using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add mailto hyperlink to cells containing email addresses | How to use regex with Aspose.Cells to find and hyperlink emails in an .xlsx workbook | Iterate over used range in Aspose.Cells and create clickable email links in C# | Replace email text with mailto link programmatically using Aspose.Cells
-// Tags: regex email detection Aspose.Cells | email hyperlink insertion Aspose.Cells | iterate used range cells Aspose.Cells C# | programmatic email link creation Excel .xlsx | hyperlink API worksheet Aspose.Cells
-
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example loads an input.xlsx workbook with Aspose.Cells, scans each worksheet's used range, uses a regular expression to locate email addresses in cell text, adds a mailto hyperlink that covers the entire cell for each match, and saves the modified workbook to output.xlsx while handling file‑not‑found and loading errors.
-class EmailHyperlinkConverter
+class EmailHyperlinkProcessor
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook = null;
-
         try
         {
-            // Load the workbook (no password required). If the file is password‑protected,
-            // a CellsException will be thrown and handled in the catch block.
-            LoadOptions loadOptions = new LoadOptions();
-            workbook = new Workbook(inputPath, loadOptions);
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-        // Regular expression pattern to detect email addresses
-        string emailPattern = @"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}";
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-        try
-        {
-            // Iterate through all worksheets in the workbook
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Regular expression to detect email addresses
+            Regex emailRegex = new Regex(@"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", RegexOptions.Compiled);
+
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
-
-                // Determine the used range of the worksheet
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
+                // Get the used range of the worksheet
+                var usedRange = sheet.Cells.MaxDisplayRange; // Use var to avoid ambiguous 'Range' reference
 
                 // Loop through each cell in the used range
-                for (int row = 0; row <= maxRow; row++)
+                for (int row = usedRange.FirstRow; row <= usedRange.RowCount + usedRange.FirstRow - 1; row++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    for (int col = usedRange.FirstColumn; col <= usedRange.ColumnCount + usedRange.FirstColumn - 1; col++)
                     {
-                        Cell cell = cells[row, col];
-                        string cellText = cell.StringValue;
+                        Cell cell = sheet.Cells[row, col];
 
-                        if (string.IsNullOrEmpty(cellText))
-                            continue;
+                        // Retrieve the cell's displayed text
+                        string formattedText = cell.StringValue;
 
-                        // Search for an email address within the cell text
-                        Match match = Regex.Match(cellText, emailPattern);
+                        // Search for email addresses in the text
+                        Match match = emailRegex.Match(formattedText);
                         if (match.Success)
                         {
                             string email = match.Value;
-                            // Add a mailto hyperlink to the cell (covers the whole cell)
+
+                            // Add a mailto hyperlink to the cell
                             sheet.Hyperlinks.Add(row, col, 1, 1, "mailto:" + email);
+
+                            // Apply hyperlink style (blue & underlined)
+                            Style hyperlinkStyle = workbook.CreateStyle();
+                            hyperlinkStyle.Font.Color = Color.Blue;
+                            hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
+                            cell.SetStyle(hyperlinkStyle);
                         }
                     }
                 }
@@ -81,11 +64,11 @@ class EmailHyperlinkConverter
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

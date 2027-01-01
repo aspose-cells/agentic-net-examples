@@ -1,45 +1,81 @@
-// Title: Load an OTS spreadsheet template, replace placeholder text, and save as ODS using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example for loading an OTS template and exporting to ODS | how to replace {Name} placeholder in an OTS file with Aspose.Cells .NET | convert OTS spreadsheet to ODS after text substitution using Aspose.Cells C# | Aspose.Cells code to modify OTS template and save as ODS format in .NET
-// Tags: load OTS workbook Aspose.Cells | placeholder substitution Aspose.Cells C# | save workbook as ODS Aspose.Cells | template driven ODS export .NET | OTS to ODS conversion Aspose.Cells
-
 using System;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The C# program demonstrates how to open an OTS spreadsheet template with Aspose.Cells, replace a placeholder token such as {Name} with a real value, and then save the updated workbook as an ODS file.
-class Program
+namespace OtsToOdsConverter
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string templatePath = "template.ots";
-            const string resultPath = "result.ods";
+            // Paths to the input template and output file.
+            // Adjust these paths as needed for your environment.
+            string templatePath = "template.ots";
+            string outputPath = "result.ods";
 
-            // Verify that the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
+            // Define placeholder replacements.
+            // Keys are the exact placeholder strings that appear in the template.
+            var replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
+                { "${CompanyName}", "Acme Corp" },
+                { "${ReportDate}", DateTime.Today.ToString("yyyy-MM-dd") },
+                { "${PreparedBy}", "John Doe" }
+                // Add more placeholder/value pairs as required.
+            };
+
+            try
+            {
+                // Load the OTS template.
+                // The SaveFormat for OTS is automatically detected by the file extension.
+                Workbook workbook = new Workbook(templatePath);
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the used range of the worksheet to limit the iteration.
+                    var cells = sheet.Cells;
+                    var maxRow = cells.MaxDataRow;
+                    var maxColumn = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxColumn; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            if (cell.Type == CellValueType.IsString && cell.Value != null)
+                            {
+                                string cellText = cell.StringValue;
+                                bool replaced = false;
+
+                                foreach (var kvp in replacements)
+                                {
+                                    if (cellText.Contains(kvp.Key))
+                                    {
+                                        cellText = cellText.Replace(kvp.Key, kvp.Value);
+                                        replaced = true;
+                                    }
+                                }
+
+                                if (replaced)
+                                {
+                                    cell.PutValue(cellText);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Save the modified workbook as an ODS file.
+                workbook.Save(outputPath, SaveFormat.Ods);
+
+                Console.WriteLine($"Template processed successfully. Output saved to '{outputPath}'.");
             }
-
-            // Load the OTS template file
-            var workbook = new Workbook(templatePath);
-
-            // Replace placeholder text with actual values using the simple overload
-            workbook.Replace("{Name}", "John Doe");
-
-            // Additional replacements can be added similarly, e.g.:
-            // workbook.Replace("{Date}", DateTime.Now.ToShortDateString());
-
-            // Save the modified workbook as an ODS file
-            workbook.Save(resultPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the template:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

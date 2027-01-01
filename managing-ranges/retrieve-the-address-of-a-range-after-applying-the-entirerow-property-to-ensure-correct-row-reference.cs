@@ -1,39 +1,54 @@
-// Title: How to retrieve the address of a range’s entire rows using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get full row address from a cell range | Retrieve RefersTo value after applying EntireRow property in Aspose.Cells | C# example to obtain row range address like 2:4 with Aspose.Cells | Expand a range to its entire rows and read the address using Aspose.Cells | Get entire row range reference in Aspose.Cells for .NET
-// Tags: Aspose.Cells EntireRow usage | C# RefersTo property extraction | Excel full row range address | Aspose.Cells range address retrieval | C# expand range to rows
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The sample creates an in‑memory workbook, defines a B2:D4 range, expands it to full rows with the EntireRow property, reads the resulting address via the RefersTo property (e.g., "2:4"), and writes the address to the console.
-class Program
+namespace EntireRowAddressDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (in-memory, no file needed)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Initialize a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Populate some sample data (optional, just for visual verification)
+                for (int row = 0; row < 10; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
 
-            // Define a sample range (e.g., B2:D4)
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("B2", "D4");
+                // Create a specific range – for example B2:C4 (zero‑based indices 1,1 to 3,2)
+                AsposeRange specificRange = cells.CreateRange(1, 1, 3, 2); // B2:C4
 
-            // Obtain the rows that cover the range using the EntireRow property
-            Aspose.Cells.Range entireRowRange = range.EntireRow;
+                // Apply the EntireRow property – this expands the range to cover the whole rows
+                AsposeRange entireRowRange = specificRange.EntireRow;
 
-            // Retrieve the address of the entire row range (e.g., "2:4")
-            string address = entireRowRange.RefersTo;
+                // Retrieve the address of the expanded range.
+                int startRowZeroBased = entireRowRange.FirstRow;               // zero‑based
+                int endRowZeroBased = startRowZeroBased + entireRowRange.RowCount - 1;
 
-            // Display the address
-            Console.WriteLine("Entire row address: " + address);
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine("Error: " + ex.Message);
+                // Convert to 1‑based row numbers for display
+                string rowAddress = $"{startRowZeroBased + 1}:{endRowZeroBased + 1}";
+
+                Console.WriteLine($"Original range address: {specificRange.RefersTo}");
+                Console.WriteLine($"After applying EntireRow, the address is: {rowAddress}");
+
+                // Save the workbook so you can open it and verify the rows were selected correctly
+                string outputPath = "EntireRowAddressDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

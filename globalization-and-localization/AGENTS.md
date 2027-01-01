@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Globalization and Localization Agent
 category: globalization-and-localization
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Process localized Excel dates, numbers, formulas, labels, and regional settings in C#
 primary_apis: [GlobalizationSettings, CultureInfo, WorkbookSettings, LoadOptions, Cell.FormulaLocal]
 related_categories: [../format-cells/, ../manage-formulas/, ../conversion/, ../cells-data/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 71
 ---
 
 # Globalization and Localization Agent Instructions
@@ -89,3 +92,9 @@ Target one intent such as "format Excel dates for French culture" or "localize E
 
 The example is done when locale, stored value, display/formula effect, fallback behavior, process-state cleanup, and expected output are explicit and verified.
 
+
+## Release catalog
+
+This category contains **71** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `globalization-and-localization` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Pivot`, `Aspose.Cells.Charts`, `Aspose.Cells.Rendering`, `Aspose.Cells.Settings`, `Aspose.Cells.Drawing`, `Aspose.Cells.Properties`, `Aspose.Cells.Rendering.PdfSecurity`, `Aspose.Cells.Saving`, `System`, `System.IO`, `System.Globalization`, `System.Collections.Generic`, `System.Reflection`, `System.Diagnostics`, `System.Threading`, `System.Resources`, `System.Text.Json`, `Microsoft.Win32`, `System.Drawing.Imaging`. Import only the namespaces required by the selected source file.

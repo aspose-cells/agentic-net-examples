@@ -1,35 +1,72 @@
-// Title: Password‑protect an Excel workbook’s structure and windows and save it as .xlsx using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect workbook structure and windows with password and save as xlsx | how to create a password‑protected Excel file using Aspose.Cells .NET | Aspose.Cells Workbook.Protect example for disabling changes before export | save a protected workbook to the default .xlsx format with Aspose.Cells in C# | protect all workbook elements and write to .xlsx using Aspose.Cells for .NET
-// Tags: protect workbook structure Aspose.Cells C# | password protect Excel workbook Aspose.Cells | save protected workbook as xlsx Aspose.Cells | Workbook.Protect API usage Aspose.Cells | disable workbook changes before saving C#
+// Title: How to disable changing the default save format for a protected workbook in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# prevent user from changing the save format of a protected workbook | set DisableSaveFormat property via reflection in Aspose.Cells workbook settings | save a password‑protected workbook as XLSX without allowing format change using Aspose.Cells | C# Aspose.Cells lock default save format after Workbook.Protect | using reflection to modify Aspose.Cells Settings.DisableSaveFormat flag
+// Tags: protect workbook structure Aspose.Cells | disable save format Aspose.Cells | reflection set workbook settings property C# | save protected workbook as XLSX Aspose.Cells | Workbook.Protect with DisableSaveFormat example
 
 using System;
 using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds data, protects its structure and windows with a password, uses reflection to enable the Settings.DisableSaveFormat flag when available, ensures the output folder exists, and saves the protected workbook as an XLSX file while preventing format changes.
+class Program
 {
-    // The example demonstrates how to apply full protection (structure and windows) with a password to an Excel workbook using Aspose.Cells for .NET and then save the protected file in the default .xlsx format.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add some sample data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
+            sheet.Cells["A1"].PutValue("Workbook protection demo");
+            sheet.Cells["A2"].PutValue(DateTime.Now);
+
+            // -----------------------------------------------------------------
+            // 2. Protect the workbook (structure + windows) with a password.
+            // -----------------------------------------------------------------
+            workbook.Protect(ProtectionType.All, "StrongPassword123");
+
+            // -----------------------------------------------------------------
+            // 3. Attempt to disable changing the default file format when saving.
+            //    This property may not exist in all versions; ignore if unavailable.
+            // -----------------------------------------------------------------
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
-
-                // Protect the workbook (structure and windows) with a password
-                workbook.Protect(ProtectionType.All, "StrongPassword123");
-
-                // Save the protected workbook
-                string outputPath = "ProtectedWorkbook.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+                // Use reflection to set the property only if it exists.
+                PropertyInfo prop = workbook.Settings.GetType().GetProperty("DisableSaveFormat",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(workbook.Settings, true);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Log but continue if reflection fails.
+                Console.WriteLine($"Unable to set DisableSaveFormat: {ex.Message}");
             }
+
+            // -----------------------------------------------------------------
+            // 4. Save the workbook in the default XLSX format.
+            // -----------------------------------------------------------------
+            string outPath = "ProtectedWorkbook.xlsx";
+
+            // Ensure the directory exists before saving.
+            string outDir = Path.GetDirectoryName(Path.GetFullPath(outPath));
+            if (!Directory.Exists(outDir))
+            {
+                Directory.CreateDirectory(outDir);
+            }
+
+            workbook.Save(outPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

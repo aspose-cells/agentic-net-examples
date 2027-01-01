@@ -1,86 +1,135 @@
-// Title: Compare Aspose.Cells workbook load times using the default constructor versus LoadOptions with explicit Xlsx format in C#
-// Common Searches: how to measure Aspose.Cells workbook load time in .NET | benchmark Excel file loading speed using Aspose.Cells LoadOptions C# | compare default workbook loading performance to custom LoadOptions in Aspose.Cells | C# code to time Aspose.Cells workbook opening with and without LoadOptions | performance impact of specifying LoadFormat when loading XLSX with Aspose.Cells
-// Tags: Aspose.Cells workbook load performance measurement | LoadOptions specifying Xlsx format Aspose.Cells | C# Stopwatch timing Aspose.Cells loading | default constructor vs LoadOptions load speed | Excel file load latency Aspose.Cells .NET
+// Title: Measure and compare workbook load performance with default vs custom GlobalizationSettings in Aspose.Cells for .NET (C#)
+// Common Searches: how to benchmark Aspose.Cells workbook loading time with custom GlobalizationSettings in C# | performance impact of applying GlobalizationSettings before loading an Excel file using Aspose.Cells .NET | compare default and custom localization settings load speed in Aspose.Cells | measure .xlsx load latency when overriding boolean and error strings with Aspose.Cells | C# code to time Excel workbook load using Aspose.Cells GlobalizationSettings
+// Tags: Aspose.Cells workbook load performance | custom GlobalizationSettings latency measurement | C# Aspose.Cells localization benchmark | Excel file loading time Aspose.Cells .NET | override boolean error strings performance Aspose.Cells
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a simple XLSX file if needed, then loads it twice: once with the default Workbook constructor and once with a LoadOptions object that explicitly sets LoadFormat.Xlsx. Stopwatch records the elapsed milliseconds for each load, and the program outputs both timings to illustrate any performance difference between the two loading approaches.
-class Program
+namespace GlobalizationSettingsPerformanceDemo
 {
-    static void Main()
+    // Custom globalization settings that override boolean and error string representations
+    // The example creates a simple sample.xlsx workbook if needed, then loads it twice: first with the default GlobalizationSettings and second after assigning a custom GlobalizationSettings that changes boolean and error string representations. Stopwatch records the elapsed milliseconds for each load, prints the default and custom string values, and displays the load times and their ratio, allowing developers to assess the performance impact of custom globalization settings in Aspose.Cells for .NET.
+    public class CustomGlobalizationSettings : GlobalizationSettings
     {
-        // Path to the workbook used for testing
-        string filePath = "sample.xlsx";
-
-        // Create a sample workbook if it does not exist
-        try
+        public override string GetBooleanValueString(bool bv)
         {
-            if (!File.Exists(filePath))
+            // Example: Russian words for true/false
+            return bv ? "ИСТИНА" : "ЛОЖЬ";
+        }
+
+        public override string GetErrorValueString(string err)
+        {
+            // Translate a few common Excel error strings
+            return err switch
             {
-                Workbook wb = new Workbook();
-                Worksheet sheet = wb.Worksheets[0];
-                for (int i = 0; i < 1000; i++)
+                "#NAME?" => "#ИМЯ?",
+                "#DIV/0!" => "#ДЕЛ/0!",
+                "#REF!" => "#ССЫЛКА!",
+                "#VALUE!" => "#ЗНАЧ!",
+                "#N/A" => "#Н/Д",
+                "#NUM!" => "#ЧИСЛО!",
+                "#NULL!" => "#ПУСТО!",
+                _ => base.GetErrorValueString(err)
+            };
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string sampleFile = "sample.xlsx";
+
+            // Ensure a sample workbook exists; if not, create a simple one.
+            if (!File.Exists(sampleFile))
+            {
+                try
                 {
-                    sheet.Cells[i, 0].PutValue(i);
-                    sheet.Cells[i, 1].PutValue(i * 1.1);
+                    var wb = new Workbook();
+                    var cells = wb.Worksheets[0].Cells;
+
+                    // Populate with a few different data types
+                    cells["A1"].PutValue("Boolean");
+                    cells["B1"].PutValue(true);               // true
+                    cells["A2"].PutValue("Number");
+                    cells["B2"].PutValue(12345.678);
+                    cells["A3"].PutValue("Error");
+                    cells["B3"].PutValue("#DIV/0!");           // error string
+
+                    wb.Save(sampleFile, SaveFormat.Xlsx);
+                    Console.WriteLine($"Created sample workbook '{sampleFile}'.");
                 }
-                wb.Save(filePath);
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating sample workbook: {ex.Message}");
-            return;
-        }
 
-        // ------------------------------
-        // Load without custom LoadOptions
-        // ------------------------------
-        long defaultLoadMs = 0;
-        try
-        {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Workbook file not found.", filePath);
+            // Measure loading time without custom globalization settings
+            long defaultLoadMs;
+            try
+            {
+                if (!File.Exists(sampleFile))
+                    throw new FileNotFoundException($"File '{sampleFile}' not found.");
 
-            Stopwatch sw = Stopwatch.StartNew();
-            Workbook defaultWb = new Workbook(filePath);
-            sw.Stop();
-            defaultLoadMs = sw.ElapsedMilliseconds;
+                var swDefault = Stopwatch.StartNew();
+                var wbDefault = new Workbook(sampleFile);
+                swDefault.Stop();
+                defaultLoadMs = swDefault.ElapsedMilliseconds;
+
+                // Demonstrate default string conversion for the boolean cell
+                string defaultBoolString = wbDefault.Worksheets[0].Cells["B1"].StringValue;
+                Console.WriteLine($"Default boolean string representation: {defaultBoolString}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook with default settings: {ex.Message}");
+                return;
+            }
+
+            // Measure loading time with custom globalization settings applied after loading
+            long customLoadMs;
+            try
+            {
+                if (!File.Exists(sampleFile))
+                    throw new FileNotFoundException($"File '{sampleFile}' not found.");
+
+                var swCustom = Stopwatch.StartNew();
+                var wbCustom = new Workbook(sampleFile);
+                swCustom.Stop();
+                customLoadMs = swCustom.ElapsedMilliseconds;
+
+                // Apply custom globalization settings
+                wbCustom.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+
+                // Demonstrate custom string conversion for the boolean cell
+                string customBoolString = wbCustom.Worksheets[0].Cells["B1"].StringValue;
+                Console.WriteLine($"Custom boolean string representation: {customBoolString}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook with custom globalization settings: {ex.Message}");
+                return;
+            }
+
+            // Output the performance comparison
+            Console.WriteLine();
+            Console.WriteLine("Performance Comparison:");
+            Console.WriteLine($"- Default load time : {defaultLoadMs} ms");
+            Console.WriteLine($"- Custom GlobalizationSettings load time : {customLoadMs} ms");
+
+            // Simple ratio analysis
+            if (customLoadMs > 0)
+            {
+                double ratio = (double)defaultLoadMs / customLoadMs;
+                Console.WriteLine($"- Ratio (Default / Custom) : {ratio:F2}");
+            }
+
+            Console.WriteLine("\nPress any key to exit...");
+            Console.ReadKey();
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook without custom options: {ex.Message}");
-        }
-
-        // ------------------------------
-        // Load with custom LoadOptions (example: specify format)
-        // ------------------------------
-        long customLoadMs = 0;
-        try
-        {
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Workbook file not found.", filePath);
-
-            // Example of using LoadOptions – specify the file format explicitly
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-            Stopwatch sw = Stopwatch.StartNew();
-            Workbook customWb = new Workbook(filePath, loadOptions);
-            sw.Stop();
-            customLoadMs = sw.ElapsedMilliseconds;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook with custom options: {ex.Message}");
-        }
-
-        // ------------------------------
-        // Output the measured times
-        // ------------------------------
-        Console.WriteLine($"Load time without custom options: {defaultLoadMs} ms");
-        Console.WriteLine($"Load time with custom options: {customLoadMs} ms");
     }
 }

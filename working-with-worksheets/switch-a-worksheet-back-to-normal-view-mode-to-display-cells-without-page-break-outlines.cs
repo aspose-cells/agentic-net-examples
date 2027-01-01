@@ -1,50 +1,57 @@
-// Title: How to revert an Excel worksheet to Normal view mode using Aspose.Cells for .NET to hide page‑break outlines
-// Common Searches: Aspose.Cells C# set worksheet view to Normal to remove page break lines | switch Excel worksheet view mode to Normal with Aspose.Cells .NET | hide page break outlines in a worksheet using Aspose.Cells API | remove page break preview from a workbook programmatically with Aspose.Cells | workaround for Aspose.Cells ViewType.Normal deprecation in .NET
-// Tags: Aspose.Cells set worksheet view normal | remove page break outlines Aspose.Cells | worksheet view mode Normal .NET | Aspose.Cells viewtype deprecation handling | Excel worksheet display without page breaks Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorksheetViewModeDemo
 {
-    // This example demonstrates how to load an Excel file with Aspose.Cells, address the removal of page‑break outlines by switching the worksheet back to Normal view mode, and save the workbook, while noting the deprecation of the older ViewType.Normal API in recent .NET releases.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
-            }
+            // Paths for input and output files
+            string inputPath = "input.xlsx";
+            string outputPath = "output_normal_view.xlsx";
 
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-                // Get the first worksheet (or specify the desired index/name)
+                // Load an existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"File \"{inputPath}\" not found. Creating a new workbook.");
+                    workbook = new Workbook();
+                    Worksheet wsNew = workbook.Worksheets[0];
+                    wsNew.Name = "Sheet1";
+                    wsNew.Cells["A1"].PutValue("Sample data");
+                }
+
+                // Access the first worksheet (or any specific worksheet you need)
                 Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Current worksheet name: {worksheet.Name}");
 
-                // NOTE: In recent versions of Aspose.Cells the Worksheet.View property
-                // and ViewType.Normal enum are no longer available. If you need to
-                // change the view mode, refer to the latest documentation for the
-                // appropriate API. The following line is omitted to keep the code
-                // compatible with the current library version.
+                // Switch the worksheet back to normal view mode
+                // 1. Disable Page Break Preview
+                worksheet.IsPageBreakPreview = false;
+                // 2. Ensure the view type is Normal (explicit)
+                worksheet.ViewType = ViewType.NormalView;
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Worksheet view mode set to Normal (no page break outlines).");
+
+                // Save the workbook with the updated view mode
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

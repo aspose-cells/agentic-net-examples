@@ -1,6 +1,6 @@
-// Title: How to clone an OLE object from one worksheet to another using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy OLE object to a different worksheet | duplicate embedded OLE object in Excel with Aspose.Cells .NET | preserve OLE object properties while cloning using Aspose.Cells API | programmatically add OLE object to a new worksheet in C# | move OLE objects between worksheets in an Excel file with Aspose.Cells
-// Tags: clone OLE object Aspose.Cells | copy OLE object between worksheets .NET | preserve OLE object properties Aspose.Cells | add OLE object to new worksheet C# | Aspose.Cells embedded OLE handling
+// Title: Clone an OLE object from one worksheet to another with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy OLE object to a different worksheet | duplicate embedded Excel OLE object on another sheet using Aspose.Cells | programmatically clone OleObject properties in a .NET workbook | add the same OLE object to multiple worksheets with Aspose.Cells for .NET | how to recreate an OLE object on a new sheet in C# Aspose.Cells
+// Tags: clone OLE object Aspose.Cells .NET | copy OleObject between worksheets C# | embed Excel file as OLE Aspose.Cells | recreate OLE object properties programmatically | add OLE object to new worksheet Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,98 +9,141 @@ using Aspose.Cells.Drawing;
 
 namespace OleObjectCloneDemo
 {
-    // The example loads an Excel workbook, extracts the first OLE object's image and data, creates a new worksheet, adds a new OLE object at a specified cell using the extracted image, copies all original properties (display as icon, label, ProgID, format, link settings, visual attributes, etc.), and saves the workbook as a new file.
+    // The example loads or creates a workbook, embeds an Excel file as an OLE object, adds a new worksheet, recreates the OLE object on that sheet by copying all relevant properties (image, data, ProgID, format, visual settings, etc.), and saves the workbook containing the cloned OLE object.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output workbooks
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input workbook \"{inputPath}\" not found.");
-                Console.WriteLine("Please place an Excel file containing at least one OLE object at the specified location and retry.");
-                return;
-            }
+            // Paths for the source workbook and the embedded file that will be used as OLE data.
+            // Adjust these paths as needed; they must point to existing files.
+            string sourceWorkbookPath = "SourceWorkbook.xlsx";
+            string embeddedFilePath = "EmbeddedData.xls";
+            string outputWorkbookPath = "ClonedOleObjectWorkbook.xlsx";
 
             try
             {
-                // Load the source workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
-
-                // Choose the source worksheet (first worksheet by default)
-                Worksheet sourceSheet = workbook.Worksheets[0];
-                Console.WriteLine($"Source worksheet: \"{sourceSheet.Name}\".");
-
-                // Get the collection of OLE objects on the source worksheet
-                OleObjectCollection sourceOleCollection = sourceSheet.OleObjects;
-
-                if (sourceOleCollection.Count == 0)
+                // ------------------------------------------------------------
+                // 1. Ensure the embedded file exists – this file will be the
+                //    data of the OLE object we embed in the source workbook.
+                // ------------------------------------------------------------
+                if (!File.Exists(embeddedFilePath))
                 {
-                    Console.WriteLine("The source worksheet does not contain any OLE objects to clone.");
-                    return;
+                    throw new FileNotFoundException($"Embedded data file not found: {embeddedFilePath}");
                 }
 
-                // For demonstration, clone the first OLE object in the collection
-                OleObject sourceOle = sourceOleCollection[0];
-                Console.WriteLine($"Cloning OLE object from source worksheet.");
+                // ------------------------------------------------------------
+                // 2. Create a source workbook (or load an existing one) that
+                //    contains at least one OLE object.
+                // ------------------------------------------------------------
+                Workbook sourceWorkbook;
+                if (File.Exists(sourceWorkbookPath))
+                {
+                    sourceWorkbook = new Workbook(sourceWorkbookPath);
+                    Console.WriteLine($"Loaded existing workbook: {sourceWorkbookPath}");
+                }
+                else
+                {
+                    // Create a new workbook and add an OLE object to it.
+                    sourceWorkbook = new Workbook();
+                    Worksheet srcSheet = sourceWorkbook.Worksheets[0];
+                    srcSheet.Name = "SourceSheet";
 
-                // Retrieve essential data from the source OLE object
-                byte[] imageData = sourceOle.ImageData;          // Icon or preview image
-                byte[] objectData = sourceOle.ObjectData;        // Embedded file data
-                bool displayAsIcon = sourceOle.DisplayAsIcon;
-                string label = sourceOle.Label;
-                string progId = sourceOle.ProgID;
-                FileFormatType fileFormat = sourceOle.FileFormatType;
-                bool isLink = sourceOle.IsLink;
-                string objectSourceFullName = sourceOle.ObjectSourceFullName;
-                string imageSourceFullName = sourceOle.ImageSourceFullName;
+                    // Use the embedded file as a placeholder preview image.
+                    byte[] previewImage = File.ReadAllBytes(embeddedFilePath);
 
-                // Create (or get) the target worksheet where the clone will be placed
-                Worksheet targetSheet = workbook.Worksheets.Add("ClonedOLE");
-                Console.WriteLine($"Created target worksheet: \"{targetSheet.Name}\".");
+                    // Add the OLE object. The Add method expects height, width order.
+                    int oleIndex = srcSheet.OleObjects.Add(2, 2, 150, 150, previewImage);
+                    OleObject originalOle = srcSheet.OleObjects[oleIndex];
 
-                // Determine placement for the cloned OLE object
-                int targetRow = 5;      // Upper left row (zero‑based)
-                int targetColumn = 5;   // Upper left column (zero‑based)
-                int targetWidth = sourceOle.Width;
-                int targetHeight = sourceOle.Height;
+                    // Set the actual embedded data.
+                    originalOle.ObjectData = File.ReadAllBytes(embeddedFilePath);
+                    originalOle.ProgID = "Excel.Sheet.8";               // Excel 97-2003 workbook
+                    originalOle.FileFormatType = FileFormatType.Excel97To2003;
+                    originalOle.DisplayAsIcon = true;
+                    originalOle.Label = "Embedded Excel Sample";
+                    originalOle.IsLink = false;
 
-                // Add a new OLE object to the target worksheet using the image data
-                int clonedOleIndex = targetSheet.OleObjects.Add(targetRow, targetColumn, targetWidth, targetHeight, imageData);
-                OleObject clonedOle = targetSheet.OleObjects[clonedOleIndex];
+                    // Save the source workbook for later reuse.
+                    sourceWorkbook.Save(sourceWorkbookPath);
+                    Console.WriteLine($"Created source workbook with an OLE object and saved as: {sourceWorkbookPath}");
+                }
 
-                // Populate the cloned OLE object with the original data and properties
-                clonedOle.ObjectData = objectData;
-                clonedOle.DisplayAsIcon = displayAsIcon;
-                clonedOle.Label = label;
-                clonedOle.ProgID = progId;
-                clonedOle.FileFormatType = fileFormat;
-                clonedOle.IsLink = isLink;
-                clonedOle.ObjectSourceFullName = objectSourceFullName;
-                clonedOle.ImageSourceFullName = imageSourceFullName;
+                // ------------------------------------------------------------
+                // 3. Retrieve the first OLE object from the source worksheet.
+                // ------------------------------------------------------------
+                Worksheet sourceWorksheet = sourceWorkbook.Worksheets["SourceSheet"];
+                if (sourceWorksheet == null)
+                {
+                    throw new InvalidOperationException("Source worksheet 'SourceSheet' not found.");
+                }
 
-                // Optionally copy additional visual properties
-                clonedOle.IsAutoSize = sourceOle.IsAutoSize;
+                if (sourceWorksheet.OleObjects.Count == 0)
+                {
+                    throw new InvalidOperationException("No OLE objects found in the source worksheet.");
+                }
+
+                OleObject sourceOle = sourceWorksheet.OleObjects[0];
+                Console.WriteLine($"Found OLE object in source worksheet. Label: {sourceOle.Label}");
+
+                // ------------------------------------------------------------
+                // 4. Add a new worksheet that will receive the cloned OLE object.
+                // ------------------------------------------------------------
+                Worksheet targetWorksheet = sourceWorkbook.Worksheets.Add("ClonedSheet");
+                Console.WriteLine("Created target worksheet 'ClonedSheet'.");
+
+                // ------------------------------------------------------------
+                // 5. Clone the OLE object.
+                //    Recreate it using the Add method and copy all relevant properties.
+                // ------------------------------------------------------------
+                byte[] previewData = sourceOle.ImageData;
+
+                // Add a new OLE object to the target worksheet at a different location.
+                // Note: Add(row, column, height, width, imageData)
+                int clonedOleIndex = targetWorksheet.OleObjects.Add(
+                    5,                     // Upper left row (zero‑based)
+                    5,                     // Upper left column (zero‑based)
+                    sourceOle.Height,      // Height
+                    sourceOle.Width,       // Width
+                    previewData);          // Preview image
+
+                OleObject clonedOle = targetWorksheet.OleObjects[clonedOleIndex];
+
+                // Copy the embedded binary data.
+                clonedOle.ObjectData = sourceOle.ObjectData;
+
+                // Copy other visual and functional properties.
+                clonedOle.ProgID = sourceOle.ProgID;
+                clonedOle.FileFormatType = sourceOle.FileFormatType;
+                clonedOle.DisplayAsIcon = sourceOle.DisplayAsIcon;
+                clonedOle.Label = sourceOle.Label + " (Copy)";
+                clonedOle.IsLink = sourceOle.IsLink;
                 clonedOle.AutoLoad = sourceOle.AutoLoad;
                 clonedOle.AutoUpdate = sourceOle.AutoUpdate;
+                clonedOle.IsAutoSize = sourceOle.IsAutoSize;
+                clonedOle.ImageSourceFullName = sourceOle.ImageSourceFullName;
+                clonedOle.ObjectSourceFullName = sourceOle.ObjectSourceFullName;
                 clonedOle.ZOrderPosition = sourceOle.ZOrderPosition;
+                clonedOle.AlternativeText = sourceOle.AlternativeText;
+                clonedOle.Title = sourceOle.Title;
+                clonedOle.IsHidden = sourceOle.IsHidden;
+                clonedOle.IsAspectRatioLocked = sourceOle.IsAspectRatioLocked; // Updated property
                 clonedOle.RotationAngle = sourceOle.RotationAngle;
-                clonedOle.IsAspectRatioLocked = sourceOle.IsAspectRatioLocked;
+                clonedOle.IsPrintable = sourceOle.IsPrintable;
+                clonedOle.AutoShapeType = sourceOle.AutoShapeType;
+                clonedOle.AnchorType = sourceOle.AnchorType;
+                clonedOle.Placement = sourceOle.Placement;
 
-                Console.WriteLine($"Cloned OLE object added to worksheet \"{targetSheet.Name}\" at row {targetRow}, column {targetColumn}.");
+                Console.WriteLine("Cloned OLE object added to 'ClonedSheet'.");
 
-                // Save the modified workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully as \"{outputPath}\".");
+                // ------------------------------------------------------------
+                // 6. Save the workbook with the cloned OLE object.
+                // ------------------------------------------------------------
+                sourceWorkbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved successfully as: {outputWorkbookPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

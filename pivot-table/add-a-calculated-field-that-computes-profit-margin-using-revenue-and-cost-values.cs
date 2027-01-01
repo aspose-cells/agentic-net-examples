@@ -1,68 +1,89 @@
-// Title: Add a profit‑margin calculated field to a pivot table using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to create a profit margin calculated field in a pivot table | adding custom calculated field for revenue minus cost in Aspose.Cells pivot tables | Aspose.Cells .NET example for profit margin formula in pivot table | create pivot table with calculated field using Aspose.Cells C# | compute profit margin from Revenue and Cost columns in Aspose.Cells workbook
-// Tags: add calculated field to Aspose.Cells pivot table | profit margin formula in Aspose.Cells pivot | C# Aspose.Cells pivot table custom calculation | Revenue and Cost calculated field Aspose.Cells | Aspose.Cells .xlsx pivot table data fields
+// Title: Create a profit‑margin calculated field in an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# add calculated field profit margin to pivot table | how to define (Revenue - Cost) / Revenue as calculated field in Aspose.Cells pivot | C# example of profit margin calculated field in Excel pivot using Aspose.Cells | Aspose.Cells pivot table calculated field formula syntax for profit margin | refresh pivot cache after adding calculated field with Aspose.Cells .NET
+// Tags: profit margin formula calculated field Aspose.Cells | pivot table calculated field implementation C# | Aspose.Cells pivot cache refresh method | Excel profit margin calculation Aspose.Cells .NET | C# Aspose.Cells pivot table example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example creates a workbook, populates a worksheet with Category, Revenue, and Cost data, builds a pivot table, adds Category as a row field, adds Revenue and Cost as data fields, defines a calculated field named ProfitMargin that computes (Revenue‑Cost)/Revenue, includes this field as a data item, and saves the result to Output.xlsx.
-class Program
+namespace AsposeCellsCalculatedFieldDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates it with Region, Product, Revenue, and Cost data, builds a pivot table on that range, adds a calculated field named ProfitMargin defined as (Revenue - Cost) / Revenue, places the field in the data area, refreshes the pivot cache, calculates the results, and saves the file as CalculatedFieldProfitMargin.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet and name it
-            var sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Add sample data with Revenue and Cost columns
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Revenue");
-            sheet.Cells["C1"].PutValue("Cost");
-
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(1000);
-            sheet.Cells["C2"].PutValue(400);
-
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(1500);
-            sheet.Cells["C3"].PutValue(600);
-
-            // Define the data range for the pivot table (A1:C3)
-            string dataRange = "Data!A1:C3";
-
-            // Add a pivot table at cell D5 (row index 4, column index 3)
-            int pivotIndex = sheet.PivotTables.Add(dataRange, 4, 3, "PivotTable1");
-            var pivotTable = sheet.PivotTables[pivotIndex];
-
-            // Add Row field (Category) – source column index 0
-            pivotTable.RowFields.Add(pivotTable.RowFields[0]);
-
-            // Add Data fields – source column indexes 1 (Revenue) and 2 (Cost)
-            pivotTable.DataFields.Add(pivotTable.DataFields[0]); // Revenue
-            pivotTable.DataFields.Add(pivotTable.DataFields[1]); // Cost
-
-            // Save the workbook to a file
-            string outputPath = "Output.xlsx";
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SourceData";
+
+                // 2. Populate sample data: Region, Product, Revenue, Cost
+                Cells cells = sheet.Cells;
+                cells["A1"].PutValue("Region");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Revenue");
+                cells["D1"].PutValue("Cost");
+
+                // Sample rows (mixed types, so use object[,])
+                object[,] data = new object[,]
+                {
+                    { "North", "Apple",  1200,  800 },
+                    { "North", "Banana", 1500,  900 },
+                    { "South", "Apple",  1100,  700 },
+                    { "South", "Banana", 1300,  850 },
+                    { "East",  "Apple",  1000,  600 },
+                    { "East",  "Banana", 1400,  950 },
+                    { "West",  "Apple",  1150,  750 },
+                    { "West",  "Banana", 1600, 1000 }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // data starts at row 2 (index 1)
+                    cells[$"A{row}"].PutValue(data[i, 0]);
+                    cells[$"B{row}"].PutValue(data[i, 1]);
+                    cells[$"C{row}"].PutValue(Convert.ToDouble(data[i, 2]));
+                    cells[$"D{row}"].PutValue(Convert.ToDouble(data[i, 3]));
+                }
+
+                // 3. Create a pivot table based on the data range
+                PivotTableCollection pivots = sheet.PivotTables;
+                // Data range A1:D9 (including header row)
+                int pivotIndex = pivots.Add("=Sheet1!A1:D9", "F2", "SalesPivot");
+                PivotTable pivot = pivots[pivotIndex];
+
+                // 4. Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Revenue");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Cost");
+
+                // 5. Add a calculated field "ProfitMargin" = (Revenue - Cost) / Revenue
+                string calcFieldFormula = "=('Revenue' - 'Cost') / 'Revenue'";
+                pivot.AddCalculatedField("ProfitMargin", calcFieldFormula);
+
+                // 6. Add the calculated field to the Data area so it appears in the pivot report
+                pivot.AddFieldToArea(PivotFieldType.Data, "ProfitMargin");
+
+                // 7. Refresh and calculate the pivot table
+                // RefreshData() is obsolete; using PivotCache.Refresh() instead
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // 8. Save the workbook
+                string outputPath = "CalculatedFieldProfitMargin.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,85 +1,108 @@
-// Title: How to batch replace SmartArt shape text in all worksheets of an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells replace text in SmartArt shapes across multiple worksheets | batch update SmartArt text in every sheet of an Excel file with Aspose.Cells | iterate through workbook worksheets to modify shape text using Aspose.Cells .NET | dictionary driven text replacement for Excel SmartArt using Aspose.Cells | programmatically change SmartArt labels in all sheets with Aspose.Cells C#
-// Tags: Aspose.Cells batch SmartArt text replacement | C# iterate workbook worksheets shapes | dictionary based shape text update Excel | replace SmartArt labels across multiple sheets | process Excel shapes with Aspose.Cells .NET
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, defines a dictionary of old‑to‑new text pairs, loops through each worksheet and each shape, replaces matching substrings in SmartArt shape text, and saves the modified workbook to a new file.
-class SmartArtBatchReplace
+namespace SmartArtBatchReplace
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "InputWorkbook.xlsx";
-        const string outputPath = "OutputWorkbook.xlsx";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Replaces all occurrences of a placeholder text inside SmartArt shapes across every worksheet
+        /// in the specified workbook. The SmartArt is first converted to a GroupShape so that its
+        /// constituent shapes (which hold the actual text) can be edited.
+        /// </summary>
+        /// <param name="inputFile">Full path to the source workbook (must contain SmartArt).</param>
+        /// <param name="placeholder">Text to be searched for inside SmartArt.</param>
+        /// <param name="newText">Text that will replace the placeholder.</param>
+        /// <param name="outputFile">Full path where the modified workbook will be saved.</param>
+        static void ReplaceSmartArtText(string inputFile, string placeholder, string newText, string outputFile)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Define the text replacements: key = text to find, value = replacement text
-        var replacements = new Dictionary<string, string>
-        {
-            { "OldText1", "NewText1" },
-            { "OldText2", "NewText2" }
-            // add more pairs as needed
-        };
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Iterate through all shapes on the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            if (!File.Exists(inputFile))
             {
-                try
+                Console.WriteLine($"[Error] Input file not found: {inputFile}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Process shapes that contain text (e.g., text boxes)
-                    if (!string.IsNullOrEmpty(shape.Text))
+                    // Iterate through all shapes on the worksheet
+                    foreach (Shape shape in sheet.Shapes)
                     {
-                        foreach (var pair in replacements)
+                        // Identify SmartArt shapes
+                        if (shape.IsSmartArt && shape is SmartArtShape smartArt)
                         {
-                            if (shape.Text.Contains(pair.Key))
+                            // Convert the SmartArt to a GroupShape (the actual editable objects)
+                            GroupShape group = smartArt.GetResultOfSmartArt();
+
+                            if (group == null)
                             {
-                                shape.Text = shape.Text.Replace(pair.Key, pair.Value);
+                                Console.WriteLine($"[Warning] SmartArt on sheet \"{sheet.Name}\" could not be converted to a GroupShape.");
+                                continue;
+                            }
+
+                            // Get the individual shapes that belong to the group
+                            Shape[] innerShapes = group.GetGroupedShapes();
+
+                            // Walk through every shape inside the group
+                            foreach (Shape innerShape in innerShapes)
+                            {
+                                // Most text‑bearing shapes expose a Text property
+                                if (!string.IsNullOrEmpty(innerShape.Text) && innerShape.Text.Contains(placeholder))
+                                {
+                                    string original = innerShape.Text;
+                                    innerShape.Text = original.Replace(placeholder, newText);
+                                    Console.WriteLine($"Replaced text in sheet \"{sheet.Name}\": \"{original}\" => \"{innerShape.Text}\"");
+                                }
                             }
                         }
                     }
                 }
-                catch (Exception ex)
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputFile);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Log shape‑specific errors and continue processing other shapes
-                    Console.WriteLine($"Error processing shape on sheet '{sheet.Name}': {ex.Message}");
+                    Directory.CreateDirectory(outputDir);
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to \"{outputFile}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        try
+        static void Main(string[] args)
         {
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Example usage:
+            // Adjust these paths as needed for your environment.
+            string inputPath = "SmartArtSample.xlsx";                 // source workbook containing SmartArt
+            string outputPath = "SmartArtSample_Modified.xlsx";       // destination workbook
+            string placeholder = "OldCompanyName";                    // text to look for inside SmartArt
+            string replacement = "NewCompanyName";                    // text to replace with
+
+            try
+            {
+                ReplaceSmartArtText(inputPath, placeholder, replacement, outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

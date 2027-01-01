@@ -1,55 +1,91 @@
-// Title: Create a bar chart with a revenue series on a secondary axis using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a secondary axis to a bar chart with Aspose.Cells in C# | C# example for moving a chart series to the secondary axis using Aspose.Cells | Aspose.Cells dual‑axis bar chart tutorial for .NET | setting IsOnSecondaryAxis property for a series in an Aspose.Cells chart | create bar chart with revenue data on secondary axis using Aspose.Cells C#
-// Tags: secondary axis bar chart Aspose.Cells | chart series secondary axis C# | Aspose.Cells dual axis chart configuration | IsOnSecondaryAxis property Aspose.Cells .NET | add revenue series to Aspose.Cells chart
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads or creates an Excel workbook, inserts a bar chart, adds a revenue series from cells B2:B6, optionally assigns that series to the secondary axis via the IsOnSecondaryAxis property, and saves the workbook.
-class Program
+namespace AddSecondaryAxisExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Ensure there is at least one worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a bar chart to the worksheet (position can be adjusted as needed).
-            int chartIndex = sheet.Charts.Add(ChartType.Bar, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add a data series for Revenue (assumes data in column B rows 2‑6).
-            int seriesIndex = chart.NSeries.Add("B2:B6", true);
-            Series revenueSeries = chart.NSeries[seriesIndex];
-            revenueSeries.Name = "Revenue";
-
-            // NOTE: The IsOnSecondaryAxis property may not be available in older Aspose.Cells versions.
-            // If needed, uncomment the line below when using a version that supports it.
-            // revenueSeries.IsOnSecondaryAxis = true;
-
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Populate sample data
+                // Column A – Categories (e.g., Months)
+                cells["A1"].PutValue("Month");
+                cells["A2"].PutValue("Jan");
+                cells["A3"].PutValue("Feb");
+                cells["A4"].PutValue("Mar");
+                cells["A5"].PutValue("Apr");
+
+                // Column B – Units Sold (primary axis)
+                cells["B1"].PutValue("Units Sold");
+                cells["B2"].PutValue(120);
+                cells["B3"].PutValue(150);
+                cells["B4"].PutValue(180);
+                cells["B5"].PutValue(200);
+
+                // Column C – Revenue (secondary axis)
+                cells["C1"].PutValue("Revenue");
+                cells["C2"].PutValue(30000);
+                cells["C3"].PutValue(37500);
+                cells["C4"].PutValue(45000);
+                cells["C5"].PutValue(50000);
+
+                // Add a bar chart (Clustered Bar)
+                int chartIndex = sheet.Charts.Add(ChartType.Bar, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                // First series – Units Sold (primary axis)
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries[0].Name = "Units Sold";
+
+                // Second series – Revenue (will be plotted on secondary axis)
+                chart.NSeries.Add("C2:C5", true);
+                chart.NSeries[1].Name = "Revenue";
+
+                // Assign categories
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Plot the revenue series on the secondary value axis
+                chart.NSeries[1].PlotOnSecondAxis = true;
+
+                // Ensure the secondary value axis is visible and give it a title
+                Axis secondaryValueAxis = chart.SecondValueAxis;
+                secondaryValueAxis.IsVisible = true;
+                secondaryValueAxis.Title.Text = "Revenue (USD)";
+                secondaryValueAxis.Title.Font.Size = 10;
+                secondaryValueAxis.Title.Font.IsBold = true;
+
+                // Optionally customize the primary axis title
+                chart.ValueAxis.Title.Text = "Units Sold";
+                chart.ValueAxis.Title.Font.Size = 10;
+                chart.ValueAxis.Title.Font.IsBold = true;
+
+                // Set chart title
+                chart.Title.Text = "Units Sold vs Revenue";
+                chart.Title.Font.Size = 12;
+                chart.Title.Font.IsBold = true;
+
+                // Show legend
+                chart.ShowLegend = true;
+
+                // Save the workbook
+                string outputPath = "BarChartWithSecondaryAxis.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,74 +1,63 @@
-// Title: Add a totals row to an Aspose.Cells ListObject and configure Count aggregation for a text column in C#
-// Common Searches: how to add a totals row to a ListObject using Aspose.Cells C# | Aspose.Cells C# count aggregation for a text column in an Excel table | set totals calculation for a specific column in an Aspose.Cells worksheet | enable totals row and count totals for a category column with Aspose.Cells | C# example of configuring ListColumns TotalsCalculation property
-// Tags: Aspose.Cells ListObject totals row | C# configure column totals calculation | Aspose.Cells count aggregation for text column | Excel table totals row using Aspose.Cells | ListColumns TotalsCalculation property C# | create ListObject with totals in Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example creates a workbook, defines a range as a ListObject (Excel table) with headers, enables the totals row, sets the TotalsCalculation of the text "Category" column to Count, and saves the file as ListObjectWithTotals.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Populate sample data
+            // Header row
+            cells["A1"].PutValue("Category");   // Text column
+            cells["B1"].PutValue("Amount");     // Numeric column
+
+            // Data rows
+            string[] categories = { "A", "B", "A", "B", "C" };
+            double[] amounts = { 10, 20, 30, 40, 50 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate sample data (including a text column)
-                sheet.Cells["A1"].PutValue("ID");
-                sheet.Cells["B1"].PutValue("Category"); // Text column we will aggregate
-                sheet.Cells["C1"].PutValue("Amount");
-
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Alpha");
-                sheet.Cells["C2"].PutValue(100);
-
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Beta");
-                sheet.Cells["C3"].PutValue(150);
-
-                sheet.Cells["A4"].PutValue(3);
-                sheet.Cells["B4"].PutValue("Alpha");
-                sheet.Cells["C4"].PutValue(200);
-
-                // Define the range that will become a ListObject (table)
-                // Parameters: firstRow, firstColumn, totalRows, totalColumns, hasHeaders
-                int firstRow = 0;          // Row index for header (0‑based)
-                int firstColumn = 0;       // Column index for header (0‑based)
-                int totalRows = 4;         // Total rows including header
-                int totalColumns = 3;      // Number of columns
-                bool hasHeaders = true;
-
-                // Add the ListObject to the worksheet
-                int listObjectIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, hasHeaders);
-                ListObject listObject = sheet.ListObjects[listObjectIndex];
-
-                // Enable the Totals row for the ListObject
-                listObject.ShowTotals = true;
-
-                // Configure the "Category" (text) column to use Count aggregation in the Totals row
-                // Assuming "Category" is the second column (index 1)
-                listObject.ListColumns[1].TotalsCalculation = TotalsCalculation.Count;
-
-                // Define output file path
-                string outputPath = "ListObjectWithTotals.xlsx";
-
-                // Save the workbook to a file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{System.IO.Path.GetFullPath(outputPath)}'.");
+                cells[i + 1, 0].PutValue(categories[i]); // Column A (text)
+                cells[i + 1, 1].PutValue(amounts[i]);   // Column B (numeric)
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-            }
+
+            // Define the range that will become a ListObject (table)
+            int firstRow = 0;          // zero‑based index for row 1
+            int firstColumn = 0;       // zero‑based index for column A
+            int totalRows = categories.Length + 1; // +1 for header
+            int totalColumns = 2;      // A and B
+
+            // Add the ListObject to the worksheet
+            int tableIndex = worksheet.ListObjects.Add(firstRow, firstColumn,
+                                                       firstRow + totalRows - 1,
+                                                       firstColumn + totalColumns - 1,
+                                                       true);
+            ListObject table = worksheet.ListObjects[tableIndex];
+
+            // Enable the totals row
+            table.ShowTotals = true;
+
+            // Configure Count aggregation for the text column (Category column, index 0)
+            table.ListColumns[0].TotalsCalculation = TotalsCalculation.Count;
+
+            // Optional: set a label for the totals row in the same column
+            table.ListColumns[0].TotalsRowLabel = "Count";
+
+            // Save the workbook
+            string outputPath = "ListObjectTotalsCount.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

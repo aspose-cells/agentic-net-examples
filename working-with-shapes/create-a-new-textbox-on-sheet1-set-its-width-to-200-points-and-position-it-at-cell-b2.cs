@@ -1,42 +1,49 @@
-// Title: Create a 200‑point wide TextBox shape anchored to cell B2 on Sheet1 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add TextBox shape at cell B2 with specific width | set textbox width to 200 points in Aspose.Cells workbook | how to position a TextBox on a worksheet cell using Aspose.Cells .NET | Aspose.Cells shape dimensions example C# | anchor TextBox to a cell in Aspose.Cells and define size
-// Tags: Aspose.Cells add TextBox shape | TextBox shape width points Aspose.Cells | anchor shape to worksheet cell Aspose.Cells | C# Aspose.Cells shape positioning | Aspose.Cells shape dimensions setting | Aspose.Cells workbook save with shapes
+// Title: Add a 200‑point wide TextBox to Sheet1 at cell B2 using Aspose.Cells for .NET (C#)
+// Common Searches: how to insert a textbox shape at B2 in an Excel file with Aspose.Cells C# | setting textbox width in points with Aspose.Cells .NET API | Aspose.Cells C# add textbox to a specific worksheet cell | create textbox on Sheet1 and define its dimensions using Aspose.Cells | position a textbox at row 2 column 2 with Aspose.Cells
+// Tags: add textbox Aspose.Cells C# | textbox width points Aspose.Cells | position textbox at cell B2 Aspose.Cells | Aspose.Cells shape dimensions | worksheet textbox creation Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
 
-// The example creates a new Workbook, accesses Sheet1, adds a TextBox shape anchored to cell B2 with a height of 100 points and a width of 200 points, sets sample text, and saves the file as output.xlsx, demonstrating shape creation, sizing, and positioning with Aspose.Cells for .NET.
+// The example creates a new workbook, accesses Sheet1, adds a TextBox shape anchored at cell B2 (row 1, column 1) with a width of 200 points (height 100 points), sets sample text, and saves the file as TextBoxAtB2.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook.
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet (Sheet1)
+            // Get the first worksheet (named Sheet1 by default) and ensure the name.
             Worksheet sheet = workbook.Worksheets[0];
             sheet.Name = "Sheet1";
 
-            // Add a TextBox shape positioned at cell B2 (row index 1, column index 1)
-            // Parameters: upperLeftRow, upperLeftColumn, top, left, height, width
-            // Top and left offsets are set to 0, height is arbitrary (e.g., 100 points)
-            TextBox textbox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 100, 200);
+            // Add a TextBox positioned at cell B2.
+            // Row and column indices are zero‑based, so B2 => row 1, column 1.
+            // The Add method signature is Add(int upperLeftRow, int upperLeftColumn, int height, int width).
+            int height = 100; // arbitrary height in points
+            int width = 200;  // required width in points
+            int textboxIndex = sheet.TextBoxes.Add(1, 1, height, width);
 
-            // Ensure the width is exactly 200 points
-            textbox.Width = 200;
+            // Retrieve the newly added TextBox.
+            TextBox textbox = sheet.TextBoxes[textboxIndex];
 
-            // Optional: set some text inside the TextBox
+            // Explicitly set the width to 200 points (in case the Add method uses a different unit).
+            textbox.Width = width;
+
+            // Optional: set some sample text to verify the box appears correctly.
             textbox.Text = "Sample TextBox";
 
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
+            // Save the workbook to a file.
+            string outputPath = "TextBoxAtB2.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

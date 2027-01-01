@@ -1,53 +1,66 @@
-// Title: Enable iterative calculation and set maximum iterations for circular formulas in an Aspose.Cells workbook (C#)
-// Common Searches: Aspose.Cells C# enable iterative calculation for circular references | Set max iterations for workbook calculations using Aspose.Cells .NET | Configure iteration precision in Aspose.Cells workbook with C# | Use reflection to modify Aspose.Cells calculation settings across versions | Save Excel file after enabling iterative calculation in Aspose.Cells
-// Tags: iterative calculation Aspose.Cells workbook | max iterations property Aspose.Cells | circular reference convergence Aspose.Cells | iteration precision setting Aspose.Cells | reflection based settings assignment Aspose.Cells | Aspose.Cells calculation engine configuration
+// Title: Enable iterative calculation and set maximum iterations for circular formulas using Aspose.Cells in C#
+// Common Searches: Aspose.Cells enable iterative calculation for circular references C# | Set maximum iteration count for formula recalculation using Aspose.Cells .NET | Configure max change tolerance in Aspose.Cells workbook settings | Force full formula calculation after changing iterative settings Aspose.Cells | Save workbook after enabling iterative calculation with Aspose.Cells
+// Tags: iterative calculation mode Aspose.Cells | iteration limit setting formula engine | circular reference handling Aspose.Cells | convergence tolerance max change | full workbook recalculation Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook, uses reflection to enable iterative calculation, sets the maximum iteration count to 100 and the iteration precision to 0.001, then saves the workbook as IterativeCalculation.xlsx.
-class Program
+namespace IterativeCalculationDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, enables iterative calculation to resolve circular references, sets a custom maximum iteration count and convergence tolerance, forces a full formula recalculation, and saves the updated workbook.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - path to the input workbook (required)
+        /// args[1] - path to the output workbook (optional, defaults to "output.xlsx")
+        /// </param>
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Attempt to enable iterative calculation using reflection (compatible with multiple versions)
-            var settings = workbook.Settings;
-            var settingsType = settings.GetType();
-
-            var enableIterProp = settingsType.GetProperty("EnableIterativeCalculation");
-            if (enableIterProp != null && enableIterProp.CanWrite)
+            // Validate arguments
+            if (args == null || args.Length == 0)
             {
-                enableIterProp.SetValue(settings, true);
+                Console.WriteLine("Usage: IterativeCalculationDemo <inputWorkbookPath> [outputWorkbookPath]");
+                return;
             }
 
-            var maxIterProp = settingsType.GetProperty("MaxIterations");
-            if (maxIterProp != null && maxIterProp.CanWrite)
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            try
             {
-                maxIterProp.SetValue(settings, 100);
-            }
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-            var precisionProp = settingsType.GetProperty("IterationPrecision");
-            if (precisionProp != null && precisionProp.CanWrite)
+                // Enable iterative calculation to resolve circular references
+                workbook.Settings.FormulaSettings.EnableIterativeCalculation = true;
+
+                // Set the maximum number of iterations (default is 100; adjust as needed)
+                workbook.Settings.FormulaSettings.MaxIteration = 200;
+
+                // Optionally, set the maximum change tolerance for convergence
+                // Smaller values increase precision but may require more iterations
+                workbook.Settings.FormulaSettings.MaxChange = 0.001;
+
+                // Force a full calculation to apply the new settings immediately
+                workbook.CalculateFormula();
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook processed successfully.");
+                Console.WriteLine($"Input : {inputPath}");
+                Console.WriteLine($"Output: {outputPath}");
+                Console.WriteLine($"Iterative Calculation Enabled: {workbook.Settings.FormulaSettings.EnableIterativeCalculation}");
+                Console.WriteLine($"Maximum Iterations       : {workbook.Settings.FormulaSettings.MaxIteration}");
+                Console.WriteLine($"Maximum Change (tolerance): {workbook.Settings.FormulaSettings.MaxChange}");
+            }
+            catch (Exception ex)
             {
-                precisionProp.SetValue(settings, 0.001);
+                // Output detailed error information
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Define output file path
-            string outputPath = "IterativeCalculation.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

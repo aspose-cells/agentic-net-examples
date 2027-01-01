@@ -1,57 +1,105 @@
-// Title: Create separate worksheets for each master‑detail group using Aspose.Cells smart markers with sheet‑break syntax in C#
-// Common Searches: C# Aspose.Cells smart marker sheet break to generate a worksheet for each order | How to split master‑detail data into multiple Excel sheets using Aspose.Cells WorkbookDesigner | Using sheet break marker in an Excel template to create separate sheets per master record with Aspose.Cells | Aspose.Cells example for grouping orders and order details into individual worksheets | Process DataSet with relations in Aspose.Cells smart markers to produce per‑group worksheets
-// Tags: WorkbookDesigner dataset integration | Aspose.Cells worksheet break syntax | master‑detail worksheet generation C# | Excel smart marker group output | per‑order worksheet creation Aspose.Cells
+// Title: Create a separate worksheet for each order using Aspose.Cells smart markers with ?Sheet grouping in C#
+// Common Searches: C# Aspose.Cells smart marker ?Sheet to generate one worksheet per master record | How to split a master‑detail DataSet into multiple sheets using WorkbookDesigner | Aspose.Cells example for creating separate Excel tabs for each group in a DataSet | Using smart markers start/end with sheet break to produce worksheets per order in C# | Aspose.Cells generate multiple worksheets from relational tables with smart markers
+// Tags: smart marker sheet break syntax | WorkbookDesigner multiple worksheet generation | C# master‑detail dataset grouping | Aspose.Cells create worksheets per group | smart markers start end grouping
 
 using System;
 using System.Data;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The example loads a template workbook containing a sheet‑break smart marker, builds master (Orders) and detail (OrderDetails) DataTables, defines a relation on OrderID, sets the combined DataSet as the data source for WorkbookDesigner, processes the smart markers to create an individual worksheet for each OrderID, and saves the result to Result.xlsx.
-class Program
+namespace SmartMarkerGroupingDemo
 {
-    static void Main()
+    // The sample builds a DataSet containing Orders (master) and Details (detail) tables linked by OrderID, designs a template workbook with smart markers—including the "?Sheet" suffix to start a new worksheet for each Order group—processes the template using WorkbookDesigner, and saves the result as GroupedOrders.xlsx, listing the generated worksheet names.
+    class Program
     {
-        // Load the template workbook that contains smart markers.
-        // The template should have a sheet break marker like &="SheetBreak"
-        // placed before the master‑detail group to create a new worksheet per group.
-        Workbook workbook = new Workbook("Template.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Prepare master‑detail data in a DataSet
+                // ------------------------------------------------------------
+                DataSet dataSet = new DataSet();
 
-        // ---------- Prepare master‑detail data ----------
-        // Master table (e.g., Orders)
-        DataTable master = new DataTable("Orders");
-        master.Columns.Add("OrderID", typeof(int));
-        master.Columns.Add("CustomerName", typeof(string));
-        master.Rows.Add(1, "Alice");
-        master.Rows.Add(2, "Bob");
-        master.Rows.Add(3, "Charlie");
+                // Master table: Orders
+                DataTable orders = new DataTable("Orders");
+                orders.Columns.Add("OrderID", typeof(int));
+                orders.Columns.Add("CustomerName", typeof(string));
+                orders.Rows.Add(1001, "Alice");
+                orders.Rows.Add(1002, "Bob");
+                orders.Rows.Add(1003, "Charlie");
+                dataSet.Tables.Add(orders);
 
-        // Detail table (e.g., OrderDetails)
-        DataTable detail = new DataTable("OrderDetails");
-        detail.Columns.Add("OrderID", typeof(int));
-        detail.Columns.Add("Product", typeof(string));
-        detail.Columns.Add("Quantity", typeof(int));
-        detail.Rows.Add(1, "Apple", 10);
-        detail.Rows.Add(1, "Banana", 5);
-        detail.Rows.Add(2, "Orange", 7);
-        detail.Rows.Add(2, "Grape", 3);
-        detail.Rows.Add(3, "Mango", 12);
-        detail.Rows.Add(3, "Peach", 8);
+                // Detail table: Details (order lines)
+                DataTable details = new DataTable("Details");
+                details.Columns.Add("OrderID", typeof(int));
+                details.Columns.Add("Product", typeof(string));
+                details.Columns.Add("Quantity", typeof(int));
+                details.Rows.Add(1001, "Apple", 5);
+                details.Rows.Add(1001, "Banana", 3);
+                details.Rows.Add(1002, "Laptop", 1);
+                details.Rows.Add(1002, "Mouse", 2);
+                details.Rows.Add(1003, "Book", 4);
+                details.Rows.Add(1003, "Pen", 10);
+                dataSet.Tables.Add(details);
 
-        // Combine tables into a DataSet and define the relation.
-        DataSet ds = new DataSet();
-        ds.Tables.Add(master);
-        ds.Tables.Add(detail);
-        ds.Relations.Add("Orders_OrderDetails",
-                         master.Columns["OrderID"],
-                         detail.Columns["OrderID"]);
+                // Define relation between master and detail
+                dataSet.Relations.Add("OrderDetails",
+                    orders.Columns["OrderID"],
+                    details.Columns["OrderID"]);
 
-        // ---------- Process smart markers ----------
-        // WorkbookDesigner handles smart marker processing.
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(ds);
-        designer.Process(); // This will create a separate worksheet for each OrderID.
+                // ------------------------------------------------------------
+                // 2. Build a template workbook that contains smart markers
+                // ------------------------------------------------------------
+                Workbook template = new Workbook();
+                Worksheet ws = template.Worksheets[0];
+                ws.Name = "Template";
 
-        // ---------- Save the output ----------
-        workbook.Save("Result.xlsx");
+                // --- Sheet break marker: start a new sheet for each Order group ---
+                // The "?Sheet" suffix tells Aspose.Cells to create a new worksheet per group.
+                ws.Cells["A1"].PutValue("&=Orders.Start?Sheet");
+
+                // Master data (one row per order)
+                ws.Cells["A2"].PutValue("Order ID:");
+                ws.Cells["B2"].PutValue("&=Orders.OrderID");
+                ws.Cells["A3"].PutValue("Customer:");
+                ws.Cells["B3"].PutValue("&=Orders.CustomerName");
+
+                // Header for detail rows
+                ws.Cells["A5"].PutValue("Product");
+                ws.Cells["B5"].PutValue("Quantity");
+
+                // Detail group start
+                ws.Cells["A6"].PutValue("&=Details.Start");
+                ws.Cells["A6"].PutValue("&=Details.Product");
+                ws.Cells["B6"].PutValue("&=Details.Quantity");
+                // Detail group end
+                ws.Cells["A7"].PutValue("&=Details.End");
+
+                // ------------------------------------------------------------
+                // 3. Process the template with WorkbookDesigner
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(template);
+                designer.SetDataSource(dataSet);
+                designer.Process();
+
+                // ------------------------------------------------------------
+                // 4. Save the result
+                // ------------------------------------------------------------
+                string outputPath = "GroupedOrders.xlsx";
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook generated successfully: {outputPath}");
+                Console.WriteLine($"Worksheets created: {designer.Workbook.Worksheets.Count}");
+                for (int i = 0; i < designer.Workbook.Worksheets.Count; i++)
+                {
+                    Console.WriteLine($"  - {designer.Workbook.Worksheets[i].Name}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

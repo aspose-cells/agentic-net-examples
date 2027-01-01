@@ -1,121 +1,132 @@
-// Title: Serialize Aspose.Cells Watch Window Data to JSON and Restore It in C# (.NET)
-// Common Searches: how to save Aspose.Cells watch window items to a JSON file in C# | C# code to export Excel cell addresses, values and formulas to JSON using Aspose.Cells | restore watch window configuration from JSON with Aspose.Cells for .NET | example of reading JSON to recreate watched cells in an Excel workbook with Aspose.Cells | Aspose.Cells serialize cell formulas and values to JSON for external storage
-// Tags: Aspose.Cells watch window JSON serialization .NET | C# export Excel cell values and formulas to JSON | restore Excel watch items from JSON Aspose.Cells | JSON storage for Aspose.Cells watch configuration | serialize cell address value formula list C#
-
+using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Aspose.Cells;
 
-namespace WatchWindowSerialization
+// Alias to avoid ambiguity with System.Range
+using CellsRange = Aspose.Cells.Range;
+
+class WatchWindowSerialization
 {
-    // DTO for JSON representation of a watch item
-    // The sample creates or loads an Excel workbook, gathers each populated cell's address, value, and formula into a DTO list, serializes the list to an indented JSON file, then reads the JSON back, reconstructs the cells' values or formulas, and saves the restored workbook using Aspose.Cells for .NET.
-    public class WatchItemDto
+    static void Main()
     {
-        public string? Name { get; set; }      // Cell address (e.g., "A1")
-        public string? Value { get; set; }     // String representation of the cell value
-        public string? Formula { get; set; }   // Cell formula, if any
-    }
-
-    class Program
-    {
-        static void Main(string[] args)
+        try
         {
             const string inputPath = "input.xlsx";
             const string jsonPath = "watchWindow.json";
-            const string outputPath = "output_restored.xlsx";
+            const string outputPath = "output.xlsx";
 
+            // Ensure the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Prepare a list to hold cell information for JSON serialization
+            List<WatchInfo> watchList = new List<WatchInfo>();
+
+            // Get the used range (MaxDisplayRange returns a Range object)
+            CellsRange maxRange = sheet.Cells.MaxDisplayRange;
+            int startRow = maxRange.FirstRow;
+            int startCol = maxRange.FirstColumn;
+            int endRow = startRow + maxRange.RowCount - 1;
+            int endCol = startCol + maxRange.ColumnCount - 1;
+
+            // Iterate through used cells and capture address and current value
+            for (int row = startRow; row <= endRow; row++)
+            {
+                for (int col = startCol; col <= endCol; col++)
+                {
+                    Cell cell = sheet.Cells[row, col];
+                    if (cell.Value != null)
+                    {
+                        watchList.Add(new WatchInfo
+                        {
+                            CellName = cell.Name,
+                            Value = cell.Value?.ToString()
+                        });
+                    }
+                }
+            }
+
+            // Serialize the watch list to a formatted JSON string
+            string json = JsonSerializer.Serialize(watchList, new JsonSerializerOptions { WriteIndented = true });
+
+            // Write the JSON to an external file for later restoration
+            File.WriteAllText(jsonPath, json);
+            Console.WriteLine($"Watch data saved to \"{jsonPath}\".");
+
+            // -------------------------------------------------
+            // Restoration example (could be in a separate run)
+            // -------------------------------------------------
+
+            // Ensure the JSON file exists before attempting restoration
+            if (!File.Exists(jsonPath))
+            {
+                Console.WriteLine($"JSON file \"{jsonPath}\" not found. Skipping restoration.");
+                workbook.Save(outputPath);
+                return;
+            }
+
+            // Read the JSON back from storage
+            string loadedJson = File.ReadAllText(jsonPath);
+
+            // Deserialize into the list of watch information
+            List<WatchInfo>? restoredWatches = null;
             try
             {
-                // Ensure the input workbook exists; create a simple one if missing
-                if (!File.Exists(inputPath))
-                {
-                    var wb = new Workbook();
-                    var ws = wb.Worksheets[0];
-                    ws.Cells["A1"].PutValue(123);
-                    ws.Cells["B2"].Formula = "=A1*2";
-                    wb.Save(inputPath);
-                }
-
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-                var sheet = workbook.Worksheets[0];
-
-                // -------------------------------------------------
-                // Serialize Watch Window configuration to JSON file
-                // -------------------------------------------------
-                var watchItems = new List<WatchItemDto>();
-
-                // Since Aspose.Cells for .NET does not expose a WatchWindow API,
-                // we treat all cells with a value or formula as "watched" items.
-                var cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        var cell = cells[row, col];
-                        if (cell != null &&
-                            (cell.Type != CellValueType.IsNull || !string.IsNullOrEmpty(cell.Formula)))
-                        {
-                            watchItems.Add(new WatchItemDto
-                            {
-                                Name = cell.Name,
-                                Value = cell.Value?.ToString(),
-                                Formula = cell.Formula
-                            });
-                        }
-                    }
-                }
-
-                // Convert the list to JSON
-                string json = JsonSerializer.Serialize(watchItems, new JsonSerializerOptions { WriteIndented = true });
-
-                // Save JSON to external storage
-                File.WriteAllText(jsonPath, json);
-
-                // -------------------------------------------------
-                // Restore Watch Window configuration from JSON file
-                // -------------------------------------------------
-                if (!File.Exists(jsonPath))
-                    throw new FileNotFoundException($"JSON file not found: {jsonPath}");
-
-                string loadedJson = File.ReadAllText(jsonPath);
-                var loadedItems = JsonSerializer.Deserialize<List<WatchItemDto>>(loadedJson) ?? new List<WatchItemDto>();
-
-                // Recreate cells based on the stored data
-                foreach (var dto in loadedItems)
-                {
-                    if (string.IsNullOrEmpty(dto.Name))
-                        continue; // Skip invalid entries
-
-                    var cell = sheet.Cells[dto.Name];
-                    if (!string.IsNullOrEmpty(dto.Formula))
-                    {
-                        cell.Formula = dto.Formula;
-                    }
-                    else if (!string.IsNullOrEmpty(dto.Value))
-                    {
-                        // Attempt to parse numeric values; otherwise store as string
-                        if (double.TryParse(dto.Value, out double numeric))
-                            cell.PutValue(numeric);
-                        else
-                            cell.PutValue(dto.Value);
-                    }
-                }
-
-                // Save the workbook after restoration
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook restored and saved to '{outputPath}'.");
+                restoredWatches = JsonSerializer.Deserialize<List<WatchInfo>>(loadedJson);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Deserialization error: {ex.Message}");
             }
+
+            if (restoredWatches == null)
+            {
+                Console.WriteLine("Failed to deserialize watch data.");
+                workbook.Save(outputPath);
+                return;
+            }
+
+            // Apply restored values to the corresponding cells
+            foreach (WatchInfo wi in restoredWatches)
+            {
+                if (!string.IsNullOrEmpty(wi.CellName))
+                {
+                    try
+                    {
+                        Cell cell = sheet.Cells[wi.CellName];
+                        // Attempt to set the value; if conversion fails, keep original
+                        cell.PutValue(wi.Value);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Could not restore cell \"{wi.CellName}\": {ex.Message}");
+                    }
+                }
+            }
+
+            // Save the workbook with the restored data
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved with restored data to \"{outputPath}\".");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    // Helper class representing a cell entry for JSON serialization
+    class WatchInfo
+    {
+        public string? CellName { get; set; }
+        public string? Value { get; set; }
     }
 }

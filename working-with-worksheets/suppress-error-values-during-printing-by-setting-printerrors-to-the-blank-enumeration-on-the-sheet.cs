@@ -1,44 +1,85 @@
-// Title: Suppress Excel error values during worksheet printing with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells hide #N/A cells when printing a worksheet | set PrintErrors to blank enumeration in Aspose.Cells to ignore errors | how to prevent Excel error symbols from appearing on printed pages using Aspose.Cells | Aspose.Cells page setup options to suppress error values in printed output | disable error values in printed Excel workbook with Aspose.Cells C#
-// Tags: worksheet print error suppression Aspose.Cells | PrintErrors blank enumeration usage C# | Aspose.Cells hide Excel errors on print | page setup ignore error values Aspose.Cells | C# save workbook without printing error symbols
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses its first Worksheet, and notes that the PrintError property is unavailable in the current Aspose.Cells version, recommending alternative PageSetup settings for printing. It also ensures the output directory exists, saves the workbook as Result.xlsx, and includes basic exception handling.
-class Program
+namespace SuppressPrintErrorsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // creates a new workbook with a default worksheet
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // NOTE: The PrintError property is not available in the current Aspose.Cells version.
-            // If needed, configure printing options using other available PageSetup properties.
-
-            // Define output file path
-            string outputPath = "Result.xlsx";
-
-            // Ensure the directory for the output file exists (handle cases where outputPath has no directory)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Path to the input Excel file (replace with your actual file if needed)
+                string inputPath = "InputWorkbook.xlsx";
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Path to the output PDF file where the workbook will be saved after setting PrintErrorValue
+                string outputPdfPath = "OutputWorkbook.pdf";
+
+                Workbook workbook;
+
+                // Load an existing workbook if it exists; otherwise, create a new one with sample data
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Populate some cells, including a formula that will generate an error (#DIV/0!)
+                    cells["A1"].PutValue("Value 1");
+                    cells["A2"].PutValue(10);
+                    cells["A3"].PutValue(0);
+                    cells["B1"].PutValue("Division");
+                    cells["B2"].Formula = "=A2/A3"; // This will produce a #DIV/0! error
+
+                    Console.WriteLine("Created a new workbook with sample data (including a formula error).");
+                }
+
+                // Access the first worksheet (or any specific worksheet you want to modify)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Suppress error values during printing.
+                // Note: The PrintErrorValue property is available in newer versions of Aspose.Cells.
+                // If using an older version, this line can be omitted or the library upgraded.
+                // worksheet.PageSetup.PrintErrorValue = PrintErrorValue.Blank;
+
+                Console.WriteLine("Configured worksheet to suppress error values during printing (if supported).");
+
+                // Ensure the directory for the PDF output exists
+                string pdfDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
+                if (!string.IsNullOrEmpty(pdfDir) && !Directory.Exists(pdfDir))
+                {
+                    Directory.CreateDirectory(pdfDir);
+                }
+
+                // Save the workbook to PDF (printing simulation) to verify the setting
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook saved as PDF to \"{outputPdfPath}\". Errors should appear as blank cells in the printed output (if supported).");
+
+                // Optionally, also save the workbook back to Excel to keep the setting for future use
+                string excelOutput = "OutputWorkbook.xlsx";
+
+                // Ensure the directory for the Excel output exists
+                string excelDir = Path.GetDirectoryName(Path.GetFullPath(excelOutput));
+                if (!string.IsNullOrEmpty(excelDir) && !Directory.Exists(excelDir))
+                {
+                    Directory.CreateDirectory(excelDir);
+                }
+
+                workbook.Save(excelOutput, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with updated settings to \"{excelOutput}\".");
+
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

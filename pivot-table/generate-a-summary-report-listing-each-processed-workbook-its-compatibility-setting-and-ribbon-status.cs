@@ -1,131 +1,149 @@
-// Title: Generate a C# summary workbook that lists each Excel file’s Excel2003 compatibility mode and ribbon enabled flag using Aspose.Cells
-// Common Searches: C# Aspose.Cells read IsExcel2003CompatibilityMode property from a workbook | How to retrieve ribbon enabled status for multiple Excel files with Aspose.Cells | Create a batch summary report of workbook settings (compatibility and ribbon) in .NET | Aspose.Cells reflection example to access workbook Settings properties in C# | Generate an Excel summary sheet of file paths and workbook flags using Aspose.Cells
-// Tags: Aspose.Cells read workbook compatibility mode | Aspose.Cells retrieve ribbon enabled flag | C# batch workbook settings report | Aspose.Cells generate summary worksheet | reflection access workbook Settings properties
+// Title: Generate a CSV report of workbook CheckCompatibility flag and ribbon visibility using Aspose.Cells for .NET
+// Common Searches: how to list Excel workbook compatibility mode and ribbon visibility with Aspose.Cells in C# | batch read CheckCompatibility setting from multiple Excel files using Aspose.Cells | retrieve ShowRibbon property from Aspose.Cells workbook settings via reflection | export workbook settings to a CSV file with Aspose.Cells .NET library | detect ribbon or tabs visibility in Excel workbooks when using Aspose.Cells API
+// Tags: extract workbook compatibility flag Aspose.Cells | reflection-based ribbon visibility extraction | batch workbook metadata processing .NET | export workbook settings to CSV Aspose.Cells | fallback ShowTabs handling Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
+using System.Reflection;
 using Aspose.Cells;
 
 namespace WorkbookSummaryReport
 {
-    // The C# program iterates over a list of Excel file paths, loads each workbook with Aspose.Cells, and uses reflection to read the IsExcel2003CompatibilityMode and IsRibbonEnabled properties from the workbook's Settings. It records the file path, compatibility flag, and ribbon status (or error indicators) into a new summary workbook, auto‑fits the columns, and saves the report, handling missing files and exceptions gracefully.
+    // The utility scans a given folder (or the current directory) for Excel and related workbook files, loads each with Aspose.Cells, reads the CheckCompatibility flag from the workbook settings, uses reflection to obtain the ribbon visibility via the ShowRibbon property (falling back to ShowTabs when necessary), captures any processing errors, and writes a CSV report that lists the file path, compatibility value, ribbon status, and error details.
     class Program
     {
+        // Represents a single row in the summary report
+        private class ReportEntry
+        {
+            public string FilePath { get; set; }
+            public bool? CheckCompatibility { get; set; }
+            public string RibbonStatus { get; set; }
+            public string ErrorMessage { get; set; }
+        }
+
         static void Main(string[] args)
         {
-            // List of workbook file paths to process
-            List<string> workbookFiles = new List<string>
+            // Determine the folder to scan for workbooks
+            string folderPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+
+            if (!Directory.Exists(folderPath))
             {
-                @"C:\Workbooks\Book1.xlsx",
-                @"C:\Workbooks\Book2.xlsx",
-                @"C:\Workbooks\Book3.xlsx"
-                // Add more file paths as needed
-            };
+                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                return;
+            }
 
-            // Create a new workbook for the summary report
-            Workbook summaryWorkbook = new Workbook();
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".xlsxml", ".ods", ".csv", ".html", ".mht" };
 
-            // Access the first worksheet where the report will be written
-            Worksheet sheet = summaryWorkbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Write header row
-            cells["A1"].PutValue("Workbook Path");
-            cells["B1"].PutValue("Compatibility (Excel2003)");
-            cells["C1"].PutValue("Ribbon Enabled");
-
-            int currentRow = 1; // zero‑based index; row 1 is the second row (after header)
-
-            foreach (string filePath in workbookFiles)
+            // Gather all workbook files recursively
+            List<string> workbookFiles = new List<string>();
+            foreach (string ext in extensions)
             {
+                workbookFiles.AddRange(Directory.GetFiles(folderPath, "*" + ext, SearchOption.AllDirectories));
+            }
+
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine("No workbook files found in the specified folder.");
+                return;
+            }
+
+            List<ReportEntry> report = new List<ReportEntry>();
+
+            Console.WriteLine($"Processing {workbookFiles.Count} workbook(s) in \"{folderPath}\"...");
+
+            foreach (string file in workbookFiles)
+            {
+                ReportEntry entry = new ReportEntry { FilePath = file };
                 try
                 {
-                    // Verify that the file exists before attempting to load it
-                    if (!File.Exists(filePath))
+                    // Load the workbook (auto-detect format)
+                    Workbook wb = new Workbook(file);
+
+                    // Retrieve CheckCompatibility setting
+                    entry.CheckCompatibility = wb.Settings.CheckCompatibility;
+
+                    // Attempt to retrieve Ribbon status via reflection.
+                    // Some versions of Aspose.Cells expose a boolean property named "ShowRibbon".
+                    // If it does not exist, we record "Unknown".
+                    PropertyInfo ribbonProp = wb.Settings.GetType().GetProperty("ShowRibbon", BindingFlags.Public | BindingFlags.Instance);
+                    if (ribbonProp != null && ribbonProp.PropertyType == typeof(bool))
                     {
-                        Console.WriteLine($"File not found: {filePath}");
-                        cells[currentRow, 0].PutValue(filePath);
-                        cells[currentRow, 1].PutValue("File not found");
-                        cells[currentRow, 2].PutValue("File not found");
-                        currentRow++;
-                        continue;
+                        bool ribbonValue = (bool)ribbonProp.GetValue(wb.Settings);
+                        entry.RibbonStatus = ribbonValue.ToString();
                     }
-
-                    // Load each workbook using the constructor that accepts a file path
-                    Workbook wb = new Workbook(filePath);
-
-                    // Retrieve compatibility setting (Excel2003 compatibility mode) via reflection
-                    bool isExcel2003Compat = false;
-                    try
+                    else
                     {
-                        var compatProp = wb.Settings.GetType().GetProperty("IsExcel2003CompatibilityMode");
-                        if (compatProp != null && compatProp.PropertyType == typeof(bool))
+                        // Fallback: some older APIs expose "ShowTabs" which can be loosely interpreted.
+                        PropertyInfo tabsProp = wb.Settings.GetType().GetProperty("ShowTabs", BindingFlags.Public | BindingFlags.Instance);
+                        if (tabsProp != null && tabsProp.PropertyType == typeof(bool))
                         {
-                            object value = compatProp.GetValue(wb.Settings);
-                            if (value != null)
-                                isExcel2003Compat = (bool)value;
+                            bool tabsValue = (bool)tabsProp.GetValue(wb.Settings);
+                            entry.RibbonStatus = tabsValue ? "TabsVisible" : "TabsHidden";
+                        }
+                        else
+                        {
+                            entry.RibbonStatus = "Unknown";
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Unable to read Excel2003 compatibility for '{filePath}': {ex.Message}");
-                    }
 
-                    // Retrieve ribbon status – not available in older versions, default to false
-                    bool isRibbonEnabled = false;
-                    try
-                    {
-                        var ribbonProp = wb.Settings.GetType().GetProperty("IsRibbonEnabled");
-                        if (ribbonProp != null && ribbonProp.PropertyType == typeof(bool))
-                        {
-                            object value = ribbonProp.GetValue(wb.Settings);
-                            if (value != null)
-                                isRibbonEnabled = (bool)value;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Unable to read Ribbon status for '{filePath}': {ex.Message}");
-                    }
-
-                    // Write data to the summary sheet
-                    cells[currentRow, 0].PutValue(filePath);
-                    cells[currentRow, 1].PutValue(isExcel2003Compat);
-                    cells[currentRow, 2].PutValue(isRibbonEnabled);
+                    entry.ErrorMessage = string.Empty;
                 }
                 catch (Exception ex)
                 {
-                    // Log the exception and continue processing other files
-                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
-                    cells[currentRow, 0].PutValue(filePath);
-                    cells[currentRow, 1].PutValue("Error");
-                    cells[currentRow, 2].PutValue("Error");
+                    entry.CheckCompatibility = null;
+                    entry.RibbonStatus = "Error";
+                    entry.ErrorMessage = ex.Message;
+                    Console.WriteLine($"Failed to process \"{file}\": {ex.Message}");
                 }
 
-                currentRow++;
+                report.Add(entry);
             }
 
-            // Auto‑fit columns for better readability
-            sheet.AutoFitColumns();
+            // Output to console
+            Console.WriteLine();
+            Console.WriteLine("Summary Report:");
+            Console.WriteLine("File Path,CheckCompatibility,RibbonStatus,ErrorMessage");
+            foreach (var e in report)
+            {
+                Console.WriteLine($"{EscapeCsv(e.FilePath)},{(e.CheckCompatibility.HasValue ? e.CheckCompatibility.Value.ToString() : "N/A")},{e.RibbonStatus},{EscapeCsv(e.ErrorMessage)}");
+            }
 
-            // Save the summary report
+            // Write CSV file
+            string csvPath = Path.Combine(folderPath, "WorkbookSummaryReport.csv");
             try
             {
-                string summaryPath = @"C:\Workbooks\WorkbookSummaryReport.xlsx";
-                string summaryDir = Path.GetDirectoryName(summaryPath);
-                if (!string.IsNullOrEmpty(summaryDir) && !Directory.Exists(summaryDir))
+                using (StreamWriter sw = new StreamWriter(csvPath, false, System.Text.Encoding.UTF8))
                 {
-                    Directory.CreateDirectory(summaryDir);
+                    sw.WriteLine("File Path,Check Compatibility,Ribbon Status,Error Message");
+                    foreach (var e in report)
+                    {
+                        sw.WriteLine($"{EscapeCsv(e.FilePath)},{(e.CheckCompatibility.HasValue ? e.CheckCompatibility.Value.ToString() : "N/A")},{e.RibbonStatus},{EscapeCsv(e.ErrorMessage)}");
+                    }
                 }
-
-                summaryWorkbook.Save(summaryPath);
-                Console.WriteLine($"Summary report saved to: {summaryPath}");
+                Console.WriteLine();
+                Console.WriteLine($"Report successfully written to \"{csvPath}\"");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save summary report: {ex.Message}");
+                Console.WriteLine($"Failed to write CSV report: {ex.Message}");
             }
+        }
+
+        // Helper to escape CSV fields that may contain commas or quotes
+        private static string EscapeCsv(string field)
+        {
+            if (string.IsNullOrEmpty(field))
+                return "";
+
+            if (field.Contains("\""))
+                field = field.Replace("\"", "\"\"");
+
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+                return $"\"{field}\"";
+
+            return field;
         }
     }
 }

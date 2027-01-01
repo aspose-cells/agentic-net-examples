@@ -1,65 +1,77 @@
-// Title: How to set red high‑point markers for a line sparkline placed in cell H3 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set high point marker color for a sparkline in a specific cell | change sparkline high point marker to red with Aspose.Cells .NET | add line sparkline to H3 and highlight highest value with red marker using Aspose.Cells | C# Aspose.Cells sparkline group show high point and apply custom color | customize sparkline high point color in an Excel workbook via Aspose.Cells API
-// Tags: Aspose.Cells sparkline high point color | line sparkline marker customization .NET | set sparkline high point color C# | add sparkline to cell H3 Aspose.Cells | Excel sparkline high point red Aspose
+// Title: How to highlight high‑value points in a line sparkline with red markers in cell H3 using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set red high point marker for a line sparkline in a specific cell | C# example to enable ShowHighPoint and change marker color for sparkline in H3 | How to customize high point color of a sparkline using Aspose.Cells .NET API | Add line sparkline to cell H3 and highlight maximum values in red with Aspose.Cells | Set high point marker color for sparkline group in Aspose.Cells workbook
+// Tags: Aspose.Cells line sparkline high point visual customization | Configure sparkline high point visual style | ShowHighPoint property usage Aspose.Cells | CellsColor object for sparkline high point | Insert sparkline into cell H3 with Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, writes values to A3:D3, inserts a line sparkline into cell H3, enables the high‑point marker, sets its color to red using a CellsColor object, and saves the file as SparklineHighPointRed.xlsx.
-class Program
+namespace SparklineHighPointDemo
 {
-    static void Main()
+    // The example creates a workbook, writes sample data to A3:D3, adds a line sparkline in cell H3, enables the ShowHighPoint option, creates a CellsColor set to System.Drawing.Color.Red, assigns it to the group's HighPointColor to highlight high points in red, optionally adjusts line weight, and saves the file as SparklineHighPointDemo.xlsx.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Populate some sample data in row 3 (A3:D3)
-        sheet.Cells["A3"].PutValue(5);
-        sheet.Cells["B3"].PutValue(12);
-        sheet.Cells["C3"].PutValue(8);
-        sheet.Cells["D3"].PutValue(15);
-
-        // Define the cell area where the sparkline will be placed (H3)
-        CellArea sparklineArea = new CellArea
+        static void Main(string[] args)
         {
-            StartRow = 2,   // Row index is zero‑based (2 => row 3)
-            EndRow = 2,
-            StartColumn = 7, // Column H is index 7
-            EndColumn = 7
-        };
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Add a line sparkline group that uses the data range A3:D3
-        int groupIndex = sheet.SparklineGroups.Add(
-            SparklineType.Line,          // Sparkline type
-            "A3:D3",                     // Data range
-            false,                       // Plot right‑to‑left
-            sparklineArea);              // Destination cell area
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Retrieve the created sparkline group
-        SparklineGroup group = sheet.SparklineGroups[groupIndex];
+                // Populate sample data that the sparkline will use (row 3 -> index 2)
+                // Example data in cells A3:D3
+                sheet.Cells["A3"].PutValue(5);
+                sheet.Cells["B3"].PutValue(12);
+                sheet.Cells["C3"].PutValue(8);
+                sheet.Cells["D3"].PutValue(15);
 
-        // Enable high‑point markers
-        group.ShowHighPoint = true;
+                // Define the location where the sparkline will be placed (cell H3)
+                CellArea sparklineLocation = new CellArea
+                {
+                    StartRow = 2,   // Row 3 (zero‑based)
+                    EndRow = 2,
+                    StartColumn = 7, // Column H (zero‑based)
+                    EndColumn = 7
+                };
 
-        // Set the high‑point marker color to red
-        CellsColor redColor = workbook.CreateCellsColor();
-        redColor.Color = Color.Red;
-        group.HighPointColor = redColor;
+                // Add a line sparkline group that references the data range A3:D3
+                int groupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Line,          // Type of sparkline
+                    "A3:D3",                     // Data range
+                    false,                       // isVertical = false (data in rows)
+                    sparklineLocation);          // Where the sparkline will appear
 
-        // (Optional) Show low point as well for contrast
-        // group.ShowLowPoint = true;
-        // group.LowPointColor = workbook.CreateCellsColor();
-        // group.LowPointColor.Color = Color.Blue;
+                // Retrieve the created sparkline group
+                SparklineGroup group = sheet.SparklineGroups[groupIndex];
 
-        // Save the workbook
-        string outputPath = "SparklineHighPointRed.xlsx";
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Enable the display of high points
+                group.ShowHighPoint = true;
 
-        Console.WriteLine($"Workbook saved to {outputPath}");
+                // Set the high point marker color to red
+                // Create a CellsColor instance and assign the desired .NET Color
+                CellsColor highPointColor = workbook.CreateCellsColor();
+                highPointColor.Color = Color.Red;
+                group.HighPointColor = highPointColor;
+
+                // (Optional) You can also customize other aspects, e.g., line weight
+                group.LineWeight = 1.0;
+
+                // Save the workbook to a file
+                string outputPath = "SparklineHighPointDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Sparkline placed in cell H3 with high points highlighted in red.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

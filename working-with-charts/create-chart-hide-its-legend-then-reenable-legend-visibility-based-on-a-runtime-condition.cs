@@ -1,77 +1,69 @@
-// Title: Create a column chart in Aspose.Cells for .NET, hide the legend, and reveal it conditionally at runtime
-// Common Searches: Aspose.Cells hide chart legend C# example | show chart legend conditionally with Aspose.Cells .NET | toggle ShowLegend property based on runtime value in Aspose.Cells | C# create column chart and control legend visibility using Aspose.Cells | Aspose.Cells chart legend visibility based on boolean flag
-// Tags: Aspose.Cells chart legend hide | conditional legend visibility C# | ShowLegend property Aspose.Cells | column chart creation Aspose.Cells | runtime chart formatting Aspose.Cells | Excel workbook chart legend toggle
+// Title: Create an Excel column chart with a hidden legend and enable it conditionally at runtime using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells hide chart legend in C# and show it based on a command line argument | how to toggle Excel chart legend visibility at runtime with Aspose.Cells .NET | C# example for using Legend.IsDeleted property in an Aspose.Cells chart | conditionally display a chart legend when generating an Excel file with Aspose.Cells | programmatically hide and unhide a chart legend in an Aspose.Cells workbook
+// Tags: Aspose.Cells chart legend control | Aspose.Cells column chart generation | Aspose.Cells conditional legend display | Excel workbook chart customization | Aspose.Cells Legend.IsDeleted usage
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Required for Chart and ChartType
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartExample
+// This C# example creates a new workbook, adds a column chart from sample data, initially hides the chart legend by setting Legend.IsDeleted to true, then checks for a "showlegend" command‑line argument and re‑enables the legend if present before saving the file as ChartLegendToggle.xlsx.
+class Program
 {
-    // The sample creates a new workbook, fills cells A1:A5 and B1:B5 with sample data, adds a column chart, initially hides its legend using the ShowLegend property, evaluates a runtime boolean condition, and re‑enables the legend when the condition is true before saving the file as ChartWithConditionalLegend.xlsx.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine whether the legend should be shown.
+        // Pass "showlegend" as the first command‑line argument to enable it.
+        bool showLegend = false;
+        if (args.Length > 0 && args[0].Equals("showlegend", StringComparison.OrdinalIgnoreCase))
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate sample data for the chart
-                // A1:A5 – category axis, B1:B5 – values
-                sheet.Cells["A1"].PutValue("Jan");
-                sheet.Cells["A2"].PutValue("Feb");
-                sheet.Cells["A3"].PutValue("Mar");
-                sheet.Cells["A4"].PutValue("Apr");
-                sheet.Cells["A5"].PutValue("May");
-
-                sheet.Cells["B1"].PutValue(10);
-                sheet.Cells["B2"].PutValue(20);
-                sheet.Cells["B3"].PutValue(30);
-                sheet.Cells["B4"].PutValue(25);
-                sheet.Cells["B5"].PutValue(15);
-
-                // Add a column chart (type, upper‑left row/col, lower‑right row/col)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 7);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set data source for the series and categories
-                chart.NSeries.Add("B1:B5", true);
-                chart.NSeries.CategoryData = "A1:A5";
-
-                // Hide legend initially using the correct property
-                chart.ShowLegend = false;
-
-                // Determine at runtime whether to show the legend
-                bool showLegend = GetShowLegendCondition();
-
-                // Show legend if condition is met
-                if (showLegend)
-                {
-                    chart.ShowLegend = true;
-                }
-
-                // Save the workbook
-                string outputPath = "ChartWithConditionalLegend.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            showLegend = true;
         }
 
-        // Example runtime condition – replace with real logic as needed
-        static bool GetShowLegendCondition()
+        try
         {
-            // Toggle based on current second (even seconds show legend)
-            return DateTime.Now.Second % 2 == 0;
+            // Create a new workbook and get the first worksheet.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate sample data for the chart.
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
+
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
+
+            // Add a column chart to the worksheet.
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data source for the chart.
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+            // Hide the legend initially.
+            chart.Legend.IsDeleted = true;
+
+            // Runtime condition: re‑enable the legend if requested.
+            if (showLegend)
+            {
+                chart.Legend.IsDeleted = false;
+            }
+
+            // Save the workbook.
+            const string outputFile = "ChartLegendToggle.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to \"{outputFile}\".");
+            Console.WriteLine($"Legend visible: {!chart.Legend.IsDeleted}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while creating the chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

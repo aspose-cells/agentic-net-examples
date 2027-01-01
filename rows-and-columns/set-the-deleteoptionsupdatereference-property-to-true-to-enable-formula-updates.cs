@@ -1,29 +1,57 @@
-// Title: How to delete rows while automatically updating Excel formula references using DeleteOptions.UpdateReference in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells delete rows and keep formulas correct in C# | set DeleteOptions.UpdateReference to true for row deletion in .NET | C# code to remove multiple rows and adjust Excel formula references with Aspose.Cells | using DeleteOptions to preserve formula links after deleting rows in a workbook | update Excel cell references after row removal with Aspose.Cells DeleteOptions
-// Tags: DeleteOptions.UpdateReference usage in Aspose.Cells | row deletion with automatic formula adjustment C# | preserve Excel formulas during row removal Aspose.Cells | adjust cell references after deleting rows .NET | Aspose.Cells workbook row removal preserving formulas
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, creates a DeleteOptions object with UpdateReference set to true so that formulas are automatically adjusted, deletes rows 5‑7 from the first worksheet, and saves the updated file.
-class Program
+namespace DeleteOptionsUpdateReferenceDemo
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Path to the output file
+            const string outputPath = "DeleteOptionsDemo.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Create DeleteOptions and enable formula reference updates
-        DeleteOptions deleteOptions = new DeleteOptions();
-        deleteOptions.UpdateReference = true; // formulas will adjust after deletion
+            // Populate some data
+            // Row 0 (A1, B1) will be deleted later
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["B1"].PutValue(20);
+            // Row 1 (A2, B2) will stay
+            sheet.Cells["A2"].PutValue(5);
+            sheet.Cells["B2"].PutValue(15);
 
-        // Example: delete rows 5, 6, and 7 using the DeleteOptions
-        sheet.Cells.DeleteRows(5, 3, deleteOptions);
+            // Add a formula that references the cells we will delete
+            // C2 will calculate =A1+B1 (which will be moved after deletion)
+            sheet.Cells["C2"].Formula = "=A1+B1";
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+            // Display the formula result before deletion
+            workbook.CalculateFormula();
+            Console.WriteLine("Before deletion:");
+            Console.WriteLine($"C2 (Formula: {sheet.Cells["C2"].Formula}) = {sheet.Cells["C2"].Value}");
+
+            // Set DeleteOptions.UpdateReference to true so that formulas are updated
+            DeleteOptions deleteOptions = new DeleteOptions
+            {
+                UpdateReference = true
+            };
+
+            // Delete the first row (row index 0) using the options
+            // The method signature: DeleteRows(int rowIndex, int totalRows, DeleteOptions options)
+            sheet.Cells.DeleteRows(0, 1, deleteOptions);
+
+            // Recalculate formulas after the row deletion
+            workbook.CalculateFormula();
+
+            // Display the updated formula result
+            Console.WriteLine("\nAfter deletion (UpdateReference = true):");
+            Console.WriteLine($"C2 (now at row 1) = {sheet.Cells["C2"].Value}");
+            Console.WriteLine($"Formula after update: {sheet.Cells["C2"].Formula}");
+
+            // Save the workbook to verify the changes
+            workbook.Save(outputPath);
+            Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+        }
     }
 }

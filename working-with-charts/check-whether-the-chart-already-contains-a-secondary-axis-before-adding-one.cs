@@ -1,58 +1,83 @@
-// Title: How to verify if an Aspose.Cells chart already contains a secondary value axis in C# before adding one
-// Common Searches: Aspose.Cells C# check if chart already has a secondary axis | determine existing secondary value axis in an Excel chart using Aspose.Cells | how to prevent adding a duplicate secondary axis with Aspose.Cells chart API | C# code to verify secondary axis presence before creating one in Aspose.Cells | use HasSecondaryValueAxis property in Aspose.Cells to test chart axis
-// Tags: Aspose.Cells chart secondary axis detection | C# check existing secondary value axis | Aspose.Cells Excel chart axis handling | avoid duplicate secondary axis Aspose.Cells | HasSecondaryValueAxis property usage
+// Title: Detect existing secondary value axis and add one to an Aspose.Cells column chart in C# only when needed
+// Common Searches: C# Aspose.Cells check if chart already has a secondary axis before adding | how to conditionally enable secondary value axis in Aspose.Cells chart | Aspose.Cells chart.HasAxis method usage for secondary axis detection | plot second series on secondary axis in Aspose.Cells only if axis missing | add and configure secondary value axis in Aspose.Cells column chart programmatically
+// Tags: chart.HasAxis secondary axis detection Aspose.Cells | conditional secondary axis addition C# | plot series on second value axis Aspose.Cells | customize secondary value axis properties .NET | column chart secondary axis configuration Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, accesses the first worksheet and its first chart, and notes that checking for an existing secondary value axis requires a version of Aspose.Cells that provides the HasSecondaryValueAxis or SecondaryValueAxis members. It demonstrates how to guard against adding a duplicate secondary axis before saving the workbook.
-class Program
+namespace ChartSecondaryAxisDemo
 {
-    static void Main()
+    // The example creates a workbook with category, revenue, and units‑sold data, adds a column chart, checks whether a secondary value axis already exists using chart.HasAxis, and if not, enables PlotOnSecondAxis for the second series, customizes the secondary axis (title, min/max values, major unit, font), then saves the workbook as an .xlsx file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data
+            // Column A – Categories
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
 
-            // Get the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Column B – Primary series values
+            sheet.Cells["B1"].PutValue("Revenue");
+            sheet.Cells["B2"].PutValue(12000);
+            sheet.Cells["B3"].PutValue(15000);
+            sheet.Cells["B4"].PutValue(18000);
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
+            // Column C – Secondary series values (different scale)
+            sheet.Cells["C1"].PutValue("Units Sold");
+            sheet.Cells["C2"].PutValue(300);
+            sheet.Cells["C3"].PutValue(450);
+            sheet.Cells["C4"].PutValue(600);
+
+            // Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Add the primary series (Revenue)
+            chart.NSeries.Add("B2:B4", true);
+            // Add the secondary series (Units Sold)
+            chart.NSeries.Add("C2:C4", true);
+            // Set the category (X) axis data
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Check whether a secondary value axis already exists
+            bool hasSecondaryValueAxis = chart.HasAxis(AxisType.Value, false);
+            Console.WriteLine($"Secondary value axis present before modification: {hasSecondaryValueAxis}");
+
+            if (!hasSecondaryValueAxis)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                // Enable the secondary axis for the second series
+                chart.NSeries[1].PlotOnSecondAxis = true;
+
+                // Optionally customize the secondary axis appearance
+                Axis secondaryAxis = chart.SecondValueAxis;
+                secondaryAxis.Title.Text = "Units Sold";
+                secondaryAxis.IsAutomaticMinValue = false;
+                secondaryAxis.MinValue = 0;
+                secondaryAxis.IsAutomaticMaxValue = false;
+                secondaryAxis.MaxValue = 800;
+                secondaryAxis.MajorUnit = 200;
+                secondaryAxis.Title.Font.Size = 10;
+                secondaryAxis.Title.Font.IsBold = true;
+
+                Console.WriteLine("Secondary value axis has been added and configured.");
+            }
+            else
+            {
+                Console.WriteLine("Chart already contains a secondary value axis; no changes made.");
             }
 
-            // Get the first chart on the worksheet (adjust index as needed)
-            Chart chart = worksheet.Charts[0];
-
-            // NOTE: The current Aspose.Cells version does not expose
-            // HasSecondaryValueAxis or SecondaryValueAxis properties.
-            // If secondary axis support is required, ensure you are using
-            // a version that provides these members and adjust the code accordingly.
-
-            // Save the workbook to the desired output path
+            // Save the workbook
+            string outputPath = "ChartWithSecondaryAxis.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

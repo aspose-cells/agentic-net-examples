@@ -1,132 +1,117 @@
-// Title: Combine several JSON files into one Excel workbook with a separate worksheet for each file using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells how to add a worksheet for each JSON file and merge them into one workbook | import multiple JSON arrays into separate sheets of an Excel file using Aspose.Cells .NET | merge JSON data files into a single Excel workbook programmatically with Aspose.Cells | create workbook with sheet name derived from JSON filename using Aspose.Cells C# | auto‑fit columns after importing JSON data with Aspose.Cells in .NET
-// Tags: Aspose.Cells import JSON array to worksheet | C# generate Excel workbook from multiple JSON files | Aspose.Cells create separate sheets per JSON source | Aspose.Cells auto‑fit columns programmatically | System.Text.Json parse JSON for Excel export | Aspose.Cells workbook.Save Xlsx format
+// Title: Combine several JSON files into one XLSX workbook with a separate worksheet for each file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells import multiple JSON files into separate worksheets | How to create an Excel workbook where each sheet corresponds to a JSON file using Aspose.Cells | Aspose.Cells JsonUtility merge JSON data into a single XLSX with sheet names derived from file names | Command‑line tool to convert multiple JSON files to one Excel file in .NET | Import JSON arrays as tables into Excel worksheets with Aspose.Cells
+// Tags: Aspose.Cells JsonUtility import JSON data | combine JSON files into one Excel workbook | add new worksheet for each JSON source | name worksheet from JSON filename | ArrayAsTable setting for JSON import
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using System.Collections.Generic;
+using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-// The example reads a list of JSON files, creates a new workbook, clears the default sheet, and for each existing JSON file adds a worksheet named after the file (without extension). It parses the JSON array with System.Text.Json, writes column headers from the first object, fills subsequent rows with values, auto‑fits columns, and finally saves the combined workbook as MergedWorkbook.xlsx while handling missing files and runtime errors.
-class Program
+namespace JsonToWorkbookMerger
 {
-    static void Main()
+    // The C# console program validates command‑line arguments, reads each supplied JSON file, and creates a new Workbook. It uses the default worksheet for the first file and adds additional worksheets for the rest, naming each sheet after the source file (truncated to 31 characters). JSON content is imported into the worksheet cells via JsonUtility with the ArrayAsTable option enabled, and the final workbook is saved as an XLSX file.
+    class Program
     {
-        // Paths of JSON files to be merged
-        List<string> jsonFiles = new List<string>
+        static void Main(string[] args)
         {
-            "data1.json",
-            "data2.json",
-            "data3.json"
-        };
+            // Validate input arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: JsonToWorkbookMerger <outputWorkbookPath> <jsonFile1> [<jsonFile2> ...]");
+                return;
+            }
 
-        // Create a new workbook and clear default worksheets
-        Workbook workbook = new Workbook();
-        workbook.Worksheets.Clear();
+            string outputPath = args[0];
+            List<string> jsonFiles = new List<string>(args.Length - 1);
+            for (int i = 1; i < args.Length; i++)
+            {
+                jsonFiles.Add(args[i]);
+            }
 
-        foreach (string jsonPath in jsonFiles)
-        {
+            // Verify that each JSON file exists
+            foreach (var file in jsonFiles)
+            {
+                if (!File.Exists(file))
+                {
+                    Console.WriteLine($"Error: JSON file not found - {file}");
+                    return;
+                }
+            }
+
+            // Ensure the output directory exists
             try
             {
-                // Ensure the JSON file exists
-                if (!File.Exists(jsonPath))
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
                 {
-                    Console.WriteLine($"File not found: {jsonPath}");
-                    continue;
+                    Directory.CreateDirectory(outDir);
                 }
-
-                // Read JSON content
-                string jsonContent = File.ReadAllText(jsonPath);
-
-                // Use the file name (without extension) as the worksheet name
-                string sheetName = Path.GetFileNameWithoutExtension(jsonPath);
-                Worksheet sheet = workbook.Worksheets.Add(sheetName);
-
-                // Import JSON data into the worksheet
-                ImportJsonToWorksheet(jsonContent, sheet);
-
-                // Auto‑fit columns for readability
-                sheet.AutoFitColumns();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{jsonPath}': {ex.Message}");
+                Console.WriteLine($"Failed to create output directory: {ex.Message}");
+                return;
             }
-        }
 
-        // Save the combined workbook
-        try
-        {
-            workbook.Save("MergedWorkbook.xlsx", SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved as 'MergedWorkbook.xlsx'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
-        }
-    }
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-    private static void ImportJsonToWorksheet(string jsonContent, Worksheet sheet)
-    {
-        // Parse JSON
-        using JsonDocument doc = JsonDocument.Parse(jsonContent);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidOperationException("Root JSON element must be an array.");
+            // We'll use the first worksheet for the first JSON file,
+            // then add additional worksheets for the remaining files.
+            bool firstSheetUsed = false;
 
-        JsonElement.ArrayEnumerator rows = doc.RootElement.EnumerateArray();
-
-        // Determine column headers from the first object
-        List<string> headers = new List<string>();
-        bool headersDefined = false;
-        int currentRow = 0;
-
-        foreach (JsonElement row in rows)
-        {
-            if (!headersDefined)
+            foreach (var jsonFile in jsonFiles)
             {
-                foreach (JsonProperty prop in row.EnumerateObject())
-                    headers.Add(prop.Name);
-                // Write headers
-                for (int col = 0; col < headers.Count; col++)
-                    sheet.Cells[currentRow, col].PutValue(headers[col]);
-                currentRow++;
-                headersDefined = true;
+                try
+                {
+                    string jsonContent = File.ReadAllText(jsonFile);
+
+                    Worksheet worksheet;
+                    if (!firstSheetUsed)
+                    {
+                        // Use the default worksheet that exists in a new workbook
+                        worksheet = workbook.Worksheets[0];
+                        firstSheetUsed = true;
+                    }
+                    else
+                    {
+                        // Add a new worksheet for subsequent JSON files
+                        int index = workbook.Worksheets.Add();
+                        worksheet = workbook.Worksheets[index];
+                    }
+
+                    // Name the worksheet after the JSON file (without extension)
+                    string sheetName = Path.GetFileNameWithoutExtension(jsonFile);
+                    if (sheetName.Length > 31)
+                        sheetName = sheetName.Substring(0, 31);
+                    worksheet.Name = sheetName;
+
+                    // Import JSON data into the worksheet using JsonUtility
+                    JsonLayoutOptions options = new JsonLayoutOptions
+                    {
+                        ArrayAsTable = true   // optional: import arrays as tables
+                    };
+                    JsonUtility.ImportData(jsonContent, worksheet.Cells, 0, 0, options);
+
+                    Console.WriteLine($"Successfully imported '{jsonFile}' into worksheet '{sheetName}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process '{jsonFile}': {ex.Message}");
+                }
             }
 
-            // Write row values
-            int colIndex = 0;
-            foreach (string header in headers)
+            // Save the merged workbook
+            try
             {
-                if (row.TryGetProperty(header, out JsonElement value))
-                {
-                    // Store the raw value; Aspose.Cells will handle conversion
-                    sheet.Cells[currentRow, colIndex].PutValue(GetJsonElementValue(value));
-                }
-                else
-                {
-                    sheet.Cells[currentRow, colIndex].PutValue(string.Empty);
-                }
-                colIndex++;
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            currentRow++;
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-    }
-
-    /// <summary>
-    /// Converts a JsonElement to a .NET primitive suitable for Aspose.Cells.
-    /// </summary>
-    private static object GetJsonElementValue(JsonElement element)
-    {
-        return element.ValueKind switch
-        {
-            JsonValueKind.String => element.GetString(),
-            JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l :
-                                    element.TryGetDouble(out double d) ? d : element.GetDecimal(),
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            JsonValueKind.Null => null,
-            _ => element.GetRawText()
-        };
     }
 }

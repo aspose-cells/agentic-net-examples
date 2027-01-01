@@ -1,60 +1,118 @@
-// Title: How to add clickable hyperlinks with screen tips to Excel cells while populating a worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add hyperlink to a specific cell with custom screen tip | programmatically insert URL links into an Excel worksheet using Aspose.Cells | Aspose.Cells example for writing cells and attaching hyperlinks in .NET | create clickable Excel cells with Aspose.Cells and set tooltip text | populate Excel sheet with data and add hyperlinks using Aspose.Cells C#
-// Tags: excel hyperlink creation Aspose.Cells | custom screen tip for hyperlinks Aspose.Cells | populate worksheet with URLs Aspose.Cells | save workbook as xlsx Aspose.Cells | hyperlink column handling Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new workbook, writes a header row and data rows containing display text and URLs, adds a hyperlink to each URL cell (excluding the header), assigns a custom screen tip based on the adjacent name, and saves the result as Hyperlinks.xlsx.
-class Program
+namespace LightCellsHyperlinkDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Sample data: first column is display text, second column is the hyperlink URL
-            var data = new List<string[]>
+            try
             {
-                new[] { "Name", "URL" },
-                new[] { "Google",   "https://www.google.com" },
-                new[] { "Microsoft","https://www.microsoft.com" },
-                new[] { "OpenAI",   "https://www.openai.com" }
-            };
+                // Create an empty workbook; it will be filled by the LightCellsDataProvider.
+                Workbook workbook = new Workbook();
 
-            // Populate cells and add hyperlinks for the URL column (except header row)
-            for (int row = 0; row < data.Count; row++)
-            {
-                for (int col = 0; col < data[row].Length; col++)
+                // Configure LightCells save options and attach our custom provider.
+                XlsbSaveOptions saveOptions = new XlsbSaveOptions
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    cell.PutValue(data[row][col]);
+                    LightCellsDataProvider = new HyperlinkLightCellsDataProvider()
+                };
 
-                    // Add hyperlink to the URL column (skip header)
-                    if (col == 1 && row > 0)
-                    {
-                        // Add a hyperlink to the single cell; Add returns the index of the hyperlink
-                        int linkIndex = sheet.Hyperlinks.Add(row, col, 1, 1, data[row][col]);
-                        Hyperlink link = sheet.Hyperlinks[linkIndex];
-                        link.ScreenTip = "Open " + data[row][0];
-                    }
+                string outputPath = "HyperlinkDemo.xlsb";
+
+                // Save the workbook using LightCells mode.
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+
+                // Verify that the file exists before loading.
+                if (!File.Exists(outputPath))
+                {
+                    Console.WriteLine($"Error: The file '{outputPath}' was not found.");
+                    return;
+                }
+
+                // Load the workbook back to verify that hyperlinks were created.
+                Workbook loaded = new Workbook(outputPath);
+                Worksheet ws = loaded.Worksheets[0];
+
+                Console.WriteLine("Hyperlinks found in the worksheet:");
+                foreach (Hyperlink hl in ws.Hyperlinks)
+                {
+                    // Display the hyperlink address. Cell coordinates are optional.
+                    Console.WriteLine($"Address: {hl.Address}");
                 }
             }
-
-            // Save the generated workbook
-            string outputPath = "Hyperlinks.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+    }
+
+    // Custom LightCellsDataProvider that writes data and inserts hyperlinks.
+    public class HyperlinkLightCellsDataProvider : LightCellsDataProvider
+    {
+        private int _row = -1; // Tracks the current row index.
+        private int _col = -1; // Tracks the current column index within a row.
+
+        // Indicates that string values will be gathered (required for PutValue).
+        public bool IsGatherString() => true;
+
+        // Process only the first worksheet (index 0).
+        public bool StartSheet(int sheetIndex) => sheetIndex == 0;
+
+        // Called when a new row starts; reset column counter.
+        public void StartRow(Row row)
         {
-            Console.WriteLine("Error: " + ex.Message);
+            _col = -1;
+        }
+
+        // Called for each cell that will be written.
+        public void StartCell(Cell cell)
+        {
+            int r = cell.Row;
+            int c = cell.Column;
+
+            // Write a simple visible value.
+            cell.PutValue($"R{r + 1}C{c + 1}");
+
+            // Add a hyperlink only to the first column of each row.
+            if (c == 0)
+            {
+                // Example URL that includes the row number.
+                string url = $"https://example.com/item/{r + 1}";
+
+                // Use the worksheet's Hyperlinks collection to add the hyperlink.
+                cell.Worksheet.Hyperlinks.Add(r, c, r, c, url);
+            }
+        }
+
+        // Determines the next row index to process.
+        // Return -1 when there are no more rows.
+        public int NextRow()
+        {
+            // Create 5 rows (indices 0‑4).
+            if (_row < 4)
+            {
+                _row++;
+                _col = -1; // Reset column for the new row.
+                return _row;
+            }
+            return -1; // No more rows.
+        }
+
+        // Determines the next column index within the current row.
+        // Return -1 when the current row is finished.
+        public int NextCell()
+        {
+            // Create 5 columns (indices 0‑4) per row.
+            if (_col < 4)
+            {
+                _col++;
+                return _col;
+            }
+            return -1; // End of columns for this row.
         }
     }
 }

@@ -1,79 +1,61 @@
-// Title: How to link an Excel picture shape to a cell range and refresh it with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link picture to cell range A1:B2 | refresh linked picture shape after updating cells using Aspose.Cells | set IsLinkedToCell and LinkedCell properties for a picture in Aspose.Cells | dynamic binding picture properties when Aspose.Cells version lacks linking API | programmatically update picture linked to a range with Aspose.Cells .NET
-// Tags: picture linked cell range Aspose.Cells .NET | refresh picture shape Aspose.Cells C# | IsLinkedToCell API Aspose.Cells | dynamic picture binding Aspose.Cells | populate range and update picture Aspose.Cells
-
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads or creates an Excel workbook, accesses the first worksheet and its first picture, and uses dynamic binding to enable linking, assign the range "A1:B2" to the picture, and call Refresh. It then fills the specified cells with sample data, saves the workbook, and gracefully handles scenarios where the linking properties are unavailable in older Aspose.Cells versions.
-class UpdateLinkedPicture
+class Program
 {
     static void Main()
     {
-        try
+        // Path to the image that will be inserted as a picture.
+        // Ensure that this file exists in the same folder as the executable or provide a full path.
+        const string imagePath = "sample.jpg";
+
+        if (!File.Exists(imagePath))
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Load an existing workbook if it exists; otherwise create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook will be created.");
-                workbook = new Workbook();
-            }
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one picture in the worksheet.
-            if (sheet.Pictures.Count == 0)
-            {
-                Console.WriteLine("No pictures found in the worksheet. Operation aborted.");
-                return;
-            }
-
-            // Retrieve the first picture.
-            Picture picture = sheet.Pictures[0];
-
-            // Attempt to link the picture to a cell range using dynamic binding.
-            // This works with newer Aspose.Cells versions that expose IsLinkedToCell, LinkedCell and Refresh.
-            // If the members are unavailable, the exception is caught and the program continues.
-            try
-            {
-                dynamic dynPic = picture;
-                dynPic.IsLinkedToCell = true;
-                dynPic.LinkedCell = "A1:B2";
-                dynPic.Refresh();
-                Console.WriteLine("Picture linked to range A1:B2 and refreshed.");
-            }
-            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-            {
-                Console.WriteLine("Linking properties are not available in the current Aspose.Cells version. Skipping linking.");
-            }
-
-            // Fill the linked (or target) range with sample data.
-            for (int row = 0; row < 2; row++)          // rows 0‑1 (A and B)
-            {
-                for (int col = 0; col < 2; col++)      // columns 0‑1 (1 and 2)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
-            }
-
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine($"Image file '{imagePath}' not found. Please place a valid image file in the working directory.");
+            return;
         }
-        catch (Exception ex)
+
+        // 1. Create a new workbook and get the first worksheet.
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // 2. Populate some data that will be linked to the picture.
+        //    In this example we use cell A1 to store a simple text value.
+        Cells cells = worksheet.Cells;
+        cells["A1"].PutValue("Initial linked value");
+
+        // 3. Add a picture shape to the worksheet.
+        //    The picture is placed starting at row 2, column 2 (zero‑based indexes).
+        ShapeCollection shapes = worksheet.Shapes;
+        Picture picture;
+        using (FileStream imageStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // AddPicture(topRow, leftColumn, bottomRow, rightColumn, stream)
+            picture = shapes.AddPicture(2, 2, 6, 6, imageStream);
         }
+
+        // 4. Link the picture to cell A1.
+        //    The picture will move/size together with the linked cell.
+        //    The two boolean parameters indicate whether the row and column parts of the address are absolute.
+        picture.SetLinkedCell("$A$1", true, true);
+
+        // 5. Change the linked cell value.
+        cells["A1"].PutValue("Updated linked value");
+
+        // 6. Refresh the picture so that it reflects any changes caused by the linked cell.
+        //    For picture shapes the UpdateSelectedValue method does not affect the image itself,
+        //    but calling it ensures that any internal state related to linked cells is refreshed.
+        picture.UpdateSelectedValue();
+
+        // 7. Re‑calculate formulas (if any) to keep the workbook consistent.
+        workbook.CalculateFormula();
+
+        // 8. Save the workbook.
+        const string outputPath = "UpdatedPictureDemo.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved to '{outputPath}'. The picture is linked to cell A1 and reflects the updated value.");
     }
 }

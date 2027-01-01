@@ -1,83 +1,172 @@
-// Title: Extract chart shape connection points and write them to a CSV file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get chart shape connection points and export to CSV | How to retrieve coordinates of a chart object using Aspose.Cells .NET | Saving chart shape connection points to a CSV file in C# | Example of GetConnectionPoints method for Aspose.Cells chart shapes | Exporting Aspose.Cells chart connection points for further analysis
-// Tags: chartshape getconnectionpoints aspnet | export chart shape coordinates csv aspnet | aspocells chart connection points extraction | write shape points to csv csharp | aspocells chartobject coordinate export
-
 using System;
 using System.IO;
+using System.Globalization;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds sample data, inserts a column chart, obtains the ChartShape via chart.ChartObject, calls GetConnectionPoints() to retrieve all connection points, and writes each point's index, X and Y values to a CSV file before saving the workbook.
-class Program
+namespace ChartConnectionPointsExporter
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage:
+        ///   ChartConnectionPointsExporter.exe [inputWorkbookPath] [outputCsvPath]
+        /// If no arguments are supplied, a sample workbook with a chart is created in memory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Create a workbook and add sample data for the chart.
-            // -----------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["B4"].PutValue(180);
-
-            // -----------------------------------------------------------------
-            // 2. Add a chart to the worksheet.
-            // -----------------------------------------------------------------
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // -----------------------------------------------------------------
-            // 3. Obtain the ChartShape (the visual shape of the chart).
-            // -----------------------------------------------------------------
-            ChartShape chartShape = chart.ChartObject;
-
-            // -----------------------------------------------------------------
-            // 4. Retrieve all connection points of the chart shape.
-            // -----------------------------------------------------------------
-            float[][] connectionPoints = chartShape.GetConnectionPoints();
-
-            if (connectionPoints == null || connectionPoints.Length == 0)
+            try
             {
-                Console.WriteLine("No connection points were found for the chart shape.");
-                return;
-            }
+                Workbook workbook;
+                string outputCsvPath = null;
 
-            // -----------------------------------------------------------------
-            // 5. Export the coordinates to a CSV file.
-            // -----------------------------------------------------------------
-            string csvPath = "ChartConnectionPoints.csv";
-            using (StreamWriter writer = new StreamWriter(csvPath, false))
-            {
-                writer.WriteLine("Index,X,Y");
-                for (int i = 0; i < connectionPoints.Length; i++)
+                // Determine input workbook and output CSV paths
+                if (args.Length >= 2)
                 {
-                    float x = connectionPoints[i][0];
-                    float y = connectionPoints[i][1];
-                    writer.WriteLine($"{i + 1},{x},{y}");
+                    string inputWorkbookPath = args[0];
+                    outputCsvPath = args[1];
+
+                    if (!File.Exists(inputWorkbookPath))
+                    {
+                        Console.WriteLine($"Error: Input workbook file not found: {inputWorkbookPath}");
+                        return;
+                    }
+
+                    Console.WriteLine($"Loading workbook from: {inputWorkbookPath}");
+                    workbook = new Workbook(inputWorkbookPath);
+                }
+                else
+                {
+                    // No arguments – create a sample workbook with a chart
+                    Console.WriteLine("No input arguments supplied. Creating a sample workbook with a chart.");
+                    workbook = CreateSampleWorkbookWithChart(out outputCsvPath);
+                    Console.WriteLine($"Sample workbook created in memory. CSV will be written to: {outputCsvPath}");
+                }
+
+                // Find the first chart shape in the workbook
+                ChartShape chartShape = FindFirstChartShape(workbook);
+                if (chartShape == null)
+                {
+                    Console.WriteLine("Error: No chart shape found in the workbook.");
+                    return;
+                }
+
+                // Retrieve connection points
+                float[][] connectionPoints = chartShape.GetConnectionPoints();
+                if (connectionPoints == null || connectionPoints.Length == 0)
+                {
+                    Console.WriteLine("Warning: The chart shape does not expose any connection points.");
+                    return;
+                }
+
+                // If outputCsvPath was not set (when args were supplied), derive it from the input workbook name
+                if (string.IsNullOrEmpty(outputCsvPath))
+                {
+                    string workbookDir = Path.GetDirectoryName(args[0]) ?? Directory.GetCurrentDirectory();
+                    string workbookName = Path.GetFileNameWithoutExtension(args[0]);
+                    outputCsvPath = Path.Combine(workbookDir, $"{workbookName}_ChartConnectionPoints.csv");
+                }
+
+                // Export to CSV
+                try
+                {
+                    ExportConnectionPointsToCsv(connectionPoints, outputCsvPath);
+                    Console.WriteLine($"Successfully exported {connectionPoints.Length} connection points to: {outputCsvPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error exporting to CSV: {ex.Message}");
                 }
             }
-
-            Console.WriteLine($"Successfully exported {connectionPoints.Length} connection points to \"{csvPath}\".");
-
-            // Optional: Save the workbook to verify the chart exists.
-            workbook.Save("ChartWithConnectionPoints.xlsx");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a simple workbook with sample data and a chart.
+        /// Returns the workbook and sets the output CSV path.
+        /// </summary>
+        private static Workbook CreateSampleWorkbookWithChart(out string csvPath)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Create a new workbook
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("Month");
+            ws.Cells["B1"].PutValue("Sales");
+            ws.Cells["A2"].PutValue("Jan");
+            ws.Cells["B2"].PutValue(120);
+            ws.Cells["A3"].PutValue("Feb");
+            ws.Cells["B3"].PutValue(150);
+            ws.Cells["A4"].PutValue("Mar");
+            ws.Cells["B4"].PutValue(180);
+
+            // Add a column chart
+            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = ws.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+            chart.Title.Text = "Quarterly Sales";
+
+            // Determine a default CSV path in the current directory
+            string currentDir = Directory.GetCurrentDirectory();
+            csvPath = Path.Combine(currentDir, "SampleChartConnectionPoints.csv");
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Searches all worksheets for the first chart shape and returns it.
+        /// </summary>
+        private static ChartShape FindFirstChartShape(Workbook workbook)
+        {
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (ws.Charts.Count > 0)
+                {
+                    // Take the first chart in the worksheet
+                    Chart chart = ws.Charts[0];
+                    // ChartObject returns the underlying shape representing the chart
+                    ChartShape chartShape = chart.ChartObject;
+                    if (chartShape != null)
+                        return chartShape;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Writes the connection points to a CSV file.
+        /// Each line contains: X,Y
+        /// </summary>
+        private static void ExportConnectionPointsToCsv(float[][] points, string csvFilePath)
+        {
+            // Ensure the directory exists
+            string directory = Path.GetDirectoryName(csvFilePath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            using (var writer = new StreamWriter(csvFilePath, false, System.Text.Encoding.UTF8))
+            {
+                // Write header
+                writer.WriteLine("X,Y");
+
+                // Write each point using invariant culture to guarantee '.' as decimal separator
+                foreach (float[] pt in points)
+                {
+                    if (pt == null || pt.Length < 2)
+                        continue; // skip malformed entries
+
+                    string line = string.Format(CultureInfo.InvariantCulture, "{0},{1}", pt[0], pt[1]);
+                    writer.WriteLine(line);
+                }
+            }
         }
     }
 }

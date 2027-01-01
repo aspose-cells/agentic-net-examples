@@ -1,103 +1,133 @@
-// Title: Read a CSV file with a custom comment marker, delete commented rows, and save the cleaned data as a TSV file using Aspose.Cells for .NET
-// Common Searches: how to load a CSV with Aspose.Cells and skip lines that start with # in C# | remove comment rows from a CSV before converting to TSV using Aspose.Cells .NET | Aspose.Cells TxtLoadOptions set custom comment character example C# | export cleaned CSV data to a tab‑delimited file with Aspose.Cells in C# | C# code to delete rows based on first cell value when processing CSV with Aspose.Cells
-// Tags: Aspose.Cells TxtLoadOptions CSV comment handling | Aspose.Cells delete rows by cell value | Aspose.Cells CSV to TSV conversion .NET | Aspose.Cells TxtSaveOptions TSV export | C# remove commented lines from CSV using Aspose.Cells | Aspose.Cells workbook row cleanup before save
+// Title: Load a CSV with a custom comment character, filter out comment lines, and export to TSV using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# ignore lines starting with # when loading CSV | filter comment rows from CSV before converting to TSV in .NET | load CSV with custom comment delimiter using TxtLoadOptions Aspose.Cells | export filtered CSV data to TSV with Aspose.Cells C# | remove # comment lines from CSV file and save as tab‑separated values
+// Tags: Aspose.Cells CSV comment line filtering | TxtLoadOptions custom comment character | CSV to TSV conversion Aspose.Cells | C# remove commented rows from CSV | TxtSaveOptions TSV export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace CsvToTsvConverter
+// The example creates a CSV containing lines that begin with '#', removes those comment lines, loads the cleaned data into an Aspose.Cells Workbook using TxtLoadOptions, and then saves the workbook as a tab‑separated values (TSV) file with TxtSaveOptions.
+class Program
 {
-    // The example validates command‑line arguments, loads a CSV file with TxtLoadOptions (comma separator, double‑quote qualifier), iterates from the last row upward deleting any row whose first cell begins with the custom comment character '#', and then saves the remaining data as a tab‑delimited TSV file using TxtSaveOptions, creating the output directory if necessary and reporting the final row and column counts.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        const string inputCsv = "input.csv";
+        const string filteredCsv = "filtered.csv";
+        const string outputTsv = "output.tsv";
+
+        // -----------------------------------------------------------------
+        // Step 1: Create a sample CSV file that contains comment lines.
+        // -----------------------------------------------------------------
+        try
         {
-            try
+            string[] sampleLines = new[]
             {
-                // -----------------------------------------------------------------
-                // Validate arguments
-                // -----------------------------------------------------------------
-                if (args == null || args.Length == 0)
-                {
-                    Console.WriteLine("Usage: CsvToTsvConverter <inputCsvPath> [outputTsvPath]");
-                    return;
-                }
+                "# This is a comment line and should be ignored",
+                "Name,Age,Country",
+                "Alice,30,USA",
+                "# Another comment that must be skipped",
+                "Bob,25,Canada",
+                "Charlie,35,UK"
+            };
+            File.WriteAllLines(inputCsv, sampleLines);
+            Console.WriteLine($"Sample CSV file '{inputCsv}' created.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample CSV file: {ex.Message}");
+            return;
+        }
 
-                string inputCsvPath = args[0];
-                if (!File.Exists(inputCsvPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputCsvPath}\" does not exist.");
-                    return;
-                }
-
-                string outputTsvPath = args.Length > 1
-                    ? args[1]
-                    : Path.Combine(Path.GetDirectoryName(inputCsvPath) ?? Environment.CurrentDirectory,
-                                   "output.tsv");
-
-                // -----------------------------------------------------------------
-                // Configure load options for standard CSV
-                // -----------------------------------------------------------------
-                TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
-                {
-                    Separator = ',',                     // Standard CSV separator
-                    SeparatorString = ",",
-                    HasTextQualifier = true,            // Respect quoted fields
-                    TextQualifier = '\"',               // Standard double‑quote qualifier
-                    TreatConsecutiveDelimitersAsOne = true
-                };
-
-                // -----------------------------------------------------------------
-                // Load the CSV into a workbook
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook(inputCsvPath, loadOptions);
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // -----------------------------------------------------------------
-                // Remove rows that start with the custom comment character '#'
-                // -----------------------------------------------------------------
-                for (int row = sheet.Cells.MaxDataRow; row >= 0; row--)
-                {
-                    string firstCell = sheet.Cells[row, 0].StringValue?.TrimStart();
-                    if (!string.IsNullOrEmpty(firstCell) && firstCell.StartsWith("#"))
-                    {
-                        sheet.Cells.DeleteRows(row, 1);
-                    }
-                }
-
-                Console.WriteLine($"Loaded {sheet.Cells.MaxDataRow + 1} rows and {sheet.Cells.MaxDataColumn + 1} columns after comment removal.");
-
-                // -----------------------------------------------------------------
-                // Configure save options for TSV (tab‑delimited)
-                // -----------------------------------------------------------------
-                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Tsv)
-                {
-                    Separator = '\t',
-                    SeparatorString = "\t",
-                    // Use the modern QuoteType property instead of the obsolete AlwaysQuoted
-                    QuoteType = TxtValueQuoteType.Normal,
-                    KeepSeparatorsForBlankRow = false
-                };
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputTsvPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // -----------------------------------------------------------------
-                // Save the workbook as TSV
-                // -----------------------------------------------------------------
-                workbook.Save(outputTsvPath, saveOptions);
-                Console.WriteLine($"Successfully saved cleaned data to \"{outputTsvPath}\".");
+        // -----------------------------------------------------------------
+        // Step 2: Remove comment lines before loading.
+        // -----------------------------------------------------------------
+        try
+        {
+            if (!File.Exists(inputCsv))
+            {
+                Console.WriteLine($"Input CSV file '{inputCsv}' not found.");
+                return;
             }
-            catch (Exception ex)
+
+            var filteredLines = new System.Collections.Generic.List<string>();
+            foreach (var line in File.ReadAllLines(inputCsv))
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                if (!line.StartsWith("#"))
+                {
+                    filteredLines.Add(line);
+                }
+            }
+            File.WriteAllLines(filteredCsv, filteredLines);
+            Console.WriteLine($"Comment lines removed. Filtered file '{filteredCsv}' created.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error filtering comment lines: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // Step 3: Load the filtered CSV file.
+        // -----------------------------------------------------------------
+        Workbook workbook;
+        try
+        {
+            TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+            {
+                Separator = ',',
+                SeparatorString = ",",
+                HasTextQualifier = true,
+                TextQualifier = '\"'
+            };
+
+            workbook = new Workbook(filteredCsv, loadOptions);
+            Console.WriteLine("Filtered CSV file loaded successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading CSV file: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // Step 4: Save the workbook as a TSV (tab‑separated values) file.
+        // -----------------------------------------------------------------
+        try
+        {
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Tsv)
+            {
+                Separator = '\t',
+                SeparatorString = "\t",
+                QuoteType = TxtValueQuoteType.Normal // values quoted only when necessary
+            };
+
+            workbook.Save(outputTsv, saveOptions);
+            Console.WriteLine($"Workbook saved as TSV to '{outputTsv}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving TSV file: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // Step 5: Verify the output (optional)
+        // -----------------------------------------------------------------
+        try
+        {
+            Console.WriteLine("\n--- Content of generated TSV file ---");
+            Console.WriteLine(File.ReadAllText(outputTsv));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unable to read TSV file for verification: {ex.Message}");
+        }
+        finally
+        {
+            // Clean up temporary filtered file
+            if (File.Exists(filteredCsv))
+            {
+                try { File.Delete(filteredCsv); } catch { /* ignore */ }
             }
         }
     }

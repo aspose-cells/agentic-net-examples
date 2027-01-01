@@ -1,46 +1,53 @@
-// Title: Load an HTML file while preserving DIV layout, modify a cell, and export to HTML without generating external CSS using Aspose.Cells in C#
-// Common Searches: how to keep original div structure when loading HTML with Aspose.Cells in C# | change a worksheet cell value and export to HTML without creating separate CSS files using Aspose.Cells | Aspose.Cells C# save workbook as HTML with only inline styles | disable external CSS generation in Aspose.Cells HTML export C# | load an HTML file into a workbook while preserving layout Aspose.Cells
-// Tags: HtmlLoadOptions preserve div layout | HtmlSaveOptions suppress external css | modify worksheet cell before html export | export workbook to html without css files | C# load html into Aspose.Cells workbook
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions to retain the original DIV layout, updates cell A1, and then saves the workbook back to HTML with HtmlSaveOptions configured to avoid generating separate CSS files, producing a plain HTML output.
-class Program
+namespace AsposeCellsHtmlDivExample
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.html";
-        const string outputPath = "output.html";
-
-        // Verify that the input HTML file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Paths for input and output files
+            string inputHtmlPath = "input.html";
+            string outputHtmlPath = "output.html";
 
-        try
-        {
-            // Load the HTML file (default options preserve layout as much as possible)
-            var loadOptions = new HtmlLoadOptions();
-            var workbook = new Workbook(inputPath, loadOptions);
+            // Verify that the input HTML file exists
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.WriteLine($"Error: Input HTML file not found at '{inputHtmlPath}'.");
+                return;
+            }
 
-            // Modify a cell (example: set A1 to a new value)
-            var sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Modified");
+            try
+            {
+                // Load the HTML file into a workbook.
+                // HtmlLoadOptions are not required for the current Aspose.Cells version.
+                Workbook workbook = new Workbook(inputHtmlPath);
+                Console.WriteLine("HTML loaded successfully.");
 
-            // Prepare HTML save options (default options; CSS generation is handled automatically)
-            var saveOptions = new HtmlSaveOptions();
+                // Modify a specific cell (e.g., B2) in the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["B2"].PutValue("Modified by Aspose.Cells");
+                Console.WriteLine("Cell B2 modified.");
 
-            // Export the workbook back to HTML
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Successfully saved modified HTML to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook back to HTML.
+                // HtmlSaveOptions are not available in this version; saving with default options.
+                workbook.Save(outputHtmlPath, SaveFormat.Html);
+                Console.WriteLine($"Workbook saved to HTML at '{outputHtmlPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

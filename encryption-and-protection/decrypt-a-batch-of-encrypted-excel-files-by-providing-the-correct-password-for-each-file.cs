@@ -1,78 +1,133 @@
-// Title: Batch decrypt multiple password‑protected .xlsx files with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch remove password from encrypted Excel workbooks | How to decrypt several .xlsx files programmatically using Aspose.Cells | Load encrypted Excel file with password and save unprotected using Aspose.Cells .NET | Decrypt multiple Excel files with different passwords using a dictionary in C# | Aspose.Cells example for bulk Excel decryption in .NET
-// Tags: batch excel decryption Aspose.Cells .NET | load encrypted workbook with password Aspose | remove workbook opening password C# | save unprotected xlsx Aspose.Cells | dictionary based password mapping for Excel decryption
+// Title: Decrypt multiple password‑protected Excel files in C# using Aspose.Cells with a filename‑password mapping file
+// Common Searches: C# batch decrypt encrypted Excel workbooks using Aspose.Cells and a password list | How to open many password protected .xlsx files with Aspose.Cells LoadOptions | Programmatically remove workbook encryption for all Excel files in a folder .NET | Read passwords from a text file to unlock Excel workbooks with Aspose.Cells | Save decrypted copies of protected Excel files to a new directory using Aspose.Cells
+// Tags: Aspose.Cells batch workbook decryption | LoadOptions password for encrypted Excel | remove workbook encryption Aspose.Cells | decrypt multiple .xlsx files C# | filename to password mapping Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The ExcelDecryptor class iterates over a dictionary that maps encrypted .xlsx file paths to their passwords, loads each workbook with Aspose.Cells using LoadOptions, clears the opening password, and saves the decrypted workbook to a specified output folder, handling missing files and runtime errors.
-class ExcelDecryptor
+namespace DecryptExcelBatch
 {
-    // Decrypts a batch of encrypted Excel files.
-    // filePasswords: key = encrypted file path, value = password for that file.
-    // outputDirectory: folder where decrypted files will be saved (original names).
-    public static void DecryptFiles(Dictionary<string, string> filePasswords, string outputDirectory)
+    // The C# utility scans a folder of encrypted Excel files, reads a text file that maps each filename to its password, loads each workbook with Aspose.Cells LoadOptions, clears the password to remove encryption, and saves the decrypted version as an .xlsx file in a subfolder, logging encryption status before and after processing.
+    class Program
     {
-        // Ensure output directory exists
-        if (!Directory.Exists(outputDirectory))
-            Directory.CreateDirectory(outputDirectory);
-
-        foreach (var kvp in filePasswords)
+        static void Main(string[] args)
         {
-            string encryptedPath = kvp.Key;
-            string password = kvp.Value;
+            // Resolve input arguments or use defaults
+            string encryptedFolder = args.Length > 0 ? args[0] : "EncryptedFiles";
+            string mappingFilePath = args.Length > 1 ? args[1] : "passwords.txt";
 
-            try
+            // Validate folders and mapping file
+            if (!Directory.Exists(encryptedFolder))
             {
-                // Verify the source file exists
-                if (!File.Exists(encryptedPath))
+                Console.WriteLine($"Error: Encrypted files folder \"{encryptedFolder}\" does not exist.");
+                return;
+            }
+
+            if (!File.Exists(mappingFilePath))
+            {
+                Console.WriteLine($"Error: Password mapping file \"{mappingFilePath}\" not found.");
+                return;
+            }
+
+            // Prepare output folder
+            string decryptedFolder = Path.Combine(encryptedFolder, "DecryptedFiles");
+            Directory.CreateDirectory(decryptedFolder);
+
+            // Load password mappings
+            Dictionary<string, string> passwordMap = LoadPasswordMap(mappingFilePath);
+            if (passwordMap.Count == 0)
+            {
+                Console.WriteLine("Warning: No password entries found in the mapping file.");
+            }
+
+            // Process each file in the encrypted folder
+            string[] files = Directory.GetFiles(encryptedFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in files)
+            {
+                string fileName = Path.GetFileName(filePath);
+                // Skip the mapping file itself if it resides in the same folder
+                if (string.Equals(filePath, Path.GetFullPath(mappingFilePath), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                Console.WriteLine($"Processing \"{fileName}\"...");
+
+                // Determine password (if any) for this file
+                string password = null;
+                if (passwordMap.TryGetValue(fileName, out string mappedPassword))
                 {
-                    Console.WriteLine($"File not found: {encryptedPath}");
+                    password = mappedPassword;
+                }
+
+                try
+                {
+                    // LoadOptions with password (null is acceptable for non‑protected files)
+                    LoadOptions loadOptions = new LoadOptions
+                    {
+                        Password = password
+                    };
+
+                    // Load the workbook (throws if password is wrong or missing)
+                    Workbook workbook = new Workbook(filePath, loadOptions);
+
+                    // Verify that the workbook was indeed encrypted (optional)
+                    bool wasEncrypted = workbook.Settings.IsEncrypted;
+                    Console.WriteLine($"  - IsEncrypted before removal: {wasEncrypted}");
+
+                    // Remove encryption by clearing the password
+                    workbook.Settings.Password = null;
+
+                    // Save the decrypted copy
+                    string outputPath = Path.Combine(decryptedFolder, fileName);
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    // Verify that the saved file is no longer encrypted
+                    Workbook checkWorkbook = new Workbook(outputPath);
+                    Console.WriteLine($"  - Decrypted file saved to \"{outputPath}\". IsEncrypted after save: {checkWorkbook.Settings.IsEncrypted}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing \"{fileName}\": {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch decryption completed.");
+        }
+
+        /// <summary>
+        /// Reads a password mapping file where each line is "FileName,Password".
+        /// Blank lines and lines starting with '#' are ignored.
+        /// </summary>
+        private static Dictionary<string, string> LoadPasswordMap(string mappingFilePath)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string rawLine in File.ReadAllLines(mappingFilePath))
+            {
+                string line = rawLine.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith("#"))
+                    continue;
+
+                int commaIndex = line.IndexOf(',');
+                if (commaIndex <= 0 || commaIndex == line.Length - 1)
+                {
+                    Console.WriteLine($"  Warning: Invalid mapping line ignored: \"{line}\"");
                     continue;
                 }
 
-                // Load the workbook with the provided password
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                string fileName = line.Substring(0, commaIndex).Trim();
+                string password = line.Substring(commaIndex + 1).Trim();
+
+                if (!map.ContainsKey(fileName))
                 {
-                    Password = password
-                };
-                Workbook workbook = new Workbook(encryptedPath, loadOptions);
-
-                // Remove any opening password
-                workbook.Settings.Password = null;
-
-                // Prepare output path
-                string fileName = Path.GetFileName(encryptedPath);
-                string decryptedPath = Path.Combine(outputDirectory, fileName);
-
-                // Save the workbook without a password
-                workbook.Save(decryptedPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Decrypted: {decryptedPath}");
+                    map.Add(fileName, password);
+                }
+                else
+                {
+                    Console.WriteLine($"  Warning: Duplicate entry for \"{fileName}\" found. Using first occurrence.");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing '{encryptedPath}': {ex.Message}");
-            }
+            return map;
         }
-    }
-
-    // Example usage
-    static void Main()
-    {
-        // Map of encrypted files to their passwords
-        var files = new Dictionary<string, string>
-        {
-            { @"C:\Encrypted\Report1.xlsx", "Pass123" },
-            { @"C:\Encrypted\Report2.xlsx", "Secret!@#" },
-            // Add more files as needed
-        };
-
-        string outputFolder = @"C:\Decrypted";
-
-        DecryptFiles(files, outputFolder);
-
-        Console.WriteLine("Decryption completed.");
     }
 }

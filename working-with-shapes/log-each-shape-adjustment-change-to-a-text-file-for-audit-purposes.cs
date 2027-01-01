@@ -1,74 +1,106 @@
-// Title: How to log shape position and size adjustments to a text file while modifying Excel shapes using Aspose.Cells for .NET
-// Common Searches: C# code to write Aspose.Cells shape coordinate changes to a log file | record Excel shape size modifications with Aspose.Cells .NET example | audit shape adjustments in a workbook using Aspose.Cells and StreamWriter | log original and updated shape dimensions when moving shapes in Aspose.Cells | save shape adjustment details to a text file during Excel processing in C#
-// Tags: Aspose.Cells shape coordinate logging | Excel shape dimension audit .NET | write shape adjustment log file C# | modify shape position Aspose.Cells | shape property change tracking Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel file with Aspose.Cells, iterates through every worksheet and its shapes, writes each shape’s original Left, Top, Width and Height to a log file, applies a sample offset to those properties, records the adjusted values with a UTC timestamp, and saves the workbook to a new file.
-class ShapeAdjustmentLogger
+namespace ShapeAdjustmentAudit
 {
-    static void Main()
+    class Program
     {
-        // Define file paths
-        string inputPath = @"C:\Input\Sample.xlsx";
-        string logPath = @"C:\Logs\ShapeAdjustments.log";
-        string outputPath = @"C:\Output\Sample_Adjusted.xlsx";
+        // Path to the audit log file
+        private const string LogFilePath = "ShapeAdjustmentsLog.txt";
 
-        try
+        static void Main(string[] args)
         {
-            // Verify input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Ensure the log file is clean for each run
+                File.WriteAllText(LogFilePath,
+                    $"Shape Adjustment Audit Log - {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}{Environment.NewLine}");
 
-            // Ensure directories for log and output exist
-            Directory.CreateDirectory(Path.GetDirectoryName(logPath));
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Add an auto shape (Chevron) to the worksheet
+                // Parameters: type, upper left row, upper left column, upper left offset X, upper left offset Y, width, height
+                Shape shape = worksheet.Shapes.AddAutoShape(AutoShapeType.Chevron, 5, 5, 0, 0, 200, 100);
+                shape.Name = "AuditChevron";
 
-            // Open log file (overwrites if exists)
-            using (StreamWriter logWriter = new StreamWriter(logPath, false))
-            {
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                LogMessage(
+                    $"Added shape '{shape.Name}' of type '{shape.AutoShapeType}' at position (Row:{shape.UpperLeftRow}, Column:{shape.UpperLeftColumn})");
+
+                // Access the geometry of the shape
+                Geometry geometry = shape.Geometry;
+
+                // Ensure there is at least one adjust guide; if not, add a custom one for demonstration
+                if (geometry.ShapeAdjustValues.Count == 0)
                 {
-                    // Iterate through all shapes on the worksheet
-                    foreach (Shape shape in sheet.Shapes)
-                    {
-                        // Log original position and size
-                        logWriter.WriteLine($"Worksheet: {sheet.Name}, Shape: {shape.Name}");
-                        logWriter.WriteLine($"  Original - Left: {shape.Left}, Top: {shape.Top}, Width: {shape.Width}, Height: {shape.Height}");
-
-                        // Adjust shape (example logic)
-                        shape.Left += 10;
-                        shape.Top += 5;
-                        shape.Width += 20;
-                        shape.Height += 20;
-
-                        // Log adjusted position and size
-                        logWriter.WriteLine($"  Adjusted - Left: {shape.Left}, Top: {shape.Top}, Width: {shape.Width}, Height: {shape.Height}");
-                        logWriter.WriteLine($"  Adjustment performed at: {DateTime.UtcNow:O}");
-                        logWriter.WriteLine(); // Blank line for readability
-                    }
+                    // Add a custom guide named \"Roundness\" with an initial value
+                    geometry.ShapeAdjustValues.Add("Roundness", 0.2);
+                    LogMessage($"Added custom adjust guide 'Roundness' with initial value 0.2");
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-            Console.WriteLine($"Log written to: {logPath}");
+                // Log initial adjust values
+                int guideIndex = 0;
+                foreach (ShapeGuide guide in geometry.ShapeAdjustValues)
+                {
+                    LogMessage($"Initial adjust value - Guide index: {guideIndex}, Value: {guide.Value}");
+                    guideIndex++;
+                }
+
+                // Simulate adjustments: modify each guide value and log the change
+                guideIndex = 0;
+                foreach (ShapeGuide guide in geometry.ShapeAdjustValues)
+                {
+                    double oldValue = guide.Value;
+                    double newValue = GetAdjustedValue(oldValue);
+                    guide.Value = newValue;
+                    LogAdjustmentChange(shape.Name, $"Guide{guideIndex}", oldValue, newValue);
+                    guideIndex++;
+                }
+
+                // Save the workbook to demonstrate that changes persist
+                string outputFile = "ShapeAdjustmentAuditDemo.xlsx";
+                workbook.Save(outputFile);
+                LogMessage($"Workbook saved as '{outputFile}'");
+
+                Console.WriteLine("Shape adjustment audit completed. See the log file for details.");
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Calculates a new value for demonstration purposes.
+        /// </summary>
+        private static double GetAdjustedValue(double current)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Simple logic: increase by 0.1 but keep within 0.0 - 1.0 range
+            double adjusted = current + 0.1;
+            if (adjusted > 1.0) adjusted = 1.0;
+            return adjusted;
+        }
+
+        /// <summary>
+        /// Writes a generic message to the audit log with a timestamp.
+        /// </summary>
+        private static void LogMessage(string message)
+        {
+            string line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}";
+            File.AppendAllText(LogFilePath, line + Environment.NewLine);
+        }
+
+        /// <summary>
+        /// Logs a specific shape adjustment change.
+        /// </summary>
+        private static void LogAdjustmentChange(string shapeName, string guideName, double oldValue, double newValue)
+        {
+            string message = $"Shape '{shapeName}' - Guide '{guideName}' changed from {oldValue} to {newValue}";
+            LogMessage(message);
         }
     }
 }

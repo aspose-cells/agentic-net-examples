@@ -1,61 +1,75 @@
-// Title: How to create a light‑blue fill style with a thin bottom border and apply it to a footer row using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set solid light blue background and thin bottom border for a specific row | apply custom style to footer row in Excel workbook with Aspose.Cells .NET | create and reuse a style with background color and bottom border in Aspose.Cells | C# Aspose.Cells use StyleFlag All to apply multiple formatting options at once | add light blue fill to Excel cells and thin border using Aspose.Cells API
-// Tags: light blue background style Aspose.Cells | thin bottom border formatting C# | footer row cell styling Aspose.Cells | StyleFlag All property Aspose.Cells | solid fill color Aspose.Cells style
+// Title: How to format a footer row with a light‑blue fill and thin bottom border using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add light blue background to a specific row | Set thin bottom border on a footer row with Aspose.Cells .NET | Apply StyleFlag for cell shading and bottom border in an Excel workbook using Aspose.Cells | Create a styled footer row with solid fill and border in C# Aspose.Cells example | How to style the last row of a worksheet with background color and border in Aspose.Cells
+// Tags: StyleFlag cell shading Aspose.Cells C# | solid light blue fill Aspose.Cells | thin bottom border Aspose.Cells | footer row styling Aspose.Cells .NET | apply style to row Aspose.Cells C#
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills sample data, defines a style with a solid light‑blue background and a thin black bottom border, applies this style to every cell in the designated footer row using a StyleFlag, and saves the workbook as FooterStyleDemo.xlsx.
+// The example creates a workbook, adds header, data, and a footer row, defines a style with a LightBlue solid fill and a thin black bottom border, uses a StyleFlag to apply shading and border settings, applies the style to each cell in the footer row, auto‑fits columns, and saves the file as FooterStyle.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Initialize a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
             Cells cells = sheet.Cells;
 
-            // Populate sample data (rows 0‑4)
-            for (int row = 0; row < 5; row++)
+            // Populate some sample data (5 rows of data + 1 footer row)
+            int dataRows = 5;
+            int columns = 3; // A, B, C
+
+            // Header
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Price");
+
+            // Data rows
+            for (int i = 0; i < dataRows; i++)
             {
-                for (int col = 0; col < 3; col++)
-                {
-                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
+                int row = i + 1; // start from row 2 (index 1)
+                cells[row, 0].PutValue($"Item {i + 1}");
+                cells[row, 1].PutValue(10 + i * 5);
+                cells[row, 2].PutValue(2.5 + i);
             }
 
-            // Footer row (row index 5)
-            int footerRow = 5;
-            for (int col = 0; col < 3; col++)
-            {
-                cells[footerRow, col].PutValue($"Footer {col + 1}");
-            }
+            // Footer row index (after data rows)
+            int footerRow = dataRows + 1; // zero‑based index
 
-            // Create a style with light blue fill and thin bottom border
+            // Create a style for the footer
             Style footerStyle = workbook.CreateStyle();
 
-            // Fill: solid light blue
+            // Light blue fill
+            footerStyle.ForegroundColor = Color.LightBlue;
             footerStyle.Pattern = BackgroundType.Solid;
-            footerStyle.ForegroundColor = Color.LightBlue; // CellsColor can be set via System.Drawing.Color
 
-            // Bottom border: thin black
+            // Thin bottom border (black)
             footerStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
             footerStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
 
-            // Apply all style attributes
-            StyleFlag flag = new StyleFlag { All = true };
+            // Define which parts of the style should be applied
+            StyleFlag flag = new StyleFlag
+            {
+                CellShading = true,   // apply fill
+                Borders = true,       // apply border settings
+                BottomBorder = true   // specifically enable bottom border
+            };
 
             // Apply the style to each cell in the footer row
-            for (int col = 0; col < 3; col++)
+            for (int col = 0; col < columns; col++)
             {
+                cells[footerRow, col].PutValue("Footer");
                 cells[footerRow, col].SetStyle(footerStyle, flag);
             }
 
+            // Auto‑fit columns for better appearance
+            sheet.AutoFitColumns();
+
             // Save the workbook
-            string outputPath = "FooterStyleDemo.xlsx";
+            string outputPath = "FooterStyle.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved to {outputPath}");
         }

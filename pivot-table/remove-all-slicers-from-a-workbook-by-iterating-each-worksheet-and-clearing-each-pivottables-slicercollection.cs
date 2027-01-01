@@ -1,46 +1,63 @@
-// Title: How to remove all slicers from every worksheet in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove slicers from all worksheets in a workbook | clear slicer collection for each sheet using Aspose.Cells .NET | delete every slicer in an Excel file programmatically with Aspose.Cells | iterate worksheets and clear slicers Aspose.Cells example | C# code to remove slicers from Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells workbook slicer removal | C# clear worksheet slicers Aspose | Iterate worksheets delete slicers Aspose.Cells | Excel slicer collection clear .NET | Workbook.Slicers.Clear method Aspose.Cells
+// Title: How to remove every slicer from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete all slicers from an Excel file with Aspose.Cells | Aspose.Cells remove slicer collection from each worksheet programmatically | Clear slicers in a workbook using Aspose.Cells .NET API | Iterate worksheets and remove slicers in Aspose.Cells C# example | Delete slicer objects from Excel workbook via Aspose.Cells library
+// Tags: Aspose.Cells remove slicers C# | clear slicer collection worksheet Aspose.Cells | remove all slicers Excel .NET | iterate worksheets Aspose.Cells slicer removal | Excel workbook slicer cleanup Aspose
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
 
-// The example loads an existing Excel workbook, iterates through each worksheet, clears all slicers via the worksheet's Slicers collection, and saves the modified file, demonstrating error handling and the Workbook.Slicers.Clear API in Aspose.Cells for .NET.
-class RemoveSlicersExample
+namespace RemoveAllSlicers
 {
-    static void Main()
+    // A C# console application that takes input and output file paths, loads the Excel workbook with Aspose.Cells, iterates through each worksheet, checks for a non‑empty SlicerCollection, and calls Clear() to delete all slicer objects before saving the modified workbook. Includes basic argument validation and exception handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
+            // Validate command‑line arguments
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: RemoveAllSlicers.exe <inputFilePath> <outputFilePath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
             // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            if (!System.IO.File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet and remove its slicers
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Clear all slicers on the current worksheet
-                sheet.Slicers.Clear();
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the modified workbook to the output file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Iterate through each worksheet in the workbook
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The SlicerCollection is accessed via the Worksheet.Slicers property.
+                    // Clear removes all slicer objects from the worksheet.
+                    SlicerCollection slicers = sheet.Slicers;
+                    if (slicers != null && slicers.Count > 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" has {slicers.Count} slicer(s). Removing them...");
+                        slicers.Clear();
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"All slicers removed. Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

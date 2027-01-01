@@ -1,56 +1,71 @@
-// Title: Copy a specific row from one worksheet to another using Aspose.Cells Cells.CopyRow in C#
-// Common Searches: Aspose.Cells copy row from Sheet1 to Sheet2 C# example | How to use Cells.CopyRow to transfer a row between worksheets in .NET | Copy row by index to a different worksheet with Aspose.Cells | Create destination worksheet if missing and copy row Aspose.Cells | Save workbook after copying a row with Aspose.Cells C#
-// Tags: Aspose.Cells copy row between worksheets | Cells.CopyRow C# usage | copy row by index Aspose.Cells | transfer Excel row to another sheet .NET | create missing worksheet Aspose.Cells | save workbook after row copy Aspose.Cells
+// Title: Copy rows between worksheets in an Excel file using Aspose.Cells Cells.CopyRow with C#
+// Common Searches: Aspose.Cells C# copy a row from one worksheet to another | How to use Cells.CopyRow to transfer rows in a .NET Excel workbook | Example of copying multiple rows between sheets with Aspose.Cells for .NET | C# code to duplicate header and data rows to another worksheet using Aspose.Cells | Copy rows from source sheet to destination sheet in Aspose.Cells without loops
+// Tags: Aspose.Cells Cells.CopyRow method | C# copy worksheet rows Aspose | Excel row transfer using Aspose.Cells | duplicate rows in Xlsx with Aspose | worksheet row copy operation .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file, ensures a destination worksheet exists, then copies a specified row from the source sheet to a target row in the destination sheet using Cells.CopyRow, and finally saves the modified workbook to a new file.
-class Program
+namespace RowCopyDemo
 {
-    static void Main()
+    // The example creates a workbook, fills a source worksheet with header and data rows, adds a destination worksheet, and uses Cells.CopyRow to copy each row from the source to the destination before saving the file as RowCopyDemo.xlsx.
+    class Program
     {
-        const string sourcePath = "source.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source workbook exists
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet as the source sheet and rename it
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                sourceSheet.Name = "Source";
+
+                // Add a second worksheet as the destination sheet
+                Worksheet destinationSheet = workbook.Worksheets.Add("Destination");
+
+                // Populate the source worksheet with sample data
+                // Header row (row index 0)
+                sourceSheet.Cells["A1"].PutValue("Name");
+                sourceSheet.Cells["B1"].PutValue("Age");
+                sourceSheet.Cells["C1"].PutValue("Country");
+
+                // Data rows
+                sourceSheet.Cells["A2"].PutValue("Alice");
+                sourceSheet.Cells["B2"].PutValue(28);
+                sourceSheet.Cells["C2"].PutValue("USA");
+
+                sourceSheet.Cells["A3"].PutValue("Bob");
+                sourceSheet.Cells["B3"].PutValue(35);
+                sourceSheet.Cells["C3"].PutValue("Canada");
+
+                // ------------------------------------------------------------
+                // Transfer rows from source to destination using Cells.CopyRow
+                // ------------------------------------------------------------
+
+                // Copy header row (row 0) from source to destination row 0
+                destinationSheet.Cells.CopyRow(sourceSheet.Cells, 0, 0);
+
+                // Copy first data row (row 1) to destination row 1
+                destinationSheet.Cells.CopyRow(sourceSheet.Cells, 1, 1);
+
+                // Copy second data row (row 2) to destination row 2
+                destinationSheet.Cells.CopyRow(sourceSheet.Cells, 2, 2);
+
+                // Optionally, you can copy additional rows by adjusting the indices
+                // Example: destinationSheet.Cells.CopyRow(sourceSheet.Cells, sourceRowIndex, destinationRowIndex);
+
+                // Save the workbook to verify the result
+                string outputPath = "RowCopyDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Row transfer completed successfully. Workbook saved to '{outputPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Get the source worksheet (by name or index)
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
-
-            // Get or create the destination worksheet
-            Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
-            if (destinationSheet == null)
+            catch (Exception ex)
             {
-                destinationSheet = workbook.Worksheets.Add("Sheet2");
+                Console.WriteLine("An error occurred during the row transfer operation:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Define the row indices (0‑based)
-            int sourceRowIndex = 2;        // Row to copy from (e.g., third row)
-            int destinationRowIndex = 5;   // Row to copy to (e.g., sixth row)
-
-            // Copy the entire row from the source worksheet to the destination worksheet
-            // Note: CopyRow is invoked on the destination Cells collection.
-            destinationSheet.Cells.CopyRow(sourceSheet.Cells, sourceRowIndex, destinationRowIndex);
-
-            // Save the workbook with the changes
-            workbook.Save(outputPath);
-            Console.WriteLine($"Row copied successfully. Output saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

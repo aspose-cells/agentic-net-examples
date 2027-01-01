@@ -1,47 +1,96 @@
-// Title: How to batch enable QuotePrefix for all cells in a worksheet using StyleFlag in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply QuotePrefix to every cell in a worksheet | Use StyleFlag to set QuotePrefix property across a sheet with Aspose.Cells | Batch update cell formatting with QuotePrefix using ApplyStyle in .NET | Set QuotePrefix for all cells without affecting other styles Aspose.Cells | Apply a style flag to whole worksheet to enable text quoting in Aspose.Cells
-// Tags: Aspose.Cells StyleFlag QuotePrefix | ApplyStyle batch cell formatting .NET | Worksheet.Cells.ApplyStyle QuotePrefix | C# bulk cell style update Aspose.Cells | Enable QuotePrefix for entire worksheet
+// Title: Apply QuotePrefix to every cell in a worksheet using StyleFlag with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply QuotePrefix to all cells in a worksheet | How to use StyleFlag to set QuotePrefix for an entire sheet with Aspose.Cells | Batch update QuotePrefix property for every cell using Aspose.Cells .NET | Programmatically apply QuotePrefix style to a whole worksheet in C#
+// Tags: QuotePrefix StyleFlag Aspose.Cells | bulk QuotePrefix formatting Aspose.Cells | worksheet-wide style update C# | Aspose.Cells selective property styling | cell collection style application Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace QuotePrefixBatchUpdate
 {
-    // The example loads or creates a workbook, selects a worksheet, creates a style with QuotePrefix enabled, defines a StyleFlag that targets only the QuotePrefix property, applies the style to every cell in the worksheet using ApplyStyle, and saves the modified workbook.
+    // The example loads an Excel workbook, selects a target worksheet (by name, index, or defaults to the first), creates a style with QuotePrefix enabled, configures a StyleFlag to affect only the QuotePrefix property, applies the style to the worksheet's entire Cells collection, and saves the updated workbook to the specified output path.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Error: Insufficient arguments.");
+                Console.WriteLine("Usage: QuotePrefixBatchUpdate.exe <inputFilePath> <outputFilePath> [worksheetNameOrIndex]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string worksheetIdentifier = args.Length >= 3 ? args[2] : null;
+
+            // Verify input file exists
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Load existing workbook if it exists; otherwise create a new workbook.
-                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Get the target worksheet by name; fallback to the first worksheet if not found.
-                Worksheet worksheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
+                // Determine the target worksheet
+                Worksheet worksheet = null;
+                if (string.IsNullOrEmpty(worksheetIdentifier))
+                {
+                    // Default to first worksheet
+                    worksheet = workbook.Worksheets[0];
+                }
+                else
+                {
+                    // Try to parse as integer index first
+                    if (int.TryParse(worksheetIdentifier, out int sheetIndex))
+                    {
+                        if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                        {
+                            Console.WriteLine($"Error: Worksheet index {sheetIndex} is out of range.");
+                            return;
+                        }
+                        worksheet = workbook.Worksheets[sheetIndex];
+                    }
+                    else
+                    {
+                        // Treat as worksheet name
+                        worksheet = workbook.Worksheets[worksheetIdentifier];
+                        if (worksheet == null)
+                        {
+                            Console.WriteLine($"Error: Worksheet named \"{worksheetIdentifier}\" not found.");
+                            return;
+                        }
+                    }
+                }
 
-                // Create a style with QuotePrefix enabled.
-                Style quoteStyle = workbook.CreateStyle();
-                quoteStyle.QuotePrefix = true; // Correct property name
+                // Create a style with QuotePrefix set to true
+                Style quotePrefixStyle = workbook.CreateStyle();
+                quotePrefixStyle.QuotePrefix = true;
 
-                // Define a StyleFlag to apply only the QuotePrefix setting.
-                StyleFlag flag = new StyleFlag();
-                flag.QuotePrefix = true;
+                // Create a StyleFlag that enables only the QuotePrefix property
+                StyleFlag flag = new StyleFlag
+                {
+                    QuotePrefix = true
+                };
 
-                // Apply the style to every cell in the worksheet.
-                worksheet.Cells.ApplyStyle(quoteStyle, flag);
+                // Apply the style to every cell in the worksheet
+                // Cells.ApplyStyle applies the style to the entire Cells collection of the worksheet
+                worksheet.Cells.ApplyStyle(quotePrefixStyle, flag);
 
-                // Save the modified workbook.
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Success: QuotePrefix applied to all cells in worksheet \"{worksheet.Name}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

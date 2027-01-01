@@ -1,46 +1,110 @@
-// Title: Ensuring DeleteOptions.UpdateReference is true before deleting rows with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells verify DeleteOptions.UpdateReference before calling DeleteRows | how to set DeleteOptions.UpdateReference to true to keep formulas when deleting rows in Aspose.Cells | sample code for checking DeleteOptions.UpdateReference property prior to row deletion in .NET | Aspose.Cells DeleteRows with DeleteOptions that updates formula references
-// Tags: Aspose.Cells DeleteOptions UpdateReference validation | C# DeleteRows method with DeleteOptions | preserve formula references when deleting rows Aspose.Cells | configure DeleteOptions for row removal in .NET | Aspose.Cells workbook row deletion with formula update
+// Title: Ensuring WorkbookDesigner.UpdateReference is true before deleting a worksheet to preserve formulas with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set WorkbookDesigner.UpdateReference before removing a sheet | how to keep Excel formulas valid after deleting a worksheet using Aspose.Cells | C# example for deleting a worksheet while updating references with Aspose.Cells | prevent broken references when removing a sheet in Aspose.Cells .NET | WorkbookDesigner.UpdateReference usage for sheet deletion in Aspose.Cells
+// Tags: WorkbookDesigner.UpdateReference usage | delete worksheet with updated references Aspose.Cells | preserve formula references after sheet removal C# | Aspose.Cells recalculate formulas after sheet deletion | C# Aspose.Cells worksheet deletion reference update
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, adds values and formulas, configures DeleteOptions with UpdateReference set to true, validates the setting, deletes the second row using DeleteRows with those options, and saves the file as DeleteOptionsDemo.xlsx.
-class DeleteOptionsDemo
+// The sample creates a workbook with two sheets, enables WorkbookDesigner.UpdateReference, verifies the flag, deletes the first worksheet, recalculates formulas to reflect the changed references, saves the workbook, and outputs the updated formula result.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Path to the output file
+        const string outputPath = "DeletedSheetWithUpdatedReferences.xlsx";
+
+        // ------------------------------------------------------------
+        // 1. Create a sample workbook with two worksheets and a formula
+        // ------------------------------------------------------------
         Workbook workbook = new Workbook();
+        Worksheet sheet1 = workbook.Worksheets[0];
+        sheet1.Name = "DataSheet";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        // Populate DataSheet with some data
+        sheet1.Cells["A1"].PutValue("Item");
+        sheet1.Cells["B1"].PutValue("Price");
+        sheet1.Cells["A2"].PutValue("Apple");
+        sheet1.Cells["B2"].PutValue(2.5);
+        sheet1.Cells["A3"].PutValue("Orange");
+        sheet1.Cells["B3"].PutValue(1.8);
 
-        // Populate some sample data
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["A2"].PutValue(20);
-        sheet.Cells["A3"].PutValue(30);
-        sheet.Cells["B1"].PutValue("=A1*2");
-        sheet.Cells["B2"].PutValue("=A2*2");
-        sheet.Cells["B3"].PutValue("=A3*2");
+        // Add a second sheet that contains a formula referencing DataSheet
+        Worksheet sheet2 = workbook.Worksheets.Add("Summary");
+        sheet2.Cells["A1"].PutValue("Total Price");
+        // Formula sums the Price column from DataSheet
+        sheet2.Cells["B1"].Formula = "=SUM(DataSheet!B2:B3)";
 
-        // Configure DeleteOptions
-        DeleteOptions deleteOptions = new DeleteOptions
+        // ------------------------------------------------------------
+        // 2. Use WorkbookDesigner to control reference updating
+        // ------------------------------------------------------------
+        WorkbookDesigner designer = new WorkbookDesigner
         {
-            // Ensure that formulas referencing deleted cells are updated
+            Workbook = workbook,
+            // IMPORTANT: Ensure UpdateReference is true before any deletion
             UpdateReference = true
         };
 
-        // Verify that UpdateReference is set to true before performing deletion
-        if (!deleteOptions.UpdateReference)
+        // Verify the property before proceeding
+        if (!designer.UpdateReference)
         {
-            throw new InvalidOperationException("DeleteOptions.UpdateReference must be set to true before deletion.");
+            Console.WriteLine("Error: WorkbookDesigner.UpdateReference must be set to true before deletion.");
+            return;
+        }
+        else
+        {
+            Console.WriteLine("Verified: WorkbookDesigner.UpdateReference is true.");
         }
 
-        // Delete the second row (index 1) using the configured DeleteOptions
-        sheet.Cells.DeleteRows(1, 1, deleteOptions);
+        // ------------------------------------------------------------
+        // 3. Perform the deletion (remove the DataSheet)
+        // ------------------------------------------------------------
+        try
+        {
+            // Delete the first worksheet (index 0)
+            designer.Workbook.Worksheets.RemoveAt(0);
+            Console.WriteLine("Worksheet 'DataSheet' deleted successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Deletion failed: {ex.Message}");
+            return;
+        }
 
-        // Save the workbook to verify the result (optional)
-        workbook.Save("DeleteOptionsDemo.xlsx");
+        // ------------------------------------------------------------
+        // 4. Recalculate formulas to reflect the updated references
+        // ------------------------------------------------------------
+        try
+        {
+            designer.Workbook.CalculateFormula();
+            Console.WriteLine("Formulas recalculated.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Formula recalculation failed: {ex.Message}");
+        }
+
+        // ------------------------------------------------------------
+        // 5. Save the workbook and display the result of the formula
+        // ------------------------------------------------------------
+        try
+        {
+            designer.Workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Saving failed: {ex.Message}");
+        }
+
+        // Show the value of the formula cell after deletion
+        try
+        {
+            var result = sheet2.Cells["B1"].Value;
+            Console.WriteLine($"Result of formula in Summary!B1 after deletion: {result}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unable to read formula result: {ex.Message}");
+        }
     }
 }

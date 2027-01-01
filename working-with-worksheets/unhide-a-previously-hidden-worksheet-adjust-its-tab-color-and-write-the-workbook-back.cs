@@ -1,74 +1,57 @@
-// Title: Unhide a hidden worksheet, set its tab color, and save the workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to unhide a hidden Excel sheet and change its tab color using Aspose.Cells | Aspose.Cells example for making a worksheet visible and setting tab color before saving | How to locate and unhide the first hidden worksheet when a named sheet is missing in Aspose.Cells | Saving an updated workbook to a new file after modifying worksheet visibility with Aspose.Cells C# | Handling missing worksheet errors while un-hiding and recoloring tabs in Aspose.Cells
-// Tags: unhide hidden worksheet Aspose.Cells C# | change worksheet tab color Aspose.Cells | save modified Excel workbook Aspose.Cells | load workbook from file path Aspose.Cells | fallback to first hidden sheet Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.Drawing;
-using System.IO;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The sample loads an existing Excel file, tries to find a worksheet named "HiddenSheet" or the first hidden sheet, makes it visible, sets its tab color to LightBlue, and saves the workbook to a new file, with file‑existence checks and exception handling.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main()
+        // Determine input and output file paths.
+        // If arguments are supplied, use them; otherwise use default names in the executable's directory.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string targetSheetName = "HiddenSheet"; // change as needed
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(inputPath);
 
-            try
+            // Find the first hidden worksheet.
+            Worksheet hiddenSheet = null;
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // In Aspose.Cells the visibility is controlled by the IsVisible property.
+                // A hidden sheet has IsVisible == false.
+                if (!ws.IsVisible)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    hiddenSheet = ws;
+                    break;
                 }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Try to get the worksheet by name
-                Worksheet sheet = workbook.Worksheets[targetSheetName];
-
-                // If not found, attempt to locate the first hidden worksheet
-                if (sheet == null)
-                {
-                    foreach (Worksheet ws in workbook.Worksheets)
-                    {
-                        if (!ws.IsVisible)
-                        {
-                            sheet = ws;
-                            Console.WriteLine($"Worksheet \"{targetSheetName}\" not found. Using hidden sheet \"{ws.Name}\" instead.");
-                            break;
-                        }
-                    }
-                }
-
-                // If still null, there is no worksheet to unhide
-                if (sheet == null)
-                {
-                    Console.WriteLine("No worksheet found to unhide.");
-                    return;
-                }
-
-                // Unhide the worksheet
-                sheet.IsVisible = true;
-
-                // Set the tab color (example: LightBlue)
-                sheet.TabColor = Color.LightBlue;
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
-            catch (Exception ex)
+
+            if (hiddenSheet == null)
             {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("No hidden worksheet was found in the workbook.");
             }
+            else
+            {
+                // Unhide the worksheet.
+                hiddenSheet.IsVisible = true;
+
+                // Set a new tab color (example: LightSeaGreen).
+                hiddenSheet.TabColor = Color.LightSeaGreen;
+
+                Console.WriteLine($"Worksheet \"{hiddenSheet.Name}\" has been unhidden and its tab color set to {hiddenSheet.TabColor}.");
+            }
+
+            // Save the modified workbook.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

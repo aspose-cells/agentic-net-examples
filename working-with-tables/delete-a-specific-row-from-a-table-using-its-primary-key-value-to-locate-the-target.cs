@@ -1,89 +1,117 @@
-// Title: Delete a row from an Excel ListObject by primary key value using Aspose.Cells for .NET
-// Common Searches: aspnet c# delete row from Excel table where Id = 12345 using Aspose.Cells | remove specific record from ListObject based on primary key with Aspose.Cells | how to locate and delete a table row by column value in an .xlsx file using Aspose.Cells | C# Aspose.Cells delete worksheet table row using primary key column | programmatically delete Excel table row by Id column in .NET
-// Tags: Aspose.Cells delete ListObject row by column value | C# remove Excel table record using primary key | Aspose.Cells worksheet.Cells.DeleteRow with table | Excel .xlsx row deletion based on Id column | Aspose.Cells locate row in ListObject
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables;   // Required for ListObject
+using AsposeRange = Aspose.Cells.Range; // Alias to avoid conflict with System.Range
 
-// The example loads an existing workbook, checks for a ListObject, finds the column named 'Id', searches the table for the row whose Id matches a given value, deletes that row with worksheet.Cells.DeleteRow (which automatically updates the table range), and saves the workbook.
-class Program
+namespace DeleteTableRowByPrimaryKey
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            const string tableName = "Table1";
+            const string primaryKeyColumnName = "Id";
+            const string targetPrimaryKeyValue = "12345";
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-            var worksheet = workbook.Worksheets[0];
-
-            // Verify that the worksheet contains at least one table
-            if (worksheet.ListObjects.Count == 0)
-                throw new Exception("No tables found in the worksheet.");
-
-            // Access the first table (ListObject)
-            var table = worksheet.ListObjects[0];
-
-            // Primary‑key column name and value to identify the row to delete
-            string primaryKeyColumnName = "Id";
-            string primaryKeyValue = "12345";
-
-            // Find the column offset of the primary‑key within the table
-            int pkColumnOffset = -1;
-            for (int i = 0; i < table.ListColumns.Count; i++)
+            try
             {
-                if (table.ListColumns[i].Name.Equals(primaryKeyColumnName, StringComparison.OrdinalIgnoreCase))
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
                 {
-                    pkColumnOffset = i;
-                    break;
+                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                    return;
                 }
-            }
-            if (pkColumnOffset == -1)
-                throw new Exception($"Column '{primaryKeyColumnName}' not found in the table.");
 
-            // Determine the start cell of the table's data range
-            int dataStartRow = table.DataRange.FirstRow;
-            int dataStartColumn = table.DataRange.FirstColumn;
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Locate the row index (relative to the table) that matches the primary‑key value
-            int targetRowIndex = -1;
-            int totalRows = table.DataRange.RowCount; // number of data rows in the table
-            for (int i = 0; i < totalRows; i++)
-            {
-                var cell = worksheet.Cells[dataStartRow + i, dataStartColumn + pkColumnOffset];
-                if (cell.Value != null && cell.Value.ToString() == primaryKeyValue)
+                // Locate the table (ListObject) by its display name.
+                ListObject? table = null;
+                foreach (ListObject lo in worksheet.ListObjects)
                 {
-                    targetRowIndex = i;
-                    break;
+                    string? loName = lo.DisplayName;
+                    if (!string.IsNullOrEmpty(loName) &&
+                        string.Equals(loName, tableName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        table = lo;
+                        break;
+                    }
                 }
-            }
 
-            // Delete the row if found
-            if (targetRowIndex >= 0)
-            {
-                int absoluteRow = dataStartRow + targetRowIndex;
-                // Delete the row; the table range updates automatically
-                worksheet.Cells.DeleteRow(absoluteRow);
-            }
-            else
-            {
-                throw new Exception($"Row with primary key value '{primaryKeyValue}' not found.");
-            }
+                // If not found by name, use the first table in the worksheet.
+                if (table == null && worksheet.ListObjects.Count > 0)
+                {
+                    table = worksheet.ListObjects[0];
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                if (table == null)
+                {
+                    Console.WriteLine($"Table \"{tableName}\" not found in the worksheet.");
+                    return;
+                }
+
+                // Determine the header row (the row just above the data range).
+                AsposeRange dataRange = table.DataRange;
+                int headerRow = dataRange.FirstRow - 1;
+                int startRow = dataRange.FirstRow;
+                int rowCount = dataRange.RowCount;
+
+                // Locate the primary‑key column index within the table.
+                int pkColumnIndex = -1;
+                for (int col = dataRange.FirstColumn; col < dataRange.FirstColumn + dataRange.ColumnCount; col++)
+                {
+                    if (string.Equals(worksheet.Cells[headerRow, col].StringValue,
+                                      primaryKeyColumnName,
+                                      StringComparison.OrdinalIgnoreCase))
+                    {
+                        pkColumnIndex = col;
+                        break;
+                    }
+                }
+
+                if (pkColumnIndex == -1)
+                {
+                    Console.WriteLine($"Primary key column \"{primaryKeyColumnName}\" not found in table \"{tableName}\".");
+                    return;
+                }
+
+                bool rowDeleted = false;
+
+                // Scan each data row to locate the target primary key value.
+                for (int i = 0; i < rowCount; i++)
+                {
+                    int currentRow = startRow + i;
+                    Cell pkCell = worksheet.Cells[currentRow, pkColumnIndex];
+
+                    if (pkCell.StringValue.Equals(targetPrimaryKeyValue, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Delete the entire row; the table adjusts automatically.
+                        worksheet.Cells.Rows.RemoveAt(currentRow);
+                        Console.WriteLine($"Row with primary key \"{targetPrimaryKeyValue}\" deleted.");
+                        rowDeleted = true;
+                        break;
+                    }
+                }
+
+                if (!rowDeleted)
+                {
+                    Console.WriteLine($"No row with primary key \"{targetPrimaryKeyValue}\" was found in table \"{tableName}\".");
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

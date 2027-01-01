@@ -1,36 +1,36 @@
-// Title: Create a named XML map in an Excel workbook with Aspose.Cells C# using XmlMapCollection.Add
-// Common Searches: how to add an XML map with a custom name to a workbook using Aspose.Cells C# | Aspose.Cells C# XmlMapCollection.Add example for assigning map name | set custom name for an XML map after adding XSD schema in Aspose.Cells | C# code to create and save an Excel file with a named XML map using Aspose.Cells | adding XSD as XML map and renaming it in Aspose.Cells workbook
-// Tags: Aspose.Cells XmlMapCollection Add C# | custom XML map name Aspose.Cells | add XSD schema as XML map C# | save workbook with XML map Aspose.Cells | populate worksheet data matching XML schema Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a temporary XSD schema, initializes a new Workbook, adds the XSD as an XmlMap via XmlMapCollection.Add, assigns a custom name to the XmlMap, optionally fills worksheet cells that conform to the schema, saves the workbook as an .xlsx file, and cleans up the temporary XSD file.
-class Program
+namespace XmlMapAddExample
 {
-    static void Main()
+    class Program
     {
-        // Paths for temporary files and final workbook
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeCellsXmlMapDemo");
-        Directory.CreateDirectory(tempFolder);
-
-        string xsdPath = Path.Combine(tempFolder, "sample.xsd");
-        string workbookPath = Path.Combine(tempFolder, "WorkbookWithXmlMap.xlsx");
-
-        try
+        static void Main(string[] args)
         {
-            // 1. Create a simple XSD schema that describes a very small XML structure.
-            string xsdContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
-<xs:schema xmlns:xs=""http://www.w3.org/2001/XMLSchema"">
-  <xs:element name=""Root"">
+            // Define file names
+            string xsdFileName = "sample.xsd";
+            string outputWorkbook = "XmlMapCustomName.xlsx";
+
+            try
+            {
+                // Ensure any previous files are removed
+                if (File.Exists(xsdFileName))
+                    File.Delete(xsdFileName);
+                if (File.Exists(outputWorkbook))
+                    File.Delete(outputWorkbook);
+
+                // Create a simple XSD schema file on disk
+                string xsdContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Root'>
     <xs:complexType>
       <xs:sequence>
-        <xs:element name=""Item"" maxOccurs=""unbounded"">
+        <xs:element name='Item' maxOccurs='unbounded'>
           <xs:complexType>
             <xs:sequence>
-              <xs:element name=""Name"" type=""xs:string""/>
-              <xs:element name=""Value"" type=""xs:int""/>
+              <xs:element name='Name' type='xs:string' />
+              <xs:element name='Value' type='xs:int' />
             </xs:sequence>
           </xs:complexType>
         </xs:element>
@@ -38,68 +38,52 @@ class Program
     </xs:complexType>
   </xs:element>
 </xs:schema>";
+                File.WriteAllText(xsdFileName, xsdContent);
 
-            // Write XSD to temporary file
-            File.WriteAllText(xsdPath, xsdContent);
-            Console.WriteLine($"XSD schema written to: {xsdPath}");
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // 2. Create a new workbook (empty)
-            Workbook workbook = new Workbook();
+                // Access the XmlMapCollection from the workbook
+                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
 
-            // 3. Access the XmlMapCollection from the workbook
-            XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+                // Add the XSD file as an XML map; Add returns the index of the new map
+                int mapIndex = xmlMaps.Add(xsdFileName);
 
-            // 4. Add the XSD file as a new XmlMap. The Add method returns the index of the newly added map.
-            if (!File.Exists(xsdPath))
-                throw new FileNotFoundException("XSD file not found.", xsdPath);
+                // Retrieve the newly added XmlMap using the indexer
+                XmlMap xmlMap = xmlMaps[mapIndex];
 
-            int mapIndex = xmlMaps.Add(xsdPath);
-            Console.WriteLine($"XmlMap added at index {mapIndex}");
+                // Assign a custom name to the XmlMap
+                string customMapName = "MyCustomMap";
+                xmlMap.Name = customMapName;
 
-            // 5. Retrieve the XmlMap object and assign a custom name.
-            XmlMap xmlMap = xmlMaps[mapIndex];
-            string customMapName = "MyCustomMap";
-            xmlMap.Name = customMapName;
-            Console.WriteLine($"Custom name set for XmlMap: {xmlMap.Name}");
+                // Output confirmation to console
+                Console.WriteLine($"XML map added with index {mapIndex} and custom name \"{xmlMap.Name}\".");
 
-            // 6. (Optional) Populate some data in the first worksheet that matches the schema.
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-            sheet.Cells["A1"].PutValue("Name");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Item1");
-            sheet.Cells["B2"].PutValue(100);
-            sheet.Cells["A3"].PutValue("Item2");
-            sheet.Cells["B3"].PutValue(200);
-
-            // 7. Save the workbook so that the XmlMap definition is persisted.
-            workbook.Save(workbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {workbookPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
-        }
-        finally
-        {
-            // Clean up the temporary XSD file (keep the workbook for inspection)
-            try
+                // Optionally, you could export data using the map here.
+                // For demonstration, just save the workbook.
+                workbook.Save(outputWorkbook, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{outputWorkbook}\".");
+            }
+            catch (Exception ex)
             {
-                if (File.Exists(xsdPath))
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
+            finally
+            {
+                // Clean up the temporary XSD file
+                try
                 {
-                    File.Delete(xsdPath);
-                    Console.WriteLine($"Temporary XSD file deleted: {xsdPath}");
+                    if (File.Exists(xsdFileName))
+                        File.Delete(xsdFileName);
+                }
+                catch
+                {
+                    // Suppress any cleanup errors
                 }
             }
-            catch (Exception cleanupEx)
-            {
-                Console.WriteLine("Failed to delete temporary XSD file:");
-                Console.WriteLine(cleanupEx.Message);
-            }
         }
-
-        Console.WriteLine("Demo completed. Press any key to exit.");
-        Console.ReadKey();
     }
 }

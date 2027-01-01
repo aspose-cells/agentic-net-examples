@@ -1,6 +1,6 @@
-// Title: How to set a slicer width to 150 pixels and read its properties with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set slicer width in pixels | Read slicer WidthPixel value after assignment in Aspose.Cells | Programmatically adjust slicer dimensions for a pivot table using Aspose.Cells | Verify slicer size on a worksheet with Aspose.Cells .NET example | Position and resize a pivot table slicer in C# Aspose.Cells
-// Tags: Aspose.Cells slicer width configuration | C# Aspose.Cells slicer resizing | Aspose.Cells pivot slicer layout | Aspose.Cells retrieve slicer metrics | Aspose.Cells export workbook with slicer
+// Title: Set slicer width to 150 pixels and verify its size in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set slicer width in pixels example | How to read back slicer WidthPixel value using Aspose.Cells | Verify slicer dimensions after setting WidthPixel in .NET | Adjust slicer size programmatically in an Excel file with Aspose.Cells | C# code to create a pivot table slicer and set its width to 150 pixels
+// Tags: slicer WidthPixel property Aspose.Cells C# | set slicer dimensions programmatically Excel | pivot table slicer customization Aspose.Cells | verify slicer size after setting property | Aspose.Cells workbook slicer appearance
 
 using System;
 using Aspose.Cells;
@@ -9,18 +9,22 @@ using Aspose.Cells.Slicers;
 
 namespace SlicerWidthDemo
 {
-    // The example creates a workbook, builds a pivot table from sample data, adds a slicer linked to the 'Category' field, positions it, sets its WidthPixel to 150 (HeightPixel to 200), prints the slicer's WidthPixel, HeightPixel, TopPixel, and LeftPixel to the console, and saves the file as SlicerWidthDemo.xlsx for visual verification.
+    // The example creates a workbook, adds sample data and a pivot table, inserts a slicer linked to the 'Category' field, sets the slicer's WidthPixel to 150 (and HeightPixel to 120), reads back the WidthPixel to confirm the value, outputs verification messages, and saves the file as SlicerWidthDemo.xlsx for visual inspection.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Populate sample data for a pivot table
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used for a pivot table.
+                // -----------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Product");
                 sheet.Cells["C1"].PutValue("Quantity");
@@ -35,50 +39,68 @@ namespace SlicerWidthDemo
 
                 sheet.Cells["A4"].PutValue("Vegetables");
                 sheet.Cells["B4"].PutValue("Carrot");
-                sheet.Cells["C4"].PutValue(8);
+                sheet.Cells["C4"].PutValue(20);
 
-                // 3. Add a pivot table based on the data range
-                int pivotIdx = sheet.PivotTables.Add("A1:C4", "E1", "PivotTable1");
-                PivotTable pivot = sheet.PivotTables[pivotIdx];
+                // -----------------------------------------------------------------
+                // 3. Add a pivot table based on the data range.
+                // -----------------------------------------------------------------
+                // Data range: A1:C4
+                // Destination: E1
+                int pivotIndex = sheet.PivotTables.Add("A1:C4", "E1", "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-                // Row field – Category
-                pivot.AddFieldToArea(PivotFieldType.Row, 0);
-                // Column field – Product
-                pivot.AddFieldToArea(PivotFieldType.Column, 1);
-                // Data field – Quantity (sum)
-                pivot.AddFieldToArea(PivotFieldType.Data, 2);
+                // Row field: Category
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                // Column field: Product
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                // Data field: Quantity (sum)
+                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+                // Refresh and calculate the pivot table.
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                // 4. Add a slicer linked to the "Category" field of the pivot table
-                int slicerIdx = sheet.Slicers.Add(pivot, "Category", "CategorySlicer");
-                Slicer slicer = sheet.Slicers[slicerIdx];
+                // -----------------------------------------------------------------
+                // 4. Add a slicer linked to the pivot table for the "Category" field.
+                // -----------------------------------------------------------------
+                // The slicer will be placed at cell G1 (top‑left corner).
+                int slicerIndex = sheet.Slicers.Add(pivot, "Category", "G1");
+                Slicer slicer = sheet.Slicers[slicerIndex];
 
-                // Position the slicer (optional, for better visibility)
-                slicer.TopPixel = 100;
-                slicer.LeftPixel = 400;
+                // -----------------------------------------------------------------
+                // 5. Set the slicer width to 150 pixels.
+                // -----------------------------------------------------------------
+                // Aspose.Cells provides both point‑based (Width) and pixel‑based
+                // (WidthPixel) properties. The task explicitly asks for pixels.
+                slicer.WidthPixel = 150;
 
-                // 5. Set the slicer width to 150 pixels
-                slicer.WidthPixel = 150; // Exact API to set width in pixels
+                // Optional: also set a reasonable height so the slicer is visible.
+                slicer.HeightPixel = 120;
 
-                // Optional: set a height to see the slicer clearly
-                slicer.HeightPixel = 200;
+                // -----------------------------------------------------------------
+                // 6. Verify that the width was applied.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Slicer Width (pixels) set to: " + slicer.WidthPixel);
+                // Read back the property to ensure it matches the expected value.
+                if (slicer.WidthPixel == 150)
+                {
+                    Console.WriteLine("Verification passed: Slicer width is correctly set to 150 pixels.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: Expected width 150 pixels, but got " + slicer.WidthPixel);
+                }
 
-                // 6. Verify the width by reading back the property
-                Console.WriteLine("Slicer \"CategorySlicer\" properties:");
-                Console.WriteLine($"  Width (pixels) : {slicer.WidthPixel}");
-                Console.WriteLine($"  Height (pixels): {slicer.HeightPixel}");
-                Console.WriteLine($"  Top (pixels)   : {slicer.TopPixel}");
-                Console.WriteLine($"  Left (pixels)  : {slicer.LeftPixel}");
-
-                // 7. Save the workbook to a file
+                // -----------------------------------------------------------------
+                // 7. Save the workbook so the slicer can be inspected manually if needed.
+                // -----------------------------------------------------------------
                 string outputPath = "SlicerWidthDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\". Open the file to visually confirm the slicer width.");
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open the file in Excel to visually confirm the slicer size.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the slicer:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
             }
         }

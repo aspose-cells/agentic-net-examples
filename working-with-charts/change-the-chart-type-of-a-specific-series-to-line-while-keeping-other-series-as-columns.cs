@@ -1,74 +1,76 @@
-// Title: Change a single chart series to a line type while keeping other series as columns with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change only one chart series to line type | set specific series to line chart in an existing Excel workbook using Aspose.Cells | keep other chart series as column while converting one series to line in .NET | modify chart series by index without recreating the chart Aspose.Cells | change chart series type without affecting other series in C#
-// Tags: Aspose.Cells modify chart series type | C# change series to line chart | preserve other series as column chart | chart series index manipulation Aspose.Cells | update existing chart series .NET
+// Title: Change a single chart series to a line type while keeping other series as columns with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change only one series to line chart in a column chart | how to set mixed column and line series in an Aspose.Cells workbook | programmatically convert second series to line type using Aspose.Cells Chart API | customize markers for a line series in a mixed chart with Aspose.Cells .NET | set series type to ChartType.Line for specific series Aspose.Cells
+// Tags: change series type ChartType.Line Aspose.Cells | mixed column and line chart Aspose.Cells .NET | customize series markers Aspose.Cells | programmatic chart series conversion Aspose.Cells | set category data for chart Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ChangeSeriesChartType
 {
-    // The example loads an existing Excel workbook, checks for a worksheet and chart, then changes the chart series at index 1 to a line type while leaving all other series as columns, and finally saves the modified workbook.
+    // Demonstrates creating a workbook, adding sample data, inserting a column chart with two series, then converting the second series to a line chart and customizing its markers, finally saving the file as ChangedSeriesChart.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
+                // Populate sample data
+                // Categories (X‑axis)
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // First series – will stay as Column
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
 
-                // Ensure the workbook contains at least one worksheet
-                if (workbook.Worksheets.Count == 0)
-                {
-                    Console.WriteLine("The workbook does not contain any worksheets.");
-                    return;
-                }
+                // Second series – will be changed to Line
+                sheet.Cells["C2"].PutValue(80);
+                sheet.Cells["C3"].PutValue(130);
+                sheet.Cells["C4"].PutValue(170);
+                sheet.Cells["C5"].PutValue(210);
 
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Add a chart (initially Column type) that contains both series
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("The worksheet does not contain any charts.");
-                    return;
-                }
+                // Add the first series (Column)
+                chart.NSeries.Add("B2:B5", true);
+                // Add the second series (Column initially, will be changed)
+                chart.NSeries.Add("C2:C5", true);
 
-                // Retrieve the first chart on the worksheet
-                Chart chart = worksheet.Charts[0];
+                // Set the category (X‑axis) data
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // Index of the series to modify (0‑based)
-                int seriesIndex = 1;
+                // Change the second series to a line chart type
+                Series secondSeries = chart.NSeries[1];
+                secondSeries.Type = ChartType.Line;
 
-                // Verify the series index is within range
-                if (seriesIndex >= 0 && seriesIndex < chart.NSeries.Count)
-                {
-                    // Change the series type to Line while other series remain unchanged
-                    chart.NSeries[seriesIndex].Type = ChartType.Line;
-                }
-                else
-                {
-                    Console.WriteLine($"Series index {seriesIndex} is out of range. The chart contains {chart.NSeries.Count} series.");
-                }
+                // Optional: customize the line series appearance
+                secondSeries.Marker.MarkerStyle = ChartMarkerType.Circle;
+                // Size property is not available in some versions; omitted for compatibility
+                secondSeries.Marker.ForegroundColor = System.Drawing.Color.Red;
+                secondSeries.Marker.BackgroundColor = System.Drawing.Color.Yellow;
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
+                // Save the workbook
+                string outputPath = "ChangedSeriesChart.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

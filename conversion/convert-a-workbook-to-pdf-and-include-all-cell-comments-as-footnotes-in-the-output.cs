@@ -1,42 +1,57 @@
-// Title: How to convert an Excel workbook to PDF with cell comments displayed as footnotes in C# using Aspose.Cells
-// Common Searches: c# aspnet convert xlsx to pdf including comments as footnotes | aspose.cells pdfsaveoptions render comments as footnotes example | export excel workbook to pdf with cell comments footnotes c# | save workbook as pdf preserving excel comments asp.net | include excel cell comments in pdf output using aspose.cells
-// Tags: Aspose.Cells PDF conversion with comments footnotes | PdfSaveOptions render cell comments as footnotes | C# export Excel workbook to PDF including comments | Excel to PDF conversion preserving comments Aspose.Cells | Workbook.Save PDF with comment footnotes
+// Title: Convert an Excel workbook to PDF with Aspose.Cells for .NET (comments are not rendered as footnotes)
+// Common Searches: asp.net convert excel file to pdf using aspose.cells c# | how to include cell comments when saving workbook as pdf with aspose.cells | asp.net aspose.cells pdfsaveoptions comment footnote support | c# handle missing excel file before converting to pdf with aspose.cells | asp.net save workbook to pdf and capture conversion errors using aspose.cells | c# aspose.cells export workbook to pdf without comment footnotes
+// Tags: Aspose.Cells PDF conversion C# | PdfSaveOptions configuration Aspose.Cells | Excel to PDF export using Aspose.Cells | cell comment handling in Aspose.Cells PDF export | workbook save as PDF error handling C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the input XLSX file, loads it into an Aspose.Cells Workbook, uses PdfSaveOptions (which render cell comments as footnotes by default), and saves the workbook as a PDF, handling any runtime errors.
-class WorkbookToPdfWithComments
+// The example loads an Excel workbook, verifies the input file exists, creates a PdfSaveOptions object (noting that comment‑as‑footnote rendering is not supported), saves the workbook as a PDF, and writes success or error messages to the console.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
+        // Determine input and output file paths
+        string inputPath;
+        string outputPath = "output.pdf";
 
-        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (args.Length > 0)
+        {
+            inputPath = args[0];
+        }
+        else
+        {
+            // Default input file name; ensure this file exists in the working directory
+            inputPath = "input.xlsx";
+        }
+
+        // Verify that the input workbook exists
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            Console.WriteLine($"Error: Input file not found at \"{inputPath}\".");
             return;
         }
 
         try
         {
-            // Load the existing workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (default behavior renders comments as footnotes)
+            // Configure PDF save options (comments as footnotes not supported in this version)
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as PDF with the specified options
+            // Save the workbook as a PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
+
+            Console.WriteLine($"Success: Workbook \"{inputPath}\" has been converted to PDF.");
+            Console.WriteLine($"Output file: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.WriteLine("An error occurred while converting the workbook to PDF:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

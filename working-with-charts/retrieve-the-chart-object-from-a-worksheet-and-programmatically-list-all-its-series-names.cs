@@ -1,62 +1,109 @@
-// Title: How to retrieve a chart from a worksheet and list all its series names using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get first chart from a worksheet and read its series names | How to list series names of an Excel chart with Aspose.Cells .NET | Example code to iterate over NSeries collection in Aspose.Cells | Retrieve chart object and print each series title using Aspose.Cells C#
-// Tags: Aspose.Cells retrieve chart object | Aspose.Cells enumerate chart series names | C# read Excel chart series | Aspose.Cells NSeries iteration | Excel chart series extraction .NET
+// Title: How to retrieve a chart from an Excel worksheet and list all series names using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get chart series names from worksheet | list series names of an Excel chart using Aspose.Cells .NET | enumerate NSeries collection in Aspose.Cells chart object | retrieve first chart in worksheet and read series titles with Aspose.Cells | C# Aspose.Cells example to read chart series labels
+// Tags: Aspose.Cells retrieve chart object C# | Aspose.Cells enumerate chart series .NET | Aspose.Cells NSeries collection access | Excel chart series names extraction Aspose.Cells | C# read chart series labels Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample loads an existing workbook (or creates a new one), accesses the first worksheet, checks for charts, retrieves the first chart, iterates through its NSeries collection, prints each series name to the console, and saves the workbook.
+// The sample loads (or creates) an Excel workbook, accesses the first worksheet, retrieves the first chart, obtains its NSeries collection, and iterates through each series to output the series Name (or a fallback label) to the console using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Path to the Excel file. Change as needed.
+        string inputPath = "input.xlsx";
+
+        Workbook workbook = null;
 
         try
         {
-            // Load workbook if the file exists; otherwise create a new workbook.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Ensure at least one worksheet exists.
-            if (workbook.Worksheets.Count == 0)
-                workbook.Worksheets.Add("Sheet1");
-
-            // Access the first worksheet.
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Check for charts in the worksheet.
-            if (worksheet.Charts.Count > 0)
+            if (File.Exists(inputPath))
             {
-                // Retrieve the first chart.
-                Chart chart = worksheet.Charts[0];
-
-                // Iterate through all series in the chart.
-                for (int i = 0; i < chart.NSeries.Count; i++)
-                {
-                    string seriesName = chart.NSeries[i].Name;
-                    Console.WriteLine($"Series {i + 1}: {seriesName}");
-                }
+                // Load existing workbook
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                Console.WriteLine("No charts found in the worksheet.");
+                // Create a sample workbook with a chart if the file does not exist.
+                Console.WriteLine($"File \"{inputPath}\" not found. Creating a sample workbook with a chart.");
+
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Sample data
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["C2"].PutValue(15);
+                sheet.Cells["C3"].PutValue(25);
+                sheet.Cells["C4"].PutValue(35);
+
+                // Add a chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries[0].Name = "Series 1";
+                chart.NSeries.Add("C2:C4", true);
+                chart.NSeries[1].Name = "Series 2";
+
+                // Save the sample file for future runs
+                workbook.Save(inputPath);
+                Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
             }
-
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Save the workbook (optional if no changes were made).
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("Error while loading or creating the workbook:");
+            Console.WriteLine(ex.Message);
+            return;
+        }
+
+        try
+        {
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Ensure the worksheet actually contains charts
+            if (worksheet.Charts.Count == 0)
+            {
+                Console.WriteLine("No charts found in the first worksheet.");
+                return;
+            }
+
+            // Retrieve the first chart (or you could iterate all charts)
+            Chart chartObj = worksheet.Charts[0];
+            Console.WriteLine($"Chart found: Type = {chartObj.Type}, Name = {chartObj.Name}");
+
+            // Access the series collection
+            SeriesCollection seriesCollection = chartObj.NSeries;
+
+            if (seriesCollection.Count == 0)
+            {
+                Console.WriteLine("The chart does not contain any data series.");
+                return;
+            }
+
+            Console.WriteLine("Series names in the chart:");
+            for (int i = 0; i < seriesCollection.Count; i++)
+            {
+                Series series = seriesCollection[i];
+                // The Name property may be empty if not explicitly set; fallback to the formula range.
+                string seriesName = !string.IsNullOrEmpty(series.Name) ? series.Name : $"Series {i + 1}";
+                Console.WriteLine($"  [{i}] {seriesName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

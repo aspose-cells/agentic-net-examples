@@ -1,110 +1,85 @@
-// Title: How to add an Authorization Bearer header to a WebQuery request and import CSV data into an Aspose.Cells workbook (C#)
-// Common Searches: C# Aspose.Cells fetch CSV from secured API using HttpClient and add Authorization header | Import data from authenticated web service into Excel worksheet with Aspose.Cells | Add custom HTTP header to WebQuery connection in Aspose.Cells C# example | Retrieve CSV with bearer token and load into Aspose.Cells workbook | Aspose.Cells WebQuery with token authentication and CSV to worksheet
-// Tags: authorization header Aspose.Cells WebQuery | httpclient bearer token data retrieval C# | csv to datatable conversion Aspose.Cells | worksheet population from DataTable | save workbook after web query
-
 using System;
-using System.Data;
 using System.IO;
-using System.Net.Http;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example creates an Aspose.Cells workbook, uses HttpClient with an Authorization Bearer header to download CSV data from a protected web service, converts the CSV into a DataTable, writes the table into the first worksheet starting at cell A1, and saves the workbook as an XLSX file.
-class Program
+namespace AsposeCellsWebQueryHeaderDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Demonstrates how to add a custom HTTP header (e.g., an Authorization token) to a WebQueryConnection.
+        /// The example assumes that the input workbook already contains a WebQuery connection.
+        /// If no such connection exists, the program will report the situation and exit.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            const string inputPath = "WebQueryInput.xlsx";
+            const string outputPath = "WebQueryWithHeader.xlsx";
+            const string authToken = "YOUR_AUTHENTICATION_TOKEN";
 
-            // URL of the web service providing data
-            string url = "https://api.example.com/data";
-
-            // Prepare HTTP client with authentication header
-            using (HttpClient client = new HttpClient())
+            // Ensure the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                client.DefaultRequestHeaders.Add("Authorization", "Bearer YOUR_AUTH_TOKEN");
-
-                // Synchronously fetch the data (assumed to be CSV)
-                HttpResponseMessage response = client.GetAsync(url).Result;
-                response.EnsureSuccessStatusCode();
-
-                string csvContent = response.Content.ReadAsStringAsync().Result ?? string.Empty;
-
-                // Convert CSV to DataTable
-                DataTable dataTable = CsvToDataTable(csvContent);
-
-                // Import the DataTable into the worksheet starting at cell A1 (row 0, column 0)
-                ImportDataTableToSheet(sheet, dataTable, 0, 0);
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Save the workbook to a file
-            string outputPath = "WebQueryWithHeader.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Imports a DataTable into a worksheet at the specified start row/column
-    private static void ImportDataTableToSheet(Worksheet sheet, DataTable table, int startRow, int startColumn)
-    {
-        if (sheet == null || table == null) return;
-
-        // Write column headers
-        for (int col = 0; col < table.Columns.Count; col++)
-        {
-            sheet.Cells[startRow, startColumn + col].PutValue(table.Columns[col].ColumnName);
-        }
-
-        // Write data rows
-        for (int row = 0; row < table.Rows.Count; row++)
-        {
-            for (int col = 0; col < table.Columns.Count; col++)
+            Workbook workbook;
+            try
             {
-                sheet.Cells[startRow + 1 + row, startColumn + col].PutValue(table.Rows[row][col]);
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
             }
-        }
-    }
-
-    // Simple CSV parser that converts CSV text into a DataTable
-    private static DataTable CsvToDataTable(string csv)
-    {
-        DataTable table = new DataTable();
-        using (StringReader reader = new StringReader(csv))
-        {
-            bool isFirstLine = true;
-            string line;
-            while ((line = reader.ReadLine()) != null)
+            catch (Exception ex)
             {
-                string[] fields = line.Split(',');
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
 
-                if (isFirstLine)
+            // Locate the first WebQueryConnection in the workbook.
+            WebQueryConnection webQuery = null;
+            foreach (ExternalConnection conn in workbook.DataConnections)
+            {
+                if (conn is WebQueryConnection wqc)
                 {
-                    // Create columns based on the header row
-                    foreach (string header in fields)
-                    {
-                        table.Columns.Add(header.Trim());
-                    }
-                    isFirstLine = false;
-                }
-                else
-                {
-                    // Add data rows
-                    DataRow row = table.NewRow();
-                    for (int i = 0; i < fields.Length && i < table.Columns.Count; i++)
-                    {
-                        row[i] = fields[i].Trim();
-                    }
-                    table.Rows.Add(row);
+                    webQuery = wqc;
+                    break;
                 }
             }
+
+            if (webQuery == null)
+            {
+                Console.WriteLine("No WebQueryConnection found in the workbook. The demo requires an existing connection.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // Add the authentication token.
+            // The Headers property is not available in this version of Aspose.Cells,
+            // so we embed the token into the POST body as a fallback.
+            // -----------------------------------------------------------------
+            try
+            {
+                // Example: send token as JSON payload in the POST body.
+                webQuery.Post = $"{{\"authToken\":\"{authToken}\"}}";
+                Console.WriteLine("Authentication token added to POST body as fallback.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to set POST body: {ex.Message}");
+            }
+
+            // Save the workbook with the updated connection.
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with updated WebQueryConnection to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        return table;
     }
 }

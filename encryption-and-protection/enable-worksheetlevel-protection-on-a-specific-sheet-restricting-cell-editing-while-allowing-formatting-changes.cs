@@ -1,55 +1,107 @@
-// Title: Password‑protect a single worksheet while allowing formatting changes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect only one worksheet with a password and allow cell formatting | How to enable worksheet protection for a specific sheet in an Excel file using Aspose.Cells .NET | C# code to protect a worksheet but keep formatting options editable with Aspose.Cells | Save an Excel workbook with a protected sheet using Aspose.Cells for .NET | Set worksheet protection type to All with password in Aspose.Cells C# example
-// Tags: worksheet password protection Aspose.Cells .NET | single sheet protection C# Aspose.Cells | allow formatting changes with worksheet protection Aspose.Cells | saving protected Excel file Aspose.Cells | using ProtectionType.All Aspose.Cells
+// Title: How to protect a specific worksheet in Aspose.Cells for .NET while allowing cell, row, and column formatting
+// Common Searches: Aspose.Cells protect a single worksheet but keep cell formatting enabled in C# | C# set worksheet protection password and allow row formatting with Aspose.Cells | Enable worksheet protection with formatting permissions using Aspose.Cells .NET API | Allow editing of unlocked cells while protecting content in an Excel sheet with Aspose.Cells | Apply worksheet-level protection with AllowFormattingCell property in Aspose.Cells for .NET
+// Tags: worksheet protection password Aspose.Cells | AllowFormattingCell property usage | protect sheet while allowing formatting Aspose.Cells | worksheet protection settings C# Aspose.Cells | Aspose.Cells worksheet protection API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, selects a worksheet (by name or the first sheet), applies full worksheet protection with a password via sheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty) which blocks cell edits while permitting formatting changes, and saves the protected workbook to a new file.
-class Program
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, selects a worksheet by name (or falls back to the first sheet), configures its Protection object to block editing of locked cells while permitting cell, row, and column formatting, enables selection of both locked and unlocked cells, applies a password with sheet.Protect using ProtectionType.All, and saves the protected file as XLSX.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Load an existing workbook if it exists; otherwise create a new one with sample data
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "ProtectedSheet";
+
+                    // Populate some sample data
+                    ws.Cells["A1"].PutValue("ID");
+                    ws.Cells["B1"].PutValue("Name");
+                    ws.Cells["A2"].PutValue(1);
+                    ws.Cells["B2"].PutValue("Alice");
+                    ws.Cells["A3"].PutValue(2);
+                    ws.Cells["B3"].PutValue("Bob");
+                }
+
+                // Choose the worksheet to protect (by name or index)
+                Worksheet sheet = workbook.Worksheets["ProtectedSheet"];
+                if (sheet == null)
+                {
+                    // Fallback to the first worksheet if the named one does not exist
+                    sheet = workbook.Worksheets[0];
+                    Console.WriteLine($"Worksheet \"ProtectedSheet\" not found. Using worksheet \"{sheet.Name}\" instead.");
+                }
+                else
+                {
+                    Console.WriteLine($"Protecting worksheet \"{sheet.Name}\".");
+                }
+
+                // Access the protection object
+                Protection protection = sheet.Protection;
+
+                // Set protection options:
+                // - Disallow editing of locked cells
+                // - Allow formatting of cells, rows, and columns
+                protection.AllowEditingContent = false;          // Prevent editing of locked cells
+                protection.AllowFormattingCell = true;           // Allow cell formatting
+                protection.AllowFormattingRow = true;            // Allow row formatting
+                protection.AllowFormattingColumn = true;         // Allow column formatting
+
+                // Optional: allow selecting unlocked cells (helps navigation)
+                protection.AllowSelectingUnlockedCell = true;
+                protection.AllowSelectingLockedCell = true;
+
+                // Define a password for the protection
+                string password = "SecurePass123";
+
+                // Apply protection to the worksheet with the password
+                // Using the overload that accepts oldPassword as null because the sheet is not yet protected
+                sheet.Protect(ProtectionType.All, password, null);
+
+                // Save the protected workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine("Protection settings applied:");
+                Console.WriteLine($"  AllowEditingContent      : {protection.AllowEditingContent}");
+                Console.WriteLine($"  AllowFormattingCell      : {protection.AllowFormattingCell}");
+                Console.WriteLine($"  AllowFormattingRow       : {protection.AllowFormattingRow}");
+                Console.WriteLine($"  AllowFormattingColumn    : {protection.AllowFormattingColumn}");
+                Console.WriteLine($"  Password set (hashed)    : {protection.IsProtectedWithPassword}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the worksheet by name; fall back to the first sheet if not found
-            Worksheet sheet = workbook.Worksheets["Sheet1"] ?? workbook.Worksheets[0];
-
-            // Protect the worksheet with a password (oldPassword is empty string)
-            sheet.Protect(ProtectionType.All, "MySecurePassword", string.Empty);
-
-            // Note: Individual protection options (e.g., AllowEditObject) are not set here
-            // because the current Aspose.Cells version does not expose those properties.
-            // The worksheet is fully protected with the specified password.
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            finally
+            {
+                // Ensure resources are released
+                if (workbook != null)
+                {
+                    workbook.Dispose();
+                }
+            }
         }
     }
 }

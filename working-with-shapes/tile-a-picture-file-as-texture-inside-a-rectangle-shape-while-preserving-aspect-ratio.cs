@@ -1,7 +1,3 @@
-// Title: Tile a picture as a texture fill inside a rectangle shape while preserving aspect ratio with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# tile image as texture fill in a rectangle shape | preserve aspect ratio when using texture fill on shapes in Aspose.Cells | how to enable tiling for picture fill in Aspose.Cells worksheet | set TilePicOption scaling for texture fill in Aspose.Cells C# | apply JPEG as tiled texture to a shape using Aspose.Cells API
-// Tags: texture fill tiling Aspose.Cells C# | rectangle shape texture fill Aspose.Cells | preserve aspect ratio texture fill Aspose.Cells | TilePicOption scaling Aspose.Cells | image data assignment texture fill Aspose.Cells | shape fill type texture Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,86 +5,121 @@ using Aspose.Cells.Drawing;
 
 namespace TextureTileDemo
 {
-    // The example reads a JPEG file into a byte array, creates a new workbook, adds a rectangle shape, sets its FillType to Texture, assigns the image data, enables tiling, configures TilePicOption with ScaleX and ScaleY of 1.0 to keep the original aspect ratio, and saves the workbook as an XLSX file.
     class Program
     {
+        /// <summary>
+        /// Tiles a picture file as a texture inside a rectangle shape while preserving the picture's aspect ratio.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Path to the image that will be used as a texture.
-            string imagePath = "texture.jpg";
+            // ------------------------------------------------------------
+            // Validate input arguments
+            // ------------------------------------------------------------
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: TextureTileDemo <imageFilePath> [outputExcelPath]");
+                return;
+            }
 
+            string imagePath = args[0];
             if (!File.Exists(imagePath))
             {
-                Console.WriteLine($"Error: Image file not found at path \"{imagePath}\".");
+                Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
                 return;
             }
 
-            // Load image bytes.
-            byte[] imageData;
+            string outputPath = args.Length > 1 ? args[1] : "TextureTiledDemo.xlsx";
+
+            // Ensure the output directory exists
             try
             {
-                imageData = File.ReadAllBytes(imagePath);
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error reading image file: {ex.Message}");
+                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
                 return;
             }
 
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet.
-            // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height (pixels)
-            int shapeTopRow = 2;
-            int shapeLeftColumn = 1;
-            int shapeTopRowOffset = 0;
-            int shapeLeftColumnOffset = 0;
-            int shapeWidth = 300;   // pixels
-            int shapeHeight = 200;  // pixels
-
-            Shape rectangle = worksheet.Shapes.AddRectangle(
-                shapeTopRow,
-                shapeLeftColumn,
-                shapeTopRowOffset,
-                shapeLeftColumnOffset,
-                shapeWidth,
-                shapeHeight);
-
-            // Configure the shape to use a texture fill.
-            rectangle.Fill.FillType = FillType.Texture;
-            TextureFill textureFill = rectangle.Fill.TextureFill;
-
-            // Assign the image data to the texture fill.
-            textureFill.ImageData = imageData;
-
-            // Enable tiling.
-            textureFill.IsTiling = true;
-
-            // Set tile options with uniform scaling (no scaling to preserve original aspect ratio).
-            TilePicOption tileOption = new TilePicOption
-            {
-                ScaleX = 1.0,
-                ScaleY = 1.0,
-                OffsetX = 0,
-                OffsetY = 0
-            };
-            textureFill.TilePicOption = tileOption;
-
-            // Optional: set transparency (0.0 = fully opaque).
-            textureFill.Transparency = 0.0;
-
-            // Save the workbook.
-            string outputPath = "TiledTextureDemo.xlsx";
             try
             {
+                // ------------------------------------------------------------
+                // Load the image bytes
+                // ------------------------------------------------------------
+                byte[] imageBytes = File.ReadAllBytes(imagePath);
+
+                // ------------------------------------------------------------
+                // Create a new workbook and add a rectangle shape
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftPixelRow, upperLeftPixelColumn, width, height
+                // Width and height are expressed in points (1 point = 1/72 inch). We'll use 200pt x 150pt.
+                int shapeRow = 2;
+                int shapeColumn = 2;
+                int shapePixelRow = 0;
+                int shapePixelColumn = 0;
+                double shapeWidthPt = 200;   // points
+                double shapeHeightPt = 150;  // points
+
+                // Convert points to integer values required by AddRectangle (points are accepted as ints)
+                int shapeWidth = (int)Math.Round(shapeWidthPt);
+                int shapeHeight = (int)Math.Round(shapeHeightPt);
+
+                Shape rectShape = sheet.Shapes.AddRectangle(
+                    shapeRow,
+                    shapeColumn,
+                    shapePixelRow,
+                    shapePixelColumn,
+                    shapeWidth,
+                    shapeHeight);
+
+                // ------------------------------------------------------------
+                // Configure texture fill
+                // ------------------------------------------------------------
+                rectShape.Fill.FillType = FillType.Texture;
+                TextureFill texFill = rectShape.Fill.TextureFill;
+
+                // Assign the image data
+                texFill.ImageData = imageBytes;
+
+                // Enable tiling
+                texFill.IsTiling = true;
+
+                // ------------------------------------------------------------
+                // Preserve aspect ratio while tiling (uniform scale = 1.0)
+                // ------------------------------------------------------------
+                double uniformScale = 1.0; // No scaling; the original image aspect ratio is retained
+                texFill.Scale = uniformScale;
+
+                // Optional: fine‑tune tiling offset if needed
+                TilePicOption tileOption = new TilePicOption
+                {
+                    OffsetX = 0,
+                    OffsetY = 0,
+                    ScaleX = uniformScale,
+                    ScaleY = uniformScale
+                };
+                texFill.TilePicOption = tileOption;
+
+                // ------------------------------------------------------------
+                // Save the workbook
+                // ------------------------------------------------------------
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Shape dimensions (pt): {shapeWidthPt}x{shapeHeightPt}");
+                Console.WriteLine($"Uniform scale applied: {uniformScale:F4}");
+                Console.WriteLine($"Texture tiling enabled: {texFill.IsTiling}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the texture‑tiled shape:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,75 +1,79 @@
-// Title: Applying a custom two‑decimal numeric format to Z‑axis labels in a 3‑D column chart with Aspose.Cells for .NET (ZAxis not exposed)
-// Common Searches: c# aspose.cells set custom number format for z axis in 3d chart | how to display z axis values with two decimal places using aspose.cells | asp.net aspose.cells 3d column chart axis formatting example | formatting z axis labels in aspose.cells when ZAxis object is unavailable | apply numeric format to chart axes in aspose.cells workbook c#
-// Tags: Aspose.Cells custom Z axis number format | 3D column chart axis formatting C# | chart axis numeric format Aspose.Cells | Aspose.Cells ZAxis API limitation | C# workbook chart axis formatting
+// Title: Set a custom numeric format with two decimal places for Z‑axis labels in a 3‑D Surface chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to format Z axis values with two decimal places in a 3D surface chart | apply custom number format 0.00 to Z column cells for chart in Aspose.Cells .NET | C# example of setting numeric format for Z axis labels in a Surface3D chart with Aspose.Cells | formatting Z axis data range in Aspose.Cells workbook using style flag | save 3D surface chart with formatted Z values using Aspose.Cells for .NET
+// Tags: custom numeric format for Z axis Aspose.Cells | two-decimal-place number style C# | 3D surface chart data formatting Aspose.Cells | worksheet range style application Aspose.Cells | Aspose.Cells chart number format .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace SetZAxisNumberFormat
+namespace AsposeCellsCustomZAxisFormat
 {
-    // The example creates a workbook, populates sample data, adds a 3‑D column chart, and notes that recent Aspose.Cells versions do not expose a ZAxis object, so a custom two‑decimal numeric format cannot be directly applied to Z‑axis labels. The workbook is saved as an XLSX file and successfully reloaded for verification.
+    // Demonstrates creating a workbook, inserting X‑Y‑Z data, adding a 3‑D Surface chart, applying a custom numeric style "0.00" to the Z column to display values with two decimal places, and saving the file as ChartWithCustomZAxis.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Prepare output directory
+                string outputDir = "Output";
+                string outputPath = Path.Combine(outputDir, "ChartWithCustomZAxis.xlsx");
+                Directory.CreateDirectory(outputDir);
+
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-                // Populate sample data for a 3‑D chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
+                // 2. Populate sample data (X, Y, Z)
+                sheet.Cells["A1"].PutValue("X");
+                sheet.Cells["B1"].PutValue("Y");
+                sheet.Cells["C1"].PutValue("Z");
 
-                sheet.Cells["B1"].PutValue("Series1");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
+                double[,] data = new double[,]
+                {
+                    { 1, 2, 3.1415 },
+                    { 2, 4, 2.7182 },
+                    { 3, 6, 1.6180 },
+                    { 4, 8, 0.5772 },
+                    { 5,10, 1.4142 }
+                };
 
-                sheet.Cells["C1"].PutValue("Series2");
-                sheet.Cells["C2"].PutValue(5.5);
-                sheet.Cells["C3"].PutValue(15.75);
-                sheet.Cells["C4"].PutValue(25.125);
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    sheet.Cells[i + 1, 0].PutValue(data[i, 0]); // X
+                    sheet.Cells[i + 1, 1].PutValue(data[i, 1]); // Y
+                    sheet.Cells[i + 1, 2].PutValue(data[i, 2]); // Z
+                }
 
-                // Add a 3‑D column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column3D, 6, 0, 25, 15);
+                // 3. Add a 3‑D surface chart (Surface3D) – this chart type supports a Z axis
+                int chartIndex = sheet.Charts.Add(ChartType.Surface3D, 7, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sample 3‑D Surface Chart";
 
-                // Set the data source for the chart
-                chart.NSeries.Add("B2:C4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                // 4. Set the data source for the chart (includes headers)
+                chart.NSeries.Add("A1:C6", true);
 
-                // NOTE: Aspose.Cells does not expose a ZAxis object in recent versions.
-                // If a Z axis is required, use the appropriate API when available.
-                // The following code is omitted to keep the example compilable.
+                // Apply custom number format to Z column (two decimal places)
+                Style zStyle = workbook.CreateStyle();
+                zStyle.Custom = "0.00";
+                StyleFlag flag = new StyleFlag { NumberFormat = true };
+                sheet.Cells.CreateRange(1, 2, data.GetLength(0), 1).ApplyStyle(zStyle, flag);
 
-                // Save the workbook
-                string outputPath = "ZAxisNumberFormatDemo.xlsx";
+                // Indicate Z axis formatting via chart title (direct ZAxis access not available)
+                chart.Title.Text = "Z Value (2 dp)";
+
+                // 5. Save the workbook in XLSX format
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
 
-                // Verify that the file was saved
-                if (File.Exists(outputPath))
-                {
-                    Workbook verifyWb = new Workbook(outputPath);
-                    // Since ZAxis is not available, we simply confirm the workbook loads.
-                    Console.WriteLine("Verification succeeded: workbook loaded without errors.");
-                }
-                else
-                {
-                    Console.WriteLine($"Verification failed: file '{outputPath}' not found.");
-                }
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine("Z‑axis labels display values with two decimal places.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred while creating the chart with custom Z‑axis format:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

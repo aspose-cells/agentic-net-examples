@@ -1,75 +1,76 @@
-// Title: Export Excel formula dependent cells to CSV using Aspose.Cells GetDependents in C#
-// Common Searches: C# Aspose.Cells get dependent cells of a formula and save to CSV | How to list cells that depend on A1 with Aspose.Cells | Export cell dependency list from workbook to CSV using Aspose.Cells | Retrieve all dependent cells for a source cell in .NET Excel library | Aspose.Cells GetDependents example writing results to a file
-// Tags: Aspose.Cells GetDependents to CSV | export dependent cell addresses Aspose.Cells | list formula dependents C# | Excel cell dependency extraction .NET | write cell dependency list to CSV C#
+// Title: How to retrieve dependent cells of a formula and export them to a CSV file using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells get cells that depend on a specific address and save to CSV | Export formula dependent cells to a CSV file with Aspose.Cells | Example of GetDependents(true) in Aspose.Cells for C# projects | Write dependent cell addresses to a CSV using Aspose.Cells API | List all cells referencing A1 in an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells GetDependents method usage | export dependent cell addresses to CSV | retrieve formula dependents C# | write cell list to CSV Aspose.Cells | list dependent cells for specific address | handle missing workbook file Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, selects cell A1 on the first worksheet, uses GetDependents(true) to obtain every cell that references the formula, and writes each dependent's worksheet name and address to a CSV file with proper escaping, while handling missing files and runtime errors.
-class Program
+namespace DependentCellsExport
 {
-    static void Main()
+    // The sample loads an input.xlsx workbook, selects the first worksheet, obtains every cell that depends on cell A1 via GetDependents(true), creates the output directory if needed, and writes each dependent cell's address to a dependents.csv file with a header. It also handles missing input files and empty dependent lists.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "dependents.csv";
+            // Input and output file paths (adjust as needed)
+            string inputFile = "input.xlsx";
+            string outputCsv = "dependents.csv";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Select the first worksheet and the source cell (adjust as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cell sourceCell = worksheet.Cells["A1"];
-
-            // Get dependent cells for the source cell (true = get all dependents)
-            Cell[] dependentCells = sourceCell.GetDependents(true);
-
-            // Prepare CSV content
-            List<string> csvLines = new List<string>
-            {
-                "SheetName,CellName" // header
-            };
-
-            // If there are dependents, enumerate them
-            if (dependentCells != null)
-            {
-                foreach (Cell depCell in dependentCells)
+                // Verify that the input workbook exists
+                if (!File.Exists(inputFile))
                 {
-                    string sheetName = depCell.Worksheet.Name;
-                    string cellName = depCell.Name; // e.g., "B2"
-                    csvLines.Add($"{EscapeCsv(sheetName)},{EscapeCsv(cellName)}");
+                    Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                    return;
                 }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Use the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Cell whose dependents we want to retrieve
+                string targetAddress = "A1";
+                Cell targetCell = worksheet.Cells[targetAddress];
+
+                // Retrieve dependent cells (true = get all dependents)
+                Cell[] dependentCells = targetCell.GetDependents(true);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputCsv));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Write dependent cell addresses to CSV
+                using (StreamWriter writer = new StreamWriter(outputCsv, false))
+                {
+                    writer.WriteLine("DependentCellAddress");
+
+                    if (dependentCells != null && dependentCells.Length > 0)
+                    {
+                        foreach (Cell dep in dependentCells)
+                        {
+                            writer.WriteLine(dep.Name);
+                        }
+                    }
+                    else
+                    {
+                        writer.WriteLine("None");
+                    }
+                }
+
+                Console.WriteLine($"Dependent cells for {targetAddress} have been exported to \"{outputCsv}\".");
             }
-
-            // Export the list to a CSV file
-            File.WriteAllLines(outputPath, csvLines);
-            Console.WriteLine($"Dependents exported successfully to \"{outputPath}\".");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper to escape CSV fields when they contain commas, quotes, or newlines
-    static string EscapeCsv(string field)
-    {
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
-        }
-        return field;
     }
 }

@@ -1,47 +1,70 @@
-// Title: Repeat header row and first column on every printed page using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# repeat header row on each printed page | How to set print title columns in Aspose.Cells .NET workbook | Print Excel worksheet with repeated first column as title using Aspose.Cells | Fit worksheet to one page wide while repeating rows and columns with Aspose.Cells | C# Aspose.Cells page setup repeat rows and columns on print
-// Tags: Aspose.Cells PrintTitleRows property C# | Aspose.Cells PrintTitleColumns setting | Aspose.Cells page setup repeat rows columns | Aspose.Cells fit worksheet to one page wide | Aspose.Cells repeat header and first column on print
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, adds header values in the first row and titles in the first column, then uses the PageSetup properties PrintTitleRows = "$1:$1" and PrintTitleColumns = "$A:$A" to repeat the header row and first column on every printed page, fits the sheet to one page wide, and saves the file as RepeatedHeaders.xlsx.
-class Program
+namespace RepeatHeadersAndFirstColumn
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // ----- Populate sample data -----
-        // Header row (will be repeated on each printed page)
-        sheet.Cells["A1"].PutValue("ID");
-        sheet.Cells["B1"].PutValue("Name");
-        sheet.Cells["C1"].PutValue("Score");
-
-        // First column titles (will be repeated on each printed page) and sample data
-        for (int row = 2; row <= 20; row++)
+        static void Main(string[] args)
         {
-            sheet.Cells[row - 1, 0].PutValue("Item " + (row - 1)); // First column title
-            sheet.Cells[row - 1, 1].PutValue("Name " + (row - 1));
-            sheet.Cells[row - 1, 2].PutValue(row * 10);
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Populate sample data (header + many rows)
+                Cells cells = sheet.Cells;
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Name");
+                cells["C1"].PutValue("Quantity");
+                cells["D1"].PutValue("Price");
+                cells["E1"].PutValue("Total");
+
+                // Fill 200 rows of sample data
+                for (int i = 2; i <= 201; i++)
+                {
+                    cells[$"A{i}"].PutValue(i - 1);
+                    cells[$"B{i}"].PutValue($"Item {i - 1}");
+                    cells[$"C{i}"].PutValue((i - 1) * 2);
+                    cells[$"D{i}"].PutValue(5.0 + (i - 1) * 0.1);
+                    cells[$"E{i}"].Formula = $"=C{i}*D{i}";
+                }
+
+                // Calculate formulas so that totals are populated
+                workbook.CalculateFormula();
+
+                // Set page setup to repeat the first row (header) on each printed page
+                // and repeat the first column (ID) as a title on each printed page
+                PageSetup pageSetup = sheet.PageSetup;
+                pageSetup.PrintTitleRows = "1:1";   // repeat row 1
+                pageSetup.PrintTitleColumns = "A:A"; // repeat column A
+
+                // Optional: define a print area that covers all used cells
+                string lastCellAddress = cells[cells.MaxDataRow, cells.MaxDataColumn].Name;
+                pageSetup.PrintArea = $"A1:{lastCellAddress}";
+
+                // Set orientation and fit to page for demonstration
+                pageSetup.Orientation = PageOrientationType.Portrait;
+                pageSetup.FitToPagesWide = 1;
+                pageSetup.FitToPagesTall = 0; // let it span as many pages tall as needed
+
+                // Save the workbook
+                string outputPath = "RepeatedHeadersAndFirstColumn.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Header row (row 1) and first column (column A) will repeat on each printed page.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-
-        // ----- Set print options -----
-        // Repeat the header row (first row) on every printed page
-        sheet.PageSetup.PrintTitleRows = "$1:$1";
-
-        // Repeat the first column on every printed page
-        sheet.PageSetup.PrintTitleColumns = "$A:$A";
-
-        // Optional: fit the sheet to one page wide, height can span multiple pages
-        sheet.PageSetup.FitToPagesWide = 1;
-        sheet.PageSetup.FitToPagesTall = 0;
-
-        // Save the workbook
-        workbook.Save("RepeatedHeaders.xlsx", SaveFormat.Xlsx);
     }
 }

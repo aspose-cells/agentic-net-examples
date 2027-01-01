@@ -1,34 +1,93 @@
-// Title: Enable the 1904 date system for Excel formula calculations using Aspose.Cells CalculationOptions in C#
-// Common Searches: Aspose.Cells set CalculationOptions.Use1904DateSystem to true in C# | how to calculate Excel dates with 1904 epoch using Aspose.Cells .NET | C# example for enabling 1904 date system in workbook formula evaluation | Aspose.Cells calculation options 1904 date system not available | use 1904 date system for Excel formulas with Aspose.Cells library
-// Tags: CalculationOptions.Use1904DateSystem true C# | 1904 epoch date calculation Aspose.Cells | enable 1904 date system workbook Aspose.Cells | Excel formula evaluation with 1904 date system .NET | Aspose.Cells date system upgrade recommendation
+// Title: Using Aspose.Cells for .NET to calculate Excel formulas with the 1904 date system (C#)
+// Common Searches: Aspose.Cells C# enable 1904 date system for formula calculation | How to switch an Excel workbook to the 1904 epoch using Aspose.Cells | Calculate date formulas after setting Workbook.Settings.Date1904 in C# | Add days to a date cell when using the 1904 date system with Aspose.Cells | Retrieve numeric serial values of dates after applying the 1904 date system | Save a workbook after recalculating formulas with the 1904 date system in Aspose.Cells
+// Tags: Workbook.Settings.Date1904 usage | 1904 date system formula evaluation | Aspose.Cells date serial number conversion | C# Excel date calculation with 1904 epoch | Aspose.Cells save workbook after date system change
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, highlights that the Is1904DateSystem property is unavailable in the current Aspose.Cells version, saves the workbook to output.xlsx, and logs the file path, illustrating the need to set CalculationOptions.Use1904DateSystem = true for 1904‑epoch date calculations.
-class Program
+namespace AsposeCells1904DateSystemDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes a specific date to cell A1, formats it, sets a formula in B1 to add one day, calculates formulas using the default 1900 date system, then enables the 1904 date system via Workbook.Settings.Date1904, recalculates, prints both display and numeric values for the cells, and finally saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // NOTE: The Is1904DateSystem property is not available in the current Aspose.Cells version.
-            // If needed, upgrade the library or use an alternative approach to set the 1904 date system.
+                // ------------------------------------------------------------
+                // 2. Put a concrete date into A1 (January 1, 2020)
+                // ------------------------------------------------------------
+                DateTime baseDate = new DateTime(2020, 1, 1);
+                cells["A1"].PutValue(baseDate);
 
-            // Define output file path
-            string outputPath = "output.xlsx";
+                // Apply a built‑in date format (Number = 14 -> "m/d/yyyy")
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Number = 14;
+                cells["A1"].SetStyle(dateStyle);
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // ------------------------------------------------------------
+                // 3. In B1 place a formula that adds one day to the date in A1
+                // ------------------------------------------------------------
+                cells["B1"].Formula = "=A1+1";
+
+                // ------------------------------------------------------------
+                // 4. Calculate using the default (1900) date system
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                Console.WriteLine("=== Default 1900 Date System ===");
+                PrintCellInfo(cells, "A1");
+                PrintCellInfo(cells, "B1");
+
+                // ------------------------------------------------------------
+                // 5. Re‑calculate using the 1904 date system
+                // ------------------------------------------------------------
+                // Enable 1904 date system via workbook settings
+                workbook.Settings.Date1904 = true;
+                workbook.CalculateFormula();
+
+                Console.WriteLine("\n=== 1904 Date System (Workbook.Settings.Date1904 = true) ===");
+                PrintCellInfo(cells, "A1");
+                PrintCellInfo(cells, "B1");
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook so you can inspect the results in Excel
+                // ------------------------------------------------------------
+                string outFile = "1904DateSystemDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outFile}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static void PrintCellInfo(Cells cells, string address)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                Cell cell = cells[address];
+                // Formatted value as shown in Excel
+                string display = cell.StringValue;
+                // Underlying numeric representation (serial number for dates)
+                double numeric = cell.DoubleValue;
+                // Cell value type (enum)
+                CellValueType type = cell.Type;
+
+                Console.WriteLine($"{address}: Display=\"{display}\", Numeric={numeric}, Type={type}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read cell {address}: {ex.Message}");
+            }
         }
     }
 }

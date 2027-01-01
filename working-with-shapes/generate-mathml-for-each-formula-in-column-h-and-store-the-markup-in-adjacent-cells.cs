@@ -1,53 +1,107 @@
-// Title: Create MathML markup from Excel formulas in column H and write it to column I using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert formula in column H to MathML and save in column I | how to generate MathML from Excel formulas with Aspose.Cells .NET | store MathML output next to original formula cell using Aspose.Cells | iterate over used rows in Excel and export formulas to MathML in C# | escape XML characters when creating MathML from Excel formulas in C#
-// Tags: Aspose.Cells convert formula to MathML | write MathML to adjacent Excel column C# | iterate worksheet rows Aspose.Cells | escape XML for MathML output C# | process column H formulas Aspose.Cells
+// Title: Convert Excel formulas in column H to MathML and write the markup to column I using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells generate MathML from cell formulas | How to export Excel formula as MathML using Aspose.Cells .NET | Write MathML output to the adjacent column in an Excel file with Aspose.Cells | Create off‑sheet equation shape to obtain MathML in Aspose.Cells | Convert worksheet formulas to MathML programmatically in C#
+// Tags: Aspose.Cells formula to MathML conversion | C# generate MathML from Excel worksheet | off‑sheet equation shape for MathML extraction | store MathML in neighboring Excel column | process formulas with Aspose.Cells API
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Drawing.Equations;
 
-// The example loads an Excel workbook, loops through each used row in column H, detects formula cells, converts each formula to a simple MathML string by escaping XML characters and wrapping it in <math> tags, writes the MathML into the neighboring cell in column I, and saves the updated workbook.
-class Program
+namespace MathMLGenerator
 {
-    static void Main()
+    // The C# program loads a workbook, iterates over each used row of the first worksheet, and for every formula found in column H it creates an off‑sheet equation shape, inserts the formula as a text run, converts the equation node to MathML, and writes the resulting MathML string into the adjacent cell in column I. Errors are captured in the same target cell, and the modified workbook is saved to the specified output path.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Determine the last used row in the sheet
-        int lastRow = sheet.Cells.MaxDataRow;
-
-        // Iterate through each row in column H (zero‑based index 7)
-        for (int row = 0; row <= lastRow; row++)
+        static void Main(string[] args)
         {
-            Cell formulaCell = sheet.Cells[row, 7]; // Column H
-
-            // Process only cells that contain a formula
-            if (formulaCell.IsFormula)
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // Retrieve the formula text (e.g., "=SUM(A1:B2)")
+                Console.WriteLine("Usage: MathMLGenerator <input.xlsx> <output.xlsx>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Assume we work with the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Determine the used range to limit iteration
+            int maxRow = cells.MaxDataRow;
+            // Column H is the 8th column (zero‑based index 7)
+            const int formulaColumnIndex = 7;
+            // Adjacent column I (index 8) will hold the MathML
+            const int mathmlColumnIndex = 8;
+
+            // Iterate through each row in the used range
+            for (int row = 0; row <= maxRow; row++)
+            {
+                Cell formulaCell = cells[row, formulaColumnIndex];
+                if (formulaCell == null)
+                    continue;
+
+                // Check if the cell actually contains a formula
                 string formula = formulaCell.Formula;
+                if (string.IsNullOrEmpty(formula))
+                    continue; // No formula, skip
 
-                // Convert the formula to MathML (placeholder implementation)
-                string mathMl = ConvertFormulaToMathML(formula);
+                try
+                {
+                    // Create a temporary equation shape (off‑sheet so it does not affect layout)
+                    // Width and height are arbitrary small values because we only need the EquationNode.
+                    var shape = worksheet.Shapes.AddEquation(0, 0, 1, 1, 1, 1);
+                    // Get the root equation node (paragraph)
+                    EquationNode equationRoot = shape.GetEquationParagraph();
 
-                // Store the MathML markup in the adjacent cell in column I (index 8)
-                sheet.Cells[row, 8].PutValue(mathMl);
+                    // Clear any existing children (should be empty for a new shape)
+                    equationRoot.RemoveAllChildren();
+
+                    // Add a single text run containing the formula string.
+                    // This will produce MathML that represents the literal text of the formula.
+                    var textNode = equationRoot.AddChild(EquationNodeType.Text) as TextRunEquationNode;
+                    if (textNode != null)
+                    {
+                        textNode.Text = formula;
+                    }
+
+                    // Convert the equation node to MathML
+                    string mathML = equationRoot.ToMathML();
+
+                    // Store the MathML in the adjacent cell (column I)
+                    Cell targetCell = cells[row, mathmlColumnIndex];
+                    targetCell.PutValue(mathML);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing formula at {formulaCell.Name}: {ex.Message}");
+                    // Optionally store the error message in the adjacent cell
+                    cells[row, mathmlColumnIndex].PutValue($"Error: {ex.Message}");
+                }
+            }
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Processing complete. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook \"{outputPath}\": {ex.Message}");
             }
         }
-
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
-    }
-
-    // Simple placeholder conversion: wraps the formula string in <math> tags.
-    // For production use replace this with a proper formula‑to‑MathML parser.
-    static string ConvertFormulaToMathML(string formula)
-    {
-        // Escape XML‑reserved characters to keep the markup well‑formed
-        string escapedFormula = System.Security.SecurityElement.Escape(formula);
-        return $"<math>{escapedFormula}</math>";
     }
 }

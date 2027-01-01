@@ -1,75 +1,94 @@
-// Title: Encrypt a merged Excel workbook with a password using Aspose.Cells for .NET (C#)
-// Common Searches: how to password protect a workbook after merging sheets with Aspose.Cells in C# | Aspose.Cells C# encrypt merged workbook before saving | set workbook password for merged Excel file using Aspose.Cells .NET | protect confidential data in merged workbook Aspose.Cells C# example | apply password protection to a workbook created by merging multiple Excel files with Aspose.Cells
-// Tags: Aspose.Cells workbook password encryption | C# merge worksheets and secure workbook | Workbook.Settings.Password usage Aspose.Cells | SaveFormat.Xlsx encrypted output Aspose.Cells | confidential Excel merge protection .NET
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads two source Excel files, copies their first worksheets into a new workbook, removes the default empty sheet, sets a password via the Workbook.Settings.Password property, and saves the merged workbook as an encrypted MergedEncrypted.xlsx file.
-class Program
+namespace WorkbookEncryptionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook that will contain the merged data
-            Workbook mergedWorkbook = new Workbook();
+            // Password that will protect the merged workbook
+            const string protectionPassword = "StrongPassword123";
 
-            // Paths to source workbooks
-            string srcPath1 = "Source1.xlsx";
-            string srcPath2 = "Source2.xlsx";
+            // Input workbook file paths (ensure these files exist in the working directory)
+            string[] inputFiles = { "input1.xlsx", "input2.xlsx", "input3.xlsx" };
 
-            // Load source workbooks if they exist
-            Workbook src1 = null;
-            Workbook src2 = null;
+            // Output file path
+            const string outputFile = "merged_protected.xlsx";
 
-            if (File.Exists(srcPath1))
+            try
             {
-                src1 = new Workbook(srcPath1);
-            }
-            else
-            {
-                Console.WriteLine($"File not found: {srcPath1}");
-            }
+                // Verify that at least one input file exists
+                bool anyFileExists = false;
+                foreach (var file in inputFiles)
+                {
+                    if (File.Exists(file))
+                    {
+                        anyFileExists = true;
+                        break;
+                    }
+                }
 
-            if (File.Exists(srcPath2))
-            {
-                src2 = new Workbook(srcPath2);
-            }
-            else
-            {
-                Console.WriteLine($"File not found: {srcPath2}");
-            }
+                if (!anyFileExists)
+                {
+                    Console.WriteLine("Error: None of the specified input files were found.");
+                    return;
+                }
 
-            // Copy worksheets from source workbooks into the merged workbook
-            if (src1 != null && src1.Worksheets.Count > 0)
-            {
-                mergedWorkbook.Worksheets.AddCopy(src1.Worksheets[0].Name);
+                // Create an empty workbook to hold the merged content
+                Workbook mergedWorkbook = new Workbook();
+                mergedWorkbook.Worksheets.Clear(); // Remove the default empty sheet
+
+                // Iterate over each input file and copy its worksheets into the merged workbook
+                foreach (string filePath in inputFiles)
+                {
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"Warning: Input file \"{filePath}\" not found. Skipping.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        Console.WriteLine($"Loading workbook: {filePath}");
+                        Workbook sourceWorkbook = new Workbook(filePath);
+
+                        // Copy each worksheet from the source workbook
+                        foreach (Worksheet srcSheet in sourceWorkbook.Worksheets)
+                        {
+                            // Add a copy of the source worksheet to the merged workbook
+                            // Use the overload that accepts a sheet name
+                            mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                            Console.WriteLine($"  Copied worksheet \"{srcSheet.Name}\"");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
+                    }
+                }
+
+                if (mergedWorkbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: No worksheets were copied. Exiting without creating a file.");
+                    return;
+                }
+
+                // Apply write protection with the specified password
+                mergedWorkbook.Settings.WriteProtection.Password = protectionPassword;
+                Console.WriteLine($"Applied write protection with password: \"{protectionPassword}\"");
+
+                // Save the merged and protected workbook
+                mergedWorkbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved successfully to \"{outputFile}\"");
             }
-
-            if (src2 != null && src2.Worksheets.Count > 0)
+            catch (Exception ex)
             {
-                mergedWorkbook.Worksheets.AddCopy(src2.Worksheets[0].Name);
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Remove the initially created empty sheet (optional)
-            if (mergedWorkbook.Worksheets.Count > 0)
-            {
-                mergedWorkbook.Worksheets.RemoveAt(0);
-            }
-
-            // Encrypt the workbook with a password
-            mergedWorkbook.Settings.Password = "Confidential123";
-
-            // Save the encrypted workbook
-            string outputPath = "MergedEncrypted.xlsx";
-            mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Merged workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,22 +1,68 @@
-// Title: How to set the write‑protection author to the current Windows user and save the workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change workbook write protection author to Environment.UserName | Set Excel file write‑protection author to logged‑in Windows user with Aspose.Cells | Save an Excel workbook after updating write protection metadata in .NET | Aspose.Cells update write protection author programmatically in C# | How to preserve write‑protection settings when re‑saving an Excel file with Aspose.Cells
-// Tags: Aspose.Cells write protection author | C# set workbook write protection metadata | environment username Excel protection | Aspose.Cells save workbook after protection change | Excel write protection author .NET
+// Title: Update Excel workbook write‑protection author to the current Windows user and save with Aspose.Cells for .NET
+// Common Searches: how to change the write protection author of an Excel file using Aspose.Cells in C# | C# code to set workbook write protection author to Environment.UserName with Aspose.Cells | Aspose.Cells update write protection author and save workbook programmatically | replace Excel write protection author with logged‑in Windows user using Aspose.Cells .NET | command line tool to modify Excel write protection author with Aspose.Cells
+// Tags: Aspose.Cells write protection author update | C# modify Excel protection author | save workbook after protection change Aspose.Cells | environment.username Excel author property | command line Excel protection update .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook with Aspose.Cells, assigns the current Windows user name to the workbook's write‑protection author via workbook.Settings.WriteProtection.Author, and then saves the modified workbook to a new file.
-class Program
+namespace WriteProtectionAuthorUpdater
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, retrieves the current Windows user name via Environment.UserName, assigns it to workbook.Settings.WriteProtection.Author, and then saves the workbook (overwriting the original or to a new file) in XLSX format.
+    class Program
     {
-        // Load the existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Validate arguments
+                if (args.Length < 1 || args.Length > 2)
+                {
+                    Console.WriteLine("Usage: WriteProtectionAuthorUpdater <inputWorkbookPath> [outputWorkbookPath]");
+                    return;
+                }
 
-        // Change the write‑protection author to the current Windows user name
-        workbook.Settings.WriteProtection.Author = Environment.UserName;
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-        // Re‑save the workbook (you can overwrite or specify a new file name)
-        workbook.Save("output.xlsx");
+                // Determine output path
+                string outputPath;
+                if (args.Length == 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    // Overwrite the original file
+                    outputPath = inputPath;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Get the current Windows user name
+                string currentUser = Environment.UserName;
+
+                // Update the write protection author
+                WriteProtection writeProtection = workbook.Settings.WriteProtection;
+                writeProtection.Author = currentUser;
+
+                // Optionally, you can keep existing password/recommendReadOnly settings unchanged
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully updated write protection author to \"{currentUser}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

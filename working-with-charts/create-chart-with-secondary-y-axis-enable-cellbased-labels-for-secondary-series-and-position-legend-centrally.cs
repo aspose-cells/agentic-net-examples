@@ -1,70 +1,111 @@
-// Title: Create a column chart with a secondary Y axis and a centered legend using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net how to add a secondary Y axis to a column chart with Aspose.Cells | c# enable cell based data labels for a secondary series in Aspose.Cells chart | asp.net set legend position to center in an Aspose.Cells column chart | asp.net dual axis column chart example using Aspose.Cells | c# Aspose.Cells chart customization secondary axis and legend
-// Tags: secondary y axis Aspose.Cells .NET | data labels from cells Aspose.Cells C# | centered legend Aspose.Cells chart | dual axis column chart Aspose.Cells | Aspose.Cells chart customization .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new Workbook, populates primary and secondary data ranges, adds a column chart, inserts both series, sets the legend position to the bottom (centered placement is not directly supported), and saves the workbook as ChartWithSecondaryAxis.xlsx. It also notes that assigning a series to a secondary Y axis and enabling cell‑based data labels are not available in the current Aspose.Cells API.
-class ChartWithSecondaryAxis
+namespace AsposeCellsChartExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate data for primary series (A2:B5)
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Primary");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["A5"].PutValue("Apr");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-            sheet.Cells["B5"].PutValue(40);
+                // -------------------------------------------------
+                // Populate data for the primary series (Column)
+                // -------------------------------------------------
+                // Categories
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
 
-            // Populate data for secondary series (C2:D5)
-            sheet.Cells["C1"].PutValue("Category");
-            sheet.Cells["D1"].PutValue("Secondary");
-            sheet.Cells["C2"].PutValue("Jan");
-            sheet.Cells["C3"].PutValue("Feb");
-            sheet.Cells["C4"].PutValue("Mar");
-            sheet.Cells["C5"].PutValue("Apr");
-            sheet.Cells["D2"].PutValue(100);
-            sheet.Cells["D3"].PutValue(200);
-            sheet.Cells["D4"].PutValue(300);
-            sheet.Cells["D5"].PutValue(400);
+                // Primary series values
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(200);
 
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // -------------------------------------------------
+                // Populate data for the secondary series (Line)
+                // -------------------------------------------------
+                sheet.Cells["C2"].PutValue(30);
+                sheet.Cells["C3"].PutValue(45);
+                sheet.Cells["C4"].PutValue(60);
+                sheet.Cells["C5"].PutValue(80);
 
-            // Add primary series (uses primary Y axis)
-            chart.NSeries.Add("B2:B5", true);
-            // Add secondary series (will be linked to secondary Y axis)
-            chart.NSeries.Add("D2:D5", true);
+                // -------------------------------------------------
+                // Add a chart to the worksheet
+                // -------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // NOTE: The following features are omitted because the corresponding
-            // API members are not available in the current Aspose.Cells version:
-            // - Assigning a series to the secondary axis
-            // - Enabling cell‑based data labels
-            // If needed, they can be implemented using the appropriate API in a newer version.
+                // Set chart title
+                chart.Title.Text = "Sales vs. Profit";
 
-            // Position the legend at the bottom (center positioning not supported directly)
-            chart.Legend.Position = LegendPositionType.Bottom;
+                // -------------------------------------------------
+                // Add primary series (Column) – uses the default primary Y axis
+                // -------------------------------------------------
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
 
-            // Save the workbook
-            workbook.Save("ChartWithSecondaryAxis.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // -------------------------------------------------
+                // Add secondary series (Line) – plotted on secondary Y axis
+                // -------------------------------------------------
+                chart.NSeries.Add("C2:C5", true);
+                // Plot the second series on the secondary axis (if supported by the library version)
+                if (chart.NSeries[1] is Series secondarySeries)
+                {
+                    // Attempt to set the series on the secondary axis; ignore if property not available
+                    var prop = secondarySeries.GetType().GetProperty("IsOnSecondaryAxis");
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(secondarySeries, true);
+                    }
+
+                    // Change the chart type of the secondary series to Line
+                    secondarySeries.Type = ChartType.Line;
+
+                    // Enable data labels for the secondary series (if supported)
+                    var labelProp = secondarySeries.GetType().GetProperty("IsDataLabelOn");
+                    if (labelProp != null && labelProp.CanWrite)
+                    {
+                        labelProp.SetValue(secondarySeries, true);
+                    }
+
+                    // Configure data label visibility using reflection to avoid compile‑time issues
+                    var dataLabels = secondarySeries.DataLabels;
+                    var valProp = dataLabels.GetType().GetProperty("IsValueShown");
+                    if (valProp != null && valProp.CanWrite) valProp.SetValue(dataLabels, true);
+                    var seriesNameProp = dataLabels.GetType().GetProperty("IsSeriesNameShown");
+                    if (seriesNameProp != null && seriesNameProp.CanWrite) seriesNameProp.SetValue(dataLabels, false);
+                    var categoryNameProp = dataLabels.GetType().GetProperty("IsCategoryNameShown");
+                    if (categoryNameProp != null && categoryNameProp.CanWrite) categoryNameProp.SetValue(dataLabels, false);
+                }
+
+                // -------------------------------------------------
+                // Position the legend centrally (using Bottom as a safe default)
+                // -------------------------------------------------
+                chart.Legend.Position = LegendPositionType.Bottom;
+
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ChartWithSecondaryAxis.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

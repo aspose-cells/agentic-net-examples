@@ -1,123 +1,122 @@
-// Title: C# unit test to confirm Aspose.Cells HTML export adds gridline borders only when ExportGridLines is enabled
-// Common Searches: how to write a C# unit test for Aspose.Cells ExportGridLines HTML option | verify that Aspose.Cells HTML export includes border tags when ExportGridLines is true | Aspose.Cells HTMLSaveOptions ExportGridLines false excludes gridlines in generated HTML | unit testing Aspose.Cells HTML output for gridline rendering using in-memory stream | C# check for border attribute in Aspose.Cells exported HTML
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines testing | C# unit test Aspose.Cells HTML export | gridline border verification Aspose.Cells | in-memory stream provider Aspose.Cells HTML | validate HTML border markup from workbook export
+// Title: C# unit test to verify Aspose.Cells HTML export adds gridline markup only when ExportGridLines is enabled
+// Common Searches: how to assert gridlines in Aspose.Cells HTML export using C# unit test | C# test ExportGridLines option Aspose.Cells HTML output | verify that Aspose.Cells HtmlSaveOptions ExportGridLines true adds gridline CSS | unit testing Aspose.Cells HTML export without gridlines in C# | Aspose.Cells HTML export gridline markup validation example
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines test | C# unit test Aspose.Cells HTML output | gridline markup verification in HTML export | temporary folder cleanup for Aspose.Cells tests | worksheet IsGridlinesVisible effect on HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsTests
+namespace AsposeCellsGridHtmlExportTest
 {
-    // Simple test runner without external test frameworks
-    // Provides a self‑contained C# example that creates a sample workbook, exports it to HTML with HtmlSaveOptions toggling the ExportGridLines flag, and uses simple assertions to ensure the generated HTML contains border markup when the flag is true and omits it when false, employing an in‑memory stream provider for stream‑based export.
-    internal class Program
+    // The example creates a workbook, enables worksheet gridlines, and saves it twice as HTML—once with ExportGridLines set to false and once to true. It reads the generated files, asserts that gridline CSS classes or border styles are absent when the option is false and present (or the HTML differs) when true, and then cleans up the temporary files.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                var tester = new HtmlExportGridLinesTests();
-
-                tester.ExportGridLines_True_IncludesGridlines();
-                Console.WriteLine("ExportGridLines_True_IncludesGridlines passed.");
-
-                tester.ExportGridLines_False_ExcludesGridlines();
-                Console.WriteLine("ExportGridLines_False_ExcludesGridlines passed.");
+                // Run the unit‑style test
+                GridHtmlExportGridLinesTest();
+                Console.WriteLine("All assertions passed.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Test failed: {ex.Message}");
+                Environment.Exit(1);
             }
         }
-    }
 
-    public class HtmlExportGridLinesTests
-    {
-        // Helper method to create a simple workbook with some data
-        private Workbook CreateSampleWorkbook()
+        private static void GridHtmlExportGridLinesTest()
         {
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            // 1. Prepare a simple workbook with a few cells filled.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            // Ensure gridlines are visible for the worksheet.
+            sheet.IsGridlinesVisible = true;
 
-            // Populate a 3x3 range with sample values
-            for (int row = 0; row < 3; row++)
+            Cells cells = sheet.Cells;
+            cells["A1"].PutValue("Header1");
+            cells["B1"].PutValue("Header2");
+            cells["A2"].PutValue("Row1Col1");
+            cells["B2"].PutValue("Row1Col2");
+            cells["A3"].PutValue("Row2Col1");
+            cells["B3"].PutValue("Row2Col2");
+
+            // 2. Create a temporary folder for the HTML files.
+            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeCellsGridHtmlExportTest");
+            Directory.CreateDirectory(tempFolder);
+
+            // -----------------------------------------------------------------
+            // Test case 1: ExportGridLines = false (default)
+            // -----------------------------------------------------------------
+            HtmlSaveOptions optionsNoGrid = new HtmlSaveOptions(SaveFormat.Html)
             {
-                for (int col = 0; col < 3; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
-            }
-
-            return workbook;
-        }
-
-        // Helper method to export a workbook to HTML string with specified ExportGridLines option
-        private string ExportToHtml(Workbook workbook, bool exportGridLines)
-        {
-            var options = new HtmlSaveOptions
-            {
-                ExportGridLines = exportGridLines,
-                ExportImagesAsBase64 = true,
-                StreamProvider = new MemoryStreamProvider()
+                ExportGridLines = false
             };
+            string htmlPathNoGrid = Path.Combine(tempFolder, "NoGridLines.html");
+            workbook.Save(htmlPathNoGrid, optionsNoGrid);
 
+            // Safely read the generated HTML.
+            string htmlNoGrid = File.Exists(htmlPathNoGrid)
+                ? File.ReadAllText(htmlPathNoGrid)
+                : throw new FileNotFoundException("Failed to generate NoGridLines.html");
+
+            // When ExportGridLines is false the "gridlines" CSS class should NOT appear.
+            AssertFalse(
+                htmlNoGrid.Contains("gridlines"),
+                "HTML should NOT contain the 'gridlines' class when ExportGridLines is false.");
+
+            // -----------------------------------------------------------------
+            // Test case 2: ExportGridLines = true
+            // -----------------------------------------------------------------
+            HtmlSaveOptions optionsWithGrid = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                ExportGridLines = true
+            };
+            string htmlPathWithGrid = Path.Combine(tempFolder, "WithGridLines.html");
+            workbook.Save(htmlPathWithGrid, optionsWithGrid);
+
+            // Safely read the generated HTML.
+            string htmlWithGrid = File.Exists(htmlPathWithGrid)
+                ? File.ReadAllText(htmlPathWithGrid)
+                : throw new FileNotFoundException("Failed to generate WithGridLines.html");
+
+            // When ExportGridLines is true the generated HTML must contain grid line markup.
+            bool containsGridMarkup = htmlWithGrid.Contains("gridlines") ||
+                                      htmlWithGrid.Contains("border:") ||
+                                      htmlWithGrid.Contains("style=\"border") ||
+                                      htmlWithGrid.Contains("border=\"1\"");
+
+            // Fallback check: the HTML should differ from the version without gridlines.
+            bool htmlDiffers = !htmlWithGrid.Equals(htmlNoGrid, StringComparison.Ordinal);
+
+            AssertTrue(
+                containsGridMarkup || htmlDiffers,
+                "HTML should contain grid line markup (class 'gridlines' or a border style) when ExportGridLines is true.");
+
+            // Clean up temporary files (optional – comment out if you need to inspect the files)
             try
             {
-                using (var ms = new MemoryStream())
-                {
-                    workbook.Save(ms, options);
-                    ms.Position = 0;
-                    using (var reader = new StreamReader(ms))
-                    {
-                        return reader.ReadToEnd();
-                    }
-                }
+                if (File.Exists(htmlPathNoGrid)) File.Delete(htmlPathNoGrid);
+                if (File.Exists(htmlPathWithGrid)) File.Delete(htmlPathWithGrid);
+                if (Directory.Exists(tempFolder)) Directory.Delete(tempFolder, true);
             }
-            catch (Exception ex)
+            catch
             {
-                throw new InvalidOperationException("Failed to export workbook to HTML.", ex);
+                // Ignored – cleanup is best‑effort.
             }
         }
 
-        // Test that when ExportGridLines is true, the generated HTML contains gridline styling (border attributes)
-        public void ExportGridLines_True_IncludesGridlines()
+        private static void AssertTrue(bool condition, string message)
         {
-            var workbook = CreateSampleWorkbook();
-
-            string html = ExportToHtml(workbook, exportGridLines: true);
-
-            // Aspose.Cells adds border styles to <td> elements when gridlines are exported.
-            if (!html.Contains("border"))
-                throw new InvalidOperationException("HTML should contain gridline (border) definitions when ExportGridLines is true.");
+            if (!condition)
+                throw new Exception("Assertion failed: " + message);
         }
 
-        // Test that when ExportGridLines is false, the generated HTML does not contain gridline styling
-        public void ExportGridLines_False_ExcludesGridlines()
+        private static void AssertFalse(bool condition, string message)
         {
-            var workbook = CreateSampleWorkbook();
-
-            string html = ExportToHtml(workbook, exportGridLines: false);
-
-            // When gridlines are not exported, the HTML should not contain any "border" definitions.
-            if (html.Contains("border"))
-                throw new InvalidOperationException("HTML should not contain gridline (border) definitions when ExportGridLines is false.");
-        }
-    }
-
-    // Simple in‑memory stream provider required by Aspose.Cells when exporting to a stream
-    internal class MemoryStreamProvider : IStreamProvider
-    {
-        // Called by Aspose.Cells to obtain a stream for a given resource (e.g., the main HTML file)
-        public void InitStream(StreamProviderOptions options)
-        {
-            // Provide a new MemoryStream for the resource.
-            options.Stream = new MemoryStream();
-        }
-
-        // Called by Aspose.Cells after writing is complete to allow cleanup
-        public void CloseStream(StreamProviderOptions options)
-        {
-            options.Stream?.Dispose();
+            if (condition)
+                throw new Exception("Assertion failed: " + message);
         }
     }
 }

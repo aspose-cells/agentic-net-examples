@@ -1,97 +1,155 @@
-// Title: Batch convert .xls and .xlsx workbooks to CSV in C# with Aspose.Cells, removing leading blank rows and preserving the header row
-// Common Searches: C# Aspose.Cells batch convert multiple Excel files to CSV | How to skip empty rows at top of Excel when exporting to CSV using Aspose.Cells | Preserve first row as header while converting .xls to CSV in .NET | Delete leading blank rows before saving workbook as CSV with Aspose.Cells | Convert all Excel workbooks in a folder to CSV using Aspose.Cells for .NET
-// Tags: batch Excel to CSV conversion Aspose.Cells | trim leading empty rows Aspose.Cells | keep header row when exporting CSV .NET | convert multiple .xls and .xlsx files programmatically | delete rows before CSV save Aspose.Cells
+// Title: Batch convert Excel files to UTF-8 CSV while removing leading blank rows and columns using Aspose.Cells for .NET
+// Common Searches: C# program to convert all Excel files in a folder to CSV with Aspose.Cells | How to skip leading empty rows and columns when exporting Excel to CSV in .NET | Batch export of .xls, .xlsx, .xlsm files to UTF-8 CSV using Aspose.Cells | Trim blank rows and columns during CSV export with Aspose.Cells in C# | Save first worksheet of multiple workbooks as CSV preserving headers Aspose.Cells
+// Tags: Aspose.Cells bulk workbook CSV export | remove leading blanks Aspose.Cells CSV | TxtSaveOptions configuration for CSV Aspose.Cells | export defined cell area to CSV C# | enumerate Excel files in directory using Aspose.Cells
 
 using System;
 using System.IO;
-using System.Linq;
+using System.Text;
 using Aspose.Cells;
 
-namespace ExcelConversion
+namespace BatchExcelToCsv
 {
-    // The C# program scans a specified input directory for .xls and .xlsx files, loads each workbook with Aspose.Cells, removes any leading rows that contain only empty cells, and saves the first worksheet as a CSV file in an output directory, ensuring the first non‑empty row (the header) is retained.
-    class ExcelToCsvBatchConverter
+    // The C# utility scans a given input folder for supported Excel formats (.xls, .xlsx, .xlsm, .xlsb, .ods), loads each workbook with Aspose.Cells, detects the first non‑empty row and column to define an export area, and saves the active worksheet as a UTF‑8 encoded CSV using a comma separator. Leading blank rows and columns are trimmed, column headers are retained, and empty sheets produce empty CSV files. Processed files are written to a configurable output directory with console logging for progress and errors.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Folder containing source Excel files
-            string inputFolder = @"C:\InputExcelFiles";
-            // Folder where CSV files will be saved
-            string outputFolder = @"C:\OutputCsvFiles";
+            // Determine input and output directories.
+            // If arguments are provided, use them; otherwise use default folders relative to the executable.
+            string inputFolder = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Input");
+            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Output");
 
-            // Verify input folder exists
             if (!Directory.Exists(inputFolder))
             {
                 Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Ensure output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Gather .xlsx and .xls files
-            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-            excelFiles = excelFiles.Concat(Directory.GetFiles(inputFolder, "*.xls")).ToArray();
+            // Supported Excel extensions.
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".ods" };
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            int processedCount = 0;
 
-            foreach (string excelPath in excelFiles)
+            foreach (string filePath in files)
             {
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // Skip unsupported files.
+
                 try
                 {
-                    // Verify the file still exists before loading
-                    if (!File.Exists(excelPath))
-                    {
-                        Console.WriteLine($"File not found, skipping: {excelPath}");
-                        continue;
-                    }
+                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
 
-                    // Load the workbook
-                    Workbook workbook = new Workbook(excelPath);
-
-                    // Work with the first worksheet
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(filePath);
                     Worksheet sheet = workbook.Worksheets[0];
                     Cells cells = sheet.Cells;
 
-                    // Find the first row that contains any non‑empty cell
-                    int firstNonEmptyRow = -1;
-                    for (int row = 0; row <= cells.MaxDataRow; row++)
+                    // Determine the first non‑empty row.
+                    int firstDataRow = FindFirstNonEmptyRow(cells);
+                    // Determine the first non‑empty column.
+                    int firstDataColumn = FindFirstNonEmptyColumn(cells);
+
+                    // If the sheet is completely empty, just create an empty CSV.
+                    if (firstDataRow == -1 || firstDataColumn == -1)
                     {
-                        bool rowHasData = false;
-                        for (int col = 0; col <= cells.MaxDataColumn; col++)
-                        {
-                            if (!string.IsNullOrWhiteSpace(cells[row, col].StringValue))
-                            {
-                                rowHasData = true;
-                                break;
-                            }
-                        }
-                        if (rowHasData)
-                        {
-                            firstNonEmptyRow = row;
-                            break;
-                        }
+                        Console.WriteLine("  Sheet is empty. Creating an empty CSV.");
+                        string emptyCsvPath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(filePath) + ".csv");
+                        File.WriteAllText(emptyCsvPath, string.Empty, Encoding.UTF8);
+                        processedCount++;
+                        continue;
                     }
 
-                    // Delete leading blank rows if needed
-                    if (firstNonEmptyRow > 0)
+                    // Define the export area to exclude leading blank rows/columns.
+                    CellArea exportArea = new CellArea
                     {
-                        cells.DeleteRows(0, firstNonEmptyRow);
-                    }
+                        StartRow = firstDataRow,
+                        EndRow = cells.MaxDataRow,
+                        StartColumn = firstDataColumn,
+                        EndColumn = cells.MaxDataColumn
+                    };
 
-                    // Build output CSV file path
-                    string csvFileName = Path.GetFileNameWithoutExtension(excelPath) + ".csv";
-                    string csvPath = Path.Combine(outputFolder, csvFileName);
+                    // Configure CSV save options.
+                    TxtSaveOptions saveOptions = new TxtSaveOptions
+                    {
+                        Separator = ',',                     // Use comma as delimiter.
+                        Encoding = Encoding.UTF8,            // UTF‑8 encoding.
+                        ExportAllSheets = false,             // Export only the active sheet.
+                        ExportArea = exportArea,             // Trim leading blanks.
+                        // The following property exists in recent versions; if not, it will be ignored at compile time.
+                        // TrimLeadingBlankRowAndColumn = true
+                    };
 
-                    // Save as CSV
-                    workbook.Save(csvPath, SaveFormat.Csv);
-                    Console.WriteLine($"Converted: {Path.GetFileName(excelPath)} -> {csvFileName}");
+                    // Build output file path.
+                    string outputFile = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(filePath) + ".csv");
+
+                    // Save as CSV.
+                    workbook.Save(outputFile, saveOptions);
+
+                    Console.WriteLine($"  Saved CSV to: {outputFile}");
+                    processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{excelPath}': {ex.Message}");
+                    Console.WriteLine($"  Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
-            Console.WriteLine("Batch conversion completed.");
+            Console.WriteLine($"Batch conversion completed. {processedCount} file(s) processed.");
+        }
+
+        private static int FindFirstNonEmptyRow(Cells cells)
+        {
+            for (int row = 0; row <= cells.MaxDataRow; row++)
+            {
+                for (int col = 0; col <= cells.MaxDataColumn; col++)
+                {
+                    if (!IsCellEmpty(cells[row, col]))
+                        return row;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Finds the index of the first column that contains at least one non‑empty cell.
+        /// Returns -1 if all columns are empty.
+        /// </summary>
+        private static int FindFirstNonEmptyColumn(Cells cells)
+        {
+            for (int col = 0; col <= cells.MaxDataColumn; col++)
+            {
+                for (int row = 0; row <= cells.MaxDataRow; row++)
+                {
+                    if (!IsCellEmpty(cells[row, col]))
+                        return col;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Determines whether a cell is considered empty (null, empty string, or whitespace only).
+        /// </summary>
+        private static bool IsCellEmpty(Cell cell)
+        {
+            if (cell == null)
+                return true;
+
+            // Check for null value.
+            if (cell.Value == null)
+                return true;
+
+            // For string values, treat whitespace-only as empty.
+            if (cell.Type == CellValueType.IsString)
+            {
+                string str = cell.StringValue;
+                return string.IsNullOrWhiteSpace(str);
+            }
+
+            // For other types (numeric, date, boolean, etc.) consider them non‑empty.
+            return false;
         }
     }
 }

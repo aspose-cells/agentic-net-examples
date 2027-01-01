@@ -1,7 +1,3 @@
-// Title: Unlock a locked textbox shape and modify its position and size using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unlock textbox shape on protected worksheet | change textbox dimensions after unlocking shape in Aspose.Cells | C# code to modify position of a locked textbox in Excel using Aspose.Cells | unprotect worksheet and edit textbox size with Aspose.Cells for .NET | set IsLocked false for textbox shape in Aspose.Cells example
-// Tags: textbox shape IsLocked flag Aspose.Cells | shape Left Top Width Height adjustment Aspose.Cells | worksheet protection handling Aspose.Cells C# | shape dimension editing Aspose.Cells .NET | unlock and move textbox Aspose.Cells sample
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,67 +5,105 @@ using Aspose.Cells.Drawing;
 
 namespace UnlockTextboxDemo
 {
-    // The example loads an Excel workbook, optionally unprotects the first worksheet, iterates through its shapes to locate textbox AutoShape objects, clears the IsLocked flag, and then sets new Left, Top, Width, and Height values before saving the modified file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input and output Excel files.
-            string inputFile = "LockedTextbox.xlsx";
-            string outputFile = "UnlockedTextbox.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: UnlockTextboxDemo.exe <input.xlsx> <output.xlsx> [textboxName]");
+                return;
+            }
 
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string targetName = args.Length >= 3 ? args[2] : null; // optional name filter
+
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            // Load the workbook
+            Workbook workbook;
             try
             {
-                // Verify that the input file exists.
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
-                    return;
-                }
-
-                // Load the workbook that contains the locked textbox.
-                Workbook workbook = new Workbook(inputFile);
-
-                // Work with the first worksheet (adjust index if needed).
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // If the worksheet is protected, unprotect it first.
-                // This is required because a protected sheet can prevent shape modifications.
-                if (worksheet.IsProtected)
-                {
-                    // No password assumed; pass null or empty string if a password was set.
-                    worksheet.Unprotect();
-                }
-
-                // Iterate through all shapes on the worksheet.
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    // Identify textbox shapes.
-                    if (shape.AutoShapeType == AutoShapeType.TextBox)
-                    {
-                        Console.WriteLine($"Found TextBox shape: Name=\"{shape.Name}\"");
-
-                        // Unlock the shape so its position and size can be edited.
-                        shape.IsLocked = false;
-
-                        // Example: change its position and size to demonstrate that it is now editable.
-                        shape.Left = 100;   // distance from the left edge of the worksheet
-                        shape.Top = 50;     // distance from the top edge of the worksheet
-                        shape.Width = 300;  // width of the textbox
-                        shape.Height = 100; // height of the textbox
-
-                        Console.WriteLine("Textbox unlocked and repositioned.");
-                    }
-                }
-
-                // Save the modified workbook.
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved to \"{outputFile}\".");
+                workbook = new Workbook(inputPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Work with the first worksheet (adjust as needed)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Unprotect the worksheet if it is protected
+            if (sheet.IsProtected)
+            {
+                try
+                {
+                    sheet.Unprotect(); // No password assumed
+                    Console.WriteLine("Worksheet was protected – it has been unprotected.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unable to unprotect worksheet: {ex.Message}");
+                }
+            }
+
+            // Locate the target textbox shape
+            Shape targetShape = null;
+            for (int i = 0; i < sheet.Shapes.Count; i++)
+            {
+                Shape shape = sheet.Shapes[i];
+
+                // Identify textbox by checking if it contains text
+                if (!string.IsNullOrEmpty(shape.Text))
+                {
+                    if (string.IsNullOrEmpty(targetName) ||
+                        shape.Name.Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetShape = shape;
+                        break;
+                    }
+                }
+            }
+
+            if (targetShape == null)
+            {
+                Console.WriteLine(string.IsNullOrEmpty(targetName)
+                    ? "No textbox shape found in the worksheet."
+                    : $"No textbox named \"{targetName}\" found in the worksheet.");
+                return;
+            }
+
+            // Adjust position and size as a demonstration
+            try
+            {
+                // 1 point = 12700 EMU; using 9525 EMU approximates 0.75 point for demonstration
+                targetShape.Left += 20 * 9525;   // Move 20 points to the right
+                targetShape.Width += 30 * 9525; // Increase width by 30 points
+                Console.WriteLine($"Textbox \"{targetShape.Name}\" position and size have been adjusted.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to modify position/size: {ex.Message}");
+            }
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

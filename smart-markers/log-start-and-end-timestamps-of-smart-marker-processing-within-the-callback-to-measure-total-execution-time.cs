@@ -1,94 +1,115 @@
-// Title: Measure smart marker processing time in C# with Aspose.Cells by logging start and end timestamps
-// Common Searches: how to log start and end time of Aspose.Cells smart marker processing in C# | C# code to measure execution duration of WorkbookDesigner.Process for smart markers | track smart marker processing performance using Aspose.Cells .NET | log timestamps before and after smart marker replacement with Aspose.Cells | measure total time taken by smart markers in a .xlsx workbook using C#
-// Tags: smart marker processing timing Aspose.Cells | WorkbookDesigner execution duration logging | C# Aspose.Cells performance tracking | log smart marker timestamps .NET | measure smart marker execution time
+// Title: C# example: Log start and end timestamps of smart marker processing using ISmartMarkerCallBack in Aspose.Cells
+// Common Searches: how to log start and end time of smart marker processing in Aspose.Cells C# | using ISmartMarkerCallBack to measure smart marker execution duration | retrieve total processing time after WorkbookDesigner.Process in .NET | example of timestamp logging in Aspose.Cells smart marker callback | calculate smart marker processing time with Aspose.Cells API
+// Tags: ISmartMarkerCallBack timestamp logging C# | WorkbookDesigner smart marker timing | Aspose.Cells smart marker callback performance | measure smart marker execution time .NET | log smart marker timestamps
 
 using System;
-using System.IO;
 using System.Data;
 using Aspose.Cells;
 
-namespace SmartMarkerTimingExample
+namespace SmartMarkerTimingDemo
 {
-    // Simple timing helper class (no Aspose callback interface required)
-    // The example creates a helper class that records the start time when instantiated, runs WorkbookDesigner.Process to fill smart markers, then logs the end time and total elapsed time. It demonstrates loading or creating a workbook, supplying a DataSet as the data source, processing smart markers, saving the result, and outputting timing information to the console.
-    public class SmartMarkerTimingHelper
+    // Callback implementation to log timestamps during smart marker processing
+    // The sample implements a SmartMarkerTimerCallback that records the first call timestamp as the start time and updates the end time on each callback invocation. After processing smart markers with WorkbookDesigner, the program prints the total duration, start, and end timestamps in ISO‑8601 format, then saves the resulting workbook.
+    public class SmartMarkerTimerCallback : ISmartMarkerCallBack
     {
-        private readonly DateTime _startTime;
+        private DateTime? _startTime;
+        private DateTime? _endTime;
+        private bool _hasStarted;
 
-        public SmartMarkerTimingHelper()
+        public void Process(int sheetIndex, int rowIndex, int columnIndex, string tableName, string columnName)
         {
-            _startTime = DateTime.Now;
-            Console.WriteLine($"Smart marker processing started at {_startTime:O}");
+            // Record start time on the first invocation
+            if (!_hasStarted)
+            {
+                _startTime = DateTime.Now;
+                _hasStarted = true;
+                Console.WriteLine($"[Callback] Smart marker processing started at {_startTime:O}");
+            }
+
+            // Record end time on each invocation (the last call will hold the final timestamp)
+            _endTime = DateTime.Now;
+
+            // Optional: detailed per‑cell logging
+            Console.WriteLine($"[Callback] Sheet:{sheetIndex} Row:{rowIndex} Column:{columnIndex} Table:\"{tableName}\" Column:\"{columnName}\"");
         }
 
-        public void LogCompletion()
-        {
-            DateTime endTime = DateTime.Now;
-            Console.WriteLine($"Smart marker processing ended at {endTime:O}");
-            Console.WriteLine($"Total execution time: {endTime - _startTime}");
-        }
+        // Expose the captured timestamps
+        public DateTime? StartTime => _startTime;
+        public DateTime? EndTime => _endTime;
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for template and output files
+            const string templatePath = "SmartMarkerTemplate.xlsx";
+            const string outputPath = "SmartMarkerProcessed.xlsx";
 
-            try
+            // Ensure a template workbook with smart markers exists
+            if (!System.IO.File.Exists(templatePath))
             {
-                // Ensure the input file exists; create a minimal workbook if it does not.
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a placeholder workbook.");
-                    var placeholderWorkbook = new Workbook();
-                    var ws = placeholderWorkbook.Worksheets[0];
-                    ws.Cells["A1"].PutValue("Smart Marker Example");
-                    placeholderWorkbook.Save(inputPath);
-                }
-
-                // Load the workbook that contains smart markers
-                var workbook = new Workbook(inputPath);
-
-                // Prepare the data source for smart markers using a DataSet
-                var dataTable = new DataTable("Employees");
-                dataTable.Columns.Add("Name", typeof(string));
-                dataTable.Columns.Add("Age", typeof(int));
-                dataTable.Rows.Add("John Doe", 30);
-                dataTable.Rows.Add("Jane Smith", 28);
-
-                var dataSet = new DataSet();
-                dataSet.Tables.Add(dataTable);
-
-                // Set up the WorkbookDesigner with the data source
-                var designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dataSet);
-
-                // Timing helper
-                var timingHelper = new SmartMarkerTimingHelper();
-
-                // Process smart markers (no custom callback needed)
-                designer.Process();
-
-                // Log completion time
-                timingHelper.LogCompletion();
-
-                // Ensure the output directory exists
-                var outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the processed workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Processed workbook saved to \"{outputPath}\".");
+                CreateTemplateWorkbook(templatePath);
+                Console.WriteLine($"Template workbook created at \"{templatePath}\".");
             }
-            catch (Exception ex)
+
+            // Load the template workbook
+            Workbook templateWorkbook = new Workbook(templatePath);
+
+            // Initialize WorkbookDesigner with the loaded workbook
+            WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+
+            // Prepare a simple data source
+            DataTable data = new DataTable("Products");
+            data.Columns.Add("Name", typeof(string));
+            data.Columns.Add("Price", typeof(double));
+            data.Rows.Add("Apple", 1.20);
+            data.Rows.Add("Banana", 0.80);
+            data.Rows.Add("Cherry", 2.50);
+
+            // Set the data source for the designer
+            designer.SetDataSource(data);
+
+            // Attach the callback that will log timestamps
+            SmartMarkerTimerCallback callback = new SmartMarkerTimerCallback();
+            designer.CallBack = callback;
+
+            // Process smart markers (preserve unrecognized markers)
+            designer.Process(true);
+
+            // After processing, output the captured start and end timestamps
+            if (callback.StartTime.HasValue && callback.EndTime.HasValue)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine();
+                Console.WriteLine($"Smart marker processing total duration: {(callback.EndTime.Value - callback.StartTime.Value).TotalMilliseconds} ms");
+                Console.WriteLine($"Start Time: {callback.StartTime:O}");
+                Console.WriteLine($"End   Time: {callback.EndTime:O}");
             }
+            else
+            {
+                Console.WriteLine("Callback did not record timestamps.");
+            }
+
+            // Save the processed workbook
+            designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Processed workbook saved to \"{outputPath}\".");
+        }
+
+        // Helper method to create a minimal template workbook containing smart markers
+        private static void CreateTemplateWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Insert smart markers that reference the data source columns
+            cells["A1"].PutValue("&=Products.Name");
+            cells["B1"].PutValue("&=Products.Price");
+            // Add a formula that will be repeated for each data row
+            cells["C1"].PutValue("=B2*1.1"); // Example: price with 10% markup
+
+            // Save the template
+            wb.Save(path, SaveFormat.Xlsx);
         }
     }
 }

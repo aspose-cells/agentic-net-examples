@@ -1,26 +1,55 @@
-// Title: Freeze the first column in an Aspose.Cells worksheet and save the workbook as a macro‑enabled XLSM file (C#)
-// Common Searches: Aspose.Cells C# freeze first column of a worksheet | How to save an Aspose.Cells workbook as a macro‑enabled XLSM file | Example of using FreezePanes with Aspose.Cells to lock header columns | C# code to export a frozen worksheet to XLSM using Aspose.Cells | Create macro‑enabled Excel file with frozen panes in Aspose.Cells .NET
-// Tags: freeze first column Aspose.Cells C# | export workbook to XLSM Aspose.Cells | Aspose.Cells FreezePanes method example | macro-enabled Excel saving Aspose.Cells | worksheet freeze panes C# Aspose.Cells
-
+using System;
 using Aspose.Cells;
 
-// Demonstrates creating a new workbook, freezing the first column on the first worksheet with FreezePanes, and saving the result as a macro‑enabled XLSM file using Aspose.Cells for .NET.
-class Program
+namespace FreezeAndExportXlsm
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        var workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-        // Freeze the header columns (e.g., freeze the first column)
-        // Parameters: row, column, totalRows, totalColumns
-        // Here we freeze rows above row 0 and columns left of column 1 (first column)
-        sheet.FreezePanes(0, 1, 0, 1);
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Quantity");
+                sheet.Cells["D1"].PutValue("Price");
 
-        // Export the workbook to an XLSM file
-        workbook.Save("output.xlsm", SaveFormat.Xlsm);
+                for (int i = 2; i <= 10; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue(i - 1);
+                    sheet.Cells[$"B{i}"].PutValue($"Item {i - 1}");
+                    sheet.Cells[$"C{i}"].PutValue(10 * (i - 1));
+                    sheet.Cells[$"D{i}"].PutValue(1.5 * (i - 1));
+                }
+
+                // Freeze the first column (A) so that it stays visible while scrolling horizontally.
+                // FreezePanes(string cellName, int freezedRows, int freezedColumns)
+                // Using cell "B1" as the top‑left cell of the unfrozen pane freezes column A.
+                sheet.FreezePanes("B1", 0, 1);
+
+                // Optionally, you can also freeze the header row together with the column:
+                // sheet.FreezePanes("B2", 1, 1); // freezes row 1 and column A
+
+                // Save the workbook as a macro‑enabled XLSM file.
+                // Even without VBA code, the file will be saved in XLSM format.
+                string outputPath = "FrozenColumnsDemo.xlsm";
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

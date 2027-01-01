@@ -1,116 +1,84 @@
-// Title: Display all PivotTable data fields as percent of column using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set pivot table ShowValuesAs to PercentOfColumn for all data fields | How to format pivot table data fields as column percentages with Aspose.Cells | C# code to apply percent of column display to each data field in an Aspose.Cells pivot | Normalize pivot table values across columns using ShowValuesAs in Aspose.Cells | Refresh and calculate pivot table after changing data field display format in Aspose.Cells C#
-// Tags: Aspose.Cells percent of column display format | C# pivot table data field formatting API | PivotTable column percentage normalization technique | RefreshData and CalculateData methods Aspose.Cells | Iterate PivotTable DataFields to set display format
+// Title: Set PivotTable data fields to display values as column percentage in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to show pivot table data as percentage of column total | C# set ShowValuesAs for all data fields in an Aspose.Cells pivot table | display pivot table values as percent of column using Aspose.Cells .NET | Aspose.Cells pivot table percentage of column for multiple data fields C# example | convert pivot table sales figures to column percentages with Aspose.Cells
+// Tags: Aspose.Cells PivotTable ShowValuesAs PercentageOfColumn | C# set pivot data fields to column percentage | Aspose.Cells normalize pivot column totals | PivotTable data field display format percent .NET | Refresh pivot cache after ShowValuesAs in Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace AsposeCellsPivotShowValuesAsPercent
 {
-    // The example loads or creates a workbook with sample sales data, adds a PivotTable, assigns Category, Year, and Sales fields to row, column, and data areas, then loops through each data field to apply the PercentOfColumn display format via ShowValuesAs, refreshes and recalculates the PivotTable, and saves the workbook as an XLSX file.
+    // The example creates a workbook, fills it with sample sales data, adds a PivotTable, assigns row, column, and data fields, then iterates over each data field to set its ShowValuesAs format to PercentageOfColumn, refreshes the pivot cache, calculates the data, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Path to the source workbook (if you have an existing file, set the path here)
-                // If the file does not exist, we will create a workbook with sample data.
-                string sourceFile = "SourceData.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                Workbook workbook;
-                Worksheet sheet;
+                // Populate sample data for the pivot table
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Region");
+                sheet.Cells["C1"].PutValue("Sales");
 
-                if (File.Exists(sourceFile))
+                string[] categories = { "Electronics", "Electronics", "Furniture", "Furniture", "Office Supplies", "Office Supplies" };
+                string[] regions = { "North", "South", "North", "South", "North", "South" };
+                double[] sales = { 1200, 1500, 800, 950, 400, 600 };
+
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    // Load existing workbook
-                    workbook = new Workbook(sourceFile);
-                    sheet = workbook.Worksheets[0];
-                }
-                else
-                {
-                    // Create a new workbook and populate it with sample data
-                    workbook = new Workbook();
-                    sheet = workbook.Worksheets[0];
-                    Cells cells = sheet.Cells;
-
-                    // Header row
-                    cells["A1"].PutValue("Category");
-                    cells["B1"].PutValue("Year");
-                    cells["C1"].PutValue("Sales");
-
-                    // Sample rows
-                    string[] categories = { "Electronics", "Electronics", "Furniture", "Furniture", "Electronics", "Furniture" };
-                    int[] years = { 2020, 2020, 2020, 2021, 2021, 2021 };
-                    double[] sales = { 1200, 800, 150, 1300, 900, 200 };
-
-                    for (int i = 0; i < categories.Length; i++)
-                    {
-                        int row = i + 2; // Data starts at row 2
-                        cells[$"A{row}"].PutValue(categories[i]);
-                        cells[$"B{row}"].PutValue(years[i]);
-                        cells[$"C{row}"].PutValue(sales[i]);
-                    }
-
-                    // Save the source data workbook (optional, just for inspection)
-                    workbook.Save(sourceFile);
+                    int row = i + 2; // data starts at row 2 (0‑based index)
+                    sheet.Cells[row, 0].PutValue(categories[i]);
+                    sheet.Cells[row, 1].PutValue(regions[i]);
+                    sheet.Cells[row, 2].PutValue(sales[i]);
                 }
 
-                // -----------------------------------------------------------------
-                // Create a PivotTable based on the data range A1:C{lastRow}
-                // -----------------------------------------------------------------
-                int lastRow = sheet.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based
-                string sourceRange = $"=Sheet1!A1:C{lastRow}";
-
-                // Add a PivotTable to the same worksheet (you can also add it to another sheet)
+                // Add a pivot table based on the data range
                 PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add(sourceRange, "E3", "SalesPivot");
-                PivotTable pivot = pivots[pivotIndex];
 
-                // Add fields to the PivotTable
+                // Use the non‑obsolete overload that returns a PivotTable object
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior of the old Add method
+                    IsXlsClassic = true
+                };
+                // Destination cell E3 -> row index 2, column index 4 (0‑based)
+                PivotTable pivot = pivots.Add("=Sheet1!A1:C7", 2, 4, options);
+
+                // Add fields to the pivot table
                 pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // -----------------------------------------------------------------
-                // Set ShowValuesAsPercent for every data field
-                // -----------------------------------------------------------------
+                // Apply a style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Show values as percent of column total for each data field
                 foreach (PivotField dataField in pivot.DataFields)
                 {
-                    try
-                    {
-                        // Resolve enum values at runtime to avoid compile‑time dependency on specific enum members
-                        var displayFormat = (PivotFieldDataDisplayFormat)Enum.Parse(
-                            typeof(PivotFieldDataDisplayFormat), "PercentOfColumn", ignoreCase: true);
-                        var positionType = (PivotItemPositionType)Enum.Parse(
-                            typeof(PivotItemPositionType), "None", ignoreCase: true);
-
-                        dataField.ShowValuesAs(displayFormat, -1, positionType, -1);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to set ShowValuesAs for field '{dataField.Name}': {ex.Message}");
-                    }
+                    dataField.ShowValuesAs(
+                        PivotFieldDataDisplayFormat.PercentageOfColumn, // display as % of column total
+                        -1,                                            // base field (not required)
+                        PivotItemPositionType.Custom,                 // base item position (not required)
+                        -1);                                           // base item (not required)
                 }
 
-                // Refresh and calculate the PivotTable so that the new display format takes effect
-#pragma warning disable CS0618 // Suppress obsolete warning for RefreshData
-                pivot.RefreshData();
-#pragma warning restore CS0618
+                // Refresh the cache and calculate the pivot table
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // Save the workbook with the PivotTable
-                string outputFile = "PivotWithPercentValues.xlsx";
-                workbook.Save(outputFile, SaveFormat.Xlsx);
-
-                Console.WriteLine($"PivotTable created and saved to '{outputFile}'.");
-                Console.WriteLine("All data fields are now displayed as percent of column.");
+                // Save the workbook
+                string outputPath = "PivotShowValuesAsPercent.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Pivot table saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

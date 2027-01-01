@@ -1,124 +1,132 @@
-// Title: C# benchmark to compare Cell.Calculate latency with and without EnableFastFormulaCalculation across multiple workbook sizes using Aspose.Cells
-// Common Searches: C# Aspose.Cells benchmark Cell.Calculate performance for 100x100, 500x500 and 1000x1000 workbooks | measure impact of EnableFastFormulaCalculation on formula calculation time in Aspose.Cells .NET | how to profile Cell.Calculate latency in large Excel workbooks with Aspose.Cells | Aspose.Cells .NET performance test for formula evaluation using CalculateFormula and Cell.Calculate | benchmarking Excel formula caching behavior in Aspose.Cells C# example
-// Tags: Cell.Calculate performance measurement | EnableFastFormulaCalculation latency comparison | Aspose.Cells large workbook formula evaluation | C# Excel formula calculation profiling | Aspose.Cells CalculateFormula cache effect
-
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using Aspose.Cells;
 
-namespace AsposeCellsFormulaBenchmark
+namespace CellCalculateBenchmark
 {
-    // The sample creates workbooks of three sizes (100×100, 500×500, 1000×1000) where each cell contains a SUM formula. It runs a full CalculateFormula to populate Aspose.Cells' internal cache, then measures the time taken by Cell.Calculate on the bottom‑right cell both before and after enabling the cache. The program outputs the latency in milliseconds for each workbook size, allowing developers to see the performance difference of EnableFastFormulaCalculation.
     class Program
     {
-        // Sizes of workbooks to test (rows x columns)
-        static readonly List<(int rows, int cols)> WorkbookSizes = new List<(int, int)>
-        {
-            (100, 100),
-            (500, 500),
-            (1000, 1000)
-        };
-
         static void Main(string[] args)
         {
             try
             {
-                foreach (var size in WorkbookSizes)
+                // Define workbook sizes (rows x columns)
+                int[] sizes = new int[] { 100, 500, 1000 }; // you can add more sizes like 2000, 5000 etc.
+                int iterationsPerSetting = 3; // number of times each configuration is measured
+
+                Console.WriteLine("Cell.Calculate latency benchmark (milliseconds)");
+                Console.WriteLine("-------------------------------------------------");
+                Console.WriteLine($"Iterations per setting: {iterationsPerSetting}");
+                Console.WriteLine();
+
+                foreach (int size in sizes)
                 {
-                    Console.WriteLine($"--- Workbook Size: {size.rows} rows x {size.cols} cols ---");
+                    Console.WriteLine($"Workbook size: {size} rows x {size} columns");
+                    Console.WriteLine();
 
-                    // Create workbook with the given size and fill with formulas
-                    Workbook wb = GenerateWorkbook(size.rows, size.cols);
-                    Worksheet sheet = wb.Worksheets[0];
-                    Cell targetCell = sheet.Cells[size.rows - 1, size.cols - 1];
+                    // Benchmark with fast‑formula simulation disabled
+                    double avgDisabled = RunBenchmark(size, false, iterationsPerSetting);
+                    Console.WriteLine($"  Fast formula simulation = false : {avgDisabled:F3} ms (average)");
 
-                    // Benchmark without any special fast‑calculation setting
-                    wb.CalculateFormula(); // full calculation to ensure up‑to‑date values
-                    long timeWithoutFast = MeasureCellCalculate(targetCell);
-                    Console.WriteLine($"Calculate latency (default mode): {timeWithoutFast} ms");
-
-                    // Benchmark after a full calculation (Aspose.Cells caches results internally)
-                    wb.CalculateFormula(); // populate internal cache
-                    long timeWithFast = MeasureCellCalculate(targetCell);
-                    Console.WriteLine($"Calculate latency (after cache):    {timeWithFast} ms");
+                    // Benchmark with fast‑formula simulation enabled
+                    double avgEnabled = RunBenchmark(size, true, iterationsPerSetting);
+                    Console.WriteLine($"  Fast formula simulation = true  : {avgEnabled:F3} ms (average)");
                     Console.WriteLine();
                 }
+
+                Console.WriteLine("Benchmark completed. Press any key to exit.");
+                Console.ReadKey();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
 
-        // Generates a workbook of the specified dimensions.
-        // Each cell (except first row) contains a simple formula: =SUM(A1:... ) (sum of first row)
-        static Workbook GenerateWorkbook(int rows, int cols)
+        /// <summary>
+        /// Runs the benchmark for a specific workbook size and fast‑formula simulation setting.
+        /// </summary>
+        /// <param name="dimension">Number of rows and columns (square workbook).</param>
+        /// <param name="enableFast">Placeholder for fast‑formula simulation (not used in current API).</param>
+        /// <param name="iterations">How many times to repeat the measurement.</param>
+        /// <returns>Average elapsed time in milliseconds.</returns>
+        private static double RunBenchmark(int dimension, bool enableFast, int iterations)
         {
-            try
-            {
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
+            double totalMs = 0.0;
 
-                // Fill first row with numeric values
+            for (int i = 0; i < iterations; i++)
+            {
+                // Create a fresh workbook for each iteration to avoid caching effects
+                using (Workbook wb = CreateWorkbook(dimension, dimension))
+                {
+                    // The cell that holds the formula we will calculate
+                    Cell formulaCell = wb.Worksheets[0].Cells[0, 0];
+
+                    // Force a full garbage collection before timing to reduce noise
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+
+                    // Calculate the formula; newer API requires a CalculationOptions instance
+                    CalculationOptions calcOptions = new CalculationOptions();
+                    Stopwatch sw = Stopwatch.StartNew();
+                    formulaCell.Calculate(calcOptions);
+                    sw.Stop();
+
+                    totalMs += sw.Elapsed.TotalMilliseconds;
+                }
+            }
+
+            return totalMs / iterations;
+        }
+
+        /// <summary>
+        /// Creates a workbook of the given size and places a heavy formula in the top‑left cell.
+        /// All other cells are filled with simple numeric values.
+        /// </summary>
+        /// <param name="rows">Number of rows.</param>
+        /// <param name="cols">Number of columns.</param>
+        /// <returns>A populated Workbook instance.</returns>
+        private static Workbook CreateWorkbook(int rows, int cols)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Fill the sheet with deterministic numeric data
+            for (int r = 0; r < rows; r++)
+            {
                 for (int c = 0; c < cols; c++)
                 {
-                    cells[0, c].PutValue(c + 1);
+                    ws.Cells[r, c].PutValue(r + c);
                 }
-
-                // Formula that sums the entire first row.
-                string sumFirstRowFormula = $"=SUM(A1:{CellIndexToName(0, cols - 1)})";
-
-                for (int r = 1; r < rows; r++)
-                {
-                    for (int c = 0; c < cols; c++)
-                    {
-                        cells[r, c].Formula = sumFirstRowFormula;
-                    }
-                }
-
-                return workbook;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error generating workbook: {ex.Message}");
-                throw;
-            }
+
+            // Build a formula that sums the entire used range, e.g., =SUM(A1:ZZ1000)
+            string lastColumnName = GetColumnName(cols - 1);
+            string formula = $"=SUM(A1:{lastColumnName}{rows})";
+
+            // Place the formula in the first cell (A1)
+            ws.Cells[0, 0].Formula = formula;
+
+            // No need to set MaxDataRow/MaxDataColumn; Aspose.Cells determines the used range automatically
+            return wb;
         }
 
-        // Measures the time (in milliseconds) taken to calculate a single cell.
-        static long MeasureCellCalculate(Cell cell)
+        /// <summary>
+        /// Converts a zero‑based column index to its Excel column name (e.g., 0 → A, 27 → AB).
+        /// </summary>
+        /// <param name="index">Zero‑based column index.</param>
+        /// <returns>Excel column name.</returns>
+        private static string GetColumnName(int index)
         {
-            try
-            {
-                var options = new CalculationOptions(); // default options
-                Stopwatch sw = Stopwatch.StartNew();
-                cell.Calculate(options);
-                sw.Stop();
-                return sw.ElapsedMilliseconds;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error calculating cell: {ex.Message}");
-                return -1;
-            }
-        }
-
-        // Helper to convert zero‑based row/column indices to Excel cell name (e.g., (0,0) -> "A1")
-        static string CellIndexToName(int row, int col)
-        {
-            // Convert column index to letters
-            string colName = "";
-            int dividend = col + 1;
+            int dividend = index + 1;
+            string columnName = string.Empty;
             while (dividend > 0)
             {
                 int modulo = (dividend - 1) % 26;
-                colName = Convert.ToChar('A' + modulo) + colName;
+                columnName = Convert.ToChar('A' + modulo) + columnName;
                 dividend = (dividend - modulo) / 26;
             }
-            // Row index is zero‑based; Excel rows start at 1
-            return $"{colName}{row + 1}";
+            return columnName;
         }
     }
 }

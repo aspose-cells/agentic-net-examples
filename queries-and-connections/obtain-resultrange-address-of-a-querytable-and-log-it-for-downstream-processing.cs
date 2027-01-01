@@ -1,60 +1,114 @@
-// Title: How to obtain and log the A1 address of a QueryTable ResultRange using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get the address of a QueryTable result range | retrieve QueryTable ResultRange RefersTo property in .NET | log Excel QueryTable range address for downstream processing with Aspose | C# example to read QueryTable result range address from a workbook | Aspose.Cells query table result range A1 notation extraction
-// Tags: Aspose.Cells querytable resultrange extraction | C# retrieve querytable address A1 notation | Excel workbook querytable range logging | Aspose.Cells RefersTo property usage | downstream processing of querytable range
+// Title: Retrieve and log the ResultRange address of a QueryTable (including ListObject‑linked QueryTable) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get QueryTable ResultRange address from workbook | how to log QueryTable ResultRange details for each worksheet with Aspose.Cells | retrieve ResultRange of a ListObject linked QueryTable using Aspose.Cells .NET | read QueryTable ResultRange properties (address, rows, columns) in C# | iterate cells inside QueryTable ResultRange with Aspose.Cells
+// Tags: Aspose.Cells QueryTable ResultRange extraction | C# Aspose.Cells retrieve QueryTable address | Aspose.Cells ListObject linked QueryTable range | Aspose.Cells read QueryTable result range properties | Aspose.Cells iterate cells in QueryTable ResultRange
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The sample loads an existing Excel workbook, checks for a QueryTable on the first worksheet, accesses its ResultRange, reads the A1‑style address via the RefersTo property, and writes the address to the console, with file‑existence validation and exception handling.
-class Program
+namespace QueryTableResultRangeDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, scans every worksheet, and processes both direct QueryTable collections and QueryTables exposed via ListObjects. For each QueryTable it obtains the read‑only ResultRange, verifies it is not null, and logs the A1 address, zero‑based row/column indices, row and column counts, and the values of each cell in the range, enabling downstream processing.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        try
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length != 1)
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine("Usage: QueryTableResultRangeDemo <input‑excel‑file>");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one QueryTable
-            if (sheet.QueryTables.Count > 0)
+            if (!File.Exists(inputPath))
             {
-                // Get the first QueryTable
-                QueryTable queryTable = sheet.QueryTables[0];
-
-                // Obtain the ResultRange of the QueryTable (use fully qualified Aspose.Cells.Range)
-                Aspose.Cells.Range resultRange = queryTable.ResultRange;
-
-                // Get the address in A1 notation (e.g., "A1:B10")
-                string address = resultRange.RefersTo;
-
-                // Log the address for downstream processing
-                Console.WriteLine("QueryTable ResultRange address: " + address);
-            }
-            else
-            {
-                Console.WriteLine("No QueryTable found in the worksheet.");
+                Console.WriteLine($"Error: File not found – \"{inputPath}\"");
+                return;
             }
 
-            // Optional: save the workbook if modifications were made
-            // workbook.Save("output.xlsx");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                bool anyResultRangeFound = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // 1. Direct QueryTable collection (if the file was created by Excel with a query table)
+                    if (sheet.QueryTables != null && sheet.QueryTables.Count > 0)
+                    {
+                        for (int i = 0; i < sheet.QueryTables.Count; i++)
+                        {
+                            QueryTable qt = sheet.QueryTables[i];
+                            LogResultRange(qt, sheet.Name, i);
+                            anyResultRangeFound = true;
+                        }
+                    }
+
+                    // 2. ListObjects may expose a linked QueryTable via ListObject.QueryTable
+                    if (sheet.ListObjects != null && sheet.ListObjects.Count > 0)
+                    {
+                        for (int i = 0; i < sheet.ListObjects.Count; i++)
+                        {
+                            ListObject lo = sheet.ListObjects[i];
+                            QueryTable linkedQt = lo.QueryTable;
+                            if (linkedQt != null)
+                            {
+                                LogResultRange(linkedQt, sheet.Name, i, isFromListObject: true);
+                                anyResultRangeFound = true;
+                            }
+                        }
+                    }
+                }
+
+                if (!anyResultRangeFound)
+                {
+                    Console.WriteLine("No QueryTable with a ResultRange was found in the workbook.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="qt">The QueryTable instance.</param>
+        /// <param name="sheetName">Name of the worksheet containing the QueryTable.</param>
+        /// <param name="index">Zero‑based index of the QueryTable (or ListObject).</param>
+        /// <param name="isFromListObject">Indicates whether the QueryTable originates from a ListObject.</param>
+        private static void LogResultRange(QueryTable qt, string sheetName, int index, bool isFromListObject = false)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // ResultRange is read‑only; it may be null if the query has not been refreshed yet.
+            Aspose.Cells.Range resultRange = qt.ResultRange;
+
+            if (resultRange == null)
+            {
+                Console.WriteLine($"[{sheetName}] {(isFromListObject ? "ListObject" : "QueryTable")} #{index}: ResultRange is null (query may not have been refreshed).");
+                return;
+            }
+
+            // Output the address in A1 style and additional details useful for downstream processing.
+            Console.WriteLine($"[{sheetName}] {(isFromListObject ? "ListObject" : "QueryTable")} #{index}:");
+            Console.WriteLine($"    ResultRange Address      : {resultRange.Address}");
+            Console.WriteLine($"    First Row (zero‑based)   : {resultRange.FirstRow}");
+            Console.WriteLine($"    First Column (zero‑based): {resultRange.FirstColumn}");
+            Console.WriteLine($"    Row Count                : {resultRange.RowCount}");
+            Console.WriteLine($"    Column Count             : {resultRange.ColumnCount}");
+
+            // Example of downstream usage: iterate cells and output their values.
+            Console.WriteLine("    Cell values within ResultRange:");
+            foreach (Cell cell in resultRange)
+            {
+                Console.WriteLine($"        R{cell.Row + 1}C{cell.Column + 1} = {cell.Value}");
+            }
         }
     }
 }

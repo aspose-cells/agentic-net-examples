@@ -1,97 +1,144 @@
-// Title: Insert a PNG picture and proportionally scale it to fit a target cell range using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells insert image into B2:D10 while preserving aspect ratio | scale picture to match cell range dimensions Aspose.Cells .NET | center an inserted picture inside a worksheet range with Aspose.Cells | calculate pixel width and height of a cell area for image scaling Aspose.Cells | fit PNG into multiple cells without distortion using Aspose.Cells C#
-// Tags: picture insertion into defined cell area Aspose.Cells | aspect‑ratio‑preserving scaling of PNG in worksheet | cell range pixel size calculation for image placement | centered picture positioning within multiple cells | dynamic image resizing based on worksheet dimensions
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, defines a target cell range (e.g., B2:D10), inserts a PNG image, computes the total pixel width and height of the range, determines a scaling factor that maintains the image's aspect ratio, resizes the picture accordingly, optionally centers it within the range, and saves the result as Result.xlsx while handling missing files and other exceptions.
-class InsertAndScalePicture
+namespace InsertAndScalePicture
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Inserts a picture into a worksheet and scales it proportionally so that it fits entirely
+        /// within a specified cell range.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Full path to the source image file (required).
+        /// args[1] - Full path for the output Excel file (required).
+        /// args[2] - Target cell range in A1 style (optional, default "C3:E6").
+        /// </param>
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Validate arguments
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Usage: InsertAndScalePicture <imagePath> <outputPath> [targetRange]");
+                Console.WriteLine(@"Example: InsertAndScalePicture ""C:\Images\logo.png"" ""C:\Result\output.xlsx"" ""C3:E6""");
+                return;
+            }
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            string imagePath = args[0];
+            string outputPath = args[1];
+            string targetRange = args.Length >= 3 ? args[2] : "C3:E6";
 
-            // Define the target cell range where the picture should fit (e.g., B2:D10)
-            string startCell = "B2";
-            string endCell = "D10";
-            CellArea targetArea = CellArea.CreateCellArea(startCell, endCell);
+            // Verify image file exists
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
+                return;
+            }
 
-            // Path to the picture file to be inserted
-            string picturePath = "sample.png";
+            // Ensure output directory exists
+            try
+            {
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating output directory: {ex.Message}");
+                return;
+            }
 
-            // Ensure the picture file exists
-            if (!File.Exists(picturePath))
-                throw new FileNotFoundException($"Picture file not found: {picturePath}");
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Insert the picture at the top‑left cell of the target range
-            int pictureIndex = sheet.Pictures.Add(targetArea.StartRow, targetArea.StartColumn, picturePath);
-            Picture picture = sheet.Pictures[pictureIndex];
+                // Parse the target range (e.g., "C3:E6")
+                Aspose.Cells.Range range;
+                try
+                {
+                    range = worksheet.Cells.CreateRange(targetRange);
+                }
+                catch (Exception)
+                {
+                    Console.WriteLine($"Error: Invalid target range '{targetRange}'.");
+                    return;
+                }
 
-            // ------------------------------------------------------------
-            // Calculate the total pixel width and height of the target range
-            // ------------------------------------------------------------
-            double targetWidth = 0;
-            for (int col = targetArea.StartColumn; col <= targetArea.EndColumn; col++)
-                targetWidth += sheet.Cells.GetColumnWidthPixel(col);
+                int startRow = range.FirstRow;
+                int startColumn = range.FirstColumn;
+                int endRow = startRow + range.RowCount - 1;
+                int endColumn = startColumn + range.ColumnCount - 1;
 
-            double targetHeight = 0;
-            for (int row = targetArea.StartRow; row <= targetArea.EndRow; row++)
-                targetHeight += sheet.Cells.GetRowHeightPixel(row);
+                // Calculate total pixel width of the target range
+                double totalWidthPixels = 0;
+                for (int col = startColumn; col <= endColumn; col++)
+                {
+                    totalWidthPixels += worksheet.Cells.GetColumnWidthPixel(col);
+                }
 
-            // ------------------------------------------------------------
-            // Get original picture dimensions (in pixels)
-            // ------------------------------------------------------------
-            double originalWidth = picture.Width;
-            double originalHeight = picture.Height;
+                // Calculate total pixel height of the target range
+                double totalHeightPixels = 0;
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    totalHeightPixels += worksheet.Cells.GetRowHeightPixel(row);
+                }
 
-            // ------------------------------------------------------------
-            // Compute scaling factor to fit proportionally within the target range
-            // ------------------------------------------------------------
-            double widthScale = targetWidth / originalWidth;
-            double heightScale = targetHeight / originalHeight;
-            double scale = Math.Min(widthScale, heightScale); // preserve aspect ratio
+                // Insert the picture at the top‑left cell of the range
+                int pictureIndex;
+                try
+                {
+                    pictureIndex = worksheet.Pictures.Add(startRow, startColumn, imagePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error inserting picture: {ex.Message}");
+                    return;
+                }
 
-            // Apply scaling (cast to int because Picture properties are int)
-            picture.Width = (int)(originalWidth * scale);
-            picture.Height = (int)(originalHeight * scale);
+                Picture picture = worksheet.Pictures[pictureIndex];
+                picture.Placement = PlacementType.MoveAndSize; // Move and resize with cells
 
-            // ------------------------------------------------------------
-            // Optionally, center the picture inside the target range
-            // ------------------------------------------------------------
-            double excessWidth = targetWidth - picture.Width;
-            double excessHeight = targetHeight - picture.Height;
+                // Original dimensions (in pixels)
+                int originalWidth = picture.OriginalWidth;
+                int originalHeight = picture.OriginalHeight;
 
-            // Compute left offset: sum of column widths before start column + half of excess width
-            double leftOffset = 0;
-            for (int col = 0; col < targetArea.StartColumn; col++)
-                leftOffset += sheet.Cells.GetColumnWidthPixel(col);
-            leftOffset += excessWidth / 2;
+                if (originalWidth == 0 || originalHeight == 0)
+                {
+                    Console.WriteLine("Error: Unable to retrieve original picture dimensions.");
+                    return;
+                }
 
-            // Compute top offset: sum of row heights before start row + half of excess height
-            double topOffset = 0;
-            for (int row = 0; row < targetArea.StartRow; row++)
-                topOffset += sheet.Cells.GetRowHeightPixel(row);
-            topOffset += excessHeight / 2;
+                // Compute scaling factor to fit within the target range while preserving aspect ratio
+                double widthScale = totalWidthPixels / originalWidth;
+                double heightScale = totalHeightPixels / originalHeight;
+                double scale = Math.Min(widthScale, heightScale);
 
-            // Set position (cast to int)
-            picture.Left = (int)leftOffset;
-            picture.Top = (int)topOffset;
+                // Apply scaled dimensions
+                picture.Width = (int)Math.Round(originalWidth * scale);
+                picture.Height = (int)Math.Round(originalHeight * scale);
 
-            // Save the workbook
-            workbook.Save("Result.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Center the picture within the range (offsets are relative to the start cell)
+                double excessWidth = totalWidthPixels - picture.Width;
+                double excessHeight = totalHeightPixels - picture.Height;
+                picture.Left = (int)Math.Round(excessWidth / 2);
+                picture.Top = (int)Math.Round(excessHeight / 2);
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Picture inserted and scaled successfully. Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

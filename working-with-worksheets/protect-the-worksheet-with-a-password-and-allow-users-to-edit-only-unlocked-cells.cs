@@ -1,45 +1,70 @@
-// Title: How to password‑protect an Excel worksheet while keeping selected cells editable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# protect worksheet with password but allow specific cells to be edited | Unlock cells before applying sheet protection in Aspose.Cells .NET | Use StyleFlag to keep certain cells editable when protecting an Excel sheet with Aspose.Cells | Protect Excel worksheet with password and exclude B1 from protection using Aspose.Cells C# | C# code to set cell IsLocked false then protect worksheet in Aspose.Cells
-// Tags: worksheet protection with password Aspose.Cells | unlock cells before sheet protection C# | StyleFlag Locked property Aspose.Cells | ProtectionType.All usage Aspose.Cells | set cell IsLocked false Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, marks cell B1 as unlocked by setting its Style.IsLocked to false with a StyleFlag, then protects the entire worksheet with a password using sheet.Protect(ProtectionType.All, "MySecurePassword", null). Only the unlocked cell remains editable, and the file is saved as ProtectedWorksheet.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "ProtectedSheet";
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "ProtectedSheet";
 
-            // Add sample data
-            sheet.Cells["A1"].PutValue("This cell is locked");
-            sheet.Cells["B1"].PutValue("This cell is editable");
+            // -----------------------------------------------------------------
+            // 2. Populate some sample data.
+            // -----------------------------------------------------------------
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Quantity");
+            worksheet.Cells["A2"].PutValue("Apples");
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["A3"].PutValue("Oranges");
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["A4"].PutValue("Total");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Unlock cell B1 (or any range you want users to edit)
+            // -----------------------------------------------------------------
+            // 3. Unlock the cells that users are allowed to edit (B2:B3).
+            //    By default all cells are locked, so we create a style with
+            //    IsLocked = false and apply it to the desired range.
+            // -----------------------------------------------------------------
             Style unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false; // Mark as unlocked
+            unlockedStyle.IsLocked = false; // make cells editable
 
-            // Apply only the Locked property change
-            StyleFlag flag = new StyleFlag();
-            flag.Locked = true;
-            sheet.Cells["B1"].SetStyle(unlockedStyle, flag);
+            StyleFlag styleFlag = new StyleFlag();
+            styleFlag.Locked = true; // apply the Locked attribute from the style
 
-            // Protect the worksheet with a password
-            // Users can edit only the cells that are unlocked (B1 in this case)
-            sheet.Protect(ProtectionType.All, "MySecurePassword", null);
+            // Fully qualify Aspose.Cells.Range to avoid ambiguity with System.Range
+            Aspose.Cells.Range editableRange = worksheet.Cells.CreateRange("B2:B3");
+            editableRange.ApplyStyle(unlockedStyle, styleFlag);
 
-            // Save the workbook
-            workbook.Save("ProtectedWorksheet.xlsx");
+            // -----------------------------------------------------------------
+            // 4. Protect the worksheet with a password.
+            //    Use ProtectionType.All to protect everything, then configure
+            //    the Protection object to allow selecting unlocked cells.
+            // -----------------------------------------------------------------
+            string password = "MySecretPwd";
+            worksheet.Protect(ProtectionType.All, password, null);
+
+            // Allow users to select unlocked cells but not locked ones.
+            worksheet.Protection.AllowSelectingLockedCell = false;
+            worksheet.Protection.AllowSelectingUnlockedCell = true;
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "ProtectedWorksheet.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            Console.WriteLine("The worksheet is protected with a password.");
+            Console.WriteLine("Only cells B2 and B3 are editable (unlocked).");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

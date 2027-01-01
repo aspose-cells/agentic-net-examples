@@ -1,88 +1,66 @@
-// Title: Clone an Excel workbook, renumber worksheet TabIds, delete empty sheets, and save the optimized copy with Aspose.Cells for .NET
-// Common Searches: asp.net clone excel workbook and delete blank worksheets using Aspose.Cells | how to assign sequential TabId values to worksheets in C# with Aspose.Cells | save a cleaned copy of an Excel file after removing empty sheets in Aspose.Cells .NET | copy workbook while preserving macros and renumbering tabs in C# Aspose.Cells
-// Tags: clone workbook Aspose.Cells C# | delete empty worksheets Aspose.Cells | assign sequential TabId Aspose.Cells | save workbook as Xlsx Aspose.Cells | copy workbook preserving macros Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookCloneAndOptimize
+namespace WorkbookOptimization
 {
-    // The program loads a source Excel file, clones its entire content into a new Workbook, removes any worksheets that have no data, assigns new sequential TabId values to the remaining sheets, and saves the cleaned workbook as an optimized XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths
-            string inputPath;
-            string outputPath;
-
-            if (args.Length >= 2)
-            {
-                inputPath = args[0];
-                outputPath = args[1];
-            }
-            else
-            {
-                // Default file names in the executable directory
-                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-                inputPath = Path.Combine(exeDir, "SourceWorkbook.xlsx");
-                outputPath = Path.Combine(exeDir, "OptimizedCopy.xlsx");
-                Console.WriteLine("Usage: WorkbookCloneAndOptimize <inputPath> <outputPath>");
-                Console.WriteLine($"No arguments supplied – using defaults:");
-                Console.WriteLine($"  Input : {inputPath}");
-                Console.WriteLine($"  Output: {outputPath}");
-            }
-
-            // Validate input file existence
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Error: Input file does not exist – \"{inputPath}\"");
-                return;
-            }
+            // Input and output file paths.
+            // You can modify these paths or pass them as command‑line arguments.
+            string sourcePath = args.Length > 0 ? args[0] : "source.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "optimized.xlsx";
 
             try
             {
-                // Load the source workbook
-                Workbook sourceWorkbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" with {sourceWorkbook.Worksheets.Count} worksheet(s).");
-
-                // Create a new workbook that will hold the cloned data
-                Workbook clonedWorkbook = new Workbook();
-
-                // Copy all content from source to the new workbook
-                // Using Copy with default options to preserve everything (including macros if present)
-                clonedWorkbook.Copy(sourceWorkbook);
-                Console.WriteLine("Workbook content cloned successfully.");
-
-                // Assign new TabIds (sequential starting from 1) and remove empty worksheets
-                WorksheetCollection sheets = clonedWorkbook.Worksheets;
-                int nextTabId = 1;
-
-                // Iterate backwards so that removal does not affect the loop index
-                for (int i = sheets.Count - 1; i >= 0; i--)
+                // Verify source file exists.
+                if (!File.Exists(sourcePath))
                 {
-                    Worksheet ws = sheets[i];
-
-                    // Determine if the worksheet is empty:
-                    // A worksheet is considered empty when it has no used rows and no used columns.
-                    bool isEmpty = ws.Cells.MaxDataRow < 0 && ws.Cells.MaxDataColumn < 0;
-
-                    if (isEmpty)
-                    {
-                        Console.WriteLine($"Removing empty worksheet \"{ws.Name}\" (index {i}).");
-                        sheets.RemoveAt(i);
-                        continue; // Skip TabId assignment for removed sheet
-                    }
-
-                    // Assign a new TabId
-                    ws.TabId = nextTabId++;
-                    Console.WriteLine($"Worksheet \"{ws.Name}\" assigned new TabId {ws.TabId}.");
+                    Console.Error.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                    return;
                 }
 
-                Console.WriteLine($"After cleanup, workbook contains {clonedWorkbook.Worksheets.Count} worksheet(s).");
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Save the optimized copy
+                // Load the source workbook.
+                Workbook sourceWorkbook = new Workbook(sourcePath);
+                Console.WriteLine($"Loaded workbook \"{sourcePath}\" with {sourceWorkbook.Worksheets.Count} worksheet(s).");
+
+                // Clone the workbook by copying its contents into a new instance.
+                Workbook clonedWorkbook = new Workbook();
+                clonedWorkbook.Copy(sourceWorkbook);
+                Console.WriteLine("Workbook cloned successfully.");
+
+                // Assign new TabIds (sequential starting from 1).
+                for (int i = 0; i < clonedWorkbook.Worksheets.Count; i++)
+                {
+                    Worksheet ws = clonedWorkbook.Worksheets[i];
+                    ws.TabId = i + 1;
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" assigned TabId {ws.TabId}.");
+                }
+
+                // Remove empty worksheets.
+                // Iterate backwards because removing shifts indices.
+                for (int i = clonedWorkbook.Worksheets.Count - 1; i >= 0; i--)
+                {
+                    Worksheet ws = clonedWorkbook.Worksheets[i];
+                    if (IsWorksheetEmpty(ws))
+                    {
+                        Console.WriteLine($"Removing empty worksheet \"{ws.Name}\" (TabId {ws.TabId}).");
+                        clonedWorkbook.Worksheets.RemoveAt(i);
+                    }
+                }
+
+                Console.WriteLine($"After cleanup, workbook has {clonedWorkbook.Worksheets.Count} worksheet(s).");
+
+                // Save the optimized workbook.
                 clonedWorkbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Optimized workbook saved to \"{outputPath}\".");
             }
@@ -92,6 +70,22 @@ namespace WorkbookCloneAndOptimize
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Determines whether a worksheet contains any data, objects, or formatting.
+        /// </summary>
+        private static bool IsWorksheetEmpty(Worksheet ws)
+        {
+            // Check for any cell data.
+            if (ws.Cells.MaxDataRow > 0 || ws.Cells.MaxDataColumn > 0)
+                return false;
+
+            // Check for other content such as pictures, comments, charts, or shapes.
+            if (ws.Pictures.Count > 0 || ws.Comments.Count > 0 || ws.Charts.Count > 0 || ws.Shapes.Count > 0)
+                return false;
+
+            return true;
         }
     }
 }

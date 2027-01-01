@@ -1,6 +1,6 @@
-// Title: How to create a sales‑by‑region pivot table with rows, columns, and summed values using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add pivot table with Region as row field and Product as column field | C# generate pivot table that sums the Sales column using Aspose.Cells | Programmatically set data field to sum values in an Aspose.Cells pivot table | Apply auto‑format Table6 and PivotTableStyleMedium9 to a pivot table with Aspose.Cells | Load an existing workbook or create sample data before building a pivot table in Aspose.Cells
-// Tags: Aspose.Cells pivot table row field Region | Aspose.Cells pivot table column field Product | Aspose.Cells pivot table data field sum Sales | Aspose.Cells auto‑format Table6 pivot style | Aspose.Cells workbook load or sample creation for pivot
+// Title: Generate a sales‑by‑region pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create pivot table with rows for Region and columns for Product | How to set pivot table source range and destination cell using Aspose.Cells in .NET | Summarize sales data by region with a pivot table using Aspose.Cells for C# | Apply built‑in PivotTableStyleMedium9 to a pivot table in Aspose.Cells | Refresh and calculate pivot table data programmatically with Aspose.Cells C#
+// Tags: Aspose.Cells pivot table creation C# | region row field Aspose.Cells | product column field Aspose.Cells | sales sum data field Aspose.Cells | define pivot source range Aspose.Cells | set pivot destination cell Aspose.Cells | use PivotTableStyleMedium9 Aspose.Cells | programmatic pivot refresh Aspose.Cells C#
 
 using System;
 using System.IO;
@@ -9,118 +9,129 @@ using Aspose.Cells.Pivot;
 
 namespace PivotTableExample
 {
-    // The example loads an existing Excel file or creates a sample workbook, determines the used data range, adds a pivot table named "SalesByRegion" at cell A10, assigns "Region" to the row area, "Product" to the column area, and configures the "Sales" field as a summed data field. It then enables auto‑formatting with Table6, applies the Medium9 style, refreshes and calculates the pivot data, and saves the result to a new file.
+    // The example loads an existing workbook or creates one with sample sales data, determines the used data range, adds a pivot table at cell F5, places 'Region' in the row area, 'Product' in the column area, and 'Sales' as a summed data field, applies the PivotTableStyleMedium9 style, refreshes and calculates the pivot, and saves the workbook as SalesByRegionPivot.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files
-            string inputPath = "SalesData.xlsx";
-            string outputPath = "SalesByRegionPivot.xlsx";
+            // Input and output file paths
+            string inputFile = "SalesData.xlsx";
+            string outputFile = "SalesByRegionPivot.xlsx";
 
-            try
+            Workbook workbook = null;
+
+            // ------------------------------------------------------------
+            // Load existing workbook or create a new one with sample data
+            // ------------------------------------------------------------
+            if (File.Exists(inputFile))
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a sample workbook
-                if (File.Exists(inputPath))
+                try
                 {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                    workbook = new Workbook(inputFile);
+                    Console.WriteLine($"Loaded workbook from \"{inputFile}\".");
                 }
-                else
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
-                    workbook = CreateSampleWorkbook();
+                    Console.WriteLine($"Error loading workbook \"{inputFile}\": {ex.Message}");
+                    return;
                 }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a workbook with sample sales data.");
 
-                // Work with the first worksheet
+                workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Determine the used range for the pivot source
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
+                // Header row
+                cells["A1"].PutValue("Region");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Date");
+                cells["D1"].PutValue("Sales");
+
+                // Sample data rows
+                object[,] data = new object[,]
+                {
+                    { "North", "Widget",   new DateTime(2023, 1, 15), 1200 },
+                    { "South", "Gadget",   new DateTime(2023, 1, 20),  850 },
+                    { "East",  "Widget",   new DateTime(2023, 2, 5),  970 },
+                    { "West",  "Gadget",   new DateTime(2023, 2, 12), 660 },
+                    { "North", "Gadget",   new DateTime(2023, 3, 3),  430 },
+                    { "South", "Widget",   new DateTime(2023, 3, 8), 1150 },
+                    { "East",  "Gadget",   new DateTime(2023, 4, 1),  720 },
+                    { "West",  "Widget",   new DateTime(2023, 4, 15), 980 }
+                };
+
+                // Populate the worksheet with the sample data
+                for (int r = 0; r < data.GetLength(0); r++)
+                {
+                    for (int c = 0; c < data.GetLength(1); c++)
+                    {
+                        cells[r + 1, c].PutValue(data[r, c]);
+                    }
+                }
+
+                // Save the sample data workbook for reference (optional)
+                try
+                {
+                    workbook.Save(inputFile);
+                    Console.WriteLine($"Sample data workbook saved as \"{inputFile}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample data workbook: {ex.Message}");
+                    // Continue – the workbook is still in memory
+                }
+            }
+
+            // ------------------------------------------------------------
+            // Create the pivot table that summarizes sales by region
+            // ------------------------------------------------------------
+            try
+            {
+                Worksheet dataSheet = workbook.Worksheets[0];
+                // Determine the used range that contains the source data
+                int maxRow = dataSheet.Cells.MaxDataRow;
+                int maxCol = dataSheet.Cells.MaxDataColumn;
                 string sourceRange = $"=Sheet1!A1:{CellIndexToName(maxRow, maxCol)}";
 
-                // Add a pivot table starting at cell A10
-                PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add(sourceRange, "A10", "SalesByRegion");
-                PivotTable pivot = pivots[pivotIndex];
+                // Destination cell for the pivot table
+                string destinationCell = "F5";
 
-                // Configure the pivot fields
-                // Row: Region
-                // Column: Product (optional – you can comment this line if you only need rows)
-                // Data: Sales (summed)
+                // Add the pivot table to the worksheet
+                PivotTableCollection pivotTables = dataSheet.PivotTables;
+                int pivotIndex = pivotTables.Add(sourceRange, destinationCell, "SalesByRegionPivot");
+                PivotTable pivot = pivotTables[pivotIndex];
+
+                // --------------------------------------------------------
+                // Configure fields:
+                //   Row   -> Region
+                //   Column-> Product
+                //   Data  -> Sales (summed)
+                // --------------------------------------------------------
                 pivot.AddFieldToArea(PivotFieldType.Row, "Region");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Product");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Optional: set auto‑formatting and a style
-                pivot.IsAutoFormat = true;
-                pivot.AutoFormatType = PivotTableAutoFormatType.Table6;
+                // Optional: set a built‑in style for better readability
                 pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Refresh and calculate the pivot data
+                // Ensure the pivot table is refreshed and calculated
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                // Save the result
-                workbook.Save(outputPath);
-                Console.WriteLine($"Pivot table created and saved to \"{outputPath}\".");
+                // Save the workbook with the pivot table
+                workbook.Save(outputFile);
+                Console.WriteLine($"Pivot table created and workbook saved as \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error while creating the pivot table: {ex.Message}");
+                return;
             }
         }
 
-        private static Workbook CreateSampleWorkbook()
-        {
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            Cells c = ws.Cells;
-
-            // Header
-            c["A1"].PutValue("Region");
-            c["B1"].PutValue("Product");
-            c["C1"].PutValue("Sales");
-
-            // Sample rows
-            string[,] data = new string[,]
-            {
-                { "North", "Widget", "1200" },
-                { "South", "Widget", "850" },
-                { "East",  "Gadget", "430" },
-                { "West",  "Gadget", "670" },
-                { "North", "Gadget", "910" },
-                { "South", "Widget", "770" },
-                { "East",  "Widget", "560" },
-                { "West",  "Widget", "640" },
-                { "North", "Widget", "300" },
-                { "South", "Gadget", "410" }
-            };
-
-            for (int i = 0; i < data.GetLength(0); i++)
-            {
-                c[i + 1, 0].PutValue(data[i, 0]); // Region
-                c[i + 1, 1].PutValue(data[i, 1]); // Product
-                c[i + 1, 2].PutValue(Convert.ToDouble(data[i, 2])); // Sales as numeric
-            }
-
-            // Save the sample file for reference (optional)
-            string samplePath = "SampleSalesData.xlsx";
-            wb.Save(samplePath);
-            Console.WriteLine($"Sample workbook created and saved to \"{samplePath}\".");
-
-            return wb;
-        }
-
-        /// <summary>
-        /// Converts zero‑based row and column indexes to an Excel cell name (e.g., 0,0 => "A1").
-        /// </summary>
         private static string CellIndexToName(int rowIndex, int columnIndex)
         {
             // Convert column index to letters
@@ -129,7 +140,7 @@ namespace PivotTableExample
             while (dividend > 0)
             {
                 int modulo = (dividend - 1) % 26;
-                columnName = Convert.ToChar(65 + modulo) + columnName;
+                columnName = Convert.ToChar('A' + modulo) + columnName;
                 dividend = (dividend - modulo) / 26;
             }
 

@@ -1,34 +1,42 @@
-// Title: How to change the text color of all WordArt shapes to dark blue in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change WordArt font color to dark blue in all worksheets | iterate through Excel shapes and set WordArt text color using Aspose.Cells .NET | C# code to update WordArt objects color in a workbook with Aspose.Cells | bulk modify WordArt text color in Excel file using Aspose.Cells library | set Font.Color for WordArt shapes across multiple sheets Aspose.Cells C#
-// Tags: Aspose.Cells modify WordArt font color | C# iterate worksheet shape collection | bulk update WordArt text style in Excel | set Font.Color for WordArt using Aspose.Cells | process Excel shapes with Aspose.Cells .NET
-
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace WordArtColorChanger
+namespace AsposeCellsWordArtColorChanger
 {
-    // The example loads an Excel workbook, iterates each worksheet's ShapeCollection, detects WordArt objects via IsWordArt, changes their Font.Color to Color.DarkBlue, and saves the updated file.
     class Program
     {
-        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args == null || args.Length < 2)
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                Console.WriteLine("Usage: WordArtColorChanger <input.xlsx> <output.xlsx>");
-                return;
+                inputPath = args[0];
+            }
+            else
+            {
+                inputPath = "input.xlsx";
+                Console.WriteLine("No input file argument supplied. Using default: " + inputPath);
             }
 
-            string inputPath = args[0];
-            string outputPath = args[1];
+            if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                outputPath = "output.xlsx";
+                Console.WriteLine("No output file argument supplied. Using default: " + outputPath);
+            }
 
             // Verify that the input file exists
             if (!System.IO.File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
@@ -40,35 +48,35 @@ namespace WordArtColorChanger
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Get the collection of shapes on the current worksheet
+                    // Get the collection of shapes on the worksheet
                     ShapeCollection shapes = sheet.Shapes;
 
                     // Iterate over all shapes
-                    foreach (Shape shape in shapes)
+                    for (int i = 0; i < shapes.Count; i++)
                     {
-                        // Identify WordArt objects using the IsWordArt property
+                        Shape shape = shapes[i];
+
+                        // Check if the shape is a WordArt object
                         if (shape.IsWordArt)
                         {
-                            // Change the text color to dark blue.
-                            // For WordArt, the Font property controls the text appearance.
+                            // Change the text color to dark blue
+                            // For WordArt the Font property controls the text appearance
                             shape.Font.Color = Color.DarkBlue;
 
-                            // Optionally, you can also adjust the TextEffect format if needed.
-                            // shape.TextEffect.FontColor = Color.DarkBlue; // Uncomment if required.
+                            Console.WriteLine($"WordArt shape at index {i} on sheet \"{sheet.Name}\" color changed to DarkBlue.");
                         }
                     }
                 }
 
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Successfully processed \"{inputPath}\" and saved result to \"{outputPath}\".");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Output any unexpected errors
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An exception occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

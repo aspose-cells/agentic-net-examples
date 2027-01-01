@@ -1,58 +1,63 @@
-// Title: Apply a custom currency number format to every cell in the named range "CurrencyValues" with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to set a custom currency format for a named range | apply number format to all cells in a named range using Aspose.Cells .NET | Aspose.Cells example applying StyleFlag to a named range in an Excel workbook | set custom number format "$#,##0.00" for range retrieved by GetRangeByName in C# | format cells as currency in Excel via Aspose.Cells named range
-// Tags: custom currency number format Aspose.Cells | apply style to named range C# | StyleFlag NumberFormat usage Aspose.Cells | GetRangeByName Excel workbook Aspose.Cells | range.ApplyStyle custom style C#
+// Title: How to apply a custom currency number format to a named range using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom number format for a named range in an Excel workbook | apply "$#,##0.00" currency format to cells defined by a named range with Aspose.Cells | use StyleFlag to modify only the number format of a named range in Aspose.Cells | retrieve the named range "CurrencyValues" and format its cells as currency in C# | Aspose.Cells example for applying a custom number format to a range obtained from Workbook.Names
+// Tags: custom currency number format Aspose.Cells C# | apply style to named range Aspose.Cells | StyleFlag number format only Aspose.Cells | Workbook.Names retrieve range Aspose.Cells | range.ApplyStyle currency format C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, obtains the named range "CurrencyValues" with GetRangeByName, creates a Style with the custom currency format "$#,##0.00", enables only the NumberFormat flag, applies the style to every cell in the range via ApplyStyle, and saves the updated workbook.
-class ApplyCustomNumberFormat
+// The example loads an Excel file, accesses the named range "CurrencyValues" via Workbook.Names, creates a style with the custom currency format "$#,##0.00", uses a StyleFlag to apply only the number format, applies the style to every cell in the range, and saves the modified workbook.
+class Program
 {
     static void Main()
     {
+        // Paths to the input and output Excel files.
+        string inputFile = "input.xlsx";
+        string outputFile = "output.xlsx";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputFile);
 
-            // Retrieve the range associated with the named range "CurrencyValues"
-            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName("CurrencyValues");
-            if (range == null)
+            // Retrieve the named range "CurrencyValues".
+            // Use the Names collection to get the Name object.
+            Name namedRange = workbook.Worksheets.Names["CurrencyValues"];
+            if (namedRange == null)
             {
-                Console.WriteLine("Named range 'CurrencyValues' not found.");
+                Console.WriteLine("Error: Named range 'CurrencyValues' was not found in the workbook.");
                 return;
             }
 
-            // Create a style with the desired custom number format (e.g., currency)
-            Style customStyle = workbook.CreateStyle();
-            customStyle.Custom = "$#,##0.00";
+            // Obtain the actual cell range that the name refers to.
+            Aspose.Cells.Range range = namedRange.GetRange();
 
-            // Define which style attributes to apply (only number format in this case)
-            StyleFlag flag = new StyleFlag
-            {
-                NumberFormat = true
-            };
+            // Create a new style and set a custom number format for currency.
+            Style currencyStyle = workbook.CreateStyle();
+            currencyStyle.Custom = "$#,##0.00";
 
-            // Apply the custom style to all cells in the named range
-            range.ApplyStyle(customStyle, flag);
+            // Define a StyleFlag to indicate that only the number format should be applied.
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true; // Apply only the number format part of the style.
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Apply the style to every cell in the range.
+            range.ApplyStyle(currencyStyle, flag);
+
+            // Save the modified workbook.
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Custom number format applied to named range 'CurrencyValues' and saved as '{outputFile}'.");
         }
         catch (Exception ex)
         {
+            // Catch any unexpected exceptions and display an error message.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

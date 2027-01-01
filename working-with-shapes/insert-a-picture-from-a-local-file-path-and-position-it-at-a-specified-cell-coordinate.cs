@@ -1,53 +1,98 @@
-// Title: Insert a local JPEG image into a specific Excel cell using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add picture to cell B2 from file path | How to anchor an image to a worksheet cell with Aspose.Cells .NET | Insert local image into Excel worksheet using Aspose.Cells Pictures.Add | Check file existence before adding picture in Aspose.Cells C# | Convert cell address to row and column indices Aspose.Cells
-// Tags: pictures.add method for inserting images | jpeg image insertion into Excel cell .NET | image anchoring to specific cell Aspose.Cells | file existence check prior to picture add C# | cell address to row column conversion Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, verifies a local JPEG file, converts a target cell address (e.g., B2) to row and column indices, inserts the picture at that cell using sheet.Pictures.Add, and saves the workbook, handling any errors that may occur.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        //   0 - full path to the image file to insert
+        //   1 - cell address where the picture's upper‑left corner will be placed (e.g., "B2")
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <imagePath> <cellAddress>");
+            return;
+        }
+
+        string imagePath = args[0];
+        string cellAddress = args[1];
+
+        // Validate image file existence
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
+            return;
+        }
+
+        // Convert the cell address (e.g., "B2") to zero‑based row and column indices
+        if (!TryParseCellAddress(cellAddress, out int row, out int column))
+        {
+            Console.WriteLine($"Error: Invalid cell address '{cellAddress}'.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
+            // Create a new workbook and obtain the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Local picture file path
-            string picturePath = @"C:\Images\sample.jpg";
+            // Insert the picture anchored at the specified cell
+            int pictureIndex = sheet.Pictures.Add(row, column, imagePath);
+            Picture picture = sheet.Pictures[pictureIndex];
 
-            // Verify that the picture file exists before adding
-            if (File.Exists(picturePath))
-            {
-                // Target cell where the picture will be anchored (e.g., B2)
-                string targetCell = "B2";
-
-                // Convert cell name to row and column indices
-                int row = sheet.Cells[targetCell].Row;
-                int column = sheet.Cells[targetCell].Column;
-
-                // Insert the picture and anchor it to the specified cell
-                sheet.Pictures.Add(row, column, picturePath);
-            }
-            else
-            {
-                Console.WriteLine($"Picture file not found: {picturePath}. Skipping picture insertion.");
-            }
+            // Optional: set the picture to free‑floating so it does not move with cells
+            picture.Placement = PlacementType.FreeFloating;
 
             // Save the workbook
-            string outputPath = "Output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            string outputPath = "output_with_picture.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Picture inserted successfully. Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
+    }
+
+    // Parses a cell address like "C5" into zero‑based row and column indices.
+    // Returns true if parsing succeeds; otherwise false.
+    static bool TryParseCellAddress(string address, out int row, out int column)
+    {
+        row = -1;
+        column = -1;
+
+        if (string.IsNullOrWhiteSpace(address))
+            return false;
+
+        int i = 0;
+        // Extract column letters
+        while (i < address.Length && char.IsLetter(address[i]))
+            i++;
+
+        if (i == 0 || i == address.Length)
+            return false;
+
+        string colPart = address.Substring(0, i).ToUpperInvariant();
+        string rowPart = address.Substring(i);
+
+        // Convert column letters to a zero‑based index (A=0, B=1, ..., Z=25, AA=26, etc.)
+        column = 0;
+        foreach (char c in colPart)
+        {
+            if (c < 'A' || c > 'Z')
+                return false;
+            column = column * 26 + (c - 'A' + 1);
+        }
+        column--; // zero‑based
+
+        // Convert row number to zero‑based index
+        if (!int.TryParse(rowPart, out int rowNumber) || rowNumber < 1)
+            return false;
+
+        row = rowNumber - 1;
+        return true;
     }
 }

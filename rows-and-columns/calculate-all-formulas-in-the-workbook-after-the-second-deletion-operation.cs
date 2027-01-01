@@ -1,60 +1,86 @@
-// Title: Recalculate all formulas in an Excel workbook after deleting a specific row and column with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# recalculate workbook formulas after DeleteRows | How to update formulas after removing a column using Aspose.Cells .NET | Calculate all formulas in Excel file after structural changes with Aspose.Cells | C# code to delete a row and a column then refresh formulas in a workbook | Aspose.Cells DeleteColumns followed by Workbook.CalculateFormula example
-// Tags: Aspose.Cells delete rows recalculate formulas | Workbook.CalculateFormula after DeleteColumns | C# Excel row column removal update formulas | Aspose.Cells structural changes formula recalculation | Excel workbook formula refresh Aspose.Cells .NET
+// Title: Recalculate all formulas in an Aspose.Cells workbook after deleting a specific row and column (C#)
+// Common Searches: Aspose.Cells C# recalculate workbook formulas after deleting a row | How to update SUM formula after column removal using Aspose.Cells .NET | Calculate all formulas in Excel file after row and column deletions with Aspose.Cells | C# delete second row then second column and recalculate formulas Aspose.Cells | Workbook.CalculateFormula after modifying worksheet structure in Aspose.Cells
+// Tags: Workbook.CalculateFormula after row and column deletion | adjust formulas after row and column removal Aspose.Cells | C# recalculate Excel formulas with Aspose.Cells | update SUM range after column removal Aspose.Cells | Aspose.Cells worksheet structure modification example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsFormulaRecalculation
 {
-    // The example loads an existing Excel workbook, deletes the third row (zero‑based index 2) and the fourth column (zero‑based index 3) from the first worksheet, calls Workbook.CalculateFormula() to recompute all formulas, and saves the modified file.
+    // The example creates a workbook, fills columns A and B with sample data, sets C1 to =SUM(A1:A5), deletes the second row and then the second column, calls Workbook.CalculateFormula to recompute all formulas, displays the updated formula and its value, and saves the workbook as RecalculatedWorkbook.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();                     // public Workbook()
+                Worksheet worksheet = workbook.Worksheets[0];           // WorksheetCollection indexer
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data and a formula.
+                //    A1:A5 = 1,2,3,4,5
+                //    B1:B5 = 10,20,30,40,50
+                //    C1   = =SUM(A1:A5)   (will automatically adjust after deletions)
+                // -----------------------------------------------------------------
+                for (int i = 0; i < 5; i++)
                 {
-                    throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+                    worksheet.Cells[i, 0].PutValue(i + 1);               // Column A (index 0)
+                    worksheet.Cells[i, 1].PutValue((i + 1) * 10);        // Column B (index 1)
                 }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Set a formula in C1 that sums the range A1:A5
+                worksheet.Cells["C1"].Formula = "=SUM(A1:A5)";
 
-                // Delete 1 row starting at index 2 (zero‑based)
-                workbook.Worksheets[0].Cells.DeleteRows(2, 1);
+                Console.WriteLine("Initial workbook created.");
+                Console.WriteLine($"C1 formula before deletions: {worksheet.Cells["C1"].Formula}");
+                Console.WriteLine($"C1 value before calculation: {worksheet.Cells["C1"].StringValue}");
 
-                // Delete 1 column starting at index 3 (zero‑based)
-                // The DeleteColumns method requires a third parameter in recent versions
-                workbook.Worksheets[0].Cells.DeleteColumns(3, 1, false);
+                // -----------------------------------------------------------------
+                // 3. First deletion operation: delete the second row (row index 1, zero‑based).
+                // -----------------------------------------------------------------
+                worksheet.Cells.DeleteRow(1); // public void DeleteRow(int rowIndex)
 
-                // Recalculate all formulas after deletions
-                workbook.CalculateFormula();
+                Console.WriteLine("Deleted row 2 (zero‑based index 1).");
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // -----------------------------------------------------------------
+                // 4. Second deletion operation: delete the second column (column index 1, zero‑based).
+                // -----------------------------------------------------------------
+                worksheet.Cells.DeleteColumn(1); // public void DeleteColumn(int columnIndex)
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
-            }
-            catch (FileNotFoundException ex)
-            {
-                Console.Error.WriteLine($"File error: {ex.Message}");
+                Console.WriteLine("Deleted column B (zero‑based index 1).");
+
+                // -----------------------------------------------------------------
+                // 5. Recalculate all formulas after the second deletion.
+                //    Workbook.CalculateFormula() recalculates every formula in the workbook.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula(); // public void CalculateFormula()
+
+                // -----------------------------------------------------------------
+                // 6. Output the result of the formula after recalculation.
+                // -----------------------------------------------------------------
+                Cell resultCell = worksheet.Cells["C1"]; // Cells indexer returns Cell
+                Console.WriteLine($"C1 formula after deletions: {resultCell.Formula}");
+                Console.WriteLine($"C1 calculated value after deletions: {resultCell.StringValue}");
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook to verify the changes.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "RecalculatedWorkbook.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx); // public void Save(string fileName, SaveFormat saveFormat)
+
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+                // Any exception will be printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,31 +1,61 @@
-// Title: Disable external CSS generation when exporting an Excel workbook to HTML with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export workbook to HTML without creating external CSS files | How to embed styles directly in HTML using HtmlSaveOptions.DisableCss in Aspose.Cells | Aspose.Cells HtmlSaveOptions.DisableCss property example for inline CSS | Prevent external stylesheet generation during HTML export with Aspose.Cells C# | Generate HTML from Excel with embedded CSS using Aspose.Cells in .NET
-// Tags: Aspose.Cells HtmlSaveOptions DisableCss | HTML export embed CSS Aspose.Cells | C# export workbook to HTML without external stylesheet | inline CSS generation Aspose.Cells | disable external CSS Aspose.Cells HTML export
+// Title: Disable external CSS when exporting Excel to HTML with Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: Aspose.Cells C# export workbook to HTML without generating a CSS file | How to use HtmlSaveOptions.DisableCss to suppress CSS in HTML output | Example of disabling external stylesheet when saving Excel as HTML with Aspose.Cells | C# code to export Excel to HTML with no external CSS using Aspose.Cells | Turn off CSS generation in Aspose.Cells HTML export options
+// Tags: HtmlSaveOptions.DisableCss property | Aspose.Cells HTML export without external stylesheet | C# Excel to HTML conversion settings | prevent external CSS file Aspose.Cells | disable stylesheet generation Aspose.Cells HTML save
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, adds sample data, configures HtmlSaveOptions with DisableCss set to true so that styles are embedded directly in the HTML, and saves the result as ExportedDocument.html.
-class HtmlExportExample
+// The sample creates a workbook, fills it with data, configures HtmlSaveOptions.DisableCss = true to stop Aspose.Cells from creating an external CSS file, and saves the workbook as an HTML document while handling any errors.
+class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // For demonstration, an empty workbook is created
-
-        // Add some data to the workbook (optional)
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-        sheet.Cells["A2"].PutValue(12345);
-
-        // Configure HTML save options
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+        try
         {
-            // Disable generation of external CSS files; styles will be embedded directly in the HTML
-            DisableCss = true
-        };
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and populate it with some sample data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Export the workbook to HTML using the configured options
-        workbook.Save("ExportedDocument.html", htmlOptions);
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(85);
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(60);
+
+            // -----------------------------------------------------------------
+            // 2. Configure HTML save options.
+            //    Setting DisableCss to true prevents Aspose.Cells from generating
+            //    an external CSS file (or <style> block) during the HTML export.
+            // -----------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // The property name is taken directly from the task description.
+                // If the library version you are using uses a different name
+                // (e.g., ExportCss), replace it accordingly.
+                DisableCss = true
+            };
+
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as HTML using the configured options.
+            // -----------------------------------------------------------------
+            string outputFile = "SampleOutput.html";
+            workbook.Save(outputFile, htmlOptions);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputFile}' with external CSS disabled.");
+        }
+        catch (Exception ex)
+        {
+            // -----------------------------------------------------------------
+            // 4. Report any errors that occur during processing.
+            // -----------------------------------------------------------------
+            Console.WriteLine("An error occurred while exporting the workbook to HTML:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

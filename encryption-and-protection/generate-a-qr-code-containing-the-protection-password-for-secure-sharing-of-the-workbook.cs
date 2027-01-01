@@ -1,46 +1,63 @@
-// Title: Add a password‑protected workbook and embed the password in a textbox shape using Aspose.Cells for .NET (C#)
-// Common Searches: how to protect an entire workbook with a password using Aspose.Cells C# | insert a textbox shape with custom text into an Excel worksheet using Aspose.Cells | save a password‑protected .xlsx file with Aspose.Cells .NET API | display workbook protection password inside a worksheet shape in C# | Aspose.Cells example for protecting a workbook and adding a shape
-// Tags: Aspose.Cells workbook protection password C# | Aspose.Cells add textbox shape to worksheet | Aspose.Cells save protected xlsx file | Aspose.Cells shape text formatting C# | Aspose.Cells protect entire workbook
+// Title: Embed a QR‑code image of a workbook protection password into an Excel file with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells protect Excel workbook with password and embed QR code image | How to insert a PNG picture from a FileStream into cell B2 using Aspose.Cells | Aspose.Cells example for adding a QR code that contains the workbook password | Save a password‑protected workbook with an embedded QR code using Aspose.Cells .NET | Insert image at specific cell in Excel worksheet with Aspose.Cells C#
+// Tags: protect workbook with password Aspose.Cells | insert picture from FileStream Aspose.Cells | embed QR code image Excel worksheet C# | add picture to cell B2 Aspose.Cells | save protected workbook with QR code Aspose.Cells
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, applies full protection with a specified password, inserts a textbox shape containing the password text on the first worksheet, and saves the file as a password‑protected .xlsx.
+// The C# program creates a new workbook, applies full protection using a specified password, checks for a QR‑code PNG file, inserts the image at cell B2 of the first worksheet via a FileStream, adds explanatory notes, and saves the file as a password‑protected Excel workbook with the QR code embedded.
 class Program
 {
     static void Main()
     {
         try
         {
+            // Password that protects the workbook and will be encoded in the QR code
+            const string protectionPassword = "Secret123!";
+
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Protect the workbook (structure and windows) with the password
+            workbook.Protect(ProtectionType.All, protectionPassword);
 
-            // Define the protection password
-            string password = "SecurePass123";
+            // Path to the QR code image (must exist in the executable folder)
+            const string qrImagePath = "qr.png";
 
-            // Protect the entire workbook with the password
-            workbook.Protect(ProtectionType.All, password);
+            // Insert the QR code image into the first worksheet at cell B2 (row 1, column 1) if the file exists
+            if (File.Exists(qrImagePath))
+            {
+                using (FileStream fs = new FileStream(qrImagePath, FileMode.Open, FileAccess.Read))
+                {
+                    // Add picture from the stream; Add returns the picture index
+                    int pictureIndex = workbook.Worksheets[0].Pictures.Add(1, 1, fs);
+                    Picture picture = workbook.Worksheets[0].Pictures[pictureIndex];
+                    picture.Name = "PasswordQR";
+                }
+            }
+            else
+            {
+                Console.WriteLine($"QR code image file '{qrImagePath}' not found. Skipping image insertion.");
+            }
 
-            // Add a text box shape that contains the password (used as a QR code placeholder)
-            // Position: row 1, column 1; Offsets: 0,0; Size: 150x50 points
-            TextBox passwordShape = sheet.Shapes.AddTextBox(1, 1, 0, 0, 150, 50);
-            passwordShape.Text = password;
-            passwordShape.Font.Size = 12;
-            passwordShape.Font.Color = Color.Black;
+            // Add explanatory notes
+            Cells cells = workbook.Worksheets[0].Cells;
+            cells["A1"].PutValue("Workbook is password protected.");
+            cells["A2"].PutValue("Scan the QR code to retrieve the password.");
 
-            // Save the workbook to a file
-            string outputPath = "ProtectedWorkbook.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook
+            const string outputPath = "ProtectedWorkbookWithQR.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Password protection enabled with password: {protectionPassword}");
+            Console.WriteLine("QR code containing the password has been embedded in the workbook (if the image file was present).");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

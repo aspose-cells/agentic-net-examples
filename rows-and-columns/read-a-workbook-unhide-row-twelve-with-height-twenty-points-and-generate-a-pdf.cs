@@ -1,51 +1,59 @@
-// Title: How to unhide row 12, set its height to 20 points, and export an Excel workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unhide a specific row and set row height before saving as PDF | C# code to make row 12 visible and change its height to 20 points with Aspose.Cells | Export Excel to PDF with modified row visibility using Aspose.Cells .NET | Set row height and unhide rows in Aspose.Cells then convert workbook to PDF | How to adjust row properties in Aspose.Cells and generate a PDF file
-// Tags: unhide row Aspose.Cells C# | set row height Aspose.Cells | Aspose.Cells export workbook to PDF | modify row visibility before PDF conversion | adjust row properties Aspose.Cells .NET
+// Title: Unhide Row 12, Set Its Height to 20 Points, and Export an Excel Workbook to PDF Using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unhide row 12 and set height before exporting to PDF | how to set row height to 20 points in an Excel file with Aspose.Cells | export Excel worksheet to PDF after changing row visibility using Aspose.Cells | C# command‑line program to load an Excel file, modify row visibility, and save as PDF | Aspose.Cells example for unhiding rows and generating PDF output
+// Tags: unhide specific row Aspose.Cells C# | set row height points Aspose.Cells | save workbook as PDF Aspose.Cells | row visibility manipulation before PDF export Aspose.Cells | zero‑based row index handling Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file, unhides row 12, sets its height to 20 points, and saves the workbook as a PDF using Aspose.Cells for .NET.
+// This C# console example loads an Excel workbook, accesses the first worksheet, unhides row 12 (zero‑based index 11), sets its height to 20 points, and then saves the workbook as a PDF file. It demonstrates proper row visibility handling, height adjustment, and PDF export using Aspose.Cells for .NET, with basic file‑existence checks and exception handling.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expect two arguments: input Excel file path and output PDF file path
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input_excel_path> <output_pdf_path>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file not found: {inputPath}");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
-
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (modify index if a different sheet is needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Row 12 corresponds to zero‑based index 11
+            // Row numbers are zero‑based; row 12 corresponds to index 11
             int rowIndex = 11;
 
-            // Retrieve the row via Cells.Rows collection
-            Row row = sheet.Cells.Rows[rowIndex];
-
-            // Unhide the row and set its height
-            row.IsHidden = false;
+            // Unhide the row and set its height to 20 points
+            var row = worksheet.Cells.Rows[rowIndex];
+            row.IsHidden = false;   // Correct property to control visibility
             row.Height = 20;
 
-            // Save the workbook as a PDF document
+            // Save the workbook as a PDF file
             workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+
+            Console.WriteLine($"Successfully processed '{inputPath}'.");
+            Console.WriteLine($"Row 12 unhidden with height 20 points and saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

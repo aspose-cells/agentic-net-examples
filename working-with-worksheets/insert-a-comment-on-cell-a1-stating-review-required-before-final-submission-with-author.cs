@@ -1,37 +1,39 @@
-// Title: Insert a visible author comment into cell A1 of an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a visible comment with author to cell A1 using Aspose.Cells C# | Aspose.Cells set comment note and author for a specific Excel cell | make Excel comment visible when opening workbook with Aspose.Cells .NET | programmatically add author information to an Excel cell comment using Aspose.Cells | save workbook with visible comments using Aspose.Cells for .NET
-// Tags: Aspose.Cells add comment C# | set comment author Excel .NET | make comment visible Aspose.Cells | Excel cell A1 comment Aspose.Cells | save workbook with comments .NET
-
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, accesses the first worksheet, adds a comment to cell A1 with the note "Review required before final submission" and author "John Doe", makes the comment visible on opening, and saves the file as CommentDemo.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // Create a new workbook (empty)
             Workbook workbook = new Workbook();
+
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Add a comment to cell A1
+            // The Add method returns the index of the newly created comment in the collection
             int commentIndex = worksheet.Comments.Add("A1");
+
+            // Retrieve the comment object
             Comment comment = worksheet.Comments[commentIndex];
 
-            // Set the comment text and author
+            // Set the comment text
             comment.Note = "Review required before final submission";
+
+            // Set the author of the comment
             comment.Author = "John Doe";
 
-            // Make the comment visible when the file is opened
+            // Make the comment visible (optional)
             comment.IsVisible = true;
 
-            // Save the workbook
-            string outputPath = "CommentDemo.xlsx";
+            // Save the workbook to a file
+            string outputPath = "CommentOnA1.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            Console.WriteLine($"Comment successfully added to A1 and saved to '{outputPath}'.");
+            Console.WriteLine($"Comment added to A1 and workbook saved as '{outputPath}'.");
         }
         catch (Exception ex)
         {

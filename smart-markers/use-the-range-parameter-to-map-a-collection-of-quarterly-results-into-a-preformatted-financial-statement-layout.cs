@@ -1,86 +1,132 @@
-// Title: Map a collection of quarterly results into a pre‑formatted financial statement using Aspose.Cells Range in C#
-// Common Searches: how to insert a list of objects into a specific range of an Excel template with Aspose.Cells C# | using Aspose.Cells CreateRange to populate financial statement rows from a collection | apply currency format to numeric columns in an Aspose.Cells range C# | populate Excel financial report template with quarterly data using Aspose.Cells | C# Aspose.Cells map collection to worksheet cells starting at B5
-// Tags: Aspose.Cells CreateRange method C# | populate Excel template from collection Aspose.Cells | apply currency style to range cells Aspose.Cells | financial statement generation Aspose.Cells | map quarterly results to worksheet range C#
+// Title: Map quarterly results to a pre‑formatted financial statement using Aspose.Cells Range in C#
+// Common Searches: how to fill an Excel range with a list of objects using Aspose.Cells C# | using Aspose.Cells Range to create a financial statement with formulas | populate revenue and cost columns from a collection and calculate profit in Aspose.Cells | add totals row with SUM formulas in an Aspose.Cells workbook C# | auto‑fit columns and style header in Aspose.Cells financial report
+// Tags: Aspose.Cells Range data population | C# map collection to Excel worksheet | financial statement layout with formulas | profit calculation using cell formulas Aspose.Cells | totals row SUM formula Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a pre‑formatted financial statement workbook, defines the top‑left cell (B5) for data insertion, creates a Range sized to the quarterly results collection, writes quarter, revenue, expense, and profit values into the range, applies a built‑in currency style to the numeric columns, and saves the populated workbook as a new file.
-class QuarterlyResult
+namespace FinancialStatementMapping
 {
-    public string Quarter { get; set; } = string.Empty;
-    public double Revenue { get; set; }
-    public double Expense { get; set; }
-    public double Profit { get; set; }
-}
-
-class Program
-{
-    static void Main()
+    // The example creates a workbook, defines a header, and uses an Aspose.Cells Range to populate Revenue and Cost values from a List<QuarterlyResult>. Profit is set with a formula (Revenue‑Cost), a totals row with SUM formulas is added, header and totals rows are styled, columns are auto‑fitted, formulas are calculated, and the file is saved as FinancialStatement.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string templatePath = "FinancialStatementTemplate.xlsx";
-            const string resultPath = "FinancialStatementResult.xlsx";
-
-            // Ensure the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
+            try
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
-                return;
-            }
-
-            // Load the pre‑formatted financial statement template
-            Workbook workbook = new Workbook(templatePath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Sample collection of quarterly results
-            List<QuarterlyResult> results = new List<QuarterlyResult>
-            {
-                new QuarterlyResult { Quarter = "Q1", Revenue = 120000, Expense = 80000, Profit = 40000 },
-                new QuarterlyResult { Quarter = "Q2", Revenue = 150000, Expense = 90000, Profit = 60000 },
-                new QuarterlyResult { Quarter = "Q3", Revenue = 130000, Expense = 85000, Profit = 45000 },
-                new QuarterlyResult { Quarter = "Q4", Revenue = 160000, Expense = 95000, Profit = 65000 }
-            };
-
-            // Define the top‑left cell of the data block in the template (e.g., B5)
-            int startRow = 4;      // Row index (zero‑based) for row 5
-            int startColumn = 1;   // Column index (zero‑based) for column B
-
-            // Create a range sized to the data (rows = results.Count, columns = 4)
-            Aspose.Cells.Range dataRange = sheet.Cells.CreateRange(startRow, startColumn, results.Count, 4);
-
-            // Populate the range with the quarterly data
-            for (int i = 0; i < results.Count; i++)
-            {
-                dataRange[i, 0].PutValue(results[i].Quarter);
-                dataRange[i, 1].PutValue(results[i].Revenue);
-                dataRange[i, 2].PutValue(results[i].Expense);
-                dataRange[i, 3].PutValue(results[i].Profit);
-            }
-
-            // Apply currency format to the numeric columns (Revenue, Expense, Profit)
-            Style currencyStyle = workbook.CreateStyle();
-            currencyStyle.Number = 10; // Built‑in currency format
-
-            // Apply the style to numeric cells individually (columns 1‑3)
-            for (int i = 0; i < results.Count; i++)
-            {
-                for (int col = 1; col <= 3; col++)
+                // -----------------------------------------------------------------
+                // 1. Prepare the source data – a collection of quarterly results.
+                // -----------------------------------------------------------------
+                var quarterlyResults = new List<QuarterlyResult>
                 {
-                    dataRange[i, col].SetStyle(currencyStyle);
-                }
-            }
+                    new QuarterlyResult { Quarter = "Q1", Revenue = 125000, Cost =  82000 },
+                    new QuarterlyResult { Quarter = "Q2", Revenue = 138500, Cost =  91000 },
+                    new QuarterlyResult { Quarter = "Q3", Revenue = 149200, Cost =  97000 },
+                    new QuarterlyResult { Quarter = "Q4", Revenue = 162300, Cost = 102500 }
+                };
 
-            // Save the populated financial statement
-            workbook.Save(resultPath);
-            Console.WriteLine($"Financial statement saved to {resultPath}");
+                // -----------------------------------------------------------------
+                // 2. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
+                var cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 3. Build a pre‑formatted financial statement layout.
+                // -----------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Quarter");
+                cells["B1"].PutValue("Revenue");
+                cells["C1"].PutValue("Cost");
+                cells["D1"].PutValue("Profit");
+
+                // Apply simple styling to the header
+                var headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.ForegroundColor = Color.LightGray;
+                headerStyle.Pattern = BackgroundType.Solid;
+                var headerFlag = new StyleFlag { Font = true, CellShading = true };
+                for (int col = 0; col <= 3; col++)
+                {
+                    cells[0, col].SetStyle(headerStyle, headerFlag);
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Map the collection into the worksheet using a Range object.
+                // -----------------------------------------------------------------
+                // Fill the Quarter names (column A, rows 2‑5)
+                for (int i = 0; i < quarterlyResults.Count; i++)
+                {
+                    cells[i + 1, 0].PutValue(quarterlyResults[i].Quarter);
+                }
+
+                // Define a Range that covers the numeric data area (Revenue, Cost, Profit)
+                // Starting cell: B2 (row index 1, column index 1)
+                // Size: 4 rows × 3 columns
+                AsposeRange dataRange = cells.CreateRange(1, 1, quarterlyResults.Count, 3);
+
+                // Populate Revenue and Cost; Profit will be calculated via formula later.
+                for (int row = 0; row < quarterlyResults.Count; row++)
+                {
+                    dataRange[row, 0].PutValue(quarterlyResults[row].Revenue); // Revenue column (B)
+                    dataRange[row, 1].PutValue(quarterlyResults[row].Cost);    // Cost column (C)
+
+                    // Profit = Revenue - Cost (set as a formula so it updates automatically)
+                    string profitFormula = $"=B{row + 2}-C{row + 2}";
+                    dataRange[row, 2].Formula = profitFormula;                // Profit column (D)
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Add a totals row below the data.
+                // -----------------------------------------------------------------
+                int totalsRowIndex = quarterlyResults.Count + 1; // zero‑based index (row after last quarter)
+                cells[totalsRowIndex, 0].PutValue("Total");
+
+                // Sum formulas for Revenue, Cost, Profit
+                cells[totalsRowIndex, 1].Formula = $"=SUM(B2:B{totalsRowIndex})";
+                cells[totalsRowIndex, 2].Formula = $"=SUM(C2:C{totalsRowIndex})";
+                cells[totalsRowIndex, 3].Formula = $"=SUM(D2:D{totalsRowIndex})";
+
+                // Apply bold style to totals row
+                var totalStyle = workbook.CreateStyle();
+                totalStyle.Font.IsBold = true;
+                var totalFlag = new StyleFlag { Font = true };
+                for (int col = 0; col <= 3; col++)
+                {
+                    cells[totalsRowIndex, col].SetStyle(totalStyle, totalFlag);
+                }
+
+                // -----------------------------------------------------------------
+                // 6. Auto‑fit columns for better readability.
+                // -----------------------------------------------------------------
+                sheet.AutoFitColumns();
+
+                // -----------------------------------------------------------------
+                // 7. Calculate all formulas and save the workbook.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                string outputPath = "FinancialStatement.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                throw;
+            }
         }
-        catch (Exception ex)
+
+        // Simple DTO to hold quarterly data.
+        private class QuarterlyResult
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            public string? Quarter { get; set; }
+            public double Revenue { get; set; }
+            public double Cost { get; set; }
         }
     }
 }

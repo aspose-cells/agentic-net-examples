@@ -1,105 +1,153 @@
-// Title: Generate a dimensions summary worksheet listing original and modified paper size for each sheet with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get original worksheet paper width and height before changing page setup | How to create a summary sheet that records paper dimensions of all worksheets in a workbook using Aspose.Cells | C# set worksheet paper size to A4 and capture previous dimensions with Aspose.Cells | Generate a report of page setup sizes for each Excel sheet and save it to a new worksheet in .NET | Aspose.Cells example to list original and modified page dimensions for every worksheet
-// Tags: aspnetcells capture worksheet paper dimensions | aspnetcells set worksheet paper size to A4 | aspnetcells create dimensions summary worksheet | aspnetcells export sheet size report to new sheet | aspnetcells record original and modified page setup sizes
-
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads an existing workbook (or creates a new one), iterates through all worksheets to record each sheet's original PaperWidth and PaperHeight, sets the paper size to A4, captures the new dimensions, stores the data, adds a new worksheet named "Dimensions Summary" with headers and the collected size information, and saves the workbook.
-class Program
+namespace PaperDimensionReport
 {
-    static void Main()
+    // Simple DTO to hold dimension information for a worksheet
+    internal class WorksheetPaperInfo
     {
-        // Paths for input and output workbooks
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
-        {
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                Console.WriteLine($"Input file not found. A new workbook has been created.");
-            }
-
-            // List to store original and modified paper dimensions for each worksheet
-            List<WorksheetInfo> dimensions = new List<WorksheetInfo>();
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Capture original paper dimensions (in points)
-                double originalWidth = sheet.PageSetup.PaperWidth;
-                double originalHeight = sheet.PageSetup.PaperHeight;
-
-                // Set paper size to A4 (Aspose.Cells uses PaperSizeType enum)
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-
-                // Capture modified dimensions after setting the paper size
-                double modifiedWidth = sheet.PageSetup.PaperWidth;
-                double modifiedHeight = sheet.PageSetup.PaperHeight;
-
-                // Store the dimensions for reporting
-                dimensions.Add(new WorksheetInfo
-                {
-                    Name = sheet.Name,
-                    OriginalWidth = originalWidth,
-                    OriginalHeight = originalHeight,
-                    ModifiedWidth = modifiedWidth,
-                    ModifiedHeight = modifiedHeight
-                });
-            }
-
-            // Add a new worksheet to hold the summary report
-            int summaryIndex = workbook.Worksheets.Add();
-            Worksheet summarySheet = workbook.Worksheets[summaryIndex];
-            summarySheet.Name = "Dimensions Summary";
-
-            // Write header row
-            summarySheet.Cells["A1"].PutValue("Worksheet");
-            summarySheet.Cells["B1"].PutValue("Original Width (pt)");
-            summarySheet.Cells["C1"].PutValue("Original Height (pt)");
-            summarySheet.Cells["D1"].PutValue("Modified Width (pt)");
-            summarySheet.Cells["E1"].PutValue("Modified Height (pt)");
-
-            // Populate the summary data (row index is zero‑based)
-            int rowIndex = 1;
-            foreach (var info in dimensions)
-            {
-                summarySheet.Cells[rowIndex, 0].PutValue(info.Name);
-                summarySheet.Cells[rowIndex, 1].PutValue(info.OriginalWidth);
-                summarySheet.Cells[rowIndex, 2].PutValue(info.OriginalHeight);
-                summarySheet.Cells[rowIndex, 3].PutValue(info.ModifiedWidth);
-                summarySheet.Cells[rowIndex, 4].PutValue(info.ModifiedHeight);
-                rowIndex++;
-            }
-
-            // Save the modified workbook with the summary report
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        public string WorksheetName { get; set; } = string.Empty;
+        public PaperSizeType OriginalPaperSize { get; set; }
+        public double OriginalPaperWidth { get; set; }
+        public double OriginalPaperHeight { get; set; }
+        public PaperSizeType ModifiedPaperSize { get; set; }
+        public double ModifiedPaperWidth { get; set; }
+        public double ModifiedPaperHeight { get; set; }
     }
 
-    // Helper class to hold dimension information for each worksheet
-    class WorksheetInfo
+    class Program
     {
-        public string Name { get; set; } = string.Empty;
-        public double OriginalWidth { get; set; }
-        public double OriginalHeight { get; set; }
-        public double ModifiedWidth { get; set; }
-        public double ModifiedHeight { get; set; }
+        static void Main(string[] args)
+        {
+            // ------------------------------------------------------------
+            // Expected arguments:
+            //   args[0] - path to the source workbook (required)
+            //   args[1] - path to the output workbook after modifications (optional)
+            //   args[2] - path to the CSV summary report (optional)
+            // ------------------------------------------------------------
+            if (args.Length < 1)
+            {
+                Console.WriteLine("Usage: PaperDimensionReport <inputWorkbookPath> [outputWorkbookPath] [reportCsvPath]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Modified_" + Path.GetFileName(inputPath));
+            string reportPath = args.Length > 2
+                ? args[2]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "PaperDimensionsReport.csv");
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<WorksheetPaperInfo> reportData = new List<WorksheetPaperInfo>();
+
+                // Iterate through each worksheet
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    // Capture original dimensions
+                    PageSetup ps = ws.PageSetup;
+                    PaperSizeType origSize = ps.PaperSize;
+                    double origWidth = ps.PaperWidth;   // In points (1 point = 1/72 inch)
+                    double origHeight = ps.PaperHeight; // In points
+
+                    // Decide on new dimensions.
+                    // For demonstration we change the paper size to A4 if it is not already A4.
+                    // This will automatically adjust the width and height.
+                    PaperSizeType newSize = origSize != PaperSizeType.PaperA4 ? PaperSizeType.PaperA4 : origSize;
+                    ps.PaperSize = newSize; // Changing the enum updates width/height internally.
+
+                    // Capture modified dimensions
+                    PaperSizeType modSize = ps.PaperSize;
+                    double modWidth = ps.PaperWidth;
+                    double modHeight = ps.PaperHeight;
+
+                    // Store the information
+                    reportData.Add(new WorksheetPaperInfo
+                    {
+                        WorksheetName = ws.Name,
+                        OriginalPaperSize = origSize,
+                        OriginalPaperWidth = origWidth,
+                        OriginalPaperHeight = origHeight,
+                        ModifiedPaperSize = modSize,
+                        ModifiedPaperWidth = modWidth,
+                        ModifiedPaperHeight = modHeight
+                    });
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Modified workbook saved to: {outputPath}");
+
+                // Write CSV report
+                WriteCsvReport(reportPath, reportData);
+                Console.WriteLine($"Summary report written to: {reportPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details for troubleshooting
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
+            }
+        }
+
+        /// <summary>
+        /// Writes the collected worksheet paper information to a CSV file.
+        /// </summary>
+        /// <param name="filePath">Destination CSV file path.</param>
+        /// <param name="data">List of worksheet paper info.</param>
+        private static void WriteCsvReport(string filePath, List<WorksheetPaperInfo> data)
+        {
+            try
+            {
+                using (StreamWriter writer = new StreamWriter(filePath, false))
+                {
+                    // Header
+                    writer.WriteLine("WorksheetName,OriginalPaperSize,OriginalWidth(pts),OriginalHeight(pts),ModifiedPaperSize,ModifiedWidth(pts),ModifiedHeight(pts)");
+
+                    // Rows
+                    foreach (var item in data)
+                    {
+                        string line = string.Join(",",
+                            EscapeCsv(item.WorksheetName),
+                            item.OriginalPaperSize,
+                            item.OriginalPaperWidth.ToString("F2"),
+                            item.OriginalPaperHeight.ToString("F2"),
+                            item.ModifiedPaperSize,
+                            item.ModifiedPaperWidth.ToString("F2"),
+                            item.ModifiedPaperHeight.ToString("F2"));
+                        writer.WriteLine(line);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write CSV report: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Escapes a CSV field if it contains commas, quotes, or new lines.
+        /// </summary>
+        private static string EscapeCsv(string field)
+        {
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
+            {
+                string escaped = field.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+            return field;
+        }
     }
 }

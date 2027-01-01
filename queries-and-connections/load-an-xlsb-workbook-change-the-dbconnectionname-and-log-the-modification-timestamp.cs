@@ -1,77 +1,88 @@
-// Title: Rename the first DataConnection in an XLSB workbook using Aspose.Cells for .NET and log the modification timestamp
-// Common Searches: C# Aspose.Cells change the name of a DataConnection in an XLSB file | How to log the time when a workbook data connection is renamed with Aspose.Cells | Load an XLSB workbook, modify its first data connection, and save it using Aspose.Cells | Aspose.Cells .NET check for existing DataConnections before renaming | Update DBConnection name in XLSB and capture ISO‑8601 timestamp in C#
-// Tags: data connection renaming Aspose.Cells | XLSB workbook data connection update | timestamp logging for data connection changes C# | load and save XLSB with Aspose.Cells | validate presence of data connections Aspose.Cells
+// Title: Rename DBConnection objects in an XLSB workbook, log the changes, and save with Level‑6 compression using Aspose.Cells for .NET (C#)
+// Common Searches: how to change the name of a DBConnection in an XLSB file with Aspose.Cells C# | Aspose.Cells C# example for iterating workbook.DataConnections and renaming DBConnection | log timestamp when modifying external database connection name in Excel binary workbook using Aspose.Cells | save an XLSB workbook with specific compression level using XlsbSaveOptions in C# | C# code to verify external connections exist before renaming in Aspose.Cells
+// Tags: rename DBConnection Aspose.Cells | XlsbSaveOptions compression Level6 | iterate workbook.DataConnections C# | log DBConnection name change timestamp | modify external data connections in XLSB
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an XLSB workbook, ensures it contains worksheets, checks for workbook‑level data connections, renames the first DataConnection to a new name, writes an ISO‑8601 timestamp to the console, and saves the modified workbook back to XLSB, with comprehensive error handling for loading, modification, and saving steps.
-class Program
+namespace AsposeCellsDbConnectionModifier
 {
-    static void Main()
+    // The sample loads an XLSB workbook with Aspose.Cells, iterates through its DataConnections collection, identifies DBConnection objects, assigns each a new timestamped name, writes the old and new names to the console, and saves the workbook using XlsbSaveOptions with Level‑6 compression.
+    class Program
     {
-        const string inputPath = "input.xlsb";
-        const string outputPath = "output.xlsb";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Input and output file paths (adjust as needed)
+            const string inputPath = "input.xlsb";
+            const string outputPath = "output_modified.xlsb";
 
-        Workbook workbook;
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                return;
+            }
 
-        try
-        {
-            // Load the XLSB workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Ensure there is at least one worksheet
-        if (workbook.Worksheets.Count == 0)
-        {
-            Console.WriteLine("The workbook contains no worksheets.");
-            return;
-        }
-
-        // Check for data connections at the workbook level
-        if (workbook.DataConnections != null && workbook.DataConnections.Count > 0)
-        {
             try
             {
-                // Change the name of the first data connection
-                var dataConnection = workbook.DataConnections[0];
-                dataConnection.Name = "NewConnectionName";
+                // Load the XLSB workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Log the modification timestamp
-                Console.WriteLine($"DataConnection name changed at {DateTime.Now:O}");
+                // Access the collection of external data connections
+                ExternalConnectionCollection connections = workbook.DataConnections;
+
+                if (connections == null || connections.Count == 0)
+                {
+                    Console.WriteLine("No external connections found in the workbook.");
+                }
+                else
+                {
+                    bool anyDbConnectionModified = false;
+
+                    // Iterate through all connections and modify DBConnection names
+                    for (int i = 0; i < connections.Count; i++)
+                    {
+                        ExternalConnection conn = connections[i];
+
+                        // Process only DBConnection objects
+                        if (conn is DBConnection dbConn)
+                        {
+                            string oldName = dbConn.Name; // Existing name
+                            string newName = $"Modified_{DateTime.Now:yyyyMMdd_HHmmss}";
+
+                            // Change the connection name
+                            dbConn.Name = newName;
+
+                            // Log the modification
+                            Console.WriteLine($"[{DateTime.Now:O}] DBConnection name changed from '{oldName}' to '{newName}'.");
+                            anyDbConnectionModified = true;
+                        }
+                    }
+
+                    if (!anyDbConnectionModified)
+                    {
+                        Console.WriteLine("No DBConnection objects were found to modify.");
+                    }
+                }
+
+                // Save the workbook with the changes using XlsbSaveOptions
+                XlsbSaveOptions saveOptions = new XlsbSaveOptions
+                {
+                    // Default compression level is Level6; set explicitly for clarity
+                    CompressionType = OoxmlCompressionType.Level6
+                };
+
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to modify data connection: {ex.Message}");
+                // Report any errors without hiding them
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        else
-        {
-            Console.WriteLine("No data connections found in the workbook.");
-        }
-
-        try
-        {
-            // Save the modified workbook back to XLSB format
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

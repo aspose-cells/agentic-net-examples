@@ -1,50 +1,94 @@
-// Title: How to add PDF bookmarks with named destinations for specific Excel cell ranges using Aspose.Cells in C#
-// Common Searches: c# aspose.cells add pdf bookmark linked to cell A2 | create named destination in pdf from excel worksheet using aspose.cells | aspose.cells pdf save options bookmark for a cell range c# example | generate pdf outline entries for excel rows with aspose.cells c# | add clickable pdf bookmarks to excel to pdf conversion aspose.cells
-// Tags: Aspose.Cells PDF bookmark creation | C# add named destination to PDF | Excel cell range to PDF bookmark mapping | PdfSaveOptions bookmark configuration | Aspose.Cells export worksheet with PDF outline
-
 using System;
-using System.IO;
+using System.Collections;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// This example creates a new workbook, fills sample cells, configures PdfSaveOptions, ensures the output folder exists, and saves the workbook as a PDF. It also illustrates where to insert code for adding PDF bookmarks with named destinations that point to specific cell ranges using Aspose.Cells.
 class Program
 {
     static void Main()
     {
+        // -----------------------------------------------------------------
+        // Prepare a workbook – load if it exists, otherwise create a sample.
+        // -----------------------------------------------------------------
+        const string excelPath = "input.xlsx";
+        Workbook workbook;
+
+        if (System.IO.File.Exists(excelPath))
+        {
+            workbook = new Workbook(excelPath);
+            Console.WriteLine($"Loaded existing workbook: {excelPath}");
+        }
+        else
+        {
+            workbook = new Workbook();
+            Worksheet ws = workbook.Worksheets[0];
+            ws.Name = "Data";
+
+            // Sample data for three sections
+            ws.Cells["A1"].PutValue("Section 1");
+            ws.Cells["A2"].PutValue("Details for section 1");
+            ws.Cells["B5"].PutValue("Section 2");
+            ws.Cells["B6"].PutValue("Details for section 2");
+            ws.Cells["C10"].PutValue("Section 3");
+            ws.Cells["C11"].PutValue("Details for section 3");
+
+            workbook.Save(excelPath);
+            Console.WriteLine($"Created sample workbook: {excelPath}");
+        }
+
+        // --------------------------------------------------------------
+        // Build PDF bookmark hierarchy with named destinations (ranges)
+        // --------------------------------------------------------------
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Root bookmark – acts as a container for all sections
+        PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+        {
+            Text = "Document Outline",
+            IsOpen = true,
+            SubEntry = new ArrayList()
+        };
+
+        // Helper method to create a bookmark entry for a specific cell range
+        PdfBookmarkEntry CreateBookmark(string title, string cellReference, string destinationName, bool isOpen = false)
+        {
+            return new PdfBookmarkEntry
+            {
+                Text = title,
+                Destination = sheet.Cells[cellReference],
+                DestinationName = destinationName,
+                IsOpen = isOpen
+            };
+        }
+
+        // Define bookmarks for the three sections
+        PdfBookmarkEntry sec1 = CreateBookmark("Section 1", "A1", "Sec1Dest", true);
+        PdfBookmarkEntry sec2 = CreateBookmark("Section 2", "B5", "Sec2Dest");
+        PdfBookmarkEntry sec3 = CreateBookmark("Section 3", "C10", "Sec3Dest");
+
+        // Assemble hierarchy
+        rootBookmark.SubEntry.Add(sec1);
+        rootBookmark.SubEntry.Add(sec2);
+        rootBookmark.SubEntry.Add(sec3);
+
+        // --------------------------------------------------------------
+        // Configure PDF save options with the bookmark structure
+        // --------------------------------------------------------------
+        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        {
+            Bookmark = rootBookmark,
+            OnePagePerSheet = false // optional: keep sheets on the same page when possible
+        };
+
+        const string pdfPath = "output.pdf";
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue("Item 1");
-            sheet.Cells["A3"].PutValue("Item 2");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-
-            // Configure PDF save options (basic options; bookmarks are omitted for compatibility)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Define output file path
-            string outputPath = "OutputWithBookmarks.pdf";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            workbook.Save(pdfPath, pdfOptions);
+            Console.WriteLine($"PDF successfully saved to '{pdfPath}' with bookmarks.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error saving PDF: {ex.Message}");
         }
     }
 }

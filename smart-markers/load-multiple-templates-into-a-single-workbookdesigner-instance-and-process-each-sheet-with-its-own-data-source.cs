@@ -1,90 +1,147 @@
-// Title: Using Aspose.Cells WorkbookDesigner to load a multi‑sheet template and apply separate smart‑marker data sources per worksheet in C#
-// Common Searches: Aspose.Cells C# load workbook with multiple template sheets and process smart markers | How to assign different data sources to each worksheet using WorkbookDesigner | Processing smart markers on separate sheets in the same workbook with Aspose.Cells | C# example for multi‑template Excel using WorkbookDesigner and smart markers | Set data source for People and Products sheets in Aspose.Cells WorkbookDesigner
-// Tags: WorkbookDesigner load multiple worksheets | smart markers per sheet | assign distinct data sources Aspose.Cells | process multi‑template Excel workbook | C# Aspose.Cells template sheets
+// Title: Combine multiple Excel template files into a single workbook and apply smart markers per worksheet using WorkbookDesigner in Aspose.Cells for .NET (C#)
+// Common Searches: how to load several Excel templates into one WorkbookDesigner and bind a different DataTable to each sheet in C# | Aspose.Cells merge template workbooks and process smart markers with separate data sources per worksheet | C# copy worksheets from multiple template files into a master workbook before applying WorkbookDesigner | process smart markers on each worksheet after merging Excel templates using Aspose.Cells | using WorkbookDesigner to handle multiple templates and distinct DataTable bindings in .NET
+// Tags: merge Excel templates with Aspose.Cells WorkbookDesigner | bind DataTable to worksheet smart markers Aspose.Cells | process per‑sheet data sources using WorkbookDesigner C# | copy worksheets between workbooks Aspose.Cells | save merged workbook as Xlsx Aspose.Cells
 
 using System;
-using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsMultipleTemplates
+namespace WorkbookDesignerMultipleTemplates
 {
-    // Sample data classes
-    // The sample loads a multi‑sheet Excel template (MultiTemplate.xlsx) into a Workbook, creates a WorkbookDesigner, and assigns two separate data sources—a list of Person objects named "People" and a list of Product objects named "Products". Calling Process() populates the smart markers on each corresponding worksheet, and the result is saved as Result.xlsx. The code includes basic error handling for missing files and processing exceptions.
-    public class Person
-    {
-        public string Name { get; set; } = string.Empty;
-        public int Age { get; set; }
-    }
-
-    public class Product
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public double Price { get; set; }
-    }
-
+    // The example loads three Excel template files, copies their worksheets into a master workbook, creates a WorkbookDesigner for the combined workbook, and then iterates each worksheet. For each sheet it clears previous bindings, sets a specific DataTable (sales, inventory, or employee) as the "Data" source, processes smart markers, and finally saves the merged result as MergedResult.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string templatePath = "MultiTemplate.xlsx";
-            const string resultPath = "Result.xlsx";
+            // Template file names (place the files beside the executable or use full paths)
+            string[] templateFiles = { "Template1.xlsx", "Template2.xlsx", "Template3.xlsx" };
 
-            // Verify that the template file exists
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Template file \"{templatePath}\" not found.");
-                return;
-            }
+            // Corresponding data sources for each template sheet
+            DataTable[] dataSources = { GetSalesData(), GetInventoryData(), GetEmployeeData() };
 
-            Workbook workbook;
-            try
+            if (templateFiles.Length != dataSources.Length)
             {
-                // Load the workbook that contains multiple template sheets
-                workbook = new Workbook(templatePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load template workbook: {ex.Message}");
+                Console.WriteLine("The number of templates must match the number of data sources.");
                 return;
             }
 
             try
             {
-                var designer = new WorkbookDesigner
+                // Verify the first template exists before loading
+                if (!File.Exists(templateFiles[0]))
                 {
-                    Workbook = workbook
-                };
+                    Console.WriteLine($"Template file not found: {templateFiles[0]}");
+                    return;
+                }
 
-                // Prepare data sources for each sheet
-                var people = new List<Person>
+                // Load the first template as the master workbook
+                Workbook masterWorkbook = new Workbook(templateFiles[0]);
+
+                // Append remaining templates
+                for (int i = 1; i < templateFiles.Length; i++)
                 {
-                    new Person { Name = "John", Age = 30 },
-                    new Person { Name = "Alice", Age = 25 }
-                };
+                    if (!File.Exists(templateFiles[i]))
+                    {
+                        Console.WriteLine($"Template file not found: {templateFiles[i]}");
+                        continue; // Skip missing files
+                    }
 
-                var products = new List<Product>
+                    try
+                    {
+                        Workbook tempWorkbook = new Workbook(templateFiles[i]);
+
+                        // Copy each worksheet from the temporary workbook into the master workbook
+                        foreach (Worksheet ws in tempWorkbook.Worksheets)
+                        {
+                            // AddCopy expects the source sheet name in this API version
+                            masterWorkbook.Worksheets.AddCopy(ws.Name);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error loading template '{templateFiles[i]}': {ex.Message}");
+                    }
+                }
+
+                // Create a WorkbookDesigner for the merged workbook
+                WorkbookDesigner designer = new WorkbookDesigner(masterWorkbook);
+
+                // Process each worksheet with its corresponding data source
+                for (int sheetIndex = 0; sheetIndex < masterWorkbook.Worksheets.Count; sheetIndex++)
                 {
-                    new Product { Id = 1, Name = "Apple", Price = 1.20 },
-                    new Product { Id = 2, Name = "Banana", Price = 0.80 }
-                };
+                    // Ensure we have a data source for this sheet
+                    if (sheetIndex >= dataSources.Length)
+                    {
+                        Console.WriteLine("No data source available for sheet index " + sheetIndex);
+                        break;
+                    }
 
-                // Set data sources
-                designer.SetDataSource("People", people);
-                designer.SetDataSource("Products", products);
+                    try
+                    {
+                        designer.ClearDataSource();                         // Remove previous bindings
+                        designer.SetDataSource("Data", dataSources[sheetIndex]); // Bind current data
+                        designer.Process(true);                             // Process smart markers
+                        Console.WriteLine($"Processed sheet '{masterWorkbook.Worksheets[sheetIndex].Name}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing sheet '{masterWorkbook.Worksheets[sheetIndex].Name}': {ex.Message}");
+                    }
+                }
 
-                // Process all worksheets (markers will be applied to the appropriate sheets)
-                designer.Process();
-
-                // Save the resulting workbook
-                designer.Workbook.Save(resultPath);
-                Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
+                // Save the final merged workbook
+                string outputPath = "MergedResult.xlsx";
+                masterWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Merged workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
             }
+        }
+
+        // Sample data source for a sales report.
+        private static DataTable GetSalesData()
+        {
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("Product", typeof(string));
+            dt.Columns.Add("Quantity", typeof(int));
+            dt.Columns.Add("Price", typeof(double));
+
+            dt.Rows.Add("Apple", 120, 0.5);
+            dt.Rows.Add("Banana", 85, 0.3);
+            dt.Rows.Add("Cherry", 60, 1.2);
+            return dt;
+        }
+
+        // Sample data source for an inventory report.
+        private static DataTable GetInventoryData()
+        {
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("ItemID", typeof(string));
+            dt.Columns.Add("Location", typeof(string));
+            dt.Columns.Add("Stock", typeof(int));
+
+            dt.Rows.Add("I001", "Warehouse A", 250);
+            dt.Rows.Add("I002", "Warehouse B", 180);
+            dt.Rows.Add("I003", "Warehouse C", 95);
+            return dt;
+        }
+
+        // Sample data source for an employee directory.
+        private static DataTable GetEmployeeData()
+        {
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("FirstName", typeof(string));
+            dt.Columns.Add("LastName", typeof(string));
+            dt.Columns.Add("Department", typeof(string));
+
+            dt.Rows.Add("John", "Doe", "Finance");
+            dt.Rows.Add("Jane", "Smith", "HR");
+            dt.Rows.Add("Emily", "Johnson", "IT");
+            return dt;
         }
     }
 }

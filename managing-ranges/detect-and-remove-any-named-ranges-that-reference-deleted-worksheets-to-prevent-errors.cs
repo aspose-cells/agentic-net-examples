@@ -1,85 +1,130 @@
-// Title: Remove named ranges that reference missing worksheets with Aspose.Cells for .NET
-// Common Searches: asp.net remove named ranges pointing to deleted sheets using Aspose.Cells | c# code to clean up invalid defined names after a worksheet is removed | detect and delete Excel named ranges that reference non‑existent worksheets with Aspose.Cells | how to programmatically purge broken named ranges from a workbook in .NET | Aspose.Cells remove named ranges referencing sheets that no longer exist
-// Tags: Aspose.Cells NameCollection cleanup | C# filter broken defined names | Excel invalid named range detection | remove references to deleted worksheets | programmatic named range validation .NET
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through its NameCollection, extracts each named range's RefersTo formula to identify the referenced sheet, checks whether that worksheet exists, collects indexes of names that point to missing sheets, removes those invalid named ranges in reverse order, and saves the cleaned workbook to a new file.
-class RemoveInvalidNamedRanges
+namespace NamedRangeCleaner
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point. Expects at least one argument: the path to the input workbook.
+        /// Optionally a second argument can be supplied for the output path. If omitted,
+        /// the input file will be overwritten with the cleaned version.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: NamedRangeCleaner <input.xlsx> [output.xlsx]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : inputPath;
 
-            // Access the collection of defined names (named ranges)
-            NameCollection definedNames = workbook.Worksheets.Names;
-
-            // Store indexes of names that reference missing worksheets
-            List<int> indexesToRemove = new List<int>();
-
-            for (int i = 0; i < definedNames.Count; i++)
+            if (!File.Exists(inputPath))
             {
-                try
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                WorksheetCollection worksheets = workbook.Worksheets;
+
+                // Retrieve all defined named ranges
+                AsposeRange[] namedRanges = worksheets.GetNamedRanges();
+
+                if (namedRanges == null || namedRanges.Length == 0)
                 {
-                    Name name = definedNames[i];
-                    string refersTo = name.RefersTo; // e.g. =Sheet1!$A$1:$B$2
+                    Console.WriteLine("No named ranges found in the workbook.");
+                }
+                else
+                {
+                    // Collect names of ranges that reference missing worksheets
+                    List<string> rangesToDelete = new List<string>();
 
-                    // Extract sheet name between '=' and '!'
-                    int exclPos = refersTo.IndexOf('!');
-                    if (exclPos > 1) // ensure a sheet name exists
+                    foreach (AsposeRange range in namedRanges)
                     {
-                        string sheetName = refersTo.Substring(1, exclPos - 1); // skip leading '='
+                        // The RefersTo string looks like "=Sheet1!$A$1:$B$2" or "='Sheet 1'!$A$1"
+                        string? refersTo = range.RefersTo?.Trim();
 
-                        // If the worksheet does not exist, mark this name for removal
-                        if (workbook.Worksheets[sheetName] == null)
+                        if (string.IsNullOrEmpty(refersTo))
+                            continue; // skip malformed entries
+
+                        // Remove leading '=' if present
+                        if (refersTo.StartsWith("="))
+                            refersTo = refersTo.Substring(1);
+
+                        // Split on '!' to separate sheet name from cell address
+                        int exclPos = refersTo.IndexOf('!');
+                        if (exclPos <= 0)
+                            continue; // cannot determine sheet name, skip
+
+                        string sheetNamePart = refersTo.Substring(0, exclPos).Trim();
+
+                        // Sheet names may be quoted with single quotes if they contain spaces or special chars
+                        if (sheetNamePart.StartsWith("'") && sheetNamePart.EndsWith("'") && sheetNamePart.Length > 2)
                         {
-                            indexesToRemove.Add(i);
+                            sheetNamePart = sheetNamePart.Substring(1, sheetNamePart.Length - 2);
+                        }
+
+                        // Check if the worksheet exists
+                        Worksheet? sheet = null;
+                        try
+                        {
+                            sheet = worksheets[sheetNamePart];
+                        }
+                        catch
+                        {
+                            // Indexer may throw if name not found; treat as missing
+                            sheet = null;
+                        }
+
+                        if (sheet == null)
+                        {
+                            Console.WriteLine($"Named range \"{range.Name}\" references missing worksheet \"{sheetNamePart}\". Marked for removal.");
+                            rangesToDelete.Add(range.Name);
                         }
                     }
+
+                    // Remove the identified named ranges using the Names collection
+                    NameCollection names = worksheets.Names;
+                    foreach (string rangeName in rangesToDelete)
+                    {
+                        try
+                        {
+                            if (names != null && names[rangeName] != null)
+                            {
+                                names.Remove(rangeName);
+                                Console.WriteLine($"Removed named range \"{rangeName}\".");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Named range \"{rangeName}\" not found in Names collection.");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to remove named range \"{rangeName}\": {ex.Message}");
+                        }
+                    }
+
+                    Console.WriteLine($"Total named ranges removed: {rangesToDelete.Count}");
                 }
-                catch (Exception innerEx)
-                {
-                    // Log and continue with next name
-                    Console.WriteLine($"Warning: could not process name at index {i}. Details: {innerEx.Message}");
-                }
-            }
 
-            // Remove invalid names in reverse order to keep indexes valid
-            for (int i = indexesToRemove.Count - 1; i >= 0; i--)
+                // Save the cleaned workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                definedNames.RemoveAt(indexesToRemove[i]);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the cleaned workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

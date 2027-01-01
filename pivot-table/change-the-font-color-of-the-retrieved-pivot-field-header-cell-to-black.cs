@@ -1,81 +1,79 @@
-// Title: How to set the font color of a pivot table row field header to black using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set pivot table row field header font color to black | Change font color of a pivot table header cell with Aspose.Cells .NET | Programmatically modify pivot table header style in C# | Set Excel pivot table header text color to black using Aspose.Cells API | Retrieve pivot field header cell and apply black font color in C#
-// Tags: Aspose.Cells pivot header style API | C# modify pivot table header cell | Excel pivot row field formatting with Aspose | set pivot table header text color .NET | pivot table header cell style example
+// Title: Change the font color of a pivot table row field header to black using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pivot table row field header font color to black | How to style a pivot table header cell with Aspose.Cells .NET | Retrieve pivot field header cell by display name and apply black font in C# | Change font color of pivot table header in generated XLSX using Aspose.Cells | Apply custom style to pivot row label cell with Aspose.Cells API
+// Tags: pivot table header font styling Aspose.Cells | apply black font color to pivot field header C# | retrieve pivot header cell by display name Aspose.Cells | set cell style for pivot row label Aspose.Cells | Aspose.Cells change pivot header color XLSX
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds sample data, builds a pivot table, refreshes it, retrieves the row field header cell using its display name, creates a style with a black font color, applies the style to the header cell, and saves the workbook as an XLSX file.
+class Program
 {
-    // The example loads an existing workbook, accesses the first worksheet and its first pivot table, locates the header cell of the first row field, changes the font color of that cell to black via the cell's style, and saves the updated workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Populate sample data for the pivot table
+        cells["A1"].Value = "Category";
+        cells["B1"].Value = "Item";
+        cells["C1"].Value = "Quantity";
+
+        cells["A2"].Value = "Fruit";
+        cells["B2"].Value = "Apple";
+        cells["C2"].Value = 10;
+
+        cells["A3"].Value = "Fruit";
+        cells["B3"].Value = "Orange";
+        cells["C3"].Value = 15;
+
+        cells["A4"].Value = "Vegetable";
+        cells["B4"].Value = "Carrot";
+        cells["C4"].Value = 20;
+
+        cells["A5"].Value = "Vegetable";
+        cells["B5"].Value = "Broccoli";
+        cells["C5"].Value = 12;
+
+        // Add a pivot table based on the data range
+        int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "DemoPivot");
+        PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+        // Add fields: Category as row, Quantity as data
+        pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+        pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+        // Refresh and calculate the pivot table so that headers are generated
+        pivot.RefreshData();
+        pivot.CalculateData();
+
+        // Retrieve the header cell for the row field (Category)
+        // The display name of the row field is its current DisplayName property
+        string headerDisplayName = pivot.RowFields[0].DisplayName;
+        Cell headerCell = pivot.GetCellByDisplayName(headerDisplayName);
+
+        if (headerCell == null)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            try
-            {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get the first worksheet (or specify the required one)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("Error: No pivot tables found on the first worksheet.");
-                    return;
-                }
-
-                // Assume the pivot table you want to modify is the first one on the sheet
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Ensure the pivot table has at least one row field
-                if (pivotTable.RowFields.Count == 0)
-                {
-                    Console.WriteLine("Error: The pivot table does not contain any row fields.");
-                    return;
-                }
-
-                // Retrieve the first row field (header) of the pivot table
-                PivotField rowField = pivotTable.RowFields[0];
-
-                // The header cell for a row field is located at the start of the RowRange
-                // plus the field's position within the row area.
-                int headerRow = pivotTable.RowRange.StartRow;
-                int headerColumn = pivotTable.RowRange.StartColumn + rowField.Position;
-
-                // Access the header cell
-                Cell headerCell = worksheet.Cells[headerRow, headerColumn];
-
-                // Change the font color of the header cell to black
-                Style headerStyle = headerCell.GetStyle();
-                headerStyle.Font.Color = Color.Black;
-                headerCell.SetStyle(headerStyle);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine("Failed to locate the header cell for display name: " + headerDisplayName);
         }
+        else
+        {
+            // Create a style with black font color
+            Style blackFontStyle = workbook.CreateStyle();
+            blackFontStyle.Font.Color = Color.Black;
+
+            // Apply the style to the header cell
+            headerCell.SetStyle(blackFontStyle);
+
+            Console.WriteLine($"Header cell '{headerCell.Name}' font color set to black.");
+        }
+
+        // Save the workbook to verify the result
+        string outputPath = "PivotFieldHeaderColorDemo.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine("Workbook saved to: " + outputPath);
     }
 }

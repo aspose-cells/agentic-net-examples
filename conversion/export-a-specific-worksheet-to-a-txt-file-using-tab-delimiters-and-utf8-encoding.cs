@@ -1,59 +1,61 @@
-// Title: Export a single worksheet to a tab‑delimited UTF‑8 text file with Aspose.Cells for .NET (C#)
-// Common Searches: c# aspnet export only one worksheet to tab delimited txt using Aspose.Cells | how to save a specific sheet as UTF-8 text with tab separator in Aspose.Cells | Aspose.Cells TxtSaveOptions example for tab delimited export in C# | export Sheet2 from Excel to UTF-8 txt file using Aspose.Cells .NET | set active worksheet for TxtSaveOptions Aspose.Cells C#
-// Tags: Aspose.Cells export worksheet to tab delimited txt | TxtSaveOptions UTF-8 encoding C# | select active sheet for TxtSaveOptions Aspose.Cells | save specific worksheet as text file .NET | configure separator property Aspose.Cells TxtSaveOptions | C# load workbook and export single sheet to txt
+// Title: Export a single worksheet to a UTF‑8 tab‑delimited TXT file with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export only one worksheet to a tab‑separated text file | How to save an Excel sheet as UTF‑8 tab delimited TXT using Aspose.Cells .NET | Aspose.Cells TxtSaveOptions set separator to tab and encoding to UTF8 | Export active worksheet to .txt with tab delimiter in Aspose.Cells C# | Use command‑line arguments for input and output paths when exporting a sheet with Aspose.Cells
+// Tags: worksheet to tab delimited txt Aspose.Cells | TxtSaveOptions tab separator | TxtSaveOptions UTF8 encoding | export single sheet as text C# | active sheet export Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The program verifies the source Excel file, loads it with Aspose.Cells, selects the worksheet named "Sheet2", makes it the active sheet, configures TxtSaveOptions to use a tab separator and UTF‑8 encoding, and then saves that worksheet as a tab‑delimited TXT file while handling potential errors.
+// The example loads an Excel workbook, selects a specific worksheet as the active sheet, configures TxtSaveOptions with a tab character as the separator and UTF‑8 encoding, disables ExportAllSheets to export only that sheet, and saves the result to a .txt file. It supports optional command‑line paths, validates the input file, and reports success or errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Default file paths – can be overridden by command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.txt";
+
+        if (args.Length > 0)
+            inputPath = args[0];
+        if (args.Length > 1)
+            outputPath = args[1];
+
+        // Validate input file existence
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file not found – \"{inputPath}\"");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.txt";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the source workbook
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
-            // Determine the worksheet to export (by name or index)
-            Worksheet sheet = workbook.Worksheets["Sheet2"];
-            if (sheet == null)
-            {
-                Console.WriteLine("Error: Worksheet \"Sheet2\" does not exist.");
-                return;
-            }
-
-            // Activate the selected worksheet so that TxtSaveOptions exports only this sheet
-            workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+            // Choose the worksheet to export.
+            // Here we export the first worksheet; change the index or use workbook.Worksheets["SheetName"] as needed.
+            Worksheet worksheetToExport = workbook.Worksheets[0];
+            workbook.Worksheets.ActiveSheetIndex = worksheetToExport.Index; // Ensure only this sheet is active
 
             // Configure TXT save options: tab delimiter and UTF‑8 encoding
             TxtSaveOptions saveOptions = new TxtSaveOptions
             {
-                Separator = '\t',               // tab delimiter
-                Encoding = Encoding.UTF8        // UTF‑8 encoding
-                // ExportColumnHeaders, ExportRowHeaders, and SheetIndex are not required;
-                // the active sheet will be exported.
+                Separator = '\t',          // Tab delimiter
+                Encoding = Encoding.UTF8,  // UTF‑8 encoding
+                ExportAllSheets = false    // Export only the active sheet
             };
 
-            // Export the selected worksheet to a TXT file
+            // Perform the export
             workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Worksheet \"{sheet.Name}\" exported successfully to \"{outputPath}\".");
+
+            Console.WriteLine($"Successfully exported worksheet \"{worksheetToExport.Name}\" to \"{outputPath}\" using tab delimiters and UTF‑8 encoding.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Report any unexpected errors
+            Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

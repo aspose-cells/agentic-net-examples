@@ -1,64 +1,135 @@
-// Title: How to replace RAND() formulas with a fixed value in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells replace RAND() function with constant value in C# | Make Excel random formulas deterministic with Aspose.Cells .NET | Iterate through cells and change RAND() to 0.5 using Aspose.Cells | Recalculate workbook after modifying formulas in Aspose.Cells C# | Load workbook, replace RAND() formulas and save with Aspose.Cells
-// Tags: RAND() formula replacement Aspose.Cells | static seed for Excel random function .NET | deterministic random calculation C# | cell iteration for formula modification Aspose | formula recalculation after edit Aspose.Cells
-
 using System;
-using System.IO;
+using System.Globalization;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ReplaceRandFormulas
 {
-    // The example loads an Excel file with Aspose.Cells, walks through every worksheet and cell, substitutes any RAND() occurrence in formulas with a fixed value (e.g., 0.5), forces a full formula recalculation, and saves the workbook to produce reproducible results.
     class Program
     {
+        /// <summary>
+        /// Replaces every occurrence of the RAND() function in workbook formulas with a static seed value.
+        /// Usage: ReplaceRandFormulas.exe <input.xlsx> <output.xlsx> <seed>
+        /// </summary>
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: ReplaceRandFormulas.exe <input.xlsx> <output.xlsx> <seed>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string seedText = args[2];
+
+            if (!double.TryParse(seedText, NumberStyles.Any, CultureInfo.InvariantCulture, out double seed))
+            {
+                Console.WriteLine($"Unable to parse seed value '{seedText}' as a number.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
+
+                // Prepare the seed string for replacement (invariant culture, no thousands separator)
+                string seedString = seed.ToString(CultureInfo.InvariantCulture);
+
+                int totalReplacements = 0;
 
                 // Iterate through all worksheets
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cells cells = sheet.Cells;
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
 
-                    // Iterate through all used cells in the worksheet
-                    foreach (Cell cell in cells)
+                    // If the sheet is empty, skip it
+                    if (maxRow < 0 || maxCol < 0)
+                        continue;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Process only formula cells
-                        if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula))
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            // Replace RAND() with a static value (e.g., 0.5)
-                            if (cell.Formula.Contains("RAND()"))
+                            Cell cell = sheet.Cells[row, col];
+
+                            // Process only cells that contain a formula
+                            if (!cell.IsFormula)
+                                continue;
+
+                            string formula = cell.Formula;
+
+                            if (string.IsNullOrEmpty(formula))
+                                continue;
+
+                            // Check for RAND() (case‑insensitive)
+                            if (formula.IndexOf("RAND()", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                cell.Formula = cell.Formula.Replace("RAND()", "0.5");
+                                // Replace every occurrence of RAND() with the static seed value
+                                string newFormula = ReplaceRandWithSeed(formula, seedString);
+
+                                // If the new formula is just a numeric constant, store it as a value
+                                if (IsPureNumericFormula(newFormula, out double numericValue))
+                                {
+                                    cell.PutValue(numericValue);
+                                }
+                                else
+                                {
+                                    cell.Formula = newFormula;
+                                }
+
+                                totalReplacements++;
                             }
                         }
                     }
                 }
 
-                // Recalculate formulas after modifications
+                // Recalculate the workbook to ensure dependent formulas are updated
                 workbook.CalculateFormula();
 
                 // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Processing complete. Replaced {totalReplacements} RAND() occurrences.");
+                Console.WriteLine($"Saved updated workbook to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Replaces all case‑insensitive occurrences of RAND() in a formula string with the provided seed string.
+        /// </summary>
+        private static string ReplaceRandWithSeed(string formula, string seedString)
+        {
+            // Use invariant culture for consistent replacement
+            return formula.Replace("RAND()", seedString, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Determines whether a formula string represents a pure numeric constant (e.g., "=123.45").
+        /// If true, returns the numeric value.
+        /// </summary>
+        private static bool IsPureNumericFormula(string formula, out double value)
+        {
+            value = 0;
+            // Trim leading/trailing whitespace
+            string trimmed = formula.Trim();
+
+            // Must start with '='
+            if (!trimmed.StartsWith("="))
+                return false;
+
+            // Remove the leading '='
+            string numericPart = trimmed.Substring(1).Trim();
+
+            // Attempt to parse the remaining part as a double using invariant culture
+            return double.TryParse(numericPart, NumberStyles.Any, CultureInfo.InvariantCulture, out value);
         }
     }
 }

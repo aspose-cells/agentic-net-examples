@@ -1,73 +1,107 @@
-// Title: Load an Excel workbook with Aspose.Cells in C# and keep only defined names that contain "Total"
-// Common Searches: Aspose.Cells C# filter defined names that contain the word Total when opening a workbook | How to delete named ranges that do not include 'Total' from an Excel file using Aspose.Cells | Check that only specific defined names remain after loading an Excel workbook with Aspose.Cells | C# example for retaining only defined names matching a keyword in Aspose.Cells | Remove unwanted defined names during workbook load with Aspose.Cells API
-// Tags: Aspose.Cells defined name filtering | retain named ranges with keyword | remove non-matching defined names | validate defined name list after load | C# Excel defined name manipulation
+// Title: Load an Excel workbook with Aspose.Cells for .NET and keep only defined names that contain "Total"
+// Common Searches: Aspose.Cells filter defined names by keyword when opening a workbook in C# | C# remove named ranges that do not include "Total" using Aspose.Cells | How to retain only specific defined names while loading an Excel file with Aspose.Cells | Programmatically delete unwanted defined names in a workbook with Aspose.Cells .NET | Load Excel workbook and keep only named ranges containing a certain string using Aspose.Cells
+// Tags: filter defined names Aspose.Cells C# | retain named ranges by keyword Aspose.Cells | remove unwanted defined names .NET | load workbook with name filtering Aspose.Cells | Excel defined name management Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads an existing Excel file (or creates a new one), iterates through the workbook's defined names, removes any name that does not contain the word "Total" (case‑insensitive), verifies that only the desired names remain, and saves the result to a new file.
-class Program
+namespace DefinedNameFilterDemo
 {
-    static void Main()
+    // Demonstrates creating a workbook with several defined names, saving it, loading it back with Aspose.Cells, removing any defined names whose text does not contain the word "Total" (case‑insensitive), and saving the filtered workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
+            const string originalPath = "sample.xlsx";
+            const string filteredPath = "filtered.xlsx";
 
-            // Load existing workbook if the file exists; otherwise create a new empty workbook.
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // empty workbook as fallback
-            }
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook with several defined names
+                // ------------------------------------------------------------
+                var sourceWorkbook = new Workbook();
 
-            // Collect defined names that do NOT contain "Total"
-            List<string> namesToRemove = new List<string>();
-            foreach (Name definedName in workbook.Worksheets.Names)
-            {
-                if (!definedName.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                // Add some data so the defined names have a valid reference
+                var sheet = sourceWorkbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue(100); // TotalSales
+                sheet.Cells["B1"].PutValue(80);  // TotalCost
+                sheet.Cells["C1"].PutValue(50);  // AveragePrice
+
+                // Add defined names
+                int idx1 = sourceWorkbook.Worksheets.Names.Add("TotalSales");
+                sourceWorkbook.Worksheets.Names[idx1].RefersTo = "=Sheet1!$A$1";
+
+                int idx2 = sourceWorkbook.Worksheets.Names.Add("TotalCost");
+                sourceWorkbook.Worksheets.Names[idx2].RefersTo = "=Sheet1!$B$1";
+
+                int idx3 = sourceWorkbook.Worksheets.Names.Add("AveragePrice");
+                sourceWorkbook.Worksheets.Names[idx3].RefersTo = "=Sheet1!$C$1";
+
+                // Save the workbook to disk
+                sourceWorkbook.Save(originalPath);
+                Console.WriteLine($"Original workbook saved to '{originalPath}'.");
+                Console.WriteLine("Defined names in original workbook:");
+                foreach (Name n in sourceWorkbook.Worksheets.Names)
                 {
-                    namesToRemove.Add(definedName.Text);
+                    Console.WriteLine($"- {n.Text} -> {n.RefersTo}");
                 }
-            }
 
-            // Remove the unwanted defined names from the workbook
-            foreach (string nameText in namesToRemove)
-            {
-                // NameCollection.Remove returns true if the name existed and was removed
-                workbook.Worksheets.Names.Remove(nameText);
-            }
-
-            // Verify that only names containing "Total" remain
-            foreach (Name definedName in workbook.Worksheets.Names)
-            {
-                if (!definedName.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                // ------------------------------------------------------------
+                // 2. Load the workbook from the file (if it exists)
+                // ------------------------------------------------------------
+                if (!File.Exists(originalPath))
                 {
-                    throw new Exception($"Unexpected defined name retained: {definedName.Text}");
+                    Console.WriteLine($"Error: File '{originalPath}' not found.");
+                    return;
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                var loadedWorkbook = new Workbook(originalPath);
+                Console.WriteLine("\nWorkbook loaded successfully.");
+
+                // ------------------------------------------------------------
+                // 3. Filter defined names to keep only those containing "Total"
+                // ------------------------------------------------------------
+                var indicesToRemove = new List<int>();
+
+                for (int i = 0; i < loadedWorkbook.Worksheets.Names.Count; i++)
+                {
+                    Name definedName = loadedWorkbook.Worksheets.Names[i];
+                    if (!definedName.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                    {
+                        indicesToRemove.Add(i);
+                    }
+                }
+
+                // Remove unwanted names in reverse order to keep indices valid
+                for (int i = indicesToRemove.Count - 1; i >= 0; i--)
+                {
+                    int removeIdx = indicesToRemove[i];
+                    Name toRemove = loadedWorkbook.Worksheets.Names[removeIdx];
+                    Console.WriteLine($"Removing defined name: {toRemove.Text}");
+                    loadedWorkbook.Worksheets.Names.RemoveAt(removeIdx);
+                }
+
+                // ------------------------------------------------------------
+                // 4. Verify that only the expected names remain
+                // ------------------------------------------------------------
+                Console.WriteLine("\nDefined names after filtering:");
+                foreach (Name n in loadedWorkbook.Worksheets.Names)
+                {
+                    Console.WriteLine($"- {n.Text} -> {n.RefersTo}");
+                }
+
+                // Save the filtered workbook for inspection
+                loadedWorkbook.Save(filteredPath);
+                Console.WriteLine($"\nFiltered workbook saved to '{filteredPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook (optional, to see the result)
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

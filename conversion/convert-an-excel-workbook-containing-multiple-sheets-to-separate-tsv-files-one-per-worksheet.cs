@@ -1,67 +1,91 @@
-// Title: Export each worksheet of an Excel workbook to separate TSV files using Aspose.Cells for .NET
-// Common Searches: how to export each sheet of an Excel workbook to a separate TSV file with Aspose.Cells C# | Aspose.Cells C# save individual worksheets as tab‑delimited files | convert multi‑sheet Excel to multiple TSV files programmatically | C# iterate Excel worksheets and generate separate TSV outputs using Aspose | configure TxtSaveOptions for TSV export in Aspose.Cells .NET
-// Tags: Aspose.Cells worksheet to TSV export | TxtSaveOptions SaveFormat.Tsv usage | iterate workbook worksheets C# Aspose.Cells | generate separate TSV files per Excel sheet | UTF-8 tab‑delimited file creation with Aspose.Cells
+// Title: Export each worksheet of an Excel workbook to separate TSV files with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells save each worksheet as individual TSV file | How to generate tab-separated files from multiple sheets using Aspose.Cells | Export Excel workbook sheets to separate .tsv files in .NET | Aspose.Cells TxtSaveOptions Tsv per-sheet conversion example | Create safe file names for worksheet tabs when saving as TSV in C#
+// Tags: Aspose.Cells per-sheet TSV export | TxtSaveOptions SaveFormat.Tsv configuration | worksheet name sanitization for file system | export active sheet only Aspose.Cells | batch convert Excel sheets to TSV .NET
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, loops through all worksheets, and saves each one as an individual UTF‑8 encoded TSV file by setting TxtSaveOptions with a tab separator and selecting the active sheet before each save.
-class ExcelToTsvConverter
+namespace ExcelToTsvConverter
 {
-    static void Main()
+    // The C# program loads an Excel workbook with Aspose.Cells, iterates through all worksheets, sanitizes each sheet name for a safe file name, and saves each sheet as an individual UTF‑8 encoded TSV file using TxtSaveOptions configured for TSV output. Files are written to a specified output directory.
+    class Program
     {
-        // Path to the source Excel workbook
-        string sourcePath = "input.xlsx";
-
-        // Verify that the source file exists
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Iterate through each worksheet in the workbook
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            try
             {
-                try
+                // Resolve input workbook path
+                string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Resolve output directory
+                string outputDir = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory, "output");
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                int sheetCount = workbook.Worksheets.Count;
+
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" with {sheetCount} worksheet(s).");
+                Console.WriteLine($"TSV files will be saved to \"{outputDir}\".");
+
+                // Iterate over each worksheet and save as separate TSV
+                for (int i = 0; i < sheetCount; i++)
                 {
                     Worksheet sheet = workbook.Worksheets[i];
-
-                    // Build the output TSV file name (using the sheet name)
-                    string tsvFileName = $"{sheet.Name}.tsv";
-
-                    // Configure save options for TSV format
-                    TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Tsv)
-                    {
-                        Separator = '\t',          // Use tab as the delimiter
-                        Encoding = Encoding.UTF8   // Ensure UTF-8 encoding
-                    };
-
-                    // Set the active sheet to the one we want to export
+                    // Set the current sheet as active for saving
                     workbook.Worksheets.ActiveSheetIndex = i;
 
-                    // Save the selected worksheet as a TSV file
-                    workbook.Save(tsvFileName, saveOptions);
-                    Console.WriteLine($"Saved sheet '{sheet.Name}' to {tsvFileName}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error saving sheet index {i}: {ex.Message}");
-                }
-            }
+                    // Build a safe file name from the worksheet name
+                    string safeSheetName = GetSafeFileName(sheet.Name);
+                    string outputPath = Path.Combine(outputDir, $"{safeSheetName}.tsv");
 
-            Console.WriteLine("Conversion completed.");
+                    // Configure TxtSaveOptions for TSV output
+                    TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Tsv);
+                    saveOptions.Separator = '\t';               // Tab character as delimiter
+                    saveOptions.ExportAllSheets = false;        // Export only the active sheet
+                    saveOptions.Encoding = Encoding.UTF8;       // UTF-8 encoding
+                    saveOptions.KeepSeparatorsForBlankRow = false;
+                    saveOptions.TrimLeadingBlankRowAndColumn = true;
+
+                    // Save the active sheet as TSV
+                    workbook.Save(outputPath, saveOptions);
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" saved as \"{outputPath}\".");
+                }
+
+                Console.WriteLine("All worksheets have been successfully converted to TSV files.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Replaces characters that are invalid in file names with an underscore.
+        /// </summary>
+        private static string GetSafeFileName(string name)
         {
-            Console.WriteLine($"Error during conversion: {ex.Message}");
+            if (string.IsNullOrEmpty(name))
+                return "Sheet";
+
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            StringBuilder sb = new StringBuilder(name.Length);
+            foreach (char c in name)
+            {
+                sb.Append(Array.IndexOf(invalidChars, c) >= 0 ? '_' : c);
+            }
+            return sb.ToString();
         }
     }
 }

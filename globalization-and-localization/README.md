@@ -4,17 +4,22 @@ description: C# examples for culture-aware Excel dates, numbers, formulas, calen
 product: Aspose.Cells for .NET
 category: globalization-and-localization
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 71
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **71 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Localize Excel Workbooks in C# with Aspose.Cells for .NET
 
-Process culture-specific Excel dates, numbers, formulas, calendars, labels, and regional settings in C# with Aspose.Cells for .NET. These 66 examples cover `CultureInfo`, custom `GlobalizationSettings`, localized functions, subtotal and grand-total labels, Boolean/error text, and Japanese era dates.
+Process culture-specific Excel dates, numbers, formulas, calendars, labels, and regional settings in C# with Aspose.Cells for .NET. These 71 examples cover `CultureInfo`, custom `GlobalizationSettings`, localized functions, subtotal and grand-total labels, Boolean/error text, and Japanese era dates.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 66 |
+| Examples | 71 |
 | Primary APIs | `GlobalizationSettings`, `CultureInfo`, workbook/load settings |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 

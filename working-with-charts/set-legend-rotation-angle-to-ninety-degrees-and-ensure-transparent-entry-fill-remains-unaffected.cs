@@ -1,14 +1,14 @@
-// Title: How to rotate a chart legend to 90° and keep legend entries transparent with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set chart legend rotation to 90 degrees | make legend entry background transparent in Aspose.Cells chart | preserve legend entry fill while rotating legend in a .NET workbook | Aspose.Cells example using LegendEntry.IsTextNoFill | rotate legend text without affecting fill in Aspose.Cells
-// Tags: chart legend rotation Aspose.Cells | legend entry transparent fill .NET | set legend rotation angle C# | legendentry istextnofill property | column chart legend customization Aspose.Cells
+// Title: Rotate a chart legend 90° and keep legend entries transparent using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# rotate chart legend 90 degrees | how to keep legend entry background transparent after rotating legend Aspose.Cells | set legend rotation angle without changing fill color in Aspose.Cells chart | preserve transparent fill for legend entries when changing legend orientation .NET
+// Tags: chart legend rotation Aspose.Cells .NET | transparent legend entry background Aspose.Cells | legend orientation change preserve fill C# | column chart legend customization Aspose.Cells | set legend rotation angle Excel chart C#
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace LegendRotationDemo
+namespace AsposeCellsLegendRotationDemo
 {
-    // The sample creates a workbook, adds a column chart, sets the legend's RotationAngle to 90 degrees, and uses LegendEntry.IsTextNoFill to make each legend entry background transparent, then saves the file as an XLSX document.
+    // The example creates a workbook, adds a column chart, sets the legend rotation angle to 90 degrees, forces legend entry creation if needed, and iterates through each legend entry to maintain a transparent background before saving the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
@@ -17,65 +17,56 @@ namespace LegendRotationDemo
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
                 // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("Q1");
-                sheet.Cells["A3"].PutValue("Q2");
-                sheet.Cells["A4"].PutValue("Q3");
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Q1");
+                worksheet.Cells["A3"].PutValue("Q2");
+                worksheet.Cells["A4"].PutValue("Q3");
 
-                sheet.Cells["B1"].PutValue("Series 1");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["B3"].PutValue(50);
-                sheet.Cells["B4"].PutValue(70);
-
-                sheet.Cells["C1"].PutValue("Series 2");
-                sheet.Cells["C2"].PutValue(40);
-                sheet.Cells["C3"].PutValue(60);
-                sheet.Cells["C4"].PutValue(80);
+                worksheet.Cells["B1"].PutValue("Series 1");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["B3"].PutValue(50);
+                worksheet.Cells["B4"].PutValue(70);
 
                 // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = worksheet.Charts[chartIndex];
 
                 // Set the data source for the chart
-                chart.NSeries.Add("B2:C4", true);
+                chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
 
-                // ------------------------------
-                // Set legend rotation angle to 90 degrees
-                // ------------------------------
-                // The Legend class provides a RotationAngle property (in degrees).
-                // Setting it to 90 rotates the legend text accordingly.
-                chart.Legend.RotationAngle = 90;
+                // Ensure the legend exists (it is created by default)
+                Legend legend = chart.Legend;
 
-                // ------------------------------
-                // Ensure each legend entry has transparent (no) fill
-                // ------------------------------
-                // LegendEntry.IsTextNoFill = true makes the text background transparent.
-                // Iterate through all series to apply the setting.
-                foreach (Series series in chart.NSeries)
+                // Set the legend rotation angle to 90 degrees
+                legend.RotationAngle = 90;
+
+                // Preserve transparent fill for each legend entry
+                // (If the legend entries collection is empty, add a dummy entry to demonstrate)
+                if (legend.LegendEntries.Count == 0 && chart.NSeries.Count > 0)
                 {
-                    LegendEntry entry = series.LegendEntry;
-                    entry.IsTextNoFill = true; // Transparent fill for the legend entry text
+                    // Access the first series' legend entry to force creation
+                    LegendEntry dummy = chart.NSeries[0].LegendEntry;
                 }
 
-                // Optional: verify the settings by outputting to console
-                Console.WriteLine($"Legend rotation angle set to: {chart.Legend.RotationAngle} degrees");
-                foreach (Series series in chart.NSeries)
+                foreach (LegendEntry entry in legend.LegendEntries)
                 {
-                    Console.WriteLine($"Series '{series.Name}' legend entry IsTextNoFill = {series.LegendEntry.IsTextNoFill}");
+                    // Keep the background mode transparent
+                    entry.BackgroundMode = BackgroundMode.Transparent;
                 }
 
                 // Save the workbook
-                string outputPath = "LegendRotationTransparentFillDemo.xlsx";
+                string outputPath = "LegendRotationTransparentFill.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

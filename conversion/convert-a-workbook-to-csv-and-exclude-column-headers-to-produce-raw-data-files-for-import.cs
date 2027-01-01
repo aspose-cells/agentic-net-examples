@@ -1,98 +1,97 @@
-// Title: Convert an Excel workbook to individual CSV files per worksheet while omitting the header row using Aspose.Cells for .NET
-// Common Searches: c# aspocells export each worksheet to csv without the first row | how to skip header row when saving Excel sheet as CSV with Aspose.Cells | generate separate CSV files from a workbook using TxtSaveOptions ExportArea | aspocells save worksheets as csv files and remove column titles in C# | create output folder and export sheets to csv with safe file names using Aspose.Cells
-// Tags: Aspose.Cells TxtSaveOptions ExportArea startRow 1 | convert worksheet to CSV without header | save each sheet as individual CSV file | make worksheet name file‑system safe | skip header row during CSV export
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookToCsvNoHeaders
+namespace WorkbookToCsvWithoutHeaders
 {
-    // The program loads an Excel workbook, creates an output directory, and iterates through each worksheet. Using TxtSaveOptions with an ExportArea that starts at row 1, it skips the header row, sanitizes the worksheet name for a valid file name, and saves each sheet as a separate CSV file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Validate arguments
             if (args.Length == 0)
             {
-                Console.WriteLine("Usage: WorkbookToCsvNoHeaders <inputWorkbookPath> [outputDirectory]");
+                Console.WriteLine("Usage: dotnet run <inputWorkbookPath>");
                 return;
             }
 
             string inputPath = args[0];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
                 return;
-            }
-
-            string outputDir;
-            if (args.Length >= 2)
-            {
-                outputDir = args[1];
-            }
-            else
-            {
-                outputDir = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), "CsvOutput");
             }
 
             try
             {
-                // Ensure output directory exists
-                Directory.CreateDirectory(outputDir);
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Process each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Process each worksheet individually
+                for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
                 {
-                    // Determine the data range (skip the first row which is assumed to be the header)
-                    int startRow = 1; // zero‑based index; row 0 is the header
-                    int maxDataRow = sheet.Cells.MaxDataRow;
-                    int startColumn = 0;
-                    int maxDataColumn = sheet.Cells.MaxDataColumn;
+                    Worksheet sheet = workbook.Worksheets[sheetIndex];
+                    Cells cells = sheet.Cells;
 
-                    // If there is no data beyond the header, skip this sheet
-                    if (maxDataRow < startRow)
+                    // Determine the used range
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    // If there are no rows, skip this sheet
+                    if (maxRow < 0 || maxCol < 0)
                     {
-                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no data rows beyond the header. Skipping.");
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" is empty. Skipping.");
                         continue;
                     }
 
-                    // Configure CSV (text) save options
-                    TxtSaveOptions saveOptions = new TxtSaveOptions
+                    // Assume the first row (row 0) contains column headers.
+                    // Start exporting from the second row (row 1) if it exists.
+                    int startRow = 1;
+                    if (maxRow < startRow)
                     {
-                        Separator = ',',                     // Use comma as delimiter
-                        SeparatorString = ",",               // Explicit string version (optional)
-                        ExportAllSheets = false,             // Export only the active sheet
-                        ExportQuotePrefix = false,           // Do not export leading quote prefix
-                        ExportArea = new CellArea
-                        {
-                            StartRow = startRow,
-                            EndRow = maxDataRow,
-                            StartColumn = startColumn,
-                            EndColumn = maxDataColumn
-                        }
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains only header row. No data to export.");
+                        continue;
+                    }
+
+                    // Define the export area (excluding header row)
+                    CellArea exportArea = new CellArea
+                    {
+                        StartRow = startRow,
+                        EndRow = maxRow,
+                        StartColumn = 0,
+                        EndColumn = maxCol
                     };
 
-                    // Build output file name (sanitize for file system)
+                    // Configure CSV save options
+                    TxtSaveOptions saveOptions = new TxtSaveOptions
+                    {
+                        Separator = ',',                 // Use comma as delimiter
+                        ExportAllSheets = false,         // Export only the active sheet
+                        ExportArea = exportArea,         // Export only the data area without headers
+                        Encoding = System.Text.Encoding.UTF8,
+                        KeepSeparatorsForBlankRow = false,
+                        TrimLeadingBlankRowAndColumn = true,
+                        TrimTailingBlankCells = true
+                    };
+
+                    // Build output file name based on worksheet name
                     string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                    string outputPath = Path.Combine(outputDir, $"{safeSheetName}.csv");
+                    string outputFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_{safeSheetName}.csv";
+                    string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", outputFileName);
 
                     // Activate the current sheet before saving
-                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
+                    workbook.Worksheets.ActiveSheetIndex = sheetIndex;
 
                     // Save as CSV
                     workbook.Save(outputPath, saveOptions);
-                    Console.WriteLine($"Saved worksheet \"{sheet.Name}\" to \"{outputPath}\" (header excluded).");
-                }
 
-                Console.WriteLine("Conversion completed successfully.");
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" saved to \"{outputPath}\" (data only, headers excluded).");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }

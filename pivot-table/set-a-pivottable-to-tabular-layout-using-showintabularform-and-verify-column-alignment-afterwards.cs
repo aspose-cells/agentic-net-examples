@@ -1,23 +1,21 @@
-// Title: C# Example: Apply ShowInTabularForm to an Aspose.Cells PivotTable and Verify Column Alignment
-// Common Searches: how to set a pivot table to tabular layout using ShowInTabularForm in Aspose.Cells C# | C# code to detect merged header cells after applying tabular form to an Aspose.Cells pivot table | example of verifying column alignment of a pivot table created with Aspose.Cells | Aspose.Cells pivot table validation for correct column count in C# | C# program to ensure pivot table columns are not merged when using Aspose.Cells
-// Tags: Aspose.Cells pivot table tabular layout | C# verify pivot header merge | Aspose.Cells column alignment check | C# pivot table layout validation | Aspose.Cells create pivot from worksheet range
+// Title: Apply ShowInTabularForm to an Aspose.Cells PivotTable in C# and programmatically verify non‑merged column headers
+// Common Searches: C# Aspose.Cells how to enable tabular layout for a PivotTable | verify that pivot table column headers are not merged after ShowInTabularForm using Aspose.Cells | Aspose.Cells example to check row field repetition in a tabular‑form PivotTable | programmatic validation of PivotTable layout with Aspose.Cells .NET
+// Tags: Aspose.Cells ShowInTabularForm pivot layout | C# verify pivot table column header merge Aspose.Cells | tabular form validation for PivotTable Aspose.Cells | Aspose.Cells refresh calculate pivot data | detect merged cells in Aspose.Cells pivot header
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotTableTabularLayoutDemo
+namespace PivotTableTabularFormDemo
 {
-    // The sample creates a workbook, fills a data sheet with sales records, adds a second sheet for a pivot table, defines the source range, and builds the pivot with Category rows, SubCategory columns, and Sales data. It switches the pivot layout to tabular form via ShowInTabularForm, refreshes and calculates the data, then iterates over the column headers to confirm none are merged and that each data row contains the expected number of columns. Finally, the workbook is saved as an XLSX file.
+    // The sample creates a workbook, fills a data sheet, adds a PivotTable, calls ShowInTabularForm to enforce tabular layout, refreshes and calculates the pivot, saves the file, and then runs a verification routine that checks column header cells are not merged, row field cells contain values, and the layout includes the expected number of columns, reporting pass or fail.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and add sample data for the pivot table
-                // -----------------------------------------------------------------
+                // Create a new workbook and set up the data worksheet
                 Workbook workbook = new Workbook();
                 Worksheet dataSheet = workbook.Worksheets[0];
                 dataSheet.Name = "Data";
@@ -25,121 +23,102 @@ namespace PivotTableTabularLayoutDemo
                 // Header row
                 dataSheet.Cells["A1"].PutValue("Category");
                 dataSheet.Cells["B1"].PutValue("SubCategory");
-                dataSheet.Cells["C1"].PutValue("Sales");
+                dataSheet.Cells["C1"].PutValue("Amount");
 
                 // Sample data
-                string[,] sampleData = new string[,]
-                {
-                    { "Electronics", "Laptop", "1200" },
-                    { "Electronics", "Phone",  "800"  },
-                    { "Furniture",   "Chair",  "150"  },
-                    { "Furniture",   "Table",  "300"  },
-                    { "Electronics", "Laptop", "1300" },
-                    { "Furniture",   "Chair",  "200"  }
-                };
+                string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit", "Vegetable" };
+                string[] subCategories = { "Apple", "Banana", "Carrot", "Broccoli", "Apple", "Carrot" };
+                double[] amounts = { 120, 80, 50, 70, 150, 60 };
 
-                for (int i = 0; i < sampleData.GetLength(0); i++)
+                for (int i = 0; i < categories.Length; i++)
                 {
                     int row = i + 2; // Data starts at row 2
-                    dataSheet.Cells[row, 0].PutValue(sampleData[i, 0]); // Category
-                    dataSheet.Cells[row, 1].PutValue(sampleData[i, 1]); // SubCategory
-                    dataSheet.Cells[row, 2].PutValue(Convert.ToDouble(sampleData[i, 2])); // Sales
+                    dataSheet.Cells[row, 0].PutValue(categories[i]);      // Column A
+                    dataSheet.Cells[row, 1].PutValue(subCategories[i]); // Column B
+                    dataSheet.Cells[row, 2].PutValue(amounts[i]);       // Column C
                 }
 
-                // ---------------------------------------------------------------
-                // 2. Add a new worksheet that will contain the pivot table
-                // ---------------------------------------------------------------
-                Worksheet pivotSheet = workbook.Worksheets.Add("PivotTable");
+                // Add a worksheet for the pivot table
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
 
-                // ---------------------------------------------------------------
-                // 3. Create the pivot table
-                // ---------------------------------------------------------------
-                // Define the source range (including headers)
-                string sourceRange = $"=Data!A1:C{sampleData.GetLength(0) + 1}";
-                // Add the pivot table at cell A3 of the pivot sheet
-                int pivotIndex = pivotSheet.PivotTables.Add(sourceRange, "A3", "SalesPivot");
-                PivotTable pivotTable = pivotSheet.PivotTables[pivotIndex];
+                // Create the pivot table
+                var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                PivotTable pivot = pivotSheet.PivotTables.Add("=Data!A1:C7", 0, 0, options);
 
-                // Add fields: Category -> Row, SubCategory -> Column, Sales -> Data
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable.AddFieldToArea(PivotFieldType.Column, "SubCategory");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+                // Configure fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "SubCategory");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // ---------------------------------------------------------------
-                // 4. Set the layout to Tabular form
-                // ---------------------------------------------------------------
-                pivotTable.ShowInTabularForm();
+                // Set layout to Tabular form
+                pivot.ShowInTabularForm();
 
                 // Refresh and calculate the pivot data
-                // RefreshData() is obsolete but still available; using it here.
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
+                pivot.RefreshData();
+                pivot.CalculateData();
 
-                // ---------------------------------------------------------------
-                // 5. Verify column alignment (Tabular layout)
-                // ---------------------------------------------------------------
-                // In Tabular layout each column field appears in its own column
-                // and column header cells are not merged. We'll check that condition.
-                CellArea columnArea = pivotTable.ColumnRange;
-                bool alignmentOk = true;
+                // Save the workbook
+                string outputPath = "PivotTableTabularFormDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
 
-                Console.WriteLine("Column headers after applying ShowInTabularForm():");
-                for (int col = columnArea.StartColumn; col <= columnArea.EndColumn; col++)
-                {
-                    // Header row is the first row of the column area
-                    int headerRow = columnArea.StartRow;
-                    Cell headerCell = pivotSheet.Cells[headerRow, col];
-                    string headerValue = headerCell.StringValue;
-                    Console.WriteLine($"  Column {col - columnArea.StartColumn + 1}: \"{headerValue}\"");
+                // Verify that the pivot table is in Tabular layout
+                bool verificationPassed = VerifyTabularLayout(pivot, pivotSheet);
+                Console.WriteLine($"Verification result: {(verificationPassed ? "PASS" : "FAIL")}");
 
-                    // Verify the header cell is not merged
-                    if (headerCell.IsMerged)
-                    {
-                        Console.WriteLine($"    [Error] Header cell at ({headerRow},{col}) is merged.");
-                        alignmentOk = false;
-                    }
-                }
-
-                // Additionally, ensure that each data row has the same number of columns
-                // as the header range (i.e., no hidden/merged columns)
-                int dataStartRow = columnArea.StartRow + 1; // first data row after headers
-                int dataEndRow = pivotTable.DataBodyRange.EndRow;
-                for (int row = dataStartRow; row <= dataEndRow; row++)
-                {
-                    int actualColumns = 0;
-                    for (int col = columnArea.StartColumn; col <= columnArea.EndColumn; col++)
-                    {
-                        Cell cell = pivotSheet.Cells[row, col];
-                        if (cell.Value != null && !string.IsNullOrEmpty(cell.StringValue))
-                            actualColumns++;
-                    }
-
-                    // In a proper tabular layout the number of columns should equal the header count
-                    int expectedColumns = columnArea.EndColumn - columnArea.StartColumn + 1;
-                    if (actualColumns != expectedColumns)
-                    {
-                        Console.WriteLine($"    [Error] Row {row} has {actualColumns} populated columns, expected {expectedColumns}.");
-                        alignmentOk = false;
-                    }
-                }
-
-                Console.WriteLine(alignmentOk
-                    ? "Verification succeeded: PivotTable is in Tabular layout with correct column alignment."
-                    : "Verification failed: PivotTable column alignment is not as expected.");
-
-                // ---------------------------------------------------------------
-                // 6. Save the workbook
-                // ---------------------------------------------------------------
-                string outputPath = "PivotTableTabularLayoutDemo.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // Set exit code based on verification
+                Environment.ExitCode = verificationPassed ? 0 : 1;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the pivot table:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
+                Environment.ExitCode = 1;
             }
+        }
+
+        private static bool VerifyTabularLayout(PivotTable pivot, Worksheet sheet)
+        {
+            bool success = true;
+
+            // 1. Ensure column header cells are not merged
+            CellArea columnHeaderArea = pivot.ColumnRange;
+            for (int row = columnHeaderArea.StartRow; row <= columnHeaderArea.EndRow; row++)
+            {
+                for (int col = columnHeaderArea.StartColumn; col <= columnHeaderArea.EndColumn; col++)
+                {
+                    Cell cell = sheet.Cells[row, col];
+                    if (cell.IsMerged)
+                    {
+                        Console.WriteLine($"FAIL: Column header cell {cell.Name} is merged.");
+                        success = false;
+                    }
+                }
+            }
+
+            // 2. Ensure row field values are repeated for each column (Tabular form)
+            // Row field values reside in the RowRange of the pivot table
+            CellArea rowFieldArea = pivot.RowRange;
+            for (int row = rowFieldArea.StartRow; row <= rowFieldArea.EndRow; row++)
+            {
+                Cell rowFieldCell = sheet.Cells[row, rowFieldArea.StartColumn];
+                if (rowFieldCell.Type == CellValueType.IsNull ||
+                    string.IsNullOrWhiteSpace(rowFieldCell.StringValue))
+                {
+                    Console.WriteLine($"FAIL: Row field cell {rowFieldCell.Name} is empty (row {row + 1}).");
+                    success = false;
+                }
+            }
+
+            // 3. Basic sanity check: there should be at least one column header and one row field column
+            int totalColumns = pivot.ColumnRange.EndColumn - pivot.ColumnRange.StartColumn + 1
+                               + pivot.RowRange.EndColumn - pivot.RowRange.StartColumn + 1;
+            if (totalColumns < 2)
+            {
+                Console.WriteLine($"FAIL: Expected at least 2 columns in the pivot layout, but found {totalColumns}.");
+                success = false;
+            }
+
+            return success;
         }
     }
 }

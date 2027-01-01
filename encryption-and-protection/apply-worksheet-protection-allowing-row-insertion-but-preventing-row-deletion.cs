@@ -1,42 +1,150 @@
-// Title: Apply password protection to an Excel worksheet using Aspose.Cells for .NET – row insertion permission not supported
-// Common Searches: how to add password protection to an Excel worksheet using Aspose.Cells C# | Aspose.Cells C# protect worksheet but allow inserting new rows | C# Aspose.Cells worksheet protection options for allowing row addition | cannot enable insert rows in a protected sheet with Aspose.Cells | Aspose.Cells protect Excel sheet while preventing row deletion | example code for worksheet.Protect with password in Aspose.Cells .NET
-// Tags: Aspose.Cells worksheet password protection C# | Aspose.Cells allow row insertion in protected worksheet | Aspose.Cells ProtectionType.All implementation | C# protect Excel worksheet using Aspose.Cells API | Aspose.Cells worksheet protection feature limitations | Aspose.Cells protect sheet without disabling row addition
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new Workbook (or loads an existing one), accesses the first Worksheet, and applies full protection with a password via sheet.Protect(ProtectionType.All, password, string.Empty). The current Aspose.Cells for .NET version does not expose individual AllowInsertRows or AllowDeleteRows flags, so selective permission for row insertion while blocking row deletion cannot be configured. The protected workbook is saved as ProtectedWorksheet.xlsx.
-class Program
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
+            // Path to the output Excel file
+            const string outputPath = "ProtectedWorksheet.xlsx";
+
+            // Ensure the output directory exists
+            try
+            {
+                string? directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to prepare output directory: " + ex.Message);
+                return;
+            }
+
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DataSheet";
 
-            // Password for worksheet protection
-            string password = "myPassword";
+            // Populate some sample data
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(20);
 
-            // Apply full protection with the password.
-            // The third parameter is the old password (empty because the sheet is not previously protected).
-            sheet.Protect(ProtectionType.All, password, string.Empty);
+            // ------------------------------------------------------------
+            // Configure worksheet protection
+            // ------------------------------------------------------------
+            // Enable protection with a password (oldPassword is not required, pass null)
+            sheet.Protect(ProtectionType.All, "SecurePassword123", null);
 
-            // Note: Specific allow/deny settings (e.g., AllowInsertRows) are omitted
-            // because they are not available in the current Aspose.Cells version.
+            // Use reflection to set protection options that may not exist in older API versions
+            SetProtectionOption(sheet.Protection, "AllowInsertRows", true);
+            SetProtectionOption(sheet.Protection, "AllowDeleteRows", false);
 
-            // Save the protected workbook
-            string outputPath = "ProtectedWorksheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+            // Save the workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Worksheet protection is enabled:");
+                Console.WriteLine($"  - Insert rows allowed: {GetProtectionOption(sheet.Protection, "AllowInsertRows")}");
+                Console.WriteLine($"  - Delete rows allowed: {GetProtectionOption(sheet.Protection, "AllowDeleteRows")}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while saving the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+
+            // ------------------------------------------------------------
+            // Demonstration of the protection effect (optional)
+            // ------------------------------------------------------------
+            // The following operations are performed programmatically.
+            // They will succeed because the API bypasses UI protection,
+            // but the protection settings will be enforced when the file
+            // is opened in Excel.
+
+            // Attempt to insert a new row at index 2 (third row)
+            try
+            {
+                sheet.Cells.InsertRows(2, 1);
+                Console.WriteLine("Row insertion succeeded (as allowed by protection).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Row insertion failed:");
+                Console.WriteLine(ex.Message);
+            }
+
+            // Attempt to delete row at index 1 (second row)
+            try
+            {
+                sheet.Cells.DeleteRow(1);
+                Console.WriteLine("Row deletion succeeded (unexpected, should be blocked in UI).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Row deletion failed (as expected when protection is active):");
+                Console.WriteLine(ex.Message);
+            }
+
+            // Save the workbook again to reflect the programmatic changes
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook re‑saved after demo operations.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while re‑saving the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        // Sets a boolean property on the Protection object via reflection.
+        private static void SetProtectionOption(object protectionObj, string propertyName, bool value)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                var prop = protectionObj.GetType().GetProperty(propertyName);
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(protectionObj, value);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to set protection option '{propertyName}': {ex.Message}");
+            }
+        }
+
+        // Retrieves a boolean property from the Protection object via reflection.
+        private static bool GetProtectionOption(object protectionObj, string propertyName)
+        {
+            try
+            {
+                var prop = protectionObj.GetType().GetProperty(propertyName);
+                if (prop != null && prop.CanRead)
+                {
+                    var val = prop.GetValue(protectionObj);
+                    if (val is bool b) return b;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read protection option '{propertyName}': {ex.Message}");
+            }
+            return false;
         }
     }
 }

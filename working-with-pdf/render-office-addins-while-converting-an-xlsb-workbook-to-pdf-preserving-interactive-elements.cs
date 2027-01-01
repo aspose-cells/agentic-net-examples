@@ -1,43 +1,110 @@
-// Title: Convert an XLSB workbook to PDF using Aspose.Cells for .NET (C#) with default PdfSaveOptions
-// Common Searches: Aspose.Cells C# example to export XLSB file to PDF | How to use PdfSaveOptions when saving an XLSB workbook as PDF in .NET | Load binary Excel workbook and convert to PDF with Aspose.Cells | Check if XLSB file exists before converting to PDF in C# | Default PDF export settings for Excel workbooks using Aspose.Cells
-// Tags: XLSB to PDF conversion Aspose.Cells | PdfSaveOptions default configuration .NET | C# load binary Excel workbook | Excel file existence validation C# | Aspose.Cells workbook.Save PDF method
-
-using Aspose.Cells;
 using System;
+using System.Collections;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Demonstrates loading an XLSB workbook with Aspose.Cells, optionally verifying the source file, applying the default PdfSaveOptions, and saving the workbook as a PDF in C#, with basic error handling.
-class Program
+namespace RenderXlsbToPdfWithAddIns
 {
-    static void Main()
+    // Custom handler to capture draw objects during PDF rendering.
+    // This can be used to log or modify the rendering of interactive elements
+    // such as hyperlinks, shapes, or embedded Office Add‑Ins.
+    public class CustomDrawObjectHandler : DrawObjectEventHandler
     {
-        try
+        public override void Draw(DrawObject drawObject, float x, float y, float width, float height)
         {
-            string inputPath = "input.xlsb";
-            string outputPath = "output.pdf";
+            // Log basic information about the object being rendered.
+            Console.WriteLine($"[DrawObject] Type: {drawObject.Type}, Sheet: {drawObject.SheetIndex}, Page: {drawObject.CurrentPage + 1}/{drawObject.TotalPages}");
+            Console.WriteLine($"               Bounds => X:{x}, Y:{y}, W:{width}, H:{height}");
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // If the object is a cell, we can inspect its value and style.
+            if (drawObject.Type == DrawObjectEnum.Cell && drawObject.Cell != null)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"   Cell: {drawObject.Cell.Name}, Value: {drawObject.Cell.StringValue}");
+            }
+
+            // If the object is an image (e.g., a shape or chart), you can access its raw bytes.
+            if (drawObject.Type == DrawObjectEnum.Image && drawObject.ImageBytes != null)
+            {
+                Console.WriteLine($"   Image size: {drawObject.ImageBytes.Length} bytes");
+            }
+        }
+    }
+
+    class Program
+    {
+        /// <summary>
+        /// Entry point.
+        /// Usage: RenderXlsbToPdfWithAddIns.exe <input.xlsb> <output.pdf>
+        /// </summary>
+        static void Main(string[] args)
+        {
+            // Validate arguments.
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: RenderXlsbToPdfWithAddIns.exe <input.xlsb> <output.pdf>");
                 return;
             }
 
-            // Load the XLSB workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options (default settings)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
+            // Ensure the output directory exists.
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating output directory: {ex.Message}");
+                return;
+            }
 
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the XLSB workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // ------------------------------------------------------------
+                // Prepare PDF save options.
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Preserve the original layout (one page per sheet is false by default).
+                    OnePagePerSheet = false,
+
+                    // Use PDF/A‑1b compliance – this is optional but demonstrates setting a property.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Attach the custom draw object handler to capture interactive elements.
+                    DrawObjectEventHandler = new CustomDrawObjectHandler()
+                };
+
+                // ------------------------------------------------------------
+                // Save the workbook as PDF.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted \"{Path.GetFileName(inputPath)}\" to PDF.");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details – never hide failures.
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.ToString());
+            }
         }
     }
 }

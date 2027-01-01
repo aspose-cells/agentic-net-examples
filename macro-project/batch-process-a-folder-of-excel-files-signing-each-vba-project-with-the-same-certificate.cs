@@ -1,9 +1,10 @@
-// Title: Batch signing VBA projects in macro‑enabled Excel (.xlsm) workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to sign VBA projects in all .xlsm files in a folder with Aspose.Cells | Aspose.Cells batch VBA digital signature for macro‑enabled Excel workbooks | How to apply an X509Certificate2 to VBA projects in multiple Excel files using .NET | Automate signing of macro‑enabled Excel files in C# with Aspose.Cells VbaProject.Sign | Command‑line tool to sign VBA macros in a directory of .xlsm workbooks
-// Tags: batch VBA project signing Aspose.Cells | VbaProject.Sign with X509Certificate2 | sign macro-enabled .xlsm workbooks C# | digital signature for Excel VBA projects .NET | process folder of .xlsm files Aspose.Cells | load X509Certificate2 for VBA signing
+// Title: How to batch sign VBA projects in macro-enabled Excel workbooks with Aspose.Cells for .NET
+// Common Searches: C# code to sign all VBA projects in a folder using Aspose.Cells | how to batch sign .xlsm and .xlsb workbooks with a digital certificate in .NET | Aspose.Cells example for programmatically signing macro-enabled Excel files | sign multiple Excel macro files using X509Certificate2 and Aspose.Cells
+// Tags: Aspose.Cells batch VBA signing | sign macro-enabled workbook with X509Certificate2 | digital signature for Excel VBA projects | process multiple .xlsm files C# | save signed workbook preserving original format
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
@@ -11,97 +12,149 @@ using Aspose.Cells.DigitalSignatures;
 
 namespace BatchVbaSigner
 {
-    // A C# console utility that takes input and output folder paths, a certificate file and password, loads the X509Certificate2 once, creates a DigitalSignature, iterates over every *.xlsm file in the input folder, loads each workbook with Aspose.Cells, checks for a VbaProject, signs it via VbaProject.Sign, saves the signed workbook to the output folder, and logs the signing status and any errors.
+    // The sample iterates through a specified folder, filters for macro‑enabled extensions (.xlsm, .xlsb, .xls), loads each workbook with Aspose.Cells, checks for an existing VBA project, and signs it using a single X509Certificate2‑based DigitalSignature instance. Signed workbooks are saved either to an optional output directory or overwritten in place while preserving the original file format, and the console reports counts of processed, signed, skipped, and error files.
     class Program
     {
         static void Main(string[] args)
         {
-            if (args.Length != 4)
+            if (args.Length < 3)
             {
-                Console.WriteLine("Incorrect number of arguments.");
-                Console.WriteLine("Usage: BatchVbaSigner.exe <inputFolder> <outputFolder> <certificatePath> <certificatePassword>");
+                Console.WriteLine("Usage: BatchVbaSigner <inputFolder> <certificatePath> <certificatePassword> [outputFolder]");
                 return;
             }
 
             string inputFolder = args[0];
-            string outputFolder = args[1];
-            string certPath = args[2];
-            string certPassword = args[3];
+            string certPath = args[1];
+            string certPassword = args[2];
+            string outputFolder = args.Length >= 4 ? args[3] : null;
 
             if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine($"Error: Input folder does not exist: {inputFolder}");
                 return;
             }
 
             if (!File.Exists(certPath))
             {
-                Console.WriteLine($"Certificate file not found: {certPath}");
+                Console.WriteLine($"Error: Certificate file not found: {certPath}");
                 return;
             }
 
-            // Ensure output folder exists
-            Directory.CreateDirectory(outputFolder);
+            if (!string.IsNullOrEmpty(outputFolder) && !Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output folder '{outputFolder}'. {ex.Message}");
+                    return;
+                }
+            }
 
-            // Load the certificate once – it will be reused for every workbook
-            X509Certificate2 certificate;
+            // Load the certificate once – it will be reused for all files.
+            X509Certificate2 signingCertificate;
             try
             {
-                certificate = new X509Certificate2(certPath, certPassword);
+                signingCertificate = new X509Certificate2(certPath, certPassword);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load certificate: {ex.Message}");
+                Console.WriteLine($"Error: Failed to load certificate. {ex.Message}");
                 return;
             }
 
-            // Prepare a DigitalSignature instance that will be applied to each VBA project
-            DigitalSignature signature = new DigitalSignature(certificate, "Batch VBA signing", DateTime.Now);
+            // Prepare the DigitalSignature object (the same instance can be reused)
+            DigitalSignature digitalSignature = new DigitalSignature(signingCertificate, "Batch VBA Signing", DateTime.Now);
 
-            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsm", SearchOption.TopDirectoryOnly);
-            if (excelFiles.Length == 0)
-            {
-                Console.WriteLine("No macro‑enabled Excel files (*.xlsm) found in the input folder.");
-                return;
-            }
+            // Supported extensions for VBA projects
+            string[] supportedExtensions = new[] { ".xlsm", ".xlsb", ".xls" };
 
-            foreach (string filePath in excelFiles)
+            string[] files = Directory.GetFiles(inputFolder);
+            int processedCount = 0;
+            int signedCount = 0;
+            int skippedCount = 0;
+            int errorCount = 0;
+
+            foreach (string filePath in files)
             {
+                string ext = Path.GetExtension(filePath);
+                if (!supportedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
+                {
+                    // Not a macro-enabled workbook – skip
+                    continue;
+                }
+
+                processedCount++;
                 string fileName = Path.GetFileName(filePath);
-                string outputPath = Path.Combine(outputFolder, fileName);
+                Console.WriteLine($"Processing: {fileName}");
 
                 try
                 {
-                    // Load the workbook (macro‑enabled)
+                    // Verify the file still exists before loading
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"  File not found: {filePath}");
+                        errorCount++;
+                        continue;
+                    }
+
+                    // Load workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Verify that a VBA project exists
-                    VbaProject vbaProject = workbook.VbaProject;
-                    if (vbaProject == null)
+                    // Ensure there is a VBA project; if not, skip
+                    if (workbook.VbaProject == null)
                     {
-                        Console.WriteLine($"[{fileName}] No VBA project found – skipping.");
+                        Console.WriteLine($"  No VBA project found. Skipping file.");
+                        skippedCount++;
                         continue;
                     }
 
                     // Sign the VBA project
-                    vbaProject.Sign(signature);
+                    workbook.VbaProject.Sign(digitalSignature);
 
-                    // Save the signed workbook (overwrite or write to output folder)
-                    workbook.Save(outputPath, SaveFormat.Xlsm);
+                    // Determine output path
+                    string outputPath = !string.IsNullOrEmpty(outputFolder)
+                        ? Path.Combine(outputFolder, fileName)
+                        : filePath; // Overwrite original
 
-                    // Verify signing status (optional but helpful for logging)
-                    bool isSigned = workbook.VbaProject.IsSigned;
-                    bool isValid = workbook.VbaProject.IsValidSigned;
+                    // Save using the same format as the source
+                    SaveFormat format = GetSaveFormatFromExtension(ext);
+                    workbook.Save(outputPath, format);
 
-                    Console.WriteLine($"[{fileName}] Signed successfully. IsSigned={isSigned}, IsValidSigned={isValid}");
+                    Console.WriteLine($"  Signed and saved to: {outputPath}");
+                    signedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[{fileName}] Error: {ex.Message}");
+                    Console.WriteLine($"  Error processing '{fileName}': {ex.Message}");
+                    errorCount++;
                 }
             }
 
+            Console.WriteLine();
             Console.WriteLine("Batch processing completed.");
+            Console.WriteLine($"  Total files examined: {processedCount}");
+            Console.WriteLine($"  Successfully signed: {signedCount}");
+            Console.WriteLine($"  Skipped (no VBA project): {skippedCount}");
+            Console.WriteLine($"  Errors: {errorCount}");
+        }
+
+        private static SaveFormat GetSaveFormatFromExtension(string extension)
+        {
+            switch (extension.ToLowerInvariant())
+            {
+                case ".xlsm":
+                    return SaveFormat.Xlsm;
+                case ".xlsb":
+                    return SaveFormat.Xlsb;
+                case ".xls":
+                    return SaveFormat.Excel97To2003;
+                default:
+                    // Default to Xlsx if unknown – caller should have filtered already
+                    return SaveFormat.Xlsx;
+            }
         }
     }
 }

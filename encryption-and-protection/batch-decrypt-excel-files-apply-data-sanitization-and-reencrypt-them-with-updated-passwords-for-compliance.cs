@@ -1,160 +1,139 @@
-// Title: C# batch decrypt encrypted Excel .xlsx files, redact email and SSN, and re‑encrypt with a new password using Aspose.Cells
-// Common Searches: how to decrypt multiple password‑protected .xlsx files in C# with Aspose.Cells and apply a new password | C# code to redact email addresses and social security numbers in encrypted Excel workbooks using Aspose.Cells | batch processing of encrypted Excel files: load with old password, sanitize data, and save with new write‑protection password | using a JSON password map to open and re‑encrypt Excel files with Aspose.Cells .NET | automate sanitization of sensitive data in protected Excel spreadsheets with Aspose.Cells
-// Tags: batch decrypt xlsx Aspose.Cells .NET | sanitize email ssn cells Aspose.Cells | re‑encrypt workbook with new password Aspose.Cells | load workbook with password map JSON | write protection password Aspose.Cells
-
 using System;
 using System.IO;
-using System.Collections.Generic;
-using System.Text.RegularExpressions;
-using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-namespace BatchDecryptSanitizeEncrypt
+class Program
 {
-    // The example reads a folder of password‑protected .xlsx files, uses a JSON file that maps each filename to its current password, loads each workbook with Aspose.Cells, redacts email addresses and SSNs via regex, applies a new write‑protection password, and saves the sanitized workbooks to a 'Processed' subdirectory.
-    class Program
+    /// <summary>
+    /// Entry point. Arguments:
+    ///   0 - Input directory containing encrypted Excel files (XLSX)
+    ///   1 - Output directory where sanitized, re‑encrypted files will be saved
+    ///   2 - Current password used for all input files (same password assumed)
+    ///   3 - New password to apply to all output files
+    /// </summary>
+    static void Main(string[] args)
     {
-        // Simple data sanitization rules
-        private static readonly Regex EmailRegex = new Regex(@"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", RegexOptions.Compiled);
-        private static readonly Regex SsnRegex = new Regex(@"\b\d{3}-\d{2}-\d{4}\b", RegexOptions.Compiled);
+        if (args.Length != 4)
+        {
+            Console.WriteLine("Usage: Program <inputDir> <outputDir> <oldPassword> <newPassword>");
+            return;
+        }
 
-        static void Main(string[] args)
+        string inputDir = args[0];
+        string outputDir = args[1];
+        string oldPassword = args[2];
+        string newPassword = args[3];
+
+        if (!Directory.Exists(inputDir))
+        {
+            Console.WriteLine($"Error: Input directory \"{inputDir}\" does not exist.");
+            return;
+        }
+
+        if (!Directory.Exists(outputDir))
         {
             try
             {
-                // Expect three arguments:
-                // 1. Input folder containing encrypted Excel files
-                // 2. Path to JSON file that maps file names to their current passwords
-                // 3. New password to apply to all processed files
-                if (args.Length != 3)
-                {
-                    Console.WriteLine("Usage: BatchDecryptSanitizeEncrypt <inputFolder> <passwordMapJson> <newPassword>");
-                    return;
-                }
-
-                string inputFolder = args[0];
-                string passwordMapPath = args[1];
-                string newPassword = args[2];
-
-                if (!Directory.Exists(inputFolder))
-                {
-                    Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
-                    return;
-                }
-
-                if (!File.Exists(passwordMapPath))
-                {
-                    Console.WriteLine($"Error: Password map file \"{passwordMapPath}\" not found.");
-                    return;
-                }
-
-                // Load password map (file name => old password)
-                Dictionary<string, string> passwordMap;
-                try
-                {
-                    string json = File.ReadAllText(passwordMapPath);
-                    passwordMap = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-                    if (passwordMap == null)
-                    {
-                        Console.WriteLine("Error: Password map JSON is empty or malformed.");
-                        return;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error reading password map: {ex.Message}");
-                    return;
-                }
-
-                // Prepare output folder
-                string outputFolder = Path.Combine(inputFolder, "Processed");
-                Directory.CreateDirectory(outputFolder);
-
-                // Process each .xlsx file in the input folder
-                string[] files = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-                foreach (string filePath in files)
-                {
-                    string fileName = Path.GetFileName(filePath);
-                    Console.WriteLine($"Processing \"{fileName}\"...");
-
-                    if (!passwordMap.TryGetValue(fileName, out string oldPassword))
-                    {
-                        Console.WriteLine($"  Skipped: No password entry found for \"{fileName}\" in the map.");
-                        continue;
-                    }
-
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"  Skipped: File \"{filePath}\" does not exist.");
-                        continue;
-                    }
-
-                    try
-                    {
-                        // Load workbook with the old password
-                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-                        {
-                            Password = oldPassword
-                        };
-                        Workbook workbook = new Workbook(filePath, loadOptions);
-
-                        // Sanitize data
-                        SanitizeWorkbook(workbook);
-
-                        // Apply new password (write protection)
-                        workbook.Settings.WriteProtection.Password = newPassword;
-
-                        // Save sanitized workbook
-                        string outputPath = Path.Combine(outputFolder, fileName);
-                        workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                        Console.WriteLine($"  Success: Saved sanitized file to \"{outputPath}\".");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"  Error processing \"{fileName}\": {ex.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch processing completed.");
+                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Created output directory \"{outputDir}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"Failed to create output directory \"{outputDir}\": {ex.Message}");
+                return;
             }
         }
 
-        /// <param name="workbook">The workbook to sanitize.</param>
-        private static void SanitizeWorkbook(Workbook workbook)
+        string[] files = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
+        if (files.Length == 0)
         {
-            foreach (Worksheet sheet in workbook.Worksheets)
+            Console.WriteLine($"No .xlsx files found in \"{inputDir}\".");
+            return;
+        }
+
+        foreach (string filePath in files)
+        {
+            string fileName = Path.GetFileName(filePath);
+            Console.WriteLine($"Processing \"{fileName}\"...");
+
+            try
             {
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
+                // Ensure the file exists before attempting to load it.
+                if (!File.Exists(filePath))
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    Console.WriteLine($"File not found: \"{filePath}\". Skipping.");
+                    continue;
+                }
+
+                // Load the workbook using the old password.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = oldPassword
+                };
+
+                Workbook workbook = new Workbook(filePath, loadOptions);
+
+                // ----------- Data Sanitization -----------
+                // Example rule: replace any cell containing the word "CONFIDENTIAL"
+                // with "[REDACTED]" and replace formulas with their evaluated values.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        Cell cell = cells[row, col];
-                        if (cell == null || cell.Type != CellValueType.IsString)
-                            continue;
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
 
-                        string original = cell.StringValue;
-                        string sanitized = original;
+                            // Skip empty cells
+                            if (cell == null || cell.Type == CellValueType.IsNull)
+                                continue;
 
-                        if (EmailRegex.IsMatch(original))
-                            sanitized = EmailRegex.Replace(sanitized, "[REDACTED EMAIL]");
+                            // Replace formulas with their calculated values
+                            if (cell.IsFormula)
+                            {
+                                workbook.CalculateFormula();
+                                object value = cell.Value;
+                                cell.PutValue(value);
+                            }
 
-                        if (SsnRegex.IsMatch(original))
-                            sanitized = SsnRegex.Replace(sanitized, "[REDACTED SSN]");
-
-                        if (!sanitized.Equals(original))
-                            cell.PutValue(sanitized);
+                            // Redact confidential strings
+                            if (cell.Type == CellValueType.IsString)
+                            {
+                                string text = cell.StringValue;
+                                if (!string.IsNullOrEmpty(text) &&
+                                    text.IndexOf("CONFIDENTIAL", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    cell.PutValue("[REDACTED]");
+                                }
+                            }
+                        }
                     }
                 }
+
+                // ----------- Re‑encrypt with new password -----------
+                // Set the workbook password before saving.
+                workbook.Settings.Password = newPassword;
+
+                // Use default save options for XLSX.
+                OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+
+                string outputPath = Path.Combine(outputDir, fileName);
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Successfully saved sanitized file to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to process \"{fileName}\": {ex.Message}");
+                // Continue with next file instead of aborting the whole batch.
             }
         }
+
+        Console.WriteLine("Batch processing completed.");
     }
 }

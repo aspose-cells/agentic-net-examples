@@ -1,79 +1,67 @@
-// Title: Capture the exception thrown by AutoFilter after converting a ListObject to a range with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# AutoFilter throws exception after ListObject.ConvertToRange | catch exception when applying filter to a converted table in Aspose.Cells | listobject to range then use AutoFilter error handling in .NET | expected exception type from AutoFilter on non‑table range Aspose.Cells | how to retrieve exception details from AutoFilter after table conversion in C#
-// Tags: ListObject.ConvertToRange exception handling | AutoFilter usage after table conversion | Aspose.Cells C# filter error on range | capturing Aspose.Cells AutoFilter exception | working with tables and ranges Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a workbook, adds a ListObject covering a data range, converts the ListObject back to a normal range, and then attempts to apply an AutoFilter. Because the table no longer exists, AutoFilter throws an exception, which is caught and its type and message are displayed before saving the workbook.
-class Program
+namespace AsposeCellsTableToRangeFilterDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Populate some sample data (A1:C5)
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(92);
-            sheet.Cells["A4"].PutValue(3);
-            sheet.Cells["B4"].PutValue("Charlie");
-            sheet.Cells["C4"].PutValue(78);
-            sheet.Cells["A5"].PutValue(4);
-            sheet.Cells["B5"].PutValue("Diana");
-            sheet.Cells["C5"].PutValue(88);
+            // Populate the worksheet with sample data (5 columns, 10 rows)
+            for (int col = 0; col < 5; col++)
+            {
+                // Header row
+                cells[0, col].PutValue($"Header{col + 1}");
+            }
 
-            // Add a table (ListObject) covering the data range A1:C5
-            int firstRow = 0;        // zero‑based index for row 1
-            int firstColumn = 0;     // zero‑based index for column A
-            int totalRows = 5;
-            int totalColumns = 3;
+            for (int row = 1; row <= 9; row++)
+            {
+                for (int col = 0; col < 5; col++)
+                {
+                    cells[row, col].PutValue($"R{row}C{col + 1}");
+                }
+            }
 
-            // Add returns the index of the newly created ListObject
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn,
-                firstRow + totalRows - 1, firstColumn + totalColumns - 1, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "SampleTable";
+            // Add a ListObject (table) that covers the data range A1:E10
+            int tableIndex = worksheet.ListObjects.Add(0, 0, 9, 4, true);
+            ListObject table = worksheet.ListObjects[tableIndex];
+            table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+            // OPTIONAL: Apply a simple filter while the object is still a table (just to show normal usage)
+            // table.AutoFilter.Filter(0, "R5C1"); // Uncomment if you want to test normal filter before conversion
 
             // Convert the table back to a normal range
-            table.ConvertToRange();
+            TableToRangeOptions options = new TableToRangeOptions(); // default options
+            table.ConvertToRange(options);
 
-            // After conversion, attempting to use the ListObject's AutoFilter should raise an exception
+            // At this point the ListObject has been removed from the worksheet.
+            // Attempt to apply a filter using the former ListObject reference.
+            // This should raise an exception because the underlying table no longer exists.
             try
             {
-                // This line is expected to throw because the ListObject no longer exists as a table
-                table.AutoFilter.AddFilter(0, "1");
+                // The AutoFilter property is still accessible on the stale ListObject instance,
+                // but invoking any method on it will throw an InvalidOperationException.
+                table.AutoFilter.Filter(0, "Header1");
+                Console.WriteLine("Filter applied successfully (unexpected).");
             }
             catch (Exception ex)
             {
                 // Capture and display the expected exception details
-                Console.WriteLine("Expected exception caught:");
-                Console.WriteLine($"Type: {ex.GetType().FullName}");
+                Console.WriteLine("Expected exception caught while applying filter to a converted range:");
+                Console.WriteLine($"Exception Type: {ex.GetType().FullName}");
                 Console.WriteLine($"Message: {ex.Message}");
             }
 
-            // Save the workbook (ensure the directory is writable)
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception e)
-        {
-            // General exception handling to avoid unexpected crashes
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(e.ToString());
+            // Save the workbook to verify the conversion succeeded
+            string outputPath = "TableConvertedToRange.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

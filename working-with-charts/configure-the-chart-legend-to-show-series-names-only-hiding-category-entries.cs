@@ -1,14 +1,9 @@
-// Title: Configure an Excel column chart legend to display only series names with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide category labels in chart legend | How to show only series names in Excel chart legend using Aspose.Cells | Set chart legend to series-only and position bottom in .NET workbook | Aspose.Cells chart legend customization to display series titles only | C# create column chart with legend showing only product series in Aspose.Cells
-// Tags: Aspose.Cells chart legend series-only setting | C# set chart legend position bottom | Aspose.Cells NSeries legend entry customization | Excel column chart legend configuration with Aspose.Cells | Aspose.Cells workbook chart generation C#
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsLegendDemo
+namespace ChartLegendSeriesOnly
 {
-    // The example creates a new workbook, adds quarterly sales data for two products, builds a column chart, assigns category data, configures the legend to appear at the bottom showing only the series names, adds a chart title, and saves the file as ChartLegendSeriesOnly.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -44,29 +39,27 @@ namespace AsposeCellsLegendDemo
                 int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Add the series data
-                chart.NSeries.Add("B2:B5", true);
-                chart.NSeries.Add("C2:C5", true);
+                // Add the series
+                chart.NSeries.Add("B2:B5", true); // Product A
+                chart.NSeries.Add("C2:C5", true); // Product B
 
-                // Set the category (X‑axis) data
+                // Set category (X‑axis) data
                 chart.NSeries.CategoryData = "A2:A5";
 
-                // Configure the legend to show only series names (default behavior)
-                chart.Legend.Position = LegendPositionType.Bottom;
-
-                // Give the chart a title
-                chart.Title.Text = "Quarterly Sales Comparison";
+                // Configure the legend (default shows only series names)
+                Legend legend = chart.Legend;
+                // Optional: set legend position if the enum is available in the used version
+                // legend.Position = LegendPosition.Bottom;
+                // legend.IsOverlay = false;
 
                 // Save the workbook
                 string outputPath = "ChartLegendSeriesOnly.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The chart legend displays the series names (Product A, Product B).");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the chart:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

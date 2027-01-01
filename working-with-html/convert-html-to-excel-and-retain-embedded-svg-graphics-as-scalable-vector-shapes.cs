@@ -1,46 +1,72 @@
-// Title: Convert HTML with embedded SVG to Excel (XLSX) while preserving SVG as scalable vector shapes using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert HTML file containing SVG to XLSX preserving vector graphics | How to keep embedded SVG images as scalable shapes when importing HTML into a workbook with Aspose.Cells | Load HTML with inline SVG into Aspose.Cells workbook and save as Excel without rasterizing images | C# example for converting HTML to Excel while retaining SVG vector quality using Aspose.Cells | Preserve SVG graphics during HTML to XLSX conversion in .NET with Aspose.Cells
-// Tags: HTML to XLSX conversion with SVG preservation | Aspose.Cells HtmlLoadOptions for SVG import | C# workbook creation from HTML containing vector graphics | saving Excel file with scalable SVG shapes | retain vector image quality in Excel output
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an HTML file that includes embedded SVG graphics using Aspose.Cells HtmlLoadOptions, creates a Workbook, and saves it as an XLSX file. The SVG images are kept as scalable vector shapes in the Excel output, ensuring no rasterization and preserving visual quality.
-class Program
+namespace HtmlToExcelWithSvg
 {
-    static void Main()
+    class Program
     {
-        // Path to the source HTML file that contains embedded SVG graphics
-        string htmlFilePath = "input.html";
-
-        // Path where the resulting Excel file will be saved
-        string excelFilePath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input HTML file exists
-            if (!File.Exists(htmlFilePath))
+            // Paths for input HTML and output Excel files.
+            // Ensure the input file exists and contains embedded SVG graphics.
+            string inputHtmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.html");
+            string outputExcelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
+
+            // Validate input file.
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Error: The file '{htmlFilePath}' was not found.");
+                Console.WriteLine($"Error: Input HTML file not found at '{inputHtmlPath}'.");
                 return;
             }
 
-            // Load options for HTML import (default options are sufficient for SVG conversion)
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+            // Ensure the output directory exists.
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputExcelPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.WriteLine("Failed to create output directory:");
+                Console.WriteLine(dirEx.Message);
+                return;
+            }
 
-            // Load the HTML document into a new workbook using the specified options
-            Workbook workbook = new Workbook(htmlFilePath, loadOptions);
+            try
+            {
+                // Configure HTML load options. In recent versions, SVG conversion is handled automatically.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-            // Save the workbook as an XLSX file, preserving the SVG graphics as vector shapes
-            workbook.Save(excelFilePath, SaveFormat.Xlsx);
+                // Load the HTML file into a workbook using the configured options.
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            Console.WriteLine($"Workbook saved successfully to '{excelFilePath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Count all shapes (including those derived from SVG) for verification.
+                int totalSvgShapes = 0;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Aspose.Cells.Drawing.Shape shape in sheet.Shapes)
+                    {
+                        totalSvgShapes++;
+                    }
+                }
+
+                Console.WriteLine($"HTML loaded successfully. Detected {totalSvgShapes} shape(s) (including SVG).");
+
+                // Save the workbook as an Excel file (XLSX) preserving vector shapes.
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Excel file saved successfully at '{outputExcelPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: C# example: load an XLSX workbook, add a slicer to a table column, and save the file with Aspose.Cells
-// Common Searches: how to programmatically add a slicer to an Excel table using Aspose.Cells in C# | Aspose.Cells C# code to create a slicer for the first column of a ListObject | sample C# program that loads a workbook, inserts a slicer at a specific cell, and saves it | using Aspose.Cells to insert a slicer into an existing XLSX file while preserving formatting | C# tutorial for adding an Excel slicer with Aspose.Cells and exporting as XLSX
-// Tags: Aspose.Cells add slicer to ListObject C# | C# create Excel slicer at cell position | Aspose.Cells load workbook insert slicer | save workbook with slicer Aspose.Cells Xlsx | Excel table slicer generation using Aspose.Cells .NET
+// Title: Add a slicer to the first column of an Excel table and save the workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add slicer to ListObject column and save as XLSX | How to create an Excel slicer for a table column with Aspose.Cells .NET | Aspose.Cells example for adding slicer to existing workbook in C# | Generate slicer for Excel table programmatically using Aspose.Cells | Save workbook with slicer using Aspose.Cells for .NET
+// Tags: Aspose.Cells ListObject slicer insertion | C# Excel slicer creation Aspose | save XLSX with slicer Aspose.Cells | sample data workbook initialization Aspose.Cells | Excel table slicer API C#
 
 using System;
 using System.IO;
@@ -8,93 +8,81 @@ using Aspose.Cells;
 using Aspose.Cells.Tables;
 using Aspose.Cells.Slicers;
 
-// This C# example demonstrates how to load an existing XLSX workbook (or create one with sample data), ensure a ListObject table covers the data, add a slicer for the table's first column at cell E2, and save the modified workbook as a new XLSX file using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsSlicerDemo
 {
-    static void Main()
+    // The sample loads an existing XLSX file or creates a new workbook with sample data, ensures a ListObject table exists, adds a slicer linked to the table's first column, assigns a name to the slicer, and saves the modified workbook as a new XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        // Paths for input and output files
-        string inputPath = "input.xlsx";
-        string outputPath = "output_with_slicer.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output_with_slicer.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one with sample data
-            if (File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
-                workbook = new Workbook(inputPath);
+                // Ensure the input file exists; if not, create a workbook with sample data
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Cells cells = ws.Cells;
+                    cells["A1"].PutValue("Category");
+                    cells["B1"].PutValue("Value");
+                    cells["A2"].PutValue("A");
+                    cells["B2"].PutValue(10);
+                    cells["A3"].PutValue("B");
+                    cells["B3"].PutValue(20);
+                    cells["A4"].PutValue("A");
+                    cells["B4"].PutValue(30);
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one table (ListObject) in the worksheet.
+                ListObject table;
+                if (worksheet.ListObjects.Count == 0)
+                {
+                    // Add a table covering the data range (A1:B4)
+                    int tableIndex = worksheet.ListObjects.Add(0, 0, 3, 1, true);
+                    table = worksheet.ListObjects[tableIndex];
+                    // Optional: set a name for the table if the API supports it
+                    // table.Name = "SampleTable"; // Commented out to avoid compile issues on older versions
+                }
+                else
+                {
+                    // Use the first existing table
+                    table = worksheet.ListObjects[0];
+                }
+
+                // Choose the first column of the table for the slicer
+                ListColumn slicerColumn = table.ListColumns[0];
+
+                // Add a slicer linked to the chosen column.
+                // Parameters: table, column, top-left row index, top-left column index (zero‑based)
+                int slicerIndex = worksheet.Slicers.Add(table, slicerColumn, 1, 3);
+                Slicer slicer = worksheet.Slicers[slicerIndex];
+
+                // Optional: set a name for the slicer (helps identify it later)
+                slicer.Name = "CategorySlicer";
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-
-                // Populate sample data for the table
-                ws.Cells["A1"].PutValue("Category");
-                ws.Cells["B1"].PutValue("Value");
-                ws.Cells["A2"].PutValue("A");
-                ws.Cells["B2"].PutValue(10);
-                ws.Cells["A3"].PutValue("B");
-                ws.Cells["B3"].PutValue(20);
-                ws.Cells["A4"].PutValue("A");
-                ws.Cells["B4"].PutValue(30);
-                ws.Cells["A5"].PutValue("C");
-                ws.Cells["B5"].PutValue(40);
+                // Report any errors – do not hide failures
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Work with the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is a table (ListObject) covering the data range.
-            // If a table already exists, reuse it; otherwise create a new one.
-            ListObject table;
-            if (worksheet.ListObjects.Count > 0)
-            {
-                table = worksheet.ListObjects[0];
-                Console.WriteLine($"Using existing table \"{table.DisplayName}\".");
-            }
-            else
-            {
-                // Determine the used range to define the table boundaries
-                int firstRow = worksheet.Cells.MinRow;
-                int firstColumn = worksheet.Cells.MinColumn;
-                int lastRow = worksheet.Cells.MaxRow;
-                int lastColumn = worksheet.Cells.MaxColumn;
-
-                // Add a table that includes the header row
-                int tableIndex = worksheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
-                table = worksheet.ListObjects[tableIndex];
-                Console.WriteLine($"Created new table \"{table.DisplayName}\" covering range {firstRow},{firstColumn}:{lastRow},{lastColumn}.");
-            }
-
-            // Choose the column for which the slicer will be created (first column of the table)
-            ListColumn slicerColumn = table.ListColumns[0];
-
-            // Define the position where the slicer will be placed (upper-left cell)
-            string slicerPosition = "E2";
-
-            // Add the slicer to the worksheet
-            int slicerIndex = worksheet.Slicers.Add(table, slicerColumn, slicerPosition);
-            Slicer slicer = worksheet.Slicers[slicerIndex];
-
-            Console.WriteLine($"Slicer added. Table: \"{table.DisplayName}\", Column: \"{slicerColumn.Name}\", Position: {slicerPosition}");
-
-            // Optional: customize slicer style (e.g., set a built‑in style)
-            // slicer.Style = SlicerStyleType.SlicerStyleLight1;
-
-            // Save the workbook with the slicer
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
-            Console.WriteLine(ex.StackTrace);
         }
     }
 }

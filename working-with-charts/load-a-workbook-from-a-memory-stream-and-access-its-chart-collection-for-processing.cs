@@ -1,55 +1,114 @@
-// Title: Load an Excel workbook from a MemoryStream and list all worksheet charts using Aspose.Cells for .NET
-// Common Searches: how to read an Excel file into a MemoryStream and access its charts with Aspose.Cells C# | enumerate chart objects on each worksheet after loading workbook from byte array Aspose.Cells | Aspose.Cells example for iterating chart collection from a workbook loaded from memory
-// Tags: load workbook from memory stream Aspose.Cells | iterate worksheet chart collection C# | access charts in Excel workbook Aspose.Cells | process chart objects from byte array Aspose.Cells | read Excel file into byte array C#
+// Title: Load an Excel workbook from a MemoryStream and iterate its chart collection to update titles using Aspose.Cells for .NET
+// Common Searches: c# load excel workbook from memory stream using aspose.cells | how to iterate charts in a workbook loaded from a stream with Aspose.Cells | change chart titles after reading workbook from MemoryStream in Aspose.Cells | example of processing chart collection after loading workbook from a stream in .NET | asp.net update chart properties after loading workbook from memory stream
+// Tags: load workbook from MemoryStream with Aspose.Cells | iterate charts in worksheet Aspose.Cells | modify chart title programmatically Aspose.Cells | save workbook to XLSX file Aspose.Cells | process chart collection after stream load Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample reads an Excel file into a byte array, creates a MemoryStream, loads it into an Aspose.Cells Workbook, then iterates through each worksheet's ChartCollection, outputting the worksheet name, chart index, type, and name while handling potential exceptions.
-class Program
+namespace AsposeCellsChartDemo
 {
-    static void Main()
+    // The example creates a workbook with sample data and a column chart, saves it to a MemoryStream, loads a new Workbook from that stream, iterates each worksheet's chart collection, updates each chart's title, and saves the processed workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                // ------------------------------------------------------------
+                // Step 1: Create a sample workbook with some data and a chart
+                // ------------------------------------------------------------
+                Workbook sourceWorkbook = new Workbook();
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+                Cells cells = sourceSheet.Cells;
 
-            // Load the Excel file into a byte array.
-            byte[] excelData = File.ReadAllBytes(inputPath);
+                // Populate sample data (A1:B5)
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Value");
+                cells["A2"].PutValue("A");
+                cells["B2"].PutValue(10);
+                cells["A3"].PutValue("B");
+                cells["B3"].PutValue(20);
+                cells["A4"].PutValue("C");
+                cells["B4"].PutValue(30);
+                cells["A5"].PutValue("D");
+                cells["B5"].PutValue(40);
 
-            // Load a workbook from a memory stream.
-            using (MemoryStream ms = new MemoryStream(excelData))
-            {
-                Workbook workbook = new Workbook(ms);
+                // Add a column chart based on the data range
+                int chartIndex = sourceSheet.Charts.Add(ChartType.Column, 7, 0, 20, 5);
+                Chart chart = sourceSheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+                chart.Title.Text = "Sample Column Chart";
 
-                // Iterate through all worksheets in the workbook.
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // ------------------------------------------------------------
+                // Step 2: Save the workbook to a MemoryStream
+                // ------------------------------------------------------------
+                using (MemoryStream memoryStream = new MemoryStream())
                 {
-                    // Access the chart collection of the current worksheet.
-                    ChartCollection charts = sheet.Charts;
+                    sourceWorkbook.Save(memoryStream, SaveFormat.Xlsx);
+                    memoryStream.Position = 0; // Reset stream position for reading
 
-                    // Process each chart in the collection.
-                    for (int i = 0; i < charts.Count; i++)
+                    // ------------------------------------------------------------
+                    // Step 3: Load a new workbook from the MemoryStream
+                    // ------------------------------------------------------------
+                    Workbook loadedWorkbook = new Workbook(memoryStream);
+                    Console.WriteLine("Workbook loaded from memory stream successfully.");
+
+                    // ------------------------------------------------------------
+                    // Step 4: Access and process the chart collection
+                    // ------------------------------------------------------------
+                    foreach (Worksheet ws in loadedWorkbook.Worksheets)
                     {
-                        Chart chart = charts[i];
-                        Console.WriteLine($"Worksheet: {sheet.Name}, Chart Index: {i}, Type: {chart.Type}, Name: {chart.Name}");
+                        if (ws.Charts.Count == 0)
+                        {
+                            Console.WriteLine($"Worksheet \"{ws.Name}\" contains no charts.");
+                            continue;
+                        }
+
+                        Console.WriteLine($"Worksheet \"{ws.Name}\" has {ws.Charts.Count} chart(s):");
+                        for (int i = 0; i < ws.Charts.Count; i++)
+                        {
+                            try
+                            {
+                                Chart loadedChart = ws.Charts[i];
+                                Console.WriteLine($"  Chart #{i + 1}");
+                                Console.WriteLine($"    Type  : {loadedChart.Type}");
+                                Console.WriteLine($"    Title : {loadedChart.Title?.Text ?? "(no title)"}");
+
+                                // Example processing: change the chart title
+                                if (loadedChart.Title != null)
+                                {
+                                    loadedChart.Title.Text = $"Processed Chart {i + 1}";
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"    Error processing chart #{i + 1}: {ex.Message}");
+                            }
+                        }
                     }
+
+                    // ------------------------------------------------------------
+                    // Step 5: Save the processed workbook to a file for verification
+                    // ------------------------------------------------------------
+                    string outputPath = Path.Combine(Environment.CurrentDirectory, "ProcessedWorkbook.xlsx");
+                    string outputDir = Path.GetDirectoryName(outputPath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    loadedWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Processed workbook saved to: {outputPath}");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message.
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

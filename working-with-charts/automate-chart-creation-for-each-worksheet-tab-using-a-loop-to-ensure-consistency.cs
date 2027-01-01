@@ -1,98 +1,128 @@
-// Title: Add a column chart to every worksheet in an Excel workbook programmatically with Aspose.Cells for .NET
-// Common Searches: C# loop through all worksheets and insert a column chart using Aspose.Cells | How to set chart title to the worksheet name with Aspose.Cells .NET | Aspose.Cells create chart at specific cell range for each sheet | Save Excel file after adding charts to multiple worksheets in C# | Automate chart placement rows and columns in Aspose.Cells workbook
-// Tags: add column chart Aspose.Cells .NET | iterate worksheets create chart Aspose.Cells | chart title from worksheet name Aspose.Cells | define chart position rows columns Aspose.Cells | save workbook with charts C#
+// Title: Create a consistent column chart on each worksheet of an Excel workbook with Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells add column chart to every worksheet in a workbook | loop through worksheets and generate charts using Aspose.Cells .NET | automate chart creation for multiple Excel sheets with Aspose.Cells | Aspose.Cells create uniform chart style across all worksheets programmatically | how to ensure sample data exists before adding a chart with Aspose.Cells C#
+// Tags: Aspose.Cells generate column chart per worksheet | C# loop worksheets chart creation Aspose | Excel uniform chart styling with Aspose.Cells | Aspose.Cells ensure worksheet data for chart | Aspose.Cells set chart title and axis programmatically
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartAutomation
+// The example loads an existing workbook or creates a new one, guarantees that each worksheet contains Category and Value columns, then iterates through all worksheets to add a column chart referencing columns A and B. It applies consistent titles, fonts, colors, and axis labels, and finally saves the workbook with the generated charts.
+class Program
 {
-    // The example loads an existing Excel workbook, iterates over each worksheet, and programmatically adds a column chart positioned between rows 5‑20 and columns A‑F. Each chart’s title incorporates the worksheet’s name, uses the range A1:B5 for its data series, and places the legend on the right. After processing all sheets, the workbook is saved to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Input and output file paths
+        string inputPath = "InputWorkbook.xlsx";
+        string outputPath = "OutputWorkbook_WithCharts.xlsx";
+
+        Workbook workbook;
+
+        // Load existing workbook if it exists; otherwise create a new one with sample data
+        if (System.IO.File.Exists(inputPath))
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
+            workbook = new Workbook(inputPath);
+        }
+        else
+        {
+            workbook = new Workbook();
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Ensure there is at least one worksheet (the default one)
+            Worksheet defaultSheet = workbook.Worksheets[0];
+            defaultSheet.Name = "Summary";
 
-            Workbook workbook;
-            try
-            {
-                // Load the workbook
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+            // Add additional worksheets
+            workbook.Worksheets.Add("Sales");
+            workbook.Worksheets.Add("Expenses");
 
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                try
-                {
-                    // Chart placement (rows and columns are zero‑based)
-                    int upperLeftRow = 5;
-                    int upperLeftColumn = 0;
-                    int lowerRightRow = 20;
-                    int lowerRightColumn = 5;
+            // Populate each worksheet with sample data
+            PopulateSampleData(defaultSheet);
+            PopulateSampleData(workbook.Worksheets["Sales"]);
+            PopulateSampleData(workbook.Worksheets["Expenses"]);
+        }
 
-                    // Add a Column chart
-                    int chartIndex = sheet.Charts.Add(ChartType.Column, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
-                    Chart chart = sheet.Charts[chartIndex];
+        // Loop through every worksheet and create a consistent chart
+        for (int i = 0; i < workbook.Worksheets.Count; i++)
+        {
+            Worksheet sheet = workbook.Worksheets[i];
 
-                    // Set chart title
-                    chart.Title.Text = $"Data Overview - {sheet.Name}";
-                    chart.Title.Font.IsBold = true;
+            // Verify that the sheet contains data in columns A and B; if not, add sample data
+            EnsureDataExists(sheet);
 
-                    // Data range for the series (adjust as needed)
-                    string dataRange = "A1:B5";
+            // Determine the last row that contains data
+            int lastDataRow = sheet.Cells.MaxDataRow; // zero‑based index
+            if (lastDataRow < 1)
+                continue; // No data to chart
 
-                    // Add series (first column as category axis)
-                    chart.NSeries.Add(dataRange, true);
+            // Define the data ranges (Excel style, 1‑based)
+            string valueRange = $"B2:B{lastDataRow + 1}";
+            string categoryRange = $"A2:A{lastDataRow + 1}";
 
-                    // Customize the first series if present
-                    if (chart.NSeries.Count > 0)
-                    {
-                        Series series = chart.NSeries[0];
-                        series.Name = "Sample Series";
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-                        // Marker customization may not be supported in older API versions.
-                        // If needed, adjust using available properties, e.g., series.Marker.IsVisible = true;
-                    }
+            // Set the data source for the chart
+            chart.NSeries.Add(valueRange, true);
+            chart.NSeries.CategoryData = categoryRange;
 
-                    // Position the legend on the right
-                    chart.Legend.Position = LegendPositionType.Right;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing sheet '{sheet.Name}': {ex.Message}");
-                }
-            }
+            // Basic chart customizations for consistency
+            chart.Title.Text = $"{sheet.Name} Chart";
+            chart.Title.Font.IsBold = true;
+            chart.Title.Font.Size = 12;
+            chart.ShowLegend = false;
 
-            // Output workbook path
-            string outputPath = "output.xlsx";
+            // Plot area appearance
+            chart.PlotArea.Area.ForegroundColor = Color.LightYellow;
+            chart.PlotArea.Border.IsVisible = false;
 
-            try
-            {
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // Chart area appearance
+            chart.ChartArea.Border.IsVisible = false;
+
+            // Legend (even though hidden) positioning for future use
+            chart.Legend.Position = LegendPositionType.Bottom;
+            chart.Legend.IsOverLay = false;
+
+            // Axis titles
+            chart.CategoryAxis.Title.Text = "Category";
+            chart.ValueAxis.Title.Text = "Value";
+
+            // Optional: ensure the chart fits within the defined range
+            chart.AutoScaling = true;
+        }
+
+        // Save the workbook with the newly created charts
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved successfully to \"{outputPath}\"");
+    }
+
+    // Populates a worksheet with simple sample data (Category / Value)
+    static void PopulateSampleData(Worksheet sheet)
+    {
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["B1"].PutValue("Value");
+
+        string[] categories = { "A", "B", "C", "D", "E" };
+        Random rnd = new Random();
+
+        for (int row = 0; row < categories.Length; row++)
+        {
+            sheet.Cells[row + 1, 0].PutValue(categories[row]); // Column A
+            sheet.Cells[row + 1, 1].PutValue(rnd.Next(10, 100)); // Column B
+        }
+    }
+
+    // Ensures that a worksheet has at least the required data; if missing, adds sample data
+    static void EnsureDataExists(Worksheet sheet)
+    {
+        // Check for header presence
+        bool hasHeaderA = sheet.Cells["A1"].Value != null;
+        bool hasHeaderB = sheet.Cells["B1"].Value != null;
+
+        // If either header is missing or there are no data rows, populate with sample data
+        if (!hasHeaderA || !hasHeaderB || sheet.Cells.MaxDataRow < 1)
+        {
+            PopulateSampleData(sheet);
         }
     }
 }

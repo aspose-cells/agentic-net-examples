@@ -1,48 +1,51 @@
-// Title: How to protect every worksheet in an Excel file with a password using Aspose.Cells for .NET while keeping original formatting
-// Common Searches: C# Aspose.Cells protect all worksheets with the same password | Apply worksheet protection to each sheet in a workbook using Aspose.Cells .NET | Set password for every worksheet in an Excel workbook programmatically with Aspose.Cells | Iterate through worksheets and protect them without losing formatting in C# | Batch protect Excel sheets using Aspose.Cells Protect method
-// Tags: Aspose.Cells worksheet password protection | batch sheet protection C# Aspose.Cells | preserve formatting while protecting Excel sheets | ProtectionType.All Aspose.Cells example | iterate worksheets protect password .NET
+// Title: Protect every worksheet in an Excel workbook with a single password using Aspose.Cells for .NET while preserving formatting
+// Common Searches: C# Aspose.Cells protect all worksheets with same password and keep formatting | How to apply worksheet protection to every sheet in a .xlsx using Aspose.Cells .NET | Bulk protect Excel worksheets programmatically without losing cell styles Aspose.Cells | Set password protection on each worksheet in a workbook using Aspose.Cells for .NET | Iterate worksheets and apply ProtectionType.All in Aspose.Cells C# example
+// Tags: Aspose.Cells worksheet bulk protection | C# protect all sheets with password | Aspose.Cells preserve formatting on sheet protection | ProtectionType.All usage Aspose.Cells | Excel workbook password protection .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, loops through all worksheets, applies full protection with a specified password using ProtectionType.All, and saves the workbook, ensuring the original formatting remains unchanged.
-class WorksheetProtectionExample
+// The example loads an Excel workbook, iterates through all worksheets, applies full protection with a specified password using ProtectionType.All, and saves the file, ensuring that all existing formatting and styles remain unchanged.
+class Program
 {
-    static void Main()
+    /// <param name="args">
+    /// args[0] - Path to the input Excel file (required)
+    /// args[1] - Path to the output Excel file (required)
+    /// args[2] - Password to apply to each worksheet (optional, default = "Password123")
+    /// </param>
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string password = "SecurePassword";
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx> [password]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+        string password = args.Length >= 3 ? args[2] : "Password123";
 
         try
         {
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Load the workbook from the input file.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Protect each worksheet with a password
+            // Iterate through all worksheets and protect each one.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Apply protection to all aspects of the sheet
-                sheet.Protect(ProtectionType.All);
-                // Set the password for the protection
-                sheet.Protection.Password = password;
+                // Protect with all protection types using the supplied password.
+                // The third parameter (oldPassword) is null because the sheet is not yet protected.
+                sheet.Protect(ProtectionType.All, password, null);
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Save the modified workbook to the output path.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Successfully saved protected workbook to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

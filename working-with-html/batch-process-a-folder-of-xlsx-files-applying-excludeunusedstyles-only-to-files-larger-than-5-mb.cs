@@ -1,79 +1,91 @@
-// Title: C# batch processing of XLSX files: remove unused styles with Aspose.Cells only for files larger than 5 MB
-// Common Searches: C# Aspose.Cells remove unused styles from Excel workbooks larger than 5 MB | How to batch clean large XLSX files using RemoveUnusedStyles in Aspose.Cells .NET | Copy small Excel files unchanged while optimizing big files with Aspose.Cells in a folder | Process all .xlsx files in a directory and apply size‑based style cleanup with Aspose.Cells | Aspose.Cells C# example for conditional workbook processing based on file size
-// Tags: Aspose.Cells RemoveUnusedStyles batch processing | C# conditional Excel file size handling | process XLSX files by size threshold Aspose.Cells | copy small Excel files unchanged C# | save workbook as Xlsx Aspose.Cells
+// Title: C# program to batch remove unused styles from XLSX workbooks larger than 5 MB using Aspose.Cells
+// Common Searches: C# batch remove unused styles from Excel files larger than 5 MB with Aspose.Cells | How to skip small XLSX files when cleaning up styles using Aspose.Cells in .NET | Automate removal of unused cell styles for large workbooks using Aspose.Cells RemoveUnusedStyles | Process a folder of Excel files and apply RemoveUnusedStyles only to files over 5 MB in C# | Aspose.Cells example for conditional style cleanup based on workbook size
+// Tags: Aspose.Cells RemoveUnusedStyles batch processing | conditional workbook size style cleanup .NET | large Excel file optimization Aspose.Cells | skip small XLSX files C# automation | folder-wide Excel style removal using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace BatchProcessExcel
+namespace BatchProcessExcludeUnusedStyles
 {
-    // Scans a specified folder for .xlsx files, copies files ≤5 MB unchanged, and for files >5 MB loads each workbook with Aspose.Cells, calls RemoveUnusedStyles(), then saves the cleaned workbook to a 'Processed' subfolder.
+    // The C# utility accepts a folder path, creates a 'Processed' subdirectory, iterates over *.xlsx files, copies files ≤5 MB unchanged, and for files >5 MB loads each workbook with Aspose.Cells, calls RemoveUnusedStyles(), and saves the optimized workbook to the output folder while reporting processed, skipped, and error counts.
     class Program
     {
-        // Size threshold: 5 MB
-        private const long SizeThresholdBytes = 5L * 1024 * 1024;
-
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            try
+            if (args.Length != 1)
             {
-                // Determine input folder (first argument or default "InputFiles")
-                string inputFolder = args.Length > 0 ? args[0] : "InputFiles";
-
-                if (!Directory.Exists(inputFolder))
-                {
-                    Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
-                    return;
-                }
-
-                // Create output folder inside the input folder
-                string outputFolder = Path.Combine(inputFolder, "Processed");
-                Directory.CreateDirectory(outputFolder);
-
-                // Get all .xlsx files in the input folder (non‑recursive)
-                string[] files = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-                if (files.Length == 0)
-                {
-                    Console.WriteLine("No .xlsx files found to process.");
-                    return;
-                }
-
-                foreach (string filePath in files)
-                {
-                    try
-                    {
-                        FileInfo fi = new FileInfo(filePath);
-                        string fileName = fi.Name;
-                        string destPath = Path.Combine(outputFolder, fileName);
-
-                        if (fi.Length > SizeThresholdBytes)
-                        {
-                            // Load workbook, remove unused styles, and save
-                            Workbook wb = new Workbook(filePath);
-                            wb.RemoveUnusedStyles();
-                            wb.Save(destPath, SaveFormat.Xlsx);
-                            Console.WriteLine($"[Processed] {fileName} (size: {fi.Length / (1024 * 1024)} MB) -> {destPath}");
-                        }
-                        else
-                        {
-                            // File is below threshold; copy unchanged
-                            File.Copy(filePath, destPath, overwrite: true);
-                            Console.WriteLine($"[Skipped]  {fileName} (size: {fi.Length / (1024 * 1024)} MB) copied unchanged.");
-                        }
-                    }
-                    catch (Exception exFile)
-                    {
-                        Console.Error.WriteLine($"Error processing file '{filePath}': {exFile.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch processing completed.");
+                Console.WriteLine("Usage: BatchProcessExcludeUnusedStyles <folderPath>");
+                return;
             }
-            catch (Exception ex)
+
+            string folderPath = args[0];
+
+            if (!Directory.Exists(folderPath))
             {
-                Console.Error.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                return;
             }
+
+            // Create an output sub‑folder to keep original files untouched (optional)
+            string outputFolder = Path.Combine(folderPath, "Processed");
+            Directory.CreateDirectory(outputFolder);
+
+            string[] xlsxFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (xlsxFiles.Length == 0)
+            {
+                Console.WriteLine("No XLSX files found in the specified folder.");
+                return;
+            }
+
+            const long sizeThreshold = 5L * 1024 * 1024; // 5 MB in bytes
+            int processedCount = 0;
+            int skippedCount = 0;
+            int errorCount = 0;
+
+            foreach (string filePath in xlsxFiles)
+            {
+                try
+                {
+                    FileInfo fi = new FileInfo(filePath);
+                    Console.WriteLine($"Processing \"{fi.Name}\" ({fi.Length / 1024 / 1024} MB)...");
+
+                    if (fi.Length <= sizeThreshold)
+                    {
+                        Console.WriteLine("  Size below threshold; skipping ExcludeUnusedStyles.");
+                        // Copy unchanged file to output folder for consistency
+                        string destCopy = Path.Combine(outputFolder, fi.Name);
+                        File.Copy(filePath, destCopy, true);
+                        skippedCount++;
+                        continue;
+                    }
+
+                    // Load workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Remove unused styles
+                    workbook.RemoveUnusedStyles();
+
+                    // Save to output folder (overwrites if exists)
+                    string destPath = Path.Combine(outputFolder, fi.Name);
+                    workbook.Save(destPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine("  Unused styles removed and file saved.");
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    errorCount++;
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Batch processing completed.");
+            Console.WriteLine($"  Files processed (styles removed): {processedCount}");
+            Console.WriteLine($"  Files skipped (size <= 5 MB): {skippedCount}");
+            Console.WriteLine($"  Files with errors: {errorCount}");
         }
     }
 }

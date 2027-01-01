@@ -1,43 +1,105 @@
-// Title: Check for a customXml folder in an .xlsx workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to detect custom XML parts in an .xlsx file | C# code to verify if an Excel workbook contains a customXml folder | Determine presence of customXml folder in .xlsx using Aspose.Cells API | Inspect Excel package for custom XML parts with Aspose.Cells .NET | Load workbook and check customXml folder existence in C#
-// Tags: Aspose.Cells custom XML parts detection | C# check customXml folder in Excel workbook | load .xlsx workbook inspect customXml parts | Excel package custom XML verification with Aspose | customXml folder presence validation .NET
+// Title: Verify the presence of the customXml folder in an .xlsx workbook by opening it as a ZIP archive with C# and Aspose.Cells
+// Common Searches: how to check if an Excel .xlsx file contains a customXml folder using C# | C# open .xlsx as zip and list customXml entries with Aspose.Cells | validate custom XML parts in a workbook saved by Aspose.Cells | using System.IO.Compression to verify customXml directory in an Excel package | detect missing customXml folder in generated .xlsx file C#
+// Tags: C# ZipArchive read XLSX package | Aspose.Cells XML map creation | verify customXml directory in Excel file | detect custom XML parts in workbook | validate Excel package structure .NET
 
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using Aspose.Cells;
 
-// The example loads an .xlsx file with Aspose.Cells, examines the Workbook.CustomXmlParts collection, and outputs whether the customXml folder (custom XML parts) is present in the workbook.
+// The sample determines the target .xlsx path, creates a minimal workbook with an XML map if the file is absent, saves it, then opens the workbook as a ZipArchive, scans for entries under the "customXml/" directory, and reports whether the customXml folder exists, handling ZIP and general errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the .xlsx file to be inspected
-        string filePath = @"C:\Temp\MyWorkbook.xlsx";
+        // Determine the Excel file path (command‑line argument or default).
+        string excelPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-        try
+        // If the file does not exist, create a minimal workbook that includes a custom XML map.
+        if (!File.Exists(excelPath))
         {
-            // Verify that the file exists before attempting to load
-            if (!File.Exists(filePath))
+            Console.WriteLine($"File \"{excelPath}\" not found. Creating a workbook with a custom XML map...");
+
+            try
             {
-                Console.WriteLine($"File not found: {filePath}");
+                // Simple XML schema defining a root element <Data> with repeating <Item>.
+                string xmlSchema = @"
+                    <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                      <xs:element name='Data'>
+                        <xs:complexType>
+                          <xs:sequence>
+                            <xs:element name='Item' maxOccurs='unbounded'>
+                              <xs:complexType>
+                                <xs:sequence>
+                                  <xs:element name='Name' type='xs:string'/>
+                                  <xs:element name='Value' type='xs:integer'/>
+                                </xs:sequence>
+                              </xs:complexType>
+                            </xs:element>
+                          </xs:sequence>
+                        </xs:complexType>
+                      </xs:element>
+                    </xs:schema>";
+
+                // Create a new workbook and add the XML map.
+                Workbook wb = new Workbook();
+                int mapIndex = wb.Worksheets.XmlMaps.Add(xmlSchema);
+                XmlMap xmlMap = wb.Worksheets.XmlMaps[mapIndex];
+
+                // Populate some data that matches the schema.
+                Worksheet ws = wb.Worksheets[0];
+                ws.Cells["A1"].PutValue("Name");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("Item1");
+                ws.Cells["B2"].PutValue(100);
+                ws.Cells["A3"].PutValue("Item2");
+                ws.Cells["B3"].PutValue(200);
+
+                // NOTE: ImportXmlMap is not required for the verification task and may not be
+                // available in all Aspose.Cells versions, so it is omitted.
+
+                // Save the workbook.
+                wb.Save(excelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{excelPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while creating the workbook:");
+                Console.WriteLine(ex.Message);
                 return;
             }
+        }
 
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(filePath);
+        // Verify that the "customXml" folder exists inside the .xlsx package.
+        try
+        {
+            using (FileStream fs = new FileStream(excelPath, FileMode.Open, FileAccess.Read))
+            using (ZipArchive archive = new ZipArchive(fs, ZipArchiveMode.Read, leaveOpen: false))
+            {
+                bool hasCustomXmlFolder = archive.Entries.Any(e =>
+                    e.FullName.Equals("customXml/", StringComparison.OrdinalIgnoreCase) ||
+                    e.FullName.StartsWith("customXml/", StringComparison.OrdinalIgnoreCase));
 
-            // Determine if any custom XML parts are present
-            bool hasCustomXml = workbook.CustomXmlParts != null && workbook.CustomXmlParts.Count > 0;
-
-            // Output the verification result
-            Console.WriteLine(hasCustomXml
-                ? "customXml folder is present in the workbook."
-                : "customXml folder is NOT present in the workbook.");
+                if (hasCustomXmlFolder)
+                {
+                    Console.WriteLine($"Verification succeeded: The \"customXml\" folder exists in \"{excelPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Verification failed: The \"customXml\" folder was NOT found in \"{excelPath}\".");
+                }
+            }
+        }
+        catch (InvalidDataException ide)
+        {
+            Console.WriteLine($"Error: The file \"{excelPath}\" is not a valid ZIP archive or is corrupted.");
+            Console.WriteLine(ide.Message);
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An unexpected error occurred while processing \"{excelPath}\":");
+            Console.WriteLine(ex.Message);
         }
     }
 }

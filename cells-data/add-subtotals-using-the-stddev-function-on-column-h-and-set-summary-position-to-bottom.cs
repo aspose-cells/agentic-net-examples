@@ -1,91 +1,131 @@
-// Title: Create an Excel subtotal with StdDev on column H and bottom summary using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add standard deviation subtotal grouped by column | How to place subtotal row at the bottom of each group with Aspose.Cells | C# code to calculate StdDev subtotal for a column in Excel using Aspose.Cells | Using Aspose.Cells Subtotal method with ConsolidationFunction.StdDev | Generate Excel file with grouped StdDev subtotal using Aspose.Cells .NET
-// Tags: Aspose.Cells Subtotal StdDev C# | grouped subtotal bottom position Aspose.Cells | Excel StdDev subtotal using Aspose.Cells | C# calculate standard deviation subtotal Aspose.Cells | Aspose.Cells Subtotal function example
+// Title: Calculate Standard Deviation subtotal for column H with bottom summary row using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# subtotal standard deviation column H example | How to place subtotal summary row at the bottom with Aspose.Cells | Group rows by column A and add StdDev subtotal using Aspose.Cells API | C# code to add StdDev subtotal to an Excel sheet with Aspose.Cells | Using cells.Subtotal to compute standard deviation and set summary below data | Create a sample workbook and add StdDev subtotal on the Score column with Aspose.Cells
+// Tags: Aspose.Cells cells.Subtotal StdDev | Excel StdDev subtotal column H C# | bottom summary position Aspose.Cells | group by column A subtotal Aspose.Cells | create sample workbook Aspose.Cells C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, fills column G with categories and column H with random numeric values, defines a range covering these columns, and applies the Subtotal method to group rows by column G while calculating the standard deviation of column H. The subtotal summary line is placed below each group, and the workbook is saved as SubtotalStdDevBottom.xlsx.
-class Program
+namespace AsposeCellsSubtotalExample
 {
-    static void Main()
+    // The example loads (or creates) an Excel workbook, defines the data range, and uses Aspose.Cells' cells.Subtotal method to calculate a standard deviation subtotal for column H while grouping rows by column A. The summary row is inserted below the data, existing subtotals are replaced, and the workbook is saved to the output file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Create a new workbook and get the first worksheet.
-            // -----------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
+            // Paths for input and output files.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // -----------------------------------------------------------------
-            // 2. Populate sample data.
-            //    Column G (index 6) will be used for grouping.
-            //    Column H (index 7) will contain numeric values on which we
-            //    calculate the StdDev subtotal.
-            // -----------------------------------------------------------------
-            // Header row
-            cells[0, 6].PutValue("Category");   // Column G header
-            cells[0, 7].PutValue("Amount");     // Column H header
-
-            // Sample data (10 rows)
-            string[] categories = { "A", "B", "A", "B", "A", "B", "A", "B", "A", "B" };
-            Random rnd = new Random();
-
-            for (int i = 0; i < 10; i++)
+            try
             {
-                // Category column (G)
-                cells[i + 1, 6].PutValue(categories[i]);
+                // Load the workbook; create a sample one if the input file does not exist.
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample input file created at '{inputPath}'.");
+                }
 
-                // Numeric column (H) – random values between 10 and 100
-                cells[i + 1, 7].PutValue(rnd.Next(10, 101));
+                // Get the first worksheet and its cells collection.
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Determine the data range (including header row).
+                int headerRowIndex = 0;
+                int lastDataRow = cells.MaxDataRow;
+                int firstColumn = 0;
+                int lastColumn = cells.MaxDataColumn;
+
+                // Build the cell area for the subtotal operation.
+                CellArea area = new CellArea
+                {
+                    StartRow = headerRowIndex,
+                    EndRow = lastDataRow,
+                    StartColumn = firstColumn,
+                    EndColumn = lastColumn
+                };
+
+                // Column H (zero‑based index 7) is the target for the StdDev subtotal.
+                int columnHIndex = 7;
+
+                // Verify that column H exists within the data range.
+                if (columnHIndex > lastColumn)
+                {
+                    Console.WriteLine("Column H is outside the data range. No subtotal will be added.");
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved without changes to '{outputPath}'.");
+                    return;
+                }
+
+                // Group by column A (index 0).
+                int groupByColumnIndex = 0;
+
+                // Subtotal function: Standard Deviation.
+                ConsolidationFunction subtotalFunction = ConsolidationFunction.StdDev;
+
+                // Apply subtotal only to column H.
+                int[] subtotalColumns = new int[] { columnHIndex };
+
+                // Summary position: bottom (true = below data).
+                bool isSummaryBelowData = true;
+
+                // Replace existing subtotals (if any) and do not insert page breaks.
+                bool replaceExisting = true;
+                bool pageBreaks = false;
+
+                // Apply the subtotal using the correct overload.
+                cells.Subtotal(area, groupByColumnIndex, subtotalFunction, subtotalColumns,
+                               isSummaryBelowData, replaceExisting, pageBreaks);
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Subtotal added using StdDev on column H. File saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells c = ws.Cells;
+
+            // Header row
+            c[0, 0].PutValue("Category");
+            c[0, 1].PutValue("Item");
+            c[0, 2].PutValue("Quantity");
+            c[0, 3].PutValue("Price");
+            c[0, 4].PutValue("Discount");
+            c[0, 5].PutValue("Tax");
+            c[0, 6].PutValue("Total");
+            c[0, 7].PutValue("Score"); // Column H (index 7)
+
+            // Sample data rows
+            string[] categories = { "A", "A", "B", "B", "A", "B" };
+            Random rnd = new Random();
+            for (int i = 0; i < 20; i++)
+            {
+                int row = i + 1;
+                c[row, 0].PutValue(categories[i % categories.Length]); // Category
+                c[row, 1].PutValue($"Item{row}");                     // Item
+                c[row, 2].PutValue(rnd.Next(1, 20));                 // Quantity
+                c[row, 3].PutValue(rnd.NextDouble() * 100);          // Price
+                c[row, 4].PutValue(rnd.NextDouble() * 10);           // Discount
+                c[row, 5].PutValue(rnd.NextDouble() * 5);            // Tax
+                c[row, 6].Formula = $"=C{row + 1}*D{row + 1}";       // Total (simple formula)
+                c[row, 7].PutValue(rnd.NextDouble() * 50);           // Score (column H)
             }
 
-            // -----------------------------------------------------------------
-            // 3. Define the range that contains the header and the data.
-            //    The range starts at row 0 (header) and ends at row 10
-            //    (10 data rows + header). Columns are G (6) to H (7).
-            // -----------------------------------------------------------------
-            CellArea area = new CellArea
-            {
-                StartRow = 0,
-                EndRow = 10,      // header + 10 data rows
-                StartColumn = 6,
-                EndColumn = 7
-            };
-
-            // -----------------------------------------------------------------
-            // 4. Add a subtotal.
-            //    - Group by column G (index 6)
-            //    - Apply the StdDev function on column H (index 7)
-            //    - Place the summary (subtotal) line at the bottom of each group
-            // -----------------------------------------------------------------
-            int groupByColumnIndex = 6;                 // Column G
-            int[] subtotalColumnIndexes = new int[] { 7 }; // Column H
-            bool summaryBelow = true;                   // Bottom position
-            bool replaceExisting = false;               // Do not replace existing subtotals
-            bool addPageBreaks = false;                 // No page breaks
-
-            cells.Subtotal(
-                area,
-                groupByColumnIndex,
-                ConsolidationFunction.StdDev,
-                subtotalColumnIndexes,
-                summaryBelow,
-                replaceExisting,
-                addPageBreaks);
-
-            // -----------------------------------------------------------------
-            // 5. Save the workbook.
-            // -----------------------------------------------------------------
-            string outputPath = "SubtotalStdDevBottom.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            return wb;
         }
     }
 }

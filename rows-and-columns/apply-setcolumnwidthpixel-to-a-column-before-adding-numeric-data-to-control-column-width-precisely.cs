@@ -1,29 +1,68 @@
-// Title: How to set Excel column width in pixels before inserting numeric data using Aspose.Cells for .NET (C#)
-// Common Searches: aspocells set column width to 100 pixels before adding values c# | c# example using SetColumnWidthPixel to control Excel column size | how to apply pixel‑based column width in Aspose.Cells prior to putting numbers | set precise column width in Excel with Aspose.Cells then write numeric data | Aspose.Cells C# tutorial for column width pixel precision before data entry
-// Tags: Aspose.Cells SetColumnWidthPixel method | C# pixel column width Excel | Excel column width control before data insertion | numeric column pixel sizing Aspose.Cells | SetColumnWidthPixel C# example
+// Title: Set column width in pixels before adding numeric data with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set column width in pixels before writing data | How to use SetColumnWidthPixel to fix column width for numeric values in Excel | C# example of setting Excel column A width to 150 pixels with Aspose.Cells | Set column width prior to populating cells using Aspose.Cells .NET API
+// Tags: pixel‑based column width adjustment Aspose.Cells | pre‑define column width for numeric data C# | column width pixel method usage | first column width 150 pixels | Excel column formatting before data insertion
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, accesses the first worksheet, sets column B's width to 100 pixels with SetColumnWidthPixel, adds numeric values to B1‑B3, and saves the file as ColumnWidthExample.xlsx.
-class Program
+namespace SetColumnWidthPixelDemo
 {
-    static void Main()
+    // Creates a new workbook, applies SetColumnWidthPixel to set column A to 150 pixels before any data is written, inserts a series of numeric values into that column, ensures the output folder exists, and saves the file as Result.xlsx while handling exceptions.
+    class Program
     {
-        // Create a new workbook (create rule)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Path for the output Excel file
+            string outputPath = "Result.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(); // creates an empty workbook
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-        // Set the width of column B (index 1) to 100 pixels before adding data
-        sheet.Cells.SetColumnWidthPixel(1, 100); // precise pixel width
+                // ------------------------------------------------------------
+                // 2. Set column width in pixels BEFORE inserting any data.
+                //    Column index is zero‑based (0 = column A).
+                // ------------------------------------------------------------
+                int targetColumn = 0;   // Column A
+                int pixelWidth = 150;   // Desired width in pixels
+                sheet.Cells.SetColumnWidthPixel(targetColumn, pixelWidth);
 
-        // Add numeric values to column B
-        sheet.Cells["B1"].PutValue(123);
-        sheet.Cells["B2"].PutValue(456.78);
-        sheet.Cells["B3"].PutValue(0.99);
+                // ------------------------------------------------------------
+                // 3. Populate numeric data into the same column.
+                // ------------------------------------------------------------
+                double[] numbers = { 123, 4567, 89012, 345678, 9012345 };
+                for (int row = 0; row < numbers.Length; row++)
+                {
+                    // Cells[row, column] – zero based indexes
+                    sheet.Cells[row, targetColumn].PutValue(numbers[row]);
+                }
 
-        // Save the workbook (save rule)
-        workbook.Save("ColumnWidthExample.xlsx");
+                // ------------------------------------------------------------
+                // 4. Ensure the output directory exists.
+                // ------------------------------------------------------------
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook to disk.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
+        }
     }
 }

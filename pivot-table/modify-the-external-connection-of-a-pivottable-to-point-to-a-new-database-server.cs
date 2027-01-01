@@ -1,94 +1,101 @@
-// Title: Change a PivotTable’s external data source connection string to a new SQL Server with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells update pivot table external data source connection string | how to point Excel pivot table to a different SQL Server using Aspose.Cells | programmatically set connection string for PivotTable ExternalDataSource in .NET | use reflection to modify ExternalDataSource property of a PivotTable with Aspose.Cells | change Excel pivot table data source without opening Excel via Aspose.Cells API
-// Tags: Aspose.Cells pivot table external connection | update pivot table data source .NET | set pivot table connection string programmatically | reflection modify ExternalDataSource Aspose.Cells | SQL Server connection string for Excel pivot
+// Title: Change the external DB connection string of a PivotTable and refresh its cache using Aspose.Cells for .NET (C#)
+// Common Searches: aspnet change pivot table external database connection string with Aspose.Cells | c# programmatically update PivotTable DBConnection string and refresh cache | how to modify external data source of a PivotTable using Aspose.Cells library | Aspose.Cells refresh pivot cache after changing connection string in C# | update first pivot table external connection in existing workbook using Aspose.Cells
+// Tags: Aspose.Cells update pivot external DBConnection | C# change pivot table data source connection | Aspose.Cells save workbook with new connection string | modify external connection of pivot table .NET | pivot table source data connection Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an existing workbook, checks for a PivotTable, and uses reflection to access the internal ExternalDataSource object. It then updates the ConnectionString and Command properties to target a new SQL Server database before saving the workbook.
-class Program
+namespace PivotExternalConnectionUpdater
 {
-    static void Main()
+    // The example loads a workbook, accesses the first worksheet's first PivotTable, retrieves its external data connections, replaces the DBConnection (or generic ExternalConnection) string with a new value supplied via command line, refreshes the PivotCache, recalculates the PivotTable, and saves the workbook to the specified output path.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: PivotExternalConnectionUpdater.exe <inputWorkbookPath> <outputWorkbookPath> <newConnectionString>");
+                return;
+            }
 
-            // Verify input file exists
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string newConnectionString = args[2];
+
+            // Verify that the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure a pivot table exists
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Attempt to update external data source connection string via reflection
             try
             {
-                PropertyInfo extProp = pivotTable.GetType().GetProperty("ExternalDataSource");
-                if (extProp != null)
+                // Load the workbook that contains the PivotTable with an external connection
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the PivotTable is on the first worksheet (adjust if needed)
+                Worksheet sheet = workbook.Worksheets[0];
+                if (sheet.PivotTables.Count == 0)
                 {
-                    object externalDataSource = extProp.GetValue(pivotTable);
-                    if (externalDataSource != null)
-                    {
-                        // Set ConnectionString
-                        PropertyInfo connProp = externalDataSource.GetType().GetProperty("ConnectionString");
-                        if (connProp != null && connProp.CanWrite)
-                        {
-                            connProp.SetValue(externalDataSource,
-                                "Provider=SQLOLEDB;Data Source=NewServer;Initial Catalog=NewDatabase;Integrated Security=SSPI;");
-                        }
+                    Console.WriteLine("No PivotTables found on the first worksheet.");
+                    return;
+                }
 
-                        // Optional: set Command text
-                        PropertyInfo cmdProp = externalDataSource.GetType().GetProperty("Command");
-                        if (cmdProp != null && cmdProp.CanWrite)
-                        {
-                            cmdProp.SetValue(externalDataSource, "SELECT * FROM dbo.YourTable");
-                        }
+                // Get the first PivotTable
+                PivotTable pivot = sheet.PivotTables[0];
 
-                        Console.WriteLine("External data source connection updated.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Pivot table does not have an external data source.");
-                    }
+                // Retrieve the array of source data connections used by this PivotTable
+                ExternalConnection[] connections = pivot.GetSourceDataConnections();
+
+                if (connections == null || connections.Length == 0)
+                {
+                    Console.WriteLine("PivotTable does not have any external data connections.");
+                    return;
+                }
+
+                // For simplicity, modify the first connection in the array
+                ExternalConnection extConn = connections[0];
+
+                // Most external DB connections are of type DBConnection.
+                // Cast to DBConnection to access DB‑specific properties.
+                if (extConn is DBConnection dbConn)
+                {
+                    Console.WriteLine($"Original Connection String: {dbConn.ConnectionString}");
+                    dbConn.ConnectionString = newConnectionString;
+                    Console.WriteLine($"Updated Connection String: {dbConn.ConnectionString}");
                 }
                 else
                 {
-                    Console.WriteLine("ExternalDataSource property not available in this Aspose.Cells version.");
+                    // If it's not a DBConnection, attempt to set the generic ConnectionString property
+                    Console.WriteLine($"Connection is of type {extConn.GetType().FullName}. Attempting generic update.");
+                    extConn.ConnectionString = newConnectionString;
                 }
+
+                // Refresh the PivotCache so the PivotTable pulls data from the new source
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to modify external data source: {ex.Message}");
+                Console.WriteLine("An error occurred while updating the PivotTable external connection:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,78 +1,85 @@
-// Title: Create a column chart from numeric cells in a worksheet column using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create column chart using only numeric cells from a worksheet column | How to filter out text values when building a chart series with Aspose.Cells .NET | Extract numeric values from column A and use them as a data range for a chart in C# | Generate dynamic chart series from a list of doubles in an Excel file with Aspose.Cells
-// Tags: filter numeric cells Aspose.Cells | dynamic chart series range C# | column chart from worksheet data Aspose.Cells | extract numeric values column Aspose.Cells | build chart data range programmatically .NET | create chart series from list of doubles Aspose.Cells
+// Title: Generate a column chart in Aspose.Cells for .NET by extracting numeric values from a mixed‑type worksheet column
+// Common Searches: aspnet extract numeric cells from a column and use them as chart series in Aspose.Cells | c# create column chart with values from a worksheet column using Aspose.Cells NSeries.Values literal array | filter non‑numeric data in Excel column and build chart series with Aspose.Cells .NET | how to set category labels for a chart series programmatically in Aspose.Cells C#
+// Tags: extract numeric values from worksheet column Aspose.Cells | create column chart from numeric series Aspose.Cells | set NSeries.Values literal array Aspose.Cells | generate category data for chart series Aspose.Cells | filter mixed data column for chart series C#
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills column A with mixed data, iterates the column to collect only numeric values, writes those numbers to column B, adds a column chart whose series references the B column range, sets a chart title, and saves the file as ChartFromColumn.xlsx.
-class Program
+namespace ChartSeriesFromColumn
 {
-    static void Main()
+    // The example creates a new workbook, fills column A with mixed data, enumerates the column to collect only numeric cells, builds a literal array string for those numbers, adds a column chart, assigns the numeric array to the series values, generates sequential category labels, and saves the file as ChartSeriesFromColumn.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Sample data in column A (index 0) – includes numeric and non‑numeric entries
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("Text");
-            sheet.Cells["A4"].PutValue(20.5);
-            sheet.Cells["A5"].PutValue(15);
-            sheet.Cells["A6"].PutValue(null);
-            sheet.Cells["A7"].PutValue(30);
-
-            // Enumerate column A and collect only numeric values
-            List<double> numericValues = new List<double>();
-            int lastRow = sheet.Cells.MaxDataRow; // last row with data in the sheet
-            for (int row = 1; row <= lastRow; row++) // start at row 1 to skip header
+            try
             {
-                Cell cell = sheet.Cells[row, 0]; // column A
-                if (cell.Type == CellValueType.IsNumeric)
+                // Path to output workbook
+                string outputPath = "ChartSeriesFromColumn.xlsx";
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate column A with mixed data (numeric and non‑numeric)
+                sheet.Cells["A1"].PutValue("Header");
+                sheet.Cells["A2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Text");
+                sheet.Cells["A4"].PutValue(25.5);
+                sheet.Cells["A5"].PutValue(40);
+                sheet.Cells["A6"].PutValue(DateTime.Now); // non‑numeric
+                sheet.Cells["A7"].PutValue(15);
+
+                // Enumerate column A and collect only numeric entries
+                List<double> numericValues = new List<double>();
+                int maxRow = sheet.Cells.MaxDataRow; // last row with data in the sheet
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    numericValues.Add(cell.DoubleValue);
+                    Cell cell = sheet.Cells[row, 0]; // column 0 = A
+                    if (cell != null && cell.Type == CellValueType.IsNumeric)
+                    {
+                        numericValues.Add(cell.DoubleValue);
+                    }
                 }
-            }
 
-            // Write numeric values to column B so they can be used as a data range for the chart
-            int dataStartRow = 1; // zero‑based index (row 2 in Excel)
-            for (int i = 0; i < numericValues.Count; i++)
+                if (numericValues.Count == 0)
+                {
+                    Console.WriteLine("No numeric values found in column A. Exiting.");
+                    return;
+                }
+
+                // Prepare a literal array string for the series values, e.g. "{10,25.5,40,15}"
+                string seriesValuesLiteral = "={" + string.Join(",", numericValues) + "}";
+
+                // Add a simple column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add a new series to the chart using the literal array as its values
+                // The first parameter is a dummy range; we will replace the values afterwards.
+                chart.NSeries.Add("A1:A1", true);
+                Series series = chart.NSeries[0];
+                series.Values = seriesValuesLiteral;
+                series.Name = "Numeric Values from Column A";
+
+                // Optionally set category labels (e.g., 1,2,3,...)
+                List<int> categories = new List<int>();
+                for (int i = 1; i <= numericValues.Count; i++)
+                    categories.Add(i);
+                string categoryDataLiteral = "={" + string.Join(",", categories) + "}";
+                // Set category data on the SeriesCollection, not on the individual Series
+                chart.NSeries.CategoryData = categoryDataLiteral;
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Chart series created from column A.");
+            }
+            catch (Exception ex)
             {
-                sheet.Cells[dataStartRow + i, 1].PutValue(numericValues[i]); // column B (index 1)
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 1, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Define the data range for the series (e.g., B2:B{n})
-            string dataRange = $"B{dataStartRow + 1}:B{dataStartRow + numericValues.Count}";
-            chart.NSeries.Add(dataRange, true);
-            chart.NSeries[0].Name = "Series1";
-
-            // Set a title for the chart (optional)
-            chart.Title.Text = "Numeric Values from Column A";
-
-            // Determine output path and ensure directory exists
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ChartFromColumn.xlsx");
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

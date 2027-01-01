@@ -1,71 +1,95 @@
-// Title: Export an Aspose.Cells workbook to PDF with OnePagePerSheet and PDF/A‑1b compliance and validate the generated file in C#
-// Common Searches: C# Aspose.Cells export workbook to PDF with PDF/A-1b compliance and one page per sheet | how to verify that a PDF created by Aspose.Cells has content in .NET | using PdfSaveOptions in Aspose.Cells to set PDF/A-1b and single-page-per-sheet | Aspose.Cells save Excel as PDF and check file size programmatically | sample code for saving Aspose.Cells workbook as PDF with compliance settings
-// Tags: Aspose.Cells PdfSaveOptions PDF/A-1b compliance | one page per sheet PDF export Aspose.Cells | C# check PDF file existence and size | configure PDF compliance level Aspose.Cells | save Excel workbook as PDF using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, fills it with sample data, configures PdfSaveOptions to export each worksheet on a separate page and enforce PDF/A‑1b compliance, saves the workbook as SampleReport.pdf, and then confirms that the PDF file exists and has a non‑zero size.
-class PdfExportExample
+namespace AsposeCellsPdfSaveDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add some sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "SampleData";
+            // Define output PDF path (in the same folder as the executable)
+            string outputPdfPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DemoOutput.pdf");
 
-            // Populate cells with sample values
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apples");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Bananas");
-            sheet.Cells["B3"].PutValue(85);
-            sheet.Cells["A4"].PutValue("Cherries");
-            sheet.Cells["B4"].PutValue(60);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Export each worksheet to a separate page
-                OnePagePerSheet = true,
-                // Set PDF compliance level (e.g., PDF/A-1b)
-                Compliance = PdfCompliance.PdfA1b
-                // Note: ImageQuality and EmbedStandardFonts are not available in this version of Aspose.Cells
-            };
+                // -------------------------------------------------
+                // 1. Create a sample workbook and populate data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Define output PDF path
-            string outputPdfPath = Path.Combine(Environment.CurrentDirectory, "SampleReport.pdf");
+                // Add some sample data
+                cells["A1"].PutValue("Aspose.Cells PDF Save Demo");
+                cells["A2"].PutValue("Date:");
+                cells["B2"].PutValue(DateTime.Now);
+                cells["A4"].PutValue("Item");
+                cells["B4"].PutValue("Quantity");
+                cells["A5"].PutValue("Apple");
+                cells["B5"].PutValue(10);
+                cells["A6"].PutValue("Orange");
+                cells["B6"].PutValue(15);
+                cells["A7"].PutValue("Total");
+                cells["B7"].Formula = "SUM(B5:B6)";
 
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPdfPath, pdfOptions);
+                // Calculate formulas so that the total is evaluated before saving
+                workbook.CalculateFormula();
 
-            // Verify that the PDF file was created and has content
-            if (File.Exists(outputPdfPath))
-            {
-                long fileSize = new FileInfo(outputPdfPath).Length;
-                if (fileSize > 0)
+                // -------------------------------------------------
+                // 2. Configure PDF save options
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Console.WriteLine($"PDF successfully created at '{outputPdfPath}'. Size: {fileSize} bytes.");
+                    // Example settings – adjust as needed
+                    Compliance = PdfCompliance.PdfA1b,          // Generate PDF/A-1b compliant file
+                    OnePagePerSheet = true,                    // Each worksheet on a separate page
+                    EmbedStandardWindowsFonts = true,          // Embed standard Windows fonts
+                    DisplayDocTitle = true                     // Show document title in PDF viewer
+                };
+
+                // -------------------------------------------------
+                // 3. Save the workbook to PDF using the configured options
+                // -------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved to PDF at: {outputPdfPath}");
+
+                // -------------------------------------------------
+                // 4. Verify the output file
+                // -------------------------------------------------
+                if (File.Exists(outputPdfPath))
+                {
+                    FileInfo fi = new FileInfo(outputPdfPath);
+                    if (fi.Length > 0)
+                    {
+                        Console.WriteLine($"Verification succeeded: PDF file exists and size is {fi.Length} bytes.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Verification failed: PDF file size is zero bytes.");
+                    }
                 }
                 else
                 {
-                    Console.WriteLine("PDF file was created but appears to be empty.");
+                    Console.WriteLine("Verification failed: PDF file was not created.");
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Failed to create PDF file.");
+                // Report any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            finally
+            {
+                // Optional cleanup – uncomment if you want to delete the file after verification
+                // if (File.Exists(outputPdfPath))
+                // {
+                //     File.Delete(outputPdfPath);
+                //     Console.WriteLine("Cleaned up generated PDF file.");
+                // }
+            }
         }
     }
 }

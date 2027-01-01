@@ -1,79 +1,113 @@
-// Title: Import a VBA project certificate into a macro‑enabled Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a VBA project certificate to an .xlsm file with Aspose.Cells C# | using Aspose.Cells to apply a .pfx certificate to a macro-enabled workbook in .NET | C# code to sign a VBA project in an Excel workbook via Aspose.Cells reflection | load exported VBA certificate and set workbook signature with Aspose.Cells | Aspose.Cells VbaProject.Signature SetCertificate example C#
-// Tags: import VBA certificate Aspose.Cells | macro-enabled workbook signing C# | VbaProject Signature SetCertificate method | apply .pfx certificate to Excel workbook using reflection | Aspose.Cells VBA project signing workflow
+// Title: Import a VBA project certificate from a signed .xlsm workbook and apply it to another workbook using Aspose.Cells for .NET
+// Common Searches: how to copy a VBA project signing certificate from one Excel macro file to another with Aspose.Cells C# | C# Aspose.Cells import VBA certificate and sign target workbook | extract VBA project certificate from signed .xlsm using Aspose.Cells | apply existing VBA digital signature to a new macro-enabled workbook in .NET | programmatically share VBA signing authority across Excel workbooks with Aspose.Cells
+// Tags: import VBA certificate Aspose.Cells | sign macro-enabled workbook C# | VBA project digital signature .NET | copy VBA signing authority between .xlsm files | Aspose.Cells VBA project certificate handling
 
-using Aspose.Cells;
-using Aspose.Cells.Vba;
 using System;
 using System.IO;
-using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
+using Aspose.Cells.DigitalSignatures;
 
-// The sample loads a target .xlsm workbook, checks for an exported .pfx certificate, and uses reflection to invoke the VbaProject.Signature.SetCertificate method provided by Aspose.Cells. If the method is present, the certificate is applied with the supplied password, and the workbook is saved as a signed copy; otherwise the program logs the missing API and saves the original file.
-class Program
+namespace VbaCertificateImportDemo
 {
-    static void Main()
+    // The example loads a signed source .xlsm file, extracts the VBA project's raw certificate data, creates an X509Certificate2 object, then loads or creates a target .xlsm workbook, ensures a VBA project exists, builds a DigitalSignature from the imported certificate, signs the target VBA project, saves the signed workbook, and verifies the signature status.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string targetPath = "TargetWorkbook.xlsm";
-            const string certificatePath = "ExportedCertificate.pfx";
-            const string certificatePassword = "your_certificate_password";
-            const string outputPath = "TargetWorkbook_Signed.xlsm";
+            // Paths – adjust these to point to your actual files.
+            string sourceWorkbookPath = "SourceSigned.xlsm";   // Workbook that already contains a signed VBA project.
+            string targetWorkbookPath = "Target.xlsm";        // Workbook that will receive the imported certificate.
+            string signedTargetPath   = "TargetSigned.xlsm"; // Output workbook after signing.
 
-            // Verify that the target workbook exists
-            if (!File.Exists(targetPath))
+            // Password for the exported certificate (if any). Empty string means no password.
+            const string certificatePassword = "";
+
+            try
             {
-                Console.WriteLine($"Error: Target workbook not found at '{targetPath}'.");
-                return;
-            }
+                // ------------------------------------------------------------
+                // 1. Load the source workbook and extract its VBA certificate.
+                // ------------------------------------------------------------
+                if (!File.Exists(sourceWorkbookPath))
+                    throw new FileNotFoundException($"Source workbook not found: {sourceWorkbookPath}");
 
-            // Load the workbook that will receive the VBA project certificate
-            Workbook targetWorkbook = new Workbook(targetPath);
+                Workbook sourceWorkbook = new Workbook(sourceWorkbookPath);
+                VbaProject sourceVbaProject = sourceWorkbook.VbaProject;
 
-            // Attempt to apply the certificate if the file exists and the API is available
-            if (File.Exists(certificatePath))
-            {
-                try
+                if (!sourceVbaProject.IsSigned)
+                    throw new InvalidOperationException("The source VBA project is not signed. Cannot export certificate.");
+
+                byte[] certRawData = sourceVbaProject.CertRawData;
+                if (certRawData == null || certRawData.Length == 0)
+                    throw new InvalidOperationException("Certificate raw data is empty in the source workbook.");
+
+                // Create an X509Certificate2 instance from the raw data.
+                X509Certificate2 importedCertificate = new X509Certificate2(certRawData, certificatePassword);
+                Console.WriteLine($"[Info] Imported certificate subject: {importedCertificate.Subject}");
+
+                // ------------------------------------------------------------
+                // 2. Load (or create) the target workbook that will receive the certificate.
+                // ------------------------------------------------------------
+                Workbook targetWorkbook;
+                if (File.Exists(targetWorkbookPath))
                 {
-                    // Use reflection to avoid compile‑time dependency on the Signature API
-                    object vbaProject = targetWorkbook.VbaProject;
-                    PropertyInfo signatureProp = vbaProject.GetType().GetProperty("Signature", BindingFlags.Public | BindingFlags.Instance);
-                    if (signatureProp != null)
-                    {
-                        object signature = signatureProp.GetValue(vbaProject);
-                        MethodInfo setCertMethod = signature?.GetType().GetMethod("SetCertificate", new[] { typeof(string), typeof(string) });
-                        if (setCertMethod != null)
-                        {
-                            setCertMethod.Invoke(signature, new object[] { certificatePath, certificatePassword });
-                            Console.WriteLine("Certificate applied to VBA project.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Signature.SetCertificate method not found. Skipping signing.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("VbaProject.Signature property not found. Skipping signing.");
-                    }
+                    targetWorkbook = new Workbook(targetWorkbookPath);
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine($"Failed to apply certificate: {ex.Message}");
+                    // Create a new workbook if the file does not exist.
+                    targetWorkbook = new Workbook();
+                    // Save as macro‑enabled to ensure a VBA project container exists.
+                    targetWorkbook.Save(targetWorkbookPath, SaveFormat.Xlsm);
+                    targetWorkbook = new Workbook(targetWorkbookPath);
                 }
-            }
-            else
-            {
-                Console.WriteLine($"Certificate file not found at '{certificatePath}'. Skipping signing.");
-            }
 
-            // Save the workbook (signed if signing succeeded, otherwise unchanged)
-            targetWorkbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+                VbaProject targetVbaProject = targetWorkbook.VbaProject;
+
+                // Ensure the target workbook actually has a VBA project container.
+                // Adding a dummy module forces the VBA project to be present.
+                if (targetVbaProject.Modules.Count == 0)
+                {
+                    int dummyIndex = targetVbaProject.Modules.Add(VbaModuleType.Procedural, "DummyModule");
+                    VbaModule dummyModule = targetVbaProject.Modules[dummyIndex];
+                    dummyModule.Codes = "Sub Dummy()\nEnd Sub";
+                }
+
+                // ------------------------------------------------------------
+                // 3. Create a DigitalSignature object from the imported certificate.
+                // ------------------------------------------------------------
+                DigitalSignature signature = new DigitalSignature(
+                    importedCertificate,
+                    "Imported VBA certificate from source workbook",
+                    DateTime.Now);
+
+                // ------------------------------------------------------------
+                // 4. Sign the target VBA project with the imported certificate.
+                // ------------------------------------------------------------
+                targetVbaProject.Sign(signature);
+                Console.WriteLine("[Info] Target VBA project signed successfully.");
+
+                // ------------------------------------------------------------
+                // 5. Save the signed target workbook.
+                // ------------------------------------------------------------
+                targetWorkbook.Save(signedTargetPath, SaveFormat.Xlsm);
+                Console.WriteLine($"[Info] Signed workbook saved to: {signedTargetPath}");
+
+                // ------------------------------------------------------------
+                // 6. Verify the signature on the saved workbook.
+                // ------------------------------------------------------------
+                Workbook verificationWorkbook = new Workbook(signedTargetPath);
+                VbaProject verificationVbaProject = verificationWorkbook.VbaProject;
+
+                Console.WriteLine($"[Verification] IsSigned: {verificationVbaProject.IsSigned}");
+                Console.WriteLine($"[Verification] IsValidSigned: {verificationVbaProject.IsValidSigned}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Error] {ex.GetType().Name}: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,47 +1,51 @@
-// Title: How to convert an Excel workbook containing sparklines to PDF with sparklines rendered as inline images using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook with sparklines as PDF inline images | PdfSaveOptions SparklineAsImage property example in .NET | Convert Excel file with sparklines to PDF preserving sparkline graphics | Render sparklines as images when exporting Excel to PDF using Aspose.Cells | C# code to export workbook containing sparklines to PDF with images
-// Tags: Aspose.Cells PdfSaveOptions SparklineAsImage | Excel sparklines to PDF conversion .NET | render sparklines as images Aspose.Cells | inline graphics PDF export Aspose.Cells | C# workbook to PDF with sparklines
+// Title: Convert an Excel workbook with sparklines to PDF as inline graphics using Aspose.Cells for .NET
+// Common Searches: how to keep sparklines visible when saving Excel to PDF with Aspose.Cells C# | Aspose.Cells C# export workbook containing sparklines to PDF | render sparklines on a single PDF page using PdfSaveOptions Aspose.Cells | convert Excel file with sparklines to PDF inline graphics in .NET | preserve sparkline formatting during Excel to PDF conversion using Aspose.Cells
+// Tags: Aspose.Cells PDF conversion with sparklines | C# PdfSaveOptions OnePagePerSheet | inline sparkline rendering in PDF | Excel to PDF export preserving sparklines | Aspose.Cells workbook to PDF inline graphics
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace SparklinePdfExport
 {
-    // The example loads an Excel workbook that includes sparklines, optionally enables the PdfSaveOptions.SparklineAsImage flag to render sparklines as images, and saves the workbook as a PDF where the sparklines appear as inline graphics, with basic file existence checks and error handling.
+    // The sample loads an Excel workbook that contains sparklines, sets PdfSaveOptions with OnePagePerSheet enabled, and saves the workbook as a PDF, ensuring the sparklines are rendered as inline graphics in the output document.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Resolve input and output file names
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.pdf";
-
-                // Ensure the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook containing sparklines
+                // Load the workbook (including sparklines)
                 Workbook workbook = new Workbook(inputPath);
 
-                // Set PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // In recent Aspose.Cells versions sparklines are rendered as images by default.
-                // If using a version that supports the property, enable it as shown below:
-                // pdfOptions.SparklineAsImage = true;
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // One page per worksheet for clearer layout
+                    OnePagePerSheet = true
+                };
 
-                // Save the workbook as a PDF
+                // Save the workbook as PDF using the configured options
                 workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to: {outputPath}");
+
+                Console.WriteLine($"PDF successfully created at \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

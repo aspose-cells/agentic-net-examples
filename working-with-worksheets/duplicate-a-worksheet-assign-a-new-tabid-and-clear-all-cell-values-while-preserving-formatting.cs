@@ -1,100 +1,98 @@
-// Title: Duplicate an Excel worksheet, assign a new TabId, and clear all cell values while preserving formatting with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# duplicate worksheet and set custom TabId | clear data in copied worksheet but keep styles using Aspose.Cells | how to assign a new TabId to a duplicated sheet in Aspose.Cells | remove all cell values from a copied sheet while preserving formatting Aspose.Cells | use ClearContents on used range after copying a worksheet with Aspose.Cells
-// Tags: duplicate worksheet with new TabId Aspose.Cells | clear worksheet contents preserve formatting Aspose.Cells | copy sheet and reset data Aspose.Cells C# | assign custom TabId to worksheet Aspose.Cells | ClearContents on used range Aspose.Cells
-
 using System;
 using System.IO;
-using System.Drawing;
+using System.Linq;
 using Aspose.Cells;
 
 namespace WorksheetDuplicateAndClear
 {
-    // The example loads an existing workbook (or creates one), duplicates the first worksheet, renames it, assigns a new TabId by adding an offset, clears all cell values in the copied sheet using ClearContents on the used range while retaining original formatting, and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths (can be overridden via command‑line arguments)
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a sample workbook.
-                if (File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Loading workbook from '{inputPath}'.");
-                    workbook = new Workbook(inputPath);
-                }
-                else
+                // Ensure the input file exists; if not, create a sample workbook
+                if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
-                    workbook = new Workbook();
 
-                    // Prepare a simple source worksheet with some data and formatting.
-                    Worksheet sourceSample = workbook.Worksheets[0];
-                    sourceSample.Name = "Source";
+                    Workbook sample = new Workbook();
+                    Worksheet ws = sample.Worksheets[0];
+                    ws.Name = "SourceSheet";
 
-                    // Header with bold font and yellow background.
-                    sourceSample.Cells["A1"].PutValue("Product");
-                    sourceSample.Cells["B1"].PutValue("Price");
-                    Style headerStyle = sourceSample.Cells["A1"].GetStyle();
+                    // Populate some sample data with formatting
+                    ws.Cells["A1"].PutValue("Header1");
+                    ws.Cells["B1"].PutValue("Header2");
+                    ws.Cells["A2"].PutValue(123);
+                    ws.Cells["B2"].PutValue(456.78);
+                    ws.Cells["A3"].PutValue("Text");
+                    ws.Cells["B3"].PutValue(DateTime.Now);
+
+                    // Apply simple formatting
+                    Style headerStyle = sample.CreateStyle();
                     headerStyle.Font.IsBold = true;
-                    headerStyle.ForegroundColor = Color.Yellow;
+                    headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
                     headerStyle.Pattern = BackgroundType.Solid;
-                    sourceSample.Cells["A1"].SetStyle(headerStyle);
-                    sourceSample.Cells["B1"].SetStyle(headerStyle);
+                    ws.Cells["A1:B1"].SetStyle(headerStyle);
 
-                    // Sample data rows.
-                    sourceSample.Cells["A2"].PutValue("Apple");
-                    sourceSample.Cells["B2"].PutValue(1.25);
-                    sourceSample.Cells["A3"].PutValue("Orange");
-                    sourceSample.Cells["B3"].PutValue(0.95);
+                    sample.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved to '{inputPath}'.");
                 }
 
-                // Ensure there is at least one worksheet to copy.
-                if (workbook.Worksheets.Count == 0)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                WorksheetCollection worksheets = workbook.Worksheets;
+
+                // Choose the worksheet to duplicate (first worksheet)
+                int sourceIndex = 0;
+                Worksheet sourceSheet = worksheets[sourceIndex];
+                Console.WriteLine($"Duplicating worksheet '{sourceSheet.Name}' (TabId={sourceSheet.TabId}).");
+
+                // Duplicate the worksheet
+                int duplicatedIndex = worksheets.AddCopy(sourceIndex);
+                Worksheet duplicatedSheet = worksheets[duplicatedIndex];
+                Console.WriteLine($"Duplicated worksheet created at index {duplicatedIndex} with name '{duplicatedSheet.Name}'.");
+
+                // Assign a new TabId (ensure it does not clash with existing ones)
+                int maxTabId = worksheets.Max(ws => ws.TabId);
+                duplicatedSheet.TabId = maxTabId + 1;
+                Console.WriteLine($"Assigned new TabId {duplicatedSheet.TabId} to duplicated worksheet.");
+
+                // Optionally rename the duplicated sheet to avoid name clash
+                string baseName = sourceSheet.Name + "_Copy";
+                string newName = baseName;
+                int suffix = 1;
+                while (worksheets.Any(ws => ws.Name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
                 {
-                    throw new InvalidOperationException("The workbook does not contain any worksheets to duplicate.");
+                    newName = $"{baseName}{suffix}";
+                    suffix++;
                 }
+                duplicatedSheet.Name = newName;
+                Console.WriteLine($"Renamed duplicated worksheet to '{newName}'.");
 
-                // Reference to the original worksheet (first worksheet in this example).
-                Worksheet originalWorksheet = workbook.Worksheets[0];
-                Console.WriteLine($"Original worksheet name: '{originalWorksheet.Name}', TabId: {originalWorksheet.TabId}");
-
-                // Duplicate the worksheet. AddCopy returns the index of the newly created sheet.
-                int copiedIndex = workbook.Worksheets.AddCopy(0);
-                Worksheet copiedWorksheet = workbook.Worksheets[copiedIndex];
-                copiedWorksheet.Name = originalWorksheet.Name + "_Copy";
-
-                // Assign a new TabId to the duplicated worksheet.
-                // Here we simply add an offset to guarantee uniqueness.
-                int newTabId = originalWorksheet.TabId + 1000;
-                copiedWorksheet.TabId = newTabId;
-                Console.WriteLine($"Copied worksheet name: '{copiedWorksheet.Name}', new TabId: {copiedWorksheet.TabId}");
-
-                // Clear all cell values while preserving formatting.
-                // Cells.ClearContents requires a range; we clear the used range.
-                int maxRow = copiedWorksheet.Cells.MaxDataRow;
-                int maxColumn = copiedWorksheet.Cells.MaxDataColumn;
-                if (maxRow >= 0 && maxColumn >= 0)
+                // Clear all cell values while preserving formatting
+                // Determine the used range and clear its contents
+                int maxRow = duplicatedSheet.Cells.MaxDataRow;
+                int maxCol = duplicatedSheet.Cells.MaxDataColumn;
+                if (maxRow >= 0 && maxCol >= 0)
                 {
-                    // Clear from first cell (0,0) covering all used rows/columns.
-                    copiedWorksheet.Cells.ClearContents(0, 0, maxRow + 1, maxColumn + 1);
+                    duplicatedSheet.Cells.ClearContents(0, 0, maxRow + 1, maxCol + 1);
                 }
-                Console.WriteLine("All cell values in the copied worksheet have been cleared, formatting retained.");
+                Console.WriteLine("Cleared all cell values from the duplicated worksheet, formatting preserved.");
 
-                // Save the modified workbook.
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred during processing:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

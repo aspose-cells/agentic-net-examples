@@ -1,49 +1,79 @@
-// Title: Add a conditional smart marker in Aspose.Cells for .NET that returns “High” or “Low” based on a sales threshold
-// Common Searches: Aspose.Cells C# conditional smart marker using IF formula | How to create a status column with smart markers that shows High or Low in Excel | WorkbookDesigner process smart marker with row‑relative IF condition in .NET | Smart marker expression for threshold evaluation of sales values in Aspose.Cells
-// Tags: conditional smart marker IF formula Aspose.Cells | row‑relative smart marker expression C# | sales threshold evaluation smart marker | WorkbookDesigner conditional processing Excel | status column smart marker Aspose.Cells
+// Title: Create a conditional IF smart marker in Aspose.Cells for .NET to label sales as High or Low
+// Common Searches: how to add an IF smart marker in Aspose.Cells C# to show High or Low | Aspose.Cells conditional smart marker based on DataTable column value | C# generate Excel report with smart marker that evaluates an IF formula | using WorkbookDesigner to apply conditional formulas with smart markers in .NET | example of sales threshold labeling using Aspose.Cells smart markers
+// Tags: Aspose.Cells IF smart marker formula | WorkbookDesigner data binding with DataTable | C# generate Excel using smart markers | sales performance labeling with smart markers | conditional formula evaluation in Aspose.Cells
 
 using System;
 using System.Data;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example creates a workbook, adds a Sales header and sample values, inserts a smart marker in column B that uses an IF formula to output "High" when the adjacent sales figure exceeds 1000 and "Low" otherwise, processes the markers with WorkbookDesigner, and saves the result as an Excel file.
-class Program
+namespace SmartMarkerConditionalFormulaDemo
 {
-    static void Main()
+    // The example creates a workbook, builds a DataTable with sales figures, inserts a simple smart marker for the sales column and a conditional IF smart marker that returns "High" when the sales value exceeds 1000 and "Low" otherwise, binds the DataTable to the WorkbookDesigner, processes the smart markers to populate data and evaluate the formula, and saves the resulting Excel file.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "SalesData";
-
-        // Add header row
-        sheet.Cells["A1"].PutValue("Sales");
-        sheet.Cells["B1"].PutValue("Status");
-
-        // Sample sales data
-        double[] salesValues = { 800, 1200, 950, 1500, 700 };
-
-        // Populate sales data starting from A2
-        for (int i = 0; i < salesValues.Length; i++)
+        static void Main(string[] args)
         {
-            sheet.Cells[i + 2, 0].PutValue(salesValues[i]); // Column A (index 0)
+            try
+            {
+                // Create a new workbook that will hold both data and the template.
+                Workbook workbook = new Workbook();
+
+                // -------------------------------------------------
+                // 1. Prepare the data source (DataTable) with sales values.
+                // -------------------------------------------------
+                DataTable salesTable = new DataTable("SalesData");
+                salesTable.Columns.Add("Sales", typeof(double));
+
+                // Sample sales data
+                salesTable.Rows.Add(750);
+                salesTable.Rows.Add(1250);
+                salesTable.Rows.Add(500);
+                salesTable.Rows.Add(2000);
+                salesTable.Rows.Add(950);
+
+                // -------------------------------------------------
+                // 2. Add a worksheet that will serve as the template.
+                // -------------------------------------------------
+                Worksheet templateSheet = workbook.Worksheets[0];
+                templateSheet.Name = "Report";
+
+                // Add headers
+                templateSheet.Cells["A1"].PutValue("Sales");
+                templateSheet.Cells["B1"].PutValue("Performance");
+
+                // Insert smart marker for sales value (simple data binding)
+                templateSheet.Cells["A2"].PutValue("&=Sales");
+
+                // Insert conditional formula smart marker.
+                // Returns "High" if Sales > 1000, otherwise "Low".
+                templateSheet.Cells["B2"].PutValue("&=IF(Sales>1000,\"High\",\"Low\")");
+
+                // -------------------------------------------------
+                // 3. Configure the WorkbookDesigner.
+                // -------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+                // Bind the DataTable to the smart markers.
+                designer.SetDataSource(salesTable);
+
+                // Process the smart markers – this will populate the data and evaluate the conditional formula.
+                designer.Process();
+
+                // -------------------------------------------------
+                // 4. Save the resulting workbook.
+                // -------------------------------------------------
+                string outputPath = "ConditionalSmartMarkerResult.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while generating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
-
-        // Insert a smart marker with a conditional formula in column B
-        // The formula evaluates the sales value in column A of the same row.
-        // If sales > 1000 => "High", else => "Low"
-        // Smart marker syntax: &="IF(A2>1000,\"High\",\"Low\")"
-        // The row number will be adjusted automatically during processing.
-        sheet.Cells["B2"].PutValue("&=IF(A2>1000,\"High\",\"Low\")");
-
-        // Apply smart markers
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.Process();
-
-        // Save the result
-        workbook.Save("ConditionalSmartMarker_Output.xlsx");
     }
 }

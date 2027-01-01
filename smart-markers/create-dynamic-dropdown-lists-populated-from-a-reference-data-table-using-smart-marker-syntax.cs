@@ -1,54 +1,80 @@
-// Title: Create a dynamic Excel dropdown list with Aspose.Cells smart markers referencing a hidden worksheet in C#
-// Common Searches: how to use Aspose.Cells smart markers to create a dropdown list from a hidden worksheet in C# | Aspose.Cells ?= syntax for data validation list referencing another sheet | generate Excel dropdown list dynamically with reference data using Aspose.Cells C# | C# example of creating a hidden reference sheet for Excel data validation with Aspose.Cells | smart marker range reference for Excel dropdown using Aspose.Cells WorkbookDesigner
-// Tags: smart marker data validation range | Aspose.Cells hidden reference sheet | WorkbookDesigner process smart markers C# | Excel dropdown list from range using Aspose.Cells | ?= syntax data validation Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.Data;
+using System.IO;
+using System.Linq;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds a hidden sheet named "ReferenceData" populated with fruit items, inserts a smart marker "?=ReferenceData!A1:A5" into cell B2 of the main sheet to define a data‑validation dropdown, processes the marker with WorkbookDesigner, and saves the file as DynamicDropdown.xlsx.
-class Program
+namespace DynamicDropdownExample
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // -------------------------------------------------
-        // 1. Create a hidden sheet that holds reference data
-        // -------------------------------------------------
-        Worksheet refSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-        refSheet.Name = "ReferenceData";
-
-        // Sample list items for the dropdown
-        string[] listItems = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
-        for (int i = 0; i < listItems.Length; i++)
+        static void Main(string[] args)
         {
-            // Populate column A with the items
-            refSheet.Cells[i, 0].PutValue(listItems[i]);
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Prepare reference data (the source for the dropdown list)
+                // ------------------------------------------------------------
+                DataTable itemsTable = new DataTable("Items");
+                itemsTable.Columns.Add("Name", typeof(string));
+
+                // Add sample items – in a real scenario this could come from a DB, CSV, etc.
+                itemsTable.Rows.Add("Apple");
+                itemsTable.Rows.Add("Banana");
+                itemsTable.Rows.Add("Cherry");
+                itemsTable.Rows.Add("Date");
+                itemsTable.Rows.Add("Elderberry");
+
+                // ------------------------------------------------------------
+                // 2. Create a workbook and add a validation (dropdown) list
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Template";
+
+                // Header
+                sheet.Cells["A1"].PutValue("Select Fruit:");
+
+                // Define the cell area for the validation (cell A2)
+                CellArea area = new CellArea
+                {
+                    StartRow = 1,
+                    EndRow = 1,
+                    StartColumn = 0,
+                    EndColumn = 0
+                };
+
+                // Add a validation object for the defined area
+                int validationIndex = sheet.Validations.Add(area);
+                Validation validation = sheet.Validations[validationIndex];
+                validation.Type = ValidationType.List;          // List (dropdown)
+                validation.InCellDropDown = true;               // Show the dropdown arrow
+
+                // Populate the dropdown list with the items from the DataTable
+                string listValues = string.Join(",", itemsTable.Rows.Cast<DataRow>()
+                                            .Select(r => r["Name"].ToString()));
+                validation.Formula1 = listValues;               // Comma‑separated list
+
+                // ------------------------------------------------------------
+                // 3. Save the result
+                // ------------------------------------------------------------
+                string outputPath = "DynamicDropdown.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-
-        // -------------------------------------------------
-        // 2. Create the main sheet where the dropdown will appear
-        // -------------------------------------------------
-        Worksheet mainSheet = workbook.Worksheets[0];
-        mainSheet.Name = "Main";
-
-        // Place a smart marker in the target cell.
-        // The syntax "?=ReferenceData!A1:A5" tells Aspose.Cells to create a data validation list
-        // that references the range A1:A5 on the ReferenceData sheet.
-        mainSheet.Cells["B2"].PutValue("?=ReferenceData!A1:A5");
-
-        // -------------------------------------------------
-        // 3. Process smart markers
-        // -------------------------------------------------
-        WorkbookDesigner designer = new WorkbookDesigner();
-        designer.Workbook = workbook;
-        // No external data source is required because the smart marker directly references a range.
-        designer.Process();
-
-        // -------------------------------------------------
-        // 4. Save the workbook
-        // -------------------------------------------------
-        workbook.Save("DynamicDropdown.xlsx");
     }
 }

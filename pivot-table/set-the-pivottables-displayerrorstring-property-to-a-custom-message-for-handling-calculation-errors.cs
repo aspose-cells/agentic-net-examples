@@ -1,73 +1,76 @@
-// Title: How to set a custom calculation error message for a PivotTable using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set custom error text for PivotTable calculation errors | DisplayErrorString property example for Aspose.Cells PivotTable | Show custom error string when PivotTable calculation fails in .NET | Configure PivotTable error handling with Aspose.Cells API | Set ErrorString for a PivotTable using Aspose.Cells C#
-// Tags: Aspose.Cells set PivotTable error string | DisplayErrorString property Aspose.Cells | PivotTable custom calculation error C# | Aspose.Cells error handling for PivotTables | PivotTable error message Excel generation
+// Title: How to set a custom calculation error string for a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set custom error text for PivotTable calculation errors | DisplayErrorString property example for handling #DIV/0! in Aspose.Cells pivot tables | Replace Excel pivot error values with a custom string using Aspose.Cells .NET | Show "Calc Error" instead of #DIV/0! in a PivotTable with Aspose.Cells C# | Configure a PivotTable to display a custom error message in C# using Aspose.Cells
+// Tags: Aspose.Cells PivotTable custom error string | DisplayErrorString property Aspose.Cells | PivotTable calculation error handling C# | Aspose.Cells replace #DIV/0! in pivot | C# set PivotTable error message Aspose
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The example creates a workbook, adds sample data, builds a PivotTable, enables the DisplayErrorString flag, assigns a custom error message via the ErrorString property, and saves the file as PivotTableErrorString.xlsx.
+// The example creates a workbook, adds sample data that triggers a division‑by‑zero error, builds a PivotTable on the range, enables the DisplayErrorString flag, assigns a custom error string "Calc Error", refreshes and calculates the pivot data, and saves the file as PivotTableWithCustomErrorString.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Add data to the first worksheet (named "Data")
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
+            // -------------------------------------------------
+            // Populate sample data that will generate a calculation error
+            // -------------------------------------------------
+            // Header row
+            cells["A1"].Value = "Product";
+            cells["B1"].Value = "Quantity";
+            cells["C1"].Value = "Price";
+            cells["D1"].Value = "Total"; // Formula column (Quantity / Price)
 
-            // Populate sample data
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Amount");
-            dataSheet.Cells["A2"].PutValue("A");
-            dataSheet.Cells["B2"].PutValue(100);
-            dataSheet.Cells["A3"].PutValue("B");
-            dataSheet.Cells["B3"].PutValue(200);
-            dataSheet.Cells["A4"].PutValue("A");
-            dataSheet.Cells["B4"].PutValue(150);
-            dataSheet.Cells["A5"].PutValue("B");
-            dataSheet.Cells["B5"].PutValue(250);
+            // Row 2 – normal data
+            cells["A2"].Value = "Apple";
+            cells["B2"].Value = 10;
+            cells["C2"].Value = 5;
+            cells["D2"].Formula = "=B2/C2"; // 10 / 5 = 2
 
-            // Add a new worksheet to host the pivot table
-            int pivotSheetIndex = workbook.Worksheets.Add();
-            Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
-            pivotSheet.Name = "Pivot";
+            // Row 3 – will cause division by zero
+            cells["A3"].Value = "Banana";
+            cells["B3"].Value = 8;
+            cells["C3"].Value = 0;          // Price = 0 -> division by zero
+            cells["D3"].Formula = "=B3/C3"; // 8 / 0 -> #DIV/0! error
 
-            // Define source data range for the pivot table
-            string sourceData = "Data!A1:B5";
+            // -------------------------------------------------
+            // Create a PivotTable based on the data range A1:D3
+            // -------------------------------------------------
+            int pivotIndex = sheet.PivotTables.Add("A1:D3", "F5", "PivotTable1");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // Create the pivot table (classic behavior is default)
-            int pivotTableIndex = pivotSheet.PivotTables.Add(sourceData, 2, 2, "PivotTable1");
-            PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
+            // Add fields: Product as Row, Total as Data
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Total");
 
-            // Configure pivot fields: Category as row, Amount as data
-            pivotTable.AddFieldToArea(PivotFieldType.Row, 0);   // Column A (Category)
-            pivotTable.AddFieldToArea(PivotFieldType.Data, 1);  // Column B (Amount)
+            // -------------------------------------------------
+            // Configure custom error handling
+            // -------------------------------------------------
+            // Show a custom string instead of the default Excel error text
+            pivot.DisplayErrorString = true;
+            pivot.ErrorString = "Calc Error";
 
-            // Set a custom message to display when calculation errors occur
-            pivotTable.DisplayErrorString = true;
-            pivotTable.ErrorString = "Error in calculation";
+            // Refresh the source data and calculate the pivot values
+            pivot.RefreshData();
+            pivot.CalculateData();
 
-            // Determine output path and ensure directory exists
-            string outputPath = "PivotTableErrorString.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // -------------------------------------------------
+            // Save the workbook
+            // -------------------------------------------------
+            string outFile = "PivotTableWithCustomErrorString.xlsx";
+            workbook.Save(outFile);
+            Console.WriteLine($"Pivot table created successfully. Output file: {outFile}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

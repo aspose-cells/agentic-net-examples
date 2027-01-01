@@ -1,52 +1,56 @@
-// Title: Export an Excel workbook that contains a Gantt chart to PDF while preserving the chart layout using Aspose.Cells for .NET
-// Common Searches: c# aspnet cells export excel file with gantt chart to pdf preserving layout | how to keep chart formatting when saving workbook as pdf using Aspose.Cells | pdfsaveoptions settings to avoid scaling charts in Aspose.Cells .NET | export gantt chart from excel to pdf without losing column widths asp.net cells | save workbook as pdf with original chart size aspose.cells c#
-// Tags: Aspose.Cells PdfSaveOptions chart preservation | C# export Excel Gantt chart to PDF | PDF export without chart scaling Aspose.Cells | retain column widths in PDF save Aspose.Cells | render Excel charts in PDF .NET
+// Title: Export an Excel workbook with a Gantt chart to PDF while preserving chart layout using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel Gantt chart to PDF preserving sheet dimensions | How to keep Gantt chart layout when saving workbook as PDF with Aspose.Cells | PdfSaveOptions OnePagePerSheet false example for Gantt chart export in .NET | Export Excel workbook containing Gantt chart to PDF using Aspose.Cells API | Aspose.Cells C# save workbook as PDF without scaling Gantt chart
+// Tags: Aspose.Cells PDF export with chart layout preservation | PdfSaveOptions OnePagePerSheet false usage | C# export Gantt chart to PDF | Excel workbook to PDF conversion Aspose.Cells | preserve Excel chart dimensions during PDF conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace GanttChartExport
+namespace ExportGanttChartToPdf
 {
-    // The example loads an existing Excel workbook that contains a Gantt chart, configures PdfSaveOptions with AllColumnsInOnePagePerSheet and OnePagePerSheet set to false to keep original column widths, row heights, and chart rendering, and then saves the workbook as a PDF file while preserving the chart layout.
+    // The example loads an Excel file that contains a Gantt chart, recalculates formulas to ensure the chart reflects the latest data, configures PdfSaveOptions with OnePagePerSheet set to false to retain the original sheet dimensions, and saves the workbook as a PDF while handling any exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "GanttChartWorkbook.xlsx";
-            string outputPath = "GanttChartExport.pdf";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file not found - {inputPath}");
-                return;
-            }
+            // Input and output file paths – adjust as needed or pass via command‑line arguments.
+            string inputFile = "GanttChart.xlsx";
+            string outputFile = "GanttChart.pdf";
 
             try
             {
-                // Load the existing workbook that contains the Gantt chart
-                var workbook = new Workbook(inputPath);
-
-                // Configure PDF save options to preserve the original layout (including charts)
-                var pdfSaveOptions = new PdfSaveOptions
+                // Verify that the input workbook exists.
+                if (!File.Exists(inputFile))
                 {
-                    // Keep the original column widths and row heights; do not force everything onto one page
-                    AllColumnsInOnePagePerSheet = false,
-                    // Ensure that charts are rendered as they appear in the worksheet
+                    Console.Error.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook that contains the Gantt chart.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Ensure formulas are up‑to‑date so the chart reflects the latest data.
+                workbook.CalculateFormula();
+
+                // Configure PDF save options.
+                // OnePagePerSheet = false preserves the original sheet dimensions (important for Gantt charts).
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
                     OnePagePerSheet = false
-                    // Note: ImageQuality property is not available in current Aspose.Cells versions
+                    // Additional options (e.g., Compliance) can be set here if required.
                 };
 
-                // Export the workbook to PDF while preserving the Gantt chart layout
-                workbook.Save(outputPath, pdfSaveOptions);
-                Console.WriteLine($"Workbook successfully exported to PDF: {outputPath}");
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine($"Successfully exported \"{inputFile}\" to PDF as \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred during export: {ex.Message}");
+                // Output full exception details – never hide failures.
+                Console.Error.WriteLine("An error occurred while exporting the Gantt chart to PDF:");
+                Console.Error.WriteLine(ex.ToString());
             }
         }
     }

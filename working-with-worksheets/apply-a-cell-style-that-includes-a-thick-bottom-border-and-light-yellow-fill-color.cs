@@ -1,26 +1,43 @@
-// Title: How to apply a thick bottom border and light‑yellow fill to a cell with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set thick bottom border for a specific cell | C# Aspose.Cells apply solid light yellow background to a cell | Create custom cell style with border and fill using Aspose.Cells .NET | Set style for cell A1 with bottom border and yellow fill in Aspose.Cells | Aspose.Cells example for styling cell borders and background color in C#
-// Tags: Aspose.Cells cell border styling C# | Aspose.Cells solid fill color example | C# apply custom style to worksheet cell | Aspose.Cells thick bottom border setting | Aspose.Cells light yellow background formatting
+using System;
+using System.Drawing;
+using Aspose.Cells;
 
-// Create a new workbook
-var workbook = new Aspose.Cells.Workbook();
+class Program
+{
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-// Access the first worksheet
-var worksheet = workbook.Worksheets[0];
+            // Create a new style
+            Style style = workbook.CreateStyle();
 
-// Create a new style
-var style = workbook.CreateStyle();
+            // Set a thick bottom border and its color
+            // Note: In some Aspose.Cells versions the enum member is BottomBorder
+            style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
+            style.Borders[BorderType.BottomBorder].Color = Color.Black; // optional: set border color
 
-// Set a thick bottom border
-style.Borders[Aspose.Cells.BorderType.BottomBorder].LineStyle = Aspose.Cells.CellBorderType.Thick;
+            // Set light yellow fill color
+            style.ForegroundColor = Color.LightYellow;
+            style.Pattern = BackgroundType.Solid; // solid fill
 
-// Set a light yellow fill color
-style.ForegroundColor = System.Drawing.Color.LightYellow;
-style.Pattern = Aspose.Cells.BackgroundType.Solid;
+            // Apply the style to a specific cell (e.g., A1)
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue("Styled Cell");
+            cell.SetStyle(style);
 
-// Apply the style to a specific cell (e.g., A1)
-var cell = worksheet.Cells["A1"];
-cell.SetStyle(style);
-
-// Save the workbook to a file
-workbook.Save("StyledCell.xlsx");
+            // Save the workbook
+            string outputPath = "StyledWorkbook.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+}

@@ -1,101 +1,112 @@
-// Title: Read external connection information of a PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get external data source details from a PivotTable | How to extract connection string of a PivotTable with Aspose.Cells .NET | Retrieve PivotTable external connection name and provider using Aspose.Cells | Using reflection to access PivotTable ExternalDataSource in C# Aspose.Cells | Example code for reading PivotTable external connection properties in .NET
-// Tags: Aspose.Cells PivotTable external data source | C# read PivotTable connection string | Aspose.Cells retrieve external connection details | Reflection access PivotTable ExternalDataSource | Excel workbook load PivotTable external connection .NET
+// Title: How to read external connection properties of a PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# retrieve external connection details from a PivotTable | GetSourceDataConnections method example for PivotTable in Aspose.Cells | Read legacy ExternalConnectionDataSource property of PivotTable with Aspose.Cells | List external data source properties (ID, name, connection string) of PivotTable using Aspose.Cells | Aspose.Cells iterate worksheets and extract PivotTable external connections C#
+// Tags: Aspose.Cells GetSourceDataConnections PivotTable | Aspose.Cells ExternalConnectionDataSource legacy property | Aspose.Cells read external connection properties | Aspose.Cells C# external data source details | Aspose.Cells PivotTable external connection metadata
 
 using System;
-using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
+using Aspose.Cells.ExternalConnections;
 
-namespace PivotTableExternalConnectionDemo
+namespace AsposeCellsExternalConnectionDemo
 {
-    // The sample loads an Excel workbook, selects the first worksheet and its first PivotTable, then uses reflection to obtain the PivotTable's ExternalDataSource object. It reads the connection name, connection string, provider, command text, and command type, and prints these external connection details to the console while handling missing properties and errors gracefully.
+    // The example loads a workbook, scans each worksheet for PivotTables, and for every PivotTable obtains its external data connections using both the obsolete ExternalConnectionDataSource property and the recommended GetSourceDataConnections() method. It then prints each connection's ID, name, class type, connection string (if available), background refresh flag, refresh‑on‑load flag, and deletion status.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Path to the workbook that contains a PivotTable with an external data connection.
+            // Adjust the path as needed. If the file does not exist, the program will inform the user.
+            string workbookPath = "PivotWithExternalConnection.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!System.IO.File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"File \"{workbookPath}\" not found. Please place a workbook that contains a PivotTable with an external connection at this location.");
                 return;
             }
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Access the first worksheet (or specify by name/index)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one PivotTable
-                if (worksheet.PivotTables.Count == 0)
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine("No PivotTables found in the worksheet.");
-                    return;
+                    // Check if the worksheet contains any PivotTables.
+                    if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+                        continue;
+
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {sheet.PivotTables.Count} PivotTable(s).");
+
+                    // Iterate through each PivotTable.
+                    foreach (PivotTable pivot in sheet.PivotTables)
+                    {
+                        Console.WriteLine($"\nPivotTable Name: {pivot.Name}");
+
+                        // -----------------------------------------------------------------
+                        // 1. Retrieve external connection using the (now obsolete) property.
+                        // -----------------------------------------------------------------
+                        ExternalConnection legacyConnection = pivot.ExternalConnectionDataSource;
+                        if (legacyConnection != null)
+                        {
+                            Console.WriteLine("External connection retrieved via PivotTable.ExternalConnectionDataSource (legacy):");
+                            PrintExternalConnectionInfo(legacyConnection);
+                        }
+                        else
+                        {
+                            Console.WriteLine("No external connection found via PivotTable.ExternalConnectionDataSource.");
+                        }
+
+                        // -----------------------------------------------------------------
+                        // 2. Retrieve external connections using the recommended method.
+                        // -----------------------------------------------------------------
+                        ExternalConnection[] connections = pivot.GetSourceDataConnections();
+                        if (connections != null && connections.Length > 0)
+                        {
+                            Console.WriteLine("External connection(s) retrieved via PivotTable.GetSourceDataConnections():");
+                            foreach (ExternalConnection conn in connections)
+                            {
+                                PrintExternalConnectionInfo(conn);
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("No external connections returned by GetSourceDataConnections().");
+                        }
+                    }
                 }
-
-                // Get the first PivotTable
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Use reflection to obtain the external data source (avoids compile‑time dependency on a missing type)
-                PropertyInfo externalDataSourceProp = pivotTable.GetType().GetProperty("ExternalDataSource", BindingFlags.Public | BindingFlags.Instance);
-                if (externalDataSourceProp == null)
-                {
-                    Console.WriteLine("The PivotTable does not expose an ExternalDataSource property in this Aspose.Cells version.");
-                    return;
-                }
-
-                object externalDataSource = externalDataSourceProp.GetValue(pivotTable);
-                if (externalDataSource == null)
-                {
-                    Console.WriteLine("The PivotTable does not use an external data connection.");
-                    return;
-                }
-
-                // Retrieve connection details via reflection
-                string connectionName = GetPropertyValue<string>(externalDataSource, "ConnectionName");
-                string connectionString = GetPropertyValue<string>(externalDataSource, "ConnectionString");
-                string provider = GetPropertyValue<string>(externalDataSource, "Provider");
-                string command = GetPropertyValue<string>(externalDataSource, "Command");
-                object commandTypeObj = GetPropertyValue<object>(externalDataSource, "CommandType");
-                string commandType = commandTypeObj?.ToString() ?? "N/A";
-
-                // Output the retrieved information
-                Console.WriteLine("External Connection Details:");
-                Console.WriteLine($"Name              : {connectionName}");
-                Console.WriteLine($"Connection String : {connectionString}");
-                Console.WriteLine($"Provider          : {provider}");
-                Console.WriteLine($"Command           : {command}");
-                Console.WriteLine($"Command Type      : {commandType}");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
 
-        // Helper method to safely get property values via reflection
-        private static T GetPropertyValue<T>(object obj, string propertyName)
+        /// <param name="conn">The external connection to display.</param>
+        private static void PrintExternalConnectionInfo(ExternalConnection conn)
         {
+            // Basic identification.
+            Console.WriteLine($"  Id               : {conn.Id}");
+            Console.WriteLine($"  Name             : {conn.Name}");
+            Console.WriteLine($"  Class Type       : {conn.ClassType}");
+
+            // Connection string (if applicable).
             try
             {
-                PropertyInfo prop = obj.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
-                if (prop != null && prop.GetValue(obj) is T value)
-                {
-                    return value;
-                }
+                Console.WriteLine($"  Connection String: {conn.ConnectionString}");
             }
             catch
             {
-                // Ignored – return default if any issue occurs
+                // Some connection types may not expose a connection string.
+                Console.WriteLine("  Connection String: N/A");
             }
-            return default;
+
+            // Refresh settings.
+            Console.WriteLine($"  Background Refresh: {conn.BackgroundRefresh}");
+            Console.WriteLine($"  Refresh On Load    : {conn.RefreshOnLoad}");
+            Console.WriteLine($"  Is Deleted         : {conn.IsDeleted}");
+            Console.WriteLine();
         }
     }
 }

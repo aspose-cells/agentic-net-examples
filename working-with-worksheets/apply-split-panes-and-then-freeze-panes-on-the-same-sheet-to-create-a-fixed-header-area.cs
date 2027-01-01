@@ -1,14 +1,8 @@
-// Title: How to freeze the top five rows as a fixed header in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# freeze first 5 rows in worksheet | Create a fixed header area with FreezePanes method in .NET | Freeze top rows while scrolling using Aspose.Cells FreezePanes overload | Save Excel file after applying freeze panes with Aspose.Cells | Ensure output directory exists before saving workbook Aspose.Cells C#
-// Tags: freeze panes top rows Aspose.Cells | fixed header Excel .NET | FreezePanes overload four arguments | save workbook with frozen header Aspose.Cells | output directory creation Aspose.Cells C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace SplitAndFreezeDemo
 {
-    // The example creates a new Workbook, accesses the first Worksheet, freezes the first five rows using the four‑argument FreezePanes method to create a fixed header, ensures the target directory exists, and saves the file as FixedHeader.xlsx while handling potential exceptions.
     class Program
     {
         static void Main(string[] args)
@@ -18,31 +12,48 @@ namespace AsposeCellsExamples
                 // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Get the first worksheet
+                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-                // Freeze the top 5 rows (the header area) so they stay visible while scrolling
-                // Overload with four arguments to ensure compatibility across versions
-                sheet.FreezePanes(5, 0, 5, 0);
+                // Populate header row
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Quantity");
+                sheet.Cells["D1"].PutValue("Price");
 
-                // Define output file path
-                string outputPath = "FixedHeader.xlsx";
-
-                // Ensure the directory exists (if a directory part is present)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Populate sample data (50 rows)
+                for (int i = 0; i < 50; i++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    sheet.Cells[$"A{row}"].PutValue(i + 1);
+                    sheet.Cells[$"B{row}"].PutValue($"Item {i + 1}");
+                    sheet.Cells[$"C{row}"].PutValue((i + 1) * 10);
+                    sheet.Cells[$"D{row}"].PutValue(Math.Round((i + 1) * 1.23, 2));
                 }
 
-                // Save the workbook to a file
-                workbook.Save(outputPath);
+                // Split the worksheet window. This creates two panes.
+                // The split position is based on the current scroll position.
+                // Since we haven't scrolled, the split will be at the default location.
+                sheet.Split();
+
+                // Freeze the top header row so it stays visible while scrolling.
+                // FreezePanes(cellName, freezedRows, freezedColumns)
+                // "A2" means the split line is just below row 1.
+                sheet.FreezePanes("A2", 1, 0);
+
+                // Save the workbook
+                string outputPath = "SplitAndFreeze.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The worksheet now has a split window and a frozen header row.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred while creating the workbook:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

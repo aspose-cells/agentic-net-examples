@@ -1,72 +1,71 @@
-// Title: Programmatically set the first PivotTable data field caption to "Sales Amount" using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change pivot table data field name to custom caption | set pivot table data field caption programmatically in .NET | rename first data field of an Excel pivot table using Aspose.Cells | update pivot table data caption and refresh pivot in C# | how to assign a custom caption to a pivot table data field with Aspose.Cells
-// Tags: Aspose.Cells set pivot table data field caption | C# rename pivot table data field | refresh pivot table after caption change Aspose.Cells | calculate pivot table data Aspose.Cells C# | modify pivot table field name .NET
+// Title: Set a custom data caption for a PivotTable with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set pivot table data field header name | Change data caption of a PivotTable programmatically using Aspose.Cells | Rename pivot table data column to "Sales Amount" in .NET | How to use DataFieldHeaderName property for PivotTable in C# | Apply custom data field header in an Aspose.Cells PivotTable example | Create a PivotTable with a custom data caption using Aspose.Cells
+// Tags: Aspose.Cells PivotTable DataFieldHeaderName | C# set pivot table data caption | custom data field header Aspose.Cells | pivot table style PivotTableStyleMedium9 | Aspose.Cells create pivot table from range | refresh and calculate pivot table Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The example loads an existing workbook, accesses the first worksheet's PivotTable, changes the name of its first data field to "Sales Amount", then refreshes and recalculates the PivotTable before saving the workbook to a new file.
-class Program
+namespace PivotTableDataCaptionDemo
 {
-    static void Main()
+    // The example creates a new workbook, populates it with product, region, and amount data, adds a PivotTable named "SalesPivot", assigns row, column, and data fields, sets the DataFieldHeaderName to "Sales Amount" to customize the data caption, applies the built‑in PivotTableStyleMedium9 style, refreshes and calculates the PivotTable, and saves the file as PivotTable_With_DataCaption.xlsx.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-                return;
-            }
-
-            // Load the workbook that contains the PivotTable
-            Workbook workbook = new Workbook(inputFile);
-
-            // Get the first worksheet (adjust index if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Ensure the worksheet has at least one PivotTable
-            if (sheet.PivotTables.Count > 0)
+            // Populate sample data
+            // Header row
+            cells["A1"].Value = "Product";
+            cells["B1"].Value = "Region";
+            cells["C1"].Value = "Amount";
+
+            // Data rows
+            string[] products = { "Apple", "Apple", "Banana", "Banana", "Cherry", "Cherry" };
+            string[] regions  = { "North", "South", "North", "South", "North", "South" };
+            double[] amounts  = { 1200, 1500, 800, 950, 400, 600 };
+
+            for (int i = 0; i < products.Length; i++)
             {
-                // Retrieve the first PivotTable
-                PivotTable pivotTable = sheet.PivotTables[0];
-
-                // Set a caption for the first data field, if any
-                if (pivotTable.DataFields.Count > 0)
-                {
-                    pivotTable.DataFields[0].Name = "Sales Amount";
-                }
-
-                // Refresh the PivotTable data (correct API)
-                pivotTable.RefreshData();
-
-                // Recalculate the PivotTable to apply changes
-                pivotTable.CalculateData();
-            }
-            else
-            {
-                Console.WriteLine("No PivotTables found in the first worksheet.");
+                int row = i + 2; // data starts at row 2 (A2)
+                cells[$"A{row}"].Value = products[i];
+                cells[$"B{row}"].Value = regions[i];
+                cells[$"C{row}"].Value = amounts[i];
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add a PivotTable to the worksheet
+            // Source range: A1:C7 (including header)
+            // Destination top‑left cell: E3
+            // PivotTable name: SalesPivot
+            PivotTableCollection pivots = sheet.PivotTables;
+            int pivotIndex = pivots.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+            PivotTable pivot = pivots[pivotIndex];
 
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Add fields to the PivotTable
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");   // Row field
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region"); // Column field
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");   // Data field
+
+            // Set the DataCaption (header of the data area) to "Sales Amount"
+            // In Aspose.Cells the property is DataFieldHeaderName
+            pivot.DataFieldHeaderName = "Sales Amount";
+
+            // Optional: apply a built‑in style for better visual appearance
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+            // Refresh and calculate the PivotTable data
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Save the workbook
+            string outputPath = "PivotTable_With_DataCaption.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"PivotTable created and saved to '{outputPath}'.");
         }
     }
 }

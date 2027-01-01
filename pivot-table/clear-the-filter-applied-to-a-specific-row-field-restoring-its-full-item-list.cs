@@ -1,86 +1,100 @@
-// Title: How to clear a filter on a specific row field of an Aspose.Cells pivot table using C#
-// Common Searches: Aspose.Cells C# clear filter for a pivot table row field | remove pivot row field filter programmatically with Aspose.Cells .NET | reset items in a pivot row field using the ClearFilter method | C# code example to clear a pivot table row field filter in Excel | using Aspose.Cells to delete filters from a pivot table row field
-// Tags: Aspose.Cells ClearFilter PivotField | C# remove pivot row field filter | Aspose.Cells pivot table filter reset | Excel workbook pivot filter manipulation .NET
+// Title: How to clear a specific column filter in an Aspose.Cells ListObject (AutoFilter) using C#
+// Common Searches: Aspose.Cells C# remove filter from a ListObject column | clear AutoFilter for a specific table field using Aspose.Cells .NET | reset column filter in an Excel worksheet programmatically with Aspose.Cells | how to refresh AutoFilter after clearing a filter in Aspose.Cells | remove specific field filter from Excel table using C# Aspose.Cells
+// Tags: Aspose.Cells ListObject RemoveFilter | C# clear AutoFilter column in Excel workbook | Aspose.Cells restore table column items after filter | AutoFilter Refresh after clearing filter Aspose.Cells | remove specific field filter using Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;
+using Aspose.Cells.Tables;
 
-namespace AsposeCellsRunner
+namespace ClearRowFieldFilterDemo
 {
-    // The example loads an Excel workbook, accesses the first worksheet, retrieves a pivot table named "PivotTable1", selects a row field by its index, calls ClearFilter() on that PivotField to remove any applied filter, and saves the updated workbook.
+    // The sample creates a workbook, adds a ListObject, applies an AutoFilter on the 'Department' column, then clears that filter with RemoveFilter, refreshes the view, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                // Path to save the generated workbook
+                const string outputPath = "ClearRowFieldFilterDemo.xlsx";
 
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook containing the pivot table
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index if needed)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Get the pivot table collection from the worksheet
-                PivotTableCollection pivotTables = sheet.PivotTables;
+                // Populate sample data
+                // Header row
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Department");
+                sheet.Cells["C1"].PutValue("Salary");
 
-                // Locate the pivot table by its name
-                string pivotName = "PivotTable1";
+                // Data rows
+                sheet.Cells["A2"].PutValue("John");
+                sheet.Cells["B2"].PutValue("HR");
+                sheet.Cells["C2"].PutValue(5000);
 
-                // Retrieve the pivot table using its name
-                PivotTable pivotTable = null;
-                try
-                {
-                    pivotTable = pivotTables[pivotName];
-                }
-                catch (Exception)
-                {
-                    // Indexer throws if name not found; handle below
-                }
+                sheet.Cells["A3"].PutValue("Mary");
+                sheet.Cells["B3"].PutValue("Finance");
+                sheet.Cells["C3"].PutValue(6000);
 
-                if (pivotTable == null)
+                sheet.Cells["A4"].PutValue("Peter");
+                sheet.Cells["B4"].PutValue("HR");
+                sheet.Cells["C4"].PutValue(5500);
+
+                sheet.Cells["A5"].PutValue("Lucy");
+                sheet.Cells["B5"].PutValue("IT");
+                sheet.Cells["C5"].PutValue(7000);
+
+                // Create a ListObject (table) that includes all data (A1:C5)
+                int listObjectIndex = sheet.ListObjects.Add(0, 0, 4, 2, true);
+                ListObject table = sheet.ListObjects[listObjectIndex];
+                // The Name property may not be available in some versions; omit setting it.
+
+                // Ensure the table has an AutoFilter
+                if (table.AutoFilter == null)
                 {
-                    Console.WriteLine($"Pivot table '{pivotName}' not found.");
+                    Console.WriteLine("AutoFilter is not available on the table.");
                     return;
                 }
 
-                // Identify the row field to clear the filter from (by index)
-                int rowFieldIndex = 0; // change to the appropriate index
-                if (rowFieldIndex < 0 || rowFieldIndex >= pivotTable.RowFields.Count)
+                // Apply a filter on the 'Department' column (column index 1, zero‑based)
+                // This will hide rows where Department is not "HR"
+                table.AutoFilter.Filter(1, "HR");
+                Console.WriteLine("Filter applied: showing only rows where Department = \"HR\".");
+
+                // Display which rows are currently visible
+                Console.WriteLine("Visible rows after filter:");
+                for (int row = 1; row <= 4; row++) // data rows start at index 1 (row 2 in Excel)
                 {
-                    Console.WriteLine("Row field index is out of range.");
-                    return;
+                    if (!sheet.Cells.Rows[row].IsHidden)
+                    {
+                        Console.WriteLine($"Row {row + 1}: {sheet.Cells[row, 0].StringValue}, {sheet.Cells[row, 1].StringValue}, {sheet.Cells[row, 2].IntValue}");
+                    }
                 }
 
-                // Clear any filter applied to this row field, restoring the full item list
-                PivotField rowField = pivotTable.RowFields[rowFieldIndex];
-                rowField.ClearFilter();
+                // ----- Clear the filter on the specific row field (Department) -----
+                // RemoveFilter restores the full item list for that column
+                table.AutoFilter.RemoveFilter(1);
+                Console.WriteLine("\nFilter cleared for the 'Department' column.");
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Refresh the view (mirrors UI behavior)
+                table.AutoFilter.Refresh();
+
+                // Display rows after clearing the filter
+                Console.WriteLine("Visible rows after clearing filter:");
+                for (int row = 1; row <= 4; row++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Row {row + 1}: {sheet.Cells[row, 0].StringValue}, {sheet.Cells[row, 1].StringValue}, {sheet.Cells[row, 2].IntValue}");
                 }
 
-                // Save the workbook with the changes
+                // Save the workbook to verify the result
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

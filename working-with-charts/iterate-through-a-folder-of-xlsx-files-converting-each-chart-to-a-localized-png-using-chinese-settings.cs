@@ -1,63 +1,26 @@
-// Title: Convert all charts in multiple XLSX files to high‑resolution PNGs with Chinese localization using Aspose.Cells for .NET
-// Common Searches: how to batch export Excel charts to PNG with Chinese labels using Aspose.Cells C# | Aspose.Cells render chart images from a folder of .xlsx files in .NET | apply custom GlobalizationSettings for Chinese error messages when converting charts with Aspose.Cells | C# code to save each worksheet chart as 300 DPI PNG using Aspose.Cells | sanitize worksheet names for file system when exporting chart images in C#
-// Tags: Aspose.Cells batch chart to PNG conversion | Chinese GlobalizationSettings for Excel chart rendering | high‑resolution 300 DPI chart image export Aspose.Cells | safe file name generation for worksheet chart exports | iterate XLSX files in a directory C# Aspose.Cells | localize chart titles and axis labels Aspose.Cells
+// Title: Batch convert Excel chart objects to Chinese‑localized 300 dpi PNG images using Aspose.Cells for .NET
+// Common Searches: C# code to export all charts from multiple .xlsx workbooks as PNG with zh‑CN culture | How to render Excel charts to high‑resolution PNG files in a folder using Aspose.Cells | Batch processing Excel charts to localized images in .NET Core | Set Chinese globalization for chart image export with Aspose.Cells | Save each chart in a workbook to separate PNG files programmatically
+// Tags: Aspose.Cells chart to PNG batch conversion | Chinese locale settings Aspose.Cells | C# render Excel chart as high‑resolution image | Iterate worksheets charts Aspose.Cells | Export chart images from multiple workbooks .NET
 
 using System;
+using System.Globalization;
 using System.IO;
+using System.Threading;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;   // For ImageType enum
+using Aspose.Cells.Drawing;
 
 namespace ChartToLocalizedPng
 {
-    // Custom globalization settings that provide Chinese strings for boolean and error values.
-    // The sample scans a given directory for .xlsx workbooks, applies a custom Chinese GlobalizationSettings to each workbook, optionally localizes chart titles and axis labels, and renders every chart on every worksheet to a 300 dpi PNG image using Aspose.Cells. Output files are named with the workbook and sanitized sheet names and saved to a target folder.
-    public class ChineseGlobalizationSettings : GlobalizationSettings
-    {
-        public override string GetBooleanValueString(bool value)
-        {
-            // TRUE => "真", FALSE => "假"
-            return value ? "真" : "假";
-        }
-
-        public override string GetErrorValueString(string err)
-        {
-            // Map common Excel error strings to Chinese equivalents.
-            switch (err)
-            {
-                case "#NAME?": return "#名称?";
-                case "#DIV/0!": return "#除以0!";
-                case "#REF!": return "#引用!";
-                case "#VALUE!": return "#值!";
-                case "#N/A": return "#无效!";
-                case "#NUM!": return "#数字!";
-                case "#NULL!": return "#空!";
-                default: return base.GetErrorValueString(err);
-            }
-        }
-    }
-
+    // The sample sets the thread culture to zh‑CN, scans a given directory for .xlsx files, loads each workbook with Aspose.Cells, iterates through all worksheets and their charts, and saves each chart as a 300 dpi PNG file named with the source workbook, sheet index, and chart index into a designated output folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Resolve input and output folders.
-            string inputFolder;
-            string outputFolder;
-
-            if (args.Length >= 2)
-            {
-                inputFolder = args[0];
-                outputFolder = args[1];
-            }
-            else
-            {
-                Console.WriteLine("Usage: ChartToLocalizedPng <inputFolder> <outputFolder>");
-                Console.WriteLine("No arguments supplied – using current directory for both input and output.");
-                inputFolder = Directory.GetCurrentDirectory();
-                outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "ChartImages");
-            }
+            // Resolve input and output directories
+            string inputFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "ChartImages");
 
             if (!Directory.Exists(inputFolder))
             {
@@ -65,8 +28,15 @@ namespace ChartToLocalizedPng
                 return;
             }
 
+            // Ensure output folder exists
             Directory.CreateDirectory(outputFolder);
 
+            // Set Chinese (Simplified) culture – influences number/date formatting and Aspose.Cells globalization
+            CultureInfo chineseCulture = new CultureInfo("zh-CN");
+            Thread.CurrentThread.CurrentCulture = chineseCulture;
+            Thread.CurrentThread.CurrentUICulture = chineseCulture;
+
+            // Get all .xlsx files in the input folder
             string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
             if (xlsxFiles.Length == 0)
             {
@@ -76,10 +46,10 @@ namespace ChartToLocalizedPng
 
             foreach (string filePath in xlsxFiles)
             {
-                // Verify the file actually exists before attempting to load.
+                // Verify the file actually exists before attempting to load
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    Console.WriteLine($"File not found: {filePath}");
                     continue;
                 }
 
@@ -88,77 +58,51 @@ namespace ChartToLocalizedPng
                     Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
                     Workbook workbook = new Workbook(filePath);
 
-                    // Apply Chinese globalization settings to the whole workbook.
-                    workbook.Settings.GlobalizationSettings = new ChineseGlobalizationSettings();
+                    // Apply default globalization settings (they respect the current culture)
+                    workbook.Settings.GlobalizationSettings = new GlobalizationSettings();
 
-                    // Iterate through worksheets.
-                    for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                    // Iterate through worksheets
+                    foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        Worksheet sheet = workbook.Worksheets[wsIndex];
-                        ChartCollection charts = sheet.Charts;
-
-                        if (charts == null || charts.Count == 0)
-                            continue; // No charts on this sheet.
-
-                        for (int chartIndex = 0; chartIndex < charts.Count; chartIndex++)
+                        // Iterate through charts on the worksheet
+                        foreach (Chart chart in sheet.Charts)
                         {
                             try
                             {
-                                Chart chart = charts[chartIndex];
+                                // Determine a unique index for the chart within the sheet
+                                int chartIndex = sheet.Charts.IndexOf(chart);
 
-                                // Localize chart title and axis titles (optional).
-                                if (chart.Title != null)
-                                    chart.Title.Text = "图表标题";
+                                // Build a unique file name for each chart image
+                                string baseName = Path.GetFileNameWithoutExtension(filePath);
+                                string chartFileName = $"{baseName}_Sheet{sheet.Index}_Chart{chartIndex}.png";
+                                string chartFilePath = Path.Combine(outputFolder, chartFileName);
 
-                                if (chart.ValueAxis?.Title != null)
-                                    chart.ValueAxis.Title.Text = "数值轴";
-
-                                if (chart.CategoryAxis?.Title != null)
-                                    chart.CategoryAxis.Title.Text = "类别轴";
-
-                                // Prepare image options – PNG with high resolution.
+                                // Configure image options – PNG with high resolution
                                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                                 {
                                     ImageType = ImageType.Png,
                                     HorizontalResolution = 300,
-                                    VerticalResolution = 300,
-                                    Transparent = false,
-                                    OnePagePerSheet = true
+                                    VerticalResolution = 300
                                 };
 
-                                // Build a safe output file name.
-                                string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                                string outputFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{safeSheetName}_Chart{chartIndex + 1}.png";
-                                string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                                // Render chart to PNG file.
-                                chart.ToImage(outputPath, imgOptions);
-                                Console.WriteLine($"  Saved chart {chartIndex + 1} of sheet \"{sheet.Name}\" to {outputFileName}");
+                                // Render the chart to a PNG file
+                                chart.ToImage(chartFilePath, imgOptions);
+                                Console.WriteLine($"  Saved chart to: {chartFileName}");
                             }
                             catch (Exception chartEx)
                             {
-                                Console.WriteLine($"  Error rendering chart {chartIndex + 1} on sheet \"{sheet.Name}\": {chartEx.Message}");
+                                Console.WriteLine($"  Error rendering chart on sheet {sheet.Name}: {chartEx.Message}");
                             }
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file {Path.GetFileName(filePath)}: {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
-            Console.WriteLine("Processing completed.");
-        }
-
-        // Helper method to replace characters that are invalid in file names.
-        private static string MakeFileSystemSafe(string name)
-        {
-            foreach (char c in Path.GetInvalidFileNameChars())
-            {
-                name = name.Replace(c, '_');
-            }
-            return name;
+            Console.WriteLine("All done.");
         }
     }
 }

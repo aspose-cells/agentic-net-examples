@@ -1,77 +1,95 @@
-// Title: How to send a specific shape to the front of the Z‑order stack using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net aspose.cells bring shape to front of Z-order | c# code to move Excel shape to front layer with Aspose.Cells | how to change shape overlay order in an Excel workbook using Aspose.Cells | Aspose.Cells example for setting shape Z-order to top in .NET | retrieve shape by name and set it as topmost object in Aspose.Cells C#
-// Tags: Aspose.Cells shape Z-order manipulation | C# set Excel shape front layer | Aspose.Cells bring shape to top | Excel shape overlay order with Aspose.Cells | modify shape ordering Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsShapeZOrderDemo
 {
-    // The example loads or creates an Excel workbook, retrieves a rectangle shape named 'MyShape', notes that Aspose.Cells for .NET does not provide a direct BringToFront method for Z‑order, and saves the workbook. It demonstrates how to access a shape by name and outlines the limitation regarding shape ordering.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string shapeName = "MyShape";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
+            Workbook workbook = null;
             try
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one with a placeholder shape
+                // Load existing workbook if it exists; otherwise create a new one
                 if (File.Exists(inputPath))
                 {
-                    try
-                    {
-                        workbook = new Workbook(inputPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
-                        return;
-                    }
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
                 }
                 else
                 {
                     workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    Shape placeholder = ws.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
-                    placeholder.Name = shapeName;
-                }
-
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the target shape by name
-                Shape targetShape = worksheet.Shapes[shapeName];
-                if (targetShape != null)
-                {
-                    // Aspose.Cells does not expose a direct BringToFront method.
-                    // If needed, additional Z‑order manipulation can be performed here.
-                    Console.WriteLine($"Shape '{shapeName}' found.");
-                }
-                else
-                {
-                    Console.WriteLine($"Shape '{shapeName}' not found in the worksheet.");
-                }
-
-                // Save the modified workbook
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Created a new workbook.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
+
+            // Work with the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "DemoSheet";
+
+            Shape shape1 = null;
+            Shape shape2 = null;
+
+            try
+            {
+                // Use existing shapes if there are at least two; otherwise add two overlapping rectangles
+                if (worksheet.Shapes.Count >= 2)
+                {
+                    shape1 = worksheet.Shapes[0];
+                    shape2 = worksheet.Shapes[1];
+                    Console.WriteLine("Using the first two existing shapes in the worksheet.");
+                }
+                else
+                {
+                    // Add first rectangle (blue, semi‑transparent)
+                    shape1 = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                    shape1.Fill.FillType = FillType.Solid;
+                    shape1.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(128, System.Drawing.Color.LightBlue);
+                    shape1.Line.Weight = 2;
+                    shape1.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                    // Add second rectangle (green, semi‑transparent) that overlaps the first
+                    shape2 = worksheet.Shapes.AddRectangle(4, 0, 4, 0, 150, 150);
+                    shape2.Fill.FillType = FillType.Solid;
+                    shape2.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(128, System.Drawing.Color.LightGreen);
+                    shape2.Line.Weight = 2;
+                    shape2.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                    Console.WriteLine("Added two overlapping rectangle shapes.");
+                }
+
+                // Bring shape2 to the front of the Z‑order stack
+                int stepsToFront = 100; // Large positive number guarantees front placement
+                shape2.ToFrontOrBack(stepsToFront);
+                int shape2Position = worksheet.Shapes.IndexOf(shape2);
+                Console.WriteLine($"Moved shape2 to the front using ToFrontOrBack({stepsToFront}). New Z‑order position: {shape2Position}");
+
+                // Display current Z‑order (back to front)
+                Console.WriteLine("Current Z‑order of shapes (back to front):");
+                for (int i = 0; i < worksheet.Shapes.Count; i++)
+                {
+                    Shape s = worksheet.Shapes[i];
+                    Console.WriteLine($"  Shape Type {s.AutoShapeType}, Z‑order Position {i}");
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with shape2 on top.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing shapes: {ex.Message}");
             }
         }
     }

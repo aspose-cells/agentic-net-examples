@@ -1,35 +1,84 @@
-// Title: Hide worksheets whose names start with a prefix and save the workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# hide worksheets that start with 'Temp' prefix | How to toggle worksheet visibility based on name pattern in Aspose.Cells | Saving workbook after changing worksheet IsVisible property with Aspose.Cells | Iterate through worksheets collection to hide specific sheets using Aspose.Cells .NET | Conditional worksheet visibility example in C# Aspose.Cells
-// Tags: conditional worksheet visibility Aspose.Cells | hide worksheets by name prefix C# | set worksheet IsVisible property Aspose.Cells | persist workbook after visibility update Aspose.Cells | iterate worksheets collection .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads input.xlsx, hides any worksheet whose name begins with "Temp" by setting IsVisible to false, ensures other sheets are visible, and saves the updated file as output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace WorksheetVisibilityToggle
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Toggle worksheet visibility based on a condition.
-        // Example condition: hide worksheets whose name starts with "Temp"
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            if (sheet.Name.StartsWith("Temp"))
+            // Determine input and output file paths.
+            // If arguments are provided, use them; otherwise fall back to default names in the executable directory.
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1 && File.Exists(args[0]))
             {
-                // Hide the worksheet
-                sheet.IsVisible = false;
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output.xlsx");
             }
             else
             {
-                // Ensure the worksheet is visible
-                sheet.IsVisible = true;
+                // Default files (ensure they exist in the working directory).
+                inputPath = "input.xlsx";
+                outputPath = "output.xlsx";
+
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found. Place an Excel file with this name in the working directory or specify a path as the first argument.");
+                    return;
+                }
+            }
+
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
+
+                Console.WriteLine($"Workbook loaded. Contains {workbook.Worksheets.Count} worksheet(s).");
+
+                // Iterate through each worksheet and toggle its visibility based on a simple condition.
+                // Example condition: if the worksheet name contains the word "Hide", make it hidden; otherwise ensure it is visible.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Current visibility state.
+                    VisibilityType current = sheet.VisibilityType;
+
+                    // Determine desired visibility.
+                    VisibilityType desired;
+                    if (sheet.Name.IndexOf("Hide", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        desired = VisibilityType.Hidden;
+                    }
+                    else
+                    {
+                        desired = VisibilityType.Visible;
+                    }
+
+                    // Apply the change only if it differs from the current state.
+                    if (current != desired)
+                    {
+                        sheet.VisibilityType = desired;
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" visibility changed from {current} to {desired}.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" already {current}.");
+                    }
+                }
+
+                // Save the updated workbook to the output path.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the updated workbook
-        workbook.Save("output.xlsx");
     }
 }

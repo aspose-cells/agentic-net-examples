@@ -1,52 +1,71 @@
-// Title: Convert an Excel workbook to PDF and embed author, title, and keywords with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set PDF author and title while converting .xlsx to .pdf | How to add keywords to a PDF generated from Excel using Aspose.Cells | Using WorkbookProperties to embed document metadata in PDF export with Aspose.Cells | Aspose.Cells PDF conversion preserve custom document properties in .NET | Reflection fallback for WorkbookProperties when setting PDF metadata in C#
-// Tags: Aspose.Cells set PDF metadata | WorkbookProperties PDF export | Excel to PDF with document properties | C# add author title keywords to PDF | Aspose.Cells reflection workbookproperties
+// Title: Convert Excel (.xlsx) to PDF with embedded author, title, and keywords metadata using Aspose.Cells in C#
+// Common Searches: how to set built‑in document properties before saving an Excel workbook as PDF with Aspose.Cells C# | Aspose.Cells export .xlsx to PDF with custom author and title metadata in C# | embed keywords in PDF generated from Excel using Aspose.Cells PdfSaveOptions | C# convert Excel to PDF/A‑1b and include document metadata with Aspose.Cells | use command‑line arguments for input and output paths when converting Excel to PDF with Aspose.Cells
+// Tags: Aspose.Cells set built‑in document properties | Excel to PDF conversion with metadata | PdfSaveOptions embed author title keywords | C# workbook to PDF with document properties | Aspose.Cells PDF/A‑1b export with metadata
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Properties;   // Required for BuiltInDocumentPropertyCollection
 
-// The example loads an existing .xlsx file, uses reflection to access the WorkbookProperties object (if present), sets Author, Title, and Keywords, and then saves the workbook as a PDF, handling missing files and runtime errors.
-class Program
+namespace WorkbookToPdfWithMetadata
 {
-    static void Main()
+    // The example loads an .xlsx workbook, assigns built‑in document properties (Author, Title, Keywords) via the BuiltInDocumentPropertyCollection, and saves the workbook as a PDF using PdfSaveOptions. It supports command‑line input/output paths and includes basic error handling.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input and output file paths (default values can be overridden via command‑line)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Verify that the input file exists before loading.
+            if (args.Length >= 1)
+                inputPath = args[0];
+            if (args.Length >= 2)
+                outputPath = args[1];
+
+            // Verify that the input workbook exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Environment.Exit(1);
             }
 
-            // Load the source workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to set document metadata if the WorkbookProperties API is available.
-            var propInfo = typeof(Workbook).GetProperty("WorkbookProperties");
-            if (propInfo != null)
+            try
             {
-                var docProps = propInfo.GetValue(workbook);
-                var authorProp = docProps?.GetType().GetProperty("Author");
-                var titleProp = docProps?.GetType().GetProperty("Title");
-                var keywordsProp = docProps?.GetType().GetProperty("Keywords");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                authorProp?.SetValue(docProps, "John Doe");
-                titleProp?.SetValue(docProps, "Quarterly Sales Report");
-                keywordsProp?.SetValue(docProps, "sales, quarterly, report");
+                // Set built‑in document properties (metadata)
+                BuiltInDocumentPropertyCollection builtInProps = workbook.BuiltInDocumentProperties;
+                builtInProps.Author = "John Doe";
+                builtInProps.Title = "Sales Report Q4";
+                builtInProps.Keywords = "sales,report,2024,q4";
+
+                // Prepare PDF save options (customize as needed)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: create a PDF/A‑1b compliant file
+                    // Compliance = PdfCompliance.PdfA1b,
+                    // OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF with the embedded metadata
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully converted to PDF \"{outputPath}\".");
+                Console.WriteLine("Embedded metadata:");
+                Console.WriteLine($"  Author   : {builtInProps.Author}");
+                Console.WriteLine($"  Title    : {builtInProps.Title}");
+                Console.WriteLine($"  Keywords : {builtInProps.Keywords}");
             }
-
-            // Convert and save the workbook as PDF.
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF successfully saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
     }
 }

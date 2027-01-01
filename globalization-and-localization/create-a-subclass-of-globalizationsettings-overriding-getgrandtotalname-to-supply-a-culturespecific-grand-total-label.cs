@@ -1,37 +1,41 @@
-// Title: How to create a custom GlobalizationSettings subclass to provide French grand total labels for Aspose.Cells pivot tables in C#
-// Common Searches: c# aspose.cells custom globalizationsettings to change pivot table grand total label | override GetGrandTotalName in Aspose.Cells to display French total labels | set culture-specific grand total names for pivot tables using Aspose.Cells C# example | customize pivot table localization in Aspose.Cells workbook with French labels | Aspose.Cells pivot table grand total label localization C# tutorial
-// Tags: custom GlobalizationSettings subclass Aspose.Cells | override GetGrandTotalName for pivot tables | culture-specific grand total label | French localization Aspose.Cells | C# pivot table customization Aspose.Cells
+// Title: How to subclass GlobalizationSettings and override GetGrandTotalName for culture‑specific grand total labels in Aspose.Cells pivot tables (C#)
+// Common Searches: Aspose.Cells C# override GetGrandTotalName to change pivot table grand total text | custom GlobalizationSettings example for French grand total labels in Aspose.Cells | set culture specific grand total name in Aspose.Cells pivot table using .NET | create pivot table with localized total labels in Aspose.Cells | provide custom grand total names for each ConsolidationFunction in Aspose.Cells | apply custom GlobalizationSettings to workbook before creating pivot table Aspose.Cells
+// Tags: custom GlobalizationSettings subclass Aspose.Cells | override GetGrandTotalName C# | culture specific grand total label pivot table | localize pivot table totals Aspose.Cells | French grand total names Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsCustomGlobalization
+namespace AsposeCellsGlobalizationDemo
 {
-    // Subclass of GlobalizationSettings that provides culture‑specific grand total labels
-    // The example defines a CustomGlobalizationSettings class that inherits from GlobalizationSettings and overrides GetGrandTotalName to return French labels for each ConsolidationFunction. The custom settings are applied to a Workbook, a pivot table is created, configured, and its grand total name is set using the overridden method before saving the workbook as an .xlsx file.
+    // Custom globalization settings that provide culture‑specific grand total names.
+    // The example defines a CustomGlobalizationSettings class that inherits from GlobalizationSettings and overrides GetGrandTotalName to return French‑language labels for each ConsolidationFunction. The custom settings are assigned to a Workbook, and a pivot table is created that displays the localized grand total label.
     public class CustomGlobalizationSettings : GlobalizationSettings
     {
-        // Override the method that returns the grand total name for a given consolidation function
+        // Override the method that returns the grand total label for a given consolidation function.
         public override string GetGrandTotalName(ConsolidationFunction functionType)
         {
-            // Example: French culture labels
+            // Example: French labels for common functions.
             switch (functionType)
             {
                 case ConsolidationFunction.Sum:
-                    return "Total général (Somme)";
+                    return "Total (Somme)";
                 case ConsolidationFunction.Average:
-                    return "Total général (Moyenne)";
+                    return "Total (Moyenne)";
                 case ConsolidationFunction.Count:
-                    return "Total général (Compte)";
+                    return "Total (Nombre)";
                 case ConsolidationFunction.Max:
-                    return "Total général (Maximum)";
+                    return "Total (Maximum)";
                 case ConsolidationFunction.Min:
-                    return "Total général (Minimum)";
+                    return "Total (Minimum)";
                 case ConsolidationFunction.Product:
-                    return "Total général (Produit)";
+                    return "Total (Produit)";
+                case ConsolidationFunction.StdDev:
+                    return "Total (Écart‑type)";
+                case ConsolidationFunction.Var:
+                    return "Total (Variance)";
                 default:
-                    // Fallback to base implementation for any other functions
+                    // Fallback to the base implementation for any unhandled function.
                     return base.GetGrandTotalName(functionType);
             }
         }
@@ -43,13 +47,13 @@ namespace AsposeCellsCustomGlobalization
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate sample data for a pivot table
-                cells["A1"].PutValue("Category");
+                // Populate sample data for a pivot table.
+                cells["A1"].PutValue("Product");
                 cells["B1"].PutValue("Region");
                 cells["C1"].PutValue("Sales");
 
@@ -69,40 +73,34 @@ namespace AsposeCellsCustomGlobalization
                 cells["B5"].PutValue("South");
                 cells["C5"].PutValue(950);
 
-                // Apply custom globalization settings to the workbook
+                // Apply the custom globalization settings to the workbook.
                 workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
 
-                // Create a pivot table that will use the custom grand total names
+                // Create a pivot table that will use the custom grand total names.
                 PivotTableCollection pivotTables = sheet.PivotTables;
-                int pivotIndex = pivotTables.Add("A1:C5", "E3", "SalesPivot");
-                PivotTable pivotTable = pivotTables[pivotIndex];
+                var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                // Add the pivot table directly (the Add method returns a PivotTable instance in recent APIs).
+                PivotTable pivot = pivotTables.Add("A1:C5", 2, 4, options);
 
-                // Configure the pivot table: rows = Category, data = Sales (Sum)
-                pivotTable.AddFieldToArea(PivotFieldType.Row, 0); // Category column
-                pivotTable.AddFieldToArea(PivotFieldType.Data, 2); // Sales column
-                pivotTable.DataFields[0].Function = ConsolidationFunction.Sum;
+                // Configure the pivot fields.
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);      // Product
+                pivot.AddFieldToArea(PivotFieldType.Column, 1);   // Region
+                pivot.AddFieldToArea(PivotFieldType.Data, 2);     // Sales
 
-                // Refresh and calculate the pivot table data
-                pivotTable.CalculateData();
-                pivotTable.RefreshData();
+                // Set the data field function to Sum (the grand total name for Sum will be used).
+                pivot.DataFields[0].Function = ConsolidationFunction.Sum;
 
-                // Retrieve and display the custom grand total names via the settings object
-                var settings = (CustomGlobalizationSettings)workbook.Settings.GlobalizationSettings;
-                string sumGrandTotalName = settings.GetGrandTotalName(ConsolidationFunction.Sum);
-                string avgGrandTotalName = settings.GetGrandTotalName(ConsolidationFunction.Average);
+                // Refresh the pivot cache and calculate data.
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-                Console.WriteLine("Custom Grand Total Name for Sum: " + sumGrandTotalName);
-                Console.WriteLine("Custom Grand Total Name for Average: " + avgGrandTotalName);
+                // Output the grand total name that the pivot table is using.
+                Console.WriteLine("Grand Total label for Sum function: " + pivot.GrandTotalName);
 
-                // Also display the pivot table's GrandTotalName property (default can be overridden manually)
-                Console.WriteLine("PivotTable GrandTotalName property (default): " + pivotTable.GrandTotalName);
-                // Optionally set the pivot table's GrandTotalName to the custom label
-                pivotTable.GrandTotalName = sumGrandTotalName;
-
-                // Save the workbook to verify the changes
-                string outputPath = "CustomGlobalizationPivot.xlsx";
+                // Save the workbook so you can inspect the result manually if desired.
+                string outputPath = "CustomGrandTotalPivot.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine("Workbook saved to: " + outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {

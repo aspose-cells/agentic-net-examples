@@ -1,57 +1,142 @@
-// Title: Remove worksheet protection and reapply a case‑sensitive password with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells unprotect worksheet then protect with custom password | remove existing sheet protection and set case‑sensitive password in Excel using Aspose.Cells | how to use Worksheet.Unprotect and Worksheet.Protect with ProtectionType.All in C# | Aspose.Cells protect entire worksheet with password and save workbook | handle missing Excel file when applying protection with Aspose.Cells .NET
-// Tags: Worksheet.Unprotect Aspose.Cells | Worksheet.Protect with ProtectionType.All C# | case-sensitive password Excel sheet Aspose.Cells | save protected workbook Aspose.Cells .NET | file existence check before loading workbook Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX workbook, removes any current protection from the first worksheet using Unprotect(), then applies full sheet protection with a case‑sensitive password via Protect(ProtectionType.All, password). It verifies the input file, creates the output directory if needed, and saves the modified workbook, handling file‑not‑found and other exceptions.
-class Program
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string password = "MySecretPassword";
+        // Path to the workbook that will be processed.
+        private const string InputFilePath = "input.xlsx";
+        // Path where the final workbook will be saved.
+        private const string OutputFilePath = "output.xlsx";
 
-        try
+        // The original password (case‑sensitive) used to protect the worksheet.
+        private const string OriginalPassword = "Secret123";
+
+        // An intentionally wrong password to demonstrate case‑sensitivity.
+        private const string WrongPassword = "secret123";
+
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Ensure Aspose.Cells license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                // Load or create the workbook.
+                Workbook workbook = LoadOrCreateWorkbook(InputFilePath);
+
+                // Work with the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+                Console.WriteLine($"Worksheet \"{sheet.Name}\" initially protected: {sheet.IsProtected}");
+
+                // -----------------------------------------------------------------
+                // 1. Remove any existing protection.
+                // -----------------------------------------------------------------
+                // If the worksheet is already protected with a password, we must supply it.
+                // For demonstration we try both scenarios.
+                if (sheet.IsProtected)
+                {
+                    try
+                    {
+                        // Attempt to unprotect with the known original password.
+                        sheet.Unprotect(OriginalPassword);
+                        Console.WriteLine("Worksheet successfully unprotected using the original password.");
+                    }
+                    catch (Exception ex)
+                    {
+                        // If the password is unknown or the sheet was protected without a password,
+                        // try the parameter‑less overload (works only for no‑password protection).
+                        Console.WriteLine($"Failed to unprotect with password: {ex.Message}");
+                        try
+                        {
+                            sheet.Unprotect();
+                            Console.WriteLine("Worksheet unprotected using parameter‑less Unprotect (no password).");
+                        }
+                        catch (Exception innerEx)
+                        {
+                            Console.WriteLine($"Unable to unprotect worksheet: {innerEx.Message}");
+                            // At this point we cannot continue safely.
+                            return;
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Worksheet is not protected; no need to unprotect.");
+                }
+
+                Console.WriteLine($"Worksheet protected after unprotect step: {sheet.IsProtected}");
+
+                // -----------------------------------------------------------------
+                // 2. Re‑apply protection with a case‑sensitive password.
+                // -----------------------------------------------------------------
+                sheet.Protect(ProtectionType.All, OriginalPassword, null);
+                Console.WriteLine($"Worksheet re‑protected with password \"{OriginalPassword}\". Protected flag: {sheet.IsProtected}");
+
+                // -----------------------------------------------------------------
+                // 3. Demonstrate that the password is case‑sensitive.
+                // -----------------------------------------------------------------
+                try
+                {
+                    sheet.Unprotect(WrongPassword);
+                    Console.WriteLine("Unexpectedly unprotected with wrong‑case password!");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Correctly failed to unprotect with wrong‑case password \"{WrongPassword}\": {ex.Message}");
+                }
+
+                // Finally, unprotect with the correct password to allow saving without protection if desired.
+                sheet.Unprotect(OriginalPassword);
+                Console.WriteLine($"Worksheet finally unprotected with correct password. Protected flag: {sheet.IsProtected}");
+
+                // Save the workbook.
+                workbook.Save(OutputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{OutputFilePath}\".");
             }
-
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (index 0)
-            var worksheet = workbook.Worksheets[0];
-
-            // Remove any existing protection
-            worksheet.Unprotect();
-
-            // Apply protection to the entire sheet with the specified password
-            // The third parameter is the old password (not required here, so pass null)
-            worksheet.Protect(ProtectionType.All, password, null);
-
-            // Ensure the output directory exists
-            var outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Loads a workbook from the specified path. If the file does not exist,
+        /// a new workbook with sample data is created and saved to that path.
+        /// </summary>
+        /// <param name="path">Path to the workbook file.</param>
+        /// <returns>An instance of <see cref="Workbook"/>.</returns>
+        private static Workbook LoadOrCreateWorkbook(string path)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (File.Exists(path))
+            {
+                Console.WriteLine($"Loading existing workbook from \"{path}\".");
+                return new Workbook(path);
+            }
+            else
+            {
+                Console.WriteLine($"File \"{path}\" not found. Creating a new workbook with sample data.");
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "SampleSheet";
+
+                // Populate some sample data.
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Quantity");
+                ws.Cells["A2"].PutValue("Apples");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["A3"].PutValue("Oranges");
+                ws.Cells["B3"].PutValue(20);
+
+                // Save the newly created workbook so that subsequent runs load the same file.
+                wb.Save(path, SaveFormat.Xlsx);
+                Console.WriteLine($"Sample workbook saved to \"{path}\".");
+                return wb;
+            }
         }
     }
 }

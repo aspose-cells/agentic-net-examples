@@ -1,6 +1,6 @@
-// Title: How to apply a picture texture fill to a chart's plot area with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set image as plot area background in Excel chart | add picture fill to chart plot area using Aspose.Cells .NET | C# example of texture fill for chart plot area with Aspose.Cells | how to use FillFormat.ImageData for plot area in Aspose.Cells | apply custom image to Excel chart plot area programmatically
-// Tags: plotarea texture fill Aspose.Cells | chart plot area image background C# | FillFormat FillType Texture usage | Aspose.Cells set plotarea picture fill | Excel chart plot area styling .NET
+// Title: Apply a picture texture fill to a chart plot area with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set image as plot area background for Excel chart | How to apply a texture fill to a chart plot area using Aspose.Cells | C# example for custom plot area dimensions and picture fill in Aspose.Cells | Add picture fill to chart plot area with Aspose.Cells .NET | Use Aspose.Cells to set chart plot area image fill and scaling
+// Tags: plot area image fill Aspose.Cells | chart background texture C# | custom plot area size Aspose.Cells | Aspose.Cells chart area fill format | Excel chart plot area picture fill .NET
 
 using System;
 using System.IO;
@@ -8,50 +8,44 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace PlotAreaPictureFillDemo
+// The sample loads a PNG file, creates a workbook with sample data, adds a column chart, disables automatic sizing for the PlotArea, sets explicit width and height, applies the image as a texture fill to the PlotArea, optionally adjusts the scaling factor, and saves the workbook as an XLSX file.
+class Program
 {
-    // The sample loads a PNG file into a byte array, creates a workbook with sample data, adds a column chart, and applies the image as a texture fill to the chart's PlotArea by setting FillFormat.FillType to Texture and assigning the image data, then saves the workbook as an XLSX file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the picture that will be used as the plot area fill.
+        string picturePath = "plotBackground.png";
+
+        if (!File.Exists(picturePath))
         {
-            // Path to the picture that will be used as fill for the plot area.
-            // Change this path to point to an existing image file on your machine.
-            string picturePath = "plotarea_fill.png";
+            Console.WriteLine($"Error: Picture file \"{picturePath}\" not found.");
+            return;
+        }
 
-            if (!File.Exists(picturePath))
-            {
-                Console.WriteLine($"Error: Picture file not found at '{picturePath}'.");
-                return;
-            }
-
+        try
+        {
             // Load the picture into a byte array.
-            byte[] pictureData;
-            try
-            {
-                pictureData = File.ReadAllBytes(picturePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error reading picture file: {ex.Message}");
-                return;
-            }
+            byte[] pictureBytes = File.ReadAllBytes(picturePath);
 
-            // Create a new workbook and get the first worksheet.
+            // Create a new workbook.
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some sample data for the chart.
+            // -------------------------------------------------
+            // Populate sample data for the chart.
+            // -------------------------------------------------
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
             sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
             sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
             sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
             sheet.Cells["B4"].PutValue(30);
 
+            // -------------------------------------------------
             // Add a column chart.
+            // -------------------------------------------------
             int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
             Chart chart = sheet.Charts[chartIndex];
 
@@ -59,34 +53,35 @@ namespace PlotAreaPictureFillDemo
             chart.NSeries.Add("B2:B4", true);
             chart.NSeries.CategoryData = "A2:A4";
 
-            // ------------------------------------------------------------
-            // Apply picture fill to the PlotArea only (not the whole chart).
-            // ------------------------------------------------------------
-
-            // Access the PlotArea of the chart.
+            // -------------------------------------------------
+            // Configure the PlotArea to use a picture fill.
+            // -------------------------------------------------
             PlotArea plotArea = chart.PlotArea;
 
-            // Set the fill type to Texture (used for image fills in this version).
+            // Disable automatic sizing so that manual dimensions are respected.
+            plotArea.IsAutomaticSize = false;
+            plotArea.Width = 3000;   // Width in points (1/4000 of chart area unit)
+            plotArea.Height = 2000;  // Height in points
+
+            // Apply picture fill using Texture fill type.
             plotArea.Area.FillFormat.FillType = FillType.Texture;
+            plotArea.Area.FillFormat.TextureFill.ImageData = pictureBytes;
 
-            // Assign the picture data.
-            plotArea.Area.FillFormat.ImageData = pictureData;
+            // Optional: control how the picture is scaled inside the plot area.
+            // 1.0 = original size, >1.0 = enlarged, <1.0 = reduced.
+            plotArea.Area.FillFormat.Scale = 1.0;
 
-            // Optional: adjust transparency or scaling if desired.
-            // plotArea.Area.FillFormat.Transparency = 0.2; // 20% transparent
-            // plotArea.Area.FillFormat.Scale = 1.0;       // 100% size
-
+            // -------------------------------------------------
             // Save the workbook.
+            // -------------------------------------------------
             string outputPath = "ChartWithPlotAreaPictureFill.xlsx";
-            try
-            {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
-            }
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while creating the chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

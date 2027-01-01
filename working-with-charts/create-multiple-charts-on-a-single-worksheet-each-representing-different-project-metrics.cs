@@ -1,94 +1,104 @@
-// Title: Generate several different charts on one worksheet to display project metrics with Aspose.Cells in C#
-// Common Searches: how to add multiple charts to a single worksheet using Aspose.Cells C# | Aspose.Cells C# create column, pie and line charts on the same sheet | sample code for generating project metric charts in Excel with Aspose.Cells | position several charts on one worksheet Aspose.Cells example | add task completion column chart and budget allocation pie chart with Aspose.Cells
-// Tags: add multiple charts to worksheet Aspose.Cells C# | column chart task completion Aspose.Cells | pie chart budget allocation Aspose.Cells | line chart hours spent Aspose.Cells | chart positioning on Excel sheet Aspose.Cells
+// Title: Create column, line, and pie charts on one worksheet to visualize project metrics using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a column chart and a line chart to the same sheet using Aspose.Cells C# | Aspose.Cells C# create multiple charts on one worksheet with data labels | C# generate project metrics Excel file with column, line and pie charts using Aspose.Cells | position multiple charts on a worksheet with Aspose.Cells .NET API | add data series and category data to charts in Aspose.Cells C# example
+// Tags: Aspose.Cells multiple chart creation | C# column chart with Aspose.Cells | C# line chart with Aspose.Cells | C# pie chart with Aspose.Cells | Aspose.Cells chart layout customization | Aspose.Cells add data labels to series | Aspose.Cells export project metrics to XLSX
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ProjectMetricsCharts
+namespace MultipleChartsDemo
 {
-    // The example creates a new workbook, adds a worksheet named "Metrics", fills three data tables (task completion, budget allocation, hours spent), and inserts a column chart, a pie chart, and a line chart—each placed separately on the same sheet—before saving the file as ProjectMetrics.xlsx.
+    // The example creates a new workbook, populates it with monthly project data (tasks completed, budget spent, resource allocation), and adds three charts—a column chart for tasks, a line chart for budget, and a pie chart for allocation—each with titles, legends, data labels, and custom positioning, then saves the file as ProjectMetricsCharts.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet and rename it
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Metrics";
 
-                // Populate sample data for three different metrics
+                // -------------------------------------------------
+                // Populate sample project data
+                // -------------------------------------------------
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Tasks Completed");
+                sheet.Cells["C1"].PutValue("Budget Spent (k$)");
+                sheet.Cells["D1"].PutValue("Resource Allocation (%)");
 
-                // Metric 1: Task Completion (%)
-                sheet.Cells["A1"].PutValue("Task");
-                sheet.Cells["B1"].PutValue("Completion %");
-                sheet.Cells["A2"].PutValue("Design");
-                sheet.Cells["B2"].PutValue(80);
-                sheet.Cells["A3"].PutValue("Development");
-                sheet.Cells["B3"].PutValue(55);
-                sheet.Cells["A4"].PutValue("Testing");
-                sheet.Cells["B4"].PutValue(30);
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                int[] tasks = { 20, 35, 30, 45, 40, 55 };
+                double[] budget = { 15.5, 22.3, 18.0, 25.7, 30.2, 28.9 };
+                int[] allocation = { 30, 35, 25, 40, 45, 38 };
 
-                // Metric 2: Budget Allocation (USD)
-                sheet.Cells["D1"].PutValue("Phase");
-                sheet.Cells["E1"].PutValue("Budget");
-                sheet.Cells["D2"].PutValue("Design");
-                sheet.Cells["E2"].PutValue(15000);
-                sheet.Cells["D3"].PutValue("Development");
-                sheet.Cells["E3"].PutValue(35000);
-                sheet.Cells["D4"].PutValue("Testing");
-                sheet.Cells["E4"].PutValue(20000);
+                for (int i = 0; i < months.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    sheet.Cells[row, 0].PutValue(months[i]);      // Column A
+                    sheet.Cells[row, 1].PutValue(tasks[i]);       // Column B
+                    sheet.Cells[row, 2].PutValue(budget[i]);      // Column C
+                    sheet.Cells[row, 3].PutValue(allocation[i]);  // Column D
+                }
 
-                // Metric 3: Hours Spent
-                sheet.Cells["G1"].PutValue("Phase");
-                sheet.Cells["H1"].PutValue("Hours");
-                sheet.Cells["G2"].PutValue("Design");
-                sheet.Cells["H2"].PutValue(120);
-                sheet.Cells["G3"].PutValue("Development");
-                sheet.Cells["H3"].PutValue(300);
-                sheet.Cells["G4"].PutValue("Testing");
-                sheet.Cells["H4"].PutValue(180);
+                // -------------------------------------------------
+                // 1. Column Chart – Tasks Completed per Month
+                // -------------------------------------------------
+                int colChartIndex = sheet.Charts.Add(ChartType.Column, 2, 5, 20, 15);
+                Chart colChart = sheet.Charts[colChartIndex];
+                colChart.Title.Text = "Tasks Completed per Month";
+                colChart.NSeries.Add("B2:B7", true);
+                colChart.NSeries.CategoryData = "A2:A7";
+                colChart.Legend.Position = LegendPositionType.Bottom;
+                // Show data labels for the first series
+                colChart.NSeries[0].DataLabels.ShowValue = true;
 
-                // -------------------------
-                // Create Chart 1: Column Chart for Task Completion
-                // -------------------------
-                int chartIndex1 = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 7);
-                Chart chart1 = sheet.Charts[chartIndex1];
-                chart1.Title.Text = "Task Completion Percentage";
-                chart1.NSeries.Add("B2:B4", true);
-                // Category (X‑axis) data is taken from the first column (A2:A4) by default.
+                // -------------------------------------------------
+                // 2. Line Chart – Budget Spent Over Time
+                // -------------------------------------------------
+                int lineChartIndex = sheet.Charts.Add(ChartType.Line, 22, 5, 40, 15);
+                Chart lineChart = sheet.Charts[lineChartIndex];
+                lineChart.Title.Text = "Budget Spent Over Time (k$)";
+                lineChart.NSeries.Add("C2:C7", true);
+                lineChart.NSeries.CategoryData = "A2:A7";
+                lineChart.Legend.Position = LegendPositionType.Bottom;
+                lineChart.NSeries[0].DataLabels.ShowValue = true;
 
-                // -------------------------
-                // Create Chart 2: Pie Chart for Budget Allocation
-                // -------------------------
-                int chartIndex2 = sheet.Charts.Add(ChartType.Pie, 6, 8, 20, 15);
-                Chart chart2 = sheet.Charts[chartIndex2];
-                chart2.Title.Text = "Budget Allocation";
-                chart2.NSeries.Add("E2:E4", true);
-                // Category data defaults to D2:D4.
+                // Customize line appearance (marker customization removed for compatibility)
+                Series lineSeries = lineChart.NSeries[0];
+                // If marker customization is supported in your version, you can uncomment the following lines:
+                // lineSeries.Marker.Type = MarkerType.Circle;
+                // lineSeries.Marker.Size = 8;
+                // lineSeries.Marker.Area.ForegroundColor = Color.DarkBlue;
+                // lineSeries.Marker.Area.BackgroundColor = Color.LightBlue;
 
-                // -------------------------
-                // Create Chart 3: Line Chart for Hours Spent
-                // -------------------------
-                int chartIndex3 = sheet.Charts.Add(ChartType.Line, 22, 0, 36, 7);
-                Chart chart3 = sheet.Charts[chartIndex3];
-                chart3.Title.Text = "Hours Spent per Phase";
-                chart3.NSeries.Add("H2:H4", true);
-                // Category data defaults to G2:G4.
+                // -------------------------------------------------
+                // 3. Pie Chart – Resource Allocation Distribution
+                // -------------------------------------------------
+                int pieChartIndex = sheet.Charts.Add(ChartType.Pie, 2, 20, 20, 30);
+                Chart pieChart = sheet.Charts[pieChartIndex];
+                pieChart.Title.Text = "Resource Allocation Distribution";
+                pieChart.NSeries.Add("D2:D7", true);
+                pieChart.NSeries.CategoryData = "A2:A7";
+                pieChart.Legend.Position = LegendPositionType.Right;
+                // Show data labels with percentage and category name
+                pieChart.NSeries[0].DataLabels.ShowValue = true;
+                pieChart.NSeries[0].DataLabels.ShowPercentage = true;
+                pieChart.NSeries[0].DataLabels.ShowCategoryName = true;
 
-                // Save the workbook to a file
-                string outputPath = "ProjectMetrics.xlsx";
-                workbook.Save(outputPath);
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ProjectMetricsCharts.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating charts:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

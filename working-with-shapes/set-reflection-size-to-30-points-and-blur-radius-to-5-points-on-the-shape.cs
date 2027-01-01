@@ -1,43 +1,50 @@
-// Title: Set shape reflection size to 30 points and blur radius to 5 points using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a reflection effect to a worksheet shape with Aspose.Cells in C# | C# code for setting blur radius on a shape using Aspose.Cells | Aspose.Cells shape effect format example for reflection and blur | unsupported shape visual effects in Aspose.Cells .NET | increase shape reflection intensity Aspose.Cells C# tutorial
-// Tags: shape reflection size Aspose.Cells | shape blur radius Aspose.Cells | apply effect format to worksheet shape C# | Aspose.Cells visual effects limitation | C# shape effect API Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a rectangle shape to the first worksheet, and saves it as ReflectionShape.xlsx. It also documents that the Shape.EffectFormat API (used for reflection size and blur radius) is not available in the current Aspose.Cells version, indicating the need for an upgrade to access these visual effects.
-class Program
+namespace ReflectionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Add a rectangle shape to the worksheet
+                // Parameters: upper left row, upper left column, upper left offset in pixels,
+                // lower right row, lower right column, lower right offset in pixels, width, height
+                // Using simple overload: AddRectangle(int upperLeftRow, int upperLeftColumn, int upperLeftRowOffset,
+                // int upperLeftColumnOffset, int width, int height)
+                Shape shape = worksheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 100);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 100);
+                // Access the reflection effect of the shape
+                ReflectionEffect reflection = shape.Reflection;
 
-            // NOTE: EffectFormat (reflection, blur, etc.) is not available in the current Aspose.Cells version.
-            // If needed, upgrade Aspose.Cells to a version that supports Shape.EffectFormat.
+                // Set the required reflection properties
+                reflection.Size = 30;   // Size in percentage (0-100)
+                reflection.Blur = 5;    // Blur radius in points
 
-            // Determine output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ReflectionShape.xlsx");
+                // Optionally, set the reflection type to Custom to ensure custom values are used
+                reflection.Type = ReflectionEffectType.Custom;
 
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Save the workbook to a file
+                string outputPath = "ReflectionShapeDemo.xlsx";
+                workbook.Save(outputPath);
 
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Reflection Size set to {reflection.Size} points.");
+                Console.WriteLine($"Reflection Blur set to {reflection.Blur} points.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while applying reflection settings:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

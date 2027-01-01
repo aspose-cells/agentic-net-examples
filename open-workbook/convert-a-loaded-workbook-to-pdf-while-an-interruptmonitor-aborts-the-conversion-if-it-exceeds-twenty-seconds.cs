@@ -1,87 +1,71 @@
-// Title: Convert an Excel workbook to PDF with a 20‑second timeout using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells convert Excel to PDF with cancellation after 20 seconds | Set a timeout for workbook.Save to PDF in Aspose.Cells .NET | Abort Aspose.Cells PDF conversion using CancellationToken in C# | How to limit Aspose.Cells PDF export duration to 20 seconds | Implement time‑bound Excel to PDF conversion with Aspose.Cells in .NET
-// Tags: Aspose.Cells PDF export timeout | C# workbook.Save with CancellationToken | Aspose.Cells PdfSaveOptions time limit | Excel to PDF conversion abort .NET | Task.Wait timeout for Aspose.Cells conversion
+// Title: C# Convert Excel workbook to PDF with a 20‑second timeout using Aspose.Cells InterruptMonitor
+// Common Searches: Aspose.Cells how to abort workbook.Save to PDF after 20 seconds in C# | C# interrupt long‑running Excel to PDF conversion with InterruptMonitor | Set a timeout for Aspose.Cells PDF export in .NET | Cancel Aspose.Cells PDF generation when it exceeds a time limit | Use System.Timers.Timer to stop Aspose.Cells PDF conversion
+// Tags: Aspose.Cells PDF export timeout | InterruptMonitor usage in C# | Workbook.Save with time limit | Excel to PDF conversion abort | System.Timers.Timer interrupt Aspose.Cells
 
 using System;
 using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures PdfSaveOptions, and runs workbook.Save inside a Task. It waits up to 20 seconds for the conversion; if the operation exceeds this limit, the CancellationTokenSource is cancelled, aborting the conversion and reporting a timeout. Exceptions are captured and displayed, and resources are cleaned up after execution.
-class WorkbookToPdfWithTimeout
+namespace WorkbookToPdfWithInterrupt
 {
-    static void Main()
+    // The example loads an Excel file into an Aspose.Cells Workbook, assigns an InterruptMonitor, and starts a 20‑second System.Timers.Timer. When the timer elapses, the monitor calls Interrupt(), causing the subsequent workbook.Save to PDF to throw a CellsException with code Interrupted. The exception is caught and reported; otherwise the PDF is saved successfully.
+    class Program
     {
-        // Paths for input workbook and output PDF
-        string inputPath = "input.xlsx";
-        string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Paths for input workbook and output PDF
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.pdf";
 
-        Workbook workbook = null;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Configure PDF save options
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-        // Use a task with timeout to limit conversion time (20 seconds)
-        CancellationTokenSource cts = new CancellationTokenSource();
-        Task conversionTask = Task.Run(() =>
-        {
             try
             {
-                workbook.Save(outputPath, pdfOptions);
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create an interrupt monitor and assign it to the workbook
+                InterruptMonitor monitor = new InterruptMonitor();
+                workbook.InterruptMonitor = monitor;
+
+                // Set up a timer that will trigger after 20 seconds (20000 ms)
+                using (System.Timers.Timer timeoutTimer = new System.Timers.Timer(20000) { AutoReset = false })
+                {
+                    timeoutTimer.Elapsed += (sender, e) =>
+                    {
+                        Console.WriteLine("Timeout reached – interrupting the PDF conversion.");
+                        monitor.Interrupt();
+                    };
+
+                    // Start the timer before beginning the conversion
+                    timeoutTimer.Start();
+
+                    try
+                    {
+                        Console.WriteLine("Starting PDF conversion...");
+                        // Perform the conversion; this call respects the InterruptMonitor
+                        workbook.Save(outputPath, SaveFormat.Pdf);
+                        Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+                    }
+                    catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
+                    {
+                        Console.WriteLine("The conversion was aborted because it exceeded the 20‑second limit.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"An unexpected error occurred during conversion: {ex.Message}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                // Propagate exception to the outer task
-                throw new InvalidOperationException("Conversion failed.", ex);
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
             }
-        }, cts.Token);
-
-        try
-        {
-            // Wait for the task to complete within the timeout period
-            bool completed = conversionTask.Wait(TimeSpan.FromSeconds(20));
-            if (completed)
-            {
-                Console.WriteLine("Workbook successfully converted to PDF.");
-            }
-            else
-            {
-                // Timeout occurred; cancel the task if possible
-                cts.Cancel();
-                Console.WriteLine("Conversion timed out after 20 seconds.");
-            }
-        }
-        catch (AggregateException aggEx)
-        {
-            // Handle exceptions thrown during conversion
-            foreach (var ex in aggEx.InnerExceptions)
-            {
-                Console.WriteLine($"Conversion error: {ex.Message}");
-            }
-        }
-        finally
-        {
-            // Clean up resources
-            cts.Dispose();
         }
     }
 }

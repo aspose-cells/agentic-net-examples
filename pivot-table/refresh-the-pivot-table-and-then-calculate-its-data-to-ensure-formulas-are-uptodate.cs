@@ -1,60 +1,70 @@
-// Title: How to refresh a PivotTable, calculate its data, and update workbook formulas using Aspose.Cells in C#
-// Common Searches: C# code to refresh an Excel PivotTable and recalculate data with Aspose.Cells | Aspose.Cells .NET example for refreshing pivot source and updating formulas | Programmatically recalculate workbook formulas after pivot refresh using Aspose.Cells | How to call RefreshData and CalculateData on a PivotTable in Aspose.Cells C# | Update PivotTable source data and recalculate workbook in Aspose.Cells .NET
-// Tags: Aspose.Cells pivot table refresh | PivotTable CalculateData method | Workbook.CalculateFormula usage | C# update Excel pivot source | Aspose.Cells data recalculation
+// Title: Refresh and calculate pivot tables in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# example for refreshing all pivot tables and updating their data using Aspose.Cells | How to recalculate pivot table results after source data changes with Aspose.Cells .NET | Aspose.Cells code to refresh pivot tables and run workbook calculations in a .xlsx file | Programmatically update pivot tables and recalculate formulas in Excel via Aspose.Cells C# | Refresh pivot tables and calculate data in an Excel workbook using Aspose.Cells library
+// Tags: pivot cache refresh Aspose.Cells | calculate pivot data Aspose.Cells | recalculate workbook formulas C# | enumerate worksheets with pivot tables .NET | programmatic pivot table update Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an existing Excel workbook, checks for a PivotTable on the first worksheet, refreshes its source data, calculates the PivotTable values, recalculates all workbook formulas, and saves the result to a new file.
+// The sample loads an Excel workbook, loops through each worksheet containing pivot tables, refreshes each pivot's data cache, calculates the pivot data into worksheet cells, recalculates all regular formulas, and saves the updated file, with error handling for missing files and exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths to the input and output Excel files.
+        const string inputPath = "PivotData.xlsx";
+        const string outputPath = "PivotData_Updated.xlsx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook from the specified file
+            // Load the workbook from the input file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
+            // Iterate through all worksheets that contain pivot tables.
+            bool pivotFound = false;
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine("No pivot tables found on the worksheet.");
+                if (sheet.PivotTables.Count == 0)
+                    continue;
+
+                pivotFound = true;
+                foreach (PivotTable pivot in sheet.PivotTables)
+                {
+                    // Refresh the pivot cache from its data source.
+                    pivot.RefreshData();
+
+                    // Calculate the pivot data into the worksheet cells.
+                    pivot.CalculateData();
+
+                    Console.WriteLine($"Pivot table '{pivot.Name}' refreshed and calculated.");
+                }
+            }
+
+            if (!pivotFound)
+            {
+                Console.WriteLine("No pivot tables were found in the workbook.");
                 return;
             }
 
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Refresh the pivot table's source data and recalculate its values
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // Recalculate all workbook formulas to keep them up‑to‑date
+            // Recalculate all regular formulas in the workbook to keep them up‑to‑date.
             workbook.CalculateFormula();
 
-            // Save the modified workbook
+            // Save the updated workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output any unexpected errors.
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

@@ -1,71 +1,76 @@
-// Title: Log workbook loading errors and unsupported feature warnings with Aspose.Cells for .NET
-// Common Searches: how to log Aspose.Cells workbook load errors in C# | capture unsupported feature warnings when opening an Excel file with Aspose.Cells | write Aspose.Cells load warnings to a text log file in .NET | C# example for logging workbook load exceptions using Aspose.Cells | handle missing LoadWarnings in Aspose.Cells versions prior to 23.12
-// Tags: Aspose.Cells workbook load error logging | C# log Excel load warnings | Aspose.Cells LoadOptions unsupported feature handling | write load exceptions to application log | Aspose.Cells version 23.12 load warnings support
+// Title: Capture unsupported feature load warnings from an Aspose.Cells workbook and write them to a log file using C#
+// Common Searches: C# example for logging Aspose.Cells workbook load warnings to a file | how to use IWarningCallback in Aspose.Cells to capture unsupported feature warnings | record Excel load warnings with Aspose.Cells LoadOptions in a .NET application | save Aspose.Cells load warning messages to a custom log file in C# | handle workbook loading warnings in Aspose.Cells using a custom warning callback
+// Tags: Aspose.Cells load warning callback implementation | log workbook load warnings C# | unsupported feature warnings Aspose.Cells | custom IWarningCallback for Excel loading | LoadOptions warning handling Aspose.Cells | timestamped warning logging .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a log directory, checks the Excel file, loads the workbook with Aspose.Cells, and records any loading exceptions or general errors to a specified log file. It notes that LoadWarnings are unavailable before version 23.12 and logs a success message when the workbook loads without exception.
-class Program
+namespace WarningCaptureDemo
 {
-    static void Main()
+    // The sample clears any existing warnings.log, checks for the input.xlsx file, configures LoadOptions with a custom IWarningCallback that formats each WarningInfo and appends it (with a timestamp) to the log file, loads the workbook using these options, and logs any exceptions that occur during loading.
+    class Program
     {
-        // Paths
-        string inputPath = @"C:\Data\Sample.xlsx";
-        string logPath   = @"C:\Logs\AppLog.txt";
+        // Path to the log file where warnings will be recorded
+        private static readonly string LogFilePath = "warnings.log";
 
-        try
+        static void Main(string[] args)
         {
-            // Ensure the log directory exists
-            string logDir = Path.GetDirectoryName(logPath) ?? string.Empty;
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-                Directory.CreateDirectory(logDir);
-        }
-        catch (Exception dirEx)
-        {
-            // If we cannot create the log directory, write to console and abort
-            Console.WriteLine($"Failed to create log directory: {dirEx.Message}");
-            return;
-        }
+            // Ensure a clean log at each run
+            if (File.Exists(LogFilePath))
+                File.Delete(LogFilePath);
 
-        try
-        {
-            // Verify the input file exists
+            // Input workbook path – adjust as needed for your environment
+            string inputPath = "input.xlsx";
+
             if (!File.Exists(inputPath))
             {
-                File.AppendAllText(logPath,
-                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - Error: Input file not found: {inputPath}{Environment.NewLine}");
+                Log($"ERROR: Input file not found – {inputPath}");
+                Console.WriteLine($"ERROR: Input file not found – {inputPath}");
                 return;
             }
 
-            Workbook workbook;
+            // Configure load options with a custom warning callback
+            LoadOptions loadOptions = new LoadOptions
+            {
+                WarningCallback = new LoadWarningCallback()
+            };
+
             try
             {
-                // Load workbook (default LoadOptions)
-                workbook = new Workbook(inputPath);
+                // Load the workbook; any unsupported‑feature warnings will be routed to the callback
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+                Console.WriteLine("Workbook loaded successfully.");
             }
-            catch (Exception loadEx)
+            catch (Exception ex)
             {
-                // Log loading exceptions (including possible warnings encapsulated as exceptions)
-                File.AppendAllText(logPath,
-                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - Load Exception: {loadEx.Message}{Environment.NewLine}");
-                return;
+                // Log any exception that occurs during loading
+                Log($"EXCEPTION: {ex.GetType().Name} – {ex.Message}");
+                Console.WriteLine($"EXCEPTION: {ex.GetType().Name} – {ex.Message}");
             }
-
-            // Aspose.Cells versions prior to 23.12 do not expose LoadWarnings directly.
-            // If needed, developers can inspect workbook.LoadOptions or handle specific exceptions.
-            // Here we simply log that the workbook was loaded successfully.
-            File.AppendAllText(logPath,
-                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - Workbook loaded successfully.{Environment.NewLine}");
-
-            // Further processing of the workbook can be placed here...
         }
-        catch (Exception ex)
+
+        // Simple helper to append a timestamped line to the log file
+        private static void Log(string message)
         {
-            // Log any unexpected exceptions
-            File.AppendAllText(logPath,
-                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - Exception: {ex.Message}{Environment.NewLine}");
+            string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}";
+            File.AppendAllText(LogFilePath, line + Environment.NewLine);
+        }
+
+        // Custom implementation of IWarningCallback to capture load warnings
+        private class LoadWarningCallback : IWarningCallback
+        {
+            public void Warning(WarningInfo warningInfo)
+            {
+                // Build a detailed warning message
+                string warningMessage = $"Warning Type: {warningInfo.Type}, Description: {warningInfo.Description}";
+
+                // Record the warning in the log file
+                Program.Log(warningMessage);
+
+                // Optionally also write to console for immediate visibility
+                Console.WriteLine(warningMessage);
+            }
         }
     }
 }

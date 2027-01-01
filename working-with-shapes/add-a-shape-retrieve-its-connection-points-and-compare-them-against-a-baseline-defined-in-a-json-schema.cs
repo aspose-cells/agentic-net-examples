@@ -1,6 +1,6 @@
-// Title: Create a rectangle shape in an Excel worksheet, extract its connection points, and validate the data with a JSON schema using Aspose.Cells for .NET
-// Common Searches: how to add a rectangle shape to an Excel worksheet with Aspose.Cells C# | retrieve connection points from a shape in Aspose.Cells .NET | validate shape connection point data against a JSON schema in C# | use reflection to read shape connection point properties in Aspose.Cells | save workbook after adding shapes with Aspose.Cells C#
-// Tags: Aspose.Cells add rectangle shape | Aspose.Cells get shape connection points | C# reflection read shape properties | JSON schema validation of shape data | Aspose.Cells save workbook with shapes
+// Title: Validate rectangle AutoShape connection points against a JSON baseline using Aspose.Cells for .NET
+// Common Searches: how to get connection points of an AutoShape using Aspose.Cells in C# | compare shape connection points with a JSON baseline in .NET | validate rectangle AutoShape points against expected values with Aspose.Cells | Aspose.Cells example for extracting shape connection points | C# code to check Excel shape connection points tolerance
+// Tags: Aspose.Cells shape connection points extraction | C# rectangle AutoShape creation Aspose.Cells | JSON baseline comparison for Excel shape points | floating‑point tolerance validation Aspose.Cells | save workbook after shape validation Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -9,134 +9,132 @@ using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new Workbook, adds a rectangle Shape to the first worksheet, attempts to obtain its connection points via GetConnectionPoints, extracts each point's Index, X, and Y values using reflection, serializes the collection to JSON, validates that each point contains the required data types, reports the validation outcome, and finally saves the workbook as ShapeWithConnectionPoints.xlsx.
-class ShapeConnectionPointsValidator
+namespace ShapeConnectionPointsValidator
 {
-    static void Main()
+    // The sample creates a new workbook, adds a rectangle AutoShape, extracts its connection points via GetConnectionPoints(), loads expected points from a JSON baseline file, compares the two sets with a small floating‑point tolerance, prints a detailed validation report, and saves the workbook for visual inspection.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
+            // Paths
+            const string baselinePath = "baseline.json";
+            const string outputWorkbook = "ShapeWithConnectionPoints.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: upper‑left row, upper‑left column, top offset, left offset, height, width
-            int upperLeftRow = 2;
-            int upperLeftColumn = 2;
-            int top = 5;      // pixels
-            int left = 5;     // pixels
-            int height = 100; // pixels
-            int width = 150;  // pixels
-
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                upperLeftRow,
-                upperLeftColumn,
-                top,
-                left,
-                height,
-                width);
-            shape.Name = "MyRectangle";
-
-            // Retrieve connection points from the shape (if supported)
-            var connectionPointsData = new List<Dictionary<string, object>>();
             try
             {
-                // Some shape types expose connection points via GetConnectionPoints()
-                // The API may not be available in all versions; handle gracefully.
-                var cpCollection = shape.GetConnectionPoints();
+                // 1. Create a new workbook and add a rectangle shape
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                if (cpCollection != null)
-                {
-                    // Iterate using reflection to avoid compile‑time dependency on specific types
-                    foreach (var cp in cpCollection)
-                    {
-                        // Expect properties Index, X, Y
-                        var point = new Dictionary<string, object>
-                        {
-                            { "Index", GetPropertyValue<int>(cp, "Index") },
-                            { "X", GetPropertyValue<double>(cp, "X") },
-                            { "Y", GetPropertyValue<double>(cp, "Y") }
-                        };
-                        connectionPointsData.Add(point);
-                    }
-                }
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                // Adding a rectangle shape (AutoShapeType.Rectangle)
+                Shape shape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle,
+                    2,          // top row
+                    1,          // left column
+                    0,          // top offset (pixels)
+                    0,          // left offset (pixels)
+                    100,        // height (pixels)
+                    200);       // width (pixels)
+
+                // 2. Retrieve connection points
+                float[][] actualPoints = shape.GetConnectionPoints();
+
+                // 3. Load baseline connection points from JSON schema
+                List<float[]> baselinePoints = LoadBaseline(baselinePath);
+
+                // 4. Compare actual points with baseline
+                bool match = ComparePoints(actualPoints, baselinePoints, out string comparisonReport);
+
+                // 5. Output results
+                Console.WriteLine("=== Connection Points Validation ===");
+                Console.WriteLine(comparisonReport);
+                Console.WriteLine(match
+                    ? "Result: All connection points match the baseline."
+                    : "Result: Connection points do NOT match the baseline.");
+
+                // 6. Save workbook for visual inspection (optional)
+                workbook.Save(outputWorkbook);
+                Console.WriteLine($"Workbook saved to \"{outputWorkbook}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Unable to retrieve connection points: " + ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
 
-            // Serialize the connection points list to JSON (for demonstration)
-            string connectionPointsJson = JsonSerializer.Serialize(
-                connectionPointsData,
-                new JsonSerializerOptions { WriteIndented = true });
-            Console.WriteLine("Connection points JSON:");
-            Console.WriteLine(connectionPointsJson);
+        static List<float[]> LoadBaseline(string filePath)
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"Baseline JSON file not found at \"{filePath}\".");
 
-            // Simple validation: ensure each item contains Index (int), X (double), Y (double)
-            var validationErrors = new List<string>();
-            bool isValid = true;
-            foreach (var point in connectionPointsData)
+            string jsonContent = File.ReadAllText(filePath);
+            using JsonDocument doc = JsonDocument.Parse(jsonContent);
+            JsonElement root = doc.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Baseline JSON must be an array of point objects.");
+
+            var points = new List<float[]>();
+            foreach (JsonElement element in root.EnumerateArray())
             {
-                if (!point.ContainsKey("Index") || !(point["Index"] is int))
-                    validationErrors.Add("Missing or invalid 'Index'.");
-
-                if (!point.ContainsKey("X") || !(point["X"] is double))
-                    validationErrors.Add("Missing or invalid 'X'.");
-
-                if (!point.ContainsKey("Y") || !(point["Y"] is double))
-                    validationErrors.Add("Missing or invalid 'Y'.");
-            }
-
-            if (validationErrors.Count > 0)
-                isValid = false;
-
-            // Output validation result
-            Console.WriteLine("Connection points validation result: " + (isValid ? "Valid" : "Invalid"));
-            if (!isValid)
-            {
-                Console.WriteLine("Validation errors:");
-                foreach (string error in validationErrors)
+                if (!element.TryGetProperty("X", out JsonElement xElem) ||
+                    !element.TryGetProperty("Y", out JsonElement yElem))
                 {
-                    Console.WriteLine("- " + error);
+                    throw new InvalidDataException("Each point object must contain \"X\" and \"Y\" properties.");
                 }
+
+                float x = xElem.GetSingle();
+                float y = yElem.GetSingle();
+                points.Add(new float[] { x, y });
             }
 
-            // Optionally, save the workbook to verify shape persistence (lifecycle rule: save)
-            string outputPath = Path.Combine(Environment.CurrentDirectory, "ShapeWithConnectionPoints.xlsx");
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine("Workbook saved to: " + outputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Failed to save workbook: " + ex.Message);
-            }
+            return points;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
-    }
 
-    // Helper method to safely get a property value via reflection
-    private static T GetPropertyValue<T>(object obj, string propertyName)
-    {
-        try
+        /// <summary>
+        /// Compares the actual connection points with the baseline points.
+        /// Returns true if they match within a tolerance; otherwise false.
+        /// </summary>
+        static bool ComparePoints(float[][] actual, List<float[]> baseline, out string report)
         {
-            var prop = obj.GetType().GetProperty(propertyName);
-            if (prop != null && prop.GetValue(obj) is T value)
-                return value;
+            const float tolerance = 0.001f; // Acceptable difference due to floating‑point rounding
+            var sb = new System.Text.StringBuilder();
+
+            if (actual == null)
+            {
+                report = "Actual connection points are null.";
+                return false;
+            }
+
+            if (actual.Length != baseline.Count)
+            {
+                sb.AppendLine($"Count mismatch: actual={actual.Length}, baseline={baseline.Count}.");
+                report = sb.ToString();
+                return false;
+            }
+
+            bool allMatch = true;
+            for (int i = 0; i < actual.Length; i++)
+            {
+                float ax = actual[i][0];
+                float ay = actual[i][1];
+                float bx = baseline[i][0];
+                float by = baseline[i][1];
+
+                bool xMatch = Math.Abs(ax - bx) <= tolerance;
+                bool yMatch = Math.Abs(ay - by) <= tolerance;
+
+                sb.AppendLine($"Point {i + 1}: Actual (X={ax}, Y={ay}) | Expected (X={bx}, Y={by}) => " +
+                              $"{(xMatch && yMatch ? "Match" : "Mismatch")}");
+
+                if (!xMatch || !yMatch)
+                    allMatch = false;
+            }
+
+            report = sb.ToString();
+            return allMatch;
         }
-        catch
-        {
-            // Ignore and fall through
-        }
-        return default;
     }
 }

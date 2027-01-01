@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Pivot Table Agent
 category: pivot-table
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, configure, refresh, calculate, filter, group, and format Excel PivotTables in C#
 primary_apis: [PivotTable, PivotTableCollection, PivotField, PivotItem, PivotFieldType]
 search_intents: [create PivotTable in C#, refresh Excel PivotTable, add PivotTable fields, group PivotTable data]
 related_categories: [../slicer/, ../timeline/, ../working-with-tables/, ../working-with-charts/]
+package_version: 26.11.0
+file_count: 281
 ---
 
 # Aspose.Cells Pivot Table Agent Instructions
@@ -324,3 +326,9 @@ Interpret one developer intent
 
 A `pivot-table` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **281** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `pivot-table` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Pivot`, `Aspose.Cells.ExternalConnections`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Slicers`, `Aspose.Cells.Settings`, `Aspose.Cells.Tables`, `Aspose.Cells.Drawing`, `Aspose.Cells.Ods`, `Aspose.Cells.LowCode`, `Aspose.Cells.Timelines`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Diagnostics`, `System.Reflection`, `System.Threading.Tasks`, `System.Data`, `System.Linq`, `System.Text`, `System.Globalization`, `System.Text.Json`. Import only the namespaces required by the selected source file.

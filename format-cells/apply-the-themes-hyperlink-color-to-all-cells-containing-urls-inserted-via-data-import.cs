@@ -1,100 +1,119 @@
-// Title: Set the workbook's theme hyperlink color on cells containing URLs during data import with Aspose.Cells for .NET (C#)
-// Common Searches: how to apply theme hyperlink color to URL cells using Aspose.Cells C# | apply hyperlink formatting to cells that contain links while importing Excel data in .NET | detect URLs in Excel cells and set theme hyperlink style with Aspose.Cells | C# Aspose.Cells change font color and underline for cells containing web addresses | use regex to find URLs and style them as hyperlinks in an Aspose.Cells workbook
-// Tags: theme hyperlink color styling Aspose.Cells | url detection regex C# Aspose.Cells | apply font color underline to hyperlink cells Aspose.Cells | traverse used range cells Aspose.Cells | conditional cell formatting based on URL Aspose.Cells
-
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 using System.Drawing;
 
-// The example loads or creates a workbook, scans every cell in the used range with a regex to identify URLs, and then applies the workbook's theme hyperlink color along with underline formatting to those cells before saving the file.
-class ApplyHyperlinkThemeColor
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine input and output file paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        Workbook workbook = null;
+
         try
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
+            // Load existing workbook if it exists; otherwise create a sample workbook
             if (File.Exists(inputPath))
             {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load '{inputPath}': {loadEx.Message}");
-                    return;
-                }
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                workbook = new Workbook();
-                // Add a sample sheet with some data for demonstration
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("https://example.com");
-                ws.Cells["B2"].PutValue("Not a link");
+                workbook = CreateSampleWorkbook();
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Created a sample workbook in memory.");
             }
 
-            // Use a default hyperlink color (blue). Theme hyperlink color retrieval is omitted for compatibility.
-            Color hyperlinkColor = Color.Blue;
+            // Create a style that mimics the built‑in Hyperlink style (blue, single underline)
+            Style hyperlinkStyle = workbook.CreateStyle();
+            hyperlinkStyle.Font.Color = Color.Blue;
+            hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
 
-            // Simple URL detection regex
-            Regex urlRegex = new Regex(@"^(http|https|ftp)://", RegexOptions.IgnoreCase);
+            // Simple regex to identify URLs
+            Regex urlRegex = new Regex(@"^https?://", RegexOptions.IgnoreCase);
 
-            // Iterate through all worksheets
+            // Iterate through all worksheets and cells
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Get the used range of the sheet
-                Aspose.Cells.Range maxRange = sheet.Cells.MaxDisplayRange;
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                int startRow = maxRange.FirstRow;
-                int endRow = maxRange.FirstRow + maxRange.RowCount - 1;
-                int startCol = maxRange.FirstColumn;
-                int endCol = maxRange.FirstColumn + maxRange.ColumnCount - 1;
-
-                // Loop through each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    for (int col = startCol; col <= endCol; col++)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        Cell cell = sheet.Cells[row, col];
-                        string cellValue = cell.StringValue?.Trim();
-
-                        // Check if the cell contains a URL
-                        if (!string.IsNullOrEmpty(cellValue) && urlRegex.IsMatch(cellValue))
+                        Cell cell = cells[row, col];
+                        if (cell.Type == CellValueType.IsString)
                         {
-                            // Apply the hyperlink style
-                            Style style = cell.GetStyle();
-                            style.Font.Color = hyperlinkColor;
-                            style.Font.Underline = FontUnderlineType.Single;
-                            cell.SetStyle(style);
+                            string text = cell.StringValue?.Trim();
+                            if (!string.IsNullOrEmpty(text) && urlRegex.IsMatch(text))
+                            {
+                                // Apply hyperlink visual style
+                                cell.SetStyle(hyperlinkStyle);
+
+                                try
+                                {
+                                    // Add a clickable hyperlink
+                                    sheet.Hyperlinks.Add(row, col, 1, 1, text);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Console.WriteLine($"Failed to add hyperlink at ({row},{col}): {ex.Message}");
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // Save the modified workbook
+            // Ensure the output directory exists
             try
             {
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved with hyperlink styling applied to \"{outputPath}\".");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Creates a sample workbook containing some data with URLs.
+    /// This method is used only when the specified input file does not exist.
+    /// </summary>
+    private static Workbook CreateSampleWorkbook()
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        // Sample data
+        ws.Cells["A1"].PutValue("Name");
+        ws.Cells["B1"].PutValue("Website");
+        ws.Cells["A2"].PutValue("Aspose");
+        ws.Cells["B2"].PutValue("https://www.aspose.com");
+        ws.Cells["A3"].PutValue("GitHub");
+        ws.Cells["B3"].PutValue("https://github.com/aspose");
+        ws.Cells["A4"].PutValue("Non‑URL");
+        ws.Cells["B4"].PutValue("Just some text");
+
+        return wb;
     }
 }

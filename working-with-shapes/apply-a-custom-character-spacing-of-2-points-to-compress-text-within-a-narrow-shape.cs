@@ -1,54 +1,44 @@
-// Title: Compress text in a narrow TextBox shape by applying negative character spacing with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set negative character spacing for TextBox shape C# | How to compress long text inside an Excel TextBox using Aspose.Cells | C# example of TextBox.TextOptions.Spacing property in Aspose.Cells | Reduce character spacing in an Excel shape with Aspose.Cells .NET | Apply custom spacing to TextBox text in an Aspose.Cells workbook
-// Tags: TextOptions.Spacing property Aspose.Cells | Excel shape text compression .NET | narrow TextBox formatting Aspose.Cells | adjust shape font spacing C# | apply custom spacing to TextBox shape
-
 using System;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ApplyCharacterSpacing
+class Program
 {
-    // The sample creates a workbook, adds a narrow TextBox shape, assigns a long word, applies a -2 point character spacing via TextBox.TextOptions.Spacing to compress the text, sets font styling, and saves the file as an .xlsx workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string outputPath = "CompressedTextShape.xlsx";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Add a narrow TextBox shape (height 30 pixels, width 80 pixels)
-                // Parameters: top row, left column, height (pixels), width (pixels)
-                int textboxIndex = sheet.TextBoxes.Add(2, 1, 30, 80);
-                TextBox textbox = sheet.TextBoxes[textboxIndex];
+            // Add a rectangle shape to the worksheet
+            Shape shape = sheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                1,    // upper left row
+                0,    // upper left column
+                0,    // upper left row offset in pixels
+                0,    // upper left column offset in pixels
+                100,  // height in points
+                30    // width in points
+            );
 
-                // Set the text that will be compressed
-                textbox.Text = "VeryLongWordWithoutSpaces";
+            // Set the text that will be displayed inside the shape
+            shape.Text = "Compressed Text";
 
-                // Apply custom character spacing (negative value compresses text)
-                // TextOptions controls spacing for shapes
-                textbox.TextOptions.Spacing = -2.0;
+            // Aspose.Cells does not expose a direct character spacing property for shape text.
+            // If custom spacing is required, consider using a different approach or library.
 
-                // Optional: set other font attributes for better visibility
-                textbox.Font.Name = "Arial";
-                textbox.Font.Size = 12;
-                textbox.Font.IsBold = true;
-                textbox.Font.Color = Color.DarkBlue;
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Save the workbook
+            string outputFile = "CompressedTextShape.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved to {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

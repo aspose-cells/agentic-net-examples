@@ -1,72 +1,62 @@
-// Title: How to send an Excel shape to the back of the Z‑order using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to send shape behind cells | C# move Excel rectangle shape to back layer with Aspose.Cells | Make cells visible through a shape using Aspose.Cells .NET | Programmatically change Z‑order of a shape in an Aspose.Cells workbook | Aspose.Cells example: send worksheet shape to back of Z‑order
-// Tags: Aspose.Cells shape Z-order API | C# Excel shape back positioning | Aspose.Cells worksheet shape layering | Programmatic shape Z-order adjustment .NET | Excel cell visibility through shape Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ShapeZOrderDemo
 {
-    // The example loads or creates an Excel workbook, ensures a rectangle shape exists on the first worksheet, retrieves the shape, sets its ZOrderPosition to 0 to move it to the back of the Z‑order so underlying cells become visible, and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.xlsx";
+            // Define file paths
+            string outputPathInitial = "ShapeFrontDemo.xlsx";
+            string outputPathFinal = "ShapeBackDemo.xlsx";
 
             try
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one.
-                if (File.Exists(inputFile))
-                {
-                    workbook = new Workbook(inputFile);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a default workbook with one worksheet
-
-                    // Add a sample shape so the example works without an input file.
-                    Worksheet wsInit = workbook.Worksheets[0];
-                    Shape demoShape = wsInit.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
-                    demoShape.Name = "DemoShape";
-                }
-
-                // Access the first worksheet.
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure there is at least one shape to manipulate.
-                if (worksheet.Shapes.Count > 0)
-                {
-                    try
-                    {
-                        // Retrieve the first shape (or use a named shape).
-                        Shape shape = worksheet.Shapes[0]; // or worksheet.Shapes["MyShape"]
+                // Populate some sample data in cells that will be covered by the shape
+                worksheet.Cells["A1"].PutValue("Header");
+                worksheet.Cells["A2"].PutValue("Row 1");
+                worksheet.Cells["A3"].PutValue("Row 2");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["B2"].PutValue(123);
+                worksheet.Cells["B3"].PutValue(456);
 
-                        // Move the shape to the back of the Z‑order by setting its ZOrderPosition to the minimum.
-                        shape.ZOrderPosition = 0;
-                    }
-                    catch (Exception exShape)
-                    {
-                        Console.WriteLine($"Shape manipulation error: {exShape.Message}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No shapes found in the worksheet.");
-                }
+                // Add a rectangle shape that covers cells A1:B3
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                // Using pixel offsets of 0 for simplicity
+                Shape rectangle = worksheet.Shapes.AddRectangle(0, 0, 0, 0, 150, 300);
+                rectangle.Name = "CoverRectangle";
 
-                // Save the modified workbook.
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved to '{outputFile}'.");
+                // Set a solid fill so the shape initially hides the cells
+                rectangle.Fill.FillType = FillType.Solid;
+                rectangle.Fill.SolidFill.Color = System.Drawing.Color.FromArgb(128, System.Drawing.Color.Yellow); // semi‑transparent yellow
+
+                // Ensure the shape is placed in front (default) and save the initial workbook
+                workbook.Save(outputPathInitial);
+                Console.WriteLine($"Initial workbook saved with shape in front: {Path.GetFullPath(outputPathInitial)}");
+
+                // Move the shape to the back of the Z‑order hierarchy
+                // Passing a negative value sends the shape to the back; using -1 moves it one step back,
+                // using a large negative value ensures it goes to the very back.
+                rectangle.ToFrontOrBack(-1000);
+                Console.WriteLine("Shape moved to the back of the Z‑order.");
+
+                // Save the workbook after moving the shape
+                workbook.Save(outputPathFinal);
+                Console.WriteLine($"Final workbook saved with shape at back: {Path.GetFullPath(outputPathFinal)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Output any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

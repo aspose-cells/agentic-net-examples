@@ -1,98 +1,94 @@
-// Title: Verify that a copied worksheet retains the same paper size, margins, and orientation using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells compare page setup of source and copied worksheet | how to check if worksheet margins are identical after copying with Aspose.Cells | validate paper size and orientation after worksheet copy in .NET | detect mismatched page setup properties between two worksheets using Aspose.Cells | Aspose.Cells C# ensure copied sheet keeps original page layout settings
-// Tags: Aspose.Cells worksheet page setup comparison | C# verify worksheet margins after copy | Aspose.Cells paper size orientation check | page setup property validation Aspose.Cells | copy worksheet preserve page layout .NET
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using System.IO;
 
-// The example loads a source Excel workbook, copies its first worksheet into a new workbook, and then retrieves the PageSetup objects for both the source and destination worksheets. It compares paper size, orientation, and all margin values, logs any mismatches, reports whether the page setup matches exactly, and finally saves the destination workbook.
-class Program
+namespace WorksheetPageSetupCopyCompare
 {
-    static void Main()
+    class Program
     {
-        // Load the source workbook
-        Workbook sourceWorkbook = new Workbook("source.xlsx");
-
-        // Create an empty destination workbook
-        Workbook destinationWorkbook = new Workbook();
-
-        // Copy the first worksheet from source to destination
-        // (Assumes at least one worksheet exists in the source)
-        sourceWorkbook.Worksheets[0].Copy(destinationWorkbook.Worksheets[0]);
-
-        // Get references to the source and destination worksheets
-        Worksheet sourceWorksheet = sourceWorkbook.Worksheets[0];
-        Worksheet destinationWorksheet = destinationWorkbook.Worksheets[0];
-
-        // Retrieve the PageSetup objects for both worksheets
-        PageSetup sourceSetup = sourceWorksheet.PageSetup;
-        PageSetup destinationSetup = destinationWorksheet.PageSetup;
-
-        // Flag to track if all settings match
-        bool isExactMatch = true;
-
-        // Compare paper size
-        if (sourceSetup.PaperSize != destinationSetup.PaperSize)
+        static void Main(string[] args)
         {
-            isExactMatch = false;
-            Console.WriteLine($"PaperSize mismatch: Source={sourceSetup.PaperSize}, Destination={destinationSetup.PaperSize}");
-        }
+            try
+            {
+                // -----------------------------
+                // 1. Create source workbook and configure page setup
+                // -----------------------------
+                Workbook sourceWorkbook = new Workbook();
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+                sourceSheet.Name = "SourceSheet";
 
-        // Compare orientation
-        if (sourceSetup.Orientation != destinationSetup.Orientation)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"Orientation mismatch: Source={sourceSetup.Orientation}, Destination={destinationSetup.Orientation}");
-        }
+                // Set some sample data
+                sourceSheet.Cells["A1"].PutValue("Sample Data");
+                sourceSheet.Cells["B2"].PutValue(12345);
 
-        // Compare margins (values are in points)
-        if (sourceSetup.TopMargin != destinationSetup.TopMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"TopMargin mismatch: Source={sourceSetup.TopMargin}, Destination={destinationSetup.TopMargin}");
-        }
+                // Configure page setup
+                PageSetup srcSetup = sourceSheet.PageSetup;
+                srcSetup.PaperSize = PaperSizeType.PaperA4;
+                srcSetup.Orientation = PageOrientationType.Landscape;
+                srcSetup.LeftMargin = 0.5;   // centimeters
+                srcSetup.RightMargin = 0.5;
+                srcSetup.TopMargin = 0.7;
+                srcSetup.BottomMargin = 0.7;
 
-        if (sourceSetup.BottomMargin != destinationSetup.BottomMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"BottomMargin mismatch: Source={sourceSetup.BottomMargin}, Destination={destinationSetup.BottomMargin}");
-        }
+                // Optional: save source workbook for inspection
+                string sourcePath = "SourceWorkbook.xlsx";
+                sourceWorkbook.Save(sourcePath);
+                Console.WriteLine($"Source workbook saved as '{sourcePath}'.");
 
-        if (sourceSetup.LeftMargin != destinationSetup.LeftMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"LeftMargin mismatch: Source={sourceSetup.LeftMargin}, Destination={destinationSetup.LeftMargin}");
-        }
+                // -----------------------------
+                // 2. Copy worksheet to a new workbook
+                // -----------------------------
+                Workbook destWorkbook = new Workbook();
+                // Remove the default empty sheet created by the constructor
+                destWorkbook.Worksheets.Clear();
 
-        if (sourceSetup.RightMargin != destinationSetup.RightMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"RightMargin mismatch: Source={sourceSetup.RightMargin}, Destination={destinationSetup.RightMargin}");
-        }
+                // Add a copy of the source worksheet (AddCopy expects the sheet name)
+                int copiedIndex = destWorkbook.Worksheets.AddCopy(sourceSheet.Name);
+                Worksheet destSheet = destWorkbook.Worksheets[copiedIndex];
+                destSheet.Name = "CopiedSheet";
 
-        if (sourceSetup.HeaderMargin != destinationSetup.HeaderMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"HeaderMargin mismatch: Source={sourceSetup.HeaderMargin}, Destination={destinationSetup.HeaderMargin}");
-        }
+                // -----------------------------
+                // 3. Compare page setup properties
+                // -----------------------------
+                PageSetup destSetup = destSheet.PageSetup;
 
-        if (sourceSetup.FooterMargin != destinationSetup.FooterMargin)
-        {
-            isExactMatch = false;
-            Console.WriteLine($"FooterMargin mismatch: Source={sourceSetup.FooterMargin}, Destination={destinationSetup.FooterMargin}");
-        }
+                bool paperSizeMatch = srcSetup.PaperSize == destSetup.PaperSize;
+                bool orientationMatch = srcSetup.Orientation == destSetup.Orientation;
+                bool leftMarginMatch = Math.Abs(srcSetup.LeftMargin - destSetup.LeftMargin) < 0.0001;
+                bool rightMarginMatch = Math.Abs(srcSetup.RightMargin - destSetup.RightMargin) < 0.0001;
+                bool topMarginMatch = Math.Abs(srcSetup.TopMargin - destSetup.TopMargin) < 0.0001;
+                bool bottomMarginMatch = Math.Abs(srcSetup.BottomMargin - destSetup.BottomMargin) < 0.0001;
 
-        // Output final result
-        if (isExactMatch)
-        {
-            Console.WriteLine("Destination worksheet's paper size, margins, and orientation exactly match the source.");
-        }
-        else
-        {
-            Console.WriteLine("There are mismatches in the destination worksheet's page setup.");
-        }
+                Console.WriteLine("=== Page Setup Comparison Results ===");
+                Console.WriteLine($"Paper Size Match      : {paperSizeMatch} (Source: {srcSetup.PaperSize}, Destination: {destSetup.PaperSize})");
+                Console.WriteLine($"Orientation Match     : {orientationMatch} (Source: {srcSetup.Orientation}, Destination: {destSetup.Orientation})");
+                Console.WriteLine($"Left Margin Match     : {leftMarginMatch} (Source: {srcSetup.LeftMargin}, Destination: {destSetup.LeftMargin})");
+                Console.WriteLine($"Right Margin Match    : {rightMarginMatch} (Source: {srcSetup.RightMargin}, Destination: {destSetup.RightMargin})");
+                Console.WriteLine($"Top Margin Match      : {topMarginMatch} (Source: {srcSetup.TopMargin}, Destination: {destSetup.TopMargin})");
+                Console.WriteLine($"Bottom Margin Match   : {bottomMarginMatch} (Source: {srcSetup.BottomMargin}, Destination: {destSetup.BottomMargin})");
 
-        // Save the destination workbook
-        destinationWorkbook.Save("destination.xlsx");
+                if (paperSizeMatch && orientationMatch && leftMarginMatch && rightMarginMatch && topMarginMatch && bottomMarginMatch)
+                {
+                    Console.WriteLine("All page setup properties match exactly after copying.");
+                }
+                else
+                {
+                    Console.WriteLine("One or more page setup properties do NOT match after copying.");
+                }
+
+                // -----------------------------
+                // 4. Save the destination workbook
+                // -----------------------------
+                string destPath = "DestinationWorkbook.xlsx";
+                destWorkbook.Save(destPath);
+                Console.WriteLine($"Destination workbook saved as '{destPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

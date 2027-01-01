@@ -1,125 +1,85 @@
-// Title: Convert JSON array to CSV with a semicolon delimiter using Aspose.Cells TxtSaveOptions in C#
-// Common Searches: C# Aspose.Cells convert JSON file to CSV with custom semicolon separator | How to use TxtSaveOptions to export a worksheet as CSV with UTF-8 encoding in .NET | Convert JSON array to DataTable and save as CSV using Aspose.Cells library | Aspose.Cells CSV export custom delimiter example C# | Read JSON file and write to CSV with semicolon using Aspose.Cells
-// Tags: Aspose.Cells TxtSaveOptions CSV export | JSON to DataTable conversion C# | custom CSV delimiter semicolon Aspose.Cells | UTF-8 CSV output Aspose.Cells | C# workbook save as CSV
+// Title: Convert JSON to CSV with a custom delimiter using Aspose.Cells JsonUtility in C#
+// Common Searches: c# convert json file to csv with pipe delimiter using Aspose.Cells | asp.net core command line tool to transform json to csv with custom separator | import json array as table and export as csv using Aspose.Cells JsonUtility | set custom separator for TxtSaveOptions when saving workbook as csv in C# | how to read json from file and save as csv with semicolon delimiter using Aspose.Cells | batch convert multiple json files to csv with custom delimiter using Aspose.Cells library
+// Tags: Aspose.Cells JsonUtility import JSON data | TxtSaveOptions set separator for CSV export | C# convert JSON array to CSV table | command‑line JSON to CSV Aspose.Cells | Workbook.Save CSV with custom delimiter
 
 using System;
-using System.Data;
 using System.IO;
-using System.Text;
-using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
+using Aspose.Cells.Saving;
 
-// The example reads a JSON file containing an array of objects, converts it to a DataTable, writes the data into an Aspose.Cells workbook, and saves the first worksheet as a CSV file using TxtSaveOptions with a semicolon separator and UTF-8 encoding.
-class JsonToCsvConverter
+namespace JsonToCsvConverter
 {
-    static void Main()
+    // A C# console program that accepts a JSON file path and a delimiter argument, validates the input, imports the JSON content into an in‑memory Aspose.Cells workbook using JsonUtility with ArrayAsTable enabled, configures TxtSaveOptions to use the specified delimiter, and saves the workbook as a CSV file with the same base name. The utility creates the output directory if necessary and reports success or errors to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define input and output file paths
-            string jsonPath = "input.json";
-            string csvPath = "output.csv";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: JsonToCsvConverter <inputJsonPath> <delimiter>");
+                return;
+            }
 
-            // Verify that the JSON input file exists
+            string jsonPath = args[0];
+            string delimiterArg = args[1];
+
             if (!File.Exists(jsonPath))
             {
                 Console.WriteLine($"Error: JSON file not found at '{jsonPath}'.");
                 return;
             }
 
-            // Read JSON content
-            string jsonContent = File.ReadAllText(jsonPath);
+            // Use the first character of the delimiter argument (default to comma)
+            char csvDelimiter = delimiterArg.Length > 0 ? delimiterArg[0] : ',';
 
-            // Convert JSON to DataTable
-            DataTable table = ConvertJsonToDataTable(jsonContent);
-            if (table == null || table.Columns.Count == 0)
+            try
             {
-                Console.WriteLine("Error: JSON content could not be converted to a DataTable.");
-                return;
-            }
+                // Read JSON content
+                string jsonContent = File.ReadAllText(jsonPath);
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+                // Create an in‑memory workbook
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Write column headers
-            for (int col = 0; col < table.Columns.Count; col++)
-            {
-                sheet.Cells[0, col].PutValue(table.Columns[col].ColumnName);
-            }
-
-            // Write data rows
-            for (int row = 0; row < table.Rows.Count; row++)
-            {
-                for (int col = 0; col < table.Columns.Count; col++)
+                // Set JSON import options (treat arrays as tables)
+                JsonLayoutOptions jsonOptions = new JsonLayoutOptions
                 {
-                    sheet.Cells[row + 1, col].PutValue(table.Rows[row][col]);
-                }
-            }
+                    ArrayAsTable = true,
+                    IgnoreTitle = false
+                };
 
-            // Configure CSV save options with a custom delimiter (semicolon)
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV)
-            {
-                Separator = ';',
-                // Ensure UTF-8 encoding without BOM
-                Encoding = Encoding.UTF8
-            };
+                // Import JSON data starting at cell A1
+                JsonUtility.ImportData(jsonContent, worksheet.Cells, 0, 0, jsonOptions);
 
-            // Save the worksheet as a CSV file using the specified options
-            workbook.Save(csvPath, csvOptions);
-
-            Console.WriteLine($"Conversion completed successfully. CSV saved to '{csvPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Converts a JSON array of objects to a DataTable
-    private static DataTable ConvertJsonToDataTable(string json)
-    {
-        try
-        {
-            using JsonDocument doc = JsonDocument.Parse(json);
-            JsonElement root = doc.RootElement;
-
-            if (root.ValueKind != JsonValueKind.Array)
-                return null;
-
-            DataTable dt = new DataTable();
-
-            bool columnsAdded = false;
-
-            foreach (JsonElement element in root.EnumerateArray())
-            {
-                if (element.ValueKind != JsonValueKind.Object)
-                    continue;
-
-                // Add columns based on the first object's property names
-                if (!columnsAdded)
+                // Configure CSV (text) save options with custom separator
+                TxtSaveOptions txtOptions = new TxtSaveOptions
                 {
-                    foreach (JsonProperty prop in element.EnumerateObject())
-                    {
-                        dt.Columns.Add(prop.Name, typeof(string));
-                    }
-                    columnsAdded = true;
+                    Separator = csvDelimiter
+                };
+
+                // Determine output CSV path (same folder, same base name)
+                string outputCsvPath = Path.ChangeExtension(jsonPath, ".csv");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputCsvPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                DataRow row = dt.NewRow();
-                foreach (JsonProperty prop in element.EnumerateObject())
-                {
-                    row[prop.Name] = prop.Value.GetRawText().Trim('\"');
-                }
-                dt.Rows.Add(row);
-            }
+                // Save as CSV using the text save options
+                workbook.Save(outputCsvPath, txtOptions);
 
-            return dt;
-        }
-        catch
-        {
-            // Return null if any parsing error occurs
-            return null;
+                Console.WriteLine($"Successfully converted '{jsonPath}' to CSV with delimiter '{csvDelimiter}'.");
+                Console.WriteLine($"Output file: {outputCsvPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

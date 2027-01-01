@@ -1,37 +1,52 @@
-// Title: Apply a custom number format with thousand separators and no decimals to a cell range using Aspose.Cells for .NET
-// Common Searches: how to format numbers with commas in Aspose.Cells C# | apply #,##0 number format to a range using Aspose.Cells | set cell style to show thousand separators without decimals in .NET
-// Tags: custom number format #,##0 Aspose.Cells | StyleFlag NumberFormat property Aspose.Cells | apply thousand separator style to cell range .NET | Excel numeric style without decimals Aspose | create integer display style Aspose.Cells
+// Title: How to apply a custom number format "#,##0" with thousand separators and no decimals to a column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set custom number format "#,##0" for a column | format Excel cells with thousand separators using Aspose.Cells .NET | apply number format without decimals to a range in Aspose.Cells | C# example of StyleFlag to change only number format in Aspose.Cells | save workbook with integer formatting using Aspose.Cells
+// Tags: Aspose.Cells custom numeric pattern application | StyleFlag number format configuration | Excel column formatting thousand separators | Aspose.Cells range style application | C# workbook save with integer format
 
+using System;
 using Aspose.Cells;
 
-// The example creates a workbook, writes integer quantities to cells A1‑A3, defines a style with the custom format "#,##0" to display thousand separators and no decimal places, applies this style to the range using a StyleFlag that enables only number formatting, and saves the file as Quantities.xlsx.
+// The example creates a new workbook, writes several quantity values into column A, defines a style with the custom number format "#,##0" to display thousand separators and no decimal places, applies this style to the populated range using a StyleFlag that targets only the number format, and saves the workbook as FormattedQuantities.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (lifecycle rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Populate some sample quantity values
+            double[] quantities = { 1234, 56789, 1234567, 0, 42 };
+            for (int i = 0; i < quantities.Length; i++)
+            {
+                // Put raw numeric value (no formatting yet)
+                sheet.Cells[i, 0].PutValue(quantities[i]);
+            }
 
-        // Sample quantity values
-        sheet.Cells["A1"].PutValue(1234);
-        sheet.Cells["A2"].PutValue(56789);
-        sheet.Cells["A3"].PutValue(1234567);
+            // Create a style with a custom number format: thousand separators, no decimals
+            Style style = workbook.CreateStyle();
+            style.Custom = "#,##0";
 
-        // Create a style with a custom number format that adds thousand separators and no decimals
-        Style qtyStyle = workbook.CreateStyle();
-        qtyStyle.Custom = "#,##0";
+            // Prepare a StyleFlag to apply only the number format
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true;
 
-        // Define which style attributes to apply (only number format)
-        StyleFlag flag = new StyleFlag();
-        flag.NumberFormat = true;
+            // Apply the style to the range containing the quantities (column A)
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 0, quantities.Length, 1);
+            range.ApplyStyle(style, flag);
 
-        // Apply the style to the range containing the quantities
-        sheet.Cells.CreateRange("A1:A3").ApplyStyle(qtyStyle, flag);
+            // Save the workbook to a file
+            string outputPath = "FormattedQuantities.xlsx";
+            workbook.Save(outputPath);
 
-        // Save the workbook (lifecycle rule)
-        workbook.Save("Quantities.xlsx");
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Applied custom number format '#,##0' to display quantities with thousand separators and no decimals.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

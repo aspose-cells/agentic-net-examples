@@ -1,71 +1,70 @@
-// Title: C# unit test with Aspose.Cells to validate a custom calculation engine that overrides SUM while preserving other functions
-// Common Searches: aspnet cells custom calculation engine override sum function example | c# test to verify custom engine changes sum result in Aspose.Cells | how to keep average function unchanged when using custom calculation engine in Aspose.Cells | multiply sum result by factor using Aspose.Cells custom calculation engine | unit testing custom calculation engine with CalculationOptions in Aspose.Cells
-// Tags: custom calculation engine sum override | Aspose.Cells CalculationOptions custom engine | C# unit test formula engine override | preserve default functions in custom engine | multiply sum result using custom engine
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace CustomEngineSumOverrideTest
+namespace CustomEngineTest
 {
     // Custom calculation engine that overrides the built‑in SUM function.
-    // All other functions are left to the default calculation engine.
-    // The example defines a SumOverrideEngine that inherits from AbstractCalculationEngine and intercepts the SUM function, multiplying its result by 10 while delegating all other functions to the default engine. A workbook is built with numbers and formulas for SUM and AVERAGE, default calculation captures expected values, then cells are cleared and recalculated using CalculationOptions with the custom engine. Assertions confirm that the SUM result is scaled (6 × 10 = 60) and the AVERAGE result remains unchanged (2). The workbook can be saved for visual inspection.
-    public class SumOverrideEngine : AbstractCalculationEngine
+    // All other functions are delegated to the default engine.
+    public class MyCustomEngine : AbstractCalculationEngine
     {
-        // Multiply the normal SUM result by this factor to prove the override.
-        private const double MultiplyFactor = 10.0;
-
         public override void Calculate(CalculationData data)
         {
-            // Function name is case‑insensitive.
-            string funcName = data.FunctionName?.Trim().ToUpperInvariant();
-
-            if (funcName == "SUM")
+            try
             {
-                double sum = 0.0;
+                // Function name is case‑insensitive.
+                string funcName = data.FunctionName?.Trim().ToUpperInvariant();
 
-                // Iterate over all parameters passed to SUM.
-                for (int i = 0; i < data.ParamCount; i++)
+                if (funcName == "SUM")
                 {
-                    object param = data.GetParamValue(i);
+                    double sum = 0.0;
+                    int paramCount = data.ParamCount;
 
-                    // Parameter can be a single value or an array representing a range.
-                    if (param is object[,] array)
+                    for (int i = 0; i < paramCount; i++)
                     {
-                        // Walk through every cell in the array.
-                        int rows = array.GetLength(0);
-                        int cols = array.GetLength(1);
-                        for (int r = 0; r < rows; r++)
+                        object param = data.GetParamValue(i);
+
+                        // If the parameter is an array (range), iterate through its elements.
+                        if (param is object[,] array)
                         {
-                            for (int c = 0; c < cols; c++)
+                            foreach (object cellVal in array)
                             {
-                                object cellVal = array.GetValue(r, c);
-                                if (cellVal is double d)
-                                    sum += d;
-                                else if (cellVal is int iVal)
-                                    sum += iVal;
-                                else if (double.TryParse(cellVal?.ToString(), out double parsed))
-                                    sum += parsed;
+                                AddNumericValue(cellVal, ref sum);
                             }
                         }
+                        else
+                        {
+                            // Single scalar parameter.
+                            AddNumericValue(param, ref sum);
+                        }
                     }
-                    else
-                    {
-                        // Single scalar parameter.
-                        if (param is double d)
-                            sum += d;
-                        else if (param is int iVal)
-                            sum += iVal;
-                        else if (double.TryParse(param?.ToString(), out double parsed))
-                            sum += parsed;
-                    }
-                }
 
-                // Apply the custom factor.
-                data.CalculatedValue = sum * MultiplyFactor;
+                    // Apply custom behavior: double the sum.
+                    data.CalculatedValue = sum * 2;
+                }
+                // For any other function we do nothing – the default engine will handle it.
             }
-            // For any other function we do NOT set CalculatedValue.
-            // The default calculation engine will be used for those functions.
+            catch (Exception ex)
+            {
+                // In case of unexpected errors, let the default engine handle the function.
+                Console.WriteLine($"Custom engine error: {ex.Message}");
+            }
+        }
+
+        private void AddNumericValue(object value, ref double sum)
+        {
+            switch (value)
+            {
+                case double d:
+                    sum += d;
+                    break;
+                case int i:
+                    sum += i;
+                    break;
+                case string s when double.TryParse(s, out double parsed):
+                    sum += parsed;
+                    break;
+            }
         }
     }
 
@@ -75,84 +74,70 @@ namespace CustomEngineSumOverrideTest
         {
             try
             {
-                // ------------------------------------------------------------
-                // 1. Build a workbook with sample data and formulas.
-                // ------------------------------------------------------------
+                // Create a new workbook and get the first worksheet.
                 Workbook wb = new Workbook();
                 Worksheet ws = wb.Worksheets[0];
                 Cells cells = ws.Cells;
 
-                // Input numbers.
-                cells["A1"].PutValue(1);
-                cells["A2"].PutValue(2);
-                cells["A3"].PutValue(3);
+                // Populate sample numeric data.
+                cells["B1"].PutValue(2);
+                cells["B2"].PutValue(3);
+                cells["B3"].PutValue(5);
 
-                // Formula using built‑in SUM (will be overridden).
-                cells["B1"].Formula = "=SUM(A1:A3)";
+                // Formula that uses the built‑in SUM (should be overridden).
+                cells["C1"].Formula = "=SUM(B1:B3)";
 
-                // Formula using another built‑in function (should stay unchanged).
-                cells["C1"].Formula = "=AVERAGE(A1:A3)";
+                // Formula that uses another built‑in function (should remain unchanged).
+                cells["D1"].Formula = "=AVERAGE(B1:B3)";
 
-                // ------------------------------------------------------------
-                // 2. Calculate once with the default engine to capture expected values.
-                // ------------------------------------------------------------
-                wb.CalculateFormula();
+                // Also test SUM inside a named range.
+                int nameIdx = wb.Worksheets.Names.Add("MySum");
+                Name mySumName = wb.Worksheets.Names[nameIdx];
+                mySumName.RefersTo = "=SUM(B1:B3)";
+                cells["E1"].Formula = "=MySum";
 
-                double expectedSum = cells["B1"].DoubleValue;      // Normal SUM = 6
-                double expectedAvg = cells["C1"].DoubleValue;      // Normal AVERAGE = 2
-
-                Console.WriteLine($"[Default] SUM result = {expectedSum}");
-                Console.WriteLine($"[Default] AVERAGE result = {expectedAvg}");
-
-                // ------------------------------------------------------------
-                // 3. Reset the workbook (clear calculated values) and apply custom engine.
-                // ------------------------------------------------------------
-                // Clear previously calculated values.
-                cells["B1"].PutValue(string.Empty);
-                cells["C1"].PutValue(string.Empty);
-
-                // Set up calculation options with our custom engine.
+                // Set up calculation options with the custom engine.
                 CalculationOptions options = new CalculationOptions
                 {
-                    CustomEngine = new SumOverrideEngine()
+                    CustomEngine = new MyCustomEngine()
                 };
 
-                // Re‑calculate using the custom engine.
+                // Perform calculation.
                 wb.CalculateFormula(options);
 
-                double overriddenSum = cells["B1"].DoubleValue;   // Should be 6 * 10 = 60
-                double unchangedAvg = cells["C1"].DoubleValue;    // Should still be 2
+                // Retrieve calculated values.
+                double sumResult = cells["C1"].DoubleValue;      // Expected: (2+3+5)*2 = 20
+                double avgResult = cells["D1"].DoubleValue;      // Expected: (2+3+5)/3 = 3.333...
+                double nameSumResult = cells["E1"].DoubleValue;  // Expected: same as custom SUM = 20
 
-                Console.WriteLine($"[Custom] SUM result (overridden) = {overriddenSum}");
-                Console.WriteLine($"[Custom] AVERAGE result (unchanged) = {unchangedAvg}");
+                // Verify custom SUM behavior.
+                if (Math.Abs(sumResult - 20.0) > 1e-9)
+                    throw new Exception($"Custom SUM failed. Expected 20, got {sumResult}");
 
-                // ------------------------------------------------------------
-                // 4. Simple test assertions.
-                // ------------------------------------------------------------
-                bool sumOverridden = Math.Abs(overriddenSum - expectedSum * 10.0) < 1e-9;
-                bool avgUnchanged = Math.Abs(unchangedAvg - expectedAvg) < 1e-9;
+                // Verify that AVERAGE is unchanged.
+                double expectedAvg = (2 + 3 + 5) / 3.0;
+                if (Math.Abs(avgResult - expectedAvg) > 1e-9)
+                    throw new Exception($"AVERAGE calculation failed. Expected {expectedAvg}, got {avgResult}");
 
-                Console.WriteLine();
-                Console.WriteLine("=== Test Results ===");
-                Console.WriteLine($"SUM override test : {(sumOverridden ? "PASS" : "FAIL")}");
-                Console.WriteLine($"Other function unchanged test : {(avgUnchanged ? "PASS" : "FAIL")}");
+                // Verify that SUM used via named range is also overridden.
+                if (Math.Abs(nameSumResult - 20.0) > 1e-9)
+                    throw new Exception($"Custom SUM via named range failed. Expected 20, got {nameSumResult}");
 
-                // ------------------------------------------------------------
-                // 5. Save the workbook for visual inspection (optional).
-                // ------------------------------------------------------------
-                try
-                {
-                    wb.Save("CustomEngineSumOverrideTest.xlsx");
-                    Console.WriteLine("Workbook saved as CustomEngineSumOverrideTest.xlsx");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+                // Output results to console.
+                Console.WriteLine("Custom engine test passed.");
+                Console.WriteLine($"C1 (Custom SUM)   = {sumResult}");
+                Console.WriteLine($"D1 (AVERAGE)      = {avgResult}");
+                Console.WriteLine($"E1 (Named SUM)    = {nameSumResult}");
+
+                // Optionally save the workbook for visual inspection.
+                string outputPath = "CustomEngineTestResult.xlsx";
+                wb.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

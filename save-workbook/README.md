@@ -4,20 +4,25 @@ description: C# examples for saving workbooks to files and streams, selecting fo
 product: Aspose.Cells for .NET
 category: save-workbook
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 32
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **32 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Save Excel Workbooks in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for save workbook workflows in C# without Microsoft Excel. This category contains 35 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for save workbook workflows in C# without Microsoft Excel. This category contains 32 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Save Workbook |
-| Examples | 35 standalone `.cs` files |
+| Examples | 32 standalone `.cs` files |
 | Primary APIs | `Workbook.Save`, `SaveFormat`, `PdfSaveOptions`, `HtmlSaveOptions` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -94,7 +99,7 @@ Expected outcome: `saved-workbook.xlsx` exists, is non-empty, and reopens with A
 ```bash
 dotnet new console -n SaveWorkbookExample
 cd SaveWorkbookExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

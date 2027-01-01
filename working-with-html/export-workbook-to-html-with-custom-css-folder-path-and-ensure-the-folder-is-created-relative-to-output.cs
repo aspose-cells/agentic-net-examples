@@ -1,57 +1,69 @@
-// Title: Export an Excel workbook to HTML with a custom CSS folder and automatically create the output directory using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export workbook to HTML and specify external CSS folder | How to create output folder before saving Excel as HTML with Aspose.Cells | Save Excel file as HTML with separate CSS files using Aspose.Cells in .NET | C# Aspose.Cells HtmlSaveOptions set custom CSS directory | Export all worksheets to HTML with images as files using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions custom CSS directory | C# create output folder for HTML export | export workbook to HTML with external CSS | save Excel as HTML separate images Aspose.Cells | Aspose.Cells export all worksheets to HTML
+// Title: Export an Excel workbook to HTML with a custom CSS folder using Aspose.Cells for .NET (C#)
+// Common Searches: c# export excel to html with custom css folder Aspose.Cells | Aspose.Cells HtmlSaveOptions set attached files directory example | how to create css folder automatically when saving workbook as html using Aspose.Cells | save workbook as html with separate css files Aspose.Cells C# | ensure output directory exists before Aspose.Cells html export
+// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately | Aspose.Cells AttachedFilesDirectory property | c# create folder if not exists before saving | excel to html external css files Aspose.Cells | save workbook as html with custom assets folder
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads (or creates) an Excel workbook, ensures the target output directory exists, configures HtmlSaveOptions to export all worksheets and keep images as separate files, and saves the workbook as HTML to a specified path using Aspose.Cells for .NET.
-class Program
+namespace ExportWorkbookToHtmlWithCustomCss
 {
-    static void Main()
+    // The sample loads an Excel file, configures HtmlSaveOptions to export each worksheet's CSS to separate files and keep images external, creates a designated CSS folder relative to the HTML output if it does not exist, assigns this folder to the AttachedFilesDirectory property, and saves the workbook as HTML so that all CSS and image assets are stored in the custom folder.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
+            // Paths (adjust as needed)
+            string inputFile = "input.xlsx";                     // source workbook
+            string outputHtml = "output.html";                   // resulting HTML file
+            string cssFolderName = "custom_css";                // desired CSS folder name (relative to HTML)
 
-            // Ensure the input file exists; create a simple workbook if missing
-            if (!File.Exists(inputPath))
+            try
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                tempWb.Save(inputPath);
+                // Verify input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Prepare HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export each worksheet's CSS to a separate file
+                    ExportWorksheetCSSSeparately = true,
+
+                    // Keep images as separate files instead of Base64 (easier to see the CSS effect)
+                    ExportImagesAsBase64 = false
+                };
+
+                // Determine the absolute path of the CSS folder and ensure it exists
+                string outputDirectory = Path.GetDirectoryName(Path.GetFullPath(outputHtml)) ?? Directory.GetCurrentDirectory();
+                string cssFolderPath = Path.Combine(outputDirectory, cssFolderName);
+                if (!Directory.Exists(cssFolderPath))
+                {
+                    Directory.CreateDirectory(cssFolderPath);
+                    Console.WriteLine($"Created CSS folder at \"{cssFolderPath}\".");
+                }
+
+                // Set the folder where attached files (CSS, images) will be saved.
+                // HtmlSaveOptions does not expose a direct CssFolderName property in older versions,
+                // so we use the generic AttachedFilesDirectory property to achieve the same effect.
+                htmlOptions.AttachedFilesDirectory = cssFolderPath;
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputHtml, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML: \"{outputHtml}\"");
+                Console.WriteLine($"CSS and related files are stored in: \"{cssFolderPath}\"");
             }
-
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Output HTML file path
-            string outputHtmlPath = @"output\workbook.html";
-
-            // Resolve output directory
-            string outputDirectory = Path.GetDirectoryName(outputHtmlPath);
-            if (string.IsNullOrEmpty(outputDirectory))
-                outputDirectory = Directory.GetCurrentDirectory();
-
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputDirectory);
-
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+            catch (Exception ex)
             {
-                ExportActiveWorksheetOnly = false, // Export all worksheets
-                ExportImagesAsBase64 = false        // Keep images as separate files
-                // Note: External CSS properties are not available in this version of Aspose.Cells.
-            };
-
-            // Save the workbook as HTML with the configured options
-            workbook.Save(outputHtmlPath, saveOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

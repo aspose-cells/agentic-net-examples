@@ -1,56 +1,131 @@
-// Title: Copy the first worksheet from source.xlsx to dest.xlsx using Aspose.Cells Worksheet.Copy in C#
-// Common Searches: how to copy first sheet from one Excel file to another using Aspose.Cells C# | Aspose.Cells copy worksheet without losing formatting example C# | C# duplicate a worksheet from source.xlsx into dest.xlsx with Aspose.Cells | using Aspose.Cells to copy a worksheet between workbooks and save changes | Aspose.Cells copy sheet when destination file may not exist C#
-// Tags: worksheet copy Aspose.Cells C# | copy worksheet between Excel workbooks Aspose.Cells | ensure destination worksheet exists Aspose.Cells | load and save Excel files Aspose.Cells C# | Worksheet.Copy method example
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the source file, creates an empty destination workbook if needed, loads both workbooks, ensures the destination has a worksheet at the target index, copies the first worksheet from the source to the destination using Worksheet.Copy, and saves the updated destination file.
-class LightCellsCopyExample
+namespace LightCellsCopyDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths to the source and destination Excel files
-            string sourcePath = "source.xlsx";
-            string destinationPath = "dest.xlsx";
-
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
-
-            // Ensure the destination file exists; create an empty workbook if it does not
-            if (!File.Exists(destinationPath))
+            try
             {
-                var emptyWb = new Workbook();
-                emptyWb.Save(destinationPath);
+                // Paths for source and destination workbooks
+                string sourcePath = "source.xlsx";
+                string destPath = "dest.xls"; // LightCells works with XlsSaveOptions
+
+                // Ensure a source workbook exists – create a simple one if missing
+                if (!File.Exists(sourcePath))
+                {
+                    CreateSampleSourceWorkbook(sourcePath);
+                    Console.WriteLine($"Sample source workbook created at '{sourcePath}'.");
+                }
+
+                // Load the source workbook (the only Workbook object we create)
+                Workbook sourceWorkbook = new Workbook(sourcePath);
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0]; // copy the first sheet
+
+                // Create the destination workbook – it will contain only the copied sheet
+                Workbook destWorkbook = new Workbook();
+                destWorkbook.Worksheets.Clear();               // remove the default sheet
+                destWorkbook.Worksheets.Add("CopiedSheet");    // add an empty sheet for the copy
+
+                // Configure LightCells save options with a custom data provider that copies cells
+                XlsSaveOptions saveOptions = new XlsSaveOptions
+                {
+                    LightCellsDataProvider = new CopyLightCellsDataProvider(sourceSheet)
+                };
+
+                // Save the destination workbook using LightCells mode – no intermediate Workbook objects are created
+                destWorkbook.Save(destPath, saveOptions);
+                Console.WriteLine($"Data copied from '{sourcePath}' to '{destPath}' using LightCells API.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple source workbook with some data for demonstration purposes.
+        /// </summary>
+        private static void CreateSampleSourceWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Populate a few rows and columns with values, formulas and styles
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Price");
+            cells["D1"].PutValue("Total");
+
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(10);
+            cells["C2"].PutValue(0.5);
+            cells["D2"].Formula = "=B2*C2";
+
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(5);
+            cells["C3"].PutValue(0.3);
+            cells["D3"].Formula = "=B3*C3";
+
+            // Apply a simple style to header row
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+            StyleFlag flag = new StyleFlag { Font = true, CellShading = true };
+            cells.CreateRange("A1:D1").ApplyStyle(headerStyle, flag);
+
+            wb.Save(path, SaveFormat.Xlsx);
+        }
+    }
+
+    /// <summary>
+    /// LightCells data provider that copies every cell from a source worksheet
+    /// to the cell being saved in the destination workbook.
+    /// </summary>
+    public class CopyLightCellsDataProvider : LightCellsDataProvider
+    {
+        private readonly Worksheet _sourceSheet;
+
+        public CopyLightCellsDataProvider(Worksheet sourceSheet)
+        {
+            _sourceSheet = sourceSheet ?? throw new ArgumentNullException(nameof(sourceSheet));
+        }
+
+        // Indicates that string values should be gathered (required for LightCells)
+        public bool IsGatherString() => true;
+
+        // Return 0 to let LightCells iterate over all rows and columns automatically
+        public int NextRow() => 0;
+        public int NextCell() => 0;
+
+        // Called for each sheet being saved; we only have one sheet to copy
+        public bool StartSheet(int sheetIndex) => sheetIndex == 0;
+
+        // Called for each row; no special handling needed
+        public void StartRow(Row row) { }
+
+        // Called for each cell; copy value, formula and style from the source cell
+        public void StartCell(Cell cell)
+        {
+            Cell srcCell = _sourceSheet.Cells[cell.Row, cell.Column];
+
+            // Copy raw value (covers numbers, strings, dates, etc.)
+            cell.PutValue(srcCell.Value);
+
+            // Copy formula if present
+            if (!string.IsNullOrEmpty(srcCell.Formula))
+            {
+                cell.Formula = srcCell.Formula;
             }
 
-            // Load workbooks
-            var sourceWb = new Workbook(sourcePath);
-            var destWb = new Workbook(destinationPath);
-
-            // Indexes of the worksheets to copy (0‑based)
-            int sourceSheetIndex = 0;      // first worksheet in source file
-            int destinationSheetIndex = 0; // first worksheet in destination file
-
-            // Ensure the destination workbook has enough worksheets
-            if (destWb.Worksheets.Count <= destinationSheetIndex)
-                destWb.Worksheets.Add();
-
-            // Copy the source worksheet to the destination worksheet
-            destWb.Worksheets[destinationSheetIndex].Copy(sourceWb.Worksheets[sourceSheetIndex]);
-
-            // Save the changes
-            destWb.Save(destinationPath);
-
-            Console.WriteLine("Worksheet copied successfully using standard API.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Copy style (font, color, borders, etc.)
+            Style srcStyle = srcCell.GetStyle();
+            cell.SetStyle(srcStyle);
         }
     }
 }

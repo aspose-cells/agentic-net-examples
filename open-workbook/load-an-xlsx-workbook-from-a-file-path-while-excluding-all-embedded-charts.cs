@@ -1,56 +1,66 @@
-// Title: Load an XLSX workbook from a file path and strip all embedded charts using Aspose.Cells for .NET
-// Common Searches: how to open an Excel .xlsx file and delete all charts with Aspose.Cells C# | Aspose.Cells remove chart objects after loading workbook in .NET | C# code to clear worksheet charts when reading an XLSX file | load workbook without embedded drawings using Aspose.Cells library
-// Tags: load xlsx workbook Aspose.Cells | clear worksheet charts Aspose.Cells | remove embedded Excel charts C# | save workbook without charts Aspose.Cells | chart collection clear Aspose.Cells API
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example verifies the source file, loads the XLSX workbook with Aspose.Cells, iterates through each worksheet to clear the Charts and Shapes collections, ensures the output directory exists, and saves a new workbook that no longer contains any embedded chart objects.
 class Program
 {
-    static void Main()
+    /// <summary>
+    /// Loads an XLSX workbook from the specified file path while excluding all embedded charts.
+    /// </summary>
+    /// <param name="args">
+    /// args[0] – full path to the source XLSX file.
+    /// args[1] – (optional) full path where the workbook will be saved after loading (useful for verification).
+    /// </param>
+    static void Main(string[] args)
     {
-        // Path to the source XLSX file
-        string sourcePath = @"C:\Path\To\Your\File.xlsx";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        if (args == null || args.Length == 0)
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
+            Console.WriteLine("Usage: Program.exe <sourceXlsxPath> [<outputXlsxPath>]");
             return;
         }
 
+        string sourcePath = args[0];
+        string outputPath = args.Length > 1 ? args[1] : null;
+
         try
         {
-            // Load the workbook (charts will be removed after loading)
+            // Verify that the source file exists
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Error: The file \"{sourcePath}\" does not exist.");
+                return;
+            }
+
+            // Load the workbook (all content is loaded)
             Workbook workbook = new Workbook(sourcePath);
 
-            // Remove all chart objects from each worksheet
+            // Remove all charts from each worksheet
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                sheet.Charts.Clear();   // Delete charts
-                sheet.Shapes.Clear();   // Optionally delete other drawing objects
+                sheet.Charts.Clear();
             }
 
-            // Path for the output workbook without charts
-            string outputPath = @"C:\Path\To\Your\OutputWithoutCharts.xlsx";
+            Console.WriteLine($"Workbook \"{sourcePath}\" loaded successfully with charts excluded.");
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
+            // Optional: save the workbook to verify that charts are indeed missing.
+            if (!string.IsNullOrWhiteSpace(outputPath))
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved without charts to: {outputPath}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved (charts excluded) to \"{outputPath}\".");
+            }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Report any unexpected errors
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

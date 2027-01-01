@@ -1,95 +1,80 @@
-// Title: Set landscape page orientation and freeze the first row header in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet to landscape orientation and freeze top row | How to repeat header row on each printed page using Aspose.Cells .NET | C# code to configure page margins and paper size in Aspose.Cells workbook | Freeze panes first row and keep columns visible with Aspose.Cells | Save an Excel file with custom page setup and frozen header using Aspose.Cells
-// Tags: landscape orientation page setup Aspose.Cells | freeze first row panes Aspose.Cells C# | repeat print title rows Aspose.Cells | custom paper size margins Aspose.Cells | save workbook as xlsx Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomOrientationAndFreeze
+namespace AsposeCellsPageOrientationAndFreeze
 {
-    // The example loads an existing workbook or creates a new one, sets the worksheet to landscape orientation with A4 paper size and custom margins, freezes the first row while keeping all columns scrollable, repeats that header row on every printed page, and saves the result as an XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input file (optional) and output file
-            string inputPath = args.Length > 0 ? args[0] : string.Empty;
-            string outputPath = "CustomOrientationAndFreeze.xlsx";
-
             try
             {
-                Workbook workbook;
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-                // Load existing workbook if a valid path is supplied
-                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    // Create a new workbook with sample data
-                    Console.WriteLine("No valid input file supplied. Creating a new workbook with sample data.");
-                    workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    ws.Name = "DataSheet";
-
-                    // Header row
-                    ws.Cells["A1"].PutValue("ID");
-                    ws.Cells["B1"].PutValue("Name");
-                    ws.Cells["C1"].PutValue("Quantity");
-                    ws.Cells["D1"].PutValue("Price");
-
-                    // Sample rows
-                    for (int i = 2; i <= 20; i++)
-                    {
-                        ws.Cells[$"A{i}"].PutValue(i - 1);
-                        ws.Cells[$"B{i}"].PutValue($"Item {i - 1}");
-                        ws.Cells[$"C{i}"].PutValue((i - 1) * 10);
-                        ws.Cells[$"D{i}"].PutValue(((i - 1) * 1.5).ToString("F2"));
-                    }
-                }
-
-                // Work with the first worksheet
+                // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
 
-                // -------------------------------------------------
-                // 1. Set custom page orientation (Landscape)
-                // -------------------------------------------------
+                // ------------------------------------------------------------
+                // 1. Set a custom page orientation for the worksheet.
+                // ------------------------------------------------------------
                 worksheet.PageSetup.Orientation = PageOrientationType.Landscape;
-                Console.WriteLine("Page orientation set to Landscape.");
-
-                // Optional: set paper size and margins
                 worksheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
                 worksheet.PageSetup.LeftMargin = 0.5;
                 worksheet.PageSetup.RightMargin = 0.5;
                 worksheet.PageSetup.TopMargin = 0.75;
                 worksheet.PageSetup.BottomMargin = 0.75;
 
-                // -------------------------------------------------
-                // 2. Freeze header rows (first row)
-                // -------------------------------------------------
-                // Freeze the first row (row index 1) while keeping all columns visible
-                worksheet.FreezePanes(1, 0, 1, 0);
-                Console.WriteLine("Header row frozen (first row).");
+                // ------------------------------------------------------------
+                // 2. Freeze header rows so they stay visible when scrolling.
+                // ------------------------------------------------------------
+                // Freeze panes at cell A2 (freeze the first row)
+                // Overload: FreezePanes(string cellName, int freezedRows, int freezedColumns)
+                worksheet.FreezePanes("A2", 1, 0);
 
-                // Repeat the header row on each printed page
-                worksheet.PageSetup.PrintTitleRows = "$1:$1";
-                Console.WriteLine("Print title rows set to repeat the header row on each printed page.");
+                // ------------------------------------------------------------
+                // Populate some sample data to visualize the effect.
+                // ------------------------------------------------------------
+                // Create a bold style for header cells
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
 
-                // -------------------------------------------------
-                // 3. Save the workbook
-                // -------------------------------------------------
+                // Header row
+                for (int col = 0; col < 10; col++)
+                {
+                    worksheet.Cells[0, col].PutValue($"Header {col + 1}");
+                    worksheet.Cells[0, col].SetStyle(headerStyle);
+                }
+
+                // Data rows
+                for (int row = 1; row <= 50; row++)
+                {
+                    for (int col = 0; col < 10; col++)
+                    {
+                        worksheet.Cells[row, col].PutValue($"R{row}C{col + 1}");
+                    }
+                }
+
+                // Adjust column widths for better readability
+                worksheet.AutoFitColumns();
+
+                // ------------------------------------------------------------
+                // Save the workbook to a file.
+                // ------------------------------------------------------------
+                string outputPath = "CustomOrientationAndFreeze.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Page orientation set to: {worksheet.PageSetup.Orientation}");
+                Console.WriteLine("Top row frozen (header rows).");
             }
             catch (Exception ex)
             {
-                // Report full error details
-                Console.Error.WriteLine("An error occurred while processing the workbook:");
-                Console.Error.WriteLine(ex.ToString());
-                Environment.Exit(1);
+                // Report any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,63 +1,103 @@
-// Title: Refresh every pivot table in an Excel workbook after bulk data import using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# refresh all pivot tables after updating worksheet data | How to programmatically refresh pivot tables in a workbook with Aspose.Cells .NET | Refresh pivot cache and recalculate values for multiple sheets using Aspose.Cells | C# code to iterate worksheets and refresh pivot tables after bulk import | Update pivot tables automatically after loading data into Excel with Aspose.Cells
-// Tags: Aspose.Cells refresh pivot tables | pivot table cache refresh C# | calculate pivot data Aspose.Cells | bulk data import Excel Aspose.Cells | iterate worksheets pivot tables C#
-
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel workbook, provides a placeholder for bulk data import, then loops through each worksheet and its pivot tables, calling RefreshData() to update the cache and CalculateData() to recompute values before saving the refreshed workbook. It includes file existence checks and exception handling.
-class Program
+namespace RefreshPivotTables
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "DataWorkbook.xlsx";
-        const string outputPath = "DataWorkbook_Refreshed.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook that contains the data and pivot tables
-            Workbook workbook = new Workbook(inputPath);
-
-            // --------------------------------------------------------------------
-            // Bulk data import would occur here.
-            // For example, you could import data from a DataTable, CSV, or another source.
-            // This placeholder represents that operation.
-            // --------------------------------------------------------------------
-            // ImportData(workbook);
-
-            // Refresh every pivot table in every worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Expected arguments:
+            // 0 - Path to the existing workbook (template) that contains pivot tables
+            // 1 - Path to the CSV file with bulk data to import
+            // 2 - Path where the refreshed workbook will be saved
+            if (args.Length != 3)
             {
-                foreach (PivotTable pivot in sheet.PivotTables)
-                {
-                    // Update the pivot cache with the latest source data
-                    pivot.RefreshData();
-
-                    // Recalculate the pivot table values after the refresh
-                    pivot.CalculateData();
-                }
+                Console.WriteLine("Usage: RefreshPivotTables <WorkbookPath> <CsvDataPath> <OutputPath>");
+                return;
             }
 
-            // Save the workbook after all pivot tables have been refreshed
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            string workbookPath = args[0];
+            string csvPath = args[1];
+            string outputPath = args[2];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
+
+            if (!File.Exists(csvPath))
+            {
+                Console.WriteLine($"Error: CSV data file not found at '{csvPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook that contains the pivot tables
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {workbookPath}");
+
+                // Import CSV data into the first worksheet (you can adjust target sheet/index as needed)
+                Worksheet dataSheet = workbook.Worksheets[0];
+                Cells cells = dataSheet.Cells;
+
+                string[] csvLines = File.ReadAllLines(csvPath);
+                for (int row = 0; row < csvLines.Length; row++)
+                {
+                    // Simple CSV split – does not handle quoted commas
+                    string[] values = csvLines[row].Split(',');
+
+                    for (int col = 0; col < values.Length; col++)
+                    {
+                        // Trim possible whitespace
+                        string cellValue = values[col].Trim();
+
+                        // Try to parse numeric values; otherwise store as string
+                        if (double.TryParse(cellValue, out double numeric))
+                        {
+                            cells[row, col].PutValue(numeric);
+                        }
+                        else
+                        {
+                            cells[row, col].PutValue(cellValue);
+                        }
+                    }
+                }
+                Console.WriteLine($"Imported {csvLines.Length} rows from CSV into worksheet '{dataSheet.Name}'.");
+
+                // Refresh and recalculate all pivot tables in the workbook
+                int refreshedCount = 0;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    foreach (PivotTable pt in ws.PivotTables)
+                    {
+                        // Refresh the pivot cache from the updated data source
+                        pt.RefreshData();
+
+                        // Recalculate the pivot table based on the refreshed cache
+                        pt.CalculateData();
+
+                        refreshedCount++;
+                        Console.WriteLine($"Refreshed PivotTable '{pt.Name}' on sheet '{ws.Name}'.");
+                    }
+                }
+
+                Console.WriteLine($"Total pivot tables refreshed: {refreshedCount}");
+
+                // Save the updated workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
-
-    // Placeholder for bulk data import logic (implementation depends on your data source)
-    // static void ImportData(Workbook wb) { /* ... */ }
 }

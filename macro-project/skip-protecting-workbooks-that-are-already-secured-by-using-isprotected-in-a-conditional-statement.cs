@@ -1,48 +1,51 @@
-// Title: Conditionally protect an Excel workbook and its worksheets in C# with Aspose.Cells only when they are not already secured
-// Common Searches: C# Aspose.Cells check workbook.Settings.IsProtected before applying protection | skip protecting Excel worksheet in Aspose.Cells if sheet.IsProtected is true | apply password to workbook structure using Aspose.Cells only when unprotected | conditional workbook and worksheet protection with Aspose.Cells .NET | prevent duplicate Excel file protection in C# using Aspose.Cells
-// Tags: Aspose.Cells conditional workbook protection | C# workbook.Settings.IsProtected usage | Aspose.Cells worksheet.IsProtected check | protect Excel workbook structure with password Aspose.Cells | skip duplicate Excel protection .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ProtectWorkbookDemo
+namespace ProtectWorkbookIfNotSecured
 {
-    // The example loads an XLSX file, uses workbook.Settings.IsProtected to determine if the workbook structure is already protected, and applies protection with a password only when needed. It then iterates through each worksheet, checks sheet.IsProtected, and protects each sheet with all protection types and a password only if the sheet is not already protected, finally saving the result to a new file.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage: ProtectWorkbookIfNotSecured.exe <inputFilePath> <outputFilePath> <password>
+        /// </summary>
         static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output_protected.xlsx";
+            // Validate arguments
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: ProtectWorkbookIfNotSecured.exe <inputFilePath> <outputFilePath> <password>");
+                return;
+            }
 
-            // Password to use for protection
-            const string workbookPassword = "WorkbookPwd123";
-            const string worksheetPassword = "SheetPwd123";
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string password = args[2];
+
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(inputPath)}");
 
                 // Check if the workbook structure/window is already protected
                 if (workbook.Settings.IsProtected)
                 {
-                    Console.WriteLine("Workbook is already protected. Skipping workbook protection.");
+                    Console.WriteLine("Workbook is already protected (structure/window). Skipping workbook protection.");
                 }
                 else
                 {
-                    // Protect the workbook (structure and windows) with a password
-                    workbook.Protect(ProtectionType.All, workbookPassword);
+                    // Protect the workbook (structure and windows) with the supplied password
+                    workbook.Protect(ProtectionType.All, password);
                     Console.WriteLine("Workbook protection applied.");
                 }
 
@@ -55,19 +58,26 @@ namespace ProtectWorkbookDemo
                     }
                     else
                     {
-                        // Protect the worksheet with all protection types and a password
-                        sheet.Protect(ProtectionType.All, worksheetPassword, null);
+                        // Protect the worksheet with all protection types and the same password
+                        sheet.Protect(ProtectionType.All, password, string.Empty);
                         Console.WriteLine($"Worksheet \"{sheet.Name}\" protected.");
                     }
                 }
 
-                // Save the protected workbook
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Protected workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

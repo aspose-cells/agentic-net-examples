@@ -1,35 +1,42 @@
-// Title: Read and print the updated formula and calculated value of cell E3 after workbook calculation using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells get cell formula string after Workbook.CalculateFormula | How to output the evaluated value of a specific Excel cell with Aspose.Cells .NET | Retrieve and display cell E3 formula and result after calculation using Aspose.Cells | Aspose.Cells example to read cell formula and calculated value in a console app | Calculate Excel formulas programmatically and read cell result with Aspose.Cells C#
-// Tags: Aspose.Cells read evaluated cell formula | Aspose.Cells calculate workbook formulas C# | C# console display Excel cell value Aspose.Cells | Retrieve cell result after Workbook.CalculateFormula | Sum formula evaluation in Aspose.Cells .NET
+// Title: Update cell E3 with a SUM formula and display its formula and calculated value using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspocells set formula for a range and get the result | how to retrieve evaluated value of a cell after workbook.CalculateFormula in Aspose.Cells | printing cell formula and value to console with Aspose.Cells .NET | using Aspose.Cells to sum A1:D2 and read the computed total in C# | Aspose.Cells example for updating cell formula and reading its value programmatically
+// Tags: Aspose.Cells set cell formula C# | Aspose.Cells calculate workbook formulas | Aspose.Cells read evaluated cell value | Aspose.Cells SUM range formula | Aspose.Cells console output cell result
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, assigns the formula "=SUM(A1:A5)" to cell E3, forces formula calculation with Workbook.CalculateFormula, then reads the cell's Formula property and its evaluated Value, and writes both the updated formula string and the calculated result to the console.
+// Demonstrates how to assign a SUM(A1:D2) formula to cell E3, trigger workbook.CalculateFormula, and print both the formula string and its evaluated result to the console using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
+        // Create a new workbook and get the first worksheet
         Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cells cells = worksheet.Cells;
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        // Populate some sample data that the formula will use
+        cells["A1"].PutValue(10);
+        cells["B1"].PutValue(20);
+        cells["C1"].PutValue(30);
+        cells["D1"].PutValue(40);
+        cells["A2"].PutValue(5);
+        cells["B2"].PutValue(15);
+        cells["C2"].PutValue(25);
+        cells["D2"].PutValue(35);
 
-        // Set a sample formula in cell E3 (row 2, column 4)
-        // For demonstration, we sum the range A1:A5
-        Cell targetCell = sheet.Cells["E3"];
-        targetCell.Formula = "=SUM(A1:A5)";
+        // Update the formula in cell E3
+        cells["E3"].Formula = "=SUM(A1:D2)";
 
-        // Force calculation of all formulas in the workbook
+        // Calculate all formulas in the workbook
         workbook.CalculateFormula();
 
-        // Retrieve the updated formula (as a string) and its calculated value
-        string updatedFormula = targetCell.Formula;
-        object calculatedValue = targetCell.Value;
+        // Retrieve the formula string and its calculated value
+        string updatedFormula = cells["E3"].Formula;
+        object calculatedValue = cells["E3"].Value;
 
-        // Write the results to the console
-        Console.WriteLine("Updated Formula in E3: " + updatedFormula);
-        Console.WriteLine("Calculated Value of E3: " + calculatedValue);
+        // Output the results to the console
+        Console.WriteLine($"Cell E3 Formula: {updatedFormula}");
+        Console.WriteLine($"Cell E3 Calculated Value: {calculatedValue}");
     }
 }

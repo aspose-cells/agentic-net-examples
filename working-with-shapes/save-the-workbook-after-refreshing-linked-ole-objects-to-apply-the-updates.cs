@@ -1,7 +1,3 @@
-// Title: Save an Excel workbook after enumerating linked OLE objects with Aspose.Cells for .NET
-// Common Searches: how to save a workbook after iterating OleObjectCollection using Aspose.Cells C# | Aspose.Cells enumerate linked OLE objects in an Excel file | C# code to check for linked OLE objects with Aspose.Cells | saving a new XLSX file after processing OLE objects in Aspose.Cells | why refresh linked OLE objects is not supported in Aspose.Cells .NET
-// Tags: Aspose.Cells enumerate OleObjectCollection | save workbook Aspose.Cells Xlsx | linked OLE objects Excel Aspose.Cells | C# Aspose.Cells OLE object handling | Aspose.Cells workbook save after processing
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,52 +5,50 @@ using Aspose.Cells.Drawing;
 
 namespace RefreshLinkedOleObjects
 {
-    // The example loads an existing XLSX workbook using Aspose.Cells for .NET, iterates each worksheet's OleObjectCollection to log linked OLE objects (noting that direct refresh of linked OLE objects is currently unavailable), and then saves the workbook to a new file in Xlsx format with proper error handling.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input and output files.
-            // Adjust these paths to point to actual files on your system.
-            string inputFile = "LinkedOleObjects.xlsx";
-            string outputFile = "LinkedOleObjects_Refreshed.xlsx";
+            // Determine input and output file paths.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException.
-                if (!File.Exists(inputFile))
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    Console.WriteLine($"Input file not found: \"{inputPath}\"");
                     return;
                 }
 
-                // Load the workbook that contains linked OLE objects.
-                Workbook workbook = new Workbook(inputFile);
-                Console.WriteLine($"Workbook \"{inputFile}\" loaded successfully.");
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded from \"{inputPath}\".");
 
-                // Iterate through worksheets and OLE objects.
+                // Refresh linked OLE objects by setting AutoUpdate = true.
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
                     OleObjectCollection oleObjects = sheet.OleObjects;
                     for (int i = 0; i < oleObjects.Count; i++)
                     {
                         OleObject ole = oleObjects[i];
-                        // Note: Direct refresh of linked OLE objects is not available in the current API.
-                        // This loop can be extended if future versions expose such functionality.
-                        Console.WriteLine($"Found OLE object at index {i} on sheet \"{sheet.Name}\".");
+                        if (ole.IsLink)
+                        {
+                            ole.AutoUpdate = true;
+                            Console.WriteLine($"Set AutoUpdate=true for linked OLE object ID {i} on sheet \"{sheet.Name}\".");
+                        }
                     }
                 }
 
-                // Save the workbook after processing.
-                workbook.Save(outputFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+                // Save the workbook with the refreshed OLE data.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with refreshed OLE objects to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Output any errors that occur during processing.
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

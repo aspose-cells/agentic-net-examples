@@ -1,12 +1,12 @@
-// Title: Auto‑fit rows that contain merged cells in Aspose.Cells for .NET using AutoFitterOptions.AutoFitMergedCellsType (C#)
-// Common Searches: C# Aspose.Cells auto fit rows that have merged cells using AutoFitterOptions | How to preserve merged cell height when auto‑fitting rows in Aspose.Cells .NET | Set AutoFitMergedCellsType option for Worksheet.AutoFitRows in C# | Aspose.Cells example: auto‑fit row height after merging cells | Row height adjustment for merged ranges with AutoFitRows in Aspose.Cells
-// Tags: AutoFitterOptions.AutoFitMergedCellsType C# | Worksheet.AutoFitRows merged cells handling | Aspose.Cells row height auto‑fit merged range | .NET workbook auto‑fit rows merged cells | C# merge cells then auto‑fit rows Aspose.Cells
+// Title: Auto‑fit row height for merged cells containing wrapped text using AutoFitterOptions in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# auto fit rows that contain merged cells with wrapped text | How to use AutoFitterOptions.AutoFitMergedCellsType EachLine in Aspose.Cells | Set maximum row height while auto‑fitting rows with Aspose.Cells .NET | AutoFitRows OnlyAuto option to affect only rows without explicit height | Auto‑fit rows after merging cells A2:B3 using Aspose.Cells
+// Tags: AutoFitterOptions EachLine merged cells | Worksheet.AutoFitRows wrapped text handling | AutoFitMergedCellsType configuration Aspose.Cells | MaxRowHeight limit for auto‑fit rows | OnlyAuto option for selective row auto‑fit
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, merges cells A1:D1 on the first worksheet, configures AutoFitterOptions.AutoFitMergedCellsType to consider merged cells, calls Worksheet.AutoFitRows to adjust row heights accordingly, and saves the result as AutoFitMergedRows.xlsx.
+// The example creates a workbook, merges cells A2:B3, applies a wrapped‑text style, configures AutoFitterOptions (EachLine, Paragraph, OnlyAuto, MaxRowHeight), calls Worksheet.AutoFitRows with these options, optionally auto‑fits columns, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
@@ -16,30 +16,54 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add sample data
-            sheet.Cells["A1"].PutValue("This is a merged cell");
-            sheet.Cells["B1"].PutValue("Additional text");
+            // Populate cells with sample data
+            sheet.Cells["A1"].PutValue("Short text");
+            sheet.Cells["A2"].PutValue("This is a longer text that will need to wrap and be displayed in a merged cell.");
+            sheet.Cells["A3"].PutValue("Another line with\nline break to test height.");
 
-            // Merge cells A1:D1 (row 0, columns 0-3)
-            sheet.Cells.Merge(0, 0, 1, 4);
+            // Merge cells A2:B3 (rows 1-2, columns 0-1)
+            // Parameters: firstRow, firstColumn, totalRows, totalColumns
+            sheet.Cells.Merge(1, 0, 2, 2);
 
-            // Auto‑fit all rows in the worksheet.
-            // The default behavior considers merged cells for row autofit.
-            sheet.AutoFitRows();
+            // Apply wrap text style to the merged cell area
+            Style wrapStyle = workbook.CreateStyle();
+            wrapStyle.IsTextWrapped = true;
+            sheet.Cells["A2"].SetStyle(wrapStyle);
 
-            // Define output file path
-            string outputPath = "AutoFitMergedRows.xlsx";
+            // Configure AutoFitterOptions to handle merged cells
+            AutoFitterOptions options = new AutoFitterOptions
+            {
+                // EachLine treats each line of merged cell text separately for height calculation
+                AutoFitMergedCellsType = AutoFitMergedCellsType.EachLine,
+                // Paragraph ensures wrapped text is considered as a paragraph
+                AutoFitWrappedTextType = AutoFitWrappedTextType.Paragraph,
+                // OnlyAuto = true limits autofit to rows without a custom height
+                OnlyAuto = true,
+                // Optional: limit maximum row height to avoid excessively tall rows
+                MaxRowHeight = 200
+            };
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // AutoFit all rows using the configured options
+            sheet.AutoFitRows(options);
+
+            // AutoFit columns for better visibility (optional)
+            sheet.AutoFitColumns();
+
+            // Save the workbook to the desktop
+            string outputPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                "AutoFitRowsMergedDemo.xlsx");
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine("Workbook successfully saved to: " + outputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

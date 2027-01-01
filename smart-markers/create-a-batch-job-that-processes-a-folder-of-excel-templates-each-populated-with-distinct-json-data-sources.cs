@@ -1,99 +1,158 @@
-// Title: C# console batch job to fill Excel (.xlsx) templates with matching JSON files using Aspose.Cells
-// Common Searches: how to batch fill Excel templates from JSON files using Aspose.Cells in C# | C# Aspose.Cells example for processing a folder of .xlsx templates with corresponding .json data | populate multiple Excel workbooks with JSON data in a .NET console application | automate filling cell addresses from a JSON dictionary with Aspose.Cells | save populated Excel files to an output directory using Aspose.Cells C#
-// Tags: batch fill Excel templates Aspose.Cells C# | populate .xlsx cells from JSON dictionary Aspose.Cells | process folder of Excel templates with matching JSON files | convert JsonElement to .NET primitive for Excel cell values | save filled workbooks to output folder Aspose.Cells | load JSON into Aspose.Cells cell mapping
+// Title: C# batch job to populate Excel templates with JSON data using Aspose.Cells smart markers
+// Common Searches: C# console app to fill Excel templates from matching JSON files using Aspose.Cells | How to use WorkbookDesigner to process a folder of .xlsx templates with JSON data | Batch generate Excel workbooks with smart markers from JSON sources in C# | Aspose.Cells example for iterating over templates and applying JSON smart markers | Run a batch job that reads JSON files and populates corresponding Excel templates with Aspose.Cells
+// Tags: WorkbookDesigner JSON data source integration | automated smart marker replacement for .xlsx files | Aspose.Cells console batch job for template population | loading Aspose.Cells license in C# application | directory-based Excel generation using smart markers
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-namespace ExcelBatchProcessor
+namespace BatchExcelJsonProcessor
 {
-    // The C# console program scans a templates folder for .xlsx files, loads each workbook with Aspose.Cells, reads a same‑named .json file into a dictionary of cell addresses and values, writes those values into the worksheet cells, and saves the populated workbook to a designated output directory.
+    // A C# console program that scans an input folder for Excel (.xlsx/.xls) templates, matches each template with a JSON file of the same base name, loads an optional Aspose.Cells license, uses WorkbookDesigner to set a JSON data source named "DataSource", processes all smart markers, and saves the populated workbook to an output folder. The utility handles missing files, creates the output directory if needed, and logs progress and errors.
     class Program
     {
         static void Main(string[] args)
         {
-            // Folder containing Excel templates (*.xlsx) and matching JSON files (*.json)
-            string templatesFolder = @"C:\Templates";
-            // Folder where the populated workbooks will be saved
-            string outputFolder = @"C:\Output";
+            // Determine input and output directories
+            string inputFolder;
+            string outputFolder;
 
-            // Verify that the templates folder exists
-            if (!Directory.Exists(templatesFolder))
+            if (args.Length >= 2)
             {
-                Console.WriteLine($"Templates folder not found: {templatesFolder}");
+                inputFolder = args[0];
+                outputFolder = args[1];
+            }
+            else
+            {
+                // Default folders relative to the executable location
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputFolder = Path.Combine(baseDir, "Templates");
+                outputFolder = Path.Combine(baseDir, "Output");
+                Console.WriteLine("Usage: BatchExcelJsonProcessor <InputFolder> <OutputFolder>");
+                Console.WriteLine($"No arguments supplied. Using defaults:");
+                Console.WriteLine($"  InputFolder : {inputFolder}");
+                Console.WriteLine($"  OutputFolder: {outputFolder}");
+            }
+
+            // Validate input folder
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.Error.WriteLine($"Error: Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Process each Excel template in the folder
-            foreach (string templatePath in Directory.GetFiles(templatesFolder, "*.xlsx"))
+            // Ensure output folder exists
+            if (!Directory.Exists(outputFolder))
             {
                 try
                 {
-                    // Load the Excel template
-                    Workbook workbook = new Workbook(templatePath);
-                    Worksheet worksheet = workbook.Worksheets[0];
-                    Cells cells = worksheet.Cells;
-
-                    // Determine the corresponding JSON file (same name, .json extension)
-                    string jsonPath = Path.ChangeExtension(templatePath, ".json");
-                    if (!File.Exists(jsonPath))
-                    {
-                        Console.WriteLine($"JSON data not found for template: {Path.GetFileName(templatePath)}. Skipping.");
-                        continue;
-                    }
-
-                    // Load JSON data into a dictionary (cell address => value)
-                    string jsonContent = File.ReadAllText(jsonPath);
-                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                    var rawData = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(jsonContent, options);
-                    if (rawData == null)
-                    {
-                        Console.WriteLine($"Failed to parse JSON for template: {Path.GetFileName(templatePath)}. Skipping.");
-                        continue;
-                    }
-
-                    // Populate cells based on JSON mapping
-                    foreach (KeyValuePair<string, JsonElement> entry in rawData)
-                    {
-                        object value = ConvertJsonElement(entry.Value);
-                        cells[entry.Key].PutValue(value);
-                    }
-
-                    // Build output file name
-                    string outputFileName = Path.GetFileNameWithoutExtension(templatePath) + "_filled.xlsx";
-                    string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save the populated workbook
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Processed and saved: {outputFileName}");
+                    Directory.CreateDirectory(outputFolder);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing template '{Path.GetFileName(templatePath)}': {ex.Message}");
+                    Console.Error.WriteLine($"Error: Could not create output folder '{outputFolder}'. {ex.Message}");
+                    return;
+                }
+            }
+
+            // Optional: Load Aspose.Cells license if a license file is present
+            LoadLicenseIfExists();
+
+            // Gather all Excel template files (support .xlsx and .xls)
+            string[] templateFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            List<string> excelTemplates = new List<string>();
+            foreach (var file in templateFiles)
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (ext == ".xlsx" || ext == ".xls")
+                {
+                    excelTemplates.Add(file);
+                }
+            }
+
+            if (excelTemplates.Count == 0)
+            {
+                Console.WriteLine("No Excel template files found in the input folder.");
+                return;
+            }
+
+            Console.WriteLine($"Found {excelTemplates.Count} template(s). Starting processing...");
+
+            foreach (var templatePath in excelTemplates)
+            {
+                string baseName = Path.GetFileNameWithoutExtension(templatePath);
+                string jsonPath = Path.Combine(inputFolder, baseName + ".json");
+                string outputPath = Path.Combine(outputFolder, baseName + "_Processed.xlsx");
+
+                if (!File.Exists(jsonPath))
+                {
+                    Console.Error.WriteLine($"Warning: JSON data file not found for template '{baseName}'. Expected at: {jsonPath}. Skipping this template.");
+                    continue;
+                }
+
+                try
+                {
+                    ProcessTemplate(templatePath, jsonPath, outputPath);
+                    Console.WriteLine($"Successfully processed '{baseName}'. Output saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error processing template '{baseName}': {ex.Message}");
                 }
             }
 
             Console.WriteLine("Batch processing completed.");
         }
 
-        // Convert JsonElement to a .NET primitive that Aspose.Cells can handle
-        private static object ConvertJsonElement(JsonElement element)
+        private static void LoadLicenseIfExists()
         {
-            return element.ValueKind switch
+            string licensePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Cells.lic");
+            if (File.Exists(licensePath))
             {
-                JsonValueKind.String => element.GetString(),
-                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l : element.GetDouble(),
-                JsonValueKind.True => true,
-                JsonValueKind.False => false,
-                JsonValueKind.Null => null,
-                _ => element.GetRawText()
-            };
+                try
+                {
+                    License license = new License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license loaded successfully.");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to load Aspose.Cells license: {ex.Message}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Processes a single Excel template by injecting JSON data via WorkbookDesigner.
+        /// </summary>
+        /// <param name="templatePath">Full path to the Excel template file.</param>
+        /// <param name="jsonPath">Full path to the JSON data file.</param>
+        /// <param name="outputPath">Full path where the processed workbook will be saved.</param>
+        private static void ProcessTemplate(string templatePath, string jsonPath, string outputPath)
+        {
+            // Load the workbook template
+            Workbook workbook = new Workbook(templatePath);
+
+            // Read JSON content
+            string jsonData = File.ReadAllText(jsonPath);
+
+            // Initialize WorkbookDesigner with the loaded workbook
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // Use a generic data source name; smart markers in the template should reference this name.
+            // Example marker in the template: &=$DataSource.PropertyName
+            const string jsonDataSourceName = "DataSource";
+
+            // Set the JSON data source
+            designer.SetJsonDataSource(jsonDataSourceName, jsonData);
+
+            // Process all smart markers in the workbook
+            designer.Process();
+
+            // Save the processed workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
         }
     }
 }

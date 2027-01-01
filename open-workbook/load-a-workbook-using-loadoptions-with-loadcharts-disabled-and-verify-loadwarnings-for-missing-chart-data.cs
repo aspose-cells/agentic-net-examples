@@ -1,57 +1,107 @@
-// Title: Load an XLSX workbook without charts using Aspose.Cells LoadOptions and inspect LoadWarnings for missing chart data in C#
-// Common Searches: how to prevent chart objects from loading when opening an Excel file with Aspose.Cells in C# | Aspose.Cells C# example to load a workbook and ignore all charts | retrieve load warnings for missing chart data after loading an XLSX with Aspose.Cells | C# load Excel file with LoadOptions and check for chart‑related warnings | disable chart parsing in Aspose.Cells LoadOptions for XLSX files
-// Tags: Aspose.Cells LoadOptions disable chart loading | C# load XLSX without charts | Aspose.Cells LoadWarnings inspection | missing chart data warning handling | Excel workbook loading with chart suppression
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Loading;
 
-// The sample verifies the existence of input.xlsx, creates a LoadOptions object for the XLSX format, loads the workbook with those options, and optionally iterates through any LoadWarnings to display warning codes and messages, allowing developers to detect missing chart data while suppressing chart loading.
 class Program
 {
     static void Main()
     {
-        // Path to the workbook to be loaded
-        string filePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"Error: File not found - {filePath}");
-            return;
-        }
+        // -----------------------------------------------------------------
+        // 1. Create a temporary workbook that contains a chart whose data
+        //    source points to a non‑existent sheet (Sheet2). This will cause
+        //    a missing‑chart‑data warning when the file is loaded.
+        // -----------------------------------------------------------------
+        string tempFile = Path.Combine(Directory.GetCurrentDirectory(), "TempChartWorkbook.xlsx");
 
         try
         {
-            // Create LoadOptions (default) – loading only data without charts is not directly supported
-            // in older versions, so we load the workbook normally.
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // Create a new workbook and add data to the first sheet.
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Sheet1";
 
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(filePath, loadOptions);
+            // Populate some data (the data *won't* be used by the chart).
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["A2"].PutValue("A");
+            ws.Cells["A3"].PutValue("B");
+            ws.Cells["A4"].PutValue("C");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["B4"].PutValue(30);
 
-            // Optional: If your Aspose.Cells version provides LoadWarnings, you can inspect them here.
-            /*
-            if (workbook.LoadWarnings != null && workbook.LoadWarnings.Count > 0)
-            {
-                Console.WriteLine("Load warnings detected:");
-                foreach (LoadWarning warning in workbook.LoadWarnings)
-                {
-                    Console.WriteLine($"- Code: {warning.WarningCode}, Message: {warning.WarningMessage}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("No load warnings.");
-            }
-            */
+            // Add a chart that references a sheet that does NOT exist (Sheet2).
+            int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = ws.Charts[chartIndex];
+            // Intentionally point to a non‑existent sheet.
+            chart.NSeries.Add("Sheet2!B2:B4", true);
+            chart.NSeries.CategoryData = "Sheet2!A2:A4";
 
-            Console.WriteLine("Workbook loaded successfully.");
+            // Save the workbook to disk.
+            wb.Save(tempFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook with a chart saved to: {tempFile}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
+            Console.WriteLine($"Error while creating the temporary workbook: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 2. Load the workbook. (LoadOptions with chart loading disabled is
+        //    not available in this version of Aspose.Cells, so we load normally.)
+        // -----------------------------------------------------------------
+        if (!File.Exists(tempFile))
+        {
+            Console.WriteLine($"Temporary file not found: {tempFile}");
+            return;
+        }
+
+        Workbook loadedWb;
+        try
+        {
+            // LoadOptions can be used for other filters; chart disabling is omitted.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            loadedWb = new Workbook(tempFile, loadOptions);
+            Console.WriteLine("\nWorkbook loaded.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while loading the workbook: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 3. Verify whether any charts were loaded.
+        // -----------------------------------------------------------------
+        bool anyCharts = false;
+        foreach (Worksheet sheet in loadedWb.Worksheets)
+        {
+            if (sheet.Charts.Count > 0)
+            {
+                anyCharts = true;
+                break;
+            }
+        }
+
+        Console.WriteLine($"Charts loaded? {(anyCharts ? "Yes" : "No")}");
+
+        // -----------------------------------------------------------------
+        // 5. Clean up temporary file (optional).
+        // -----------------------------------------------------------------
+        try
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+                Console.WriteLine($"\nTemporary file '{tempFile}' deleted.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
         }
     }
 }

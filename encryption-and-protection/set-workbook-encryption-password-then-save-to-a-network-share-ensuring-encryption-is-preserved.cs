@@ -1,64 +1,92 @@
-// Title: Encrypt an Excel workbook with a password and save it to a UNC network share using Aspose.Cells for C#
-// Common Searches: how to set a password on an Excel workbook with Aspose.Cells in C# | save a password-protected .xlsx file to a UNC path using Aspose.Cells | fallback to local temporary folder when network share is unavailable in Aspose.Cells C# | preserve workbook encryption while writing to a remote network location with Aspose.Cells | validate network directory before saving an Aspose.Cells workbook
-// Tags: Aspose.Cells password protection workbook | save encrypted XLSX to UNC share C# | Workbook.Settings.Password Aspose.Cells | network path validation Aspose.Cells | temporary folder fallback Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example creates a new Aspose.Cells Workbook, writes data to cell A1, applies a password via Workbook.Settings.Password, checks whether the target UNC network share exists, falls back to a local temporary file if needed, and saves the workbook as an encrypted .xlsx file using SaveFormat.Xlsx.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine the output path. If a command‑line argument is supplied, treat it as the full UNC or local path.
+        // Otherwise, fall back to a local file in the current directory.
+        string outputPath;
+        if (args.Length > 0)
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Add sample data
-                workbook.Worksheets[0].Cells["A1"].PutValue("Hello, Aspose!");
-
-                // Set password protection (required to open the file)
-                workbook.Settings.Password = "StrongPassword123";
-
-                // Define UNC network share path where the encrypted file will be saved
-                string networkPath = @"\\FileServer\SharedFolder\EncryptedWorkbook.xlsx";
-
-                // Determine a valid path; fallback to a local temp folder if the network share is unavailable
-                string savePath = GetValidSavePath(networkPath);
-
-                // Save the workbook; password protection is applied automatically
-                workbook.Save(savePath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully to: {savePath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            outputPath = args[0];
+            Console.WriteLine("Output path supplied: " + outputPath);
+        }
+        else
+        {
+            outputPath = Path.Combine(Environment.CurrentDirectory, "EncryptedWorkbook.xlsx");
+            Console.WriteLine("No output path supplied. Using default local path: " + outputPath);
         }
 
-        // Returns a valid path; if the desired network directory does not exist, use a temporary local path
-        private static string GetValidSavePath(string desiredPath)
+        // Validate that the path is absolute (required for network shares as well)
+        if (!Path.IsPathRooted(outputPath))
         {
-            try
+            Console.Error.WriteLine("Error: The provided path is not absolute: " + outputPath);
+            return;
+        }
+
+        try
+        {
+            // ------------------------------------------------------------
+            // 1. Create a new workbook and populate it with sample data.
+            // ------------------------------------------------------------
+            using (Workbook workbook = new Workbook())
             {
-                string directory = Path.GetDirectoryName(desiredPath);
-                if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SampleData";
+
+                sheet.Cells["A1"].PutValue("Hello");
+                sheet.Cells["B1"].PutValue("World");
+                sheet.Cells["A2"].PutValue(DateTime.Now);
+
+                // ------------------------------------------------------------
+                // 2. Apply password protection and strong encryption.
+                // ------------------------------------------------------------
+                const string password = "MySecretPassword";
+                workbook.Settings.Password = password; // Password required to open the file.
+
+                // Use strong cryptographic provider with a 128‑bit key.
+                workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 128);
+
+                // ------------------------------------------------------------
+                // 3. Ensure the target directory exists (network share or local).
+                // ------------------------------------------------------------
+                string directory = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(directory))
                 {
-                    return desiredPath;
+                    Directory.CreateDirectory(directory);
+                    Console.WriteLine("Created directory: " + directory);
                 }
-            }
-            catch
-            {
-                // Ignore any exception and fall back to temp path
+
+                // ------------------------------------------------------------
+                // 4. Save the encrypted workbook to the specified location.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved successfully to: " + outputPath);
             }
 
-            // Fallback to a temporary file in the local temp folder
-            return Path.Combine(Path.GetTempPath(), "EncryptedWorkbook.xlsx");
+            // ------------------------------------------------------------
+            // 5. Verify that encryption is preserved by loading with the password.
+            // ------------------------------------------------------------
+            LoadOptions loadOptions = new LoadOptions
+            {
+                Password = "MySecretPassword"
+            };
+
+            using (Workbook loaded = new Workbook(outputPath, loadOptions))
+            {
+                Console.WriteLine("Workbook loaded successfully with the password. Encryption confirmed.");
+                // Display a cell value to prove the content is intact.
+                string cellValue = loaded.Worksheets[0].Cells["A1"].StringValue;
+                Console.WriteLine("Cell A1 value after load: " + cellValue);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            Console.Error.WriteLine("StackTrace: " + ex.StackTrace);
         }
     }
 }

@@ -1,92 +1,168 @@
-// Title: Validate that each ActiveX control in an Excel workbook has a unique name using Aspose.Cells for .NET before saving
-// Common Searches: c# Aspose.Cells detect duplicate ActiveX control names before saving workbook | how to ensure unique ActiveX control names across worksheets with Aspose.Cells | validate shape name uniqueness for ActiveX controls in Excel using Aspose.Cells .NET | prevent Excel file save when ActiveX control names collide in Aspose.Cells | check for duplicate ActiveX control names in a workbook with Aspose.Cells C#
-// Tags: duplicate ActiveX control name detection Aspose.Cells | shape name uniqueness validation Aspose.Cells | prevent workbook save on duplicate ActiveX names | HashSet duplicate name check C# | ActiveX control name validation Aspose.Cells
-
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.ActiveXControls;
 
 namespace ActiveXControlNameValidator
 {
-    // The example loads an Excel workbook with Aspose.Cells, iterates each worksheet and its shapes, and uses a case‑insensitive HashSet to track the Name property of shapes that host ActiveX controls. If a name is encountered more than once, the control is flagged as a duplicate and the workbook is not saved; otherwise the workbook is saved to the specified output path.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line arguments.
+        /// args[0] – path to an existing workbook to validate.
+        /// args[1] – path where the validated workbook should be saved.
+        /// If no arguments are supplied a workbook is created in‑memory with sample controls.
+        /// </param>
         static void Main(string[] args)
         {
-            if (args == null || args.Length == 0)
-            {
-                Console.WriteLine("Usage: ActiveXControlNameValidator <inputFilePath> [outputFilePath]");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args.Length > 1 ? args[1] : "ValidatedOutput.xlsx";
-
-            if (!System.IO.File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                bool hasDuplicates = false;
-                List<string> duplicateNames = new List<string>();
+                Workbook workbook;
+                string outputPath;
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                if (args.Length >= 2)
                 {
-                    // Use a HashSet to track names within the current worksheet
-                    HashSet<string> namesInSheet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    // Load workbook supplied by the user, but ensure the file exists.
+                    string inputPath = args[0];
+                    outputPath = args[1];
 
-                    // Iterate through all shapes in the worksheet
-                    foreach (Shape shape in sheet.Shapes)
+                    if (!File.Exists(inputPath))
                     {
-                        // Only consider shapes that host an ActiveX control
-                        if (shape.ActiveXControl != null)
-                        {
-                            string shapeName = shape.Name;
-
-                            // If the shape has no name, treat it as an empty string (will be caught as duplicate if another unnamed shape exists)
-                            if (string.IsNullOrEmpty(shapeName))
-                            {
-                                shapeName = string.Empty;
-                            }
-
-                            if (!namesInSheet.Add(shapeName))
-                            {
-                                // Duplicate found
-                                hasDuplicates = true;
-                                duplicateNames.Add($"Worksheet \"{sheet.Name}\": duplicate ActiveX control name \"{shapeName}\"");
-                            }
-                        }
+                        Console.Error.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook instead.");
+                        workbook = CreateSampleWorkbook();
+                        outputPath = "ValidatedWorkbook.xlsx";
                     }
-                }
-
-                if (hasDuplicates)
-                {
-                    Console.WriteLine("Validation failed: One or more ActiveX controls have duplicate names.");
-                    foreach (string msg in duplicateNames)
+                    else
                     {
-                        Console.WriteLine(msg);
+                        workbook = new Workbook(inputPath);
                     }
-                    Console.WriteLine("The workbook will NOT be saved.");
                 }
                 else
                 {
-                    // No duplicates – safe to save
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Validation succeeded. Workbook saved to \"{outputPath}\".");
+                    // Create a sample workbook with a few ActiveX controls.
+                    workbook = CreateSampleWorkbook();
+                    outputPath = "ValidatedWorkbook.xlsx";
                 }
+
+                // Perform validation (duplicates will be renamed automatically).
+                ValidateActiveXControlNames(workbook);
+
+                // Save the workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Environment.Exit(1);
             }
+        }
+
+        /// <summary>
+        /// Creates a sample workbook containing several ActiveX controls,
+        /// deliberately inserting a duplicate name to demonstrate validation.
+        /// </summary>
+        /// <returns>A Workbook instance with sample data.</returns>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // First ActiveX CheckBox
+            Shape shape1 = ws.Shapes.AddActiveXControl(
+                ControlType.CheckBox,   // type
+                1, 0,                  // topRow, top offset (pixels)
+                1, 0,                  // leftColumn, left offset (pixels)
+                100, 30);              // width, height (pixels)
+            shape1.Name = "CheckBox_A";
+
+            // Second ActiveX CommandButton
+            Shape shape2 = ws.Shapes.AddActiveXControl(
+                ControlType.CommandButton,
+                3, 0,
+                1, 0,
+                120, 30);
+            shape2.Name = "CommandButton_B";
+
+            // Third ActiveX CheckBox with a duplicate name (should be renamed by validator)
+            Shape shape3 = ws.Shapes.AddActiveXControl(
+                ControlType.CheckBox,
+                5, 0,
+                1, 0,
+                100, 30);
+            shape3.Name = "CheckBox_A"; // Duplicate name
+
+            // Optionally set some properties on the controls
+            if (shape1.ActiveXControl is CheckBoxActiveXControl cb1)
+                cb1.Caption = "Option 1";
+
+            if (shape2.ActiveXControl is CommandButtonActiveXControl btn)
+                btn.Caption = "Run";
+
+            if (shape3.ActiveXControl is CheckBoxActiveXControl cb3)
+                cb3.Caption = "Option 2";
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Ensures that every ActiveX control in the workbook has a unique Name.
+        /// Duplicate names are automatically renamed to keep the workbook valid.
+        /// </summary>
+        /// <param name="workbook">The workbook to validate.</param>
+        private static void ValidateActiveXControlNames(Workbook workbook)
+        {
+            // Tracks names that have already been used (case‑insensitive).
+            var nameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                ShapeCollection shapes = ws.Shapes;
+
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape shape = shapes[i];
+
+                    // Skip shapes without an ActiveX control.
+                    if (shape.ActiveXControl == null)
+                        continue;
+
+                    string controlName = shape.Name;
+
+                    // If the name is null/empty, generate a default one.
+                    if (string.IsNullOrWhiteSpace(controlName))
+                    {
+                        controlName = $"Control_{ws.Name}_{i}";
+                        shape.Name = controlName;
+                    }
+
+                    // If the name already exists, generate a unique variant.
+                    if (nameMap.ContainsKey(controlName))
+                    {
+                        int suffix = 1;
+                        string newName;
+                        do
+                        {
+                            newName = $"{controlName}_{suffix}";
+                            suffix++;
+                        } while (nameMap.ContainsKey(newName));
+
+                        Console.WriteLine($"Duplicate name \"{controlName}\" found at worksheet \"{ws.Name}\", shape index {i}. Renaming to \"{newName}\".");
+                        shape.Name = newName;
+                        controlName = newName;
+                    }
+
+                    // Record the (now unique) name.
+                    nameMap[controlName] = $"worksheet \"{ws.Name}\", shape index {i}";
+                }
+            }
+
+            Console.WriteLine("Validation completed: all ActiveX controls now have unique names.");
         }
     }
 }

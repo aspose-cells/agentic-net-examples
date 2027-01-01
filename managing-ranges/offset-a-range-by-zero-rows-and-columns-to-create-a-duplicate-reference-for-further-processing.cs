@@ -1,77 +1,64 @@
-// Title: How to duplicate an Excel range reference using Aspose.Cells for .NET by offsetting zero rows and columns
-// Common Searches: Aspose.Cells C# duplicate range reference without creating a new range | offset a range by zero rows and columns using Aspose.Cells | apply yellow background to a copied range in Aspose.Cells .NET | reuse existing range object for styling in Aspose.Cells | create a second reference to the same cell range in C# Aspose.Cells
-// Tags: duplicate range reference Aspose.Cells .NET | offset range zero rows columns Aspose.Cells | apply style to range Aspose.Cells | range copy without new object C# | Excel range styling Aspose.Cells
-
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads or creates an Excel workbook, defines the range A1:C3, creates a duplicate reference by assigning the original range to a new variable, applies a yellow background style to the duplicate range, and saves the result to output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace OffsetRangeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one with sample data
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Populate some sample data in the source area A1:B3
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(2.5);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(1.8);
+
+                // Create a source range covering A1:B3
+                AsposeRange sourceRange = cells.CreateRange("A1:B3");
+
+                // Offset the range by zero rows and zero columns to obtain a duplicate reference
+                // Use GetOffset since Range does not have an Offset method
+                AsposeRange duplicateRange = sourceRange.GetOffset(0, 0);
+
+                // Create a target range where the duplicated data will be placed (C1:D3)
+                AsposeRange targetRange = cells.CreateRange("C1:D3");
+
+                // Copy the duplicate range to the target range
+                duplicateRange.Copy(targetRange);
+
+                // Determine output path and ensure the directory exists
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "OffsetRangeDemo.xlsx");
+                string? outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to disk
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Source range: " + sourceRange.RefersTo);
+                Console.WriteLine("Duplicate range (offset 0,0): " + duplicateRange.RefersTo);
+                Console.WriteLine("Data copied to target range C1:D3.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("A1");
-                ws.Cells["B1"].PutValue("B1");
-                ws.Cells["C1"].PutValue("C1");
-                ws.Cells["A2"].PutValue("A2");
-                ws.Cells["B2"].PutValue("B2");
-                ws.Cells["C2"].PutValue("C2");
-                ws.Cells["A3"].PutValue("A3");
-                ws.Cells["B3"].PutValue("B3");
-                ws.Cells["C3"].PutValue("C3");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Create original range
-            Aspose.Cells.Range originalRange = sheet.Cells.CreateRange("A1:C3");
-
-            // Duplicate reference (same range)
-            Aspose.Cells.Range duplicateRange = originalRange;
-
-            // Apply yellow background to the duplicate range
-            Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.Yellow;
-            style.Pattern = BackgroundType.Solid;
-
-            StyleFlag flag = new StyleFlag
-            {
-                CellShading = true
-            };
-
-            duplicateRange.ApplyStyle(style, flag);
-
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

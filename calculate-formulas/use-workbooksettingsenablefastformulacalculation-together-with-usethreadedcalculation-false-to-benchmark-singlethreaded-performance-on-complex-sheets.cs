@@ -1,66 +1,77 @@
-// Title: Benchmark single‑threaded formula calculation in Aspose.Cells for .NET with EnableFastFormulaCalculation and UseThreadedCalculation disabled
-// Common Searches: c# how to measure single thread formula calculation time using Aspose.Cells | aspnet benchmark Aspose.Cells formula engine with EnableFastFormulaCalculation | disable threaded calculation in Aspose.Cells to test performance | compare fast formula calculation vs normal in Aspose.Cells .NET | profile complex Excel workbook calculation using Aspose.Cells
-// Tags: EnableFastFormulaCalculation performance tuning Aspose.Cells | single-threaded formula calculation benchmark .NET | UseThreadedCalculation false Aspose.Cells example | measure Excel formula calculation speed C# | complex workbook formula engine optimization Aspose.Cells | benchmarking Aspose.Cells calculation engine
-
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a workbook with complex formulas, optionally disables threaded calculation and enables fast formula calculation, runs an initial full calculation, then measures the duration of a second CalculateFormula call with a Stopwatch, outputs the elapsed time, and saves the calculated workbook.
-class FormulaBenchmark
+namespace FormulaBenchmark
 {
-    static void Main()
+    class Program
     {
-        // Paths for input and output workbooks
-        string inputPath = @"C:\Data\ComplexFormulas.xlsx";
-        string outputPath = @"C:\Data\ComplexFormulas_Calculated.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Entry point. Expects at least one argument: the path to the Excel file to benchmark.
+        /// Optional second argument: number of calculation iterations (default = 1).
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook containing complex formulas
-            Workbook workbook = new Workbook(inputPath);
-
-            // Optional: configure calculation settings if supported by the current Aspose.Cells version
-            // Uncomment the following lines if the properties are available in your version:
-            // workbook.Settings.EnableFastFormulaCalculation = true;   // enable fast calculation optimizations
-            // workbook.Settings.UseThreadedCalculation = false;       // force single‑threaded execution
-
-            // Perform an initial full calculation (optional)
-            workbook.CalculateFormula();
-
-            // Benchmark the calculation time
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-
-            // Re‑calculate formulas using the same settings
-            workbook.CalculateFormula();
-
-            sw.Stop();
-
-            Console.WriteLine($"Single‑threaded calculation time: {sw.Elapsed.TotalSeconds} seconds");
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (args.Length < 1)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Usage: FormulaBenchmark.exe <input.xlsx> [iterations]");
+                return;
             }
 
-            // Save the workbook after calculation (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Calculated workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: File not found - {inputPath}");
+                return;
+            }
+
+            int iterations = 1;
+            if (args.Length >= 2 && int.TryParse(args[1], out int parsed) && parsed > 0)
+            {
+                iterations = parsed;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // NOTE: In recent versions of Aspose.Cells the properties
+                // EnableFastFormulaCalculation and UseThreadedCalculation have been removed.
+                // The default calculation engine already provides high performance.
+                // If needed, custom calculation options can be configured via CalculationOptions.
+
+                // Warm‑up run to avoid one‑time overhead affecting the benchmark
+                workbook.CalculateFormula();
+
+                // Benchmark loop
+                Stopwatch sw = Stopwatch.StartNew();
+                for (int i = 0; i < iterations; i++)
+                {
+                    workbook.CalculateFormula();
+                }
+                sw.Stop();
+
+                double totalMs = sw.Elapsed.TotalMilliseconds;
+                double avgMs = totalMs / iterations;
+
+                Console.WriteLine($"Calculated formulas {iterations} time(s) in {totalMs:F2} ms");
+                Console.WriteLine($"Average per run: {avgMs:F2} ms");
+
+                // Save the workbook with calculated values (optional)
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(inputPath) ?? ".",
+                    Path.GetFileNameWithoutExtension(inputPath) + "_Calculated.xlsx");
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook with calculated values saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

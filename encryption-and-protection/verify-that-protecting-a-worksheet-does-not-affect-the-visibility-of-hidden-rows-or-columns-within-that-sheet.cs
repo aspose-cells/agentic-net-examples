@@ -1,40 +1,68 @@
-// Title: Check that worksheet protection in Aspose.Cells for .NET keeps hidden rows and columns unchanged
-// Common Searches: Aspose.Cells C# how to ensure hidden rows stay hidden after protecting a worksheet | verify column visibility after calling Worksheet.Protect in Aspose.Cells .NET | does Protect(ProtectionType.All) affect IsHidden property of rows in Aspose.Cells | C# code sample to test hidden row and column status before and after sheet protection with Aspose.Cells | Aspose.Cells worksheet protection impact on hidden rows and columns
-// Tags: worksheet protection hidden rows preservation Aspose.Cells | protect sheet without changing column hidden state C# | Aspose.Cells Protect method hidden status verification | ProtectionType.All hidden rows behavior Aspose.Cells | C# hidden row verification after worksheet protect
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, hides row 2 and column B, prints their IsHidden values, applies full protection with ProtectionType.All, and prints the values again to demonstrate that worksheet protection does not modify the hidden status of rows or columns.
-class Program
+namespace WorksheetProtectionVisibilityCheck
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
-            sheet.Name = "TestSheet";
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-            // Hide a specific row (Row 2) and column (Column B) using zero‑based indexes
-            sheet.Cells.Rows[1].IsHidden = true;      // Row index 1 => Row 2
-            sheet.Cells.Columns[1].IsHidden = true;   // Column index 1 => Column B
+                // Populate some data for visual reference (optional)
+                sheet.Cells["A1"].PutValue("Visible Row");
+                sheet.Cells["A2"].PutValue("Hidden Row");
+                sheet.Cells["A3"].PutValue("Visible Row");
+                sheet.Cells["B1"].PutValue("Visible Column");
+                sheet.Cells["C1"].PutValue("Hidden Column");
+                sheet.Cells["D1"].PutValue("Visible Column");
 
-            // Verify hidden status before protecting the sheet
-            Console.WriteLine("Row 2 hidden before protect: " + sheet.Cells.Rows[1].IsHidden);
-            Console.WriteLine("Column B hidden before protect: " + sheet.Cells.Columns[1].IsHidden);
+                // Hide row 1 (zero‑based index, i.e., second row) and column 2 (third column)
+                int hiddenRowIndex = 1;   // Row 2 in Excel UI
+                int hiddenColumnIndex = 2; // Column C in Excel UI
 
-            // Protect the worksheet (all protection types)
-            sheet.Protect(ProtectionType.All);
+                sheet.Cells.HideRow(hiddenRowIndex);
+                sheet.Cells.HideColumn(hiddenColumnIndex);
 
-            // Verify hidden status after protecting the sheet
-            Console.WriteLine("Row 2 hidden after protect: " + sheet.Cells.Rows[1].IsHidden);
-            Console.WriteLine("Column B hidden after protect: " + sheet.Cells.Columns[1].IsHidden);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Verify that rows/columns are hidden before protection
+                bool rowHiddenBefore = sheet.Cells.Rows[hiddenRowIndex].IsHidden;
+                bool columnHiddenBefore = sheet.Cells.Columns[hiddenColumnIndex].IsHidden;
+                Console.WriteLine($"Before protection: Row {hiddenRowIndex + 1} hidden = {rowHiddenBefore}");
+                Console.WriteLine($"Before protection: Column {(char)('A' + hiddenColumnIndex)} hidden = {columnHiddenBefore}");
+
+                // Protect the worksheet (no password, protect all aspects)
+                sheet.Protect(ProtectionType.All);
+
+                // After protection, check visibility again
+                bool rowHiddenAfter = sheet.Cells.Rows[hiddenRowIndex].IsHidden;
+                bool columnHiddenAfter = sheet.Cells.Columns[hiddenColumnIndex].IsHidden;
+                Console.WriteLine($"After protection: Row {hiddenRowIndex + 1} hidden = {rowHiddenAfter}");
+                Console.WriteLine($"After protection: Column {(char)('A' + hiddenColumnIndex)} hidden = {columnHiddenAfter}");
+
+                // Validate that protection did not change visibility
+                if (rowHiddenBefore == rowHiddenAfter && columnHiddenBefore == columnHiddenAfter)
+                {
+                    Console.WriteLine("SUCCESS: Protecting the worksheet did NOT affect hidden rows/columns.");
+                }
+                else
+                {
+                    Console.WriteLine("FAILURE: Visibility of hidden rows/columns changed after protection.");
+                }
+
+                // Save the workbook for manual inspection (optional)
+                string outputPath = "ProtectedSheet.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

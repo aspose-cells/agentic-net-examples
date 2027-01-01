@@ -1,77 +1,169 @@
-// Title: Batch apply a red holiday style to all date cells in multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch apply custom style to date cells in every worksheet of a folder | How to highlight calendar dates with a red background across many .xlsx files using Aspose.Cells | Apply holiday theme to date columns in bulk with Aspose.Cells .NET | Iterate through worksheets and set style for DateTime cells programmatically in C# | Save themed Excel workbooks to a separate output directory after styling date cells
-// Tags: batch apply custom style to DateTime cells Aspose.Cells | iterate worksheets and cells to set style C# | save themed workbooks to output folder Aspose.Cells | holiday theme formatting for Excel .xlsx files | create solid fill cell style Aspose.Cells
+// Title: Apply a holiday theme to calendar worksheets in multiple Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch update workbook theme colors for holiday season | How to add festive comments to date cells in all worksheets with Aspose.Cells | Programmatically set red green gold accent colors in multiple .xlsx files using Aspose.Cells | Apply holiday styling to calendar sheets across a folder of Excel workbooks in .NET | Bulk process Excel workbooks to change theme and style date cells with Aspose.Cells
+// Tags: batch theme color update Aspose.Cells | set workbook theme colors .NET | apply holiday styling to calendar worksheets | add comments to date cells Aspose.Cells | process multiple .xlsx files programmatically
 
 using System;
 using System.IO;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The C# program scans a folder for .xlsx workbooks, creates a red background with white bold font style, applies this style to every cell containing a DateTime value across all worksheets, and saves the updated workbooks to a designated output directory using Aspose.Cells for .NET.
-class HolidayThemeBatchProcessor
+namespace HolidayThemeBatchProcessor
 {
-    static void Main(string[] args)
+    // The utility scans a folder for .xlsx files, loads each workbook with Aspose.Cells, changes the theme accents to red, green, and gold, styles short‑date cells with a festive green background and bold text, inserts a holiday comment on those cells, and saves the modified workbooks to a specified output directory.
+    class Program
     {
-        // Input folder containing the workbooks to process
-        string inputFolder = @"C:\Workbooks\Input";
-        // Output folder where the themed workbooks will be saved
-        string outputFolder = @"C:\Workbooks\Output";
-
-        // Ensure output directory exists
-        if (!Directory.Exists(outputFolder))
+        static void Main(string[] args)
         {
-            Directory.CreateDirectory(outputFolder);
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: HolidayThemeBatchProcessor.exe <inputFolder> <outputFolder>");
+                return;
+            }
+
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder: {outputFolder}. Error: {ex.Message}");
+                    return;
+                }
+            }
+
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in {inputFolder}");
+                return;
+            }
+
+            Console.WriteLine($"Processing {workbookFiles.Length} workbook(s)...");
+
+            foreach (string filePath in workbookFiles)
+            {
+                try
+                {
+                    ProcessWorkbook(filePath, outputFolder);
+                    Console.WriteLine($"Successfully processed: {Path.GetFileName(filePath)}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing {Path.GetFileName(filePath)}: {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch processing completed.");
         }
 
-        // Process each .xlsx file in the input folder
-        foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
+        private static void ProcessWorkbook(string sourcePath, string outputFolder)
         {
+            if (!File.Exists(sourcePath))
+                throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
+
+            Workbook workbook;
             try
             {
-                // Load the workbook (lifecycle rule: load)
-                Workbook workbook = new Workbook(filePath);
+                workbook = new Workbook(sourcePath);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to load workbook '{sourcePath}'.", ex);
+            }
 
-                // Create a holiday style to apply to date cells
-                Style holidayStyle = workbook.CreateStyle();
-                holidayStyle.ForegroundColor = Color.Red;                     // Background color
-                holidayStyle.Pattern = BackgroundType.Solid;                  // Solid fill
-                holidayStyle.Font.Color = Color.White;                        // Font color
-                holidayStyle.Font.IsBold = true;                              // Bold font
-                holidayStyle.Font.Size = 11;                                  // Font size
+            // Apply holiday theme colors (red, green, gold accents)
+            ApplyHolidayThemeColors(workbook);
 
-                // Apply the style to all cells that contain dates in every worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+            // Apply calendar‑specific styling
+            ApplyCalendarStyling(workbook);
+
+            // Save the modified workbook
+            string destPath = Path.Combine(outputFolder, Path.GetFileName(sourcePath));
+            try
+            {
+                workbook.Save(destPath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook to '{destPath}': {ex.Message}");
+                throw;
+            }
+        }
+
+        private static void ApplyHolidayThemeColors(Workbook workbook)
+        {
+            // Accent1 – Red
+            workbook.SetThemeColor(ThemeColorType.Accent1, Color.FromArgb(0xD9, 0x1E, 0x1E));
+            // Accent2 – Green
+            workbook.SetThemeColor(ThemeColorType.Accent2, Color.FromArgb(0x2E, 0x7D, 0x32));
+            // Accent3 – Gold
+            workbook.SetThemeColor(ThemeColorType.Accent3, Color.FromArgb(0xD4, 0xAF, 0x37));
+            // Text1 – Dark (for readability)
+            workbook.SetThemeColor(ThemeColorType.Text1, Color.Black);
+            // Background1 – Light (for cell background)
+            workbook.SetThemeColor(ThemeColorType.Background1, Color.FromArgb(0xFF, 0xFA, 0xF0));
+        }
+
+        private static void ApplyCalendarStyling(Workbook workbook)
+        {
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    Cells cells = sheet.Cells;
-                    // Determine the used range to limit iteration
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        Cell cell = cells[row, col];
+                        if (cell == null) continue;
+
+                        // Check for short date format (Number format ID 14)
+                        Style style = cell.GetStyle();
+                        if (style.Number == 14)
                         {
-                            Cell cell = cells[row, col];
-                            // Check if the cell holds a DateTime value
-                            if (cell.Type == CellValueType.IsDateTime)
+                            // Create a festive style for holiday dates
+                            Style holidayStyle = workbook.CreateStyle();
+                            holidayStyle.Number = 14; // short date
+                            holidayStyle.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent2, 0); // green background
+                            holidayStyle.Pattern = BackgroundType.Solid;
+                            holidayStyle.Font.ThemeColor = new ThemeColor(ThemeColorType.Text1, 0);
+                            holidayStyle.Font.Size = 11;
+                            holidayStyle.Font.IsBold = true;
+
+                            cell.SetStyle(holidayStyle);
+
+                            // Add a holiday comment (ignore duplicates)
+                            string cellName = cell.Name; // e.g., "A1"
+                            try
                             {
-                                // Apply the holiday style (chart-values rule not needed here)
-                                cell.SetStyle(holidayStyle);
+                                int commentIndex = sheet.Comments.Add(cellName);
+                                Comment comment = sheet.Comments[commentIndex];
+                                comment.Author = "Aspose";
+                                comment.Note = "❄ Holiday Calendar ❄";
+                            }
+                            catch (Exception ex)
+                            {
+                                // Log but continue processing other cells
+                                Console.WriteLine($"Failed to add comment to {cellName}: {ex.Message}");
                             }
                         }
                     }
                 }
-
-                // Save the modified workbook to the output folder (lifecycle rule: save)
-                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                workbook.Save(outputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
-
-        Console.WriteLine("Holiday theme applied to all workbooks.");
     }
 }

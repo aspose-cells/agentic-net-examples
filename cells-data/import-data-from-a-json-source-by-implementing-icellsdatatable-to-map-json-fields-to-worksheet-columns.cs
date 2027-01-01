@@ -1,137 +1,176 @@
-// Title: Import JSON array into an Excel worksheet with Aspose.Cells by converting to a DataTable in C#
-// Common Searches: C# read JSON file and import into Excel using Aspose.Cells | Aspose.Cells ImportData from a DataTable built from JSON | convert JSON array to DataTable for Excel export with Aspose.Cells | display column names when importing JSON data into an Excel worksheet | adjust column widths after JSON import with Aspose.Cells
-// Tags: Aspose.Cells import json data to worksheet | json to datatable conversion Aspose.Cells | ImportTableOptions column headers | auto fit columns Aspose.Cells | save workbook as xlsx Aspose.Cells
-
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
-using Aspose.Cells.Utility;
 
-namespace AsposeCellsJsonImport
+namespace JsonImportWithCustomDataTable
 {
-    // Parses a JSON array of objects and creates a DataTable where each property becomes a column.
-    // The example reads a JSON file containing an array of objects, dynamically builds a DataTable with columns matching the JSON properties, and uses Aspose.Cells ImportData (with ImportTableOptions to show column names) to write the data to the first worksheet, auto‑fits the columns, and saves the workbook as an XLSX file.
-    public class JsonDataTableMapper
+    // Implements ICellsDataTable to map JSON data to worksheet columns.
+    public class JsonCellsDataTable : ICellsDataTable
     {
-        // Returns a DataTable built from the supplied JSON string.
-        // Expected JSON format:
-        // [
-        //   { "Id": 1, "Name": "Apple",  "Price": 0.5 },
-        //   { "Id": 2, "Name": "Banana", "Price": 0.3 }
-        // ]
-        public DataTable GetDataTable(string json)
+        private readonly List<Dictionary<string, JsonElement>> _rows;
+        private readonly List<string> _columns;
+        private int _position = -1; // Current row position for enumeration.
+
+        public JsonCellsDataTable(string json)
         {
+            // Parse JSON array of objects.
             using JsonDocument doc = JsonDocument.Parse(json);
-            JsonElement root = doc.RootElement;
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                throw new ArgumentException("Root JSON element must be an array of objects.");
 
-            if (root.ValueKind != JsonValueKind.Array)
-                throw new ArgumentException("Root element of JSON must be an array.");
+            _rows = new List<Dictionary<string, JsonElement>>();
+            var columnSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            DataTable table = new DataTable("JsonData");
-            bool columnsCreated = false;
-
-            foreach (JsonElement element in root.EnumerateArray())
+            foreach (JsonElement element in doc.RootElement.EnumerateArray())
             {
                 if (element.ValueKind != JsonValueKind.Object)
-                    continue; // skip non‑object entries
+                    continue; // Skip non‑object entries.
 
-                // Create columns on the first iteration based on the property names.
-                if (!columnsCreated)
-                {
-                    foreach (JsonProperty prop in element.EnumerateObject())
-                    {
-                        Type columnType = GetClrType(prop.Value);
-                        table.Columns.Add(prop.Name, columnType);
-                    }
-                    columnsCreated = true;
-                }
-
-                // Build a new DataRow.
-                DataRow row = table.NewRow();
+                var dict = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
                 foreach (JsonProperty prop in element.EnumerateObject())
                 {
-                    object value = GetClrValue(prop.Value);
-                    row[prop.Name] = value ?? DBNull.Value;
+                    dict[prop.Name] = prop.Value;
+                    columnSet.Add(prop.Name);
                 }
-                table.Rows.Add(row);
+                _rows.Add(dict);
             }
 
-            return table;
+            // Preserve column order as they first appear.
+            _columns = new List<string>(columnSet);
         }
 
-        // Map a JsonElement to a CLR type for DataColumn creation.
-        private static Type GetClrType(JsonElement element) =>
-            element.ValueKind switch
-            {
-                JsonValueKind.Number => element.TryGetInt64(out _) ? typeof(long) : typeof(double),
-                JsonValueKind.String => typeof(string),
-                JsonValueKind.True or JsonValueKind.False => typeof(bool),
-                JsonValueKind.Null => typeof(string),
-                _ => typeof(string)
-            };
+        // ICellsDataTable members -------------------------------------------------
 
-        // Extract the actual CLR value from a JsonElement.
-        private static object GetClrValue(JsonElement element) =>
-            element.ValueKind switch
+        // Total number of rows.
+        public int Count => _rows.Count;
+
+        // Column names required by ICellsDataTable.
+        public string[] Columns => _columns.ToArray();
+
+        // Resets enumeration to before the first row.
+        public void BeforeFirst() => _position = -1;
+
+        // Moves to the next row; returns false if no more rows.
+        public bool Next()
+        {
+            if (_position + 1 < _rows.Count)
             {
-                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l :
-                                         element.TryGetDouble(out double d) ? d : null,
+                _position++;
+                return true;
+            }
+            return false;
+        }
+
+        // Indexer for the current row by column index.
+        public object this[int columnIndex] => GetValue(_position, columnIndex);
+
+        // Indexer for the current row by column name.
+        public object this[string columnName] => GetValue(_position, GetColumnIndex(columnName));
+
+        // Retrieves the value at the specified row/column.
+        private object GetValue(int rowIndex, int columnIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= _rows.Count)
+                throw new IndexOutOfRangeException($"Row index {rowIndex} is out of range.");
+            if (columnIndex < 0 || columnIndex >= _columns.Count)
+                throw new IndexOutOfRangeException($"Column index {columnIndex} is out of range.");
+
+            var row = _rows[rowIndex];
+            string colName = _columns[columnIndex];
+
+            if (!row.TryGetValue(colName, out JsonElement element))
+                return null; // Missing property → treat as null.
+
+            // Convert JsonElement to a .NET primitive that Aspose.Cells can handle.
+            return element.ValueKind switch
+            {
                 JsonValueKind.String => element.GetString(),
+                JsonValueKind.Number => element.TryGetInt64(out long l) ? (object)l :
+                                          element.TryGetDouble(out double d) ? (object)d :
+                                          element.GetDecimal(),
                 JsonValueKind.True => true,
                 JsonValueKind.False => false,
                 JsonValueKind.Null => null,
-                _ => element.GetRawText()
+                _ => element.GetRawText() // Fallback for objects/arrays.
             };
+        }
+
+        // Helper to find column index by name (case‑insensitive).
+        private int GetColumnIndex(string name)
+        {
+            for (int i = 0; i < _columns.Count; i++)
+            {
+                if (string.Equals(_columns[i], name, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+            throw new IndexOutOfRangeException($"Column name '{name}' not found.");
+        }
     }
 
     class Program
     {
-        static void Main(string[] args)
+        static void Main()
         {
             try
             {
-                // Path to the JSON file. Adjust as needed.
-                const string jsonFilePath = "data.json";
-
-                if (!File.Exists(jsonFilePath))
+                // -----------------------------------------------------------------
+                // 1. Load JSON from a file (replace with your actual path)
+                // -----------------------------------------------------------------
+                string jsonPath = "data.json";
+                if (!File.Exists(jsonPath))
                 {
-                    Console.WriteLine($"JSON file not found: {jsonFilePath}");
+                    Console.WriteLine($"JSON file not found: {jsonPath}");
                     return;
                 }
 
-                // Read the entire JSON content.
-                string jsonContent = File.ReadAllText(jsonFilePath);
+                string jsonContent = File.ReadAllText(jsonPath);
 
-                // Create an instance of the custom mapper and obtain a DataTable.
-                var mapper = new JsonDataTableMapper();
-                DataTable jsonTable = mapper.GetDataTable(jsonContent);
+                // -----------------------------------------------------------------
+                // 2. Create the custom ICellsDataTable implementation
+                // -----------------------------------------------------------------
+                JsonCellsDataTable jsonTable = new JsonCellsDataTable(jsonContent);
 
-                // Create a new workbook and get the first worksheet's cells.
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-                var cells = worksheet.Cells;
+                // -----------------------------------------------------------------
+                // 3. Prepare a workbook and worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Import the DataTable into the worksheet with column headers.
-                var importOptions = new ImportTableOptions
+                // -----------------------------------------------------------------
+                // 4. Define import options – show column headers in the worksheet
+                // -----------------------------------------------------------------
+                ImportTableOptions importOptions = new ImportTableOptions
                 {
-                    IsFieldNameShown = true   // Show column names as the first row.
+                    IsFieldNameShown = true // Write column names as the first row.
                 };
-                cells.ImportData(jsonTable, 0, 0, importOptions);
 
-                // Auto‑fit columns for better readability.
-                worksheet.AutoFitColumns();
+                // -----------------------------------------------------------------
+                // 5. Import the custom data table into the worksheet starting at A1
+                // -----------------------------------------------------------------
+                int rowsImported = cells.ImportData(jsonTable, 0, 0, importOptions);
+                Console.WriteLine($"Successfully imported {rowsImported} rows (including header).");
 
-                // Save the workbook.
-                const string outputPath = "JsonImported.xlsx";
+                // -----------------------------------------------------------------
+                // 6. Auto‑fit columns for better readability
+                // -----------------------------------------------------------------
+                sheet.AutoFitColumns();
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "JsonImported.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"JSON data imported successfully and saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred during JSON import:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

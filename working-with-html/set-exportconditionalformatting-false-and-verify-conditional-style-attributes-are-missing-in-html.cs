@@ -1,99 +1,148 @@
-// Title: C# example: Export an Excel workbook to HTML with Aspose.Cells while omitting conditional formatting and verify the CSS is absent
-// Common Searches: Aspose.Cells C# export workbook to HTML without conditional formatting | How to prevent conditional formatting styles from being saved in HTML using Aspose.Cells | Verify that background-color CSS is not present in HTML generated from Excel with Aspose.Cells | C# code to check HTML output for missing conditional formatting rules after export | HtmlSaveOptions ExportActiveWorksheetOnly and exclude conditional formatting Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions export without conditional formatting | C# export Excel to HTML omit conditional style | verify HTML output lacks background-color CSS Aspose.Cells | conditional formatting exclusion in HTML conversion Aspose.Cells | Excel to HTML conversion C# Aspose.Cells
+// Title: Export an Excel workbook to HTML without conditional formatting and verify the style is omitted using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML without conditional formatting | how to remove conditional formatting before saving Excel as HTML in .NET | check if conditional formatting colors are excluded from generated HTML with Aspose.Cells | C# code to clear ConditionalFormattings and save HTML using Aspose.Cells | validate that red background style is not present in HTML output from Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportConditionalFormatting false alternative method
+// Tags: disable conditional formatting during HTML export Aspose.Cells | remove ConditionalFormattings from workbook before saving as HTML C# | detect absence of red background style in generated HTML | copy workbook and clear conditional formatting Aspose.Cells | Aspose.Cells HTML export without conditional formatting example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Saving;
 
-// The sample creates a workbook, adds a conditional formatting rule that colors cells red when the value exceeds 25, saves the workbook to HTML using HtmlSaveOptions (ExportActiveWorksheetOnly enabled), reads the generated HTML file, and checks that no background-color CSS (e.g., "#FF0000" or "red") appears, confirming that conditional formatting was not exported.
+// The sample creates a workbook, adds a conditional formatting rule that colors cells red when the value exceeds 15, then saves two HTML files: one after clearing all ConditionalFormattings to ensure no red‑background style appears, and another with the default settings to confirm the style is exported. It reads each HTML file and checks for the red color code, reporting success when the style is omitted and failure when it is present.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Paths for the generated files
-            string htmlPath = "ConditionalFormattingTest.html";
+            // Paths for the output HTML files
+            string htmlPath = "ConditionalFormattingDemo.html";
+            string htmlPathWithCf = "ConditionalFormattingDemo_WithCF.html";
 
+            // ------------------------------------------------------------
             // 1. Create a workbook and add sample data
+            // ------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
 
             // Populate some data
-            sheet.Cells["A1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(20);
-            sheet.Cells["A4"].PutValue(30);
-            sheet.Cells["A5"].PutValue(40);
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            sheet.Cells["A3"].PutValue(30);
 
+            // ------------------------------------------------------------
             // 2. Add a conditional formatting rule:
-            //    Cells with value > 25 will have a red background.
+            //    If cell value > 15, set background color to Red
+            // ------------------------------------------------------------
             int cfIndex = sheet.ConditionalFormattings.Add();
             var cfCollection = sheet.ConditionalFormattings[cfIndex];
 
-            // Define the range A2:A5
+            // Define the range A1:A3
             var area = new CellArea
             {
-                StartRow = 1,
+                StartRow = 0,
                 StartColumn = 0,
-                EndRow = 4,
+                EndRow = 2,
                 EndColumn = 0
             };
             cfCollection.AddArea(area);
 
-            // Add the condition
+            // Add the condition (CellValue > 15)
             int conditionIdx = cfCollection.AddCondition(
                 FormatConditionType.CellValue,
                 OperatorType.GreaterThan,
-                "25",
+                "15",
                 null);
 
             // Set the style for the condition (red background)
             var condition = cfCollection[conditionIdx];
             condition.Style.BackgroundColor = System.Drawing.Color.Red;
-            condition.Style.Pattern = BackgroundType.Solid;
 
-            // 3. Save the workbook to HTML.
-            // ExportConditionalFormatting property is not available in the current Aspose.Cells version,
-            // so we rely on the default behavior (conditional formatting is not exported) or
-            // any other available options.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            htmlOptions.ExportActiveWorksheetOnly = true; // Export only the sheet we worked on
+            // ------------------------------------------------------------
+            // 3. Save HTML without conditional formatting
+            //    (by removing conditional formatting before saving)
+            // ------------------------------------------------------------
+            Workbook wbWithoutCf = new Workbook();
+            wbWithoutCf.Copy(workbook); // copy source workbook into a new instance
 
-            workbook.Save(htmlPath, htmlOptions);
-            Console.WriteLine($"Workbook saved to HTML at: {Path.GetFullPath(htmlPath)}");
+            // Remove conditional formatting from the copy
+            Worksheet sheetCopy = wbWithoutCf.Worksheets[0];
+            sheetCopy.ConditionalFormattings.Clear();
 
-            // 4. Verify that conditional formatting styles are NOT present in the generated HTML
-            if (!File.Exists(htmlPath))
+            var htmlOptions = new HtmlSaveOptions
             {
-                Console.WriteLine("Error: HTML file was not created.");
-                return;
-            }
+                ExportImagesAsBase64 = true,
+                ExportActiveWorksheetOnly = true
+                // ExportConditionalFormatting is not available in this version;
+                // conditional formatting has been removed above.
+            };
 
-            string htmlContent = File.ReadAllText(htmlPath);
+            wbWithoutCf.Save(htmlPath, htmlOptions);
+            Console.WriteLine($"Workbook saved to HTML (no CF) at: {Path.GetFullPath(htmlPath)}");
 
-            // The style we applied was a red background. In HTML this would appear as a CSS rule
-            // containing "background-color:#FF0000" (or similar). We'll search for that pattern.
-            bool containsRedBackground = htmlContent.IndexOf("background-color", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                                         (htmlContent.IndexOf("#ff0000", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                          htmlContent.IndexOf("red", StringComparison.OrdinalIgnoreCase) >= 0);
-
-            if (containsRedBackground)
+            // ------------------------------------------------------------
+            // 4. Verify that conditional formatting styles are NOT present
+            // ------------------------------------------------------------
+            if (File.Exists(htmlPath))
             {
-                Console.WriteLine("Verification FAILED: Conditional formatting style was found in the HTML.");
+                try
+                {
+                    string htmlContent = File.ReadAllText(htmlPath);
+                    bool containsRedBackground = htmlContent.IndexOf("#FF0000", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 htmlContent.IndexOf("background-color:red", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 htmlContent.IndexOf("background-color:#ff0000", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    Console.WriteLine(containsRedBackground
+                        ? "FAILURE: Conditional formatting style was found in the HTML output."
+                        : "SUCCESS: Conditional formatting style is NOT present in the HTML output.");
+                }
+                catch (Exception readEx)
+                {
+                    Console.WriteLine($"Error reading HTML file without CF: {readEx.Message}");
+                }
             }
             else
             {
-                Console.WriteLine("Verification PASSED: Conditional formatting style is absent in the HTML as expected.");
+                Console.WriteLine("ERROR: HTML file without conditional formatting was not created.");
             }
 
-            // Optional: Show a snippet of the HTML for manual inspection
-            Console.WriteLine("\n--- HTML snippet (first 500 characters) ---");
-            Console.WriteLine(htmlContent.Substring(0, Math.Min(500, htmlContent.Length)));
-            Console.WriteLine("--- End of snippet ---");
+            // ------------------------------------------------------------
+            // 5. Save HTML with conditional formatting (default behavior)
+            // ------------------------------------------------------------
+            var htmlOptionsWithCf = new HtmlSaveOptions
+            {
+                ExportImagesAsBase64 = true,
+                ExportActiveWorksheetOnly = true
+                // ExportConditionalFormatting defaults to true
+            };
+
+            workbook.Save(htmlPathWithCf, htmlOptionsWithCf);
+            Console.WriteLine($"Workbook saved to HTML (with CF) at: {Path.GetFullPath(htmlPathWithCf)}");
+
+            // ------------------------------------------------------------
+            // 6. Verify that conditional formatting styles ARE present
+            // ------------------------------------------------------------
+            if (File.Exists(htmlPathWithCf))
+            {
+                try
+                {
+                    string htmlWithCf = File.ReadAllText(htmlPathWithCf);
+                    bool containsRedInCf = htmlWithCf.IndexOf("#FF0000", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                           htmlWithCf.IndexOf("background-color:red", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                           htmlWithCf.IndexOf("background-color:#ff0000", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    Console.WriteLine(containsRedInCf
+                        ? "When conditional formatting is exported, red background is present (as expected)."
+                        : "When conditional formatting is exported, red background is NOT found (unexpected).");
+                }
+                catch (Exception readEx)
+                {
+                    Console.WriteLine($"Error reading HTML file with CF: {readEx.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("ERROR: HTML file with conditional formatting was not created.");
+            }
         }
         catch (Exception ex)
         {

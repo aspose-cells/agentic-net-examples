@@ -1,63 +1,94 @@
 // Title: Load a password‑protected Excel workbook in C# by prompting the user for the password with Aspose.Cells
-// Common Searches: C# Aspose.Cells open password protected Excel file from console input | How to use LoadOptions to read an encrypted workbook with a user‑supplied password | Prompt user for Excel file password then load workbook using Aspose.Cells .NET | Read first worksheet name from a password‑protected Excel workbook in a C# console app | Validate file path and open protected Excel workbook with Aspose.Cells LoadOptions
-// Tags: Aspose.Cells LoadOptions password protection | open encrypted Excel workbook C# | read password‑protected workbook Aspose.Cells | console password prompt for Excel file C# | file existence check before loading workbook Aspose.Cells
+// Common Searches: C# console app ask user for password and open encrypted Excel file using Aspose.Cells | How to use LoadOptions.Password to read a protected workbook in Aspose.Cells .NET | Open password‑protected .xlsx file and list worksheet names with Aspose.Cells in C# | Read cell A1 from a password‑protected Excel workbook using Aspose.Cells LoadOptions | Calculate formulas after loading an encrypted workbook with Aspose.Cells
+// Tags: Aspose.Cells LoadOptions password property | C# open password protected Excel workbook | list worksheet names Aspose.Cells | read cell A1 value from encrypted workbook | calculate formulas after loading workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The console program asks for the Excel file path and password, verifies the file exists, sets the password in a LoadOptions object, loads the protected workbook with Aspose.Cells, and displays the name of the first worksheet if present.
-class Program
+namespace LoadPasswordProtectedWorkbook
 {
-    static void Main()
+    // The sample prompts for the file path and password, creates a LoadOptions object with the supplied password, and loads the protected Excel workbook using Aspose.Cells. It then displays the number of worksheets, their names, reads the value of cell A1 from the first sheet, calculates any formulas, and includes optional code to save an unprotected copy, all with proper exception handling.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Prompt the user for the workbook file path
-            Console.Write("Enter the full path to the workbook: ");
-            string filePath = Console.ReadLine();
-
-            if (string.IsNullOrWhiteSpace(filePath))
+            try
             {
-                Console.WriteLine("File path cannot be empty.");
-                return;
+                // Prompt for the workbook file path
+                Console.Write("Enter the full path to the password‑protected Excel file: ");
+                string filePath = Console.ReadLine()?.Trim();
+
+                if (string.IsNullOrEmpty(filePath))
+                {
+                    Console.WriteLine("File path cannot be empty.");
+                    return;
+                }
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found: {filePath}");
+                    return;
+                }
+
+                // Prompt for the password
+                Console.Write("Enter the password: ");
+                string password = Console.ReadLine();
+
+                // Prepare load options with the supplied password
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    // The Password property is used to open password‑protected workbooks
+                    Password = password
+                };
+
+                // Load the workbook using the file path and load options
+                using (Workbook workbook = new Workbook(filePath, loadOptions))
+                {
+                    Console.WriteLine("\nWorkbook loaded successfully.\n");
+
+                    // Display basic information about the workbook
+                    Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                    Console.WriteLine("Worksheet names:");
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        Console.WriteLine($"- {sheet.Name}");
+                    }
+
+                    // Example: read the value of cell A1 from the first worksheet
+                    if (workbook.Worksheets.Count > 0)
+                    {
+                        Worksheet firstSheet = workbook.Worksheets[0];
+                        Cell cellA1 = firstSheet.Cells["A1"];
+                        object value = cellA1.Value;
+
+                        string displayValue = value != null ? value.ToString() : "(empty)";
+                        Console.WriteLine($"\nValue of A1 in sheet \"{firstSheet.Name}\": {displayValue}");
+                    }
+
+                    // If the workbook contains formulas, calculate them
+                    workbook.CalculateFormula();
+
+                    // Optionally, you could save a copy (unprotected) if needed:
+                    // string unprotectedPath = Path.Combine(
+                    //     Path.GetDirectoryName(filePath) ?? "",
+                    //     Path.GetFileNameWithoutExtension(filePath) + "_unprotected.xlsx");
+                    // workbook.Save(unprotectedPath, SaveFormat.Xlsx);
+                    // Console.WriteLine($"\nUnprotected copy saved to: {unprotectedPath}");
+                }
             }
-
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(filePath))
+            catch (Exception ex)
             {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
+                // Display any errors that occurred during loading or processing
+                Console.WriteLine($"\nError: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Prompt the user for the password
-            Console.Write("Enter the password to open the workbook: ");
-            string password = Console.ReadLine() ?? string.Empty;
-
-            // Configure load options with the supplied password
-            LoadOptions loadOptions = new LoadOptions
+            finally
             {
-                Password = password
-            };
-
-            // Load the password‑protected workbook for reading
-            Workbook workbook = new Workbook(filePath, loadOptions);
-
-            // Example operation: display the name of the first worksheet
-            Console.WriteLine("Workbook opened successfully.");
-            if (workbook.Worksheets.Count > 0)
-            {
-                Console.WriteLine("First worksheet name: " + workbook.Worksheets[0].Name);
+                Console.WriteLine("\nPress any key to exit...");
+                Console.ReadKey();
             }
-            else
-            {
-                Console.WriteLine("The workbook contains no worksheets.");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

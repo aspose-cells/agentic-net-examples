@@ -1,63 +1,47 @@
-// Title: Insert a multi‑line threaded comment with preserved line breaks into cell H2 using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells add threaded comment with line breaks to a specific cell | how to keep newline characters in Aspose.Cells threaded comments | write a multi line comment to Excel cell H2 with Aspose.Cells .NET | example of creating a threaded comment author and multi line text in Aspose.Cells | add a threaded comment to cell H2 while retaining formatting in C#
-// Tags: add threaded comment Aspose.Cells C# | multi line comment Excel Aspose.Cells | preserve newline in Excel comment Aspose.Cells | threaded comment author Aspose.Cells | write comment to cell H2 Aspose.Cells
+// Title: Add a multi‑line threaded comment to cell H2 in an Excel workbook with Aspose.Cells for .NET (C#) while preserving line breaks
+// Common Searches: C# Aspose.Cells add threaded comment with newline characters to a specific cell | preserve line breaks in Excel threaded comments using Aspose.Cells .NET | how to insert a multi‑line threaded comment into cell H2 with Aspose.Cells | Aspose.Cells threaded comment author example C# | save workbook with threaded comments preserving formatting Aspose.Cells
+// Tags: Aspose.Cells add threaded comment C# | multi line threaded comment Excel | preserve newline in Excel comment Aspose | threaded comment author API Aspose.Cells | save workbook with threaded comments .NET
 
 using System;
 using Aspose.Cells;
 
-namespace ThreadedCommentMultiLineDemo
+// The example creates a new workbook, registers a threaded comment author, defines a multi‑line string using \r\n, adds a threaded comment to cell H2, verifies that line breaks are retained, and saves the file as ThreadedCommentMultiLine.xlsx.
+class Program
 {
-    // The sample creates a new workbook, builds a multi‑line string using Environment.NewLine, adds a threaded comment author, and inserts a threaded comment containing the multi‑line text into cell H2 (row 1, column 7). It then retrieves the comment to verify that line breaks are retained, prints the comment text to the console, and saves the workbook as ThreadedCommentMultiLine.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+        // Path to output file
+        const string outputPath = "ThreadedCommentMultiLine.xlsx";
 
-                // Target cell H2 (zero‑based indices)
-                int targetRow = 1;    // row index
-                int targetColumn = 7; // column index
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-                // Prepare multi‑line comment text
-                string multiLineText = string.Join(Environment.NewLine,
-                    "First line of the comment",
-                    "Second line of the comment",
-                    "Third line of the comment");
+        // Access the first worksheet
+        Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a threaded comment author
-                int authorId = workbook.Worksheets.ThreadedCommentAuthors.Add(
-                    "John Doe", "john.doe@example.com", "Provider1");
-                ThreadedCommentAuthor author = workbook.Worksheets.ThreadedCommentAuthors[authorId];
+        // Add a threaded comment author (name, email, userId)
+        int authorId = workbook.Worksheets.ThreadedCommentAuthors.Add(
+            "John Doe",               // Author name
+            "john.doe@example.com",   // Email (optional)
+            "JD001");                 // User ID (optional)
 
-                // Add a threaded comment directly to cell H2 (creates the underlying comment if needed)
-                worksheet.Comments.AddThreadedComment(targetRow, targetColumn, multiLineText, author);
+        ThreadedCommentAuthor author = workbook.Worksheets.ThreadedCommentAuthors[authorId];
 
-                // Retrieve the added threaded comment to demonstrate line‑break preservation
-                ThreadedCommentCollection threadedComments = worksheet.Comments.GetThreadedComments(targetRow, targetColumn);
-                if (threadedComments != null && threadedComments.Count > 0)
-                {
-                    ThreadedComment threadedComment = threadedComments[0];
+        // Define multi‑line comment text. Use \r\n to keep line breaks.
+        string multiLineText = "First line of comment\r\nSecond line of comment\r\nThird line of comment";
 
-                    Console.WriteLine("Threaded comment added to cell H2 with the following text:");
-                    Console.WriteLine("----------------------------------------------------------");
-                    Console.WriteLine(threadedComment.Notes);
-                    Console.WriteLine("----------------------------------------------------------");
-                }
+        // Add a threaded comment to cell H2 (row index 1, column index 7)
+        // Row and column are zero‑based.
+        worksheet.Comments.AddThreadedComment(1, 7, multiLineText, author);
 
-                // Save the workbook
-                string outputPath = "ThreadedCommentMultiLine.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-            }
-        }
+        // Optional: retrieve the comment to demonstrate that line breaks are preserved
+        Comment comment = worksheet.Comments[worksheet.Comments.Count - 1];
+        ThreadedComment threaded = comment.ThreadedComments[0];
+        Console.WriteLine("Threaded comment added to H2 with the following text:");
+        Console.WriteLine(threaded.Notes);
+
+        // Save the workbook
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved to \"{outputPath}\".");
     }
 }

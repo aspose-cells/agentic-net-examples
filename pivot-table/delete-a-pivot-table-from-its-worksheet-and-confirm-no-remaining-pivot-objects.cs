@@ -1,88 +1,99 @@
-// Title: Delete all pivot tables from an Excel worksheet with Aspose.Cells for .NET and verify removal
-// Common Searches: C# code to remove pivot tables from an Excel worksheet using Aspose.Cells | Aspose.Cells delete all pivot tables and check remaining count | How to programmatically clear pivot tables in a .NET workbook | Verify no pivot tables exist after removal with Aspose.Cells | Sample code for deleting pivot tables in Aspose.Cells for .NET
-// Tags: Aspose.Cells delete pivot tables | C# worksheet pivot table removal | Aspose.Cells check pivot table count | Aspose.Cells reverse loop RemoveAt | Aspose.Cells save workbook after pivot deletion
+// Title: Delete a worksheet pivot table and confirm its removal using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove pivot table from a worksheet | C# code to delete a pivot table and verify PivotTables count with Aspose.Cells | How to use PivotTables.RemoveAt to delete a pivot table in Aspose.Cells | Check that no pivot tables remain after deletion in Aspose.Cells .NET | Example of removing a pivot table and confirming removal in C# Aspose.Cells
+// Tags: Aspose.Cells PivotTables.RemoveAt method | C# delete worksheet pivot table Aspose.Cells | verify zero PivotTables count Aspose.Cells | Aspose.Cells workbook pivot table deletion | C# Aspose.Cells pivot table removal verification
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable and PivotFieldType
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel file (or creates a sample workbook with a pivot table if missing), counts the pivot tables on the first worksheet, removes each pivot table using a reverse loop with RemoveAt, confirms that the worksheet's PivotTables collection is empty, and saves the modified workbook to a new file.
-class DeletePivotTableExample
+// The example creates a workbook, populates it with sample data, adds a pivot table, removes the pivot table using the PivotTables collection's RemoveAt method, checks that the worksheet's PivotTables count is zero, and saves the file as PivotTableDeleted.xlsx.
+class Program
 {
     static void Main()
     {
+        // Path to the output workbook (optional, just for visual verification)
+        const string outputPath = "PivotTableDeleted.xlsx";
+
         try
         {
-            string inputPath = "InputWithPivot.xlsx";
-            string outputPath = "OutputWithoutPivot.xlsx";
+            // ------------------------------------------------------------
+            // 1. Create a new workbook and populate it with sample data
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            Workbook workbook;
+            // Header row
+            cells["A1"].PutValue("Fruit");
+            cells["B1"].PutValue("Year");
+            cells["C1"].PutValue("Amount");
 
-            // Load existing workbook or create a sample one if the file is missing
-            if (File.Exists(inputPath))
+            // Sample data (9 rows)
+            string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+            int[] years   = { 2020, 2020, 2020, 2021, 2021, 2021, 2022, 2022, 2022 };
+            int[] amounts = { 50, 60, 70, 55, 65, 75, 60, 70, 80 };
+
+            for (int i = 0; i < fruits.Length; i++)
             {
-                workbook = new Workbook(inputPath);
+                cells[i + 1, 0].PutValue(fruits[i]);   // Column A
+                cells[i + 1, 1].PutValue(years[i]);   // Column B
+                cells[i + 1, 2].PutValue(amounts[i]); // Column C
+            }
+
+            // ------------------------------------------------------------
+            // 2. Add a pivot table based on the data range A1:C9
+            // ------------------------------------------------------------
+            // The data range string must include the sheet name.
+            string dataRange = "=Sheet1!$A$1:$C$9";
+            // Destination cell for the pivot table (top‑left corner)
+            string pivotDestination = "E5";
+
+            // Add the pivot table; the method returns the index of the new pivot table.
+            int pivotIndex = sheet.PivotTables.Add(dataRange, pivotDestination, "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // Configure the pivot table: rows = Fruit, columns = Year, data = Sum of Amount
+            pivot.AddFieldToArea(PivotFieldType.Row, 0);    // Fruit (field index 0)
+            pivot.AddFieldToArea(PivotFieldType.Column, 1); // Year (field index 1)
+            pivot.AddFieldToArea(PivotFieldType.Data, 2);   // Amount (field index 2)
+
+            // Refresh and calculate the pivot data
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            Console.WriteLine($"Pivot table '{pivot.Name}' added. Total pivot tables on sheet: {sheet.PivotTables.Count}");
+
+            // ------------------------------------------------------------
+            // 3. Delete the pivot table from the worksheet
+            // ------------------------------------------------------------
+            // PivotTableCollection implements IList, so RemoveAt can be used.
+            sheet.PivotTables.RemoveAt(pivotIndex);
+            Console.WriteLine("Pivot table removed.");
+
+            // ------------------------------------------------------------
+            // 4. Verify that no pivot tables remain on the worksheet
+            // ------------------------------------------------------------
+            int remaining = sheet.PivotTables.Count;
+            if (remaining == 0)
+            {
+                Console.WriteLine("Verification succeeded: No pivot tables remain on the worksheet.");
             }
             else
             {
-                workbook = CreateSampleWorkbookWithPivot();
-                workbook.Save(inputPath);
-                Console.WriteLine($"Input file not found. Created sample workbook '{inputPath}'.");
+                Console.WriteLine($"Verification failed: {remaining} pivot table(s) still exist.");
             }
 
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            int initialPivotCount = worksheet.PivotTables.Count;
-            Console.WriteLine($"Initial pivot tables count: {initialPivotCount}");
-
-            // Delete all pivot tables from the worksheet
-            for (int i = worksheet.PivotTables.Count - 1; i >= 0; i--)
-            {
-                worksheet.PivotTables.RemoveAt(i);
-            }
-
-            bool noPivotTables = worksheet.PivotTables.Count == 0;
-            Console.WriteLine($"Pivot tables remaining after deletion: {worksheet.PivotTables.Count}");
-            Console.WriteLine($"Deletion successful: {noPivotTables}");
-
-            workbook.Save(outputPath);
+            // ------------------------------------------------------------
+            // 5. Save the workbook (optional, shows the sheet without pivot)
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Any unexpected error will be reported here – do not hide failures.
+            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
-    }
-
-    // Creates a workbook with sample data and a pivot table for demonstration purposes
-    private static Workbook CreateSampleWorkbookWithPivot()
-    {
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-
-        // Sample data
-        ws.Cells["A1"].PutValue("Category");
-        ws.Cells["B1"].PutValue("Amount");
-        ws.Cells["A2"].PutValue("Food");
-        ws.Cells["B2"].PutValue(120);
-        ws.Cells["A3"].PutValue("Transport");
-        ws.Cells["B3"].PutValue(80);
-        ws.Cells["A4"].PutValue("Food");
-        ws.Cells["B4"].PutValue(150);
-
-        // Define source range for the pivot table
-        string sourceData = "A1:B4";
-
-        // Add pivot table at cell G1; the last parameter (true) indicates a pivot table should be created
-        int pivotIndex = ws.PivotTables.Add("G1", "A1", sourceData, true);
-        PivotTable pt = ws.PivotTables[pivotIndex];
-        pt.Name = "PivotTable1";
-
-        // Configure pivot fields
-        pt.AddFieldToArea(PivotFieldType.Row, 0);   // Category as row field
-        pt.AddFieldToArea(PivotFieldType.Data, 1);  // Amount as data field
-
-        return wb;
     }
 }

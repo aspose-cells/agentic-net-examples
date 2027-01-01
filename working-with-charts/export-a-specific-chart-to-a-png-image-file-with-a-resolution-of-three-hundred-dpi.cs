@@ -1,68 +1,78 @@
-// Title: Export a chart from an Excel workbook to a 300 DPI PNG file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export chart to PNG with 300 DPI resolution | How to set image resolution when saving an Excel chart as PNG in .NET | C# code to convert an Excel chart to a high‑resolution PNG using Aspose.Cells | Export first worksheet chart to PNG at 300 DPI with Aspose.Cells | ImageOrPrintOptions DPI setting for chart export in Aspose.Cells
-// Tags: Aspose.Cells chart image DPI configuration | ImageOrPrintOptions set 300 DPI for PNG export | C# export Excel chart as high‑resolution PNG | chart ToImage method with resolution settings | export chart from workbook to PNG file
+// Title: Export the first chart from an Excel workbook to a 300 DPI PNG file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export chart to PNG with 300 DPI resolution | How to save an Excel chart as high‑resolution PNG using Aspose.Cells .NET | C# extract first chart in workbook and render it at 300 DPI | Set image resolution when converting Excel chart to PNG with Aspose.Cells | Command‑line tool for exporting Excel chart to 300 DPI PNG in .NET
+// Tags: chart to PNG conversion with custom DPI Aspose.Cells | ImageOrPrintOptions DPI configuration for chart export | export first worksheet chart as high‑resolution image | Aspose.Cells C# chart rendering to PNG format | command‑line Excel chart export .NET
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
-using System;
-using System.IO;
+using Aspose.Cells.Drawing;
 
-// The example loads a workbook, checks for a chart on the first worksheet, configures ImageOrPrintOptions with 300 DPI horizontal and vertical resolution, and uses the chart's ToImage method to export the chart as a PNG image, handling missing files and export errors.
-class Program
+namespace ExportChart
 {
-    static void Main()
+    // The sample loads an Excel workbook, finds the first chart across all worksheets, configures ImageOrPrintOptions for PNG format with 300 DPI horizontal and vertical resolution, and exports the chart to a specified PNG file path supplied via command‑line arguments, including error handling for missing files and exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Expect two arguments: input Excel file path and output PNG file path.
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: ExportChart <input.xlsx> <output.png>");
+                return;
+            }
 
-            // Verify that the input workbook exists
+            string inputPath = args[0];
+            string outputPath = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
-
-            // Load the workbook containing the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Retrieve the first chart
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image export options with 300 DPI resolution
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                HorizontalResolution = 300,
-                VerticalResolution = 300
-                // Image format is inferred from the output file extension (PNG)
-            };
-
-            // Export the chart to a PNG file
-            const string outputPath = "chart.png";
 
             try
             {
-                chart.ToImage(outputPath, imgOptions);
-                Console.WriteLine($"Chart exported successfully to '{outputPath}'.");
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Find the first chart in the workbook.
+                Chart targetChart = null;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    if (ws.Charts.Count > 0)
+                    {
+                        targetChart = ws.Charts[0];
+                        break;
+                    }
+                }
+
+                if (targetChart == null)
+                {
+                    Console.WriteLine("Error: No chart found in the workbook.");
+                    return;
+                }
+
+                // Configure image options: PNG format with 300 DPI resolution.
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // Export the chart to the specified PNG file.
+                targetChart.ToImage(outputPath, imgOptions);
+
+                Console.WriteLine($"Chart successfully exported to \"{outputPath}\" at 300 DPI.");
             }
-            catch (Exception exportEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to export chart: {exportEx.Message}");
+                Console.WriteLine("An exception occurred while exporting the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

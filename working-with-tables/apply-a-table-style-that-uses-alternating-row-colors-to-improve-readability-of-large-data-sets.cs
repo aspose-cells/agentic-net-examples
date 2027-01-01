@@ -1,78 +1,63 @@
-// Title: Apply alternating row colors to an Excel table using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to add banded rows to an Excel table | set alternating row colors in a ListObject with Aspose.Cells .NET | use TableStyleMedium2 to enable row stripes in Aspose.Cells workbook | Aspose.Cells example for creating a table with row stripe formatting in C#
-// Tags: Aspose.Cells apply table style banded rows | C# ListObject ShowTableStyleRowStripes | TableStyleMedium2 Excel table formatting Aspose | create Excel table with alternating row colors Aspose.Cells | Aspose.Cells .NET row stripe table style
+// Title: How to apply a built‑in alternating‑row table style to a large Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply TableStyleMedium2 to Excel table with 1000 rows | C# add ListObject with alternating row colors using Aspose.Cells | Set built‑in table style for large dataset in Aspose.Cells .NET | Create Excel table with banded rows programmatically in Aspose.Cells | Apply medium table style to worksheet range Aspose.Cells C#
+// Tags: Aspose.Cells TableStyleMedium2 usage | C# ListObject alternating row colors | apply built‑in table style Excel .NET | format large worksheet table Aspose.Cells | Excel table banded rows Aspose.Cells C#
 
-using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using System;
+using System.IO;
 
-// The sample creates a new workbook, fills it with data, adds a ListObject covering A1:D10, sets the table's style to TableStyleMedium2, enables row stripe banding via ShowTableStyleRowStripes, and saves the file as AlternatingRows.xlsx.
-class ApplyAlternatingRowColors
+// The example creates a workbook, fills 1,000 rows of data, defines a range, adds a ListObject named "Table1", sets its TableStyleType to TableStyleMedium2 to enable alternating row colors, and saves the file as TableWithAlternatingRows.xlsx.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
+            // Create a new workbook (or load an existing one)
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet.
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with sample data (10 rows, 4 columns).
-            for (int row = 0; row < 10; row++)
+            // Populate the worksheet with sample data (large data set)
+            for (int i = 0; i < 1000; i++)
             {
-                if (row == 0) // Header row.
-                {
-                    sheet.Cells[row, 0].PutValue("ID");
-                    sheet.Cells[row, 1].PutValue("Name");
-                    sheet.Cells[row, 2].PutValue("Category");
-                    sheet.Cells[row, 3].PutValue("Amount");
-                }
-                else
-                {
-                    sheet.Cells[row, 0].PutValue(row);                     // ID
-                    sheet.Cells[row, 1].PutValue($"Item {row}");           // Name
-                    sheet.Cells[row, 2].PutValue($"Group {row % 3 + 1}"); // Category
-                    sheet.Cells[row, 3].PutValue(row * 10.5);              // Amount
-                }
+                sheet.Cells[i, 0].PutValue($"Item {i + 1}");
+                sheet.Cells[i, 1].PutValue(i * 10);
             }
 
-            // Define the range that will become a table (including headers).
-            int firstRow = 0;   // A1
+            // Define the range that will become the table (including header row)
+            int firstRow = 0;
             int firstColumn = 0;
-            int lastRow = 9;    // Row 10 (0‑based index)
-            int lastColumn = 3; // Column D
+            int totalRows = 1000;      // number of data rows + header
+            int totalColumns = 2;      // number of columns
 
-            // Add a ListObject (table) to the worksheet.
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
+            // Build the address string for the table range (e.g., "A1:B1000")
+            string startCell = CellsHelper.CellIndexToName(firstRow, firstColumn);
+            string endCell = CellsHelper.CellIndexToName(firstRow + totalRows - 1, firstColumn + totalColumns - 1);
+            string tableRange = $"{startCell}:{endCell}";
+
+            // Add a ListObject (Excel table) to the worksheet; provide a name for the table
+            int tableIndex = sheet.ListObjects.Add("Table1", tableRange, true);
             ListObject table = sheet.ListObjects[tableIndex];
 
-            // Apply a built‑in table style that uses alternating row colors.
+            // Apply a built‑in table style that includes alternating row colors
             table.TableStyleType = TableStyleType.TableStyleMedium2;
 
-            // Enable banded rows (alternating colors) explicitly.
-            table.ShowTableStyleFirstColumn = false;
-            table.ShowTableStyleLastColumn = false;
-            table.ShowTableStyleRowStripes = true;   // ensures alternating row colors
-            table.ShowTableStyleColumnStripes = false;
-
-            // Determine output path and ensure the directory exists.
-            string outputPath = "AlternatingRows.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            // Determine output path and ensure directory exists
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "TableWithAlternatingRows.xlsx");
+            string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
             if (!Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook.
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

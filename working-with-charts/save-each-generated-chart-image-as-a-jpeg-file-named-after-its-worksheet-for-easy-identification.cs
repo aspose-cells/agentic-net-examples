@@ -1,120 +1,93 @@
-// Title: Export charts from each worksheet to JPEG files named after the worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export worksheet chart as JPEG with worksheet name | How to save Excel charts to separate JPEG files per sheet using Aspose.Cells | Aspose.Cells chart.ToImage JPEG filename based on worksheet name | Generate JPEG images for all charts in a workbook with safe file names in .NET | Batch export multiple charts to JPEG in Aspose.Cells C# loop through worksheets
-// Tags: chart to jpeg export Aspose.Cells | worksheet based chart image naming | safe filename generation for chart export | batch export charts from workbook .NET | using ImageType.Jpeg Aspose.Cells
+// Title: Export each chart from an Excel worksheet to a JPEG file named after the worksheet using Aspose.Cells for .NET
+// Common Searches: how to export charts from an Excel workbook to JPEG files with worksheet-based filenames using Aspose.Cells C# | Aspose.Cells C# save chart as JPEG and include worksheet name in file name | C# iterate worksheets and export each chart to separate JPEG image with safe file name | Aspose.Cells chart.ToImage JPEG options example for multiple worksheets | generate JPEG images for Excel charts and avoid invalid filename characters in C#
+// Tags: Aspose.Cells chart image generation | ImageOrPrintOptions JPEG configuration | worksheet-based chart file naming | safe filename creation for Excel worksheet names | batch export of Excel charts using Aspose.Cells
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing;          // Needed for ImageType enum
+using Aspose.Cells.Rendering;
 
 namespace ChartImageExporter
 {
-    // The example creates a workbook with two worksheets, adds sample data and charts, then creates a "ChartImages" folder. It iterates through each worksheet, builds a filesystem‑safe filename that includes the worksheet name and chart index, and saves each chart as a JPEG using chart.ToImage with ImageType.Jpeg.
+    // The C# program loads an Excel workbook, loops through all worksheets, and for each worksheet that contains charts it creates a file‑system‑safe name derived from the worksheet title. Each chart is saved as a JPEG image via Aspose.Cells' ImageOrPrintOptions, producing files like "WorksheetName_Chart1.jpg". Errors are logged, and the workbook is properly disposed after processing.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output folder where JPEG files will be saved
-            string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "ChartImages");
-            Directory.CreateDirectory(outputFolder);
+            // Determine the workbook file path.
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Create a new workbook and add sample worksheets with charts
-            Workbook workbook = new Workbook();
-
-            // Worksheet 1
-            Worksheet ws1 = workbook.Worksheets[0];
-            ws1.Name = "SalesData";
-            PopulateSampleData(ws1);
-            AddSampleChart(ws1, ChartType.Column, 5, 0, 20, 8);
-
-            // Worksheet 2
-            Worksheet ws2 = workbook.Worksheets.Add("ProfitData");
-            PopulateSampleData(ws2);
-            AddSampleChart(ws2, ChartType.Pie, 5, 0, 20, 8);
-
-            // Save the workbook (optional, just to keep a copy)
-            string workbookPath = Path.Combine(Directory.GetCurrentDirectory(), "SampleWorkbook.xlsx");
-            workbook.Save(workbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {workbookPath}");
-
-            // Iterate through each worksheet and export its charts as JPEG images
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(workbookPath))
             {
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no charts.");
-                    continue;
-                }
-
-                for (int i = 0; i < sheet.Charts.Count; i++)
-                {
-                    Chart chart = sheet.Charts[i];
-
-                    // Build a file name that includes the worksheet name and chart index
-                    string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                    string imageFileName = $"{safeSheetName}_Chart{i + 1}.jpg";
-                    string imagePath = Path.Combine(outputFolder, imageFileName);
-
-                    try
-                    {
-                        // Export chart to JPEG using the overload that accepts ImageType
-                        chart.ToImage(imagePath, ImageType.Jpeg);
-                        Console.WriteLine($"Chart exported: {imagePath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to export chart from worksheet \"{sheet.Name}\": {ex.Message}");
-                    }
-                }
+                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" does not exist.");
+                return;
             }
 
-            // Clean up
-            workbook.Dispose();
-
-            Console.WriteLine("Processing completed. Press any key to exit.");
-            Console.ReadKey();
-        }
-
-        private static void PopulateSampleData(Worksheet sheet)
-        {
-            // Header
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-
-            // Sample rows
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(1200);
-
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(800);
-
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(1500);
-        }
-
-        /// <summary>
-        /// Adds a chart to the specified worksheet using the provided range.
-        /// </summary>
-        private static void AddSampleChart(Worksheet sheet, ChartType type, int upperLeftRow, int upperLeftColumn, int lowerRightRow, int lowerRightColumn)
-        {
-            int chartIndex = sheet.Charts.Add(type, upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the chart
-            chart.SetChartDataRange("A1:B4", true);
-        }
-
-        /// <summary>
-        /// Replaces characters that are invalid in file names.
-        /// </summary>
-        private static string MakeFileSystemSafe(string name)
-        {
-            foreach (char c in Path.GetInvalidFileNameChars())
+            Workbook workbook = null;
+            try
             {
-                name = name.Replace(c, '_');
+                // Load the workbook.
+                workbook = new Workbook(workbookPath);
+
+                // Iterate through each worksheet.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Skip worksheets that contain no charts.
+                    if (worksheet.Charts == null || worksheet.Charts.Count == 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{worksheet.Name}\" contains no charts. Skipping.");
+                        continue;
+                    }
+
+                    // Prepare a safe base file name derived from the worksheet name.
+                    string safeWorksheetName = MakeSafeFileName(worksheet.Name);
+
+                    // Export each chart on the worksheet.
+                    for (int i = 0; i < worksheet.Charts.Count; i++)
+                    {
+                        Chart chart = worksheet.Charts[i];
+                        string outputFileName = $"{safeWorksheetName}_Chart{i + 1}.jpg";
+
+                        try
+                        {
+                            // Configure image options for JPEG output.
+                            ImageOrPrintOptions options = new ImageOrPrintOptions
+                            {
+                                ImageType = ImageType.Jpeg
+                            };
+
+                            // Save the chart image.
+                            chart.ToImage(outputFileName, options);
+                            Console.WriteLine($"Saved chart {i + 1} from worksheet \"{worksheet.Name}\" to \"{outputFileName}\".");
+                        }
+                        catch (Exception exChart)
+                        {
+                            Console.WriteLine($"Failed to export chart {i + 1} from worksheet \"{worksheet.Name}\": {exChart.Message}");
+                        }
+                    }
+                }
+
+                Console.WriteLine("All chart images have been exported successfully.");
             }
-            return name;
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Ensure resources are released.
+                workbook?.Dispose();
+            }
+        }
+
+        private static string MakeSafeFileName(string name)
+        {
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            return new string(name.Select(ch => invalidChars.Contains(ch) ? '_' : ch).ToArray());
         }
     }
 }

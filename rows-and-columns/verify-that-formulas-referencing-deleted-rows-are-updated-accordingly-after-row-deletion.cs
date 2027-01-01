@@ -1,46 +1,83 @@
-// Title: C# example: automatically update Excel formula references after deleting rows with Aspose.Cells
-// Common Searches: asp.net keep Excel formulas correct after deleting a row using Aspose.Cells | c# delete a worksheet row and shift formula references automatically | aspose.cells recalculate formulas after DeleteRows method | verify formula reference updates when a row is removed in a .NET workbook | example of adjusting cell references after row deletion with Aspose.Cells C#
-// Tags: Aspose.Cells DeleteRows formula reference update | C# workbook.CalculateFormula after row removal | Excel formula adjustment on row deletion Aspose | automatic formula refresh with Aspose.Cells | row deletion impact on cell references .NET
+// Title: Check that a SUM formula range updates automatically after deleting a row using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# update SUM range after deleting a worksheet row | How to recalculate formulas after removing rows with Aspose.Cells .NET | Verify formula reference changes when rows are deleted in an Excel file using Aspose.Cells
+// Tags: Aspose.Cells row deletion adjust formulas | C# workbook.CalculateFormula post‑deletion | Excel XLSX dynamic range update using Aspose.Cells | Automatic formula update after row removal .NET | Maintain accurate calculations after deleting rows
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook, populates cells A2‑B3, assigns the formula "=A2+B2" to C1, calculates the result, deletes the second row using DeleteRows, recalculates the workbook, and demonstrates that the formula reference in C1 is automatically adjusted and re‑evaluated, confirming correct formula updates after row deletion.
-class Program
+namespace FormulaReferenceUpdateDemo
 {
-    static void Main()
+    // Creates a workbook with items and quantities, adds a SUM formula over B2:B4, calculates and displays results, deletes the third data row, recalculates to confirm the formula range adjusts, prints the updated values, and saves the file as an XLSX workbook.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Populate sample data
-        sheet.Cells["A2"].PutValue(10);
-        sheet.Cells["B2"].PutValue(20);
-        sheet.Cells["A3"].PutValue(30);
-        sheet.Cells["B3"].PutValue(40);
+            // Populate sample data
+            // Header
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
 
-        // Set a formula in C1 that references the second row (A2+B2)
-        sheet.Cells["C1"].Formula = "=A2+B2";
+            // Data rows
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(10);
 
-        // Calculate formulas to obtain initial value
-        workbook.CalculateFormula();
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(20);
 
-        Console.WriteLine("Before row deletion:");
-        Console.WriteLine($"C1 formula: {sheet.Cells["C1"].Formula}");
-        Console.WriteLine($"C1 value: {sheet.Cells["C1"].Value}");
+            cells["A4"].PutValue("Cherry");
+            cells["B4"].PutValue(30);
 
-        // Delete the second row (index 1 because rows are zero‑based)
-        sheet.Cells.DeleteRows(1, 1);
+            // Formula that sums the Quantity column (B2:B4)
+            Cell sumCell = cells["B5"];
+            sumCell.Formula = "=SUM(B2:B4)";
 
-        // Recalculate formulas after deletion
-        workbook.CalculateFormula();
+            // Calculate initial formulas
+            workbook.CalculateFormula();
 
-        Console.WriteLine("After row deletion:");
-        Console.WriteLine($"C1 formula: {sheet.Cells["C1"].Formula}");
-        Console.WriteLine($"C1 value: {sheet.Cells["C1"].Value}");
+            Console.WriteLine("=== Before Deleting Row ===");
+            PrintWorksheetState(cells, sumCell);
 
-        // Save the workbook (optional verification)
-        workbook.Save("FormulaUpdateAfterRowDeletion.xlsx");
+            // Delete the third data row (originally row 3, i.e., B3)
+            // Cells are zero‑based, so row index 2 corresponds to Excel row 3
+            cells.DeleteRows(2, 1); // Delete one row starting at index 2
+
+            // Recalculate formulas after deletion
+            workbook.CalculateFormula();
+
+            Console.WriteLine("\n=== After Deleting Row ===");
+            PrintWorksheetState(cells, sumCell);
+
+            // Save the workbook for manual inspection (optional)
+            try
+            {
+                workbook.Save("FormulaReferenceUpdateDemo.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine("\nWorkbook saved as 'FormulaReferenceUpdateDemo.xlsx'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("\nFailed to save workbook: " + ex.Message);
+            }
+        }
+
+        private static void PrintWorksheetState(Cells cells, Cell formulaCell)
+        {
+            // Print data rows (starting from row 2 until an empty cell in column A)
+            Console.WriteLine("Data rows (Column A / Column B):");
+            int row = 1; // Excel row 2 (zero‑based index 1)
+            while (!string.IsNullOrEmpty(cells[row, 0].StringValue))
+            {
+                Console.WriteLine($"Row {row + 1}: {cells[row, 0].StringValue} = {cells[row, 1].IntValue}");
+                row++;
+            }
+
+            // Print formula and its evaluated value
+            Console.WriteLine($"Formula in {formulaCell.Name}: {formulaCell.Formula}");
+            Console.WriteLine($"Evaluated value: {formulaCell.DoubleValue}");
+        }
     }
 }

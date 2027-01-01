@@ -1,83 +1,122 @@
-// Title: Benchmark HTML export time for a large workbook using HtmlCrossType.Cross vs HtmlCrossType.Default in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells compare HtmlCrossType.Cross and HtmlCrossType.Default export speed in C# | measure HTML save performance for a large workbook with Aspose.Cells | how long does HtmlCrossType.Cross take to export a 5000x50 sheet in .NET | benchmark Aspose.Cells HTML export using Stopwatch | set HtmlCrossType property via reflection in Aspose.Cells example
-// Tags: Aspose.Cells HTML export performance | HtmlCrossType.Cross benchmark | large workbook HTML save Aspose.Cells | C# Stopwatch timing Aspose.Cells export | reflection set HtmlCrossType property
+// Title: Benchmark HTML export performance of a large workbook using HtmlCrossType.Cross versus HtmlCrossType.Default with Aspose.Cells in C#
+// Common Searches: how to benchmark Aspose.Cells HTML export speed with HtmlCrossType.Cross in C# | measure time to save a 20,000‑row workbook to HTML using Aspose.Cells HtmlSaveOptions | compare HtmlCrossType.Default and HtmlCrossType.Cross performance for large worksheets in .NET | C# code example for profiling Aspose.Cells HTML conversion of a large Excel file
+// Tags: Aspose.Cells HTML export performance | cross‑type HTML rendering benchmark | large workbook HTML conversion timing | C# HtmlSaveOptions export profiling | Aspose.Cells HtmlCrossType comparison
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;   // Required for HtmlCrossType enum
+using Aspose.Cells.Rendering;
 
-// The sample creates a 5000‑row by 50‑column workbook, fills it with data, then saves it twice to HTML—once with HtmlCrossType.Default and once with HtmlCrossType.Cross—using reflection to set the HtmlCrossType property when available, and records the duration of each export with a Stopwatch.
-class Program
+namespace HtmlCrossTypePerformance
 {
-    static void Main()
+    // The sample creates a 20,000‑row by 50‑column workbook, fills each cell with a calculated value, and then measures the elapsed time to save the workbook to HTML using HtmlSaveOptions with HtmlCrossType.Default and HtmlCrossType.Cross. It reports the duration for each setting and the difference, allowing developers to evaluate cross‑type rendering performance for large spreadsheets.
+    class Program
     {
-        try
+        // Adjust these constants to control the size of the test workbook.
+        private const int RowCount = 20000;   // Number of rows
+        private const int ColumnCount = 50;   // Number of columns
+
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Define size of the large workbook
-            const int totalRows = 5000;   // adjust as needed for "large"
-            const int totalCols = 50;     // adjust as needed for "large"
-
-            // Populate the worksheet with sample data
-            for (int row = 0; row < totalRows; row++)
+            try
             {
-                for (int col = 0; col < totalCols; col++)
+                // License handling (if you have a license file, uncomment and set the correct path)
+                // var license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                // 1. Create a large workbook and fill it with sample data.
+                Workbook workbook = CreateLargeWorkbook(RowCount, ColumnCount);
+
+                // 2. Measure export time using HtmlCrossType.Default (the default behavior).
+                var defaultTime = MeasureExportTime(workbook, HtmlCrossType.Default, "LargeWorkbook_Default.html");
+                Console.WriteLine($"Export with HtmlCrossType.Default completed in {defaultTime.TotalSeconds:F2} seconds.");
+
+                // 3. Measure export time using HtmlCrossType.Cross (cross‑type rendering).
+                var crossTime = MeasureExportTime(workbook, HtmlCrossType.Cross, "LargeWorkbook_Cross.html");
+                Console.WriteLine($"Export with HtmlCrossType.Cross completed in {crossTime.TotalSeconds:F2} seconds.");
+
+                // 4. Summary
+                Console.WriteLine();
+                Console.WriteLine("=== Summary ===");
+                Console.WriteLine($"Default : {defaultTime.TotalMilliseconds} ms");
+                Console.WriteLine($"Cross   : {crossTime.TotalMilliseconds} ms");
+                Console.WriteLine($"Difference (Cross - Default) : {crossTime.TotalMilliseconds - defaultTime.TotalMilliseconds} ms");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
+
+        private static Workbook CreateLargeWorkbook(int rows, int columns)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Populate the worksheet with data.
+                for (int r = 0; r < rows; r++)
                 {
-                    worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    for (int c = 0; c < columns; c++)
+                    {
+                        // Example value: (row index + 1) * (column index + 1)
+                        cells[r, c].PutValue((r + 1) * (c + 1));
+                    }
                 }
+
+                // Force calculation of any formulas (none in this case, but good practice for large sheets)
+                wb.CalculateFormula();
+
+                return wb;
             }
-
-            // -----------------------------------------------------------------
-            // Export using HtmlCrossType.Default (explicitly set if property exists)
-            // -----------------------------------------------------------------
-            HtmlSaveOptions defaultOptions = new HtmlSaveOptions(SaveFormat.Html);
-            SetHtmlCrossTypeIfSupported(defaultOptions, HtmlCrossType.Default);
-
-            Stopwatch sw = Stopwatch.StartNew();
-            workbook.Save("LargeWorkbook_Default.html", defaultOptions);
-            sw.Stop();
-
-            Console.WriteLine($"Export with HtmlCrossType.Default completed in {sw.Elapsed.TotalSeconds:F3} seconds.");
-
-            // -----------------------------------------------------------------
-            // Export using HtmlCrossType.Cross (set if property exists)
-            // -----------------------------------------------------------------
-            HtmlSaveOptions crossOptions = new HtmlSaveOptions(SaveFormat.Html);
-            SetHtmlCrossTypeIfSupported(crossOptions, HtmlCrossType.Cross);
-
-            sw.Restart();
-            workbook.Save("LargeWorkbook_Cross.html", crossOptions);
-            sw.Stop();
-
-            Console.WriteLine($"Export with HtmlCrossType.Cross completed in {sw.Elapsed.TotalSeconds:F3} seconds.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Sets the HtmlCrossType property via reflection if the current Aspose.Cells version supports it.
-    private static void SetHtmlCrossTypeIfSupported(HtmlSaveOptions options, HtmlCrossType value)
-    {
-        try
-        {
-            PropertyInfo prop = typeof(HtmlSaveOptions).GetProperty("HtmlCrossType", BindingFlags.Public | BindingFlags.Instance);
-            if (prop != null && prop.CanWrite)
+            catch (Exception ex)
             {
-                prop.SetValue(options, value);
+                Console.WriteLine($"Failed to create workbook: {ex.Message}");
+                throw;
             }
         }
-        catch (Exception ex)
+
+        private static TimeSpan MeasureExportTime(Workbook workbook, HtmlCrossType crossType, string outputFileName)
         {
-            // If reflection fails, continue without setting the property.
-            Console.WriteLine($"Warning: Unable to set HtmlCrossType ({value}). {ex.Message}");
+            try
+            {
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputFileName);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Configure HTML save options.
+                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+                // HtmlCrossType property may not exist in older versions; set it via reflection if available.
+                PropertyInfo prop = typeof(HtmlSaveOptions).GetProperty("HtmlCrossType");
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(saveOptions, crossType);
+                }
+
+                // Optional: reduce memory usage for very large files.
+                // saveOptions.ExportActiveWorksheetOnly = true;
+
+                Stopwatch sw = Stopwatch.StartNew();
+
+                // Perform the export.
+                workbook.Save(outputFileName, saveOptions);
+
+                sw.Stop();
+                return sw.Elapsed;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Export failed for '{outputFileName}': {ex.Message}");
+                throw;
+            }
         }
     }
 }

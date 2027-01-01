@@ -1,55 +1,110 @@
-// Title: Convert an XLSM workbook to PDF while rendering Office Add‑In UI elements using Aspose.Cells for .NET
-// Common Searches: how to keep macro‑generated buttons visible when exporting XLSM to PDF with Aspose.Cells C# | Aspose.Cells render embedded ActiveX controls in PDF output from a macro‑enabled workbook | C# code to enable macros and recalculate formulas before saving XLSM as PDF using Aspose.Cells | preserve Office Add‑In UI layout during XLSM to PDF conversion with Aspose.Cells | Aspose.Cells PdfSaveOptions settings for rendering macro UI in PDF
-// Tags: macro‑enabled XLSM PDF export Aspose.Cells | render Office Add‑In UI in PDF with Aspose.Cells | PdfSaveOptions OnePagePerSheet false setting | recalculate workbook formulas before PDF conversion | preserve ActiveX controls during PDF generation Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// Loads a macro‑enabled XLSM workbook, enables macro execution, recalculates formulas, and saves it as a PDF while preserving the visual appearance of Office Add‑In UI elements such as ActiveX controls using Aspose.Cells for .NET.
-class Program
+namespace RenderAddInToPdf
 {
-    static void Main()
+    // Custom handler to capture draw objects during PDF rendering.
+    // This ensures that UI elements such as shapes, buttons, and other
+    // Office Add‑In visual components are processed and rendered.
+    public class AddInDrawObjectHandler : DrawObjectEventHandler
     {
-        const string inputPath = "input.xlsm";
-        const string outputPath = "output.pdf";
-
-        try
+        public override void Draw(DrawObject drawObject, float x, float y, float width, float height)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Log basic information – useful for debugging.
+            Console.WriteLine($"DrawObject Type: {drawObject.Type}, Sheet: {drawObject.SheetIndex}, Page: {drawObject.CurrentPage}/{drawObject.TotalPages}");
+            Console.WriteLine($"Bounds => X:{x}, Y:{y}, W:{width}, H:{height}");
+
+            // If the object is an image (e.g., a shape rendered as an image), inspect its properties.
+            if (drawObject.Type == DrawObjectEnum.Image && drawObject.Shape != null)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"  Shape Name: {drawObject.Shape.Name}, Type: {drawObject.Shape.Type}");
+                // Shape text can be accessed directly; auto‑size handling is not required here.
+                if (!string.IsNullOrEmpty(drawObject.Shape.Text))
+                {
+                    Console.WriteLine($"  Shape Text: {drawObject.Shape.Text}");
+                }
+            }
+
+            // If the object is a cell, log its address and value.
+            if (drawObject.Type == DrawObjectEnum.Cell && drawObject.Cell != null)
+            {
+                Console.WriteLine($"  Cell: {drawObject.Cell.Name}, Value: {drawObject.Cell.Value}");
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Input XLSM workbook containing macros and Office Add‑Ins.
+            // Adjust the path as needed; the file must exist.
+            string inputFile = "SampleAddInWorkbook.xlsm";
+
+            // Output PDF file path.
+            string outputFile = "RenderedAddInWorkbook.pdf";
+
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
                 return;
             }
 
-            // Load the workbook; Aspose.Cells auto‑detects the format, so explicit LoadFormat is not required
-            LoadOptions loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Enable macro execution so that any UI changes made by macros are reflected
-            workbook.Settings.EnableMacros = true;
-
-            // Recalculate formulas and any UI‑related code before rendering
-            workbook.CalculateFormula();
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Render each sheet as it appears (including embedded controls)
-                OnePagePerSheet = false
-            };
+                // Load the workbook. Aspose.Cells automatically loads macros,
+                // but they are not executed – only visual UI elements are rendered.
+                Workbook workbook = new Workbook(inputFile);
 
-            // Save the workbook as PDF while preserving the visual representation of macros' UI
-            workbook.Save(outputPath, pdfOptions);
+                // Ensure that any shape containing text is set to auto‑size where possible.
+                // The TextFrame property may not be available in all versions; therefore,
+                // we simply ensure the shape's text is retained.
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    foreach (Shape shape in ws.Shapes)
+                    {
+                        // If the shape has a text frame (available in newer versions), enable auto‑size.
+                        // Guard against missing property using reflection to keep compatibility.
+                        var textFrameProp = typeof(Shape).GetProperty("TextFrame");
+                        if (textFrameProp != null)
+                        {
+                            var textFrame = textFrameProp.GetValue(shape);
+                            if (textFrame != null)
+                            {
+                                var autoSizeProp = textFrame.GetType().GetProperty("AutoSize");
+                                if (autoSizeProp != null && autoSizeProp.CanWrite)
+                                {
+                                    autoSizeProp.SetValue(textFrame, true);
+                                }
+                            }
+                        }
+                    }
+                }
 
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Render each worksheet on separate pages (optional).
+                    OnePagePerSheet = false,
+
+                    // Attach the custom draw object handler to capture UI elements.
+                    DrawObjectEventHandler = new AddInDrawObjectHandler()
+                };
+
+                // Save the workbook as PDF while preserving the visual representation
+                // of Office Add‑In UI components.
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine($"Successfully rendered '{inputFile}' to PDF as '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

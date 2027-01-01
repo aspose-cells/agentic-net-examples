@@ -1,73 +1,100 @@
-// Title: C# utility to identify password‑protected Excel workbooks with Aspose.Cells
-// Common Searches: how to find encrypted .xlsx files with Aspose.Cells C# | list password protected Excel workbooks in a folder using Aspose.Cells | C# check if an Excel workbook requires a password without opening it | detect workbook encryption during load with Aspose.Cells | skip missing files while scanning Excel files for encryption in C#
-// Tags: detect encrypted Excel workbook Aspose.Cells | identify password protected .xlsx C# | enumerate encrypted files using Aspose.Cells | ignore missing files when scanning Excel | use CellsException to determine workbook encryption
+// Title: C# console utility to detect password‑protected Excel files using Aspose.Cells
+// Common Searches: C# program to list encrypted Excel workbooks with Aspose.Cells | How to determine if an .xlsx file is password protected using Aspose.Cells | Command‑line tool for detecting password‑protected spreadsheets in C# | Identify encrypted Excel files in a folder using Aspose.Cells API | Check Workbook.Settings.IsEncrypted property in a C# batch file scanner
+// Tags: Aspose.Cells workbook encryption detection | C# batch Excel password check | Workbook.Settings.IsEncrypted usage | handle password required exception Aspose.Cells | list encrypted spreadsheet files programmatically
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The provided utility iterates over a collection of file paths, ignores any that do not exist, and attempts to load each workbook with Aspose.Cells. If loading throws a CellsException, the file is considered encrypted (password‑protected) and its path is added to the result list, which is then returned.
-public static class ExcelEncryptionUtility
+namespace EncryptedFileDetector
 {
-    public static List<string> GetEncryptedFiles(IEnumerable<string> filePaths)
+    // A console application that accepts multiple file paths, loads each with Aspose.Cells Workbook, and determines whether the workbook is password‑protected by inspecting Workbook.Settings.IsEncrypted or catching a password‑required exception. Encrypted files are collected, reported individually, and summarized at the end.
+    class Program
     {
-        var encryptedFiles = new List<string>();
-
-        foreach (var path in filePaths)
+        /// <param name="args">File paths to be examined.</param>
+        static void Main(string[] args)
         {
-            // Skip non‑existent files
-            if (!File.Exists(path))
-                continue;
-
-            try
+            if (args == null || args.Length == 0)
             {
-                // Attempt to load the workbook without a password.
-                // If the file is encrypted, Aspose.Cells throws a CellsException.
-                using (var workbook = new Workbook(path))
+                Console.WriteLine("Usage: EncryptedFileDetector <filePath1> <filePath2> ...");
+                return;
+            }
+
+            List<string> encryptedFiles = new List<string>();
+
+            foreach (string rawPath in args)
+            {
+                string filePath = rawPath.Trim('\"'); // Remove possible surrounding quotes
+
+                if (!File.Exists(filePath))
                 {
-                    // Loaded successfully – not encrypted.
+                    Console.WriteLine($"[Warning] File not found: {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    bool isEncrypted = false;
+
+                    try
+                    {
+                        // Attempt to load the workbook. If the file is not encrypted this succeeds.
+                        using (Workbook wb = new Workbook(filePath))
+                        {
+                            // For non‑encrypted files Settings.IsEncrypted will be false.
+                            isEncrypted = wb.Settings.IsEncrypted;
+                        }
+                    }
+                    catch (Exception loadEx)
+                    {
+                        // If loading fails because a password is required, treat it as encrypted.
+                        // Aspose.Cells throws an exception whose message contains the word "password".
+                        if (loadEx.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            isEncrypted = true;
+                        }
+                        else
+                        {
+                            // Re‑throw other unexpected errors to be handled by the outer catch.
+                            throw;
+                        }
+                    }
+
+                    if (isEncrypted)
+                    {
+                        encryptedFiles.Add(filePath);
+                        Console.WriteLine($"[Encrypted] {filePath}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[Not Encrypted] {filePath}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Report any error that occurs while processing the file.
+                    Console.WriteLine($"[Error] Could not process \"{filePath}\": {ex.Message}");
                 }
             }
-            catch (CellsException)
-            {
-                // Treat any CellsException as indication of encryption.
-                encryptedFiles.Add(path);
-            }
-            catch (Exception)
-            {
-                // Non‑Aspose exceptions (e.g., IO errors) are ignored for this utility.
-            }
-        }
 
-        return encryptedFiles;
-    }
-}
+            Console.WriteLine();
+            Console.WriteLine("=== Summary ===");
+            Console.WriteLine($"Total files examined: {args.Length}");
+            Console.WriteLine($"Encrypted files found: {encryptedFiles.Count}");
 
-// Simple entry point for demonstration/testing.
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Example file list; replace with actual paths as needed.
-        var files = new List<string>
-        {
-            "sample1.xlsx",
-            "sample2.xlsx"
-        };
-
-        try
-        {
-            var encrypted = ExcelEncryptionUtility.GetEncryptedFiles(files);
-            Console.WriteLine("Encrypted files:");
-            foreach (var f in encrypted)
+            if (encryptedFiles.Count > 0)
             {
-                Console.WriteLine(f);
+                Console.WriteLine("List of encrypted files:");
+                foreach (string encFile in encryptedFiles)
+                {
+                    Console.WriteLine(encFile);
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            else
+            {
+                Console.WriteLine("No encrypted files were detected.");
+            }
         }
     }
 }

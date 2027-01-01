@@ -1,30 +1,30 @@
-// Title: Extract and list external link source paths from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# enumerate external links in an Excel file with Aspose.Cells | Aspose.Cells .NET retrieve DataSource of external references in a workbook | list source file paths of external links in Excel using Aspose.Cells API | audit external link collection in a .xlsx workbook with C# Aspose.Cells | extract external link URLs from an Excel workbook programmatically in .NET
-// Tags: Aspose.Cells Worksheets.ExternalLinks | ExternalLink DataSource extraction | C# audit Excel external references | list external link source paths .NET | retrieve external link collection Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace ExternalLinkAudit
+namespace ExternalLinksAudit
 {
-    // The sample validates a workbook path, loads the file with Aspose.Cells, accesses the Worksheets.ExternalLinks collection, and iterates through each ExternalLink to output its DataSource (the source file path or URL), handling cases with no links or errors.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: ExternalLinksAudit.exe <path-to-workbook>
+        /// The program loads the specified workbook, extracts all external links,
+        /// and prints their source file paths (DataSource) to the console.
+        /// </summary>
         static void Main(string[] args)
         {
             // Validate input arguments
-            if (args.Length == 0)
+            if (args.Length != 1)
             {
-                Console.WriteLine("Usage: ExternalLinkAudit <path-to-workbook>");
+                Console.WriteLine("Usage: ExternalLinksAudit.exe <path-to-workbook>");
                 return;
             }
 
             string workbookPath = args[0];
 
-            if (!File.Exists(workbookPath))
+            if (!System.IO.File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                Console.WriteLine($"Error: File not found - \"{workbookPath}\"");
                 return;
             }
 
@@ -36,23 +36,30 @@ namespace ExternalLinkAudit
                     // Access the collection of external links in the workbook
                     ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
 
-                    Console.WriteLine($"Workbook: {Path.GetFullPath(workbookPath)}");
-                    Console.WriteLine($"Number of external links found: {externalLinks.Count}");
-
-                    // Iterate through each external link and display its source file path
-                    for (int i = 0; i < externalLinks.Count; i++)
-                    {
-                        ExternalLink link = externalLinks[i];
-
-                        // The DataSource property holds the source file path (or URL) of the external link
-                        string sourcePath = link.DataSource ?? "(null)";
-
-                        Console.WriteLine($"External Link #{i + 1}: {sourcePath}");
-                    }
+                    Console.WriteLine($"Workbook: {workbookPath}");
+                    Console.WriteLine($"Total external links found: {externalLinks.Count}");
 
                     if (externalLinks.Count == 0)
                     {
-                        Console.WriteLine("No external links were found in this workbook.");
+                        Console.WriteLine("No external links are present in this workbook.");
+                    }
+                    else
+                    {
+                        // Iterate through each external link and display its source file path
+                        for (int i = 0; i < externalLinks.Count; i++)
+                        {
+                            ExternalLink link = externalLinks[i];
+
+                            // The DataSource property holds the external file reference (e.g., "C:\\Data\\source.xlsx")
+                            string dataSource = link.DataSource;
+
+                            // Some external links may also expose the external file name via ExternalFileName (if needed)
+                            // string externalFileName = link.ExternalFileName; // Uncomment if required and available
+
+                            Console.WriteLine($"Link #{i + 1}:");
+                            Console.WriteLine($"  DataSource   : {dataSource}");
+                            // Console.WriteLine($"  FileName     : {externalFileName}");
+                        }
                     }
                 }
             }

@@ -1,54 +1,61 @@
-// Title: Load an ODS workbook and read the first chart's subtitle (title) text with Aspose.Cells for .NET
-// Common Searches: how to get the subtitle of the first chart in an ODS file using Aspose.Cells C# | Aspose.Cells C# read chart title text from ODS workbook | retrieve chart subtitle from ODS spreadsheet with Aspose.Cells .NET | C# example to load ODS workbook and access chart title using Aspose.Cells | read chart title from ODS file programmatically with Aspose.Cells for .NET
-// Tags: load ODS workbook with Aspose.Cells | retrieve first chart from worksheet Aspose.Cells | extract chart title text C# | read chart subtitle from ODS file Aspose.Cells | Aspose.Cells ODS chart processing .NET
+// Title: Read the subtitle text of the first chart in an ODS workbook with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to get chart subtitle from an ODS file | retrieve subtitle of first chart in ODS workbook using Aspose.Cells | C# code to read chart subtitle property in OpenDocument Spreadsheet | example for accessing chart.SubTitle in Aspose.Cells .NET | load ODS workbook and extract chart subtitle text with Aspose.Cells | Aspose.Cells chart subtitle returns null for ODS files C#
+// Tags: open ODS spreadsheet Aspose.Cells .NET | chart subtitle extraction Aspose.Cells | first chart access ODS workbook | chart.SubTitle property C# | read OpenDocument chart subtitle
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample verifies that an input.ods file exists, loads it into an Aspose.Cells Workbook, accesses the first worksheet, checks for charts, retrieves the first Chart object, reads its Title.Text (used as the subtitle), and prints the subtitle (or title) text to the console while handling potential errors.
+// The sample loads an ODS file into an Aspose.Cells Workbook, selects the first worksheet, checks for charts, retrieves the first Chart object, accesses its SubTitle property, and prints the subtitle text (or indicates if the subtitle is missing).
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.ods";
+        // Path to the ODS file. You can pass a different path as the first command‑line argument.
+        string odsPath = args.Length > 0 ? args[0] : "input.ods";
+
+        if (!System.IO.File.Exists(odsPath))
+        {
+            Console.WriteLine($"Error: File not found – \"{odsPath}\"");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Load the ODS workbook.
+            Workbook workbook = new Workbook(odsPath);
+
+            // Get the first worksheet (index 0).
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Verify that the worksheet contains at least one chart.
+            if (worksheet.Charts.Count == 0)
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine("The workbook does not contain any charts.");
                 return;
             }
 
-            // Load the ODS workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Retrieve the first chart.
+            Chart chart = worksheet.Charts[0];
 
-            // Access the first worksheet (charts are stored in worksheets)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the subtitle (only applicable for ODS files).
+            Title subtitle = chart.SubTitle;
 
-            // Retrieve the first chart in the worksheet
-            if (sheet.Charts.Count > 0)
+            if (subtitle == null)
             {
-                Chart chart = sheet.Charts[0];
-
-                // Read the chart title text (Aspose.Cells does not expose a separate subtitle property in all versions)
-                string subtitleText = chart.Title != null ? chart.Title.Text : string.Empty;
-
-                // Output the subtitle (or title) text
-                Console.WriteLine("Chart Subtitle (or Title): " + subtitleText);
+                Console.WriteLine("The chart does not have a subtitle object.");
             }
             else
             {
-                Console.WriteLine("No charts found in the first worksheet.");
+                // The subtitle text may be empty if it was never set.
+                string subtitleText = subtitle.Text ?? string.Empty;
+                Console.WriteLine($"Chart subtitle: \"{subtitleText}\"");
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output any unexpected errors.
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

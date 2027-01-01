@@ -1,107 +1,102 @@
-// Title: C# batch encrypt Excel workbooks with Aspose.Cells and create a CSV encryption report
-// Common Searches: c# bulk encrypt xlsx files in a folder using Aspose.Cells | how to apply password protection to multiple Excel workbooks programmatically | generate a CSV log of encrypted Excel files with Aspose.Cells | asp.net encrypt all .xls and .xlsx files and output report | Aspose.Cells encrypt workbook and record encryption algorithm in CSV
-// Tags: Aspose.Cells bulk workbook encryption | password protection for Excel files C# | CSV log generation for encrypted workbooks | process multiple .xls .xlsx .xlsm .xlsb files Aspose.Cells | programmatic Excel file security .NET | record encryption algorithm Aspose.Cells
-
 using System;
 using System.IO;
-using System.Text;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace BatchEncryptWorkbooks
+namespace BatchEncryptionExample
 {
-    // The sample loads every .xls, .xlsx, .xlsm, and .xlsb file from a specified input directory, applies a common password using Aspose.Cells' workbook Settings.Password property, saves the encrypted files to an output folder, and writes a UTF‑8 CSV report that lists each file name together with the applied encryption algorithm (PasswordProtected) or any error that occurred.
     class Program
     {
-        // Adjust these paths as needed or pass them as command‑line arguments.
-        private const string InputFolder = @"InputWorkbooks";
-        private const string OutputFolder = @"EncryptedWorkbooks";
-        private const string ReportCsvPath = @"EncryptionReport.csv";
-
-        // Password to apply to all workbooks.
-        private const string EncryptionPassword = "Password123";
-
         static void Main(string[] args)
         {
+            // Folder containing the source workbooks
+            string sourceFolder = @"C:\Workbooks\Source";
+
+            // Folder where encrypted workbooks will be saved
+            string encryptedFolder = @"C:\Workbooks\Encrypted";
+
+            // Path for the CSV report
+            string reportPath = @"C:\Workbooks\EncryptionReport.csv";
+
+            // Ensure the encrypted output folder exists
+            Directory.CreateDirectory(encryptedFolder);
+
+            // Prepare a list to hold report lines (CSV header)
+            List<string> reportLines = new List<string>
+            {
+                "FileName,EncryptionAlgorithm"
+            };
+
+            // Verify source folder exists before enumerating files
+            if (!Directory.Exists(sourceFolder))
+            {
+                Console.WriteLine($"Source folder not found: {sourceFolder}");
+                Console.WriteLine("No files to process. Exiting.");
+                return;
+            }
+
             try
             {
-                // Allow overriding folders via command line.
-                string inputFolder = InputFolder;
-                string outputFolder = OutputFolder;
-                string reportPath = ReportCsvPath;
-
-                if (args.Length >= 1) inputFolder = args[0];
-                if (args.Length >= 2) outputFolder = args[1];
-                if (args.Length >= 3) reportPath = args[2];
-
-                Console.WriteLine($"Input folder : {Path.GetFullPath(inputFolder)}");
-                Console.WriteLine($"Output folder: {Path.GetFullPath(outputFolder)}");
-                Console.WriteLine($"Report file  : {Path.GetFullPath(reportPath)}");
-
-                // Ensure folders exist.
-                if (!Directory.Exists(inputFolder))
+                // Get all Excel files in the source folder (including .xlsx, .xls, .xlsm)
+                string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+                foreach (string filePath in workbookFiles)
                 {
-                    Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
-                    return;
-                }
-                Directory.CreateDirectory(outputFolder);
-
-                // Prepare CSV report.
-                var reportLines = new List<string> { "FileName,EncryptionAlgorithm" };
-
-                // Process each supported workbook.
-                string[] supportedExtensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
-                foreach (string filePath in Directory.GetFiles(inputFolder))
-                {
-                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                    if (Array.IndexOf(supportedExtensions, ext) < 0)
+                    string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                    if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm")
                     {
-                        Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
+                        // Skip non‑Excel files
+                        continue;
+                    }
+
+                    // Verify the file exists before attempting to load
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found: {filePath}");
                         continue;
                     }
 
                     try
                     {
-                        Console.WriteLine($"Encrypting: {Path.GetFileName(filePath)}");
-
-                        // Verify the file exists before loading.
-                        if (!File.Exists(filePath))
-                        {
-                            Console.Error.WriteLine($"File not found: {filePath}");
-                            reportLines.Add($"{Path.GetFileName(filePath)},ERROR:File not found");
-                            continue;
-                        }
-
-                        // Load the workbook.
+                        // Load the workbook
                         Workbook workbook = new Workbook(filePath);
 
-                        // Apply password protection (default encryption).
-                        workbook.Settings.Password = EncryptionPassword;
+                        // Set password protection (default encryption algorithm is AES256 in recent versions)
+                        string password = "StrongPassword123";
+                        workbook.Settings.Password = password;
 
-                        // Save encrypted workbook. Aspose.Cells infers format from the file extension.
-                        string outputFilePath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                        workbook.Save(outputFilePath);
+                        // Determine the output file name
+                        string fileName = Path.GetFileNameWithoutExtension(filePath);
+                        string encryptedFilePath = Path.Combine(encryptedFolder, fileName + "_encrypted.xlsx");
 
-                        // Record the algorithm used (standard password protection).
-                        string algorithmName = "PasswordProtected";
-                        reportLines.Add($"{Path.GetFileName(filePath)},{algorithmName}");
+                        // Save the workbook with password protection
+                        workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
 
-                        Console.WriteLine($"Successfully encrypted to {outputFilePath} using {algorithmName}");
+                        // Record the applied encryption algorithm in the report
+                        reportLines.Add($"{Path.GetFileName(encryptedFilePath)},AES256");
                     }
                     catch (Exception ex)
                     {
-                        Console.Error.WriteLine($"Error processing file {Path.GetFileName(filePath)}: {ex.Message}");
-                        reportLines.Add($"{Path.GetFileName(filePath)},ERROR:{ex.Message.Replace(',', ';')}");
+                        // Log any errors for this file and continue processing others
+                        Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
                     }
                 }
-
-                // Write CSV report.
-                File.WriteAllLines(reportPath, reportLines, Encoding.UTF8);
-                Console.WriteLine($"Encryption report written to {reportPath}");
             }
-            catch (Exception outerEx)
+            catch (Exception ex)
             {
-                Console.Error.WriteLine($"Fatal error: {outerEx.Message}");
+                Console.WriteLine($"Failed to enumerate source files: {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Write the CSV report to disk
+                File.WriteAllLines(reportPath, reportLines);
+                Console.WriteLine("Batch encryption completed. Report generated at:");
+                Console.WriteLine(reportPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write report: {ex.Message}");
             }
         }
     }

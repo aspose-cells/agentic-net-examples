@@ -4,9 +4,14 @@ description: Export Excel workbooks and worksheets to HTML or import HTML tables
 product: Aspose.Cells for .NET
 category: working-with-html
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 423
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **423 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Convert Excel to HTML and HTML to Excel in C#
 
@@ -14,10 +19,10 @@ Use `HtmlSaveOptions` for Excel-to-HTML export and `HtmlLoadOptions` for HTML-to
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 220 standalone `.cs` files |
+| Examples | 423 standalone `.cs` files |
 | Primary APIs | `HtmlSaveOptions`, `HtmlLoadOptions`, `Workbook.Save`, `IStreamProvider` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I convert Excel to HTML in C#?
@@ -81,7 +86,7 @@ Generated candidates may contain speculative CSS or browser behavior. Validate e
 ```bash
 dotnet new console -n ExcelHtmlExample
 cd ExcelHtmlExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

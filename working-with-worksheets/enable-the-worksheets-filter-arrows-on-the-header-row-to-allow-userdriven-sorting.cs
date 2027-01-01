@@ -1,63 +1,106 @@
-// Title: How to enable AutoFilter arrows on an Excel worksheet header row using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set AutoFilter range for header row to show filter arrows | Enable Excel column filter dropdowns programmatically with Aspose.Cells .NET | Add AutoFilter to the first row of a workbook using Aspose.Cells in C# | Create a sortable Excel sheet with filter arrows via Aspose.Cells API | Determine last used column and set worksheet.AutoFilter.Range dynamically in Aspose.Cells
-// Tags: Aspose.Cells AutoFilter header range C# | enable filter arrows worksheet Aspose.Cells | dynamic AutoFilter range calculation Aspose.Cells | programmatic Excel sorting arrows Aspose.Cells | C# calculate last column for AutoFilter Aspose
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds sample data with a header row, computes the last used column to build the header range string, assigns that range to the worksheet's AutoFilter, refreshes it to display filter arrows for user‑driven sorting, and saves the file as FilteredWorkbook.xlsx.
-class EnableFilterArrows
+namespace EnableWorksheetFilterArrows
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (lifecycle create rule)
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Populate sample data with a header row
-        sheet.Cells["A1"].PutValue("ID");
-        sheet.Cells["B1"].PutValue("Name");
-        sheet.Cells["C1"].PutValue("Category");
-        sheet.Cells["D1"].PutValue("Price");
-
-        sheet.Cells["A2"].PutValue(1);
-        sheet.Cells["B2"].PutValue("Apple");
-        sheet.Cells["C2"].PutValue("Fruit");
-        sheet.Cells["D2"].PutValue(0.5);
-
-        sheet.Cells["A3"].PutValue(2);
-        sheet.Cells["B3"].PutValue("Carrot");
-        sheet.Cells["C3"].PutValue("Vegetable");
-        sheet.Cells["D3"].PutValue(0.3);
-
-        // Determine the last used column in the header row
-        int lastColumn = sheet.Cells.MaxColumn;
-
-        // Build the range string for the header row (e.g., "A1:D1")
-        string headerRange = $"A1:{CellIndexToName(0, lastColumn)}1";
-
-        // Enable filter arrows on the header row (feature implementation)
-        sheet.AutoFilter.Range = headerRange;
-        sheet.AutoFilter.Refresh();
-
-        // Save the workbook (lifecycle save rule)
-        workbook.Save("FilteredWorkbook.xlsx");
-    }
-
-    // Helper method to convert column index to Excel column name (0‑based index)
-    private static string CellIndexToName(int rowIndex, int columnIndex)
-    {
-        int dividend = columnIndex + 1;
-        string columnName = string.Empty;
-        while (dividend > 0)
+        static void Main(string[] args)
         {
-            int modulo = (dividend - 1) % 26;
-            columnName = Convert.ToChar(65 + modulo) + columnName;
-            dividend = (dividend - modulo) / 26;
+            // Define input and output file paths.
+            // If the input file does not exist, a new workbook with sample data will be created.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            try
+            {
+                Workbook workbook;
+
+                if (System.IO.File.Exists(inputPath))
+                {
+                    // Load existing workbook.
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data.
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Sample header row.
+                    ws.Cells["A1"].PutValue("Product");
+                    ws.Cells["B1"].PutValue("Category");
+                    ws.Cells["C1"].PutValue("Price");
+
+                    // Sample data rows.
+                    ws.Cells["A2"].PutValue("Laptop");
+                    ws.Cells["B2"].PutValue("Electronics");
+                    ws.Cells["C2"].PutValue(1200);
+
+                    ws.Cells["A3"].PutValue("Shirt");
+                    ws.Cells["B3"].PutValue("Clothing");
+                    ws.Cells["C3"].PutValue(45);
+
+                    ws.Cells["A4"].PutValue("Phone");
+                    ws.Cells["B4"].PutValue("Electronics");
+                    ws.Cells["C4"].PutValue(800);
+
+                    ws.Cells["A5"].PutValue("Pants");
+                    ws.Cells["B5"].PutValue("Clothing");
+                    ws.Cells["C5"].PutValue(60);
+
+                    Console.WriteLine("Created a new workbook with sample data.");
+                }
+
+                // Get the first worksheet (or you can select by name/index as needed).
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Determine the used range to set the AutoFilter correctly.
+                // The header row is assumed to be the first row (row index 0).
+                // Find the last column with data in the header row.
+                int lastColumn = worksheet.Cells.MaxColumn;
+                // Build the address string for the filter range, e.g., "A1:C5".
+                string filterRange = $"A1:{CellIndexToName(0, lastColumn)}{worksheet.Cells.MaxRow + 1}";
+
+                // Apply the AutoFilter to the determined range.
+                worksheet.AutoFilter.Range = filterRange;
+                // Refresh to ensure the filter arrows are displayed.
+                worksheet.AutoFilter.Refresh();
+
+                Console.WriteLine($"AutoFilter applied to range \"{filterRange}\".");
+
+                // Save the workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with filter arrows enabled to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors; do not hide failures.
+                Console.Error.WriteLine("An error occurred while enabling filter arrows:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        // Row index is not used for column name conversion; return column name only
-        return columnName;
+
+        /// <summary>
+        /// Converts zero‑based row and column indices to an Excel cell name (e.g., (0,0) => "A1").
+        /// </summary>
+        private static string CellIndexToName(int rowIndex, int columnIndex)
+        {
+            // Convert column index to letters.
+            string columnName = "";
+            int dividend = columnIndex + 1;
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                columnName = Convert.ToChar('A' + modulo) + columnName;
+                dividend = (dividend - modulo) / 26;
+            }
+
+            // Convert row index to 1‑based row number.
+            int rowNumber = rowIndex + 1;
+            return $"{columnName}{rowNumber}";
+        }
     }
 }

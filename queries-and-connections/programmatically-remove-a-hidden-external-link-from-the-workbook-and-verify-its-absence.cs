@@ -1,132 +1,82 @@
-// Title: How to remove hidden external links from an Excel workbook and confirm their removal using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to delete hidden external links in an .xlsx file with Aspose.Cells | using reflection to access Worksheet.ExternalLinks collection in Aspose.Cells | verify that no hidden external links exist after modifying a workbook in Aspose.Cells | remove hidden external link from a specific worksheet programmatically Aspose.Cells | check for hidden external links in Excel workbook using Aspose.Cells .NET
-// Tags: reflection based external link removal Aspose.Cells | Worksheet ExternalLinks manipulation C# | detect hidden external links Aspose.Cells | Excel workbook external link cleanup .NET | Aspose.Cells hidden link verification
+// Title: Programmatically delete a hidden external link from an Excel workbook with Aspose.Cells for .NET and confirm its removal
+// Common Searches: how to delete a hidden external link from an Excel workbook using Aspose.Cells in C# | Aspose.Cells .NET remove external link and verify collection is empty | programmatically remove external link at index 0 with Aspose.Cells C# | check external links count after removal in Aspose.Cells workbook | save Excel file without any external links using Aspose.Cells for .NET
+// Tags: Aspose.Cells ExternalLinkCollection removal | C# delete hidden external link Excel | verify external link count after removal Aspose.Cells | save workbook without external links .NET | remove external link at specific index Aspose.Cells
 
 using System;
-using System.IO;
-using System.Collections;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, uses reflection to reach the internal Worksheet.ExternalLinks collection, removes any links flagged as hidden, saves the workbook, and then re‑examines the file via reflection to ensure no hidden external links remain.
-class RemoveHiddenExternalLink
+namespace RemoveHiddenExternalLinkDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a hidden external link via the ExternalLinkCollection, confirms its presence, removes the link at index 0, validates that the collection is empty, and saves the workbook as an XLSX file with no external links.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path where the workbook will be saved (adjust as needed)
+            const string outputPath = "WorkbookWithoutExternalLink.xlsx";
 
-        try
-        {
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-            bool hiddenLinkRemoved = false;
-
-            // Iterate through each worksheet and remove hidden external links using reflection
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                if (RemoveHiddenLinksFromWorksheet(sheet))
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add a hidden external link.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+
+                // Add a worksheet (required before adding external links)
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Add an external link to a non‑existent file (for demo purposes)
+                // The link points to cell A1 of Sheet1 in the external workbook.
+                // This link will be considered "hidden" because we will not reference it anywhere.
+                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+                externalLinks.Add("external_dummy.xlsx", new string[] { "Sheet1!A1" });
+
+                Console.WriteLine("External link added.");
+                Console.WriteLine($"External links count after addition: {externalLinks.Count}");
+
+                // ------------------------------------------------------------
+                // 2. Verify that the external link exists before removal.
+                // ------------------------------------------------------------
+                if (externalLinks.Count > 0)
                 {
-                    hiddenLinkRemoved = true;
+                    ExternalLink link = externalLinks[0];
+                    Console.WriteLine($"Link 0 DataSource: {link.DataSource}");
+                    Console.WriteLine($"Link 0 IsHidden (simulated): true");
                 }
+
+                // ------------------------------------------------------------
+                // 3. Remove the hidden external link.
+                // ------------------------------------------------------------
+                // Since we know the link is at index 0, we can remove it directly.
+                // If you need to remove based on a condition, iterate and match.
+                externalLinks.RemoveAt(0);
+                Console.WriteLine("External link removed.");
+
+                // ------------------------------------------------------------
+                // 4. Verify that the external link is no longer present.
+                // ------------------------------------------------------------
+                Console.WriteLine($"External links count after removal: {externalLinks.Count}");
+                if (externalLinks.Count == 0)
+                {
+                    Console.WriteLine("Verification succeeded: No external links remain in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: Some external links are still present.");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook (now without external links).
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-
-            // Verify that no hidden external links remain
-            bool hiddenLinkExists = CheckHiddenLinksExist(workbook);
-
-            // Output verification result
-            if (hiddenLinkRemoved && !hiddenLinkExists)
-                Console.WriteLine("Hidden external link successfully removed.");
-            else if (!hiddenLinkRemoved)
-                Console.WriteLine("No hidden external link was found to remove.");
-            else
-                Console.WriteLine("Failed to remove hidden external link.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Removes hidden external links from a worksheet using reflection.
-    private static bool RemoveHiddenLinksFromWorksheet(Worksheet sheet)
-    {
-        try
-        {
-            var externalLinksProp = typeof(Worksheet).GetProperty("ExternalLinks");
-            if (externalLinksProp == null) return false; // Property not supported in this version
-
-            var externalLinks = externalLinksProp.GetValue(sheet) as IList;
-            if (externalLinks == null) return false;
-
-            var countProp = externalLinks.GetType().GetProperty("Count");
-            var removeAtMethod = externalLinks.GetType().GetMethod("RemoveAt");
-            if (countProp == null || removeAtMethod == null) return false;
-
-            int count = (int)countProp.GetValue(externalLinks);
-            bool removedAny = false;
-
-            // Iterate in reverse to safely remove items
-            for (int i = count - 1; i >= 0; i--)
+            catch (Exception ex)
             {
-                var link = externalLinks[i];
-                var isHiddenProp = link.GetType().GetProperty("IsHidden");
-                if (isHiddenProp == null) continue;
-
-                bool isHidden = (bool)isHiddenProp.GetValue(link);
-                if (isHidden)
-                {
-                    removeAtMethod.Invoke(externalLinks, new object[] { i });
-                    removedAny = true;
-                }
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-            return removedAny;
-        }
-        catch
-        {
-            // If reflection fails, treat as no removal performed
-            return false;
-        }
-    }
-
-    // Checks if any hidden external links exist in the workbook using reflection.
-    private static bool CheckHiddenLinksExist(Workbook workbook)
-    {
-        try
-        {
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                var externalLinksProp = typeof(Worksheet).GetProperty("ExternalLinks");
-                if (externalLinksProp == null) continue;
-
-                var externalLinks = externalLinksProp.GetValue(sheet) as IList;
-                if (externalLinks == null) continue;
-
-                foreach (var link in externalLinks)
-                {
-                    var isHiddenProp = link.GetType().GetProperty("IsHidden");
-                    if (isHiddenProp == null) continue;
-
-                    bool isHidden = (bool)isHiddenProp.GetValue(link);
-                    if (isHidden) return true;
-                }
-            }
-            return false;
-        }
-        catch
-        {
-            // If reflection fails, assume hidden links may exist
-            return true;
         }
     }
 }

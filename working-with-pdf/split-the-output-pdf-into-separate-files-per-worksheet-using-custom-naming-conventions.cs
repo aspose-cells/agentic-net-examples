@@ -1,110 +1,110 @@
-// Title: Split an Excel workbook into individual PDF files per worksheet with safe filenames using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet to a separate PDF file | How to generate a PDF for every sheet in an Excel workbook using Aspose.Cells .NET | Save Excel worksheets as individual PDFs with custom file names in C# | Aspose.Cells hide other sheets when saving a single worksheet to PDF | Create filesystem‑safe PDF filenames from worksheet names in C#
-// Tags: export worksheet to PDF Aspose.Cells | individual PDF per Excel sheet C# | PdfSaveOptions OnePagePerSheet Aspose.Cells | safe file name generation C# | temporarily hide worksheets Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
 namespace SplitPdfPerWorksheet
 {
-    // The example loads an Excel workbook, iterates through its worksheets, temporarily hides all non‑target sheets, and saves each visible sheet as a separate PDF using Aspose.Cells. PdfSaveOptions are configured (OnePagePerSheet and PDF/A‑1b compliance) and the output files are named with a filesystem‑safe version of each worksheet's name.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
+            // Path to the source Excel file
+            string excelPath = "input.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(excelPath))
             {
-                Console.WriteLine("Usage: SplitPdfPerWorksheet <input_excel_path> <output_folder>");
+                Console.WriteLine($"Input file not found: {excelPath}");
                 return;
             }
 
-            string inputExcelPath = args[0];
-            string outputFolder = args[1];
+            // Directory where individual PDFs will be saved
+            string outputDirectory = "SplitPdfOutput";
 
-            // Verify input file exists
-            if (!File.Exists(inputExcelPath))
+            // Ensure the output directory exists
+            if (!Directory.Exists(outputDirectory))
             {
-                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" does not exist.");
-                return;
+                Directory.CreateDirectory(outputDirectory);
             }
 
-            // Ensure output folder exists
+            // Load the workbook
+            Workbook sourceWorkbook;
             try
             {
-                Directory.CreateDirectory(outputFolder);
+                sourceWorkbook = new Workbook(excelPath);
+                Console.WriteLine($"Loaded workbook: {excelPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\". {ex.Message}");
+                Console.WriteLine($"Failed to load workbook. Error: {ex.Message}");
                 return;
             }
 
-            try
+            // PDF save options (common for all worksheets)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputExcelPath);
+                // Ensure each worksheet is saved as a single page PDF (optional)
+                OnePagePerSheet = true
+            };
 
-                // Loop through each worksheet and save it as an individual PDF
-                for (int i = 0; i < workbook.Worksheets.Count; i++)
+            // Iterate through each worksheet and save it as a separate PDF
+            for (int i = 0; i < sourceWorkbook.Worksheets.Count; i++)
+            {
+                Worksheet sheet = sourceWorkbook.Worksheets[i];
+                string sheetName = sheet.Name;
+
+                // Create a temporary workbook that will contain only the current worksheet
+                Workbook tempWorkbook = new Workbook();
+                try
                 {
-                    Worksheet sheet = workbook.Worksheets[i];
+                    // Remove the default empty sheet
+                    tempWorkbook.Worksheets.Clear();
 
-                    // Build a safe file name: replace invalid path characters
-                    string safeSheetName = GetSafeFileName(sheet.Name);
-                    string outputPdfPath = Path.Combine(outputFolder, $"{safeSheetName}.pdf");
+                    // Add a new empty sheet to host the copy
+                    int newIndex = tempWorkbook.Worksheets.Add();
+                    Worksheet newSheet = tempWorkbook.Worksheets[newIndex];
 
-                    // Configure PDF save options (customize as needed)
-                    PdfSaveOptions pdfOptions = new PdfSaveOptions
-                    {
-                        // Example: set compliance level, you can adjust or remove
-                        Compliance = PdfCompliance.PdfA1b,
-                        // Ensure each worksheet is saved on a single page (optional)
-                        OnePagePerSheet = true
-                    };
+                    // Copy the source worksheet into the new sheet
+                    sheet.Copy(newSheet);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to copy worksheet \"{sheetName}\". Error: {ex.Message}");
+                    tempWorkbook?.Dispose();
+                    continue;
+                }
 
-                    // Save only the current worksheet to PDF
-                    // The Save method with PdfSaveOptions saves the whole workbook,
-                    // so we temporarily hide all other sheets.
-                    HideAllWorksheetsExcept(workbook, i);
-                    workbook.Save(outputPdfPath, pdfOptions);
-                    UnhideAllWorksheets(workbook);
+                // Build the output PDF file name using a custom naming convention
+                string safeSheetName = MakeFileSystemSafeName(sheetName);
+                string pdfFileName = Path.Combine(outputDirectory, $"{safeSheetName}_Custom.pdf");
 
-                    Console.WriteLine($"Saved worksheet \"{sheet.Name}\" to \"{outputPdfPath}\"");
+                try
+                {
+                    // Save the temporary workbook as PDF using the options
+                    tempWorkbook.Save(pdfFileName, pdfOptions);
+                    Console.WriteLine($"Saved PDF for worksheet \"{sheetName}\" to \"{pdfFileName}\"");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save PDF for worksheet \"{sheetName}\". Error: {ex.Message}");
+                }
+                finally
+                {
+                    // Dispose the temporary workbook to free resources
+                    tempWorkbook?.Dispose();
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
-        }
 
-        private static void HideAllWorksheetsExcept(Workbook workbook, int visibleSheetIndex)
-        {
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
-            {
-                workbook.Worksheets[i].IsVisible = i == visibleSheetIndex;
-            }
+            // Dispose the source workbook
+            sourceWorkbook?.Dispose();
+
+            Console.WriteLine("PDF splitting operation completed.");
         }
 
         /// <summary>
-        /// Restores visibility of all worksheets after a single‑sheet PDF export.
+        /// Replaces characters that are invalid in file names with an underscore.
         /// </summary>
-        private static void UnhideAllWorksheets(Workbook workbook)
-        {
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
-            {
-                workbook.Worksheets[i].IsVisible = true;
-            }
-        }
-
-        /// <summary>
-        /// Returns a file‑system safe version of a string by removing or replacing invalid characters.
-        /// </summary>
-        private static string GetSafeFileName(string name)
+        private static string MakeFileSystemSafeName(string name)
         {
             foreach (char c in Path.GetInvalidFileNameChars())
             {

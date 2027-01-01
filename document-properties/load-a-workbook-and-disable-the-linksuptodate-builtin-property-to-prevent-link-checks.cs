@@ -1,58 +1,47 @@
-// Title: Disable the LinksUpToDate built‑in document property in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set LinksUpToDate property to false in C# | prevent Excel workbook from checking external links with Aspose.Cells | disable automatic link validation when saving .xlsx using Aspose.Cells .NET | how to turn off LinksUpToDate built‑in property in C# Aspose.Cells example | modify built‑in document properties to stop link updates in Excel via Aspose.Cells | C# code to suppress external link checks in an Excel file using Aspose.Cells
-// Tags: Aspose.Cells LinksUpToDate property | disable automatic link checks Excel | C# built‑in document property modification | Excel workbook link update suppression | Aspose.Cells workbook save without link validation
+// Title: How to disable the LinksUpToDate built-in document property in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set LinksUpToDate property to false | disable automatic link updates in Excel file with Aspose.Cells .NET | prevent link verification when loading workbook using Aspose.Cells | C# example to turn off LinksUpToDate built-in property in Excel workbook | Aspose.Cells built-in document properties modify LinksUpToDate
+// Tags: Aspose.Cells disable LinksUpToDate | C# built-in document properties manipulation | prevent Excel link verification with Aspose.Cells | set workbook LinksUpToDate false .NET | load workbook without updating links Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace AsposeCellsExample
+// The example loads an Excel file with Aspose.Cells for .NET, accesses the BuiltInDocumentPropertyCollection, sets the LinksUpToDate property to false to stop automatic link verification, and saves the workbook, including file‑existence checking and exception handling.
+class Program
 {
-    // The example loads an existing Excel workbook (or creates a new one if missing), accesses the built‑in document property named "LinksUpToDate", sets its value to false to stop automatic external‑link validation, and then saves the workbook, handling any exceptions that may occur during loading, property modification, or saving.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify that the input file exists
+        if (!System.IO.File.Exists(inputPath))
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.xlsx";
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-            try
-            {
-                Workbook workbook;
+        try
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
 
-                // Load existing workbook if it exists; otherwise create a new one.
-                if (File.Exists(inputFile))
-                {
-                    workbook = new Workbook(inputFile);
-                }
-                else
-                {
-                    Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a new workbook.");
-                    workbook = new Workbook();
-                }
+            // Access the built‑in document properties collection
+            BuiltInDocumentPropertyCollection builtInProps = workbook.BuiltInDocumentProperties;
 
-                try
-                {
-                    // Disable automatic link updates by setting the built‑in property.
-                    var linksProp = workbook.BuiltInDocumentProperties["LinksUpToDate"];
-                    if (linksProp != null)
-                    {
-                        linksProp.Value = false;
-                    }
-                }
-                catch (Exception propEx)
-                {
-                    Console.WriteLine($"Failed to set LinksUpToDate property: {propEx.Message}");
-                }
+            // Disable the LinksUpToDate property to prevent link checks
+            builtInProps.LinksUpToDate = false;
+            Console.WriteLine($"LinksUpToDate property set to: {builtInProps.LinksUpToDate}");
 
-                // Save the workbook.
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during processing
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

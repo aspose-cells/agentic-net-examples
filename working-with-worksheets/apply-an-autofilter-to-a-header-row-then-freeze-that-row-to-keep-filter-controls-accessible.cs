@@ -1,48 +1,61 @@
-// Title: Apply an AutoFilter to a header row and freeze the first row using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# example for adding an AutoFilter to the first row and freezing it | how to keep filter dropdowns visible by freezing header row in Aspose.Cells | C# code to set AutoFilter range and freeze panes in an Excel workbook with Aspose.Cells | freeze top row while using AutoFilter in Aspose.Cells for .NET
-// Tags: autofilter header row Aspose.Cells | freeze panes first row C# | set autofilter range Aspose.Cells .NET | keep filter controls visible Aspose.Cells | worksheet freeze top row Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Creates a new workbook, adds a header row with sample data, applies an AutoFilter to the range A1:C4, freezes the first row so filter controls stay visible, and saves the file as AutoFilterAndFreeze.xlsx.
-class Program
+namespace AutoFilterAndFreezeDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // 2. Populate sample data with a header row (row 1)
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Category");
+                sheet.Cells["C1"].PutValue("Quantity");
+                sheet.Cells["D1"].PutValue("Price");
 
-        // Add header row
-        sheet.Cells["A1"].PutValue("Name");
-        sheet.Cells["B1"].PutValue("Age");
-        sheet.Cells["C1"].PutValue("Country");
+                string[,] data = new string[,]
+                {
+                    { "Laptop", "Electronics", "5", "1200" },
+                    { "Shirt", "Clothing", "20", "35" },
+                    { "Phone", "Electronics", "10", "800" },
+                    { "Book", "Stationery", "50", "12" },
+                    { "Monitor", "Electronics", "7", "250" }
+                };
 
-        // Add sample data
-        sheet.Cells["A2"].PutValue("Alice");
-        sheet.Cells["B2"].PutValue(30);
-        sheet.Cells["C2"].PutValue("USA");
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (1‑based index)
+                    sheet.Cells[row, 0].PutValue(data[i, 0]); // Product
+                    sheet.Cells[row, 1].PutValue(data[i, 1]); // Category
+                    sheet.Cells[row, 2].PutValue(int.Parse(data[i, 2])); // Quantity
+                    sheet.Cells[row, 3].PutValue(double.Parse(data[i, 3])); // Price
+                }
 
-        sheet.Cells["A3"].PutValue("Bob");
-        sheet.Cells["B3"].PutValue(25);
-        sheet.Cells["C3"].PutValue("UK");
+                // 3. Apply an AutoFilter to the header row covering all populated columns
+                sheet.AutoFilter.Range = "A1:D6";
 
-        sheet.Cells["A4"].PutValue("Charlie");
-        sheet.Cells["B4"].PutValue(28);
-        sheet.Cells["C4"].PutValue("Canada");
+                // 4. Freeze the header row so filter dropdowns stay visible while scrolling
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                // Freeze the first row (row index 1) and no columns
+                sheet.FreezePanes(1, 0, 1, 0);
 
-        // Apply AutoFilter to the header row (first row)
-        // The range includes all columns with data
-        sheet.AutoFilter.Range = "A1:C4";
-
-        // Freeze the header row so filter controls stay visible
-        // Freeze first row (row index 1) and no columns
-        sheet.FreezePanes(1, 0, 1, 0);
-
-        // Save the workbook
-        workbook.Save("AutoFilterAndFreeze.xlsx");
+                // 5. Save the workbook to disk
+                string outputPath = "AutoFilterAndFreezeDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

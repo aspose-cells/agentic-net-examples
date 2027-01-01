@@ -1,81 +1,86 @@
-// Title: Truncate Excel cell strings longer than 50 characters with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells truncate cell text to a specific length | How to limit Excel cell string length to 50 characters using Aspose.Cells | Iterate over used range and shorten long cell values in .NET | Remove characters beyond 50 in Excel cells with Aspose.Cells library | Save workbook after trimming long text in cells using C#
-// Tags: truncate cell string Aspose.Cells C# | limit Excel cell text length .NET | iterate used range cells Aspose.Cells | trim long cell values C# | save workbook after modifying cell content Aspose.Cells | maxdisplayrange cell iteration .NET
+// Title: Truncate Excel cell strings longer than 50 characters with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to cut off cell text after 50 characters using Aspose.Cells | Aspose.Cells iterate through used range and shorten long string values | How to limit string length in Excel cells when saving with Aspose.Cells | Remove excess characters from Excel cell values in a .xlsx file via C# | Aspose.Cells truncate cell content exceeding a specific length
+// Tags: truncate cell string Aspose.Cells C# | limit Excel cell text length .NET | iterate used range cells Aspose.Cells | substring cell value before saving workbook | process string cells in .xlsx with Aspose | save modified workbook after text truncation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSX workbook with Aspose.Cells, walks through each worksheet's used range, checks every string cell, and replaces any value exceeding 50 characters with its first 50 characters before saving the modified file.
-class Program
+namespace AsposeCellsTruncateDemo
 {
-    static void Main()
+    // The example loads an XLSX workbook, walks each worksheet's used range, checks every string cell, truncates values longer than 50 characters to the first 50 characters, and saves the updated workbook to a new file.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Define input and output file paths.
+            // Adjust these paths as needed; they must point to existing files for input.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_truncated.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                // Get the used range of the worksheet
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                if (usedRange == null)
-                    continue; // Skip empty sheets
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Loop through each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+                // Iterate through each worksheet in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = startCol; col <= endCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
+                    Cells cells = sheet.Cells;
 
-                        // Process only string values
-                        if (cell.Type == CellValueType.IsString)
+                    // Determine the used range to avoid scanning empty cells.
+                    int maxRow = cells.MaxDataRow;
+                    int maxColumn = cells.MaxDataColumn;
+
+                    // If the sheet is completely empty, skip it.
+                    if (maxRow < 0 || maxColumn < 0)
+                        continue;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxColumn; col++)
                         {
-                            string text = cell.StringValue;
-                            if (!string.IsNullOrEmpty(text) && text.Length > 50)
+                            Cell cell = cells[row, col];
+
+                            // Process only cells that contain string data.
+                            if (cell.Type == CellValueType.IsString)
                             {
-                                // Truncate to 50 characters
-                                cell.PutValue(text.Substring(0, 50));
+                                string original = cell.StringValue ?? string.Empty;
+
+                                if (original.Length > 50)
+                                {
+                                    string truncated = original.Substring(0, 50);
+                                    cell.PutValue(truncated);
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Truncated workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output any unexpected errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

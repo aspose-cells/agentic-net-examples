@@ -1,63 +1,63 @@
-// Title: C# example: Delete Excel pivot tables whose names start with "Temp_" from every worksheet using Aspose.Cells
-// Common Searches: C# Aspose.Cells remove pivot tables with name prefix Temp_ | How to delete temporary pivot tables from all sheets in an Excel file using Aspose.Cells | Iterate worksheets and delete pivot tables that begin with Temp_ in .NET | Aspose.Cells code to filter and remove pivot tables by naming convention | Delete pivot tables programmatically in C# based on name pattern
-// Tags: remove pivot tables by prefix Aspose.Cells | delete temporary pivot tables C# | iterate worksheets to remove pivot tables .NET | pivot table deletion based on naming convention | Aspose.Cells filter pivot tables by name
+// Title: Delete Excel pivot tables whose names start with "Temp_" using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to remove pivot tables that have a "Temp_" prefix from an Excel workbook with Aspose.Cells | Aspose.Cells .NET delete pivot tables by name pattern in each worksheet | Programmatically filter and delete temporary pivot tables in Excel using Aspose.Cells | Remove all pivot tables starting with Temp_ from a workbook using C# Aspose.Cells API | How to iterate worksheets and delete specific pivot tables in Aspose.Cells for .NET
+// Tags: Aspose.Cells delete pivot tables by prefix | C# remove pivot tables Temp_ naming convention | iterate worksheet pivot collections Aspose.Cells | filter pivot tables by name pattern .NET | save workbook after pivot table removal Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // PivotTable resides in this namespace in recent versions
+using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, loops through each worksheet, identifies pivot tables whose Name starts with "Temp_" (case‑insensitive), removes those pivot tables, and saves the workbook to a new file. It includes input‑file validation and exception handling for robust execution.
-class DeleteTempPivotTables
+namespace DeleteTempPivotTables
 {
-    static void Main()
+    // The example loads an Excel workbook (creating a new file if the input is missing), loops through each worksheet, and removes any pivot tables whose names begin with the "Temp_" prefix before saving the updated workbook to the specified output file.
+    class Program
     {
-        // Define input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Determine input and output file paths.
+            string inputPath = args.Length > 0 ? args[0] : "InputWorkbook.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "OutputWorkbook.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Collect pivot tables whose names start with "Temp_"
-                List<PivotTable> tablesToRemove = new List<PivotTable>();
-                foreach (PivotTable pt in sheet.PivotTables)
+                // Ensure the input file exists; create an empty workbook if it does not.
+                if (!File.Exists(inputPath))
                 {
-                    if (!string.IsNullOrEmpty(pt.Name) &&
-                        pt.Name.StartsWith("Temp_", StringComparison.OrdinalIgnoreCase))
+                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a new empty workbook.");
+                    new Workbook().Save(inputPath, SaveFormat.Xlsx);
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Access pivot tables collection.
+                    PivotTableCollection pivotTables = worksheet.PivotTables;
+
+                    // Remove pivot tables whose names start with "Temp_".
+                    for (int i = pivotTables.Count - 1; i >= 0; i--)
                     {
-                        tablesToRemove.Add(pt);
+                        PivotTable pivot = pivotTables[i];
+                        if (!string.IsNullOrEmpty(pivot.Name) &&
+                            pivot.Name.StartsWith("Temp_", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine($"Removing pivot table '{pivot.Name}' from worksheet '{worksheet.Name}'.");
+                            pivotTables.RemoveAt(i);
+                        }
                     }
                 }
 
-                // Remove the collected pivot tables from the worksheet
-                foreach (PivotTable pt in tablesToRemove)
-                {
-                    sheet.PivotTables.Remove(pt);
-                }
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

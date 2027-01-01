@@ -1,11 +1,12 @@
-// Title: Show blank cells as "N/A" with a custom number format in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# custom number format to show N/A for blank cells | how to apply a style to the entire used range in an Aspose.Cells workbook | replace null values with literal text in Excel using Aspose.Cells .NET | display placeholder text for empty cells in generated XLSX with Aspose.Cells
-// Tags: custom number format empty cells Aspose.Cells | style applied to worksheet used range Aspose.Cells | null cell placeholder N/A Excel .NET | styleflag numberformat true Aspose.Cells | display N/A for blank cells Excel
+// Title: How to show "N/A" for null cells in an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# set custom null string for pivot table values | display N/A instead of blank cells in Aspose.Cells pivot table | C# pivot table null value handling with Aspose.Cells DisplayNullString | replace null sales data with N/A in Aspose.Cells pivot table | Aspose.Cells pivot table show placeholder for empty cells in .NET
+// Tags: Aspose.Cells DisplayNullString property | pivot table null string C# | Aspose.Cells set NullString for Excel pivot | custom null placeholder in Excel pivot using Aspose | C# Aspose.Cells pivot table formatting
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example creates a workbook, inserts numeric and null values, defines a custom number format that renders empty cells as "N/A", applies this style to the worksheet's used range via a StyleFlag, and saves the file as Output.xlsx.
+// The example creates a workbook, adds sample product and sales data containing null entries, builds a pivot table on the range, enables custom null string display by setting DisplayNullString to true and NullString to "N/A", refreshes and calculates the pivot data, and saves the file as PivotNullDisplayDemo.xlsx.
 class Program
 {
     static void Main()
@@ -14,36 +15,52 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Populate some data, including null (empty) cells
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(null); // empty cell
-            sheet.Cells["A4"].PutValue(20);
-            sheet.Cells["A5"].PutValue(null); // empty cell
+            // Populate sample data with intentional null values
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Sales");
 
-            // Create a style with a custom number format:
-            // Positive;Negative;Zero;Text (fourth part handles empty/text cells)
-            // The fourth part displays the literal string N/A for empty cells
-            Style naStyle = workbook.CreateStyle();
-            naStyle.Custom = "General;General;General;\"N/A\"";
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(1500);
 
-            // Apply the style to the used range of the worksheet
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-            StyleFlag flag = new StyleFlag
-            {
-                NumberFormat = true // Apply only the custom number format
-            };
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(null); // Null sales
 
-            usedRange.ApplyStyle(naStyle, flag);
+            cells["A4"].PutValue(null); // Null product name
+            cells["B4"].PutValue(800);
+
+            cells["A5"].PutValue("Cherry");
+            cells["B5"].PutValue(null); // Null sales
+
+            // Create a pivot table based on the data range A1:B5
+            // Destination top‑left cell is D3 and the pivot table name is "PivotDemo"
+            int pivotIndex = worksheet.PivotTables.Add("A1:B5", "D3", "PivotDemo");
+            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
+
+            // Add fields to the pivot table
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // Configure the pivot table to display a custom string for null values
+            pivotTable.DisplayNullString = true;   // Enable custom null string display
+            pivotTable.NullString = "N/A";        // The string to show for nulls
+
+            // Refresh the pivot cache and calculate the pivot data
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
 
             // Save the workbook
-            workbook.Save("Output.xlsx");
+            string outputPath = "PivotNullDisplayDemo.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the pivot table:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

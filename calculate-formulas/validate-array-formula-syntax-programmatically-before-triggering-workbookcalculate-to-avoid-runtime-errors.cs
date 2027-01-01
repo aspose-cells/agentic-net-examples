@@ -1,105 +1,117 @@
-// Title: Validate Excel array formula syntax with Aspose.Cells for .NET before calling Workbook.CalculateFormula
-// Common Searches: how to detect invalid array formulas in an Excel file using Aspose.Cells C# | skip Workbook.CalculateFormula when array formula errors exist in Aspose.Cells | programmatically verify array formula syntax in .NET before calculating workbook | Aspose.Cells C# iterate cells to check array formula validity | prevent runtime errors from bad array formulas with Aspose.Cells calculation
-// Tags: array formula error detection Aspose.Cells | cell.Calculate exception handling C# | Workbook.CalculateFormula prevalidation Aspose.Cells | scan worksheets for array formulas C# | Aspose.Cells CalculationOptions usage
+// Title: How to programmatically validate array formula syntax with Aspose.Cells for .NET before invoking Workbook.Calculate
+// Common Searches: C# Aspose.Cells validate array formula syntax before workbook.Calculate | how to catch invalid array formulas using Aspose.Cells .NET | prevent runtime errors from malformed array formulas in Excel workbook | use CalculateArrayFormula to test formula correctness in C# | skip workbook calculation when array formulas fail validation with Aspose.Cells
+// Tags: CalculateArrayFormula validation routine C# | Pre‑calculation array formula check Aspose.Cells | Abort workbook.Calculate on malformed array formulas | Iterate worksheets to detect array formulas Aspose.Cells | Exception handling for array formula parsing .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ArrayFormulaValidator
 {
-    // The example loads an Excel workbook, scans each worksheet's used range, identifies cells marked as array formulas, attempts to calculate each cell with CalculationOptions, logs any exceptions as invalid formulas, aborts the overall Workbook.CalculateFormula when invalid array formulas are found, and finally saves the workbook.
+    // The example loads an Excel workbook with Aspose.Cells, iterates through all worksheets and cells, and for each cell flagged as an array formula it attempts to parse the formula using CalculateArrayFormula inside a try/catch block. If any parsing throws an exception, the validation fails and the workbook calculation is aborted; otherwise the workbook is safely calculated and saved.
     class Program
     {
-        static void Main(string[] args)
+        // Validates a formula by attempting to calculate it as an array formula.
+        static bool IsFormulaValid(Worksheet sheet, string formula)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            if (string.IsNullOrEmpty(formula))
+                return true; // Empty formula is considered valid.
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            Workbook workbook = null;
             try
             {
-                // Load the existing workbook
-                workbook = new Workbook(inputPath);
+                // CalculateArrayFormula parses the formula; result is ignored.
+                sheet.CalculateArrayFormula(formula, new CalculationOptions());
+                return true;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"Formula validation error: {ex.Message}");
+                return false;
             }
+        }
 
-            bool hasInvalidArrayFormula = false;
-            var calcOptions = new CalculationOptions(); // options for cell calculation
+        static bool ValidateAllArrayFormulas(Workbook workbook)
+        {
+            bool allValid = true;
 
-            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Determine the used range limits
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
-
-                // Scan each cell within the used range
-                for (int row = 0; row <= maxRow; row++)
+                Cells cells = sheet.Cells;
+                foreach (Cell cell in cells)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    if (cell.IsArrayFormula)
                     {
-                        Cell cell = sheet.Cells[row, col];
+                        // For array formulas the Formula property contains the full expression.
+                        string arrayFormula = cell.Formula;
 
-                        // Check if the cell contains an array formula
-                        if (cell.IsArrayFormula)
+                        Console.WriteLine($"Validating array formula in sheet '{sheet.Name}' cell {cell.Name}: {arrayFormula}");
+
+                        if (!IsFormulaValid(sheet, arrayFormula))
                         {
-                            // Retrieve the raw array formula string (including braces)
-                            string arrayFormula = cell.Formula;
-
-                            // Attempt to evaluate the formula; treat any exception as invalid
-                            try
-                            {
-                                cell.Calculate(calcOptions);
-                            }
-                            catch (Exception)
-                            {
-                                hasInvalidArrayFormula = true;
-                                Console.WriteLine(
-                                    $"Invalid array formula detected at {sheet.Name}!{cell.Name}: {arrayFormula}");
-                            }
+                            Console.WriteLine($"Invalid array formula detected at {sheet.Name}!{cell.Name}");
+                            allValid = false;
                         }
                     }
                 }
             }
 
-            // Perform calculation only if no invalid array formulas were found
-            if (!hasInvalidArrayFormula)
+            return allValid;
+        }
+
+        static void Main(string[] args)
+        {
+            // Expect the first argument to be the path of the workbook to process.
+            if (args.Length == 0)
             {
-                try
-                {
-                    workbook.CalculateFormula();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error during workbook calculation: {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("Workbook calculation aborted due to invalid array formulas.");
+                Console.WriteLine("Usage: ArrayFormulaValidator <path-to-workbook>");
+                return;
             }
 
-            // Save the workbook
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found – {workbookPath}");
+                return;
+            }
+
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                Console.WriteLine($"Workbook '{workbookPath}' loaded successfully.");
+                Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
+
+                // Validate all array formulas before any calculation.
+                bool formulasOk = ValidateAllArrayFormulas(workbook);
+
+                if (!formulasOk)
+                {
+                    Console.WriteLine("One or more array formulas are syntactically invalid. Calculation will be aborted.");
+                    return;
+                }
+
+                // All formulas are valid – proceed with full calculation.
+                Console.WriteLine("All array formulas are valid. Starting workbook calculation...");
+
+                // Calculate all formulas in the workbook.
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Workbook calculation completed successfully.");
+
+                // Optionally, save the workbook to a new file to preserve calculated values.
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(workbookPath) ?? Environment.CurrentDirectory,
+                    Path.GetFileNameWithoutExtension(workbookPath) + "_Calculated.xlsx");
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Calculated workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

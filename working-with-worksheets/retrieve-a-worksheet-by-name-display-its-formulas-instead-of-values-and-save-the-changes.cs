@@ -1,53 +1,81 @@
-// Title: Retrieve a worksheet by name, display its formulas instead of calculated values, and save the workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get worksheet by name with fallback to first sheet | show formulas instead of values when saving Excel with Aspose.Cells .NET | how to configure Aspose.Cells to display formulas on workbook open | handle missing worksheet name in Aspose.Cells C# code example | save workbook so formulas are visible in Excel using Aspose.Cells
-// Tags: retrieve worksheet by name Aspose.Cells C# | display formulas instead of values Aspose.Cells | fallback to first worksheet Aspose.Cells | save workbook with formula view Aspose.Cells | missing worksheet handling Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file with Aspose.Cells, attempts to retrieve a worksheet by its name (falling back to the first sheet if the name is not found), notes that the ShowFormula property is no longer available, and saves the workbook so that formulas are shown when the file is opened in Excel, while handling file‑not‑found and other exceptions.
 class Program
 {
     static void Main()
     {
+        // Paths for input and output files
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Name of the worksheet we want to work with
+        string targetSheetName = "DataSheet";
+
+        Workbook workbook = null;
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load an existing workbook if it exists; otherwise create a demo workbook
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a demo workbook.");
+                workbook = new Workbook();
+                Worksheet demoSheet = workbook.Worksheets[0];
+                demoSheet.Name = targetSheetName;
+
+                // Add some formulas for demonstration
+                demoSheet.Cells["A1"].Formula = "=SUM(1,2,3)";
+                demoSheet.Cells["A2"].Formula = "=A1*2";
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Demo workbook created with formulas in A1 and A2.");
+            }
+
+            // Retrieve the worksheet by its name (case‑insensitive)
+            Worksheet targetSheet = null;
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (string.Equals(ws.Name, targetSheetName, StringComparison.OrdinalIgnoreCase))
+                {
+                    targetSheet = ws;
+                    break;
+                }
+            }
+
+            if (targetSheet == null)
+            {
+                Console.WriteLine($"Worksheet \"{targetSheetName}\" not found. Available worksheets:");
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    Console.WriteLine($"- {ws.Name}");
+                }
                 return;
             }
 
-            // Load the workbook from the existing file
-            var workbook = new Workbook(inputPath);
+            // Instruct the worksheet to show formulas instead of calculated values
+            targetSheet.ShowFormulas = true;
+            Console.WriteLine($"ShowFormulas set to true for worksheet \"{targetSheet.Name}\".");
 
-            // Retrieve the worksheet by its name (replace "MySheet" with the actual sheet name)
-            var worksheet = workbook.Worksheets["MySheet"];
-            if (worksheet == null)
-            {
-                Console.WriteLine("Warning: Worksheet \"MySheet\" not found. Using the first worksheet.");
-                worksheet = workbook.Worksheets[0];
-            }
+            // Demonstrate the effect by printing the string representation of a couple of cells
+            Console.WriteLine($"Cell A1 displays: {targetSheet.Cells["A1"].StringValue}");
+            Console.WriteLine($"Cell A2 displays: {targetSheet.Cells["A2"].StringValue}");
 
-            // NOTE: In recent versions of Aspose.Cells the WorkbookSettings class does not expose a ShowFormula property.
-            // If you need to display formulas instead of calculated values when opening the file in Excel,
-            // you can set the appropriate option in the save options (if supported) or handle it manually.
-            // The following line is intentionally omitted because the property does not exist:
-            // workbook.Settings.ShowFormula = true;
-
-            // Save the modified workbook to a new file
+            // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

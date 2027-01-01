@@ -1,48 +1,67 @@
-// Title: Copy a digitally signed Excel workbook to a new folder while preserving its signature using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save a signed Excel file to another path without losing the signature | how to copy an .xlsx that has a digital signature using Aspose.Cells API | duplicate a digitally signed workbook while keeping the signature intact in .NET | C# example for preserving digital signature when moving an Excel workbook with Aspose.Cells | save signed workbook to new location preserving signature Aspose.Cells
-// Tags: Aspose.Cells copy signed workbook | SaveFormat.Xlsx digital signature handling | Aspose.Cells signed workbook export | retain workbook signature on save | C# preserve signed Excel file with Aspose.Cells
+// Title: Save an Excel workbook with an existing digital signature to a new location without losing the signature using Aspose.Cells for .NET (C#)
+// Common Searches: how to keep a digital signature when copying an Excel file with Aspose.Cells C# | Aspose.Cells save signed workbook to another path preserving signature | C# code to verify IsDigitallySigned after saving workbook with Aspose.Cells | copy Excel workbook that contains a digital signature using Aspose.Cells .NET | preserve digital signature while saving workbook to new file Aspose.Cells
+// Tags: Aspose.Cells retain signature on save | C# save signed Excel workbook | DigitalSignatureCollection enumeration Aspose.Cells | IsDigitallySigned property usage | duplicate signed Excel file Aspose.Cells | save workbook to new location preserving signature
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The sample loads a digitally signed Excel workbook, ensures the target directory exists, and saves the workbook to a new location using SaveFormat.Xlsx. The operation keeps the original digital signature intact and includes basic file existence checks and exception handling.
-class Program
+namespace DigitalSignaturePreserveDemo
 {
-    static void Main()
+    // The example loads an Excel workbook that already has a digital signature, optionally enumerates the signature details via DigitalSignatureCollection, saves the workbook to a different file path while automatically retaining the signature, and then reloads the copied file to confirm that the IsDigitallySigned flag remains true.
+    class Program
     {
-        // Path to the signed workbook
-        string sourcePath = @"C:\Input\SignedWorkbook.xlsx";
-
-        // Destination path where the signed workbook will be saved
-        string destinationPath = @"C:\Output\SignedWorkbook_Copy.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
+            // Paths – adjust these to point to real files on your system.
+            const string sourcePath = "SignedInput.xlsx";
+            const string destinationPath = "SignedCopy.xlsx";
+
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                // Load the existing workbook that already contains a digital signature.
+                using (Workbook signedWorkbook = new Workbook(sourcePath))
+                {
+                    Console.WriteLine($"Loaded workbook from \"{sourcePath}\".");
+                    Console.WriteLine($"Is the workbook digitally signed? {signedWorkbook.IsDigitallySigned}");
+
+                    // Optional: retrieve the existing signature collection for inspection.
+                    DigitalSignatureCollection existingSignatures = signedWorkbook.GetDigitalSignature();
+                    if (existingSignatures != null)
+                    {
+                        int count = 0;
+                        foreach (DigitalSignature sig in existingSignatures)
+                        {
+                            count++;
+                            Console.WriteLine($"Signature {count}:");
+                            Console.WriteLine($"  Comments : {sig.Comments}");
+                            Console.WriteLine($"  Sign Time: {sig.SignTime}");
+                            Console.WriteLine($"  Is Valid : {sig.IsValid}");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("No digital signature collection found in the workbook.");
+                    }
+
+                    // Save the workbook to a new location. The digital signature is preserved automatically.
+                    signedWorkbook.Save(destinationPath);
+                    Console.WriteLine($"Workbook saved to \"{destinationPath}\" preserving the digital signature.");
+                }
+
+                // Verify that the saved copy still reports as digitally signed.
+                using (Workbook copiedWorkbook = new Workbook(destinationPath))
+                {
+                    Console.WriteLine($"Loaded copied workbook from \"{destinationPath}\".");
+                    Console.WriteLine($"Is the copied workbook digitally signed? {copiedWorkbook.IsDigitallySigned}");
+                }
             }
-
-            // Load the signed workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Ensure the destination directory exists
-            string destDir = Path.GetDirectoryName(destinationPath);
-            if (!Directory.Exists(destDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(destDir);
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook to the new location, preserving the digital signature
-            workbook.Save(destinationPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook copied successfully to {destinationPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

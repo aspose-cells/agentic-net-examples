@@ -1,62 +1,81 @@
-// Title: Insert a PNG picture, set its Z‑order behind a column chart, and save the workbook with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a picture to an Excel worksheet and place it behind a chart using Aspose.Cells C# | Aspose.Cells C# set picture ZOrderPosition relative to a chart shape | insert image and column chart in the same worksheet with Aspose.Cells .NET | save Excel file after adjusting shape layering with Aspose.Cells | C# Aspose.Cells bring picture forward but keep it behind a chart
-// Tags: add picture to worksheet Aspose.Cells C# | set picture ZOrderPosition Aspose.Cells | insert column chart Aspose.Cells C# | layer shapes in Excel using Aspose.Cells | save workbook with image and chart Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace AsposeCellsZOrderDemo
 {
-    // The example checks that a PNG image exists, creates a new workbook, inserts the picture at cell B3, adds a column chart, optionally adjusts the picture's ZOrderPosition so it sits just behind the chart, and then saves the workbook to the specified path.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the image file that will be inserted as a picture.
+            const string imagePath = "sample.jpg";
+
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Image file \"{imagePath}\" not found. Please place a valid image file in the working directory.");
+                return;
+            }
+
             try
             {
-                // Paths
-                string imagePath = @"C:\Images\SamplePicture.png";
-                string outputPath = @"C:\Output\WorkbookWithPictureAndChart.xlsx";
-
-                // Verify image file exists
-                if (!File.Exists(imagePath))
-                {
-                    Console.WriteLine($"Image file not found: {imagePath}");
-                    return;
-                }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Create a new workbook and get the first worksheet
+                // Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Insert picture (Add returns the picture index)
-                int pictureIndex = sheet.Pictures.Add(2, 2, imagePath);
-                Picture picture = sheet.Pictures[pictureIndex];
+                // ------------------------------------------------------------
+                // 1. Add a background rectangle shape (to demonstrate Z‑order).
+                // ------------------------------------------------------------
+                // Parameters: upperLeftRow, top, upperLeftColumn, left, height, width
+                Shape backgroundRect = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                backgroundRect.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
 
-                // Insert chart (Add returns the chart index)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 5, 15, 15);
-                Chart chart = sheet.Charts[chartIndex];
+                // ------------------------------------------------------------
+                // 2. Insert a picture.
+                // ------------------------------------------------------------
+                Picture picture;
+                using (FileStream imageStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+                {
+                    // AddPicture overload: (topRow, leftColumn, stream, widthScale, heightScale)
+                    picture = worksheet.Shapes.AddPicture(5, 1, imageStream, 100, 100);
+                }
 
-                // Optional: adjust Z-order if needed (available in newer versions)
-                // picture.ZOrderPosition = chart.ZOrderPosition - 1;
+                // ------------------------------------------------------------
+                // 3. Add a chart that will appear on top of the picture.
+                // ------------------------------------------------------------
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 15, 0, 25, 10);
+                Chart chart = worksheet.Charts[chartIndex];
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                // Populate some sample data for the chart.
+                worksheet.Cells["A1"].PutValue(10);
+                worksheet.Cells["A2"].PutValue(20);
+                worksheet.Cells["A3"].PutValue(30);
+                worksheet.Cells["A4"].PutValue(40);
+                worksheet.Cells["A5"].PutValue(50);
+
+                // Use the data range A1:A5 as the series values.
+                chart.NSeries.Add("A1:A5", true);
+                chart.Title.Text = "Sample Column Chart";
+
+                // ------------------------------------------------------------
+                // 4. Adjust Z‑order: bring the picture forward one level.
+                //    The chart remains the topmost shape.
+                // ------------------------------------------------------------
+                picture.ToFrontOrBack(1); // Positive value moves the shape forward.
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook.
+                // ------------------------------------------------------------
+                const string outputPath = "ZOrderDemoOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

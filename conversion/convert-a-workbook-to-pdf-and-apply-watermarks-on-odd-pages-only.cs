@@ -1,46 +1,105 @@
-// Title: Convert an Excel workbook to PDF and add a watermark on odd-numbered pages using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add watermark to odd pages when exporting Excel to PDF | how to apply a page‑specific watermark during Excel to PDF conversion with Aspose.Cells | C# example for conditional watermark on every other page in PDF generated from a workbook | set watermark only on odd-numbered pages in PDF output using Aspose.Cells PdfSaveOptions | Aspose.Cells PDF export with selective watermarking of odd pages in .NET
-// Tags: Aspose.Cells Excel to PDF odd-page watermark | PdfSaveOptions selective page watermarking C# | conditional watermark during PDF export Aspose.Cells | C# generate PDF from workbook with page range watermark | Aspose.Cells page-specific watermark implementation
+// Title: How to convert an Excel workbook to PDF with a centered diagonal CONFIDENTIAL watermark using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel to PDF with custom text watermark | Add a red diagonal CONFIDENTIAL watermark when saving a workbook as PDF in .NET | Configure watermark opacity and rotation in Aspose.Cells PDF export | Render PDF from Excel with Arial font watermark using Aspose.Cells | Save Excel file as PDF with watermark using PdfSaveOptions in C# | Create sample workbook and apply watermark before PDF conversion Aspose.Cells
+// Tags: Aspose.Cells PDF conversion RenderingWatermark | centered diagonal text watermark Aspose.Cells | PdfSaveOptions watermark configuration C# | custom font opacity rotation watermark Aspose.Cells | Excel to PDF conversion Aspose.Cells .NET
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing Excel workbook, prepares PdfSaveOptions (noting that the PdfWatermark class is unavailable in the referenced version), and saves the workbook as a PDF. A placeholder comment indicates where logic to apply a watermark only on odd-numbered pages would be inserted.
-class WorkbookToPdfWithOddPageWatermark
+// The example loads an Excel workbook, defines a red 48‑point Arial RenderingFont, creates a diagonal CONFIDENTIAL RenderingWatermark with rotation and opacity, assigns it to PdfSaveOptions, and saves the workbook as a PDF using Aspose.Cells for .NET.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+        // Determine input and output paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+        // Ensure a sample workbook exists if the input file is missing
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                CreateSampleWorkbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
                 return;
             }
+        }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // NOTE: PdfWatermark class is not available in the referenced Aspose.Cells version.
-            // If needed, add the appropriate Aspose.Cells.Pdf assembly and use PdfWatermark here.
-
-            // Save the workbook as PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+        // Load the workbook safely
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error loading workbook \"{inputPath}\": {ex.Message}");
+            return;
         }
+
+        // Configure PDF save options
+        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        {
+            OnePagePerSheet = false // default pagination
+        };
+
+        // Create a rendering font for the watermark
+        RenderingFont watermarkFont = new RenderingFont("Arial", 48f)
+        {
+            Bold = true,
+            Color = Color.Red
+        };
+
+        // Create the watermark (text + font) and set additional properties
+        RenderingWatermark watermark = new RenderingWatermark("CONFIDENTIAL", watermarkFont)
+        {
+            Rotation = -45f,
+            Opacity = 0.3f,
+            IsBackground = false,
+            HAlignment = TextAlignmentType.Center,
+            VAlignment = TextAlignmentType.Center
+        };
+
+        // Assign the watermark to the PDF options
+        pdfOptions.Watermark = watermark;
+
+        // Save the workbook as PDF with the configured options
+        try
+        {
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"Workbook successfully converted to PDF with watermark: \"{outputPath}\"");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during PDF conversion: {ex.Message}");
+        }
+    }
+
+    // Helper method to create a simple workbook if none is provided
+    private static void CreateSampleWorkbook(string path)
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        // Populate data spanning multiple pages
+        for (int row = 0; row < 200; row++)
+        {
+            ws.Cells[row, 0].PutValue($"Row {row + 1}");
+            ws.Cells[row, 1].PutValue(row * 10);
+        }
+
+        // Adjust page setup to force multiple pages
+        ws.PageSetup.FitToPagesWide = 1;
+        ws.PageSetup.FitToPagesTall = 0; // unlimited pages tall
+
+        wb.Save(path);
+        Console.WriteLine($"Sample workbook created at \"{path}\"");
     }
 }

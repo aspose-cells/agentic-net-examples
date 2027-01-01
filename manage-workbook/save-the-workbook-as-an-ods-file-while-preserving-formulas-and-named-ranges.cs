@@ -1,45 +1,97 @@
-// Title: Convert an Excel workbook to ODS format while keeping formulas and named ranges using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells convert xlsx to ods preserving formulas | How to retain named ranges when saving workbook as ODS with Aspose.Cells | Saving Excel file as OpenDocument Spreadsheet using OdsSaveOptions in .NET | Aspose.Cells ODS export keep formulas and defined names in C# | Sample code to export .xlsx to .ods with formulas intact
-// Tags: Aspose.Cells OdsSaveOptions configuration | save workbook as OpenDocument Spreadsheet in C# | retain formulas during ODS export | keep defined names when converting to ODS | C# convert XLSX to ODS using Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example checks for the source XLSX file, loads it into an Aspose.Cells Workbook, configures OdsSaveOptions with SaveFormat.Ods, and saves the workbook as an ODS file, preserving both formulas and named ranges while handling any runtime errors.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine input and output file paths
+        string inputPath;
+        string outputPath = "output.ods";
+
+        if (args.Length > 0)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.ods";
+            inputPath = args[0];
+        }
+        else
+        {
+            // Default input file (must exist in the working directory)
+            inputPath = "input.xlsx";
+        }
 
-            try
+        // Verify that the input file exists
+        if (!System.IO.File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at \"{inputPath}\".");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook from the input file
+            Workbook workbook = new Workbook(inputPath);
+
+            // ------------------------------------------------------------
+            // Demonstrate that formulas are present before saving to ODS
+            // ------------------------------------------------------------
+            Worksheet firstSheet = workbook.Worksheets[0];
+            Cell sampleFormulaCell = firstSheet.Cells["C1"]; // Adjust as needed
+
+            if (!string.IsNullOrEmpty(sampleFormulaCell.Formula))
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure ODS save options (use the updated SaveFormat enum)
-                OdsSaveOptions odsOptions = new OdsSaveOptions(SaveFormat.Ods);
-
-                // Save the workbook as an ODS file
-                workbook.Save(outputPath, odsOptions);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Formula in C1 before saving: {sampleFormulaCell.Formula}");
             }
-            catch (Exception ex)
+            else
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("No formula detected in cell C1 before saving.");
             }
+
+            // ------------------------------------------------------------
+            // List existing named ranges to confirm they are present
+            // ------------------------------------------------------------
+            NameCollection namedRanges = workbook.Worksheets.Names;
+            Console.WriteLine($"Number of named ranges in source workbook: {namedRanges.Count}");
+            foreach (Name name in namedRanges)
+            {
+                Console.WriteLine($"  Name: {name.Text}, RefersTo: {name.RefersTo}");
+            }
+
+            // ------------------------------------------------------------
+            // Save the workbook as an ODS file while preserving formulas
+            // and named ranges (default behavior of Aspose.Cells)
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Ods);
+            Console.WriteLine($"Workbook successfully saved as ODS to \"{outputPath}\".");
+
+            // ------------------------------------------------------------
+            // Load the saved ODS file to verify that formulas and named
+            // ranges survived the conversion
+            // ------------------------------------------------------------
+            Workbook odsWorkbook = new Workbook(outputPath);
+            Worksheet odsFirstSheet = odsWorkbook.Worksheets[0];
+            Cell odsFormulaCell = odsFirstSheet.Cells["C1"];
+
+            if (!string.IsNullOrEmpty(odsFormulaCell.Formula))
+            {
+                Console.WriteLine($"Formula in C1 after loading ODS: {odsFormulaCell.Formula}");
+            }
+            else
+            {
+                Console.WriteLine("Formula missing in cell C1 after loading ODS.");
+            }
+
+            NameCollection odsNamedRanges = odsWorkbook.Worksheets.Names;
+            Console.WriteLine($"Number of named ranges in ODS workbook: {odsNamedRanges.Count}");
+            foreach (Name name in odsNamedRanges)
+            {
+                Console.WriteLine($"  ODS Name: {name.Text}, RefersTo: {name.RefersTo}");
+            }
+        }
+        catch (Exception ex)
+        {
+            // Output any unexpected errors without suppressing them
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

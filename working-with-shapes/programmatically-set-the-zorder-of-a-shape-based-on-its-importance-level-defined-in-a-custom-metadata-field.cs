@@ -1,50 +1,156 @@
-// Title: Set Excel shape Z‑order in Aspose.Cells based on a custom Importance metadata field (C#)
-// Common Searches: C# Aspose.Cells change shape ZOrderPosition using AlternativeText metadata | how to reorder Excel shapes by importance value stored in shape properties | programmatically adjust shape layering in a workbook with Aspose.Cells | extract integer from shape AlternativeText and set Z‑order in C# | sort worksheet shapes by custom importance and update Z‑order Aspose.Cells
-// Tags: set shape ZOrderPosition Aspose.Cells C# | parse Importance from shape AlternativeText | sort worksheet shapes by custom importance | reorder Excel shape layering programmatically | apply Z‑order based on metadata in Aspose.Cells
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// Load an existing workbook (replace with your actual file path)
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook("input.xlsx");
-
-// Get the first worksheet (or any specific worksheet you need)
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
-
-// Retrieve the collection of shapes on the worksheet
-Aspose.Cells.Drawing.ShapeCollection shapes = sheet.Shapes;
-
-// Prepare a list to hold each shape together with its importance level
-var shapeInfoList = new System.Collections.Generic.List<(Aspose.Cells.Drawing.Shape shape, int importance)>();
-
-foreach (Aspose.Cells.Drawing.Shape shape in shapes)
+namespace ShapeZOrderByImportance
 {
-    // Assume the custom metadata "Importance" is stored in the shape's AlternativeText property
-    // Example: AlternativeText = "Importance=3"
-    int importance = 0; // default importance if parsing fails
-    string altText = shape.AlternativeText ?? string.Empty;
-
-    // Simple parsing to extract the integer after "Importance="
-    int idx = altText.IndexOf("Importance=", System.StringComparison.OrdinalIgnoreCase);
-    if (idx >= 0)
+    class Program
     {
-        string numberPart = altText.Substring(idx + "Importance=".Length);
-        // Trim any trailing characters (e.g., spaces, semicolons)
-        numberPart = numberPart.Split(new char[] { ';', ',', ' ' }, System.StringSplitOptions.RemoveEmptyEntries)[0];
-        int.TryParse(numberPart, out importance);
+        // Path to the source workbook. Change as needed.
+        private const string InputFile = "input.xlsx";
+        // Path to the resulting workbook.
+        private const string OutputFile = "output.xlsx";
+
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Ensure the license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                // Load or create a workbook.
+                Workbook workbook = LoadOrCreateWorkbook();
+
+                // Process each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+                    AdjustShapeZOrderByImportance(sheet);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(OutputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{OutputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Loads the workbook from <see cref="InputFile"/> if it exists,
+        /// otherwise creates a new workbook with sample shapes that contain
+        /// an importance level stored in the AlternativeText property.
+        /// </summary>
+        private static Workbook LoadOrCreateWorkbook()
+        {
+            if (File.Exists(InputFile))
+            {
+                Console.WriteLine($"Loading workbook from '{InputFile}'.");
+                return new Workbook(InputFile);
+            }
+
+            Console.WriteLine($"Input file '{InputFile}' not found. Creating a sample workbook.");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Sample";
+
+            // Add three shapes with different importance levels.
+            // Importance is stored in AlternativeText as "High", "Medium", "Low".
+            Shape high = ws.Shapes.AddRectangle(5, 5, 100, 100, 0, 0);
+            high.AlternativeText = "High";
+            high.Name = "HighImportance";
+            high.Fill.FillType = FillType.Solid;
+            high.Fill.SolidFill.Color = System.Drawing.Color.LightCoral;
+
+            Shape medium = ws.Shapes.AddRectangle(30, 30, 100, 100, 0, 0);
+            medium.AlternativeText = "Medium";
+            medium.Name = "MediumImportance";
+            medium.Fill.FillType = FillType.Solid;
+            medium.Fill.SolidFill.Color = System.Drawing.Color.LightGreen;
+
+            Shape low = ws.Shapes.AddRectangle(55, 55, 100, 100, 0, 0);
+            low.AlternativeText = "Low";
+            low.Name = "LowImportance";
+            low.Fill.FillType = FillType.Solid;
+            low.Fill.SolidFill.Color = System.Drawing.Color.LightBlue;
+
+            // Save the sample so the user can see the original ordering.
+            wb.Save(InputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created and saved as '{InputFile}'.");
+            return wb;
+        }
+
+        /// <summary>
+        /// Adjusts the Z‑order of all shapes on the given worksheet based on the
+        /// importance level stored in each shape's AlternativeText property.
+        /// Higher importance => front (ZOrderPosition = 0).
+        /// </summary>
+        /// <param name="sheet">Worksheet to process.</param>
+        private static void AdjustShapeZOrderByImportance(Worksheet sheet)
+        {
+            // Map textual importance to numeric priority.
+            // Higher numeric value means higher importance.
+            Dictionary<string, int> importanceMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "High", 3 },
+                { "Medium", 2 },
+                { "Low", 1 }
+            };
+
+            // Collect shapes together with their computed priority.
+            List<(Shape shape, int priority)> shapeList = new List<(Shape, int)>();
+
+            foreach (Shape shape in sheet.Shapes)
+            {
+                string altText = shape.AlternativeText?.Trim() ?? string.Empty;
+                int priority = 0; // Default priority for undefined importance.
+
+                if (importanceMap.TryGetValue(altText, out int mapped))
+                {
+                    priority = mapped;
+                }
+                else
+                {
+                    // Attempt to parse numeric importance (e.g., "5").
+                    if (int.TryParse(altText, out int numeric))
+                    {
+                        priority = numeric;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Shape '{shape.Name}' has no recognizable importance metadata. Treated as lowest priority.");
+                    }
+                }
+
+                shapeList.Add((shape, priority));
+                Console.WriteLine($"Found shape '{shape.Name}' with importance '{altText}' (priority {priority}).");
+            }
+
+            // Sort shapes by priority descending (high -> low). If equal priority,
+            // preserve original order to avoid unpredictable changes.
+            shapeList.Sort((a, b) =>
+            {
+                int cmp = b.priority.CompareTo(a.priority);
+                return cmp != 0 ? cmp : a.shape.ZOrderPosition.CompareTo(b.shape.ZOrderPosition);
+            });
+
+            // Assign ZOrderPosition: 0 = frontmost.
+            for (int i = 0; i < shapeList.Count; i++)
+            {
+                Shape shape = shapeList[i].shape;
+                int newZ = i;
+                if (shape.ZOrderPosition != newZ)
+                {
+                    shape.ZOrderPosition = newZ;
+                    Console.WriteLine($"Set ZOrderPosition of shape '{shape.Name}' to {newZ} (priority {shapeList[i].priority}).");
+                }
+            }
+        }
     }
-
-    shapeInfoList.Add((shape, importance));
 }
-
-// Sort shapes by importance descending (higher importance first)
-shapeInfoList.Sort((a, b) => b.importance.CompareTo(a.importance));
-
-// Assign Z‑order positions so that higher‑importance shapes appear in front
-int totalShapes = shapeInfoList.Count;
-for (int i = 0; i < totalShapes; i++)
-{
-    // The shape with the highest importance gets the highest Z‑order value
-    int zOrder = totalShapes - 1 - i;
-    shapeInfoList[i].shape.ZOrderPosition = zOrder;
-}
-
-// Save the modified workbook (replace with your desired output path)
-workbook.Save("output.xlsx");

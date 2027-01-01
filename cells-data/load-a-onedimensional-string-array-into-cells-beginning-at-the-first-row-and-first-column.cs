@@ -1,52 +1,59 @@
-// Title: How to load a one‑dimensional string array into the first row of an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# write string array to first row of worksheet | populate Excel cells horizontally from a string[] with Aspose.Cells | C# Aspose.Cells PutValue loop for one‑dimensional array | save workbook after inserting array into first row using Aspose.Cells | create new workbook and add string array to cells[0, column] in .NET
-// Tags: string array to Excel cells Aspose.Cells | horizontal array population Cells.PutValue | initialize workbook first worksheet Aspose.Cells | save workbook as Xlsx Aspose.Cells | populate first row from one‑dimensional array C#
+// Title: Load a one‑dimensional string array into the first column of an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: c# write string[] to first column of Excel with Aspose.Cells | asp.net populate worksheet cells from a one‑dimensional array starting at A1 | how to auto‑fit a column after inserting array data using Aspose.Cells C# | save workbook as xlsx after filling column from string array Aspose.Cells | loop through string array and put values into cells with Aspose.Cells
+// Tags: populate worksheet column from string array Aspose.Cells | write one-dimensional array to Excel cells C# | auto-fit column after data insertion Aspose.Cells | save workbook as Xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, iterates over a one‑dimensional string array, and writes each element into the first row cells using Cells[row, column].PutValue. It ensures the output directory exists and saves the workbook as an Xlsx file.
-class Program
+namespace AsposeCellsArrayToCells
 {
-    static void Main()
+    // The example creates a new workbook, accesses the first worksheet, and writes each element of a one‑dimensional string array into successive rows of the first column (A1 onward). After inserting the data it auto‑fits the column and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // One‑dimensional string array to load into the worksheet
-            string[] data = new string[] { "Apple", "Banana", "Cherry", "Date" };
-
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet (index 0)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Import the array horizontally starting at the first row (0) and first column (0)
-            for (int i = 0; i < data.Length; i++)
+            // Sample one‑dimensional string array
+            string[] data = new string[]
             {
-                // PutValue writes the string into the cell at row 0, column i
-                sheet.Cells[0, i].PutValue(data[i]);
-            }
+                "Apple",
+                "Banana",
+                "Cherry",
+                "Date",
+                "Elderberry"
+            };
 
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-            // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get the Cells collection of the worksheet
+                Cells cells = worksheet.Cells;
+
+                // Load the array into cells starting at row 0, column 0 (A1)
+                for (int i = 0; i < data.Length; i++)
+                {
+                    // Row index i, column index 0 (first column)
+                    cells[i, 0].PutValue(data[i]);
+                }
+
+                // Optional: Auto‑fit the first column for better visibility
+                worksheet.AutoFitColumn(0);
+
+                // Save the workbook to a file
+                string outputPath = "ArrayToCells.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Array successfully written to cells and saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,120 +1,138 @@
-// Title: Filter Excel rows to keep only dates within the current quarter using Aspose.Cells AutoFilter in C#
-// Common Searches: c# aspose.cells filter rows by date range for the current quarter | how to apply GreaterOrEqual and LessOrEqual date filters with Aspose.Cells AutoFilter | exclude Excel rows that are outside a specific quarter using Aspose.Cells | set auto‑filter range programmatically in Aspose.Cells C# example | calculate start and end dates of the current quarter in C# for Excel filtering
-// Tags: auto filter date range Aspose.Cells | filter rows by current quarter C# | custom date filter GreaterOrEqual Aspose.Cells | excel worksheet auto filter programmatically | calculate current quarter dates C# | exclude out‑of‑quarter rows Aspose.Cells
+// Title: Apply an Aspose.Cells AutoFilter in C# to hide rows with dates outside the current quarter
+// Common Searches: Aspose.Cells C# filter rows by current quarter date range | How to use AutoFilter to show only dates within this quarter in an Excel file with Aspose.Cells | C# code to hide rows outside the current quarter in a .xlsx workbook using Aspose.Cells | Calculate start and end dates of the current quarter for Excel filtering in .NET | Using Aspose.Cells custom criteria to filter a date column in C#
+// Tags: Aspose.Cells AutoFilter custom criteria | C# current quarter date range calculation | Excel worksheet date filtering Aspose.Cells | hide rows outside quarter .NET | filter rows by date column Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads or creates a workbook, computes the start and end dates of the current quarter, defines an AutoFilter over the used range, applies GreaterOrEqual and LessOrEqual custom filters on the date column to retain only rows within that quarter, refreshes the filter, and saves the filtered workbook.
-class Program
+namespace ApplyQuarterDateFilter
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a sample one), computes the start and end dates of the current quarter, defines the data area, applies an Aspose.Cells AutoFilter on the date column with GreaterOrEqual and LessOrEqual criteria for the quarter range, refreshes the filter to hide rows outside that range, and saves the result as 'FilteredOutput.xlsx'.
+    class Program
     {
-        const string inputPath = "InputData.xlsx";
-        const string outputPath = "FilteredByCurrentQuarter.xlsx";
-
-        try
+        static void Main(string[] args)
         {
+            // Input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "FilteredOutput.xlsx";
+
             Workbook workbook;
 
-            // Load existing workbook or create a sample one if the file does not exist.
+            // Load existing workbook or create a sample one
             if (File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\".");
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
             }
             else
             {
-                workbook = CreateSampleWorkbook();
-                workbook.Save(inputPath);
-                Console.WriteLine($"Sample workbook created and saved as \"{inputPath}\".");
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Data";
+
+                // Header
+                ws.Cells["A1"].PutValue("Date");
+                ws.Cells["B1"].PutValue("Value");
+
+                // Sample dates spanning several quarters
+                DateTime[] sampleDates = new DateTime[]
+                {
+                    new DateTime(DateTime.Now.Year, 1, 15),   // Q1
+                    new DateTime(DateTime.Now.Year, 4, 10),   // Q2
+                    new DateTime(DateTime.Now.Year, 7, 5),    // Q3
+                    new DateTime(DateTime.Now.Year, 10, 20),  // Q4
+                    DateTime.Now.AddDays(-10),                // Current quarter (likely)
+                    DateTime.Now.AddDays(30)                  // Current quarter (likely)
+                };
+
+                for (int i = 0; i < sampleDates.Length; i++)
+                {
+                    ws.Cells[i + 1, 0].PutValue(sampleDates[i]); // Column A
+                    ws.Cells[i + 1, 1].PutValue(i * 10);        // Column B
+                }
+
+                Console.WriteLine("Created sample workbook with date data.");
             }
 
-            Worksheet sheet = workbook.Worksheets[0];
+            // Work with the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Determine the used range.
-            int maxRow = sheet.Cells.MaxDataRow;      // zero‑based index of the last row with data
-            int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based index of the last column with data
+            // Assuming column A (index 0) holds dates
+            int dateColumnIndex = 0;
 
-            // Define the column that holds dates (e.g., column A => index 0).
-            const int dateColumnIndex = 0;
+            // Determine current quarter start and end dates
+            (DateTime quarterStart, DateTime quarterEnd) = GetCurrentQuarterDateRange();
+            Console.WriteLine($"Current quarter range: {quarterStart:yyyy-MM-dd} to {quarterEnd:yyyy-MM-dd}");
 
-            // Compute the start and end dates of the current quarter.
-            (DateTime quarterStart, DateTime quarterEnd) = GetCurrentQuarterRange();
+            // Define the area that contains the data (including header)
+            int firstRow = worksheet.Cells.MinRow;
+            int lastRow = worksheet.Cells.MaxRow;
+            int firstCol = worksheet.Cells.MinColumn;
+            int lastCol = worksheet.Cells.MaxColumn;
 
-            // Set the auto‑filter range (including header row) using an address string.
-            string endAddress = CellsHelper.CellIndexToName(maxRow, maxCol);
-            sheet.AutoFilter.Range = $"A1:{endAddress}";
+            CellArea filterArea = new CellArea
+            {
+                StartRow = firstRow,
+                StartColumn = firstCol,
+                EndRow = lastRow,
+                EndColumn = lastCol
+            };
 
-            // Apply date filters to keep rows within the current quarter.
-            // First filter: dates >= quarterStart
-            // Second filter: dates <= quarterEnd
-            // Both criteria are applied sequentially.
             try
             {
-                string startStr = quarterStart.ToString("yyyy-MM-dd");
-                string endStr   = quarterEnd.ToString("yyyy-MM-dd");
+                // Apply the filter area (creates the AutoFilter object)
+                worksheet.Filter(filterArea);
 
-                sheet.AutoFilter.Custom(dateColumnIndex, FilterOperatorType.GreaterOrEqual, startStr);
-                sheet.AutoFilter.Custom(dateColumnIndex, FilterOperatorType.LessOrEqual, endStr);
-                sheet.AutoFilter.Refresh();
+                // Set custom criteria: >= quarterStart AND <= quarterEnd
+                worksheet.AutoFilter.Custom(dateColumnIndex, FilterOperatorType.GreaterOrEqual, quarterStart);
+                worksheet.AutoFilter.Custom(dateColumnIndex, FilterOperatorType.LessOrEqual, quarterEnd);
+
+                // Refresh the filter to apply the criteria
+                worksheet.AutoFilter.Refresh();
+
+                Console.WriteLine("Filter applied: rows outside the current quarter are hidden.");
             }
-            catch (Exception filterEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Filter error: {filterEx.Message}");
+                Console.WriteLine($"Error while applying filter: {ex.Message}");
+                return;
             }
 
-            // Save the filtered workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Filtered workbook saved as \"{outputPath}\".");
+            // Save the filtered workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Filtered workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Returns the start (first day) and end (last day) of the current quarter
+        private static (DateTime start, DateTime end) GetCurrentQuarterDateRange()
         {
-            Console.WriteLine($"Error: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
+            DateTime now = DateTime.Now;
+            int currentQuarter = (now.Month - 1) / 3 + 1; // 1‑based quarter number
+
+            int startMonth = (currentQuarter - 1) * 3 + 1;
+            int endMonth = startMonth + 2;
+
+            DateTime start = new DateTime(now.Year, startMonth, 1);
+            DateTime end = new DateTime(now.Year, endMonth, DateTime.DaysInMonth(now.Year, endMonth));
+
+            // Ensure only date component is used
+            return (start.Date, end.Date);
         }
-    }
-
-    private static (DateTime start, DateTime end) GetCurrentQuarterRange()
-    {
-        DateTime now = DateTime.Now;
-        int currentQuarter = (now.Month - 1) / 3 + 1; // 1‑4
-
-        int startMonth = (currentQuarter - 1) * 3 + 1;
-        DateTime quarterStart = new DateTime(now.Year, startMonth, 1);
-        DateTime quarterEnd = quarterStart.AddMonths(3).AddDays(-1); // last day of the quarter
-
-        // Ensure the end time includes the whole day.
-        quarterEnd = quarterEnd.Date.AddHours(23).AddMinutes(59).AddSeconds(59);
-
-        return (quarterStart, quarterEnd);
-    }
-
-    private static Workbook CreateSampleWorkbook()
-    {
-        Workbook wb = new Workbook();
-        Worksheet ws = wb.Worksheets[0];
-        Cells cells = ws.Cells;
-
-        // Header
-        cells["A1"].PutValue("Date");
-        cells["B1"].PutValue("Value");
-
-        // Sample dates (some inside the current quarter, some outside)
-        DateTime now = DateTime.Now;
-        cells["A2"].PutValue(now.AddMonths(-2)); // likely inside current quarter
-        cells["B2"].PutValue(100);
-
-        cells["A3"].PutValue(now.AddMonths(-5)); // previous quarter
-        cells["B3"].PutValue(200);
-
-        cells["A4"].PutValue(now.AddMonths(1)); // next quarter
-        cells["B4"].PutValue(300);
-
-        cells["A5"].PutValue(now); // today
-        cells["B5"].PutValue(400);
-
-        return wb;
     }
 }

@@ -1,22 +1,67 @@
-// Title: How to set FitToPagesTall = 1 in Aspose.Cells for .NET to print all rows on a single page
-// Common Searches: Aspose.Cells C# set FitToPagesTall to 1 for single-page row printing | C# page setup fit all rows to one page using Aspose.Cells | Print worksheet with all rows on one page Aspose.Cells .NET example | Configure FitToPagesTall property in Aspose.Cells workbook | Aspose.Cells FitToPagesWide 0 and FitToPagesTall 1 usage
-// Tags: FitToPagesTall property Aspose.Cells .NET | page setup fit rows single page | worksheet print scaling Aspose.Cells | FitToPagesWide zero automatic width | export workbook single page layout
+using System;
+using System.IO;
+using Aspose.Cells;
 
-// Create a new workbook (or load an existing one)
-Aspose.Cells.Workbook workbook = new Aspose.Cells.Workbook();
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Paths for input and output files
+        string inputPath = "input.xlsx";
+        string outputPath = "output_fit_to_pages_tall.xlsx";
 
-// Access the first worksheet
-Aspose.Cells.Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            Workbook workbook;
 
-// Example data (optional, just to have something to print)
-sheet.Cells["A1"].PutValue("Header");
-sheet.Cells["A2"].PutValue("Row 1");
-sheet.Cells["A3"].PutValue("Row 2");
-sheet.Cells["A4"].PutValue("Row 3");
+            // If an input file exists, load it; otherwise create a new workbook with sample data
+            if (File.Exists(inputPath))
+            {
+                Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                Cells cells = ws.Cells;
 
-// Configure the page setup to fit all rows on a single printed page
-sheet.PageSetup.FitToPagesTall = 1;   // Fit all rows (tall) to 1 page
-sheet.PageSetup.FitToPagesWide = 0;   // Keep the original width (0 = automatic)
+                // Populate some rows to demonstrate the fit-to-pages-tall setting
+                for (int row = 0; row < 200; row++)
+                {
+                    cells[row, 0].PutValue($"Row {row + 1}");
+                    cells[row, 1].PutValue($"Sample data for column B, row {row + 1}");
+                }
 
-// Save the workbook to a file
-workbook.Save("FitToPagesTallExample.xlsx");
+                // Optionally set a print area covering the populated range
+                ws.PageSetup.PrintArea = "A1:B200";
+            }
+
+            // Access the first worksheet (or any specific worksheet you need)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Configure the page setup to fit all rows on a single printed page (tall)
+            // FitToPagesTall = 1 means "fit all rows to 1 page tall"
+            // Setting FitToPagesWide to 0 leaves the width automatic (you can change it if needed)
+            worksheet.PageSetup.FitToPagesTall = 1;
+            worksheet.PageSetup.FitToPagesWide = 0; // 0 = automatic width
+
+            // Optional: ensure the orientation and paper size are reasonable for the demo
+            worksheet.PageSetup.Orientation = PageOrientationType.Portrait;
+            worksheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+
+            // Save the modified workbook
+            Console.WriteLine($"Saving workbook with FitToPagesTall=1 to \"{outputPath}\"...");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine("Operation completed successfully.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+}

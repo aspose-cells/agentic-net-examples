@@ -1,7 +1,3 @@
-// Title: How to export each worksheet's TabId to a JSON configuration file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet TabId values to JSON file | Save Excel sheet TabId and name as JSON using Aspose.Cells | Generate JSON mapping of worksheet names and TabId with Aspose.Cells .NET | Command‑line tool to write worksheet TabId list to JSON in C# | Aspose.Cells retrieve TabId property for all worksheets and serialize to JSON
-// Tags: Aspose.Cells export worksheet TabId to JSON | C# serialize Excel sheet identifiers | Workbook.Worksheets TabId property usage | JSON configuration file for Excel worksheets | command line Aspose.Cells workbook processing
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,74 +6,76 @@ using Aspose.Cells;
 
 namespace ExportWorksheetTabIds
 {
-    // A C# console application that loads an Excel workbook via Aspose.Cells, iterates through all worksheets to collect each sheet's Name and TabId, serializes the collection into an indented JSON file named worksheet_tabids.json placed alongside the source workbook, and reports success or errors to the console.
+    // Simple DTO to hold worksheet information for JSON serialization
+    public class WorksheetInfo
+    {
+        public string Name { get; set; }
+        public int TabId { get; set; }
+    }
+
     class Program
     {
-        public class WorksheetTabInfo
-        {
-            public string WorksheetName { get; set; }
-            public int TabId { get; set; }
-        }
-
         static void Main(string[] args)
         {
-            // Expect exactly one argument: the path to the source Excel workbook.
-            if (args.Length != 1)
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine("Usage: ExportWorksheetTabIds <input-workbook-path>");
+                Console.WriteLine("Usage: ExportWorksheetTabIds <input_excel_path> <output_json_path>");
                 return;
             }
 
-            string inputPath = args[0];
+            string excelPath = args[0];
+            string jsonPath = args[1];
 
-            if (!File.Exists(inputPath))
+            // Verify that the Excel file exists
+            if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' does not exist.");
+                Console.WriteLine($"Error: The Excel file '{excelPath}' does not exist.");
                 return;
             }
-
-            // Determine output JSON file path (same folder, fixed name)
-            string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
-                                             "worksheet_tabids.json");
 
             try
             {
-                // Load the workbook. Using a using block ensures proper disposal.
-                using (Workbook workbook = new Workbook(inputPath))
+                // Load the workbook
+                using (Workbook workbook = new Workbook(excelPath))
                 {
-                    // Collect TabId data for each worksheet.
-                    List<WorksheetTabInfo> tabInfoList = new List<WorksheetTabInfo>();
+                    // Prepare a list to hold each worksheet's TabId information
+                    List<WorksheetInfo> sheetInfos = new List<WorksheetInfo>();
 
+                    // Iterate through all worksheets
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        // The TabId property is an integer identifier for the sheet.
-                        tabInfoList.Add(new WorksheetTabInfo
+                        // Capture the name and TabId
+                        WorksheetInfo info = new WorksheetInfo
                         {
-                            WorksheetName = sheet.Name,
+                            Name = sheet.Name,
                             TabId = sheet.TabId
-                        });
+                        };
+                        sheetInfos.Add(info);
                     }
 
-                    // Serialize the list to JSON with indentation for readability.
-                    JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                    // Serialize the list to JSON with indentation for readability
+                    JsonSerializerOptions options = new JsonSerializerOptions
                     {
                         WriteIndented = true
                     };
+                    string jsonContent = JsonSerializer.Serialize(sheetInfos, options);
 
-                    string jsonContent = JsonSerializer.Serialize(tabInfoList, jsonOptions);
+                    // Ensure the output directory exists
+                    string outputDir = Path.GetDirectoryName(jsonPath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
 
-                    // Write JSON to the output file.
-                    File.WriteAllText(outputPath, jsonContent);
-
-                    Console.WriteLine($"Successfully exported TabId data for {tabInfoList.Count} worksheet(s).");
-                    Console.WriteLine($"JSON configuration saved to: {outputPath}");
+                    // Write JSON to the specified file
+                    File.WriteAllText(jsonPath, jsonContent);
+                    Console.WriteLine($"Successfully exported TabId data to '{jsonPath}'.");
                 }
             }
             catch (Exception ex)
             {
-                // Do not hide failures – report the full exception message and stack trace.
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }

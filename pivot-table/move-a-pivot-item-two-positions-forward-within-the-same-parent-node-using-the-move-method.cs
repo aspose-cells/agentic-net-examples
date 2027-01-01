@@ -1,87 +1,97 @@
-// Title: How to move a PivotItem two positions forward in a row field using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells move pivot table row item to a new index | Aspose.Cells PivotItem.Move shift item forward by two positions | Programmatically reorder items in a pivot table row field with Aspose.Cells | Change the order of pivot items in an Excel workbook using Aspose.Cells .NET | Move first pivot item two places down in a C# Aspose.Cells example
-// Tags: Aspose.Cells PivotItem.Move usage | C# reorder pivot table row items | Aspose.Cells change pivot item order | Excel pivot table item reposition .NET | move pivot item within same parent Aspose
+// Title: Reorder a PivotTable row item two positions forward within the same parent using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to move a pivot row item forward by two positions | using PivotItem.Move to reorder items in a PivotTable with Aspose.Cells .NET | shift pivot table row field items programmatically in C# Aspose.Cells | Aspose.Cells example moving first pivot item two spots down the list | change order of PivotTable row items without recreating the table in .NET
+// Tags: Aspose.Cells PivotItem.Move | reorder pivot row items C# | pivot table item ordering Aspose.Cells | move pivot item within same parent .NET | shift pivot item positions C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable, PivotField, PivotItem
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExamples
+namespace PivotItemMoveDemo
 {
-    // The sample loads an existing workbook, accesses the first worksheet's first pivot table, selects the first row field's first PivotItem, calculates a new index two positions ahead (clamping to collection bounds), moves the item to that index using PivotItem.Move with the sameParent flag, and saves the updated workbook.
+    // The sample creates a workbook, adds sample data, builds a PivotTable, and then uses the PivotItem.Move method to move the first row field item two positions forward within the same parent node, recalculates the table, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the pivot table
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                // Data rows (5 distinct categories)
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["A4"].PutValue("Gamma");
+                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["A5"].PutValue("Delta");
+                sheet.Cells["B5"].PutValue(40);
+                sheet.Cells["A6"].PutValue("Epsilon");
+                sheet.Cells["B6"].PutValue(50);
+
+                // Add a pivot table based on the data range A1:B6
+                // Place the pivot table starting at cell D3
+                int pivotIndex = sheet.PivotTables.Add("=A1:B6", "D3", "DemoPivot");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // Add the "Category" field to the Row area and "Value" to the Data area
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Value");
+
+                // Refresh and calculate the pivot table to materialize items
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // Access the row field's pivot items collection
+                PivotField rowField = pivotTable.RowFields["Category"];
+                PivotItemCollection items = rowField.PivotItems;
+
+                // Display original order of pivot items
+                Console.WriteLine("Original Pivot Item Order:");
+                foreach (PivotItem pi in items)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
+                    Console.WriteLine($" - {pi.Name}");
                 }
 
-                // Load the workbook containing the pivot table
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet has at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
+                // Ensure there are enough items to move two positions forward
+                if (items.Count < 3)
                 {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
+                    Console.WriteLine("Not enough pivot items to perform a two‑position move.");
+                }
+                else
+                {
+                    // Move the first item two positions forward within the same parent node
+                    // count > 0 moves the item down; true indicates same parent node
+                    items[0].Move(2, true);
+                    Console.WriteLine($"\nMoved pivot item \"{items[0].Name}\" two positions forward within the same parent node.");
                 }
 
-                // Get the first pivot table
-                PivotTable pivotTable = worksheet.PivotTables[0];
+                // Recalculate after moving items to reflect the new order
+                pivotTable.CalculateData();
 
-                // Ensure the pivot table has at least one row field
-                if (pivotTable.RowFields.Count == 0)
+                // Display new order of pivot items
+                Console.WriteLine("\nNew Pivot Item Order:");
+                foreach (PivotItem pi in items)
                 {
-                    Console.WriteLine("Pivot table contains no row fields.");
-                    return;
+                    Console.WriteLine($" - {pi.Name}");
                 }
 
-                // Choose the first row field
-                PivotField pivotField = pivotTable.RowFields[0];
-
-                // Ensure the row field has at least one item
-                if (pivotField.PivotItems.Count == 0)
-                {
-                    Console.WriteLine("Row field contains no items.");
-                    return;
-                }
-
-                // Select the first pivot item to move
-                PivotItem pivotItem = pivotField.PivotItems[0];
-                int currentPosition = pivotItem.Position;
-
-                // Calculate new position (two places forward)
-                int newPosition = currentPosition + 2;
-
-                // Clamp new position within collection bounds
-                if (newPosition >= pivotField.PivotItems.Count)
-                {
-                    newPosition = pivotField.PivotItems.Count - 1;
-                }
-
-                // Move the pivot item to the new position (same parent)
-                pivotItem.Move(newPosition, true);
-
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Save the workbook to a file
+                string outputPath = "PivotItemMoveResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the pivot item move operation:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

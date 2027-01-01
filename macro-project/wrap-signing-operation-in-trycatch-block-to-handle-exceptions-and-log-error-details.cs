@@ -1,96 +1,88 @@
-// Title: How to add try‑catch error handling and detailed logging for workbook signing with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells sign workbook with certificate and catch signing exceptions | log detailed error information when using Workbook.Sign method in Aspose.Cells | handle inner TargetInvocationException during Excel signing with Aspose.Cells | wrap Aspose.Cells workbook signing in try catch and output stack trace | detect missing certificate file before signing Excel using Aspose.Cells C#
-// Tags: Aspose.Cells workbook signing exception handling | C# try-catch for Aspose.Cells Sign method | logging Aspose.Cells signing errors | reflection invocation of Workbook.Sign in C# | saving signed Excel workbook with Aspose.Cells
+// Title: C# example: Sign an Excel workbook with Aspose.Cells using a PFX certificate and handle errors with try‑catch logging
+// Common Searches: how to add a digital signature to an Excel file with Aspose.Cells and catch signing errors in C# | C# try-catch pattern for Aspose.Cells workbook signing with PFX certificate | logging stack trace and inner exception when signing an XLSX using Aspose.Cells | Aspose.Cells digital signature failure handling and error reporting in .NET | verify certificate file existence before signing Excel workbook with Aspose.Cells C#
+// Tags: Aspose.Cells workbook digital signature with PFX | C# try-catch error handling for Excel signing | log signing exception details Aspose.Cells | certificate file validation Aspose.Cells C# | digital signature collection usage Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads an Excel workbook, uses reflection to call Workbook.Sign with a PFX certificate, encloses the signing call in nested try‑catch blocks to capture and log both direct and inner exceptions, validates required files, and saves the signed workbook while providing detailed error output for any failures.
-class Program
+namespace AsposeCellsSigningDemo
 {
-    static void Main()
+    // The sample loads an XLSX workbook and a PFX certificate, creates a DigitalSignature with an optional reason, adds it to a DigitalSignatureCollection, and applies it to the workbook. Both the signing call and the overall process are wrapped in nested try‑catch blocks that log error messages, stack traces, and inner exception details before exiting with an error code.
+    class Program
     {
-        // Paths to the files used in the example.
-        // Ensure these files exist in the same directory as the executable
-        // or provide absolute paths.
-        string inputWorkbookPath = "input.xlsx";
-        string signedWorkbookPath = "signed_output.xlsx";
-        string certificatePath = "certificate.pfx";
-        string certificatePassword = "password";
-
-        // Basic validation of required files.
-        if (!File.Exists(inputWorkbookPath))
+        static void Main(string[] args)
         {
-            Console.Error.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
-            return;
-        }
+            // Paths to the input workbook and the digital certificate (PFX file)
+            // Adjust these paths to point to valid files on your system.
+            string inputWorkbookPath = "input.xlsx";
+            string outputSignedWorkbookPath = "signed_output.xlsx";
+            string certificatePath = "cert.pfx";
+            string certificatePassword = "yourPassword"; // Replace with the actual password for the PFX file
 
-        if (!File.Exists(certificatePath))
-        {
-            Console.Error.WriteLine($"Error: Certificate file not found at '{certificatePath}'.");
-            return;
-        }
+            // Optional signing metadata
+            string signingReason = "Document approval";
 
-        try
-        {
-            // Load the workbook that will be signed.
-            Workbook workbook = new Workbook(inputWorkbookPath);
-
-            // Attempt to sign the workbook using reflection (compatible with different Aspose.Cells versions).
-            MethodInfo signMethod = typeof(Workbook).GetMethod(
-                "Sign",
-                new[] { typeof(string), typeof(string), typeof(string), typeof(string) });
-
-            if (signMethod != null)
+            try
             {
+                // Verify that required files exist; if not, log and exit gracefully.
+                if (!File.Exists(inputWorkbookPath))
+                {
+                    Console.WriteLine($"Input workbook not found: {inputWorkbookPath}");
+                    return;
+                }
+
+                if (!File.Exists(certificatePath))
+                {
+                    Console.WriteLine($"Certificate file not found: {certificatePath}");
+                    return;
+                }
+
+                // Load the workbook that needs to be signed
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Load the certificate
+                X509Certificate2 certificate = new X509Certificate2(certificatePath, certificatePassword);
+
+                // Create a digital signature
+                DigitalSignature digitalSignature = new DigitalSignature(certificate, signingReason, DateTime.Now);
+
+                // Add the signature to a collection and apply it to the workbook
+                DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
+                signatureCollection.Add(digitalSignature);
+
                 try
                 {
-                    // Invoke the Sign method if it exists.
-                    signMethod.Invoke(
-                        workbook,
-                        new object[] { certificatePath, certificatePassword, "Signed by Aspose.Cells example", "MyCompany" });
-                }
-                catch (TargetInvocationException tie) when (tie.InnerException != null)
-                {
-                    Console.Error.WriteLine("An error occurred during the signing process (inner exception):");
-                    Console.Error.WriteLine($"Message   : {tie.InnerException.Message}");
-                    Console.Error.WriteLine($"StackTrace: {tie.InnerException.StackTrace}");
-                    // Rethrow to be caught by the outer catch block if needed.
-                    throw tie.InnerException;
+                    workbook.AddDigitalSignature(signatureCollection);
                 }
                 catch (Exception signEx)
                 {
-                    Console.Error.WriteLine("An error occurred during the signing process:");
-                    Console.Error.WriteLine($"Message   : {signEx.Message}");
-                    Console.Error.WriteLine($"StackTrace: {signEx.StackTrace}");
-                    // Rethrow to be caught by the outer catch block if needed.
-                    throw;
+                    Console.WriteLine("Failed to add digital signature to the workbook.");
+                    Console.WriteLine($"Error: {signEx.Message}");
+                    throw; // Re‑throw to be caught by outer handler
                 }
-            }
-            else
-            {
-                Console.WriteLine("Signing API not available in this version of Aspose.Cells. Skipping signing step.");
-            }
 
-            // Save the (signed) workbook.
-            workbook.Save(signedWorkbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook processed successfully and saved to '{signedWorkbookPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log detailed error information.
-            Console.Error.WriteLine("An exception occurred while processing the workbook:");
-            Console.Error.WriteLine($"Message   : {ex.Message}");
-            Console.Error.WriteLine($"Source    : {ex.Source}");
-            Console.Error.WriteLine($"StackTrace: {ex.StackTrace}");
+                // Save the signed workbook
+                workbook.Save(outputSignedWorkbookPath, SaveFormat.Xlsx);
 
-            if (ex.InnerException != null)
+                Console.WriteLine("Workbook signed successfully and saved to: " + outputSignedWorkbookPath);
+            }
+            catch (Exception ex)
             {
-                Console.Error.WriteLine("Inner Exception details:");
-                Console.Error.WriteLine($"Message   : {ex.InnerException.Message}");
-                Console.Error.WriteLine($"StackTrace: {ex.InnerException.StackTrace}");
+                // Log detailed error information
+                Console.WriteLine("An error occurred during the signing process.");
+                Console.WriteLine("Error Message: " + ex.Message);
+                Console.WriteLine("Stack Trace: " + ex.StackTrace);
+
+                if (ex.InnerException != null)
+                {
+                    Console.WriteLine("Inner Exception Message: " + ex.InnerException.Message);
+                    Console.WriteLine("Inner Exception Stack Trace: " + ex.InnerException.StackTrace);
+                }
+
+                Environment.Exit(1);
             }
         }
     }

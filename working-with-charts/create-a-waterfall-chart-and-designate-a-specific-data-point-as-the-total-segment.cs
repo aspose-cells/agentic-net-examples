@@ -1,77 +1,78 @@
-// Title: Generate an Excel Waterfall chart with a designated total segment using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to create a waterfall chart and set a total bar | How to mark a data point as total in an Aspose.Cells waterfall chart | Aspose.Cells Waterfall chart with custom total segment in .NET | Set IsTotal property on a chart point using Aspose.Cells C# | Programmatically create an Excel waterfall chart and designate the final total with Aspose.Cells
-// Tags: aspocells waterfall chart total segment | c# set istotal on chart point | generate excel waterfall chart programmatically | aspocells chart point property reflection | excel workbook waterfall visualization c#
+// Title: Create a Waterfall chart in C# with Aspose.Cells and mark a specific point as the total segment
+// Common Searches: Aspose.Cells C# how to mark a point as total in a waterfall chart | C# generate Excel waterfall chart and set IsTotal for total column using Aspose.Cells | example code for adding a total segment to a waterfall chart with Aspose.Cells for .NET | using dynamic object to set IsTotal property on chart series point in Aspose.Cells | Aspose.Cells waterfall chart total data label C# tutorial
+// Tags: waterfall chart creation Aspose.Cells C# | set total segment IsTotal Aspose.Cells chart | chart series point customization Aspose.Cells | Excel waterfall chart generation .NET | dynamic property access Aspose.Cells series point
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The C# program creates a new workbook, fills columns A and B with category names and numeric values, adds a Waterfall chart covering the range, and uses reflection to set the IsTotal property on the last data point (if supported) to display it as a total segment. It also sets a chart title and saves the file as WaterfallChart.xlsx.
+// The sample creates a new workbook, populates it with sample data, adds a Waterfall chart covering the data range, and uses a dynamic object to mark the "Total" point as a total segment by setting its IsTotal property and enabling its value label, then saves the file as WaterfallChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate data for the waterfall chart
-            // Column A: categories, Column B: values
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
+            // -------------------------------------------------
+            // 1. Populate sample data for the waterfall chart
+            // -------------------------------------------------
+            // Header row
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Value");
 
-            sheet.Cells["A2"].PutValue("Start");
-            sheet.Cells["B2"].PutValue(120);
+            // Data rows
+            cells["A2"].PutValue("Revenue");
+            cells["B2"].PutValue(120); // Positive value
 
-            sheet.Cells["A3"].PutValue("Revenue");
-            sheet.Cells["B3"].PutValue(80);
+            cells["A3"].PutValue("Cost");
+            cells["B3"].PutValue(-40); // Negative value
 
-            sheet.Cells["A4"].PutValue("Expense");
-            sheet.Cells["B4"].PutValue(-30);
+            cells["A4"].PutValue("Profit");
+            cells["B4"].PutValue(30); // Positive value
 
-            sheet.Cells["A5"].PutValue("Total");
-            sheet.Cells["B5"].PutValue(0); // Placeholder; will be marked as total
+            cells["A5"].PutValue("Total");
+            cells["B5"].PutValue(0); // Placeholder – will be marked as total segment
 
-            // Add a Waterfall chart
-            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 5, 0, 25, 10);
+            // -------------------------------------------------
+            // 2. Add a Waterfall chart
+            // -------------------------------------------------
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 7, 0, 25, 8);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the series and categories
+            // Set the data range for the chart (including headers)
             chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
 
-            // Designate the last data point as the total segment (if the API supports it)
+            // Set chart title
+            chart.Title.Text = "Waterfall Chart Example";
+
+            // -------------------------------------------------
+            // 3. Designate the "Total" data point as the total segment
+            // -------------------------------------------------
+            Series series = chart.NSeries[0];
+            int totalPointIndex = 3; // Zero‑based index of the "Total" point
+
             try
             {
-                var point = chart.NSeries[0].Points[3];
-                var isTotalProp = point.GetType().GetProperty("IsTotal");
-                if (isTotalProp != null && isTotalProp.CanWrite)
-                {
-                    isTotalProp.SetValue(point, true);
-                }
+                // Use dynamic to avoid compile‑time errors if the properties are unavailable in the current version
+                dynamic totalPoint = series.Points[totalPointIndex];
+                totalPoint.IsTotal = true;                     // Mark as total segment
+                totalPoint.DataLabel.ShowValue = true;         // Show value label
             }
-            catch
+            catch (Exception ex)
             {
-                // If the property is unavailable, continue without marking the total.
+                Console.WriteLine($"Warning: Unable to set total segment properties – {ex.Message}");
             }
 
-            // Optional: set chart title
-            chart.Title.Text = "Waterfall Chart with Total Segment";
-
-            // Determine output path and ensure directory exists
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "WaterfallChart.xlsx");
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
+            // -------------------------------------------------
+            // 4. Save the workbook
+            // -------------------------------------------------
+            string outputPath = "WaterfallChart.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

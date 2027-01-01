@@ -1,28 +1,60 @@
-// Title: Set an Excel slicer to be printable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set slicer printable before saving workbook | Make Excel slicer appear on printed page using Aspose.Cells .NET | How to enable slicer printing in Aspose.Cells for .NET | C# code to set IsPrintable property of a slicer in Aspose.Cells | Include slicer in printed worksheet with Aspose.Cells library
-// Tags: Aspose.Cells slicer IsPrintable | C# set slicer printable Aspose.Cells | Excel slicer print visibility .NET | Aspose.Cells modify slicer print flag | save workbook with printable slicer Aspose
-
+using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Slicers;   // Required for Slicer class
 
-// The sample loads an existing workbook, checks for slicers on the first worksheet, sets the first slicer's IsPrintable property to true, and saves the workbook so the slicer is included when the worksheet is printed.
-class Program
+namespace SlicerPrintDemo
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Check that the worksheet contains at least one slicer
-        if (sheet.Slicers.Count > 0)
+        static void Main(string[] args)
         {
-            // Set the first slicer to be printable so it appears when printed
-            sheet.Slicers[0].IsPrintable = true;
-        }
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_printable_slicer.xlsx";
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Check if the worksheet contains any slicers.
+                    if (sheet.Slicers.Count > 0)
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {sheet.Slicers.Count} slicer(s).");
+
+                        // Set each slicer to be printable.
+                        foreach (Slicer slicer in sheet.Slicers)
+                        {
+                            // The IsPrintable property determines whether the slicer appears on printed pages.
+                            slicer.IsPrintable = true;
+                            Console.WriteLine($"- Slicer \"{slicer.Name}\" set to printable.");
+                        }
+                    }
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

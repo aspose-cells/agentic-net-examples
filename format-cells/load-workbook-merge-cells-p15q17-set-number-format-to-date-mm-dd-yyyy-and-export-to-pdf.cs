@@ -1,55 +1,55 @@
 // Title: Merge cells P15:Q17, set a mm-dd-yyyy date format, and export the worksheet to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: c# asp.net how to merge cells P15 Q17 and apply a custom mm-dd-yyyy date format with Aspose.Cells before saving as PDF | apply date style to a merged range in Excel using Aspose.Cells .NET | export an Excel worksheet that contains merged cells to PDF with Aspose.Cells in C# | set custom number format on merged cells and generate PDF using Aspose.Cells library
-// Tags: merge cell range Aspose.Cells C# | apply mm-dd-yyyy date style Aspose.Cells | save workbook as PDF Aspose.Cells | style merged range Aspose.Cells | formatted cells PDF export Aspose.Cells
+// Common Searches: C# Aspose.Cells merge range P15:Q17 and apply custom date format before saving as PDF | apply mm-dd-yyyy number format to merged cells in Aspose.Cells and export to PDF | Aspose.Cells .NET export merged cells with date style to PDF using PdfSaveOptions | load Excel workbook, merge cells, format as date, and convert to PDF with Aspose.Cells C#
+// Tags: merge cells range Aspose.Cells C# | custom date number format mm-dd-yyyy Aspose.Cells | export worksheet to PDF Aspose.Cells | PdfSaveOptions usage Aspose.Cells | apply style to merged cells Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using CellsRange = Aspose.Cells.Range;
-
-// The example loads an existing workbook, merges the range P15:Q17 on the first worksheet, creates a style with the custom date format "mm-dd-yyyy" and applies it to the merged cells, then saves the workbook as a PDF file, handling any errors that may occur.
+// The example loads an Excel workbook, merges the range P15:Q17 on the first worksheet, creates a style with the custom date format "mm-dd-yyyy" and applies it to the merged area, then saves the workbook as a PDF using default PdfSaveOptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths for input workbook and output PDF.
+        // Ensure that the input file exists at the specified location.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the existing workbook
+            // Load the workbook from the file system.
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (index 0).
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Merge cells P15:Q17 (rows and columns are zero‑based)
-            sheet.Cells.Merge(14, 15, 3, 2); // P15 is row 14, column 15
+            // Merge the range P15:Q17.
+            // Row and column indexes are zero‑based.
+            // P = column 15, Q = column 16, row 15 = index 14.
+            // Merge 3 rows (15‑17) and 2 columns (P‑Q).
+            worksheet.Cells.Merge(14, 15, 3, 2);
 
-            // Create a style with the desired date format
+            // Create a style with the desired date format.
             Style dateStyle = workbook.CreateStyle();
             dateStyle.Custom = "mm-dd-yyyy";
 
-            // Apply the style to the merged range using a Range object
-            CellsRange mergedRange = sheet.Cells.CreateRange("P15", "Q17");
-            mergedRange.SetStyle(dateStyle);
+            // Apply the style to the top‑left cell of the merged area (P15).
+            worksheet.Cells["P15"].SetStyle(dateStyle);
 
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as '{outputPath}'.");
+            // Prepare PDF save options (default options are sufficient for this task).
+            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+            // Save the workbook as a PDF file.
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Workbook successfully processed and saved as PDF: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output any errors that occur during processing.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,24 +1,57 @@
 // Title: Convert an Excel workbook to UTF‑8 encoded HTML using Aspose.Cells for .NET (C#)
-// Common Searches: c# asp.net convert xlsx file to html with utf-8 encoding using aspose.cells | how to preserve Unicode characters when exporting Excel to HTML with Aspose.Cells | set HtmlSaveOptions.Encoding to UTF8 for Excel to HTML conversion in C# | asp.net core save workbook as html ensuring international characters are retained
-// Tags: Aspose.Cells HtmlSaveOptions UTF‑8 | Excel to HTML conversion C# | Unicode support Aspose.Cells HTML export | HTML output configuration Aspose.Cells | Save workbook as HTML with international characters
+// Common Searches: C# Aspose.Cells export Excel worksheet to HTML with UTF-8 charset | How to set HTML encoding to UTF-8 when saving a workbook with Aspose.Cells | Aspose.Cells HtmlSaveOptions Encoding property example in .NET | Save Excel file as UTF-8 HTML using Aspose.Cells C# code | Export only the active worksheet to UTF-8 HTML with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions Encoding | C# export Excel to HTML | UTF-8 HTML output Aspose.Cells | save workbook as HTML .NET | active worksheet HTML export Aspose.Cells
 
 using System;
+using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions to use UTF‑8 encoding, and saves the file as HTML, guaranteeing that all international (Unicode) characters are correctly rendered in the output.
-class Program
+namespace ExportExcelToHtmlUtf8
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to use UTF‑8 encoding, optionally limits the export to the active worksheet, and saves the result as an HTML file with the same base name, handling missing files and runtime exceptions.
+    class Program
     {
-        // Load the source Excel workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Path to the source Excel file. Adjust as needed.
+            string excelPath = "input.xlsx";
 
-        // Configure HTML save options to use UTF‑8 encoding
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.Encoding = Encoding.UTF8; // ensures international characters are preserved
+            // Verify that the source file exists.
+            if (!File.Exists(excelPath))
+            {
+                Console.WriteLine($"Error: The file \"{excelPath}\" was not found.");
+                return;
+            }
 
-        // Save the workbook as an HTML file with the specified encoding
-        workbook.Save("output.html", htmlOptions);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(excelPath);
+
+                // Create HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Set the output encoding to UTF‑8 to support international characters.
+                    Encoding = Encoding.UTF8
+                };
+
+                // Optional: Export only the active worksheet.
+                // htmlOptions.ExportActiveWorksheetOnly = true;
+
+                // Define the output HTML file path.
+                string htmlPath = Path.ChangeExtension(excelPath, ".html");
+
+                // Save the workbook as HTML with the specified options.
+                workbook.Save(htmlPath, htmlOptions);
+
+                Console.WriteLine($"Successfully exported \"{excelPath}\" to \"{htmlPath}\" with UTF‑8 encoding.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

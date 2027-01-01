@@ -1,71 +1,75 @@
-// Title: Enable row grand totals and hide column grand totals in an Aspose.Cells PivotTable using C#
-// Common Searches: Aspose.Cells C# how to show only row grand totals in a pivot table | set ShowRowGrandTotals true and ShowColumnGrandTotals false in Aspose.Cells | C# code to display row totals without column totals in Excel pivot using Aspose | configure pivot table grand total visibility with Aspose.Cells API | disable column grand totals in Aspose.Cells pivot table programmatically
-// Tags: Aspose.Cells pivot row grand totals | Aspose.Cells hide column grand totals | C# pivot table total visibility | Aspose.Cells ShowRowGrandTotals property | Excel pivot grand total configuration .NET | Aspose.Cells pivot table settings C#
+// Title: Enable row grand totals while hiding column totals in an Aspose.Cells PivotTable using C#
+// Common Searches: Aspose.Cells C# set ShowRowGrandTotals true hide column grand totals | Create a pivot table with row grand totals only using Aspose.Cells in C# | How to disable column grand totals in an Aspose.Cells pivot table | Show row grand totals without column totals Aspose.Cells example | Aspose.Cells pivot table grand total settings C# code sample
+// Tags: Aspose.Cells pivot table row grand totals | Aspose.Cells suppress column grand totals | C# configure Aspose.Cells pivot table totals | Aspose.Cells PivotTableStyleMedium9 example | Aspose.Cells add pivot table from range
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotShowRowGrandTotalsDemo
+namespace AsposeCellsPivotDemo
 {
-    // The example creates a workbook, adds sample product, region, and sales data, builds a pivot table, assigns Product to rows, Region to columns, and Sales as the data field, then enables row grand totals while disabling column grand totals, refreshes and calculates the pivot, and saves the file as PivotShowRowGrandTotals.xlsx.
+    // The C# program creates a workbook, fills it with sample sales data, adds a pivot table on range A1:C7, assigns Product as rows, Region as columns, and Sales as the data field, enables row grand totals, disables column grand totals, applies the PivotTableStyleMedium9 style, refreshes and calculates the pivot data, and saves the result as PivotRowGrandTotals.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Populate sample data for the pivot table
-            cells["A1"].Value = "Product";
-            cells["B1"].Value = "Region";
-            cells["C1"].Value = "Sales";
+                // Populate sample data for the pivot table
+                // Header row
+                cells["A1"].Value = "Product";
+                cells["B1"].Value = "Region";
+                cells["C1"].Value = "Sales";
 
-            cells["A2"].Value = "Product A";
-            cells["B2"].Value = "North";
-            cells["C2"].Value = 1000;
+                // Data rows
+                cells["A2"].Value = "Apple";   cells["B2"].Value = "North"; cells["C2"].Value = 1200;
+                cells["A3"].Value = "Apple";   cells["B3"].Value = "South"; cells["C3"].Value = 850;
+                cells["A4"].Value = "Banana";  cells["B4"].Value = "North"; cells["C4"].Value = 950;
+                cells["A5"].Value = "Banana";  cells["B5"].Value = "South"; cells["C5"].Value = 1100;
+                cells["A6"].Value = "Cherry";  cells["B6"].Value = "North"; cells["C6"].Value = 600;
+                cells["A7"].Value = "Cherry";  cells["B7"].Value = "South"; cells["C7"].Value = 750;
 
-            cells["A3"].Value = "Product B";
-            cells["B3"].Value = "South";
-            cells["C3"].Value = 1500;
+                // Add a pivot table to the worksheet
+                // Source range: A1:C7, Destination top‑left cell: E3, Pivot table name: "SalesPivot"
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                int pivotIndex = pivotTables.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+                PivotTable pivot = pivotTables[pivotIndex];
 
-            cells["A4"].Value = "Product A";
-            cells["B4"].Value = "South";
-            cells["C4"].Value = 2000;
+                // Configure the pivot table fields
+                // Row field: Product
+                // Column field: Region
+                // Data field: Sales (default aggregation is Sum)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            cells["A5"].Value = "Product B";
-            cells["B5"].Value = "North";
-            cells["C5"].Value = 1200;
+                // Show grand totals for rows only
+                pivot.ShowRowGrandTotals = true;      // Enable row grand totals
+                pivot.ShowColumnGrandTotals = false;  // Disable column grand totals
 
-            // Add a pivot table to the worksheet
-            PivotTableCollection pivotTables = sheet.PivotTables;
-            // The source range is A1:C5, the destination top‑left cell is E3, and the pivot table name is "PivotTable1"
-            int pivotIndex = pivotTables.Add("=Sheet1!A1:C5", "E3", "PivotTable1");
-            PivotTable pivot = pivotTables[pivotIndex];
+                // Optional: Apply a built‑in style for better visual appearance
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-            // Configure the pivot table fields
-            // Row field: Product
-            // Column field: Region
-            // Data field: Sales (sum)
-            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
-            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
-            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+                // Refresh and calculate the pivot data
+                pivot.RefreshData();
+                pivot.CalculateData();
 
-            // Show grand totals for rows only
-            pivot.ShowRowGrandTotals = true;      // Enable row grand totals
-            pivot.ShowColumnGrandTotals = false; // Disable column grand totals
-
-            // Refresh and calculate the pivot data
-            pivot.RefreshData();
-            pivot.CalculateData();
-
-            // Save the workbook
-            string outputPath = "PivotShowRowGrandTotals.xlsx";
-            workbook.Save(outputPath);
-
-            Console.WriteLine($"Pivot table created and saved to \"{outputPath}\".");
+                // Save the workbook to a file
+                string outputPath = "PivotRowGrandTotals.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Pivot table created successfully. File saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

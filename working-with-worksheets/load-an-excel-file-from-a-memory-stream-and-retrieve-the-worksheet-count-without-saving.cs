@@ -1,41 +1,53 @@
-// Title: Load an Excel workbook from a MemoryStream and get the worksheet count using Aspose.Cells for .NET
-// Common Searches: how to create an Aspose.Cells Workbook from a byte array in C# | retrieve number of worksheets in an Excel file loaded from MemoryStream with Aspose.Cells | read Excel file bytes and count sheets without saving using Aspose.Cells .NET | C# load Excel workbook from stream and get sheet count with Aspose.Cells | Aspose.Cells get worksheet count without persisting workbook
-// Tags: load workbook from memory stream Aspose.Cells | retrieve worksheet count Aspose.Cells | read Excel bytes without saving Aspose.Cells | in-memory Excel processing C# Aspose.Cells | worksheet count property Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to instantiate a MemoryStream from a byte array containing Excel data, create an Aspose.Cells Workbook from that stream, access the Worksheets.Count property to obtain the number of worksheets, and output the count—all without writing the file back to disk.
-class Program
+namespace AsposeCellsMemoryStreamDemo
 {
-    static void Main()
+    class Program
     {
-        // Assume you have the Excel file bytes in a byte array called excelBytes
-        byte[] excelBytes = GetExcelFileBytes(); // Replace with your actual source
-
-        // Load the Excel file from a memory stream
-        using (MemoryStream ms = new MemoryStream(excelBytes))
+        static void Main(string[] args)
         {
-            // Create a Workbook instance from the memory stream
-            Workbook workbook = new Workbook(ms);
+            try
+            {
+                // Step 1: Create a sample workbook in memory with two worksheets.
+                using (Workbook sourceWorkbook = new Workbook())
+                {
+                    // Rename the default worksheet.
+                    sourceWorkbook.Worksheets[0].Name = "FirstSheet";
 
-            // Retrieve the number of worksheets in the workbook
-            int worksheetCount = workbook.Worksheets.Count;
+                    // Add a second worksheet.
+                    int secondIndex = sourceWorkbook.Worksheets.Add();
+                    sourceWorkbook.Worksheets[secondIndex].Name = "SecondSheet";
 
-            // Output the count (or use it as needed)
-            Console.WriteLine($"Worksheet count: {worksheetCount}");
+                    // Populate a few cells (optional, just to have content).
+                    sourceWorkbook.Worksheets[0].Cells["A1"].PutValue("Hello");
+                    sourceWorkbook.Worksheets[1].Cells["B2"].PutValue(123);
+
+                    // Step 2: Save the workbook to a MemoryStream.
+                    using (MemoryStream memoryStream = new MemoryStream())
+                    {
+                        sourceWorkbook.Save(memoryStream, SaveFormat.Xlsx);
+
+                        // Important: reset the stream position before reading.
+                        memoryStream.Position = 0;
+
+                        // Step 3: Load a new workbook from the same MemoryStream.
+                        using (Workbook loadedWorkbook = new Workbook(memoryStream))
+                        {
+                            // Step 4: Retrieve and display the worksheet count.
+                            int worksheetCount = loadedWorkbook.Worksheets.Count;
+                            Console.WriteLine($"Worksheet count loaded from memory stream: {worksheetCount}");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Any exception is written to the console; no failures are hidden.
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-    }
-
-    // Placeholder method to obtain Excel file bytes.
-    // Replace this with your actual implementation (e.g., reading from a file, database, etc.).
-    static byte[] GetExcelFileBytes()
-    {
-        // Example: read from a file on disk (adjust the path as needed)
-        // return File.ReadAllBytes(@"C:\Path\To\Your\File.xlsx");
-
-        // For demonstration, return an empty array.
-        return new byte[0];
     }
 }

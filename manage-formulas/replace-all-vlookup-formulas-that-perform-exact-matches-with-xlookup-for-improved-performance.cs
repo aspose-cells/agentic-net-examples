@@ -1,142 +1,164 @@
-// Title: Convert exact‑match VLOOKUP formulas to XLOOKUP in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace VLOOKUP with XLOOKUP for exact matches | programmatically change Excel VLOOKUP formulas to XLOOKUP using Aspose.Cells | how to update VLOOKUP FALSE argument to XLOOKUP in a .NET workbook | iterate cells with Aspose.Cells and convert VLOOKUP to XLOOKUP | convert VLOOKUP formulas to XLOOKUP in C# code
-// Tags: Aspose.Cells VLOOKUP to XLOOKUP conversion | C# Excel formula replacement | exact match lookup transformation | XLOOKUP formula generation Aspose.Cells | column offset calculation C#
-
 using System;
+using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, iterates through every worksheet and cell, identifies VLOOKUP formulas that use an exact‑match flag (FALSE or 0), parses the lookup value, table range, and column index, computes the corresponding lookup and return ranges using helper methods for column letters and offsets, builds an XLOOKUP formula with match_mode 0, replaces the original VLOOKUP formula, and saves the updated workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook wb = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet ws in wb.Worksheets)
+        // Validate input arguments
+        if (args.Length < 1)
         {
-            // Iterate through all cells that contain formulas
-            foreach (Cell cell in ws.Cells)
+            Console.WriteLine("Usage: Program.exe <input.xlsx> [output.xlsx]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args.Length > 1
+            ? args[1]
+            : Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                Path.GetFileNameWithoutExtension(inputPath) + "_xlookup.xlsx");
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                if (cell.IsFormula && cell.Formula.Contains("VLOOKUP"))
+                // Iterate through all cells that contain formulas
+                foreach (Cell cell in sheet.Cells)
                 {
-                    string formula = cell.Formula;
-
-                    // Extract the argument list inside the parentheses
-                    int start = formula.IndexOf('(');
-                    int end = formula.LastIndexOf(')');
-                    if (start <= 0 || end <= start) continue;
-
-                    string args = formula.Substring(start + 1, end - start - 1);
-                    // Simple split – works for typical VLOOKUP formulas without nested commas
-                    string[] parts = args.Split(',');
-
-                    if (parts.Length < 3) continue; // Not a valid VLOOKUP
-
-                    // Determine if the fourth argument (range_lookup) forces an exact match
-                    bool isExactMatch = false;
-                    if (parts.Length >= 4)
+                    if (cell.IsFormula)
                     {
-                        string fourth = parts[3].Trim().Trim('\"');
-                        if (string.Equals(fourth, "FALSE", StringComparison.OrdinalIgnoreCase) ||
-                            fourth == "0")
+                        string originalFormula = cell.Formula;
+                        string newFormula = ConvertVlookupToXlookup(originalFormula);
+                        if (!string.IsNullOrEmpty(newFormula) && newFormula != originalFormula)
                         {
-                            isExactMatch = true;
+                            Console.WriteLine($"Replacing formula in {sheet.Name}!{cell.Name}:");
+                            Console.WriteLine($"  Old: {originalFormula}");
+                            Console.WriteLine($"  New: {newFormula}");
+                            cell.Formula = newFormula;
                         }
                     }
-
-                    // If not an exact match, skip replacement
-                    if (!isExactMatch) continue;
-
-                    // Build the XLOOKUP formula
-                    string lookupValue = parts[0].Trim();
-                    string tableArray = parts[1].Trim();
-                    string colIndexStr = parts[2].Trim();
-
-                    // Expect tableArray in A1:B10 style
-                    string[] rangeParts = tableArray.Split(':');
-                    if (rangeParts.Length != 2) continue;
-
-                    string startCell = rangeParts[0];
-                    string endCell = rangeParts[1];
-
-                    string startCol = GetColumnLetters(startCell);
-                    string rowsPart = GetRowNumbers(startCell, endCell);
-
-                    // Determine the return column based on col_index_num
-                    if (!int.TryParse(colIndexStr, out int colIndex) || colIndex <= 0) continue;
-                    string returnCol = OffsetColumn(startCol, colIndex - 1);
-
-                    string lookupArray = $"{startCol}{rowsPart}";
-                    string returnArray = $"{returnCol}{rowsPart}";
-
-                    // XLOOKUP with exact match (match_mode = 0) and default not_found handling
-                    string xlookupFormula = $"=XLOOKUP({lookupValue},{lookupArray},{returnArray},\"#N/A\",0)";
-
-                    // Replace the VLOOKUP formula with XLOOKUP
-                    cell.Formula = xlookupFormula;
                 }
             }
+
+            // Recalculate formulas after replacement
+            // (Disabling the calculation chain is optional; omitted for compatibility)
+            workbook.CalculateFormula();
+
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
-
-        // Save the modified workbook
-        wb.Save("output.xlsx");
-    }
-
-    // Extract column letters from a cell reference (e.g., "B12" -> "B")
-    static string GetColumnLetters(string cellRef)
-    {
-        int i = 0;
-        while (i < cellRef.Length && Char.IsLetter(cellRef[i]))
-            i++;
-        return cellRef.Substring(0, i);
-    }
-
-    // Build the row part for a range (e.g., "A2" and "A10" -> "2:10")
-    static string GetRowNumbers(string startCell, string endCell)
-    {
-        string startRow = GetRowNumber(startCell);
-        string endRow = GetRowNumber(endCell);
-        return $"{startRow}:{endRow}";
-    }
-
-    static string GetRowNumber(string cellRef)
-    {
-        int i = 0;
-        while (i < cellRef.Length && Char.IsLetter(cellRef[i]))
-            i++;
-        return cellRef.Substring(i);
-    }
-
-    // Offset a column letter by a given number (e.g., "A" + 2 -> "C")
-    static string OffsetColumn(string col, int offset)
-    {
-        int number = ColumnNameToNumber(col);
-        number += offset;
-        return NumberToColumnName(number);
-    }
-
-    static int ColumnNameToNumber(string columnName)
-    {
-        int sum = 0;
-        foreach (char c in columnName.ToUpper())
+        catch (Exception ex)
         {
-            sum *= 26;
-            sum += (c - 'A' + 1);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-        return sum;
     }
 
-    static string NumberToColumnName(int number)
+    /// <summary>
+    /// Converts a VLOOKUP formula that performs an exact match (range_lookup = FALSE or 0)
+    /// into an equivalent XLOOKUP formula.
+    /// Returns the original formula if it cannot be converted.
+    /// </summary>
+    static string ConvertVlookupToXlookup(string formula)
     {
-        string columnName = "";
-        while (number > 0)
+        if (string.IsNullOrWhiteSpace(formula))
+            return formula;
+
+        // Trim leading '=' if present
+        string trimmed = formula.TrimStart('=').Trim();
+
+        // Quick check for VLOOKUP (case‑insensitive)
+        if (!trimmed.StartsWith("VLOOKUP", StringComparison.OrdinalIgnoreCase))
+            return formula;
+
+        // Extract the argument list inside the parentheses
+        int openParen = trimmed.IndexOf('(');
+        int closeParen = trimmed.LastIndexOf(')');
+        if (openParen < 0 || closeParen < 0 || closeParen <= openParen)
+            return formula; // malformed
+
+        string argsContent = trimmed.Substring(openParen + 1, closeParen - openParen - 1);
+
+        // Split arguments by commas (does not handle commas inside quoted strings or nested functions)
+        string[] parts = SplitFormulaArguments(argsContent);
+        if (parts.Length < 3)
+            return formula; // not enough arguments
+
+        // Determine if the fourth argument (range_lookup) exists and indicates exact match
+        bool isExactMatch = false;
+        if (parts.Length >= 4)
         {
-            int remainder = (number - 1) % 26;
-            columnName = (char)(remainder + 'A') + columnName;
-            number = (number - 1) / 26;
+            string rangeLookup = parts[3].Trim();
+            if (rangeLookup.Equals("FALSE", StringComparison.OrdinalIgnoreCase) ||
+                rangeLookup.Equals("0"))
+            {
+                isExactMatch = true;
+            }
         }
-        return columnName;
+        else
+        {
+            // If the fourth argument is omitted, VLOOKUP defaults to approximate match,
+            // so we do NOT replace it.
+            return formula;
+        }
+
+        if (!isExactMatch)
+            return formula; // only replace exact‑match VLOOKUP
+
+        // Build XLOOKUP formula:
+        // =XLOOKUP(lookup_value, INDEX(table_array,0,1), INDEX(table_array,0,col_index_num), "",0)
+        string lookupValue = parts[0].Trim();
+        string tableArray = parts[1].Trim();
+        string colIndexNum = parts[2].Trim();
+
+        string xlookup = $"=XLOOKUP({lookupValue},INDEX({tableArray},0,1),INDEX({tableArray},0,{colIndexNum}),\"\",0)";
+        return xlookup;
+    }
+
+    /// <summary>
+    /// Splits a function argument string by commas while respecting parentheses.
+    /// This simple parser handles nested functions but not commas inside quoted strings.
+    /// </summary>
+    static string[] SplitFormulaArguments(string args)
+    {
+        var result = new List<string>();
+        int start = 0;
+        int depth = 0;
+        for (int i = 0; i < args.Length; i++)
+        {
+            char c = args[i];
+            if (c == '(')
+                depth++;
+            else if (c == ')')
+                depth--;
+            else if (c == ',' && depth == 0)
+            {
+                result.Add(args.Substring(start, i - start));
+                start = i + 1;
+            }
+        }
+        // Add the final segment
+        result.Add(args.Substring(start));
+        return result.ToArray();
     }
 }

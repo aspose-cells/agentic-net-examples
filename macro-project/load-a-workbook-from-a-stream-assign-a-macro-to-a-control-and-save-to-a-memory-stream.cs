@@ -1,82 +1,69 @@
-// Title: Load an Excel workbook from a Stream, assign a VBA macro to a shape control, and save the result to a MemoryStream with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells code to attach a VBA macro to a button shape | reading an Excel file from a Stream and updating shape hyperlink with Aspose.Cells | saving an edited Excel workbook to a MemoryStream using Aspose.Cells | how to set shape.Hyperlink.Address to a macro name in Aspose.Cells | find a shape by its name on a worksheet and assign a macro in C#
-// Tags: assign macro to shape Aspose.Cells | load workbook from stream C# Aspose.Cells | save workbook to memory stream Aspose.Cells | shape hyperlink address macro Aspose.Cells | retrieve shape by name worksheet Aspose.Cells
+// Title: Load an XLSM workbook from a stream, attach a macro to an ActiveX CommandButton, and save it to a MemoryStream using Aspose.Cells for .NET
+// Common Searches: c# load xlsm workbook from filestream with Aspose.Cells | assign a macro to an ActiveX CommandButton in Excel using Aspose.Cells | save modified workbook to a MemoryStream as xlsm in C# | add ActiveX control to a worksheet programmatically with Aspose.Cells .NET | convert Aspose.Cells workbook to byte array after adding macro
+// Tags: load workbook from filestream Aspose.Cells | add ActiveX CommandButton shape Aspose.Cells | assign macro name to ActiveX control C# | save workbook to memory stream XLSM | export workbook to byte array Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.ActiveXControls;
 
-// The example demonstrates how to load an Excel workbook from a .NET Stream, locate a shape (such as a button) by its name on the first worksheet, assign a VBA macro to the shape by setting its Hyperlink.Address, and then save the modified workbook into a MemoryStream using Aspose.Cells for .NET.
-public class MacroAssigner
+// The example opens an existing XLSM file via a FileStream, creates a Workbook object, inserts an ActiveX CommandButton into the first worksheet, sets its MacroName to "MyMacro", and then saves the updated workbook into a MemoryStream in XLSM format, optionally writing the stream to an output file.
+class Program
 {
-    /// <param name="inputStream">Stream containing the source workbook.</param>
-    /// <param name="controlName">Name of the control (shape) to which the macro will be assigned.</param>
-    /// <param name="macroName">Name of the macro to assign to the control.</param>
-    /// <returns>A MemoryStream containing the saved workbook.</returns>
-    public MemoryStream AssignMacroToControl(Stream inputStream, string controlName, string macroName)
+    static void Main()
     {
+        const string inputPath = "input.xlsm";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            // Load the workbook from the input stream
-            var workbook = new Workbook(inputStream);
-
-            // Locate the control (shape) by name on the first worksheet
-            var worksheet = workbook.Worksheets[0];
-            Shape shape = worksheet.Shapes[controlName];
-
-            if (shape == null)
-                throw new ArgumentException($"Control with name '{controlName}' was not found on the worksheet.");
-
-            // Assign the macro to the control via its Hyperlink object
-            // The Hyperlink property is read‑only, but its members can be modified.
-            shape.Hyperlink.Address = macroName; // Macro name is stored in the address field
-
-            // Save the modified workbook into a memory stream
-            var outputStream = new MemoryStream();
-            workbook.Save(outputStream, SaveFormat.Xlsx);
-            outputStream.Position = 0; // Reset for reading
-
-            return outputStream;
-        }
-        catch (Exception)
-        {
-            // Rethrow to let the caller handle the exception
-            throw;
-        }
-    }
-}
-
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string controlName = "MyButton";
-            const string macroName = "MyMacro";
-
-            if (!File.Exists(inputPath))
+            // Load workbook from a file stream
+            using (FileStream inputStream = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+                Workbook workbook = new Workbook(inputStream);
+                Console.WriteLine("Workbook loaded successfully from stream.");
 
-            using (FileStream inputStream = File.OpenRead(inputPath))
-            {
-                var assigner = new MacroAssigner();
-                using (MemoryStream resultStream = assigner.AssignMacroToControl(inputStream, controlName, macroName))
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add an ActiveX CommandButton control
+                // Signature: AddActiveXControl(ControlType type, int topRow, int top, int leftColumn, int left, int width, int height)
+                Shape shape = worksheet.Shapes.AddActiveXControl(
+                    ControlType.CommandButton,
+                    topRow: 1,      // upper left row index
+                    top: 0,         // vertical offset in pixels
+                    leftColumn: 1,  // upper left column index
+                    left: 0,        // horizontal offset in pixels
+                    width: 100,
+                    height: 30);
+
+                Console.WriteLine("ActiveX CommandButton added to the worksheet.");
+
+                // Assign macro name to the control
+                shape.MacroName = "MyMacro";
+                Console.WriteLine($"Macro name \"{shape.MacroName}\" assigned to the control.");
+
+                // Save the modified workbook to a memory stream as XLSM
+                using (MemoryStream outputStream = new MemoryStream())
                 {
-                    File.WriteAllBytes(outputPath, resultStream.ToArray());
-                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                    workbook.Save(outputStream, SaveFormat.Xlsm);
+                    Console.WriteLine($"Workbook saved to memory stream (length = {outputStream.Length} bytes).");
+
+                    // Optionally write the memory stream to a physical file
+                    File.WriteAllBytes("output.xlsm", outputStream.ToArray());
+                    Console.WriteLine("Output file \"output.xlsm\" written successfully.");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

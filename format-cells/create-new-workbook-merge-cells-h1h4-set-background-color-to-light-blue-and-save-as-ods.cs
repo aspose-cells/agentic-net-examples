@@ -1,13 +1,12 @@
-// Title: Merge cells H1:H4, apply a light‑blue fill, and save the workbook as ODS using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge a column range and set solid fill | Create an ODS file with merged cells using .NET | Set background color for a merged range in Aspose.Cells | Save a styled workbook as ODS format in C# | Apply light blue shading to merged cells with Aspose.Cells API
-// Tags: merge cells H1:H4 Aspose.Cells | solid light blue cell style Aspose.Cells | ODS output with styled merged range | Aspose.Cells workbook formatting C# | range styling and ODS export Aspose.Cells
+// Title: Merge cells H1:H4, apply a light‑blue background, and save the workbook as ODS with Aspose.Cells for .NET
+// Common Searches: how to merge a vertical range of cells and fill it with a color using Aspose.Cells in C# | saving a workbook with merged cells to ODS format with Aspose.Cells for .NET | apply a solid light blue background to a merged cell range in Aspose.Cells C# example | Aspose.Cells C# code to create a style, merge cells H1 to H4 and export as ODS
+// Tags: merge cells H1:H4 Aspose.Cells | light blue fill merged range C# | save workbook as ODS Aspose.Cells | create solid background style Aspose.Cells | apply style to merged cells C#
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-// Creates a new workbook, merges cells H1:H4, applies a solid light‑blue fill to the merged range, and saves the file as an ODS document using Aspose.Cells for .NET.
+// The sample creates a new Workbook, merges cells H1 through H4 on the first worksheet, defines a solid light‑blue background style, applies the style to the merged range, and saves the workbook in ODS format.
 class Program
 {
     static void Main()
@@ -18,25 +17,24 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells H1:H4 (column index 7, rows 0-3)
-            sheet.Cells.Merge(0, 7, 4, 1);
+            // Define and merge the range H1:H4
+            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("H1", "H4");
+            mergedRange.Merge();
 
             // Create a style with light blue background
             Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.LightBlue;
+            style.BackgroundColor = Color.LightBlue;
             style.Pattern = BackgroundType.Solid;
 
             // Apply the style to the merged range
-            StyleFlag flag = new StyleFlag { CellShading = true };
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange(0, 7, 4, 1);
+            StyleFlag flag = new StyleFlag { All = true };
             mergedRange.ApplyStyle(style, flag);
 
-            // Define output file path
-            string outputPath = "output.ods";
-
-            // Save the workbook as ODS (use the non‑obsolete enum value)
+            // Save the workbook as ODS
+            string outputPath = "MergedCellsLightBlue.ods";
             workbook.Save(outputPath, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

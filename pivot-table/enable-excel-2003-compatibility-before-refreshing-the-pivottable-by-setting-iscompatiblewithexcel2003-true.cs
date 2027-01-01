@@ -1,59 +1,70 @@
-// Title: Set Excel 2003 compatibility for a PivotTable before refreshing it with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set IsCompatibleWithExcel2003 on a pivot table before RefreshData | How to make a pivot table compatible with Excel 2003 using Aspose.Cells and save as .xls | Enable workbook.Settings.IsCompatibleWithExcel2003 in Aspose.Cells before saving to Excel97-2003 format | Refresh pivot table after setting Excel 2003 compatibility flag in Aspose.Cells .NET | Convert .xlsx to .xls with pivot table compatibility using Aspose.Cells C#
-// Tags: IsCompatibleWithExcel2003 pivot table Aspose.Cells | refresh pivot data Aspose.Cells C# | save workbook as Excel97To2003 Aspose.Cells | set workbook compatibility Excel 2003 Aspose | convert .xlsx to .xls with pivot compatibility Aspose
+// Title: How to enable Excel 2003 compatibility for an Aspose.Cells PivotTable before refreshing in C#
+// Common Searches: Aspose.Cells C# set IsExcel2003Compatible before RefreshData | Enable Excel 2003 compatibility for pivot tables using Aspose.Cells .NET | Truncate strings longer than 255 characters in Aspose.Cells pivot cache | Refresh Aspose.Cells pivot table after setting Excel 2003 compatibility | Create Excel 2003‑compatible pivot table with Aspose.Cells in C#
+// Tags: set IsExcel2003Compatible Aspose.Cells | pivot table compatibility mode C# | truncate long strings Excel2003 Aspose.Cells | refresh pivot cache after compatibility flag | Aspose.Cells Excel 2003 limits handling
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System;
-using System.IO;
 
-// The example loads an .xlsx workbook, optionally sets the IsCompatibleWithExcel2003 flag on the workbook and its first pivot table, refreshes and recalculates the pivot data, and then saves the file as an Excel 97‑2003 .xls document using Aspose.Cells for .NET.
+// The example creates a workbook, adds sample data, builds a pivot table, sets the IsExcel2003Compatible flag to true before calling RefreshData and CalculateData, and saves the file, ensuring strings exceeding 255 characters are truncated to meet Excel 2003 limits.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xls";
+            // Create a new workbook and get the first worksheet for data
+            Workbook workbook = new Workbook();
+            Worksheet dataSheet = workbook.Worksheets[0];
+            dataSheet.Name = "Data";
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
+            // Populate sample data
+            dataSheet.Cells["A1"].PutValue("Product");
+            dataSheet.Cells["B1"].PutValue("Description");
+            dataSheet.Cells["C1"].PutValue("Status");
+            dataSheet.Cells["D1"].PutValue("Date");
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            dataSheet.Cells["A2"].PutValue("Product1");
+            dataSheet.Cells["B2"].PutValue("Short description");
+            dataSheet.Cells["C2"].PutValue("Active");
+            dataSheet.Cells["D2"].PutValue(DateTime.Now);
 
-            // Optional: set Excel 2003 compatibility if the property exists in the used version
-            // workbook.Settings.IsCompatibleWithExcel2003 = true;
+            dataSheet.Cells["A3"].PutValue("Product2");
+            dataSheet.Cells["B3"].PutValue("Very long description that exceeds Excel 2003 limits when used in pivot tables");
+            dataSheet.Cells["C3"].PutValue("Inactive");
+            dataSheet.Cells["D3"].PutValue(DateTime.Now.AddDays(-1));
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Add a new worksheet that will host the pivot table
+            Worksheet pivotSheet = workbook.Worksheets.Add("PivotTable");
 
-            // Process pivot tables if present
-            if (sheet.PivotTables.Count > 0)
-            {
-                // Get the first pivot table
-                PivotTable pivot = sheet.PivotTables[0];
+            // Add a pivot table: source range A1:D3, destination start cell A4
+            // The last parameter (false) indicates that the pivot table will not be created as a data source for another pivot table
+            int pivotIndex = pivotSheet.PivotTables.Add("PivotTable", "A1:D3", "A4", false);
+            PivotTable pivotTable = pivotSheet.PivotTables[pivotIndex];
 
-                // Optional: set compatibility for the pivot table if supported
-                // pivot.IsCompatibleWithExcel2003 = true;
+            // Configure the pivot fields
+            // Row field: Product (column index 0)
+            // Data field: Description (column index 1)
+            pivotTable.AddFieldToArea(PivotFieldType.Row, 0);
+            pivotTable.AddFieldToArea(PivotFieldType.Data, 1);
 
-                // Refresh and recalculate pivot data
-                pivot.RefreshData();
-                pivot.CalculateData();
-            }
+            // Enable Excel 2003 compatibility BEFORE refreshing the pivot table
+            // This ensures that any string longer than 255 characters will be truncated according to Excel 2003 limits
+            pivotTable.IsExcel2003Compatible = true;
 
-            // Save the workbook in Excel 97-2003 format
-            workbook.Save(outputPath, SaveFormat.Excel97To2003);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
+            // Refresh the pivot cache and calculate the pivot data
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
+
+            // Save the workbook to disk
+            string outputPath = "PivotTableExcel2003Compatibility.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Report any errors that occur during processing
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

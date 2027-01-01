@@ -1,73 +1,84 @@
-// Title: Copy a master theme to multiple Excel workbooks with Aspose.Cells for .NET
-// Common Searches: how to copy a theme from a master Excel file to other workbooks using Aspose.Cells C# | batch apply a shared theme to several .xlsx files in a .NET application | Aspose.Cells example for synchronizing workbook themes across multiple spreadsheets | C# code to propagate Excel theme changes to multiple workbooks automatically | using Workbook.CopyTheme to update themes in a list of Excel files
-// Tags: Workbook.CopyTheme method | master theme propagation Excel .NET | batch update Excel theme Aspose.Cells | copy theme between workbooks C# | synchronize workbook palettes Aspose.Cells | automate Excel theme changes C#
+// Title: Copy a master Excel theme to multiple workbooks and overwrite them with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to copy an Excel theme from a master workbook to several other workbooks using Aspose.Cells | How to batch update Excel theme palettes across multiple files with Aspose.Cells .NET | Aspose.Cells CopyTheme example for synchronizing theme colors in many workbooks | Verify theme accent colors after copying a theme in Aspose.Cells C# | Overwrite existing Excel files after applying a master theme with Aspose.Cells
+// Tags: Aspose.Cells CopyTheme API usage | Excel theme synchronization batch processing | C# update workbook theme palette | check theme accent colors Aspose.Cells | save workbook after theme modification Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Drawing;               // Needed for Color
 using Aspose.Cells;
 
-// The sample loads a master workbook, iterates through a collection of target .xlsx files, copies the master workbook's theme to each using Workbook.CopyTheme, and saves the updated workbooks, enabling batch theme synchronization across multiple Excel files.
-class ThemeSynchronizer
+namespace ThemeSynchronizer
 {
-    static void Main()
+    // The sample loads a master workbook, reads its theme, then iterates over each target workbook, copies the master theme using Workbook.CopyTheme, optionally validates an accent color with GetThemeColor, and saves the workbook back, overwriting the original file.
+    class Program
     {
-        // Path to the workbook that contains the master theme
-        string masterWorkbookPath = "MasterTheme.xlsx";
-
-        // List of workbook files whose themes need to be synchronized with the master theme
-        List<string> targetWorkbookPaths = new List<string>
+        static void Main(string[] args)
         {
-            "Workbook1.xlsx",
-            "Workbook2.xlsx",
-            "Workbook3.xlsx"
-        };
-
-        // Verify master workbook exists
-        if (!File.Exists(masterWorkbookPath))
-        {
-            Console.WriteLine($"Master workbook not found: {masterWorkbookPath}");
-            return;
-        }
-
-        Workbook masterWorkbook;
-        try
-        {
-            // Load the master workbook
-            masterWorkbook = new Workbook(masterWorkbookPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load master workbook: {ex.Message}");
-            return;
-        }
-
-        // Iterate through each target workbook, apply the master theme, and save the changes
-        foreach (string targetPath in targetWorkbookPaths)
-        {
-            // Verify target workbook exists
-            if (!File.Exists(targetPath))
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Target workbook not found: {targetPath}");
-                continue;
+                Console.WriteLine("Usage: ThemeSynchronizer <MasterWorkbookPath> <TargetWorkbookPath1> [<TargetWorkbookPath2> ...]");
+                return;
             }
 
+            string masterPath = args[0];
+            if (!File.Exists(masterPath))
+            {
+                Console.WriteLine($"Error: Master workbook not found at '{masterPath}'.");
+                return;
+            }
+
+            // Load the master workbook which contains the desired theme.
+            Workbook masterWorkbook;
             try
             {
-                // Load the target workbook
-                Workbook targetWorkbook = new Workbook(targetPath);
-
-                // Copy the theme from the master workbook to the target workbook
-                targetWorkbook.CopyTheme(masterWorkbook);
-
-                // Save the workbook, overwriting the original file
-                targetWorkbook.Save(targetPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Theme synchronized for: {targetPath}");
+                masterWorkbook = new Workbook(masterPath);
+                Console.WriteLine($"Loaded master workbook: {masterPath}");
+                Console.WriteLine($"Master theme name: {masterWorkbook.Theme}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing {targetPath}: {ex.Message}");
+                Console.WriteLine($"Failed to load master workbook. Exception: {ex.Message}");
+                return;
             }
+
+            // Process each target workbook.
+            for (int i = 1; i < args.Length; i++)
+            {
+                string targetPath = args[i];
+                if (!File.Exists(targetPath))
+                {
+                    Console.WriteLine($"Warning: Target workbook not found at '{targetPath}'. Skipping.");
+                    continue;
+                }
+
+                try
+                {
+                    Workbook targetWorkbook = new Workbook(targetPath);
+                    Console.WriteLine($"\nProcessing target workbook: {targetPath}");
+                    Console.WriteLine($"Original theme: {targetWorkbook.Theme}");
+
+                    // Synchronize the theme from the master workbook.
+                    targetWorkbook.CopyTheme(masterWorkbook);
+                    Console.WriteLine("Theme copied from master workbook.");
+
+                    // Verify that a known theme color matches after copying.
+                    Color masterAccent1 = masterWorkbook.GetThemeColor(ThemeColorType.Accent1);
+                    Color targetAccent1 = targetWorkbook.GetThemeColor(ThemeColorType.Accent1);
+                    Console.WriteLine($"Master Accent1: {masterAccent1}");
+                    Console.WriteLine($"Target Accent1 after copy: {targetAccent1}");
+
+                    // Save the modified workbook (overwrite original).
+                    targetWorkbook.Save(targetPath);
+                    Console.WriteLine($"Saved synchronized workbook to: {targetPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{targetPath}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("\nTheme synchronization completed.");
         }
     }
 }

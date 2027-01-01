@@ -1,33 +1,59 @@
-// Title: Insert a scalar smart marker into a worksheet cell and populate it using WorkbookDesigner in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# place scalar smart marker '&=TotalAmount' in cell A1 | How to bind a numeric value to a smart marker using WorkbookDesigner in .NET | Replace variable marker with scalar value when processing smart markers in Aspose.Cells | Save Excel file after smart marker processing with Aspose.Cells for C# | Set data source for a single-value smart marker in Aspose.Cells workbook
-// Tags: scalar smart marker insertion Aspose.Cells | WorkbookDesigner bind scalar value | smart marker processing workflow C# | populate Excel cell via variable marker | export workbook after smart marker replacement
+// Title: How to insert a scalar variable marker (&=$VariableName) into a worksheet cell using Aspose.Cells Smart Markers in C#
+// Common Searches: C# Aspose.Cells insert scalar smart marker into worksheet cell | using WorkbookDesigner to bind a variables worksheet for scalar markers in Aspose.Cells | Aspose.Cells smart marker syntax &=$VariableName example in C# code | populate an Excel cell with a scalar value from a variables sheet using Aspose.Cells | process smart markers to replace variable markers with values in a C# workbook
+// Tags: scalar variable smart marker Aspose.Cells C# | WorkbookDesigner variables worksheet binding | insert &=$VariableName marker cell | process smart markers replace variable | save workbook as xlsx Aspose.Cells
 
+using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, writes the scalar smart marker '&=TotalAmount' into cell A1, assigns the value 1234.56 to the marker with WorkbookDesigner.SetDataSource, processes the smart markers to replace the marker with the value, and saves the result as Result.xlsx.
-class Program
+namespace VariableMarkerDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a "Variables" sheet containing a scalar variable (TotalAmount), places the smart marker "&=$TotalAmount" in cell A1 of a "Template" sheet, configures WorkbookDesigner to use the variables sheet, processes the markers to substitute the marker with the scalar value, and saves the result as an XLSX file.
+    class Program
     {
-        // Create a new workbook
-        var workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // 1. Create a new workbook.
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        var sheet = workbook.Worksheets[0];
+                // 2. Add a worksheet that will hold the scalar variables.
+                //    The default name is "Sheet1", we rename it to "Variables".
+                Worksheet variablesSheet = workbook.Worksheets[0];
+                variablesSheet.Name = "Variables";
 
-        // Place a variable marker in cell A1 to be replaced by a scalar value named "TotalAmount"
-        sheet.Cells["A1"].PutValue("&=TotalAmount");
+                //    Define a variable named "TotalAmount" with a scalar value.
+                //    Convention: first column holds variable names, second column holds values.
+                variablesSheet.Cells["A1"].PutValue("TotalAmount");
+                variablesSheet.Cells["B1"].PutValue(12345.67); // scalar value
 
-        // Initialize WorkbookDesigner to process smart markers
-        var designer = new WorkbookDesigner(workbook);
+                // 3. Add a template worksheet where the variable marker will be placed.
+                Worksheet templateSheet = workbook.Worksheets.Add("Template");
+                //    Insert the variable marker. The syntax for a scalar variable is &=$VariableName
+                templateSheet.Cells["A1"].PutValue("&=$TotalAmount");
 
-        // Set the scalar data source for the marker
-        designer.SetDataSource("TotalAmount", 1234.56);
+                // 4. Create a WorkbookDesigner instance and bind it to the workbook.
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-        // Process the smart markers and populate the cell
-        designer.Process();
+                //    Tell the designer which worksheet contains the variables.
+                designer.VariablesWorksheetName = "Variables";
 
-        // Save the workbook to a file
-        workbook.Save("Result.xlsx");
+                // 5. Process the smart markers. This will replace the marker with the scalar value.
+                designer.Process();
+
+                // 6. Save the result to a file.
+                string outputPath = "VariableMarkerResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Cell A1 in the 'Template' sheet now contains the scalar value:");
+                Console.WriteLine($"A1 = {templateSheet.Cells["A1"].Value}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

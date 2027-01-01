@@ -1,61 +1,55 @@
-// Title: How to retrieve a RichTextPortion from an Excel cell using Cell.GetCharacters(startIndex, length) in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get characters from a cell as RichTextPortion | Cell.GetCharacters method example for extracting formatted text in .NET | retrieve partial text formatting from an Excel cell with Aspose.Cells | C# code to read first N characters of a worksheet cell using Aspose.Cells | handling RichTextPortion when GetCharacters is unavailable in older Aspose.Cells versions
-// Tags: Cell.GetCharacters RichTextPortion extraction | partial string retrieval Aspose.Cells .NET | formatted character range Excel cell C# | fallback substring approach Aspose.Cells older versions | apply bold style to specific characters Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Drawing;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;   // Required for FontSetting extension methods
 
-// The example creates a new Workbook, writes "Hello World" to cell A1, applies bold formatting to the whole cell as a fallback for older Aspose.Cells releases, saves the file as output.xlsx, and then extracts the first five characters using a substring (illustrating how to obtain a RichTextPortion when GetCharacters is not supported). It prints the extracted text and the bold flag to the console.
-class Program
+namespace AsposeCellsGetCharactersDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set a value in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello World");
-
-            // Apply bold formatting to the first 5 characters ("Hello")
-            // Aspose.Cells older versions may not support GetCharacters; use full cell style as fallback
-            Style style = cell.GetStyle();
-            style.Font.IsBold = true;
-            cell.SetStyle(style);
-
-            // Ensure the output directory exists
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
             try
             {
-                workbook.Save(outputPath);
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // 2. Put a sample text into cell A1.
+                const string cellName = "A1";
+                const string sampleText = "Hello World";
+                worksheet.Cells[cellName].PutValue(sampleText);
+
+                // 3. Retrieve the Cell object for further processing.
+                Cell cell = worksheet.Cells[cellName];
+
+                // 4. Obtain a FontSetting for the first word "Hello" (characters 0‑4, length 5)
+                //    and apply rich‑text formatting.
+                FontSetting helloPortion = cell.Characters(0, 5);
+                helloPortion.Font.Color = Color.Red;
+                helloPortion.Font.IsBold = true;
+                helloPortion.Font.Size = 14;
+
+                // 5. Format the remaining part " World".
+                FontSetting worldPortion = cell.Characters(5, sampleText.Length - 5);
+                worldPortion.Font.Color = Color.Blue;
+                worldPortion.Font.IsItalic = true;
+                worldPortion.Font.Size = 12;
+
+                // 6. Save the workbook to verify the changes.
+                const string outputPath = "GetCharactersDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Rich‑text formatting applied:");
+                Console.WriteLine($" - Characters 0‑4 ('Hello') -> Red, Bold, Size 14");
+                Console.WriteLine($" - Characters 5‑{sampleText.Length - 1} (' World') -> Blue, Italic, Size 12");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-                return;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Retrieve the text of the formatted portion for display
-            string portionText = cell.StringValue?.Length >= 5
-                ? cell.StringValue.Substring(0, 5)
-                : cell.StringValue ?? string.Empty;
-
-            Console.WriteLine($"Portion text: \"{portionText}\", IsBold: {style.Font.IsBold}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

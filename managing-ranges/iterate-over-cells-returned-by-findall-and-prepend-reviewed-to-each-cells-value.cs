@@ -1,52 +1,73 @@
-// Title: How to prepend "Reviewed:" to every non‑empty cell in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells prepend text to each non‑empty cell in a worksheet | How to add a prefix to all populated Excel cells with Aspose.Cells .NET | Iterate over used range and modify cell values using Aspose.Cells API | Bulk update cell strings in an Excel file with Aspose.Cells C# | Prefix cell content with "Reviewed:" using Aspose.Cells library
-// Tags: prepend prefix to cell values Aspose.Cells | bulk modify non‑empty Excel cells C# | iterate used range worksheet Aspose.Cells | update cell string content .NET Excel | add text to Excel cell values Aspose
+// Title: Prepend "Reviewed:" to Excel cells containing a given string using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# prepend text to cells that match a search string | C# find all cells containing a keyword and add a prefix in an Excel workbook | How to modify cell values while iterating over the used range with Aspose.Cells | Add "Reviewed:" label to matching cells in .NET using Aspose.Cells | Programmatically update Excel cells based on case‑insensitive text search in C#
+// Tags: prepend prefix to cells Aspose.Cells | search and replace cell content C# | iterate over used range Excel | case-insensitive cell lookup .NET | save updated workbook Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), accesses the first worksheet, scans the used range for cells that contain non‑empty string values, prepends the literal "Reviewed:" to each cell's text, and saves the modified workbook. It demonstrates safe iteration over populated cells and bulk text updates with Aspose.Cells for .NET.
-class Program
+namespace FindAllPrependDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, scans every used cell in the first worksheet, and for each cell whose text contains the supplied search string (case‑insensitive) it prepends "Reviewed:" to the existing value before saving the modified workbook to a new file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Access the first worksheet.
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Determine the used range.
-            int maxRow = worksheet.Cells.MaxDataRow;
-            int maxCol = worksheet.Cells.MaxDataColumn;
-
-            // Iterate through all cells that contain a value.
-            for (int row = 0; row <= maxRow; row++)
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    Cell cell = worksheet.Cells[row, col];
-                    if (cell != null && cell.Value != null && !string.IsNullOrEmpty(cell.StringValue))
-                    {
-                        string originalValue = cell.StringValue;
-                        cell.PutValue("Reviewed:" + originalValue);
-                    }
-                }
+                Console.WriteLine("Usage: FindAllPrependDemo.exe <input.xlsx> <searchText>");
+                return;
             }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            string inputPath = args[0];
+            string searchText = args[1];
+            string outputPath = "Reviewed_" + Path.GetFileName(inputPath);
+
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet (modify index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Iterate through used cells and prepend "Reviewed:" where the search text is found
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        string currentValue = cell.StringValue;
+
+                        if (!string.IsNullOrEmpty(currentValue) &&
+                            currentValue.IndexOf(searchText, StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            cell.PutValue("Reviewed:" + currentValue);
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

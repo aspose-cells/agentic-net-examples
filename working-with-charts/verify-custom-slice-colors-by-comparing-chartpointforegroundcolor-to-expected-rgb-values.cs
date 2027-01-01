@@ -1,83 +1,97 @@
-// Title: Validate custom pie chart slice colors in an Excel workbook with Aspose.Cells for .NET by comparing ChartPoint.Area.ForegroundColor to expected RGB values
-// Common Searches: Aspose.Cells C# read pie chart slice foreground color | compare Excel chart slice color with expected RGB using Aspose.Cells | verify pie chart slice colors programmatically in .NET | how to get ChartPoint foreground color in Aspose.Cells | check if Excel chart slice colors match predefined colors in C#
-// Tags: Aspose.Cells chart slice color verification | ChartPoint Area ForegroundColor retrieval | compare chart point ARGB color in C# | Excel pie chart color validation using Aspose.Cells | C# dictionary of expected colors for chart points
+// Title: Verify custom pie chart slice colors against expected RGB values using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# verify pie chart slice RGB colors | compare ChartPoint.Area.ForegroundColor with expected color in .NET | how to test custom slice colors in an Excel pie chart using Aspose.Cells | programmatically check pie chart slice colors in C# workbook | validate Excel chart point colors against predefined RGB values Aspose
+// Tags: pie chart slice color verification Aspose.Cells | ChartPoint area foreground color comparison C# | custom RGB colors for Excel pie chart .NET | Aspose.Cells chart point color validation | verify chart slice colors programmatically
 
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.IO;
 
-// The example loads an Excel workbook, accesses the first chart on the first worksheet, defines a dictionary of expected ARGB colors for each slice index, iterates through chart series and points, reads each slice's actual foreground color via ChartPoint.Area.ForegroundColor, compares it to the expected color, and outputs whether each slice matches or mismatches the predefined color.
+// The example creates an Excel workbook with a pie chart, assigns specific RGB colors to each slice via ChartPoint.Area.ForegroundColor, forces chart calculation, then iterates through the chart points comparing the actual ForegroundColor to the predefined expected colors, outputs verification results, and saves the workbook for visual inspection.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the output file (adjust as needed)
+        const string outputPath = "SliceColorVerification.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // 1. Create a new workbook and obtain the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // 2. Populate sample data for a pie chart
+        // Categories
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["A2"].PutValue("Apple");
+        sheet.Cells["A3"].PutValue("Banana");
+        sheet.Cells["A4"].PutValue("Cherry");
+        // Values
+        sheet.Cells["B1"].PutValue("Value");
+        sheet.Cells["B2"].PutValue(30);
+        sheet.Cells["B3"].PutValue(45);
+        sheet.Cells["B4"].PutValue(25);
+
+        // 3. Add a pie chart
+        int chartIndex = sheet.Charts.Add(ChartType.Pie, 6, 0, 25, 10);
+        Chart chart = sheet.Charts[chartIndex];
+
+        // Set data source for the chart
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        // 4. Define expected colors for each slice (RGB)
+        Color[] expectedColors = new Color[]
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
+            Color.FromArgb(79, 129, 189),   // Apple
+            Color.FromArgb(192, 80, 77),   // Banana
+            Color.FromArgb(155, 187, 89)   // Cherry
+        };
+
+        // 5. Apply custom colors to each chart point
+        ChartPointCollection points = chart.NSeries[0].Points;
+        for (int i = 0; i < points.Count && i < expectedColors.Length; i++)
+        {
+            ChartPoint pt = points[i];
+            pt.Area.ForegroundColor = expectedColors[i];
         }
 
+        // 6. Force chart calculation (necessary for some properties)
+        chart.Calculate();
+
+        // 7. Verify that the colors applied to each slice match the expected values
+        bool allMatch = true;
+        for (int i = 0; i < points.Count && i < expectedColors.Length; i++)
+        {
+            ChartPoint pt = points[i];
+            Color actual = pt.Area.ForegroundColor;
+            Color expected = expectedColors[i];
+
+            if (actual.ToArgb() != expected.ToArgb())
+            {
+                allMatch = false;
+                Console.WriteLine($"Slice {i + 1} color mismatch:");
+                Console.WriteLine($"  Expected: R={expected.R}, G={expected.G}, B={expected.B}");
+                Console.WriteLine($"  Actual  : R={actual.R}, G={actual.G}, B={actual.B}");
+            }
+            else
+            {
+                Console.WriteLine($"Slice {i + 1} color verified: R={actual.R}, G={actual.G}, B={actual.B}");
+            }
+        }
+
+        Console.WriteLine(allMatch
+            ? "All slice colors match the expected RGB values."
+            : "One or more slice colors did not match the expected values.");
+
+        // 8. Save the workbook (optional, for visual inspection)
         try
         {
-            // Load the workbook containing the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
-
-            // Get the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
-
-            // Define the expected RGB colors for each slice (index -> Color)
-            Dictionary<int, Color> expectedColors = new Dictionary<int, Color>()
-            {
-                { 0, Color.FromArgb(255, 255, 0, 0) },   // Red
-                { 1, Color.FromArgb(255, 0, 255, 0) },   // Green
-                { 2, Color.FromArgb(255, 0, 0, 255) }    // Blue
-                // Add more entries as required
-            };
-
-            // Iterate through each series in the chart
-            foreach (Series series in chart.NSeries)
-            {
-                // Iterate through each point (slice) in the series
-                for (int i = 0; i < series.Points.Count; i++)
-                {
-                    ChartPoint point = series.Points[i];
-
-                    // Retrieve the actual foreground color of the slice via the Area object
-                    Color actualColor = point.Area.ForegroundColor;
-
-                    // Compare with the expected color if defined
-                    if (expectedColors.TryGetValue(i, out Color expectedColor))
-                    {
-                        bool colorsMatch = actualColor.ToArgb() == expectedColor.ToArgb();
-                        Console.WriteLine($"Slice {i}: {(colorsMatch ? "Match" : "Mismatch")} - Expected: {expectedColor}, Actual: {actualColor}");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Slice {i}: No expected color defined for this index.");
-                    }
-                }
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

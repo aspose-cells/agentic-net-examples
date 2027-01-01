@@ -1,94 +1,62 @@
-// Title: Update the existing named range "ReportPeriod" to refer to cells C5:C15 using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change existing named range reference to a new cell range | How to set the RefersTo property of a named range to C5:C15 with Aspose.Cells | Aspose.Cells .NET programmatically update a named range location | Modify a named range's sheet reference in an Excel workbook using Aspose.Cells C# | Set a named range to specific cells in Aspose.Cells without recreating it
-// Tags: Aspose.Cells update named range RefersTo | C# set named range cell range Aspose.Cells | Aspose.Cells modify named range reference | Excel workbook named range manipulation Aspose.Cells | Aspose.Cells .NET change named range location
+// Title: How to update the existing named range "ReportPeriod" to cells C5:C15 using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change existing named range to a different cell range | set RefersTo property of a named range to C5:C15 with Aspose.Cells | update named range reference in an Excel workbook using Aspose.Cells .NET | C# code to modify named range 'ReportPeriod' to point to C5:C15 | Aspose.Cells relocate named range in an existing spreadsheet
+// Tags: modify named range RefersTo Aspose.Cells | change named range target cells .NET | escape worksheet name Aspose.Cells | save workbook after named range update | C# Aspose.Cells set named range range
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace UpdateNamedRange
+// The example loads an Excel workbook, retrieves the named range "ReportPeriod", builds a sheet‑qualified reference to cells C5:C15 (escaping the sheet name when necessary), assigns this reference to the range's RefersTo property, and saves the modified workbook.
+class Program
 {
-    // The example loads an existing workbook, retrieves the named range "ReportPeriod", determines its worksheet, builds a new reference string for cells C5:C15, updates the RefersTo property of the named range, and saves the workbook with the modified range.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine input and output file paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            // Path to the input workbook that already contains a named range "ReportPeriod"
-            string inputPath = "input.xlsx";
-            // Path where the updated workbook will be saved
-            string outputPath = "output.xlsx";
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
 
+        try
+        {
             // Load the workbook
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook '{inputPath}'. Error: {ex.Message}");
-                return;
-            }
+            Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range object
-            Name reportPeriodName = null;
-            try
-            {
-                // The Names collection is accessed via the Worksheets collection
-                reportPeriodName = workbook.Worksheets.Names["ReportPeriod"];
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error accessing Names collection: {ex.Message}");
-                return;
-            }
-
+            // Retrieve the named range "ReportPeriod"
+            Name reportPeriodName = workbook.Worksheets.Names["ReportPeriod"];
             if (reportPeriodName == null)
             {
-                Console.WriteLine("Named range 'ReportPeriod' does not exist in the workbook.");
+                Console.WriteLine("Error: Named range 'ReportPeriod' does not exist in the workbook.");
                 return;
             }
 
             // Determine the worksheet that the named range should refer to.
-            // If the existing RefersTo already contains a sheet name, reuse it; otherwise use the first worksheet.
-            string targetSheetName = workbook.Worksheets[0].Name; // default
-            if (!string.IsNullOrEmpty(reportPeriodName.RefersTo))
-            {
-                // RefersTo format examples:
-                // =Sheet1!$A$1:$A$10   or   ='My Sheet'!$A$1:$A$10
-                // Extract sheet name between the leading '=' and the first '!'
-                string refers = reportPeriodName.RefersTo.TrimStart('=');
-                int exclPos = refers.IndexOf('!');
-                if (exclPos > 0)
-                {
-                    targetSheetName = refers.Substring(0, exclPos).Trim('\'');
-                }
-            }
+            // Here we use the first worksheet; adjust as needed.
+            Worksheet targetSheet = workbook.Worksheets[0];
+            string sheetName = targetSheet.Name;
 
-            // Build the new reference string for cells C5:C15 on the target sheet
-            string newRefersTo = $"='{targetSheetName}'!$C$5:$C$15";
+            // Escape the sheet name if it contains spaces or special characters
+            string escapedSheetName = sheetName.Contains(" ") ? $"'{sheetName}'" : sheetName;
 
-            // Update the RefersTo property
-            try
-            {
-                reportPeriodName.RefersTo = newRefersTo;
-                Console.WriteLine($"Named range 'ReportPeriod' updated to refer to {newRefersTo}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to update RefersTo property: {ex.Message}");
-                return;
-            }
+            // Build the new reference string for cells C5:C15
+            string newRef = $"{escapedSheetName}!$C$5:$C$15";
 
-            // Save the workbook with the updated named range
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+            // Update the RefersTo property of the named range
+            reportPeriodName.RefersTo = newRef;
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Success: Named range 'ReportPeriod' updated to {newRef} and saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

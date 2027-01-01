@@ -1,48 +1,118 @@
-// Title: Add a rectangle shape to an Excel worksheet, display its type and position, and save the workbook with Aspose.Cells for .NET
-// Common Searches: how to add a rectangle shape to an Excel worksheet using Aspose.Cells in C# | asp.net console application retrieve shape type and coordinates with Aspose.Cells | save an Aspose.Cells workbook to a specific folder after inserting a shape | ensure output directory exists before calling Workbook.Save in C# | example of using Shape.UpperLeftRow and Shape.UpperLeftColumn properties in Aspose.Cells | log shape information to console with Aspose.Cells .NET
-// Tags: add rectangle shape Aspose.Cells | shape type property Aspose.Cells | retrieve shape coordinates Aspose.Cells | output directory creation before workbook save | Aspose.Cells workbook save example | console logging of shape details C#
+// Title: Retrieve shape connection points and filter them within a specific rectangle using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to get shape connection points and keep those inside a rectangle | how to use GetConnectionPoints method to filter auto shape points by bounds in Aspose.Cells | filtering shape connection points within pixel coordinates using Aspose.Cells .NET | Aspose.Cells retrieve and log connection points of a rectangle shape in C# | select shape connection points that lie inside a defined area with Aspose.Cells
+// Tags: Aspose.Cells GetConnectionPoints API | auto shape connection points extraction C# | filter shape points by rectangle bounds Aspose.Cells | shape coordinate filtering Aspose.Cells .NET | retrieve and log shape connection points Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+namespace ShapeConnectionPointsDemo
 {
-    // The example creates a new Workbook, adds a rectangle shape at row 2 column 2, outputs the shape's type and upper‑left row/column to the console, ensures the target directory exists, and saves the workbook as output.xlsx while handling any exceptions.
+    // The sample loads (or creates) an Excel workbook, finds the first auto‑shape, calls GetConnectionPoints to obtain all X/Y coordinate pairs, filters those that fall inside a user‑defined rectangle (0‑200 pixels), and writes the qualifying points to the console.
     class Program
     {
-        static void Main()
+        // Define the rectangle within which we want to keep connection points.
+        // The rectangle is defined in the same coordinate system as the shape's connection points.
+        // X: horizontal (pixels), Y: vertical (pixels)
+        private const float RectLeft = 0f;
+        private const float RectTop = 0f;
+        private const float RectRight = 200f;
+        private const float RectBottom = 200f;
+
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // Path to the workbook. Change this path as needed.
+                string workbookPath = "input.xlsx";
 
-                // Add a rectangle shape to the worksheet
-                // Parameters: MsoDrawingType, upper left row, upper left column, top offset, left offset, height, width
-                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+                Workbook workbook;
+                Worksheet worksheet;
 
-                // Output basic shape information using the correct properties
-                Console.WriteLine($"Shape added. Type: {shape.Type}, UpperLeftRow: {shape.UpperLeftRow}, UpperLeftColumn: {shape.UpperLeftColumn}");
-
-                // Save the workbook
-                string outputPath = "output.xlsx";
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                if (File.Exists(workbookPath))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Load existing workbook
+                    workbook = new Workbook(workbookPath);
+                    worksheet = workbook.Worksheets[0];
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook and add a shape so we have something to work with.
+                    workbook = new Workbook();
+                    worksheet = workbook.Worksheets[0];
+                    Console.WriteLine("Input workbook not found. Created a new workbook with a sample shape.");
+
+                    // Add a rectangle shape (you can change the type or dimensions as needed)
+                    // Parameters: upper left row, top offset (pixels), upper left column, left offset (pixels), height (pixels), width (pixels)
+                    Shape shape = worksheet.Shapes.AddRectangle(1, 0, 1, 0, 100, 200);
+                    shape.Name = "SampleRectangle";
+
+                    // Save the workbook so the user can see the generated file (optional)
+                    workbook.Save("generated_input.xlsx");
+                    Console.WriteLine("Generated workbook saved as \"generated_input.xlsx\".");
                 }
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+                // Find the first shape in the worksheet (or you could locate by name)
+                Shape targetShape = null;
+                foreach (Shape s in worksheet.Shapes)
+                {
+                    // Skip shapes that are not auto shapes (connection points are defined for auto shapes)
+                    if (s.AutoShapeType != AutoShapeType.Unknown)
+                    {
+                        targetShape = s;
+                        break;
+                    }
+                }
+
+                if (targetShape == null)
+                {
+                    Console.WriteLine("No suitable shape with connection points found in the worksheet.");
+                    return;
+                }
+
+                Console.WriteLine($"Processing shape \"{targetShape.Name}\" (AutoShapeType: {targetShape.AutoShapeType}).");
+
+                // Retrieve all connection points of the shape.
+                // GetConnectionPoints returns an array of float[2] where [0] = X, [1] = Y.
+                float[][] connectionPoints = targetShape.GetConnectionPoints();
+
+                if (connectionPoints == null || connectionPoints.Length == 0)
+                {
+                    Console.WriteLine("The shape does not expose any connection points.");
+                    return;
+                }
+
+                Console.WriteLine($"Total connection points retrieved: {connectionPoints.Length}");
+
+                // Filter points that lie within the defined rectangle.
+                Console.WriteLine($"Filtering points inside rectangle: Left={RectLeft}, Top={RectTop}, Right={RectRight}, Bottom={RectBottom}");
+                int filteredCount = 0;
+                for (int i = 0; i < connectionPoints.Length; i++)
+                {
+                    float x = connectionPoints[i][0];
+                    float y = connectionPoints[i][1];
+
+                    bool inside = x >= RectLeft && x <= RectRight && y >= RectTop && y <= RectBottom;
+                    if (inside)
+                    {
+                        filteredCount++;
+                        Console.WriteLine($"Point {i + 1}: X={x}, Y={y}  <-- Inside");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Point {i + 1}: X={x}, Y={y}");
+                    }
+                }
+
+                Console.WriteLine($"Points inside rectangle: {filteredCount}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Log any unexpected errors.
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

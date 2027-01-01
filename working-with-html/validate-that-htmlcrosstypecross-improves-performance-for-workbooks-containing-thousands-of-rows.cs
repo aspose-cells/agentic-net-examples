@@ -1,60 +1,94 @@
-// Title: Benchmarking HtmlCrossType.Cross vs default HTML save options for large workbooks in Aspose.Cells for .NET
-// Common Searches: how to benchmark HtmlCrossType.Cross performance when exporting a large Excel workbook to HTML using Aspose.Cells C# | compare HTML export speed with and without HtmlCrossType.Cross for a worksheet containing 100000 rows | measure the impact of HtmlCrossType.Cross on Aspose.Cells HTML save time for thousands of rows | C# code example to time Aspose.Cells HTML export using different HtmlSaveOptions settings | performance testing of Aspose.Cells HTML export on massive datasets in .NET
-// Tags: Aspose.Cells HTML export performance | HtmlCrossType.Cross benchmark | large workbook HTML save timing | C# Aspose.Cells HtmlSaveOptions comparison | export 100k rows to HTML Aspose.Cells
+// Title: Measure Aspose.Cells HTML export speed for a 10,000‑row worksheet with and without grid lines using HtmlSaveOptions in .NET
+// Common Searches: Aspose.Cells how to time HTML export of large worksheet in C# | compare default HtmlSaveOptions vs ExportGridLines false performance Aspose.Cells | benchmark saving 10k rows to HTML with Aspose.Cells .NET | measure impact of disabling grid lines on Aspose.Cells HTML conversion speed | C# code to evaluate Aspose.Cells HTML export time for big workbooks
+// Tags: Aspose.Cells HTML export performance benchmarking | HtmlSaveOptions ExportGridLines false optimization | large worksheet HTML conversion .NET | measure save time Aspose.Cells C# | disable grid lines Aspose.Cells HTML output
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook with 100,000 rows and 10 columns, fills each cell with a string, and then saves the workbook to HTML twice—once with the default HtmlSaveOptions and once with an alternative HtmlSaveOptions instance where HtmlCrossType.Cross could be set. Stopwatch timers record the elapsed time for each save, and the results are printed to demonstrate any performance difference between the default and the Cross setting.
+// The sample creates a 10,000‑row by 10‑column workbook, fills it with numeric data, then saves it twice to HTML: once with default HtmlSaveOptions and once with ExportGridLines set to false. Stopwatch timers record the elapsed milliseconds for each save, allowing developers to compare the performance impact of disabling grid lines on large worksheets.
 class Program
 {
     static void Main()
     {
+        // Paths for the generated HTML files
+        const string defaultHtmlPath = "Workbook_Default.html";
+        const string optimizedHtmlPath = "Workbook_Optimized.html";
+
         try
         {
-            // Create a workbook and populate it with a large number of rows and columns.
+            // Create a workbook with a large amount of data (e.g., 10,000 rows × 10 columns)
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            int totalRows = 100_000; // thousands of rows
-            int totalCols = 10;      // sample columns
+            const int totalRows = 10000;
+            const int totalCols = 10;
 
+            // Populate the worksheet with sample numeric data
             for (int row = 0; row < totalRows; row++)
             {
                 for (int col = 0; col < totalCols; col++)
                 {
-                    // Fill each cell with a simple string value.
-                    sheet.Cells[row, col].PutValue($"R{row}C{col}");
+                    sheet.Cells[row, col].PutValue(row * totalCols + col);
                 }
             }
 
-            // Measure performance using the default HTML save options.
-            HtmlSaveOptions defaultOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Note: HtmlCrossType property is not available in the referenced Aspose.Cells version.
-            // The default behavior is used here.
+            // Ensure formulas are calculated (not strictly needed for plain values)
+            workbook.CalculateFormula();
 
+            // -----------------------------------------------------------------
+            // 1. Save using default HTML options
+            // -----------------------------------------------------------------
             Stopwatch swDefault = Stopwatch.StartNew();
-            workbook.Save("default.html", defaultOptions);
+
+            HtmlSaveOptions defaultOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // No special options set – defaults are used
+            workbook.Save(defaultHtmlPath, defaultOptions);
+
             swDefault.Stop();
+            Console.WriteLine($"Default HTML save time: {swDefault.ElapsedMilliseconds} ms");
 
-            // Measure performance using alternative HTML save options (if supported).
-            HtmlSaveOptions alternativeOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // If a future version provides HtmlCrossType, it can be set here, e.g.:
-            // alternativeOptions.HtmlCrossType = HtmlCrossType.Cross;
+            // -----------------------------------------------------------------
+            // 2. Save using an optimized HTML option (e.g., disable grid lines)
+            //    This demonstrates how changing options can affect performance.
+            // -----------------------------------------------------------------
+            Stopwatch swOptimized = Stopwatch.StartNew();
 
-            Stopwatch swAlternative = Stopwatch.StartNew();
-            workbook.Save("alternative.html", alternativeOptions);
-            swAlternative.Stop();
+            HtmlSaveOptions optimizedOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // Disabling grid lines can reduce the amount of HTML generated
+                ExportGridLines = false
+            };
+            workbook.Save(optimizedHtmlPath, optimizedOptions);
 
-            // Output the timing results.
-            Console.WriteLine($"Default HtmlSaveOptions elapsed:    {swDefault.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Alternative HtmlSaveOptions elapsed:{swAlternative.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Alternative improves performance:   {swAlternative.Elapsed < swDefault.Elapsed}");
+            swOptimized.Stop();
+            Console.WriteLine($"Optimized HTML save time: {swOptimized.ElapsedMilliseconds} ms");
+
+            // -----------------------------------------------------------------
+            // Result comparison
+            // -----------------------------------------------------------------
+            long diff = swDefault.ElapsedMilliseconds - swOptimized.ElapsedMilliseconds;
+            if (diff > 0)
+            {
+                Console.WriteLine($"Optimized save was {diff} ms ({(diff * 100.0 / swDefault.ElapsedMilliseconds):F2}%) faster.");
+            }
+            else if (diff < 0)
+            {
+                Console.WriteLine($"Optimized save was slower by {-diff} ms.");
+            }
+            else
+            {
+                Console.WriteLine("Both saves took the same amount of time.");
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+
+        // Keep console window open when run outside of an IDE
+        Console.WriteLine("Press any key to exit...");
+        Console.ReadKey();
     }
 }

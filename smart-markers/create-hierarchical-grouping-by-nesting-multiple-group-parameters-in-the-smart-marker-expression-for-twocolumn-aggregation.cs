@@ -1,98 +1,85 @@
-// Title: Generate an Excel report with hierarchical Category/SubCategory grouping using Aspose.Cells smart markers in C#
-// Common Searches: asp.net c# how to create hierarchical grouping with smart markers in Aspose.Cells | using GroupBy smart marker for nested categories in Excel with Aspose.Cells | Aspose.Cells WorkbookDesigner example for category and subcategory totals | c# code to add subtotal rows with Sum smart marker in a grouped Excel report | two‑column aggregation with GroupBy and Sum smart markers in Aspose.Cells
-// Tags: Aspose.Cells GroupBy smart marker hierarchy | WorkbookDesigner hierarchical grouping Excel | C# smart marker subtotal calculation | Excel report two‑column aggregation Aspose.Cells | nested GroupBy markers for category subcategory
+// Title: Generate an Excel report with hierarchical Region‑Country grouping and two‑column aggregation using Aspose.Cells Smart Markers in C#
+// Common Searches: how to create hierarchical grouping with GroupBy smart marker in Aspose.Cells C# | Aspose.Cells smart marker example for grouping by Region and Country with sum and count | C# code to aggregate sales data by multiple columns using Aspose.Cells smart markers | using WorkbookDesigner to process nested GroupBy smart markers for Excel reports | generate Excel file with grouped totals using Aspose.Cells smart markers and DataTable
+// Tags: GroupBy smart marker Aspose.Cells | hierarchical Excel grouping C# | two‑column aggregation Aspose.Cells | WorkbookDesigner smart marker processing | Excel report generation with DataTable C#
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, places smart markers that first group rows by Category and then by SubCategory, adds detail rows with Data markers and subtotal rows with Sum markers, supplies a DataTable of sales data, processes the template with WorkbookDesigner, and saves the hierarchical report as HierarchicalGroupingReport.xlsx.
-class HierarchicalGroupingExample
+// The sample builds a DataTable containing Region, Country, and Amount columns, creates an in‑memory Excel template that uses the smart marker '&=GroupBy(Region, Country)' to group rows hierarchically, adds Country, SUM(Amount) and COUNT(Amount) markers, processes the template with WorkbookDesigner, and saves the resulting workbook showing grouped totals per region and country.
+class Program
 {
     static void Main()
     {
+        const string templatePath = "SmartMarkerTemplate.xlsx";
+        const string resultPath = "SmartMarkerResult.xlsx";
+
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet and name it
-            var sheet = workbook.Worksheets[0];
-            sheet.Name = "Report";
-
-            // -------------------------------------------------
-            // Build the template with smart markers for grouping
-            // -------------------------------------------------
-            // Header row
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("SubCategory");
-            sheet.Cells["C1"].PutValue("Amount");
-
-            // First level group (Category)
-            sheet.Cells["A2"].PutValue("&=GroupBy(Category)");
-            // Second level group (SubCategory) – nested under Category
-            sheet.Cells["B3"].PutValue("&=GroupBy(SubCategory)");
-            // Detail row – display the Amount value
-            sheet.Cells["C4"].PutValue("&=Data(Amount)");
-
-            // Subtotal for each SubCategory
-            sheet.Cells["B5"].PutValue("SubTotal:");
-            sheet.Cells["C5"].PutValue("&=Sum(Amount)");
-
-            // Subtotal for each Category (after SubCategory group)
-            sheet.Cells["A6"].PutValue("Category Total:");
-            sheet.Cells["C6"].PutValue("&=Sum(Amount)");
-
-            // Grand total (after all groups)
-            sheet.Cells["A7"].PutValue("Grand Total:");
-            sheet.Cells["C7"].PutValue("&=Sum(Amount)");
-
-            // -------------------------------------------------
-            // Prepare the data source
-            // -------------------------------------------------
-            DataTable dt = new DataTable("SalesData");
-            dt.Columns.Add("Category", typeof(string));
-            dt.Columns.Add("SubCategory", typeof(string));
+            // ------------------------------------------------------------
+            // 1. Prepare sample data (DataTable) with two‑level hierarchy
+            // ------------------------------------------------------------
+            DataTable dt = new DataTable("Sales");
+            dt.Columns.Add("Region", typeof(string));
+            dt.Columns.Add("Country", typeof(string));
             dt.Columns.Add("Amount", typeof(double));
 
-            // Sample data
-            dt.Rows.Add("Beverages", "Tea", 120.5);
-            dt.Rows.Add("Beverages", "Coffee", 210.0);
-            dt.Rows.Add("Beverages", "Juice", 85.75);
-            dt.Rows.Add("Food", "Bread", 150.0);
-            dt.Rows.Add("Food", "Cheese", 230.25);
-            dt.Rows.Add("Food", "Fruit", 95.5);
-            dt.Rows.Add("Food", "Vegetables", 180.0);
-            dt.Rows.Add("Snacks", "Chips", 75.0);
-            dt.Rows.Add("Snacks", "Nuts", 110.0);
+            dt.Rows.Add("North America", "USA", 1200.50);
+            dt.Rows.Add("North America", "USA", 850.75);
+            dt.Rows.Add("North America", "Canada", 430.00);
+            dt.Rows.Add("Europe", "Germany", 980.20);
+            dt.Rows.Add("Europe", "Germany", 1120.40);
+            dt.Rows.Add("Europe", "France", 760.30);
+            dt.Rows.Add("Asia", "Japan", 540.00);
+            dt.Rows.Add("Asia", "China", 660.00);
+            dt.Rows.Add("Asia", "China", 720.00);
 
-            // -------------------------------------------------
-            // Process the smart markers using WorkbookDesigner
-            // -------------------------------------------------
-            var designer = new WorkbookDesigner(workbook);
+            // ------------------------------------------------------------
+            // 2. Create a workbook that will serve as the Smart Marker template
+            // ------------------------------------------------------------
+            Workbook templateWb = new Workbook();
+            Worksheet sheet = templateWb.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Header row
+            cells["A1"].PutValue("Region");
+            cells["B1"].PutValue("Country");
+            cells["C1"].PutValue("Total Amount");
+            cells["D1"].PutValue("Count");
+
+            // Smart marker row – hierarchical grouping with two‑column aggregation
+            cells["A2"].PutValue("&=GroupBy(Region, Country)");
+            cells["B2"].PutValue("&=Country");
+            cells["C2"].PutValue("&=SUM(Amount)");
+            cells["D2"].PutValue("&=COUNT(Amount)");
+
+            // Save the template (optional – useful for debugging)
+            templateWb.Save(templatePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Template workbook saved to '{templatePath}'.");
+
+            // ------------------------------------------------------------
+            // 3. Process the smart markers using WorkbookDesigner
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner();
+
+            // Use the in‑memory template workbook directly (avoids FileNotFoundException)
+            designer.Workbook = templateWb;
+
             designer.SetDataSource(dt);
-            designer.Process();
+            designer.Process(); // generate the result
 
-            // -------------------------------------------------
-            // Save the result
-            // -------------------------------------------------
-            string outputPath = "HierarchicalGroupingReport.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Report saved successfully to '{outputPath}'.");
+            // ------------------------------------------------------------
+            // 4. Save the generated workbook
+            // ------------------------------------------------------------
+            designer.Workbook.Save(resultPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Result workbook with hierarchical grouping saved to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while generating the report:");
+            Console.WriteLine("An error occurred:");
             Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

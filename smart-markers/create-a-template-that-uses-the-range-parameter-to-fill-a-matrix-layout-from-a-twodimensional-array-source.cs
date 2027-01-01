@@ -1,66 +1,67 @@
-// Title: Using Aspose.Cells Range to populate a matrix layout from a 2D string array in C#
-// Common Searches: c# aspnet fill excel range with two dimensional string array using aspose.cells | how to create a matrix layout starting at B2 with Aspose.Cells Range | apply bold gray header style to first row of a range in Aspose.Cells C# | populate excel worksheet from multidimensional array with Aspose.Cells | save workbook as xlsx after filling range with array Aspose.Cells C#
-// Tags: populate range from two‑dimensional array Aspose.Cells | matrix layout creation with Range API C# | apply bold light‑gray header style Aspose.Cells | initialize range at B2 cell Aspose.Cells | export workbook to XLSX using Aspose.Cells
+// Title: How to fill an Excel worksheet matrix using Aspose.Cells Range with a two‑dimensional int array in C#
+// Common Searches: Aspose.Cells C# fill a worksheet range with a 2D int[,] array | Create a matrix layout in Excel using Aspose.Cells Range object | Write multidimensional array to Excel cells and save as XLSX with Aspose.Cells | C# example for assigning a two‑dimensional array to a worksheet range in Aspose.Cells | How to use Worksheet.Cells.CreateRange to insert a matrix in Aspose.Cells
+// Tags: fill range from 2d array Aspose.Cells | create matrix layout worksheet Aspose.Cells C# | assign int[,] to worksheet cells Aspose.Cells | save workbook as xlsx Aspose.Cells | worksheet cells create range with dimensions Aspose.Cells
 
 using System;
-using System.Drawing;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsMatrixFill
+namespace RangeMatrixTemplate
 {
-    // The example creates a new Workbook, defines a 4×3 string[,] array, builds a Range starting at cell B2 sized to the array, assigns the array to the Range's Value, styles the first row as a bold light‑gray header, and saves the result as MatrixLayout.xlsx.
+    // The example creates a new Workbook, defines a 4x5 int[,] matrix, uses Worksheet.Cells.CreateRange to build a range matching the matrix size starting at A1, assigns the matrix to the range's Value property, prints the written values to the console, and saves the file as "MatrixFromArray.xlsx" while handling any exceptions.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Initialize a new workbook
                 Workbook workbook = new Workbook();
 
                 // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Define a two‑dimensional source array
-                string[,] sourceData = new string[,]
+                // Define a two‑dimensional source array (matrix)
+                int[,] sourceMatrix = new int[,]
                 {
-                    { "Header1", "Header2", "Header3" },
-                    { "Row1Col1", "Row1Col2", "Row1Col3" },
-                    { "Row2Col1", "Row2Col2", "Row2Col3" },
-                    { "Row3Col1", "Row3Col2", "Row3Col3" }
+                    { 11, 12, 13, 14, 15 },
+                    { 21, 22, 23, 24, 25 },
+                    { 31, 32, 33, 34, 35 },
+                    { 41, 42, 43, 44, 45 }
                 };
 
-                // Determine the start cell for the matrix layout (e.g., B2)
-                int startRow = 1;      // zero‑based index (row 2)
-                int startColumn = 1;   // zero‑based index (column B)
+                // Determine the size of the matrix
+                int rows = sourceMatrix.GetLength(0);
+                int cols = sourceMatrix.GetLength(1);
 
-                // Create a range that matches the size of the source array
-                int rows = sourceData.GetLength(0);
-                int columns = sourceData.GetLength(1);
-                AsposeRange targetRange = sheet.Cells.CreateRange(startRow, startColumn, rows, columns);
+                // Create a range that matches the matrix dimensions (starting at A1)
+                AsposeRange matrixRange = worksheet.Cells.CreateRange(0, 0, rows, cols);
 
-                // Fill the range with the source data
-                targetRange.Value = sourceData;
+                // Fill the range with the source matrix
+                matrixRange.Value = sourceMatrix;
 
-                // Optionally, apply a style to the header row
-                Style headerStyle = workbook.CreateStyle();
-                headerStyle.Font.IsBold = true;
-                headerStyle.ForegroundColor = Color.LightGray;
-                headerStyle.Pattern = BackgroundType.Solid;
-
-                // Apply the style to the first row of the range (the header)
-                AsposeRange headerRange = sheet.Cells.CreateRange(startRow, startColumn, 1, columns);
-                headerRange.ApplyStyle(headerStyle, new StyleFlag() { FontBold = true, CellShading = true });
+                // Verify that the data was written correctly by reading back
+                Console.WriteLine("Matrix written to worksheet:");
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        Console.Write(worksheet.Cells[r, c].StringValue.PadRight(5));
+                    }
+                    Console.WriteLine();
+                }
 
                 // Save the workbook to a file
-                string outputPath = "MatrixLayout.xlsx";
+                string outputPath = "MatrixFromArray.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred while creating the matrix layout:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

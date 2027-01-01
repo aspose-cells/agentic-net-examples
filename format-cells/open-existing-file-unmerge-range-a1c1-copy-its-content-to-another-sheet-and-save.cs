@@ -1,68 +1,79 @@
-// Title: Unmerge cells A1:C1 and copy them to a new worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unmerge a merged range and copy its values to another sheet | How to copy unmerged cells from one worksheet to a new worksheet using Aspose.Cells | C# code to unmerge A1:C1 and duplicate the range on a different worksheet with Aspose.Cells | Aspose.Cells example for unmerging cells and copying formatting to a new sheet in .NET | Copy merged header row after unmerging with Aspose.Cells for .NET
-// Tags: unmerge cells Aspose.Cells C# | copy range between worksheets Aspose.Cells | create new worksheet Aspose.Cells | transfer cell formatting Aspose.Cells | handle merged header row Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The program loads or creates Input.xlsx, unmerges the A1:C1 range on the first worksheet, copies its values, formulas, and formatting to a newly added worksheet named 'CopySheet', and saves the result as Output.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths to the input and output Excel files.
+        // Adjust these paths as needed or pass them via command‑line arguments.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException.
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Input file '{inputPath}' not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Load the existing workbook.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Load existing workbook or create a new one if the input file is missing.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // ------------------------------------------------------------
+            // Step 1: Unmerge the range A1:C1 on the source worksheet.
+            // ------------------------------------------------------------
+            // Use the first worksheet as the source. Change the index if required.
+            Worksheet sourceSheet = workbook.Worksheets[0];
+
+            // Create a Range object that represents A1:C1.
+            AsposeRange sourceRange = sourceSheet.Cells.CreateRange("A1:C1");
+
+            // Unmerge the cells. If the range is not merged, this call has no effect.
+            sourceRange.UnMerge();
+
+            // ------------------------------------------------------------
+            // Step 2: Copy the (now unmerged) content to another worksheet.
+            // ------------------------------------------------------------
+            // Ensure there is a destination worksheet.
+            Worksheet destSheet;
+            if (workbook.Worksheets.Count > 1)
             {
-                workbook = new Workbook(inputPath);
+                destSheet = workbook.Worksheets[1];
             }
             else
             {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Name = "Sheet1";
-
-                // Populate sample data in A1:C1
-                ws.Cells["A1"].PutValue("Header1");
-                ws.Cells["B1"].PutValue("Header2");
-                ws.Cells["C1"].PutValue("Header3");
-
-                // Merge A1:C1 to simulate the original scenario
-                ws.Cells.Merge(0, 0, 1, 3);
-
-                // Save the temporary input file (optional)
-                workbook.Save(inputPath);
+                // Add a new worksheet at the end of the collection.
+                int newIndex = workbook.Worksheets.Add();
+                destSheet = workbook.Worksheets[newIndex];
+                destSheet.Name = "CopySheet";
             }
 
-            // Get the first worksheet (source)
-            Worksheet sourceSheet = workbook.Worksheets[0];
+            // Create a destination range with the same address.
+            AsposeRange destRange = destSheet.Cells.CreateRange("A1:C1");
 
-            // Unmerge the range A1:C1 in the source sheet using Aspose.Cells.Range
-            Aspose.Cells.Range sourceRange = sourceSheet.Cells.CreateRange("A1:C1");
-            sourceRange.UnMerge();
+            // Copy the source range (values, formulas, formatting, etc.) to the destination.
+            sourceRange.Copy(destRange);
 
-            // Add a new worksheet to copy the content into (target)
-            Worksheet targetSheet = workbook.Worksheets.Add("CopySheet");
+            // ------------------------------------------------------------
+            // Step 3: Save the modified workbook.
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Create corresponding range in the target sheet
-            Aspose.Cells.Range targetRange = targetSheet.Cells.CreateRange("A1:C1");
-
-            // Copy the content (values, formulas, formatting) from source to target
-            targetRange.Copy(sourceRange);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed successfully. Output saved to '{outputPath}'.");
+            Console.WriteLine($"Successfully processed '{inputPath}'.");
+            Console.WriteLine($"Unmerged range A1:C1 and copied its content to sheet '{destSheet.Name}'.");
+            Console.WriteLine($"Saved result as '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors that occur during processing.
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

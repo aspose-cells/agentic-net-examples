@@ -1,60 +1,71 @@
-// Title: Save a workbook after smart marker processing to XLSX while keeping formulas editable using Aspose.Cells for .NET
-// Common Searches: C# how to export a smart marker processed Excel file as .xlsx with formulas intact using Aspose.Cells | Aspose.Cells WorkbookDesigner export to XLSX preserving editable formulas | process smart markers and save result workbook without converting formulas to values in .NET | save smart marker template to XLSX while retaining formula cells in C#
-// Tags: WorkbookDesigner smart marker processing | export workbook to xlsx Aspose.Cells | preserve editable formulas Aspose.Cells | C# DataTable smart marker data source | save processed template as xlsx
+// Title: Save a smart‑marker processed workbook as XLSX with editable formulas using Aspose.Cells for .NET
+// Common Searches: how to keep formulas editable after processing smart markers with Aspose.Cells in C# | Aspose.Cells C# export smart marker workbook to XLSX without converting formulas to values | save processed smart marker template as .xlsx while preserving formula cells using WorkbookDesigner | preserve calculated columns after smart marker replacement when saving workbook in C#
+// Tags: smart marker export to xlsx | editable formulas after workbook save | WorkbookDesigner save format c# | Aspose.Cells preserve formulas | processed template export c#
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel template containing smart markers (or creates one), assigns a DataTable as the data source via WorkbookDesigner, processes the smart markers, and then saves the resulting workbook as an XLSX file, ensuring that all formulas remain editable.
-class SmartMarkerExport
+namespace SmartMarkerExport
 {
-    static void Main()
+    // The example loads a SmartMarkerTemplate.xlsx workbook, creates a DataTable with a calculated Total column, assigns it as the data source for a WorkbookDesigner, processes the smart markers, ensures the output directory exists, and then saves the resulting workbook as ProcessedWorkbook.xlsx in XLSX format, keeping all formulas editable.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string templatePath = "TemplateWithSmartMarkers.xlsx";
-            Workbook workbook;
+            // Paths for input template and output workbook
+            string templatePath = "SmartMarkerTemplate.xlsx";
+            string outputPath = "ProcessedWorkbook.xlsx";
 
-            // Load existing template if present; otherwise create a simple workbook with placeholder smart markers
-            if (File.Exists(templatePath))
+            // Verify that the template file exists
+            if (!File.Exists(templatePath))
             {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Name: &=\"DataSource.Name\"");
-                ws.Cells["A2"].PutValue("Age: &=\"DataSource.Age\"");
+                Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
+                return;
             }
 
-            // Initialize designer and set the data source
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            DataTable dataSource = GetDataSource();
-            designer.SetDataSource(dataSource); // SetDataSource accepts DataTable
-            designer.Process(); // Process smart markers
+            try
+            {
+                // Load the workbook that contains smart markers
+                Workbook workbook = new Workbook(templatePath);
 
-            // Save the result workbook
-            string resultPath = "Result.xlsx";
-            workbook.Save(resultPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {resultPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+                // Prepare sample data for smart marker replacement
+                DataTable dt = new DataTable("Products");
+                dt.Columns.Add("Name", typeof(string));
+                dt.Columns.Add("Quantity", typeof(int));
+                dt.Columns.Add("Price", typeof(double));
+                dt.Columns.Add("Total", typeof(double), "Quantity * Price"); // Formula column (optional)
 
-    // Sample data source for smart markers (DataTable with columns matching marker fields)
-    static DataTable GetDataSource()
-    {
-        DataTable dt = new DataTable("DataSource");
-        dt.Columns.Add("Name", typeof(string));
-        dt.Columns.Add("Age", typeof(int));
-        dt.Rows.Add("John Doe", 30);
-        dt.Rows.Add("Jane Smith", 25);
-        return dt;
+                dt.Rows.Add("Apple", 10, 0.5);
+                dt.Rows.Add("Banana", 5, 0.3);
+                dt.Rows.Add("Orange", 8, 0.4);
+
+                // Use WorkbookDesigner to process smart markers
+                WorkbookDesigner designer = new WorkbookDesigner
+                {
+                    Workbook = workbook
+                };
+                designer.SetDataSource(dt);
+                designer.Process(); // Smart marker processing
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the processed workbook to XLSX format.
+                // Formulas remain editable in the resulting file.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook successfully saved to \"{outputPath}\" with editable formulas.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

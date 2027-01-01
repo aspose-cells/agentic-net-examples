@@ -1,75 +1,91 @@
-// Title: How to apply a bold yellow style with thin borders to every cell in a named range using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells apply custom style to a named range in an existing workbook | set bold font and yellow background for cells in a named range using Aspose.Cells API | iterate over cells of a named range and assign a style with borders in .NET | retrieve named range by name and format its cells with Aspose.Cells for .NET | apply same formatting to all cells inside a defined name in Excel via Aspose.Cells
-// Tags: uniform formatting for cells in a named range Aspose.Cells | bold font with yellow background and thin borders C# | access named range object Aspose.Cells | format Excel named range cells programmatically .NET | loop through range cells to set style Aspose.Cells
-
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using System.Drawing;
+
+// Alias to avoid conflict with System.Range introduced in newer .NET versions
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an existing workbook, creates a custom style (bold font, yellow fill, thin borders), retrieves the named range "MyRange", iterates through each cell in that range to apply the style, and saves the updated workbook.
-class ApplyCustomStyleToNamedRange
+namespace ApplyStyleToNamedRange
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Paths for input and output workbooks
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
-            const string namedRangeName = "MyRange";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Name of the defined range to style
+            const string namedRange = "MyRange";
+
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Create a custom style
-            Style customStyle = workbook.CreateStyle();
-            customStyle.Font.IsBold = true;
-            customStyle.ForegroundColor = Color.Yellow;
-            customStyle.Pattern = BackgroundType.Solid;
-            customStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            customStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-            customStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-            customStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-
-            // Retrieve the named range
-            AsposeRange namedRange = workbook.Worksheets.GetRangeByName(namedRangeName);
-            if (namedRange == null)
-            {
-                Console.WriteLine($"Named range '{namedRangeName}' not found.");
-                return;
-            }
-
-            // Apply the style to each cell within the range
-            Worksheet ws = namedRange.Worksheet;
-            int firstRow = namedRange.FirstRow;
-            int firstColumn = namedRange.FirstColumn;
-            int rowCount = namedRange.RowCount;
-            int columnCount = namedRange.ColumnCount;
-
-            for (int i = 0; i < rowCount; i++)
-            {
-                for (int j = 0; j < columnCount; j++)
+                // Verify that the input file exists to prevent FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    Cell cell = ws.Cells[firstRow + i, firstColumn + j];
-                    cell.SetStyle(customStyle);
+                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Retrieve the range by its defined name.
+                // In recent Aspose.Cells versions the method is GetRangeByName.
+                AsposeRange range = workbook.Worksheets.GetRangeByName(namedRange);
+                if (range == null)
+                {
+                    Console.WriteLine($"Named range \"{namedRange}\" was not found in the workbook.");
+                    return;
+                }
+
+                // -------------------------------------------------------------
+                // Create a custom style to be applied to every cell in the range.
+                // -------------------------------------------------------------
+                Style customStyle = workbook.CreateStyle();
+
+                // Font settings
+                customStyle.Font.Name = "Calibri";
+                customStyle.Font.Size = 11;
+                customStyle.Font.Color = Color.DarkBlue;
+                customStyle.Font.IsBold = false;
+
+                // Fill (background) settings
+                customStyle.ForegroundColor = Color.LightYellow;
+                customStyle.Pattern = BackgroundType.Solid;
+
+                // Alignment settings
+                customStyle.HorizontalAlignment = TextAlignmentType.Center;
+                customStyle.VerticalAlignment = TextAlignmentType.Center;
+                customStyle.IsTextWrapped = true;
+
+                // Border settings – thin black border on all sides
+                customStyle.SetBorder(BorderType.LeftBorder, CellBorderType.Thin, Color.Black);
+                customStyle.SetBorder(BorderType.RightBorder, CellBorderType.Thin, Color.Black);
+                customStyle.SetBorder(BorderType.TopBorder, CellBorderType.Thin, Color.Black);
+                customStyle.SetBorder(BorderType.BottomBorder, CellBorderType.Thin, Color.Black);
+
+                // -------------------------------------------------------------
+                // Define which parts of the style should be applied.
+                // Setting All = true applies every modified attribute.
+                // -------------------------------------------------------------
+                StyleFlag flag = new StyleFlag { All = true };
+
+                // Apply the style to the entire named range.
+                range.ApplyStyle(customStyle, flag);
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Style applied successfully to named range \"{namedRange}\".");
+                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

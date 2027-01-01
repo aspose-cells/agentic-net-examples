@@ -1,54 +1,139 @@
-// Title: Load an Excel workbook with Aspose.Cells in C# and keep only selected worksheets by index
-// Common Searches: c# aspnet load excel file with aspose.cells and retain only worksheets at indexes 0 2 4 | how to filter worksheets by index when opening a workbook using Aspose.Cells for .NET | remove unwanted sheets after loading workbook with Aspose.Cells C# example | select specific worksheets during workbook load aspnet aspose.cells | aspose.cells load workbook then delete sheets not in keep list c#
-// Tags: load workbook with selected worksheets Aspose.Cells | filter worksheets by index C# | remove sheets not in keep list Aspose.Cells | select worksheets during load Aspose.Cells | worksheet index based filtering Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// The example checks for the input Excel file, defines a zero‑based list of worksheet indices to keep, loads the workbook with Aspose.Cells, iterates backward through the worksheets removing any whose index is not in the list, and saves the filtered workbook to a new file.
-class Program
+namespace LoadFilterDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        /// 1. Path to the source Excel file.
+        /// 2. Comma‑separated list of zero‑based worksheet indices to load (e.g. "0,2,4").
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length != 2)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: LoadFilterDemo <sourceFilePath> <sheetIndices>");
+                Console.WriteLine("Example: LoadFilterDemo \"C:\\Data\\Sample.xlsx\" \"0,2,4\"");
                 return;
             }
 
-            // Example user‑provided list of worksheet indices to keep (zero‑based)
-            List<int> sheetsToKeep = new List<int> { 0, 2, 4 };
+            string sourcePath = args[0];
+            string indicesArg = args[1];
 
-            // Load the workbook normally
-            Workbook workbook = new Workbook(inputPath);
-
-            // Remove worksheets whose indices are NOT in the keep list
-            // Iterate backwards to avoid index shifting when removing sheets
-            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+            if (!File.Exists(sourcePath))
             {
-                if (!sheetsToKeep.Contains(i))
-                {
-                    workbook.Worksheets.RemoveAt(i);
-                }
+                Console.WriteLine($"Error: File not found – {sourcePath}");
+                return;
             }
 
-            // Save the resulting workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Parse the list of indices
+            int[] sheetIndices;
+            try
+            {
+                sheetIndices = indicesArg
+                    .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => int.Parse(s.Trim()))
+                    .ToArray();
+
+                if (sheetIndices.Length == 0)
+                {
+                    Console.WriteLine("Error: No sheet indices were provided.");
+                    return;
+                }
+
+                if (sheetIndices.Any(i => i < 0))
+                {
+                    Console.WriteLine("Error: Sheet indices must be zero‑based non‑negative integers.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error parsing sheet indices: {ex.Message}");
+                return;
+            }
+
+            // Configure LoadOptions with a LoadFilter that selects the requested sheets.
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            LoadFilter filter = null;
+
+            try
+            {
+                // Try to use the SheetIndexes property (available in newer versions)
+                filter = new LoadFilter();
+                var prop = filter.GetType().GetProperty("SheetIndexes");
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(filter, sheetIndices);
+                    Console.WriteLine("LoadFilter configured using SheetIndexes property.");
+                }
+                else
+                {
+                    // Fallback to start sheet / sheet count constructor (contiguous range)
+                    int start = sheetIndices.Min();
+                    int count = sheetIndices.Max() - start + 1;
+                    var ctor = typeof(LoadFilter).GetConstructor(new[] { typeof(int), typeof(int) });
+                    if (ctor != null)
+                    {
+                        filter = (LoadFilter)ctor.Invoke(new object[] { start, count });
+                        Console.WriteLine("LoadFilter configured using start sheet / sheet count constructor (contiguous range fallback).");
+                    }
+                    else
+                    {
+                        // As a last resort, use default filter (loads all sheets)
+                        filter = new LoadFilter();
+                        Console.WriteLine("LoadFilter could not be configured for specific sheets; loading all worksheets.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error configuring LoadFilter: {ex.Message}");
+                filter = new LoadFilter(); // fallback to default
+            }
+
+            loadOptions.LoadFilter = filter;
+
+            // Load the workbook with the configured filter
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(sourcePath, loadOptions);
+                Console.WriteLine($"Workbook loaded successfully from \"{sourcePath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
+
+            // List the worksheets that were actually loaded
+            Console.WriteLine("Worksheets loaded:");
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            {
+                Worksheet ws = workbook.Worksheets[i];
+                Console.WriteLine($"  Index {i}: \"{ws.Name}\"");
+            }
+
+            // Save the filtered workbook
+            string outputPath = Path.Combine(
+                Path.GetDirectoryName(sourcePath) ?? Environment.CurrentDirectory,
+                $"Filtered_{Path.GetFileNameWithoutExtension(sourcePath)}.xlsx");
+
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Filtered workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving filtered workbook: {ex.Message}");
+            }
         }
     }
 }

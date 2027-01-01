@@ -1,81 +1,113 @@
-// Title: Refresh all query tables in an Excel workbook and capture any refresh errors using Aspose.Cells for .NET
-// Common Searches: C# iterate over worksheets and refresh query tables with Aspose.Cells | Aspose.Cells .NET capture errors when refreshing external data connections | How to handle query table refresh exceptions in a workbook using Aspose.Cells | Refresh query tables after changing connection strings with Aspose.Cells C# example
-// Tags: Aspose.Cells query table iteration C# | Aspose.Cells external connection error handling | Aspose.Cells workbook save after data refresh | Aspose.Cells exception logging for query tables | Aspose.Cells .NET query table processing
+// Title: Update Excel external connection strings and refresh all query tables with error handling using Aspose.Cells for .NET
+// Common Searches: how to change external connection strings in an Excel workbook with Aspose.Cells C# | refresh all query tables after modifying data connections using Aspose.Cells .NET | capture exceptions from Workbook.RefreshAll in Aspose.Cells | programmatically update Excel data connections and refresh queries in C# | Aspose.Cells refresh query tables and detect refresh failures
+// Tags: modify external connection strings Aspose.Cells | Workbook.RefreshAll error handling | refresh query tables programmatically .NET | update Excel data connections C# | capture refresh exceptions Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-namespace AsposeCellsExample
+namespace RefreshQueryTablesDemo
 {
-    // The sample loads an existing Excel file, loops through each worksheet and its QueryTable objects, attempts to refresh each table (the RefreshData call is optional for version compatibility), records any exceptions per table, reports collected errors or a success message, and finally saves the workbook to a new file.
+    // Loads an Excel workbook, updates each external connection string that contains a specific placeholder, calls Workbook.RefreshAll to refresh all query tables and related external data objects while catching any refresh exceptions, and saves the modified workbook to a new file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Paths for input and output workbooks.
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
+            // Verify that the input file exists before attempting to load it.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
+            // Load the workbook.
+            Workbook workbook;
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Collect any errors that occur while processing query tables
-                List<string> processingErrors = new List<string>();
-
-                // Iterate through all worksheets and their query tables
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    foreach (QueryTable qt in sheet.QueryTables)
-                    {
-                        try
-                        {
-                            // In some Aspose.Cells versions QueryTable does not expose a RefreshData method.
-                            // If the method exists, it can be called here. Otherwise, we simply note that
-                            // the table was found. This keeps the code compatible across versions.
-                            // Uncomment the following line if your version supports RefreshData():
-                            // qt.RefreshData();
-
-                            // Placeholder operation – you can add custom logic here if needed.
-                        }
-                        catch (Exception ex)
-                        {
-                            // Record any exception related to this query table
-                            processingErrors.Add($"Table '{qt.Name}': {ex.Message}");
-                        }
-                    }
-                }
-
-                // Report any processing errors
-                if (processingErrors.Count > 0)
-                {
-                    Console.WriteLine("Processing completed with errors:");
-                    foreach (string err in processingErrors)
-                    {
-                        Console.WriteLine(err);
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("All query tables processed successfully.");
-                }
-
-                // Save the updated workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 1. Modify all external connection strings.
+            // -----------------------------------------------------------------
+            const string oldServerToken = "OLD_SERVER";
+            const string newServerToken = "NEW_SERVER";
+
+            if (workbook.DataConnections.Count == 0)
+            {
+                Console.WriteLine("No external connections found in the workbook.");
+            }
+            else
+            {
+                Console.WriteLine($"Found {workbook.DataConnections.Count} external connection(s). Modifying connection strings...");
+
+                foreach (ExternalConnection conn in workbook.DataConnections)
+                {
+                    string original = conn.ConnectionString ?? string.Empty;
+                    if (original.Contains(oldServerToken, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string modified = original.Replace(oldServerToken, newServerToken, StringComparison.OrdinalIgnoreCase);
+                        conn.ConnectionString = modified;
+                        Console.WriteLine($"Connection Id {conn.Id}: connection string updated.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Connection Id {conn.Id}: no placeholder found, string left unchanged.");
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Refresh all query tables (and other external data objects).
+            // -----------------------------------------------------------------
+            bool anyRefreshError = false;
+            try
+            {
+                // RefreshAll refreshes query tables, pivot tables, and other external data sources.
+                workbook.RefreshAll();
+                Console.WriteLine("All query tables refreshed successfully.");
+            }
+            catch (Exception ex)
+            {
+                anyRefreshError = true;
+                Console.WriteLine($"[Exception] RefreshAll failed: {ex.Message}");
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Save the workbook.
+            // -----------------------------------------------------------------
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 4. Final status.
+            // -----------------------------------------------------------------
+            if (anyRefreshError)
+            {
+                Console.WriteLine("Refresh completed with errors. Review the messages above for details.");
+            }
+            else
+            {
+                Console.WriteLine("Refresh completed without errors.");
             }
         }
     }

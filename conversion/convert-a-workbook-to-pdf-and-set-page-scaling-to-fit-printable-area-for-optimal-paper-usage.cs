@@ -1,69 +1,120 @@
 // Title: Convert an Excel workbook to PDF with fit‑to‑page scaling in C# using Aspose.Cells
-// Common Searches: c# aspnet convert excel file to pdf with fit to page width using Aspose.Cells | set worksheet page setup to fit one page wide before exporting to PDF with Aspose.Cells | Aspose.Cells PDF export fit to printable area example in C# | how to use FitToPagesWide and FitToPagesTall in Aspose.Cells when saving as PDF | generate PDF from Excel with optimal paper usage Aspose.Cells C#
-// Tags: Aspose.Cells PDF export with page scaling | FitToPagesWide worksheet scaling Aspose.Cells | Excel to PDF conversion C# Aspose.Cells | page setup fit-to-page before PDF save | optimize PDF paper usage Aspose.Cells
+// Common Searches: c# aspose.cells convert xlsx to pdf fit sheet to one page wide | set print area to used range and fit to printable area before PDF export aspose.cells | aspose.cells PdfSaveOptions OnePagePerSheet example c# | how to scale Excel worksheet to printable area when saving as PDF using Aspose.Cells | c# code to create sample workbook and export to pdf with page layout view aspose.cells
+// Tags: Aspose.Cells PDFSaveOptions OnePagePerSheet | fit worksheet to printable area Aspose.Cells | set worksheet print area programmatically C# | export Excel workbook to PDF with page scaling | C# Aspose.Cells page layout view for PDF export | convert XLSX to PDF fit-to-page Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing Excel workbook (or creates a simple one if missing), configures each worksheet's PageSetup to fit the content to one page wide while allowing the height to adjust automatically, and then saves the workbook as a PDF using Aspose.Cells, ensuring optimal paper usage.
-class Program
+namespace WorkbookToPdfConverter
 {
-    static void Main()
+    // The example loads an Excel workbook (or creates a sample one), sets each worksheet's print area to its used range, configures the page setup to fit the sheet to one page wide while allowing height to adjust, switches to Page Layout view, applies PdfSaveOptions with OnePagePerSheet enabled, and saves the workbook as a PDF.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        Workbook workbook = null;
-
-        // Ensure the input file exists; create a simple workbook if it does not.
-        if (File.Exists(inputPath))
+        static void Main(string[] args)
         {
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
-                return;
-            }
-        }
-        else
-        {
-            try
-            {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Sheet1";
-                sheet.Cells["A1"].PutValue("Sample data");
-                workbook.Save(inputPath);
-                Console.WriteLine($"Created sample workbook '{inputPath}'.");
+                // Determine input and output paths
+                string inputPath;
+                string outputPath;
+
+                if (args.Length >= 2)
+                {
+                    inputPath = args[0];
+                    outputPath = args[1];
+                }
+                else
+                {
+                    // Use default file names in the executable directory
+                    string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                    inputPath = Path.Combine(exeDir, "sample.xlsx");
+                    outputPath = Path.Combine(exeDir, "sample_converted.pdf");
+                }
+
+                // Load existing workbook or create a sample one if missing
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
+
+                // Apply page scaling to fit the printable area for each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Use the used range as the print area
+                    string usedRange = sheet.Cells.MaxDisplayRange.RefersTo;
+                    sheet.PageSetup.PrintArea = usedRange;
+
+                    // Fit the sheet to one page wide; height adjusts automatically
+                    sheet.PageSetup.FitToPagesWide = 1;
+                    sheet.PageSetup.FitToPagesTall = 0;
+
+                    // Set worksheet view to Page Layout so scaling is respected
+                    sheet.ViewType = ViewType.PageLayoutView;
+                }
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                    // Compliance = PdfCompliance.PdfA1b   // optional
+                };
+
+                // Save the workbook as PDF
+                Console.WriteLine($"Saving PDF to \"{outputPath}\"...");
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine("Conversion completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
-                return;
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
 
-        // Apply page setup to fit each worksheet to a single page width.
-        foreach (Worksheet sheet in workbook.Worksheets)
+        private static Workbook CreateSampleWorkbook()
         {
-            PageSetup pageSetup = sheet.PageSetup;
-            pageSetup.FitToPagesWide = 1;   // Fit to one page wide
-            pageSetup.FitToPagesTall = 0;   // Auto-adjust height
-        }
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "DemoData";
 
-        // Save the workbook as PDF.
-        try
-        {
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving PDF: {ex.Message}");
+            // Header
+            ws.Cells["A1"].PutValue("Product");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["C1"].PutValue("Price");
+
+            string[] products = { "Apple", "Banana", "Orange", "Grapes", "Mango" };
+            Random rnd = new Random();
+
+            // Data rows
+            for (int i = 0; i < products.Length; i++)
+            {
+                int row = i + 2;
+                ws.Cells[$"A{row}"].PutValue(products[i]);
+                ws.Cells[$"B{row}"].PutValue(rnd.Next(1, 20));
+                ws.Cells[$"C{row}"].PutValue(Math.Round(rnd.NextDouble() * 10, 2));
+            }
+
+            // Totals
+            int totalRow = products.Length + 3;
+            ws.Cells[$"A{totalRow}"].PutValue("Total");
+            ws.Cells[$"B{totalRow}"].Formula = $"=SUM(B2:B{totalRow - 1})";
+            ws.Cells[$"C{totalRow}"].Formula = $"=SUM(C2:C{totalRow - 1})";
+
+            // Evaluate formulas
+            wb.CalculateFormula();
+
+            return wb;
         }
     }
 }

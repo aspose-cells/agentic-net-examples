@@ -1,71 +1,113 @@
-// Title: Read a password‑protected Excel workbook and enumerate its pivot tables with Aspose.Cells for .NET (C#)
-// Common Searches: C# load encrypted Excel file using Aspose.Cells LoadOptions password | How to list all pivot tables in a protected workbook with Aspose.Cells | Aspose.Cells read pivot tables from password protected .xlsx in .NET | Iterate worksheets and get pivot table details from a secured Excel file using Aspose.Cells | Example of opening a password‑protected workbook and accessing PivotTable objects in C#
-// Tags: LoadOptions password protected workbook Aspose.Cells | Enumerate worksheet pivot tables Aspose.Cells C# | Retrieve pivot table name and source range Aspose.Cells | Open secured .xlsx file Aspose.Cells .NET | Iterate worksheets for pivot tables Aspose.Cells
+// Title: Open a password‑protected .xlsx file and enumerate its pivot tables using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load encrypted Excel workbook with password | read pivot tables from a protected .xlsx using Aspose.Cells LoadOptions | enumerate PivotTableCollection in a password‑protected workbook with Aspose.Cells | retrieve row, column, and data fields of pivot tables in a secured Excel file using C# | Aspose.Cells example for accessing pivot tables in an encrypted workbook
+// Tags: Aspose.Cells LoadOptions password | open encrypted .xlsx Aspose.Cells | read pivot tables Aspose.Cells | enumerate PivotTableCollection C# | list pivot table fields Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// The sample verifies the presence of an encrypted Excel file, creates a LoadOptions object with the required password, and loads the workbook via Aspose.Cells. It then iterates through each worksheet, accesses the PivotTableCollection, and prints each pivot table's name along with its row, column, and data field details, handling any exceptions that may arise.
+class Program
 {
-    // The sample creates a LoadOptions object with the workbook password, loads the encrypted Excel file into a Workbook, iterates each worksheet, checks for PivotTables, and prints each pivot table’s name, data source range, and destination cell, while handling missing files and exceptions.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Path to the encrypted Excel file
+        const string filePath = "encrypted.xlsx";
+
+        // Password used to encrypt the workbook
+        const string password = "myPassword";
+
+        // Verify that the file exists before attempting to load it
+        if (!File.Exists(filePath))
         {
-            // Path to the encrypted Excel file
-            string filePath = "EncryptedWorkbook.xlsx";
+            Console.WriteLine($"Error: File not found at '{Path.GetFullPath(filePath)}'");
+            return;
+        }
 
-            // Password used to protect the workbook
-            string password = "YourPassword";
+        try
+        {
+            // Configure load options with the password
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
 
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(filePath))
+            // Load the encrypted workbook
+            var workbook = new Workbook(filePath, loadOptions);
+
+            // Indicate whether the workbook is encrypted (should be true)
+            Console.WriteLine($"Workbook IsEncrypted: {workbook.Settings.IsEncrypted}");
+
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-                return;
-            }
+                Console.WriteLine($"\nWorksheet: {sheet.Name}");
 
-            try
-            {
-                // Load the workbook with the password using LoadOptions
-                LoadOptions loadOptions = new LoadOptions
-                {
-                    Password = password
-                };
-                Workbook workbook = new Workbook(filePath, loadOptions);
+                // Access the collection of pivot tables on the current worksheet
+                PivotTableCollection pivotTables = sheet.PivotTables;
 
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                if (pivotTables == null || pivotTables.Count == 0)
                 {
-                    // Check if the worksheet contains any pivot tables
-                    if (sheet.PivotTables.Count > 0)
+                    Console.WriteLine("  No pivot tables found on this sheet.");
+                    continue;
+                }
+
+                // Enumerate each pivot table
+                for (int i = 0; i < pivotTables.Count; i++)
+                {
+                    try
                     {
-                        Console.WriteLine($"Worksheet: {sheet.Name} contains {sheet.PivotTables.Count} pivot table(s).");
+                        PivotTable pivot = pivotTables[i];
 
-                        // Iterate through each pivot table in the worksheet
-                        foreach (var pivotTableObj in sheet.PivotTables)
+                        Console.WriteLine($"  Pivot Table #{i + 1}");
+                        Console.WriteLine($"    Name : {pivot.Name}");
+
+                        // The following properties may not be available in all versions.
+                        // If needed, replace with the correct property names for your Aspose.Cells version.
+
+                        // List row fields
+                        if (pivot.RowFields.Count > 0)
                         {
-                            // Use dynamic to avoid compile‑time dependency on the PivotTable type
-                            dynamic pivotTable = pivotTableObj;
-
-                            // Output basic information about the pivot table
-                            Console.WriteLine($"  Pivot Table Name: {pivotTable.Name}");
-                            Console.WriteLine($"  Data Source Range: {pivotTable.DataSource}");
-                            Console.WriteLine($"  Destination Cell: {pivotTable.DestinationCell}");
+                            Console.WriteLine("    Row Fields:");
+                            foreach (PivotField field in pivot.RowFields)
+                            {
+                                Console.WriteLine($"      - {field.Name}");
+                            }
                         }
+
+                        // List column fields
+                        if (pivot.ColumnFields.Count > 0)
+                        {
+                            Console.WriteLine("    Column Fields:");
+                            foreach (PivotField field in pivot.ColumnFields)
+                            {
+                                Console.WriteLine($"      - {field.Name}");
+                            }
+                        }
+
+                        // List data fields
+                        if (pivot.DataFields.Count > 0)
+                        {
+                            Console.WriteLine("    Data Fields:");
+                            foreach (PivotField field in pivot.DataFields)
+                            {
+                                Console.WriteLine($"      - {field.Name}");
+                            }
+                        }
+
+                        Console.WriteLine($"    Row Fields Count    : {pivot.RowFields.Count}");
+                        Console.WriteLine($"    Column Fields Count : {pivot.ColumnFields.Count}");
+                        Console.WriteLine($"    Data Fields Count   : {pivot.DataFields.Count}");
+                    }
+                    catch (Exception exPivot)
+                    {
+                        Console.WriteLine($"    Error processing pivot table #{i + 1}: {exPivot.Message}");
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                // Handle any errors that occur during loading or processing
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-
-            // Optional: keep console window open
-            Console.WriteLine("Processing completed. Press any key to exit.");
-            Console.ReadKey();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            Console.WriteLine($"Stack Trace: {ex.StackTrace}");
         }
     }
 }

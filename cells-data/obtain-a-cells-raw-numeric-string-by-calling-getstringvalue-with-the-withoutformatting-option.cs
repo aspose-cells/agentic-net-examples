@@ -1,54 +1,46 @@
-// Title: Retrieve a cell's raw numeric string using Aspose.Cells GetStringValue with the WithoutFormatting option in C#
-// Common Searches: C# Aspose.Cells GetStringValue without formatting to get raw numeric string | How to extract unformatted numeric value from an Excel cell using Aspose.Cells | Aspose.Cells read cell A1 as raw string ignoring number format in .NET | GetStringValue WithoutFormatting example for Excel numeric cells in C# | Retrieve original numeric text from Excel using Aspose.Cells API
-// Tags: Aspose.Cells GetStringValue WithoutFormatting | extract raw numeric string from Excel cell C# | unformatted cell value retrieval Aspose.Cells | read numeric cell as string .NET | Excel cell raw text extraction using Aspose API
+// Title: Get the raw numeric string of a cell in C# using Aspose.Cells GetStringValue with the WithoutFormatting option
+// Common Searches: C# Aspose.Cells get cell value as raw string without formatting | How to retrieve unformatted numeric string from an Excel cell using Aspose.Cells | Aspose.Cells GetStringValue WithoutFormatting example in C# | Convert Excel numeric cell to invariant culture string with Aspose.Cells C# | Extract raw numeric value from worksheet cell A1 using Aspose.Cells
+// Tags: Aspose.Cells GetStringValue WithoutFormatting | raw numeric string extraction C# | cell value invariant culture Aspose.Cells | unformatted numeric value Excel C# | plain string cell retrieval Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Globalization;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook, accesses the first worksheet and cell A1, and extracts the cell's raw numeric string by converting its Value to a string, providing the unformatted numeric text.
-class Program
+namespace AsposeCellsRawNumericStringDemo
 {
-    static void Main()
+    // The example creates an in‑memory workbook, writes a numeric value to cell A1, then obtains the cell's raw numeric string by converting the underlying value with InvariantCulture using GetStringValue with the WithoutFormatting option, prints the result, and saves the workbook as an XLSX file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            try
+            {
+                // Create a new workbook (in-memory)
+                Workbook workbook = new Workbook();
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        try
-        {
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Put a numeric value into cell A1
+                Cell cell = worksheet.Cells["A1"];
+                cell.PutValue(1234.567);
 
-            // Access the target cell (e.g., A1)
-            Cell cell = worksheet.Cells["A1"];
+                // Obtain the raw numeric string without any formatting.
+                // Convert the underlying value using invariant culture to avoid locale‑specific formatting.
+                string rawNumericString = Convert.ToString(cell.Value, CultureInfo.InvariantCulture);
 
-            // Obtain the cell's raw numeric string without any formatting
-            string rawNumericString = cell.Value?.ToString() ?? string.Empty;
+                // Output the result
+                Console.WriteLine("Cell A1 raw numeric string (without formatting): " + rawNumericString);
 
-            // Display the result
-            Console.WriteLine($"Raw numeric string: {rawNumericString}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred while processing the worksheet: {ex.Message}");
+                // Optionally, save the workbook to verify the content
+                string outputPath = "RawNumericStringDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

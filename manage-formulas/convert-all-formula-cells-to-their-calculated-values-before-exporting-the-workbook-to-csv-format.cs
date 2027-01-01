@@ -1,35 +1,89 @@
-// Title: Convert all formula cells to static values before exporting a workbook to CSV with Aspose.Cells for .NET
-// Common Searches: how to export Excel to CSV with only values using Aspose.Cells C# | Aspose.Cells replace formula cells with their calculated results before CSV save | C# code to evaluate all formulas and remove them prior to CSV conversion in Aspose.Cells | convert workbook to CSV without formulas Aspose.Cells .NET example | calculate formulas then save as CSV using Aspose.Cells library
-// Tags: calculate all formulas Aspose.Cells | replace formula cells with values Aspose.Cells | CSV export without formulas Aspose.Cells | Workbook.SaveFormat.CSV static values | cell.IsFormula value replacement Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, forces calculation of every formula, iterates through each worksheet and cell to replace any formula with its evaluated value, and then saves the workbook as a CSV file that contains only static values.
-class Program
+namespace ConvertFormulasToValuesCsv
 {
-    static void Main()
+    class Program
     {
-        // Load the source workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Ensure all formulas are calculated
-        workbook.CalculateFormula();
-
-        // Replace each formula with its calculated value
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   1. Input Excel file path (required)
+        ///   2. Output CSV file path (optional, defaults to same folder with .csv extension)
+        /// </summary>
+        static void Main(string[] args)
         {
-            foreach (Cell cell in sheet.Cells)
+            if (args.Length == 0)
             {
-                if (cell.IsFormula)
+                Console.WriteLine("Usage: ConvertFormulasToValuesCsv <input.xlsx> [output.csv]");
+                return;
+            }
+
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            string outputPath;
+            if (args.Length >= 2)
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                outputPath = Path.Combine(directory, fileNameWithoutExt + ".csv");
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Iterate through each worksheet and replace formulas with their calculated values
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Put the already calculated value back into the cell, removing the formula
-                    cell.PutValue(cell.Value);
+                    Cells cells = sheet.Cells;
+                    // Get the maximum used row and column to limit iteration
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            // If the cell contains a formula, replace it with its calculated value
+                            if (!string.IsNullOrEmpty(cell.Formula))
+                            {
+                                // Preserve the calculated value
+                                object calculatedValue = cell.Value;
+                                // Clear the formula and set the value back
+                                cell.PutValue(calculatedValue);
+                            }
+                        }
+                    }
                 }
+
+                // Save the workbook as CSV. Aspose.Cells will export the first worksheet by default.
+                // If you need to export all worksheets, you must save each one separately.
+                workbook.Save(outputPath, SaveFormat.Csv);
+
+                Console.WriteLine($"Successfully saved CSV file to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Export the workbook (now containing only values) to CSV format
-        workbook.Save("output.csv", SaveFormat.CSV);
     }
 }

@@ -1,28 +1,73 @@
-// Title: How to export an Excel workbook to PDF with one page per sheet and fit all columns using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to PDF with OnePagePerSheet true | Fit all columns on a single PDF page per worksheet using Aspose.Cells | PdfSaveOptions AllColumnsInOnePagePerSheet example in C# | Generate single-page PDF per sheet from .xlsx with Aspose.Cells .NET
-// Tags: PdfSaveOptions single page per sheet | fit all columns on one PDF page | Aspose.Cells Excel to PDF export settings | C# PDF export with column scaling | Aspose.Cells .NET PDF generation options
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures PdfSaveOptions with OnePagePerSheet and AllColumnsInOnePagePerSheet set to true, and saves the workbook as a PDF where each worksheet is rendered on a single page with all columns compressed to fit that page.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Configure PDF save options
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: AsposeCellsPdfExport.exe <input_excel_path> <output_pdf_path>
+        /// The program loads the specified Excel workbook, configures PDF export options to
+        /// place each worksheet on a single page and fit all columns onto that page, then saves
+        /// the result as a PDF file.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Ensure each worksheet is rendered on a single PDF page
-            OnePagePerSheet = true,
-            // Fit all columns of the worksheet onto that single page
-            AllColumnsInOnePagePerSheet = true
-        };
+            // Validate command‑line arguments.
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Incorrect usage.");
+                Console.WriteLine("Usage: AsposeCellsPdfExport.exe <input_excel_path> <output_pdf_path>");
+                return;
+            }
 
-        // Save the workbook as a PDF with the specified options
-        workbook.Save("output.pdf", pdfOptions);
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook from the specified Excel file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure PDF save options.
+                // PdfSaveOptions derives from ImageOrPrintOptions, so the properties are available directly.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Ensure each worksheet is rendered on a single page.
+                    OnePagePerSheet = true,
+
+                    // Fit all columns of the worksheet onto that single page.
+                    AllColumnsInOnePagePerSheet = true,
+
+                    // Optional: keep the default PDF compliance (PDF/A not required here).
+                    // Compliance = PdfCompliance.PdfA1b,
+
+                    // Optional: set a title for the PDF document.
+                    // Title = "Exported Workbook"
+                };
+
+                // Save the workbook as a PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Catch any exception thrown by Aspose.Cells or the .NET runtime and report it.
+                Console.WriteLine("An error occurred during PDF conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

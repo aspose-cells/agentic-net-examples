@@ -1,19 +1,15 @@
-// Title: C# command‑line tool to recalculate all formulas in Excel workbooks within a folder and display processing statistics using Aspose.Cells
-// Common Searches: c# aspocells recalculate all formulas in multiple Excel files from a folder | how to count formula cells while batch processing workbooks with Aspose.Cells | command line utility to update formulas and get worksheet statistics in .xlsx files using Aspose.Cells | process all Excel files in a directory and recalculate formulas with Aspose.Cells C# | batch recalculate and save Excel workbooks from a folder using Aspose.Cells .NET
-// Tags: batch workbook formula recalculation Aspose.Cells | count formula cells Aspose.Cells C# | process Excel files in directory Aspose.Cells | aggregate worksheet statistics Aspose.Cells | save recalculated workbooks Aspose.Cells
-
 using System;
 using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 
 namespace RecalculateWorkbooks
 {
-    // A C# console application that accepts a folder path, scans for supported Excel and CSV files, loads each workbook with Aspose.Cells, counts cells containing formulas, recalculates all formulas, overwrites the original files, and aggregates statistics such as number of workbooks processed, total worksheets, and total formula cells before printing a summary to the console.
     class Program
     {
         static void Main(string[] args)
         {
-            // Verify that a folder path was provided
+            // Validate arguments
             if (args.Length == 0)
             {
                 Console.WriteLine("Usage: RecalculateWorkbooks <folderPath>");
@@ -24,58 +20,71 @@ namespace RecalculateWorkbooks
 
             if (!Directory.Exists(folderPath))
             {
-                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                Console.WriteLine($"Error: Folder \"{folderPath}\" does not exist.");
                 return;
             }
 
-            // Supported workbook extensions
-            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv" };
+            // Supported Excel extensions
+            string[] extensions = new[] { "*.xls", "*.xlsx", "*.xlsm", "*.xlsb" };
+            var files = new System.Collections.Generic.List<string>();
 
-            // Statistics variables
-            int filesProcessed = 0;
-            int totalWorksheets = 0;
-            long totalFormulaCells = 0;
-
-            // Enumerate all files with supported extensions
-            foreach (string filePath in Directory.EnumerateFiles(folderPath, "*.*", SearchOption.AllDirectories))
+            foreach (var ext in extensions)
             {
-                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                    continue; // Skip unsupported files
+                files.AddRange(Directory.GetFiles(folderPath, ext, SearchOption.AllDirectories));
+            }
 
-                // Ensure the file actually exists before attempting to load
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"Skipped missing file: {filePath}");
-                    continue;
-                }
+            if (files.Count == 0)
+            {
+                Console.WriteLine("No Excel workbooks found in the specified folder.");
+                return;
+            }
 
+            int totalWorkbooks = 0;
+            int totalWorksheets = 0;
+            long totalFormulas = 0;
+            Stopwatch sw = Stopwatch.StartNew();
+
+            foreach (var filePath in files)
+            {
                 try
                 {
-                    // Load the workbook
+                    // Load workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Count formula cells before recalculation
-                    long formulaCountInWorkbook = 0;
+                    // Count worksheets
+                    totalWorksheets += workbook.Worksheets.Count;
+
+                    // Count formulas before recalculation
+                    long workbookFormulaCount = 0;
                     foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        // Iterate through all cells in the worksheet and count those containing formulas
-                        foreach (Cell cell in sheet.Cells)
+                        // Iterate through all cells in the used range
+                        var cells = sheet.Cells;
+                        var maxRow = cells.MaxDataRow;
+                        var maxCol = cells.MaxDataColumn;
+
+                        for (int row = 0; row <= maxRow; row++)
                         {
-                            if (cell.IsFormula)
-                                formulaCountInWorkbook++;
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                var cell = cells[row, col];
+                                if (cell != null && cell.IsFormula)
+                                {
+                                    workbookFormulaCount++;
+                                }
+                            }
                         }
                     }
+                    totalFormulas += workbookFormulaCount;
 
-                    // Recalculate all formulas in the workbook
+                    // Recalculate all formulas
                     workbook.CalculateFormula();
 
-                    // Save the workbook back (overwrites original)
+                    // Save the workbook (overwrite original file)
                     workbook.Save(filePath);
 
-                    // Update statistics
-                    filesProcessed++;
-                    totalWorksheets += workbook.Worksheets.Count;
-                    totalFormulaCells += formulaCountInWorkbook;
+                    totalWorkbooks++;
+                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)} (Formulas: {workbookFormulaCount})");
                 }
                 catch (Exception ex)
                 {
@@ -83,12 +92,15 @@ namespace RecalculateWorkbooks
                 }
             }
 
+            sw.Stop();
+
             // Output summary statistics
-            Console.WriteLine("=== Recalculation Summary ===");
-            Console.WriteLine($"Folder processed: {folderPath}");
-            Console.WriteLine($"Workbooks processed: {filesProcessed}");
-            Console.WriteLine($"Total worksheets: {totalWorksheets}");
-            Console.WriteLine($"Total formula cells recalculated: {totalFormulaCells}");
+            Console.WriteLine();
+            Console.WriteLine("=== Summary ===");
+            Console.WriteLine($"Total workbooks processed : {totalWorkbooks}");
+            Console.WriteLine($"Total worksheets           : {totalWorksheets}");
+            Console.WriteLine($"Total formulas found       : {totalFormulas}");
+            Console.WriteLine($"Elapsed time               : {sw.Elapsed}");
         }
     }
 }

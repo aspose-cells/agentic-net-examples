@@ -1,73 +1,82 @@
-// Title: Add a PNG watermark from a byte array to an Aspose.Cells worksheet and scale it to the page size in C#
-// Common Searches: C# Aspose.Cells add PNG watermark from stream and fit to worksheet page | scale image watermark to cover entire Excel sheet using Aspose.Cells | estimate worksheet page size from column and row pixel dimensions in Aspose.Cells | set picture position top left and resize to page size with Aspose.Cells C# | load PNG into Aspose.Cells picture without using IsBackground property
-// Tags: Aspose.Cells picture watermark insertion | worksheet page size estimation in pixels | resize picture to match worksheet area | place picture at origin of worksheet | save workbook with embedded watermark
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
+using System.Drawing;
 
-// The example loads a PNG file into a stream, creates a new Workbook, adds the image as a picture to the first worksheet, estimates the worksheet page size using column widths and row heights, resizes the picture to cover that area, positions it at the top‑left corner, and saves the workbook; opacity handling is omitted for compatibility.
-class AddWatermarkExample
+namespace AsposeCellsWatermarkDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string watermarkFile = "watermark.png";
+            // Path to the PNG image that will be used as a watermark
+            const string watermarkImagePath = "watermark.png";
 
             // Verify that the watermark image exists
-            if (!File.Exists(watermarkFile))
+            if (!File.Exists(watermarkImagePath))
             {
-                Console.WriteLine($"Watermark image not found: {watermarkFile}");
+                Console.WriteLine($"Error: Watermark image file not found at path \"{watermarkImagePath}\".");
                 return;
             }
 
-            // Load the image into a stream (required by Pictures.Add)
-            using (FileStream imgStream = File.OpenRead(watermarkFile))
+            // Load the PNG image into a byte array
+            byte[] watermarkBytes;
+            try
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Add the picture to the worksheet (returns the picture index)
-                int pictureIndex = sheet.Pictures.Add(0, 0, imgStream);
-                Picture picture = sheet.Pictures[pictureIndex];
-
-                // NOTE: In some Aspose.Cells versions the IsBackground and Transparency
-                // properties are not available. They are omitted here to ensure compatibility.
-
-                // Estimate page size in pixels using the default column/row dimensions
-                int totalColumns = sheet.Cells.MaxColumn + 1; // include the last column
-                int totalRows = sheet.Cells.MaxRow + 1;       // include the last row
-
-                // Fallback to a reasonable default if the sheet is empty
-                if (totalColumns == 0) totalColumns = 10;
-                if (totalRows == 0) totalRows = 30;
-
-                int columnWidthPx = sheet.Cells.GetColumnWidthPixel(0);
-                int rowHeightPx = sheet.Cells.GetRowHeightPixel(0);
-
-                int pageWidthPixels = columnWidthPx * totalColumns;
-                int pageHeightPixels = rowHeightPx * totalRows;
-
-                // Resize the picture to cover the estimated page area
-                picture.Width = pageWidthPixels;
-                picture.Height = pageHeightPixels;
-
-                // Position the watermark at the top‑left corner
-                picture.Left = 0;
-                picture.Top = 0;
-
-                // Save the workbook
-                const string outputFile = "WorkbookWithWatermark.xlsx";
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved to {outputFile}");
+                watermarkBytes = File.ReadAllBytes(watermarkImagePath);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reading watermark image: {ex.Message}");
+                return;
+            }
+
+            // Create a new workbook and add some sample data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DemoSheet";
+
+            // Populate the worksheet with sample data
+            sheet.Cells["A1"].PutValue("Aspose.Cells Watermark Demo");
+            sheet.Cells["A2"].PutValue("This worksheet will be saved as PDF with an image watermark.");
+            for (int row = 4; row <= 10; row++)
+            {
+                sheet.Cells[row, 0].PutValue($"Row {row - 3}");
+                sheet.Cells[row, 1].PutValue(row * 10);
+            }
+
+            // Create the RenderingWatermark from the PNG byte array
+            RenderingWatermark watermark = new RenderingWatermark(watermarkBytes);
+
+            // Configure watermark properties
+            watermark.IsBackground = true;               // Place behind page contents
+            watermark.Opacity = 0.4f;                    // 40% opacity (range 0..1)
+            watermark.ScaleToPagePercent = 100;          // Scale to fill the entire page
+            watermark.HAlignment = TextAlignmentType.Center;
+            watermark.VAlignment = TextAlignmentType.Center;
+            watermark.Rotation = 0;                      // No rotation; adjust if desired
+
+            // Prepare PDF save options and assign the watermark
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                Watermark = watermark,
+                OnePagePerSheet = true   // Optional: each worksheet on a single PDF page
+            };
+
+            // Define output PDF file name
+            const string outputPdfPath = "WatermarkedOutput.pdf";
+
+            // Save the workbook as PDF with the configured watermark
+            try
+            {
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved successfully with watermark at \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving PDF: {ex.Message}");
+            }
         }
     }
 }

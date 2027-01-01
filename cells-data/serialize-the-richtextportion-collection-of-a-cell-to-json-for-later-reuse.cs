@@ -1,29 +1,23 @@
-// Title: Serialize a cell's RichTextPortion collection to JSON and restore it with Aspose.Cells for .NET
-// Common Searches: how to export Aspose.Cells RichTextPortion font settings to a JSON file in C# | C# Aspose.Cells deserialize cell rich text formatting from JSON | save Excel cell text and font as JSON using Aspose.Cells | Aspose.Cells round‑trip rich text portion data via JSON | convert RichTextPortion collection to JSON and back with Aspose.Cells .NET
-// Tags: Aspose.Cells RichTextPortion JSON round‑trip | serialize cell font properties Aspose.Cells C# | deserialize Excel cell formatting from JSON Aspose | RichTextPortion collection export to JSON | restore cell rich text styling Aspose.Cells
-
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace RichTextPortionSerialization
+namespace AsposeCellsRichTextSerialization
 {
-    // DTO for Font properties that we want to persist
-    // The example loads an Excel workbook, extracts the text and full‑cell font from cell A1, maps these values to DTO objects, and serializes a list of RichTextPortionDto to an indented JSON file. It then reads the JSON, deserializes the list, creates a new workbook, applies the stored text and font attributes (name, size, bold, italic, underline, color) to cell A1, and saves the restored workbook.
+    // DTO for font information
     public class FontDto
     {
         public string Name { get; set; } = string.Empty;
-        public int Size { get; set; }                     // Font size as integer to match Aspose.Cells Font.Size
-        public bool IsBold { get; set; }
-        public bool IsItalic { get; set; }
-        public bool IsUnderline { get; set; }             // true if any underline is applied
-        public string ColorArgb { get; set; } = string.Empty; // stored as ARGB integer string
+        public double Size { get; set; }
+        public string Color { get; set; } = string.Empty; // ARGB hex string
+        public bool Bold { get; set; }
+        public bool Italic { get; set; }
+        public bool Underline { get; set; }
     }
 
-    // DTO for a single text portion (simplified to whole cell text)
+    // DTO for a rich‑text portion
     public class RichTextPortionDto
     {
         public string Text { get; set; } = string.Empty;
@@ -34,103 +28,67 @@ namespace RichTextPortionSerialization
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string jsonPath = "richtext.json";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // -----------------------------------------------------------------
-                // Part 1 – Serialize the cell text and its font to JSON
-                // -----------------------------------------------------------------
+                const string inputPath = "Input.xlsx";
+                const string outputPath = "RichTextPortions.json";
+
+                // Ensure the input workbook exists
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
-                // Load the workbook that contains text in cell A1
-                Workbook srcWorkbook = new Workbook(inputPath);
-                Worksheet srcSheet = srcWorkbook.Worksheets[0];
-                Cell srcCell = srcSheet.Cells["A1"];
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Get cell text
-                string cellText = srcCell.StringValue ?? string.Empty;
+                // Access the first worksheet and cell A1
+                Worksheet sheet = workbook.Worksheets[0];
+                Cell cell = sheet.Cells["A1"];
 
-                // Get cell font (applies to the whole cell)
-                Font srcFont = srcCell.GetStyle().Font;
+                // Retrieve the cell's style font (covers the whole‑cell scenario)
+                Font font = cell.GetStyle().Font;
 
+                // Prepare a list to hold serializable portions
+                List<RichTextPortionDto> portions = new List<RichTextPortionDto>();
+
+                // Build DTO for the single portion
                 FontDto fontDto = new FontDto
                 {
-                    Name = srcFont.Name,
-                    Size = (int)srcFont.Size, // Cast to int for compatibility
-                    IsBold = srcFont.IsBold,
-                    IsItalic = srcFont.IsItalic,
-                    // Font.Underline is an enum; treat any non‑None value as underline
-                    IsUnderline = srcFont.Underline != FontUnderlineType.None,
-                    ColorArgb = srcFont.Color.ToArgb().ToString()
+                    Name = font.Name,
+                    Size = font.Size,
+                    Color = $"#{font.Color.ToArgb():X8}", // store as ARGB hex
+                    Bold = font.IsBold,
+                    Italic = font.IsItalic,
+                    Underline = font.Underline != FontUnderlineType.None
                 };
 
                 RichTextPortionDto portionDto = new RichTextPortionDto
                 {
-                    Text = cellText,
+                    Text = cell.StringValue ?? string.Empty,
                     Font = fontDto
                 };
 
-                // Serialize to JSON (indented for readability)
-                JsonSerializerOptions jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(new List<RichTextPortionDto> { portionDto }, jsonOptions);
-                File.WriteAllText(jsonPath, json);
-                Console.WriteLine($"Cell text and font serialized to '{jsonPath}'.");
-                Console.WriteLine(json);
+                portions.Add(portionDto);
 
-                // -----------------------------------------------------------------
-                // Part 2 – Deserialize the JSON and apply it to a new workbook
-                // -----------------------------------------------------------------
-                if (!File.Exists(jsonPath))
+                // Serialize the list to JSON
+                JsonSerializerOptions options = new JsonSerializerOptions
                 {
-                    Console.WriteLine($"JSON file '{jsonPath}' not found.");
-                    return;
-                }
+                    WriteIndented = true
+                };
+                string json = JsonSerializer.Serialize(portions, options);
 
-                string jsonFromFile = File.ReadAllText(jsonPath);
-                List<RichTextPortionDto>? deserializedPortions = JsonSerializer.Deserialize<List<RichTextPortionDto>>(jsonFromFile);
-
-                if (deserializedPortions == null || deserializedPortions.Count == 0)
+                // Write JSON to file (ensure directory exists)
+                try
                 {
-                    Console.WriteLine("No data found in JSON.");
-                    return;
+                    File.WriteAllText(outputPath, json);
+                    Console.WriteLine($"Rich‑text portions serialized to {outputPath}");
                 }
-
-                // Create a new workbook and target cell
-                Workbook destWorkbook = new Workbook();
-                Worksheet destSheet = destWorkbook.Worksheets[0];
-                Cell destCell = destSheet.Cells["A1"];
-
-                // Apply the deserialized text and font
-                RichTextPortionDto firstPortion = deserializedPortions[0];
-                destCell.PutValue(firstPortion.Text);
-
-                Style destStyle = destCell.GetStyle();
-                Font destFont = destStyle.Font;
-
-                destFont.Name = firstPortion.Font.Name;
-                destFont.Size = firstPortion.Font.Size; // Size is now int, matching Font.Size
-                destFont.IsBold = firstPortion.Font.IsBold;
-                destFont.IsItalic = firstPortion.Font.IsItalic;
-                // Restore underline based on the boolean flag
-                destFont.Underline = firstPortion.Font.IsUnderline ? FontUnderlineType.Single : FontUnderlineType.None;
-
-                if (int.TryParse(firstPortion.Font.ColorArgb, out int argb))
+                catch (Exception writeEx)
                 {
-                    destFont.Color = Color.FromArgb(argb);
+                    Console.WriteLine($"Failed to write output file: {writeEx.Message}");
                 }
-
-                destCell.SetStyle(destStyle);
-
-                // Save the workbook with restored text and font
-                destWorkbook.Save(outputPath);
-                Console.WriteLine($"Cell text and font restored and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {

@@ -1,23 +1,22 @@
-// Title: C# unit test to confirm texture fill tiling (IsTiling) persists in an Aspose.Cells workbook
-// Common Searches: how to assert texture fill tiling is saved in Aspose.Cells C# unit test | Aspose.Cells verify Shape Fill.IsTiling property after workbook save | C# example testing texture fill tiling persistence with memory stream in Aspose.Cells | unit testing Shape Fill.IsTiling flag in an Excel file using Aspose.Cells | check texture fill tiling flag remains true after reloading workbook Aspose.Cells
-// Tags: Aspose.Cells texture fill persistence test | C# unit test Shape Fill.IsTiling | Excel workbook save reload texture properties | MemoryStream based Aspose.Cells unit testing | FillType.Texture shape verification in C#
+// Title: C# unit test that confirms TextureFill.IsTiling is set and persisted for a rectangle shape using Aspose.Cells
+// Common Searches: how to write a unit test for texture tiling in Aspose.Cells C# | verify TextureFill.IsTiling remains true after saving an Excel workbook with Aspose.Cells | Aspose.Cells example of shape rectangle texture fill with TilePicOption scaling | unit testing shape Fill.TextureFill.IsTiling property in .NET | check persistence of texture fill tiling settings after workbook reload in Aspose.Cells
+// Tags: Aspose.Cells texture fill tiling unit test | C# shape texture fill IsTiling verification | built‑in texture type BlueTissuePaper usage | TilePicOption scale and offset example | persist texture fill settings after workbook save | rectangle shape texture fill with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace AsposeCellsTextureTilingTest
 {
-    // The example creates a Workbook, adds a rectangle shape, sets its FillType to Texture, selects a built‑in texture, enables IsTiling, saves the workbook to a MemoryStream, reloads it, and asserts that the loaded shape's TextureFill.IsTiling remains true, throwing an exception if the flag is not persisted.
+    // The example defines a C# unit test that creates a workbook, adds a rectangle shape, sets its Fill.FillType to Texture, applies a built‑in texture (BlueTissuePaper) with IsTiling enabled, configures TilePicOption for visual effect, asserts the IsTiling flag, saves the workbook, reloads it, and asserts that the tiling setting persists.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                TestTextureTilingApplied();
-                Console.WriteLine("All tests completed successfully.");
+                TextureFillTests.TestIsTilingTrue();
+                Console.WriteLine("All tests passed.");
             }
             catch (Exception ex)
             {
@@ -25,49 +24,67 @@ namespace AsposeCellsTextureTilingTest
                 Environment.Exit(1);
             }
         }
+    }
 
-        static void TestTextureTilingApplied()
+    public static class TextureFillTests
+    {
+        public static void TestIsTilingTrue()
         {
-            // Create a new workbook and get the first worksheet
+            // Arrange: create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a rectangle shape (parameters: upper left row, upper left column, upper left offset X,
-            // upper left offset Y, width, height)
-            Shape rectangle = worksheet.Shapes.AddRectangle(0, 0, 0, 0, 200, 100);
+            // Act: add a rectangle shape and configure its texture fill
+            // The shape coordinates are (upperRow, upperColumn, lowerRow, lowerColumn, width, height)
+            Shape rectangle = worksheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 300);
+            rectangle.Fill.FillType = FillType.Texture;                     // Enable texture fill
+            TextureFill textureFill = rectangle.Fill.TextureFill;           // Get the TextureFill object
 
-            // Configure the shape to use a texture fill
-            rectangle.Fill.FillType = FillType.Texture;
-            TextureFill textureFill = rectangle.Fill.TextureFill;
-
-            // Use a built‑in texture type to avoid external image files
+            // Use a built‑in texture type – no external image file required
             textureFill.Type = TextureType.BlueTissuePaper;
 
             // Enable tiling
             textureFill.IsTiling = true;
 
-            // Save the workbook to a memory stream (no file I/O required)
-            using (MemoryStream ms = new MemoryStream())
+            // Optional: configure a TilePicOption to make the tiling effect visible
+            TilePicOption tileOption = new TilePicOption
             {
-                workbook.Save(ms, SaveFormat.Xlsx);
-                ms.Position = 0; // Reset stream position for reading
+                ScaleX = 0.5,
+                ScaleY = 0.5,
+                OffsetX = 5,
+                OffsetY = 5
+            };
+            textureFill.TilePicOption = tileOption;
 
-                // Reload the workbook from the stream
-                Workbook loadedWorkbook = new Workbook(ms);
-                Shape loadedShape = loadedWorkbook.Worksheets[0].Shapes[0];
+            // Assert: the IsTiling property must be true
+            AssertTrue(textureFill.IsTiling, "TextureFill.IsTiling should be true after setting it.");
 
-                // Retrieve the IsTiling flag from the loaded shape
-                bool isTilingPersisted = loadedShape.Fill.TextureFill.IsTiling;
+            // Save the workbook so that the visual result can be examined manually
+            const string outputPath = "TextureFillTilingDemo.xlsx";
+            workbook.Save(outputPath);
 
-                // Verify the flag is true; throw if the expectation is not met
-                if (!isTilingPersisted)
-                {
-                    throw new InvalidOperationException(
-                        "TextureFill.IsTiling was expected to be true after reload, but it was false.");
-                }
+            // Verify that the file was created
+            if (!System.IO.File.Exists(outputPath))
+            {
+                throw new Exception($"Failed to create output file '{outputPath}'.");
             }
 
-            Console.WriteLine("TestTextureTilingApplied passed: IsTiling is true and persisted correctly.");
+            // Additional sanity check: reload the workbook and verify the property persists
+            Workbook reloaded = new Workbook(outputPath);
+            Shape reloadedShape = reloaded.Worksheets[0].Shapes[0];
+            bool reloadedIsTiling = reloadedShape.Fill.TextureFill.IsTiling;
+            AssertTrue(reloadedIsTiling, "TextureFill.IsTiling should remain true after saving and reloading.");
+        }
+
+        /// <summary>
+        /// Simple assertion helper that throws an exception when the condition is false.
+        /// </summary>
+        private static void AssertTrue(bool condition, string message)
+        {
+            if (!condition)
+            {
+                throw new Exception($"Assertion failed: {message}");
+            }
         }
     }
 }

@@ -1,59 +1,51 @@
-// Title: Display percentage data labels on a pie chart using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to show percentages on pie chart data labels | set ChartDataLabel.ShowPercentage true example Aspose.Cells | add value and percentage labels to Excel pie chart with Aspose.Cells .NET | display both value and percent in chart data labels using Aspose.Cells | enable percentage labels for a chart series in C# Aspose.Cells
-// Tags: ChartDataLabel.ShowPercentage property | pie chart data label configuration Aspose.Cells | C# Aspose.Cells chart series label settings | Excel chart percentage label example .NET | Aspose.Cells chart data label formatting
+// Title: Display percentage data labels on a pie chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set pie chart data labels to show percentages only | How to enable percentage labels on an Excel pie chart using Aspose.Cells .NET | C# example for displaying only percentages in chart data labels with Aspose.Cells | Show percentage values instead of raw numbers in Aspose.Cells pie chart | Configure ChartDataLabel.ShowPercentage property in Aspose.Cells code
+// Tags: pie chart percentage labels Aspose.Cells | percentage label property Aspose.Cells .NET | hide raw values in chart data labels Aspose.Cells | create pie chart with NSeries Aspose.Cells | save Excel workbook with percentage labels Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a workbook, inserts sample data, adds a pie chart, and configures the first series to show both numeric values and percentages on its data labels using ChartDataLabel.ShowPercentage before saving the file as an XLSX workbook.
+// The sample creates a workbook, adds category and value data, inserts a pie chart, and configures its first series to display only percentage data labels by enabling the ShowPercentage property and disabling raw values, then saves the file as an .xlsx workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data for the chart
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["A2"].PutValue("A");
+            worksheet.Cells["A3"].PutValue("B");
+            worksheet.Cells["A4"].PutValue("C");
 
-            // Add sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(50);
-            sheet.Cells["B4"].PutValue(20);
+            worksheet.Cells["B1"].PutValue("Value");
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
 
             // Add a pie chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = worksheet.Charts.Add(ChartType.Pie, 5, 0, 20, 8);
+            Chart chart = worksheet.Charts[chartIndex];
 
-            // Set the data range for the chart (values)
-            chart.NSeries.Add("B2:B4", true);
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";      // Categories
 
-            // Enable data labels and show values and percentages
-            chart.NSeries[0].DataLabels.ShowValue = true;
-            chart.NSeries[0].DataLabels.ShowPercentage = true;
-
-            // Determine output file path
-            string outputFile = "ChartWithPercentages.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile)) ?? string.Empty;
-
-            // Ensure the output directory exists (if any)
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Enable data labels and configure them to show percentages
+            DataLabels dataLabels = chart.NSeries[0].DataLabels;
+            dataLabels.ShowPercentage = true;          // Show percentage values
+            dataLabels.ShowValue = false;              // Hide raw values (optional)
 
             // Save the workbook to a file
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            string outputPath = "ChartShowPercentage.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

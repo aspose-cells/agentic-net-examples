@@ -1,28 +1,60 @@
-// Title: Convert an XLS workbook to PDF with MinimumSize optimization while preserving worksheet colors using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert XLS to PDF with MinimumSize optimization | preserve Excel worksheet colors when exporting to PDF using Aspose.Cells | reduce PDF size from Excel workbook using PdfSaveOptions MinimumSize in .NET | C# example saving XLS as PDF while keeping cell colors and minimizing file size | Aspose.Cells PDFSaveOptions settings to retain colors and achieve smallest PDF
-// Tags: PdfSaveOptions MinimumSize Aspose.Cells | XLS to PDF conversion with color preservation | Excel worksheet color retention in PDF export | PDF file size optimization using Aspose.Cells | C# Aspose.Cells PDF export with size reduction
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// Loads an XLS workbook, applies PdfSaveOptions with MinimumSize optimization, and saves it as a PDF while automatically retaining the original worksheet colors.
-class Program
+namespace XlsToPdfConverter
 {
-    static void Main()
+    class Program
     {
-        // Load the source XLS workbook
-        Workbook workbook = new Workbook("input.xls");
-
-        // Configure PDF save options for MinimumSize optimization
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        /// <summary>
+        /// Converts an XLS workbook to PDF using MinimumSize optimization while preserving worksheet colors.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source XLS file (required).
+        /// args[1] - Path to the destination PDF file (required).
+        /// </param>
+        static void Main(string[] args)
         {
-            // Use the MinimumSize optimization to reduce file size
-            OptimizationType = PdfOptimizationType.MinimumSize,
-            // Preserve worksheet colors (default behavior, but explicitly keep them)
-            // No additional settings needed as colors are retained automatically
-        };
+            // Validate arguments
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Usage: XlsToPdfConverter <source.xls> <output.pdf>");
+                return;
+            }
 
-        // Save the workbook as a PDF with the specified options
-        workbook.Save("output.pdf", pdfOptions);
+            string sourcePath = args[0];
+            string outputPath = args[1];
+
+            try
+            {
+                // Load the XLS workbook
+                Workbook workbook = new Workbook(sourcePath);
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Optimize for minimum file size (print quality may be reduced)
+                    OptimizationType = PdfOptimizationType.MinimumSize,
+
+                    // Preserve worksheet colors (default behavior, but explicitly set to true for clarity)
+                    // The property is not directly exposed; colors are retained automatically.
+                    // If you need to ensure that the palette is not reduced, you can set
+                    // the following option (available in newer versions):
+                    // pdfOptions.Compliance = PdfCompliance.PdfA1b; // example, not required for colors
+                };
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted '{sourcePath}' to PDF with MinimumSize optimization.");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

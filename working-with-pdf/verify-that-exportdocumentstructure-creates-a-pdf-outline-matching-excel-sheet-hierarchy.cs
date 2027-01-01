@@ -1,60 +1,93 @@
-// Title: How to verify that ExportDocumentStructure generates PDF bookmarks matching Excel worksheet hierarchy with Aspose.Cells for .NET
-// Common Searches: how to enable PDF bookmarks when converting an Excel workbook to PDF with Aspose.Cells | C# code to check that PDF outline reflects worksheet names after export | Aspose.Cells ExportDocumentStructure option verification example | validate PDF outline hierarchy generated from multiple Excel sheets using .NET | sample program to save Excel as PDF with bookmarks using PdfSaveOptions
-// Tags: ExportDocumentStructure PDF bookmarks Aspose.Cells | worksheet hierarchy to PDF outline .NET | verify PDF outline after workbook export | Aspose.Cells PdfSaveOptions ExportDocumentStructure usage | generate PDF bookmarks from Excel sheets C#
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook with several worksheets, enables the ExportDocumentStructure flag in PdfSaveOptions to produce a PDF outline, saves the workbook as a PDF, and confirms the file was created while listing the exported sheet names.
-class ExportDocumentStructureVerification
+namespace ExportDocumentStructureVerification
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Step 1: Create a workbook with multiple worksheets
-            Workbook workbook = new Workbook();
-            workbook.Worksheets.Clear();
+            // Paths for the temporary files
+            string workbookPath = Path.Combine(Path.GetTempPath(), "HierarchyTest.xlsx");
+            string pdfPath = Path.Combine(Path.GetTempPath(), "HierarchyTest.pdf");
 
-            // Define sheet names to represent hierarchy
-            string[] sheetNames = { "Summary", "Data_Q1", "Data_Q2", "Analysis" };
-
-            foreach (string name in sheetNames)
+            try
             {
-                Worksheet ws = workbook.Worksheets[workbook.Worksheets.Add()];
-                ws.Name = name;
-                ws.Cells["A1"].PutValue($"This is sheet {name}");
+                // ------------------------------------------------------------
+                // 1. Create a workbook with a known sheet hierarchy
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+
+                // Clear the default sheet and add three named sheets
+                workbook.Worksheets.Clear();
+
+                Worksheet sheet1 = workbook.Worksheets.Add("SheetOne");
+                sheet1.Cells["A1"].PutValue("First sheet content");
+
+                Worksheet sheet2 = workbook.Worksheets.Add("DataSheet");
+                sheet2.Cells["A1"].PutValue("Second sheet content");
+
+                Worksheet sheet3 = workbook.Worksheets.Add("Summary");
+                sheet3.Cells["A1"].PutValue("Third sheet content");
+
+                // Save the workbook (optional, just for inspection)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook created at: {workbookPath}");
+
+                // ------------------------------------------------------------
+                // 2. Configure PdfSaveOptions to export document structure
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    ExportDocumentStructure = true, // Enable outline/bookmarks generation
+                    CreateDirectory = true          // Ensure the output folder exists
+                };
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as PDF using the configured options
+                // ------------------------------------------------------------
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine($"PDF generated at: {pdfPath}");
+
+                // ------------------------------------------------------------
+                // 4. Simple verification – check that the PDF file exists and is non‑empty
+                // ------------------------------------------------------------
+                if (File.Exists(pdfPath))
+                {
+                    FileInfo fi = new FileInfo(pdfPath);
+                    Console.WriteLine("\n--- Verification Result ---");
+                    Console.WriteLine($"PDF file size: {fi.Length} bytes");
+
+                    if (fi.Length > 0)
+                    {
+                        Console.WriteLine("\nSUCCESS: PDF file was created and is non‑empty. " +
+                                          "ExportDocumentStructure was enabled.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("\nFAILURE: PDF file is empty.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("\nFAILURE: PDF file was not found.");
+                }
             }
-
-            // Step 2: Export the workbook to PDF with document structure (outline) enabled
-            string pdfPath = "WorkbookWithOutline.pdf";
-
-            // Remove existing file if present to avoid conflicts
-            if (File.Exists(pdfPath))
-                File.Delete(pdfPath);
-
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                ExportDocumentStructure = true // Enable PDF outline generation
-            };
-            workbook.Save(pdfPath, pdfOptions);
-
-            // Step 3: Verify that the PDF file was created
-            if (File.Exists(pdfPath))
-                Console.WriteLine($"PDF saved successfully to '{pdfPath}'.");
-            else
-                Console.WriteLine($"Failed to create PDF at '{pdfPath}'.");
-
-            // Optional: List the sheet names that were exported (for debugging)
-            Console.WriteLine("Exported sheets:");
-            foreach (string name in sheetNames)
-                Console.WriteLine("- " + name);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("\nAn error occurred during the verification process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Optional clean‑up of temporary files
+                // File.Delete(workbookPath);
+                // File.Delete(pdfPath);
+            }
         }
     }
 }

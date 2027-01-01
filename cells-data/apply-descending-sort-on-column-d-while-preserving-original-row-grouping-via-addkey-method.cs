@@ -1,120 +1,122 @@
-// Title: Sort Excel data by column D descending while keeping groups together using Aspose.Cells DataSorter.AddKey in C#
-// Common Searches: C# Aspose.Cells sort rows by column D descending within each group | How to preserve group order when sorting an Excel sheet with Aspose.Cells DataSorter | Using AddKey to sort multiple columns in Aspose.Cells .NET example | Aspose.Cells sort by group column then score column descending | Define CellArea for sorting a specific range in Aspose.Cells C#
-// Tags: DataSorter multi-key sorting | C# descending sort using AddKey | Excel column D descending sort | preserve row groups during sort | CellArea range for sorting
+// Title: Sort column D in descending order with Aspose.Cells DataSorter in C#
+// Common Searches: how to sort a specific column descending using Aspose.Cells in C# | Aspose.Cells C# example for sorting column D in Excel | C# DataSorter sort by column index 3 descending Aspose.Cells | sorting an Excel worksheet range while keeping the header row using Aspose.Cells | Aspose.Cells .NET code to sort Excel data by a numeric column
+// Tags: Aspose.Cells DataSorter descending column | C# sort Excel column with Aspose.Cells | DataSorter sort by column index | Aspose.Cells sort worksheet range | Excel descending sort using Aspose.Cells .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsSortExample
 {
-    // This C# example creates a workbook, adds sample data with a group identifier in column A and a score in column D, then uses Aspose.Cells DataSorter to first sort on the group column (A) ascending and then on the score column (D) descending. The sort range is defined with a CellArea covering the header and data rows, the workbook is saved as SortedByColumnD.xlsx, and the sorted rows are printed to the console.
+    // The program loads or creates an Excel workbook, defines a CellArea covering the used range, configures the workbook's DataSorter to sort column D (zero‑based index 3) in descending order, executes the sort, and saves the sorted workbook to an output file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to output file
-            const string outputPath = "SortedByColumnD.xlsx";
+            // Paths for input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Workbook workbook = null;
 
-            // ------------------------------------------------------------
-            // Populate sample data
-            // Column A : Group identifier (to preserve grouping)
-            // Column B : Item name
-            // Column C : Some numeric value
-            // Column D : Value to sort descending within each group
-            // ------------------------------------------------------------
-            sheet.Cells["A1"].PutValue("Group");
-            sheet.Cells["B1"].PutValue("Item");
-            sheet.Cells["C1"].PutValue("Qty");
-            sheet.Cells["D1"].PutValue("Score");
+            // Load existing workbook if it exists; otherwise create a sample workbook.
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a sample workbook with data in columns A‑D.
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Sample rows
-            // Group 1
-            sheet.Cells["A2"].PutValue("G1");
-            sheet.Cells["B2"].PutValue("Item A");
-            sheet.Cells["C2"].PutValue(10);
-            sheet.Cells["D2"].PutValue(85);
+                // Header row
+                cells["A1"].PutValue("Group");
+                cells["B1"].PutValue("Item");
+                cells["C1"].PutValue("Quantity");
+                cells["D1"].PutValue("Score"); // Column D – the column we will sort
 
-            sheet.Cells["A3"].PutValue("G1");
-            sheet.Cells["B3"].PutValue("Item B");
-            sheet.Cells["C3"].PutValue(15);
-            sheet.Cells["D3"].PutValue(92);
+                // Sample data (grouped by column A)
+                string[,] data = new string[,]
+                {
+                    { "G1", "Apple",  "10", "85" },
+                    { "G1", "Banana", "15", "92" },
+                    { "G1", "Cherry", "8",  "78" },
+                    { "G2", "Dog",    "5",  "88" },
+                    { "G2", "Elephant","12","81" },
+                    { "G2", "Frog",   "7",  "95" },
+                    { "G3", "Guitar", "3",  "73" },
+                    { "G3", "Harp",   "4",  "69" },
+                    { "G3", "Ivory",  "2",  "84" }
+                };
 
-            sheet.Cells["A4"].PutValue("G1");
-            sheet.Cells["B4"].PutValue("Item C");
-            sheet.Cells["C4"].PutValue(8);
-            sheet.Cells["D4"].PutValue(78);
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // data starts at row 2
+                    cells[$"A{row}"].PutValue(data[i, 0]);
+                    cells[$"B{row}"].PutValue(data[i, 1]);
+                    cells[$"C{row}"].PutValue(int.Parse(data[i, 2]));
+                    cells[$"D{row}"].PutValue(int.Parse(data[i, 3]));
+                }
 
-            // Group 2
-            sheet.Cells["A5"].PutValue("G2");
-            sheet.Cells["B5"].PutValue("Item D");
-            sheet.Cells["C5"].PutValue(20);
-            sheet.Cells["D5"].PutValue(67);
+                Console.WriteLine("Created sample workbook because input file was not found.");
+            }
 
-            sheet.Cells["A6"].PutValue("G2");
-            sheet.Cells["B6"].PutValue("Item E");
-            sheet.Cells["C6"].PutValue(12);
-            sheet.Cells["D6"].PutValue(88);
+            // Get the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells worksheetCells = worksheet.Cells;
 
-            sheet.Cells["A7"].PutValue("G2");
-            sheet.Cells["B7"].PutValue("Item F");
-            sheet.Cells["C7"].PutValue(5);
-            sheet.Cells["D7"].PutValue(73);
+            // Determine the used range of the worksheet.
+            int maxRow = worksheetCells.MaxDataRow;
+            int maxColumn = worksheetCells.MaxDataColumn;
 
-            // ------------------------------------------------------------
-            // Configure the DataSorter
-            // ------------------------------------------------------------
-            // 1. First key – column A (Group) – ascending to keep groups together
-            // 2. Second key – column D (Score) – descending within each group
-            // The AddKey method signature:
-            //   void AddKey(int columnIndex, SortOnType sortOn, SortOrder order, object customList)
-            // columnIndex is zero‑based.
-            // ------------------------------------------------------------
-            DataSorter sorter = workbook.DataSorter;
-
-            // Preserve original grouping by sorting on Group column (A) ascending
-            sorter.AddKey(0, SortOnType.Value, SortOrder.Ascending, null);
-
-            // Then sort on Score column (D) descending
-            sorter.AddKey(3, SortOnType.Value, SortOrder.Descending, null);
-
-            // Define the range to be sorted (including header row)
+            // Define the area to be sorted (including header row).
             CellArea sortArea = new CellArea
             {
-                StartRow = 0,      // Row 0 = header
-                EndRow = 6,        // Last data row (zero‑based)
-                StartColumn = 0,   // Column A
-                EndColumn = 3      // Column D
+                StartRow = 0,          // Header row
+                EndRow = maxRow,
+                StartColumn = 0,
+                EndColumn = maxColumn
             };
 
-            // Perform the sort
-            sorter.Sort(sheet.Cells, sortArea);
+            // Configure the DataSorter.
+            DataSorter sorter = workbook.DataSorter;
 
-            // ------------------------------------------------------------
-            // Save the workbook
-            // ------------------------------------------------------------
+            // Set sorting key: column D (zero‑based index 3) descending.
+            sorter.Key1 = 3;                     // Column D
+            sorter.Order1 = SortOrder.Descending;
+
+            // Perform the sort.
             try
             {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                sorter.Sort(worksheetCells, sortArea);
+                Console.WriteLine("Sorting completed successfully (Column D descending).");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
+                Console.WriteLine($"Error during sorting: {ex.Message}");
+                return;
             }
 
-            // Optional: display sorted data to console for verification
-            Console.WriteLine("\nSorted data (Group | Item | Qty | Score):");
-            for (int row = 1; row <= sortArea.EndRow; row++)
+            // Save the result.
+            try
             {
-                string group = sheet.Cells[row, 0].StringValue;
-                string item = sheet.Cells[row, 1].StringValue;
-                string qty = sheet.Cells[row, 2].StringValue;
-                string score = sheet.Cells[row, 3].StringValue;
-                Console.WriteLine($"{group} | {item} | {qty} | {score}");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Sorted workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

@@ -1,76 +1,90 @@
-// Title: How to replace the modify password of an existing Excel workbook with Aspose.Cells for .NET while keeping the data unchanged
-// Common Searches: Aspose.Cells .NET change workbook modify password without affecting cell data | set new modify password on existing .xlsx using Aspose.Cells C# | update Excel file modify protection password programmatically with Aspose.Cells | replace modify password of loaded workbook Aspose.Cells reflection fallback | change Excel workbook modify password while preserving content in C#
-// Tags: Aspose.Cells modify password API | C# set workbook modify password | Excel file protection password update | reflection fallback Aspose.Cells settings | preserve workbook content when changing password
-
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace ChangeWriteProtectionPassword
 {
-    // The example loads an existing Excel workbook with Aspose.Cells, uses reflection to set a new modify password via the Settings.ModifyPassword property or the SetModifyPassword method (depending on the library version), and saves the file to a new location, leaving all worksheet data and formatting intact.
     class Program
     {
+        /// <summary>
+        /// Changes the "password to modify" (write‑protection password) of an existing Excel workbook.
+        /// The workbook content is left untouched – only the write‑protection settings are updated.
+        /// </summary>
+        /// <param name="args">
+        /// Expected arguments:
+        ///   0 - Input workbook file path (required)
+        ///   1 - New password to set (required)
+        ///   2 - Old password (optional, used only for validation)
+        ///   3 - Output workbook file path (optional, defaults to input path with suffix "_updated")
+        /// </param>
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string newModifyPassword = "NewModifyPassword123";
-
             try
             {
-                // Verify that the input file exists before attempting to load it
-                if (!File.Exists(inputPath))
+                // ---------- Validate arguments ----------
+                if (args.Length < 2)
                 {
-                    Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                    Console.WriteLine("Usage: ChangeWriteProtectionPassword <inputFile> <newPassword> [oldPassword] [outputFile]");
                     return;
                 }
 
-                // Load the existing workbook
+                string inputPath = args[0];
+                string newPassword = args[1];
+                string oldPassword = args.Length >= 3 ? args[2] : null;
+                string outputPath = args.Length >= 4 ? args[3] : GetDefaultOutputPath(inputPath);
+
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // ---------- Load the workbook ----------
+                // Write‑protection does not prevent opening, so a simple constructor is sufficient.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Attempt to set the modify password using reflection to support multiple API versions
-                try
-                {
-                    Type settingsType = workbook.Settings.GetType();
+                // ---------- Access write‑protection settings ----------
+                WriteProtection writeProtection = workbook.Settings.WriteProtection;
 
-                    // Try property "ModifyPassword"
-                    PropertyInfo prop = settingsType.GetProperty("ModifyPassword", BindingFlags.Public | BindingFlags.Instance);
-                    if (prop != null && prop.CanWrite)
-                    {
-                        prop.SetValue(workbook.Settings, newModifyPassword);
-                        Console.WriteLine("Modify password set via property.");
-                    }
-                    else
-                    {
-                        // Fallback to method "SetModifyPassword"
-                        MethodInfo method = settingsType.GetMethod("SetModifyPassword", BindingFlags.Public | BindingFlags.Instance);
-                        if (method != null)
-                        {
-                            method.Invoke(workbook.Settings, new object[] { newModifyPassword });
-                            Console.WriteLine("Modify password set via method.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Modify password feature is not available in this Aspose.Cells version.");
-                        }
-                    }
-                }
-                catch (Exception ex)
+                // If an old password is supplied, validate it before changing.
+                if (!string.IsNullOrEmpty(oldPassword))
                 {
-                    Console.WriteLine($"Failed to set modify password: {ex.Message}");
+                    bool isValid = writeProtection.ValidatePassword(oldPassword);
+                    if (!isValid)
+                    {
+                        Console.WriteLine("Error: The supplied old password is not valid for this workbook.");
+                        return;
+                    }
+                    Console.WriteLine("Old password validated successfully.");
                 }
 
-                // Save the workbook (overwrites the original file or saves to a new file)
+                // Change the password. Setting the Password property updates the write‑protection record.
+                writeProtection.Password = newPassword;
+                Console.WriteLine($"Write‑protection password has been changed to \"{newPassword}\".");
+
+                // ---------- Save the workbook ----------
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any unexpected exception is reported to the console.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Generates a default output file name by inserting "_updated" before the extension.
+        /// Example: "Report.xlsx" -> "Report_updated.xlsx"
+        /// </summary>
+        private static string GetDefaultOutputPath(string inputPath)
+        {
+            string directory = Path.GetDirectoryName(inputPath);
+            string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+            string extension = Path.GetExtension(inputPath);
+            return Path.Combine(directory, $"{filenameWithoutExt}_updated{extension}");
         }
     }
 }

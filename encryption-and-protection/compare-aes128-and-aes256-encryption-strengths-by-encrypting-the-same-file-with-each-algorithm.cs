@@ -1,6 +1,6 @@
-// Title: Encrypt Excel workbooks with AES‑128 and AES‑256 using Aspose.Cells for .NET and compare key‑length strength
-// Common Searches: C# Aspose.Cells encrypt an .xlsx file with AES-128 key length | How to set AES-256 encryption for an Excel workbook using Aspose.Cells .NET | Compare AES-128 vs AES-256 encryption strength in Aspose.Cells encrypted workbooks | Load password‑protected Excel file encrypted with AES-256 using Aspose.Cells LoadOptions | Sample code for creating two encrypted Excel files with different AES key sizes in C#
-// Tags: Aspose.Cells SetEncryptionOptions AES-128 | Aspose.Cells SetEncryptionOptions AES-256 | Encrypt Excel workbook with AES key length C# | LoadOptions password protected workbook Aspose.Cells | AES key length strength comparison .NET
+// Title: Encrypt an Excel workbook with AES‑128 and AES‑256 using Aspose.Cells for .NET and compare the resulting file sizes
+// Common Searches: how to set AES‑128 encryption for an .xlsx file with Aspose.Cells in C# | Aspose.Cells encrypt workbook with AES‑256 and verify password decryption | compare file size differences between AES‑128 and AES‑256 protected Excel files using .NET | C# example for selecting encryption key length in Aspose.Cells workbook | load a password‑protected Excel workbook with LoadOptions in Aspose.Cells
+// Tags: AES‑128 workbook encryption Aspose.Cells | AES‑256 workbook encryption Aspose.Cells | encryption key length selection Aspose.Cells | encrypted Excel file size comparison .NET | password protected workbook loading Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,100 +8,123 @@ using Aspose.Cells;
 
 namespace AESComparisonDemo
 {
-    // The example creates two Excel workbooks, inserts sample data, applies the same password, and encrypts one with AES‑128 and the other with AES‑256 via Workbook.SetEncryptionOptions. Each file is saved as Encrypted_AES128.xlsx and Encrypted_AES256.xlsx, then reopened using LoadOptions with the password to verify decryption, and finally outputs a brief comparison of the key lengths and their relative security.
+    // The sample creates a simple workbook, saves two password‑protected copies—one encrypted with AES‑128 and another with AES‑256 using Aspose.Cells' StrongCryptographicProvider—outputs each file’s size, and then reloads each file with the same password via LoadOptions to confirm successful decryption.
     class Program
     {
-        // Password used for both encrypted files
-        private const string WorkbookPassword = "SecretPwd";
-
-        // Sample data to place in the workbook
-        private const string SampleCellAddress = "A1";
-        private const string SampleCellValue = "Encryption Test";
+        // Password used for both encryptions
+        private const string EncryptionPassword = "StrongPass123";
 
         static void Main(string[] args)
         {
             try
             {
-                // Create two encrypted workbooks: one with AES‑128 and one with AES‑256
-                CreateAndSaveEncryptedWorkbook(128);
-                CreateAndSaveEncryptedWorkbook(256);
+                // Create a sample workbook with some data
+                Workbook originalWorkbook = CreateSampleWorkbook();
 
-                // Verify that both files can be opened with the correct password
-                VerifyEncryptedWorkbook(128);
-                VerifyEncryptedWorkbook(256);
+                // Paths for encrypted files
+                string aes128Path = Path.Combine(Environment.CurrentDirectory, "Encrypted_AES128.xlsx");
+                string aes256Path = Path.Combine(Environment.CurrentDirectory, "Encrypted_AES256.xlsx");
 
-                // Simple strength comparison output
-                Console.WriteLine();
-                Console.WriteLine("=== Strength Comparison ===");
-                Console.WriteLine("AES‑128 uses a 128‑bit key (16 bytes).");
-                Console.WriteLine("AES‑256 uses a 256‑bit key (32 bytes).");
-                Console.WriteLine("A longer key provides a larger key space and is therefore considered stronger against brute‑force attacks.");
-                Console.WriteLine("Both files were encrypted with the same password, but the underlying key length differs.");
+                // Encrypt with AES‑128
+                EncryptWorkbook(originalWorkbook, aes128Path, EncryptionType.StrongCryptographicProvider, 128);
+                Console.WriteLine($"AES‑128 encrypted file saved to: {aes128Path}");
+                Console.WriteLine($"File size (AES‑128): {new FileInfo(aes128Path).Length} bytes");
+
+                // Encrypt with AES‑256
+                EncryptWorkbook(originalWorkbook, aes256Path, EncryptionType.StrongCryptographicProvider, 256);
+                Console.WriteLine($"AES‑256 encrypted file saved to: {aes256Path}");
+                Console.WriteLine($"File size (AES‑256): {new FileInfo(aes256Path).Length} bytes");
+
+                // Verify that both files can be opened with the password
+                VerifyDecryption(aes128Path, "AES‑128");
+                VerifyDecryption(aes256Path, "AES‑256");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="keyLength">Key length in bits (128 or 256).</param>
-        private static void CreateAndSaveEncryptedWorkbook(int keyLength)
+        private static Workbook CreateSampleWorkbook()
         {
-            // Validate key length
-            if (keyLength != 128 && keyLength != 256)
-                throw new ArgumentException("Key length must be either 128 or 256.", nameof(keyLength));
-
-            // Create a fresh workbook and add sample data
             Workbook wb = new Workbook();
             Worksheet ws = wb.Worksheets[0];
-            ws.Cells[SampleCellAddress].PutValue(SampleCellValue);
+            Cells cells = ws.Cells;
 
-            // Apply password protection
-            wb.Settings.Password = WorkbookPassword;
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(1.20);
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(0.80);
+            cells["A4"].PutValue("Total");
+            cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Set encryption options: StrongCryptographicProvider with the requested key length
-            wb.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, keyLength);
+            // Calculate the formula so the total is stored
+            wb.CalculateFormula();
 
-            // Determine output file name
-            string outFile = $"Encrypted_AES{keyLength}.xlsx";
-
-            // Save the encrypted workbook
-            wb.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Saved '{outFile}' using AES‑{keyLength} encryption.");
+            return wb;
         }
 
-        /// <summary>
-        /// Loads an encrypted workbook, verifies the password, and reads the sample cell.
-        /// </summary>
-        /// <param name="keyLength">Key length used during encryption (for file naming).</param>
-        private static void VerifyEncryptedWorkbook(int keyLength)
+        private static void EncryptWorkbook(Workbook sourceWorkbook, string outputPath, EncryptionType encryptionType, int keyLength)
         {
-            string fileName = $"Encrypted_AES{keyLength}.xlsx";
-
-            if (!File.Exists(fileName))
-            {
-                Console.WriteLine($"File '{fileName}' not found. Skipping verification.");
-                return;
-            }
-
-            // Configure load options with the password
-            LoadOptions loadOptions = new LoadOptions
-            {
-                Password = WorkbookPassword
-            };
-
             try
             {
-                // Load the encrypted workbook
-                Workbook loadedWb = new Workbook(fileName, loadOptions);
-                string cellValue = loadedWb.Worksheets[0].Cells[SampleCellAddress].StringValue;
+                // Create a new workbook and copy the source into it
+                Workbook wb = new Workbook();
+                wb.Copy(sourceWorkbook);
 
-                Console.WriteLine($"Successfully opened '{fileName}'. Cell {SampleCellAddress} = \"{cellValue}\"");
+                // Set password and encryption options
+                wb.Settings.Password = EncryptionPassword;
+                wb.SetEncryptionOptions(encryptionType, keyLength);
+
+                // Ensure the directory exists
+                string dir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                // Save the encrypted workbook
+                wb.Save(outputPath, SaveFormat.Xlsx);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to open '{fileName}': {ex.Message}");
+                Console.WriteLine($"Error encrypting workbook to '{outputPath}': {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Attempts to open an encrypted workbook using the known password.
+        /// Prints success or failure information.
+        /// </summary>
+        private static void VerifyDecryption(string filePath, string label)
+        {
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"{label} file not found: {filePath}");
+                    return;
+                }
+
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = EncryptionPassword
+                };
+
+                using (Workbook wb = new Workbook(filePath, loadOptions))
+                {
+                    // Simple verification: read a known cell value
+                    string product = wb.Worksheets[0].Cells["A2"].StringValue;
+                    Console.WriteLine($"{label} decryption succeeded. Sample cell A2 value: {product}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{label} decryption failed: {ex.Message}");
             }
         }
     }

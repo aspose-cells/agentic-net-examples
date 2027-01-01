@@ -1,69 +1,80 @@
-// Title: Read an Excel workbook from a remote URL using Aspose.Cells for .NET via HttpClient stream without saving to disk
-// Common Searches: Aspose.Cells C# load workbook from HttpClient response stream | How to open an Excel file from a URL in memory using Aspose.Cells | Read cell values from a remote .xlsx file without writing to disk in .NET | List worksheet names from a streamed Excel workbook with Aspose.Cells | Download Excel file with HttpClient and pass stream to Aspose.Cells Workbook constructor
-// Tags: load workbook directly from HttpClient stream | process remote xlsx in memory with Aspose.Cells | enumerate worksheets in streamed Excel workbook | read cell A1 from in‑memory workbook | download Excel file without local storage in .NET
-
 using System;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example uses HttpClient to fetch an Excel file from a URL, obtains the response as a stream, and creates an Aspose.Cells Workbook directly from that stream. It then enumerates all worksheet names and reads the value of cell A1 from the first sheet, performing all operations in memory without writing any files to disk, with comprehensive error handling.
-class Program
+namespace AsposeCellsHttpExample
 {
-    static async Task Main(string[] args)
+    class Program
     {
-        // URL of the remote Excel file
-        string fileUrl = "https://example.com/sample.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Demonstrates loading an Excel workbook directly from an HTTP response stream,
+        /// reading some data, and optionally saving the workbook to a memory stream without touching the file system.
+        /// </summary>
+        static async Task Main(string[] args)
         {
-            // Create an HttpClient to download the file
-            using (HttpClient httpClient = new HttpClient())
+            // URL of the remote Excel file (XLSX). Replace with a valid publicly accessible URL.
+            const string excelUrl = "https://example.com/sample.xlsx";
+
+            // Create a single HttpClient instance for the whole application.
+            using HttpClient httpClient = new HttpClient();
+
+            try
             {
-                // Send GET request and obtain the response stream
-                using (HttpResponseMessage response = await httpClient.GetAsync(fileUrl, HttpCompletionOption.ResponseHeadersRead))
+                Console.WriteLine($"Downloading Excel file from: {excelUrl}");
+
+                // Send GET request and ensure success status code.
+                using HttpResponseMessage response = await httpClient.GetAsync(excelUrl, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+
+                // Obtain the response content stream.
+                await using Stream httpStream = await response.Content.ReadAsStreamAsync();
+
+                // Load the workbook directly from the HTTP stream.
+                // The Workbook(Stream) constructor reads the entire stream internally.
+                Workbook workbook = new Workbook(httpStream);
+
+                // Example processing: read the first worksheet and output the first few cell values.
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                Console.WriteLine($"Worksheet name: {sheet.Name}");
+                Console.WriteLine("First 5 rows (A and B columns):");
+
+                for (int row = 0; row < 5; row++)
                 {
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        Console.WriteLine($"Failed to download file. HTTP status: {response.StatusCode}");
-                        return;
-                    }
-
-                    // Get the response content stream (no local file is created)
-                    using (Stream responseStream = await response.Content.ReadAsStreamAsync())
-                    {
-                        // Load the workbook directly from the response stream
-                        Workbook workbook = new Workbook(responseStream);
-
-                        // List all worksheet names
-                        Console.WriteLine("Worksheets in the workbook:");
-                        foreach (Worksheet sheet in workbook.Worksheets)
-                        {
-                            Console.WriteLine("- " + sheet.Name);
-                        }
-
-                        // Read a cell value from the first worksheet
-                        Worksheet firstSheet = workbook.Worksheets[0];
-                        Cell cellA1 = firstSheet.Cells["A1"];
-                        Console.WriteLine($"Value of A1 in '{firstSheet.Name}': {cellA1.StringValue}");
-                    }
+                    string aValue = cells[row, 0].StringValue; // Column A
+                    string bValue = cells[row, 1].StringValue; // Column B
+                    Console.WriteLine($"Row {row + 1}: A = {aValue}, B = {bValue}");
                 }
+
+                // Optional: Save the workbook to a memory stream in XLSX format.
+                using MemoryStream memoryStream = new MemoryStream();
+                workbook.Save(memoryStream, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to memory stream. Size = {memoryStream.Length} bytes.");
+
+                // If you need the byte array for further processing (e.g., sending to another service):
+                byte[] workbookBytes = memoryStream.ToArray();
+                Console.WriteLine($"Byte array length: {workbookBytes.Length}");
+
+                // Clean up
+                workbook.Dispose();
+                Console.WriteLine("Processing completed successfully.");
+            }
+            catch (HttpRequestException httpEx)
+            {
+                Console.Error.WriteLine($"HTTP request failed: {httpEx.Message}");
+            }
+            catch (CellsException cellsEx)
+            {
+                Console.Error.WriteLine($"Aspose.Cells error (Code: {cellsEx.Code}): {cellsEx.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
-        catch (HttpRequestException ex)
-        {
-            Console.WriteLine($"HTTP request error: {ex.Message}");
-        }
-        catch (IOException ex)
-        {
-            Console.WriteLine($"I/O error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
-
-        // No saving to disk is performed; all operations are in-memory.
     }
 }

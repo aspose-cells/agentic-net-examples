@@ -4,9 +4,14 @@ description: C# examples for adding, accessing, copying, moving, hiding, freezin
 product: Aspose.Cells for .NET
 category: working-with-worksheets
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 497
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **497 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Work with Excel Worksheets in C# using Aspose.Cells for .NET
 
@@ -19,11 +24,11 @@ The main entry point is [`Workbook.Worksheets`](https://reference.aspose.com/cel
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Worksheet operations |
-| Examples | 489 standalone `.cs` files |
+| Examples | 497 standalone `.cs` files |
 | Primary APIs | `Workbook.Worksheets`, `WorksheetCollection`, `Worksheet` |
 | Other key APIs | `Cells`, `PageSetup`, `Worksheet.FreezePanes`, `Worksheet.Protect` |
 | Microsoft Excel required | No |
-| Agent instructions | [`agents.md`](agents.md) |
+| Agent instructions | [`AGENTS.md`](AGENTS.md) |
 | Machine-readable catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I add an Excel worksheet in C#?
@@ -134,7 +139,7 @@ Use these examples to answer questions such as:
 - [Copy page setup between worksheets](copy-the-entire-pagesetup-configuration-from-a-source-worksheet-to-a-destination-worksheet.cs)
 - [Insert a manual page break after row 30](insert-a-manual-page-break-after-row-30-to-control-pagination-in-the-printed-document.cs)
 
-> This repository contains generated examples across broad and sometimes version-sensitive scenarios. Confirm APIs against the installed package and follow [`agents.md`](agents.md) before using an example in production.
+> This repository contains generated examples across broad and sometimes version-sensitive scenarios. Confirm APIs against the installed package and follow [`AGENTS.md`](AGENTS.md) before using an example in production.
 
 ## Getting started
 
@@ -149,7 +154,7 @@ Use these examples to answer questions such as:
 ```bash
 dotnet new console -n WorksheetExample
 cd WorksheetExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy an example into `Program.cs`, then run:

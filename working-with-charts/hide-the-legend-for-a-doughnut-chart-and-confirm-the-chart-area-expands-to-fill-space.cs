@@ -1,13 +1,12 @@
-// Title: Hide the legend of a doughnut chart and let the plot area automatically fill the defined cell range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide legend in doughnut chart | remove legend from doughnut chart and expand plot area in .NET | how to make doughnut chart fill its container after hiding legend with Aspose.Cells | C# Aspose.Cells chart area size when legend is disabled | auto resize doughnut chart plot area after legend removal using Aspose.Cells
-// Tags: doughnut chart legend visibility Aspose.Cells | hide chart legend C# Aspose.Cells | chart plot area auto fit Aspose.Cells | expand chart area after legend removal Aspose.Cells | Aspose.Cells doughnut chart without legend
+// Title: Hide the legend and make the plot area fill the chart area of a doughnut chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide legend in doughnut chart | Set plot area to match chart area with Aspose.Cells | Remove legend and expand plot area for a doughnut chart in .NET | Aspose.Cells example for full-size plot area in chart | C# Aspose.Cells doughnut chart without legend and full plot area
+// Tags: hide chart legend Aspose.Cells C# | full-size plot area Aspose.Cells doughnut chart | disable automatic plot area sizing Aspose.Cells | align plot area to chart area Aspose.Cells | save workbook as XLSX Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a new workbook, adds sample data, inserts a doughnut chart spanning rows 5‑25 and columns 0‑10, sets the series and category ranges, and demonstrates how to hide the chart legend (chart.Legend.IsVisible = false). It notes that explicit PlotArea positioning is not available in newer API versions, then saves the workbook as DoughnutChart_NoLegend.xlsx.
+// The sample creates a workbook, adds fruit data, inserts a doughnut chart, hides its legend via Legend.IsDeleted, disables automatic plot area sizing, then sets the PlotArea dimensions to equal the ChartArea and aligns it to the top‑left corner, finally saving the file as an XLSX workbook.
 class Program
 {
     static void Main()
@@ -18,42 +17,71 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Sample data for the doughnut chart
+            // -----------------------------
+            // 1. Populate sample data for a doughnut chart
+            // -----------------------------
+            // Categories
             sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["A5"].PutValue("Date");
+
+            // Values
             sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
             sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["A3"].PutValue("B");
             sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(50);
+            sheet.Cells["B4"].PutValue(25);
+            sheet.Cells["B5"].PutValue(15);
 
-            // Add a doughnut chart (positioned from row 5, column 0 to row 25, column 10)
-            int chartIdx = sheet.Charts.Add(ChartType.Doughnut, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIdx];
+            // -----------------------------
+            // 2. Add a doughnut chart
+            // -----------------------------
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Doughnut, 7, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-            // Define the series and category data ranges
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B5", true);          // Values
+            chart.NSeries.CategoryData = "A2:A5";     // Categories
 
-            // Hide the legend (if supported by the current API version)
-            // Some versions expose IsVisible; if not, this line can be omitted.
-            // chart.Legend.IsVisible = false;
+            // Give the chart a title (optional)
+            chart.Title.Text = "Fruit Distribution";
 
-            // Note: PlotArea positioning properties (Top, Left, Width, Height) are not
-            // available in newer API versions, so they are omitted.
+            // -----------------------------
+            // 3. Hide the legend
+            // -----------------------------
+            // The Legend object has an IsDeleted property that removes it from the chart.
+            chart.Legend.IsDeleted = true;
+            Console.WriteLine("Legend hidden: " + chart.Legend.IsDeleted);
 
-            // Determine output file path
-            string outputPath = "DoughnutChart_NoLegend.xlsx";
+            // -----------------------------
+            // 4. Expand the PlotArea to fill the entire ChartArea
+            // -----------------------------
+            // Disable automatic sizing first
+            chart.PlotArea.IsAutomaticSize = false;
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Make the PlotArea the same size as the ChartArea
+            chart.PlotArea.Width = chart.ChartArea.Width;
+            chart.PlotArea.Height = chart.ChartArea.Height;
+
+            // Optionally, align the PlotArea to the top‑left corner of the ChartArea
+            chart.PlotArea.XRatioToChart = 0.0; // 0% from left
+            chart.PlotArea.YRatioToChart = 0.0; // 0% from top
+
+            Console.WriteLine("PlotArea size set to ChartArea size:");
+            Console.WriteLine($"PlotArea Width = {chart.PlotArea.Width}, Height = {chart.PlotArea.Height}");
+
+            // -----------------------------
+            // 5. Save the workbook
+            // -----------------------------
+            string outFile = "DoughnutChart_NoLegend_FullPlotArea.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

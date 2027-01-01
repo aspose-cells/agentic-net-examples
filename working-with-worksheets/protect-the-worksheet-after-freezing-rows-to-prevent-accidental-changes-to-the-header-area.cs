@@ -1,69 +1,82 @@
-// Title: Freeze the first row and protect only the header in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# freeze top row and lock header while keeping other cells editable | How to protect worksheet header after using FreezePanes in Aspose.Cells .NET | C# code to unlock all cells then lock the first row with Aspose.Cells | Apply worksheet protection with locked header after freezing panes using Aspose.Cells | Aspose.Cells protect sheet but allow editing of data rows C#
-// Tags: freeze panes protect header Aspose.Cells | lock header row worksheet Aspose.Cells | unlock all cells then lock first row Aspose.Cells | apply style to range Aspose.Cells C# | worksheet protection all actions Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The example creates a new workbook, freezes the first row, unlocks every cell, locks only the header row, applies worksheet protection, and saves the file as ProtectedSheet.xlsx.
-class Program
+namespace WorksheetProtectionExample
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the console application.
+        /// Usage: WorksheetProtectionExample.exe <inputFilePath> <outputFilePath>
+        /// If the input file does not exist, a new workbook will be created.
+        /// The program freezes the first two rows of the first worksheet
+        /// and then protects the worksheet to prevent accidental changes
+        /// to the header area.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Validate arguments
+                if (args.Length < 2)
+                {
+                    Console.WriteLine("Usage: WorksheetProtectionExample.exe <inputFilePath> <outputFilePath>");
+                    return;
+                }
 
-            // Get the first worksheet and name it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+                string inputPath = args[0];
+                string outputPath = args[1];
 
-            // Freeze the top row (header)
-            sheet.FreezePanes(0, 0, 1, 0);
+                Workbook workbook;
 
-            // Sample data (optional, just to illustrate)
-            sheet.Cells["A1"].PutValue("Header");
-            sheet.Cells["A2"].PutValue("Row 1");
-            sheet.Cells["A3"].PutValue("Row 2");
+                // Load existing workbook if it exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook.");
+                    workbook = new Workbook(); // creates a default workbook with one worksheet
+                }
 
-            // ---------- Unlock all cells ----------
-            Style unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false; // make cells editable
-            StyleFlag unlockedFlag = new StyleFlag();
-            unlockedFlag.Locked = true; // apply the Locked property
+                // Access the first worksheet (index 0)
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Apply the unlocked style to the whole used range
-            int totalRows = sheet.Cells.MaxDataRow + 1;
-            int totalCols = sheet.Cells.MaxDataColumn + 1;
-            AsposeRange allRange = sheet.Cells.CreateRange(0, 0, totalRows, totalCols);
-            allRange.ApplyStyle(unlockedStyle, unlockedFlag);
+                // OPTIONAL: Add some sample data to demonstrate the header rows
+                sheet.Cells["A1"].PutValue("Header 1");
+                sheet.Cells["B1"].PutValue("Header 2");
+                sheet.Cells["A2"].PutValue("SubHeader 1");
+                sheet.Cells["B2"].PutValue("SubHeader 2");
+                sheet.Cells["A3"].PutValue("Data 1");
+                sheet.Cells["B3"].PutValue(123);
+                sheet.Cells["A4"].PutValue("Data 2");
+                sheet.Cells["B4"].PutValue(456);
 
-            // ---------- Lock the header row ----------
-            Style lockedStyle = workbook.CreateStyle();
-            lockedStyle.IsLocked = true; // lock header cells
-            StyleFlag lockedFlag = new StyleFlag();
-            lockedFlag.Locked = true; // apply the Locked property
+                // Freeze the first two rows (rows 0 and 1) so that they stay visible while scrolling
+                // Parameters: row, column, freezedRows, freezedColumns
+                sheet.FreezePanes(2, 0, 2, 0);
+                Console.WriteLine("Rows 1-2 have been frozen.");
 
-            // Apply the locked style to the first row
-            AsposeRange headerRange = sheet.Cells.CreateRange(0, 0, 1, totalCols);
-            headerRange.ApplyStyle(lockedStyle, lockedFlag);
+                // Protect the worksheet to prevent editing of the frozen header area.
+                // Provide an empty oldPassword as required by the overload.
+                string password = "HeaderProtect123";
+                sheet.Protect(ProtectionType.All, password, string.Empty);
+                Console.WriteLine($"Worksheet has been protected with password \"{password}\".");
 
-            // Protect the worksheet so locked cells cannot be edited
-            sheet.Protect(ProtectionType.All);
-
-            // Save the workbook
-            string outputPath = "ProtectedSheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors; do not hide failures
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

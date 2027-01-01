@@ -1,48 +1,61 @@
-// Title: How to set a PNG file as a worksheet background image using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet background image from local PNG file | Load PNG into byte array and apply as Excel sheet background with Aspose.Cells | Assign background picture to first worksheet using Aspose.Cells workbook API | C# code to embed PNG as worksheet background in generated Excel file | Aspose.Cells background image property example for .NET developers
-// Tags: worksheet background image Aspose.Cells C# | load PNG byte array for Excel background | Aspose.Cells set background picture from file | Excel workbook background image using Aspose.Cells | C# embed PNG as worksheet background
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for a PNG file, reads it into a byte array, creates a new Workbook, accesses the first worksheet, assigns the PNG bytes to the worksheet's BackgroundImage property, and saves the workbook as an Excel file.
-class Program
+namespace WorksheetBackgroundImageDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string imagePath = "image.png";
-            const string outputPath = "output.xlsx";
+            // Path to the source PNG file (ensure the file exists at this location)
+            const string pngFilePath = "background.png";
 
-            // Verify that the PNG file exists before attempting to read it
-            if (!File.Exists(imagePath))
+            // Verify the PNG file exists
+            if (!File.Exists(pngFilePath))
             {
-                Console.WriteLine($"Error: The image file \"{imagePath}\" was not found.");
+                Console.WriteLine($"Error: PNG file not found at path \"{pngFilePath}\".");
                 return;
             }
 
-            // Load the PNG file into a byte array
-            byte[] pngBytes = File.ReadAllBytes(imagePath);
+            // Read the PNG file into a byte array
+            byte[] pngBytes;
+            try
+            {
+                pngBytes = File.ReadAllBytes(pngFilePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read PNG file: {ex.Message}");
+                return;
+            }
 
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Assign the image bytes as the worksheet background image
+            try
+            {
+                sheet.BackgroundImage = pngBytes;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to set background image: {ex.Message}");
+                return;
+            }
 
-            // Assign the PNG bytes as the worksheet background image
-            worksheet.BackgroundImage = pngBytes;
-
-            // Save the workbook to an Excel file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the workbook to verify the background image was applied
+            const string outputPath = "WorkbookWithBackground.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

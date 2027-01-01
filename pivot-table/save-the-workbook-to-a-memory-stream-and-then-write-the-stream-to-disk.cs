@@ -1,40 +1,59 @@
-// Title: Save an Aspose.Cells workbook to a MemoryStream and then write it as an XLSX file in C#
-// Common Searches: c# aspose.cells save workbook to memory stream then to disk | how to export Aspose.Cells workbook to XLSX using MemoryStream in .NET | write Excel file from Aspose.Cells MemoryStream to file system c# | aspocells stream to file example for XLSX output
-// Tags: Aspose.Cells workbook Save to MemoryStream | MemoryStream copy to FileStream Excel | C# export workbook as XLSX via stream | stream-based Excel file creation with Aspose.Cells | write XLSX from MemoryStream in .NET
+// Title: How to save an Aspose.Cells workbook to a MemoryStream and then write it as an XLSX file using C#
+// Common Searches: C# Aspose.Cells save workbook to MemoryStream then to disk | write workbook from MemoryStream to file with Aspose.Cells SaveFormat.Xlsx | using Aspose.Cells Save method overload with Stream in .NET | export Aspose.Cells workbook to file without intermediate file using MemoryStream | Aspose.Cells example for copying a MemoryStream to a FileStream
+// Tags: Aspose.Cells workbook Save to MemoryStream | SaveFormat.Xlsx stream overload Aspose.Cells | Copy MemoryStream to FileStream C# | Write workbook from stream to disk Aspose.Cells | C# Aspose.Cells export workbook to XLSX file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Aspose.Cells Workbook, adds sample data, saves it to a MemoryStream in XLSX format, resets the stream position, and copies the stream to a FileStream to generate an output.xlsx file on disk.
+// Demonstrates creating an Aspose.Cells Workbook, saving it to a MemoryStream in XLSX format, resetting the stream position, and then copying the stream to a FileStream to write the workbook file to disk, with console output of the file path and size.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
-
-        // Example: add some data to the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-        sheet.Cells["A2"].PutValue(DateTime.Now);
-
-        // Save the workbook to a memory stream in XLSX format
-        using (MemoryStream memoryStream = new MemoryStream())
+        try
         {
-            workbook.Save(memoryStream, SaveFormat.Xlsx);
+            // Create a new workbook and add some data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DemoSheet";
+            sheet.Cells["A1"].PutValue("Hello");
+            sheet.Cells["B1"].PutValue("Aspose.Cells");
+            sheet.Cells["A2"].PutValue(DateTime.Now);
 
-            // Ensure the stream's position is at the beginning before writing to disk
-            memoryStream.Position = 0;
-
-            // Write the memory stream contents to a file on disk
-            string outputPath = "output.xlsx";
-            using (FileStream fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            // Save the workbook to a memory stream
+            using (MemoryStream memoryStream = new MemoryStream())
             {
-                memoryStream.CopyTo(fileStream);
-            }
-        }
+                // The Save method overload takes a Stream and a SaveFormat enum
+                workbook.Save(memoryStream, SaveFormat.Xlsx);
 
-        Console.WriteLine("Workbook saved to memory stream and written to disk successfully.");
+                // Reset the stream position to the beginning before reading
+                memoryStream.Position = 0;
+
+                // Define the output file path
+                string outputFilePath = Path.Combine(
+                    Environment.CurrentDirectory,
+                    "WorkbookFromMemory.xlsx");
+
+                // Write the memory stream contents to disk
+                using (FileStream fileStream = new FileStream(
+                    outputFilePath,
+                    FileMode.Create,
+                    FileAccess.Write))
+                {
+                    memoryStream.CopyTo(fileStream);
+                }
+
+                Console.WriteLine($"Workbook successfully written to: {outputFilePath}");
+                Console.WriteLine($"File size: {new FileInfo(outputFilePath).Length} bytes");
+            }
+
+            // Clean up the workbook instance
+            workbook.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

@@ -1,144 +1,133 @@
-// Title: Generate a CSV audit of formula cells with precedent and dependent counts using Aspose.Cells for .NET
-// Common Searches: how to list Excel formula cells with their precedent and dependent counts in C# using Aspose.Cells | Aspose.Cells C# export formula dependency statistics to CSV | retrieve precedent count for a formula cell with Aspose.Cells GetPrecedents | get dependent cells count for a formula using Aspose.Cells GetDependents in .NET | create formula audit report from a workbook and save as CSV with Aspose.Cells | C# iterate used range and extract formula information using Aspose.Cells
-// Tags: export formula audit to CSV with Aspose.Cells | retrieve formula precedents count using GetPrecedents | retrieve formula dependents count using GetDependents | iterate worksheet used range for formula cells | Aspose.Cells formula dependency report
+// Title: Generate a CSV report of Excel formula cells with their precedents and dependent counts using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a formula dependency CSV report with Aspose.Cells in C# | C# Aspose.Cells list each formula cell and its precedents | export Excel formula precedents and dependent counts to a CSV file using Aspose.Cells | Aspose.Cells GetPrecedents example for auditing formulas in .NET | C# code to calculate dependent cell count for each formula in a workbook | generate Excel formula audit CSV with Aspose.Cells library
+// Tags: Aspose.Cells GetPrecedents CSV export | formula dependency audit .NET | Excel formula precedent extraction C# | dependent cell count Aspose.Cells | C# generate formula audit report | export workbook formula data to CSV
 
 using System;
 using System.IO;
-using System.Text;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, walks through each worksheet's used range, identifies formula cells, obtains the number of precedent cells via GetPrecedents and the number of dependent cells via GetDependents(true), and writes these details (sheet name, cell address, formula text, precedent count, dependent count) to a UTF‑8 CSV file while handling missing files and CSV field escaping.
-class FormulaAudit
+namespace FormulaAudit
 {
-    static void Main()
+    // The sample loads an Excel workbook with Aspose.Cells, iterates all worksheets to locate formula cells, retrieves each cell's precedents via GetPrecedents, builds dictionaries to record precedent lists and dependent counts (expanding ranges to individual cells), and writes a UTF‑8 CSV containing worksheet name, cell address, formula text, number of precedents, dependent count, and a semicolon‑separated list of precedent addresses.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "formula_audit.csv";
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: FormulaAudit.exe <inputWorkbookPath> <outputCsvPath>");
+                return;
+            }
 
-            // Verify input file exists
+            string inputPath = args[0];
+            string outputCsvPath = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Prepare a StringBuilder for CSV content
-            StringBuilder csvBuilder = new StringBuilder();
+                // Dictionaries to hold audit data
+                // Key: cell address (e.g., "Sheet1!A1")
+                // Value: list of precedent addresses (as strings)
+                var precedentsMap = new Dictionary<string, List<string>>();
 
-            // Write CSV header
-            csvBuilder.AppendLine("Sheet,Cell,Formula,PrecedentCount,DependentCount");
+                // Dependent count for each cell address
+                var dependentCountMap = new Dictionary<string, int>();
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Determine the used range; skip empty sheets
-                int minRow = sheet.Cells.MinRow;
-                int maxRow = sheet.Cells.MaxRow;
-                int minCol = sheet.Cells.MinColumn;
-                int maxCol = sheet.Cells.MaxColumn;
-
-                if (minRow < 0 || minCol < 0) continue; // no used cells
-
-                // Scan each cell in the used range
-                for (int row = minRow; row <= maxRow; row++)
+                // First pass: collect all formula cells and their precedents
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = minCol; col <= maxCol; col++)
+                    Cells cells = sheet.Cells;
+                    foreach (Cell cell in cells)
                     {
-                        Cell cell = sheet.Cells[row, col];
+                        if (!cell.IsFormula) continue;
 
-                        // Process only formula cells
-                        if (cell.IsFormula)
+                        string cellAddress = $"{sheet.Name}!{cell.Name}";
+
+                        // Ensure entries exist in the maps
+                        if (!precedentsMap.ContainsKey(cellAddress))
+                            precedentsMap[cellAddress] = new List<string>();
+                        if (!dependentCountMap.ContainsKey(cellAddress))
+                            dependentCountMap[cellAddress] = 0;
+
+                        // Get precedents (may be null)
+                        ReferredAreaCollection refs = cell.GetPrecedents();
+                        if (refs == null) continue;
+
+                        foreach (ReferredArea area in refs)
                         {
-                            int precedentCount = 0;
-                            int dependentCount = 0;
+                            // Build address or range string for the referred area
+                            string start = CellsHelper.CellIndexToName(area.StartRow, area.StartColumn);
+                            string end = CellsHelper.CellIndexToName(area.EndRow, area.EndColumn);
+                            string areaAddress = area.IsArea ? $"{start}:{end}" : start;
 
-                            try
-                            {
-                                // Get precedents (cells that this formula depends on)
-                                ReferredAreaCollection precedents = cell.GetPrecedents();
-                                precedentCount = precedents?.Count ?? 0;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Error retrieving precedents for {cell.Name}: {ex.Message}");
-                            }
+                            // If the area refers to another sheet, prefix with sheet name
+                            if (!string.IsNullOrEmpty(area.SheetName) && area.SheetName != sheet.Name)
+                                areaAddress = $"{area.SheetName}!{areaAddress}";
 
-                            try
-                            {
-                                // Get dependents (cells that depend on this formula)
-                                // 'true' retrieves all dependents, not only direct ones
-                                Cell[] dependents = cell.GetDependents(true);
-                                dependentCount = dependents?.Length ?? 0;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Error retrieving dependents for {cell.Name}: {ex.Message}");
-                            }
+                            precedentsMap[cellAddress].Add(areaAddress);
 
-                            // Build CSV line
-                            string line = string.Format(
-                                "{0},{1},{2},{3},{4}",
-                                EscapeCsv(sheet.Name),
-                                EscapeCsv(cell.Name),
-                                EscapeCsv(cell.Formula),
-                                precedentCount,
-                                dependentCount);
-
-                            csvBuilder.AppendLine(line);
+                            // Register the precedent cell/range in dependent map
+                            // For dependent counting we only care about individual cells,
+                            // so we expand the area to each cell address.
+                            // This may be a bit costly for large ranges but keeps the logic simple.
+                            for (int r = area.StartRow; r <= area.EndRow; r++)
+                            {
+                                for (int c = area.StartColumn; c <= area.EndColumn; c++)
+                                {
+                                    string precedentCellAddr = $"{area.SheetName ?? sheet.Name}!{CellsHelper.CellIndexToName(r, c)}";
+                                    if (!dependentCountMap.ContainsKey(precedentCellAddr))
+                                        dependentCountMap[precedentCellAddr] = 0;
+                                    dependentCountMap[precedentCellAddr]++; // this cell depends on the precedent
+                                }
+                            }
                         }
                     }
                 }
-            }
 
-            // Ensure output directory exists
-            try
-            {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Second pass: write CSV
+                using (var writer = new StreamWriter(outputCsvPath, false, System.Text.Encoding.UTF8))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    // Header
+                    writer.WriteLine("Worksheet,Cell,Formula,PrecedentCount,DependentCount,Precedents");
+
+                    foreach (var kvp in precedentsMap)
+                    {
+                        string fullAddress = kvp.Key; // e.g., "Sheet1!B4"
+                        int exclIdx = fullAddress.IndexOf('!');
+                        string sheetName = fullAddress.Substring(0, exclIdx);
+                        string cellName = fullAddress.Substring(exclIdx + 1);
+
+                        // Retrieve the cell to get its formula text
+                        Worksheet sheet = workbook.Worksheets[sheetName];
+                        Cell cell = sheet.Cells[cellName];
+
+                        string formula = cell.Formula ?? string.Empty;
+                        int precedentCount = kvp.Value.Count;
+                        int dependentCount = dependentCountMap.ContainsKey(fullAddress) ? dependentCountMap[fullAddress] : 0;
+                        string precedentsJoined = string.Join(";", kvp.Value);
+
+                        // Escape commas in fields by surrounding with double quotes
+                        string csvLine = $"\"{sheetName}\",\"{cellName}\",\"{formula}\",{precedentCount},{dependentCount},\"{precedentsJoined}\"";
+                        writer.WriteLine(csvLine);
+                    }
                 }
 
-                // Save the CSV audit file
-                File.WriteAllText(outputPath, csvBuilder.ToString(), Encoding.UTF8);
-                Console.WriteLine($"Formula audit saved to: {outputPath}");
+                Console.WriteLine($"Audit CSV successfully written to \"{outputCsvPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write CSV file: {ex.Message}");
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper to escape CSV fields that may contain commas or quotes
-    private static string EscapeCsv(string field)
-    {
-        if (string.IsNullOrEmpty(field))
-            return string.Empty;
-
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
-        }
-        return field;
     }
 }

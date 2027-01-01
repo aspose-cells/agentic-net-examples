@@ -1,62 +1,105 @@
-// Title: How to copy an Excel worksheet and keep its embedded charts using Aspose.Cells for .NET
-// Common Searches: C# copy worksheet with charts using Aspose.Cells AddCopy method | duplicate Excel sheet while preserving embedded chart objects in Aspose.Cells | Aspose.Cells copy sheet retain chart objects example | copy worksheet and keep visual data representations Aspose.Cells .NET | how to clone a worksheet with charts in Aspose.Cells C#
-// Tags: AddCopy worksheet method Aspose.Cells | copy worksheet with embedded charts C# | duplicate Excel sheet preserving chart objects | Aspose.Cells worksheet cloning charts | preserve visual data when copying sheet Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example loads a source workbook, verifies the file, selects a worksheet, and uses the AddCopy overload to duplicate the sheet while retaining all embedded chart objects. It then renames the copied sheet, ensures the output directory exists, and saves the workbook, handling any runtime errors.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string sourcePath = "source.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
-        {
-            Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
-            return;
-        }
+        // Define input and output file names
+        string inputFile = "InputWithChart.xlsx";
+        string outputFile = "CopiedWorksheet.xlsx";
 
         try
         {
-            // Load the source workbook that contains the worksheet with embedded charts
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Reference the worksheet you want to copy (by name or index)
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"]; // replace with your sheet name if different
-            if (sourceSheet == null)
+            // Ensure we have a workbook with at least one chart.
+            // If the input file does not exist, create a sample workbook.
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine("Error: The specified worksheet \"Sheet1\" does not exist in the source workbook.");
-                return;
+                CreateSampleWorkbookWithChart(inputFile);
+                Console.WriteLine($"Sample workbook created: {inputFile}");
             }
 
-            // Copy the worksheet, including all embedded objects such as charts
-            // Use the overload that accepts the worksheet name (compatible with all Aspose.Cells versions)
-            int copiedSheetIndex = workbook.Worksheets.AddCopy(sourceSheet.Name);
+            // Load the workbook that contains the worksheet to be copied
+            Workbook workbook = new Workbook(inputFile);
+            Console.WriteLine($"Loaded workbook: {inputFile}");
+            Console.WriteLine($"Original worksheet count: {workbook.Worksheets.Count}");
 
-            // Optionally rename the copied worksheet to avoid name conflicts
-            Worksheet copiedSheet = workbook.Worksheets[copiedSheetIndex];
+            // Get the first worksheet (index 0) as the source
+            int sourceIndex = 0;
+            Worksheet sourceSheet = workbook.Worksheets[sourceIndex];
+            int sourceChartCount = sourceSheet.Charts.Count;
+            Console.WriteLine($"Source worksheet \"{sourceSheet.Name}\" contains {sourceChartCount} chart(s).");
+
+            // Copy the worksheet (preserves charts, shapes, formatting, etc.)
+            int copiedIndex = workbook.Worksheets.AddCopy(sourceIndex);
+            Worksheet copiedSheet = workbook.Worksheets[copiedIndex];
             copiedSheet.Name = sourceSheet.Name + "_Copy";
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            int copiedChartCount = copiedSheet.Charts.Count;
+            Console.WriteLine($"Copied worksheet \"{copiedSheet.Name}\" contains {copiedChartCount} chart(s).");
+
+            // Verify that the chart objects are indeed present
+            if (copiedChartCount == sourceChartCount && copiedChartCount > 0)
             {
-                Directory.CreateDirectory(outputDir);
+                // Optionally, demonstrate accessing a chart in the copied sheet
+                Chart copiedChart = copiedSheet.Charts[0];
+                Console.WriteLine($"Copied chart name: {copiedChart.Name}");
+                Console.WriteLine($"Copied chart type: {copiedChart.Type}");
+                // Change a property to prove it's a separate object
+                copiedChart.Title.Text = "Copied Chart Title";
             }
 
-            // Save the workbook; the copied sheet retains its charts and visual data representations
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Save the workbook with the copied worksheet
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved with copied worksheet: {outputFile}");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Creates a simple workbook containing data and an embedded chart.
+    /// This method is used only when the expected input file does not exist.
+    /// </summary>
+    /// <param name="filePath">Path where the workbook will be saved.</param>
+    private static void CreateSampleWorkbookWithChart(string filePath)
+    {
+        // Create a new workbook and get the default worksheet
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        ws.Name = "DataSheet";
+
+        // Populate sample data
+        ws.Cells["A1"].PutValue("Category");
+        ws.Cells["B1"].PutValue("Value");
+        ws.Cells["A2"].PutValue("Alpha");
+        ws.Cells["A3"].PutValue("Beta");
+        ws.Cells["A4"].PutValue("Gamma");
+        ws.Cells["B2"].PutValue(30);
+        ws.Cells["B3"].PutValue(45);
+        ws.Cells["B4"].PutValue(25);
+
+        // Add a column chart linked to the data range
+        int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+        Chart chart = ws.Charts[chartIndex];
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+        chart.Title.Text = "Sample Column Chart";
+
+        // Optionally adjust the chart shape (size/position)
+        ChartShape chartShape = chart.ChartObject;
+        chartShape.Width = 500;
+        chartShape.Height = 350;
+        chartShape.X = 50;
+        chartShape.Y = 50;
+
+        // Save the workbook
+        wb.Save(filePath);
     }
 }

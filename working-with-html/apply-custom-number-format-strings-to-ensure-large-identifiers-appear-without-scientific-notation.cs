@@ -1,54 +1,112 @@
-// Title: How to apply a custom number format to a cell range in Aspose.Cells for .NET to prevent scientific notation of large identifiers
-// Common Searches: Aspose.Cells C# apply custom number format to prevent scientific notation | set number format "0" for a specific range of cells using Aspose.Cells .NET | avoid exponential display of large IDs in Excel with Aspose.Cells | use StyleFlag NumberFormat to format a column in Aspose.Cells C# | load workbook and format column A as plain numbers with Aspose.Cells
-// Tags: custom number format string Aspose.Cells | cell range style application Aspose.Cells | disable scientific notation Excel .NET | StyleFlag NumberFormat property Aspose.Cells | format large ID column Aspose.Cells
+// Title: How to apply a custom number format in Aspose.Cells for .NET to display large identifiers without scientific notation
+// Common Searches: Aspose.Cells C# prevent scientific notation for 15‑digit numbers | set custom number format 0 in Excel using Aspose.Cells .NET | display large integer IDs as plain text in Excel with Aspose.Cells | apply text style to cells containing long identifiers in Aspose.Cells | save workbook with custom number format to keep big IDs readable
+// Tags: integer display format Aspose.Cells | disable scientific notation Excel .NET | apply text cell style Aspose.Cells | large identifier formatting C# | save workbook with custom format Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, creates a style with the custom number format "0" to keep large identifiers from appearing in scientific notation, applies this style to the range A2:A100 using a StyleFlag that targets only the number format, and saves the updated workbook.
-class Program
+namespace AsposeCellsCustomNumberFormat
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, writes 15‑digit (and a 19‑digit) identifiers to column A, creates a style with the custom number format "0" to force plain integer display, applies this style to numeric cells and a text style (Number = 49) to string cells, recalculates formulas, and saves the workbook as an XLSX file with the identifiers shown without scientific notation.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
-            return;
-        }
+            try
+            {
+                // Path to the input Excel file (if you have one). If the file does not exist,
+                // the program will create a new workbook and populate it with sample data.
+                string inputPath = "IdentifiersInput.xlsx";
+                string outputPath = "IdentifiersFormatted.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
+                if (System.IO.File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample large identifiers
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                    // Sample large identifiers (more than 15 digits)
+                    long[] identifiers = new long[]
+                    {
+                        123456789012345,
+                        987654321098765,
+                        112233445566778,
+                        999999999999999,
+                        1234567890123456789 // exceeds 64‑bit range, use string
+                    };
 
-            // Create a style with a custom number format to prevent scientific notation
-            Style customStyle = workbook.CreateStyle();
-            customStyle.Custom = "0";
+                    // Write identifiers to column A
+                    for (int i = 0; i < identifiers.Length; i++)
+                    {
+                        // For the last value that exceeds long, write as string to avoid overflow
+                        if (i == identifiers.Length - 1)
+                        {
+                            cells[i, 0].PutValue("1234567890123456789");
+                        }
+                        else
+                        {
+                            cells[i, 0].PutValue(identifiers[i]);
+                        }
+                    }
 
-            // Define the range containing large identifiers (e.g., A2:A100)
-            Aspose.Cells.Range idRange = sheet.Cells.CreateRange("A2:A100");
+                    Console.WriteLine("Created sample workbook with large identifiers.");
+                }
 
-            // Apply the custom style only to the number‑format property
-            StyleFlag flag = new StyleFlag();
-            flag.NumberFormat = true;
-            idRange.ApplyStyle(customStyle, flag);
+                // Apply custom number format to the entire column A (index 0)
+                Worksheet ws = workbook.Worksheets[0];
+                Cells wsCells = ws.Cells;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create a style with custom number format that forces plain display
+                Style customStyle = workbook.CreateStyle();
+                // "0" forces integer display without scientific notation.
+                // If identifiers may contain leading zeros, use "0" as well and set the cell type to Text.
+                customStyle.Custom = "0";
+
+                // Apply the style to the used range in column A
+                int lastRow = wsCells.MaxDataRow;
+                for (int row = 0; row <= lastRow; row++)
+                {
+                    // If the cell contains a string (e.g., very long identifier), set its style to Text
+                    if (wsCells[row, 0].Type == CellValueType.IsString)
+                    {
+                        Style textStyle = workbook.CreateStyle();
+                        textStyle.Number = 49; // Text format
+                        wsCells[row, 0].SetStyle(textStyle);
+                    }
+                    else
+                    {
+                        wsCells[row, 0].SetStyle(customStyle);
+                    }
+                }
+
+                // Recalculate formulas (if any) to ensure values are up‑to‑date
+                workbook.CalculateFormula();
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with custom number format applied.");
+
+                // Optional: display formatted values on console
+                Console.WriteLine("\nFormatted values in column A:");
+                for (int row = 0; row <= lastRow; row++)
+                {
+                    Console.WriteLine($"Row {row + 1}: {wsCells[row, 0].StringValue}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,84 +1,135 @@
-// Title: Encrypt multiple Excel workbooks concurrently with Aspose.Cells for .NET using SHA‑256 derived passwords
-// Common Searches: how to encrypt several .xlsx files simultaneously using Aspose.Cells in C# | generate unique workbook opening passwords from SHA256 hash with Aspose.Cells | parallel processing of Excel files for password protection using Parallel.ForEach and Aspose.Cells | set workbook.Settings.Password programmatically in Aspose.Cells .NET | save encrypted Excel workbook with OoxmlSaveOptions in Aspose.Cells
-// Tags: parallel encryption of Excel workbooks Aspose.Cells | SHA256 derived opening password Aspose.Cells | Workbook.Settings.Password assignment C# | OoxmlSaveOptions encrypted .xlsx Aspose.Cells | Parallel.ForEach workbook protection .NET
-
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Security.Cryptography;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example loads a list of .xlsx files, creates an output directory, and uses Parallel.ForEach to process each workbook on a separate thread. For each file a SHA‑256 hash of the file path is computed, the first 16 hex characters become the opening password (assigned to workbook.Settings.Password), and the workbook is saved as an encrypted .xlsx using OoxmlSaveOptions. Missing files and runtime errors are caught and logged.
-class Program
+namespace WorkbookEncryptionParallel
 {
-    static void Main()
+    class Program
     {
-        // List of source workbook file paths to encrypt
-        var sourceFiles = new List<string>
-        {
-            "Workbook1.xlsx",
-            "Workbook2.xlsx",
-            "Workbook3.xlsx"
-        };
+        // Secret used to diversify passwords (could be any string, keep it safe)
+        private const string SecretKey = "MySuperSecretKey123!";
 
-        // Ensure output directory exists
-        string outputDir = "EncryptedWorkbooks";
-        Directory.CreateDirectory(outputDir);
-
-        // Encrypt each workbook in parallel
-        Parallel.ForEach(sourceFiles, sourcePath =>
+        static void Main(string[] args)
         {
-            try
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // Verify source file exists
-                if (!File.Exists(sourcePath))
+                Console.WriteLine("Usage: WorkbookEncryptionParallel <inputFolder> <outputFolder>");
+                return;
+            }
+
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
+                try
                 {
-                    Console.WriteLine($"Source file not found: {sourcePath}");
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder: {ex.Message}");
                     return;
                 }
-
-                // Load the workbook
-                var workbook = new Workbook(sourcePath);
-
-                // Derive a unique password from a hash of the source path
-                string password = DerivePassword(sourcePath);
-
-                // Apply opening password protection
-                workbook.Settings.Password = password;
-
-                // Build the output file name
-                string fileName = Path.GetFileNameWithoutExtension(sourcePath);
-                string outputPath = Path.Combine(outputDir, $"{fileName}_encrypted.xlsx");
-
-                // Save the encrypted workbook
-                var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
-                workbook.Save(outputPath, saveOptions);
-
-                Console.WriteLine($"Encrypted workbook saved: {outputPath}");
             }
-            catch (Exception ex)
+
+            // Get all workbook files (support common Excel extensions)
+            var workbookFiles = Directory.EnumerateFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly)
+                                        .Where(f => f.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                                                    f.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) ||
+                                                    f.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) ||
+                                                    f.EndsWith(".ods", StringComparison.OrdinalIgnoreCase))
+                                        .ToList();
+
+            if (!workbookFiles.Any())
             {
-                Console.WriteLine($"Error processing '{sourcePath}': {ex.Message}");
+                Console.WriteLine("No workbook files found in the input folder.");
+                return;
             }
-        });
-    }
 
-    // Generates a password by taking the first 16 hex characters of a SHA256 hash
-    static string DerivePassword(string input)
-    {
-        using (SHA256 sha256 = SHA256.Create())
+            Console.WriteLine($"Found {workbookFiles.Count} workbook(s). Starting encryption...");
+
+            // Process each workbook in parallel
+            ParallelOptions parallelOptions = new ParallelOptions
+            {
+                // Adjust degree of parallelism as needed; default uses environment processor count
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            };
+
+            Parallel.ForEach(workbookFiles, parallelOptions, workbookPath =>
+            {
+                try
+                {
+                    // Load the workbook (no password needed for unprotected files)
+                    var loadOptions = new LoadOptions(); // default options
+                    Workbook workbook = new Workbook(workbookPath, loadOptions);
+
+                    // Derive a unique password for this workbook
+                    string password = DerivePassword(Path.GetFileName(workbookPath));
+
+                    // Set the password on the workbook settings
+                    workbook.Settings.Password = password;
+
+                    // Determine output file path
+                    string outputFilePath = Path.Combine(outputFolder, Path.GetFileName(workbookPath));
+
+                    // Save the encrypted workbook (same format as original)
+                    SaveFormat format = GetSaveFormatFromExtension(outputFilePath);
+                    workbook.Save(outputFilePath, format);
+
+                    Console.WriteLine($"[Thread {Task.CurrentId}] Encrypted '{Path.GetFileName(workbookPath)}' with password '{password}'. Saved to '{outputFilePath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Thread {Task.CurrentId}] Error processing '{Path.GetFileName(workbookPath)}': {ex.Message}");
+                }
+            });
+
+            Console.WriteLine("Encryption process completed.");
+        }
+
+        /// <summary>
+        /// Derives a password from the file name using SHA256 and a secret key.
+        /// The resulting password is the first 16 characters of the hex string.
+        /// </summary>
+        private static string DerivePassword(string fileName)
         {
-            byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(input));
-            var sb = new StringBuilder();
-            // Use first 8 bytes (16 hex chars) as password
-            for (int i = 0; i < 8; i++)
+            using (SHA256 sha256 = SHA256.Create())
             {
-                sb.Append(hashBytes[i].ToString("x2"));
+                string combined = SecretKey + fileName;
+                byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combined));
+                // Convert to hex string
+                string hex = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
+                // Use first 16 characters (8 bytes) as password – adjust length as needed
+                return hex.Substring(0, 16);
             }
-            return sb.ToString();
+        }
+
+        /// <summary>
+        /// Maps a file extension to the corresponding Aspose.Cells SaveFormat.
+        /// </summary>
+        private static SaveFormat GetSaveFormatFromExtension(string filePath)
+        {
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            return ext switch
+            {
+                ".xlsx" => SaveFormat.Xlsx,
+                ".xls" => SaveFormat.Excel97To2003,
+                ".xlsm" => SaveFormat.Xlsm,
+                ".ods" => SaveFormat.ODS,
+                _ => SaveFormat.Xlsx // fallback
+            };
         }
     }
 }

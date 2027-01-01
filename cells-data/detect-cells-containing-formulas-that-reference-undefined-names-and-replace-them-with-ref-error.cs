@@ -1,73 +1,143 @@
-// Title: Replace undefined name formula errors (#NAME?) with #REF! in Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells change #NAME? error to #REF! after formula calculation | how to detect formulas with undefined names in an Excel file using Aspose.Cells .NET | iterate through worksheets and replace #NAME? cells with #REF! in Aspose.Cells | Aspose.Cells recalculate formulas and fix #NAME? errors programmatically | C# code to convert #NAME? errors to #REF! in an Excel workbook
-// Tags: replace #NAME? with #REF! Aspose.Cells | detect undefined name formulas .NET | iterate worksheets cells Aspose.Cells | formula recalculation error handling Excel .NET | update Excel error values Aspose.Cells
+// Title: Detect Excel formulas that reference undefined named ranges and replace them with #REF! error using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells find formulas with undefined named ranges | replace missing name references with #REF! in an Excel workbook using Aspose.Cells | scan all cells for undefined names and update formulas in .NET | how to validate named ranges in Excel with Aspose.Cells C# | regex based detection of unknown identifiers in Excel formulas using Aspose.Cells | convert formulas referencing non‑existent names to #REF! error programmatically
+// Tags: undefined named range detection Aspose.Cells | replace formula with #REF error C# | Excel formula token parsing Aspose.Cells | named range validation workbook Aspose.Cells | regex based formula analysis C# | scan cells for missing names Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook with Aspose.Cells, builds a set of defined names, iterates through every cell, and uses a regular expression to extract tokens from each formula while ignoring built‑in functions and cell references. If a token is not a defined name, the formula is replaced with the string "#REF!". The modified workbook is then saved to the specified output file.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells for .NET, recalculates all formulas, scans every worksheet and cell, identifies cells whose formula result is the #NAME? error (indicating an undefined name), replaces the value with the #REF! error string, and saves the updated file.
-    class Program
+    // Simple list of common Excel functions to ignore when scanning formula tokens.
+    private static readonly HashSet<string> ExcelFunctions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        static void Main(string[] args)
+        "SUM","AVERAGE","COUNT","MAX","MIN","IF","AND","OR","NOT","VLOOKUP","HLOOKUP",
+        "INDEX","MATCH","LEFT","RIGHT","MID","LEN","TRIM","CONCATENATE","ROUND",
+        "ROUNDUP","ROUNDDOWN","ABS","POWER","SQRT","DATE","TIME","NOW","TODAY",
+        "OFFSET","INDIRECT","CHOOSE","ISERROR","ISNA","IFERROR","IFNA"
+    };
+
+    static void Main(string[] args)
+    {
+        // Validate arguments
+        if (args.Length < 2)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
+            return;
+        }
 
-            try
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Build a set of defined name identifiers present in the workbook
+            HashSet<string> definedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Name name in workbook.Worksheets.Names)
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                definedNames.Add(name.Text);
+            }
+
+            // Iterate through all worksheets and cells
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-
-                // Recalculate all formulas
-                workbook.CalculateFormula();
-
-                // Iterate through each worksheet
-                foreach (Worksheet worksheet in workbook.Worksheets)
-                {
-                    try
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        Cells cells = worksheet.Cells;
-
-                        // Iterate through all cells in the worksheet
-                        foreach (Cell cell in cells)
+                        try
                         {
-                            // Process only cells that contain a formula
-                            if (cell.IsFormula)
+                            Cell cell = cells[row, col];
+                            if (cell == null) continue;
+
+                            // Process only formula cells
+                            if (!string.IsNullOrEmpty(cell.Formula))
                             {
-                                // After calculation, cells with undefined names show "#NAME?" error text
-                                string cellText = cell.StringValue;
-                                if (cellText == "#NAME?")
+                                if (ReferencesUndefinedName(cell.Formula, definedNames))
                                 {
-                                    // Replace the error with a #REF! error text
+                                    // Replace the formula with a #REF! error (as a string value)
                                     cell.PutValue("#REF!");
+                                    Console.WriteLine($"Replaced undefined name in cell {cell.Name} on sheet \"{sheet.Name}\".");
                                 }
                             }
                         }
-                    }
-                    catch (Exception wsEx)
-                    {
-                        Console.WriteLine($"Error processing worksheet '{worksheet.Name}': {wsEx.Message}");
+                        catch (Exception cellEx)
+                        {
+                            Console.WriteLine($"Cell processing error at {sheet.Name}!{row},{col}: {cellEx.Message}");
+                        }
                     }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Directory.CreateDirectory(outputDir);
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Processing complete. Modified workbook saved to \"{outputPath}\".");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+        }
+    }
+
+    /// <param name="formula">The formula string (e.g., \"=MyName1+SUM(A1:A5)\").</param>
+    /// <param name="definedNames">Set of defined name identifiers present in the workbook.</param>
+    /// <returns>True if an undefined name is referenced; otherwise false.</returns>
+    private static bool ReferencesUndefinedName(string formula, HashSet<string> definedNames)
+    {
+        // Remove leading '=' if present
+        string trimmed = formula.StartsWith("=") ? formula.Substring(1) : formula;
+
+        // Regex to capture potential name tokens (identifiers)
+        var tokenRegex = new Regex(@"\b([A-Za-z_][A-Za-z0-9_]*)\b", RegexOptions.Compiled);
+        var matches = tokenRegex.Matches(trimmed);
+
+        foreach (Match match in matches)
+        {
+            string token = match.Groups[1].Value;
+
+            // Skip known Excel functions
+            if (ExcelFunctions.Contains(token))
+                continue;
+
+            // Skip cell references (e.g., A1, $B$2)
+            if (IsCellReference(token))
+                continue;
+
+            // If token is not a defined name, it is undefined
+            if (!definedNames.Contains(token))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsCellReference(string token)
+    {
+        // Pattern: optional $ + letters (1-3) + optional $ + digits (1+)
+        var cellRefRegex = new Regex(@"^\$?[A-Za-z]{1,3}\$?\d+$", RegexOptions.Compiled);
+        return cellRefRegex.IsMatch(token);
     }
 }

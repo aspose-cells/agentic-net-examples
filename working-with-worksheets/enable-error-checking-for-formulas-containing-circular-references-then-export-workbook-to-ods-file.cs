@@ -1,33 +1,74 @@
-// Title: Detect circular reference errors in workbook formulas and export to ODS with Aspose.Cells for .NET
-// Common Searches: how to detect circular references in formulas using Aspose.Cells C# before saving | Aspose.Cells .NET check workbook for circular formula errors and export to ODS | C# code to handle circular reference exceptions when saving a workbook as ODS with Aspose.Cells | validate formulas for circular references in Aspose.Cells and generate ODS file
-// Tags: circular reference detection Aspose.Cells .NET | export workbook to ODS format Aspose.Cells | formula error handling Aspose.Cells C# | save workbook with formula validation Aspose.Cells | ODS file generation with circular reference check | Aspose.Cells workbook circular reference handling
-
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Ods;
 
-// The example creates a workbook, inserts mutually dependent formulas that form a circular reference, then attempts to save the workbook as an ODS file. The try‑catch block captures any Aspose.Cells exception raised by circular‑reference detection, demonstrating how to validate formulas and export the workbook to ODS in C#.
-class Program
+namespace AsposeCellsCircularReferenceDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path for the resulting ODS file
+            const string outputPath = "CircularReferenceDemo.ods";
 
-            // Add formulas that create a circular reference (for demonstration)
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].Formula = "=A2";
-            sheet.Cells["A2"].Formula = "=A1";
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the workbook in ODS format
-            string outputFile = "CircularReferenceCheck.ods";
-            workbook.Save(outputFile, SaveFormat.Ods);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 2. Insert formulas that create a circular reference
+                //    A1 = B1 + 1
+                //    B1 = A1 + 1   <-- circular reference
+                // ------------------------------------------------------------
+                cells["A1"].Formula = "=B1+1";
+                cells["B1"].Formula = "=A1+1";
+
+                // ------------------------------------------------------------
+                // 3. Perform calculation. The engine will detect the circular
+                //    reference and set the cells to the #REF! error value.
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 4. Scan the worksheet for cells that contain errors and report them
+                // ------------------------------------------------------------
+                bool hasCircularError = false;
+                foreach (Cell cell in cells)
+                {
+                    if (cell.Type == CellValueType.IsError)
+                    {
+                        // The error type for a circular reference is #REF!
+                        Console.WriteLine($"Error detected at {cell.Name}: {cell.StringValue}");
+                        hasCircularError = true;
+                    }
+                }
+
+                if (!hasCircularError)
+                {
+                    Console.WriteLine("No circular reference errors were detected.");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook as an OpenDocument Spreadsheet (ODS) file
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Ods);
+                Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+            }
+            catch (CellsException cex)
+            {
+                // Aspose.Cells specific exceptions
+                Console.WriteLine($"Aspose.Cells exception: {cex.Message}");
+            }
+            catch (Exception ex)
+            {
+                // General exceptions
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

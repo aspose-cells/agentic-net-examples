@@ -1,47 +1,75 @@
-// Title: Process smart markers on every worksheet of an Excel workbook with Aspose.Cells WorkbookDesigner in C#
-// Common Searches: C# Aspose.Cells process smart markers on all worksheets | How to run WorkbookDesigner.Process for each sheet in an Excel file using Aspose.Cells | Iterate Excel worksheets and apply smart marker processing with Aspose.Cells .NET | Example of batch smart marker replacement across multiple sheets in C#
-// Tags: WorkbookDesigner.Process multiple worksheets | smart marker batch processing Aspose.Cells | C# iterate Excel sheets for smart markers | Aspose.Cells process all smart markers
+// Title: Processing identical smart markers on every worksheet with WorkbookDesigner.Process in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells process smart markers on each worksheet of a workbook | How to use WorkbookDesigner.Process with sheet index to populate smart markers | Iterate through worksheets and apply smart marker data source in Aspose.Cells | Bind a DataTable to a smart marker and generate a multi‑sheet Excel file using Aspose.Cells | Error handling while processing smart markers per sheet in Aspose.Cells C#
+// Tags: WorkbookDesigner.Process per worksheet Aspose.Cells | bind DataTable to smart marker Aspose.Cells C# | iterate worksheets for smart marker processing Aspose.Cells | save workbook as Xlsx Aspose.Cells | smart marker error handling Aspose.Cells
 
 using System;
+using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerProcessing
+namespace SmartMarkerMultiSheetProcessor
 {
-    // The sample loads an Excel file, creates a WorkbookDesigner, invokes Process() to replace all smart markers across every worksheet, and saves the result, with basic file‑existence checks and exception handling.
+    // The example loads a template workbook, creates a DataTable named "Employees", binds it to the smart marker name, then loops through all worksheets calling WorkbookDesigner.Process for each sheet index to populate identical smart markers. The processed workbook is saved as an Xlsx file, with comprehensive error handling for both sheet‑level and overall processing failures.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths – adjust if necessary. The template must exist in the same folder as the executable.
+            const string templatePath = "template.xlsx";
+            const string outputPath = "processed_output.xlsx";
+
+            // Verify that the template file is present.
+            if (!File.Exists(templatePath))
+            {
+                Console.Error.WriteLine($"Error: Template file \"{templatePath}\" not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
-                }
+                // Load the workbook that contains identical smart markers on several worksheets.
+                Workbook workbook = new Workbook(templatePath);
 
-                // Load the workbook containing smart markers
-                Workbook workbook = new Workbook(inputPath);
+                // Create a data source that matches the smart markers.
+                DataTable employeeTable = new DataTable("Employees");
+                employeeTable.Columns.Add("Name", typeof(string));
+                employeeTable.Columns.Add("Age", typeof(int));
 
-                // Create a WorkbookDesigner for the loaded workbook
+                // Populate the table with sample data.
+                employeeTable.Rows.Add("John Doe", 30);
+                employeeTable.Rows.Add("Jane Smith", 28);
+                employeeTable.Rows.Add("Bob Johnson", 45);
+
+                // Initialize the WorkbookDesigner with the loaded workbook.
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-                // Process all smart markers in the workbook
-                designer.Process();
+                // Bind the data source to the smart marker name used in the template.
+                designer.SetDataSource("Employees", employeeTable);
 
-                // Save the processed workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
+                // Process each worksheet that contains the smart markers.
+                for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
+                {
+                    try
+                    {
+                        Console.WriteLine($"Processing worksheet #{sheetIndex} – \"{workbook.Worksheets[sheetIndex].Name}\"");
+                        designer.Process(sheetIndex, true);
+                    }
+                    catch (Exception exSheet)
+                    {
+                        Console.Error.WriteLine($"Error processing sheet index {sheetIndex}: {exSheet.Message}");
+                    }
+                }
+
+                // Save the populated workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Output saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output any unexpected errors.
+                Console.Error.WriteLine("An exception occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

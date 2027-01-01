@@ -1,64 +1,162 @@
-// Title: How to change the absolute file path of an external data source link in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# aspnet change external link source path in Excel workbook with Aspose.Cells | update external data source file location programmatically using Aspose.Cells .NET | set new source file path for workbook external connections in C# Aspose.Cells | replace absolute path of external link in existing .xlsx using Aspose.Cells API | modify external link file path in Excel file via Aspose.Cells for .NET
-// Tags: Aspose.Cells external link path modification | C# workbook external data source update | ExternalLink API set source file path | Excel external connection path replacement .NET | programmatic external link file location change
+// Title: How to change the absolute path of an external link in an Aspose.Cells workbook using C#
+// Common Searches: how to update external link data source path in Aspose.Cells workbook using C# | change absolute path of external link with Aspose.Cells for .NET | programmatically modify external link file location in Excel workbook Aspose.Cells | Aspose.Cells update external link after moving source file
+// Tags: ExternalLink.DataSource property assignment Aspose.Cells | setting Workbook.AbsolutePath for relocated data source | programmatic external data source relocation Aspose.Cells .NET | adjusting Excel external link after file move C# | Aspose.Cells external link path handling
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, defines a new external data source path, and (in a commented section) demonstrates how to iterate through each worksheet's ExternalLinks to assign the new SourceFilePath. It creates the output folder if needed and saves the modified workbook as a new file.
-class Program
+namespace ChangeExternalLinkPathDemo
 {
-    static void Main()
+    // The example creates a source Excel file, adds an external link to it in a workbook, then moves the source file, updates the ExternalLink.DataSource with the new absolute path, optionally adjusts Workbook.AbsolutePath, saves the workbook, and reloads it to verify the link points to the new location.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths
-            string inputPath = @"C:\Input\Sample.xlsx";
-            string outputPath = @"C:\Output\Sample_Modified.xlsx";
-            string newExternalPath = @"D:\DataSources\NewDataSource.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Prepare a source workbook that contains an external link.
+                // -----------------------------------------------------------------
+                string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeExternalLinkDemo");
+                Directory.CreateDirectory(tempFolder);
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Path to the external data source file (initial location)
+                string originalDataSourcePath = Path.Combine(tempFolder, "SourceData.xlsx");
+                CreateSampleDataSource(originalDataSourcePath);
 
-            // NOTE: Updating external link source paths requires the ExternalLink API,
-            // which may not be available in older Aspose.Cells versions.
-            // The following block is omitted to ensure compilation.
-            // If using a version that supports ExternalLink, uncomment and adjust accordingly:
-            /*
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (ExternalLink link in sheet.ExternalLinks)
+                // Create a workbook that links to the above data source
+                string workbookWithLinkPath = Path.Combine(tempFolder, "WorkbookWithLink.xlsx");
+                CreateWorkbookWithExternalLink(workbookWithLinkPath, originalDataSourcePath);
+
+                // Ensure the workbook file exists before loading
+                if (!File.Exists(workbookWithLinkPath))
                 {
-                    if (!string.IsNullOrEmpty(link.SourceFilePath))
-                    {
-                        link.SourceFilePath = newExternalPath;
-                    }
+                    Console.WriteLine($"Workbook not found: {workbookWithLinkPath}");
+                    return;
                 }
-            }
-            */
 
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // -----------------------------------------------------------------
+                // 2. Load the workbook and display the current external link path.
+                // -----------------------------------------------------------------
+                Workbook wb = new Workbook(workbookWithLinkPath);
+                if (wb.Worksheets.ExternalLinks.Count == 0)
+                {
+                    Console.WriteLine("No external links found in the workbook.");
+                    return;
+                }
+
+                ExternalLink externalLink = wb.Worksheets.ExternalLinks[0];
+                Console.WriteLine("Original external link data source:");
+                Console.WriteLine($"  DataSource : {externalLink.DataSource}");
+                Console.WriteLine($"  AbsolutePath (Workbook) : {wb.AbsolutePath}");
+                Console.WriteLine();
+
+                // -----------------------------------------------------------------
+                // 3. Change the external link to a new absolute path.
+                // -----------------------------------------------------------------
+                // New location for the data source file (simulate moving the file)
+                string newFolder = Path.Combine(tempFolder, "NewLocation");
+                Directory.CreateDirectory(newFolder);
+                string newDataSourcePath = Path.Combine(newFolder, "SourceData.xlsx");
+
+                // Move the file to the new location
+                if (File.Exists(originalDataSourcePath))
+                {
+                    File.Move(originalDataSourcePath, newDataSourcePath);
+                }
+                else
+                {
+                    Console.WriteLine($"Original data source not found: {originalDataSourcePath}");
+                    return;
+                }
+
+                // Update the external link's DataSource property with the new absolute path
+                externalLink.DataSource = newDataSourcePath;
+
+                // Optionally, update Workbook.AbsolutePath if you want the workbook to think it resides
+                // in the same folder as the new data source (not required for the link itself).
+                wb.AbsolutePath = Path.GetDirectoryName(newDataSourcePath);
+
+                // -----------------------------------------------------------------
+                // 4. Save the modified workbook.
+                // -----------------------------------------------------------------
+                string modifiedWorkbookPath = Path.Combine(tempFolder, "WorkbookWithLink_Modified.xlsx");
+                wb.Save(modifiedWorkbookPath, SaveFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 5. Verify the change by reloading the saved workbook.
+                // -----------------------------------------------------------------
+                if (!File.Exists(modifiedWorkbookPath))
+                {
+                    Console.WriteLine($"Modified workbook not found: {modifiedWorkbookPath}");
+                    return;
+                }
+
+                Workbook verifyWb = new Workbook(modifiedWorkbookPath);
+                ExternalLink verifyLink = verifyWb.Worksheets.ExternalLinks[0];
+                Console.WriteLine("After modification:");
+                Console.WriteLine($"  DataSource : {verifyLink.DataSource}");
+                Console.WriteLine($"  Workbook saved to : {modifiedWorkbookPath}");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: {ex.Message}");
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // Clean up (optional)
+            // Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+
+        private static void CreateSampleDataSource(string filePath)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                Workbook dataWb = new Workbook();
+                Worksheet sheet = dataWb.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue(100);
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue(200);
+
+                dataWb.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Created external data source at: {filePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create data source: {ex.Message}");
+            }
+        }
+
+        private static void CreateWorkbookWithExternalLink(string workbookPath, string dataSourcePath)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "LinkSheet";
+
+                // Add an external link that points to the data source file.
+                wb.Worksheets.ExternalLinks.Add(dataSourcePath, new string[] { "Data!A1:B3" });
+
+                // Add formulas that use the external link to demonstrate it works.
+                string fileName = Path.GetFileName(dataSourcePath);
+                ws.Cells["A1"].Formula = $"='[{fileName}]Data'!A1";
+                ws.Cells["A2"].Formula = $"='[{fileName}]Data'!A2";
+
+                // Save the workbook so that it has a physical location.
+                wb.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Created workbook with external link at: {workbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create workbook with external link: {ex.Message}");
+            }
         }
     }
 }

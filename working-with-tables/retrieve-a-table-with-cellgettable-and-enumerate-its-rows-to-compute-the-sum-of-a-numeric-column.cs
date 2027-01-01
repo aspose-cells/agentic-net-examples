@@ -1,108 +1,139 @@
-// Title: How to retrieve an Excel ListObject with Cell.GetTable and sum a numeric column in C# using Aspose.Cells
-// Common Searches: C# Aspose.Cells get table from a cell and calculate column total | iterate rows of a ListObject returned by Cell.GetTable in Aspose.Cells | sum values in a specific column of an Excel table using Aspose.Cells .NET | find column index by header name and aggregate numbers with Aspose.Cells | read Excel table DataRange and compute sum of the "Amount" column in C#
-// Tags: Cell.GetTable ListObject retrieval | Aspose.Cells column sum calculation | enumerate DataRange rows Aspose.Cells | header based column index Aspose.Cells | numeric aggregation in Excel worksheet C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells.Tables;   // Required for ListObject
 
-// Loads Input.xlsx, accesses the first worksheet, uses Cell.GetTable to obtain the ListObject containing cell A1, locates the column named "Amount" by header, iterates over the table's DataRange rows, parses each cell value as a double, accumulates the sum, and prints the result to the console.
-class Program
+namespace AsposeCellsTableSumDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "Input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Define the path to the Excel file that will contain the table.
+            string dataDir = Path.Combine(Directory.GetCurrentDirectory(), "Data");
+            Directory.CreateDirectory(dataDir);
+            string filePath = Path.Combine(dataDir, "TableData.xlsx");
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get a cell that belongs to the target table (e.g., A1)
-            Cell anyCellInTable = sheet.Cells["A1"];
-
-            // Retrieve the table (ListObject) that contains the cell
-            ListObject table = anyCellInTable.GetTable();
-
-            if (table == null)
+            // Ensure the sample workbook with a table exists.
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine("No table found at the specified cell.");
-                return;
-            }
-
-            // Determine the index of the numeric column to sum (by column name)
-            // Replace "Amount" with the actual header text of the column you want to sum
-            string targetHeader = "Amount";
-            int columnIndex = -1;
-            for (int col = 0; col < table.ListColumns.Count; col++)
-            {
-                if (string.Equals(table.ListColumns[col].Name, targetHeader, StringComparison.OrdinalIgnoreCase))
+                try
                 {
-                    columnIndex = col;
-                    break;
+                    CreateSampleWorkbookWithTable(filePath);
+                    Console.WriteLine($"Sample workbook created at: {filePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
                 }
             }
 
-            if (columnIndex == -1)
-            {
-                Console.WriteLine($"Column \"{targetHeader}\" not found in the table.");
-                return;
-            }
-
-            // Compute the sum by iterating over the data range of the table
-            double sum = 0.0;
             try
             {
-                // DataRange includes only the data rows (header excluded)
-                AsposeRange dataRange = table.DataRange;
-                if (dataRange == null)
+                // Load the workbook only if the file exists.
+                if (!File.Exists(filePath))
                 {
-                    Console.WriteLine("The table does not contain any data rows.");
+                    Console.WriteLine($"Workbook not found at: {filePath}");
                     return;
                 }
 
-                int startRow = dataRange.FirstRow;
-                int startCol = dataRange.FirstColumn;
+                Workbook workbook = new Workbook(filePath);
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                for (int i = 0; i < dataRange.RowCount; i++)
+                // Choose a cell that belongs to the table (A2 is the first data row).
+                Cell sampleCell = worksheet.Cells["A2"];
+
+                // Retrieve the table (ListObject) that the cell belongs to.
+                ListObject table = sampleCell.GetTable();
+                if (table == null)
                 {
-                    Cell cell = sheet.Cells[startRow + i, startCol + columnIndex];
-                    object? cellValue = cell?.Value;
+                    Console.WriteLine("The specified cell does not belong to any table.");
+                    return;
+                }
 
-                    if (cellValue != null && double.TryParse(cellValue.ToString(), out double numericValue))
+                // Determine the column index of the numeric column (e.g., "Quantity").
+                int numericColumnIndex = -1;
+                int headerRow = table.StartRow; // Header is the first row of the table.
+                for (int col = table.StartColumn; col <= table.EndColumn; col++)
+                {
+                    string header = worksheet.Cells[headerRow, col].StringValue;
+                    if (header.Equals("Quantity", StringComparison.OrdinalIgnoreCase) ||
+                        header.Equals("Amount", StringComparison.OrdinalIgnoreCase) ||
+                        header.Equals("Value", StringComparison.OrdinalIgnoreCase))
                     {
-                        sum += numericValue;
+                        numericColumnIndex = col;
+                        break;
                     }
                 }
+
+                if (numericColumnIndex == -1)
+                {
+                    Console.WriteLine("Numeric column not found in the table header.");
+                    return;
+                }
+
+                // Compute the sum of the numeric column across all data rows.
+                double sum = 0.0;
+                for (int row = table.StartRow + 1; row <= table.EndRow; row++) // Skip header row.
+                {
+                    Cell dataCell = worksheet.Cells[row, numericColumnIndex];
+                    sum += dataCell.DoubleValue; // Returns 0 for non‑numeric cells.
+                }
+
+                Console.WriteLine($"Sum of column \"{worksheet.Cells[headerRow, numericColumnIndex].StringValue}\" is: {sum}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error while calculating sum: {ex.Message}");
-                return;
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
-
-            // Output the result
-            Console.WriteLine($"Sum of column \"{targetHeader}\": {sum}");
-
-            // (Optional) Save the workbook if any modifications were made
-            // workbook.Save("Output.xlsx");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a sample workbook containing a simple table with a numeric column.
+        /// </summary>
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbookWithTable(string filePath)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create a new workbook and get the first worksheet.
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Populate header row.
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Quantity");
+
+                // Populate some sample data rows.
+                ws.Cells["A2"].PutValue("Apple");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["A3"].PutValue("Banana");
+                ws.Cells["B3"].PutValue(20);
+                ws.Cells["A4"].PutValue("Cherry");
+                ws.Cells["B4"].PutValue(15);
+                ws.Cells["A5"].PutValue("Date");
+                ws.Cells["B5"].PutValue(5);
+
+                // Define the range that will become a table (including header).
+                int startRow = 0;      // zero‑based index for row 1
+                int startColumn = 0;   // column A
+                int endRow = 4;        // row 5 (zero‑based)
+                int endColumn = 1;     // column B
+
+                // Add the table (ListObject) to the worksheet.
+                int tableIndex = ws.ListObjects.Add(startRow, startColumn, endRow, endColumn, true);
+                ListObject table = ws.ListObjects[tableIndex];
+                table.DisplayName = "SampleTable";
+
+                // Save the workbook.
+                wb.Save(filePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                throw; // Re‑throw to let the caller handle it.
+            }
         }
     }
 }

@@ -1,50 +1,100 @@
-// Title: Convert an Excel workbook containing slicers to PDF while preserving slicer rendering using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to export an Excel file that contains slicers to PDF while keeping the slicer visuals intact | preserving slicer appearance when saving a workbook as PDF using Aspose.Cells PdfSaveOptions | example code for checking if an Excel file exists before converting it to PDF with Aspose.Cells in .NET | adding custom document properties to a PDF generated from an Excel workbook after Aspose.Cells conversion | why Aspose.Cells does not transfer Excel custom properties to PDF and how to handle it in C#
-// Tags: Aspose.Cells slicer PDF export | PdfSaveOptions default slicer rendering | C# verify Excel file existence before conversion | post‑generation PDF metadata injection for Aspose.Cells output | preserve slicer layout during Excel to PDF conversion
+// Title: Convert an Excel workbook with slicers to PDF in C# using Aspose.Cells while keeping slicer visuals
+// Common Searches: C# code to save an Excel file containing slicers as PDF with Aspose.Cells | How to retain slicer graphics when converting Excel to PDF using Aspose.Cells .NET | Aspose.Cells PdfSaveOptions settings for preserving slicer appearance in PDF export | Export workbook with slicers to PDF in .NET without losing slicer formatting | Aspose.Cells PDF export slicer rendering example in C#
+// Tags: Aspose.Cells PdfSaveOptions slicer rendering | C# Excel to PDF conversion with slicers | preserve slicer graphics Aspose.Cells | Excel workbook PDF export slicer appearance | OnePagePerSheet false Aspose.Cells PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity; // for PdfSecurityOptions if needed
 
-// The example verifies the input Excel file exists, loads it with Aspose.Cells, applies the default PdfSaveOptions (which automatically render slicers) to save the workbook as a PDF, and explains that custom document properties are not transferred to the PDF and must be added with a separate PDF library. Errors are caught and reported.
-class Program
+namespace SlicerPdfExport
 {
-    static void Main()
+    // The example loads an Excel workbook, checks for slicers, configures PdfSaveOptions (including OnePagePerSheet = false) to render slicer graphics, and saves the workbook as a PDF; optional PDF security settings are also demonstrated.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // -----------------------------------------------------------------
+            // Expected arguments:
+            //   args[0] - full path to the source workbook (must contain slicers)
+            //   args[1] - full path where the resulting PDF will be saved
+            // If arguments are missing, default file names in the executable folder are used.
+            // -----------------------------------------------------------------
+            string inputPath = args.Length > 0 ? args[0] : "WorkbookWithSlicers.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "WorkbookWithSlicers.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException.
+            // Ensure the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.Error.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook that contains slicers.
-            Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Loading workbook from: {inputPath}");
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load workbook. Error: {ex.Message}");
+                return;
+            }
 
-            // Prepare PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Verify that the workbook actually contains slicers.
+            bool hasSlicers = false;
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (ws.Slicers != null && ws.Slicers.Count > 0)
+                {
+                    hasSlicers = true;
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" contains {ws.Slicers.Count} slicer(s).");
+                }
+            }
 
-            // Aspose.Cells renders slicers automatically when saving to PDF,
-            // so no additional settings are required beyond the default behavior.
+            if (!hasSlicers)
+            {
+                Console.Error.WriteLine("The workbook does not contain any slicers. The PDF will be generated without slicer graphics.");
+            }
 
-            // NOTE: Aspose.Cells PdfSaveOptions does not expose a direct API to
-            // transfer custom document properties to the PDF. If needed, such
-            // metadata can be added after PDF generation using a PDF library.
+            // -----------------------------------------------------------------
+            // Configure PDF save options.
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Preserve slicer appearance – slicers are rendered by default.
+                OnePagePerSheet = false
 
-            // Save the workbook as a PDF file with the specified options.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Optional: set compliance level if PDF/A is required
+                // Compliance = PdfCompliance.PdfA1b,
+            };
+
+            // -----------------------------------------------------------------
+            // (Optional) Add PDF security – not required for the task but shown for completeness.
+            // -----------------------------------------------------------------
+            //PdfSecurityOptions security = new PdfSecurityOptions
+            //{
+            //    UserPassword = "user123",
+            //    OwnerPassword = "owner123",
+            //    Permissions = PdfPermissions.Print | PdfPermissions.CopyContent
+            //};
+            //pdfOptions.SecurityOptions = security;
+
+            // -----------------------------------------------------------------
+            // Save the workbook as PDF.
+            // -----------------------------------------------------------------
+            Console.WriteLine($"Saving PDF to: {outputPath}");
+            try
+            {
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine("PDF saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to save PDF. Error: {ex.Message}");
+            }
         }
     }
 }

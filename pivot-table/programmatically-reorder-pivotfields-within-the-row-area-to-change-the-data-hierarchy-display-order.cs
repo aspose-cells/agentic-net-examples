@@ -1,59 +1,106 @@
-// Title: How to programmatically reorder row PivotFields in an Aspose.Cells PivotTable using C#
-// Common Searches: C# code to change the order of row fields in an Aspose.Cells pivot table | move pivot table row field index with Aspose.Cells .NET API | reorder PivotTable row hierarchy programmatically in Excel using Aspose.Cells | Aspose.Cells example for shifting row PivotFields positions | adjust row area field sequence in a pivot table with C#
-// Tags: Aspose.Cells pivot table row field ordering | C# move PivotTable RowFields method | programmatic pivot hierarchy reordering Aspose.Cells | Excel pivot layout modification .NET | change pivot row hierarchy using Aspose.Cells
+// Title: How to reorder row PivotFields to change hierarchy order in an Aspose.Cells pivot table using C#
+// Common Searches: Aspose.Cells C# reorder pivot table row fields programmatically | change row field order in Excel pivot table with Aspose.Cells API | move PivotField position in row area using Aspose.Cells for .NET | set pivot table row hierarchy to Year then Fruit with Aspose.Cells | clear and re‑add row fields to modify pivot hierarchy Aspose.Cells C#
+// Tags: pivot row field reordering Aspose.Cells | change pivot hierarchy order C# | clear row fields and add Aspose.Cells | row area field sequence Excel pivot | Aspose.Cells pivot table field arrangement
 
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// Loads an existing workbook, checks for a pivot table, and if the table contains more than two row fields, moves the field at index 0 to index 2 to alter the row hierarchy order before saving the updated file.
-class Program
+namespace PivotFieldReorderDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills it with fruit, year, and amount data, adds a pivot table with 'Fruit' and 'Year' as row fields, then clears the row fields and re‑adds them in the order 'Year' then 'Fruit' to alter the hierarchy, refreshes the cache, calculates the data, and saves the file as ReorderedPivotTable.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Path to the output workbook
+            string outputPath = "ReorderedPivotTable.xlsx";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // 1. Populate sample data for the pivot table
+                // ------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                // Data rows
+                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry", "Grape", "Blueberry", "Kiwi", "Cherry" };
+                int[] years =   { 2020,   2020,      2020,   2020,   2021,   2021,      2021,   2021 };
+                int[] amounts = { 50,    60,        70,     80,     90,     100,       110,    120 };
+
+                for (int i = 0; i < fruits.Length; i++)
+                {
+                    cells[i + 2, 0].PutValue(fruits[i]);   // Column A
+                    cells[i + 2, 1].PutValue(years[i]);   // Column B
+                    cells[i + 2, 2].PutValue(amounts[i]); // Column C
+                }
+
+                // ------------------------------------------------------------
+                // 2. Create a pivot table based on the data range
+                // ------------------------------------------------------------
+                // Define the source data range (including headers)
+                string sourceRange = "=Sheet1!A1:C9";
+
+                // Use the non‑obsolete overload to add a pivot table at cell E3 (row 2, column 4)
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior of the old overload
+                    IsXlsClassic = true
+                };
+                PivotTable pivot = sheet.PivotTables.Add(sourceRange, 2, 4, options);
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Row, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Apply a style (optional)
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+
+                // Refresh the cache and calculate data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Reorder the row fields to change the hierarchy display order
+                // ------------------------------------------------------------
+                // Clear existing row fields and add them in the desired order: Year first, then Fruit
+                pivot.RowFields.Clear();
+                pivot.AddFieldToArea(PivotFieldType.Row, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+
+                // Refresh again to apply the new order
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The pivot table now shows the row hierarchy as: Year -> Fruit.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first pivot table (adjust index if needed)
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Reorder row fields if there are enough fields
-            if (pivotTable.RowFields.Count > 2)
-            {
-                // Move field from index 0 to index 2
-                pivotTable.RowFields.Move(0, 2);
-            }
-
-            // Save the workbook with the updated pivot table layout
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

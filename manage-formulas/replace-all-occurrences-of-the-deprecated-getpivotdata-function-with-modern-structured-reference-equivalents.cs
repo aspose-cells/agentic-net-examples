@@ -1,56 +1,100 @@
-// Title: Replace deprecated GETPIVOTDATA formulas with PivotTable structured references in Excel using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to convert GETPIVOTDATA functions to structured reference syntax with Aspose.Cells | Aspose.Cells replace GETPIVOTDATA formula in existing workbook | How to update Excel pivot formulas from GETPIVOTDATA to PivotTable[Field] using .NET | Migrate deprecated GETPIVOTDATA calls to modern structured references in C# | Automate Excel formula transformation from GETPIVOTDATA to structured reference with Aspose.Cells
-// Tags: GETPIVOTDATA to structured reference conversion Aspose.Cells | C# Excel pivot formula replacement | Aspose.Cells formula migration .NET | update workbook formulas programmatically | structured reference pivot table Aspose
-
-using Aspose.Cells;
 using System;
+using System.IO;
 using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, scans all cells for formulas containing the GETPIVOTDATA function, extracts the field name via regex, replaces each call with a PivotTable structured reference such as PivotTable1[FieldName], and saves the updated workbook.
-class Program
+namespace ReplaceGetPivotData
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook (lifecycle rule: load)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Regex to locate GETPIVOTDATA functions in formulas
-        Regex getPivotRegex = new Regex(@"GETPIVOTDATA\(([^)]*)\)", RegexOptions.IgnoreCase);
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Entry point. Replaces all occurrences of the deprecated GETPIVOTDATA function
+        /// with a modern structured reference equivalent.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - path to the source workbook (e.g., "input.xlsx").
+        /// args[1] - optional path for the output workbook (e.g., "output.xlsx").
+        /// </param>
+        static void Main(string[] args)
         {
-            // Iterate through all cells that contain formulas
-            foreach (Cell cell in sheet.Cells)
+            // Validate arguments
+            if (args.Length == 0)
             {
-                if (cell.IsFormula && cell.Formula.IndexOf("GETPIVOTDATA", StringComparison.OrdinalIgnoreCase) >= 0)
+                Console.WriteLine("Usage: ReplaceGetPivotData <input.xlsx> [output.xlsx]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                Path.GetFileNameWithoutExtension(inputPath) + "_updated.xlsx");
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+
+                // Regular expression to capture GETPIVOTDATA arguments.
+                // Example formula: =GETPIVOTDATA("Sum of Amount","PivotTable1")
+                // This regex captures the data field and the pivot table name.
+                Regex getPivotDataRegex = new Regex(
+                    @"GETPIVOTDATA\s*\(\s*""(?<dataField>[^""]+)""\s*,\s*""(?<pivotName>[^""]+)""",
+                    RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+                int replaceCount = 0;
+
+                // Iterate through all worksheets and cells
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    string oldFormula = cell.Formula;
-
-                    // Replace each GETPIVOTDATA call with a structured reference placeholder
-                    // Example conversion:
-                    // GETPIVOTDATA("Sum of Sales",$A$3) -> PivotTable1[Sum of Sales]
-                    string newFormula = getPivotRegex.Replace(oldFormula, match =>
+                    Cells cells = sheet.Cells;
+                    foreach (Cell cell in cells)
                     {
-                        string args = match.Groups[1].Value;
-                        // Split arguments; first argument is the data field name (quoted)
-                        string[] parts = args.Split(new[] { ',' }, 2);
-                        if (parts.Length > 0)
+                        if (cell.IsFormula && !string.IsNullOrEmpty(cell.Formula))
                         {
-                            string fieldName = parts[0].Trim().Trim('\"');
-                            // Use a generic pivot table name; adjust as needed for your workbook
-                            return $"PivotTable1[{fieldName}]";
-                        }
-                        return string.Empty;
-                    });
+                            string formula = cell.Formula;
+                            Match match = getPivotDataRegex.Match(formula);
+                            if (match.Success)
+                            {
+                                string dataField = match.Groups["dataField"].Value;
+                                string pivotName = match.Groups["pivotName"].Value;
 
-                    // Assign the transformed formula back to the cell
-                    cell.Formula = newFormula;
+                                // Build a structured reference formula.
+                                // Structured reference syntax: =SUM(PivotTableName[DataField])
+                                // If the original formula contains additional field/item pairs,
+                                // they are ignored in this simple conversion (advanced parsing can be added).
+                                string structuredFormula = $"=SUM({pivotName}[{dataField}])";
+
+                                // Preserve any leading "=" that Aspose.Cells expects.
+                                cell.Formula = structuredFormula;
+                                replaceCount++;
+
+                                Console.WriteLine(
+                                    $"Replaced GETPIVOTDATA in sheet \"{sheet.Name}\" cell {cell.Name}:");
+                                Console.WriteLine($"    Old: {formula}");
+                                Console.WriteLine($"    New: {structuredFormula}");
+                            }
+                        }
+                    }
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Replacement complete. {replaceCount} formula(s) updated.");
+                Console.WriteLine($"Saved updated workbook to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the modified workbook (lifecycle rule: save)
-        workbook.Save("output.xlsx");
     }
 }

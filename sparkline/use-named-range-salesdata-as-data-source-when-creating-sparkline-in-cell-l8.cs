@@ -1,57 +1,67 @@
-// Title: Create a sparkline in cell L8 from the named range 'SalesData' using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# sparkline from a named range example | how to set a sparkline data source to a defined name in Aspose.Cells | place a sparkline at cell L8 programmatically with Aspose.Cells .NET | binding Excel named range to a sparkline using Aspose.Cells C# code | generate line sparkline from SalesData named range in a workbook
-// Tags: create sparkline from named range Aspose.Cells | set sparkline location cell L8 C# | bind named range to sparkline Aspose.Cells .NET | Aspose.Cells sparkline data source Excel | add line sparkline programmatically C#
-
+using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example loads an existing workbook, uses the named range 'SalesData' as the data source for a sparkline, positions the sparkline in cell L8, and saves the updated file.
-class Program
+namespace SparklineNamedRangeExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data (A1:D10)
+                for (int row = 0; row < 10; row++)
+                {
+                    for (int col = 0; col < 4; col++)
+                    {
+                        // Simple data: (row+1) * (col+1)
+                        sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+                    }
+                }
+
+                // Define a named range "SalesData" that refers to A1:D10 at the workbook level
+                // First add the name, then set its reference
+                int nameIndex = workbook.Worksheets.Names.Add("SalesData");
+                Name salesDataName = workbook.Worksheets.Names[nameIndex];
+                salesDataName.RefersTo = "=$A$1:$D$10";
+
+                // Define the cell area where the sparkline will be placed (L8)
+                // Column L -> index 11 (0‑based), Row 8 -> index 7 (0‑based)
+                CellArea sparkArea = new CellArea
+                {
+                    StartRow = 7,
+                    EndRow = 7,
+                    StartColumn = 11,
+                    EndColumn = 11
+                };
+
+                // Add a sparkline group using the named range as the data source
+                // SparklineType.Line is used; set isVertical = false (data is in rows)
+                int groupIdx = sheet.SparklineGroups.Add(SparklineType.Line, "SalesData", false, sparkArea);
+                SparklineGroup group = sheet.SparklineGroups[groupIdx];
+
+                // Optional: customize the sparkline appearance
+                group.ShowHighPoint = true;
+                group.ShowLowPoint = true;
+                group.HighPointColor.Color = Color.Green;
+                group.LowPointColor.Color = Color.Red;
+                group.LineWeight = 1.0;
+
+                // Save the workbook
+                string outputPath = "Sparkline_With_NamedRange.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook that contains the named range 'SalesData'
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a line chart that uses the named range 'SalesData' as its source
-            // Chart will be placed from row 5, column 0 to row 15, column 10 (adjust as needed)
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 15, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add the named range as a series; the second parameter indicates that the range contains values
-            chart.NSeries.Add("SalesData", true);
-            chart.Title.Text = "Sales Data Sparkline Equivalent";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

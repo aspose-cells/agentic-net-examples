@@ -1,132 +1,103 @@
-// Title: How to programmatically extend an Excel named range by one column using Aspose.Cells for .NET
-// Common Searches: C# code to add an extra column to an existing named range in an Excel workbook with Aspose.Cells | Aspose.Cells .NET update RefersTo property to include a new column | extend named range range address dynamically in C# using Aspose.Cells | parse and modify a named range RefersTo string in Aspose.Cells for .NET | calculate next column index and adjust a named range in Excel via Aspose.Cells
-// Tags: update named range RefersTo Aspose.Cells | extend named range column C# | calculate next column index Aspose.Cells | modify Excel named range formula .NET | dynamic range address adjustment Aspose.Cells | parse RefersTo address C#
+// Title: How to expand an existing named range by one column using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add a column to an existing named range | C# update RefersTo property of a named range to include next column | programmatically extend a named range address in an Aspose.Cells workbook | modify named range formula to cover additional columns with Aspose.Cells .NET | dynamic named range expansion using Aspose.Cells API in C#
+// Tags: named range RefersTo update Aspose.Cells | extend named range column Aspose.Cells | modify named range address C# | Aspose.Cells dynamic range expansion | C# workbook named range manipulation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, retrieves a named range, parses its RefersTo address to find the current end column, computes the next column index, builds a new RefersTo string that adds one column, assigns the updated RefersTo back to the named range, and saves the workbook.
+// The example loads or creates an Excel workbook, ensures data in column A, creates or retrieves a named range called "MyRange", calculates a new address that adds one column to the right of the current range, updates the named range's RefersTo formula with the new address, verifies the change, and saves the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the workbook file (will be created if it does not exist)
+            string workbookPath = "NamedRangeUpdate.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load existing workbook or create a new one
+            if (File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook \"{workbookPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
+
+            // Access the first worksheet (default name is "Sheet1")
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Ensure there is some data in column A (rows 1‑3) so the named range makes sense
+            cells["A1"].PutValue(10);
+            cells["A2"].PutValue(20);
+            cells["A3"].PutValue(30);
+
+            // Create a named range called "MyRange" if it does not already exist
+            Name namedRange;
+            if (workbook.Worksheets.Names["MyRange"] == null)
+            {
+                int nameIndex = workbook.Worksheets.Names.Add("MyRange");
+                namedRange = workbook.Worksheets.Names[nameIndex];
+                // Initial RefersTo points to column A only
+                namedRange.RefersTo = $"={sheet.Name}!$A$1:$A$3";
+                Console.WriteLine("Created named range \"MyRange\" with RefersTo: " + namedRange.RefersTo);
+            }
+            else
+            {
+                namedRange = workbook.Worksheets.Names["MyRange"];
+                Console.WriteLine("Found existing named range \"MyRange\" with RefersTo: " + namedRange.RefersTo);
+            }
+
+            // Retrieve the current range(s) that the name refers to
+            Aspose.Cells.Range[] ranges = namedRange.GetRanges();
+            if (ranges == null || ranges.Length == 0)
+            {
+                Console.WriteLine("The named range does not refer to any concrete range. Exiting.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Work with the first range returned
+            Aspose.Cells.Range currentRange = ranges[0];
 
-            // Retrieve the named range (replace "MyRange" with your actual name)
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange == null)
-            {
-                Console.WriteLine("Named range 'MyRange' not found.");
-                return;
-            }
+            // Determine new address that includes one additional column to the right
+            int firstRow = currentRange.FirstRow;          // zero‑based
+            int firstCol = currentRange.FirstColumn;       // zero‑based
+            int rowCount = currentRange.RowCount;
+            int colCount = currentRange.ColumnCount;
 
-            // Current RefersTo string, e.g. Sheet1!$A$1:$C$10
-            string currentRefersTo = namedRange.RefersTo;
+            int newColCount = colCount + 1;
+            int lastColIndex = firstCol + newColCount - 1; // zero‑based index of the new last column
 
-            // Split into sheet name and range part
-            int exclPos = currentRefersTo.IndexOf('!');
-            if (exclPos < 0)
-            {
-                Console.WriteLine("Invalid RefersTo format.");
-                return;
-            }
+            // Convert column indexes to Excel column letters
+            string startCell = $"${CellsHelper.ColumnIndexToName(firstCol)}${firstRow + 1}";
+            string endCell   = $"${CellsHelper.ColumnIndexToName(lastColIndex)}${firstRow + rowCount}";
 
-            string sheetName = currentRefersTo.Substring(0, exclPos);
-            string rangePart = currentRefersTo.Substring(exclPos + 1); // "$A$1:$C$10"
+            // Build the new RefersTo formula string
+            string newRefersTo = $"={sheet.Name}!{startCell}:{endCell}";
 
-            // Separate start and end cells
-            string[] cells = rangePart.Split(':');
-            if (cells.Length != 2)
-            {
-                Console.WriteLine("RefersTo does not contain a valid range.");
-                return;
-            }
-
-            string startCell = cells[0]; // "$A$1"
-            string endCell = cells[1];   // "$C$10"
-
-            // Determine the column index of the current end cell
-            string endColName = GetColumnName(endCell);               // "C"
-            int endColIndex = ColumnNameToIndex(endColName);          // 2 (0‑based)
-
-            // Extend the range by one column (e.g., to column D)
-            int newEndColIndex = endColIndex + 1;
-            string newEndColName = IndexToColumnName(newEndColIndex); // "D"
-
-            // Preserve the row part of the end cell
-            string endRowName = GetRowName(endCell); // "10"
-
-            // Build the new end cell string (keep $ signs)
-            string newEndCell = $"${newEndColName}${endRowName}";
-
-            // Construct the updated RefersTo formula
-            string newRefersTo = $"{sheetName}!{startCell}:{newEndCell}";
-
-            // Apply the updated RefersTo to the named range
+            // Update the named range
             namedRange.RefersTo = newRefersTo;
+            Console.WriteLine($"Updated \"MyRange\" RefersTo to: {namedRange.RefersTo}");
 
-            // Save the workbook with the changes
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
+            // Verify by retrieving the range again
+            Aspose.Cells.Range[] updatedRanges = namedRange.GetRanges();
+            Console.WriteLine($"Updated range address: {updatedRanges[0].Address}");
+
+            // Save the workbook
+            workbook.Save(workbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
-    }
-
-    // Extract column letters from a cell reference like "$A$1"
-    private static string GetColumnName(string cellReference)
-    {
-        int start = cellReference.IndexOf('$') + 1;
-        int end = cellReference.IndexOf('$', start);
-        if (end < 0) end = cellReference.Length;
-        return cellReference.Substring(start, end - start);
-    }
-
-    // Extract row number from a cell reference like "$A$1"
-    private static string GetRowName(string cellReference)
-    {
-        int lastDollar = cellReference.LastIndexOf('$');
-        return cellReference.Substring(lastDollar + 1);
-    }
-
-    // Convert column name (e.g., "C") to zero‑based index
-    private static int ColumnNameToIndex(string columnName)
-    {
-        int index = 0;
-        foreach (char c in columnName.ToUpper())
-        {
-            index = index * 26 + (c - 'A' + 1);
-        }
-        return index - 1;
-    }
-
-    // Convert zero‑based column index to column name (e.g., 3 -> "D")
-    private static string IndexToColumnName(int index)
-    {
-        index++; // make it 1‑based
-        string name = string.Empty;
-        while (index > 0)
-        {
-            int remainder = (index - 1) % 26;
-            name = (char)('A' + remainder) + name;
-            index = (index - remainder) / 26;
-        }
-        return name;
     }
 }

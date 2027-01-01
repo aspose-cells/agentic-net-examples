@@ -1,41 +1,88 @@
-// Title: Lock WordArt shapes to keep layout unchanged using Aspose.Cells for .NET (C#)
-// Common Searches: how to prevent WordArt shapes from being moved in an Excel file with Aspose.Cells C# | Aspose.Cells C# set IsLocked property on WordArt objects | make WordArt shapes read‑only in generated Excel workbook using Aspose.Cells | protect WordArt layout in Excel by locking shapes with Aspose.Cells .NET
-// Tags: lock WordArt shapes Aspose.Cells | prevent shape movement Excel C# | Aspose.Cells IsLocked property usage | add WordArt to worksheet C# | secure WordArt objects Aspose.Cells
+// Title: Group two WordArt shapes and lock the group in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to group WordArt shapes on a worksheet | Lock a grouped WordArt object in Excel using Aspose.Cells protection | Protect worksheet objects to prevent moving shape groups in Aspose.Cells | Create a named WordArt group in an Excel file with Aspose.Cells .NET | Save grouped WordArt as Xlsx using Aspose.Cells API
+// Tags: group WordArt shapes Aspose.Cells | worksheet objects protection Aspose.Cells | lock shape group Excel .NET | named WordArt group Aspose.Cells | save grouped shapes as Xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts two WordArt shapes on the first worksheet, sets each shape's IsLocked property to true to prevent editing, and saves the file as GroupedWordArt.xlsx.
-class Program
+namespace GroupWordArtDemo
 {
-    static void Main()
+    // The example creates two WordArt shapes, adds them to a worksheet, groups them into a single shape, assigns a name to the group, protects the worksheet for objects to lock the group, and saves the workbook as GroupedWordArt.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add first WordArt shape
-            // Parameters: preset type (0 = preset), text, upper left row, upper left column, top, left, width, height
-            Shape wordArt1 = sheet.Shapes.AddWordArt(0, "Hello", 0, 0, 0, 0, 200, 50);
+                // -----------------------------------------------------------------
+                // 2. Add two WordArt shapes
+                // -----------------------------------------------------------------
+                // Parameters: style, text, topRow, top (pixel), leftColumn, left (pixel), height, width
+                Shape wordArt1 = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1,
+                    "First WordArt",
+                    2,   // top row
+                    10,  // top offset in pixels
+                    2,   // left column
+                    10,  // left offset in pixels
+                    100, // height in pixels
+                    300  // width in pixels
+                );
 
-            // Add second WordArt shape
-            Shape wordArt2 = sheet.Shapes.AddWordArt(0, "World", 0, 0, 250, 0, 200, 50);
+                Shape wordArt2 = sheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2,
+                    "Second WordArt",
+                    6,   // top row (placed lower than the first)
+                    10,
+                    6,
+                    10,
+                    100,
+                    300
+                );
 
-            // Optionally lock the shapes to prevent accidental changes
-            wordArt1.IsLocked = true;
-            wordArt2.IsLocked = true;
+                // Optional: give them recognizable names
+                wordArt1.Name = "WordArtOne";
+                wordArt2.Name = "WordArtTwo";
 
-            // Save the workbook
-            string outputPath = "GroupedWordArt.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{System.IO.Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 3. Group the two WordArt shapes
+                // -----------------------------------------------------------------
+                // The Group method accepts an array of Shape objects and returns the
+                // newly created group shape.
+                Shape[] shapesToGroup = new Shape[] { wordArt1, wordArt2 };
+                Shape groupShape = sheet.Shapes.Group(shapesToGroup);
+
+                // Give the group a name for later reference
+                groupShape.Name = "WordArtGroup";
+
+                // -----------------------------------------------------------------
+                // 4. Lock the group to keep its layout intact
+                // -----------------------------------------------------------------
+                // Aspose.Cells does not expose a direct "Locked" property on Shape,
+                // but protecting the worksheet for objects will prevent any shape
+                // (including groups) from being moved, resized or deleted.
+                sheet.Protect(ProtectionType.Objects);
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outFile = "GroupedWordArt.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+                Console.WriteLine("The two WordArt shapes are grouped and the group is locked by worksheet protection.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

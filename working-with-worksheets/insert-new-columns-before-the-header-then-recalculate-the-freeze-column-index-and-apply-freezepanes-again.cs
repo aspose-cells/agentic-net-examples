@@ -1,47 +1,79 @@
-// Title: Insert columns before a header and refresh freeze panes with Aspose.Cells for .NET (C#)
-// Common Searches: C# insert multiple columns before column C using Aspose.Cells and keep freeze panes | how to reset freeze panes after adding columns in an Excel file with Aspose.Cells | Aspose.Cells FreezePanes overload to recalculate frozen column after column insertion | insert three columns at index 2 and reapply freeze panes in a workbook using C# | preserve frozen rows and columns when inserting columns with Aspose.Cells .NET
-// Tags: insert columns before specific index Aspose.Cells | reapply freeze panes after column insertion Aspose.Cells | Aspose.Cells FreezePanes overload usage | C# modify worksheet layout Aspose.Cells | adjust frozen column index Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace FreezePanesAfterColumnInsert
 {
-    // The example loads an existing workbook, inserts three columns before column C (zero‑based index 2) on the first worksheet, resets any existing freeze panes using the four‑parameter FreezePanes overload, and saves the updated file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the source workbook (ensure the file exists)
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
+            // Number of columns to insert before the header (e.g., 2 new columns)
+            const int columnsToInsert = 2;
+
+            // Row index of the header (0‑based). Assuming the first row contains headers.
+            const int headerRowIndex = 0;
+
+            // Validate input file existence
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
             try
             {
-                // Verify that the input file exists.
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-                // Load the workbook.
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0]; // Work with the first worksheet
 
-                // Insert three columns before column C (zero‑based index 2).
-                int insertAtColumnIndex = 2;
-                int numberOfColumnsToInsert = 3;
-                sheet.Cells.InsertColumns(insertAtColumnIndex, numberOfColumnsToInsert);
+                // ------------------------------------------------------------
+                // 1. Insert new columns before the header row
+                // ------------------------------------------------------------
+                // Insert at column index 0 (before column A)
+                sheet.Cells.InsertColumns(0, columnsToInsert);
+                Console.WriteLine($"{columnsToInsert} column(s) inserted at the beginning of the sheet.");
 
-                // Reset freeze panes (if any) after column insertion.
-                // The 4‑parameter overload sets the freeze row, column and the pane's top‑left cell.
-                sheet.FreezePanes(0, 0, 0, 0);
+                // ------------------------------------------------------------
+                // 2. Determine new freeze pane positions
+                // ------------------------------------------------------------
+                // Original freeze settings (if any) are unknown; for demonstration we
+                // freeze the header row and the newly inserted columns.
+                // After insertion, the header row is still at headerRowIndex (0),
+                // but the columns we want to freeze are the newly added ones.
+                // FreezePanes parameters:
+                //   row          – index of the cell where the freeze starts (row index)
+                //   column       – index of the cell where the freeze starts (column index)
+                //   freezedRows  – number of rows to keep visible (top pane)
+                //   freezedColumns – number of columns to keep visible (left pane)
+                //
+                // To freeze the header row and the inserted columns:
+                //   freezedRows = headerRowIndex + 1 (because we want the header row visible)
+                //   freezedColumns = columnsToInsert (the newly added columns)
+                //   The freeze position cell is just below the frozen rows and to the right
+                //   of the frozen columns, i.e., row = freezedRows, column = freezedColumns.
+                int freezedRows = headerRowIndex + 1;          // 1 (header row)
+                int freezedColumns = columnsToInsert;          // e.g., 2
+                int freezeStartRow = freezedRows;              // row where pane starts (0‑based)
+                int freezeStartColumn = freezedColumns;        // column where pane starts (0‑based)
 
-                // Save the modified workbook.
+                // Apply FreezePanes
+                sheet.FreezePanes(freezeStartRow, freezeStartColumn, freezedRows, freezedColumns);
+                Console.WriteLine($"Freeze panes applied: {freezedRows} row(s), {freezedColumns} column(s).");
+
+                // ------------------------------------------------------------
+                // 3. Save the modified workbook
+                // ------------------------------------------------------------
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

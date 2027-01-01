@@ -1,69 +1,108 @@
-// Title: Read the third sparkline value from the second sparkline group in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# read value of a sparkline in a specific sparkline group | how to get the data range of the third sparkline in the second group with Aspose.Cells | C# code to retrieve source cell value of a sparkline using Aspose.Cells | extract sparkline source cell value from an Excel workbook with Aspose.Cells .NET | log sparkline value from second sparkline group using Aspose.Cells API
-// Tags: read sparkline data range Aspose.Cells | access third sparkline in sparkline group C# | retrieve source cell value from sparkline Aspose.Cells | log sparkline value .NET | excel sparkline group manipulation Aspose.Cells
+// Title: C# example: Read and log the third sparkline of the second sparkline group with Aspose.Cells
+// Common Searches: C# Aspose.Cells read third sparkline from second sparkline group | How to get sparkline location and data range using Aspose.Cells in .NET | Access sparkline collection by index Aspose.Cells C# example | Retrieve first cell value of a sparkline data range with Aspose.Cells | Save workbook after reading sparkline information Aspose.Cells C#
+// Tags: read sparkline by index Aspose.Cells | sparkline group data range extraction C# | log sparkline location Aspose.Cells | retrieve first cell value from sparkline range | save workbook after sparkline processing Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, verifies that at least two sparkline groups exist, selects the third sparkline from the second group, reads its source cell via the DataRange property, and writes the cell's value to the console using Aspose.Cells for .NET.
-class Program
+namespace SparklineReader
 {
-    static void Main()
+    // The sample creates a workbook, adds two line sparkline groups each with three sparklines, accesses the third sparkline of the second group (index 2), logs its row, column, and data range, reads the value of the first cell in that data range, and saves the workbook as SparklineDemo.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Fill some sample data for two rows (A1:D2)
+                for (int row = 0; row < 2; row++)
+                {
+                    for (int col = 0; col < 4; col++)
+                    {
+                        cells[row, col].PutValue((row + 1) * (col + 1));
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Add the first sparkline group (will contain 3 sparklines)
+                // -----------------------------------------------------------------
+                int firstGroupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Line,          // type
+                    "A1:D1",                     // data range
+                    false,                       // ignore hidden cells
+                    CellArea.CreateCellArea("F1", "F1") // location of the first sparkline
+                );
+                SparklineGroup firstGroup = sheet.SparklineGroups[firstGroupIndex];
+
+                // Add three sparklines to the first group (placed in F1, G1, H1)
+                firstGroup.Sparklines.Add("A1:D1", 0, 5); // F1
+                firstGroup.Sparklines.Add("A1:D1", 0, 6); // G1
+                firstGroup.Sparklines.Add("A1:D1", 0, 7); // H1
+
+                // -----------------------------------------------------------------
+                // 3. Add the second sparkline group (will also contain 3 sparklines)
+                // -----------------------------------------------------------------
+                int secondGroupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Line,
+                    "A2:D2",
+                    false,
+                    CellArea.CreateCellArea("F2", "F2")
+                );
+                SparklineGroup secondGroup = sheet.SparklineGroups[secondGroupIndex];
+
+                // Add three sparklines to the second group (placed in F2, G2, H2)
+                secondGroup.Sparklines.Add("A2:D2", 1, 5); // F2
+                secondGroup.Sparklines.Add("A2:D2", 1, 6); // G2
+                secondGroup.Sparklines.Add("A2:D2", 1, 7); // H2
+
+                // -----------------------------------------------------------------
+                // 4. Retrieve the third sparkline from the second sparkline group
+                // -----------------------------------------------------------------
+                // Sparkline collections are zero‑based, so index 2 is the third item.
+                Sparkline thirdSparklineInSecondGroup = secondGroup.Sparklines[2];
+
+                // Log useful information about the sparkline
+                Console.WriteLine("=== Third Sparkline in Second Sparkline Group ===");
+                Console.WriteLine($"Location (Cell): Row {thirdSparklineInSecondGroup.Row}, Column {thirdSparklineInSecondGroup.Column}");
+                Console.WriteLine($"Data Range: {thirdSparklineInSecondGroup.DataRange}");
+
+                // Optionally, read the first cell value of the data range for demonstration
+                string firstCellAddress = GetFirstCellAddress(thirdSparklineInSecondGroup.DataRange);
+                if (!string.IsNullOrEmpty(firstCellAddress))
+                {
+                    Cell firstCell = cells[firstCellAddress];
+                    Console.WriteLine($"First cell in DataRange ({firstCellAddress}) value: {firstCell.Value}");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (optional, just to verify the file)
+                // -----------------------------------------------------------------
+                string outputPath = "SparklineDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
 
-        try
+        private static string GetFirstCellAddress(string range)
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            if (string.IsNullOrWhiteSpace(range))
+                return null;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Verify that at least two sparkline groups exist
-            if (sheet.SparklineGroups.Count < 2)
-            {
-                Console.WriteLine("The worksheet contains fewer than two sparkline groups.");
-                return;
-            }
-
-            // Get the second sparkline group (index 1 because collections are zero‑based)
-            var secondGroup = sheet.SparklineGroups[1];
-
-            // Verify that the second group has at least three sparklines
-            if (secondGroup.SparklineCollection.Count < 3)
-            {
-                Console.WriteLine("The second sparkline group contains fewer than three sparklines.");
-                return;
-            }
-
-            // Retrieve the third sparkline in the second group (index 2)
-            var thirdSparkline = secondGroup.SparklineCollection[2];
-
-            // The DataRange property holds the address of the source cell (e.g., "C5")
-            string dataRange = thirdSparkline.DataRange;
-
-            // Access the source cell directly by its address
-            Cell sourceCell = sheet.Cells[dataRange];
-
-            // Read the cell value
-            object value = sourceCell.Value;
-
-            // Log the value
-            Console.WriteLine($"Value of the third sparkline in the second group: {value}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Split by ':' – the part before ':' is the first cell.
+            string[] parts = range.Split(':');
+            return parts[0];
         }
     }
 }

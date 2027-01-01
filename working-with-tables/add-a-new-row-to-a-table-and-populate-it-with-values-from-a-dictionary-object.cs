@@ -1,19 +1,18 @@
-// Title: How to insert a new row into an Aspose.Cells ListObject table and populate it from a Dictionary in C#
-// Common Searches: c# add a new row to an Aspose.Cells ListObject table using a Dictionary | populate Aspose.Cells table row with values from a Dictionary<string, object> | resize Aspose.Cells ListObject after inserting a row programmatically | match dictionary keys to ListObject column names in Aspose.Cells C# | insert row after table range and update table size Aspose.Cells C# | use PutCellValue to fill a ListObject row from a dictionary in C#
-// Tags: insert row into Aspose.Cells ListObject | populate ListObject row from dictionary C# | resize Aspose.Cells table after row insertion | map dictionary keys to ListObject columns | use PutCellValue with ListObject in C#
-
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsTableInsert
+namespace AsposeCellsTableRowInsert
 {
-    // The example creates a workbook, defines a ListObject table with headers, inserts a new row after the existing range, resizes the table to include the new row, and fills the row by matching dictionary keys to column names using PutCellValue, then saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path where the resulting workbook will be saved
+            const string outputPath = "TableWithNewRow.xlsx";
+
             try
             {
                 // 1. Create a new workbook and get the first worksheet
@@ -21,76 +20,94 @@ namespace AsposeCellsTableInsert
                 Worksheet worksheet = workbook.Worksheets[0];
                 Cells cells = worksheet.Cells;
 
-                // 2. Populate header row (A1, B1, C1) and a couple of data rows
+                // 2. Populate some initial data (header + two data rows)
+                // Header
                 cells["A1"].PutValue("ID");
                 cells["B1"].PutValue("Name");
-                cells["C1"].PutValue("Score");
+                cells["C1"].PutValue("Quantity");
+                cells["D1"].PutValue("Price");
 
+                // First data row
                 cells["A2"].PutValue(1);
-                cells["B2"].PutValue("Alice");
-                cells["C2"].PutValue(85);
+                cells["B2"].PutValue("Apple");
+                cells["C2"].PutValue(10);
+                cells["D2"].PutValue(0.5);
 
+                // Second data row
                 cells["A3"].PutValue(2);
-                cells["B3"].PutValue("Bob");
-                cells["C3"].PutValue(92);
+                cells["B3"].PutValue("Banana");
+                cells["C3"].PutValue(20);
+                cells["D3"].PutValue(0.3);
 
-                // 3. Create a ListObject (table) that includes the data above (A1:C3)
-                int tableIndex = worksheet.ListObjects.Add(0, 0, 2, 2, true);
+                // 3. Convert the range into a ListObject (table)
+                // The range includes header + data rows: A1:D3
+                int tableIndex = worksheet.ListObjects.Add(0, 0, 2, 3, true);
                 ListObject table = worksheet.ListObjects[tableIndex];
-                table.DisplayName = "Students";
-                table.ShowTotals = true; // optional, just to demonstrate table features
+                table.DisplayName = "Products";
+                table.ShowTotals = true; // optional: show totals row
 
-                // 4. Prepare a dictionary with column names as keys and values to insert
+                // 4. Prepare a dictionary with column name -> value mappings for the new row
                 var newRowData = new Dictionary<string, object>
                 {
                     { "ID", 3 },
-                    { "Name", "Charlie" },
-                    { "Score", 78 }
+                    { "Name", "Cherry" },
+                    { "Quantity", 15 },
+                    { "Price", 0.75 }
                 };
 
-                // 5. Insert a new row after the current table range and resize the table
-                int insertRowIndex = table.EndRow + 1; // row after the table
-                worksheet.Cells.InsertRows(insertRowIndex, 1);
-                // Resize the table to include the newly inserted row
-                table.Resize(table.StartRow, table.StartColumn, table.EndRow + 1, table.EndColumn, true);
+                // 5. Expand the table by one row (preserve formatting)
+                table.Resize(
+                    table.StartRow,
+                    table.StartColumn,
+                    table.EndRow + 1,   // new end row
+                    table.EndColumn,
+                    true);
 
-                // The offset of the newly added row within the table (zero‑based, includes header)
-                int newRowOffset = table.EndRow - table.StartRow;
+                // 6. Determine the row offset for the newly added row.
+                // DataRange.RowCount returns the number of data rows (excluding header).
+                // The new row is the last data row, so its offset is RowCount - 1 (zero‑based).
+                int newRowOffset = table.DataRange.RowCount - 1;
 
-                // 6. Populate the new row using the dictionary
+                // 7. Insert values from the dictionary into the appropriate columns
                 foreach (var kvp in newRowData)
                 {
-                    // Find the column index that matches the dictionary key (column name)
-                    int columnIndex = -1;
-                    for (int i = 0; i < table.ListColumns.Count; i++)
+                    // Find the column offset (zero‑based) that matches the header name
+                    int columnOffset = -1;
+                    int colIndex = 0;
+                    foreach (ListColumn col in table.ListColumns)
                     {
-                        if (string.Equals(table.ListColumns[i].Name, kvp.Key, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(col.Name, kvp.Key, StringComparison.OrdinalIgnoreCase))
                         {
-                            columnIndex = i;
+                            columnOffset = colIndex; // use the loop index as column offset
                             break;
                         }
+                        colIndex++;
                     }
 
-                    if (columnIndex >= 0)
+                    if (columnOffset == -1)
                     {
-                        // PutCellValue(rowOffset, columnOffset, value)
-                        table.PutCellValue(newRowOffset, columnIndex, kvp.Value);
+                        Console.WriteLine($"Warning: Column \"{kvp.Key}\" not found in the table. Skipping this value.");
+                        continue;
                     }
-                    else
-                    {
-                        Console.WriteLine($"Warning: Column '{kvp.Key}' not found in the table. Skipping this value.");
-                    }
+
+                    // Put the value into the cell at (newRowOffset, columnOffset)
+                    table.PutCellValue(newRowOffset, columnOffset, kvp.Value);
                 }
 
-                // 7. Save the workbook to verify the result
-                string outputPath = "TableWithInsertedRow.xlsx";
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // 8. Save the workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with the new row added.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

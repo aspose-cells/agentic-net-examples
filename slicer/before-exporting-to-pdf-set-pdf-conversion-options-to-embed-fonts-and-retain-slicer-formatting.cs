@@ -1,46 +1,48 @@
-// Title: Set PDF conversion options in Aspose.Cells for .NET to embed fonts and preserve slicer formatting when exporting an Excel workbook to PDF
-// Common Searches: Aspose.Cells C# embed fonts in PDF export | retain slicer formatting when converting Excel to PDF with Aspose.Cells | PdfSaveOptions to keep slicer layout in .NET | how to enable font embedding in Aspose.Cells PDFSaveOptions | preserve Excel slicer appearance during PDF conversion using C#
-// Tags: Aspose.Cells PDF font embedding | Aspose.Cells slicer layout preservation | PdfSaveOptions configuration C# | Excel to PDF conversion with slicer formatting | C# Aspose.Cells PDF export options
+// Title: Embedding standard Windows fonts when saving an Excel workbook to PDF with Aspose.Cells for .NET (slicer formatting note)
+// Common Searches: Aspose.Cells C# embed standard Windows fonts in PDF export | Save Excel workbook as PDF while preserving slicer appearance using Aspose.Cells .NET | PdfSaveOptions EmbedStandardWindowsFonts example in C# | Does Aspose.Cells support slicer formatting in PDF conversion | Configure PDF export options for Excel to PDF with Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions embed fonts | Excel to PDF conversion slicer preservation | C# embed standard Windows fonts PDF | Aspose.Cells slicer formatting PDF export | PdfSaveOptions EmbedStandardWindowsFonts C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsPdfExport
+// The example loads an Excel workbook, configures PdfSaveOptions to embed standard Windows fonts, notes that slicer formatting preservation is not supported in the current Aspose.Cells version, and saves the workbook as a PDF.
+class Program
 {
-    // The example loads an Excel workbook, creates a PdfSaveOptions object, and shows where to set font embedding and slicer layout preservation (noting that EmbedStandardFonts and SlicerLayoutOptions are unavailable in the current Aspose.Cells version), then saves the workbook as a PDF.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input file exists before attempting to load it.
+        if (!File.Exists(inputPath))
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.pdf";
+            Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Configure PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
-                }
+                // Embed standard Windows fonts (required for PDF/A compliance).
+                EmbedStandardWindowsFonts = true
+                // Note: Slicer formatting and PDF compliance options are not available in this version of Aspose.Cells.
+            };
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputFile);
+            // Save the workbook as PDF with the configured options.
+            workbook.Save(outputPath, pdfOptions);
 
-                // Configure PDF conversion options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-                // Note: EmbedStandardFonts and SlicerLayoutOptions are not available in the current Aspose.Cells version.
-                // If needed, set other supported options here.
-
-                // Export the workbook to PDF using the configured options
-                workbook.Save(outputFile, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputFile}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"PDF successfully created at \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while converting the workbook to PDF:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

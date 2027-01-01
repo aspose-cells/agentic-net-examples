@@ -1,43 +1,46 @@
-// Title: How to specify a custom date format when saving an Excel workbook to JSON with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells JsonSaveOptions custom date format C# example | set date format for JSON export of Excel workbook using Aspose.Cells | C# export Excel to JSON with specific date pattern Aspose.Cells | JsonSaveOptions date formatting not applied Aspose.Cells .NET | how to change JSON date representation when saving workbook with Aspose.Cells | Aspose.Cells JSON save options date format limitation
-// Tags: JsonSaveOptions date format customization | Aspose.Cells JSON workbook export | C# Excel to JSON conversion with date handling | JSON save options limitation for dates | Aspose.Cells JSON output date representation
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Json;
 
-// The example loads an Excel file into a Workbook, creates a JsonSaveOptions object (noting that custom date formatting is not supported in the current Aspose.Cells version), and saves the workbook as JSON while handling file‑not‑found and runtime errors.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.json";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Access the first worksheet and give it a name
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "SampleData";
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Insert date values as formatted strings to enforce custom JSON date format
+            worksheet.Cells["A1"].PutValue(new DateTime(2023, 1, 15).ToString("yyyy-MM-dd"));
+            worksheet.Cells["A2"].PutValue(new DateTime(2023, 2, 28).ToString("yyyy-MM-dd"));
+            worksheet.Cells["A3"].PutValue(new DateTime(2023, 12, 31).ToString("yyyy-MM-dd"));
 
-            // Configure JSON save options (custom date format not supported in this version)
+            // Configure JSON save options (no custom date format property in this version)
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Save the workbook as JSON
+            // Ensure the output directory exists
+            string outputPath = "ExportedWorkbook.json";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Export the workbook to JSON using the configured options
             workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to JSON: {outputPath}");
+
+            Console.WriteLine($"Workbook successfully exported to JSON at: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

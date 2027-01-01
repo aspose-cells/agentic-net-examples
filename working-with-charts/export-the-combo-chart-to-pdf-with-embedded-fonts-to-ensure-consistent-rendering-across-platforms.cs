@@ -1,72 +1,96 @@
-// Title: Export a combo chart to PDF with embedded fonts using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export combo chart to PDF with embedded fonts | How to embed fonts when saving an Excel combo chart as PDF using Aspose.Cells .NET | Save workbook containing a combo chart to PDF with font embedding in C# | PdfSaveOptions font embedding for charts example in Aspose.Cells | Generate PDF from a combo chart with consistent fonts using Aspose.Cells
-// Tags: Aspose.Cells combo chart PDF export | C# PdfSaveOptions font embedding | export Excel chart to PDF Aspose.Cells | embed fonts in PDF Aspose.Cells .NET | combo chart PDF generation C#
+// Title: Export a column‑line combo chart to PDF with embedded fonts using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export combo chart to PDF with embedded fonts | Save Excel workbook as PDF with chart and font embedding using Aspose.Cells | Generate PDF from workbook that contains a column and line combo chart in C# | PdfSaveOptions font embedding example for Aspose.Cells | Export Excel combo chart to PDF ensuring consistent rendering across platforms
+// Tags: combo chart PDF export Aspose.Cells | font embedding with PdfSaveOptions | C# export Excel chart to PDF | Aspose.Cells chart rendering to PDF | PDF generation with embedded fonts .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The sample creates a workbook, fills it with month, sales, and profit data, adds a combo chart (column for sales, line for profit), configures chart titles and axes, sets up PdfSaveOptions for font embedding, and saves the workbook as a PDF so the chart renders consistently across platforms.
-class ExportComboChartToPdf
+namespace ExportComboChartToPdf
 {
-    static void Main()
+    // The example creates a workbook, fills it with sales and profit data, adds a column‑line combo chart, configures PdfSaveOptions (which embed fonts by default), and saves the workbook as a PDF file named 'ComboChart_EmbeddedFonts.pdf' to guarantee consistent chart appearance on any platform.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            // Columns: A - Category, B - Series1 (Column), C - Series2 (Line)
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["C1"].PutValue("Profit");
-
-            string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
-            double[] sales = { 12000, 15000, 13000, 17000, 16000 };
-            double[] profit = { 3000, 4000, 3500, 4500, 4200 };
-
-            for (int i = 0; i < months.Length; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(months[i]);   // Column A
-                sheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
-                sheet.Cells[i + 1, 2].PutValue(profit[i]);  // Column C
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for the combo chart
+                // -----------------------------------------------------------------
+                // Header
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["C1"].PutValue("Profit");
+
+                // Data rows
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                double[] sales = { 15000, 18000, 21000, 19000, 23000, 25000 };
+                double[] profit = { 3000, 3500, 4000, 3800, 4200, 4600 };
+
+                for (int i = 0; i < months.Length; i++)
+                {
+                    sheet.Cells[i + 1, 0].PutValue(months[i]);      // Column A
+                    sheet.Cells[i + 1, 1].PutValue(sales[i]);      // Column B
+                    sheet.Cells[i + 1, 2].PutValue(profit[i]);     // Column C
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Add a Combo chart (Column + Line)
+                // -----------------------------------------------------------------
+                // Add a chart object: primary chart type Column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 22, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // First series – Sales (Column)
+                chart.NSeries.Add("B2:B7", true);
+                chart.NSeries[0].Name = "Sales";
+
+                // Second series – Profit (Line)
+                chart.NSeries.Add("C2:C7", true);
+                chart.NSeries[1].Name = "Profit";
+                chart.NSeries[1].Type = ChartType.Line; // Set second series as line
+
+                // Set the chart title
+                chart.Title.Text = "Monthly Sales & Profit (Combo Chart)";
+
+                // Assign the secondary axis to the line series (if supported)
+                // chart.NSeries[1].IsOnSecondaryAxis = true;
+
+                // Optional: format axes for better readability
+                chart.CategoryAxis.Title.Text = "Month";
+                chart.ValueAxis.Title.Text = "Sales (USD)";
+                // chart.SecondaryValueAxis.Title.Text = "Profit (USD)"; // Uncomment if the property exists in your version
+
+                // -----------------------------------------------------------------
+                // 4. Configure PDF save options (default options embed fonts automatically)
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // You can set additional options here if needed, e.g. compliance level
+                    // Compliance = PdfCompliance.PdfA1b
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (including the chart) as PDF
+                // -----------------------------------------------------------------
+                string outputPath = "ComboChart_EmbeddedFonts.pdf";
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Combo chart successfully exported to PDF: {outputPath}");
             }
-
-            // Add a combo chart (default type is Column)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set chart title
-            chart.Title.Text = "Monthly Sales and Profit";
-
-            // Add first series (Column) for Sales
-            int nSeriesIndex = chart.NSeries.Add("B2:B6", true);
-            chart.NSeries[nSeriesIndex].Name = "Sales";
-            chart.NSeries[nSeriesIndex].Type = ChartType.Column;
-
-            // Add second series (Line) for Profit
-            nSeriesIndex = chart.NSeries.Add("C2:C6", true);
-            chart.NSeries[nSeriesIndex].Name = "Profit";
-            chart.NSeries[nSeriesIndex].Type = ChartType.Line;
-
-            // Set category axis labels (Month)
-            chart.NSeries.CategoryData = "A2:A6";
-
-            // Optional: customize axes
-            chart.ValueAxis.Title.Text = "Amount";
-            chart.CategoryAxis.Title.Text = "Month";
-
-            // Prepare PDF save options (default font handling)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook (including the chart) as PDF
-            workbook.Save("ComboChart.pdf", pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while exporting the combo chart to PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

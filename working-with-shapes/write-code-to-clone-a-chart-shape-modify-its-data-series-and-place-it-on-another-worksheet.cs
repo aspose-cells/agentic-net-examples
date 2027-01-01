@@ -1,16 +1,11 @@
-// Title: How to clone a chart shape, modify its data series, and place the cloned chart on another worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# clone chart shape and bind to a different data range on another sheet | Copy chart formatting and position to a new worksheet with Aspose.Cells .NET | Duplicate an Excel column chart and change its series values using Aspose.Cells in C# | Transfer a chart object from one worksheet to another while preserving size and placement | Programmatically create a cloned chart with new data in an Aspose.Cells workbook
-// Tags: chart shape cloning Aspose.Cells | modify chart series Aspose.Cells C# | copy chart formatting Aspose.Cells | place chart on another worksheet Aspose.Cells | clone chart with new data range Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace CloneChartExample
+namespace ChartCloneExample
 {
-    // The example creates a source worksheet with sample data and a column chart, retrieves the chart's shape, adds a destination worksheet with different data, creates a new chart of the same type, clears its default series, binds it to the new data range, copies visual properties (placement, size, name) from the source chart shape, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -21,10 +16,10 @@ namespace CloneChartExample
                 Workbook workbook = new Workbook();
 
                 // -------------------------------------------------
-                // 1. Prepare source worksheet with data and a chart
+                // 1. Prepare source worksheet with sample data
                 // -------------------------------------------------
                 Worksheet srcSheet = workbook.Worksheets[0];
-                srcSheet.Name = "Source";
+                srcSheet.Name = "SourceData";
 
                 // Sample data for the source chart
                 srcSheet.Cells["A1"].PutValue("Category");
@@ -37,26 +32,26 @@ namespace CloneChartExample
                 srcSheet.Cells["B3"].PutValue(20);
                 srcSheet.Cells["B4"].PutValue(30);
 
-                // Add a column chart to the source sheet
-                int srcChartIdx = srcSheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                // -------------------------------------------------
+                // 2. Add a chart to the source worksheet
+                // -------------------------------------------------
+                int srcChartIdx = srcSheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
                 Chart srcChart = srcSheet.Charts[srcChartIdx];
 
-                // Set the data range for the source chart
+                // Set data range for the source chart
                 srcChart.NSeries.Add("B2:B4", true);
                 srcChart.NSeries.CategoryData = "A2:A4";
-                srcChart.Title.Text = "Source Chart";
+
+                // Optional: give the chart a name
+                srcChart.Name = "SourceChart";
 
                 // -------------------------------------------------
-                // 2. Get the source chart shape (visual representation)
+                // 3. Clone the chart shape to a new worksheet
                 // -------------------------------------------------
-                ChartShape srcChartShape = srcChart.ChartObject;
+                // Create a destination worksheet
+                Worksheet destSheet = workbook.Worksheets.Add("ClonedChartSheet");
 
-                // -------------------------------------------------
-                // 3. Prepare destination worksheet with its own data
-                // -------------------------------------------------
-                Worksheet destSheet = workbook.Worksheets.Add("Destination");
-
-                // Sample data for the destination chart (different values)
+                // Add some different data to the destination sheet (will be used later)
                 destSheet.Cells["A1"].PutValue("Category");
                 destSheet.Cells["A2"].PutValue("X");
                 destSheet.Cells["A3"].PutValue("Y");
@@ -67,35 +62,59 @@ namespace CloneChartExample
                 destSheet.Cells["B3"].PutValue(50);
                 destSheet.Cells["B4"].PutValue(60);
 
+                // Get the ChartShape that represents the source chart
+                ChartShape srcChartShape = srcChart.ChartObject;
+
+                // Clone the chart shape onto the destination sheet using the same position
+                ChartShape clonedChartShape = destSheet.Shapes.AddCopy(
+                    srcChartShape,
+                    srcChartShape.UpperLeftRow,
+                    srcChartShape.Top,
+                    srcChartShape.UpperLeftColumn,
+                    srcChartShape.Left) as ChartShape;
+
+                if (clonedChartShape == null)
+                {
+                    Console.WriteLine("Failed to clone the chart shape.");
+                    return;
+                }
+
+                // Preserve the original size
+                clonedChartShape.Height = srcChartShape.Height;
+                clonedChartShape.Width = srcChartShape.Width;
+
                 // -------------------------------------------------
-                // 4. Add a new chart to the destination sheet
+                // 4. Retrieve the newly created chart object on the destination sheet
                 // -------------------------------------------------
-                // Use placeholder positions; visual placement will be set later
-                int destChartIdx = destSheet.Charts.Add(srcChart.Type, 0, 0, 10, 5);
+                // After AddCopy, a new Chart is automatically added to the destination sheet's Charts collection.
+                // The newly added chart will be the last one in the collection.
+                int destChartIdx = destSheet.Charts.Count - 1;
                 Chart destChart = destSheet.Charts[destChartIdx];
 
-                // Clear any automatically created series and bind to destination data
+                // -------------------------------------------------
+                // 5. Modify the data series of the cloned chart
+                // -------------------------------------------------
+                // Clear existing series (optional, but ensures we start fresh)
                 destChart.NSeries.Clear();
+
+                // Add a new series that points to the data on the destination sheet
                 destChart.NSeries.Add("B2:B4", true);
                 destChart.NSeries.CategoryData = "A2:A4";
-                destChart.Title.Text = "Cloned Chart (Modified Data)";
 
-                // -------------------------------------------------
-                // 5. Copy visual formatting from the source chart to the destination chart
-                // -------------------------------------------------
-                destChart.ChartObject.Placement = srcChartShape.Placement;
-                destChart.ChartObject.X = srcChartShape.X;
-                destChart.ChartObject.Y = srcChartShape.Y;
-                destChart.ChartObject.Width = srcChartShape.Width;
-                destChart.ChartObject.Height = srcChartShape.Height;
-                destChart.ChartObject.Name = "ClonedChartShape";
+                // Change the chart type to a different one (e.g., Bar)
+                destChart.Type = ChartType.Bar;
+
+                // Update some visual properties
+                destChart.Title.Text = "Cloned Chart with New Data";
+                destChart.ShowLegend = true;
+                destChart.Legend.Position = LegendPositionType.Bottom;
 
                 // -------------------------------------------------
                 // 6. Save the workbook
                 // -------------------------------------------------
-                string outFile = "ClonedChartExample.xlsx";
+                string outFile = "ClonedChartResult.xlsx";
 
-                // Ensure the directory exists (in case a path is provided)
+                // Ensure the directory exists (if a path is provided)
                 string outDir = Path.GetDirectoryName(outFile);
                 if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
                 {
@@ -103,11 +122,11 @@ namespace CloneChartExample
                 }
 
                 workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outFile}");
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

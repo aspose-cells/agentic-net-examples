@@ -1,80 +1,72 @@
-// Title: Change the second data series from column to line in an Aspose.Cells combo chart using C#
-// Common Searches: C# Aspose.Cells how to convert a combo chart series from column to line | Aspose.Cells change second series chart type after creating combo chart | modify series type in Excel combo chart with Aspose.Cells .NET | set line series for second data series in Aspose.Cells combo chart example | Aspose.Cells programmatically switch column series to line in a combo chart
-// Tags: Aspose.Cells combo chart series type change | C# Aspose.Cells column to line series conversion | modify Excel chart series Aspose.Cells .NET | dynamic chart series type Aspose.Cells | Excel combo chart customization Aspose.Cells
+// Title: Convert the second data series to a line series in an Aspose.Cells combo chart (C#)
+// Common Searches: Aspose.Cells C# change series type to line after chart creation | how to create a combo chart with column and line series using Aspose.Cells .NET | set second series to plot on secondary axis in Aspose.Cells chart | programmatically modify chart series type with Aspose.Cells C# example | customize line marker appearance for a combo chart in Aspose.Cells
+// Tags: chart series type conversion Aspose.Cells | combo chart column and line series Aspose.Cells | secondary axis plotting Aspose.Cells chart | line series marker customization Aspose.Cells | C# Aspose.Cells chart manipulation
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds month labels and two data series, inserts a combo chart with both series initially as columns, then changes the second series to a line type, sets titles, and saves the file as an XLSX workbook.
-class ComboChartExample
+// The example creates a workbook, adds sample category and two data series, builds a column chart, then changes the second series to a line type, optionally plots it on a secondary axis, customizes its marker to a red circle, and saves the file as a combo chart workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            // Populate sample data
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["C1"].PutValue("Series2");
 
-            // Populate sample data.
-            // Category labels.
-            cells["A2"].PutValue("Jan");
-            cells["A3"].PutValue("Feb");
-            cells["A4"].PutValue("Mar");
-            cells["A5"].PutValue("Apr");
+            string[] categories = { "Q1", "Q2", "Q3", "Q4" };
+            int[] series1Values = { 10, 20, 30, 40 };
+            int[] series2Values = { 15, 25, 35, 45 };
 
-            // First series (Column).
-            cells["B2"].PutValue(120);
-            cells["B3"].PutValue(150);
-            cells["B4"].PutValue(170);
-            cells["B5"].PutValue(130);
-
-            // Second series (will be changed to Line).
-            cells["C2"].PutValue(80);
-            cells["C3"].PutValue(90);
-            cells["C4"].PutValue(100);
-            cells["C5"].PutValue(95);
-
-            // Add a Combo chart (initially both series as Column).
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 7);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add the first series (Column).
-            chart.NSeries.Add("B2:B5", true);
-            // Add the second series (Column initially).
-            chart.NSeries.Add("C2:C5", true);
-
-            // Change the second series type from Column to Line.
-            chart.NSeries[1].Type = ChartType.Line;
-
-            // Optional: set chart title and axis titles.
-            chart.Title.Text = "Sales Comparison";
-            chart.CategoryAxis.Title.Text = "Month";
-            chart.ValueAxis.Title.Text = "Amount";
-
-            // Define output file path.
-            string outputPath = "ComboChart_Output.xlsx";
-
-            // Ensure the directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            for (int i = 0; i < categories.Length; i++)
             {
-                Directory.CreateDirectory(outputDir);
+                int row = i + 2; // Data starts at row 2 (A2, B2, C2)
+                worksheet.Cells[row, 0].PutValue(categories[i]);      // Column A
+                worksheet.Cells[row, 1].PutValue(series1Values[i]);   // Column B
+                worksheet.Cells[row, 2].PutValue(series2Values[i]);   // Column C
             }
 
-            // Save the workbook to a file.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Add a column chart that will become a combo chart
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Add the first series (default column type)
+            chart.NSeries.Add("B2:B5", true);
+
+            // Add the second series (default column type)
+            chart.NSeries.Add("C2:C5", true);
+
+            // Set the category (X‑axis) data
+            chart.NSeries.CategoryData = "A2:A5";
+
+            // Change the second series from Column to Line to create a combo chart
+            Series secondSeries = chart.NSeries[1]; // Index 1 = second series
+            secondSeries.Type = ChartType.Line;    // Switch type to Line
+            secondSeries.PlotOnSecondAxis = true;  // Optional: plot on secondary axis
+
+            // Customize marker appearance for the line series
+            secondSeries.Marker.MarkerStyle = ChartMarkerType.Circle;
+            secondSeries.Marker.ForegroundColor = Color.Red;
+            // Note: The 'Size' property is not available in the current Aspose.Cells version,
+            // so it is omitted to ensure compilation.
+
+            // Save the workbook
+            string outputPath = "ComboChart_SecondSeriesLine.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while creating the combo chart:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

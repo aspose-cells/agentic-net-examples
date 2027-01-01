@@ -1,14 +1,14 @@
-// Title: Add a column chart from a data range and set the legend to the right using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create column chart from range A1:B5 with right‑hand legend | set legend position to right in Aspose.Cells chart programmatically | customize chart legend font Calibri bold using Aspose.Cells .NET | add chart to worksheet and include headers in data range with Aspose.Cells | Aspose.Cells example for positioning and styling chart legend
-// Tags: column chart creation Aspose.Cells | legend position right Aspose.Cells | chart data range A1:B5 Aspose.Cells | legend font customization Aspose.Cells | add chart to worksheet Aspose.Cells
+// Title: Add a column chart with a right‑aligned legend to an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to create a column chart from a data range and set legend position with Aspose.Cells C# | Aspose.Cells C# example for adding chart legend on the right side | set chart legend location to right in an Excel file using Aspose.Cells .NET | define chart data range A1:B5 and customize legend with Aspose.Cells | C# code to generate column chart with right legend in .xlsx using Aspose.Cells
+// Tags: add column chart Aspose.Cells .NET | configure chart legend location Aspose.Cells | specify chart data range A1:B5 Aspose.Cells | generate chart with legend Aspose.Cells C# | export workbook to xlsx Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ChartExample
+namespace ChartLegendExample
 {
-    // This C# example creates a new workbook, populates cells A1:B5 with category and value data, adds a column chart, sets the chart data range (including headers), enables the legend, positions it on the right, customizes the legend font to bold Calibri 11, adds a chart title, and saves the file as ChartWithCustomLegend.xlsx.
+    // The example creates a new workbook, fills cells A1:B5 with category and value data, adds a column chart based on that range, enables the legend and positions it on the right, sets a chart title, and saves the file as ChartWithLegend.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -27,10 +27,10 @@ namespace ChartExample
                 sheet.Cells["B1"].PutValue("Value");
 
                 // Data rows
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["A5"].PutValue("D");
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["A4"].PutValue("Gamma");
+                sheet.Cells["A5"].PutValue("Delta");
 
                 sheet.Cells["B2"].PutValue(40);
                 sheet.Cells["B3"].PutValue(55);
@@ -39,36 +39,32 @@ namespace ChartExample
 
                 // Add a column chart to the worksheet
                 // Parameters: ChartType, upper-left row, upper-left column, lower-right row, lower-right column
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 8);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data range for the chart (including headers)
-                // The second argument indicates that the first column contains category (X) data
+                // Define the data range for the chart (including headers)
+                // The first parameter is the range string, the second indicates that the first column contains category labels
                 chart.SetChartDataRange("A1:B5", true);
 
                 // Enable the legend and set its position
                 chart.ShowLegend = true;
-                // Possible values: Top, Bottom, Left, Right, Corner, Custom, etc.
+                // Possible positions: Top, Bottom, Left, Right, Corner, Custom
                 chart.Legend.Position = LegendPositionType.Right;
 
-                // Optional: customize legend appearance
-                chart.Legend.Font.Name = "Calibri";
-                chart.Legend.Font.Size = 11;
-                chart.Legend.Font.IsBold = true;
-
-                // Set a chart title
+                // Optional: give the chart a title
                 chart.Title.Text = "Sample Column Chart";
 
                 // Save the workbook to a file
-                string outputPath = "ChartWithCustomLegend.xlsx";
+                string outputPath = "ChartWithLegend.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Chart created and saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred while creating the chart:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,79 +1,103 @@
-// Title: Copy formatting from one range to another after loading an Excel workbook from a MemoryStream using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy formatting from source range to target range after loading workbook from MemoryStream | How to load an Excel file into a MemoryStream and transfer cell style between ranges in .NET | Copy style between ranges without saving the workbook to disk using Aspose.Cells | In‑memory Excel workbook style copy example C# Aspose.Cells | Load workbook from stream and duplicate range formatting Aspose.Cells .NET
-// Tags: copy range style Aspose.Cells | load workbook from memory stream .NET | apply style flag all Aspose.Cells | in‑memory Excel formatting Aspose.Cells | range style transfer Aspose.Cells
-
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates an Excel workbook entirely in memory, applies a bold white font on a dark blue background to range A1:B2, saves the workbook to a MemoryStream, reloads it from the stream, recreates the same source and target ranges, copies the style from the source range to the target range C1:D2 using CopyStyle, and prints the transferred style attributes to verify the operation.
-class Program
+namespace AsposeCellsMemoryStreamDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Step 1: Create a workbook in memory and populate some data
-            using (Workbook originalWorkbook = new Workbook())
+            try
             {
+                // ------------------------------------------------------------
+                // 1. Create a workbook in memory and apply a style to a source range
+                // ------------------------------------------------------------
+                Workbook originalWorkbook = new Workbook();
                 Worksheet sheet = originalWorkbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Fill source cells with sample values
-                cells["A1"].PutValue("Header");
-                cells["A2"].PutValue(123);
-                cells["B1"].PutValue("Data");
-                cells["B2"].PutValue(456);
+                // Populate some sample data
+                cells["A1"].PutValue("Source");
+                cells["A2"].PutValue("Data");
+                cells["B1"].PutValue("Target");
+                cells["B2"].PutValue("Data");
 
-                // Define source and target ranges
-                Aspose.Cells.Range sourceRange = cells.CreateRange("A1:B2");
-                Aspose.Cells.Range targetRange = cells.CreateRange("C1:D2");
+                // Define source and target ranges (A1:A2 and B1:B2)
+                AsposeRange sourceRange = cells.CreateRange("A1:A2");
+                AsposeRange targetRange = cells.CreateRange("B1:B2");
 
-                // Step 2: Create a style and apply it to the source range
+                // Create a style (e.g., bold, red font, yellow background)
                 Style style = originalWorkbook.CreateStyle();
                 style.Font.IsBold = true;
-                style.Font.Color = Color.White;
-                style.ForegroundColor = Color.DarkBlue;
+                style.Font.Color = Color.Red;
+                style.ForegroundColor = Color.Yellow;
                 style.Pattern = BackgroundType.Solid;
 
-                // Apply the style to the source range (apply all style attributes)
+                // Apply the style to the source range using a StyleFlag that applies all properties
                 StyleFlag flag = new StyleFlag { All = true };
                 sourceRange.ApplyStyle(style, flag);
 
-                // Step 3: Save the workbook to a MemoryStream
+                // ------------------------------------------------------------
+                // 2. Save the workbook to a MemoryStream (no disk I/O)
+                // ------------------------------------------------------------
+                byte[] workbookBytes;
                 using (MemoryStream ms = new MemoryStream())
                 {
                     originalWorkbook.Save(ms, SaveFormat.Xlsx);
-                    ms.Position = 0; // Reset stream position for reading
+                    workbookBytes = ms.ToArray(); // Capture the byte array
+                }
 
-                    // Step 4: Load a new workbook from the MemoryStream
-                    Workbook loadedWorkbook = new Workbook(ms);
+                // Dispose the original workbook as we no longer need it
+                originalWorkbook.Dispose();
+
+                // ------------------------------------------------------------
+                // 3. Load a new workbook from the MemoryStream
+                // ------------------------------------------------------------
+                using (MemoryStream loadStream = new MemoryStream(workbookBytes))
+                {
+                    Workbook loadedWorkbook = new Workbook(loadStream);
                     Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
                     Cells loadedCells = loadedSheet.Cells;
 
-                    // Recreate the same ranges in the loaded workbook
-                    Aspose.Cells.Range loadedSource = loadedCells.CreateRange("A1:B2");
-                    Aspose.Cells.Range loadedTarget = loadedCells.CreateRange("C1:D2");
+                    // Re‑create the same ranges in the loaded workbook
+                    AsposeRange loadedSource = loadedCells.CreateRange("A1:A2");
+                    AsposeRange loadedTarget = loadedCells.CreateRange("B1:B2");
 
-                    // Step 5: Copy style from source range to target range
-                    loadedSource.CopyStyle(loadedTarget);
+                    // ------------------------------------------------------------
+                    // 4. Copy the style from the source range to the target range
+                    // ------------------------------------------------------------
+                    loadedTarget.CopyStyle(loadedSource);
 
-                    // Step 6: Verify that the style was copied by inspecting a cell in the target range
-                    Cell targetCell = loadedTarget[0, 0]; // Cell C1
-                    Style targetStyle = targetCell.GetStyle();
+                    // ------------------------------------------------------------
+                    // 5. Verify that the style was copied (output to console)
+                    // ------------------------------------------------------------
+                    Console.WriteLine("Verifying copied style on target cells:");
+                    for (int row = 0; row < loadedTarget.RowCount; row++)
+                    {
+                        Cell targetCell = loadedTarget[row, 0];
+                        Style targetStyle = targetCell.GetStyle();
 
-                    Console.WriteLine("Style copied to target range:");
-                    Console.WriteLine($" - Font Bold: {targetStyle.Font.IsBold}");
-                    Console.WriteLine($" - Font Color: {targetStyle.Font.Color}");
-                    Console.WriteLine($" - Background Color: {targetStyle.ForegroundColor}");
-                    Console.WriteLine($" - Pattern: {targetStyle.Pattern}");
+                        Console.WriteLine($"Cell {targetCell.Name}:");
+                        Console.WriteLine($"  Font Bold   : {targetStyle.Font.IsBold}");
+                        Console.WriteLine($"  Font Color  : {targetStyle.Font.Color}");
+                        Console.WriteLine($"  Background  : {targetStyle.ForegroundColor}");
+                        Console.WriteLine($"  Pattern     : {targetStyle.Pattern}");
+                    }
+
+                    // No need to save; the workbook stays in memory.
+                    loadedWorkbook.Dispose();
                 }
+
+                // End of demo
+                Console.WriteLine("Style copy operation completed successfully.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

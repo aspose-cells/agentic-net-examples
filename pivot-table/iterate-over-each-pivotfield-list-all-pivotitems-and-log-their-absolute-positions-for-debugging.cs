@@ -1,74 +1,89 @@
-// Title: Iterate PivotFields and log each PivotItem’s absolute Position using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells iterate pivot fields and get item positions | how to retrieve absolute position of PivotItem in Aspose.Cells | debugging pivot table items with Aspose.Cells .NET | list all row and column pivot items and their positions in C# | Aspose.Cells example to print PivotItem.Position for each field
-// Tags: pivotfield iteration Aspose.Cells | pivotitem position retrieval C# | enumerate pivot items Aspose.Cells | debug pivot table items .NET | row and column pivotfield processing Aspose.Cells
+// Title: Iterate through all PivotFields in a PivotTable and log each PivotItem’s PositionInSameParentNode using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to list pivot items and their order in a PivotTable | Aspose.Cells .NET iterate over PivotFields to debug item positions | retrieve PositionInSameParentNode for each PivotItem with Aspose.Cells C# | programmatically log pivot item indices in Aspose.Cells pivot tables | debugging Aspose.Cells PivotTable field collections in C#
+// Tags: aspocells-pivot-item-enumeration | csharp-pivotfield-iteration-aspocells | aspocells-positioninsameparentnode-logging | debug-pivottable-aspocells-net | enumerate-pivotfields-aspocells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable, PivotField, PivotItem
+using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, walks through every worksheet and its pivot tables, iterates over both row and column PivotFields, and writes each PivotItem's name together with its absolute Position value to the console, then optionally saves the workbook.
+// The example creates a workbook, populates it with sample data, adds a PivotTable, and then iterates over the Row, Column, Data, and Page field collections. For each PivotField it prints the field name, total item count, and for every PivotItem outputs its name together with the PositionInSameParentNode value, helping developers debug item ordering. Finally, the workbook is saved as PivotDebugOutput.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // ------------------------------------------------------------
+        // 1. Create a workbook and fill it with sample data
+        // ------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cells cells = worksheet.Cells;
 
-        try
+        // Header row
+        cells["A1"].PutValue("Category");
+        cells["B1"].PutValue("SubCategory");
+        cells["C1"].PutValue("Amount");
+
+        // Sample rows
+        string[] categories   = { "A", "A", "B", "B", "C", "C" };
+        string[] subCategories = { "X", "Y", "X", "Y", "X", "Y" };
+        int[]    amounts      = { 10, 20, 30, 40, 50, 60 };
+
+        for (int i = 0; i < categories.Length; i++)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            cells[i + 1, 0].PutValue(categories[i]);
+            cells[i + 1, 1].PutValue(subCategories[i]);
+            cells[i + 1, 2].PutValue(amounts[i]);
+        }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+        // ------------------------------------------------------------
+        // 2. Add a PivotTable based on the data range
+        // ------------------------------------------------------------
+        int pivotIndex = worksheet.PivotTables.Add("=Sheet1!A1:C7", "E3", "DemoPivot");
+        PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
 
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+        // Add fields to the PivotTable
+        pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+        pivotTable.AddFieldToArea(PivotFieldType.Column, "SubCategory");
+        pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+        // Refresh cache and calculate the PivotTable
+        pivotTable.RefreshData();
+        pivotTable.CalculateData();
+
+        // ------------------------------------------------------------
+        // 3. Iterate over each PivotField, list all PivotItems,
+        //    and log their positions for debugging
+        // ------------------------------------------------------------
+        Console.WriteLine("=== PivotTable Fields and Items Debug Output ===");
+
+        // Helper to process a collection of fields (Row, Column, Data, Page)
+        void ProcessFieldCollection(PivotFieldCollection fields, string areaName)
+        {
+            for (int i = 0; i < fields.Count; i++)
             {
-                // Iterate through all pivot tables on the current worksheet
-                foreach (PivotTable pivotTable in sheet.PivotTables)
+                PivotField field = fields[i];
+                Console.WriteLine($"Area: {areaName}, Field Index: {i}, Field Name: {field.Name}");
+                Console.WriteLine($"  Total Items: {field.PivotItems.Count}");
+
+                foreach (PivotItem item in field.PivotItems)
                 {
-                    Console.WriteLine($"PivotTable: {pivotTable.Name} (Sheet: {sheet.Name})");
-
-                    // Iterate over row fields
-                    foreach (PivotField field in pivotTable.RowFields)
-                    {
-                        Console.WriteLine($"  Row PivotField: {field.Name}");
-
-                        // List all items in the current field and log their absolute positions
-                        foreach (PivotItem item in field.PivotItems)
-                        {
-                            // Position property gives the absolute position of the item within the field
-                            Console.WriteLine($"    Item: {item.Name}, Position: {item.Position}");
-                        }
-                    }
-
-                    // Iterate over column fields (optional, if you also need column fields)
-                    foreach (PivotField field in pivotTable.ColumnFields)
-                    {
-                        Console.WriteLine($"  Column PivotField: {field.Name}");
-
-                        foreach (PivotItem item in field.PivotItems)
-                        {
-                            Console.WriteLine($"    Item: {item.Name}, Position: {item.Position}");
-                        }
-                    }
+                    // Absolute position is not directly exposed by the API.
+                    // The most relevant positional information is PositionInSameParentNode,
+                    // which indicates the item's order within its parent node.
+                    Console.WriteLine($"    Item Name: {item.Name}, PositionInSameParentNode: {item.PositionInSameParentNode}");
                 }
             }
+        }
 
-            // Save the workbook if any modifications were made (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+        // Process each area of the PivotTable
+        ProcessFieldCollection(pivotTable.RowFields,    "Row");
+        ProcessFieldCollection(pivotTable.ColumnFields, "Column");
+        ProcessFieldCollection(pivotTable.DataFields,   "Data");
+        ProcessFieldCollection(pivotTable.PageFields,   "Page");
+
+        // ------------------------------------------------------------
+        // 4. Save the workbook (optional, for visual verification)
+        // ------------------------------------------------------------
+        workbook.Save("PivotDebugOutput.xlsx");
     }
 }

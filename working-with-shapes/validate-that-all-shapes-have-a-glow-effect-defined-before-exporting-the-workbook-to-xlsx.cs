@@ -1,74 +1,89 @@
-// Title: Validate that every shape has a glow effect and add a default yellow glow before saving the workbook to XLSX with Aspose.Cells for .NET
-// Common Searches: how to check and set a default glow effect for all shapes in an Excel workbook using Aspose.Cells C# | Aspose.Cells .NET iterate through worksheet shapes and apply missing glow before exporting to XLSX | C# code to ensure shape GlowEffect size is greater than zero in a workbook with Aspose.Cells | add semi‑transparent yellow glow to Excel shapes that lack glow using Aspose.Cells | validate shape formatting (glow) before saving workbook as XLSX in Aspose.Cells
-// Tags: validate shape glow Aspose.Cells | apply default glow to Excel shapes C# | check GlowEffect size before saving workbook | Aspose.Cells shape formatting for XLSX export | add yellow semi‑transparent glow to shapes
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
 namespace ShapeGlowValidator
 {
-    // The example loads an existing XLSX file, iterates through each worksheet and its shapes, checks each shape's GlowEffect size, and applies a default 5‑point semi‑transparent yellow glow when the size is zero. After processing all shapes, the workbook is saved as a new XLSX file.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   args[0] - Path to the input Excel file (any supported format).
+        ///   args[1] - Path where the validated XLSX file will be saved.
+        /// If arguments are missing, the program uses default file names in the executable directory.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Input and output file paths – adjust as needed.
-            string inputPath = "input.xlsx";
-            string outputPath = "validated_output.xlsx";
-
-            // Verify that the input file exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+                // Resolve input and output paths
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                string inputPath = args.Length > 0 ? args[0] : Path.Combine(exeDir, "input.xlsx");
+                string outputPath = args.Length > 1 ? args[1] : Path.Combine(exeDir, "validated_output.xlsx");
 
-                // Iterate through all worksheets.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                bool allShapesHaveGlow = true;
+
+                // Iterate through each worksheet and each shape
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Iterate through all shapes on the current worksheet.
-                    foreach (Shape shape in sheet.Shapes)
+                    ShapeCollection shapes = sheet.Shapes;
+                    for (int i = 0; i < shapes.Count; i++)
                     {
-                        // Access the GlowEffect object (always non‑null).
+                        Shape shape = shapes[i];
                         GlowEffect glow = shape.Glow;
 
-                        // Determine if a glow is effectively defined.
-                        // A glow is considered defined when its size is greater than zero.
-                        bool hasGlow = glow.Size > 0;
+                        // Determine if a glow effect is effectively defined.
+                        // A glow is considered defined when its size is greater than 0
+                        // and a non‑transparent color is assigned.
+                        bool hasValidSize = glow.Size > 0;
+                        bool hasValidColor = glow.Color != null && glow.Color.Color != Color.Empty && glow.Transparency < 1.0;
 
-                        if (!hasGlow)
+                        if (!hasValidSize || !hasValidColor)
                         {
-                            // Apply a default glow: size 5 points, semi‑transparent yellow.
-                            glow.Size = 5; // radius in points
-                            CellsColor glowColor = workbook.CreateCellsColor();
-                            glowColor.Color = System.Drawing.Color.Yellow;
-                            glow.Color = glowColor;
-                            glow.Transparency = 0.3; // 30% transparent
+                            allShapesHaveGlow = false;
+                            Console.WriteLine($"Shape '{shape.Name}' (Index {i}) on sheet '{sheet.Name}' lacks a proper glow effect.");
 
-                            Console.WriteLine($"Applied default glow to shape \"{shape.Name}\" (type: {shape.Type}) on sheet \"{sheet.Name}\".");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Shape \"{shape.Name}\" already has a glow (size: {glow.Size}).");
+                            // Apply a default glow so that the workbook can be exported safely.
+                            // Default: Yellow glow, size 5 points, 30% transparency.
+                            glow.Size = 5;
+                            CellsColor defaultColor = workbook.CreateCellsColor();
+                            defaultColor.Color = Color.Yellow;
+                            glow.Color = defaultColor;
+                            glow.Transparency = 0.3;
+
+                            Console.WriteLine($"  -> Applied default glow (Size=5, Color=Yellow, Transparency=0.3).");
                         }
                     }
                 }
 
-                // Save the validated workbook as XLSX.
+                if (allShapesHaveGlow)
+                {
+                    Console.WriteLine("All shapes already have a valid glow effect.");
+                }
+                else
+                {
+                    Console.WriteLine("Missing glow effects were added with default values.");
+                }
+
+                // Save the workbook as XLSX
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Validated workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

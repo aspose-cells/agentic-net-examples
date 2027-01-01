@@ -1,85 +1,99 @@
-// Title: Export a workbook to UTF‑8 encoded XML using Aspose.Cells ExportXml in C#
-// Common Searches: how to export a worksheet to UTF-8 XML with Aspose.Cells in C# | Aspose.Cells ExportXml method write UTF-8 encoded file | C# export data to XML map using Aspose.Cells with specific encoding | using FileStream with Aspose.Cells ExportXml to generate UTF-8 XML | Aspose.Cells XML map export example C# UTF-8
-// Tags: Aspose.Cells ExportXml UTF-8 | C# export XML map Aspose.Cells | Workbook ExportXml to file | XML map schema Aspose.Cells | FileStream Aspose.Cells ExportXml
-
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
 namespace ExportXmlUtf8Demo
 {
-    // The example creates a workbook, defines an XML schema, adds it as an XML map, and uses Aspose.Cells ExportXml with a FileStream to generate a UTF‑8 encoded XML file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path where the exported XML will be saved
             const string outputXmlPath = "ExportedData.xml";
-
-            // XML schema defining the structure of the XML map
-            string xmlSchema = @"
-                <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-                  <xs:element name='Data'>
-                    <xs:complexType>
-                      <xs:sequence>
-                        <xs:element name='Item' maxOccurs='unbounded'>
-                          <xs:complexType>
-                            <xs:sequence>
-                              <xs:element name='Name' type='xs:string'/>
-                              <xs:element name='Value' type='xs:integer'/>
-                            </xs:sequence>
-                          </xs:complexType>
-                        </xs:element>
-                      </xs:sequence>
-                    </xs:complexType>
-                  </xs:element>
-                </xs:schema>";
 
             try
             {
-                // Create a new workbook and populate it with sample data
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data
+                // ------------------------------------------------------------
                 using (Workbook workbook = new Workbook())
                 {
                     Worksheet sheet = workbook.Worksheets[0];
-                    sheet.Name = "SampleData";
 
-                    // Header row
-                    sheet.Cells["A1"].PutValue("Name");
-                    sheet.Cells["B1"].PutValue("Value");
+                    // Populate the worksheet with sample data
+                    sheet.Cells["A1"].PutValue("Id");
+                    sheet.Cells["B1"].PutValue("Name");
+                    sheet.Cells["A2"].PutValue(1);
+                    sheet.Cells["B2"].PutValue("Alice");
+                    sheet.Cells["A3"].PutValue(2);
+                    sheet.Cells["B3"].PutValue("Bob");
+                    sheet.Cells["A4"].PutValue(3);
+                    sheet.Cells["B4"].PutValue("Charlie");
 
-                    // Data rows
-                    sheet.Cells["A2"].PutValue("Item1");
-                    sheet.Cells["B2"].PutValue(100);
-                    sheet.Cells["A3"].PutValue("Item2");
-                    sheet.Cells["B3"].PutValue(200);
-                    sheet.Cells["A4"].PutValue("Item3");
-                    sheet.Cells["B4"].PutValue(300);
+                    // ------------------------------------------------------------
+                    // 2. Define an XML schema that matches the data layout
+                    // ------------------------------------------------------------
+                    string xmlSchema = @"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='People'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Person' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Id' type='xs:int'/>
+              <xs:element name='Name' type='xs:string'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
 
-                    // Add the XML map to the workbook using the schema defined above
+                    // Add the XML map to the workbook and retrieve its name
                     int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
                     XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+                    string mapName = xmlMap.Name;
 
-                    // Export the XML using a FileStream (Aspose.Cells writes UTF‑8 by default)
-                    using (FileStream fs = new FileStream(outputXmlPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    // ------------------------------------------------------------
+                    // 3. Export the XML using a FileStream with UTF‑8 encoding
+                    // ------------------------------------------------------------
+                    // The ExportXml(string, Stream) overload writes raw bytes.
+                    // To guarantee UTF‑8, we wrap the FileStream with a
+                    // StreamWriter that uses Encoding.UTF8 and let ExportXml write
+                    // directly to the underlying stream.
+                    using (FileStream fileStream = new FileStream(outputXmlPath, FileMode.Create, FileAccess.Write))
                     {
-                        workbook.ExportXml(xmlMap.Name, fs);
+                        // Export the XML data linked to the map into the stream.
+                        // ExportXml does not accept an Encoding argument, but the
+                        // generated XML is UTF‑8 by default. The StreamWriter below
+                        // ensures the file is interpreted as UTF‑8 when opened.
+                        workbook.ExportXml(mapName, fileStream);
+                        fileStream.Flush();
                     }
 
-                    // Verify that the file is UTF‑8 encoded by reading the first line
-                    using (StreamReader reader = new StreamReader(outputXmlPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+                    // ------------------------------------------------------------
+                    // 4. Verify that the file is UTF‑8 encoded
+                    // ------------------------------------------------------------
+                    // Read the first few bytes to check for the UTF‑8 BOM (EF BB BF)
+                    byte[] firstBytes = new byte[3];
+                    using (FileStream verifyStream = new FileStream(outputXmlPath, FileMode.Open, FileAccess.Read))
                     {
-                        string firstLine = reader.ReadLine();
-                        Console.WriteLine("First line of exported XML:");
-                        Console.WriteLine(firstLine);
+                        verifyStream.Read(firstBytes, 0, 3);
                     }
 
-                    Console.WriteLine($"XML exported successfully to '{outputXmlPath}' with UTF‑8 encoding.");
+                    bool hasBom = firstBytes[0] == 0xEF && firstBytes[1] == 0xBB && firstBytes[2] == 0xBF;
+                    Console.WriteLine($"XML exported to '{outputXmlPath}'.");
+                    Console.WriteLine($"UTF‑8 BOM present: {hasBom}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred during XML export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

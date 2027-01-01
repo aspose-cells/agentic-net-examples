@@ -1,57 +1,103 @@
-// Title: Apply a custom highlight style to rows where the total exceeds a threshold using Aspose.Cells for .NET
-// Common Searches: c# aspocells highlight entire row when column D value is greater than 1000 | how to apply a custom style to rows based on a numeric threshold in Aspose.Cells | aspocells set row background color after checking total column value | iterate through worksheet rows and style rows that exceed a limit with Aspose.Cells | conditional row formatting in Excel using Aspose.Cells .NET API
-// Tags: apply custom row style Aspose.Cells | highlight rows exceeding numeric threshold C# | setstyle for entire row Aspose.Cells | conditional formatting based on cell value Aspose.Cells | iterate rows and apply style Aspose.Cells
+// Title: Highlight Excel rows with a yellow background when column C total exceeds a threshold using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# highlight entire row based on numeric value in a column | How to apply a custom style to rows where a calculated total is greater than 1000 in Aspose.Cells | Programmatically set background color for rows exceeding a threshold after formula calculation in .NET | Iterate rows and apply style after calling CalculateFormula with Aspose.Cells | Create and use a solid yellow style for rows in an Excel workbook using Aspose.Cells
+// Tags: apply custom style to rows Aspose.Cells | highlight rows based on cell value .NET | calculate formulas before styling Aspose.Cells | solid yellow background style Excel C# | conditional row formatting using Aspose.Cells API
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, defines a numeric threshold, creates a yellow background with red bold font style, and iterates through each data row. For rows where the total in column D exceeds the threshold, the custom style is applied to every cell in that row before saving the workbook.
+// The example loads an XLSX workbook, recalculates all formulas, then scans each data row to read the numeric total in column C. If the total exceeds the defined threshold (e.g., 1000), it creates a solid yellow style and applies it to the entire row, finally saving the modified workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
+        // Paths to the input and output workbooks.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Define the threshold for highlighting
+        // Define the threshold that determines which rows will be highlighted.
         double threshold = 1000.0;
 
-        // Create a custom style for rows that exceed the threshold
-        Style highlightStyle = workbook.CreateStyle();
-        highlightStyle.ForegroundColor = Color.Yellow;
-        highlightStyle.Pattern = BackgroundType.Solid;
-        highlightStyle.Font.Color = Color.Red;
-        highlightStyle.Font.IsBold = true;
-
-        // Assume totals are in column D (zero‑based index 3) starting from row 2 (zero‑based index 1)
-        int totalColumnIndex = 3;
-        int startRow = 1;
-
-        // Determine the last row and column that contain data
-        int lastRow = cells.MaxDataRow;
-        int lastColumn = cells.MaxDataColumn;
-
-        // Iterate through each row, check the total, and apply the style if needed
-        for (int row = startRow; row <= lastRow; row++)
+        // Verify that the input file exists before attempting to load it.
+        if (!File.Exists(inputPath))
         {
-            Cell totalCell = cells[row, totalColumnIndex];
-            if (totalCell.Value != null && double.TryParse(totalCell.Value.ToString(), out double total))
-            {
-                if (total > threshold)
-                {
-                    // Apply the highlight style to every cell in the current row
-                    for (int col = 0; col <= lastColumn; col++)
-                    {
-                        cells[row, col].SetStyle(highlightStyle);
-                    }
-                }
-            }
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
         }
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Calculate all formulas so that totals are up‑to‑date.
+            workbook.CalculateFormula();
+
+            // Assume that the total for each row is stored in column C (zero‑based index 2)
+            // and that data starts from row 2 (zero‑based index 1).
+            int firstDataRow = 1;          // Row index where data begins.
+            int totalColumnIndex = 2;      // Column index that holds the total.
+
+            // Create a custom style that will be applied to rows exceeding the threshold.
+            Style highlightStyle = workbook.CreateStyle();
+            highlightStyle.ForegroundColor = Color.Yellow;
+            highlightStyle.Pattern = BackgroundType.Solid;
+
+            // Determine the last row and column that contain data.
+            int lastRow = cells.MaxDataRow;
+            int lastColumn = cells.MaxDataColumn;
+
+            // Iterate through each data row, examine the total, and apply the style if needed.
+            for (int row = firstDataRow; row <= lastRow; row++)
+            {
+                Cell totalCell = cells[row, totalColumnIndex];
+
+                // Skip empty cells.
+                if (totalCell == null || totalCell.Type == CellValueType.IsNull)
+                    continue;
+
+                // Retrieve the numeric value of the total cell.
+                double totalValue;
+                bool isNumeric = false;
+
+                if (totalCell.Type == CellValueType.IsNumeric)
+                {
+                    totalValue = totalCell.DoubleValue;
+                    isNumeric = true;
+                }
+                else
+                {
+                    // Non‑numeric totals are ignored.
+                    continue;
+                }
+
+                // If the total exceeds the threshold, apply the highlight style to the entire row.
+                if (isNumeric && totalValue > threshold)
+                {
+                    // Create a range that spans the whole row from column A to the last used column.
+                    Aspose.Cells.Range rowRange = cells.CreateRange(row, 0, 1, lastColumn + 1);
+                    rowRange.SetStyle(highlightStyle);
+                }
+            }
+
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Processing complete. Highlighted rows saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors without suppressing them.
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

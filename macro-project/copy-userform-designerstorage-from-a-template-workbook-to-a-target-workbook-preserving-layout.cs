@@ -1,15 +1,15 @@
-// Title: Copy VBA UserForm DesignerStorage from a template .xlsm workbook to another workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy VBA UserForm from template .xlsm to new workbook | How to transfer UserForm .frx designer storage with Aspose.Cells .NET | Preserve UserForm layout when cloning macro-enabled Excel files using Aspose.Cells | Add UserForm module to target workbook via VbaProject in C# | Copy DesignerStorage of a UserForm between two .xlsm workbooks with Aspose.Cells
-// Tags: copy VBA UserForm designer storage Aspose.Cells | transfer .frx data between .xlsm workbooks | add UserForm to target workbook VbaProject | macro-enabled workbook VBA module cloning C# | preserve UserForm layout Aspose.Cells
+// Title: Copy VBA UserForm Designer Storage from a Template .xlsm Workbook to Another Workbook Using Aspose.Cells for .NET
+// Common Searches: how to copy a VBA UserForm (designer storage) from one .xlsm file to another using Aspose.Cells in C# | Aspose.Cells C# add UserForm module with .frx data to a macro-enabled workbook | preserve UserForm layout when cloning macro-enabled Excel workbooks programmatically | copy only Designer type VBA modules between workbooks with Aspose.Cells VbaProject | C# code to transfer VBA UserForm designer storage between template and target workbooks
+// Tags: copy VBA UserForm designer storage Aspose.Cells | add UserForm module with designer storage C# | transfer Designer VBA modules between .xlsm workbooks | Aspose.Cells VbaProject copy UserForm | preserve .frx binary data in macro-enabled workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsUserFormCopy
+namespace CopyUserFormDesignerStorage
 {
-    // The example loads a template .xlsm workbook, checks for a VBA project, iterates its modules to locate Designer‑type (UserForm) modules, extracts each form's binary designer storage, and adds the forms with their code to a new target workbook's VBA project before saving the result as a macro‑enabled file.
+    // The example loads a macro‑enabled template workbook, extracts all Designer‑type VBA modules (UserForms) together with their binary .frx designer storage, and adds them to a target workbook—creating the target if needed—while handling name conflicts, then saves the result as an .xlsm file.
     class Program
     {
         static void Main(string[] args)
@@ -19,66 +19,92 @@ namespace AsposeCellsUserFormCopy
             string templatePath = "Template.xlsm";
             string targetPath = "Target.xlsm";
 
-            // Verify that the template file exists.
+            // Verify that the template workbook exists.
             if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Error: Template workbook not found at '{templatePath}'.");
+                Console.WriteLine($"Error: Template workbook not found at \"{Path.GetFullPath(templatePath)}\".");
                 return;
             }
 
             try
             {
-                // Load the template workbook which contains the UserForm.
-                Workbook templateWorkbook = new Workbook(templatePath);
-                VbaProject templateVba = templateWorkbook.VbaProject;
+                // Load the template workbook (must be macro-enabled to contain VBA).
+                Workbook templateWb = new Workbook(templatePath);
+                VbaProject templateVba = templateWb.VbaProject;
+                VbaModuleCollection templateModules = templateVba.Modules;
 
-                if (templateVba == null)
+                // Create (or load) the target workbook.
+                // If the target file already exists we load it; otherwise we create a new workbook.
+                Workbook targetWb;
+                if (File.Exists(targetPath))
                 {
-                    Console.WriteLine("The template workbook does not contain a VBA project. Nothing to copy.");
-                    return;
+                    targetWb = new Workbook(targetPath);
+                }
+                else
+                {
+                    targetWb = new Workbook(); // New workbook automatically contains a VBA project.
                 }
 
-                // Create a new workbook that will receive the copied UserForm.
-                // The workbook is created as a macro‑enabled workbook (Xlsm) by saving with SaveFormat.Xlsm later.
-                Workbook targetWorkbook = new Workbook();
+                VbaProject targetVba = targetWb.VbaProject;
+                VbaModuleCollection targetModules = targetVba.Modules;
 
-                // Access (or create) the VBA project in the target workbook.
-                VbaProject targetVba = targetWorkbook.VbaProject;
-
-                // Iterate through all VBA modules in the template workbook.
-                foreach (VbaModule module in templateVba.Modules)
+                // Iterate through all modules in the template and copy only UserForm (Designer) modules.
+                for (int i = 0; i < templateModules.Count; i++)
                 {
-                    // We are interested only in Designer modules (UserForms).
-                    if (module.Type == VbaModuleType.Designer)
+                    VbaModule tmplModule = templateModules[i];
+
+                    // UserForms are stored as Designer modules.
+                    if (tmplModule.Type == VbaModuleType.Designer)
                     {
-                        string formName = module.Name;
-                        string formCode = module.Codes ?? string.Empty;
+                        string formName = tmplModule.Name;
+                        string formCode = tmplModule.Codes ?? string.Empty;
 
-                        // Retrieve the binary designer storage (.frx data) for the UserForm.
-                        byte[] designerStorage = templateVba.Modules.GetDesignerStorage(formName);
-
-                        if (designerStorage == null || designerStorage.Length == 0)
+                        // Retrieve the binary designer storage (.frx data) for the form.
+                        byte[] designerStorage = templateModules.GetDesignerStorage(formName);
+                        if (designerStorage == null)
                         {
-                            Console.WriteLine($"Warning: Designer storage for UserForm '{formName}' is missing. Skipping this form.");
+                            Console.WriteLine($"Warning: Designer storage for UserForm \"{formName}\" is null. Skipping this form.");
                             continue;
                         }
 
-                        // Insert the UserForm into the target workbook's VBA project.
-                        // AddUserForm returns the index of the newly added module.
-                        int addedIndex = targetVba.Modules.AddUserForm(formName, formCode, designerStorage);
-                        Console.WriteLine($"Successfully copied UserForm '{formName}' to target workbook (module index {addedIndex}).");
+                        // Add the UserForm to the target workbook.
+                        // If a form with the same name already exists, we first remove it to avoid duplicate errors.
+                        int existingIndex = FindUserFormIndex(targetModules, formName);
+                        if (existingIndex >= 0)
+                        {
+                            // Remove the existing module (Aspose.Cells does not provide a direct Remove method,
+                            // so we replace it by adding a new one with a different name and then rename.)
+                            // For simplicity, we will just add the new form with a suffix.
+                            formName = formName + "_Copy";
+                        }
+
+                        int newIndex = targetModules.AddUserForm(formName, formCode, designerStorage);
+                        Console.WriteLine($"UserForm \"{formName}\" copied successfully to target workbook at index {newIndex}.");
                     }
                 }
 
-                // Save the target workbook as a macro‑enabled file.
-                targetWorkbook.Save(targetPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Target workbook saved successfully to '{targetPath}'.");
+                // Save the target workbook as a macro-enabled file.
+                targetWb.Save(targetPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Target workbook saved to \"{Path.GetFullPath(targetPath)}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        private static int FindUserFormIndex(VbaModuleCollection modules, string name)
+        {
+            for (int i = 0; i < modules.Count; i++)
+            {
+                VbaModule mod = modules[i];
+                if (mod.Type == VbaModuleType.Designer && string.Equals(mod.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
     }
 }

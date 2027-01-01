@@ -1,74 +1,150 @@
-// Title: Handle corrupted Excel workbooks in a batch process with Aspose.Cells for C#
-// Common Searches: C# Aspose.Cells skip corrupted workbook and continue batch processing | How to catch load errors for multiple Excel files using Aspose.Cells .NET | Continue processing remaining workbooks after a file fails to open with Aspose.Cells | Batch load Excel files with Aspose.Cells and ignore corrupted files in C# | Aspose.Cells exception handling for corrupted .xlsx during bulk conversion
-// Tags: Aspose.Cells workbook load exception handling | skip corrupted .xlsx files C# | batch processing Excel workbooks Aspose.Cells | continue processing after workbook load failure | error logging for Aspose.Cells batch operation
+// Title: How to skip corrupted Excel workbooks during batch processing with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells batch process skip corrupted .xlsx files | handle CellsException when loading workbooks from a folder using Aspose.Cells | continue processing other Excel files after a load error with Aspose.Cells C# | log and ignore corrupted Excel workbook while iterating files in C# | save processed copy of workbook with custom suffix after successful load using Aspose.Cells
+// Tags: Aspose.Cells workbook loading error handling | batch processing multiple Excel files Aspose.Cells | handling CellsException for corrupted workbooks | logging and continuing after Excel load failure C# | saving processed workbook with custom suffix Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates the output directory if needed, iterates through a list of Excel file paths, checks each file's existence, attempts to load each workbook with Aspose.Cells, saves a copy to the output folder, and catches any exceptions (such as file corruption) to log the error and continue processing the remaining workbooks.
-public class WorkbookBatchProcessor
+namespace BatchWorkbookProcessor
 {
-    /// <param name="inputFiles">Array of full paths to the workbook files to process.</param>
-    /// <param name="outputFolder">Folder where processed workbooks will be saved.</param>
-    public void ProcessWorkbooks(string[] inputFiles, string outputFolder)
+    // Simple logger that writes to console and optionally to a log file
+    // The example scans a folder for .xlsx, .xls, and .xlsm files, logs progress, and attempts to load each workbook with Aspose.Cells. It catches CellsException for corrupted or unsupported files and generic exceptions for other load errors, logs the issue, and moves to the next file. Successfully loaded workbooks have their worksheet count written to cell A1, are saved with a "_processed" suffix, and resources are disposed, allowing the batch to continue despite individual file failures.
+    public static class Logger
     {
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputFolder))
+        private static readonly string LogFilePath = "processing.log";
+
+        public static void Info(string message)
         {
-            Directory.CreateDirectory(outputFolder);
+            WriteLine($"INFO: {message}");
         }
 
-        foreach (string filePath in inputFiles)
+        public static void Warn(string message)
         {
-            // Verify the file exists before attempting to load.
-            if (!File.Exists(filePath))
+            WriteLine($"WARN: {message}");
+        }
+
+        public static void Error(string message)
+        {
+            WriteLine($"ERROR: {message}");
+        }
+
+        private static void WriteLine(string line)
+        {
+            Console.WriteLine(line);
+            try
             {
-                Console.WriteLine($"File not found: '{filePath}'. Skipping.");
-                continue;
+                File.AppendAllText(LogFilePath, $"{DateTime.Now:u} {line}{Environment.NewLine}");
+            }
+            catch
+            {
+                // Swallow any logging errors – we never want logging to stop processing
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Determine the folder to scan
+            string folderPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+
+            if (!Directory.Exists(folderPath))
+            {
+                Logger.Error($"The folder \"{folderPath}\" does not exist.");
+                return;
+            }
+
+            Logger.Info($"Starting batch processing in folder: {folderPath}");
+
+            // Gather all Excel files (both .xlsx and .xls) – you can extend the filter as needed
+            string[] workbookFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+            var excelFiles = new List<string>();
+            foreach (var file in workbookFiles)
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (ext == ".xlsx" || ext == ".xls" || ext == ".xlsm")
+                {
+                    excelFiles.Add(file);
+                }
+            }
+
+            if (excelFiles.Count == 0)
+            {
+                Logger.Warn("No Excel files found to process.");
+                return;
+            }
+
+            // Process each workbook individually
+            foreach (var filePath in excelFiles)
+            {
+                ProcessWorkbook(filePath);
+            }
+
+            Logger.Info("Batch processing completed.");
+        }
+
+        /// <summary>
+        /// Attempts to load a workbook, performs a trivial operation (e.g., counting worksheets),
+        /// and saves a copy with a suffix. Any exception caused by a corrupted file is caught,
+        /// logged, and the method returns without aborting the whole batch.
+        /// </summary>
+        /// <param name="filePath">Full path to the workbook file.</param>
+        private static void ProcessWorkbook(string filePath)
+        {
+            Logger.Info($"Processing file: {Path.GetFileName(filePath)}");
+
+            Workbook workbook = null;
+            try
+            {
+                // Attempt to load the workbook. Aspose.Cells throws CellsException for corrupted files.
+                workbook = new Workbook(filePath);
+            }
+            catch (CellsException ex)
+            {
+                // Specific Aspose.Cells exception – most likely a corrupted or unsupported file.
+                Logger.Error($"Failed to load workbook \"{Path.GetFileName(filePath)}\". CellsException: {ex.Message}");
+                // Continue with the next file.
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Any other unexpected exception.
+                Logger.Error($"Unexpected error loading \"{Path.GetFileName(filePath)}\": {ex.GetType().Name} - {ex.Message}");
+                return;
             }
 
             try
             {
-                // Load workbook.
-                Workbook workbook = new Workbook(filePath);
+                // Example operation: count worksheets and write the count into the first cell of the first sheet.
+                int sheetCount = workbook.Worksheets.Count;
+                Logger.Info($"Workbook contains {sheetCount} worksheet(s).");
 
-                // Example processing: simply save a copy to the output folder.
-                string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+                Worksheet firstSheet = workbook.Worksheets[0];
+                firstSheet.Cells["A1"].PutValue($"Sheets: {sheetCount}");
+
+                // Save a copy with a "_processed" suffix to demonstrate successful handling.
+                string directory = Path.GetDirectoryName(filePath);
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
+                string extension = Path.GetExtension(filePath);
+                string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_processed{extension}");
+
                 workbook.Save(outputPath);
+                Logger.Info($"Successfully saved processed workbook to \"{Path.GetFileName(outputPath)}\".");
             }
             catch (Exception ex)
             {
-                // Log the error and continue with the next workbook.
-                Console.WriteLine($"Failed to process '{filePath}': {ex.Message}");
+                // Any exception that occurs after the workbook has been successfully loaded.
+                Logger.Error($"Error processing \"{Path.GetFileName(filePath)}\": {ex.GetType().Name} - {ex.Message}");
+                // The workbook is already loaded, but we cannot continue processing this file.
             }
-        }
-    }
-}
-
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Expect at least two arguments: output folder and one or more input files.
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: <outputFolder> <inputFile1> [<inputFile2> ...]");
-            return;
-        }
-
-        string outputFolder = args[0];
-        string[] inputFiles = new string[args.Length - 1];
-        Array.Copy(args, 1, inputFiles, 0, inputFiles.Length);
-
-        try
-        {
-            WorkbookBatchProcessor processor = new WorkbookBatchProcessor();
-            processor.ProcessWorkbooks(inputFiles, outputFolder);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            finally
+            {
+                // Explicitly release resources (optional, but good practice for large batches).
+                workbook?.Dispose();
+            }
         }
     }
 }

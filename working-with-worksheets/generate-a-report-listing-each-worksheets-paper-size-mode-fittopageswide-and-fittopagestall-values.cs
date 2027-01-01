@@ -1,54 +1,73 @@
-// Title: Generate a worksheet‑by‑worksheet report of paper size and FitToPages settings with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# list paper size and fit‑to‑page settings for all worksheets in a workbook | how to create a summary sheet of PageSetup properties using Aspose.Cells .NET | retrieve FitToPagesWide and FitToPagesTall values from each Excel sheet with Aspose.Cells | C# code to export worksheet page setup details to a new Excel file using Aspose.Cells | Aspose.Cells generate report of worksheet names, paper size, and fit‑to‑pages options
-// Tags: Aspose.Cells worksheet page setup extraction | C# report of Excel paper size per sheet | FitToPagesWide FitToPagesTall retrieval Aspose | generate summary workbook with Aspose.Cells | auto‑fit columns after populating report Aspose
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, creates a new workbook for the report, writes header cells, then iterates through each worksheet to read PageSetup.PaperSize, FitToPagesWide, and FitToPagesTall. It records the worksheet name and these page‑setup values in the report sheet, auto‑fits the columns, and saves the result as an Excel file.
-class Program
+namespace WorksheetPageSetupReport
 {
-    static void Main()
+    class Program
     {
-        // Load the source workbook (replace with your actual file path)
-        Workbook sourceWorkbook = new Workbook("input.xlsx");
-
-        // Create a new workbook that will hold the report
-        Workbook reportWorkbook = new Workbook();
-        Worksheet reportSheet = reportWorkbook.Worksheets[0];
-        reportSheet.Name = "Worksheet Report";
-
-        // Write header row
-        reportSheet.Cells["A1"].PutValue("Worksheet Name");
-        reportSheet.Cells["B1"].PutValue("Paper Size");
-        reportSheet.Cells["C1"].PutValue("Fit To Pages Wide");
-        reportSheet.Cells["D1"].PutValue("Fit To Pages Tall");
-
-        int rowIndex = 1; // zero‑based index; row 2 in Excel
-
-        // Iterate through each worksheet in the source workbook
-        foreach (Worksheet ws in sourceWorkbook.Worksheets)
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: WorksheetPageSetupReport.exe [inputWorkbookPath] [outputReportPath]
+        /// If no arguments are supplied, the program looks for "input.xlsx" in the executable directory
+        /// and writes the report to "PageSetupReport.txt" in the same directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            PageSetup pageSetup = ws.PageSetup;
+            // Determine input and output paths
+            string exeDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(exeDirectory, "input.xlsx");
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(exeDirectory, "PageSetupReport.txt");
 
-            // Retrieve required page‑setup properties
-            string paperSize = pageSetup.PaperSize.ToString();          // Paper size (e.g., A4, Letter)
-            int fitToPagesWide = pageSetup.FitToPagesWide;              // Number of pages wide
-            int fitToPagesTall = pageSetup.FitToPagesTall;              // Number of pages tall
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input workbook not found at \"{inputPath}\".");
+                return;
+            }
 
-            // Populate the report sheet
-            reportSheet.Cells[rowIndex, 0].PutValue(ws.Name);           // Worksheet name
-            reportSheet.Cells[rowIndex, 1].PutValue(paperSize);        // Paper size
-            reportSheet.Cells[rowIndex, 2].PutValue(fitToPagesWide);   // FitToPagesWide
-            reportSheet.Cells[rowIndex, 3].PutValue(fitToPagesTall);   // FitToPagesTall
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            rowIndex++;
+                // Prepare the report content
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    writer.WriteLine("Worksheet PageSetup Report");
+                    writer.WriteLine($"Generated on: {DateTime.Now}");
+                    writer.WriteLine($"Source workbook: {Path.GetFullPath(inputPath)}");
+                    writer.WriteLine(new string('=', 60));
+                    writer.WriteLine($"{"Worksheet",-30} {"PaperSize",-20} {"FitToPagesWide",-15} {"FitToPagesTall",-15}");
+                    writer.WriteLine(new string('-', 80));
+
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Access the PageSetup object
+                        PageSetup setup = sheet.PageSetup;
+
+                        // PaperSize is an enum (PaperSizeType). Convert to its name for readability.
+                        string paperSizeName = setup.PaperSize.ToString();
+
+                        // FitToPagesWide and FitToPagesTall are integers. A value of 0 means "no fit".
+                        int fitWide = setup.FitToPagesWide;
+                        int fitTall = setup.FitToPagesTall;
+
+                        // Write a line for the current worksheet
+                        writer.WriteLine($"{sheet.Name,-30} {paperSizeName,-20} {fitWide,-15} {fitTall,-15}");
+                    }
+
+                    writer.WriteLine(new string('=', 60));
+                }
+
+                Console.WriteLine($"Report successfully generated at \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-
-        // Adjust column widths for better readability
-        reportSheet.AutoFitColumns();
-
-        // Save the report workbook (replace with your desired output path)
-        reportWorkbook.Save("WorksheetReport.xlsx");
     }
 }

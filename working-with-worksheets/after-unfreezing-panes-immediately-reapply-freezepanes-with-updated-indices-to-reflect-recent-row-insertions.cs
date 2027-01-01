@@ -1,95 +1,80 @@
-// Title: C# example: unfreeze panes and reapply FreezePanes with updated row index after inserting rows using Aspose.Cells
-// Common Searches: Aspose.Cells C# adjust FreezePanes after inserting rows | how to unfreeze and then reapply FreezePanes with new row index in Aspose.Cells | reset freeze panes to zero and set new FreezePanes position in Excel with Aspose.Cells | dynamic FreezePanes positioning after row insertion using Aspose.Cells for .NET | C# code to update frozen rows after adding rows in an Aspose.Cells workbook
-// Tags: unfreeze panes Aspose.Cells C# | reapply FreezePanes with new row index Aspose.Cells | adjust FreezePanes after row insertion Aspose.Cells | dynamic FreezePanes positioning Aspose.Cells | reset freeze settings Aspose.Cells C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
 namespace FreezePanesDemo
 {
-    // The sample loads or creates an Excel workbook, applies an initial FreezePanes at cell C3, inserts rows above the frozen area, clears the existing freeze by setting FreezePanes to zero, then reapplies FreezePanes using the shifted row index to keep the frozen rows aligned, and finally saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
             try
             {
-                // ------------------------------------------------------------
-                // 1. Load an existing workbook if it exists; otherwise create a new one.
-                // ------------------------------------------------------------
-                Workbook workbook;
-                if (File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    Console.WriteLine("Input file not found. Creating a new workbook.");
-                    workbook = new Workbook();
-                }
-
-                // ------------------------------------------------------------
-                // 2. Access the first worksheet.
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Console.WriteLine($"Working on worksheet: \"{sheet.Name}\"");
+                sheet.Name = "DemoSheet";
 
-                // ------------------------------------------------------------
-                // 3. Initial freeze: freeze at cell C3 (row index 2, column index 2 in zero‑based terms)
-                //    Freeze 3 rows and 3 columns.
-                // ------------------------------------------------------------
-                int initialFreezeRow = 2;      // zero‑based index for row 3
-                int initialFreezeColumn = 2;   // zero‑based index for column C
+                // -----------------------------------------------------------------
+                // 2. Populate some sample data (optional, just for visual reference)
+                // -----------------------------------------------------------------
+                for (int row = 0; row < 20; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Initial freeze: freeze first 3 rows and first 3 columns
+                //    Freeze position is cell C3 (row index 3, column index 3, 1‑based in UI)
+                // -----------------------------------------------------------------
+                int initialRow = 3;      // zero‑based index for FreezePanes method
+                int initialColumn = 3;
                 int frozenRows = 3;
                 int frozenColumns = 3;
 
-                sheet.FreezePanes(initialFreezeRow, initialFreezeColumn, frozenRows, frozenColumns);
-                Console.WriteLine($"Initial freeze applied at row {initialFreezeRow + 1}, column {initialFreezeColumn + 1}.");
+                sheet.FreezePanes(initialRow, initialColumn, frozenRows, frozenColumns);
+                Console.WriteLine($"Initial freeze applied at row {initialRow}, column {initialColumn}.");
 
-                // ------------------------------------------------------------
-                // 4. Insert rows above the frozen area to simulate data changes.
-                //    Insert 2 rows before the original frozen row (row index 2).
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 4. Insert rows that affect the frozen area.
+                //    Insert 2 rows *above* the original freeze row (at index 2, i.e., before row 3)
+                // -----------------------------------------------------------------
+                int insertAtRow = 2; // zero‑based index where new rows will be inserted
                 int rowsToInsert = 2;
-                int insertAtRow = initialFreezeRow; // insert at the same index as the original freeze row
                 sheet.Cells.InsertRows(insertAtRow, rowsToInsert);
-                Console.WriteLine($"Inserted {rowsToInsert} rows at index {insertAtRow + 1}.");
+                Console.WriteLine($"{rowsToInsert} rows inserted at index {insertAtRow}.");
 
-                // ------------------------------------------------------------
-                // 5. Unfreeze panes (remove any existing freeze).
-                //    Aspose.Cells does not provide UnfreezePanes in some versions,
-                //    so we reset the freeze settings to zero.
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 5. Unfreeze the panes (remove any existing freeze)
+                //    If UnfreezePanes is unavailable, use FreezePanes with zeros.
+                // -----------------------------------------------------------------
                 sheet.FreezePanes(0, 0, 0, 0);
                 Console.WriteLine("Panes unfrozen.");
 
-                // ------------------------------------------------------------
-                // 6. Re‑apply FreezePanes with updated indices.
-                //    The original freeze row has moved down by the number of inserted rows.
-                // ------------------------------------------------------------
-                int newFreezeRow = initialFreezeRow + rowsToInsert;
-                int newFreezeColumn = initialFreezeColumn; // column unchanged
-                sheet.FreezePanes(newFreezeRow, newFreezeColumn, frozenRows, frozenColumns);
-                Console.WriteLine($"Re‑applied freeze at row {newFreezeRow + 1}, column {newFreezeColumn + 1}.");
+                // -----------------------------------------------------------------
+                // 6. Re‑apply freeze with updated indices.
+                //    Because we inserted rows before the original freeze row,
+                //    the freeze row index must be increased by the number of inserted rows.
+                // -----------------------------------------------------------------
+                int updatedRow = initialRow + rowsToInsert; // 3 + 2 = 5
+                sheet.FreezePanes(updatedRow, initialColumn, frozenRows, frozenColumns);
+                Console.WriteLine($"Freeze reapplied at updated row {updatedRow}, column {initialColumn}.");
 
-                // ------------------------------------------------------------
-                // 7. Save the workbook.
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 7. Save the workbook to verify the result
+                // -----------------------------------------------------------------
+                string outputPath = "FreezePanesAfterInsert.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Report any exception; do not hide failures.
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

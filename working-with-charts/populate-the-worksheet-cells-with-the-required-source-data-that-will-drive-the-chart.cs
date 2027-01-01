@@ -1,45 +1,73 @@
-// Title: Populate worksheet cells with source data for an Excel chart using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells write header and data rows for chart source range | How to fill an Excel worksheet with string and double arrays for chart creation using Aspose.Cells | Aspose.Cells example to create chart data range in a new workbook | Saving worksheet with chart source data to .xlsx using Aspose.Cells .NET | Initialize workbook and populate cells for Excel chart with Aspose.Cells
-// Tags: header row insertion Aspose.Cells C# | array data population worksheet Aspose.Cells | excel chart data range creation Aspose.Cells | save workbook to xlsx Aspose.Cells | initialize worksheet cells for chart Aspose.Cells
+// Title: How to fill worksheet cells with month, sales, and profit data and create a column chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# populate worksheet with monthly sales data for chart | Create column chart with multiple series from worksheet data using Aspose.Cells .NET | Set NSeries data range and category axis for a column chart in Aspose.Cells | Add chart title and move legend to bottom with Aspose.Cells C# example | Save workbook with chart to Excel file using Aspose.Cells for .NET
+// Tags: populate worksheet cells Aspose.Cells | add column chart multiple series Aspose.Cells | define NSeries range Aspose.Cells | set category axis data Aspose.Cells | customize chart title legend Aspose.Cells | save workbook as Xlsx Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample creates a new Workbook, adds a header row, defines category and sales arrays, iterates to write each value into columns A, B, and C of the first worksheet, and saves the file as ChartData.xlsx, providing the data range required for an Excel chart.
+// Creates a new workbook, fills columns A‑C with month, sales, and profit values, adds a column chart, sets the series range to B2:C7, assigns the month column as category data, names the series, customizes the chart title and legend position, and saves the file as ChartDemo.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Write header row
-        sheet.Cells["A1"].PutValue("Category");
-        sheet.Cells["B1"].PutValue("Sales Q1");
-        sheet.Cells["C1"].PutValue("Sales Q2");
-
-        // Sample source data
-        string[] categories = { "Jan", "Feb", "Mar", "Apr", "May" };
-        double[] salesQ1 = { 1200, 1500, 1100, 1800, 1600 };
-        double[] salesQ2 = { 1300, 1400, 1150, 1750, 1650 };
-
-        // Populate the worksheet with the data
-        for (int i = 0; i < categories.Length; i++)
+        try
         {
-            // Column A: Category
-            sheet.Cells[i + 1, 0].PutValue(categories[i]);
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Column B: Sales Q1
-            sheet.Cells[i + 1, 1].PutValue(salesQ1[i]);
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Column C: Sales Q2
-            sheet.Cells[i + 1, 2].PutValue(salesQ2[i]);
+            // Populate source data that will drive the chart
+            // Header row
+            worksheet.Cells["A1"].PutValue("Month");
+            worksheet.Cells["B1"].PutValue("Sales");
+            worksheet.Cells["C1"].PutValue("Profit");
+
+            // Sample data rows
+            string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+            double[] sales = { 12000, 15000, 13000, 17000, 16000, 18000 };
+            double[] profit = { 3000, 4000, 3500, 4500, 4200, 5000 };
+
+            for (int i = 0; i < months.Length; i++)
+            {
+                int row = i + 2; // Data starts at row 2
+                worksheet.Cells[row, 0].PutValue(months[i]);   // Column A
+                worksheet.Cells[row, 1].PutValue(sales[i]);   // Column B
+                worksheet.Cells[row, 2].PutValue(profit[i]);  // Column C
+            }
+
+            // Add a column chart to the worksheet
+            // Parameters: ChartType, topRow, leftColumn, bottomRow, rightColumn
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 8, 0, 25, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Set the data range for the chart (Sales and Profit series)
+            // The range is vertical (columns) because each series is in its own column
+            chart.NSeries.Add("B2:C7", true);
+
+            // Set the category (X‑axis) data to the months column
+            chart.NSeries.CategoryData = "A2:A7";
+
+            // Assign names to the series
+            chart.NSeries[0].Name = "Sales";
+            chart.NSeries[1].Name = "Profit";
+
+            // Customize chart title
+            chart.Title.Text = "Monthly Sales and Profit";
+
+            // Position the legend at the bottom
+            chart.Legend.Position = LegendPositionType.Bottom;
+
+            // Save the workbook to a file
+            string outputPath = "ChartDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
-
-        // Save the workbook (the chart can later reference this data range)
-        workbook.Save("ChartData.xlsx");
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error: " + ex.Message);
+        }
     }
 }

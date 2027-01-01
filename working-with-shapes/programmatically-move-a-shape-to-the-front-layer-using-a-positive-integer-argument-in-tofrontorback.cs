@@ -1,57 +1,71 @@
-// Title: How to move a rectangle shape to the front layer in an Excel worksheet using Aspose.Cells for .NET (ToFrontOrBack method)
-// Common Searches: Aspose.Cells C# move shape to front layer using ToFrontOrBack | C# example of bringing a rectangle shape to the front in an Excel file with Aspose.Cells | How to set shape order to front in Aspose.Cells workbook programmatically | Using integer argument with ToFrontOrBack to reorder shapes in Aspose.Cells .NET | Aspose.Cells shape layering front back example code
-// Tags: Aspose.Cells shape front layer | C# ToFrontOrBack integer parameter | Excel shape ordering Aspose.Cells | add rectangle shape to worksheet Aspose.Cells | programmatic shape layering .NET
+// Title: Bring a worksheet shape to the front layer using Shape.ToFrontOrBack(positive integer) in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move shape to front layer with ToFrontOrBack | How to change Z-order of overlapping shapes in an Excel workbook using Aspose.Cells | C# example of bringing a rectangle shape to the front in Aspose.Cells | Using ToFrontOrBack method to reorder shapes in an Aspose.Cells worksheet | Set shape Z-index to front programmatically with Aspose.Cells .NET | Move Excel shape forward two positions with Aspose.Cells API
+// Tags: Shape.ToFrontOrBack Z-order manipulation Aspose.Cells | bring worksheet shape to front Aspose.Cells .NET | reorder overlapping rectangle shapes Excel Aspose.Cells | move shape forward two positions C# Aspose.Cells | set shape front layer in Xlsx workbook Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds a rectangle shape to the first worksheet, moves that shape to the front layer by calling shape.ToFrontOrBack(1), and saves the workbook as Result.xlsx.
-class Program
+namespace ShapeFrontLayerDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds two overlapping rectangle shapes to the first worksheet, sends the second shape to the back with ToFrontOrBack(-1) and then brings it to the front layer by calling ToFrontOrBack(2). The workbook is saved as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                1,    // upper left row
-                0,    // upper left column
-                0,    // top offset (in points)
-                100,  // left offset (in points)
-                50,   // height (in points)
-                150   // width (in points)
-            );
-
-            // Move the shape to the front layer.
-            // In some Aspose.Cells versions the method expects an int (1 = front, 0 = back)
-            shape.ToFrontOrBack(1);
-
-            // Save the workbook
-            string outputPath = "Result.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add two overlapping rectangle shapes
+                // Shape 1 (background)
+                Shape shape1 = worksheet.Shapes.AddRectangle(
+                    5,   // topRow
+                    0,   // top offset (pixels)
+                    2,   // leftColumn
+                    0,   // left offset (pixels)
+                    100, // height (pixels)
+                    200  // width (pixels)
+                );
+
+                shape1.Name = "BackgroundRect";
+                shape1.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+                shape1.Line.Weight = 1;
+                shape1.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                // Shape 2 (foreground) – initially placed behind shape1 in Z‑order
+                Shape shape2 = worksheet.Shapes.AddRectangle(
+                    6,   // topRow
+                    0,   // top offset (pixels)
+                    3,   // leftColumn
+                    0,   // left offset (pixels)
+                    100, // height (pixels)
+                    200  // width (pixels)
+                );
+
+                shape2.Name = "ForegroundRect";
+                shape2.Fill.SolidFill.Color = System.Drawing.Color.CornflowerBlue;
+                shape2.Line.Weight = 2;
+                shape2.Line.DashStyle = MsoLineDashStyle.Solid;
+
+                // Send shape2 to the back, then bring it to the front
+                shape2.ToFrontOrBack(-1); // move to back
+                shape2.ToFrontOrBack(2);  // move forward two positions (to front)
+
+                // Save the workbook
+                string outputPath = "ShapeFrontLayerDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Shape2 was moved to the front layer using ToFrontOrBack(2).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

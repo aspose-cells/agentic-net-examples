@@ -1,55 +1,74 @@
-// Title: Set an Excel chart legend to the bottom‑left corner and align its X offset using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart legend to bottom left and adjust X offset | C# code to move Excel chart legend to bottom left with margin alignment using Aspose.Cells | How to change legend position and offset in an Aspose.Cells chart | Set legend position to bottom left in an Excel workbook with Aspose.Cells for .NET | Align chart legend X offset with worksheet margins using Aspose.Cells C#
-// Tags: chart legend positioning Aspose.Cells C# | set legend bottom left Aspose.Cells | adjust legend X offset Excel chart | Aspose.Cells chart formatting C# | modify chart legend alignment .NET | Excel workbook legend customization Aspose
+// Title: How to place a chart legend at the bottom‑left and align its X offset with the plot area using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells set chart legend to bottom left and align with plot area | C# adjust legend X position to match chart margins in Aspose.Cells | move chart legend to bottom left corner using Aspose.Cells .NET API | align bottom legend X coordinate with plot area in Aspose.Cells chart | Aspose.Cells chart legend positioning bottom left offset example
+// Tags: chart legend positioning Aspose.Cells | bottom left legend alignment .NET | legend X offset plot area Aspose.Cells | column chart legend configuration Aspose.Cells | set legend position bottom Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, checks for a chart on the first worksheet, sets the chart's legend to the bottom‑left position, optionally adjusts its X offset to match worksheet margins, and saves the updated workbook, handling missing files and runtime errors.
-class Program
+namespace LegendPositionDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a column chart with sample data, sets the legend's Position to Bottom, aligns the legend's X coordinate to the PlotArea's X value (optionally adding a pixel margin), enables the legend, and saves the file as an XLSX workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // ------------------------------------------------------------
+            // Populate some sample data for the chart
+            // ------------------------------------------------------------
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["A4"].PutValue("Cherry");
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(80);
+            sheet.Cells["B4"].PutValue(150);
 
-            // Ensure there is at least one chart on the worksheet
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+            // ------------------------------------------------------------
+            // Add a column chart
+            // ------------------------------------------------------------
+            // Parameters: chart type, upper‑left row, upper‑left column,
+            // lower‑right row, lower‑right column
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
 
-            Chart chart = worksheet.Charts[0];
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";     // Categories
 
-            // Set the legend position to Bottom (valid enum value)
+            // ------------------------------------------------------------
+            // Configure the legend
+            // ------------------------------------------------------------
+            // 1. Position the legend at the bottom of the chart.
             chart.Legend.Position = LegendPositionType.Bottom;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // 2. Align the legend with the left edge of the chart's plot area.
+            //    For a bottom‑positioned legend, the X property is effective.
+            //    We use the PlotArea's X coordinate (in pixels) as the reference.
+            //    PlotArea inherits from ChartFrame, which exposes the X property.
+            chart.Legend.X = chart.PlotArea.X;
+
+            // Optional: fine‑tune the offset if needed (e.g., add a small margin)
+            // chart.Legend.X += 10; // uncomment to add 10‑pixel left margin
+
+            // ------------------------------------------------------------
+            // Additional optional styling (not required for the task)
+            // ------------------------------------------------------------
+            chart.Title.Text = "Fruit Quantity";
+            chart.ShowLegend = true;
+
+            // ------------------------------------------------------------
+            // Save the workbook
+            // ------------------------------------------------------------
+            string outputPath = "LegendBottomLeftDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Legend is positioned at the bottom left and aligned with chart margins.");
         }
     }
 }

@@ -1,61 +1,133 @@
-// Title: Add a custom Ribbon tab with a button to an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to embed custom UI XML into an Excel file with Aspose.Cells | How to programmatically add a new ribbon tab in Excel using Aspose.Cells .NET | Aspose.Cells Workbook.CustomXmlParts example for custom ribbon customization | Insert custom ribbon button into .xlsx via Aspose.Cells C# | Save Excel workbook with custom ribbon UI using Aspose.Cells library
-// Tags: Aspose.Cells Workbook.CustomXmlParts custom ribbon | C# add custom ribbon tab to Excel workbook | embed custom UI XML in .xlsx with Aspose.Cells | programmatic Excel ribbon customization .NET | custom ribbon button using Aspose.Cells API
-
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Markup;
 
-// The example loads or creates an Excel workbook, defines a custom UI XML that describes a new ribbon tab containing a button, adds this XML as a custom part via Workbook.CustomXmlParts, and saves the workbook, demonstrating how to embed custom ribbon UI into an .xlsx file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Prepare sample files
+            // -----------------------------------------------------------------
+            string demoFolder = Path.Combine(Path.GetTempPath(), "AsposeCellsDemo");
+            Directory.CreateDirectory(demoFolder);
 
-            // Ensure the input workbook exists; if not, create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            string externalWorkbookPath = Path.Combine(demoFolder, "external.xlsx");
+            string sourceWorkbookPath   = Path.Combine(demoFolder, "source.xlsx");
+            string updatedWorkbookPath  = Path.Combine(demoFolder, "source_updated.xlsx");
+
+            // -----------------------------------------------------------------
+            // 2. Create the external workbook (the target of the link)
+            // -----------------------------------------------------------------
+            var externalWb = new Workbook();
+            var extSheet = externalWb.Worksheets[0];
+            extSheet.Name = "Sheet1";
+            extSheet.Cells["A1"].PutValue("Hello from external workbook!");
+            externalWb.Save(externalWorkbookPath);
+            Console.WriteLine($"Created external workbook at: {externalWorkbookPath}");
+
+            // -----------------------------------------------------------------
+            // 3. Create a source workbook that contains an external link to the file above
+            // -----------------------------------------------------------------
+            var sourceWb = new Workbook();
+            var srcSheet = sourceWb.Worksheets[0];
+            srcSheet.Name = "Sheet1";
+
+            // Insert a formula that links to the external workbook
+            srcSheet.Cells["A1"].Formula = $"='[external.xlsx]Sheet1'!A1";
+
+            sourceWb.Save(sourceWorkbookPath);
+            Console.WriteLine($"Created source workbook with external link at: {sourceWorkbookPath}");
+
+            // -----------------------------------------------------------------
+            // 4. Open the source workbook and change the external link path programmatically
+            // -----------------------------------------------------------------
+            if (!File.Exists(sourceWorkbookPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook
-                workbook.Save(inputPath);   // optionally save the placeholder file
+                Console.WriteLine("Source workbook not found. Exiting.");
+                return;
             }
 
-            // -------------------------------------------------
-            // Customize the Ribbon (add a custom UI XML part)
-            // -------------------------------------------------
-            // This XML defines a simple custom tab with a button.
-            // Adjust the XML as needed for your ribbon customization.
+            var wbToModify = new Workbook(sourceWorkbookPath);
+
+            // Verify that the workbook actually contains external links
+            ExternalLinkCollection externalLinks = wbToModify.Worksheets.ExternalLinks;
+            if (externalLinks.Count == 0)
+            {
+                Console.WriteLine("No external links found in the workbook. Exiting.");
+                return;
+            }
+
+            // Display original link(s)
+            for (int i = 0; i < externalLinks.Count; i++)
+                Console.WriteLine($"Original External Link [{i}]: {externalLinks[i].DataSource}");
+
+            // Define the new path (could be a different folder or a renamed file)
+            string newExternalPath = Path.Combine(demoFolder, "updated_external.xlsx");
+
+            // Copy the original external workbook to the new location/name
+            File.Copy(externalWorkbookPath, newExternalPath, overwrite: true);
+            Console.WriteLine($"Copied external workbook to new location: {newExternalPath}");
+
+            // Update each external link's DataSource property
+            for (int i = 0; i < externalLinks.Count; i++)
+            {
+                externalLinks[i].DataSource = newExternalPath;
+                Console.WriteLine($"Updated External Link [{i}] to: {externalLinks[i].DataSource}");
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Add a custom Ribbon (UI) to the workbook
+            // -----------------------------------------------------------------
             string customUIXml = @"
-<customUI xmlns='http://schemas.microsoft.com/office/2006/01/customui'>
+<customUI xmlns=""http://schemas.microsoft.com/office/2006/01/customui"">
   <ribbon>
     <tabs>
-      <tab id='MyCustomTab' label='My Tab'>
-        <group id='MyGroup' label='My Group'>
-          <button id='MyButton' label='Click Me' size='large' onAction='OnMyButtonClick' />
+      <tab id=""MyCustomTab"" label=""My Custom Tab"">
+        <group id=""MyGroup"" label=""Demo Group"">
+          <button id=""MyButton"" label=""Say Hello"" size=""large"" 
+                  onAction=""OnMyButtonClick"" 
+                  imageMso=""HappyFace""/>
         </group>
       </tab>
     </tabs>
   </ribbon>
 </customUI>";
 
-            // Add the custom UI part to the workbook.
-            // Convert both the part name and XML content to byte arrays as required by the API.
-            workbook.CustomXmlParts.Add(
-                Encoding.UTF8.GetBytes("customUI"),
-                Encoding.UTF8.GetBytes(customUIXml));
+            // Convert XML string to byte array and add as a custom XML part
+            byte[] uiData = Encoding.UTF8.GetBytes(customUIXml);
+            int partIndex = wbToModify.CustomXmlParts.Add(uiData, null);
+            CustomXmlPart uiPart = wbToModify.CustomXmlParts[partIndex];
+            uiPart.ID = "customUI"; // Identifier used by Excel for ribbon customizations
+            Console.WriteLine("Custom Ribbon UI added to the workbook.");
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // -----------------------------------------------------------------
+            // 6. Save the modified workbook
+            // -----------------------------------------------------------------
+            wbToModify.Save(updatedWorkbookPath);
+            Console.WriteLine($"Modified workbook saved at: {updatedWorkbookPath}");
+
+            // -----------------------------------------------------------------
+            // 7. Verify the changes (optional quick check)
+            // -----------------------------------------------------------------
+            if (File.Exists(updatedWorkbookPath))
+            {
+                var verificationWb = new Workbook(updatedWorkbookPath);
+                Console.WriteLine("Verification:");
+                Console.WriteLine($" - External link count: {verificationWb.Worksheets.ExternalLinks.Count}");
+                if (verificationWb.Worksheets.ExternalLinks.Count > 0)
+                    Console.WriteLine($" - First external link path: {verificationWb.Worksheets.ExternalLinks[0].DataSource}");
+
+                Console.WriteLine($" - Custom XML parts count: {verificationWb.CustomXmlParts.Count}");
+                foreach (var part in verificationWb.CustomXmlParts)
+                    Console.WriteLine($"   * Part ID: {part.ID}");
+            }
+
+            Console.WriteLine("Demo completed successfully.");
         }
         catch (Exception ex)
         {

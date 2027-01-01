@@ -1,59 +1,107 @@
-// Title: How to encrypt an Excel workbook with a password using Aspose.Cells for .NET and verify it opens on another computer
-// Common Searches: asp.net encrypt excel workbook with password using Aspose.Cells | load password protected xlsx on a different machine with Aspose.Cells C# | verify workbook encryption and decryption using LoadOptions in Aspose.Cells | c# example for saving encrypted excel file and reopening it with the same password | aspose.cells cross machine excel encryption validation
-// Tags: Aspose.Cells password protection workbook | Save encrypted XLSX with Settings.Password | LoadOptions password decryption Aspose.Cells | Cross-machine Excel encryption verification | C# workbook encryption example
+// Title: Verify opening a password‑protected Excel workbook on another machine with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells example to open a password protected .xlsx file on a different computer | how to test workbook encryption persistence across machines using Aspose.Cells | load encrypted Excel workbook with LoadOptions password in Aspose.Cells C# | check if Excel file saved with Aspose.Cells is still encrypted when reopened | Aspose.Cells handling of wrong password exception when loading encrypted workbook
+// Tags: Aspose.Cells password protect Excel file C# | LoadOptions password usage Aspose.Cells | Check IsEncrypted property Aspose.Cells | Handle wrong password exception Aspose.Cells | Verify workbook encryption persistence Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// Demonstrates creating a workbook, applying a password via Settings.Password, saving it as an encrypted XLSX, then loading it on a simulated different machine using LoadOptions with the same password and confirming the cell content matches the original.
-class WorkbookEncryptionDemo
+namespace WorkbookEncryptionVerification
 {
-    static void Main()
+    // The sample creates a workbook, encrypts it by setting Settings.Password, saves it as an .xlsx file, then reloads it on a simulated separate machine using LoadOptions with the same password to confirm the IsEncrypted flag and data integrity. It also demonstrates the expected failures when opening the file without a password or with an incorrect password.
+    class Program
     {
-        // Define file path and password
-        string filePath = "EncryptedWorkbook.xlsx";
-        string password = "SecurePass123";
-
-        // -------------------------
-        // Create a new workbook
-        // -------------------------
-        Workbook wb = new Workbook();
-        // Write a test value to cell A1
-        wb.Worksheets[0].Cells["A1"].PutValue("Hello, Aspose!");
-
-        // Apply password protection (encryption)
-        wb.Settings.Password = password;
-
-        // Save the encrypted workbook to disk
-        wb.Save(filePath, SaveFormat.Xlsx);
-        Console.WriteLine($"Workbook saved and encrypted at: {filePath}");
-
-        // -------------------------------------------------
-        // Load the encrypted workbook on a different machine
-        // -------------------------------------------------
-        // Simulate a different environment by creating new LoadOptions
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        static void Main(string[] args)
         {
-            // Provide the same password used during encryption
-            Password = password
-        };
+            const string password = "Secret123";
+            const string filePath = "EncryptedWorkbook.xlsx";
 
-        // Load the workbook using the password
-        Workbook loadedWb = new Workbook(filePath, loadOptions);
-        Console.WriteLine("Workbook loaded successfully with the correct password.");
+            try
+            {
+                // -------------------------------------------------
+                // 1. Create a new workbook and add sample data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alice");
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Bob");
 
-        // Verify that the content is accessible
-        string cellValue = loadedWb.Worksheets[0].Cells["A1"].StringValue;
-        Console.WriteLine($"Value in A1 after decryption: {cellValue}");
+                // -------------------------------------------------
+                // 2. Encrypt the workbook with a password
+                // -------------------------------------------------
+                workbook.Settings.Password = password;
 
-        // Simple validation
-        if (cellValue == "Hello, Aspose!")
-        {
-            Console.WriteLine("Verification succeeded: the workbook opened with the correct password.");
-        }
-        else
-        {
-            Console.WriteLine("Verification failed: unexpected cell content.");
+                // Save the encrypted workbook
+                workbook.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as encrypted file: {filePath}");
+
+                // Verify that the workbook reports being encrypted
+                Console.WriteLine($"IsEncrypted after save: {workbook.Settings.IsEncrypted}");
+
+                // -------------------------------------------------
+                // 3. Simulate opening the file on another machine
+                // -------------------------------------------------
+                // LoadOptions with the correct password
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = password
+                };
+
+                Workbook loadedWorkbook = new Workbook(filePath, loadOptions);
+                Console.WriteLine("Workbook opened on 'another machine' with correct password.");
+
+                // Verify encryption flag after loading
+                Console.WriteLine($"IsEncrypted after load: {loadedWorkbook.Settings.IsEncrypted}");
+
+                // Verify that the data matches the original workbook
+                Worksheet loadedSheet = loadedWorkbook.Worksheets["DataSheet"];
+                bool dataMatches =
+                    loadedSheet.Cells["A2"].IntValue == 1 &&
+                    loadedSheet.Cells["B2"].StringValue == "Alice" &&
+                    loadedSheet.Cells["A3"].IntValue == 2 &&
+                    loadedSheet.Cells["B3"].StringValue == "Bob";
+
+                Console.WriteLine($"Data verification result: {(dataMatches ? "PASS" : "FAIL")}");
+
+                // -------------------------------------------------
+                // 4. Attempt to open without a password (should fail)
+                // -------------------------------------------------
+                try
+                {
+                    Workbook wrongLoad = new Workbook(filePath);
+                    Console.WriteLine("ERROR: Workbook opened without password, which should not happen.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Expected failure when opening without password: {ex.Message}");
+                }
+
+                // -------------------------------------------------
+                // 5. Attempt to open with an incorrect password (should fail)
+                // -------------------------------------------------
+                try
+                {
+                    LoadOptions wrongPasswordOptions = new LoadOptions
+                    {
+                        Password = "WrongPassword"
+                    };
+                    Workbook wrongPasswordWorkbook = new Workbook(filePath, wrongPasswordOptions);
+                    Console.WriteLine("ERROR: Workbook opened with wrong password, which should not happen.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Expected failure when opening with wrong password: {ex.Message}");
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"An unexpected error occurred: {e.Message}");
+                Console.WriteLine(e.StackTrace);
+            }
         }
     }
 }

@@ -1,56 +1,100 @@
-// Title: Set localized chart title and axis labels on a stacked‑bar Gantt chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart title with Chinese text | How to add axis titles to a stacked bar chart in Aspose.Cells .NET | Localizing chart labels for a Gantt‑style chart with Aspose.Cells | Set bold font for chart title and axes using Aspose.Cells C# | Create a Gantt chart using stacked bar chart and set localized axis titles Aspose.Cells
-// Tags: localized chart title Aspose.Cells | stacked bar chart axis titles .NET | simulate Gantt chart with Aspose.Cells | chart title bold font C# | Chinese chart labels Aspose.Cells
+// Title: Set French chart title and axis labels on a Gantt‑style stacked bar chart with Aspose.Cells for .NET
+// Common Searches: how to change chart title language in Aspose.Cells C# | Aspose.Cells set custom axis title for stacked bar chart | localize Gantt chart labels using SettableChartGlobalizationSettings in .NET | C# example for applying French titles to an Aspose.Cells chart | retrieve default chart globalization strings with Aspose.Cells
+// Tags: set chart title with SettableChartGlobalizationSettings | customize axis labels for stacked bar chart | localize Gantt chart text using Aspose.Cells | Aspose.Cells chart globalization settings C# | export Gantt chart to XLSX with Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds a stacked bar chart to mimic a Gantt chart, assigns Chinese strings to the chart title, category axis, and value axis, applies bold styling to each title, and saves the file as GanttChart.xlsx.
-class GanttChartExample
+namespace GanttChartLocalized
 {
-    static void Main()
+    // The example creates a workbook, fills it with task data, adds a stacked‑bar chart that mimics a Gantt chart, obtains default globalization strings, defines French titles via SettableChartGlobalizationSettings, assigns the custom chart title, category‑axis title, and value‑axis title, then saves the file as GanttChartLocalized.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // -------------------------------------------------
+                // 1. Populate data for a simple Gantt chart
+                // -------------------------------------------------
+                // Columns: A - Task Name, B - Start Date, C - Duration (days)
+                sheet.Cells["A1"].PutValue("Task");
+                sheet.Cells["B1"].PutValue("Start");
+                sheet.Cells["C1"].PutValue("Duration");
 
-            // Aspose.Cells does not have a dedicated Gantt chart type in the current version.
-            // Use a stacked bar chart as a basis for creating a Gantt-like representation.
-            int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 5, 0, 20, 10);
-            Chart ganttChart = sheet.Charts[chartIndex];
+                sheet.Cells["A2"].PutValue("Planning");
+                sheet.Cells["A3"].PutValue("Design");
+                sheet.Cells["A4"].PutValue("Development");
+                sheet.Cells["A5"].PutValue("Testing");
 
-            // Localized strings (replace with actual localized resources as needed)
-            string chartTitle = "项目进度图";          // Chinese title
-            string categoryAxisTitle = "任务名称";    // Chinese axis label
-            string valueAxisTitle = "时间线";        // Chinese axis label
+                sheet.Cells["B2"].PutValue(new DateTime(2021, 12, 1));
+                sheet.Cells["B3"].PutValue(new DateTime(2021, 12, 5));
+                sheet.Cells["B4"].PutValue(new DateTime(2021, 12, 10));
+                sheet.Cells["B5"].PutValue(new DateTime(2021, 12, 20));
 
-            // Set the chart title
-            ganttChart.Title.Text = chartTitle;
-            ganttChart.Title.Font.IsBold = true;
+                sheet.Cells["C2"].PutValue(4); // 4 days
+                sheet.Cells["C3"].PutValue(5); // 5 days
+                sheet.Cells["C4"].PutValue(8); // 8 days
+                sheet.Cells["C5"].PutValue(3); // 3 days
 
-            // Set the category (vertical) axis title
-            ganttChart.CategoryAxis.Title.Text = categoryAxisTitle;
-            ganttChart.CategoryAxis.Title.Font.IsBold = true;
+                // -------------------------------------------------
+                // 2. Add a Gantt‑like chart (Stacked Bar)
+                // -------------------------------------------------
+                // Use BarStacked as the stacked bar chart type (compatible with all versions)
+                int chartIndex = sheet.Charts.Add(ChartType.BarStacked, 7, 0, 25, 10);
+                Chart ganttChart = sheet.Charts[chartIndex];
 
-            // Set the value (horizontal) axis title
-            ganttChart.ValueAxis.Title.Text = valueAxisTitle;
-            ganttChart.ValueAxis.Title.Font.IsBold = true;
+                // First series – Start dates (base, will be hidden)
+                ganttChart.NSeries.Add("B2:B5", true);
+                // Second series – Durations (visible bars)
+                ganttChart.NSeries.Add("C2:C5", false);
 
-            // (Optional) Populate data for the Gantt chart here
-            // Example: sheet.Cells["A1"].PutValue("Task");
-            // ...
+                // Set category (task) labels for both series
+                ganttChart.NSeries.CategoryData = "A2:A5";
 
-            // Save the workbook to a file
-            workbook.Save("GanttChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Hide the start‑date series by making it transparent
+                ganttChart.NSeries[0].IsColorVaried = false;
+                ganttChart.NSeries[0].Area.ForegroundColor = Color.Transparent;
+
+                // -------------------------------------------------
+                // 3. Obtain default (culture‑aware) strings
+                // -------------------------------------------------
+                ChartGlobalizationSettings defaultSettings = new ChartGlobalizationSettings();
+                string defaultChartTitle = defaultSettings.GetChartTitleName(); // e.g., "Chart Title"
+                string defaultAxisTitle = defaultSettings.GetAxisTitleName(); // generic axis title
+
+                // -------------------------------------------------
+                // 4. Provide custom localized strings (French example)
+                // -------------------------------------------------
+                SettableChartGlobalizationSettings customSettings = new SettableChartGlobalizationSettings();
+                customSettings.SetChartTitleName("Plan de projet"); // Chart title in French
+                customSettings.SetAxisTitleName("Tâches");         // Category axis title in French
+                string valueAxisTitle = "Durée (jours)";           // Value axis title
+
+                // -------------------------------------------------
+                // 5. Apply titles to the chart
+                // -------------------------------------------------
+                ganttChart.Title.Text = customSettings.GetChartTitleName();               // Chart title
+                ganttChart.CategoryAxis.Title.Text = customSettings.GetAxisTitleName();   // Category axis
+                ganttChart.ValueAxis.Title.Text = valueAxisTitle;                         // Value axis
+
+                // -------------------------------------------------
+                // 6. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "GanttChartLocalized.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

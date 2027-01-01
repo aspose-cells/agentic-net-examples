@@ -1,40 +1,58 @@
-// Title: Verify that <br> tags are converted to newline characters when importing HTML into an Excel worksheet cell using Aspose.Cells for .NET (C#)
-// Common Searches: how to keep line breaks from <br> tags when loading HTML into Excel with Aspose.Cells C# | Aspose.Cells import HTML table and preserve line breaks in cell values | check if cell A1 contains newline after HtmlLoadOptions HTML import in C# | C# code to detect \n characters in a worksheet cell after HTML import using Aspose.Cells | convert HTML <br> elements to line feeds in Excel cells with Aspose.Cells .NET
-// Tags: HtmlLoadOptions line break handling | Aspose.Cells HTML to Excel newline conversion | cell stringvalue newline verification C# | preserve br tags in worksheet cells | detect \n in imported HTML cell
-
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an HTML string containing <br> tags into an Aspose.Cells Workbook via HtmlLoadOptions, accesses cell A1, reads its StringValue, checks for '\n' newline characters, and prints the cell content along with a verification flag indicating whether line breaks were preserved.
 class Program
 {
     static void Main()
     {
-        // HTML containing <br> tags
-        string html = "<html><body><table><tr><td>Line1<br>Line2<br/>Line3</td></tr></table></body></html>";
-
-        // Load the HTML into a workbook using HtmlLoadOptions
-        var loadOptions = new HtmlLoadOptions();
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(html)))
+        try
         {
-            Workbook workbook = new Workbook(stream, loadOptions);
+            // Sample HTML containing a line break tag (<br>)
+            string html = @"
+                <html>
+                    <body>
+                        <table>
+                            <tr>
+                                <td>First line<br>Second line</td>
+                            </tr>
+                        </table>
+                    </body>
+                </html>";
 
-            // Get the first worksheet and the cell that contains the imported text
-            Worksheet sheet = workbook.Worksheets[0];
-            Cell cell = sheet.Cells["A1"]; // Aspose.Cells places the first cell at A1
+            // Load HTML into a workbook using a memory stream
+            byte[] htmlBytes = Encoding.UTF8.GetBytes(html);
+            using (MemoryStream stream = new MemoryStream(htmlBytes))
+            {
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+                Workbook workbook = new Workbook(stream, loadOptions);
 
-            // Retrieve the cell's string value
-            string cellText = cell.StringValue;
+                // Access the first worksheet and the cell that should contain the imported text
+                Worksheet sheet = workbook.Worksheets[0];
+                Cell targetCell = sheet.Cells["A1"]; // A1 is the default location for the first cell
 
-            // Check if the cell text contains newline characters (line breaks)
-            bool containsNewLine = cellText.Contains("\n");
+                // Retrieve the cell's string value
+                string cellText = targetCell.StringValue;
 
-            // Output the result
-            Console.WriteLine("Cell content:");
-            Console.WriteLine(cellText);
-            Console.WriteLine("Contains newline characters: " + containsNewLine);
+                // Verify that the <br> tag was rendered as an actual new line character
+                bool containsLineBreak = cellText.Contains("\n");
+
+                // Output the verification result
+                Console.WriteLine("Cell Text:");
+                Console.WriteLine(cellText);
+                Console.WriteLine();
+                Console.WriteLine("Contains line break: " + containsLineBreak);
+
+                // Save the workbook to verify the result visually if needed
+                string outputPath = "ImportedHtml.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,82 +1,54 @@
-// Title: Hide a specific chart series in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to hide a series in an Aspose.Cells chart | Aspose.Cells hide specific data series from Excel chart programmatically | How to toggle visibility of a chart series with Aspose.Cells .NET | Workaround for missing Series.IsVisible property in Aspose.Cells | Remove a chart series from an Excel file using Aspose.Cells C#
-// Tags: Aspose.Cells hide chart series C# | Excel chart series visibility Aspose.Cells | C# toggle chart series visibility Aspose.Cells | Aspose.Cells Series.IsVisible limitation | modify chart series data source Aspose.Cells | Aspose.Cells chart series formatting hide
+// Title: Hide a specific data series in an Aspose.Cells column chart using C#
+// Common Searches: C# Aspose.Cells hide a data series in a column chart | How to filter out a series from an Aspose.Cells chart programmatically | Toggle visibility of a chart series using the IsFiltered property in Aspose.Cells | Aspose.Cells example for removing second series from a column chart | Retrieve count of filtered series in an Aspose.Cells chart with .NET
+// Tags: Aspose.Cells chart series visibility | C# IsFiltered property for chart series | Aspose.Cells column chart hide series | FilteredNSeries collection Aspose.Cells | programmatic chart series filtering .NET | toggle chart series visibility Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The sample creates a workbook, adds sample data and a column chart with two series, then hides the second series by setting its IsFiltered property to true, outputs the number of hidden series via the FilteredNSeries collection, and saves the file as ToggleSeriesVisibility.xlsx.
+class Program
 {
-    // The example loads an existing workbook, checks for charts, accesses a series by its zero‑based index, notes that the Series class lacks an IsVisible property, and suggests using data‑source or formatting adjustments as a workaround to hide the series before saving the file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            try
-            {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
+        // Populate sample data for two series
+        worksheet.Cells["A1"].PutValue("Category");
+        worksheet.Cells["B1"].PutValue("Series 1");
+        worksheet.Cells["C1"].PutValue("Series 2");
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+        worksheet.Cells["A2"].PutValue("Q1");
+        worksheet.Cells["A3"].PutValue("Q2");
+        worksheet.Cells["A4"].PutValue("Q3");
 
-                // Access the first worksheet (adjust index as needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.Cells["B2"].PutValue(10);
+        worksheet.Cells["B3"].PutValue(20);
+        worksheet.Cells["B4"].PutValue(30);
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Error: No charts found in the worksheet.");
-                    return;
-                }
+        worksheet.Cells["C2"].PutValue(15);
+        worksheet.Cells["C3"].PutValue(25);
+        worksheet.Cells["C4"].PutValue(35);
 
-                // Get the chart you want to modify (adjust index or name as needed)
-                Chart chart = worksheet.Charts[0];
+        // Add a column chart to the worksheet
+        int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+        Chart chart = worksheet.Charts[chartIndex];
 
-                // Specify the series index you want to work with
-                int seriesIndex = 1; // example: second series (0‑based index)
+        // Add two data series to the chart
+        // First series uses B2:B4, second series uses C2:C4
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.Add("C2:C4", true);
+        chart.NSeries.CategoryData = "A2:A4";
 
-                // Ensure the series index is within range
-                if (seriesIndex >= 0 && seriesIndex < chart.NSeries.Count)
-                {
-                    // Retrieve the series
-                    Series series = chart.NSeries[seriesIndex];
+        // Hide the second series (index 1) by marking it as filtered
+        chart.NSeries[1].IsFiltered = true;
 
-                    // NOTE: In the current Aspose.Cells version the Series class does not expose an IsVisible property.
-                    // If you need to hide/show a series, consider modifying its data source or formatting instead.
-                    Console.WriteLine($"Series at index {seriesIndex} accessed successfully.");
-                }
-                else
-                {
-                    Console.WriteLine($"Error: Series index {seriesIndex} is out of range. Total series: {chart.NSeries.Count}");
-                    return;
-                }
+        // Optional: output the number of filtered (hidden) series
+        Console.WriteLine("Filtered series count: " + chart.FilteredNSeries.Count);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Save the workbook to a file
+        workbook.Save("ToggleSeriesVisibility.xlsx");
     }
 }

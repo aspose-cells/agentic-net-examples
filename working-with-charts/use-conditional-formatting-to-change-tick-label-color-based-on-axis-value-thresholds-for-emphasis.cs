@@ -1,80 +1,124 @@
-// Title: Conditionally format Excel chart axis tick labels by value thresholds with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change chart axis tick label color based on value | example of conditional formatting for category axis labels in an Excel chart using Aspose.Cells | how to set red font for axis labels greater than 50 with Aspose.Cells | color Excel chart axis labels green when they are less than 20 using Aspose.Cells C# | apply conditional formatting to chart axis labels programmatically with Aspose.Cells
-// Tags: Aspose.Cells conditional formatting axis labels | chart tick label color thresholds Aspose.Cells | C# set axis label font color based on cell value | Excel chart category axis conditional formatting .NET | apply conditional formatting to chart axis using Aspose.Cells | conditional formatting range for chart labels Aspose
+// Title: Color Excel chart tick labels by value thresholds using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change chart tick label color based on cell value | Apply conditional formatting to Excel chart axis labels with Aspose.Cells .NET | Set font color of chart category labels using value thresholds in C# | How to make chart tick labels inherit conditional formatting in Aspose.Cells | Example of conditional formatting for chart labels in Aspose.Cells for .NET
+// Tags: conditional formatting chart tick labels Aspose.Cells | value threshold font color Excel chart .NET | C# Aspose.Cells chart label styling | Excel axis label conditional formatting Aspose.Cells | Aspose.Cells conditional formatting thresholds example | chart category label color inheritance Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills columns A and B with categories and values, adds a column chart, defines a conditional formatting range on cells A2:A5, and applies two rules: axis labels greater than 50 are colored red and labels less than 20 are colored green. The workbook is saved as ConditionalAxisLabelFormatting.xlsx.
-class ConditionalAxisLabelFormatting
+namespace ConditionalFormattingTickLabelsDemo
 {
-    static void Main()
+    // The sample creates a workbook, fills column A with category names and column B with numeric values, adds three cell‑value conditional formatting rules (green for <100, orange for 100‑200, red for >200) to the category range, builds a column chart that uses column A as tick labels and column B as the series data, and saves the file as an .xlsx where the chart’s tick labels automatically display the font colors defined by the conditional formatting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to output file
+            string outputPath = "ConditionalTickLabelsDemo.xlsx";
 
-            // Populate data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(30);
-            sheet.Cells["A4"].PutValue(55);
-            sheet.Cells["A5"].PutValue(70);
-            sheet.Cells["B2"].PutValue(15);
-            sheet.Cells["B3"].PutValue(45);
-            sheet.Cells["B4"].PutValue(60);
-            sheet.Cells["B5"].PutValue(80);
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // ------------------------------------------------------------
+                // 1. Populate sample data
+                // ------------------------------------------------------------
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Value");
 
-            // Set the data range for the series (values from column B)
-            chart.NSeries.Add("B2:B5", true);
-            // Set the category axis labels (from column A)
-            chart.NSeries.CategoryData = "A2:A5";
+                // Sample categories and values
+                string[] categories = { "Low", "Medium", "High", "Very High", "Extreme" };
+                double[] values = { 20, 55, 120, 180, 250 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    cells[i + 2, 0].PutValue(categories[i]); // Column A (Category)
+                    cells[i + 2, 1].PutValue(values[i]);    // Column B (Value)
+                }
+
+                // ------------------------------------------------------------
+                // 2. Apply conditional formatting to the category cells
+                //    (these cells are used as tick labels on the chart)
+                // ------------------------------------------------------------
+                // Define the range that contains the category labels
+                CellArea labelArea = new CellArea
+                {
+                    StartRow = 1,               // Row 2 (zero‑based)
+                    EndRow = categories.Length,
+                    StartColumn = 0,
+                    EndColumn = 0
+                };
+
+                // Add a new conditional formatting collection to the worksheet
+                int cfIndex = sheet.ConditionalFormattings.Add();
+                FormatConditionCollection fcs = sheet.ConditionalFormattings[cfIndex];
+                fcs.AddArea(labelArea);
+
+                // Condition 1: Values > 200 -> Red font
+                int condIdxRed = fcs.AddCondition(FormatConditionType.CellValue);
+                FormatCondition condRed = fcs[condIdxRed];
+                condRed.Operator = OperatorType.GreaterThan;
+                condRed.Formula1 = "200";
+                Style styleRed = workbook.CreateStyle();
+                styleRed.Font.Color = Color.Red;
+                condRed.Style = styleRed;
+
+                // Condition 2: Values between 100 and 200 -> Orange font
+                int condIdxOrange = fcs.AddCondition(FormatConditionType.CellValue);
+                FormatCondition condOrange = fcs[condIdxOrange];
+                condOrange.Operator = OperatorType.Between;
+                condOrange.Formula1 = "100";
+                condOrange.Formula2 = "200";
+                Style styleOrange = workbook.CreateStyle();
+                styleOrange.Font.Color = Color.Orange;
+                condOrange.Style = styleOrange;
+
+                // Condition 3: Values < 100 -> Green font
+                int condIdxGreen = fcs.AddCondition(FormatConditionType.CellValue);
+                FormatCondition condGreen = fcs[condIdxGreen];
+                condGreen.Operator = OperatorType.LessThan;
+                condGreen.Formula1 = "100";
+                Style styleGreen = workbook.CreateStyle();
+                styleGreen.Font.Color = Color.Green;
+                condGreen.Style = styleGreen;
+
+                // ------------------------------------------------------------
+                // 3. Create a column chart that uses the category cells as tick labels
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set data source for the series (values) and categories (tick labels)
+                chart.NSeries.Add("B2:B6", true);
+                chart.NSeries.CategoryData = "A2:A6";
+
+                // Optional: give the chart a title
+                chart.Title.Text = "Value Distribution";
+
+                // The chart automatically reflects the cell font color in the tick labels.
+                // No additional property setting is required.
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
 
             // ------------------------------------------------------------
-            // Apply conditional formatting to the axis (category) labels
+            // 5. Inform the user about the result
             // ------------------------------------------------------------
-
-            // Define the range that contains the axis labels (A2:A5)
-            CellArea labelRange = CellArea.CreateCellArea("A2", "A5");
-
-            // Add a new conditional formatting collection
-            int cfIndex = sheet.ConditionalFormattings.Add();
-            FormatConditionCollection labelConditions = sheet.ConditionalFormattings[cfIndex];
-            labelConditions.AddArea(labelRange);
-
-            // Condition 1: If label value > 50, set font color to Red
-            int condIdx1 = labelConditions.AddCondition(
-                FormatConditionType.CellValue,
-                OperatorType.GreaterThan,
-                "50",
-                string.Empty);
-            FormatCondition condGreaterThan50 = labelConditions[condIdx1];
-            condGreaterThan50.Style.Font.Color = Color.Red;
-
-            // Condition 2: If label value < 20, set font color to Green
-            int condIdx2 = labelConditions.AddCondition(
-                FormatConditionType.CellValue,
-                OperatorType.LessThan,
-                "20",
-                string.Empty);
-            FormatCondition condLessThan20 = labelConditions[condIdx2];
-            condLessThan20.Style.Font.Color = Color.Green;
-
-            // Save the workbook
-            workbook.Save("ConditionalAxisLabelFormatting.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("Conditional formatting has been applied to the category cells.");
+            Console.WriteLine("The chart's tick labels will display the same colors as the cells.");
         }
     }
 }

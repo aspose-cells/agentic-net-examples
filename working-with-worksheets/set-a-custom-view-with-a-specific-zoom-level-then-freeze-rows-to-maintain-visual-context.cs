@@ -1,88 +1,60 @@
-// Title: Set a custom zoom level and freeze top rows/columns in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet zoom to 150% and freeze first two rows | C# example for FreezePanes after applying a custom view with Aspose.Cells | How to programmatically freeze panes and adjust zoom in an Excel file using Aspose.Cells .NET | Apply custom view and freeze top rows in an Aspose.Cells workbook with C# | Aspose.Cells .NET freeze top rows and columns while setting view type
-// Tags: worksheet zoom Aspose.Cells .NET | freeze panes Aspose.Cells C# | custom view Excel Aspose.Cells | set view type Aspose.Cells workbook | freeze top rows columns Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace AsposeCellsCustomViewAndFreeze
 {
-    // The sample loads an existing Excel file (or creates a new workbook), renames the first worksheet, sets its Zoom property to 150 %, optionally sets the view type, freezes the first two rows and the first column using FreezePanes with cell "B3", and saves the result as an XLSX file.
     class Program
     {
-        /// <param name="args">
-        /// args[0] (optional) – path to an existing Excel file to modify.
-        /// args[1] (optional) – path where the resulting file will be saved.
-        /// </param>
         static void Main(string[] args)
         {
             try
             {
-                // Determine input and output file paths
-                string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-                string outputPath = args.Length > 1 ? args[1] : "output_custom_view.xlsx";
+                // Optional: set license if you have one.
+                // var license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
 
-                // Ensure the input file exists; if not, create a simple workbook.
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // Populate some sample data so the effect of zoom and freeze can be seen
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+                for (int i = 2; i <= 20; i++)
                 {
-                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                    workbook = new Workbook();
-                    // Populate a few rows so the freeze effect is visible.
-                    Worksheet wsInit = workbook.Worksheets[0];
-                    for (int row = 0; row < 30; row++)
-                    {
-                        for (int col = 0; col < 10; col++)
-                        {
-                            wsInit.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                        }
-                    }
+                    sheet.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    sheet.Cells[$"B{i}"].PutValue(i * 2);
+                    sheet.Cells[$"C{i}"].PutValue(i * 1.5);
                 }
 
-                // Work with the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-                worksheet.Name = "CustomViewSheet";
+                // Set a custom view: adjust the zoom level (percentage)
+                // Valid range is 10 to 400. Here we set it to 150%
+                sheet.Zoom = 150;
+                Console.WriteLine($"Worksheet zoom set to {sheet.Zoom}%.");
 
-                // -------------------------------------------------
-                // 1. Set a custom view – here we set the zoom level.
-                // -------------------------------------------------
-                // Valid zoom values are between 10 and 400 (percentage).
-                int desiredZoom = 150; // 150%
-                worksheet.Zoom = desiredZoom;
-                Console.WriteLine($"Worksheet zoom set to {desiredZoom}%.");
+                // Freeze rows to keep the header visible while scrolling.
+                // Freeze the top two rows (rows 1 and 2). The cell name "A3" means the
+                // freeze line will be just above row 3, i.e., rows 1‑2 are frozen.
+                // The third parameter (freezedRows) is the number of rows to keep visible
+                // in the top pane, and the fourth parameter (freezedColumns) is the number
+                // of columns to keep visible in the left pane. We freeze only rows here.
+                sheet.FreezePanes("A3", 2, 0);
+                Console.WriteLine("Rows 1‑2 have been frozen.");
 
-                // Optionally, you can change the view type (e.g., Normal, PageLayout, PageBreakPreview)
-                // worksheet.ViewType = ViewType.Normal; // default is Normal
-
-                // -------------------------------------------------
-                // 2. Freeze rows/columns to keep headers visible.
-                // -------------------------------------------------
-                // Example: Freeze the top 2 rows and the first column.
-                // FreezePanes(string cellName, int freezedRows, int freezedColumns)
-                // The cellName indicates the cell just below/right of the frozen pane.
-                // For freezing rows 1‑2 and column A, use cell "B3".
-                string freezeCell = "B3";
-                int frozenRows = 2;      // rows 1 and 2 will stay visible
-                int frozenColumns = 1;   // column A will stay visible
-
-                worksheet.FreezePanes(freezeCell, frozenRows, frozenColumns);
-                Console.WriteLine($"Frozen panes set at cell \"{freezeCell}\" (Rows: {frozenRows}, Columns: {frozenColumns}).");
-
-                // -------------------------------------------------
-                // Save the modified workbook
-                // -------------------------------------------------
+                // Save the workbook to disk
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "CustomViewFreezeDemo.xlsx");
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                // Report any errors that occur during processing
+                Console.Error.WriteLine("An error occurred:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

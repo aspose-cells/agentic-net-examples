@@ -1,109 +1,136 @@
-// Title: Identify duplicate rows in an Excel ListObject using Aspose.Cells for C# with composite key columns
-// Common Searches: C# code to find duplicate rows in an Excel table using Aspose.Cells | how to validate unique CustomerID and OrderDate combinations in a ListObject with Aspose.Cells | using HashSet to detect duplicate records in an Aspose.Cells worksheet | Aspose.Cells example for checking duplicate entries in a table via C# | detect duplicate rows based on multiple columns in Excel through Aspose.Cells API
-// Tags: Aspose.Cells ListObject duplicate row detection | C# composite key uniqueness check in Excel tables | HashSet based duplicate detection with Aspose.Cells | mapping header names to column indices Aspose.Cells | Excel table row uniqueness validation C#
-
 using System;
+using System.Data;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace AsposeCellsDuplicateValidator
+namespace DuplicateRowValidator
 {
-    // The sample loads an Excel workbook, accesses the ListObject named "MyTable", maps the header names "CustomerID" and "OrderDate" to their column indices, builds a composite key for each data row, and uses a case‑insensitive HashSet to flag any duplicate rows, reporting the table and Excel row numbers where duplicates occur.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   1. Path to the Excel workbook (e.g., "C:\Data\Sample.xlsx")
+        ///   2. Comma‑separated list of key column names that define a unique row (e.g., "OrderID,ProductID")
+        /// </summary>
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get the first worksheet (adjust index or name as needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Retrieve the table (ListObject) named "MyTable"
-                ListObject table = sheet.ListObjects["MyTable"];
-                if (table == null)
+                // Validate arguments
+                if (args.Length < 2)
                 {
-                    Console.WriteLine("Table \"MyTable\" not found in the worksheet.");
+                    Console.WriteLine("Usage: DuplicateRowValidator <ExcelFilePath> <KeyColumn1,KeyColumn2,...>");
                     return;
                 }
 
-                // Define the key columns by their names (as they appear in the table header)
-                string[] keyColumnNames = { "CustomerID", "OrderDate" };
+                string excelPath = args[0];
+                string[] keyColumns = args[1]
+                    .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(c => c.Trim())
+                    .ToArray();
 
-                // Map column names to their zero‑based indices within the table
-                int[] keyColumnIndices = new int[keyColumnNames.Length];
-                for (int i = 0; i < keyColumnNames.Length; i++)
+                // Ensure the file exists before attempting to load it
+                if (!File.Exists(excelPath))
                 {
-                    int colIndex = -1;
-                    for (int c = 0; c < table.ListColumns.Count; c++)
-                    {
-                        if (string.Equals(table.ListColumns[c].Name, keyColumnNames[i],
-                                          StringComparison.OrdinalIgnoreCase))
-                        {
-                            colIndex = c;
-                            break;
-                        }
-                    }
+                    Console.WriteLine($"Error: The file \"{excelPath}\" does not exist.");
+                    return;
+                }
 
-                    if (colIndex == -1)
+                // Load workbook
+                Workbook workbook = new Workbook(excelPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // Use the first worksheet
+
+                // Determine the used range
+                int totalRows = worksheet.Cells.MaxDataRow + 1;      // zero‑based index + 1
+                int totalColumns = worksheet.Cells.MaxDataColumn + 1;
+
+                // Export worksheet data to a DataTable (first row contains column headers)
+                DataTable dataTable;
+                try
+                {
+                    dataTable = worksheet.Cells.ExportDataTable(0, 0, totalRows, totalColumns, true);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to export data to DataTable:");
+                    Console.WriteLine(ex.Message);
+                    return;
+                }
+
+                // Verify that all requested key columns exist
+                foreach (string keyCol in keyColumns)
+                {
+                    if (!dataTable.Columns.Contains(keyCol))
                     {
-                        Console.WriteLine($"Key column \"{keyColumnNames[i]}\" not found in the table.");
+                        Console.WriteLine($"Error: Key column \"{keyCol}\" does not exist in the exported data.");
                         return;
                     }
-
-                    keyColumnIndices[i] = colIndex;
                 }
 
-                // Use a HashSet to track unique key combinations
-                HashSet<string> seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                bool duplicateFound = false;
+                // Perform duplicate detection
+                bool hasDuplicates = ContainsDuplicateRows(dataTable, keyColumns, out List<DataRow> duplicateRows);
 
-                // Iterate over data rows (DataRange contains only data rows, zero‑based)
-                for (int row = 0; row < table.DataRange.RowCount; row++)
+                if (hasDuplicates)
                 {
-                    List<string> keyParts = new List<string>();
-                    foreach (int colIdx in keyColumnIndices)
+                    Console.WriteLine("Duplicate rows detected based on the key columns:");
+                    foreach (DataRow dupRow in duplicateRows)
                     {
-                        // Retrieve cell value from the data range
-                        object cellValue = table.DataRange[row, colIdx].Value;
-                        keyParts.Add(cellValue?.ToString() ?? string.Empty);
-                    }
-
-                    string compositeKey = string.Join("||", keyParts);
-
-                    if (!seenKeys.Add(compositeKey))
-                    {
-                        duplicateFound = true;
-                        int excelRowNumber = table.DataRange.FirstRow + row + 1; // +1 for Excel's 1‑based rows
-                        Console.WriteLine($"Duplicate row found at table row {row + 2} (Excel row {excelRowNumber}).");
+                        Console.WriteLine(RowToString(dupRow, keyColumns));
                     }
                 }
-
-                if (!duplicateFound)
+                else
                 {
-                    Console.WriteLine("No duplicate rows found based on the specified key columns.");
+                    Console.WriteLine("No duplicate rows found for the specified key columns.");
                 }
-
-                // Optionally, save the workbook if you made any changes
-                // workbook.Save("output.xlsx");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Checks whether the DataTable contains duplicate rows based on the specified key columns.
+        /// </summary>
+        /// <param name="table">The source DataTable.</param>
+        /// <param name="keyColumns">Array of column names that together form the uniqueness key.</param>
+        /// <param name="duplicateRows">When true is returned, this list contains the rows that are duplicates (the second and subsequent occurrences).</param>
+        /// <returns>True if duplicates exist; otherwise false.</returns>
+        private static bool ContainsDuplicateRows(DataTable table, string[] keyColumns, out List<DataRow> duplicateRows)
+        {
+            var seenKeys = new HashSet<string>();
+            duplicateRows = new List<DataRow>();
+
+            foreach (DataRow row in table.Rows)
+            {
+                // Build a composite key by concatenating the string representations of the key column values
+                string compositeKey = string.Join("||", keyColumns.Select(col => row[col]?.ToString() ?? string.Empty));
+
+                if (seenKeys.Contains(compositeKey))
+                {
+                    duplicateRows.Add(row);
+                }
+                else
+                {
+                    seenKeys.Add(compositeKey);
+                }
+            }
+
+            return duplicateRows.Count > 0;
+        }
+
+        /// <summary>
+        /// Formats a DataRow for console output, showing only the key columns.
+        /// </summary>
+        private static string RowToString(DataRow row, string[] keyColumns)
+        {
+            var parts = keyColumns.Select(col => $"{col}=\"{row[col]?.ToString() ?? "NULL"}\"");
+            return string.Join(", ", parts);
         }
     }
 }

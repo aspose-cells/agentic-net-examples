@@ -1,82 +1,114 @@
-// Title: Set chart legend entry font to transparent for series that contain negative values using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide legend entry for series with negative numbers | How to make Excel chart legend transparent for negative data points using Aspose.Cells | C# code to change legend font color based on series values in Aspose.Cells chart | Remove legend entry for negative series in an Excel workbook with Aspose.Cells .NET | Conditional legend formatting in Aspose.Cells chart based on data sign
-// Tags: transparent legend font Aspose.Cells chart | negative value detection in chart series C# | modify legend entry color Aspose.Cells .NET | conditional legend formatting Aspose.Cells | iterate chart series Aspose.Cells C#
+// Title: How to make legend entries transparent for series with negative values in an Aspose.Cells column chart (C#)
+// Common Searches: Aspose.Cells C# set legend entry background to transparent for negative series | C# chart legend entry transparent when series contains negative numbers Aspose.Cells | How to hide legend fill for negative values in a column chart using Aspose.Cells | Aspose.Cells conditional formatting of legend entries based on data values C# | Make legend text no fill for series with negative data in Aspose.Cells chart
+// Tags: legendentry backgroundmode transparent Aspose.Cells | detect negative values in chart series C# | conditional legend formatting Aspose.Cells | column chart series negative detection Aspose.Cells | istextnofill legend entry Aspose.Cells
 
 using System;
-using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace LegendEntryTransparentDemo
 {
-    // The example loads an Excel workbook, iterates through each chart series, detects if a series contains any negative values, and sets the corresponding legend entry's font color to transparent before saving the workbook.
+    // The example creates a workbook, adds positive and negative data, builds a column chart, then loops through each series to check for negative values. For series that contain negatives, it accesses the series' LegendEntry, sets BackgroundMode to Transparent, enables IsTextNoFill, and saves the file as LegendNegativeTransparent.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Populate sample data
+                // Column A – Categories
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
 
-                // Access the first worksheet and its first chart
-                Worksheet worksheet = workbook.Worksheets[0];
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Error: No charts found in the first worksheet.");
-                    return;
-                }
+                // Column B – Series 1 (contains negative values)
+                sheet.Cells["B1"].PutValue("Series 1");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(-80);
+                sheet.Cells["B4"].PutValue(150);
+                sheet.Cells["B5"].PutValue(-30);
 
-                Chart chart = worksheet.Charts[0];
+                // Column C – Series 2 (all positive values)
+                sheet.Cells["C1"].PutValue("Series 2");
+                sheet.Cells["C2"].PutValue(90);
+                sheet.Cells["C3"].PutValue(110);
+                sheet.Cells["C4"].PutValue(130);
+                sheet.Cells["C5"].PutValue(70);
 
-                // Iterate through each series (legend entry) in the chart
+                // Add a column chart
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add the two series to the chart
+                chart.NSeries.Add("B2:B5", true); // Series 1
+                chart.NSeries[0].Name = "Series 1";
+
+                chart.NSeries.Add("C2:C5", true); // Series 2
+                chart.NSeries[1].Name = "Series 2";
+
+                // Set category (X‑axis) data
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Iterate over each series and set the legend entry background to transparent
+                // if the series contains any negative value.
                 for (int i = 0; i < chart.NSeries.Count; i++)
                 {
-                    Series series = chart.NSeries[i];
-
-                    // Determine if the series contains any negative values
                     bool containsNegative = false;
-                    foreach (object value in series.Values)
+
+                    // Get the data range of the series (e.g., "B2:B5")
+                    string valuesRange = chart.NSeries[i].Values;
+
+                    // Create a range object to iterate through the cells
+                    AsposeRange range = sheet.Cells.CreateRange(valuesRange);
+
+                    foreach (Cell cell in range)
                     {
-                        if (value is double d && d < 0)
-                        {
-                            containsNegative = true;
-                            break;
-                        }
-                        if (value is int intVal && intVal < 0)
+                        if (cell.Value != null &&
+                            double.TryParse(cell.Value.ToString(), out double val) &&
+                            val < 0)
                         {
                             containsNegative = true;
                             break;
                         }
                     }
 
-                    // If the series contains negative values, make its legend entry transparent
-                    if (containsNegative && i < chart.Legend.LegendEntries.Count)
+                    if (containsNegative)
                     {
-                        LegendEntry legendEntry = chart.Legend.LegendEntries[i];
-                        // Set legend entry font color to transparent
-                        legendEntry.Font.Color = Color.Transparent;
+                        // Access the legend entry for this series
+                        LegendEntry legendEntry = chart.NSeries[i].LegendEntry;
+
+                        // Make the background of the legend entry transparent
+                        legendEntry.BackgroundMode = BackgroundMode.Transparent;
+
+                        // Optionally, also remove any fill from the legend text itself
+                        legendEntry.IsTextNoFill = true;
+
+                        Console.WriteLine($"Series \"{chart.NSeries[i].Name}\" contains negative values – legend entry set to transparent.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Series \"{chart.NSeries[i].Name}\" has no negative values – legend entry left unchanged.");
                     }
                 }
 
-                // Save the modified workbook
+                // Save the workbook
+                string outputPath = "LegendNegativeTransparent.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

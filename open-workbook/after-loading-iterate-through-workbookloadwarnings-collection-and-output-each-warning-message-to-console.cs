@@ -1,46 +1,66 @@
-// Title: How to enumerate Workbook.LoadWarnings and print each warning message in C# using Aspose.Cells
-// Common Searches: C# Aspose.Cells iterate LoadWarnings collection after loading workbook | display warning messages from workbook.LoadWarnings in .NET | retrieve and log Excel load warnings using Aspose.Cells in C# | read warning.Message from Aspose.Cells LoadWarning objects | log workbook load warnings to console with Aspose.Cells example
-// Tags: Aspose.Cells loadwarnings enumeration | log load warning messages C# | handle workbook load warnings Aspose.Cells | read warning.Message Aspose.Cells | Excel workbook loading warnings .NET
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// This example loads an XLSX file with Aspose.Cells, then iterates through the Workbook.LoadWarnings collection and writes each warning's Message to the console, demonstrating how to capture and log load-time warnings in a C# application.
-class Program
+namespace LoadWarningsDemo
 {
-    static void Main()
+    class Program
     {
-        // Path to the Excel file to be loaded
-        string filePath = "input.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Determine the Excel file to load.
+            string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+            // Verify that the file exists before attempting to load.
             if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+                Console.Error.WriteLine($"Error: The file \"{filePath}\" does not exist.");
                 return;
             }
 
-            // Set load options (customize as needed)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            try
+            {
+                // Prepare load options with a warning callback to capture load warnings.
+                LoadOptions loadOptions = new LoadOptions();
+                var warningCollector = new WarningCollector();
+                loadOptions.WarningCallback = warningCollector;
 
-            // Load the workbook using the specified load options
-            Workbook workbook = new Workbook(filePath, loadOptions);
+                // Load the workbook using the load options.
+                Workbook workbook = new Workbook(filePath, loadOptions);
 
-            // If the Aspose.Cells version supports load warnings, you can uncomment the following block:
-            // foreach (LoadWarning warning in workbook.LoadWarnings)
-            // {
-            //     Console.WriteLine(warning.Message);
-            // }
-
-            Console.WriteLine("Workbook loaded successfully.");
+                // Output any captured load warnings.
+                if (warningCollector.Warnings.Count > 0)
+                {
+                    Console.WriteLine($"Load warnings for \"{Path.GetFileName(filePath)}\":");
+                    foreach (WarningInfo warning in warningCollector.Warnings)
+                    {
+                        Console.WriteLine($"- Description : {warning.Description}");
+                        Console.WriteLine($"  Warning Type: {warning.Type}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"No load warnings were generated for \"{Path.GetFileName(filePath)}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Output any exception that occurs during loading.
+                Console.Error.WriteLine($"An exception occurred while loading the workbook: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        // Custom warning callback that stores warnings for later inspection.
+        private class WarningCollector : IWarningCallback
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
+
+            public void Warning(WarningInfo warningInfo)
+            {
+                Warnings.Add(warningInfo);
+            }
         }
     }
 }

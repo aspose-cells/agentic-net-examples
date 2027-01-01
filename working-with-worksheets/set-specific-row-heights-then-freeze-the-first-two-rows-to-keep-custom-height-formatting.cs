@@ -1,44 +1,89 @@
-// Title: How to set custom row heights and freeze the first two rows in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set row height for specific rows | How to freeze the first two rows in an Excel file using Aspose.Cells | Preserve custom row heights when freezing panes with Aspose.Cells C# | Aspose.Cells FreezePanes example for top rows | Set row heights and freeze panes in .xlsx using Aspose.Cells .NET
-// Tags: row height customization Aspose.Cells | freeze top rows Aspose.Cells | FreezePanes usage Aspose.Cells C# | worksheet row formatting Aspose.Cells | preserve row height when freezing panes Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace RowHeightAndFreezeDemo
 {
-    // The example creates a new workbook, sets custom heights for rows 1‑3, freezes the first two rows with the FreezePanes method, and saves the worksheet as CustomRowHeightsAndFreeze.xlsx using Aspose.Cells for .NET.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Path to the input Excel file (if you have one). If the file does not exist,
+                // a new workbook will be created.
+                string inputPath = "Input.xlsx";
+                Workbook workbook;
 
-                // Get the first worksheet
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with a single worksheet
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook because the input file was not found.");
+                }
+
+                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-                // Set custom row heights (height is in points)
-                sheet.Cells.Rows[0].Height = 30; // Row 1 height
-                sheet.Cells.Rows[1].Height = 40; // Row 2 height
-                sheet.Cells.Rows[2].Height = 25; // Row 3 height
+                // -------------------------------------------------
+                // 1. Set specific row heights for the first two rows
+                // -------------------------------------------------
+                // Row indexes are zero‑based.
+                // Example heights: Row 1 = 30 points, Row 2 = 45 points.
+                int firstRowIndex = 0;
+                int secondRowIndex = 1;
+                double firstRowHeight = 30.0;   // points
+                double secondRowHeight = 45.0;  // points
 
-                // Freeze the first two rows (rows 0 and 1)
-                // FreezePanes(row, column, totalRows, totalColumns)
-                // row = 2 (first visible row after freeze), column = 0 (no column freeze)
-                // totalRows = 2 (freeze two rows), totalColumns = 0 (no column freeze)
+                // Using the Cells API to set row heights
+                sheet.Cells.SetRowHeight(firstRowIndex, firstRowHeight);
+                sheet.Cells.SetRowHeight(secondRowIndex, secondRowHeight);
+                Console.WriteLine($"Set row {firstRowIndex + 1} height to {firstRowHeight} points.");
+                Console.WriteLine($"Set row {secondRowIndex + 1} height to {secondRowHeight} points.");
+
+                // -------------------------------------------------
+                // 2. Freeze the first two rows
+                // -------------------------------------------------
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                // Row index where the split occurs (third row = index 2)
+                // No column split, so column = 0.
+                // Freeze the first two rows (freezedRows = 2) and no columns (freezedColumns = 0).
                 sheet.FreezePanes(2, 0, 2, 0);
+                Console.WriteLine("Frozen the first 2 rows.");
 
-                // Save the workbook
-                string outputFile = "CustomRowHeightsAndFreeze.xlsx";
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+                // -------------------------------------------------
+                // 3. Optional: Add some data to visualize the effect
+                // -------------------------------------------------
+                sheet.Cells["A1"].PutValue("Header 1");
+                sheet.Cells["B1"].PutValue("Header 2");
+                sheet.Cells["A2"].PutValue("SubHeader 1");
+                sheet.Cells["B2"].PutValue("SubHeader 2");
+                for (int i = 3; i < 20; i++)
+                {
+                    sheet.Cells[i, 0].PutValue($"Row {i + 1} Col A");
+                    sheet.Cells[i, 1].PutValue($"Row {i + 1} Col B");
+                }
+
+                // -------------------------------------------------
+                // 4. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "RowHeightAndFreezeDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

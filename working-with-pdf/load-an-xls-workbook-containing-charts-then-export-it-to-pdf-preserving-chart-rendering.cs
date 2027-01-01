@@ -1,46 +1,63 @@
-// Title: Export an XLS workbook containing charts to PDF with Aspose.Cells for .NET while preserving chart appearance
-// Common Searches: Aspose.Cells C# export XLS file with charts to PDF preserving chart layout | how to save Excel .xls workbook as PDF with charts using Aspose.Cells .NET | C# convert legacy Excel workbook to PDF and keep chart rendering | PdfSaveOptions OnePagePerSheet false chart rendering Aspose.Cells example | export Excel file with embedded charts to PDF using Aspose.Cells API
-// Tags: Aspose.Cells XLS to PDF with chart rendering | PdfSaveOptions OnePagePerSheet false | C# export Excel charts to PDF | preserve Excel chart appearance Aspose.Cells | convert legacy .xls workbook to PDF
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies the input XLS file, loads it with Aspose.Cells, configures PdfSaveOptions (including OnePagePerSheet = false), and saves the workbook as a PDF. All embedded charts are rendered in the output PDF, and the code includes basic error handling for missing files and runtime exceptions.
-class Program
+namespace AsposeCellsChartToPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage:
+        ///   AsposeCellsChartToPdf.exe [inputXlsPath] [outputPdfPath]
+        /// If no arguments are supplied, defaults to "input.xls" and "output.pdf" in the executable's directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xls";
-            const string outputPath = "output.pdf";
+            // Resolve input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xls");
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.pdf");
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            Console.WriteLine($"Input XLS file : {inputPath}");
+            Console.WriteLine($"Output PDF file: {outputPath}");
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the XLS workbook that contains charts
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (charts are rendered by default)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Example option: keep original page layout
-                OnePagePerSheet = false
-            };
+                // Load the workbook (charts are loaded automatically)
+                Workbook workbook = new Workbook(inputPath);
 
-            // Export the workbook to PDF, preserving chart rendering
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options to ensure charts are rendered correctly
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Render each worksheet on its own page(s) – change as needed
+                    OnePagePerSheet = false,
+
+                    // Use PDF/A-1b compliance (optional, can be omitted)
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Refresh chart cache so the latest data is used when rendering
+                    RefreshChartCache = true
+                };
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("Conversion completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details for troubleshooting
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

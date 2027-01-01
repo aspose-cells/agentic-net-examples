@@ -1,47 +1,52 @@
-// Title: How to merge cells D4‑F4 and horizontally center the text using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge range D4:F4 and align text to center | C# code to merge cells D4 to F4 in Excel and set horizontal alignment with Aspose | center text in merged Excel cells using Aspose.Cells .NET library | merge cells D4-F4 in a worksheet and apply center alignment with Aspose.Cells | Aspose.Cells example for merging cells and setting style in C#
-// Tags: Aspose.Cells merge cells programmatically | horizontal alignment for merged Excel cells C# | apply style to merged range Aspose.Cells | create .xlsx with merged cells using Aspose | Excel worksheet cell merging API .NET
-
 using System;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The sample creates a new workbook, merges cells D4 through F4 on the first worksheet, inserts the text "Merged D4:F4", applies a style that centers the text horizontally (and vertically), and saves the file as MergedCells_D4_F4.xlsx using Aspose.Cells for .NET.
-class Program
+namespace MergeCellsExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new empty workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the range D4:F4 (row index 3, column index 3, 1 row, 3 columns)
-            Aspose.Cells.Range range = worksheet.Cells.CreateRange(3, 3, 1, 3);
+                // Access the cells collection
+                Cells cells = worksheet.Cells;
 
-            // Merge the cells in the range into a single cell
-            range.Merge();
+                // Define and merge the range D4:F4
+                AsposeRange mergeRange = cells.CreateRange("D4", "F4");
+                mergeRange.Merge();
 
-            // Set a value in the merged cell (upper‑left cell of the range)
-            worksheet.Cells[3, 3].PutValue("Merged D4:F4");
+                // Put a value into the merged cell (upper‑left cell of the range)
+                cells["D4"].PutValue("Merged and Centered");
 
-            // Center the content horizontally and vertically
-            Style style = worksheet.Cells[3, 3].GetStyle();
-            style.HorizontalAlignment = TextAlignmentType.Center;
-            style.VerticalAlignment = TextAlignmentType.Center;
-            worksheet.Cells[3, 3].SetStyle(style);
+                // Retrieve the style of the merged cell
+                Style style = cells["D4"].GetStyle();
 
-            // Save the workbook
-            string outputPath = "MergedCells_D4_F4.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Center the text horizontally and vertically
+                style.HorizontalAlignment = TextAlignmentType.Center;
+                style.VerticalAlignment = TextAlignmentType.Center;
 
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Apply the modified style back to the merged cell
+                cells["D4"].SetStyle(style);
+
+                // Save the workbook
+                string outputPath = "MergedCells.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully merged cells D4:F4 and saved the workbook to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while merging cells:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

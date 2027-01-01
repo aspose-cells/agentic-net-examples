@@ -1,77 +1,102 @@
-// Title: How to copy a formula‑containing range to a new area and keep Excel calculation dependencies with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy range with formulas and keep cell references in C# | C# copy Excel range preserving formula dependencies using Aspose.Cells | How to duplicate a block of cells with formulas to another location in a workbook with Aspose.Cells | Copy cells A1:C10 to E1 while maintaining formula links in Aspose.Cells .NET | Preserve Excel formula relationships when programmatically copying ranges in C#
-// Tags: Aspose.Cells range.Copy preserving formulas | copy Excel range to new area C# | maintain calculation dependencies during range copy | duplicate cell block with formula links | C# workbook range copy example
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a workbook, defines a source range (A1:C10) that contains formulas, creates a destination range starting at E1, and uses Aspose.Cells' Range.Copy method to duplicate styles, values, and formulas while preserving all calculation dependencies, then saves the result to output.xlsx.
-class Program
+namespace CopyRangeWithFormulasDemo
 {
-    static void Main()
+    class Program
     {
-        const string sourcePath = "source.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            try
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // Build a source range (A1:C2) that contains formulas.
+                // The formulas reference cells both inside and outside the range
+                // to demonstrate that dependencies are preserved after copying.
+                // ------------------------------------------------------------
+
+                // Simple values
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["B1"].PutValue(20);
+                sheet.Cells["C1"].PutValue(30);
+
+                // Formulas that reference other cells
+                sheet.Cells["D1"].Formula = "=A1+B1";          // D1 = A1 + B1
+                sheet.Cells["E1"].Formula = "=SUM(A1:C1)";    // E1 = SUM(A1:C1)
+                sheet.Cells["A2"].Formula = "=D1*2";          // A2 depends on a cell outside the source range
+                sheet.Cells["B2"].Formula = "=A2+5";          // B2 depends on a formula inside the source range
+                sheet.Cells["C2"].Formula = "=B2-A1";         // C2 has mixed dependencies
+
+                // Define the source range that we want to copy (A1:C2)
+                AsposeRange sourceRange = sheet.Cells.CreateRange("A1:C2");
+
+                // Destination start cell (e.g., G5)
+                int destRow = 4;    // zero‑based index, G5 => row 4 (5th row)
+                int destColumn = 6; // column G => index 6
+
+                // Create the destination range with the same size as the source
+                AsposeRange destRange = sheet.Cells.CreateRange(
+                    destRow,
+                    destColumn,
+                    sourceRange.RowCount,
+                    sourceRange.ColumnCount);
+
+                // Perform the copy (copies values, formulas, and styles)
+                sourceRange.Copy(destRange);
+
+                // Recalculate all formulas to ensure that the copied formulas evaluate correctly
+                workbook.CalculateFormula();
+
+                // Output some results to the console for verification
+                Console.WriteLine("Source range (A1:C2) formulas and values:");
+                PrintRange(sheet, sourceRange);
+
+                Console.WriteLine("\nDestination range (G5:I6) after copy:");
+                PrintRange(sheet, destRange);
+
+                // Save the workbook (ensure the directory exists)
+                string outputPath = "CopyRangeWithFormulas.xlsx";
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the source range that contains formulas (A1:C10)
-            int srcFirstRow = 0;      // Row 1 (zero‑based)
-            int srcFirstColumn = 0;   // Column A (zero‑based)
-            int totalRows = 10;       // Number of rows to copy
-            int totalColumns = 3;     // Number of columns to copy
-
-            // Define the destination start cell (E1)
-            int destFirstRow = 0;     // Row 1 (zero‑based)
-            int destFirstColumn = 4;  // Column E (zero‑based)
-
-            // Create source and destination ranges
-            AsposeRange srcRange = sheet.Cells.CreateRange(srcFirstRow, srcFirstColumn, totalRows, totalColumns);
-            AsposeRange destRange = sheet.Cells.CreateRange(destFirstRow, destFirstColumn, totalRows, totalColumns);
-
-            // Copy the range (style, value, and formula are copied by default)
-            srcRange.Copy(destRange);
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors during loading or copying
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook with the copied range
-            Workbook workbook = new Workbook(sourcePath); // Reload to ensure changes are saved
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Helper method to print formulas (if any) and the displayed value of each cell in a range.
+        /// </summary>
+        private static void PrintRange(Worksheet sheet, AsposeRange range)
         {
-            // Handle any errors during saving
-            Console.WriteLine($"An error occurred while saving the workbook: {ex.Message}");
+            for (int i = 0; i < range.RowCount; i++)
+            {
+                for (int j = 0; j < range.ColumnCount; j++)
+                {
+                    Cell cell = sheet.Cells[range.FirstRow + i, range.FirstColumn + j];
+                    string address = cell.Name;
+                    string formula = string.IsNullOrEmpty(cell.Formula) ? "" : $"Formula={cell.Formula}";
+                    string value = cell.StringValue;
+                    Console.Write($"{address}: {value} {formula}".TrimEnd() + "\t");
+                }
+                Console.WriteLine();
+            }
         }
     }
 }

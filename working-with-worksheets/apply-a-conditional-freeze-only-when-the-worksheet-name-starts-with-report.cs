@@ -1,31 +1,65 @@
-// Title: Apply conditional FreezePanes to worksheets whose names start with "Report" using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# freeze panes only on sheets whose name starts with Report | how to use FreezePanes conditionally based on worksheet name in .NET | freeze first row and column for selected worksheets with Aspose.Cells | iterate workbook worksheets and apply FreezePanes when name begins with Report | apply conditional FreezePanes to Excel sheets using Aspose.Cells .NET
-// Tags: conditional FreezePanes Aspose.Cells | worksheet name filter FreezePanes C# | freeze first row column specific sheets | Aspose.Cells iterate worksheets | apply FreezePanes Excel .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads a workbook, loops through each worksheet, checks if the sheet name starts with "Report" (case‑insensitive), applies FreezePanes(1,1,1,1) to freeze the first row and column on matching sheets, and saves the modified workbook.
-class Program
+namespace ConditionalFreezeDemo
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate over all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Apply freeze panes only if the worksheet name starts with "Report"
-            if (sheet.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase))
+            // Validate input arguments
+            if (args.Length < 1)
             {
-                // Example: freeze the first row and first column
-                // Parameters: splitRow, splitColumn, leftColumn, topRow
-                sheet.FreezePanes(1, 1, 1, 1);
+                Console.WriteLine("Usage: ConditionalFreezeDemo <inputWorkbookPath> [outputWorkbookPath]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1
+                ? args[1]
+                : Path.Combine(
+                    Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                    Path.GetFileNameWithoutExtension(inputPath) + "_frozen" + Path.GetExtension(inputPath));
+
+            // Ensure the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Apply freeze only if worksheet name starts with "Report"
+                    if (sheet.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Freeze the first row (row index 1) and no columns.
+                        // Parameters: row, column, freezedRows, freezedColumns
+                        sheet.FreezePanes(1, 0, 1, 0);
+                        Console.WriteLine($"Applied freeze panes to worksheet \"{sheet.Name}\".");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Skipped worksheet \"{sheet.Name}\" (does not start with \"Report\").");
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
     }
 }

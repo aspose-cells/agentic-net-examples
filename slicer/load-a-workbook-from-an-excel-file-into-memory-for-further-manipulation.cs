@@ -1,25 +1,66 @@
-// Title: Load an Excel workbook from a file into memory with Aspose.Cells for .NET (C#)
-// Common Searches: how to read an .xlsx file into a Workbook object using Aspose.Cells in C# | Aspose.Cells C# code to open an Excel workbook from a file path for further processing | example of loading an Excel workbook into memory with Aspose.Cells .NET library | C# Aspose.Cells load workbook from local file and access first worksheet | using Aspose.Cells to import an existing .xlsx into a Workbook instance in .NET
-// Tags: Aspose.Cells load workbook from file | C# read .xlsx into memory using Aspose.Cells | initialize Workbook with file name in .NET | open Excel workbook for further processing in C# | Aspose.Cells workbook loading pattern | load Excel file into Workbook instance C#
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The code creates a Workbook object by loading the 'input.xlsx' file from disk, then accesses the first worksheet, making the workbook ready for additional manipulation.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the Excel file to be loaded
-        string filePath = "input.xlsx";
+        // Determine the Excel file to load.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise a default file name in the current directory is assumed.
+        string filePath = args.Length > 0 ? args[0] : "Sample.xlsx";
 
-        // Load the workbook from the file into memory
-        Workbook workbook = new Workbook(filePath);
+        if (!File.Exists(filePath))
+        {
+            Console.Error.WriteLine($"Error: The file \"{filePath}\" does not exist.");
+            return;
+        }
 
-        // The workbook is now ready for further manipulation
-        // Example: access the first worksheet
-        Worksheet firstSheet = workbook.Worksheets[0];
+        try
+        {
+            // -----------------------------------------------------------------
+            // Load the workbook into memory.
+            // The simplest constructor takes the file path directly.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook(filePath);
 
-        // Additional processing can be performed here
+            // Alternative loading with explicit LoadOptions (uncomment if needed):
+            // LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // loadOptions.MemorySetting = MemorySetting.MemoryPreference;
+            // using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+            // {
+            //     workbook = new Workbook(fs, loadOptions);
+            // }
+
+            Console.WriteLine($"Workbook loaded successfully. Worksheet count: {workbook.Worksheets.Count}");
+
+            // -----------------------------------------------------------------
+            // Demonstrate basic manipulation: read a cell, write a new value.
+            // -----------------------------------------------------------------
+            Worksheet firstSheet = workbook.Worksheets[0];
+            Cell cellA1 = firstSheet.Cells["A1"];
+
+            Console.WriteLine($"First worksheet name: {firstSheet.Name}");
+            Console.WriteLine($"Cell A1 value: {(cellA1.Value ?? "null")}");
+
+            // Write a new value into B2.
+            firstSheet.Cells["B2"].PutValue("Loaded and modified");
+
+            // -----------------------------------------------------------------
+            // Save the modified workbook to a new file to prove the changes.
+            // -----------------------------------------------------------------
+            string outputPath = Path.Combine(
+                Path.GetDirectoryName(filePath) ?? string.Empty,
+                "Modified_" + Path.GetFileName(filePath));
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Modified workbook saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Exception while loading or processing the workbook: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

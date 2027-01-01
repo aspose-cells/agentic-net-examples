@@ -1,41 +1,74 @@
-// Title: Convert an XLSX workbook with slicers to a macro‑enabled XLSM file while preserving VBA using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells save workbook with slicers as .xlsm preserving macros | How to keep VBA code when converting XLSX to XLSM with Aspose.Cells | Load an Excel file containing slicers and export to macro‑enabled format using Aspose.Cells .NET | Aspose.Cells OoxmlSaveOptions macro-enabled workbook example C# | Convert slicer‑enabled workbook to .xlsm without losing VBA project in C#
-// Tags: macro-enabled XLSM export with Aspose.Cells | retain VBA project during format conversion | load slicer‑containing workbook via LoadOptions | OoxmlSaveOptions usage for macro‑enabled files | C# conversion of XLSX to XLSM preserving slicers
+// Title: Convert an Excel workbook with slicers to a macro‑enabled XLSM file while preserving VBA code using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook containing slicers as macro‑enabled XLSM preserving VBA | How to keep slicers and VBA macros when converting Excel file to .xlsm with Aspose.Cells | C# example for exporting Excel workbook with slicers and VBA project to XLSM using Aspose.Cells | Saving Excel workbook with slicers to macro‑enabled format without losing VBA code | Aspose.Cells .NET load workbook with slicers and export to XLSM while retaining macros
+// Tags: save workbook as xlsm Aspose.Cells | preserve slicers during XLSM export | retain VBA project when saving Excel with Aspose | macro‑enabled Excel file generation C# | Aspose.Cells slicer support in macro‑enabled workbooks
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The sample checks for the source XLSX file, loads it with LoadOptions (which also loads any embedded VBA project), and then saves it as a macro‑enabled XLSM file using OoxmlSaveOptions. All slicers and VBA code remain intact, and basic error handling reports success or failures.
-class Program
+namespace SaveWorkbookWithSlicersAndVba
 {
-    static void Main()
+    // The sample program validates input arguments, loads an Excel workbook that may contain slicers, tables, and charts using Aspose.Cells, checks for an embedded VBA project, and then saves the workbook as a macro‑enabled XLSM file, ensuring that both slicers and any VBA code are retained.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsm";
-
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            try
+            {
+                // Validate arguments
+                if (args.Length < 1)
+                {
+                    Console.WriteLine("Usage: SaveWorkbookWithSlicersAndVba <inputWorkbookPath> [outputWorkbookPath]");
+                    return;
+                }
 
-        try
-        {
-            // Load the workbook (VBA project will be loaded automatically if present).
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            var workbook = new Workbook(inputPath, loadOptions);
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-            // Save as macro‑enabled workbook. VBA project is preserved by default.
-            var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsm);
-            workbook.Save(outputPath, saveOptions);
+                // Determine output path
+                string outputPath;
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    // Replace existing extension with .xlsm or add .xlsm if none
+                    string directory = Path.GetDirectoryName(inputPath);
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    outputPath = Path.Combine(directory, fileNameWithoutExt + ".xlsm");
+                }
 
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook (it may contain slicers, tables, charts, etc.)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Check for VBA project presence
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("Warning: No VBA project detected in the source workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"VBA project found. Modules count: {vbaProject.Modules.Count}");
+                }
+
+                // Save as macro‑enabled workbook (XLSM) which preserves slicers and VBA code
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\" as macro‑enabled format.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

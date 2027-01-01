@@ -1,6 +1,6 @@
-// Title: Export Excel custom document properties to JSON using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export custom document properties from an .xlsx to a JSON file | How to read custom properties of an Excel workbook with Aspose.Cells and serialize them | Aspose.Cells .NET list custom document properties and save as JSON | Sample code for extracting Excel custom properties to JSON in C# | Convert Excel custom document properties to JSON using Aspose.Cells library
-// Tags: Aspose.Cells custom document properties to JSON | C# enumerate Excel custom properties | serialize Excel custom properties with System.Text.Json | extract custom properties from .xlsx using Aspose.Cells | JSON file generation for Excel metadata C#
+// Title: Export Excel custom document properties to a formatted JSON file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read custom document properties and save as JSON | How to list custom properties from an Excel file and export to JSON in .NET | Serialize Excel workbook custom properties to JSON with Aspose.Cells | C# code to extract custom document properties from .xlsx and write JSON file | Export custom properties of an Excel workbook using Aspose.Cells API
+// Tags: Aspose.Cells export custom document properties to JSON | C# enumerate Excel custom properties using Aspose.Cells | System.Text.Json serialization of workbook custom properties | Read .xlsx custom document properties with Aspose.Cells .NET | Generate JSON output from Excel custom properties in C#
 
 using System;
 using System.Collections.Generic;
@@ -8,76 +8,88 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomPropertiesExport
+namespace ExportCustomPropertiesToJson
 {
-    // DTO for JSON serialization of custom document properties
-    // The example loads an Excel workbook with Aspose.Cells, iterates through its CustomDocumentProperties collection, captures each property's name, type, and value into a DTO, serializes the collection to indented JSON using System.Text.Json, and writes the output to a file, handling missing files and creating the output directory as needed.
+    // DTO for JSON serialization of a custom property
+    // The example loads an Excel workbook with Aspose.Cells, accesses its CustomDocumentProperties collection, iterates each property to capture its name, type, and value (handling nulls), stores the data in a DTO list, serializes the list to indented JSON using System.Text.Json, ensures the output directory exists, and writes the JSON to a user‑specified file.
     public class CustomPropertyInfo
     {
-        public string? Name { get; set; }
-        public string? Type { get; set; }
-        public object? Value { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Type { get; set; } = string.Empty;
+        public object Value { get; set; } = new object();
     }
 
     class Program
     {
         static void Main(string[] args)
         {
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: ExportCustomPropertiesToJson <input-workbook-path> [output-json-path]");
+                return;
+            }
+
+            string workbookPath = args[0];
+            string outputJsonPath = args.Length > 1 ? args[1] : "custom_properties.json";
+
+            // Verify that the workbook file exists
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Path to the source workbook
-                string workbookPath = "input.xlsx";
-
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(workbookPath))
-                {
-                    Console.WriteLine($"Error: Workbook file '{workbookPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook using Aspose.Cells
+                // Load the workbook
                 Workbook workbook = new Workbook(workbookPath);
 
-                // Collection to store extracted custom property data
-                List<CustomPropertyInfo> properties = new List<CustomPropertyInfo>();
+                // Retrieve the collection of custom document properties
+                var customProps = workbook.CustomDocumentProperties;
 
-                // Iterate over all custom document properties
-                foreach (var prop in workbook.CustomDocumentProperties)
+                // Prepare a list to hold serializable property information
+                List<CustomPropertyInfo> propList = new List<CustomPropertyInfo>();
+
+                // Enumerate each custom property
+                foreach (var prop in customProps)
                 {
-                    // Build DTO for each property
-                    var info = new CustomPropertyInfo
+                    // Some properties may have null values; handle gracefully
+                    object value = prop.Value;
+                    string typeName = prop.Type.ToString(); // DocumentPropertyType enum
+
+                    propList.Add(new CustomPropertyInfo
                     {
                         Name = prop.Name,
-                        Type = prop.Type.ToString(),
-                        Value = prop.Value
-                    };
-
-                    properties.Add(info);
+                        Type = typeName,
+                        Value = value ?? string.Empty
+                    });
                 }
 
-                // Serialize the list to formatted JSON
-                string json = JsonSerializer.Serialize(
-                    properties,
-                    new JsonSerializerOptions { WriteIndented = true });
+                // Serialize the list to JSON with indentation for readability
+                JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
 
-                // Output JSON to a file
-                string outputPath = "customProperties.json";
+                string jsonOutput = JsonSerializer.Serialize(propList, jsonOptions);
 
-                // Ensure the directory for the output file exists
-                string? outputDir = Path.GetDirectoryName(outputPath);
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputJsonPath));
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                File.WriteAllText(outputPath, json);
+                // Write JSON to the specified output file
+                File.WriteAllText(outputJsonPath, jsonOutput);
 
-                Console.WriteLine($"Custom properties exported to '{outputPath}'.");
+                Console.WriteLine($"Successfully exported {propList.Count} custom properties to \"{outputJsonPath}\".");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

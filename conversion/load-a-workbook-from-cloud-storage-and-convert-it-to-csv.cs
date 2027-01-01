@@ -1,88 +1,60 @@
-// Title: Download an Excel workbook from a cloud URL and save it as CSV using Aspose.Cells for .NET
-// Common Searches: C# code to download an .xlsx file from a web URL and convert it to CSV with Aspose.Cells | How to load an Excel workbook from HttpClient stream in Aspose.Cells .NET | Aspose.Cells example for converting a remote workbook to CSV in C# | Fallback to local Excel file when cloud download fails using Aspose.Cells | Save first worksheet as CSV using Aspose.Cells SaveFormat in .NET | Convert Excel to CSV without saving intermediate file using memory stream Aspose.Cells
-// Tags: download workbook via HttpClient Aspose.Cells | load workbook from memory stream C# | fallback local Excel loading Aspose.Cells | save worksheet as CSV SaveFormat.Csv | convert remote .xlsx to .csv Aspose.Cells | Aspose.Cells cloud to CSV conversion
+// Title: Download an Excel workbook from a URL and convert it to CSV using Aspose.Cells for .NET
+// Common Searches: C# download Excel file from HTTP URL and save as CSV with Aspose.Cells | Aspose.Cells convert remote workbook stream to CSV in .NET | How to load Excel workbook from cloud storage into Aspose.Cells and export CSV | Using HttpClient to fetch Excel and convert to CSV with Aspose.Cells C# | Programmatically convert online Excel file to CSV using Aspose.Cells library
+// Tags: Aspose.Cells download workbook stream | Workbook.Save CSV format | HttpClient fetch Excel for Aspose | C# remote Excel to CSV conversion | Aspose.Cells load from stream
 
 using System;
 using System.IO;
 using System.Net.Http;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The sample demonstrates how to download an Excel workbook from a cloud URL using HttpClient, optionally fall back to a local file or create a new workbook, and then export the first worksheet to CSV with Aspose.Cells' Save method and SaveFormat.Csv.
-class Program
+namespace AsposeCellsCsvConverter
 {
-    static async Task Main()
+    // A C# console app that accepts a workbook URL and an output path, downloads the Excel file via HttpClient, loads it into an Aspose.Cells Workbook from the response stream, and saves the content as a CSV file using SaveFormat.Csv.
+    class Program
     {
-        // URL of the workbook stored in the cloud
-        string cloudFileUrl = "https://example.com/path/to/workbook.xlsx";
-
-        // Path to a local fallback workbook (optional)
-        string localFallbackPath = "fallback.xlsx";
-
-        Workbook workbook = null;
-
-        try
+        static void Main(string[] args)
         {
-            // Attempt to download the workbook from the cloud
-            using (HttpClient httpClient = new HttpClient())
-            using (HttpResponseMessage response = await httpClient.GetAsync(cloudFileUrl))
+            if (args == null || args.Length < 2)
             {
-                if (response.IsSuccessStatusCode)
+                Console.WriteLine("Usage: AsposeCellsCsvConverter <WorkbookUrl> <OutputCsvPath>");
+                return;
+            }
+
+            string workbookUrl = args[0];
+            string outputCsvPath = args[1];
+
+            try
+            {
+                // Download the workbook from the provided URL
+                using (HttpClient httpClient = new HttpClient())
                 {
-                    using (Stream downloadStream = await response.Content.ReadAsStreamAsync())
-                    using (MemoryStream memoryStream = new MemoryStream())
+                    Console.WriteLine($"Downloading workbook from: {workbookUrl}");
+                    HttpResponseMessage response = httpClient.GetAsync(workbookUrl).Result;
+                    response.EnsureSuccessStatusCode();
+
+                    using (Stream workbookStream = response.Content.ReadAsStreamAsync().Result)
                     {
-                        await downloadStream.CopyToAsync(memoryStream);
-                        memoryStream.Position = 0; // Reset stream position for reading
-                        workbook = new Workbook(memoryStream);
+                        // Load the workbook from the stream
+                        Console.WriteLine("Loading workbook into Aspose.Cells...");
+                        Workbook workbook = new Workbook(workbookStream);
+
+                        // Save the workbook as CSV
+                        Console.WriteLine($"Saving workbook as CSV to: {outputCsvPath}");
+                        workbook.Save(outputCsvPath, SaveFormat.Csv);
+
+                        // Clean up
+                        workbook.Dispose();
                     }
                 }
-                else
-                {
-                    Console.WriteLine($"Failed to download workbook. HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Exception during download: {ex.Message}");
-        }
 
-        // If download failed, try loading a local fallback workbook
-        if (workbook == null)
-        {
-            if (File.Exists(localFallbackPath))
-            {
-                try
-                {
-                    workbook = new Workbook(localFallbackPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load local fallback workbook: {ex.Message}");
-                }
+                Console.WriteLine("Conversion completed successfully.");
             }
-            else
+            catch (Exception ex)
             {
-                // No source workbook available; create a new empty workbook
-                workbook = new Workbook();
-                // Optionally add sample data to the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample");
-                sheet.Cells["B1"].PutValue("Data");
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        // Convert and save the first worksheet as CSV
-        try
-        {
-            string outputCsvPath = "output.csv";
-            workbook.Save(outputCsvPath, SaveFormat.Csv);
-            Console.WriteLine($"Workbook saved as CSV to '{outputCsvPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving CSV: {ex.Message}");
         }
     }
 }

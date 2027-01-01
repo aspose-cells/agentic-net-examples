@@ -1,80 +1,92 @@
-// Title: Export custom document properties from an Excel workbook to a "Metadata" worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to read custom document properties from an Excel file and write them to a new sheet using Aspose.Cells C# | Aspose.Cells export custom properties to a worksheet named Metadata in .NET | C# code to create a Metadata worksheet and list workbook custom properties with Aspose.Cells | save workbook with added Metadata sheet while preserving custom properties using Aspose.Cells | ensure output directory exists before saving Excel workbook with Aspose.Cells C#
-// Tags: retrieve custom document properties Aspose.Cells | add Metadata sheet to workbook Aspose.Cells | populate Excel cells with property name and value Aspose.Cells | save workbook to new location ensuring directory exists C# | access CustomDocumentProperties collection Aspose.Cells
+// Title: C# utility to read custom document properties from an XLSX workbook and write them into a "Metadata" worksheet using Aspose.Cells
+// Common Searches: how to list custom document properties of an Excel workbook in a new sheet using Aspose.Cells C# | Aspose.Cells C# create a Metadata worksheet that contains custom property names and values | extract custom Excel properties and save them to a worksheet programmatically with Aspose.Cells | C# read custom document properties from .xlsx and write them to a sheet named Metadata | using Aspose.Cells to export workbook custom properties to a table in Excel
+// Tags: read custom document properties Aspose.Cells | write property name and value to worksheet Aspose.Cells | create or replace Metadata sheet Excel C# | auto fit columns after populating data Aspose.Cells | save workbook as Xlsx using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace WorkbookMetadataApp
+namespace MetadataExtractor
 {
-    // The utility loads an Excel workbook, reads its CustomDocumentProperties collection, creates a worksheet named "Metadata" if missing, writes a header row and then each property's name and value into columns A and B, ensures the destination folder exists, and saves the updated workbook to the specified path, handling any errors with a try‑catch block.
-    public class WorkbookMetadataUtility
-    {
-        /// <param name="sourcePath">Full path to the input workbook.</param>
-        /// <param name="destinationPath">Full path where the modified workbook will be saved.</param>
-        public static void ExportCustomProperties(string sourcePath, string destinationPath)
-        {
-            try
-            {
-                // Verify source file exists to avoid FileNotFoundException.
-                if (!File.Exists(sourcePath))
-                    throw new FileNotFoundException($"Source file not found: {sourcePath}");
-
-                // Load the workbook from the specified file.
-                var workbook = new Workbook(sourcePath);
-
-                // Access the collection of custom document properties.
-                var customProps = workbook.CustomDocumentProperties;
-
-                // Retrieve or create the "Metadata" worksheet.
-                var metadataSheet = workbook.Worksheets["Metadata"];
-                if (metadataSheet == null)
-                {
-                    int sheetIndex = workbook.Worksheets.Add();
-                    metadataSheet = workbook.Worksheets[sheetIndex];
-                    metadataSheet.Name = "Metadata";
-                }
-
-                // Write header titles.
-                metadataSheet.Cells[0, 0].PutValue("Property Name");
-                metadataSheet.Cells[0, 1].PutValue("Property Value");
-
-                // Populate the sheet with each custom property's name and value.
-                int currentRow = 1;
-                foreach (var prop in customProps)
-                {
-                    metadataSheet.Cells[currentRow, 0].PutValue(prop.Name);
-                    metadataSheet.Cells[currentRow, 1].PutValue(prop.Value);
-                    currentRow++;
-                }
-
-                // Ensure the destination directory exists.
-                var destDir = Path.GetDirectoryName(destinationPath);
-                if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
-                {
-                    Directory.CreateDirectory(destDir);
-                }
-
-                // Save the workbook with the new "Metadata" sheet.
-                workbook.Save(destinationPath);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error exporting custom properties: {ex.Message}");
-            }
-        }
-    }
-
+    // The example validates command‑line arguments, loads the specified XLSX file with Aspose.Cells, retrieves all custom document properties, creates (or clears) a worksheet named "Metadata", writes each property's name and value into two columns with headers, auto‑fits the columns for readability, and saves the updated workbook to the output path.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example usage: adjust paths as needed.
-            string sourcePath = "input.xlsx";
-            string destinationPath = "output_with_metadata.xlsx";
+            // Validate arguments
+            if (args.Length < 1 || args.Length > 2)
+            {
+                Console.WriteLine("Usage: MetadataExtractor <input.xlsx> [output.xlsx]");
+                return;
+            }
 
-            WorkbookMetadataUtility.ExportCustomProperties(sourcePath, destinationPath);
+            string inputPath = args[0];
+            string outputPath = args.Length == 2
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty,
+                               "Metadata_" + Path.GetFileName(inputPath));
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access custom document properties
+                CustomDocumentPropertyCollection customProps = workbook.CustomDocumentProperties;
+
+                // Get or create the "Metadata" worksheet
+                Worksheet metaSheet = GetOrCreateMetadataWorksheet(workbook);
+
+                // Write headers
+                metaSheet.Cells["A1"].PutValue("Property Name");
+                metaSheet.Cells["B1"].PutValue("Property Value");
+
+                // Write each custom property
+                int row = 2;
+                foreach (DocumentProperty prop in customProps)
+                {
+                    metaSheet.Cells[row, 0].PutValue(prop.Name);
+                    metaSheet.Cells[row, 1].PutValue(prop.Value?.ToString() ?? string.Empty);
+                    row++;
+                }
+
+                // Adjust column widths for readability
+                metaSheet.AutoFitColumns();
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Metadata worksheet successfully written to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static Worksheet GetOrCreateMetadataWorksheet(Workbook workbook)
+        {
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (string.Equals(ws.Name, "Metadata", StringComparison.OrdinalIgnoreCase))
+                {
+                    ws.Cells.Clear();
+                    return ws;
+                }
+            }
+
+            int index = workbook.Worksheets.Add();
+            Worksheet newWs = workbook.Worksheets[index];
+            newWs.Name = "Metadata";
+            return newWs;
         }
     }
 }

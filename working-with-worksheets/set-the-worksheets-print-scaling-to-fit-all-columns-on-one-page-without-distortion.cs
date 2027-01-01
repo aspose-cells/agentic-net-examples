@@ -1,56 +1,71 @@
-// Title: Configure Aspose.Cells worksheet to fit all columns on a single printed page without scaling distortion (C#)
-// Common Searches: Aspose.Cells C# set worksheet to fit all columns on one printed page | How to prevent scaling distortion when printing Excel with Aspose.Cells .NET | FitToPagesWide = 1 and FitToPagesTall = 0 example using Aspose.Cells | Set worksheet page setup zoom to 100% in Aspose.Cells C# | Print Excel worksheet with columns fitting on one page using Aspose.Cells API
-// Tags: Aspose.Cells worksheet page setup fit to pages wide | C# set FitToPagesTall zero Aspose.Cells | Aspose.Cells print scaling 100 percent | Excel column fit single page Aspose.Cells | Aspose.Cells page setup zoom property
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel workbook, accesses the first worksheet, and configures its PageSetup so that all columns fit on a single printed page by setting FitToPagesWide to 1 and FitToPagesTall to 0, while preserving original size with a Zoom of 100%. It ensures the output directory exists and saves the modified workbook.
-class Program
+namespace WorksheetPrintScalingDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            try
+            {
+                // Determine input file path (if provided as first argument)
+                string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-            // Get the first worksheet (or specify the desired one)
-            Worksheet sheet = workbook.Worksheets[0];
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleData";
 
-            // Access the page setup of the worksheet
-            PageSetup pageSetup = sheet.PageSetup;
+                    // Populate some sample data across many columns to demonstrate scaling
+                    for (int col = 0; col < 20; col++)
+                    {
+                        ws.Cells[0, col].PutValue($"Header {col + 1}");
+                        for (int row = 1; row <= 30; row++)
+                        {
+                            ws.Cells[row, col].PutValue($"R{row}C{col + 1}");
+                        }
+                    }
 
-            // Fit all columns on a single page (wide)
-            pageSetup.FitToPagesWide = 1;
+                    Console.WriteLine("Created new workbook with sample data because input file was not found.");
+                }
 
-            // Allow any number of pages tall (0 means unlimited)
-            pageSetup.FitToPagesTall = 0;
+                // Access the first worksheet (or any specific worksheet you want to modify)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Set scaling to 100% (no distortion) using Zoom property
-            pageSetup.Zoom = 100;
+                // ------------------------------------------------------------
+                // Set print scaling to fit all columns on one page without distortion
+                // ------------------------------------------------------------
+                // Fit all columns on a single page while allowing rows to flow onto additional pages.
+                worksheet.PageSetup.FitToPagesWide = 1;   // 1 page wide
+                worksheet.PageSetup.FitToPagesTall = 0;   // 0 = automatic (no restriction on height)
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+                // Ensure that the scaling does not distort the content by keeping the zoom at 100%.
+                worksheet.PageSetup.Zoom = 100;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Save the workbook with the new page setup
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with print scaling applied to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors to the console
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

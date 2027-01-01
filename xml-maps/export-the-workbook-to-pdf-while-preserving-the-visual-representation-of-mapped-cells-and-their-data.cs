@@ -1,63 +1,59 @@
-// Title: Export an Excel workbook containing XML maps to PDF while preserving the visual layout using Aspose.Cells for .NET
-// Common Searches: C# how to convert an Excel file with XML maps to PDF using Aspose.Cells and keep the original sheet layout | Aspose.Cells PDFSaveOptions preserve worksheet appearance when saving workbook as PDF in .NET | Export Excel workbook to PDF with one page per sheet and PDF/A‑1b compliance using C# | Calculate formulas before exporting Excel to PDF with Aspose.Cells to ensure mapped cell values are displayed | Save Excel workbook as PDF while maintaining visual representation of mapped cells in .NET
-// Tags: PdfSaveOptions OnePagePerSheet Aspose.Cells | Aspose.Cells PDF export layout preservation | calculate formulas before PDF conversion Aspose.Cells | PDF/A-1b compliance Aspose.Cells | Excel XML maps PDF conversion Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
+using Aspose.Cells.LowCode;
 
-namespace ExportWorkbookToPdf
+class Program
 {
-    // The example loads an Excel workbook, forces formula recalculation to update mapped cell values, configures PdfSaveOptions with OnePagePerSheet and PDF/A‑1b compliance to retain the original worksheet layout, saves the workbook as a PDF, and disposes resources.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Paths for input workbook and output PDF
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            // Define input and output paths (adjust as needed)
-            string inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
-            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.pdf");
+            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+        try
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Ensure that all formulas are calculated so that the visual data is up‑to‑date
+            workbook.CalculateFormula();
+
+            // Configure PDF save options to preserve visual fidelity
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
-                return;
-            }
+                // Render each worksheet on a separate page to keep layout intact
+                OnePagePerSheet = true
+                // Compliance setting is optional; omitted if not available in the current version
+            };
 
-            Workbook workbook = null;
-            try
+            // Set image resampling for high‑quality embedded images
+            pdfOptions.SetImageResample(220, 100);
+
+            // Low‑code wrapper (optional but demonstrates the LowCode API)
+            LowCodePdfSaveOptions lowCodeOptions = new LowCodePdfSaveOptions
             {
-                // Load the workbook
-                workbook = new Workbook(inputPath);
+                OutputFile = outputPath,
+                PdfOptions = pdfOptions
+            };
 
-                // Ensure all formulas are calculated so that the visual representation is up‑to‑date
-                workbook.CalculateFormula();
+            // Save the workbook as PDF using the configured options
+            workbook.Save(lowCodeOptions.OutputFile, lowCodeOptions.PdfOptions);
 
-                // Configure PDF save options to preserve the visual layout
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Export each worksheet as a single page to keep the original layout
-                    OnePagePerSheet = true,
-                    // Produce PDF/A‑1b for better compatibility (optional)
-                    Compliance = PdfCompliance.PdfA1b
-                };
-
-                // Save the workbook as PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully exported to PDF at '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred during the export process:");
-                Console.WriteLine(ex.Message);
-            }
-            finally
-            {
-                // Clean up resources
-                workbook?.Dispose();
-            }
+            Console.WriteLine($"Workbook successfully exported to PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred while exporting the workbook to PDF:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

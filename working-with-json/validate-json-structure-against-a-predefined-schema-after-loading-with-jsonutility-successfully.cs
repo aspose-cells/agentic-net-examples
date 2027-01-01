@@ -1,181 +1,192 @@
-// Title: Validate an Employees JSON array with System.Text.Json and import it into an Excel workbook using Aspose.Cells in C#
-// Common Searches: c# code to manually validate a JSON array schema before processing | how to use Aspose.Cells JsonUtility to import JSON data into a worksheet | setting up JsonLayoutOptions for date and number formatting in Aspose.Cells | import JSON to Excel while ignoring null values with Aspose.Cells | example of collecting validation error messages from System.Text.Json parsing
-// Tags: json structure validation with System.Text.Json | Aspose.Cells JsonUtility import to worksheet | convert json array to excel table c# | ignore null values during json to excel conversion | custom date format json import Aspose.Cells | numeric formatting json import Aspose.Cells | employees json schema validation c#
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 using Aspose.Cells.Utility;
 
-namespace JsonSchemaValidationDemo
+class Program
 {
-    // The sample program defines an Employees JSON array, validates its structure using System.Text.Json by checking required fields (Id, Name, HireDate, Salary) and gathering any errors, then creates an in‑memory Aspose.Cells Workbook. It configures JsonLayoutOptions (ArrayAsTable, ConvertNumericOrDate, IgnoreNull, DateFormat, NumberFormat) and imports the validated JSON into the first worksheet starting at cell A1. Finally, the workbook is saved as Employees.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // ------------------------------------------------------------
-            // 1. Prepare JSON data (could be read from a file)
-            // ------------------------------------------------------------
-            string jsonData = @"
-            {
-                ""Employees"": [
-                    {
-                        ""Id"": 1,
-                        ""Name"": ""John Doe"",
-                        ""HireDate"": ""2023-01-15"",
-                        ""Salary"": 75000.50,
-                        ""Department"": null
-                    },
-                    {
-                        ""Id"": 2,
-                        ""Name"": ""Jane Smith"",
-                        ""HireDate"": ""2022-07-01"",
-                        ""Salary"": 82000,
-                        ""Department"": ""Finance""
-                    }
-                ]
+            // -------------------- 1. Define JSON and its schema --------------------
+            string json = @"{
+                ""Name"": ""John Doe"",
+                ""Age"": 30,
+                ""Email"": ""john.doe@example.com"",
+                ""IsActive"": true,
+                ""JoinDate"": ""2023-05-15""
             }";
 
-            // ------------------------------------------------------------
-            // 2. Validate JSON against a simple schema (manual validation)
-            // ------------------------------------------------------------
-            bool isValid;
-            IList<string> validationErrors;
+            string schemaJson = @"{
+                ""type"": ""object"",
+                ""properties"": {
+                    ""Name"":    { ""type"": ""string"" },
+                    ""Age"":     { ""type"": ""integer"" },
+                    ""Email"":   { ""type"": ""string"", ""format"": ""email"" },
+                    ""IsActive"":{ ""type"": ""boolean"" },
+                    ""JoinDate"":{ ""type"": ""string"", ""format"": ""date"" }
+                },
+                ""required"": [ ""Name"", ""Age"", ""Email"", ""IsActive"", ""JoinDate"" ],
+                ""additionalProperties"": false
+            }";
 
-            try
-            {
-                isValid = ValidateJsonStructure(jsonData, out validationErrors);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Unexpected error during validation: " + ex.Message);
-                return;
-            }
+            // -------------------- 2. Validate JSON against the schema --------------------
+            bool isValid = ValidateJson(json, schemaJson, out IList<string> validationErrors);
+            Console.WriteLine($"JSON validation result: {(isValid ? "Valid" : "Invalid")}");
 
             if (!isValid)
             {
-                Console.WriteLine("JSON validation failed. Errors:");
+                Console.WriteLine("Validation errors:");
                 foreach (var err in validationErrors)
-                {
-                    Console.WriteLine("- " + err);
-                }
-
-                // Stop further processing if validation fails.
+                    Console.WriteLine($"- {err}");
+                // Since validation failed we stop further processing.
                 return;
             }
 
-            Console.WriteLine("JSON validation succeeded.");
+            // -------------------- 3. Import the validated JSON into an Excel workbook --------------------
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // ------------------------------------------------------------
-            // 3. Import the validated JSON into an Excel workbook using Aspose.Cells
-            // ------------------------------------------------------------
-            try
+            // Configure import options.
+            JsonLayoutOptions options = new JsonLayoutOptions
             {
-                // Create a new workbook (in-memory)
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+                ArrayAsTable = true,               // Treat arrays as tables.
+                ConvertNumericOrDate = true,       // Convert numbers/dates automatically.
+                DateFormat = "yyyy-MM-dd",         // Expected date format.
+                IgnoreNull = false,                // Keep null values (if any).
+                IgnoreTitle = true                 // Skip title rows for a cleaner sheet.
+            };
 
-                // Configure import options
-                JsonLayoutOptions importOptions = new JsonLayoutOptions
+            // Import JSON data starting at cell A1 (row 0, column 0).
+            JsonUtility.ImportData(json, sheet.Cells, 0, 0, options);
+
+            // Save the workbook to disk.
+            string outputPath = "ImportedJson.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"JSON successfully imported to Excel file: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Validates a JSON string against a JSON Schema (basic validation).
+    /// </summary>
+    /// <param name="json">The JSON document to validate.</param>
+    /// <param name="schemaJson">The JSON Schema definition.</param>
+    /// <param name="errorMessages">Collected validation error messages.</param>
+    /// <returns>True if the JSON conforms to the schema; otherwise false.</returns>
+    static bool ValidateJson(string json, string schemaJson, out IList<string> errorMessages)
+    {
+        errorMessages = new List<string>();
+        try
+        {
+            using JsonDocument schemaDoc = JsonDocument.Parse(schemaJson);
+            using JsonDocument jsonDoc = JsonDocument.Parse(json);
+
+            // Extract required property names.
+            var required = new HashSet<string>();
+            if (schemaDoc.RootElement.TryGetProperty("required", out JsonElement requiredElem) &&
+                requiredElem.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in requiredElem.EnumerateArray())
                 {
-                    ArrayAsTable = true,          // Treat arrays as tables
-                    ConvertNumericOrDate = true,  // Convert numbers and dates
-                    IgnoreNull = true,            // Skip null values
-                    IgnoreTitle = false,          // Keep titles (object property names)
-                    DateFormat = "yyyy-MM-dd",    // Expected date format in JSON
-                    NumberFormat = "#,##0.00"
+                    if (item.ValueKind == JsonValueKind.String)
+                        required.Add(item.GetString());
+                }
+            }
+
+            // Extract property definitions.
+            var properties = new Dictionary<string, (string type, string format)>();
+            if (schemaDoc.RootElement.TryGetProperty("properties", out JsonElement propsElem) &&
+                propsElem.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in propsElem.EnumerateObject())
+                {
+                    string type = null;
+                    string format = null;
+                    if (prop.Value.TryGetProperty("type", out JsonElement typeElem) && typeElem.ValueKind == JsonValueKind.String)
+                        type = typeElem.GetString();
+                    if (prop.Value.TryGetProperty("format", out JsonElement formatElem) && formatElem.ValueKind == JsonValueKind.String)
+                        format = formatElem.GetString();
+
+                    properties[prop.Name] = (type, format);
+                }
+            }
+
+            // Validate each required property.
+            foreach (var req in required)
+            {
+                if (!jsonDoc.RootElement.TryGetProperty(req, out JsonElement value))
+                {
+                    errorMessages.Add($"Missing required property: {req}");
+                    continue;
+                }
+
+                if (!properties.TryGetValue(req, out var def))
+                {
+                    errorMessages.Add($"Schema does not define property: {req}");
+                    continue;
+                }
+
+                // Type validation.
+                bool typeOk = def.type switch
+                {
+                    "string" => value.ValueKind == JsonValueKind.String,
+                    "integer" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
+                    "boolean" => value.ValueKind == JsonValueKind.True || value.ValueKind == JsonValueKind.False,
+                    _ => true
                 };
 
-                // Import JSON data into the worksheet starting at cell A1 (row 0, column 0)
-                JsonUtility.ImportData(jsonData, worksheet.Cells, 0, 0, importOptions);
-
-                // Ensure the output directory exists
-                string outputPath = Path.Combine(Environment.CurrentDirectory, "Employees.xlsx");
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
+                if (!typeOk)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    errorMessages.Add($"Property '{req}' has invalid type. Expected {def.type}.");
+                    continue;
                 }
 
-                // Save the workbook to a file for visual verification
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                // Format validation (email, date).
+                if (!string.IsNullOrEmpty(def.format))
+                {
+                    if (def.format == "email")
+                    {
+                        string email = value.GetString();
+                        // Simple email regex.
+                        if (!Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                            errorMessages.Add($"Property '{req}' is not a valid email.");
+                    }
+                    else if (def.format == "date")
+                    {
+                        string dateStr = value.GetString();
+                        if (!DateTime.TryParseExact(dateStr, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out _))
+                            errorMessages.Add($"Property '{req}' is not a valid date (expected yyyy-MM-dd).");
+                    }
+                }
             }
-            catch (Exception ex)
+
+            // AdditionalProperties check.
+            if (schemaDoc.RootElement.TryGetProperty("additionalProperties", out JsonElement addPropElem) &&
+                addPropElem.ValueKind == JsonValueKind.False)
             {
-                Console.WriteLine("An error occurred while importing JSON to Excel:");
-                Console.WriteLine(ex.Message);
+                foreach (var prop in jsonDoc.RootElement.EnumerateObject())
+                {
+                    if (!properties.ContainsKey(prop.Name))
+                        errorMessages.Add($"Unexpected property '{prop.Name}' not allowed by schema.");
+                }
             }
+
+            return errorMessages.Count == 0;
         }
-
-        /// <param name="json">The JSON string to validate.</param>
-        /// <param name="errors">A list that will contain validation error messages.</param>
-        /// <returns>True if validation passes; otherwise false.</returns>
-        private static bool ValidateJsonStructure(string json, out IList<string> errors)
+        catch (Exception ex)
         {
-            errors = new List<string>();
-
-            try
-            {
-                using JsonDocument doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("Employees", out JsonElement employeesElement) ||
-                    employeesElement.ValueKind != JsonValueKind.Array)
-                {
-                    errors.Add("Root element must contain an 'Employees' array.");
-                    return false;
-                }
-
-                int index = 0;
-                foreach (JsonElement employee in employeesElement.EnumerateArray())
-                {
-                    index++;
-
-                    // Id (integer)
-                    if (!employee.TryGetProperty("Id", out JsonElement idElem) ||
-                        idElem.ValueKind != JsonValueKind.Number ||
-                        !idElem.TryGetInt32(out _))
-                    {
-                        errors.Add($"Employee #{index}: Missing or invalid 'Id'.");
-                    }
-
-                    // Name (string)
-                    if (!employee.TryGetProperty("Name", out JsonElement nameElem) ||
-                        nameElem.ValueKind != JsonValueKind.String)
-                    {
-                        errors.Add($"Employee #{index}: Missing or invalid 'Name'.");
-                    }
-
-                    // HireDate (string, date format)
-                    if (!employee.TryGetProperty("HireDate", out JsonElement dateElem) ||
-                        dateElem.ValueKind != JsonValueKind.String ||
-                        !DateTime.TryParse(dateElem.GetString(), out _))
-                    {
-                        errors.Add($"Employee #{index}: Missing or invalid 'HireDate'.");
-                    }
-
-                    // Salary (number)
-                    if (!employee.TryGetProperty("Salary", out JsonElement salaryElem) ||
-                        salaryElem.ValueKind != JsonValueKind.Number)
-                    {
-                        errors.Add($"Employee #{index}: Missing or invalid 'Salary'.");
-                    }
-                }
-
-                return errors.Count == 0;
-            }
-            catch (JsonException je)
-            {
-                errors.Add("Invalid JSON format: " + je.Message);
-                return false;
-            }
-            catch (Exception ex)
-            {
-                errors.Add("Unexpected error during validation: " + ex.Message);
-                return false;
-            }
+            errorMessages.Add($"Exception during validation: {ex.Message}");
+            return false;
         }
     }
 }

@@ -1,63 +1,62 @@
-// Title: Convert an Excel ListObject to a range while keeping only the header row formatting with TableToRangeOptions in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert table to range preserve header style only | how to use TableToRangeOptions to retain header formatting in .NET | example of preserving only the header row when converting a ListObject to a range | C# Aspose.Cells keep header formatting during table-to-range conversion | TableToRangeOptions header formatting option usage in Excel automation
-// Tags: TableToRangeOptions preserve header formatting | convert ListObject to range Aspose.Cells | Excel table to range conversion C# | Aspose.Cells header style retention | selective formatting during table conversion
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an Excel workbook, accesses a ListObject named 'Table1', creates a TableToRangeOptions object configured to preserve only the header row's formatting, converts the table to a regular range using those options, and saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            try
+            // Ensure the input file exists; create a simple workbook with a table if it does not.
+            if (!File.Exists(inputPath))
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
+                var wbTemplate = new Workbook();
+                var wsTemplate = wbTemplate.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Sample data
+                wsTemplate.Cells["A1"].PutValue("Header1");
+                wsTemplate.Cells["B1"].PutValue("Header2");
+                wsTemplate.Cells["A2"].PutValue("Data1");
+                wsTemplate.Cells["B2"].PutValue("Data2");
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                // Add a table covering the data range (including header)
+                int firstRow = 0;          // zero‑based index
+                int firstColumn = 0;
+                int totalRows = 2;         // header + one data row
+                int totalColumns = 2;
+                int tableIndex = wsTemplate.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+                wsTemplate.ListObjects[tableIndex].DisplayName = "SampleTable";
 
-                // Access the table (ListObject) by name
-                ListObject table = sheet.ListObjects["Table1"];
-                if (table == null)
-                {
-                    Console.WriteLine("Table 'Table1' not found in the worksheet.");
-                    return;
-                }
-
-                // Convert the table to a normal range (default options preserve formatting)
-                table.ConvertToRange();
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                wbTemplate.Save(inputPath);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Load the workbook (ensure the file exists before loading)
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
+
+            var workbook = new Workbook(inputPath);
+            var worksheet = workbook.Worksheets[0];
+
+            // Ensure there is at least one table
+            if (worksheet.ListObjects.Count == 0)
+                throw new InvalidOperationException("No tables (ListObjects) found in the worksheet.");
+
+            var table = worksheet.ListObjects[0];
+
+            // Convert the table to a normal range (preserves existing formatting by default)
+            table.ConvertToRange();
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,91 +1,73 @@
-// Title: Enable leader lines for all series in the first chart of an existing XLSX workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells enable leader lines on chart series in an existing XLSX file | set HasLeaderLines property for chart series using Aspose.Cells .NET | load workbook, modify first chart leader lines, and save with Aspose.Cells | Aspose.Cells example for turning on leader lines in a loaded Excel chart | how to activate leader lines for all series of the first chart in a workbook using Aspose.Cells
-// Tags: Aspose.Cells chart series leader line activation | open existing XLSX workbook Aspose.Cells | first worksheet chart manipulation C# | modify chart series properties Aspose.Cells | export modified workbook to XLSX using Aspose.Cells
+// Title: Enable leader lines on the first chart of an existing XLSX workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set HasLeaderLines true for chart series in a loaded workbook | how to turn on leader lines for a pie chart with Aspose.Cells .NET | modify chart series to show leader lines in an existing XLSX file using Aspose.Cells | Aspose.Cells enable leader lines for the first chart after opening a workbook | C# code to display leader lines on chart series in Excel with Aspose.Cells
+// Tags: Aspose.Cells enable chart leader lines C# | set HasLeaderLines property Aspose.Cells | modify first chart series Aspose.Cells | load existing XLSX workbook Aspose.Cells | save workbook with updated chart Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace LeaderLineModifier
+namespace LeaderLineDemo
 {
-    // The program opens an existing XLSX file, retrieves the first worksheet's first chart, enables leader lines for each series by setting HasLeaderLines to true, and saves the updated workbook to a new XLSX file.
+    // The example loads an existing XLSX workbook, accesses the first worksheet's first chart, enables leader lines for each series by setting the HasLeaderLines property to true, and saves the modified workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths.
+            // Input and output file paths (adjust as needed)
             string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Validate that the input file exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
+            string outputPath = "output_modified.xlsx";
 
             try
             {
-                // Load the existing workbook.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure the workbook contains at least one worksheet.
-                if (workbook.Worksheets.Count == 0)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    Console.Error.WriteLine("Error: The workbook does not contain any worksheets.");
+                    Console.WriteLine($"Input file '{inputPath}' not found. Please ensure the file exists.");
                     return;
                 }
 
-                // Use the first worksheet.
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded from '{inputPath}'.");
 
-                // Ensure the worksheet contains at least one chart.
+                // Get the first worksheet (you can change the index or name as required)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Using worksheet: '{worksheet.Name}'.");
+
+                // Ensure the worksheet contains at least one chart
                 if (worksheet.Charts.Count == 0)
                 {
-                    Console.Error.WriteLine("Error: The first worksheet does not contain any charts.");
+                    Console.WriteLine("No charts found in the worksheet. Exiting.");
                     return;
                 }
 
-                // Retrieve the first chart.
+                // Retrieve the first chart
                 Chart chart = worksheet.Charts[0];
-                Console.WriteLine($"Chart type: {chart.Type}");
+                Console.WriteLine($"First chart type: {chart.Type}.");
 
-                // Modify leader line settings for each series in the chart.
+                // Leader lines are applicable to certain chart types (e.g., Pie, Doughnut, Radar).
+                // Enable leader lines for each series where supported.
                 foreach (Series series in chart.NSeries)
                 {
-                    try
-                    {
-                        // Enable leader lines.
-                        series.HasLeaderLines = true;
-
-                        // Note: Aspose.Cells does not expose direct color/width settings for leader lines.
-                        // If needed, additional formatting can be applied via the series' shape properties.
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Warning: Unable to modify leader lines for a series. {ex.Message}");
-                    }
+                    // Enable leader lines
+                    series.HasLeaderLines = true;
+                    Console.WriteLine($"Enabled leader lines for series '{series.Name}'.");
+                    
+                    // Note: Formatting of leader lines (width, color, dash style) is not available
+                    // in the current Aspose.Cells version used. Only the visibility can be set.
                 }
 
-                // Save the modified workbook.
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Error saving workbook: {ex.Message}");
-                }
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with modified leader lines to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Output any unexpected errors.
-                Console.Error.WriteLine("An exception occurred while processing the workbook:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

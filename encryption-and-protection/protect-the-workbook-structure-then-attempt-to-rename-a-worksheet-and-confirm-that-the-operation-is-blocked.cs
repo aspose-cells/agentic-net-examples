@@ -1,46 +1,65 @@
-// Title: How to protect workbook structure and prevent worksheet renaming with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# protect workbook structure with password and block sheet rename | prevent worksheet rename after protecting workbook structure using Aspose.Cells | C# code to lock Excel workbook structure and catch rename exception with Aspose.Cells | how to enable structure protection in Aspose.Cells and handle rename errors | Aspose.Cells protect workbook structure then attempt to rename sheet throws exception
-// Tags: protect workbook structure Aspose.Cells | block worksheet rename Aspose.Cells | worksheet rename exception handling C# | password protected Excel workbook Aspose.Cells | structure protection API Aspose.Cells
+// Title: Protect Excel workbook structure and block worksheet renaming using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to protect Excel workbook structure with Aspose.Cells and stop sheet renaming | Aspose.Cells workbook.Protect structure example preventing worksheet rename | how to catch exception when renaming a protected worksheet in Aspose.Cells C# | verify worksheet name remains unchanged after applying structure protection in Aspose.Cells
+// Tags: workbook structure protection Aspose.Cells | prevent worksheet rename C# Aspose.Cells | Aspose.Cells Protect method with password | exception handling for protected worksheet operations | save protected Excel workbook using Aspose.Cells | verify worksheet name after protection Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, sets an initial worksheet name, applies password‑protected structure protection, then tries to rename the sheet. The rename operation throws an exception, which is caught and reported, demonstrating that structure protection blocks worksheet renaming. Finally, the protected workbook is saved.
-class Program
+namespace WorkbookStructureProtectionDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, names the first worksheet, applies structure protection with a password via workbook.Protect, then attempts to rename the sheet. An exception is caught to demonstrate that the rename is blocked, the final worksheet name is verified, and the protected workbook is saved.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Path for the output workbook
+            const string outputPath = "ProtectedWorkbook.xlsx";
+
+            // 1. Create a new workbook with a default worksheet
             Workbook workbook = new Workbook();
 
-            // Access the default worksheet and set an initial name
+            // Ensure there is at least one worksheet to work with
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Original";
+            sheet.Name = "OriginalSheet";
 
-            // Protect the workbook structure with a password
-            workbook.Protect(ProtectionType.Structure, "secret");
+            Console.WriteLine($"Initial worksheet name: {sheet.Name}");
 
-            // Attempt to rename the worksheet; this should be blocked
+            // 2. Protect the workbook structure with a password
+            // ProtectionType.Structure prevents adding, deleting, renaming, moving worksheets
+            const string workbookPassword = "SecretPwd123";
+            workbook.Protect(ProtectionType.Structure, workbookPassword);
+            Console.WriteLine("Workbook structure protected.");
+
+            // 3. Attempt to rename the worksheet while the workbook is protected
+            bool renameSucceeded = false;
             try
             {
-                sheet.Name = "Renamed";
-                Console.WriteLine("Worksheet renamed successfully (unexpected).");
+                sheet.Name = "RenamedSheet";
+                // If no exception, force a save to see if rename persists
+                workbook.Save(outputPath);
+                renameSucceeded = true;
             }
             catch (Exception ex)
             {
-                // Expected outcome: operation is blocked because the structure is protected
-                Console.WriteLine("Rename operation blocked: " + ex.Message);
+                // Aspose.Cells throws an exception when a protected operation is attempted
+                Console.WriteLine($"Rename operation blocked: {ex.Message}");
             }
 
-            // Save the workbook (optional)
-            workbook.Save("ProtectedWorkbook.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // General exception handling for unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // 4. Verify whether the rename actually took place
+            string finalName = sheet.Name;
+            if (renameSucceeded && finalName == "RenamedSheet")
+            {
+                Console.WriteLine("Unexpected: worksheet was renamed despite protection.");
+            }
+            else
+            {
+                Console.WriteLine($"Worksheet name after rename attempt: {finalName}");
+                Console.WriteLine("Rename was correctly blocked by workbook structure protection.");
+            }
+
+            // 5. Save the workbook (the name will be the original one)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

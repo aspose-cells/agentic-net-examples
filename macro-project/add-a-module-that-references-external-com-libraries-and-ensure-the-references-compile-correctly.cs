@@ -1,65 +1,70 @@
-// Title: How to add external COM library references to a C# Aspose.Cells project and generate an Excel workbook
-// Common Searches: add COM reference to a .NET project that uses Aspose.Cells | compile Aspose.Cells C# code with external COM interop libraries | generate Excel file with Aspose.Cells after configuring COM references | C# Aspose.Cells example that requires external COM component reference | resolve missing COM library errors in an Aspose.Cells macro project
-// Tags: Aspose.Cells COM reference configuration | C# generate Excel workbook Aspose.Cells | external COM interop setup .NET | Workbook.Save custom file path C# | exception handling Aspose.Cells Excel creation
+// Title: How to add an external COM type library reference to a VBA project in a macro‑enabled XLSM workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add stdole COM reference to VBA project in XLSM workbook | register external COM library in VBA project with Aspose.Cells .NET | add VBA module and COM reference to macro‑enabled workbook using Aspose.Cells | combine two workbooks after inserting VBA code with Aspose.Cells C# | example of VbaProject.References.AddRegisteredReference in Aspose.Cells
+// Tags: register stdole library Aspose.Cells VbaProject | insert VBA class module into XLSM workbook C# | merge secondary workbook into macro-enabled file Aspose.Cells | save macro-enabled workbook with VBA code Aspose.Cells | VbaProject.References.AddRegisteredReference example
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-namespace AsposeCellsComIntegration
+namespace AsposeCellsComInteropDemo
 {
-    // This module demonstrates creating an Excel file using Aspose.Cells.
-    // The example shows how to structure a C# module that creates an Excel workbook with Aspose.Cells, ensures the output directory exists, writes a value to cell A1, and saves the file. It also outlines the steps needed to reference external COM libraries in the project so that the code compiles without errors, and includes basic exception handling for the file creation process.
-    public static class ExternalComModule
+    // The example creates a macro‑enabled XLSM workbook, adds a VBA class module with sample code, registers the stdole COM type library via VbaProject.References.AddRegisteredReference, merges a second workbook using the Combine API, saves the result, and outputs module and reference details to the console.
+    class Program
     {
-        // Creates an Excel file, writes a value to cell A1, and saves it.
-        public static void CreateExcelFile(string filePath)
+        static void Main(string[] args)
         {
             try
             {
-                // Ensure the output directory exists.
-                string? directory = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                // Create a new macro‑enabled workbook
+                Workbook workbook = new Workbook(FileFormatType.Xlsm);
+
+                // Access the VBA project (created automatically for Xlsm workbooks)
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
                 {
-                    Directory.CreateDirectory(directory);
+                    Console.WriteLine("Failed to obtain VbaProject. Ensure the workbook is saved as a macro‑enabled format.");
+                    return;
                 }
 
-                // Create a new workbook.
-                var workbook = new Workbook();
+                // Add a new VBA module (using Class type which is always available)
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
+                VbaModule vbaModule = vbaProject.Modules[moduleIndex];
 
-                // Access the first worksheet.
-                var worksheet = workbook.Worksheets[0];
+                // Set VBA code in the module
+                vbaModule.Codes = @"
+Sub ShowMessage()
+    MsgBox ""Hello from Aspose.Cells VBA module!""
+End Sub
+";
 
-                // Write a value to cell A1.
-                worksheet.Cells["A1"].PutValue("Hello from Aspose.Cells!");
+                // Add a reference to an external COM type library (stdole)
+                string stdOleLibId = "*\\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\\Windows\\system32\\stdole2.tlb#OLE Automation";
+                int refId = vbaProject.References.AddRegisteredReference("stdole", stdOleLibId);
+                Console.WriteLine($"Added COM reference 'stdole' with ID {refId}.");
 
-                // Save the workbook to the specified path.
-                workbook.Save(filePath);
+                // Create a second workbook to demonstrate the Combine API
+                Workbook secondWorkbook = new Workbook();
+                secondWorkbook.Worksheets[0].Cells["A1"].PutValue("Data from second workbook");
+                workbook.Combine(secondWorkbook);
+                Console.WriteLine("Combined second workbook into the main workbook.");
+
+                // Save the workbook to a temporary location
+                string outputPath = Path.Combine(Path.GetTempPath(), "AsposeCellsComInteropDemo.xlsm");
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+
+                // Verify VBA module and COM reference details
+                Console.WriteLine($"Module Name: {vbaModule.Name}");
+                Console.WriteLine($"Module Type: {vbaModule.Type}");
+                Console.WriteLine($"Module Code Length: {vbaModule.Codes?.Length ?? 0} characters");
+                Console.WriteLine($"Total VBA References: {vbaProject.References.Count}");
             }
             catch (Exception ex)
             {
-                // Log the exception and rethrow for the caller to handle.
-                Console.Error.WriteLine($"Error creating Excel file: {ex.Message}");
-                throw;
-            }
-        }
-    }
-
-    // Simple entry point for demonstration purposes.
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            string outputPath = "Output.xlsx";
-
-            try
-            {
-                ExternalComModule.CreateExcelFile(outputPath);
-                Console.WriteLine($"Excel file successfully created at: {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create Excel file: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

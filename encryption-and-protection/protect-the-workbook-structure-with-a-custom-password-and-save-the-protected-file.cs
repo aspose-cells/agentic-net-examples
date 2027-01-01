@@ -1,39 +1,49 @@
-// Title: How to protect an Excel workbook’s structure with a custom password using Aspose.Cells for .NET and save it as XLSX
-// Common Searches: C# code to lock Excel workbook structure with a password using Aspose.Cells | Aspose.Cells protect workbook structure and save as .xlsx in .NET | Set custom password for workbook protection with Aspose.Cells API | Example of workbook.Protect(ProtectionType.Structure) in C# | Save password‑protected Excel file using Aspose.Cells for .NET
-// Tags: Aspose.Cells workbook structure protection C# | password-protected workbook structure Aspose.Cells | save protected Excel file as Xlsx Aspose | ProtectionType.Structure usage Aspose.Cells | Excel workbook lock structure example
+// Title: Protect Excel workbook structure with a custom password using Aspose.Cells for .NET (C#) and save as XLSX
+// Common Searches: Aspose.Cells C# protect workbook structure with password example | How to set structure protection on an XLSX file using Aspose.Cells .NET | C# code to apply custom password to Excel workbook structure with Aspose.Cells | Saving a password‑protected workbook using Aspose.Cells SaveFormat.Xlsx | Workbook.Protect(ProtectionType.Structure) usage in Aspose.Cells C#
+// Tags: Aspose.Cells workbook structure protection | C# custom password for Excel workbook | Workbook.Protect with ProtectionType.Structure | Save protected workbook as XLSX using Aspose.Cells | Aspose.Cells encryption and protection API
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, adds data to cell A1, applies structure protection with a custom password via workbook.Protect(ProtectionType.Structure, password), and saves the password‑protected file as ProtectedWorkbook.xlsx.
+// The sample creates a new workbook, adds sample data, applies structure protection with a custom password via Workbook.Protect(ProtectionType.Structure, password), and saves the protected file as an XLSX document.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Path to the output file
+        const string outputPath = "ProtectedWorkbook.xlsx";
+
+        // Custom password for protecting the workbook structure
+        const string password = "MySecretPassword123";
+
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new empty workbook (default format is XLSX)
             Workbook workbook = new Workbook();
 
-            // Optional: add some data to the first worksheet
+            // Add some sample data so the file is not empty
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Data");
+            sheet.Name = "DataSheet";
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["A2"].PutValue("Apples");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Oranges");
+            sheet.Cells["B3"].PutValue(15);
 
-            // Protect the workbook structure with a custom password
-            string password = "MySecretPassword";
+            // Protect the workbook structure with the custom password.
+            // ProtectionType.Structure protects the ability to add, delete, rename, hide, or unhide worksheets.
             workbook.Protect(ProtectionType.Structure, password);
 
-            // Determine output file path
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ProtectedWorkbook.xlsx");
-
-            // Save the protected workbook to a file
+            // Save the protected workbook
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+            Console.WriteLine($"Workbook structure protected with password \"{password}\" and saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred while protecting and saving the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

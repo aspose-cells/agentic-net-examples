@@ -1,81 +1,116 @@
-// Title: Add a custom XML part to an Excel workbook and freeze header rows using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add custom XML part to workbook and retrieve its ID | Freeze top rows in Excel with Aspose.Cells after inserting custom XML data | How to reference a custom XML part ID in worksheet cells using Aspose.Cells for .NET | C# code to add XML part to workbook and apply FreezePanes at a specific cell | Saving a workbook with a custom XML part and frozen panes using Aspose.Cells
-// Tags: add custom xml part Aspose.Cells C# | freeze header rows Aspose.Cells FreezePanes | worksheet cell linking to custom xml part id | save workbook with custom xml part Aspose.Cells | populate worksheet with xml data using Aspose.Cells
-
 using System;
 using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Markup;
 
-namespace CustomXmlPartAndFreezeDemo
+namespace CustomXmlAndFreezeDemo
 {
-    // The example creates a new workbook, adds a custom XML part containing product information, assigns a GUID as the part ID, writes product rows together with the XML part ID into the worksheet, freezes the first two rows to keep the reference column visible, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path where the resulting workbook will be saved
+            const string outputPath = "CustomXmlFreezeDemo.xlsx";
+
             try
             {
-                // 1. Create a new workbook and get the first worksheet.
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "DataSheet";
+                sheet.Name = "Demo";
 
-                // 2. Prepare sample XML data (no schema required for this demo).
-                string xmlData = @"<Products xmlns=""http://example.com/products"">
-                                      <Product>
-                                          <ID>1</ID>
-                                          <Name>Apple</Name>
-                                          <Price>0.5</Price>
-                                      </Product>
-                                      <Product>
-                                          <ID>2</ID>
-                                          <Name>Banana</Name>
-                                          <Price>0.3</Price>
-                                      </Product>
-                                   </Products>";
-                byte[] dataBytes = Encoding.UTF8.GetBytes(xmlData);
-                byte[] schemaBytes = null; // No schema
+                // ------------------------------------------------------------
+                // 1. Add custom XML parts to the workbook
+                // ------------------------------------------------------------
+                // Sample XML data for two parts
+                string xmlData1 = "<Root><Item>First Part</Item></Root>";
+                string xmlData2 = "<Root><Item>Second Part</Item></Root>";
 
-                // 3. Add the custom XML part to the workbook.
-                int partIndex = workbook.CustomXmlParts.Add(dataBytes, schemaBytes);
-                CustomXmlPart xmlPart = workbook.CustomXmlParts[partIndex];
+                // Convert XML strings to UTF‑8 byte arrays
+                byte[] dataBytes1 = Encoding.UTF8.GetBytes(xmlData1);
+                byte[] dataBytes2 = Encoding.UTF8.GetBytes(xmlData2);
 
-                // Assign a readable GUID as the part ID.
-                string partId = Guid.NewGuid().ToString();
-                xmlPart.ID = partId;
-                Console.WriteLine($"Custom XML Part added with ID: {partId}");
+                // Add the parts (schema is optional, pass null)
+                int partIndex1 = workbook.CustomXmlParts.Add(dataBytes1, null);
+                int partIndex2 = workbook.CustomXmlParts.Add(dataBytes2, null);
 
-                // 4. Populate the worksheet with data and a reference to the XML part.
-                sheet.Cells["A1"].PutValue("Product ID");
-                sheet.Cells["B1"].PutValue("Product Name");
-                sheet.Cells["C1"].PutValue("Price");
-                sheet.Cells["D1"].PutValue("XML Part ID"); // Reference column
+                // Retrieve the parts to obtain their IDs
+                CustomXmlPart part1 = workbook.CustomXmlParts[partIndex1];
+                CustomXmlPart part2 = workbook.CustomXmlParts[partIndex2];
 
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Apple");
-                sheet.Cells["C2"].PutValue(0.5);
-                sheet.Cells["D2"].PutValue(partId);
+                // Assign meaningful IDs (GUIDs) if you wish; otherwise keep the generated ones
+                part1.ID = Guid.NewGuid().ToString();
+                part2.ID = Guid.NewGuid().ToString();
 
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Banana");
-                sheet.Cells["C3"].PutValue(0.3);
-                sheet.Cells["D3"].PutValue(partId);
+                Console.WriteLine($"Added Custom XML Part 1 with ID: {part1.ID}");
+                Console.WriteLine($"Added Custom XML Part 2 with ID: {part2.ID}");
 
-                // 5. Freeze the first two rows so the reference column stays visible.
-                // Freeze at cell A3 with 2 frozen rows and 0 frozen columns.
-                sheet.FreezePanes("A3", 2, 0);
-                Console.WriteLine("Rows 1‑2 have been frozen for easy navigation.");
+                // ------------------------------------------------------------
+                // 2. Write references (the IDs) into worksheet rows
+                // ------------------------------------------------------------
+                // Header
+                sheet.Cells["A1"].PutValue("Custom XML Part ID");
+                sheet.Cells["B1"].PutValue("Description");
 
-                // 6. Save the workbook.
-                string outputPath = "CustomXmlPart_FreezeDemo.xlsx";
+                // Row 2 – reference to part 1
+                sheet.Cells["A2"].PutValue(part1.ID);
+                sheet.Cells["B2"].PutValue("First custom XML part");
+
+                // Row 3 – reference to part 2
+                sheet.Cells["A3"].PutValue(part2.ID);
+                sheet.Cells["B3"].PutValue("Second custom XML part");
+
+                // Add a few more rows that do NOT reference custom XML parts
+                sheet.Cells["A4"].PutValue("Regular data");
+                sheet.Cells["B4"].PutValue("Just a normal row");
+
+                // ------------------------------------------------------------
+                // 3. Determine the last row that contains a reference to a custom XML part
+                // ------------------------------------------------------------
+                var customIds = new System.Collections.Generic.HashSet<string>
+                {
+                    part1.ID,
+                    part2.ID
+                };
+
+                int lastReferenceRow = -1; // zero‑based index; -1 means none found
+                int firstDataRow = 1; // zero‑based (row 2 in Excel)
+                int maxRowsToCheck = sheet.Cells.MaxDataRow; // last used row
+
+                for (int row = firstDataRow; row <= maxRowsToCheck; row++)
+                {
+                    string cellValue = sheet.Cells[row, 0].StringValue?.Trim();
+                    if (!string.IsNullOrEmpty(cellValue) && customIds.Contains(cellValue))
+                    {
+                        lastReferenceRow = row;
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // 4. Freeze rows up to (and including) the last reference row
+                // ------------------------------------------------------------
+                if (lastReferenceRow >= 0)
+                {
+                    // Freeze panes just below the last reference row.
+                    // FreezePanes(row, column, freezedRows, freezedColumns)
+                    int freezeRow = lastReferenceRow + 1; // split occurs after this row
+                    sheet.FreezePanes(freezeRow, 0, freezeRow, 0);
+                    Console.WriteLine($"Frozen rows 1 through {freezeRow} for easy navigation.");
+                }
+                else
+                {
+                    Console.WriteLine("No rows referencing custom XML parts were found; no freeze applied.");
+                }
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

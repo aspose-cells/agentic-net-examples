@@ -1,25 +1,60 @@
-// Title: How to clear a worksheet’s background image in Aspose.Cells for .NET by setting BackgroundImage to null
-// Common Searches: Aspose.Cells C# remove worksheet background picture programmatically | clear Excel sheet background image using Aspose.Cells .NET | set worksheet BackgroundImage to null in Aspose.Cells example | delete worksheet background image before saving workbook with Aspose.Cells | remove background image from existing .xlsx file using Aspose.Cells API
-// Tags: Aspose.Cells clear worksheet background image | BackgroundImage null assignment C# | clear worksheet background picture Aspose.Cells | reset worksheet background Aspose.Cells | programmatic removal of worksheet background image
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, accesses a worksheet, clears its background image by assigning null to the BackgroundImage property, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        // Load an existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        try
+        {
+            // Paths for the workbook and optional background image
+            string inputWorkbookPath = "sample.xlsx";
+            string outputWorkbookPath = "cleared_background.xlsx";
+            string backgroundImagePath = "background.png";
 
-        // Access the first worksheet (or any specific worksheet)
-        Worksheet worksheet = workbook.Worksheets[0];
+            Workbook workbook;
 
-        // Clear the worksheet's background image by assigning null to the BackgroundImage property
-        worksheet.BackgroundImage = null;
+            // Load an existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputWorkbookPath))
+            {
+                workbook = new Workbook(inputWorkbookPath);
+                Console.WriteLine($"Loaded workbook from \"{inputWorkbookPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook because the input file was not found.");
+            }
 
-        // Save the workbook with the changes
-        workbook.Save("output.xlsx");
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+            Console.WriteLine($"Operating on worksheet: \"{worksheet.Name}\".");
+
+            // OPTIONAL: Set a background image first (demonstration purpose)
+            if (File.Exists(backgroundImagePath))
+            {
+                // Read image bytes and assign to the BackgroundImage property
+                byte[] imgBytes = File.ReadAllBytes(backgroundImagePath);
+                worksheet.BackgroundImage = imgBytes;
+                Console.WriteLine($"Background image set from \"{backgroundImagePath}\".");
+            }
+            else
+            {
+                Console.WriteLine($"Background image file \"{backgroundImagePath}\" not found; skipping image assignment.");
+            }
+
+            // Clear the worksheet's background image by assigning null
+            worksheet.BackgroundImage = null;
+            Console.WriteLine("Worksheet background image cleared (assigned null).");
+
+            // Save the modified workbook
+            workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputWorkbookPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

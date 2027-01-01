@@ -1,56 +1,79 @@
-// Title: How to freeze the first row and column after auto‑fitting columns with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells freeze panes after AutoFitColumns example | lock column widths after auto‑fit using FreezePanes Aspose.Cells | determine used range for FreezePanes in Aspose.Cells C# | apply FreezePanes to first row and column after auto‑fit in .xlsx | Aspose.Cells C# save workbook with frozen panes and auto‑sized columns
-// Tags: Aspose.Cells FreezePanes with used range | auto‑fit columns then freeze first row column C# | MaxDataRow MaxDataColumn for FreezePanes Aspose.Cells | save workbook with frozen panes Aspose.Cells | C# worksheet column width lock Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a Workbook, adds sample data, auto‑fits all columns, calculates the used row and column count via MaxDataRow/MaxDataColumn, and then calls FreezePanes(totalRows, totalColumns, 1, 1) to lock the first row and column. It ensures the output directory exists, saves the file as Output.xlsx, and includes basic exception handling.
-class Program
+namespace FreezePanesAfterAutoFit
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            const string outputPath = "FreezePanesAfterAutoFit.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some sample data (optional)
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["A2"].PutValue("Data1");
-            sheet.Cells["B2"].PutValue("Data2");
-
-            // Auto‑fit all columns to the content
-            sheet.AutoFitColumns();
-
-            // Freeze the first row and first column (split at cell B2)
-            // totalRows and totalColumns can be set to the maximum used rows/columns
-            int totalRows = sheet.Cells.MaxDataRow + 1;
-            int totalColumns = sheet.Cells.MaxDataColumn + 1;
-            sheet.FreezePanes(totalRows, totalColumns, 1, 1);
-
-            // Define output file path
-            string outputPath = "Output.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // 2. Populate the worksheet with sample data
+                // Header row
+                worksheet.Cells["A1"].PutValue("Product");
+                worksheet.Cells["B1"].PutValue("Description");
+                worksheet.Cells["C1"].PutValue("Quantity");
+                worksheet.Cells["D1"].PutValue("Unit Price");
+                worksheet.Cells["E1"].PutValue("Total");
+
+                // Sample rows
+                worksheet.Cells["A2"].PutValue("Apple");
+                worksheet.Cells["B2"].PutValue("Fresh red apples from the orchard");
+                worksheet.Cells["C2"].PutValue(120);
+                worksheet.Cells["D2"].PutValue(0.75);
+                worksheet.Cells["E2"].Formula = "=C2*D2";
+
+                worksheet.Cells["A3"].PutValue("Banana");
+                worksheet.Cells["B3"].PutValue("Ripe bananas, sweet and soft");
+                worksheet.Cells["C3"].PutValue(85);
+                worksheet.Cells["D3"].PutValue(0.55);
+                worksheet.Cells["E3"].Formula = "=C3*D3";
+
+                worksheet.Cells["A4"].PutValue("Cherry");
+                worksheet.Cells["B4"].PutValue("Dark red cherries, packed in a box");
+                worksheet.Cells["C4"].PutValue(200);
+                worksheet.Cells["D4"].PutValue(1.20);
+                worksheet.Cells["E4"].Formula = "=C4*D4";
+
+                // 3. Auto‑fit all columns so that the content is fully visible
+                worksheet.AutoFitColumns();
+
+                // Optional: display the calculated column widths in the console
+                Console.WriteLine("Column widths after AutoFit:");
+                for (int col = 0; col < 5; col++)
+                {
+                    double width = worksheet.Cells.GetColumnWidth(col);
+                    Console.WriteLine($"  Column {(char)('A' + col)}: {width:F2}");
+                }
+
+                // 4. Freeze panes at cell C3 (row index 2, column index 2)
+                // This will keep rows 1‑2 and columns A‑B visible while scrolling.
+                // The parameters are: row index, column index, frozen rows, frozen columns.
+                // Row and column indices are zero‑based.
+                worksheet.FreezePanes(2, 2, 2, 2);
+
+                // 5. Re‑calculate formulas after any changes (good practice)
+                workbook.CalculateFormula();
+
+                // 6. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Any exception will be reported; no failures are hidden.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

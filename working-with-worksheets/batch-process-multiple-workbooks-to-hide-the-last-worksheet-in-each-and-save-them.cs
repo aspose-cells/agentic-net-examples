@@ -1,62 +1,74 @@
-// Title: How to batch hide the last worksheet in multiple Excel workbooks and save them using Aspose.Cells for .NET
-// Common Searches: C# code to hide the last sheet in a batch of .xlsx files with Aspose.Cells | process multiple Excel workbooks to set last worksheet visibility to hidden using Aspose.Cells .NET | save modified workbooks to a different folder after hiding worksheets in Aspose.Cells | automate hiding the last worksheet across several Excel files in C# | Aspose.Cells programmatic way to hide a worksheet in many workbooks
-// Tags: batch hide worksheet Aspose.Cells .NET | set worksheet IsVisible false C# | process multiple Excel workbooks Aspose.Cells | save workbook to alternate directory Aspose.Cells | automate worksheet visibility Excel .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to iterate over an array of Excel file paths, load each workbook with Aspose.Cells, hide the last worksheet by setting its IsVisible property to false, ensure the output directory exists, and save the updated workbook to a specified folder while preserving the original file name.
-class WorkbookBatchProcessor
+class Program
 {
-    /// <param name="inputFiles">Array of full paths to the source workbooks.</param>
-    /// <param name="outputFolder">Folder where the processed workbooks will be saved.</param>
-    public static void HideLastWorksheetAndSave(string[] inputFiles, string outputFolder)
+    static void Main(string[] args)
     {
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputFolder))
+        // Validate arguments
+        if (args.Length < 1 || args.Length > 2)
         {
-            Directory.CreateDirectory(outputFolder);
+            Console.WriteLine("Usage: Program <inputFolder> [outputFolder]");
+            return;
         }
 
-        foreach (string inputPath in inputFiles)
+        string inputFolder = args[0];
+        string outputFolder = args.Length == 2 ? args[1] : Path.Combine(inputFolder, "Processed");
+
+        if (!Directory.Exists(inputFolder))
         {
-            // Load the workbook from the file
-            Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
+            return;
+        }
 
-            // Get the collection of worksheets
-            WorksheetCollection sheets = workbook.Worksheets;
+        // Ensure output folder exists
+        Directory.CreateDirectory(outputFolder);
 
-            // Proceed only if there is at least one worksheet
-            if (sheets.Count > 0)
+        // Supported Excel extensions
+        string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".ods", ".csv" };
+
+        // Process each workbook file
+        foreach (string filePath in Directory.EnumerateFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly))
+        {
+            if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                continue; // Skip unsupported files
+
+            try
             {
-                // Index of the last worksheet (zero‑based)
-                int lastIndex = sheets.Count - 1;
+                Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+
+                // Load the workbook
+                Workbook workbook = new Workbook(filePath);
+
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("  Skipped: Workbook contains no worksheets.");
+                    continue;
+                }
 
                 // Hide the last worksheet
-                sheets[lastIndex].IsVisible = false;
+                int lastIndex = workbook.Worksheets.Count - 1;
+                Worksheet lastSheet = workbook.Worksheets[lastIndex];
+                // Two ways to hide: set IsVisible to false or set Visibility to Hidden
+                // Using the most explicit API:
+                lastSheet.IsVisible = false; // hides the sheet
+
+                // Prepare output file path
+                string outputFileName = Path.GetFileNameWithoutExtension(filePath) + "_hidden" + Path.GetExtension(filePath);
+                string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"  Saved hidden workbook as \"{outputFileName}\".");
             }
-
-            // Determine the output file path (same file name, different folder)
-            string outputPath = Path.Combine(outputFolder, Path.GetFileName(inputPath));
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+            }
         }
-    }
 
-    // Example usage
-    static void Main()
-    {
-        // Define the source workbook files (could be retrieved from a directory, etc.)
-        string[] sourceFiles = Directory.GetFiles(@"C:\InputWorkbooks", "*.xlsx");
-
-        // Define where to save the processed workbooks
-        string destinationFolder = @"C:\ProcessedWorkbooks";
-
-        // Process the workbooks
-        HideLastWorksheetAndSave(sourceFiles, destinationFolder);
-
-        Console.WriteLine("Processing completed.");
+        Console.WriteLine("Batch processing completed.");
     }
 }

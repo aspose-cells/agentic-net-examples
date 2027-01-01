@@ -1,63 +1,86 @@
-// Title: Convert HTML to Excel and apply scientific notation custom number format to numeric cells using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load HTML file and format all numeric cells as scientific notation | How to apply custom number format 0.00E+00 to cells after converting HTML to XLSX with Aspose.Cells | Aspose.Cells example for converting HTML to .xlsx and setting scientific notation style programmatically | Load HTML into a workbook with HtmlLoadOptions and set scientific notation for numeric data in C# | Convert HTML table to Excel and automatically format numbers in exponential form using Aspose.Cells
-// Tags: html to xlsx conversion using Aspose.Cells | set custom scientific notation format in Aspose.Cells | apply style to numeric cells programmatically C# | load HTML with HtmlLoadOptions Aspose.Cells | iterate cells and set number format C#
+// Title: Convert an HTML file to Excel and format large or small numbers in scientific notation using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load HTML and export to XLSX with custom number format | apply scientific notation format to numeric cells after importing HTML in Aspose.Cells | auto‑fit rows after setting custom styles in an Aspose.Cells workbook | detect values that need scientific notation when converting HTML to Excel in .NET | iterate through workbook cells to conditionally format numbers with Aspose.Cells
+// Tags: HTML to XLSX conversion using Aspose.Cells C# | apply custom scientific notation 0.00E+00 in Aspose.Cells | conditional numeric formatting by magnitude Aspose.Cells | auto-fit rows after style changes Aspose.Cells | iterate cells in workbook Aspose.Cells C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample verifies the input HTML file, loads it into a Workbook via HtmlLoadOptions, iterates over every used cell in the first worksheet, applies the custom number format "0.00E+00" to each numeric cell, and saves the result as an XLSX workbook.
-class Program
+namespace HtmlToExcelScientificNotation
 {
-    static void Main()
+    // The example loads an HTML file into an Aspose.Cells Workbook, scans all used cells, and applies a custom number format "0.00E+00" to numeric values that are very large (≥ 1e5) or very small (≤ 1e‑4) so they appear in scientific notation. Each processed row is auto‑fitted before the workbook is saved as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths (adjust as needed)
+            string inputHtmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.html");
+            string outputExcelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
 
-            // Verify that the input HTML file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input HTML file exists
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input HTML file not found at '{inputHtmlPath}'.");
+                Console.WriteLine("Please place a valid HTML file named 'input.html' in the executable directory.");
                 return;
             }
 
-            // Load the HTML file into a new workbook using HtmlLoadOptions
-            var loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Get the first worksheet (the HTML is loaded into the first sheet)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Determine the used range of the sheet
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through all used cells and apply scientific notation to numeric cells
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Load the HTML file into a Workbook
+                Workbook workbook = new Workbook(inputHtmlPath);
+                Console.WriteLine("HTML file loaded successfully.");
+
+                // Iterate through all worksheets and cells
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cell cell = cells[row, col];
-                    if (cell.Type == CellValueType.IsNumeric)
+                    Cells cells = sheet.Cells;
+
+                    // Loop through all used cells only for performance
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        Style style = cell.GetStyle();
-                        style.Custom = "0.00E+00"; // Custom format for scientific notation
-                        cell.SetStyle(style);
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = cells[row, col];
+
+                            // Process only numeric cells
+                            if (cell.Type == CellValueType.IsNumeric)
+                            {
+                                double value = cell.DoubleValue;
+                                double absVal = Math.Abs(value);
+
+                                // Determine if the value would normally be displayed in scientific notation
+                                // (very large or very small numbers)
+                                bool needsScientific = (absVal >= 1e5) || (absVal > 0 && absVal < 1e-4);
+
+                                if (needsScientific)
+                                {
+                                    // Apply a custom number format for scientific notation
+                                    Style style = cell.GetStyle();
+                                    style.Custom = "0.00E+00"; // Example: 1.23E+04
+                                    cell.SetStyle(style);
+                                }
+                            }
+                        }
+
+                        // Optional: autofit the row after processing to reflect new formatting
+                        sheet.AutoFitRow(row);
                     }
                 }
-            }
 
-            // Save the workbook as an Excel file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook as an Excel file
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputExcelPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

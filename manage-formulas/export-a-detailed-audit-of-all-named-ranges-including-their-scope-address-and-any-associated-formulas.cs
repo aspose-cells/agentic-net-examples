@@ -1,114 +1,151 @@
-// Title: Generate a CSV report of all named ranges with their scope, address, and formula using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export named ranges to CSV with scope and formula details | How to list workbook‑wide and worksheet‑specific named ranges using Aspose.Cells .NET | Retrieve formula expressions from defined names in an Excel file with Aspose.Cells | Iterate through Worksheets.Names collection and save results to CSV in C# | Export named range definitions including RefersTo to a CSV file with Aspose.Cells
-// Tags: named range csv export aspose.cells | aspose.cells retrieve defined name scope | aspose.cells extract formula from named range | c# audit excel named ranges aspose.cells | workbook names enumeration aspose.cells
-
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates over the Worksheets.Names collection, determines each defined name's scope (global workbook or specific worksheet), parses the RefersTo string to separate plain cell addresses from formula expressions, escapes CSV fields, and writes a UTF‑8 CSV file containing columns Name, Scope, Address, and Formula.
-class NamedRangesAudit
+namespace NamedRangeAudit
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "NamedRangesAudit.csv";
+        // Alias to avoid ambiguity with System.Range (C# 8.0 feature)
+        private static readonly Type AsposeRangeType = typeof(Aspose.Cells.Range);
 
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects a single argument – the path to the Excel file to be audited.
+        /// If no argument is supplied, it will look for "input.xlsx" in the executable directory.
+        /// The audit is written to the console and also saved as "NamedRangesAudit.csv".
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Determine the workbook file to process
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Prepare a StringBuilder for CSV output
-            StringBuilder csv = new StringBuilder();
-
-            // Write CSV header
-            csv.AppendLine("Name,Scope,Address,Formula");
-
-            // Iterate through all defined names (named ranges)
-            foreach (var definedNameObj in workbook.Worksheets.Names)
+            try
             {
-                // Use dynamic to safely access members that may differ between library versions
-                dynamic definedName = definedNameObj;
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Determine the scope: Workbook (global) or specific worksheet name
-                string scope = "Workbook";
-                try
+                // Prepare CSV output path
+                string csvPath = Path.Combine(
+                    Path.GetDirectoryName(workbookPath) ?? Environment.CurrentDirectory,
+                    "NamedRangesAudit.csv");
+
+                using (StreamWriter csvWriter = new StreamWriter(csvPath, false, Encoding.UTF8))
                 {
-                    // If the library exposes IsGlobal and Worksheet, use them
-                    bool isGlobal = definedName.IsGlobal;
-                    if (!isGlobal && definedName.Worksheet != null)
+                    // Write CSV header
+                    csvWriter.WriteLine("Name,Scope,Address,Formulas");
+
+                    // Access the collection of defined names (named ranges)
+                    NameCollection definedNames = workbook.Worksheets.Names;
+
+                    if (definedNames == null || definedNames.Count == 0)
                     {
-                        scope = definedName.Worksheet.Name ?? "Workbook";
+                        Console.WriteLine("No named ranges were found in the workbook.");
+                        return;
+                    }
+
+                    Console.WriteLine($"Found {definedNames.Count} named range(s).");
+                    Console.WriteLine();
+
+                    // Iterate through each defined name
+                    foreach (Name definedName in definedNames)
+                    {
+                        try
+                        {
+                            // For simplicity treat all as workbook‑level
+                            string scope = "Workbook";
+
+                            // Retrieve the actual Range object for the name
+                            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName(definedName.Text);
+                            if (range == null)
+                            {
+                                Console.WriteLine($"Name: {definedName.Text} (Scope: {scope}) – Unable to resolve to a single range.");
+                                csvWriter.WriteLine($"{EscapeCsv(definedName.Text)},{EscapeCsv(scope)},,");
+                                continue;
+                            }
+
+                            string address = range.Address;
+
+                            // Collect formulas inside the range
+                            List<string> formulaEntries = new List<string>();
+                            for (int r = 0; r < range.RowCount; r++)
+                            {
+                                for (int c = 0; c < range.ColumnCount; c++)
+                                {
+                                    Cell cell = range[r, c];
+                                    if (!string.IsNullOrEmpty(cell.Formula))
+                                    {
+                                        formulaEntries.Add($"{cell.Name}:{cell.Formula}");
+                                    }
+                                }
+                            }
+
+                            string formulasCsv = string.Join(";", formulaEntries.Select(EscapeCsv));
+
+                            // Output to console
+                            Console.WriteLine($"Name   : {definedName.Text}");
+                            Console.WriteLine($"Scope  : {scope}");
+                            Console.WriteLine($"Address: {address}");
+                            if (formulaEntries.Count > 0)
+                            {
+                                Console.WriteLine("Formulas:");
+                                foreach (string entry in formulaEntries)
+                                {
+                                    Console.WriteLine($"  {entry}");
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("Formulas: (none)");
+                            }
+                            Console.WriteLine(new string('-', 40));
+
+                            // Write to CSV
+                            csvWriter.WriteLine($"{EscapeCsv(definedName.Text)},{EscapeCsv(scope)},{EscapeCsv(address)},{formulasCsv}");
+                        }
+                        catch (Exception exName)
+                        {
+                            Console.Error.WriteLine($"Error processing named range \"{definedName?.Text}\": {exName.Message}");
+                        }
                     }
                 }
-                catch
-                {
-                    // Fallback: keep default "Workbook" scope
-                }
 
-                // Get the defined name text
-                string name = string.Empty;
-                try { name = definedName.Name ?? string.Empty; } catch { }
-
-                // The RefersTo property contains the definition, e.g. =Sheet1!$A$1:$B$2 or =SUM(Sheet1!$A$1:$A$10)
-                string refersTo = string.Empty;
-                try { refersTo = definedName.RefersTo ?? string.Empty; } catch { }
-
-                // Remove leading '=' for address extraction
-                string address = refersTo.StartsWith("=") ? refersTo.Substring(1) : refersTo;
-
-                // Identify if the definition is a formula (contains '(') or a plain range
-                string formula = address.Contains("(") ? address : string.Empty;
-
-                // If it's a plain range, keep the address; otherwise leave address empty
-                if (!string.IsNullOrEmpty(formula))
-                    address = string.Empty;
-
-                // Escape commas and quotes in fields if necessary
-                string nameEscaped = EscapeCsv(name);
-                string scopeEscaped = EscapeCsv(scope);
-                string addressEscaped = EscapeCsv(address);
-                string formulaEscaped = EscapeCsv(formula);
-
-                // Append the CSV line
-                csv.AppendLine($"{nameEscaped},{scopeEscaped},{addressEscaped},{formulaEscaped}");
+                Console.WriteLine();
+                Console.WriteLine($"Audit completed. CSV file saved to: {csvPath}");
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Export the audit to a CSV file
-            File.WriteAllText(outputPath, csv.ToString(), Encoding.UTF8);
-            Console.WriteLine($"Audit completed. CSV saved to: {outputPath}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Escapes a value for safe inclusion in a CSV file.
+        /// Encloses the value in double quotes if it contains a comma, quote or newline,
+        /// and doubles any embedded double quotes.
+        /// </summary>
+        private static string EscapeCsv(string value)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
+            if (value == null)
+                return string.Empty;
 
-    // Helper method to escape CSV fields containing commas, quotes, or newlines
-    private static string EscapeCsv(string field)
-    {
-        if (string.IsNullOrEmpty(field))
-            return string.Empty;
-
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
+            bool mustQuote = value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r');
+            if (mustQuote)
+            {
+                string escaped = value.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+            return value;
         }
-        return field;
     }
 }

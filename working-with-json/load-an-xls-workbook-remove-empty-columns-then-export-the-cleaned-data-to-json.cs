@@ -1,72 +1,117 @@
-// Title: C# Example: Delete Empty Columns from an XLS Workbook and Export Cleaned Data to JSON using Aspose.Cells
-// Common Searches: how to programmatically remove blank columns from an XLS file in C# with Aspose.Cells | Aspose.Cells C# code to clean Excel worksheets and save as JSON | delete empty columns in each worksheet before converting Excel to JSON in .NET | remove columns with no data using Aspose.Cells and export workbook to JSON | C# Aspose.Cells example for XLS to JSON conversion after column cleanup
-// Tags: remove empty columns Aspose.Cells C# | XLS workbook column cleanup Aspose.Cells | Aspose.Cells export workbook to JSON | delete blank columns Excel worksheet .NET | Aspose.Cells save as JSON after cleanup
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks that the input XLS file exists, loads it with Aspose.Cells, iterates through each worksheet, scans columns from right to left, deletes any column where all cells are null or have no value, and then saves the cleaned workbook as a JSON file.
-class Program
+namespace RemoveEmptyColumnsAndExportJson
 {
-    static void Main()
+    class Program
     {
-        // Paths for input workbook and output JSON
-        string inputPath = "input.xls";
-        string outputPath = "output.json";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine input and output paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 1)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                inputPath = args[0];
+            }
+            else
+            {
+                Console.WriteLine("Please provide the path to the input XLS file as the first argument.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length >= 2)
             {
-                // Determine the current maximum column index
-                int maxColumn = sheet.Cells.MaxColumn;
-
-                // Scan columns from right to left to safely delete empty columns
-                for (int col = maxColumn; col >= 0; col--)
-                {
-                    bool columnIsEmpty = true;
-
-                    // Check each cell in the current column
-                    for (int row = 0; row <= sheet.Cells.MaxRow; row++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
-
-                        // Determine if the cell is empty (no value and type is Null)
-                        if (cell.Value != null || cell.Type != CellValueType.IsNull)
-                        {
-                            columnIsEmpty = false;
-                            break; // No need to continue scanning this column
-                        }
-                    }
-
-                    // Delete the column if it contains no data
-                    if (columnIsEmpty)
-                    {
-                        sheet.Cells.DeleteColumn(col);
-                    }
-                }
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default output file in the same folder as the input
+                outputPath = Path.Combine(
+                    Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                    Path.GetFileNameWithoutExtension(inputPath) + "_cleaned.json");
             }
 
-            // Export the cleaned workbook to JSON format
-            workbook.Save(outputPath, SaveFormat.Json);
-            Console.WriteLine($"Workbook successfully saved as JSON to: {outputPath}");
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Ensure output directory exists
+            string? outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            try
+            {
+                // Load the workbook (auto‑detect format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    try
+                    {
+                        RemoveEmptyColumns(sheet);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Failed to clean worksheet \"{sheet.Name}\": {ex.Message}");
+                    }
+                }
+
+                // Save the cleaned workbook as JSON
+                workbook.Save(outputPath, SaveFormat.Json);
+                Console.WriteLine($"Successfully saved cleaned JSON to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Removes columns that contain only empty cells from the given worksheet.
+        /// </summary>
+        /// <param name="sheet">The worksheet to clean.</param>
+        private static void RemoveEmptyColumns(Worksheet sheet)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Determine the used range boundaries
+            int maxRow = sheet.Cells.MaxRow;       // zero‑based index of the last used row
+            int maxColumn = sheet.Cells.MaxColumn; // zero‑based index of the last used column
+
+            // Iterate from the last column to the first to avoid index shifting when deleting
+            for (int col = maxColumn; col >= 0; col--)
+            {
+                bool columnIsEmpty = true;
+
+                // Scan all rows in this column
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    Cell cell = sheet.Cells[row, col];
+
+                    // A cell is considered non‑empty if its type is not Null
+                    if (cell.Type != CellValueType.IsNull)
+                    {
+                        columnIsEmpty = false;
+                        break;
+                    }
+                }
+
+                // Delete the column if it is empty
+                if (columnIsEmpty)
+                {
+                    sheet.Cells.DeleteColumn(col);
+                }
+            }
         }
     }
 }

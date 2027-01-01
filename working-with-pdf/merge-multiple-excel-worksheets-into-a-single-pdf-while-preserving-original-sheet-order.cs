@@ -1,70 +1,110 @@
-// Title: Combine multiple Excel workbooks into a single PDF while keeping worksheet order using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge several .xlsx files into one PDF preserving sheet sequence | How to copy worksheets from multiple workbooks into a master workbook and export to PDF in .NET | C# code to combine Excel worksheets from different files into a single PDF with Aspose.Cells | Preserve original worksheet order when converting multiple Excel workbooks to PDF using Aspose.Cells | Create merged PDF from multiple Excel files in C# without losing sheet order
-// Tags: addcopy worksheet Aspose.Cells | merge workbooks into single PDF | export combined workbook to PDF | master workbook creation Aspose.Cells | combine .xlsx files into PDF C#
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads a list of Excel file paths, creates an empty master workbook, removes its default sheet, and iteratively copies each worksheet from the source workbooks using AddCopy to retain the original sheet order. After ensuring the output directory exists, the combined workbook is saved as a single PDF. The code handles missing source files and runtime exceptions.
-class ExcelToPdfMerger
+namespace MergeWorksheetsToPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths of the Excel files to be merged (order matters)
-            string[] excelFiles = new string[]
+            // Expect at least two arguments: output PDF path followed by one or more Excel file paths
+            if (args.Length < 2)
             {
-                @"C:\Data\Workbook1.xlsx",
-                @"C:\Data\Workbook2.xlsx",
-                @"C:\Data\Workbook3.xlsx"
-            };
+                Console.WriteLine("Usage: MergeWorksheetsToPdf <output.pdf> <input1.xlsx> [<input2.xlsx> ...]");
+                return;
+            }
 
-            // Create a new empty workbook that will hold all worksheets
-            Workbook masterWorkbook = new Workbook();
+            string outputPdfPath = args[0];
+            string[] inputFiles = new string[args.Length - 1];
+            Array.Copy(args, 1, inputFiles, 0, inputFiles.Length);
 
-            // Remove the default empty sheet created with a new workbook
-            if (masterWorkbook.Worksheets.Count > 0)
-                masterWorkbook.Worksheets.RemoveAt(0);
-
-            // Iterate through each source Excel file in the specified order
-            foreach (string filePath in excelFiles)
+            // Validate input files
+            List<string> validFiles = new List<string>();
+            foreach (var file in inputFiles)
             {
-                // Verify the source file exists
-                if (!File.Exists(filePath))
+                if (!File.Exists(file))
                 {
-                    Console.WriteLine($"Source file not found: {filePath}");
-                    continue; // Skip missing files
+                    Console.WriteLine($"Error: File not found - {file}");
                 }
-
-                // Load the source workbook
-                Workbook sourceWorkbook = new Workbook(filePath);
-
-                // Copy each worksheet from the source workbook to the master workbook
-                foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+                else
                 {
-                    // Add a copy of the worksheet to the master workbook using the sheet name
-                    masterWorkbook.Worksheets.AddCopy(sheet.Name);
+                    validFiles.Add(Path.GetFullPath(file));
                 }
             }
 
-            // Define the output PDF file path
-            string outputPdfPath = @"C:\Data\MergedWorkbook.pdf";
+            if (validFiles.Count == 0)
+            {
+                Console.WriteLine("No valid input Excel files were provided. Exiting.");
+                return;
+            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPdfPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            try
+            {
+                // Create an empty workbook that will hold all merged worksheets
+                Workbook mergedWorkbook = new Workbook();
 
-            // Save the combined workbook as a single PDF preserving sheet order
-            masterWorkbook.Save(outputPdfPath, SaveFormat.Pdf);
+                // Remove the default empty sheet that comes with a new workbook
+                if (mergedWorkbook.Worksheets.Count > 0)
+                {
+                    mergedWorkbook.Worksheets.Clear();
+                }
 
-            Console.WriteLine("Merged PDF created at: " + outputPdfPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Process each input workbook in the order supplied
+                foreach (var excelPath in validFiles)
+                {
+                    try
+                    {
+                        Console.WriteLine($"Loading workbook: {excelPath}");
+                        Workbook srcWorkbook = new Workbook(excelPath);
+
+                        // Copy each worksheet preserving its order
+                        foreach (Worksheet srcSheet in srcWorkbook.Worksheets)
+                        {
+                            // Add a copy of the source sheet to the merged workbook (by name)
+                            mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                            Console.WriteLine($"  Copied sheet: {srcSheet.Name}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to process '{excelPath}': {ex.Message}");
+                    }
+                }
+
+                // Verify that we have at least one sheet to export
+                if (mergedWorkbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The merged workbook contains no worksheets. Nothing to export.");
+                    return;
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Set PDF save options – one page per sheet
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                // Save the merged workbook as a PDF
+                Console.WriteLine($"Saving merged PDF to: {outputPdfPath}");
+                mergedWorkbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine("PDF generation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

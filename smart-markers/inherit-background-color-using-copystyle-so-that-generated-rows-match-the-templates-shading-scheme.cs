@@ -1,60 +1,88 @@
-// Title: Apply a template row’s background color to multiple rows using SetStyle in Aspose.Cells C#
-// Common Searches: how to copy a row’s background color to other rows with Aspose.Cells in C# | C# Aspose.Cells set style for a range of rows based on a template row | inherit row shading from a template worksheet using Aspose.Cells | apply template row formatting to generated rows in an Excel file with Aspose.Cells | preserve background color when programmatically adding rows in Aspose.Cells .NET
-// Tags: set row style Aspose.Cells C# | background color inheritance from template row | template row style propagation | Aspose.Cells style propagation Excel | programmatic row formatting .NET
+// Title: Copy background shading from a template row to generated rows using Aspose.Cells CopyStyle in C#
+// Common Searches: asp.net copy row background color with Aspose.Cells CopyStyle in C# | generate Excel rows that inherit template shading using Aspose.Cells | how to duplicate cell style from a source range to new rows in C# Aspose.Cells | apply template row formatting to multiple rows with Aspose.Cells CopyStyle | copystyle method example for preserving background color in Excel files C#
+// Tags: copystyle method aspose.cells c# | inherit row background aspose.cells | template row shading duplication aspose.cells | excel range style copy aspose.cells | apply background color to generated rows aspose.cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using ARange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace CopyStyleDemo
 {
-    // The example loads a template workbook, extracts the style (including background color) from the second row, and uses SetStyle to apply that style to rows 3 through 11 before saving the result as Result.xlsx.
+    // The example loads a template workbook, extracts the style (including background shading) from range A2:D2, and uses the CopyStyle method to apply that style to rows 3‑10 (A3:D3 to A10:D10). Each generated row is filled with sample data, the output directory is created if needed, and the workbook is saved as output.xlsx with error handling for file‑related issues.
     class Program
     {
         static void Main(string[] args)
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
+            // Paths to the template and the result workbook.
+            string templatePath = "template.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
-                // Verify that the template file exists
+                // Verify that the template file exists before loading.
                 if (!File.Exists(templatePath))
                 {
-                    Console.WriteLine($"Template file not found: {templatePath}");
+                    Console.Error.WriteLine($"Template file not found: \"{templatePath}\"");
                     return;
                 }
 
-                // Load the template workbook
-                var workbook = new Workbook(templatePath);
-                var worksheet = workbook.Worksheets[0];
+                // Load the template workbook.
+                Workbook workbook = new Workbook(templatePath);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Row index (0‑based) that contains the desired background shading
-                int templateRowIndex = 1; // second row in the sheet
+                // ------------------------------------------------------------
+                // 1. Identify the source range that contains the desired shading.
+                //    In this example we assume the template has a styled row at A2:D2.
+                // ------------------------------------------------------------
+                ARange sourceRange = sheet.Cells.CreateRange("A2:D2");
 
-                // Define the range of rows that will receive the style
-                int startRowIndex = 2; // first row to receive the style
-                int endRowIndex = 10;  // last row to receive the style
+                // Retrieve the style of the first cell in the source range for logging.
+                Style sourceStyle = sourceRange[0, 0].GetStyle();
+                Console.WriteLine($"Source range pattern: {sourceStyle.Pattern}");
 
-                // Get the style from the template row
-                var sourceRow = worksheet.Cells.Rows[templateRowIndex];
-                Style sourceStyle = sourceRow.GetStyle();
+                // ------------------------------------------------------------
+                // 2. Generate new rows and inherit the background (and any other) style.
+                // ------------------------------------------------------------
+                int firstGeneratedRow = 3; // Row numbers are 1‑based in the Excel UI.
+                int lastGeneratedRow = 10;
 
-                // Apply the source row style to each target row
-                for (int row = startRowIndex; row <= endRowIndex; row++)
+                for (int row = firstGeneratedRow; row <= lastGeneratedRow; row++)
                 {
-                    // Ensure the target row exists (Aspose.Cells creates rows on demand)
-                    var targetRow = worksheet.Cells.Rows[row];
-                    targetRow.SetStyle(sourceStyle);
+                    // Define the destination range for the current row (e.g., A3:D3, A4:D4, …).
+                    string destAddress = $"A{row}:D{row}";
+                    ARange destRange = sheet.Cells.CreateRange(destAddress);
+
+                    // Copy the entire style from the source range to the destination range.
+                    destRange.CopyStyle(sourceRange);
+
+                    // Optionally fill the row with sample data so the style is visible.
+                    for (int col = 0; col < 4; col++) // Columns A (0) to D (3)
+                    {
+                        Cell cell = sheet.Cells[row - 1, col]; // Zero‑based indices for Cells[row, col]
+                        cell.PutValue($"R{row}C{col + 1}");
+                    }
                 }
 
-                // Save the modified workbook
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook saved successfully to {resultPath}");
+                // ------------------------------------------------------------
+                // 3. Save the modified workbook.
+                // ------------------------------------------------------------
+                // Ensure the directory for the output file exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any exception (file not found, permission issues, etc.) will be reported here.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

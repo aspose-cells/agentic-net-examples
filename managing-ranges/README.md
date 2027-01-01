@@ -4,20 +4,25 @@ description: C# examples for creating, copying, merging, naming, styling, search
 product: Aspose.Cells for .NET
 category: managing-ranges
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 182
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **182 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Manage Excel Cell Ranges in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for managing ranges workflows in C# without Microsoft Excel. This category contains 204 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for managing ranges workflows in C# without Microsoft Excel. This category contains 182 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Managing Ranges |
-| Examples | 204 standalone `.cs` files |
+| Examples | 182 standalone `.cs` files |
 | Primary APIs | `Range`, `Cells.CreateRange`, `Range.Copy`, `Cells.Merge` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -62,7 +67,6 @@ Expected outcome: A1:C3 exists, A1 contains `Range value`, and `managed-range.xl
 
 ### Create and access ranges
 
-- [Access a global named range](access-a-global-named-range-from-sheet3-and-read-its-address-using-the-workbook-names-collection.cs)
 - [Apply a style to a named range](apply-a-custom-style-to-all-cells-within-a-named-range-to-standardize-formatting.cs)
 
 ### Copy and transform ranges
@@ -91,7 +95,7 @@ Expected outcome: A1:C3 exists, A1 contains `Range value`, and `managed-range.xl
 ```bash
 dotnet new console -n RangeExample
 cd RangeExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

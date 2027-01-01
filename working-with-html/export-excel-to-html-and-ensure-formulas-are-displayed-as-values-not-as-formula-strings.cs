@@ -1,49 +1,73 @@
-// Title: Convert an Excel workbook to HTML with formula results using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export .xlsx to .html with calculated values | How to save Excel as HTML showing formula results instead of formulas in .NET | C# Aspose.Cells HtmlSaveOptions evaluate formulas before saving to HTML | Export Excel to HTML with formulas evaluated using Aspose.Cells library | Convert workbook to HTML and display formula outcomes in C#
-// Tags: Aspose.Cells HtmlSaveOptions for HTML export | calculate workbook formulas before HTML save | save workbook as HTML with evaluated formulas | C# convert .xlsx to .html using Aspose.Cells | display formula results in HTML output
+// Title: Convert Excel (.xlsx) to HTML with Aspose.Cells in C# while preserving calculated values
+// Common Searches: C# Aspose.Cells export workbook to HTML with formula results | How to calculate formulas before saving Excel as HTML using Aspose.Cells | Aspose.Cells HtmlSaveOptions embed images and show values not formulas | Command line tool to convert .xlsx to .html with Aspose.Cells .NET | Export entire workbook to HTML with calculated values in C#
+// Tags: Aspose.Cells workbook.CalculateFormula | Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | Aspose.Cells export workbook to HTML | C# convert .xlsx to .html with calculated values | Aspose.Cells prevent formula strings in HTML output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, calls CalculateFormula() to evaluate all formulas, configures HtmlSaveOptions, and saves the workbook as an HTML file so that cells show the computed values rather than the original formula strings.
-class ExcelToHtmlConverter
+namespace ExportExcelToHtml
 {
-    static void Main()
+    // The example loads an .xlsx file, forces all formulas to be evaluated using Workbook.CalculateFormula, configures HtmlSaveOptions to export the full workbook and embed images as Base64, then saves the result as an .html file. It supports command‑line arguments for input and output paths and includes basic error handling.
+    class Program
     {
-        // Paths for input Excel and output HTML files
-        string excelPath = "input.xlsx";
-        string htmlPath = "output.html";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(excelPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The input file \"{excelPath}\" was not found.");
-            return;
-        }
+            // Determine input and output file paths.
+            // If arguments are provided, use them; otherwise use default names in the executable directory.
+            string inputPath;
+            string outputPath;
 
-        try
-        {
-            // Load the workbook from the Excel file
-            Workbook workbook = new Workbook(excelPath);
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".html");
+            }
+            else
+            {
+                // Default file names (must exist in the same folder as the executable).
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+                outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.html");
+            }
 
-            // Ensure all formulas are evaluated so their results are available
-            workbook.CalculateFormula();
+            Console.WriteLine($"Input Excel file: {inputPath}");
+            Console.WriteLine($"Output HTML file: {outputPath}");
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-            // The ExportFormulasAsValues option is not required here because
-            // CalculateFormula() already evaluates formulas before saving.
+            // Validate input file existence.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as an HTML file using the configured options
-            workbook.Save(htmlPath, htmlOptions);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            Console.WriteLine($"Conversion successful. HTML saved to \"{htmlPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred during conversion: {ex.Message}");
+                // Ensure all formulas are calculated so that their values are available.
+                workbook.CalculateFormula();
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Export the whole workbook (not only the active worksheet).
+                    ExportActiveWorksheetOnly = false,
+                    // Embed images directly into the HTML as Base64 strings.
+                    ExportImagesAsBase64 = true
+                };
+
+                // Save the workbook as HTML.
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine("Export completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Output full exception details to aid debugging.
+                Console.Error.WriteLine("An error occurred during the export process:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

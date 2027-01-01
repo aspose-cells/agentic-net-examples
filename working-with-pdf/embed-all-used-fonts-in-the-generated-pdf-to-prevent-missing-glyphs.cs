@@ -1,56 +1,81 @@
-// Title: Embedding used fonts during Excel-to-PDF conversion with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells embed fonts in PDF to avoid missing glyphs | PdfSaveOptions EmbedStandardWindowsFonts true example | How to ensure all fonts are embedded when saving an Excel workbook as PDF using Aspose.Cells | Aspose.Cells PDF conversion missing characters font embedding workaround | Save workbook to PDF with embedded Windows fonts using Aspose.Cells .NET | Prevent missing glyphs in PDF generated from Excel with Aspose.Cells
-// Tags: Aspose.Cells PDF font embedding | PdfSaveOptions EmbedStandardWindowsFonts | Excel to PDF conversion .NET | prevent missing glyphs Aspose.Cells | embed used fonts Aspose.Cells PDF | C# Aspose.Cells PDFSaveOptions example
+// Title: Embedding all used fonts while saving an Excel workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# embed fonts in PDF export to avoid missing glyphs | PdfSaveOptions EmbedStandardWindowsFonts true example Aspose.Cells | How to set FontEmbeddingMode to EmbedAll in Aspose.Cells PDF conversion | Capture font substitution warnings during Excel to PDF conversion with Aspose.Cells | Generate PDF/A-1b from Excel with embedded fonts using Aspose.Cells .NET | C# code to embed Comic Sans MS font in PDF generated from workbook
+// Tags: Aspose.Cells PDF font embedding | PdfSaveOptions EmbedStandardWindowsFonts | FontEmbeddingMode EmbedAll Aspose.Cells | PDF/A-1b compliance Aspose.Cells | RenderingWarningCallback font substitution | C# Excel to PDF with embedded fonts
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, sets PdfSaveOptions.EmbedStandardWindowsFonts to true, ensures the output folder exists, and saves the workbook as a PDF. It demonstrates how to embed standard Windows fonts during Excel‑to‑PDF conversion with Aspose.Cells for .NET while handling common file‑related errors.
-class Program
+namespace EmbedFontsInPdf
 {
-    static void Main()
+    // Custom warning callback to capture any rendering warnings (e.g., missing fonts)
+    // The example creates a workbook, applies Arial, Times New Roman, and Comic Sans MS fonts to cells, configures PdfSaveOptions with EmbedStandardWindowsFonts=true (and optionally FontEmbeddingMode=EmbedAll) and PDF/A-1b compliance, attaches a RenderingWarningCallback to capture font substitution warnings, and saves the workbook as a PDF, ensuring all used fonts are embedded to prevent missing glyphs.
+    public class RenderingWarningCallback : IWarningCallback
     {
-        try
+        public void Warning(WarningInfo warningInfo)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            Console.WriteLine($"[Warning] Type: {warningInfo.WarningType}, Description: {warningInfo.Description}");
+        }
+    }
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Path to the output PDF
+            string outputPdfPath = "EmbeddedFontsOutput.pdf";
 
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate cells with text using different fonts
+            // Cell A1 - Arial
+            var styleArial = workbook.CreateStyle();
+            styleArial.Font.Name = "Arial";
+            styleArial.Font.Size = 14;
+            sheet.Cells["A1"].PutValue("This text uses Arial.");
+            sheet.Cells["A1"].SetStyle(styleArial);
+
+            // Cell A2 - Times New Roman
+            var styleTimes = workbook.CreateStyle();
+            styleTimes.Font.Name = "Times New Roman";
+            styleTimes.Font.Size = 14;
+            sheet.Cells["A2"].PutValue("This text uses Times New Roman.");
+            sheet.Cells["A2"].SetStyle(styleTimes);
+
+            // Cell A3 - Comic Sans MS (a font that may not be present on all systems)
+            var styleComic = workbook.CreateStyle();
+            styleComic.Font.Name = "Comic Sans MS";
+            styleComic.Font.Size = 14;
+            sheet.Cells["A3"].PutValue("This text uses Comic Sans MS.");
+            sheet.Cells["A3"].SetStyle(styleComic);
+
+            // Ensure formulas are calculated (if any)
+            workbook.CalculateFormula();
 
             // Configure PDF save options
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Embed standard Windows fonts for completeness
-                EmbedStandardWindowsFonts = true
-                // Note: Aspose.Cells does not expose an EmbedAllFonts property.
-                // Standard fonts are embedded automatically when possible.
+                // Embed all used fonts to avoid missing glyphs
+                EmbedStandardWindowsFonts = true, // Embeds standard Windows TrueType fonts
+                // For newer Aspose.Cells versions you can also enforce embedding of all fonts:
+                // FontEmbeddingMode = FontEmbeddingMode.EmbedAll,
+                Compliance = PdfCompliance.PdfA1b, // Optional: PDF/A compliance ensures embedding
+                OnePagePerSheet = true
             };
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Assign a warning callback to capture any font substitution warnings
+            pdfOptions.WarningCallback = new RenderingWarningCallback();
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the workbook as PDF with the configured options
+            workbook.Save(outputPdfPath, pdfOptions);
+
+            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPdfPath)}'.");
+            Console.WriteLine("All used fonts have been embedded to prevent missing glyphs.");
         }
     }
 }

@@ -1,155 +1,145 @@
-// Title: Backing up an Excel workbook before editing XML maps with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells backup workbook before adding or renaming XML maps | How to create a rollback copy of an Excel file when working with XML maps in Aspose.Cells | Save a backup of a .xlsx file using Aspose.Cells before modifying XmlMapCollection | Aspose.Cells example to copy workbook, modify XML maps, and restore on error | C# code to backup and restore Excel workbook while updating XML maps with Aspose.Cells
-// Tags: Aspose.Cells create copy of workbook before XML map edit | C# rename XML map using Aspose.Cells | Add XML map from XSD schema with Aspose.Cells | Export XML map to file using Aspose.Cells C# | Aspose.Cells restore workbook from copy after XML map failure
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsXmlMapBackupDemo
+namespace XmlMapBackupDemo
 {
-    // The sample determines the source workbook path, creates a duplicate copy, loads the workbook with Aspose.Cells, and saves the copy as a safety net. It then accesses the XmlMapCollection to rename an existing map, add a new map from an XSD schema, and export the new map. If any operation fails, the original workbook is restored from the duplicate. Finally, the modified workbook is saved as a separate file.
     class Program
     {
-        /// <param name="args">
-        /// args[0] (optional) – Path to the source workbook. If omitted, "SourceWorkbook.xlsx" in the executable folder is used.
-        /// </param>
+        /// <summary>
+        /// Entry point of the demo.
+        /// The program demonstrates how to create a backup copy of an Excel workbook
+        /// before performing any modifications on its XML maps. In case of an error,
+        /// the original file can be restored from the backup.
+        /// </summary>
         static void Main(string[] args)
         {
             // -----------------------------------------------------------------
             // 1. Determine source workbook path
             // -----------------------------------------------------------------
-            string sourcePath = args.Length > 0
-                ? args[0]
-                : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SourceWorkbook.xlsx");
-
-            if (!File.Exists(sourcePath))
+            string sourcePath;
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine($"Error: Source workbook not found at '{sourcePath}'.");
+                sourcePath = args[0];
+            }
+            else
+            {
+                // Default demo file – ensure this file exists in the executable folder
+                sourcePath = "DemoWorkbook.xlsx";
+                if (!File.Exists(sourcePath))
+                {
+                    Console.WriteLine($"Source workbook not found: {sourcePath}");
+                    return;
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Create a backup copy (file based backup)
+            // -----------------------------------------------------------------
+            string backupPath = Path.Combine(
+                Path.GetDirectoryName(sourcePath) ?? string.Empty,
+                Path.GetFileNameWithoutExtension(sourcePath) + "_backup" + Path.GetExtension(sourcePath));
+
+            try
+            {
+                // Overwrite any existing backup to guarantee a fresh copy
+                File.Copy(sourcePath, backupPath, true);
+                Console.WriteLine($"Backup created at: {backupPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create backup: {ex.Message}");
                 return;
             }
 
             // -----------------------------------------------------------------
-            // 2. Prepare backup file path
-            // -----------------------------------------------------------------
-            string backupPath = Path.Combine(
-                Path.GetDirectoryName(sourcePath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(sourcePath) + "_Backup" + Path.GetExtension(sourcePath));
-
-            // -----------------------------------------------------------------
-            // 3. Load the workbook and create a backup copy
+            // 3. Load the workbook and modify its XML maps
             // -----------------------------------------------------------------
             Workbook workbook = null;
             try
             {
                 workbook = new Workbook(sourcePath);
-                // Save a physical backup copy before any modifications
-                workbook.Save(backupPath);
-                Console.WriteLine($"Backup created successfully at '{backupPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load or backup the workbook: {ex.Message}");
-                return;
-            }
+                Console.WriteLine("Workbook loaded successfully.");
 
-            // -----------------------------------------------------------------
-            // 4. Modify XML maps
-            // -----------------------------------------------------------------
-            try
-            {
-                // Access the collection of XML maps associated with the workbook
-                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+                // Example modification 1: Add a new XML map from an XSD schema string
+                string xmlSchema = @"<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                                        <xs:element name='Data'>
+                                            <xs:complexType>
+                                                <xs:sequence>
+                                                    <xs:element name='Item' maxOccurs='unbounded'>
+                                                        <xs:complexType>
+                                                            <xs:sequence>
+                                                                <xs:element name='Name' type='xs:string'/>
+                                                                <xs:element name='Value' type='xs:integer'/>
+                                                            </xs:sequence>
+                                                        </xs:complexType>
+                                                    </xs:element>
+                                                </xs:sequence>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:schema>";
 
-                // Example 1: Rename the first existing XML map (if any)
-                if (xmlMaps.Count > 0)
+                // Add the XML map; the method returns the index of the newly added map
+                int newMapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                XmlMap newMap = workbook.Worksheets.XmlMaps[newMapIndex];
+                newMap.Name = "DemoMap";
+                Console.WriteLine($"Added new XmlMap with name '{newMap.Name}' at index {newMapIndex}.");
+
+                // Example modification 2: Rename the first existing XML map (if any)
+                if (workbook.Worksheets.XmlMaps.Count > 0)
                 {
-                    XmlMap firstMap = xmlMaps[0];
+                    XmlMap firstMap = workbook.Worksheets.XmlMaps[0];
                     string originalName = firstMap.Name;
-                    firstMap.Name = "Renamed_" + originalName;
-                    Console.WriteLine($"Renamed XML map '{originalName}' to '{firstMap.Name}'.");
+                    firstMap.Name = originalName + "_Modified";
+                    Console.WriteLine($"Renamed XmlMap '{originalName}' to '{firstMap.Name}'.");
                 }
                 else
                 {
-                    Console.WriteLine("No existing XML maps found. Skipping rename step.");
+                    Console.WriteLine("No existing XmlMap found to rename.");
                 }
 
-                // Example 2: Add a new XML map from an XSD schema string
-                string xmlSchema = @"
-<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-  <xs:element name='Products'>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name='Product' maxOccurs='unbounded'>
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name='ID' type='xs:int'/>
-              <xs:element name='Name' type='xs:string'/>
-              <xs:element name='Price' type='xs:decimal'/>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-</xs:schema>";
-
-                int newMapIndex = xmlMaps.Add(xmlSchema);
-                XmlMap newMap = xmlMaps[newMapIndex];
-                newMap.Name = "ProductsMap";
-                Console.WriteLine($"Added new XML map with name '{newMap.Name}' at index {newMapIndex}.");
-
-                // Example 3: Export the newly added XML map to verify it works (optional)
-                string exportPath = Path.Combine(
-                    Path.GetDirectoryName(sourcePath) ?? string.Empty,
-                    "ExportedProducts.xml");
-                workbook.ExportXml(newMap.Name, exportPath);
-                Console.WriteLine($"Exported XML map '{newMap.Name}' to '{exportPath}'.");
+                // Save the modified workbook (overwrite original)
+                workbook.Save(sourcePath);
+                Console.WriteLine("Modifications saved to the original workbook.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error while modifying XML maps: {ex.Message}");
+                Console.WriteLine($"Error during XML map modification: {ex.Message}");
                 // -----------------------------------------------------------------
-                // 5. Rollback: restore the original workbook from backup
+                // 4. Rollback: restore the original file from backup
                 // -----------------------------------------------------------------
                 try
                 {
-                    File.Copy(backupPath, sourcePath, overwrite: true);
-                    Console.WriteLine("Rollback successful: original workbook restored from backup.");
+                    File.Copy(backupPath, sourcePath, true);
+                    Console.WriteLine("Rollback successful – original workbook restored from backup.");
                 }
                 catch (Exception rollbackEx)
                 {
                     Console.WriteLine($"Rollback failed: {rollbackEx.Message}");
                 }
+
                 return;
             }
-
-            // -----------------------------------------------------------------
-            // 6. Save the modified workbook
-            // -----------------------------------------------------------------
-            string modifiedPath = Path.Combine(
-                Path.GetDirectoryName(sourcePath) ?? string.Empty,
-                Path.GetFileNameWithoutExtension(sourcePath) + "_Modified" + Path.GetExtension(sourcePath));
-
-            try
+            finally
             {
-                workbook.Save(modifiedPath);
-                Console.WriteLine($"Modified workbook saved successfully at '{modifiedPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save modified workbook: {ex.Message}");
-                // Attempt rollback again if saving fails
-                try
+                // -----------------------------------------------------------------
+                // 5. Cleanup: optionally delete the backup if everything succeeded
+                // -----------------------------------------------------------------
+                if (File.Exists(backupPath))
                 {
-                    File.Copy(backupPath, sourcePath, overwrite: true);
-                    Console.WriteLine("Rollback successful: original workbook restored from backup.");
-                }
-                catch (Exception rollbackEx)
-                {
-                    Console.WriteLine($"Rollback failed: {rollbackEx.Message}");
+                    try
+                    {
+                        File.Delete(backupPath);
+                        Console.WriteLine("Backup file deleted after successful operation.");
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        Console.WriteLine($"Could not delete backup file: {cleanupEx.Message}");
+                    }
                 }
             }
+
+            Console.WriteLine("Program completed.");
         }
     }
 }

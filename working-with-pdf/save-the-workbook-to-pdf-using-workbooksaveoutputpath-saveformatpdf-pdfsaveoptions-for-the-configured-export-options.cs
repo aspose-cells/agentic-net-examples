@@ -1,57 +1,77 @@
-// Title: Convert an Excel workbook to PDF with each sheet on a separate page and all columns fitted using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export Excel to PDF with one page per worksheet | How to fit all columns on a single PDF page using Aspose.Cells PdfSaveOptions | Aspose.Cells PdfSaveOptions OnePagePerSheet and AllColumnsInOnePagePerSheet example | Create output folder programmatically before saving PDF with Aspose.Cells | Save Excel file as PDF with custom layout options in .NET
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | Aspose.Cells fit columns single PDF page | C# workbook.Save PDF with custom options | Aspose.Cells ensure output directory exists | Excel to PDF conversion Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;               // For PdfCompliance enum
+using Aspose.Cells.Rendering.PdfSecurity; // For PdfSecurityOptions if needed
 
-// The example loads an Excel file into a Workbook, configures PdfSaveOptions to place each worksheet on its own PDF page and to fit all columns onto a single page, creates the output directory if necessary, and then saves the workbook as a PDF using workbook.Save with the specified options.
-class PdfExportExample
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Paths for input Excel file and output PDF file
-        string inputPath = "input.xlsx";
-        string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Define input and output file paths.
+            // If the input file does not exist, a new workbook will be created.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
-                return;
+                // Load an existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "DemoSheet";
+
+                    // Populate some sample data.
+                    sheet.Cells["A1"].PutValue("Aspose.Cells PDF Export Demo");
+                    sheet.Cells["A2"].PutValue(DateTime.Now);
+                    sheet.Cells["A3"].PutValue(12345);
+                    sheet.Cells["A4"].Formula = "=SUM(A3:A3)";
+                    workbook.CalculateFormula();
+                }
+
+                // Configure PDF save options.
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
+                {
+                    // Create a PDF/A-1b compliant document.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Export each worksheet on a separate page.
+                    OnePagePerSheet = true
+
+                    // Uncomment and adjust security options as needed.
+                    // SecurityOptions = new PdfSecurityOptions
+                    // {
+                    //     UserPassword = "user",
+                    //     OwnerPassword = "owner",
+                    //     Permissions = PdfPermissions.Print | PdfPermissions.Modify
+                    // }
+                };
+
+                // Save the workbook to PDF using the configured options.
+                workbook.Save(outputPath, pdfSaveOptions);
+
+                Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
             }
-
-            // Load the workbook from the Excel file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF export options
-            PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                // Export each worksheet to a separate page
-                OnePagePerSheet = true,
-
-                // Fit all columns of a sheet onto one PDF page
-                AllColumnsInOnePagePerSheet = true
-            };
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred while converting the workbook to PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfSaveOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            finally
+            {
+                // Ensure resources are released.
+                workbook?.Dispose();
+            }
         }
     }
 }

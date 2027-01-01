@@ -1,55 +1,69 @@
-// Title: Decrypt a password‑protected XLSX workbook, edit a cell, and re‑encrypt with a new password using Aspose.Cells for .NET
-// Common Searches: how to open a password protected XLSX file with Aspose.Cells in C# | update a cell in an encrypted Excel workbook and save with a new password using Aspose.Cells | change workbook encryption password programmatically with Aspose.Cells .NET | load protected Excel file, modify data, and re‑save with a different password in C# | Aspose.Cells example for decrypting, editing, and re‑encrypting an Excel file
-// Tags: Aspose.Cells load encrypted XLSX | modify cell in encrypted workbook C# | set new workbook password Aspose.Cells | save workbook with re‑encryption .NET | change Excel file encryption Aspose
+// Title: Open a password‑protected XLSX workbook, edit a cell, and re‑encrypt it with Aspose.Cells for .NET
+// Common Searches: C# load encrypted Excel file with password using Aspose.Cells LoadOptions | Aspose.Cells change cell value in a password‑protected workbook | Re‑encrypt an XLSX file with a new password after editing using Aspose.Cells | Verify that a saved Excel workbook is encrypted in C# Aspose.Cells | Update cell A1 in a protected Excel sheet and save with a different password Aspose.Cells
+// Tags: load encrypted XLSX with Aspose.Cells LoadOptions | modify cell value Aspose.Cells worksheet | set workbook password Aspose.Cells Settings | save re‑encrypted Excel file Aspose.Cells | verify encrypted workbook load Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample checks for the source file, loads a password‑protected XLSX workbook using LoadOptions with the original password, updates cell A1 to "Updated", assigns a new password via workbook.Settings.Password, and saves the modified workbook to a new file.
+// Demonstrates how to open an encrypted XLSX workbook by providing the opening password via LoadOptions, change the value of cell A1 on the first worksheet, assign a new password through workbook.Settings.Password to re‑encrypt the file, save the modified workbook, and confirm the encryption by re‑loading it with the new password.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Paths to the source and destination workbooks
-        string sourcePath = "protected.xlsx";
-        string destinationPath = "protected_modified.xlsx";
+        // Paths to the input (encrypted) and output workbooks.
+        // Adjust these paths as needed for your environment.
+        string inputFilePath = "protected_workbook.xlsx";
+        string outputFilePath = "modified_and_reencrypted.xlsx";
 
-        // Passwords for opening and re‑encrypting the workbook
-        string openPassword = "oldPassword";
-        string savePassword = "newPassword";
+        // Password used to open the existing encrypted workbook.
+        // Change this to the actual password of your file.
+        string openPassword = "openPassword123";
+
+        // Password to be applied when re‑encrypting the workbook.
+        // It can be the same as the original password or a new one.
+        string savePassword = "savePassword456";
 
         try
         {
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
-
-            // Load the password‑protected workbook
+            // -----------------------------------------------------------------
+            // 1. Load the password‑protected workbook.
+            // -----------------------------------------------------------------
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = openPassword // Decrypt using the existing password
+                Password = openPassword
             };
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
 
-            // Modify a cell value (example: set A1 to "Updated")
+            Workbook workbook = new Workbook(inputFilePath, loadOptions);
+            Console.WriteLine($"Workbook loaded. IsEncrypted: {workbook.Settings.IsEncrypted}");
+
+            // -----------------------------------------------------------------
+            // 2. Modify a cell value.
+            // -----------------------------------------------------------------
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Updated");
+            // Example: change cell A1 to a new string.
+            sheet.Cells["A1"].PutValue("Modified value");
+            Console.WriteLine("Cell A1 updated.");
 
-            // Set a new password for the workbook before saving
-            workbook.Settings.Password = savePassword; // Encrypt with the new password
+            // -----------------------------------------------------------------
+            // 3. Apply (or re‑apply) encryption password before saving.
+            // -----------------------------------------------------------------
+            workbook.Settings.Password = savePassword; // This encrypts the file on Save.
+            Console.WriteLine($"Encryption password set. IsEncrypted will be true after save.");
 
-            // Save the modified workbook
-            workbook.Save(destinationPath, SaveFormat.Xlsx);
+            // -----------------------------------------------------------------
+            // 4. Save the workbook.
+            // -----------------------------------------------------------------
+            workbook.Save(outputFilePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputFilePath}'.");
 
-            Console.WriteLine($"Workbook saved successfully to {destinationPath}");
+            // Verify that the saved file is encrypted.
+            Workbook verifyWorkbook = new Workbook(outputFilePath, new LoadOptions { Password = savePassword });
+            Console.WriteLine($"Verification load successful. IsEncrypted: {verifyWorkbook.Settings.IsEncrypted}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

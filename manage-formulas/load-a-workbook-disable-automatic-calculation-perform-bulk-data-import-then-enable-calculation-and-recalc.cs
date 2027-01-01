@@ -1,76 +1,93 @@
-// Title: How to load an Excel workbook, bulk insert DataTable rows, and recalculate formulas using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# bulk insert DataTable into an existing worksheet without triggering calculation | disable automatic formula calculation while writing large data sets with Aspose.Cells .NET | recalculate all formulas after programmatically populating a worksheet using Aspose.Cells | load an Excel file, write DataTable rows cell by cell, and save with Aspose.Cells C# example | performance tips for bulk writing cells in Aspose.Cells .NET
-// Tags: bulk write cells Aspose.Cells .NET | disable auto calculation Aspose.Cells | recalculate formulas Aspose.Cells | load and save workbook Aspose.Cells | import DataTable to worksheet Aspose.Cells
-
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading 'input.xlsx', creating a DataTable, bulk‑writing its rows into the first worksheet cell‑by‑cell, triggering formula recalculation, and saving the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
-class Program
+namespace BulkImportExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for the input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify input file existence
+            // Verify that the input file is present.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Prepare sample DataTable
-            DataTable table = new DataTable();
-            table.Columns.Add("Product", typeof(string));
-            table.Columns.Add("Quantity", typeof(int));
-            table.Columns.Add("Price", typeof(double));
-
-            for (int i = 1; i <= 1000; i++)
+            try
             {
-                table.Rows.Add($"Product {i}", i * 2, i * 1.5);
+                // -----------------------------------------------------------------
+                // 1. Load the workbook.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath);
+
+                // -----------------------------------------------------------------
+                // 2. Perform bulk data import.
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Create a DataTable with a large number of rows for bulk import.
+                DataTable dataTable = new DataTable("BulkData");
+                dataTable.Columns.Add("ID", typeof(int));
+                dataTable.Columns.Add("Name", typeof(string));
+                dataTable.Columns.Add("Quantity", typeof(double));
+                dataTable.Columns.Add("Price", typeof(double));
+
+                // Populate the DataTable with sample data (e.g., 10,000 rows).
+                const int rowCount = 10000;
+                for (int i = 1; i <= rowCount; i++)
+                {
+                    DataRow row = dataTable.NewRow();
+                    row["ID"] = i;
+                    row["Name"] = $"Item {i}";
+                    row["Quantity"] = i % 5 + 1; // Quantity between 1 and 5
+                    row["Price"] = Math.Round(10.0 + (i % 100) * 0.5, 2); // Varying price
+                    dataTable.Rows.Add(row);
+                }
+
+                // Manually write the DataTable to the worksheet starting at cell A2.
+                // Row index 1 (second row) and column index 0 (A column).
+                int startRow = 1;
+                int startCol = 0;
+
+                // Write column headers if required.
+                for (int c = 0; c < dataTable.Columns.Count; c++)
+                {
+                    sheet.Cells[startRow, startCol + c].PutValue(dataTable.Columns[c].ColumnName);
+                }
+
+                // Write data rows.
+                for (int r = 0; r < dataTable.Rows.Count; r++)
+                {
+                    DataRow dr = dataTable.Rows[r];
+                    for (int c = 0; c < dataTable.Columns.Count; c++)
+                    {
+                        sheet.Cells[startRow + 1 + r, startCol + c].PutValue(dr[c]);
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Recalculate the workbook (formulas are calculated automatically by default).
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 4. Save the modified workbook.
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed successfully. Saved to \"{outputPath}\".");
             }
-
-            // Write header
-            sheet.Cells[0, 0].PutValue("Product");
-            sheet.Cells[0, 1].PutValue("Quantity");
-            sheet.Cells[0, 2].PutValue("Price");
-
-            // Bulk write data manually (avoids ImportDataTable which may be unavailable)
-            int rowIndex = 1;
-            foreach (DataRow dr in table.Rows)
+            catch (Exception ex)
             {
-                sheet.Cells[rowIndex, 0].PutValue(dr["Product"]);
-                sheet.Cells[rowIndex, 1].PutValue(dr["Quantity"]);
-                sheet.Cells[rowIndex, 2].PutValue(dr["Price"]);
-                rowIndex++;
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Recalculate formulas
-            workbook.CalculateFormula();
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

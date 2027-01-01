@@ -1,46 +1,51 @@
-// Title: Load an Excel workbook from a file, verify its existence, and save it to a new location using Aspose.Cells for .NET
-// Common Searches: how to load an existing .xlsx file with Aspose.Cells in C# and save it to another path | C# Aspose.Cells example for checking file existence before opening workbook | saving a workbook after loading it with Aspose.Cells while handling exceptions | Aspose.Cells load workbook from disk and write to new file in .NET | C# code to open an Excel file with Aspose.Cells and write it out to a different filename
-// Tags: load workbook from disk using Aspose.Cells C# | save workbook to different file with Aspose.Cells | verify input file existence before workbook load | handle workbook save exceptions Aspose.Cells | Aspose.Cells workbook I/O handling
+// Title: C# code to load an Excel workbook, switch formula calculation to Manual, and save with Aspose.Cells
+// Common Searches: how to change Excel calculation mode to manual using Aspose.Cells in C# | load an existing .xlsx file and disable automatic formula recalculation with Aspose.Cells | save workbook after setting CalcModeType.Manual in Aspose.Cells .NET | Aspose.Cells example for setting manual calculation mode via Workbook.Settings.FormulaSettings | command line program to load, set manual calculation, and save Excel file with Aspose.Cells
+// Tags: Aspose.Cells workbook calculation mode configuration | Aspose.Cells load workbook from file | Aspose.Cells save workbook after settings update | Aspose.Cells formula settings API | Aspose.Cells CalcModeType.Manual example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example checks that input.xlsx exists, loads it into an Aspose.Cells Workbook, and saves it as output.xlsx, using try‑catch blocks to manage file‑not‑found and save errors.
+// This C# console example demonstrates how to load an Excel workbook using Aspose.Cells, change the formula calculation mode to Manual via Workbook.Settings.FormulaSettings, and save the modified workbook to a new file, with basic command‑line argument handling and error checking.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Expect at least the input file path. Optional second argument is the output path.
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program <inputFilePath> [outputFilePath]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args.Length > 1
+            ? args[1]
+            : System.IO.Path.Combine(
+                System.IO.Path.GetDirectoryName(inputPath) ?? "",
+                "ManualCalc_" + System.IO.Path.GetFileName(inputPath));
+
+        if (!System.IO.File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
-
-            // Load the workbook from disk
+            // Load the workbook from the specified file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook to the desired output path
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-            }
+            // Set the calculation mode to Manual.
+            workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+
+            // Save the workbook to the output location.
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved successfully with Manual calculation mode to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

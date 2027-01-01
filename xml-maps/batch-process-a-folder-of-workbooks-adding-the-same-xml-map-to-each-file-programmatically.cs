@@ -1,76 +1,94 @@
-// Title: How to batch add the same XML map to multiple Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# script to add an XSD as XML map to every .xlsx file in a folder with Aspose.Cells | automate adding XML map to a batch of Excel workbooks using Aspose.Cells .NET | Aspose.Cells bulk insert XML map from XSD into existing workbooks | command‑line tool for adding XML map to multiple Excel files in C#
-// Tags: aspocells bulk xmlmap insertion | xmlmapcollection add xsd batch | c# process excel folder xml schema | overwrite excel workbooks with xml map | command line xml map batch processing
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace XmlMapBatchProcessor
 {
-    // The console application validates a workbook folder path and an XSD schema file, creates a "Processed" subdirectory, and iterates over all Excel files (.xlsx, .xls, .xlsm, .xlsb) in the folder. For each workbook it loads the file with Aspose.Cells, checks the Worksheets.XmlMaps collection for an existing map with the specified name, adds the XML map from the XSD when missing, assigns a friendly name, and saves the modified workbook to the output folder while logging successes and failures.
     class Program
     {
+        /// <summary>
+        /// Batch adds an XML map (defined by an XSD file) to every workbook in a folder.
+        /// Usage:
+        ///   XmlMapBatchProcessor.exe <inputFolder> <xmlSchemaPath> [outputFolder]
+        /// If outputFolder is omitted, the original files are overwritten.
+        /// </summary>
         static void Main(string[] args)
         {
+            // Validate arguments
             if (args.Length < 2)
             {
                 Console.WriteLine("Insufficient arguments.");
-                Console.WriteLine("Usage: XmlMapBatchProcessor.exe <WorkbookFolderPath> <XmlSchemaFilePath> [MapName]");
+                Console.WriteLine("Usage: XmlMapBatchProcessor.exe <inputFolder> <xmlSchemaPath> [outputFolder]");
                 return;
             }
 
-            string workbookFolder = args[0];
+            string inputFolder = args[0];
             string xmlSchemaPath = args[1];
-            string desiredMapName = args.Length >= 3 ? args[2] : Path.GetFileNameWithoutExtension(xmlSchemaPath);
+            string outputFolder = args.Length >= 3 ? args[2] : null;
 
-            // Validate folder
-            if (!Directory.Exists(workbookFolder))
+            // Verify input folder
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Error: The folder \"{workbookFolder}\" does not exist.");
+                Console.WriteLine($"Error: Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Validate XML schema file
+            // Verify XML schema file
             if (!File.Exists(xmlSchemaPath))
             {
-                Console.WriteLine($"Error: The XML schema file \"{xmlSchemaPath}\" does not exist.");
+                Console.WriteLine($"Error: XML schema file does not exist: {xmlSchemaPath}");
                 return;
             }
 
-            // Prepare output folder (same structure, but files are overwritten after processing)
-            string outputFolder = Path.Combine(workbookFolder, "Processed");
-            Directory.CreateDirectory(outputFolder);
+            // Prepare output folder if supplied
+            if (!string.IsNullOrEmpty(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating output folder '{outputFolder}': {ex.Message}");
+                    return;
+                }
+            }
 
-            // Supported Excel extensions
-            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb" };
-            string[] workbookFiles = Directory.GetFiles(workbookFolder, "*.*", SearchOption.TopDirectoryOnly);
+            // Determine a friendly name for the map (file name without extension)
+            string mapName = Path.GetFileNameWithoutExtension(xmlSchemaPath);
+
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
             int processedCount = 0;
-            int failedCount = 0;
+            int errorCount = 0;
 
             foreach (string filePath in workbookFiles)
             {
                 if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                    continue; // skip non‑Excel files
+                {
+                    // Skip non-workbook files
+                    continue;
+                }
 
-                Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
-
+                Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
                 try
                 {
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Access the XmlMap collection
+                    // Access the XmlMap collection at the workbook level
                     XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
 
-                    // Check if a map with the desired name already exists
+                    // Check if a map with the same name already exists
                     bool mapExists = false;
                     foreach (XmlMap existingMap in xmlMaps)
                     {
-                        if (string.Equals(existingMap.Name, desiredMapName, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(existingMap.Name, mapName, StringComparison.OrdinalIgnoreCase))
                         {
                             mapExists = true;
-                            Console.WriteLine($"  XML map \"{desiredMapName}\" already exists. Skipping addition.");
+                            Console.WriteLine($"  XML map '{mapName}' already exists in this workbook. Skipping addition.");
                             break;
                         }
                     }
@@ -80,26 +98,44 @@ namespace XmlMapBatchProcessor
                         // Add the XML map from the XSD file
                         int mapIndex = xmlMaps.Add(xmlSchemaPath);
                         XmlMap addedMap = xmlMaps[mapIndex];
-                        addedMap.Name = desiredMapName; // set a friendly name
-                        Console.WriteLine($"  Added XML map \"{desiredMapName}\" (Index: {mapIndex}).");
+                        // Optionally set a custom name (overwrites default name derived from schema)
+                        addedMap.Name = mapName;
+                        Console.WriteLine($"  Added XML map '{mapName}' (Index: {mapIndex}).");
                     }
 
-                    // Save the workbook (overwrite original or save to output folder)
-                    string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"  Saved processed workbook to \"{outputPath}\".");
+                    // Determine where to save the workbook
+                    string savePath;
+                    if (string.IsNullOrEmpty(outputFolder))
+                    {
+                        // Overwrite original file
+                        savePath = filePath;
+                    }
+                    else
+                    {
+                        // Preserve directory structure relative to inputFolder
+                        string relativePath = Path.GetRelativePath(inputFolder, filePath);
+                        savePath = Path.Combine(outputFolder, relativePath);
+                        string saveDir = Path.GetDirectoryName(savePath);
+                        if (!Directory.Exists(saveDir))
+                        {
+                            Directory.CreateDirectory(saveDir);
+                        }
+                    }
+
+                    // Save the workbook
+                    workbook.Save(savePath);
+                    Console.WriteLine($"  Saved workbook to: {savePath}");
                     processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"  Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
-                    failedCount++;
+                    Console.WriteLine($"  Error processing file '{filePath}': {ex.Message}");
+                    errorCount++;
                 }
             }
 
             Console.WriteLine();
-            Console.WriteLine($"Batch processing completed. Success: {processedCount}, Failed: {failedCount}");
-            Console.WriteLine($"Processed files are located in: {outputFolder}");
+            Console.WriteLine($"Batch processing completed. Successfully processed: {processedCount}, Errors: {errorCount}");
         }
     }
 }

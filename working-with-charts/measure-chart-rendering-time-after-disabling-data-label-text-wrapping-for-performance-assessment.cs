@@ -1,84 +1,96 @@
-// Title: How to measure Aspose.Cells chart rendering time after disabling data label text wrapping in C#
-// Common Searches: benchmark Aspose.Cells chart ToImage method in C# | measure time to export a column chart as PNG using Aspose.Cells | disable data label text wrapping to improve chart export speed Aspose.Cells | C# Stopwatch example for chart rendering performance with Aspose.Cells | compare chart rendering time with and without data label wrapping in Aspose.Cells
-// Tags: benchmark chart ToImage export Aspose.Cells | disable data label text wrap Aspose.Cells chart | measure chart rendering latency C# | column chart PNG export Aspose.Cells | performance profiling Aspose.Cells chart rendering
+// Title: Measure Aspose.Cells chart rendering time after disabling data label text wrapping in C#
+// Common Searches: how to measure Aspose.Cells chart rendering performance in C# | benchmark chart ToImage execution time after turning off data label wrapping | C# code to time chart image generation with Aspose.Cells | disable data label text wrap and compare chart rendering speed using Aspose.Cells | measure rendering latency of a column chart saved as PNG with Aspose.Cells
+// Tags: Aspose.Cells chart rendering performance | data label text wrap disabled Aspose.Cells | chart ToImage timing .NET | column chart PNG generation Aspose.Cells | stopwatch measurement of chart rendering
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
 namespace ChartRenderingPerformance
 {
-    // The example creates a workbook with sample data, adds a column chart, disables data label text wrapping, measures the time required to render the chart to a PNG image using Stopwatch, and saves both the chart image and the workbook.
+    // The example creates a workbook with sample data, adds a column chart, disables data label text wrapping while assigning a long label, saves the workbook, then reloads it and renders the chart to a PNG file while measuring the elapsed time with a Stopwatch, outputting the rendering duration in milliseconds.
     class Program
     {
         static void Main(string[] args)
         {
+            const string workbookPath = "ChartPerformance.xlsx";
+            const string chartImagePath = "RenderedChart.png";
+
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Header
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-
-                // Sample data (10 rows)
-                for (int i = 2; i <= 11; i++)
+                // Create a new workbook and populate sample data
+                using (Workbook workbook = new Workbook())
                 {
-                    sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
-                    sheet.Cells[$"B{i}"].PutValue(i * 10); // arbitrary numbers
+                    Worksheet sheet = workbook.Worksheets[0];
+
+                    sheet.Cells["A1"].PutValue("Category");
+                    sheet.Cells["A2"].PutValue("Q1");
+                    sheet.Cells["A3"].PutValue("Q2");
+                    sheet.Cells["A4"].PutValue("Q3");
+                    sheet.Cells["A5"].PutValue("Q4");
+
+                    sheet.Cells["B1"].PutValue("Sales");
+                    sheet.Cells["B2"].PutValue(12000);
+                    sheet.Cells["B3"].PutValue(15000);
+                    sheet.Cells["B4"].PutValue(18000);
+                    sheet.Cells["B5"].PutValue(21000);
+
+                    // Add a column chart
+                    int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                    Chart chart = sheet.Charts[chartIndex];
+                    chart.NSeries.Add("B2:B5", true);
+                    chart.NSeries.CategoryData = "A2:A5";
+
+                    // Configure data labels
+                    DataLabels dataLabels = chart.NSeries[0].DataLabels;
+                    dataLabels.ShowValue = true;               // Ensure labels are visible
+                    dataLabels.IsTextWrapped = false;          // Disable wrapping for performance test
+                    dataLabels.Text = "This is a very long data label that would normally wrap if enabled";
+
+                    // Save the workbook (optional, just to have a file)
+                    workbook.Save(workbookPath, SaveFormat.Xlsx);
                 }
 
-                // -----------------------------------------------------------------
-                // 2. Add a column chart to the worksheet
-                // -----------------------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 13, 0, 30, 15);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set data source for the chart
-                chart.NSeries.Add("B2:B11", true);          // Values
-                chart.NSeries.CategoryData = "A2:A11";      // Categories
-
-                // -----------------------------------------------------------------
-                // 3. Configure DataLabels and disable text wrapping
-                // -----------------------------------------------------------------
-                DataLabels dataLabels = chart.NSeries[0].DataLabels;
-                dataLabels.ShowValue = true;
-                dataLabels.IsTextWrapped = false;
-                dataLabels.Text = "This is a very long data label text that would normally wrap if wrapping were enabled.";
-
-                // -----------------------------------------------------------------
-                // 4. Measure the time required to render the chart to an image
-                // -----------------------------------------------------------------
+                // Measure rendering time
                 Stopwatch sw = new Stopwatch();
                 sw.Start();
 
-                string imagePath = "RenderedChart.png";
+                // Load the workbook (ensure the file exists)
+                if (!File.Exists(workbookPath))
+                    throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-                // Render and save the chart image directly to a file (PNG format)
-                chart.ToImage(imagePath, ImageType.Png);
+                using (Workbook wb = new Workbook(workbookPath))
+                {
+                    Worksheet sheet = wb.Worksheets[0];
+                    Chart chart = sheet.Charts[0];
+
+                    // Ensure the directory for the image exists
+                    string imageDir = Path.GetDirectoryName(Path.GetFullPath(chartImagePath));
+                    if (!string.IsNullOrEmpty(imageDir) && !Directory.Exists(imageDir))
+                        Directory.CreateDirectory(imageDir);
+
+                    // Render the chart directly to a PNG file
+                    chart.ToImage(chartImagePath, ImageType.Png);
+                }
 
                 sw.Stop();
 
-                Console.WriteLine($"Chart image saved to: {imagePath}");
-                Console.WriteLine($"Chart rendering time (IsTextWrapped = false): {sw.ElapsedMilliseconds} ms");
-
-                // -----------------------------------------------------------------
-                // 5. Save the workbook (optional, for verification)
-                // -----------------------------------------------------------------
-                string workbookPath = "ChartWorkbook.xlsx";
-                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine("Chart rendering completed.");
+                Console.WriteLine($"Rendering time with DataLabels.IsTextWrapped = false: {sw.ElapsedMilliseconds} ms");
                 Console.WriteLine($"Workbook saved to: {workbookPath}");
+                Console.WriteLine($"Chart image saved to: {chartImagePath}");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
+
+            // Keep console window open when run outside of IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

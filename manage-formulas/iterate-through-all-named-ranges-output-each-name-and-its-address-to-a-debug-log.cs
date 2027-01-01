@@ -1,27 +1,56 @@
-// Title: Iterate over all named ranges in an Excel workbook and write each name with its RefersTo address to the debug log using Aspose.Cells for .NET
-// Common Searches: how to enumerate named ranges and get their RefersTo addresses with Aspose.Cells in C# | Aspose.Cells C# example for writing named range names and addresses to Debug output | retrieve all defined names from an Excel file and log their cell references using Aspose.Cells | C# code to list workbook named ranges and output address to Visual Studio debug window | Aspose.Cells iterate workbook Names collection and print name and address
-// Tags: named range address extraction Aspose.Cells | Aspose.Cells workbook defined names iteration | output named range details to Debug in C# | RefersTo property usage Aspose.Cells | log Excel defined names .NET
+// Title: List all named ranges in an Excel workbook and write their names and addresses to the debug console using Aspose.Cells for .NET (C#)
+// Common Searches: how to get all named ranges and their addresses with Aspose.Cells in C# | Aspose.Cells iterate through workbook named ranges and log to Debug | C# code to retrieve named range address from an .xlsx file using Aspose.Cells | list named ranges in Excel file and output to console with Aspose.Cells .NET | debugging named ranges in Aspose.Cells workbook C# example
+// Tags: Aspose.Cells enumerate named ranges | named range address extraction .NET | debug log Excel named ranges C# | Workbook.GetNamedRanges usage | C# iterate workbook named ranges
 
 using System;
 using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads an Excel workbook, loops through the Worksheets.Names collection, reads each Name's RefersTo address, and writes the name and its address to the Visual Studio debug log.
+// The sample loads an Excel workbook, calls Workbook.Worksheets.GetNamedRanges() to obtain every defined named range, checks for their presence, and then loops through each range, writing its Name and Address to both the Debug output and the console while handling missing files and runtime exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace the path with your actual file)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Determine the workbook file to process.
+        string filePath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Iterate through all named ranges defined in the workbook
-        foreach (Name namedRange in workbook.Worksheets.Names)
+        // Verify that the file exists before attempting to load it.
+        if (!File.Exists(filePath))
         {
-            // The RefersTo property contains the address the name points to (e.g., =Sheet1!$A$1:$B$2)
-            string address = namedRange.RefersTo;
+            Console.Error.WriteLine($"Error: File not found -> {filePath}");
+            return;
+        }
 
-            // Output the name and its address to the debug log
-            Debug.WriteLine($"Name: {namedRange.Text}, Address: {address}");
+        try
+        {
+            // Load the workbook.
+            Workbook workbook = new Workbook(filePath);
+
+            // Retrieve all named ranges defined in the workbook.
+            AsposeRange[] namedRanges = workbook.Worksheets.GetNamedRanges();
+
+            if (namedRanges == null || namedRanges.Length == 0)
+            {
+                Debug.WriteLine("No named ranges found in the workbook.");
+                Console.WriteLine("No named ranges found in the workbook.");
+                return;
+            }
+
+            // Iterate through each named range and output its name and address.
+            foreach (AsposeRange range in namedRanges)
+            {
+                string name = range.Name ?? "<Unnamed>";
+                string address = range.Address ?? "<NoAddress>";
+                string message = $"Named Range: {name}, Address: {address}";
+                Debug.WriteLine(message);
+                Console.WriteLine(message);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Exception while processing workbook: {ex.Message}");
         }
     }
 }

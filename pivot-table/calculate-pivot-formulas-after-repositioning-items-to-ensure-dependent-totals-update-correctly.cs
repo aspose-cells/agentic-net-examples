@@ -1,80 +1,143 @@
-// Title: Move a pivot table row field and recalculate dependent totals with Aspose.Cells for C#
-// Common Searches: C# Aspose.Cells move pivot row field and refresh totals | How to recalculate worksheet formulas after changing pivot layout using Aspose.Cells | Programmatically reposition pivot table items in a .NET workbook | Refresh pivot cache and update dependent formulas with Aspose.Cells | Update Excel pivot row fields and recalc totals in C# code
-// Tags: aspocells move pivot row field c# | aspocells refresh pivot cache calculate data | aspocells recalculate worksheet formulas after pivot change | c# reposition pivot table item aspocells | excel dependent totals update aspocells
+// Title: How to recalculate pivot table totals after swapping row items with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# recalculate pivot totals after changing row item order | Update dependent pivot tables when a pivot row field is reordered in .NET | Swap region items in a pivot table and refresh calculations using Aspose.Cells | Refresh pivot cache after repositioning row field items in C# | Recalculate dependent pivot tables after pivot item position change Aspose.Cells
+// Tags: pivot item order change Aspose.Cells | recalculate pivot data C# | refresh dependent pivots .NET | pivot cache refresh after row field swap | Aspose.Cells calculatedata usage
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsPivotExample
+namespace PivotFormulaRecalculation
 {
-    // The example loads an Excel workbook, verifies a pivot table exists, moves a row field item to a new position, refreshes the pivot cache, recalculates the pivot data, updates any worksheet formulas that depend on the pivot results, and saves the modified file.
+    // The example creates a workbook with sample sales data, builds a pivot table summarizing sales by region and product, swaps the positions of the first two region items in the row field, and then calls CalculateData to recompute the pivot totals. It also demonstrates how to locate and refresh any dependent pivot tables before saving the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             try
             {
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
+                // Header row
+                cells["A1"].PutValue("Region");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
+
+                // Sample data
+                string[,] data = new string[,]
                 {
-                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    { "North", "Apple",  "1200" },
+                    { "North", "Banana", "800"  },
+                    { "South", "Apple",  "1500" },
+                    { "South", "Banana", "700"  },
+                    { "East",  "Apple",  "900"  },
+                    { "East",  "Banana", "1100" },
+                    { "West",  "Apple",  "1300" },
+                    { "West",  "Banana", "950"  }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 2, 0].PutValue(data[i, 0]); // Region
+                    cells[i + 2, 1].PutValue(data[i, 1]); // Product
+                    cells[i + 2, 2].PutValue(Convert.ToDouble(data[i, 2])); // Sales
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Add a pivot table based on the data range
+                // -----------------------------------------------------------------
+                // Define the source range (including headers)
+                string sourceRange = "=Sheet1!A1:C9";
+
+                // Destination top‑left cell for the pivot table
+                string destination = "E3";
+
+                // Add the pivot table
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destination, "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                // Row field: Region
+                pivot.AddFieldToArea(PivotFieldType.Row, "Region");
+                // Column field: Product
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                // Data field: Sales (Sum)
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Apply a simple style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh and calculate the pivot data for the first time
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the workbook after initial pivot creation (optional)
+                workbook.Save("Pivot_Initial.xlsx");
+
+                Console.WriteLine("Initial pivot table created and calculated.");
+
+                // -----------------------------------------------------------------
+                // 3. Reposition items in the Row field (Region) to test dependent totals
+                // -----------------------------------------------------------------
+                // Get the Row field (Region)
+                PivotField rowField = pivot.RowFields[0];
+
+                // Ensure the field has items (it should after RefreshData)
+                if (rowField.PivotItems.Count < 2)
+                {
+                    Console.WriteLine("Not enough items to reposition. Exiting.");
                     return;
                 }
 
-                // Access the first worksheet (adjust index if needed)
-                var worksheet = workbook.Worksheets[0];
+                // Example: swap the positions of the first two regions
+                // PivotItem.Position is zero‑based
+                PivotItem firstItem = rowField.PivotItems[0];
+                PivotItem secondItem = rowField.PivotItems[1];
 
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
+                int originalFirstPos = firstItem.Position;
+                int originalSecondPos = secondItem.Position;
+
+                // Swap positions
+                firstItem.Position = originalSecondPos;
+                secondItem.Position = originalFirstPos;
+
+                Console.WriteLine($"Swapped positions of '{firstItem.Name}' and '{secondItem.Name}'.");
+
+                // -----------------------------------------------------------------
+                // 4. Recalculate the pivot table after repositioning
+                // -----------------------------------------------------------------
+                // RefreshData is required only if the underlying source data changed.
+                // Here we only changed the item order, so we can directly calculate.
+                pivot.CalculateData();
+
+                // If there are dependent pivot tables that use this pivot as a data source,
+                // they must be refreshed in the correct order.
+                PivotTable[] dependentPivots = pivot.GetDependentPivotTables();
+                if (dependentPivots != null && dependentPivots.Length > 0)
                 {
-                    Console.WriteLine("No pivot tables found on the first worksheet.");
-                    return;
+                    Console.WriteLine($"Found {dependentPivots.Length} dependent pivot table(s). Recalculating them...");
+                    foreach (PivotTable depPivot in dependentPivots)
+                    {
+                        // Ensure the dependent pivot uses the latest cache
+                        depPivot.RefreshData();
+                        depPivot.CalculateData();
+                    }
                 }
 
-                // Get the first pivot table
-                var pivotTable = worksheet.PivotTables[0];
+                // Save the workbook after repositioning and recalculation
+                workbook.Save("Pivot_Repositioned.xlsx");
 
-                // Example: Reposition a row field item.
-                // Move the item at index 2 to index 0 in the RowFields collection.
-                if (pivotTable.RowFields.Count > 2)
-                {
-                    // Remove the field from its current position
-                    var fieldToMove = pivotTable.RowFields[2];
-                    pivotTable.RowFields.RemoveAt(2);
-
-                    // Insert the field at the new position (index 0)
-                    pivotTable.RowFields.Insert(0, fieldToMove);
-                }
-
-                // Refresh the pivot cache and recalculate the pivot data
-                pivotTable.RefreshData();      // Refreshes the source data for the pivot table
-                pivotTable.CalculateData();    // Recalculates the pivot table values (including totals)
-
-                // Recalculate any worksheet formulas that depend on the pivot table results
-                workbook.CalculateFormula();
-
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine("Pivot table recalculated after item repositioning and saved as 'Pivot_Repositioned.xlsx'.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Do not hide failures – output full exception details
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

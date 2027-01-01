@@ -1,68 +1,56 @@
-// Title: Set a Pivot Table Data Field to RankLargestToSmallest Display Format with Aspose.Cells for .NET (C#)
-// Common Searches: aspocells c# set pivot table data field ranking to descending | how to apply RankLargestToSmallest display format to a pivot field using Aspose.Cells | C# example for changing pivot table data field display format in Excel | programmatically set pivot table ranking order with Aspose.Cells for .NET | modify pivot table data field format to show largest values first in C#
-// Tags: aspocells pivot field display format | c# set pivot table ranking order | excel pivot table descending rank via aspocells | modify pivot table data field format c# | aspocells .net pivot table formatting
+// Title: Set a pivot table data field to descending rank using RankLargestToSmallest in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to display pivot table values ranked from largest to smallest | C# set PivotField calculation type to RankLargestToSmallest with Aspose.Cells | example code for descending rank display format in an Aspose.Cells pivot table | change pivot table data field ranking to descending in a .NET workbook | Aspose.Cells pivot table rank order descending tutorial C#
+// Tags: Aspose.Cells pivot table ranking format | PivotField ShowValuesSetting RankLargestToSmallest | C# set pivot field calculation type | descending rank display Aspose.Cells | PivotTable data field ranking .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable and PivotField classes
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExamples
+// The sample creates a workbook, adds sample data, builds a pivot table, assigns the Category column as a row field and the Value column as a data field, then configures the data field to use the RankLargestToSmallest display format for descending ranking, refreshes and calculates the pivot, and saves the result as PivotRankLargestToSmallest.xlsx.
+class Program
 {
-    // Demonstrates loading an Excel workbook, accessing the first pivot table's first data field, and configuring its display format (e.g., RankLargestToSmallest for descending ranking) using Aspose.Cells for .NET before saving the file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        // Populate sample data
+        cells["A1"].Value = "Category";
+        cells["B1"].Value = "Value";
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+        cells["A2"].Value = "Alpha";
+        cells["B2"].Value = 120;
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+        cells["A3"].Value = "Beta";
+        cells["B3"].Value = 80;
 
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
-                }
+        cells["A4"].Value = "Gamma";
+        cells["B4"].Value = 150;
 
-                // Retrieve the first pivot table
-                PivotTable pivotTable = worksheet.PivotTables[0];
+        cells["A5"].Value = "Delta";
+        cells["B5"].Value = 60;
 
-                // Ensure the pivot table has at least one data field
-                if (pivotTable.DataFields.Count == 0)
-                {
-                    Console.WriteLine("Pivot table contains no data fields.");
-                    return;
-                }
+        // Add a pivot table based on the data range
+        int pivotIndex = sheet.PivotTables.Add("A1:B5", "D3", "PivotTable1");
+        PivotTable pivotTable = sheet.PivotTables[pivotIndex];
 
-                // Get the first data field
-                PivotField dataField = pivotTable.DataFields[0];
+        // Add the row field (Category) and the data field (Value)
+        pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+        pivotTable.AddFieldToArea(PivotFieldType.Data, "Value");
 
-                // Set a numeric format as an example (replace with desired format)
-                dataField.NumberFormat = "#,##0";
+        // Retrieve the data field that was added
+        PivotField dataField = pivotTable.DataFields[0];
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
+        // Set the data field display format to RankLargestToSmallest (descending ranking)
+        dataField.ShowValuesSetting.CalculationType = PivotFieldDataDisplayFormat.RankLargestToSmallest;
+
+        // Refresh the pivot cache and calculate the pivot data
+        pivotTable.RefreshData();
+        pivotTable.CalculateData();
+
+        // Save the workbook with the pivot table
+        workbook.Save("PivotRankLargestToSmallest.xlsx");
     }
 }

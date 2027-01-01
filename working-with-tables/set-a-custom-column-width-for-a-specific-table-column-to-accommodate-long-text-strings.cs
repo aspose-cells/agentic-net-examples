@@ -1,38 +1,60 @@
-// Title: How to set a custom column width for a specific worksheet column using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set column width for column B to fit long text | programmatically adjust Excel column width with Aspose.Cells .NET | C# example of using SetColumnWidth to change a worksheet column size | increase column width for long strings in an Aspose.Cells workbook | Aspose.Cells SetColumnWidth method usage for a single column
-// Tags: Aspose.Cells SetColumnWidth method | custom worksheet column width .NET | adjust Excel column width programmatically C# | long text column sizing Aspose.Cells | column width configuration in workbook
+// Title: How to set a custom column width for a specific table column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set column width for a ListObject column | increase width of description column in an Excel workbook with Aspose.Cells | C# code to adjust column width for long text strings in Aspose.Cells tables | worksheet.Cells.SetColumnWidth by character count Aspose.Cells example | prevent text truncation by widening column B in Aspose.Cells .NET | custom column width for Excel table column using Aspose.Cells API
+// Tags: Aspose.Cells column width API C# | worksheet.Cells.SetColumnWidth example | custom width for Excel table column | adjust ListObject column size Aspose | wide column for long description text
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Tables;   // Required for ListObject
 
-namespace AsposeCellsColumnWidthExample
+// The sample creates a new workbook, defines a three‑column ListObject with header and data rows containing long description strings, then uses worksheet.Cells.SetColumnWidth to set the Description column (column B) to 30 characters, ensuring the text is fully visible, and saves the file as CustomColumnWidth.xlsx.
+class Program
 {
-    // Creates a new workbook, writes long text into column B, sets column B width to 40 characters with SetColumnWidth, and saves the file as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
-            worksheet.Name = "Data";
 
-            // Add some long text to column B (index 1) to illustrate the need for a wider column
-            worksheet.Cells["B1"].PutValue("This is a very long text string that needs more space");
-            worksheet.Cells["B2"].PutValue("Another lengthy piece of text for testing column width");
+            // Populate header row
+            worksheet.Cells["A1"].PutValue("ID");
+            worksheet.Cells["B1"].PutValue("Description");
+            worksheet.Cells["C1"].PutValue("Quantity");
 
-            // Set a custom column width for column B (index 1)
-            // Width is measured in characters of the standard font (default is Calibri 11)
-            // Adjust the width value as needed; here we use 40 characters
-            worksheet.Cells.SetColumnWidth(1, 40);
+            // Populate sample data with long text strings
+            worksheet.Cells["A2"].PutValue(1);
+            worksheet.Cells["B2"].PutValue("This is a very long description that needs a wider column to be fully visible without truncation.");
+            worksheet.Cells["C2"].PutValue(10);
 
-            // Optionally, you can auto-fit other columns if desired
-            // worksheet.AutoFitColumns();
+            worksheet.Cells["A3"].PutValue(2);
+            worksheet.Cells["B3"].PutValue("Another lengthy description that demonstrates how column width affects readability in the GridWeb control.");
+            worksheet.Cells["C3"].PutValue(20);
+
+            // Define the range that will become a table (ListObject)
+            int firstRow = 0;      // zero‑based index for row 1
+            int firstColumn = 0;   // zero‑based index for column A
+            int totalRows = 3;     // rows 1‑3 (including header)
+            int totalColumns = 3;  // columns A‑C
+
+            // Add the table to the worksheet (hasHeaders = true)
+            int tableIndex = worksheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+            ListObject table = worksheet.ListObjects[tableIndex];
+            table.DisplayName = "SampleTable";
+
+            // Set a custom column width for the "Description" column (column B, index 1)
+            // Width is specified in characters; 30 characters is enough for the long text
+            worksheet.Cells.SetColumnWidth(1, 30.0);
 
             // Save the workbook to a file
-            workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            string outputPath = "CustomColumnWidth.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

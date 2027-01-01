@@ -1,59 +1,58 @@
-// Title: Convert an Excel workbook to PDF without accessibility tags using Aspose.Cells for .NET
-// Common Searches: how to disable tagged PDF output when saving Excel as PDF with Aspose.Cells C# | Aspose.Cells convert .xlsx to PDF without accessibility tags | C# PdfSaveOptions remove accessibility tags from generated PDF | disable PDF accessibility in Aspose.Cells workbook conversion | set IsTaggedPdf false using Aspose.Cells PdfSaveOptions
-// Tags: Aspose.Cells PdfSaveOptions turn off PDF tagging | Excel to PDF conversion without accessibility metadata | C# reflection set IsTaggedPdf property | PDF accessibility configuration Aspose.Cells | Workbook.Save PDF without tags
+// Title: Convert an Excel workbook to PDF without accessibility tags using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel to PDF without document structure tags | disable accessibility tags when saving PDF from workbook using Aspose.Cells | Aspose.Cells PdfSaveOptions ExportDocumentStructure false example | convert .xlsx to PDF without tags using Aspose.Cells .NET | remove PDF accessibility tags in Excel to PDF conversion C#
+// Tags: Aspose.Cells PdfSaveOptions ExportDocumentStructure | Excel workbook PDF conversion without document structure | C# Aspose.Cells PDF export without accessibility tags | Aspose.Cells PDF conversion settings for simplified PDF | disable PDF document structure Aspose.Cells
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Rendering; // Required for PdfSaveOptions
+using Aspose.Cells.Rendering;
 
-// The example loads an .xlsx workbook, creates a PdfSaveOptions object, uses reflection to access the AccessibilityOptions property and sets IsTaggedPdf to false, then saves the workbook as a PDF, producing a PDF that does not contain accessibility tags.
-class Program
+namespace WorkbookToPdf
 {
-    static void Main()
+    // Loads an Excel workbook, configures PdfSaveOptions with ExportDocumentStructure set to false to omit accessibility tags, and saves the file as a PDF, handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input and output file paths.
+            // If arguments are supplied, use them; otherwise use default names.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
 
-            // Ensure the input file exists before attempting to load it
+            // Verify that the input workbook exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Attempt to disable tagged PDF generation if the API supports it
-            PropertyInfo accessibilityProp = typeof(PdfSaveOptions).GetProperty("AccessibilityOptions");
-            if (accessibilityProp != null)
+            try
             {
-                // Create an instance of the AccessibilityOptions class
-                object accessibilityInstance = Activator.CreateInstance(accessibilityProp.PropertyType);
-                PropertyInfo isTaggedProp = accessibilityProp.PropertyType.GetProperty("IsTaggedPdf");
-                if (isTaggedProp != null && isTaggedProp.CanWrite)
-                {
-                    // Set IsTaggedPdf to false to turn off accessibility tags
-                    isTaggedProp.SetValue(accessibilityInstance, false);
-                }
-                // Assign the configured instance back to the PdfSaveOptions object
-                accessibilityProp.SetValue(pdfOptions, accessibilityInstance);
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Disable document structure (accessibility tags) to produce a simpler PDF.
+                    ExportDocumentStructure = false,
+
+                    // Optional: you can set other options here, e.g., one page per sheet.
+                    // OnePagePerSheet = true,
+                };
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully converted to PDF \"{outputPath}\" with accessibility tags disabled.");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information.
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

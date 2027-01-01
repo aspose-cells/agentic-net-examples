@@ -1,60 +1,86 @@
-// Title: Remove all data fields from an Excel PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to clear data fields in a PivotTable | Delete every data field from an Excel PivotTable programmatically with Aspose.Cells | Convert a PivotTable to a simple row and column summary using Aspose.Cells .NET | Remove pivot table data items without affecting layout in C# Aspose.Cells | Iterate backward to remove PivotTable data fields with Aspose.Cells API
-// Tags: Aspose.Cells remove pivot data fields | C# clear Excel PivotTable data collection | Aspose.Cells convert pivot to row column summary | modify PivotTable data fields .NET | programmatic pivot data field deletion Aspose.Cells
+// Title: How to clear all data fields from an Excel PivotTable using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# example to delete data fields from a PivotTable | programmatically clear pivot table values while keeping row and column labels in .NET | remove data fields from multiple PivotTables in a workbook using Aspose.Cells | convert an Excel PivotTable to a simple row/column summary with C# | refresh pivot after removing data fields with Aspose.Cells API
+// Tags: Aspose.Cells clear pivot data fields | C# refresh pivot after clearing fields | iterate worksheets to find pivot tables Aspose | convert pivot to row column summary .NET | pivot table data fields removal example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The code loads an Excel workbook, accesses the first worksheet's first PivotTable, removes all entries from its DataFields collection by iterating backwards, and saves the modified workbook to a new file.
-class Program
+namespace RemovePivotDataFields
 {
-    static void Main()
+    // The C# program loads an Excel workbook, iterates through all worksheets to locate PivotTables, clears every DataField from each PivotTable, refreshes and recalculates the pivots, and saves the modified workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        try
-        {
-            // Load the workbook that contains the PivotTable
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (assumed to contain the PivotTable)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet has at least one PivotTable
-            if (sheet.PivotTables.Count == 0)
+            if (!System.IO.File.Exists(inputPath))
             {
-                Console.WriteLine("No PivotTables found in the worksheet.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Get the first PivotTable in the worksheet
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Remove all data fields from the PivotTable
-            // Iterate backwards because removing items changes the collection size
-            for (int i = pivotTable.DataFields.Count - 1; i >= 0; i--)
+            try
             {
-                pivotTable.DataFields.RemoveAt(i);
-            }
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    bool pivotFound = false;
 
-            // Save the workbook with the modified PivotTable
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Iterate through all worksheets to locate a PivotTable
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        PivotTableCollection pivots = sheet.PivotTables;
+                        if (pivots == null || pivots.Count == 0)
+                            continue;
+
+                        // Process each pivot table in the worksheet
+                        for (int i = 0; i < pivots.Count; i++)
+                        {
+                            PivotTable pivot = pivots[i];
+                            Console.WriteLine($"Processing PivotTable \"{pivot.Name}\" on sheet \"{sheet.Name}\".");
+
+                            // Remove all data fields
+                            if (pivot.DataFields != null && pivot.DataFields.Count > 0)
+                            {
+                                pivot.DataFields.Clear();
+                                Console.WriteLine("All data fields have been removed.");
+                            }
+                            else
+                            {
+                                Console.WriteLine("PivotTable already has no data fields.");
+                            }
+
+                            // Refresh the pivot to reflect the changes
+                            pivot.RefreshData();
+                            // No need to call CalculateData because there are no data fields,
+                            // but calling it does not cause harm.
+                            pivot.CalculateData();
+
+                            pivotFound = true;
+                        }
+                    }
+
+                    if (!pivotFound)
+                    {
+                        Console.WriteLine("No PivotTable found in the workbook.");
+                    }
+                    else
+                    {
+                        // Save the modified workbook
+                        workbook.Save(outputPath);
+                        Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

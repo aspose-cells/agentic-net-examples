@@ -1,84 +1,97 @@
-// Title: Generate a PDF from an Aspose.Cells workbook using MinimumSize optimization and compare its size to Standard optimization in C#
-// Common Searches: C# Aspose.Cells save workbook as PDF with MinimumSize optimization | How to compare PDF file sizes between Standard and MinimumSize options in Aspose.Cells | Aspose.Cells PdfSaveOptions MinimumSize example for reducing PDF size | Verify that MinimumSize optimization produces a smaller PDF than Standard in .NET | Sample code to create a workbook and export to PDF using different optimization types
-// Tags: PdfSaveOptions MinimumSize optimization | Aspose.Cells PDF size comparison | C# Aspose.Cells PDF generation Standard optimization | verify PDF file size reduction Aspose.Cells | minimum size PDF creation Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook with sample data, saves it twice to PDF—once with the Standard optimization and once with MinimumSize optimization—then reads the file sizes and reports whether the MinimumSize PDF is smaller, demonstrating how to reduce PDF size using Aspose.Cells in C#.
-class Program
+namespace AsposeCellsPdfOptimizationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Create a sample workbook with enough data to generate a
-            //    reasonably sized PDF file.
-            // -----------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Paths for the generated PDF files
+            const string standardPdfPath = "StandardSize.pdf";
+            const string minimumPdfPath = "MinimumSize.pdf";
 
-            // Populate the sheet with sample data
-            sheet.Cells["A1"].PutValue("Item");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["C1"].PutValue("Price");
-
-            for (int i = 2; i <= 101; i++)
+            try
             {
-                sheet.Cells[$"A{i}"].PutValue($"Product {i - 1}");
-                sheet.Cells[$"B{i}"].PutValue(i * 2);
-                sheet.Cells[$"C{i}"].PutValue(i * 1.5);
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook with some data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate a small table to have content for the PDF
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["C2"].PutValue(0.5);
+
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["C3"].PutValue(0.3);
+
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(60);
+                sheet.Cells["C4"].PutValue(1.2);
+
+                // ------------------------------------------------------------
+                // 2. Save using the default (Standard) optimization
+                // ------------------------------------------------------------
+                PdfSaveOptions standardOptions = new PdfSaveOptions
+                {
+                    // Explicitly set to Standard for clarity; this is the default value
+                    OptimizationType = PdfOptimizationType.Standard
+                };
+
+                workbook.Save(standardPdfPath, standardOptions);
+                Console.WriteLine($"Saved standard PDF to '{standardPdfPath}'.");
+
+                // ------------------------------------------------------------
+                // 3. Save using MinimumSize optimization
+                // ------------------------------------------------------------
+                PdfSaveOptions minimumOptions = new PdfSaveOptions
+                {
+                    OptimizationType = PdfOptimizationType.MinimumSize
+                };
+
+                workbook.Save(minimumPdfPath, minimumOptions);
+                Console.WriteLine($"Saved minimum‑size PDF to '{minimumPdfPath}'.");
+
+                // ------------------------------------------------------------
+                // 4. Compare file sizes
+                // ------------------------------------------------------------
+                FileInfo standardInfo = new FileInfo(standardPdfPath);
+                FileInfo minimumInfo = new FileInfo(minimumPdfPath);
+
+                long standardSize = standardInfo.Length;
+                long minimumSize = minimumInfo.Length;
+
+                Console.WriteLine();
+                Console.WriteLine($"Standard PDF size : {standardSize:N0} bytes");
+                Console.WriteLine($"MinimumSize PDF size : {minimumSize:N0} bytes");
+
+                if (minimumSize < standardSize)
+                {
+                    Console.WriteLine("Result: MinimumSize optimization successfully reduced the PDF file size.");
+                }
+                else if (minimumSize == standardSize)
+                {
+                    Console.WriteLine("Result: Both PDFs have the same size; no reduction observed.");
+                }
+                else
+                {
+                    Console.WriteLine("Result: MinimumSize PDF is larger than the standard PDF (unexpected).");
+                }
             }
-
-            // -----------------------------------------------------------------
-            // 2. Save the workbook to PDF using the Standard optimization.
-            // -----------------------------------------------------------------
-            string standardPdfPath = "StandardSize.pdf";
-            PdfSaveOptions standardOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                // Use the default (balanced) optimization.
-                OptimizationType = PdfOptimizationType.Standard
-            };
-            workbook.Save(standardPdfPath, standardOptions);
-
-            // -----------------------------------------------------------------
-            // 3. Save the same workbook to PDF using the MinimumSize optimization.
-            // -----------------------------------------------------------------
-            string minimumPdfPath = "MinimumSize.pdf";
-            PdfSaveOptions minimumOptions = new PdfSaveOptions
-            {
-                // Force the smallest possible file size.
-                OptimizationType = PdfOptimizationType.MinimumSize
-            };
-            workbook.Save(minimumPdfPath, minimumOptions);
-
-            // -----------------------------------------------------------------
-            // 4. Compare file sizes.
-            // -----------------------------------------------------------------
-            if (!File.Exists(standardPdfPath) || !File.Exists(minimumPdfPath))
-                throw new FileNotFoundException("One or both PDF files were not created.");
-
-            long standardSize = new FileInfo(standardPdfPath).Length;
-            long minimumSize = new FileInfo(minimumPdfPath).Length;
-
-            Console.WriteLine($"StandardSize PDF size : {standardSize:N0} bytes");
-            Console.WriteLine($"MinimumSize PDF size : {minimumSize:N0} bytes");
-
-            if (minimumSize < standardSize)
-            {
-                Console.WriteLine("Verification passed: MinimumSize optimization reduced the PDF file size.");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
-            else
-            {
-                Console.WriteLine("Verification failed: MinimumSize optimization did NOT reduce the PDF file size.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

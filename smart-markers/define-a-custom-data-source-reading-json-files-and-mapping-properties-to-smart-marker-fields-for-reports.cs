@@ -1,6 +1,6 @@
-// Title: Generate an Excel report with Aspose.Cells smart markers by loading employee data from a JSON file in C#
-// Common Searches: C# load employee list from JSON and bind to Aspose.Cells smart markers | How to use WorkbookDesigner.SetDataSource with a List<T> deserialized from JSON | Aspose.Cells smart markers example reading data from a JSON file in .NET | Populate Excel template with JSON deserialized objects using Aspose.Cells | Create employee Report.xlsx from employees.json using Aspose.Cells designer
-// Tags: Aspose.Cells WorkbookDesigner SetDataSource JSON | smart markers populate Excel from C# objects | JSON deserialization List<Employee> for Excel reporting | Excel template generation using Aspose.Cells and JSON data | C# custom data source for Aspose.Cells smart markers
+// Title: Generate an Excel report with Aspose.Cells smart markers using a custom JSON data source in C#
+// Common Searches: how to load a JSON file into a custom data source for Aspose.Cells smart markers in C# | binding a list of dictionaries to WorkbookDesigner SetDataSource for Excel report generation | example of using &=$DataSource.Property syntax with JSON data in Aspose.Cells | create Excel workbook with smart markers from JSON array using Aspose.Cells | convert JsonElement values to .NET types for Aspose.Cells data binding
+// Tags: custom JSON data source for Aspose.Cells WorkbookDesigner | binding dictionary list to smart markers C# | Excel report generation from JSON using Aspose.Cells | smart marker property mapping &=$DataSource syntax | JsonElement to .NET primitive conversion for Excel export
 
 using System;
 using System.Collections.Generic;
@@ -8,29 +8,78 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkerDemo
+namespace AsposeCellsJsonDataSourceDemo
 {
-    // Model representing a record in the JSON file
-    // The sample defines an Employee model, reads employees.json into a List<Employee> using System.Text.Json, loads a workbook template that contains smart markers, assigns the list to the "Employees" smart marker via WorkbookDesigner.SetDataSource, processes the markers, and saves the populated report as Report.xlsx, with error handling for missing files and JSON parsing issues.
-    public class Employee
+    // Custom data source that reads a JSON file and exposes a list of dictionaries.
+    // Each dictionary represents a row where the key is the column/property name.
+    // The example defines a JsonDataSource class that reads a JSON file containing an array of objects, converts each object into a case‑insensitive dictionary of property names and .NET values, and returns a list of rows. A Workbook is created with smart markers that reference a data source named "DataSource". The JSON rows are loaded, set as the data source on a WorkbookDesigner, processed to replace the markers, and the resulting Excel file is saved as XLSX.
+    public class JsonDataSource
     {
-        public string Name { get; set; }
-        public string Department { get; set; }
-        public double Salary { get; set; }
-        public DateTime HireDate { get; set; }
-    }
-
-    // Custom data source that reads a JSON file and provides a collection of objects
-    public static class JsonDataSource
-    {
-        // Reads the JSON file and deserializes it into a list of Employee objects
-        public static List<Employee> LoadEmployees(string jsonFilePath)
+        // Loads JSON from a file path. The JSON must represent an array of objects.
+        // Example:
+        // [
+        //   { "Name": "John", "Age": 30, "City": "New York" },
+        //   { "Name": "Anna", "Age": 25, "City": "London" }
+        // ]
+        public List<Dictionary<string, object>> Load(string jsonFilePath)
         {
+            if (string.IsNullOrWhiteSpace(jsonFilePath))
+                throw new ArgumentException("JSON file path cannot be null or empty.", nameof(jsonFilePath));
+
             if (!File.Exists(jsonFilePath))
                 throw new FileNotFoundException($"JSON file not found: {jsonFilePath}");
 
             string jsonContent = File.ReadAllText(jsonFilePath);
-            return JsonSerializer.Deserialize<List<Employee>>(jsonContent);
+            // Deserialize to a JsonElement first to handle unknown structures.
+            JsonElement root = JsonSerializer.Deserialize<JsonElement>(jsonContent);
+
+            if (root.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Root JSON element must be an array of objects.");
+
+            var rows = new List<Dictionary<string, object>>();
+
+            foreach (JsonElement element in root.EnumerateArray())
+            {
+                if (element.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException("Each array element must be a JSON object.");
+
+                var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                foreach (JsonProperty prop in element.EnumerateObject())
+                {
+                    // Convert JsonElement to .NET primitive where possible.
+                    object value = ConvertJsonElement(prop.Value);
+                    dict[prop.Name] = value;
+                }
+                rows.Add(dict);
+            }
+
+            return rows;
+        }
+
+        private object ConvertJsonElement(JsonElement element)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.String:
+                    return element.GetString();
+                case JsonValueKind.Number:
+                    if (element.TryGetInt64(out long l))
+                        return l;
+                    if (element.TryGetDouble(out double d))
+                        return d;
+                    return element.GetDecimal();
+                case JsonValueKind.True:
+                case JsonValueKind.False:
+                    return element.GetBoolean();
+                case JsonValueKind.Null:
+                    return null;
+                case JsonValueKind.Object:
+                case JsonValueKind.Array:
+                    // For complex types, return the raw JSON string.
+                    return element.GetRawText();
+                default:
+                    return element.GetRawText();
+            }
         }
     }
 
@@ -38,50 +87,71 @@ namespace AsposeCellsSmartMarkerDemo
     {
         static void Main(string[] args)
         {
+            // Paths (adjust if needed)
+            string jsonFilePath = "data.json";          // Input JSON file
+            string templateFilePath = "template.xlsx"; // Optional pre‑created template (not required)
+            string outputFilePath = "Report_Output.xlsx";
+
             try
             {
-                // Path to the JSON data file
-                string jsonPath = "employees.json";
+                // -------------------------------------------------
+                // 1. Prepare a workbook with smart markers.
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
 
-                // Load data from JSON
-                List<Employee> employees = JsonDataSource.LoadEmployees(jsonPath);
+                // Create a simple worksheet with smart markers that match JSON property names.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Report";
 
-                // Path to the template workbook containing smart markers
-                string templatePath = "Template.xlsx";
+                // Header row
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Age");
+                sheet.Cells["C1"].PutValue("City");
 
-                if (!File.Exists(templatePath))
-                    throw new FileNotFoundException($"Template workbook not found: {templatePath}");
+                // Smart marker row – the ampersand (&) indicates a smart marker.
+                // The syntax &=$DataSource.Property maps to a property of the data source named "DataSource".
+                sheet.Cells["A2"].PutValue("&=$DataSource.Name");
+                sheet.Cells["B2"].PutValue("&=$DataSource.Age");
+                sheet.Cells["C2"].PutValue("&=$DataSource.City");
 
-                // Load the workbook that contains smart markers
-                Workbook workbook = new Workbook(templatePath);
+                // -------------------------------------------------
+                // 2. Load JSON data using the custom data source.
+                // -------------------------------------------------
+                var jsonSource = new JsonDataSource();
+                List<Dictionary<string, object>> dataRows = jsonSource.Load(jsonFilePath);
 
-                // Create a WorkbookDesigner to work with smart markers
+                if (dataRows.Count == 0)
+                {
+                    Console.WriteLine("No data rows were loaded from the JSON file.");
+                    return;
+                }
+
+                // -------------------------------------------------
+                // 3. Bind the data to the WorkbookDesigner.
+                // -------------------------------------------------
                 WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-                // Set the data source for the smart marker named "Employees"
-                // In the template, smart markers should be like &=Employees.Name, &.Salary, etc.
-                designer.SetDataSource("Employees", employees);
+                // The name "DataSource" must match the name used in the smart markers.
+                designer.SetDataSource("DataSource", dataRows);
 
-                // Process the smart markers and generate the final report
+                // -------------------------------------------------
+                // 4. Process smart markers.
+                // -------------------------------------------------
                 designer.Process();
 
-                // Save the generated report
-                string reportPath = "Report.xlsx";
-                workbook.Save(reportPath);
-
-                Console.WriteLine($"Report generated successfully: {reportPath}");
-            }
-            catch (FileNotFoundException ex)
-            {
-                Console.Error.WriteLine($"File error: {ex.Message}");
-            }
-            catch (JsonException ex)
-            {
-                Console.Error.WriteLine($"JSON parsing error: {ex.Message}");
+                // -------------------------------------------------
+                // 5. Save the result.
+                // -------------------------------------------------
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Report generated successfully: {Path.GetFullPath(outputFilePath)}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                // Do not hide failures – output full details.
+                Console.WriteLine("An error occurred while generating the report:");
+                Console.WriteLine(ex.GetType().FullName);
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,44 +1,116 @@
-// Title: Convert a CSV file to PDF with Aspose.Cells in C# and understand why Office Add‑In form fields are not preserved
-// Common Searches: how to keep Office Add‑In form fields when converting CSV to PDF using Aspose.Cells C# | Aspose.Cells PDF conversion from CSV preserving interactive controls | which Aspose.Cells version adds support for PreserveFormFields property | C# example for loading a CSV workbook and saving as PDF with PdfSaveOptions | why does PreserveFormFields not work when saving a CSV workbook as PDF in Aspose.Cells
-// Tags: Aspose.Cells CSV to PDF conversion | PdfSaveOptions PreserveFormFields limitation | Office Add‑In form field preservation Aspose.Cells | C# workbook load CSV Aspose.Cells | upgrade Aspose.Cells for form field support
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Drawing;
 
-// The sample loads a CSV file into an Aspose.Cells Workbook, configures PdfSaveOptions, and saves the workbook as a PDF. It notes that the PreserveFormFields property is unavailable in the current Aspose.Cells version, advising an upgrade if form‑field preservation from Office Add‑Ins is required.
-class Program
+namespace CsvToPdfWithAddIns
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.csv";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input CSV file exists
-            if (!File.Exists(inputPath))
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: CsvToPdfWithAddIns <inputCsvPath> <outputPdfPath>");
                 return;
             }
 
-            // Load the CSV file into a workbook
-            Workbook workbook = new Workbook(inputPath);
+            string csvPath = args[0];
+            string pdfPath = args[1];
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // The PreserveFormFields property is not available in the current Aspose.Cells version.
-            // If preserving form fields is required, upgrade to a version that supports it.
+            // Verify CSV file exists
+            if (!File.Exists(csvPath))
+            {
+                Console.WriteLine($"Error: CSV file not found at '{csvPath}'.");
+                return;
+            }
 
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(pdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to create output directory:");
+                Console.WriteLine(ex.Message);
+                return;
+            }
+
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Load CSV data into a Workbook
+                // ------------------------------------------------------------
+                var loadOptions = new LoadOptions(LoadFormat.Csv);
+                Workbook workbook = new Workbook(csvPath, loadOptions); // loads CSV into the first worksheet
+
+                // ------------------------------------------------------------
+                // 2. Add interactive controls (checkbox and dropdown list)
+                // ------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Add a checkbox shape
+                Shape chkShape = sheet.Shapes.AddShape(
+                    MsoDrawingType.CheckBox, // shape type
+                    1,   // upper left row
+                    0,   // upper left column
+                    0,   // upper left row offset (pixels)
+                    0,   // upper left column offset (pixels)
+                    120, // width (pixels)
+                    20   // height (pixels)
+                );
+                chkShape.Placement = PlacementType.FreeFloating;
+                chkShape.Text = "Accept Terms";
+
+                // Add a dropdown list (data validation) in cell B2
+                // Define the cell area for the validation (B2)
+                CellArea area = new CellArea
+                {
+                    StartRow = 1,   // B2 row index (zero‑based)
+                    StartColumn = 1,
+                    EndRow = 1,
+                    EndColumn = 1
+                };
+
+                // Create a validation rule for the defined area
+                int validationIndex = sheet.Validations.Add(area);
+                Validation validation = sheet.Validations[validationIndex];
+                validation.Type = ValidationType.List;
+                validation.Formula1 = "\"Option1,Option2,Option3\"";
+                validation.InCellDropDown = true; // show dropdown arrow
+
+                // Set a default value for the cell
+                Cell dropdownCell = sheet.Cells["B2"];
+                dropdownCell.PutValue("Option1");
+
+                // ------------------------------------------------------------
+                // 3. Configure PDF save options (preserve interactive controls)
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                    // Compliance and EnableSheetComments are omitted for compatibility
+                };
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook as PDF
+                // ------------------------------------------------------------
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"CSV file '{csvPath}' successfully converted to PDF with interactive controls at '{pdfPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

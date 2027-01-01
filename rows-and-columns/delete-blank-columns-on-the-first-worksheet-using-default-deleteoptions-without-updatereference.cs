@@ -1,28 +1,59 @@
-// Title: Delete blank columns from the first worksheet in an Excel file using Aspose.Cells for .NET with DeleteOptions (UpdateReference = false)
-// Common Searches: Aspose.Cells C# delete empty columns without updating formulas | How to remove blank columns from the first sheet using DeleteOptions in Aspose.Cells | C# code to delete blank columns in an .xlsx workbook with UpdateReference set to false | Aspose.Cells DeleteBlankColumns method example for first worksheet | Remove empty columns from Excel using Aspose.Cells default DeleteOptions
-// Tags: Aspose.Cells DeleteBlankColumns API | DeleteOptions UpdateReference false | remove blank columns first worksheet | C# Excel column cleanup Aspose.Cells | default DeleteOptions usage Aspose.Cells
+// Title: Remove blank columns from the first worksheet of an Excel file using Aspose.Cells for .NET with DeleteOptions (UpdateReference disabled)
+// Common Searches: Aspose.Cells C# delete blank columns in first worksheet without updating references | How to use DeleteOptions to remove empty columns from an Excel sheet in .NET | C# code to delete all blank columns in the first sheet of a workbook using Aspose.Cells | Remove empty columns from Excel file using Aspose.Cells DeleteBlankColumns method | Delete blank columns in Aspose.Cells while keeping formulas unchanged
+// Tags: Aspose.Cells DeleteBlankColumns API | DeleteOptions UpdateReference false | first worksheet blank column removal | C# Excel blank column deletion | default DeleteOptions usage Aspose.Cells
 
+using System;
 using Aspose.Cells;
 
-// The example loads an .xlsx workbook, accesses the first worksheet, creates a DeleteOptions object with UpdateReference disabled, calls Cells.DeleteBlankColumns to remove all empty columns, and saves the modified workbook.
-class Program
+namespace DeleteBlankColumnsDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, checks for at least one worksheet, selects the first worksheet, creates a DeleteOptions object with UpdateReference set to false, deletes all blank columns on that sheet using Cells.DeleteBlankColumns, and saves the modified workbook to a new file.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Path to the input workbook. Adjust the path as needed.
+            const string inputPath = "input.xlsx";
+            // Path where the result workbook will be saved.
+            const string outputPath = "output.xlsx";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Configure DeleteOptions without updating references
-        DeleteOptions deleteOptions = new DeleteOptions();
-        deleteOptions.UpdateReference = false;
+                // Ensure the workbook contains at least one worksheet.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
 
-        // Delete all blank columns on the first worksheet
-        sheet.Cells.DeleteBlankColumns(deleteOptions);
+                // Get the first worksheet (index 0).
+                Worksheet firstSheet = workbook.Worksheets[0];
 
-        // Save the workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+                // Create DeleteOptions with the default settings.
+                // We explicitly set UpdateReference to false to avoid updating formulas,
+                // named ranges, etc., after the deletion.
+                DeleteOptions deleteOptions = new DeleteOptions
+                {
+                    UpdateReference = false
+                };
+
+                // Delete all blank columns in the first worksheet using the options.
+                // This method removes columns that contain no data in any cell.
+                firstSheet.Cells.DeleteBlankColumns(deleteOptions);
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Blank columns removed successfully. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

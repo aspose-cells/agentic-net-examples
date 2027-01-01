@@ -1,75 +1,118 @@
 // Title: Insert images from byte[] into Excel cells with Aspose.Cells smart markers while preserving aspect ratio (C#)
-// Common Searches: C# Aspose.Cells insert picture from byte array using smart markers | how to keep image aspect ratio when adding pictures via Aspose.Cells smart markers | using WorkbookDesigner to bind a DataTable of byte[] images to Excel smart markers | set row height and column width automatically for images inserted with Aspose.Cells smart markers | Aspose.Cells smart marker syntax for embedding images stored as byte arrays
-// Tags: byte array image insertion smart markers | Aspose.Cells maintain picture aspect ratio | WorkbookDesigner bind DataTable images | auto adjust row height for embedded pictures | C# Excel smart marker image embedding
+// Common Searches: C# Aspose.Cells insert picture from byte array using smart markers | How to keep image aspect ratio when adding photos to Excel with Aspose.Cells smart markers | Set picture height to match cell height after processing smart markers in Aspose.Cells | Bind a list of objects containing byte[] images to smart markers in Aspose.Cells | Insert JPEG byte[] into Excel column using smart markers and maintain scaling
+// Tags: smart markers image insertion byte array | preserve picture aspect ratio Aspose.Cells | adjust picture height to cell height C# | WorkbookDesigner bind list to smart markers | insert jpeg byte array into Excel cell
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, places a smart marker "&=\"Image\"" in cell A1, loads PNG and JPG files into a DataTable as byte arrays, sets the table as the data source for a WorkbookDesigner, processes the smart markers to embed the images, adjusts row heights and column width for proper display, and saves the result as output.xlsx while preserving the original aspect ratio of each picture.
-class InsertImagesWithSmartMarkers
+namespace InsertImagesWithSmartMarkers
 {
-    static void Main()
+    // Simple POCO that holds a name and a photo as a byte array
+    // The example creates an Excel template with smart markers for a person's name and photo, loads a JPEG file into a byte array, builds a list of Person objects, binds the list to the "Person" smart marker using WorkbookDesigner, processes the markers to insert rows and pictures, then iterates over the inserted pictures to set each picture's height to its anchor cell's height, preserving the original aspect ratio, and finally saves the workbook as PeopleWithPhotos.xlsx.
+    public class Person
     {
-        try
+        public string Name { get; set; }
+        public byte[] Photo { get; set; }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // -----------------------------------------------------------------
+            // 1. Prepare a template workbook that contains smart markers.
+            // -----------------------------------------------------------------
+            Workbook templateWorkbook = new Workbook();
+            Worksheet sheet = templateWorkbook.Worksheets[0];
+            sheet.Name = "People";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Header row
+            sheet.Cells["A1"].PutValue("Name");
+            sheet.Cells["B1"].PutValue("Photo");
 
-            // Place a smart marker for an image in cell A1
-            sheet.Cells["A1"].PutValue("&=\"Image\"");
+            // Smart markers – they will be replaced by the data source values.
+            // &=$Person.Name   – inserts the Name property.
+            // &=$Person.Photo  – inserts the Photo property (byte[]).
+            sheet.Cells["A2"].PutValue("&=$Person.Name");
+            sheet.Cells["B2"].PutValue("&=$Person.Photo");
 
-            // Prepare a DataTable that will serve as the data source for the smart marker
-            DataTable dt = new DataTable();
-            dt.Columns.Add("Image", typeof(byte[]));
+            // -----------------------------------------------------------------
+            // 2. Build the data source (a list of Person objects).
+            // -----------------------------------------------------------------
+            List<Person> persons = new List<Person>();
 
-            // Load image bytes if files exist
-            string[] imageFiles = { "image1.png", "image2.jpg" };
-            foreach (string imgPath in imageFiles)
+            // Load an image file into a byte array. Replace the file name with a
+            // real image that exists next to the executable.
+            string imagePath = "sample.jpg";
+            if (!File.Exists(imagePath))
             {
-                if (File.Exists(imgPath))
-                {
-                    byte[] imgBytes = File.ReadAllBytes(imgPath);
-                    dt.Rows.Add(imgBytes);
-                }
-                else
-                {
-                    Console.WriteLine($"Warning: Image file '{imgPath}' not found. Skipping.");
-                }
-            }
-
-            // Ensure at least one row exists to avoid processing errors
-            if (dt.Rows.Count == 0)
-            {
-                Console.WriteLine("No images loaded. Exiting.");
+                Console.WriteLine($"Image file '{imagePath}' not found. Please place an image with that name in the executable folder.");
                 return;
             }
 
-            // Create a WorkbookDesigner to process smart markers
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("DataSource", dt);
-            designer.Process();
-
-            // Adjust row heights and column widths for better display
-            for (int i = 0; i < dt.Rows.Count; i++)
+            byte[] imageBytes;
+            try
             {
-                sheet.Cells.SetRowHeight(i, 100);
+                imageBytes = File.ReadAllBytes(imagePath);
             }
-            sheet.Cells.SetColumnWidth(0, 30);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read image file: {ex.Message}");
+                return;
+            }
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Add a few sample persons (you can add more if you wish)
+            persons.Add(new Person { Name = "John Doe", Photo = imageBytes });
+            persons.Add(new Person { Name = "Jane Smith", Photo = imageBytes });
+            persons.Add(new Person { Name = "Bob Johnson", Photo = imageBytes });
+
+            // -----------------------------------------------------------------
+            // 3. Use WorkbookDesigner to process the smart markers.
+            // -----------------------------------------------------------------
+            try
+            {
+                // Initialise the designer with the template workbook.
+                WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+
+                // Bind the list to the smart marker name "Person".
+                designer.SetDataSource("Person", persons);
+
+                // Process the smart markers – this will insert rows and pictures.
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. After processing, enforce aspect‑ratio preservation for all
+                //    inserted pictures.
+                // -----------------------------------------------------------------
+                Worksheet resultSheet = templateWorkbook.Worksheets[0];
+                foreach (Picture pic in resultSheet.Pictures)
+                {
+                    // Get the cell that the picture is anchored to (upper‑left corner).
+                    int upperRow = pic.UpperLeftRow;
+                    int upperColumn = pic.UpperLeftColumn;
+
+                    // Height of the cell in points.
+                    double cellHeight = resultSheet.Cells.GetRowHeight(upperRow);
+
+                    // Set the picture height to the cell height (cast to int because Height expects int).
+                    pic.Height = (int)cellHeight;
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the resulting workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "PeopleWithPhotos.xlsx";
+                templateWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

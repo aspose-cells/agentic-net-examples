@@ -1,49 +1,55 @@
-// Title: How to set a specific PDF version with PdfSaveOptions when converting Excel to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PDF version when saving workbook to PDF | PdfSaveOptions PDF/A compliance example in Aspose.Cells .NET | Save Excel as PDF compatible with older PDF readers using Aspose.Cells | Configure PdfCompliance property in Aspose.Cells PdfSaveOptions | Convert .xlsx to PDF with specific PDF version using Aspose.Cells | Aspose.Cells output PDF version 1.4 from Excel workbook
-// Tags: PdfSaveOptions PDF version configuration | Aspose.Cells PDF compliance setting | C# convert Excel to PDF specific version | Aspose.Cells older PDF reader compatibility | PdfCompliance PdfA1b Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfExample
+class Program
 {
-    // The sample verifies the input Excel file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object where the PdfCompliance (e.g., PdfA1b) can be set to target a specific PDF version, and saves the workbook as a PDF while handling any runtime exceptions.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and populate it with sample data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "SampleData";
+
+            sheet.Cells["A1"].PutValue("Aspose.Cells PDF Compatibility Demo");
+            sheet.Cells["A2"].PutValue(DateTime.Now);
+            sheet.Cells["B1"].PutValue(42);
+            sheet.Cells["B2"].Formula = "=SUM(B1,10)";
+
+            // Calculate any formulas before saving.
+            workbook.CalculateFormula();
+
+            // -----------------------------------------------------------------
+            // 2. Configure PdfSaveOptions to target an older PDF version.
+            //    PDF/A‑1b corresponds to PDF 1.4 and is widely supported by
+            //    legacy PDF readers.
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.pdf";
+                // Set the PDF compliance level.
+                Compliance = PdfCompliance.PdfA1b,
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Optional: keep each worksheet on a separate page.
+                OnePagePerSheet = true
+            };
 
-                // Load the workbook from the existing Excel file
-                Workbook workbook = new Workbook(inputPath);
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as a PDF using the configured options.
+            // -----------------------------------------------------------------
+            string outputFile = "CompatibleOutput.pdf";
+            workbook.Save(outputFile, pdfOptions);
 
-                // Configure PDF save options (no need to set SaveFormat; it's inferred from the options type)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Example: set PDF compliance if required
-                    // PdfCompliance = PdfCompliance.PdfA1b
-                };
-
-                // Save the workbook as a PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"PDF successfully saved to '{outputFile}' with compliance {pdfOptions.Compliance}.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred while creating the PDF:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

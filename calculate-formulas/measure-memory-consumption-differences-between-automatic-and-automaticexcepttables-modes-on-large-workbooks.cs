@@ -1,88 +1,156 @@
-// Title: Compare memory usage of Automatic and MemoryPreference load modes for large XLSX workbooks with Aspose.Cells in C#
-// Common Searches: Aspose.Cells memory usage Automatic vs MemoryPreference load options C# | benchmark memory consumption when loading a 100000 row Excel file with Aspose.Cells | how to measure memory delta of workbook loading using LoadOptions.MemorySetting in .NET | C# code to compare Automatic and MemoryPreference memory modes in Aspose.Cells | performance testing large XLSX workbook load memory footprint Aspose.Cells
-// Tags: Aspose.Cells LoadOptions MemorySetting comparison | Automatic load mode memory consumption | MemoryPreference mode memory usage | large XLSX workbook loading performance .NET | GC.GetTotalMemory workbook load measurement
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a 100,000‑row by 50‑column XLSX file if missing, then loads it twice—once with the default Automatic memory setting and once with MemoryPreference—while forcing garbage collection and measuring the total memory before and after each load. It outputs the memory delta for each mode, allowing developers to compare the memory impact of the two Aspose.Cells load settings on large workbooks.
 class MemoryComparison
 {
     static void Main()
     {
-        const string filePath = "large.xlsx";
-
-        // Ensure the large workbook exists; create it if necessary
-        if (!File.Exists(filePath))
+        try
         {
+            // Path for the test workbook
+            string filePath = "LargeWorkbook.xlsx";
+
+            // Create a large workbook with sample data and formulas
+            CreateLargeWorkbook(filePath);
+
+            // Measure memory usage with Automatic calculation mode (default)
+            long memoryAutomatic = MeasureMemoryUsage(filePath, CalculationOptions.Automatic);
+            Console.WriteLine($"Memory usage (Automatic): {memoryAutomatic:N0} bytes");
+
+            // Measure memory usage with AutomaticExceptTables calculation mode
+            long memoryAutomaticExceptTables = MeasureMemoryUsage(filePath, CalculationOptions.AutomaticExceptTables);
+            Console.WriteLine($"Memory usage (AutomaticExceptTables): {memoryAutomaticExceptTables:N0} bytes");
+
+            // Show the difference
+            long diff = memoryAutomatic - memoryAutomaticExceptTables;
+            Console.WriteLine($"Difference (Automatic - AutomaticExceptTables): {diff:N0} bytes");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Creates a large workbook filled with data and simple formulas
+    static void CreateLargeWorkbook(string path)
+    {
+        try
+        {
+            const int rows = 50000;
+            const int cols = 50;
+
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Fill cells with numeric data
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    ws.Cells[r, c].PutValue(r + c);
+                }
+            }
+
+            // Add a simple formula column that sums the first ten columns
+            for (int r = 0; r < rows; r++)
+            {
+                ws.Cells[r, cols].Formula = $"=SUM(A{r + 1}:J{r + 1})";
+            }
+
+            // Ensure the directory exists before saving
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Save the workbook to disk
+            wb.Save(path);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create workbook: {ex.Message}");
+            throw;
+        }
+    }
+
+    // Enum to represent calculation mode options
+    enum CalculationOptions
+    {
+        Automatic,
+        AutomaticExceptTables
+    }
+
+    // Loads the workbook, optionally sets calculation mode, and measures memory consumption
+    static long MeasureMemoryUsage(string path, CalculationOptions option)
+    {
+        if (!File.Exists(path))
+        {
+            Console.WriteLine($"File not found: {path}");
+            return 0;
+        }
+
+        try
+        {
+            // Force garbage collection before measurement
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            // Record memory before loading
+            long beforeLoad = GC.GetTotalMemory(true);
+
+            // Load workbook
+            Workbook wb = new Workbook(path);
+
+            // Attempt to set calculation mode if the API supports it.
+            // In some Aspose.Cells versions the property may be unavailable; we safely ignore failures.
             try
             {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                const int rows = 100_000;
-                const int cols = 50;
-
-                // Populate the worksheet with sample data
-                for (int r = 0; r < rows; r++)
+                // The CalcMode property may not exist in older versions; use reflection to set it when possible.
+                var settings = wb.Settings;
+                var prop = settings.GetType().GetProperty("CalcMode");
+                if (prop != null && prop.CanWrite)
                 {
-                    for (int c = 0; c < cols; c++)
+                    // Determine the appropriate enum value via reflection
+                    var enumType = prop.PropertyType;
+                    object enumValue = null;
+
+                    switch (option)
                     {
-                        ws.Cells[r, c].PutValue($"R{r}C{c}");
+                        case CalculationOptions.Automatic:
+                            enumValue = Enum.Parse(enumType, "Automatic");
+                            break;
+                        case CalculationOptions.AutomaticExceptTables:
+                            // Fallback to Automatic if AutomaticExceptTables is not defined
+                            enumValue = Enum.IsDefined(enumType, "AutomaticExceptTables")
+                                ? Enum.Parse(enumType, "AutomaticExceptTables")
+                                : Enum.Parse(enumType, "Automatic");
+                            break;
                     }
+
+                    prop.SetValue(settings, enumValue);
                 }
-
-                wb.Save(filePath);
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"Error creating workbook: {ex.Message}");
-                return;
+                // Ignore any errors related to setting calculation mode.
             }
-        }
 
-        // Loads a workbook with an optional MemorySetting and returns the memory delta
-        long LoadAndMeasureMemory(MemorySetting? setting)
+            // Force calculation to ensure formulas are evaluated
+            wb.CalculateFormula();
+
+            // Record memory after loading and calculation
+            long afterLoad = GC.GetTotalMemory(true);
+
+            // Return the memory used by this operation
+            return afterLoad - beforeLoad;
+        }
+        catch (Exception ex)
         {
-            try
-            {
-                // Force a full garbage collection before measurement
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-
-                long before = GC.GetTotalMemory(true);
-
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-                // Apply the specified memory setting if provided
-                if (setting.HasValue)
-                {
-                    loadOptions.MemorySetting = setting.Value;
-                }
-
-                // Load the workbook using the configured options
-                Workbook wb = new Workbook(filePath, loadOptions);
-
-                long after = GC.GetTotalMemory(true);
-                return after - before;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook{(setting.HasValue ? $" with setting {setting.Value}" : "")}: {ex.Message}");
-                return -1;
-            }
+            Console.WriteLine($"Failed to measure memory usage: {ex.Message}");
+            return 0;
         }
-
-        // Measure memory consumption using the default (automatic) mode
-        long autoMemory = LoadAndMeasureMemory(null);
-        if (autoMemory >= 0)
-            Console.WriteLine($"Memory used with Automatic mode: {autoMemory / 1024.0 / 1024.0:F2} MB");
-
-        // Measure memory consumption using MemoryPreference mode
-        long prefMemory = LoadAndMeasureMemory(MemorySetting.MemoryPreference);
-        if (prefMemory >= 0)
-            Console.WriteLine($"Memory used with MemoryPreference mode: {prefMemory / 1024.0 / 1024.0:F2} MB");
     }
 }

@@ -4,20 +4,25 @@ description: C# examples for template-driven Excel reports, Smart Marker syntax,
 product: Aspose.Cells for .NET
 category: smart-markers
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 184
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **184 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Generate Excel Reports with Smart Markers in C# and Aspose.Cells
 
-Use Aspose.Cells for .NET for smart markers workflows in C# without Microsoft Excel. This category contains 191 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for smart markers workflows in C# without Microsoft Excel. This category contains 184 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Smart Markers |
-| Examples | 191 standalone `.cs` files |
+| Examples | 184 standalone `.cs` files |
 | Primary APIs | `WorkbookDesigner`, `WorkbookDesigner.SetDataSource`, `WorkbookDesigner.Process`, `WorkbookDesigner.Workbook` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -75,7 +80,6 @@ Expected outcome: The marker expands to `Widget` in `smart-marker-report.xlsx`.
 ### Formulas and grouping
 
 - [Calculate total price](apply-the-formula-parameter-to-calculate-total-price-by-multiplying-quantity-and-unit-price-during-merge.cs)
-- [Calculate grouped subtotals](calculate-subtotals-using-subtotal1columnname-syntax-to-sum-values-within-each-grouped-column.cs)
 
 ### Formatting and conditions
 
@@ -98,7 +102,7 @@ Expected outcome: The marker expands to `Widget` in `smart-marker-report.xlsx`.
 ```bash
 dotnet new console -n SmartMarkersExample
 cd SmartMarkersExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

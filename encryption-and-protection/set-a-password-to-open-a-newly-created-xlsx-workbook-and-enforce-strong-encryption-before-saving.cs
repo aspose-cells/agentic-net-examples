@@ -1,45 +1,50 @@
-// Title: Create a new XLSX workbook in C# and protect it with a strong opening password using Aspose.Cells
-// Common Searches: how to add an opening password to a newly created Excel file with Aspose.Cells in C# | set strong encryption for an XLSX workbook when saving with Aspose.Cells .NET | save a password‑protected workbook using OoxmlSaveOptions in C# | ensure the output directory exists before saving a protected Excel file with Aspose.Cells | apply workbook.Settings.Password for strong password protection in Aspose.Cells
-// Tags: Aspose.Cells workbook opening password | C# encrypt XLSX with OoxmlSaveOptions | strong password protection Aspose.Cells | create directory before workbook save | password‑protected Excel file .NET
+// Title: How to add an open password with strong encryption to a newly created XLSX workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set password to open a new XLSX workbook before saving | Encrypt newly generated Excel file with strong password using Aspose.Cells .NET | C# code to protect a workbook with a password and default encryption in Aspose.Cells | Save an Aspose.Cells workbook as password‑protected XLSX with default strong encryption | Apply open password to workbook.Settings.Password in Aspose.Cells example
+// Tags: Aspose.Cells set workbook open password C# | strong encryption default Aspose.Cells XLSX | password protect new Excel workbook .NET | Workbook.Settings.Password usage Aspose.Cells | save password protected XLSX Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example creates a new Workbook, assigns a strong opening password via workbook.Settings.Password, configures OoxmlSaveOptions for XLSX format, ensures the target directory exists, and saves the file as a password‑protected Excel workbook.
+// The example creates a new Workbook, adds data and a formula, recalculates formulas, assigns a strong password via workbook.Settings.Password, and saves the file as a password‑protected XLSX using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add some sample data
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Set a password required to open the workbook
-            workbook.Settings.Password = "StrongP@ssw0rd!";
+            cells["A1"].PutValue("Sample Data");
+            cells["B1"].PutValue(DateTime.Now);
+            cells["A2"].PutValue(12345);
+            // Set formula for B2
+            cells["B2"].Formula = "=SUM(A2)";
 
-            // Configure save options (encryption via password is handled by workbook settings)
-            OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+            // Recalculate formulas so that the result is stored
+            workbook.CalculateFormula();
 
-            // Define output file path
+            // -----------------------------------------------------------------
+            // 2. Apply password protection (strong encryption is default)
+            // -----------------------------------------------------------------
+            // Set the password required to open the workbook
+            workbook.Settings.Password = "My$tr0ngP@ssw0rd!";
+
+            // -----------------------------------------------------------------
+            // 3. Save the workbook with the protection applied
+            // -----------------------------------------------------------------
             string outputPath = "ProtectedWorkbook.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Ensure the directory exists (handle possible null directory)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            // Save the workbook with the password applied
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved with password protection at: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

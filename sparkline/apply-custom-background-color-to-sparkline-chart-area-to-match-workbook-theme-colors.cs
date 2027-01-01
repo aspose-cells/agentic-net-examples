@@ -1,73 +1,94 @@
-// Title: Set a custom series color for a column sparkline with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set sparkline series color programmatically | how to change column sparkline color using .NET Aspose.Cells | apply theme-matching color to sparkline series in C# workbook | create CellsColor from ARGB and assign to SparklineGroup in Aspose.Cells | example of customizing sparkline series color in an XLSX file with Aspose
-// Tags: sparkline series color customization Aspose.Cells | column sparkline group color .NET | create CellsColor from ARGB Aspose | assign series color to SparklineGroup C# | Aspose.Cells sparkline theming example
+// Title: Set sparkline chart area background to workbook theme accent color using Aspose.Cells for .NET (C#)
+// Common Searches: how to change sparkline background color to match workbook theme in Aspose.Cells C# | Aspose.Cells C# apply solid fill to cell that hosts a sparkline | using GetThemeColor to style sparkline series in .NET | example of setting sparkline series color from workbook theme with Aspose.Cells | C# code to set cell shading for sparkline location in an Excel file
+// Tags: sparkline group seriescolor theme accent | cell shading solid fill Aspose.Cells | apply workbook theme color to sparkline | C# set sparkline background color | Aspose.Cells GetThemeColor usage
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace SparklineBackgroundDemo
+namespace SparklineBackgroundColorDemo
 {
-    // The sample creates a workbook, fills cells A1:A5 with numbers, adds a column‑type SparklineGroup in B1:B5, builds a CellsColor from an ARGB .NET color, assigns it to the group's SeriesColor, and saves the file as an XLSX workbook.
+    // The example creates a new workbook, adds a column sparkline based on cells A1:A5, retrieves the workbook's Accent1 theme color via GetThemeColor, assigns that color to the sparkline series, and applies the same solid fill to the cell containing the sparkline to simulate a chart‑area background. The workbook is saved as SparklineWithThemeBackground.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and obtain the first worksheet.
+                // Initialize a new workbook
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // 2. Populate sample data for the sparkline.
-                sheet.Cells["A1"].PutValue(5);
-                sheet.Cells["A2"].PutValue(8);
-                sheet.Cells["A3"].PutValue(3);
-                sheet.Cells["A4"].PutValue(7);
-                sheet.Cells["A5"].PutValue(6);
+                // Populate sample data for the sparkline
+                worksheet.Cells["A1"].PutValue(5);
+                worksheet.Cells["A2"].PutValue(8);
+                worksheet.Cells["A3"].PutValue(3);
+                worksheet.Cells["A4"].PutValue(7);
+                worksheet.Cells["A5"].PutValue(6);
 
-                // Ensure the target cells for sparklines exist.
-                for (int row = 0; row < 5; row++)
-                {
-                    sheet.Cells[row, 1].PutValue(string.Empty);
-                }
-
-                // 3. Add a SparklineGroup (type Column) using the data range A1:A5
-                //    and placing the sparklines in B1:B5.
-                CellArea locationRange = new CellArea
+                // Define the data range for the sparkline (A1:A5)
+                CellArea dataRange = new CellArea
                 {
                     StartRow = 0,
                     EndRow = 4,
+                    StartColumn = 0,
+                    EndColumn = 0
+                };
+
+                // Define where the sparkline will be displayed (B1)
+                CellArea locationRange = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = 0,
                     StartColumn = 1,
                     EndColumn = 1
                 };
 
-                int sparklineGroupIndex = sheet.SparklineGroups.Add(
+                // Add a sparkline group of type Column
+                int sparklineGroupIndex = worksheet.SparklineGroups.Add(
                     SparklineType.Column,
-                    "A1:A5",
-                    false,
-                    locationRange);
+                    "A1:A5",          // data range as string
+                    false,            // ignore hidden rows/columns
+                    locationRange);   // where the sparkline appears
 
-                SparklineGroup sparkGroup = sheet.SparklineGroups[sparklineGroupIndex];
+                // Retrieve the created sparkline group
+                SparklineGroup sparklineGroup = worksheet.SparklineGroups[sparklineGroupIndex];
 
-                // 4. Set a custom series color that matches a theme color.
-                //    Use a standard .NET color; Aspose.Cells will handle the conversion.
+                // ------------------------------------------------------------
+                // 1. Obtain a theme color from the workbook (e.g., Accent1)
+                // ------------------------------------------------------------
+                Color themeAccentColor = workbook.GetThemeColor(ThemeColorType.Accent1);
+
+                // ------------------------------------------------------------
+                // 2. Apply the theme color to the sparkline series
+                // ------------------------------------------------------------
                 CellsColor seriesColor = workbook.CreateCellsColor();
-                seriesColor.Color = Color.FromArgb(255, 91, 155, 213); // Example theme-like blue
-                sparkGroup.SeriesColor = seriesColor;
+                seriesColor.Color = themeAccentColor;
+                sparklineGroup.SeriesColor = seriesColor;
 
-                // 5. Save the workbook.
-                string outputPath = "SparklineBackgroundDemo.xlsx";
+                // ------------------------------------------------------------
+                // 3. Apply the same theme color as the background of the cell
+                //    that hosts the sparkline (to simulate chart area background)
+                // ------------------------------------------------------------
+                Style backgroundStyle = workbook.CreateStyle();
+                backgroundStyle.ForegroundColor = themeAccentColor;
+                backgroundStyle.Pattern = BackgroundType.Solid;
 
-                // Ensure the directory exists before saving.
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // StyleFlag indicates which style attributes to apply
+                StyleFlag styleFlag = new StyleFlag();
+                styleFlag.CellShading = true; // Apply fill to the cell
 
+                // Apply the style to the location cell (B1)
+                worksheet.Cells[locationRange.StartRow, locationRange.StartColumn].SetStyle(backgroundStyle, styleFlag);
+
+                // ------------------------------------------------------------
+                // Optional: Demonstrate that the theme color matches the workbook's theme
+                // ------------------------------------------------------------
+                Console.WriteLine($"Applied theme accent color (ARGB): {themeAccentColor.ToArgb():X8}");
+
+                // Save the workbook
+                string outputPath = "SparklineWithThemeBackground.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }

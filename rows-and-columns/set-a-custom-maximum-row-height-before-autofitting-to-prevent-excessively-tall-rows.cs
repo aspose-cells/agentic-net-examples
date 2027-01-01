@@ -1,85 +1,60 @@
-// Title: C# – Set a maximum row height after AutoFitRows to prevent overly tall rows with Aspose.Cells
-// Common Searches: how to restrict row height after calling AutoFitRows in Aspose.Cells for .NET | Aspose.Cells C# limit row height when text wrapping creates tall rows | set maximum row height programmatically after auto‑fit rows in Excel using Aspose.Cells | prevent rows from expanding beyond a certain height after AutoFitRows in C# | apply custom row height cap after AutoFitRows with Aspose.Cells .NET
-// Tags: auto‑fit rows with maximum height Aspose.Cells | c# limit row height Aspose.Cells | enforce row height cap after AutoFitRows | wrap text and cap row height Aspose.Cells | custom row height constraint Aspose.Cells .NET
+// Title: How to set a custom maximum row height after AutoFitRow in Aspose.Cells for .NET (C#)
+// Common Searches: asp.net how to cap row height after using AutoFitRow in Aspose.Cells | c# limit Excel row height to 30 points with Aspose.Cells | prevent rows from expanding too tall when wrapping text in Aspose.Cells workbook | apply a maximum row height constraint after AutoFitRow in .NET | set row height ceiling programmatically with Aspose.Cells C#
+// Tags: auto‑fit row with height ceiling Aspose.Cells | c# limit row height Aspose.Cells | wrap text row height cap .NET | excel row height restriction using Aspose.Cells | enforce row height ceiling post AutoFitRow
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsRowHeightLimitDemo
 {
-    // The example loads or creates a workbook, writes short and long text, enables text wrapping for the long cell, auto‑fits all rows, then iterates through each row to enforce a maximum height of 30 points before saving the file.
+    // The example creates a workbook, writes long wrapped text into cells A1‑A3, defines a 30‑point maximum row height, auto‑fits rows 0‑2, then iterates over those rows to reset any height that exceeds the limit before saving the file as RowHeightLimited.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Load existing workbook if present; otherwise create a new one
-                Workbook workbook;
-                string inputPath = "input.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                if (File.Exists(inputPath))
+                // Populate cells with long text that would normally cause a very tall row
+                worksheet.Cells["A1"].PutValue("This is a very long piece of text that will wrap and cause the row to become extremely tall when AutoFitRow is applied.");
+                worksheet.Cells["A2"].PutValue("Another long text entry that should also wrap across multiple lines, potentially exceeding a reasonable row height.");
+                worksheet.Cells["A3"].PutValue("Short text");
+
+                // Enable text wrapping for the cells that contain long text
+                Style wrapStyle = workbook.CreateStyle();
+                wrapStyle.IsTextWrapped = true;
+                worksheet.Cells["A1"].SetStyle(wrapStyle);
+                worksheet.Cells["A2"].SetStyle(wrapStyle);
+
+                // Define a custom maximum row height (in points). 30 points ≈ 40 pixels.
+                const double maxRowHeight = 30.0;
+
+                // Auto‑fit the rows that contain data
+                // Here we autofit rows 0 through 2 (A1:A3)
+                worksheet.AutoFitRow(0, 2, 0, 0);
+
+                // Enforce the maximum row height after autofitting
+                RowCollection rows = worksheet.Cells.Rows;
+                for (int i = 0; i <= 2; i++)
                 {
-                    try
+                    if (rows[i].Height > maxRowHeight)
                     {
-                        workbook = new Workbook(inputPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to load '{inputPath}': {ex.Message}");
-                        workbook = new Workbook();
-                    }
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Sample data
-                sheet.Cells["A1"].PutValue("Short text");
-                sheet.Cells["A2"].PutValue("This is a very long text that will normally cause the row to become very tall when auto‑fitted.");
-
-                // Enable text wrapping for the long cell
-                Style wrapStyle = sheet.Cells["A2"].GetStyle();
-                wrapStyle.IsTextWrapped = true; // Correct property name
-                sheet.Cells["A2"].SetStyle(wrapStyle);
-
-                // Maximum allowed row height (points)
-                double maxRowHeight = 30.0;
-
-                // Auto‑fit rows based on content
-                sheet.AutoFitRows();
-
-                // Enforce maximum height
-                int lastRow = sheet.Cells.MaxDataRow;
-                for (int i = 0; i <= lastRow; i++)
-                {
-                    Row row = sheet.Cells.Rows[i];
-                    if (row.Height > maxRowHeight)
-                    {
-                        row.Height = maxRowHeight;
-                        // Setting Height automatically marks the row as having a custom height
+                        rows[i].Height = maxRowHeight;
                     }
                 }
 
-                // Save the workbook
-                string outputPath = "output.xlsx";
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+                // Save the result
+                string outputPath = "RowHeightLimited.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Rows have been auto‑fitted with a maximum height of " + maxRowHeight + " points.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

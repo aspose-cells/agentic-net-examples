@@ -1,41 +1,66 @@
-// Title: Save an Excel workbook as a Flate‑compressed PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# save workbook as PDF with Flate compression | how to reduce PDF size when exporting Excel with Aspose.Cells .NET | set PdfSaveOptions compression to Flate in C# example | C# code to export .xlsx to a compressed PDF using Aspose.Cells | Flate compression for PDF output from an Aspose.Cells workbook
-// Tags: Aspose.Cells PDF compression Flate | C# Excel to PDF conversion Aspose.Cells | PdfSaveOptions compression property | reduce PDF file size Aspose.Cells | export workbook as compressed PDF .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks for the source .xlsx file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions instance (using the default Flate compression), and saves the workbook as a PDF, handling any exceptions that may occur.
-class Program
+namespace PdfCompressionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the source Excel file exists
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: PdfCompressionDemo <input_excel_path> <output_pdf_path>");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options (default compression)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook from the specified Excel file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Create PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Set Flate compression for all PDF streams (text, graphics, etc.)
+                // This reduces file size while preserving visual quality.
+                pdfOptions.PdfCompression = PdfCompressionCore.Flate;
+
+                // Optional: keep image quality high by disabling image resampling.
+                // If you want to downsample large images, you can use SetImageResample.
+                // Example (commented out):
+                // pdfOptions.SetImageResample(150, 90); // 150 PPI, 90% JPEG quality
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPath}' with Flate compression.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during PDF conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

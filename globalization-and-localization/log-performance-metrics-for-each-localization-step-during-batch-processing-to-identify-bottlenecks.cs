@@ -1,6 +1,6 @@
-// Title: Measure and log load, localization, and save times for Excel workbooks in a batch using Aspose.Cells and C#
-// Common Searches: how to benchmark Aspose.Cells workbook loading time in C# | record step‑by‑step localization performance for Excel files with Aspose.Cells | write processing metrics of Excel localization batch to CSV in .NET | measure and log save duration of a localized workbook using Aspose.Cells | C# stopwatch usage for tracking Aspose.Cells batch localization steps | performance logging for multi‑language Excel generation with Aspose.Cells
-// Tags: Aspose.Cells workbook load timing | Excel localization performance metrics C# | batch processing stopwatch Aspose.Cells | CSV logging of Excel processing times | stepwise timing Aspose.Cells localization | measure save duration Aspose.Cells
+// Title: Log load, translate, and save timings for Excel workbook localization using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells how to measure workbook load time during localization batch | track translation duration per worksheet with Aspose.Cells and Stopwatch | log save performance for localized .xlsx files in a C# batch process | identify bottlenecks in Excel localization using Aspose.Cells performance metrics | batch translate Excel workbooks and record step timings with Aspose.Cells C#
+// Tags: Aspose.Cells workbook load timing | Aspose.Cells cell translation performance | Aspose.Cells save duration logging | C# Excel localization performance metrics | batch Excel translation stopwatch
 
 using System;
 using System.Collections.Generic;
@@ -8,175 +8,217 @@ using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example iterates over a collection of Excel files, loads each workbook with Aspose.Cells, replaces placeholder strings using a dictionary, saves the localized copy, and uses Stopwatch objects to capture load, localization, save, and total execution times. These timings are appended as rows to a CSV file for later analysis of batch processing bottlenecks.
-class LocalizationBatchProcessor
+namespace LocalizationPerformanceLogger
 {
-    // Path to the CSV file where performance metrics will be stored
-    private const string MetricsLogPath = "LocalizationMetrics.csv";
-
-    // Entry point
-    static void Main()
+    // Simple logger that writes to console and optionally to a daily log file.
+    // The sample creates a thread‑safe logger, scans an input folder for .xlsx files, and for each workbook measures the time to load, translate string cells via a simple ITextTranslator, and save the localized file. Stopwatch instances capture load, translate, and save durations, which are written to the console and a daily log file, allowing developers to pinpoint performance bottlenecks in Excel localization batches.
+    internal static class SimpleLogger
     {
-        // Example input: list of Excel files to process
-        var filesToProcess = new List<string>
-        {
-            @"C:\Data\Report_EN.xlsx",
-            @"C:\Data\Report_FR.xlsx",
-            // Add more file paths as needed
-        };
+        private static readonly object _lock = new object();
+        private static string _logDirectory;
+        private static string _currentLogFile;
 
-        // Example localization dictionary: key = placeholder, value = localized text
-        var localizationMap = new Dictionary<string, string>
+        public static void Initialize(string logDirectory)
         {
-            { "{CompanyName}", "Acme Corp" },
-            { "{Year}", DateTime.Now.Year.ToString() }
-            // Add more placeholders as needed
-        };
+            _logDirectory = logDirectory;
+            Directory.CreateDirectory(_logDirectory);
+            UpdateLogFile();
+        }
 
-        // Ensure the metrics log file has a header row
-        InitializeMetricsLog();
-
-        // Process each file and record metrics
-        foreach (var filePath in filesToProcess)
+        private static void UpdateLogFile()
         {
+            var fileName = $"Log_{DateTime.Now:yyyyMMdd}.txt";
+            _currentLogFile = Path.Combine(_logDirectory, fileName);
+        }
+
+        private static void Write(string level, string message)
+        {
+            var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{level}] {message}";
+            Console.WriteLine(line);
+            lock (_lock)
+            {
+                try
+                {
+                    File.AppendAllText(_currentLogFile, line + Environment.NewLine);
+                }
+                catch
+                {
+                    // Swallow logging failures – they should not stop the main process.
+                }
+            }
+        }
+
+        public static void Info(string message) => Write("INFO", message);
+        public static void Warn(string message) => Write("WARN", message);
+        public static void Error(string message) => Write("ERROR", message);
+    }
+
+    // Minimal translation interface – matches the methods used in this sample.
+    public interface ITextTranslator
+    {
+        string Translate(string sourceText, string sourceLocale = null);
+    }
+
+    // Simple implementation of ITextTranslator that pretends to translate text.
+    // In a real scenario, replace this with an actual translation service.
+    public class SimpleTranslator : ITextTranslator
+    {
+        private readonly string _targetLocale;
+
+        public SimpleTranslator(string targetLocale)
+        {
+            _targetLocale = targetLocale ?? "en";
+        }
+
+        public string Translate(string sourceText, string sourceLocale = null)
+        {
+            // Simulate some processing delay (e.g., network call) to make timing realistic.
+            System.Threading.Thread.Sleep(5);
+            // For demonstration, just append the target locale.
+            return $"{sourceText}_{_targetLocale}";
+        }
+    }
+
+    class Program
+    {
+        // Configuration constants – adjust as needed.
+        private const string InputFolder = "InputWorkbooks";
+        private const string OutputFolder = "LocalizedWorkbooks";
+        private const string LogFolder = "Logs";
+        private const string TargetLocale = "fr"; // Example: French
+
+        static void Main(string[] args)
+        {
+            // Ensure required directories exist.
+            Directory.CreateDirectory(OutputFolder);
+            Directory.CreateDirectory(LogFolder);
+            SimpleLogger.Initialize(LogFolder);
+
+            SimpleLogger.Info("=== Localization Batch Processing Started ===");
+
+            // Gather all Excel files from the input folder.
+            string[] files;
             try
             {
-                ProcessFile(filePath, localizationMap);
+                if (!Directory.Exists(InputFolder))
+                {
+                    SimpleLogger.Warn($"Input folder '{InputFolder}' does not exist. Exiting.");
+                    return;
+                }
+
+                files = Directory.GetFiles(InputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+                if (files.Length == 0)
+                {
+                    SimpleLogger.Warn($"No .xlsx files found in '{InputFolder}'. Exiting.");
+                    return;
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                SimpleLogger.Error($"Failed to enumerate input files: {ex.Message}");
+                return;
             }
-        }
 
-        Console.WriteLine("Batch processing completed. Metrics saved to " + MetricsLogPath);
-    }
+            // Initialize the translator.
+            ITextTranslator translator = new SimpleTranslator(TargetLocale);
 
-    // Creates the CSV header if the log file does not exist
-    private static void InitializeMetricsLog()
-    {
-        if (!File.Exists(MetricsLogPath))
-        {
-            var header = "FilePath,LoadTimeMs,LocalizationTimeMs,SaveTimeMs,TotalTimeMs";
-            File.WriteAllText(MetricsLogPath, header + Environment.NewLine);
-        }
-    }
-
-    // Processes a single Excel file: load, apply localization, save, and log timings
-    private static void ProcessFile(string filePath, Dictionary<string, string> localizationMap)
-    {
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        var totalStopwatch = Stopwatch.StartNew();
-
-        // ---------- Load ----------
-        var loadStopwatch = Stopwatch.StartNew();
-        Workbook workbook;
-        try
-        {
-            workbook = new Workbook(filePath); // Aspose.Cells load
-        }
-        catch (Exception loadEx)
-        {
-            Console.WriteLine($"Failed to load workbook '{filePath}': {loadEx.Message}");
-            return;
-        }
-        loadStopwatch.Stop();
-
-        // ---------- Localization ----------
-        var localizationStopwatch = Stopwatch.StartNew();
-        ApplyLocalization(workbook, localizationMap);
-        localizationStopwatch.Stop();
-
-        // ---------- Save ----------
-        var saveStopwatch = Stopwatch.StartNew();
-        var outputPath = GetLocalizedFilePath(filePath);
-        try
-        {
-            workbook.Save(outputPath); // Aspose.Cells save
-        }
-        catch (Exception saveEx)
-        {
-            Console.WriteLine($"Failed to save workbook '{outputPath}': {saveEx.Message}");
-            return;
-        }
-        saveStopwatch.Stop();
-
-        totalStopwatch.Stop();
-
-        // Log metrics to CSV
-        LogMetrics(
-            filePath,
-            loadStopwatch.ElapsedMilliseconds,
-            localizationStopwatch.ElapsedMilliseconds,
-            saveStopwatch.ElapsedMilliseconds,
-            totalStopwatch.ElapsedMilliseconds);
-    }
-
-    // Replaces placeholders in all worksheets with localized values
-    private static void ApplyLocalization(Workbook workbook, Dictionary<string, string> localizationMap)
-    {
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            var cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            // Process each workbook.
+            foreach (var filePath in files)
             {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    var cell = cells[row, col];
-                    if (cell.Type == CellValueType.IsString && cell.StringValue != null)
-                    {
-                        string updatedValue = cell.StringValue;
-                        foreach (var kvp in localizationMap)
-                        {
-                            if (updatedValue.Contains(kvp.Key))
-                            {
-                                updatedValue = updatedValue.Replace(kvp.Key, kvp.Value);
-                            }
-                        }
+                var fileName = Path.GetFileName(filePath);
+                SimpleLogger.Info($"Processing file: {fileName}");
 
-                        if (updatedValue != cell.StringValue)
+                var metrics = new Dictionary<string, long>();
+
+                // 1. Load Workbook
+                var swLoad = Stopwatch.StartNew();
+                Workbook workbook = null;
+                try
+                {
+                    if (!File.Exists(filePath))
+                    {
+                        SimpleLogger.Error($"File not found: {filePath}");
+                        continue;
+                    }
+
+                    workbook = new Workbook(filePath);
+                }
+                catch (Exception ex)
+                {
+                    SimpleLogger.Error($"Failed to load workbook '{fileName}': {ex.Message}");
+                    continue;
+                }
+                swLoad.Stop();
+                metrics["LoadMs"] = swLoad.ElapsedMilliseconds;
+                SimpleLogger.Info($"Load time: {metrics["LoadMs"]} ms");
+
+                // 2. Localization (translate cell values)
+                var swTranslate = Stopwatch.StartNew();
+                try
+                {
+                    LocalizeWorkbook(workbook, translator);
+                }
+                catch (Exception ex)
+                {
+                    SimpleLogger.Error($"Localization error in '{fileName}': {ex.Message}");
+                    continue;
+                }
+                swTranslate.Stop();
+                metrics["TranslateMs"] = swTranslate.ElapsedMilliseconds;
+                SimpleLogger.Info($"Translation time: {metrics["TranslateMs"]} ms");
+
+                // 3. Save localized workbook
+                var swSave = Stopwatch.StartNew();
+                var outputPath = Path.Combine(OutputFolder,
+                    Path.GetFileNameWithoutExtension(fileName) + $"_{TargetLocale}.xlsx");
+                try
+                {
+                    workbook.Save(outputPath);
+                }
+                catch (Exception ex)
+                {
+                    SimpleLogger.Error($"Failed to save localized workbook '{outputPath}': {ex.Message}");
+                    continue;
+                }
+                swSave.Stop();
+                metrics["SaveMs"] = swSave.ElapsedMilliseconds;
+                SimpleLogger.Info($"Save time: {metrics["SaveMs"]} ms");
+
+                // 4. Log summary for this file
+                SimpleLogger.Info($"--- Summary for {fileName} ---");
+                SimpleLogger.Info(
+                    $"Load: {metrics["LoadMs"]} ms | Translate: {metrics["TranslateMs"]} ms | Save: {metrics["SaveMs"]} ms");
+                SimpleLogger.Info($"--- End of {fileName} ---");
+            }
+
+            SimpleLogger.Info("=== Localization Batch Processing Completed ===");
+        }
+
+        /// <param name="workbook">The workbook to localize.</param>
+        /// <param name="translator">Implementation of ITextTranslator.</param>
+        private static void LocalizeWorkbook(Workbook workbook, ITextTranslator translator)
+        {
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+                // Determine the used range to limit iteration.
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        var cell = cells[row, col];
+                        if (cell.Type == CellValueType.IsString && !string.IsNullOrEmpty(cell.StringValue))
                         {
-                            cell.PutValue(updatedValue);
+                            string original = cell.StringValue;
+                            string translated = translator.Translate(original);
+                            cell.PutValue(translated);
                         }
                     }
                 }
             }
         }
-    }
-
-    // Generates a new file name for the localized workbook
-    private static string GetLocalizedFilePath(string originalPath)
-    {
-        var directory = Path.GetDirectoryName(originalPath);
-        var fileNameWithoutExt = Path.GetFileNameWithoutExtension(originalPath);
-        var extension = Path.GetExtension(originalPath);
-        var localizedFileName = $"{fileNameWithoutExt}_Localized{extension}";
-        return Path.Combine(directory ?? string.Empty, localizedFileName);
-    }
-
-    // Appends a line with the performance data to the CSV log
-    private static void LogMetrics(string filePath, long loadMs, long localizationMs, long saveMs, long totalMs)
-    {
-        var line = $"{EscapeCsv(filePath)},{loadMs},{localizationMs},{saveMs},{totalMs}";
-        File.AppendAllText(MetricsLogPath, line + Environment.NewLine);
-    }
-
-    // Simple CSV escaping for commas and quotes
-    private static string EscapeCsv(string field)
-    {
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            field = field.Replace("\"", "\"\"");
-            return $"\"{field}\"";
-        }
-        return field;
     }
 }

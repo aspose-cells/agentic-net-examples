@@ -1,47 +1,105 @@
-// Title: Load multiple Excel workbooks from a folder with identical LoadOptions using Aspose.Cells for .NET
-// Common Searches: C# load all .xlsx files in a directory with the same LoadOptions using Aspose.Cells | How to batch process Excel workbooks with password protection in Aspose.Cells .NET | Iterate through a folder and apply LoadOptions to each workbook in Aspose.Cells C# | Aspose.Cells load multiple workbooks with custom LoadOptions and save changes | Read and save every Excel file in a folder using Aspose.Cells LoadOptions
-// Tags: batch loading Excel workbooks with Aspose.Cells LoadOptions | apply uniform LoadOptions to multiple .xlsx files | enumerate Excel files in folder C# Aspose.Cells | filter .xls .xlsx .xlsm extensions Aspose.Cells | save modified workbook to original path Aspose.Cells
+// Title: How to batch‑load Excel workbooks from a folder with a common LoadOptions using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load all .xlsx files in a directory with the same LoadOptions | process multiple Excel workbooks in a folder using Aspose.Cells and shared memory‑preference settings | batch open Excel files with Aspose.Cells .NET applying common LoadOptions and recalculate formulas | Aspose.Cells iterate over Excel files in a folder and save processed workbooks to a subdirectory | how to use LoadOptions.MemorySetting.MemoryPreference for batch processing of large Excel workbooks in C#
+// Tags: batch load Excel workbooks Aspose.Cells | shared LoadOptions C# | memory‑preference LoadOptions Aspose.Cells | process Excel files in directory Aspose.Cells | save processed workbooks to subfolder C#
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// The example enumerates all files in a specified directory, skips non‑Excel extensions, loads each workbook with a shared LoadOptions instance, allows custom processing, and saves the workbook back to its original location.
-class Program
+namespace AsposeCellsBatchProcessor
 {
-    static void Main()
+    // Scans a specified folder, filters .xls/.xlsx/.xlsm/.xlsb files, loads each workbook with a single LoadOptions instance (MemoryPreference), recalculates formulas, and saves the modified workbook to a "Processed" subdirectory while logging progress and handling errors individually.
+    class Program
     {
-        // Path to the directory containing the Excel files
-        string folderPath = @"C:\ExcelFiles";
-
-        // Define the LoadOptions that will be applied to every workbook
-        LoadOptions loadOptions = new LoadOptions
+        static void Main(string[] args)
         {
-            // Example options (customize as needed):
-            // LoadFormat = LoadFormat.Xlsx, // force a specific format if required
-            // Password = "yourPassword",   // use if files are password‑protected
-        };
+            // Validate input arguments
+            if (args.Length != 1)
+            {
+                Console.WriteLine("Usage: AsposeCellsBatchProcessor <directoryPath>");
+                return;
+            }
 
-        // Retrieve all files in the directory
-        string[] allFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+            string directoryPath = args[0];
 
-        foreach (string filePath in allFiles)
+            if (!Directory.Exists(directoryPath))
+            {
+                Console.WriteLine($"Error: The directory \"{directoryPath}\" does not exist.");
+                return;
+            }
+
+            // Define the file extensions we consider as Excel workbooks
+            string[] excelExtensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+
+            // Prepare a common LoadOptions instance that will be used for every workbook
+            LoadOptions commonLoadOptions = CreateCommonLoadOptions();
+
+            // Enumerate files
+            string[] files = Directory.GetFiles(directoryPath);
+            int processedCount = 0;
+
+            foreach (string filePath in files)
+            {
+                string extension = Path.GetExtension(filePath);
+                // Skip files whose extensions are not in the allowed list (case‑insensitive)
+                if (!excelExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Ensure the file still exists before attempting to load
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Warning: File \"{filePath}\" was not found.");
+                    continue;
+                }
+
+                try
+                {
+                    // Load the workbook with the shared LoadOptions
+                    using (Workbook workbook = new Workbook(filePath, commonLoadOptions))
+                    {
+                        // Output basic information
+                        Console.WriteLine($"Loaded \"{Path.GetFileName(filePath)}\" successfully.");
+                        Console.WriteLine($"  Worksheets count: {workbook.Worksheets.Count}");
+                        Console.WriteLine($"  File format: {workbook.FileFormat}");
+
+                        // Recalculate formulas (optional processing)
+                        workbook.CalculateFormula();
+
+                        // Save the processed workbook to a subfolder "Processed"
+                        string processedDir = Path.Combine(directoryPath, "Processed");
+                        Directory.CreateDirectory(processedDir);
+                        string outputPath = Path.Combine(processedDir, Path.GetFileName(filePath));
+                        workbook.Save(outputPath);
+                        Console.WriteLine($"  Saved processed workbook to \"{outputPath}\".");
+                    }
+
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    // Report any errors without stopping the whole batch
+                    Console.WriteLine($"Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                }
+            }
+
+            Console.WriteLine($"Processing completed. Total workbooks processed: {processedCount}");
+        }
+
+        private static LoadOptions CreateCommonLoadOptions()
         {
-            // Process only Excel files (xls, xlsx, xlsm)
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
-                continue;
+            // Default constructor creates a LoadOptions with default settings.
+            LoadOptions options = new LoadOptions();
 
-            // Load the workbook using the predefined LoadOptions
-            Workbook workbook = new Workbook(filePath, loadOptions);
+            // Prefer memory usage over performance (useful for large files).
+            options.MemorySetting = MemorySetting.MemoryPreference;
 
-            // -------------------------------------------------
-            // Insert any workbook processing logic here.
-            // For example: workbook.CalculateFormula();
-            // -------------------------------------------------
+            // Additional settings (e.g., password) can be configured here if required.
+            // options.Password = "yourPassword";
 
-            // Save the workbook back to the original file (or specify a new path)
-            workbook.Save(filePath);
+            return options;
         }
     }
 }

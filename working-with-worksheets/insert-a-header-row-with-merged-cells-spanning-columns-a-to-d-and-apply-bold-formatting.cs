@@ -1,39 +1,61 @@
-// Title: Create a bold, centered header row that merges cells A‑D in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge cells A1 to D1 and set bold centered header | How to add a merged header row with bold text in an Excel workbook using Aspose.Cells | Aspose.Cells example for inserting a top row and applying style to merged cells in C# | Create a merged header spanning columns A-D with bold font using Aspose.Cells .NET | Set bold centered style on a merged range in Excel with Aspose.Cells C# code
-// Tags: merged header row A-D Aspose.Cells | bold centered header style Aspose.Cells | insert top row Excel workbook Aspose.Cells | Excel header formatting C# Aspose.Cells | cell style for merged range Aspose.Cells
-
+using System;
+using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
-// The sample creates a new workbook, inserts a row at the top, merges cells A1 through D1, writes a header text, defines a style with bold font and centered alignment, applies the style to the merged range, and saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Insert a new row at the top (row index 0)
-        sheet.Cells.InsertRows(0, 1);
+            // Get the cells collection
+            Cells cells = worksheet.Cells;
 
-        // Merge cells A1 to D1 (row 0, columns 0-3)
-        sheet.Cells.Merge(0, 0, 1, 4);
+            // Set the header text in the first cell of the range
+            string headerText = "Report Header";
+            cells["A1"].PutValue(headerText);
 
-        // Set the header text in the merged cell
-        sheet.Cells[0, 0].PutValue("Header Title");
+            // Create a range that spans columns A to D in row 1 and merge it
+            Aspose.Cells.Range headerRange = cells.CreateRange("A1", "D1");
+            headerRange.Merge();
 
-        // Create a style with bold font and centered alignment
-        Style headerStyle = workbook.CreateStyle();
-        headerStyle.Font.IsBold = true;
-        headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+            // Create a style with bold font and centered alignment
+            Style style = workbook.CreateStyle();
+            style.Font.IsBold = true;
+            style.HorizontalAlignment = TextAlignmentType.Center;
 
-        // Apply the style to the merged range
-        sheet.Cells[0, 0].SetStyle(headerStyle);
+            // Define which style attributes to apply
+            StyleFlag flag = new StyleFlag
+            {
+                FontBold = true,
+                HorizontalAlignment = true
+            };
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+            // Apply the style to the merged range
+            headerRange.ApplyStyle(style, flag);
+
+            // Determine output path and ensure directory exists
+            string outputPath = "HeaderMerged.xlsx";
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

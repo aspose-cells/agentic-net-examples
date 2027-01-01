@@ -1,216 +1,130 @@
-// Title: Create a Windows scheduled task in C# that nightly refreshes XML maps in Excel workbooks using Aspose.Cells
-// Common Searches: C# program to schedule nightly export of Excel XML maps with Aspose.Cells | using schtasks from C# to run Aspose.Cells XML map refresh at midnight | automate XML map refresh for multiple .xlsx files in a Windows task | Aspose.Cells refresh all XmlMapCollection in a folder via scheduled task | create a daily Windows task that runs a C# console to export XML maps
-// Tags: C# Windows scheduled task Aspose.Cells | export XmlMapCollection to XML using Aspose.Cells | nightly XML map refresh for Excel workbooks | process multiple .xlsx files with Aspose.Cells | schtasks integration in C# application
-
 using System;
 using System.IO;
-using System.Diagnostics;
+using System.Linq;
+using System.Threading;
 using Aspose.Cells;
 
-// The C# console application defines a Windows scheduled task named "RefreshXmlMapsTask" that runs daily at midnight via the schtasks utility. When invoked with the "run" argument, it scans a designated "Workbooks" folder, loads each supported Excel file (.xlsx, .xls, .xlsm, .xlsb) using Aspose.Cells, iterates through its XmlMapCollection, and exports each XML map to an "ExportedXml" folder using the pattern {WorkbookName}_{XmlMapName}.xml. If the task does not exist, the code creates it automatically; otherwise it reports the existing task.
-class Program
+namespace XmlMapRefreshScheduler
 {
-    // Name of the scheduled task
-    private const string TaskName = "RefreshXmlMapsTask";
-
-    // Folder that contains the workbooks to process
-    private static readonly string WorkbooksFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Workbooks");
-
-    // Folder where exported XML files will be placed
-    private static readonly string ExportFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ExportedXml");
-
-    static void Main(string[] args)
+    class Program
     {
-        try
+        // Interval of one day
+        private static readonly TimeSpan DailyInterval = TimeSpan.FromDays(1);
+
+        static void Main(string[] args)
         {
-            // If the program is launched with the "run" argument, perform the refresh immediately.
-            if (args.Length > 0 && args[0].Equals("run", StringComparison.OrdinalIgnoreCase))
+            // Expect the first argument to be the folder containing workbooks
+            if (args.Length == 0)
             {
-                RefreshAllXmlMaps();
+                Console.WriteLine("Usage: XmlMapRefreshScheduler <workbooks_folder_path>");
                 return;
             }
 
-            // Otherwise, ensure the scheduled task exists.
-            EnsureScheduledTask();
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Fatal error: {ex.Message}");
-        }
-    }
+            string workbooksFolder = args[0];
 
-    private static void EnsureScheduledTask()
-    {
-        // Determine the full path to the current executable
-        string exePath = Process.GetCurrentProcess().MainModule.FileName;
-
-        // Check if the task already exists
-        bool taskExists = TaskExists(TaskName);
-
-        if (taskExists)
-        {
-            Console.WriteLine($"Scheduled task \"{TaskName}\" already exists.");
-            return;
-        }
-
-        // Build the schtasks command line
-        // /SC DAILY   – run daily
-        // /ST 00:00   – start time midnight
-        // /TN         – task name
-        // /TR         – command to run (quoted)
-        // /F          – force creation (overwrite if exists)
-        string arguments = $"/Create /SC DAILY /ST 00:00 /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\" run\" /F";
-
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "schtasks",
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        using (var proc = Process.Start(startInfo))
-        {
-            proc.WaitForExit();
-
-            string output = proc.StandardOutput.ReadToEnd();
-            string error = proc.StandardError.ReadToEnd();
-
-            if (proc.ExitCode == 0)
+            if (!Directory.Exists(workbooksFolder))
             {
-                Console.WriteLine($"Scheduled task \"{TaskName}\" created successfully.");
-            }
-            else
-            {
-                Console.Error.WriteLine($"Failed to create scheduled task. ExitCode={proc.ExitCode}");
-                Console.Error.WriteLine($"Output: {output}");
-                Console.Error.WriteLine($"Error: {error}");
-            }
-        }
-    }
-
-    /// <summary>
-    /// Checks whether a scheduled task with the given name exists.
-    /// </summary>
-    private static bool TaskExists(string taskName)
-    {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "schtasks",
-            Arguments = $"/Query /TN \"{taskName}\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        using (var proc = Process.Start(startInfo))
-        {
-            proc.WaitForExit();
-
-            // schtasks returns 0 if the task is found, 1 otherwise.
-            return proc.ExitCode == 0;
-        }
-    }
-
-    /// <summary>
-    /// Refreshes (exports) all XML maps in every workbook found in the WorkbooksFolder.
-    /// The exported XML files are placed in ExportFolder with a naming convention:
-    ///   {WorkbookName}_{XmlMapName}.xml
-    /// </summary>
-    private static void RefreshAllXmlMaps()
-    {
-        try
-        {
-            if (!Directory.Exists(WorkbooksFolder))
-            {
-                Console.Error.WriteLine($"Workbooks folder does not exist: {WorkbooksFolder}");
+                Console.WriteLine($"Error: Folder '{workbooksFolder}' does not exist.");
                 return;
             }
 
-            Directory.CreateDirectory(ExportFolder);
+            // Initial run immediately if it's already midnight, otherwise schedule for next midnight
+            ScheduleNextRun(workbooksFolder);
 
-            string[] workbookFiles = Directory.GetFiles(WorkbooksFolder, "*.*", SearchOption.TopDirectoryOnly);
-            if (workbookFiles.Length == 0)
+            // Prevent the application from exiting
+            Console.WriteLine("Press ENTER to stop the scheduler...");
+            Console.ReadLine();
+        }
+
+        private static void ScheduleNextRun(string folderPath)
+        {
+            DateTime now = DateTime.Now;
+            DateTime nextMidnight = now.Date.AddDays(1); // midnight of the next day
+            TimeSpan timeToMidnight = nextMidnight - now;
+
+            Console.WriteLine($"Current time: {now}. Next refresh scheduled at: {nextMidnight} (in {timeToMidnight}).");
+
+            // Create a timer that triggers once at the next midnight
+            Timer timer = null;
+            timer = new Timer(state =>
             {
-                Console.WriteLine("No workbook files found to process.");
-                return;
-            }
+                try
+                {
+                    Console.WriteLine($"[{DateTime.Now}] Starting XML map refresh for folder: {folderPath}");
+                    RefreshAllXmlMaps(folderPath);
+                    Console.WriteLine($"[{DateTime.Now}] XML map refresh completed.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[{DateTime.Now}] Unexpected error during refresh: {ex.Message}");
+                }
+                finally
+                {
+                    // Reschedule for the next day
+                    timer.Change(DailyInterval, Timeout.InfiniteTimeSpan);
+                }
+            }, null, timeToMidnight, Timeout.InfiniteTimeSpan);
+        }
+
+        private static void RefreshAllXmlMaps(string folderPath)
+        {
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xlsx", ".xlsm", ".xlsb", ".xls" };
+
+            var workbookFiles = Directory.EnumerateFiles(folderPath, "*.*", SearchOption.AllDirectories)
+                                         .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase));
 
             foreach (string filePath in workbookFiles)
             {
-                string extension = Path.GetExtension(filePath).ToLowerInvariant();
-                // Process only Excel formats supported by Aspose.Cells
-                if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm" && extension != ".xlsb")
+                try
                 {
-                    Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
-                    continue;
+                    Console.WriteLine($"Processing workbook: {filePath}");
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        if (workbook.Worksheets.XmlMaps.Count == 0)
+                        {
+                            Console.WriteLine("  No XML maps found. Skipping.");
+                            continue;
+                        }
+
+                        foreach (XmlMap xmlMap in workbook.Worksheets.XmlMaps)
+                        {
+                            // Build an output XML file name based on workbook name and map name
+                            string outputDirectory = Path.GetDirectoryName(filePath);
+                            string workbookName = Path.GetFileNameWithoutExtension(filePath);
+                            string safeMapName = MakeFileSystemSafe(xmlMap.Name);
+                            string outputFile = Path.Combine(outputDirectory, $"{workbookName}_{safeMapName}.xml");
+
+                            try
+                            {
+                                workbook.ExportXml(xmlMap.Name, outputFile);
+                                Console.WriteLine($"  Exported XML map '{xmlMap.Name}' to '{outputFile}'.");
+                            }
+                            catch (Exception exportEx)
+                            {
+                                Console.WriteLine($"  Failed to export XML map '{xmlMap.Name}': {exportEx.Message}");
+                            }
+                        }
+
+                        // If you need to persist any changes made to the workbook itself, uncomment the line below.
+                        // workbook.Save(filePath);
+                    }
                 }
-
-                ProcessWorkbook(filePath);
+                catch (Exception wbEx)
+                {
+                    Console.WriteLine($"Failed to process workbook '{filePath}': {wbEx.Message}");
+                }
             }
-
-            Console.WriteLine("All XML maps have been refreshed.");
         }
-        catch (Exception ex)
+
+        // Helper to replace characters that are invalid in file names
+        private static string MakeFileSystemSafe(string name)
         {
-            Console.Error.WriteLine($"Error during refresh operation: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Loads a workbook, iterates through its XML maps, and exports each map to an XML file.
-    /// </summary>
-    private static void ProcessWorkbook(string workbookPath)
-    {
-        try
-        {
-            Console.WriteLine($"Processing workbook: {Path.GetFileName(workbookPath)}");
-
-            // Load the workbook
-            Workbook wb = new Workbook(workbookPath);
-
-            // Access the collection of XML maps for the workbook (they are stored at the worksheet collection level)
-            XmlMapCollection xmlMaps = wb.Worksheets.XmlMaps;
-
-            if (xmlMaps == null || xmlMaps.Count == 0)
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                Console.WriteLine("  No XML maps found in this workbook.");
-                return;
+                name = name.Replace(c, '_');
             }
-
-            for (int i = 0; i < xmlMaps.Count; i++)
-            {
-                XmlMap map = xmlMaps[i];
-                string mapName = map.Name;
-
-                // Build output file name
-                string safeMapName = MakeFileSystemSafe(mapName);
-                string outputFileName = $"{Path.GetFileNameWithoutExtension(workbookPath)}_{safeMapName}.xml";
-                string outputPath = Path.Combine(ExportFolder, outputFileName);
-
-                // Export the XML data linked to this map
-                wb.ExportXml(mapName, outputPath);
-                Console.WriteLine($"  Exported XML map \"{mapName}\" to \"{outputFileName}\"");
-            }
+            return name;
         }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"  Failed to process workbook \"{Path.GetFileName(workbookPath)}\": {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Replaces characters that are invalid in file names.
-    /// </summary>
-    private static string MakeFileSystemSafe(string name)
-    {
-        foreach (char c in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(c, '_');
-        }
-        return name;
     }
 }

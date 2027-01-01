@@ -1,6 +1,6 @@
-// Title: C# example to capture and compare Aspose.Cells slicer item selection states before and after invoking Refresh
-// Common Searches: Aspose.Cells C# compare slicer selected items before and after Refresh | how to verify slicer selection changes with Refresh method in Aspose.Cells | C# code to read SlicerCacheItem Selected property in Aspose.Cells | Aspose.Cells slicer Refresh not applying selection changes example | capture initial slicer state and compare after Refresh using Aspose.Cells .NET | Aspose.Cells pivot table slicer selection state validation C#
-// Tags: Aspose.Cells slicer selection comparison | C# slicer Refresh verification | Aspose.Cells pivot table slicer cache items | Aspose.Cells capture slicer selected property | Aspose.Cells workbook slicer state validation
+// Title: Compare slicer selection states before and after calling Refresh with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# compare slicer selected items before and after Refresh | How to read SlicerCacheItem.Selected values and detect changes after Refresh in Aspose.Cells | C# example to verify slicer selection updates when refreshing a pivot table with Aspose.Cells | Retrieve slicer selection state, modify items, and log differences after Refresh using Aspose.Cells | Detect changes in slicer item selection after calling Refresh on a pivot table slicer in C#
+// Tags: Aspose.Cells slicer selection state tracking | C# refresh slicer linked to pivot table | Aspose.Cells SlicerCacheItem Selected property | detect slicer selection changes Aspose.Cells | pivot table slicer comparison C#
 
 using System;
 using System.Collections.Generic;
@@ -8,24 +8,24 @@ using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-namespace SlicerRefreshComparison
+namespace SlicerSelectionComparison
 {
-    // The sample creates a workbook, adds sample data, builds a pivot table, and inserts a slicer linked to the "Fruit" field. It records the initial Selected state of each slicer item, changes the selection to keep only the first item, calls slicer.Refresh(), captures the post‑refresh states, compares the two lists, outputs any differences, and saves the workbook as SlicerRefreshComparison.xlsx.
+    // The example creates a workbook with sample data, builds a pivot table, adds a slicer for the "Fruit" field, captures the Selected flags of all slicer items, programmatically selects only the first item, calls slicer.Refresh() to apply the change, captures the Selected flags again, compares the before and after collections, reports any differences, and saves the workbook for visual verification.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a workbook with sample data, a pivot table and a slicer
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // ------------------------------------------------------------
-                // 1. Populate sample data for a pivot table
-                // ------------------------------------------------------------
-                // Header row
+                // Sample data
+                // Header
                 cells["A1"].PutValue("Fruit");
                 cells["B1"].PutValue("Year");
                 cells["C1"].PutValue("Amount");
@@ -42,85 +42,79 @@ namespace SlicerRefreshComparison
                     cells[i + 1, 2].PutValue(amounts[i]); // Column C
                 }
 
-                // ------------------------------------------------------------
-                // 2. Create a pivot table based on the data range
-                // ------------------------------------------------------------
+                // Create a pivot table based on the data range
                 PivotTableCollection pivots = sheet.PivotTables;
                 int pivotIdx = pivots.Add("=Sheet1!A1:C9", "E12", "FruitPivot");
                 PivotTable pivot = pivots[pivotIdx];
                 pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Year");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                // ------------------------------------------------------------
-                // 3. Add a slicer linked to the "Fruit" field of the pivot table
-                // ------------------------------------------------------------
-                // Note: The Add method expects destination cell first, then the field name.
-                int slicerIdx = sheet.Slicers.Add(pivot, "F2", "Fruit");
+                // Add a slicer linked to the pivot table for the "Fruit" field
+                int slicerIdx = sheet.Slicers.Add(pivot, "Fruit", "G2");
                 Slicer slicer = sheet.Slicers[slicerIdx];
 
-                // ------------------------------------------------------------
-                // 4. Capture the initial selection states of all slicer items
-                // ------------------------------------------------------------
-                List<bool> beforeSelection = CaptureSelectionStates(slicer);
-                Console.WriteLine("Initial selection states:");
-                PrintSelectionStates(slicer, beforeSelection);
+                // -----------------------------------------------------------------
+                // 2. Capture selection states BEFORE any manual changes
+                // -----------------------------------------------------------------
+                List<bool> beforeStates = GetSelectionStates(slicer);
+                Console.WriteLine("Selection states BEFORE manual change:");
+                PrintSelectionStates(slicer, beforeStates);
 
-                // ------------------------------------------------------------
-                // 5. Modify selection: select only the first item, deselect the rest
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 3. Change selection: select only the first item, deselect the rest
+                // -----------------------------------------------------------------
                 SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
                 for (int i = 0; i < items.Count; i++)
                 {
-                    items[i].Selected = (i == 0); // true for first item, false otherwise
+                    items[i].Selected = (i == 0); // only first item selected
                 }
 
-                // ------------------------------------------------------------
-                // 6. Refresh the slicer to apply the selection changes
-                // ------------------------------------------------------------
+                // Refresh the slicer so that the pivot table reflects the new selection
+                // Slicer has a Refresh method in the API; if not, Workbook.RefreshAll() works as well.
                 slicer.Refresh();
 
-                // ------------------------------------------------------------
-                // 7. Capture the selection states after refresh
-                // ------------------------------------------------------------
-                List<bool> afterSelection = CaptureSelectionStates(slicer);
-                Console.WriteLine("\nSelection states after Refresh:");
-                PrintSelectionStates(slicer, afterSelection);
+                // -----------------------------------------------------------------
+                // 4. Capture selection states AFTER the Refresh call
+                // -----------------------------------------------------------------
+                List<bool> afterStates = GetSelectionStates(slicer);
+                Console.WriteLine("\nSelection states AFTER Refresh:");
+                PrintSelectionStates(slicer, afterStates);
 
-                // ------------------------------------------------------------
-                // 8. Compare before and after states and report differences
-                // ------------------------------------------------------------
-                Console.WriteLine("\nComparison result:");
+                // -----------------------------------------------------------------
+                // 5. Compare the two state collections and report differences
+                // -----------------------------------------------------------------
                 bool anyDifference = false;
-                for (int i = 0; i < beforeSelection.Count; i++)
+                for (int i = 0; i < beforeStates.Count && i < afterStates.Count; i++)
                 {
-                    if (beforeSelection[i] != afterSelection[i])
+                    if (beforeStates[i] != afterStates[i])
                     {
                         anyDifference = true;
-                        Console.WriteLine($"Item \"{items[i].Value}\": before={beforeSelection[i]}, after={afterSelection[i]}");
+                        Console.WriteLine($"Item \"{items[i].Value}\" changed from {beforeStates[i]} to {afterStates[i]}");
                     }
                 }
 
                 if (!anyDifference)
                 {
-                    Console.WriteLine("No differences detected – Refresh did not apply the changes.");
+                    Console.WriteLine("\nNo differences detected between before and after states.");
                 }
 
-                // ------------------------------------------------------------
-                // 9. Save the workbook (optional, for visual verification)
-                // ------------------------------------------------------------
-                workbook.Save("SlicerRefreshComparison.xlsx");
+                // Save the workbook for visual verification (optional)
+                string outputPath = "SlicerSelectionComparison.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\"");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private static List<bool> CaptureSelectionStates(Slicer slicer)
+        private static List<bool> GetSelectionStates(Slicer slicer)
         {
             List<bool> states = new List<bool>();
             SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
@@ -131,12 +125,15 @@ namespace SlicerRefreshComparison
             return states;
         }
 
+        /// <summary>
+        /// Prints the selection state of each slicer item to the console.
+        /// </summary>
         private static void PrintSelectionStates(Slicer slicer, List<bool> states)
         {
             SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
-            for (int i = 0; i < items.Count; i++)
+            for (int i = 0; i < items.Count && i < states.Count; i++)
             {
-                Console.WriteLine($"  Item \"{items[i].Value}\": Selected = {states[i]}");
+                Console.WriteLine($"Item \"{items[i].Value}\": Selected = {states[i]}");
             }
         }
     }

@@ -1,80 +1,113 @@
-// Title: Detect legacy XLS format, convert to XLSX, and encrypt with a password using Aspose.Cells for .NET
-// Common Searches: how to detect an Excel 97‑2003 (XLS) workbook and convert it to XLSX before encryption with Aspose.Cells in C# | C# sample for converting legacy XLS files to modern XLSX and applying password protection using Aspose.Cells | programmatically check Workbook.FileFormat and set strong encryption options in Aspose.Cells | convert XLS to XLSX via MemoryStream then encrypt the file with a password in .NET
-// Tags: detect Excel97To2003 format Workbook.FileFormat Aspose.Cells | convert legacy XLS to XLSX using MemoryStream Aspose.Cells | apply password protection strong encryption Aspose.Cells | save encrypted workbook as XLSX file Aspose.Cells | conditional format conversion before encryption C#
+// Title: Detect legacy XLS workbook, convert to XLSX, and encrypt with AES‑128 using Aspose.Cells for .NET
+// Common Searches: C# how to check if an Excel file is XLS (Excel 97‑2003) with Aspose.Cells | Aspose.Cells convert XLS to XLSX before applying password protection in .NET | Encrypt an Excel workbook with AES 128 using Aspose.Cells after converting from legacy format | Save a workbook as encrypted XLSX and delete the temporary conversion file using Aspose.Cells C# | Determine workbook file format and set encryption options with Aspose.Cells API
+// Tags: detect legacy XLS format Aspose.Cells | convert XLS to XLSX Aspose.Cells C# | apply AES 128 encryption Aspose.Cells | set workbook password Aspose.Cells | remove intermediate conversion file C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsLegacyToXlsxEncryption
+namespace AsposeCellsEncryptionDemo
 {
-    // The example loads an Excel file, uses Workbook.FileFormat to identify legacy XLS (Excel 97‑2003) workbooks, converts them to XLSX via a MemoryStream when needed, sets a password and strong encryption options, and saves the result as a new encrypted XLSX file with an "_encrypted" suffix.
+    // The example loads a workbook, checks its FileFormat to see if it is the legacy Excel 97‑2003 XLS type, and if so saves it as an intermediate XLSX file. It then reloads the XLSX (or the original file if already modern) and applies a password with AES‑128 encryption using Aspose.Cells before saving the final encrypted workbook. The temporary conversion file is optionally deleted.
     class Program
     {
+        /// <param name="args">
+        /// args[0] - path to the source workbook (required)
+        /// args[1] - password to encrypt the workbook (optional, default = "Password123")
+        /// </param>
         static void Main(string[] args)
         {
-            // Expect at least two arguments: input file path and password
-            if (args.Length < 2)
+            if (args.Length == 0)
             {
-                Console.WriteLine("Usage: AsposeCellsLegacyToXlsxEncryption <input-file> <password>");
+                Console.WriteLine("Usage: AsposeCellsEncryptionDemo <source-file> [password]");
                 return;
             }
 
-            string inputPath = args[0];
-            string password = args[1];
-
-            if (!File.Exists(inputPath))
+            string sourcePath = args[0];
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Error: File not found - {sourcePath}");
                 return;
             }
+
+            string password = args.Length > 1 ? args[1] : "Password123";
 
             try
             {
-                // Load the workbook (Aspose.Cells automatically detects the format)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Determine if the workbook is in legacy XLS format
-                bool isLegacyXls = workbook.FileFormat == FileFormatType.Excel97To2003;
-
-                if (isLegacyXls)
+                // Load the source workbook
+                using (Workbook sourceWb = new Workbook(sourcePath))
                 {
-                    Console.WriteLine("Detected legacy XLS format. Converting to XLSX before encryption...");
+                    // Determine if the workbook is a legacy XLS (Excel 97-2003) file
+                    bool isLegacyXls = sourceWb.FileFormat == FileFormatType.Excel97To2003;
 
-                    // Save the workbook to a memory stream in XLSX format
-                    using (MemoryStream xlsxStream = new MemoryStream())
+                    // Prepare the path for the intermediate XLSX (if conversion is needed)
+                    string intermediateXlsxPath = Path.Combine(
+                        Path.GetDirectoryName(sourcePath) ?? string.Empty,
+                        Path.GetFileNameWithoutExtension(sourcePath) + "_converted.xlsx");
+
+                    // Prepare the final encrypted output path
+                    string encryptedOutputPath = Path.Combine(
+                        Path.GetDirectoryName(sourcePath) ?? string.Empty,
+                        Path.GetFileNameWithoutExtension(sourcePath) + "_encrypted.xlsx");
+
+                    // If the source is legacy XLS, convert it to XLSX first
+                    if (isLegacyXls)
                     {
-                        workbook.Save(xlsxStream, SaveFormat.Xlsx);
-                        xlsxStream.Position = 0; // Reset stream position for reading
+                        Console.WriteLine("Legacy XLS format detected. Converting to XLSX...");
 
-                        // Load the XLSX version back into a new Workbook instance
-                        workbook = new Workbook(xlsxStream);
+                        // Save as XLSX (no encryption yet)
+                        sourceWb.Save(intermediateXlsxPath, SaveFormat.Xlsx);
+                        Console.WriteLine($"Conversion complete: {intermediateXlsxPath}");
+
+                        // Load the newly created XLSX for encryption
+                        using (Workbook xlsxWb = new Workbook(intermediateXlsxPath))
+                        {
+                            ApplyEncryptionAndSave(xlsxWb, password, encryptedOutputPath);
+                        }
+
+                        // Optionally delete the intermediate file
+                        try
+                        {
+                            File.Delete(intermediateXlsxPath);
+                        }
+                        catch
+                        {
+                            // If deletion fails, just ignore – the file is harmless.
+                        }
                     }
+                    else
+                    {
+                        // Source is already XLSX (or another modern format). Encrypt directly.
+                        Console.WriteLine("Modern workbook format detected. Applying encryption directly.");
+                        ApplyEncryptionAndSave(sourceWb, password, encryptedOutputPath);
+                    }
+
+                    Console.WriteLine($"Encrypted workbook saved to: {encryptedOutputPath}");
                 }
-                else
-                {
-                    Console.WriteLine("Workbook is already in XLSX (or other modern) format. Proceeding to encryption.");
-                }
-
-                // Apply password protection and encryption options
-                workbook.Settings.Password = password;
-                workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 128);
-
-                // Prepare output path (same folder, suffix "_encrypted.xlsx")
-                string outputDirectory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-                string outputFileName = Path.GetFileNameWithoutExtension(inputPath) + "_encrypted.xlsx";
-                string outputPath = Path.Combine(outputDirectory, outputFileName);
-
-                // Save the encrypted workbook as XLSX
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Successfully encrypted and saved workbook to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Applies password encryption to the provided workbook and saves it to the given path.
+        /// </summary>
+        /// <param name="workbook">Workbook instance to encrypt.</param>
+        /// <param name="password">Password to protect the workbook.</param>
+        /// <param name="outputPath">File path where the encrypted workbook will be saved.</param>
+        private static void ApplyEncryptionAndSave(Workbook workbook, string password, string outputPath)
+        {
+            // Set the password that will be required to open the file
+            workbook.Settings.Password = password;
+
+            // Choose a strong encryption algorithm (AES 128-bit)
+            workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 128);
+
+            // Save the workbook as XLSX with encryption applied
+            workbook.Save(outputPath, SaveFormat.Xlsx);
         }
     }
 }

@@ -1,45 +1,71 @@
-// Title: Convert an Excel workbook to a single continuous PDF stream without Fast Web View using Aspose.Cells for .NET
-// Common Searches: c# aspnet convert xlsx to pdf without fast web view | aspnet cells pdfsaveoptions how to produce single stream pdf | disable fast web view when exporting Excel to PDF with Aspose.Cells | save workbook as PDF continuous stream Aspose.Cells example | asp.net core generate PDF from Excel without incremental updates
-// Tags: Aspose.Cells PdfSaveOptions continuous PDF output | Excel to PDF conversion Fast Web View disabled | C# produce single PDF file from workbook | PDF export incremental updates disabled Aspose.Cells | Aspose.Cells PDF export single-page stream
+// Title: Convert an Excel workbook to a single‑stream PDF and disable Fast Web View with Aspose.Cells for .NET (C#)
+// Common Searches: how to save an Excel workbook as a PDF without pagination per sheet using Aspose.Cells C# | Aspose.Cells PDF export as a single continuous stream example | C# code to convert XLSX to PDF with Aspose.Cells and keep all pages in one PDF | set PdfSaveOptions for continuous PDF output in Aspose.Cells .NET | command line tool to convert Excel to PDF using Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions FastWebView disabled | single PDF document generation Aspose.Cells | merge all worksheets into a single PDF Aspose.Cells | CLI Aspose.Cells PDF conversion sample | PDF export configuration for Excel files Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example verifies that the source Excel file exists, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (Fast Web View is not enabled by default), and saves the workbook as a single continuous PDF stream to the specified output path, with exception handling for any runtime errors.
-class Program
+namespace WorkbookToPdf
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions to turn off FastWebView, and saves the workbook as a single continuous PDF stream. It supports command‑line arguments for input and output paths and includes basic error handling.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable's directory
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output.pdf");
+                Console.WriteLine("Usage: WorkbookToPdf <input.xlsx> <output.pdf>");
+                Console.WriteLine("No arguments supplied, using defaults:");
+                Console.WriteLine($"  Input : {inputPath}");
+                Console.WriteLine($"  Output: {outputPath}");
+            }
+
+            // Validate input file
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.Error.WriteLine($"Error: Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (Fast Web View is not supported in this version,
-            // so we rely on the default behavior)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // FastWebView is not supported in this version; PDF will be saved as a single continuous stream by default.
+                    // OnePagePerSheet = true // optional setting
+                };
 
-            // Save the workbook as a PDF file with the specified options
-            workbook.Save(outputPath, pdfOptions);
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
 
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Workbook successfully converted to PDF:");
+                Console.WriteLine($"  Source : {inputPath}");
+                Console.WriteLine($"  Target : {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

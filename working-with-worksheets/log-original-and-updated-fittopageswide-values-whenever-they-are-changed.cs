@@ -1,42 +1,100 @@
-// Title: Log original and new FitToPagesWide values for each worksheet using Aspose.Cells for .NET
-// Common Searches: c# log worksheet FitToPagesWide before and after change using Aspose.Cells | asp.net detect and record FitToPagesWide modifications in Excel workbook | how to track FitToPagesWide setting per worksheet with Aspose.Cells .NET | output console message when FitToPagesWide is updated in C# Aspose.Cells | record original and updated page setup FitToPagesWide values in Excel file
-// Tags: FitToPagesWide audit Aspose.Cells | worksheet page setup value tracking C# | Aspose.Cells update FitToPagesWide setting | Excel workbook page setup change detection | console output for page setup changes .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example opens an Excel workbook, loops through each worksheet, reads the current PageSetup.FitToPagesWide, compares it to a target value (1), writes a console line showing the worksheet name and the before‑and‑after values when they differ, applies the new setting, and saves the modified workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        try
         {
-            // Access the PageSetup object for the current worksheet
-            PageSetup pageSetup = sheet.PageSetup;
-
-            // Capture the original FitToPagesWide value
-            int originalFitToPagesWide = pageSetup.FitToPagesWide;
-
-            // Define the new FitToPagesWide value (example: set to 1)
-            int newFitToPagesWide = 1;
-
-            // Update only if the value is actually changing
-            if (originalFitToPagesWide != newFitToPagesWide)
+            // If three arguments are supplied: input file, output file, new FitToPagesWide value
+            if (args.Length >= 3)
             {
-                // Log the change
-                Console.WriteLine($"Worksheet '{sheet.Name}': FitToPagesWide changed from {originalFitToPagesWide} to {newFitToPagesWide}");
+                string inputPath = args[0];
+                string outputPath = args[1];
+                if (!int.TryParse(args[2], out int newFitValue))
+                {
+                    Console.WriteLine("The third argument must be an integer representing the new FitToPagesWide value.");
+                    return;
+                }
 
-                // Apply the new value
-                pageSetup.FitToPagesWide = newFitToPagesWide;
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                ProcessWorkbook(inputPath, outputPath, newFitValue);
+            }
+            else
+            {
+                // No arguments – create a demo workbook, modify FitToPagesWide and save it.
+                Console.WriteLine("No command‑line arguments supplied. Running demo mode...");
+
+                Workbook demoWorkbook = new Workbook();
+                Worksheet demoSheet = demoWorkbook.Worksheets[0];
+                demoSheet.Name = "DemoSheet";
+
+                // Populate some sample data
+                demoSheet.Cells["A1"].PutValue("Item");
+                demoSheet.Cells["B1"].PutValue("Quantity");
+                demoSheet.Cells["A2"].PutValue("Apple");
+                demoSheet.Cells["B2"].PutValue(10);
+                demoSheet.Cells["A3"].PutValue("Banana");
+                demoSheet.Cells["B3"].PutValue(20);
+
+                // Set an initial FitToPagesWide value
+                demoSheet.PageSetup.FitToPagesWide = 1;
+                Console.WriteLine($"Initial FitToPagesWide for sheet '{demoSheet.Name}': {demoSheet.PageSetup.FitToPagesWide}");
+
+                // Change the value and log the change
+                SetFitToPagesWide(demoSheet, 2);
+
+                // Save the demo workbook
+                string demoPath = "DemoFitToPagesWide.xlsx";
+                demoWorkbook.Save(demoPath);
+                Console.WriteLine($"Demo workbook saved to: {demoPath}");
             }
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
+    }
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+    /// <summary>
+    /// Loads a workbook, updates FitToPagesWide for every worksheet, logs changes, and saves the result.
+    /// </summary>
+    static void ProcessWorkbook(string inputPath, string outputPath, int newFitValue)
+    {
+        Workbook workbook = new Workbook(inputPath);
+        foreach (Worksheet ws in workbook.Worksheets)
+        {
+            SetFitToPagesWide(ws, newFitValue);
+        }
+
+        workbook.Save(outputPath);
+        Console.WriteLine($"Processed workbook saved to: {outputPath}");
+    }
+
+    /// <summary>
+    /// Logs the original FitToPagesWide value, updates it if different, and logs the new value.
+    /// </summary>
+    static void SetFitToPagesWide(Worksheet worksheet, int newValue)
+    {
+        // FitToPagesWide is part of the PageSetup class.
+        int originalValue = worksheet.PageSetup.FitToPagesWide;
+
+        if (originalValue != newValue)
+        {
+            Console.WriteLine($"Worksheet '{worksheet.Name}': FitToPagesWide changing from {originalValue} to {newValue}.");
+            worksheet.PageSetup.FitToPagesWide = newValue;
+            Console.WriteLine($"Worksheet '{worksheet.Name}': FitToPagesWide is now {worksheet.PageSetup.FitToPagesWide}.");
+        }
+        else
+        {
+            Console.WriteLine($"Worksheet '{worksheet.Name}': FitToPagesWide already set to {originalValue}; no change needed.");
+        }
     }
 }

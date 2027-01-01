@@ -1,68 +1,71 @@
-// Title: Copy a WordArt shape to another cell and modify its text using Aspose.Cells for .NET (C#)
-// Common Searches: how to duplicate a WordArt shape and move it to cell B5 using Aspose.Cells C# | Aspose.Cells AddCopy method example for copying shapes to a specific row and column | changing the text of a copied WordArt shape in an Excel workbook with Aspose.Cells | C# code to find the first WordArt shape in a worksheet and create a copy | save workbook after updating shape text with Aspose.Cells .NET
-// Tags: WordArt shape duplication Aspose.Cells | shape copy API Aspose.Cells | update shape text C# | Excel worksheet shape manipulation .NET | Aspose.Cells shape handling example
+// Title: How to duplicate a WordArt shape, move it to a different cell range, and change its text with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# duplicate WordArt shape to another cell | Change text of a copied WordArt shape using Aspose.Cells .NET | AddCopy method example for moving shapes between rows and columns in Aspose.Cells | Copy WordArt to a specific row and column in an Excel workbook with Aspose.Cells | Programmatically relocate and edit WordArt in C# using Aspose.Cells
+// Tags: AddCopy shape duplication API Aspose.Cells | relocate copied shape to target cell range C# | modify WordArt text property Aspose.Cells | preset WordArt style usage Aspose.Cells | copy WordArt between worksheet cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+namespace WordArtDuplicateDemo
 {
-    // The sample loads an existing Excel file, locates the first WordArt shape on the first worksheet, creates a copy of that shape at cell B5 using the AddCopy method, changes the copied shape's Text property, and saves the workbook to a new file.
+    // The example creates a workbook, adds a WordArt shape, duplicates it to a different row and column using the AddCopy overload, updates the copied shape's Text property, and saves the file as an XLSX workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // 2. Add an original WordArt shape.
+                // Parameters: style, text, upperLeftRow, topOffset, upperLeftColumn,
+                // leftOffset, height (pixels), width (pixels)
+                Shape originalWordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle2, // preset style
+                    "Original WordArt",               // initial text
+                    2,    // upper left row index (0‑based)
+                    0,    // vertical offset in pixels
+                    2,    // upper left column index (0‑based)
+                    0,    // horizontal offset in pixels
+                    100,  // height in pixels
+                    400   // width in pixels
+                );
 
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-                var sheet = workbook.Worksheets[0];
+                Console.WriteLine("Original WordArt added at row 2, column 2.");
 
-                // Find the first WordArt shape on the worksheet
-                Shape originalWordArt = null;
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    if (shape.IsWordArt)
-                    {
-                        originalWordArt = shape;
-                        break;
-                    }
-                }
+                // 3. Duplicate the WordArt shape.
+                // Use the overload that requires row, top offset, column, left offset.
+                int targetRow = 10;      // row where the copy will be placed
+                int targetColumn = 5;    // column where the copy will be placed
 
-                if (originalWordArt != null)
-                {
-                    // Duplicate the WordArt shape at cell B5 (row 4, column 1)
-                    // AddCopy overload requires row, column and pixel offsets
-                    Shape copiedWordArt = sheet.Shapes.AddCopy(originalWordArt, 4, 1, 0, 0);
+                Shape copiedWordArt = worksheet.Shapes.AddCopy(
+                    originalWordArt,
+                    targetRow,   // top row index
+                    0,           // top offset in pixels
+                    targetColumn,// left column index
+                    0            // left offset in pixels
+                );
 
-                    // Optionally adjust position (already set via AddCopy)
-                    // Change the text of the copied WordArt
-                    copiedWordArt.Text = "New WordArt Text";
-                }
-                else
-                {
-                    Console.WriteLine("No WordArt shape found in the worksheet.");
-                }
+                Console.WriteLine($"WordArt duplicated to row {targetRow}, column {targetColumn}.");
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // 4. Change the text of the copied shape.
+                copiedWordArt.Text = "Copied and Modified WordArt";
+
+                Console.WriteLine("Text of the copied WordArt has been updated.");
+
+                // 5. Save the workbook to a file.
+                string outputPath = "WordArtDuplicateDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any exception will be printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

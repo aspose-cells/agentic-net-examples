@@ -1,75 +1,87 @@
-// Title: Programmatically trim leading and trailing spaces from string cells in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells remove whitespace from all string cells in a workbook | Trim leading and trailing spaces in Excel cells with Aspose.Cells API | Iterate through worksheets and clean string values using Aspose.Cells for .NET | Save cleaned Excel file after trimming cell text with Aspose.Cells | Handle missing input file when trimming cell strings in C#
-// Tags: clean string cells Aspose.Cells | worksheet cell iteration C# Aspose | strip leading trailing spaces Excel .NET | update cell after trim Aspose | export cleaned workbook Aspose.Cells
+// Title: Trim leading and trailing spaces from string cells in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove whitespace from cell values in an existing XLSX file | programmatically trim spaces in Excel cells using Aspose.Cells .NET API | iterate through used range and update string cells with trimmed text Aspose.Cells C# | how to clean up leading and trailing spaces in Excel workbook using Aspose.Cells library | save workbook after trimming cell strings with Aspose.Cells for .NET
+// Tags: trim whitespace string cells Aspose.Cells | process used range Excel workbook C# | remove leading and trailing spaces cell values Aspose.Cells | save trimmed workbook Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new workbook if the file is missing), iterates over every worksheet, row, and column, detects string‑type cells, trims leading and trailing whitespace using String.Trim(), writes the trimmed value back to the cell when changes are needed, and finally saves the cleaned workbook to a new file while handling load and save exceptions.
-class TrimWhitespace
+namespace TrimCellWhitespace
 {
-    static void Main()
+    // The example loads an XLSX file with Aspose.Cells, iterates each worksheet's used range, trims leading and trailing whitespace from string cells, writes back only changed values, and saves the cleaned workbook to a new file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        try
+        static void Main(string[] args)
         {
-            if (File.Exists(inputPath))
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output_trimmed.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Load the workbook from the existing file (no password required)
-                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
-            else
-            {
-                // Create a new workbook if the input file is missing
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-            }
-        }
-        catch (CellsException ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
 
-        // Iterate through all worksheets and trim whitespace from string cells
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Cells cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                for (int col = 0; col <= maxColumn; col++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cell cell = cells[row, col];
-                    if (cell.Type == CellValueType.IsString)
+                    Cells cells = sheet.Cells;
+
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    // If the sheet is empty, skip it
+                    if (maxRow < 0 || maxCol < 0)
+                        continue;
+
+                    // Loop through each cell in the used range
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        string original = cell.StringValue;
-                        string trimmed = original.Trim();
-                        if (!original.Equals(trimmed))
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            cell.PutValue(trimmed);
+                            Cell cell = cells[row, col];
+
+                            // Process only string cells (including empty strings)
+                            if (cell.Type == CellValueType.IsString)
+                            {
+                                string original = cell.StringValue;
+
+                                // Null check (Aspose may return null for empty cells)
+                                if (original == null)
+                                    continue;
+
+                                // Trim leading and trailing whitespace
+                                string trimmed = original.Trim();
+
+                                // If trimming changed the value, write it back
+                                if (!original.Equals(trimmed, StringComparison.Ordinal))
+                                {
+                                    cell.PutValue(trimmed);
+                                    Console.WriteLine($"Trimmed cell {sheet.Name}!{cell.Name}: \"{original}\" -> \"{trimmed}\"");
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
 
-        try
-        {
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with trimmed whitespace to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,57 +1,84 @@
-// Title: Convert an Excel workbook to PDF without embedded pictures using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove all worksheet pictures before saving as PDF | How to export Excel to PDF while excluding images with Aspose.Cells .NET | Minimize PDF size from Excel by stripping linked images using Aspose.Cells | Programmatically delete pictures from a workbook in C# prior to PDF conversion | Aspose.Cells save workbook as PDF without external image resources
-// Tags: remove worksheet pictures Aspose.Cells C# | export workbook to PDF without images Aspose.Cells | minimize PDF size Excel Aspose.Cells | strip linked images during Excel to PDF conversion .NET | Aspose.Cells picture removal before PDF export
+// Title: Convert an Excel workbook to PDF without external linked images using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel to PDF and ignore external linked pictures | How to skip linked images when saving a workbook as PDF with Aspose.Cells .NET | Reduce PDF size by excluding external images during Excel to PDF conversion using Aspose.Cells | C# Aspose.Cells PdfSaveOptions to prevent loading external resources | Use NullStreamProvider to omit linked pictures in Aspose.Cells PDF export
+// Tags: exclude linked pictures NullStreamProvider Aspose.Cells | resource loading type skip Aspose.Cells | auto compress pictures workbook Aspose.Cells | PdfSaveOptions PDF/A-1b compliance Aspose.Cells | Excel to PDF conversion reduced file size Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file with Aspose.Cells, iterates through each worksheet to delete all pictures from the Pictures collection, and then saves the workbook as a PDF, resulting in a smaller PDF that contains no embedded or linked images.
+// The example loads an Excel workbook, assigns a custom NullStreamProvider that sets ResourceLoadingType to Skip to ignore external linked images, enables automatic picture compression, configures PdfSaveOptions with OnePagePerSheet disabled and PDF/A‑1b compliance, ensures the output directory exists, and saves the workbook as a PDF with a minimal file size.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths – adjust as needed or pass via command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
         try
         {
-            // Path to the source Excel file
-            string sourcePath = @"C:\Input\WorkbookWithLinkedImages.xlsx";
-
-            // Path for the resulting PDF file
-            string pdfPath = @"C:\Output\Workbook_Minimized.pdf";
-
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.Error.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(pdfPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
             // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
+            Workbook workbook = new Workbook(inputPath);
 
-            // Remove all pictures from each worksheet (Aspose.Cells does not expose IsLinked property)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // ------------------------------------------------------------
+            // Exclude external linked images by using a stream provider that skips them
+            // ------------------------------------------------------------
+            workbook.Settings.ResourceProvider = new NullStreamProvider();
+
+            // Optional: compress embedded pictures automatically
+            workbook.Settings.AutoCompressPictures = true;
+
+            // ------------------------------------------------------------
+            // Prepare PDF save options (customise as required)
+            // ------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Iterate backwards to safely remove items from the collection
-                for (int i = sheet.Pictures.Count - 1; i >= 0; i--)
-                {
-                    sheet.Pictures.RemoveAt(i);
-                }
+                OnePagePerSheet = false,
+                Compliance = PdfCompliance.PdfA1b
+            };
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
-            // Save the workbook as PDF
-            workbook.Save(pdfPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to: {pdfPath}");
+            // Save the workbook as PDF using the configured options
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Workbook successfully converted to PDF without external linked images.\nOutput file: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors – do not hide failures
+            Console.Error.WriteLine("An error occurred during conversion:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+
+    // Stream provider that skips loading external resources
+    private class NullStreamProvider : IStreamProvider
+    {
+        public void InitStream(StreamProviderOptions options)
+        {
+            // Skip loading external linked images
+            options.ResourceLoadingType = ResourceLoadingType.Skip;
+            options.Stream = Stream.Null;
+        }
+
+        public void CloseStream(StreamProviderOptions options)
+        {
+            // No resources to clean up
         }
     }
 }

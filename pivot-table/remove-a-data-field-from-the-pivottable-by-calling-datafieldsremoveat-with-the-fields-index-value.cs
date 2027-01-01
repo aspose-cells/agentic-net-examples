@@ -1,67 +1,86 @@
 // Title: Remove a data field from an Aspose.Cells PivotTable in C# using DataFields.RemoveAt
-// Common Searches: C# code to delete a specific data field from an Aspose.Cells PivotTable | How to use DataFields.RemoveAt to remove pivot table data fields in .NET | Aspose.Cells remove pivot table data field by index example | Programmatically delete a pivot table data field in a .xlsx workbook using C# | Aspose.Cells PivotTable DataFields.RemoveAt usage guide for developers
-// Tags: Aspose.Cells PivotTable data field removal | C# DataFields.RemoveAt method | modify Excel PivotTable data fields Aspose.Cells | .NET remove pivot table data field by index | Aspose.Cells workbook pivot table manipulation
+// Common Searches: Aspose.Cells C# remove a specific data field from a pivot table by index | How to delete the Quantity data field from a pivot table using Aspose.Cells | C# example for DataFields.RemoveAt on an Aspose.Cells pivot table | Refresh and recalculate an Aspose.Cells pivot table after removing a data field | Remove second data field from a pivot table and save the workbook with Aspose.Cells
+// Tags: Aspose.Cells pivot table remove data field | C# DataFields.RemoveAt pivot table | Aspose.Cells refresh pivot after field removal | remove pivot data field by index C# | Aspose.Cells data field manipulation in pivot tables
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-namespace PivotTableExample
+// The sample creates a workbook, populates it with sales data, adds a pivot table with Sales and Quantity data fields, removes the Quantity field using DataFields.RemoveAt(1), refreshes and recalculates the pivot, and saves the result as PivotTable_RemoveDataField.xlsx.
+class Program
 {
-    // The example loads an existing workbook, accesses the first worksheet, retrieves a PivotTable named "PivotTable1", validates a zero‑based data field index, removes the data field at that index with DataFields.RemoveAt, and saves the updated workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Populate sample data
+            // Header row
+            cells["A1"].Value = "Category";
+            cells["B1"].Value = "Region";
+            cells["C1"].Value = "Sales";
+            cells["D1"].Value = "Quantity";
+
+            // Data rows
+            string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit", "Vegetable" };
+            string[] regions = { "North", "South", "North", "South", "East", "West" };
+            double[] sales = { 1200, 1500, 800, 950, 1100, 700 };
+            int[] qty = { 30, 45, 20, 25, 35, 15 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                int row = i + 2; // Data starts at row 2
+                cells[$"A{row}"].Value = categories[i];
+                cells[$"B{row}"].Value = regions[i];
+                cells[$"C{row}"].Value = sales[i];
+                cells[$"D{row}"].Value = qty[i];
             }
 
-            try
+            // Add a pivot table covering the data range A1:D7
+            int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:D7", "F3", "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // Add fields to the pivot table
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+            // Display initial data fields
+            Console.WriteLine($"Initial DataFields count: {pivot.DataFields.Count}");
+            for (int i = 0; i < pivot.DataFields.Count; i++)
             {
-                // Load the existing workbook that contains a PivotTable
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the worksheet that holds the PivotTable (first worksheet in this example)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the PivotTable by its name (replace "PivotTable1" with your actual name)
-                PivotTable pivotTable = worksheet.PivotTables["PivotTable1"];
-                if (pivotTable == null)
-                {
-                    Console.WriteLine("Error: PivotTable \"PivotTable1\" was not found on the worksheet.");
-                    return;
-                }
-
-                // Index of the data field to remove (0‑based). Adjust as needed.
-                int dataFieldIndex = 0;
-
-                // Ensure the index is within the range of existing data fields
-                if (dataFieldIndex < 0 || dataFieldIndex >= pivotTable.DataFields.Count)
-                {
-                    Console.WriteLine("Error: Specified data field index is out of range.");
-                    return;
-                }
-
-                // Remove the data field at the specified index
-                pivotTable.DataFields.RemoveAt(dataFieldIndex);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"DataField[{i}] Name: {pivot.DataFields[i].Name}");
             }
-            catch (Exception ex)
+
+            // Remove the second data field (Quantity) using RemoveAt
+            int removeIndex = 1; // zero‑based index
+            pivot.DataFields.RemoveAt(removeIndex);
+            Console.WriteLine($"Removed DataField at index {removeIndex}.");
+
+            // Verify removal
+            Console.WriteLine($"DataFields count after removal: {pivot.DataFields.Count}");
+            if (pivot.DataFields.Count > 0)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Remaining DataField Name: {pivot.DataFields[0].Name}");
             }
+
+            // Refresh and calculate the pivot table after modification
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Save the workbook
+            string outputPath = "PivotTable_RemoveDataField.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

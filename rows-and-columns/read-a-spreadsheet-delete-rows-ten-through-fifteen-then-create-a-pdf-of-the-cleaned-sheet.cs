@@ -1,26 +1,71 @@
-// Title: How to delete rows 10‑15 from an Excel worksheet and save the result as a PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete rows 10 to 15 and export to PDF | remove specific rows from an XLSX file and convert to PDF with Aspose.Cells .NET | C# code to delete a range of rows in Excel and generate PDF output | example of using Cells.DeleteRows then saving workbook as PDF in Aspose.Cells | how to combine row deletion and PDF conversion in Aspose.Cells for .NET
-// Tags: Aspose.Cells DeleteRows method C# | export Excel worksheet to PDF Aspose.Cells | remove row range Excel .NET | save modified workbook as PDF Aspose.Cells | Aspose.Cells row deletion PDF conversion
+// Title: C# – Delete rows 10‑15 from an Excel worksheet and export the cleaned sheet to PDF using Aspose.Cells
+// Common Searches: Aspose.Cells C# delete rows 10 to 15 from first worksheet | How to remove specific rows in an Excel file and save as PDF with Aspose.Cells .NET | C# code to delete a range of rows in an Excel workbook and convert to PDF | Export modified Excel sheet to PDF after deleting rows using Aspose.Cells | Delete rows by index in Aspose.Cells and generate PDF output
+// Tags: Worksheet.Cells.DeleteRows method | Aspose.Cells Excel to PDF conversion | PdfSaveOptions OnePagePerSheet setting | C# remove rows from Excel worksheet | Export modified workbook to PDF Aspose.Cells
 
 using System;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing XLSX file, deletes rows 10‑15 from the first worksheet using the Cells.DeleteRows method, and then saves the updated workbook directly to a PDF file.
-class Program
+namespace DeleteRowsAndConvertToPdf
 {
-    static void Main()
+    // The example loads an Excel workbook, deletes rows 10‑15 (zero‑based indices 9‑14) from the first worksheet using Worksheet.Cells.DeleteRows, and then saves the updated workbook as a PDF with PdfSaveOptions (OnePagePerSheet = true). Input and output file paths are supplied via command‑line arguments, and errors are caught and reported.
+    class Program
     {
-        // Load the existing spreadsheet
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: DeleteRowsAndConvertToPdf <input_excel_file> <output_pdf_file>");
+                return;
+            }
 
-        // Get the first worksheet (index 0)
-        Worksheet sheet = workbook.Worksheets[0];
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-        // Delete rows 10 through 15 (zero‑based index: row 10 is index 9)
-        // DeleteRows(startRow, totalRows)
-        sheet.Cells.DeleteRows(9, 6);
+            try
+            {
+                // Load the workbook from the specified Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-        // Save the modified workbook as a PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                // Work with the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Delete rows 10 through 15 (1‑based indexing in Excel UI)
+                // Aspose.Cells uses zero‑based indexing, so row 10 is index 9.
+                // Total rows to delete = 15 - 10 + 1 = 6.
+                int startRowIndex = 9;   // Row 10
+                int rowsToDelete = 6;    // Rows 10,11,12,13,14,15
+
+                // Perform the deletion
+                worksheet.Cells.DeleteRows(startRowIndex, rowsToDelete);
+                Console.WriteLine($"Deleted rows {startRowIndex + 1} through {startRowIndex + rowsToDelete}.");
+
+                // Prepare PDF save options (optional customizations can be added here)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one page per sheet (useful if the sheet is large)
+                    OnePagePerSheet = true
+                };
+
+                // Save the modified workbook as a PDF
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

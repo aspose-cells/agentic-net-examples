@@ -1,30 +1,55 @@
-// Title: Create a workbook, write values to a column, and auto‑fit the column width using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to auto‑fit a column after adding data | example code to create a workbook and auto‑size column width in Aspose.Cells .NET | Aspose.Cells C# auto‑fit column based on longest cell value | populate column A with strings and adjust width automatically using Aspose.Cells | save workbook as xlsx after auto‑fitting columns with Aspose.Cells C#
-// Tags: column auto sizing Aspose.Cells C# | write values to worksheet column Aspose.Cells | initialize new workbook Aspose.Cells .NET | adjust column width based on cell content Aspose.Cells | export workbook to xlsx Aspose.Cells | auto‑fit column width API Aspose.Cells
+// Title: Create a new workbook, write string values to column A, and auto‑fit the column width with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add data to a column and auto‑fit column width | How to use Worksheet.AutoFitColumn after inserting rows in Aspose.Cells | Aspose.Cells .NET example for auto‑sizing a column based on longest string | Saving an Excel file with auto‑fitted columns using Aspose.Cells C# | Populate column A with an array and adjust column width automatically in Aspose.Cells
+// Tags: auto-fit column Aspose.Cells C# | populate column with string array Aspose.Cells | Worksheet.AutoFitColumn method | save workbook as xlsx Aspose.Cells | create workbook and adjust column width Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first worksheet, writes three strings into cells A1‑A3, calls AutoFitColumn(0) to resize column A according to the longest entry, and saves the file as AutoFitColumnExample.xlsx.
+// The sample creates a new Workbook, accesses the first Worksheet, writes a string array into column A, calls Worksheet.AutoFitColumn(0) to resize the column based on the longest entry, and saves the file as AutoFitColumnDemo.xlsx, with exception handling for robustness.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // 1. Create a new workbook.
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // 2. Get the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Add data to column A (index 0)
-        sheet.Cells["A1"].PutValue("Short");
-        sheet.Cells["A2"].PutValue("A much longer text entry");
-        sheet.Cells["A3"].PutValue("Medium length");
+            // 3. Get the Cells collection.
+            Cells cells = worksheet.Cells;
 
-        // Auto‑fit column A to accommodate the longest entry
-        sheet.AutoFitColumn(0);
+            // 4. Add sample data to column A (zero‑based column index 0).
+            string[] columnData = new string[]
+            {
+                "Apple",
+                "Banana",
+                "Cherry",
+                "Dragonfruit is a very long fruit name that should expand the column width",
+                "Elderberry"
+            };
 
-        // Save the workbook to a file
-        workbook.Save("AutoFitColumnExample.xlsx");
+            for (int row = 0; row < columnData.Length; row++)
+            {
+                // Cells[row, column] – row and column are zero based.
+                cells[row, 0].PutValue(columnData[row]);
+            }
+
+            // 5. Auto‑fit column A (index 0) to the longest entry.
+            worksheet.AutoFitColumn(0);
+
+            // 6. Save the workbook to disk.
+            const string outputFile = "AutoFitColumnDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully created and saved as '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

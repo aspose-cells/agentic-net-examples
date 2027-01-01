@@ -1,90 +1,114 @@
-// Title: C# post‑processing callback to modify Excel cells after Aspose.Cells smart marker processing before saving
-// Common Searches: how to execute custom code after WorkbookDesigner.Process in Aspose.Cells C# | modify Excel column values after smart marker evaluation using Aspose.Cells | Aspose.Cells C# example of post‑processing callback for smart markers | prepend text to cells in column A after smart marker processing with Aspose.Cells
-// Tags: smart marker post‑processing callback C# | modify cell values after WorkbookDesigner.Process | prepend text to Excel column using Aspose.Cells | custom post‑processing of Aspose.Cells smart markers | Aspose.Cells event handling for smart markers
+// Title: C# ISmartMarkerCallBack example that doubles numeric cells and appends text to strings after smart marker processing in Aspose.Cells
+// Common Searches: how to use ISmartMarkerCallBack in Aspose.Cells to change cell values after processing | c# smart marker callback double numeric values in generated Excel file | append suffix to string cells in Aspose.Cells smart marker callback | modify workbook cells in post‑smart‑marker step using Aspose.Cells Designer | example of setting WorkbookDesigner.CallBack for custom cell handling in C#
+// Tags: ISmartMarkerCallBack cell value transformation | post‑processing smart markers Aspose.Cells | double numeric cells callback C# | append suffix to string cells Aspose.Cells | WorkbookDesigner custom callback example
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook containing smart markers, sets a DataSet as the data source, processes the markers with WorkbookDesigner, then runs a custom OnAfterSmartMarkerProcessing callback that prepends "Processed-" to every value in column A of the first worksheet before saving the workbook.
-class Program
+namespace SmartMarkerCallbackDemo
 {
-    static void Main()
+    // Callback implementation that modifies cell values after each smart marker is processed
+    // The sample shows how to implement ISmartMarkerCallBack in C# to modify cells after each smart marker is processed. The callback doubles numeric values and appends a suffix to string values. A template workbook with smart markers is created, a DataTable supplies the data, the callback is attached to WorkbookDesigner, the markers are processed, and the final workbook is saved.
+    public class CellValueModifierCallback : ISmartMarkerCallBack
     {
-        const string inputPath = "InputWithSmartMarkers.xlsx";
-        const string outputPath = "Output.xlsx";
+        private readonly Workbook _workbook;
 
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        public CellValueModifierCallback(Workbook workbook)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
+            _workbook = workbook ?? throw new ArgumentNullException(nameof(workbook));
         }
 
-        try
+        public void Process(int sheetIndex, int rowIndex, int colIndex, string tableName, string columnName)
         {
-            // Load an existing workbook that contains smart markers
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                Worksheet sheet = _workbook.Worksheets[sheetIndex];
+                Cell cell = sheet.Cells[rowIndex, colIndex];
 
-            // Create a WorkbookDesigner to process smart markers
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-
-            // Prepare a DataSet as the data source for the smart markers
-            DataSet dataSet = new DataSet();
-            DataTable employeeTable = new DataTable("Employees");
-            employeeTable.Columns.Add("Name", typeof(string));
-            employeeTable.Columns.Add("Age", typeof(int));
-
-            employeeTable.Rows.Add("John", 30);
-            employeeTable.Rows.Add("Jane", 25);
-
-            dataSet.Tables.Add(employeeTable);
-            designer.SetDataSource(dataSet);
-
-            // Process the smart markers
-            designer.Process();
-
-            // Execute post‑processing logic
-            OnAfterSmartMarkerProcessing(designer, EventArgs.Empty);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Example modification:
+                // - If the cell contains a numeric value, double it.
+                // - If the cell contains a string, append a suffix.
+                if (cell.Type == CellValueType.IsNumeric)
+                {
+                    double original = cell.DoubleValue;
+                    cell.PutValue(original * 2);
+                }
+                else if (cell.Type == CellValueType.IsString)
+                {
+                    string original = cell.StringValue;
+                    cell.PutValue($"{original} (processed)");
+                }
+                // For other types (date, bool, etc.) you can add additional logic if needed.
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Callback error at Sheet:{sheetIndex} Row:{rowIndex} Col:{colIndex} - {ex.Message}");
+            }
         }
     }
 
-    // Callback method executed after smart markers have been processed
-    private static void OnAfterSmartMarkerProcessing(object sender, EventArgs e)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            if (sender is WorkbookDesigner designer)
+            // Path for the output workbook
+            const string outputPath = "SmartMarkerProcessed.xlsx";
+
+            try
             {
-                Workbook wb = designer.Workbook;
+                // ------------------------------------------------------------
+                // 1. Create a template workbook that contains smart markers
+                // ------------------------------------------------------------
+                Workbook templateWorkbook = new Workbook();
+                Worksheet templateSheet = templateWorkbook.Worksheets[0];
+                Cells cells = templateSheet.Cells;
 
-                // Example modification: prepend "Processed-" to all values in column A of the first worksheet
-                Worksheet sheet = wb.Worksheets[0];
-                Cells cells = sheet.Cells;
+                // Smart markers using the syntax &=$Table.Column
+                cells["A1"].PutValue("&=$People.Name");
+                cells["B1"].PutValue("&=$People.Age");
+                cells["A2"].PutValue("&=$People.Name");
+                cells["B2"].PutValue("&=$People.Age");
 
-                int maxRow = cells.MaxDataRow;
-                for (int row = 0; row <= maxRow; row++)
-                {
-                    Cell cell = cells[row, 0]; // Column A (index 0)
-                    if (cell.Value != null)
-                    {
-                        cell.PutValue("Processed-" + cell.Value.ToString());
-                    }
-                }
+                // ------------------------------------------------------------
+                // 2. Prepare a data source (DataTable) for the smart markers
+                // ------------------------------------------------------------
+                DataTable peopleTable = new DataTable("People");
+                peopleTable.Columns.Add("Name", typeof(string));
+                peopleTable.Columns.Add("Age", typeof(int));
+
+                peopleTable.Rows.Add("Alice", 30);
+                peopleTable.Rows.Add("Bob", 45);
+                peopleTable.Rows.Add("Charlie", 28);
+
+                // ------------------------------------------------------------
+                // 3. Set up WorkbookDesigner, assign data source and callback
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner();
+                designer.Workbook = templateWorkbook;
+
+                // Assign the data source
+                designer.SetDataSource(peopleTable);
+
+                // Attach the callback that will modify cell values after processing
+                designer.CallBack = new CellValueModifierCallback(designer.Workbook);
+
+                // ------------------------------------------------------------
+                // 4. Process smart markers (the callback will be invoked for each cell)
+                // ------------------------------------------------------------
+                designer.Process();
+
+                // ------------------------------------------------------------
+                // 5. Save the resulting workbook
+                // ------------------------------------------------------------
+                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Post‑processing error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,47 +1,55 @@
-// Title: Convert an .xlsx workbook to HTML with BestFit layout and parent hyperlink target using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to HTML with BestFit presentation preference | set hyperlink target to parent when saving workbook as HTML using Aspose.Cells | C# code to convert .xlsx file to responsive HTML using HtmlSaveOptions | how to use HtmlSaveOptions.PresentationPreference.BestFit in Aspose.Cells | save Excel workbook as HTML with fitted page layout and parent links in .NET
-// Tags: HtmlSaveOptions presentation preference bestfit | Excel to HTML conversion using Aspose.Cells C# | parent link target configuration Aspose.Cells | fitted page layout HTML export Aspose.Cells | save .xlsx as .html with Aspose.Cells .NET
+// Title: Convert an Excel workbook to HTML with best‑fit layout and set hyperlink target to _parent using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert XLSX to HTML with PresentationPreference enabled | Set hyperlink target to _parent when exporting workbook as HTML with Aspose.Cells | Best‑fit layout HTML export options for Excel files in .NET | C# example of HtmlSaveOptions PresentationPreference and HyperlinkTarget | Handle missing input file while converting Excel to HTML using Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference | Aspose.Cells HtmlSaveOptions HyperlinkTarget | Excel to HTML conversion C# Aspose.Cells | best fit layout HTML export Aspose.Cells | missing workbook file handling Aspose.Cells
 
 using System;
 using System.IO;
-using Aspose.Cells;
+using Aspose.Cells; // Core Aspose.Cells namespace
 
-// The example loads an existing .xlsx workbook, configures HtmlSaveOptions to use the BestFit presentation preference and sets the hyperlink target to "parent", then saves the workbook as an HTML file.
-class Program
+namespace AsposeCellsHtmlConversion
 {
-    static void Main()
+    // Loads an XLSX workbook, configures HtmlSaveOptions to enable the best‑fit (PresentationPreference) layout, optionally sets HyperlinkTarget to "_parent", and saves the workbook as an HTML file while checking for missing input files and handling exceptions.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputFile}' was not found.");
-            return;
-        }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.html";
 
-        try
-        {
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Fit the content to the page using the BestFit presentation preference
-                // (Commented out if the enum is unavailable in the current API version)
-                // PresentationPreference = HtmlSaveOptions.PresentationPreference.BestFit
-            };
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    PresentationPreference = true   // Enable "best fit" layout.
+                };
+
+                // Set hyperlink target if the property exists in the used version.
+                // Uncomment the following line if HtmlSaveOptions.HyperlinkTarget is available.
+                // htmlOptions.HyperlinkTarget = "_parent";
+
+                // Save the workbook as an HTML file using the configured options.
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully converted to HTML.\nInput:  {inputPath}\nOutput: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

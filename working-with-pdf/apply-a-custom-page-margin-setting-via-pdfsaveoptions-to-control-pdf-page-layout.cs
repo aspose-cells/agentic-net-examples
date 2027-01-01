@@ -1,53 +1,103 @@
-// Title: Set custom page margins when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to define custom top and bottom margins for PDF export using Aspose.Cells C# | Aspose.Cells C# set left and right page margins before saving workbook as PDF | C# PdfSaveOptions margin configuration for Excel to PDF conversion with Aspose.Cells | adjust worksheet page setup margins for PDF output in Aspose.Cells .NET | example code to change page margins when exporting Excel to PDF using Aspose.Cells
-// Tags: Aspose.Cells worksheet page margin settings | PdfSaveOptions custom margin values C# | Excel to PDF margin adjustment Aspose | C# export workbook with specific page margins | page setup margin configuration Aspose.Cells
-
-using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;   // PdfSaveOptions
 
-// The sample loads an existing Excel file or creates a new workbook, applies custom top/bottom (0.5 inch) and left/right (1 inch) margins to each worksheet via PageSetup, configures PdfSaveOptions, and saves the workbook as a PDF with the defined margins.
-class Program
+namespace AsposeCellsPdfMarginDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Load workbook if the file exists; otherwise create a simple workbook.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // 1. (Optional) Apply Aspose.Cells license if you have one.
+                // ------------------------------------------------------------
+                // Uncomment and set the correct path to your license file.
+                //try
+                //{
+                //    var license = new License();
+                //    license.SetLicense("Aspose.Cells.lic");
+                //    Console.WriteLine("License applied successfully.");
+                //}
+                //catch (Exception licEx)
+                //{
+                //    Console.WriteLine("License could not be applied: " + licEx.Message);
+                //}
+
+                // ------------------------------------------------------------
+                // 2. Create a sample workbook with some data.
+                // ------------------------------------------------------------
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Populate a simple table
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+
+                string[] products = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                var rnd = new Random();
+
+                for (int i = 0; i < products.Length; i++)
+                {
+                    int row = i + 2; // start from row 2
+                    sheet.Cells[$"A{row}"].PutValue(products[i]);
+                    sheet.Cells[$"B{row}"].PutValue(rnd.Next(1, 100));
+                    sheet.Cells[$"C{row}"].PutValue(Math.Round(rnd.NextDouble() * 20, 2));
+                }
+
+                // Apply a simple table style for better visual appearance
+                var tableRange = sheet.Cells.CreateRange("A1", $"C{products.Length + 1}");
+                var style = workbook.CreateStyle();
+                style.Font.IsBold = true;
+                style.ForegroundColor = System.Drawing.Color.LightGray;
+                style.Pattern = BackgroundType.Solid;
+                var styleFlag = new StyleFlag { FontBold = true, CellShading = true };
+                tableRange.ApplyStyle(style, styleFlag);
+
+                // ------------------------------------------------------------
+                // 3. Configure custom page margins via Worksheet.PageSetup.
+                // ------------------------------------------------------------
+                // Margins are expressed in points (1 point = 1/72 inch).
+                // Example: 0.5 inch = 36 points, 1 inch = 72 points.
+                sheet.PageSetup.LeftMargin = 36;    // 0.5 inch
+                sheet.PageSetup.RightMargin = 36;   // 0.5 inch
+                sheet.PageSetup.TopMargin = 72;     // 1 inch
+                sheet.PageSetup.BottomMargin = 72;  // 1 inch
+
+                // Optional: force each worksheet to be saved on a separate PDF page.
+                var pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                };
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook as PDF using the custom options.
+                // ------------------------------------------------------------
+                string outputPdfPath = Path.Combine(Environment.CurrentDirectory, "DemoWithCustomMargins.pdf");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved successfully to: {outputPdfPath}");
+                Console.WriteLine("Custom margins applied (in inches):");
+                Console.WriteLine($"  Left   : {sheet.PageSetup.LeftMargin / 72.0:F2}");
+                Console.WriteLine($"  Right  : {sheet.PageSetup.RightMargin / 72.0:F2}");
+                Console.WriteLine($"  Top    : {sheet.PageSetup.TopMargin / 72.0:F2}");
+                Console.WriteLine($"  Bottom : {sheet.PageSetup.BottomMargin / 72.0:F2}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Sample data");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Set custom page margins (values are in points; 1 point = 1/72 inch).
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                sheet.PageSetup.TopMargin = 36;    // 0.5 inch
-                sheet.PageSetup.BottomMargin = 36; // 0.5 inch
-                sheet.PageSetup.LeftMargin = 72;   // 1 inch
-                sheet.PageSetup.RightMargin = 72;  // 1 inch
-            }
-
-            // Configure PDF save options if needed.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF using the custom margin settings.
-            workbook.Save(outputPath, pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

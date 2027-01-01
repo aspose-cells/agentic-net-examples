@@ -1,62 +1,73 @@
-// Title: Add a column chart and freeze the first five rows in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create column chart and freeze top rows in worksheet | C# code to add chart and apply FreezePanes to first rows using Aspose.Cells | How to set chart series range A2:B5 and freeze rows with Aspose.Cells .NET | Example of freezing panes after inserting a chart in an Excel file with Aspose.Cells | Saving Excel file with chart and frozen rows using Aspose.Cells for .NET
-// Tags: column chart creation Aspose.Cells C# | freeze panes first rows Aspose.Cells | chart series range A2:B5 Aspose.Cells | chart insertion with frozen rows Aspose.Cells | Excel workbook save with chart Aspose.Cells | set chart title Aspose.Cells C#
-
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample program creates a new workbook, fills cells A1:B5 with sample data, adds a column chart positioned from rows 7 to 20, sets the chart title, defines the series using the range A2:B5, freezes the first five rows to keep the data visible, and saves the file as ChartWithFrozenRows.xlsx.
-class Program
+namespace AsposeCellsChartFreezeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B4"].PutValue(180);
-            sheet.Cells["A5"].PutValue("Apr");
-            sheet.Cells["B5"].PutValue(200);
-
-            // Add a column chart that uses the data range (including categories)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Monthly Sales";
-
-            // Define the series with both categories (A2:A5) and values (B2:B5)
-            chart.NSeries.Add("A2:B5", true);
-
-            // Freeze the top 5 rows (rows 0‑4). Use the overload that specifies frozen rows.
-            sheet.FreezePanes(0, 0, 5, 0);
-
-            // Prepare output path
-            string outputPath = "ChartWithFrozenRows.xlsx";
-            string fullPath = Path.GetFullPath(outputPath);
-            string directory = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {fullPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Populate sample data (rows 1-10, columns A-C)
+                // Header
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value1");
+                sheet.Cells["C1"].PutValue("Value2");
+
+                // Data rows
+                string[] categories = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct" };
+                Random rnd = new Random();
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Excel rows are 1‑based; row 2 is first data row
+                    sheet.Cells[row, 0].PutValue(categories[i]);               // Column A
+                    sheet.Cells[row, 1].PutValue(rnd.Next(10, 100));           // Column B
+                    sheet.Cells[row, 2].PutValue(rnd.Next(10, 100));           // Column C
+                }
+
+                // Add a column chart that uses the data range B2:C11
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 12, 0, 26, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sample Column Chart";
+
+                // Define the data source for the chart
+                // Series 1: Values from B2:B11 (Value1)
+                chart.NSeries.Add("B2:B11", true);
+                // Series 2: Values from C2:C11 (Value2)
+                chart.NSeries.Add("C2:C11", true);
+
+                // Set the category axis labels (A2:A11)
+                chart.NSeries.CategoryData = "A2:A11";
+
+                // Optional: style the chart
+                chart.Legend.Position = LegendPositionType.Bottom;
+
+                // Freeze the rows that contain the chart data (rows 1‑11)
+                // Freeze panes at cell A12 so rows 1‑11 stay visible while scrolling
+                // Parameters: row index (0‑based), column index (0‑based), freezedRows, freezedColumns
+                // Here we freeze 11 rows and 0 columns.
+                sheet.FreezePanes(11, 0, 11, 0);
+
+                // Save the workbook to a file
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "ChartWithFreeze.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

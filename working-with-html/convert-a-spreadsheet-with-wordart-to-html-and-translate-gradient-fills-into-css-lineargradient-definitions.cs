@@ -1,117 +1,232 @@
-// Title: Convert Excel WordArt with gradient fills to HTML and embed CSS linear‑gradient backgrounds using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export WordArt shapes with gradient fill to HTML | How to translate Excel gradient fill into CSS linear‑gradient in C# | Replace Aspose generated <img> tags with background‑gradient style in HTML output | Save workbook as HTML and preserve WordArt gradient colors using Aspose.Cells | Build CSS linear‑gradient string from FillFormat in Aspose.Cells example
-// Tags: Aspose.Cells convert WordArt gradient to CSS | C# export Excel shapes to HTML with CSS backgrounds | HTMLSaveOptions gradient fill handling Aspose | Build CSS linear-gradient from FillFormat C# | Inject CSS gradient into Aspose HTML output | WordArt shape processing Aspose.Cells .NET
-
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, scans each worksheet for WordArt shapes that use gradient fills, converts those fills into CSS linear‑gradient strings, saves the workbook to HTML in memory, and then injects the generated gradient as a style attribute on the corresponding <img> elements before writing the final HTML file.
-class Program
+namespace WordArtHtmlConverter
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point. Converts an Excel workbook that may contain WordArt shapes and gradient fills
+        /// into an HTML file. Gradient fills are translated into CSS linear‑gradient definitions.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Validate input arguments
+            // -----------------------------------------------------------------
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: WordArtHtmlConverter <input.xlsx> <output.html>");
                 return;
             }
 
-            // Load the workbook
-            var workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputHtmlPath = args[1];
+            string outputCssPath = Path.ChangeExtension(outputHtmlPath, ".css");
 
-            // Store CSS gradient definitions for each WordArt shape
-            var shapeGradients = new Dictionary<string, string>();
-
-            // Iterate through all worksheets and their shapes
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    // Process only WordArt shapes
-                    if (shape.IsWordArt)
-                    {
-                        FillFormat fill = shape.Fill;
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-                        // Check if the fill is a gradient
-                        if (fill != null && fill.FillType == FillType.Gradient)
+            try
+            {
+                // -----------------------------------------------------------------
+                // 2. Load the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // -----------------------------------------------------------------
+                // 3. Scan all shapes for WordArt and gradient fills
+                // -----------------------------------------------------------------
+                var gradientCssRules = new List<string>();
+                var shapeToCssClass = new Dictionary<string, string>();
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    ShapeCollection shapes = sheet.Shapes;
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+                        string shapeId = $"shape_{sheet.Index}_{i}"; // deterministic identifier
+
+                        // -------------------------------------------------------------
+                        // 3a. Detect WordArt – we only log it; Aspose renders it as an image.
+                        // -------------------------------------------------------------
+                        if (shape.IsWordArt)
                         {
-                            try
-                            {
-                                // Convert the Aspose gradient to a CSS linear‑gradient string
-                                string cssGradient = BuildCssLinearGradient(fill);
-                                // Use the shape's name as a unique identifier
-                                shapeGradients[shape.Name] = cssGradient;
-                            }
-                            catch (Exception ex)
-                            {
-                                Console.WriteLine($"Failed to process gradient for shape '{shape.Name}': {ex.Message}");
-                            }
+                            Console.WriteLine($"Found WordArt shape on sheet \"{sheet.Name}\" (index {i}).");
+                        }
+
+                        // -------------------------------------------------------------
+                        // 3b. Detect gradient fill and build CSS linear‑gradient rule.
+                        // -------------------------------------------------------------
+                        if (shape.Fill != null && shape.Fill.FillType == FillType.Gradient)
+                        {
+                            // Aspose.Cells provides up to three gradient colors. We'll use the first two.
+                            Color startColor = shape.Fill.GradientColor1; // GradientColor1 returns Color
+                            Color endColor   = shape.Fill.GradientColor2; // GradientColor2 returns Color
+
+                            // GradientDegree is in degrees (0‑360). CSS expects angle in deg.
+                            double angle = shape.Fill.GradientDegree;
+
+                            // Build CSS class name – ensure it is a valid identifier.
+                            string cssClass = $"grad_{sheet.Index}_{i}";
+                            shapeToCssClass[shapeId] = cssClass;
+
+                            string cssRule = $".{cssClass} {{ background: linear-gradient({angle}deg, {ColorToCss(startColor)}, {ColorToCss(endColor)}); }}";
+                            gradientCssRules.Add(cssRule);
+
+                            Console.WriteLine($"Gradient shape detected on sheet \"{sheet.Name}\" (index {i}) – CSS class \"{cssClass}\" generated.");
                         }
                     }
                 }
-            }
 
-            // Save the workbook to HTML in memory
-            var htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            using (var ms = new MemoryStream())
-            {
-                workbook.Save(ms, htmlOptions);
-                ms.Position = 0;
-                string html = new StreamReader(ms).ReadToEnd();
-
-                // Inject the CSS gradient definitions into the generated HTML
-                foreach (var kvp in shapeGradients)
+                // -----------------------------------------------------------------
+                // 4. Save workbook as HTML
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    // Aspose renders shapes as <img> tags with an id attribute equal to the shape name
-                    // Example: <img id="WordArt_0" ...>
-                    // Replace the id attribute with a style attribute that contains the gradient
-                    string idPattern = $"id=\"{kvp.Key}\"";
-                    string replacement = $"id=\"{kvp.Key}\" style=\"background:{kvp.Value};\"";
-                    html = html.Replace(idPattern, replacement);
+                    ExportActiveWorksheetOnly = false,
+                    ExportImagesAsBase64 = true
+                };
+
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"Workbook saved as HTML to \"{outputHtmlPath}\".");
+
+                // -----------------------------------------------------------------
+                // 5. Post‑process the HTML to inject gradient CSS and replace shape styles
+                // -----------------------------------------------------------------
+                string htmlContent;
+                try
+                {
+                    htmlContent = File.ReadAllText(outputHtmlPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error reading generated HTML file: {ex.Message}");
+                    return;
                 }
 
-                // Write the final HTML to disk
-                File.WriteAllText(outputPath, html);
-                Console.WriteLine($"HTML output written to: {outputPath}");
+                // 5a. Insert a <link> to the external CSS file just before </head>
+                int headCloseIdx = htmlContent.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+                string linkTag = $"<link rel=\"stylesheet\" type=\"text/css\" href=\"{Path.GetFileName(outputCssPath)}\" />\n";
+                if (headCloseIdx >= 0)
+                {
+                    htmlContent = htmlContent.Insert(headCloseIdx, linkTag);
+                }
+                else
+                {
+                    // Fallback – prepend at the very beginning.
+                    htmlContent = linkTag + htmlContent;
+                }
+
+                // 5b. Replace each gradient shape's inline style with the generated CSS class.
+                foreach (var kvp in shapeToCssClass)
+                {
+                    string shapeDivId = kvp.Key; // e.g., "shape_0_2"
+                    string cssClass = kvp.Value;
+
+                    string searchPattern = $"id=\"{shapeDivId}\"";
+                    int idPos = htmlContent.IndexOf(searchPattern, StringComparison.Ordinal);
+                    if (idPos < 0)
+                    {
+                        Console.WriteLine($"Warning: Could not locate HTML element with id \"{shapeDivId}\".");
+                        continue;
+                    }
+
+                    int tagStart = htmlContent.LastIndexOf('<', idPos);
+                    int tagEnd = htmlContent.IndexOf('>', idPos);
+                    if (tagStart < 0 || tagEnd < 0)
+                    {
+                        Console.WriteLine($"Warning: Malformed HTML around shape id \"{shapeDivId}\".");
+                        continue;
+                    }
+
+                    string originalTag = htmlContent.Substring(tagStart, tagEnd - tagStart + 1);
+                    string modifiedTag;
+
+                    if (originalTag.Contains("class=\""))
+                    {
+                        // Append to existing class list
+                        modifiedTag = originalTag.Replace("class=\"", $"class=\"{cssClass} ");
+                    }
+                    else
+                    {
+                        // Add new class attribute before the closing '>'
+                        modifiedTag = originalTag.Insert(originalTag.Length - 1, $" class=\"{cssClass}\"");
+                    }
+
+                    // Remove any inline background style that Aspose may have added.
+                    modifiedTag = Regex.Replace(
+                        modifiedTag,
+                        @"background\s*:\s*#[0-9A-Fa-f]{6}\s*;?",
+                        string.Empty,
+                        RegexOptions.IgnoreCase);
+
+                    htmlContent = htmlContent.Remove(tagStart, originalTag.Length).Insert(tagStart, modifiedTag);
+                }
+
+                // 5c. Write the modified HTML back to file.
+                try
+                {
+                    File.WriteAllText(outputHtmlPath, htmlContent, Encoding.UTF8);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error writing modified HTML file: {ex.Message}");
+                    return;
+                }
+                Console.WriteLine("HTML post‑processing completed.");
+
+                // -----------------------------------------------------------------
+                // 6. Write the generated CSS file (gradient definitions)
+                // -----------------------------------------------------------------
+                try
+                {
+                    if (gradientCssRules.Count > 0)
+                    {
+                        File.WriteAllLines(outputCssPath, gradientCssRules, Encoding.UTF8);
+                        Console.WriteLine($"Gradient CSS written to \"{outputCssPath}\".");
+                    }
+                    else
+                    {
+                        // No gradients – still create an empty CSS file to keep the <link> valid.
+                        File.WriteAllText(outputCssPath, "/* No gradient fills detected */", Encoding.UTF8);
+                        Console.WriteLine("No gradient fills detected – empty CSS file created.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error writing CSS file: {ex.Message}");
+                }
+
+                Console.WriteLine("Conversion finished successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Converts a System.Drawing.Color to a CSS hex string, e.g. "#FF00AA".
+        /// </summary>
+        private static string ColorToCss(Color color)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Ensure we output 6‑digit hex (ignore alpha for CSS background).
+            return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         }
-    }
-
-    // Helper method: converts an Aspose gradient fill into a CSS linear‑gradient definition
-    private static string BuildCssLinearGradient(FillFormat fill)
-    {
-        // Determine gradient direction
-        string direction = "to bottom";
-
-        // Prefer explicit degree if set
-        if (fill.GradientDegree > 0)
-        {
-            direction = $"{fill.GradientDegree}deg";
-        }
-        // If no explicit degree, fallback to a generic direction (could be enhanced with more mapping)
-        else
-        {
-            direction = "to bottom";
-        }
-
-        // Use the two gradient colors provided by FillFormat
-        string color1 = $"#{fill.GradientColor1.R:X2}{fill.GradientColor1.G:X2}{fill.GradientColor1.B:X2}";
-        string color2 = $"#{fill.GradientColor2.R:X2}{fill.GradientColor2.G:X2}{fill.GradientColor2.B:X2}";
-
-        return $"linear-gradient({direction}, {color1}, {color2})";
     }
 }

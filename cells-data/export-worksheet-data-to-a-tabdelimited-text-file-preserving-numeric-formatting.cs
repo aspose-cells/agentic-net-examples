@@ -1,51 +1,49 @@
-// Title: Export an Excel worksheet to a tab‑delimited text file while preserving numeric formatting with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export worksheet to tab delimited .txt preserving number format | How to save an Excel sheet as tab‑separated values using TxtSaveOptions in .NET | C# code to write the active worksheet to a .txt file with tab separator and keep numeric formatting | Export Excel data to a tab‑delimited text file using Aspose.Cells without losing formatting | Save workbook as TabDelimited text in C# while maintaining cell number formats
-// Tags: Aspose.Cells TabDelimited TxtSaveOptions | C# worksheet to .txt with tab separator | numeric format preservation in text export | active sheet export as .txt using Aspose.Cells | tab‑separated values export .NET
+// Title: Export an Excel worksheet to a tab‑delimited text file while preserving numeric formatting with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export worksheet to tab delimited .txt preserving number format | How to save Excel as TSV using TxtSaveOptions in Aspose.Cells | Aspose.Cells keep numeric formatting when converting workbook to text file | Save workbook as .txt with tab separator in .NET using Aspose.Cells | Export Excel data to tab‑separated values with Aspose.Cells example
+// Tags: Aspose.Cells TxtSaveOptions TabDelimited usage | C# Excel to TSV conversion with Aspose.Cells | Tab delimited export with exact numeric representation | Workbook save as .txt with tab separator | Aspose.Cells numeric format retention in text files
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example verifies the source Excel file, loads it into a Workbook, activates the first worksheet, configures TxtSaveOptions for TabDelimited with a tab character, and saves the active sheet to a .txt file while retaining the original numeric formatting.
-class Program
+namespace ExportWorksheetToTabDelimited
 {
-    static void Main()
+    // The program verifies that 'input.xlsx' exists, loads it into a Workbook, configures TxtSaveOptions with SaveFormat.TabDelimited and a tab character as the separator, then saves the workbook as 'output.txt' while preserving the original numeric formatting; any errors are caught and reported.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.txt";
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.txt";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Configure TxtSaveOptions for tab‑delimited output
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.TabDelimited)
+                {
+                    Separator = '\t' // Ensure tab character is used as delimiter
+                };
+
+                // Save the workbook as a tab‑delimited text file
+                workbook.Save(outputFile, saveOptions);
+
+                Console.WriteLine($"Worksheet data exported successfully to \"{outputFile}\".");
             }
-
-            // Load the workbook containing the data to export
-            Workbook workbook = new Workbook(inputPath);
-
-            // Set the first worksheet as the active sheet (if any)
-            if (workbook.Worksheets.Count > 0)
+            catch (Exception ex)
             {
-                workbook.Worksheets.ActiveSheetIndex = 0;
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Configure save options for a tab‑delimited text file
-            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.TabDelimited)
-            {
-                Separator = '\t' // Use tab as the column delimiter
-            };
-
-            // Export the active worksheet to a tab‑delimited text file
-            workbook.Save(outputPath, saveOptions);
-
-            Console.WriteLine($"Worksheet exported successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

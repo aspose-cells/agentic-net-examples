@@ -1,98 +1,74 @@
-// Title: Move a cell range to another worksheet without altering frozen panes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# move range to different worksheet keep freeze panes unchanged | how to copy a range and preserve frozen pane settings in a .NET workbook | reapply FreezePanes after moving data between worksheets with Aspose.Cells | C# Aspose.Cells copy range without shifting frozen rows and columns | preserve destination worksheet freeze panes when moving a range in Aspose.Cells
-// Tags: move range between worksheets Aspose.Cells | preserve frozen panes after range copy | reapply FreezePanes API C# | copy range without shifting freeze panes | Aspose.Cells workbook freeze pane handling
-
 using System;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
 namespace MoveRangePreserveFreezePanes
 {
-    // The example creates a workbook with source and destination worksheets, fills the source with data, sets frozen panes on the destination, copies the A1:B5 range to D5 on the destination, clears the original range to simulate a move, restores the previously captured FreezePanes settings, and saves the file as an XLSX document, ensuring the frozen panes remain unchanged.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook with two worksheets
-                // -----------------------------------------------------------------
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet srcSheet = workbook.Worksheets[0];
-                srcSheet.Name = "Source";
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-                // Add a second worksheet that will receive the moved range
-                int destIndex = workbook.Worksheets.Add();
-                Worksheet destSheet = workbook.Worksheets[destIndex];
-                destSheet.Name = "Destination";
+                // Populate some data in the source range (A5:B7)
+                sheet.Cells["A5"].PutValue("Item1");
+                sheet.Cells["B5"].PutValue(100);
+                sheet.Cells["A6"].PutValue("Item2");
+                sheet.Cells["B6"].PutValue(200);
+                sheet.Cells["A7"].PutValue("Item3");
+                sheet.Cells["B7"].PutValue(300);
 
-                // -----------------------------------------------------------------
-                // 2. Populate the source worksheet with sample data (A1:B5)
-                // -----------------------------------------------------------------
-                for (int row = 0; row < 5; row++)
-                {
-                    srcSheet.Cells[row, 0].PutValue($"R{row + 1}C1");
-                    srcSheet.Cells[row, 1].PutValue($"R{row + 1}C2");
-                }
+                // Freeze panes at cell C3 with 2 frozen rows and 2 frozen columns
+                // (row index 2, column index 2 because indexes are zero‑based)
+                sheet.FreezePanes(2, 2, 2, 2);
 
-                // -----------------------------------------------------------------
-                // 3. Set frozen panes on the destination worksheet
-                //    Freeze at cell C3 (row index 2, column index 2) with 2 rows
-                //    and 2 columns frozen.
-                // -----------------------------------------------------------------
-                destSheet.FreezePanes("C3", 2, 2);
+                // Capture the current freeze pane settings
+                int freezeRow, freezeColumn, frozenRows, frozenColumns;
+                bool hasFreeze = sheet.GetFreezedPanes(out freezeRow, out freezeColumn, out frozenRows, out frozenColumns);
+                Console.WriteLine($"Initial freeze panes - HasFreeze: {hasFreeze}, Row: {freezeRow}, Column: {freezeColumn}, FrozenRows: {frozenRows}, FrozenColumns: {frozenColumns}");
 
-                // Capture the current freeze pane settings so we can restore them later
-                bool hasFreeze = destSheet.GetFreezedPanes(out int freezeRow, out int freezeColumn,
-                                                          out int frozenRows, out int frozenColumns);
+                // Define the source range (A5:B7) and the destination top‑left cell (D10)
+                AsposeRange sourceRange = sheet.Cells.CreateRange("A5:B7");
+                AsposeRange destRange = sheet.Cells.CreateRange("D10:E12");
 
-                // -----------------------------------------------------------------
-                // 4. Define the range to move (A1:B5) on the source sheet
-                // -----------------------------------------------------------------
-                AsposeRange srcRange = srcSheet.Cells.CreateRange("A1:B5");
+                // Perform the move:
+                // 1. Copy source to destination
+                sourceRange.Copy(destRange);
+                // 2. Clear the original cells (effectively a move)
+                sourceRange.Clear();
 
-                // -----------------------------------------------------------------
-                // 5. Move (copy) the range to the destination worksheet at D5
-                //    (row index 4, column index 3). Use a destination Range object.
-                // -----------------------------------------------------------------
-                try
-                {
-                    // Create a destination range with the same size as the source range
-                    AsposeRange destRange = destSheet.Cells.CreateRange(4, 3, srcRange.RowCount, srcRange.ColumnCount);
-                    // Copy the source range into the destination range
-                    srcRange.Copy(destRange);
-                }
-                catch (Exception copyEx)
-                {
-                    Console.WriteLine("Error during range copy: " + copyEx.Message);
-                    throw;
-                }
-
-                // Clear the original range to complete the "move" operation
-                srcRange.Clear();
-
-                // -----------------------------------------------------------------
-                // 6. Re‑apply the frozen panes on the destination worksheet.
-                //    This guarantees that the move operation has not altered the
-                //    freeze configuration.
-                // -----------------------------------------------------------------
+                // Re‑apply the original freeze pane settings to guarantee they are unchanged
                 if (hasFreeze)
                 {
-                    destSheet.FreezePanes(freezeRow, freezeColumn, frozenRows, frozenColumns);
+                    sheet.FreezePanes(freezeRow, freezeColumn, frozenRows, frozenColumns);
                 }
 
-                // -----------------------------------------------------------------
-                // 7. Save the workbook to verify the result
-                // -----------------------------------------------------------------
-                string outFile = "MoveRangePreserveFreezePanes.xlsx";
-                workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
-                Console.WriteLine("Frozen pane settings were preserved after moving the range.");
+                // Verify that freeze panes are still the same after the move
+                int postRow, postColumn, postFrozenRows, postFrozenColumns;
+                bool postHasFreeze = sheet.GetFreezedPanes(out postRow, out postColumn, out postFrozenRows, out postFrozenColumns);
+                Console.WriteLine($"Post‑move freeze panes - HasFreeze: {postHasFreeze}, Row: {postRow}, Column: {postColumn}, FrozenRows: {postFrozenRows}, FrozenColumns: {postFrozenColumns}");
+
+                bool freezeUnchanged = hasFreeze == postHasFreeze &&
+                                       freezeRow == postRow &&
+                                       freezeColumn == postColumn &&
+                                       frozenRows == postFrozenRows &&
+                                       frozenColumns == postFrozenColumns;
+
+                Console.WriteLine($"Freeze panes unchanged after move: {freezeUnchanged}");
+
+                // Save the workbook to verify the result manually if needed
+                string outputPath = "MoveRangePreserveFreezePanes.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

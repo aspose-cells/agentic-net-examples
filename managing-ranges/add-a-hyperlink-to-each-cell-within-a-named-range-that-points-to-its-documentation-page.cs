@@ -1,84 +1,123 @@
-// Title: Add documentation hyperlinks to every cell in a named range with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a hyperlink to each cell in a named range using Aspose.Cells C# | Aspose.Cells C# add cell‑specific documentation links based on cell address | programmatically create hyperlinks for all cells of a named range in an Excel file | using GetRangeByName to iterate cells and add hyperlinks with Aspose.Cells | C# Aspose.Cells example for adding Hyperlinks.Add entries to a range of cells
-// Tags: cell hyperlink creation Aspose.Cells | named range iteration Aspose.Cells | documentation URL generation C# | Excel hyperlink addition .NET | Hyperlinks.Add API Aspose.Cells
+// Title: Add hyperlinks to every cell of a named range in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to add a hyperlink to each cell of a named range using Aspose.Cells C# | Aspose.Cells .NET example for inserting hyperlinks into a defined name in Excel | C# code to iterate a named range and attach documentation URLs with Aspose.Cells | adding hyperlinks to all cells in an existing workbook's named range via Aspose.Cells | Aspose.Cells GetRangeByName usage for hyperlink insertion in Excel sheets
+// Tags: cell-level hyperlink addition Aspose.Cells | named range hyperlink automation Aspose.Cells | Aspose.Cells GetRangeByName example | Excel hyperlink insertion C# Aspose.Cells | documentation URL linking Excel cells Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook, retrieves the named range "MyRange", iterates through each cell in that range, builds a documentation URL from the cell address, adds a hyperlink to the cell using the worksheet's Hyperlinks.Add method, sets the ScreenTip and display text, and saves the updated file.
-class AddHyperlinksToNamedRange
+namespace AddHyperlinksToNamedRange
 {
-    static void Main()
+    // The sample loads or creates an Excel workbook, defines a named range, resolves each user‑defined name to a cell range, builds a documentation URL from the range name, and adds a 1x1 hyperlink pointing to that URL for every cell within the range before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
+            // Path to the workbook file. Change as needed.
+            string workbookPath = "SampleWorkbook.xlsx";
 
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one.
+            if (File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the named range definition
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange == null)
-            {
-                Console.WriteLine("Named range 'MyRange' not found.");
-                return;
-            }
-
-            // Resolve the named range to an actual cell range
-            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName("MyRange");
-            if (range == null)
-            {
-                Console.WriteLine("Unable to resolve the range for 'MyRange'.");
-                return;
-            }
-
-            // Base URL for documentation pages
-            string baseUrl = "https://docs.example.com/";
-
-            // Iterate through each cell in the range and add a hyperlink
-            for (int row = range.FirstRow; row <= range.FirstRow + range.RowCount - 1; row++)
-            {
-                for (int col = range.FirstColumn; col <= range.FirstColumn + range.ColumnCount - 1; col++)
+                try
                 {
-                    try
-                    {
-                        // Build the URL using the cell address (e.g., "A1")
-                        string cellAddress = CellsHelper.CellIndexToName(row, col);
-                        string docUrl = baseUrl + cellAddress;
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a new workbook with sample data and a named range.
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-                        // Add a hyperlink to the cell via the worksheet's Hyperlinks collection
-                        int hyperlinkIndex = sheet.Hyperlinks.Add(row, col, 1, 1, docUrl);
-                        Hyperlink hyperlink = sheet.Hyperlinks[hyperlinkIndex];
-                        hyperlink.ScreenTip = docUrl;
-                        hyperlink.TextToDisplay = docUrl;
-                    }
-                    catch (Exception exCell)
+                // Populate a 5x5 block with sample values.
+                for (int row = 0; row < 5; row++)
+                {
+                    for (int col = 0; col < 5; col++)
                     {
-                        Console.WriteLine($"Failed to add hyperlink to cell [{row}, {col}]: {exCell.Message}");
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Define a named range that covers the block A1:E5.
+                int nameIndex = workbook.Worksheets.Names.Add("DemoRange");
+                Aspose.Cells.Name demoRange = workbook.Worksheets.Names[nameIndex];
+                demoRange.RefersTo = "=DemoSheet!$A$1:$E$5";
+
+                Console.WriteLine("Created new workbook with a sample named range \"DemoRange\".");
+            }
+
+            // Process each named range in the workbook.
+            foreach (Aspose.Cells.Name namedRange in workbook.Worksheets.Names)
+            {
+                // Skip built‑in names (they start with an underscore).
+                string rangeName = namedRange.Text; // 'Text' holds the defined name.
+                if (string.IsNullOrEmpty(rangeName) || rangeName.StartsWith("_"))
+                {
+                    continue;
+                }
+
+                // Resolve the range object.
+                Aspose.Cells.Range range = null;
+                try
+                {
+                    range = workbook.Worksheets.GetRangeByName(rangeName);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unable to resolve range \"{rangeName}\": {ex.Message}");
+                    continue;
+                }
+
+                // If the name does not refer to a cell range, skip it.
+                if (range == null)
+                {
+                    Console.WriteLine($"Name \"{rangeName}\" does not refer to a cell range. Skipping.");
+                    continue;
+                }
+
+                // Build documentation URL for the named range.
+                string docUrl = $"https://reference.aspose.com/cells/net/{rangeName}/";
+
+                Console.WriteLine($"Adding hyperlinks for range \"{rangeName}\" pointing to \"{docUrl}\".");
+
+                // Add a hyperlink to each cell inside the range.
+                for (int r = range.FirstRow; r <= range.FirstRow + range.RowCount - 1; r++)
+                {
+                    for (int c = range.FirstColumn; c <= range.FirstColumn + range.ColumnCount - 1; c++)
+                    {
+                        try
+                        {
+                            // Add a 1x1 hyperlink for the individual cell.
+                            range.Worksheet.Hyperlinks.Add(r, c, 1, 1, docUrl);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to add hyperlink at {r},{c}: {ex.Message}");
+                        }
                     }
                 }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Save the modified workbook.
+            try
+            {
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{workbookPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

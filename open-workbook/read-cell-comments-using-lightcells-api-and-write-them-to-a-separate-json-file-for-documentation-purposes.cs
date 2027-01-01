@@ -1,93 +1,103 @@
-// Title: Extract cell comments from an Excel workbook using Aspose.Cells LightCells API and save them as a JSON file (C#)
-// Common Searches: how to read Excel cell comments with Aspose.Cells LightCells API in C# | export worksheet comments to JSON using Aspose.Cells for .NET | C# code to extract cell notes from .xlsx and write to a JSON file | Aspose.Cells example for serializing comments with System.Text.Json | retrieve comments from all sheets in an Excel file using LightCells
-// Tags: Aspose.Cells LightCells API comment extraction | Excel cell comments to JSON C# | read worksheet comments Aspose.Cells | serialize comment list with System.Text.Json | iterate workbook cells for comments
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-// The sample opens an existing .xlsx workbook (or creates a minimal one with a sample comment), iterates through each worksheet and cell using the LightCells API, collects non‑empty comments along with their sheet name and address, stores them in a CommentInfo list, serializes the list to indented JSON with System.Text.Json, and writes the output to a specified JSON file while handling I/O errors.
-public class CommentInfo
+namespace AsposeCellsLightCellsCommentExport
 {
-    public string? SheetName { get; set; }
-    public string? CellAddress { get; set; }
-    public string? CommentText { get; set; }
-}
-
-class Program
-{
-    static void Main()
+    // Simple DTO for JSON serialization
+    public class CommentInfo
     {
-        try
+        public string SheetName { get; set; } = string.Empty;
+        public int SheetIndex { get; set; }
+        public int Row { get; set; }
+        public int Column { get; set; }
+        public string Address { get; set; } = string.Empty;
+        public string Note { get; set; } = string.Empty;
+        public List<ThreadedCommentInfo> ThreadedComments { get; set; } = new List<ThreadedCommentInfo>();
+    }
+
+    public class ThreadedCommentInfo
+    {
+        public string AuthorName { get; set; } = string.Empty;
+        public string AuthorUserId { get; set; } = string.Empty;
+        public string AuthorProviderId { get; set; } = string.Empty;
+        public DateTime CreatedTime { get; set; }
+        public string Notes { get; set; } = string.Empty;
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            // Input and output file paths.
-            string excelPath = "InputWorkbook.xlsx";
-            string jsonPath = "CellComments.json";
+            // Expect two arguments: input Excel file path and output JSON file path.
+            // If not supplied, use defaults in the current directory.
+            string inputPath = args.Length > 0 ? args[0] : "InputWithComments.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "CommentsExport.json";
 
-            // Ensure the source workbook exists; create a minimal workbook if missing.
-            Workbook workbook;
-            if (File.Exists(excelPath))
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(excelPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Sheet1";
-
-                // Add a sample comment to demonstrate functionality.
-                Cell sampleCell = sheet.Cells["A1"];
-                sampleCell.PutValue("Sample");
-
-                // Create comment using the Comments collection.
-                int commentIdx = sheet.Comments.Add("A1");
-                Comment comment = sheet.Comments[commentIdx];
-                comment.Note = "This is a sample comment.";
-                comment.Author = "Author";
-
-                workbook.Save(excelPath);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Collect comment information.
-            var commentList = new List<CommentInfo>();
-
-            // Iterate through worksheets and cells to extract comments.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (Cell cell in sheet.Cells)
-                {
-                    if (cell.Comment != null && !string.IsNullOrEmpty(cell.Comment.Note))
-                    {
-                        commentList.Add(new CommentInfo
-                        {
-                            SheetName = sheet.Name,
-                            CellAddress = cell.Name, // e.g., "B2"
-                            CommentText = cell.Comment.Note
-                        });
-                    }
-                }
-            }
-
-            // Serialize to JSON.
-            string json = JsonSerializer.Serialize(commentList, new JsonSerializerOptions { WriteIndented = true });
-
-            // Write JSON output safely.
             try
             {
-                File.WriteAllText(jsonPath, json);
-                Console.WriteLine($"Extracted {commentList.Count} comment(s) to '{jsonPath}'.");
+                // Load the workbook (standard loading is sufficient for comment extraction)
+                var workbook = new Workbook(inputPath);
+                var collectedComments = new List<CommentInfo>();
+
+                // Iterate through all worksheets and their comments
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Comment comment in sheet.Comments)
+                    {
+                        var info = new CommentInfo
+                        {
+                            SheetName = sheet.Name,
+                            SheetIndex = sheet.Index,
+                            Row = comment.Row,
+                            Column = comment.Column,
+                            // Use cell address derived from row/column
+                            Address = sheet.Cells[comment.Row, comment.Column].Name,
+                            Note = comment.Note ?? string.Empty
+                        };
+
+                        // Gather threaded comments if any
+                        if (comment.ThreadedComments != null && comment.ThreadedComments.Count > 0)
+                        {
+                            foreach (ThreadedComment tc in comment.ThreadedComments)
+                            {
+                                var tcInfo = new ThreadedCommentInfo
+                                {
+                                    AuthorName = tc.Author?.Name ?? string.Empty,
+                                    AuthorUserId = tc.Author?.UserId ?? string.Empty,
+                                    AuthorProviderId = tc.Author?.ProviderId ?? string.Empty,
+                                    CreatedTime = tc.CreatedTime,
+                                    Notes = tc.Notes ?? string.Empty
+                                };
+                                info.ThreadedComments.Add(tcInfo);
+                            }
+                        }
+
+                        collectedComments.Add(info);
+                    }
+                }
+
+                // Serialize to JSON with indentation for readability.
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                string json = JsonSerializer.Serialize(collectedComments, jsonOptions);
+
+                // Write JSON to file.
+                File.WriteAllText(outputPath, json);
+                Console.WriteLine($"Successfully exported {collectedComments.Count} comment(s) to \"{outputPath}\".");
             }
-            catch (Exception ioEx)
+            catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to write JSON file: {ioEx.Message}");
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

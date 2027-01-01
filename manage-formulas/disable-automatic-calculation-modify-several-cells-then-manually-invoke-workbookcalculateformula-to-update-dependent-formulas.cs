@@ -1,61 +1,79 @@
-// Title: Disable automatic calculation, modify cells, and manually recalculate formulas with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# turn off workbook auto calculation before updating cells | How to manually invoke CalculateFormula after changing cell values in Aspose.Cells | C# example for disabling automatic formula evaluation and editing multiple cells with Aspose.Cells | Programmatically recalculate Excel formulas using Aspose.Cells after cell edits | Set cell values and trigger workbook.CalculateFormula in Aspose.Cells .NET
-// Tags: auto calculation disabled workbook Aspose.Cells | manual CalculateFormula invocation Aspose.Cells | cell value assignment Aspose.Cells C# | workbook save output Aspose.Cells .NET | conditional workbook creation Aspose.Cells
+// Title: Disable automatic formula calculation, edit cells, and manually recalculate formulas with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set workbook calculation mode to manual | disable auto formula recalculation in Aspose.Cells and recalc later | update cell values without triggering calculation in Aspose.Cells | manually invoke CalculateFormula after changing source cells Aspose.Cells | prevent automatic formula updates when modifying cells in a .NET workbook | Aspose.Cells example for manual calculation mode and formula refresh
+// Tags: manual formula calculation Aspose.Cells | CalculateFormula API usage | turn off auto calculation workbook | recalculate dependent formulas .NET | cell value change without auto recalc | save workbook after manual formula evaluation
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file or creates a new workbook, accesses the first worksheet, assigns values to cells A1, B2, and C3, disables automatic formula calculation, manually triggers workbook.CalculateFormula to update dependent formulas, ensures the output directory exists, and saves the modified workbook.
-class Program
+namespace AsposeCellsFormulaDemo
 {
-    static void Main()
+    // The example creates a new Workbook, switches the FormulaSettings.CalculationMode to Manual to stop automatic updates, changes the values of cells A1 and A2 while the dependent formula in B1 remains stale, then calls workbook.CalculateFormula() to recompute all formulas, verifies the updated result, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 2. Populate initial data and a dependent formula.
+                //    A1 = 10
+                //    A2 = 20
+                //    B1 = =SUM(A1:A2)   (will sum the two values)
+                // -----------------------------------------------------------------
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["B1"].Formula = "=SUM(A1:A2)";
+
+                // -----------------------------------------------------------------
+                // 3. Disable automatic calculation.  Formulas will not be
+                //    recalculated when cell values change.
+                // -----------------------------------------------------------------
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+
+                // Verify that the mode is indeed manual.
+                Console.WriteLine("Calculation mode set to: " + workbook.Settings.FormulaSettings.CalculationMode);
+
+                // -----------------------------------------------------------------
+                // 4. Modify the source cells.  At this point B1 still holds the
+                //    result of the original calculation (30) because auto‑calc
+                //    is disabled.
+                // -----------------------------------------------------------------
+                cells["A1"].PutValue(30);
+                cells["A2"].PutValue(40);
+
+                // Show the stale value before manual calculation.
+                Console.WriteLine("Before manual calculation, B1 = " + cells["B1"].StringValue);
+
+                // -----------------------------------------------------------------
+                // 5. Manually trigger calculation of all formulas in the workbook.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 6. Verify that the dependent formula has been updated.
+                // -----------------------------------------------------------------
+                Console.WriteLine("After manual calculation, B1 = " + cells["B1"].StringValue);
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook to disk so you can inspect it manually.
+                // -----------------------------------------------------------------
+                string outputPath = "FormulaDemo_Output.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook();
+                // Any unexpected error will be printed to the console.
+                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Access the first worksheet (creates one if workbook is empty)
-            Worksheet sheet = workbook.Worksheets.Count > 0
-                ? workbook.Worksheets[0]
-                : workbook.Worksheets[workbook.Worksheets.Add()];
-
-            // Modify cells
-            sheet.Cells["A1"].PutValue(123);      // Example: set A1 to 123
-            sheet.Cells["B2"].PutValue(456.78);   // Example: set B2 to 456.78
-            sheet.Cells["C3"].PutValue("Test");   // Example: set C3 to a string
-
-            // Manually trigger formula calculation for the entire workbook
-            workbook.CalculateFormula();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

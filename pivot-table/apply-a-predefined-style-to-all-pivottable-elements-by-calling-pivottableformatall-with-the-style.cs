@@ -1,18 +1,18 @@
-// Title: How to apply a custom workbook style to all cells of a PivotTable using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells PivotTable.FormatAll method to set a uniform style | apply bold Arial font and light gray background to entire pivot table with Aspose.Cells | Aspose.Cells example for formatting every pivot table cell in a generated Excel file | using PivotTable.FormatAll to style pivot tables in .NET workbook | Aspose.Cells C# code to create and assign a style to a pivot table range
-// Tags: Aspose.Cells PivotTable.FormatAll styling | C# apply workbook style to pivot table | custom pivot table cell formatting Aspose.Cells | Excel pivot table style application .NET | create workbook style Aspose.Cells C#
+// Title: Apply a custom style to all cells of a PivotTable using Aspose.Cells for .NET PivotTable.FormatAll
+// Common Searches: Aspose.Cells C# example to format an entire pivot table with a single style | How to use PivotTable.FormatAll to set font and background for a pivot table in .NET | Programmatically apply bold Arial font and light gray background to a pivot table with Aspose.Cells | Create a Style object and assign it to a PivotTable in C# using Aspose.Cells | Save a pivot table formatted with a custom style as an XLSX file in Aspose.Cells
+// Tags: PivotTable.FormatAll styling Aspose.Cells | custom style for whole pivot table C# | Aspose.Cells create Style object .NET | apply font and background to pivot table | save formatted pivot table as XLSX Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using System.Drawing;
 
-namespace AsposeCellsPivotFormatAllDemo
+namespace PivotTableFormatAllDemo
 {
-    // The example creates a workbook, adds sample data, builds a PivotTable, defines a custom style with Arial bold font and a light gray background, applies the style to all PivotTable cells using PivotTable.FormatAll, and saves the file as an XLSX document.
+    // Demonstrates creating a workbook, adding sample data, building a pivot table, defining a custom Style (Arial 11 bold with light‑gray fill), applying the style to every pivot table cell via PivotTable.FormatAll, and saving the result as an XLSX file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
@@ -22,9 +22,11 @@ namespace AsposeCellsPivotFormatAllDemo
                 Cells cells = worksheet.Cells;
 
                 // Populate sample data for the pivot table
+                // Header row
                 cells["A1"].Value = "Fruit";
                 cells["B1"].Value = "Quantity";
 
+                // Data rows
                 cells["A2"].Value = "Apple";
                 cells["B2"].Value = 10;
 
@@ -34,19 +36,29 @@ namespace AsposeCellsPivotFormatAllDemo
                 cells["A4"].Value = "Banana";
                 cells["B4"].Value = 7;
 
-                // Add a pivot table to the worksheet
+                cells["A5"].Value = "Apple";
+                cells["B5"].Value = 12;
+
+                cells["A6"].Value = "Orange";
+                cells["B6"].Value = 8;
+
+                // Create a pivot table based on the data range A1:B6
                 PivotTableCollection pivotTables = worksheet.PivotTables;
-                int pivotIndex = pivotTables.Add("=Sheet1!A1:B4", "E3", "PivotTable1");
+                int pivotIndex = pivotTables.Add("=Sheet1!A1:B6", "E3", "FruitPivot");
                 PivotTable pivotTable = pivotTables[pivotIndex];
 
-                // Configure the pivot table fields
+                // Add fields to the pivot table
                 pivotTable.AddFieldToArea(PivotFieldType.Row, "Fruit");
                 pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
 
-                // Create a style that will be applied to the entire pivot table
+                // Refresh and calculate data to populate the pivot table
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // Create a style to apply to the entire pivot table
                 Style style = workbook.CreateStyle();
                 style.Font.Name = "Arial";
-                style.Font.Size = 10;
+                style.Font.Size = 11;
                 style.Font.IsBold = true;
                 style.ForegroundColor = Color.LightGray;
                 style.Pattern = BackgroundType.Solid;
@@ -57,11 +69,14 @@ namespace AsposeCellsPivotFormatAllDemo
                 // Save the workbook
                 string outputPath = "PivotTableFormatAllDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+                Console.WriteLine($"Pivot table formatted successfully. Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating or formatting the pivot table:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

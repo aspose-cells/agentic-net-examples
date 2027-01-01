@@ -1,68 +1,70 @@
-// Title: Disable data label background fill in a doughnut chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide background color of doughnut chart data labels | remove label fill from Excel doughnut chart programmatically with Aspose.Cells | how to make doughnut chart data labels transparent in .NET using Aspose.Cells | C# example for customizing doughnut chart data label appearance with Aspose.Cells | Aspose.Cells chart label background removal workaround for doughnut charts
-// Tags: Aspose.Cells chart data label background suppression | doughnut chart label fill customization .NET | Excel chart label appearance control using Aspose.Cells | transparent data labels in Aspose.Cells charts | remove label background fill from Excel charts C#
+// Title: Hide the background fill of data labels in a doughnut chart with Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# set doughnut chart data label background to transparent | how to remove data label fill from Excel doughnut chart using Aspose.Cells | C# Aspose.Cells disable background color of chart data labels | transparent data labels for doughnut chart in .NET with Aspose.Cells | remove label background in Excel doughnut chart programmatically C#
+// Tags: aspocells doughnut chart data label background mode | c# set chart data label fill transparent | excel doughnut chart label background removal aspocells | aspocells chart data labels transparency | disable chart data label background fill c#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a workbook, adds sample data, inserts a doughnut chart, binds the series to the data range, enables value display on the data labels, notes that Aspose.Cells does not provide a direct API to disable the data label background fill, and saves the workbook as DoughnutChart.xlsx.
-class Program
+namespace DisableDoughnutDataLabelBackground
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, inserts a doughnut chart, enables value data labels, sets the DataLabels.BackgroundMode to Transparent to hide the label fill, positions labels centrally, and saves the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
-
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate sample data for the doughnut chart
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["B2"].PutValue(30);
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B4"].PutValue(50);
-
-            // Add a doughnut chart to the worksheet
-            int chartIndex = ws.Charts.Add(ChartType.Doughnut, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIndex];
-
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Configure data labels (disable background fill is not supported directly)
-            if (chart.NSeries.Count > 0)
+            try
             {
-                var series = chart.NSeries[0];
-                // Optionally display the values on data labels
-                series.DataLabels.ShowValue = true;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the doughnut chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["A4"].PutValue("Cherries");
+
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["B2"].PutValue(30);
+                sheet.Cells["B3"].PutValue(45);
+                sheet.Cells["B4"].PutValue(25);
+
+                // Add a doughnut chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Doughnut, 5, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);          // Values
+                chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+                // Access the first series' DataLabels
+                Series series = chart.NSeries[0];
+                DataLabels dataLabels = series.DataLabels;
+
+                // Enable data labels to show values
+                dataLabels.ShowValue = true;
+
+                // Disable the background fill of data labels
+                // Transparent background makes the fill invisible
+                dataLabels.BackgroundMode = BackgroundMode.Transparent;
+
+                // Optional: improve readability
+                dataLabels.Position = LabelPositionType.Center;
+                dataLabels.IsAutoText = true;
+
+                // Save the workbook
+                string outputPath = "DoughnutChartDataLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Define output file path
-            string outputPath = "DoughnutChart.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook to a file
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

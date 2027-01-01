@@ -1,37 +1,85 @@
-// Title: Set A4 paper size for data worksheets and Letter size for summary worksheets using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set A4 paper size for worksheets containing 'Data' in the name | How to assign Letter paper size to summary sheets with Aspose.Cells .NET | Change page setup per worksheet based on worksheet name using Aspose.Cells C# | Aspose.Cells example for conditional paper size by worksheet role | Set different page sizes for multiple sheets in a workbook with Aspose.Cells
-// Tags: conditional worksheet page setup Aspose.Cells | set A4 paper size for data worksheets C# | assign Letter paper size to summary worksheets Aspose.Cells | page setup by worksheet name Aspose.Cells | per-sheet paper size configuration .NET
-
+using System;
 using Aspose.Cells;
 
-// The code loads a workbook, iterates through each worksheet, checks the sheet name for the keywords "Data" or "Summary", and applies A4 paper size to data sheets and Letter paper size to summary sheets via the PageSetup.PaperSize property before saving the workbook.
-class Program
+namespace WorksheetPageSetupDemo
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with your file path)
-        var workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Determine role based on worksheet name
-            // If the name contains "Data" treat it as a data sheet
-            // If the name contains "Summary" treat it as a summary sheet
-            if (sheet.Name.IndexOf("Data", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                // Assign A4 paper size to data sheets
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-            }
-            else if (sheet.Name.IndexOf("Summary", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                // Assign Letter paper size to summary sheets
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
-            }
-            // If needed, add additional role checks here
-        }
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+            try
+            {
+                Workbook workbook;
+
+                // Try to load an existing workbook; if it does not exist, create a new one with sample sheets
+                if (System.IO.File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    // Remove the default sheet and add our own samples
+                    workbook.Worksheets.Clear();
+
+                    // Add data sheets
+                    Worksheet dataSheet1 = workbook.Worksheets.Add("DataSheet1");
+                    Worksheet dataSheet2 = workbook.Worksheets.Add("DataSheet2");
+
+                    // Add a summary sheet
+                    Worksheet summarySheet = workbook.Worksheets.Add("SummarySheet");
+
+                    // Populate some dummy data (optional)
+                    dataSheet1.Cells["A1"].PutValue("Data Sheet 1 Header");
+                    dataSheet2.Cells["A1"].PutValue("Data Sheet 2 Header");
+                    summarySheet.Cells["A1"].PutValue("Summary Header");
+
+                    Console.WriteLine("Created a new workbook with sample worksheets.");
+                }
+
+                // Iterate through all worksheets and assign paper sizes based on role
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Determine role by worksheet name (case‑insensitive)
+                    string name = sheet.Name?.Trim() ?? string.Empty;
+                    bool isDataSheet = name.IndexOf("data", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool isSummarySheet = name.IndexOf("summary", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    if (isDataSheet)
+                    {
+                        sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                        Console.WriteLine($"Worksheet \"{name}\" identified as Data sheet – set PaperSize to A4.");
+                    }
+                    else if (isSummarySheet)
+                    {
+                        sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+                        Console.WriteLine($"Worksheet \"{name}\" identified as Summary sheet – set PaperSize to Letter.");
+                    }
+                    else
+                    {
+                        // Default handling – keep workbook default or set to A4 as a safe fallback
+                        sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                        Console.WriteLine($"Worksheet \"{name}\" role unknown – defaulting PaperSize to A4.");
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details – do not hide failures
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.ExitCode = 1;
+            }
+        }
     }
 }

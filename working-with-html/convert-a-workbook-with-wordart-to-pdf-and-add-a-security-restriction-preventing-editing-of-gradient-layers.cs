@@ -1,6 +1,6 @@
-// Title: Convert an Excel workbook containing WordArt to a PDF and lock WordArt adjustment handles with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# lock WordArt adjustment handles before saving workbook as PDF | How to add an owner password to a PDF generated from Excel with WordArt using Aspose.Cells | Prevent editing of WordArt shapes in PDF output from Aspose.Cells .NET | Set PDF security options while converting Excel to PDF with Aspose.Cells in C# | Lock gradient layer handles of WordArt in Excel and protect the resulting PDF with Aspose.Cells
-// Tags: WordArt shape lock Aspose.Cells | owner password PDF protection Aspose.Cells | Excel to PDF conversion with shape security | PdfSaveOptions security configuration .NET | protect WordArt gradient layers in PDF
+// Title: Convert an Excel workbook containing WordArt to a PDF with owner‑password protection that disables editing of gradient layers using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel workbook with WordArt to PDF and set owner password | How to block gradient layer editing in a PDF generated from Excel using Aspose.Cells | C# PdfSaveOptions security settings to prevent document modifications in Aspose.Cells | Create WordArt shape in Excel and export to a secured PDF with Aspose.Cells | Aspose.Cells PDF protection allowing printing but disabling edits
+// Tags: Excel to PDF conversion with WordArt Aspose.Cells | PdfSaveOptions security configuration Aspose.Cells | owner password PDF protection Aspose.Cells | disable document modification Aspose.Cells PDF | gradient layer edit restriction PDF Aspose.Cells
 
 using System;
 using System.IO;
@@ -11,7 +11,7 @@ using Aspose.Cells.Rendering.PdfSecurity;
 
 namespace WordArtPdfSecurityDemo
 {
-    // The example loads an Excel workbook, finds WordArt shapes, locks their adjustment handles, configures PdfSecurityOptions with an owner password, applies the security via PdfSaveOptions, and saves the workbook as a protected PDF.
+    // The example loads an existing Excel workbook (or creates one with a WordArt shape), configures PdfSaveOptions with PdfSecurityOptions to set an owner password, allow printing and content extraction, and disallow modifications. It then saves the workbook as a PDF, producing a file where editing—including changes to gradient layers—is prohibited.
     class Program
     {
         static void Main(string[] args)
@@ -21,52 +21,64 @@ namespace WordArtPdfSecurityDemo
 
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputFile))
+                // 1. Load existing workbook or create a new one with WordArt
+                Workbook workbook;
+                if (File.Exists(inputFile))
                 {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
+                    workbook = new Workbook(inputFile);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+
+                    // Add WordArt shape
+                    Shape wordArt = sheet.Shapes.AddWordArt(
+                        PresetWordArtStyle.WordArtStyle1,
+                        "Confidential",
+                        2,   // topRow
+                        10,  // top offset (pixels)
+                        2,   // leftColumn
+                        10,  // left offset (pixels)
+                        100, // height (pixels)
+                        300  // width (pixels)
+                    );
+
+                    // Customize appearance
+                    wordArt.Font.Size = 24;
+                    wordArt.Font.Color = System.Drawing.Color.Red;
+                    wordArt.Fill.FillType = FillType.Solid;
+                    wordArt.Fill.SolidFill.Color = System.Drawing.Color.Yellow;
+
+                    workbook.Save(inputFile);
+                    Console.WriteLine($"Created workbook with WordArt and saved as '{inputFile}'.");
                 }
 
-                // Load the workbook that contains WordArt shapes
-                Workbook workbook = new Workbook(inputFile);
-                Worksheet sheet = workbook.Worksheets[0];
+                // 2. Configure PDF security options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Locate WordArt shapes and lock their adjustable handles
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    if (shape.IsWordArt)
-                    {
-                        // Lock adjustment handles so they cannot be edited
-                        shape.SetLockedProperty(ShapeLockType.AdjustHandles, true);
-                    }
-                }
-
-                // Prepare PDF security options – disallow content modification
-                PdfSecurityOptions pdfSec = new PdfSecurityOptions
+                PdfSecurityOptions security = new PdfSecurityOptions
                 {
                     OwnerPassword = "ownerPassword123",
-                    UserPassword = string.Empty
-                    // Permissions property is not available in the current Aspose.Cells version.
-                    // By default, without explicit permissions the PDF will be protected by the owner password.
+                    UserPassword = string.Empty,
+                    PrintPermission = true,                 // allow printing
+                    ExtractContentPermission = true,        // allow copying content
+                    ModifyDocumentPermission = false        // disallow modifications
                 };
 
-                // Configure PDF save options and attach the security settings
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    SecurityOptions = pdfSec,
-                    OnePagePerSheet = true
-                };
+                pdfOptions.SecurityOptions = security;
 
-                // Save the workbook as a PDF with the security restrictions
+                // 3. Save workbook as PDF with security restrictions
                 workbook.Save(outputPdf, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully converted to PDF with security applied: {outputPdf}");
+                Console.WriteLine($"Workbook successfully converted to PDF with security restrictions: '{outputPdf}'.");
+                Console.WriteLine("Allowed actions: Print, Copy Content.");
+                Console.WriteLine("Editing (including gradient layer modifications) is disabled.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred during processing:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

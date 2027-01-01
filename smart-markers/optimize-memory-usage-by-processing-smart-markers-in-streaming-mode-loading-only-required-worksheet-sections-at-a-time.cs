@@ -1,105 +1,104 @@
-// Title: Load an Excel template in streaming mode and process smart markers on a specific worksheet with Aspose.Cells for .NET
-// Common Searches: how to load an Excel file in low‑memory mode with Aspose.Cells C# | process smart markers on a single worksheet using Aspose.Cells streaming | Aspose.Cells memory‑efficient smart marker processing example | C# bind DataTable to WorkbookDesigner for smart marker replacement | using LoadOptions MemorySetting.MemoryPreference for large Excel workbooks
-// Tags: streaming loadoptions memorypreference | process smart markers single worksheet | WorkbookDesigner setdatasource datatable | low memory excel processing csharp | save workbook xlsx Aspose.Cells
-
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates loading an Excel template with smart markers in streaming (low‑memory) mode by setting MemorySetting.MemoryPreference in LoadOptions, binding a DataTable to a WorkbookDesigner, processing smart markers only on the first worksheet while preserving unknown markers, and saving the result as an XLSX file, enabling memory‑optimized handling of large workbooks.
-class Program
+namespace SmartMarkerStreamingDemo
 {
-    static void Main()
+    class Program
     {
-        // --------------------------------------------------------------------
-        // 1. Define file paths (adjust these paths to your environment)
-        // --------------------------------------------------------------------
-        string templatePath = "SmartMarkerTemplate.xlsx";   // workbook that contains smart markers
-        string outputPath   = "ProcessedOutput.xlsx";      // result file
-
-        // Verify that the template file exists to avoid FileNotFoundException
-        if (!File.Exists(templatePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Template file not found: {templatePath}");
-            return;
+            // Paths to the template workbook (containing smart markers) and the output file.
+            // Adjust these paths as needed for your environment.
+            string templatePath = "SmartMarkerTemplate.xlsx";
+            string outputPath = "SmartMarkerProcessed.xlsx";
+
+            // Verify that the template file exists.
+            if (!System.IO.File.Exists(templatePath))
+            {
+                Console.WriteLine($"Template file not found: {templatePath}");
+                return;
+            }
+
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Configure LoadOptions for memory‑optimized (streaming) loading.
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    // Prefer streaming and minimal memory consumption.
+                    MemorySetting = MemorySetting.MemoryPreference
+                };
+
+                // Load the workbook using the streaming‑friendly options.
+                Workbook workbook = new Workbook(templatePath, loadOptions);
+                Console.WriteLine($"Workbook loaded. Worksheets count: {workbook.Worksheets.Count}");
+
+                // -----------------------------------------------------------------
+                // 2. Prepare a data source.
+                //    In a real scenario this could be a huge DataReader, a database
+                //    query, or a CSV file read on‑the‑fly. For demonstration we use a
+                //    DataTable with a moderate amount of rows.
+                // -----------------------------------------------------------------
+                DataTable employeeTable = CreateSampleEmployeeTable();
+                Console.WriteLine($"Data source prepared. Rows: {employeeTable.Rows.Count}");
+
+                // -----------------------------------------------------------------
+                // 3. Initialise WorkbookDesigner and bind the data source.
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(employeeTable);
+                // Optional: calculate formulas after processing.
+                designer.CalculateFormula = true;
+
+                // -----------------------------------------------------------------
+                // 4. Process smart markers sheet‑by‑sheet.
+                //    The overload Process(int sheetIndex, bool isPreserved) works on a
+                //    single worksheet, allowing the engine to release memory for
+                //    other sheets after each iteration.
+                // -----------------------------------------------------------------
+                for (int sheetIdx = 0; sheetIdx < workbook.Worksheets.Count; sheetIdx++)
+                {
+                    Console.WriteLine($"Processing sheet {sheetIdx} - \"{workbook.Worksheets[sheetIdx].Name}\" ...");
+                    designer.Process(sheetIdx, true); // true = preserve unrecognized markers
+                    Console.WriteLine($"Sheet {sheetIdx} processed.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the processed workbook.
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Output saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
 
-        // --------------------------------------------------------------------
-        // 2. Prepare a simple data source for the smart markers
-        // --------------------------------------------------------------------
-        DataTable employees = new DataTable("Employees");
-        employees.Columns.Add("Name",   typeof(string));
-        employees.Columns.Add("Age",    typeof(int));
-        employees.Columns.Add("Salary", typeof(double));
-
-        employees.Rows.Add("John Doe", 30, 50000);
-        employees.Rows.Add("Jane Smith", 28, 55000);
-        employees.Rows.Add("Bob Johnson", 35, 62000);
-
-        // --------------------------------------------------------------------
-        // 3. Configure LoadOptions for streaming (memory‑optimized) mode
-        // --------------------------------------------------------------------
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+        /// <summary>
+        /// Creates a sample DataTable representing employee data.
+        /// Replace this method with your actual streaming data source logic.
+        /// </summary>
+        private static DataTable CreateSampleEmployeeTable()
         {
-            // Use streaming / low‑memory mode
-            MemorySetting = MemorySetting.MemoryPreference
-        };
+            DataTable dt = new DataTable("Employees");
+            dt.Columns.Add("EmployeeID", typeof(int));
+            dt.Columns.Add("FirstName", typeof(string));
+            dt.Columns.Add("LastName", typeof(string));
+            dt.Columns.Add("Department", typeof(string));
+            dt.Columns.Add("Salary", typeof(decimal));
 
-        // NOTE: LoadFilter is omitted because the current Aspose.Cells version
-        // does not expose the required properties. The workbook will be loaded
-        // in streaming mode, which still reduces memory consumption.
+            // Populate with sample rows. In production you would stream rows
+            // from a database or file instead of loading everything at once.
+            for (int i = 1; i <= 5000; i++)
+            {
+                dt.Rows.Add(i, $"First{i}", $"Last{i}", $"Dept{(i % 5) + 1}", 30000 + (i * 10));
+            }
 
-        // --------------------------------------------------------------------
-        // 4. Load the workbook with the above options
-        // --------------------------------------------------------------------
-        Workbook workbook;
-        try
-        {
-            workbook = new Workbook(templatePath, loadOptions);
+            return dt;
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // 5. Create a WorkbookDesigner, bind the data source and process
-        //    only the first worksheet (index 0). The 'true' flag preserves
-        //    any unrecognized smart markers.
-        // --------------------------------------------------------------------
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
-        designer.SetDataSource(employees);
-
-        try
-        {
-            // Process smart markers on the first worksheet only
-            designer.Process(0, true);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing smart markers: {ex.Message}");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // 6. Save the processed workbook
-        // --------------------------------------------------------------------
-        try
-        {
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Processing complete. File saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
-        }
-
-        // --------------------------------------------------------------------
-        // OPTIONAL: If the template contains additional large sections,
-        // you can repeat steps 3‑5 with different LoadOptions ranges,
-        // processing each part sequentially to keep memory usage low.
-        // --------------------------------------------------------------------
     }
 }

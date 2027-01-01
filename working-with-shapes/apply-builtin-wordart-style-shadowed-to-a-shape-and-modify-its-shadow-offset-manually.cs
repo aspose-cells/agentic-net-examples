@@ -1,53 +1,77 @@
-// Title: Adding a WordArt shape with Aspose.Cells C# and understanding the lack of Shadowed style and custom shadow offset support
-// Common Searches: how to add WordArt text effect to an Excel worksheet using Aspose.Cells C# | does Aspose.Cells support Shadowed WordArt style for shapes in .NET | setting custom shadow offset for a shape created with Aspose.Cells | limitations of WordArt shadow properties in Aspose.Cells API | example of creating WordArt shape and saving workbook with Aspose.Cells
-// Tags: Aspose.Cells add WordArt shape C# | WordArt shadow style limitation Aspose.Cells | custom shape shadow offset .NET | Excel worksheet text effect API | Aspose.Cells shape styling constraints
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-namespace AsposeCellsExample
+namespace AsposeCellsWordArtShadowDemo
 {
-    // Demonstrates creating a new Workbook, inserting a WordArt shape via the AddTextEffect method, and saving the file. The example also highlights that the current Aspose.Cells version does not provide APIs to apply the built‑in Shadowed WordArt style or to adjust the shadow offset of shapes.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a WordArt shape (text effect) to the worksheet
-                // Parameters: preset effect, text, font name, font size, bold, italic,
-                // left, top, width, height, rotationAngle, textDirection
-                Shape wordArt = worksheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1,
-                    "Aspose.Cells WordArt",
-                    "Arial",
-                    36,
-                    false,
-                    false,
-                    0,
-                    0,
-                    400,
-                    100,
-                    0,   // rotation angle
-                    0);  // text direction
+                // -----------------------------------------------------------------
+                // 2. Add a WordArt shape with a built‑in style that already contains a shadow.
+                //    PresetWordArtStyle.WordArtStyle1 = "Fill - Black, Text 1, Shadow"
+                // -----------------------------------------------------------------
+                // Parameters: style, text, upperLeftRow, top, upperLeftColumn, left, height, width
+                Shape wordArt = worksheet.Shapes.AddWordArt(
+                    PresetWordArtStyle.WordArtStyle1, // built‑in shadowed style
+                    "Aspose.Cells WordArt",           // displayed text
+                    2,    // upper left row index
+                    0,    // vertical offset (pixels) from the row
+                    2,    // upper left column index
+                    0,    // horizontal offset (pixels) from the column
+                    100,  // height (pixels)
+                    400   // width (pixels)
+                );
 
-                // Note: Advanced WordArt style and shadow settings are not available
-                // in the current Aspose.Cells version, so they are omitted.
+                // -----------------------------------------------------------------
+                // 3. Verify that the shape is indeed a WordArt object
+                // -----------------------------------------------------------------
+                Console.WriteLine("Is the shape WordArt? " + wordArt.IsWordArt);
 
-                // Save the workbook
-                string outputPath = "WordArt_Shadowed.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // -----------------------------------------------------------------
+                // 4. Apply a custom shadow and manually adjust its offset.
+                // -----------------------------------------------------------------
+                ShadowEffect shadow = wordArt.ShadowEffect;
+
+                // Use a custom shadow
+                shadow.PresetType = PresetShadowType.Custom;
+
+                // Manually set the offset:
+                //   Distance = 8 points (approx. 8/72 inches)
+                //   Angle = 135 degrees (bottom‑right diagonal)
+                shadow.Distance = 8;          // distance in points
+                shadow.Angle = 135;           // direction angle in degrees
+
+                // Optionally adjust other shadow properties
+                shadow.Blur = 4;               // blur radius in points
+                shadow.Transparency = 0.4;     // 40% transparent
+
+                // Set shadow color using a CellsColor instance created from the workbook
+                CellsColor shadowColor = workbook.CreateCellsColor();
+                shadowColor.Color = System.Drawing.Color.Gray;
+                shadow.Color = shadowColor;
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook to a file
+                // -----------------------------------------------------------------
+                string outputPath = "WordArtShadowDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

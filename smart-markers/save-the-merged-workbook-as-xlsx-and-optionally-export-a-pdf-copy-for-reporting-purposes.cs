@@ -1,96 +1,125 @@
-// Title: Save a merged Aspose.Cells workbook to XLSX and optionally export a PDF report in C#
-// Common Searches: C# code to save an Aspose.Cells merged workbook as XLSX with optional PDF output | How to conditionally export a workbook to PDF using Aspose.Cells SaveFormat in C# | Aspose.Cells save merged workbook to XLSX and generate PDF only when a path is provided | Example of using Aspose.Cells SaveFormat.Xlsx and SaveFormat.Pdf together in C# | Error handling when saving Aspose.Cells workbook to XLSX and PDF files
-// Tags: Aspose.Cells save workbook as xlsx | Aspose.Cells export workbook to pdf | C# conditional workbook export | Aspose.Cells SaveFormat usage | merged workbook saving Aspose.Cells
+// Title: Combine multiple Excel files into a single XLSX workbook with optional PDF export using Aspose.Cells for .NET
+// Common Searches: C# command line program to merge several .xlsx files into one workbook with Aspose.Cells | How to copy worksheets from multiple workbooks and save as a single XLSX using Aspose.Cells .NET | Aspose.Cells merge Excel workbooks and generate PDF report from merged file in C# | Save merged workbook as PDF with one page per sheet using Aspose.Cells PdfSaveOptions | Combine Excel files and export to PDF using Aspose.Cells command line arguments
+// Tags: combine multiple Excel workbooks Aspose.Cells | save workbook as xlsx Aspose.Cells | export merged workbook to pdf Aspose.Cells | PdfSaveOptions OnePagePerSheet | command line Excel merging C#
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace MergedWorkbookExport
 {
-    // The WorkbookExporter class validates the merged Workbook and the XLSX output path, saves the workbook as an XLSX file using SaveFormat.Xlsx, and if a non‑empty PDF path is supplied, also saves it as a PDF with SaveFormat.Pdf, handling any exceptions that may occur.
-    public class WorkbookExporter
-    {
-        /// <param name="mergedWorkbook">The merged Workbook instance to be saved.</param>
-        /// <param name="xlsxPath">File path for the XLSX output (e.g., "MergedWorkbook.xlsx").</param>
-        /// <param name="pdfPath">Optional file path for the PDF output. Pass null or empty string to skip PDF export.</param>
-        public static void SaveWorkbook(Workbook mergedWorkbook, string xlsxPath, string pdfPath = null)
-        {
-            if (mergedWorkbook == null)
-                throw new ArgumentNullException(nameof(mergedWorkbook));
-
-            if (string.IsNullOrWhiteSpace(xlsxPath))
-                throw new ArgumentException("XLSX path must be provided.", nameof(xlsxPath));
-
-            try
-            {
-                // Save the workbook as XLSX
-                mergedWorkbook.Save(xlsxPath, SaveFormat.Xlsx);
-
-                // If a PDF path is supplied, export the workbook to PDF as well
-                if (!string.IsNullOrWhiteSpace(pdfPath))
-                {
-                    mergedWorkbook.Save(pdfPath, SaveFormat.Pdf);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error saving workbook: {ex.Message}");
-                throw;
-            }
-        }
-    }
-
+    // A C# console utility reads Excel file paths from the command line, loads each workbook, copies all worksheets into a new empty workbook, saves the combined result as 'MergedOutput.xlsx', and when the '--pdf' flag is present, also creates 'MergedOutput.pdf' using PdfSaveOptions with OnePagePerSheet and PDF/A‑1b compliance, disposing all resources after processing.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine output paths
-            string outputDir = Directory.GetCurrentDirectory();
-            string xlsxPath = Path.Combine(outputDir, "MergedWorkbook.xlsx");
-            string pdfPath = Path.Combine(outputDir, "MergedWorkbook.pdf");
-
-            Workbook workbook = null;
-
-            // Optional: load a template workbook if provided as first argument
-            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            if (args.Length == 0)
             {
-                string templatePath = args[0];
-                if (File.Exists(templatePath))
+                Console.WriteLine("Usage: MergedWorkbookExport <excelFile1> <excelFile2> ... [--pdf]");
+                return;
+            }
+
+            // Determine if PDF export is requested
+            bool exportPdf = false;
+            List<string> excelFiles = new List<string>();
+            foreach (string arg in args)
+            {
+                if (arg.Equals("--pdf", StringComparison.OrdinalIgnoreCase))
                 {
-                    try
-                    {
-                        workbook = new Workbook(templatePath);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.Error.WriteLine($"Failed to load template '{templatePath}': {ex.Message}");
-                    }
+                    exportPdf = true;
                 }
                 else
                 {
-                    Console.Error.WriteLine($"Template file not found: {templatePath}");
+                    excelFiles.Add(arg);
                 }
             }
 
-            // If no workbook loaded, create a new one with sample data
-            if (workbook == null)
+            if (excelFiles.Count == 0)
             {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Sample";
-                sheet.Cells["A1"].PutValue("Hello Aspose.Cells!");
+                Console.WriteLine("Error: No Excel files specified for merging.");
+                return;
             }
 
-            // Save workbook using exporter
+            // Validate input files
+            foreach (string file in excelFiles)
+            {
+                if (!File.Exists(file))
+                {
+                    Console.WriteLine($"Error: File not found - {file}");
+                    return;
+                }
+            }
+
+            // Create the destination workbook (empty)
+            Workbook mergedWorkbook = new Workbook();
+
+            // Remove the default empty worksheet that Aspose creates
+            if (mergedWorkbook.Worksheets.Count > 0)
+            {
+                mergedWorkbook.Worksheets.Clear();
+            }
+
             try
             {
-                WorkbookExporter.SaveWorkbook(workbook, xlsxPath, pdfPath);
-                Console.WriteLine($"Workbook saved successfully to '{xlsxPath}' and '{pdfPath}'.");
+                // Iterate over each source workbook and copy its worksheets
+                foreach (string sourcePath in excelFiles)
+                {
+                    Console.WriteLine($"Loading workbook: {sourcePath}");
+                    Workbook sourceWorkbook = null;
+                    try
+                    {
+                        sourceWorkbook = new Workbook(sourcePath);
+
+                        foreach (Worksheet srcSheet in sourceWorkbook.Worksheets)
+                        {
+                            // Add a copy of the source worksheet to the merged workbook
+                            mergedWorkbook.Worksheets.AddCopy(srcSheet.Name);
+                            Console.WriteLine($"  Copied sheet: {srcSheet.Name}");
+                        }
+                    }
+                    catch (Exception loadEx)
+                    {
+                        Console.WriteLine($"Failed to load or process workbook '{sourcePath}': {loadEx.Message}");
+                    }
+                    finally
+                    {
+                        sourceWorkbook?.Dispose();
+                    }
+                }
+
+                // Define output file names
+                string outputXlsx = "MergedOutput.xlsx";
+                string outputPdf = "MergedOutput.pdf";
+
+                // Save as XLSX
+                Console.WriteLine($"Saving merged workbook to XLSX: {outputXlsx}");
+                mergedWorkbook.Save(outputXlsx, SaveFormat.Xlsx);
+                Console.WriteLine("XLSX file saved successfully.");
+
+                // Optionally save as PDF
+                if (exportPdf)
+                {
+                    Console.WriteLine($"Saving merged workbook to PDF: {outputPdf}");
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        OnePagePerSheet = true,
+                        Compliance = PdfCompliance.PdfA1b // Example compliance; adjust as needed
+                    };
+                    mergedWorkbook.Save(outputPdf, pdfOptions);
+                    Console.WriteLine("PDF file saved successfully.");
+                }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Ensure the merged workbook is disposed
+                mergedWorkbook?.Dispose();
             }
         }
     }

@@ -1,72 +1,165 @@
-// Title: Validate that named range addresses follow A1 notation using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells verify named range RefersTo uses A1 reference style | Check Excel named range address format with Aspose.Cells .NET | Validate A1 notation of named ranges in a workbook using Aspose.Cells C# | Regex for A1 style address validation of named ranges in Aspose.Cells | Iterate workbook named ranges and ensure A1 address compliance in C#
-// Tags: named range address validation Aspose.Cells | A1 reference style check .NET | iterate workbook names Aspose.Cells | regex A1 notation C# | Excel named range verification Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through all defined names, extracts each name's RefersTo formula, strips the leading '=', isolates the cell address, validates the address against a regular expression that matches A1‑style references, prints whether each address is valid, and finally saves the workbook.
-class NamedRangeValidator
+namespace ValidateNamedRangesA1Style
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects the first command‑line argument to be the path of the Excel file to validate.
+        /// If no argument is supplied, the program will attempt to open "Sample.xlsx" in the current directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
+            // -----------------------------------------------------------------
+            // 1. Load the workbook
+            // -----------------------------------------------------------------
+            string workbookPath = args.Length > 0 ? args[0] : "Sample.xlsx";
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(workbookPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{workbookPath}\": {ex.Message}");
+                return;
+            }
+
+            Console.WriteLine($"Workbook \"{workbookPath}\" loaded successfully.");
+            Console.WriteLine();
+
+            // -----------------------------------------------------------------
+            // 2. Validate all named ranges defined in the workbook
+            // -----------------------------------------------------------------
+            bool anyInvalid = false;
+
+            // The NameCollection returned by Worksheets.Names contains both workbook‑level
+            // and worksheet‑level named ranges.
+            ValidateNameCollection(workbook.Worksheets.Names, "<workbook>", ref anyInvalid);
+
+            // -----------------------------------------------------------------
+            // 3. Summary
+            // -----------------------------------------------------------------
+            Console.WriteLine();
+            if (anyInvalid)
+            {
+                Console.WriteLine("Validation completed: SOME named ranges do NOT conform to A1 reference style.");
+            }
+            else
+            {
+                Console.WriteLine("Validation completed: ALL named ranges conform to A1 reference style.");
+            }
         }
 
-        Workbook workbook = null;
-        try
+        /// <summary>
+        /// Validates every <see cref="Name"/> in the supplied collection.
+        /// </summary>
+        /// <param name="names">The collection of named ranges.</param>
+        /// <param name="scope">A textual description of the scope (e.g., "<workbook>").</param>
+        /// <param name="anyInvalid">Reference flag that becomes true if any invalid address is found.</param>
+        private static void ValidateNameCollection(NameCollection names, string scope, ref bool anyInvalid)
         {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
+            if (names == null || names.Count == 0)
+                return;
+
+            int index = 0;
+            foreach (Name namedRange in names)
+            {
+                // Use a generated placeholder name if the Name object does not expose its identifier.
+                string placeholderName = $"Name_{index++}";
+
+                string refersTo = namedRange.RefersTo; // Example: =Sheet1!$A$1:$B$2  or =R1C1 style
+                if (string.IsNullOrEmpty(refersTo))
+                {
+                    Console.WriteLine($"[WARN] Named range \"{placeholderName}\" in {scope} has an empty RefersTo.");
+                    anyInvalid = true;
+                    continue;
+                }
+
+                // Remove leading '=' if present
+                if (refersTo.StartsWith("="))
+                    refersTo = refersTo.Substring(1);
+
+                // Strip sheet qualifier if present (e.g., Sheet1!$A$1)
+                string addressPart = refersTo;
+                int exclPos = refersTo.IndexOf('!');
+                if (exclPos >= 0 && exclPos < refersTo.Length - 1)
+                {
+                    addressPart = refersTo.Substring(exclPos + 1);
+                }
+
+                // A range may be a single cell or a multi‑cell range separated by ':'
+                string[] addressTokens = addressPart.Split(':');
+
+                bool isValid = true;
+                foreach (string token in addressTokens)
+                {
+                    string trimmed = token.Trim();
+
+                    // Quick reject patterns that are clearly R1C1 style
+                    if (IsR1C1Style(trimmed))
+                    {
+                        isValid = false;
+                        break;
+                    }
+
+                    // Use CellsHelper to attempt conversion; it throws on invalid A1 addresses.
+                    try
+                    {
+                        int row, column;
+                        CellsHelper.CellNameToIndex(trimmed, out row, out column);
+                    }
+                    catch
+                    {
+                        isValid = false;
+                        break;
+                    }
+                }
+
+                if (isValid)
+                {
+                    Console.WriteLine($"[OK]   Named range \"{placeholderName}\" in {scope} -> \"{namedRange.RefersTo}\" is A1 style.");
+                }
+                else
+                {
+                    Console.WriteLine($"[FAIL] Named range \"{placeholderName}\" in {scope} -> \"{namedRange.RefersTo}\" is NOT A1 style.");
+                    anyInvalid = true;
+                }
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Very simple heuristic to detect R1C1 style references.
+        /// Returns true if the token contains patterns like R1C1, R[1]C[2], etc.
+        /// </summary>
+        private static bool IsR1C1Style(string token)
         {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
+            // Upper‑case for comparison
+            string upper = token.ToUpperInvariant();
 
-        // Regex that matches A1 style references (single cell or range)
-        Regex a1Regex = new Regex(@"^\$?[A-Z]+\$?\d+(:\$?[A-Z]+\$?\d+)?$", RegexOptions.IgnoreCase);
+            // Look for 'R' followed by a digit or '[' and later a 'C'
+            if (upper.StartsWith("R"))
+            {
+                int cPos = upper.IndexOf('C', 1);
+                if (cPos > 1)
+                {
+                    string between = upper.Substring(1, cPos - 1);
+                    if (!string.IsNullOrWhiteSpace(between))
+                        return true;
+                }
+            }
 
-        // Iterate through all named ranges in the workbook
-        foreach (Name namedRange in workbook.Worksheets.Names)
-        {
-            // RefersTo contains the formula, e.g., "=Sheet1!$A$1"
-            string refersTo = namedRange.RefersTo ?? string.Empty;
-
-            // Remove leading '=' if present
-            if (refersTo.StartsWith("="))
-                refersTo = refersTo.Substring(1);
-
-            // Separate sheet name and address part
-            int exclPos = refersTo.LastIndexOf('!');
-            string address = exclPos >= 0 ? refersTo.Substring(exclPos + 1) : refersTo;
-
-            // Validate the address against the A1 regex
-            bool isA1 = a1Regex.IsMatch(address);
-
-            // Use the RefersTo string as an identifier (Name property may not be available in some versions)
-            Console.WriteLine($"Named range '{refersTo}' address '{address}' is {(isA1 ? "valid A1" : "invalid")}.");
-        }
-
-        try
-        {
-            // Save the workbook (no modifications made, just to follow lifecycle rules)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            return false;
         }
     }
 }

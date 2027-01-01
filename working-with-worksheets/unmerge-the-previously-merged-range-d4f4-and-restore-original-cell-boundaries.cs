@@ -1,95 +1,88 @@
-// Title: Programmatically unmerge the cell range D4:F4 in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to unmerge a specific range D4:F4 with Aspose.Cells | Aspose.Cells .NET how to split merged cells D4 to F4 | Unmerge merged cells in Excel using Aspose.Cells C# example | Restore original cell boundaries after merging with Aspose.Cells | Aspose.Cells UnMerge method usage for Excel range D4:F4
-// Tags: Aspose.Cells UnMerge method C# | unmerge cell range Excel Aspose.Cells | remove merged cells D4:F4 Aspose.Cells | restore original cell boundaries Aspose.Cells .NET | Excel worksheet cell unmerge operation C# | programmatic unmerge merged range Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The sample loads an existing workbook (or creates one with cells D4:F4 merged), obtains the D4:F4 range, checks if it is merged, calls the UnMerge() method to split the cells back to their original boundaries, and saves the result as output.xlsx.
-class Program
+namespace UnmergeRangeDemo
 {
-    static void Main()
+    class Program
     {
-        // Paths for the input and output Excel files
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook;
-
-        // Load an existing workbook if it exists; otherwise create a sample workbook with the merged range D4:F4
-        if (File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            try
-            {
-                workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load '{inputPath}': {ex.Message}");
-                return;
-            }
-        }
-        else
-        {
-            // Create a new workbook and merge D4:F4 to simulate the pre‑condition
-            workbook = new Workbook();
-            Worksheet ws = workbook.Worksheets[0];
+            const string inputFile = "merged.xlsx";
+            const string outputFile = "unmerged_output.xlsx";
 
-            // Merge cells D4 to F4
-            AsposeRange sampleRange = ws.Cells.CreateRange("D4", "F4");
-            sampleRange.Merge();
-            ws.Cells["D4"].PutValue("Merged Sample");
+            // Apply license if you have one.
+            // var license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            // Create a sample workbook if the input file does not exist.
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a sample workbook with merged range D4:F4.");
+                try
+                {
+                    CreateSampleWorkbookWithMergedRange(inputFile);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
+                }
+            }
 
             try
             {
-                workbook.Save(inputPath);
-                Console.WriteLine($"Sample workbook created and saved as '{inputPath}' with merged range D4:F4.");
+                // Load the workbook containing the merged range.
+                var workbook = new Workbook(inputFile);
+                var worksheet = workbook.Worksheets[0]; // First worksheet.
+
+                // Check whether D4 is part of a merged range.
+                var startCell = worksheet.Cells["D4"];
+                if (!startCell.IsMerged)
+                {
+                    Console.WriteLine("The range D4:F4 is not merged. No unmerge operation needed.");
+                }
+                else
+                {
+                    // Unmerge the range D4:F4.
+                    var mergedRange = worksheet.Cells.CreateRange("D4", "F4");
+                    mergedRange.UnMerge();
+
+                    Console.WriteLine($"After UnMerge - Is D4 merged? {worksheet.Cells["D4"].IsMerged}");
+                }
+
+                // Save the workbook with unmerged cells.
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Work on the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
+        /// <summary>
+        /// Creates a sample workbook with a merged range D4:F4 and saves it to the specified path.
+        /// </summary>
+        /// <param name="path">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbookWithMergedRange(string path)
+        {
+            var wb = new Workbook();
+            var ws = wb.Worksheets[0];
 
-        // Obtain the range representing D4:F4
-        AsposeRange targetRange = worksheet.Cells.CreateRange("D4", "F4");
+            // Populate cells that will be merged.
+            ws.Cells["D4"].PutValue("Merged Cell");
+            ws.Cells["E4"].PutValue("Will be merged");
+            ws.Cells["F4"].PutValue("Will be merged");
 
-        // Verify that the range is currently merged before attempting to unmerge
-        if (worksheet.Cells["D4"].IsMerged)
-        {
-            try
-            {
-                // Unmerge the range, restoring the original individual cells
-                targetRange.UnMerge();
-                Console.WriteLine("Successfully unmerged the range D4:F4.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during UnMerge operation: {ex.Message}");
-                return;
-            }
-        }
-        else
-        {
-            Console.WriteLine("The range D4:F4 is not merged; no unmerge operation performed.");
-        }
+            // Merge the range D4:F4.
+            var rangeToMerge = ws.Cells.CreateRange("D4", "F4");
+            rangeToMerge.Merge();
 
-        // Save the modified workbook
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Modified workbook saved as '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save the modified workbook: {ex.Message}");
+            // Save the workbook.
+            wb.Save(path);
+            Console.WriteLine($"Sample workbook with merged range D4:F4 created at \"{path}\".");
         }
     }
 }

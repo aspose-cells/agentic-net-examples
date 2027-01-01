@@ -1,41 +1,84 @@
-// Title: Implement a custom AbstractCalculationMonitor in C# to examine each cell in BeforeCalculate with Aspose.Cells
-// Common Searches: how to create a custom AbstractCalculationMonitor class in Aspose.Cells C# | override BeforeCalculate to log cell values during workbook calculation Aspose.Cells | inspect each cell before formula evaluation using Aspose.Cells calculation monitor | C# example for monitoring cell calculations with Aspose.Cells AbstractCalculationMonitor | debug formula calculation by implementing BeforeCalculate in Aspose.Cells
-// Tags: Aspose.Cells AbstractCalculationMonitor implementation | BeforeCalculate cell logging | formula evaluation monitoring C# | Aspose.Cells workbook calculation hook | cell-level monitoring Aspose.Cells .NET
-
+using Aspose.Cells;
 using System;
 using System.IO;
-using Aspose.Cells;
 
-// This example demonstrates how to derive a class from Aspose.Cells.AbstractCalculationMonitor, override the BeforeCalculate method to inspect each cell prior to formula evaluation, attach the monitor to a Workbook, execute CalculateFormula, and save the resulting workbook, with proper handling for missing input files and runtime errors.
-class Program
+namespace MyAsposeCellsApp
 {
-    static void Main()
+    // Custom calculation monitor that inspects each cell before it is calculated.
+    // Note: The ICalculationMonitor interface is not available in the current Aspose.Cells version,
+    // so this class is kept for reference but is not attached to the calculation engine.
+    public class MyCalculationMonitor
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists before attempting to load it.
-        if (!File.Exists(inputPath))
+        // Called before a cell's formula is evaluated.
+        public void BeforeCalculate(Cell cell)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
+            try
+            {
+                // Example inspection: write cell address and its current value to the console.
+                Console.WriteLine($"Before calculating cell {cell.Name}: Value = {cell.Value}");
+                // Additional inspection or validation logic can be placed here.
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in BeforeCalculate: {ex.Message}");
+            }
         }
 
-        try
+        // Called after a cell has been calculated.
+        public void AfterCalculate(Cell cell)
         {
-            // Load the existing workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Perform full calculation of the workbook.
-            workbook.CalculateFormula();
-
-            // Save the workbook after calculation.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            try
+            {
+                // No custom post‑calculation logic required for this example.
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error in AfterCalculate: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                string inputPath = "input.xlsx";
+
+                // Prevent FileNotFoundException by checking file existence.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found.");
+                    return;
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // If a calculation monitor were supported, it could be assigned here:
+                // workbook.Settings.CalculationOptions.CalculationMonitor = new MyCalculationMonitor();
+
+                // Recalculate all formulas.
+                try
+                {
+                    workbook.CalculateFormula();
+                }
+                catch (Exception calcEx)
+                {
+                    Console.WriteLine($"Error during formula calculation: {calcEx.Message}");
+                    // Continue or exit as needed.
+                }
+
+                // Save the processed workbook.
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook processed and saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

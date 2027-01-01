@@ -1,63 +1,99 @@
-// Title: Programmatically reorder PivotTable page fields to change filter priority using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to change the order of page fields in an Excel PivotTable with Aspose.Cells | How to set filter priority of PivotTable page fields using Aspose.Cells .NET | Move a PivotTable page field to a different position in a workbook via Aspose.Cells | Reorder Excel PivotTable page filters programmatically in C# | Aspose.Cells example for adjusting PivotTable page field sequence
-// Tags: Aspose.Cells reorder pivot page fields | C# change pivot filter priority | Excel PivotTable page field manipulation .NET | programmatic pivot page field ordering | adjust pivot table filter sequence with Aspose
+// Title: Programmatically reorder PivotTable page fields to change filter priority with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# reorder pivot table report filters programmatically | how to move the first page field to the last position in a PivotTable using Aspose.Cells | change filter priority of a PivotTable via Aspose.Cells API | clear all pivot filters after reordering page fields with Aspose.Cells
+// Tags: Aspose.Cells reorder pivot page fields | Aspose.Cells change pivot filter priority | Aspose.Cells clear pivot filters C# | Aspose.Cells refresh pivot data after field reorder
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an existing Excel workbook, accesses the first worksheet, retrieves a PivotTable named "PivotTable1", verifies that at least two page fields exist, moves the page field at index 1 to index 0 to change filter priority, and saves the modified workbook as a new file.
-class PivotTablePageFieldReorder
+namespace PivotPageFieldReorderDemo
 {
-    static void Main()
+    // The example loads an existing workbook, accesses the first PivotTable, displays its current page (report filter) fields, moves the first page field to the end of the collection using its BaseIndex, clears all filters, refreshes and recalculates the pivot, and saves the workbook with the updated filter priority.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "InputWithPivot.xlsx";
+            // Path to the source workbook that already contains a pivot table.
+            // The workbook must have at least one page field (report filter) defined.
+            const string sourcePath = "InputPivot.xlsx";
+            const string resultPath = "ReorderedPivot.xlsx";
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load the workbook.
+                Workbook workbook = new Workbook(sourcePath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Assume the first pivot table on the sheet is the target.
+                if (sheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found on the first worksheet.");
+                    return;
+                }
+
+                PivotTable pivot = sheet.PivotTables[0];
+                Console.WriteLine($"Pivot Table Name: {pivot.Name}");
+
+                // ------------------------------------------------------------
+                // 1. Display current page‑field order (filter priority)
+                // ------------------------------------------------------------
+                Console.WriteLine("\nCurrent Page Fields (Filter Priority):");
+                for (int i = 0; i < pivot.PageFields.Count; i++)
+                {
+                    PivotField pf = pivot.PageFields[i];
+                    Console.WriteLine($"  [{i}] {pf.Name}");
+                }
+
+                // ------------------------------------------------------------
+                // 2. Reorder page fields – move the first page field to the end
+                // ------------------------------------------------------------
+                if (pivot.PageFields.Count > 1)
+                {
+                    // Store the first field's base index (the index in the source data).
+                    int firstBaseIndex = pivot.PageFields[0].BaseIndex;
+
+                    // Remove the first field from the collection.
+                    pivot.PageFields.RemoveAt(0);
+
+                    // Add it back – AddByBaseIndex appends to the end of the collection.
+                    pivot.PageFields.AddByBaseIndex(firstBaseIndex);
+
+                    Console.WriteLine("\nPage fields reordered: first field moved to the last position.");
+                }
+                else
+                {
+                    Console.WriteLine("\nNot enough page fields to demonstrate reordering.");
+                }
+
+                // ------------------------------------------------------------
+                // 3. Verify the new order
+                // ------------------------------------------------------------
+                Console.WriteLine("\nNew Page Fields (Filter Priority):");
+                for (int i = 0; i < pivot.PageFields.Count; i++)
+                {
+                    PivotField pf = pivot.PageFields[i];
+                    Console.WriteLine($"  [{i}] {pf.Name}");
+                }
+
+                // ------------------------------------------------------------
+                // 4. (Optional) Clear all existing filters – useful when changing priority
+                // ------------------------------------------------------------
+                pivot.ClearFilters();
+                Console.WriteLine("\nAll filters cleared from the pivot table.");
+
+                // Refresh and recalculate the pivot table to apply changes.
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the modified workbook.
+                workbook.Save(resultPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{resultPath}'.");
             }
-
-            // Load the workbook containing the PivotTable
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the PivotTable by its name
-            string pivotName = "PivotTable1";
-            PivotTable pivotTable = sheet.PivotTables[pivotName];
-            if (pivotTable == null)
+            catch (Exception ex)
             {
-                Console.WriteLine($"PivotTable '{pivotName}' not found.");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Ensure there are at least two page fields to reorder
-            if (pivotTable.PageFields.Count < 2)
-            {
-                Console.WriteLine("Not enough page fields to reorder.");
-                return;
-            }
-
-            // Move the page field at index 1 to index 0
-            PivotField fieldToMove = pivotTable.PageFields[1];
-            pivotTable.PageFields.RemoveAt(1);
-            pivotTable.PageFields.Insert(0, fieldToMove);
-
-            // Save the updated workbook
-            string outputPath = "OutputReorderedPivot.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

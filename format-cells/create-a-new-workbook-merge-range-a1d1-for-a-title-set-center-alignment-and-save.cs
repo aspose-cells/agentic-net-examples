@@ -1,39 +1,57 @@
-// Title: Create a new workbook, merge cells A1:D1 into a centered title row, and save as XLSX with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge A1:D1 and center text in a workbook | How to set horizontal alignment for a merged cell using Aspose.Cells .NET | Saving a workbook with a merged title row using Aspose.Cells in C# | Create and style a title row by merging cells with Aspose.Cells for .NET | C# code to merge cells and apply center alignment in Aspose.Cells
-// Tags: centered merged cell style Aspose.Cells | workbook creation and save Aspose.Cells .NET | title row merge formatting Aspose.Cells | apply style to merged range Aspose.Cells C# | cell merging with Aspose.Cells .NET
+// Title: Generate an XLSX workbook, merge cells A1 to D1 for a centered bold title, and save with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge A1:D1 and center title text | How to create a merged title row with bold and centered alignment using Aspose.Cells .NET | Saving a workbook with a merged header range in XLSX via Aspose.Cells C# | Apply horizontal and vertical center alignment to merged cells in Aspose.Cells | Create a new workbook and merge cells for a title using Aspose.Cells API
+// Tags: Aspose.Cells range merging technique | centered title style in XLSX workbook | initialize workbook and save as Xlsx using Aspose | apply bold formatting to merged cell | create merged header row Aspose.Cells
 
 using System;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace AsposeCellsMergeTitle
 {
-    // The example demonstrates how to create a new Workbook, merge the range A1:D1 on the first worksheet, insert the text "Title" into the merged cells, apply a style that centers the text horizontally, and save the file as MergedTitle.xlsx using Aspose.Cells for .NET in C#.
+    // The example creates a new XLSX workbook, merges the range A1:D1 on the first worksheet, inserts "My Title" into the merged cell, applies a style that centers the text both horizontally and vertically and makes it bold, then saves the file as MergedTitle.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Merge cells A1:D1 (row 0, column 0, 1 row, 4 columns)
-            cells.Merge(0, 0, 1, 4);
+                // Create a range that spans A1:D1
+                AsposeRange titleRange = worksheet.Cells.CreateRange("A1", "D1");
 
-            // Set the title text in the merged cell
-            cells["A1"].PutValue("Title");
+                // Merge the cells in the range
+                titleRange.Merge();
 
-            // Create a style with center horizontal alignment
-            Style style = workbook.CreateStyle();
-            style.HorizontalAlignment = TextAlignmentType.Center;
+                // Put a title text into the merged cell (upper‑left cell of the range)
+                Cell titleCell = worksheet.Cells["A1"];
+                titleCell.PutValue("My Title");
 
-            // Apply the style to the merged cell
-            cells["A1"].SetStyle(style);
+                // Create a style with centered alignment
+                Style style = workbook.CreateStyle();
+                style.HorizontalAlignment = TextAlignmentType.Center;
+                style.VerticalAlignment = TextAlignmentType.Center;
+                style.Font.IsBold = true; // optional: make the title bold
 
-            // Save the workbook to a file
-            workbook.Save("MergedTitle.xlsx");
+                // Apply the style to the merged cell
+                titleCell.SetStyle(style);
+
+                // Save the workbook to a file
+                string outputPath = "MergedTitle.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

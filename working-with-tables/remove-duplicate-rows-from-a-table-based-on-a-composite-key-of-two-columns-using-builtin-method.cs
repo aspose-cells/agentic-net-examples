@@ -1,70 +1,96 @@
-// Title: Remove duplicate rows from an Excel worksheet using a composite key of two columns with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove duplicate rows based on two columns | How to use RemoveDuplicates with a composite key in Aspose.Cells | C# code to delete Excel rows that have the same values in column A and B | Eliminate duplicate records in an XLSX file using Aspose.Cells RemoveDuplicates method | Remove duplicate rows from a table after header row using Aspose.Cells .NET
-// Tags: Aspose.Cells RemoveDuplicates method usage | duplicate row removal based on composite key C# | Excel worksheet duplicate elimination Aspose.Cells | remove duplicate rows Excel .NET API | composite key duplicate detection Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace RemoveDuplicateRowsExample
 {
-    // The example loads an XLSX workbook, determines the data range after the header row, and calls worksheet.Cells.RemoveDuplicates with parameters that define a two‑column composite key. Rows sharing identical values in those columns are removed, and the cleaned workbook is saved to a new file. Error handling covers missing input files and empty data ranges.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
-
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
+                // Populate sample data with duplicate rows based on a composite key (ID + Category)
+                // Header row
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Category");
+                cells["C1"].PutValue("Value");
 
-                // Get the first worksheet
-                var worksheet = workbook.Worksheets[0];
+                // Data rows (some duplicates)
+                // Row 2
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("A");
+                cells["C2"].PutValue(100);
+                // Row 3 (duplicate of Row 2 on ID+Category)
+                cells["A3"].PutValue(1);
+                cells["B3"].PutValue("A");
+                cells["C3"].PutValue(150);
+                // Row 4
+                cells["A4"].PutValue(2);
+                cells["B4"].PutValue("B");
+                cells["C4"].PutValue(200);
+                // Row 5 (duplicate of Row 4 on ID+Category)
+                cells["A5"].PutValue(2);
+                cells["B5"].PutValue("B");
+                cells["C5"].PutValue(250);
+                // Row 6 (unique)
+                cells["A6"].PutValue(3);
+                cells["B6"].PutValue("C");
+                cells["C6"].PutValue(300);
 
-                // Settings for the composite key
-                int headerRowIndex = 0;          // Header row (zero‑based)
-                int keyFirstColumnIndex = 0;     // First column of the key (e.g., column A)
-                int keyColumnCount = 2;          // Number of columns forming the key (e.g., A and B)
+                Console.WriteLine("Before removing duplicates:");
+                PrintRange(cells, 0, 0, 5, 2); // rows 0‑5 (including header), columns 0‑2
 
-                // Determine data range
-                int dataStartRow = headerRowIndex + 1; // First data row (zero‑based)
-                int totalDataRows = worksheet.Cells.MaxDataRow - dataStartRow + 1;
+                // Define the range that contains the data (including header)
+                int startRow = 0;          // zero‑based index, header row
+                int startColumn = 0;       // column A
+                int totalRows = 6;         // total rows including header (A1:C6)
+                int totalColumns = 3;      // columns A, B, C
 
-                if (totalDataRows <= 0)
-                {
-                    Console.WriteLine("No data rows found to process.");
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to {outputPath}");
-                    return;
-                }
+                // Composite key columns (zero‑based). Here we use ID (A) and Category (B)
+                int[] keyColumns = new int[] { 0, 1 };
 
-                // Remove duplicate rows based on the composite key columns
-                // columnOffsets = null indicates contiguous columns starting at keyFirstColumnIndex
-                worksheet.Cells.RemoveDuplicates(
-                    dataStartRow,          // start row
-                    keyFirstColumnIndex,  // start column
-                    totalDataRows,        // total rows to process
-                    keyColumnCount,       // total columns that constitute the key
-                    false,                // case‑sensitive comparison flag
-                    null);                // columnOffsets (null for default)
+                // Remove duplicates based on the composite key.
+                // Note: In some Aspose.Cells versions the parameter order is
+                // (startRow, startColumn, totalRows, totalColumns, hasHeaders, keyColumns)
+                cells.RemoveDuplicates(startRow, startColumn, totalRows, totalColumns, true, keyColumns);
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine("\nAfter removing duplicates:");
+                // After removal, the number of rows may have changed.
+                // Re‑calculate the used range to print the result.
+                int usedRows = worksheet.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based
+                PrintRange(cells, 0, 0, usedRows - 1, 2);
+
+                // Save the workbook to verify the result in Excel
+                string outputPath = "RemovedDuplicates.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Helper method to print a rectangular range to the console.
+        /// </summary>
+        static void PrintRange(Cells cells, int startRow, int startColumn, int endRow, int endColumn)
+        {
+            for (int r = startRow; r <= endRow; r++)
+            {
+                for (int c = startColumn; c <= endColumn; c++)
+                {
+                    Cell cell = cells[r, c];
+                    string value = cell.Type == CellValueType.IsNull ? "" : cell.StringValue;
+                    Console.Write(value);
+                    if (c < endColumn) Console.Write("\t");
+                }
+                Console.WriteLine();
             }
         }
     }

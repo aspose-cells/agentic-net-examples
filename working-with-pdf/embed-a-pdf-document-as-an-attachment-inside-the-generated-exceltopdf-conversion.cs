@@ -1,120 +1,71 @@
-// Title: Add a PDF attachment to an Excel‑to‑PDF conversion using Aspose.Cells and Aspose.Pdf in C#
-// Common Searches: c# convert xlsx to pdf and embed another pdf as attachment using Aspose | how to attach a PDF file to a PDF generated from Excel with Aspose.Cells in .NET | using reflection to add a file specification to a PDF with Aspose.Pdf after Excel conversion | programmatically add secondary PDF to Aspose.Cells PDF output in C# | fallback to copy intermediate PDF when Aspose.Pdf assembly is unavailable
-// Tags: Aspose.Cells Excel to PDF conversion C# | Aspose.Pdf add file attachment C# | PDF attachment via reflection Aspose.Pdf | intermediate PDF handling Aspose.Cells | fallback copy PDF when Aspose.Pdf missing
-
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
 namespace ExcelToPdfWithAttachment
 {
-    // The sample verifies the Excel and attachment files, converts the workbook to an intermediate PDF with Aspose.Cells, then loads Aspose.Pdf via reflection to create a Document and a FileSpecification, adds the PDF as an attachment, and saves the final PDF. If Aspose.Pdf cannot be loaded, it falls back to copying the intermediate PDF, and cleans up temporary files.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust as needed or pass via command‑line arguments
-            string excelPath = "input.xlsx";
-            string pdfAttachmentPath = "attachment.pdf";
-            string intermediatePdfPath = "output_intermediate.pdf";
-            string finalPdfPath = "output_with_attachment.pdf";
+            // Paths for the files used in the demo
+            const string excelPath = "sample.xlsx";
+            const string outputPdfPath = "output.pdf";
 
             try
             {
                 // ------------------------------------------------------------
-                // 1. Verify source files exist
+                // 1. Prepare a sample Excel workbook (or load an existing one)
                 // ------------------------------------------------------------
-                if (!File.Exists(excelPath))
-                    throw new FileNotFoundException($"Excel file not found: {excelPath}");
-
-                if (!File.Exists(pdfAttachmentPath))
-                    throw new FileNotFoundException($"PDF attachment not found: {pdfAttachmentPath}");
-
-                // ------------------------------------------------------------
-                // 2. Load the Excel workbook and convert to PDF using Aspose.Cells
-                // ------------------------------------------------------------
-                using (Workbook workbook = new Workbook(excelPath))
+                Workbook workbook;
+                if (File.Exists(excelPath))
                 {
-                    PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
-                    {
-                        OnePagePerSheet = false,
-                        Compliance = PdfCompliance.PdfA1b
-                    };
+                    workbook = new Workbook(excelPath);
+                    Console.WriteLine($"Loaded existing workbook: {excelPath}");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Demo";
 
-                    workbook.Save(intermediatePdfPath, pdfSaveOptions);
-                    Console.WriteLine($"Excel converted to PDF: {intermediatePdfPath}");
+                    // Populate some data
+                    sheet.Cells["A1"].PutValue("Product");
+                    sheet.Cells["B1"].PutValue("Quantity");
+                    sheet.Cells["A2"].PutValue("Apple");
+                    sheet.Cells["B2"].PutValue(10);
+                    sheet.Cells["A3"].PutValue("Banana");
+                    sheet.Cells["B3"].PutValue(20);
+                    sheet.Cells["A4"].PutValue("Total");
+                    sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+                    // Calculate formulas so that the total is evaluated
+                    workbook.CalculateFormula();
+
+                    // Save the sample workbook for reference
+                    workbook.Save(excelPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Created sample workbook: {excelPath}");
                 }
 
                 // ------------------------------------------------------------
-                // 3. Verify the intermediate PDF was created
+                // 2. Convert the workbook to PDF using Aspose.Cells
                 // ------------------------------------------------------------
-                if (!File.Exists(intermediatePdfPath))
-                    throw new FileNotFoundException($"Intermediate PDF not created: {intermediatePdfPath}");
-
-                // ------------------------------------------------------------
-                // 4. Attempt to add the PDF attachment using Aspose.Pdf (loaded via reflection)
-                // ------------------------------------------------------------
-                try
+                var pdfSaveOptions = new PdfSaveOptions
                 {
-                    // Load Aspose.Pdf assembly at runtime
-                    Assembly pdfAssembly = Assembly.Load("Aspose.Pdf");
-                    Type documentType = pdfAssembly.GetType("Aspose.Pdf.Document");
-                    Type fileSpecType = pdfAssembly.GetType("Aspose.Pdf.FileSpecification");
+                    // Example of a custom option – you can adjust as needed
+                    OnePagePerSheet = false,
+                    Compliance = PdfCompliance.PdfA1b
+                };
 
-                    if (documentType == null || fileSpecType == null)
-                        throw new InvalidOperationException("Required Aspose.Pdf types not found.");
-
-                    // Create Document instance for the intermediate PDF
-                    object pdfDocument = Activator.CreateInstance(documentType, intermediatePdfPath);
-
-                    // Create FileSpecification for the attachment
-                    object attachmentSpec = Activator.CreateInstance(fileSpecType, pdfAttachmentPath);
-                    PropertyInfo descProp = fileSpecType.GetProperty("Description");
-                    PropertyInfo nameProp = fileSpecType.GetProperty("FileName");
-                    descProp?.SetValue(attachmentSpec, "Embedded PDF attachment");
-                    nameProp?.SetValue(attachmentSpec, Path.GetFileName(pdfAttachmentPath));
-
-                    // Add the attachment to the PDF document
-                    PropertyInfo attachmentsProp = documentType.GetProperty("Attachments");
-                    object attachments = attachmentsProp?.GetValue(pdfDocument);
-                    MethodInfo addMethod = attachments?.GetType().GetMethod("Add");
-                    addMethod?.Invoke(attachments, new[] { attachmentSpec });
-
-                    // Save the final PDF with the attachment
-                    MethodInfo saveMethod = documentType.GetMethod("Save", new[] { typeof(string) });
-                    saveMethod?.Invoke(pdfDocument, new object[] { finalPdfPath });
-
-                    Console.WriteLine($"Final PDF with attachment saved: {finalPdfPath}");
-                }
-                catch (Exception ex)
-                {
-                    // If Aspose.Pdf is not available, fall back to saving the intermediate PDF as final output
-                    Console.Error.WriteLine("Attachment step skipped (Aspose.Pdf not available or error occurred):");
-                    Console.Error.WriteLine(ex.Message);
-                    File.Copy(intermediatePdfPath, finalPdfPath, true);
-                    Console.WriteLine($"Final PDF saved without attachment: {finalPdfPath}");
-                }
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+                Console.WriteLine($"Workbook converted to PDF: {outputPdfPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                // Clean up the intermediate file if you don't need it
-                try
-                {
-                    if (File.Exists(intermediatePdfPath))
-                        File.Delete(intermediatePdfPath);
-                }
-                catch
-                {
-                    // Ignored – not critical
-                }
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

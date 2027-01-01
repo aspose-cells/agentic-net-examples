@@ -1,22 +1,16 @@
-// Title: Import XML data into an Excel workbook and link worksheet cells to XML map elements with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells import XML file into worksheet using an XML map | How to bind Excel cells to XML schema elements with Aspose.Cells | Retrieve cells linked to a specific XML map query path in Aspose.Cells C# | Save workbook after importing XML stream using Aspose.Cells .NET | GetAreasOfXmlMapQuery example for locating linked cells in Aspose.Cells
-// Tags: Aspose.Cells XML map import C# | link worksheet cells to XML schema elements | GetAreasOfXmlMapQuery usage | import XML stream into Excel workbook | save workbook as XLSX after XML import | XML map query path cell retrieval Aspose.Cells | add XML map from XSD string Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using System.Collections;
+using Aspose.Cells.Tables;   // Required for ListObject and related classes
 
-// The example creates a new workbook, adds an XML map from an XSD string, imports XML data from a memory stream into the first worksheet, uses GetAreasOfXmlMapQuery to find cells linked to the '/Products/Product/Name' path, prints the linked cell values, and saves the result as an XLSX file.
 class Program
 {
     static void Main()
     {
-        // Path to the output workbook
-        const string outputFile = "XmlMapLinkedWorkbook.xlsx";
-
-        // Sample XML schema (XSD) defining the structure of the XML data
-        string xmlSchema = @"
+        // -----------------------------------------------------------------
+        // 1. Prepare sample XML schema (XSD) and XML data in temporary files.
+        // -----------------------------------------------------------------
+        string xsdContent = @"<?xml version='1.0' encoding='utf-8'?>
 <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
   <xs:element name='Products'>
     <xs:complexType>
@@ -34,90 +28,129 @@ class Program
   </xs:element>
 </xs:schema>";
 
-        // Sample XML data that conforms to the above schema
-        string xmlData = @"
+        string xmlContent = @"<?xml version='1.0' encoding='utf-8'?>
 <Products>
-    <Product>
-        <Name>Laptop</Name>
-        <Price>999.99</Price>
-    </Product>
-    <Product>
-        <Name>Phone</Name>
-        <Price>699.99</Price>
-    </Product>
-    <Product>
-        <Name>Tablet</Name>
-        <Price>399.99</Price>
-    </Product>
+  <Product>
+    <Name>Laptop</Name>
+    <Price>999.99</Price>
+  </Product>
+  <Product>
+    <Name>Phone</Name>
+    <Price>699.99</Price>
+  </Product>
+  <Product>
+    <Name>Tablet</Name>
+    <Price>399.99</Price>
+  </Product>
 </Products>";
 
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
-        worksheet.Name = "Products";
+        // Write to temporary files (these files are deleted at the end of the program)
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeXmlMapDemo");
+        Directory.CreateDirectory(tempFolder);
+        string xsdPath = Path.Combine(tempFolder, "Products.xsd");
+        string xmlPath = Path.Combine(tempFolder, "Products.xml");
+        File.WriteAllText(xsdPath, xsdContent);
+        File.WriteAllText(xmlPath, xmlContent);
 
         try
         {
-            // ------------------------------------------------------------
-            // 1. Add the XML map to the workbook using the schema string.
-            // ------------------------------------------------------------
-            int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+            // -----------------------------------------------------------------
+            // 2. Create a new workbook and add an XML map based on the XSD.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            // Ensure the XSD file exists before adding the map.
+            if (!File.Exists(xsdPath))
+                throw new FileNotFoundException("XSD file not found.", xsdPath);
+
+            int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdPath);
             XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
             Console.WriteLine($"XML Map added. Name: {xmlMap.Name}, Root element: {xmlMap.RootElementName}");
 
-            // ------------------------------------------------------------
-            // 2. Import the XML data into the worksheet starting at cell A1.
-            //    ImportXml will use the previously added XmlMap to map elements.
-            // ------------------------------------------------------------
-            using (MemoryStream xmlStream = new MemoryStream())
-            using (StreamWriter writer = new StreamWriter(xmlStream))
+            // -----------------------------------------------------------------
+            // 3. Import the XML data into the first worksheet.
+            // -----------------------------------------------------------------
+            if (!File.Exists(xmlPath))
+                throw new FileNotFoundException("XML file not found.", xmlPath);
+
+            string sheetName = workbook.Worksheets[0].Name; // default "Sheet1"
+            workbook.ImportXml(xmlPath, sheetName, 0, 0);   // start at A1 (row 0, col 0)
+
+            // Save intermediate workbook to verify import (optional)
+            string intermediatePath = Path.Combine(tempFolder, "ImportedXml.xlsx");
+            workbook.Save(intermediatePath, SaveFormat.Xlsx);
+            Console.WriteLine($"XML data imported and saved to: {intermediatePath}");
+
+            // -----------------------------------------------------------------
+            // 4. Create a ListObject (Excel table) that is linked to the XML map.
+            // -----------------------------------------------------------------
+            Worksheet ws = workbook.Worksheets[0];
+
+            // Add a ListObject linked to the previously created XmlMap.
+            // Overload: Add(string name, string source, bool hasHeaders)
+            // 'source' is the name of the XmlMap to which the table will be linked.
+            int listObjectIndex = ws.ListObjects.Add("ProductsTable", xmlMap.Name, true);
+            ListObject listObject = ws.ListObjects[listObjectIndex];
+
+            // Verify the link by retrieving the map from the ListObject.
+            XmlMap linkedMap = listObject.XmlMap;
+            if (linkedMap != null)
             {
-                writer.Write(xmlData);
-                writer.Flush();
-                xmlStream.Position = 0; // Reset stream position for reading
-
-                // Import XML data into the worksheet. The map is automatically applied.
-                workbook.ImportXml(xmlStream, worksheet.Name, 0, 0);
-            }
-
-            // ------------------------------------------------------------
-            // 3. Verify the linking by querying the map for a specific element path.
-            //    Use the modern GetAreasOfXmlMapQuery method.
-            // ------------------------------------------------------------
-            // Path to the <Name> element inside each <Product>
-            string queryPath = "/Products/Product/Name";
-
-            CellArea[] linkedAreas = worksheet.GetAreasOfXmlMapQuery(queryPath, xmlMap);
-            if (linkedAreas.Length > 0)
-            {
-                Console.WriteLine($"Found {linkedAreas.Length} cell area(s) linked to path '{queryPath}':");
-                foreach (CellArea area in linkedAreas)
-                {
-                    // The area may span multiple rows; iterate through each cell.
-                    for (int row = area.StartRow; row <= area.EndRow; row++)
-                    {
-                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
-                        {
-                            Cell cell = worksheet.Cells[row, col];
-                            Console.WriteLine($"  Cell {cell.Name}: \"{cell.StringValue}\"");
-                        }
-                    }
-                }
+                Console.WriteLine($"ListObject 'ProductsTable' is linked to XML map '{linkedMap.Name}'.");
             }
             else
             {
-                Console.WriteLine($"No cells linked to path '{queryPath}'.");
+                Console.WriteLine("ListObject 'ProductsTable' is NOT linked to any XML map.");
             }
 
-            // ------------------------------------------------------------
-            // 4. Save the workbook to verify the result.
-            // ------------------------------------------------------------
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputFile}'.");
+            // -----------------------------------------------------------------
+            // 5. Demonstrate updating the XML source and refreshing the linked cells.
+            // -----------------------------------------------------------------
+            string updatedXmlContent = @"<?xml version='1.0' encoding='utf-8'?>
+<Products>
+  <Product>
+    <Name>Laptop</Name>
+    <Price>899.99</Price> <!-- price reduced -->
+  </Product>
+  <Product>
+    <Name>Phone</Name>
+    <Price>649.99</Price>
+  </Product>
+  <Product>
+    <Name>Tablet</Name>
+    <Price>379.99</Price>
+  </Product>
+</Products>";
+            File.WriteAllText(xmlPath, updatedXmlContent);
+
+            // Re‑import the updated XML into the same location.
+            workbook.ImportXml(xmlPath, sheetName, 0, 0);
+            Console.WriteLine("XML data re‑imported after modification.");
+
+            // Save final workbook.
+            string finalPath = Path.Combine(tempFolder, "FinalLinkedWorkbook.xlsx");
+            workbook.Save(finalPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Final workbook saved to: {finalPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
+        finally
+        {
+            // Clean up temporary files (optional – comment out if you want to inspect them)
+            try
+            {
+                if (Directory.Exists(tempFolder))
+                {
+                    Directory.Delete(tempFolder, true);
+                }
+            }
+            catch
+            {
+                // Ignored – files may be locked if opened in Excel.
+            }
         }
     }
 }

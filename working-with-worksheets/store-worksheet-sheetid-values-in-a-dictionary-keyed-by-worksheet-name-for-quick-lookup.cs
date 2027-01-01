@@ -1,55 +1,93 @@
-// Title: Map worksheet names to their SheetId indices with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get worksheet index by name | How to create a dictionary of worksheet names and sheet IDs in Aspose.Cells | Retrieve SheetId for a specific worksheet using Aspose.Cells .NET | Iterate through worksheets and store their indices in a C# dictionary | Case‑insensitive lookup of worksheet SheetId in an Aspose.Cells workbook | Aspose.Cells example for mapping worksheet names to sheet indexes
-// Tags: worksheet name to sheetid mapping Aspose.Cells | c# dictionary of worksheet indices | iterate workbook worksheets Aspose.Cells | case-insensitive worksheet lookup .NET | aspocells sheet index retrieval example
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetIdMapperApp
+namespace WorksheetSheetIdDictionaryDemo
 {
-    // The sample loads an Excel file with Aspose.Cells, iterates over all worksheets, and builds a case‑insensitive Dictionary<string,int> where each key is the worksheet name and each value is its SheetId (index). It then prints the mapping and includes basic file‑existence checking and exception handling.
-    class WorksheetIdMapper
+    class Program
     {
-        static void Main()
+        /// <summary>
+        /// Entry point of the program.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line arguments.
+        /// args[0] – path to the input Excel file (default: "input.xlsx").
+        /// args[1] – worksheet name to look up (optional).
+        /// </param>
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
+            // Determine the workbook file path.
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: File '{inputPath}' not found.");
+                Console.Error.WriteLine($"Error: Workbook file \"{workbookPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-                // Dictionary to hold worksheet name as key and its unique index as value
-                Dictionary<string, int> sheetIdMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                // Build a dictionary: key = worksheet name, value = TabId (SheetId).
+                Dictionary<string, int> sheetIdByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-                // Iterate through all worksheets and store their names and indices
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    sheetIdMap[sheet.Name] = sheet.Index;
+                    // Worksheet.Name is the visible name.
+                    // Worksheet.TabId is the internal sheet identifier (SheetId).
+                    sheetIdByName[sheet.Name] = sheet.TabId;
                 }
 
-                // Output the mapping
-                foreach (KeyValuePair<string, int> kvp in sheetIdMap)
+                // Display all collected entries.
+                Console.WriteLine("Worksheet Name -> SheetId (TabId) mapping:");
+                foreach (KeyValuePair<string, int> kvp in sheetIdByName)
                 {
-                    Console.WriteLine($"Worksheet: {kvp.Key}, SheetId: {kvp.Value}");
+                    Console.WriteLine($"  \"{kvp.Key}\" => {kvp.Value}");
                 }
 
-                // (Optional) Save the workbook if any changes were made
-                // workbook.Save("output.xlsx");
+                // If a worksheet name was supplied, perform a lookup.
+                if (args.Length > 1)
+                {
+                    string lookupName = args[1];
+                    if (sheetIdByName.TryGetValue(lookupName, out int sheetId))
+                    {
+                        Console.WriteLine($"\nLookup: Worksheet \"{lookupName}\" has SheetId (TabId) = {sheetId}.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"\nLookup: Worksheet \"{lookupName}\" was not found in the workbook.");
+                    }
+                }
+                else
+                {
+                    // Interactive lookup if no name provided via arguments.
+                    Console.WriteLine("\nEnter a worksheet name to retrieve its SheetId (or press Enter to exit):");
+                    while (true)
+                    {
+                        Console.Write("> ");
+                        string input = Console.ReadLine();
+                        if (string.IsNullOrWhiteSpace(input))
+                            break;
+
+                        if (sheetIdByName.TryGetValue(input, out int id))
+                        {
+                            Console.WriteLine($"Worksheet \"{input}\" has SheetId (TabId) = {id}.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Worksheet \"{input}\" not found. Try another name or press Enter to quit.");
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any unexpected errors.
+                Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

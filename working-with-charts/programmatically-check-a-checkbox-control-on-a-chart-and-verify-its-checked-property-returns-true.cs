@@ -1,6 +1,6 @@
-// Title: Add a CheckBox to an Aspose.Cells chart, set it checked, and confirm its state in C#
-// Common Searches: C# Aspose.Cells how to place a checkbox on a chart and read its Value property | Aspose.Cells chart checkbox checked verification example | set checkbox to true and link it to a cell using Aspose.Cells .NET | retrieve checkbox state from a chart in an Excel file with Aspose.Cells | programmatically check a chart control and validate the linked cell in Aspose.Cells
-// Tags: Aspose.Cells chart checkbox control C# | set checkbox value Aspose.Cells | verify checkbox linked cell Aspose.Cells | Aspose.Cells add chart control programmatically | Aspose.Cells save workbook xlsx C#
+// Title: How to programmatically check a CheckBox on an Excel chart and confirm its Value using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set checkbox value on a worksheet chart | verify checkbox checked state after setting Value property in Aspose.Cells | add checkbox control near a chart and read its Value with Aspose.Cells .NET | link worksheet checkbox to a cell and get checked status using Aspose.Cells | sample code for checking a checkbox on an Excel chart with Aspose.Cells
+// Tags: programmatic checkbox value assignment Aspose.Cells | checkbox control placement next to chart Aspose.Cells | retrieve checkbox checked property Aspose.Cells C# | worksheet checkbox linked cell handling Aspose.Cells | Excel chart with interactive checkbox Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -9,79 +9,71 @@ using Aspose.Cells.Drawing;
 
 namespace CheckBoxOnChartDemo
 {
-    // The sample creates a workbook, adds a column chart, inserts a CheckBox over the chart, sets its Value to true, links it to cell C1, saves the file as XLSX, then reads the CheckBox.Value and the linked cell to confirm the checkbox is checked.
+    // The example creates a workbook, adds a column chart, inserts a CheckBox control beside the chart, sets its text and linked cell, programmatically checks the box by assigning true to its Value property, reads back the Value to verify the checked state, writes the state to the linked cell, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string outputPath = "CheckBoxOnChartDemo.xlsx";
-
             try
             {
-                // Create a new workbook and get the first worksheet
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate data for the chart
+                // 2. Populate data for the chart
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A2"].PutValue("Item 1");
+                sheet.Cells["A3"].PutValue("Item 2");
+                sheet.Cells["A4"].PutValue("Item 3");
                 sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B4"].PutValue(30);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(20);
 
-                // Add a column chart
+                // 3. Add a column chart based on the data range A1:B4
                 int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
                 Chart chart = sheet.Charts[chartIndex];
                 chart.NSeries.Add("B2:B4", true);
-                // Category data can be inferred; explicit assignment is optional
+                chart.NSeries.CategoryData = "A2:A4";
                 chart.Title.Text = "Sample Column Chart";
 
-                // Add a CheckBox control positioned over the chart area
-                CheckBoxCollection checkBoxes = sheet.CheckBoxes;
-                int upperLeftRow = 6;      // 0‑based row index
-                int upperLeftColumn = 8;   // 0‑based column index
-                int height = 20;           // height in pixels
-                int width = 100;           // width in pixels
+                // 4. Add a CheckBox control near the chart (positioned on the worksheet)
+                //    Parameters: upperLeftRow, upperLeftColumn, height (pixels), width (pixels)
+                CheckBoxCollection checkBoxCollection = sheet.CheckBoxes;
+                int checkBoxRow = 2;      // 0‑based row index
+                int checkBoxColumn = 12;  // 0‑based column index – place it to the right of the chart
+                int checkBoxHeight = 20;
+                int checkBoxWidth = 100;
 
-                int checkBoxIdx = checkBoxes.Add(upperLeftRow, upperLeftColumn, height, width);
-                CheckBox checkBox = checkBoxes[checkBoxIdx];
+                int checkBoxIdx = checkBoxCollection.Add(checkBoxRow, checkBoxColumn, checkBoxHeight, checkBoxWidth);
+                CheckBox checkBox = checkBoxCollection[checkBoxIdx];
 
-                // Set CheckBox properties
-                checkBox.Text = "Show Details";
-                checkBox.Value = true;               // Check the box
-                checkBox.LinkedCell = "$C$1";         // Optional linked cell
+                // 5. Configure the CheckBox
+                checkBox.Text = "Accept Terms";
+                checkBox.LinkedCell = "C1"; // optional linking to a cell
 
-                // Write the linked cell value to reflect the checked state (true -> 1)
-                sheet.Cells["C1"].PutValue(checkBox.Value ? 1 : 0);
+                // Use the Value property (bool) to set the checked state
+                checkBox.Value = true; // programmatically check the box
 
-                // Save the workbook
+                // 6. Verify that the CheckBox is indeed checked
+                bool isChecked = checkBox.Value; // should be true
+                Console.WriteLine($"CheckBox \"{checkBox.Text}\" checked state: {isChecked}");
+
+                // 7. (Optional) Write the checked state back to the linked cell for visual confirmation
+                if (!string.IsNullOrEmpty(checkBox.LinkedCell))
+                {
+                    sheet.Cells[checkBox.LinkedCell].PutValue(isChecked);
+                }
+
+                // 8. Save the workbook to demonstrate the result
+                string outputPath = "CheckBoxOnChartDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-
-                // Verify that the CheckBox is indeed checked
-                bool isChecked = checkBox.Value; // Value indicates the checked state
-                Console.WriteLine($"CheckBox.Checked (via Value) = {isChecked}");
-
-                // Additional verification using the linked cell
-                object linkedCellValue = sheet.Cells["C1"].Value;
-                Console.WriteLine($"Linked cell C1 value = {linkedCellValue}");
-
-                // Simple assertion
-                if (isChecked && Convert.ToInt32(linkedCellValue) == 1)
-                {
-                    Console.WriteLine("Verification succeeded: CheckBox is checked.");
-                }
-                else
-                {
-                    Console.WriteLine("Verification failed: CheckBox state is not as expected.");
-                }
+                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

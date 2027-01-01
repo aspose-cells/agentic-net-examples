@@ -1,88 +1,77 @@
-// Title: Recalculate all formulas in an XLSX workbook and export it as a password‑protected PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to recalculate all Excel formulas and generate a password‑protected PDF using Aspose.Cells | how to apply user and owner passwords when saving an XLSX workbook as PDF with Aspose.Cells .NET | example of using PdfSecurityOptions in Aspose.Cells to restrict PDF permissions | command line tool for converting XLSX to encrypted PDF with formula evaluation in C# | Aspose.Cells PDF export with custom security settings and formula calculation
-// Tags: formula recalculation Aspose.Cells C# | password‑protected PDF export Aspose.Cells | PdfSecurityOptions configuration Aspose.Cells | XLSX to PDF conversion with security Aspose.Cells | restrict PDF permissions Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 using Aspose.Cells.Rendering.PdfSecurity;
 
-// The sample loads an XLSX file with Aspose.Cells, forces a full formula recalculation, configures PdfSecurityOptions (user/owner passwords and permission flags), and saves the workbook as a password‑protected PDF. It demonstrates command‑line argument handling, file validation, and error reporting in C#.
-class Program
+namespace AsposeCellsPdfPasswordExample
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Determine input and output file paths
-        string inputPath;
-        string outputPath;
-        string userPassword = "User@123";
-        string ownerPassword = "Owner@123";
-
-        if (args.Length >= 1)
+        static void Main(string[] args)
         {
-            inputPath = args[0];
-        }
-        else
-        {
-            Console.WriteLine("Please provide the path to the source XLSX file as the first argument.");
-            return;
-        }
+            // Define input and output file paths
+            string inputXlsxPath = "input.xlsx";
+            string outputPdfPath = "output_protected.pdf";
 
-        if (args.Length >= 2)
-        {
-            outputPath = args[1];
-        }
-        else
-        {
-            // Default output file in the same directory with .pdf extension
-            outputPath = Path.ChangeExtension(inputPath, ".pdf");
-        }
+            // Passwords for PDF protection
+            const string userPassword = "User123!";
+            const string ownerPassword = "Owner123!";
 
-        // Validate input file
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Calculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Prepare PDF save options with security (password protection)
-            PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
-
-            PdfSecurityOptions securityOptions = new PdfSecurityOptions
+            try
             {
-                UserPassword = userPassword,
-                OwnerPassword = ownerPassword,
-                // Example permissions – adjust as needed
-                PrintPermission = true,
-                ModifyDocumentPermission = false,
-                ExtractContentPermission = false,
-                AnnotationsPermission = true,
-                FillFormsPermission = true,
-                FullQualityPrintPermission = true,
-                AssembleDocumentPermission = false,
-                AccessibilityExtractContent = true
-            };
+                // Verify that the input file exists
+                if (!File.Exists(inputXlsxPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputXlsxPath}\" does not exist.");
+                    return;
+                }
 
-            pdfSaveOptions.SecurityOptions = securityOptions;
+                // Load the workbook from the XLSX file
+                Workbook workbook = new Workbook(inputXlsxPath);
 
-            // Save the workbook as a password‑protected PDF
-            workbook.Save(outputPath, pdfSaveOptions);
+                // Calculate all formulas in the workbook
+                // This ensures that any cells containing formulas are evaluated before saving
+                workbook.CalculateFormula();
 
-            Console.WriteLine($"Successfully saved PDF to \"{outputPath}\" with user password \"{userPassword}\" and owner password \"{ownerPassword}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred during processing:");
-            Console.WriteLine(ex.Message);
+                // Prepare PDF save options with security (password protection)
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
+
+                // Configure PDF security options
+                PdfSecurityOptions securityOptions = new PdfSecurityOptions
+                {
+                    // User password is required to open the PDF (limited permissions)
+                    UserPassword = userPassword,
+
+                    // Owner password grants full access and can be used to change permissions
+                    OwnerPassword = ownerPassword,
+
+                    // Example permissions – adjust as needed
+                    PrintPermission = true,
+                    ModifyDocumentPermission = false,
+                    ExtractContentPermission = false,
+                    AnnotationsPermission = true,
+                    FillFormsPermission = true,
+                    FullQualityPrintPermission = true,
+                    AssembleDocumentPermission = false,
+                    AccessibilityExtractContent = true
+                };
+
+                // Assign the security options to the PDF save options
+                pdfSaveOptions.SecurityOptions = securityOptions;
+
+                // Save the workbook as a password‑protected PDF
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+
+                Console.WriteLine($"Successfully saved password‑protected PDF to \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

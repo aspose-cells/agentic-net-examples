@@ -1,41 +1,58 @@
-// Title: How to set PdfSaveOptions.CompressionLevel to Maximum in Aspose.Cells for C# to shrink PDF output size
-// Common Searches: Aspose.Cells C# set PdfSaveOptions.CompressionLevel to Maximum for smaller PDF files | reduce PDF file size when saving workbook with Aspose.Cells by using maximum compression | configure PDF export compression level in Aspose.Cells .NET example | C# code to export Excel to PDF with highest compression using Aspose.Cells | Aspose.Cells PdfSaveOptions compression options for minimizing PDF size
-// Tags: PdfSaveOptions compression level maximum | Aspose.Cells PDF size reduction | C# export workbook to compressed PDF | Aspose.Cells PDF compression settings .NET | set maximum PDF compression Aspose.Cells | optimize PDF output size Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a Workbook, adds data, initializes a PdfSaveOptions object, and saves the workbook as a PDF. It shows where to set PdfSaveOptions.CompressionLevel to Maximum to reduce the generated PDF file size.
-class PdfCompressionExample
+namespace PdfCompressionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook(); // For loading: 
-                                                // if (File.Exists("input.xlsx"))
-                                                //     workbook = new Workbook("input.xlsx");
+            try
+            {
+                // Create a new workbook and add sample data
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Optional: add some data to the workbook
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Text");
-            sheet.Cells["A2"].PutValue(12345);
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["C2"].PutValue(0.5);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["C3"].PutValue(0.3);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(200);
+                sheet.Cells["C4"].PutValue(0.8);
 
-            // Configure PDF save options.
-            // The Compression property is not available in some versions of Aspose.Cells,
-            // so we use the default compression settings.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options.
+                // Note: In some versions of Aspose.Cells the Compression property may not be available.
+                // If supported, you can set the compression level to maximum as shown below:
+                // pdfOptions.Compression = PdfCompressionLevel.Maximum;
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF using the configured options
-            string outputPath = "output.pdf";
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                string outputPath = "CompressedOutput.pdf";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as a PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF file saved successfully at: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

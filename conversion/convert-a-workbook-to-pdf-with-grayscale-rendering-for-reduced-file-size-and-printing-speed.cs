@@ -1,51 +1,54 @@
-// Title: Convert an Excel workbook to a grayscale PDF with reduced size using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: c# aspnet convert xlsx to grayscale pdf using Aspose.Cells PdfSaveOptions | how to reduce PDF file size when exporting Excel to PDF with Aspose.Cells | Aspose.Cells grayscale rendering options for PDF export in .NET | fit all columns on a single page per sheet Aspose.Cells PDF conversion example | enable ImageColorMode Grayscale in Aspose.Cells PDF save C#
-// Tags: Aspose.Cells PdfSaveOptions grayscale rendering | Aspose.Cells AllColumnsInOnePagePerSheet PDF export | Aspose.Cells ImageColorMode Grayscale | Aspose.Cells TextColorMode Grayscale | C# Excel to PDF size reduction with Aspose.Cells
+// Title: How to convert an Excel .xlsx file to PDF with one page per sheet using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export Excel workbook to PDF one page per sheet | C# save .xlsx as PDF with each worksheet on a separate page using Aspose | PdfSaveOptions OnePagePerSheet example in Aspose.Cells .NET | Convert Excel to PDF programmatically with Aspose.Cells and reduce file size | Aspose.Cells command line convert workbook to PDF with single page per sheet
+// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | C# Excel to PDF conversion Aspose.Cells | single page per sheet PDF export | reduce PDF file size Aspose.Cells conversion | programmatic workbook to PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, verifies the source file, configures PdfSaveOptions to fit all columns on one page per sheet, optionally sets ImageColorMode and TextColorMode to Grayscale, and saves the workbook as a reduced‑size grayscale PDF using Aspose.Cells for .NET.
-class Program
+namespace WorkbookToPdfGrayscale
 {
-    static void Main()
+    // The sample loads an Excel workbook, configures PdfSaveOptions to place each worksheet on its own PDF page, and saves the result as a PDF file using Aspose.Cells for .NET, handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = Path.ChangeExtension(inputPath, ".pdf");
 
-            // Verify that the input file exists before loading
+            // Validate input file existence
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Fit each sheet on a single page to reduce size
-                AllColumnsInOnePagePerSheet = true
-            };
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // The following properties are available in newer Aspose.Cells versions.
-            // Uncomment if your version supports them.
-            // pdfOptions.ImageColorMode = ImageColorMode.Grayscale;
-            // pdfOptions.TextColorMode = TextColorMode.Grayscale;
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // One page per sheet can improve printing speed
+                    OnePagePerSheet = true
+                };
 
-            // Save the workbook as a PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook as PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("Workbook successfully converted to PDF:");
+                Console.WriteLine($"  Input : {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"  Output: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

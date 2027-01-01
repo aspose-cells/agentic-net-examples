@@ -1,72 +1,84 @@
-// Title: How to read worksheet paper width and height from PageSetup and apply custom zoom scaling with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get worksheet paper width and height from PageSetup | calculate zoom percentage to fit Excel sheet to Letter size using Aspose.Cells | set custom print scaling based on paper dimensions in Aspose.Cells .NET | convert PageSetup PaperWidth points to inches in C# | apply zoom limits 10-400% with Aspose.Cells PageSetup
-// Tags: PageSetup.PaperWidth retrieval Aspose.Cells | custom zoom calculation Aspose.Cells .NET | points to inches conversion C# | worksheet print scaling Aspose.Cells | set PageSetup.Zoom Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one if missing), accesses the first worksheet's PageSetup, reads PaperWidth and PaperHeight in points, converts those values to inches, computes scaling factors to match a desired Letter size, selects the smaller factor, clamps the resulting zoom to the allowed 10‑400% range, assigns it to PageSetup.Zoom, and saves the workbook.
-class Program
+namespace PageSetupScalingDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the input workbook (if it does not exist we will create a new one)
+            string inputPath = "input.xlsx";
+            string outputPath = "output_scaled.xlsx";
 
-            // Ensure the input file exists; if not, create a new workbook as a fallback.
             Workbook workbook;
+
             if (File.Exists(inputPath))
             {
+                // Load existing workbook
                 workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook has been created.");
+                // Create a new workbook with sample data
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleData";
+
+                // Populate some cells so the sheet is not empty
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Quantity");
+                for (int i = 2; i <= 11; i++)
+                {
+                    ws.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    ws.Cells[$"B{i}"].PutValue(i * 10);
+                }
+
+                // Save the newly created workbook for reference
+                workbook.Save(inputPath);
+                Console.WriteLine($"Created sample workbook and saved as \"{inputPath}\".");
             }
 
-            // Access the first worksheet.
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the PageSetup object.
+            // Retrieve the PageSetup object
             PageSetup pageSetup = worksheet.PageSetup;
 
-            // Retrieve paper dimensions in points (1 point = 1/72 inch).
+            // PaperWidth and PaperHeight are returned in points (1 point = 1/72 inch)
             double paperWidthPoints = pageSetup.PaperWidth;
             double paperHeightPoints = pageSetup.PaperHeight;
 
-            // Convert points to inches.
-            double paperWidthInches = paperWidthPoints / 72.0;
-            double paperHeightInches = paperHeightPoints / 72.0;
+            Console.WriteLine($"Current paper size (points): Width = {paperWidthPoints}, Height = {paperHeightPoints}");
 
-            // Desired dimensions (adjust as needed).
-            double desiredWidthInches = 8.5;   // standard Letter width
-            double desiredHeightInches = 11.0; // standard Letter height
+            // Desired printable area in points (example: 800 x 600 points)
+            double targetWidthPoints = 800.0;
+            double targetHeightPoints = 600.0;
 
-            // Calculate scaling factors.
-            double scaleX = desiredWidthInches / paperWidthInches;
-            double scaleY = desiredHeightInches / paperHeightInches;
+            // Calculate scaling factors for width and height
+            double scaleX = targetWidthPoints / paperWidthPoints;
+            double scaleY = targetHeightPoints / paperHeightPoints;
 
-            // Choose the smaller factor to keep content within both dimensions.
-            double scaleFactor = Math.Min(scaleX, scaleY);
+            // Use the smaller factor to keep the aspect ratio intact
+            double finalScale = Math.Min(scaleX, scaleY);
 
-            // Convert to zoom percentage and clamp to the allowed range (10‑400).
-            int zoom = (int)Math.Round(scaleFactor * 100);
-            zoom = Math.Max(10, Math.Min(400, zoom));
+            // Aspose.Cells expects Zoom as an integer percentage (e.g., 100 = 100%)
+            int zoomPercent = (int)Math.Round(finalScale * 100);
 
-            // Apply the zoom.
-            pageSetup.Zoom = zoom;
+            // Ensure zoom is within the allowed range (10% - 400%)
+            zoomPercent = Math.Max(10, Math.Min(zoomPercent, 400));
 
-            // Save the modified workbook.
+            // Apply the calculated zoom to the page setup
+            pageSetup.Zoom = zoomPercent;
+
+            Console.WriteLine($"Calculated scaling factor: {finalScale:F4}");
+            Console.WriteLine($"Applied Zoom percentage: {zoomPercent}%");
+
+            // Save the workbook with the new scaling applied
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\" with zoom set to {zoom}%.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Workbook saved with custom scaling as \"{outputPath}\".");
         }
     }
 }

@@ -1,51 +1,91 @@
-// Title: How to list COM library references from a VBA project in a macro-enabled Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# list VBA references in an .xlsm file with Aspose.Cells | Aspose.Cells enumerate COM libraries from VBA project | retrieve VBA project reference names using Aspose.Cells .NET | get list of VbaProject.References in a macro-enabled workbook C# | how to read VBA reference collection from Excel workbook using Aspose.Cells
-// Tags: enumerate VBA references Aspose.Cells | list COM libraries in .xlsm workbook | Aspose.Cells VbaProject.References iteration | C# extract VBA reference names | macro-enabled workbook VBA reference extraction
+// Title: How to list COM library references in a VBA project of an .xlsm workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells enumerate VBA project COM references in macro-enabled workbook | retrieve VBA COM library list from .xlsm file using Aspose.Cells API | list registered COM references in Aspose.Cells VbaProject with C# | read VBA project references from Excel macro file programmatically Aspose.Cells | Aspose.Cells get VbaProject reference names C# example
+// Tags: Aspose.Cells enumerate VBA COM references | C# read VbaProject reference collection | macro-enabled workbook COM library listing | Aspose.Cells VbaProject reference enumeration | retrieve VBA project libraries .xlsm
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The example loads a macro‑enabled Excel file with Aspose.Cells, accesses its VbaProject, iterates through the VbaProject.References collection, and writes each COM library reference name to the console, handling missing VBA projects and runtime errors.
-class Program
+namespace AsposeCellsVbaReferenceLister
 {
-    static void Main()
+    // The sample creates a temporary .xlsm workbook, adds a COM library reference (stdole) if missing, saves and reloads the file, then iterates through workbook.VbaProject.References to output each reference name, and finally deletes the temporary file.
+    class Program
     {
-        const string inputPath = "input.xlsm";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Path for temporary macro-enabled workbook
+            string tempPath = Path.Combine(Path.GetTempPath(), "TempVbaRefs.xlsm");
 
-        try
-        {
-            // Load the macro-enabled workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the VBA project (may be null if no macros are present)
-            VbaProject vbaProject = workbook.VbaProject;
-
-            if (vbaProject != null)
+            try
             {
-                // Iterate through the VBA references and output their names
-                foreach (var reference in vbaProject.References)
+                // 1. Create a new workbook (default format is .xlsx)
+                Workbook workbook = new Workbook();
+
+                // 2. Ensure the workbook has a VBA project by saving as a macro-enabled file
+                workbook.Save(tempPath, SaveFormat.Xlsm);
+
+                // 3. Reload the workbook so that the VBA project is initialized
+                workbook = new Workbook(tempPath);
+
+                // 4. Add a COM library reference to the VBA project (example: stdole)
+                // The libid string is taken from the Aspose.Cells documentation example.
+                string referenceName = "stdole";
+                string libId = "*\\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\\Windows\\system32\\stdole2.tlb#OLE Automation";
+
+                // Add the reference if it does not already exist
+                bool alreadyExists = false;
+                foreach (VbaProjectReference existingRef in workbook.VbaProject.References)
                 {
-                    Console.WriteLine(reference.Name);
+                    if (string.Equals(existingRef.Name, referenceName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        alreadyExists = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyExists)
+                {
+                    workbook.VbaProject.References.AddRegisteredReference(referenceName, libId);
+                }
+
+                // 5. Save the workbook again to persist the reference
+                workbook.Save(tempPath, SaveFormat.Xlsm);
+
+                // 6. Reload the workbook to read back the references
+                workbook = new Workbook(tempPath);
+
+                // 7. Retrieve the list of COM library references from the VBA project
+                VbaProjectReferenceCollection references = workbook.VbaProject.References;
+
+                Console.WriteLine("COM library references in the VBA project:");
+                if (references == null || references.Count == 0)
+                {
+                    Console.WriteLine("  (No references found)");
+                }
+                else
+                {
+                    foreach (VbaProjectReference reference in references)
+                    {
+                        // The VbaProjectReference class exposes a Name property that holds the reference name.
+                        // If the property name differs, adjust accordingly.
+                        Console.WriteLine($"  - {reference.Name}");
+                    }
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No VBA project found in the workbook.");
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            finally
+            {
+                // Clean up temporary file
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { /* ignore cleanup errors */ }
+                }
+            }
         }
     }
 }

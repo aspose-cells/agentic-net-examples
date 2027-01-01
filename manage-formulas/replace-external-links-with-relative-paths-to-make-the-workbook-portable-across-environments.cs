@@ -1,101 +1,81 @@
-// Title: Convert absolute external reference file names to relative paths in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change external link file name to relative path | how to make an Excel workbook portable by updating external references with Aspose.Cells | C# compute relative path for external reference in an Aspose.Cells workbook | replace absolute external reference paths in .xlsx using Aspose.Cells API | Aspose.Cells .NET update ExternalReference.FileName to a relative path
-// Tags: Aspose.Cells external reference relative path conversion | C# compute relative file path for workbook | update ExternalReference.FileName property Aspose.Cells | portable Excel workbook external links | reflection based external links handling Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.Collections;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, iterates each worksheet's external links via reflection, identifies external references, computes a relative path based on the workbook's directory, replaces the absolute FileName with the relative path, and saves the workbook, making the file portable across environments.
-class Program
+namespace ReplaceExternalLinksWithRelativePaths
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        /// 1. Path to the source workbook (absolute or relative).
+        /// 2. Path where the modified workbook will be saved.
+        /// If arguments are missing, default files in the current directory are used.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Directory of the workbook (used for relative path calculation)
-            string workbookDirectory = Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? string.Empty;
-
-            // Iterate through all worksheets and their external links using reflection (to stay compatible with different Aspose.Cells versions)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                var externalLinksProp = sheet.GetType().GetProperty("ExternalLinks");
-                if (externalLinksProp == null) continue; // No external links support in this version
+                // Resolve input and output paths
+                string inputPath = args.Length > 0 ? args[0] : "source.xlsx";
+                string outputPath = args.Length > 1 ? args[1] : "source_portable.xlsx";
 
-                var externalLinksObj = externalLinksProp.GetValue(sheet);
-                if (externalLinksObj is not IEnumerable externalLinks) continue;
-
-                foreach (var externalLink in externalLinks)
+                if (!File.Exists(inputPath))
                 {
-                    try
-                    {
-                        var linkType = externalLink.GetType();
-
-                        // Check if the link is an external reference
-                        var isExternalProp = linkType.GetProperty("IsExternalReference");
-                        bool isExternal = isExternalProp?.GetValue(externalLink) as bool? == true;
-                        if (!isExternal) continue;
-
-                        // Get the ExternalReference object
-                        var externalRefProp = linkType.GetProperty("ExternalReference");
-                        var externalReference = externalRefProp?.GetValue(externalLink);
-                        if (externalReference == null) continue;
-
-                        // Get the absolute file name
-                        var fileNameProp = externalReference.GetType().GetProperty("FileName");
-                        string absolutePath = fileNameProp?.GetValue(externalReference) as string;
-                        if (string.IsNullOrEmpty(absolutePath)) continue;
-
-                        // Compute relative path and replace
-                        string relativePath = GetRelativePath(absolutePath, workbookDirectory);
-                        fileNameProp?.SetValue(externalReference, relativePath);
-                    }
-                    catch (Exception exLink)
-                    {
-                        Console.WriteLine($"Warning: Unable to process an external link. {exLink.Message}");
-                    }
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
                 }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // The directory of the workbook – used as a base for relative paths
+                string workbookDirectory = Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? string.Empty;
+
+                // Process each external link in the workbook
+                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+                if (externalLinks.Count == 0)
+                {
+                    Console.WriteLine("No external links found in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {externalLinks.Count} external link(s). Converting to relative paths...");
+
+                    for (int i = 0; i < externalLinks.Count; i++)
+                    {
+                        ExternalLink link = externalLinks[i];
+                        string originalDataSource = link.DataSource;
+
+                        // If the data source is an absolute path, convert it to a relative one.
+                        // We keep only the file name (relative to the workbook location).
+                        if (Path.IsPathRooted(originalDataSource))
+                        {
+                            string relativePath = Path.GetFileName(originalDataSource);
+                            link.DataSource = relativePath;
+                            Console.WriteLine($"Link {i}: \"{originalDataSource}\" -> \"{relativePath}\"");
+                        }
+                        else
+                        {
+                            // Already relative – just output for information.
+                            Console.WriteLine($"Link {i}: already relative (\"{originalDataSource}\")");
+                        }
+                    }
+
+                    // Clear the AbsolutePath property so that Aspose.Cells does not prepend an old absolute base.
+                    workbook.AbsolutePath = string.Empty;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with relative external links to \"{outputPath}\".");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    // Helper method to compute a relative path between two absolute paths
-    private static string GetRelativePath(string targetPath, string basePath)
-    {
-        if (string.IsNullOrEmpty(targetPath) || string.IsNullOrEmpty(basePath))
-            return targetPath ?? string.Empty;
-
-        // Ensure base path ends with a directory separator
-        if (!basePath.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            basePath += Path.DirectorySeparatorChar;
-
-        Uri baseUri = new Uri(basePath);
-        Uri targetUri = new Uri(targetPath);
-
-        // Build the relative URI and convert it back to a file system path
-        Uri relativeUri = baseUri.MakeRelativeUri(targetUri);
-        string relativePath = Uri.UnescapeDataString(relativeUri.ToString());
-
-        // Convert URI separators to the OS-specific directory separator
-        return relativePath.Replace('/', Path.DirectorySeparatorChar);
     }
 }

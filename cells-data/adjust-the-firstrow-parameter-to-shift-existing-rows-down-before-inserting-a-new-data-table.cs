@@ -1,91 +1,74 @@
-// Title: Insert rows to shift existing data and add a ListObject table at a specific row with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells insert rows before creating a ListObject table | how to shift worksheet rows down when adding a table using Aspose.Cells | Aspose.Cells .NET add ListObject at row index 5 after inserting rows | sample code for inserting rows and creating a table with headers in Aspose.Cells | move existing rows down and place new data table in Excel using Aspose.Cells C#
-// Tags: insert rows Aspose.Cells C# | add ListObject table Aspose.Cells | shift worksheet rows before table insertion | populate ListObject with sample data C# | save workbook after row insertion Aspose.Cells
+// Title: Shift existing rows down and insert a DataTable at a specific position using Aspose.Cells for .NET
+// Common Searches: how to insert a DataTable into an Excel worksheet and push existing rows down with Aspose.Cells C# | Aspose.Cells C# example for inserting empty rows before importing a new table | using Cells.InsertRows to offset data import location in a .NET workbook | import DataTable with column headers at a given row using Aspose.Cells | C# code to shift rows and add a product table in an XLSX file with Aspose.Cells
+// Tags: Cells.InsertRows operation Aspose.Cells | ImportData with ImportTableOptions for DataTable | insert DataTable at specific row Aspose.Cells | shift rows before data import .NET | save workbook as XLSX using Aspose.Cells
 
 using System;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+namespace AsposeCellsInsertShiftDemo
 {
-    // The example loads an existing workbook, inserts ten rows at zero‑based index 5 to push existing content down, creates a ListObject table spanning columns A‑D with headers, fills the table with sample data, and saves the modified workbook as output.xlsx.
+    // The example creates a workbook, adds initial data, builds a DataTable of products, inserts empty rows at a chosen index with Cells.InsertRows to move existing rows down, then imports the DataTable (including column headers) at that position using ImportData and ImportTableOptions, and finally saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Populate initial data (rows 0‑4)
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Name");
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("Alice");
+                cells["A3"].PutValue(2);
+                cells["B3"].PutValue("Bob");
+                cells["A4"].PutValue(3);
+                cells["B4"].PutValue("Charlie");
+                cells["A5"].PutValue(4);
+                cells["B5"].PutValue("Diana");
+
+                Console.WriteLine("Initial worksheet data created.");
+
+                // Build a DataTable with the new data to insert
+                DataTable newTable = new DataTable("NewData");
+                newTable.Columns.Add("Product", typeof(string));
+                newTable.Columns.Add("Quantity", typeof(int));
+                newTable.Columns.Add("Price", typeof(double));
+
+                newTable.Rows.Add("Apple", 10, 0.5);
+                newTable.Rows.Add("Banana", 20, 0.3);
+                newTable.Rows.Add("Cherry", 15, 1.2);
+
+                // Row index (0‑based) where the new table should start
+                int insertionRow = 2; // third row in Excel
+
+                // Insert empty rows to shift existing rows down
+                int rowsToInsert = newTable.Rows.Count;
+                cells.InsertRows(insertionRow, rowsToInsert);
+                Console.WriteLine($"Inserted {rowsToInsert} empty rows at index {insertionRow}.");
+
+                // Import the DataTable into the worksheet at the desired location
+                // Use Cells.ImportData with ImportTableOptions
+                ImportTableOptions importOptions = new ImportTableOptions
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define where the new table should start
-                int targetFirstRow = 5;          // 0‑based index
-                const int rowsToInsert = 10;     // Number of rows for the new table (including header)
-                const int totalColumns = 4;      // Number of columns (A‑D)
-
-                // Shift existing rows down to make space for the new table
-                sheet.Cells.InsertRows(targetFirstRow, rowsToInsert);
-
-                // Define table dimensions
-                int firstColumn = 0; // Column A (0‑based)
-
-                // Add a ListObject (table) to the worksheet
-                int tableIndex = sheet.ListObjects.Add(
-                    targetFirstRow,   // FirstRow (0‑based)
-                    firstColumn,      // FirstColumn (0‑based)
-                    rowsToInsert,     // TotalRows
-                    totalColumns,     // TotalColumns
-                    true              // HasHeaders
-                );
-                ListObject table = sheet.ListObjects[tableIndex];
-                // Set a display name for the table (Name property may not be available in some versions)
-                table.DisplayName = "NewDataTable";
-
-                // Sample data (header + rows)
-                string[,] sampleData = new string[rowsToInsert, totalColumns]
-                {
-                    { "Header1", "Header2", "Header3", "Header4" },
-                    { "R1C1",    "R1C2",    "R1C3",    "R1C4" },
-                    { "R2C1",    "R2C2",    "R2C3",    "R2C4" },
-                    { "R3C1",    "R3C2",    "R3C3",    "R3C4" },
-                    { "R4C1",    "R4C2",    "R4C3",    "R4C4" },
-                    { "R5C1",    "R5C2",    "R5C3",    "R5C4" },
-                    { "R6C1",    "R6C2",    "R6C3",    "R6C4" },
-                    { "R7C1",    "R7C2",    "R7C3",    "R7C4" },
-                    { "R8C1",    "R8C2",    "R8C3",    "R8C4" },
-                    { "R9C1",    "R9C2",    "R9C3",    "R9C4" }
+                    IsFieldNameShown = true // import column headers
                 };
+                cells.ImportData(newTable, insertionRow, 0, importOptions);
+                Console.WriteLine("New data table imported successfully.");
 
-                // Write data into the worksheet cells (the table will reference them automatically)
-                for (int i = 0; i < rowsToInsert; i++)
-                {
-                    for (int j = 0; j < totalColumns; j++)
-                    {
-                        sheet.Cells[targetFirstRow + i, firstColumn + j].PutValue(sampleData[i, j]);
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Save the workbook
+                string outputPath = "ShiftedRowsDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

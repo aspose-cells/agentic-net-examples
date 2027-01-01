@@ -1,37 +1,82 @@
-// Title: Apply worksheet protection in Aspose.Cells for .NET that permits inserting new hyperlinks but blocks editing existing hyperlink addresses
-// Common Searches: how to protect an Excel worksheet but still allow adding new hyperlinks using Aspose.Cells C# | Aspose.Cells worksheet protection block editing of existing hyperlink addresses | C# protect sheet with Aspose.Cells while permitting hyperlink insertion | using Aspose.Cells .NET protect worksheet without AllowEditHyperlinks property | prevent users from changing hyperlink URLs in a protected Excel file with Aspose.Cells
-// Tags: worksheet protection allow insert hyperlink Aspose.Cells | block editing existing hyperlink addresses C# | Aspose.Cells Protect method ProtectionType.All | Excel sheet protection without AllowEditHyperlinks | disable hyperlink editing in protected workbook
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, accesses the first worksheet, applies full protection with worksheet.Protect(ProtectionType.All) which by default prevents editing of hyperlinks, notes that the AllowEditHyperlinks property is unavailable in this Aspose.Cells version, and saves the file as ProtectedSheet.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Determine input and output file paths
+                string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+                string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Access the first worksheet
-            var worksheet = workbook.Worksheets[0];
+                Workbook workbook;
 
-            // Configure worksheet protection (default settings disallow editing of hyperlinks)
-            var protection = worksheet.Protection;
-            // Note: In this version of Aspose.Cells the AllowEditHyperlinks property is not available.
-            // The default protection settings already prevent editing of hyperlinks.
+                // Load existing workbook if the file exists; otherwise create a new one
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook(); // creates a default workbook with one worksheet
+                }
 
-            // Apply protection to the worksheet (protect all elements by default)
-            worksheet.Protect(ProtectionType.All);
+                // Get the first worksheet
+                Worksheet ws = workbook.Worksheets[0];
 
-            // Save the workbook to a file
-            workbook.Save("ProtectedSheet.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 1. Unlock all cells (by default cells are locked, so we need to make them editable)
+                // -----------------------------------------------------------------
+                Style unlockedStyle = workbook.CreateStyle();
+                unlockedStyle.IsLocked = false; // unlock cells
+
+                StyleFlag unlockFlag = new StyleFlag
+                {
+                    Locked = true // apply the Locked attribute
+                };
+
+                ws.Cells.ApplyStyle(unlockedStyle, unlockFlag);
+
+                // -----------------------------------------------------------------
+                // 2. Lock cells that already contain hyperlinks
+                // -----------------------------------------------------------------
+                foreach (Hyperlink link in ws.Hyperlinks)
+                {
+                    // Hyperlink may span a range; lock each cell in that range using its Area property
+                    CellArea area = link.Area;
+                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    {
+                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                        {
+                            Cell cell = ws.Cells[row, col];
+                            Style style = cell.GetStyle();
+                            style.IsLocked = true; // lock this cell
+                            cell.SetStyle(style);
+                        }
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Protect the worksheet
+                //    - Existing hyperlink cells are locked, preventing address changes
+                // -----------------------------------------------------------------
+                ws.Protect(ProtectionType.All);
+                // Note: AllowInsertHyperlink is not available in this version of Aspose.Cells.
+                // If needed, adjust protection options accordingly.
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

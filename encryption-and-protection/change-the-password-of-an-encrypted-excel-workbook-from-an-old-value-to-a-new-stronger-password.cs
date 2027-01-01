@@ -1,45 +1,63 @@
-// Title: Change the password of an encrypted Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to change the password of an encrypted Excel workbook with Aspose.Cells C# | replace old workbook password with a new one using Aspose.Cells .NET | load a password‑protected XLSX and save it with a different password in C# | programmatically update Excel file encryption password with Aspose.Cells | Aspose.Cells change workbook password without opening the file in Excel
-// Tags: Aspose.Cells change workbook password | LoadOptions password property | Workbook.Settings.Password assignment | C# update encrypted XLSX password | save workbook with new password Aspose.Cells | encrypted Excel file password rotation .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an encrypted XLSX file using the old password via LoadOptions, assigns a stronger password to Workbook.Settings.Password, and saves the workbook as a new file with the updated encryption.
-class Program
+namespace ChangeWorkbookPassword
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   1. Input workbook path (encrypted with the old password)
+        ///   2. Old password
+        ///   3. New password (stronger)
+        ///   4. (Optional) Output workbook path. If omitted, the input file will be overwritten.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "EncryptedWorkbook.xlsx";
-            const string outputPath = "EncryptedWorkbook_Updated.xlsx";
-
-            // Verify that the source file exists
-            if (!File.Exists(inputPath))
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: ChangeWorkbookPassword <inputFile> <oldPassword> <newPassword> [outputFile]");
                 return;
             }
 
-            // Load the encrypted workbook using the old password
-            var loadOptions = new LoadOptions
+            string inputPath = args[0];
+            string oldPassword = args[1];
+            string newPassword = args[2];
+            string outputPath = args.Length >= 4 ? args[3] : inputPath;
+
+            try
             {
-                Password = "oldPassword123"
-            };
-            var workbook = new Workbook(inputPath, loadOptions);
+                // Load the encrypted workbook using the old password.
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    Password = oldPassword
+                };
 
-            // Set a new password for the workbook when saving
-            workbook.Settings.Password = "NewStrongerPassword!@#2026";
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+                Console.WriteLine($"Successfully opened workbook \"{inputPath}\" with the provided old password.");
 
-            // Save the workbook with the new password
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Verify that the workbook is indeed encrypted (optional sanity check).
+                if (!workbook.Settings.IsEncrypted)
+                {
+                    Console.WriteLine("Warning: The workbook does not appear to be encrypted. The password may have been removed previously.");
+                }
+
+                // Set the new password.
+                workbook.Settings.Password = newPassword;
+                Console.WriteLine("New password has been set on the workbook.");
+
+                // Save the workbook. The format is inferred from the file extension.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with the new password to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while changing the workbook password:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

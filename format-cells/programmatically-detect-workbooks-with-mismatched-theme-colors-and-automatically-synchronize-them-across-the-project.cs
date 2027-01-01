@@ -1,25 +1,42 @@
-// Title: C# utility to detect and synchronize Excel workbook theme colors across a folder using Aspose.Cells
-// Common Searches: how to programmatically compare Excel workbook theme colors with Aspose.Cells in C# | C# script to apply a reference theme to multiple .xlsx files using Aspose.Cells | detect mismatched theme colors in Excel files and synchronize them automatically | Aspose.Cells GetThemeColor SetThemeColor example for batch processing workbooks | batch update Excel theme colors across project folder C# Aspose.Cells
-// Tags: batch compare workbook theme colors Aspose.Cells | apply reference theme to .xlsx files C# | synchronize Excel theme colors programmatically | capture theme colors dictionary Aspose.Cells | set theme colors across multiple workbooks C#
+// Title: Synchronize mismatched Excel workbook theme colors across a folder using Aspose.Cells in C#
+// Common Searches: c# code to copy theme colors from a reference Excel file to other workbooks with Aspose.Cells | detect workbooks with different theme colors and update them in bulk using Aspose.Cells .NET | batch process .xlsx files to ensure consistent theme colors via Aspose.Cells GetThemeColor SetThemeColor | how to compare Excel workbook theme palettes and apply a common theme in C# | automate Excel theme synchronization across multiple files with Aspose.Cells library
+// Tags: Aspose.Cells batch theme color synchronization | compare Excel workbook theme palettes .NET | set Excel theme colors programmatically C# | detect mismatched workbook themes Aspose | apply reference theme to multiple .xlsx files
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Drawing;
+using System.Collections.Generic;
 using Aspose.Cells;
 
 namespace ThemeSyncTool
 {
-    // The tool scans a folder for .xlsx files, uses the first workbook as a reference, captures its theme colors via GetThemeColor, compares each subsequent workbook's theme dictionary, and when differences are found, updates the workbook's theme colors with SetThemeColor and overwrites the file.
+    // The utility scans a specified folder for .xlsx workbooks, uses the first file as a reference theme, extracts its ThemeColorType values with GetThemeColor, compares each subsequent workbook's theme colors, and when differences are found applies the reference colors via SetThemeColor before saving, ensuring consistent Excel themes across the project.
     class Program
     {
-        /// <param name="args">
-        /// Optional: first argument is the folder path to scan.
-        /// If omitted, the current directory is used.
-        /// </param>
+        // List of all theme color types that Aspose.Cells supports.
+        private static readonly ThemeColorType[] ThemeTypes = new ThemeColorType[]
+        {
+            ThemeColorType.Background1,
+            ThemeColorType.Text1,
+            ThemeColorType.Background2,
+            ThemeColorType.Text2,
+            ThemeColorType.Accent1,
+            ThemeColorType.Accent2,
+            ThemeColorType.Accent3,
+            ThemeColorType.Accent4,
+            ThemeColorType.Accent5,
+            ThemeColorType.Accent6,
+            ThemeColorType.Hyperlink,
+            ThemeColorType.FollowedHyperlink
+        };
+
         static void Main(string[] args)
         {
-            // Determine the folder to process
+            // ------------------------------------------------------------
+            // 1. Determine the folder that contains the workbooks.
+            //    If a folder path is supplied as a command‑line argument,
+            //    use it; otherwise use the current directory.
+            // ------------------------------------------------------------
             string folderPath = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 
             if (!Directory.Exists(folderPath))
@@ -28,22 +45,31 @@ namespace ThemeSyncTool
                 return;
             }
 
-            // Gather all .xlsx files (you can extend to other formats if needed)
+            // ------------------------------------------------------------
+            // 2. Gather all .xlsx files in the folder (non‑recursive).
+            // ------------------------------------------------------------
             string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
 
             if (workbookFiles.Length == 0)
             {
-                Console.WriteLine("No Excel workbooks (*.xlsx) found in the specified folder.");
+                Console.WriteLine($"No .xlsx files found in \"{folderPath}\".");
                 return;
             }
 
             Console.WriteLine($"Found {workbookFiles.Length} workbook(s) in \"{folderPath}\".");
 
-            // Load the first workbook to serve as the reference theme
+            // ------------------------------------------------------------
+            // 3. Load the first workbook and treat its theme as the
+            //    reference theme for the whole project.
+            // ------------------------------------------------------------
             Workbook referenceWorkbook = null;
+            Dictionary<ThemeColorType, Color> referenceTheme = null;
+
             try
             {
                 referenceWorkbook = new Workbook(workbookFiles[0]);
+                referenceTheme = ExtractThemeColors(referenceWorkbook);
+                Console.WriteLine($"Using \"{Path.GetFileName(workbookFiles[0])}\" as the reference theme.");
             }
             catch (Exception ex)
             {
@@ -51,119 +77,82 @@ namespace ThemeSyncTool
                 return;
             }
 
-            // Capture the reference theme colors
-            var referenceTheme = CaptureThemeColors(referenceWorkbook);
-            Console.WriteLine($"Using \"{Path.GetFileName(workbookFiles[0])}\" as the reference theme.");
-
-            // Process remaining workbooks
-            int synchronizedCount = 0;
-            for (int i = 0; i < workbookFiles.Length; i++)
+            // ------------------------------------------------------------
+            // 4. Iterate over all workbooks, compare their themes with the
+            //    reference, and synchronize if needed.
+            // ------------------------------------------------------------
+            foreach (string filePath in workbookFiles)
             {
-                string filePath = workbookFiles[i];
-
-                // Skip the reference workbook itself
-                if (i == 0) continue;
-
-                Workbook wb = null;
-                try
+                // Skip the reference workbook – it already has the correct theme.
+                if (string.Equals(filePath, workbookFiles[0], StringComparison.OrdinalIgnoreCase))
                 {
-                    wb = new Workbook(filePath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load workbook \"{Path.GetFileName(filePath)}\": {ex.Message}");
                     continue;
                 }
 
-                var currentTheme = CaptureThemeColors(wb);
-                if (!ThemesAreEqual(referenceTheme, currentTheme))
+                try
                 {
-                    Console.WriteLine($"Theme mismatch detected in \"{Path.GetFileName(filePath)}\". Synchronizing...");
+                    Workbook wb = new Workbook(filePath);
+                    var currentTheme = ExtractThemeColors(wb);
 
-                    // Apply reference theme to the workbook
-                    ApplyThemeColors(wb, referenceTheme);
-
-                    // Save the synchronized workbook (overwrite original)
-                    try
+                    if (ThemesAreEqual(referenceTheme, currentTheme))
                     {
+                        Console.WriteLine($"[OK] \"{Path.GetFileName(filePath)}\" already matches the reference theme.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[SYNC] \"{Path.GetFileName(filePath)}\" theme differs – synchronizing...");
+
+                        // Apply each theme color from the reference theme.
+                        foreach (var kvp in referenceTheme)
+                        {
+                            wb.SetThemeColor(kvp.Key, kvp.Value);
+                        }
+
+                        // Save the workbook back to the same file (overwrites).
                         wb.Save(filePath);
-                        Console.WriteLine($"Successfully synchronized \"{Path.GetFileName(filePath)}\".");
-                        synchronizedCount++;
+                        Console.WriteLine($"[DONE] \"{Path.GetFileName(filePath)}\" synchronized.");
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to save synchronized workbook \"{Path.GetFileName(filePath)}\": {ex.Message}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine($"\"{Path.GetFileName(filePath)}\" already matches the reference theme.");
-                }
-            }
-
-            Console.WriteLine();
-            Console.WriteLine($"Processing complete. {synchronizedCount} workbook(s) were synchronized.");
-        }
-
-        /// <summary>
-        /// Captures all theme colors of a workbook into a dictionary.
-        /// </summary>
-        /// <param name="workbook">The workbook to inspect.</param>
-        /// <returns>Dictionary mapping ThemeColorType to its Color.</returns>
-        private static Dictionary<ThemeColorType, Color> CaptureThemeColors(Workbook workbook)
-        {
-            var themeColors = new Dictionary<ThemeColorType, Color>();
-            foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
-            {
-                try
-                {
-                    Color color = workbook.GetThemeColor(type);
-                    themeColors[type] = color;
-                }
-                catch
-                {
-                    // If a particular type is not supported, skip it.
-                }
-            }
-            return themeColors;
-        }
-
-        /// <summary>
-        /// Determines whether two theme dictionaries are identical.
-        /// </summary>
-        private static bool ThemesAreEqual(Dictionary<ThemeColorType, Color> a, Dictionary<ThemeColorType, Color> b)
-        {
-            if (a.Count != b.Count) return false;
-
-            foreach (var kvp in a)
-            {
-                if (!b.TryGetValue(kvp.Key, out Color otherColor))
-                    return false;
-
-                if (!kvp.Value.Equals(otherColor))
-                    return false;
-            }
-            return true;
-        }
-
-        /// <summary>
-        /// Applies a set of theme colors to a workbook.
-        /// </summary>
-        /// <param name="workbook">Workbook to modify.</param>
-        /// <param name="themeColors">Theme colors to apply.</param>
-        private static void ApplyThemeColors(Workbook workbook, Dictionary<ThemeColorType, Color> themeColors)
-        {
-            foreach (var kvp in themeColors)
-            {
-                try
-                {
-                    workbook.SetThemeColor(kvp.Key, kvp.Value);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Warning: Unable to set theme color {kvp.Key} - {ex.Message}");
+                    Console.WriteLine($"[ERROR] Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
             }
+
+            Console.WriteLine("Theme synchronization completed.");
+        }
+
+        /// <param name="wb">The workbook to inspect.</param>
+        /// <returns>Dictionary mapping ThemeColorType to its Color.</returns>
+        private static Dictionary<ThemeColorType, Color> ExtractThemeColors(Workbook wb)
+        {
+            var dict = new Dictionary<ThemeColorType, Color>();
+            foreach (ThemeColorType type in ThemeTypes)
+            {
+                // GetThemeColor returns a System.Drawing.Color.
+                Color color = wb.GetThemeColor(type);
+                dict[type] = color;
+            }
+            return dict;
+        }
+
+        /// <summary>
+        /// Compares two theme dictionaries for equality.
+        /// </summary>
+        /// <param name="a">First theme dictionary.</param>
+        /// <param name="b">Second theme dictionary.</param>
+        /// <returns>True if all colors match; otherwise false.</returns>
+        private static bool ThemesAreEqual(Dictionary<ThemeColorType, Color> a, Dictionary<ThemeColorType, Color> b)
+        {
+            foreach (ThemeColorType type in ThemeTypes)
+            {
+                if (!a.ContainsKey(type) || !b.ContainsKey(type))
+                    return false; // Should never happen, but guard against it.
+
+                if (!a[type].Equals(b[type]))
+                    return false;
+            }
+            return true;
         }
     }
 }

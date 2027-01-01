@@ -1,93 +1,157 @@
-// Title: Verify Aspose.Cells C# HTML export reduces duplicate Base64 image strings by using CSS custom properties
-// Common Searches: aspocells c# check if CSS custom properties remove duplicate base64 images in exported html | count data:image URIs in Aspose.Cells HTML output using C# | compare default HTML export vs CSS custom property export for image deduplication in Aspose.Cells | how to enable CSS custom properties for image optimization in Aspose.Cells HTML save options | sample code to measure base64 image duplication after Aspose.Cells HTML export
-// Tags: Aspose.Cells HTML export deduplicate base64 images | C# count data URI occurrences in generated HTML | CSS custom properties image optimization Aspose.Cells | export workbook to HTML with embedded base64 images | compare default and CSS‑custom‑property HTML output | Aspose.Cells SaveOptions ExportImagesAsBase64
+// Title: Verify that enabling CSS custom properties in Aspose.Cells HTML export reduces duplicate base64 image strings
+// Common Searches: Aspose.Cells HTML export duplicate base64 images | enable CSS custom properties in Aspose.Cells C# to deduplicate images | compare base64 image count with EnableCssCustomProperties true vs false | C# read generated HTML and count data:image base64 occurrences | reduce image duplication in Aspose.Cells HTML output using CSS variables
+// Tags: HtmlSaveOptions EnableCssCustomProperties Aspose.Cells | ExportImagesAsBase64 image deduplication | C# regex data:image base64 analysis | CSS custom properties image reuse in HTML | Aspose.Cells HTML output comparison
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example creates a workbook, inserts the same PNG into two cells, and saves the workbook to HTML twice—once with default settings and once with CSS custom properties enabled—both with ExportImagesAsBase64=true. It counts the "data:image" URIs in each HTML string to determine whether the CSS custom‑property approach reduces duplicate Base64 image strings, and prints the comparison result.
-class CssCustomPropertyVerification
+// The sample creates a workbook, inserts the same 1×1 red PNG image twice, and saves the worksheet to HTML twice—once with default HtmlSaveOptions (ExportImagesAsBase64=true, EnableCssCustomProperties=false) and once with CSS custom properties enabled. It then reads both HTML files, uses a regular expression to count total and distinct base64 image strings, and reports whether enabling CSS custom properties reduced duplicate base64 image occurrences.
+class Program
 {
     static void Main()
     {
+        // Paths for output HTML files
+        const string defaultHtmlPath = "default_output.html";
+        const string customCssHtmlPath = "custom_css_output.html";
+
+        // Create a new workbook and add sample data
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "Demo";
+
+        sheet.Cells["A1"].PutValue("Image Test");
+        sheet.Cells["A2"].PutValue("The same image appears twice.");
+
+        // Insert the same red‑pixel image twice into the worksheet
         try
         {
-            // Ensure the sample image exists; create a tiny placeholder if missing
-            string imagePath = "sample.png";
-            if (!File.Exists(imagePath))
+            using (MemoryStream imgStream = GetRedPixelPngStream())
             {
-                // A 1x1 pixel transparent PNG (base64 encoded)
-                const string pngBase64 =
-                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK2cAAAAASUVORK5CYII=";
-                byte[] pngBytes = Convert.FromBase64String(pngBase64);
-                File.WriteAllBytes(imagePath, pngBytes);
-            }
-
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Insert the same image into two different cells
-            ws.Pictures.Add(1, 1, imagePath); // Cell B2
-            ws.Pictures.Add(5, 5, imagePath); // Cell F6
-
-            // ---------- Default HTML export (no CSS custom properties) ----------
-            HtmlSaveOptions defaultOptions = new HtmlSaveOptions(SaveFormat.Html)
-            {
-                ExportImagesAsBase64 = true // embed each image as a separate base64 string
-            };
-
-            using (MemoryStream defaultStream = new MemoryStream())
-            {
-                wb.Save(defaultStream, defaultOptions);
-                string defaultHtml = Encoding.UTF8.GetString(defaultStream.ToArray());
-
-                // Count occurrences of base64 image data URIs in the default HTML
-                int defaultBase64Count = CountBase64Occurrences(defaultHtml);
-
-                // ---------- HTML export with CSS custom properties ----------
-                HtmlSaveOptions cssOptions = new HtmlSaveOptions(SaveFormat.Html)
-                {
-                    ExportImagesAsBase64 = true // still embed as base64
-                    // Note: Aspose.Cells automatically uses CSS custom properties for images when possible.
-                };
-
-                using (MemoryStream cssStream = new MemoryStream())
-                {
-                    wb.Save(cssStream, cssOptions);
-                    string cssHtml = Encoding.UTF8.GetString(cssStream.ToArray());
-
-                    // Count occurrences of base64 image data URIs in the CSS‑custom‑property HTML
-                    int cssBase64Count = CountBase64Occurrences(cssHtml);
-
-                    // Output the comparison result
-                    Console.WriteLine($"Base64 occurrences (default): {defaultBase64Count}");
-                    Console.WriteLine($"Base64 occurrences (CSS custom properties): {cssBase64Count}");
-
-                    if (cssBase64Count < defaultBase64Count)
-                    {
-                        Console.WriteLine("CSS custom properties successfully reduced duplicate base64 image strings.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("No reduction in duplicate base64 image strings was observed.");
-                    }
-                }
+                // First image at B4 (row index 3, column index 1)
+                sheet.Pictures.Add(3, 1, imgStream);
+                // Reset stream position for second insertion
+                imgStream.Position = 0;
+                // Second image at B6 (row index 5, column index 1)
+                sheet.Pictures.Add(5, 1, imgStream);
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("Error inserting images: " + ex.Message);
+            return;
+        }
+
+        // ---------- Save with default HTML options (base64 images, CSS custom properties disabled) ----------
+        HtmlSaveOptions defaultOptions = new HtmlSaveOptions
+        {
+            ExportImagesAsBase64 = true,
+            EnableCssCustomProperties = false
+        };
+
+        try
+        {
+            workbook.Save(defaultHtmlPath, defaultOptions);
+            Console.WriteLine($"Default HTML saved to '{defaultHtmlPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error saving default HTML: " + ex.Message);
+            return;
+        }
+
+        // ---------- Save with CSS custom properties enabled ----------
+        HtmlSaveOptions cssOptions = new HtmlSaveOptions
+        {
+            ExportImagesAsBase64 = true,
+            EnableCssCustomProperties = true
+        };
+
+        try
+        {
+            workbook.Save(customCssHtmlPath, cssOptions);
+            Console.WriteLine($"Custom CSS HTML saved to '{customCssHtmlPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error saving custom CSS HTML: " + ex.Message);
+            return;
+        }
+
+        // ---------- Analyze both HTML files ----------
+        Console.WriteLine("\nAnalyzing generated HTML files...");
+
+        var defaultAnalysis = AnalyzeHtmlFile(defaultHtmlPath);
+        var customAnalysis = AnalyzeHtmlFile(customCssHtmlPath);
+
+        Console.WriteLine("\n--- Default HTML ---");
+        Console.WriteLine($"Total base64 image occurrences: {defaultAnalysis.TotalOccurrences}");
+        Console.WriteLine($"Distinct base64 image strings: {defaultAnalysis.DistinctCount}");
+
+        Console.WriteLine("\n--- Custom CSS HTML ---");
+        Console.WriteLine($"Total base64 image occurrences: {customAnalysis.TotalOccurrences}");
+        Console.WriteLine($"Distinct base64 image strings: {customAnalysis.DistinctCount}");
+
+        // Determine if duplication was reduced
+        if (customAnalysis.DistinctCount < defaultAnalysis.DistinctCount)
+        {
+            Console.WriteLine("\nResult: CSS custom properties reduced duplicate base64 image strings.");
+        }
+        else if (customAnalysis.DistinctCount == defaultAnalysis.DistinctCount)
+        {
+            Console.WriteLine("\nResult: No reduction in duplicate base64 image strings detected.");
+        }
+        else
+        {
+            Console.WriteLine("\nResult: Unexpected increase in distinct base64 image strings.");
         }
     }
 
-    // Helper method to count how many times a base64 image data URI appears in HTML
-    private static int CountBase64Occurrences(string html)
+    // Returns a MemoryStream containing a 1×1 red PNG image.
+    private static MemoryStream GetRedPixelPngStream()
     {
-        // Data URIs for images start with "data:image"
-        return html.Split(new[] { "data:image" }, StringSplitOptions.None).Length - 1;
+        // Base64 for a 1x1 red PNG
+        const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
+        byte[] pngBytes = Convert.FromBase64String(base64Png);
+        return new MemoryStream(pngBytes);
+    }
+
+    private static (int TotalOccurrences, int DistinctCount) AnalyzeHtmlFile(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"File not found: {filePath}");
+            return (0, 0);
+        }
+
+        string htmlContent;
+        try
+        {
+            htmlContent = File.ReadAllText(filePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error reading file '{filePath}': {ex.Message}");
+            return (0, 0);
+        }
+
+        // Regex to capture data:image/...;base64,XXXXX
+        Regex regex = new Regex(@"data:image\/[a-zA-Z]+;base64,([A-Za-z0-9+/=]+)", RegexOptions.Compiled);
+        MatchCollection matches = regex.Matches(htmlContent);
+
+        int total = matches.Count;
+        HashSet<string> distinctBase64 = new HashSet<string>();
+
+        foreach (Match match in matches)
+        {
+            if (match.Groups.Count > 1)
+            {
+                distinctBase64.Add(match.Groups[1].Value);
+            }
+        }
+
+        return (total, distinctBase64.Count);
     }
 }

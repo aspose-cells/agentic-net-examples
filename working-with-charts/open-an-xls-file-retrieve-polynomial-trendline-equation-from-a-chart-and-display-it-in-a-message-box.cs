@@ -1,120 +1,86 @@
-// Title: How to extract a polynomial trendline equation from an XLS chart using Aspose.Cells for .NET
-// Common Searches: C# code to get polynomial trendline equation from an Excel .xls chart with Aspose.Cells | Aspose.Cells retrieve trendline equation from first chart series in an XLS workbook | display polynomial trendline equation in a message box using Aspose.Cells .NET | read trendline data label text from an XLS file with Aspose.Cells in C# | calculate chart to populate trendline equation Aspose.Cells example
-// Tags: polynomial trendline equation retrieval Aspose.Cells | read XLS chart trendline C# | chart.Calculate method Aspose.Cells | trendline DataLabels extraction Aspose.Cells | show equation in message box C#
+// Title: Read polynomial trendline equation from an XLS chart using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get polynomial trendline equation from Excel chart | Retrieve trendline equation from XLS file using Aspose.Cells .NET | How to display polynomial trendline equation in console with Aspose.Cells | Aspose.Cells calculate chart and read trendline DataLabels.Text in C# | Extract polynomial regression formula from chart series using Aspose.Cells
+// Tags: polynomial trendline equation extraction Aspose.Cells | chart calculation for trendline labels Aspose.Cells | retrieve DataLabels.Text from trendline Aspose.Cells | read XLS chart series trendlines C# | enable trendline display equation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace TrendlineEquationExtractor
+// The example loads an XLS workbook, iterates through charts on the first worksheet, finds the first polynomial trendline, sets its DisplayEquation flag, recalculates the chart, and reads the equation from the trendline's DataLabels.Text property, outputting the result to the console.
+class Program
 {
-    // The example loads an XLS workbook, accesses the first worksheet and its first chart, selects the first series, finds a polynomial trendline (or falls back to the first trendline), enables equation display, recalculates the chart, extracts the equation text from the trendline's data label, and outputs the result to a message box (or console).
-    class Program
+    [STAThread]
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine the XLS file path (command‑line argument or default)
+        string filePath = "sample.xls";
+        if (args.Length > 0)
         {
-            // Determine the input file path
-            string inputPath;
-            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
-            {
-                inputPath = args[0];
-            }
-            else
-            {
-                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xls");
-            }
+            filePath = args[0];
+        }
 
-            // Validate the file existence
-            if (!File.Exists(inputPath))
+        // Verify that the file exists before attempting to load it
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: File not found – {filePath}");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(filePath);
+
+            // Assume the first worksheet contains the chart with the polynomial trendline
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            if (worksheet.Charts.Count == 0)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                Console.WriteLine("Information: No charts found in the first worksheet.");
                 return;
             }
 
-            try
+            // Search for a polynomial trendline in all charts
+            foreach (Chart chart in worksheet.Charts)
             {
-                // Load the workbook (XLS format is automatically detected)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure there is at least one worksheet
-                if (workbook.Worksheets.Count == 0)
+                foreach (Series series in chart.NSeries)
                 {
-                    Console.WriteLine("Warning: The workbook does not contain any worksheets.");
-                    return;
-                }
-
-                // Use the first worksheet (adjust if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Warning: The selected worksheet does not contain any charts.");
-                    return;
-                }
-
-                // Use the first chart (adjust if you need a specific chart)
-                Chart chart = worksheet.Charts[0];
-
-                // Ensure the chart has at least one series
-                if (chart.NSeries.Count == 0)
-                {
-                    Console.WriteLine("Warning: The chart does not contain any data series.");
-                    return;
-                }
-
-                // Use the first series (adjust if you need a specific series)
-                Series series = chart.NSeries[0];
-
-                // Find a polynomial trendline in the series
-                Trendline polynomialTrendline = null;
-                foreach (Trendline tl in series.TrendLines)
-                {
-                    if (!string.IsNullOrEmpty(tl.Name) &&
-                        tl.Name.IndexOf("Polynomial", StringComparison.OrdinalIgnoreCase) >= 0)
+                    for (int i = 0; i < series.TrendLines.Count; i++)
                     {
-                        polynomialTrendline = tl;
-                        break;
+                        Trendline trendline = series.TrendLines[i];
+
+                        // Check if the trendline type is Polynomial
+                        if (trendline.Type == TrendlineType.Polynomial)
+                        {
+                            // Ensure the equation is displayed on the chart
+                            trendline.DisplayEquation = true;
+
+                            // Recalculate the chart so that data labels (including the equation) are generated
+                            chart.Calculate();
+
+                            // Retrieve the equation from the trendline's data label
+                            string equation = trendline.DataLabels.Text;
+
+                            if (string.IsNullOrWhiteSpace(equation))
+                            {
+                                equation = "Equation could not be retrieved.";
+                            }
+
+                            Console.WriteLine($"Polynomial Trendline Equation:\n{equation}");
+                            return; // Exit after processing the first polynomial trendline
+                        }
                     }
                 }
-
-                // If not found by name, fall back to the first trendline (common case)
-                if (polynomialTrendline == null && series.TrendLines.Count > 0)
-                {
-                    polynomialTrendline = series.TrendLines[0];
-                }
-
-                if (polynomialTrendline == null)
-                {
-                    Console.WriteLine("Info: No trendline was found in the selected series.");
-                    return;
-                }
-
-                // Ensure the equation is displayed on the chart (required to populate DataLabels)
-                polynomialTrendline.DisplayEquation = true;
-
-                // Re‑calculate the chart so that the data label text is generated
-                chart.Calculate();
-
-                // Retrieve the equation text from the trendline's data label
-                string equation = polynomialTrendline.DataLabels.Text;
-
-                if (string.IsNullOrWhiteSpace(equation))
-                {
-                    Console.WriteLine("Info: The polynomial trendline equation could not be retrieved.");
-                }
-                else
-                {
-                    Console.WriteLine($"Polynomial Trendline Equation: {equation}");
-                }
             }
-            catch (Exception ex)
-            {
-                // Show any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
-            }
+
+            // No polynomial trendline was found
+            Console.WriteLine("Information: No polynomial trendline found in any chart.");
+        }
+        catch (Exception ex)
+        {
+            // Handle unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

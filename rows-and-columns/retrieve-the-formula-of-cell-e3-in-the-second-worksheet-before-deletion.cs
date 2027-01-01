@@ -1,63 +1,65 @@
-// Title: Get the formula of cell E3 from the second worksheet using Aspose.Cells for .NET before deleting the sheet
-// Common Searches: Aspose.Cells C# read formula from cell E3 on second worksheet before removing sheet | how to obtain a cell formula in a specific worksheet with Aspose.Cells .NET | retrieve Excel formula from E3 in sheet index 1 using Aspose.Cells | C# Aspose.Cells get cell formula then delete worksheet | sample code to read formula from a hidden sheet with Aspose.Cells
-// Tags: Aspose.Cells extract cell formula .NET | access second worksheet Aspose.Cells | remove worksheet after data extraction Aspose.Cells | C# get Excel formula before sheet deletion | Aspose.Cells workbook cell formula retrieval
+// Title: How to read the formula in cell E3 of the second worksheet before deleting it with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get formula from a specific cell before removing the worksheet | retrieve cell E3 formula in second sheet using Aspose.Cells .NET | read Excel cell formula with Aspose.Cells then delete the worksheet | C# Aspose.Cells example to fetch formula prior to worksheet removal | how to access a formula in a worksheet before deletion with Aspose.Cells
+// Tags: Aspose.Cells read cell formula C# | retrieve Excel formula before worksheet removal | C# delete worksheet after extracting formula | access cell E3 formula Aspose.Cells | Aspose.Cells workbook sheet deletion workflow
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace RetrieveFormulaBeforeDeletion
 {
-    // The example loads an Excel workbook, checks for a second worksheet, reads the formula in cell E3 of that sheet, prints it, then removes the second worksheet and saves the modified file.
+    // The example creates a workbook, adds a second worksheet named "SecondSheet", populates cells A1‑A5, assigns the formula "=SUM(A1:A5)" to cell E3, reads and prints that formula, then removes the second worksheet and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Ensure the input file exists; create a sample if missing
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
-                    var sampleWb = new Workbook();
-                    // Add a second worksheet
-                    sampleWb.Worksheets.Add();
-                    var secondSheet = sampleWb.Worksheets[1];
-                    // Place a sample formula in E3
-                    secondSheet.Cells["E3"].Formula = "=SUM(A1:A5)";
-                    sampleWb.Save(inputPath);
-                }
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with two worksheets.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-                // Load the workbook from the input file
-                var workbook = new Workbook(inputPath);
+                // Ensure there are at least two worksheets.
+                // The default workbook contains one worksheet; add a second one.
+                int secondSheetIndex = workbook.Worksheets.Add();
+                Worksheet secondSheet = workbook.Worksheets[secondSheetIndex];
+                secondSheet.Name = "SecondSheet";
 
-                // Verify that a second worksheet exists
-                if (workbook.Worksheets.Count > 1)
-                {
-                    var secondSheet = workbook.Worksheets[1];
+                // Populate some data in the second worksheet (optional).
+                secondSheet.Cells["A1"].PutValue(10);
+                secondSheet.Cells["A2"].PutValue(20);
+                secondSheet.Cells["A3"].PutValue(30);
+                secondSheet.Cells["A4"].PutValue(40);
+                secondSheet.Cells["A5"].PutValue(50);
 
-                    // Retrieve the formula from cell E3 before any modification
-                    string e3Formula = secondSheet.Cells["E3"].Formula;
-                    Console.WriteLine($"Formula in E3 before deletion: {e3Formula}");
+                // Set a formula in cell E3 of the second worksheet.
+                // Example formula: sum of A1:A5.
+                secondSheet.Cells["E3"].Formula = "=SUM(A1:A5)";
 
-                    // Delete the second worksheet as required
-                    workbook.Worksheets.RemoveAt(1);
-                }
-                else
-                {
-                    Console.WriteLine("The workbook does not contain a second worksheet.");
-                }
+                // -----------------------------------------------------------------
+                // 2. Retrieve the formula from cell E3 BEFORE deleting the worksheet.
+                // -----------------------------------------------------------------
+                string formulaBeforeDeletion = secondSheet.Cells["E3"].Formula;
 
-                // Save the modified workbook to a new file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Modified workbook saved to '{outputPath}'.");
+                Console.WriteLine("Formula in cell E3 of the second worksheet (before deletion):");
+                Console.WriteLine(formulaBeforeDeletion);
+
+                // -----------------------------------------------------------------
+                // 3. Delete the second worksheet.
+                // -----------------------------------------------------------------
+                workbook.Worksheets.RemoveAt(secondSheetIndex);
+
+                // -----------------------------------------------------------------
+                // 4. (Optional) Save the workbook to verify that the first worksheet remains.
+                // -----------------------------------------------------------------
+                string outputPath = "ResultWorkbook.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" after deleting the second worksheet.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

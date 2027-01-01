@@ -1,15 +1,52 @@
-// Title: Copy an Excel theme from a template workbook to a new workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy theme from one workbook to another | how to transfer Excel theme using Aspose.Cells API | clone workbook theme programmatically in .NET | apply template workbook theme to a newly created workbook Aspose.Cells | CopyTheme method example for Excel files in C# | duplicate Excel theme across workbooks with Aspose.Cells
-// Tags: CopyTheme Aspose.Cells C# | Excel theme cloning with Aspose.Cells | transfer workbook theme .NET | apply template theme programmatically | Aspose.Cells theme management
+using System;
+using System.IO;
+using Aspose.Cells;
 
-// Load the template workbook that contains the desired theme
-var templateWorkbook = new Aspose.Cells.Workbook("Template.xlsx");
+namespace CloneThemeExample
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Path to the template workbook that contains the desired theme.
+            const string templatePath = "Template.xlsx";
 
-// Create a new workbook (initially empty)
-var newWorkbook = new Aspose.Cells.Workbook();
+            // Path where the new workbook with the cloned theme will be saved.
+            const string outputPath = "ClonedThemeWorkbook.xlsx";
 
-// Copy the theme from the template workbook to the new workbook
-newWorkbook.CopyTheme(templateWorkbook);
+            try
+            {
+                // Verify that the template file exists to avoid FileNotFoundException.
+                if (!File.Exists(templatePath))
+                {
+                    Console.WriteLine($"Template file not found: '{templatePath}'.");
+                    return;
+                }
 
-// Save the new workbook with the cloned theme
-newWorkbook.Save("NewWorkbook.xlsx");
+                // Load the template workbook.
+                Workbook templateWorkbook = new Workbook(templatePath);
+
+                // Create a new empty workbook.
+                Workbook newWorkbook = new Workbook();
+
+                // Copy the theme from the template workbook to the new workbook.
+                // The CopyTheme method copies all theme-related settings (colors, fonts, etc.).
+                newWorkbook.CopyTheme(templateWorkbook);
+
+                // Optional: verify that the theme was copied by checking the Theme property.
+                Console.WriteLine("Template workbook theme: " + templateWorkbook.Theme);
+                Console.WriteLine("New workbook theme after cloning: " + newWorkbook.Theme);
+
+                // Save the new workbook.
+                newWorkbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook with cloned theme saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while cloning the theme:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+    }
+}

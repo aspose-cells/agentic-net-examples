@@ -1,135 +1,141 @@
-// Title: Batch validate digital signatures in multiple Excel workbooks and create a summary report using Aspose.Cells for .NET
-// Common Searches: C# code to validate digital signatures in all .xlsx files within a folder using Aspose.Cells | How to generate a signature validation summary workbook for a batch of Excel files with Aspose.Cells | Aspose.Cells digital signature validation when DigitalSignatureCollection API is not available | Create a report of total, valid and invalid signatures for multiple Excel workbooks in C# | Iterate through Excel files and count digital signatures using reflection in Aspose.Cells
-// Tags: Aspose.Cells batch digital signature validation | C# generate Excel signature summary report | enumerate .xlsx files for signature analysis | reflection fallback for Aspose.Cells DigitalSignatureCollection | auto‑fit columns in Aspose.Cells report workbook | overall signature status calculation Aspose.Cells
+// Title: Validate digital signatures of multiple Excel workbooks and export results to a CSV report with Aspose.Cells for .NET
+// Common Searches: C# code to batch verify digital signatures in .xlsx files using Aspose.Cells | How to generate a CSV summary of Excel workbook signature validation with Aspose.Cells .NET | Aspose.Cells iterate through a folder and check workbook digital signatures in C# | Report invalid digital signatures in multiple Excel files using Aspose.Cells | Handle password‑protected Excel files while validating signatures with Aspose.Cells
+// Tags: Aspose.Cells batch digital signature verification | C# generate Excel signature validation CSV | process multiple .xlsx digital signatures Aspose | error handling for protected workbooks Aspose.Cells | digital signature collection enumeration Aspose.Cells
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The example scans a given directory (including subfolders) for .xlsx workbooks, loads each file with Aspose.Cells, and uses reflection to access the DigitalSignatureCollection when the API is present. It counts total, valid, and invalid signatures, determines an overall status, and writes these metrics into a new workbook titled "Signature Summary". After processing all files, the columns are auto‑fitted and the report is saved to the specified path.
-class BatchSignatureValidator
+namespace BatchSignatureValidator
 {
-    static void Main()
+    // The utility scans a given directory for Excel workbooks (.xlsx, .xlsm, .xlsb, .xls), loads each file with Aspose.Cells, extracts its DigitalSignatureCollection, counts total, valid, and invalid signatures, captures any loading errors (including password‑protected or corrupted files), and writes a CSV report summarizing filename, signature counts, overall status, and error messages.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Folder containing the workbooks to validate
-            string inputFolder = @"C:\Workbooks";
-            // Path for the summary report workbook
-            string reportPath = @"C:\SignatureReport.xlsx";
-
-            // Verify input folder exists
-            if (!Directory.Exists(inputFolder))
+            if (args.Length != 1)
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine("Usage: BatchSignatureValidator <folderPath>");
                 return;
             }
 
-            // Ensure the directory for the report exists
-            string reportDir = Path.GetDirectoryName(reportPath);
-            if (!string.IsNullOrEmpty(reportDir) && !Directory.Exists(reportDir))
-                Directory.CreateDirectory(reportDir);
+            string folderPath = args[0];
 
-            // Create a new workbook for the summary report
-            Workbook reportWorkbook = new Workbook();
-            Worksheet sheet = reportWorkbook.Worksheets[0];
-            sheet.Name = "Signature Summary";
+            if (!Directory.Exists(folderPath))
+            {
+                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                return;
+            }
 
-            // Write header row
-            sheet.Cells[0, 0].PutValue("File Name");
-            sheet.Cells[0, 1].PutValue("Total Signatures");
-            sheet.Cells[0, 2].PutValue("Valid Signatures");
-            sheet.Cells[0, 3].PutValue("Invalid Signatures");
-            sheet.Cells[0, 4].PutValue("Overall Status");
+            // Supported workbook extensions
+            string[] extensions = new[] { "*.xlsx", "*.xlsm", "*.xlsb", "*.xls" };
+            List<string> workbookFiles = new List<string>();
 
-            int currentRow = 1;
-
-            // Enumerate all Excel files in the input folder (including subfolders)
-            foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.AllDirectories))
+            foreach (var ext in extensions)
             {
                 try
                 {
-                    // Ensure the workbook file exists before loading
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
-
-                    // Load the workbook
-                    Workbook wb = new Workbook(filePath);
-
-                    // NOTE: Digital signature APIs are available in Aspose.Cells versions that include
-                    // the Aspose.Cells.DigitalSignatures namespace. If the current version does not
-                    // expose DigitalSignatureCollection, the following placeholder logic will be used.
-
-                    int total = 0;
-                    int validCount = 0;
-                    int invalidCount = 0;
-                    string status = "Digital signature API not available";
-
-                    // Attempt to use the digital signature collection if it exists
-                    var signatureCollectionProp = typeof(Workbook).GetProperty("DigitalSignatureCollection");
-                    if (signatureCollectionProp != null)
-                    {
-                        var signatureCollection = signatureCollectionProp.GetValue(wb);
-                        if (signatureCollection != null)
-                        {
-                            var signaturesProp = signatureCollection.GetType().GetProperty("Signatures");
-                            var signatures = signaturesProp?.GetValue(signatureCollection) as System.Collections.IEnumerable;
-                            if (signatures != null)
-                            {
-                                foreach (var sig in signatures)
-                                {
-                                    total++;
-                                    // Try to invoke ValidateSignature if available
-                                    var validateMethod = sig.GetType().GetMethod("ValidateSignature");
-                                    if (validateMethod != null)
-                                    {
-                                        var result = validateMethod.Invoke(sig, null);
-                                        // ValidationResult enum typically has a member named Valid
-                                        var isValid = result?.ToString() == "Valid";
-                                        if (isValid)
-                                            validCount++;
-                                        else
-                                            invalidCount++;
-                                    }
-                                }
-
-                                status = total == 0
-                                    ? "No Signatures"
-                                    : invalidCount == 0
-                                        ? "All Valid"
-                                        : "Invalid Signatures Present";
-                            }
-                        }
-                    }
-
-                    // Write results to the report sheet
-                    sheet.Cells[currentRow, 0].PutValue(Path.GetFileName(filePath));
-                    sheet.Cells[currentRow, 1].PutValue(total);
-                    sheet.Cells[currentRow, 2].PutValue(validCount);
-                    sheet.Cells[currentRow, 3].PutValue(invalidCount);
-                    sheet.Cells[currentRow, 4].PutValue(status);
-
-                    currentRow++;
+                    workbookFiles.AddRange(Directory.GetFiles(folderPath, ext, SearchOption.TopDirectoryOnly));
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Warning: Could not enumerate files with pattern \"{ext}\": {ex.Message}");
                 }
             }
 
-            // Auto-fit columns for better readability
-            sheet.AutoFitColumns();
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine("No workbook files found in the specified folder.");
+                return;
+            }
 
-            // Save the summary report
-            reportWorkbook.Save(reportPath);
-            Console.WriteLine($"Signature summary report saved to: {reportPath}");
+            string reportPath = Path.Combine(folderPath, "SignatureValidationReport.csv");
+            try
+            {
+                using (var writer = new StreamWriter(reportPath, false))
+                {
+                    // CSV header
+                    writer.WriteLine("FileName,SignatureCount,ValidCount,InvalidCount,OverallStatus,ErrorMessage");
+
+                    foreach (var filePath in workbookFiles)
+                    {
+                        string fileName = Path.GetFileName(filePath);
+                        int signatureCount = 0;
+                        int validCount = 0;
+                        int invalidCount = 0;
+                        string overallStatus = "NoSignatures";
+                        string errorMessage = string.Empty;
+
+                        try
+                        {
+                            if (!File.Exists(filePath))
+                                throw new FileNotFoundException("Workbook file not found.", filePath);
+
+                            // Load workbook (no password handling – will throw if password protected)
+                            Workbook workbook = new Workbook(filePath);
+
+                            // Retrieve digital signatures attached to the workbook
+                            DigitalSignatureCollection signatures = workbook.GetDigitalSignature();
+
+                            if (signatures != null)
+                            {
+                                foreach (DigitalSignature sig in signatures)
+                                {
+                                    signatureCount++;
+                                    if (sig.IsValid)
+                                        validCount++;
+                                    else
+                                        invalidCount++;
+                                }
+
+                                if (signatureCount > 0)
+                                    overallStatus = (invalidCount == 0) ? "AllValid" : "SomeInvalid";
+                                else
+                                    overallStatus = "NoSignatures";
+                            }
+                            else
+                            {
+                                overallStatus = "NoSignatures";
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // Capture any exception (e.g., corrupted file, password protected, unsupported format)
+                            errorMessage = ex.Message.Replace(',', ';'); // Avoid breaking CSV columns
+                            overallStatus = "Error";
+                        }
+
+                        // Write CSV line
+                        writer.WriteLine($"{EscapeCsv(fileName)},{signatureCount},{validCount},{invalidCount},{overallStatus},{EscapeCsv(errorMessage)}");
+                        Console.WriteLine($"{fileName}: Signatures={signatureCount}, Valid={validCount}, Invalid={invalidCount}, Status={overallStatus}");
+                    }
+                }
+
+                Console.WriteLine($"Validation report generated at: {reportPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to generate report: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static string EscapeCsv(string field)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            if (string.IsNullOrEmpty(field))
+                return string.Empty;
+
+            bool mustQuote = field.Contains(",") || field.Contains("\"") || field.Contains("\r") || field.Contains("\n");
+            if (mustQuote)
+            {
+                string escaped = field.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+            else
+            {
+                return field;
+            }
         }
     }
 }

@@ -1,44 +1,33 @@
-// Title: Read and print the workbook's CalcMode enumeration using Aspose.Cells for .NET in C#
-// Common Searches: how to get the CalcMode of an Excel workbook using Aspose.Cells in C# | retrieve the current calculation mode from a workbook with Aspose.Cells .NET | display workbook calculation setting in console using Aspose.Cells | read Excel calculation mode enum with Aspose.Cells API | C# code to obtain workbook calculation mode without opening the file in UI
-// Tags: Aspose.Cells workbook calculation mode retrieval | C# Aspose.Cells CalcMode property access | Excel workbook settings enumeration Aspose.Cells | console output of calculation mode Aspose.Cells | reflection fallback for CalcMode Aspose.Cells
+// Title: How to read and print the workbook's calculation mode using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get workbook calculation mode enum | retrieve current CalcModeType from Aspose.Cells workbook settings | display Aspose.Cells workbook calculation mode in console application | Aspose.Cells formula settings calculation mode default value | check calculation mode of a new workbook using Aspose.Cells
+// Tags: Aspose.Cells workbook calculation mode | FormulaSettings.CalculationMode property | retrieve CalcModeType enum in C# | read workbook settings with Aspose.Cells | display calculation mode in console C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsCalculationModeDemo
 {
-    // The example verifies the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, obtains the CalcMode value from the workbook's Settings (using reflection for version compatibility), and writes the calculation mode enum (or a not‑available notice) to the console while handling potential exceptions.
+    // The example creates a new Workbook, accesses Settings.FormulaSettings.CalculationMode to obtain the current CalcModeType, and writes the enum value to the console, handling any exceptions that may occur.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Input file not found: {inputFile}");
-                    return;
-                }
+                // Create a new workbook (empty workbook uses the default calculation mode)
+                Workbook workbook = new Workbook();
 
-                // Load the workbook from the specified file
-                var workbook = new Workbook(inputFile);
+                // Retrieve the current calculation mode from the workbook settings
+                CalcModeType currentMode = workbook.Settings.FormulaSettings.CalculationMode;
 
-                // Attempt to retrieve the calculation mode via reflection (compatible with multiple Aspose.Cells versions)
-                var settingsType = workbook.Settings.GetType();
-                var calcModeProp = settingsType.GetProperty("CalcMode");
-                var calcModeValue = calcModeProp != null ? calcModeProp.GetValue(workbook.Settings) : null;
-
-                // Output the calculation mode (or indicate unavailability)
-                Console.WriteLine($"Calculation mode: {calcModeValue ?? "Not available"}");
+                // Output the enum value to the console
+                Console.WriteLine("Current workbook calculation mode: " + currentMode);
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // In case something goes wrong, output the error details
+                Console.WriteLine("An error occurred while retrieving the calculation mode:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

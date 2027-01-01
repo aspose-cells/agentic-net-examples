@@ -1,73 +1,64 @@
-// Title: Create a scatter chart, add a linear trendline, and read its equation with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add linear trendline to scatter chart and get equation | How to retrieve trendline formula and R-squared from an Aspose.Cells chart series | Aspose.Cells .NET calculate workbook to display trendline equation in data label | Extract trendline DataLabels.Text after adding linear trendline in Aspose.Cells | Save workbook with trendline equation using Aspose.Cells C# example
-// Tags: add linear trendline Aspose.Cells scatter chart | extract trendline equation Aspose.Cells C# | display r-squared Aspose.Cells chart series | calculate workbook formulas Aspose.Cells .NET | save workbook with trendline Aspose.Cells xlsx
+// Title: Create a column chart, add a linear trendline, and read its equation with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add linear trendline to column chart and get equation | how to retrieve trendline formula from an Aspose.Cells chart in .NET | programmatically calculate chart to display trendline data label using Aspose.Cells | extract linear regression equation from a chart series with Aspose.Cells C# | save workbook with trendline equation displayed using Aspose.Cells
+// Tags: linear trendline addition Aspose.Cells | trendline equation extraction C# | chart calculation for data labels Aspose.Cells | column chart with regression line .NET | workbook save with trendline label Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace TrendlineFormulaDemo
+// The example creates a new workbook, fills columns A and B with sample X/Y data, adds a column chart, inserts a linear trendline for the first series, enables equation display, forces chart calculation, reads the generated equation from the trendline's data label, prints it to the console, and saves the workbook as an XLSX file.
+class Program
 {
-    // The sample program creates a new workbook, populates columns A and B with X‑Y data, inserts a scatter chart, binds the Y series and X values, adds a linear trendline with equation and R‑squared display enabled, forces formula calculation, reads the generated equation from the trendline's DataLabels.Text, prints it to the console, and saves the workbook as an XLSX file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate sample data (X values in column A, Y values in column B)
+            sheet.Cells["A1"].PutValue("X");
+            sheet.Cells["B1"].PutValue("Y");
+            for (int i = 2; i <= 6; i++)
             {
-                // 1. Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // 2. Populate sample data (X values in column A, Y values in column B)
-                sheet.Cells["A1"].PutValue("X");
-                sheet.Cells["B1"].PutValue("Y");
-                for (int i = 2; i <= 10; i++)
-                {
-                    sheet.Cells[$"A{i}"].PutValue(i - 1);               // X = 1,2,3,...
-                    sheet.Cells[$"B{i}"].PutValue((i - 1) * 2 + 5);   // Y = 7,9,11,...
-                }
-
-                // 3. Add a scatter chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Scatter, 12, 0, 28, 15);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // 4. Add the data series (Y values) and set X values
-                chart.NSeries.Add("B2:B10", true);
-                chart.NSeries[0].XValues = "A2:A10";
-
-                // 5. Add a linear trendline to the first series
-                int trendlineIdx = chart.NSeries[0].TrendLines.Add(TrendlineType.Linear);
-                Trendline trendline = chart.NSeries[0].TrendLines[trendlineIdx];
-
-                // Optional: give the trendline a custom name
-                trendline.Name = "Linear Trend";
-
-                // 6. Request the equation and R‑squared value to be displayed
-                trendline.DisplayEquation = true;
-                trendline.DisplayRSquared = true;
-
-                // 7. Force calculation so that the trendline data (equation) is generated
-                workbook.CalculateFormula();
-
-                // 8. Extract the formula (equation) from the trendline.
-                // The equation appears in the trendline's DataLabels text.
-                string equation = trendline.DataLabels.Text;
-
-                // 9. Output the result to the console
-                Console.WriteLine("Trendline Equation (including R‑squared if displayed):");
-                Console.WriteLine(equation);
-
-                // 10. Save the workbook (optional, demonstrates that the chart is correct)
-                string outFile = "TrendlineFormulaDemo.xlsx";
-                workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outFile}\".");
+                // X = 1,2,3,4,5
+                sheet.Cells[$"A{i}"].PutValue(i - 1);
+                // Y = 2*X + 3 (linear relationship)
+                sheet.Cells[$"B{i}"].PutValue(2 * (i - 1) + 3);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-            }
+
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B6", true);          // Y values
+            chart.NSeries.CategoryData = "A2:A6";      // X values
+
+            // Add a linear trendline to the first series
+            int trendlineIndex = chart.NSeries[0].TrendLines.Add(TrendlineType.Linear);
+            Trendline trendline = chart.NSeries[0].TrendLines[trendlineIndex];
+
+            // Display the equation on the chart (the equation will appear as a data label)
+            trendline.DisplayEquation = true;
+            trendline.DisplayRSquared = false;
+
+            // Force calculation of the chart so that the data label (equation) is generated
+            chart.Calculate();
+
+            // Extract the equation text from the trendline's data label
+            string equation = trendline.DataLabels.Text;
+
+            Console.WriteLine("Linear Trendline Equation: " + equation);
+
+            // Save the workbook (optional, to verify the chart visually)
+            workbook.Save("TrendlineExample.xlsx", SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

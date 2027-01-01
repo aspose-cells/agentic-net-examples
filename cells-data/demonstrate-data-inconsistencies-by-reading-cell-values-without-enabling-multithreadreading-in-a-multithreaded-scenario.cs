@@ -1,100 +1,212 @@
-// Title: Demonstrate cell value inconsistencies in multithreaded reads without MultiThreadReading using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells multithreaded read example without MultiThreadReading in C# | how to detect race conditions when reading Excel cells concurrently with Aspose.Cells | C# code to reproduce data inconsistencies using ThreadPool and Aspose.Cells | reading Excel workbook in parallel without enabling MultiThreadReading Aspose.Cells | sample program showing inconsistent cell values in concurrent reads Aspose.Cells .NET
-// Tags: Aspose.Cells multithreaded read without MultiThreadReading | C# ThreadPool random Excel cell reads | parallel Excel Xlsx read race condition | LoadOptions read‑only workbook concurrent access | detect inconsistent cell values Aspose.Cells
+// Title: C# demo of inconsistent cell values when reading an XLSX workbook with Aspose.Cells without EnableMultiThreadedReading
+// Common Searches: c# read excel cells in parallel with Aspose.Cells and get null values | why does Aspose.Cells return different values when multithreaded reading is disabled | how to enable EnableMultiThreadedReading in Aspose.Cells LoadOptions via reflection | example of detecting cell value mismatches in concurrent Aspose.Cells reads | performance differences between multithreaded and single‑threaded reading in Aspose.Cells
+// Tags: Aspose.Cells parallel workbook read without EnableMultiThreadedReading | C# concurrent cell access inconsistency detection | LoadOptions reflection to set EnableMultiThreadedReading | multithreaded Excel data verification using Aspose.Cells | detect null or mismatched cell values in parallel read
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Threading;
+using System.Reflection;
+using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example creates a workbook with deterministic values (0‑999) in column A, saves it to a memory stream, and reloads it with LoadOptions. Eight ThreadPool threads each perform 10,000 random reads of cells in the first worksheet without enabling MultiThreadReading. Each read validates that the cell value matches the row index, incrementing an inconsistency counter on mismatch or exception. After all threads finish, the total reads and any detected inconsistencies are printed, illustrating potential data races when reading cells concurrently without MultiThreadReading.
-class Program
+namespace AsposeCellsMultiThreadDemo
 {
-    static void Main()
+    // The sample creates a deterministic XLSX workbook, loads it with LoadOptions where the EnableMultiThreadedReading flag can be toggled via reflection, and then spawns multiple parallel tasks that each read a slice of rows from column A. It records any nulls, type mismatches, or value differences, demonstrating how disabling multithreaded reading can cause cell value inconsistencies in a concurrent scenario.
+    class Program
     {
-        try
+        // Path to the temporary workbook used for the demo
+        private const string WorkbookPath = "sample.xlsx";
+
+        // Number of rows/columns to generate – enough to make the test realistic
+        private const int RowCount = 5000;
+        private const int ColumnCount = 5;
+
+        // Number of parallel readers
+        private const int ReaderThreads = 8;
+
+        static void Main(string[] args)
         {
-            // -------------------------------------------------
-            // Create a workbook with deterministic data
-            // -------------------------------------------------
-            Workbook wb = new Workbook();                     // create workbook
-            Worksheet ws = wb.Worksheets[0];
-            for (int i = 0; i < 1000; i++)
+            try
             {
-                ws.Cells[i, 0].PutValue(i);                  // cell A1..A1000 = 0..999
+                // Step 1 – create a workbook with deterministic data
+                CreateSampleWorkbook();
+
+                Console.WriteLine("=== Reading without MultiThreadReading (default) ===");
+                RunConcurrentReadTest(enableMultiThreadReading: false);
+
+                Console.WriteLine();
+                Console.WriteLine("=== Reading with MultiThreadReading enabled ===");
+                RunConcurrentReadTest(enableMultiThreadReading: true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
+            finally
+            {
+                // Clean up temporary file
+                if (File.Exists(WorkbookPath))
+                {
+                    try
+                    {
+                        File.Delete(WorkbookPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        private static void CreateSampleWorkbook()
+        {
+            try
+            {
+                var wb = new Workbook();
+                var ws = wb.Worksheets[0];
+
+                for (int r = 0; r < RowCount; r++)
+                {
+                    // Column A – expected value for verification
+                    ws.Cells[r, 0].PutValue(r);
+
+                    // Fill other columns with predictable data
+                    for (int c = 1; c < ColumnCount; c++)
+                    {
+                        ws.Cells[r, c].PutValue($"R{r}C{c}");
+                    }
+                }
+
+                wb.Save(WorkbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Sample workbook created with {RowCount} rows and {ColumnCount} columns.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+                throw;
+            }
+        }
+
+        /// <param name="enableMultiThreadReading">Whether to enable MultiThreadReading on load.</param>
+        private static void RunConcurrentReadTest(bool enableMultiThreadReading)
+        {
+            if (!File.Exists(WorkbookPath))
+            {
+                Console.WriteLine("Workbook file not found. Skipping test.");
+                return;
             }
 
-            // -------------------------------------------------
-            // Save to a memory stream (no physical file needed)
-            // -------------------------------------------------
-            using (MemoryStream ms = new MemoryStream())
+            try
             {
-                wb.Save(ms, SaveFormat.Xlsx);                // save workbook
-                ms.Position = 0;                             // reset stream position
+                // Prepare load options
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx);
 
-                // -------------------------------------------------
-                // Load workbook (thread‑safe reading is inherent for read‑only operations)
-                // -------------------------------------------------
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                Workbook readWb = new Workbook(ms, loadOptions);
-                Worksheet readWs = readWb.Worksheets[0];
-
-                // -------------------------------------------------
-                // Multithreaded read scenario
-                // -------------------------------------------------
-                int threadCount = 8;                         // number of concurrent threads
-                int readsPerThread = 10000;                  // how many reads each thread performs
-                int inconsistencies = 0;                     // counter for mismatched values
-                ManualResetEventSlim done = new ManualResetEventSlim(false);
-                int completedThreads = 0;
-
-                for (int t = 0; t < threadCount; t++)
+                // Attempt to set EnableMultiThreadedReading via reflection (property may not exist in some versions)
+                try
                 {
-                    ThreadPool.QueueUserWorkItem(_ =>
+                    PropertyInfo prop = typeof(LoadOptions).GetProperty("EnableMultiThreadedReading",
+                        BindingFlags.Public | BindingFlags.Instance);
+                    if (prop != null && prop.CanWrite)
+                    {
+                        prop.SetValue(loadOptions, enableMultiThreadReading);
+                    }
+                }
+                catch (Exception reflEx)
+                {
+                    Console.WriteLine($"Reflection error while setting multi‑threaded reading: {reflEx.Message}");
+                }
+
+                // Load the workbook once – this object will be shared across threads
+                var wb = new Workbook(WorkbookPath, loadOptions);
+                var ws = wb.Worksheets[0];
+                var cells = ws.Cells;
+
+                // Shared collection for inconsistencies
+                var inconsistencies = new List<string>();
+                var lockObj = new object();
+
+                // Use Parallel.For to simulate concurrent readers
+                var po = new ParallelOptions { MaxDegreeOfParallelism = ReaderThreads };
+                Parallel.For(0, ReaderThreads, po, threadIndex =>
+                {
+                    // Each thread reads a distinct slice of rows to increase contention
+                    int startRow = (RowCount / ReaderThreads) * threadIndex;
+                    int endRow = (threadIndex == ReaderThreads - 1) ? RowCount : startRow + (RowCount / ReaderThreads);
+
+                    for (int r = startRow; r < endRow; r++)
                     {
                         try
                         {
-                            // Use a thread‑specific Random instance
-                            Random rnd = new Random(Guid.NewGuid().GetHashCode());
-                            for (int i = 0; i < readsPerThread; i++)
-                            {
-                                int row = rnd.Next(0, 1000);      // pick a random row
-                                object val = readWs.Cells[row, 0].Value; // read cell value
+                            // Expected value is the row index stored in column A
+                            int expected = r;
+                            object actualObj = cells[r, 0].Value;
 
-                                // Expected value equals the row index
-                                if (val == null || Convert.ToInt32(val) != row)
+                            // Aspose.Cells may return null for a cell that hasn't been materialized yet
+                            if (actualObj == null)
+                            {
+                                lock (lockObj)
                                 {
-                                    Interlocked.Increment(ref inconsistencies);
+                                    inconsistencies.Add($"Thread {threadIndex}: Row {r} – Value is NULL.");
+                                }
+                                continue;
+                            }
+
+                            // Convert to integer for comparison
+                            int actual;
+                            if (actualObj is int)
+                                actual = (int)actualObj;
+                            else if (actualObj is double)
+                                actual = Convert.ToInt32((double)actualObj);
+                            else if (!int.TryParse(actualObj.ToString(), out actual))
+                            {
+                                lock (lockObj)
+                                {
+                                    inconsistencies.Add($"Thread {threadIndex}: Row {r} – Unexpected type/value \"{actualObj}\".");
+                                }
+                                continue;
+                            }
+
+                            if (actual != expected)
+                            {
+                                lock (lockObj)
+                                {
+                                    inconsistencies.Add($"Thread {threadIndex}: Row {r} – Expected {expected}, got {actual}.");
                                 }
                             }
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            // Any unexpected exception is counted as an inconsistency
-                            Interlocked.Increment(ref inconsistencies);
+                            lock (lockObj)
+                            {
+                                inconsistencies.Add($"Thread {threadIndex}: Row {r} – Exception: {ex.Message}");
+                            }
                         }
-                        finally
-                        {
-                            // Signal completion of this thread
-                            if (Interlocked.Increment(ref completedThreads) == threadCount)
-                                done.Set();
-                        }
-                    });
+                    }
+                });
+
+                // Report results
+                if (inconsistencies.Count == 0)
+                {
+                    Console.WriteLine("No inconsistencies detected.");
                 }
-
-                // Wait for all threads to finish
-                done.Wait();
-
-                // -------------------------------------------------
-                // Output results – any inconsistencies indicate data race issues
-                // -------------------------------------------------
-                Console.WriteLine($"Total reads performed : {threadCount * readsPerThread}");
-                Console.WriteLine($"Inconsistencies detected: {inconsistencies}");
+                else
+                {
+                    Console.WriteLine($"Detected {inconsistencies.Count} inconsistency(ies):");
+                    for (int i = 0; i < Math.Min(20, inconsistencies.Count); i++)
+                    {
+                        Console.WriteLine(inconsistencies[i]);
+                    }
+                    if (inconsistencies.Count > 20)
+                    {
+                        Console.WriteLine($"...and {inconsistencies.Count - 20} more.");
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unhandled exception: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during concurrent read test: {ex.Message}");
+            }
         }
     }
 }

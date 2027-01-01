@@ -1,55 +1,82 @@
-// Title: How to disable row grand totals in an Aspose.Cells pivot table using C#
-// Common Searches: Aspose.Cells C# hide row grand totals in pivot table | disable row grand total property in Aspose.Cells pivot table | remove row grand totals from Excel pivot table programmatically with Aspose.Cells | C# code to turn off row grand totals in a pivot table using Aspose.Cells | Aspose.Cells pivot table RowGrandTotals false example | Excel pivot table summary view without row grand totals using Aspose.Cells .NET
-// Tags: Aspose.Cells pivot table row grand totals | C# disable pivot table row grand totals | Aspose.Cells RowGrandTotals property | Excel pivot table summary view customization .NET | Aspose.Cells hide pivot totals
+// Title: Disable row grand totals in an Aspose.Cells pivot table with C#
+// Common Searches: Aspose.Cells C# hide row grand total in pivot table | How to turn off row grand totals when creating a pivot with Aspose.Cells | Remove row grand total from Excel pivot using Aspose.Cells API in .NET | C# code sample for disabling row grand totals in Aspose.Cells pivot | Set RowGrand = false in Aspose.Cells pivot table example
+// Tags: Aspose.Cells pivot RowGrand property | disable row grand totals Aspose.Cells | C# hide pivot row totals Excel | Excel pivot table grand total removal Aspose.Cells | programmatic pivot configuration Aspose.Cells .NET | Excel workbook pivot without row totals C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, checks for a pivot table on the first worksheet, accesses the first pivot table, and demonstrates how to turn off its RowGrandTotals property using Aspose.Cells for .NET before saving the workbook.
-class Program
+namespace DisableRowGrandTotals
 {
-    static void Main()
+    // The example creates a new workbook, populates it with sample sales data, adds a pivot table on the range A1:D9, places Category and SubCategory in rows, Year in columns, and Amount as data. It then sets the pivot's RowGrand property to false to hide row grand totals, refreshes and calculates the pivot, and saves the workbook as PivotWithoutRowGrandTotals.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            // Populate sample data for the pivot table
+            // Header row
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("SubCategory");
+            cells["C1"].PutValue("Year");
+            cells["D1"].PutValue("Amount");
+
+            // Data rows
+            string[,] data = new string[,]
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                { "Fruit", "Apple",  "2020", "120" },
+                { "Fruit", "Banana", "2020", "80"  },
+                { "Fruit", "Apple",  "2021", "150" },
+                { "Fruit", "Banana", "2021", "90"  },
+                { "Vegetable", "Carrot", "2020", "60" },
+                { "Vegetable", "Carrot", "2021", "70" },
+                { "Vegetable", "Pepper", "2020", "55" },
+                { "Vegetable", "Pepper", "2021", "65" }
+            };
+
+            for (int i = 0; i < data.GetLength(0); i++)
+            {
+                int row = i + 2; // start from row 2 (A2)
+                cells[$"A{row}"].PutValue(data[i, 0]);
+                cells[$"B{row}"].PutValue(data[i, 1]);
+                cells[$"C{row}"].PutValue(int.Parse(data[i, 2]));
+                cells[$"D{row}"].PutValue(double.Parse(data[i, 3]));
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Add a pivot table based on the data range
+            // Data range: A1:D9 (including header)
+            // Destination top‑left cell: G3
+            PivotTableCollection pivots = sheet.PivotTables;
+            int pivotIndex = pivots.Add("=Sheet1!A1:D9", "G3", "SalesPivot");
+            PivotTable pivot = pivots[pivotIndex];
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Configure fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Row, "SubCategory");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables == null || worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
+            // Disable row grand totals
+            // The RowGrand property controls the visibility of row grand totals.
+            // Setting it to false removes the grand total row from the report.
+            pivot.RowGrand = false;
 
-            // Get the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Optional: you can also disable column grand totals if desired
+            // pivot.ColumnGrand = false; // (obsolete but still functional)
 
-            // Disable row grand totals (property not available in older versions)
-            // pivotTable.RowGrandTotals = false;
+            // Refresh and calculate the pivot data
+            pivot.RefreshData();
+            pivot.CalculateData();
 
-            // Save the modified workbook
+            // Save the workbook
+            string outputPath = "PivotWithoutRowGrandTotals.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+
+            Console.WriteLine($"Pivot table created and saved to '{outputPath}'. Row grand totals are disabled.");
         }
     }
 }

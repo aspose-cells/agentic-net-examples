@@ -1,6 +1,6 @@
-// Title: How to capture and log workbook load warnings for filtered Excel files using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# retrieve warning messages when opening a workbook with AutoFilter | C# warning callback to collect load warnings from Excel files using Aspose.Cells | Diagnosing data loss in Aspose.Cells by logging workbook load warnings | How to use IWarningCallback to capture warnings after loading an Excel workbook in .NET | Sample code for collecting warning info from a filtered workbook with Aspose.Cells
-// Tags: Aspose.Cells IWarningCallback implementation | capture workbook load warnings .NET | log warning details from filtered Excel workbook | detect data loss using warning messages Aspose.Cells | auto filter warning handling Aspose.Cells
+// Title: Capture and log Aspose.Cells warning messages with IWarningCallback while loading an XLSX workbook and exporting to HTML in C#
+// Common Searches: how to capture Aspose.Cells warning messages when loading a workbook in C# | using IWarningCallback to retrieve duplicate name warnings in Aspose.Cells .NET | log warnings from Aspose.Cells during HTML export in C# | diagnose data loss by collecting warning info with Aspose.Cells LoadOptions | example of custom warning callback for Aspose.Cells workbook load
+// Tags: IWarningCallback implementation Aspose.Cells C# | load workbook with warning callback Aspose.Cells | capture duplicate defined name warnings Aspose.Cells | HTML export warning collection Aspose.Cells | diagnostic warning logging Aspose.Cells .NET
 
 using System;
 using System.Collections.Generic;
@@ -9,106 +9,133 @@ using Aspose.Cells;
 
 namespace AsposeCellsWarningDemo
 {
-    // Custom warning callback that collects warnings into a list
-    // The example defines a WarningCollector class that implements IWarningCallback to store WarningInfo objects, creates a sample workbook with an AutoFilter if needed, loads the workbook, assigns the collector to Workbook.Settings.WarningCallback (capturing warnings generated during load), iterates through any collected warnings printing their type and description, and finally saves the workbook to confirm it remains usable.
-    public class WarningCollector : IWarningCallback
+    // Custom implementation of IWarningCallback to collect warnings
+    // The example creates an XLSX file containing duplicate defined names, implements a custom IWarningCallback to collect WarningInfo objects, loads the workbook with LoadOptions that reference the callback, prints all captured warnings, then triggers additional warnings by setting print title rows and saving the workbook to HTML using HtmlSaveOptions that reuse the same callback, finally outputting the accumulated warnings for diagnostic purposes.
+    public class CollectingWarningCallback : IWarningCallback
     {
+        // Store all warnings received
         public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
 
+        // Called by Aspose.Cells whenever a warning occurs
         public void Warning(WarningInfo warningInfo)
         {
-            // Store the warning for later inspection
             Warnings.Add(warningInfo);
+            Console.WriteLine($"[Warning] Type: {warningInfo.Type}, Description: {warningInfo.Description}");
         }
     }
 
     class Program
     {
-        // Path to the temporary workbook used for the demo
-        private const string SampleFilePath = "sample_with_filter.xlsx";
-
         static void Main(string[] args)
         {
+            const string tempWorkbookPath = "TempDuplicateNames.xlsx";
+
             try
             {
-                // Ensure the sample workbook exists
-                if (!File.Exists(SampleFilePath))
+                // ------------------------------------------------------------
+                // Step 1: Create a workbook that will generate a warning when loaded.
+                // Duplicate defined names cause a warning of type DuplicateName.
+                // ------------------------------------------------------------
+                CreateWorkbookWithDuplicateNames(tempWorkbookPath);
+
+                // ------------------------------------------------------------
+                // Step 2: Prepare LoadOptions with a warning callback.
+                // ------------------------------------------------------------
+                var warningCallback = new CollectingWarningCallback();
+
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
                 {
-                    CreateSampleWorkbookWithFilter(SampleFilePath);
+                    WarningCallback = warningCallback
+                };
+
+                // ------------------------------------------------------------
+                // Step 3: Load the workbook using the configured LoadOptions.
+                // ------------------------------------------------------------
+                if (!File.Exists(tempWorkbookPath))
+                {
+                    Console.WriteLine($"Error: File '{tempWorkbookPath}' not found.");
+                    return;
                 }
 
-                // Prepare a warning collector and attach it to WorkbookSettings
-                var collector = new WarningCollector();
+                Console.WriteLine("\nLoading workbook with warning callback attached...");
+                var workbook = new Workbook(tempWorkbookPath, loadOptions);
 
-                // Load the workbook that contains filtered objects
-                // The warning callback is set after loading; warnings generated during load are still captured
-                Workbook wb = new Workbook(SampleFilePath);
-                wb.Settings.WarningCallback = collector;
-
-                // Output all captured warnings
-                Console.WriteLine("=== Warning Messages Collected During Load ===");
-                if (collector.Warnings.Count == 0)
+                // ------------------------------------------------------------
+                // Step 4: Output all captured warnings after loading.
+                // ------------------------------------------------------------
+                Console.WriteLine("\n=== Captured Warnings After Loading ===");
+                if (warningCallback.Warnings.Count == 0)
                 {
-                    Console.WriteLine("No warnings were reported.");
+                    Console.WriteLine("No warnings were generated during loading.");
                 }
                 else
                 {
-                    foreach (var warning in collector.Warnings)
+                    for (int i = 0; i < warningCallback.Warnings.Count; i++)
                     {
-                        // Use the non‑obsolete Type property
-                        Console.WriteLine($"Warning Type : {warning.Type}");
-                        Console.WriteLine($"Description   : {warning.Description}");
-                        Console.WriteLine(new string('-', 40));
+                        var info = warningCallback.Warnings[i];
+                        Console.WriteLine($"{i + 1}. Type: {info.Type}");
+                        Console.WriteLine($"   Description: {info.Description}");
                     }
                 }
 
-                // Optional: Save the loaded workbook to verify it is still usable
-                string outputPath = "loaded_output.xlsx";
-                wb.Save(outputPath);
-                Console.WriteLine($"Workbook re‑saved to '{outputPath}'.");
+                // ------------------------------------------------------------
+                // Optional: Demonstrate that further operations also raise warnings.
+                // ------------------------------------------------------------
+                var saveOptions = new HtmlSaveOptions
+                {
+                    WarningCallback = warningCallback // reuse same callback
+                };
+
+                // Introduce a feature that triggers a warning in HTML export (print title rows)
+                workbook.Worksheets[0].PageSetup.PrintTitleRows = "$1:$1";
+
+                Console.WriteLine("\nSaving workbook to HTML to generate additional warnings...");
+                workbook.Save("OutputWithWarnings.html", saveOptions);
+
+                Console.WriteLine("\n=== All Captured Warnings After Save ===");
+                for (int i = 0; i < warningCallback.Warnings.Count; i++)
+                {
+                    var info = warningCallback.Warnings[i];
+                    Console.WriteLine($"{i + 1}. Type: {info.Type}");
+                    Console.WriteLine($"   Description: {info.Description}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="filePath">File path where the workbook will be saved.</param>
-        private static void CreateSampleWorkbookWithFilter(string filePath)
+        // Helper method to create a workbook that contains duplicate defined names.
+        // This will cause a warning of type DuplicateName when the workbook is loaded.
+        private static void CreateWorkbookWithDuplicateNames(string filePath)
         {
             try
             {
-                // Create a new workbook and get the first worksheet.
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                var wb = new Workbook();
+                var ws = wb.Worksheets[0];
+                ws.Cells["A1"].PutValue(10);
+                ws.Cells["A2"].PutValue(20);
+                ws.Cells["A3"].PutValue(30);
 
-                // Populate some sample data.
-                sheet.Cells["A1"].PutValue("ID");
-                sheet.Cells["B1"].PutValue("Name");
-                sheet.Cells["C1"].PutValue("Score");
+                // Add a named range "MyRange"
+                int idx1 = wb.Worksheets.Names.Add("MyRange");
+                Name name1 = wb.Worksheets.Names[idx1];
+                name1.RefersTo = "=Sheet1!$A$1:$A$3";
 
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Alice");
-                sheet.Cells["C2"].PutValue(85);
+                // Add another named range with the same name to trigger a duplicate name warning
+                int idx2 = wb.Worksheets.Names.Add("MyRange");
+                Name name2 = wb.Worksheets.Names[idx2];
+                name2.RefersTo = "=Sheet1!$A$2:$A$4";
 
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Bob");
-                sheet.Cells["C3"].PutValue(92);
-
-                sheet.Cells["A4"].PutValue(3);
-                sheet.Cells["B4"].PutValue("Charlie");
-                sheet.Cells["C4"].PutValue(78);
-
-                // Apply an AutoFilter on the header row.
-                sheet.AutoFilter.Range = "A1:C4";
-
-                // Save the workbook.
-                workbook.Save(filePath);
-                Console.WriteLine($"Sample workbook with filter saved to '{filePath}'.");
+                wb.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Created workbook with duplicate defined names at '{filePath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                Console.WriteLine($"Failed to create workbook: {ex.Message}");
+                throw;
             }
         }
     }

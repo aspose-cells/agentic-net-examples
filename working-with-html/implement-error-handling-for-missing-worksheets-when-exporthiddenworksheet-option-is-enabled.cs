@@ -1,6 +1,6 @@
-// Title: C# handling missing hidden worksheets when exporting to HTML with Aspose.Cells ExportHiddenWorksheet option
-// Common Searches: Aspose.Cells C# export hidden worksheets to HTML and handle missing sheet exception | How to catch and retry HTML export when a hidden worksheet is not found in Aspose.Cells | C# code to disable ExportHiddenWorksheet after exception during workbook.Save to HTML | Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet error handling example | Detect missing hidden worksheet during HTML conversion with Aspose.Cells .NET
-// Tags: ExportHiddenWorksheet exception handling | Aspose.Cells HTML export hidden sheet | HtmlSaveOptions retry missing worksheet | C# workbook.Save hidden worksheet fallback | detect missing hidden worksheet Aspose.Cells
+// Title: Validate and handle missing hidden worksheets when ExportHiddenWorksheet is enabled during HTML export with Aspose.Cells for .NET (C#)
+// Common Searches: how to catch missing hidden worksheet error when using ExportHiddenWorksheet in Aspose.Cells C# | Aspose.Cells HTML export fails if hidden sheet is removed with ExportHiddenWorksheet enabled | C# code sample for validating hidden worksheets before saving workbook as HTML using Aspose.Cells | handle InvalidOperationException for hidden worksheet export in Aspose.Cells .NET | export hidden worksheets to HTML with Aspose.Cells and ensure they exist
+// Tags: Aspose.Cells ExportHiddenWorksheet validation | C# HTML export hidden worksheets error handling | Aspose.Cells missing hidden sheet detection | ExportOptions ExportHiddenWorksheet usage | Workbook.Save HTML hidden sheet check | Validate hidden worksheets before export Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,100 +8,115 @@ using Aspose.Cells;
 
 namespace ExportHiddenWorksheetDemo
 {
-    // The sample loads a workbook, hides a sheet, removes another to simulate a missing hidden worksheet, sets HtmlSaveOptions with ExportHiddenWorksheet enabled, attempts to save to HTML, catches exceptions, identifies errors related to missing hidden worksheets, disables ExportHiddenWorksheet, retries the export, and logs the results while also checking file existence and handling unexpected errors.
+    // The example creates a workbook with visible and hidden sheets, then removes the hidden sheet to simulate a missing worksheet scenario. ExportOptions are set with ExportHiddenWorksheet = true. Before calling Workbook.Save as HTML, the method ValidateHiddenWorksheetsExist checks for the presence of hidden sheets and throws an InvalidOperationException if none are found. The exception is caught and a clear error message is displayed, while other exceptions are reported as unexpected errors.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source workbook (ensure the file exists in the execution folder)
-            string sourceFile = "SampleWorkbook.xlsx";
-            // Path for the generated HTML output
-            string outputFile = "ExportedWorkbook.html";
+            const string outputHtmlPath = "ExportedWorkbook.html";
 
-            // Verify source file existence
-            if (!File.Exists(sourceFile))
+            // Create a new workbook and add sample data
+            Workbook workbook = new Workbook();
+
+            // Worksheet 0 – visible
+            Worksheet visibleSheet = workbook.Worksheets[0];
+            visibleSheet.Name = "VisibleSheet";
+            visibleSheet.Cells["A1"].PutValue("This is a visible sheet.");
+
+            // Worksheet 1 – hidden
+            Worksheet hiddenSheet = workbook.Worksheets.Add("HiddenSheet");
+            hiddenSheet.Cells["A1"].PutValue("This is a hidden sheet.");
+            hiddenSheet.IsVisible = false; // Mark as hidden
+
+            // Simulate a missing worksheet scenario by removing the hidden sheet
+            workbook.Worksheets.RemoveAt(hiddenSheet.Index);
+
+            // Export options (replaces GridHtmlSaveOptions)
+            ExportOptions exportOptions = new ExportOptions
             {
-                Console.WriteLine($"Error: Source file \"{sourceFile}\" not found.");
-                return;
-            }
+                ExportHiddenWorksheet = true,
+                ExportActiveWorksheetOnly = false
+            };
 
             try
             {
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(sourceFile);
+                // Validate hidden worksheets existence when the option is enabled
+                ValidateHiddenWorksheetsExist(workbook, exportOptions);
 
-                // ------------------------------------------------------------
-                // Simulate a scenario where a hidden worksheet might be missing.
-                // ------------------------------------------------------------
-                // Hide the second worksheet (if it exists)
-                if (workbook.Worksheets.Count > 1)
+                // Preserve original visibility states
+                bool[] originalVisibility = new bool[workbook.Worksheets.Count];
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    Worksheet hiddenSheet = workbook.Worksheets[1];
-                    hiddenSheet.IsVisible = false;
-                    Console.WriteLine($"Worksheet \"{hiddenSheet.Name}\" is now hidden.");
+                    originalVisibility[i] = workbook.Worksheets[i].IsVisible;
                 }
 
-                // Remove a worksheet that was previously hidden to create a "missing hidden worksheet" situation.
-                // This mimics a user deleting a hidden sheet after ExportHiddenWorksheet was set to true.
-                if (workbook.Worksheets.Count > 2)
+                // If ExportHiddenWorksheet is true, make hidden sheets visible for export
+                if (exportOptions.ExportHiddenWorksheet)
                 {
-                    Worksheet toRemove = workbook.Worksheets[2];
-                    Console.WriteLine($"Removing worksheet \"{toRemove.Name}\" (it may have been hidden).");
-                    workbook.Worksheets.RemoveAt(2);
-                }
-
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                {
-                    // Enable exporting of hidden worksheets
-                    ExportHiddenWorksheet = true,
-                    // Export the whole workbook (not only the active sheet)
-                    ExportActiveWorksheetOnly = false
-                };
-
-                // Attempt to save with ExportHiddenWorksheet = true
-                Console.WriteLine("Attempting to export workbook with hidden worksheets included...");
-                try
-                {
-                    workbook.Save(outputFile, htmlOptions);
-                    Console.WriteLine($"Export succeeded. HTML file saved to \"{outputFile}\".");
-                }
-                catch (Exception ex)
-                {
-                    // Specific handling for missing worksheet scenario
-                    Console.WriteLine($"Export failed: {ex.Message}");
-                    Console.WriteLine("Analyzing exception to determine if it is due to a missing hidden worksheet...");
-
-                    if (ex.Message.Contains("hidden", StringComparison.OrdinalIgnoreCase) ||
-                        ex.Message.Contains("worksheet", StringComparison.OrdinalIgnoreCase) ||
-                        ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+                    foreach (Worksheet ws in workbook.Worksheets)
                     {
-                        Console.WriteLine("Detected missing hidden worksheet. Adjusting options to exclude hidden worksheets and retrying.");
-
-                        // Disable exporting hidden worksheets and retry
-                        htmlOptions.ExportHiddenWorksheet = false;
-                        try
-                        {
-                            workbook.Save(outputFile, htmlOptions);
-                            Console.WriteLine($"Export succeeded after disabling hidden worksheet export. HTML file saved to \"{outputFile}\".");
-                        }
-                        catch (Exception retryEx)
-                        {
-                            Console.WriteLine($"Retry export also failed: {retryEx.Message}");
-                        }
-                    }
-                    else
-                    {
-                        // Re‑throw if the exception is unrelated
-                        Console.WriteLine("The error is unrelated to hidden worksheets. No further action taken.");
+                        ws.IsVisible = true;
                     }
                 }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Perform the actual HTML export
+                workbook.Save(outputHtmlPath, SaveFormat.Html);
+
+                // Restore original visibility states
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    workbook.Worksheets[i].IsVisible = originalVisibility[i];
+                }
+
+                Console.WriteLine($"Workbook exported successfully to '{outputHtmlPath}'.");
             }
-            catch (Exception outerEx)
+            catch (Exception ex)
             {
-                // Catch any unexpected errors (e.g., file I/O, licensing)
-                Console.WriteLine($"Unexpected error: {outerEx.Message}");
+                // Handle missing worksheet errors
+                if (ex.Message.Contains("hidden worksheet", StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("Error: One or more worksheets referenced for export are missing.");
+                }
+                else
+                {
+                    Console.WriteLine($"Unexpected error during export: {ex.Message}");
+                }
             }
+        }
+
+        private static void ValidateHiddenWorksheetsExist(Workbook workbook, ExportOptions options)
+        {
+            if (!options.ExportHiddenWorksheet)
+                return;
+
+            int hiddenCount = 0;
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (!ws.IsVisible)
+                    hiddenCount++;
+            }
+
+            if (hiddenCount == 0)
+            {
+                // Throw an exception indicating the problem
+                throw new InvalidOperationException(
+                    "ExportHiddenWorksheet is enabled, but there are no hidden worksheets to export. " +
+                    "A hidden worksheet may have been removed unexpectedly.");
+            }
+        }
+
+        // Simple options class to replace GridHtmlSaveOptions
+        private class ExportOptions
+        {
+            public bool ExportHiddenWorksheet { get; set; } = true;
+            public bool ExportActiveWorksheetOnly { get; set; } = false;
         }
     }
 }

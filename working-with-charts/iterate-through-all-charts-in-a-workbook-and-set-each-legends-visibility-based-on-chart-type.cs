@@ -1,57 +1,82 @@
-// Title: C# iterate all charts in an Excel workbook and set legend visibility based on chart type with Aspose.Cells
-// Common Searches: Aspose.Cells C# set chart legend visibility only for pie and doughnut charts | How to loop through every chart in a workbook and hide legends for non‑pie charts using Aspose.Cells | C# code to change ShowLegend property based on ChartType in Aspose.Cells | Iterate worksheets and charts to toggle legend display in Aspose.Cells .NET | Programmatically control chart legends per chart type with Aspose.Cells for .NET
-// Tags: set chart legend visibility Aspose.Cells | iterate workbook charts C# | conditional legend display based on ChartType | pie doughnut chart legend handling Aspose.Cells | hide legends for non‑pie charts .NET
+// Title: C# Aspose.Cells example: Loop through all charts in an Excel workbook and toggle legend visibility based on chart type
+// Common Searches: Aspose.Cells C# iterate over all charts in a workbook to set ShowLegend | How to conditionally display chart legends by chart type using Aspose.Cells .NET | C# code for hiding legends on line and scatter charts with Aspose.Cells | Set legend visibility for pie, bar, and column charts in Excel via Aspose.Cells | Loop through worksheets and modify chart legend settings programmatically in C#
+// Tags: iterate workbook charts Aspose.Cells C# | set ShowLegend property chart Aspose.Cells | conditional legend visibility Excel chart Aspose.Cells | chart type based legend toggle Aspose.Cells | process all worksheets charts Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook (creating a placeholder if missing), iterates through each worksheet and every chart, enables the legend only for Pie and Doughnut chart types while disabling it for all other types, and then saves the updated workbook.
-class Program
+namespace ChartLegendVisibilityDemo
 {
-    static void Main()
+    // The sample loads an existing Excel file, walks through each worksheet and every chart it contains, determines if the legend should be shown based on the chart type (pie, pie3D, doughnut, bar, column), sets the chart's ShowLegend property accordingly, logs the changes, and saves the workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <param name="type">The chart type.</param>
+        /// <returns>True if the legend should be visible; otherwise false.</returns>
+        private static bool ShouldShowLegend(ChartType type)
         {
-            // Ensure the input file exists; create an empty workbook if it does not.
-            if (!File.Exists(inputPath))
+            switch (type)
             {
-                var emptyWorkbook = new Workbook();
-                emptyWorkbook.Save(inputPath);
-                Console.WriteLine($"Input file not found. Created empty workbook at '{inputPath}'.");
+                case ChartType.Pie:
+                case ChartType.Pie3D:
+                case ChartType.Doughnut:
+                case ChartType.DoughnutExploded:
+                case ChartType.Bar:
+                case ChartType.Column:
+                    return true;
+                default:
+                    return false;
             }
+        }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Iterate through all worksheets and their charts.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Chart chart in sheet.Charts)
+                // Verify that the input file exists before attempting to load it.
+                if (!File.Exists(inputPath))
                 {
-                    // Show legend for Pie and Doughnut charts; hide for others.
-                    if (chart.Type == ChartType.Pie || chart.Type == ChartType.Doughnut)
+                    Console.WriteLine($"Input file not found: '{inputPath}'.");
+                    return;
+                }
+
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    ChartCollection charts = sheet.Charts;
+
+                    // Process each chart in the worksheet.
+                    for (int i = 0; i < charts.Count; i++)
                     {
-                        chart.ShowLegend = true;
-                    }
-                    else
-                    {
-                        chart.ShowLegend = false;
+                        Chart chart = charts[i];
+
+                        bool legendShouldBeVisible = ShouldShowLegend(chart.Type);
+
+                        // Set legend visibility using the correct property.
+                        chart.ShowLegend = legendShouldBeVisible;
+
+                        Console.WriteLine(
+                            $"Worksheet '{sheet.Name}', Chart #{i + 1} ({chart.Type}): Legend visibility set to {legendShouldBeVisible}");
                     }
                 }
-            }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

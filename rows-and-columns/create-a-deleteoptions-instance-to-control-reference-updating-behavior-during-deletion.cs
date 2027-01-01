@@ -1,36 +1,65 @@
-// Title: Delete a row while updating formula references using DeleteOptions in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete a row and keep formulas updated | using DeleteOptions.UpdateReference to avoid #REF errors in Aspose.Cells | how to delete rows with reference updating in Aspose.Cells .NET | example of DeleteOptions with DeleteRows method in C# | preserve formula references when removing rows in Aspose.Cells
-// Tags: DeleteOptions UpdateReference usage | DeleteRows with DeleteOptions | formula reference preservation Aspose.Cells | C# row removal without #REF | Aspose.Cells reference update control
+// Title: How to use Aspose.Cells DeleteOptions to preserve formula references while deleting rows and columns in C#
+// Common Searches: Aspose.Cells C# delete a row while keeping formulas updated | Set DeleteOptions.UpdateReference to true in Aspose.Cells .NET | Delete columns without breaking cell references using Aspose.Cells | How to apply DeleteOptions when calling DeleteRows in Aspose.Cells | Preserve Excel formula links after removing rows with Aspose.Cells API
+// Tags: Aspose.Cells DeleteOptions UpdateReference property | DeleteRows using DeleteOptions C# | DeleteColumns with reference preservation Aspose.Cells | Excel workbook row deletion reference update .NET | maintaining formula links after row removal Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Demonstrates creating a Workbook, adding sample data, configuring DeleteOptions to update formula references, deleting a specific row with DeleteRows, and saving the workbook as DeletedRowsWithOptions.xlsx.
-class DeleteOptionsExample
+namespace DeleteOptionsDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, creates a DeleteOptions object with UpdateReference enabled, deletes a specific row and column using DeleteRows and DeleteColumns that respect the options, and saves the modified file, ensuring formulas stay consistent.
+    class Program
     {
-        // Create a new workbook (lifecycle rule: create)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Path to the input workbook. Adjust the path as needed.
+            string inputPath = Path.Combine(Environment.CurrentDirectory, "input.xlsx");
+            // Path to the output workbook.
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "output.xlsx");
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
+            }
 
-        // Populate some sample data (optional)
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["A2"].PutValue(20);
-        sheet.Cells["A3"].PutValue(30);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                // Get the first worksheet (you can change the index as required).
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Create DeleteOptions to control reference updating behavior
-        DeleteOptions deleteOptions = new DeleteOptions();
+                // ------------------------------------------------------------
+                // Create a DeleteOptions instance to control reference updating.
+                // ------------------------------------------------------------
+                DeleteOptions deleteOptions = new DeleteOptions
+                {
+                    // When true, formulas that reference the deleted rows/columns
+                    // will be automatically updated to reflect the new positions.
+                    // Set to false if you want the references to remain unchanged.
+                    UpdateReference = true
+                };
 
-        // Set UpdateReference to true to update formulas that refer to the deleted rows/columns
-        // Set to false if you want the formulas to keep the original references (they may become #REF!)
-        deleteOptions.UpdateReference = true;
+                // Example: Delete the second row (zero‑based index = 1) using the options.
+                // Parameters: startRow, totalRows, DeleteOptions
+                worksheet.Cells.DeleteRows(1, 1, deleteOptions);
 
-        // Delete the second row (index 1) using the DeleteOptions instance
-        sheet.Cells.DeleteRows(1, 1, deleteOptions);
+                // Example: Delete the third column (zero‑based index = 2) using the same options.
+                // Parameters: startColumn, totalColumns, DeleteOptions
+                worksheet.Cells.DeleteColumns(2, 1, deleteOptions);
 
-        // Save the workbook (lifecycle rule: save)
-        workbook.Save("DeletedRowsWithOptions.xlsx");
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

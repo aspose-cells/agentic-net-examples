@@ -1,78 +1,89 @@
-// Title: Embedding a Word document as an OLE object and storing custom JSON metadata with OleObject.AlternativeText using Aspose.Cells for .NET
-// Common Searches: embed a Word file as an OLE object in an Excel worksheet using Aspose.Cells for .NET | save custom JSON string in OleObject.AlternativeText property with C# | read AlternativeText from an embedded OLE object in a workbook using Aspose.Cells | Aspose.Cells example for adding OLE object and attaching metadata | how to retrieve metadata from an OLE object in Excel via Aspose.Cells API
-// Tags: Word document OLE embedding Aspose.Cells | OleObject AlternativeText JSON storage | C# retrieve OLE object metadata Excel | Aspose.Cells custom metadata in embedded objects | Excel OLE object handling with Aspose.Cells .NET
+// Title: Embedding an OLE object in an Excel worksheet and storing custom JSON metadata via OleObject.AlternativeText using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# example to set OleObject.AlternativeText with a JSON string | how to retrieve custom metadata from an embedded OLE object in an Excel file using Aspose.Cells | store and read JSON metadata in the AlternativeText property of an OLE object with .NET | embedding a text file as an OLE object and adding metadata in Aspose.Cells workbook | parse AlternativeText JSON from an OLE object after loading the workbook in C#
+// Tags: embed OLE object Aspose.Cells C# | OleObject AlternativeText JSON metadata | store custom metadata Excel OLE object | retrieve OLE object metadata .NET | Aspose.Cells workbook OLE handling | parse AlternativeText JSON C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, embeds a Word document as an OLE object, assigns a JSON string to the object's AlternativeText property, saves the file, then reloads the workbook, reads the AlternativeText from the OLE object, and outputs the stored metadata.
-class OleObjectMetadataExample
+namespace OleObjectMetadataDemo
 {
-    static void Main()
+    // The example creates a temporary folder, writes a text file, reads its bytes, and uses Aspose.Cells to generate a new workbook. An OLE object containing the file data is added to a worksheet, its ProgID and DisplayAsIcon are configured, and a JSON string is assigned to the OleObject.AlternativeText property as custom metadata. After saving, the workbook is reloaded, the AlternativeText value is read back, and the JSON is parsed with System.Text.Json to demonstrate how to store and retrieve custom metadata in an embedded OLE object.
+    class Program
     {
-        // Paths for the workbook and the file to embed
-        string workbookPath = "OleObjectMetadata.xlsx";
-        string embeddedFilePath = "sample.docx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the embedded file exists
-            if (!File.Exists(embeddedFilePath))
-                throw new FileNotFoundException("Embedded file not found.", embeddedFilePath);
+            // Paths for temporary files
+            string tempFolder = Path.Combine(Path.GetTempPath(), "OleObjectMetadataDemo");
+            Directory.CreateDirectory(tempFolder);
 
-            // -------------------- Create and save workbook --------------------
-            // Create a new workbook and get the first worksheet
+            string textFilePath = Path.Combine(tempFolder, "SampleData.txt");
+            string workbookPath = Path.Combine(tempFolder, "MetadataDemo.xlsx");
+
+            // Create a simple text file that will be embedded as an OLE object
+            File.WriteAllText(textFilePath, "This is sample embedded content.");
+
+            // Read the file bytes
+            byte[] embeddedData = File.ReadAllBytes(textFilePath);
+
+            // Custom metadata to store in AlternativeText (could be JSON, XML, etc.)
+            string customMetadata = "{\"Author\":\"John Doe\",\"Created\":\"2023-10-01\",\"Description\":\"Sample embedded text file\"}";
+
+            // -------------------- Create workbook and embed OLE object --------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Read the file bytes to embed as an OLE object
-            byte[] oleData = File.ReadAllBytes(embeddedFilePath);
-
-            // Add the OLE object (positioned at row 5, column 2, spanning to row 10, column 5)
-            // The Add method returns the index of the newly added object
-            int oleIndex = sheet.OleObjects.Add(5, 2, 10, 5, oleData, "Word.Document.12");
+            // Add the OLE object to the worksheet.
+            // Parameters: upperLeftRow, upperLeftColumn, height (pixels), width (pixels), object data
+            int oleIndex = sheet.OleObjects.Add(5, 2, 150, 200, embeddedData);
             OleObject oleObject = sheet.OleObjects[oleIndex];
 
-            // Store custom metadata in the AlternativeText property (e.g., JSON string)
-            oleObject.AlternativeText = "{\"Author\":\"John Doe\",\"Version\":1,\"Notes\":\"Sample metadata\"}";
+            // Set properties of the OLE object
+            oleObject.ProgID = "Word.Document.12"; // ProgID for a generic document; adjust as needed
+            oleObject.DisplayAsIcon = true;        // Show as an icon
+            oleObject.AlternativeText = customMetadata; // Store custom metadata
 
             // Save the workbook
-            workbook.Save(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error during workbook creation: " + ex.Message);
-            return;
-        }
+            workbook.Save(workbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to: {workbookPath}");
 
-        try
-        {
-            // -------------------- Load and retrieve metadata --------------------
-            // Ensure the workbook file exists before loading
-            if (!File.Exists(workbookPath))
-                throw new FileNotFoundException("Workbook file not found.", workbookPath);
-
-            // Load the workbook from file
+            // -------------------- Reload workbook and retrieve metadata --------------------
             Workbook loadedWorkbook = new Workbook(workbookPath);
             Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
 
-            // Retrieve the first OLE object (assuming only one was added)
             if (loadedSheet.OleObjects.Count == 0)
-                throw new InvalidOperationException("No OLE objects found in the worksheet.");
+            {
+                Console.WriteLine("No OLE objects found in the loaded workbook.");
+                return;
+            }
 
-            OleObject loadedOleObject = loadedSheet.OleObjects[0];
+            OleObject loadedOle = loadedSheet.OleObjects[0];
+            string retrievedMetadata = loadedOle.AlternativeText;
 
-            // Read the stored metadata from AlternativeText
-            string storedMetadata = loadedOleObject.AlternativeText;
+            Console.WriteLine("Retrieved custom metadata from AlternativeText:");
+            Console.WriteLine(retrievedMetadata);
 
-            // Output the retrieved metadata
-            Console.WriteLine("Retrieved metadata: " + storedMetadata);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error during metadata retrieval: " + ex.Message);
+            // Optional: parse the JSON metadata (requires System.Text.Json in .NET Core 3.0+)
+            try
+            {
+                var jsonDoc = System.Text.Json.JsonDocument.Parse(retrievedMetadata);
+                Console.WriteLine("\nParsed metadata values:");
+                foreach (var property in jsonDoc.RootElement.EnumerateObject())
+                {
+                    Console.WriteLine($"{property.Name}: {property.Value.GetString()}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to parse metadata as JSON: {ex.Message}");
+            }
+
+            // Clean up temporary files (optional)
+            // File.Delete(textFilePath);
+            // File.Delete(workbookPath);
+            // Directory.Delete(tempFolder, true);
         }
     }
 }

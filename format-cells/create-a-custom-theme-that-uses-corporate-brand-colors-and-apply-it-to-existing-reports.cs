@@ -1,74 +1,105 @@
-// Title: Apply a corporate brand color theme to an existing Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net apply custom corporate theme to Excel workbook with Aspose.Cells C# | set ThemeColorType accent colors in an existing .xlsx using Aspose.Cells | programmatically change Excel theme colors in C# Aspose.Cells | load workbook and modify its color scheme with Aspose.Cells .NET | handle missing Theme API when customizing Excel theme in Aspose.Cells
-// Tags: custom Excel theme Aspose.Cells C# | ThemeColorType SetColor usage | corporate brand colors workbook | dynamic theme manipulation Aspose.Cells | fallback when theme API unavailable
+// Title: Apply a custom corporate color theme to existing Excel workbooks using Aspose.Cells for .NET
+// Common Searches: how to apply a custom corporate theme to an existing Excel file with Aspose.Cells C# | Aspose.Cells set workbook custom theme using brand color palette | change default style font color to an accent color in Aspose.Cells .NET | style header row with theme accent colors in an Aspose.Cells workbook | save themed Excel workbook as a new file using Aspose.Cells C#
+// Tags: Workbook.CustomTheme with brand color array | apply custom theme to Excel workbook Aspose.Cells | set default style font ThemeColor Accent1 Aspose.Cells | header row ThemeColor styling Aspose.Cells | save workbook as Xlsx after theming Aspose.Cells
 
 using System;
-using System.Drawing;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;   // For ThemeColorType enum
 
-namespace CorporateReportTheme
+// The sample loads each specified Excel file, defines a 12‑color corporate palette, creates a custom theme named "CorporateBrandTheme" with Workbook.CustomTheme, updates the workbook's default style to use an accent font color, formats the first worksheet's header row using accent theme colors, and saves the result as a new Xlsx file with a "_Themed" suffix.
+class Program
 {
-    // The example loads an existing or new workbook, accesses its Theme and ColorScheme via dynamic objects, defines corporate brand colors, assigns them to accent, hyperlink, background, and text slots using ThemeColorType.SetColor, and saves the file. If the Theme API is not present in the used Aspose.Cells version, the code logs the issue and continues without applying the custom theme.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Verify that at least one Excel file path is supplied.
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program.exe <inputExcel1> [<inputExcel2> ...]");
+            return;
+        }
+
+        // --------------------------------------------------------------------
+        // Define the corporate brand colors. The array must contain exactly 12
+        // colors in the order required by Workbook.CustomTheme:
+        // 0-Background1, 1-Text1, 2-Background2, 3-Text2,
+        // 4-Accent1, 5-Accent2, 6-Accent3, 7-Accent4,
+        // 8-Accent5, 9-Accent6, 10-Hyperlink, 11-FollowedHyperlink
+        // --------------------------------------------------------------------
+        Color[] corporateColors = new Color[]
+        {
+            Color.FromArgb(255, 255, 255), // Background1 (white)
+            Color.FromArgb(0, 0, 0),       // Text1 (black)
+            Color.FromArgb(240, 240, 240), // Background2 (light gray)
+            Color.FromArgb(80, 80, 80),    // Text2 (dark gray)
+            Color.FromArgb(0, 120, 215),   // Accent1 (primary brand blue)
+            Color.FromArgb(0, 153, 0),     // Accent2 (secondary green)
+            Color.FromArgb(255, 185, 0),   // Accent3 (accent orange)
+            Color.FromArgb(255, 0, 0),     // Accent4 (accent red)
+            Color.FromArgb(112, 48, 160),  // Accent5 (purple)
+            Color.FromArgb(0, 153, 153),   // Accent6 (teal)
+            Color.FromArgb(0, 0, 255),     // Hyperlink (blue)
+            Color.FromArgb(128, 0, 128)    // Followed Hyperlink (purple)
+        };
+
+        foreach (string inputPath in args)
         {
             try
             {
-                const string inputFile = "ReportInput.xlsx";
-                const string outputFile = "ReportOutput_WithCustomTheme.xlsx";
-
-                // Load the existing workbook if it exists; otherwise create a new one.
-                Workbook workbook = File.Exists(inputFile) ? new Workbook(inputFile) : new Workbook();
-
-                // Attempt to access the workbook's theme and its color scheme.
-                // Use dynamic to avoid compile‑time dependency on Theme classes that may not be present in older versions.
-                try
+                if (!File.Exists(inputPath))
                 {
-                    dynamic theme = workbook.Theme;               // May throw if Theme property is unavailable
-                    dynamic colorScheme = theme.ColorScheme;      // May throw if ColorScheme property is unavailable
-
-                    // Define corporate brand colors.
-                    Color primaryColor   = Color.FromArgb(0, 70, 127);   // Dark blue
-                    Color secondaryColor = Color.FromArgb(255, 140, 0); // Orange
-                    Color accent1Color   = Color.FromArgb(0, 120, 215); // Light blue
-                    Color accent2Color   = Color.FromArgb(255, 215, 0); // Gold
-                    Color accent3Color   = Color.FromArgb(0, 150, 0);   // Green
-                    Color accent4Color   = Color.FromArgb(150, 0, 150); // Purple
-                    Color accent5Color   = Color.FromArgb(200, 200, 200); // Light gray
-                    Color accent6Color   = Color.FromArgb(50, 50, 50);   // Dark gray
-
-                    // Apply colors to the theme's color scheme.
-                    colorScheme.SetColor(ThemeColorType.Accent1, accent1Color);
-                    colorScheme.SetColor(ThemeColorType.Accent2, accent2Color);
-                    colorScheme.SetColor(ThemeColorType.Accent3, accent3Color);
-                    colorScheme.SetColor(ThemeColorType.Accent4, accent4Color);
-                    colorScheme.SetColor(ThemeColorType.Accent5, accent5Color);
-                    colorScheme.SetColor(ThemeColorType.Accent6, accent6Color);
-                    colorScheme.SetColor(ThemeColorType.Hyperlink, secondaryColor);
-                    colorScheme.SetColor(ThemeColorType.FollowedHyperlink, primaryColor);
-
-                    // Optionally set background and text colors.
-                    colorScheme.SetColor(ThemeColorType.Background1, Color.White);
-                    colorScheme.SetColor(ThemeColorType.Text1, Color.Black);
-                    colorScheme.SetColor(ThemeColorType.Background2, Color.FromArgb(240, 240, 240));
-                    colorScheme.SetColor(ThemeColorType.Text2, Color.FromArgb(80, 80, 80));
-                }
-                catch (Exception themeEx)
-                {
-                    // Theme manipulation is not supported in this version; continue without applying a custom theme.
-                    Console.WriteLine($"Theme customization skipped: {themeEx.Message}");
+                    Console.WriteLine($"File not found: {inputPath}");
+                    continue;
                 }
 
-                // Save the workbook with the (potentially) applied theme.
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+                // Load the existing workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Apply the custom corporate theme.
+                const string themeName = "CorporateBrandTheme";
+                workbook.CustomTheme(themeName, corporateColors);
+                Console.WriteLine($"Applied custom theme '{themeName}' to {Path.GetFileName(inputPath)}");
+
+                // ----------------------------------------------------------------
+                // Optionally adjust the default style to use one of the accent
+                // colors as the default font color.
+                // ----------------------------------------------------------------
+                Style defaultStyle = workbook.DefaultStyle;
+                defaultStyle.Font.ThemeColor = new ThemeColor(ThemeColorType.Accent1, 0);
+                defaultStyle.Font.Size = 11;
+                workbook.DefaultStyle = defaultStyle;
+
+                // ----------------------------------------------------------------
+                // Demonstrate theme usage by styling the first row (assumed header).
+                // ----------------------------------------------------------------
+                Worksheet ws = workbook.Worksheets[0];
+                int lastColumn = ws.Cells.MaxColumn;
+                for (int col = 0; col <= lastColumn; col++)
+                {
+                    Cell headerCell = ws.Cells[0, col];
+                    Style headerStyle = workbook.CreateStyle();
+
+                    // Font uses Accent2 (e.g., secondary brand color)
+                    headerStyle.Font.ThemeColor = new ThemeColor(ThemeColorType.Accent2, 0);
+                    headerStyle.Font.IsBold = true;
+
+                    // Background uses Accent1 with a slight tint.
+                    headerStyle.ForegroundThemeColor = new ThemeColor(ThemeColorType.Accent1, 0.2);
+                    headerStyle.Pattern = BackgroundType.Solid;
+
+                    headerCell.SetStyle(headerStyle);
+                }
+
+                // Save the themed workbook next to the original file.
+                string directory = Path.GetDirectoryName(inputPath);
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_Themed.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Saved themed workbook to {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error processing '{inputPath}': {ex.Message}");
             }
         }
     }

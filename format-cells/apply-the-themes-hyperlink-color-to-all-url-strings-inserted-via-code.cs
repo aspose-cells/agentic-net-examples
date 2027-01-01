@@ -1,69 +1,71 @@
-// Title: Set workbook theme hyperlink color for programmatically added URL cells using Aspose.Cells for .NET
-// Common Searches: how to apply the workbook theme's hyperlink color to cells in Aspose.Cells C# | Aspose.Cells retrieve ThemeColorType.Hyperlink and use it for hyperlink styling | C# add URLs to Excel and format them with the theme hyperlink color using Aspose.Cells | create a style with theme hyperlink color and underline in Aspose.Cells .NET | save Excel file with themed hyperlink formatting in Aspose.Cells
-// Tags: theme hyperlink color retrieval Aspose.Cells | hyperlink style creation .NET | programmatic Excel hyperlink formatting C# | use workbook theme for cell formatting Aspose.Cells | save workbook with styled hyperlinks Aspose.Cells
+// Title: How to automatically apply the workbook theme's Hyperlink color to URL strings in Excel cells using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# apply theme hyperlink color to detected URLs in a worksheet | Add hyperlink objects and use the built‑in Hyperlink style when generating Excel files with Aspose.Cells | Detect URL strings in cells with regex and set hyperlink formatting via Aspose.Cells .NET | Programmatically format Excel cells as hyperlinks based on URL pattern using Aspose.Cells | Use Workbook.CreateBuiltinStyle to apply Hyperlink style from the workbook theme in C#
+// Tags: apply theme hyperlink style Aspose.Cells | detect url strings in worksheet C# | add hyperlink objects programmatically Aspose.Cells | builtin hyperlink style workbook theme | regex based url detection Excel Aspose.Cells
 
 using System;
-using System.Drawing;
-using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example creates a new workbook, obtains the hyperlink color defined in the workbook's theme (falling back to blue if unavailable), builds a style with that color and underline, inserts a list of URL strings into cells, adds matching hyperlinks, applies the themed style to each cell, and saves the workbook to a file.
-class HyperlinkThemeColorExample
+// The example creates a workbook, inserts mixed text and URLs, uses a regular expression to find URL strings, adds real hyperlink objects to those cells, applies the workbook theme's built‑in Hyperlink style, and saves the file.
+class Program
 {
     static void Main()
     {
+        // Path to the output Excel file
+        const string outputPath = "HyperlinkThemeDemo.xlsx";
+
         try
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // URLs to insert as hyperlinks
-            string[] urls = { "https://example.com", "https://aspose.com", "https://github.com" };
+            // Insert sample data – some cells contain URLs, others contain plain text
+            sheet.Cells["A1"].PutValue("https://www.google.com");
+            sheet.Cells["A2"].PutValue("http://example.org");
+            sheet.Cells["A3"].PutValue("Just some text");
+            sheet.Cells["B1"].PutValue("www.microsoft.com");
+            sheet.Cells["B2"].PutValue("ftp://ftp.example.com");
+            sheet.Cells["B3"].PutValue("Another plain string");
 
-            // Retrieve the hyperlink color defined in the workbook's theme (fallback to blue if unavailable)
-            Color themeHyperlinkColor = Color.Blue;
-            try
+            // Regular expression to detect URLs in cell text
+            const string urlPattern = @"\b(?:https?://|ftp://|www\.)\S+\b";
+            Regex urlRegex = new Regex(urlPattern, RegexOptions.IgnoreCase);
+
+            // Retrieve the built‑in Hyperlink style from the workbook's theme
+            Style hyperlinkStyle = workbook.CreateBuiltinStyle(BuiltinStyleType.Hyperlink);
+
+            // Iterate through all used cells and apply the hyperlink style where a URL is found
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
             {
-                // Aspose.Cells provides GetThemeColor to obtain theme colors.
-                themeHyperlinkColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
-            }
-            catch
-            {
-                // Keep the fallback color if any exception occurs.
-            }
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = sheet.Cells[row, col];
 
-            // Create a style that uses the theme's hyperlink color and underline
-            Style hyperlinkStyle = workbook.CreateStyle();
-            hyperlinkStyle.Font.Color = themeHyperlinkColor;
-            hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
+                    // Process only string cells
+                    if (cell.Type == CellValueType.IsString)
+                    {
+                        string cellText = cell.StringValue;
 
-            // Insert URL text, create hyperlinks, and apply the style
-            for (int i = 0; i < urls.Length; i++)
-            {
-                Cell cell = sheet.Cells[i, 0];
-                cell.PutValue(urls[i]); // display the URL text
+                        // If the cell text matches the URL pattern, treat it as a hyperlink
+                        if (urlRegex.IsMatch(cellText))
+                        {
+                            // Add an actual hyperlink object – this also ensures Excel recognises it as a link
+                            sheet.Hyperlinks.Add(row, col, 1, 1, cellText);
 
-                // Add a hyperlink that covers the same cell
-                sheet.Hyperlinks.Add(i, 0, i, 0, urls[i]);
-
-                // Apply the hyperlink style to the cell
-                cell.SetStyle(hyperlinkStyle);
-            }
-
-            // Define output file path
-            string outputPath = "HyperlinkThemeColor.xlsx";
-
-            // Ensure the directory exists (handle cases where outputPath has no directory component)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                            // Apply the theme's hyperlink style to the cell
+                            cell.SetStyle(hyperlinkStyle);
+                        }
+                    }
+                }
             }
 
             // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {

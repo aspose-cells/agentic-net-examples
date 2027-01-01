@@ -1,106 +1,108 @@
-// Title: Enable multi‑select on a slicer linked to a pivot table with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells enable slicer multi select | How to programmatically select multiple items in an Aspose.Cells slicer | Aspose.Cells slicer multiple selection example | Set slicer to allow multiple categories in pivot table using Aspose.Cells | Aspose.Cells C# multi‑select slicer for pivot table
-// Tags: Aspose.Cells slicer multi‑select implementation | pivot table slicer cache manipulation C# | C# programmatic slicer item selection | Excel workbook slicer multi‑choice Aspose | Aspose.Cells create slicer for pivot table
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 using Aspose.Cells.Tables;
 
-// This C# example demonstrates creating a workbook, converting a data range to a table, adding a pivot table, inserting a slicer linked to the pivot's Category field, and programmatically selecting multiple slicer items by setting the Selected property on SlicerCacheItem objects, resulting in a multi‑select slicer saved as an XLSX file.
-class Program
+namespace EnableSlicerMultiSelect
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Create a workbook and fill it with sample data
-            // -----------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Header
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Year");
-            cells["C1"].PutValue("Sales");
-
-            // Data rows
-            string[] categories = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
-            int[] years = { 2020, 2021 };
-            int row = 1;
-            Random rnd = new Random();
-            foreach (var cat in categories)
+            try
             {
-                foreach (var yr in years)
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data (a simple sales table)
+                // -----------------------------------------------------------------
+                // Header
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[,] data = new string[,]
                 {
-                    cells[row, 0].PutValue(cat);
-                    cells[row, 1].PutValue(yr);
-                    cells[row, 2].PutValue(rnd.Next(50, 200));
-                    row++;
+                    { "Apple",  "North", "120" },
+                    { "Apple",  "South", "150" },
+                    { "Banana", "North", "80"  },
+                    { "Banana", "South", "90"  },
+                    { "Cherry", "North", "200" },
+                    { "Cherry", "South", "210" }
+                };
+
+                for (int r = 0; r < data.GetLength(0); r++)
+                {
+                    cells[r + 1, 0].PutValue(data[r, 0]); // Product
+                    cells[r + 1, 1].PutValue(data[r, 1]); // Region
+                    cells[r + 1, 2].PutValue(int.Parse(data[r, 2])); // Sales
                 }
+
+                // -----------------------------------------------------------------
+                // 3. Convert the range into a table (required for slicer source)
+                // -----------------------------------------------------------------
+                int tableIndex = sheet.ListObjects.Add(0, 0, data.GetLength(0), 2, true);
+                ListObject table = sheet.ListObjects[tableIndex];
+                table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+                // -----------------------------------------------------------------
+                // 4. Add a pivot table based on the table (use non‑obsolete overload)
+                // -----------------------------------------------------------------
+                PivotTableCollection pivots = sheet.PivotTables;
+                // The Add overload that returns a PivotTable object is used here.
+                PivotTable pivot = pivots.Add("A1:C7", 2, 4);
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // Refresh data
+                pivot.PivotCache.Refresh();
+
+                // -----------------------------------------------------------------
+                // 5. Add a slicer linked to the "Product" field of the pivot table
+                // -----------------------------------------------------------------
+                int slicerIndex = sheet.Slicers.Add(pivot, "Product", "G2");
+                Slicer slicer = sheet.Slicers[slicerIndex];
+
+                // -----------------------------------------------------------------
+                // 6. Multi‑select is enabled by default; optionally pre‑select items
+                // -----------------------------------------------------------------
+                SlicerCacheItemCollection items = slicer.SlicerCache.SlicerCacheItems;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    // Select "Apple" and "Cherry" only
+                    if (items[i].Value == "Apple" || items[i].Value == "Cherry")
+                    {
+                        items[i].Selected = true;
+                    }
+                    else
+                    {
+                        items[i].Selected = false;
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 7. Save the workbook
+                // -----------------------------------------------------------------
+                string outFile = "SlicerMultiSelectDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+                Console.WriteLine("The slicer on the worksheet now supports multi‑select.");
             }
-
-            // -----------------------------------------------------------------
-            // 2. Create a table from the data range (required for slicer)
-            // -----------------------------------------------------------------
-            int lastRow = row - 1; // zero‑based index of the last data row
-            int tableIndex = sheet.ListObjects.Add(0, 0, lastRow, 2, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.TableStyleType = TableStyleType.TableStyleMedium2;
-
-            // -----------------------------------------------------------------
-            // 3. Add a pivot table based on the table
-            // -----------------------------------------------------------------
-            // Build the source range string (e.g., "A1:C11")
-            string sourceRange = $"=Sheet1!A1:C{lastRow + 1}";
-            int pivotIndex = sheet.PivotTables.Add(sourceRange, "E3", "SalesPivot");
-            PivotTable pivot = sheet.PivotTables[pivotIndex];
-            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
-            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-
-            // Refresh and calculate the pivot table
-            pivot.RefreshData();
-            pivot.CalculateData();
-
-            // -----------------------------------------------------------------
-            // 4. Add a slicer linked to the pivot table (field: Category)
-            // -----------------------------------------------------------------
-            int slicerIndex = sheet.Slicers.Add(pivot, "Category", "F2");
-            Slicer slicer = sheet.Slicers[slicerIndex];
-
-            // -----------------------------------------------------------------
-            // 5. (Optional) Pre‑select a few items programmatically
-            // -----------------------------------------------------------------
-            SlicerCache cache = slicer.SlicerCache;
-            SlicerCacheItemCollection items = cache.SlicerCacheItems;
-
-            // Deselect all first (ensures a clean state)
-            foreach (SlicerCacheItem item in items)
-                item.Selected = false;
-
-            // Select the first two items (if they exist)
-            if (items.Count >= 2)
+            catch (Exception ex)
             {
-                items[0].Selected = true; // e.g., "Apple"
-                items[1].Selected = true; // e.g., "Banana"
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // -----------------------------------------------------------------
-            // 6. Save the workbook
-            // -----------------------------------------------------------------
-            string outPath = "MultiSelectSlicerDemo.xlsx";
-            workbook.Save(outPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
         }
     }
 }

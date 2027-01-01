@@ -1,65 +1,94 @@
-// Title: Detect if an .xlsx workbook is encrypted using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells determine whether an Excel file is password protected without providing a password | How to test if a .xlsx file is encrypted before loading with Aspose.Cells | Programmatically check encryption status of Office Open XML workbook using Aspose.Cells | Aspose.Cells load options to identify encrypted Excel workbook in .NET | Identify encrypted Excel files and handle exceptions with Aspose.Cells C#
-// Tags: Aspose.Cells workbook encryption detection | C# detect encrypted xlsx file | Aspose.Cells loadoptions password handling | Office Open XML encryption status check | Excel file encryption detection .NET
+// Title: Detect and audit encryption status of an Office Open XML (.xlsx) workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to check if an .xlsx workbook is encrypted | How to determine encryption status of an Excel file using Aspose.Cells without a password | Aspose.Cells detect encrypted Office Open XML workbook and read IsEncrypted flag | Audit Excel workbook encryption in .NET by inspecting Settings.IsEncrypted and Settings.Password | Using Aspose.Cells to handle CellsException when opening a protected .xlsx file
+// Tags: detect encrypted xlsx Aspose.Cells | read IsEncrypted flag C# | inspect Settings.Password property Aspose.Cells | handle CellsException for protected Excel workbook | audit Excel file encryption status .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a specified .xlsx file with Aspose.Cells, attempts to open it without a password, and treats any load exception as an indication that the workbook is encrypted, then reports the encryption status and shows how to use LoadOptions with a password for further processing.
-class Program
+namespace EncryptedOoxmlAudit
 {
-    static void Main()
+    // The sample resolves a workbook path, attempts to load it with Aspose.Cells, and catches a CellsException to infer encryption. It then checks the Settings.IsEncrypted flag and, if the workbook could be opened, reports whether a password is set via Settings.Password; otherwise it notes that password information is unavailable, enabling simple auditing of Excel file encryption.
+    class Program
     {
-        // Path to the Office Open XML file (e.g., .xlsx) that may be encrypted
-        string filePath = "encrypted.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        /// <param name="args">
+        /// Optional command‑line argument: full path to the workbook to audit.
+        /// If omitted, the program looks for a file named "encrypted.xlsx" in the current directory.
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            // -----------------------------------------------------------------
+            // 1. Resolve the input file path.
+            // -----------------------------------------------------------------
+            string filePath = args.Length > 0 ? args[0] : "encrypted.xlsx";
 
-        try
-        {
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"[Error] File not found: {filePath}");
+                return;
+            }
+
             bool isEncrypted = false;
+            Workbook workbook = null;
 
-            // Attempt to load the workbook without a password.
-            // If an exception occurs, assume the file is encrypted.
+            // -----------------------------------------------------------------
+            // 2. Determine whether the file is encrypted.
+            //    Attempt to load the workbook without a password.
+            //    If a CellsException is thrown, the file is likely encrypted.
+            // -----------------------------------------------------------------
             try
             {
-                using (var wbCheck = new Workbook(filePath))
-                {
-                    // Loaded successfully, not encrypted.
-                }
+                workbook = new Workbook(filePath);
+                // If loading succeeds, check the IsEncrypted flag.
+                isEncrypted = workbook.Settings.IsEncrypted;
             }
-            catch
+            catch (CellsException)
             {
+                // The workbook could not be opened without a password – assume it is encrypted.
                 isEncrypted = true;
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Error] Unable to load workbook: {ex.Message}");
+                return;
+            }
 
-            if (isEncrypted)
+            if (!isEncrypted)
             {
-                Console.WriteLine("The file is encrypted.");
-                // If you need to work with the encrypted file, provide the password in LoadOptions
-                // Example (uncomment and set the password):
-                // LoadOptions lo = new LoadOptions { Password = "yourPassword" };
-                // Workbook wbEncrypted = new Workbook(filePath, lo);
+                Console.WriteLine("The workbook is NOT encrypted.");
+                return;
             }
-            else
+
+            Console.WriteLine("The workbook is encrypted. Extracting encryption details...");
+
+            // -----------------------------------------------------------------
+            // 3. Report available encryption information.
+            //    Aspose.Cells exposes limited details (IsEncrypted and Password).
+            // -----------------------------------------------------------------
+            try
             {
-                // Load the workbook normally (no password required)
-                LoadOptions loadOptions = new LoadOptions { Password = null };
-                Workbook wb = new Workbook(filePath, loadOptions);
-                Console.WriteLine("The file is NOT encrypted.");
-                // Perform further processing with 'wb' as needed
+                Console.WriteLine("=== Encryption Details ===");
+                Console.WriteLine($"Is Encrypted : {isEncrypted}");
+
+                // If we managed to load the workbook (e.g., it was marked encrypted but not password‑protected)
+                // we can inspect the Settings.Password property.
+                if (workbook != null)
+                {
+                    bool passwordSet = !string.IsNullOrEmpty(workbook.Settings.Password);
+                    Console.WriteLine($"Password Set : {(passwordSet ? "Yes" : "No")}");
+                }
+                else
+                {
+                    // Workbook could not be opened without a password; detailed info is unavailable.
+                    Console.WriteLine("Password Set : Unknown (file requires a password)");
+                }
+
+                Console.WriteLine("=== End of Details ===");
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors (e.g., corrupted file, unsupported format)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Error] Failed to read encryption information: {ex.Message}");
+            }
         }
     }
 }

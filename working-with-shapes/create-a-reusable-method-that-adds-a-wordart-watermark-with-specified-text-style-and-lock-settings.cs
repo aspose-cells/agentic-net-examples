@@ -1,87 +1,93 @@
-// Title: Create a reusable C# method to add a WordArt watermark with custom text, style, rotation, transparency, and lock settings using Aspose.Cells
-// Common Searches: how to insert a WordArt watermark in an Excel file with Aspose.Cells C# | Aspose.Cells set shape lock properties for WordArt watermark in .NET | C# code to add semi transparent rotated WordArt as Excel worksheet watermark | protect worksheet while keeping WordArt watermark unselectable using Aspose.Cells | customize WordArt style and transparency for Excel watermark with Aspose.Cells
-// Tags: add WordArt watermark Aspose.Cells | set shape lock properties Aspose.Cells | rotate WordArt shape Excel | transparent WordArt fill Aspose.Cells | WordArt placement MoveAndSize Aspose.Cells | preset WordArt style Aspose.Cells
+// Title: Add a reusable WordArt watermark with custom text, style, opacity and lock settings to an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: how to insert a WordArt watermark with opacity in Aspose.Cells C# | Aspose.Cells C# method to add WordArt shape and lock its adjust handles | set selection lock on WordArt shape in a protected worksheet using Aspose.Cells | reuse WordArt watermark function across multiple worksheets Aspose.Cells .NET | apply rotated LightGray WordArt watermark to an Excel file with Aspose.Cells
+// Tags: add WordArt shape Aspose.Cells | configure WordArt opacity Aspose.Cells | lock WordArt adjust handles Aspose.Cells | protect worksheet lock WordArt selection Aspose.Cells | rotate WordArt watermark Aspose.Cells | save workbook with WordArt watermark Aspose.Cells
 
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace AsposeCellsWordArtWatermark
 {
-    // Provides a reusable C# method that adds a WordArt shape as a watermark to a worksheet, applies a preset style, rotates it -45°, sets 80% transparency, hides the outline, uses MoveAndSize placement, and optionally locks adjustment handles and selection for protected sheets.
+    // Defines a static AddWordArtWatermark method that creates a WordArt shape, sets its fill color, transparency, rotation, and lock properties, then returns the Shape. The sample program creates a workbook, adds sample data, calls the method with custom text and style, protects the sheet to enforce the locks, and saves the file as WordArtWatermark.xlsx.
     class Program
     {
         /// <param name="worksheet">Target worksheet.</param>
         /// <param name="text">Watermark text.</param>
         /// <param name="style">Preset WordArt style.</param>
-        /// <param name="lockAdjustHandles">If true, the shape's adjustment handles are locked.</param>
+        /// <param name="lockAdjustHandles">If true, the shape's adjust handles are locked.</param>
         /// <param name="lockSelection">If true, the shape cannot be selected when the sheet is protected.</param>
-        public static void AddWordArtWatermark(Worksheet worksheet, string text, PresetWordArtStyle style, bool lockAdjustHandles, bool lockSelection)
+        /// <param name="opacity">Opacity of the watermark (0.0 = fully transparent, 1.0 = fully opaque).</param>
+        /// <returns>The created Shape object.</returns>
+        static Shape AddWordArtWatermark(Worksheet worksheet, string text, PresetWordArtStyle style,
+                                         bool lockAdjustHandles, bool lockSelection, double opacity = 0.5)
         {
-            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
-            if (string.IsNullOrEmpty(text)) throw new ArgumentException("Watermark text cannot be null or empty.", nameof(text));
+            // Define a size that roughly covers the printable area.
+            const int topRow = 0;
+            const int leftColumn = 0;
+            const int topOffset = 0;   // vertical offset in pixels
+            const int leftOffset = 0;  // horizontal offset in pixels
+            const int width = 800;     // adjust as needed for your page size
+            const int height = 600;    // adjust as needed for your page size
 
-            // Add WordArt shape. Parameters: style, text, topRow, top, leftColumn, left, height, width
+            // Add the WordArt shape.
             Shape wordArt = worksheet.Shapes.AddWordArt(
                 style,
                 text,
-                0,          // topRow
-                0,          // top (pixel offset)
-                0,          // leftColumn
-                0,          // left (pixel offset)
-                500,        // height (pixels)
-                1500);      // width (pixels)
+                topRow,
+                topOffset,
+                leftColumn,
+                leftOffset,
+                height,
+                width);
 
-            // Rotate to typical watermark angle
-            wordArt.RotationAngle = -45;
+            // Configure appearance to act as a watermark.
+            wordArt.Fill.FillType = FillType.Solid;
+            wordArt.Fill.SolidFill.Color = Color.LightGray;
+            wordArt.Fill.Transparency = opacity; // 0 = opaque, 1 = fully transparent
+            wordArt.HasLine = false;              // hide outline
+            wordArt.RotationAngle = -45;           // rotate for visual effect
 
-            // Make the shape semi‑transparent
-            wordArt.Fill.Transparency = 0.8; // 80% transparent
-
-            // Hide outline by setting line weight to zero (Line.IsVisible not available in this version)
-            wordArt.Line.Weight = 0;
-
-            // Ensure the shape moves with cells but stays behind content
-            wordArt.Placement = PlacementType.MoveAndSize;
-
-            // Lock the desired properties
+            // Apply lock settings.
             wordArt.SetLockedProperty(ShapeLockType.AdjustHandles, lockAdjustHandles);
             wordArt.SetLockedProperty(ShapeLockType.Selection, lockSelection);
+
+            return wordArt;
         }
 
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Create a new workbook.
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate some sample data so the watermark effect can be seen
+                // Sample data to demonstrate watermark positioning.
                 sheet.Cells["A1"].PutValue("Sample Data");
-                sheet.Cells["B2"].PutValue(123);
+                sheet.Cells["B2"].PutValue(12345);
                 sheet.Cells["C3"].PutValue(DateTime.Now);
 
-                // Add a WordArt watermark
+                // Add the WordArt watermark.
                 AddWordArtWatermark(
-                    sheet,
-                    "CONFIDENTIAL",
-                    PresetWordArtStyle.WordArtStyle1,
+                    worksheet: sheet,
+                    text: "CONFIDENTIAL",
+                    style: PresetWordArtStyle.WordArtStyle1,
                     lockAdjustHandles: true,
-                    lockSelection: true);
+                    lockSelection: true,
+                    opacity: 0.7);
 
-                // Protect the worksheet to enforce the lock settings (optional)
+                // Protect the worksheet to enforce lock settings.
                 sheet.Protect(ProtectionType.All);
 
-                // Save the workbook
-                string outputPath = "WordArtWatermarkDemo.xlsx";
+                // Save the workbook.
+                string outputPath = "WordArtWatermark.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

@@ -1,66 +1,91 @@
-// Title: Replace a smart‑marker placeholder in merged Excel cells while preserving the merge using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells replace smart marker in a merged range without losing merge | how to keep merged cells when processing smart markers with WorkbookDesigner | replace ${Name} placeholder in merged cells A1:C1 using Aspose.Cells | Aspose.Cells smart markers preserve cell merge after processing | example of merging cells and using smart markers in a C# workbook
-// Tags: smart marker replacement merged cells Aspose.Cells | WorkbookDesigner preserve merge settings | C# merge Excel range with smart marker | Aspose.Cells process smart markers in merged range | replace placeholder in merged Excel cells C#
+// Title: C# WorkbookDesigner example: replace smart markers in merged Excel cells while preserving merge settings with Aspose.Cells
+// Common Searches: aspnet c# preserve merged cells after processing smart markers with Aspose.Cells | how to replace smart marker &=Name in a merged range using WorkbookDesigner | Aspose.Cells keep cell merges when using smart markers in C# | replace placeholders in merged Excel cells using DataTable binding in Aspose.Cells | WorkbookDesigner process smart markers without breaking merged regions C#
+// Tags: WorkbookDesigner smart marker replacement | maintain cell merge Aspose.Cells | C# merged region smart markers | DataTable binding WorkbookDesigner | Aspose.Cells smart marker processing
 
 using System;
 using System.Data;
 using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The sample creates a workbook, merges cells A1:C1, inserts the smart‑marker ${Name} into the merged range, binds a DataTable with a Name column as the data source, processes the smart markers with WorkbookDesigner while retaining the original merge, and saves the result to Output.xlsx.
-class ReplaceSmartMarkerInMergedCells
+// The sample creates a template workbook, merges specific cell ranges, inserts smart markers (e.g., "&=Name"), binds a DataTable as the data source, processes the markers with WorkbookDesigner, confirms that the merged regions remain intact, outputs the replaced values, and saves the resulting workbook.
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (no template file required)
-            Workbook workbook = new Workbook();
+            // -----------------------------------------------------------------
+            // 1. Create a template workbook with a merged cell containing a smart marker.
+            // -----------------------------------------------------------------
+            Workbook templateWorkbook = new Workbook();
+            Worksheet templateSheet = templateWorkbook.Worksheets[0];
+            templateSheet.Name = "Template";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Merge cells A1:C1
+            templateSheet.Cells.Merge(0, 0, 1, 3); // Row 0, Column 0, 1 row, 3 columns
 
-            // Create and merge the range A1:C1
-            AsposeRange mergedRange = sheet.Cells.CreateRange("A1", "C1");
-            mergedRange.Merge();
+            // Place a smart marker in the first cell of the merged region.
+            // The marker syntax "&=FieldName" tells WorkbookDesigner to replace it with the field value.
+            templateSheet.Cells["A1"].PutValue("&=Name");
 
-            // Insert a smart marker placeholder into the merged cells
-            sheet.Cells["A1"].PutValue("${Name}");
+            // Optionally, add another merged region to demonstrate multiple replacements.
+            templateSheet.Cells.Merge(2, 0, 1, 4); // D3:G3 (row index 2)
+            templateSheet.Cells["A3"].PutValue("&=Title");
 
-            // Prepare a simple data source
-            DataTable dt = new DataTable("Employees");
+            // Save the template for reference (optional)
+            // templateWorkbook.Save("Template.xlsx", SaveFormat.Xlsx);
+
+            // -----------------------------------------------------------------
+            // 2. Prepare data source (DataTable) that matches the smart markers.
+            // -----------------------------------------------------------------
+            DataTable dt = new DataTable("Data");
             dt.Columns.Add("Name", typeof(string));
-            dt.Rows.Add("John Doe");
+            dt.Columns.Add("Title", typeof(string));
 
-            // Use WorkbookDesigner to process smart markers
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            DataRow row = dt.NewRow();
+            row["Name"] = "John Doe";
+            row["Title"] = "Senior Engineer";
+            dt.Rows.Add(row);
+
+            // -----------------------------------------------------------------
+            // 3. Use WorkbookDesigner to process smart markers.
+            // -----------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+
+            // Bind the DataTable to the designer. The name "Data" is optional; if omitted,
+            // the designer uses the table name from the DataTable.
             designer.SetDataSource(dt);
-            designer.Process(); // merged cells retain their merge settings
 
-            // Define output path and ensure the directory exists
-            string outputPath = "Output.xlsx";
-            try
-            {
-                string directory = System.IO.Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(directory) && !System.IO.Directory.Exists(directory))
-                {
-                    System.IO.Directory.CreateDirectory(directory);
-                }
+            // Process the smart markers. This will replace the placeholders while
+            // preserving the original merge settings.
+            designer.Process();
 
-                // Save the result
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
+            // -----------------------------------------------------------------
+            // 4. Verify that the merged cells are still merged after processing.
+            // -----------------------------------------------------------------
+            // The merged region information is stored in the Cells collection.
+            // We'll output the merge status to the console.
+            Console.WriteLine("Merged regions after processing:");
+            foreach (CellArea area in templateSheet.Cells.MergedCells)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine($"Start: ({area.StartRow}, {area.StartColumn}) " +
+                                  $"End: ({area.EndRow}, {area.EndColumn})");
             }
+
+            // Also display the replaced values.
+            Console.WriteLine("\nReplaced values:");
+            Console.WriteLine($"A1: {templateSheet.Cells["A1"].StringValue}");
+            Console.WriteLine($"A3: {templateSheet.Cells["A3"].StringValue}");
+
+            // -----------------------------------------------------------------
+            // 5. Save the resulting workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "MergedSmartMarkersResult.xlsx";
+            templateWorkbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

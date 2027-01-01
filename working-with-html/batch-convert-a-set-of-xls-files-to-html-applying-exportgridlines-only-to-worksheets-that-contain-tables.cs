@@ -1,21 +1,19 @@
-// Title: Batch convert multiple XLS/XLSX worksheets to individual HTML files with ExportGridLines enabled only for sheets that contain tables using Aspose.Cells for .NET
-// Common Searches: c# batch convert all Excel files in a folder to HTML with Aspose.Cells | export grid lines only for worksheets that have tables when saving to HTML using Aspose.Cells | save each worksheet as a separate HTML file and sanitize sheet name in Aspose.Cells C# | detect ListObjects in a worksheet before HTML export with Aspose.Cells .NET | process both .xls and .xlsx files in bulk to HTML with conditional options
-// Tags: Aspose.Cells bulk workbook to html conversion | ExportGridLines only when worksheet contains ListObjects | Generate separate html per worksheet Aspose.Cells | File-system safe worksheet name for html output | Iterate over .xls and .xlsx files with Aspose.Cells
+// Title: Convert multiple XLS workbooks to individual HTML files with grid lines only on sheets that contain tables using Aspose.Cells for .NET (C#)
+// Common Searches: C# batch convert all .xls files in a folder to separate HTML pages with Aspose.Cells | how to export grid lines only for worksheets that have tables using Aspose.Cells | save each worksheet of an Excel workbook as its own HTML file in .NET | remove invalid characters from worksheet names when generating HTML file names in C# | example of using HtmlSaveOptions ExportActiveWorksheetOnly in a loop
+// Tags: batch xls to html conversion using Aspose.Cells | conditional ExportGridLines based on ListObjects | export each worksheet as separate html file | sanitize worksheet name for file system | HtmlSaveOptions ExportActiveWorksheetOnly usage
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Added to resolve Chart related types if present elsewhere
 
 namespace BatchXlsToHtml
 {
-    // The utility validates input and output directories, scans the source folder for .xls and .xlsx workbooks, and processes each file sequentially. For every worksheet it checks for ListObjects (tables) and sets HtmlSaveOptions.ExportGridLines accordingly, exporting only the active sheet to an HTML file. The output filename combines the original workbook name with a sanitized worksheet name to ensure file‑system compatibility. Each worksheet is saved as an individual HTML file in the target folder, and any processing errors are logged to the console.
+    // A C# console utility that takes an input folder of *.xls files and an output folder, creates the output directory if needed, and processes each workbook with Aspose.Cells. For every worksheet it checks for ListObjects (tables) and sets HtmlSaveOptions.ExportGridLines accordingly, exporting only the active worksheet. Each sheet is saved as an individual HTML file named with the original workbook name and a file‑system‑safe sheet name, using base64‑encoded images and a single CSS block.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
+            if (args.Length != 2)
             {
                 Console.WriteLine("Usage: BatchXlsToHtml <input_folder> <output_folder>");
                 return;
@@ -26,78 +24,81 @@ namespace BatchXlsToHtml
 
             if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
                 return;
             }
 
-            // Ensure output folder exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Get all .xls and .xlsx files
-            string[] xlsFiles = Directory.GetFiles(inputFolder, "*.xls", SearchOption.TopDirectoryOnly);
-            string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-            string[] allFiles = new string[xlsFiles.Length + xlsxFiles.Length];
-            xlsFiles.CopyTo(allFiles, 0);
-            xlsxFiles.CopyTo(allFiles, xlsFiles.Length);
-
-            if (allFiles.Length == 0)
-            {
-                Console.WriteLine("No XLS/XLSX files found in the input folder.");
-                return;
-            }
-
-            foreach (string filePath in allFiles)
+            if (!Directory.Exists(outputFolder))
             {
                 try
                 {
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
+                    Directory.CreateDirectory(outputFolder);
+                    Console.WriteLine($"Created output folder \"{outputFolder}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating output folder: {ex.Message}");
+                    return;
+                }
+            }
 
-                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
-                    Workbook workbook = new Workbook(filePath);
+            string[] xlsFiles = Directory.GetFiles(inputFolder, "*.xls", SearchOption.TopDirectoryOnly);
+            if (xlsFiles.Length == 0)
+            {
+                Console.WriteLine("No .xls files found in the input folder.");
+                return;
+            }
 
-                    int sheetCount = workbook.Worksheets.Count;
-                    for (int i = 0; i < sheetCount; i++)
+            foreach (string xlsPath in xlsFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"Processing \"{Path.GetFileName(xlsPath)}\"...");
+
+                    // Load the workbook (auto-detect format)
+                    Workbook workbook = new Workbook(xlsPath);
+
+                    // Iterate through each worksheet in the workbook
+                    for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
                     {
-                        Worksheet sheet = workbook.Worksheets[i];
+                        Worksheet sheet = workbook.Worksheets[wsIndex];
 
                         // Determine if the worksheet contains any tables (ListObjects)
-                        bool containsTable = sheet.ListObjects.Count > 0;
+                        bool containsTable = sheet.ListObjects != null && sheet.ListObjects.Count > 0;
 
                         // Configure HTML save options
-                        HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
                         {
-                            ExportActiveWorksheetOnly = true,
-                            ExportGridLines = containsTable // Export grid lines only when a table exists
+                            ExportActiveWorksheetOnly = true, // Export only the current worksheet
+                            ExportGridLines = containsTable,   // Export grid lines only when a table exists
+                            // Optional: make the HTML file name friendly
+                            ExportWorksheetCSSSeparately = false,
+                            ExportImagesAsBase64 = true
                         };
-
-                        // Set the active sheet to the one we are exporting
-                        workbook.Worksheets.ActiveSheetIndex = i;
 
                         // Build output file name: originalname_sheetname.html
                         string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                        string outputFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{safeSheetName}.html";
+                        string outputFileName = $"{Path.GetFileNameWithoutExtension(xlsPath)}_{safeSheetName}.html";
                         string outputPath = Path.Combine(outputFolder, outputFileName);
 
-                        // Save as HTML
+                        // Save the single worksheet as HTML
                         workbook.Save(outputPath, htmlOptions);
 
-                        Console.WriteLine($"  Saved worksheet '{sheet.Name}' to '{outputFileName}' (ExportGridLines={(containsTable ? "true" : "false")})");
+                        Console.WriteLine($"  Saved worksheet \"{sheet.Name}\" to \"{outputFileName}\" (ExportGridLines={(containsTable ? "ON" : "OFF")})");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing \"{Path.GetFileName(xlsPath)}\": {ex.Message}");
                 }
             }
 
             Console.WriteLine("Batch conversion completed.");
         }
 
-        // Replaces invalid filename characters with underscores
+        /// <summary>
+        /// Replaces characters that are invalid in file system paths.
+        /// </summary>
         private static string MakeFileSystemSafe(string name)
         {
             foreach (char c in Path.GetInvalidFileNameChars())

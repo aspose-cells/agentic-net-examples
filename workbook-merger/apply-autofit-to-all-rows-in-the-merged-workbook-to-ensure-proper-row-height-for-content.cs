@@ -1,48 +1,74 @@
-// Title: Auto‑fit row heights in all worksheets of a merged Excel file with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells auto fit rows after merging multiple Excel workbooks | How to adjust row height for every sheet in a merged .xlsx using Aspose.Cells | Apply AutoFitRows to all worksheets in a combined workbook programmatically in .NET | Set row height automatically based on content in a merged Excel workbook with Aspose.Cells C# | Iterate worksheets and auto‑size rows in a merged workbook using Aspose.Cells
-// Tags: AutoFitRows on merged workbook Aspose.Cells | adjust row height after workbook merge .NET | iterate worksheets for row auto sizing C# | use MaxDataRow with AutoFitRows Aspose.Cells | save workbook with updated row heights Aspose.Cells
+// Title: How to auto‑fit all rows in every worksheet of a merged Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells autofit rows in all worksheets after merging workbooks | auto adjust row height for each sheet in a combined Excel file using Aspose.Cells | apply AutoFitRow to entire workbook programmatically with Aspose.Cells .NET | set row height automatically for merged workbook using Aspose.Cells C# | iterate worksheets and autofit rows in Aspose.Cells after workbook merge
+// Tags: Aspose.Cells AutoFitRow all worksheets | auto‑fit row height merged workbook .NET | C# iterate worksheets autofit rows | Excel workbook merge row height adjustment | Aspose.Cells row height auto sizing
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a previously merged Excel file, iterates each worksheet, determines the last data row with MaxDataRow, applies AutoFitRows to rows 0 through that row, and saves the workbook with correctly sized row heights, handling missing files and exceptions.
-class Program
+namespace AutoFitRowsInMergedWorkbook
 {
-    static void Main()
+    // The example loads a merged Excel workbook, loops through each worksheet, determines the data range, and calls sheet.AutoFitRow(0, maxRow, 0, maxColumn) to automatically adjust row heights for all rows containing data before saving the updated file.
+    class Program
     {
-        const string inputPath = "merged.xlsx";
-        const string outputPath = "merged_autofit.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            // Expect two arguments: input workbook path and output workbook path
+            if (args.Length != 2)
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine("Usage: AutoFitRowsInMergedWorkbook <inputWorkbookPath> <outputWorkbookPath>");
                 return;
             }
 
-            // Load the merged workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Apply AutoFit to all rows in each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                int lastDataRow = sheet.Cells.MaxDataRow;
-                if (lastDataRow >= 0)
-                {
-                    sheet.AutoFitRows(0, lastDataRow);
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Load the merged workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+                    Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+
+                    // Iterate through each worksheet and autofit all rows
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // Determine the range that contains data
+                        int maxRow = sheet.Cells.MaxDataRow;          // zero‑based index of the last row with data
+                        int maxColumn = sheet.Cells.MaxDataColumn;    // zero‑based index of the last column with data
+
+                        // If the sheet is empty, skip autofit
+                        if (maxRow < 0 || maxColumn < 0)
+                        {
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\" is empty. Skipping.");
+                            continue;
+                        }
+
+                        // Autofit rows from the first row (0) to the last data row,
+                        // considering all columns from the first column (0) to the last data column.
+                        // This uses the overload: AutoFitRow(int startRow, int endRow, int startColumn, int endColumn)
+                        sheet.AutoFitRow(0, maxRow, 0, maxColumn);
+                        Console.WriteLine($"AutoFit applied to rows 0‑{maxRow} in worksheet \"{sheet.Name}\".");
+                    }
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved with autofitted rows to \"{outputPath}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

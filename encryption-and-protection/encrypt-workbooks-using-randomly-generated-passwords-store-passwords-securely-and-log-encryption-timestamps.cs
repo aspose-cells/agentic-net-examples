@@ -1,107 +1,248 @@
-// Title: Encrypt an Excel workbook with a random password using Aspose.Cells for .NET, save the password to a file, and record the encryption timestamp
-// Common Searches: Aspose.Cells encrypt Excel file with random password C# example | How to save generated workbook password to a file in .NET | Logging encryption time for password‑protected Excel workbook in C# | Generate strong random password for Excel workbook protection using Aspose.Cells | Store Excel workbook password securely after encryption with Aspose.Cells
-// Tags: Aspose.Cells workbook password protection | random password generation C# | persist workbook password .NET | encryption timestamp logging C# | Excel file encryption Aspose.Cells | secure password storage .NET example
+// Title: Batch encrypt Excel workbooks with random passwords using Aspose.Cells for .NET and store passwords in an AES‑encrypted JSON container
+// Common Searches: C# program to batch encrypt .xlsx files with random passwords using Aspose.Cells | how to save Excel workbook passwords in an AES encrypted file in .NET | log encryption timestamps while protecting Excel files with Aspose.Cells | generate strong random passwords for Excel file protection in C# | verify workbook encryption after applying password with Aspose.Cells
+// Tags: Aspose.Cells batch workbook encryption C# | random password generation for Excel protection | AES encrypted password container .NET | Excel workbook encryption audit log | verify encrypted workbook with Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Aspose.Cells;
 
-// The sample generates a 16‑character strong random password, loads an existing .xlsx workbook with Aspose.Cells, applies the password via Workbook.Settings.Password, saves the encrypted workbook to a new location, writes the password to a file (demonstration purpose), and appends a UTC timestamp entry to a log file indicating when the encryption occurred.
-class WorkbookEncryption
+namespace WorkbookEncryptionTool
 {
-    // Path to the original workbook
-    private const string InputFilePath = @"C:\Data\OriginalWorkbook.xlsx";
-
-    // Path where the encrypted workbook will be saved
-    private const string EncryptedFilePath = @"C:\Data\EncryptedWorkbook.xlsx";
-
-    // Path to store the protected password (binary)
-    private const string PasswordStorePath = @"C:\Data\WorkbookPassword.bin";
-
-    // Path to the encryption log file
-    private const string LogFilePath = @"C:\Data\EncryptionLog.txt";
-
-    static void Main()
+    // Simple POCO to hold encryption metadata
+    // The utility scans a given folder (or the current directory) for supported Excel formats, creates a cryptographically strong 16‑character password for each file, applies the password via Aspose.Cells Workbook.Settings.Password, saves the encrypted copy with an _encrypted suffix, verifies the protection, logs the operation timestamp (without exposing the password), and records the original name, encrypted path, plain password, and UTC timestamp in a JSON list that is encrypted with AES‑CBC and persisted to passwords.dat.
+    public class EncryptionInfo
     {
-        try
-        {
-            // Generate a strong random password
-            string password = GenerateRandomPassword(16);
-
-            // Load the workbook, apply password protection, and save it
-            EncryptWorkbook(InputFilePath, EncryptedFilePath, password);
-
-            // Store the password securely (simple storage for demo purposes)
-            StorePasswordSecurely(password, PasswordStorePath);
-
-            // Log the encryption timestamp
-            LogEncryptionTimestamp(EncryptedFilePath);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
-        }
+        public string FileName { get; set; } = string.Empty;          // Original file name (without path)
+        public string EncryptedFilePath { get; set; } = string.Empty; // Path of the encrypted workbook
+        public string Password { get; set; } = string.Empty;          // Plain password (will be stored encrypted in the container file)
+        public DateTime TimestampUtc { get; set; } = DateTime.UtcNow; // When the encryption was performed (UTC)
     }
 
-    // Generates a random alphanumeric password of the specified length
-    private static string GenerateRandomPassword(int length)
+    class Program
     {
-        const string validChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+";
-        char[] password = new char[length];
-        byte[] randomBytes = new byte[length];
+        // Path to the container that holds all passwords (encrypted with AES)
+        private const string PasswordContainerPath = "passwords.dat";
 
-        using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
+        // Path to a simple text log file (unencrypted, for audit)
+        private const string LogFilePath = "encryption.log";
+
+        // AES key used for encrypting the password container (derived from a constant passphrase)
+        private static readonly byte[] AesKey = SHA256.HashData(Encoding.UTF8.GetBytes("AsposeCellsPasswordKey"));
+
+        static void Main(string[] args)
         {
-            rng.GetBytes(randomBytes);
+            try
+            {
+                // Determine the folder that contains workbooks to encrypt
+                string targetFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+                if (!Directory.Exists(targetFolder))
+                {
+                    Console.WriteLine($"Error: Folder \"{targetFolder}\" does not exist.");
+                    return;
+                }
+
+                // Load any existing encrypted password records
+                List<EncryptionInfo> storedInfos = LoadPasswordContainer();
+
+                // Process each Excel file in the folder (including subfolders)
+                string[] workbookFiles = Directory.GetFiles(targetFolder, "*.*", SearchOption.AllDirectories);
+                foreach (string filePath in workbookFiles)
+                {
+                    // Only handle supported Excel formats
+                    if (!IsSupportedExcelFile(filePath))
+                        continue;
+
+                    Console.WriteLine($"Encrypting \"{filePath}\" ...");
+
+                    // Generate a strong random password
+                    string password = GenerateRandomPassword(16); // 16 characters
+
+                    // Encrypt the workbook
+                    string encryptedFilePath = EncryptWorkbook(filePath, password);
+                    if (string.IsNullOrEmpty(encryptedFilePath))
+                        continue; // Skip if encryption failed
+
+                    // Record the encryption metadata
+                    var info = new EncryptionInfo
+                    {
+                        FileName = Path.GetFileName(filePath),
+                        EncryptedFilePath = encryptedFilePath,
+                        Password = password,
+                        TimestampUtc = DateTime.UtcNow
+                    };
+                    storedInfos.Add(info);
+
+                    // Log the operation (do not log the password)
+                    AppendLog($"{DateTime.UtcNow:O} | Encrypted | Source: {filePath} | Destination: {encryptedFilePath}");
+                }
+
+                // Persist the updated password container (encrypted)
+                SavePasswordContainer(storedInfos);
+
+                Console.WriteLine("Encryption process completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Log unexpected failures
+                AppendLog($"{DateTime.UtcNow:O} | ERROR | {ex.GetType().Name}: {ex.Message}");
+                Console.WriteLine($"Fatal error: {ex.Message}");
+            }
         }
 
-        for (int i = 0; i < length; i++)
+        // Determines if a file extension is a supported Excel format for Aspose.Cells
+        private static bool IsSupportedExcelFile(string path)
         {
-            int index = randomBytes[i] % validChars.Length;
-            password[i] = validChars[index];
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            return ext == ".xlsx" || ext == ".xls" || ext == ".xlsm" || ext == ".ods" || ext == ".csv";
         }
 
-        return new string(password);
-    }
+        // Generates a cryptographically strong random password of the given length (in characters)
+        private static string GenerateRandomPassword(int length)
+        {
+            const string allowedChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()-_=+[]{}|;:,.<>?";
+            byte[] randomBytes = new byte[length];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(randomBytes);
+            }
 
-    // Loads a workbook, sets its password, and saves it to a new file
-    private static void EncryptWorkbook(string sourcePath, string destPath, string password)
-    {
-        if (!File.Exists(sourcePath))
-            throw new FileNotFoundException("Source workbook not found.", sourcePath);
+            var sb = new StringBuilder(length);
+            foreach (byte b in randomBytes)
+            {
+                sb.Append(allowedChars[b % allowedChars.Length]);
+            }
+            return sb.ToString();
+        }
 
-        // Ensure destination directory exists
-        Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+        // Encrypts a workbook file with the supplied password and returns the path of the encrypted file
+        private static string EncryptWorkbook(string sourcePath, string password)
+        {
+            try
+            {
+                if (!File.Exists(sourcePath))
+                    throw new FileNotFoundException("Source workbook not found.", sourcePath);
 
-        // Load the workbook
-        Workbook workbook = new Workbook(sourcePath);
+                // Load the workbook (no password needed for source)
+                var loadOptions = new LoadOptions(); // default options
+                Workbook wb = new Workbook(sourcePath, loadOptions);
 
-        // Apply password protection
-        workbook.Settings.Password = password;
+                // Apply password protection (WorkbookSettings.Password encrypts the file)
+                wb.Settings.Password = password;
 
-        // Save the encrypted workbook
-        workbook.Save(destPath);
-    }
+                // Build the destination path (append _encrypted before extension)
+                string dir = Path.GetDirectoryName(sourcePath) ?? string.Empty;
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(sourcePath);
+                string ext = Path.GetExtension(sourcePath);
+                string encryptedFileName = $"{fileNameWithoutExt}_encrypted{ext}";
+                string encryptedPath = Path.Combine(dir, encryptedFileName);
 
-    // Stores the password securely (for demonstration, writes plain text; replace with DPAPI or other secure method as needed)
-    private static void StorePasswordSecurely(string password, string storePath)
-    {
-        // Ensure directory exists
-        Directory.CreateDirectory(Path.GetDirectoryName(storePath));
+                // Save the encrypted workbook
+                wb.Save(encryptedPath);
 
-        // Write the password to the file (replace with proper encryption in production)
-        File.WriteAllText(storePath, password, Encoding.UTF8);
-    }
+                // Verify encryption succeeded
+                Workbook verify = new Workbook(encryptedPath, new LoadOptions { Password = password });
+                if (!verify.Settings.IsEncrypted)
+                    throw new InvalidOperationException("Failed to verify that the workbook is encrypted.");
 
-    // Appends a timestamp entry to the log file indicating when encryption occurred
-    private static void LogEncryptionTimestamp(string encryptedFilePath)
-    {
-        // Ensure log directory exists
-        Directory.CreateDirectory(Path.GetDirectoryName(LogFilePath));
+                return encryptedPath;
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"{DateTime.UtcNow:O} | ERROR | EncryptWorkbook failed for \"{sourcePath}\": {ex.Message}");
+                Console.WriteLine($"Error encrypting \"{sourcePath}\": {ex.Message}");
+                return string.Empty;
+            }
+        }
 
-        string logEntry = $"{DateTime.UtcNow:O} - Encrypted workbook saved to '{encryptedFilePath}'";
-        File.AppendAllLines(LogFilePath, new[] { logEntry });
+        // Appends a line to the plain text log file (creates it if missing)
+        private static void AppendLog(string line)
+        {
+            try
+            {
+                File.AppendAllLines(LogFilePath, new[] { line });
+            }
+            catch
+            {
+                // Swallow logging errors to avoid recursive failures
+            }
+        }
+
+        // Loads the encrypted password container and returns the list of records (empty list if none)
+        private static List<EncryptionInfo> LoadPasswordContainer()
+        {
+            if (!File.Exists(PasswordContainerPath))
+                return new List<EncryptionInfo>();
+
+            try
+            {
+                byte[] encryptedData = File.ReadAllBytes(PasswordContainerPath);
+                byte[] jsonBytes = DecryptData(encryptedData);
+                string json = Encoding.UTF8.GetString(jsonBytes);
+                return JsonSerializer.Deserialize<List<EncryptionInfo>>(json) ?? new List<EncryptionInfo>();
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"{DateTime.UtcNow:O} | ERROR | Failed to load password container: {ex.Message}");
+                // If we cannot read the container, start fresh to avoid corrupt data
+                return new List<EncryptionInfo>();
+            }
+        }
+
+        // Saves the list of password records into the encrypted container file
+        private static void SavePasswordContainer(List<EncryptionInfo> infos)
+        {
+            try
+            {
+                string json = JsonSerializer.Serialize(infos, new JsonSerializerOptions { WriteIndented = true });
+                byte[] jsonBytes = Encoding.UTF8.GetBytes(json);
+                byte[] encryptedData = EncryptData(jsonBytes);
+                File.WriteAllBytes(PasswordContainerPath, encryptedData);
+            }
+            catch (Exception ex)
+            {
+                AppendLog($"{DateTime.UtcNow:O} | ERROR | Failed to save password container: {ex.Message}");
+                throw; // Re‑throw because losing password data is critical
+            }
+        }
+
+        // Encrypts data with AES (CBC) and prefixes the IV
+        private static byte[] EncryptData(byte[] plainData)
+        {
+            using (Aes aes = Aes.Create())
+            {
+                aes.Key = AesKey;
+                aes.GenerateIV();
+                using var encryptor = aes.CreateEncryptor();
+                byte[] cipher = encryptor.TransformFinalBlock(plainData, 0, plainData.Length);
+                // Prepend IV to cipher text
+                byte[] result = new byte[aes.IV.Length + cipher.Length];
+                Buffer.BlockCopy(aes.IV, 0, result, 0, aes.IV.Length);
+                Buffer.BlockCopy(cipher, 0, result, aes.IV.Length, cipher.Length);
+                return result;
+            }
+        }
+
+        // Decrypts data that was encrypted with EncryptData
+        private static byte[] DecryptData(byte[] encryptedData)
+        {
+            using (Aes aes = Aes.Create())
+            {
+                aes.Key = AesKey;
+                // Extract IV (AES block size is 16 bytes)
+                byte[] iv = new byte[16];
+                Buffer.BlockCopy(encryptedData, 0, iv, 0, iv.Length);
+                aes.IV = iv;
+                int cipherOffset = iv.Length;
+                int cipherLength = encryptedData.Length - iv.Length;
+                byte[] cipher = new byte[cipherLength];
+                Buffer.BlockCopy(encryptedData, cipherOffset, cipher, 0, cipherLength);
+                using var decryptor = aes.CreateDecryptor();
+                return decryptor.TransformFinalBlock(cipher, 0, cipher.Length);
+            }
+        }
     }
 }

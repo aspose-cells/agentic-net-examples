@@ -1,85 +1,169 @@
-// Title: How to apply a custom 'dd-MMM-yyyy' date format to a ListObject column in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set custom date format for table column | Apply dd-MMM-yyyy format to ListObject column using Aspose.Cells .NET | Style a date column in an Excel table with Aspose.Cells | Create and format date column in Aspose.Cells workbook programmatically | Set custom date style for table data body range Aspose.Cells C#
-// Tags: Aspose.Cells table column style | Excel table date formatting .NET | Apply date style to range | dd-MMM-yyyy workbook style | SetStyle for table data range
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables; // Required for ListObject, ListColumn, TableStyleType
+using Aspose.Cells.Tables;
 
-namespace SetCustomDateFormat
+// Alias to avoid conflict with System.Range
+using AsposeRange = Aspose.Cells.Range;
+
+namespace SetTableColumnDateFormat
 {
-    // The example creates a workbook, adds sample data, converts the range into a ListObject table, defines a style with the custom date format "dd-MMM-yyyy", applies this style to the first column's data body range, and saves the file as FormattedTable.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string outputPath = "FormattedTable.xlsx";
+            // Paths for input and output files (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            try
+            Workbook workbook = null;
+
+            // Load an existing workbook; if it does not exist, create a sample one.
+            if (File.Exists(inputPath))
             {
-                // 1. Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                workbook = CreateSampleWorkbook();
+                try
+                {
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                    return;
+                }
+            }
 
-                // 2. Populate sample data (Date column + some numeric values)
-                sheet.Cells["A1"].PutValue("OrderDate");
-                sheet.Cells["B1"].PutValue("Quantity");
-                sheet.Cells["C1"].PutValue("Price");
+            // Work with the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 15));
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["C2"].PutValue(25.5);
+            // Retrieve the first table (ListObject) in the worksheet.
+            // If no table exists, create one covering the used range.
+            ListObject table = null;
+            if (worksheet.ListObjects.Count > 0)
+            {
+                table = worksheet.ListObjects[0];
+                Console.WriteLine($"Found existing table \"{table.DisplayName}\".");
+            }
+            else
+            {
+                Console.WriteLine("No table found. Creating a new table on the used range.");
+                // Determine the used range and add a table over it.
+                AsposeRange usedRange = worksheet.Cells.MaxDisplayRange;
+                int firstRow = usedRange.FirstRow;
+                int firstColumn = usedRange.FirstColumn;
+                int totalRows = usedRange.RowCount;
+                int totalColumns = usedRange.ColumnCount;
 
-                sheet.Cells["A3"].PutValue(new DateTime(2023, 2, 5));
-                sheet.Cells["B3"].PutValue(7);
-                sheet.Cells["C3"].PutValue(30.0);
+                // Ensure there is at least one row of data.
+                if (totalRows < 2 || totalColumns < 1)
+                {
+                    Console.WriteLine("Insufficient data to create a table.");
+                    return;
+                }
 
-                sheet.Cells["A4"].PutValue(new DateTime(2023, 3, 22));
-                sheet.Cells["B4"].PutValue(12);
-                sheet.Cells["C4"].PutValue(22.75);
-
-                // 3. Convert the range into a table (ListObject)
-                int firstRow = 0;          // zero‑based index
-                int firstColumn = 0;
-                int totalRows = 4;
-                int totalColumns = 3;
-
-                int tableIndex = sheet.ListObjects.Add(
+                // Add the table.
+                int tableIndex = worksheet.ListObjects.Add(
                     firstRow,
                     firstColumn,
                     firstRow + totalRows - 1,
                     firstColumn + totalColumns - 1,
                     true);
-                ListObject table = sheet.ListObjects[tableIndex];
-                table.DisplayName = "Orders";
-                table.ShowTableStyleFirstColumn = false;
-                table.ShowTableStyleLastColumn = false;
-                table.TableStyleType = TableStyleType.TableStyleMedium9; // built‑in style
+                table = worksheet.ListObjects[tableIndex];
+                table.DisplayName = "SampleTable";
+                Console.WriteLine($"Created table \"{table.DisplayName}\" covering range {firstRow},{firstColumn}:{firstRow + totalRows - 1},{firstColumn + totalColumns - 1}.");
+            }
 
-                // 4. Create a style with the required custom date format
-                Style dateStyle = workbook.CreateStyle();
-                dateStyle.Custom = "dd-MMM-yyyy"; // e.g., 15-Jan-2023
+            // Choose which column to format. Here we use the first column (index 0).
+            int targetColumnIndex = 0;
+            if (targetColumnIndex >= table.ListColumns.Count)
+            {
+                Console.WriteLine($"The table does not have a column at index {targetColumnIndex}.");
+                return;
+            }
 
-                // 5. Apply the style to the data body range of the first column
-                // Use Cells.CreateRange to avoid ambiguous Range type and version differences
-                Aspose.Cells.Range firstColumnRange = sheet.Cells.CreateRange(
-                    firstRow + 1,          // start after header row
-                    firstColumn,
-                    totalRows - 1,         // number of data rows
-                    1);                    // single column
-                firstColumnRange.SetStyle(dateStyle);
+            // Create a style with the desired custom date format.
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Custom = "dd-MMM-yyyy";
 
-                // 6. Save the workbook
+            // Apply the style to the data cells of the selected column (excluding the header).
+            ListColumn column = table.ListColumns[targetColumnIndex];
+            AsposeRange columnRange = column.Range;
+            if (columnRange == null)
+            {
+                Console.WriteLine("The selected column has no range.");
+                return;
+            }
+
+            // Apply style to each data cell (skip header row).
+            for (int r = columnRange.FirstRow + 1; r < columnRange.FirstRow + columnRange.RowCount; r++)
+            {
+                Cell cell = worksheet.Cells[r, columnRange.FirstColumn];
+                cell.SetStyle(dateStyle);
+            }
+            Console.WriteLine($"Applied custom date format \"dd-MMM-yyyy\" to column \"{column.Name}\".");
+
+            // Optionally, also format the header cell to keep consistency.
+            Cell header = worksheet.Cells[columnRange.FirstRow, columnRange.FirstColumn];
+            header.SetStyle(dateStyle);
+
+            // Save the modified workbook.
+            try
+            {
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved with updated format to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Report any unexpected errors – do not hide failures
-                Console.Error.WriteLine("An error occurred while creating the workbook:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with sample data suitable for demonstrating table creation.
+        /// </summary>
+        /// <returns>A Workbook instance containing sample data.</returns>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Header row
+            cells["A1"].PutValue("Date");
+            cells["B1"].PutValue("Value");
+
+            // Sample dates and numbers
+            DateTime startDate = new DateTime(2023, 1, 1);
+            for (int i = 0; i < 10; i++)
+            {
+                cells[i + 1, 0].PutValue(startDate.AddDays(i)); // Column A: dates
+                cells[i + 1, 1].PutValue(i * 10 + 5);          // Column B: numeric values
+            }
+
+            // Add a table over the data range (A1:B11)
+            int firstRow = 0, firstColumn = 0, lastRow = 10, lastColumn = 1;
+            int tableIdx = ws.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
+            ListObject table = ws.ListObjects[tableIdx];
+            table.DisplayName = "SampleTable";
+            table.ShowHeaderRow = true; // Show header row
+            // Note: ShowTotalRow property is not available in this version; omitted.
+
+            return wb;
         }
     }
 }

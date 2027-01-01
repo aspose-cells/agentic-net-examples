@@ -1,60 +1,73 @@
-// Title: How to add list‑type data validation to column S in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add list validation to an entire column | Create dropdown list validation for column S in Excel with Aspose.Cells .NET | Restrict values in Excel column S to a predefined array using Aspose.Cells | Apply list‑type data validation to column index 18 in a C# workbook | Set up data validation list for a column in an existing Excel file with Aspose.Cells
-// Tags: Aspose.Cells list validation C# | Excel column data validation Aspose | C# dropdown list validation Aspose.Cells | Validate column S values Aspose.Cells | CellArea range validation Aspose.Cells
+// Title: Apply a list‑type data validation to column S (fruit list) in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to add a dropdown list validation to column S in an .xlsx file | C# create list validation for a specific column using Aspose.Cells Workbook | Set allowed values for Excel column S with Aspose.Cells validation collection | Generate a fruit selection dropdown in Excel via Aspose.Cells C# example | Define a CellArea and apply list validation in Aspose.Cells for .NET
+// Tags: list validation Aspose.Cells C# | column S data validation Excel | CellArea range validation Aspose.Cells | in‑cell dropdown Aspose.Cells | allowed values array validation .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads or creates an Excel workbook, defines an allowed string array (Apple, Banana, Cherry), creates a CellArea that spans the whole column S (zero‑based index 18), adds a list‑type validation using those values, and saves the workbook as output.xlsx.
-class Program
+namespace AsposeCellsValidationExample
 {
-    static void Main()
+    // The example creates a new workbook, defines an array of fruit names, builds a comma‑separated list, and uses a CellArea covering column S (rows 0‑999) to add a List‑type validation with an in‑cell dropdown. Custom input and error messages are set, and the workbook is saved as ValidatedWorkbook.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            Workbook workbook;
+            // Define the path where the workbook will be saved.
+            // Adjust the path as needed for your environment.
+            string outputPath = "ValidatedWorkbook.xlsx";
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // 1. Create a new workbook (or load an existing one if required).
+                Workbook workbook = new Workbook();
+
+                // 2. Access the first worksheet (index 0).
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DataSheet";
+
+                // 3. Define the allowed list of strings for column S.
+                string[] allowedValues = new string[] { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                // Build a comma‑separated string as required by the List validation type.
+                string listFormula = string.Join(",", allowedValues);
+
+                // 4. Create a CellArea that covers column S (index 18) for rows 0 through 999.
+                // Adjust the end row if you need a larger range.
+                int startRow = 0;
+                int endRow = 999;          // Example: first 1000 rows.
+                int columnSIndex = 18;     // Column S (0‑based index).
+                CellArea validationArea = CellArea.CreateCellArea(startRow, columnSIndex, endRow, columnSIndex);
+
+                // 5. Add a new validation to the worksheet.
+                ValidationCollection validations = worksheet.Validations;
+                int validationIndex = validations.Add(validationArea);
+                Validation validation = validations[validationIndex];
+
+                // 6. Configure the validation as a List type.
+                validation.Type = ValidationType.List;
+                validation.InCellDropDown = true;          // Show dropdown arrow.
+                validation.Formula1 = listFormula;        // Set the allowed values.
+
+                // Optional: Customize messages.
+                validation.ShowInput = true;
+                validation.InputTitle = "Select a Fruit";
+                validation.InputMessage = "Please choose a fruit from the list.";
+                validation.ShowError = true;
+                validation.ErrorTitle = "Invalid Entry";
+                validation.ErrorMessage = "The value entered is not in the permitted list.";
+
+                // 7. Save the workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Column S now accepts only the following values: {listFormula}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a workbook with a default sheet
+                // Report any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred while creating the validation:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Allowed values for column S
-            string[] allowedValues = new string[] { "Apple", "Banana", "Cherry" };
-
-            // Define the area covering the entire column S (zero‑based column index 18)
-            CellArea area = new CellArea
-            {
-                StartRow = 0,
-                EndRow = 1048575,
-                StartColumn = 18,
-                EndColumn = 18
-            };
-
-            // Add list validation to the defined area
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.List;
-            validation.Operator = OperatorType.Equal;
-            validation.Formula1 = "\"" + string.Join(",", allowedValues) + "\"";
-
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

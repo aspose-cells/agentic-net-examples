@@ -1,63 +1,71 @@
-// Title: Read an XLSB workbook and list all PowerQuery formulas from each worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to list PowerQuery formulas in an XLSB workbook with Aspose.Cells C# | C# enumerate PowerQueryFormulaCollection from worksheets using Aspose.Cells | using reflection to access PowerQuery properties in an Aspose.Cells workbook | retrieve PowerQuery queries from an XLSB file in .NET | example code to extract PowerQuery formulas from Excel binary files
-// Tags: enumerate PowerQueryFormulaCollection in XLSB | read PowerQuery formulas with Aspose.Cells C# | reflection access PowerQuery properties Aspose.Cells | list worksheet PowerQuery queries .NET | load XLSB workbook using Aspose.Cells
+// Title: Load an XLSB workbook and list all Power Query formulas with Aspose.Cells for .NET (C#)
+// Common Searches: how to read Power Query formulas from an XLSB file using Aspose.Cells C# | Aspose.Cells enumerate PowerQueryFormulaCollection in a binary Excel workbook | C# code to extract DataMashup Power Query definitions from .xlsb | list Power Query formula items from XLSB using Aspose.Cells library | retrieve Power Query mashup details from an XLSB workbook in .NET
+// Tags: XLSB PowerQueryFormulaCollection enumeration | Aspose.Cells DataMashup extraction C# | list Power Query formulas Aspose.Cells | extract Power Query definitions from binary workbook | enumerate Power Query items using Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.QueryTables;
 
-// The sample verifies the XLSB file exists, loads it into an Aspose.Cells Workbook, iterates through each worksheet, uses reflection to obtain the PowerQueryFormulaCollection when available, and prints the worksheet name alongside each PowerQuery formula. Missing properties are safely skipped and any runtime errors are caught and reported.
+// The example loads an XLSB workbook with Aspose.Cells, checks for a DataMashup section, obtains the PowerQueryFormulaCollection, and iterates through each Power Query formula and its items, printing details such as name, group, type, description, definition, and item values.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsb";
+        // Determine the XLSB file to load.
+        string filePath = args.Length > 0 ? args[0] : "input.xlsb";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        if (!System.IO.File.Exists(filePath))
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            Console.WriteLine($"Error: File not found -> {filePath}");
             return;
         }
 
         try
         {
-            // Load the XLSB workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook (XLSB format is automatically detected).
+            Workbook workbook = new Workbook(filePath);
 
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Access the mashup data that contains Power Query information.
+            DataMashup mashup = workbook.DataMashup;
+            if (mashup == null)
             {
-                // Use reflection to obtain the PowerQueryFormulaCollection (may not exist in older versions)
-                var pqProp = sheet.GetType().GetProperty("PowerQueryFormulaCollection");
-                if (pqProp == null)
+                Console.WriteLine("The workbook does not contain any DataMashup information.");
+                return;
+            }
+
+            // Retrieve the collection of Power Query formulas.
+            PowerQueryFormulaCollection formulas = mashup.PowerQueryFormulas;
+
+            Console.WriteLine($"Number of Power Query formulas: {formulas.Count}");
+
+            // Enumerate each formula and display its details.
+            for (int i = 0; i < formulas.Count; i++)
+            {
+                PowerQueryFormula formula = formulas[i];
+                Console.WriteLine($"\nFormula #{i + 1}:");
+                Console.WriteLine($"  Name               : {formula.Name}");
+                Console.WriteLine($"  GroupName          : {formula.GroupName}");
+                Console.WriteLine($"  Type               : {formula.Type}");
+                Console.WriteLine($"  Description        : {formula.Description}");
+                Console.WriteLine($"  FormulaDefinition  : {formula.FormulaDefinition}");
+                Console.WriteLine($"  Items count        : {formula.PowerQueryFormulaItems.Count}");
+
+                // Optionally list each item within the formula.
+                for (int j = 0; j < formula.PowerQueryFormulaItems.Count; j++)
                 {
-                    // Property not available – skip PowerQuery processing for this worksheet
-                    continue;
-                }
-
-                var pqCollection = pqProp.GetValue(sheet) as System.Collections.IEnumerable;
-                if (pqCollection == null)
-                {
-                    continue;
-                }
-
-                // Enumerate all PowerQuery formulas in the collection using reflection
-                foreach (var pqFormula in pqCollection)
-                {
-                    if (pqFormula == null) continue;
-
-                    var formulaProp = pqFormula.GetType().GetProperty("Formula");
-                    var formulaValue = formulaProp?.GetValue(pqFormula) as string ?? string.Empty;
-
-                    Console.WriteLine($"Worksheet: {sheet.Name}, PowerQuery Formula: {formulaValue}");
+                    var item = formula.PowerQueryFormulaItems[j];
+                    Console.WriteLine($"    Item {j + 1}:");
+                    Console.WriteLine($"      Name      : {item.Name}");
+                    Console.WriteLine($"      ItemType  : {item.ItemType}");
+                    Console.WriteLine($"      TextValue : {item.TextValue}");
+                    Console.WriteLine($"      Value     : {item.Value}");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

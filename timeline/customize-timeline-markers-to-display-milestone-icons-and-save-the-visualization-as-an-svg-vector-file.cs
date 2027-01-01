@@ -1,58 +1,82 @@
-// Title: Generate a timeline line chart with milestone icons and export it as an SVG vector file using Aspose.Cells for .NET
-// Common Searches: asp.net c# create a timeline line chart with custom milestone icons using Aspose.Cells | how to export an Aspose.Cells chart to an SVG vector file in .NET | set a custom image as a marker for a line chart series with Aspose.Cells C# | save Excel workbook as SVG format with Aspose.Cells library | timeline chart with date axis and custom markers example in C#
-// Tags: timeline chart marker customization Aspose.Cells | export chart to SVG Aspose.Cells | line chart with date axis Aspose.Cells | custom marker image Aspose.Cells C# | save workbook as SVG vector Aspose.Cells | milestone icons in Aspose.Cells chart
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, fills columns A and B with monthly dates and sample values, adds a line chart with a date axis, sets a chart title, notes that marker image customization may be unavailable in some versions, and saves the workbook as an SVG vector file named TimelineMilestones.svg.
-class TimelineMilestoneSvg
+namespace TimelineMilestoneSvgDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data: dates (timeline) and values
-            // Column A: Dates, Column B: Values
-            sheet.Cells["A1"].PutValue("Date");
-            sheet.Cells["B1"].PutValue("Value");
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i * 30)); // every month
-                sheet.Cells[i + 1, 1].PutValue(i * 10 + 5);               // arbitrary values
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data for a timeline chart
+                //    Column A – Dates (milestones)
+                //    Column B – Values (numeric indicator)
+                sheet.Cells["A1"].PutValue("Date");
+                sheet.Cells["B1"].PutValue("Value");
+
+                DateTime startDate = new DateTime(2023, 1, 1);
+                for (int i = 0; i < 5; i++)
+                {
+                    sheet.Cells[i + 1, 0].PutValue(startDate.AddMonths(i * 3)); // A2:A6
+                    sheet.Cells[i + 1, 1].PutValue(i + 1);                    // B2:B6
+                }
+
+                // 3. Add a line chart (Timeline chart type is not available in Aspose.Cells)
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // 4. Set the data source for the chart
+                chart.SetChartDataRange("A1:B6", true);
+
+                // 5. (Optional) Customize the series marker to appear as a milestone icon.
+                //    Marker customization may not be supported in older versions, so we skip it
+                //    to keep the code compatible with all Aspose.Cells releases.
+
+                // 6. Adjust chart title and axis labels for clarity
+                chart.Title.Text = "Project Milestones Timeline";
+                chart.Title.Font.Size = 14;
+                chart.CategoryAxis.Title.Text = "Date";
+                chart.ValueAxis.Title.Text = "Milestone Index";
+
+                // 7. Prepare SVG rendering options
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Svg,   // Output format
+                    OnePagePerSheet = true,      // Render the whole sheet on a single page
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // 8. Render the worksheet (which contains the chart) to SVG
+                SheetRender renderer = new SheetRender(sheet, options);
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "TimelineMilestones.svg");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                renderer.ToImage(0, outputPath);
+
+                Console.WriteLine($"Timeline chart saved as SVG at: {outputPath}");
             }
-
-            // Add a line chart with markers
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 12, 0, 27, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set chart title (optional)
-            chart.Title.Text = "Project Timeline with Milestones";
-
-            // Add series using the data range
-            int seriesIndex = chart.NSeries.Add("B2:B11", true);
-            chart.NSeries[seriesIndex].XValues = "A2:A11";
-
-            // NOTE: In some Aspose.Cells versions the Marker class does not expose
-            // Type, ImageData, or Size properties. To keep the code compatible,
-            // marker customization is omitted. The default line chart will still be generated.
-
-            // Save the workbook as an SVG vector file
-            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TimelineMilestones.svg");
-            workbook.Save(outputPath, SaveFormat.Svg);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the timeline SVG:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

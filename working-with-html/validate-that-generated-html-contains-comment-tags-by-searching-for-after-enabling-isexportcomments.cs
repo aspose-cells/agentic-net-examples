@@ -1,79 +1,75 @@
-// Title: Export Excel cell comments to HTML and verify that <!-- comment tags are present using Aspose.Cells for .NET (C#)
-// Common Searches: how to export a worksheet comment to HTML with Aspose.Cells in C# | C# code to check if exported HTML contains <!-- comment markers from Aspose.Cells | Aspose.Cells HtmlSaveOptions example for saving comments in HTML format | read generated HTML file and search for comment tags using .NET File API | verify that cell comments are included when saving workbook as HTML with Aspose.Cells
-// Tags: Aspose.Cells export comments to HTML | HtmlSaveOptions SaveFormat.Html usage | C# verify HTML comment markers | read HTML file with File.ReadAllText .NET | add visible cell comment Aspose.Cells worksheet | check exported HTML contains <!-- tag
+// Title: C# example to confirm that Aspose.Cells HTML export includes comment tags (<!--) for cell comments
+// Common Searches: how to verify that Aspose.Cells HTML export contains <!-- comment delimiters in C# | C# code to check for cell comment tags after saving workbook as HTML with Aspose.Cells | using HtmlSaveOptions in Aspose.Cells to ensure comments are written to the generated HTML | read generated HTML file in .NET and search for <!-- markers from Aspose.Cells export | validate visible comment export to HTML using Aspose.Cells and C#
+// Tags: Aspose.Cells HTML export with cell comments | HtmlSaveOptions include comments C# | C# verify comment delimiters in generated HTML | read and search HTML file content .NET | validate Aspose.Cells comment tag presence | export workbook to HTML comment validation
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving; // Required for HtmlSaveOptions
 
-namespace AsposeCellsCommentExportCheck
+namespace AsposeCellsCommentExportValidation
 {
-    // The sample creates a workbook, adds a visible comment to cell A1, saves the workbook as HTML using HtmlSaveOptions, reads the resulting HTML file, and confirms that the output includes an HTML comment marker ("<!--"). It prints a success or failure message based on the presence of the comment tag.
+    // The sample creates a workbook, adds a visible comment to cell A1, saves it as HTML using HtmlSaveOptions, reads the resulting HTML file, and checks for the "<!--" sequence to confirm that comment tags are exported.
     class Program
     {
         static void Main(string[] args)
         {
-            const string htmlOutputPath = "CommentExportTest.html";
+            // Path for the generated HTML file
+            string htmlOutputPath = "CommentExportTest.html";
 
             try
             {
                 // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // 2. Add a comment to cell A1
-                int commentIndex = sheet.Comments.Add("A1");
-                var comment = sheet.Comments[commentIndex];
-                comment.Note = "This is a test comment that should appear in the exported HTML.";
-                comment.IsVisible = true; // Ensure the comment is visible
+                // 2. Add a visible comment to cell A1
+                int commentIndex = worksheet.Comments.Add("A1");
+                Comment comment = worksheet.Comments[commentIndex];
+                comment.Note = "This is a test comment for HTML export.";
+                comment.IsVisible = true;
 
-                // 3. Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                // In recent versions ExportComments property is not required; comments are exported by default.
-                // If a specific property exists in your version, set it here.
+                // 3. Configure HTML save options (comments are exported by default)
+                HtmlSaveOptions htmlSaveOptions = new HtmlSaveOptions();
 
-                // 4. Save the workbook as HTML using the configured options
-                workbook.Save(htmlOutputPath, htmlOptions);
+                // 4. Save the workbook as HTML
+                workbook.Save(htmlOutputPath, htmlSaveOptions);
                 Console.WriteLine($"Workbook saved to HTML at: {Path.GetFullPath(htmlOutputPath)}");
 
-                // 5. Verify that the generated HTML file exists before reading
-                if (!File.Exists(htmlOutputPath))
+                // 5. Read the generated HTML file (ensure it exists)
+                if (File.Exists(htmlOutputPath))
                 {
-                    Console.WriteLine("ERROR: HTML file was not created.");
-                    return;
-                }
+                    string htmlContent = File.ReadAllText(htmlOutputPath);
 
-                // 6. Load the generated HTML file and verify that comment tags are present
-                string htmlContent;
-                try
-                {
-                    htmlContent = File.ReadAllText(htmlOutputPath);
-                }
-                catch (Exception readEx)
-                {
-                    Console.WriteLine("Failed to read the generated HTML file:");
-                    Console.WriteLine(readEx.Message);
-                    return;
-                }
+                    // 6. Validate that the HTML contains comment tags ("<!--")
+                    bool containsCommentTag = htmlContent.Contains("<!--");
 
-                bool containsCommentTag = htmlContent.Contains("<!--");
-
-                // 7. Output the verification result
-                if (containsCommentTag)
-                {
-                    Console.WriteLine("SUCCESS: The exported HTML contains comment tags (\"<!--\").");
+                    if (containsCommentTag)
+                    {
+                        Console.WriteLine("Validation succeeded: HTML contains comment tags (\"<!--\").");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Validation failed: HTML does NOT contain comment tags (\"<!--\").");
+                    }
                 }
                 else
                 {
-                    Console.WriteLine("FAILURE: The exported HTML does NOT contain comment tags (\"<!--\").");
+                    Console.WriteLine($"Error: HTML file not found at {Path.GetFullPath(htmlOutputPath)}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Optional cleanup: delete the generated HTML file if not needed after validation
+                // Uncomment the following lines to enable cleanup.
+                // if (File.Exists(htmlOutputPath))
+                // {
+                //     File.Delete(htmlOutputPath);
+                // }
             }
         }
     }

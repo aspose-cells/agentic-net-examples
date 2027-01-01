@@ -1,6 +1,6 @@
-// Title: Assign custom rich‑text data labels to each point in a column chart using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# set custom rich text label for each chart point | how to format individual data labels in a column chart with Aspose.Cells | C# example of applying bold red text to part of a chart data label in Aspose.Cells | hide default values and show custom labels on Aspose.Cells column chart points | change font color and style of chart point labels using Aspose.Cells API
-// Tags: custom rich‑text chart data labels Aspose.Cells | format chart point label characters C# | hide default data label values Aspose.Cells | column chart series point annotation Aspose.Cells | apply font settings to chart data labels C#
+// Title: How to assign custom rich‑text data labels to individual points in an Aspose.Cells column chart (C#)
+// Common Searches: Aspose.Cells C# set custom rich text label for each chart point | C# create column chart with per‑point formatted data labels using Aspose.Cells | apply bold blue and italic red formatting to chart data labels Aspose.Cells | Aspose.Cells example adding rich text data labels to column chart series | C# Aspose.Cells chart point label custom text and font styling
+// Tags: Aspose.Cells chart point rich text label | C# column chart custom data labels | format chart data label characters Aspose.Cells | Excel chart per‑point label styling C# | save workbook with rich text chart labels Xlsx
 
 using System;
 using System.Drawing;
@@ -9,7 +9,7 @@ using Aspose.Cells.Charts;
 
 namespace AssignRichTextLabels
 {
-    // The sample creates a workbook, fills category and numeric data, adds a column chart, and calculates it so the points collection is available. It then iterates through each point, builds a custom label like "Point 1: Item 1", hides the default value and category, and applies rich‑text formatting—bold red for the word "Point", blue italic for the index, and dark‑green for the category name. Finally, the workbook is saved as RichTextLabelsChart.xlsx.
+    // The example creates a workbook, fills columns A and B with category names and numeric values, adds a column chart bound to that range, and forces chart calculation to generate points. It then iterates each ChartPoint, builds a label like "Item X – Value Y", hides the default label, assigns the custom text, and applies rich‑text formatting: the category part before the dash is bold and blue, the value part after the dash is italic and dark red. Finally, the workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -18,86 +18,78 @@ namespace AssignRichTextLabels
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // ------------------------------------------------------------
+            // -------------------------------------------------
             // 1. Populate sample data (Category / Value)
-            // ------------------------------------------------------------
+            // -------------------------------------------------
             sheet.Cells["A1"].PutValue("Category");
             sheet.Cells["B1"].PutValue("Value");
-
             for (int i = 2; i <= 6; i++)
             {
                 sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
-                sheet.Cells[$"B{i}"].PutValue(10 * i); // arbitrary numeric values
+                sheet.Cells[$"B{i}"].PutValue(i * 10); // arbitrary values
             }
 
-            // ------------------------------------------------------------
-            // 2. Add a column chart to the worksheet
-            // ------------------------------------------------------------
-            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 10);
+            // -------------------------------------------------
+            // 2. Add a Column chart
+            // -------------------------------------------------
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 15);
             Chart chart = sheet.Charts[chartIndex];
 
             // Set the data source for the series
-            // Values are in B2:B6, categories are in A2:A6
-            chart.NSeries.Add("B2:B6", true);
-            chart.NSeries.CategoryData = "A2:A6";
+            chart.NSeries.Add("B2:B6", true);               // Y values
+            chart.NSeries.CategoryData = "A2:A6";           // X categories
 
-            // ------------------------------------------------------------
-            // 3. Assign a unique rich‑text label to each data point
-            // ------------------------------------------------------------
-            // Ensure the chart is calculated so that points collection is populated
+            // Ensure the chart is calculated so that points are created
             chart.Calculate();
 
-            // Access the first (and only) series
+            // -------------------------------------------------
+            // 3. Assign a unique rich‑text label to each point
+            // -------------------------------------------------
             Series series = chart.NSeries[0];
+            ChartPointCollection points = series.Points;
 
-            // Iterate through each point in the series
-            for (int i = 0; i < series.Points.Count; i++)
+            for (int i = 0; i < points.Count; i++)
             {
-                ChartPoint point = series.Points[i];
+                ChartPoint point = points[i];
 
-                // ----------------------------------------------------------------
-                // Create a custom label for this point
-                // ----------------------------------------------------------------
-                string labelText = $"Point {i + 1}: {sheet.Cells[$"A{i + 2}"].StringValue}";
-                point.DataLabels.ShowValue = false;          // hide the default numeric value
-                point.DataLabels.ShowCategoryName = false;   // hide the default category name
-                point.DataLabels.Text = labelText;           // set our custom label
+                // Build a custom label: "Item X – Value Y"
+                string label = $"{sheet.Cells[$"A{i + 2}"].StringValue} – {point.YValue}";
+                point.DataLabels.ShowValue = false;          // hide default value label
+                point.DataLabels.Text = label;               // set our custom text
 
-                // ----------------------------------------------------------------
-                // Apply rich‑text formatting to parts of the label
-                // ----------------------------------------------------------------
-                // Example: make the word "Point" bold and red, the rest normal
-                // Characters(startIndex, length) returns a FontSetting that can be formatted
-                FontSetting pointWord = point.DataLabels.Characters(0, 5); // "Point"
-                pointWord.Font.IsBold = true;
-                pointWord.Font.Color = Color.Red;
-                pointWord.Font.Size = 12;
-
-                // Example: make the numeric index (e.g., "1") blue and italic
-                int indexStart = labelText.IndexOf((i + 1).ToString());
-                if (indexStart >= 0)
+                // Apply rich‑text formatting:
+                //   - Make the category part (before the dash) bold and blue
+                //   - Make the value part (after the dash) italic and dark red
+                int dashPos = label.IndexOf('–');
+                if (dashPos > 0)
                 {
-                    FontSetting indexWord = point.DataLabels.Characters(indexStart, (i + 1).ToString().Length);
-                    indexWord.Font.Color = Color.Blue;
-                    indexWord.Font.IsItalic = true;
+                    // Category part
+                    FontSetting categoryPart = point.DataLabels.Characters(0, dashPos - 1);
+                    categoryPart.Font.IsBold = true;
+                    categoryPart.Font.Color = Color.Blue;
+                    categoryPart.Font.Size = 12;
+
+                    // Value part (skip space after dash)
+                    int valueStart = dashPos + 2;
+                    FontSetting valuePart = point.DataLabels.Characters(valueStart, label.Length - valueStart);
+                    valuePart.Font.IsItalic = true;
+                    valuePart.Font.Color = Color.DarkRed;
+                    valuePart.Font.Size = 11;
                 }
-
-                // Example: set the category name part (after colon) to dark green
-                int colonPos = labelText.IndexOf(':');
-                if (colonPos >= 0 && colonPos + 2 < labelText.Length)
+                else
                 {
-                    FontSetting categoryWord = point.DataLabels.Characters(colonPos + 2, labelText.Length - colonPos - 2);
-                    categoryWord.Font.Color = Color.DarkGreen;
+                    // Fallback: format whole label if dash not found
+                    FontSetting whole = point.DataLabels.Characters(0, label.Length);
+                    whole.Font.Color = Color.Black;
                 }
             }
 
-            // ------------------------------------------------------------
+            // -------------------------------------------------
             // 4. Save the workbook
-            // ------------------------------------------------------------
-            string outputPath = "RichTextLabelsChart.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // -------------------------------------------------
+            string outFile = "ChartWithRichTextLabels.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outFile}");
         }
     }
 }

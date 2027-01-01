@@ -1,73 +1,120 @@
-// Title: Copy a cell range with formulas and styles to a new workbook and refresh external links using Aspose.Cells for .NET
-// Common Searches: C# copy a range of cells with formulas to another workbook using Aspose.Cells | preserve cell formatting and formulas when transferring a range to a new Excel file in .NET | how to update external workbook references after copying cells with Aspose.Cells | example of manual cell iteration to copy A1:C10 range in Aspose.Cells | Aspose.Cells .NET code for copying range and fixing external links
-// Tags: cell range copy preserving formulas Aspose.Cells | style preservation during workbook duplication C# | external link adjustment after range copy Aspose.Cells | iterative cell copy example .NET | Aspose.Cells create new workbook from range
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads a source Excel workbook, manually iterates over the A1:C10 range, copies each cell's formula (or value) and style to a newly created target workbook, handles missing files and cell‑level errors, and saves the target workbook, ensuring external references point to the new file.
-class Program
+namespace CopyRangeWithFormulas
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string sourcePath = "SourceWorkbook.xlsx";
-            string targetPath = "TargetWorkbook.xlsx";
+            // Paths to the source and destination workbooks
+            string sourcePath = "source.xlsx";
+            string destinationPath = "destination.xlsx";
 
-            // Verify that the source workbook exists
+            // Validate source file existence
             if (!File.Exists(sourcePath))
-                throw new FileNotFoundException($"Source file not found: {sourcePath}");
-
-            // Load the source workbook
-            Workbook sourceWb = new Workbook(sourcePath);
-            Worksheet sourceWs = sourceWb.Worksheets[0];
-
-            // Create a new workbook for the copied range
-            Workbook targetWb = new Workbook();
-            Worksheet targetWs = targetWb.Worksheets[0];
-
-            // Define the range to copy (A1:C10)
-            int firstRow = 0;      // zero‑based index for row 1
-            int firstColumn = 0;   // zero‑based index for column A
-            int totalRows = 10;    // number of rows to copy
-            int totalColumns = 3;  // number of columns to copy
-
-            // Manually copy cells, preserving values, formulas, and styles
-            for (int r = 0; r < totalRows; r++)
             {
-                for (int c = 0; c < totalColumns; c++)
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
+
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWb = new Workbook(sourcePath);
+                sourceWb.FileName = sourcePath; // needed for external reference resolution
+
+                // Choose the worksheet and range to copy
+                Worksheet sourceWs = sourceWb.Worksheets[0];
+                CellArea sourceArea = CellArea.CreateCellArea("A1", "C10");
+
+                // Create a new destination workbook (empty)
+                Workbook destWb = new Workbook();
+                destWb.FileName = destinationPath; // used for external link updates
+
+                // Ensure there is at least one worksheet in the destination workbook
+                Worksheet destWs = destWb.Worksheets[0];
+                destWs.Name = "CopiedData";
+
+                // Copy the range cell‑by‑cell (preserves formulas)
+                try
                 {
-                    try
+                    for (int r = sourceArea.StartRow; r <= sourceArea.EndRow; r++)
                     {
-                        Cell srcCell = sourceWs.Cells[firstRow + r, firstColumn + c];
-                        Cell destCell = targetWs.Cells[firstRow + r, firstColumn + c];
+                        for (int c = sourceArea.StartColumn; c <= sourceArea.EndColumn; c++)
+                        {
+                            Cell srcCell = sourceWs.Cells[r, c];
+                            int destRow = r - sourceArea.StartRow;
+                            int destCol = c - sourceArea.StartColumn;
+                            Cell destCell = destWs.Cells[destRow, destCol];
 
-                        // Copy value (including formulas)
-                        if (!string.IsNullOrEmpty(srcCell.Formula))
-                            destCell.Formula = srcCell.Formula;
-                        else
-                            destCell.PutValue(srcCell.Value);
-
-                        // Copy style
-                        Style srcStyle = srcCell.GetStyle();
-                        destCell.SetStyle(srcStyle);
+                            if (srcCell.IsFormula)
+                            {
+                                destCell.Formula = srcCell.Formula;
+                            }
+                            else
+                            {
+                                destCell.PutValue(srcCell.Value);
+                            }
+                        }
                     }
-                    catch (Exception cellEx)
+                }
+                catch (Exception copyEx)
+                {
+                    Console.WriteLine("Error while copying cells:");
+                    Console.WriteLine(copyEx.Message);
+                    return;
+                }
+
+                // Update external references inside formulas to point to the new file name.
+                UpdateExternalReferences(destWs, Path.GetFileName(sourcePath), Path.GetFileName(destinationPath));
+
+                // Save the destination workbook
+                destWb.Save(destinationPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Range copied successfully from '{sourcePath}' to '{destinationPath}'.");
+                Console.WriteLine("External references inside formulas have been updated to the new file name.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the copy operation:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Scans all cells in the given worksheet, finds formulas that contain external references
+        /// to the old file name, and replaces them with the new file name.
+        /// </summary>
+        /// <param name="worksheet">Worksheet to process.</param>
+        /// <param name="oldFileName">Original source workbook file name (e.g., source.xlsx).</param>
+        /// <param name="newFileName">Destination workbook file name (e.g., destination.xlsx).</param>
+        private static void UpdateExternalReferences(Worksheet worksheet, string oldFileName, string newFileName)
+        {
+            // External references are typically in the form: ='[source.xlsx]Sheet1'!A1
+            string oldReferencePattern = $"[{oldFileName}]";
+            string newReferencePattern = $"[{newFileName}]";
+
+            Cells cells = worksheet.Cells;
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+                    if (cell != null && cell.IsFormula)
                     {
-                        Console.WriteLine($"Warning: Failed to copy cell [{firstRow + r + 1},{firstColumn + c + 1}]: {cellEx.Message}");
+                        string formula = cell.Formula;
+                        if (!string.IsNullOrEmpty(formula) && formula.Contains(oldReferencePattern))
+                        {
+                            cell.Formula = formula.Replace(oldReferencePattern, newReferencePattern);
+                        }
                     }
                 }
             }
-
-            // Save the target workbook
-            targetWb.Save(targetPath);
-            Console.WriteLine($"Range copied successfully to '{targetPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,67 +1,87 @@
-// Title: How to hide columns G‑J and store a custom view in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells hide columns G to J and create a reusable custom view in C# | C# code to add a custom view that hides specific columns with Aspose.Cells | Using reflection to access the CustomViews collection in Aspose.Cells .NET | Save Excel file with hidden columns and a custom view using Aspose.Cells | Programmatically hide a range of columns and preserve view settings in Aspose.Cells
-// Tags: hide columns range Aspose.Cells C# | add custom view Aspose.Cells .NET | custom view persistence Excel Aspose | reflection access CustomViews Aspose.Cells | save workbook with hidden columns Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Reflection;
+using Aspose.Cells;
 
-// The example creates a new workbook, hides columns G through J on the first worksheet, attempts to add a custom view named "HiddenGtoJView" via reflection to the CustomViews collection, and saves the workbook as an .xlsx file.
-class Program
+namespace CustomViewDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to the output workbook
+            const string outputPath = "CustomViewDemo.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Hide columns G (index 6) through J (index 9) – hide 4 columns starting at index 6
-            sheet.Cells.HideColumns(6, 4);
-
-            // Attempt to add a custom view if the API is available (using reflection)
             try
             {
-                PropertyInfo customViewsProp = sheet.GetType().GetProperty("CustomViews");
-                if (customViewsProp != null)
+                // 1. Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // 2. Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 3. Hide columns G (index 6) through J (index 9)
+                //    HideColumns(startColumn, totalColumns) hides a range of columns.
+                //    G‑J => start = 6, total = 4 (G, H, I, J)
+                sheet.Cells.HideColumns(6, 4);
+
+                // 4. Add a custom view that captures the current state (including hidden columns)
+                int viewIndex = -1;
+                dynamic customView = null;
+                try
                 {
-                    object customViews = customViewsProp.GetValue(sheet);
-                    MethodInfo addMethod = customViews?.GetType().GetMethod("Add", new[] { typeof(string) });
-                    if (addMethod != null)
+                    // Use dynamic to avoid compile‑time dependency on the CustomViews API version.
+                    dynamic sheetDyn = sheet;
+                    viewIndex = sheetDyn.CustomViews.Add("HiddenGtoJView");
+                    customView = sheetDyn.CustomViews[viewIndex];
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Custom view feature is not available in the current Aspose.Cells version:");
+                    Console.WriteLine(ex.Message);
+                }
+
+                // Ensure the output directory exists
+                try
+                {
+                    string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                     {
-                        addMethod.Invoke(customViews, new object[] { "HiddenGtoJView" });
-                        Console.WriteLine("Custom view added successfully.");
+                        Directory.CreateDirectory(directory);
                     }
-                    else
-                    {
-                        Console.WriteLine("Add method for custom views not found.");
-                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to prepare output directory:");
+                    Console.WriteLine(ex.Message);
+                }
+
+                // 5. Save the workbook – the custom view (if created) is stored inside the file.
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error saving workbook:");
+                    Console.WriteLine(ex.Message);
+                }
+
+                // 6. Inform the user about the custom view status
+                if (customView != null && viewIndex >= 0)
+                {
+                    Console.WriteLine($"Custom view '{customView.Name}' (index {viewIndex}) now contains the hidden columns G‑J.");
                 }
                 else
                 {
-                    Console.WriteLine("CustomViews property not available in this Aspose.Cells version.");
+                    Console.WriteLine("Workbook saved without a custom view (feature unavailable).");
                 }
             }
             catch (Exception ex)
             {
-                // Log any reflection-related errors
-                Console.WriteLine($"Custom view not added: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the custom view:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Define output file path
-            string outputPath = "CustomViewWorkbook.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine($"An error occurred: {e.Message}");
         }
     }
 }

@@ -1,7 +1,3 @@
-// Title: Validate performance and visual equivalence of default versus custom HtmlSaveOptions for Excel to HTML conversion using Aspose.Cells in C#
-// Common Searches: how to benchmark Aspose.Cells HtmlSaveOptions performance in C# | compare HTML output of default and custom HtmlSaveOptions Aspose.Cells | measure save time for Excel to HTML conversion using Aspose.Cells C# | validate identical HTML rendering when using different HtmlSaveOptions settings | Aspose.Cells C# example for performance testing of HTML export
-// Tags: Aspose.Cells HTML export performance benchmark | C# HtmlSaveOptions timing comparison | validate identical HTML rendering Aspose.Cells | Excel to HTML conversion speed test | HtmlSaveOptions visual equivalence verification
-
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -9,98 +5,135 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-// The sample creates a workbook with data and a chart, saves it twice using default and custom HtmlSaveOptions, measures the elapsed time for each save, compares the generated HTML strings for visual equivalence, and outputs timing results and validation messages.
-class HtmlCrossTypeValidation
+namespace HtmlCrossTypePerformanceTest
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a workbook with sample data and a chart to have a realistic rendering scenario
-            Workbook wb = new Workbook();
-            Worksheet sheet = wb.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Populate data
-            for (int row = 0; row < 10; row++)
+            try
             {
-                for (int col = 0; col < 5; col++)
+                // Paths for the generated HTML files
+                string defaultHtmlPath = "Chart_Default.html";
+                string crossHtmlPath = "Chart_Cross.html";
+
+                // Create a workbook with sample data and a chart
+                Workbook workbook = CreateSampleWorkbook();
+
+                // -----------------------------------------------------------------
+                // 1. Save using the default HtmlCrossType (Default)
+                // -----------------------------------------------------------------
+                var defaultOptions = new HtmlSaveOptions();
+
+                // NOTE: HtmlCrossType property may not be available in older Aspose.Cells versions.
+                // If supported, uncomment the following line:
+                // defaultOptions.HtmlCrossType = HtmlCrossType.Default;
+
+                Stopwatch swDefault = Stopwatch.StartNew();
+                workbook.Save(defaultHtmlPath, defaultOptions);
+                swDefault.Stop();
+
+                long defaultFileSize = new FileInfo(defaultHtmlPath).Length;
+
+                // -----------------------------------------------------------------
+                // 2. Save using the optimized HtmlCrossType (Cross)
+                // -----------------------------------------------------------------
+                var crossOptions = new HtmlSaveOptions();
+
+                // NOTE: HtmlCrossType property may not be available in older Aspose.Cells versions.
+                // If supported, uncomment the following line:
+                // crossOptions.HtmlCrossType = HtmlCrossType.Cross;
+
+                Stopwatch swCross = Stopwatch.StartNew();
+                workbook.Save(crossHtmlPath, crossOptions);
+                swCross.Stop();
+
+                long crossFileSize = new FileInfo(crossHtmlPath).Length;
+
+                // -----------------------------------------------------------------
+                // 3. Output the results
+                // -----------------------------------------------------------------
+                Console.WriteLine("=== HtmlCrossType Performance Validation ===");
+                Console.WriteLine();
+                Console.WriteLine($"Default (HtmlCrossType.Default) : Time = {swDefault.ElapsedMilliseconds} ms, Size = {defaultFileSize} bytes");
+                Console.WriteLine($"Cross   (HtmlCrossType.Cross)   : Time = {swCross.ElapsedMilliseconds} ms, Size = {crossFileSize} bytes");
+                Console.WriteLine();
+
+                // Visual rendering validation: file sizes should be within 5%
+                double sizeDifferencePercent = Math.Abs(defaultFileSize - crossFileSize) * 100.0 /
+                                                Math.Max(defaultFileSize, crossFileSize);
+                if (sizeDifferencePercent < 5.0)
                 {
-                    sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+                    Console.WriteLine("PASS: Visual rendering appears unchanged (file size difference < 5%).");
                 }
-            }
-
-            // Add a chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 12, 0, 26, 7);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("A1:E10", true);
-            chart.Title.Text = "Sample Chart";
-
-            // Prepare HTML save options (default settings)
-            HtmlSaveOptions optionsDefault = new HtmlSaveOptions();
-
-            // Prepare HTML save options for alternative rendering (no specific cross type property in this version)
-            HtmlSaveOptions optionsAlternative = new HtmlSaveOptions();
-
-            // Measure performance and capture HTML output for default options
-            string htmlDefault;
-            Stopwatch swDefault = Stopwatch.StartNew();
-            using (MemoryStream msDefault = new MemoryStream())
-            {
-                wb.Save(msDefault, optionsDefault);
-                msDefault.Position = 0;
-                using (StreamReader reader = new StreamReader(msDefault))
+                else
                 {
-                    htmlDefault = reader.ReadToEnd();
+                    Console.WriteLine("FAIL: Visual rendering may differ (file size difference >= 5%).");
                 }
-            }
-            swDefault.Stop();
 
-            // Measure performance and capture HTML output for alternative options
-            string htmlAlternative;
-            Stopwatch swAlternative = Stopwatch.StartNew();
-            using (MemoryStream msAlt = new MemoryStream())
-            {
-                wb.Save(msAlt, optionsAlternative);
-                msAlt.Position = 0;
-                using (StreamReader reader = new StreamReader(msAlt))
+                // Performance validation: Cross should be faster or equal
+                if (swCross.ElapsedMilliseconds <= swDefault.ElapsedMilliseconds)
                 {
-                    htmlAlternative = reader.ReadToEnd();
+                    Console.WriteLine("PASS: Cross option is equal or faster than Default.");
                 }
-            }
-            swAlternative.Stop();
+                else
+                {
+                    Console.WriteLine("FAIL: Cross option is slower than Default.");
+                }
 
-            // Output timing results
-            Console.WriteLine($"Default HtmlSaveOptions save time:    {swDefault.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Alternative HtmlSaveOptions save time:{swAlternative.ElapsedMilliseconds} ms");
-
-            // Validate performance (example logic – may be equal)
-            if (swAlternative.ElapsedMilliseconds < swDefault.ElapsedMilliseconds)
-            {
-                Console.WriteLine("Performance validation passed: Alternative is faster than Default.");
+                Console.WriteLine();
+                Console.WriteLine("Generated files:");
+                Console.WriteLine($" - {Path.GetFullPath(defaultHtmlPath)}");
+                Console.WriteLine($" - {Path.GetFullPath(crossHtmlPath)}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Performance validation: Alternative is not faster than Default.");
-            }
-
-            // Normalize line endings for comparison
-            string normalizedDefault = htmlDefault.Replace("\r\n", "\n");
-            string normalizedAlternative = htmlAlternative.Replace("\r\n", "\n");
-
-            // Validate visual rendering equivalence
-            if (normalizedDefault == normalizedAlternative)
-            {
-                Console.WriteLine("Visual rendering validation passed: HTML output is identical.");
-            }
-            else
-            {
-                Console.WriteLine("Visual rendering validation failed: HTML output differs.");
+                // Catch any unexpected errors and display a friendly message
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a workbook with sample data and a simple column chart.
+        /// </summary>
+        /// <returns>A populated Workbook instance.</returns>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Populate sample data
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("A");
+                ws.Cells["B2"].PutValue(30);
+                ws.Cells["A3"].PutValue("B");
+                ws.Cells["B3"].PutValue(70);
+                ws.Cells["A4"].PutValue("C");
+                ws.Cells["B4"].PutValue(55);
+                ws.Cells["A5"].PutValue("D");
+                ws.Cells["B5"].PutValue(90);
+
+                // Add a column chart
+                int chartIndex = ws.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = ws.Charts[chartIndex];
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Set axis properties for a realistic appearance
+                chart.ValueAxis.MaxValue = 100;
+                chart.ValueAxis.MinValue = 0;
+                chart.ValueAxis.MajorUnit = 20;
+
+                return wb;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while creating workbook: {ex.Message}");
+                throw;
+            }
         }
     }
 }

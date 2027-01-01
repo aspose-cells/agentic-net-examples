@@ -1,58 +1,57 @@
-// Title: C# example: Merge cells C6 to E7, apply bold font, and save workbook as XLSX with Aspose.Cells
-// Common Searches: Aspose.Cells C# merge cells C6:E7 and set bold font | How to apply bold style to a merged range using Aspose.Cells for .NET | Saving a workbook after merging cells with Aspose.Cells in C# | Create and merge a cell range then export to XLSX with Aspose.Cells | Apply StyleFlag to set bold font on merged cells in Aspose.Cells .NET
-// Tags: merge cell range Aspose.Cells C# | apply bold font style Aspose.Cells | save workbook as XLSX Aspose.Cells | styleflag font bold Aspose.Cells | create range and merge cells Aspose.Cells
+// Title: C# – Load an Excel workbook, merge cells C6 to E7, apply bold font, and save as XLSX with Aspose.Cells
+// Common Searches: how to merge cells C6:E7 and set text bold using Aspose.Cells in C# | Aspose.Cells C# load workbook, merge a range and save as a new XLSX file | apply bold style to a merged cell range with Aspose.Cells .NET | merge a rectangular range and format font before exporting Excel using Aspose.Cells | C# Aspose.Cells example for merging cells and applying font styling
+// Tags: merge cell range C6:E7 Aspose.Cells | bold font style for merged cells .NET | load workbook and export as XLSX Aspose.Cells | create and merge range C6:E7 | apply style flag all cells bold Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The code loads an existing Excel file (or creates a new workbook), merges the cells C6 through E7 on the first worksheet, applies a bold font style to the merged range using a Style and StyleFlag, and then saves the result as an XLSX file. Exception handling ensures any errors are reported.
+// Loads an existing XLSX workbook, merges the cells from C6 to E7 on the first worksheet, applies a bold font style to the merged range, and saves the modified workbook as a new XLSX file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
+        // Paths – adjust as needed
+        string inputPath = "input.xlsx";
+        string outputPath = "merged_output.xlsx";
+
+        // Verify the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
+
         try
         {
-            // Path to the source workbook
-            string inputPath = "input.xlsx";
+            // Load the workbook from disk
+            Workbook workbook = new Workbook(inputPath);
 
-            Workbook workbook;
+            // Access the first worksheet (or change the index/name as required)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
+            // Create the range C6:E7 (use fully qualified type to avoid ambiguity with System.Range)
+            Aspose.Cells.Range mergeRange = worksheet.Cells.CreateRange("C6", "E7");
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range to merge: cells C6 to E7
-            Aspose.Cells.Range mergeRange = sheet.Cells.CreateRange("C6", "E7");
-
-            // Merge the cells
+            // Merge the cells in the range
             mergeRange.Merge();
 
-            // Apply bold font to the merged cells
-            Style style = workbook.CreateStyle();
-            style.Font.IsBold = true;
+            // Create a style with bold font
+            Style boldStyle = workbook.CreateStyle();
+            boldStyle.Font.IsBold = true;
 
-            StyleFlag flag = new StyleFlag { FontBold = true };
-            mergeRange.ApplyStyle(style, flag);
-
-            // Path for the output workbook
-            string outputPath = "output.xlsx";
+            // Apply the style to the merged range (apply to all cells in the range)
+            StyleFlag flag = new StyleFlag { All = true };
+            mergeRange.ApplyStyle(boldStyle, flag);
 
             // Save the modified workbook as XLSX
             workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

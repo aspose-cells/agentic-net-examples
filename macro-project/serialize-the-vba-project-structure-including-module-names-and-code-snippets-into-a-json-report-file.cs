@@ -1,150 +1,103 @@
-// Title: How to serialize VBA project modules and code from an .xlsm workbook into a JSON report using Aspose.Cells for .NET
-// Common Searches: asp.net c# extract vba modules from macro-enabled workbook and save as json | using aspose.cells to list vba module names and source code in a json file | generate json report of vba project structure from .xlsm using aspose.cells | c# program to export vba project modules to json with aspose.cells | handle missing vba project when exporting to json with aspose.cells | save vba module code snippets to json using aspose.cells vbaapi
-// Tags: serialize vba project to json using aspose.cells | enumerate vba modules from xlsm workbook c# | aspose.cells vba module extraction | c# generate json from vba modules | json report generation for macro-enabled workbook
+// Title: Serialize VBA project modules (names, types, code) to a JSON report using Aspose.Cells for .NET (C#)
+// Common Searches: how to extract VBA module code from .xlsm using Aspose.Cells C# | C# Aspose.Cells serialize VBA project to JSON file | save macro-enabled workbook VBA modules as JSON with Aspose.Cells | Aspose.Cells VbaProject export module list to JSON in .NET | generate JSON report of VBA modules from Excel workbook using C#
+// Tags: Aspose.Cells VBA project to JSON | export VBA modules C# Aspose.Cells | macro-enabled workbook VBA extraction JSON | VbaProject module list serialization | C# generate JSON from Excel VBA code
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
 namespace VbaProjectSerializer
 {
-    // The example loads a macro‑enabled .xlsm workbook, obtains its VbaProject (creating a temporary workbook if none exists), iterates through each VbaModule to capture the module name, type, and source code, and builds a JSON report containing workbook name, generation timestamp, module count, and the collected modules. The report is written to a user‑specified or default "VbaProjectReport.json" file, with path handling, output directory creation, and temporary file cleanup.
+    // The example loads a macro‑enabled Excel workbook with Aspose.Cells, accesses its VbaProject, iterates through each VbaModule to collect the module name, type, and source code, builds a structured object containing the workbook name and module details, serializes this object to indented JSON, creates the output directory if needed, and writes the JSON report to the specified file path while handling errors.
+    public class ModuleInfo
+    {
+        public string Name { get; set; }
+        public string Type { get; set; }
+        public string Codes { get; set; }
+    }
+
     class Program
     {
-        static int Main(string[] args)
+        /// <param name="args">
+        /// args[0] - Path to the input Excel file (must be macro‑enabled, e.g., .xlsm or .xlsb).<br/>
+        /// args[1] - Path where the JSON report will be saved.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Determine input file path
-            string inputPath = null;
-            if (args.Length >= 1)
+            if (args == null || args.Length < 2)
             {
-                inputPath = args[0];
-            }
-            else
-            {
-                // Fallback to a default file name in the current directory
-                const string defaultFileName = "input.xlsm";
-                string defaultPath = Path.Combine(Directory.GetCurrentDirectory(), defaultFileName);
-                if (File.Exists(defaultPath))
-                {
-                    inputPath = defaultPath;
-                    Console.WriteLine($"No argument supplied. Using default input file: \"{defaultFileName}\"");
-                }
-                else
-                {
-                    Console.WriteLine("Error: No input file specified.");
-                    Console.WriteLine("Usage: VbaProjectSerializer.exe <inputExcelPath> [outputJsonPath]");
-                    return 1;
-                }
+                Console.WriteLine("Usage: VbaProjectSerializer <input_excel_path> <output_json_path>");
+                return;
             }
 
-            // Verify input file existence
+            string inputPath = args[0];
+            string outputPath = args[1];
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return 1;
+                Console.WriteLine($"Error: Input file does not exist: {inputPath}");
+                return;
             }
 
-            // Determine output file path
-            string outputPath;
-            if (args.Length >= 2)
-            {
-                outputPath = args[1];
-            }
-            else
-            {
-                string directory = Path.GetDirectoryName(Path.GetFullPath(inputPath));
-                outputPath = Path.Combine(directory, "VbaProjectReport.json");
-            }
-
-            // Ensure output directory exists
             try
             {
-                string outDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                {
-                    Directory.CreateDirectory(outDir);
-                }
-            }
-            catch (Exception dirEx)
-            {
-                Console.WriteLine($"Failed to create output directory: {dirEx.Message}");
-                return 1;
-            }
-
-            string tempPath = null;
-            try
-            {
-                // Load the workbook (auto-detect format)
+                // Load the workbook. Aspose.Cells automatically loads the VBA project if present.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Ensure the workbook has a VBA project.
+                // Access the VBA project. If the workbook does not contain a VBA project,
+                // the property will still return a VbaProject instance but Modules.Count will be 0.
                 VbaProject vbaProject = workbook.VbaProject;
-                if (vbaProject == null)
-                {
-                    Console.WriteLine("No VBA project found. Creating a temporary macro-enabled workbook to obtain a VbaProject instance.");
-                    tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
-                    workbook.Save(tempPath, SaveFormat.Xlsm);
-                    workbook = new Workbook(tempPath);
-                    vbaProject = workbook.VbaProject;
-                }
 
-                // Collect module information
-                var modulesInfo = new List<Dictionary<string, object>>();
-                if (vbaProject?.Modules != null)
+                List<ModuleInfo> modulesInfo = new List<ModuleInfo>();
+
+                foreach (VbaModule module in vbaProject.Modules)
                 {
-                    foreach (VbaModule module in vbaProject.Modules)
+                    // Some modules may be locked for view; their code will be empty.
+                    string code = module.Codes ?? string.Empty;
+
+                    modulesInfo.Add(new ModuleInfo
                     {
-                        var moduleData = new Dictionary<string, object>
-                        {
-                            { "Name", module.Name },
-                            { "Type", module.Type.ToString() },
-                            { "Codes", module.Codes ?? string.Empty }
-                        };
-                        modulesInfo.Add(moduleData);
-                    }
+                        Name = module.Name,
+                        Type = module.Type.ToString(),
+                        Codes = code
+                    });
                 }
 
-                // Build report object
+                // Prepare the final JSON structure.
                 var report = new
                 {
                     Workbook = Path.GetFileName(inputPath),
-                    GeneratedOn = DateTime.UtcNow,
-                    ModuleCount = modulesInfo.Count,
-                    Modules = modulesInfo
+                    VbaProject = new
+                    {
+                        Modules = modulesInfo
+                    }
                 };
 
-                // Serialize to JSON
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                // Serialize with indented formatting for readability.
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
                 string json = JsonSerializer.Serialize(report, jsonOptions);
 
-                // Write JSON to file
+                // Ensure the directory for the output file exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"VBA project structure successfully serialized to \"{outputPath}\".");
-                return 0;
+                Console.WriteLine($"VBA project serialized successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
+                // Do not hide failures – output the full exception details.
                 Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                return 1;
-            }
-            finally
-            {
-                // Clean up temporary file if it was created
-                if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath))
-                {
-                    try
-                    {
-                        File.Delete(tempPath);
-                    }
-                    catch
-                    {
-                        // Suppress any exception during cleanup
-                    }
-                }
+                Console.WriteLine(ex.ToString());
             }
         }
     }

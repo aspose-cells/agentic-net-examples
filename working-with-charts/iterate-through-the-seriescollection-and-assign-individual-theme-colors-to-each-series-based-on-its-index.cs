@@ -1,76 +1,109 @@
-// Title: How to assign individual theme colors to each series in an Aspose.Cells column chart (C#)
-// Common Searches: C# Aspose.Cells set different fill colors for each column chart series | apply custom theme colors to chart series using Aspose.Cells API | iterate NSeries collection to change series colors in an Aspose.Cells workbook | Aspose.Cells column chart series color customization example in .NET | programmatically change series foreground color in an Aspose.Cells chart
-// Tags: Aspose.Cells set series foreground color | column chart series color customization Aspose.Cells | C# iterate NSeries collection Aspose.Cells | apply theme colors to chart series .NET | custom series colors Excel workbook Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;   // Required for FillPattern enum
 
-// The sample creates a workbook, fills it with sample data, adds a column chart, defines an array of distinct colors, loops through the chart's NSeries collection, assigns each series' area foreground color from the array (wrapping when needed), and saves the file as SeriesThemeColors.xlsx.
-class Program
+namespace SeriesColorAssignmentDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Populate sample data
-            var cells = workbook.Worksheets[0].Cells;
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Series1");
-            cells["C1"].PutValue("Series2");
-            cells["D1"].PutValue("Series3");
-            cells["A2"].PutValue("A");
-            cells["A3"].PutValue("B");
-            cells["A4"].PutValue("C");
-            cells["B2"].PutValue(10);
-            cells["B3"].PutValue(20);
-            cells["B4"].PutValue(30);
-            cells["C2"].PutValue(15);
-            cells["C3"].PutValue(25);
-            cells["C4"].PutValue(35);
-            cells["D2"].PutValue(12);
-            cells["D3"].PutValue(22);
-            cells["D4"].PutValue(32);
-
-            // Add a column chart
-            int chartIdx = workbook.Worksheets[0].Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            var chart = workbook.Worksheets[0].Charts[chartIdx];
-
-            // Add series (one for each data column)
-            chart.NSeries.Add("B2:D4", true);
-
-            // Define a set of distinct colors to apply to each series
-            Color[] seriesColors = new Color[]
+            try
             {
-                Color.FromArgb(0x5B, 0x9B, 0xD5), // Accent1
-                Color.FromArgb(0xED, 0x7D, 0x31), // Accent2
-                Color.FromArgb(0xA5, 0xA5, 0xA5), // Accent3
-                Color.FromArgb(0x70, 0xAD, 0x47), // Accent4
-                Color.FromArgb(0xFF, 0xC0, 0x00), // Accent5
-                Color.FromArgb(0x5C, 0x5C, 0x5C)  // Accent6
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Apply colors to each series
-            for (int i = 0; i < chart.NSeries.Count; i++)
-            {
-                var series = chart.NSeries[i];
-                Color fillColor = seriesColors[i % seriesColors.Length];
-                series.Area.ForegroundColor = fillColor;
+                // Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+                worksheet.Cells["A5"].PutValue("Apr");
+
+                worksheet.Cells["B1"].PutValue("Series 1");
+                worksheet.Cells["B2"].PutValue(10);
+                worksheet.Cells["B3"].PutValue(20);
+                worksheet.Cells["B4"].PutValue(30);
+                worksheet.Cells["B5"].PutValue(40);
+
+                worksheet.Cells["C1"].PutValue("Series 2");
+                worksheet.Cells["C2"].PutValue(15);
+                worksheet.Cells["C3"].PutValue(25);
+                worksheet.Cells["C4"].PutValue(35);
+                worksheet.Cells["C5"].PutValue(45);
+
+                worksheet.Cells["D1"].PutValue("Series 3");
+                worksheet.Cells["D2"].PutValue(12);
+                worksheet.Cells["D3"].PutValue(22);
+                worksheet.Cells["D4"].PutValue(32);
+                worksheet.Cells["D5"].PutValue(42);
+
+                // Add a column chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data range for the series (B1:D5) and indicate that the first column is the category axis
+                chart.NSeries.Add("B1:D5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Access the series collection
+                SeriesCollection seriesCollection = chart.NSeries;
+
+                // Define a set of theme colors to assign (you can extend this array as needed)
+                Color[] themeColors = new Color[]
+                {
+                    Color.FromArgb(0x5B, 0x9B, 0xD5), // Light Blue
+                    Color.FromArgb(0xED, 0x7D, 0x31), // Orange
+                    Color.FromArgb(0x70, 0xAD, 0x47), // Green
+                    Color.FromArgb(0xC5, 0x49, 0x49), // Red
+                    Color.FromArgb(0x9E, 0x5B, 0xC0), // Purple
+                    Color.FromArgb(0xFF, 0xC0, 0x00)  // Gold
+                };
+
+                // Iterate through each series and assign a color based on its index
+                for (int i = 0; i < seriesCollection.Count; i++)
+                {
+                    Series series = seriesCollection[i];
+                    Color chosenColor = themeColors[i % themeColors.Length];
+
+                    // Apply solid fill pattern
+                    series.Area.FillFormat.Pattern = FillPattern.Solid;
+
+                    // Set the border color (used for column outlines)
+                    series.Border.Color = chosenColor;
+
+                    // Ensure the series has a name for the legend
+                    if (string.IsNullOrEmpty(series.Name))
+                    {
+                        series.Name = $"Series {i + 1}";
+                    }
+
+                    Console.WriteLine($"Series {i} assigned color #{chosenColor.ToArgb():X8}");
+                }
+
+                // Save the workbook to verify the result
+                string outputPath = "SeriesColorAssignmentDemo.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Save the workbook
-            string outputPath = "SeriesThemeColors.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

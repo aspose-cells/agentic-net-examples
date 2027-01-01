@@ -1,72 +1,69 @@
-// Title: How to create a 45‑degree text rotation style and apply it to a vertical header range (A1:A10) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set cell text rotation to 45 degrees for a column range | Apply custom style with rotated text to header cells using Aspose.Cells .NET | Use StyleFlag to apply rotation, alignment, and font to a range in Aspose.Cells | Create vertical header with rotated text in Excel using Aspose.Cells for .NET | Aspose.Cells example for rotating header text in a single column
-// Tags: Aspose.Cells rotated text style C# | apply StyleFlag rotation Aspose.Cells | vertical header range formatting Aspose.Cells | text rotation angle 45 Aspose.Cells | custom cell style for column A Aspose.Cells
+// Title: How to create a 45-degree rotated text style and apply it to a vertical header range using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set cell text rotation to 45 degrees | apply a style with rotation to a range in Aspose.Cells .NET | vertical header formatting with rotated text using Aspose.Cells | C# Aspose.Cells style flag apply to A1:A10 range | adjust column width for rotated header cells Aspose.Cells
+// Tags: text rotation style Aspose.Cells .NET | apply style to range Aspose.Cells | vertical header formatting Excel Aspose.Cells | styleflag all attributes Aspose.Cells | set column width for rotated text Aspose.Cells
 
 using System;
-using System.Drawing;
 using Aspose.Cells;
+using System.Drawing;
 
-namespace AsposeCellsStyleRotationDemo
+namespace AsposeCellsStyleDemo
 {
-    // The example creates a new Workbook, defines a Style with a 45‑degree RotationAngle, centered alignment, text wrapping, and a blue Arial font, configures a StyleFlag to include those attributes, builds a range covering cells A1:A10, applies the rotated style to that range, and saves the workbook as VerticalHeaderRotatedStyle.xlsx.
+    // The example creates a workbook, defines a style with a 45-degree text rotation and custom font/background, applies the style to the vertical header range A1:A10, adjusts the column width for proper display, and saves the file as VerticalHeaderStyle.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Create a new workbook
                 Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Populate some sample data (optional, just for visual verification)
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Data";
+
+                // Populate some sample data (optional, just to see the effect)
                 for (int row = 0; row < 10; row++)
                 {
                     worksheet.Cells[row, 0].PutValue($"Header {row + 1}");
-                    worksheet.Cells[row, 1].PutValue(row * 10);
+                    worksheet.Cells[row, 1].PutValue($"Value {row + 1}");
                 }
 
-                // Define the style with a 45‑degree text rotation
+                // Define the vertical header range (e.g., A1:A10)
+                Aspose.Cells.Range headerRange = worksheet.Cells.CreateRange("A1:A10");
+
+                // Create a new style
                 Style rotatedStyle = workbook.CreateStyle();
-                rotatedStyle.RotationAngle = 45;               // Text rotation
-                rotatedStyle.HorizontalAlignment = TextAlignmentType.Center;
-                rotatedStyle.VerticalAlignment = TextAlignmentType.Center;
-                rotatedStyle.IsTextWrapped = true;
+
+                // Set text rotation to 45 degrees (counter‑clockwise)
+                rotatedStyle.RotationAngle = 45;
+
+                // Optional visual settings for clarity
                 rotatedStyle.Font.Name = "Arial";
                 rotatedStyle.Font.Size = 12;
-                rotatedStyle.Font.Color = Color.Blue;
+                rotatedStyle.Font.IsBold = true;
+                rotatedStyle.Font.Color = Color.White;
+                rotatedStyle.ForegroundColor = Color.DarkBlue;
+                rotatedStyle.Pattern = BackgroundType.Solid;
 
-                // Define which formatting aspects should be applied
-                StyleFlag flag = new StyleFlag
-                {
-                    Rotation = true,
-                    HorizontalAlignment = true,
-                    VerticalAlignment = true,
-                    WrapText = true,
-                    Font = true
-                };
+                // Apply all style attributes
+                StyleFlag flag = new StyleFlag { All = true };
 
-                // Define the vertical header range (first column A1:A10)
-                int startRow = 0;      // zero‑based index
-                int startColumn = 0;   // column A
-                int rowCount = 10;     // number of rows in the header
-                int columnCount = 1;   // single column
-
-                // Use fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range
-                Aspose.Cells.Range headerRange = worksheet.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
-
-                // Apply the rotated style to the range
+                // Apply the style to the header range
                 headerRange.ApplyStyle(rotatedStyle, flag);
 
-                // Save the workbook to verify the result
-                string outputPath = "VerticalHeaderRotatedStyle.xlsx";
+                // Adjust column width so the rotated text is fully visible
+                worksheet.Cells.SetColumnWidth(0, 20);
+
+                // Save the workbook
+                string outputPath = "VerticalHeaderStyle.xlsx";
                 workbook.Save(outputPath);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

@@ -1,176 +1,137 @@
-// Title: Generate multi‑page TIFFs from each worksheet with Aspose.Cells and merge them into a PDF using ImageMagick in C#
-// Common Searches: C# convert Excel workbook worksheets to multi‑page TIFF using Aspose.Cells and combine into PDF with ImageMagick | how to call ImageMagick from .NET to create a PDF from multiple TIFF files | Aspose.Cells render each sheet to separate TIFF files then merge to PDF via external converter | run external command‑line converter from C# and clean up temporary image files | set TIFF compression and DPI when exporting Excel sheets with Aspose.Cells
-// Tags: Aspose.Cells render worksheet to TIFF | ImageMagick convert TIFF to PDF via command line | C# ProcessStartInfo external image converter | temporary folder cleanup after image generation | multi-page TIFF export from Excel workbook
+// Title: Create a multi‑page TIFF from an Excel workbook and convert it to PDF using an external command‑line tool with Aspose.Cells for C#
+// Common Searches: how to export an entire Excel workbook to a multi‑page TIFF using Aspose.Cells C# | run a third‑party TIFF to PDF converter from C# after generating TIFF with Aspose.Cells | C# code to render all worksheets to a single TIFF file and then convert to PDF via command line | Aspose.Cells generate LZW compressed TIFF and call external PDF converter in .NET | convert Excel workbook to PDF by first creating a TIFF with Aspose.Cells and using an external tool
+// Tags: Aspose.Cells render workbook as multi-page TIFF | C# invoke external TIFF to PDF converter | ImageOrPrintOptions LZW compression for TIFF | WorkbookRender generate TIFF from Excel | command-line PDF creation from TIFF in .NET
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-namespace TiffToPdfViaExternalConverter
+namespace AsposeCellsTiffToPdf
 {
-    // The sample loads an Excel workbook with Aspose.Cells, renders each worksheet to a separate TIFF file using ImageOrPrintOptions (LZW compression, 300 dpi), stores the images in a temporary directory, verifies that ImageMagick's 'magick' executable is available, builds a command‑line call to merge all TIFFs into a single PDF, executes the process with ProcessStartInfo, checks the exit code, and finally deletes the temporary TIFF files.
+    // The example validates input arguments, loads an Excel file with Aspose.Cells, renders the whole workbook to a multi‑page LZW‑compressed TIFF at 300 dpi using ImageOrPrintOptions, then starts a specified third‑party executable to convert the TIFF to PDF, captures the converter output, and confirms the PDF file was created.
     class Program
     {
         static void Main(string[] args)
         {
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: TiffToPdfViaExternalConverter <inputWorkbook> <outputPdf> [converterExePath]");
-                return;
-            }
-
-            string workbookPath = args[0];
-            string outputPdfPath = args[1];
-            string converterExe = args.Length >= 3 ? args[2] : "magick"; // default to ImageMagick's "magick"
-
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: Workbook file not found: {workbookPath}");
-                return;
-            }
-
-            // Create a temporary directory to store generated TIFF files
-            string tempDir = Path.Combine(Path.GetTempPath(), "AsposeCells_TiffTmp_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempDir);
-
             try
             {
-                // Load workbook
-                Workbook workbook = new Workbook(workbookPath);
-
-                // Prepare ImageOrPrintOptions for TIFF generation
-                ImageOrPrintOptions tiffOptions = new ImageOrPrintOptions
+                // Validate arguments
+                if (args.Length < 2)
                 {
-                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
+                    Console.WriteLine("Usage: AsposeCellsTiffToPdf <excelFilePath> <tiffToPdfConverterPath> [outputDirectory]");
+                    return;
+                }
+
+                string excelPath = args[0];
+                string converterPath = args[1];
+                string outputDir = args.Length >= 3 ? args[2] : Directory.GetCurrentDirectory();
+
+                // Verify input files and directories
+                if (!File.Exists(excelPath))
+                {
+                    Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                    return;
+                }
+
+                if (!File.Exists(converterPath))
+                {
+                    Console.WriteLine($"Error: Converter executable not found at '{converterPath}'.");
+                    return;
+                }
+
+                if (!Directory.Exists(outputDir))
+                {
+                    Console.WriteLine($"Error: Output directory does not exist: '{outputDir}'.");
+                    return;
+                }
+
+                // Prepare output file names
+                string tiffPath = Path.Combine(outputDir, Path.GetFileNameWithoutExtension(excelPath) + ".tiff");
+                string pdfPath = Path.Combine(outputDir, Path.GetFileNameWithoutExtension(excelPath) + ".pdf");
+
+                // Load the workbook
+                Console.WriteLine($"Loading workbook '{excelPath}'...");
+                Workbook workbook = new Workbook(excelPath);
+
+                // Configure image options for TIFF generation
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,
                     TiffCompression = TiffCompression.CompressionLZW,
                     TiffColorDepth = ColorDepth.Format24bpp,
                     HorizontalResolution = 300,
                     VerticalResolution = 300,
-                    OnePagePerSheet = false // generate a multi‑page TIFF per sheet
+                    OnePagePerSheet = false // Generate a multi‑page TIFF for the whole workbook
                 };
 
-                // Render each worksheet to a separate TIFF file
-                List<string> tiffFiles = new List<string>();
-                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                // Render the entire workbook to a single TIFF file
+                Console.WriteLine($"Rendering workbook to TIFF '{tiffPath}'...");
+                WorkbookRender renderer = new WorkbookRender(workbook, imgOptions);
+                renderer.ToImage(tiffPath); // When ImageType is Tiff, ToImage(string) creates a multi‑page TIFF
+
+                // Verify TIFF creation
+                if (!File.Exists(tiffPath))
                 {
-                    Worksheet sheet = workbook.Worksheets[i];
-                    string tiffFile = Path.Combine(tempDir, $"Sheet{i + 1}.tiff");
-
-                    // Use WorkbookRender to render the whole sheet (including all pages) to a TIFF file
-                    WorkbookRender renderer = new WorkbookRender(workbook, tiffOptions);
-                    renderer.ToImage(tiffFile); // overload renders whole workbook; we will later extract needed pages
-
-                    // The above call renders the entire workbook into a single TIFF.
-                    // To keep per‑sheet separation, we render each sheet individually:
-                    // Alternative approach using SheetRender:
-                    //SheetRender sheetRender = new SheetRender(sheet, tiffOptions);
-                    //sheetRender.ToTiff(tiffFile);
-
-                    tiffFiles.Add(tiffFile);
-                    Console.WriteLine($"Generated TIFF for sheet {i + 1}: {tiffFile}");
-                }
-
-                // Verify that the external converter exists (basic check)
-                if (!IsExecutableAvailable(converterExe))
-                {
-                    Console.WriteLine($"Error: Converter executable \"{converterExe}\" not found in PATH.");
+                    Console.WriteLine("Error: TIFF file was not created.");
                     return;
                 }
 
-                // Build arguments for ImageMagick: convert all TIFFs into a single PDF
-                // Example: magick convert "tempDir\*.tiff" "output.pdf"
-                string arguments = $"convert \"{Path.Combine(tempDir, "*.tiff")}\" \"{outputPdfPath}\"";
-
+                // Invoke the third‑party converter
+                Console.WriteLine($"Invoking converter '{converterPath}' to create PDF '{pdfPath}'...");
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
-                    FileName = converterExe,
-                    Arguments = arguments,
+                    FileName = converterPath,
+                    Arguments = $"\"{tiffPath}\" \"{pdfPath}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true
                 };
 
-                Console.WriteLine($"Invoking external converter: {converterExe} {arguments}");
                 using (Process proc = Process.Start(psi))
                 {
-                    string stdOut = proc.StandardOutput.ReadToEnd();
-                    string stdErr = proc.StandardError.ReadToEnd();
-                    proc.WaitForExit();
-
-                    if (proc.ExitCode != 0)
+                    if (proc == null)
                     {
-                        Console.WriteLine("External converter failed.");
-                        Console.WriteLine("StdOut:");
-                        Console.WriteLine(stdOut);
-                        Console.WriteLine("StdErr:");
-                        Console.WriteLine(stdErr);
+                        Console.WriteLine("Error: Failed to start the converter process.");
                         return;
                     }
 
-                    Console.WriteLine("External conversion succeeded.");
+                    // Capture output for diagnostics
+                    string stdOut = proc.StandardOutput.ReadToEnd();
+                    string stdErr = proc.StandardError.ReadToEnd();
+
+                    proc.WaitForExit();
+
+                    Console.WriteLine("Converter output:");
+                    Console.WriteLine(stdOut);
+
+                    if (proc.ExitCode != 0)
+                    {
+                        Console.WriteLine($"Converter exited with code {proc.ExitCode}.");
+                        Console.WriteLine("Error output:");
+                        Console.WriteLine(stdErr);
+                        return;
+                    }
                 }
 
-                Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
+                // Verify PDF creation
+                if (File.Exists(pdfPath))
+                {
+                    Console.WriteLine($"Success: PDF file created at '{pdfPath}'.");
+                }
+                else
+                {
+                    Console.WriteLine("Error: PDF file was not created despite a successful converter exit code.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("Unhandled exception occurred:");
+                Console.WriteLine(ex.ToString());
             }
-            finally
-            {
-                // Clean up temporary TIFF files
-                try
-                {
-                    if (Directory.Exists(tempDir))
-                    {
-                        Directory.Delete(tempDir, true);
-                        Console.WriteLine("Temporary files cleaned up.");
-                    }
-                }
-                catch (Exception cleanupEx)
-                {
-                    Console.WriteLine($"Warning: Failed to clean temporary directory. {cleanupEx.Message}");
-                }
-            }
-        }
-
-        /// <summary>
-        /// Checks whether an executable can be found either as a full path or in the system PATH.
-        /// </summary>
-        private static bool IsExecutableAvailable(string exeName)
-        {
-            if (File.Exists(exeName))
-                return true;
-
-            string envPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-            foreach (string pathDir in envPath.Split(Path.PathSeparator))
-            {
-                try
-                {
-                    string candidate = Path.Combine(pathDir.Trim(), exeName);
-                    if (File.Exists(candidate))
-                        return true;
-
-                    // On Windows, the extension may be omitted; try adding .exe
-                    if (OperatingSystem.IsWindows())
-                    {
-                        candidate = Path.Combine(pathDir.Trim(), exeName + ".exe");
-                        if (File.Exists(candidate))
-                            return true;
-                    }
-                }
-                catch
-                {
-                    // ignore malformed PATH entries
-                }
-            }
-
-            return false;
         }
     }
 }

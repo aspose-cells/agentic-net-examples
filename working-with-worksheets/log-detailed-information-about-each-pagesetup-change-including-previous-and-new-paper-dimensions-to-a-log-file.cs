@@ -1,106 +1,121 @@
-// Title: Log each worksheet's page‑setup changes, including previous and new paper dimensions, to a file using Aspose.Cells for .NET
-// Common Searches: how to write a log of page setup changes for every worksheet with Aspose.Cells C# | record previous paper width and height before setting A4 size in Excel using Aspose.Cells | Aspose.Cells C# example to audit worksheet page setup and save to a text file | save worksheet page setup dimensions to a log file when changing paper size with Aspose.Cells | C# code to capture and log old and new paper size values for Excel worksheets using Aspose.Cells
-// Tags: Aspose.Cells worksheet page setup audit | C# log Excel paper dimensions | Aspose.Cells change paper size to A4 | record previous and new page size values | write page setup details to text file
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing or new workbook, creates necessary log and output folders, iterates through each worksheet, captures the current PaperWidth, PaperHeight, and PaperSize, sets the page setup to A4, writes the before‑and‑after dimensions to a log file, and finally saves the modified workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string logFilePath = "PageSetupChanges.log";
-
-        Workbook workbook = null;
-
-        // Load existing workbook or create a new one
-        try
+        // Expect two arguments: input workbook path and output workbook path
+        if (args.Length < 2)
         {
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // default workbook with one worksheet
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
             return;
         }
 
-        // Ensure log directory exists
-        try
+        string inputPath = args[0];
+        string outputPath = args[1];
+        string logPath = "PageSetupChanges.log";
+
+        // Start logging
+        Log(logPath, $"--- PageSetup change logging started at {DateTime.Now} ---");
+        Log(logPath, $"Input file: {inputPath}");
+        Log(logPath, $"Output file: {outputPath}");
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
         {
-            string logDir = Path.GetDirectoryName(logFilePath);
-            if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
-                Directory.CreateDirectory(logDir);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error preparing log directory: {ex.Message}");
+            Log(logPath, $"ERROR: Input file not found: {inputPath}");
+            Console.WriteLine($"Input file not found: {inputPath}");
+            Log(logPath, $"--- PageSetup change logging finished at {DateTime.Now} ---");
             return;
         }
 
-        // Process worksheets and write log
         try
         {
-            using (StreamWriter logWriter = new StreamWriter(logFilePath, false))
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+            Log(logPath, $"Workbook loaded successfully. Worksheet count: {workbook.Worksheets.Count}");
+
+            // Iterate through each worksheet and apply page‑setup changes while logging them
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (Worksheet sheet in workbook.Worksheets)
+                Log(logPath, $"Processing worksheet: \"{sheet.Name}\"");
+
+                PageSetup pageSetup = sheet.PageSetup;
+
+                // Change PaperSize and log previous / new values
+                LogPageSetupChange(logPath, sheet.Name, "PaperSize", () =>
                 {
-                    PageSetup pageSetup = sheet.PageSetup;
-
-                    double previousWidth = pageSetup.PaperWidth;      // inches
-                    double previousHeight = pageSetup.PaperHeight;    // inches
-                    PaperSizeType previousPaperSize = pageSetup.PaperSize;
-
-                    // Set A4 paper size (standard dimensions)
+                    PaperSizeType oldSize = pageSetup.PaperSize;
                     pageSetup.PaperSize = PaperSizeType.PaperA4;
-                    // Aspose.Cells automatically adjusts width/height for standard sizes
+                    PaperSizeType newSize = pageSetup.PaperSize;
+                    return (oldSize.ToString(), newSize.ToString());
+                });
 
-                    // Log the changes
-                    logWriter.WriteLine($"Worksheet: {sheet.Name}");
-                    logWriter.WriteLine($"Previous PaperSize: {previousPaperSize}  -> New PaperSize: {pageSetup.PaperSize}");
-                    logWriter.WriteLine($"Previous Width (in): {previousWidth:F2} -> New Width (in): {pageSetup.PaperWidth:F2}");
-                    logWriter.WriteLine($"Previous Height (in): {previousHeight:F2} -> New Height (in): {pageSetup.PaperHeight:F2}");
-                    logWriter.WriteLine(new string('-', 60));
-                }
+                // Change Orientation and log previous / new values
+                LogPageSetupChange(logPath, sheet.Name, "Orientation", () =>
+                {
+                    PageOrientationType oldOri = pageSetup.Orientation;
+                    pageSetup.Orientation = PageOrientationType.Landscape;
+                    PageOrientationType newOri = pageSetup.Orientation;
+                    return (oldOri.ToString(), newOri.ToString());
+                });
+
+                // Log PaperWidth change (indirectly via PaperSize)
+                LogPageSetupChange(logPath, sheet.Name, "PaperWidth", () =>
+                {
+                    double oldWidth = pageSetup.PaperWidth;
+                    // Setting PaperSize to A4 updates width/height automatically
+                    pageSetup.PaperSize = PaperSizeType.PaperA4;
+                    double newWidth = pageSetup.PaperWidth;
+                    return (oldWidth.ToString("F2"), newWidth.ToString("F2"));
+                });
+
+                // Log PaperHeight change (indirectly via PaperSize)
+                LogPageSetupChange(logPath, sheet.Name, "PaperHeight", () =>
+                {
+                    double oldHeight = pageSetup.PaperHeight;
+                    pageSetup.PaperSize = PaperSizeType.PaperA4;
+                    double newHeight = pageSetup.PaperHeight;
+                    return (oldHeight.ToString("F2"), newHeight.ToString("F2"));
+                });
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing worksheets or writing log: {ex.Message}");
-            return;
-        }
 
-        // Ensure output directory exists before saving
-        try
-        {
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error preparing output directory: {ex.Message}");
-            return;
-        }
-
-        // Save the modified workbook
-        try
-        {
+            // Save the modified workbook
             workbook.Save(outputPath);
+            Log(logPath, $"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error saving workbook: {ex.Message}");
+            // Log any unexpected exception
+            Log(logPath, $"ERROR: {ex.GetType().Name} - {ex.Message}");
+            Log(logPath, ex.StackTrace ?? string.Empty);
+        }
+        finally
+        {
+            Log(logPath, $"--- PageSetup change logging finished at {DateTime.Now} ---");
+        }
+    }
+
+    // Simple helper to append a line to the log file with a timestamp
+    static void Log(string logPath, string message)
+    {
+        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}{Environment.NewLine}";
+        File.AppendAllText(logPath, line);
+    }
+
+    // Generic helper that performs a change action and logs the before/after values
+    static void LogPageSetupChange(string logPath, string sheetName, string propertyName, Func<(string oldValue, string newValue)> changeAction)
+    {
+        try
+        {
+            var (oldVal, newVal) = changeAction();
+            Log(logPath, $"Worksheet \"{sheetName}\": {propertyName} changed from \"{oldVal}\" to \"{newVal}\".");
+        }
+        catch (Exception ex)
+        {
+            Log(logPath, $"Worksheet \"{sheetName}\": FAILED to change {propertyName}. Exception: {ex.Message}");
         }
     }
 }

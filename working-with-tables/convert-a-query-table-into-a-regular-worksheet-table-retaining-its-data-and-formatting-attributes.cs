@@ -1,75 +1,83 @@
-// Title: Replace an Excel QueryTable with a regular ListObject table while preserving data and formatting using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert QueryTable to ListObject preserving formatting | replace Excel query table with worksheet table using Aspose.Cells .NET | remove QueryTable after creating ListObject in Aspose.Cells | add ListObject with headers to existing data range Aspose.Cells | keep cell styles when converting query table to regular table Aspose.Cells
-// Tags: convert QueryTable to ListObject Aspose.Cells | preserve formatting when adding ListObject | remove QueryTable definition Aspose.Cells | apply built‑in table style Aspose.Cells | create worksheet table from used range C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, checks for a QueryTable on the first worksheet, determines the used cell range, adds a ListObject (regular table) over that range with headers and a built‑in style, deletes the original QueryTable definition, and saves the updated workbook.
-class Program
+namespace QueryTableToRegularTable
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Path to the source workbook that contains a query table.
+            // Replace with an actual file path on your system.
+            string sourcePath = "QueryTableSample.xlsx";
+
+            // Path for the output workbook after conversion.
+            string outputPath = "ConvertedToRegularTable.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the workbook containing the query table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Proceed only if there is at least one query table
-            if (worksheet.QueryTables.Count > 0)
-            {
-                // Get the first query table
-                QueryTable queryTable = worksheet.QueryTables[0];
-
-                // Determine the used range of the worksheet as an approximation of the query table data range
-                int lastRow = worksheet.Cells.MaxDataRow;
-                int lastCol = worksheet.Cells.MaxDataColumn;
-
-                // Ensure the worksheet is not empty
-                if (lastRow >= 0 && lastCol >= 0)
+                // Verify that the source file exists.
+                if (!File.Exists(sourcePath))
                 {
-                    // Calculate range dimensions (Aspose.Cells uses zero‑based indices)
-                    int firstRow = 0;
-                    int firstColumn = 0;
-                    int totalRows = lastRow - firstRow + 1;
-                    int totalColumns = lastCol - firstColumn + 1;
-
-                    // Add a ListObject (regular table) over the same range.
-                    // The overload requires row/column indices and a hasHeaders flag.
-                    int listObjectIndex = worksheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
-                    ListObject listObject = worksheet.ListObjects[listObjectIndex];
-
-                    // Apply a built‑in table style (optional)
-                    listObject.TableStyleType = TableStyleType.TableStyleMedium2;
+                    Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                    return;
                 }
 
-                // Remove the original query table definition
-                worksheet.QueryTables.RemoveAt(0);
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(sourcePath);
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors to prevent the program from crashing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure that the worksheet contains at least one query table.
+                if (worksheet.QueryTables.Count == 0)
+                {
+                    Console.WriteLine("Error: No query tables found in the first worksheet.");
+                    return;
+                }
+
+                // Get the first query table.
+                QueryTable queryTable = worksheet.QueryTables[0];
+                Console.WriteLine($"Found QueryTable \"{queryTable.Name}\" with result range {queryTable.ResultRange.Name}.");
+
+                // Retrieve the result range of the query table.
+                AsposeRange resultRange = queryTable.ResultRange;
+
+                // Determine the boundaries of the range.
+                int firstRow = resultRange.FirstRow;
+                int firstColumn = resultRange.FirstColumn;
+                int lastRow = resultRange.FirstRow + resultRange.RowCount - 1;
+                int lastColumn = resultRange.FirstColumn + resultRange.ColumnCount - 1;
+
+                // Add a regular ListObject (Excel table) that covers the same area.
+                int tableIndex = worksheet.ListObjects.Add(firstRow, firstColumn, lastRow, lastColumn, true);
+                ListObject listObject = worksheet.ListObjects[tableIndex];
+
+                // Preserve the original formatting by applying a non‑intrusive style.
+                listObject.TableStyleType = TableStyleType.TableStyleLight1;
+
+                // Remove the original query table.
+                worksheet.QueryTables.RemoveAt(0);
+                Console.WriteLine("QueryTable removed and replaced with a regular ListObject.");
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

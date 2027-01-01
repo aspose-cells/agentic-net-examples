@@ -1,90 +1,60 @@
-// Title: C# example: filter out DBNull rows from a DataTable before processing smart markers with Aspose.Cells
-// Common Searches: c# filter datatable rows with DBNull before using smart markers in Aspose.Cells | aspocells workbookdesigner exclude null records from data source | how to remove empty fields when generating Excel via smart markers in C# | example of cleaning DataTable to avoid null values in smart marker processing | smart markers ignore rows containing null values using Aspose.Cells
-// Tags: smart marker data source filtering | filter DBNull rows Aspose.Cells | WorkbookDesigner exclude null records | Excel generation without null values C# | DataTable cleanup for smart markers
+// Title: Filtering null rows from a DataTable before processing smart markers with Aspose.Cells WorkbookDesigner in C#
+// Common Searches: C# filter DataTable rows with null values before using Aspose.Cells smart markers | How to exclude empty Name column when binding data to WorkbookDesigner | Aspose.Cells smart markers ignore rows with DBNull using DataView RowFilter | Remove null records from Excel template data source in .NET
+// Tags: smart markers data filtering Aspose.Cells | WorkbookDesigner bind filtered DataTable | DataView RowFilter Excel smart markers | exclude null rows C# Aspose.Cells | Excel template smart markers null handling
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-// The code loads an Excel template (or creates a new workbook), builds a DataTable of employee data, removes any rows that contain DBNull values, assigns the cleaned table to a WorkbookDesigner, processes the smart markers, saves the resulting workbook, and disposes resources.
-class SmartMarkerFilterExample
+// The example loads an Excel template containing smart markers, creates a DataTable with null values, uses a DataView.RowFilter to remove rows where the Name column is null or empty, binds the filtered DataTable to a WorkbookDesigner, processes the smart markers, and saves the final workbook as Output.xlsx.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string templatePath = "TemplateWithSmartMarkers.xlsx";
-        const string outputPath = "OutputFilteredSmartMarkers.xlsx";
-
-        Workbook workbook = null;
-
         try
         {
-            // Load the Excel template that contains smart markers if it exists,
-            // otherwise create a new empty workbook.
-            if (File.Exists(templatePath))
+            // 1. Load the Excel template that contains smart markers.
+            string templatePath = "Template.xlsx";
+            if (!File.Exists(templatePath))
             {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                Console.WriteLine($"Template file \"{templatePath}\" not found. Creating a new workbook.");
-                workbook = new Workbook(); // empty workbook as fallback
+                Console.WriteLine($"Template file '{templatePath}' not found.");
+                return;
             }
 
-            // Prepare the data source (DataTable) with sample data
-            DataTable dt = new DataTable("Employees");
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Age", typeof(int));
-            dt.Columns.Add("Department", typeof(string));
+            Workbook workbook = new Workbook(templatePath);
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-            // Add rows – some contain null values that should be excluded
-            dt.Rows.Add("John Doe", 30, "Sales");
-            dt.Rows.Add(DBNull.Value, 25, "Marketing");   // Name is null
-            dt.Rows.Add("Jane Smith", DBNull.Value, "HR"); // Age is null
-            dt.Rows.Add("Mike Brown", 45, "IT");
+            // 2. Prepare the data source (DataTable) with some null values.
+            DataTable employees = new DataTable("Employees");
+            employees.Columns.Add("Name", typeof(string));
+            employees.Columns.Add("Age", typeof(int));
 
-            // Apply filter: remove rows where any column has a null (DBNull) value
-            for (int i = dt.Rows.Count - 1; i >= 0; i--)
-            {
-                DataRow row = dt.Rows[i];
-                foreach (DataColumn col in dt.Columns)
-                {
-                    if (row.IsNull(col))
-                    {
-                        dt.Rows.RemoveAt(i);
-                        break;
-                    }
-                }
-            }
+            employees.Rows.Add("John", 30);                     // Normal row
+            employees.Rows.Add(DBNull.Value, 25);               // Null Name
+            employees.Rows.Add("Alice", DBNull.Value);          // Null Age
+            employees.Rows.Add("Bob", 40);                      // Normal row
 
-            // Process the workbook with the filtered data source using WorkbookDesigner (Smart Marker)
-            try
-            {
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource(dt);
-                designer.Process();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error during Smart Marker processing: " + ex.Message);
-                throw; // rethrow to be caught by outer catch
-            }
+            // 3. Apply a filter to exclude records where Name is null or empty.
+            DataView view = new DataView(employees);
+            view.RowFilter = "Name IS NOT NULL AND Name <> ''";
+            DataTable filteredEmployees = view.ToTable();
 
-            // Save the resulting workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            // 4. Bind the filtered DataTable to the designer.
+            designer.SetDataSource(filteredEmployees);
+
+            // 5. Process the smart markers – this will generate the final sheet.
+            designer.Process();
+
+            // 6. Save the resulting workbook.
+            string outputPath = "Output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
-        finally
-        {
-            // Ensure resources are released
-            if (workbook != null)
-            {
-                workbook.Dispose();
-            }
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

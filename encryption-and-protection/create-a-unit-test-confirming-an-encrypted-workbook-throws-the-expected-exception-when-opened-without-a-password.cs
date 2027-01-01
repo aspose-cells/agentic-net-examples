@@ -1,79 +1,58 @@
-// Title: Write a C# unit test that confirms a CellsException is thrown when loading an Aspose.Cells workbook encrypted with a password without supplying the password
-// Common Searches: C# unit test for Aspose.Cells encrypted workbook loading without password | How to assert CellsException for invalid password in Aspose.Cells | Testing password protection error handling in Aspose.Cells using NUnit | Verify exception when opening password‑protected Excel file with Aspose.Cells in .NET | Aspose.Cells load encrypted workbook without password throws exception
-// Tags: Aspose.Cells password protection unit testing | CellsException invalid password handling | encrypted workbook loading without password .NET | temporary file cleanup in Aspose.Cells tests | NUnit Aspose.Cells workbook encryption test
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace EncryptedWorkbookDemo
+namespace AsposeCellsExamples
 {
-    // The example creates a workbook, adds data, encrypts it with a password via workbook.Settings.Password, saves it to a temporary file, then attempts to load the file without providing a password. It catches the expected CellsException containing "Invalid password", flags the test as passed, reports failure if the exception is not thrown, and finally deletes the temporary file.
-    class Program
+    /// <summary>
+    /// Demonstrates opening an encrypted workbook without providing a password.
+    /// The expected behavior is that a CellsException is thrown indicating that a password is required.
+    /// </summary>
+    public class EncryptedWorkbookDemo
     {
-        static void Main()
+        public static void Main()
         {
-            string tempFilePath = null;
-
             try
             {
-                // ----- Arrange -----
-                // Create a new workbook and add some data.
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample Data");
+                // Create a simple workbook and put a value in a cell
+                var workbook = new Workbook();
+                workbook.Worksheets[0].Cells["A1"].PutValue("Sample");
 
-                // Encrypt the workbook with a password.
+                // Encrypt the workbook with a password
                 workbook.Settings.Password = "MySecretPassword";
 
-                // Save the encrypted workbook to a temporary file.
-                tempFilePath = Path.GetTempFileName();
-                workbook.Save(tempFilePath);
+                // Save the encrypted workbook to a memory stream
+                using (var stream = new MemoryStream())
+                {
+                    workbook.Save(stream, SaveFormat.Xlsx);
+                    stream.Position = 0; // Reset stream position for reading
 
-                // ----- Act -----
-                bool exceptionThrown = false;
-                try
-                {
-                    // Ensure the file exists before loading.
-                    if (!File.Exists(tempFilePath))
-                        throw new FileNotFoundException("Encrypted workbook file not found.", tempFilePath);
-
-                    // Attempt to load the encrypted workbook without providing a password.
-                    Workbook loaded = new Workbook(tempFilePath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("Invalid password"))
-                {
-                    // Expected exception for missing/incorrect password.
-                    exceptionThrown = true;
-                    Console.WriteLine("Invalid password exception was correctly thrown.");
-                }
-
-                // ----- Assert -----
-                if (!exceptionThrown)
-                {
-                    Console.WriteLine("Test failed: Invalid password exception was not thrown.");
-                }
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected exceptions.
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
-            finally
-            {
-                // ----- Cleanup -----
-                // Delete the temporary file if it exists.
-                if (!string.IsNullOrEmpty(tempFilePath) && File.Exists(tempFilePath))
-                {
+                    // Attempt to load the encrypted workbook without providing a password
+                    // Expect a CellsException indicating that a password is required
                     try
                     {
-                        File.Delete(tempFilePath);
+                        var loadedWorkbook = new Workbook(stream);
+                        // If no exception is thrown, the test has failed
+                        Console.WriteLine("Test Failed: No exception was thrown when opening an encrypted workbook without a password.");
                     }
-                    catch
+                    catch (CellsException ex)
                     {
-                        // Suppress any errors during cleanup.
+                        // Verify that the exception message mentions password protection
+                        if (ex.Message != null && ex.Message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            Console.WriteLine("Test Passed: Caught expected CellsException - " + ex.Message);
+                        }
+                        else
+                        {
+                            Console.WriteLine("Test Failed: Caught CellsException, but message does not mention password. Message: " + ex.Message);
+                        }
                     }
                 }
+            }
+            catch (Exception unexpectedEx)
+            {
+                // Catch any unexpected exceptions to prevent the application from crashing
+                Console.WriteLine("An unexpected error occurred: " + unexpectedEx.Message);
             }
         }
     }

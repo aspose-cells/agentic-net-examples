@@ -1,61 +1,73 @@
-// Title: Add a 45-degree rotated text watermark with 60% opacity to an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to add a diagonal text watermark with custom opacity | set rotation angle and transparency for a shape watermark in an Excel file using Aspose.Cells | C# example to create a confidential watermark on a worksheet with Aspose.Cells | apply 60% opacity to a text effect shape in Aspose.Cells workbook | rotate and send watermark shape to back of cells using Aspose.Cells .NET
-// Tags: Aspose.Cells rotate watermark shape | Aspose.Cells set shape transparency | C# add text effect watermark Excel | Excel worksheet diagonal watermark Aspose.Cells | Aspose.Cells watermark Z-order positioning
-
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsWatermarkDemo
 {
-    // The sample creates a new Workbook, adds a text effect shape with the text "Confidential" to the first worksheet, rotates it 45°, sets its fill transparency to 0.4 (60% opacity), moves the shape behind cell content, and saves the file as WatermarkedWorkbook.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine input workbook path
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                // Create a rendering font for the watermark text
+                RenderingFont watermarkFont = new RenderingFont("Calibri", 48f)
+                {
+                    Bold = true,
+                    Italic = true,
+                    Color = Color.DarkGray
+                };
 
-                // Add a text shape that will act as a watermark
-                // Parameters: preset effect, text, font name, size, bold, italic,
-                // left, top, width, height, leftColumn, topRow
-                Shape watermarkShape = sheet.Shapes.AddTextEffect(
-                    MsoPresetTextEffect.TextEffect1,
-                    "Confidential",
-                    "Arial",
-                    72,
-                    false,
-                    false,
-                    0,      // left
-                    0,      // top
-                    500,    // width
-                    200,    // height
-                    0,      // leftColumn
-                    0);     // topRow
+                // Create the text watermark
+                RenderingWatermark watermark = new RenderingWatermark("CONFIDENTIAL", watermarkFont)
+                {
+                    Rotation = 45,                 // 45‑degree rotation
+                    Opacity = 0.6f,                // 60% opacity (range 0‑1)
+                    HAlignment = TextAlignmentType.Center,
+                    VAlignment = TextAlignmentType.Center,
+                    IsBackground = false,          // Place watermark in front of content
+                    ScaleToPagePercent = 100       // Scale to full page width
+                };
 
-                // Rotate the shape to achieve a diagonal watermark
-                watermarkShape.RotationAngle = 45;
+                // Configure PDF save options with the watermark
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Watermark = watermark
+                };
 
-                // Set transparency (0 = opaque, 1 = fully transparent)
-                watermarkShape.Fill.Transparency = 0.4;
+                // Define output file name
+                string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "output.pdf");
 
-                // Send the shape to the back so it appears behind cell content
-                watermarkShape.ZOrderPosition = 0;
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Save the workbook
-                string outputPath = "WatermarkedWorkbook.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
+                // Save the workbook as PDF with the configured watermark
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully with watermark: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

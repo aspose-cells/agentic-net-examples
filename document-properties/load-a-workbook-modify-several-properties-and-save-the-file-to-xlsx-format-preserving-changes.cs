@@ -1,68 +1,87 @@
-// Title: Load or create an Excel workbook, rename a sheet, set default font and author, add a summary worksheet, and save as XLSX with Aspose.Cells for .NET (C#)
-// Common Searches: how to load an existing Excel file or create a new workbook with Aspose.Cells C# | rename first worksheet and set default workbook font using Aspose.Cells | set the Author built‑in document property programmatically in Aspose.Cells | add a new worksheet named Summary and write a value to A1 with Aspose.Cells | save modified workbook as XLSX format using Aspose.Cells for .NET
-// Tags: conditional workbook loading Aspose.Cells C# | worksheet name change Aspose.Cells | default font configuration Aspose.Cells | built‑in document property update Aspose.Cells | create and populate new worksheet Aspose.Cells | xlsx file saving Aspose.Cells
+// Title: Set built‑in and custom document properties, change default style, rename a worksheet, add data and formulas, then save the workbook as XLSX with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set author built‑in document property | How to add a custom document property to an Excel file using Aspose.Cells .NET | Change default workbook font style with Aspose.Cells API | Rename first worksheet and add a SUM formula in Aspose.Cells C# | Save modified Excel workbook to XLSX preserving changes using Aspose.Cells
+// Tags: set built‑in document property Aspose.Cells | add custom document property .NET | modify default workbook style Aspose.Cells | rename worksheet Aspose.Cells | insert formula and recalculate Aspose.Cells | save workbook as XLSX Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for an existing 'input.xlsx' file and loads it with Aspose.Cells; if the file is missing, it creates a new workbook. It renames the first worksheet, changes the workbook's default font to Calibri 11, sets the Author built‑in property to "John Doe", adds a new worksheet named "Summary" with a value in cell A1, ensures the output directory exists, and finally saves the modified workbook as 'output.xlsx' in XLSX format.
+// The example loads an existing Excel file or creates a new workbook, sets the built‑in Author property, adds or updates a custom "Processed" property, changes the default font to Calibri 11, ensures a worksheet exists, renames the first sheet, writes sample data and a SUM formula, recalculates formulas, and finally saves the workbook to a new XLSX file while preserving all modifications.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Input and output file paths (adjust as needed)
+        string inputPath = "input.xlsx";
+        string outputPath = "output_modified.xlsx";
+
+        Workbook workbook = null;
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
+            // Load an existing workbook if it exists; otherwise create a new one
             if (File.Exists(inputPath))
             {
-                // LoadOptions can be used to specify a password if needed.
-                // Here we assume no password; adjust if required.
-                var loadOptions = new LoadOptions();
-                workbook = new Workbook(inputPath, loadOptions);
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                // No input file found – start with a fresh workbook
                 workbook = new Workbook();
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Created a new workbook.");
             }
 
-            // 1. Rename the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "RenamedSheet";
+            // -------------------------------------------------
+            // Modify several workbook properties
+            // -------------------------------------------------
 
-            // 2. Change the default font for the entire workbook
+            // 1. Built‑in document property: Author
+            // The built‑in collection always contains the "Author" property, so we can set it directly.
+            workbook.BuiltInDocumentProperties["Author"].Value = "Aspose Sample";
+
+            // 2. Custom document property: Processed = true
+            if (!workbook.CustomDocumentProperties.Contains("Processed"))
+                workbook.CustomDocumentProperties.Add("Processed", true);
+            else
+                workbook.CustomDocumentProperties["Processed"].Value = true;
+
+            // 3. Default style changes (font name and size)
             workbook.DefaultStyle.Font.Name = "Calibri";
             workbook.DefaultStyle.Font.Size = 11;
 
-            // 3. Set the workbook's author property
-            workbook.BuiltInDocumentProperties["Author"].Value = "John Doe";
+            // Ensure there is at least one worksheet before accessing it
+            if (workbook.Worksheets.Count == 0)
+                workbook.Worksheets.Add();
 
-            // 4. Add a new worksheet and write a value
-            int newSheetIndex = workbook.Worksheets.Add();
-            Worksheet newSheet = workbook.Worksheets[newSheetIndex];
-            newSheet.Name = "Summary";
-            newSheet.Cells["A1"].PutValue("Report Summary");
+            // 4. Rename the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "ModifiedSheet";
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // 5. Write sample data into cells
+            sheet.Cells["A1"].PutValue("Sample Data");
+            sheet.Cells["B1"].PutValue(DateTime.Now);
+            sheet.Cells["C1"].PutValue(12345);
 
-            // Save the modified workbook
+            // 6. Add a simple formula and recalculate
+            sheet.Cells["A2"].PutValue("Total");
+            sheet.Cells["B2"].Formula = "SUM(C1:C10)";
+            workbook.CalculateFormula();
+
+            // -------------------------------------------------
+            // Save the workbook to XLSX format preserving changes
+            // -------------------------------------------------
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+        finally
+        {
+            workbook?.Dispose();
         }
     }
 }

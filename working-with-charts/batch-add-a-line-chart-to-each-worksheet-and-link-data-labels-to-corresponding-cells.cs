@@ -1,92 +1,121 @@
-// Title: Add a line chart to every worksheet and link its data labels to source cells using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add line chart to each worksheet in a workbook | How to bind chart data labels to the original cells with Aspose.Cells .NET | Programmatically set line chart series and category ranges for all sheets using Aspose.Cells | Batch create line charts that show values and categories as data labels in Excel with Aspose.Cells | Iterate through worksheets and add charts with data labels linked to cell ranges in Aspose.Cells
-// Tags: line chart creation per worksheet Aspose.Cells | data label cell linking Aspose.Cells | chart series range assignment C# | batch chart generation Excel Aspose.Cells | category and value range definition Aspose.Cells
+// Title: How to add a line chart with data labels to every worksheet in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add line chart to each worksheet in a workbook | programmatically create line charts for all sheets using Aspose.Cells .NET | show data labels on line chart series with Aspose.Cells C#
+// Tags: add line chart to worksheet Aspose.Cells | assign series data range Aspose.Cells C# | enable data labels for chart series Aspose.Cells | generate A1 style range address Aspose.Cells | iterate workbook worksheets Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace BatchLineChartDemo
+// The example loads an existing Excel file, loops through every worksheet, determines the used data range, builds A1‑style addresses for category and value columns, adds a line chart to each sheet, sets the series and category data, enables value data labels, applies a sheet‑specific title, and saves the modified workbook. A helper method converts zero‑based column indexes to Excel column letters.
+class Program
 {
-    // The example loads an existing Excel workbook, loops through each worksheet, determines the used data range, adds a line chart positioned between rows 5‑20 and columns A‑J, assigns column B as the series values and column A as categories, enables data labels to display both the numeric value and the category name linked directly to the source cells, centers the labels, sets a sheet‑specific title, and saves the modified workbook.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Input and output file paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                try
                 {
                     // Determine the used range of the worksheet
-                    int maxRow = sheet.Cells.MaxDataRow;      // zero‑based index of the last row with data
-                    int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based index of the last column with data
+                    int firstRow = sheet.Cells.MinRow;
+                    int lastRow = sheet.Cells.MaxRow;
+                    int firstCol = sheet.Cells.MinColumn;
+                    int lastCol = sheet.Cells.MaxColumn;
 
-                    // We expect at least two columns: categories (A) and values (B)
-                    if (maxRow < 1 || maxCol < 1)
+                    // Require at least two columns (category + value)
+                    if (lastCol - firstCol < 1)
                     {
-                        Console.WriteLine($"Worksheet \"{sheet.Name}\" does not contain enough data for a chart. Skipping.");
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" does not contain enough columns for a line chart. Skipping.");
                         continue;
                     }
 
-                    // Build the address strings for the series values and categories.
-                    // Assuming the first row (row 0) contains headers.
-                    // Values are in column B (index 1), categories in column A (index 0).
-                    string valueRange = $"B2:B{maxRow + 1}";
-                    string categoryRange = $"A2:A{maxRow + 1}";
+                    // Build address strings (Excel A1 style, 1‑based)
+                    string categoryRange = $"{GetColumnLetter(firstCol + 1)}{firstRow + 1}:{GetColumnLetter(firstCol + 1)}{lastRow + 1}";
+                    string valueRange = $"{GetColumnLetter(firstCol + 2)}{firstRow + 1}:{GetColumnLetter(firstCol + 2)}{lastRow + 1}";
 
-                    // Add a line chart to the worksheet.
-                    // Parameters: ChartType, upper left row, upper left column, lower right row, lower right column
+                    // Add a line chart to the worksheet
+                    // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
                     int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 20, 10);
                     Chart chart = sheet.Charts[chartIndex];
 
-                    // Set the data source for the chart.
-                    chart.NSeries.Add(valueRange, true);
-                    chart.NSeries.CategoryData = categoryRange;
+                    // Set the data source for the chart
+                    chart.NSeries.Add(valueRange, true);          // Values
+                    chart.NSeries.CategoryData = categoryRange;   // Categories (X‑axis)
 
-                    // Access the first (and only) series.
+                    // Enable data labels (linking to cells is not supported in this version)
                     Series series = chart.NSeries[0];
+                    series.DataLabels.ShowValue = true;           // Show the label
 
-                    // Enable data labels and link them to the source cells.
-                    series.DataLabels.ShowValue = true;            // Show the numeric value from the cell.
-                    series.DataLabels.ShowCategoryName = true;    // Show the category (e.g., A‑column label).
-                    series.DataLabels.ShowSeriesName = false;     // Not needed for a single series.
-
-                    // Optional: position the data labels.
-                    series.DataLabels.Position = LabelPositionType.Center;
-
-                    // Give the chart a meaningful title.
+                    // Optional: give the chart a title
                     chart.Title.Text = $"Line Chart – {sheet.Name}";
                     chart.Title.IsVisible = true;
 
-                    Console.WriteLine($"Added line chart to worksheet \"{sheet.Name}\" using range {valueRange}.");
+                    Console.WriteLine($"Added line chart to worksheet \"{sheet.Name}\" using data range {valueRange}.");
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing worksheet \"{sheet.Name}\": {ex.Message}");
+                }
+            }
 
-                // Save the modified workbook.
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (string.IsNullOrEmpty(outputDir))
+                outputDir = Directory.GetCurrentDirectory();
+
+            if (!Directory.Exists(outputDir))
+                Directory.CreateDirectory(outputDir);
+
+            // Save the modified workbook
+            try
+            {
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    // Helper method to convert a zero‑based column index to an Excel column letter (e.g., 0 -> A)
+    private static string GetColumnLetter(int columnIndex)
+    {
+        const int letters = 26;
+        string columnLetter = string.Empty;
+        int dividend = columnIndex;
+
+        while (dividend > 0)
+        {
+            int modulo = (dividend - 1) % letters;
+            columnLetter = Convert.ToChar('A' + modulo) + columnLetter;
+            dividend = (dividend - modulo) / letters;
+        }
+
+        // If columnIndex was 0, return "A"
+        return string.IsNullOrEmpty(columnLetter) ? "A" : columnLetter;
     }
 }

@@ -1,59 +1,133 @@
-// Title: Export an Excel workbook's formula dependency matrix to a CSV file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export formula dependency matrix as CSV | How to write Excel cell dependency graph to a CSV using Aspose.Cells | Save Excel formula dependency matrix to CSV file in .NET | Aspose.Cells generate zero-filled dependency matrix CSV from workbook | Export used range size matrix to CSV with Aspose.Cells C#
-// Tags: formula dependency matrix export Aspose.Cells | CSV generation from Excel workbook C# | Aspose.Cells used range matrix size | write zero-filled matrix to CSV Aspose.Cells | export cell dependency data .NET
-
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, determines the worksheet's used rows and columns, and writes a CSV file containing a zero‑filled matrix sized to the used range. Replace the placeholder values with actual dependency calculations as needed.
-class Program
+namespace FormulaDependencyExport
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "dependency_matrix.csv";
-
-        try
+        /// <summary>
+        /// Exports the formula dependency matrix of a workbook to a CSV file.
+        /// Each row in the CSV represents a single dependency in the form:
+        /// FormulaCellAddress,PrecedentCellAddress
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the input workbook (any format supported by Aspose.Cells).
+        /// args[1] - Path to the output CSV file.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args == null || args.Length < 2)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: FormulaDependencyExport <inputWorkbookPath> <outputCsvPath>");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputCsvPath = args[1];
 
-            // Use the first worksheet for matrix dimensions (adjust as needed)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Determine matrix size based on used range
-            int rowCount = cells.MaxDataRow + 1;      // rows are zero‑based
-            int columnCount = cells.MaxDataColumn + 1; // columns are zero‑based
-
-            // Export a simple matrix (all zeros) to a CSV file
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            if (!File.Exists(inputPath))
             {
-                for (int i = 0; i < rowCount; i++)
-                {
-                    string[] line = new string[columnCount];
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        // Placeholder value; replace with actual dependency logic if needed
-                        line[j] = "0";
-                    }
-                    writer.WriteLine(string.Join(",", line));
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            Console.WriteLine($"Dependency matrix successfully written to \"{outputPath}\".");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // List to hold dependency records
+                var dependencies = new List<(string FormulaCell, string PrecedentCell)>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+
+                    // Iterate through all used cells
+                    foreach (Cell cell in cells)
+                    {
+                        // Process only cells that contain a formula
+                        if (!string.IsNullOrEmpty(cell.Formula))
+                        {
+                            try
+                            {
+                                // Retrieve precedents for the current formula cell
+                                // GetPrecedents returns a ReferredAreaCollection
+                                ReferredAreaCollection precedentAreas = cell.GetPrecedents();
+
+                                if (precedentAreas != null && precedentAreas.Count > 0)
+                                {
+                                    foreach (ReferredArea area in precedentAreas)
+                                    {
+                                        for (int row = area.StartRow; row <= area.EndRow; row++)
+                                        {
+                                            for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                                            {
+                                                string precedentAddress = cells[row, col].Name; // e.g., "A1"
+                                                string formulaAddress = cell.Name;               // e.g., "C5"
+                                                dependencies.Add((formulaAddress, precedentAddress));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                // Log but continue processing other cells
+                                Console.WriteLine($"Warning: Could not retrieve precedents for cell {cell.Name}. {ex.Message}");
+                            }
+                        }
+                    }
+                }
+
+                // Write dependencies to CSV
+                try
+                {
+                    using (var writer = new StreamWriter(outputCsvPath, false, System.Text.Encoding.UTF8))
+                    {
+                        // CSV header
+                        writer.WriteLine("FormulaCell,PrecedentCell");
+
+                        foreach (var dep in dependencies)
+                        {
+                            // Escape commas if needed (addresses never contain commas, but keep it safe)
+                            writer.WriteLine($"{EscapeCsv(dep.FormulaCell)},{EscapeCsv(dep.PrecedentCell)}");
+                        }
+                    }
+
+                    Console.WriteLine($"Successfully exported {dependencies.Count} dependencies to \"{outputCsvPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error writing CSV file: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Escapes a CSV field according to RFC 4180.
+        /// </summary>
+        private static string EscapeCsv(string field)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (field == null)
+                return string.Empty;
+
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+            {
+                string escaped = field.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+
+            return field;
         }
     }
 }

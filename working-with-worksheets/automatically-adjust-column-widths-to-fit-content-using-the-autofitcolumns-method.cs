@@ -1,31 +1,66 @@
-// Title: Automatically adjust Excel column widths to fit cell content with Aspose.Cells AutoFitColumns in C#
-// Common Searches: C# Aspose.Cells AutoFitColumns to automatically size worksheet columns | How to resize Excel columns to fit content using Aspose.Cells .NET API | Example of adjusting column width to cell data with Aspose.Cells in C# | AutoFitColumns method usage for fitting column widths in an Excel workbook | Programmatically auto‑fit all columns after populating data with Aspose.Cells
-// Tags: AutoFitColumns method Aspose.Cells C# | auto resize Excel column width programmatically | fit worksheet columns to content Aspose.Cells | adjust column width using Aspose.Cells .NET | Excel column auto‑fit example C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, writes headers and data to cells, calls sheet.AutoFitColumns() to automatically size every column to its content, and saves the file as AutoFitColumnsExample.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook.
-        Workbook workbook = new Workbook();
+        try
+        {
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Access the first worksheet.
-        Worksheet sheet = workbook.Worksheets[0];
+            // -----------------------------------------------------------------
+            // 2. Populate the worksheet with sample data of varying lengths.
+            // -----------------------------------------------------------------
+            worksheet.Cells["A1"].PutValue("Short");
+            worksheet.Cells["B1"].PutValue("This is a longer text that should cause column B to expand");
+            worksheet.Cells["C1"].PutValue("Medium length");
 
-        // Populate some sample data.
-        sheet.Cells["A1"].PutValue("Header 1");
-        sheet.Cells["B1"].PutValue("Header 2");
-        sheet.Cells["A2"].PutValue("Short");
-        sheet.Cells["B2"].PutValue("This is a longer piece of text that needs more space");
+            worksheet.Cells["A2"].PutValue("Another row with a very very long text that will need column A to be widened significantly");
+            worksheet.Cells["B2"].PutValue(12345);
+            worksheet.Cells["C2"].PutValue(DateTime.Now);
 
-        // Automatically adjust all columns in the worksheet to fit the content.
-        sheet.AutoFitColumns();
+            // -----------------------------------------------------------------
+            // 3. Display column widths before applying AutoFitColumns.
+            // -----------------------------------------------------------------
+            Console.WriteLine("Column widths BEFORE AutoFitColumns:");
+            for (int col = 0; col < 3; col++)
+            {
+                double width = worksheet.Cells.GetColumnWidth(col);
+                Console.WriteLine($"  Column {col} width: {width}");
+            }
 
-        // Save the workbook to a file.
-        workbook.Save("AutoFitColumnsExample.xlsx");
+            // -----------------------------------------------------------------
+            // 4. Auto‑fit all columns in the worksheet.
+            // -----------------------------------------------------------------
+            worksheet.AutoFitColumns();
+
+            // -----------------------------------------------------------------
+            // 5. Display column widths after the auto‑fit operation.
+            // -----------------------------------------------------------------
+            Console.WriteLine("Column widths AFTER AutoFitColumns:");
+            for (int col = 0; col < 3; col++)
+            {
+                double width = worksheet.Cells.GetColumnWidth(col);
+                Console.WriteLine($"  Column {col} width: {width}");
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook to the current directory.
+            // -----------------------------------------------------------------
+            string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "AutoFitColumnsResult.xlsx");
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to: {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

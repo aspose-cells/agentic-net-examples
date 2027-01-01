@@ -1,64 +1,76 @@
-// Title: Convert the X axis from category to date (time scale) axis in an Aspose.Cells line chart using C#
-// Common Searches: Aspose.Cells C# set line chart X axis to time scale | change category axis to date axis in Aspose.Cells chart programmatically | C# Aspose.Cells line chart with daily date axis | how to use CategoryType.TimeScale for chart axis in Aspose.Cells .NET | set BaseUnitScale to Days for date axis in Aspose.Cells line chart | Aspose.Cells chart axis formatting for chronological data
-// Tags: Aspose.Cells line chart date axis | CategoryAxis CategoryType.TimeScale usage | BaseUnitScale Days setting Aspose.Cells | C# chronological data chart Aspose.Cells | time scale X axis Aspose.Cells .NET
+// Title: Convert the X axis from category to date axis in an Aspose.Cells line chart using C#
+// Common Searches: Aspose.Cells C# change chart X axis to date axis | set BaseUnitScale to Days for line chart in Aspose.Cells | format date axis labels with TickLabels.NumberFormat in Aspose.Cells C# | how to assign CategoryAxis.TickLabels number format for date axis | create line chart with chronological dates in Aspose.Cells C# example
+// Tags: Aspose.Cells line chart date axis | C# set chart CategoryAxis BaseUnitScale | TickLabels number format for date axis Aspose.Cells | populate worksheet with dates for chart Aspose.Cells | NSeries category data dates Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills column A with sequential dates and column B with sales figures, adds a line chart, assigns the data ranges, switches the chart's CategoryAxis to a time‑scale (date) axis using CategoryType.TimeScale, sets the base unit to days, titles the axes and chart, recalculates, and saves the file as an XLSX workbook.
+// The sample creates a workbook, fills column A with sequential dates and column B with numeric values, adds a line chart, links the series to the data, then switches the X (category) axis to a date axis by setting BaseUnitScale to Days and applying a "yyyy-mm-dd" format to TickLabels before saving the file as DateAxisChart.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook and get the first worksheet
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with chronological data (dates in column A, values in column B)
-            sheet.Cells["A1"].PutValue("Date");
-            sheet.Cells["B1"].PutValue("Sales");
+            // -----------------------------------------------------------------
+            // 2. Populate sample data: Column A – dates, Column B – numeric values.
+            // -----------------------------------------------------------------
+            worksheet.Cells["A1"].PutValue("Date");
+            worksheet.Cells["B1"].PutValue("Value");
 
             DateTime startDate = new DateTime(2023, 1, 1);
             for (int i = 0; i < 10; i++)
             {
-                // Column A: Date values
-                sheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i));
-                // Column B: Some numeric data
-                sheet.Cells[i + 1, 1].PutValue(100 + i * 15);
+                // Date values (chronological)
+                worksheet.Cells[i + 1, 0].PutValue(startDate.AddDays(i));
+                // Corresponding numeric values
+                worksheet.Cells[i + 1, 1].PutValue(i * 10 + 5);
             }
 
-            // Add a line chart
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 12, 0, 30, 15);
-            Chart chart = sheet.Charts[chartIndex];
+            // -----------------------------------------------------------------
+            // 3. Add a line chart to the worksheet.
+            // -----------------------------------------------------------------
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = worksheet.Charts.Add(ChartType.Line, 5, 0, 20, 15);
+            Chart chart = worksheet.Charts[chartIndex];
 
             // Set the data range for the series (values) and the category data (dates)
             chart.NSeries.Add("B2:B11", true);          // Values
             chart.NSeries.CategoryData = "A2:A11";      // Dates
 
-            // Switch the X (category) axis to a date (time) axis
+            // -----------------------------------------------------------------
+            // 4. Switch the X (category) axis to a date axis.
+            // -----------------------------------------------------------------
             Axis categoryAxis = chart.CategoryAxis;
-            categoryAxis.CategoryType = CategoryType.TimeScale;   // Correct enum value for date axis
-            categoryAxis.BaseUnitScale = TimeUnit.Days;           // Optional: define base unit scale
 
-            // Adjust visual properties
-            categoryAxis.Title.Text = "Date";
-            chart.ValueAxis.Title.Text = "Sales";
-            chart.Title.Text = "Sales Over Time";
+            // Define the base unit (days) for better tick spacing.
+            categoryAxis.BaseUnitScale = TimeUnit.Days;
 
-            // Recalculate the chart to apply changes
-            chart.Calculate();
+            // Optional: set a number format for the axis labels.
+            // In newer versions the NumberFormat property is not available directly on Axis.
+            // Use TickLabels.NumberFormat instead.
+            if (categoryAxis.TickLabels != null)
+            {
+                categoryAxis.TickLabels.NumberFormat = "yyyy-mm-dd";
+            }
 
-            // Save the workbook
-            string outFile = "DateAxisChart.xlsx";
-            workbook.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outFile}");
+            // -----------------------------------------------------------------
+            // 5. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "DateAxisChart.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Chart created successfully. Saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

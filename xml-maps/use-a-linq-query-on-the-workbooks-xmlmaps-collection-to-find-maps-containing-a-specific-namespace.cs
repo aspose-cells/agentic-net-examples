@@ -1,85 +1,91 @@
-// Title: Use LINQ to locate Excel XML maps that contain a given namespace with Aspose.Cells for .NET
-// Common Searches: c# linq to get xml maps containing a specific namespace in an Excel workbook using Aspose.Cells | how to list xml map names that match a namespace with Aspose.Cells for .NET | search xml maps by namespace in a workbook with Aspose.Cells and LINQ
-// Tags: LINQ filter on XmlMapCollection | search XML map namespace Aspose.Cells | retrieve XML map names by namespace C# | case-insensitive XML map lookup | enumerate Excel workbook XML maps
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Aspose.Cells;
 
 namespace AsposeCellsXmlMapLinqDemo
 {
-    // The example loads an Excel file with Aspose.Cells, accesses the workbook's XmlMapCollection, and applies a LINQ query that checks each map's DataBinding.Url for a case‑insensitive match to a specified namespace, then outputs the matching map names and root elements.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - Path to the Excel file to load.
-        /// args[1] - Namespace string to search for (case‑insensitive).
-        /// </param>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args == null || args.Length < 2)
-            {
-                Console.WriteLine("Usage: AsposeCellsXmlMapLinqDemo <excelFilePath> <namespaceToFind>");
-                return;
-            }
-
-            string excelPath = args[0];
-            string targetNamespace = args[1];
-
-            // Ensure the file exists before attempting to load it
-            if (!File.Exists(excelPath))
-            {
-                Console.WriteLine($"Error: The file \"{excelPath}\" does not exist.");
-                return;
-            }
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
+                // Path to the Excel file (will be created if it does not exist)
+                string excelPath = "XmlMapDemo.xlsx";
 
-                // Get the collection of XML maps
-                XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
+                // Target namespace to search for
+                const string targetNamespace = "http://schemas.example.com/sample";
 
-                // Use LINQ to find maps whose data binding URL contains the target namespace
-                // (Aspose.Cells does not expose the XSD string directly; we use the URL as a proxy)
-                List<XmlMap> matchingMaps = xmlMaps
-                    .Cast<XmlMap>()
-                    .Where(map =>
-                    {
-                        // DataBinding may be null for some maps
-                        if (map.DataBinding == null) return false;
-
-                        // Use the Url property as a searchable string
-                        string url = map.DataBinding.Url;
-                        return !string.IsNullOrEmpty(url) &&
-                               url.IndexOf(targetNamespace, StringComparison.OrdinalIgnoreCase) >= 0;
-                    })
-                    .ToList();
-
-                // Output results
-                if (matchingMaps.Count == 0)
+                // Load existing workbook or create a new one
+                Workbook workbook;
+                if (File.Exists(excelPath))
                 {
-                    Console.WriteLine($"No XML maps containing the namespace \"{targetNamespace}\" were found.");
+                    workbook = new Workbook(excelPath);
+                    Console.WriteLine($"Loaded existing workbook: {excelPath}");
                 }
                 else
                 {
-                    Console.WriteLine($"Found {matchingMaps.Count} XML map(s) containing the namespace \"{targetNamespace}\":");
-                    foreach (XmlMap map in matchingMaps)
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
+
+                // Check if a map that contains the target namespace already exists
+                bool mapExists = workbook.Worksheets.XmlMaps
+                    .Cast<XmlMap>()
+                    .Any(m => m.Name != null &&
+                              m.Name.IndexOf(targetNamespace, StringComparison.OrdinalIgnoreCase) >= 0);
+
+                if (!mapExists)
+                {
+                    // Simple XML schema that uses the target namespace
+                    string xmlSchema = $@"
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='{targetNamespace}' xmlns='{targetNamespace}'>
+  <xs:element name='Root'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Item' type='xs:string' minOccurs='0' maxOccurs='unbounded'/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
+
+                    // Add the XML map to the workbook
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                    XmlMap addedMap = workbook.Worksheets.XmlMaps[mapIndex];
+                    // Use the namespace as part of the map name for later identification
+                    addedMap.Name = $"SampleMap_{targetNamespace}";
+                    Console.WriteLine($"Added XML map '{addedMap.Name}'.");
+                }
+
+                // LINQ query to find all XML maps whose name contains the target namespace
+                var matchingMaps = workbook.Worksheets.XmlMaps
+                    .Cast<XmlMap>()
+                    .Where(m => m.Name != null &&
+                                m.Name.IndexOf(targetNamespace, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .ToList();
+
+                // Output the results
+                if (matchingMaps.Any())
+                {
+                    Console.WriteLine($"\nXML maps containing the namespace \"{targetNamespace}\":");
+                    foreach (var map in matchingMaps)
                     {
-                        Console.WriteLine($"- Map Name: \"{map.Name}\", Root Element: \"{map.RootElementName}\"");
+                        Console.WriteLine($"- Map Name: {map.Name}");
                     }
                 }
+                else
+                {
+                    Console.WriteLine($"\nNo XML maps were found containing the namespace \"{targetNamespace}\".");
+                }
+
+                // Save the workbook (persist any changes)
+                workbook.Save(excelPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{excelPath}'.");
             }
             catch (Exception ex)
             {
-                // Report any unexpected errors
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

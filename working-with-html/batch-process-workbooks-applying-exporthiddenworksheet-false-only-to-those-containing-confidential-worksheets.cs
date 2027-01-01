@@ -1,94 +1,111 @@
-// Title: Batch remove hidden worksheets from Excel workbooks with Aspose.Cells C# only when a confidential sheet is present
-// Common Searches: C# Aspose.Cells batch delete hidden sheets if workbook contains confidential worksheet | How to process multiple .xlsx files and remove invisible worksheets conditionally using Aspose.Cells | Aspose.Cells remove hidden worksheets during bulk export when sheet name includes confidential | Iterate through folder of Excel files in C# and delete hidden tabs only for confidential workbooks | Conditional hidden worksheet removal with Aspose.Cells before saving workbook
-// Tags: batch hidden worksheet removal Aspose.Cells | conditional workbook processing confidential sheet | iterate Excel files folder C# Aspose.Cells | remove invisible worksheets before save | detect worksheet name contains confidential Aspose.Cells
+// Title: Batch convert Excel workbooks to HTML in C# with Aspose.Cells, disabling hidden worksheet export for confidential sheets
+// Common Searches: C# batch convert multiple Excel files to HTML using Aspose.Cells and skip hidden sheets for confidential worksheets | How to set ExportHiddenWorksheet false only when a workbook contains a sheet named confidential in Aspose.Cells | Aspose.Cells HTML export hide confidential worksheets while processing a folder of Excel files | Programmatically detect confidential worksheets and export to HTML without hidden sheets in .NET | Bulk Excel to HTML conversion with conditional ExportHiddenWorksheet option in Aspose.Cells
+// Tags: batch Excel to HTML conversion Aspose.Cells | conditional ExportHiddenWorksheet setting | detect confidential worksheet names C# | hide hidden worksheets during HTML export | process multiple workbooks programmatically
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookBatchProcessor
+namespace AsposeCellsBatchExport
 {
-    // The C# program scans a source folder for .xlsx files, loads each workbook with Aspose.Cells, checks for any worksheet whose name includes "confidential" (case‑insensitive), and if found, removes all hidden worksheets before saving the workbook to a destination directory.
+    // The C# program scans a specified input folder for Excel files, loads each workbook with Aspose.Cells, checks for worksheets whose names contain the word "confidential", and saves the workbook as an HTML file. If a confidential sheet is found, HtmlSaveOptions are used with ExportHiddenWorksheet set to false; otherwise the default HTML save format is applied. The tool logs processed files, errors, and the output directory.
     class Program
     {
+        /// <param name="args">
+        /// args[0] – optional input folder path (defaults to "./Input")
+        /// args[1] – optional output folder path (defaults to "./Output")
+        /// </param>
         static void Main(string[] args)
         {
-            // Define source and destination directories
-            string sourceDirectory = @"C:\InputWorkbooks";
-            string destinationDirectory = @"C:\OutputWorkbooks";
+            // Resolve input and output directories
+            string inputFolder = args.Length > 0
+                ? args[0]
+                : Path.Combine(Directory.GetCurrentDirectory(), "Input");
+            string outputFolder = args.Length > 1
+                ? args[1]
+                : Path.Combine(Directory.GetCurrentDirectory(), "Output");
 
-            // Verify source directory exists
-            if (!Directory.Exists(sourceDirectory))
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Source directory does not exist: {sourceDirectory}");
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Ensure the destination directory exists
-            if (!Directory.Exists(destinationDirectory))
-            {
-                Directory.CreateDirectory(destinationDirectory);
-            }
+            // Ensure the output directory exists
+            Directory.CreateDirectory(outputFolder);
 
-            // Process each Excel file in the source directory
-            foreach (string filePath in Directory.GetFiles(sourceDirectory, "*.xlsx"))
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".csv", ".ods" };
+
+            string[] files = Directory.GetFiles(inputFolder);
+            int processedCount = 0;
+            int errorCount = 0;
+
+            foreach (string filePath in files)
             {
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                {
+                    // Skip non‑Excel files
+                    continue;
+                }
+
+                // Extra safety: verify the file still exists
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
+                }
+
                 try
                 {
-                    // Verify the file exists before loading
-                    if (!File.Exists(filePath))
-                    {
-                        Console.WriteLine($"File not found: {filePath}");
-                        continue;
-                    }
+                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
 
                     // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Determine if the workbook contains any worksheet with "confidential" in its name
+                    // Determine whether the workbook contains a confidential worksheet
                     bool containsConfidential = false;
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    foreach (Worksheet ws in workbook.Worksheets)
                     {
-                        if (sheet.Name.IndexOf("confidential", StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (ws.Name.IndexOf("confidential", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             containsConfidential = true;
                             break;
                         }
                     }
 
-                    // If confidential, remove hidden worksheets before saving
+                    // Prepare output HTML file name
+                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+
                     if (containsConfidential)
                     {
-                        try
-                        {
-                            for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
-                            {
-                                if (!workbook.Worksheets[i].IsVisible)
-                                {
-                                    workbook.Worksheets.RemoveAt(i);
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Error removing hidden worksheets in '{Path.GetFileName(filePath)}': {ex.Message}");
-                        }
+                        // Use HtmlSaveOptions to control hidden worksheet export
+                        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                        htmlOptions.ExportHiddenWorksheet = false;
+
+                        workbook.Save(outputPath, htmlOptions);
+                        Console.WriteLine($"Saved (ExportHiddenWorksheet = false) to: {outputPath}");
+                    }
+                    else
+                    {
+                        // Default export (hidden worksheets are exported)
+                        workbook.Save(outputPath, SaveFormat.Html);
+                        Console.WriteLine($"Saved (default ExportHiddenWorksheet) to: {outputPath}");
                     }
 
-                    // Prepare the destination path
-                    string destinationPath = Path.Combine(destinationDirectory, Path.GetFileName(filePath));
-
-                    // Save the workbook
-                    workbook.Save(destinationPath);
-
-                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+                    processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    // Log any errors for the current file and continue processing others
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    errorCount++;
+                    Console.WriteLine($"ERROR processing file '{filePath}': {ex.Message}");
                 }
             }
+
+            Console.WriteLine();
+            Console.WriteLine($"Batch processing completed. Files processed: {processedCount}, Errors: {errorCount}");
+            Console.WriteLine($"Output folder: {outputFolder}");
         }
     }
 }

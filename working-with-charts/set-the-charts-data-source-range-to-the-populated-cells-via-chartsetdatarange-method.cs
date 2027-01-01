@@ -1,63 +1,74 @@
-// Title: Binding a column chart to a populated cell range in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# bind column chart to specific cell range | set chart data source to A1:B4 range using Aspose.Cells | programmatically create Excel column chart from worksheet data Aspose.Cells | how to assign worksheet cells as chart series in C# with Aspose.Cells | example of chart data range automation in Aspose.Cells .NET
-// Tags: chart data range binding Aspose.Cells | column chart series from worksheet cells C# | Aspose.Cells NSeries.Add data source | automated Excel chart creation .NET | populate chart categories from column A Aspose.Cells
+// Title: How to bind a column chart to a cell range using Chart.SetChartDataRange in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart data source range from worksheet cells | use Chart.SetChartDataRange to link Excel range to a column chart in .NET | programmatically assign a data range to an Aspose.Cells chart in C# | bind month and sales data to a chart with SetChartDataRange Aspose.Cells | create a column chart with a dynamic data range using Aspose.Cells API
+// Tags: Chart.SetChartDataRange API Aspose.Cells | assign data range to column chart C# | populate chart from worksheet cells Aspose.Cells | Excel chart data binding Aspose.Cells .NET | dynamic chart source range C#
 
+using System;
+using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a new workbook, fills cells A1:B4 with category and value data, adds a column chart, binds the value series to the B2:B4 range using NSeries.Add (including headers), lets the chart infer categories from column A, and saves the file as ChartDataRange.xlsx.
-class Program
+namespace AsposeCellsChartDataRangeDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1:B7 with month and sales values, adds a column chart, and uses Chart.SetChartDataRange("A1:B7", true) to bind the chart to that cell range, then sets chart and axis titles before saving the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate cells with sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add the values series (including headers)
-            chart.NSeries.Add("B2:B4", true);
-            // Category (X) axis labels are taken from column A
-            // In newer Aspose.Cells versions the CategoryData property may be unavailable;
-            // the chart will automatically use the first column as categories when headers are present.
-
-            // Define output file path
-            string outputPath = "ChartDataRange.xlsx";
-
-            // Ensure the output directory exists
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
-            }
+                // Register code page provider for older Excel formats (optional but recommended)
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate cells with sample data
+                // Header row
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+
+                // Data rows
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                double[] sales = { 1200.5, 1500.0, 1100.75, 1800.25, 1700.0, 1600.5 };
+
+                for (int i = 0; i < months.Length; i++)
+                {
+                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A
+                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B
+                }
+
+                // 3. Add a chart to the worksheet
+                // Parameters: ChartType, topRow, leftColumn, bottomRow, rightColumn
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 10, 0, 25, 7);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // 4. Set the chart's data source range using Chart.SetChartDataRange
+                // The range includes both the header and data cells.
+                // The second argument (true) indicates that the series are plotted vertically (by column).
+                chart.SetChartDataRange("A1:B7", true);
+
+                // Optional: Set the chart title
+                chart.Title.Text = "Monthly Sales";
+
+                // Optional: Set the category axis title (uses the first column as categories)
+                chart.CategoryAxis.Title.Text = "Month";
+
+                // Optional: Set the value axis title
+                chart.ValueAxis.Title.Text = "Sales (USD)";
+
+                // 5. Save the workbook to a file
+                string outputPath = "ChartDataRangeDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

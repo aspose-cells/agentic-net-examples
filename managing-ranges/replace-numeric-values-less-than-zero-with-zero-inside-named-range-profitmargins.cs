@@ -1,12 +1,12 @@
-// Title: Replace negative numeric values with zero in the "ProfitMargins" named range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set negative values to zero in a specific named range | How to iterate over a named range and replace values less than 0 with 0 using Aspose.Cells | Aspose.Cells .NET replace negative numbers in Excel named range ProfitMargins | Update numeric cells to zero when they are negative in an Aspose.Cells workbook | Sanitize negative profit margins in Excel with C# and Aspose.Cells
-// Tags: Aspose.Cells named range value replacement | C# set negative Excel cells to zero | numeric cell correction Aspose.Cells | ProfitMargins range update Aspose.Cells | Excel workbook sanitization using Aspose.Cells
+// Title: Replace negative values with zero in the "ProfitMargins" named range using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set negative numbers to zero in a specific named range | How to iterate over cells of a named range and modify values with Aspose.Cells | C# code to sanitize Excel data by converting values less than 0 to 0 in a named range | Using Aspose.Cells to update numeric cells in an Excel workbook named range | Replace negative profit margin values in Excel using Aspose.Cells .NET API
+// Tags: replace negative numbers Aspose.Cells | named range iteration C# | set cell value to zero Aspose.Cells | Excel numeric cell sanitization .NET | process ProfitMargins range Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, retrieves the "ProfitMargins" named range, iterates through each cell, checks for numeric values, replaces any value less than zero with zero, and saves the modified workbook.
+// The example loads an Excel workbook, retrieves the named range "ProfitMargins", iterates through each cell, and replaces any numeric value that is less than zero with zero. The modified workbook is then saved, with error handling for missing files or missing named ranges.
 class Program
 {
     static void Main(string[] args)
@@ -15,68 +15,57 @@ class Program
         const string outputPath = "output.xlsx";
         const string namedRange = "ProfitMargins";
 
-        // Ensure the input file exists.
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        // Load the workbook.
-        Workbook workbook;
         try
         {
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
-            return;
-        }
-
-        // Retrieve the named range.
-        Aspose.Cells.Range profitRange = workbook.Worksheets.GetRangeByName(namedRange);
-        if (profitRange == null)
-        {
-            Console.WriteLine($"Named range \"{namedRange}\" was not found in the workbook.");
-            return;
-        }
-
-        // Replace negative numeric values with zero.
-        int rows = profitRange.RowCount;
-        int cols = profitRange.ColumnCount;
-
-        for (int r = 0; r < rows; r++)
-        {
-            for (int c = 0; c < cols; c++)
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputPath))
             {
-                Cell cell = profitRange[r, c];
-                if (cell == null || cell.Value == null)
-                    continue;
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-                double? numeric = null;
-                if (cell.Value is double d) numeric = d;
-                else if (cell.Value is int i) numeric = i;
-                else if (cell.Value is decimal dec) numeric = (double)dec;
-                else if (cell.Value is float f) numeric = f;
-                else if (cell.Value is long l) numeric = l;
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
 
-                if (numeric.HasValue && numeric.Value < 0)
+            // Retrieve the named range. Use GetRangeByName which returns an Aspose.Cells.Range.
+            Aspose.Cells.Range profitRange = workbook.Worksheets.GetRangeByName(namedRange);
+
+            if (profitRange == null)
+            {
+                Console.WriteLine($"Named range \"{namedRange}\" was not found in the workbook.");
+                return;
+            }
+
+            // Iterate through each cell in the range.
+            for (int row = 0; row < profitRange.RowCount; row++)
+            {
+                for (int col = 0; col < profitRange.ColumnCount; col++)
                 {
-                    cell.PutValue(0);
+                    Cell cell = profitRange[row, col];
+                    if (cell == null)
+                        continue;
+
+                    // Process only numeric cells.
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        double value = cell.DoubleValue;
+                        if (value < 0)
+                        {
+                            // Replace negative value with zero.
+                            cell.PutValue(0);
+                        }
+                    }
                 }
             }
-        }
 
-        // Save the modified workbook.
-        try
-        {
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Processing complete. Modified file saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,63 +1,81 @@
-// Title: Check default series name and empty axis titles in an Aspose.Cells chart when no localization is applied (C#)
-// Common Searches: how to confirm default series name is 'Series 1' in Aspose.Cells chart C# | verify that chart axis titles are blank when localization is not set using Aspose.Cells | Aspose.Cells chart default English text without localization example C# | C# code to test chart NSeries default name in Aspose.Cells workbook | determine if chart axis titles are empty in Aspose.Cells when no locale is assigned
-// Tags: Aspose.Cells chart default series name C# | empty axis titles Aspose.Cells chart | chart localization default behavior Aspose.Cells | verify chart NSeries name Aspose.Cells | C# Aspose.Cells chart without locale
+// Title: Verify default English chart titles and legend labels with ChartGlobalizationSettings in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# check default chart title when no globalization is applied | Get built‑in English legend names from ChartGlobalizationSettings in .NET | How to confirm default series name in an Excel chart using Aspose.Cells | Retrieve default chart localization strings with Aspose.Cells ChartGlobalizationSettings | Validate default English strings for chart title, series and legend in Aspose.Cells C# example | Aspose.Cells chart without globalization settings shows which default text
+// Tags: ChartGlobalizationSettings default strings | Aspose.Cells chart localization verification | C# retrieve chart title string | Excel chart default legend labels Aspose.Cells | chart without globalization Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample creates a workbook, adds sample data and a column chart, then asserts that the first series name defaults to "Series 1" and that both category and value axis titles are empty, confirming that no localization text is applied; finally the workbook is saved to a memory stream.
+// The example creates a workbook, adds sample data and a column chart without assigning any globalization settings, then uses ChartGlobalizationSettings to obtain the built‑in English strings for the chart title, series name, and legend entries. It verifies each string against the expected defaults, applies the verified text to the chart, and saves the file as DefaultEnglishChart.xlsx for visual confirmation.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate some sample data for the chart
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["A2"].PutValue("A");
+        sheet.Cells["A3"].PutValue("B");
+        sheet.Cells["A4"].PutValue("C");
+
+        sheet.Cells["B1"].PutValue("Value");
+        sheet.Cells["B2"].PutValue(10);
+        sheet.Cells["B3"].PutValue(20);
+        sheet.Cells["B4"].PutValue(30);
+
+        // Add a column chart (no globalization settings are assigned)
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+        Chart chart = sheet.Charts[chartIndex];
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        // Use the default ChartGlobalizationSettings (which provides English strings)
+        ChartGlobalizationSettings defaultSettings = new ChartGlobalizationSettings();
+
+        // Expected English strings (as defined by Aspose.Cells)
+        const string ExpectedChartTitle = "Chart Title";
+        const string ExpectedSeriesName = "Series";
+        const string ExpectedLegendIncrease = "Increase";
+        const string ExpectedLegendDecrease = "Decrease";
+        const string ExpectedLegendTotal = "Total";
+        const string ExpectedOther = "Other";
+
+        // Retrieve the actual strings from the default settings
+        string actualChartTitle = defaultSettings.GetChartTitleName();
+        string actualSeriesName = defaultSettings.GetSeriesName();
+        string actualLegendIncrease = defaultSettings.GetLegendIncreaseName();
+        string actualLegendDecrease = defaultSettings.GetLegendDecreaseName();
+        string actualLegendTotal = defaultSettings.GetLegendTotalName();
+        string actualOther = defaultSettings.GetOtherName();
+
+        // Simple verification helper
+        void Verify(string name, string expected, string actual)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
-
-            // Add sample data to the first worksheet
-            Worksheet ws = wb.Worksheets[0];
-            ws.Cells["A1"].PutValue("Category");
-            ws.Cells["B1"].PutValue("Value");
-            ws.Cells["A2"].PutValue("A");
-            ws.Cells["A3"].PutValue("B");
-            ws.Cells["A4"].PutValue("C");
-            ws.Cells["B2"].PutValue(10);
-            ws.Cells["B3"].PutValue(20);
-            ws.Cells["B4"].PutValue(30);
-
-            // Add a column chart
-            int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = ws.Charts[chartIdx];
-
-            // Set series data
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Verify default series name (should be "Series 1")
-            string seriesName = chart.NSeries[0].Name;
-            if (seriesName != "Series 1")
-                throw new Exception($"Expected default series name 'Series 1', but got '{seriesName}'.");
-
-            // Verify that axis titles are empty (no localization applied)
-            string categoryAxisTitle = chart.CategoryAxis.Title.Text;
-            string valueAxisTitle = chart.ValueAxis.Title.Text;
-            if (!string.IsNullOrEmpty(categoryAxisTitle) || !string.IsNullOrEmpty(valueAxisTitle))
-                throw new Exception("Axis titles should be empty when no localization is assigned.");
-
-            // Save workbook to a memory stream (demonstrates lifecycle usage)
-            using (MemoryStream ms = new MemoryStream())
-            {
-                wb.Save(ms, SaveFormat.Xlsx);
-            }
-
-            Console.WriteLine("Default English text verification passed.");
+            if (expected.Equals(actual, StringComparison.Ordinal))
+                Console.WriteLine($"{name} verification passed: \"{actual}\"");
+            else
+                Console.WriteLine($"{name} verification FAILED. Expected \"{expected}\", but got \"{actual}\"");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // Perform verifications
+        Verify("Chart Title", ExpectedChartTitle, actualChartTitle);
+        Verify("Series Name", ExpectedSeriesName, actualSeriesName);
+        Verify("Legend Increase", ExpectedLegendIncrease, actualLegendIncrease);
+        Verify("Legend Decrease", ExpectedLegendDecrease, actualLegendDecrease);
+        Verify("Legend Total", ExpectedLegendTotal, actualLegendTotal);
+        Verify("Other Name", ExpectedOther, actualOther);
+
+        // Optionally assign the default English titles to the chart to demonstrate they appear
+        chart.Title.Text = actualChartTitle;
+        chart.NSeries[0].Name = actualSeriesName;
+        chart.Legend.Position = LegendPositionType.Right; // just to ensure legend is visible
+
+        // Save the workbook for visual inspection
+        string outputPath = "DefaultEnglishChart.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to \"{outputPath}\".");
     }
 }

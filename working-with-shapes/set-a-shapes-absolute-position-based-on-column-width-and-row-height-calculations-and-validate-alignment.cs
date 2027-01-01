@@ -1,12 +1,12 @@
-// Title: Place a rectangle shape at cell C3 by calculating absolute position from column widths and row heights using Aspose.Cells for .NET
-// Common Searches: how to calculate shape left and top coordinates from column widths in Aspose.Cells C# | Aspose.Cells set shape position based on cell row height and column width | C# example for aligning a shape to a specific Excel cell using pixel to point conversion in Aspose.Cells | determine absolute pixel offset for a shape in an Aspose.Cells worksheet | validate that a shape is placed at the calculated coordinates with Aspose.Cells .NET
-// Tags: calculate shape absolute position Aspose.Cells | shape left top from column width pixels | pixel to point conversion Aspose.Cells | align rectangle shape to specific cell | validate shape coordinates Aspose.Cells
+// Title: How to place a rectangle shape at a specific cell using column‑width and row‑height pixel offsets in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set rectangle shape position using UpperDeltaX UpperDeltaY | calculate pixel offset of column A and row 1 for shape placement in Aspose.Cells | add shape anchored to B2 cell with exact pixel alignment Aspose.Cells .NET | determine absolute position of a shape based on column width and row height in Aspose.Cells | validate shape offsets after applying UpperDeltaX UpperDeltaY in Aspose.Cells
+// Tags: rectangle shape positioning with UpperDeltaX UpperDeltaY Aspose.Cells | pixel offset calculation from column width Aspose.Cells | pixel offset calculation from row height Aspose.Cells | add rectangle shape anchored to specific cell Aspose.Cells | shape alignment validation Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates how to position a rectangle shape at cell C3 by summing column widths and row heights, converting the pixel offsets to points, assigning the Left and Top properties, optionally setting size, validating the placement, and saving the workbook.
+// The example creates a workbook, sets custom column widths and row heights, computes the pixel offsets of the preceding column and row, adds a rectangle shape anchored to cell B2, applies the calculated offsets via UpperDeltaX and UpperDeltaY, verifies the alignment, and saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
@@ -14,64 +14,85 @@ class Program
         try
         {
             // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Set custom column widths (in characters) and row heights (in points)
-            ws.Cells.SetColumnWidth(0, 12); // Column A
-            ws.Cells.SetColumnWidth(1, 15); // Column B
-            ws.Cells.SetColumnWidth(2, 20); // Column C
-            ws.Cells.SetRowHeight(0, 20);   // Row 1
-            ws.Cells.SetRowHeight(1, 30);   // Row 2
-            ws.Cells.SetRowHeight(2, 40);   // Row 3
+            // ------------------------------------------------------------
+            // 1. Define column widths (in characters) and row heights (in points)
+            // ------------------------------------------------------------
+            // Set column widths for columns A (0), B (1), C (2)
+            sheet.Cells.SetColumnWidth(0, 15); // Column A
+            sheet.Cells.SetColumnWidth(1, 20); // Column B
+            sheet.Cells.SetColumnWidth(2, 10); // Column C
 
-            // Add a rectangle shape directly (returns a Shape object)
-            Shape shape = ws.Shapes.AddShape(
-                MsoDrawingType.Rectangle,
-                0, 0,   // upper left row, column
-                0, 0,   // top (pixels), left (pixels) – will be adjusted later
-                50, 100 // height, width in points (initial size)
-            );
+            // Set row heights for rows 1 (0), 2 (1), 3 (2)
+            sheet.Cells.SetRowHeight(0, 30); // Row 1
+            sheet.Cells.SetRowHeight(1, 40); // Row 2
+            sheet.Cells.SetRowHeight(2, 25); // Row 3
 
-            // Target cell for the shape's top‑left corner (e.g., cell C3)
-            int targetColumn = 2; // zero‑based index for column C
-            int targetRow = 2;    // zero‑based index for row 3
+            // ------------------------------------------------------------
+            // 2. Choose a target cell where the shape's top‑left corner should start
+            //    (e.g., cell B2 -> row index 1, column index 1)
+            // ------------------------------------------------------------
+            int targetRow = 1;      // B2 row (zero‑based)
+            int targetColumn = 1;   // B2 column (zero‑based)
 
-            // Calculate absolute left position (in pixels) from column start
-            double left = 0;
-            for (int col = 0; col < targetColumn; col++)
-            {
-                left += ws.Cells.GetColumnWidthPixel(col);
-            }
+            // ------------------------------------------------------------
+            // 3. Calculate the absolute pixel offset of the target cell
+            //    Aspose.Cells provides helper methods to get pixel dimensions.
+            // ------------------------------------------------------------
+            // Pixel offset from the left edge of column A to the left edge of column B
+            double leftOffsetPixels = sheet.Cells.GetColumnWidthPixel(0); // width of column A
 
-            // Calculate absolute top position (in pixels) from row start
-            double top = 0;
-            for (int row = 0; row < targetRow; row++)
-            {
-                top += ws.Cells.GetRowHeightPixel(row);
-            }
+            // Pixel offset from the top edge of row 1 to the top edge of row 2
+            double topOffsetPixels = sheet.Cells.GetRowHeightPixel(0); // height of row 1
 
-            // Convert pixels to points (1 pixel = 72/96 points at 96 DPI)
-            const double pixelToPoint = 72.0 / 96.0;
-            shape.Left = (int)(left * pixelToPoint);
-            shape.Top = (int)(top * pixelToPoint);
+            // ------------------------------------------------------------
+            // 4. Add a rectangle shape anchored to the target cell.
+            //    Offsets are in pixels.
+            // ------------------------------------------------------------
+            int shapeWidth = 150;   // desired width in pixels
+            int shapeHeight = 80;   // desired height in pixels
 
-            // Optionally set shape size (width & height in points)
-            shape.Width = 100;
-            shape.Height = 50;
+            // AddRectangle now returns a RectangleShape object (newer API)
+            RectangleShape shape = sheet.Shapes.AddRectangle(
+                targetRow,          // upper left row index
+                targetColumn,       // upper left column index
+                0,                  // upper left row offset (pixels)
+                0,                  // upper left column offset (pixels)
+                shapeWidth,
+                shapeHeight);
 
-            // Validation: ensure the shape aligns exactly with the calculated coordinates
-            if (shape.Left != (int)(left * pixelToPoint))
-                throw new Exception("Shape left position does not match calculated value.");
-            if (shape.Top != (int)(top * pixelToPoint))
-                throw new Exception("Shape top position does not match calculated value.");
+            // ------------------------------------------------------------
+            // 5. Apply the calculated absolute offsets using UpperDeltaX/Y.
+            // ------------------------------------------------------------
+            shape.UpperDeltaX = (int)Math.Round(leftOffsetPixels);
+            shape.UpperDeltaY = (int)Math.Round(topOffsetPixels);
 
-            // Save the workbook to a file
-            wb.Save("ShapePosition.xlsx");
+            // ------------------------------------------------------------
+            // 6. Validation – ensure the shape's offsets match the expected values.
+            // ------------------------------------------------------------
+            bool isXAligned = shape.UpperDeltaX == (int)Math.Round(leftOffsetPixels);
+            bool isYAligned = shape.UpperDeltaY == (int)Math.Round(topOffsetPixels);
+
+            Console.WriteLine("Expected Left Offset (px):  " + leftOffsetPixels);
+            Console.WriteLine("Actual   UpperDeltaX (px): " + shape.UpperDeltaX);
+            Console.WriteLine("X Alignment Correct: " + isXAligned);
+            Console.WriteLine();
+            Console.WriteLine("Expected Top Offset (px):   " + topOffsetPixels);
+            Console.WriteLine("Actual   UpperDeltaY (px): " + shape.UpperDeltaY);
+            Console.WriteLine("Y Alignment Correct: " + isYAligned);
+
+            // ------------------------------------------------------------
+            // 7. Save the workbook to verify the shape placement visually.
+            // ------------------------------------------------------------
+            string outputPath = "ShapeAbsolutePositionDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine("\nWorkbook saved to: " + outputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

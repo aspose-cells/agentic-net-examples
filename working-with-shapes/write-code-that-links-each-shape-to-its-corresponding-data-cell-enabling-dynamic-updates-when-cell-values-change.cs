@@ -1,76 +1,88 @@
-// Title: How to link Excel shapes to specific cells for dynamic text updates using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link shape text to a cell value dynamically | set Excel shape formula programmatically with Aspose.Cells | update shape text when worksheet cell changes using Aspose.Cells .NET | map multiple shape names to cell addresses in C# Aspose.Cells example | configure shape placement to move and size with cells Aspose.Cells
-// Tags: shape text formula binding Aspose.Cells | link shape to cell address C# | dynamic shape text update Excel Aspose.Cells | shape placement MoveAndSize Aspose.Cells | dictionary mapping shapes to cells Aspose.Cells
-
 using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeLinkExample
+namespace ShapeLinkDemo
 {
-    // The C# example loads an existing workbook, defines a dictionary that maps shape names to cell addresses, iterates through all shapes on the first worksheet, and for each matching shape sets its Text property to a formula like "=A1" so the shape displays the cell's value dynamically. It also sets the shape's Placement to MoveAndSize and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
+            // Populate sample data in column A (A1:A5)
+            for (int i = 0; i < 5; i++)
+            {
+                worksheet.Cells[i, 0].PutValue($"Item {i + 1}");
+            }
+
+            // Define the range that will be used as the input list for the ListBox
+            string inputRange = "$A$1:$A$5";
+
+            // Create a ListBox shape
+            // Parameters: upper left row, upper left column, top, left, width, height (in pixels)
+            Shape listBoxShape = worksheet.Shapes.AddListBox(2, 0, 2, 0, 150, 100);
+            // Set the input range (source of items)
+            listBoxShape.SetInputRange(inputRange, false, false);
+            // Set the linked cell where the selected index/value will be stored
+            // We'll use cell B1 as the linked cell
+            string linkedCell = "$B$1";
+            listBoxShape.SetLinkedCell(linkedCell, false, true);
+
+            // Cast the shape to ListBox to access ListBox‑specific members
+            ListBox listBox = (ListBox)listBoxShape;
+
+            // Helper method to display the current selection state
+            void ShowSelection(string step)
+            {
+                // Update the shape's selected value from the linked cell
+                listBoxShape.UpdateSelectedValue();
+
+                // Determine which index is selected (zero‑based)
+                int selectedIndex = listBox.SelectedIndex;
+                string selectedItem = selectedIndex >= 0 && selectedIndex < 5
+                    ? worksheet.Cells[selectedIndex, 0].StringValue
+                    : "None";
+
+                Console.WriteLine($"{step}: Linked cell {linkedCell} = {worksheet.Cells["B1"].Value}");
+                Console.WriteLine($"          SelectedIndex = {selectedIndex}");
+                Console.WriteLine($"          SelectedItem  = {selectedItem}");
+                Console.WriteLine();
+            }
+
+            // Initial state: set linked cell to 2 (which corresponds to the third item)
+            worksheet.Cells["B1"].PutValue(3); // ListBox expects 1‑based index for linked cell
+            ShowSelection("After initial linked cell set");
+
+            // Change linked cell to 5 (fifth item)
+            worksheet.Cells["B1"].PutValue(5);
+            ShowSelection("After changing linked cell to 5");
+
+            // Change linked cell to an invalid value (e.g., 0) to see how it behaves
+            worksheet.Cells["B1"].PutValue(0);
+            ShowSelection("After setting linked cell to 0 (invalid)");
+
+            // Demonstrate updating the linked cell from the shape selection
+            // Select the second item programmatically
+            listBox.SelectedIndex = 1; // zero‑based index
+            // Apply the selection back to the linked cell
+            listBoxShape.UpdateSelectedValue();
+            Console.WriteLine("After programmatically selecting second item and updating linked cell:");
+            Console.WriteLine($"          Linked cell {linkedCell} = {worksheet.Cells["B1"].Value}");
+            Console.WriteLine();
+
+            // Save the workbook to verify the shapes are persisted
+            string outputPath = "ShapeLinkDemo.xlsx";
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Mapping of shape names to target cell addresses
-                var shapeCellMap = new Dictionary<string, string>()
-                {
-                    { "Shape1", "A1" },
-                    { "Shape2", "B2" },
-                    { "Shape3", "C3" }
-                    // Add more mappings as required
-                };
-
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    // If the shape name is in the dictionary, link its text to the cell
-                    if (shapeCellMap.TryGetValue(shape.Name, out string cellAddress))
-                    {
-                        // The leading '=' makes the shape display the cell's value dynamically
-                        shape.Text = "=" + cellAddress;
-
-                        // Set the shape to move and size with cells
-                        shape.Placement = PlacementType.MoveAndSize;
-                    }
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
     }

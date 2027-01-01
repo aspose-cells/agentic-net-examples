@@ -1,37 +1,59 @@
-// Title: Password‑protect an Excel worksheet while allowing selection of locked cells using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to protect an Excel worksheet with a password using Aspose.Cells and keep locked cells selectable | Aspose.Cells protect worksheet allow selection of locked cells example | How to use sheet.Protect with ProtectionType.All in Aspose.Cells for .NET | Saving a password‑protected workbook with Aspose.Cells C# | Set worksheet protection options programmatically with Aspose.Cells .NET
-// Tags: Aspose.Cells worksheet password protection C# | ProtectionType.All usage Aspose.Cells | allow selection of locked cells Excel Aspose.Cells | programmatic Excel sheet protection .NET | save protected workbook Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, applies password protection with ProtectionType.All via sheet.Protect, and saves the workbook as a password‑protected Excel file.
-class ProtectWorksheetExample
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet
+            // Access the first worksheet and give it a name
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "ProtectedSheet";
 
-            // Protect the worksheet with a password (protect all options)
-            // The Protect method requires the old password parameter; pass null or empty string if not needed
-            string password = "MySecurePassword";
-            sheet.Protect(ProtectionType.All, password, null);
+            // Populate some cells
+            sheet.Cells["A1"].PutValue("Locked Cell");
+            sheet.Cells["B1"].PutValue("Unlocked Cell");
 
-            // Save the protected workbook
+            // Ensure A1 is locked (default) and B1 is unlocked
+            Style lockedStyle = workbook.CreateStyle();
+            lockedStyle.IsLocked = true;
+            sheet.Cells["A1"].SetStyle(lockedStyle);
+
+            Style unlockedStyle = workbook.CreateStyle();
+            unlockedStyle.IsLocked = false;
+            sheet.Cells["B1"].SetStyle(unlockedStyle);
+
+            // Protect the worksheet with a password
+            string password = "Secret123";
+            sheet.Protect(ProtectionType.All);               // Enable protection
+            sheet.Protection.Password = password;            // Set the password
+
+            // The following properties are not available in older Aspose.Cells versions.
+            // If your version supports them, you can uncomment and use them to allow
+            // selection of locked cells only.
+            // sheet.Protection.AllowSelectLockedCells = true;
+            // sheet.Protection.AllowSelectUnlockedCells = false;
+
+            // Determine output path and ensure the directory exists
             string outputPath = "ProtectedWorksheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

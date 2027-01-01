@@ -1,72 +1,55 @@
-// Title: Add exponential trendline to a chart series in an XLS workbook and extract its equation using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add exponential trendline to existing chart and get equation text | retrieve trendline equation from an XLS chart with Aspose.Cells .NET API | display exponential trendline equation on a column chart in Excel 97-2003 workbook using Aspose.Cells | force chart calculation after adding a trendline in Aspose.Cells C# | create a chart if missing and add exponential trendline with Aspose.Cells example
-// Tags: Aspose.Cells exponential trendline C# | chart series trendline equation extraction Aspose.Cells | add trendline to XLS chart Aspose.Cells | retrieve trendline data label text Aspose.Cells | force chart calculation Aspose.Cells
+// Title: Add an exponential trendline to a chart series in an existing XLS workbook and read its equation with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add exponential trendline to existing Excel chart and get equation | How to retrieve trendline equation from an XLS file using Aspose.Cells .NET | Display exponential trendline equation on a chart series with Aspose.Cells for .NET | Force chart calculation after adding a trendline in Aspose.Cells C# | Convert XLS to XLSX while preserving chart trendline using Aspose.Cells
+// Tags: exponential trendline insertion Aspose.Cells | trendline equation extraction Aspose.Cells | chart recalculation after trendline Aspose.Cells | XLS to XLSX conversion preserving chart Aspose.Cells | loading XLS workbook Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AddExponentialTrendline
+namespace TrendlineExample
 {
-    // The sample loads an existing XLS file or creates a new workbook, ensures a column chart exists, adds an exponential trendline to the first series, configures the trendline to display its equation, forces chart calculation, reads the equation text from the trendline's data label, and saves the workbook in Excel 97‑2003 format using Aspose.Cells for .NET.
+    // The example loads an existing XLS workbook, accesses its first worksheet and chart, adds an exponential trendline to the first series, enables equation display, forces chart calculation, reads the equation text from the trendline's data label, prints it, and saves the workbook as an XLSX file to retain the visualized trendline.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files
+            // Paths – adjust as needed
             string inputPath = "input.xls";
-            string outputPath = "output.xls";
+            string outputPath = "output.xlsx";
 
             try
             {
-                Workbook workbook;
+                // Load the existing XLS workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Load existing workbook if the file exists; otherwise create a new one
-                if (File.Exists(inputPath))
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
                 {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    Console.WriteLine($"Input file '{inputPath}' not found. A new workbook will be created.");
-                }
-
-                // Get the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure there is at least one chart; if not, create a simple column chart
-                Chart chart;
-                if (worksheet.Charts.Count > 0)
-                {
-                    chart = worksheet.Charts[0];
-                }
-                else
-                {
-                    // Populate sample data
-                    worksheet.Cells["A1"].PutValue("Category");
-                    worksheet.Cells["B1"].PutValue("Value");
-                    for (int i = 2; i <= 5; i++)
-                    {
-                        worksheet.Cells[$"A{i}"].PutValue($"Item{i - 1}");
-                        worksheet.Cells[$"B{i}"].PutValue(i * 10);
-                    }
-
-                    // Add a column chart
-                    int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                    chart = worksheet.Charts[chartIndex];
-                    chart.NSeries.Add("B2:B5", true);
-                    chart.NSeries.CategoryData = "A2:A5";
-                }
-
-                // Verify that the chart contains at least one series
-                if (chart.NSeries.Count == 0)
-                {
-                    Console.WriteLine("The chart does not contain any series to which a trendline can be added.");
+                    Console.WriteLine("The workbook does not contain any worksheets.");
                     return;
                 }
 
+                // Use the first worksheet (or locate a specific one)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("The worksheet does not contain any charts.");
+                    return;
+                }
+
+                // Use the first chart in the worksheet
+                Chart chart = worksheet.Charts[0];
+
+                // Ensure the chart has at least one series
+                if (chart.NSeries.Count == 0)
+                {
+                    Console.WriteLine("The chart does not contain any series.");
+                    return;
+                }
+
+                // Get the first series of the chart
                 Series series = chart.NSeries[0];
 
                 // Add an exponential trendline to the series
@@ -75,7 +58,8 @@ namespace AddExponentialTrendline
 
                 // Configure the trendline to display its equation
                 trendline.DisplayEquation = true;
-                trendline.DisplayRSquared = false; // optional: hide R²
+                // (Optional) also display R‑squared value
+                trendline.DisplayRSquared = false;
 
                 // Force chart calculation so that data labels (including the equation) are generated
                 chart.Calculate();
@@ -83,17 +67,19 @@ namespace AddExponentialTrendline
                 // Retrieve the equation text from the trendline's data label
                 string equationText = trendline.DataLabels.Text;
 
-                Console.WriteLine("Exponential Trendline Equation:");
-                Console.WriteLine(equationText ?? "Equation text not available.");
+                // Output the captured equation
+                Console.WriteLine("Exponential Trendline Equation: " + equationText);
 
-                // Save the modified workbook in Excel 97-2003 format
-                workbook.Save(outputPath, SaveFormat.Excel97To2003);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Save the workbook (as XLSX to preserve the trendline display)
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
+                // Report any errors that occur during processing
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

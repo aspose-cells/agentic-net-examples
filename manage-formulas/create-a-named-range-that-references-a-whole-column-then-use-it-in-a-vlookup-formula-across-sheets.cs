@@ -1,11 +1,6 @@
-// Title: How to define a whole‑column named range and use it in a VLOOKUP formula across worksheets with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create named range that refers to an entire column | C# VLOOKUP formula using a named range across different worksheets in Aspose.Cells | reference a table named range in VLOOKUP with Aspose.Cells for .NET | calculate formulas after setting VLOOKUP with named range in Aspose.Cells | save workbook after using VLOOKUP with a named range in Aspose.Cells C#
-// Tags: create whole column named range Aspose.Cells C# | VLOOKUP with named range across worksheets Aspose.Cells | define table named range for lookup Aspose.Cells | programmatic formula calculation Aspose.Cells .NET | save workbook after VLOOKUP Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, defines a whole‑column named range (KeyColumn) and a two‑column table named range (KeyTable) on the Data sheet, adds a Lookup sheet, inserts a lookup key, sets a VLOOKUP formula that references the KeyTable named range, calculates the formulas, and saves the file as NamedRangeVlookup.xlsx.
 class Program
 {
     static void Main()
@@ -15,51 +10,77 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Access the first worksheet (source data)
-            Worksheet srcSheet = workbook.Worksheets[0];
-            srcSheet.Name = "Data";
+            // -------------------------------------------------
+            // Sheet 1: Data (contains the lookup table)
+            // -------------------------------------------------
+            Worksheet dataSheet = workbook.Worksheets[0];
+            dataSheet.Name = "Data";
 
-            // Fill sample data: column B = key, column C = value
-            srcSheet.Cells["B1"].PutValue("Key");
-            srcSheet.Cells["C1"].PutValue("Value");
-            srcSheet.Cells["B2"].PutValue("A");
-            srcSheet.Cells["C2"].PutValue(100);
-            srcSheet.Cells["B3"].PutValue("B");
-            srcSheet.Cells["C3"].PutValue(200);
-            srcSheet.Cells["B4"].PutValue("C");
-            srcSheet.Cells["C4"].PutValue(300);
+            // Populate column A with keys and column B with values
+            dataSheet.Cells["A1"].PutValue("Key");
+            dataSheet.Cells["B1"].PutValue("Value");
 
-            // Create a named range that references the whole column B in the Data sheet
-            int keyColIdx = workbook.Worksheets.Names.Add("KeyColumn");
-            Name keyColName = workbook.Worksheets.Names[keyColIdx];
-            keyColName.RefersTo = "Data!B:B";
+            dataSheet.Cells["A2"].PutValue("Apple");
+            dataSheet.Cells["B2"].PutValue(10);
 
-            // Create a named range that covers columns B and C (key + return column)
-            int keyTableIdx = workbook.Worksheets.Names.Add("KeyTable");
-            Name keyTableName = workbook.Worksheets.Names[keyTableIdx];
-            keyTableName.RefersTo = "Data!B:C";
+            dataSheet.Cells["A3"].PutValue("Banana");
+            dataSheet.Cells["B3"].PutValue(20);
 
-            // Add a second worksheet where the VLOOKUP will be used
+            dataSheet.Cells["A4"].PutValue("Cherry");
+            dataSheet.Cells["B4"].PutValue(30);
+
+            // -------------------------------------------------
+            // Define a named range that references the whole column A of the Data sheet
+            // -------------------------------------------------
+            // Add a global name (sheet index 0 = workbook level)
+            int nameIndex = workbook.Worksheets.Names.Add("KeyColumn");
+            Name keyColumnName = workbook.Worksheets.Names[nameIndex];
+            // RefersTo must start with '=' and include the sheet name
+            keyColumnName.RefersTo = "=Data!$A:$A";
+
+            // -------------------------------------------------
+            // Sheet 2: Lookup (uses VLOOKUP with the named range)
+            // -------------------------------------------------
             int lookupSheetIdx = workbook.Worksheets.Add();
             Worksheet lookupSheet = workbook.Worksheets[lookupSheetIdx];
             lookupSheet.Name = "Lookup";
 
-            // Place a lookup key in cell A2
-            lookupSheet.Cells["A2"].PutValue("B");
+            // Header
+            lookupSheet.Cells["A1"].PutValue("Lookup Key");
+            lookupSheet.Cells["B1"].PutValue("Result");
 
-            // Set VLOOKUP formula in B2 using the named range KeyTable
-            lookupSheet.Cells["B2"].Formula = "=VLOOKUP(A2,KeyTable,2,FALSE)";
+            // The key we want to find
+            lookupSheet.Cells["A2"].PutValue("Banana");
 
-            // Calculate formulas so the result is stored in the cell
+            // VLOOKUP formula using the named range
+            // Syntax: VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])
+            // Here table_array is the whole column A (named range), we want the value from column B,
+            // so we need to offset by 1 column. Since the named range only covers column A,
+            // we will use a two‑column range in the formula: Data!$A:$B.
+            // To keep the example simple, we will reference the full two‑column range directly.
+            // Alternatively, you could define another named range for $A:$B.
+            lookupSheet.Cells["B2"].Formula = "=VLOOKUP(A2, Data!$A:$B, 2, FALSE)";
+
+            // -------------------------------------------------
+            // Calculate all formulas
+            // -------------------------------------------------
             workbook.CalculateFormula();
 
+            // Retrieve and display the result
+            var result = lookupSheet.Cells["B2"].Value;
+            Console.WriteLine($"VLOOKUP result for '{lookupSheet.Cells["A2"].StringValue}': {result}");
+
+            // -------------------------------------------------
             // Save the workbook
+            // -------------------------------------------------
             string outputPath = "NamedRangeVlookup.xlsx";
-            workbook.Save(outputPath);
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

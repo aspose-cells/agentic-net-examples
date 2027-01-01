@@ -1,124 +1,112 @@
-// Title: Digitally sign a VBA project in an XLSM workbook using a certificate thumbprint from the Windows certificate store with Aspose.Cells for .NET
-// Common Searches: C# how to sign a macro-enabled Excel workbook VBA project using a certificate thumbprint with Aspose.Cells | Aspose.Cells example for signing a VBA project from the Windows certificate store | Find X509Certificate2 by thumbprint and apply a digital signature to a VBA project in .NET | Programmatically verify VBA project signature after signing with Aspose.Cells | Create and sign a VBA project in an XLSM file using Aspose.Cells and a user‑store certificate
-// Tags: Aspose.Cells VBA digital signature | X509 certificate thumbprint lookup in CurrentUser store | C# sign XLSM VBA project | validate VBA project signature with Aspose.Cells | ensure VBA project exists before signing
-
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 using Aspose.Cells.DigitalSignatures;
 
-namespace AsposeCellsVbaSign
+class Program
 {
-    // The example loads a macro‑enabled XLSM workbook, creates a VBA project if missing, locates an X509Certificate2 in the CurrentUser "My" store using a supplied thumbprint, builds a DigitalSignature, signs the VBA project via Aspose.Cells, saves the signed workbook, and then checks the signature and its validity.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Expected arguments:
+        // args[0] - Thumbprint of the certificate in the Windows certificate store (CurrentUser\My)
+        // args[1] - (Optional) Output file path for the signed workbook. If omitted, a file named SignedVbaProject.xlsm will be created on the desktop.
+        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
         {
-            // Expected arguments:
-            // 0 - Path to the input macro-enabled workbook (XLSM)
-            // 1 - Path where the signed workbook will be saved
-            // 2 - Thumbprint of the certificate stored in the Windows certificate store
-            if (args.Length < 3)
-            {
-                Console.WriteLine("Usage: Program.exe <input.xlsm> <output.xlsm> <certificateThumbprint>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-            string thumbprint = args[2];
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook (must be a macro-enabled file)
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure the workbook actually contains a VBA project.
-                // If not, create one by saving as XLSM and reloading.
-                if (workbook.VbaProject == null)
-                {
-                    Console.WriteLine("Workbook does not contain a VBA project. Creating a new VBA project...");
-                    string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
-                    workbook.Save(tempPath, SaveFormat.Xlsm);
-                    workbook = new Workbook(tempPath);
-                    File.Delete(tempPath);
-                }
-
-                // Locate the certificate in the CurrentUser "My" store using the thumbprint.
-                X509Certificate2 certificate = FindCertificateByThumbprint(thumbprint);
-                if (certificate == null)
-                {
-                    Console.WriteLine($"Error: Certificate with thumbprint \"{thumbprint}\" not found in the CurrentUser store.");
-                    return;
-                }
-
-                // Create a DigitalSignature object using the found certificate.
-                DigitalSignature digitalSignature = new DigitalSignature(
-                    certificate,
-                    "Signed VBA project using Aspose.Cells",
-                    DateTime.Now);
-
-                // Sign the VBA project.
-                workbook.VbaProject.Sign(digitalSignature);
-                Console.WriteLine("VBA project successfully signed.");
-
-                // Save the signed workbook.
-                workbook.Save(outputPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Signed workbook saved to \"{outputPath}\".");
-
-                // Verify the signature after saving.
-                Workbook verificationWorkbook = new Workbook(outputPath);
-                Console.WriteLine($"Is VBA project signed? {verificationWorkbook.VbaProject.IsSigned}");
-                Console.WriteLine($"Is the signature valid? {verificationWorkbook.VbaProject.IsValidSigned}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            Console.WriteLine("Usage: Program <certificate_thumbprint> [output_path]");
+            return;
         }
 
-        /// <param name="thumbprint">The thumbprint of the certificate (case‑insensitive, spaces ignored).</param>
-        /// <returns>The matching X509Certificate2 if found; otherwise null.</returns>
-        private static X509Certificate2 FindCertificateByThumbprint(string thumbprint)
+        string thumbprint = args[0].Replace(" ", string.Empty).ToUpperInvariant();
+        string outputPath = args.Length > 1
+            ? args[1]
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "SignedVbaProject.xlsm");
+
+        try
         {
-            if (string.IsNullOrWhiteSpace(thumbprint))
-                return null;
-
-            // Normalise thumbprint: remove spaces and convert to upper case.
-            string normalizedTarget = thumbprint.Replace(" ", string.Empty).ToUpperInvariant();
-
+            // ------------------------------------------------------------
+            // 1. Retrieve the certificate from the CurrentUser\My store
+            // ------------------------------------------------------------
             X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
-            try
-            {
-                store.Open(OpenFlags.ReadOnly);
-                foreach (X509Certificate2 cert in store.Certificates)
-                {
-                    if (cert?.Thumbprint == null)
-                        continue;
+            store.Open(OpenFlags.ReadOnly);
+            X509Certificate2 certificate = store.Certificates
+                .Find(X509FindType.FindByThumbprint, thumbprint, false)
+                .OfType<X509Certificate2>()
+                .FirstOrDefault();
+            store.Close();
 
-                    string normalizedCertThumb = cert.Thumbprint.Replace(" ", string.Empty).ToUpperInvariant();
-                    if (normalizedCertThumb == normalizedTarget)
-                    {
-                        return cert;
-                    }
-                }
-            }
-            finally
+            if (certificate == null)
             {
-                store.Close();
+                Console.WriteLine($"Certificate with thumbprint '{thumbprint}' was not found in the CurrentUser\\My store.");
+                return;
             }
 
-            return null;
+            Console.WriteLine($"Certificate found: Subject = {certificate.Subject}");
+
+            // ------------------------------------------------------------
+            // 2. Create a new workbook and add a simple VBA module
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
+            {
+                Console.WriteLine("Failed to obtain VbaProject from the workbook.");
+                return;
+            }
+
+            // Add a standard module (use Class type if Standard is unavailable)
+            int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "Module1");
+            VbaModule vbaModule = vbaProject.Modules[moduleIndex];
+            vbaModule.Codes = @"Sub HelloWorld()
+    MsgBox ""Hello from signed VBA!""
+End Sub";
+
+            Console.WriteLine("VBA module added successfully.");
+
+            // ------------------------------------------------------------
+            // 3. Create a DigitalSignature object using the retrieved certificate
+            // ------------------------------------------------------------
+            DigitalSignature digitalSignature = new DigitalSignature(
+                certificate,
+                "Signed by Aspose.Cells example",
+                DateTime.Now);
+
+            // ------------------------------------------------------------
+            // 4. Sign the VBA project
+            // ------------------------------------------------------------
+            vbaProject.Sign(digitalSignature);
+            Console.WriteLine("VBA project signed.");
+
+            // ------------------------------------------------------------
+            // 5. Save the workbook as a macro-enabled file (.xlsm)
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
+
+            // ------------------------------------------------------------
+            // 6. Verify the signature by reloading the file (ensure file exists)
+            // ------------------------------------------------------------
+            if (File.Exists(outputPath))
+            {
+                Workbook verifyWorkbook = new Workbook(outputPath);
+                VbaProject verifyVba = verifyWorkbook.VbaProject;
+
+                Console.WriteLine($"IsSigned: {verifyVba.IsSigned}");
+                Console.WriteLine($"IsValidSigned: {verifyVba.IsValidSigned}");
+            }
+            else
+            {
+                Console.WriteLine($"Verification failed: file not found at {outputPath}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

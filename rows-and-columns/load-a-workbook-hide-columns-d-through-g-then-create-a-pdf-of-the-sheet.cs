@@ -1,48 +1,65 @@
-// Title: Hide columns D through G in an Excel worksheet and convert the sheet to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide specific columns before exporting to PDF | How to hide columns D to G in an Excel file using Aspose.Cells | Aspose.Cells .NET hide multiple columns and save as PDF example | Convert Excel worksheet to PDF after hiding columns with Aspose.Cells C# | Aspose.Cells hide column range and generate PDF from workbook
-// Tags: column IsHidden property Aspose.Cells | Aspose.Cells PDF conversion C# | manipulate column visibility Aspose.Cells | Excel to PDF conversion with hidden columns | Aspose.Cells workbook save as PDF
+// Title: Hide columns D through G in an Excel worksheet and export the sheet to PDF using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells hide columns D to G before saving workbook as PDF | How to hide multiple columns in Excel with Aspose.Cells and generate a PDF file | Aspose.Cells hide specific column range and export to single-page PDF in .NET | Export Excel sheet to PDF while keeping columns D‑G hidden using Aspose.Cells | Programmatically hide columns in Aspose.Cells and create PDF output
+// Tags: Aspose.Cells column hiding API | Aspose.Cells PDF conversion settings | OnePagePerSheet option Aspose.Cells | Excel worksheet column visibility .NET | C# column range hiding Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The C# sample loads an existing Excel workbook, hides columns D through G on the first worksheet by setting each column's IsHidden flag, and then saves the modified workbook as a PDF file using Aspose.Cells, with basic file‑existence checking and exception handling.
-class Program
+namespace AsposeCellsPdfDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the first worksheet, hides columns D through G using Cells.HideColumns(3, 4), optionally logs each column's hidden state, configures PdfSaveOptions with OnePagePerSheet enabled, and saves the workbook as a single‑page PDF, while handling missing files and runtime exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Ensure the input file exists before loading
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Hide columns D (index 3) through G (index 6) inclusive
-            for (int col = 3; col <= 6; col++)
+            try
             {
-                // Use Columns collection to access column properties
-                sheet.Cells.Columns[col].IsHidden = true;
-            }
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Hide columns D (index 3) through G (index 6)
+                // HideColumns takes the starting column index and the number of columns to hide
+                worksheet.Cells.HideColumns(3, 4); // D,E,F,G
+
+                // Optional: verify hidden state (for debugging)
+                for (int col = 3; col <= 6; col++)
+                {
+                    string colName = CellsHelper.ColumnIndexToName(col);
+                    Console.WriteLine($"Column {colName} hidden: {worksheet.Cells.IsColumnHidden(col)}");
+                }
+
+                // Prepare PDF save options (default options are sufficient for this task)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as a PDF file
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at \"{Path.GetFullPath(outputPath)}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,45 +1,91 @@
-// Title: How to read the page background color of each worksheet in an ODS file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get page background color of a worksheet in an ODS file | How to extract ODS worksheet page background color using Aspose.Cells .NET | Aspose.Cells ODS page background color auditing sample code | Retrieve page setup background color from an ODS workbook with Aspose.Cells | Aspose.Cells version‑specific handling of missing PageBackgroundColor property
-// Tags: read ODS worksheet page background color C# | Aspose.Cells get worksheet page background color | audit ODS page background color Aspose.Cells | handle missing PageBackgroundColor property Aspose.Cells | extract page setup color from ODS using Aspose.Cells
+// Title: How to extract the page background color from an ODS file using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells example to get ODS worksheet page background color | retrieve ODS page background type and color with Aspose.Cells .NET | audit ODS file page setup background using Aspose.Cells API | read ODS page background ARGB values in a .NET application | determine if ODS page background is a solid color or graphic with Aspose.Cells
+// Tags: Aspose.Cells OdsPageBackground color extraction | C# ODS page background type detection | Aspose.Cells read ODS page setup background | extract ODS page background ARGB with Aspose | audit ODS workbook page background using .NET
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Ods;
 
-// The example verifies the ODS file exists, loads it with Aspose.Cells, iterates through each worksheet, attempts to read the worksheet's page background color (using a placeholder when the property is unavailable in older versions), prints the worksheet name and color, and gracefully handles any exceptions.
-class Program
+namespace OdsPageBackgroundAudit
 {
-    static void Main()
+    // This C# console program loads an ODS workbook with Aspose.Cells, accesses the first worksheet's PageSetup, reads the OdsPageBackground object, prints its Type, and when the type is Color outputs the ARGB components and known color name; for graphic backgrounds it reports graphic type, position, link status and data size, while handling missing files and empty workbooks.
+    class Program
     {
-        const string inputPath = "input.ods";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the ODS file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet to get its page background color
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Determine the ODS file path
+            string odsPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                // PageSetup.PageBackgroundColor is not available in older Aspose.Cells versions.
-                // Use a placeholder or implement version‑specific logic if needed.
-                Color pageBgColor = Color.Empty;
-
-                Console.WriteLine($"Worksheet: {sheet.Name}, Page Background Color: {pageBgColor}");
+                odsPath = args[0];
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            else
+            {
+                odsPath = "input.ods"; // default file name in the working directory
+            }
+
+            // Validate file existence
+            if (!File.Exists(odsPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{odsPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the ODS workbook (format is auto‑detected from the file extension)
+                Workbook workbook = new Workbook(odsPath);
+
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.Error.WriteLine("Error: The workbook contains no worksheets.");
+                    return;
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Access the page setup and ODS page background
+                PageSetup pageSetup = worksheet.PageSetup;
+                OdsPageBackground odsBackground = pageSetup.ODSPageBackground;
+
+                // Output the background type
+                Console.WriteLine($"Background Type: {odsBackground.Type}");
+
+                // If the background type is Color, retrieve and display the color
+                if (odsBackground.Type == OdsPageBackgroundType.Color)
+                {
+                    Color bgColor = odsBackground.Color;
+                    Console.WriteLine("Background Color (ARGB):");
+                    Console.WriteLine($"  A = {bgColor.A}");
+                    Console.WriteLine($"  R = {bgColor.R}");
+                    Console.WriteLine($"  G = {bgColor.G}");
+                    Console.WriteLine($"  B = {bgColor.B}");
+                    Console.WriteLine($"  Known Color Name: {(bgColor.IsKnownColor ? bgColor.Name : "N/A")}");
+                }
+                else
+                {
+                    Console.WriteLine("The page background is not set to a solid color.");
+
+                    // Additional info for graphic backgrounds
+                    if (odsBackground.Type == OdsPageBackgroundType.Graphic)
+                    {
+                        Console.WriteLine("Background is a graphic.");
+                        Console.WriteLine($"  Graphic Type: {odsBackground.GraphicType}");
+                        Console.WriteLine($"  Graphic Position: {odsBackground.GraphicPositionType}");
+                        Console.WriteLine($"  Is Linked Graphic: {odsBackground.IsLink}");
+                        Console.WriteLine($"  Linked Graphic Path: {odsBackground.LinkedGraphic ?? "N/A"}");
+                        Console.WriteLine($"  Graphic Data Length: {(odsBackground.GraphicData?.Length ?? 0)} bytes");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An exception occurred while processing the ODS file: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

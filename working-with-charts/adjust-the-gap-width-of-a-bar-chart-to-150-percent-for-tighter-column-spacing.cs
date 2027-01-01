@@ -1,63 +1,65 @@
-// Title: Adjust bar chart gap width to 150 % for tighter column spacing with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to set chart gap width to 150 percent | reduce column spacing in Excel bar chart using Aspose.Cells .NET | change bar chart gap width property in Aspose.Cells workbook | tighten column spacing in Excel chart programmatically with Aspose.Cells | set GapWidth for column chart in Aspose.Cells C# example
-// Tags: Aspose.Cells chart gap width property | C# set Excel bar chart spacing | adjust column chart layout percentage | modify chart gap width Aspose.Cells | tighten column spacing .NET Excel chart
+// Title: Set column chart gap width to 150% for tighter spacing using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set column chart gap width to 150 percent | How to reduce spacing between columns in an Excel chart with Aspose.Cells | Adjust bar chart column gap using Chart.GapWidth in C# | Example of changing column chart gap width in Aspose.Cells for .NET | Tighten column spacing in Excel chart programmatically with Aspose.Cells
+// Tags: Aspose.Cells Chart.GapWidth property | C# column chart spacing adjustment | Excel column chart gap width setting | Aspose.Cells column chart formatting | tight column spacing Aspose.Cells
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// Loads an existing workbook, accesses the first chart, sets its GapWidth property to 150 (150 % gap width) to tighten column spacing, and saves the workbook to a new file.
+// Creates a workbook, adds sample data, inserts a column chart, sets its GapWidth to 150 (150% of a column width) to make columns tighter, and saves the file as AdjustedGapWidthChart.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
-            }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Series1");
+            sheet.Cells["C1"].PutValue("Series2");
 
-            // Get the first worksheet (or specify the desired one)
-            Worksheet worksheet = workbook.Worksheets[0];
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
 
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
-            }
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-            // Access the first chart on the worksheet (assumed to be a bar/column chart)
-            Chart chart = worksheet.Charts[0];
+            sheet.Cells["C2"].PutValue(15);
+            sheet.Cells["C3"].PutValue(25);
+            sheet.Cells["C4"].PutValue(35);
+
+            // Add a column (bar) chart to the worksheet
+            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data range for the chart (including categories and series)
+            // The range includes the header row so that series names are taken from B1:C1
+            chart.SetChartDataRange("A1:C4", true);
 
             // Adjust the gap width to 150 percent for tighter column spacing
+            // Valid values are 0‑500; 150 means the gap is 150% of a single column width
             chart.GapWidth = 150;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Optional: give the chart a title
+            chart.Title.Text = "Sample Column Chart with GapWidth = 150%";
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            // Save the workbook to a file
+            string outputPath = "AdjustedGapWidthChart.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while creating the chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

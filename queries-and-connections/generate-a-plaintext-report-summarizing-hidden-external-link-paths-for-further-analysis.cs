@@ -1,133 +1,117 @@
-// Title: Generate a plain‑text report of hidden external link paths from an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells retrieve hidden external link paths from an .xlsx file | how to list external links in Excel using Aspose.Cells reflection | generate a text report of worksheet external links with Aspose.Cells for .NET | extract SourceFullName of hidden external links from Excel workbook in C# | use reflection to access Worksheet ExternalLinks collection in Aspose.Cells
-// Tags: Aspose.Cells external links extraction | C# reflection worksheet external links | plain text Excel link report generation | hidden external link path retrieval | write external links report to file C#
+// Title: Generate a plain‑text report of hidden worksheets and external link DataSource paths from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells list hidden worksheets and external link paths in an Excel file | How to extract DataSource values of external links with Aspose.Cells .NET | Create a text file report of hidden sheets and external links using Aspose.Cells | Aspose.Cells command‑line tool to enumerate hidden worksheets and external links | Generate hidden worksheet and external link report from a workbook with Aspose.Cells C#
+// Tags: Aspose.Cells hidden worksheet enumeration | Aspose.Cells external link DataSource extraction | C# generate plain text workbook report | Aspose.Cells command line report generation | Excel hidden sheets external links Aspose.Cells
 
 using System;
-using System.Collections;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-namespace ExternalLinkReport
+namespace HiddenExternalLinkReport
 {
-    // The sample loads an Excel workbook with Aspose.Cells, checks file existence, and uses reflection to obtain each worksheet's ExternalLinks collection. It iterates through the links, safely reads the SourceFullName and optional Name, appends the information to a StringBuilder, and writes a plain‑text report (ExternalLinksReport.txt). The code handles missing files, unavailable properties, and write errors.
+    // The sample program validates command‑line arguments, loads the specified Excel workbook with Aspose.Cells, collects the names of worksheets where IsVisible is false, enumerates each ExternalLink's DataSource path, and writes a plain‑text report that lists hidden worksheets and external link paths. It outputs the report to a user‑specified file (or a default name) and includes basic error handling.
     class Program
     {
+        /// <param name="args">
+        /// args[0] – path to the input Excel file (required).
+        /// args[1] – path to the output report file (optional).
+        /// </param>
         static void Main(string[] args)
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args == null || args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine("Usage: HiddenExternalLinkReport <inputWorkbookPath> [outputReportPath]");
                 return;
             }
 
-            Workbook workbook;
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "HiddenExternalLinksReport.txt";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
                 // Load the workbook
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
-
-            // Prepare a StringBuilder for the report
-            StringBuilder reportBuilder = new StringBuilder();
-
-            // Report header
-            reportBuilder.AppendLine("Hidden External Link Paths Report");
-            reportBuilder.AppendLine($"Generated on: {DateTime.Now}");
-            reportBuilder.AppendLine(new string('=', 40));
-            reportBuilder.AppendLine();
-
-            int linkIndex = 0;
-
-            // Iterate through all worksheets and attempt to retrieve external links via reflection/dynamic
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                IEnumerable externalLinks = GetExternalLinksCollection(sheet);
-                if (externalLinks == null) continue;
-
-                foreach (object linkObj in externalLinks)
+                using (Workbook workbook = new Workbook(inputPath))
                 {
-                    dynamic link = linkObj;
-                    linkIndex++;
-                    reportBuilder.AppendLine($"Link #{linkIndex}");
-
-                    // Attempt to read the path (SourceFullName) safely
-                    try
+                    // Collect hidden worksheets
+                    var hiddenWorksheets = new System.Collections.Generic.List<string>();
+                    foreach (Worksheet ws in workbook.Worksheets)
                     {
-                        string path = link.SourceFullName as string;
-                        reportBuilder.AppendLine($"Path: {path}");
-                    }
-                    catch
-                    {
-                        reportBuilder.AppendLine("Path: N/A");
-                    }
-
-                    // Attempt to read the link name safely
-                    try
-                    {
-                        string name = link.Name as string;
-                        if (!string.IsNullOrEmpty(name))
+                        // Worksheet.IsVisible property (bool)
+                        if (!ws.IsVisible)
                         {
-                            reportBuilder.AppendLine($"Name: {name}");
+                            hiddenWorksheets.Add(ws.Name);
                         }
                     }
-                    catch
+
+                    // Collect external link paths
+                    var externalLinks = new System.Collections.Generic.List<string>();
+                    ExternalLinkCollection extLinkColl = workbook.Worksheets.ExternalLinks;
+                    foreach (ExternalLink extLink in extLinkColl)
                     {
-                        // Ignore if Name property is unavailable
+                        // ExternalLink.DataSource property (string)
+                        string dataSource = extLink.DataSource;
+                        if (!string.IsNullOrEmpty(dataSource))
+                        {
+                            externalLinks.Add(dataSource);
+                        }
                     }
 
-                    reportBuilder.AppendLine(new string('-', 30));
+                    // Write the report
+                    using (StreamWriter writer = new StreamWriter(outputPath, false))
+                    {
+                        writer.WriteLine("=== Hidden External Link Report ===");
+                        writer.WriteLine($"Generated on: {DateTime.Now}");
+                        writer.WriteLine($"Source workbook: {Path.GetFullPath(inputPath)}");
+                        writer.WriteLine();
+
+                        // Hidden worksheets section
+                        writer.WriteLine("Hidden Worksheets:");
+                        if (hiddenWorksheets.Count == 0)
+                        {
+                            writer.WriteLine("  (none)");
+                        }
+                        else
+                        {
+                            foreach (string wsName in hiddenWorksheets)
+                            {
+                                writer.WriteLine($"  - {wsName}");
+                            }
+                        }
+                        writer.WriteLine();
+
+                        // External links section
+                        writer.WriteLine("External Link Paths (DataSource):");
+                        if (externalLinks.Count == 0)
+                        {
+                            writer.WriteLine("  (none)");
+                        }
+                        else
+                        {
+                            foreach (string linkPath in externalLinks)
+                            {
+                                writer.WriteLine($"  - {linkPath}");
+                            }
+                        }
+                        writer.WriteLine();
+
+                        writer.WriteLine("=== End of Report ===");
+                    }
+
+                    Console.WriteLine($"Report successfully written to \"{Path.GetFullPath(outputPath)}\".");
                 }
-            }
-
-            // If no external links were found, note it in the report
-            if (linkIndex == 0)
-            {
-                reportBuilder.AppendLine("No external links were found in the workbook.");
-            }
-
-            // Output report file path
-            string outputPath = "ExternalLinksReport.txt";
-
-            try
-            {
-                // Write the report to a text file
-                File.WriteAllText(outputPath, reportBuilder.ToString());
-                Console.WriteLine($"Report generated successfully at: {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to write report: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        // Retrieves the ExternalLinks collection from a Worksheet using reflection.
-        // Returns null if the property does not exist or cannot be accessed.
-        private static IEnumerable GetExternalLinksCollection(Worksheet sheet)
-        {
-            try
-            {
-                var propInfo = sheet.GetType().GetProperty("ExternalLinks");
-                if (propInfo != null)
-                {
-                    var value = propInfo.GetValue(sheet) as IEnumerable;
-                    return value;
-                }
-            }
-            catch
-            {
-                // Ignored – property not available in this version.
-            }
-            return null;
         }
     }
 }

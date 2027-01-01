@@ -1,45 +1,85 @@
-// Title: Convert an Excel workbook to PDF while embedding external linked images using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert XLSX to PDF with linked images embedded | How to embed external pictures in PDF when saving Excel workbook with Aspose.Cells | Aspose.Cells PdfSaveOptions to include linked images in PDF output | Saving Excel file as PDF with embedded linked images using .NET SDK | Prevent missing images in PDF conversion of Excel using Aspose.Cells
-// Tags: Aspose.Cells PDFSaveOptions embed linked images | Excel workbook to PDF conversion C# | include external pictures in PDF Aspose.Cells | save workbook as PDF with images .NET | C# Aspose.Cells linked image handling
+// Title: How to convert an Excel workbook to PDF while embedding linked images using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert Excel to PDF embed external linked images | C# save workbook as PDF with linked pictures embedded using Aspose.Cells | How to ensure linked images are included when converting Excel to PDF with Aspose.Cells | Embedding external images in PDF output from Aspose.Cells workbook conversion | Aspose.Cells PDFSaveOptions default embed images linked in Excel file
+// Tags: Aspose.Cells PDFSaveOptions image embedding | Excel workbook to PDF with external picture inclusion | C# Aspose.Cells export workbook as PDF with images | Embedding linked pictures during PDF conversion with Aspose.Cells | Default image handling in Aspose.Cells PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace WorkbookToPdfWithEmbeddedImages
 {
-    // The example checks for the input XLSX file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions (which automatically embed any externally linked images), and saves the workbook as a PDF, with basic error handling.
+    // The C# program validates input arguments, loads an Excel workbook, configures PdfSaveOptions (using defaults that embed linked images), and saves the workbook as a PDF, ensuring any externally linked pictures are embedded directly in the resulting PDF file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             try
             {
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+                // Validate arguments
+                if (args.Length != 2)
+                {
+                    Console.WriteLine("Incorrect number of arguments.");
+                    Console.WriteLine("Usage: WorkbookToPdfWithEmbeddedImages.exe <inputWorkbookPath> <outputPdfPath>");
+                    return;
+                }
 
-                // Configure PDF save options (default behavior embeds linked images)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                string inputPath = args[0];
+                string outputPath = args[1];
 
-                // Save the workbook as PDF with the specified options
-                workbook.Save(outputPath, pdfOptions);
+                // Verify input workbook exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input workbook not found: {inputPath}");
+                    return;
+                }
 
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Load the workbook
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+
+                // Save workbook as PDF (images are embedded by default)
+                try
+                {
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Optional settings can be configured here, e.g.:
+                        // Compliance = PdfCompliance.PdfA1b,
+                        // ImageResolution = 300
+                    };
+
+                    workbook.Save(outputPath, pdfOptions);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save PDF: {ex.Message}");
+                    return;
+                }
+
+                Console.WriteLine("Workbook successfully converted to PDF with embedded images:");
+                Console.WriteLine($"  Input : {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"  Output: {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

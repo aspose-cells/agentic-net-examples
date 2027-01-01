@@ -1,43 +1,130 @@
-// Title: Export Excel workbook to HTML with cell comments displayed as tooltips using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to HTML with comments as tooltips | How to include cell comments when saving workbook as HTML in .NET | HtmlSaveOptions ExportComments property example in Aspose.Cells | Save Excel file as HTML preserving comments tooltip attribute | C# Aspose.Cells generate HTML output with comment tooltips
-// Tags: Aspose.Cells HtmlSaveOptions ExportComments | C# convert Excel to HTML retaining comment data | HTML tooltip attribute for Excel cell comments | Workbook HTML export with comment visibility | Aspose.Cells support for comment tooltips in HTML
+// Title: Convert an Excel workbook to HTML5 with cell comments rendered as tooltip title attributes using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells export Excel to HTML5 preserving comments as tooltips in C# | How to include cell notes as title attributes when saving a workbook to HTML with Aspose.Cells | C# save workbook as HTML with embedded images and gridlines using Aspose.Cells | Generate HTML from .xlsx with comment tooltips using Aspose.Cells HtmlSaveOptions | Export Excel file to HTML5 with comments displayed on hover in .NET
+// Tags: Aspose.Cells HtmlSaveOptions comment tooltip | export Excel to HTML5 with base64 images | preserve cell notes in HTML output Aspose | C# workbook to HTML with gridlines | Aspose.Cells generate HTML5 from .xlsx
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions (enabling ExportComments when available), and saves the file as HTML where each cell comment is emitted as a tooltip attribute, preserving comment information in the web output.
-class Program
+namespace ExportExcelToHtmlWithComments
 {
-    static void Main()
+    // The example loads an Excel workbook, optionally adds sample comments, configures HtmlSaveOptions to export gridlines, embed images as Base64, and target HTML5, then saves the workbook as an HTML file where each cell comment appears as a title attribute (tooltip) in the generated markup.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
-
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Validate input arguments
+            // -----------------------------------------------------------------
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: ExportExcelToHtmlWithComments <input.xlsx> <output.html>");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Set HTML save options (comments are exported as tooltips by default)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-            // If your Aspose.Cells version provides an ExportComments option, enable it:
-            // htmlOptions.ExportComments = true;
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as an HTML file with the configured options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 2. Load the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // -----------------------------------------------------------------
+                // 3. Add sample comments if the workbook has none (for demo purposes)
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                bool hasAnyComment = sheet.Comments.Count > 0;
+
+                if (!hasAnyComment)
+                {
+                    Console.WriteLine("No comments found in the workbook. Adding sample comments for demonstration.");
+
+                    // Add a comment to cell B2
+                    sheet.Cells["B2"].PutValue("Revenue");
+                    int commentIndex1 = sheet.Comments.Add("B2");
+                    Comment comment1 = sheet.Comments[commentIndex1];
+                    comment1.Author = "Author1";
+                    comment1.Note = "Quarterly revenue figures";
+
+                    // Add a comment to cell D5
+                    sheet.Cells["D5"].PutValue(12345);
+                    int commentIndex2 = sheet.Comments.Add("D5");
+                    Comment comment2 = sheet.Comments[commentIndex2];
+                    comment2.Author = "Author2";
+                    comment2.Note = "Unique identifier for the employee.";
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Configure HTML save options
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true,          // Keep grid lines
+                    ExportImagesAsBase64 = true,     // Embed images
+                    HtmlVersion = HtmlVersion.Html5 // Use HTML5
+                };
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook as HTML
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML: \"{outputPath}\"");
+
+                // -----------------------------------------------------------------
+                // 6. Verify that comments appear as title attributes in the generated HTML.
+                // -----------------------------------------------------------------
+                if (File.Exists(outputPath))
+                {
+                    string htmlContent = File.ReadAllText(outputPath);
+                    int titleCount = 0;
+                    int index = 0;
+                    while ((index = htmlContent.IndexOf("title=\"", index, StringComparison.OrdinalIgnoreCase)) != -1)
+                    {
+                        titleCount++;
+                        index += 7; // Move past the found occurrence
+                    }
+
+                    Console.WriteLine($"Verification: Found {titleCount} title attribute(s) in the generated HTML (expected >= number of comments).");
+                    if (titleCount == 0)
+                    {
+                        Console.WriteLine("Warning: No comment tooltips were detected. Check the HtmlSaveOptions configuration.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Comment tooltips are present in the HTML output.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Error: Expected HTML file \"{outputPath}\" was not created.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // -----------------------------------------------------------------
+                // 7. Global exception handling – report any unexpected failures.
+                // -----------------------------------------------------------------
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

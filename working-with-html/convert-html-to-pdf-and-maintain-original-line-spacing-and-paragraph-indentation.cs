@@ -1,48 +1,65 @@
-// Title: Convert an HTML file to PDF while preserving line spacing and paragraph indentation with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert HTML to PDF keep original line spacing | preserve paragraph indentation when saving HTML as PDF using Aspose.Cells | how to maintain HTML layout after PDF export with Aspose.Cells .NET | Aspose.Cells HtmlLoadOptions PDF conversion retain formatting C# | save HTML document as PDF with exact spacing using Aspose.Cells library
-// Tags: Aspose.Cells HtmlLoadOptions PDF conversion | Workbook.Save preserving document structure | C# HTML to PDF conversion retaining vertical spacing | Aspose.Cells maintain formatting during PDF export | HTML to PDF export layout fidelity .NET | Aspose.Cells PDF output exact spacing
+// Title: Convert an HTML file to PDF while preserving line spacing and paragraph indentation using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert HTML to PDF preserving line breaks and indentation | How to keep original paragraph indentation when exporting HTML as PDF with Aspose.Cells | Aspose.Cells PdfSaveOptions to retain layout of HTML workbook in PDF | Load HTML into Workbook with HtmlLoadOptions and save to PDF without scaling | Set OnePagePerSheet false in Aspose.Cells PDF conversion to maintain multi‑page layout
+// Tags: HtmlLoadOptions workbook loading Aspose.Cells | PdfSaveOptions layout retention Aspose.Cells | OnePagePerSheet false PDF output Aspose.Cells | PdfA1b compliance setting Aspose.Cells | convert HTML to PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies the input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions, creates the output folder if needed, and saves the workbook as a PDF with SaveFormat.Pdf, preserving the original line spacing and paragraph indentation while handling any errors.
-class HtmlToPdfConverter
+namespace HtmlToPdfConverter
 {
-    static void Main()
+    // This example demonstrates loading an HTML file into an Aspose.Cells Workbook using HtmlLoadOptions, configuring PdfSaveOptions (including OnePagePerSheet = false and PdfA1b compliance) to preserve the original line spacing and paragraph indentation, and saving the workbook as a PDF without applying scaling.
+    class Program
     {
-        // Path to the source HTML file
-        string htmlPath = @"C:\Input\sample.html";
-
-        // Path for the output PDF file
-        string pdfPath = @"C:\Output\sample.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input HTML file exists
-            if (!File.Exists(htmlPath))
+            if (args.Length != 2)
             {
-                Console.WriteLine($"Input file not found: {htmlPath}");
+                Console.WriteLine("Usage: HtmlToPdfConverter <inputHtmlPath> <outputPdfPath>");
                 return;
             }
 
-            // Load the HTML document into a workbook
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
+            string inputHtmlPath = args[0];
+            string outputPdfPath = args[1];
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(pdfPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.WriteLine($"Error: The input HTML file \"{inputHtmlPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as PDF
-            workbook.Save(pdfPath, SaveFormat.Pdf);
+            try
+            {
+                // Load the HTML file into a Workbook.
+                // HtmlLoadOptions ensures that the HTML is interpreted as a spreadsheet.
+                // The default behavior preserves line breaks, paragraph indentation and other formatting.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            Console.WriteLine("Conversion completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Conversion failed: {ex.Message}");
+                // Configure PDF save options.
+                // Setting OnePagePerSheet = false keeps the original layout (multiple pages only if needed).
+                // Compliance = PdfA1b is optional but demonstrates how to set a PDF standard.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false,
+                    Compliance = PdfCompliance.PdfA1b,
+                    // Preserve the original line spacing and indentation by not applying any scaling.
+                    // The default rendering engine respects the cell styles (including IndentLevel and WrapText).
+                    // No additional options are required for line spacing.
+                };
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"HTML file \"{Path.GetFileName(inputHtmlPath)}\" successfully converted to PDF \"{Path.GetFileName(outputPdfPath)}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

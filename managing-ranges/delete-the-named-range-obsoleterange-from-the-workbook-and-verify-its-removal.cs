@@ -1,79 +1,116 @@
-// Title: How to delete the named range "ObsoleteRange" from an Excel workbook and confirm its removal using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete specific named range and verify it no longer exists | remove a named range from an .xlsx file programmatically with Aspose.Cells | check if a named range was successfully deleted before saving workbook in .NET | C# code to find and delete "ObsoleteRange" using Aspose.Cells API | ensure named range removal after modifying an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells delete named range | C# remove Excel named range | named range existence verification Aspose.Cells | Aspose.Cells workbook save after range removal | programmatic Excel named range management .NET
+// Title: Delete a specific named range from an Excel workbook and confirm its removal using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove a named range from a workbook | how to check if a named range still exists after deletion with Aspose.Cells | C# code to delete the named range ObsoleteRange in an Excel file | verify named range removal using Aspose.Cells NameCollection | list named ranges before and after deletion with Aspose.Cells .NET
+// Tags: Aspose.Cells NameCollection.Remove usage | delete Excel named range C# | verify named range existence Aspose.Cells | manage named ranges Aspose.Cells .NET | remove specific named range from workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, searches for the named range "ObsoleteRange", removes it if present, iterates the workbook's names collection to confirm the range is gone, creates the output folder if needed, saves the modified workbook, and logs each step to the console.
-class DeleteNamedRangeExample
+// The example loads or creates a workbook, adds a named range "ObsoleteRange" if needed, removes it with NameCollection.Remove, checks that the range no longer exists, lists named ranges before and after deletion, and saves the result to an XLSX file.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        const string inputPath = "Sample.xlsx";
+        const string outputPath = "Result.xlsx";
 
+        Workbook workbook;
+
+        // Load existing workbook if the file exists; otherwise create a new one
         try
         {
-            // Verify input file existence
-            if (!File.Exists(inputPath))
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Find the named range "ObsoleteRange"
-            Name? targetRange = null;
-            foreach (Name n in workbook.Worksheets.Names)
-            {
-                if (string.Equals(n.Text, "ObsoleteRange", StringComparison.OrdinalIgnoreCase))
-                {
-                    targetRange = n;
-                    break;
-                }
-            }
-
-            // Delete the named range if it exists
-            if (targetRange != null)
-            {
-                workbook.Worksheets.Names.Remove(targetRange.Text);
-                Console.WriteLine("ObsoleteRange has been removed.");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             else
             {
-                Console.WriteLine("ObsoleteRange not found; nothing to delete.");
+                workbook = new Workbook();
+                Console.WriteLine("Input file not found. Created a new workbook.");
             }
-
-            // Verify removal
-            bool exists = false;
-            foreach (Name n in workbook.Worksheets.Names)
-            {
-                if (string.Equals(n.Text, "ObsoleteRange", StringComparison.OrdinalIgnoreCase))
-                {
-                    exists = true;
-                    break;
-                }
-            }
-            Console.WriteLine($"ObsoleteRange exists after deletion: {exists}");
-
-            // Ensure output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Fallback to a new workbook on any unexpected error
+            workbook = new Workbook();
+            Console.WriteLine($"Error loading workbook: {ex.Message}. Created a new workbook.");
+        }
+
+        // Ensure there is at least one worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "DataSheet";
+
+        // Populate some cells (optional, just to have a range to name)
+        sheet.Cells["A1"].PutValue(10);
+        sheet.Cells["B1"].PutValue(20);
+        sheet.Cells["A2"].PutValue(30);
+        sheet.Cells["B2"].PutValue(40);
+
+        // Work with named ranges via the worksheet collection's Names collection
+        NameCollection names = workbook.Worksheets.Names;
+        const string namedRange = "ObsoleteRange";
+        string rangeRef = $"{sheet.Name}!A1:B2";
+
+        // Add the named range if it does not already exist
+        try
+        {
+            if (names[namedRange] == null)
+            {
+                // Add the name first, then set its reference
+                int index = names.Add(namedRange);
+                Name name = names[index];
+                name.RefersTo = rangeRef;
+                Console.WriteLine($"Added named range \"{namedRange}\" referring to \"{rangeRef}\".");
+            }
+            else
+            {
+                Console.WriteLine($"Named range \"{namedRange}\" already exists.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error adding named range \"{namedRange}\": {ex.Message}");
+        }
+
+        // List all named ranges before deletion
+        Console.WriteLine("\nNamed ranges before deletion:");
+        foreach (Name n in names)
+        {
+            Console.WriteLine($"- {n.Text} => {n.RefersTo}");
+        }
+
+        // Delete the named range "ObsoleteRange"
+        try
+        {
+            names.Remove(namedRange);
+            Console.WriteLine($"\nDeleted named range \"{namedRange}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"\nError while deleting named range \"{namedRange}\": {ex.Message}");
+        }
+
+        // Verify removal
+        bool existsAfterDeletion = names[namedRange] != null;
+        Console.WriteLine($"\nVerification: Named range \"{namedRange}\" exists after deletion? {existsAfterDeletion}");
+
+        // List all named ranges after deletion
+        Console.WriteLine("\nNamed ranges after deletion:");
+        foreach (Name n in names)
+        {
+            Console.WriteLine($"- {n.Text} => {n.RefersTo}");
+        }
+
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"\nFailed to save workbook: {ex.Message}");
         }
     }
 }

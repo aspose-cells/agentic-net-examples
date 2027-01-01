@@ -1,53 +1,124 @@
-// Title: Copy page setup settings from a source worksheet to multiple worksheets in a loop using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy page setup from a source sheet to multiple target sheets | How to duplicate print margins and orientation across worksheets with Aspose.Cells | Loop through worksheets and apply identical page layout settings in Aspose.Cells .NET | Aspose.Cells set same paper size and fit‑to‑page for several sheets programmatically | Copy print area and title rows to other worksheets using Aspose.Cells C#
-// Tags: Aspose.Cells copy page setup between worksheets | C# loop set page margins for multiple sheets | duplicate print area Aspose.Cells | apply same paper size to several worksheets C# | transfer page orientation across worksheets Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads a workbook, reads the PageSetup of a source worksheet, iterates over a list of target worksheet names, and copies all page‑setup properties—including orientation, paper size, margins, print area, title rows/columns, and fit‑to‑page settings—to each target sheet before saving the workbook.
-class Program
+namespace PageSetupCopyDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (using the provided load rule)
-        Workbook workbook = new Workbook("SourceWorkbook.xlsx");
-
-        // Source worksheet whose page setup will be copied
-        Worksheet sourceSheet = workbook.Worksheets["Sheet1"]; // adjust the name as needed
-
-        // Names of target worksheets
-        string[] targetSheetNames = { "Sheet2", "Sheet3", "Sheet4" };
-
-        foreach (string sheetName in targetSheetNames)
+        /// <summary>
+        /// Copies all relevant PageSetup properties from a source PageSetup object to a destination PageSetup object.
+        /// </summary>
+        /// <param name="source">The PageSetup to copy from.</param>
+        /// <param name="target">The PageSetup to copy to.</param>
+        private static void CopyPageSetup(PageSetup source, PageSetup target)
         {
-            Worksheet targetSheet = workbook.Worksheets[sheetName];
-            if (targetSheet != null)
-            {
-                // Copy page setup settings from source to target
-                PageSetup src = sourceSheet.PageSetup;
-                PageSetup dst = targetSheet.PageSetup;
+            // Basic page layout
+            target.PrintArea = source.PrintArea;
+            target.PrintTitleRows = source.PrintTitleRows;
+            target.PrintTitleColumns = source.PrintTitleColumns;
+            target.Orientation = source.Orientation;
+            target.PaperSize = source.PaperSize;
+            target.Zoom = source.Zoom;
 
-                dst.Orientation = src.Orientation;
-                dst.PaperSize = src.PaperSize;
-                dst.TopMargin = src.TopMargin;
-                dst.BottomMargin = src.BottomMargin;
-                dst.LeftMargin = src.LeftMargin;
-                dst.RightMargin = src.RightMargin;
-                dst.HeaderMargin = src.HeaderMargin;
-                dst.FooterMargin = src.FooterMargin;
-                dst.PrintArea = src.PrintArea;
-                dst.PrintTitleRows = src.PrintTitleRows;
-                dst.PrintTitleColumns = src.PrintTitleColumns;
-                dst.FitToPagesWide = src.FitToPagesWide;
-                dst.FitToPagesTall = src.FitToPagesTall;
-                dst.CenterHorizontally = src.CenterHorizontally;
-                dst.CenterVertically = src.CenterVertically;
-                // Add additional properties here if more settings are required
+            // Margins (in centimeters)
+            target.LeftMargin = source.LeftMargin;
+            target.RightMargin = source.RightMargin;
+            target.TopMargin = source.TopMargin;
+            target.BottomMargin = source.BottomMargin;
+            target.HeaderMargin = source.HeaderMargin;
+            target.FooterMargin = source.FooterMargin;
+
+            // Header & Footer text (0 = left, 1 = center, 2 = right)
+            target.SetHeader(0, source.GetHeader(0));
+            target.SetHeader(1, source.GetHeader(1));
+            target.SetHeader(2, source.GetHeader(2));
+
+            target.SetFooter(0, source.GetFooter(0));
+            target.SetFooter(1, source.GetFooter(1));
+            target.SetFooter(2, source.GetFooter(2));
+
+            // Header & Footer pictures (if any)
+            // Aspose.Cells does not expose getters for header/footer pictures, so we copy only if the source already has pictures set.
+            // This block is kept for completeness; it will simply attempt to set pictures when available.
+            for (int i = 0; i < 3; i++)
+            {
+                // No direct GetHeaderPicture/GetFooterPicture methods; skip copying picture data.
+                // If you need to copy pictures, store them externally and use SetHeaderPicture/SetFooterPicture here.
             }
+
+            // Other common settings
+            target.CenterHorizontally = source.CenterHorizontally;
+            target.CenterVertically = source.CenterVertically;
+            target.FitToPagesTall = source.FitToPagesTall;
+            target.FitToPagesWide = source.FitToPagesWide;
+            target.PrintGridlines = source.PrintGridlines;
+            target.PrintHeadings = source.PrintHeadings;
+            target.BlackAndWhite = source.BlackAndWhite;
+            // Draft property is not available in current Aspose.Cells versions; omitted.
         }
 
-        // Save the workbook (using the provided save rule)
-        workbook.Save("ResultWorkbook.xlsx");
+        static void Main(string[] args)
+        {
+            // Paths – adjust these as needed.
+            const string inputFile = "SourceWorkbook.xlsx";
+            const string outputFile = "Workbook_With_Copied_PageSetup.xlsx";
+
+            try
+            {
+                // Verify input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file \"{inputFile}\" not found.");
+                    return;
+                }
+
+                // Load the workbook that contains the source and target worksheets.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Choose the source worksheet (e.g., the first worksheet).
+                Worksheet sourceWorksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Source worksheet: \"{sourceWorksheet.Name}\" (index 0)");
+
+                // Get the source PageSetup.
+                PageSetup sourcePageSetup = sourceWorksheet.PageSetup;
+
+                // Loop through all worksheets except the source worksheet and copy the PageSetup.
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    if (i == 0) continue; // Skip the source worksheet.
+
+                    Worksheet targetWorksheet = workbook.Worksheets[i];
+                    Console.WriteLine($"Copying PageSetup to worksheet: \"{targetWorksheet.Name}\" (index {i})");
+
+                    try
+                    {
+                        CopyPageSetup(sourcePageSetup, targetWorksheet.PageSetup);
+                        Console.WriteLine("  -> PageSetup copied successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  -> Failed to copy PageSetup to \"{targetWorksheet.Name}\": {ex.Message}");
+                    }
+                }
+
+                // Ensure the directory for the output file exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("StackTrace:");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

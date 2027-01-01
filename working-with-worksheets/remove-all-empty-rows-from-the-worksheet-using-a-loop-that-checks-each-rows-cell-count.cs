@@ -1,64 +1,64 @@
-// Title: Remove empty rows from an Excel worksheet with Aspose.Cells for .NET by iterating rows and deleting blanks
-// Common Searches: C# code to delete rows that have no data in an Excel file using Aspose.Cells | Aspose.Cells loop through worksheet rows and remove blank rows | How to programmatically clean empty rows from an .xlsx with Aspose.Cells .NET | Delete empty rows in Excel using Aspose.Cells Workbook API C# | Iterate backwards through rows to avoid index shift when deleting rows Aspose.Cells
-// Tags: Aspose.Cells delete empty rows | Aspose.Cells iterate worksheet rows C# | Aspose.Cells backward row deletion .NET | Aspose.Cells check cell values before row removal | Aspose.Cells MaxDataRow usage
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, determines the last used row, iterates backward through each row, checks every cell for data, deletes rows that contain only empty cells, and saves the cleaned workbook.
-class Program
+namespace RemoveEmptyRowsDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists before loading
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the index of the last used row
-            int lastRowIndex = worksheet.Cells.MaxDataRow;
-
-            // Iterate backwards to avoid index shift when deleting rows
-            for (int rowIndex = lastRowIndex; rowIndex >= 0; rowIndex--)
+            try
             {
-                bool isEmpty = true;
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Check each cell in the current row for data
-                for (int col = 0; col <= worksheet.Cells.MaxDataColumn; col++)
+                // Work with the first worksheet (index 0).
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Determine the range of rows that actually contain data.
+                // MinDataRow/MaxDataRow are zero‑based indexes.
+                int firstDataRow = cells.MinDataRow;
+                int lastDataRow = cells.MaxDataRow;
+
+                // Iterate from the bottom up so that row deletions do not affect the loop index.
+                for (int rowIndex = lastDataRow; rowIndex >= firstDataRow; rowIndex--)
                 {
-                    if (!string.IsNullOrEmpty(worksheet.Cells[rowIndex, col].StringValue))
+                    // Retrieve the Row object.
+                    Row row = cells.Rows[rowIndex];
+
+                    // Row.IsBlank tells whether the row contains any data.
+                    // If the row is blank, remove it.
+                    if (row.IsBlank)
                     {
-                        isEmpty = false;
-                        break;
+                        // Remove the entire row.
+                        cells.DeleteRow(rowIndex);
                     }
                 }
 
-                // Delete the row if it contains no data
-                if (isEmpty)
-                {
-                    worksheet.Cells.DeleteRow(rowIndex);
-                }
-            }
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            // Save the workbook after removing empty rows
-            workbook.Save(outputPath);
-            Console.WriteLine($"Processing complete. Output saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Empty rows removed successfully. Output saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,67 +1,79 @@
-// Title: Create a multi‑page TIFF from the first three worksheets of an Excel file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export first three Excel sheets to a multi‑page TIFF | How to copy selected worksheets to a new workbook before rendering to TIFF in .NET | Aspose.Cells render workbook to TIFF with LZW compression and 300 DPI | Generate multi‑page TIFF from specific worksheets using Aspose.Cells ImageOrPrintOptions | Save Excel workbook as multi‑page TIFF with selected sheets in C#
-// Tags: selective worksheet copy Aspose.Cells | TIFF LZW compression settings ImageOrPrintOptions | multi‑page TIFF rendering with WorkbookRender | render specific Excel sheets to TIFF .NET | export Excel worksheets as multi‑page TIFF C#
+// Title: Generate a multi‑page TIFF from the first three worksheets of an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create multi‑page TIFF from selected Excel sheets | How to export the first three worksheets of a workbook to a single TIFF image in .NET | Render specific worksheets to a multi‑page TIFF using Aspose.Cells WorkbookRender | C# copy worksheets and save as LZW compressed TIFF with Aspose.Cells | Generate 300 dpi multi‑page TIFF from Excel using Aspose.Cells rendering options
+// Tags: WorkbookRender multi‑page TIFF export | ImageOrPrintOptions TIFF rendering settings | copy first three worksheets Aspose.Cells | LZW compression TIFF Aspose.Cells | 300 dpi TIFF output Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;          // For ImageType enum
-using Aspose.Cells.Rendering;       // For rendering classes
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, copies the first three worksheets into a new workbook, configures ImageOrPrintOptions for TIFF with LZW compression and 300 dpi, and uses WorkbookRender to generate a multi‑page TIFF file.
-class Program
+namespace AsposeCellsMultiPageTiff
 {
-    static void Main(string[] args)
+    // The example loads an Excel workbook, copies up to the first three worksheets into a new workbook, configures ImageOrPrintOptions for a 24‑bit LZW‑compressed TIFF at 300 dpi, and uses WorkbookRender to render all pages of the prepared workbook into a single multi‑page TIFF file, reporting the output location and total page count.
+    class Program
     {
-        // Paths – adjust as needed
-        string inputFile = "input.xlsx";
-        string outputFile = "output.tiff";
-
-        // Validate input file
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
-            return;
-        }
+            // Path to the source workbook. Adjust as needed or pass as a command‑line argument.
+            string sourcePath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        try
-        {
-            // Load the source workbook
-            Workbook sourceWb = new Workbook(inputFile);
+            // Path for the generated multi‑page TIFF.
+            string outputPath = "output_multi_page.tiff";
 
-            // Prepare a new workbook that will contain only the first three worksheets
-            Workbook targetWb = new Workbook();
-            // Remove the default empty sheet created by the constructor
-            if (targetWb.Worksheets.Count > 0)
-                targetWb.Worksheets.RemoveAt(0);
-
-            int sheetsToCopy = Math.Min(3, sourceWb.Worksheets.Count);
-            for (int i = 0; i < sheetsToCopy; i++)
+            try
             {
-                // Copy the worksheet by name (preserves data, formatting, page setup, etc.)
-                targetWb.Worksheets.AddCopy(sourceWb.Worksheets[i].Name);
+                // Validate source file existence.
+                if (!File.Exists(sourcePath))
+                {
+                    Console.Error.WriteLine($"Error: Source workbook not found at '{sourcePath}'.");
+                    return;
+                }
+
+                // Load the original workbook.
+                Workbook sourceWorkbook = new Workbook(sourcePath);
+
+                // Prepare a new workbook that will contain only the first three worksheets.
+                Workbook tiffWorkbook = new Workbook();
+
+                // Remove the default sheet that comes with a new workbook.
+                tiffWorkbook.Worksheets.Clear();
+
+                // Determine how many sheets we can copy (max 3 or total sheet count).
+                int sheetsToCopy = Math.Min(3, sourceWorkbook.Worksheets.Count);
+
+                for (int i = 0; i < sheetsToCopy; i++)
+                {
+                    // Copy the worksheet by name into the new workbook.
+                    // AddCopy creates a copy of the specified sheet in the target workbook.
+                    tiffWorkbook.Worksheets.AddCopy(sourceWorkbook.Worksheets[i].Name);
+                }
+
+                // Configure image rendering options for TIFF output.
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Tiff,                     // Output format.
+                    TiffCompression = TiffCompression.CompressionLZW, // LZW compression for reasonable size.
+                    TiffColorDepth = ColorDepth.Format24bpp,        // 24‑bit color depth.
+                    HorizontalResolution = 300,                     // Optional: higher DPI for better quality.
+                    VerticalResolution = 300
+                };
+
+                // Create a renderer for the prepared workbook.
+                WorkbookRender renderer = new WorkbookRender(tiffWorkbook, renderOptions);
+
+                // Render the entire workbook (all its pages) to a multi‑page TIFF file.
+                renderer.ToImage(outputPath);
+
+                Console.WriteLine($"Multi‑page TIFF successfully created at '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Total pages rendered: {renderer.PageCount}");
             }
-
-            // Configure image rendering options for TIFF
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            catch (Exception ex)
             {
-                ImageType = ImageType.Tiff,                         // Output format
-                TiffCompression = TiffCompression.CompressionLZW, // LZW compression
-                TiffColorDepth = ColorDepth.Format24bpp,            // 24‑bit color depth
-                HorizontalResolution = 300,                         // DPI
-                VerticalResolution = 300
-            };
-
-            // Render the workbook to a multi‑page TIFF file
-            WorkbookRender renderer = new WorkbookRender(targetWb, imgOptions);
-            renderer.ToImage(outputFile); // Renders whole workbook as a multi‑page TIFF
-
-            Console.WriteLine($"Multi‑page TIFF generated successfully: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while generating the TIFF:");
-            Console.WriteLine(ex.Message);
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

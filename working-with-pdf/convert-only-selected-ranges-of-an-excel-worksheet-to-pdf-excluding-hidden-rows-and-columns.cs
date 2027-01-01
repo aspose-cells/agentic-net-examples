@@ -1,42 +1,52 @@
-// Title: Convert selected Excel ranges to PDF while skipping hidden rows and columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells export multiple non‑contiguous ranges to PDF in C# | How to ignore hidden rows and columns when saving Excel as PDF with Aspose.Cells | Set print area for several ranges before PDF conversion using Aspose.Cells .NET | C# code to save specific worksheet ranges to PDF with Aspose.Cells | Aspose.Cells PDF conversion exclude hidden rows columns example
-// Tags: selected ranges PDF export Aspose.Cells | exclude hidden rows columns PDF Aspose.Cells | print area multiple ranges Aspose.Cells | PdfSaveOptions OnePagePerSheet false | C# Aspose.Cells Excel to PDF conversion
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, defines comma‑separated cell ranges (e.g., "A1:C10,E5:G15"), assigns them to the worksheet's PrintArea, configures PdfSaveOptions to keep the original layout, ensures the output folder exists, and saves only the specified ranges as a PDF. Hidden rows and columns are automatically omitted during the conversion.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        // 0 - input Excel file path
+        // 1 - output PDF file path
+        // 2..n - one or more cell ranges to include (e.g., A1:C10)
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: Program.exe <inputExcelPath> <outputPdfPath> <range1> [<range2> ...]");
+            Console.WriteLine("Example: Program.exe input.xlsx output.pdf A1:C10 E5:G12");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+            return;
+        }
+
+        // Combine all supplied ranges into a single PrintArea string separated by commas
+        string[] rangeArgs = new string[args.Length - 2];
+        Array.Copy(args, 2, rangeArgs, 0, rangeArgs.Length);
+        string printArea = string.Join(",", rangeArgs);
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the workbook from the specified Excel file
             Workbook workbook = new Workbook(inputPath);
 
-            // Define the ranges to export (comma‑separated)
-            string selectedRanges = "A1:C10,E5:G15";
+            // Choose the first worksheet (adjust if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Apply the print area to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.PageSetup.PrintArea = selectedRanges;
+            // Set the print area to the user‑specified ranges (comma‑separated list)
+            worksheet.PageSetup.PrintArea = printArea;
 
-            // Configure PDF save options
+            // Configure PDF save options (one page per sheet)
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = false // keep original layout
+                OnePagePerSheet = true
             };
 
             // Ensure the output directory exists
@@ -46,13 +56,17 @@ class Program
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the selected ranges to a PDF file using the options overload
+            // Save the selected ranges as a PDF file
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved to {outputPath}");
+
+            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
+            Console.WriteLine($"Included ranges: {printArea}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

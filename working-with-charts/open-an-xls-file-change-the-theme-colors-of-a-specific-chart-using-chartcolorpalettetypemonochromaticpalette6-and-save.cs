@@ -1,22 +1,28 @@
-// Title: Changing a chart's theme to MonochromaticPalette6 in an existing XLS workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change chart color palette to MonochromaticPalette6 in an existing XLS file | Set Excel chart series colors programmatically with Aspose.Cells .NET | Load an XLS workbook, apply a monochrome palette to a chart, and save it using Aspose.Cells | How to apply a monochrome color palette to a chart in C# with Aspose.Cells | Update chart theme colors in an XLS workbook without opening Excel
-// Tags: Aspose.Cells ChangeColors chart series | MonochromaticPalette6 chart color palette | modify chart theme XLS workbook | C# Aspose.Cells XlsSaveOptions | apply custom color palette to Excel chart
+// Title: Update a chart's color palette to MonochromaticPalette6 in an existing XLS workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change chart series colors to MonochromaticPalette6 in an XLS file | How to apply a monochrome color theme to a chart in an existing XLS workbook with Aspose.Cells | Programmatically set chart color palette to MonochromaticPalette6 using Aspose.Cells for .NET | C# load XLS, modify chart theme colors, and save with Aspose.Cells | Change chart theme colors in legacy XLS format using Aspose.Cells chart API
+// Tags: chart color palette modification Aspose.Cells | apply monochromatic palette to chart series C# | update chart theme in legacy XLS format | Aspose.Cells XlsSaveOptions retain chart styling | programmatic chart theming with Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartColorPaletteDemo
+namespace AsposeCellsChartThemeDemo
 {
-    // The example loads an existing XLS workbook, accesses the first worksheet and its first chart, changes the chart's series colors to the MonochromaticPalette6 palette via the ChangeColors method, and saves the workbook as a new XLS file using XlsSaveOptions.
+    // The example loads an existing XLS workbook, accesses the first worksheet and its first chart, changes the chart's series colors to the MonochromaticPalette6 palette via Chart.NSeries.ChangeColors, and saves the workbook back to XLS using XlsSaveOptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths.
-            // If command‑line arguments are supplied, use them; otherwise fall back to defaults.
-            string inputPath = args.Length > 0 ? args[0] : "input.xls";
-            string outputPath = args.Length > 1 ? args[1] : "output.xls";
+            // Input and output file paths.
+            // You can modify these paths or pass them as command‑line arguments.
+            string inputPath = "input.xls";
+            string outputPath = "output.xls";
+
+            // If arguments are supplied, use them.
+            if (args.Length >= 1)
+                inputPath = args[0];
+            if (args.Length >= 2)
+                outputPath = args[1];
 
             try
             {
@@ -30,37 +36,33 @@ namespace AsposeCellsChartColorPaletteDemo
                     return;
                 }
 
-                // Use the first worksheet (you can modify this to target a specific sheet).
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Use the first worksheet (you can change the index if needed).
+                Worksheet sheet = workbook.Worksheets[0];
 
                 // Ensure the worksheet contains at least one chart.
-                if (worksheet.Charts.Count == 0)
+                if (sheet.Charts.Count == 0)
                 {
-                    Console.WriteLine($"Worksheet \"{worksheet.Name}\" does not contain any charts.");
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" does not contain any charts.");
                     return;
                 }
 
-                // Select the first chart in the worksheet.
-                // Replace the index with the appropriate chart number if needed.
-                Chart chart = worksheet.Charts[0];
+                // Get the first chart in the worksheet.
+                Chart chart = sheet.Charts[0];
 
-                // Change the color palette of the chart's series collection to MonochromaticPalette6.
-                // The ChangeColors method is defined on SeriesCollection.
+                // Change the color palette of the chart's series collection
+                // to the monochromatic palette based on Accent6 (value 6).
                 chart.NSeries.ChangeColors(ChartColorPaletteType.MonochromaticPalette6);
-                Console.WriteLine("Chart color palette changed to MonochromaticPalette6.");
 
-                // Save the modified workbook as an XLS file.
-                // XlsSaveOptions is used to ensure the correct format and to demonstrate explicit save options.
+                // Save the workbook as an XLS file using XlsSaveOptions.
                 XlsSaveOptions saveOptions = new XlsSaveOptions();
                 workbook.Save(outputPath, saveOptions);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+
+                Console.WriteLine($"Chart theme colors updated successfully. Saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Output any errors that occur during processing.
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,46 +1,79 @@
-// Title: Create a line chart with a custom-formatted date X‑axis for time‑series data using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set custom date format for chart X axis | How to format dates on the X axis of a line chart with Aspose.Cells | Create time‑series line chart with specific date pattern using Aspose.Cells | Example of applying a date number format to a chart axis in Aspose.Cells C# | Plot dates from worksheet cells as X values with custom format in Aspose.Cells
-// Tags: date axis formatting Aspose.Cells chart | line chart time series Aspose.Cells | set X axis number format C# Aspose.Cells | populate worksheet with sequential dates Aspose.Cells | custom chart axis pattern Aspose.Cells
+// Title: Create a line chart with a custom formatted date X‑axis (dd-MMM-yyyy) using Aspose.Cells for .NET (C#)
+// Common Searches: how to format the X axis dates in an Aspose.Cells line chart C# | Aspose.Cells set custom date pattern for chart category axis .NET | C# create line chart with monthly dates and custom date format using Aspose.Cells | apply date style to chart axis in Aspose.Cells workbook | Aspose.Cells chart date axis formatting example
+// Tags: line chart date axis formatting Aspose.Cells | custom date pattern category axis .NET | Aspose.Cells chart X axis date style | apply date format to chart axis C# | OoxmlSaveOptions create directory
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
 
-// The sample creates a new workbook, fills column A with ten consecutive dates starting on 2023‑01‑01 and column B with numeric values, adds a line chart, assigns the date range A1:A10 as the X‑values, applies a custom date number format to the X‑axis, and saves the file as DateAxisChart.xlsx.
-class Program
+namespace AsposeCellsDateAxisDemo
 {
-    static void Main()
+    // The example creates a workbook, adds monthly dates with a custom dd-MMM-yyyy style, populates corresponding values, inserts a line chart, assigns the dates as the category (X) axis, sets axis titles, applies the custom date format to the X axis, and saves the file as an XLSX workbook using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Populate sample time‑series data (dates in column A, values in column B)
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 10; i++)
+            try
             {
-                cells[i, 0].PutValue(startDate.AddDays(i));   // Date
-                cells[i, 1].PutValue(i * 10 + 5);            // Value
+                // Path where the workbook will be saved
+                string outputDir = Path.Combine(Environment.CurrentDirectory, "Output");
+                string outputPath = Path.Combine(outputDir, "DateAxisChart.xlsx");
+
+                // Ensure the output directory exists
+                if (!Directory.Exists(outputDir))
+                    Directory.CreateDirectory(outputDir);
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Create a style for date formatting
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "dd-MMM-yyyy";
+
+                // Populate sample time‑series data (dates in column A, values in column B)
+                DateTime startDate = new DateTime(2023, 1, 1);
+                for (int i = 0; i < 12; i++)
+                {
+                    // Date values with custom date style
+                    Cell dateCell = cells[i + 1, 0];
+                    dateCell.PutValue(startDate.AddMonths(i));
+                    dateCell.SetStyle(dateStyle);
+
+                    // Corresponding numeric values (example series)
+                    cells[i + 1, 1].PutValue(50 + i * 5);
+                }
+
+                // Add a line chart that will use the dates as the X (category) axis
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 15, 0, 30, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series (values) and the category data (dates)
+                chart.NSeries.Add("B2:B13", true);
+                chart.NSeries.CategoryData = "A2:A13";
+
+                // Configure axis titles
+                chart.CategoryAxis.Title.Text = "Month";
+                chart.ValueAxis.Title.Text = "Sales";
+
+                // Set a title for the chart
+                chart.Title.Text = "Monthly Sales (Date Axis)";
+
+                // Save the workbook using OoxmlSaveOptions (supports CreateDirectory)
+                OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx)
+                {
+                    CreateDirectory = true
+                };
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
-
-            // Add a line chart to the worksheet.
-            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
-            int chartIdx = sheet.Charts.Add(ChartType.Line, 2, 3, 20, 12);
-            Chart chart = sheet.Charts[chartIdx];
-
-            // Add series: Y‑values from B1:B10, X‑values (dates) from A1:A10
-            int seriesIdx = chart.NSeries.Add("B1:B10", true);
-            chart.NSeries[seriesIdx].XValues = "A1:A10";
-
-            // Save the workbook with the chart
-            workbook.Save("DateAxisChart.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

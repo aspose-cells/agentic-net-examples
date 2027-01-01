@@ -1,72 +1,107 @@
-// Title: Retrieve and modify a FontSetting from a shape's TextBody using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get FontSetting from a shape's TextBody | change font style of text inside a shape with Aspose.Cells .NET | apply color and underline to a substring of shape text in Aspose.Cells | modify bold italic size of shape text via FontSettingCollection Aspose.Cells | format specific character range in a shape's TextBody using Aspose.Cells C#
-// Tags: shape TextBody FontSettingCollection manipulation | modify shape text font attributes Aspose.Cells | apply style to subrange of shape text Aspose.Cells | C# Aspose.Cells shape font formatting | retrieve first FontSetting from shape TextBody
-
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Drawing.Texts;
 
-namespace FontSettingFromShapeDemo
+namespace FontSettingDemo
 {
-    // The example creates a workbook, adds a rectangle shape, accesses its TextBody (a FontSettingCollection), retrieves the first FontSetting, and updates font properties such as bold, italic, size, color, and name. It also demonstrates using TextBody.Format with a Style and StyleFlag to color and underline a specific character range, then saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output Excel file
-            string outputPath = "ShapeFontSettingDemo.xlsx";
+            // Paths for input and output workbooks
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
+            Workbook workbook = null;
             try
             {
-                // 1. Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Load an existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("No input file found. Created a new workbook.");
+                }
 
-                // 2. Add a rectangle shape to the worksheet
-                // Parameters: upper left row, upper left column, lower right row, lower right column, width (pixels), height (pixels)
-                Shape rectangle = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 200, 100);
-                rectangle.Name = "DemoRectangle";
+                // Work with the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // 3. Access the TextBody (FontSettingCollection) of the shape
-                FontSettingCollection textBody = rectangle.TextBody;
+                // Ensure there is at least one shape. If none, add a rectangle shape.
+                Shape shape;
+                if (sheet.Shapes.Count > 0)
+                {
+                    shape = sheet.Shapes[0];
+                    Console.WriteLine($"Using existing shape of type {shape.AutoShapeType}.");
+                }
+                else
+                {
+                    // Add a rectangle shape at row 2, column 2 with width/height of 150 pixels.
+                    shape = sheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
+                    Console.WriteLine("Added a new rectangle shape.");
+                }
 
-                // 4. Set the initial text for the shape
-                textBody.Text = "Aspose.Cells FontSetting Demo";
+                // Access the TextBody of the shape (FontSettingCollection)
+                FontSettingCollection textBody = shape.TextBody;
 
-                // 5. Retrieve the first FontSetting object from the collection
-                // After setting text, the collection contains at least one FontSetting representing the whole text run
-                FontSetting firstFontSetting = textBody[0];
+                // Set some initial text if the shape is empty
+                if (string.IsNullOrEmpty(textBody?.Text))
+                {
+                    textBody.Text = "Aspose Cells FontSetting Demo";
+                    Console.WriteLine("Initialized shape text.");
+                }
 
-                // 6. Modify the appearance of the text via the FontSetting object
-                firstFontSetting.Font.IsBold = true;
-                firstFontSetting.Font.IsItalic = true;
-                firstFontSetting.Font.Size = 18;
-                firstFontSetting.Font.Color = Color.DarkBlue;
-                firstFontSetting.Font.Name = "Calibri";
+                // Display current text
+                Console.WriteLine($"Current Text: \"{textBody.Text}\"");
 
-                // 7. Optionally, demonstrate using the Format method to change a sub‑range
-                // Change characters 8‑14 ("Cells") to red and underline
+                // Retrieve the first FontSetting object (index 0)
+                FontSetting fontSetting = textBody[0];
+
+                // Modify the appearance of the text via the FontSetting's Font property
+                fontSetting.Font.IsBold = true;
+                fontSetting.Font.IsItalic = true;
+                fontSetting.Font.Size = 18;               // Font size in points
+                fontSetting.Font.Color = Color.DarkBlue;  // Text color
+                fontSetting.Font.Name = "Calibri";        // Font family
+
+                Console.WriteLine("Modified FontSetting of the first text run:");
+                Console.WriteLine($"  Bold   : {fontSetting.Font.IsBold}");
+                Console.WriteLine($"  Italic : {fontSetting.Font.IsItalic}");
+                Console.WriteLine($"  Size   : {fontSetting.Font.Size}");
+                Console.WriteLine($"  Color  : {fontSetting.Font.Color}");
+                Console.WriteLine($"  Name   : {fontSetting.Font.Name}");
+
+                // Optionally, format a specific range of characters using the collection's Format method.
+                // Here we format characters 0-5 (the word "Aspose") to be red and underlined.
                 Style style = workbook.CreateStyle();
                 style.Font.Color = Color.Red;
                 style.Font.Underline = FontUnderlineType.Single; // Correct enum usage
 
-                StyleFlag flag = new StyleFlag();
-                flag.FontColor = true;
-                flag.FontUnderline = true;
+                StyleFlag flag = new StyleFlag
+                {
+                    FontColor = true,
+                    FontUnderline = true
+                };
 
-                // Apply the style to the specified range (start index, length)
-                textBody.Format(8, 5, style.Font, flag);
+                // Apply the style to the first 6 characters (0 based index, length 6)
+                textBody.Format(0, 6, style.Font, flag);
+                Console.WriteLine("Applied additional formatting to the first 6 characters.");
 
-                // 8. Save the workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

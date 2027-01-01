@@ -1,50 +1,81 @@
-// Title: Set a shape's Z-order to the default layer (zero) and verify it with Aspose.Cells for .NET (C#)
-// Common Searches: how to set a shape ZOrderPosition to 0 using Aspose.Cells C# | Aspose.Cells C# verify shape Z-order after adding rectangle | reset shape layering to default in an Excel worksheet with Aspose.Cells | C# code to check shape ZOrderPosition value in a workbook | Aspose.Cells set shape order to bottom layer programmatically
-// Tags: Aspose.Cells shape ZOrderPosition manipulation | C# set shape Z-order in Excel workbook | default layer positioning for Excel shapes | verify shape ordering with Aspose.Cells API | add rectangle shape and adjust Z-order .NET
+// Title: How to set a shape's Z‑order to 0 (send to back) and verify its position using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move shape to back layer Z-order 0 | C# Aspose.Cells verify shape Z-order after ToFrontOrBack call | Set shape Z-order index 0 in an Excel workbook with Aspose.Cells | How to send overlapping shapes to the backmost layer using Aspose.Cells .NET | Check shape order in worksheet.Shapes collection Aspose.Cells
+// Tags: Aspose.Cells shape Z-order manipulation | C# ToFrontOrBack method Aspose.Cells | worksheet.Shapes collection order verification | Aspose.Cells send shape to back layer | Excel workbook shape layering Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, sets its ZOrderPosition to 0 to place it on the default layer, confirms the property value, and saves the workbook as an .xlsx file.
-class Program
+namespace ShapeZOrderDemo
 {
-    static void Main()
+    // The example creates a workbook, adds two overlapping rectangle shapes, uses the ToFrontOrBack method with a negative offset equal to the shape collection count to move the second shape to Z‑order 0 (back), verifies the new order by checking indices in the worksheet.Shapes collection, and saves the file as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 80, 40);
-
-            // Set the Z-order of the shape to zero (default layer position)
-            shape.ZOrderPosition = 0;
-
-            // Verify that the Z-order is set to zero
-            if (shape.ZOrderPosition == 0)
+            try
             {
-                Console.WriteLine("Shape Z-order successfully set to zero (default layer).");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add two overlapping rectangle shapes
+                // shapeA will be added first, shapeB second (so B is on top by default)
+                Shape shapeA = worksheet.Shapes.AddRectangle(2, 2, 150, 150, 0, 0);
+                shapeA.Name = "ShapeA";
+                shapeA.Fill.FillType = FillType.Solid;
+                shapeA.Fill.SolidFill.Color = Color.LightGreen;
+
+                Shape shapeB = worksheet.Shapes.AddRectangle(4, 4, 150, 150, 0, 0);
+                shapeB.Name = "ShapeB";
+                shapeB.Fill.FillType = FillType.Solid;
+                shapeB.Fill.SolidFill.Color = Color.LightCoral;
+
+                Console.WriteLine("Initial Z‑order:");
+                Console.WriteLine($"  {shapeA.Name} is at index 0 (back)");
+                Console.WriteLine($"  {shapeB.Name} is at index 1 (front)");
+
+                // ------------------------------------------------------------
+                // Send ShapeB to the backmost layer
+                // Use ToFrontOrBack with a negative value larger than the collection count
+                // ------------------------------------------------------------
+                try
+                {
+                    shapeB.ToFrontOrBack(-worksheet.Shapes.Count);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error adjusting Z‑order: {ex.Message}");
+                }
+
+                // Verify the operation by checking the order of the shapes collection.
+                // The Shapes collection preserves Z‑order: index 0 = back, last index = front.
+                int indexA = worksheet.Shapes.IndexOf(shapeA);
+                int indexB = worksheet.Shapes.IndexOf(shapeB);
+
+                Console.WriteLine("\nAfter sending ShapeB to back:");
+                Console.WriteLine($"  {shapeA.Name} index in Shapes collection: {indexA}");
+                Console.WriteLine($"  {shapeB.Name} index in Shapes collection: {indexB}");
+
+                if (indexB == 0 && indexA == 1)
+                {
+                    Console.WriteLine("Verification succeeded: ShapeB is now at Z‑order 0 (back).");
+                }
+                else
+                {
+                    Console.WriteLine("Verification failed: Unexpected Z‑order indices.");
+                }
+
+                // Save the workbook so the result can be inspected manually if needed
+                string outputPath = "ShapeZOrderDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected Z-order value: {shape.ZOrderPosition}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Define output file path
-            string outputPath = "ShapeZOrderDemo.xlsx";
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

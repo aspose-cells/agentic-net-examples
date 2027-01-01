@@ -1,70 +1,167 @@
-// Title: C# example to log Excel cells that do not change font color after applying a theme with Aspose.Cells
-// Common Searches: how to detect cells that didn't update font color after applying a theme using Aspose.Cells C# | Aspose.Cells log cells unchanged after theme change .NET | C# code to record Excel cells whose formatting remains the same after theme application | track cells that fail to reflect theme changes in an Aspose.Cells workbook | write a log of cells with unchanged font color after loading a theme with Aspose.Cells
-// Tags: record unchanged font color cells after theme application | track cell style persistence with Aspose.Cells | verify Excel theme impact on cell formatting .NET | audit cells that ignore theme changes | Aspose.Cells workbook theme change audit
+// Title: C# script to log Excel cells that do not update their style after applying a theme with Aspose.Cells
+// Common Searches: how to log cells that keep the same style after using Aspose.Cells ChangeTheme in C# | detect unchanged cell formatting after applying a theme with Aspose.Cells .NET | compare cell style before and after theme change using Aspose.Cells workbook | Aspose.Cells C# capture cell style snapshot and write failures to a log file | validate theme application on an Excel workbook and list cells that failed to update
+// Tags: Aspose.Cells theme change validation | log cells with unchanged style .NET | capture cell style snapshot Aspose.Cells | compare original and updated cell styles C# | detect failed style updates after ChangeTheme
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The script loads an Excel workbook, captures each cell's original font color, optionally applies a theme, recalculates formulas, then compares the current font color to the original. Cells whose font color did not change are collected, written to a text log, and the workbook is saved, with error handling for robustness.
-class ThemeChangeLogger
+namespace ThemeChangeCellValidator
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, records the style of every used cell, attempts to apply a specified theme via reflection, recalculates formulas, captures the styles again, and then compares font color, background color, and font name. Cells whose styles did not change—or that disappear—are written to a log file and reported on the console, with directory handling and error reporting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string logPath = "ThemeChangeLog.txt";
-
-            // Load workbook; create a new one if the input file is missing
-            Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
-
-            // Store original font colors for all cells (key: cell address, value: ARGB integer)
-            var originalColors = new Dictionary<string, int>();
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length < 2)
             {
-                foreach (Cell cell in sheet.Cells)
-                {
-                    Style style = cell.GetStyle();
-                    originalColors[cell.Name] = style.Font.Color.ToArgb();
-                }
+                Console.WriteLine("Usage: ThemeChangeCellValidator <inputFile> <themeName> [logFile]");
+                return;
             }
 
-            // NOTE: Aspose.Cells does not expose a direct SetTheme(string) method in all versions.
-            // If a theme needs to be applied, load a theme file via Theme.LoadTheme and assign it.
-            // For this example we skip theme application to keep the code compatible.
+            string inputFile = args[0];
+            string themeName = args[1];
+            string logFile = args.Length >= 3 ? args[2] : "failed_cells.log";
 
-            // Recalculate formulas after any changes (none in this case)
-            workbook.CalculateFormula();
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                return;
+            }
 
-            // Collect cells whose font color did not change
-            var failedCells = new List<string>();
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+
+                // Enable shared mode for revision tracking (optional)
+                workbook.Settings.Shared = true;
+
+                // Capture original styles of all used cells
+                var originalCellStyles = CaptureCellStyles(workbook);
+
+                // Attempt to change the theme using reflection (method may not exist in older versions)
+                var changeThemeMethod = typeof(Workbook).GetMethod("ChangeTheme", new[] { typeof(string) });
+                if (changeThemeMethod != null)
+                {
+                    changeThemeMethod.Invoke(workbook, new object[] { themeName });
+                }
+                else
+                {
+                    Console.WriteLine("ChangeTheme method is not available in this Aspose.Cells version. Skipping theme change.");
+                }
+
+                // Recalculate formulas (themes may affect number formats)
+                workbook.CalculateFormula();
+
+                // Capture styles after the (attempted) theme change
+                var updatedCellStyles = CaptureCellStyles(workbook);
+
+                // Determine cells that did not reflect any style change
+                List<string> failedCells = new List<string>();
+
+                foreach (var kvp in originalCellStyles)
+                {
+                    string address = kvp.Key;
+                    Style originalStyle = kvp.Value;
+
+                    if (!updatedCellStyles.TryGetValue(address, out Style updatedStyle))
+                    {
+                        // Cell disappeared after theme change – treat as failure.
+                        failedCells.Add($"{address} (cell missing after theme change)");
+                        continue;
+                    }
+
+                    bool fontColorChanged = !originalStyle.Font.Color.Equals(updatedStyle.Font.Color);
+                    bool bgColorChanged = !originalStyle.ForegroundColor.Equals(updatedStyle.ForegroundColor);
+                    bool fontNameChanged = !originalStyle.Font.Name.Equals(updatedStyle.Font.Name, StringComparison.OrdinalIgnoreCase);
+
+                    if (!fontColorChanged && !bgColorChanged && !fontNameChanged)
+                    {
+                        failedCells.Add(address);
+                    }
+                }
+
+                // Ensure the directory for the log file exists
+                try
+                {
+                    string logDir = Path.GetDirectoryName(Path.GetFullPath(logFile));
+                    if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
+                    {
+                        Directory.CreateDirectory(logDir);
+                    }
+                }
+                catch (Exception dirEx)
+                {
+                    Console.WriteLine($"Warning: Could not create log directory. {dirEx.Message}");
+                }
+
+                // Write results to console and log file
+                using (StreamWriter sw = new StreamWriter(logFile, false))
+                {
+                    if (failedCells.Count == 0)
+                    {
+                        string msg = "All monitored cells were updated successfully after applying the theme.";
+                        Console.WriteLine(msg);
+                        sw.WriteLine(msg);
+                    }
+                    else
+                    {
+                        string header = $"Cells that failed to update after applying theme \"{themeName}\":";
+                        Console.WriteLine(header);
+                        sw.WriteLine(header);
+                        foreach (string cellAddr in failedCells)
+                        {
+                            Console.WriteLine(cellAddr);
+                            sw.WriteLine(cellAddr);
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Log written to: {Path.GetFullPath(logFile)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static Dictionary<string, Style> CaptureCellStyles(Workbook workbook)
+        {
+            var dict = new Dictionary<string, Style>(StringComparer.OrdinalIgnoreCase);
+
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (Cell cell in sheet.Cells)
-                {
-                    string address = cell.Name;
-                    Style style = cell.GetStyle();
-                    int newColor = style.Font.Color.ToArgb();
+                // Get the used range; fully qualify to avoid ambiguity with System.Range
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
 
-                    if (originalColors.TryGetValue(address, out int originalColor) && originalColor == newColor)
+                if (usedRange == null)
+                {
+                    continue; // No used cells on this sheet
+                }
+
+                int startRow = usedRange.FirstRow;
+                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                int startCol = usedRange.FirstColumn;
+                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    for (int col = startCol; col <= endCol; col++)
                     {
-                        failedCells.Add($"{sheet.Name}!{address}");
+                        Cell cell = sheet.Cells[row, col];
+                        string address = $"{sheet.Name}!{cell.Name}";
+                        // GetStyle returns a copy of the style, sufficient for our snapshot
+                        Style styleCopy = cell.GetStyle();
+                        dict[address] = styleCopy;
                     }
                 }
             }
 
-            // Write log file
-            File.WriteAllLines(logPath, failedCells);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return dict;
         }
     }
 }

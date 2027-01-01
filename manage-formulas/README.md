@@ -4,19 +4,24 @@ description: C# examples for adding, editing, copying, auditing, and validating 
 product: Aspose.Cells for .NET
 category: manage-formulas
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 227
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **227 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create and Manage Excel Formulas in C# with Aspose.Cells
 
-Create, edit, copy, audit, and validate Excel formulas in C# with Aspose.Cells for .NET. These 243 examples cover standard and localized formulas, named ranges, shared/array/dynamic formulas, table columns, external references, and precedent/dependent analysis.
+Create, edit, copy, audit, and validate Excel formulas in C# with Aspose.Cells for .NET. These 227 examples cover standard and localized formulas, named ranges, shared/array/dynamic formulas, table columns, external references, and precedent/dependent analysis.
 
 Use the adjacent [`calculate-formulas`](../calculate-formulas/) category when the primary goal is evaluating formulas, configuring the calculation engine, or monitoring recalculation.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 243 |
+| Examples | 227 |
 | Primary APIs | `Cell.Formula`, array/shared formula methods, `Name.RefersTo` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 

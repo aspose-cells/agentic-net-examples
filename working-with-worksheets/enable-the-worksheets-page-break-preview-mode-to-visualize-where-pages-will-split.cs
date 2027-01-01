@@ -1,54 +1,62 @@
-// Title: Enable Page Break Preview view for an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet to page break preview mode | How to display Excel page breaks programmatically with Aspose.Cells | C# Aspose.Cells show page break preview when generating workbook | Page break preview view not available via PageSetup in Aspose.Cells | Enable page break visualization in Excel file using Aspose.Cells .NET
-// Tags: worksheet view page break preview Aspose.Cells | Aspose.Cells page break preview support | C# worksheet view configuration Aspose.Cells | Excel workbook save with page break preview mode | Aspose.Cells page break preview limitation
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // This C# example creates a new Workbook, accesses the first Worksheet, explains that switching the worksheet view to Page Break Preview is not currently supported through the PageSetup API in Aspose.Cells for .NET, ensures the output directory exists, and saves the file as 'PageBreakPreview.xlsx' with proper error handling.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output_pagebreakpreview.xlsx";
+
+        Workbook workbook;
+
+        // Load an existing workbook if it exists; otherwise create a new one with sample data
+        if (System.IO.File.Exists(inputPath))
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // NOTE: Setting the worksheet view to Page Break Preview is not supported
-                // via the PageSetup class in recent Aspose.Cells versions. This step is omitted.
-
-                // Define output file path
-                string outputPath = "PageBreakPreview.xlsx";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with error handling
-                try
-                {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-                }
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
             }
+        }
+        else
+        {
+            workbook = new Workbook();
+            Worksheet ws = workbook.Worksheets[0];
+            ws.Name = "Sheet1";
+
+            // Populate the sheet with enough rows to demonstrate page breaks
+            for (int row = 0; row < 120; row++)
+            {
+                ws.Cells[row, 0].PutValue($"Row {row + 1}");
+                ws.Cells[row, 1].PutValue(row * 10);
+            }
+
+            Console.WriteLine("Created a new workbook with sample data.");
+        }
+
+        // Enable Page Break Preview for the first worksheet
+        Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.IsPageBreakPreview = true;
+
+        // Optional: set a comfortable zoom level for viewing
+        worksheet.Zoom = 100;
+
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved with Page Break Preview enabled to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

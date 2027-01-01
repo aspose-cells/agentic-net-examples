@@ -1,206 +1,198 @@
-// Title: Convert an HTML file to XLSX and create Excel drop‑down validation lists from <select> elements using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert HTML page to Excel workbook with data validation lists | How to generate Excel drop‑down lists from HTML <select> tags using Aspose.Cells | Parse select elements in C# and add list validation to worksheet columns | Load HTML into an Aspose.Cells workbook and apply list validation based on option values | Create dynamic column headers from HTML select names when exporting to Excel with Aspose.Cells
-// Tags: Aspose.Cells HTML to XLSX conversion | list data validation from select options Aspose.Cells | C# extract select elements with regex | dynamic column header creation Aspose.Cells | apply validation to cell range Aspose.Cells
+// Title: Convert an HTML file to Excel and create data‑validation dropdowns from <select> elements using Aspose.Cells for .NET
+// Common Searches: c# convert html page to xlsx with Aspose.Cells preserving select dropdowns | how to add Excel data validation list from html select options using Aspose.Cells | parse <select> tags in C# and generate in‑cell dropdowns in a workbook | Aspose.Cells load html and create validation columns for each select element | extract option values from html select and set validation list in Aspose.Cells
+// Tags: Aspose.Cells HTML to XLSX conversion | data validation list from HTML select Aspose.Cells | extract select options C# regex | add in‑cell dropdown column Aspose.Cells | LoadOptions LoadFormat.Html Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
 namespace HtmlToExcelWithValidation
 {
-    // The example loads an HTML file into an Aspose.Cells Workbook, extracts all <select> elements and their option values using regular expressions, creates or reuses columns named after each select's id/name, and adds list‑type data validation to a defined cell range so the Excel sheet shows drop‑down lists matching the HTML options. The workbook is then saved as an XLSX file.
+    // Simple DTO to hold information about a <select> element
+    // The example reads an HTML file, extracts all <select> elements and their option values, loads the HTML into an Aspose.Cells workbook, then adds a separate column for each select with an in‑cell dropdown list based on the extracted options, and finally saves the result as an .xlsx file.
+    public class SelectInfo
+    {
+        // Identifier of the select (id, name or generated)
+        public string Identifier { get; set; } = string.Empty;
+        public List<string> Options { get; set; } = new List<string>();
+    }
+
     class Program
     {
-        /// <param name="args">
-        /// args[0] – path to the source HTML file (default: "input.html")
-        /// args[1] – path to the destination Excel file (default: "output.xlsx")
-        /// </param>
         static void Main(string[] args)
         {
+            // ------------------------------------------------------------
+            // 1. Determine input HTML file and output Excel file paths
+            // ------------------------------------------------------------
+            string inputHtmlPath = args.Length > 0 ? args[0] : "input.html";
+            string outputExcelPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            if (!File.Exists(inputHtmlPath))
+            {
+                Console.WriteLine($"Error: HTML file not found at '{inputHtmlPath}'.");
+                return;
+            }
+
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Resolve input / output file names
-                // -----------------------------------------------------------------
-                string htmlPath = args.Length > 0 ? args[0] : "input.html";
-                string excelPath = args.Length > 1 ? args[1] : "output.xlsx";
+                // ------------------------------------------------------------
+                // 2. Parse the HTML file for <select> elements
+                // ------------------------------------------------------------
+                List<SelectInfo> selects = ExtractSelectElements(inputHtmlPath);
+                Console.WriteLine($"Found {selects.Count} <select> element(s) in the HTML.");
 
-                if (!File.Exists(htmlPath))
+                // ------------------------------------------------------------
+                // 3. Load the HTML into an Aspose.Cells workbook (converts tables)
+                // ------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+                if (workbook.Worksheets.Count == 0)
                 {
-                    Console.WriteLine($"Error: HTML file \"{htmlPath}\" does not exist.");
+                    Console.WriteLine("Error: No worksheets were created from the HTML.");
                     return;
                 }
 
-                // -----------------------------------------------------------------
-                // 2. Load the HTML into a workbook (Aspose.Cells can parse HTML)
-                // -----------------------------------------------------------------
-                Workbook workbook;
-                try
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // 4. Insert validation lists derived from <select> elements
+                // ------------------------------------------------------------
+                // We'll place each validation list in a separate column after existing data.
+                int startColumn = cells.MaxColumn + 1;
+                int headerRow = 0; // Row 0 (first row) will hold the header (identifier)
+
+                for (int i = 0; i < selects.Count; i++)
                 {
-                    workbook = new Workbook(htmlPath);
-                    Console.WriteLine("HTML successfully loaded into workbook.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load HTML with Aspose.Cells: {ex.Message}");
-                    return;
-                }
+                    SelectInfo sel = selects[i];
+                    int colIndex = startColumn + i;
 
-                // -----------------------------------------------------------------
-                // 3. Parse the HTML to extract <select> elements and their options
-                // -----------------------------------------------------------------
-                string htmlContent = File.ReadAllText(htmlPath);
-                var selects = ExtractSelectElements(htmlContent);
+                    // Write header (identifier) so the user knows what the dropdown is for
+                    cells[headerRow, colIndex].PutValue(string.IsNullOrEmpty(sel.Identifier) ? $"Select_{i + 1}" : sel.Identifier);
 
-                if (selects.Count == 0)
-                {
-                    Console.WriteLine("No <select> elements found – only HTML conversion will be performed.");
-                }
-                else
-                {
-                    Console.WriteLine($"{selects.Count} <select> element(s) detected. Adding data‑validation lists.");
-                }
+                    // Prepare the comma‑separated list required by Aspose.Cells validation
+                    string listFormula = "\"" + string.Join(",", EscapeOptions(sel.Options)) + "\"";
 
-                // -----------------------------------------------------------------
-                // 4. Add validation lists to the worksheet
-                // -----------------------------------------------------------------
-                Worksheet ws = workbook.Worksheets[0];
-                int startDataRow = 1; // Row index 1 = second row (0‑based) – first row used for headers
-                int maxRows = 1000;   // Arbitrary limit for the validation range
-
-                foreach (var select in selects)
-                {
-                    // Determine column index: try to find an existing header that matches the select name/id,
-                    // otherwise append a new column at the end.
-                    int colIndex = FindOrCreateHeaderColumn(ws, select.Name, startDataRow - 1);
-
-                    // Build a comma‑separated list for the validation formula.
-                    string listFormula = string.Join(",", select.Options);
-
-                    // Define the area where the validation will be applied.
+                    // Define the range for the validation (rows 2‑100)
+                    int firstDataRow = headerRow + 1;
+                    int lastDataRow = firstDataRow + 98; // rows 2‑100 inclusive
                     CellArea area = new CellArea
                     {
-                        StartRow = startDataRow,
-                        EndRow = maxRows,
+                        StartRow = firstDataRow,
                         StartColumn = colIndex,
+                        EndRow = lastDataRow,
                         EndColumn = colIndex
                     };
 
-                    // Add validation for the defined area.
-                    int validationIndex = ws.Validations.Add(area);
-                    Validation validation = ws.Validations[validationIndex];
+                    // Add validation for the defined area
+                    int validationIndex = sheet.Validations.Add(area);
+                    Validation validation = sheet.Validations[validationIndex];
                     validation.Type = ValidationType.List;
                     validation.Operator = OperatorType.None;
-                    validation.InCellDropDown = true;
-                    validation.IgnoreBlank = true;
                     validation.Formula1 = listFormula;
+                    validation.InCellDropDown = true;
+                    validation.ShowError = true;
+                    validation.ErrorTitle = "Invalid selection";
+                    validation.ErrorMessage = $"Please select a value from the list for '{sel.Identifier}'.";
+
+                    Console.WriteLine($"Added validation list to column {colIndex} with {sel.Options.Count} option(s).");
                 }
 
-                // -----------------------------------------------------------------
-                // 5. Save the workbook
-                // -----------------------------------------------------------------
-                try
+                // ------------------------------------------------------------
+                // 5. Save the resulting workbook
+                // ------------------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputExcelPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    workbook.Save(excelPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved successfully to \"{excelPath}\".");
+                    Directory.CreateDirectory(outputDir);
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
-                }
+
+                workbook.Save(outputExcelPath);
+                Console.WriteLine($"Excel file saved successfully to '{outputExcelPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private class SelectInfo
-        {
-            public string Name { get; set; } = string.Empty; // id or name attribute
-            public List<string> Options { get; set; } = new List<string>();
-        }
-
-        /// <summary>
-        /// Extracts all <select> elements from the supplied HTML string.
-        /// </summary>
-        /// <param name="html">Raw HTML content.</param>
+        /// <param name="htmlPath">Full path to the HTML file.</param>
         /// <returns>List of SelectInfo objects.</returns>
-        private static List<SelectInfo> ExtractSelectElements(string html)
+        private static List<SelectInfo> ExtractSelectElements(string htmlPath)
         {
             var result = new List<SelectInfo>();
+            string htmlContent = File.ReadAllText(htmlPath);
 
-            // Regex to capture <select ...>...</select> blocks.
-            // It looks for an id or name attribute to use as the column header.
-            string selectPattern = @"<select\b[^>]*?(?:id|name)\s*=\s*[""'](?<name>[^""']+)[""'][^>]*>(?<inner>.*?)</select>";
-            var selectMatches = Regex.Matches(html, selectPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            // Regex to match <select ...>...</select>
+            var selectRegex = new Regex(@"<select\b([^>]*)>(.*?)</select>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            var matches = selectRegex.Matches(htmlContent);
+            int unnamedCounter = 1;
 
-            foreach (Match selectMatch in selectMatches)
+            foreach (Match match in matches)
             {
-                var selectInfo = new SelectInfo
+                var info = new SelectInfo();
+
+                // Extract attributes from the opening <select> tag
+                string attrPart = match.Groups[1].Value;
+                string id = GetAttributeValue(attrPart, "id");
+                string name = GetAttributeValue(attrPart, "name");
+                info.Identifier = !string.IsNullOrEmpty(id) ? id :
+                                   !string.IsNullOrEmpty(name) ? name :
+                                   $"Select_{unnamedCounter++}";
+
+                // Extract <option> elements within the select
+                string innerHtml = match.Groups[2].Value;
+                var optionRegex = new Regex(@"<option\b([^>]*)>(.*?)</option>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                var optionMatches = optionRegex.Matches(innerHtml);
+
+                foreach (Match optMatch in optionMatches)
                 {
-                    Name = selectMatch.Groups["name"].Value.Trim()
-                };
+                    string optAttr = optMatch.Groups[1].Value;
+                    string optText = optMatch.Groups[2].Value.Trim();
 
-                string innerHtml = selectMatch.Groups["inner"].Value;
+                    string value = GetAttributeValue(optAttr, "value");
+                    if (string.IsNullOrEmpty(value))
+                        value = optText;
 
-                // Regex to capture <option ...>text</option>
-                string optionPattern = @"<option\b[^>]*?(?:value\s*=\s*[""'](?<value>[^""']*)[""'])?[^>]*>(?<text>.*?)</option>";
-                var optionMatches = Regex.Matches(innerHtml, optionPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
-                foreach (Match optionMatch in optionMatches)
-                {
-                    // Prefer the value attribute; if missing, use the displayed text.
-                    string value = optionMatch.Groups["value"].Success && !string.IsNullOrEmpty(optionMatch.Groups["value"].Value)
-                                   ? optionMatch.Groups["value"].Value.Trim()
-                                   : optionMatch.Groups["text"].Value.Trim();
-
-                    // Escape commas (Excel list separator) by wrapping the whole entry in double quotes.
-                    if (value.Contains(","))
-                        value = $"\"{value}\"";
-
-                    selectInfo.Options.Add(value);
+                    if (!string.IsNullOrEmpty(value))
+                        info.Options.Add(value);
                 }
 
-                // Only add if we actually found options.
-                if (selectInfo.Options.Count > 0)
-                    result.Add(selectInfo);
+                if (info.Options.Count > 0)
+                    result.Add(info);
             }
 
             return result;
         }
 
-        /// <summary>
-        /// Finds a column with the specified header text; if not found, creates a new column at the end.
-        /// Returns the zero‑based column index.
-        /// </summary>
-        /// <param name="ws">Worksheet to operate on.</param>
-        /// <param name="header">Header text to locate.</param>
-        /// <param name="headerRowIndex">Zero‑based row index where headers are stored.</param>
-        /// <returns>Column index (zero‑based).</returns>
-        private static int FindOrCreateHeaderColumn(Worksheet ws, string header, int headerRowIndex)
+        // Helper to extract attribute values from a tag attribute string
+        private static string GetAttributeValue(string attributes, string attributeName)
         {
-            // Scan existing headers.
-            int lastCol = ws.Cells.MaxColumn;
-            for (int col = 0; col <= lastCol; col++)
+            var attrRegex = new Regex($@"{attributeName}\s*=\s*[""']([^""']*)[""']", RegexOptions.IgnoreCase);
+            var match = attrRegex.Match(attributes);
+            return match.Success ? match.Groups[1].Value : string.Empty;
+        }
+
+        private static IEnumerable<string> EscapeOptions(IEnumerable<string> options)
+        {
+            foreach (var opt in options)
             {
-                var cell = ws.Cells[headerRowIndex, col];
-                if (cell != null && cell.Type == CellValueType.IsString && string.Equals(cell.StringValue, header, StringComparison.OrdinalIgnoreCase))
+                if (opt.Contains(","))
                 {
-                    return col;
+                    // Escape double quotes inside the option and wrap the whole thing in quotes
+                    string escaped = opt.Replace("\"", "\"\"");
+                    yield return $"\"{escaped}\"";
+                }
+                else
+                {
+                    yield return opt;
                 }
             }
-
-            // Header not found – create a new column after the last used column.
-            int newCol = lastCol + 1;
-            ws.Cells[headerRowIndex, newCol].PutValue(header);
-            // Optional: make the header bold.
-            Style style = ws.Workbook.CreateStyle();
-            style.Font.IsBold = true;
-            ws.Cells[headerRowIndex, newCol].SetStyle(style);
-            return newCol;
         }
     }
 }

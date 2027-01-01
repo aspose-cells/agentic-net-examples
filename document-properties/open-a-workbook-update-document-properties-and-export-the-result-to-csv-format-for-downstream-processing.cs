@@ -1,53 +1,83 @@
-// Title: Update Excel built‑in document properties and save the first worksheet as UTF‑8 CSV using Aspose.Cells for .NET
-// Common Searches: how to change author and title properties of an XLSX file with Aspose.Cells in C# | saving a worksheet to UTF‑8 encoded CSV using Aspose.Cells TxtSaveOptions | export first sheet of a workbook to CSV after updating metadata with Aspose.Cells | C# code to set built‑in document properties and convert Excel to CSV | Aspose.Cells example for modifying document properties and exporting to CSV
-// Tags: built‑in document properties modification Aspose.Cells | CSV export with UTF‑8 encoding Aspose.Cells | TxtSaveOptions for CSV C# | first worksheet to CSV Aspose.Cells | Excel metadata update .NET
+// Title: Update Excel workbook built‑in and custom document properties and export the active sheet to CSV with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set workbook Author and Title properties before saving as CSV | How to add a custom document property to an Excel file using Aspose.Cells .NET | Export only the active worksheet to a UTF‑8 CSV with Aspose.Cells TxtSaveOptions | Programmatically modify Excel metadata and generate CSV output in C# | Aspose.Cells example updating built‑in properties and converting to CSV via command line
+// Tags: update built‑in document properties Aspose.Cells | add custom workbook property Aspose.Cells | export active worksheet to CSV Aspose.Cells | TxtSaveOptions CSV configuration Aspose.Cells | UTF‑8 CSV output Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Saving;
 using System;
 using System.IO;
 using System.Text;
+using Aspose.Cells;
 
-// The sample loads an existing XLSX workbook, updates its built‑in Author, Title, and Subject properties, configures TxtSaveOptions for UTF‑8 CSV output, and saves the first worksheet as a CSV file, with error handling for missing files and runtime exceptions.
+// The example loads an Excel workbook, updates built‑in properties such as Author, Title, and Comments, adds or updates a custom property named "ProcessedBy", configures TxtSaveOptions for CSV with a comma separator and UTF‑8 encoding, and saves only the active worksheet as a CSV file to a user‑specified path, handling missing files and runtime exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expect two arguments: input workbook path and output CSV path
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> <outputCsvPath>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Validate input file existence
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.csv";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook from a file
+            // Load the workbook from the specified file
             Workbook workbook = new Workbook(inputPath);
 
+            // ------------------------------
             // Update built‑in document properties
-            workbook.BuiltInDocumentProperties.Author = "John Doe";
-            workbook.BuiltInDocumentProperties.Title = "Updated Report";
-            workbook.BuiltInDocumentProperties.Subject = "Sales Data";
+            // ------------------------------
+            // Author
+            if (workbook.BuiltInDocumentProperties.Contains("Author"))
+                workbook.BuiltInDocumentProperties["Author"].Value = "Automated Process";
 
-            // Configure CSV save options (UTF‑8 encoding)
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV)
+            // Title
+            if (workbook.BuiltInDocumentProperties.Contains("Title"))
+                workbook.BuiltInDocumentProperties["Title"].Value = "Processed Workbook";
+
+            // Comments (optional)
+            if (workbook.BuiltInDocumentProperties.Contains("Comments"))
+                workbook.BuiltInDocumentProperties["Comments"].Value = $"Properties updated on {DateTime.UtcNow:u}";
+
+            // ------------------------------
+            // Add or update a custom document property
+            // ------------------------------
+            const string customPropName = "ProcessedBy";
+            if (workbook.CustomDocumentProperties.Contains(customPropName))
+                workbook.CustomDocumentProperties[customPropName].Value = "Aspose.Cells Example";
+            else
+                workbook.CustomDocumentProperties.Add(customPropName, "Aspose.Cells Example");
+
+            // ------------------------------
+            // Export the active worksheet to CSV
+            // ------------------------------
+            // Configure CSV (text) save options
+            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
             {
-                Encoding = Encoding.UTF8
+                Separator = ',',               // Use comma as delimiter
+                ExportAllSheets = false,       // Export only the active sheet (default behavior)
+                Encoding = Encoding.UTF8       // Ensure UTF‑8 encoding for downstream processing
             };
 
-            // Export the first worksheet to CSV format
+            // Save the workbook as CSV
             workbook.Save(outputPath, csvOptions);
 
-            Console.WriteLine($"Workbook saved as CSV to: {outputPath}");
+            Console.WriteLine($"Successfully processed \"{Path.GetFileName(inputPath)}\" and saved CSV to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

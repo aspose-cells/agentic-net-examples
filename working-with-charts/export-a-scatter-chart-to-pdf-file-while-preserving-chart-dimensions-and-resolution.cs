@@ -1,99 +1,84 @@
-// Title: Export a Scatter Chart to PDF with Exact Size and 300 DPI Using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export scatter chart to PDF preserving chart size | set chart object width and height before PDF conversion Aspose.Cells | configure 300 DPI image resolution for PDF output in Aspose.Cells | keep Excel chart layout unchanged when saving as PDF with Aspose.Cells
-// Tags: scatter chart PDF export Aspose.Cells .NET | chart object dimensions Aspose.Cells | default image resolution 300 DPI Aspose.Cells | OnePagePerSheet PDF option Aspose.Cells | excel to pdf rasterization Aspose.Cells
+// Title: Export a scatter chart to PDF with exact dimensions and resolution using Aspose.Cells for .NET
+// Common Searches: how to export a scatter chart to PDF with exact size using Aspose.Cells in C# | preserving chart dimensions and resolution when saving Excel charts as PDF with Aspose.Cells | setting chart object width and height before PDF conversion in Aspose.Cells | using PdfSaveOptions to keep chart quality in PDF output Aspose.Cells | generate PDF/A-1b compliant PDF from Excel workbook containing scatter chart Aspose.Cells
+// Tags: scatter chart PDF generation Aspose.Cells | chart object dimensions Aspose.Cells | PdfSaveOptions OnePagePerSheet Aspose.Cells | PDF/A-1b compliance Aspose.Cells | export Excel chart to high‑resolution PDF Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-namespace ScatterChartToPdfDemo
+// The example creates a workbook, fills it with X/Y data, adds a scatter chart, explicitly sets the chart object's width and height to maintain visual size, configures PdfSaveOptions (including OnePagePerSheet and PDF/A-1b compliance), and saves the workbook as a PDF, preserving the chart's dimensions and resolution.
+class Program
 {
-    // The example creates a workbook, fills X‑Y data, adds a scatter chart, sets the chart object's left, top, width, and height in points, configures the workbook's default image resolution to 300 dpi, enables OnePagePerSheet in PdfSaveOptions, and saves both an .xlsx and a .pdf file where the chart retains its exact dimensions and high‑resolution rendering.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Paths for the generated files (relative to the executable folder)
-            const string excelPath = "ScatterChart.xlsx";
-            const string pdfPath = "ScatterChart.pdf";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and populate it with sample data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            try
+            // Header
+            sheet.Cells["A1"].PutValue("X");
+            sheet.Cells["B1"].PutValue("Y");
+
+            // Sample data (10 points)
+            for (int i = 0; i < 10; i++)
             {
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data
-                // ------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Header
-                cells["A1"].PutValue("X");
-                cells["B1"].PutValue("Y");
-
-                // Sample data points (10 points)
-                double[] xValues = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
-                double[] yValues = { 2, 4, 5, 7, 11, 13, 14, 18, 20, 22 };
-
-                for (int i = 0; i < xValues.Length; i++)
-                {
-                    cells[i + 1, 0].PutValue(xValues[i]); // Column A
-                    cells[i + 1, 1].PutValue(yValues[i]); // Column B
-                }
-
-                // ------------------------------------------------------------
-                // 2. Add a Scatter chart and bind it to the data range
-                // ------------------------------------------------------------
-                // Add the chart: (type, upper-left row, upper-left column, lower-right row, lower-right column)
-                int chartIndex = sheet.Charts.Add(ChartType.Scatter, 12, 0, 30, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Set the data source for the series
-                chart.NSeries.Add("B2:B11", true);
-                chart.NSeries.CategoryData = "A2:A11";
-
-                // Give the chart a title
-                chart.Title.Text = "Sample Scatter Chart";
-
-                // ------------------------------------------------------------
-                // 3. Preserve the exact chart dimensions (in points)
-                // ------------------------------------------------------------
-                chart.ChartObject.Left = 50;    // 50 points from the left edge of the sheet
-                chart.ChartObject.Top = 20;     // 20 points from the top edge of the sheet
-                chart.ChartObject.Width = 500;  // Desired width in points
-                chart.ChartObject.Height = 350; // Desired height in points
-
-                // ------------------------------------------------------------
-                // 4. Save the workbook as an Excel file (optional, for verification)
-                // ------------------------------------------------------------
-                workbook.Save(excelPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Excel file saved to '{excelPath}'.");
-
-                // ------------------------------------------------------------
-                // 5. Configure PDF save options and set image resolution
-                // ------------------------------------------------------------
-                // Set default image resolution for the workbook (applies to PDF rasterization)
-                workbook.Settings.DefaultImageResolution = 300;
-
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Render each worksheet on a single PDF page (keeps layout intact)
-                    OnePagePerSheet = true
-                };
-
-                // ------------------------------------------------------------
-                // 6. Export the workbook (including the scatter chart) to PDF
-                // ------------------------------------------------------------
-                workbook.Save(pdfPath, pdfOptions);
-                Console.WriteLine($"PDF file with preserved chart dimensions saved to '{pdfPath}'.");
+                sheet.Cells[i + 1, 0].PutValue(i);                     // X values: 0..9
+                sheet.Cells[i + 1, 1].PutValue(Math.Pow(i, 2));      // Y values: square of X
             }
-            catch (Exception ex)
+
+            // -----------------------------------------------------------------
+            // 2. Add a scatter chart and bind it to the data range.
+            // -----------------------------------------------------------------
+            // Parameters: chart type, upper‑left row, upper‑left column,
+            // lower‑right row, lower‑right column (in cells)
+            int chartIndex = sheet.Charts.Add(ChartType.Scatter, 5, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Bind series data
+            chart.NSeries.Add("B2:B11", true);          // Y values
+            chart.NSeries.CategoryData = "A2:A11";      // X values
+            chart.Title.Text = "Scatter Plot Example";
+
+            // -----------------------------------------------------------------
+            // 3. Preserve the exact visual size of the chart.
+            // -----------------------------------------------------------------
+            // Width and Height are expressed in points.
+            chart.ChartObject.Width = 600;   // Desired width
+            chart.ChartObject.Height = 400;  // Desired height
+
+            // Position the chart within the worksheet.
+            chart.ChartObject.UpperLeftRow = 5;      // Starting row (0‑based)
+            chart.ChartObject.UpperLeftColumn = 0;   // Starting column (0‑based)
+
+            // -----------------------------------------------------------------
+            // 4. Configure PDF save options to keep the chart resolution.
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Console.WriteLine("An error occurred while creating the scatter chart PDF:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+                // Optional: enforce PDF/A‑1b compliance (useful for archiving).
+                Compliance = PdfCompliance.PdfA1b,
+
+                // Ensure each worksheet is saved on a single PDF page.
+                OnePagePerSheet = true
+            };
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook as a PDF file.
+            // -----------------------------------------------------------------
+            string outputPdf = "ScatterChart.pdf";
+            workbook.Save(outputPdf, pdfOptions);
+
+            Console.WriteLine($"Scatter chart successfully exported to PDF: {outputPdf}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while exporting the scatter chart to PDF:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

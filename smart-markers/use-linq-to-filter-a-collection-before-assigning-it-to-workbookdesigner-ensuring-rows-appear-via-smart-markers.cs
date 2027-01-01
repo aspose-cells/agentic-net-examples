@@ -1,78 +1,77 @@
-// Title: Apply LINQ filtering to a collection and bind the result to WorkbookDesigner for smart‑marker row generation in Aspose.Cells for .NET
-// Common Searches: how to apply LINQ filter to a collection before setting WorkbookDesigner data source in Aspose.Cells C# | binding a filtered DataSet to WorkbookDesigner to generate rows with smart markers | populate Excel template smart markers from a LINQ‑filtered List<Person> using Aspose.Cells | filtering data by city and exporting to Excel with smart markers in .NET | Aspose.Cells WorkbookDesigner process after LINQ filtering of source data
-// Tags: LINQ filtered collection for WorkbookDesigner | Aspose.Cells smart markers DataSet binding | C# list to DataSet conversion for Excel template | Excel smart marker row generation from filtered data | city-based data filtering for Excel export
+// Title: Use LINQ to filter a list and populate Aspose.Cells WorkbookDesigner smart markers in C#
+// Common Searches: C# LINQ filter list before assigning to WorkbookDesigner smart markers Aspose.Cells | How to bind a filtered collection to smart markers using Aspose.Cells WorkbookDesigner | Aspose.Cells smart marker row expansion with LINQ filtered data source | Example of using LINQ Where clause with Aspose.Cells WorkbookDesigner in .NET | Generate rows from filtered collection using smart markers in Aspose.Cells
+// Tags: LINQ filtered collection with WorkbookDesigner | Aspose.Cells smart markers data source filtering | C# smart marker row expansion using LINQ | WorkbookDesigner SetDataSource filtered list | Aspose.Cells export filtered data to XLSX
 
 using System;
 using System.Collections.Generic;
-using System.Data;
-using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// The example loads an Excel template containing smart markers, uses LINQ to keep only persons from New York, converts the filtered List<Person> into a DataSet with a 'Persons' DataTable, assigns this DataSet to a WorkbookDesigner, processes the smart markers to expand rows, and saves the populated workbook.
-class Program
+namespace AsposeCellsSmartMarkerLinqDemo
 {
-    static void Main()
+    // The example creates a List<Person>, applies a LINQ Where clause to keep only records where Age > 25, builds a workbook with smart markers for Name and Age, assigns the filtered list to the WorkbookDesigner as the "Person" data source, processes the smart markers to expand rows, and saves the resulting XLSX file.
+    public class Person
     {
-        try
+        public string Name { get; set; }
+        public int Age { get; set; }
+
+        public Person(string name, int age)
         {
-            const string templatePath = "Template.xlsx";
-            const string resultPath = "Result.xlsx";
-
-            // Ensure the template file exists to avoid FileNotFoundException
-            if (!File.Exists(templatePath))
-                throw new FileNotFoundException($"Template file not found: {templatePath}");
-
-            // Load the Excel template that contains smart markers (e.g., &=Persons.Name)
-            Workbook workbook = new Workbook(templatePath);
-
-            // Sample data collection
-            List<Person> people = new List<Person>
-            {
-                new Person { Name = "Alice",   Age = 30, City = "New York" },
-                new Person { Name = "Bob",     Age = 25, City = "Los Angeles" },
-                new Person { Name = "Charlie", Age = 35, City = "New York" },
-                new Person { Name = "Diana",   Age = 28, City = "Chicago" }
-            };
-
-            // Use LINQ to filter the collection (e.g., only people from New York)
-            List<Person> filteredPeople = people
-                .Where(p => p.City == "New York")
-                .ToList();
-
-            // Convert the filtered list to a DataSet (required by WorkbookDesigner.SetDataSource)
-            DataSet dataSet = new DataSet();
-            DataTable table = new DataTable("Persons");
-            table.Columns.Add("Name", typeof(string));
-            table.Columns.Add("Age", typeof(int));
-            table.Columns.Add("City", typeof(string));
-
-            foreach (Person p in filteredPeople)
-            {
-                table.Rows.Add(p.Name, p.Age, p.City);
-            }
-
-            dataSet.Tables.Add(table);
-
-            // Assign the DataSet to the WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(dataSet);
-            designer.Process(); // Populate rows via smart markers
-
-            // Save the populated workbook
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            Name = name;
+            Age = age;
         }
     }
-}
 
-// Simple POCO class representing the data source for smart markers
-public class Person
-{
-    public string Name { get; set; } = string.Empty;
-    public int Age { get; set; }
-    public string City { get; set; } = string.Empty;
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // ------------------------------------------------------------
+            // 1. Prepare sample data
+            // ------------------------------------------------------------
+            List<Person> people = new List<Person>
+            {
+                new Person("John", 22),
+                new Person("Alice", 27),
+                new Person("Bob", 31),
+                new Person("Eve", 24)
+            };
+
+            // ------------------------------------------------------------
+            // 2. Filter the collection with LINQ (only Age > 25)
+            // ------------------------------------------------------------
+            List<Person> filteredPeople = people.Where(p => p.Age > 25).ToList();
+
+            // ------------------------------------------------------------
+            // 3. Build a workbook that contains smart markers
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Header row
+            sheet.Cells["A1"].PutValue("Name");
+            sheet.Cells["B1"].PutValue("Age");
+
+            // Smart markers – they will be expanded into rows after processing
+            sheet.Cells["A2"].PutValue("&Person.Name");
+            sheet.Cells["B2"].PutValue("&Person.Age");
+
+            // ------------------------------------------------------------
+            // 4. Assign the filtered collection to WorkbookDesigner
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource("Person", filteredPeople);
+
+            // ------------------------------------------------------------
+            // 5. Process smart markers and save the result
+            // ------------------------------------------------------------
+            designer.Process();
+
+            string outputPath = "SmartMarkerLinqResult.xlsx";
+            designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to: {outputPath}");
+            Console.WriteLine($"Number of rows generated (filtered collection count): {filteredPeople.Count}");
+        }
+    }
 }

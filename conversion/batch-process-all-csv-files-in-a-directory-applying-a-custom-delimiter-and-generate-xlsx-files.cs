@@ -1,72 +1,97 @@
-// Title: Batch convert CSV files in a folder to XLSX workbooks using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells batch convert csv files in a directory to xlsx | how to load multiple csv files and save as Excel workbooks with Aspose.Cells | process all csv files in a folder and export to .xlsx using Aspose.Cells C# | Aspose.Cells loop over csv files and generate xlsx files with error handling
-// Tags: batch csv to xlsx conversion Aspose.Cells | load csv workbook with LoadOptions C# | save workbook as xlsx format Aspose.Cells | iterate directory files for Excel export C# | error handling during bulk csv conversion Aspose.Cells
+// Title: Convert a folder of CSV files with a custom delimiter to XLSX using Aspose.Cells in C#
+// Common Searches: C# code to batch convert CSV files with semicolon delimiter to Excel using Aspose.Cells | How to load pipe‑delimited CSV into an Aspose.Cells workbook and save as .xlsx | Aspose.Cells TxtLoadOptions example for custom separator when processing multiple CSV files | Automate conversion of all CSV files in a directory to XLSX in .NET | Command‑line tool for converting CSV to Excel with a custom delimiter using Aspose.Cells
+// Tags: bulk csv to xlsx conversion Aspose.Cells | custom delimiter TxtLoadOptions C# | load csv with custom separator Aspose.Cells | save workbook as xlsx Aspose.Cells | process multiple csv files .net
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace CsvToXlsxBatchProcessor
+// The sample validates input and output folders, enumerates every *.csv file in the source directory, creates a TxtLoadOptions object with a user‑specified delimiter, loads each CSV into an Aspose.Cells Workbook, and saves the workbook as an .xlsx file in the target folder, logging progress and handling errors.
+class Program
 {
-    // The example scans a specified input folder for *.csv files, loads each file into an Aspose.Cells Workbook using default CSV load options, and saves it as an .xlsx file in an output folder, creating the folder if needed and handling missing files or processing errors.
-    class Program
+    /// <param name="args">
+    /// args[0] - Input directory containing CSV files.
+    /// args[1] - Output directory where XLSX files will be saved.
+    /// args[2] - Custom delimiter character (e.g., ';' or '|').
+    /// </param>
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        if (args.Length < 3)
         {
-            // Input directory containing CSV files
-            string inputDirectory = args.Length > 0 ? args[0] : @"C:\InputCsv";
-            // Output directory for generated XLSX files
-            string outputDirectory = args.Length > 1 ? args[1] : @"C:\OutputXlsx";
+            Console.WriteLine("Usage: Program <inputDir> <outputDir> <delimiter>");
+            return;
+        }
 
-            // Ensure input directory exists
-            if (!Directory.Exists(inputDirectory))
+        string inputDir = args[0];
+        string outputDir = args[1];
+        char delimiter = args[2][0]; // take first character as delimiter
+
+        if (!Directory.Exists(inputDir))
+        {
+            Console.WriteLine($"Input directory does not exist: {inputDir}");
+            return;
+        }
+
+        if (!Directory.Exists(outputDir))
+        {
+            try
             {
-                Console.WriteLine($"Input directory does not exist: {inputDirectory}");
+                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Created output directory: {outputDir}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create output directory: {ex.Message}");
                 return;
             }
-
-            // Ensure output directory exists
-            if (!Directory.Exists(outputDirectory))
-            {
-                Directory.CreateDirectory(outputDirectory);
-            }
-
-            // Get all CSV files in the input directory
-            string[] csvFiles = Directory.GetFiles(inputDirectory, "*.csv", SearchOption.TopDirectoryOnly);
-
-            foreach (string csvFilePath in csvFiles)
-            {
-                // Verify the file exists before processing
-                if (!File.Exists(csvFilePath))
-                {
-                    Console.WriteLine($"File not found: {csvFilePath}");
-                    continue;
-                }
-
-                try
-                {
-                    // Load CSV using default options (comma delimiter)
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-
-                    // Load the CSV file into a workbook
-                    Workbook workbook = new Workbook(csvFilePath, loadOptions);
-
-                    // Determine the output XLSX file path
-                    string outputFileName = Path.GetFileNameWithoutExtension(csvFilePath) + ".xlsx";
-                    string outputFilePath = Path.Combine(outputDirectory, outputFileName);
-
-                    // Save the workbook as XLSX
-                    workbook.Save(outputFilePath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Converted '{Path.GetFileName(csvFilePath)}' to '{outputFileName}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{csvFilePath}': {ex.Message}");
-                }
-            }
-
-            Console.WriteLine("Batch processing completed.");
         }
+
+        string[] csvFiles = Directory.GetFiles(inputDir, "*.csv", SearchOption.TopDirectoryOnly);
+        if (csvFiles.Length == 0)
+        {
+            Console.WriteLine("No CSV files found in the input directory.");
+            return;
+        }
+
+        Console.WriteLine($"Found {csvFiles.Length} CSV file(s). Starting conversion...");
+
+        foreach (string csvPath in csvFiles)
+        {
+            try
+            {
+                // Prepare load options with the custom delimiter
+                TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+                {
+                    Separator = delimiter,
+                    SeparatorString = delimiter.ToString(),
+                    // Optional: treat consecutive delimiters as one if needed
+                    TreatConsecutiveDelimitersAsOne = false,
+                    // Preserve text qualifiers if the CSV uses them
+                    HasTextQualifier = true,
+                    TextQualifier = '\"',
+                    // Keep default parsing behavior for numbers/dates
+                    ConvertNumericData = true,
+                    ConvertDateTimeData = true
+                };
+
+                // Load the CSV file into a workbook
+                Workbook workbook = new Workbook(csvPath, loadOptions);
+
+                // Build output file name (same base name, .xlsx extension)
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(csvPath);
+                string xlsxPath = Path.Combine(outputDir, fileNameWithoutExt + ".xlsx");
+
+                // Save as XLSX
+                workbook.Save(xlsxPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Converted: {Path.GetFileName(csvPath)} -> {Path.GetFileName(xlsxPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file '{csvPath}': {ex.Message}");
+            }
+        }
+
+        Console.WriteLine("Batch conversion completed.");
     }
 }

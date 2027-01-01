@@ -1,123 +1,133 @@
-// Title: How to filter Rectangle and Oval AutoShape objects and modify their appearance in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# filter worksheet shapes by AutoShapeType | Change fill color of rectangle and oval auto shapes in Excel using Aspose.Cells | Rotate specific auto shapes 15 degrees with Aspose.Cells .NET | Add alternative text to selected shapes in an Excel workbook using C# | Iterate over all shapes in a worksheet and process only certain types Aspose.Cells
-// Tags: filter auto shapes by type Aspose.Cells | set auto shape fill color Excel .NET | apply rotation angle to Excel shapes C# | add alternative text to auto shapes Aspose.Cells | iterate worksheet shapes collection Aspose.Cells
+// Title: C# program to filter Excel shapes by AutoShapeType and apply fill color with Aspose.Cells
+// Common Searches: how to filter shapes by AutoShapeType using Aspose.Cells in C# | change fill color of specific AutoShapeType shapes in an .xlsx with Aspose.Cells | add a comment rectangle shape next to processed shapes in Aspose.Cells C# | enumerate and modify shapes on all worksheets with Aspose.Cells .NET | parse AutoShapeType enum from command line argument in Aspose.Cells example
+// Tags: AutoShapeType shape filtering Aspose.Cells | shape fill color modification Aspose.Cells C# | insert comment rectangle shape Aspose.Cells | worksheet shape enumeration Aspose.Cells .NET | command‑line AutoShapeType parsing C#
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace ShapeFilterDemo
 {
-    // The example creates an Excel file, adds Rectangle, Oval, and Diamond auto shapes, saves it, then reloads the workbook, iterates through each worksheet's shape collection, selects only Rectangle and Oval shapes, changes their fill color to LimeGreen, rotates them 15 degrees, assigns alternative text, and saves the modified workbook.
+    // The example validates command‑line arguments, loads an Excel workbook, parses a user‑provided AutoShapeType value, iterates through every worksheet and its shapes, and for each shape matching the specified AutoShapeType it changes the fill to light green, sets alternative text, and adds a nearby comment rectangle shape containing the shape type. The modified workbook is saved and the total number of processed shapes is reported, with comprehensive error handling.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for the demo files
-            string createdFile = "shapes_demo.xlsx";
-            string filteredFile = "filtered_shapes.xlsx";
+            // Validate arguments
+            if (args == null || args.Length < 3)
+            {
+                Console.WriteLine("Usage: ShapeFilterDemo <input.xlsx> <output.xlsx> <AutoShapeType>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string shapeTypeName = args[2];
+
+            // Verify input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Parse the AutoShapeType enum value (case‑insensitive)
+            if (!Enum.TryParse<AutoShapeType>(shapeTypeName, true, out AutoShapeType targetShapeType))
+            {
+                Console.WriteLine($"Error: \"{shapeTypeName}\" is not a valid AutoShapeType.");
+                Console.WriteLine("Valid values are:");
+                foreach (var name in Enum.GetNames(typeof(AutoShapeType)))
+                {
+                    Console.WriteLine($"  {name}");
+                }
+                return;
+            }
 
             try
             {
-                // ------------------------------------------------------------
-                // Step 1: Create a workbook and add various auto shapes
-                // ------------------------------------------------------------
-                Workbook wbCreate = new Workbook();
-                Worksheet wsCreate = wbCreate.Worksheets[0];
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
 
-                // Add a Rectangle shape
-                Shape rectShape = wsCreate.Shapes.AddAutoShape(
-                    AutoShapeType.Rectangle, // type
-                    2,   // upper left row
-                    1,   // upper left column
-                    0,   // upper left row offset in pixels
-                    0,   // upper left column offset in pixels
-                    120, // width in pixels
-                    80   // height in pixels
-                );
-                rectShape.Name = "MyRectangle";
-                rectShape.Fill.SolidFill.Color = Color.LightBlue;
+                int totalMatched = 0;
 
-                // Add an Oval shape
-                Shape ovalShape = wsCreate.Shapes.AddAutoShape(
-                    AutoShapeType.Oval,
-                    5,
-                    1,
-                    0,
-                    0,
-                    100,
-                    100
-                );
-                ovalShape.Name = "MyOval";
-                ovalShape.Fill.SolidFill.Color = Color.LightCoral;
-
-                // Add a Diamond shape (will be ignored by filter)
-                Shape diamondShape = wsCreate.Shapes.AddAutoShape(
-                    AutoShapeType.Diamond,
-                    8,
-                    1,
-                    0,
-                    0,
-                    100,
-                    100
-                );
-                diamondShape.Name = "MyDiamond";
-                diamondShape.Fill.SolidFill.Color = Color.LightGreen;
-
-                // Save the workbook with the shapes
-                wbCreate.Save(createdFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook with shapes saved to '{createdFile}'.");
-
-                // ------------------------------------------------------------
-                // Step 2: Load the workbook and filter shapes by AutoShapeType
-                // ------------------------------------------------------------
-                Workbook wbLoad = new Workbook(createdFile);
-                foreach (Worksheet ws in wbLoad.Worksheets)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Processing worksheet: {ws.Name}");
-
-                    // Iterate through all shapes in the worksheet
-                    for (int i = 0; i < ws.Shapes.Count; i++)
+                    // Iterate through all shapes on the worksheet
+                    foreach (Shape shape in sheet.Shapes)
                     {
-                        Shape shape = ws.Shapes[i];
-
-                        // Ensure the shape is an auto shape (has AutoShapeType property)
-                        // All Shape objects expose AutoShapeType, but we still check for NotPrimitive
-                        AutoShapeType shapeType = shape.AutoShapeType;
-
-                        // Define the criteria: we want only Rectangle or Oval shapes
-                        bool matchesCriteria = shapeType == AutoShapeType.Rectangle ||
-                                               shapeType == AutoShapeType.Oval;
-
-                        if (matchesCriteria)
+                        // Filter by the exact AutoShapeType requested
+                        if (shape.AutoShapeType == targetShapeType)
                         {
-                            Console.WriteLine($"- Shape '{shape.Name}' (Index {i}) is a {shapeType} and will be processed.");
+                            totalMatched++;
 
-                            // Example processing: change fill color to LimeGreen and set a rotation
-                            shape.Fill.SolidFill.Color = Color.LimeGreen;
-                            shape.RotationAngle = 15; // rotate 15 degrees
+                            // Example processing: change fill color and add a comment
+                            shape.Fill.SolidFill.Color = Color.LightGreen;
+                            shape.AlternativeText = $"Processed {targetShapeType} shape";
 
-                            // Optionally, add a text label
-                            shape.AlternativeText = $"Processed {shapeType}";
-                        }
-                        else
-                        {
-                            Console.WriteLine($"- Shape '{shape.Name}' (Index {i}) is a {shapeType} and does NOT match criteria.");
+                            // Add a simple comment shape near the processed shape
+                            try
+                            {
+                                AddCommentShape(sheet, shape);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to add comment for shape \"{shape.Name}\": {ex.Message}");
+                            }
+
+                            Console.WriteLine($"Processed shape \"{shape.Name}\" on sheet \"{sheet.Name}\".");
                         }
                     }
                 }
 
+                Console.WriteLine($"Total shapes matching {targetShapeType}: {totalMatched}");
+
                 // Save the modified workbook
-                wbLoad.Save(filteredFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Filtered workbook saved to '{filteredFile}'.");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Modified workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <param name="sheet">Worksheet containing the original shape.</param>
+        /// <param name="referenceShape">Shape that was processed.</param>
+        private static void AddCommentShape(Worksheet sheet, Shape referenceShape)
+        {
+            // Determine position: place comment 10 pixels to the right of the original shape
+            const int offsetX = 10;
+            int commentLeft = referenceShape.Left + referenceShape.Width + offsetX;
+            int commentTop = referenceShape.Top;
+
+            // Add a rectangle auto shape as a comment background
+            // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
+            Shape commentShape = sheet.Shapes.AddAutoShape(
+                AutoShapeType.Rectangle,
+                0,               // upperLeftRow
+                0,               // upperLeftColumn
+                commentTop,      // top
+                commentLeft,     // left
+                50,              // height
+                150);            // width
+
+            // Style the comment shape
+            commentShape.Fill.SolidFill.Color = Color.FromArgb(255, 255, 225); // Light yellow
+            commentShape.Line.Weight = 1;
+            commentShape.Line.DashStyle = MsoLineDashStyle.Solid;
+            // Line color property may not be available in some versions; omit if not supported
+
+            // Add text to the comment shape
+            commentShape.Text = $"Processed {referenceShape.AutoShapeType}";
+            commentShape.Font.Color = Color.Black;
+            commentShape.Font.Size = 10;
+            commentShape.Font.IsBold = false;
         }
     }
 }

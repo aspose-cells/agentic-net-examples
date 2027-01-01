@@ -1,86 +1,70 @@
-// Title: Export all XML maps from an Excel workbook to separate .xml files and compress them into a zip archive using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export each XML map to its own .xml file and add to a zip archive | How to iterate XmlMapCollection and create a zip file with the exported XML using Aspose.Cells | Save multiple Excel XML maps as individual files in a compressed zip with Aspose.Cells .NET | Export XmlMap to MemoryStream and zip the results programmatically in C# | Sanitize XML map names for safe zip entry names when exporting with Aspose.Cells
-// Tags: export xml maps Aspose.Cells | Workbook.ExportXml memory stream | zip archive creation C# | safe zip entry naming for XML maps | iterate XmlMapCollection Aspose.Cells | compress multiple xml files .NET
-
 using System;
 using System.IO;
 using System.IO.Compression;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, loops through its XmlMapCollection, uses Workbook.ExportXml to write each map to a MemoryStream, sanitizes the map name for a valid file name, and stores each XML stream as a separate entry in a newly created zip archive.
-class Program
+namespace ExportMappedXmlToZip
 {
-    private static string SanitizeFileName(string name)
+    class Program
     {
-        // Replace any invalid characters with an underscore
-        string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
-        string pattern = $"[{Regex.Escape(invalidChars)}]";
-        return Regex.Replace(name, pattern, "_");
-    }
-
-    static void Main(string[] args)
-    {
-        // Determine input workbook and output zip paths
-        string inputWorkbookPath = args.Length > 0 ? args[0] : "input.xlsx";
-        string outputZipPath = args.Length > 1 ? args[1] : "mapped_xml.zip";
-
-        // Validate input workbook existence
-        if (!File.Exists(inputWorkbookPath))
+        static void Main(string[] args)
         {
-            Console.Error.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
-            return;
-        }
+            // Paths – adjust as needed. The input workbook must exist and contain at least one XML map.
+            const string inputWorkbookPath = "input.xlsx";
+            const string outputZipPath = "MappedXmlExport.zip";
 
-        try
-        {
-            // Load the workbook
-            using (Workbook workbook = new Workbook(inputWorkbookPath))
+            // Validate input file existence.
+            if (!File.Exists(inputWorkbookPath))
             {
-                // Access the collection of XML maps
+                Console.Error.WriteLine($"Error: Input workbook '{inputWorkbookPath}' not found.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Access the collection of XML maps defined in the workbook.
                 XmlMapCollection xmlMaps = workbook.Worksheets.XmlMaps;
 
                 if (xmlMaps.Count == 0)
                 {
-                    Console.WriteLine("No XML maps are defined in the workbook. No files will be exported.");
+                    Console.WriteLine("No XML maps were found in the workbook. Nothing to export.");
                     return;
                 }
 
-                // Create (or overwrite) the zip archive
+                // Create (or overwrite) the zip archive that will hold the exported XML files.
                 using (FileStream zipFileStream = new FileStream(outputZipPath, FileMode.Create, FileAccess.Write))
-                using (ZipArchive zipArchive = new ZipArchive(zipFileStream, ZipArchiveMode.Create))
+                using (ZipArchive zipArchive = new ZipArchive(zipFileStream, ZipArchiveMode.Create, leaveOpen: false))
                 {
-                    foreach (XmlMap map in xmlMaps)
+                    for (int i = 0; i < xmlMaps.Count; i++)
                     {
-                        // Export each map to a memory stream
-                        using (MemoryStream xmlStream = new MemoryStream())
+                        XmlMap map = xmlMaps[i];
+                        // Ensure a valid file name for the zip entry.
+                        string mapName = string.IsNullOrWhiteSpace(map.Name) ? $"Map_{i}" : map.Name;
+                        string entryFileName = $"{mapName}.xml";
+
+                        // Create a new entry in the zip archive.
+                        ZipArchiveEntry zipEntry = zipArchive.CreateEntry(entryFileName, CompressionLevel.Optimal);
+                        Console.WriteLine($"Exporting XML map '{mapName}' to zip entry '{entryFileName}'.");
+
+                        // Export the XML data directly into the zip entry stream.
+                        using (Stream entryStream = zipEntry.Open())
                         {
-                            // ExportXml writes the XML representation of the map into the stream
-                            workbook.ExportXml(map.Name, xmlStream);
-                            xmlStream.Position = 0; // Reset stream position for reading
-
-                            // Prepare a safe entry name
-                            string entryFileName = $"{SanitizeFileName(map.Name)}.xml";
-
-                            // Create a new entry in the zip archive
-                            ZipArchiveEntry entry = zipArchive.CreateEntry(entryFileName, CompressionLevel.Optimal);
-                            using (Stream entryStream = entry.Open())
-                            {
-                                xmlStream.CopyTo(entryStream);
-                            }
-
-                            Console.WriteLine($"Exported XML map '{map.Name}' to zip entry '{entryFileName}'.");
+                            // ExportXml overload that writes to a Stream.
+                            workbook.ExportXml(map.Name, entryStream);
                         }
                     }
                 }
 
-                Console.WriteLine($"All XML maps have been exported and compressed into '{outputZipPath}'.");
+                Console.WriteLine($"All XML maps have been exported successfully to '{outputZipPath}'.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
-            Console.Error.WriteLine(ex.StackTrace);
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

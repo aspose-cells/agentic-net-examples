@@ -1,172 +1,142 @@
-// Title: Create a separate Excel worksheet for each table in a JSON array using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells generate a new worksheet for each element of a JSON array of tables | How to import multiple JSON tables into separate sheets in an Excel workbook with Aspose.Cells | Read a JSON file containing an array of tables and export each table to its own sheet using Aspose.Cells in .NET | Aspose.Cells C# example for converting a JSON array of objects to a multi‑sheet Excel file | Map JSON object properties to column headers and rows in separate worksheets with Aspose.Cells
-// Tags: Aspose.Cells JSON to multi‑sheet Excel conversion | C# create worksheets from JSON array | Aspose.Cells write JSON object properties to cells | Export JSON tables to separate Excel sheets | Dynamic worksheet generation from JSON in .NET
+// Title: Import multiple JSON tables into separate Excel worksheets with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells import each object in a JSON array as a separate worksheet | How to use JsonUtility to create multiple sheets from a JSON file in .NET | Map JSON tables to individual Excel worksheets with Aspose.Cells JsonLayoutOptions | Read a JSON file containing several tables and generate an Excel workbook using Aspose.Cells | Clean invalid characters from JSON TableName when naming Excel sheets in C# | Save workbook after importing JSON tables with Aspose.Cells .NET
+// Tags: Aspose.Cells JsonUtility multiple table import | C# convert JSON array to individual Excel sheets | JsonLayoutOptions ArrayAsTable usage Aspose.Cells | sanitize worksheet name from JSON property C# | export JSON tables to Excel workbook Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-namespace AsposeCellsJsonToExcel
+// The example reads a JSON file that holds an array of table objects, derives a valid worksheet name from each object's TableName, extracts the Data array (or the whole object), and uses Aspose.Cells' JsonUtility with JsonLayoutOptions (ArrayAsTable, ConvertNumericOrDate, IgnoreTitle) to import each table into its own worksheet. Finally, the workbook is saved as an Excel file.
+class Program
 {
-    // The sample reads a JSON file that contains a top‑level array where each element represents a table (an array of objects). For every table it adds a new worksheet to an Aspose.Cells Workbook, writes column headers derived from the first object's property names, fills subsequent rows with primitive values, and finally saves the workbook as an .xlsx file. The code includes validation of the input file, JSON structure checks, and automatic creation of the output directory.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Path to the JSON file that contains an array of tables.
+        // Example content:
+        // [
+        //   { "TableName": "Employees", "Data": [ { "Name": "John", "Age": 30 }, { "Name": "Jane", "Age": 25 } ] },
+        //   { "TableName": "Products",  "Data": [ { "Product": "Laptop", "Price": 999.99 }, { "Product": "Phone", "Price": 599.99 } ] }
+        // ]
+        string jsonFilePath = "tables.json";
+
+        if (!File.Exists(jsonFilePath))
         {
+            Console.WriteLine($"Error: JSON file not found at path \"{jsonFilePath}\".");
+            return;
+        }
+
+        string jsonContent;
+        try
+        {
+            jsonContent = File.ReadAllText(jsonFilePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error reading JSON file: {ex.Message}");
+            return;
+        }
+
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(jsonContent);
+        }
+        catch (JsonException ex)
+        {
+            Console.WriteLine($"Invalid JSON format: {ex.Message}");
+            return;
+        }
+
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            Console.WriteLine("Error: Root element of the JSON must be an array representing multiple tables.");
+            return;
+        }
+
+        // Create a new workbook. We'll remove the default sheet and add one per table.
+        Workbook workbook = new Workbook();
+        workbook.Worksheets.Clear();
+
+        int tableIndex = 0;
+        foreach (JsonElement tableElement in document.RootElement.EnumerateArray())
+        {
+            // Determine worksheet name.
+            string sheetName = $"Sheet{tableIndex + 1}";
+            if (tableElement.TryGetProperty("TableName", out JsonElement nameProp) &&
+                nameProp.ValueKind == JsonValueKind.String)
+            {
+                sheetName = MakeValidSheetName(nameProp.GetString());
+            }
+
+            // The JSON that will be imported. Aspose's JsonUtility can handle an object or an array.
+            // If the element contains a "Data" property that holds the actual table array, use that.
+            string importJson;
+            if (tableElement.TryGetProperty("Data", out JsonElement dataProp))
+            {
+                importJson = dataProp.GetRawText();
+            }
+            else
+            {
+                // Fallback: import the whole element.
+                importJson = tableElement.GetRawText();
+            }
+
+            // Add a new worksheet.
+            Worksheet ws = workbook.Worksheets.Add(sheetName);
+
+            // Configure import options.
+            JsonLayoutOptions options = new JsonLayoutOptions
+            {
+                ArrayAsTable = true,          // Treat JSON arrays as tables.
+                ConvertNumericOrDate = true,  // Convert numbers and dates automatically.
+                IgnoreTitle = false           // Keep titles (property names) as header rows.
+            };
+
             try
             {
-                const string inputPath = "data.json";
-                const string outputPath = "output.xlsx";
-
-                // Verify that the input JSON file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.Error.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Read the JSON content
-                string jsonContent = File.ReadAllText(inputPath);
-
-                // Parse the JSON; expect a top‑level array where each element is a table
-                using JsonDocument doc = JsonDocument.Parse(jsonContent);
-                JsonElement root = doc.RootElement;
-
-                if (root.ValueKind != JsonValueKind.Array)
-                {
-                    Console.Error.WriteLine("The JSON file must contain an array of tables.");
-                    return;
-                }
-
-                // Create a new workbook and clear the default worksheet
-                Workbook workbook = new Workbook();
-                workbook.Worksheets.Clear();
-
-                int sheetNumber = 1;
-
-                // Iterate over each table element in the array
-                foreach (JsonElement tableElement in root.EnumerateArray())
-                {
-                    try
-                    {
-                        // Add a new worksheet for the current table
-                        Worksheet sheet = workbook.Worksheets.Add($"Sheet{sheetNumber}");
-                        Cells cells = sheet.Cells;
-
-                        // Expect each table element to be an array of objects (rows)
-                        if (tableElement.ValueKind != JsonValueKind.Array)
-                        {
-                            Console.Error.WriteLine($"Table {sheetNumber} is not an array. Skipping.");
-                            continue;
-                        }
-
-                        JsonElement.ArrayEnumerator rows = tableElement.EnumerateArray();
-
-                        // Determine column names from the first row
-                        if (!rows.MoveNext())
-                        {
-                            Console.Error.WriteLine($"Table {sheetNumber} contains no rows. Skipping.");
-                            continue;
-                        }
-
-                        JsonElement firstRow = rows.Current;
-                        if (firstRow.ValueKind != JsonValueKind.Object)
-                        {
-                            Console.Error.WriteLine($"First row of table {sheetNumber} is not an object. Skipping.");
-                            continue;
-                        }
-
-                        // Extract column names
-                        var columnNames = new System.Collections.Generic.List<string>();
-                        foreach (JsonProperty prop in firstRow.EnumerateObject())
-                        {
-                            columnNames.Add(prop.Name);
-                        }
-
-                        // Write header
-                        for (int col = 0; col < columnNames.Count; col++)
-                        {
-                            cells[0, col].PutValue(columnNames[col]);
-                        }
-
-                        // Write first row data
-                        WriteRow(cells, 1, columnNames, firstRow);
-
-                        int currentRowIndex = 2; // start after header and first data row
-
-                        // Write remaining rows
-                        while (rows.MoveNext())
-                        {
-                            WriteRow(cells, currentRowIndex, columnNames, rows.Current);
-                            currentRowIndex++;
-                        }
-
-                        sheetNumber++;
-                    }
-                    catch (Exception exTable)
-                    {
-                        Console.Error.WriteLine($"Error processing table {sheetNumber}: {exTable.Message}");
-                    }
-                }
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook to an Excel file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Import JSON data starting at cell A1 (row 0, column 0).
+                JsonUtility.ImportData(importJson, ws.Cells, 0, 0, options);
+                Console.WriteLine($"Successfully imported table into worksheet \"{sheetName}\".");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to import JSON into worksheet \"{sheetName}\": {ex.Message}");
             }
+
+            tableIndex++;
         }
 
-        // Helper method to write a JSON object into a worksheet row
-        private static void WriteRow(Cells cells, int rowIndex, System.Collections.Generic.List<string> columnNames, JsonElement rowElement)
+        // Save the workbook.
+        string outputPath = "MultipleTables.xlsx";
+        try
         {
-            for (int col = 0; col < columnNames.Count; col++)
-            {
-                string colName = columnNames[col];
-                if (rowElement.TryGetProperty(colName, out JsonElement valueElement))
-                {
-                    // Simplified handling for primitive JSON types
-                    switch (valueElement.ValueKind)
-                    {
-                        case JsonValueKind.String:
-                            cells[rowIndex, col].PutValue(valueElement.GetString());
-                            break;
-                        case JsonValueKind.Number:
-                            if (valueElement.TryGetInt64(out long l))
-                                cells[rowIndex, col].PutValue(l);
-                            else if (valueElement.TryGetDouble(out double d))
-                                cells[rowIndex, col].PutValue(d);
-                            break;
-                        case JsonValueKind.True:
-                        case JsonValueKind.False:
-                            cells[rowIndex, col].PutValue(valueElement.GetBoolean());
-                            break;
-                        case JsonValueKind.Null:
-                            cells[rowIndex, col].PutValue(string.Empty);
-                            break;
-                        default:
-                            // For complex types, store the raw JSON text
-                            cells[rowIndex, col].PutValue(valueElement.GetRawText());
-                            break;
-                    }
-                }
-                else
-                {
-                    // Column missing in this row; leave cell empty
-                    cells[rowIndex, col].PutValue(string.Empty);
-                }
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
+    }
+
+    static string MakeValidSheetName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "Sheet";
+
+        // Remove characters not allowed in sheet names.
+        char[] invalidChars = { ':', '\\', '/', '?', '*', '[', ']' };
+        foreach (char c in invalidChars)
+        {
+            name = name.Replace(c, '_');
+        }
+
+        // Trim to maximum length of 31 characters.
+        if (name.Length > 31)
+            name = name.Substring(0, 31);
+
+        return name;
     }
 }

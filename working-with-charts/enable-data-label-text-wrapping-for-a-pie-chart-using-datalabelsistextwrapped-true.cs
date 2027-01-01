@@ -1,52 +1,85 @@
-// Title: Enable text wrapping for pie‑chart data labels with Aspose.Cells for .NET (C#)
-// Common Searches: c# asp.net how to wrap pie chart data label text using Aspose.Cells | set DataLabels.IsTextWrapped property on a pie chart series in Aspose.Cells | example of enabling text wrap for Excel chart data labels with Aspose.Cells C# | wrap long category names in pie chart labels using Aspose.Cells .NET | Aspose.Cells chart label formatting to prevent truncation in pie charts
-// Tags: Aspose.Cells pie chart label text wrap C# | DataLabels.IsTextWrapped property example .NET | Excel chart data label formatting Aspose.Cells | prevent truncation of pie chart labels C# | chart series label wrap Aspose.Cells | chart label style customization Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a workbook, adds category and value data, inserts a pie chart, defines the series range, enables data labels to show values, sets DataLabels.IsTextWrapped to true so label text wraps automatically, and saves the file as PieChartWithWrappedLabels.xlsx.
-class Program
+namespace PieChartDataLabelsWrappingDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+                // Populate sample data for a pie chart
+                // Column A: Categories
+                // Column B: Values (some long category names to demonstrate wrapping)
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
 
-            // Populate sample data for the pie chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("Cherry");
-            sheet.Cells["B4"].PutValue(50);
+                sheet.Cells["A2"].PutValue("Very Long Category Name That Should Wrap");
+                sheet.Cells["B2"].PutValue(40);
 
-            // Add a pie chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            var chart = sheet.Charts[chartIndex];
+                sheet.Cells["A3"].PutValue("Medium Length Category");
+                sheet.Cells["B3"].PutValue(30);
 
-            // Add series with both category and value ranges (comma‑separated)
-            chart.NSeries.Add("A2:A4,B2:B4", false);
+                sheet.Cells["A4"].PutValue("Short");
+                sheet.Cells["B4"].PutValue(20);
 
-            // Enable data labels and wrap text for the series
-            var series = chart.NSeries[0];
-            series.DataLabels.ShowValue = true;          // display values
-            series.DataLabels.IsTextWrapped = true;      // wrap long labels
+                sheet.Cells["A5"].PutValue("Another Extremely Long Category Name To Test Text Wrapping");
+                sheet.Cells["B5"].PutValue(10);
 
-            // Save the workbook
-            workbook.Save("PieChartWithWrappedLabels.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Add a pie chart to the worksheet
+                // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+                int chartIndex = sheet.Charts.Add(ChartType.Pie, 7, 0, 25, 10);
+                Chart pieChart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                // Series values are in B2:B5, categories are in A2:A5
+                pieChart.NSeries.Add("B2:B5", true);
+                pieChart.NSeries.CategoryData = "A2:A5";
+
+                // Access the DataLabels of the first (and only) series
+                DataLabels dataLabels = pieChart.NSeries[0].DataLabels;
+
+                // Enable data labels to show the category name and value
+                dataLabels.ShowCategoryName = true;
+                dataLabels.ShowValue = true;
+
+                // Enable text wrapping for the data labels
+                dataLabels.IsTextWrapped = true;
+
+                // Optional: Adjust other visual properties
+                dataLabels.Position = LabelPositionType.OutsideEnd;
+                dataLabels.BackgroundMode = BackgroundMode.Transparent;
+                dataLabels.TextHorizontalAlignment = TextAlignmentType.Center;
+                dataLabels.TextVerticalAlignment = TextAlignmentType.Center;
+
+                // Set a title with a long text and enable wrapping for the title as well
+                pieChart.Title.Text = "Sales Distribution by Category - Demonstrating Data Label Text Wrapping in a Pie Chart";
+                pieChart.Title.IsTextWrapped = true;
+
+                // Auto-fit rows to ensure the long category names are fully visible in the worksheet
+                for (int row = 0; row <= 5; row++)
+                {
+                    sheet.AutoFitRow(row);
+                }
+
+                // Save the workbook
+                string outputPath = "PieChartDataLabelsWrapped.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the pie chart with wrapped data labels:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

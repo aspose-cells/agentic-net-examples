@@ -1,60 +1,66 @@
-// Title: Convert an Excel workbook to CSV while preserving column layout and omitting row numbers with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export worksheet to CSV without row numbers | How to save an .xlsx file as CSV using TxtSaveOptions in Aspose.Cells | Aspose.Cells CSV conversion keep original column order and no row headers | Convert Excel to comma-separated values in .NET without adding line numbers | Save active sheet as CSV with UTF-8 encoding using Aspose.Cells C#
-// Tags: Aspose.Cells TxtSaveOptions CSV configuration | CSV conversion without row numbers Aspose.Cells | preserve column layout CSV Aspose.Cells | UTF-8 CSV output Aspose.Cells | comma separator setting TxtSaveOptions
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace WorkbookToCsv
 {
-    // The example loads an Excel workbook, configures TxtSaveOptions to use a comma separator, UTF‑8 encoding, and disables row‑number export, then saves only the active worksheet as a CSV file that retains the original column structure.
     class Program
     {
+        /// <summary>
+        /// Converts an Excel workbook to a CSV file while preserving the original column layout.
+        /// Row numbers are not added to the output; only cell values are written.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the source workbook (e.g., input.xlsx)
+        /// args[1] - Path to the destination CSV file (e.g., output.csv)
+        /// </param>
         static void Main(string[] args)
         {
-            // Determine input and output file paths.
-            // If command‑line arguments are supplied, use them; otherwise fall back to defaults.
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output.csv";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: WorkbookToCsv <inputWorkbookPath> <outputCsvPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists.
-                if (!File.Exists(inputPath))
-                {
-                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
-                // Load the workbook. This will load the first worksheet as the active sheet.
+                // Load the workbook (auto-detect format)
                 Workbook workbook = new Workbook(inputPath);
 
-                // Configure CSV (text) save options.
-                TxtSaveOptions saveOptions = new TxtSaveOptions
+                // Configure CSV (text) save options
+                TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
                 {
-                    // Use comma as the column separator.
+                    // Use comma as the delimiter; change if a different separator is required
                     Separator = ',',
-                    // Ensure UTF‑8 encoding so all characters are preserved.
+                    // Ensure UTF-8 encoding for broad character support
                     Encoding = System.Text.Encoding.UTF8,
-                    // Do not export row numbers – Aspose.Cells does not add them by default.
-                    // The following options are set only to make the intent explicit.
-                    ExportAllSheets = false,          // Export only the active sheet.
-                    KeepSeparatorsForBlankRow = false // Do not output extra separators for empty rows.
+                    // Do not export row numbers – Aspose.Cells does not add them by default,
+                    // but we explicitly keep the default behavior.
+                    ExportAllSheets = false, // Export only the active sheet
+                    // Optional: keep separators for completely blank rows if you need empty lines
+                    KeepSeparatorsForBlankRow = false
                 };
 
-                // Save the workbook as CSV.
-                workbook.Save(outputPath, saveOptions);
+                // Save the active worksheet as CSV
+                workbook.Save(outputPath, csvOptions);
 
                 Console.WriteLine($"Workbook \"{Path.GetFileName(inputPath)}\" successfully converted to CSV:");
-                Console.WriteLine($"  Output file: {outputPath}");
+                Console.WriteLine(outputPath);
             }
             catch (Exception ex)
             {
-                // Report any unexpected errors.
-                Console.Error.WriteLine("An error occurred during conversion:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

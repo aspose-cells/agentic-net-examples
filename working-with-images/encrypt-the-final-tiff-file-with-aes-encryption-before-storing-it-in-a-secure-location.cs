@@ -1,40 +1,30 @@
-// Title: Encrypt a TIFF image generated from an Excel worksheet with AES‑256 using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells render worksheet to TIFF and encrypt with AES-256 | How to apply password‑based AES encryption to a TIFF file in .NET | Save Excel sheet as TIFF then secure it with AES CBC in C# | Encrypt generated TIFF image using PBKDF2 derived key in Aspose.Cells example | Store encrypted TIFF in a protected folder using Aspose.Cells and System.Security.Cryptography
-// Tags: Aspose.Cells render worksheet to TIFF | AES-256 CBC encryption of TIFF in C# | PBKDF2 password derived key for file encryption | CryptoStream file encryption .NET | Secure folder storage for encrypted files
-
 using System;
 using System.IO;
 using System.Security.Cryptography;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;   // Required for ImageType, ColorDepth
 
 namespace AsposeCellsTiffAesEncryption
 {
-    // The sample loads an Excel workbook, renders the first worksheet to an LZW‑compressed 24‑bit TIFF with Aspose.Cells, then encrypts the TIFF using AES‑256 CBC (key and IV derived from a password via PBKDF2), writes the salt and ciphertext to a secure directory, and finally removes the plaintext TIFF.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust as needed or pass via command‑line arguments
+            // Paths (adjust as needed)
             string inputExcelPath = "input.xlsx";
-            string tiffPath = "output.tiff";
-            string encryptedTiffPath = "output.tiff.enc";
-            string secureFolder = "SecureFolder";
-
-            // Password used for AES encryption – in a real scenario obtain securely (e.g., from a vault)
-            string encryptionPassword = "StrongPassword!123";
+            string tiffOutputPath = "output.tiff";
+            string encryptedOutputPath = Path.Combine("Secure", "output_encrypted.bin");
+            string keyPath = Path.Combine("Secure", "aes_key.bin");
+            string ivPath = Path.Combine("Secure", "aes_iv.bin");
 
             try
             {
-                // Ensure the secure folder exists
-                if (!Directory.Exists(secureFolder))
-                {
-                    Directory.CreateDirectory(secureFolder);
-                }
+                // Ensure the secure directory exists
+                Directory.CreateDirectory("Secure");
 
                 // -----------------------------------------------------------------
-                // 1. Load the workbook and render the first worksheet to a TIFF file
+                // 1. Load the workbook
                 // -----------------------------------------------------------------
                 if (!File.Exists(inputExcelPath))
                 {
@@ -43,93 +33,95 @@ namespace AsposeCellsTiffAesEncryption
                 }
 
                 Workbook workbook = new Workbook(inputExcelPath);
-                Worksheet sheet = workbook.Worksheets[0];
 
-                // Configure TIFF rendering options
+                // -----------------------------------------------------------------
+                // 2. Render the first worksheet to a TIFF file
+                // -----------------------------------------------------------------
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
                     ImageType = ImageType.Tiff,
                     TiffCompression = TiffCompression.CompressionLZW,
+                    // Optional: set color depth to 24‑bit for richer images
                     TiffColorDepth = ColorDepth.Format24bpp,
                     HorizontalResolution = 300,
                     VerticalResolution = 300
                 };
 
-                // Render the worksheet to TIFF
-                SheetRender renderer = new SheetRender(sheet, imgOptions);
-                renderer.ToTiff(tiffPath);
-                Console.WriteLine($"TIFF file generated at '{tiffPath}'.");
+                // Render only the first worksheet (index 0)
+                SheetRender sheetRender = new SheetRender(workbook.Worksheets[0], imgOptions);
+                sheetRender.ToTiff(tiffOutputPath);
+                Console.WriteLine($"TIFF file generated at '{tiffOutputPath}'.");
 
                 // -----------------------------------------------------------------
-                // 2. Encrypt the generated TIFF using AES (CBC, 256‑bit key)
+                // 3. Encrypt the TIFF file using AES (CBC mode, PKCS7 padding)
                 // -----------------------------------------------------------------
-                string encryptedFileFullPath = Path.Combine(secureFolder, encryptedTiffPath);
-                EncryptFileAes(tiffPath, encryptedFileFullPath, encryptionPassword);
-                Console.WriteLine($"Encrypted TIFF saved to secure location: '{encryptedFileFullPath}'.");
+                if (!File.Exists(tiffOutputPath))
+                {
+                    Console.WriteLine($"Error: TIFF file not found at '{tiffOutputPath}'.");
+                    return;
+                }
 
-                // Optionally delete the plain TIFF after successful encryption
-                try
+                using (Aes aes = Aes.Create())
                 {
-                    File.Delete(tiffPath);
-                    Console.WriteLine("Plain TIFF file deleted after encryption.");
+                    aes.KeySize = 256; // Use 256‑bit key
+                    aes.Mode = CipherMode.CBC;
+                    aes.Padding = PaddingMode.PKCS7;
+
+                    // Generate a random key and IV
+                    aes.GenerateKey();
+                    aes.GenerateIV();
+
+                    // Save key and IV for later decryption (in a real scenario store them securely)
+                    File.WriteAllBytes(keyPath, aes.Key);
+                    File.WriteAllBytes(ivPath, aes.IV);
+                    Console.WriteLine($"AES key saved to '{keyPath}'.");
+                    Console.WriteLine($"AES IV saved to '{ivPath}'.");
+
+                    // Perform encryption
+                    EncryptFile(tiffOutputPath, encryptedOutputPath, aes.Key, aes.IV);
+                    Console.WriteLine($"Encrypted TIFF saved to '{encryptedOutputPath}'.");
                 }
-                catch (Exception exDel)
-                {
-                    Console.WriteLine($"Warning: Could not delete plain TIFF file. {exDel.Message}");
-                }
+
+                // Optionally delete the plain TIFF if it must not remain on disk
+                // File.Delete(tiffOutputPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="inputFilePath">Path to the plaintext file.</param>
-        /// <param name="outputFilePath">Path where the encrypted file will be written.</param>
-        /// <param name="password">Password used to derive the encryption key.</param>
-        private static void EncryptFileAes(string inputFilePath, string outputFilePath, string password)
+        /// <summary>
+        /// Encrypts the source file using AES and writes the ciphertext to the destination file.
+        /// </summary>
+        /// <param name="sourceFilePath">Path of the file to encrypt.</param>
+        /// <param name="destFilePath">Path where the encrypted file will be written.</param>
+        /// <param name="key">AES key (must match the key size of the algorithm).</param>
+        /// <param name="iv">Initialization vector.</param>
+        private static void EncryptFile(string sourceFilePath, string destFilePath, byte[] key, byte[] iv)
         {
-            // Parameters for key derivation
-            const int saltSize = 16; // 128‑bit salt
-            const int keySize = 32;  // 256‑bit key
-            const int ivSize = 16;   // 128‑bit IV
-            const int iterations = 100_000;
-
-            // Generate a random salt
-            byte[] salt = new byte[saltSize];
-            using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
+            try
             {
-                rng.GetBytes(salt);
-            }
-
-            // Derive key and IV from password + salt
-            using (var keyDerivation = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256))
-            {
-                byte[] key = keyDerivation.GetBytes(keySize);
-                byte[] iv = keyDerivation.GetBytes(ivSize);
-
+                using (FileStream sourceStream = new FileStream(sourceFilePath, FileMode.Open, FileAccess.Read))
+                using (FileStream destStream = new FileStream(destFilePath, FileMode.Create, FileAccess.Write))
                 using (Aes aes = Aes.Create())
                 {
-                    aes.KeySize = keySize * 8;
-                    aes.BlockSize = ivSize * 8;
-                    aes.Mode = CipherMode.CBC;
-                    aes.Padding = PaddingMode.PKCS7;
                     aes.Key = key;
                     aes.IV = iv;
+                    aes.Mode = CipherMode.CBC;
+                    aes.Padding = PaddingMode.PKCS7;
 
-                    using (FileStream inputFs = new FileStream(inputFilePath, FileMode.Open, FileAccess.Read))
-                    using (FileStream outputFs = new FileStream(outputFilePath, FileMode.Create, FileAccess.Write))
+                    using (CryptoStream cryptoStream = new CryptoStream(destStream, aes.CreateEncryptor(), CryptoStreamMode.Write))
                     {
-                        // Write the salt first – needed for decryption
-                        outputFs.Write(salt, 0, salt.Length);
-
-                        using (CryptoStream cryptoStream = new CryptoStream(outputFs, aes.CreateEncryptor(), CryptoStreamMode.Write))
-                        {
-                            inputFs.CopyTo(cryptoStream);
-                        }
+                        sourceStream.CopyTo(cryptoStream);
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Encryption failed: {ex.Message}");
+                throw;
             }
         }
     }

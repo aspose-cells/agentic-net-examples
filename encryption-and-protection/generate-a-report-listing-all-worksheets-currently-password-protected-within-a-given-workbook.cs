@@ -1,64 +1,85 @@
-// Title: List password‑protected worksheets in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# list worksheets with a protection password | Get names of password‑protected sheets from an .xlsx file using Aspose.Cells | How to detect protected worksheets in a workbook with Aspose.Cells .NET | C# enumerate worksheets where IsProtected is true and password is set | Retrieve protected worksheet names from Excel using Aspose.Cells API
-// Tags: enumerate protected worksheets Aspose.Cells | worksheet password detection .NET | list locked sheets Excel Aspose.Cells | retrieve protected sheet names C# | Aspose.Cells workbook protection inspection
+// Title: List all password‑protected worksheets in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to find worksheets that have a password set using Aspose.Cells | How to generate a report of protected sheets in an Excel file with Aspose.Cells | Aspose.Cells enumerate worksheets with password protection in .NET | Retrieve names of password‑protected worksheets from a workbook using C# | Check worksheet protection status with Aspose.Cells Protection.IsProtectedWithPassword
+// Tags: Aspose.Cells worksheet password detection | enumerate protected worksheets C# | list password protected sheets Aspose.Cells | Excel workbook protection report .NET | read worksheet protection flag Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an .xlsx file with Aspose.Cells, iterates through all worksheets, checks each sheet’s IsProtected flag and password property, collects the names of sheets that are password‑protected, and prints a report of those worksheet names.
-class Program
+namespace WorksheetPasswordProtectionReport
 {
-    static void Main()
+    // The example loads an Excel workbook via Aspose.Cells, iterates through each Worksheet, uses the Protection.IsProtectedWithPassword flag to identify sheets secured with a password, collects their names, and prints a concise report showing the total sheet count and the list of password‑protected worksheets.
+    class Program
     {
-        // Path to the workbook to be examined
-        string workbookPath = "input.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(workbookPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // List to hold names of password‑protected worksheets
-        List<string> protectedSheets = new List<string>();
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Check if the worksheet is protected and a password has been set
-            if (sheet.IsProtected && !string.IsNullOrEmpty(sheet.Protection.Password))
+            try
             {
-                protectedSheets.Add(sheet.Name);
+                string workbookPath = GetWorkbookPath(args);
+                if (string.IsNullOrWhiteSpace(workbookPath))
+                {
+                    Console.WriteLine("No workbook path provided. Exiting.");
+                    return;
+                }
+
+                // Load the workbook. Any load errors will throw and be caught below.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Collect names of worksheets that are password protected.
+                List<string> protectedSheets = new List<string>();
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // The Protection object exposes IsProtectedWithPassword.
+                    // It returns true only when a password has been set for the worksheet.
+                    if (sheet.Protection != null && sheet.Protection.IsProtectedWithPassword)
+                    {
+                        protectedSheets.Add(sheet.Name);
+                    }
+                }
+
+                // Output the results.
+                Console.WriteLine($"Workbook: {workbookPath}");
+                Console.WriteLine($"Total worksheets: {workbook.Worksheets.Count}");
+                Console.WriteLine();
+
+                if (protectedSheets.Count == 0)
+                {
+                    Console.WriteLine("No worksheets are protected with a password.");
+                }
+                else
+                {
+                    Console.WriteLine("Worksheets protected with a password:");
+                    foreach (string name in protectedSheets)
+                    {
+                        Console.WriteLine($"- {name}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Provide a clear error message without swallowing the exception.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Output the result
-        Console.WriteLine("Password‑protected worksheets:");
-        if (protectedSheets.Count == 0)
+        /// <summary>
+        /// Determines the workbook path either from command‑line arguments or by prompting the user.
+        /// </summary>
+        /// <param name="args">Command‑line arguments.</param>
+        /// <returns>The full path to the workbook file.</returns>
+        private static string GetWorkbookPath(string[] args)
         {
-            Console.WriteLine("None");
-        }
-        else
-        {
-            foreach (string name in protectedSheets)
+            if (args != null && args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
-                Console.WriteLine("- " + name);
+                return args[0];
             }
+
+            Console.Write("Enter the full path to the Excel workbook: ");
+            return Console.ReadLine()?.Trim();
         }
     }
 }

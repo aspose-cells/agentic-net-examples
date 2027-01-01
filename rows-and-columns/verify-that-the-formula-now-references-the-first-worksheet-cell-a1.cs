@@ -1,46 +1,62 @@
-// Title: How to verify that a cell formula points to the first worksheet's A1 cell using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# check if a formula references the first sheet A1 | detect A1 reference in Excel formula with Aspose.Cells .NET | C# code to validate that a cell formula uses Sheet1!A1 in Aspose.Cells | normalize Excel formula string and test for A1 reference using Aspose.Cells | verify Excel cell formula points to first worksheet cell A1 in C#
-// Tags: Aspose.Cells formula A1 detection | C# Excel formula validation with Aspose.Cells | initial worksheet A1 reference detection | case‑insensitive formula parsing Aspose.Cells | qualified sheet name handling in Excel formulas
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, reads a specific cell's formula, normalizes the formula string for case‑insensitive comparison, and determines whether it directly references A1 or references A1 with the first worksheet's name, then outputs the verification result.
-class Program
+namespace VerifyFormulaReference
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (replace with the actual file path)
-        Workbook workbook = new Workbook("input.xlsx"); // load rule
-
-        // Get the first worksheet
-        Worksheet firstSheet = workbook.Worksheets[0];
-
-        // Cell that contains the formula to verify (adjust address as needed)
-        Cell formulaCell = firstSheet.Cells["B1"]; // example cell
-
-        // Retrieve the formula string
-        string formula = formulaCell.Formula;
-
-        // Flag indicating whether the formula references A1 on the first worksheet
-        bool referencesA1 = false;
-
-        if (!string.IsNullOrEmpty(formula))
+        static void Main(string[] args)
         {
-            // Normalize for case‑insensitive comparison
-            string normalized = formula.Replace(" ", "").ToUpperInvariant();
+            try
+            {
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
 
-            // Direct reference like "A1"
-            bool directA1 = normalized.Contains("A1") && !normalized.Contains("!");
+                // Ensure there are at least two worksheets
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Sheet1";
 
-            // Qualified reference like "Sheet1!A1"
-            string sheetName = firstSheet.Name.ToUpperInvariant();
-            bool qualifiedA1 = normalized.Contains($"{sheetName}!A1");
+                // Add a second worksheet
+                Worksheet sheet2 = workbook.Worksheets.Add("Sheet2");
 
-            referencesA1 = directA1 || qualifiedA1;
+                // Populate Sheet1 with sample data
+                sheet1.Cells["A1"].PutValue("First");
+                sheet1.Cells["B1"].PutValue("Second");
+
+                // In Sheet2, set a formula that references Sheet1!B1
+                Cell formulaCell = sheet2.Cells["A1"];
+                formulaCell.Formula = "='Sheet1'!B1";
+
+                Console.WriteLine("Original formula in Sheet2!A1: " + formulaCell.Formula);
+
+                // Delete column A (index 0) from Sheet1; update references automatically
+                // DeleteColumns(columnIndex, totalColumns, updateReference)
+                sheet1.Cells.DeleteColumns(0, 1, true);
+
+                // After deletion, the original B column becomes column A.
+                string updatedFormula = formulaCell.Formula;
+
+                Console.WriteLine("Updated formula in Sheet2!A1 after deleting Sheet1 column A: " + updatedFormula);
+
+                // Verify that the formula now references Sheet1!A1
+                const string expectedFormula = "='Sheet1'!A1";
+                if (string.Equals(updatedFormula, expectedFormula, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("Verification succeeded: Formula correctly references Sheet1!A1.");
+                }
+                else
+                {
+                    Console.WriteLine($"Verification failed: Expected formula '{expectedFormula}' but found '{updatedFormula}'.");
+                }
+
+                // Save the workbook
+                workbook.Save("FormulaReferenceVerification.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved as 'FormulaReferenceVerification.xlsx'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
-
-        // Output the verification result
-        Console.WriteLine($"Formula in {formulaCell.Name} references first worksheet cell A1: {referencesA1}");
     }
 }

@@ -1,69 +1,107 @@
-// Title: How to enable the totals row and add a MEDIAN formula to an Excel table using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# enable totals row for ListObject table | Add median calculation to Excel table totals row with Aspose.Cells | Set custom formula in totals row of Aspose.Cells table C# example | Create Excel table with product data and median total using Aspose.Cells | Aspose.Cells ListObject show totals and use MEDIAN function in C#
-// Tags: enable totals row Aspose.Cells ListObject | median formula in Excel table totals row | custom totals row formula Aspose.Cells C# | Aspose.Cells table with MEDIAN function | create ListObject table with totals row C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsTableTotals
+namespace AsposeCellsTableTotalsMedian
 {
-    // The example creates a new workbook, builds a ListObject table with product and amount columns, turns on the totals row, inserts a "Median" label and a MEDIAN([Amount]) formula into the totals row, and saves the file as TableWithMedianTotal.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
+                // Path to the output Excel file
+                string outputPath = "TableWithMedianTotal.xlsx";
+
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate sample data for the table
+                // Populate sample data
                 // Header row
                 cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Amount");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
 
                 // Data rows
-                string[] products = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
-                double[] amounts = { 120.5, 85.0, 150.75, 60.25, 200.0 };
-
-                for (int i = 0; i < products.Length; i++)
+                string[,] data = new string[,]
                 {
-                    cells[i + 1, 0].PutValue(products[i]);   // Column A
-                    cells[i + 1, 1].PutValue(amounts[i]);   // Column B
+                    { "Laptop", "North", "1200" },
+                    { "Phone",  "South", "800"  },
+                    { "Tablet", "East",  "600"  },
+                    { "Laptop", "West",  "1500" },
+                    { "Phone",  "North", "950"  },
+                    { "Tablet", "South", "700"  }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 1, 0].PutValue(data[i, 0]); // Product
+                    cells[i + 1, 1].PutValue(data[i, 1]); // Region
+                    cells[i + 1, 2].PutValue(Convert.ToDouble(data[i, 2])); // Sales as numeric
                 }
 
-                // Determine the range of the data (including header)
-                int firstRow = 0;
-                int firstColumn = 0;
-                int totalRows = products.Length + 1;   // +1 for header
-                int totalColumns = 2;                  // Product & Amount
+                // Define the range that will become the table (including header)
+                int totalRows = data.GetLength(0) + 1; // header + data rows
+                int totalColumns = 3;
+                string tableRange = $"A1:C{totalRows}";
 
-                // Add a ListObject (Excel Table) to the worksheet
-                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows - 1, totalColumns - 1, true);
+                // Add a table (ListObject) to the worksheet.
+                int tableIndex = sheet.ListObjects.Add(0, 0, totalRows, totalColumns, true);
                 ListObject table = sheet.ListObjects[tableIndex];
 
-                // Enable the Totals Row
+                // Enable the totals row (Show Totals)
                 table.ShowTotals = true;
 
-                // Manually set the label and median formula in the totals row
-                // Totals row is placed immediately after the data rows
-                int totalsRowIndex = totalRows; // zero‑based index
-                cells[totalsRowIndex, 0].PutValue("Median");
-                cells[totalsRowIndex, 1].Formula = "MEDIAN([Amount])";
+                // Locate the "Sales" column within the table
+                ListColumn salesColumn = null;
+                foreach (ListColumn col in table.ListColumns)
+                {
+                    if (col.Name.Equals("Sales", StringComparison.OrdinalIgnoreCase))
+                    {
+                        salesColumn = col;
+                        break;
+                    }
+                }
 
-                // Save the workbook to a file
-                string outputPath = "TableWithMedianTotal.xlsx";
+                if (salesColumn == null)
+                {
+                    Console.WriteLine("Sales column not found in the table.");
+                    return;
+                }
+
+                // Determine the totals row index (zero‑based)
+                int totalsRow = totalRows; // after header + data rows
+
+                // Column index for "Sales" (C column)
+                int salesColumnIndex = 2;
+
+                // Build the column range for the data (excluding header and totals rows)
+                string salesColumnLetter = CellsHelper.ColumnIndexToName(salesColumnIndex);
+                string dataRange = $"{salesColumnLetter}2:{salesColumnLetter}{totalRows}";
+
+                // Set the median formula in the totals row for the Sales column
+                cells[totalsRow, salesColumnIndex].Formula = $"MEDIAN({dataRange})";
+
+                // Set a label "Median" in the first column's totals cell
+                cells[totalsRow, 0].PutValue("Median");
+
+                // Ensure the output directory exists (if a directory is specified)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
                 workbook.Save(outputPath);
-
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

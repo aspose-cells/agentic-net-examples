@@ -4,17 +4,22 @@ description: C# examples for Excel comments, notes, threaded comments, authors, 
 product: Aspose.Cells for .NET
 category: comments-and-notes
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 28
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **28 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Add and Manage Excel Comments in C# with Aspose.Cells for .NET
 
-Add, read, update, format, copy, and remove Microsoft Excel comments and threaded comments in C# with Aspose.Cells for .NET. The 27 examples distinguish legacy cell comments/notes from modern threaded conversations and do not require Microsoft Excel.
+Add, read, update, format, copy, and remove Microsoft Excel comments and threaded comments in C# with Aspose.Cells for .NET. The 28 examples distinguish legacy cell comments/notes from modern threaded conversations and do not require Microsoft Excel.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 27 |
+| Examples | 28 |
 | Main entities | `Comment`, `CommentCollection`, `ThreadedComment` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Repository index | [`../index.json`](../index.json) |

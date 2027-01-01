@@ -1,70 +1,68 @@
-// Title: Reset rotation of TextBox shapes in an Excel worksheet using LINQ with Aspose.Cells for .NET (C#)
-// Common Searches: how to reset rotation angle of TextBox shapes in an Excel file using Aspose.Cells C# | LINQ query to find rotated TextBox shapes in a workbook with Aspose.Cells | disable shape rotation programmatically in .NET Excel using Aspose.Cells | C# code to set RotationAngle to zero for all TextBox objects in a worksheet | Aspose.Cells example for clearing text box rotation in Excel workbook
-// Tags: reset textbox rotation Aspose.Cells | LINQ shape filtering rotation Aspose.Cells | modify shape rotation Excel .NET | Aspose.Cells shape manipulation C# | text box rotation angle zero
+// Title: Use LINQ in C# to find Aspose.Cells shapes with RotateTextWithShape enabled and turn off text rotation
+// Common Searches: C# LINQ query to select Aspose.Cells shapes where RotateTextWithShape is true | How to programmatically disable RotateTextWithShape for multiple shapes in an Excel workbook using Aspose.Cells | Iterate all worksheets and update shape text rotation flag with Aspose.Cells .NET | Bulk modify shape properties to turn off text rotation in Aspose.Cells | Find and change shapes that have RotateTextWithShape enabled using LINQ in Aspose.Cells
+// Tags: LINQ shape filtering Aspose.Cells | shape text rotation flag Aspose.Cells | bulk update shape properties Excel .NET | modify shape text alignment Aspose.Cells | Aspose.Cells shape rotation management
 
+using System;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
-using System.Linq;
+using Aspose.Cells.Drawing.Texts;
 
-// The example loads an existing Excel workbook, uses LINQ to locate every TextBox shape on the first worksheet whose RotationAngle is not zero, sets each shape's RotationAngle to zero, and saves the updated workbook to a new file.
-class Program
+namespace RotateTextWithShapeDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, uses LINQ to flatten shapes from all worksheets, selects those whose TextBody.TextAlignment.RotateTextWithShape property is true, sets the property to false for each shape, and saves the workbook with the updated rotation settings.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
+            // Path to the input workbook. Adjust the path as needed.
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Load the workbook.
+            Workbook workbook;
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded from \"{inputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Use LINQ to flatten all shapes from all worksheets.
+            var allShapes = workbook.Worksheets
+                                    .Cast<Worksheet>()
+                                    .SelectMany(ws => ws.Shapes.Cast<Shape>());
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Find all TextBox shapes whose rotation angle is not zero
-            var textBoxesToReset = sheet.Shapes
-                .Cast<Shape>()
-                .OfType<TextBox>()
-                .Where(tb => tb.RotationAngle != 0)
+            // Select shapes where RotateTextWithShape is true.
+            var shapesWithRotation = allShapes
+                .Where(shape => shape.TextBody != null &&
+                                shape.TextBody.TextAlignment != null &&
+                                shape.TextBody.TextAlignment.RotateTextWithShape)
                 .ToList();
 
-            // Reset rotation for each identified TextBox
-            foreach (var tb in textBoxesToReset)
+            Console.WriteLine($"Found {shapesWithRotation.Count} shape(s) with RotateTextWithShape = true.");
+
+            // Disable rotation for each selected shape.
+            foreach (var shape in shapesWithRotation)
             {
-                try
-                {
-                    tb.RotationAngle = 0;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to reset rotation for a shape: {ex.Message}");
-                }
+                shape.TextBody.TextAlignment.RotateTextWithShape = false;
+                Console.WriteLine($"Disabled RotateTextWithShape for shape ID {shape.Id} on worksheet \"{shape.Worksheet.Name}\".");
             }
 
-            // Save the modified workbook
+            // Save the modified workbook.
             try
             {
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

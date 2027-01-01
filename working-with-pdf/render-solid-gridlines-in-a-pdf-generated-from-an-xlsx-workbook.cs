@@ -1,6 +1,6 @@
-// Title: Create a PDF from an XLSX workbook with visible gridlines using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells how to include gridlines when saving workbook as PDF in C# | C# convert Excel to PDF with gridlines displayed using Aspose.Cells | PdfSaveOptions GridlineType setting for visible gridlines in Aspose.Cells .NET | Render dotted gridlines in PDF output from XLSX with Aspose.Cells | OnePagePerSheet option with gridlines in Aspose.Cells PDF conversion
-// Tags: Aspose.Cells PDFSaveOptions GridlineType | C# Excel to PDF conversion with gridlines | visible gridlines PDF rendering Aspose.Cells | OnePagePerSheet PDF option Aspose.Cells | handling missing input file Aspose.Cells
+// Title: How to render solid gridlines when converting an XLSX workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert Excel to PDF with solid gridlines | Set GridlineType to Hair in PdfSaveOptions for PDF export | Render visible gridlines in PDF generated from XLSX using Aspose.Cells | C# Aspose.Cells PDF export one page per sheet with gridlines enabled | Enable thin solid‑like gridlines in PDF output from Aspose.Cells | PdfSaveOptions GridlineType options example for PDF conversion
+// Tags: PdfSaveOptions GridlineType Hair | Aspose.Cells PDF export with gridlines | C# Excel to PDF solid gridlines | OnePagePerSheet option Aspose.Cells | render hair‑style gridlines PDF
 
 using System;
 using System.IO;
@@ -9,33 +9,34 @@ using Aspose.Cells.Rendering;
 
 namespace SolidGridlinesPdfDemo
 {
-    // The example loads an XLSX workbook, configures PdfSaveOptions to render visible (dotted) gridlines and to place each worksheet on a separate PDF page, then saves the workbook as a PDF while checking for missing input files and handling exceptions.
+    // The example loads an XLSX workbook, configures PdfSaveOptions to use GridlineType.Hair (a thin solid‑like line) and OnePagePerSheet = true, then saves the workbook as a PDF, providing error handling for missing files and conversion failures.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source XLSX workbook
-            const string inputPath = "input.xlsx";
-            // Path for the generated PDF
-            const string outputPath = "output.pdf";
+            // Input XLSX file – you can change the path as needed
+            string inputPath = "input.xlsx";
+            // Output PDF file
+            string outputPath = "output.pdf";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
                 // Load the workbook from the XLSX file
                 Workbook workbook = new Workbook(inputPath);
 
-                // Create PDF save options
+                // Create PDF save options (inherits from ImageOrPrintOptions)
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    // Render gridlines (the enum does not have a 'Solid' value; use Dotted for visible lines)
-                    GridlineType = GridlineType.Dotted,
+                    // Render gridlines – the closest to solid is Hair (thin line)
+                    GridlineType = GridlineType.Hair,
+
                     // Optional: put each worksheet on a separate PDF page
                     OnePagePerSheet = true
                 };
@@ -43,14 +44,12 @@ namespace SolidGridlinesPdfDemo
                 // Save the workbook as PDF with the specified options
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"PDF successfully created with gridlines: \"{outputPath}\"");
+                Console.WriteLine($"PDF successfully created with solid-like gridlines: \"{outputPath}\"");
             }
             catch (Exception ex)
             {
-                // Output any unexpected errors
-                Console.Error.WriteLine("An error occurred while generating the PDF:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred while converting the workbook to PDF:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

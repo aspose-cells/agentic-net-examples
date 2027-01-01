@@ -1,72 +1,70 @@
-// Title: Read the ScaleCrop image scaling flag of a picture in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get picture ScaleCrop flag from Excel file | read image scaling setting (ScaleCrop) of embedded picture with Aspose.Cells | using reflection to access ScaleCrop property of a picture in Aspose.Cells | check if picture is set to scale and crop in Excel via Aspose.Cells .NET | retrieve built‑in ScaleCrop attribute of worksheet picture using Aspose.Cells API
-// Tags: Aspose.Cells picture ScaleCrop retrieval | C# read Excel picture scaling flag | reflection access built-in image property Aspose.Cells | worksheet picture collection handling Aspose.Cells | ScaleCrop property usage Aspose.Cells .NET
+// Title: Reading the ScaleCrop built‑in document property of an XLSX workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells read ScaleCrop built‑in document property from XLSX | How to get the image scaling flag (ScaleCrop) of an Excel workbook using Aspose.Cells | Aspose.Cells BuiltInDocumentProperties ScaleCrop example in .NET | Query ScaleCrop property of a workbook with Aspose.Cells C# code | Retrieve ScaleCrop flag from existing Excel file using Aspose.Cells API
+// Tags: Aspose.Cells retrieve ScaleCrop built‑in flag | BuiltInDocumentPropertyCollection image scaling flag | C# extract workbook ScaleCrop flag | Aspose.Cells workbook property access | XLSX document property handling Aspose
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
-using System.Reflection;
+using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example loads an Excel workbook, accesses the first worksheet's picture collection, and uses reflection to read the boolean ScaleCrop flag of the first picture, handling cases where the property is unavailable and outputting the result.
-class Program
+namespace ScaleCropDemo
 {
-    static void Main()
+    // The sample opens an existing XLSX file (or creates one if missing), accesses the BuiltInDocumentPropertyCollection, reads the ScaleCrop flag that indicates image scaling, prints its Boolean value, and shows optional code to toggle and save the flag using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Determine the workbook file to work with.
+            // If a path is supplied as a command‑line argument it will be used,
+            // otherwise a default file name "sample.xlsx" in the current directory is used.
+            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust the index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Access the collection of pictures on the worksheet
-            PictureCollection pictures = sheet.Pictures;
-
-            if (pictures.Count > 0)
-            {
-                // Retrieve the first picture
-                Picture picture = pictures[0];
-
-                // Attempt to read the ScaleCrop flag via reflection (property may not exist in older versions)
-                bool scaleCropFlag = false;
-                try
+                // If the workbook does not exist, create one, set the ScaleCrop flag,
+                // and save it so that we have something to open later.
+                if (!File.Exists(workbookPath))
                 {
-                    PropertyInfo propInfo = picture.GetType().GetProperty("ScaleCrop", BindingFlags.Public | BindingFlags.Instance);
-                    if (propInfo != null && propInfo.PropertyType == typeof(bool))
-                    {
-                        scaleCropFlag = (bool)propInfo.GetValue(picture);
-                        Console.WriteLine("ScaleCrop flag: " + scaleCropFlag);
-                    }
-                    else
-                    {
-                        Console.WriteLine("ScaleCrop property is not available in this Aspose.Cells version.");
-                    }
+                    Console.WriteLine($"Workbook not found at \"{workbookPath}\". Creating a new workbook for demonstration.");
+
+                    Workbook newWb = new Workbook();
+
+                    // Access built‑in document properties and set ScaleCrop.
+                    BuiltInDocumentPropertyCollection newProps = newWb.BuiltInDocumentProperties;
+                    newProps.ScaleCrop = true; // set to true for demonstration
+
+                    // Save the workbook.
+                    newWb.Save(workbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Created workbook \"{workbookPath}\" with ScaleCrop set to true.");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Error retrieving ScaleCrop flag: " + ex.Message);
-                }
+
+                // Open the existing workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access the built‑in document properties collection.
+                BuiltInDocumentPropertyCollection properties = workbook.BuiltInDocumentProperties;
+
+                // Query the ScaleCrop property.
+                bool scaleCropFlag = properties.ScaleCrop;
+
+                // Output the result.
+                Console.WriteLine($"ScaleCrop property value for \"{workbookPath}\": {scaleCropFlag}");
+
+                // (Optional) Demonstrate changing the flag and saving.
+                // Uncomment the following lines if you wish to toggle the flag.
+                /*
+                properties.ScaleCrop = !scaleCropFlag;
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"ScaleCrop property toggled to: {properties.ScaleCrop}");
+                */
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No pictures found in the worksheet.");
+                // Report any unexpected errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle unexpected errors gracefully
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

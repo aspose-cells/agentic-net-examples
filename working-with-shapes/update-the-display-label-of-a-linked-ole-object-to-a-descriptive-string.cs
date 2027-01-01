@@ -1,56 +1,77 @@
-// Title: Rename the display label of linked OLE objects in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change OLE object name in existing Excel file | how to set OleObject.Name for linked OLE objects with Aspose.Cells | rename OLE object caption programmatically in .xlsx using Aspose.Cells | update display label of embedded OLE objects in C# workbook | set descriptive label for OLE objects in Aspose.Cells worksheet
-// Tags: OleObject.Name property Aspose.Cells | linked OLE object rename Aspose.Cells | update OLE object display label C# | modify OLE caption in .xlsx using Aspose.Cells | set descriptive label for OLE objects Excel
-
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, iterates through each OleObject on the first worksheet, assigns a new descriptive string to the OleObject.Name property, and saves the modified file.
-class Program
+namespace UpdateOleLabelDemo
 {
-    static void Main()
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Paths used in the demo – adjust as needed.
+            string workbookPath = "LinkedOleDemo.xlsx";
+            string linkedFilePath = "SampleDocument.docx";
+
+            // Ensure the linked file exists; create a simple placeholder if it does not.
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                if (!File.Exists(linkedFilePath))
+                {
+                    File.WriteAllText(linkedFilePath, "This is a placeholder document for the linked OLE object.");
+                    Console.WriteLine($"Created placeholder linked file: {linkedFilePath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create placeholder file: {ex.Message}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Iterate over all OLE objects in the worksheet
-            foreach (OleObject ole in sheet.OleObjects)
+            try
             {
-                // Set a new descriptive name for the OLE object
-                ole.Name = "Descriptive label for linked OLE object";
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // ---------------------------------------------------------------
+                // 2. Add a linked OLE object to the worksheet.
+                //    Use an empty byte array for the embedded data, then mark it as linked.
+                // ---------------------------------------------------------------
+                int oleIndex = sheet.OleObjects.Add(5, 5, 120, 200, new byte[0]);
+                OleObject oleObject = sheet.OleObjects[oleIndex];
+
+                // Mark the object as a linked OLE and set the source file path.
+                oleObject.IsLink = true;
+                oleObject.ObjectSourceFullName = linkedFilePath;
+
+                // ---------------------------------------------------------------
+                // 3. Update the display label of the linked OLE object.
+                // ---------------------------------------------------------------
+                string newLabel = "Project Specification – v1.2";
+                oleObject.Label = newLabel;
+                Console.WriteLine($"Set OLE object label to: \"{newLabel}\"");
+
+                // ---------------------------------------------------------------
+                // 4. Save the workbook.
+                // ---------------------------------------------------------------
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {workbookPath}");
+
+                // ---------------------------------------------------------------
+                // 5. Reload the workbook to verify that the label was persisted.
+                // ---------------------------------------------------------------
+                Workbook reloaded = new Workbook(workbookPath);
+                OleObject reloadedOle = reloaded.Worksheets[0].OleObjects[0];
+                Console.WriteLine($"Reloaded OLE object label: \"{reloadedOle.Label}\"");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while updating the OLE object label:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook with the updated label
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

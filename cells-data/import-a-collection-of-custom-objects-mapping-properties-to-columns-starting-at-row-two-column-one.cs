@@ -1,57 +1,75 @@
-// Title: Import a list of custom C# objects into an Excel worksheet at row 2, column A with column headers using Aspose.Cells
-// Common Searches: Aspose.Cells C# import custom object collection starting at row 2 column A | How to map object properties to Excel columns with ImportCustomObjects in .NET | Include field names as headers when importing a List<T> into Excel using Aspose.Cells | Save a workbook after importing custom objects with Aspose.Cells for .NET | Set ImportTableOptions.IsFieldNameShown true in Aspose.Cells import
-// Tags: ImportCustomObjects with start row and column Aspose.Cells | C# collection to Excel mapping object properties | ImportTableOptions field name header Aspose.Cells | Export List<Person> to XLSX using Aspose.Cells | Specify import start cell in Aspose.Cells worksheet
+// Title: How to import a list of custom objects into an Excel worksheet starting at row 2 with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells import collection of objects beginning at second row without field‑name headers | Map class properties to Excel columns using ImportCustomObjects in Aspose.Cells | Aspose.Cells example adding a custom header row after importing objects | Save imported custom objects to an .xlsx file with Aspose.Cells .NET | AutoFitColumns after ImportCustomObjects call in C#
+// Tags: ImportCustomObjects start row offset | custom object collection to Excel worksheet Aspose.Cells | skip property name header during import | add manual header row after data import | auto‑fit columns after importing data
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace AsposeCellsImportExample
+namespace ImportCustomObjectsDemo
 {
-    // Define a custom object with properties to map to columns
-    // The example creates a new Workbook, defines a Person class, builds a List<Person>, configures ImportTableOptions to display property names as column headers, and calls sheet.Cells.ImportCustomObjects to write the collection beginning at row 2 (index 1) and column A (index 0). The workbook is then saved as CustomObjectsImport.xlsx.
+    // Define a custom class whose properties will be mapped to worksheet columns
+    // The sample creates a List<Person> and uses Worksheet.Cells.ImportCustomObjects to write the objects to the worksheet starting at row index 1 (the second row) and column 0 (A). ImportTableOptions disables the automatic field‑name header. A manual header row is added, columns are auto‑fitted, and the workbook is saved as CustomObjects.xlsx.
     public class Person
     {
-        public string Name { get; set; } = string.Empty;
+        public string Name { get; set; }
         public int Age { get; set; }
-        public string Email { get; set; } = string.Empty;
+        public string Email { get; set; }
+
+        public Person(string name, int age, string email)
+        {
+            Name = name;
+            Age = age;
+            Email = email;
+        }
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Prepare a collection of custom objects
+                // 1. Prepare a collection of custom objects
                 List<Person> people = new List<Person>
                 {
-                    new Person { Name = "Alice", Age = 30, Email = "alice@example.com" },
-                    new Person { Name = "Bob",   Age = 25, Email = "bob@example.com" },
-                    new Person { Name = "Carol", Age = 28, Email = "carol@example.com" }
+                    new Person("Alice Johnson", 30, "alice.johnson@example.com"),
+                    new Person("Bob Smith", 45, "bob.smith@example.com"),
+                    new Person("Carol Davis", 28, "carol.davis@example.com")
                 };
 
-                // Set import options to include column headers (property names)
-                ImportTableOptions importOptions = new ImportTableOptions
+                // 2. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // 3. Import the collection into the worksheet.
+                //    Use ImportTableOptions to control column header inclusion.
+                var importOptions = new ImportTableOptions
                 {
-                    IsFieldNameShown = true
+                    // Do not import property names as column headers
+                    IsFieldNameShown = false
                 };
+                // firstRow = 1 (zero‑based, i.e., second row), firstColumn = 0 (column A)
+                worksheet.Cells.ImportCustomObjects(people, 1, 0, importOptions);
 
-                // Import the collection starting at row 2 (index 1) and column 1 (index 0)
-                sheet.Cells.ImportCustomObjects(people.ToArray(), 1, 0, importOptions);
+                // 4. Optionally, write a header row above the data for readability
+                worksheet.Cells[0, 0].PutValue("Name");
+                worksheet.Cells[0, 1].PutValue("Age");
+                worksheet.Cells[0, 2].PutValue("Email");
 
-                // Save the workbook to a file
-                workbook.Save("CustomObjectsImport.xlsx");
+                // 5. Auto‑fit columns to display content nicely
+                worksheet.AutoFitColumns();
+
+                // 6. Save the workbook to disk
+                string outputPath = "CustomObjects.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully imported {people.Count} custom objects to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while importing custom objects:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

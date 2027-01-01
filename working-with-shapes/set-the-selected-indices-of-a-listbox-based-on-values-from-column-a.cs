@@ -1,93 +1,128 @@
-// Title: Set the SelectedIndex of an Aspose.Cells ListBox shape from values in column A using C#
-// Common Searches: Aspose.Cells C# set ListBox selected item from worksheet range | programmatically select a ListBox entry by matching a cell value in Aspose.Cells | bind a ListBox to column A and set SelectedIndex with Aspose.Cells .NET | retrieve index of a target value in an Aspose.Cells ListBox shape | C# Aspose.Cells ListBox InputRange selection based on worksheet data
-// Tags: Aspose.Cells ListBox SelectedIndex | Aspose.Cells ListBox InputRange binding | C# set ListBox selection from worksheet | Aspose.Cells populate ListBox from column A | Aspose.Cells workbook shape selection
-
 using System;
-using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace ListBoxSelectionDemo
 {
-    // The example creates a workbook, fills cells A2:A7 with department names, adds a ListBox shape bound to that range, searches for a target value (e.g., "MIS"), calculates its zero‑based position within the range, assigns that position to the ListBox's SelectedIndex property, and saves the workbook.
     class Program
     {
+        /// <summary>
+        /// Demonstrates how to set the selected index(es) of a ListBox control
+        /// based on the values present in column A of a worksheet.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Path to save the generated workbook
-            const string outputPath = "ListBoxSelectionDemo.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and obtain the first worksheet.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();                     // creates an empty workbook
+            Worksheet sheet = workbook.Worksheets[0];              // first (and only) sheet
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // ------------------------------------------------------------
-            // 1. Populate column A with sample data (A2:A7)
-            // ------------------------------------------------------------
-            string[] sampleValues = { "Sales", "Finance", "MIS", "R&D", "Marketing", "HR" };
-            for (int i = 0; i < sampleValues.Length; i++)
+            // -----------------------------------------------------------------
+            // 2. Populate column A with sample data.
+            // -----------------------------------------------------------------
+            string[] departments = { "Sales", "Finance", "MIS", "R&D", "Marketing", "HR" };
+            for (int i = 0; i < departments.Length; i++)
             {
-                // Row index is 1‑based for Excel, so start at row 2 (index 1)
-                cells[i + 1, 0].PutValue(sampleValues[i]); // column 0 = "A"
+                // Cells are 0‑based; we start at row 1 (A2) to leave A1 for a header.
+                sheet.Cells[i + 1, 0].PutValue(departments[i]);
             }
 
-            // ------------------------------------------------------------
-            // 2. Add a ListBox shape and configure it
-            // ------------------------------------------------------------
-            // Parameters: topRow, top (pixel offset), leftColumn, left (pixel offset), height (px), width (px)
-            ListBox listBox = sheet.Shapes.AddListBox(1, 0, 0, 0, 120, 200);
+            // Optional: add a header in A1.
+            sheet.Cells[0, 0].PutValue("Department");
+
+            // -----------------------------------------------------------------
+            // 3. Add a ListBox shape to the worksheet.
+            // -----------------------------------------------------------------
+            // Parameters: topRow, top (pixel offset), leftColumn, left (pixel offset), height, width
+            ListBox listBox = sheet.Shapes.AddListBox(1, 0, 1, 0, 120, 200);
+
+            // Configure the ListBox.
+            listBox.InputRange = "A2:A7";          // range that supplies the list items
+            listBox.LinkedCell = "B1";             // cell that will receive the selected value(s)
+            listBox.SelectionType = SelectionType.Multi; // allow multiple selections
             listBox.Placement = PlacementType.FreeFloating;
-            listBox.InputRange = "A2:A7";          // Bind the list box to the values we just added
-            listBox.LinkedCell = "B1";             // Cell that will receive the selected value
-            listBox.SelectionType = SelectionType.Single; // Single selection for this demo
-            listBox.Title = "Department List";
 
-            // ------------------------------------------------------------
-            // 3. Determine which items should be selected based on column A
-            // ------------------------------------------------------------
-            // Example scenario: select the item whose text equals a target value.
-            // In a real scenario the target values could come from another source.
-            string targetValue = "MIS";
+            // -----------------------------------------------------------------
+            // 4. Determine which rows in column A should be selected.
+            //    For this example we will select every department that contains
+            //    the letter 'i' (case‑insensitive). You can replace this logic
+            //    with any condition you need.
+            // -----------------------------------------------------------------
+            // The ListBox stores the selected indices as zero‑based positions
+            // relative to the InputRange. For example, if InputRange = A2:A7,
+            // then index 0 corresponds to A2, index 1 to A3, etc.
+            System.Collections.Generic.List<int> indicesToSelect = new System.Collections.Generic.List<int>();
 
-            // Find the zero‑based index of the target value within the input range.
-            // The input range starts at row 2 (Excel row index 2, zero‑based 1).
-            int startRow = 2; // Excel row number where the input range begins
-            int selectedIndex = -1; // -1 means not found
-
-            for (int i = 0; i < sampleValues.Length; i++)
+            for (int row = 1; row <= departments.Length; row++) // rows 1..6 correspond to A2..A7
             {
-                if (string.Equals(sampleValues[i], targetValue, StringComparison.OrdinalIgnoreCase))
+                string value = sheet.Cells[row, 0].StringValue;
+                if (!string.IsNullOrEmpty(value) && value.IndexOf('i', StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    selectedIndex = i; // zero‑based index relative to the input range
-                    break;
+                    // Convert worksheet row to ListBox index (zero‑based)
+                    int index = row - 1; // because InputRange starts at A2 (row 1)
+                    indicesToSelect.Add(index);
                 }
             }
 
-            if (selectedIndex >= 0)
+            // -----------------------------------------------------------------
+            // 5. Apply the calculated indices to the ListBox.
+            //    Aspose.Cells exposes a single SelectedIndex property for
+            //    single‑selection mode. For multi‑selection we must use the
+            //    SelectedIndices collection via the underlying ActiveX control.
+            // -----------------------------------------------------------------
+            if (listBox.SelectionType == SelectionType.Multi && indicesToSelect.Count > 0)
             {
-                // Set the selected index on the ListBox.
-                // SelectedIndex is zero‑based, matching the index we calculated.
-                listBox.SelectedIndex = selectedIndex;
-                Console.WriteLine($"Selected \"{targetValue}\" at index {selectedIndex}.");
+                // The ActiveX control behind the ListBox provides a SelectedIndices
+                // property that works like a zero‑based integer array.
+                var activeX = listBox.ActiveXControl as Aspose.Cells.Drawing.ActiveXControls.ListBoxActiveXControl;
+                if (activeX != null)
+                {
+                    // Clear any previous selections.
+                    activeX.Value = string.Empty; // resetting the linked cell clears selection
+
+                    // Build a comma‑separated list of indices (the control expects this format).
+                    string indicesCsv = string.Join(",", indicesToSelect);
+                    activeX.Value = indicesCsv; // this sets the multi‑selection
+
+                    // Also update the linked cell to reflect the selected items.
+                    // The linked cell will contain the concatenated values separated by commas.
+                    System.Text.StringBuilder selectedValues = new System.Text.StringBuilder();
+                    foreach (int idx in indicesToSelect)
+                    {
+                        // idx is zero‑based relative to InputRange, so actual worksheet row = idx + 2
+                        string cellValue = sheet.Cells[idx + 1, 0].StringValue;
+                        if (selectedValues.Length > 0) selectedValues.Append(", ");
+                        selectedValues.Append(cellValue);
+                    }
+                    sheet.Cells["B1"].PutValue(selectedValues.ToString());
+                }
+                else
+                {
+                    Console.WriteLine("Unable to cast to ListBoxActiveXControl; falling back to first index.");
+                    listBox.SelectedIndex = indicesToSelect[0];
+                }
+            }
+            else if (indicesToSelect.Count > 0)
+            {
+                // Single‑selection mode – pick the first matching index.
+                listBox.SelectedIndex = indicesToSelect[0];
+                // Update linked cell with the selected value.
+                sheet.Cells["B1"].PutValue(sheet.Cells[indicesToSelect[0] + 1, 0].StringValue);
             }
             else
             {
-                Console.WriteLine($"Value \"{targetValue}\" not found in column A. No selection applied.");
+                Console.WriteLine("No matching values found; no selection applied.");
             }
 
-            // ------------------------------------------------------------
-            // 4. Save the workbook
-            // ------------------------------------------------------------
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
-            }
+            // -----------------------------------------------------------------
+            // 6. Save the workbook to verify the result.
+            // -----------------------------------------------------------------
+            string outFile = "ListBoxSelectionDemo.xlsx";
+            workbook.Save(outFile);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
+            Console.WriteLine("Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

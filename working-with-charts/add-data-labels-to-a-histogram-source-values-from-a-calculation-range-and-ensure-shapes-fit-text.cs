@@ -1,56 +1,90 @@
-// Title: Add calculated data labels to a column (histogram) chart and auto‑fit label shapes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add data labels showing formula results in a column chart | how to bind a calculated range as series source for a histogram in Aspose.Cells | auto fit chart data label shape to text Aspose.Cells .NET | display doubled values as labels on a histogram using Aspose.Cells | C# Aspose.Cells create column chart from formula cells with data labels
-// Tags: column chart data labels from formula range Aspose.Cells | histogram series source calculated cells .NET | auto‑fit data label shape Aspose.Cells | display calculated values as chart labels C# | Aspose.Cells chart series from computed range
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds source data and a calculated column that doubles the original values, inserts a column (histogram) chart using the calculated range as its series, enables data labels to show those calculated values, and ensures the label shapes auto‑fit the text before saving the file as 'HistogramWithDataLabels.xlsx'.
-class Program
+namespace AsposeCellsHistogramDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // ----- Source data -----
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
+                // -----------------------------------------------------------------
+                // 2. Populate raw data (Category and Base Value) and a calculated
+                //    column that will be used as the source for data labels.
+                // -----------------------------------------------------------------
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Base Value");
+                cells["C1"].PutValue("Calculated Value");
 
-            // ----- Calculation range (e.g., double the original values) -----
-            sheet.Cells["C1"].PutValue("CalcValue");
-            sheet.Cells["C2"].Formula = "=B2*2";
-            sheet.Cells["C3"].Formula = "=B3*2";
-            sheet.Cells["C4"].Formula = "=B4*2";
+                // Sample data
+                string[] categories = { "A", "B", "C", "D", "E" };
+                double[] baseValues = { 12, 25, 18, 30, 22 };
 
-            // ----- Add a histogram (column) chart -----
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            Chart chart = sheet.Charts[chartIndex];
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    cells[$"A{row}"].PutValue(categories[i]);
+                    cells[$"B{row}"].PutValue(baseValues[i]);
 
-            // Use the calculation range as the data source for the series
-            chart.NSeries.Add("C2:C4", true);
+                    // Example calculation: Base Value * 1.1 (10% increase)
+                    // The result will be used for the data label.
+                    cells[$"C{row}"].Formula = $"=B{row}*1.1";
+                }
 
-            // ----- Add data labels and show the calculated values -----
-            // Enable data labels and display the value in each label
-            chart.NSeries[0].DataLabels.ShowValue = true;
+                // Recalculate the workbook so that the formula results are materialised.
+                workbook.CalculateFormula();
 
-            // Save the workbook (lifecycle rule)
-            workbook.Save("HistogramWithDataLabels.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 3. Add a histogram (clustered column) chart.
+                // -----------------------------------------------------------------
+                // Parameters: chart type, upper-left row, upper-left column,
+                // lower-right row, lower-right column.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart.
+                // Use the calculated values (column C) as the series values.
+                // Categories are taken from column A.
+                chart.NSeries.Add("C2:C6", true);
+                chart.NSeries.CategoryData = "A2:A6";
+
+                // -----------------------------------------------------------------
+                // 4. Configure data labels to show the calculated values.
+                // -----------------------------------------------------------------
+                Series series = chart.NSeries[0];
+                series.DataLabels.ShowValue = true; // Show the value of the series point.
+                // Use the correct enum for label position.
+                series.DataLabels.Position = LabelPositionType.OutsideEnd;
+
+                // -----------------------------------------------------------------
+                // 5. Set chart title.
+                // -----------------------------------------------------------------
+                chart.Title.Text = "Histogram with Calculated Data Labels";
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outFile = "HistogramWithDataLabels.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any exception is written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

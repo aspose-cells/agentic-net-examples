@@ -1,80 +1,75 @@
-// Title: Retrieve cell ranges mapped to a namespace‑aware XPath using Worksheet.GetAreasOfXmlMapQuery in Aspose.Cells for .NET
-// Common Searches: how to query cells with a namespace‑aware XPath using Aspose.Cells C# | using GetAreasOfXmlMapQuery to find mapped cells for an XML namespace prefix | retrieve cell addresses for /ns:Root/ns:Data/ns:Item after ImportXml in .NET | example of namespace‑aware XML map query in Aspose.Cells workbook | C# code to get cell areas linked to a namespaced XPath in Aspose.Cells
-// Tags: Worksheet.GetAreasOfXmlMapQuery XML namespace support | Aspose.Cells XML map cell area extraction | XML import with namespaces Aspose.Cells | C# XML namespace XPath mapping Aspose.Cells | mapped cell ranges for XPath Aspose.Cells
-
 using System;
+using System.Collections;
 using Aspose.Cells;
-using System.Collections.Generic;
 
-namespace XmlMapNamespaceQueryDemo
+class Program
 {
-    // The example imports an XML string that uses a namespace prefix into a new workbook, automatically creates an XmlMap, defines a matching namespace‑aware XPath, and calls Worksheet.GetAreasOfXmlMapQuery to obtain the cell areas linked to that XPath. It iterates through each cell in the returned areas, prints the address and value, and saves the workbook as an XLSX file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Sample XML that uses a namespace prefix (ns1)
+        string xml = @"<?xml version='1.0' encoding='UTF-8'?>
+<ns1:Root xmlns:ns1='http://example.com'>
+    <ns1:Data>
+        <ns1:Item>Value1</ns1:Item>
+        <ns1:Item>Value2</ns1:Item>
+    </ns1:Data>
+</ns1:Root>";
+
+        // Import the XML into the worksheet.
+        // This creates an XmlMap automatically.
+        workbook.ImportXml(xml, "Sheet1", 0, 0);
+
+        // Verify that an XmlMap was created
+        if (workbook.Worksheets.XmlMaps.Count == 0)
         {
-            // Prepare a sample XML that uses a namespace prefix (ns)
-            string xml = @"<?xml version='1.0' encoding='UTF-8'?>
-<ns:Root xmlns:ns='http://example.com'>
-    <ns:Data>
-        <ns:Item>Value1</ns:Item>
-        <ns:Item>Value2</ns:Item>
-        <ns:Item>Value3</ns:Item>
-    </ns:Data>
-</ns:Root>";
+            Console.WriteLine("No XML map was created from the supplied XML.");
+            return;
+        }
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        // Get the first (and only) XmlMap
+        XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
 
-            // Import the XML into the first worksheet.
-            // This automatically creates an XmlMap for the imported XML.
-            // The data will be placed starting at cell A1.
-            workbook.ImportXml(xml, "Sheet1", 0, 0);
+        // Namespace‑aware XPath expression. The prefix (ns1) is defined in the XML.
+        string xpath = "/ns1:Root/ns1:Data/ns1:Item";
 
-            // Get references to the first worksheet and the generated XmlMap
-            Worksheet worksheet = workbook.Worksheets[0];
-            if (workbook.Worksheets.XmlMaps.Count == 0)
+        // Preferred API (non‑obsolete) to query cell areas linked to the XPath.
+        // Returns an array of CellArea objects; each area may span multiple cells.
+        CellArea[] areas = worksheet.GetAreasOfXmlMapQuery(xpath, xmlMap);
+
+        if (areas == null || areas.Length == 0)
+        {
+            Console.WriteLine($"No cells are mapped to the XPath '{xpath}'.");
+        }
+        else
+        {
+            Console.WriteLine($"Found {areas.Length} mapped cell area(s) for XPath '{xpath}':");
+            foreach (CellArea area in areas)
             {
-                Console.WriteLine("No XmlMap was created during ImportXml.");
-                return;
-            }
-            XmlMap xmlMap = workbook.Worksheets.XmlMaps[0];
-
-            // Define the namespace‑aware XPath expression.
-            // The prefix "ns" is the same as declared in the XML (http://example.com).
-            string xpath = "/ns:Root/ns:Data/ns:Item";
-
-            // Query the worksheet for cell areas that are linked to the specified XPath.
-            // GetAreasOfXmlMapQuery is the recommended (non‑obsolete) API.
-            CellArea[] areas = worksheet.GetAreasOfXmlMapQuery(xpath, xmlMap);
-
-            // Output the results
-            if (areas.Length == 0)
-            {
-                Console.WriteLine($"No cells were mapped to the XPath '{xpath}'.");
-            }
-            else
-            {
-                Console.WriteLine($"Found {areas.Length} cell area(s) for XPath '{xpath}':");
-                foreach (CellArea area in areas)
+                // Iterate through each cell in the area and output its address/value.
+                for (int row = area.StartRow; row <= area.EndRow; row++)
                 {
-                    // The query may return multi‑cell ranges; iterate through each cell in the area.
-                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
                     {
-                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
-                        {
-                            Cell cell = worksheet.Cells[row, col];
-                            string address = CellsHelper.CellIndexToName(row, col);
-                            Console.WriteLine($"{address}: {cell.StringValue}");
-                        }
+                        Cell cell = worksheet.Cells[row, col];
+                        Console.WriteLine($"Cell {cell.Name}: \"{cell.StringValue}\"");
                     }
                 }
             }
+        }
 
-            // Save the workbook so you can inspect the mapping in Excel if desired.
-            string outFile = "XmlMapNamespaceQueryResult.xlsx";
-            workbook.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outFile}'.");
+        // Save the workbook so you can inspect the mapping in Excel if desired.
+        try
+        {
+            workbook.Save("XmlMapQueryResult.xlsx");
+            Console.WriteLine("Workbook saved as XmlMapQueryResult.xlsx");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

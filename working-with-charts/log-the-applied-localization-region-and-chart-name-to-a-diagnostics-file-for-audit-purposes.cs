@@ -1,6 +1,6 @@
-// Title: Log workbook localization region and chart names to a diagnostics file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells write chart name and workbook culture to a log file | How to append workbook region and chart identifiers to a diagnostics log using Aspose.Cells | Aspose.Cells iterate charts and record localization info in a text file | Save Excel chart audit information with region metadata using Aspose.Cells .NET | Log errors and chart details to a diagnostics file in Aspose.Cells C# example
-// Tags: Aspose.Cells chart audit logging C# | write workbook localization info to file | append chart metadata to diagnostics log | iterate Excel worksheets and charts Aspose.Cells | exception handling while logging Aspose.Cells
+// Title: Log the workbook's localization region and chart name to a diagnostics file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# write localization region and chart name to a log file | record Excel chart name together with culture info using Aspose.Cells .NET | create audit log for workbook globalization settings and chart identifier in C# | save chart name and current culture to a text file with Aspose.Cells | log workbook culture and chart details for diagnostics in Aspose.Cells application
+// Tags: Aspose.Cells chart name logging | Aspose.Cells localization region audit | C# write diagnostics file for Excel chart | Aspose.Cells workbook globalization settings | Aspose.Cells save workbook with audit log
 
 using System;
 using System.Globalization;
@@ -8,57 +8,119 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads or creates an Excel workbook, determines the applied localization region (or falls back to the current culture), iterates through each worksheet and its charts, and appends a timestamped entry containing the region and chart name to a diagnostics log file. It also saves the workbook and records any caught exceptions in the same log.
-class Program
+namespace AsposeCellsDiagnosticsDemo
 {
-    static void Main()
+    // The example creates a new workbook, captures the current .NET culture as the localization region, adds sample data, inserts a column chart, assigns a name to the chart (using the Name property or falling back to the title), and appends a log entry containing the region and chart name to a diagnostics.log file. The workbook is then saved as an XLSX file, and any exceptions are also recorded in the same log for audit purposes.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string logFilePath = "diagnostics.log";
+        // Path to the diagnostics log file
+        private const string DiagnosticsFilePath = "diagnostics.log";
 
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input workbook exists; create a new one if missing.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // empty workbook
-                workbook.Save(inputPath);   // optionally create the file for future runs
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and access the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Retrieve the applied localization region (culture) from workbook settings.
-            // If not set, fallback to the current culture.
-            string region = workbook.Settings.CultureInfo?.Name ?? CultureInfo.CurrentCulture.Name;
+                // -----------------------------------------------------------------
+                // 2. Apply a known localization (globalization) setting
+                // -----------------------------------------------------------------
+                // For demonstration we simply use the current .NET culture.
+                // In a real scenario you might assign a custom GlobalizationSettings
+                // implementation to workbook.Settings.GlobalizationSettings.
+                string localizationRegion = CultureInfo.CurrentCulture.Name; // e.g., "en-US"
 
-            // Iterate through all worksheets and their charts.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (Chart chart in sheet.Charts)
+                // (Optional) Example of assigning a custom globalization settings object
+                // workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+
+                // -----------------------------------------------------------------
+                // 3. Add sample data for the chart
+                // -----------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Apple");
+                worksheet.Cells["A3"].PutValue("Orange");
+                worksheet.Cells["A4"].PutValue("Banana");
+
+                worksheet.Cells["B1"].PutValue("Sales");
+                worksheet.Cells["B2"].PutValue(1200);
+                worksheet.Cells["B3"].PutValue(800);
+                worksheet.Cells["B4"].PutValue(1500);
+
+                // -----------------------------------------------------------------
+                // 4. Create a chart and give it a recognizable name
+                // -----------------------------------------------------------------
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Assign a name to the chart (used for diagnostics)
+                // The Chart class exposes a Name property in recent versions.
+                // If the property is unavailable, the Title text can be used instead.
+                string chartName = "SalesChart";
+                try
                 {
-                    // Get the chart's name.
-                    string chartName = chart.Name;
-
-                    // Build a log entry with timestamp, region, and chart name.
-                    string logEntry = $"{DateTime.UtcNow:u} | Region: {region} | Chart: {chartName}{Environment.NewLine}";
-
-                    // Append the entry to the diagnostics file.
-                    File.AppendAllText(logFilePath, logEntry);
+                    chart.Name = chartName; // Preferred way
                 }
+                catch
+                {
+                    // Fallback: use the chart title
+                    chart.Title.Text = chartName;
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Log the applied localization region and chart name
+                // -----------------------------------------------------------------
+                LogDiagnostics(localizationRegion, chartName);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook (optional, just to prove everything works)
+                // -----------------------------------------------------------------
+                string outputPath = "LocalizedChartDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Diagnostics written to '{DiagnosticsFilePath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Ensure any unexpected error is also recorded
+                File.AppendAllText(DiagnosticsFilePath,
+                    $"[{DateTime.UtcNow:u}] ERROR: {ex.GetType().FullName} - {ex.Message}{Environment.NewLine}");
+                Console.WriteLine("An error occurred. Details have been written to the diagnostics file.");
+            }
+        }
+
+        /// <param name="region">The localization region applied (e.g., "en-US").</param>
+        /// <param name="chartName">The name of the chart that was created.</param>
+        private static void LogDiagnostics(string region, string chartName)
+        {
+            string logEntry = $"[{DateTime.UtcNow:u}] LocalizationRegion: {region}, ChartName: {chartName}{Environment.NewLine}";
+            File.AppendAllText(DiagnosticsFilePath, logEntry);
+        }
+
+        // -----------------------------------------------------------------
+        // Optional: a custom globalization settings class.
+        // This demonstrates how you could extend GlobalizationSettings
+        // if you need to control number/date formats per region.
+        // -----------------------------------------------------------------
+        // Uncomment and use if you need a custom implementation.
+        /*
+        private class CustomGlobalizationSettings : GlobalizationSettings
+        {
+            public override string GetNumberFormat(double value)
+            {
+                // Example: force invariant culture formatting
+                return value.ToString(CultureInfo.InvariantCulture);
             }
 
-            // Save the workbook if any modifications were made (optional).
-            workbook.Save(outputPath);
+            // Add other overrides as required for your localization scenario.
         }
-        catch (Exception ex)
-        {
-            // Log unexpected errors to the diagnostics file.
-            string errorEntry = $"{DateTime.UtcNow:u} | ERROR: {ex.Message}{Environment.NewLine}";
-            File.AppendAllText(logFilePath, errorEntry);
-        }
+        */
     }
 }

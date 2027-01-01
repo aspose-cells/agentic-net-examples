@@ -1,45 +1,85 @@
-// Title: Password‑protect a whole worksheet and workbook for read‑only access with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# protect worksheet read only with password | Set workbook level read‑only protection using Aspose.Cells .NET | How to apply password protection to an entire Excel file in C# with Aspose.Cells | Protect all cells in a worksheet and enforce read‑only mode Aspose.Cells example | C# code to protect Excel workbook and sheet with the same password using Aspose.Cells
-// Tags: worksheet password protection Aspose.Cells .NET | workbook read‑only protection C# | ProtectionType.All usage Aspose.Cells | Excel file password protection C# Aspose | protect entire table Aspose.Cells API
+// Title: Password‑protect an entire Excel workbook as read‑only using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to set read‑only password protection on every worksheet with Aspose.Cells | Aspose.Cells protect entire workbook as read‑only using a password | How to use ws.Protect with ProtectionType.All in Aspose.Cells .NET | Saving a password‑protected XLSX file with Aspose.Cells C# | Iterate worksheets to apply password protection in Aspose.Cells
+// Tags: worksheet password protection Aspose.Cells | read‑only Excel workbook C# Aspose.Cells | ProtectionType.All usage Aspose.Cells | save password‑protected XLSX Aspose.Cells | protect multiple worksheets programmatically C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, fills a small table, then uses ProtectionType.All to apply the same password to the worksheet and the workbook, forcing read‑only access for external users, and saves the file as ProtectedTable.xlsx.
-class ProtectWorkbookExample
+// The example loads or creates an Excel workbook, iterates through all worksheets, applies full protection with a password using ws.Protect(ProtectionType.All, password, null) to enforce read‑only access, and saves the workbook as a password‑protected XLSX file.
+class Program
 {
     static void Main()
     {
         try
         {
-            // 1. Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // ------------------------------------------------------------
+            // OPTIONAL: Set Aspose.Cells license if you have one.
+            // ------------------------------------------------------------
+            // var license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
 
-            // 2. Populate the workbook with sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
+            // ------------------------------------------------------------
+            // Load an existing workbook or create a new one with sample data.
+            // ------------------------------------------------------------
+            string inputPath = "input.xlsx";
+            Workbook workbook;
 
-            // 3. Protect the entire worksheet (read‑only for external users)
-            // Provide an empty old password for compatibility with the API signature.
-            sheet.Protect(ProtectionType.All, "MySecretPassword", string.Empty);
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Data";
 
-            // 4. Apply workbook‑level protection (forces read‑only mode on open)
-            // Use the overload that accepts protection type and password.
-            workbook.Protect(ProtectionType.All, "MySecretPassword");
+                // Sample table data
+                ws.Cells["A1"].PutValue("ID");
+                ws.Cells["B1"].PutValue("Name");
+                ws.Cells["A2"].PutValue(1);
+                ws.Cells["B2"].PutValue("Alice");
+                ws.Cells["A3"].PutValue(2);
+                ws.Cells["B3"].PutValue("Bob");
 
-            // 5. Save the workbook
-            string outputPath = "ProtectedTable.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine("Created a new workbook with a sample table.");
+            }
+
+            // ------------------------------------------------------------
+            // Protect every worksheet so that external users have read‑only access.
+            // ------------------------------------------------------------
+            const string password = "ReadOnly123";
+
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                // Protect the worksheet with the password (read‑only).
+                // The third parameter (oldPassword) is not required for new protection, so pass null.
+                ws.Protect(ProtectionType.All, password, null);
+                Console.WriteLine($"Worksheet \"{ws.Name}\" protected (read‑only).");
+            }
+
+            // ------------------------------------------------------------
+            // Save the protected workbook.
+            // ------------------------------------------------------------
+            string outputPath = "protected_output.xlsx";
+
+            // Ensure the directory for the output file exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Protected workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,42 +1,36 @@
-// Title: How to subclass GlobalizationSettings in C# to provide custom subtotal labels for Aspose.Cells pivot tables
-// Common Searches: C# Aspose.Cells custom GlobalizationSettings subclass for pivot table subtotal text | override GetTotalName to change subtotal label in Aspose.Cells pivot tables | localize pivot table total names in Aspose.Cells using Russian language | Aspose.Cells GlobalizationSettings GetTotalName example C# | customize consolidation function labels in Aspose.Cells workbook | set custom subtotal caption for Sum function in Aspose.Cells pivot
-// Tags: custom GlobalizationSettings subclass Aspose.Cells | override GetTotalName method C# | pivot table subtotal label localization | Russian subtotal caption Aspose.Cells | ConsolidationFunction label customization | Aspose.Cells workbook globalization settings
+// Title: How to subclass GlobalizationSettings and override GetTotalName to provide custom subtotal labels in Aspose.Cells pivot tables (C#)
+// Common Searches: C# Aspose.Cells custom GlobalizationSettings to change pivot table subtotal text | override GetTotalName for Russian subtotal labels in Aspose.Cells pivot tables | example of localized total names in Aspose.Cells using a GlobalizationSettings subclass | display custom language subtotal rows in an Aspose.Cells pivot table | Aspose.Cells pivot table subtotal label localization with custom settings | set custom subtotal names for Sum, Average, Count in an Aspose.Cells workbook
+// Tags: custom GlobalizationSettings subclass for Aspose.Cells | GetTotalName override for pivot subtotal localization | localized subtotal labels in Excel pivot tables using C# | Russian language subtotal names in Aspose.Cells | Aspose.Cells custom total name implementation | pivot table subtotal text customization with Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsGlobalizationDemo
+namespace AsposeCellsCustomGlobalization
 {
-    // Custom globalization settings that provide a localized subtotal label.
-    // The example defines a CustomGlobalizationSettings class that inherits from GlobalizationSettings and overrides GetTotalName to return Russian‑language strings for each ConsolidationFunction. The subclass is assigned to a workbook's GlobalizationSettings, causing pivot tables to display the customized subtotal labels.
+    // Custom globalization settings that provides localized subtotal labels.
+    // The example defines a CustomGlobalizationSettings class that inherits from GlobalizationSettings and overrides GetTotalName to return Russian strings for common subtotal functions (Sum, Average, Count, Max, Min). The custom settings are applied to a Workbook, a pivot table is created, refreshed, and calculated, and the workbook is saved as CustomGlobalization_Subtotal.xlsx, demonstrating how to localize pivot table subtotal labels in Aspose.Cells for .NET.
     public class CustomGlobalizationSettings : GlobalizationSettings
     {
-        // Override GetTotalName to return a custom label for each consolidation function.
+        // Override the method that returns the name for a specific total/subtotal function.
         public override string GetTotalName(ConsolidationFunction functionType)
         {
-            // You can customize the returned string for any function you need.
-            // Here we provide a Russian‑language label for the "Sum" function as an example.
+            // Provide custom names for a few common functions.
+            // These examples use Russian language strings, but you can replace them with any localization.
             switch (functionType)
             {
                 case ConsolidationFunction.Sum:
-                    return "Подытог (Сумма)";
+                    return "Подытог Сумма";
                 case ConsolidationFunction.Average:
-                    return "Подытог (Среднее)";
+                    return "Подытог Среднее";
                 case ConsolidationFunction.Count:
-                    return "Подытог (Количество)";
+                    return "Подытог Кол‑во";
                 case ConsolidationFunction.Max:
-                    return "Подытог (Максимум)";
+                    return "Подытог Макс";
                 case ConsolidationFunction.Min:
-                    return "Подытог (Минимум)";
-                case ConsolidationFunction.Product:
-                    return "Подытог (Произведение)";
-                case ConsolidationFunction.StdDev:
-                    return "Подытог (СтдОткл)";
-                case ConsolidationFunction.Var:
-                    return "Подытог (Дисперсия)";
+                    return "Подытог Мин";
                 default:
-                    // Fallback to the base implementation for any unhandled function.
+                    // Fallback to the default implementation if the function is not handled.
                     return base.GetTotalName(functionType);
             }
         }
@@ -53,50 +47,58 @@ namespace AsposeCellsGlobalizationDemo
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // Populate sample data.
+                // Populate sample data for the pivot table.
                 cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Value");
-                cells["A2"].PutValue("Apples");
-                cells["B2"].PutValue(120);
-                cells["A3"].PutValue("Bananas");
-                cells["B3"].PutValue(80);
-                cells["A4"].PutValue("Cherries");
-                cells["B4"].PutValue(150);
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
 
-                // Add a pivot table to demonstrate the subtotal label.
-                PivotTableCollection pivotTables = sheet.PivotTables;
-                int pivotIndex = pivotTables.Add("A1:B4", "D1", "PivotTable1");
-                PivotTable pivotTable = pivotTables[pivotIndex];
+                cells["A2"].PutValue("Fruits");
+                cells["B2"].PutValue("Apple");
+                cells["C2"].PutValue(120);
 
-                // Configure the pivot table: Category as row field, Value as data field.
-                pivotTable.AddFieldToArea(PivotFieldType.Row, 0);   // Category column.
-                pivotTable.AddFieldToArea(PivotFieldType.Data, 1);  // Value column.
+                cells["A3"].PutValue("Fruits");
+                cells["B3"].PutValue("Banana");
+                cells["C3"].PutValue(80);
 
-                // Set the data field function to Sum (default) – this will trigger the subtotal label.
-                pivotTable.DataFields[0].Function = ConsolidationFunction.Sum;
+                cells["A4"].PutValue("Vegetables");
+                cells["B4"].PutValue("Carrot");
+                cells["C4"].PutValue(150);
 
-                // Apply custom globalization settings to the workbook.
+                cells["A5"].PutValue("Vegetables");
+                cells["B5"].PutValue("Tomato");
+                cells["C5"].PutValue(200);
+
+                // Apply the custom globalization settings to the workbook.
                 workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
 
-                // Refresh and calculate the pivot table so that the subtotal appears.
-                pivotTable.RefreshData();               // Obsolete but still functional.
-                pivotTable.CalculateData();
+                // Create a pivot table that will display subtotals.
+                PivotTableCollection pivots = sheet.PivotTables;
 
-                // Retrieve and display the custom subtotal label using the overridden method.
-                string subtotalLabel = ((CustomGlobalizationSettings)workbook.Settings.GlobalizationSettings)
-                                        .GetTotalName(ConsolidationFunction.Sum);
-                Console.WriteLine($"Custom subtotal label for Sum: {subtotalLabel}");
+                // Use the non‑obsolete overload with options.
+                var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                PivotTable pivot = pivots.Add("A1:C5", 0, 4, options); // Destination cell E1 (row 0, column 4)
 
-                // Save the workbook to verify the result visually.
-                string outputPath = "CustomSubtotalDemo.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // Add fields to the pivot table.
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);   // Category
+                pivot.AddFieldToArea(PivotFieldType.Data, 2);  // Sales
+
+                // Set the data field to use the Sum function (default) – subtotals are shown automatically.
+                pivot.DataFields[0].Function = ConsolidationFunction.Sum;
+
+                // Refresh the pivot cache and calculate the pivot data.
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // Save the workbook.
+                string outFile = "CustomGlobalization_Subtotal.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outFile}'.");
+                Console.WriteLine("Open the file and verify that the subtotal row label is displayed in the custom language.");
             }
             catch (Exception ex)
             {
-                // Any exception is written to the console – no failures are hidden.
-                Console.WriteLine($"Error: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

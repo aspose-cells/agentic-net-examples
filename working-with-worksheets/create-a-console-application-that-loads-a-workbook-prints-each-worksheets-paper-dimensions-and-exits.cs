@@ -1,43 +1,57 @@
-// Title: C# console application with Aspose.Cells to load an Excel workbook and output each worksheet’s paper size enum and dimensions
-// Common Searches: how to read worksheet paper size and dimensions using Aspose.Cells in a C# console app | C# code to list Excel sheet page setup properties with Aspose.Cells | retrieve paper width and height in points for each worksheet via Aspose.Cells | command‑line tool for displaying worksheet paper size enum Aspose.Cells C# | Aspose.Cells example for iterating worksheets and printing page setup details
-// Tags: Aspose.Cells worksheet page setup retrieval | Aspose.Cells get paper size enumeration | Aspose.Cells extract paper width height points | C# load Excel workbook iterate worksheets | Aspose.Cells console application example | Aspose.Cells display worksheet dimensions
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// A C# console program that accepts a workbook path, loads the Excel file with Aspose.Cells, iterates through all worksheets, and writes each sheet's name, PaperSize enum value, PaperWidth, and PaperHeight (in points) to the console.
-class Program
+namespace WorksheetPaperDimensions
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Verify that a workbook path was provided.
-        if (args.Length == 0)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: dotnet run <workbook_path>");
-            return;
-        }
+            // Determine the workbook file path.
+            string workbookPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                workbookPath = args[0];
+            }
+            else
+            {
+                // Default file name if none provided.
+                workbookPath = "input.xlsx";
+            }
 
-        string workbookPath = args[0];
+            // Verify that the file exists.
+            if (!File.Exists(workbookPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
 
-        // Load the workbook from the specified file.
-        Workbook workbook = new Workbook(workbookPath);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-        // Iterate through each worksheet in the workbook.
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Access the page setup for the current worksheet.
-            PageSetup pageSetup = sheet.PageSetup;
+                // Iterate through each worksheet and output its paper dimensions.
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    PageSetup setup = sheet.PageSetup;
 
-            // Print worksheet name.
-            Console.WriteLine($"Worksheet: {sheet.Name}");
-
-            // Print the paper size enumeration (e.g., A4, Letter).
-            Console.WriteLine($"Paper Size Enum: {pageSetup.PaperSize}");
-
-            // Print the actual width and height in points (1 point = 1/72 inch).
-            Console.WriteLine($"Paper Width: {pageSetup.PaperWidth} points");
-            Console.WriteLine($"Paper Height: {pageSetup.PaperHeight} points");
-            Console.WriteLine();
+                    // PaperSize is an enum (e.g., PaperA4, PaperLetter, etc.).
+                    // PaperWidth and PaperHeight are expressed in points (1 point = 1/72 inch).
+                    Console.WriteLine($"Worksheet {i + 1}/{workbook.Worksheets.Count}: \"{sheet.Name}\"");
+                    Console.WriteLine($"  Paper Size   : {setup.PaperSize}");
+                    Console.WriteLine($"  Paper Width  : {setup.PaperWidth} points ({setup.PaperWidth / 72.0:F2} inches)");
+                    Console.WriteLine($"  Paper Height : {setup.PaperHeight} points ({setup.PaperHeight / 72.0:F2} inches)");
+                    Console.WriteLine();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

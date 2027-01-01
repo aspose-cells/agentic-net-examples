@@ -1,87 +1,121 @@
-// Title: Update a specific cell's formula in an Excel workbook loaded from a MemoryStream using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change formula of a cell after loading workbook from MemoryStream | how to modify Excel cell formula in memory without saving to disk using Aspose.Cells | replace cell A1 formula with SUM function in a workbook stored in a MemoryStream | C# update worksheet cell formula and rewrite same MemoryStream with Aspose.Cells | set new formula for a cell in an in‑memory Excel file using Aspose.Cells API
-// Tags: update cell formula memory stream Aspose.Cells | modify worksheet cell formula C# | save workbook to same MemoryStream Aspose.Cells | load Excel from MemoryStream edit formula | set cell formula programmatically .NET
+// Title: Load an Excel workbook from a MemoryStream, modify a cell formula, recalculate and save back to the same stream with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load Excel file from MemoryStream and edit a cell formula | change formula in a specific cell and recalculate all formulas using Aspose.Cells | save updated workbook to the original MemoryStream with Aspose.Cells .NET | recalculate workbook after modifying a formula in an in‑memory Excel file | verify that a modified formula is persisted after saving to MemoryStream in C#
+// Tags: load Excel file from MemoryStream Aspose.Cells | modify cell formula programmatically Aspose.Cells | calculate all workbook formulas Aspose.Cells | persist workbook to same MemoryStream Aspose.Cells | validate formula persistence Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook from a MemoryStream, accesses a worksheet by index, changes the formula of a specified A1‑style cell, clears the original stream, saves the workbook back into the same stream in XLSX format, and resets the stream position for further reading.
-public class WorkbookFormulaUpdater
+// The example creates a sample Excel workbook, writes it to a MemoryStream, loads the workbook from that stream, changes the formula in cell B4, recalculates all formulas, clears the original stream, saves the updated workbook back into the same MemoryStream, and finally reloads the stream to confirm that the new formula was saved.
+class Program
 {
-    /// <param name="stream">MemoryStream containing the workbook data. The stream will be reset to the beginning after saving.</param>
-    /// <param name="sheetIndex">Zero‑based index of the worksheet to modify.</param>
-    /// <param name="cellName">A1‑style address of the cell whose formula should be changed (e.g., "A1").</param>
-    /// <param name="newFormula">The new formula string (e.g., "=SUM(B1:B10)").</param>
-    public static void UpdateFormula(MemoryStream stream, int sheetIndex, string cellName, string newFormula)
+    static void Main()
     {
-        if (stream == null) throw new ArgumentNullException(nameof(stream));
-        if (string.IsNullOrEmpty(cellName)) throw new ArgumentException("Cell name must be provided.", nameof(cellName));
-        if (newFormula == null) throw new ArgumentNullException(nameof(newFormula));
+        // ------------------------------------------------------------
+        // 1. Create a sample workbook and write it into a MemoryStream.
+        // ------------------------------------------------------------
+        MemoryStream stream = new MemoryStream();
+        CreateSampleWorkbook(stream);
 
+        // ------------------------------------------------------------
+        // 2. Load the workbook from the same MemoryStream.
+        // ------------------------------------------------------------
+        stream.Position = 0; // reset for reading
+        Workbook workbook;
         try
         {
-            // Ensure the stream position is at the beginning before loading.
-            stream.Position = 0;
+            workbook = new Workbook(stream);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error loading workbook from stream: " + ex.Message);
+            return;
+        }
 
-            // Load the workbook from the memory stream.
-            Workbook workbook = new Workbook(stream);
+        // ------------------------------------------------------------
+        // 3. Modify a specific formula (cell B4 in this example).
+        // ------------------------------------------------------------
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cell targetCell = worksheet.Cells["B4"];
+        if (targetCell == null)
+        {
+            Console.WriteLine("Cell B4 not found.");
+        }
+        else
+        {
+            Console.WriteLine("Original formula in B4: " + targetCell.Formula);
+            // Change the formula to a new expression.
+            targetCell.Formula = "=SUM(B2:B4)";
+            Console.WriteLine("Modified formula in B4: " + targetCell.Formula);
+        }
 
-            // Access the target worksheet.
-            Worksheet worksheet = workbook.Worksheets[sheetIndex];
+        // ------------------------------------------------------------
+        // 4. Recalculate all formulas so the workbook reflects the change.
+        // ------------------------------------------------------------
+        try
+        {
+            workbook.CalculateFormula();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error calculating formulas: " + ex.Message);
+            return;
+        }
 
-            // Get the target cell and set the new formula.
-            Cell targetCell = worksheet.Cells[cellName];
-            targetCell.Formula = newFormula;
-
-            // Prepare the stream for saving: clear existing content.
-            stream.SetLength(0);
-            stream.Position = 0;
-
-            // Save the modified workbook back into the same stream.
+        // ------------------------------------------------------------
+        // 5. Save the workbook back into the same MemoryStream.
+        // ------------------------------------------------------------
+        stream.SetLength(0); // clear existing content
+        try
+        {
             workbook.Save(stream, SaveFormat.Xlsx);
-
-            // Reset the stream position so callers can read from the beginning.
-            stream.Position = 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error updating formula: {ex.Message}");
-            throw;
+            Console.WriteLine("Error saving workbook to stream: " + ex.Message);
+            return;
         }
-    }
-}
 
-public class Program
-{
-    public static void Main(string[] args)
-    {
+        // ------------------------------------------------------------
+        // 6. Verify the saved content by loading it again.
+        // ------------------------------------------------------------
+        stream.Position = 0;
+        Workbook verificationWb;
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook into a memory stream.
-            using (MemoryStream ms = new MemoryStream(File.ReadAllBytes(inputPath)))
-            {
-                // Update the formula in the first worksheet, cell A1.
-                WorkbookFormulaUpdater.UpdateFormula(ms, 0, "A1", "=SUM(B1:B10)");
-
-                // Write the modified workbook back to disk.
-                File.WriteAllBytes(outputPath, ms.ToArray());
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
+            verificationWb = new Workbook(stream);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unhandled error: {ex.Message}");
+            Console.WriteLine("Error reloading workbook for verification: " + ex.Message);
+            return;
         }
+
+        string savedFormula = verificationWb.Worksheets[0].Cells["B4"].Formula;
+        Console.WriteLine("Verified saved formula in B4: " + savedFormula);
+    }
+
+    // Helper method to create a simple workbook with a formula in B4.
+    static void CreateSampleWorkbook(MemoryStream stream)
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        Cells cells = ws.Cells;
+
+        cells["A1"].PutValue("Item");
+        cells["B1"].PutValue("Price");
+        cells["A2"].PutValue("Apple");
+        cells["B2"].PutValue(2.5);
+        cells["A3"].PutValue("Orange");
+        cells["B3"].PutValue(1.8);
+        cells["A4"].PutValue("Total:");
+        cells["B4"].Formula = "=SUM(B2:B3)";
+
+        // Calculate the initial formula so the workbook has a value.
+        wb.CalculateFormula();
+
+        // Save to the provided stream.
+        wb.Save(stream, SaveFormat.Xlsx);
+        stream.Position = 0; // reset for the caller to read from the beginning.
     }
 }

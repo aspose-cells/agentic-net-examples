@@ -1,60 +1,70 @@
-// Title: Update a linked cell and refresh its associated shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# update cell value and refresh linked shape in worksheet | How to recalculate formulas to refresh a shape linked to a cell with Aspose.Cells .NET | Refresh Excel shape after programmatically changing a linked cell using Aspose.Cells | C# Aspose.Cells automatically update picture or chart after cell B2 value change | Refresh shape content after modifying a linked cell in an Aspose.Cells workbook
-// Tags: update linked cell Aspose.Cells C# | refresh worksheet shape Aspose.Cells | recalculate formulas Aspose.Cells workbook | shape linked to cell Aspose.Cells .NET | save workbook after shape refresh C#
+// Title: Update a linked cell and refresh a ListBox shape programmatically with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set linked cell value and refresh ListBox shape | How to change ListBox selection using a linked cell in Aspose.Cells | C# example for calling UpdateSelectedValue on a ListBox shape after cell edit | Synchronize worksheet cell and ListBox control in an Aspose.Cells workbook | Refresh ListBox shape after modifying its linked cell value in .NET
+// Tags: listbox shape updateselectedvalue method | linked cell synchronization with listbox shape | programmatic listbox selection in Aspose.Cells | refresh shape after worksheet cell update | aspnet workbook listbox linked cell example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The sample creates a workbook, fills A1:A6, adds a ListBox shape linked to cell A12, sets the linked cell value, calls UpdateSelectedValue to reflect the selection, changes the cell again, refreshes the shape a second time, prints selection details, and saves the file as LinkedShapeDemo.xlsx.
+class Program
 {
-    // The example loads an existing Excel file, changes the value of cell B2, calls Workbook.CalculateFormula() to ensure any shape linked to that cell reflects the new value, and then saves the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            try
+            // Populate sample data for the ListBox input range (A1:A6)
+            for (int i = 0; i < 6; i++)
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (or specify by name)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Update the linked cell value (e.g., cell B2)
-                sheet.Cells["B2"].PutValue("New Value");
-
-                // If there are shapes on the sheet, optionally refresh them
-                if (sheet.Shapes.Count > 0)
-                {
-                    // Assuming the first shape is the one linked to the cell
-                    Shape linkedShape = sheet.Shapes[0];
-
-                    // In Aspose.Cells for .NET there is no Shape.Update() method.
-                    // Recalculating formulas ensures any linked content is refreshed.
-                    workbook.CalculateFormula();
-                }
-
-                // Save the workbook to the desired output path
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                worksheet.Cells[i, 0].PutValue(i + 1); // Cells[0,0] = A1, etc.
             }
-            catch (Exception ex)
-            {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // Add a ListBox shape to the worksheet
+            // Parameters: upper left row, upper left column, top offset, left offset, height, width
+            Shape listBoxShape = worksheet.Shapes.AddListBox(2, 0, 2, 0, 130, 130);
+
+            // Define the input range for the ListBox and the linked cell
+            // Input range: A1:A6, not a named range, not a table
+            listBoxShape.SetInputRange("$A$1:$A$6", false, false);
+            // Linked cell: A12, update the linked cell when selection changes, and treat it as a cell (not a range)
+            listBoxShape.SetLinkedCell("$A$12", false, true);
+
+            // Cast the shape to ListBox to access ListBox‑specific members
+            ListBox listBox = (ListBox)listBoxShape;
+
+            // Set an initial value in the linked cell (select option 3)
+            worksheet.Cells["A12"].PutValue(3);
+            // Refresh the shape so it reflects the linked cell value
+            listBoxShape.UpdateSelectedValue();
+
+            // Verify the selection after the first update
+            Console.WriteLine($"Initial linked cell value: {worksheet.Cells["A12"].Value}");
+            Console.WriteLine($"ListBox selected index (zero‑based): {listBox.SelectedIndex}");
+            Console.WriteLine($"Is option 3 selected? {listBox.IsSelected(2)}");
+
+            // Change the linked cell value to select a different option (option 5)
+            worksheet.Cells["A12"].PutValue(5);
+            // Refresh the shape again
+            listBoxShape.UpdateSelectedValue();
+
+            // Verify the selection after the second update
+            Console.WriteLine($"Updated linked cell value: {worksheet.Cells["A12"].Value}");
+            Console.WriteLine($"ListBox selected index (zero‑based): {listBox.SelectedIndex}");
+            Console.WriteLine($"Is option 5 selected? {listBox.IsSelected(4)}");
+
+            // Save the workbook to disk
+            string outputPath = "LinkedShapeDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Report any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

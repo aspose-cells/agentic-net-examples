@@ -1,100 +1,80 @@
-// Title: Using ShowReportFilterPage in Aspose.Cells for .NET (C#) to create a separate worksheet for each pivot table report filter
-// Common Searches: Aspose.Cells C# create a new worksheet for each pivot table page field value | ShowReportFilterPage method example for generating separate sheets from pivot filters | How to split a pivot table report filter into multiple Excel worksheets using Aspose.Cells | C# Aspose.Cells generate worksheets per report filter selection in a pivot table | Aspose.Cells .NET pivot table ShowReportFilterPages property usage
-// Tags: Aspose.Cells ShowReportFilterPage usage | C# pivot table page field separate worksheets | Aspose.Cells generate worksheets per report filter | Excel pivot filter split into multiple sheets .NET | Aspose.Cells create separate sheets from pivot page field
+// Title: Create separate worksheets for each pivot table filter using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to create a worksheet for each pivot table filter value | How to use ShowReportFilterPage in Aspose.Cells to generate filter pages | Aspose.Cells pivot table report filter pages C# code sample | Generate separate Excel sheets for each pivot filter with Aspose.Cells .NET | Aspose.Cells ShowReportFilterPages true equivalent code in C#
+// Tags: Aspose.Cells pivot table report filter pages | ShowReportFilterPage method C# | generate separate worksheets per pivot filter | pivot table page field worksheets Aspose.Cells | export pivot filter pages to XLSX using Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace ShowReportFilterPagesDemo
+// The sample creates a workbook, adds sample data, builds a pivot table with a Category page field, and then calls ShowReportFilterPage for each page field to produce individual worksheets for every filter selection, finally saving the file as ReportFilterPages.xlsx.
+class Program
 {
-    // The sample creates a workbook, adds sample data, builds a pivot table with a Category page (report filter) field, and calls ShowReportFilterPage for each page field value to generate individual worksheets for each filter selection, then saves the file as output.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Populate sample data for the pivot table
+            // Header row
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Product");
+            cells["C1"].PutValue("Sales");
+
+            // Data rows
+            string[,] data = new string[,]
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                { "Fruit", "Apple", "120" },
+                { "Fruit", "Banana", "80" },
+                { "Fruit", "Orange", "150" },
+                { "Vegetable", "Carrot", "70" },
+                { "Vegetable", "Broccoli", "60" },
+                { "Vegetable", "Spinach", "90" }
+            };
 
-                // Get the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate sample data for the pivot table
-                // Columns: Category, SubCategory, Amount
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("SubCategory");
-                sheet.Cells["C1"].PutValue("Amount");
-
-                sheet.Cells["A2"].PutValue("Fruit");
-                sheet.Cells["B2"].PutValue("Apple");
-                sheet.Cells["C2"].PutValue(120);
-
-                sheet.Cells["A3"].PutValue("Fruit");
-                sheet.Cells["B3"].PutValue("Orange");
-                sheet.Cells["C3"].PutValue(80);
-
-                sheet.Cells["A4"].PutValue("Fruit");
-                sheet.Cells["B4"].PutValue("Banana");
-                sheet.Cells["C4"].PutValue(50);
-
-                sheet.Cells["A5"].PutValue("Vegetable");
-                sheet.Cells["B5"].PutValue("Carrot");
-                sheet.Cells["C5"].PutValue(70);
-
-                sheet.Cells["A6"].PutValue("Vegetable");
-                sheet.Cells["B6"].PutValue("Broccoli");
-                sheet.Cells["C6"].PutValue(60);
-
-                sheet.Cells["A7"].PutValue("Beverage");
-                sheet.Cells["B7"].PutValue("Tea");
-                sheet.Cells["C7"].PutValue(30);
-
-                sheet.Cells["A8"].PutValue("Beverage");
-                sheet.Cells["B8"].PutValue("Coffee");
-                sheet.Cells["C8"].PutValue(90);
-
-                // Define the data range for the pivot table
-                string dataRange = "A1:C8";
-
-                // Add a pivot table to the worksheet at position E3
-                int pivotIndex = sheet.PivotTables.Add(dataRange, "E3", "SalesPivot");
-                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
-
-                // Add fields to the pivot table
-                // Row field: SubCategory
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "SubCategory");
-
-                // Data field: Sum of Amount
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
-
-                // Page (Report Filter) field: Category
-                pivotTable.AddFieldToArea(PivotFieldType.Page, "Category");
-
-                // Refresh and calculate the pivot table data
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
-
-                // Generate separate worksheets for each filter selection
-                // The ShowReportFilterPage method creates a new worksheet per page field value
-                foreach (PivotField pageField in pivotTable.PageFields)
-                {
-                    pivotTable.ShowReportFilterPage(pageField);
-                }
-
-                // Save the workbook with the generated worksheets
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("Separate worksheets have been created for each report filter selection.");
-            }
-            catch (Exception ex)
+            for (int i = 0; i < data.GetLength(0); i++)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                cells[i + 2, 0].PutValue(data[i, 0]); // Category
+                cells[i + 2, 1].PutValue(data[i, 1]); // Product
+                cells[i + 2, 2].PutValue(int.Parse(data[i, 2])); // Sales
             }
+
+            // Add a pivot table covering the data range
+            // Source range: A1:C7 (including header and data)
+            // Destination top-left cell: E3
+            int pivotIndex = worksheet.PivotTables.Add("A1:C7", "E3", "PivotTable1");
+            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
+
+            // Configure the pivot table:
+            // - Category as a Report Filter (Page field)
+            // - Product as a Row field
+            // - Sales as a Data field (sum)
+            pivotTable.AddFieldToArea(PivotFieldType.Page, "Category");
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // Refresh and calculate the pivot table data
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
+
+            // Generate separate worksheets for each filter selection
+            // This mimics setting "ShowReportFilterPages" to true.
+            foreach (PivotField pageField in pivotTable.PageFields)
+            {
+                pivotTable.ShowReportFilterPage(pageField);
+            }
+
+            // Save the resulting workbook
+            string outputPath = "ReportFilterPages.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

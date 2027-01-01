@@ -1,83 +1,118 @@
-// Title: How to export a named range from an Excel file to a JSON array of cell addresses and values using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export defined range to JSON file | Get cell address and value from a named range using Aspose.Cells | Serialize Excel named range to JSON array in .NET | Aspose.Cells iterate over named range cells and output JSON | How to write named range data to JSON with Aspose.Cells C#
-// Tags: Aspose.Cells export named range to JSON | Aspose.Cells get range by name C# | serialize Excel range to JSON .NET | named range cell iteration Aspose.Cells | cell address extraction Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook with Aspose.Cells, retrieves a defined named range, loops through each cell to capture its full address (including worksheet name) and value, stores these pairs in a list, serializes the list to a formatted JSON array, prints the JSON, and saves it to a file.
-class ExportNamedRangeToJson
+namespace ExportNamedRangeToJson
 {
-    static void Main()
+    class Program
     {
-        // Path to the Excel file
-        string excelPath = "input.xlsx";
-
-        // Verify that the input file exists
-        if (!File.Exists(excelPath))
+        /// <summary>
+        /// Represents a single cell entry in the exported JSON.
+        /// </summary>
+        public class CellInfo
         {
-            Console.WriteLine($"Error: The file \"{excelPath}\" was not found.");
-            return;
+            public string? Address { get; set; }
+            public object? Value { get; set; }
         }
 
-        // Name of the defined range to export
-        string rangeName = "MyNamedRange";
-
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Get the range by its defined name (use fully qualified type to avoid ambiguity)
-            Aspose.Cells.Range namedRange = workbook.Worksheets.GetRangeByName(rangeName);
-            if (namedRange == null)
+            // Validate input arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Named range \"{rangeName}\" not found.");
+                Console.WriteLine("Usage: ExportNamedRangeToJson <workbookPath> <namedRange>");
+                Console.WriteLine("Example: ExportNamedRangeToJson Sample.xlsx MyRange");
                 return;
             }
 
-            // Prepare a list to hold address/value pairs
-            var cellsData = new List<Dictionary<string, object>>();
+            string workbookPath = args[0];
+            string namedRangeName = args[1];
 
-            // Iterate through each cell in the range
-            for (int row = 0; row < namedRange.RowCount; row++)
+            // Ensure the workbook file exists before attempting to load it
+            if (!File.Exists(workbookPath))
             {
-                for (int col = 0; col < namedRange.ColumnCount; col++)
-                {
-                    // Get the cell object
-                    Cell cell = namedRange[row, col];
-
-                    // Build a dictionary for the current cell
-                    var cellInfo = new Dictionary<string, object>
-                    {
-                        // Full address including sheet name (e.g., Sheet1!A1)
-                        { "Address", $"{cell.Worksheet.Name}!{cell.Name}" },
-
-                        // The cell's value; use .Value to get the underlying object
-                        { "Value", cell.Value }
-                    };
-
-                    cellsData.Add(cellInfo);
-                }
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
 
-            // Serialize the list to JSON
-            string json = JsonSerializer.Serialize(cellsData, new JsonSerializerOptions { WriteIndented = true });
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Output JSON to console
-            Console.WriteLine(json);
+                // Retrieve the named range definition
+                Name? name = workbook.Worksheets.Names[namedRangeName];
+                if (name == null)
+                {
+                    Console.WriteLine($"Error: Named range '{namedRangeName}' does not exist in the workbook.");
+                    return;
+                }
 
-            // Save JSON to a file
-            string jsonPath = "named_range.json";
-            File.WriteAllText(jsonPath, json);
-            Console.WriteLine($"JSON exported to {jsonPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Obtain the actual Range object that the name refers to
+                AsposeRange range = name.GetRange();
+                if (range == null)
+                {
+                    Console.WriteLine($"Error: Unable to resolve the range for named range '{namedRangeName}'.");
+                    return;
+                }
+
+                // Get the worksheet that contains the range
+                Worksheet worksheet = range.Worksheet;
+
+                // Prepare a list to hold cell information
+                List<CellInfo> cellsInfo = new List<CellInfo>();
+
+                // Iterate through each cell in the range
+                for (int row = 0; row < range.RowCount; row++)
+                {
+                    for (int col = 0; col < range.ColumnCount; col++)
+                    {
+                        int absoluteRow = range.FirstRow + row;
+                        int absoluteColumn = range.FirstColumn + col;
+
+                        Cell cell = worksheet.Cells[absoluteRow, absoluteColumn];
+
+                        // Build the address in A1 style (e.g., "B2")
+                        string address = cell.Name;
+
+                        // Retrieve the cell's value; if the cell is empty, use null
+                        object? value = cell.Value;
+
+                        cellsInfo.Add(new CellInfo
+                        {
+                            Address = address,
+                            Value = value
+                        });
+                    }
+                }
+
+                // Serialize the list to JSON (pretty printed)
+                JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Converters = { new JsonStringEnumConverter() }
+                };
+
+                string jsonOutput = JsonSerializer.Serialize(cellsInfo, jsonOptions);
+
+                // Determine output file name (same directory as input workbook)
+                string outputFileName = Path.Combine(
+                    Path.GetDirectoryName(workbookPath) ?? string.Empty,
+                    $"{Path.GetFileNameWithoutExtension(workbookPath)}_{namedRangeName}.json");
+
+                File.WriteAllText(outputFileName, jsonOutput);
+
+                Console.WriteLine($"Successfully exported named range '{namedRangeName}' to JSON file '{outputFileName}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

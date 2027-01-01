@@ -1,65 +1,72 @@
-// Title: How to use Aspose.Cells FindOptions for a case‑sensitive search in column E (E1:E100) with C#
-// Common Searches: Aspose.Cells C# find text case sensitive within a specific column range | C# FindOptions case sensitive search limited to rows 1 to 100 in Excel using Aspose.Cells | Search for a value in column E (E1:E100) with case sensitivity using Aspose.Cells API | How to restrict Aspose.Cells Find method to a defined range in C# | Aspose.Cells FindOptions LookInType.Values case sensitive example
-// Tags: Aspose.Cells FindOptions case-sensitive search | C# search specific range E1:E100 Aspose.Cells | Excel column E text lookup Aspose.Cells | limit Find method rows 1-100 Aspose.Cells | LookInType.Values usage Aspose.Cells
+// Title: Perform a case‑sensitive search in range E1:E100 using Aspose.Cells FindOptions (C#)
+// Common Searches: Aspose.Cells C# find text case sensitive in column E rows 1 to 100 | How to limit Find method to range E1:E100 with case sensitivity in Aspose.Cells | C# example using FindOptions to search for exact match in a specific Excel range | Search for a value in an Excel worksheet using Aspose.Cells with case‑sensitive option | Find cell containing specific string in range E1:E100 using Aspose.Cells C#
+// Tags: FindOptions case-sensitive search Aspose.Cells | search specific range Excel C# Aspose.Cells | cell value lookup within E1:E100 Aspose.Cells | Aspose.Cells Find method whole content match | Excel worksheet text search case sensitive C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace FindOptionsDemo
 {
-    // The example creates a workbook, sets the start cell to E1, configures FindOptions with CaseSensitive = true and LookInType = Values, searches for the string "Target" starting from that cell, checks that the found cell is within rows 1‑100 of column E, outputs the result, and saves the workbook as output.xlsx.
+    // The sample loads an Excel workbook, configures FindOptions for a case‑sensitive, whole‑cell value search, starts from cell E1, and uses the Find method to locate the target text only within the E1:E100 range, reporting the cell address if found.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the Excel file. Adjust the path as needed.
+            const string inputFile = "sample.xlsx";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
 
-                // Access the first worksheet
+                // Get the first worksheet.
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Define the start cell of the search range (E1)
-                Cell startCell = worksheet.Cells[0, 4]; // Row 0 (E1), Column 4 (E)
-
-                // Configure FindOptions for a case‑sensitive search
+                // Configure FindOptions for a case‑sensitive search.
                 FindOptions findOptions = new FindOptions
                 {
-                    CaseSensitive = true,
-                    LookInType = LookInType.Values
+                    // Search only cell values.
+                    LookInType = LookInType.Values,
+
+                    // Match the whole content of the cell.
+                    LookAtType = LookAtType.EntireContent,
+
+                    // Enable case‑sensitive comparison.
+                    CaseSensitive = true
                 };
 
-                // Search for the text "Target" starting from the defined cell
-                Cell foundCell = worksheet.Cells.Find("Target", startCell, findOptions);
+                // The text you want to find.
+                const string textToFind = "TargetValue";
 
-                // Verify that the found cell is within rows 1‑100 (indices 0‑99)
-                if (foundCell != null && foundCell.Row <= 99 && foundCell.Column == 4)
+                // Start the search from the first cell of the desired range (E1).
+                Cell startCell = worksheet.Cells["E1"];
+
+                // Perform the search.
+                Cell foundCell = worksheet.Cells.Find(textToFind, startCell, findOptions);
+
+                // Verify that the found cell is within the required range (E1:E100).
+                if (foundCell != null && foundCell.Column == 4 && foundCell.Row <= 99)
                 {
-                    Console.WriteLine($"Found at: {foundCell.Name}");
+                    Console.WriteLine($"Text \"{textToFind}\" found at address: {foundCell.Name}");
                 }
                 else
                 {
-                    Console.WriteLine("Target not found in the specified range.");
+                    Console.WriteLine($"Text \"{textToFind}\" was not found in the range E1:E100 (case‑sensitive).");
                 }
-
-                // Save the workbook
-                string outputPath = "output.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

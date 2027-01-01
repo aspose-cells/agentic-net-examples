@@ -1,50 +1,98 @@
-// Title: Skip calling FreezePanes in Aspose.Cells for .NET when the worksheet already has the required frozen rows and columns
-// Common Searches: Aspose.Cells .NET check if worksheet freeze panes already set before applying | C# determine current frozen rows and columns in an Excel worksheet using Aspose.Cells | avoid redundant FreezePanes call in Aspose.Cells when freeze state matches desired values | how to read existing freeze pane position with Aspose.Cells C# | conditional FreezePanes based on current pane splits Aspose.Cells
-// Tags: Aspose.Cells conditional FreezePanes | C# read worksheet freeze pane state | Excel freeze pane row split check Aspose.Cells | avoid duplicate freeze pane settings .NET | worksheet freeze pane validation Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), reads the worksheet's current HorizontalSplit and VerticalSplit values, compares them with the desired rowSplit and columnSplit, and invokes FreezePanes only when the current splits differ. The workbook is then saved, ensuring no redundant FreezePanes calls are made.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+        // Determine input and output file paths.
+        // If an input file is not supplied or does not exist, a new workbook will be created.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Load existing workbook if the file exists; otherwise create a new workbook.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+        Workbook workbook;
+
+        if (File.Exists(inputPath))
+        {
+            try
             {
                 workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
+            workbook = new Workbook();
+        }
+
+        // Work with the first worksheet (you can change the index or name as needed).
+        Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.Name = "Sheet1";
+
+        // Desired freeze pane configuration.
+        // Example: freeze at cell C3 (zero‑based row 2, column 2) with 2 frozen rows and 2 frozen columns.
+        int targetRow = 2;          // Row index where the split occurs.
+        int targetColumn = 2;       // Column index where the split occurs.
+        int frozenRows = 2;         // Number of rows to freeze.
+        int frozenColumns = 2;      // Number of columns to freeze.
+
+        // Retrieve the current freeze pane state.
+        bool hasFreeze = worksheet.GetFreezedPanes(out int curRow, out int curColumn, out int curFrozenRows, out int curFrozenColumns);
+
+        bool needFreeze = true;
+
+        if (hasFreeze)
+        {
+            // Compare current state with the desired state.
+            if (curRow == targetRow &&
+                curColumn == targetColumn &&
+                curFrozenRows == frozenRows &&
+                curFrozenColumns == frozenColumns)
+            {
+                needFreeze = false;
+                Console.WriteLine("Worksheet already has the desired frozen panes. Skipping FreezePanes call.");
             }
             else
             {
-                workbook = new Workbook();
-                // Add a default worksheet to avoid empty workbook issues.
-                workbook.Worksheets.Add("Sheet1");
+                Console.WriteLine($"Existing freeze differs (Row={curRow}, Column={curColumn}, FrozenRows={curFrozenRows}, FrozenColumns={curFrozenColumns}). Updating to desired state.");
             }
+        }
+        else
+        {
+            Console.WriteLine("Worksheet has no frozen panes. Applying new freeze configuration.");
+        }
 
-            // Access the target worksheet (first sheet in this example)
-            Worksheet sheet = workbook.Worksheets[0];
+        if (needFreeze)
+        {
+            try
+            {
+                // Apply the freeze panes.
+                worksheet.FreezePanes(targetRow, targetColumn, frozenRows, frozenColumns);
+                Console.WriteLine($"FreezePanes applied: Row={targetRow}, Column={targetColumn}, FrozenRows={frozenRows}, FrozenColumns={frozenColumns}.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to apply FreezePanes: {ex.Message}");
+                return;
+            }
+        }
 
-            // Desired frozen pane position
-            int rowSplit = 1;      // number of rows to freeze
-            int columnSplit = 2;   // number of columns to freeze
-
-            // Apply freezing (setting the same values again is safe)
-            sheet.FreezePanes(rowSplit, columnSplit, rowSplit, columnSplit);
-
-            // Save the workbook
-            workbook.Save(outputPath);
+        // Save the workbook.
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

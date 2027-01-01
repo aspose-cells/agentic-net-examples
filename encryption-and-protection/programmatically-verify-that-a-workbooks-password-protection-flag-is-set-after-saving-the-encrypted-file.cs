@@ -1,51 +1,92 @@
-// Title: C# example: verify workbook password protection flag after saving an encrypted Excel file with Aspose.Cells
-// Common Searches: how to confirm that an Excel workbook is password protected after saving with Aspose.Cells in C# | Aspose.Cells C# load encrypted .xlsx and check Settings.Password flag | verify workbook protection status programmatically using Aspose.Cells LoadOptions | C# code to test if a saved Excel file has password protection enabled with Aspose.Cells | determine whether a workbook saved by Aspose.Cells is marked as password protected
-// Tags: Aspose.Cells workbook password protection verification | C# load encrypted Excel with LoadOptions | check Settings.Password flag after save | validate encrypted workbook flag Aspose.Cells | programmatic detection of Excel file protection .NET
+// Title: How to verify the IsEncrypted flag of a password‑protected Excel workbook saved with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells check workbook IsEncrypted after saving with password | load encrypted Excel file without password to read IsEncrypted property using Aspose.Cells | verify password protection flag of a saved workbook in Aspose.Cells .NET | Aspose.Cells determine if workbook is encrypted before opening with password | sample code to confirm workbook encryption status after Save in C#
+// Tags: Aspose.Cells workbook encryption verification | C# check IsEncrypted property Aspose.Cells | load encrypted Excel metadata without password Aspose.Cells | password protected workbook validation .NET | verify workbook protection flag Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a Workbook, sets a password via wb.Settings.Password, saves it as an Xlsx file, then reloads the file using LoadOptions with the same password. It confirms the protection by verifying that loadedWb.Settings.Password is not empty, outputting a true flag indicating the workbook is password protected.
-class VerifyPasswordProtection
+namespace WorkbookPasswordVerification
 {
-    static void Main()
+    // The example creates a workbook, sets a password via Settings.Password, saves it as an encrypted XLSX, reloads the file without providing a password to confirm Settings.IsEncrypted is true, and finally opens it with the correct password to ensure the original data remains intact.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add some data
-            Workbook wb = new Workbook();
-            Worksheet sheet = wb.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Test");
+            // Paths for the test files
+            string encryptedFilePath = "encrypted_workbook.xlsx";
 
-            // Set password protection for the workbook
-            string password = "Secret123";
-            wb.Settings.Password = password; // marks workbook as password protected
+            // Step 1: Create a new workbook and add some sample data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Sensitive Data");
+            sheet.Cells["B2"].PutValue(DateTime.Now);
 
-            // Save the workbook to a file (the password is applied automatically)
-            string filePath = "ProtectedWorkbook.xlsx";
-            wb.Save(filePath, SaveFormat.Xlsx);
+            // Step 2: Set a password to encrypt the workbook
+            const string password = "MySecretPassword123!";
+            workbook.Settings.Password = password;
 
-            // Ensure the file exists before attempting to load it
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"The file '{filePath}' was not found.");
+            // Optional: protect the workbook structure/windows as well
+            // workbook.Protect(ProtectionType.Structure | ProtectionType.Windows, password);
 
-            // Load the saved workbook using the password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Step 3: Save the encrypted workbook to disk
+            try
             {
-                Password = password
-            };
-            Workbook loadedWb = new Workbook(filePath, loadOptions);
+                workbook.Save(encryptedFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved and encrypted at: {encryptedFilePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving encrypted workbook: {ex.Message}");
+                return;
+            }
 
-            // Verify that the workbook was opened with a password
-            bool isProtected = !string.IsNullOrEmpty(loadedWb.Settings.Password);
+            // Step 4: Load the saved file **without** providing a password.
+            // This should succeed in loading the file metadata, but IsEncrypted must be true.
+            Workbook loadedWithoutPassword;
+            try
+            {
+                loadedWithoutPassword = new Workbook(encryptedFilePath);
+                Console.WriteLine("Workbook loaded without providing a password (metadata only).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook without password: {ex.Message}");
+                return;
+            }
 
-            Console.WriteLine($"Workbook password protection flag is set: {isProtected}");
-            // Expected output: Workbook password protection flag is set: True
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Step 5: Verify that the IsEncrypted flag is set
+            bool isEncrypted = loadedWithoutPassword.Settings.IsEncrypted;
+            Console.WriteLine($"IsEncrypted flag after loading without password: {isEncrypted}");
+
+            if (!isEncrypted)
+            {
+                Console.WriteLine("ERROR: The workbook does not report as encrypted after saving with a password.");
+            }
+
+            // Step 6: Attempt to open the workbook with the correct password
+            LoadOptions loadWithPassword = new LoadOptions { Password = password };
+            Workbook loadedWithPassword;
+            try
+            {
+                loadedWithPassword = new Workbook(encryptedFilePath, loadWithPassword);
+                Console.WriteLine("Workbook successfully opened with the correct password.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to open workbook with password: {ex.Message}");
+                return;
+            }
+
+            // Step 7: Verify that the data inside the workbook is intact
+            string cellValue = loadedWithPassword.Worksheets[0].Cells["A1"].StringValue;
+            Console.WriteLine($"Cell A1 value after decryption: \"{cellValue}\"");
+
+            // Clean up
+            workbook.Dispose();
+            loadedWithoutPassword.Dispose();
+            loadedWithPassword.Dispose();
+
+            Console.WriteLine("Password protection verification completed.");
         }
     }
 }

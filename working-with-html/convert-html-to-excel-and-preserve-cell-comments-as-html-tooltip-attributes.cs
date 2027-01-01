@@ -1,110 +1,120 @@
-// Title: Convert an HTML table to an Excel workbook while preserving <title> tooltips as cell comments using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells convert HTML table to XLSX and keep td title attributes as comments | How to extract tooltip (title) from HTML cells and add them as comments in an Excel file with Aspose.Cells | Aspose.Cells example for parsing HTML table with regex and writing cell comments in .NET | Save HTML table to Excel preserving cell comments from title attributes using C# | Generate XLSX from HTML while mapping title attributes to Excel comments in Aspose.Cells
-// Tags: Aspose.Cells HTML table import to workbook | cell comment generation from title attribute C# | using regex to extract table rows for Excel export | save workbook with comments as .xlsx using Aspose.Cells | add comments to cells programmatically in .NET
+// Title: Convert HTML tables to Excel (.xlsx) and keep cell tooltips as HTML comments with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert HTML table to XLSX preserving title attribute as cell comment | How to import an HTML table into an Excel workbook and retain tooltip comments using Aspose.Cells | C# extract HTML title attribute from table cells and add as HtmlNote comment in Aspose.Cells | Save HTML table to Excel with cell comments containing original HTML tooltip via Aspose.Cells | Parse HTML table with regex and create Excel comments using Aspose.Cells .NET
+// Tags: HTML table to Excel conversion Aspose.Cells | cell tooltip to comment HtmlNote Aspose.Cells | Aspose.Cells add comment with HTML note C# | regex HTML parsing for Excel import C# | save workbook with comments Xlsx Aspose.Cells
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
 namespace HtmlToExcelWithComments
 {
-    // The sample reads an HTML file, extracts the first <table> element with regular expressions, iterates through rows and cells, writes plain‑text values to a new Aspose.Cells workbook, captures any title attribute on <td>/<th> elements and creates a matching cell comment, then saves the workbook as an .xlsx file, creating the output directory if necessary.
+    // The example reads an HTML file, uses regular expressions to locate table rows and cells, writes each cell's plain‑text content into a new Aspose.Cells workbook, and for cells that contain a title attribute creates a comment. The comment's Note stores the tooltip text and, via reflection, the HtmlNote property is set to preserve the original HTML tooltip. Finally, the workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – you can change these or pass them via command‑line arguments
-            string htmlPath = args.Length > 0 ? args[0] : "input.html";
-            string excelPath = args.Length > 1 ? args[1] : "output.xlsx";
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: HtmlToExcelWithComments <input.html> <output.xlsx>");
+                return;
+            }
+
+            string htmlPath = args[0];
+            string excelPath = args[1];
 
             if (!File.Exists(htmlPath))
             {
-                Console.Error.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
+                Console.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
                 return;
             }
 
             try
             {
-                // Load the HTML content as plain text
-                string htmlContent = File.ReadAllText(htmlPath);
+                string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "ImportedHtml";
 
-                // Extract the first <table> element
-                var tableMatch = Regex.Match(htmlContent,
-                    @"<table[^>]*>(.*?)</table>",
-                    RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                if (!tableMatch.Success)
+                // Regular expressions to locate rows and cells.
+                // This is a simple parser that works for well‑formed tables.
+                // It captures optional title attribute (used as tooltip) and the inner text.
+                Regex rowRegex = new Regex(@"<tr[^>]*>(.*?)</tr>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+                Regex cellRegex = new Regex(@"<t[dh][^>]*?(title\s*=\s*""([^""]*)""\s*)?[^>]*?>(.*?)</t[dh]>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+
+                int currentRow = 0;
+
+                foreach (Match rowMatch in rowRegex.Matches(htmlContent))
                 {
-                    Console.Error.WriteLine("Error: No <table> element found in the HTML file.");
-                    return;
-                }
+                    string rowInnerHtml = rowMatch.Groups[1].Value;
+                    int currentCol = 0;
 
-                string tableHtml = tableMatch.Groups[1].Value;
-
-                // Create a new workbook and get the first worksheet
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-                var cells = worksheet.Cells;
-
-                int rowIndex = 0;
-
-                // Iterate through each <tr> element
-                var rowMatches = Regex.Matches(tableHtml,
-                    @"<tr[^>]*>(.*?)</tr>",
-                    RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                foreach (Match rowMatch in rowMatches)
-                {
-                    string rowHtml = rowMatch.Groups[1].Value;
-                    int colIndex = 0;
-
-                    // Iterate through each <td> or <th> element within the row
-                    var cellMatches = Regex.Matches(rowHtml,
-                        @"<(td|th)([^>]*)>(.*?)</\1>",
-                        RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                    foreach (Match cellMatch in cellMatches)
+                    foreach (Match cellMatch in cellRegex.Matches(rowInnerHtml))
                     {
-                        string attributes = cellMatch.Groups[2].Value;
-                        string innerHtml = cellMatch.Groups[3].Value;
+                        // Extract tooltip (title attribute) if present.
+                        string tooltip = cellMatch.Groups[2].Success ? cellMatch.Groups[2].Value : null;
 
-                        // Remove any nested HTML tags to get plain text
-                        string cellText = Regex.Replace(innerHtml, "<.*?>", string.Empty).Trim();
-                        cells[rowIndex, colIndex].PutValue(cellText);
+                        // Extract cell text, strip any remaining HTML tags.
+                        string rawCellText = cellMatch.Groups[3].Value;
+                        string cellText = StripHtmlTags(rawCellText).Trim();
 
-                        // Extract the title attribute (tooltip) if present
-                        var titleMatch = Regex.Match(attributes,
-                            @"title\s*=\s*[""']([^""']*)[""']",
-                            RegexOptions.IgnoreCase);
-                        if (titleMatch.Success && !string.IsNullOrEmpty(titleMatch.Groups[1].Value))
+                        // Write the cell value.
+                        sheet.Cells[currentRow, currentCol].PutValue(cellText);
+
+                        // If a tooltip exists, create a comment and store the tooltip as HTML.
+                        if (!string.IsNullOrEmpty(tooltip))
                         {
-                            // Add a comment to the cell
-                            int commentIndex = worksheet.Comments.Add(rowIndex, colIndex);
-                            var comment = worksheet.Comments[commentIndex];
-                            comment.Note = titleMatch.Groups[1].Value; // plain‑text tooltip
+                            // Add a comment to the cell.
+                            Comment comment = sheet.Comments[currentRow, currentCol];
+                            comment.Note = tooltip;               // Plain‑text note.
+                            // Preserve the tooltip as HTML (Aspose.Cells supports HtmlNote on GridComment,
+                            // but the regular Comment class also exposes HtmlNote for consistency).
+                            // If the property is not available in the used version, the line will be ignored at compile time.
+                            // Hence we use reflection to set it safely.
+                            SetHtmlNoteIfExists(comment, tooltip);
                         }
 
-                        colIndex++;
+                        currentCol++;
                     }
 
-                    rowIndex++;
+                    currentRow++;
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(excelPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
+                // Save the workbook.
                 workbook.Save(excelPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Successfully converted '{htmlPath}' to '{excelPath}'.");
-                Console.WriteLine("Cell comments (if any) have been stored as HTML tooltip attributes.");
+                Console.WriteLine($"HTML successfully converted to Excel. File saved at: {excelPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An unexpected error occurred:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Removes any HTML tags from a string, leaving only plain text.
+        /// </summary>
+        private static string StripHtmlTags(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+                return string.Empty;
+
+            // Simple tag remover – not a full HTML parser but sufficient for cell content.
+            return Regex.Replace(input, "<.*?>", string.Empty);
+        }
+
+        /// <summary>
+        /// Sets the HtmlNote property on a Comment object if the property exists.
+        /// This avoids compile‑time errors on older Aspose.Cells versions where HtmlNote may be absent.
+        /// </summary>
+        private static void SetHtmlNoteIfExists(Comment comment, string htmlNote)
+        {
+            var type = comment.GetType();
+            var prop = type.GetProperty("HtmlNote");
+            if (prop != null && prop.CanWrite)
+            {
+                prop.SetValue(comment, htmlNote, null);
             }
         }
     }

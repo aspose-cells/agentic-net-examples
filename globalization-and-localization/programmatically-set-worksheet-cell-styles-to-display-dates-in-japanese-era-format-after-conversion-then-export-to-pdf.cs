@@ -1,51 +1,80 @@
-// Title: Format worksheet cells with Japanese era dates and export to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply Japanese era date format to cells | how to use custom number format for Japanese era in Aspose.Cells workbook | export Excel to PDF with Japanese era dates using Aspose.Cells .NET | set locale-specific date style ja-JP in Aspose.Cells C# | convert DateTime to Japanese era format in spreadsheet and save as PDF
-// Tags: japanese era custom number format Aspose.Cells | locale ja-JP date style C# | apply style flag numberformat Aspose.Cells | export workbook to PDF Aspose.Cells | date formatting globalization Aspose.Cells
+// Title: How to format worksheet cells with Japanese era dates and export the workbook to PDF using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# format cells with Japanese era (ggge) date style | Create PDF from workbook that contains Japanese era formatted dates using Aspose.Cells | Set custom number format for Japanese era in an Excel worksheet with Aspose.Cells .NET | Export Gregorian dates as Japanese era dates to PDF with PdfSaveOptions in C# | Apply Japanese era date style to a range and save as PDF/A-1b using Aspose.Cells
+// Tags: Japanese era custom number format Aspose.Cells | apply style to cell range Aspose.Cells | export workbook to PDF/A-1b Aspose.Cells | PdfSaveOptions one page per sheet C# | date localization ggge format Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Saving;
 
-// The example creates a workbook, writes DateTime values to column A, defines a custom number format using the Japanese locale ([$-ja-JP]ggge"年"m"月"d"日"), applies the style with a StyleFlag that targets number formatting, and saves the result as a PDF file.
-class Program
+namespace JapaneseEraPdfExport
 {
-    static void Main()
+    // The example creates a new workbook, inserts Gregorian dates, defines a custom style using the Japanese era number format "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"", applies the style to a specific range, configures PdfSaveOptions for PDF/A-1b compliance with one page per sheet, and saves the result as a PDF file, handling any exceptions that may occur.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "JapaneseEraDates";
-
-        // Sample dates to be displayed
-        DateTime[] sampleDates = new DateTime[]
+        static void Main(string[] args)
         {
-            new DateTime(2023, 5, 1),
-            new DateTime(2024, 1, 15),
-            new DateTime(2025, 12, 31)
-        };
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Write dates into column A (cells A1, A2, A3)
-        for (int i = 0; i < sampleDates.Length; i++)
-        {
-            sheet.Cells[i, 0].PutValue(sampleDates[i]);
+                // Populate sample Gregorian dates in column A
+                DateTime[] sampleDates = new DateTime[]
+                {
+                    new DateTime(2023, 4, 1),   // Reiwa 5
+                    new DateTime(2019, 5, 1),   // Reiwa 1
+                    new DateTime(1989, 1, 8),   // Heisei 1
+                    new DateTime(1926, 12, 25), // Showa 1
+                    new DateTime(1912, 7, 30)   // Taisho 1
+                };
+
+                for (int i = 0; i < sampleDates.Length; i++)
+                {
+                    // Insert Gregorian date value
+                    Cell cell = sheet.Cells[i, 0]; // Column A
+                    cell.PutValue(sampleDates[i]);
+
+                    // Optional label in column B
+                    sheet.Cells[i, 1].PutValue($"Sample {i + 1}");
+                }
+
+                // Create a style that formats dates using Japanese era
+                Style eraStyle = workbook.CreateStyle();
+                eraStyle.Custom = "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"";
+
+                // Apply the style to the range A1:A5
+                Aspose.Cells.Range dateRange = sheet.Cells.CreateRange("A1:A5");
+                StyleFlag flag = new StyleFlag { NumberFormat = true };
+                dateRange.ApplyStyle(eraStyle, flag);
+
+                // Output formatted values to console (optional)
+                Console.WriteLine("Formatted dates in Japanese era:");
+                for (int i = 0; i < sampleDates.Length; i++)
+                {
+                    Console.WriteLine($"Cell A{i + 1}: {sheet.Cells[i, 0].StringValue}");
+                }
+
+                // Set PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Compliance = PdfCompliance.PdfA1b,
+                    OnePagePerSheet = true
+                };
+
+                // Save workbook as PDF
+                string outputPdfPath = "JapaneseEraDates.pdf";
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-
-        // Create a style with Japanese era custom number format
-        // Format: era name + year + "年" + month + "月" + day + "日"
-        // Locale identifier for Japanese (ja-JP) is used to enable era symbols
-        Style japaneseEraStyle = workbook.CreateStyle();
-        japaneseEraStyle.Custom = "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"";
-
-        // Apply the style to the date cells
-        StyleFlag styleFlag = new StyleFlag();
-        styleFlag.NumberFormat = true; // Only apply number format part of the style
-        for (int i = 0; i < sampleDates.Length; i++)
-        {
-            sheet.Cells[i, 0].SetStyle(japaneseEraStyle, styleFlag);
-        }
-
-        // Export the workbook to PDF
-        workbook.Save("JapaneseEraDates.pdf", SaveFormat.Pdf);
     }
 }

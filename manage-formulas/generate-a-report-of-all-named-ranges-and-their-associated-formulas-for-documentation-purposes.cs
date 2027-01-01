@@ -1,83 +1,129 @@
-// Title: Generate an Excel documentation workbook listing all global and worksheet‑scoped named ranges with their RefersTo formulas using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells list all named ranges and their RefersTo formulas | how to export global and local named ranges to a new Excel file using Aspose.Cells | create a named range report workbook in .NET with Aspose.Cells | retrieve worksheet‑scoped named range definitions programmatically in C# | Aspose.Cells generate documentation of named ranges in Excel
-// Tags: Aspose.Cells enumerate named ranges in .NET | export named range RefersTo to Excel workbook | global and local named range extraction C# | named range documentation generation Aspose.Cells | dynamic Names collection handling Aspose.Cells
-
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-namespace NamedRangeReport
+namespace NamedRangesReport
 {
-    // The example loads a source workbook, creates a new workbook for reporting, writes header cells, iterates through all global named ranges via the workbook's Names collection, then iterates each worksheet's local named ranges, records each name (prefixed with the sheet name for locals) and its RefersTo formula into the report sheet, auto‑fits columns, and saves the documentation workbook while handling missing files and runtime exceptions.
     class Program
     {
+        /// <summary>
+        /// Generates a CSV report of all named ranges in an Excel workbook and their associated formulas.
+        /// Usage: NamedRangesReport.exe &lt;inputWorkbookPath&gt; [outputReportPath]
+        /// If the output path is omitted, a file named "NamedRangesReport.csv" will be created
+        /// in the same directory as the input workbook.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Paths (adjust as needed)
-            string sourceFilePath = @"C:\Path\To\SourceWorkbook.xlsx";
-            string reportFilePath = @"C:\Path\To\NamedRangeReport.xlsx";
-
-            // Verify source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourceFilePath))
-            {
-                Console.WriteLine($"Source file not found: {sourceFilePath}");
-                return;
-            }
-
             try
             {
-                // Load the source workbook
-                Workbook sourceWorkbook = new Workbook(sourceFilePath);
-
-                // Create a new workbook for the report
-                Workbook reportWorkbook = new Workbook();
-                Worksheet reportSheet = reportWorkbook.Worksheets[0];
-
-                // Write header titles
-                reportSheet.Cells["A1"].PutValue("Named Range");
-                reportSheet.Cells["B1"].PutValue("Refers To");
-
-                int rowIndex = 1; // Start after header (0‑based)
-
-                // ---- Global named ranges ----
-                // Use dynamic to access Names collection in case of version differences
-                dynamic wbDynamic = sourceWorkbook;
-                foreach (var globalName in wbDynamic.Names)
+                // Validate arguments
+                if (args.Length == 0)
                 {
-                    // Access properties via dynamic as well
-                    string name = globalName.Name;
-                    string refersTo = globalName.RefersTo;
-
-                    reportSheet.Cells[rowIndex, 0].PutValue(name);
-                    reportSheet.Cells[rowIndex, 1].PutValue(refersTo);
-                    rowIndex++;
+                    Console.WriteLine("Error: No input workbook path supplied.");
+                    Console.WriteLine("Usage: NamedRangesReport.exe <inputWorkbookPath> [outputReportPath]");
+                    return;
                 }
 
-                // ---- Local (worksheet‑scoped) named ranges ----
-                foreach (Worksheet ws in sourceWorkbook.Worksheets)
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
                 {
-                    dynamic wsDynamic = ws;
-                    foreach (var localName in wsDynamic.Names)
-                    {
-                        string fullName = $"{ws.Name}!{localName.Name}";
-                        string refersTo = localName.RefersTo;
+                    Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-                        reportSheet.Cells[rowIndex, 0].PutValue(fullName);
-                        reportSheet.Cells[rowIndex, 1].PutValue(refersTo);
-                        rowIndex++;
+                // Determine output path
+                string outputPath;
+                if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+                    outputPath = Path.Combine(directory, "NamedRangesReport.csv");
+                }
+
+                // Ensure the output directory exists
+                try
+                {
+                    string outDir = Path.GetDirectoryName(outputPath);
+                    if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                    {
+                        Directory.CreateDirectory(outDir);
                     }
                 }
+                catch (Exception dirEx)
+                {
+                    Console.WriteLine($"Warning: Could not verify/create output directory. {dirEx.Message}");
+                }
 
-                // Auto‑fit columns for readability
-                reportSheet.AutoFitColumns();
+                // Load the workbook
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception loadEx)
+                {
+                    Console.WriteLine($"Error loading workbook: {loadEx.Message}");
+                    return;
+                }
 
-                // Save the report workbook
-                reportWorkbook.Save(reportFilePath);
-                Console.WriteLine($"Report saved to: {reportFilePath}");
+                // Access the collection of defined names (named ranges)
+                NameCollection definedNames = workbook.Worksheets.Names;
+
+                // Write CSV report
+                try
+                {
+                    using (StreamWriter writer = new StreamWriter(outputPath, false, Encoding.UTF8))
+                    {
+                        writer.WriteLine("Name,RefersTo"); // CSV header
+
+                        foreach (Aspose.Cells.Name definedName in definedNames)
+                        {
+                            // 'Text' holds the name of the defined range in Aspose.Cells
+                            string safeName = EscapeCsv(definedName.Text);
+                            string safeRefersTo = EscapeCsv(definedName.RefersTo);
+                            writer.WriteLine($"{safeName},{safeRefersTo}");
+                        }
+                    }
+
+                    Console.WriteLine($"Report generated successfully: {outputPath}");
+                    Console.WriteLine($"Total named ranges processed: {definedNames.Count}");
+                }
+                catch (Exception writeEx)
+                {
+                    Console.WriteLine($"Error writing report: {writeEx.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred while generating the report:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Escapes a string for safe inclusion in a CSV file.
+        /// Encloses the field in double quotes if it contains a comma, quote, or newline.
+        /// Double quotes inside the field are escaped by doubling them.
+        /// </summary>
+        private static string EscapeCsv(string? field)
+        {
+            if (field == null)
+                return string.Empty;
+
+            bool mustQuote = field.Contains(",") || field.Contains("\"") || field.Contains("\r") || field.Contains("\n");
+            if (mustQuote)
+            {
+                string escaped = field.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+            else
+            {
+                return field;
             }
         }
     }

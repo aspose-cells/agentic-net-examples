@@ -1,73 +1,76 @@
-// Title: Dynamically set TableToRangeOptions.LastRow from ListObject row count when converting an Excel table to a range with Aspose.Cells for .NET
-// Common Searches: how to set TableToRangeOptions.LastRow using ListObject.Rows.Count in Aspose.Cells C# | convert Excel table to range with dynamic last row Aspose.Cells .NET example | Aspose.Cells C# TableToRangeOptions LastRow property based on table data range | C# code to change Excel ListObject to range with calculated last row using Aspose.Cells | Aspose.Cells .NET convert ListObject to range without hard‑coded row numbers
-// Tags: TableToRangeOptions LastRow dynamic assignment | Aspose.Cells ListObject to range conversion | C# Excel table range conversion using Aspose.Cells | dynamic last row calculation for TableToRangeOptions | Aspose.Cells convert table to range .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+namespace TableToRangeDynamicLastRowDemo
 {
-    // The example creates or loads an Excel workbook, retrieves the first ListObject, sets TableToRangeOptions.LastRow to the table's data range row count minus one, converts the table into a regular range using those options, and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
             try
             {
-                // Ensure the input file exists; create a simple workbook with a table if it does not.
-                if (!File.Exists(inputPath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Populate the worksheet with sample data (5 columns, 15 rows)
+                for (int col = 0; col < 5; col++)
                 {
-                    var tempWorkbook = new Workbook();
-                    var tempWorksheet = tempWorkbook.Worksheets[0];
-
-                    // Populate sample data.
-                    tempWorksheet.Cells["A1"].PutValue("Header1");
-                    tempWorksheet.Cells["B1"].PutValue("Header2");
-                    tempWorksheet.Cells["A2"].PutValue("Data1");
-                    tempWorksheet.Cells["B2"].PutValue("Data2");
-
-                    // Add a table covering the data range (including header).
-                    tempWorksheet.ListObjects.Add(0, 0, 2, 2, true);
-                    tempWorkbook.Save(inputPath);
+                    cells[0, col].PutValue(CellsHelper.ColumnIndexToName(col)); // Header
                 }
 
-                // Load the workbook from the input file.
-                var workbook = new Workbook(inputPath);
-
-                // Access the first worksheet.
-                var worksheet = workbook.Worksheets[0];
-
-                // Retrieve the first table (ListObject) on the worksheet.
-                if (worksheet.ListObjects.Count == 0)
+                for (int row = 1; row <= 15; row++)
                 {
-                    Console.WriteLine("No tables found in the worksheet.");
-                    return;
+                    for (int col = 0; col < 5; col++)
+                    {
+                        cells[row, col].PutValue(row * col);
+                    }
                 }
 
-                var table = worksheet.ListObjects[0];
+                // Add a ListObject (table) that covers the data range
+                // StartRow = 0, StartColumn = 0, EndRow = 15, EndColumn = 4, hasHeaders = true
+                ListObjectCollection tables = worksheet.ListObjects;
+                int tableIndex = tables.Add(0, 0, 15, 4, true);
+                ListObject table = tables[tableIndex];
+                table.DisplayName = "SampleTable";
 
-                // Configure options for converting the table to a range.
-                var options = new TableToRangeOptions
+                // OPTIONAL: set some table style or properties
+                table.TableStyleType = TableStyleType.TableStyleMedium2;
+                table.ShowTotals = true;
+                table.ListColumns[4].TotalsCalculation = TotalsCalculation.Sum;
+
+                // Determine the dynamic last row index for conversion.
+                // ListObject does not expose a direct Rows.Count property, but we can derive it from the data range.
+                // The data range includes the header row, so the number of data rows = DataRange.RowCount - 1.
+                // The last row index (zero‑based) of the table is EndRow.
+                int dynamicLastRow = table.EndRow; // This is already the zero‑based index of the last row in the table.
+
+                // If you need to base it on the count of rows (excluding header), you could also do:
+                // int dataRowsCount = table.DataRange.RowCount - 1;
+                // int dynamicLastRow = table.StartRow + dataRowsCount; // same as EndRow
+
+                // Create TableToRangeOptions with the dynamically calculated LastRow
+                TableToRangeOptions options = new TableToRangeOptions
                 {
-                    // Set the last row based on the table's data range row count.
-                    LastRow = table.DataRange.RowCount - 1
+                    LastRow = dynamicLastRow
                 };
 
-                // Convert the table to a range using the configured options.
+                // Convert the table to a range using the options
                 table.ConvertToRange(options);
 
-                // Save the modified workbook.
+                // Save the workbook to verify the result
+                string outputPath = "TableConvertedToRange.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Table was converted to a range using LastRow = {options.LastRow}.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Do not hide failures – output the full exception details
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

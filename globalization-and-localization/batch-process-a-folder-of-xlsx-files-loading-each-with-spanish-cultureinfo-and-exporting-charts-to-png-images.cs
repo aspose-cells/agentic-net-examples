@@ -1,6 +1,6 @@
-// Title: Export all charts from multiple XLSX workbooks to PNG using Aspose.Cells with Spanish (es-ES) culture in C#
-// Common Searches: C# code to batch export charts from XLSX files to PNG with Aspose.Cells and set Spanish culture | How to apply es-ES CultureInfo when converting Excel charts to images using Aspose.Cells | Iterate through worksheets and charts in a folder of Excel files and save each chart as PNG in C# | Aspose.Cells export chart images from multiple workbooks with locale‑specific number formats | Generate safe filenames for exported Excel chart PNGs in a batch process
-// Tags: process multiple Excel workbooks Aspose.Cells C# | apply Spanish locale to workbook Aspose.Cells | export chart as PNG Aspose.Cells API | iterate worksheets and charts Aspose.Cells | sanitize sheet name for filenames C#
+// Title: Export all charts from a folder of XLSX workbooks to PNG images with Spanish (es-ES) culture using Aspose.Cells in C#
+// Common Searches: C# code to batch convert Excel chart objects to PNG files with Aspose.Cells and set workbook culture to es-ES | How to iterate through worksheets and charts in multiple .xlsx files and save each chart as an image using Aspose.Cells | Export charts from Excel files in a directory to PNG while applying Spanish locale in Aspose.Cells | Aspose.Cells render chart to PNG for each workbook in a folder with specific CultureInfo | Batch process XLSX files to extract charts as PNG images in .NET
+// Tags: batch export charts to PNG using Aspose.Cells | Spanish es-ES CultureInfo workbook setting Aspose.Cells | enumerate worksheets and chart objects C# | chart rendering to image Aspose.Cells API | automated processing of multiple XLSX files
 
 using System;
 using System.Globalization;
@@ -9,113 +9,84 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-namespace BatchChartExport
+// The C# program scans a specified input directory for .xlsx files, loads each workbook with Aspose.Cells, applies the Spanish (es-ES) CultureInfo, iterates through every worksheet and its charts, and saves each chart as a uniquely named PNG file in an output folder. It handles missing files and rendering errors, logging progress to the console.
+class Program
 {
-    // The sample reads every .xlsx file in a given input folder, loads each workbook with Aspose.Cells, sets the workbook's CultureInfo to Spanish (es-ES), walks through all worksheets and their charts, and saves each chart as a PNG image to a specified output directory. File names are made safe for the file system, the output folder is created if missing, and the program logs progress and any errors encountered.
-    class Program
+    static void Main(string[] args)
     {
-        /// <param name="args">
-        /// args[0] - Path to the folder containing source XLSX files.
-        /// args[1] - Path to the folder where PNG images will be saved.
-        /// </param>
-        static void Main(string[] args)
+        // Determine input and output folders (can be passed as command‑line arguments)
+        string inputFolder = args.Length > 0 ? args[0] : "InputXlsx";
+        string outputFolder = args.Length > 1 ? args[1] : "OutputCharts";
+
+        if (!Directory.Exists(inputFolder))
         {
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: BatchChartExport <inputFolder> <outputFolder>");
-                return;
-            }
+            Console.Error.WriteLine($"Input folder does not exist: {inputFolder}");
+            return;
+        }
 
-            string inputFolder = args[0];
-            string outputFolder = args[1];
+        Directory.CreateDirectory(outputFolder);
 
-            if (!Directory.Exists(inputFolder))
-            {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
-                return;
-            }
+        string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+        if (xlsxFiles.Length == 0)
+        {
+            Console.WriteLine($"No XLSX files found in folder: {inputFolder}");
+            return;
+        }
 
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Get all .xlsx files (non-recursive)
-            string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-            if (xlsxFiles.Length == 0)
-            {
-                Console.WriteLine("No XLSX files found in the specified input folder.");
-                return;
-            }
-
-            Console.WriteLine($"Found {xlsxFiles.Length} XLSX file(s). Starting processing...");
-
-            foreach (string filePath in xlsxFiles)
+        foreach (string filePath in xlsxFiles)
+        {
+            try
             {
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"File not found (skipping): {filePath}");
+                    Console.Error.WriteLine($"File not found: {filePath}");
                     continue;
                 }
 
-                try
+                Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                // Load workbook with default options
+                Workbook workbook = new Workbook(filePath);
+
+                // Apply Spanish culture (es‑ES) to the workbook settings
+                workbook.Settings.CultureInfo = new CultureInfo("es-ES");
+
+                // Prepare image options (default format is PNG)
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+                    int chartCounter = 0;
 
-                    // Load workbook
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Apply Spanish (Spain) culture to the workbook settings
-                    workbook.Settings.CultureInfo = new CultureInfo("es-ES");
-
-                    // Iterate through each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                    // Iterate through all charts on the current worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        int chartCounter = 0; // local counter for charts in this sheet
-
-                        // Iterate through each chart in the worksheet
-                        foreach (Chart chart in sheet.Charts)
+                        try
                         {
-                            chartCounter++;
-                            try
-                            {
-                                // Build a unique file name for the chart image
-                                string safeSheetName = MakeFileSystemSafe(sheet.Name);
-                                string chartFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{safeSheetName}_Chart{chartCounter}.png";
-                                string chartOutputPath = Path.Combine(outputFolder, chartFileName);
+                            // Build a unique file name for each chart
+                            string chartFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_Sheet{sheet.Index}_Chart{chartCounter}.png";
+                            string chartFilePath = Path.Combine(outputFolder, chartFileName);
 
-                                // Configure image export options (default PNG)
-                                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions();
-
-                                // Export the chart to PNG
-                                chart.ToImage(chartOutputPath, imgOptions);
-
-                                Console.WriteLine($"  Exported chart (#{chartCounter}) from sheet \"{sheet.Name}\" to: {chartFileName}");
-                            }
-                            catch (Exception exChart)
-                            {
-                                Console.WriteLine($"  Error exporting chart (#{chartCounter}) from sheet \"{sheet.Name}\": {exChart.Message}");
-                            }
+                            // Render and save the chart directly to a PNG file
+                            chart.ToImage(chartFilePath, imgOptions);
+                            Console.WriteLine($"  Saved chart to: {chartFileName}");
                         }
+                        catch (Exception exChart)
+                        {
+                            Console.Error.WriteLine($"  Error saving chart #{chartCounter} on sheet {sheet.Index}: {exChart.Message}");
+                        }
+
+                        chartCounter++;
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file \"{Path.GetFileName(filePath)}\": {ex.Message}");
-                    // Continue with next file
-                }
             }
-
-            Console.WriteLine("Batch processing completed.");
-        }
-
-        // Replaces invalid filename characters with underscores
-        private static string MakeFileSystemSafe(string name)
-        {
-            foreach (char c in Path.GetInvalidFileNameChars())
+            catch (Exception ex)
             {
-                name = name.Replace(c, '_');
+                Console.Error.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
-            return name;
         }
+
+        Console.WriteLine("Batch processing completed.");
     }
 }

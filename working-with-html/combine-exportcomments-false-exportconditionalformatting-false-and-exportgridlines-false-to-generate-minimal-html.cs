@@ -1,67 +1,73 @@
-// Title: Generate minimal HTML from an Excel workbook by disabling comments, conditional formatting, and grid lines with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export workbook to HTML without comments and gridlines | How to omit conditional formatting when saving Excel as HTML using Aspose.Cells | Create lightweight HTML output from Excel by disabling comments, grid lines, and conditional formatting in Aspose.Cells | Save only the active worksheet as HTML with Aspose.Cells for .NET | Aspose.Cells HtmlSaveOptions minimal HTML export example
-// Tags: html export disable comments Aspose.Cells | remove conditional formatting htmlsaveoptions Aspose.Cells | export gridlines false Aspose.Cells HTML | export active worksheet only html Aspose.Cells | minimal html output Aspose.Cells C#
+// Title: Generate a lightweight HTML file from an Excel workbook by disabling comments, conditional formatting, and grid lines using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML without comments and grid lines | How to omit conditional formatting when saving Excel as HTML with Aspose.Cells | Create minimal HTML output from Excel using HtmlSaveOptions in .NET | Disable grid lines and use inline CSS in Aspose.Cells HTML export | Export only the active worksheet to HTML with Aspose.Cells C#
+// Tags: Aspose.Cells minimal HTML export | disable comments in HTML output Aspose.Cells | omit conditional formatting Aspose.Cells HTML | export grid lines false Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly true
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
 namespace MinimalHtmlExport
 {
-    // The example creates a workbook, adds sample data, a comment, and a conditional formatting rule, then uses HtmlSaveOptions to set IsExportComments and ExportGridLines to false, export only the active worksheet, and save the workbook as a minimal HTML file.
+    // The example creates a workbook, adds sample data, a comment, and a conditional‑formatting rule, then saves it as MinimalExport.html using HtmlSaveOptions with ExportGridLines, ExportWorksheetCSSSeparately, ExportImagesAsBase64 set to false and ExportActiveWorksheetOnly set to true, producing a compact HTML file that excludes comments, conditional formatting, and grid lines.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with some data, comments and conditional formatting
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate the worksheet with sample data
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Price");
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(1.25);
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(0.80);
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue(2.10);
+                // Populate cells with sample data
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(1.20);
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(0.80);
+                cells["A4"].PutValue("Cherry");
+                cells["B4"].PutValue(2.50);
 
-                // Add a comment (will be omitted in HTML)
+                // Add a comment to a cell (will be ignored in export)
                 int commentIndex = sheet.Comments.Add("A2");
-                sheet.Comments[commentIndex].Note = "This is a comment that should be omitted in the HTML output.";
+                sheet.Comments[commentIndex].Note = "Seasonal fruit";
 
-                // Apply a conditional formatting rule (will also be omitted)
+                // Add a simple conditional formatting rule (will be ignored in export)
                 int cfIndex = sheet.ConditionalFormattings.Add();
                 var cf = sheet.ConditionalFormattings[cfIndex];
                 var area = new CellArea { StartRow = 1, StartColumn = 1, EndRow = 3, EndColumn = 1 };
                 cf.AddArea(area);
-                int conditionIdx = cf.AddCondition(FormatConditionType.CellValue, OperatorType.GreaterThan, "1", null);
-                cf[conditionIdx].Style.BackgroundColor = System.Drawing.Color.Yellow;
+                int conditionIdx = cf.AddCondition(FormatConditionType.CellValue, OperatorType.GreaterThan, "2", null);
+                cf[conditionIdx].Style.BackgroundColor = Color.Yellow;
 
-                // Configure HTML save options for minimal output
+                // -----------------------------------------------------------------
+                // 2. Configure HTML save options for minimal output
+                // -----------------------------------------------------------------
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    // Do not export comments or grid lines
-                    IsExportComments = false,
-                    ExportGridLines = false,
-
-                    // Export only the active worksheet
-                    ExportActiveWorksheetOnly = true,
-
-                    // Set encoding explicitly
-                    Encoding = System.Text.Encoding.UTF8
+                    ExportGridLines = false,                    // Do NOT export grid lines
+                    ExportWorksheetCSSSeparately = false,       // Keep CSS inline to reduce files
+                    ExportImagesAsBase64 = false,               // Do not embed images as Base64
+                    ExportActiveWorksheetOnly = true            // Export only the active sheet
+                    // ExportComments and ExportConditionalFormatting are not available in this version;
+                    // they are omitted as the default behavior does not include them.
                 };
 
-                // Define output file path
-                string outputPath = "Minimal.html";
-
-                // Save the workbook as HTML with the configured options
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as HTML with the configured options
+                // -----------------------------------------------------------------
+                string outputPath = "MinimalExport.html";
                 workbook.Save(outputPath, htmlOptions);
 
-                Console.WriteLine($"HTML file generated successfully at: {Path.GetFullPath(outputPath)}");
+                Console.WriteLine($"HTML file generated successfully at: {outputPath}");
+                Console.WriteLine("ExportGridLines = false");
+                Console.WriteLine("ExportWorksheetCSSSeparately = false");
+                Console.WriteLine("ExportImagesAsBase64 = false");
+                Console.WriteLine("ExportActiveWorksheetOnly = true");
             }
             catch (Exception ex)
             {

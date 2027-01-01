@@ -1,31 +1,56 @@
-// Title: Save an Excel workbook as Flat ODS (FODS) using Aspose.Cells OdsSaveOptions in C#
-// Common Searches: C# code example for exporting Excel to Flat ODS with Aspose.Cells | How to use OdsSaveOptions to generate a .fods file in .NET | Aspose.Cells SaveFormat.FODS tutorial for C# developers | Convert workbook to flat ODS format using Aspose.Cells API | Generate Flat ODS file from worksheet data in C#
-// Tags: Aspose.Cells OdsSaveOptions FODS export | C# flat ODS generation with Aspose | Save workbook as .fods using SaveFormat.FODS | Export Excel to Flat ODS via Aspose.Cells API | OdsSaveOptions configuration for Flat ODS
+// Title: Export a Workbook to Flat ODS (FODS) using Aspose.Cells OdsSaveOptions in C#
+// Common Searches: C# Aspose.Cells export workbook to flat ODS file | How to use OdsSaveOptions to create a .fods file in .NET | Saving Excel workbook as Flat ODS with Aspose.Cells API | Set ODF strict version when generating FODS with Aspose.Cells | Convert Excel data to Flat ODS format using Aspose.Cells C#
+// Tags: Aspose.Cells OdsSaveOptions export | Flat ODS generation C# | Workbook save as FODS .NET | ODF 1.2 strict version setting Aspose | Excel to Flat ODS conversion Aspose.Cells
 
+using System;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Ods;
 
-// The example creates a new Workbook, adds sample data, configures OdsSaveOptions with SaveFormat.FODS, and saves the workbook as a Flat ODS (.fods) file using Aspose.Cells in C#.
-class Program
+namespace SaveAsFodsDemo
 {
-    static void Main()
+    // The example creates a Workbook, populates it with sample data and a formula, calculates the formula, configures OdsSaveOptions (including ODF 1.2 strict version), and saves the workbook as a Flat ODS (.fods) file using Aspose.Cells for .NET, with error handling.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // 1. Create a new workbook and populate it with sample data.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Add sample data to the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue("Name");
-        sheet.Cells["B1"].PutValue("Score");
-        sheet.Cells["A2"].PutValue("Alice");
-        sheet.Cells["B2"].PutValue(85);
-        sheet.Cells["A3"].PutValue("Bob");
-        sheet.Cells["B3"].PutValue(92);
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Oranges");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-        // Configure ODS save options to generate Flat ODS (FODS)
-        OdsSaveOptions saveOptions = new OdsSaveOptions(SaveFormat.FODS);
+                // Calculate formulas so the total is stored.
+                workbook.CalculateFormula();
 
-        // Save the workbook as a FODS file
-        workbook.Save("output.fods", saveOptions);
+                // 2. Configure OdsSaveOptions for Flat ODS (FODS) output.
+                OdsSaveOptions saveOptions = new OdsSaveOptions
+                {
+                    // Optional: set the ODF strict version (e.g., ODF 1.2)
+                    OdfStrictVersion = OpenDocumentFormatVersionType.Odf12
+                };
+
+                // 3. Save the workbook as a Flat ODS file.
+                string outputPath = "SampleOutput.fods";
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Workbook successfully saved as Flat ODS to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Log any errors that occur during processing.
+                Console.WriteLine("An error occurred while saving the workbook as FODS:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

@@ -1,119 +1,151 @@
-// Title: Copy a VBA macro (module or UserForm) from one .xlsm workbook to another and rename its controls using Aspose.Cells for .NET
-// Common Searches: how to copy a VBA module from a source .xlsm file to a destination workbook using Aspose.Cells C# | replace control names in a copied UserForm VBA code with Aspose.Cells .NET | preserve UserForm designer storage when duplicating a macro-enabled Excel workbook in C# | Aspose.Cells copy VBA macro and update control references programmatically | C# method to copy VBA project between macro-enabled workbooks and rename controls
-// Tags: VbaProject module copy Aspose.Cells C# | rename VBA control references Aspose.Cells | retain UserForm designer storage Aspose.Cells | duplicate macro-enabled .xlsm workbook Aspose.Cells | copy VBA macro between workbooks C#
+// Title: Copy VBA macros from an .xlsm workbook to another workbook and resolve module name conflicts with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# copy VBA modules from one .xlsm file to another and rename duplicates | how to transfer a macro-enabled workbook's VBA project to a different workbook using Aspose.Cells | C# update VBA code references after copying modules with Aspose.Cells | copy UserForm designer storage between macro-enabled Excel files in .NET | resolve VBA module name clashes when merging two .xlsm workbooks with Aspose.Cells
+// Tags: copy VBA modules between macro-enabled workbooks Aspose.Cells | handle VBA module name clashes in .NET | update VBA code after module rename Aspose.Cells | transfer UserForm designer storage with Aspose.Cells | save macro-enabled workbook as Xlsm using Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsMacroCopy
+namespace MacroCopyDemo
 {
-    // Demonstrates a C# method that loads a source .xlsm workbook, extracts a specified VBA module or UserForm, adds an identical module to a destination workbook, copies the VBA code (including designer storage for UserForms), replaces old control names with new ones via a dictionary, and saves the result as a macro‑enabled file using Aspose.Cells.
+    // The example validates source and destination paths, loads both workbooks, copies each VBA module (including UserForm designer storage) into the destination VbaProject, renames modules when a name conflict occurs, updates all code references to the new module names, and saves the result as a macro‑enabled .xlsm file.
     class Program
     {
-        /// <param name="sourcePath">Full path to the source workbook (must be macro‑enabled, e.g., .xlsm).</param>
-        /// <param name="destPath">Full path to the destination workbook (will be overwritten).</param>
-        /// <param name="macroName">Name of the VBA module/userform to copy.</param>
-        /// <param name="controlNameMap">
-        /// Dictionary where key = old control name, value = new control name.
-        /// The method will replace occurrences of the old name with the new name in the VBA code.
-        /// </param>
-        static void CopyMacroAndUpdateControls(string sourcePath, string destPath, string macroName, Dictionary<string, string> controlNameMap)
+        /// <param name="sourcePath">Full path to the source macro‑enabled workbook (e.g., .xlsm).</param>
+        /// <param name="destinationPath">Full path to the destination workbook (can be .xlsx or .xlsm).</param>
+        /// <param name="outputPath">Full path where the resulting workbook will be saved (must be .xlsm).</param>
+        public static void CopyMacroAndUpdateReferences(string sourcePath, string destinationPath, string outputPath)
         {
             if (!File.Exists(sourcePath))
                 throw new FileNotFoundException($"Source workbook not found: {sourcePath}");
 
-            // Load source workbook (must preserve VBA)
-            Workbook srcWorkbook = new Workbook(sourcePath);
-            VbaProject srcVba = srcWorkbook.VbaProject;
+            if (!File.Exists(destinationPath))
+                throw new FileNotFoundException($"Destination workbook not found: {destinationPath}");
 
-            // Load (or create) destination workbook
-            Workbook destWorkbook;
-            if (File.Exists(destPath))
-                destWorkbook = new Workbook(destPath);
-            else
-                destWorkbook = new Workbook(); // creates a blank workbook
+            // Load workbooks
+            Workbook srcWb = new Workbook(sourcePath);
+            Workbook destWb = new Workbook(destinationPath);
 
-            VbaProject destVba = destWorkbook.VbaProject;
+            // Ensure both workbooks have a VBA project (Aspose creates an empty one if none exists)
+            VbaProject srcVba = srcWb.VbaProject;
+            VbaProject destVba = destWb.VbaProject;
 
-            // Find the source module by name
-            VbaModule srcModule = null;
-            foreach (VbaModule mod in srcVba.Modules)
+            // Mapping of original module names to the names used in the destination (after possible rename)
+            Dictionary<string, string> renameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            // First pass: copy modules and collect rename information
+            foreach (VbaModule srcModule in srcVba.Modules)
             {
-                if (string.Equals(mod.Name, macroName, StringComparison.OrdinalIgnoreCase))
+                string originalName = srcModule.Name;
+                string targetName = originalName;
+
+                // Check for name clash in destination
+                bool nameExists = destVba.Modules.Any(m => string.Equals(m.Name, targetName, StringComparison.OrdinalIgnoreCase));
+                if (nameExists)
                 {
-                    srcModule = mod;
-                    break;
+                    targetName = originalName + "_Copy";
+                }
+
+                // Record rename (even if unchanged, for uniform processing later)
+                renameMap[originalName] = targetName;
+
+                // Add module to destination
+                int newIndex = destVba.Modules.Add(srcModule.Type, targetName);
+                VbaModule destModule = destVba.Modules[newIndex];
+                destModule.Codes = srcModule.Codes;
+
+                // If the module is a UserForm (Designer), copy its designer storage as well
+                if (srcModule.Type == VbaModuleType.Designer)
+                {
+                    byte[] designerData = srcVba.Modules.GetDesignerStorage(originalName);
+                    if (designerData != null && designerData.Length > 0)
+                    {
+                        destVba.Modules.AddDesignerStorage(targetName, designerData);
+                    }
                 }
             }
 
-            if (srcModule == null)
-                throw new ArgumentException($"Macro/module named '{macroName}' was not found in the source workbook.");
-
-            // Add a module of the same type and name to the destination project
-            int destIndex = destVba.Modules.Add(srcModule.Type, srcModule.Name);
-            VbaModule destModule = destVba.Modules[destIndex];
-
-            // Copy the VBA source code
-            destModule.Codes = srcModule.Codes;
-
-            // If the module is a Designer (UserForm), also copy its designer storage (binary .frx data)
-            if (srcModule.Type == VbaModuleType.Designer)
-            {
-                byte[] designerData = srcVba.Modules.GetDesignerStorage(srcModule.Name);
-                if (designerData != null && designerData.Length > 0)
-                {
-                    // Ensure any existing storage with the same name is removed first
-                    // (Aspose.Cells does not provide a direct remove, so we simply overwrite)
-                    destVba.Modules.AddDesignerStorage(srcModule.Name, designerData);
-                }
-            }
-
-            // Update control references inside the VBA code
-            if (controlNameMap != null && controlNameMap.Count > 0)
+            // Second pass: update references inside VBA code where modules were renamed
+            foreach (VbaModule destModule in destVba.Modules)
             {
                 string updatedCode = destModule.Codes;
-                foreach (var kvp in controlNameMap)
+
+                foreach (var kvp in renameMap)
                 {
-                    // Simple string replace – works for most cases where control names appear as literals
-                    // e.g., Me.CommandButton1 -> Me.NewButtonName
-                    updatedCode = updatedCode.Replace(kvp.Key, kvp.Value);
+                    string oldName = kvp.Key;
+                    string newName = kvp.Value;
+
+                    // Skip if names are identical (no rename needed)
+                    if (string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    // Simple textual replacement – works for most cases (e.g., Sub calls, variable types)
+                    // Use word boundaries to avoid partial replacements
+                    // Since VBA is not case‑sensitive, we replace in a case‑insensitive manner
+                    updatedCode = ReplaceWholeWord(updatedCode, oldName, newName);
                 }
+
                 destModule.Codes = updatedCode;
             }
 
-            // Save the destination workbook as a macro‑enabled file
-            destWorkbook.Save(destPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Macro '{macroName}' successfully copied to '{destPath}'.");
+            // Save the resulting workbook as a macro‑enabled file
+            destWb.Save(outputPath, SaveFormat.Xlsm);
+            Console.WriteLine($"Macro copied successfully. Output saved to: {outputPath}");
+        }
+
+        /// <summary>
+        /// Replaces whole word occurrences of a pattern in a source string, ignoring case.
+        /// </summary>
+        private static string ReplaceWholeWord(string source, string word, string replacement)
+        {
+            // Use simple scanning to avoid pulling in Regex (which would add extra overhead)
+            // This implementation treats letters, digits and underscore as word characters.
+            if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(word))
+                return source;
+
+            int index = 0;
+            while ((index = source.IndexOf(word, index, StringComparison.OrdinalIgnoreCase)) != -1)
+            {
+                bool isStartBoundary = index == 0 || !IsWordChar(source[index - 1]);
+                int endPos = index + word.Length;
+                bool isEndBoundary = endPos == source.Length || !IsWordChar(source[endPos]);
+
+                if (isStartBoundary && isEndBoundary)
+                {
+                    source = source.Substring(0, index) + replacement + source.Substring(endPos);
+                    index += replacement.Length;
+                }
+                else
+                {
+                    index = endPos;
+                }
+            }
+
+            return source;
+        }
+
+        private static bool IsWordChar(char ch)
+        {
+            return char.IsLetterOrDigit(ch) || ch == '_';
         }
 
         static void Main(string[] args)
         {
-            // Example usage:
-            //   source.xlsm  -> contains a UserForm named "MyForm" with a button "cmdOk"
-            //   dest.xlsm    -> target workbook (will be created/overwritten)
-            //   We want to rename "cmdOk" to "cmdConfirm" inside the copied form.
-
-            string sourceFile = "source.xlsm";
-            string destinationFile = "dest.xlsm";
-            string macroToCopy = "MyForm"; // name of the UserForm or standard module
-
-            // Map old control names to new ones
-            var controlMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "cmdOk", "cmdConfirm" },
-                { "txtInput", "txtUserInput" } // add more mappings as needed
-            };
+            // Example usage – adjust paths as needed.
+            string sourceWorkbook = "SourceMacroWorkbook.xlsm";
+            string destinationWorkbook = "DestinationWorkbook.xlsm";
+            string resultWorkbook = "ResultWorkbook.xlsm";
 
             try
             {
-                CopyMacroAndUpdateControls(sourceFile, destinationFile, macroToCopy, controlMap);
+                CopyMacroAndUpdateReferences(sourceWorkbook, destinationWorkbook, resultWorkbook);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine("Error during macro copy: " + ex.Message);
             }
         }
     }

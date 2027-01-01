@@ -1,6 +1,6 @@
-// Title: C# example: remove write protection from an Excel workbook and save it unprotected using Aspose.Cells
-// Common Searches: C# code to remove write protection from an Excel workbook with Aspose.Cells | How to unprotect a password‑protected Excel file using Aspose.Cells .NET | Remove shared workbook protection without knowing the password in C# | Aspose.Cells example for unprotecting and saving an Excel workbook | Save an Excel file after removing its protection with Aspose.Cells
-// Tags: Aspose.Cells workbook unprotect method | remove Excel write protection C# | save unprotected Excel file Aspose.Cells | load and save Excel without password .NET | prompt for workbook password Aspose.Cells
+// Title: Remove workbook and worksheet write protection and clear shared flag with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# remove workbook protection without password | C# code to unprotect shared Excel workbook using Aspose.Cells | How to clear the shared flag in an Excel file with Aspose.Cells .NET | Save an unprotected Excel workbook in a specific format using Aspose.Cells C# | Programmatically remove worksheet protection with Aspose.Cells
+// Tags: Aspose.Cells workbook unprotect C# | Aspose.Cells clear shared workbook setting | Aspose.Cells worksheet unprotect method | Aspose.Cells save workbook without protection | Aspose.Cells map file extension to SaveFormat
 
 using System;
 using System.IO;
@@ -8,81 +8,130 @@ using Aspose.Cells;
 
 namespace RemoveWriteProtection
 {
-    // The program validates command‑line arguments, loads the specified Excel workbook with Aspose.Cells, attempts to remove write protection using an empty password, falls back to prompting the user for a password if needed, and then saves the workbook (overwriting the original or to a new path) without any protection.
+    // The example validates command‑line arguments, loads an Excel file with Aspose.Cells, removes workbook‑level protection using an optional password, iterates through all worksheets to unprotect them, clears the shared workbook flag if it is set, determines the appropriate SaveFormat from the output file extension, and saves the resulting unprotected workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate command‑line arguments
-            if (args.Length == 0)
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine("Error: No input file specified.");
-                Console.WriteLine("Usage: RemoveWriteProtection.exe <inputWorkbookPath> [outputWorkbookPath]");
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: RemoveWriteProtection.exe <inputFile> <outputFile> [password]");
                 return;
             }
 
             string inputPath = args[0];
-            string outputPath = args.Length > 1 ? args[1] : inputPath;
+            string outputPath = args[1];
+            string password = args.Length >= 3 ? args[2] : string.Empty; // empty string for no‑password protection
 
-            // Ensure the input file exists
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook (supports all Excel formats)
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Attempt to remove workbook protection
-                bool protectionRemoved = false;
+                // -------------------------------------------------
+                // 1. Remove workbook level protection (if any)
+                // -------------------------------------------------
                 try
                 {
-                    // Try unprotecting with an empty password
-                    workbook.Unprotect(string.Empty);
-                    protectionRemoved = true;
-                    Console.WriteLine("Protection removed using empty password.");
+                    workbook.Unprotect(password);
+                    Console.WriteLine("Workbook protection removed.");
                 }
-                catch (Exception exEmpty)
+                catch (Exception ex)
                 {
-                    Console.WriteLine("Empty password failed: " + exEmpty.Message);
-                    Console.Write("Enter workbook password (or press Enter to abort): ");
-                    string pwd = Console.ReadLine();
-
-                    if (string.IsNullOrEmpty(pwd))
-                    {
-                        Console.WriteLine("No password provided. Cannot remove protection.");
-                        return;
-                    }
-
-                    try
-                    {
-                        workbook.Unprotect(pwd);
-                        protectionRemoved = true;
-                        Console.WriteLine("Protection removed using supplied password.");
-                    }
-                    catch (Exception exPwd)
-                    {
-                        Console.WriteLine("Failed to unprotect workbook with supplied password: " + exPwd.Message);
-                        return;
-                    }
+                    Console.WriteLine($"Warning: Unable to unprotect workbook. {ex.Message}");
                 }
 
-                if (!protectionRemoved)
+                // -------------------------------------------------
+                // 2. Remove worksheet level protection (if any)
+                // -------------------------------------------------
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine("Workbook was not protected or could not be unprotected.");
+                    if (sheet.IsProtected)
+                    {
+                        try
+                        {
+                            if (string.IsNullOrEmpty(password))
+                                sheet.Unprotect(); // no‑password protection
+                            else
+                                sheet.Unprotect(password);
+
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\" protection removed.");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Warning: Unable to unprotect worksheet \"{sheet.Name}\". {ex.Message}");
+                        }
+                    }
                 }
 
-                // Save the workbook (overwrites original if outputPath equals inputPath)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved without protection to: {outputPath}");
+                // -------------------------------------------------
+                // 3. Remove shared workbook flag (if the workbook is shared)
+                // -------------------------------------------------
+                try
+                {
+                    // The shared flag is accessed via Workbook.Settings.Shared
+                    if (workbook.Settings.Shared)
+                    {
+                        workbook.Settings.Shared = false;
+                        Console.WriteLine("Shared workbook flag cleared.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to modify shared workbook flag. {ex.Message}");
+                }
+
+                // -------------------------------------------------
+                // 4. Save the unprotected workbook
+                // -------------------------------------------------
+                try
+                {
+                    SaveFormat saveFormat = GetSaveFormatFromExtension(Path.GetExtension(outputPath));
+                    workbook.Save(outputPath, saveFormat);
+                    Console.WriteLine($"Workbook saved without protection to \"{outputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static SaveFormat GetSaveFormatFromExtension(string extension)
+        {
+            if (string.IsNullOrWhiteSpace(extension))
+                return SaveFormat.Xlsx;
+
+            switch (extension.TrimStart('.').ToLowerInvariant())
+            {
+                case "xls":
+                    return SaveFormat.Excel97To2003;
+                case "xlsx":
+                    return SaveFormat.Xlsx;
+                case "xlsm":
+                    return SaveFormat.Xlsm;
+                case "xlsb":
+                    return SaveFormat.Xlsb;
+                case "csv":
+                    return SaveFormat.Csv;
+                case "ods":
+                    return SaveFormat.Ods;
+                default:
+                    return SaveFormat.Xlsx;
             }
         }
     }

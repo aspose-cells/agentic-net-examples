@@ -1,142 +1,186 @@
-// Title: Copy a Sparkline Group from one worksheet to another while preserving data ranges and formatting with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy sparkline group to another worksheet preserving colors | How to duplicate a sparkline group across sheets using Aspose.Cells .NET | Copy sparkline group with absolute data range reference in C# Aspose.Cells | Replicate sparkline formatting when moving between worksheets in Aspose.Cells | Clone CellsColor objects while copying sparkline groups in Aspose.Cells C#
-// Tags: sparkline group copy worksheet Aspose.Cells | sparkline formatting preservation C# | absolute sparkline data range Aspose.Cells | cellscolor cloning Aspose.Cells | programmatic sparkline creation Aspose.Cells
+// Title: Copy a sparkline group from Sheet1 to Sheet2 in Aspose.Cells for .NET (C#) while preserving data ranges and formatting
+// Common Searches: Aspose.Cells C# copy sparkline group from one worksheet to another | how to duplicate Excel sparkline group with formatting using Aspose.Cells | preserve sparkline colors and settings when moving to a new sheet in .NET | sample code for copying sparkline groups between worksheets in Aspose.Cells | transfer sparkline data range and style to another worksheet with Aspose.Cells C#
+// Tags: Aspose.Cells sparkline group duplication C# | sparkline formatting preservation Aspose.Cells | move sparkline between worksheets Aspose.Cells | sparkline data range transfer Aspose.Cells | retain sparkline colors Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, adds sample data, defines a line sparkline group on Sheet1 with custom colors and point markers, then copies the entire group to Sheet2 using an absolute data range reference and replicates all formatting properties by cloning each CellsColor. The resulting workbook is saved as SparklineGroupCopy.xlsx.
-class Program
+namespace SparklineGroupCopyDemo
 {
-    static void Main()
+    // The example loads a workbook (or creates one), extracts the first sparkline group on Sheet1, creates Sheet2 if needed, adds a matching sparkline group on Sheet2, copies each sparkline's data range and location, replicates all display and color settings from the source group, and saves the workbook as output.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // -------------------------------------------------
-            // Prepare worksheets.
-            // -------------------------------------------------
-            Worksheet sheet1 = workbook.Worksheets[0];
-            sheet1.Name = "Sheet1";
-
-            int sheet2Idx = workbook.Worksheets.Add();
-            Worksheet sheet2 = workbook.Worksheets[sheet2Idx];
-            sheet2.Name = "Sheet2";
-
-            // -------------------------------------------------
-            // Fill sample data in Sheet1 (range A1:D1).
-            // -------------------------------------------------
-            sheet1.Cells["A1"].PutValue(5);
-            sheet1.Cells["B1"].PutValue(2);
-            sheet1.Cells["C1"].PutValue(1);
-            sheet1.Cells["D1"].PutValue(3);
-
-            // -------------------------------------------------
-            // Create a sparkline group on Sheet1.
-            // -------------------------------------------------
-            // Location where the sparkline will be displayed (cell E1).
-            CellArea location1 = new CellArea
+            try
             {
-                StartRow = 0,
-                EndRow = 0,
-                StartColumn = 4,
-                EndColumn = 4
-            };
+                // -----------------------------------------------------------------
+                // 1. Load the source workbook (or create a sample one if it does not exist)
+                // -----------------------------------------------------------------
+                const string sourcePath = "input.xlsx";
+                Workbook workbook;
 
-            // Add the sparkline group.
-            int groupIdx1 = sheet1.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, location1);
-            SparklineGroup group1 = sheet1.SparklineGroups[groupIdx1];
+                if (File.Exists(sourcePath))
+                {
+                    workbook = new Workbook(sourcePath);
+                }
+                else
+                {
+                    // Create a sample workbook with a sparkline group on Sheet1
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(sourcePath);
+                    Console.WriteLine($"Sample workbook created at '{sourcePath}'.");
+                }
 
-            // Add a sparkline to the group.
-            group1.Sparklines.Add("A1:D1", 0, 4);
+                // -----------------------------------------------------------------
+                // 2. Get the source worksheet and the first sparkline group
+                // -----------------------------------------------------------------
+                Worksheet srcSheet = workbook.Worksheets["Sheet1"];
+                if (srcSheet == null)
+                    throw new InvalidOperationException("Source worksheet 'Sheet1' not found.");
 
-            // Apply some formatting to the group.
-            group1.ShowHighPoint = true;
-            group1.ShowLowPoint = true;
-            group1.ShowFirstPoint = true;
+                if (srcSheet.SparklineGroups.Count == 0)
+                    throw new InvalidOperationException("No sparkline groups found on Sheet1.");
 
-            CellsColor highColor = workbook.CreateCellsColor();
-            highColor.Color = Color.Green;
-            group1.HighPointColor = highColor;
+                SparklineGroup srcGroup = srcSheet.SparklineGroups[0];
 
-            CellsColor lowColor = workbook.CreateCellsColor();
-            lowColor.Color = Color.Red;
-            group1.LowPointColor = lowColor;
+                // -----------------------------------------------------------------
+                // 3. Add destination worksheet (Sheet2) if it does not already exist
+                // -----------------------------------------------------------------
+                Worksheet destSheet = workbook.Worksheets["Sheet2"];
+                if (destSheet == null)
+                {
+                    int destIndex = workbook.Worksheets.Add();
+                    destSheet = workbook.Worksheets[destIndex];
+                    destSheet.Name = "Sheet2";
+                }
 
-            CellsColor seriesColor = workbook.CreateCellsColor();
-            seriesColor.Color = Color.Orange;
-            group1.SeriesColor = seriesColor;
+                // -----------------------------------------------------------------
+                // 4. Create a new sparkline group on the destination sheet with the same type
+                // -----------------------------------------------------------------
+                Sparkline firstSrcSparkline = srcGroup.Sparklines[0];
+                CellArea groupLocation = new CellArea
+                {
+                    StartRow = firstSrcSparkline.Row,
+                    EndRow = firstSrcSparkline.Row,
+                    StartColumn = firstSrcSparkline.Column,
+                    EndColumn = firstSrcSparkline.Column
+                };
 
-            group1.LineWeight = 1.0;
+                // The Add method requires: type, dataRange (dummy), isVertical, location.
+                // Since SparklineGroup does not expose IsVertical, we use false as a default.
+                int destGroupIndex = destSheet.SparklineGroups.Add(
+                    srcGroup.Type,
+                    firstSrcSparkline.DataRange,
+                    false,
+                    groupLocation);
 
-            // -------------------------------------------------
-            // Copy the entire sparkline group to Sheet2.
-            // -------------------------------------------------
-            // Location on Sheet2 where the copied sparkline will appear (cell E1).
-            CellArea location2 = new CellArea
-            {
-                StartRow = 0,
-                EndRow = 0,
-                StartColumn = 4,
-                EndColumn = 4
-            };
+                SparklineGroup destGroup = destSheet.SparklineGroups[destGroupIndex];
 
-            // Data range must be absolute because the source data stays on Sheet1.
-            string absoluteDataRange = $"{sheet1.Name}!A1:D1";
+                // -----------------------------------------------------------------
+                // 5. Copy each sparkline (data range and location) from source to destination
+                // -----------------------------------------------------------------
+                foreach (Sparkline srcSparkline in srcGroup.Sparklines)
+                {
+                    destGroup.Sparklines.Add(srcSparkline.DataRange, srcSparkline.Row, srcSparkline.Column);
+                }
 
-            // Add a new sparkline group on Sheet2 with the same type.
-            int groupIdx2 = sheet2.SparklineGroups.Add(group1.Type, absoluteDataRange, false, location2);
-            SparklineGroup group2 = sheet2.SparklineGroups[groupIdx2];
+                // -----------------------------------------------------------------
+                // 6. Copy formatting and display settings from source group to destination group
+                // -----------------------------------------------------------------
+                destGroup.DisplayHidden = srcGroup.DisplayHidden;
+                destGroup.FirstPointColor = CloneColor(workbook, srcGroup.FirstPointColor);
+                destGroup.HighPointColor = CloneColor(workbook, srcGroup.HighPointColor);
+                destGroup.LowPointColor = CloneColor(workbook, srcGroup.LowPointColor);
+                destGroup.SeriesColor = CloneColor(workbook, srcGroup.SeriesColor);
+                destGroup.MarkersColor = CloneColor(workbook, srcGroup.MarkersColor);
+                destGroup.NegativePointsColor = CloneColor(workbook, srcGroup.NegativePointsColor);
+                destGroup.HorizontalAxisColor = CloneColor(workbook, srcGroup.HorizontalAxisColor);
+                destGroup.LineWeight = srcGroup.LineWeight;
+                destGroup.PresetStyle = srcGroup.PresetStyle;
+                destGroup.PlotEmptyCellsType = srcGroup.PlotEmptyCellsType;
+                destGroup.PlotRightToLeft = srcGroup.PlotRightToLeft;
+                destGroup.ShowFirstPoint = srcGroup.ShowFirstPoint;
+                destGroup.ShowHighPoint = srcGroup.ShowHighPoint;
+                destGroup.ShowLowPoint = srcGroup.ShowLowPoint;
+                destGroup.ShowLastPoint = srcGroup.ShowLastPoint;
+                destGroup.ShowNegativePoints = srcGroup.ShowNegativePoints;
+                destGroup.ShowMarkers = srcGroup.ShowMarkers;
+                destGroup.ShowHorizontalAxis = srcGroup.ShowHorizontalAxis;
+                destGroup.HorizontalAxisDateRange = srcGroup.HorizontalAxisDateRange;
 
-            // Copy each sparkline (normally one) from the source group.
-            foreach (Sparkline srcSparkline in group1.Sparklines)
-            {
-                group2.Sparklines.Add(absoluteDataRange, srcSparkline.Row, srcSparkline.Column);
+                // -----------------------------------------------------------------
+                // 7. Save the workbook with the copied sparkline group
+                // -----------------------------------------------------------------
+                const string outputPath = "output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Sparkline group successfully copied to '{outputPath}'.");
             }
-
-            // Copy formatting properties.
-            group2.ShowHighPoint = group1.ShowHighPoint;
-            group2.ShowLowPoint = group1.ShowLowPoint;
-            group2.ShowFirstPoint = group1.ShowFirstPoint;
-            group2.LineWeight = group1.LineWeight;
-            group2.PresetStyle = group1.PresetStyle;
-            group2.PlotEmptyCellsType = group1.PlotEmptyCellsType;
-            group2.PlotRightToLeft = group1.PlotRightToLeft;
-            group2.DisplayHidden = group1.DisplayHidden;
-
-            // Copy colors (clone to avoid sharing the same instance).
-            group2.HighPointColor = CloneColor(workbook, group1.HighPointColor);
-            group2.LowPointColor = CloneColor(workbook, group1.LowPointColor);
-            group2.FirstPointColor = CloneColor(workbook, group1.FirstPointColor);
-            group2.LastPointColor = CloneColor(workbook, group1.LastPointColor);
-            group2.SeriesColor = CloneColor(workbook, group1.SeriesColor);
-            group2.MarkersColor = CloneColor(workbook, group1.MarkersColor);
-            group2.NegativePointsColor = CloneColor(workbook, group1.NegativePointsColor);
-            group2.HorizontalAxisColor = CloneColor(workbook, group1.HorizontalAxisColor);
-
-            // -------------------------------------------------
-            // Save the workbook.
-            // -------------------------------------------------
-            string outputPath = "SparklineGroupCopy.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
-        }
-    }
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = "Sheet1";
 
-    // Helper to clone a CellsColor (handles null values).
-    private static CellsColor CloneColor(Workbook wb, CellsColor src)
-    {
-        if (src == null) return null;
-        CellsColor dest = wb.CreateCellsColor();
-        dest.Color = src.Color;
-        return dest;
+            // Populate sample data in row 1 (A1:D1)
+            ws.Cells["A1"].PutValue(5);
+            ws.Cells["B1"].PutValue(2);
+            ws.Cells["C1"].PutValue(8);
+            ws.Cells["D1"].PutValue(3);
+
+            // Define where the sparkline will be placed (E1)
+            CellArea location = new CellArea
+            {
+                StartRow = 0,
+                EndRow = 0,
+                StartColumn = 4,
+                EndColumn = 4
+            };
+
+            // Add a sparkline group (Line type) and a single sparkline
+            int groupIdx = ws.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, location);
+            SparklineGroup group = ws.SparklineGroups[groupIdx];
+            group.Sparklines.Add("A1:D1", 0, 4);
+
+            // Apply a few formatting options for demonstration
+            group.ShowHighPoint = true;
+            group.ShowLowPoint = true;
+
+            CellsColor highColor = wb.CreateCellsColor();
+            highColor.Color = Color.Green;
+            group.HighPointColor = highColor;
+
+            CellsColor lowColor = wb.CreateCellsColor();
+            lowColor.Color = Color.Red;
+            group.LowPointColor = lowColor;
+
+            CellsColor seriesColor = wb.CreateCellsColor();
+            seriesColor.Color = Color.Orange;
+            group.SeriesColor = seriesColor;
+
+            group.LineWeight = 1.0;
+
+            return wb;
+        }
+
+        private static CellsColor CloneColor(Workbook wb, CellsColor src)
+        {
+            if (src == null) return null;
+            CellsColor clone = wb.CreateCellsColor();
+            clone.Color = src.Color;
+            clone.ThemeColor = src.ThemeColor;
+            return clone;
+        }
     }
 }

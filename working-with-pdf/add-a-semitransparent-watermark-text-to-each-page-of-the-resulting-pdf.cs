@@ -1,71 +1,106 @@
-// Title: How to add a semi‑transparent diagonal watermark to every page when converting Excel to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add semi transparent watermark to PDF pages | Set diagonal text watermark opacity in PdfSaveOptions with Aspose.Cells | RenderingWatermark example for Excel to PDF conversion in .NET | Apply CONFIDENTIAL watermark to each page of a PDF generated from Excel | Configure PdfSaveOptions Watermark property in Aspose.Cells C#
-// Tags: Aspose.Cells RenderingWatermark PDF opacity | C# diagonal watermark with Aspose.Cells | Excel to PDF conversion semi transparent watermark | PdfSaveOptions Watermark configuration Aspose.Cells | Aspose.Cells watermark text rotation example
-
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, creates a bold Arial font, defines a RenderingWatermark with the text "CONFIDENTIAL" centered, rotated 45°, and 30 % opacity, assigns this watermark to PdfSaveOptions, and saves the workbook as a PDF where the watermark appears on every page.
-class Program
+namespace WatermarkPdfDemo
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Default file names – can be overridden via command‑line arguments
-        string inputPath = "input.xlsx";
-        string outputPath = "output.pdf";
-
-        if (args.Length > 0)
-            inputPath = args[0];
-        if (args.Length > 1)
-            outputPath = args[1];
-
-        // Verify that the input Excel file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file not found – \"{inputPath}\"");
-            return;
-        }
+            // Paths for input Excel and output PDF
+            string inputExcelPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-        try
-        {
-            // Load the workbook from the Excel file
-            Workbook workbook = new Workbook(inputPath);
+            // Ensure the Aspose.Cells license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            // Load or create a workbook
+            Workbook workbook = null;
+            if (File.Exists(inputExcelPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputExcelPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputExcelPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a simple workbook with some data if the file does not exist
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleData";
+                ws.Cells["A1"].PutValue("Product");
+                ws.Cells["B1"].PutValue("Quantity");
+                ws.Cells["A2"].PutValue("Apples");
+                ws.Cells["B2"].PutValue(120);
+                ws.Cells["A3"].PutValue("Oranges");
+                ws.Cells["B3"].PutValue(85);
+                Console.WriteLine($"Input file not found. Created a sample workbook in memory.");
+            }
 
             // Create a font for the watermark text
             RenderingFont watermarkFont = new RenderingFont("Arial", 48f)
             {
                 Bold = true,
-                Color = Color.Blue   // Base color; actual transparency is controlled by Opacity
+                Color = Color.Red,
+                Italic = false
             };
 
-            // Create a text watermark
+            // Create the watermark with the desired text and font
             RenderingWatermark watermark = new RenderingWatermark("CONFIDENTIAL", watermarkFont)
             {
+                // Center the watermark on each page
                 HAlignment = TextAlignmentType.Center,
                 VAlignment = TextAlignmentType.Center,
-                Rotation = 45,          // Rotate the watermark for visual effect
-                Opacity = 0.3f,        // 30 % opacity → semi‑transparent
-                IsBackground = false   // Render on top of page contents
+
+                // Make it semi‑transparent (0 = fully transparent, 1 = fully opaque)
+                Opacity = 0.5f,
+
+                // Optional: rotate the watermark for a typical diagonal look
+                Rotation = -45,
+
+                // Scale to cover most of the page (percentage of page size)
+                ScaleToPagePercent = 80,
+
+                // Place the watermark in front of the page content
+                IsBackground = false
             };
 
             // Configure PDF save options and attach the watermark
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                Watermark = watermark
+                // Apply the watermark to every page
+                Watermark = watermark,
+
+                // Optional: one page per worksheet (set to false to keep original pagination)
+                OnePagePerSheet = false
             };
 
-            // Save the workbook as a PDF with the watermark applied to every page
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\" with watermark.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            // Save the workbook as PDF with the watermark applied
+            try
+            {
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved successfully with watermark to \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving PDF: {ex.Message}");
+            }
+            finally
+            {
+                // Clean up resources
+                workbook.Dispose();
+            }
         }
     }
 }

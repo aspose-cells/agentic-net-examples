@@ -1,70 +1,102 @@
-// Title: Create identical column charts on every worksheet of an Excel file using Aspose.Cells for .NET
-// Common Searches: how to add the same column chart to each sheet with Aspose.Cells C# | loop through all worksheets and insert a column chart using Aspose.Cells .NET | batch generate identical charts across multiple Excel worksheets in C# | apply a chart template to every worksheet programmatically with Aspose.Cells
-// Tags: batch add column chart Aspose.Cells | iterate worksheets for chart insertion C# | chart series range binding Aspose.Cells | apply chart template across workbook .NET | programmatic Excel chart creation Aspose.Cells
+// Title: How to batch add the same column chart template to every worksheet in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add identical column chart to all worksheets in a workbook | loop through worksheets and insert a chart template with Aspose.Cells .NET | batch create column charts on each sheet of an existing Excel file using Aspose.Cells | automate chart template insertion for multiple worksheets in Aspose.Cells C# | populate sample data and add chart to every worksheet programmatically with Aspose.Cells
+// Tags: add column chart to each worksheet Aspose.Cells | worksheet iteration for chart creation C# | sample data injection for chart Aspose.Cells | save Excel workbook with charts Aspose.Cells | automated chart template deployment .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook or creates a new one with sample data, then iterates over each worksheet, adds a column chart positioned from cell (0,0) to (15,5), sets the chart title to "Sales Overview", binds the series to the range A1:B5 using the first column as series names, optionally assigns the series name from cell A1, and saves the modified workbook as output.xlsx.
-class Program
+namespace AsposeCellsChartBatchAdd
 {
-    static void Main()
+    // The example loads an existing workbook (or creates a new one), loops through all worksheets, ensures sample data exists, adds a column chart (A1:B5) with a title and legend to each sheet, and saves the workbook with the new charts using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        /// <param name="worksheet">The worksheet to which the chart will be added.</param>
+        private static void AddChartTemplate(Worksheet worksheet)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if present; otherwise create a new one with sample data
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Month");
-                ws.Cells["B1"].PutValue("Sales");
-                ws.Cells["A2"].PutValue("Jan");
-                ws.Cells["B2"].PutValue(100);
-                ws.Cells["A3"].PutValue("Feb");
-                ws.Cells["B3"].PutValue(150);
-                ws.Cells["A4"].PutValue("Mar");
-                ws.Cells["B4"].PutValue(200);
-                ws.Cells["A5"].PutValue("Apr");
-                ws.Cells["B5"].PutValue(250);
-            }
+                // Ensure the worksheet has some data; if not, populate sample data.
+                Cells cells = worksheet.Cells;
+                if (cells["A1"].Value == null && cells["B5"].Value == null)
+                {
+                    cells["A1"].PutValue("Category");
+                    cells["B1"].PutValue("Value");
+                    cells["A2"].PutValue("Item 1");
+                    cells["B2"].PutValue(10);
+                    cells["A3"].PutValue("Item 2");
+                    cells["B3"].PutValue(20);
+                    cells["A4"].PutValue("Item 3");
+                    cells["B4"].PutValue(30);
+                    cells["A5"].PutValue("Item 4");
+                    cells["B5"].PutValue(40);
+                }
 
-            // Add a column chart to each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 0, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
+                // Add a Column chart (rows 5‑15, columns 0‑5).
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = worksheet.Charts[chartIndex];
 
-                chart.Title.Text = "Sales Overview";
-
-                // Use range A1:B5; first column contains series name
+                // Set the data source for the chart (including headers).
                 chart.NSeries.Add("A1:B5", true);
 
-                // Set series name from the first cell if available
-                if (chart.NSeries.Count > 0)
-                {
-                    chart.NSeries[0].Name = sheet.Cells["A1"].StringValue;
-                }
+                // Optional appearance customisation.
+                chart.Title.Text = "Sample Column Chart";
+                chart.ShowLegend = true;
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to add chart to worksheet \"{worksheet.Name}\": {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Resolve input and output file paths.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output_with_charts.xlsx";
+
+            try
+            {
+                Workbook workbook;
+
+                // Load existing workbook if the file exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                    workbook = new Workbook(); // starts with a single default worksheet
+                }
+
+                // Add the chart template to every worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    AddChartTemplate(sheet);
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Successfully added chart templates to all worksheets.");
+                Console.WriteLine($"Input file : {inputPath}");
+                Console.WriteLine($"Output file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

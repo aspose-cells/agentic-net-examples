@@ -1,59 +1,65 @@
-// Title: Generate a column chart with Aspose.Cells and save the workbook as QuarterlyReport.xlsx in an output directory (C#)
-// Common Searches: Aspose.Cells C# create column chart and save workbook to specific folder | how to export Aspose.Cells workbook containing a chart to QuarterlyReport.xlsx | C# code to save Aspose.Cells workbook with chart in output folder | Aspose.Cells save workbook as XLSX with chart in subdirectory | create chart in Aspose.Cells and write file to output directory using C#
-// Tags: Aspose.Cells column chart creation C# | Aspose.Cells save workbook as XLSX with chart | Aspose.Cells output folder handling C# | Aspose.Cells chart data series assignment | Aspose.Cells workbook.Save to custom path | Aspose.Cells generate quarterly sales report
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts; // Required for Chart and ChartType
 
-// The example creates a new workbook, adds a worksheet named "Data", populates month and sales data, inserts a column chart titled "Quarterly Sales", ensures an "output" directory exists, and saves the workbook as "QuarterlyReport.xlsx" in that folder using Aspose.Cells for .NET.
-class Program
+namespace QuarterlyReportGenerator
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Define the output directory and file name
+            string outputDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output");
+            string outputFile = Path.Combine(outputDirectory, "QuarterlyReport.xlsx");
 
-            // Access the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["B1"].PutValue("Sales");
-            string[] months = { "Jan", "Feb", "Mar", "Apr" };
-            double[] sales = { 12000, 15000, 13000, 17000 };
-            for (int i = 0; i < months.Length; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(months[i]);   // Column A
-                sheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
+                // Ensure the output directory exists
+                if (!Directory.Exists(outputDirectory))
+                {
+                    Directory.CreateDirectory(outputDirectory);
+                }
+
+                // Create a new workbook (default format is Xlsx)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Quarterly Data";
+
+                // Populate sample data for the chart
+                // Header row
+                sheet.Cells["A1"].PutValue("Quarter");
+                sheet.Cells["B1"].PutValue("Revenue");
+
+                // Sample quarterly data
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["B2"].PutValue(15000);
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["B3"].PutValue(21000);
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["B4"].PutValue(18000);
+                sheet.Cells["A5"].PutValue("Q4");
+                sheet.Cells["B5"].PutValue(24000);
+
+                // Add a column chart to visualize the data
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Quarterly Revenue";
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Save the workbook as an XLSX file
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputFile}");
             }
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Quarterly Sales";
-
-            // Set the data range for the chart (values)
-            chart.NSeries.Add("B2:B5", true);
-            // Category data (months) is automatically taken from the first column when using the overload above,
-            // so explicit CategoryData assignment is not required.
-
-            // Define the output path (output folder relative to the current directory)
-            string outputFolder = Path.Combine(Environment.CurrentDirectory, "output");
-            Directory.CreateDirectory(outputFolder); // Ensure the folder exists
-            string outputPath = Path.Combine(outputFolder, "QuarterlyReport.xlsx");
-
-            // Save the workbook as XLSX
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while generating the quarterly report:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

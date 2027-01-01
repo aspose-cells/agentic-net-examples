@@ -1,38 +1,66 @@
-// Title: How to validate and correct FitToPagesWide so it doesn't exceed the column count in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if FitToPagesWide is larger than the number of columns in a worksheet | programmatically limit FitToPagesWide to the maximum column count with Aspose.Cells .NET | adjust worksheet PageSetup.FitToPagesWide based on actual column count using Aspose.Cells | prevent FitToPagesWide overflow when printing Excel files with Aspose.Cells in C# | iterate worksheets and reset FitToPagesWide to column count Aspose.Cells example
-// Tags: page setup FitToPagesWide limit Aspose.Cells | worksheet column count retrieval C# Aspose.Cells | adjust print scaling to column count Aspose.Cells | validate FitToPagesWide against MaxColumn Aspose.Cells | automated worksheet print settings correction Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates each worksheet, calculates the used column count via Cells.MaxColumn, compares it with the worksheet's PageSetup.FitToPagesWide, logs a warning if the setting exceeds the column count, and resets FitToPagesWide to the column count before saving the workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load an existing workbook (replace with your file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Determine the input workbook path
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        // Determine the output workbook path
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        if (!System.IO.File.Exists(inputPath))
         {
-            // Determine the number of columns that contain data.
-            // MaxColumn is zero‑based, so add 1 to get the count.
-            int columnCount = sheet.Cells.MaxColumn + 1;
-
-            // Retrieve the current FitToPagesWide setting.
-            int fitToPagesWide = sheet.PageSetup.FitToPagesWide;
-
-            // Validate that FitToPagesWide does not exceed the column count.
-            if (fitToPagesWide > columnCount)
-            {
-                Console.WriteLine($"Worksheet \"{sheet.Name}\": FitToPagesWide ({fitToPagesWide}) exceeds column count ({columnCount}). Adjusting to {columnCount}.");
-                // Adjust the setting to the maximum allowed value.
-                sheet.PageSetup.FitToPagesWide = columnCount;
-            }
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
         }
 
-        // Save the workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets (you can limit to a specific one if needed)
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Access the PageSetup object
+                PageSetup pageSetup = sheet.PageSetup;
+
+                // Retrieve the FitToPagesWide setting (0 means "fit to all pages")
+                int fitToPagesWide = pageSetup.FitToPagesWide;
+
+                // Determine the total number of columns in the worksheet.
+                // Cells.MaxColumn returns the zero‑based index of the last column that contains data.
+                // Adding 1 gives the count of columns that actually exist.
+                int totalColumns = sheet.Cells.MaxColumn + 1;
+
+                Console.WriteLine($"Worksheet \"{sheet.Name}\":");
+                Console.WriteLine($"  FitToPagesWide = {fitToPagesWide}");
+                Console.WriteLine($"  Total columns (with data) = {totalColumns}");
+
+                // Validation: FitToPagesWide must not exceed totalColumns (unless it is 0, which means "fit to all")
+                if (fitToPagesWide > 0 && fitToPagesWide > totalColumns)
+                {
+                    Console.WriteLine($"  Warning: FitToPagesWide ({fitToPagesWide}) exceeds the number of columns ({totalColumns}).");
+                    // Adjust the value to the maximum allowed (totalColumns)
+                    pageSetup.FitToPagesWide = totalColumns;
+                    Console.WriteLine($"  Adjusted FitToPagesWide to {totalColumns}.");
+                }
+                else
+                {
+                    Console.WriteLine("  FitToPagesWide is within the valid range.");
+                }
+            }
+
+            // Save the workbook (overwrites if the same path is used)
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An exception occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

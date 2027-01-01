@@ -1,62 +1,78 @@
-// Title: Add a multiline TextBox to a chart and position it at the plot area’s top‑right corner with Aspose.Cells for .NET
-// Common Searches: how to insert a multiline textbox into a chart using Aspose.Cells C# | align a shape to the top right of a chart plot area in Aspose.Cells .NET | set textbox left and top coordinates based on chart plot area dimensions Aspose.Cells
-// Tags: multiline textbox shape insertion Aspose.Cells | chart plot area coordinate retrieval Aspose.Cells | shape positioning at chart top‑right Aspose.Cells | Aspose.Cells chart shape alignment .NET | add text box to worksheet chart Aspose.Cells
+// Title: Insert a multiline TextBox at the top‑right of a chart’s plot area using Aspose.Cells for .NET
+// Common Searches: how to place a multiline textbox in the top right corner of an Excel chart using Aspose.Cells C# | Aspose.Cells AddTextBoxInChart example with plot area positioning | convert point measurements to chart units for textbox placement in Aspose.Cells | set font and fill colors for a textbox inside a chart with Aspose.Cells .NET | calculate chart dimensions before adding shapes in Aspose.Cells
+// Tags: AddTextBoxInChart Aspose.Cells | multiline textbox in Excel chart C# | chart plot area positioning Aspose.Cells | point to chart unit conversion Aspose.Cells | textbox formatting fill font Aspose.Cells | chart shape insertion Aspose.Cells .NET
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds a column chart with sample data, calculates the chart to obtain PlotArea dimensions, converts the desired textbox size from points to the 1/4000 chart‑unit system, and inserts a multiline TextBox at the plot area's top‑right corner using AddTextBoxInChart. Font, fill, and line styling are applied before saving the file as ChartWithMultilineTextBox.xlsx.
+class Program
 {
-    // The example creates a workbook, adds a column chart, inserts a multiline TextBox shape on the worksheet, reads the chart’s PlotArea size and location, moves the TextBox to the plot area’s top‑right corner, and saves the file as an .xlsx workbook.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B2"].PutValue(30);
+            sheet.Cells["B3"].PutValue(55);
+            sheet.Cells["B4"].PutValue(40);
 
-                // Add a column chart to the worksheet (rows 5‑25, columns 0‑10)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-                Chart chart = sheet.Charts[chartIndex];
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-                // Add a multiline TextBox shape to the worksheet.
-                // Parameters: upper‑left row, upper‑left column, row offset, column offset, width (points), height (points)
-                Shape textBox = sheet.Shapes.AddTextBox(5, 0, 0, 0, 200, 80);
+            // Ensure the chart is calculated so that PlotArea dimensions are available
+            chart.Calculate();
 
-                // Set multiline text (use \r\n for line breaks)
-                textBox.Text = "First line\r\nSecond line\r\nThird line";
+            // Desired textbox size (in points)
+            double tbWidthPt = 120;   // approx 120 points
+            double tbHeightPt = 60;   // approx 60 points
 
-                // Optional formatting
-                textBox.Font.IsBold = true;
-                textBox.Font.Size = 12;
+            // Convert points to the unit required by AddTextBoxInChart (1/4000 of chart area)
+            // Use the PlotArea dimensions for conversion
+            PlotArea plotArea = chart.PlotArea;
+            double plotWidthPt = plotArea.Width;
+            double plotHeightPt = plotArea.Height;
 
-                // Retrieve plot area dimensions and position
-                double plotAreaWidth = chart.PlotArea.Width;
-                double plotAreaHeight = chart.PlotArea.Height;
-                double plotAreaX = chart.PlotArea.X; // left position of plot area
-                double plotAreaY = chart.PlotArea.Y; // top position of plot area
+            // Position the textbox at the top‑right corner of the plot area
+            int topUnits = 0; // top edge
+            int leftUnits = (int)Math.Round((plotWidthPt - tbWidthPt) * 4000 / plotWidthPt);
+            int heightUnits = (int)Math.Round(tbHeightPt * 4000 / plotHeightPt);
+            int widthUnits = (int)Math.Round(tbWidthPt * 4000 / plotWidthPt);
 
-                // Align the TextBox to the top‑right corner of the plot area
-                textBox.Left = (int)(plotAreaX + plotAreaWidth - textBox.Width);
-                textBox.Top = (int)plotAreaY;
+            // Add a multiline TextBox inside the chart at the calculated position
+            TextBox txtBox = chart.Shapes.AddTextBoxInChart(topUnits, leftUnits, heightUnits, widthUnits);
+            txtBox.Text = "First line\r\nSecond line\r\nThird line";
+            txtBox.Font.Size = 10;
+            txtBox.Font.Color = Color.DarkBlue;
+            txtBox.Font.IsBold = true;
+            txtBox.Fill.SolidFill.Color = Color.FromArgb(230, 230, 255); // light background
+            txtBox.Line.Weight = 1;
+            txtBox.Line.DashStyle = MsoLineDashStyle.Solid;
+            // Line color property may not be available in some versions; skip if not supported
 
-                // Save the workbook
-                string outputFile = "ChartWithMultilineTextBox.xlsx";
-                workbook.Save(outputFile);
-                Console.WriteLine($"Workbook saved successfully: {Path.GetFullPath(outputFile)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook
+            string outFile = "ChartWithMultilineTextBox.xlsx";
+            workbook.Save(outFile);
+            Console.WriteLine($"Workbook saved to {outFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,84 +1,73 @@
-// Title: How to apply freeze panes at a specific row and column in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# freeze panes after a given row and column programmatically | set freeze panes dynamically with user‑provided indices in a .NET Excel workbook | C# example to lock top rows and left columns using Worksheet.FreezePanes | load existing workbook or create a new one then apply freeze panes with Aspose.Cells | using Worksheet.FreezePanes overload with zero‑based row and column values in C#
-// Tags: Aspose.Cells Worksheet.FreezePanes API | freeze panes based on row and column indices .NET | programmatic Excel freeze panes customization | load or create workbook before applying freeze panes | C# Excel worksheet freeze panes implementation
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace FreezePanesDemo
 {
-    // The example demonstrates a C# method that loads an existing workbook (or creates a new one), populates sample data, converts 1‑based row and column parameters to zero‑based indices, and calls Worksheet.FreezePanes to lock rows above and columns to the left of the specified cell. It also ensures the output directory exists before saving the modified workbook.
-    public class FreezePanesDemo
-    {
-        /// <param name="freezeRow">1‑based index of the first row that should remain scrollable (rows above are frozen).</param>
-        /// <param name="freezeColumn">1‑based index of the first column that should remain scrollable (columns to the left are frozen).</param>
-        /// <param name="inputPath">Path to an existing workbook to load. If null or empty, a new workbook is created.</param>
-        /// <param name="outputPath">Path where the modified workbook will be saved.</param>
-        public void ApplyFreezePanes(int freezeRow, int freezeColumn, string inputPath, string outputPath)
-        {
-            try
-            {
-                Workbook workbook;
-
-                // Load existing workbook if the file exists; otherwise create a new workbook.
-                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Optional: populate sample data for demonstration.
-                for (int i = 0; i < 20; i++)
-                {
-                    for (int j = 0; j < 10; j++)
-                    {
-                        sheet.Cells[i, j].PutValue($"R{i + 1}C{j + 1}");
-                    }
-                }
-
-                // Convert to zero‑based indices.
-                int rowIndex = Math.Max(freezeRow - 1, 0);
-                int colIndex = Math.Max(freezeColumn - 1, 0);
-
-                // Apply freeze panes using the 4‑parameter overload.
-                sheet.FreezePanes(rowIndex, colIndex, rowIndex, colIndex);
-
-                // Ensure the output directory exists.
-                string outDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                {
-                    Directory.CreateDirectory(outDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error applying freeze panes: {ex.Message}");
-            }
-        }
-    }
-
     class Program
     {
         static void Main(string[] args)
         {
-            var demo = new FreezePanesDemo();
+            try
+            {
+                // Prompt user for row and column indices (1‑based as in Excel UI)
+                Console.WriteLine("Enter the row index where the freeze should start (1‑based, e.g., 3 for row 3):");
+                string rowInput = Console.ReadLine();
+                Console.WriteLine("Enter the column index where the freeze should start (1‑based, e.g., 3 for column C):");
+                string columnInput = Console.ReadLine();
 
-            // Example parameters: freeze after row 5, column 3, no input file, output to Demo.xlsx.
-            int freezeRow = 5;
-            int freezeColumn = 3;
-            string inputPath = ""; // Empty means create a new workbook.
-            string outputPath = "Demo.xlsx";
+                if (!int.TryParse(rowInput, out int startRow) || startRow < 1)
+                {
+                    Console.WriteLine("Invalid row index. It must be an integer greater than 0.");
+                    return;
+                }
 
-            demo.ApplyFreezePanes(freezeRow, freezeColumn, inputPath, outputPath);
+                if (!int.TryParse(columnInput, out int startColumn) || startColumn < 1)
+                {
+                    Console.WriteLine("Invalid column index. It must be an integer greater than 0.");
+                    return;
+                }
+
+                // The number of rows and columns to freeze must be <= the start indices.
+                // For a typical header freeze we freeze everything above and to the left of the start cell.
+                int frozenRows = startRow - 1;
+                int frozenColumns = startColumn - 1;
+
+                if (frozenRows == 0 && frozenColumns == 0)
+                {
+                    Console.WriteLine("Both frozen rows and columns would be zero. At least one must be non‑zero.");
+                    return;
+                }
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Data";
+
+                // Populate some sample data to illustrate the effect
+                for (int r = 0; r < 20; r++)
+                {
+                    for (int c = 0; c < 10; c++)
+                    {
+                        worksheet.Cells[r, c].PutValue($"R{r + 1}C{c + 1}");
+                    }
+                }
+
+                // Apply freeze panes using the overload that takes row, column, frozenRows, frozenColumns
+                // Row and column parameters are zero‑based indices of the cell where the split occurs.
+                // Since the user supplied 1‑based indices, subtract 1 for the method call.
+                worksheet.FreezePanes(startRow - 1, startColumn - 1, frozenRows, frozenColumns);
+
+                // Save the workbook
+                string outputPath = "FreezePanesOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Freeze panes applied at cell ({startRow},{startColumn}) with {frozenRows} frozen rows and {frozenColumns} frozen columns.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

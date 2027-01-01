@@ -1,122 +1,171 @@
-// Title: Batch process multiple Excel templates with individual DataTable sources using Aspose.Cells WorkbookDesigner in C#
-// Common Searches: C# Aspose.Cells generate reports from several Excel templates each with its own DataTable | How to assign different data sources to WorkbookDesigner instances in a loop | Batch fill smart markers in multiple .xlsx files using Aspose.Cells | Save processed Excel workbooks to a specific output folder with Aspose.Cells C# | Load and process multiple Excel template files with distinct data tables using Aspose.Cells
-// Tags: batch processing Excel templates Aspose.Cells C# | WorkbookDesigner set distinct DataTable per template | smart markers multiple workbooks Aspose.Cells | save processed workbook to output directory C# | assign data source to Excel placeholder Aspose.Cells
+// Title: How to batch process Excel template files with different data sources using Aspose.Cells WorkbookDesigner in C#
+// Common Searches: c# batch process multiple Excel templates with Aspose.Cells WorkbookDesigner and smart markers | assign a DataTable, List or JSON as data source to WorkbookDesigner for each template file | process smart markers in a folder of .xlsx templates using Aspose.Cells and save the results | load Excel templates from a directory and set a JSON data source for specific templates with Aspose.Cells | use Aspose.Cells WorkbookDesigner to generate workbooks from templates based on file name in C#
+// Tags: batch workbookdesigner processing with Aspose.Cells | excel template smart markers batch generation | set json datasource for WorkbookDesigner | assign datatable to WorkbookDesigner per template | process multiple xlsx templates using Aspose.Cells | c# generate workbooks from templates with varied data sources
 
 using System;
-using System.Collections.Generic;
-using System.Data;
 using System.IO;
+using System.Data;
+using System.Collections.Generic;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
 namespace BatchWorkbookDesigner
 {
-    // The example iterates over a collection of Excel template files, loads each into a WorkbookDesigner, retrieves a matching DataTable from a dictionary, assigns it to the "DataSource" smart marker, processes the template, and saves the resulting workbook with a "_Processed.xlsx" suffix to a designated output folder.
+    // The C# program scans a "Templates" folder for .xlsx files, loads each workbook, creates a WorkbookDesigner instance, selects a data source (DataTable, List<Product>, JSON string, or generic DataSet) based on the template name, processes smart markers while preserving unknown markers, and saves the populated workbook to an "Output" folder.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define template files and their corresponding data sources.
-            var templateFiles = new List<string>
-            {
-                @"C:\Templates\Report1.xlsx",
-                @"C:\Templates\Report2.xlsx",
-                @"C:\Templates\Report3.xlsx"
-            };
+            // Define directories
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string templatesDir = Path.Combine(baseDir, "Templates");
+            string outputDir = Path.Combine(baseDir, "Output");
 
-            // Example data sources: each template gets its own DataTable.
-            var dataSources = new Dictionary<string, DataTable>
-            {
-                {
-                    @"C:\Templates\Report1.xlsx",
-                    CreateSampleDataTable("SalesData1")
-                },
-                {
-                    @"C:\Templates\Report2.xlsx",
-                    CreateSampleDataTable("SalesData2")
-                },
-                {
-                    @"C:\Templates\Report3.xlsx",
-                    CreateSampleDataTable("SalesData3")
-                }
-            };
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputDir);
 
-            // Output directory for processed workbooks.
-            string outputDir = @"C:\ProcessedReports";
-
-            // Ensure the output directory exists.
+            // Get all .xlsx template files
+            string[] templateFiles;
             try
             {
-                Directory.CreateDirectory(outputDir);
+                if (!Directory.Exists(templatesDir))
+                {
+                    Console.Error.WriteLine($"Templates directory not found: {templatesDir}");
+                    return;
+                }
+
+                templateFiles = Directory.GetFiles(templatesDir, "*.xlsx");
+                if (templateFiles.Length == 0)
+                {
+                    Console.Error.WriteLine($"No .xlsx files found in {templatesDir}");
+                    return;
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
+                Console.Error.WriteLine($"Error accessing templates directory: {ex.Message}");
                 return;
             }
 
-            // Process each template with its distinct data source.
-            foreach (var templatePath in templateFiles)
+            foreach (string templatePath in templateFiles)
             {
-                // Verify that the template file exists.
-                if (!File.Exists(templatePath))
-                {
-                    Console.WriteLine($"Template file not found: {templatePath}");
-                    continue;
-                }
-
                 try
                 {
-                    // Load the template into a WorkbookDesigner instance.
-                    var designer = new WorkbookDesigner
-                    {
-                        Workbook = new Workbook(templatePath) // Load template
-                    };
+                    Console.WriteLine($"Processing template: {Path.GetFileName(templatePath)}");
 
-                    // Retrieve the specific data source for this template.
-                    if (!dataSources.TryGetValue(templatePath, out DataTable dataTable))
+                    // Load the template workbook
+                    Workbook templateWorkbook = new Workbook(templatePath);
+
+                    // Create a WorkbookDesigner instance
+                    WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+
+                    // Determine data source based on file name
+                    string fileName = Path.GetFileNameWithoutExtension(templatePath).ToLowerInvariant();
+
+                    if (fileName.Contains("customers"))
                     {
-                        Console.WriteLine($"No data source found for template: {templatePath}");
-                        continue;
+                        DataTable customersTable = CreateCustomersDataTable();
+                        designer.SetDataSource(customersTable);
+                    }
+                    else if (fileName.Contains("products"))
+                    {
+                        List<Product> products = CreateProductsList();
+                        designer.SetDataSource("Products", products);
+                    }
+                    else if (fileName.Contains("sales"))
+                    {
+                        string json = CreateSalesJson();
+                        designer.SetJsonDataSource("SalesData", json);
+                    }
+                    else
+                    {
+                        // Default generic data source
+                        DataSet ds = CreateGenericDataSet();
+                        designer.SetDataSource(ds);
                     }
 
-                    // Assign the data source to the designer.
-                    // The name "DataSource" must match the placeholder used in the template.
-                    designer.SetDataSource("DataSource", dataTable);
+                    // Process smart markers, preserve unrecognized markers
+                    designer.Process(true);
 
-                    // Process the template (merge data with placeholders).
-                    designer.Process();
-
-                    // Determine output file name.
-                    string fileName = Path.GetFileNameWithoutExtension(templatePath);
-                    string outputPath = Path.Combine(outputDir, $"{fileName}_Processed.xlsx");
-
-                    // Save the processed workbook.
+                    // Save the processed workbook
+                    string outputPath = Path.Combine(outputDir, Path.GetFileName(templatePath));
                     designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                    Console.WriteLine($"Processed workbook saved to: {outputPath}");
+                    Console.WriteLine($"Saved processed workbook to: {outputPath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing template '{templatePath}': {ex.Message}");
+                    Console.Error.WriteLine($"Failed to process {templatePath}: {ex.Message}");
                 }
             }
+
+            Console.WriteLine("Batch processing completed.");
         }
 
-        // Helper method to create a sample DataTable.
-        private static DataTable CreateSampleDataTable(string tableName)
+        // Helper method to create a DataTable for customers
+        private static DataTable CreateCustomersDataTable()
         {
-            var table = new DataTable(tableName);
-            table.Columns.Add("Product", typeof(string));
-            table.Columns.Add("Quantity", typeof(int));
-            table.Columns.Add("Price", typeof(double));
+            DataTable dt = new DataTable("Customers");
+            dt.Columns.Add("CustomerID", typeof(int));
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("Country", typeof(string));
 
-            // Add sample rows.
-            table.Rows.Add("Apple", 120, 0.5);
-            table.Rows.Add("Banana", 85, 0.3);
-            table.Rows.Add("Cherry", 60, 1.2);
-
-            return table;
+            dt.Rows.Add(1, "Alice", "USA");
+            dt.Rows.Add(2, "Bob", "UK");
+            dt.Rows.Add(3, "Charlie", "Canada");
+            return dt;
         }
+
+        // Helper method to create a list of Product objects
+        private static List<Product> CreateProductsList()
+        {
+            return new List<Product>
+            {
+                new Product { Id = 101, Name = "Laptop", Price = 1200.00 },
+                new Product { Id = 102, Name = "Smartphone", Price = 799.99 },
+                new Product { Id = 103, Name = "Tablet", Price = 450.50 }
+            };
+        }
+
+        // Helper method to create a JSON string for sales data
+        private static string CreateSalesJson()
+        {
+            // Simple JSON representing an array of sales records
+            return @"
+            [
+                { ""Region"": ""North"", ""Amount"": 15000 },
+                { ""Region"": ""South"", ""Amount"": 12000 },
+                { ""Region"": ""East"", ""Amount"": 17000 },
+                { ""Region"": ""West"", ""Amount"": 13000 }
+            ]";
+        }
+
+        // Helper method to create a generic DataSet with two tables
+        private static DataSet CreateGenericDataSet()
+        {
+            DataSet ds = new DataSet();
+
+            DataTable dt1 = new DataTable("Table1");
+            dt1.Columns.Add("Key", typeof(string));
+            dt1.Columns.Add("Value", typeof(string));
+            dt1.Rows.Add("A", "Alpha");
+            dt1.Rows.Add("B", "Beta");
+            ds.Tables.Add(dt1);
+
+            DataTable dt2 = new DataTable("Table2");
+            dt2.Columns.Add("Id", typeof(int));
+            dt2.Columns.Add("Description", typeof(string));
+            dt2.Rows.Add(1, "First");
+            dt2.Rows.Add(2, "Second");
+            ds.Tables.Add(dt2);
+
+            return ds;
+        }
+    }
+
+    // Simple POCO class for product data source
+    public class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public double Price { get; set; }
     }
 }

@@ -1,86 +1,76 @@
-// Title: Create a C# dictionary of Excel cell addresses and their values by iterating the Cells collection with Aspose.Cells
-// Common Searches: how to build a dictionary of cell address and value using Aspose.Cells in C# | enumerate all cells in a worksheet and get their names with Aspose.Cells .NET | Aspose.Cells map cell addresses to objects in a Dictionary | retrieve cell name and value pairs from an Excel file using Aspose.Cells | C# iterate worksheet.Cells collection to collect address‑value pairs
-// Tags: iterate worksheet.Cells Aspose.Cells | cell address to value dictionary C# | load password‑protected workbook Aspose.Cells | extract cell names and values Aspose.Cells | map Excel cell addresses to objects .NET
-
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook (including optional password handling), accesses the first worksheet, iterates through its Cells collection, and stores each cell's address (Name) together with its Value in a Dictionary<string, object>. The resulting address‑value pairs are then printed to the console.
-class Program
+public class CellDictionaryBuilder
 {
-    static void Main()
+    /// <param name="filePath">Path to the Excel file to load.</param>
+    /// <returns>A dictionary where the key is the cell address and the value is the cell's value.</returns>
+    public Dictionary<string, object> BuildCellDictionary(string filePath)
     {
-        const string inputPath = "input.xlsx";
-        Workbook workbook = null;
+        // Load the workbook (uses the provided load rule)
+        Workbook workbook = new Workbook(filePath);
 
-        try
+        // Access the first worksheet (you can change the index as needed)
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Get the Cells collection from the worksheet
+        Cells cells = worksheet.Cells;
+
+        // Prepare the dictionary to hold address-value pairs
+        Dictionary<string, object> cellValues = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+        // Enumerate all cells that contain data
+        foreach (Cell cell in cells)
         {
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"File not found: {inputPath}");
-                return;
-            }
-
-            // Attempt to load the workbook without a password
-            workbook = new Workbook(inputPath);
+            // cell.Name returns the address in "A1" format
+            // cell.Value returns the underlying value (could be string, double, DateTime, etc.)
+            cellValues[cell.Name] = cell.Value;
         }
-        catch (CellsException)
-        {
-            // If loading fails, assume the workbook may be password‑protected
-            Console.WriteLine("The workbook may be password protected. Attempting to load with a password.");
 
-            // TODO: Replace with the actual password
-            const string password = "yourPassword";
+        return cellValues;
+    }
+}
 
-            try
-            {
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                workbook = new Workbook(inputPath, loadOptions);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook with password: {ex.Message}");
-                return;
-            }
-        }
-        catch (Exception ex)
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Expect the Excel file path as the first argument
+        if (args.Length == 0)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine("Usage: AsposeCellsRunner <ExcelFilePath>");
             return;
         }
 
-        if (workbook == null)
+        string filePath = args[0];
+
+        // Prevent FileNotFoundException by checking existence first
+        if (!File.Exists(filePath))
         {
-            Console.WriteLine("Workbook could not be loaded.");
+            Console.WriteLine($"Error: File not found - {filePath}");
             return;
         }
 
         try
         {
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            var builder = new CellDictionaryBuilder();
+            Dictionary<string, object> dict = builder.BuildCellDictionary(filePath);
 
-            // Map cell addresses to their values
-            var addressToValue = new Dictionary<string, object>();
-
-            foreach (Cell cell in worksheet.Cells)
-            {
-                addressToValue[cell.Name] = cell.Value;
-            }
-
-            // Output the collected address‑value pairs
-            Console.WriteLine("Cell address‑value pairs:");
-            foreach (var kvp in addressToValue)
+            // Output a few entries for demonstration
+            Console.WriteLine($"Total cells with data: {dict.Count}");
+            int displayed = 0;
+            foreach (var kvp in dict)
             {
                 Console.WriteLine($"{kvp.Key}: {kvp.Value}");
+                displayed++;
+                if (displayed >= 10) break; // limit output
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

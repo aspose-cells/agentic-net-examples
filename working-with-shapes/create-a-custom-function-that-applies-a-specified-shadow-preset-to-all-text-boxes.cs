@@ -1,77 +1,163 @@
-// Title: Apply a PresetShadowType to every TextBox shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# asp.net apply shadow preset to all text boxes in an Excel workbook using Aspose.Cells | set PresetShadowType for every TextBox shape across worksheets with Aspose.Cells .NET | batch change text box shadow effect in Excel files via Aspose.Cells C# example | enumerate TextBox collection and assign shadow effect in Aspose.Cells workbook | command line utility to update Excel text box shadows using Aspose.Cells library
-// Tags: preset shadow assignment Aspose.Cells | text box shape shadow C# | iterate worksheet textboxes Aspose.Cells | enum parsing PresetShadowType C# | batch shape formatting Excel .NET
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
 namespace ApplyShadowToAllTextBoxes
 {
-    // The sample program validates command‑line arguments, loads an Excel workbook with Aspose.Cells, parses a PresetShadowType enum value (defaulting to OffsetDiagonalBottomRight), iterates through each worksheet and its TextBox collection, sets the ShadowEffect.PresetType for every TextBox, and saves the modified workbook. It includes error handling for missing files and invalid enum names.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage:
+        ///   ApplyShadowToAllTextBoxes.exe [inputFile] [outputFile] [presetName]
+        ///   - inputFile  : Path to an existing workbook (optional). If omitted, a new workbook is created.
+        ///   - outputFile : Path where the resulting workbook will be saved (required if inputFile is omitted).
+        ///   - presetName : Name of the PresetShadowType to apply (optional, defaults to OffsetDiagonalBottomRight).
+        /// </summary>
         static void Main(string[] args)
         {
             try
             {
-                // Validate arguments
-                if (args.Length < 2)
-                {
-                    Console.WriteLine("Usage: ApplyShadowToAllTextBoxes <input.xlsx> <output.xlsx> [ShadowPreset]");
-                    Console.WriteLine("Available ShadowPreset values are defined in Aspose.Cells.Drawing.PresetShadowType enum.");
-                    return;
-                }
+                // Determine parameters
+                string inputPath = string.Empty;
+                string outputPath = string.Empty;
+                string presetName = string.Empty;
 
-                string inputPath = args[0];
-                string outputPath = args[1];
-                string presetName = args.Length >= 3 ? args[2] : "OffsetDiagonalBottomRight";
+                if (args.Length >= 1) inputPath = args[0];
+                if (args.Length >= 2) outputPath = args[1];
+                if (args.Length >= 3) presetName = args[2];
 
-                // Verify input file exists
-                if (!File.Exists(inputPath))
+                // Load or create workbook
+                Workbook workbook;
+                if (!string.IsNullOrEmpty(inputPath))
                 {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
-                // Parse the preset enum value (case‑insensitive)
-                if (!Enum.TryParse<PresetShadowType>(presetName, true, out PresetShadowType preset))
-                {
-                    Console.WriteLine($"Error: \"{presetName}\" is not a valid PresetShadowType.");
-                    Console.WriteLine("Valid values are:");
-                    foreach (var name in Enum.GetNames(typeof(PresetShadowType)))
+                    if (!File.Exists(inputPath))
                     {
-                        Console.WriteLine($"  {name}");
+                        Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                        return;
                     }
-                    return;
+
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                else
                 {
-                    // TextBoxCollection implements IEnumerable, so we can use foreach
-                    foreach (TextBox textBox in sheet.TextBoxes)
+                    Console.WriteLine("No input file supplied – creating a new workbook with sample text boxes.");
+                    workbook = CreateSampleWorkbook();
+
+                    // When we create a new workbook we must have an explicit output path
+                    if (string.IsNullOrEmpty(outputPath))
                     {
-                        // Apply the shadow preset
-                        textBox.ShadowEffect.PresetType = preset;
-                        Console.WriteLine($"Applied shadow \"{preset}\" to TextBox on sheet \"{sheet.Name}\".");
+                        outputPath = "ShadowAppliedSample.xlsx";
+                        Console.WriteLine($"No output path supplied – using default \"{outputPath}\".");
                     }
                 }
 
-                // Save the modified workbook
+                // Resolve preset enum
+                PresetShadowType preset = PresetShadowType.OffsetDiagonalBottomRight; // default
+                if (!string.IsNullOrEmpty(presetName))
+                {
+                    if (!Enum.TryParse(presetName, true, out preset))
+                    {
+                        Console.WriteLine($"Invalid preset name \"{presetName}\". Falling back to default ({preset}).");
+                    }
+                }
+
+                // Apply the shadow preset to every text box in the workbook
+                ApplyShadowPresetToAllTextBoxes(workbook, preset);
+
+                // Determine output path
+                if (string.IsNullOrEmpty(outputPath))
+                {
+                    // If the user supplied an input file but no output file, overwrite the input
+                    outputPath = inputPath;
+                }
+
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved with updated shadows to \"{outputPath}\".");
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Error: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Creates a new workbook with a couple of sample text boxes.
+        /// This method is used when the user does not provide an existing file.
+        /// </summary>
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // First sample text box
+            int id1 = ws.TextBoxes.Add(2, 1, 200, 100);
+            TextBox tb1 = ws.TextBoxes[id1];
+            tb1.Text = "First Sample TextBox";
+            tb1.Font.Size = 12;
+            tb1.Font.IsBold = true;
+            tb1.Font.Color = Color.DarkBlue;
+
+            // Second sample text box
+            int id2 = ws.TextBoxes.Add(6, 3, 250, 120);
+            TextBox tb2 = ws.TextBoxes[id2];
+            tb2.Text = "Second Sample TextBox";
+            tb2.Font.Size = 11;
+            tb2.Font.Color = Color.Maroon;
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Applies the specified shadow preset to every TextBox shape in all worksheets of the workbook.
+        /// </summary>
+        /// <param name="workbook">The workbook to process.</param>
+        /// <param name="preset">The shadow preset to apply.</param>
+        private static void ApplyShadowPresetToAllTextBoxes(Workbook workbook, PresetShadowType preset)
+        {
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+
+            Console.WriteLine($"Applying shadow preset \"{preset}\" to all text boxes...");
+
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                try
+                {
+                    TextBoxCollection textBoxes = ws.TextBoxes;
+                    int count = textBoxes.Count;
+
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" contains {count} text box(es).");
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        TextBox tb = textBoxes[i];
+                        // Apply preset
+                        tb.ShadowEffect.PresetType = preset;
+
+                        // Configure shadow appearance when a preset other than NoShadow is used
+                        if (preset != PresetShadowType.NoShadow)
+                        {
+                            // Create a CellsColor instance and assign the desired System.Drawing.Color
+                            CellsColor shadowColor = workbook.CreateCellsColor();
+                            shadowColor.Color = Color.Gray;
+                            tb.ShadowEffect.Color = shadowColor;
+
+                            tb.ShadowEffect.Size = 5; // size in points
+                        }
+
+                        Console.WriteLine($"  Applied to TextBox #{i + 1} (ID={tb.Id})");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing worksheet \"{ws.Name}\": {ex.Message}");
+                }
             }
         }
     }

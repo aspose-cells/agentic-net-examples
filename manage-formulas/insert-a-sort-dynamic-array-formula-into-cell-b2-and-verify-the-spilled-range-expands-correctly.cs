@@ -1,78 +1,67 @@
-// Title: Insert a SORT dynamic array formula into a cell with Aspose.Cells for .NET and validate the spilled range size
-// Common Searches: Aspose.Cells C# insert SORT dynamic array formula and check spill range | how to count spilled cells after using SORT formula in a .NET workbook | verify dynamic array spill size with Aspose.Cells calculateFormula | read sorted values from spilled range using Aspose.Cells in C# | determine number of rows returned by SORT function in Aspose.Cells
-// Tags: SORT formula insertion Aspose.Cells | dynamic array spill detection C# | calculate formulas Aspose.Cells .NET | validate spilled range size Aspose.Cells | read sorted values from spilled cells C#
+// Title: Insert a SORT dynamic array formula in cell B2 and verify the spilled range using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set SORT formula in B2 and read spilled values | verify dynamic array spill range after RefreshDynamicArrayFormulas in .NET | example of using SetDynamicArrayFormula for SORT function with Aspose.Cells | check sorted results of a dynamic array formula in Excel using Aspose.Cells C# | how to programmatically validate SORT function output in spilled cells with Aspose.Cells
+// Tags: Aspose.Cells SetDynamicArrayFormula for SORT | C# dynamic array spill range verification | RefreshDynamicArrayFormulas method usage | validate SORT function output in Excel | programmatic insertion of Excel dynamic array formula
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, populates A2:A11 with numbers 10‑1, inserts the formula "=SORT(A2:A11)" into B2, calculates all formulas, then iterates down column B to count non‑empty cells until an empty cell is encountered. It confirms that the spilled range contains the expected 10 rows and 1 column, prints the sorted values, and saves the workbook as SortDynamicArrayResult.xlsx.
-class SortDynamicArrayExample
+// The C# example creates a workbook, fills column A with unsorted integers, inserts a SORT dynamic‑array formula into B2 via SetDynamicArrayFormula, refreshes the workbook to calculate the spill range, iterates through B2:B6 to confirm the sorted values 1, 2, 4, 5, 8, and saves the file as an Excel workbook.
+class Program
 {
     static void Main()
     {
-        try
+        // Initialize a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        // Populate unsorted source data in column A (A2:A6)
+        int[] sourceData = { 5, 2, 8, 1, 4 };
+        for (int i = 0; i < sourceData.Length; i++)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate source data in column A (A2:A11) with unsorted numbers 10..1
-            for (int i = 0; i < 10; i++)
-            {
-                sheet.Cells[i + 1, 0].PutValue(10 - i);
-            }
-
-            // Insert SORT dynamic array formula into B2 (will spill to B2:B11)
-            Cell formulaCell = sheet.Cells["B2"];
-            formulaCell.Formula = "=SORT(A2:A11)";
-
-            // Calculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Determine the spilled range size manually (dynamic arrays spill until an empty cell)
-            int startRow = formulaCell.Row;          // 1 (zero‑based index for B2)
-            int startColumn = formulaCell.Column;    // 1 (column B)
-            int spilledRows = 0;
-
-            while (true)
-            {
-                Cell cur = sheet.Cells[startRow + spilledRows, startColumn];
-
-                // In Aspose.Cells a cell is considered empty when its type is IsNull
-                if (cur.Type == CellValueType.IsNull)
-                    break;
-
-                spilledRows++;
-            }
-
-            int expectedRows = 10;
-            int expectedColumns = 1;
-
-            if (spilledRows == expectedRows && expectedColumns == 1)
-            {
-                Console.WriteLine($"Spilled range size is correct: {expectedRows} rows x {expectedColumns} column(s).");
-            }
-            else
-            {
-                Console.WriteLine($"Spilled range size is incorrect. Detected: {spilledRows} rows x {expectedColumns} column(s).");
-            }
-
-            // Output the spilled values to verify sorting
-            Console.WriteLine("Sorted values from spilled range:");
-            for (int r = 0; r < spilledRows; r++)
-            {
-                Cell c = sheet.Cells[startRow + r, startColumn];
-                Console.WriteLine(c.StringValue);
-            }
-
-            // Save the workbook (optional)
-            string outputPath = "SortDynamicArrayResult.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            cells[i + 1, 0].PutValue(sourceData[i]); // Row index is zero‑based; column A = 0
         }
-        catch (Exception ex)
+
+        // Insert the SORT dynamic array formula into B2
+        // The formula sorts the range A2:A6 in ascending order
+        string sortFormula = "=SORT(A2:A6)";
+        cells[1, 1].SetDynamicArrayFormula(sortFormula, new FormulaParseOptions(), true);
+
+        // Refresh dynamic array formulas so that the spill range is calculated
+        // Pass true to also calculate the values of the spilled cells
+        workbook.RefreshDynamicArrayFormulas(true);
+
+        // Expected sorted result
+        int[] expectedSorted = { 1, 2, 4, 5, 8 };
+
+        // Verify the spilled range (B2:B6) contains the expected sorted values
+        bool allMatch = true;
+        Console.WriteLine("Verifying spilled range for SORT formula:");
+        for (int i = 0; i < expectedSorted.Length; i++)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Cell resultCell = cells[i + 1, 1]; // B column = index 1
+            object valueObj = resultCell.Value;
+            int actualValue = Convert.ToInt32(valueObj);
+            Console.WriteLine($"B{ i + 2 } = {actualValue}");
+            if (actualValue != expectedSorted[i])
+            {
+                allMatch = false;
+                Console.WriteLine($"Mismatch at B{ i + 2 }: expected {expectedSorted[i]}, got {actualValue}");
+            }
         }
+
+        if (allMatch)
+        {
+            Console.WriteLine("Spill range verification succeeded: all values are correctly sorted.");
+        }
+        else
+        {
+            Console.WriteLine("Spill range verification failed.");
+        }
+
+        // Save the workbook to inspect the result manually if needed
+        string outputPath = "SortDynamicArrayDemo.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to '{outputPath}'.");
     }
 }

@@ -1,55 +1,56 @@
-// Title: How to remove all sparkline groups from the active worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells clear all sparkline groups in the active sheet | How to delete sparkline groups from an Excel workbook with Aspose.Cells | Remove sparklines from a worksheet programmatically using Aspose.Cells .NET | Aspose.Cells SparklineGroups.Clear example in C#
-// Tags: Aspose.Cells SparklineGroups.Clear method | C# remove Excel sparkline groups | clear sparkline groups active worksheet | Aspose.Cells delete sparklines from workbook | Excel sparkline removal using Aspose.Cells
+// Title: How to delete all sparklines from the active worksheet of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: c# code to delete all sparklines in an Excel workbook with Aspose.Cells | how to clear sparkline groups on the active worksheet using Aspose.Cells .NET | programmatically remove sparklines from a .xlsx file with Aspose.Cells | Aspose.Cells example for clearing all sparklines in a worksheet | remove sparkline groups from active sheet in C# Aspose.Cells
+// Tags: Aspose.Cells sparkline groups clear method | purge worksheet sparklines .NET | excel sparkline removal using Aspose.Cells | clear sparklines via Aspose.Cells API | workbook sparkline group purge Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace RemoveSparklinesDemo
 {
-    // The example loads an existing Excel file, accesses the active worksheet, clears every SparklineGroup on that sheet with the SparklineGroups.Clear() method, ensures the output directory exists, and saves the modified workbook to a new file.
+    // // Loads an Excel workbook, clears all SparklineGroups from the active worksheet, and saves the modified file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Expect two arguments: input Excel file path and output Excel file path
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: RemoveSparklinesDemo <input.xlsx> <output.xlsx>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
                 // Load the workbook from the input file
                 Workbook workbook = new Workbook(inputPath);
 
-                // Get the active worksheet
-                Worksheet activeSheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
+                // Get the active worksheet (first worksheet is considered active for this demo)
+                Worksheet worksheet = workbook.Worksheets[workbook.Worksheets.ActiveSheetIndex];
 
-                // Remove all sparkline groups from the active sheet
-                // SparklineGroup type may not be available in older versions; use collection Clear method
-                activeSheet.SparklineGroups.Clear();
+                // Remove all sparkline groups (which also removes all sparklines)
+                worksheet.SparklineGroups.Clear();
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook to the output file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Save the modified workbook to the output path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"All sparklines have been removed and the workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

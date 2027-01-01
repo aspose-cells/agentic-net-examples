@@ -1,6 +1,6 @@
-// Title: Insert a Workbook_Open VBA macro into an Automation module of a macro‑enabled XLSM workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to programmatically add a Workbook_Open event macro to an XLSM file with Aspose.Cells C# | using Aspose.Cells to create a VBA Automation module and insert multi‑line VBA code | save a new workbook as macro‑enabled and ensure a VBA project exists with Aspose.Cells | add a VBA subroutine that logs opening time to cell A1 via Aspose.Cells .NET | C# code to embed a Workbook_Open VBA routine into an existing Excel macro project
-// Tags: Aspose.Cells add VBA Automation module | Aspose.Cells insert Workbook_Open macro | create macro-enabled XLSM workbook C# | write timestamp to cell via VBA Aspose.Cells | force VBA project creation temporary save Aspose
+// Title: Add a multi‑line Workbook_Open VBA macro to an Automation module and save as XLSM using Aspose.Cells for .NET (C#)
+// Common Searches: how to programmatically insert a Workbook_Open event macro into a macro‑enabled workbook with Aspose.Cells C# | C# create VBA procedural module and add multi‑line subroutine using Aspose.Cells | using Aspose.Cells .NET to log workbook open events to a text file via VBA | save a workbook with VBA macros as .xlsm on the desktop using Aspose.Cells | Aspose.Cells insert VBA code that writes to the TEMP folder when the workbook opens
+// Tags: Aspose.Cells VBA procedural module creation | C# add multi-line VBA subroutine | macro-enabled XLSM file generation Aspose | automated workbook open logging VBA | Aspose.Cells insert VBA code .NET
 
 using System;
 using System.IO;
@@ -9,62 +9,48 @@ using Aspose.Cells.Vba;
 
 namespace AsposeCellsVbaInsert
 {
-    // The example creates a new workbook, forces a VBA project by temporarily saving it as XLSM, adds a procedural Automation module named "Automation", injects a multi‑line Workbook_Open subroutine that writes the current timestamp to cell A1 and shows a message box, ensures at least one worksheet exists, and saves the macro‑enabled workbook to the desktop.
+    // Creates a new workbook, adds a procedural VBA module named 'Automation', inserts a multi‑line Workbook_Open subroutine that logs the opening timestamp to a text file in the TEMP directory, and saves the workbook as a macro‑enabled XLSM file on the desktop.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path for the output workbook
-            string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "WorkbookWithAutomationModule.xlsm");
-
-            // Create a new workbook (initially without VBA project)
-            Workbook workbook = new Workbook();
-
-            // Aspose.Cells creates a VBA project only when the workbook is saved as a macro‑enabled format.
-            // Save a temporary macro‑enabled file, reload it, then delete the temporary file.
-            string tempPath = Path.GetTempFileName().Replace(".tmp", ".xlsm");
-            workbook.Save(tempPath, SaveFormat.Xlsm);
-            workbook = new Workbook(tempPath);
-            File.Delete(tempPath);
-
-            // Access the VBA project (it now exists)
-            VbaProject vbaProject = workbook.VbaProject;
-            if (vbaProject == null)
+            try
             {
-                Console.WriteLine("Failed to create VBA project.");
-                return;
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
+
+                // Add a procedural VBA module named "Automation"
+                int moduleIndex = workbook.VbaProject.Modules.Add(VbaModuleType.Procedural, "Automation");
+                VbaModule automationModule = workbook.VbaProject.Modules[moduleIndex];
+
+                // Multi‑line VBA subroutine that logs workbook opening events
+                automationModule.Codes =
+                    "Sub Workbook_Open()\r\n" +
+                    "    Dim logPath As String\r\n" +
+                    "    logPath = Environ(\"TEMP\") & \"\\WorkbookOpenLog.txt\"\r\n" +
+                    "    Dim fso As Object\r\n" +
+                    "    Set fso = CreateObject(\"Scripting.FileSystemObject\")\r\n" +
+                    "    Dim ts As Object\r\n" +
+                    "    Set ts = fso.OpenTextFile(logPath, 8, True)\r\n" +
+                    "    ts.WriteLine \"Workbook opened at \" & Now\r\n" +
+                    "    ts.Close\r\n" +
+                    "End Sub";
+
+                // Determine output path (Desktop for easy access)
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string outputPath = Path.Combine(desktop, "WorkbookWithAutomation.xlsm");
+
+                // Save as macro‑enabled workbook
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine("The VBA module 'Automation' contains the Workbook_Open subroutine.");
             }
-
-            // ------------------------------------------------------------
-            // 1. Add an Automation module (Procedural type) named "Automation"
-            // ------------------------------------------------------------
-            int automationModuleIndex = vbaProject.Modules.Add(VbaModuleType.Procedural, "Automation");
-            VbaModule automationModule = vbaProject.Modules[automationModuleIndex];
-
-            // Multi‑line VBA subroutine that logs the workbook opening event.
-            // The code writes a timestamp into cell A1 of the first worksheet and shows a message box.
-            string vbaCode = 
-                "Sub Workbook_Open()\r\n" +
-                "    Dim ws As Worksheet\r\n" +
-                "    Set ws = ThisWorkbook.Sheets(1)\r\n" +
-                "    ws.Cells(1, 1).Value = \"Opened at: \" & Now\r\n" +
-                "    MsgBox \"Workbook has been opened.\"\r\n" +
-                "End Sub";
-
-            automationModule.Codes = vbaCode;
-
-            // ------------------------------------------------------------
-            // 2. (Optional) Ensure there is at least one worksheet to receive the log.
-            // ------------------------------------------------------------
-            if (workbook.Worksheets.Count == 0)
+            catch (Exception ex)
             {
-                workbook.Worksheets.Add();
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook with the new VBA module
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-
-            Console.WriteLine($"Workbook saved with Automation module at: {outputPath}");
         }
     }
 }

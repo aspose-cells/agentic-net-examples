@@ -8,9 +8,9 @@ language: C#
 framework: net10.0
 repository: agentic-net-examples
 total_categories: 31
-total_examples: 5114
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+total_examples: 5214
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Generate correct and discoverable C# examples for Excel file generation and spreadsheet automation without Microsoft Excel
 primary_entities:
   - Aspose.Cells for .NET
@@ -57,7 +57,7 @@ Apply instructions in this order:
 
 The installed package and official API reference are authoritative when generated examples, filenames, comments, or older documentation conflict.
 
-The canonical instruction filename is `AGENTS.md`. Some existing categories may still contain a lowercase `agents.md`; treat that as a legacy case variant until a task explicitly authorizes filename normalization.
+The canonical instruction filename is `AGENTS.md`. Use uppercase `AGENTS.md` at the root and in all 31 category folders. Do not create the misspelled `AGETNS.md` variant.
 
 ## Repository facts
 
@@ -68,7 +68,7 @@ The canonical instruction filename is `AGENTS.md`. Some existing categories may 
 | Language | C# |
 | Target framework | .NET 10 (`net10.0`) |
 | Categories | 31 |
-| Examples | 5,114 standalone `.cs` files |
+| Examples | 5,214 standalone `.cs` files |
 | Microsoft Excel required | No |
 | Human entry point | [`README.md`](README.md) |
 | Machine-readable catalog | [`index.json`](index.json) |
@@ -693,3 +693,7 @@ When answering from this repository:
 ## Definition of done
 
 Work is complete only when the example or documentation is technically correct, build- and runtime-verifiable where applicable, secure, clearly scoped, semantically validated, accurately linked, answer-first, discoverable without keyword stuffing, and independently useful to developers and AI systems.
+
+## Release inventory maintenance
+
+For release `26.11.0`, the source inventory and catalog both contain **5,214** examples across **31** categories. Keep root totals, per-category `file_count` values, README counts, and discovery manifests synchronized with the actual `.cs` inventory. Preserve source filenames and titles when refreshing the index. Documentation dates record this release snapshot and do not establish that every example was recompiled.

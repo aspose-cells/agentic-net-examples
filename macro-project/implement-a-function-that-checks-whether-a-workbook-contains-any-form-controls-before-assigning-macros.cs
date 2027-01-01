@@ -1,138 +1,112 @@
-// Title: Detect form controls in an Excel workbook and assign a macro to each control using Aspose.Cells for .NET (C#)
-// Common Searches: how to detect form controls in an Excel file with Aspose.Cells C# | assign a macro to all checkboxes, comboboxes, and buttons using Aspose.Cells .NET | check if a workbook contains any form controls before adding macros with Aspose.Cells | iterate through worksheet shapes to find controls in Aspose.Cells C# example
-// Tags: detect form controls Aspose.Cells C# | assign macro to Excel controls Aspose.Cells | check for checkboxes Aspose.Cells workbook | iterate worksheet shapes Aspose.Cells | macro assignment to form controls .NET
+// Title: Check for existing Excel form controls before adding a macro button with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to detect any form controls in an Excel workbook | verify if worksheet contains checkboxes or comboboxes before assigning a macro button | C# code to inspect Shapes collection for form control types using Aspose.Cells | prevent adding macro button when Excel file already has form controls Aspose.Cells | detect built‑in CheckBox collection in workbook with Aspose.Cells .NET
+// Tags: Aspose.Cells form control detection | C# workbook checkbox presence check | Aspose.Cells shape type inspection | macro button insertion after validation | Excel form control existence guard | worksheet shapes analysis Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsFormControlDemo
+namespace AsposeCellsFormControlCheck
 {
-    // Loads an Excel workbook, scans each worksheet for form controls (CheckBox, ComboBox, Button) via the CheckBoxes collection and Shapes collection, assigns a specified macro name to every discovered control, and saves the updated workbook.
+    // The example defines a ContainsFormControls method that scans each worksheet's CheckBoxes collection and Shapes collection for CheckBox or ComboBox objects, returning true when any form control is found. This check is performed before creating a button shape and assigning a macro, ensuring macros are added only to workbooks that do not already contain form controls.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - path to the source workbook (e.g., "input.xlsx")
-        /// args[1] - path where the workbook with assigned macros will be saved (e.g., "output.xlsx")
-        /// </param>
-        static void Main(string[] args)
-        {
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: AsposeCellsFormControlDemo.exe <inputWorkbookPath> <outputWorkbookPath>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Check if any form controls exist
-                bool hasControls = WorkbookHasFormControls(workbook);
-                Console.WriteLine($"Workbook contains form controls: {hasControls}");
-
-                if (hasControls)
-                {
-                    // Assign a sample macro to each control
-                    AssignMacroToControls(workbook, "SampleMacro()");
-                    Console.WriteLine("Macro \"SampleMacro()\" assigned to all form controls.");
-                }
-                else
-                {
-                    Console.WriteLine("No form controls found – no macro assignment performed.");
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Exception occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
-        }
-
-        /// <summary>
-        /// Determines whether the supplied workbook contains any form controls
-        /// (checkboxes, comboboxes, buttons, etc.) on any worksheet.
-        /// </summary>
         /// <param name="workbook">The workbook to inspect.</param>
-        /// <returns>True if at least one form control is present; otherwise false.</returns>
-        private static bool WorkbookHasFormControls(Workbook workbook)
+        /// <returns>True if at least one form control is found; otherwise false.</returns>
+        static bool ContainsFormControls(Workbook workbook)
         {
-            // Iterate through all worksheets
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // 1. Check the native CheckBox collection (Aspose.Cells.Drawing.CheckBox)
+                // 1. Check built‑in CheckBox collection (Excel form controls)
                 if (sheet.CheckBoxes != null && sheet.CheckBoxes.Count > 0)
                 {
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {sheet.CheckBoxes.Count} CheckBox(es) in the CheckBoxes collection.");
                     return true;
                 }
 
-                // 2. Examine the Shapes collection for any control shapes
-                //    (CheckBox, ComboBox, Button, etc.) – they all derive from Shape.
-                foreach (Shape shape in sheet.Shapes)
+                // 2. Check Shapes collection for CheckBox or ComboBox objects
+                if (sheet.Shapes != null && sheet.Shapes.Count > 0)
                 {
-                    // The Shape class does not expose a direct "IsFormControl" flag,
-                    // so we rely on type checking against known control types.
-                    if (shape is CheckBox || shape is ComboBox || shape is Button)
+                    foreach (Shape shape in sheet.Shapes)
                     {
-                        return true;
+                        if (shape is CheckBox || shape is ComboBox)
+                        {
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\" contains a form control shape of type {shape.GetType().Name} named \"{shape.Name}\".");
+                            return true;
+                        }
                     }
                 }
             }
 
-            // No controls found
+            // No form controls found
             return false;
         }
 
-        /// <summary>
-        /// Assigns the specified macro name to every form control found in the workbook.
-        /// </summary>
-        /// <param name="workbook">The workbook whose controls will receive the macro.</param>
-        /// <param name="macroName">The macro name to assign (e.g., "MyMacro()").</param>
-        private static void AssignMacroToControls(Workbook workbook, string macroName)
+        static void Main(string[] args)
         {
-            foreach (Worksheet sheet in workbook.Worksheets)
+            string workbookPath = "SampleWorkbook.xlsx";
+            Workbook workbook = null;
+
+            try
             {
-                // Assign macro to CheckBoxes in the dedicated collection
-                if (sheet.CheckBoxes != null)
+                // Load existing workbook if present; otherwise create a new one.
+                if (File.Exists(workbookPath))
                 {
-                    foreach (CheckBox cb in sheet.CheckBoxes)
-                    {
-                        // The CheckBox class inherits from Shape, therefore it has the MacroName property.
-                        cb.MacroName = macroName;
-                    }
+                    Console.WriteLine($"Loading existing workbook from \"{workbookPath}\"...");
+                    workbook = new Workbook(workbookPath);
+                }
+                else
+                {
+                    Console.WriteLine($"File \"{workbookPath}\" not found. Creating a new workbook.");
+                    workbook = new Workbook(); // default workbook with one worksheet
                 }
 
-                // Assign macro to control shapes (CheckBox, ComboBox, Button)
-                foreach (Shape shape in sheet.Shapes)
+                // Determine whether any form controls already exist.
+                bool hasControls = ContainsFormControls(workbook);
+                Console.WriteLine($"Workbook contains form controls: {hasControls}");
+
+                if (!hasControls)
                 {
-                    if (shape is CheckBox cbShape)
-                    {
-                        cbShape.MacroName = macroName;
-                    }
-                    else if (shape is ComboBox comboShape)
-                    {
-                        comboShape.MacroName = macroName;
-                    }
-                    else if (shape is Button buttonShape)
-                    {
-                        buttonShape.MacroName = macroName;
-                    }
+                    // Safe to add a button and assign a macro.
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "MacroSheet";
+
+                    int upperLeftRow = 2;
+                    int upperLeftColumn = 2;
+                    int height = 30; // pixels
+                    int width = 100; // pixels
+
+                    // AddButton returns a Button object in recent API versions.
+                    Button button = sheet.Shapes.AddButton(upperLeftRow, upperLeftColumn, 0, 0, height, width);
+
+                    button.Name = "RunMacroButton";
+                    button.Text = "Run Macro";
+                    button.Placement = PlacementType.MoveAndSize;
+                    button.MacroName = "MyMacro";
+
+                    Console.WriteLine($"Added button \"{button.Name}\" with macro \"{button.MacroName}\" to worksheet \"{sheet.Name}\".");
                 }
+                else
+                {
+                    Console.WriteLine("Workbook already contains form controls. Skipping macro assignment.");
+                }
+
+                // Save (overwrites if the file already existed)
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Release native resources
+                workbook?.Dispose();
             }
         }
     }

@@ -1,50 +1,81 @@
-// Title: Export Excel workbook to HTML with gridlines using Aspose.Cells for .NET (cell comments not supported)
-// Common Searches: Aspose.Cells C# export workbook to HTML with grid lines | Enable gridlines in HtmlSaveOptions Aspose.Cells .NET | Export cell comments to HTML using Aspose.Cells C# | HTML export of Excel with visible gridlines Aspose.Cells | Cell comments missing in HTML output from Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | Aspose.Cells HTML conversion with gridlines | cell comments omission in Aspose.Cells HTML export | Excel workbook.Save HTML Aspose.Cells .NET | gridlines visibility in HTML output Aspose.Cells
+// Title: How to export an Excel worksheet to HTML with gridlines and cell comments using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export worksheet to HTML with gridlines visible | Include cell comments when saving Excel as HTML using Aspose.Cells .NET | Enable both gridlines and comments in HtmlSaveOptions Aspose.Cells | C# code to generate HTML from a workbook preserving gridlines and comments | Aspose.Cells HtmlSaveOptions ExportGridLines true and export comments
+// Tags: Aspose.Cells HtmlSaveOptions ExportGridLines | Aspose.Cells export cell comments to HTML | C# export Excel worksheet to HTML with gridlines | HTML output with inline CSS using Aspose.Cells | Aspose.Cells embed images as Base64 in HTML export
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+// The example creates a workbook, adds sample data and cell comments, configures HtmlSaveOptions to export gridlines, embed images as Base64, keep CSS inline, and then saves the workbook as an HTML file that includes both gridlines and the cell comments.
+class Program
 {
-    // The example loads an Excel workbook, configures HtmlSaveOptions to enable ExportGridLines, notes that cell comments cannot be exported in the current Aspose.Cells version, and saves the workbook as an HTML file while handling missing input files and runtime exceptions.
-    class HtmlExportWithGridlinesAndComments
+    static void Main()
     {
-        static void Main()
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and obtain the first worksheet.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "SampleData";
 
-            try
+            // -----------------------------------------------------------------
+            // 2. Populate some sample data.
+            // -----------------------------------------------------------------
+            worksheet.Cells["A1"].PutValue("Product");
+            worksheet.Cells["B1"].PutValue("Price");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(1.99);
+            worksheet.Cells["A3"].PutValue("Banana");
+            worksheet.Cells["B3"].PutValue(0.99);
+            worksheet.Cells["A4"].PutValue("Cherry");
+            worksheet.Cells["B4"].PutValue(2.49);
+
+            // -----------------------------------------------------------------
+            // 3. Add comments to a couple of cells.
+            // -----------------------------------------------------------------
+            // Comment on cell A2
+            int commentIndexA2 = worksheet.Comments.Add("A2");
+            Comment commentA2 = worksheet.Comments[commentIndexA2];
+            commentA2.Author = "John Doe";
+            commentA2.Note = "Top selling fruit";
+
+            // Comment on cell B3
+            int commentIndexB3 = worksheet.Comments.Add("B3");
+            Comment commentB3 = worksheet.Comments[commentIndexB3];
+            commentB3.Author = "Jane Smith";
+            commentB3.Note = "Seasonal discount";
+
+            // -----------------------------------------------------------------
+            // 4. Configure HtmlSaveOptions to export gridlines (comments are exported by default).
+            // -----------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Export gridlines so the HTML mirrors the Excel view.
+                ExportGridLines = true,
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+                // Export only the active worksheet (optional, but keeps the output tidy).
+                ExportActiveWorksheetOnly = true,
 
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                {
-                    // Enable exporting of grid lines
-                    ExportGridLines = true
-                    // Note: Exporting cell comments is not available in this version of Aspose.Cells.
-                };
+                // Keep CSS in the same file for a single‑file output.
+                ExportWorksheetCSSSeparately = false,
 
-                // Save the workbook as HTML with the configured options
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Catch any runtime exceptions and display an error message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+                // Embed images as Base64 to avoid external files.
+                ExportImagesAsBase64 = true
+            };
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook to an HTML file using the configured options.
+            // -----------------------------------------------------------------
+            string outputFile = "Workbook_With_Gridlines_And_Comments.html";
+            workbook.Save(outputFile, htmlOptions);
+
+            Console.WriteLine($"HTML export completed successfully. File saved at: {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during HTML export:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

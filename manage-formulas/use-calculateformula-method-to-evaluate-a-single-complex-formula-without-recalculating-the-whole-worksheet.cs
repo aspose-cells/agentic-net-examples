@@ -1,63 +1,65 @@
-// Title: Use Worksheet.CalculateFormula to evaluate a complex array formula in Aspose.Cells for .NET without triggering full sheet recalculation
-// Common Searches: Aspose.Cells C# calculate a single formula without recalculating the entire workbook | How to evaluate SUM(IF(...)) array formula using Worksheet.CalculateFormula in .NET | Get result of a complex Excel formula and write it to a specific cell with Aspose.Cells | Example of avoiding full worksheet recalculation when computing a conditional sum in C#
-// Tags: Worksheet.CalculateFormula API | array formula evaluation Aspose.Cells | conditional sum calculation .NET | write formula result to cell C# | prevent full workbook recalculation
+// Title: Evaluate a single complex Excel formula with Worksheet.CalculateFormula in Aspose.Cells for .NET without full worksheet recalculation
+// Common Searches: Aspose.Cells C# evaluate a single Excel formula without triggering full sheet calculation | How to use Worksheet.CalculateFormula to get result of a CONCATENATE IF SUM formula | CalculateFormula method example for complex formula evaluation in .NET | Retrieve Excel formula result on the fly with Aspose.Cells without saving the workbook | C# in‑memory evaluation of Excel formulas using Aspose.Cells CalculateFormula
+// Tags: Worksheet.CalculateFormula single formula evaluation | complex Excel formula evaluation Aspose.Cells | avoid full worksheet recalculation Aspose.Cells | C# dynamic formula result Aspose.Cells | in‑memory formula calculation Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates one), populates cells A1:A10, B1, and C1, defines a complex formula "SUM(IF(A1:A10>5, A1:A10, 0)) * (B1 + C1)", evaluates it on the first worksheet using Worksheet.CalculateFormula, writes the computed value to cell D1, and saves the file, all without triggering a full worksheet recalculation.
-class Program
+namespace CalculateFormulaDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1:A5 and B1, defines a complex formula using SUM, IF, CONCATENATE, and TEXT, and calls Worksheet.CalculateFormula to evaluate it instantly without a full worksheet recalculation. It prints the result, shows that unrelated cells remain unchanged, and saves the file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
+            // Initialize a new workbook
+            Workbook workbook = new Workbook();
 
-            // Load existing workbook or create a sample one if the file is missing.
-            if (File.Exists(inputPath))
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate some sample data that the formula will reference
+            // A1:A5 will contain numeric values
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(25);
+            sheet.Cells["A3"].PutValue(30);
+            sheet.Cells["A4"].PutValue(20);
+            sheet.Cells["A5"].PutValue(15);
+
+            // B1 will contain a text value used in the formula
+            sheet.Cells["B1"].PutValue("Completed");
+
+            // Define a complex formula that uses several functions:
+            // - SUM to total A1:A5
+            // - IF to decide a label based on the sum
+            // - CONCATENATE to combine the label with the status in B1
+            // - TEXT to format the sum as a number with two decimals
+            string complexFormula = "=CONCATENATE(" +
+                                    "IF(SUM(A1:A5)>100, \"High\", \"Low\"), \" - \", " +
+                                    "B1, \" (Total: \", TEXT(SUM(A1:A5), \"0.00\"), \")\")";
+
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Evaluate the formula without triggering a full worksheet calculation
+                object result = sheet.CalculateFormula(complexFormula);
+
+                // The result can be of type string, double, etc. In this case we expect a string.
+                Console.WriteLine("Evaluated formula result: " + result);
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate sample data for the formula (A1:A10 values).
-                for (int i = 0; i < 10; i++)
-                {
-                    sheet.Cells[i, 0].PutValue(i + 1); // A1:A10
-                }
-
-                // B1 and C1 values.
-                sheet.Cells["B1"].PutValue(2);
-                sheet.Cells["C1"].PutValue(3);
+                // If the formula is invalid or another error occurs, report it.
+                Console.WriteLine("Error evaluating formula: " + ex.Message);
             }
 
-            // Complex formula to evaluate.
-            string formula = "SUM(IF(A1:A10>5, A1:A10, 0)) * (B1 + C1)";
+            // Demonstrate that the worksheet itself has not been fully recalculated.
+            // The cell B2 is empty and has no formula; its value should remain null.
+            Console.WriteLine("Cell B2 value after single formula evaluation: " +
+                              (sheet.Cells["B2"].Value ?? "null"));
 
-            // Evaluate the formula using the first worksheet.
-            Worksheet firstSheet = workbook.Worksheets[0];
-            object result = firstSheet.CalculateFormula(formula);
-
-            Console.WriteLine("Calculated result: " + result);
-
-            // Write the result back to a cell without triggering full recalculation.
-            firstSheet.Cells["D1"].PutValue(result);
-
-            // Save the workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Optionally, save the workbook to verify that no additional calculations were performed.
+            // The result of the evaluated formula is not written to any cell unless you assign it.
+            workbook.Save("CalculateFormulaDemo.xlsx", SaveFormat.Xlsx);
         }
     }
 }

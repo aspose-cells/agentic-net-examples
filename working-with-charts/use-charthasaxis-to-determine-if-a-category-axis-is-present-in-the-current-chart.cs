@@ -1,61 +1,58 @@
-// Title: C# example: Using Aspose.Cells chart.HasAxis to verify a primary category (X) axis in an Excel chart
-// Common Searches: C# Aspose.Cells how to determine if an Excel chart contains a primary category axis | using chart.HasAxis with AxisType.Category to check X axis presence in Aspose.Cells | sample code to detect category axis in a workbook chart with Aspose.Cells for .NET | verify existence of primary X axis in a chart programmatically using Aspose.Cells | Aspose.Cells chart.HasAxis method example for category axis detection in C#
-// Tags: Aspose.Cells chart.HasAxis Category axis C# | detect primary X axis Aspose.Cells | Excel chart axis existence check .NET | AxisType.Category usage Aspose.Cells | C# chart axis verification Aspose.Cells
+// Title: Check for primary and secondary category axes in an Excel chart using Aspose.Cells chart.HasAxis (C#)
+// Common Searches: how to use chart.HasAxis to determine if a category axis exists in Aspose.Cells C# | Aspose.Cells C# example checking primary category axis in a column chart | detect secondary category axis with Aspose.Cells chart.HasAxis method | C# code to verify presence of value axis in an Excel chart using Aspose.Cells | sample program to list chart axes availability in an Aspose.Cells workbook
+// Tags: Aspose.Cells chart.HasAxis usage | C# detect chart category axis | Excel chart axis presence check Aspose.Cells | primary vs secondary axis detection Aspose.Cells | column chart axis verification C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace ChartAxisCheckDemo
 {
-    // The C# program loads an Excel workbook, accesses the first worksheet, ensures a chart exists, retrieves the first chart, and calls chart.HasAxis(AxisType.Category, true) to determine whether a primary category (X) axis is present, outputting the result before saving the workbook.
+    // Creates a workbook, adds sample data and a column chart, then uses chart.HasAxis to determine whether primary and secondary category and value axes are present, prints the results, and saves the file as ChartAxisCheckDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            try
-            {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the worksheet.");
-                }
-                else
-                {
-                    // Access the first chart
-                    Chart chart = worksheet.Charts[0];
+            // Set the data range for the chart (including both categories and values)
+            chart.SetChartDataRange("A1:B4", true);
 
-                    // Check if a primary category (X) axis exists
-                    bool hasCategoryAxis = chart.HasAxis(AxisType.Category, true);
+            // Determine whether a primary category axis exists
+            bool hasPrimaryCategoryAxis = chart.HasAxis(AxisType.Category, true);
+            // Determine whether a secondary category axis exists (most charts don't have one)
+            bool hasSecondaryCategoryAxis = chart.HasAxis(AxisType.Category, false);
 
-                    Console.WriteLine($"Chart has category axis: {hasCategoryAxis}");
-                }
+            Console.WriteLine("Primary Category Axis present: " + hasPrimaryCategoryAxis);
+            Console.WriteLine("Secondary Category Axis present: " + hasSecondaryCategoryAxis);
 
-                // Save the workbook (even if unchanged)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Optionally, also check value axes for completeness
+            bool hasPrimaryValueAxis = chart.HasAxis(AxisType.Value, true);
+            bool hasSecondaryValueAxis = chart.HasAxis(AxisType.Value, false);
+            Console.WriteLine("Primary Value Axis present: " + hasPrimaryValueAxis);
+            Console.WriteLine("Secondary Value Axis present: " + hasSecondaryValueAxis);
+
+            // Save the workbook so you can inspect the chart manually if desired
+            string outputPath = "ChartAxisCheckDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine("Workbook saved to " + outputPath);
         }
     }
 }

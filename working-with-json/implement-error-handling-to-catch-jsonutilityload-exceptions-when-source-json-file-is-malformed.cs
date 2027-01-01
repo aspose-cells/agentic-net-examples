@@ -1,74 +1,77 @@
-// Title: Add try‑catch to handle malformed JSON errors during Aspose.Cells JsonUtility.ImportData in C#
-// Common Searches: how to catch exceptions from JsonUtility.ImportData when JSON is invalid in C# | Aspose.Cells JSON import malformed file error handling example | C# try catch for Aspose.Cells JsonUtility malformed JSON | handle JsonUtility.ImportData exception and continue processing in Aspose.Cells | detect and report invalid JSON while importing to Excel with Aspose.Cells
-// Tags: Aspose.Cells JsonUtility.ImportData exception handling | C# malformed JSON import to Excel | Aspose.Cells JSON to worksheet error handling | try-catch JsonUtility.ImportData C# | import invalid JSON Aspose.Cells workbook
+// Title: C# example: catch malformed JSON exceptions when importing JSON with Aspose.Cells JsonUtility.ImportData
+// Common Searches: how to handle malformed JSON exception using Aspose.Cells JsonUtility in C# | catch JsonUtility.ImportData errors for invalid JSON files in .NET | Aspose.Cells JSON import error handling example C# | try-catch JsonUtility.Load exception when reading JSON for Excel conversion | validate JSON before using Aspose.Cells JsonUtility.ImportData in C#
+// Tags: Aspose.Cells JsonUtility ImportData exception handling | C# invalid JSON handling for Excel import | JSON to XLSX conversion Aspose.Cells | Aspose.Cells JSON import exception management | pre‑import JSON validation C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Utility;
 
-// The sample reads a JSON file, then uses Aspose.Cells JsonUtility.ImportData with JsonLayoutOptions to load the data into a worksheet. File reading, JSON import, and workbook saving are wrapped in separate try‑catch blocks that capture malformed‑JSON exceptions and other I/O errors, outputting clear error messages.
-class Program
+namespace AsposeCellsJsonImportDemo
 {
-    static void Main(string[] args)
+    // The sample checks that a JSON file exists, reads its content, and configures JsonLayoutOptions before calling JsonUtility.ImportData to load the data into the first worksheet of a new Workbook. The import call is wrapped in a try‑catch block that captures exceptions caused by malformed JSON or other import issues and writes the error to the console. After a successful import, the workbook is saved as an XLSX file with its own error handling for the save operation.
+    class Program
     {
-        // Determine the JSON source file (first argument or default)
-        string jsonFilePath = args.Length > 0 ? args[0] : "input.json";
+        static void Main(string[] args)
+        {
+            // Path to the JSON file to be imported.
+            string jsonFilePath = "input.json";
 
-        if (!File.Exists(jsonFilePath))
-        {
-            Console.WriteLine($"Error: JSON file not found at path \"{jsonFilePath}\".");
-            return;
-        }
+            // Verify that the JSON file exists.
+            if (!File.Exists(jsonFilePath))
+            {
+                Console.WriteLine($"Error: The JSON file \"{jsonFilePath}\" was not found.");
+                return;
+            }
 
-        string jsonContent;
-        try
-        {
-            jsonContent = File.ReadAllText(jsonFilePath);
-        }
-        catch (Exception readEx)
-        {
-            Console.WriteLine($"Error reading JSON file: {readEx.Message}");
-            return;
-        }
+            string jsonContent;
+            try
+            {
+                // Read the entire JSON file into a string.
+                jsonContent = File.ReadAllText(jsonFilePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reading the JSON file: {ex.Message}");
+                return;
+            }
 
-        // Prepare a workbook and target cells
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
-        Cells cells = worksheet.Cells;
+            // Create a new workbook and get the first worksheet's cells.
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Configure import options (example settings)
-        JsonLayoutOptions importOptions = new JsonLayoutOptions
-        {
-            ArrayAsTable = true,
-            IgnoreNull = true
-        };
+            // Configure JSON import options.
+            JsonLayoutOptions importOptions = new JsonLayoutOptions
+            {
+                IgnoreNull = true,
+                ArrayAsTable = true
+            };
 
-        // Attempt to import the JSON data; catch malformed JSON exceptions
-        try
-        {
-            // Import starts at row 0, column 0 (cell A1)
-            JsonUtility.ImportData(jsonContent, cells, 0, 0, importOptions);
-            Console.WriteLine("JSON data imported successfully.");
-        }
-        catch (Exception importEx)
-        {
-            // This block will capture any exception thrown due to malformed JSON
-            Console.WriteLine($"Error importing JSON data: {importEx.Message}");
-            // Optionally, you could log importEx.StackTrace for deeper diagnostics
-            return;
-        }
+            try
+            {
+                // Import JSON data into the worksheet starting at cell A1.
+                JsonUtility.ImportData(jsonContent, cells, 0, 0, importOptions);
+                Console.WriteLine("JSON data imported successfully.");
 
-        // Save the resulting workbook to verify the import succeeded
-        string outputPath = "output.xlsx";
-        try
-        {
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception saveEx)
-        {
-            Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                // Save the workbook.
+                string outputPath = "ImportedFromJson.xlsx";
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Error saving the workbook: {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Handles malformed JSON and any other import errors.
+                Console.WriteLine("An error occurred during JSON import:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

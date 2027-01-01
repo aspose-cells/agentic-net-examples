@@ -1,46 +1,52 @@
-// Title: How to evaluate a single cell formula using Cell.Calculate with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells calculate only cell A1 without full workbook recalculation | Use Cell.Calculate method to get result of a formula in a specific cell in .NET | Aspose.Cells evaluate SUM formula in a single cell with CalculationOptions | Retrieve calculated value from a cell after setting a formula programmatically in C# | Partial workbook calculation using Aspose.Cells Cell.Calculate
-// Tags: Cell.Calculate single cell evaluation | Aspose.Cells formula calculation C# | partial workbook recalculation Aspose | CalculationOptions usage Aspose.Cells | extract calculated cell value .NET
+// Title: Evaluate a single cell formula with Cell.Calculate in Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells calculate only one cell formula without full workbook recalculation | how to use Cell.Calculate method to evaluate a SUM formula in a specific cell | Aspose.Cells calculate a single cell value programmatically in .NET | example of using CalculationOptions with Cell.Calculate in C# | retrieve calculated result of a cell after Cell.Calculate in Aspose.Cells
+// Tags: Cell.Calculate single cell evaluation | Aspose.Cells formula calculation C# | CalculationOptions parameter usage Aspose.Cells | evaluate SUM formula in Excel cell with Aspose.Cells | save workbook after cell calculation Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, assigns the formula "=SUM(1,2,3,4,5)" to cell A1, configures default CalculationOptions, calls targetCell.Calculate to compute the formula, reads the resulting value, prints it, and saves the workbook as an XLSX file.
-class Program
+namespace CellCalculateDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells A1‑A3 with numbers, sets a SUM formula in B1, and then calls Cell.Calculate with a CalculationOptions object to compute only B1's result. It retrieves the calculated value, prints it, and saves the workbook as CellCalculateResult.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (using the create rule)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // 2. Populate sample data.
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["A3"].PutValue(30);
 
-            // Set a formula in cell A1 (e.g., sum of numbers 1 to 5)
-            Cell targetCell = sheet.Cells["A1"];
-            targetCell.Formula = "=SUM(1,2,3,4,5)";
+                // 3. Set a formula in B1.
+                cells["B1"].Formula = "=SUM(A1:A3)";
 
-            // Prepare calculation options (default settings)
-            CalculationOptions calcOptions = new CalculationOptions();
+                // 4. Evaluate the formula only for B1 using Cell.Calculate().
+                Cell formulaCell = cells["B1"];
+                CalculationOptions calcOptions = new CalculationOptions(); // required options parameter
+                formulaCell.Calculate(calcOptions); // performs calculation and updates the cell value
 
-            // Evaluate the formula for this cell
-            targetCell.Calculate(calcOptions);
-            object result = targetCell.Value; // Retrieve the calculated value
+                // Retrieve the calculated result from the cell.
+                object result = formulaCell.Value;
 
-            // Output the result
-            Console.WriteLine($"The result of the formula in A1 is: {result}");
+                // 5. Output the result.
+                Console.WriteLine("Result of formula '{0}' evaluated with Cell.Calculate(): {1}",
+                                  formulaCell.Formula, result);
 
-            // Optionally, save the workbook (using the save rule)
-            string outputPath = "ResultWorkbook.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+                // 6. Save the workbook to verify the calculated value is stored.
+                workbook.Save("CellCalculateResult.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved as 'CellCalculateResult.xlsx'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

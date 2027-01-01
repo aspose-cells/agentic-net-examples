@@ -1,43 +1,115 @@
-// Title: Retrieve Excel workbook load warnings in C# by iterating the Aspose.Cells Workbook.LoadWarnings collection
-// Common Searches: C# Aspose.Cells how to get load warnings after opening an Excel file | Iterate over Workbook.LoadWarnings to list loading issues with Aspose.Cells .NET | Capture load warnings using LoadOptions when loading a workbook in Aspose.Cells | Aspose.Cells .NET retrieve warnings for corrupted Excel workbook during load | Example code for reading load warnings from a workbook with Aspose.Cells C#
-// Tags: Aspose.Cells workbook load warnings retrieval | C# iterate LoadWarnings collection | Aspose.Cells LoadOptions warning capture | Excel file loading diagnostics .NET | handling loading errors with Aspose.Cells
+// Title: Retrieve and display workbook load warnings after opening an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: C# how to capture load warnings when loading an Excel workbook with Aspose.Cells | Aspose.Cells warning callback example for retrieving load warnings in .NET | iterate over Workbook.LoadWarnings to list warnings after opening a file | retrieve warning type and description from Aspose.Cells load process | sample code to handle load warnings using LoadOptions and IWarningCallback in C#
+// Tags: Aspose.Cells warning callback implementation | Workbook load warning enumeration | C# LoadOptions IWarningCallback usage | Excel file load warning analysis | Aspose.Cells warning collection processing | retrieve warning details Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The sample verifies the Excel file exists, loads it with Aspose.Cells in C#, and notes that newer Aspose.Cells releases no longer expose Workbook.LoadWarnings directly; to obtain load warnings you must configure LoadOptions and use the appropriate Load overload, then iterate the collected warnings.
-class Program
+namespace LoadWarningsDemo
 {
-    static void Main()
+    // The example creates a sample XLSX that triggers a load warning, sets up LoadOptions with a custom IWarningCallback (WarningCollector) to capture warnings, loads the workbook, and then iterates the collected WarningInfo objects to output each warning's type and description.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
+            // Path to the Excel file to be loaded.
+            string filePath = "sample.xlsx";
+
+            // Ensure the file exists; if not, create a simple workbook that will generate a load warning.
+            if (!File.Exists(filePath))
+            {
+                try
+                {
+                    CreateSampleFile(filePath);
+                    Console.WriteLine($"Created sample file at '{Path.GetFullPath(filePath)}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating sample file: {ex.Message}");
+                    return;
+                }
+            }
+
+            // Prepare load options with a warning callback to capture load warnings.
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            var warningCollector = new WarningCollector();
+            loadOptions.WarningCallback = warningCollector;
+
+            try
+            {
+                // Load the workbook using the load options.
+                Workbook workbook = new Workbook(filePath, loadOptions);
+
+                // Check if any warnings were recorded during loading.
+                if (warningCollector.Warnings.Count > 0)
+                {
+                    Console.WriteLine($"Load warnings for file '{filePath}':");
+                    foreach (WarningInfo warning in warningCollector.Warnings)
+                    {
+                        // Use the current API properties.
+                        Console.WriteLine($"- Type: {warning.Type}");
+                        Console.WriteLine($"  Description: {warning.Description}");
+                        Console.WriteLine();
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"No load warnings were generated while opening '{filePath}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Any exception while loading the workbook is reported here.
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
 
-        try
+        /// <param name="path">The file path where the sample XLSX will be saved.</param>
+        private static void CreateSampleFile(string path)
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Create a new workbook with a single worksheet.
+            Workbook wb = new Workbook();
 
-            // NOTE: In recent versions of Aspose.Cells the LoadWarnings collection
-            // is not exposed directly. If you need to capture loading warnings,
-            // configure LoadOptions and handle them via the Load method overloads.
-            // For this example we simply confirm that the workbook was loaded.
+            // Add some data.
+            Worksheet sheet = wb.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Header1");
+            sheet.Cells["B1"].PutValue("Header2");
+            sheet.Cells["A2"].PutValue(10);
+            sheet.Cells["B2"].PutValue(20);
 
-            Console.WriteLine($"Workbook loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
+            // Add a simple chart (charts are not representable in CSV).
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("A2:B2", true);
 
-            // Continue with further processing as needed...
+            // Save as CSV – this discards the chart but the format will cause a warning when reloaded as XLSX.
+            string tempCsv = Path.ChangeExtension(Path.GetTempFileName(), ".csv");
+            wb.Save(tempCsv, SaveFormat.Csv);
+
+            // Load the CSV back as a workbook (this will generate a load warning about the missing chart).
+            Workbook loadedCsv = new Workbook(tempCsv);
+
+            // Save the loaded workbook as XLSX to the requested path.
+            loadedCsv.Save(path, SaveFormat.Xlsx);
+
+            // Clean up temporary CSV.
+            if (File.Exists(tempCsv))
+                File.Delete(tempCsv);
         }
-        catch (Exception ex)
+
+        private class WarningCollector : IWarningCallback
         {
-            // Catch any runtime exceptions (e.g., corrupted file, unsupported format)
-            Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
+            public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
+
+            public void Warning(WarningInfo warningInfo)
+            {
+                // Store the warning information for later inspection.
+                Warnings.Add(warningInfo);
+            }
         }
     }
 }

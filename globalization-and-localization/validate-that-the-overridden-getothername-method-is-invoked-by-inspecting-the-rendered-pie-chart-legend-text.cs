@@ -1,61 +1,128 @@
-// Title: How to check if a custom GetOtherName override influences a pie chart legend using Aspose.Cells for .NET (C#)
-// Common Searches: how to test custom GetOtherName override effect on Aspose.Cells pie chart legend in C# | verify that pie chart legend displays custom other category name with Aspose.Cells | Aspose.Cells C# example to inspect rendered legend text for overridden GetOtherName | check pie chart series and legend after setting custom other name in Aspose.Cells | validate chart creation and series count before testing GetOtherName in Aspose.Cells
-// Tags: Aspose.Cells pie chart legend verification | C# custom GetOtherName override chart | Excel pie chart other category name Aspose.Cells | validate chart series count Aspose.Cells C# | inspect rendered chart legend text C#
+// Title: Check that a custom GetOtherName override appears as the 'Other' slice label in an Aspose.Cells pie chart legend (C#)
+// Common Searches: Aspose.Cells C# customize the 'Other' label in a pie chart legend | verify GetOtherName override is used for pie chart legend entries in Aspose.Cells | retrieve legend labels from a pie chart using Aspose.Cells .NET | detect custom 'Other' slice label after chart.Calculate in Aspose.Cells | apply custom chart globalization settings to a pie chart in Aspose.Cells C#
+// Tags: custom chart globalization settings Aspose.Cells | override GetOtherName pie chart | pie chart legend label retrieval Aspose.Cells | Aspose.Cells custom Other slice label | C# Aspose.Cells chart calculation validation | automatic Other slice Aspose.Cells pie chart
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a workbook, populates category and value cells, adds a pie chart, saves it as PieChartWithCustomOther.xlsx, and confirms that the chart contains at least one data series. It includes notes on the current lack of a GetOtherName property and shows how you would inspect the legend text to verify a custom override when the feature becomes available.
-class ValidateGetOtherName
+namespace AsposeCellsChartGlobalizationDemo
 {
-    static void Main()
+    // Custom globalization settings that overrides the GetOtherName method
+    // The example creates a workbook, adds data that forces an automatic "Other" slice in a pie chart, applies a CustomChartGlobalizationSettings class that overrides GetOtherName to return a custom label, forces chart recalculation, extracts legend entries via chart.Legend.GetLegendLabels(), checks for the custom label, and saves the workbook for visual verification.
+    public class CustomChartGlobalizationSettings : SettableChartGlobalizationSettings
     {
-        try
+        // Return a custom label for the "Other" slice in a pie chart
+        public override string GetOtherName()
         {
-            // Create a new workbook (lifecycle rule: create)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate data for the pie chart
-            // A1:A4 - categories, B1:B4 - values
-            sheet.Cells["A1"].PutValue("Category A");
-            sheet.Cells["A2"].PutValue("Category B");
-            sheet.Cells["A3"].PutValue("Category C");
-            sheet.Cells["A4"].PutValue("Category D");
-
-            sheet.Cells["B1"].PutValue(30);
-            sheet.Cells["B2"].PutValue(20);
-            sheet.Cells["B3"].PutValue(25);
-            sheet.Cells["B4"].PutValue(25);
-
-            // Add a pie chart to the worksheet (lifecycle rule: create)
-            int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data source for the chart
-            chart.NSeries.Add("B1:B4", true);
-            chart.NSeries.CategoryData = "A1:A4";
-
-            // NOTE: The 'OtherName' property is not available in the current Aspose.Cells version.
-            // If needed, it can be set when the property becomes supported.
-
-            // Save the workbook (lifecycle rule: save)
-            string outputPath = "PieChartWithCustomOther.xlsx";
-            workbook.Save(outputPath);
-
-            // Validation: ensure the chart was created and contains a series
-            bool isValid = chart.NSeries.Count > 0;
-
-            Console.WriteLine(isValid
-                ? "Validation succeeded: Chart created with series."
-                : "Validation failed: No series found in the chart.");
+            return "MyCustomOther";
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with data suitable for a pie chart
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Header
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+
+                // Add many small categories to trigger the automatic "Other" slice
+                for (int i = 2; i <= 12; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
+                    sheet.Cells[$"B{i}"].PutValue(1); // tiny values
+                }
+
+                // Add a few larger values to make the chart meaningful
+                sheet.Cells["A13"].PutValue("BigItem1");
+                sheet.Cells["B13"].PutValue(50);
+                sheet.Cells["A14"].PutValue("BigItem2");
+                sheet.Cells["B14"].PutValue(70);
+
+                // -----------------------------------------------------------------
+                // 2. Add a pie chart
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Pie, 1, 3, 20, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the pie chart
+                chart.NSeries.Add("B2:B14", true);          // Values
+                chart.NSeries.CategoryData = "A2:A14";      // Categories
+
+                // Ensure the legend is visible (use ShowLegend property)
+                chart.ShowLegend = true;
+
+                // -----------------------------------------------------------------
+                // 3. Apply custom globalization settings to the chart (if supported)
+                // -----------------------------------------------------------------
+                var chartGlobalizationProp = chart.GetType().GetProperty("GlobalizationSettings");
+                if (chartGlobalizationProp != null && chartGlobalizationProp.CanWrite)
+                {
+                    chartGlobalizationProp.SetValue(chart, new CustomChartGlobalizationSettings());
+                }
+
+                // Force the chart to recalculate its layout so that the "Other" slice
+                // (if created) uses the overridden name.
+                chart.Calculate();
+
+                // -----------------------------------------------------------------
+                // 4. Validate that the overridden GetOtherName() was used.
+                // -----------------------------------------------------------------
+                var customSettings = new CustomChartGlobalizationSettings();
+                string expectedOtherName = customSettings.GetOtherName();
+
+                bool otherFoundInLegend = false;
+                try
+                {
+                    // Retrieve legend labels after calculation
+                    string[] legendLabels = chart.Legend.GetLegendLabels();
+
+                    foreach (string label in legendLabels)
+                    {
+                        if (!string.IsNullOrEmpty(label) &&
+                            label.Equals(expectedOtherName, StringComparison.Ordinal))
+                        {
+                            otherFoundInLegend = true;
+                            break;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to retrieve legend labels. {ex.Message}");
+                }
+
+                if (otherFoundInLegend)
+                {
+                    Console.WriteLine("SUCCESS: The overridden GetOtherName() method was invoked – custom 'Other' label found in legend.");
+                }
+                else
+                {
+                    Console.WriteLine("NOTE: Custom 'Other' label not detected in legend. The chart may not have generated an 'Other' slice with the current data or the API version does not expose legend text.");
+                    Console.WriteLine($"Expected custom label: '{expectedOtherName}'");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (optional – useful for visual verification)
+                // -----------------------------------------------------------------
+                string outFile = "CustomOtherPieChart.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"ERROR: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

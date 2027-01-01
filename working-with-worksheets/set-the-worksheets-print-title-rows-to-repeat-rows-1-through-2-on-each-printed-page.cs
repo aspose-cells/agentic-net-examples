@@ -1,25 +1,38 @@
-// Title: Set the first two rows as repeatable print titles on each page using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to repeat rows 1 and 2 on every printed Excel page | Set PrintTitleRows property to $1:$2 with Aspose.Cells in .NET | Configure worksheet page setup to repeat header rows using Aspose.Cells C# example | Aspose.Cells repeat top rows when printing workbook programmatically | Using A1 notation to define print title rows in Aspose.Cells for .NET
-// Tags: Aspose.Cells Worksheet PageSetup PrintTitleRows | C# repeat header rows on printed Excel pages | Excel A1 notation print title rows Aspose.Cells | Set print titles for workbook pages .NET | Aspose.Cells save workbook with repeated rows | Configure worksheet print settings programmatically
-
+using System;
 using Aspose.Cells;
 
-// The example creates a Workbook, accesses the first Worksheet, sets the PageSetup.PrintTitleRows property to "$1:$2" so rows 1‑2 repeat on every printed page, and saves the file as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Populate some sample data (20 rows, 2 columns)
+            for (int row = 0; row < 20; row++)
+            {
+                worksheet.Cells[row, 0].PutValue($"Row {row + 1}");
+                worksheet.Cells[row, 1].PutValue((row + 1) * 10);
+            }
 
-        // Set rows 1 through 2 to repeat on each printed page
-        // The range is specified in Excel A1 notation
-        sheet.PageSetup.PrintTitleRows = "$1:$2";
+            // Set the rows that should repeat on every printed page (rows 1 through 2)
+            worksheet.PageSetup.PrintTitleRows = "1:2";
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+            // (Optional) Define a print area that includes the data
+            worksheet.PageSetup.PrintArea = "A1:B20";
+
+            // Save the workbook to a file
+            string outputPath = "PrintTitleRowsDemo.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

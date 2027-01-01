@@ -1,78 +1,87 @@
-// Title: How to compare Excel row heights before and after AutoFitRows using Aspose.Cells for .NET
-// Common Searches: C# code to capture original row heights and detect changes after Aspose.Cells AutoFitRows | verify if AutoFitRows modifies row height in an Aspose.Cells workbook | compare before and after row height values using Aspose.Cells .NET API | log row height differences after applying AutoFitRows in C# | determine rows that changed height after AutoFitRows with Aspose.Cells
-// Tags: Aspose.Cells AutoFitRows row height measurement | original vs adjusted row height Aspose.Cells | C# Excel row height change detection | recording row heights before AutoFitRows | row height validation in Aspose.Cells .NET
+// Title: C# example: measuring and comparing Excel row heights before and after AutoFitRows using Aspose.Cells
+// Common Searches: how to get Excel row height in pixels with Aspose.Cells C# | compare row heights before and after AutoFitRows in Aspose.Cells | detect row height changes after AutoFitRows in .NET | C# code to log row height differences using Aspose.Cells | verify that AutoFitRows respects custom row height in Aspose.Cells
+// Tags: Aspose.Cells GetRowHeightPixel API | Aspose.Cells AutoFitRows operation | Aspose.Cells set row height points | Excel row height comparison C# | Aspose.Cells save workbook Xlsx
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace RowHeightAutoFitDemoApp
+namespace AutoFitRowsHeightComparison
 {
-    // The example creates a workbook, writes text of varying length, enables text wrapping, records each row's initial Height, runs AutoFitRows to adjust heights, records the new Height values, compares the before‑and‑after heights, outputs any changes, and saves the file.
-    class RowHeightAutoFitDemo
+    // The sample creates a workbook, fills rows with varied text, records each row's height in pixels, applies a custom height to one row, runs AutoFitRows on the worksheet, reads the heights again, logs any differences, and saves the file as an XLSX document.
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path where the resulting workbook will be saved
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "AutoFitRowsHeightComparison.xlsx");
+
             try
             {
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate cells with sample text
-                sheet.Cells["A1"].PutValue("Short text");
-                sheet.Cells["A2"].PutValue("This is a longer piece of text that should cause the row to increase in height when AutoFitRows is applied.");
-                sheet.Cells["A3"].PutValue("Another short text");
-
-                // Enable text wrapping for the second row (index 1)
-                Style wrapStyle = workbook.CreateStyle();
+                // 2. Populate some rows with content that will require different heights
+                cells["A1"].PutValue("Short text"); // Row 0
+                cells["A2"].PutValue("This is a considerably longer piece of text that should increase the row height when wrapped."); // Row 1
+                cells["A3"].PutValue("Line 1\nLine 2\nLine 3"); // Row 2
+                cells["A4"].PutValue("Wrapped text that is long enough to need multiple lines when the column width is limited."); // Row 3
+                Style wrapStyle = cells["A4"].GetStyle();
                 wrapStyle.IsTextWrapped = true;
-                StyleFlag flag = new StyleFlag { All = true };
-                sheet.Cells.Rows[1].ApplyStyle(wrapStyle, flag);
+                cells["A4"].SetStyle(wrapStyle);
+                cells["A5"].PutValue(string.Empty); // Row 4
 
-                // Determine the number of rows to evaluate
-                int rowCount = sheet.Cells.Rows.Count;
-
-                // Store original row heights
-                double[] originalHeights = new double[rowCount];
-                for (int i = 0; i < rowCount; i++)
+                // 3. Record the original row heights (in pixels)
+                double[] beforeHeights = new double[5];
+                Console.WriteLine("Row heights BEFORE AutoFitRows:");
+                for (int row = 0; row <= 4; row++)
                 {
-                    originalHeights[i] = sheet.Cells.Rows[i].Height;
+                    beforeHeights[row] = cells.GetRowHeightPixel(row);
+                    Console.WriteLine($"  Row {row + 1}: {beforeHeights[row]} px");
                 }
 
-                // AutoFit rows based on content
+                // 4. Set a custom height on one row to see that AutoFitRows respects it when OnlyAuto = false
+                // Row index 1 (second row) to 30 points (~40 pixels)
+                cells.SetRowHeight(1, 30); // height in points
+
+                // 5. Perform AutoFitRows on the whole sheet (fits all rows)
                 sheet.AutoFitRows();
 
-                // Store new row heights after AutoFitRows
-                double[] newHeights = new double[rowCount];
-                for (int i = 0; i < rowCount; i++)
+                // 6. Record the new row heights after autofit
+                Console.WriteLine("\nRow heights AFTER AutoFitRows:");
+                for (int row = 0; row <= 4; row++)
                 {
-                    newHeights[i] = sheet.Cells.Rows[i].Height;
+                    double afterHeight = cells.GetRowHeightPixel(row);
+                    Console.WriteLine($"  Row {row + 1}: {afterHeight} px");
                 }
 
-                // Output comparison of heights
-                Console.WriteLine("Row Height Comparison (Before vs After AutoFitRows):");
-                for (int i = 0; i < rowCount; i++)
+                // 7. Compare and report differences
+                Console.WriteLine("\nHeight adjustments:");
+                for (int row = 0; row <= 4; row++)
                 {
-                    if (Math.Abs(originalHeights[i] - newHeights[i]) > 0.001)
+                    double before = beforeHeights[row];
+                    double after = cells.GetRowHeightPixel(row);
+                    double diff = after - before;
+                    if (Math.Abs(diff) > 0.1) // consider a change significant if >0.1 pixel
                     {
-                        Console.WriteLine($"Row {i + 1}: Height changed from {originalHeights[i]} to {newHeights[i]}");
+                        Console.WriteLine($"  Row {row + 1} changed by {diff:F2} px (from {before:F2} to {after:F2})");
                     }
                     else
                     {
-                        Console.WriteLine($"Row {i + 1}: Height unchanged at {originalHeights[i]}");
+                        Console.WriteLine($"  Row {row + 1} unchanged (still {after:F2} px)");
                     }
                 }
 
-                // Save the workbook
-                string outputPath = "RowHeightAutoFitDemo.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // 8. Save the workbook so the user can visually verify the result
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

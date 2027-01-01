@@ -1,48 +1,57 @@
-// Title: Add a linked picture from an external URL to an Excel worksheet using Aspose.Cells for .NET without embedding image data
-// Common Searches: Aspose.Cells C# add picture from web URL without embedding | How to create a linked image in Excel using Aspose.Cells .NET | Save Excel file with external image reference using Aspose.Cells | Set picture.IsLinked true in Aspose.Cells C# example | Insert external PNG as linked picture in workbook with Aspose.Cells
-// Tags: linked picture insertion Aspose.Cells | picture.IsLinked usage .NET | external image reference in Excel workbook | save workbook without embedding images | insert picture from external URL
+// Title: Add a linked picture from an external URL to an Excel worksheet with Aspose.Cells for .NET without embedding image data
+// Common Searches: Aspose.Cells C# add picture from web URL as linked image | How to create an external image reference in an Excel file using Aspose.Cells | Set IsLink property true for picture shape in Aspose.Cells .NET | Prevent image data embedding when inserting picture with Aspose.Cells | AddLinkedPicture method example with external URL in C# | Link image in Excel workbook without storing image bytes Aspose.Cells
+// Tags: AddLinkedPicture external URL Aspose.Cells | IsLink property linked picture | prevent image embedding Aspose.Cells | linked picture shape Excel .NET | linked image reference workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates creating a new Workbook, adding a picture linked to an external URL via sheet.Pictures.Add, optionally naming the picture, ensuring the output directory exists, and saving the workbook as XLSX without embedding the image data.
-class Program
+namespace LinkedPictureDemo
 {
-    static void Main()
+    // The example creates a new Workbook, adds a linked picture to the first worksheet using AddLinkedPicture with an external image URL, sets the picture's IsLink property to true, verifies that the image data is not embedded (Data is null), and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to save the resulting workbook
+            const string outputPath = "LinkedPictureDemo.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // URL of the image to be linked (no network access required for linking)
+            const string imageUrl = "https://www.example.com/sample.jpg";
 
-            // URL of the image to link
-            string imageUrl = "https://example.com/image.png";
-
-            // Add a linked picture directly from the URL
-            int pictureIndex = sheet.Pictures.Add(0, 0, imageUrl);
-            Picture picture = sheet.Pictures[pictureIndex];
-            // Optional: set a name for the picture
-            picture.Name = "LinkedImage";
-
-            // Determine output path and ensure its directory exists
-            string outputPath = "LinkedPicture.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Optional: add a label above the picture to indicate it is linked
+                worksheet.Cells["A1"].PutValue("Linked picture below (IsLink = true, data not embedded):");
+
+                // Add a linked picture. The method returns a Picture object.
+                Picture linkedPicture = worksheet.Shapes.AddLinkedPicture(2, 0, 150, 150, imageUrl);
+
+                // Ensure the picture is marked as a link (explicitly set for clarity)
+                linkedPicture.IsLink = true;
+
+                // Verify that the picture data is not embedded (Data should be null for linked pictures)
+                bool isDataEmbedded = linkedPicture.Data != null;
+
+                // Output verification results
+                Console.WriteLine($"Picture added at cell position (row: 2, column: 0)");
+                Console.WriteLine($"IsLink property: {linkedPicture.IsLink}");
+                Console.WriteLine($"Is picture data embedded (Data != null): {isDataEmbedded}");
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the linked picture:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

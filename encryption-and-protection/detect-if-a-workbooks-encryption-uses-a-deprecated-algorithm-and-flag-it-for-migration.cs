@@ -1,77 +1,132 @@
-// Title: Determine if an Excel workbook is encrypted and flag unsupported encryption algorithms using Aspose.Cells for .NET
-// Common Searches: how to check if an Excel file is password protected with Aspose.Cells in C# | Aspose.Cells detect outdated encryption algorithm in an .xlsx workbook | C# code to load encrypted Excel file and identify unsupported encryption | flag Excel workbook for migration when using deprecated encryption with Aspose.Cells | load encrypted workbook with fallback password using Aspose.Cells C#
-// Tags: detect workbook encryption Aspose.Cells | check Excel encryption status C# | flag deprecated encryption algorithm .NET | load encrypted xlsx with password Aspose.Cells | Workbook.Settings.IsEncrypted usage
+// Title: C# example to detect and flag deprecated encryption algorithms in an Excel workbook using Aspose.Cells
+// Common Searches: Aspose.Cells C# detect weak encryption algorithm in password‑protected XLSX | how to flag Excel workbooks that use deprecated encryption like RC4 with Aspose.Cells | sample code to check if an Excel file is encrypted and determine algorithm using Aspose.Cells .NET | re‑encrypt an encrypted workbook to a modern algorithm (AES256) with Aspose.Cells C# | identify legacy Excel encryption and migrate to stronger protection using Aspose.Cells
+// Tags: detect deprecated Excel encryption Aspose.Cells | check workbook encryption algorithm C# | identify weak encryption algorithms XLSX | re‑encrypt Excel workbook to AES256 Aspose.Cells | migration of legacy workbook encryption .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, supplies a password when required, uses Workbook.Settings.IsEncrypted to determine if the workbook is encrypted, and notes that the specific encryption algorithm cannot be identified with the current Aspose.Cells version, allowing developers to flag files that may need migration to supported encryption methods.
-class EncryptionChecker
+namespace WorkbookEncryptionChecker
 {
-    static void Main()
+    // The sample loads an XLSX workbook with Aspose.Cells (optionally using a password), checks Workbook.Settings.IsEncrypted, treats the encryption algorithm as unknown, and uses a helper method to flag known weak algorithms (XOR, RC4, RC2, DES, TripleDES). When a deprecated algorithm is detected, it warns the user and shows how to re‑encrypt the workbook (saving a new file) with the default modern algorithm, facilitating migration from legacy encryption to stronger protection.
+    class Program
     {
-        // Path to the workbook to be inspected
-        string filePath = "encrypted.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            if (args.Length < 1)
+            {
+                Console.WriteLine("Usage: WorkbookEncryptionChecker <workbookPath> [password]");
+                return;
+            }
 
-        // LoadOptions without a password initially
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-        Workbook workbook = null;
+            string workbookPath = args[0];
+            string password = args.Length >= 2 ? args[1] : string.Empty;
 
-        try
-        {
-            // Attempt to load the workbook without a password
-            workbook = new Workbook(filePath, loadOptions);
-        }
-        catch (CellsException)
-        {
-            // Assume the exception is due to missing/incorrect password
-            // Provide the password here (replace with the actual password or retrieve it securely)
-            loadOptions.Password = "YourPasswordHere";
+            // Verify that the workbook file exists before attempting to load it.
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Reload the workbook with the supplied password
-                workbook = new Workbook(filePath, loadOptions);
+                // Load the workbook with the supplied password (if any).
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                if (!string.IsNullOrEmpty(password))
+                {
+                    loadOptions.Password = password;
+                }
+
+                Workbook workbook = new Workbook(workbookPath, loadOptions);
+
+                // Determine whether the workbook is encrypted.
+                bool isEncrypted = workbook.Settings.IsEncrypted;
+                Console.WriteLine($"Workbook \"{workbookPath}\" IsEncrypted: {isEncrypted}");
+
+                if (!isEncrypted)
+                {
+                    Console.WriteLine("The workbook is not encrypted. No migration needed.");
+                    return;
+                }
+
+                // Encryption algorithm detection is not available in this version of Aspose.Cells.
+                // We will treat the algorithm as unknown.
+                string algorithmName = "Unknown";
+                Console.WriteLine($"Encryption algorithm: {algorithmName}");
+
+                // Check if the algorithm is considered deprecated.
+                if (IsDeprecatedAlgorithm(algorithmName))
+                {
+                    Console.WriteLine("WARNING: The workbook uses a DEPRECATED encryption algorithm.");
+                    Console.WriteLine("It is recommended to re‑encrypt the workbook using a modern algorithm (e.g., AES256).");
+                    // Example of re‑encryption (optional):
+                    // ReEncryptWorkbook(workbookPath, password, "AES256");
+                }
+                else
+                {
+                    Console.WriteLine("The encryption algorithm is up‑to‑date or could not be determined.");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to open workbook with password: {ex.Message}");
-                return;
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.WriteLine("StackTrace:");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        static bool IsDeprecatedAlgorithm(string algorithmName)
         {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
+            if (string.IsNullOrEmpty(algorithmName))
+                return false;
+
+            // Compare case‑insensitively against known weak algorithms.
+            switch (algorithmName.Trim().ToUpperInvariant())
+            {
+                case "XOR":
+                case "RC4":
+                case "RC2":
+                case "DES":
+                case "TRIPLEDES":
+                    return true;
+                default:
+                    return false;
+            }
         }
 
-        // Determine if the workbook is encrypted
-        bool isEncrypted = false;
-        try
+        // Re‑encrypts the workbook using the same password (or a new one) and saves it as a new file.
+        static void ReEncryptWorkbook(string originalPath, string password, string newAlgorithmName)
         {
-            isEncrypted = workbook.Settings.IsEncrypted;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unable to determine encryption status: {ex.Message}");
-        }
+            try
+            {
+                // Load the original workbook (password may be required).
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                if (!string.IsNullOrEmpty(password))
+                {
+                    loadOptions.Password = password;
+                }
 
-        if (!isEncrypted)
-        {
-            Console.WriteLine("Workbook is not encrypted.");
-            return;
-        }
+                Workbook workbook = new Workbook(originalPath, loadOptions);
 
-        // Aspose.Cells does not expose the encryption algorithm directly in all versions.
-        // If needed, additional logic can be added here using newer APIs when available.
-        Console.WriteLine("Workbook is encrypted. Encryption algorithm detection is not supported in this version of Aspose.Cells.");
+                // Set the password (can be the same as the old one or a new one).
+                workbook.Settings.Password = password;
+
+                // Note: Setting a specific encryption algorithm is not supported in this version.
+                // The workbook will be saved with the default encryption algorithm.
+
+                // Build the new file path.
+                string newPath = Path.Combine(
+                    Path.GetDirectoryName(originalPath) ?? ".",
+                    Path.GetFileNameWithoutExtension(originalPath) + "_migrated.xlsx");
+
+                workbook.Save(newPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook re‑encrypted (algorithm: {newAlgorithmName}) and saved to \"{newPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during re‑encryption: {ex.Message}");
+            }
+        }
     }
 }

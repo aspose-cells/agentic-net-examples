@@ -1,29 +1,91 @@
-// Title: Configure Aspose.Cells .NET workbook to always use US English formula function names
-// Common Searches: how to force Aspose.Cells to use English function names in C# | set workbook.Settings.CultureInfo to en-US for formula parsing Aspose.Cells | override system locale for Excel formulas when using Aspose.Cells .NET | Aspose.Cells formula language independent of Windows regional settings | C# example to enforce US English formulas in Aspose.Cells workbook
-// Tags: Aspose.Cells formula parsing culture en-US | force English formula names in Aspose.Cells | disable locale based formula translation Aspose.Cells | C# set workbook formula language | Excel function name localization Aspose.Cells
-
 using System;
 using System.Globalization;
 using Aspose.Cells;
 
-// The sample creates a Workbook, sets workbook.Settings.CultureInfo to "en-US" so that all formulas use US English function names regardless of the system locale, adds data, applies a SUM formula using the English name, and saves the file as output.xlsx.
-class Program
+namespace AsposeCellsFormulaLocalizationDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // ------------------------------------------------------------
+                // Simulate a non‑US locale (e.g., French) to prove that the
+                // workbook will still use US English function names.
+                // ------------------------------------------------------------
+                CultureInfo originalCulture = CultureInfo.CurrentCulture;
+                CultureInfo.CurrentCulture = new CultureInfo("fr-FR");
+                Console.WriteLine($"Current .NET culture set to: {CultureInfo.CurrentCulture.Name}");
 
-        // Configure formula parsing to always use US English function names
-        workbook.Settings.CultureInfo = new CultureInfo("en-US");
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Example: add some data and a formula using US English function name
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Cells["A1"].PutValue(10);
-        sheet.Cells["A2"].PutValue(20);
-        sheet.Cells["A3"].Formula = "SUM(A1:A2)";
+                // ------------------------------------------------------------
+                // 2. Populate some numeric data that will be summed.
+                // ------------------------------------------------------------
+                for (int i = 0; i < 5; i++)
+                {
+                    cells[i, 1].PutValue(i + 1); // B1..B5 = 1,2,3,4,5
+                }
 
-        // Save the workbook
-        workbook.Save("output.xlsx");
+                // ------------------------------------------------------------
+                // 3. Configure globalization settings to force US English
+                //    function names regardless of the system locale.
+                // ------------------------------------------------------------
+                SettableGlobalizationSettings usSettings = new SettableGlobalizationSettings();
+
+                // Map the standard (en‑US) function names to themselves.
+                // The third parameter (replaceExisting) is true to ensure any
+                // locale‑specific mapping is overridden.
+                usSettings.SetLocalFunctionName("SUM", "SUM", true);
+                usSettings.SetLocalFunctionName("AVERAGE", "AVERAGE", true);
+                usSettings.SetLocalFunctionName("IF", "IF", true);
+                usSettings.SetLocalFunctionName("MAX", "MAX", true);
+                usSettings.SetLocalFunctionName("MIN", "MIN", true);
+                // Add more functions as needed...
+
+                // Apply the custom globalization settings to the workbook.
+                workbook.Settings.GlobalizationSettings = usSettings;
+
+                // ------------------------------------------------------------
+                // 4. Write a formula using US English function names.
+                // ------------------------------------------------------------
+                cells[0, 0].Formula = "=SUM(B1:B5)"; // A1 = SUM of B1:B5
+                cells[0, 0].PutValue(cells[0, 0].Formula); // optional: just to show the formula string
+
+                // ------------------------------------------------------------
+                // 5. Calculate the workbook formulas.
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 6. Output the result to the console.
+                // ------------------------------------------------------------
+                Console.WriteLine($"Formula in A1: {cells[0, 0].Formula}");
+                Console.WriteLine($"Calculated value in A1: {cells[0, 0].Value}");
+
+                // ------------------------------------------------------------
+                // 7. Save the workbook to verify the result visually.
+                // ------------------------------------------------------------
+                string outputPath = "USFormulaDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+
+                // ------------------------------------------------------------
+                // Restore original culture (good practice for library code).
+                // ------------------------------------------------------------
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

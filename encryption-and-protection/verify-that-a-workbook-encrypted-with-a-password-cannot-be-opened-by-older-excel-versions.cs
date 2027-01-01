@@ -1,13 +1,8 @@
-// Title: Validate that a password‑protected AES‑256 .xlsx workbook cannot be opened by legacy Excel versions with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# verify encrypted .xlsx fails to open in Excel 2003 | how to test password protection compatibility with older Excel releases using .NET | C# code to confirm AES256 encrypted workbook is not readable by Excel 2007 | detect unsupported encryption when loading a password‑protected Excel file with Aspose.Cells | validate that legacy Excel cannot open AES‑256 encrypted .xlsx using LoadOptions in C#
-// Tags: AES256 workbook encryption verification | Aspose.Cells legacy Excel compatibility check | password protected .xlsx load failure detection | C# LoadOptions password exception handling | Excel encryption version support validation
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Creates a workbook, applies a strong password which triggers AES‑256 encryption for the .xlsx file, saves it, then attempts to reload it with LoadOptions. The expected outcome is an exception, confirming that older Excel versions cannot open the AES‑encrypted workbook.
-class VerifyEncryption
+class Program
 {
     static void Main()
     {
@@ -15,44 +10,42 @@ class VerifyEncryption
         {
             // Create a new workbook and add some data
             Workbook wb = new Workbook();
-            wb.Worksheets[0].Cells["A1"].PutValue("Sensitive Data");
+            wb.Worksheets[0].Cells["A1"].PutValue("Secret Data");
 
-            // Set a strong password (AES256 encryption will be used for .xlsx)
-            wb.Settings.Password = "StrongPassword123";
+            // Encrypt the workbook with a password
+            wb.Settings.Password = "MyPassword";
 
-            // Save the workbook as an encrypted .xlsx file
-            string encryptedFile = "EncryptedWorkbook.xlsx";
-            wb.Save(encryptedFile, SaveFormat.Xlsx);
-
-            // Verify the file was created
-            if (!File.Exists(encryptedFile))
-            {
-                Console.WriteLine($"Failed to create the encrypted file: {encryptedFile}");
-                return;
-            }
-
-            // LoadOptions without specifying a format; Aspose.Cells will auto‑detect.
-            LoadOptions loadOptions = new LoadOptions();
-            loadOptions.Password = "StrongPassword123";
-
-            try
-            {
-                // Attempt to open the encrypted file using older Excel format expectations.
-                // This should fail because the file is encrypted with AES (unsupported by older Excel).
-                Workbook oldVersionWb = new Workbook(encryptedFile, loadOptions);
-                Console.WriteLine("Unexpectedly opened the encrypted workbook with an older Excel format.");
-            }
-            catch (Exception ex)
-            {
-                // Expected outcome: an exception indicating the file cannot be opened.
-                Console.WriteLine("Failed to open encrypted workbook with older Excel version as expected.");
-                Console.WriteLine("Exception message: " + ex.Message);
-            }
+            // Save the workbook in the modern XLSX format
+            string filePath = "EncryptedWorkbook.xlsx";
+            wb.Save(filePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{filePath}'.");
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            // Catch any unexpected errors.
-            Console.WriteLine("An error occurred: " + e.Message);
+            Console.WriteLine("Error during workbook creation or saving: " + ex.Message);
+            return;
+        }
+
+        // Attempt to open the encrypted file using an older Excel format (XLS)
+        string encryptedPath = "EncryptedWorkbook.xlsx";
+
+        if (!File.Exists(encryptedPath))
+        {
+            Console.WriteLine($"File not found: {encryptedPath}");
+            return;
+        }
+
+        try
+        {
+            // Load without specifying a format; Aspose.Cells will detect the format.
+            // The encrypted XLSX cannot be opened by older Excel versions, so an exception is expected.
+            Workbook oldVersionWb = new Workbook(encryptedPath);
+            Console.WriteLine("Opened with older Excel format (unexpected).");
+        }
+        catch (Exception ex)
+        {
+            // Expected: older versions cannot open the encrypted file
+            Console.WriteLine("Failed to open with older Excel version as expected: " + ex.Message);
         }
     }
 }

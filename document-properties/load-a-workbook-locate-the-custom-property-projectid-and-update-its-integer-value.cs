@@ -1,55 +1,79 @@
-// Title: How to update or add an integer custom document property (ProjectId) in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set integer custom document property in existing Excel file | Add or modify custom property named ProjectId with Aspose.Cells .NET | Update custom document property value in workbook and save using Aspose.Cells C# | Check if custom property exists and change its value in Excel using Aspose.Cells | Aspose.Cells create new integer custom property when missing in workbook
-// Tags: Aspose.Cells custom document property manipulation | C# change numeric custom property in Excel workbook | Add new custom property when absent using Aspose.Cells | Workbook.CustomDocumentProperties example code | Persist workbook after property update with Aspose.Cells
+// Title: Update or create the integer custom property "ProjectId" in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set integer value for custom document property ProjectId | Add missing custom property ProjectId to an Excel file using Aspose.Cells .NET | How to modify custom document properties in an existing workbook with Aspose.Cells | Update custom property value and save workbook as XLSX using Aspose.Cells C# | Check and create custom document property in Excel using Aspose.Cells API
+// Tags: Aspose.Cells update custom document property | C# set integer custom property Excel | Aspose.Cells add missing custom property | modify workbook custom properties .NET | save workbook after property change Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The sample loads an existing Excel file into a Workbook, accesses its CustomDocumentProperties collection, checks for a property named "ProjectId", updates its integer value to 12345 if it exists or adds it if missing, and then saves the workbook to a new file.
-class Program
+namespace UpdateCustomProperty
 {
-    static void Main()
+    // Loads a workbook, checks for a custom document property named "ProjectId", adds it if missing, sets its integer value to the supplied argument, and saves the workbook to the specified output path.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the custom document properties collection
-            var customProps = workbook.CustomDocumentProperties;
-
-            // Check if the property "ProjectId" already exists
-            var existingProp = customProps["ProjectId"];
-            if (existingProp != null)
+            // Expected arguments:
+            // 1. Input workbook path (e.g., "input.xlsx")
+            // 2. Output workbook path (e.g., "output.xlsx")
+            // 3. New integer value for the custom property "ProjectId"
+            if (args.Length != 3)
             {
-                // Update the existing property's integer value
-                existingProp.Value = 12345;
-            }
-            else
-            {
-                // Add a new custom property with the integer value
-                customProps.Add("ProjectId", 12345);
+                Console.WriteLine("Usage: UpdateCustomProperty <inputFile> <outputFile> <newProjectId>");
+                return;
             }
 
-            // Save the workbook with the updated property
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string newValueStr = args[2];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            if (!int.TryParse(newValueStr, out int newProjectId))
+            {
+                Console.WriteLine($"Error: \"{newValueStr}\" is not a valid integer.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the custom document properties collection
+                CustomDocumentPropertyCollection customProps = workbook.CustomDocumentProperties;
+
+                // Try to locate the "ProjectId" property
+                DocumentProperty projectIdProp = null;
+                if (customProps.Contains("ProjectId"))
+                {
+                    projectIdProp = customProps["ProjectId"];
+                }
+                else
+                {
+                    // Property not found – create it
+                    Console.WriteLine("Custom property \"ProjectId\" not found. Adding it.");
+                    projectIdProp = customProps.Add("ProjectId", newProjectId);
+                }
+
+                // Update the value (ensure it's stored as an integer)
+                projectIdProp.Value = newProjectId;
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully updated \"ProjectId\" to {newProjectId} and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,63 +1,97 @@
-// Title: Generate a JSON file of all non‑empty cell addresses and values from an Excel worksheet using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells iterate worksheet cells and export to JSON | how to get cell address and value with Aspose.Cells enumerator | save non empty Excel cells as JSON using System.Text.Json | Aspose.Cells load workbook and list populated cells in JSON format | export Excel data to JSON file with Aspose.Cells C# example
-// Tags: Aspose.Cells enumerate non‑empty cells | JSON export of Excel cell data C# | cell address and value extraction Aspose.Cells | System.Text.Json serialization of worksheet data | load workbook and iterate cells Aspose.Cells
+// Title: Export all worksheet cell addresses and values to a JSON file using Aspose.Cells Cells enumerator in C#
+// Common Searches: how to enumerate non‑null cells in an Excel workbook with Aspose.Cells C# | convert Excel cell addresses and values to JSON using Aspose.Cells | C# code to export worksheet cell data to a JSON file with System.Text.Json | retrieve A1 style cell address from Aspose.Cells while iterating cells | serialize Aspose.Cells workbook cell collection to indented JSON
+// Tags: enumerate cells with Aspose.Cells API | export cell address and value to JSON C# | Aspose.Cells get cell value enumeration | serialize workbook data using System.Text.Json | iterate instantiated cells across worksheets
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, accesses the first worksheet, and uses the Cells enumerator to walk through every cell. For each cell that contains a value, it records the cell's address (e.g., "A1") and its value in a dictionary. All dictionaries are collected into a list, which is then serialized into a nicely indented JSON string with System.Text.Json and written to an output file. The code also includes basic file‑existence checking and exception handling.
-class Program
+namespace AsposeCellsJsonExport
 {
-    static void Main()
+    // The example loads an XLSX workbook with Aspose.Cells, uses the Cells collection enumerator to walk through every instantiated cell in each worksheet, builds a sheet‑prefixed A1 address, captures the cell's raw Value, adds these pairs to a List<CellInfo>, and then writes the list as indented JSON using System.Text.Json.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.json";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        // Simple DTO to hold cell address and its value
+        public class CellInfo
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
+            public string Address { get; set; }
+            public object Value { get; set; }
         }
 
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook (add password to LoadOptions if needed)
-            var loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Determine input file path
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output.json";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Collect non‑empty cell data
-            var cellsData = new List<Dictionary<string, object>>();
-            foreach (Cell cell in sheet.Cells)
+            if (!File.Exists(inputPath))
             {
-                if (cell.Value == null) continue;
-
-                var cellInfo = new Dictionary<string, object>
-                {
-                    { "Address", cell.Name }, // e.g., "A1"
-                    { "Value",   cell.Value } // actual cell value
-                };
-                cellsData.Add(cellInfo);
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Serialize to formatted JSON
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(cellsData, jsonOptions);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Write JSON to output file
-            File.WriteAllText(outputPath, json);
-            Console.WriteLine($"JSON representation of cells has been saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any errors, including password protection or file issues
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // List to hold all cell information across all worksheets
+                List<CellInfo> allCells = new List<CellInfo>();
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Obtain the Cells collection
+                    Cells cells = sheet.Cells;
+
+                    // Get the enumerator for the Cells collection
+                    IEnumerator enumerator = cells.GetEnumerator();
+
+                    // Enumerate all cells that have been instantiated (non‑null)
+                    while (enumerator.MoveNext())
+                    {
+                        // The enumerator returns objects of type Cell
+                        Cell cell = enumerator.Current as Cell;
+                        if (cell == null)
+                            continue; // safety check
+
+                        // Build the address in A1 style (including sheet name for uniqueness)
+                        string address = $"{sheet.Name}!{cell.Name}";
+
+                        // Retrieve the cell value. Use the .Value property which returns the underlying object.
+                        object value = cell.Value;
+
+                        // Add to the list
+                        allCells.Add(new CellInfo
+                        {
+                            Address = address,
+                            Value = value
+                        });
+                    }
+                }
+
+                // Serialize the list to JSON with indented formatting
+                JsonSerializerOptions options = new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    // Handle numbers, dates, etc. by preserving their original types
+                    Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+                };
+
+                string json = JsonSerializer.Serialize(allCells, options);
+
+                // Write JSON to output file
+                File.WriteAllText(outputPath, json);
+                Console.WriteLine($"Successfully exported {allCells.Count} cells to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

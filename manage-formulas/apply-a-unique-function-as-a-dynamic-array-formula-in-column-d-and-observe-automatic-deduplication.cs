@@ -1,47 +1,74 @@
-// Title: Use Aspose.Cells for .NET to apply the UNIQUE dynamic‑array formula and automatically deduplicate rows in Excel
-// Common Searches: how to apply the UNIQUE function in a C# Aspose.Cells workbook | deduplicate rows with UNIQUE dynamic array formula using Aspose.Cells .NET | force calculation of dynamic array formulas like UNIQUE in Aspose.Cells | spilling results of the UNIQUE formula to adjacent columns with Aspose.Cells | set formula =UNIQUE(A1:C6) programmatically in Aspose.Cells C#
-// Tags: UNIQUE dynamic‑array formula Aspose.Cells | deduplicate Excel rows C# Aspose.Cells | calculate formulas programmatically Aspose.Cells | spilling array results workbook .NET | set cell formula Aspose.Cells API
+// Title: Apply the UNIQUE dynamic array formula in column D and read spilled distinct values with Aspose.Cells for .NET
+// Common Searches: C# code to set the UNIQUE function as a dynamic array formula with Aspose.Cells | how to spill distinct values from a range using SetDynamicArrayFormula in Aspose.Cells | refresh dynamic array formulas after applying UNIQUE in an Aspose.Cells workbook | read the results of a UNIQUE dynamic array formula from a worksheet using Aspose.Cells | populate column A with sample data and extract unique list in column D via Aspose.Cells
+// Tags: SetDynamicArrayFormula with UNIQUE function | RefreshDynamicArrayFormulas method Aspose.Cells | spilled array extraction from worksheet | populate sample data column A Aspose.Cells | calculate distinct values Excel using Aspose.Cells | dynamic array formula handling in .NET
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, fills A1:C6 with sample data, assigns the formula =UNIQUE(A1:C6) to D1 to automatically deduplicate rows, forces formula calculation, and saves the result as UniqueDemo.xlsx using Aspose.Cells for .NET.
-class Program
+namespace UniqueDynamicArrayDemo
 {
-    static void Main()
+    // The example creates a workbook, fills A2:A11 with duplicate strings, applies the =UNIQUE(A2:A11) formula to D2 as a dynamic array using SetDynamicArrayFormula, refreshes calculations with RefreshDynamicArrayFormulas, saves the file, and iterates over the spilled unique values in column D, outputting each to the console.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Sample data placed in columns A, B, C (rows 1‑6)
-        string[,] sampleData = new string[,]
+        static void Main(string[] args)
         {
-            { "Apple",  "Red",    "Fruit" },
-            { "Banana", "Yellow", "Fruit" },
-            { "Apple",  "Red",    "Fruit" },
-            { "Carrot", "Orange", "Vegetable" },
-            { "Banana", "Yellow", "Fruit" },
-            { "Broccoli","Green","Vegetable" }
-        };
-
-        // Fill the worksheet with the sample data
-        for (int row = 0; row < sampleData.GetLength(0); row++)
-        {
-            for (int col = 0; col < sampleData.GetLength(1); col++)
+            try
             {
-                sheet.Cells[row, col].PutValue(sampleData[row, col]);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data in column A (including duplicates)
+                string[] sampleData = new string[]
+                {
+                    "Apple", "Banana", "Apple", "Orange", "Banana",
+                    "Grape", "Apple", "Grape", "Mango", "Orange"
+                };
+
+                for (int i = 0; i < sampleData.Length; i++)
+                {
+                    // Data starts at A2 (row index 1)
+                    sheet.Cells[i + 1, 0].PutValue(sampleData[i]);
+                }
+
+                // Apply the UNIQUE dynamic array formula in column D starting at D2
+                // Formula: =UNIQUE(A2:A11)
+                // Use SetDynamicArrayFormula(string formula, FormulaParseOptions options, bool isArrayFormula)
+                string uniqueFormula = "=UNIQUE(A2:A11)";
+                FormulaParseOptions parseOptions = new FormulaParseOptions();
+                // The formula is a dynamic array formula, so set isArrayFormula = true
+                sheet.Cells[1, 3].SetDynamicArrayFormula(uniqueFormula, parseOptions, true);
+
+                // Refresh dynamic array formulas and calculate their results
+                // The 'true' flag tells Aspose.Cells to also calculate the formula values
+                workbook.RefreshDynamicArrayFormulas(true);
+
+                // Save the workbook to verify the result in Excel
+                string outputPath = "UniqueDynamicArrayDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+
+                // Output the spilled results from column D to the console
+                Console.WriteLine("\nUnique values spilled into column D:");
+                int row = 1; // Start at D2 (zero‑based row index 1)
+                while (true)
+                {
+                    Cell cell = sheet.Cells[row, 3]; // Column D index = 3
+                    if (cell == null || string.IsNullOrEmpty(cell.StringValue))
+                    {
+                        // Stop when an empty cell is encountered (end of spill range)
+                        break;
+                    }
+
+                    Console.WriteLine($"D{row + 1}: {cell.StringValue}");
+                    row++;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Apply the UNIQUE dynamic‑array formula in column D starting at D1.
-        // The formula deduplicates the rows from A1:C6 and spills the result into D onward.
-        sheet.Cells["D1"].Formula = "=UNIQUE(A1:C6)";
-
-        // Force calculation so the UNIQUE function is evaluated.
-        workbook.CalculateFormula();
-
-        // Save the workbook to verify the deduplicated result.
-        workbook.Save("UniqueDemo.xlsx");
     }
 }

@@ -1,110 +1,124 @@
-// Title: Generate an Excel file with a WCAG contrast‑ratio matrix for the six theme accent colors using Aspose.Cells in C#
-// Common Searches: how to calculate WCAG contrast ratio between theme accent colors and export to Excel with Aspose.Cells C# | C# Aspose.Cells example to create a contrast matrix for Excel theme accents | write color contrast values into an .xlsx file using Aspose.Cells in .NET | populate Excel header cells with background colors programmatically using Aspose.Cells | auto‑fit columns after inserting numeric data in an Aspose.Cells workbook
-// Tags: Aspose.Cells create contrast ratio matrix | C# calculate WCAG contrast for Excel colors | populate Excel headers with background fills Aspose.Cells | auto-fit columns Aspose.Cells workbook | export contrast matrix to .xlsx using Aspose.Cells
+// Title: Generate a contrast‑ratio matrix of workbook theme accent colors in an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: aspocells c# calculate contrast ratio for each pair of workbook theme accent colors | how to create a color contrast matrix in Excel with Aspose.Cells .NET | C# example to retrieve theme accent colors and export contrast table to .xlsx | write a contrast‑ratio table of theme accents using Aspose.Cells API | format cells with two decimal places in Aspose.Cells when generating contrast matrix
+// Tags: compute color contrast ratio Aspose.Cells | retrieve workbook theme accent colors C# | write contrast matrix to .xlsx using Aspose.Cells | apply two‑decimal number format Aspose.Cells | generate theme accent contrast table .NET | use ThemeColorType enumeration Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, defines six theme accent colors, writes their names as row and column headers with matching background fills, computes the WCAG contrast ratio for each color pair, inserts the rounded ratios into the matrix cells, auto‑fits the columns for readability, and saves the result as ContrastMatrix.xlsx. Helper methods calculate relative luminance and contrast ratios.
-class ContrastMatrix
+namespace ContrastMatrixGenerator
 {
-    static void Main()
+    // The C# program creates a new workbook, extracts the six theme accent colors via Workbook.GetThemeColor, calculates the contrast ratio for every color pair using relative luminance, populates a matrix with rounded ratios and header labels, applies a two‑decimal number format and basic styling, and saves the result as ContrastMatrix.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Define theme accent colors (fallback if Theme class is unavailable)
-            Color[] accents = new Color[]
+            try
             {
-                Color.FromArgb(0, 112, 192),   // Accent1
-                Color.FromArgb(255, 192, 0),   // Accent2
-                Color.FromArgb(112, 173, 71),  // Accent3
-                Color.FromArgb(255, 0, 0),     // Accent4
-                Color.FromArgb(0, 176, 80),    // Accent5
-                Color.FromArgb(255, 0, 255)    // Accent6
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            string[] accentNames = new string[]
-            {
-                "Accent1", "Accent2", "Accent3", "Accent4", "Accent5", "Accent6"
-            };
-
-            int startRow = 1; // Row index for the matrix header (0‑based)
-            int startCol = 1; // Column index for the matrix header (0‑based)
-
-            // Write column headers (accent names) and apply background colors
-            for (int c = 0; c < accents.Length; c++)
-            {
-                Cell headerCell = cells[startRow, startCol + c + 1];
-                headerCell.PutValue(accentNames[c]);
-
-                Style style = workbook.CreateStyle();
-                style.ForegroundColor = accents[c];
-                style.Pattern = BackgroundType.Solid;
-                headerCell.SetStyle(style);
-            }
-
-            // Write row headers (accent names) and apply background colors
-            for (int r = 0; r < accents.Length; r++)
-            {
-                Cell headerCell = cells[startRow + r + 1, startCol];
-                headerCell.PutValue(accentNames[r]);
-
-                Style style = workbook.CreateStyle();
-                style.ForegroundColor = accents[r];
-                style.Pattern = BackgroundType.Solid;
-                headerCell.SetStyle(style);
-            }
-
-            // Fill the matrix with contrast ratios
-            for (int r = 0; r < accents.Length; r++)
-            {
-                for (int c = 0; c < accents.Length; c++)
+                // Define the theme accent types we are interested in
+                ThemeColorType[] accentTypes = new ThemeColorType[]
                 {
-                    double ratio = ContrastRatio(accents[r], accents[c]);
-                    cells[startRow + r + 1, startCol + c + 1].PutValue(Math.Round(ratio, 2));
+                    ThemeColorType.Accent1,
+                    ThemeColorType.Accent2,
+                    ThemeColorType.Accent3,
+                    ThemeColorType.Accent4,
+                    ThemeColorType.Accent5,
+                    ThemeColorType.Accent6
+                };
+
+                // Retrieve the actual colors for each accent type
+                Color[] accentColors = new Color[accentTypes.Length];
+                for (int i = 0; i < accentTypes.Length; i++)
+                {
+                    accentColors[i] = workbook.GetThemeColor(accentTypes[i]);
                 }
+
+                // Write header labels (top row)
+                cells[0, 0].PutValue(string.Empty); // top‑left corner empty
+                for (int col = 0; col < accentTypes.Length; col++)
+                {
+                    cells[0, col + 1].PutValue(accentTypes[col].ToString());
+                }
+
+                // Write header labels (first column) and compute contrast ratios
+                for (int row = 0; row < accentTypes.Length; row++)
+                {
+                    // Row header
+                    cells[row + 1, 0].PutValue(accentTypes[row].ToString());
+
+                    for (int col = 0; col < accentTypes.Length; col++)
+                    {
+                        double ratio = ComputeContrastRatio(accentColors[row], accentColors[col]);
+                        double rounded = Math.Round(ratio, 2);
+                        cells[row + 1, col + 1].PutValue(rounded);
+
+                        // Apply number format (two decimal places) to the cell
+                        Style style = workbook.CreateStyle();
+                        style.Number = 2;
+                        cells[row + 1, col + 1].SetStyle(style);
+                    }
+                }
+
+                // Optional: add a simple table style for better visual appearance
+                Style tableStyle = workbook.CreateStyle();
+                tableStyle.Font.Size = 11;
+                tableStyle.Font.Name = "Calibri";
+
+                // Apply the style to the whole sheet (font and number format)
+                StyleFlag flag = new StyleFlag();
+                flag.Font = true;
+                flag.NumberFormat = true; // use NumberFormat instead of Number for compatibility
+                sheet.Cells.ApplyStyle(tableStyle, flag);
+
+                // Save the workbook
+                string outputPath = "ContrastMatrix.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Contrast matrix saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the contrast matrix:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <param name="c1">First color.</param>
+        /// <param name="c2">Second color.</param>
+        /// <returns>Contrast ratio (>=1, typically up to 21).</returns>
+        private static double ComputeContrastRatio(Color c1, Color c2)
+        {
+            double l1 = GetRelativeLuminance(c1);
+            double l2 = GetRelativeLuminance(c2);
+
+            // Ensure l1 is the lighter luminance
+            if (l2 > l1)
+            {
+                double temp = l1;
+                l1 = l2;
+                l2 = temp;
             }
 
-            // Adjust column widths for readability
-            sheet.AutoFitColumns();
-
-            // Save the workbook
-            workbook.Save("ContrastMatrix.xlsx");
+            return (l1 + 0.05) / (l2 + 0.05);
         }
-        catch (Exception ex)
+
+        /// <param name="color">The color.</param>
+        /// <returns>Relative luminance (0..1).</returns>
+        private static double GetRelativeLuminance(Color color)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            double RsRGB = color.R / 255.0;
+            double GsRGB = color.G / 255.0;
+            double BsRGB = color.B / 255.0;
+
+            double R = (RsRGB <= 0.03928) ? RsRGB / 12.92 : Math.Pow((RsRGB + 0.055) / 1.055, 2.4);
+            double G = (GsRGB <= 0.03928) ? GsRGB / 12.92 : Math.Pow((GsRGB + 0.055) / 1.055, 2.4);
+            double B = (BsRGB <= 0.03928) ? BsRGB / 12.92 : Math.Pow((BsRGB + 0.055) / 1.055, 2.4);
+
+            return 0.2126 * R + 0.7152 * G + 0.0722 * B;
         }
-    }
-
-    // Calculates the WCAG contrast ratio between two colors
-    static double ContrastRatio(Color c1, Color c2)
-    {
-        double l1 = RelativeLuminance(c1);
-        double l2 = RelativeLuminance(c2);
-        double lighter = l1 > l2 ? l1 : l2;
-        double darker = l1 > l2 ? l2 : l1;
-        return (lighter + 0.05) / (darker + 0.05);
-    }
-
-    // Computes the relative luminance of a color per WCAG definition
-    static double RelativeLuminance(Color c)
-    {
-        double RsRGB = c.R / 255.0;
-        double GsRGB = c.G / 255.0;
-        double BsRGB = c.B / 255.0;
-
-        double R = (RsRGB <= 0.03928) ? RsRGB / 12.92 : Math.Pow((RsRGB + 0.055) / 1.055, 2.4);
-        double G = (GsRGB <= 0.03928) ? GsRGB / 12.92 : Math.Pow((GsRGB + 0.055) / 1.055, 2.4);
-        double B = (BsRGB <= 0.03928) ? BsRGB / 12.92 : Math.Pow((BsRGB + 0.055) / 1.055, 2.4);
-
-        return 0.2126 * R + 0.7152 * G + 0.0722 * B;
     }
 }

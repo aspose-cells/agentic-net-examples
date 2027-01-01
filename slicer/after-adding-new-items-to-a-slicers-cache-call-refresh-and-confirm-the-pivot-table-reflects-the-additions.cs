@@ -1,90 +1,135 @@
-// Title: Refresh a PivotTable after adding items to a slicer cache using Aspose.Cells for .NET (C#)
-// Common Searches: how to refresh a pivot table after updating slicer cache with Aspose.Cells C# | Aspose.Cells C# refresh pivot table linked to slicer cache | verify that slicer cache changes are reflected in pivot table using Aspose.Cells | C# code to refresh pivot table after modifying slicer in workbook with Aspose.Cells | Aspose.Cells refresh pivot data after slicer cache modification
-// Tags: Aspose.Cells pivot table refresh after slicer cache update | C# refresh pivot table linked to slicer using Aspose.Cells | validate slicer cache changes reflected in pivot table Aspose.Cells | save workbook after pivot refresh Aspose.Cells C# | Aspose.Cells slicer cache manipulation example
+// Title: Refresh slicer cache and verify pivot table updates after adding new categories with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add rows to source data and refresh slicer cache | Refresh slicer cache programmatically after inserting new categories in pivot table | Update pivot table and slicer after appending data using Aspose.Cells for .NET | C# example to verify slicer cache item count after data refresh in Aspose.Cells | How to use Workbook.Worksheets.RefreshAll to sync slicer with pivot in Aspose.Cells | Aspose.Cells slicer cache not reflecting new items until pivot refresh
+// Tags: Aspose.Cells slicer cache synchronization | pivot table refresh Aspose.Cells C# | adding new categories to pivot data | Workbook.Worksheets.RefreshAll example | verify slicer cache item count
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;          // Required for PivotTable class
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
-using Aspose.Cells.Tables;
 
-// The example loads a workbook, checks for a slicer and a pivot table on the first worksheet, refreshes the pivot table with RefreshData and CalculateData to reflect new slicer cache items, optionally confirms the slicer is linked to a cache, and saves the updated workbook.
-class Program
+namespace SlicerCacheRefreshDemo
 {
-    static void Main()
+    // The sample creates a workbook, builds a pivot table, adds a slicer linked to the Category field, appends new category rows, refreshes the pivot and worksheet caches, confirms that the slicer cache and pivot row field counts include the new items, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Please ensure the file exists.");
-                return;
-            }
-
-            // Load the workbook that contains the slicer and pivot table
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one slicer
-            if (sheet.Slicers.Count == 0)
-            {
-                Console.WriteLine("No slicers found on the first worksheet.");
-                return;
-            }
-
-            // Get the first slicer on the worksheet
-            Slicer slicer = sheet.Slicers[0];
-            Console.WriteLine($"Slicer \"{slicer.Name}\" found.");
-
-            // Attempt to locate a pivot table on the same worksheet
-            if (sheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
-            }
-
-            // Retrieve the first pivot table
-            PivotTable pivotTable = sheet.PivotTables[0];
-            Console.WriteLine($"Pivot table \"{pivotTable.Name}\" found.");
-
-            // Refresh the pivot table to ensure it reflects the current data
             try
             {
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
-                Console.WriteLine("Pivot table refreshed.");
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                // Initial data (Category A and B only)
+                string[,] initialData = new string[,]
+                {
+                    { "A", "2020", "100" },
+                    { "A", "2021", "150" },
+                    { "B", "2020", "200" },
+                    { "B", "2021", "250" }
+                };
+
+                for (int i = 0; i < initialData.GetLength(0); i++)
+                {
+                    int row = i + 2; // start from row 2 (A2)
+                    cells[$"A{row}"].PutValue(initialData[i, 0]);
+                    cells[$"B{row}"].PutValue(initialData[i, 1]);
+                    cells[$"C{row}"].PutValue(initialData[i, 2]);
+                }
+
+                // ------------------------------------------------------------
+                // 2. Create a pivot table based on the data range
+                // ------------------------------------------------------------
+                // Data range is A1:C5 (including header)
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields: Category as Row, Year as Column, Amount as Data
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Refresh and calculate the pivot table so it shows initial data
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Add a slicer linked to the "Category" field of the pivot table
+                // ------------------------------------------------------------
+                // Note: The correct parameter order is (pivot, destination cell, field name)
+                int slicerIndex = sheet.Slicers.Add(pivot, "G1", "Category");
+                Slicer slicer = sheet.Slicers[slicerIndex];
+                SlicerCache slicerCache = slicer.SlicerCache;
+
+                Console.WriteLine("=== Initial State ===");
+                Console.WriteLine($"Slicer Cache Items Count : {slicerCache.SlicerCacheItems.Count}");
+                Console.WriteLine($"Pivot Table Row Field Count (Category items) : {pivot.RowFields[0].ItemCount}");
+                Console.WriteLine();
+
+                // ------------------------------------------------------------
+                // 4. Add new items to the underlying data source (new categories)
+                // ------------------------------------------------------------
+                // Append rows with new categories "C" and "D"
+                int startRow = 6; // after the existing 4 data rows (row 2-5)
+                string[,] newData = new string[,]
+                {
+                    { "C", "2020", "300" },
+                    { "C", "2021", "350" },
+                    { "D", "2020", "400" },
+                    { "D", "2021", "450" }
+                };
+
+                for (int i = 0; i < newData.GetLength(0); i++)
+                {
+                    int row = startRow + i;
+                    cells[$"A{row}"].PutValue(newData[i, 0]);
+                    cells[$"B{row}"].PutValue(newData[i, 1]);
+                    cells[$"C{row}"].PutValue(newData[i, 2]);
+                }
+
+                // ------------------------------------------------------------
+                // 5. Refresh the pivot cache (which also updates the slicer cache)
+                // ------------------------------------------------------------
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Refresh all worksheets to ensure slicer cache is updated
+                workbook.Worksheets.RefreshAll();
+
+                // ------------------------------------------------------------
+                // 6. Verify that the slicer cache now contains the new items
+                // ------------------------------------------------------------
+                Console.WriteLine("=== After Adding New Items and Refresh ===");
+                Console.WriteLine($"Slicer Cache Items Count : {slicerCache.SlicerCacheItems.Count}");
+                Console.WriteLine($"Pivot Table Row Field Count (Category items) : {pivot.RowFields[0].ItemCount}");
+
+                // List the slicer cache items to demonstrate they include the new categories
+                Console.WriteLine("\nSlicer Cache Items:");
+                for (int i = 0; i < slicerCache.SlicerCacheItems.Count; i++)
+                {
+                    SlicerCacheItem item = slicerCache.SlicerCacheItems[i];
+                    Console.WriteLine($"  Item {i + 1}: Value = {item.Value}, Selected = {item.Selected}");
+                }
+
+                // ------------------------------------------------------------
+                // 7. Save the workbook for visual inspection (optional)
+                // ------------------------------------------------------------
+                string outFile = "SlicerCacheRefreshDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to refresh pivot table: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Optional: Verify that the slicer is linked to a slicer cache
-            if (slicer.SlicerCache != null)
-            {
-                Console.WriteLine("Slicer is linked to a slicer cache.");
-            }
-
-            // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

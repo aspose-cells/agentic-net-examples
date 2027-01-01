@@ -1,78 +1,90 @@
-// Title: Calculate per‑row weighted averages in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells calculate weighted average for each row in Excel | how to export a list of objects to XLSX and compute row totals with Aspose.Cells | using Aspose.Cells to write scores and weights then derive weighted score in C# | generate Excel report with dynamic data and per‑row calculations via Aspose.Cells | Aspose.Cells example for inserting computed values into worksheet from C# collection
-// Tags: per‑row score aggregation Aspose.Cells C# | populate Excel worksheet from dynamic collection Aspose.Cells | Aspose.Cells workbook creation and data insertion C# | Excel formula generation with smart markers Aspose.Cells | export dynamic objects to XLSX using Aspose.Cells
+// Title: Calculate weighted average per row using formula smart markers in Aspose.Cells for C#
+// Common Searches: aspnet calculate weighted average with smart markers in Aspose.Cells | C# Aspose.Cells formula smart marker referencing multiple fields | how to bind a DataTable to smart markers for row‑wise calculations in Aspose.Cells | Aspose.Cells weighted average formula using &= syntax in .NET | generate dynamic rows with smart markers and custom formulas in Aspose.Cells C#
+// Tags: formula smart markers weighted average | Aspose.Cells WorkbookDesigner DataTable binding | C# smart marker row expansion | Excel weighted average calculation Aspose.Cells | smart marker formula referencing multiple fields
 
 using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-namespace WeightedAverageExample
+namespace WeightedAverageSmartMarkers
 {
-    // The program loads an existing template or creates a new workbook, adds column headers, iterates over a list of dynamic objects containing two scores and their corresponding weights, writes each value to successive rows, computes a weighted average for each row using C# arithmetic, writes the result to the worksheet, and saves the workbook as an XLSX file.
+    // The example creates a DataTable containing items with two value/weight pairs, builds an Excel template with smart markers for each column, defines a formula smart marker that computes (Weight1*Value1 + Weight2*Value2)/(Weight1+Weight2) for every row, binds the DataTable to the workbook using WorkbookDesigner, processes the smart markers to expand rows and evaluate the formula, and saves the result as WeightedAverageResult.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                const string templatePath = "Template.xlsx";
-                const string resultPath = "Result.xlsx";
+                // -----------------------------
+                // 1. Prepare sample data source
+                // -----------------------------
+                DataTable dt = new DataTable("Items");
+                dt.Columns.Add("Item", typeof(string));
+                dt.Columns.Add("Value1", typeof(double));
+                dt.Columns.Add("Weight1", typeof(double));
+                dt.Columns.Add("Value2", typeof(double));
+                dt.Columns.Add("Weight2", typeof(double));
 
-                // Load the template workbook if it exists; otherwise create a simple workbook.
-                Workbook workbook;
-                if (File.Exists(templatePath))
-                {
-                    workbook = new Workbook(templatePath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
+                dt.Rows.Add("A", 80, 0.6, 70, 0.4);
+                dt.Rows.Add("B", 55, 0.3, 90, 0.7);
+                dt.Rows.Add("C", 40, 0.5, 60, 0.5);
+                dt.Rows.Add("D", 95, 0.8, 85, 0.2);
 
-                    // Write headers.
-                    ws.Cells["A1"].PutValue("Score1");
-                    ws.Cells["B1"].PutValue("Score2");
-                    ws.Cells["C1"].PutValue("Weight1");
-                    ws.Cells["D1"].PutValue("Weight2");
-                    ws.Cells["E1"].PutValue("WeightedAvg");
-                }
+                // ---------------------------------
+                // 2. Create a template workbook
+                // ---------------------------------
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "Template";
 
-                // Prepare the data source. Each object represents a row with score and weight fields.
-                var rows = new List<dynamic>
-                {
-                    new { Score1 = 80, Score2 = 90, Weight1 = 0.4, Weight2 = 0.6 },
-                    new { Score1 = 70, Score2 = 85, Weight1 = 0.5, Weight2 = 0.5 },
-                    new { Score1 = 92, Score2 = 78, Weight1 = 0.3, Weight2 = 0.7 }
-                    // Add more rows as needed.
-                };
+                // Header row
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Value1");
+                ws.Cells["C1"].PutValue("Weight1");
+                ws.Cells["D1"].PutValue("Value2");
+                ws.Cells["E1"].PutValue("Weight2");
+                ws.Cells["F1"].PutValue("Weighted Avg");
 
-                // Write data and calculate weighted average manually.
-                Worksheet worksheet = workbook.Worksheets[0];
-                int startRow = 1; // Zero‑based index; row 1 is the second row (below headers).
+                // Row 2 contains smart markers that will be expanded for each DataTable row
+                // Note: Smart markers are prefixed with '&='
+                ws.Cells["A2"].PutValue("&=Item");
+                ws.Cells["B2"].PutValue("&=Value1");
+                ws.Cells["C2"].PutValue("&=Weight1");
+                ws.Cells["D2"].PutValue("&=Value2");
+                ws.Cells["E2"].PutValue("&=Weight2");
 
-                foreach (var row in rows)
-                {
-                    worksheet.Cells[startRow, 0].PutValue(row.Score1);
-                    worksheet.Cells[startRow, 1].PutValue(row.Score2);
-                    worksheet.Cells[startRow, 2].PutValue(row.Weight1);
-                    worksheet.Cells[startRow, 3].PutValue(row.Weight2);
+                // Formula smart marker for weighted average:
+                // WeightedAvg = (Weight1*Value1 + Weight2*Value2) / (Weight1 + Weight2)
+                // The formula string must start with '=', and each field is referenced with '&='
+                ws.Cells["F2"].Formula = "=(&=Weight1*Value1 + &=Weight2*Value2)/(&=Weight1 + &=Weight2)";
 
-                    // Calculate weighted average.
-                    double weightedAvg = (row.Score1 * row.Weight1 + row.Score2 * row.Weight2) /
-                                         (row.Weight1 + row.Weight2);
-                    worksheet.Cells[startRow, 4].PutValue(weightedAvg);
+                // Define the smart marker range (the area that will be repeated)
+                // The range includes the header row and the data row with smart markers.
+                // Using the WorkbookDesigner, we will set the data source name to match the DataTable name.
+                // No explicit range definition is required; the designer will detect the smart markers.
 
-                    startRow++;
-                }
+                // ---------------------------------
+                // 3. Bind data source using WorkbookDesigner
+                // ---------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(wb);
+                // The DataTable name ("Items") will be used as the smart marker collection name.
+                // Since we used simple field names without a collection prefix, we can bind directly.
+                designer.SetDataSource(dt);
+                // Process the smart markers – this expands the rows and evaluates the formula.
+                designer.Process();
 
-                // Save the resulting workbook.
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+                // ---------------------------------
+                // 4. Save the result
+                // ---------------------------------
+                string outputPath = "WeightedAverageResult.xlsx";
+                wb.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while generating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

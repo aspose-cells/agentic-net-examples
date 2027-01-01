@@ -1,39 +1,73 @@
-// Title: Enable fallback border styling in HTML export using Aspose.Cells HtmlSaveOptions (C#)
-// Common Searches: Aspose.Cells HtmlSaveOptions SimilarBorderStyle true C# example | How to provide fallback borders for HTML output in Aspose.Cells | Set SimilarBorderStyle property when saving workbook as HTML with Aspose.Cells | HTML export border compatibility for older browsers using Aspose.Cells C# | Configure HtmlSaveOptions to use similar border style in Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions SimilarBorderStyle | fallback border style HTML export | C# Aspose.Cells HTML save options | browser compatibility borders Aspose.Cells | export workbook to HTML with border fallback
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
-// The example creates a Workbook, adds data, sets HtmlSaveOptions.SimilarBorderStyle to true to enable fallback border styling for browsers that lack full CSS support, and saves the workbook as an HTML file using Aspose.Cells in C#.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Define output HTML file name
+            string outputHtml = "ExportedWorkbook.html";
 
-            // Add some sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample");
-            sheet.Cells["B1"].PutValue("Data");
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // The SimilarBorderStyle property is not available in the current Aspose.Cells API.
-            // Adjust other border-related options here if needed.
+                // Populate sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.20);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(0.80);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(2.50);
 
-            // Save the workbook as HTML
-            string outputPath = "output.html";
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Apply a thick border to the header row
+                Style headerStyle = workbook.CreateStyle();
+                headerStyle.Font.IsBold = true;
+                headerStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
+                headerStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
+                headerStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
+                headerStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
+                headerStyle.Borders[BorderType.TopBorder].Color = Color.Black;
+                headerStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+                headerStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
+                headerStyle.Borders[BorderType.RightBorder].Color = Color.Black;
+
+                // Apply the style to header cells
+                sheet.Cells["A1"].SetStyle(headerStyle);
+                sheet.Cells["B1"].SetStyle(headerStyle);
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Export grid lines to make the HTML easier to view
+                    ExportGridLines = true,
+
+                    // Set a page title
+                    PageTitle = "Sample Workbook Export"
+                };
+
+                // Save the workbook as HTML
+                workbook.Save(outputHtml, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved to HTML file: {Path.GetFullPath(outputHtml)}");
+                Console.WriteLine("ExportGridLines was set to true to improve visibility of the HTML output.");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information
+                Console.Error.WriteLine("An error occurred during the HTML export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.ExitCode = 1;
+            }
         }
     }
 }

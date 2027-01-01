@@ -1,74 +1,63 @@
-// Title: How to add a calculated item to a pivot field in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add calculated item to pivot table field example | Create custom calculated item in Excel pivot using Aspose.Cells .NET | Add calculated item to row field of pivot table with Aspose.Cells API | Programmatically insert calculated item into Excel pivot table using C# | Aspose.Cells AddCalculatedItem method usage for pivot tables
-// Tags: Aspose.Cells AddCalculatedItem API | C# pivot table calculated item | Excel workbook pivot field modification | programmatic pivot table item creation | Aspose.Cells pivot table custom formula
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, finds a specific pivot table and its row field, then calls the field's AddCalculatedItem method with a custom expression to create a new calculated item, and finally saves the updated workbook.
-class AddCalculatedItemExample
+namespace AddCalculatedItemDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook
-        // (Replace with the actual path to your Excel file)
-        string inputPath = "input.xlsx";
-        Workbook workbook = new Workbook(inputPath);
-
-        // Access the first worksheet (or specify the appropriate one)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Get the first pivot table on the worksheet (or locate by name)
-        // (Replace "PivotTable1" with the actual name if needed)
-        PivotTable pivotTable = null;
-        foreach (PivotTable pt in worksheet.PivotTables)
+        static void Main(string[] args)
         {
-            if (pt.Name == "PivotTable1")
+            try
             {
-                pivotTable = pt;
-                break;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate sample data for the pivot table
+                cells["A1"].Value = "Fruit";
+                cells["A2"].Value = "grape";
+                cells["A3"].Value = "kiwi";
+                cells["A4"].Value = "grape";
+                cells["A5"].Value = "kiwi";
+
+                cells["B1"].Value = "Sales";
+                cells["B2"].Value = 50;
+                cells["B3"].Value = 70;
+                cells["B4"].Value = 30;
+                cells["B5"].Value = 20;
+
+                // Add a pivot table that covers the data range A1:B5
+                int pivotIndex = sheet.PivotTables.Add("A1:B5", "D1", "FruitPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields: Fruit as a row field and Sales as a data field
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Retrieve the row field (Fruit) to which we will add a calculated item
+                PivotField fruitField = pivot.RowFields[0];
+
+                // Add a calculated item that sums the sales of grape and kiwi
+                // The formula uses the item names exactly as they appear in the source data
+                fruitField.AddCalculatedItem("grape_kiwi_total", "=grape + kiwi");
+
+                // Refresh the pivot cache and recalculate the pivot table to apply the new item
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the workbook
+                string outputPath = "PivotWithCalculatedItem.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Error while creating pivot table with calculated item:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
-
-        if (pivotTable == null)
-        {
-            Console.WriteLine("Pivot table not found.");
-            return;
-        }
-
-        // Locate the field to which the calculated item will be added
-        // (Replace "FieldName" with the actual field name)
-        PivotField field = null;
-        foreach (PivotField pf in pivotTable.RowFields) // adjust collection if field is in column/ data area
-        {
-            if (pf.Name == "FieldName")
-            {
-                field = pf;
-                break;
-            }
-        }
-
-        if (field == null)
-        {
-            Console.WriteLine("Field not found in the pivot table.");
-            return;
-        }
-
-        // Add a calculated item to the field
-        // (Replace "NewItem" with the desired calculated item name
-        //  and "Expression" with the formula, e.g., "[Sales] * 0.1")
-        string calculatedItemName = "NewItem";
-        string expression = "[Sales] * 0.1";
-
-        // The AddCalculatedItem method creates the item with the given expression
-        field.AddCalculatedItem(calculatedItemName, expression);
-
-        // Save the workbook with the new calculated item
-        // (Replace with the desired output path)
-        string outputPath = "output.xlsx";
-        workbook.Save(outputPath);
-
-        Console.WriteLine("Calculated item added and workbook saved successfully.");
     }
 }

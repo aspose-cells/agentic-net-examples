@@ -1,71 +1,75 @@
-// Title: Resize an Excel slicer by setting explicit width and height with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set slicer width and height | how to programmatically change Excel slicer size using Aspose | adjust slicer dimensions in a workbook with Aspose.Cells .NET | resize slicer to specific points Aspose.Cells example | set slicer layout consistency Aspose.Cells C# code
-// Tags: slicer width property Aspose.Cells | slicer height property Aspose.Cells | resize Excel slicer programmatically C# | set slicer dimensions .NET workbook | Aspose.Cells slicer layout adjustment | configure slicer size points Aspose
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Required for Slicer class
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The example loads an existing workbook, locates the slicer named "Slicer1" on the first worksheet, assigns a Width of 300 points and a Height of 200 points, ensures the output folder exists, and saves the modified file, demonstrating how to control slicer size for consistent layout using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Populate sample data for the pivot table
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Product");
+            cells["C1"].PutValue("Quantity");
 
-            // Access the first worksheet (adjust index/name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            cells["A2"].PutValue("Fruits");
+            cells["B2"].PutValue("Apple");
+            cells["C2"].PutValue(10);
 
-            // Retrieve the slicer by its name
-            Slicer slicer = null;
-            try
-            {
-                slicer = worksheet.Slicers["Slicer1"];
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error retrieving slicer: {ex.Message}");
-            }
+            cells["A3"].PutValue("Fruits");
+            cells["B3"].PutValue("Banana");
+            cells["C3"].PutValue(15);
 
-            if (slicer == null)
-            {
-                Console.WriteLine("Error: Slicer \"Slicer1\" not found in the worksheet.");
-                return;
-            }
+            cells["A4"].PutValue("Vegetables");
+            cells["B4"].PutValue("Carrot");
+            cells["C4"].PutValue(8);
 
-            // Assign specific layout dimensions (values are in points)
-            slicer.Width = 300;   // Desired width
-            slicer.Height = 200;  // Desired height
+            cells["A5"].PutValue("Vegetables");
+            cells["B5"].PutValue("Tomato");
+            cells["C5"].PutValue(12);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Add a pivot table based on the data range
+            int pivotIndex = sheet.PivotTables.Add("A1:C5", "E1", "PivotTable1");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // Save the workbook with the resized slicer
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // Configure the pivot table fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Add a slicer linked to the "Category" field of the pivot table
+            int slicerIndex = sheet.Slicers.Add(pivot, "Category", "CategorySlicer");
+            Slicer slicer = sheet.Slicers[slicerIndex];
+
+            // Optional: set a caption for the slicer
+            slicer.Caption = "Category";
+
+            // Resize the slicer by assigning explicit height and width (in pixels)
+            slicer.HeightPixel = 150; // Height in pixels
+            slicer.WidthPixel = 250;  // Width in pixels
+
+            // Ensure layout consistency by setting the number of columns (optional)
+            slicer.NumberOfColumns = 1;
+
+            // Save the workbook to a file
+            string outputPath = "SlicerResized.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

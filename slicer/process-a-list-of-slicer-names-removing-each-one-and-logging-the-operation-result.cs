@@ -1,96 +1,117 @@
-// Title: Remove specified slicers from all worksheets in an Excel file using Aspose.Cells for .NET
-// Common Searches: C# code to delete slicers by name in an Excel workbook with Aspose.Cells | How to iterate through worksheet slicer collections and remove them using Aspose.Cells .NET | Aspose.Cells example for removing multiple slicers and logging results | Delete specific slicer objects from each sheet in a .xlsx using Aspose.Cells | Saving an Excel file after slicer removal with Aspose.Cells C#
-// Tags: aspnet remove slicer Aspose.Cells | worksheet slicer collection iteration .NET | bulk slicer deletion Excel Aspose | slicer removal audit log Aspose.Cells | save workbook after slicer cleanup C#
+// Title: Remove multiple slicers by name from an Excel workbook and detach pivot connections using Aspose.Cells for .NET
+// Common Searches: asp.net remove slicer from worksheet using Aspose.Cells | how to delete slicers by name in an Excel file with Aspose.Cells C# | detach pivot table connections before removing a slicer with Aspose.Cells | iterate through all worksheets to delete specific slicers Aspose.Cells | log slicer removal results while processing an Excel workbook in C# | bulk delete slicers from an Excel workbook using Aspose.Cells API
+// Tags: Aspose.Cells slicer deletion C# | detach pivot table connections Aspose.Cells | iterate worksheets slicer collection Aspose.Cells | bulk slicer removal Excel Aspose.Cells | log slicer removal results C#
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Required for Slicer and SlicerCollection
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Pivot;
 
-// The sample loads an input workbook, defines a list of slicer names, loops through every worksheet, searches each worksheet's slicer collection for matching names, removes any found slicers while outputting success or not‑found messages, handles exceptions, ensures the output directory exists, and saves the modified workbook to the specified output path.
-class Program
+namespace SlicerRemovalDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, loops through every worksheet, and for each slicer name in a predefined list it searches the worksheet's SlicerCollection, optionally detaches any linked pivot tables, removes the slicer, logs the outcome, and finally saves the updated workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
-            }
+            // Input and output file paths (adjust as needed)
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Names of slicers to be removed
-            List<string> slicerNames = new List<string>
+            // List of slicer names to be removed
+            List<string> slicerNamesToRemove = new List<string>
             {
                 "Slicer1",
                 "Slicer2",
                 "Slicer3"
             };
 
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Access slicer collection of the current worksheet
-                SlicerCollection slicers = sheet.Slicers;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Process each slicer name
-                foreach (string slicerName in slicerNames)
+                // Iterate through all worksheets because slicers can be on any sheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    try
+                    // Get the slicer collection for the current worksheet
+                    SlicerCollection slicers = sheet.Slicers;
+
+                    // If there are no slicers on this sheet, continue to next sheet
+                    if (slicers == null || slicers.Count == 0)
                     {
-                        // Find slicer by name (manual search because GetObjectByName is not available)
-                        Slicer targetSlicer = null;
-                        foreach (Slicer s in slicers)
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no slicers.");
+                        continue;
+                    }
+
+                    // Process each slicer name that we want to remove
+                    foreach (string slicerName in slicerNamesToRemove)
+                    {
+                        // Find the slicer index by name
+                        int slicerIndex = -1;
+                        for (int i = 0; i < slicers.Count; i++)
                         {
-                            if (s.Name.Equals(slicerName, StringComparison.OrdinalIgnoreCase))
+                            Slicer s = slicers[i];
+                            // The Slicer class exposes a Name property
+                            if (string.Equals(s.Name, slicerName, StringComparison.OrdinalIgnoreCase))
                             {
-                                targetSlicer = s;
+                                slicerIndex = i;
                                 break;
                             }
                         }
 
-                        if (targetSlicer != null)
+                        // If found, remove it; otherwise log that it was not found
+                        if (slicerIndex >= 0)
                         {
-                            // Remove the slicer
-                            slicers.Remove(targetSlicer);
-                            Console.WriteLine($"Removed slicer '{slicerName}' from worksheet '{sheet.Name}'.");
+                            // Before removal, optionally remove any pivot connections to avoid dangling references
+                            // This is defensive; if the slicer is linked to pivot tables, we detach it first.
+                            try
+                            {
+                                Slicer slicerToRemove = slicers[slicerIndex];
+                                // Detach from all connected pivot tables
+                                // The Slicer class does not expose a collection of connected pivots,
+                                // but calling RemovePivotConnection for each known pivot is safe.
+                                // We'll iterate through all pivot tables in the workbook.
+                                foreach (Worksheet ws in workbook.Worksheets)
+                                {
+                                    foreach (PivotTable pt in ws.PivotTables)
+                                    {
+                                        try
+                                        {
+                                            slicerToRemove.RemovePivotConnection(pt);
+                                        }
+                                        catch
+                                        {
+                                            // Ignore if the slicer is not connected to this pivot table
+                                        }
+                                    }
+                                }
+                            }
+                            catch (Exception exDetach)
+                            {
+                                Console.WriteLine($"Warning: Failed to detach pivot connections for slicer \"{slicerName}\" on sheet \"{sheet.Name}\": {exDetach.Message}");
+                            }
+
+                            // Remove the slicer from the collection
+                            slicers.RemoveAt(slicerIndex);
+                            Console.WriteLine($"Removed slicer \"{slicerName}\" from worksheet \"{sheet.Name}\".");
                         }
                         else
                         {
-                            Console.WriteLine($"Slicer '{slicerName}' not found in worksheet '{sheet.Name}'.");
+                            Console.WriteLine($"Slicer \"{slicerName}\" not found on worksheet \"{sheet.Name}\".");
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing slicer '{slicerName}' in worksheet '{sheet.Name}': {ex.Message}");
-                    }
                 }
-            }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

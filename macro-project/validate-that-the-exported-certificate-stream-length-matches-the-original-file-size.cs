@@ -1,41 +1,148 @@
-// Title: How to verify that a workbook saved to a MemoryStream retains the original XLSX file size using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# compare original XLSX file size with MemoryStream length after workbook.Save | check if exported Excel stream size matches source file size in .NET | validate workbook.Save memory stream byte count equals original file length Aspose.Cells | detect size mismatch when saving workbook to MemoryStream using Aspose.Cells | C# get original file size and compare to saved stream length Aspose.Cells
-// Tags: workbook.Save memory stream Aspose.Cells | source file size vs exported stream length | Excel byte count validation C# | Aspose.Cells exported stream size check | verify XLSX size consistency after Save
-
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads an XLSX file into an Aspose.Cells Workbook, records the original file size, saves the workbook to a MemoryStream with SaveFormat.Xlsx, and then compares the stream's Length to the original size, outputting whether the sizes match.
-class Program
+namespace AsposeCellsCertificateValidation
 {
-    static void Main()
+    class Program
     {
-        // Path to the original Excel file
-        string filePath = "input.xlsx";
-
-        // Load the workbook from the file
-        Workbook workbook = new Workbook(filePath);
-
-        // Get the original file size in bytes
-        long originalFileSize = new FileInfo(filePath).Length;
-
-        // Export the workbook to a memory stream in the same format
-        using (MemoryStream exportedStream = new MemoryStream())
+        static void Main(string[] args)
         {
-            workbook.Save(exportedStream, SaveFormat.Xlsx);
+            // Paths – adjust these to point to real files on your machine
+            string certificatePath = "certificate.pfx";          // Existing certificate with private key
+            string certificatePassword = "password";            // Password for the .pfx file
+            string signedWorkbookPath = "SignedWorkbook.xlsm";  // Workbook that will be signed
+            string exportedCertPath = "ExportedCert.cer";       // File where CertRawData will be saved
 
-            // Length of the exported stream (in bytes)
-            long exportedSize = exportedStream.Length;
-
-            // Validate that the exported stream length matches the original file size
-            if (exportedSize == originalFileSize)
+            // Verify that the certificate file exists
+            if (!File.Exists(certificatePath))
             {
-                Console.WriteLine("Exported stream length matches the original file size.");
+                Console.WriteLine($"Certificate file not found: {certificatePath}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 1. Create a simple workbook and sign its VBA project
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
+            sheet.Cells["A1"].PutValue("Signed VBA Project Demo");
+
+            // Add a dummy VBA module so that a VBA project exists
+            VbaProject vbaProject = workbook.VbaProject;
+            int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
+            VbaModule module = vbaProject.Modules[moduleIndex];
+            module.Codes = "Sub Hello()\n    MsgBox \"Hello from VBA!\"\nEnd Sub";
+
+            // Load the certificate and create a DigitalSignature object
+            X509Certificate2 cert;
+            try
+            {
+                cert = new X509Certificate2(certificatePath, certificatePassword);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load certificate: {ex.Message}");
+                return;
+            }
+
+            DigitalSignature digitalSignature = new DigitalSignature(cert, "Signed by Aspose.Cells demo", DateTime.UtcNow);
+
+            // Sign the VBA project
+            try
+            {
+                vbaProject.Sign(digitalSignature);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error signing VBA project: {ex.Message}");
+                return;
+            }
+
+            // Save the signed workbook
+            try
+            {
+                workbook.Save(signedWorkbookPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Signed workbook saved to: {signedWorkbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save signed workbook: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Load the signed workbook and extract the certificate raw data
+            // -----------------------------------------------------------------
+            if (!File.Exists(signedWorkbookPath))
+            {
+                Console.WriteLine($"Signed workbook not found: {signedWorkbookPath}");
+                return;
+            }
+
+            Workbook loadedWorkbook;
+            try
+            {
+                loadedWorkbook = new Workbook(signedWorkbookPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load signed workbook: {ex.Message}");
+                return;
+            }
+
+            VbaProject loadedVbaProject = loadedWorkbook.VbaProject;
+            if (!loadedVbaProject.IsSigned)
+            {
+                Console.WriteLine("The loaded workbook's VBA project is not signed.");
+                return;
+            }
+
+            byte[] certRawData = loadedVbaProject.CertRawData;
+            if (certRawData == null || certRawData.Length == 0)
+            {
+                Console.WriteLine("Certificate raw data is empty.");
+                return;
+            }
+
+            // Export the raw data to a .cer file
+            try
+            {
+                File.WriteAllBytes(exportedCertPath, certRawData);
+                Console.WriteLine($"Certificate raw data exported to: {exportedCertPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write exported certificate file: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Validate that the exported file size matches the raw data length
+            // -----------------------------------------------------------------
+            if (!File.Exists(exportedCertPath))
+            {
+                Console.WriteLine($"Exported certificate file not found: {exportedCertPath}");
+                return;
+            }
+
+            long fileSize = new FileInfo(exportedCertPath).Length;
+            long rawDataLength = certRawData.Length;
+
+            Console.WriteLine($"Exported certificate file size: {fileSize} bytes");
+            Console.WriteLine($"Certificate raw data length   : {rawDataLength} bytes");
+
+            if (fileSize == rawDataLength)
+            {
+                Console.WriteLine("Validation SUCCESS: Exported certificate size matches the original raw data length.");
             }
             else
             {
-                Console.WriteLine($"Size mismatch: original = {originalFileSize} bytes, exported = {exportedSize} bytes.");
+                Console.WriteLine("Validation FAILURE: Size mismatch between exported certificate and raw data.");
             }
         }
     }

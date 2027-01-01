@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Image Rendering Agent
 category: working-with-images
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Render Excel worksheets, workbooks, and charts to image formats in C#
 primary_apis: [SheetRender, WorkbookRender, ImageOrPrintOptions, Chart.ToImage]
 search_intents: [convert Excel to PNG in C#, render worksheet to image, Excel to TIFF without Microsoft Excel, export chart to SVG]
 related_categories: [../working-with-charts/, ../working-with-pdf/, ../working-with-html/, ../working-with-worksheets/]
+package_version: 26.11.0
+file_count: 103
 ---
 
 # Aspose.Cells Image Rendering Agent Instructions
@@ -122,3 +124,9 @@ Aspose.Cells renders without Microsoft Excel. Different machines can produce dif
 
 The example compiles, runs, uses a verified rendering API, produces a nonempty image of the stated format, checks the claimed page or chart result, and introduces no unrelated dependency.
 
+
+## Release catalog
+
+This category contains **103** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-images` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `Aspose.Cells.Charts`, `Aspose.Cells.Slides`, `System`, `System.IO`, `System.Text`, `System.Threading.Tasks`, `System.Drawing`, `System.Net.Http`, `System.Collections.Generic`, `System.Diagnostics`, `System.Drawing.Imaging`, `System.IO.Compression`, `System.Net.Http.Headers`, `System.Security.Cryptography`, `System.Xml`, `System.Net`, `System.Net.Mail`, `System.Text.Json`, `System.Text.RegularExpressions`, `System.Net.Mime`, `System.Threading`, `Azure.Storage.Blobs`, `Azure.Storage.Blobs.Models`, `System.Collections`, `System.Globalization`, `System.Xml.Schema`. Import only the namespaces required by the selected source file.

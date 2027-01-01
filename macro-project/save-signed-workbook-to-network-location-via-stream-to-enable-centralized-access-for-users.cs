@@ -1,122 +1,71 @@
-// Title: How to save a digitally signed Excel workbook to a UNC network share using Aspose.Cells and MemoryStream in C#
-// Common Searches: C# code to apply an X509 certificate to an Excel file with Aspose.Cells and write it to a network path | Saving a signed XLSX to a UNC share using Aspose.Cells memory stream | Aspose.Cells digital signature then copy workbook to remote folder in C# | Write signed workbook to network location without creating a temporary file using Aspose.Cells | Ensure target directory exists before saving a signed Excel file via Aspose.Cells
-// Tags: Aspose.Cells X509 digital signature | export signed workbook via MemoryStream | write XLSX to UNC network share | create destination folder before saving Excel | use FileStream for network workbook output
+// Title: Save a digitally signed macro‑enabled Excel workbook to a UNC network share with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells sign VBA project and write the .xlsm file to a network share | how to save a signed macro‑enabled workbook to a UNC path using Aspose.Cells | Aspose.Cells example loading X509Certificate2 to digitally sign a workbook VBA project | using FileStream with Aspose.Cells to store a signed Excel file on a shared folder | convert regular workbook to .xlsm before applying digital signature with Aspose.Cells
+// Tags: Aspose.Cells VBA digital signature | save signed xlsm to UNC share | C# FileStream workbook.Save network location | macro‑enabled workbook conversion Aspose.Cells | X509Certificate2 signing Aspose.Cells
 
 using System;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 using Aspose.Cells.DigitalSignatures;
 
-namespace AsposeCellsNetworkSave
+namespace SaveSignedWorkbook
 {
-    // The example loads an Excel workbook, loads an X509 .pfx certificate, adds a digital signature (using reflection to access the DigitalSignatureCollection), ensures the destination folder exists, saves the workbook to a MemoryStream in XLSX format, and copies the stream to a UNC network share with a FileStream, handling errors throughout.
+    // The sample loads a local .xlsm workbook, ensures it contains a VBA project (converting to macro‑enabled format if necessary), loads an X509Certificate2 from a PFX file, creates a DigitalSignature, signs the workbook's VBA project, and then saves the signed workbook directly to a UNC network share using a FileStream.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 3)
-            {
-                Console.WriteLine("Usage: AsposeCellsNetworkSave.exe <inputWorkbookPath> <pfxCertificatePath> <networkDestinationPath>");
-                Console.WriteLine(@"Example: AsposeCellsNetworkSave.exe C:\Docs\Report.xlsx C:\Certs\mycert.pfx \\Server\Share\SignedReport.xlsx");
-                return;
-            }
+            // Path to the source workbook (must be macro‑enabled for VBA signing)
+            string sourceWorkbookPath = "input.xlsm";
 
-            string inputWorkbookPath = args[0];
-            string certificatePath = args[1];
-            string networkDestinationPath = args[2];
+            // Path to the digital certificate (PFX) and its password
+            string certificatePath = "mycert.pfx";
+            string certificatePassword = "password";
 
-            // Verify input files exist
-            if (!File.Exists(inputWorkbookPath))
-            {
-                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
-                return;
-            }
-
-            if (!File.Exists(certificatePath))
-            {
-                Console.WriteLine($"Error: Certificate file not found at '{certificatePath}'.");
-                return;
-            }
+            // UNC network location where the signed workbook will be stored
+            string networkFilePath = @"\\fileserver\shared\SignedWorkbook.xlsm";
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputWorkbookPath);
-                Console.WriteLine("Workbook loaded successfully.");
+                // Load the workbook from the local file system
+                Workbook workbook = new Workbook(sourceWorkbookPath);
 
-                // Load the certificate (no password assumed)
-                X509Certificate2 certificate;
-                try
+                // Ensure the workbook contains a VBA project; if not, convert it to a macro‑enabled workbook
+                if (workbook.VbaProject == null)
                 {
-                    certificate = new X509Certificate2(certificatePath);
+                    Console.WriteLine("Workbook does not contain a VBA project. Converting to macro‑enabled format.");
+                    string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
+                    workbook.Save(tempPath, SaveFormat.Xlsm);
+                    workbook = new Workbook(tempPath);
+                    File.Delete(tempPath);
                 }
-                catch (Exception certEx)
-                {
-                    Console.WriteLine("Failed to load certificate:");
-                    Console.WriteLine(certEx.Message);
-                    return;
-                }
-                Console.WriteLine("Certificate loaded successfully.");
+
+                // Load the signing certificate
+                X509Certificate2 cert = new X509Certificate2(certificatePath, certificatePassword);
 
                 // Create a digital signature instance
-                DigitalSignature signature = new DigitalSignature(
-                    certificate,
-                    "Signed by Aspose.Cells example",
-                    DateTime.UtcNow);
+                DigitalSignature digitalSignature = new DigitalSignature(
+                    cert,
+                    "Signed by Aspose.Cells demo",
+                    DateTime.Now
+                );
 
-                // Apply the signature using reflection to avoid compile‑time dependency on the property
-                try
+                // Sign the VBA project inside the workbook
+                workbook.VbaProject.Sign(digitalSignature);
+                Console.WriteLine("VBA project signed successfully.");
+
+                // Save the signed workbook directly to the network location using a stream
+                using (FileStream networkStream = new FileStream(networkFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    var dsProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-                    if (dsProp != null)
-                    {
-                        var dsCollection = dsProp.GetValue(workbook);
-                        var addMethod = dsCollection?.GetType().GetMethod("Add");
-                        addMethod?.Invoke(dsCollection, new object[] { signature });
-                        Console.WriteLine("Digital signature applied to workbook.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("DigitalSignatureCollection not available in this Aspose.Cells version. Skipping signing.");
-                    }
-                }
-                catch (Exception signEx)
-                {
-                    Console.WriteLine("Error while applying digital signature:");
-                    Console.WriteLine(signEx.Message);
+                    workbook.Save(networkStream, SaveFormat.Xlsm);
                 }
 
-                // Ensure the target directory exists
-                string targetDir = Path.GetDirectoryName(networkDestinationPath);
-                if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
-                {
-                    Directory.CreateDirectory(targetDir);
-                }
-
-                // Save the signed workbook to a memory stream first
-                using (MemoryStream memoryStream = new MemoryStream())
-                {
-                    workbook.Save(memoryStream, SaveFormat.Xlsx);
-                    Console.WriteLine("Workbook saved to memory stream.");
-
-                    memoryStream.Position = 0; // Reset stream position
-
-                    // Write the stream to the network location
-                    using (FileStream networkStream = new FileStream(networkDestinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        memoryStream.CopyTo(networkStream);
-                    }
-
-                    Console.WriteLine($"Signed workbook successfully written to network location: {networkDestinationPath}");
-                }
+                Console.WriteLine($"Signed workbook has been saved to network location: {networkFilePath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

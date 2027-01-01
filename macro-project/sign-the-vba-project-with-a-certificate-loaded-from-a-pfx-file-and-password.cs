@@ -1,6 +1,6 @@
-// Title: How to sign a VBA project in an XLSM workbook using a PFX certificate with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells sign VBA project with PFX certificate | Programmatically add digital signature to macro-enabled Excel file using Aspose.Cells | Load X509Certificate2 from .pfx and apply to VBA project in Aspose.Cells | Verify VBA project signature after signing with Aspose.Cells in .NET | Create or ensure VBA project exists before signing with Aspose.Cells
-// Tags: aspocells vba project digital signature | c# load pfx certificate for vba signing | aspocells sign macro-enabled workbook | verify vba project signature aspocells | add vba module before signing aspocells
+// Title: Sign a VBA project in a macro‑enabled Excel workbook using a PFX certificate with Aspose.Cells for .NET (C#)
+// Common Searches: C# example to digitally sign a VBA project in an .xlsm file with a PFX certificate using Aspose.Cells | How to load a .pfx certificate and sign Excel macros programmatically with Aspose.Cells | Aspose.Cells .NET code to verify VBA project signature after signing | Convert a regular workbook to macro‑enabled format before signing VBA with Aspose.Cells | Command‑line tool for signing Excel VBA projects using Aspose.Cells and a password‑protected PFX
+// Tags: Aspose.Cells VBA project digital signing | C# PFX certificate loading Aspose.Cells | sign .xlsm workbook macros programmatically | macro-enabled workbook conversion Aspose.Cells | VBA project signature status check Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,101 +9,97 @@ using Aspose.Cells;
 using Aspose.Cells.Vba;
 using Aspose.Cells.DigitalSignatures;
 
-namespace AsposeCellsVbaSigning
+namespace VbaProjectSigner
 {
-    // The example loads or creates a macro-enabled XLSM workbook, ensures a VBA project is present, optionally adds a demo VBA module, loads an X509Certificate2 from a PFX file using the supplied password, creates a DigitalSignature object, signs the VBA project, saves the signed workbook, and finally reloads the file to confirm that the VBA project is signed and the signature is valid.
+    // The sample loads a macro‑enabled workbook (or converts a regular workbook to .xlsm), reads a password‑protected PFX certificate, creates an Aspose.Cells.DigitalSignature, signs the workbook's VBA project, saves the signed file, and then reloads it to confirm that the VBA project is marked as signed and the signature is valid.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the input workbook, certificate file and output workbook.
-            // Adjust these paths as needed for your environment.
-            string inputWorkbookPath = "input.xlsm";
-            string certificatePath = "cert.pfx";
-            string certificatePassword = "password";
-            string outputWorkbookPath = "SignedVbaProject.xlsm";
+            // Expected arguments:
+            // 0 - Path to the input workbook (must be macro-enabled, e.g., .xlsm)
+            // 1 - Path where the signed workbook will be saved
+            // 2 - Path to the PFX certificate file
+            // 3 - Password for the PFX certificate
+            if (args.Length != 4)
+            {
+                Console.WriteLine("Usage: VbaProjectSigner <inputWorkbookPath> <outputWorkbookPath> <certificatePfxPath> <certificatePassword>");
+                return;
+            }
+
+            string inputWorkbookPath = args[0];
+            string outputWorkbookPath = args[1];
+            string certificatePath = args[2];
+            string certificatePassword = args[3];
+
+            // Validate input files
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
+                return;
+            }
+
+            if (!File.Exists(certificatePath))
+            {
+                Console.WriteLine($"Error: Certificate file not found at '{certificatePath}'.");
+                return;
+            }
 
             try
             {
-                // Verify that the certificate file exists.
-                if (!File.Exists(certificatePath))
-                {
-                    Console.WriteLine($"Certificate file not found: {certificatePath}");
-                    return;
-                }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
 
-                // Load or create the workbook.
-                Workbook workbook;
-                if (File.Exists(inputWorkbookPath))
-                {
-                    workbook = new Workbook(inputWorkbookPath);
-                    Console.WriteLine($"Loaded workbook: {inputWorkbookPath}");
-                }
-                else
-                {
-                    Console.WriteLine("Input workbook not found. Creating a new macro-enabled workbook.");
-                    workbook = new Workbook();
-                    // Save as macro-enabled to ensure a VBA project container exists.
-                    string tempPath = "temp.xlsm";
-                    workbook.Save(tempPath, SaveFormat.Xlsm);
-                    workbook = new Workbook(tempPath);
-                    File.Delete(tempPath);
-                }
-
-                // Ensure the workbook has a VBA project.
+                // Ensure the workbook contains a VBA project.
+                // If the workbook was not originally macro-enabled, we need to save it as .xlsm and reload.
                 if (workbook.VbaProject == null)
                 {
-                    Console.WriteLine("Workbook does not contain a VBA project. Creating one.");
-                    string tempPath = "temp.xlsm";
+                    Console.WriteLine("The workbook does not contain a VBA project. Converting to macro-enabled format.");
+                    string tempPath = Path.Combine(Path.GetDirectoryName(outputWorkbookPath) ?? "", "temp_macro_enabled.xlsm");
                     workbook.Save(tempPath, SaveFormat.Xlsm);
                     workbook = new Workbook(tempPath);
                     File.Delete(tempPath);
                 }
 
                 VbaProject vbaProject = workbook.VbaProject;
-
-                // Add a simple VBA module if none exist.
-                if (vbaProject.Modules.Count == 0)
+                if (vbaProject == null)
                 {
-                    // Use VbaModuleType.Class (Standard is not defined in the current API).
-                    int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
-                    VbaModule module = vbaProject.Modules[moduleIndex];
-                    module.Codes = "Sub HelloWorld()\r\n    MsgBox \"Hello from signed VBA!\"\r\nEnd Sub";
-                    Console.WriteLine("Added a demo VBA module to the project.");
-                }
-
-                // Load the certificate from the PFX file.
-                X509Certificate2 certificate;
-                try
-                {
-                    certificate = new X509Certificate2(certificatePath, certificatePassword);
-                }
-                catch (Exception certEx)
-                {
-                    Console.WriteLine("Failed to load certificate:");
-                    Console.WriteLine(certEx.Message);
+                    Console.WriteLine("Failed to obtain VBA project after conversion.");
                     return;
                 }
 
-                Console.WriteLine($"Loaded certificate: Subject = {certificate.Subject}");
+                // Load the certificate from the PFX file
+                X509Certificate2 certificate = new X509Certificate2(certificatePath, certificatePassword, X509KeyStorageFlags.MachineKeySet);
+                if (!certificate.HasPrivateKey)
+                {
+                    Console.WriteLine("The provided certificate does not contain a private key required for signing.");
+                    return;
+                }
 
-                // Create a DigitalSignature object using the certificate.
-                DigitalSignature digitalSignature = new DigitalSignature(certificate, "Signed by Aspose.Cells example", DateTime.Now);
-                Console.WriteLine("DigitalSignature object created.");
+                // Create a DigitalSignature instance
+                DigitalSignature digitalSignature = new DigitalSignature(certificate, "Signed by VbaProjectSigner", DateTime.UtcNow);
 
-                // Sign the VBA project.
+                // Sign the VBA project
                 vbaProject.Sign(digitalSignature);
                 Console.WriteLine("VBA project signed successfully.");
 
-                // Save the signed workbook.
+                // Save the signed workbook
                 workbook.Save(outputWorkbookPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Signed workbook saved to: {outputWorkbookPath}");
+                Console.WriteLine($"Signed workbook saved to '{outputWorkbookPath}'.");
 
-                // Verify the signature by reloading the file.
-                Workbook verifyWorkbook = new Workbook(outputWorkbookPath);
-                bool isSigned = verifyWorkbook.VbaProject.IsSigned;
-                bool isValidSigned = verifyWorkbook.VbaProject.IsValidSigned;
-                Console.WriteLine($"Verification - IsSigned: {isSigned}, IsValidSigned: {isValidSigned}");
+                // Verify the signature by reloading the file
+                Workbook verificationWorkbook = new Workbook(outputWorkbookPath);
+                VbaProject verificationProject = verificationWorkbook.VbaProject;
+
+                if (verificationProject != null && verificationProject.IsSigned)
+                {
+                    Console.WriteLine("Verification: VBA project is marked as signed.");
+                    Console.WriteLine($"Verification: Signature validity = {verificationProject.IsValidSigned}");
+                }
+                else
+                {
+                    Console.WriteLine("Verification: VBA project is not recognized as signed.");
+                }
             }
             catch (Exception ex)
             {

@@ -1,72 +1,93 @@
-// Title: Encrypt an Excel workbook with a password using Aspose.Cells for .NET and confirm that loading it without the password raises a CellsException
-// Common Searches: how to set a password on an Excel workbook with Aspose.Cells in C# | Aspose.Cells C# example for saving a workbook as encrypted XLSX | catch CellsException when opening a password‑protected Excel file without providing a password | verify that an encrypted XLSX cannot be opened without a password using Aspose.Cells | test decryption failure of a password‑protected workbook in .NET
-// Tags: Workbook.Settings.Password encryption | save encrypted xlsx Aspose.Cells | load password protected workbook exception | CellsException handling for encrypted Excel | verify decryption failure .NET
+
+// Title: Encrypt an Excel workbook with a password using Aspose.Cells for .NET and confirm that opening it without the password raises an exception
+// Common Searches: how to set a password on an Excel workbook using Aspose.Cells C# | Aspose.Cells C# load encrypted .xlsx without providing a password and get an exception | check workbook encryption status with Aspose.Cells Settings.IsEncrypted property | C# example of protecting an Excel file with a password and testing decryption failure | exception handling when opening a password‑protected Excel file with Aspose.Cells
+// Tags: Aspose.Cells workbook password protection | C# open password‑protected Excel with Aspose.Cells | Workbook.Settings.Password usage | IsEncrypted property Aspose.Cells | exception handling encrypted workbook Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, writes data, applies a password via Workbook.Settings.Password, saves it as an encrypted XLSX file, then attempts to load the file without supplying the password. The expected CellsException is caught, confirming that decryption fails when the password is omitted.
-class WorkbookEncryptionDemo
+namespace WorkbookEncryptionDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, adds data, applies a password via Workbook.Settings.Password to encrypt the file, saves it as an Xlsx, then attempts to load the same file without a password. The expected exception is caught, and the code verifies that the workbook cannot be opened without the correct password.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -------------------------------------------------
-            // 1. Create a new workbook and add sample data
-            // -------------------------------------------------
-            var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue("World");
-
-            // -------------------------------------------------
-            // 2. Encrypt the workbook with a password
-            // -------------------------------------------------
-            workbook.Settings.Password = "SecretPassword123";
-            string encryptedPath = "EncryptedWorkbook.xlsx";
-
-            // Save the encrypted workbook
-            workbook.Save(encryptedPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved and encrypted at: {encryptedPath}");
-
-            // -------------------------------------------------
-            // 3. Attempt to open the encrypted file without providing a password.
-            //    Aspose.Cells will throw an exception because the workbook is protected.
-            // -------------------------------------------------
-            if (File.Exists(encryptedPath))
+            try
             {
-                try
+                // Path for the encrypted workbook
+                string encryptedPath = Path.Combine(Directory.GetCurrentDirectory(), "encrypted.xlsx");
+
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and encrypt it with a password using Aspose.Cells
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+                sheet.Cells["A1"].PutValue("Secret Data");
+                sheet.Cells["A2"].PutValue(DateTime.Now);
+
+                // Set the password required to open the workbook
+                workbook.Settings.Password = "Secret123";
+
+                // Save the encrypted workbook
+                workbook.Save(encryptedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved and encrypted at: {encryptedPath}");
+
+                // Verify that Aspose.Cells reports the workbook as encrypted
+                Console.WriteLine($"Aspose.Cells reports IsEncrypted = {workbook.Settings.IsEncrypted}");
+
+                // -----------------------------------------------------------------
+                // 2. Attempt to open the encrypted workbook without providing a password.
+                //    This should fail and throw an exception.
+                // -----------------------------------------------------------------
+                bool decryptionFailed = false;
+
+                if (File.Exists(encryptedPath))
                 {
-                    // Attempt to load without password – expected to fail.
-                    var protectedWorkbook = new Workbook(encryptedPath);
-                    // If we reach this line, decryption unexpectedly succeeded.
-                    Console.WriteLine("Unexpected success: Workbook opened without a password.");
+                    try
+                    {
+                        // Attempt to load the encrypted file without a password
+                        Workbook openedWithoutPassword = new Workbook(encryptedPath);
+                        // If no exception is thrown, the file was opened unexpectedly
+                        Console.WriteLine("Unexpectedly opened the encrypted workbook without a password.");
+                    }
+                    catch (Exception ex)
+                    {
+                        // Expected path: an exception is thrown because the file is password‑protected
+                        decryptionFailed = true;
+                        Console.WriteLine("Failed to open encrypted workbook without a password (as expected).");
+                        Console.WriteLine($"Exception type: {ex.GetType().FullName}");
+                        Console.WriteLine($"Message: {ex.Message}");
+                    }
                 }
-                catch (CellsException ex)
+                else
                 {
-                    // Expected path: decryption fails due to missing password.
-                    Console.WriteLine("Decryption failed as expected when opening without a password.");
-                    Console.WriteLine($"Exception message: {ex.Message}");
+                    Console.WriteLine("Encrypted workbook file not found.");
                 }
-                catch (Exception ex)
+
+                // -----------------------------------------------------------------
+                // 3. Verify the result of the decryption attempt
+                // -----------------------------------------------------------------
+                if (decryptionFailed)
                 {
-                    // Catch any other unexpected exceptions.
-                    Console.WriteLine("An unexpected error occurred while opening the encrypted workbook.");
-                    Console.WriteLine($"Exception message: {ex.Message}");
+                    Console.WriteLine("Verification succeeded: the workbook could not be opened without the password.");
                 }
+                else
+                {
+                    Console.WriteLine("Verification failed: the workbook was opened without the password.");
+                }
+
+                // Optional clean‑up
+                // File.Delete(encryptedPath);
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"File not found: {encryptedPath}");
+                // Catch any unexpected errors to prevent the program from crashing
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine($"{ex.GetType().FullName}: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            // General safety net for any unforeseen errors.
-            Console.WriteLine("An error occurred during the demo execution.");
-            Console.WriteLine($"Exception message: {ex.Message}");
         }
     }
 }

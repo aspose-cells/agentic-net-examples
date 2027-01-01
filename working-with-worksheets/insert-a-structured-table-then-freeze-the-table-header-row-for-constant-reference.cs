@@ -1,69 +1,96 @@
-// Title: Create a ListObject table with a frozen header row in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add ListObject table and freeze first row | How to freeze pane at A2 after creating a structured table with Aspose.Cells | Apply built‑in TableStyleMedium9 to a ListObject using Aspose.Cells .NET | Generate sample data and create a table programmatically with Aspose.Cells | Save workbook with a frozen header row using Aspose.Cells for .NET
-// Tags: create ListObject table Aspose.Cells | freeze header row Aspose.Cells | apply TableStyleMedium9 Aspose.Cells | populate worksheet sample data C# | save workbook as XLSX Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables;   // Required for ListObject and TableStyleType
 
-namespace AsposeCellsTableFreezeDemo
+namespace TableWithFrozenHeaderDemo
 {
-    // The example creates a new workbook, adds a worksheet named "DataSheet", fills cells A1:C11 with header and sample rows, inserts a ListObject named "StudentsTable" covering that range, applies the built‑in TableStyleMedium9, freezes the pane at A2 so the header stays visible while scrolling, and saves the file as TableWithFrozenHeader.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
+                // Define paths
+                string inputCsvPath = "input.csv";          // optional CSV source
+                string outputPath = "TableWithFrozenHeader.xlsx";
+
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "DataSheet";
+                Cells cells = sheet.Cells;
 
-                // Populate sample data (including header row)
-                sheet.Cells["A1"].PutValue("ID");
-                sheet.Cells["B1"].PutValue("Name");
-                sheet.Cells["C1"].PutValue("Score");
-
-                // Data rows (rows 2..11)
-                for (int i = 2; i <= 11; i++)
+                // Populate data: try to load from CSV, otherwise generate sample data
+                try
                 {
-                    sheet.Cells[$"A{i}"].PutValue(i - 1); // ID
-                    sheet.Cells[$"B{i}"].PutValue($"Student {i - 1}");
-                    sheet.Cells[$"C{i}"].PutValue(50 + (i - 2) * 5); // Sample score
+                    if (File.Exists(inputCsvPath))
+                    {
+                        // Load CSV data into the worksheet using LoadOptions
+                        LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+                        Workbook csvWorkbook = new Workbook(inputCsvPath, loadOptions);
+                        sheet.Copy(csvWorkbook.Worksheets[0]);
+                        Console.WriteLine($"Data loaded from '{inputCsvPath}'.");
+                    }
+                    else
+                    {
+                        // Generate sample data (header + 10 rows, 5 columns)
+                        string[] headers = { "ID", "Name", "Category", "Quantity", "Price" };
+                        for (int col = 0; col < headers.Length; col++)
+                        {
+                            cells[0, col].PutValue(headers[col]);
+                        }
+
+                        Random rnd = new Random();
+                        for (int row = 1; row <= 10; row++)
+                        {
+                            cells[row, 0].PutValue(row);                                 // ID
+                            cells[row, 1].PutValue($"Item {row}");                       // Name
+                            cells[row, 2].PutValue($"Category {rnd.Next(1, 4)}");       // Category
+                            cells[row, 3].PutValue(rnd.Next(1, 100));                    // Quantity
+                            cells[row, 4].PutValue(Math.Round(rnd.NextDouble() * 100, 2)); // Price
+                        }
+
+                        Console.WriteLine("Sample data generated.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error while loading or generating data:");
+                    Console.WriteLine(ex.Message);
                 }
 
-                // Define the range that will become a structured table (A1:C11)
-                int firstRow = 0;       // zero‑based index for row 1
-                int firstColumn = 0;    // column A
-                int totalRows = 11;     // rows 1‑11 inclusive
-                int totalColumns = 3;   // columns A‑C
+                // Determine the used range to define the table boundaries
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
 
-                // Add the ListObject (structured table) to the worksheet
-                int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows - 1, totalColumns - 1, true);
+                // Add a structured table (ListObject) covering the used range
+                // Parameters: firstRow, firstColumn, totalRows, totalColumns, hasHeaders
+                int tableIndex = sheet.ListObjects.Add(0, 0, maxRow + 1, maxCol + 1, true);
                 ListObject table = sheet.ListObjects[tableIndex];
 
-                // Set table properties (use correct property names for the API version)
-                table.DisplayName = "StudentsTable";
-                table.ShowHeaderRow = true;
-                table.ShowTableStyleFirstColumn = false;
-                table.ShowTableStyleLastColumn = false;
-                table.ShowTableStyleRowStripes = true;
-                table.ShowTableStyleColumnStripes = false;
-                table.TableStyleType = TableStyleType.TableStyleMedium9; // built‑in style
+                // Optional: assign a built‑in table style if the API supports it
+                // Uncomment the following line if your Aspose.Cells version includes the TableStyle property
+                // table.TableStyle = TableStyleType.TableStyleMedium2;
 
-                // Freeze the header row so it stays visible while scrolling
-                sheet.FreezePanes("A2", 1, 0);
+                // Freeze the header row (row index 0) so it stays visible while scrolling
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                sheet.FreezePanes(1, 0, 1, 0);
 
-                // Save the workbook to a file
-                string outputPath = "TableWithFrozenHeader.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The table 'StudentsTable' has been created and the header row is frozen.");
+                // Save the workbook
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error while saving the workbook:");
+                    Console.WriteLine(ex.Message);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

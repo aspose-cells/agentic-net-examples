@@ -1,172 +1,132 @@
-// Title: How to add exception handling for corrupted or unsupported OLE objects when extracting them with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells extract embedded OLE objects with try‑catch for corrupted files | handle unsupported OLE format exception Aspose.Cells .NET | skip linked OLE objects and catch extraction errors using Aspose.Cells | log extraction failures of OLE objects in Excel workbook with Aspose.Cells | determine file extension from OleObject ProgID using Aspose.Cells C#
-// Tags: exception handling for OLE extraction Aspose.Cells | extract embedded OLE objects C# Aspose.Cells | unsupported OLE format detection Aspose.Cells | corrupted OLE object extraction error handling | safe file name generation for extracted OLE data
+// Title: Adding robust exception handling for extracting corrupted or unsupported OLE objects using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells how to catch errors when extracting OLE objects from Excel | example of handling corrupted OLE objects during extraction with Aspose.Cells | extract embedded OLE data from workbook with exception handling in .NET | map FileFormatType to file extension when saving OLE objects using Aspose.Cells | safe filename generation for OLE object labels in C# Aspose.Cells extraction
+// Tags: Aspose.Cells OLE object extraction error handling | C# extract embedded OLE objects from Excel workbook | FileFormatType to file extension mapping Aspose.Cells | sanitize OLE object label for filesystem Aspose.Cells | handle corrupted or unsupported OLE formats in .NET | logging extraction failures of embedded OLE data
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace OleExtractionDemo
+namespace OleObjectExtractionDemo
 {
-    // The sample loads an Excel workbook with Aspose.Cells, creates an output folder, iterates each worksheet's OleObjectCollection, skips linked objects, and attempts to write each embedded ObjectData to a file. Workbook loading, directory creation, and each extraction are wrapped in try‑catch blocks that capture corruption or unsupported format exceptions, log the error type and message, and ensure only non‑empty data is saved with a safe file name and appropriate extension.
+    // The sample loads an Excel workbook with Aspose.Cells, creates an "ExtractedOleObjects" folder, and iterates each worksheet to pull out embedded OLE objects. For every object it builds a filesystem‑safe file name, determines an appropriate file extension from the object's FileFormatType, and writes the binary data to disk. Extraction is wrapped in a try‑catch block that logs specific errors for corrupted or unsupported OLE objects, while empty‑data warnings are also reported. An outer try‑catch handles workbook‑loading failures, and helper methods provide format‑to‑extension mapping and filename sanitization.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the workbook that contains OLE objects.
-            // Replace with an actual file path on your machine.
-            string workbookPath = @"C:\Temp\WorkbookWithOleObjects.xlsx";
+            if (args.Length != 1)
+            {
+                Console.WriteLine("Usage: OleObjectExtractionDemo <path-to-workbook>");
+                return;
+            }
+
+            string workbookPath = args[0];
 
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook not found at '{workbookPath}'.");
+                Console.WriteLine($"Error: File not found - {workbookPath}");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(workbookPath);
-                Console.WriteLine($"Workbook loaded successfully: {Path.GetFileName(workbookPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded: {Path.GetFileName(workbookPath)}");
 
-            // Directory where extracted OLE data will be saved.
-            string outputDir = Path.Combine(Path.GetDirectoryName(workbookPath) ?? string.Empty, "ExtractedOleObjects");
-            try
-            {
+                // Create an output directory next to the workbook
+                string outputDir = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "ExtractedOleObjects");
                 Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Extraction output folder: {outputDir}");
+
+                // Iterate through each worksheet
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                {
+                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    string sheetName = sheet.Name;
+                    OleObjectCollection oleObjects = sheet.OleObjects;
+
+                    Console.WriteLine($"Worksheet \"{sheetName}\" contains {oleObjects.Count} OLE object(s).");
+
+                    // Process each OLE object in the worksheet
+                    for (int oleIndex = 0; oleIndex < oleObjects.Count; oleIndex++)
+                    {
+                        OleObject ole = oleObjects[oleIndex];
+                        string label = ole.Label ?? $"Ole_{oleIndex}";
+                        string safeLabel = MakeFileSystemSafe(label);
+                        string fileExtension = GetExtensionFromFormat(ole.FileFormatType);
+                        string outputFilePath = Path.Combine(outputDir, $"{sheetName}_{safeLabel}{fileExtension}");
+
+                        try
+                        {
+                            // Retrieve the embedded data
+                            byte[] data = ole.ObjectData;
+
+                            if (data == null || data.Length == 0)
+                            {
+                                Console.WriteLine($"[Warning] OLE object \"{label}\" on sheet \"{sheetName}\" returned empty data.");
+                                continue;
+                            }
+
+                            // Save the extracted data to a file
+                            File.WriteAllBytes(outputFilePath, data);
+                            Console.WriteLine($"[Success] Extracted \"{label}\" to \"{outputFilePath}\" ({data.Length} bytes).");
+                        }
+                        catch (Exception ex)
+                        {
+                            // Handle extraction errors (corrupted or unsupported formats)
+                            Console.WriteLine($"[Error] Failed to extract OLE object \"{label}\" on sheet \"{sheetName}\": {ex.Message}");
+                        }
+                    }
+                }
+
+                Console.WriteLine("OLE object extraction completed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
+                // Handle unexpected errors (e.g., workbook loading issues)
+                Console.WriteLine($"Fatal error: {ex.Message}");
             }
-
-            // Iterate through each worksheet.
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Console.WriteLine($"\nProcessing worksheet: {sheet.Name}");
-
-                OleObjectCollection oleCollection = sheet.OleObjects;
-                if (oleCollection == null || oleCollection.Count == 0)
-                {
-                    Console.WriteLine("  No OLE objects found on this sheet.");
-                    continue;
-                }
-
-                // Iterate through each OLE object.
-                for (int i = 0; i < oleCollection.Count; i++)
-                {
-                    OleObject ole = oleCollection[i];
-                    Console.WriteLine($"  OLE Object Index: {i}");
-                    Console.WriteLine($"    Display Label : {ole.Label}");
-                    Console.WriteLine($"    ProgID        : {ole.ProgID}");
-                    Console.WriteLine($"    IsLink        : {ole.IsLink}");
-                    Console.WriteLine($"    FileFormatType: {ole.FileFormatType}");
-
-                    // Skip linked OLE objects – they require external files.
-                    if (ole.IsLink)
-                    {
-                        Console.WriteLine("    Skipped: Linked OLE objects are not extracted by this demo.");
-                        continue;
-                    }
-
-                    // Attempt to extract the embedded data.
-                    try
-                    {
-                        byte[] oleData = ole.ObjectData;
-
-                        if (oleData == null || oleData.Length == 0)
-                        {
-                            Console.WriteLine("    Warning: OLE object contains no data.");
-                            continue;
-                        }
-
-                        string extension = GetExtensionFromOle(ole);
-                        string safeLabel = MakeFileSystemSafe(ole.Label);
-                        string outputFilePath = Path.Combine(outputDir,
-                            $"{sheet.Name}_Ole_{i}_{safeLabel}{extension}");
-
-                        File.WriteAllBytes(outputFilePath, oleData);
-                        Console.WriteLine($"    Extracted successfully to: {outputFilePath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        // Catch any exception that indicates corruption or unsupported format.
-                        Console.WriteLine($"    Extraction failed: {ex.GetType().Name} - {ex.Message}");
-                    }
-                }
-            }
-
-            Console.WriteLine("\nProcessing completed.");
         }
 
-        private static string GetExtensionFromOle(OleObject ole)
+        private static string GetExtensionFromFormat(FileFormatType format)
         {
-            // Common ProgID to extension mappings.
-            string progId = ole.ProgID?.ToLowerInvariant() ?? string.Empty;
-
-            if (progId.Contains("excel"))
-                return ".xlsx";
-            if (progId.Contains("word"))
-                return ".docx";
-            if (progId.Contains("powerpoint"))
-                return ".pptx";
-            if (progId.Contains("pdf"))
-                return ".pdf";
-            if (progId.Contains("image"))
-                return ".png";
-
-            // Fallback to FileFormatType when ProgID is not helpful.
-            switch (ole.FileFormatType)
+            // Map a few common formats; extend as needed.
+            switch (format)
             {
                 case FileFormatType.Xlsx:
                 case FileFormatType.Xlsb:
                 case FileFormatType.Excel97To2003:
                     return ".xlsx";
-
-                case FileFormatType.Docx:
-                case FileFormatType.Doc:
-                    return ".docx";
-
                 case FileFormatType.Pptx:
                 case FileFormatType.Ppt:
                     return ".pptx";
-
+                case FileFormatType.Docx:
+                case FileFormatType.Doc:
+                    return ".docx";
                 case FileFormatType.Pdf:
                     return ".pdf";
-
                 case FileFormatType.Png:
                     return ".png";
-
+                case FileFormatType.Gif:
+                    return ".gif";
                 default:
+                    // Fallback for unknown or unsupported formats
                     return ".bin";
             }
         }
 
         /// <summary>
         /// Sanitizes a string to be safe for use as a file name.
-        /// Removes or replaces characters that are invalid in Windows file names.
+        /// Removes or replaces characters that are invalid in Windows file systems.
         /// </summary>
-        private static string MakeFileSystemSafe(string input)
+        private static string MakeFileSystemSafe(string name)
         {
-            if (string.IsNullOrWhiteSpace(input))
-                return "Unnamed";
-
             foreach (char c in Path.GetInvalidFileNameChars())
             {
-                input = input.Replace(c, '_');
+                name = name.Replace(c, '_');
             }
-
-            // Trim length to avoid overly long file names.
-            return input.Length > 50 ? input.Substring(0, 50) : input;
+            return name;
         }
     }
 }

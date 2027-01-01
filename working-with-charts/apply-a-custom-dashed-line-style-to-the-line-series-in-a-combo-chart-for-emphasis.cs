@@ -1,6 +1,6 @@
-// Title: How to apply a custom dashed line style to a line series in a Combo (Column‑Line) chart using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# set dash style for line series in combo chart | Create a combo chart with column and line series and custom line border in .NET | Change line series border to dashed dark red in Aspose.Cells Excel chart | Set marker size and colors for a line series in an Aspose.Cells combo chart | Use MsoLineDashStyle.Dash with Aspose.Cells to style chart lines in C#
-// Tags: Aspose.Cells combo chart line series dash style | C# Aspose.Cells set chart series border dash | Aspose.Cells line series custom border color | Aspose.Cells chart marker size adjustment .NET | MsoLineDashStyle usage in Aspose.Cells charts
+// Title: How to apply a red dashed line style to a line series in an Excel combo chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set dashed border for line series in combo chart | format line series with dash pattern in Excel chart using Aspose.Cells .NET | change line series style to red dashed line in Aspose.Cells combo chart | add custom line style to line series of a column‑line combo chart in C# | Aspose.Cells apply marker and dashed line to line series in Excel workbook
+// Tags: Aspose.Cells combo chart line series styling | C# set line series border dash | Excel chart custom dashed line Aspose.Cells | apply red dashed line to chart series .NET | line series marker customization Aspose.Cells
 
 using System;
 using System.Drawing;
@@ -8,103 +8,91 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace ComboChartCustomLineStyle
+// The example creates a workbook, fills month, sales, and target data, adds a column‑line combo chart, converts the target series to a line type, and applies a red dashed border with medium weight and circular markers to emphasize the line series before saving the file.
+class Program
 {
-    // The example creates a workbook, adds quarterly sales and profit data, inserts a Combo chart (column for sales, line for profit), and customizes the line series by applying a dashed border with medium weight and dark‑red color using MsoLineDashStyle.Dash. It also sets a circular marker, adjusts its size, and defines marker colors, then adds titles and saves the file as ComboChartWithDashedLine.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data
-                sheet.Cells["A2"].PutValue("Q1");
-                sheet.Cells["A3"].PutValue("Q2");
-                sheet.Cells["A4"].PutValue("Q3");
-                sheet.Cells["A5"].PutValue("Q4");
+            // -------------------------------------------------
+            // Populate sample data for a combo chart (Column + Line)
+            // -------------------------------------------------
+            // Category (Month) labels
+            sheet.Cells["A1"].PutValue("Month");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["A5"].PutValue("Apr");
 
-                sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(180);
-                sheet.Cells["B5"].PutValue(200);
+            // Column series – Sales
+            sheet.Cells["B1"].PutValue("Sales");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["B5"].PutValue(200);
 
-                sheet.Cells["C2"].PutValue(30);
-                sheet.Cells["C3"].PutValue(45);
-                sheet.Cells["C4"].PutValue(55);
-                sheet.Cells["C5"].PutValue(70);
+            // Line series – Target
+            sheet.Cells["C1"].PutValue("Target");
+            sheet.Cells["C2"].PutValue(130);
+            sheet.Cells["C3"].PutValue(140);
+            sheet.Cells["C4"].PutValue(170);
+            sheet.Cells["C5"].PutValue(210);
 
-                // Add a Combo chart (Column + Line)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-                Chart chart = sheet.Charts[chartIndex];
+            // -------------------------------------------------
+            // Add a Combo chart (Column + Line)
+            // -------------------------------------------------
+            // Parameters: chart type (initial), upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.Title.Text = "Sales vs Target";
 
-                // First series – Column
-                int colSeriesIdx = chart.NSeries.Add("B2:B5", true);
-                Series colSeries = chart.NSeries[colSeriesIdx];
-                colSeries.Name = "Sales";
-                colSeries.Type = ChartType.Column;
+            // -------------------------
+            // First series – Column (Sales)
+            // -------------------------
+            int colSeriesIdx = chart.NSeries.Add("B2:B5", true);
+            Series colSeries = chart.NSeries[colSeriesIdx];
+            colSeries.Name = "Sales";
+            colSeries.Type = ChartType.Column; // explicit, though default
 
-                // Second series – Line
-                int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
-                Series lineSeries = chart.NSeries[lineSeriesIdx];
-                lineSeries.Name = "Profit";
-                lineSeries.Type = ChartType.Line;
+            // -------------------------
+            // Second series – Line (Target)
+            // -------------------------
+            int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
+            Series lineSeries = chart.NSeries[lineSeriesIdx];
+            lineSeries.Name = "Target";
+            lineSeries.Type = ChartType.Line; // change series type to line
 
-                // Set category (X‑axis) data
-                chart.NSeries.CategoryData = "A2:A5";
+            // -------------------------------------------------
+            // Apply a custom dashed line style to the line series
+            // -------------------------------------------------
+            // The Border property returns a Line object that controls line formatting.
+            lineSeries.Border.Style = LineType.Dash;          // Dashed line
+            lineSeries.Border.Color = Color.Red;              // Emphasis colour
+            lineSeries.Border.Weight = WeightType.MediumLine; // Visible line weight
 
-                // Apply a custom dashed line style to the line series
-                try
-                {
-                    // Use MsoLineDashStyle for dash patterns
-                    lineSeries.Border.DashType = MsoLineDashStyle.Dash;
-                    lineSeries.Border.Weight = WeightType.MediumLine;
-                    lineSeries.Border.Color = Color.DarkRed;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Unable to set line style – {ex.Message}");
-                }
+            // Optional: enhance visibility with markers
+            lineSeries.Marker.MarkerStyle = ChartMarkerType.Circle;
+            // Size property may not be available in older versions; omit if not supported
+            // lineSeries.Marker.Size = 7;
+            lineSeries.Marker.ForegroundColor = Color.Red;
+            lineSeries.Marker.BackgroundColor = Color.White;
 
-                // Optional: increase marker size for better visibility (if supported)
-                try
-                {
-                    lineSeries.Marker.MarkerStyle = ChartMarkerType.Circle;
-                    var sizeProp = lineSeries.Marker.GetType().GetProperty("Size");
-                    if (sizeProp != null && sizeProp.CanWrite)
-                    {
-                        sizeProp.SetValue(lineSeries.Marker, 8, null);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Unable to set marker size – {ex.Message}");
-                }
-
-                lineSeries.Marker.ForegroundColor = Color.DarkRed;
-                lineSeries.Marker.BackgroundColor = Color.White;
-
-                // Set chart title and axis titles
-                chart.Title.Text = "Quarterly Sales and Profit";
-                chart.Title.IsVisible = true;
-                chart.CategoryAxis.Title.Text = "Quarter";
-                chart.CategoryAxis.Title.IsVisible = true;
-                chart.ValueAxis.Title.Text = "Amount";
-                chart.ValueAxis.Title.IsVisible = true;
-
-                // Save the workbook
-                string outputPath = "ComboChartWithDashedLine.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // -------------------------------------------------
+            // Save the workbook
+            // -------------------------------------------------
+            string outputPath = "ComboChartWithDashedLine.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

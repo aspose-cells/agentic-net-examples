@@ -1,46 +1,53 @@
-// Title: How to add thin black borders on all sides of a cell using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set thin black border on a single Excel cell | C# apply border style to every side of a worksheet cell with Aspose.Cells | Create thin black cell borders in an .xlsx file using Aspose.Cells API | Set cell border color and line style in Aspose.Cells for .NET | Use StyleFlag to apply only borders to a cell in Aspose.Cells C#
-// Tags: Aspose.Cells thin black cell border | C# set cell border style Aspose | Excel .xlsx border formatting Aspose.Cells | StyleFlag apply borders only Aspose | CellBorders line style thin Aspose
+// Title: Add thin black borders to every side of a cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set thin black border on a single cell | How to apply borders to all sides of an Excel cell with Aspose.Cells | C# code to style cell with thin black borders using Aspose.Cells | Apply uniform border style to a cell in Aspose.Cells .NET | Set top, bottom, left, right borders thin black Aspose.Cells example
+// Tags: set cell borders Aspose.Cells C# | thin black border style Aspose.Cells | uniform cell border formatting Aspose.Cells | cell style formatting Excel workbook C# | customize cell border color Aspose.Cells | apply border to single cell Aspose.Cells
 
-using Aspose.Cells;
+using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a workbook, accesses cell A1, defines a style with thin black borders on all four sides, applies the border style using a StyleFlag so only borders are affected, and saves the file as output.xlsx.
+// The example creates a workbook, writes text to cell A1, defines a style with thin black borders on all four edges, applies the style to the cell, and saves the file as CellBordersDemo.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (using the standard create rule)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Target cell (you can change the address as needed)
+            Cell cell = cells["A1"];
+            cell.PutValue("Cell with thin black borders");
 
-        // Access the target cell (example: A1)
-        Cell cell = sheet.Cells["A1"];
-        cell.PutValue("Sample");
+            // Create a style object
+            Style style = workbook.CreateStyle();
 
-        // Create a style for thin black borders on all sides
-        Style borderStyle = workbook.CreateStyle();
+            // Set thin black line style for all four borders
+            style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+            style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-        // Set thin line style for each border
-        borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-        borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-        borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-        borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+            // Set border color to black
+            style.Borders[BorderType.TopBorder].Color = Color.Black;
+            style.Borders[BorderType.BottomBorder].Color = Color.Black;
+            style.Borders[BorderType.LeftBorder].Color = Color.Black;
+            style.Borders[BorderType.RightBorder].Color = Color.Black;
 
-        // Set border color to black
-        borderStyle.Borders[BorderType.TopBorder].Color = Color.Black;
-        borderStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
-        borderStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
-        borderStyle.Borders[BorderType.RightBorder].Color = Color.Black;
+            // Apply the style to the cell
+            cell.SetStyle(style);
 
-        // Apply the style to the cell (only borders are affected)
-        StyleFlag flag = new StyleFlag();
-        flag.Borders = true;
-        cell.SetStyle(borderStyle, flag);
-
-        // Save the workbook (using the standard save rule)
-        workbook.Save("output.xlsx");
+            // Save the workbook
+            string outputFile = "CellBordersDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

@@ -1,65 +1,97 @@
-// Title: Create a column chart in an Excel workbook and save it as a PDF with the chart embedded using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells add column chart to existing workbook and export to pdf | how to embed an Excel chart in a PDF when saving with Aspose.Cells | aspose.cells example for creating chart from cell range and converting to PDF | save workbook as pdf with chart hidden legend using aspose.cells c# | aspose.cells .net core generate column chart and output PDF file
-// Tags: add column chart Aspose.Cells | chart data range definition Aspose.Cells | disable chart legend Aspose.Cells | convert workbook to PDF Aspose.Cells | chart rendering in PDF Aspose.Cells | c# Aspose.Cells chart generation
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing Excel file, adds a column chart based on a specified range, sets a title, hides the legend, and then saves the workbook as a PDF where the chart is rendered inside the document.
-class Program
+namespace AsposeCellsChartToPdf
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Paths for input workbook and output PDF
+            string inputPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                Workbook workbook;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // If the input file exists, load it; otherwise create a new workbook with sample data
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
 
-            // Add a column chart to the worksheet (rows 5‑20, columns 0‑10)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                    // Sample data for the chart
+                    ws.Cells["A1"].PutValue("Category");
+                    ws.Cells["B1"].PutValue("Value");
+                    ws.Cells["A2"].PutValue("Apples");
+                    ws.Cells["A3"].PutValue("Bananas");
+                    ws.Cells["A4"].PutValue("Cherries");
+                    ws.Cells["B2"].PutValue(120);
+                    ws.Cells["B3"].PutValue(80);
+                    ws.Cells["B4"].PutValue(150);
+                }
 
-            // Set chart title
-            chart.Title.Text = "Sales Data";
+                // Access the first worksheet (or create one if none)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the data range for the chart (A1:B5)
-            int firstRow = 0;          // zero‑based index (A1)
-            int firstColumn = 0;       // column A
-            int totalRows = 5;         // rows 1‑5
+                // Ensure there is data for the chart; if the worksheet is empty, add minimal data
+                if (worksheet.Cells.MaxDataRow < 1 || worksheet.Cells.MaxDataColumn < 1)
+                {
+                    Console.WriteLine("Worksheet appears empty. Adding minimal data for the chart.");
+                    worksheet.Cells["A1"].PutValue("Category");
+                    worksheet.Cells["B1"].PutValue("Value");
+                    worksheet.Cells["A2"].PutValue("Item1");
+                    worksheet.Cells["B2"].PutValue(10);
+                }
 
-            // Add a series using the values column (B)
-            string valuesRange = sheet.Cells.CreateRange(firstRow, firstColumn + 1, totalRows, 1).RefersTo;
-            chart.NSeries.Add(valuesRange, true);
+                // Add a chart (Column chart) to the worksheet
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Set the category (X) axis data using the categories column (A)
-            string categoriesRange = sheet.Cells.CreateRange(firstRow, firstColumn, totalRows, 1).RefersTo;
-            chart.NSeries.CategoryData = categoriesRange;
+                // Define the data range for the chart
+                // Assuming data starts at A1 with headers, values in column B
+                // Adjust the range if your data layout differs
+                string valueRange = "B2:B" + (worksheet.Cells.MaxDataRow + 1);
+                string categoryRange = "A2:A" + (worksheet.Cells.MaxDataRow + 1);
 
-            // Optional: customize chart appearance
-            chart.ShowLegend = false;
+                chart.NSeries.Add(valueRange, true);
+                chart.NSeries.CategoryData = categoryRange;
 
-            // Save the workbook as PDF (chart will be embedded)
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Optional chart customizations
+                chart.Title.Text = "Sample Data Chart";
+                chart.ShowLegend = true;
+                chart.Legend.Position = LegendPositionType.Bottom;
+
+                // Save the workbook as PDF with the chart embedded
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // One page per sheet ensures the whole sheet (including the chart) fits on a single PDF page
+                    OnePagePerSheet = true,
+                    // You can set additional options here, e.g., compliance, image quality, etc.
+                };
+
+                Console.WriteLine($"Saving workbook as PDF to \"{outputPdfPath}\"...");
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine("PDF saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

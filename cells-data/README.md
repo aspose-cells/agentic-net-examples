@@ -4,18 +4,23 @@ description: C# examples for typed cell values, bulk import, search, sorting, va
 product: Aspose.Cells for .NET
 category: cells-data
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 231
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **231 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Read and Write Excel Cell Data in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET to read, write, import, search, validate, sort, and enumerate Microsoft Excel cell data in C# without Microsoft Excel. This category contains 242 standalone examples covering typed values, bulk data loading, rich text, hyperlinks, validation, subtotals, and data-quality workflows.
+Use Aspose.Cells for .NET to read, write, import, search, validate, sort, and enumerate Microsoft Excel cell data in C# without Microsoft Excel. This category contains 231 standalone examples covering typed values, bulk data loading, rich text, hyperlinks, validation, subtotals, and data-quality workflows.
 
 | Fact | Value |
 | --- | --- |
 | Primary APIs | `Cell`, `Cells`, `Cell.PutValue`, `Cells.ImportArray` |
-| Examples | 242 |
+| Examples | 231 |
 | Microsoft Excel required | No |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Repository index | [`../index.json`](../index.json) |
@@ -59,7 +64,6 @@ workbook.Save("cell-data-result.xlsx");
 - [Import custom objects into a worksheet](import-a-collection-of-custom-objects-mapping-properties-to-columns-starting-at-row-two-column-one.cs)
 - [Convert numeric strings to real numbers](convert-all-stringbased-numeric-values-in-the-entire-workbook-to-true-numbers-using-convertstringtonumericvalue.cs)
 - [Count non-empty cells by row](count-nonempty-cells-in-each-row-using-a-rows-enumerator-and-output-totals-per-row.cs)
-- [Create list validation from a named range](create-list-validation-for-column-i-using-named-range-statuslist-as-source.cs)
 - [Sort by multiple columns](perform-multilevel-sorting-first-column-e-ascending-then-column-f-descending.cs)
 - [Search and replace text case-insensitively](perform-caseinsensitive-search-for-total-revenue-and-replace-it-with-revenue-total.cs)
 

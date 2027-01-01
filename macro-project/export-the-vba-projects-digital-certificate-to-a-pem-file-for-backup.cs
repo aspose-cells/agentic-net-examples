@@ -1,88 +1,94 @@
 // Title: Export a signed VBA project's digital certificate to a PEM file using Aspose.Cells for .NET
-// Common Searches: aspocells export vba project certificate to pem c# | retrieve signed vba macro certificate using aspose.cells .net | backup vba digital certificate as pem file in c# | extract certificate from signed vba project with aspose.cells | convert x509certificate2 to pem using c# aspocells
-// Tags: Aspose.Cells VBA certificate PEM export workflow | Reflection access to VbaProject SignatureInfo | DER to PEM conversion for X509Certificate2 in C# | Backing up signed VBA macro certificates | Workbook loading and VBA signing verification Aspose.Cells
+// Common Searches: Aspose.Cells C# export VBA project certificate to PEM file | How to backup a signed macro certificate from an Excel workbook with Aspose.Cells | Convert VBA project DER certificate to PEM using .NET | Retrieve VbaProject CertRawData and save as .pem in C# | Check if Excel VBA project is signed and export its certificate with Aspose.Cells
+// Tags: Aspose.Cells VBA certificate export | C# DER to PEM conversion utility | VbaProject signed check and retrieval | backup signed macro certificate .NET | Excel VBA project certificate extraction
 
 using System;
 using System.IO;
-using System.Reflection;
-using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
+using System.Security.Cryptography.X509Certificates;
 
-// The example loads an Excel workbook, verifies the presence of a signed VBA project, uses reflection to obtain the SignatureInfo and its X509Certificate2, exports the certificate in DER format, converts it to PEM text, and writes the PEM file to disk, with comprehensive error handling.
-class ExportVbaCertificate
+// The sample program loads an Excel workbook with Aspose.Cells, accesses its VbaProject, verifies the project is signed, extracts the raw DER‑encoded certificate via CertRawData, optionally displays certificate details using X509Certificate2, converts the DER data to PEM format, and writes the PEM string to a user‑specified file for backup.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the Excel file that contains the VBA project
-        string excelFilePath = "input.xlsx";
+        // Validate arguments
+        if (args.Length < 1)
+        {
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> [outputPemPath]");
+            return;
+        }
 
-        // Path where the PEM file will be saved
-        string pemFilePath = "vba_certificate.pem";
+        string inputPath = args[0];
+        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pem");
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(excelFilePath))
+            // Load the workbook (supports .xlsm, .xlsb, .xlsx with macros, etc.)
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the VBA project
+            VbaProject vbaProject = workbook.VbaProject;
+
+            // Check if the VBA project is signed
+            if (!vbaProject.IsSigned)
             {
-                Console.WriteLine($"Error: The file '{excelFilePath}' was not found.");
+                Console.WriteLine("The VBA project in the workbook is not signed. No certificate to export.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(excelFilePath);
-
-            // Check if the workbook has a VBA project and if it is signed
-            if (workbook.VbaProject != null && workbook.VbaProject.IsSigned)
+            // Retrieve the raw certificate data (DER encoded)
+            byte[] certRaw = vbaProject.CertRawData;
+            if (certRaw == null || certRaw.Length == 0)
             {
-                // Try to obtain the SignatureInfo property via reflection (covers different library versions)
-                PropertyInfo signatureInfoProp = workbook.VbaProject.GetType().GetProperty("SignatureInfo", BindingFlags.Public | BindingFlags.Instance);
-                if (signatureInfoProp != null)
-                {
-                    object signatureInfo = signatureInfoProp.GetValue(workbook.VbaProject);
-                    if (signatureInfo != null)
-                    {
-                        // Retrieve the Certificate property from the SignatureInfo object
-                        PropertyInfo certProp = signatureInfo.GetType().GetProperty("Certificate", BindingFlags.Public | BindingFlags.Instance);
-                        X509Certificate2 cert = certProp?.GetValue(signatureInfo) as X509Certificate2;
-
-                        if (cert != null)
-                        {
-                            // Export the certificate bytes in DER format
-                            byte[] derBytes = cert.Export(X509ContentType.Cert);
-
-                            // Convert DER bytes to PEM format
-                            string pem = "-----BEGIN CERTIFICATE-----\n" +
-                                         Convert.ToBase64String(derBytes, Base64FormattingOptions.InsertLineBreaks) +
-                                         "\n-----END CERTIFICATE-----";
-
-                            // Write the PEM string to the specified file
-                            File.WriteAllText(pemFilePath, pem);
-                            Console.WriteLine($"VBA digital certificate exported successfully to '{pemFilePath}'.");
-                        }
-                        else
-                        {
-                            Console.WriteLine("The VBA project is signed, but the certificate could not be retrieved.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("Signature information is unavailable for the signed VBA project.");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("The current Aspose.Cells version does not expose SignatureInfo; cannot extract the certificate.");
-                }
+                Console.WriteLine("Certificate raw data is empty.");
+                return;
             }
-            else
-            {
-                Console.WriteLine("The workbook does not contain a signed VBA project.");
-            }
+
+            // Option 1: Use X509Certificate2 to validate the data (optional)
+            X509Certificate2 cert = new X509Certificate2(certRaw);
+            Console.WriteLine($"Certificate Subject: {cert.Subject}");
+            Console.WriteLine($"Certificate Issuer : {cert.Issuer}");
+            Console.WriteLine($"Valid From: {cert.NotBefore}, Valid To: {cert.NotAfter}");
+
+            // Convert DER to PEM format
+            string pem = ConvertDerToPem(certRaw, "CERTIFICATE");
+
+            // Write PEM to file
+            File.WriteAllText(outputPath, pem, Encoding.ASCII);
+            Console.WriteLine($"Certificate exported successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+    }
+
+    /// <param name="derData">DER encoded data.</param>
+    /// <param name="label">PEM label, e.g., "CERTIFICATE".</param>
+    /// <returns>PEM formatted string.</returns>
+    private static string ConvertDerToPem(byte[] derData, string label)
+    {
+        const int lineLength = 64;
+        string base64 = Convert.ToBase64String(derData);
+        StringBuilder sb = new StringBuilder();
+
+        sb.AppendLine($"-----BEGIN {label}-----");
+        for (int i = 0; i < base64.Length; i += lineLength)
+        {
+            int chunkSize = Math.Min(lineLength, base64.Length - i);
+            sb.AppendLine(base64.Substring(i, chunkSize));
+        }
+        sb.AppendLine($"-----END {label}-----");
+
+        return sb.ToString();
     }
 }

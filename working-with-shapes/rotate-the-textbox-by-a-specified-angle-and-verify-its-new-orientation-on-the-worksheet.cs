@@ -1,57 +1,75 @@
-// Title: Rotate an Excel textbox shape to a specific angle and verify its orientation using Aspose.Cells for .NET
-// Common Searches: how to set rotation angle of a textbox shape in Aspose.Cells C# | read textbox RotationAngle after saving and reloading workbook with Aspose.Cells | rotate Excel textbox programmatically with Aspose.Cells .NET example | verify shape orientation persistence in a saved Excel file using Aspose.Cells | use command line argument to specify textbox rotation angle in Aspose.Cells demo | get bounding box size of a rotated textbox shape in Aspose.Cells
-// Tags: Aspose.Cells textbox rotation C# | shape RotationAngle property Aspose.Cells | Excel shape orientation persistence | programmatic shape rotation Aspose.Cells | reload workbook shape rotation verification | textbox bounding box size after rotation Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace RotateTextboxDemo
 {
-    // The example creates a workbook, adds a textbox shape, sets its RotationAngle (default 45° or a value passed via command line), prints the angle and dimensions, saves the file, reloads it, and reads back the RotationAngle to confirm that the rotation is retained.
     class Program
     {
         static void Main(string[] args)
         {
-            // Angle in degrees. Use command‑line argument if supplied, otherwise default to 45°.
-            float angle = 45f;
-            if (args.Length > 0 && float.TryParse(args[0], out float parsed))
+            try
             {
-                angle = parsed;
+                // Define the output file name
+                const string outputFile = "RotatedTextbox.xlsx";
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Add a textbox shape to the worksheet
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, height, width
+                Shape textbox = sheet.Shapes.AddTextBox(2, 2, 0, 0, 100, 200);
+
+                // Set the text displayed in the textbox
+                textbox.Text = "Rotated Text";
+
+                // Specify the rotation angle (in degrees). Positive values rotate clockwise.
+                const double rotationAngle = 45.0;
+                textbox.RotationAngle = rotationAngle;
+
+                // Save the workbook with the rotated textbox
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved to '{outputFile}'. Textbox rotation set to {rotationAngle} degrees.");
+
+                // -----------------------------------------------------------------
+                // Verification step: reload the workbook and read back the rotation
+                // -----------------------------------------------------------------
+                if (File.Exists(outputFile))
+                {
+                    Workbook loadedWorkbook = new Workbook(outputFile);
+                    Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+                    // Retrieve the first shape (the textbox we added)
+                    Shape loadedTextbox = loadedSheet.Shapes[0];
+
+                    // Read its rotation angle and text
+                    double loadedAngle = loadedTextbox.RotationAngle;
+                    string loadedText = loadedTextbox.Text;
+
+                    Console.WriteLine($"Loaded shape is a TextBox with text: \"{loadedText}\"");
+                    Console.WriteLine($"Loaded rotation angle: {loadedAngle} degrees");
+
+                    // Simple validation
+                    if (Math.Abs(loadedAngle - rotationAngle) < 0.001)
+                    {
+                        Console.WriteLine("Verification succeeded: Rotation angle matches the expected value.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Verification failed: Rotation angle does not match the expected value.");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Verification failed: File '{outputFile}' was not found.");
+                }
             }
-
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Demo";
-
-            // Add a textbox shape.
-            // Parameters: upper left row, upper left column, top offset, left offset, height, width (in pixels)
-            // Here we place it at row 2, column 2 with default offsets.
-            Shape textbox = sheet.Shapes.AddTextBox(2, 2, 0, 0, 100, 200);
-            textbox.Text = $"Rotated {angle}°";
-
-            // Set the rotation angle. Positive values rotate clockwise.
-            textbox.RotationAngle = angle;
-
-            // Verify the rotation by reading the property back.
-            Console.WriteLine($"Textbox created with rotation angle: {textbox.RotationAngle}°");
-
-            // Optionally, you can also verify the bounding box size after rotation.
-            // The shape's Height and Width remain the same; the visual appearance is rotated.
-            Console.WriteLine($"Textbox size (Height x Width): {textbox.Height} x {textbox.Width}");
-
-            // Save the workbook to an Excel file.
-            string outputPath = "RotatedTextbox.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-
-            // Load the workbook again to ensure the rotation persists.
-            Workbook reloaded = new Workbook(outputPath);
-            Shape reloadedTextbox = reloaded.Worksheets[0].Shapes[0];
-            Console.WriteLine($"Reloaded textbox rotation angle: {reloadedTextbox.RotationAngle}°");
-
-            // End of demo.
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

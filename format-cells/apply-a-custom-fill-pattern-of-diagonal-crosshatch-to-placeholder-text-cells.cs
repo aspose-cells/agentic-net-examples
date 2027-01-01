@@ -1,51 +1,65 @@
-// Title: Apply a diagonal crosshatch fill pattern to placeholder cells in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set diagonal crosshatch background for cells containing {{placeholder}} | apply custom fill pattern to placeholder text cells in Excel using Aspose.Cells .NET | style cells with BackgroundType.DiagonalCrosshatch based on string pattern in C# | highlight template variables in worksheet with crosshatch fill using Aspose.Cells | C# iterate cells and apply style when value includes double curly braces Aspose.Cells
-// Tags: crosshatch background Aspose.Cells | placeholder cell styling .NET | BackgroundType.DiagonalCrosshatch usage | conditional cell style based on string content | Excel workbook custom fill pattern C#
+// Title: How to apply a diagonal crosshatch fill pattern with custom colors to placeholder cells using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set diagonal crosshatch pattern on specific cells | apply custom foreground and background colors to cell style in Aspose.Cells | populate placeholder text and add patterned fill in Excel with Aspose.Cells .NET | create diagonal crosshatch background for cells A1 B2 C3 D4 using Aspose.Cells | Aspose.Cells style pattern DiagonalCrosshatch example C#
+// Tags: Aspose.Cells patterned cell background | cell style color customization Aspose.Cells | Excel cell fill pattern C# Aspose.Cells | placeholder cell formatting Aspose.Cells | BackgroundType.DiagonalCrosshatch usage
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a workbook, inserts placeholder strings like {{Name}} and {{Date}}, defines a style with BackgroundType.DiagonalCrosshatch and specific foreground/background colors, loops through all cells, applies the style to any cell whose text contains the {{…}} pattern, and saves the file as Output.xlsx.
-class Program
+namespace ApplyDiagonalCrosshatchFill
 {
-    static void Main()
+    // The example creates a new workbook, writes the word "Placeholder" into cells A1, B2, C3, and D4, applies a style with a DiagonalCrosshatch pattern (blue lines on a yellow background), and saves the file as DiagonalCrosshatchPlaceholder.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Example placeholder cells
-            sheet.Cells["A1"].PutValue("{{Name}}");
-            sheet.Cells["B2"].PutValue("{{Date}}");
-            sheet.Cells["C3"].PutValue("Regular text");
-
-            // Define a style with diagonal crosshatch fill pattern
-            Style crosshatchStyle = workbook.CreateStyle();
-            // Use the correct enum value for diagonal crosshatch pattern
-            crosshatchStyle.Pattern = BackgroundType.DiagonalCrosshatch;
-            crosshatchStyle.ForegroundColor = Color.LightGray;   // Color of the crosshatch lines
-            crosshatchStyle.BackgroundColor = Color.White;      // Background color
-
-            // Apply the style to cells that contain placeholder text (e.g., {{...}})
-            foreach (Cell cell in sheet.Cells)
+            try
             {
-                if (cell.Type == CellValueType.IsString &&
-                    cell.StringValue.Contains("{{") &&
-                    cell.StringValue.Contains("}}"))
-                {
-                    cell.SetStyle(crosshatchStyle);
-                }
-            }
+                // Initialize a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Save the workbook
-            workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define cells that contain placeholder text.
+                string[] placeholderCells = { "A1", "B2", "C3", "D4" };
+
+                // Populate placeholder text and apply the diagonal crosshatch fill.
+                foreach (string cellName in placeholderCells)
+                {
+                    // Put placeholder text into the cell.
+                    Cell cell = worksheet.Cells[cellName];
+                    cell.PutValue("Placeholder");
+
+                    // Create a new style for the cell.
+                    Style style = workbook.CreateStyle();
+
+                    // Set the fill pattern to DiagonalCrosshatch.
+                    style.Pattern = BackgroundType.DiagonalCrosshatch;
+
+                    // Define foreground and background colors for the pattern.
+                    // ForegroundColor is the color of the pattern lines.
+                    // BackgroundColor is the base fill color.
+                    style.ForegroundColor = Color.FromArgb(255, 0, 0, 255); // Blue pattern lines
+                    style.BackgroundColor = Color.FromArgb(255, 255, 255, 0); // Yellow background
+
+                    // Apply the style to the cell.
+                    cell.SetStyle(style);
+                }
+
+                // Save the workbook to a file.
+                string outputPath = "DiagonalCrosshatchPlaceholder.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.Error.WriteLine("An error occurred while applying the diagonal crosshatch fill:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

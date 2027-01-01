@@ -1,40 +1,86 @@
-// Title: Catch and display exception details when loading an encrypted Excel workbook with an incorrect password using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to handle wrong password exception when opening an encrypted workbook | catch exception for invalid password in LoadOptions with Aspose.Cells | retrieve exception message and stack trace when loading a password‑protected XLSX using Aspose.Cells | C# load encrypted Excel file with wrong password and log error details Aspose.Cells | Aspose.Cells workbook load fails with invalid password how to capture exception
-// Tags: load encrypted xlsx with incorrect password Aspose.Cells | exception handling for workbook decryption failure | Aspose.Cells LoadOptions password error handling | capture stack trace for failed workbook load | invalid password handling in Aspose.Cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example sets an incorrect password in LoadOptions, attempts to open an encrypted XLSX workbook with Aspose.Cells, catches any thrown exception, and prints the failure message, exception type, message, and stack trace.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Path to the encrypted workbook file
-            string filePath = "encrypted.xlsx";
+        // Path for the temporary encrypted workbook
+        string encryptedFilePath = Path.Combine(Path.GetTempPath(), "EncryptedWorkbook.xlsx");
 
-            // Set an incorrect password in LoadOptions
+        // -----------------------------------------------------------------
+        // Step 1: Create a simple workbook and save it with a password.
+        // -----------------------------------------------------------------
+        try
+        {
+            // Create a new workbook and add some data
+            Workbook wbToEncrypt = new Workbook();
+            Worksheet ws = wbToEncrypt.Worksheets[0];
+            ws.Cells["A1"].PutValue("Hello");
+            ws.Cells["B1"].PutValue("World");
+
+            // Set the workbook password (this encrypts the file)
+            wbToEncrypt.Settings.Password = "CorrectPassword123";
+
+            // Save the workbook as an encrypted file
+            wbToEncrypt.Save(encryptedFilePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Encrypted workbook created at: {encryptedFilePath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Failed to create encrypted workbook:");
+            Console.WriteLine($"Exception Type: {ex.GetType()}");
+            Console.WriteLine($"Message: {ex.Message}");
+            Console.WriteLine($"StackTrace: {ex.StackTrace}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // Step 2: Attempt to open the encrypted workbook with an incorrect password.
+        // -----------------------------------------------------------------
+        try
+        {
+            // Ensure the file exists before attempting to load
+            if (!File.Exists(encryptedFilePath))
+                throw new FileNotFoundException("Encrypted workbook file not found.", encryptedFilePath);
+
+            // Prepare load options with a wrong password
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
-                Password = "incorrectPassword"
+                Password = "WrongPassword!"
             };
 
+            // This line is expected to throw an exception because the password is incorrect
+            Workbook wbLoaded = new Workbook(encryptedFilePath, loadOptions);
+
+            // If no exception, print a message (unlikely)
+            Console.WriteLine("Workbook opened successfully (unexpected).");
+        }
+        catch (Exception ex)
+        {
+            // Capture and display detailed exception information
+            Console.WriteLine("Failed to open encrypted workbook with incorrect password.");
+            Console.WriteLine($"Exception Type: {ex.GetType()}");
+            Console.WriteLine($"Message: {ex.Message}");
+            Console.WriteLine($"StackTrace: {ex.StackTrace}");
+        }
+        finally
+        {
+            // Clean up the temporary file
             try
             {
-                // Attempt to load the workbook with the wrong password
-                Workbook workbook = new Workbook(filePath, loadOptions);
-                Console.WriteLine("Workbook loaded successfully (unexpected).");
+                if (File.Exists(encryptedFilePath))
+                {
+                    File.Delete(encryptedFilePath);
+                    Console.WriteLine("Temporary encrypted file deleted.");
+                }
             }
-            catch (Exception ex)
+            catch (Exception cleanupEx)
             {
-                // Capture and display exception details
-                Console.WriteLine("Failed to open the encrypted workbook.");
-                Console.WriteLine("Exception Message: " + ex.Message);
-                Console.WriteLine("Exception Type: " + ex.GetType().FullName);
-                Console.WriteLine("Stack Trace:");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("Error during cleanup:");
+                Console.WriteLine($"Exception Type: {cleanupEx.GetType()}");
+                Console.WriteLine($"Message: {cleanupEx.Message}");
             }
         }
     }

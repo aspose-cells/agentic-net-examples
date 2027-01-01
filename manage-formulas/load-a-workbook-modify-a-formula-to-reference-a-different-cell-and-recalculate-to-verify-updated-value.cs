@@ -1,75 +1,78 @@
-// Title: Change a cell formula reference and recalculate workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to modify a formula in an existing Excel file with Aspose.Cells C# | replace A1 with A2 in a worksheet formula using Aspose.Cells .NET | recalculate workbook after updating a cell formula programmatically Aspose.Cells | load workbook, edit cell B2 formula, and save changes with Aspose.Cells C# example | Aspose.Cells calculate all formulas after changing a formula reference
-// Tags: modify cell formula Aspose.Cells | recalculate all formulas Aspose.Cells | replace Excel cell reference C# | load and save workbook Aspose.Cells .NET | programmatic formula update Aspose.Cells
+// Title: Load a workbook, change the SUM range in cell C2, recalculate formulas, and verify the new result with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook and edit cell formula range | How to recalculate Excel formulas after changing a SUM range using Aspose.Cells | Programmatically update SUM(B2:B3) to SUM(B2:B4) in an .xlsx with Aspose.Cells | Verify updated formula value after modifying cell reference in Aspose.Cells .NET | Reload saved Excel file and recalculate all formulas with Aspose.Cells
+// Tags: load workbook Aspose.Cells .xlsx | modify cell formula Aspose.Cells | recalculate formulas Aspose.Cells | update SUM range C# Aspose.Cells | verify calculated cell value Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The example creates a temporary workbook, writes numbers to B2‑B4, sets C2 to =SUM(B2:B3), calculates and displays the result, saves the file, reloads it, confirms the saved formula and value, changes C2 to =SUM(B2:B4), recalculates all formulas, and prints the updated result before cleaning up.
+class Program
 {
-    // The example loads an existing 'input.xlsx' workbook (or creates one), accesses cell B2, replaces the formula reference from A1 to A2, triggers a full workbook recalculation, outputs the new cell value, and saves the updated workbook as 'output.xlsx', handling missing cells and errors.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // -----------------------------------------------------------------
+            // 1. Create a sample workbook, add data and a formula, then save it.
+            // -----------------------------------------------------------------
+            string tempFile = Path.Combine(Path.GetTempPath(), "FormulaDemo.xlsx");
+
+            // Create a new workbook and get the first worksheet.
+            Workbook wbCreate = new Workbook();
+            Worksheet wsCreate = wbCreate.Worksheets[0];
+
+            // Populate some cells with numeric data.
+            wsCreate.Cells["B2"].PutValue(10);
+            wsCreate.Cells["B3"].PutValue(20);
+            wsCreate.Cells["B4"].PutValue(30);
+
+            // Original formula: sum of B2:B3 (result should be 30).
+            wsCreate.Cells["C2"].Formula = "=SUM(B2:B3)";
+
+            // Calculate formulas and display the original result.
+            wbCreate.CalculateFormula();
+            Console.WriteLine("Original formula in C2: " + wsCreate.Cells["C2"].Formula);
+            Console.WriteLine("Original calculated value in C2: " + wsCreate.Cells["C2"].StringValue);
+
+            // Save the workbook to a temporary file.
+            wbCreate.Save(tempFile, SaveFormat.Xlsx);
+            wbCreate.Dispose();
+
+            // -----------------------------------------------------------------
+            // 2. Load the workbook from the file, modify the formula, recalculate.
+            // -----------------------------------------------------------------
+            Workbook wbLoad = new Workbook(tempFile);
+            Worksheet wsLoad = wbLoad.Worksheets[0];
+
+            // Verify that the loaded formula and value match what we saved.
+            Console.WriteLine("\nAfter loading:");
+            Console.WriteLine("Loaded formula in C2: " + wsLoad.Cells["C2"].Formula);
+            Console.WriteLine("Loaded calculated value in C2: " + wsLoad.Cells["C2"].StringValue);
+
+            // Change the formula to reference a different range (B2:B4).
+            wsLoad.Cells["C2"].Formula = "=SUM(B2:B4)";
+
+            // Recalculate all formulas in the workbook.
+            wbLoad.CalculateFormula();
+
+            // Output the updated formula and its new calculated value.
+            Console.WriteLine("\nAfter modifying formula:");
+            Console.WriteLine("Modified formula in C2: " + wsLoad.Cells["C2"].Formula);
+            Console.WriteLine("New calculated value in C2: " + wsLoad.Cells["C2"].StringValue);
+
+            // Clean up: delete the temporary file.
+            if (File.Exists(tempFile))
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one with sample data.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    ws.Cells["A1"].PutValue(10);
-                    ws.Cells["B2"].Formula = "A1";
-                }
-
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Access the target cell (B2) that contains the formula.
-                Cell formulaCell = worksheet.Cells["B2"];
-                if (formulaCell == null)
-                {
-                    Console.WriteLine("Cell B2 not found.");
-                    return;
-                }
-
-                // Retrieve the original formula; handle empty or null formulas safely.
-                string originalFormula = formulaCell.Formula ?? string.Empty;
-                if (string.IsNullOrEmpty(originalFormula))
-                {
-                    Console.WriteLine("Cell B2 does not contain a formula to modify.");
-                    return;
-                }
-
-                // Replace reference "A1" with "A2" (adjust as needed for more complex scenarios).
-                string updatedFormula = originalFormula.Replace("A1", "A2");
-                formulaCell.Formula = updatedFormula;
-
-                // Recalculate all formulas to reflect the change.
-                workbook.CalculateFormula();
-
-                // Output the new value of the modified cell.
-                object newValue = formulaCell.Value;
-                Console.WriteLine($"Cell {formulaCell.Name} updated value: {newValue}");
-
-                // Save the workbook with the modifications.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                File.Delete(tempFile);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            wbLoad.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

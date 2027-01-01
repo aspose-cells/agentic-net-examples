@@ -1,57 +1,81 @@
-// Title: Import a mixed‑type ArrayList into an Excel worksheet and apply custom date and currency column formats using Aspose.Cells for .NET (C#)
-// Common Searches: c# import arraylist with strings dates numbers into excel using aspose.cells | set custom date format for a column after ImportArrayList in Aspose.Cells | apply currency number format to a specific column in an Aspose.Cells workbook (C#) | preserve data types when importing mixed data into Excel with Aspose.Cells | how to style Excel columns programmatically with Aspose.Cells C# | save workbook as xlsx after formatting columns using Aspose.Cells
-// Tags: ImportArrayList mixed data Aspose.Cells C# | date column formatting Aspose.Cells | currency column formatting Aspose.Cells | column style application Aspose.Cells | save workbook as xlsx Aspose.Cells | heterogeneous data import Aspose.Cells
+// Title: How to import a mixed‑type ArrayList into an Excel worksheet and format the date column using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# import ArrayList with strings integers dates booleans into worksheet | Set custom date format for a column after ImportArrayList in Aspose.Cells .NET | Specify column data types when using Worksheet.Cells.ImportArrayList in C# | Apply mm-dd-yyyy style to a specific column in an Aspose.Cells workbook | Save imported ArrayList data as .xlsx using Aspose.Cells for .NET
+// Tags: ImportArrayList mixed types C# Aspose.Cells | date column styling Aspose.Cells | column type mapping Aspose.Cells | export workbook to xlsx Aspose.Cells | ArrayList worksheet population Aspose.Cells
 
 using System;
 using System.Collections;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, imports a two‑dimensional ArrayList containing strings, integers, dates, and decimals into the first worksheet starting at A1, then applies a custom "mm-dd-yyyy" format to the date column and a "$#,##0.00" format to the salary column before saving the file as MixedDataImport.xlsx.
-class Program
+namespace AsposeCellsArrayListImportDemo
 {
-    static void Main()
+    // The example creates a new workbook, builds an ArrayList containing a header row and data rows with string, integer, DateTime, and boolean values, imports the list into the first worksheet starting at A1 using Worksheet.Cells.ImportArrayList, defines a custom "mm-dd-yyyy" style and applies it to every cell in the BirthDate column, and finally saves the workbook as "ArrayListImportDemo.xlsx".
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Prepare mixed type data in an ArrayList (each inner ArrayList represents a row)
-            ArrayList data = new ArrayList
+            try
             {
-                new ArrayList { "John Doe", 30, DateTime.Parse("1993-04-15"), 1234.56 },
-                new ArrayList { "Jane Smith", 25, DateTime.Parse("1998-09-22"), 7890.12 },
-                new ArrayList { "Bob Johnson", 40, DateTime.Parse("1983-01-05"), 3456.78 }
-            };
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-            // Import the ArrayList data starting at cell A1 (row 0, column 0)
-            // The fourth parameter 'importDataOnly' set to false to allow default formatting
-            cells.ImportArrayList(data, 0, 0, false);
+                // Get the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Apply specific number formats for date and currency columns
-            Style dateStyle = workbook.CreateStyle();
-            dateStyle.Custom = "mm-dd-yyyy";
-            StyleFlag dateFlag = new StyleFlag { NumberFormat = true };
-            cells.Columns[2].ApplyStyle(dateStyle, dateFlag); // Date column
+                // ------------------------------------------------------------
+                // 1. Prepare mixed‑type data in an ArrayList.
+                // Each entry in the ArrayList represents a row.
+                // ------------------------------------------------------------
+                ArrayList data = new ArrayList();
 
-            Style currencyStyle = workbook.CreateStyle();
-            currencyStyle.Custom = "$#,##0.00";
-            StyleFlag currencyFlag = new StyleFlag { NumberFormat = true };
-            cells.Columns[3].ApplyStyle(currencyStyle, currencyFlag); // Salary column
+                // Header row (field names)
+                data.Add(new object[] { "Name", "Age", "BirthDate", "IsMember" });
 
-            // Define output file path
-            string outputPath = "MixedDataImport.xlsx";
+                // Data rows
+                data.Add(new object[] { "Alice", 28, new DateTime(1995, 5, 12), true });
+                data.Add(new object[] { "Bob", 35, new DateTime(1988, 11, 23), false });
+                data.Add(new object[] { "Charlie", 22, new DateTime(2000, 2, 5), true });
+                data.Add(new object[] { "Diana", 30, new DateTime(1992, 8, 30), false });
 
-            // Save the workbook to a file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 2. Import the ArrayList into the worksheet.
+                // The data will start at cell A1 (row 0, column 0).
+                // ------------------------------------------------------------
+                worksheet.Cells.ImportArrayList(data, 0, 0, true);
+                Console.WriteLine("Data imported successfully.");
+
+                // ------------------------------------------------------------
+                // 3. Apply a date format to the BirthDate column (index 2).
+                // ------------------------------------------------------------
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "mm-dd-yyyy";
+
+                // Apply the style to each cell in the column (including header).
+                int lastRow = worksheet.Cells.MaxDataRow;
+                for (int row = 0; row <= lastRow; row++)
+                {
+                    worksheet.Cells[row, 2].SetStyle(dateStyle);
+                }
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook.
+                // ------------------------------------------------------------
+                string outputPath = "ArrayListImportDemo.xlsx";
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

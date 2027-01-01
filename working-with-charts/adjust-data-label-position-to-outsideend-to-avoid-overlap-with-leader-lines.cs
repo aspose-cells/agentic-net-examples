@@ -1,67 +1,72 @@
-// Title: How to set pie chart data labels to OutsideEnd and enable leader lines with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set pie chart data label position to OutsideEnd | Enable leader lines for pie chart series using Aspose.Cells .NET | Avoid overlapping data labels in Aspose.Cells pie chart by using OutsideEnd position | Configure data label display (value and percentage) in Aspose.Cells chart | Sample code for pie chart with leader lines and outside-end labels in C#
-// Tags: pie chart data label OutsideEnd Aspose.Cells | leader lines activation series Aspose.Cells | show value and percentage labels Aspose.Cells chart | chart series configuration .NET Aspose.Cells | avoid label overlap Aspose.Cells pie chart
+// Title: Set pie chart data labels to OutsideEnd and enable leader lines with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# how to position pie chart data labels outside end | add leader lines to pie chart data labels using Aspose.Cells in C# | prevent overlapping data labels in an Aspose.Cells pie chart | customize leader line style for chart labels with Aspose.Cells C# | show values and percentages on pie chart data labels in Aspose.Cells
+// Tags: pie chart data label position OutsideEnd Aspose.Cells | enable leader lines Aspose.Cells chart C# | customize chart leader line appearance Aspose.Cells | display value and percentage labels Aspose.Cells pie chart | avoid data label overlap Aspose.Cells chart
 
 using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace ChartDataLabelOutsideEndDemo
+namespace AdjustDataLabelPosition
 {
-    // Creates a workbook, adds a pie chart with sample data, enables leader lines for the series, customizes their style, shows both value and percentage in data labels, positions the labels at OutsideEnd to prevent overlap with the slices, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    // The example creates a workbook, adds a pie chart with sample data, enables data labels to show values and percentages, positions the labels at OutsideEnd, turns on leader lines, customizes their style, and saves the file as an XLSX document using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for a pie chart
-            worksheet.Cells["A1"].PutValue("Category");
-            worksheet.Cells["A2"].PutValue("Apples");
-            worksheet.Cells["A3"].PutValue("Bananas");
-            worksheet.Cells["A4"].PutValue("Cherries");
-            worksheet.Cells["A5"].PutValue("Dates");
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("A");
+                sheet.Cells["A3"].PutValue("B");
+                sheet.Cells["A4"].PutValue("C");
 
-            worksheet.Cells["B1"].PutValue("Value");
-            worksheet.Cells["B2"].PutValue(30);
-            worksheet.Cells["B3"].PutValue(20);
-            worksheet.Cells["B4"].PutValue(25);
-            worksheet.Cells["B5"].PutValue(15);
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["B4"].PutValue(30);
 
-            // Add a pie chart to the worksheet
-            int chartIndex = worksheet.Charts.Add(ChartType.Pie, 7, 0, 25, 10);
-            Chart chart = worksheet.Charts[chartIndex];
+                // Add a pie chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Pie, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.CategoryData = "A2:A5";
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-            // Access the first (and only) series
-            Series series = chart.NSeries[0];
+                // Access the first series
+                Series series = chart.NSeries[0];
 
-            // Enable leader lines so that data labels are connected to the slices
-            series.HasLeaderLines = true;
+                // Enable data labels and set their position to OutsideEnd
+                series.DataLabels.ShowValue = true;
+                series.DataLabels.ShowPercentage = true;
+                series.DataLabels.Position = LabelPositionType.OutsideEnd;
 
-            // Configure leader line appearance (optional, demonstrates API usage)
-            series.LeaderLines.IsAuto = false;
-            series.LeaderLines.Style = LineType.Solid;
-            series.LeaderLines.WeightPt = 1.0;
-            series.LeaderLines.Color = Color.DarkGray;
+                // Enable leader lines so the labels are connected to the slices
+                series.HasLeaderLines = true;
 
-            // Show data labels and set their position to OutsideEnd
-            series.DataLabels.ShowValue = true;
-            series.DataLabels.ShowPercentage = true;
-            series.DataLabels.Position = LabelPositionType.OutsideEnd;
+                // Optional: customize leader line appearance
+                series.LeaderLines.IsAuto = false;
+                series.LeaderLines.Style = LineType.Solid;
+                series.LeaderLines.WeightPt = 1.0;
+                series.LeaderLines.Color = Color.DarkGray;
 
-            // Save the workbook to a file
-            string outputPath = "ChartDataLabelOutsideEnd.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"Chart created and saved to '{outputPath}'.");
+                // Save the workbook
+                string outputPath = "AdjustedDataLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,41 +1,123 @@
-// Title: Freeze Excel TODAY() formulas by replacing them with a static date string using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to replace TODAY() function with a fixed date in an Excel file using Aspose.Cells | How to freeze dynamic TODAY() formulas in a workbook with Aspose.Cells for .NET | Replace Excel TODAY() formulas with static date strings programmatically in C# | Aspose.Cells example for converting TODAY() formulas to constant values | Iterate worksheets and cells to change TODAY() to a literal date using Aspose.Cells
-// Tags: convert TODAY() formula to literal date Aspose.Cells | static date substitution in Excel .NET | modify Excel formulas programmatically C# | iterate workbook cells to change formulas Aspose.Cells | freeze dynamic date function in spreadsheet
+// Title: How to freeze TODAY() formulas by replacing them with a static DATE value using Aspose.Cells for .NET (C#)
+// Common Searches: C# replace TODAY() function with a fixed DATE in an Excel file using Aspose.Cells | freeze dynamic TODAY() formulas in a workbook with Aspose.Cells .NET | case‑insensitive formula substitution for TODAY() in Aspose.Cells C# | update all worksheets to use DATE(2023,1,1) instead of TODAY() with Aspose.Cells | recalculate workbook after modifying formulas in Aspose.Cells C#
+// Tags: replace TODAY() formula with DATE using Aspose.Cells | static date substitution in Excel formulas C# | case‑insensitive formula replace Aspose.Cells | recalculate workbook after formula modification Aspose.Cells | iterate worksheets and cells Aspose.Cells C# | freeze dynamic Excel dates with Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an input.xlsx workbook, walks through every worksheet and cell, detects formulas containing the TODAY() function, replaces each formula with the current date formatted as yyyy‑MM‑dd (stored as a constant value), and saves the updated workbook to output.xlsx.
-class FreezeTodayFunction
+// The example loads an Excel workbook with Aspose.Cells, scans every worksheet and cell for formulas containing TODAY(), replaces each occurrence with the static fragment DATE(2023,1,1) using a case‑insensitive replace, recalculates all formulas to evaluate the new dates, and saves the updated file.
+class Program
 {
-    static void Main()
+    /// <param name="inputPath">Path to the source Excel file.</param>
+    /// <param name="outputPath">Path where the modified Excel file will be saved.</param>
+    static void ReplaceTodayFunction(string inputPath, string outputPath)
     {
-        // Load the workbook (use the provided load rule)
-        Workbook workbook = new Workbook("input.xlsx");
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-        // Define the static date string to replace TODAY()
-        string staticDate = DateTime.Today.ToString("yyyy-MM-dd");
+        // Load the workbook
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
+
+        // Define the static date string to substitute for TODAY()
+        // Using DATE(year, month, day) ensures the result is a proper Excel date value.
+        const string staticDateFormulaFragment = "DATE(2023,1,1)";
 
         // Iterate through all worksheets
         foreach (Worksheet sheet in workbook.Worksheets)
         {
-            // Get the cells collection
             Cells cells = sheet.Cells;
 
             // Iterate through all cells that contain formulas
             foreach (Cell cell in cells)
             {
-                // Check if the cell has a formula and contains the TODAY() function
-                if (cell.IsFormula && cell.Formula != null && cell.Formula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (cell.IsFormula)
                 {
-                    // Replace the formula with the static date string
-                    // This freezes the calculation by storing the date as a constant value
-                    cell.PutValue(staticDate);
+                    string originalFormula = cell.Formula;
+
+                    // Check for TODAY() in a case‑insensitive manner
+                    if (originalFormula.IndexOf("TODAY()", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        // Replace all occurrences of TODAY() with the static date fragment
+                        string newFormula = ReplaceTodayInFormula(originalFormula, staticDateFormulaFragment);
+
+                        // Apply the new formula
+                        cell.Formula = newFormula;
+                        Console.WriteLine($"Updated formula in sheet \"{sheet.Name}\" cell {cell.Name}:");
+                        Console.WriteLine($"  Old: {originalFormula}");
+                        Console.WriteLine($"  New: {newFormula}");
+                    }
                 }
             }
         }
 
-        // Save the modified workbook (use the provided save rule)
-        workbook.Save("output.xlsx");
+        // Recalculate all formulas so that the new static dates are evaluated
+        try
+        {
+            workbook.CalculateFormula();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during formula calculation: {ex.Message}");
+        }
+
+        // Save the modified workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Replaces every occurrence of TODAY() (case‑insensitive) in the supplied formula
+    /// with the provided static date fragment.
+    /// </summary>
+    /// <param name="formula">Original formula string.</param>
+    /// <param name="staticDateFragment">Fragment to replace TODAY() with (e.g., DATE(2023,1,1)).</param>
+    /// <returns>Formula with TODAY() replaced.</returns>
+    static string ReplaceTodayInFormula(string formula, string staticDateFragment)
+    {
+        // Simple replace using case‑insensitive comparison
+        // Since String.Replace does not support case‑insensitivity directly,
+        // we perform a manual replace.
+        int index = 0;
+        while ((index = formula.IndexOf("TODAY()", index, StringComparison.OrdinalIgnoreCase)) >= 0)
+        {
+            formula = formula.Substring(0, index) + staticDateFragment + formula.Substring(index + "TODAY()".Length);
+            index += staticDateFragment.Length;
+        }
+        return formula;
+    }
+
+    static void Main(string[] args)
+    {
+        // Expect two arguments: input file path and output file path.
+        if (args.Length != 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        ReplaceTodayFunction(inputPath, outputPath);
     }
 }

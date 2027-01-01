@@ -1,77 +1,94 @@
-// Title: How to verify that each worksheet retains a unique TabId after copying sheets with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# check for duplicate worksheet TabId after AddCopy | detect same TabId on copied worksheets using Aspose.Cells .NET | validate unique TabId values for worksheets after Worksheet.Copy | ensure worksheet identifiers stay distinct when cloning sheets in Aspose.Cells | C# code to list worksheet TabId and find duplicates in a workbook
-// Tags: Aspose.Cells worksheet TabId uniqueness | AddCopy TabId handling Aspose.Cells | Worksheet.Copy unique TabId preservation | C# workbook validation unique identifiers | Aspose.Cells .NET worksheet identifier check | detect worksheet identifier collisions
-
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example creates a workbook with two original sheets, copies them using AddCopy and Worksheet.Copy, then iterates through all worksheets to collect their TabId values in a HashSet, flags any duplicates, outputs the validation result, and saves the workbook for manual inspection.
-class Program
+namespace SheetIdValidationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook with two original worksheets
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and add a few original worksheets.
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
 
-            // First original worksheet
-            Worksheet original1 = workbook.Worksheets[0];
-            original1.Name = "Original1";
-            original1.Cells["A1"].PutValue("Data in Original1");
+            // Worksheet 0 already exists.
+            Worksheet sheet1 = workbook.Worksheets[0];
+            sheet1.Name = "Original_Sheet1";
+            sheet1.Cells["A1"].PutValue("Data in Sheet 1");
 
-            // Second original worksheet
-            Worksheet original2 = workbook.Worksheets.Add("Original2");
-            original2.Cells["A1"].PutValue("Data in Original2");
+            // Add a second worksheet.
+            Worksheet sheet2 = workbook.Worksheets.Add("Original_Sheet2");
+            sheet2.Cells["A1"].PutValue("Data in Sheet 2");
 
-            // ----- Perform copy operations -----
+            // Add a third worksheet.
+            Worksheet sheet3 = workbook.Worksheets.Add("Original_Sheet3");
+            sheet3.Cells["A1"].PutValue("Data in Sheet 3");
 
-            // 1. Copy using AddCopy (creates a new worksheet based on the source)
-            // AddCopy expects the source sheet name, not the Worksheet object.
-            int copyIndex1 = workbook.Worksheets.AddCopy(original1.Name);
-            Worksheet copy1 = workbook.Worksheets[copyIndex1];
-            copy1.Name = "CopyOfOriginal1";
+            // -----------------------------------------------------------------
+            // 2. Perform copy operations using different APIs.
+            // -----------------------------------------------------------------
+            // 2a. Copy using AddCopy (creates a new worksheet that is a copy of the source).
+            int copy1Idx = workbook.Worksheets.AddCopy(sheet1.Name);
+            Worksheet copy1 = workbook.Worksheets[copy1Idx];
+            copy1.Name = "Copy_AddCopy_Sheet1";
 
-            // 2. Copy using Worksheet.Copy (copies source into an existing empty worksheet)
-            Worksheet emptySheet = workbook.Worksheets.Add("EmptyForCopy");
-            original2.Copy(emptySheet);
-            emptySheet.Name = "CopyOfOriginal2";
+            int copy2Idx = workbook.Worksheets.AddCopy(sheet2.Name);
+            Worksheet copy2 = workbook.Worksheets[copy2Idx];
+            copy2.Name = "Copy_AddCopy_Sheet2";
 
-            // ----- Validation: each worksheet must retain a unique TabId -----
+            // 2b. Copy using Worksheet.Copy(sourceSheet) into an existing empty sheet.
+            Worksheet copyViaMethod = workbook.Worksheets.Add("Copy_Method_Sheet3");
+            copyViaMethod.Copy(sheet3); // copies content but retains its own TabId.
+
+            // -----------------------------------------------------------------
+            // 3. Validate that each worksheet has a unique TabId (internal SheetId).
+            // -----------------------------------------------------------------
+            Console.WriteLine("=== Worksheet TabId (SheetId) Overview ===");
             HashSet<int> seenTabIds = new HashSet<int>();
             bool duplicateFound = false;
 
-            Console.WriteLine("Worksheet TabId values after copy operations:");
             foreach (Worksheet ws in workbook.Worksheets)
             {
                 int tabId = ws.TabId;
-                Console.WriteLine($"  Name: {ws.Name}, TabId: {tabId}");
+                Console.WriteLine($"Worksheet \"{ws.Name}\" - TabId: {tabId}");
 
                 if (!seenTabIds.Add(tabId))
                 {
                     duplicateFound = true;
-                    Console.WriteLine($"  *** Duplicate TabId detected: {tabId} ***");
+                    Console.WriteLine($"*** Duplicate TabId detected: {tabId} on worksheet \"{ws.Name}\" ***");
                 }
             }
 
             if (duplicateFound)
             {
-                Console.WriteLine("Validation FAILED: One or more worksheets share the same TabId.");
+                Console.WriteLine("\nResult: One or more duplicate TabId values were found after copy operations.");
             }
             else
             {
-                Console.WriteLine("Validation PASSED: All worksheets have unique TabId values.");
+                Console.WriteLine("\nResult: All worksheets retain unique TabId values after copy operations.");
             }
 
-            // Save the workbook for manual inspection (optional)
-            string outputPath = "CopyValidationResult.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // -----------------------------------------------------------------
+            // 4. Save the workbook for manual inspection (optional).
+            // -----------------------------------------------------------------
+            string outputPath = "SheetIdValidationResult.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\nFailed to save workbook: {ex.Message}");
+            }
+
+            // -----------------------------------------------------------------
+            // 5. End of demo.
+            // -----------------------------------------------------------------
+            Console.WriteLine("\nPress any key to exit...");
+            Console.ReadKey();
         }
     }
 }

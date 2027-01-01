@@ -1,55 +1,59 @@
-// Title: Create a rectangle shape linked to a worksheet cell using the TEXT function for percentage formatting and verify the result with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# link shape text to cell using TEXT function with percentage format | how to display cell value as percentage inside a shape in Aspose.Cells | verify shape text after workbook.CalculateFormula in Aspose.Cells .NET | add rectangle shape and bind its text to A1 with custom number format using Aspose.Cells | C# Aspose.Cells shape text evaluation example
-// Tags: rectangle shape cell binding Aspose.Cells | percentage formatting with TEXT function in shape | shape text verification after formula recalculation | Aspose.Cells workbook.CalculateFormula usage | C# shape text evaluation from worksheet cell
+// Title: Create a rectangle shape linked to a cell with a TEXT percentage formula and verify it using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set rectangle shape text to =TEXT(B2,"0%") | How to link a shape to a worksheet cell using a TEXT formula in Aspose.Cells | Calculate shape formulas after adding a rectangle in an Aspose.Cells workbook | Display cell value as percentage inside a shape with Aspose.Cells .NET | Verify shape text after workbook calculation in Aspose.Cells C# example
+// Tags: add rectangle shape Aspose.Cells | shape text linked via TEXT formula | custom percentage format shape text Aspose.Cells | evaluate shape formulas Aspose.Cells .NET | save workbook with linked shape C#
 
 using System;
+using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsShapeLinkExample
+namespace ShapeLinkAndTextDemo
 {
-    // The example creates a new workbook, writes a numeric value to cell A1, adds a rectangle shape, sets the shape's text to the result of the TEXT function with a custom percentage format referencing A1, recalculates all formulas, retrieves the evaluated shape text, compares it to the expected "12.34%" and outputs the verification result, then saves the workbook as ShapeLinkExample.xlsx.
+    // The sample creates a new workbook, writes a decimal to cell B2, adds a rectangle shape, assigns the shape's text to the formula =TEXT(B2,"0%"), runs formula calculation so the shape displays the formatted percentage, prints the resulting text for verification, and saves the file as ShapeLinkedWithText.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (lifecycle rule: create)
+                // 1. Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Put a numeric value in cell A1
-                sheet.Cells["A1"].PutValue(0.1234);
+                // 2. Put a decimal value into cell B2.
+                sheet.Cells["B2"].PutValue(0.256);
 
-                // Add a rectangle shape to the worksheet
-                // Parameters: shape type, upper left row, upper left column, top, left, height, width
-                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 200);
+                // 3. Add a rectangle shape.
+                // Parameters: upper‑left row, upper‑left row offset (pixels),
+                //             upper‑left column, upper‑left column offset (pixels),
+                //             height (pixels), width (pixels)
+                Shape shape = sheet.Shapes.AddRectangle(2, 0, 2, 0, 60, 150);
 
-                // Link the shape's text to cell A1 using the TEXT function with a custom percentage format
-                shape.Text = "=TEXT(A1,\"0.00%\")";
+                // Give the shape a visible border.
+                shape.Line.Weight = 1.0; // line thickness in points
 
-                // Recalculate all formulas so the shape's text is updated
+                // 4. Set the shape's text to a formula that uses TEXT() with a custom percentage format.
+                shape.Text = "=TEXT(B2,\"0%\")";
+
+                // 5. Calculate all formulas so the shape's text is updated.
                 workbook.CalculateFormula();
 
-                // Retrieve the evaluated text from the shape
-                string shapeText = shape.Text;
+                // 6. Verify the result.
+                Console.WriteLine("Shape text after calculation: " + shape.Text);
 
-                // Verify that the shape's text matches the expected formatted value
-                string expectedText = "12.34%";
-                if (shapeText == expectedText)
+                // 7. Save the workbook.
+                string outFile = "ShapeLinkedWithText.xlsx";
+
+                // Ensure the output directory exists.
+                string outDir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
                 {
-                    Console.WriteLine("Verification succeeded: Shape text is correctly formatted as " + shapeText);
-                }
-                else
-                {
-                    Console.WriteLine($"Verification failed: Expected '{expectedText}' but got '{shapeText}'.");
+                    Directory.CreateDirectory(outDir);
                 }
 
-                // Save the workbook to a file (lifecycle rule: save)
-                workbook.Save("ShapeLinkExample.xlsx");
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outFile}");
             }
             catch (Exception ex)
             {

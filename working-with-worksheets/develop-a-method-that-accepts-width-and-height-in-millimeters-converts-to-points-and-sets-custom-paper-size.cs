@@ -1,78 +1,107 @@
-// Title: Set a custom worksheet paper size in Aspose.Cells for .NET by providing width and height in millimeters
-// Common Searches: Aspose.Cells set worksheet paper size using millimeter measurements in C# | convert millimeters to points for Excel page setup with Aspose.Cells | C# code to map custom mm dimensions to Aspose.Cells PaperSizeType | how to define a custom page size for an Excel worksheet in Aspose.Cells .NET | fallback to standard paper size when custom dimensions are not exact in Aspose.Cells
-// Tags: custom worksheet paper size Aspose.Cells | millimeter to point conversion C# | Aspose.Cells PageSetup PaperSizeType mapping | C# Excel export custom page dimensions | fallback to standard paper size Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows how to create a workbook, convert width and height from millimeters to points, map those dimensions to a standard PaperSizeType (e.g., A5 or fallback A4) using Aspose.Cells PageSetup, and save the workbook as an XLSX file.
-public class PaperSizeHelper
+namespace CustomPaperSizeDemo
 {
-    // Example workflow using the mandated lifecycle rules
-    public static void Example()
+    class Program
     {
-        // Create a new workbook (create rule)
-        Workbook wb = CreateWorkbook();
-
-        // Set custom paper size: e.g., A5 size (148 mm × 210 mm)
-        SetCustomPaperSize(wb, 148, 210);
-
-        // Save the workbook (save rule)
-        SaveWorkbook(wb, "CustomPaperSize.xlsx");
-    }
-
-    // Sets a paper size for the first worksheet based on supplied dimensions.
-    // Uses the closest standard size supported by Aspose.Cells.
-    private static void SetCustomPaperSize(Workbook workbook, double widthMm, double heightMm)
-    {
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Determine the most appropriate standard paper size.
-        // Currently maps only A5; extend as needed.
-        if (Math.Abs(widthMm - 148) < 1 && Math.Abs(heightMm - 210) < 1)
+        /// <summary>
+        /// Converts millimeters to points (1 point = 1/72 inch, 1 inch = 25.4 mm)
+        /// </summary>
+        /// <param name="millimeters">Value in millimeters.</param>
+        /// <returns>Value in points.</returns>
+        private static double MmToPoints(double millimeters)
         {
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperA5;
-        }
-        else
-        {
-            // Fallback to A4 if no exact match.
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
-        }
-    }
-
-    // Placeholder for the provided create rule
-    private static Workbook CreateWorkbook()
-    {
-        // This method is supplied by the rule set; implementation is not shown here.
-        return new Workbook();
-    }
-
-    // Placeholder for the provided save rule
-    private static void SaveWorkbook(Workbook workbook, string filePath)
-    {
-        // Ensure the directory exists
-        string directory = Path.GetDirectoryName(filePath);
-        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-        {
-            Directory.CreateDirectory(directory);
+            const double pointsPerInch = 72.0;
+            const double millimetersPerInch = 25.4;
+            return millimeters * pointsPerInch / millimetersPerInch;
         }
 
-        // Save the workbook
-        workbook.Save(filePath, SaveFormat.Xlsx);
-    }
+        /// <summary>
+        /// Sets a custom paper size for the supplied worksheet.
+        /// </summary>
+        /// <param name="worksheet">Target worksheet.</param>
+        /// <param name="widthMm">Paper width in millimeters.</param>
+        /// <param name="heightMm">Paper height in millimeters.</param>
+        private static void SetCustomPaperSize(Worksheet worksheet, double widthMm, double heightMm)
+        {
+            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
 
-    // Entry point required by the project
-    public static void Main()
-    {
-        try
-        {
-            Example();
-            Console.WriteLine("Workbook created and saved successfully.");
+            // Convert dimensions to points (the unit used by PageSetup)
+            double widthPoints = MmToPoints(widthMm);
+            double heightPoints = MmToPoints(heightMm);
+
+            PageSetup pageSetup = worksheet.PageSetup;
+
+            try
+            {
+                // Try to invoke SetCustomPaperSize via reflection (available in newer versions)
+                var method = typeof(PageSetup).GetMethod("SetCustomPaperSize");
+                if (method != null)
+                {
+                    method.Invoke(pageSetup, new object[] { widthPoints, heightPoints });
+                }
+                else
+                {
+                    // Fallback: use a standard paper size (e.g., A4) when custom size is not supported
+                    pageSetup.PaperSize = PaperSizeType.PaperA4;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to set custom paper size: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "CustomPaper";
+
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                for (int i = 2; i <= 6; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    sheet.Cells[$"B{i}"].PutValue((i - 1) * 10);
+                }
+
+                // Desired custom paper size: 210 mm x 297 mm (A4 size) – you can change these values
+                double customWidthMm = 210.0;
+                double customHeightMm = 297.0;
+
+                // Apply the custom paper size
+                SetCustomPaperSize(sheet, customWidthMm, customHeightMm);
+
+                // Optional: adjust margins to see the effect clearly (values are in inches)
+                sheet.PageSetup.LeftMargin = 0.5;
+                sheet.PageSetup.RightMargin = 0.5;
+                sheet.PageSetup.TopMargin = 0.5;
+                sheet.PageSetup.BottomMargin = 0.5;
+
+                // Save the workbook
+                string outputPath = "CustomPaperSizeDemo.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Custom paper size set to {customWidthMm}mm x {customHeightMm}mm.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

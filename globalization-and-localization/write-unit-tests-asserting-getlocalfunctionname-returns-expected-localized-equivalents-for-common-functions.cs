@@ -1,95 +1,79 @@
-// Title: C# unit test for Aspose.Cells GetLocalFunctionName with French function name mapping using SettableGlobalizationSettings
-// Common Searches: how to test GetLocalFunctionName for French translations in Aspose.Cells C# | unit testing custom function name localization with Aspose.Cells SettableGlobalizationSettings | verify that SUM maps to SOMME using Aspose.Cells globalization API | C# example for asserting localized Excel function names in Aspose.Cells | Aspose.Cells GetLocalFunctionName returns original name for unknown functions test
-// Tags: Aspose.Cells GetLocalFunctionName unit testing | SettableGlobalizationSettings French function mapping | Excel function localization C# | custom globalization settings Aspose.Cells | verify localized function names Aspose.Cells | unknown function fallback GetLocalFunctionName
+// Title: C# unit test for Aspose.Cells SettableGlobalizationSettings GetLocalFunctionName custom function localization
+// Common Searches: how to write a unit test for GetLocalFunctionName using Aspose.Cells in C# | Aspose.Cells SettableGlobalizationSettings custom function name mapping example | verify localized Excel function names with GetLocalFunctionName in .NET | C# test for custom French function names (SUM, AVERAGE) in Aspose.Cells | unit testing Aspose.Cells globalization settings for function localization | using SetLocalFunctionName to localize Excel functions in a workbook C#
+// Tags: Aspose.Cells SettableGlobalizationSettings function localization | GetLocalFunctionName unit test C# | custom Excel function name mapping Aspose.Cells | C# globalization settings verification Aspose.Cells | localized French Excel functions Aspose.Cells
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using Aspose.Cells;
 
 namespace AsposeCellsLocalizationTests
 {
-    // The sample creates a Workbook, configures SettableGlobalizationSettings with French translations for standard Excel functions (SUM, AVERAGE, MAX, MIN) via SetLocalFunctionName, and then runs C# unit‑test style assertions that GetLocalFunctionName returns the expected localized names. It also checks that an unmapped function name is returned unchanged, logs pass/fail results, and sets the process exit code based on the outcome.
+    // Demonstrates how to create a Workbook, configure SettableGlobalizationSettings with custom local function names via SetLocalFunctionName, and assert that GetLocalFunctionName returns the expected localized names, including a sanity check for an unchanged function.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook (no need to load any file)
+            try
+            {
+                RunGetLocalFunctionNameTests();
+                Console.WriteLine("All tests passed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Test failed: {ex.Message}");
+                Environment.Exit(1);
+            }
+        }
+
+        static void RunGetLocalFunctionNameTests()
+        {
+            // Create a new workbook (locale defaults to en-US)
             Workbook workbook = new Workbook();
 
             // Create custom globalization settings
             SettableGlobalizationSettings settings = new SettableGlobalizationSettings();
 
             // Define a set of standard function names and their expected localized equivalents
-            // For demonstration we use French equivalents
-            var functionMappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            var functionMappings = new (string Standard, string Local)[]
             {
-                { "SUM", "SOMME" },
-                { "AVERAGE", "MOYENNE" },
-                { "MAX", "MAX" },      // French uses the same word for MAX
-                { "MIN", "MIN" }       // French uses the same word for MIN
+                ("SUM", "SOMME"),          // French
+                ("AVERAGE", "MOYENNE"),    // French
+                ("MAX", "MAXIMUM"),        // Custom example
+                ("MIN", "MINIMUM")         // Custom example
             };
 
-            // Register the custom local function names (bidirectional = true)
-            foreach (var kvp in functionMappings)
+            // Register the custom local names
+            foreach (var mapping in functionMappings)
             {
-                settings.SetLocalFunctionName(kvp.Key, kvp.Value, true);
+                // The third parameter 'bidirectional' set to true allows reverse lookup as well
+                settings.SetLocalFunctionName(mapping.Standard, mapping.Local, true);
             }
 
             // Apply the settings to the workbook
             workbook.Settings.GlobalizationSettings = settings;
 
-            // Run the assertions
-            Console.WriteLine("Running GetLocalFunctionName unit tests...");
-            int passed = 0;
-            int failed = 0;
-
-            foreach (var kvp in functionMappings)
+            // Verify that GetLocalFunctionName returns the expected localized names
+            foreach (var mapping in functionMappings)
             {
-                string standardName = kvp.Key;
-                string expectedLocal = kvp.Value;
-
-                try
-                {
-                    string actualLocal = settings.GetLocalFunctionName(standardName);
-
-                    if (string.Equals(actualLocal, expectedLocal, StringComparison.Ordinal))
-                    {
-                        Console.WriteLine($"[PASS] {standardName} => {actualLocal}");
-                        passed++;
-                    }
-                    else
-                    {
-                        Console.WriteLine($"[FAIL] {standardName} => Expected: {expectedLocal}, Got: {actualLocal}");
-                        failed++;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[ERROR] Exception while testing {standardName}: {ex.Message}");
-                    failed++;
-                }
+                string retrievedLocalName = settings.GetLocalFunctionName(mapping.Standard);
+                AssertEqual(mapping.Local, retrievedLocalName,
+                    $"GetLocalFunctionName returned unexpected value for standard function '{mapping.Standard}'.");
+                Console.WriteLine($"Standard: {mapping.Standard} => Local: {retrievedLocalName}");
             }
 
-            // Additional sanity check: unknown function should return the input unchanged
-            string unknownStandard = "UNKNOWNFUNC";
-            string unknownResult = settings.GetLocalFunctionName(unknownStandard);
-            if (unknownResult == unknownStandard)
-            {
-                Console.WriteLine($"[PASS] Unknown function returns unchanged value: {unknownResult}");
-                passed++;
-            }
-            else
-            {
-                Console.WriteLine($"[FAIL] Unknown function expected to return '{unknownStandard}' but got '{unknownResult}'");
-                failed++;
-            }
+            // Additional sanity check: a function that was not customized should return the original name
+            string untouchedFunction = "COUNT";
+            string resultForUntouched = settings.GetLocalFunctionName(untouchedFunction);
+            AssertEqual(untouchedFunction, resultForUntouched,
+                $"GetLocalFunctionName should return the original name for uncustomized function '{untouchedFunction}'.");
+            Console.WriteLine($"Standard: {untouchedFunction} => Local (unchanged): {resultForUntouched}");
+        }
 
-            Console.WriteLine();
-            Console.WriteLine($"Test Summary: Passed = {passed}, Failed = {failed}");
-
-            // Exit code reflects test outcome (0 = all passed)
-            Environment.ExitCode = failed == 0 ? 0 : 1;
+        static void AssertEqual(string expected, string actual, string message)
+        {
+            if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            {
+                throw new Exception($"{message} Expected: '{expected}', Actual: '{actual}'.");
+            }
         }
     }
 }

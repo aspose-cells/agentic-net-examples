@@ -1,57 +1,67 @@
-// Title: Create a rectangle shape linked to a cell with a custom date format using the TEXT function in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# link shape text to a cell using TEXT formula with custom date format | display formatted date from cell A1 inside a rectangle shape in Aspose.Cells | force formula calculation for shape text after adding a shape in Aspose.Cells .NET | apply built‑in date number format and bind it to a shape in Aspose.Cells | save workbook with shape linked to cell using TEXT function in C#
-// Tags: rectangle shape linked to worksheet cell Aspose.Cells | TEXT function custom date format in shape text | calculate shape formulas Aspose.Cells .NET | built‑in date number format ID 14 Aspose.Cells | bind shape text to cell C#
+// Title: Create a rectangle shape linked to a cell with a TEXT formula for custom date formatting using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link shape text to a worksheet cell using the TEXT function | How to display a formatted date inside a shape with Aspose.Cells .NET | Calculate formulas so a shape shows the correct linked value in Aspose.Cells | Verify shape text matches expected date after formula evaluation in C# | Save a workbook that contains a shape linked to a cell with custom date format
+// Tags: add rectangle shape linked to worksheet cell Aspose.Cells | shape text formula TEXT function Aspose.Cells | custom date format for shape text Aspose.Cells | force formula calculation for shape text Aspose.Cells | verify displayed shape text C# Aspose.Cells | save workbook with linked shape Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes the current date to cell A1, applies the built‑in date format (ID 14), adds a rectangle shape at row 2 column 2, sets the shape's text to a TEXT formula with a custom "yyyy-MM-dd" format referencing A1, forces formula calculation so the shape displays the formatted date, reads the displayed text, and saves the file as ShapeLinkedToCell.xlsx.
-class Program
+namespace ShapeLinkToCellDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes a specific DateTime to cell A1, adds a rectangle shape, sets its Text property to a TEXT formula ("=TEXT(A1,\"dd-mmm-yyyy\")"), forces formula calculation, reads back the shape's Text to compare with the expected formatted date, outputs PASS/FAIL, and saves the workbook as ShapeLinkedToCell.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook wb = new Workbook();
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Access the first worksheet
-            Worksheet ws = wb.Worksheets[0];
+                // 2. Put a specific date value into cell A1
+                // Using a known date to make verification deterministic
+                DateTime sampleDate = new DateTime(2023, 12, 31);
+                cells["A1"].PutValue(sampleDate);
 
-            // Put a date value into cell A1
-            ws.Cells["A1"].PutValue(DateTime.Now);
+                // Optional: set the cell's number format to a generic date (not required for TEXT function)
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "m/d/yyyy";
+                cells["A1"].SetStyle(dateStyle);
 
-            // Set a built‑in date format for the cell (Number format ID 14)
-            Style dateStyle = ws.Cells["A1"].GetStyle();
-            dateStyle.Number = 14;
-            ws.Cells["A1"].SetStyle(dateStyle);
+                // 3. Add a rectangle shape that will display the linked text
+                // Parameters: upper left row, upper left column, lower right row, lower right column, width (pixels), height (pixels)
+                // Using rows/columns 2,2 to 5,5 for placement
+                Shape shape = sheet.Shapes.AddRectangle(2, 2, 5, 5, 200, 50);
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = ws.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 30, 100);
+                // 4. Link the shape's text to the cell using the TEXT function with a custom date format
+                // The formula will be: =TEXT(A1,"dd-mmm-yyyy")
+                // Note: Escape double quotes inside the string
+                shape.Text = "=TEXT(A1,\"dd-mmm-yyyy\")";
 
-            // Link the shape's text to cell A1 using TEXT function with a custom date format
-            shape.Text = "=TEXT(A1,\"yyyy-MM-dd\")";
+                // 5. Force calculation of all formulas so the shape's displayed text is updated
+                workbook.CalculateFormula();
 
-            // Calculate formulas so the shape displays the result
-            wb.CalculateFormula();
+                // 6. Verify the shape's displayed text
+                string displayedText = shape.Text;
+                Console.WriteLine("Shape displayed text (should be formatted date): " + displayedText);
 
-            // Verify: read the displayed text from the shape
-            string displayedText = shape.Text;
-            Console.WriteLine("Shape text: " + displayedText);
+                // Expected value based on the sample date and format
+                string expectedText = sampleDate.ToString("dd-MMM-yyyy");
+                Console.WriteLine("Expected text: " + expectedText);
+                Console.WriteLine("Verification: " + (displayedText == expectedText ? "PASS" : "FAIL"));
 
-            // Define output file path
-            string outputPath = "ShapeLinkedToCell.xlsx";
-
-            // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // 7. Save the workbook to inspect the result manually if needed
+                string outputPath = "ShapeLinkedToCell.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

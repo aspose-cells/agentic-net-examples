@@ -1,33 +1,84 @@
-// Title: Recalculate all workbook formulas after bulk inserting rows with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate formulas after inserting multiple rows | bulk row insertion update dependent formulas Aspose.Cells .NET | programmatically refresh Excel formulas after row shift using Aspose.Cells | calculate workbook formulas after InsertRows method in C# | how to keep formulas accurate after adding rows with Aspose.Cells
-// Tags: Aspose.Cells InsertRows method formula recalculation | C# recalculate workbook formulas Aspose.Cells | bulk row insertion Excel formulas update | CalculateFormula after row shift Aspose.Cells | Excel workbook formula refresh .NET
+// Title: How to recalculate formulas after bulk inserting rows with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# recalculate workbook formulas after inserting multiple rows | bulk insert rows and update dependent SUM formula using Aspose.Cells .NET | C# example for InsertRows method and automatic formula refresh in Excel file | recalculate all formulas in Aspose.Cells after row insertion programmatically | using Workbook.CalculateFormula after adding rows with Aspose.Cells in C#
+// Tags: InsertRows API Aspose.Cells | Workbook.CalculateFormula method | dynamic range SUM formula Aspose.Cells | bulk row insertion Excel C# | formula refresh after row insert Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads an existing Excel workbook, inserts a block of rows at a specified index using Aspose.Cells, invokes CalculateFormula to refresh all dependent calculations, and saves the updated file.
-class Program
+namespace BulkInsertRecalculateDemo
 {
-    static void Main()
+    // Demonstrates creating a workbook, adding a header and data rows, defining a SUM formula, inserting multiple rows with InsertRows, populating the new rows, invoking Workbook.CalculateFormula to refresh all dependent formulas, and saving the updated Excel file.
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Path to output workbook
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "BulkInsertRecalcDemo.xlsx");
 
-        // Access the first worksheet (you can select any worksheet as needed)
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Define where to insert rows and how many rows to insert
-        int startRow = 5;      // zero‑based index; inserts before row 6 in Excel UI
-        int rowsToInsert = 10; // number of rows to insert
+                // 2. Populate initial data (header + 4 data rows)
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Quantity");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(20);
+                cells["A4"].PutValue("Cherry");
+                cells["B4"].PutValue(30);
+                cells["A5"].PutValue("Date");
+                cells["B5"].PutValue(40);
 
-        // Bulk insert rows
-        sheet.Cells.InsertRows(startRow, rowsToInsert);
+                // 3. Add a formula that sums the Quantity column
+                // The range will automatically adjust when rows are inserted if we use whole column reference.
+                // Here we use a dynamic range that starts at B2 and goes down to the last used row.
+                cells["B6"].Formula = "=SUM(B2:B5)";
+                cells["A6"].PutValue("Total");
 
-        // After inserting rows, recalculate all formulas in the workbook
-        // This ensures that any formulas depending on the shifted cells are updated.
-        workbook.CalculateFormula();
+                // 4. Save the workbook before insertion (optional, just for inspection)
+                workbook.Save("BeforeInsertion.xlsx", SaveFormat.Xlsx);
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+                // 5. Bulk insert 3 rows after the header (i.e., before the original data rows)
+                // InsertRows(startRow, totalRows) where startRow is zero‑based.
+                // We want to insert at row index 1 (Excel row 2) to push existing data down.
+                sheet.Cells.InsertRows(1, 3);
+
+                // 6. Populate the newly inserted rows with additional data
+                // Note: After insertion, original data has moved down. New rows are at Excel rows 2‑4 (indices 1‑3).
+                cells["A2"].PutValue("Elderberry");
+                cells["B2"].PutValue(15);
+                cells["A3"].PutValue("Fig");
+                cells["B3"].PutValue(25);
+                cells["A4"].PutValue("Grape");
+                cells["B4"].PutValue(35);
+
+                // 7. Recalculate all formulas in the workbook.
+                // Using default calculation options (recursive = true) ensures formulas that depend on other sheets are also updated.
+                workbook.CalculateFormula();
+
+                // 8. Alternatively, you can recalculate a specific worksheet with custom options:
+                // CalculationOptions opts = new CalculationOptions { Recursive = true };
+                // sheet.CalculateFormula(opts, true);
+
+                // 9. Verify the result by reading the calculated total
+                Console.WriteLine("Calculated Total (cell B6): " + cells["B6"].StringValue);
+
+                // 10. Save the final workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

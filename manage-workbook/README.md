@@ -4,17 +4,22 @@ description: C# examples for workbook creation, settings, worksheet coordination
 product: Aspose.Cells for .NET
 category: manage-workbook
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 62
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **62 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create and Manage Excel Workbooks in C# with Aspose.Cells
 
-Create, configure, inspect, clean, copy, and manage Excel workbooks in C# with Aspose.Cells for .NET. These 60 examples cover workbook lifecycle, settings, worksheet coordination, custom XML parts, content-type properties, unused-style cleanup, streams, disposal, and batch workflows.
+Create, configure, inspect, clean, copy, and manage Excel workbooks in C# with Aspose.Cells for .NET. These 62 examples cover workbook lifecycle, settings, worksheet coordination, custom XML parts, content-type properties, unused-style cleanup, streams, disposal, and batch workflows.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 60 |
+| Examples | 62 |
 | Primary API | `Workbook` |
 | Key collections | `Worksheets`, `CustomXmlParts`, `ContentTypeProperties` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |

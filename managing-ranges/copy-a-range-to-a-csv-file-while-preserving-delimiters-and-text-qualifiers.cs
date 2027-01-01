@@ -1,101 +1,116 @@
-// Title: Copy a specific Excel range to a CSV file with a custom delimiter and preserved text qualifiers using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export only range A1:C5 to CSV with custom separator | How to set text qualifier when saving an Excel range as CSV using Aspose.Cells | C# save selected worksheet area to CSV with comma delimiter using TxtSaveOptions | Export Excel range to CSV preserving quotes Aspose.Cells .NET example | Save part of an Excel workbook as CSV file with a specific delimiter in C#
-// Tags: Aspose.Cells TxtSaveOptions CSV export | Excel CellArea selection C# | custom CSV separator Aspose.Cells | normal text quoting Aspose.Cells | partial workbook export to CSV .NET
+// Title: Copy a selected cell range from an Excel workbook to a CSV file while preserving commas, quotes and line breaks using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export B2:D4 range to CSV with commas and quotes preserved | How to save a specific Excel range as CSV using TxtSaveOptions in Aspose.Cells | Aspose.Cells copy range to new workbook then save as CSV with text qualifiers | Export part of an .xlsx sheet to CSV with custom delimiter in C# | Preserve embedded quotes and line breaks when converting Excel range to CSV using Aspose.Cells
+// Tags: Aspose.Cells range copy to CSV | TxtSaveOptions CSV delimiter Aspose.Cells | export selected Excel cells as CSV C# | preserve text qualifiers CSV Aspose.Cells | copy worksheet range to new workbook Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace CopyRangeToCsv
+// The example loads an Excel workbook, defines a B2:D4 range, copies that range into a new workbook, and saves the new workbook as a CSV file using TxtSaveOptions with a comma separator and UTF‑8 encoding. Aspose.Cells automatically adds text qualifiers, ensuring commas, quotes, and line breaks inside cell values are correctly escaped in the exported CSV.
+class Program
 {
-    // The example loads an Excel workbook, converts a user‑defined range (e.g., "A1:C5") into a CellArea, configures TxtSaveOptions with a custom delimiter, UTF‑8 encoding, and normal text quoting, then saves only that range to a CSV file, creating the output folder if needed and optionally displaying the generated CSV content.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Paths for the source workbook and the resulting CSV file
+        string sourcePath = "SourceWorkbook.xlsx";
+        string csvPath = "RangeExport.csv";
+
+        try
         {
-            // -------------------- Configuration --------------------
-            // Path to the source Excel file (must exist)
-            string sourceExcelPath = "input.xlsx";
-
-            // The range to copy – can be any valid Excel range (e.g., "A1:C5")
-            string rangeAddress = "A1:C5";
-
-            // Path for the resulting CSV file
-            string outputCsvPath = "output.csv";
-
-            // Delimiter to use in the CSV file (comma is standard)
-            char csvSeparator = ',';
-            // -------------------------------------------------------
-
-            try
+            // ------------------------------------------------------------
+            // 1. Ensure a source workbook exists (create a sample if missing)
+            // ------------------------------------------------------------
+            if (!File.Exists(sourcePath))
             {
-                // Validate source file existence
-                if (!File.Exists(sourceExcelPath))
-                {
-                    Console.WriteLine($"Error: Source file \"{sourceExcelPath}\" does not exist.");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(sourceExcelPath);
-
-                // Get the first worksheet (or modify to select a specific one)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Parse the range address into a CellArea (Aspose.Cells requires start and end cells)
-                CellArea exportArea;
-                if (rangeAddress.Contains(":"))
-                {
-                    string[] parts = rangeAddress.Split(':');
-                    exportArea = CellArea.CreateCellArea(parts[0], parts[1]);
-                }
-                else
-                {
-                    // Single cell range
-                    exportArea = CellArea.CreateCellArea(rangeAddress, rangeAddress);
-                }
-
-                // Configure TxtSaveOptions for CSV export
-                TxtSaveOptions saveOptions = new TxtSaveOptions
-                {
-                    Separator = csvSeparator,
-                    SeparatorString = csvSeparator.ToString(),
-                    Encoding = Encoding.UTF8,
-                    ExportArea = exportArea,
-                    ExportAllSheets = false,
-                    QuoteType = TxtValueQuoteType.Normal
-                };
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputCsvPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the selected range as a CSV file
-                workbook.Save(outputCsvPath, saveOptions);
-
-                Console.WriteLine($"Range \"{rangeAddress}\" has been successfully copied to \"{outputCsvPath}\".");
-
-                // Preview the CSV content (optional)
-                try
-                {
-                    Console.WriteLine("CSV content preview:");
-                    Console.WriteLine(File.ReadAllText(outputCsvPath));
-                }
-                catch (Exception previewEx)
-                {
-                    Console.WriteLine("Unable to read the generated CSV file:");
-                    Console.WriteLine(previewEx.Message);
-                }
+                CreateSampleWorkbook(sourcePath);
+                Console.WriteLine($"Sample workbook created at '{sourcePath}'.");
             }
-            catch (Exception ex)
+
+            // ------------------------------------------------------------
+            // 2. Load the source workbook
+            // ------------------------------------------------------------
+            Workbook srcWb = new Workbook(sourcePath);
+            Worksheet srcWs = srcWb.Worksheets[0];
+
+            // ------------------------------------------------------------
+            // 3. Define the range to copy (example: B2:D4)
+            // ------------------------------------------------------------
+            // Cell indexes are zero‑based: Row 1 = B2, Column 1 = B
+            int startRow = 1;      // B2
+            int startColumn = 1;   // column B
+            int endRow = 3;        // row 4 (index 3)
+            int endColumn = 3;     // column D (index 3)
+
+            int rowCount = endRow - startRow + 1;
+            int columnCount = endColumn - startColumn + 1;
+
+            // ------------------------------------------------------------
+            // 4. Copy the defined range into a new workbook
+            // ------------------------------------------------------------
+            Workbook destWb = new Workbook(); // contains a default worksheet
+            Worksheet destWs = destWb.Worksheets[0];
+
+            // Create source and destination ranges and copy data (preserves values, formulas and formatting)
+            Aspose.Cells.Range srcRange = srcWs.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
+            Aspose.Cells.Range destRange = destWs.Cells.CreateRange(0, 0, rowCount, columnCount);
+            srcRange.Copy(destRange);
+
+            // ------------------------------------------------------------
+            // 5. Save the destination workbook as CSV while preserving delimiters
+            //    and text qualifiers.
+            // ------------------------------------------------------------
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
             {
-                Console.WriteLine("An error occurred while copying the range to CSV:");
-                Console.WriteLine(ex.Message);
-            }
+                Separator = ',',                     // Use comma as delimiter
+                Encoding = Encoding.UTF8
+                // Aspose.Cells automatically adds text qualifiers when needed.
+            };
+
+            destWb.Save(csvPath, saveOptions);
+            Console.WriteLine($"Range successfully exported to CSV file '{csvPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private static void CreateSampleWorkbook(string filePath)
+    {
+        try
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Header row
+            ws.Cells["A1"].PutValue("ID");
+            ws.Cells["B1"].PutValue("Description");
+            ws.Cells["C1"].PutValue("Notes");
+            ws.Cells["D1"].PutValue("Amount");
+
+            // Data rows with commas and quotes
+            ws.Cells["A2"].PutValue(1);
+            ws.Cells["B2"].PutValue("Widget, small");               // comma inside text
+            ws.Cells["C2"].PutValue("He said \"Hello\"");           // embedded quote
+            ws.Cells["D2"].PutValue(12.5);
+
+            ws.Cells["A3"].PutValue(2);
+            ws.Cells["B3"].PutValue("Gadget \"Pro\", deluxe");      // quote and comma
+            ws.Cells["C3"].PutValue("New line\nin notes");          // line break
+            ws.Cells["D3"].PutValue(99.99);
+
+            ws.Cells["A4"].PutValue(3);
+            ws.Cells["B4"].PutValue("SimpleItem");
+            ws.Cells["C4"].PutValue("No special chars");
+            ws.Cells["D4"].PutValue(0);
+
+            wb.Save(filePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
         }
     }
 }

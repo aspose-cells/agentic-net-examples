@@ -2,7 +2,10 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Aspose.Cells for .NET Examples Generator",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "x-package-version": "26.11.0",
+    "x-last-updated": "2026-12-29",
+    "description": "Aspose.Cells 26.11.0 example-generation service contract. Release catalog: 5,214 examples across 31 categories. Deployment URLs are inherited from the supplied template; confirm service availability before use."
   },
   "servers": [
     {
@@ -17,7 +20,13 @@
         "responses": {
           "200": {
             "description": "Successful Response",
-            "content": {"text/html": {"schema": {"type": "string"}}}
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
@@ -27,12 +36,34 @@
         "summary": "Generate",
         "operationId": "generate_generate_post",
         "requestBody": {
-          "content": {"application/x-www-form-urlencoded": {"schema": {"$ref": "#/components/schemas/Body_generate_generate_post"}}},
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_generate_generate_post"
+              }
+            }
+          },
           "required": true
         },
         "responses": {
-          "200": {"description": "Successful Response", "content": {"application/json": {"schema": {}}}},
-          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HTTPValidationError"}}}}
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -41,12 +72,34 @@
         "summary": "Bulk Start",
         "operationId": "bulk_start_bulk_start_post",
         "requestBody": {
-          "content": {"multipart/form-data": {"schema": {"$ref": "#/components/schemas/Body_bulk_start_bulk_start_post"}}},
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_bulk_start_bulk_start_post"
+              }
+            }
+          },
           "required": true
         },
         "responses": {
-          "200": {"description": "Successful Response", "content": {"application/json": {"schema": {}}}},
-          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HTTPValidationError"}}}}
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -54,10 +107,36 @@
       "get": {
         "summary": "Bulk Status",
         "operationId": "bulk_status_bulk_status__job_id__get",
-        "parameters": [{"name": "job_id", "in": "path", "required": true, "schema": {"type": "string", "title": "Job Id"}}],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
         "responses": {
-          "200": {"description": "Successful Response", "content": {"application/json": {"schema": {}}}},
-          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HTTPValidationError"}}}}
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -66,12 +145,34 @@
         "summary": "Run Category Api",
         "operationId": "run_category_api_run_category_post",
         "requestBody": {
-          "content": {"application/x-www-form-urlencoded": {"schema": {"$ref": "#/components/schemas/Body_run_category_api_run_category_post"}}},
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_run_category_api_run_category_post"
+              }
+            }
+          },
           "required": true
         },
         "responses": {
-          "200": {"description": "Successful Response", "content": {"application/json": {"schema": {}}}},
-          "422": {"description": "Validation Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/HTTPValidationError"}}}}
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -79,38 +180,101 @@
   "components": {
     "schemas": {
       "Body_bulk_start_bulk_start_post": {
-        "properties": {"file": {"type": "string", "contentMediaType": "application/octet-stream", "title": "File"}},
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
         "type": "object",
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "title": "Body_bulk_start_bulk_start_post"
       },
       "Body_generate_generate_post": {
-        "properties": {"task_name": {"type": "string", "title": "Task Name"}, "task_prompt": {"type": "string", "title": "Task Prompt"}},
+        "properties": {
+          "task_name": {
+            "type": "string",
+            "title": "Task Name"
+          },
+          "task_prompt": {
+            "type": "string",
+            "title": "Task Prompt"
+          }
+        },
         "type": "object",
-        "required": ["task_name", "task_prompt"],
+        "required": [
+          "task_name",
+          "task_prompt"
+        ],
         "title": "Body_generate_generate_post"
       },
       "Body_run_category_api_run_category_post": {
-        "properties": {"category": {"type": "string", "title": "Category"}},
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          }
+        },
         "type": "object",
-        "required": ["category"],
+        "required": [
+          "category"
+        ],
         "title": "Body_run_category_api_run_category_post"
       },
       "HTTPValidationError": {
-        "properties": {"detail": {"items": {"$ref": "#/components/schemas/ValidationError"}, "type": "array", "title": "Detail"}},
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
         "type": "object",
         "title": "HTTPValidationError"
       },
       "ValidationError": {
         "properties": {
-          "loc": {"items": {"anyOf": [{"type": "string"}, {"type": "integer"}]}, "type": "array", "title": "Location"},
-          "msg": {"type": "string", "title": "Message"},
-          "type": {"type": "string", "title": "Error Type"},
-          "input": {"title": "Input"},
-          "ctx": {"type": "object", "title": "Context"}
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
         },
         "type": "object",
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError"
       }
     }
@@ -120,4 +284,3 @@
     "url": "https://github.com/aspose-cells/agentic-net-examples"
   }
 }
-

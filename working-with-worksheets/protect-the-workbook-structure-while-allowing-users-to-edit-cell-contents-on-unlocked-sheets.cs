@@ -1,45 +1,70 @@
-// Title: Protect workbook structure only while keeping cells editable with Aspose.Cells for .NET
-// Common Searches: asp.net protect workbook structure only using Aspose.Cells C# | allow users to edit cells on unlocked sheets while workbook is protected Aspose.Cells | protect Excel workbook structure programmatically with a password using Aspose.Cells .NET | how to lock workbook structure but keep cell content editable Aspose.Cells
-// Tags: Workbook.Protect structure password C# | Aspose.Cells workbook structure lock | editable cells on unprotected sheets Aspose.Cells | Excel file structure protection .NET | prevent sheet addition removal Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorkbookStructureProtectionDemo
 {
-    // The example loads or creates an Excel workbook, applies structure‑only protection with a password via Workbook.Protect(ProtectionType.Structure, "StrongPassword123"), and saves the file, allowing users to edit cells on sheets that are not locked.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the output workbook
+            const string outputPath = "ProtectedStructure.xlsx";
+
+            // Password used to protect the workbook structure
+            const string workbookPassword = "Secret123";
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // ------------------------------------------------------------
+                // 1. Create a new workbook with two worksheets
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-                Workbook workbook;
+                // Rename default sheet to "LockedSheet"
+                Worksheet lockedSheet = workbook.Worksheets[0];
+                lockedSheet.Name = "LockedSheet";
 
-                // Load existing workbook if it exists; otherwise create a new one.
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook();
-                }
+                // Add a second sheet named "UnlockedSheet"
+                int unlockedSheetIndex = workbook.Worksheets.Add();
+                Worksheet unlockedSheet = workbook.Worksheets[unlockedSheetIndex];
+                unlockedSheet.Name = "UnlockedSheet";
 
-                // Protect only the workbook structure with a password.
-                workbook.Protect(ProtectionType.Structure, "StrongPassword123");
+                // ------------------------------------------------------------
+                // 2. Populate some data in both sheets
+                // ------------------------------------------------------------
+                lockedSheet.Cells["A1"].PutValue("This sheet is locked (structure only).");
+                unlockedSheet.Cells["A1"].PutValue("This sheet is unlocked – users can edit cells.");
 
-                // Save the protected workbook.
-                workbook.Save(outputPath);
+                // ------------------------------------------------------------
+                // 3. Ensure cells on the unlocked sheet are not locked.
+                //    (Lock flag matters only when the worksheet itself is protected,
+                //     but we set it for completeness.)
+                // ------------------------------------------------------------
+                Style unlockedStyle = workbook.CreateStyle();
+                unlockedStyle.IsLocked = false; // Cells can be edited when sheet is protected
+                StyleFlag unlockedFlag = new StyleFlag { Locked = true };
+                unlockedSheet.Cells.CreateRange("A1:XFD1048576").ApplyStyle(unlockedStyle, unlockedFlag);
+
+                // ------------------------------------------------------------
+                // 4. Protect the workbook structure.
+                //    This prevents adding, deleting, renaming, or moving worksheets.
+                //    Cell editing is unaffected because we are not protecting individual worksheets.
+                // ------------------------------------------------------------
+                workbook.Protect(ProtectionType.Structure, workbookPassword);
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook structure is protected with password: '{workbookPassword}'.");
+                Console.WriteLine("Users can edit cell contents on the 'UnlockedSheet'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
             }
         }
     }

@@ -1,81 +1,110 @@
-// Title: Batch remove all ListObject tables from Excel worksheets and save each workbook as ODS using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells delete all tables in a workbook before exporting to ODS | How to iterate through worksheets and remove ListObjects in bulk with Aspose.Cells | Batch convert a folder of .xlsx files to .ods while stripping Excel tables using Aspose.Cells | Aspose.Cells example for converting Excel tables to ranges and saving as OpenDocument Spreadsheet | Programmatically remove Excel tables and save as ODS in .NET
-// Tags: Aspose.Cells delete ListObjects | Excel to ODS batch conversion C# | remove tables from worksheets Aspose.Cells | save workbook as OpenDocument Spreadsheet | process multiple workbooks programmatically
-
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The sample scans a given input directory for .xlsx files, loads each workbook with Aspose.Cells, loops through every worksheet, removes all ListObject tables (optionally accessing their data ranges), and then saves the modified workbook as an .ods file in an output folder, handling missing files and runtime errors.
-class BatchTableToRangeConverter
+namespace BatchTableToRangeToOds
 {
-    static void Main()
+    class Program
     {
-        // Folder containing source Excel workbooks
-        string inputFolder = @"C:\InputWorkbooks";
-        // Folder where ODS files will be saved
-        string outputFolder = @"C:\OutputWorkbooks";
-
-        // Ensure input directory exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
+            // Determine input and output directories.
+            // If arguments are provided, use them; otherwise default to "Input" and "Output" folders
+            string inputDir = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "Input");
+            string outputDir = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "Output");
 
-        // Ensure output directory exists
-        Directory.CreateDirectory(outputFolder);
+            Console.WriteLine($"Input directory: {inputDir}");
+            Console.WriteLine($"Output directory: {outputDir}");
 
-        // Get all .xlsx files in the input folder
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-        foreach (string excelPath in excelFiles)
-        {
-            // Verify the file exists before attempting to load
-            if (!File.Exists(excelPath))
+            // Validate directories
+            if (!Directory.Exists(inputDir))
             {
-                Console.WriteLine($"File not found: {excelPath}");
-                continue;
+                Console.Error.WriteLine($"Error: Input directory does not exist: {inputDir}");
+                return;
             }
 
-            try
+            if (!Directory.Exists(outputDir))
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(excelPath);
-
-                // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                try
                 {
-                    // Iterate backwards because we will remove tables while iterating
-                    for (int i = sheet.ListObjects.Count - 1; i >= 0; i--)
-                    {
-                        ListObject table = sheet.ListObjects[i];
+                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Created output directory: {outputDir}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to create output directory: {ex.Message}");
+                    return;
+                }
+            }
 
-                        // Get the data range occupied by the table (optional use)
-                        Aspose.Cells.Range tableRange = table.DataRange;
+            // Supported workbook extensions
+            string[] supportedExtensions = new[] { ".xlsx", ".xls", ".xlsm", ".ods", ".csv" };
 
-                        // Remove the table definition; cell data remains intact
-                        sheet.ListObjects.RemoveAt(i);
+            // Get all workbook files in the input directory (non‑recursive)
+            string[] workbookFiles = Directory.GetFiles(inputDir);
+            int processedCount = 0;
 
-                        // Additional processing with tableRange can be added here if needed
-                    }
+            foreach (string filePath in workbookFiles)
+            {
+                string ext = Path.GetExtension(filePath);
+                if (!supportedExtensions.Any(e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)))
+                {
+                    // Skip unsupported files
+                    continue;
                 }
 
-                // Build the output ODS file path (same name, different extension)
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(excelPath);
-                string odsPath = Path.Combine(outputFolder, fileNameWithoutExt + ".ods");
+                Console.WriteLine($"\nProcessing file: {Path.GetFileName(filePath)}");
 
-                // Save the modified workbook as ODS
-                workbook.Save(odsPath, SaveFormat.Ods);
-                Console.WriteLine($"Converted: {excelPath} -> {odsPath}");
+                // Ensure the file actually exists before attempting to load
+                if (!File.Exists(filePath))
+                {
+                    Console.Error.WriteLine($"File not found: {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        // ListObjects represent tables in a worksheet
+                        ListObjectCollection tables = sheet.ListObjects;
+
+                        // Convert each table to a normal range (iterate backwards because collection changes)
+                        for (int i = tables.Count - 1; i >= 0; i--)
+                        {
+                            ListObject table = tables[i];
+                            table.ConvertToRange();
+
+                            // Use DisplayName as the table identifier (Name property may not be available in some versions)
+                            string tableName = table.DisplayName ?? string.Empty;
+
+                            Console.WriteLine($"  - Converted table \"{tableName}\" in sheet \"{sheet.Name}\" to range.");
+                        }
+                    }
+
+                    // Build output file name with .ods extension
+                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".ods";
+                    string outputPath = Path.Combine(outputDir, outputFileName);
+
+                    // Save as ODS
+                    workbook.Save(outputPath, SaveFormat.Ods);
+                    Console.WriteLine($"Saved ODS file: {outputFileName}");
+
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{excelPath}': {ex.Message}");
-            }
+
+            Console.WriteLine($"\nBatch processing completed. Successfully processed {processedCount} file(s).");
         }
-
-        Console.WriteLine("Batch processing completed.");
     }
 }

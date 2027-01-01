@@ -1,87 +1,111 @@
-// Title: Read a password‑protected ODS file in read‑only mode and list its non‑empty cells using Aspose.Cells for .NET
-// Common Searches: how to open an encrypted ODS spreadsheet with Aspose.Cells in C# | verify password of an ODS file before loading with Aspose.Cells .NET | read only mode for password protected ODS workbook using Aspose.Cells | extract non empty cell values from a protected ODS file in C# | Aspose.Cells LoadOptions password example for ODS format
-// Tags: Aspose.Cells LoadOptions password ODS | read‑only encrypted ODS workbook C# | enumerate worksheets and cells Aspose.Cells | list non‑empty cell values .NET | open protected ODS spreadsheet Aspose.Cells
+// Title: Read a password‑protected ODS workbook in read‑only mode and list its cell values with Aspose.Cells for .NET
+// Common Searches: C# how to open an encrypted ODS workbook using Aspose.Cells LoadOptions | Aspose.Cells read‑only load password protected ODS file and iterate cells | verify ODS file password with Aspose.Cells and extract cell data in .NET | handle CellsException when opening a protected ODS spreadsheet in C# | list non‑empty cells from a password‑protected ODS workbook using Aspose.Cells
+// Tags: Aspose.Cells LoadOptions password ODS | read‑only ODS workbook extraction C# | encrypted ODS workbook verification Aspose.Cells | iterate cells in protected ODS spreadsheet | CellsException handling for wrong ODS password
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks that the ODS file exists, configures LoadOptions with LoadFormat.Ods and the supplied password, loads the workbook in read‑only mode (verifying the password), then iterates each worksheet's used range and prints the address and value of every non‑empty cell, with error handling for loading and reading operations.
-class Program
+namespace EncryptedOdsReader
 {
-    static void Main()
+    // The example program accepts an ODS file path and password, checks the file's existence, and uses Aspose.Cells LoadOptions with the supplied password to open the encrypted workbook in read‑only mode. It confirms the workbook is encrypted, then iterates through each worksheet, outputting the sheet name, cell address, and value for every non‑null cell. Incorrect passwords raise a CellsException, which is caught and reported, while other errors are handled generically.
+    class Program
     {
-        // Path to the encrypted ODS file
-        string filePath = @"C:\Path\To\EncryptedFile.ods";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            // ------------------------------------------------------------
+            // Input handling
+            // ------------------------------------------------------------
+            string filePath;
+            string password;
 
-        // The password to verify
-        string password = "yourPassword";
-
-        // Set load options for ODS format and provide the password
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Ods)
-        {
-            Password = password
-        };
-
-        Workbook workbook = null;
-
-        try
-        {
-            // Attempt to load the workbook with the supplied password
-            workbook = new Workbook(filePath, loadOptions);
-        }
-        catch (Exception ex)
-        {
-            // Aspose.Cells throws a generic exception for incorrect passwords in some versions
-            Console.WriteLine($"Failed to load the file: {ex.Message}");
-            return;
-        }
-
-        // If we reach here, the password is correct and the workbook is loaded
-        Console.WriteLine("Password verified successfully. Extracting cell values...");
-
-        try
-        {
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (args.Length >= 2)
             {
-                Console.WriteLine($"Worksheet: {sheet.Name}");
+                filePath = args[0];
+                password = args[1];
+            }
+            else
+            {
+                Console.Write("Enter the full path to the encrypted ODS file: ");
+                filePath = Console.ReadLine()?.Trim();
 
-                // Get the used range of the worksheet
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
+                Console.Write("Enter the password for the ODS file: ");
+                password = Console.ReadLine();
+            }
 
-                // Loop through rows and columns within the used range
-                for (int row = 0; row <= maxRow; row++)
+            if (string.IsNullOrWhiteSpace(filePath) || string.IsNullOrWhiteSpace(password))
+            {
+                Console.WriteLine("File path and password must be provided.");
+                return;
+            }
+
+            // ------------------------------------------------------------
+            // Verify that the file exists before attempting to load
+            // ------------------------------------------------------------
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"The file \"{filePath}\" does not exist.");
+                return;
+            }
+
+            // ------------------------------------------------------------
+            // Load the encrypted ODS file (read‑only mode)
+            // ------------------------------------------------------------
+            try
+            {
+                // LoadOptions allows us to specify the password and format.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Ods)
                 {
-                    for (int col = 0; col <= maxColumn; col++)
-                    {
-                        Cell cell = cells[row, col];
+                    // Password required to open the workbook.
+                    Password = password
+                    // LoadDataOnly is not available in this version; loading the workbook without
+                    // modifying it effectively provides read‑only access.
+                };
 
-                        // Output only non‑empty cells
-                        if (cell.Value != null && !string.IsNullOrEmpty(cell.Value.ToString()))
+                // The Workbook constructor will throw if the password is incorrect.
+                Workbook workbook = new Workbook(filePath, loadOptions);
+
+                // Verify that the workbook reports being encrypted.
+                Console.WriteLine($"Workbook loaded. IsEncrypted flag: {workbook.Settings.IsEncrypted}");
+
+                // ------------------------------------------------------------
+                // Extract and display cell values
+                // ------------------------------------------------------------
+                Console.WriteLine("\n--- Cell Values ---");
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            string address = cell.Name; // e.g., "A1"
-                            string value = cell.Value?.ToString() ?? string.Empty;
-                            Console.WriteLine($"{address}: {value}");
+                            Cell cell = cells[row, col];
+                            // Check for a non‑null value instead of using IsEmpty.
+                            if (cell.Value != null)
+                            {
+                                // cell.Name returns the address like "A1"
+                                Console.WriteLine($"Sheet: {sheet.Name}, Cell: {cell.Name}, Value: {cell.Value}");
+                            }
                         }
                     }
                 }
+
+                Console.WriteLine("\nProcessing completed successfully.");
+            }
+            catch (CellsException ex)
+            {
+                // Thrown when the password is wrong or the file is corrupted.
+                Console.WriteLine($"Failed to open the workbook. Reason: {ex.Message}");
+                Console.WriteLine("Password verification failed.");
+            }
+            catch (Exception ex)
+            {
+                // Any other unexpected errors.
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error while reading cells: {ex.Message}");
-        }
-
-        // No need to save; the workbook was opened read‑only (no changes were made)
     }
 }

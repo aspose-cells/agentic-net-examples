@@ -1,115 +1,76 @@
-// Title: C# – Catch and log exceptions for missing named ranges using Aspose.Cells
-// Common Searches: how to catch Aspose.Cells GetRangeByName exception for a non‑existent named range in C# | log error when retrieving a named range that does not exist with Aspose.Cells | Aspose.Cells workbook named range not found handling and logging example | C# write exception details to error.log after GetRangeByName failure
-// Tags: Aspose.Cells GetRangeByName exception handling | named range not found logging C# | InvalidOperationException for missing range Aspose.Cells | error.log file writing in .NET workbook operations | workbook creation and named range management Aspose.Cells
+// Title: How to catch and log a NullReferenceException when accessing a missing named range with Aspose.Cells in C#
+// Common Searches: Aspose.Cells GetRangeByName returns null how to handle exception in C# | C# log error to file when a named range does not exist in an Aspose.Cells workbook | prevent NullReferenceException when accessing a non‑existent named range using Aspose.Cells | example of exception handling for missing named range with Aspose.Cells API | write exception details to a log file for workbook range errors in .NET
+// Tags: Aspose.Cells GetRangeByName null handling | C# workbook exception logging Aspose.Cells | named range missing error handling Aspose.Cells | log exception to file .NET Aspose.Cells | null reference protection for named ranges
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, adds data and a named range called "ExistingRange", saves it, and then retrieves that range successfully. It deliberately attempts to retrieve a non‑existent range "NonExistentRange" using Worksheets.GetRangeByName; if the call returns null, an InvalidOperationException is thrown. All operations are wrapped in try‑catch blocks that forward exceptions to a LogException method, which writes the full exception details to the console and appends them to an "error.log" file.
-class Program
+namespace NamedRangeErrorHandlingDemo
 {
-    static void Main()
+    // The sample creates a workbook, defines a valid named range, then deliberately calls GetRangeByName with a name that does not exist. Because the method returns null, accessing the range triggers a NullReferenceException. The catch block captures the exception, formats a timestamped message, writes it to the console, and appends it to an error.log file, with a secondary catch to report any I/O failures during logging.
+    class Program
     {
-        Workbook workbook = null;
-
-        // -----------------------------------------------------------------
-        // 1. Create a workbook, add data and a named range, then save it
-        // -----------------------------------------------------------------
-        try
+        static void Main(string[] args)
         {
-            workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Populate sample data
-            worksheet.Cells["A1"].PutValue("Header");
-            worksheet.Cells["A2"].PutValue(123);
-            worksheet.Cells["B1"].PutValue("Value");
-            worksheet.Cells["B2"].PutValue(456);
-
-            // Create a named range called "ExistingRange" covering A1:B2
-            Aspose.Cells.Range existingRange = worksheet.Cells.CreateRange("A1", "B2");
-            existingRange.Name = "ExistingRange";
-
-            // Save the workbook (optional, just to have a file on disk)
+            // Paths for the output workbook and log file
             string workbookPath = "NamedRangeDemo.xlsx";
+            string logPath = "error.log";
 
-            // Ensure the directory exists before saving
-            string directory = Path.GetDirectoryName(Path.GetFullPath(workbookPath));
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            // Clear any previous log
+            if (File.Exists(logPath))
+                File.Delete(logPath);
+
+            try
             {
-                Directory.CreateDirectory(directory);
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate some sample data
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alice");
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Bob");
+
+                // 3. Define a valid named range called "ExistingRange"
+                AsposeRange existingRange = sheet.Cells.CreateRange("A1:B3");
+                existingRange.Name = "ExistingRange";
+
+                // Save the workbook (optional, just to have a file on disk)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{workbookPath}'.");
+                Console.WriteLine("Defined named range: ExistingRange -> " + existingRange.RefersTo);
+
+                // 4. Attempt to access a non‑existent named range
+                Console.WriteLine("\nAttempting to access a non‑existent named range 'MissingRange'...");
+
+                // This call returns null if the name does not exist.
+                AsposeRange missingRange = workbook.Worksheets.GetRangeByName("MissingRange");
+
+                // The following line will throw a NullReferenceException because missingRange is null.
+                Console.WriteLine("First row of MissingRange: " + missingRange.FirstRow);
             }
+            catch (Exception ex)
+            {
+                // Log the exception details to both console and a log file
+                string message = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Exception while accessing named range: {ex.GetType().Name} - {ex.Message}";
+                Console.WriteLine(message);
 
-            workbook.Save(workbookPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(workbookPath)}");
-        }
-        catch (Exception ex)
-        {
-            LogException(ex);
-        }
-
-        // If workbook creation failed, skip further processing
-        if (workbook == null)
-        {
-            Console.WriteLine("Workbook was not created. Exiting.");
-            return;
-        }
-
-        // -----------------------------------------------------------------
-        // 2. Access an existing named range – should succeed
-        // -----------------------------------------------------------------
-        try
-        {
-            Aspose.Cells.Range retrieved = workbook.Worksheets.GetRangeByName("ExistingRange");
-            Console.WriteLine($"Successfully retrieved named range 'ExistingRange' with address: {retrieved.RefersTo}");
-        }
-        catch (Exception ex)
-        {
-            LogException(ex);
-        }
-
-        // -----------------------------------------------------------------
-        // 3. Attempt to access a non‑existent named range – should throw
-        // -----------------------------------------------------------------
-        try
-        {
-            // This name does NOT exist in the workbook
-            Aspose.Cells.Range missing = workbook.Worksheets.GetRangeByName("NonExistentRange");
-
-            // Aspose.Cells may return null instead of throwing; treat that as an error
-            if (missing == null)
-                throw new InvalidOperationException("Named range 'NonExistentRange' was not found.");
-
-            // If no exception, output its address (unlikely)
-            Console.WriteLine($"Unexpectedly found range: {missing.RefersTo}");
-        }
-        catch (Exception ex)
-        {
-            LogException(ex);
-        }
-    }
-
-    /// <param name="ex">The exception to log.</param>
-    static void LogException(Exception ex)
-    {
-        string logFilePath = "error.log";
-        string timeStamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
-        string logEntry = $"[{timeStamp}] {ex.GetType().FullName}: {ex.Message}{Environment.NewLine}{ex.StackTrace}{Environment.NewLine}";
-
-        // Write to console
-        Console.WriteLine(logEntry);
-
-        // Append to log file (creates the file if it does not exist)
-        try
-        {
-            File.AppendAllText(logFilePath, logEntry);
-            Console.WriteLine($"Exception details written to {Path.GetFullPath(logFilePath)}");
-        }
-        catch (Exception fileEx)
-        {
-            // If logging to file fails, output a warning
-            Console.WriteLine($"Failed to write to log file: {fileEx.Message}");
+                try
+                {
+                    File.AppendAllText(logPath, message + Environment.NewLine);
+                    Console.WriteLine($"Exception details written to log file '{logPath}'.");
+                }
+                catch (IOException ioEx)
+                {
+                    // If logging to file fails, write the secondary error to console
+                    Console.WriteLine($"Failed to write to log file: {ioEx.Message}");
+                }
+            }
         }
     }
 }

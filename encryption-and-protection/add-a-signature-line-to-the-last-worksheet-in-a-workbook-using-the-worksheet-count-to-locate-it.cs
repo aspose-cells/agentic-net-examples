@@ -1,83 +1,96 @@
-// Title: Add a signature line to the last worksheet of an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add signature line to the final worksheet in an existing workbook | determine last worksheet index and insert signature line using Shapes.AddSignatureLine | programmatically create a signature line with signer details in Excel using Aspose.Cells | C# load workbook, find last sheet, add digital signature placeholder with Aspose.Cells | how to use SignatureLine object with Aspose.Cells to place signature in cell A1
-// Tags: add signature line to last worksheet Aspose.Cells | Shapes.AddSignatureLine Excel C# | SignatureLine object configuration Aspose.Cells | determine last worksheet index workbook.Worksheets.Count | save workbook with signature line Aspose.Cells
+// Title: Add a digital signature line to the last worksheet of an Excel file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add signature line to the final sheet in a workbook | how to insert a signature line in the last worksheet using Aspose.Cells .NET | C# locate last worksheet by count and attach SignatureLine with Aspose.Cells | add picture placeholder with signature line to cell B2 in the last sheet Aspose.Cells | save Excel workbook with signature line using Aspose.Cells SaveFormat.Xlsx
+// Tags: Aspose.Cells insert digital signature line | signature line picture placeholder Excel .NET | retrieve final sheet index Aspose.Cells | C# embed signature line in Excel file | save workbook with signature line Xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace AddSignatureLineToLastWorksheet
 {
-    // The example loads an existing Excel file (or creates a new one), calculates the index of the last worksheet using Worksheets.Count, configures a SignatureLine object with signer information, inserts the signature line into cell A1 of the last sheet via Shapes.AddSignatureLine (returning a Picture), and saves the workbook as an XLSX file.
+    // The example loads an existing workbook or creates a new one, determines the last worksheet by using Worksheets.Count‑1, creates a SignatureLine object with signer details, adds a placeholder picture at cell B2, assigns the signature line to that picture, optionally sets its size, and saves the workbook as an Xlsx file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output workbooks
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Determine input and output file paths.
+            // If no arguments are supplied, a new workbook will be created and saved as "Result.xlsx".
+            string inputPath = null;
+            string outputPath = "Result.xlsx";
+
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    // Derive output name from input if only input is supplied.
+                    outputPath = System.IO.Path.GetFileNameWithoutExtension(inputPath) + "_Signed.xlsx";
+                }
+            }
 
             Workbook workbook = null;
 
             try
             {
-                // Load existing workbook if it exists; otherwise create a new one with sample data
-                if (File.Exists(inputPath))
+                if (!string.IsNullOrEmpty(inputPath))
                 {
+                    // Load existing workbook.
                     Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
                     workbook = new Workbook(inputPath);
                 }
                 else
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with sample worksheets.");
+                    // Create a new workbook with a single default worksheet.
+                    Console.WriteLine("Creating a new workbook...");
                     workbook = new Workbook();
-
-                    // Add a few worksheets to demonstrate the "last worksheet" logic
-                    workbook.Worksheets[0].Name = "Sheet1";
-                    workbook.Worksheets.Add("Sheet2");
-                    workbook.Worksheets.Add("Sheet3");
-
-                    // Populate some cells in each sheet (optional)
-                    for (int i = 0; i < workbook.Worksheets.Count; i++)
-                    {
-                        Worksheet ws = workbook.Worksheets[i];
-                        ws.Cells["A1"].PutValue($"Data in {ws.Name}");
-                    }
+                    // Add a second worksheet to demonstrate that we are targeting the *last* one.
+                    workbook.Worksheets.Add("SecondSheet");
                 }
 
-                // Determine the last worksheet using the worksheet count
+                // Locate the last worksheet using the worksheet count.
                 int lastIndex = workbook.Worksheets.Count - 1;
                 Worksheet lastWorksheet = workbook.Worksheets[lastIndex];
-                Console.WriteLine($"Targeting last worksheet: \"{lastWorksheet.Name}\" (index {lastIndex})");
+                Console.WriteLine($"Targeting worksheet \"{lastWorksheet.Name}\" (index {lastIndex}).");
 
-                // Create and configure a SignatureLine object
+                // Create and configure a SignatureLine object.
                 SignatureLine signatureLine = new SignatureLine
                 {
                     Signer = "John Doe",
-                    Title = "Manager",
+                    Title = "Senior Analyst",
                     Email = "john.doe@example.com",
                     IsLine = true,
                     AllowComments = true,
                     ShowSignedDate = true,
-                    Instructions = "Please sign here."
+                    Instructions = "Please sign here.",
+                    // Use default Id and ProviderId (Aspose will handle defaults).
                 };
 
-                // Add the signature line to the worksheet.
-                // The AddSignatureLine method returns a Picture object that represents the signature line.
-                Picture signaturePicture = lastWorksheet.Shapes.AddSignatureLine(1, 1, signatureLine);
-                Console.WriteLine($"Signature line added as picture with name \"{signaturePicture.Name}\".");
+                // Add a placeholder picture to host the signature line.
+                // Row and column indices are zero‑based. Here we place it at cell B2 (row 1, column 1).
+                int pictureIndex = lastWorksheet.Pictures.Add(1, 1, (string)null);
+                Picture picture = lastWorksheet.Pictures[pictureIndex];
 
-                // Save the modified workbook
+                // Assign the signature line to the picture.
+                picture.SignatureLine = signatureLine;
+
+                // Optionally adjust picture size (width/height in pixels) for better visibility.
+                picture.Width = 200;
+                picture.Height = 50;
+
+                // Save the workbook.
+                Console.WriteLine($"Saving workbook with signature line to \"{outputPath}\"...");
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                // Report any errors without suppressing them
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

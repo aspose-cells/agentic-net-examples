@@ -1,37 +1,74 @@
-// Title: How to configure Aspose.Cells CalculationOptions to ignore division‑by‑zero errors in C#
-// Common Searches: Aspose.Cells ignore #DIV/0 error during workbook.CalculateFormula in C# | set CalculationOptions.IgnoreError true to suppress division by zero in Aspose.Cells | C# evaluate Excel formulas with Aspose.Cells without raising DIV/0 exceptions | configure Aspose.Cells calculation options to return zero for invalid formulas | using CalculationOptions to handle division by zero in Aspose.Cells .NET
-// Tags: CalculationOptions.IgnoreError property | suppress division by zero Aspose.Cells | Aspose.Cells formula error handling | C# workbook.CalculateFormula with error suppression | Excel formula evaluation with error ignoring
+// Title: Suppress #DIV/0! errors by enabling CalculationOptions.IgnoreError in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells ignore division by zero error during formula calculation in C# | Set CalculationOptions.IgnoreError to true for Excel workbook evaluation with Aspose.Cells | C# example to calculate formulas without #DIV/0! using Aspose.Cells CalculationOptions | Suppress #DIV/0! result when recalculating a workbook with Aspose.Cells .NET API | How to handle formula errors with CalculationOptions in Aspose.Cells
+// Tags: CalculationOptions.IgnoreError property | ignore #DIV/0 error Aspose.Cells | Excel formula evaluation with error suppression | C# workbook recalculation ignoring errors | Aspose.Cells calculation options example
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, inserts a formula that divides by zero, sets CalculationOptions.IgnoreError to true so the error is ignored and the result becomes zero, evaluates all formulas with these options, outputs the result, and saves the workbook.
-class Program
+namespace AsposeCellsCalculationOptionsDemo
 {
-    static void Main()
+    // The sample creates a workbook, places 10 in A1 and 0 in A2, sets B1 to the formula =A1/A2, calculates with default options (showing #DIV/0!), then configures CalculationOptions.IgnoreError = true, recalculates to suppress the error, and saves the file as DivisionByZero_IgnoredError.xlsx.
+    class Program
     {
-        // Create a new workbook (lifecycle rule: create)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Populate some data
+                cells["A1"].PutValue(10);   // Numerator
+                cells["A2"].PutValue(0);    // Denominator (will cause division by zero)
 
-        // Insert a formula that may cause division by zero (e.g., =A1/0)
-        // A1 is left empty, so the denominator will be zero.
-        Cell formulaCell = sheet.Cells["B1"];
-        formulaCell.Formula = "=A1/0";
+                // Formula that would normally raise a #DIV/0! error
+                cells["B1"].Formula = "=A1/A2";
 
-        // Configure calculation options to ignore errors such as division‑by‑zero
-        CalculationOptions calcOptions = new CalculationOptions();
-        calcOptions.IgnoreError = true; // When true, errors are ignored and result is 0
+                // -------------------------------------------------
+                // 1) Calculate without ignoring errors (default behavior)
+                // -------------------------------------------------
+                workbook.CalculateFormula(); // uses default CalculationOptions (IgnoreError = false)
 
-        // Evaluate all formulas using the configured options
-        workbook.CalculateFormula(calcOptions);
+                Console.WriteLine("Result without ignoring errors:");
+                Console.WriteLine($"B1 Formula: {cells["B1"].Formula}");
+                Console.WriteLine($"B1 Value : {cells["B1"].StringValue}"); // Expected: #DIV/0!
 
-        // Optionally, read the evaluated result
-        Console.WriteLine("Result of B1: " + formulaCell.Value);
+                // -------------------------------------------------
+                // 2) Calculate with CalculationOptions.IgnoreError = true
+                // -------------------------------------------------
+                // Create a CalculationOptions instance and set IgnoreError to true
+                CalculationOptions calcOptions = new CalculationOptions
+                {
+                    IgnoreError = true
+                };
 
-        // Save the workbook (lifecycle rule: save)
-        workbook.Save("ResultWorkbook.xlsx");
+                // Recalculate using the custom options
+                workbook.CalculateFormula(calcOptions);
+
+                Console.WriteLine("\nResult with IgnoreError = true:");
+                Console.WriteLine($"B1 Formula: {cells["B1"].Formula}");
+                Console.WriteLine($"B1 Value : {cells["B1"].StringValue}"); // Expected: 0 (or empty) instead of #DIV/0!
+
+                // Save the workbook to verify the stored values
+                string outputPath = "DivisionByZero_IgnoredError.xlsx";
+
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
     }
 }

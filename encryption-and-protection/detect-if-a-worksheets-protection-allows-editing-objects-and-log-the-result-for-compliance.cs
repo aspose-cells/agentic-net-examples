@@ -1,70 +1,99 @@
-// Title: Check if an Excel worksheet permits object editing and log the result with Aspose.Cells for .NET (C#)
-// Common Searches: how to determine if a worksheet is protected and AllowEditObject is enabled using Aspose.Cells in C# | read AllowEditObject flag from worksheet protection with reflection in Aspose.Cells .NET | log Excel worksheet protection settings for compliance using Aspose.Cells C# example | detect edit objects permission on a protected sheet with Aspose.Cells for .NET | retrieve worksheet protection properties programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells worksheet AllowEditObject property | reflection access worksheet protection in .NET | log Excel sheet protection status with Aspose | check object editing permission on protected worksheet | retrieve protection settings from Excel workbook C#
-
-using Aspose.Cells;
 using System;
 using System.IO;
-using System.Reflection;
+using Aspose.Cells;
 
-// The example loads an Excel workbook using Aspose.Cells, accesses the first worksheet, checks whether the sheet is protected, and uses reflection to read the AllowEditObject flag from the worksheet's Protection object when available. It then writes the protection status and the flag value to the console for compliance logging and saves the workbook.
-class Program
+namespace WorksheetProtectionCompliance
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Detects whether a worksheet allows editing of drawing objects when protected
+        /// and logs the result for compliance auditing.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] (optional) – path to the Excel workbook to evaluate.
+        /// If omitted, the program looks for "input.xlsx" in the current directory.
+        /// </param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Determine the workbook file path
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Prepare a simple log file
+            string logFilePath = "compliance_log.txt";
+
+            // Ensure the log file starts fresh each run
+            File.WriteAllText(logFilePath, $"Compliance check started at {DateTime.UtcNow:u}{Environment.NewLine}");
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                if (!File.Exists(workbookPath))
+                {
+                    string msg = $"Error: Workbook file not found at '{workbookPath}'.";
+                    Console.WriteLine(msg);
+                    File.AppendAllText(logFilePath, msg + Environment.NewLine);
+                    Environment.ExitCode = 1;
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                // For this example we evaluate the first worksheet; adjust as needed.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Gather protection information
+                bool isProtected = worksheet.IsProtected;
+                Protection protection = worksheet.Protection;
+                bool allowEditingObject = protection.AllowEditingObject;
+
+                // Build the compliance message
+                string complianceMessage = $"Worksheet '{worksheet.Name}': " +
+                                           $"Protected = {isProtected}, " +
+                                           $"AllowEditingObject = {allowEditingObject}.";
+
+                // Output to console
+                Console.WriteLine(complianceMessage);
+
+                // Append to log file
+                File.AppendAllText(logFilePath, complianceMessage + Environment.NewLine);
+
+                // Additional compliance logic (example: flag non‑compliant worksheets)
+                if (isProtected && !allowEditingObject)
+                {
+                    string warning = "Compliance Warning: Worksheet is protected but does NOT allow editing objects.";
+                    Console.WriteLine(warning);
+                    File.AppendAllText(logFilePath, warning + Environment.NewLine);
+                }
+                else if (!isProtected)
+                {
+                    string info = "Info: Worksheet is not protected; editing objects are unrestricted.";
+                    Console.WriteLine(info);
+                    File.AppendAllText(logFilePath, info + Environment.NewLine);
+                }
+                else
+                {
+                    string info = "Info: Worksheet protection permits editing objects – compliant with this rule.";
+                    Console.WriteLine(info);
+                    File.AppendAllText(logFilePath, info + Environment.NewLine);
+                }
+
+                // Clean up
+                workbook.Dispose();
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine if the worksheet is protected
-            bool isProtected = sheet.IsProtected;
-
-            // Try to read the AllowEditObject setting via reflection (property may not exist in older versions)
-            bool allowEditObjects = false;
-            PropertyInfo propInfo = sheet.Protection?.GetType().GetProperty("AllowEditObject", BindingFlags.Public | BindingFlags.Instance);
-            if (propInfo != null && propInfo.PropertyType == typeof(bool))
+            catch (Exception ex)
             {
-                allowEditObjects = (bool)propInfo.GetValue(sheet.Protection);
+                // Capture any unexpected errors
+                string errorMsg = $"Unexpected error: {ex.Message}";
+                Console.WriteLine(errorMsg);
+                File.AppendAllText(logFilePath, errorMsg + Environment.NewLine);
+                Environment.ExitCode = 1;
             }
-
-            // Log the compliance result
-            if (isProtected)
+            finally
             {
-                Console.WriteLine($"Worksheet '{sheet.Name}' is protected. Allow edit objects: {allowEditObjects}");
+                // Final log entry
+                File.AppendAllText(logFilePath, $"Compliance check finished at {DateTime.UtcNow:u}{Environment.NewLine}");
             }
-            else
-            {
-                Console.WriteLine($"Worksheet '{sheet.Name}' is not protected.");
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook (optional, no modifications made)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

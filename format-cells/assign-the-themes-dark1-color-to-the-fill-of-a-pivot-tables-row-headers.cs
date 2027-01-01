@@ -1,73 +1,95 @@
-// Title: Apply the Dark1 theme solid fill to pivot table row headers with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set Dark1 theme fill for pivot table row headers | How to change pivot table row header background color using Aspose.Cells .NET | Apply solid fill to pivot table row headers programmatically in C# | Using RowHeaderStyle property to style pivot table headers in Aspose.Cells | Dynamic property access for pivot table styling with Aspose.Cells
-// Tags: pivot table row header style Aspose.Cells | RowHeaderStyle property C# | theme Dark1 fill Aspose.Cells | solid background color for pivot table headers | dynamic pivot table styling Aspose.Cells
-
 using System;
-using System.IO;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
-using Microsoft.CSharp.RuntimeBinder;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, checks for a pivot table, creates a style with a solid Dark1 theme fill, assigns it to the pivot table's RowHeaderStyle (using dynamic access for compatibility), and saves the updated file.
-class Program
+namespace PivotTableRowHeaderThemeFill
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Verify that a pivot table exists
-            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the first worksheet.");
-                return;
-            }
-
-            // Get the first pivot table
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Create a style for the row header cells
-            Style rowHeaderStyle = workbook.CreateStyle();
-            rowHeaderStyle.ForegroundColor = Color.DarkBlue; // solid color
-            rowHeaderStyle.Pattern = BackgroundType.Solid;
-
-            // Apply the style to the pivot table's row headers.
-            // Use dynamic to accommodate possible API variations.
             try
             {
-                dynamic dynPivot = pivotTable;
-                dynPivot.RowHeaderStyle = rowHeaderStyle;
-            }
-            catch (RuntimeBinderException)
-            {
-                // If the RowHeaderStyle property is unavailable, attempt manual styling.
-                // Note: Direct access to the row header range is not supported in this version,
-                // so we skip manual styling in this fallback.
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // 1. Populate sample data for the pivot table
+                // ------------------------------------------------------------
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                string[] categories = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+                int[] years = { 2020, 2020, 2021, 2021, 2022, 2022 };
+                double[] amounts = { 50, 60, 70, 80, 90, 100 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    cells[$"A{row}"].PutValue(categories[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amounts[i]);
+                }
+
+                // ------------------------------------------------------------
+                // 2. Add a pivot table based on the data range
+                // ------------------------------------------------------------
+                string sourceData = "=Sheet1!A1:C7";
+
+                // Destination cell (E3) -> zero‑based row 2, column 4
+                int pivotIndex = sheet.PivotTables.Add(sourceData, 2, 4, "PivotTable1");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Refresh and calculate the pivot table
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Retrieve the theme's Background1 color (used as Dark1 equivalent)
+                // ------------------------------------------------------------
+                Color background1 = workbook.GetThemeColor(ThemeColorType.Background1);
+
+                // ------------------------------------------------------------
+                // 4. Create a style that uses the Background1 color as a solid fill
+                // ------------------------------------------------------------
+                Style rowHeaderStyle = workbook.CreateStyle();
+                rowHeaderStyle.ForegroundColor = background1;
+                rowHeaderStyle.Pattern = BackgroundType.Solid;
+
+                // ------------------------------------------------------------
+                // 5. Apply the style to the pivot table's row header cells
+                // ------------------------------------------------------------
+                // TableRange2 returns the whole pivot table area.
+                CellArea tableArea = pivot.TableRange2;
+                int headerColumn = tableArea.StartColumn;
+
+                for (int r = tableArea.StartRow; r <= tableArea.EndRow; r++)
+                {
+                    Cell cell = cells[r, headerColumn];
+                    cell.SetStyle(rowHeaderStyle);
+                }
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "PivotRowHeaderDark1Fill.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

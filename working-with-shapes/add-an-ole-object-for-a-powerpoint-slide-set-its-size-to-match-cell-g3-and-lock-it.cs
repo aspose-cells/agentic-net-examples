@@ -1,6 +1,6 @@
 // Title: Embed a PowerPoint slide as a locked OLE object sized to cell G3 using Aspose.Cells for .NET
-// Common Searches: how to embed a .pptx slide as an OLE object in an Excel workbook with Aspose.Cells C# | set OLE object dimensions to match a specific worksheet cell (e.g., G3) in Aspose.Cells | lock an embedded OLE object to prevent moving or resizing in an Aspose.Cells spreadsheet | add a custom preview image for a PowerPoint OLE object in Excel using Aspose.Cells | retrieve pixel height and width of a cell for OLE object placement with Aspose.Cells
-// Tags: embed PowerPoint slide as OLE object Aspose.Cells | size OLE object to cell dimensions Aspose.Cells | lock OLE object Aspose.Cells | display OLE object as icon Aspose.Cells | set FileFormatType.Pptx Aspose.Cells
+// Common Searches: C# Aspose.Cells embed PowerPoint slide as OLE object and lock it in Excel | How to set OLE object dimensions to match a specific Excel cell with Aspose.Cells | Add a pptx file as an OLE object in a worksheet and prevent resizing using Aspose.Cells | Retrieve pixel width and height of cell G3 for OLE placement in Aspose.Cells C# | Configure ProgID for embedded PowerPoint OLE object with Aspose.Cells API
+// Tags: PowerPoint OLE embedding with Aspose.Cells | cell G3 dimension based OLE sizing | lock embedded OLE object in Excel | set ProgID for PowerPoint OLE in Aspose | add pptx as OleObject C#
 
 using System;
 using System.IO;
@@ -9,87 +9,104 @@ using Aspose.Cells.Drawing;
 
 namespace AddOleObjectExample
 {
-    // The example creates a new workbook, calculates the pixel height and width of cell G3, reads a PNG preview image, adds a PowerPoint .pptx slide as an OLE object sized to those dimensions, displays it as an icon with a label, locks the object to prevent movement or resizing, and saves the workbook as an XLSX file.
+    // The example loads or creates an Excel workbook, calculates the pixel width and height of cell G3, reads a PowerPoint file, embeds it as an OLE object positioned at G3 with matching dimensions, sets the ProgID to PowerPoint, locks the object and its aspect ratio, assigns a label, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths to the resources. Adjust these paths to point to existing files on your machine.
-            const string pptxPath = "SampleSlide.pptx";      // PowerPoint slide to embed
-            const string previewImagePath = "SlidePreview.png"; // Small image that will be shown as the OLE icon
-            const string outputPath = "WorkbookWithOleObject.xlsx";
+            // Paths to input files (adjust as needed)
+            const string workbookPath = "InputWorkbook.xlsx";
+            const string powerpointPath = "Slide.pptx"; // PowerPoint file containing the slide to embed
+            const string outputPath = "OutputWorkbook.xlsx";
 
             try
             {
-                // Verify that the required files exist
-                if (!File.Exists(pptxPath))
-                    throw new FileNotFoundException($"PowerPoint file not found: {pptxPath}");
-                if (!File.Exists(previewImagePath))
-                    throw new FileNotFoundException($"Preview image file not found: {previewImagePath}");
+                // -----------------------------------------------------------------
+                // 1. Load or create the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(workbookPath))
+                {
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook because the input file was not found.");
+                }
 
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
+                // Use the first worksheet (you can change this as required)
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // ------------------------------------------------------------
-                // Determine the size of cell G3 (zero‑based indexes: row 2, column 6)
-                // ------------------------------------------------------------
-                int targetRow = 2;      // G3 -> row index 2
-                int targetColumn = 6;   // G3 -> column index 6
+                // -----------------------------------------------------------------
+                // 2. Determine the size of cell G3 (column G = index 6, row 3 = index 2)
+                // -----------------------------------------------------------------
+                const int targetRow = 2;      // zero‑based index for row 3
+                const int targetColumn = 6;   // zero‑based index for column G
 
-                // Height of the row in pixels
-                double rowHeightPixel = sheet.Cells.GetRowHeightPixel(targetRow);
-                // Width of the column in pixels
-                double columnWidthPixel = sheet.Cells.GetColumnWidthPixel(targetColumn);
+                // Ensure the row and column exist (Aspose.Cells creates them on demand)
+                // Get width of column G in pixels
+                double columnWidthPixels = sheet.Cells.GetColumnWidthPixel(targetColumn);
+                // Get height of row 3 in pixels
+                double rowHeightPixels = sheet.Cells.GetRowHeightPixel(targetRow);
 
-                // Aspose.Cells expects integer pixel values for the OleObject size.
-                int oleHeight = (int)Math.Round(rowHeightPixel);
-                int oleWidth = (int)Math.Round(columnWidthPixel);
+                // Convert to integer values required by the OleObjects.Add method
+                int oleWidth = (int)Math.Round(columnWidthPixels);
+                int oleHeight = (int)Math.Round(rowHeightPixels);
 
-                // ------------------------------------------------------------
-                // Read the preview image (icon) into a byte array.
-                // This image is displayed in the worksheet when the OLE object is not opened.
-                // ------------------------------------------------------------
-                byte[] previewImageBytes = File.ReadAllBytes(previewImagePath);
+                Console.WriteLine($"Cell G3 size: Width = {oleWidth} px, Height = {oleHeight} px.");
 
-                // ------------------------------------------------------------
-                // Add the OLE object.
+                // -----------------------------------------------------------------
+                // 3. Load the PowerPoint file (the whole file is embedded; the slide
+                //    will be displayed when the OLE object is opened)
+                // -----------------------------------------------------------------
+                if (!File.Exists(powerpointPath))
+                {
+                    throw new FileNotFoundException($"PowerPoint file not found: {powerpointPath}");
+                }
+
+                byte[] pptData = File.ReadAllBytes(powerpointPath);
+                Console.WriteLine($"Read PowerPoint file \"{powerpointPath}\" ({pptData.Length} bytes).");
+
+                // -----------------------------------------------------------------
+                // 4. Add the OLE object to the worksheet
+                // -----------------------------------------------------------------
                 // The Add method signature:
-                //   int Add(int upperLeftRow, int upperLeftColumn, int height, int width, byte[] imageData)
-                // ------------------------------------------------------------
-                int oleIndex = sheet.OleObjects.Add(targetRow, targetColumn, oleHeight, oleWidth, previewImageBytes);
+                // int Add(int upperLeftRow, int upperLeftColumn, int height, int width, byte[] oleObjectData)
+                int oleIndex = sheet.OleObjects.Add(targetRow, targetColumn, oleHeight, oleWidth, pptData);
                 OleObject oleObject = sheet.OleObjects[oleIndex];
 
-                // ------------------------------------------------------------
-                // Configure the OLE object to embed the PowerPoint slide.
-                // ------------------------------------------------------------
-                // Path to the PowerPoint file that will be embedded.
-                oleObject.ObjectSourceFullName = Path.GetFullPath(pptxPath);
+                Console.WriteLine($"OLE object added at row {targetRow + 1}, column {targetColumn + 1} (index {oleIndex}).");
 
-                // Set the file format type so that Excel knows how to handle the embedded data.
-                oleObject.FileFormatType = FileFormatType.Pptx; // .pptx format
+                // -----------------------------------------------------------------
+                // 5. Configure the OLE object
+                // -----------------------------------------------------------------
+                // Set the ProgID to PowerPoint. This tells Excel which application
+                // should handle the embedded object.
+                oleObject.ProgID = "PowerPoint.Show.12"; // For PowerPoint 2007‑2016 (pptx). Adjust if needed.
 
-                // Display the object as an icon (the preview image we supplied).
-                oleObject.DisplayAsIcon = true;
-
-                // Optional: set a user‑friendly label that appears under the icon.
-                oleObject.Label = "Embedded PowerPoint Slide";
-
-                // ------------------------------------------------------------
-                // Lock the OLE object so that users cannot move or resize it.
+                // Lock the object so that users cannot move or resize it in the UI.
                 // The Shape base class provides the IsLocked property.
-                // ------------------------------------------------------------
                 oleObject.IsLocked = true;
 
-                // ------------------------------------------------------------
-                // Save the workbook.
-                // ------------------------------------------------------------
+                // Optionally, keep the aspect ratio locked as well.
+                oleObject.IsLockAspectRatio = true;
+
+                // Provide a friendly label (displayed when the object is selected)
+                oleObject.Label = "Embedded PowerPoint Slide";
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while adding the OLE object:");
+                // Do not hide failures – output full details
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.GetType().FullName);
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

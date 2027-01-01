@@ -1,54 +1,81 @@
-// Title: Set Aspose.Cells MemoryPreference to Low before opening a large XLSX workbook in C#
-// Common Searches: how to set MemoryPreference low in Aspose.Cells before loading a workbook | reduce RAM consumption when opening a large XLSX file using Aspose.Cells in C# | Aspose.Cells low memory configuration example for massive Excel workbooks | open big Excel workbook with limited memory using Aspose.Cells .NET | configure Aspose.Cells memory settings for processing huge XLSX files
-// Tags: Aspose.Cells MemoryPreference low | low memory mode for XLSX loading | C# large workbook memory optimization | Aspose.Cells memory setting for massive files | open XLSX with reduced RAM usage
+// Title: Load a large XLSX workbook with low‑memory usage using Aspose.Cells MemorySetting.MemoryPreference in C#
+// Common Searches: c# aspose.cells load large xlsx with low memory setting | how to enable low‑memory mode when opening a massive Excel file using Aspose.Cells | reduce RAM consumption while loading big XLSX files in C# with Aspose.Cells | example of MemorySetting.MemoryPreference for loading huge workbooks in C# | Aspose.Cells LoadOptions configuration for low‑memory Excel processing
+// Tags: Aspose.Cells LoadOptions low‑memory mode | MemorySetting.MemoryPreference XLSX loading | load large Excel workbook reduced RAM | C# low memory Excel processing Aspose.Cells | optimize memory usage opening massive XLSX
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample sets Aspose.Cells.MemorySetting.MemoryPreference to Low to minimize RAM usage, validates the input XLSX path, ensures the output directory exists, loads the massive workbook, optionally processes it, saves the result, and handles any exceptions.
-class Program
+namespace MemoryPreferenceDemo
 {
-    static void Main()
+    // The sample program validates the input file path, configures LoadOptions with MemorySetting set to MemoryPreference to activate low‑memory mode, loads the specified large XLSX workbook, outputs worksheet count and cell A1 value, saves the workbook to a new file, and handles any exceptions.
+    class Program
     {
-        // Optional: Reduce RAM consumption if supported by the library version.
-        // Uncomment and adjust the following line if MemorySetting is available in your Aspose.Cells version.
-        // Aspose.Cells.MemorySetting.MemoryPreference = Aspose.Cells.MemoryPreference.Low;
-
-        string inputPath = @"C:\Path\To\MassiveFile.xlsx";
-        string outputPath = @"C:\Path\To\MassiveFile_Processed.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("Usage: MemoryPreferenceDemo <path-to-large-xlsx>");
+                return;
             }
 
-            // Load the massive XLSX file
-            using (Workbook workbook = new Workbook(inputPath))
-            {
-                // (Optional) Perform any required operations on the workbook here
+            string inputPath = args[0];
 
-                // Save the workbook
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Output path (same directory, with suffix)
+            string outputPath = Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
+                Path.GetFileNameWithoutExtension(inputPath) + "_processed.xlsx");
+
+            try
+            {
+                // ------------------------------------------------------------
+                // Step 1: Prepare LoadOptions with MemoryPreference setting.
+                // ------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    // Reduce memory usage by preferring low‑memory mode.
+                    // This setting is taken into account while loading the workbook.
+                    MemorySetting = MemorySetting.MemoryPreference
+                };
+
+                Console.WriteLine("Loading workbook with MemoryPreference (low‑memory) mode...");
+
+                // ------------------------------------------------------------
+                // Step 2: Load the massive workbook using the configured options.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                Console.WriteLine($"Workbook loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
+
+                // ------------------------------------------------------------
+                // (Optional) Perform a lightweight operation to prove the workbook works.
+                // ------------------------------------------------------------
+                Worksheet firstSheet = workbook.Worksheets[0];
+                Cell cellA1 = firstSheet.Cells["A1"];
+                Console.WriteLine($"First sheet, cell A1 value: {cellA1.StringValue}");
+
+                // ------------------------------------------------------------
+                // Step 3: Save the workbook (or a subset) to a new file.
+                // ------------------------------------------------------------
+                // Here we simply save the whole workbook to demonstrate that the
+                // low‑memory mode does not prevent saving.
                 workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            Console.WriteLine("Workbook processed and saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any errors without swallowing them.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

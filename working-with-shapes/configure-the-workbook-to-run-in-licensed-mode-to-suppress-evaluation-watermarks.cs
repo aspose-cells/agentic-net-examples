@@ -1,63 +1,74 @@
-// Title: Configure Aspose.Cells for C# to use a license file and eliminate evaluation watermarks when creating and saving a workbook
-// Common Searches: how to load Aspose.Cells.lic in a C# application to remove the evaluation banner | C# code example for setting Aspose.Cells license before saving an Excel file | suppress Aspose.Cells evaluation watermark by applying a license at runtime | using Aspose.Cells License class to run in licensed mode in .NET | apply Aspose.Cells license programmatically to avoid watermarks in generated workbooks
-// Tags: Aspose.Cells license activation .NET | programmatic license setting Aspose.Cells | prevent evaluation watermark in Excel output | licensed workbook generation Aspose.Cells | load Aspose.Cells.lic at runtime C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks for an Aspose.Cells.lic file, applies it with License.SetLicense to run in licensed mode and remove evaluation watermarks, then creates a new Workbook via the provided CreateWorkbook method and saves it as LicensedWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
+        // ------------------------------------------------------------
+        // Apply Aspose.Cells license to suppress evaluation watermarks
+        // ------------------------------------------------------------
         try
         {
-            // Attempt to apply Aspose.Cells license if the file exists
-            string licensePath = "Aspose.Cells.lic";
+            // The License class is in the Aspose.Cells namespace.
+            // It looks for the license file in the specified location.
+            var license = new License();
+
+            // Assume the license file (Aspose.Cells.lic) is placed in the
+            // same folder as the executable. Adjust the path as needed.
+            string licensePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Cells.lic");
+
             if (File.Exists(licensePath))
             {
-                try
-                {
-                    License license = new License();
-                    license.SetLicense(licensePath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Failed to set license. {ex.Message}");
-                }
+                license.SetLicense(licensePath);
+                Console.WriteLine("Aspose.Cells license applied successfully.");
             }
             else
             {
-                Console.WriteLine("License file not found. Running in evaluation mode.");
+                Console.WriteLine($"License file not found at '{licensePath}'. Running in evaluation mode.");
             }
-
-            // Create a new workbook using the provided create rule
-            Workbook workbook = CreateWorkbook(); // <-- rule placeholder for workbook creation
-
-            // (Optional) Perform any workbook operations here
-
-            // Save the workbook using the provided save rule
-            SaveWorkbook(workbook, "LicensedWorkbook.xlsx"); // <-- rule placeholder for saving
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("Failed to set Aspose.Cells license: " + ex.Message);
         }
-    }
 
-    // The following methods represent the mandated create and save rules.
-    // Their implementations are supplied by the rule set and should not be altered.
+        // ------------------------------------------------------------
+        // Create a workbook and perform some basic operations
+        // ------------------------------------------------------------
+        try
+        {
+            // Create a new workbook (in licensed mode if the license was set)
+            Workbook workbook = new Workbook();
 
-    static Workbook CreateWorkbook()
-    {
-        // Rule implementation will instantiate and return a new Workbook.
-        return new Workbook();
-    }
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-    static void SaveWorkbook(Workbook wb, string filePath)
-    {
-        // Rule implementation will handle saving the workbook to the specified path.
-        wb.Save(filePath);
+            // Get the Cells collection
+            Cells cells = sheet.Cells;
+
+            // Populate some sample data
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(2.5);
+            cells["A3"].PutValue("Orange");
+            cells["B3"].PutValue(1.8);
+            cells["A4"].PutValue("Total:");
+            cells["B4"].Formula = "=SUM(B2:B3)";
+
+            // Calculate formulas
+            workbook.CalculateFormula();
+
+            // Save the workbook – no evaluation watermark should appear
+            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LicensedWorkbook.xlsx");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error while creating or saving the workbook: " + ex.Message);
+        }
     }
 }

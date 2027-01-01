@@ -1,66 +1,75 @@
-// Title: Add a comment thread to cell J12 and programmatically append a reply with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add comment to cell J12 | C# Aspose.Cells append reply to existing comment thread | Create and save Excel workbook containing comment threads using Aspose.Cells | Concatenate additional notes to an Aspose.Cells comment in C# | Ensure output directory exists before saving workbook with Aspose.Cells
-// Tags: add comment thread Aspose.Cells C# | append reply to Excel comment Aspose.Cells | comment note concatenation Aspose.Cells | save workbook with comments Aspose.Cells | output directory handling Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, adds a comment thread to cell J12, sets an initial note, appends additional notes as a reply by concatenating text, ensures the target directory exists, and saves the file as CommentThreadExample.xlsx using Aspose.Cells for .NET.
-class Program
+namespace ThreadedCommentDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Path to the output workbook
+            const string outputPath = "ThreadedComment_J12.xlsx";
+
+            // Create a new workbook (you can also load an existing file if needed)
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a comment to cell J12; Add returns the index of the new comment
-            int commentIndex = sheet.Comments.Add("J12");
+            // ------------------------------------------------------------
+            // 1. Create threaded comment authors
+            // ------------------------------------------------------------
+            // Parameters: name, userId (e‑mail), providerId (any string you like)
+            int author1Id = workbook.Worksheets.ThreadedCommentAuthors.Add("Alice", "alice@example.com", "A1");
+            int author2Id = workbook.Worksheets.ThreadedCommentAuthors.Add("Bob", "bob@example.com", "B1");
 
-            // Retrieve the comment object
-            Comment comment = sheet.Comments[commentIndex];
+            ThreadedCommentAuthor authorAlice = workbook.Worksheets.ThreadedCommentAuthors[author1Id];
+            ThreadedCommentAuthor authorBob   = workbook.Worksheets.ThreadedCommentAuthors[author2Id];
 
-            // Set the initial comment text
-            comment.Note = "Initial note for J12";
+            // ------------------------------------------------------------
+            // 2. Add a regular comment to cell J12 (required as a container for threaded comments)
+            // ------------------------------------------------------------
+            int commentIndex = worksheet.Comments.Add("J12");
+            Comment comment = worksheet.Comments[commentIndex];
 
-            // Append a reply to the comment (fallback implementation)
+            // Optional: set a note for the base comment (visible when threaded view is off)
+            comment.Note = "Base comment for J12";
+
+            // ------------------------------------------------------------
+            // 3. Add the first threaded comment (the thread starter)
+            // ------------------------------------------------------------
+            int threadStartIndex = comment.ThreadedComments.Add("Initial threaded comment from Alice.", authorAlice);
+            ThreadedComment threadStart = comment.ThreadedComments[threadStartIndex];
+
+            // Set additional properties if desired
+            threadStart.CreatedTime = DateTime.Now;
+            threadStart.Notes = "This is the first note in the thread.";
+
+            // ------------------------------------------------------------
+            // 4. Add a reply to the threaded comment (Bob replies)
+            // ------------------------------------------------------------
+            int replyIndex = comment.ThreadedComments.Add("Reply from Bob: Thanks for the info!", authorBob);
+            ThreadedComment reply = comment.ThreadedComments[replyIndex];
+
+            // You can also modify the reply after creation
+            reply.CreatedTime = DateTime.Now;
+            reply.Notes = "Additional notes attached to Bob's reply.";
+
+            // ------------------------------------------------------------
+            // 5. Save the workbook
+            // ------------------------------------------------------------
             try
             {
-                comment.Note += "\nAdditional notes added as a reply.";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Threaded comment hierarchy in cell J12:");
+                Console.WriteLine($"- Thread starter (Alice): {threadStart.Notes}");
+                Console.WriteLine($"- Reply (Bob): {reply.Notes}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Warning: Unable to append reply. {ex.Message}");
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
-
-            // Define output path
-            string outputPath = "CommentThreadExample.xlsx";
-
-            // Determine directory for the output file (handle null when only file name is provided)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (string.IsNullOrEmpty(outputDir))
-            {
-                outputDir = Directory.GetCurrentDirectory();
-            }
-
-            // Ensure the directory exists
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

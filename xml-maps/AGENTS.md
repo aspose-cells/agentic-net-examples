@@ -1,14 +1,14 @@
-﻿---
+---
 name: Aspose.Cells XML Maps Agent
 category: xml-maps
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Map, import, query, and export XML data in Excel workbooks with C#
 primary_apis:
   - WorksheetCollection.XmlMaps
@@ -31,6 +31,8 @@ related_categories:
   - ../working-with-json/
   - ../open-workbook/
   - ../save-workbook/
+package_version: 26.11.0
+file_count: 73
 ---
 
 # Aspose.Cells XML Maps Agent Instructions
@@ -387,3 +389,9 @@ Useful aliases:
 
 The installed Aspose.Cells package and official API reference are authoritative. XML Map APIs are version-sensitive and existing generated examples may contain speculative properties or invalid assumptions. Compile, execute, inspect the workbook, and parse exported XML before accepting or featuring an example.
 
+
+## Release catalog
+
+This category contains **73** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `xml-maps` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Tables`, `Aspose.Cells.LowCode`, `Aspose.Cells.Ods`, `Aspose.Cells.Pivot`, `Aspose.Cells.Utility`, `System`, `System.IO`, `System.Collections.Generic`, `System.Collections`, `System.Xml`, `System.Linq`, `System.Xml.Linq`, `System.Diagnostics`, `System.Drawing`, `System.Reflection`, `System.Text`, `System.Xml.Schema`, `System.Collections.Concurrent`, `System.IO.Compression`, `System.Threading`, `System.Threading.Tasks`. Import only the namespaces required by the selected source file.

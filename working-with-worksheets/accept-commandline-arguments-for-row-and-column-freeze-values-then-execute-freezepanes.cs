@@ -1,65 +1,110 @@
-// Title: Freeze specific rows and columns in an Excel workbook using Aspose.Cells for .NET via command‑line arguments (C#)
-// Common Searches: c# console app Aspose.Cells freeze panes using row and column parameters from command line | how to set FreezePanes on the first worksheet with dynamic indices in Aspose.Cells .NET | run Aspose.Cells program to freeze top rows and left columns based on user‑provided arguments
-// Tags: Aspose.Cells FreezePanes command line | C# load workbook set freeze panes | Excel freeze rows columns Aspose.Cells | console application dynamic freeze indices | first worksheet FreezePanes method Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// A C# console application that reads input and output Excel file paths plus row and column indices from command‑line arguments, loads the workbook with Aspose.Cells, applies FreezePanes on the first worksheet using the supplied indices, and saves the modified file.
-class Program
+namespace FreezePanesDemo
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Expected arguments:
-        // args[0] - input Excel file path
-        // args[1] - output Excel file path
-        // args[2] - row index to freeze (0‑based)
-        // args[3] - column index to freeze (0‑based)
-        if (args.Length < 4)
+        /// <summary>
+        /// Usage:
+        ///   FreezePanesDemo.exe &lt;row&gt; &lt;column&gt; [frozenRows] [frozenColumns]
+        ///   - row and column specify the cell where the split occurs (1‑based index as used by Aspose.Cells).
+        ///   - frozenRows and frozenColumns are optional; if omitted they default to the same values as row and column.
+        /// Example:
+        ///   FreezePanesDemo.exe 3 3          // freezes 3 rows and 3 columns at cell C3
+        ///   FreezePanesDemo.exe 5 4 2 1      // freezes 2 rows and 1 column at cell E5
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: program.exe <input.xlsx> <output.xlsx> <freezeRow> <freezeColumn>");
-            return;
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: FreezePanesDemo.exe <row> <column> [frozenRows] [frozenColumns]");
+                return;
+            }
+
+            // Parse required arguments
+            if (!int.TryParse(args[0], out int row) || row < 0)
+            {
+                Console.WriteLine("Invalid row index. It must be a non‑negative integer.");
+                return;
+            }
+
+            if (!int.TryParse(args[1], out int column) || column < 0)
+            {
+                Console.WriteLine("Invalid column index. It must be a non‑negative integer.");
+                return;
+            }
+
+            // Parse optional arguments
+            int frozenRows = row;
+            int frozenColumns = column;
+
+            if (args.Length >= 3 && int.TryParse(args[2], out int fr))
+            {
+                if (fr < 0)
+                {
+                    Console.WriteLine("Invalid frozenRows value. It must be non‑negative.");
+                    return;
+                }
+                frozenRows = fr;
+            }
+
+            if (args.Length >= 4 && int.TryParse(args[3], out int fc))
+            {
+                if (fc < 0)
+                {
+                    Console.WriteLine("Invalid frozenColumns value. It must be non‑negative.");
+                    return;
+                }
+                frozenColumns = fc;
+            }
+
+            // Validate that row/column and frozen values obey Aspose.Cells rules
+            if (row == 0 && column == 0)
+            {
+                Console.WriteLine("Both row and column cannot be zero simultaneously.");
+                return;
+            }
+
+            if (frozenRows == 0 && frozenColumns == 0)
+            {
+                Console.WriteLine("Both frozenRows and frozenColumns cannot be zero simultaneously.");
+                return;
+            }
+
+            if (frozenRows > row)
+            {
+                Console.WriteLine("frozenRows cannot be greater than row index.");
+                return;
+            }
+
+            if (frozenColumns > column)
+            {
+                Console.WriteLine("frozenColumns cannot be greater than column index.");
+                return;
+            }
+
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Apply FreezePanes
+                worksheet.FreezePanes(row, column, frozenRows, frozenColumns);
+                Console.WriteLine($"FreezePanes applied at row {row}, column {column} with {frozenRows} frozen rows and {frozenColumns} frozen columns.");
+
+                // Save the workbook
+                string outputPath = "FreezePanesOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while applying FreezePanes:");
+                Console.WriteLine(ex.Message);
+            }
         }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-        int freezeRow = int.Parse(args[2]);
-        int freezeColumn = int.Parse(args[3]);
-
-        // Create workbook using the provided rule
-        Workbook workbook = CreateWorkbook();
-
-        // Load workbook using the provided rule
-        workbook = LoadWorkbook(inputPath);
-
-        // Apply FreezePanes on the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        // Freeze rows above freezeRow and columns left of freezeColumn
-        // Parameters: row, column, topRow, leftColumn
-        sheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
-
-        // Save workbook using the provided rule
-        SaveWorkbook(workbook, outputPath);
-    }
-
-    // ---- Lifecycle rule: create workbook ----
-    static Workbook CreateWorkbook()
-    {
-        // {CreateWorkbook}
-        return new Workbook();
-    }
-
-    // ---- Lifecycle rule: load workbook ----
-    static Workbook LoadWorkbook(string path)
-    {
-        // {LoadWorkbook}
-        return new Workbook(path);
-    }
-
-    // ---- Lifecycle rule: save workbook ----
-    static void SaveWorkbook(Workbook wb, string path)
-    {
-        // {SaveWorkbook}
-        wb.Save(path);
     }
 }

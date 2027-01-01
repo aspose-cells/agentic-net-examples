@@ -1,130 +1,149 @@
-// Title: Concurrent XML map import into multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to import XML data into several Excel workbooks in parallel with Aspose.Cells C# | parallel processing of .xlsx files using Aspose.Cells ImportXml and Task.Run | multithreaded batch import of XML maps into workbooks with Aspose.Cells .NET | C# example for concurrent ImportXml on a folder of Excel files | using Aspose.Cells to import XML into multiple workbooks concurrently
-// Tags: aspocells importxml parallel processing | multithreaded workbook xml map import | c# task.run aspocells batch import | xlsx xml map concurrent import | parallel excel file processing aspocells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
 namespace XmlMapConcurrentImport
 {
-    // The sample loads all supported Excel files from a folder, matches each workbook with an XML file of the same name, and launches a separate Task for each pair. Each task uses Aspose.Cells to open the workbook, ensures a target worksheet, imports the XML data via ImportXml starting at cell A1, recalculates formulas, and saves the result as an .xlsx file in the output folder, while handling any exceptions from the parallel execution.
     class Program
     {
+        // Adjust these paths as needed for your environment
+        private const string WorkbooksInputFolder = "Workbooks";
+        private const string WorkbooksOutputFolder = "ProcessedWorkbooks";
+        private const string XmlDataFile = "Data.xml";          // XML data to import
+        private const string XmlSchemaFile = "Schema.xsd";      // XML schema (XSD) for map creation
+        private const string TargetSheetName = "Sheet1";        // Destination sheet name
+        private const int StartRow = 0;                        // Zero‑based row index
+        private const int StartColumn = 0;                     // Zero‑based column index
+
         static void Main(string[] args)
         {
-            // Resolve folders
-            string workbookFolder = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "InputWorkbooks");
-            string xmlFolder = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "InputXml");
-            string outputFolder = args.Length > 2 ? args[2] : Path.Combine(Directory.GetCurrentDirectory(), "OutputWorkbooks");
+            Console.WriteLine("=== Aspose.Cells XML Map Concurrent Import ===");
 
-            Console.WriteLine("Workbook folder : " + workbookFolder);
-            Console.WriteLine("XML folder      : " + xmlFolder);
-            Console.WriteLine("Output folder   : " + outputFolder);
-            Console.WriteLine();
-
-            // Validate folders
-            if (!Directory.Exists(workbookFolder))
+            // Validate input files and directories
+            if (!Directory.Exists(WorkbooksInputFolder))
             {
-                Console.WriteLine($"Error: Workbook folder does not exist: {workbookFolder}");
+                Console.WriteLine($"Error: Input folder \"{WorkbooksInputFolder}\" does not exist.");
                 return;
             }
 
-            if (!Directory.Exists(xmlFolder))
+            if (!File.Exists(XmlDataFile))
             {
-                Console.WriteLine($"Error: XML folder does not exist: {xmlFolder}");
+                Console.WriteLine($"Error: XML data file \"{XmlDataFile}\" not found.");
                 return;
             }
 
-            Directory.CreateDirectory(outputFolder);
+            if (!File.Exists(XmlSchemaFile))
+            {
+                Console.WriteLine($"Error: XML schema file \"{XmlSchemaFile}\" not found.");
+                return;
+            }
+
+            // Ensure output folder exists
+            Directory.CreateDirectory(WorkbooksOutputFolder);
 
             // Gather workbook files (support .xlsx and .xls)
-            string[] workbookFiles = Directory.GetFiles(workbookFolder, "*.*", SearchOption.TopDirectoryOnly);
-            var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".xlsx", ".xls", ".xlsm", ".xlsb" };
-            var tasks = new List<Task>();
+            string[] workbookFiles = Directory.GetFiles(WorkbooksInputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            var supportedExtensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb" };
+            var filesToProcess = new ConcurrentBag<string>();
 
-            foreach (string workbookPath in workbookFiles)
+            foreach (var file in workbookFiles)
             {
-                if (!supportedExtensions.Contains(Path.GetExtension(workbookPath)))
+                if (Array.Exists(supportedExtensions, ext => ext.Equals(Path.GetExtension(file), StringComparison.OrdinalIgnoreCase)))
                 {
-                    Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(workbookPath)}");
-                    continue;
+                    filesToProcess.Add(file);
                 }
-
-                // Determine matching XML file (same base name, .xml extension)
-                string baseName = Path.GetFileNameWithoutExtension(workbookPath);
-                string xmlPath = Path.Combine(xmlFolder, baseName + ".xml");
-
-                if (!File.Exists(xmlPath))
-                {
-                    Console.WriteLine($"Warning: No matching XML file for workbook '{baseName}'. Skipping.");
-                    continue;
-                }
-
-                // Prepare output path
-                string outputPath = Path.Combine(outputFolder, baseName + "_Processed.xlsx");
-
-                // Launch processing in a separate task
-                tasks.Add(Task.Run(() => ProcessWorkbook(workbookPath, xmlPath, outputPath)));
             }
 
-            // Wait for all tasks to finish
-            try
+            if (filesToProcess.IsEmpty)
             {
-                Task.WaitAll(tasks.ToArray());
+                Console.WriteLine("No workbook files found to process.");
+                return;
+            }
+
+            // Thread‑safe collections for reporting
+            var successBag = new ConcurrentBag<string>();
+            var failureBag = new ConcurrentBag<(string File, string Message)>();
+
+            // Process each workbook concurrently
+            ParallelOptions parallelOptions = new ParallelOptions
+            {
+                // Adjust MaxDegreeOfParallelism as needed; 0 = default (environment decides)
+                MaxDegreeOfParallelism = Environment.ProcessorCount
+            };
+
+            Parallel.ForEach(filesToProcess, parallelOptions, workbookPath =>
+            {
+                try
+                {
+                    // Load workbook
+                    Workbook workbook = new Workbook(workbookPath);
+
+                    // Ensure the target sheet exists; create if missing
+                    Worksheet targetSheet = null;
+                    foreach (Worksheet ws in workbook.Worksheets)
+                    {
+                        if (ws.Name.Equals(TargetSheetName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            targetSheet = ws;
+                            break;
+                        }
+                    }
+
+                    if (targetSheet == null)
+                    {
+                        targetSheet = workbook.Worksheets[workbook.Worksheets.Add()];
+                        targetSheet.Name = TargetSheetName;
+                    }
+
+                    // Add XML map using the schema file
+                    int mapIndex = workbook.Worksheets.XmlMaps.Add(XmlSchemaFile);
+                    XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                    // Import XML data into the target sheet at the specified cell
+                    workbook.ImportXml(XmlDataFile, targetSheet.Name, StartRow, StartColumn);
+
+                    // Optional: Export the XML back to verify map (demonstration)
+                    // string exportPath = Path.Combine(WorkbooksOutputFolder,
+                    //     Path.GetFileNameWithoutExtension(workbookPath) + "_exported.xml");
+                    // workbook.ExportXml(xmlMap.Name, exportPath);
+
+                    // Save processed workbook
+                    string outputFilePath = Path.Combine(WorkbooksOutputFolder,
+                        Path.GetFileNameWithoutExtension(workbookPath) + "_processed.xlsx");
+                    workbook.Save(outputFilePath, SaveFormat.Xlsx);
+
+                    successBag.Add(outputFilePath);
+                    Console.WriteLine($"[Success] Processed \"{Path.GetFileName(workbookPath)}\" -> \"{Path.GetFileName(outputFilePath)}\"");
+                }
+                catch (Exception ex)
+                {
+                    failureBag.Add((workbookPath, ex.Message));
+                    Console.WriteLine($"[Error] Failed to process \"{Path.GetFileName(workbookPath)}\": {ex.Message}");
+                }
+            });
+
+            // Summary
+            Console.WriteLine();
+            Console.WriteLine("=== Processing Summary ===");
+            Console.WriteLine($"Total files discovered: {filesToProcess.Count}");
+            Console.WriteLine($"Successfully processed: {successBag.Count}");
+            Console.WriteLine($"Failed: {failureBag.Count}");
+
+            if (failureBag.Count > 0)
+            {
                 Console.WriteLine();
-                Console.WriteLine("All workbook processing completed.");
-            }
-            catch (AggregateException aggEx)
-            {
-                Console.WriteLine("One or more errors occurred during processing:");
-                foreach (var ex in aggEx.InnerExceptions)
+                Console.WriteLine("Failed files details:");
+                foreach (var failure in failureBag)
                 {
-                    Console.WriteLine(" - " + ex.Message);
+                    Console.WriteLine($"- {Path.GetFileName(failure.File)} : {failure.Message}");
                 }
             }
-        }
 
-        /// <summary>
-        /// Imports an XML file into a workbook using Aspose.Cells and saves the result.
-        /// </summary>
-        /// <param name="workbookPath">Full path to the source workbook.</param>
-        /// <param name="xmlPath">Full path to the XML file to import.</param>
-        /// <param name="outputPath">Full path where the processed workbook will be saved.</param>
-        private static void ProcessWorkbook(string workbookPath, string xmlPath, string outputPath)
-        {
-            try
-            {
-                Console.WriteLine($"[Thread {Task.CurrentId}] Processing workbook: {Path.GetFileName(workbookPath)}");
-
-                // Load the workbook
-                Workbook workbook = new Workbook(workbookPath);
-
-                // Ensure the target sheet exists; create if necessary
-                string targetSheetName = "Sheet1";
-                Worksheet worksheet = workbook.Worksheets[targetSheetName] ?? workbook.Worksheets[0];
-                worksheet.Name = targetSheetName; // rename first sheet if it was different
-
-                // Import XML data starting at cell A1 (row 0, column 0)
-                // This method will also create an XmlMap internally if needed.
-                workbook.ImportXml(xmlPath, targetSheetName, 0, 0);
-
-                // Optional: recalculate formulas after import
-                workbook.CalculateFormula();
-
-                // Save the processed workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"[Thread {Task.CurrentId}] Saved processed workbook to: {Path.GetFileName(outputPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Thread {Task.CurrentId}] Error processing '{Path.GetFileName(workbookPath)}': {ex.Message}");
-                // Rethrow to propagate to the AggregateException in Main
-                throw;
-            }
+            Console.WriteLine();
+            Console.WriteLine("Processing complete. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

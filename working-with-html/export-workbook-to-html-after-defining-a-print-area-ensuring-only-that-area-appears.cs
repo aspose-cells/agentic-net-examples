@@ -1,35 +1,75 @@
-// Title: Export a defined print area of an Excel worksheet to HTML using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export only the print area to HTML | How to set a worksheet print area before saving as HTML with Aspose.Cells | Limit HTML output to a specific range in Excel using Aspose.Cells .NET | C# code to convert cells A1:B3 to HTML with Aspose.Cells | Save workbook as HTML with a custom print area in Aspose.Cells
-// Tags: Aspose.Cells export print area HTML | C# define worksheet print area | SaveFormat.Html limited range | Aspose.Cells page setup print area | HTML conversion specific Excel range
+// Title: Export only a defined print area from an Excel workbook to HTML using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export defined print area to HTML file | How to save only a specific range as HTML with Aspose.Cells .NET | Set print area and generate HTML with grid lines using Aspose.Cells | Export Excel print area to single HTML page with embedded images in C# | Aspose.Cells HtmlSaveOptions ExportPrintAreaOnly example
+// Tags: Aspose.Cells HTML export of print area | HtmlSaveOptions ExportPrintAreaOnly setting | Base64 image embedding Aspose.Cells HTML output | Grid lines inclusion Aspose.Cells HTML export | Worksheet print area definition Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example creates a workbook, fills cells A1:B4 with data, sets the worksheet's print area to A1:B3, and then saves the workbook as an HTML file. Only the cells within the defined print area are included in the generated HTML output.
-class Program
+namespace ExportPrintAreaToHtml
 {
-    static void Main()
+    // The sample loads an Excel workbook, defines a print area on the first worksheet, configures HtmlSaveOptions to export only that area with grid lines and Base64‑encoded images, and saves the result as a single HTML file.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static int Main(string[] args)
+        {
+            // Determine input and output file paths.
+            // If not provided via command line, default to "input.xlsx" and "output.html" in the executable directory.
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.html");
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Validate the input workbook exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file not found at \"{inputPath}\".");
+                return 1;
+            }
 
-        // Populate some sample data
-        sheet.Cells["A1"].PutValue("Item");
-        sheet.Cells["B1"].PutValue("Quantity");
-        sheet.Cells["A2"].PutValue("Apples");
-        sheet.Cells["B2"].PutValue(10);
-        sheet.Cells["A3"].PutValue("Oranges");
-        sheet.Cells["B3"].PutValue(20);
-        sheet.Cells["A4"].PutValue("Bananas");
-        sheet.Cells["B4"].PutValue(15);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Define the print area (only cells A1:B3 will be exported)
-        sheet.PageSetup.PrintArea = "A1:B3";
+                // Choose the worksheet you want to export.
+                // Here we use the first worksheet (index 0).
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Export the workbook to HTML; only the defined print area appears in the output
-        workbook.Save("ExportedArea.html", SaveFormat.Html);
+                // Define the print area that should be exported.
+                // Adjust the range as needed for your data.
+                sheet.PageSetup.PrintArea = "A1:C10";
+
+                // Configure HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Export only the defined print area.
+                    ExportPrintAreaOnly = true,
+
+                    // Optional: include grid lines for better visual fidelity.
+                    ExportGridLines = true,
+
+                    // Optional: export column/row headings (set to false to keep output minimal).
+                    ExportHeadings = false,
+
+                    // Optional: embed images as Base64 to keep a single HTML file.
+                    ExportImagesAsBase64 = true
+                };
+
+                // Save the workbook as HTML using the configured options.
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully exported print area to HTML:");
+                Console.WriteLine($"  Input Workbook : {inputPath}");
+                Console.WriteLine($"  Output HTML    : {outputPath}");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred while exporting to HTML:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 2;
+            }
+        }
     }
 }

@@ -1,56 +1,99 @@
-// Title: How to time Worksheet.FreezePanes calls with Stopwatch and log the results in Aspose.Cells for .NET
-// Common Searches: C# benchmark Worksheet.FreezePanes performance using Stopwatch in Aspose.Cells | log execution time of FreezePanes method in Aspose.Cells .NET | measure time taken by each FreezePanes call in a workbook with Aspose.Cells | record duration of FreezePanes operation for different rows and columns in C# | Aspose.Cells example for measuring FreezePanes latency
-// Tags: benchmark worksheet freeze panes Aspose.Cells | stopwatch timing Aspose.Cells FreezePanes | measure freeze panes latency C# | log FreezePanes execution time .NET | performance monitoring Aspose.Cells worksheet
-
-using Aspose.Cells;
 using System;
 using System.Diagnostics;
+using Aspose.Cells;
 
-// The sample creates a Workbook, calls a helper method three times with different row and column indices, and each helper uses Stopwatch.StartNew() to time the sheet.FreezePanes(row, column, row, column) call. After stopping the timer, it writes the elapsed milliseconds to the console, then saves the workbook as FreezePanesDemo.xlsx.
-class Program
+namespace FreezePanesTimingDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
 
-            Worksheet sheet = workbook.Worksheets[0];
+                // Access the default worksheet
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "FirstSheet";
 
-            // Record duration of each FreezePanes call
-            RecordFreezePanes(sheet, 1, 1);
-            RecordFreezePanes(sheet, 2, 2);
-            RecordFreezePanes(sheet, 3, 3);
+                // Populate some sample data
+                sheet1.Cells["A1"].PutValue("Item");
+                sheet1.Cells["B1"].PutValue("Quantity");
+                for (int i = 2; i <= 20; i++)
+                {
+                    sheet1.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    sheet1.Cells[$"B{i}"].PutValue(i * 10);
+                }
 
-            // Save the workbook
-            workbook.Save("FreezePanesDemo.xlsx");
-            Console.WriteLine("Workbook saved successfully.");
+                // First FreezePanes call using integer parameters
+                MeasureFreezePanes(
+                    worksheet: sheet1,
+                    description: "FirstSheet - integer parameters",
+                    freezeAction: () => sheet1.FreezePanes(5, 3, 4, 2));
+
+                // Add a second worksheet and perform a FreezePanes call using cell name
+                int sheet2Index = workbook.Worksheets.Add();
+                Worksheet sheet2 = workbook.Worksheets[sheet2Index];
+                sheet2.Name = "SecondSheet";
+
+                // Populate some data in the second sheet
+                sheet2.Cells["A1"].PutValue("Date");
+                sheet2.Cells["B1"].PutValue("Sales");
+                DateTime startDate = new DateTime(2023, 1, 1);
+                for (int i = 2; i <= 15; i++)
+                {
+                    sheet2.Cells[$"A{i}"].PutValue(startDate.AddDays(i - 2));
+                    sheet2.Cells[$"B{i}"].PutValue(i * 100);
+                }
+
+                // Second FreezePanes call using cell name
+                MeasureFreezePanes(
+                    worksheet: sheet2,
+                    description: "SecondSheet - cell name parameters",
+                    freezeAction: () => sheet2.FreezePanes("C4", 3, 3));
+
+                // Save the workbook to verify that the freeze panes are applied
+                string outputPath = "FreezePanesTimingResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Executes a FreezePanes operation on the supplied worksheet while measuring its execution time.
+        /// </summary>
+        /// <param name="worksheet">The worksheet on which to apply FreezePanes.</param>
+        /// <param name="description">A textual description used in logging.</param>
+        /// <param name="freezeAction">An Action that performs the actual FreezePanes call.</param>
+        private static void MeasureFreezePanes(Worksheet worksheet, string description, Action freezeAction)
         {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
+            if (freezeAction == null) throw new ArgumentNullException(nameof(freezeAction));
 
-    // Measures and logs the time taken to apply FreezePanes
-    static void RecordFreezePanes(Worksheet sheet, int row, int column)
-    {
-        try
-        {
-            Stopwatch sw = Stopwatch.StartNew();
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
 
-            // Freeze rows above 'row' and columns left of 'column'
-            // The overload requires total rows and columns to freeze; using the same values freezes up to the specified cell.
-            sheet.FreezePanes(row, column, row, column);
+            try
+            {
+                freezeAction();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"FreezePanes failed for '{description}': {ex.Message}");
+                throw; // rethrow to allow outer handler to capture
+            }
+            finally
+            {
+                sw.Stop();
+            }
 
-            sw.Stop();
-
-            Console.WriteLine($"FreezePanes(row:{row}, column:{column}) took {sw.Elapsed.TotalMilliseconds} ms");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"FreezePanes failed for row:{row}, column:{column}. Error: {ex.Message}");
+            Console.WriteLine($"{description}: FreezePanes completed in {sw.Elapsed.TotalMilliseconds} ms.");
         }
     }
 }

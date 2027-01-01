@@ -1,130 +1,165 @@
-// Title: Compare initialized cell count before and after clearing formatting‑only cells using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells count cells with data before and after removing style‑only cells in C# | C# Aspose.Cells calculate reduction of initialized cells after clearing formatting | How to get number of initialized cells in a worksheet using Aspose.Cells .NET | Remove formatting‑only cells with Aspose.Cells and measure cell count change | Aspose.Cells .NET example to compare cell count pre and post formatting cleanup
-// Tags: initialized cell count Aspose.Cells | clear style from empty cells Aspose.Cells | worksheet formatting cleanup Aspose.Cells | cell count reduction percentage .NET | clear formatting from cells without data Aspose.Cells
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsFormattingRemovalDemo
+class Program
 {
-    // The sample loads or creates an Excel workbook, counts cells that contain data or formulas, clears styles from cells that have no value or formula, recounts the initialized cells, computes the absolute and percentage reduction, and saves the cleaned workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Path to the input workbook. Adjust as needed.
+            string inputPath = "input.xlsx";
+
+            // Load or create a workbook.
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                // Paths to the input and output workbooks.
-                string inputPath = "input.xlsx";
-                string outputPath = "output_removed_formatting.xlsx";
-
-                // Load an existing workbook or create a sample one.
-                Workbook workbook;
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                else
-                {
-                    workbook = CreateSampleWorkbook();
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Sample workbook created and saved to \"{inputPath}\".");
-                }
-
-                // Work with the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Count initialized (data) cells before removing formatting‑only cells.
-                int beforeCount = GetInitializedCellCount(sheet);
-                Console.WriteLine($"Initialized cells before removing formatting‑only cells: {beforeCount}");
-
-                // Remove formatting from cells that contain no data or formula.
-                RemoveFormattingOnlyCells(sheet, workbook);
-                Console.WriteLine("Formatting‑only cells have been cleared.");
-
-                // Count initialized cells after the removal.
-                int afterCount = GetInitializedCellCount(sheet);
-                Console.WriteLine($"Initialized cells after removing formatting‑only cells: {afterCount}");
-
-                // Calculate reduction.
-                int reduction = beforeCount - afterCount;
-                double reductionPercent = beforeCount == 0 ? 0 : (double)reduction / beforeCount * 100;
-                Console.WriteLine($"Reduction: {reduction} cells ({reductionPercent:F2}% decrease)");
-
-                // Save the workbook after formatting removal.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook after formatting removal saved to \"{outputPath}\".");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Create a sample workbook with data and formatting.
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                Cells cells = ws.Cells;
+
+                // Populate some data.
+                cells["A1"].PutValue("Header");
+                cells["B1"].PutValue("Value");
+                cells["A2"].PutValue("Item1");
+                cells["B2"].PutValue(10);
+                cells["A3"].PutValue("Item2");
+                cells["B3"].PutValue(20);
+
+                // Apply formatting to cells that have no data (format‑only cells).
+                Style fmtStyle = workbook.CreateStyle();
+                fmtStyle.ForegroundColor = Color.Yellow;
+                fmtStyle.Pattern = BackgroundType.Solid;
+                fmtStyle.Font.IsBold = true;
+
+                // Formatting‑only cells (no data)
+                cells["C1"].SetStyle(fmtStyle);
+                cells["D5"].SetStyle(fmtStyle);
+                cells["F10"].SetStyle(fmtStyle);
+
+                // Save the sample workbook for reference.
+                workbook.Save(inputPath);
+                Console.WriteLine($"Sample workbook created and saved to \"{inputPath}\".");
             }
+
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells wsCells = worksheet.Cells;
+
+            // Count initialized cells before removing formatting‑only cells.
+            int beforeCount = CountInitializedCells(worksheet);
+            Console.WriteLine($"Initialized cells before removing formatting‑only cells: {beforeCount}");
+
+            // Remove formatting‑only cells (cells that have no value/formula but have a style different from default).
+            int removedFormattingCount = RemoveFormattingOnlyCells(worksheet);
+            Console.WriteLine($"Formatting‑only cells cleared: {removedFormattingCount}");
+
+            // Count initialized cells after removal.
+            int afterCount = CountInitializedCells(worksheet);
+            Console.WriteLine($"Initialized cells after removing formatting‑only cells: {afterCount}");
+
+            // Show reduction.
+            int reduction = beforeCount - afterCount;
+            Console.WriteLine($"Reduction in initialized cells: {reduction}");
+
+            // Optionally save the cleaned workbook.
+            string outputPath = "output_cleaned.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Cleaned workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Counts cells that are considered "initialized". A cell is initialized if it contains a value,
+    /// a formula, or a style that differs from the default style.
+    /// </summary>
+    static int CountInitializedCells(Worksheet worksheet)
+    {
+        Cells cells = worksheet.Cells;
+
+        // Determine the effective range to scan.
+        int maxRow = cells.MaxDataRow;      // -1 if no data cells.
+        int maxCol = cells.MaxDataColumn;   // -1 if no data cells.
+
+        // If there are no data cells, fall back to the used range.
+        if (maxRow < 0 || maxCol < 0)
+        {
+            maxRow = cells.Rows.Count - 1;
+            maxCol = cells.Columns.Count - 1;
         }
 
-        // Counts cells that contain a value or a formula.
-        static int GetInitializedCellCount(Worksheet sheet)
+        int count = 0;
+        Style defaultStyle = worksheet.Workbook.CreateStyle();
+
+        for (int row = 0; row <= maxRow; row++)
         {
-            int count = 0;
-            foreach (Cell cell in sheet.Cells)
+            for (int col = 0; col <= maxCol; col++)
             {
-                if (cell.Value != null || !string.IsNullOrEmpty(cell.Formula))
+                Cell cell = cells[row, col];
+                bool hasValue = cell.Value != null && !(cell.Value is string s && string.IsNullOrEmpty(s));
+                bool hasFormula = !string.IsNullOrEmpty(cell.Formula);
+                bool hasNonDefaultStyle = !cell.GetStyle().Equals(defaultStyle);
+
+                if (hasValue || hasFormula || hasNonDefaultStyle)
                 {
                     count++;
                 }
             }
-            return count;
         }
 
-        // Clears style from cells that have no value and no formula.
-        static void RemoveFormattingOnlyCells(Worksheet sheet, Workbook workbook)
-        {
-            // Default (empty) style.
-            Style defaultStyle = workbook.CreateStyle();
+        return count;
+    }
 
-            foreach (Cell cell in sheet.Cells)
+    /// <summary>
+    /// Clears formatting from cells that contain no data (value or formula) but have a non‑default style.
+    /// Returns the number of cells whose formatting was cleared.
+    /// </summary>
+    static int RemoveFormattingOnlyCells(Worksheet worksheet)
+    {
+        Cells cells = worksheet.Cells;
+
+        int maxRow = cells.MaxDataRow;
+        int maxCol = cells.MaxDataColumn;
+
+        if (maxRow < 0 || maxCol < 0)
+        {
+            maxRow = cells.Rows.Count - 1;
+            maxCol = cells.Columns.Count - 1;
+        }
+
+        int clearedCount = 0;
+        Style defaultStyle = worksheet.Workbook.CreateStyle();
+
+        for (int row = 0; row <= maxRow; row++)
+        {
+            for (int col = 0; col <= maxCol; col++)
             {
-                if (cell.Value == null && string.IsNullOrEmpty(cell.Formula))
+                Cell cell = cells[row, col];
+                bool hasValue = cell.Value != null && !(cell.Value is string s && string.IsNullOrEmpty(s));
+                bool hasFormula = !string.IsNullOrEmpty(cell.Formula);
+                bool hasNonDefaultStyle = !cell.GetStyle().Equals(defaultStyle);
+
+                // Identify formatting‑only cells.
+                if (!hasValue && !hasFormula && hasNonDefaultStyle)
                 {
+                    // Reset to default style.
                     cell.SetStyle(defaultStyle);
+                    clearedCount++;
                 }
             }
         }
 
-        static Workbook CreateSampleWorkbook()
-        {
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            Cells cells = ws.Cells;
-
-            // Data cells
-            cells["A1"].PutValue("Product");
-            cells["B1"].PutValue("Price");
-            cells["A2"].PutValue("Apple");
-            cells["B2"].PutValue(1.2);
-            cells["A3"].PutValue("Banana");
-            cells["B3"].PutValue(0.8);
-
-            // Formula cell
-            cells["A4"].PutValue("Total");
-            cells["B4"].Formula = "=SUM(B2:B3)";
-
-            // Formatting‑only cells (no data, just style)
-            Style fmt = wb.CreateStyle();
-            fmt.ForegroundColor = System.Drawing.Color.Yellow;
-            fmt.Pattern = BackgroundType.Solid;
-            cells["C1"].SetStyle(fmt);
-            cells["C2"].SetStyle(fmt);
-            cells["C3"].SetStyle(fmt);
-            cells["D5"].SetStyle(fmt); // isolated formatting‑only cell
-
-            // Additional formatting on a data cell (will stay after removal)
-            Style dataStyle = wb.CreateStyle();
-            dataStyle.Font.IsBold = true;
-            cells["B2"].SetStyle(dataStyle);
-
-            return wb;
-        }
+        return clearedCount;
     }
 }

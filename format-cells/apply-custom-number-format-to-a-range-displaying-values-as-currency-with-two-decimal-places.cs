@@ -1,51 +1,51 @@
-// Title: How to format a range of cells as currency with two decimal places using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# format cells as currency with two decimal places | Apply custom number format $#,##0.00 to a range in Aspose.Cells | Use StyleFlag to change only number format in an Aspose.Cells workbook | Create Excel file with currency formatting using Aspose.Cells .NET | Set custom currency format for multiple cells in Aspose.Cells C#
-// Tags: custom currency number format Aspose.Cells | apply number format to range Aspose.Cells C# | StyleFlag NumberFormat property Aspose.Cells | CreateRange A1:A5 formatting Aspose.Cells | save workbook as Excel file Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes numeric values to column A, defines the range A1:A5, builds a style with the custom currency format "$#,##0.00", applies only the number format via a StyleFlag, and saves the workbook as FormattedCurrency.xlsx.
-class Program
+namespace CustomNumberFormatDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Sample numeric data to demonstrate the format
-            double[] values = { 1234.5, 5678.9, 0, -250.75, 10000 };
-            for (int i = 0; i < values.Length; i++)
+            try
             {
-                // Place values in column A (cells A1, A2, ...)
-                sheet.Cells[i, 0].PutValue(values[i]);
+                // Initialize a new workbook.
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate some sample numeric data in column B.
+                worksheet.Cells["B2"].PutValue(1234.5);
+                worksheet.Cells["B3"].PutValue(5678.9);
+                worksheet.Cells["B4"].PutValue(0);
+                worksheet.Cells["B5"].PutValue(-2500.75);
+
+                // Create a custom style for currency with two decimal places.
+                Style currencyStyle = workbook.CreateStyle();
+                currencyStyle.Custom = "$#,##0.00";
+
+                // Define which style attributes should be applied.
+                StyleFlag styleFlag = new StyleFlag();
+                styleFlag.NumberFormat = true; // Apply the number format.
+
+                // Apply the custom style to the desired range (B2:B5).
+                Aspose.Cells.Range range = worksheet.Cells.CreateRange("B2:B5");
+                range.ApplyStyle(currencyStyle, styleFlag);
+
+                // Save the workbook to a file.
+                string outputPath = "CustomNumberFormat.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Define the range that will display as currency
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1:A5");
-
-            // Create a style object with custom currency format
-            Style currencyStyle = workbook.CreateStyle();
-            currencyStyle.Custom = "$#,##0.00";
-
-            // Apply only the number format part of the style
-            StyleFlag flag = new StyleFlag { NumberFormat = true };
-            range.ApplyStyle(currencyStyle, flag);
-
-            // Save the workbook to a file
-            string outputFile = "FormattedCurrency.xlsx";
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputFile)}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

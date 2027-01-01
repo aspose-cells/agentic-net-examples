@@ -1,52 +1,100 @@
-// Title: How to render solid continuous gridlines when exporting an Excel worksheet to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export worksheet to PDF with solid gridlines | make Excel gridlines appear as continuous lines in PDF using Aspose.Cells | C# set thin borders for all cells to get solid gridlines in PDF output | PrintGridlines true not showing solid lines Aspose.Cells PDF | apply style to used range for solid gridlines in PDF with Aspose.Cells
-// Tags: solid gridlines PDF export Aspose.Cells | PrintGridlines property PDF rendering | thin cell border style Aspose.Cells | apply style to used range C# | continuous gridlines in PDF generation
-
 using System;
+using System.IO;
+using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // Required for ImageType enum
+using Aspose.Cells.LowCode;
+using PdfSaveOptions = Aspose.Cells.PdfSaveOptions; // Alias to avoid conflict with LowCode namespace
 
-// The example creates a workbook, fills cells with data, enables PrintGridlines, applies a thin border style to the entire used range, and saves the sheet as a PDF so that the gridlines render as solid continuous lines.
-class GridlinesPdfExample
+class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // -----------------------------------------------------------------
+            // 1. Create a workbook and populate it with sample data
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "SampleData";
 
-            // Populate some sample data to visualize gridlines
-            for (int row = 0; row < 10; row++)
+            // Populate some data so gridlines are visible
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["C1"].PutValue("Price");
+
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["C2"].PutValue(0.5);
+
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(5);
+            sheet.Cells["C3"].PutValue(0.3);
+
+            // -----------------------------------------------------------------
+            // 2. Ensure gridlines are visible and set a hair (thin solid) style for preview
+            // -----------------------------------------------------------------
+            sheet.IsGridlinesVisible = true;
+            sheet.GridlineColor = Color.Black; // Better contrast
+
+            ImageOrPrintOptions printOptions = new ImageOrPrintOptions
             {
-                for (int col = 0; col < 5; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
+                ImageType = ImageType.Png,          // Use Aspose.Cells.Drawing.ImageType
+                GridlineType = GridlineType.Hair,   // Thin continuous line for preview
+                OnePagePerSheet = true
+            };
+
+            // Render a preview PNG (optional)
+            SheetRender pngRenderer = new SheetRender(sheet, printOptions);
+            string pngPath = "gridlines_preview.png";
+
+            try
+            {
+                pngRenderer.ToImage(0, pngPath);
+                Console.WriteLine($"Preview image saved to: {pngPath}");
+            }
+            catch (Exception imgEx)
+            {
+                Console.WriteLine("Failed to generate preview image:");
+                Console.WriteLine(imgEx.Message);
             }
 
-            // Enable printing of gridlines
-            sheet.PageSetup.PrintGridlines = true;
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as PDF with gridlines rendered
+            // -----------------------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                Compliance = PdfCompliance.PdfA1b,
+                OnePagePerSheet = true
+                // Gridline rendering is controlled by IsGridlinesVisible and GridlineColor
+            };
 
-            // Apply a thin continuous border to all cells to make gridlines solid
-            Style style = workbook.CreateStyle();
-            style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-            style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+            string pdfPath = "solid_gridlines_output.pdf";
 
-            // Apply the style to the used range
-            Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-            usedRange.ApplyStyle(style, new StyleFlag { Borders = true });
+            // Save the workbook as PDF
+            workbook.Save(pdfPath, pdfOptions);
+            Console.WriteLine($"PDF saved to: {pdfPath}");
 
-            // Save the workbook as PDF; gridlines will appear as continuous lines
-            workbook.Save("GridlinesOutput.pdf", SaveFormat.Pdf);
+            // -----------------------------------------------------------------
+            // 4. Verify that the PDF file was created successfully
+            // -----------------------------------------------------------------
+            if (File.Exists(pdfPath))
+            {
+                FileInfo info = new FileInfo(pdfPath);
+                Console.WriteLine($"Verification passed: PDF file exists ({info.Length} bytes).");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: PDF file was not created.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Programmatically add linear trendlines to all bar and column chart series in an Excel workbook and log their details using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add linear trendline to each series of a bar chart | Iterate through worksheets and charts to apply trendlines with Aspose.Cells | Save Excel workbook after adding trendlines to charts using Aspose.Cells | Write trendline information to a text file in C# with Aspose.Cells | Aspose.Cells log chart series trendline equations in .NET
-// Tags: Aspose.Cells add linear trendline to chart series | Aspose.Cells iterate worksheets and charts | Aspose.Cells write trendline details to log file | Aspose.Cells save workbook with updated charts | C# process bar and column charts programmatically
+// Title: Add linear trendlines to bar and column charts in an Excel workbook and log their equations using Aspose.Cells for .NET
+// Common Searches: how to add a linear trendline to each series of a bar chart using Aspose.Cells C# | extract trendline equation from Aspose.Cells chart series and write to a log file | C# code to iterate worksheets and charts, add trendlines, and save equations | filter column and bar chart types in Aspose.Cells before applying trendlines | generate a text report of trendline equations from Excel charts with Aspose.Cells
+// Tags: apply trendline to chart series Aspose.Cells | capture trendline equation C# | export trendline data to text log | detect bar and column chart types Aspose.Cells | enumerate worksheets and charts Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,114 +8,122 @@ using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, walks through each worksheet and its charts, adds a linear trendline to every series of bar or column charts, captures sheet name, chart title, series name and a placeholder equation, writes these details to a text log, and finally saves the workbook with the new trendlines.
-class TrendlineProcessor
+namespace TrendlineEquationLogger
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, walks through every worksheet and its charts, selects bar and column chart types, adds a linear trendline to each series, enables equation display, extracts the equation text, and writes a detailed log file that includes worksheet, chart, and series identifiers along with the captured equations or any errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output_with_trendlines.xlsx";
-        const string logPath = "trendlines_log.txt";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from file
-            Workbook workbook = new Workbook(inputPath);
-
-            // List to hold all trendline information
-            List<string> logLines = new List<string>();
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate arguments
+            if (args.Length < 2)
             {
-                // Iterate through all charts in the worksheet
-                foreach (Chart chart in sheet.Charts)
+                Console.WriteLine("Usage: TrendlineEquationLogger <inputWorkbookPath> <outputLogPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string logPath = args[1];
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Prepare a list to hold log entries
+                List<string> logEntries = new List<string>();
+                logEntries.Add($"Log generated on {DateTime.Now}");
+                logEntries.Add($"Source workbook: {Path.GetFullPath(inputPath)}");
+                logEntries.Add(string.Empty);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Process only Bar or Column charts
-                    if (chart.Type == ChartType.Bar || chart.Type == ChartType.Column)
+                    // Iterate through all charts in the worksheet
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        try
+                        // Determine if the chart is a bar/column type (i.e., supports trendlines)
+                        bool isBarChart = chart.Type == ChartType.Column ||
+                                          chart.Type == ChartType.ColumnStacked ||
+                                          chart.Type == ChartType.Bar ||
+                                          chart.Type == ChartType.BarStacked;
+
+                        if (!isBarChart)
+                            continue; // Skip non‑bar charts
+
+                        // Use chart name if available; otherwise generate a simple identifier
+                        string chartIdentifier = !string.IsNullOrEmpty(chart.Name)
+                            ? chart.Name
+                            : $"Chart_{sheet.Charts.IndexOf(chart)}";
+
+                        // Process each series in the chart
+                        for (int s = 0; s < chart.NSeries.Count; s++)
                         {
-                            // Iterate through each series in the chart
-                            foreach (Series series in chart.NSeries)
+                            Series series = chart.NSeries[s];
+                            string seriesIdentifier = !string.IsNullOrEmpty(series.Name)
+                                ? series.Name
+                                : $"Series_{s}";
+
+                            try
                             {
-                                // Use dynamic to access Trendlines (may not be available in older versions)
-                                dynamic dynSeries = series;
-                                try
-                                {
-                                    // Add a linear trendline to the series
-                                    Trendline trendline = dynSeries.Trendlines.Add(TrendlineType.Linear);
-                                    trendline.DisplayEquation = true; // ensure equation is shown on the chart
-                                }
-                                catch (Exception exTrend)
-                                {
-                                    Console.WriteLine($"Unable to add trendline to series \"{series.Name}\": {exTrend.Message}");
-                                }
+                                // Add a linear trendline to the series
+                                int trendlineIdx = series.TrendLines.Add(TrendlineType.Linear);
+                                Trendline trendline = series.TrendLines[trendlineIdx];
 
-                                // Placeholder for equation display (Aspose.Cells does not expose the equation string)
-                                string equation = "Displayed on chart";
+                                // Configure the trendline to display its equation
+                                trendline.DisplayEquation = true;
+                                trendline.DisplayRSquared = false; // optional: hide R²
+                                trendline.IsNameAuto = false; // keep default name
 
-                                // Store the information with context
-                                string chartTitle = chart.Title?.Text ?? "Untitled";
-                                logLines.Add(
-                                    $"Sheet: {sheet.Name}, Chart: {chartTitle}, Series: {series.Name}, Equation: {equation}");
+                                // Retrieve the equation from the trendline's data label
+                                string equation = trendline.DataLabels.Text?.Trim();
+                                if (string.IsNullOrEmpty(equation))
+                                    equation = "(equation not available)";
+
+                                // Record the information
+                                logEntries.Add($"Worksheet: {sheet.Name}");
+                                logEntries.Add($"  Chart: {chartIdentifier}");
+                                logEntries.Add($"    Series: {seriesIdentifier}");
+                                logEntries.Add($"      Trendline Equation: {equation}");
+                                logEntries.Add(string.Empty);
+                            }
+                            catch (Exception exSeries)
+                            {
+                                // Log series‑level errors but continue processing other series
+                                logEntries.Add($"Worksheet: {sheet.Name}");
+                                logEntries.Add($"  Chart: {chartIdentifier}");
+                                logEntries.Add($"    Series: {seriesIdentifier}");
+                                logEntries.Add($"      Error adding trendline: {exSeries.Message}");
+                                logEntries.Add(string.Empty);
                             }
                         }
-                        catch (Exception exChartSeries)
-                        {
-                            Console.WriteLine($"Error processing series in chart \"{chart.Title?.Text}\": {exChartSeries.Message}");
-                        }
                     }
                 }
-            }
 
-            // Write all collected information to a log file
-            try
-            {
-                using (StreamWriter writer = new StreamWriter(logPath, false))
+                // Ensure the directory for the log file exists
+                string logDir = Path.GetDirectoryName(Path.GetFullPath(logPath));
+                if (!string.IsNullOrEmpty(logDir) && !Directory.Exists(logDir))
                 {
-                    writer.WriteLine("Trendline Information Log");
-                    writer.WriteLine($"Generated on: {DateTime.Now}");
-                    writer.WriteLine(new string('-', 50));
-                    foreach (string line in logLines)
-                    {
-                        writer.WriteLine(line ?? string.Empty);
-                    }
-                }
-            }
-            catch (Exception exLog)
-            {
-                Console.WriteLine($"Failed to write log file: {exLog.Message}");
-            }
-
-            // Ensure the directory for the output file exists
-            try
-            {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
+                    Directory.CreateDirectory(logDir);
                 }
 
-                // Save the workbook with the added trendlines
-                workbook.Save(outputPath);
-                Console.WriteLine($"Processing completed. Log saved to \"{logPath}\" and workbook saved to \"{outputPath}\".");
+                // Write all log entries to the file
+                File.WriteAllLines(logPath, logEntries);
+                Console.WriteLine($"Trendline equations have been written to '{logPath}'.");
             }
-            catch (Exception exSave)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {exSave.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

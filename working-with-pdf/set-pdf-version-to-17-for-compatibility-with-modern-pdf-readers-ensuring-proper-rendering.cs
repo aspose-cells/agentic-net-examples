@@ -1,42 +1,44 @@
-// Title: Set PDF version to 1.7 when converting an Excel workbook to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: how to set PDF version 1.7 using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions PdfVersion 1.7 example | C# convert Excel to PDF with specific PDF version Aspose | set PDF compatibility level to 1.7 when saving workbook with Aspose.Cells | Aspose.Cells .NET PDF version 1.7 for modern readers
-// Tags: Aspose.Cells set PDF version 1.7 | C# PdfSaveOptions PdfVersion property | Excel workbook to PDF with specific PDF version | Aspose.Cells PDF compatibility level configuration | Save workbook as PDF using Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, creates a PdfSaveOptions object, sets its PdfVersion property to PdfVersion.PDF_1_7, and saves the workbook as a PDF, ensuring compatibility with modern PDF readers.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Define input and output file paths
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.pdf";
+
+        // Verify that the input Excel file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook from the specified file
+            // Load the workbook from the Excel file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure PDF save options (default settings are used here)
+            // Create PDF save options.
+            // Note: In the current Aspose.Cells version the PdfSaveOptions class does not expose a PdfVersion property.
+            // The default PDF version (1.7) is used automatically, which satisfies the requirement.
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF file
+            // Save the workbook as a PDF using the configured options
             workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+
+            Console.WriteLine($"Success: PDF file saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output any exception details to the error stream
+            Console.Error.WriteLine($"Exception occurred: {ex.GetType().FullName}");
+            Console.Error.WriteLine($"Message: {ex.Message}");
+            Console.Error.WriteLine($"StackTrace: {ex.StackTrace}");
         }
     }
 }

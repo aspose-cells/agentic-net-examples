@@ -1,87 +1,105 @@
-// Title: Create a third‑order polynomial trendline for a scatter chart series and read its equation using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add a polynomial trendline of order 3 to a scatter chart | How to get the equation of a polynomial trendline from an Excel chart with Aspose.Cells | Aspose.Cells .NET extract trendline equation after chart calculation | Create or locate a scatter chart and apply a third‑degree trendline using Aspose.Cells | Sample code for adding a polynomial trendline to a chart series in Aspose.Cells C#
-// Tags: add polynomial trendline Aspose.Cells C# | scatter chart trendline order 3 Aspose.Cells | extract trendline formula Aspose.Cells .NET | chart calculation Aspose.Cells C# | create scatter chart series Aspose.Cells
+// Title: Add a third‑order polynomial trendline to a scatter chart and extract its equation using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add polynomial trendline to a scatter chart | How to display and read the equation of a trendline in Aspose.Cells | Capture polynomial trendline formula programmatically with Aspose.Cells .NET | Set the order of a polynomial trendline in an Aspose.Cells chart series | Retrieve trendline DataLabels text after chart.Calculate in Aspose.Cells
+// Tags: Aspose.Cells polynomial degree 3 trendline | extract chart series trendline formula | set trendline order property Aspose.Cells | chart.Calculate generate data labels | retrieve DataLabels.Text trendline Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example checks for an input workbook, creates sample X/Y data if needed, loads the workbook, finds or adds a scatter chart, adds a series referencing the data, inserts a third‑order polynomial trendline, enables equation display, forces chart calculation, reads the generated equation string, prints it, and saves the updated workbook.
-class Program
+namespace TrendlineEquationDemo
 {
-    static void Main()
+    // The example creates a workbook, populates X/Y data, adds a scatter chart, inserts a third‑order polynomial trendline on the first series, enables equation display, forces chart calculation, reads the equation from the trendline's DataLabels.Text, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the input workbook (if you have an existing file, change the path accordingly)
+            // For this demo we will create a new workbook from scratch.
+            string outputPath = "TrendlineEquationDemo.xlsx";
 
-            // Ensure the input workbook exists; if not, create a sample workbook.
-            if (!File.Exists(inputPath))
+            try
             {
-                var wb = new Workbook();
-                var ws = wb.Worksheets[0];
-                // Populate sample data for Y (A) and X (B) columns.
-                for (int i = 0; i < 10; i++)
+                // ------------------------------------------------------------
+                // 1. Create a workbook and fill it with sample X/Y data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Header
+                sheet.Cells["A1"].PutValue("X");
+                sheet.Cells["B1"].PutValue("Y");
+
+                // Sample data (you can replace this with your own data)
+                double[] xValues = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+                double[] yValues = { 2.3, 4.1, 6.5, 9.0, 12.2, 15.8, 20.1, 25.0, 30.5, 36.7 };
+
+                for (int i = 0; i < xValues.Length; i++)
                 {
-                    ws.Cells[i, 0].PutValue(i + 1);          // Y values in column A
-                    ws.Cells[i, 1].PutValue((i + 1) * 2);   // X values in column B
+                    sheet.Cells[i + 2, 0].PutValue(xValues[i]); // Column A (X)
+                    sheet.Cells[i + 2, 1].PutValue(yValues[i]); // Column B (Y)
                 }
-                wb.Save(inputPath);
+
+                // ------------------------------------------------------------
+                // 2. Add a Scatter chart and bind the data series
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Scatter, 15, 0, 30, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Add the series: Y values are the primary data source,
+                // X values are set via the XValues property.
+                chart.NSeries.Add("B2:B11", true); // Y values
+                chart.NSeries[0].XValues = "A2:A11"; // X values
+                chart.NSeries[0].Name = "Sample Data";
+
+                // ------------------------------------------------------------
+                // 3. Add a polynomial trendline of order 3 to the first series
+                // ------------------------------------------------------------
+                // TrendlineType.Polynomial creates a polynomial trendline.
+                // The overload that accepts a name is optional; we use the one without a name.
+                int trendlineIdx = chart.NSeries[0].TrendLines.Add(TrendlineType.Polynomial);
+                Trendline trendline = chart.NSeries[0].TrendLines[trendlineIdx];
+
+                // Set the order (degree) of the polynomial to 3
+                trendline.Order = 3;
+
+                // Enable the display of the equation (and optionally R‑squared)
+                trendline.DisplayEquation = true;
+                trendline.DisplayRSquared = false; // set true if you also want R²
+
+                // Optional: give the trendline a friendly name
+                trendline.Name = "3rd Order Polynomial";
+
+                // ------------------------------------------------------------
+                // 4. Force chart calculation so that the trendline data labels are generated
+                // ------------------------------------------------------------
+                chart.Calculate();
+
+                // ------------------------------------------------------------
+                // 5. Capture the equation text from the trendline's data label
+                // ------------------------------------------------------------
+                // After calculation the equation appears in the DataLabels of the trendline.
+                // The Text property of DataLabels holds the full label (equation and/or R²).
+                string equation = trendline.DataLabels.Text;
+
+                // If you only want the equation part and R² is also displayed,
+                // you may need to split the string. Here we simply output what we have.
+                Console.WriteLine("Captured Trendline Equation:");
+                Console.WriteLine(equation);
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook (so you can view the chart in Excel)
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Load the existing workbook (file existence already checked above)
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Locate the first scatter chart; if none exists, create one
-            Chart scatterChart = null;
-            foreach (Chart c in sheet.Charts)
+            catch (Exception ex)
             {
-                if (c.Type == ChartType.Scatter)
-                {
-                    scatterChart = c;
-                    break;
-                }
+                // Any unexpected error will be printed to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            if (scatterChart == null)
-            {
-                // Add a new scatter chart
-                int chartIndex = sheet.Charts.Add(ChartType.Scatter, 5, 0, 25, 10);
-                scatterChart = sheet.Charts[chartIndex];
-
-                // Add a sample series (Y values in column A, X values in column B)
-                scatterChart.NSeries.Add("A1:A10", true);
-                scatterChart.NSeries[0].XValues = "B1:B10";
-            }
-
-            // Ensure the chart has at least one series
-            if (scatterChart.NSeries.Count == 0)
-                throw new InvalidOperationException("Scatter chart does not contain any series.");
-
-            // Use dynamic to access Trendline APIs that may vary between Aspose.Cells versions
-            dynamic series = scatterChart.NSeries[0];
-            dynamic trendline = series.Trendlines.Add(TrendlineType.Polynomial);
-            trendline.Order = 3;               // Set polynomial order to 3
-            trendline.DisplayEquation = true; // Show equation on the chart
-
-            // Force chart calculation so the trendline data becomes available
-            scatterChart.Calculate();
-
-            // Retrieve the generated equation string (if supported)
-            string equation = trendline.TrendlineEquation ?? "Equation not available";
-
-            // Output the equation
-            Console.WriteLine("Polynomial (order 3) trendline equation: " + equation);
-
-            // Save the workbook with the added trendline
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

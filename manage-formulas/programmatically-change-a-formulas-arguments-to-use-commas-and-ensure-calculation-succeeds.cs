@@ -1,41 +1,60 @@
-// Title: Replace semicolon separators with commas in an Excel formula and recalculate the workbook using Aspose.Cells for .NET
-// Common Searches: how to change formula argument separator from semicolon to comma with Aspose.Cells C# | Aspose.Cells replace semicolon delimiters in Excel formula programmatically | force recalculation after modifying a cell formula using Aspose.Cells .NET | C# code to correct Excel formula delimiters and recalculate workbook with Aspose.Cells | update Excel cell formula separators and recalc workbook Aspose.Cells example
-// Tags: Aspose.Cells formula delimiter replacement | C# Excel formula argument conversion | Aspose.Cells workbook recalculation | programmatic cell formula edit .NET | Excel semicolon to comma formula fix
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, checks cell A1 for a formula, replaces any semicolon argument separators with commas, reassigns the corrected formula, forces full workbook recalculation, and saves the result as output.xlsx.
-class Program
+namespace FormulaArgumentCommaFix
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (adjust index or name as needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Example: target cell that contains a formula
-        Cell targetCell = sheet.Cells["A1"];
-
-        // Check if the cell actually contains a formula
-        if (targetCell.IsFormula)
+        static void Main(string[] args)
         {
-            // Retrieve the existing formula text
-            string originalFormula = targetCell.Formula;
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Replace argument separators (e.g., semicolons) with commas
-            string correctedFormula = originalFormula.Replace(";", ",");
+                // 2. Populate some sample numeric data.
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["A3"].PutValue(30);
 
-            // Assign the corrected formula back to the cell
-            targetCell.Formula = correctedFormula;
+                // 3. Set a formula that uses semicolons as argument separators.
+                // This is typical for locales where the list separator is ';'.
+                // In a US/UK environment (comma separator) the formula will be invalid.
+                string originalFormula = "=SUM(A1;A2;A3)";
+                cells["B1"].Formula = originalFormula;
+                Console.WriteLine($"Original formula set in B1: {originalFormula}");
+
+                // 4. Detect and replace semicolons with commas.
+                // Aspose.Cells does not automatically convert the separator based on region,
+                // so we manually adjust the formula string.
+                string correctedFormula = originalFormula.Replace(';', ',');
+                if (correctedFormula != originalFormula)
+                {
+                    cells["B1"].Formula = correctedFormula;
+                    Console.WriteLine($"Formula corrected to use commas: {correctedFormula}");
+                }
+
+                // 5. Ensure the workbook uses a region that expects commas.
+                // This step is optional but guarantees that calculation works as expected.
+                workbook.Settings.Region = CountryCode.USA; // forces comma as list separator
+
+                // 6. Calculate all formulas in the workbook.
+                workbook.CalculateFormula();
+
+                // 7. Output the calculated result.
+                Console.WriteLine($"Calculated value in B1: {cells["B1"].StringValue}");
+
+                // 8. Save the workbook to verify the result visually if needed.
+                string outPath = "FormulaCommaFixed.xlsx";
+                workbook.Save(outPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-
-        // Force recalculation of all formulas to ensure the change takes effect
-        workbook.CalculateFormula();
-
-        // Save the updated workbook
-        workbook.Save("output.xlsx");
     }
 }

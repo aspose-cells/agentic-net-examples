@@ -1,30 +1,24 @@
-// Title: Unmerge the D4:G4 range and set each cell’s horizontal alignment to left with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells unmerge a merged range D4:G4 and apply left alignment | How to programmatically remove merged cells and reset alignment in Excel using Aspose.Cells | Aspose.Cells example for unmerging cells and setting horizontal alignment to left | Unmerge cells D4 to G4 with Aspose.Cells and update cell style in .NET | Remove merged block and set left text alignment in Excel via Aspose.Cells C# code
-// Tags: unmerge range Aspose.Cells C# | set horizontal alignment left Aspose.Cells | modify merged cells Excel Aspose.Cells | Aspose.Cells cell style update example | Excel range operations Aspose.Cells .NET | C# Aspose.Cells cell formatting
+// Title: Unmerge the merged range D4:G4 and reset each cell's horizontal alignment to left using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unmerge cells D4 to G4 and apply left alignment | programmatically unmerge a merged block in Excel with Aspose.Cells .NET | set horizontal alignment for each cell after unmerging a range using Aspose.Cells | C# example to unmerge D4:G4 and change text alignment in a workbook | Aspose.Cells range.UnMerge method and cell style update tutorial
+// Tags: Aspose.Cells range unmerge C# | Excel cell left horizontal alignment Aspose.Cells | modify merged cells Aspose.Cells .NET | Aspose.Cells style adjustment after unmerge | C# unmerge Excel range D4:G4
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// This C# program loads an Excel workbook, creates a range for D4:G4, calls UnMerge to break any merged cells, then iterates each cell in that former block to set its horizontal alignment to left, and finally saves the workbook. It includes error handling for missing files and I/O issues.
+// The sample loads an Excel workbook, accesses the first worksheet, creates a range for D4:G4, unmerges it, then iterates over each cell in the former merged block to set the horizontal alignment to left, and finally saves the updated workbook.
 class Program
 {
     static void Main(string[] args)
     {
-        // Validate arguments
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
-            return;
-        }
+        // Input and output file paths (adjust as needed)
+        string inputPath = "input.xlsx";
+        string outputPath = "output_unmerged.xlsx";
 
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
             return;
         }
 
@@ -32,20 +26,21 @@ class Program
         {
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the range D4:G4
+            // Define the merged range D4:G4 (use fully qualified Aspose.Cells.Range to avoid ambiguity)
             Aspose.Cells.Range mergedRange = worksheet.Cells.CreateRange("D4", "G4");
 
-            // Unmerge the range (no exception if it is not merged)
+            // Unmerge the range
             mergedRange.UnMerge();
-            Console.WriteLine("Range D4:G4 has been unmerged (if it was merged).");
 
-            // Restore left alignment for each cell in the former merged block
-            int startRow = 3; // D4 row index (zero‑based)
-            int endRow   = 3; // only one row
-            int startCol = 3; // D column index (zero‑based)
-            int endCol   = 6; // G column index (zero‑based)
+            // After unmerging, set each individual cell's horizontal alignment to Left
+            int startRow = 3; // Row 4 (zero‑based)
+            int endRow   = 3; // Only one row in this case
+            int startCol = 3; // Column D (zero‑based)
+            int endCol   = 6; // Column G (zero‑based)
 
             for (int row = startRow; row <= endRow; row++)
             {
@@ -53,34 +48,29 @@ class Program
                 {
                     try
                     {
+                        // Retrieve the cell
                         Cell cell = worksheet.Cells[row, col];
+
+                        // Get the current style, modify alignment, and apply it back
                         Style style = cell.GetStyle();
                         style.HorizontalAlignment = TextAlignmentType.Left;
                         cell.SetStyle(style);
                     }
-                    catch (Exception cellEx)
+                    catch (Exception exCell)
                     {
-                        Console.WriteLine($"Failed to set alignment for cell [{row}, {col}]: {cellEx.Message}");
+                        Console.WriteLine($"Failed to set style for cell [{row}, {col}]: {exCell.Message}");
                     }
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Successfully unmerged D4:G4 and saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred:");
+            Console.WriteLine("An error occurred while processing the workbook:");
             Console.WriteLine(ex.Message);
-            Console.WriteLine(ex.StackTrace);
         }
     }
 }

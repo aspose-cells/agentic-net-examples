@@ -1,63 +1,65 @@
-// Title: How to add data labels that show exact values to a clustered column chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add data labels with values to a column chart | show exact series values on each column in an Excel chart using Aspose.Cells | C# code to enable data labels for a clustered column chart in Aspose.Cells | Aspose.Cells .NET set DataLabels.ShowValue for column chart series | create Excel column chart with value labels using Aspose.Cells library | display numeric values on chart points in Aspose.Cells C#
-// Tags: Aspose.Cells column chart data labels | DataLabels.ShowValue property C# | clustered column chart Aspose.Cells | Excel chart value labels Aspose.Cells | add series values to chart points .NET
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example creates a new workbook, fills cells with month and sales data, adds a clustered column chart referencing the sales range, enables data labels to display each column's exact value via the DataLabels.ShowValue property, and saves the workbook as ColumnChartWithDataLabels.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Populate sample data for the column chart
+        // Category labels in column A
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["A2"].PutValue("Jan");
+        sheet.Cells["A3"].PutValue("Feb");
+        sheet.Cells["A4"].PutValue("Mar");
+        sheet.Cells["A5"].PutValue("Apr");
+
+        // Values in column B
+        sheet.Cells["B1"].PutValue("Sales");
+        sheet.Cells["B2"].PutValue(1200);
+        sheet.Cells["B3"].PutValue(850);
+        sheet.Cells["B4"].PutValue(970);
+        sheet.Cells["B5"].PutValue(1430);
+
+        // Add a column chart to the worksheet
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+        Chart chart = sheet.Charts[chartIndex];
+
+        // Set the data source for the series (values only)
+        chart.NSeries.Add("B2:B5", true);
+        // Set the category (X) axis labels
+        chart.NSeries.CategoryData = "A2:A5";
+
+        // Ensure the series itself shows data labels (fallback for all points)
+        chart.NSeries[0].DataLabels.ShowValue = true;
+
+        // Iterate through each point in the series and configure its data label
+        for (int i = 0; i < chart.NSeries[0].Points.Count; i++)
         {
-            try
-            {
-                // Create a new workbook.
-                Workbook workbook = new Workbook();
+            ChartPoint point = chart.NSeries[0].Points[i];
 
-                // Access the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
+            // Show the exact value for this point
+            point.DataLabels.ShowValue = true;
 
-                // Populate sample data for the column chart.
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(130);
+            // Optional: format the label to display as a number with no decimal places
+            point.DataLabels.NumberFormat = "0";
 
-                // Add a clustered column chart to the worksheet.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 7);
-                Chart chart = sheet.Charts[chartIndex];
+            // Optional: position the label outside the end of the column
+            point.DataLabels.Position = LabelPositionType.OutsideEnd;
 
-                // Set the data range for the series.
-                chart.NSeries.Add("B2:B4", true);
-
-                // Enable data labels to display the exact value for each point.
-                chart.NSeries[0].DataLabels.ShowValue = true;
-
-                // Determine output path and ensure the directory exists.
-                string outputPath = "ColumnChartWithDataLabels.xlsx";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with the chart.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Optional: set a custom font color for better visibility
+            point.DataLabels.Font.Color = Color.DarkBlue;
         }
+
+        // Save the workbook to a file
+        string outputPath = "ColumnChartWithDataLabels.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

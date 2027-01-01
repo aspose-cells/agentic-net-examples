@@ -1,57 +1,93 @@
-// Title: Set workbook culture to German (de-DE) and export the first worksheet chart as a PNG image using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set workbook CultureInfo to German locale before chart export | C# export Excel chart to PNG after applying de-DE culture with Aspose.Cells | How to render a chart with German number formatting using Aspose.Cells | Save the first chart from a worksheet as an image with Aspose.Cells .NET | Change locale of chart rendering in Aspose.Cells C# example
-// Tags: Workbook.Settings.CultureInfo German locale | Chart.ToImage PNG export Aspose.Cells | set chart rendering culture Aspose.Cells | export first worksheet chart as image .NET | localized chart image generation Aspose.Cells
+// Title: Set French localization for an Aspose.Cells chart and export it as a 300 DPI PNG image in C#
+// Common Searches: how to use ChartGlobalizationSettings to localize Aspose.Cells chart titles in C# | export an Aspose.Cells chart as a 300 DPI PNG image in .NET | render a column chart with French labels to an image using Aspose.Cells | set custom axis titles for an Aspose.Cells chart programmatically | save Aspose.Cells chart as high resolution PNG file from memory stream
+// Tags: chart globalization settings Aspose.Cells | render chart to PNG Aspose.Cells | high DPI chart image export Aspose.Cells | programmatic chart title localization Aspose.Cells | Excel chart image generation C# Aspose.Cells
 
 using System;
-using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel workbook, assigns the German culture (de-DE) to Workbook.Settings.CultureInfo to influence chart rendering, retrieves the first chart from the first worksheet, and saves it as a PNG image using the Chart.ToImage method. It includes file existence checks and exception handling.
-class Program
+namespace ChartLocalizationDemo
 {
-    static void Main()
+    // Custom globalization settings for charts – this example uses French strings.
+    // The example creates a new workbook, adds sample product data, inserts a column chart, applies a custom FrenchChartGlobalizationSettings class to set French titles for the chart and its axes, configures ImageOrPrintOptions for a 300 DPI PNG, renders the chart to a MemoryStream, writes the stream to LocalizedChart.png, and saves the workbook as LocalizedChartWorkbook.xlsx to verify the localized chart in Excel.
+    public class FrenchChartGlobalizationSettings : ChartGlobalizationSettings
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "chart.png";
+        public override string GetChartTitleName() => "Titre du graphique";
+        public override string GetAxisTitleName() => "Titre de l'axe";
+        public override string GetSeriesName() => "Série";
+        public override string GetLegendIncreaseName() => "Augmentation";
+        public override string GetLegendDecreaseName() => "Diminution";
+        public override string GetLegendTotalName() => "Total";
+        public override string GetOtherName() => "Autre";
+    }
 
-        // Verify that the input workbook exists to avoid FileNotFoundException.
-        if (!File.Exists(inputFile))
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook that contains the chart.
-            Workbook workbook = new Workbook(inputFile);
-
-            // Set the culture for the workbook (affects chart rendering).
-            workbook.Settings.CultureInfo = new CultureInfo("de-DE");
-
-            // Access the first worksheet (adjust the index if needed).
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart.
-            if (worksheet.Charts.Count == 0)
+            try
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data for the chart.
+                sheet.Cells["A1"].PutValue("Produit");
+                sheet.Cells["A2"].PutValue("Pomme");
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["A4"].PutValue("Banane");
+
+                sheet.Cells["B1"].PutValue("Ventes");
+                sheet.Cells["B2"].PutValue(1500);
+                sheet.Cells["B3"].PutValue(1200);
+                sheet.Cells["B4"].PutValue(1800);
+
+                // 3. Add a column chart.
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // 4. Set the data source for the chart.
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // 5. Use custom (French) globalization settings to set titles.
+                FrenchChartGlobalizationSettings frSettings = new FrenchChartGlobalizationSettings();
+                chart.Title.Text = frSettings.GetChartTitleName();
+                chart.ValueAxis.Title.Text = frSettings.GetAxisTitleName();
+                chart.CategoryAxis.Title.Text = frSettings.GetAxisTitleName();
+
+                // 6. Prepare image options – 300 DPI PNG.
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true
+                };
+
+                // 7. Render the chart to an image and save it.
+                string outputImagePath = "LocalizedChart.png";
+                using (MemoryStream imgStream = new MemoryStream())
+                {
+                    chart.ToImage(imgStream, imgOptions);
+                    File.WriteAllBytes(outputImagePath, imgStream.ToArray());
+                }
+
+                // 8. Save the workbook to verify the chart looks localized when opened in Excel.
+                string workbookPath = "LocalizedChartWorkbook.xlsx";
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Chart image saved to: {Path.GetFullPath(outputImagePath)}");
+                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(workbookPath)}");
             }
-
-            // Get the first chart.
-            Chart chart = worksheet.Charts[0];
-
-            // Render the chart directly to an image file (PNG format by default).
-            chart.ToImage(outputFile);
-
-            Console.WriteLine($"Chart image saved successfully to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the localized chart image:");
+                Console.WriteLine(ex.ToString());
+            }
         }
     }
 }

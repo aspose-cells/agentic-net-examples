@@ -1,60 +1,65 @@
-// Title: Protect an Excel worksheet with Aspose.Cells in C# while allowing edits only in the named range EditableSection
-// Common Searches: Aspose.Cells C# protect worksheet but keep range EditableSection editable | C# code to allow editing of specific cells in a protected Excel sheet using Aspose.Cells | Set AllowEditRange for A2:B10 while protecting the whole sheet with Aspose.Cells | Protect Excel worksheet with password and define an editable named range in C# | Aspose.Cells example for worksheet protection with an editable range
-// Tags: Aspose.Cells worksheet protection C# | AllowEditRange API Aspose.Cells | editable named range Excel Aspose.Cells | protect Excel sheet except specific cells C# | password protected editable range Aspose.Cells
+// Title: Protect an Excel worksheet using Aspose.Cells for C# while allowing edits only in the named range "EditableSection"
+// Common Searches: Aspose.Cells C# protect worksheet but allow editing in a specific range | how to set an AllowEditRange with password in Aspose.Cells .NET | protect Excel sheet except cells A1:B10 using Aspose.Cells API | C# code to create a protected workbook with editable named range | Aspose.Cells example for worksheet protection with editable section
+// Tags: Aspose.Cells protect worksheet AllowEditRange | C# set password for editable range in Excel | Aspose.Cells worksheet protection with editable area | AllowEditRanges API Aspose.Cells .NET | Excel workbook protection using Aspose.Cells C# | Define named editable range in protected Excel sheet
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, defines cells A2:B10 as the named range "EditableSection", adds an AllowEditRange with an optional password, protects the entire worksheet using all protection types, and saves the file as ProtectedWithEditableSection.xlsx.
+// The example creates a new workbook, fills it with sample data, defines an AllowEditRange named "EditableSection" covering A1:B10 with a password, protects the entire worksheet using ProtectionType.All, and saves the file as ProtectedWorkbook.xlsx.
 class Program
 {
     static void Main()
     {
+        const string outputPath = "ProtectedWorkbook.xlsx";
+
         try
         {
-            // Create a new workbook and get the first worksheet
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "DataSheet";
+            sheet.Name = "Sheet1";
 
-            // Populate some sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            for (int i = 2; i <= 20; i++)
+            // 2. Fill some sample data (optional, just to have content)
+            Cells cells = sheet.Cells;
+            for (int row = 0; row < 20; row++)
             {
-                sheet.Cells[i - 1, 0].PutValue($"Item {i - 1}");
-                sheet.Cells[i - 1, 1].PutValue(i * 10);
+                for (int col = 0; col < 5; col++)
+                {
+                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // Define the editable range "EditableSection" (cells A2:B10)
-            int startRow = 1;      // zero‑based index (row 2)
-            int startColumn = 0;   // column A
-            int totalRows = 9;     // rows 2‑10 inclusive
-            int totalColumns = 2;  // columns A‑B
+            // 3. Define the editable area (A1:B10) as an AllowEditRange
+            // Rows and columns are zero‑based indexes.
+            int startRow = 0;          // A1 row index
+            int startColumn = 0;       // A1 column index
+            int totalRows = 10;        // rows in A1:B10
+            int totalColumns = 2;      // columns in A1:B10
 
-            // Create a Range object to obtain the address string (requires the Cells collection)
-            Aspose.Cells.Range range = new Aspose.Cells.Range(startRow, startColumn, totalRows, totalColumns, sheet.Cells);
-            string rangeAddress = range.RefersTo; // e.g. $A$2:$B$10
+            int protectRangeIndex = sheet.AllowEditRanges.Add(
+                "EditableSection", startRow, startColumn, totalRows, totalColumns);
+            ProtectedRange editableRange = sheet.AllowEditRanges[protectRangeIndex];
+            editableRange.Password = "EditPwd123";
 
-            // (Optional) Add a named range to the workbook – not required for protection
-            // workbook.Names.Add("EditableSection", $"={sheet.Name}!{rangeAddress}");
-
-            // Add an AllowEditRange for the same area
-            int editRangeIndex = sheet.AllowEditRanges.Add("EditableSection", startRow, startColumn, totalRows, totalColumns);
-            ProtectedRange editRange = sheet.AllowEditRanges[editRangeIndex];
-            editRange.Password = "EditPwd123";   // optional password for the editable range
-
-            // Protect the worksheet (all protection types)
+            // 4. Protect the worksheet (all cells except the defined editable range)
             sheet.Protect(ProtectionType.All);
 
-            // Save the workbook
-            string outFile = "ProtectedWithEditableSection.xlsx";
-            workbook.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outFile}'. Worksheet is protected; only the range 'EditableSection' is editable.");
+            // 5. Save the workbook (ensure the directory exists)
+            string directory = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("The worksheet is protected; only cells within the range A1:B10 are editable.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("Error: " + ex.Message);
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

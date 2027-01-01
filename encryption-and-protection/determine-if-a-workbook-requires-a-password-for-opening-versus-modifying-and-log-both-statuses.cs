@@ -1,53 +1,53 @@
-// Title: Determine if an Excel workbook requires an opening password or a modify password using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to detect an opening password in an Excel workbook | Check if an .xlsx file requires a write password using Aspose.Cells .NET | Read password protection flags of a workbook with Aspose.Cells in C# | Log whether an Excel file has an open or modify password via Aspose.Cells | Determine workbook.Settings.Password value for password protection detection
-// Tags: Aspose.Cells detect workbook open password | Aspose.Cells evaluate write protection password | Workbook.Settings.Password property example | Excel encryption status logging with Aspose.Cells | C# password protection detection for .xlsx files
+// Title: Check if an Excel workbook is protected with an open password or a modify password using Aspose.Cells for .NET
+// Common Searches: how to determine if an Excel file is password‑protected for opening with Aspose.Cells in C# | Aspose.Cells C# detect write‑protection status of a workbook | C# code to read Workbook.IsWorkbookProtectedWithPassword and write protection flag | identify whether an Excel workbook requires a password to modify using Aspose.Cells | handle password‑protected Excel files when loading with Aspose.Cells .NET
+// Tags: Workbook.IsWorkbookProtectedWithPassword example | Workbook.Settings.WriteProtection.IsWriteProtected example | detect Excel open password Aspose.Cells | detect Excel modify password Aspose.Cells | Aspose.Cells password protection detection .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# sample loads an Excel file with Aspose.Cells, checks the Workbook.Settings.Password property to see if an opening password is set, assumes no modify‑password flag is exposed, and writes both the opening and modify password requirements to the console while handling missing‑file and loading errors.
+// The sample loads an Excel workbook with Aspose.Cells, then uses Workbook.IsWorkbookProtectedWithPassword and Workbook.Settings.WriteProtection.IsWriteProtected to report whether the file requires a password to open or to modify, and includes error handling for password‑protected or missing files.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
+        // Determine workbook path (command‑line argument or default)
+        string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: File not found – {inputPath}");
-            return;
-        }
+        Console.WriteLine($"Analyzing workbook: {workbookPath}");
 
-        Workbook workbook;
-        try
+        // Verify that the file exists before attempting to load it
+        if (!File.Exists(workbookPath))
         {
-            // Load the workbook from the specified file
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            Console.WriteLine("Error: The specified workbook file was not found.");
             return;
         }
 
         try
         {
-            // Opening (read) password
-            bool hasOpenPassword = !string.IsNullOrEmpty(workbook.Settings.Password);
+            // Load the workbook (no password supplied)
+            Workbook workbook = new Workbook(workbookPath);
 
-            // Modify (write) password – Aspose.Cells does not expose direct flags in older versions,
-            // so we assume false when the properties are unavailable.
-            bool hasModifyPassword = false;
+            // Does the workbook require a password to open?
+            bool requiresOpenPassword = workbook.IsWorkbookProtectedWithPassword;
 
-            // Output the password protection statuses
-            Console.WriteLine($"Opening password required: {hasOpenPassword}");
-            Console.WriteLine($"Modify password required: {hasModifyPassword}");
+            // Does the workbook require a password to modify?
+            bool requiresModifyPassword = workbook.Settings.WriteProtection.IsWriteProtected;
+
+            Console.WriteLine("Password requirements:");
+            Console.WriteLine($"  - Requires password to open:    {requiresOpenPassword}");
+            Console.WriteLine($"  - Requires password to modify: {requiresModifyPassword}");
+        }
+        catch (CellsException ex)
+        {
+            // Thrown when the file is password‑protected for opening
+            Console.WriteLine("The workbook cannot be opened without a password. It requires a password to open.");
+            Console.WriteLine($"Error details: {ex.Message}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Any other unexpected errors
+            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

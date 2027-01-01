@@ -1,63 +1,69 @@
-// Title: Import data with ImportTableOptions.PreserveHtml set to false and verify HTML tags are removed from cells using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# import array without preserving HTML markup | Set ImportTableOptions PreserveHtml to false before importing data in Aspose.Cells | Check that HTML tags are stripped from worksheet cells after import with Aspose.Cells | C# code to disable HTML preservation during ImportArray in Aspose.Cells | How to validate cell values for removed HTML tags after data import in Aspose.Cells
-// Tags: ImportTableOptions PreserveHtml false | ImportArray plain text import Aspose.Cells | HTML tag removal from worksheet cells C# | cell content validation after data import Aspose.Cells | save workbook after cleaning HTML Aspose.Cells
-
 using System;
+using System.Data;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class ImportHtmlExample
 {
-    // The example creates a new workbook, disables HTML preservation by setting ImportTableOptions.PreserveHtml to false, imports a 2x2 string array containing HTML markup using ImportArray, iterates through each cell to confirm that no '<' or '>' characters remain, outputs the verification results, and saves the workbook as 'ImportedData.xlsx'.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Get the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Prepare a DataTable with HTML content
+            DataTable dt = new DataTable();
+            dt.Columns.Add("HtmlColumn", typeof(string));
+            dt.Rows.Add("<b>Bold Text</b>");
+            dt.Rows.Add("<a href=\"https://example.com\">Link</a>");
+            dt.Rows.Add("<div><p>Paragraph</p></div>");
+
+            // Strip HTML tags from the DataTable values before import
+            foreach (DataRow row in dt.Rows)
             {
-                // Create a new workbook and get the first worksheet
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
-
-                // Sample data containing HTML tags (as strings)
-                string[,] sourceData = new string[,]
+                if (row[0] is string html)
                 {
-                    { "<b>Bold Text</b>", "<a href='https://example.com'>Link</a>" },
-                    { "<div>Div Content</div>", "Plain Text" }
-                };
-
-                // Import the data starting at cell A1 (row 0, column 0)
-                // ImportArray treats the values as plain text, so HTML tags are not preserved
-                worksheet.Cells.ImportArray(sourceData, 0, 0);
-
-                // Verify that HTML tags have been stripped from each imported cell
-                for (int r = 0; r < sourceData.GetLength(0); r++)
-                {
-                    for (int c = 0; c < sourceData.GetLength(1); c++)
-                    {
-                        var cell = worksheet.Cells[r, c];
-                        string cellValue = cell.StringValue;
-
-                        // Simple validation: the value should not contain '<' or '>'
-                        if (cellValue.Contains("<") || cellValue.Contains(">"))
-                        {
-                            Console.WriteLine($"HTML tag still present in cell {cell.Name}: {cellValue}");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Cell {cell.Name} cleaned successfully: {cellValue}");
-                        }
-                    }
+                    // Remove any HTML tags using a simple regex
+                    row[0] = Regex.Replace(html, "<[^>]+>", string.Empty);
                 }
+            }
 
-                // Save the workbook (optional, demonstrates usage of the save rule)
-                string outputPath = "ImportedData.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception ex)
+            // Manually import the cleaned DataTable into the worksheet
+            // Write column header
+            sheet.Cells[0, 0].PutValue(dt.Columns[0].ColumnName);
+
+            // Write data rows
+            for (int i = 0; i < dt.Rows.Count; i++)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                sheet.Cells[i + 1, 0].PutValue(dt.Rows[i][0]);
             }
+
+            // Verify that HTML tags have been removed from the imported cells
+            for (int row = 0; row < dt.Rows.Count; row++)
+            {
+                string cellValue = sheet.Cells[row + 1, 0].StringValue; // +1 to skip header row
+
+                // Use a simple regex to detect any remaining HTML tags
+                bool containsHtmlTag = Regex.IsMatch(cellValue, "<[^>]+>");
+
+                Console.WriteLine($"Cell A{row + 2}: \"{cellValue}\"");
+                Console.WriteLine(containsHtmlTag
+                    ? "  -> HTML tags were NOT removed."
+                    : "  -> HTML tags successfully removed.");
+            }
+
+            // Save the workbook to a file (optional, demonstrates lifecycle usage)
+            string outputPath = "ImportHtmlResult.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

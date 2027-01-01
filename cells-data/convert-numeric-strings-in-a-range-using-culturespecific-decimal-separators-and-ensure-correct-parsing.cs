@@ -1,6 +1,6 @@
-// Title: Convert string cells to numbers in a specific Excel range using a French decimal separator with Aspose.Cells for .NET
-// Common Searches: c# aspnet convert excel string cells to double using fr-FR culture asp osee.cells | parse numeric strings with comma decimal separator in Aspose.Cells range | replace string values with numbers in a specific worksheet range using Aspose.Cells .NET | Aspose.Cells read Excel cells as strings then convert to numeric based on culture | set culture for numeric parsing when processing Excel files with Aspose.Cells
-// Tags: culture-aware numeric parsing Aspose.Cells | Excel range iteration for value conversion .NET | French locale decimal handling in Excel | Aspose.Cells cell type conversion from string to double | Workbook save after cell value transformation
+// Title: Convert locale-specific numeric strings to numbers in an Excel range using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert string cells to double using French culture | parse numeric strings with comma decimal separator in an Excel range using Aspose.Cells | replace string values with numeric values in a specific cell range based on CultureInfo | how to apply CultureInfo for decimal parsing in Aspose.Cells worksheets | process range A1:C10 converting localized numeric strings to numbers in .NET
+// Tags: culture-specific numeric conversion Aspose.Cells | string-to-double parsing with CultureInfo .NET | Excel range cell value replacement Aspose.Cells | localized decimal separator handling .NET | range address creation Aspose.Cells API
 
 using System;
 using System.Globalization;
@@ -8,83 +8,148 @@ using System.IO;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an XLSX workbook, creates a defined range (e.g., A1:B10), iterates each cell, and for cells containing string values attempts to parse them as doubles using the French (fr-FR) culture, which uses a comma as the decimal separator. Successfully parsed values replace the original strings, and the workbook is saved to the output path.
-class NumericStringConverter
+namespace NumericStringCultureConversion
 {
-    static void Main()
+    // A C# console app that loads an Excel workbook with Aspose.Cells, creates a user‑specified range, iterates through each cell, parses string values as doubles using a provided CultureInfo (e.g., fr-FR), replaces successfully parsed strings with numeric values, logs warnings for unparseable entries, and saves the updated workbook to a designated output path while handling file and argument errors.
+    class Program
     {
-        // Input and output file paths
-        string inputPath = @"C:\Data\Input.xlsx";
-        string outputPath = @"C:\Data\Output.xlsx";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        // Ensure output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Culture that uses the desired decimal separator (e.g., French uses comma)
-        CultureInfo targetCulture = new CultureInfo("fr-FR");
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Define the range that contains numeric strings (adjust address as required)
-            string rangeAddress = "A1:B10";
-
-            // Create the range (use alias to avoid conflict with System.Range)
-            AsposeRange range = cells.CreateRange(rangeAddress);
-
-            // Determine the bounds of the range
-            int startRow = range.FirstRow;
-            int endRow = range.FirstRow + range.RowCount - 1;
-            int startCol = range.FirstColumn;
-            int endCol = range.FirstColumn + range.ColumnCount - 1;
-
-            // Iterate through each cell in the range
-            for (int row = startRow; row <= endRow; row++)
+            try
             {
-                for (int col = startCol; col <= endCol; col++)
+                // Validate arguments
+                if (args.Length != 4)
                 {
-                    Cell cell = cells[row, col];
+                    Console.WriteLine("Usage: NumericStringCultureConversion <inputFile> <outputFile> <cultureName> <rangeAddress>");
+                    Console.WriteLine("Example: NumericStringCultureConversion input.xlsx output.xlsx fr-FR A1:C10");
+                    return;
+                }
 
-                    // Process only cells that currently hold string values
-                    if (cell.Type == CellValueType.IsString)
+                string inputPath = args[0];
+                string outputPath = args[1];
+                string cultureName = args[2];
+                string rangeAddress = args[3];
+
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Ensure output directory exists
+                try
+                {
+                    string outputDir = Path.GetDirectoryName(outputPath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                     {
-                        string text = cell.StringValue.Trim();
-
-                        // Try to parse the string using the target culture's decimal separator
-                        if (double.TryParse(text, NumberStyles.Any, targetCulture, out double numericValue))
-                        {
-                            // Replace the string with the parsed numeric value
-                            cell.PutValue(numericValue);
-                        }
-                        // If parsing fails, the cell remains unchanged
+                        Directory.CreateDirectory(outputDir);
                     }
                 }
-            }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating output directory: {ex.Message}");
+                    return;
+                }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create CultureInfo
+                CultureInfo cultureInfo;
+                try
+                {
+                    cultureInfo = new CultureInfo(cultureName);
+                }
+                catch (CultureNotFoundException)
+                {
+                    Console.WriteLine($"Error: Culture \"{cultureName}\" is not recognized.");
+                    return;
+                }
+
+                // Load workbook
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading workbook: {ex.Message}");
+                    return;
+                }
+
+                Worksheet worksheet = workbook.Worksheets[0]; // using the first worksheet
+
+                // Create a range from the address
+                AsposeRange range;
+                try
+                {
+                    range = worksheet.Cells.CreateRange(rangeAddress);
+                }
+                catch (Exception)
+                {
+                    Console.WriteLine($"Error: Unable to parse range address \"{rangeAddress}\".");
+                    return;
+                }
+
+                int startRow = range.FirstRow;
+                int endRow = startRow + range.RowCount - 1;
+                int startCol = range.FirstColumn;
+                int endCol = startCol + range.ColumnCount - 1;
+
+                Console.WriteLine($"Processing range {rangeAddress} using culture \"{cultureInfo.Name}\"...");
+
+                // Iterate through each cell in the specified range
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    for (int col = startCol; col <= endCol; col++)
+                    {
+                        try
+                        {
+                            Cell cell = worksheet.Cells[row, col];
+
+                            // Process only string cells
+                            if (cell.Type == CellValueType.IsString)
+                            {
+                                string rawText = cell.StringValue.Trim();
+
+                                // Attempt to parse using the specified culture
+                                if (double.TryParse(rawText, NumberStyles.Any, cultureInfo, out double numericValue))
+                                {
+                                    // Replace string with numeric value
+                                    cell.PutValue(numericValue);
+                                    Console.WriteLine($"Converted \"{rawText}\" at {cell.Name} to {numericValue}.");
+                                }
+                                else
+                                {
+                                    // Parsing failed – report but continue
+                                    Console.WriteLine($"Warning: Could not parse \"{rawText}\" at {cell.Name} using culture \"{cultureInfo.Name}\".");
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error processing cell at row {row + 1}, column {col + 1}: {ex.Message}");
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected exceptions and display details
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

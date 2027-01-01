@@ -1,67 +1,146 @@
-// Title: Log execution of a custom Excel ribbon button that adds a worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells log ribbon button execution to text file | how to write timestamped log when adding worksheet via ribbon in Aspose.Cells | Aspose.Cells .NET check file existence before loading workbook in ribbon handler | catch exceptions and log errors for Excel ribbon custom action using Aspose.Cells | save modified workbook and create log entry after ribbon button click in C#
-// Tags: ribbon button logging Aspose.Cells C# | add worksheet and save workbook Aspose.Cells | timestamped text file logging .NET | file existence validation before loading Excel workbook | exception handling with Aspose.Cells operations
+// Title: Log Ribbon Button Execution and Worksheet Name When Exporting a Workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to write ribbon button command to a log file | log export to PDF action from ribbon in Aspose.Cells .NET | record worksheet name and timestamp when saving PDF with Aspose.Cells | append execution details of custom ribbon command to a text file in C# | debug Aspose.Cells ribbon button by logging command and sheet name
+// Tags: aspocells ribbon command logging | export workbook to pdf with aspocells c# | log worksheet name utc timestamp c# | append text file log aspocells | simulate ribbon button click aspocells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example shows a RibbonHandler class that validates the source Excel file, loads it with Aspose.Cells, adds a new worksheet, saves the workbook, and writes a timestamped success or error message to a text log, including handling missing files and unexpected exceptions.
-public class RibbonHandler
+namespace RibbonButtonLoggingDemo
 {
-    // This method should be bound to the ribbon button click event.
-    public void OnRibbonButtonClick()
+    // The example loads or creates a workbook, simulates a ribbon button click that triggers ExportToPdf to save the first worksheet as a PDF, and writes a log entry containing the command name, worksheet name, and UTC timestamp to a text file, creating required directories automatically.
+    class Program
     {
-        // Paths for the source workbook, the result workbook, and the log file.
-        string sourcePath = "input.xlsx";
-        string resultPath = "output.xlsx";
-        string logPath = "ribbon_log.txt";
+        // Path to the log file – change as needed
+        private const string LogFilePath = "ribbon_button_log.txt";
 
-        try
+        // Path to the Excel template (optional)
+        private const string TemplatePath = "template.xlsx";
+
+        // Path for the exported PDF
+        private const string ExportPdfPath = "ExportedSheet.pdf";
+
+        static void Main(string[] args)
         {
-            // Verify that the source file exists to avoid FileNotFoundException.
-            if (!File.Exists(sourcePath))
+            try
             {
-                string notFoundMsg = $"{DateTime.Now}: Source file '{sourcePath}' not found.{Environment.NewLine}";
-                File.AppendAllText(logPath, notFoundMsg);
-                return;
+                // Load or create a workbook
+                Workbook workbook = LoadWorkbook(TemplatePath);
+
+                // Simulate the ribbon button click that triggers PDF export
+                SimulateButtonClick(workbook, "ExportToPdf");
+
+                Console.WriteLine("Execution finished. Check the log file at: " + Path.GetFullPath(LogFilePath));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Unexpected error: " + ex.Message);
+            }
+        }
+
+        private static Workbook LoadWorkbook(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    return new Workbook(path);
+                }
+                else
+                {
+                    // Create a simple workbook with one sheet and sample data
+                    var wb = new Workbook();
+                    var sheet = wb.Worksheets[0];
+                    sheet.Name = "SampleSheet";
+                    sheet.Cells["A1"].PutValue("Hello");
+                    sheet.Cells["B1"].PutValue("World");
+                    return wb;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to load or create workbook: " + ex.Message);
+                // Return an empty workbook to keep the program running
+                return new Workbook();
+            }
+        }
+
+        /// <summary>
+        /// Handles the simulated button click based on the command name.
+        /// </summary>
+        private static void SimulateButtonClick(Workbook workbook, string commandName)
+        {
+            try
+            {
+                if (string.Equals(commandName, "ExportToPdf", StringComparison.OrdinalIgnoreCase))
+                {
+                    ExportToPdf(workbook, ExportPdfPath);
+                }
+                else
+                {
+                    Console.Error.WriteLine($"Unknown command: {commandName}");
+                }
+
+                // Log the action
+                LogCommandExecution(commandName, workbook?.Worksheets[0]?.Name ?? "NoSheet");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Error during command simulation: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Exports the first worksheet of the workbook to a PDF file.
+        /// </summary>
+        private static void ExportToPdf(Workbook workbook, string outputPath)
+        {
+            try
+            {
+                // Ensure the output directory exists
+                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Save as PDF
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine($"Workbook exported to PDF at: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to export PDF: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Writes a log entry for the executed command.
+        /// </summary>
+        private static void LogCommandExecution(string commandName, string sheetName)
+        {
+            string timeStamp = DateTime.UtcNow.ToString("o");
+            string logEntry = $"[{timeStamp}] Command: {commandName}, Sheet: {sheetName}";
+
+            try
+            {
+                // Ensure the log directory exists
+                string directory = Path.GetDirectoryName(Path.GetFullPath(LogFilePath));
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
+                // Append the log entry (creates the file if it does not exist)
+                File.AppendAllText(LogFilePath, logEntry + Environment.NewLine);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to write log entry: " + ex.Message);
             }
 
-            // Load the existing workbook.
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Example operation: add a new worksheet named "LogSheet".
-            int newSheetIndex = workbook.Worksheets.Add();
-            workbook.Worksheets[newSheetIndex].Name = "LogSheet";
-
-            // Save the modified workbook.
-            workbook.Save(resultPath);
-
-            // Log successful execution with timestamp.
-            string successMessage = $"{DateTime.Now}: Ribbon button executed successfully. Added worksheet at index {newSheetIndex}.{Environment.NewLine}";
-            File.AppendAllText(logPath, successMessage);
-        }
-        catch (Exception ex)
-        {
-            // Log any errors that occur during execution.
-            string errorMessage = $"{DateTime.Now}: Ribbon button execution failed. Error: {ex.Message}{Environment.NewLine}";
-            File.AppendAllText(logPath, errorMessage);
-        }
-    }
-
-    // Entry point for the console application.
-    public static void Main(string[] args)
-    {
-        try
-        {
-            RibbonHandler handler = new RibbonHandler();
-            handler.OnRibbonButtonClick();
-        }
-        catch (Exception ex)
-        {
-            // Fallback logging if unexpected exception occurs.
-            string fallbackLog = $"Unexpected error: {ex.Message}{Environment.NewLine}";
-            File.AppendAllText("ribbon_log.txt", fallbackLog);
+            // Immediate console feedback
+            Console.WriteLine("Logged: " + logEntry);
         }
     }
 }

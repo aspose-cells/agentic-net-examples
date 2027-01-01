@@ -1,56 +1,92 @@
-// Title: How to export an Excel worksheet as a 150 DPI PNG image with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export worksheet to PNG with custom DPI | Set image resolution when rendering an Excel sheet to PNG using Aspose.Cells | C# code to save the first page of a workbook as a high‑resolution PNG file | Change horizontal and vertical resolution for PNG output in Aspose.Cells | Render Excel worksheet to 150 DPI PNG image in .NET
-// Tags: custom DPI rendering with ImageOrPrintOptions | SheetRender ToImage PNG export | high‑resolution PNG export from Excel worksheet | Aspose.Cells C# image resolution settings | export first worksheet page as PNG
-
 using System;
-using System.Drawing.Imaging;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an existing Excel workbook, selects the first worksheet, configures ImageOrPrintOptions to 150 dpi for both horizontal and vertical resolution (PNG is the default format), uses SheetRender to render the first page, and saves it as a PNG file while handling missing files and runtime exceptions.
-class ExportWorksheetAsPng
+namespace ExportWorksheetToPng
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.png";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Configure image rendering options (PNG is the default format)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                HorizontalResolution = 150,
-                VerticalResolution = 150
-                // ImageFormat defaults to PNG; explicit setting is optional
-            };
+                // Determine input workbook path (optional)
+                string? inputPath = null;
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    inputPath = args[0];
+                }
 
-            // Render the worksheet to an image
-            SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
+                // Load existing workbook or create a sample one
+                Workbook workbook;
+                if (!string.IsNullOrEmpty(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("No input file supplied. Creating a sample workbook in memory.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleSheet";
 
-            // Export the first page (page index 0) as a PNG file
-            sheetRender.ToImage(0, outputPath);
+                    // Populate sample data
+                    ws.Cells["A1"].PutValue("Product");
+                    ws.Cells["B1"].PutValue("Quantity");
+                    ws.Cells["C1"].PutValue("Price");
+                    ws.Cells["A2"].PutValue("Apple");
+                    ws.Cells["B2"].PutValue(10);
+                    ws.Cells["C2"].PutValue(0.5);
+                    ws.Cells["A3"].PutValue("Banana");
+                    ws.Cells["B3"].PutValue(20);
+                    ws.Cells["C3"].PutValue(0.3);
+                    ws.Cells["A4"].PutValue("Total");
+                    ws.Cells["C4"].Formula = "=SUM(C2:C3)";
+                    workbook.CalculateFormula();
+                }
 
-            Console.WriteLine($"Worksheet exported successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Choose the first worksheet for export
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Exporting worksheet \"{worksheet.Name}\" to PNG...");
+
+                // Configure image rendering options (150 DPI, PNG)
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 150,
+                    VerticalResolution = 150,
+                    OnePagePerSheet = true
+                };
+
+                // Render the worksheet
+                SheetRender renderer = new SheetRender(worksheet, options);
+                try
+                {
+                    int pageCount = renderer.PageCount;
+                    Console.WriteLine($"Total pages to render: {pageCount}");
+
+                    for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                    {
+                        string outputFileName = $"Worksheet_{worksheet.Name}_Page{pageIndex + 1}.png";
+                        renderer.ToImage(pageIndex, outputFileName);
+                        Console.WriteLine($"Saved page {pageIndex + 1} as \"{outputFileName}\"");
+                    }
+                }
+                finally
+                {
+                    // Release resources if Dispose is available
+                    renderer.Dispose();
+                }
+
+                Console.WriteLine("Export completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

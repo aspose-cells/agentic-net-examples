@@ -1,44 +1,92 @@
-// Title: Create a timestamped log entry each time an Excel workbook's encryption is toggled with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells how to record encryption status changes in a log file | append timestamped entry when toggling Excel workbook password using Aspose.Cells | log workbook protection toggle events in .NET application | track encryption state changes of Excel files with Aspose.Cells | automate logging of Aspose.Cells workbook password updates
-// Tags: Aspose.Cells encryption status audit | C# log Excel workbook password changes | timestamped protection log Aspose.Cells | automated workbook encryption tracking .NET | append encryption toggle entry to text file
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an Excel workbook, checks its current encryption via Workbook.Settings.Password, toggles the encryption by setting or clearing the password, writes a UTC timestamped log entry describing the new encryption state to a text file, and saves the workbook.
-class Program
+public class WorkbookEncryptionProcessor
 {
-    static void Main()
+    /// <summary>
+    /// Toggles encryption on a workbook and logs the action.
+    /// </summary>
+    /// <param name="inputFilePath">Path to the source workbook.</param>
+    /// <param name="outputFilePath">Path where the processed workbook will be saved.</param>
+    /// <param name="password">Password to use for encryption/decryption.</param>
+    /// <param name="logFilePath">Path to the log file.</param>
+    public void ProcessWorkbook(string inputFilePath, string outputFilePath, string password, string logFilePath)
     {
-        // Paths for input, output and log files
+        try
+        {
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputFilePath))
+                throw new FileNotFoundException("Input workbook not found.", inputFilePath);
+
+            Workbook workbook;
+            bool isEncrypted;
+
+            // Attempt to load with the supplied password; if successful, the workbook was encrypted.
+            try
+            {
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                workbook = new Workbook(inputFilePath, loadOptions);
+                isEncrypted = true;
+            }
+            catch (CellsException)
+            {
+                // Loading failed – assume workbook is not encrypted and load normally.
+                workbook = new Workbook(inputFilePath);
+                isEncrypted = false;
+            }
+
+            // Toggle encryption status
+            if (isEncrypted)
+            {
+                // Remove encryption
+                workbook.Settings.Password = string.Empty;
+            }
+            else
+            {
+                // Apply encryption
+                workbook.Settings.Password = password;
+            }
+
+            // Save the workbook to the specified output path
+            workbook.Save(outputFilePath);
+
+            // Prepare and append log entry
+            string timeStamp = DateTime.UtcNow.ToString("o");
+            string action = isEncrypted ? "Decrypted" : "Encrypted";
+            string logEntry = $"{timeStamp} | {Path.GetFileName(inputFilePath)} -> {action} with password '{(isEncrypted ? "" : password)}'";
+            File.AppendAllText(logFilePath, logEntry + Environment.NewLine);
+        }
+        catch (Exception ex)
+        {
+            // Log or rethrow as needed; for now we write to console for visibility.
+            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+            throw;
+        }
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Example usage
+        var processor = new WorkbookEncryptionProcessor();
+
+        // Adjust paths as necessary
         string inputPath = "input.xlsx";
         string outputPath = "output.xlsx";
+        string password = "MySecretPwd";
         string logPath = "encryption_log.txt";
 
-        // Load the workbook (load rule)
-        Workbook workbook = new Workbook(inputPath);
-
-        // Check current encryption status
-        bool isEncrypted = !string.IsNullOrEmpty(workbook.Settings.Password);
-
-        // Toggle encryption status
-        if (isEncrypted)
+        try
         {
-            // Remove encryption
-            workbook.Settings.Password = null;
+            processor.ProcessWorkbook(inputPath, outputPath, password, logPath);
+            Console.WriteLine("Workbook processing completed successfully.");
         }
-        else
+        catch (Exception ex)
         {
-            // Apply encryption with a password
-            workbook.Settings.Password = "SecretPassword123";
+            Console.Error.WriteLine($"Processing failed: {ex.Message}");
         }
-
-        // Create a log entry for the toggle action
-        string logEntry = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} - Encryption toggled. New status: {(workbook.Settings.Password != null ? "Encrypted" : "Not Encrypted")}";
-        File.AppendAllText(logPath, logEntry + Environment.NewLine);
-
-        // Save the workbook (save rule)
-        workbook.Save(outputPath);
     }
 }

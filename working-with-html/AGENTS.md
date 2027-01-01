@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells HTML Agent
 category: working-with-html
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Export Excel to HTML and import HTML into Excel in C#
 primary_apis: [Workbook.Save, HtmlSaveOptions, HtmlLoadOptions, IStreamProvider, StreamProviderOptions]
 search_intents: [Excel to HTML C#, convert HTML to Excel, single file Excel HTML, embed Excel images as base64]
 related_categories: [../conversion/, ../save-workbook/, ../open-workbook/, ../working-with-images/, ../working-with-charts/]
+package_version: 26.11.0
+file_count: 423
 ---
 
 # Aspose.Cells HTML Agent Instructions
@@ -102,3 +104,9 @@ Use `HtmlSaveOptions` for Excel-to-HTML and `HtmlLoadOptions` for HTML-to-Excel.
 
 The example compiles, runs, creates or imports the intended HTML structure, validates text/resources or imported cells, and does not claim browser-perfect round-trip fidelity.
 
+
+## Release catalog
+
+This category contains **423** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-html` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `Aspose.Cells.Saving`, `Aspose.Cells.Charts`, `Aspose.Cells.Tables`, `Aspose.Cells.LowCode`, `Aspose.Cells.Rendering.PdfSecurity`, `Aspose.Cells.DigitalSignatures`, `Aspose.Cells.WebExtensions`, `System`, `System.IO`, `System.Text.RegularExpressions`, `System.Drawing`, `System.Text`, `System.Collections.Generic`, `System.Diagnostics`, `System.Linq`, `System.Reflection`, `System.Threading.Tasks`, `System.Globalization`, `System.IO.Compression`, `System.Net`, `System.Drawing.Imaging`, `System.Net.Http`, `System.Xml.Linq`, `System.Net.Mail`, `System.Runtime.InteropServices`, `System.Security.Cryptography`, `System.Security.Cryptography.X509Certificates`, `System.Threading`. Import only the namespaces required by the selected source file.

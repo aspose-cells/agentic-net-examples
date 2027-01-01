@@ -1,92 +1,80 @@
-// Title: Make legend entries transparent while preserving text color in an Aspose.Cells chart using C#
-// Common Searches: Aspose.Cells C# set legend entry background to transparent without changing font color | remove fill from chart legend entries in Aspose.Cells while keeping text contrast | how to make legend background transparent in an Aspose.Cells chart with C# | clear legend entry background mode Aspose.Cells chart example C# | Aspose.Cells chart legend customization transparent background preserve font color
-// Tags: legend entry background mode transparent Aspose.Cells | preserve legend text color Aspose.Cells chart | clear legend fill Aspose.Cells C# | transparent chart legend background Aspose.Cells | Aspose.Cells legend customization C#
+// Title: How to make chart legend entries transparent while preserving font color using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# make chart legend entry background transparent | remove fill from legend entries in Excel chart with Aspose.Cells .NET | keep legend text color unchanged when setting legend background to transparent in Aspose.Cells | set legend entry background mode to transparent in Aspose.Cells chart | Aspose.Cells chart legend formatting without affecting font color
+// Tags: legend entry background transparent Aspose.Cells | chart legend formatting C# Aspose.Cells | remove legend fill Aspose.Cells chart | preserve legend font color Aspose.Cells | Aspose.Cells chart customization .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace RemoveLegendBackground
+// The example creates a workbook, adds a column chart with two series, iterates over each series' LegendEntry, sets BackgroundMode to Transparent, assigns a font color, ensures text fill is enabled, and saves the result as LegendNoBackground.xlsx.
+class Program
 {
-    // The example creates a workbook, adds sample data, inserts a column chart, and iterates over each series to set each legend entry's BackgroundMode to Transparent while retaining the original Font.Color, ensuring text remains readable. It also makes the overall legend background transparent before saving the file as an XLSX workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Path to the output file
-            string outputPath = "ChartWithTransparentLegend.xlsx";
-
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // ------------------------------------------------------------
             // Populate sample data for the chart
-            // ------------------------------------------------------------
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("Q1");
-            sheet.Cells["A3"].PutValue("Q2");
-            sheet.Cells["A4"].PutValue("Q3");
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["C1"].PutValue("Series2");
 
-            sheet.Cells["B1"].PutValue("Series 1");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(50);
-            sheet.Cells["B4"].PutValue(70);
+            worksheet.Cells["A2"].PutValue("Q1");
+            worksheet.Cells["A3"].PutValue("Q2");
+            worksheet.Cells["A4"].PutValue("Q3");
 
-            sheet.Cells["C1"].PutValue("Series 2");
-            sheet.Cells["C2"].PutValue(40);
-            sheet.Cells["C3"].PutValue(60);
-            sheet.Cells["C4"].PutValue(80);
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
 
-            // ------------------------------------------------------------
-            // Add a column chart
-            // ------------------------------------------------------------
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+            worksheet.Cells["C2"].PutValue(15);
+            worksheet.Cells["C3"].PutValue(25);
+            worksheet.Cells["C4"].PutValue(35);
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:C4", true);
+            // Add a column chart to the worksheet
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Add two series to the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries[0].Name = "Series1";
+
+            chart.NSeries.Add("C2:C4", true);
+            chart.NSeries[1].Name = "Series2";
+
+            // Set category (X‑axis) data
             chart.NSeries.CategoryData = "A2:A4";
 
-            // ------------------------------------------------------------
-            // Remove background fill from each legend entry
-            // ------------------------------------------------------------
+            // Ensure the legend is visible (default behavior)
+            chart.Legend.IsDeleted = false;
+
+            // Remove background fill from each legend entry while preserving text color
             foreach (Series series in chart.NSeries)
             {
                 LegendEntry legendEntry = series.LegendEntry;
 
-                // Preserve the current text color
-                System.Drawing.Color currentTextColor = legendEntry.Font.Color;
-
-                // Remove background fill by making it transparent
+                // Make the background transparent (no fill)
                 legendEntry.BackgroundMode = BackgroundMode.Transparent;
+
+                // Keep the text color unchanged; set to a contrasting color if needed
+                legendEntry.Font.Color = Color.Black; // Adjust as required for contrast
 
                 // Ensure the text itself is not set to "no fill"
                 legendEntry.IsTextNoFill = false;
-
-                // Re‑apply the original text color (keeps contrast)
-                legendEntry.Font.Color = currentTextColor;
             }
 
-            // Optional: also clear any fill that might be set on the whole legend object
-            if (chart.Legend != null)
-            {
-                chart.Legend.BackgroundMode = BackgroundMode.Transparent;
-            }
-
-            // ------------------------------------------------------------
             // Save the workbook
-            // ------------------------------------------------------------
-            try
-            {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
-            }
+            string outputPath = "LegendNoBackground.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

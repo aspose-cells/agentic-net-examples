@@ -1,112 +1,110 @@
-// Title: Create a ComboBox dropdown in an Excel worksheet and bind it to a dynamic chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add ComboBox to worksheet and link it to chart series | How to make Excel chart update when ComboBox selection changes using Aspose.Cells | C# code for binding a dropdown list to a chart data source with Aspose.Cells | Dynamic chart series selection with ComboBox in Aspose.Cells .NET | Example of using InputRange and LinkedCell properties for chart binding in Aspose.Cells
-// Tags: add combobox control to Excel worksheet Aspose.Cells | chart series binding via dropdown Aspose.Cells | formula-driven helper column for dynamic chart Aspose.Cells | update Excel chart on combobox change C# | use InputRange and LinkedCell for chart data Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsDropdownChartBinding
+namespace AsposeCellsDropdownChartDemo
 {
-    // The sample creates a new workbook, populates category and series data, inserts a ComboBox at D2 whose items are sourced from the series headers, links the selected value to cell D2, builds a helper column with IF formulas that select values from the chosen series, creates a column chart that reads from the helper column, recalculates formulas, and saves the workbook as DropdownBoundChart.xlsx, enabling the chart to update automatically when the dropdown selection changes.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the output Excel file
+            const string outputPath = "DropdownChartDemo.xlsx";
+
             try
             {
+                // Ensure the output directory exists (if a directory part is present)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
                 // ------------------------------------------------------------
-                // 1. Populate sample data
+                // 1. Prepare sample data for the chart categories (A2:A6)
                 // ------------------------------------------------------------
-                // Headers
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Series1");
-                sheet.Cells["C1"].PutValue("Series2");
-
-                // Categories
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
-
-                // Values for Series1
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
-                sheet.Cells["B5"].PutValue(40);
-
-                // Values for Series2
-                sheet.Cells["C2"].PutValue(15);
-                sheet.Cells["C3"].PutValue(25);
-                sheet.Cells["C4"].PutValue(35);
-                sheet.Cells["C5"].PutValue(45);
-
-                // ------------------------------------------------------------
-                // 2. Add a ComboBox (dropdown) that lets the user pick a series
-                // ------------------------------------------------------------
-                // The ComboBox will be placed at D2 (row 1, column 3) with a size of 100x20 points
-                ComboBox comboBox = sheet.Shapes.AddComboBox(1, 3, 0, 0, 100, 20);
-                // Show a reasonable number of items in the dropdown list
-                comboBox.DropDownLines = 5;
-                // The list of items comes from the header cells B1:C1
-                comboBox.InputRange = "B1:C1";
-                // The cell that will receive the selected value
-                comboBox.LinkedCell = "D2";
-                // Optional: give the ComboBox a name for easier reference
-                comboBox.Name = "SeriesSelector";
-
-                // ------------------------------------------------------------
-                // 3. Create a helper column that reflects the selected series
-                // ------------------------------------------------------------
-                // Column E will contain a formula that picks the value from Series1 or Series2
-                // based on the text stored in D2 (the linked cell of the ComboBox).
-                for (int row = 2; row <= 5; row++)
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+                for (int i = 0; i < months.Length; i++)
                 {
-                    // =IF($D$2="Series1",$B2,IF($D$2="Series2",$C2,0))
-                    string formula = $"IF($D$2=\"Series1\",$B{row},IF($D$2=\"Series2\",$C{row},0))";
-                    sheet.Cells[$"E{row}"].Formula = formula;
+                    cells[i + 1, 0].PutValue(months[i]); // Column A (index 0)
                 }
 
-                // Header for the helper column (optional, not used by the chart)
-                sheet.Cells["E1"].PutValue("SelectedSeries");
+                // ------------------------------------------------------------
+                // 2. Prepare a list of values that will appear in the dropdown
+                //    (placed in column F, rows 2‑6)
+                // ------------------------------------------------------------
+                double[] dropdownValues = { 10, 30, 50, 70, 90 };
+                for (int i = 0; i < dropdownValues.Length; i++)
+                {
+                    cells[i + 1, 5].PutValue(dropdownValues[i]); // Column F (index 5)
+                }
 
                 // ------------------------------------------------------------
-                // 4. Add a chart that uses the helper column as its data source
+                // 3. Add a ComboBox (dropdown list) shape to the worksheet
                 // ------------------------------------------------------------
-                // Place the chart at G2 (row 1, column 6) with a size of 400x300 points
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 1, 6, 20, 30);
+                // Parameters: upper left row, upper left column, top offset, left offset, height, width
+                ComboBox comboBox = sheet.Shapes.AddComboBox(0, 0, 0, 0, 150, 30);
+                comboBox.Placement = PlacementType.FreeFloating;
+                comboBox.Top = 5;    // pixels from the top of the sheet
+                comboBox.Left = 500; // pixels from the left of the sheet
+
+                // Set the range that supplies the list items
+                comboBox.InputRange = "F2:F6";
+
+                // The cell that will receive the selected value (C2)
+                comboBox.LinkedCell = "C2";
+
+                // Optional: give the ComboBox a name
+                comboBox.Name = "ValueSelector";
+
+                // ------------------------------------------------------------
+                // 4. Create a column chart that uses the selected value
+                // ------------------------------------------------------------
+                // Add a chart shape (Column chart) at a convenient location
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the series data to the helper column (E2:E5)
-                chart.NSeries.Add("E2:E5", true);
-                // Set the category (X‑axis) labels to the categories (A2:A5)
-                chart.NSeries.CategoryData = "A2:A5";
+                // Set the chart title
+                chart.Title.Text = "Selected Value Chart";
 
-                // Give the chart a title
-                chart.Title.Text = "Dynamic Series Chart";
+                // Define the categories (X‑axis) – months in column A
+                const string categoryRange = "A2:A6";
+
+                // Populate D2:D6 with formulas that reference the linked cell C2
+                for (int i = 0; i < months.Length; i++)
+                {
+                    cells[i + 1, 3].Formula = "=C2"; // Column D (index 3)
+                }
+
+                // Add the series: values from D2:D6, categories from A2:A6
+                chart.NSeries.Add("D2:D6", true);
+                // Set categories for the series (if supported by the used version)
+                // Some older versions may not expose CategoryData; this line is optional.
+                // chart.NSeries[0].CategoryData = categoryRange;
 
                 // ------------------------------------------------------------
-                // 5. Recalculate formulas so the chart reflects the initial selection
+                // 5. Recalculate formulas so that the chart reflects the initial selection
                 // ------------------------------------------------------------
                 workbook.CalculateFormula();
 
                 // ------------------------------------------------------------
                 // 6. Save the workbook
                 // ------------------------------------------------------------
-                string outputPath = "DropdownBoundChart.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Workbook saved to {outputPath}");
-                Console.WriteLine("Open the file, change the dropdown (cell D2) and the chart will update automatically.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Open the file, change the dropdown value, and the chart will update accordingly.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

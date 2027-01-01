@@ -1,48 +1,47 @@
-// Title: Load an Excel workbook, save it as ISO 29500‑2008 strict XLSX, and check the resulting file size with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load existing .xlsx and save as ISO 29500-2008 strict format | How to verify the size of a saved Excel file using Aspose.Cells in .NET | Set OoxmlSaveOptions to strict XLSX when exporting a workbook with Aspose.Cells C# | Determine output file length after saving workbook as strict XLSX with Aspose.Cells | Save workbook with ISO 29500-2008 compliance and get file size in C#
-// Tags: Aspose.Cells OoxmlSaveOptions strict XLSX | C# load workbook and export ISO 29500-2008 | check saved Excel file size .NET | ISO 29500-2008 compliance Aspose.Cells | retrieve output file length after save
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example loads an existing XLSX file into an Aspose.Cells Workbook, saves it using OoxmlSaveOptions configured for ISO 29500‑2008 strict compliance, and then reads and prints the size of the generated file in bytes.
-class Program
+namespace AsposeCellsComplianceDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
+            // Define paths for the output workbook
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ComplianceStrictDemo.xlsx");
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // 1. Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook();
+
+                // Add some sample data to ensure the file is not empty
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+                sheet.Cells["A1"].PutValue("Compliance Demo");
+                sheet.Cells["B2"].PutValue(DateTime.Now);
+                sheet.Cells["C3"].PutValue(12345.6789);
+
+                // 2. Set the workbook compliance to ISO 29500‑2008 strict
+                // This uses the OoxmlCompliance enum defined in Aspose.Cells
+                workbook.Settings.Compliance = OoxmlCompliance.Iso29500_2008_Strict;
+
+                // 3. Save the workbook to the specified path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                // 4. Verify the saved file size
+                FileInfo fileInfo = new FileInfo(outputPath);
+                long fileSizeBytes = fileInfo.Length;
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"File size: {fileSizeBytes} bytes");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Prepare save options for XLSX format
-            OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
-
-            // Output workbook path
-            string outputPath = "output_strict.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath, saveOptions);
-
-            // Verify the saved file size
-            long fileSize = new FileInfo(outputPath).Length;
-            Console.WriteLine($"Saved file size: {fileSize} bytes");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

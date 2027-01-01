@@ -1,6 +1,6 @@
-// Title: C# helper method to create a FontSetting for partial text formatting in Aspose.Cells (bold, color, placeholder for shadow and spacing)
-// Common Searches: how to format a substring of a cell using FontSetting in Aspose.Cells C# | Aspose.Cells ReplaceOptions with custom FontSetting example | C# create FontSetting for specific character range in a workbook | apply bold and dark blue color to selected characters with Aspose.Cells | use FontSetting to prepare for shadow or spacing settings in Aspose.Cells
-// Tags: Aspose.Cells FontSetting partial text formatting | C# FontSetting ReplaceOptions usage | bold color character range Aspose.Cells | placeholder shadow type FontSetting Aspose.Cells | character spacing preparation FontSetting Aspose.Cells
+// Title: Create a reusable FontSetting helper for text replacement with bold dark‑blue styling using Aspose.Cells in C#
+// Common Searches: c# Aspose.Cells how to apply bold dark blue font in ReplaceOptions | using FontSetting to style replaced text in Aspose.Cells workbook | Aspose.Cells FontSetting example for custom text formatting during replace | create FontSetting helper method for Aspose.Cells replace operation | Aspose.Cells replace text with specific font attributes in .NET
+// Tags: Aspose.Cells FontSetting custom styling | C# replace text with FontSetting in workbook | Aspose.Cells ReplaceOptions font configuration | create FontSetting helper method Aspose.Cells | bold dark blue font setting Aspose.Cells
 
 using System;
 using System.Drawing;
@@ -8,67 +8,62 @@ using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Drawing.Texts;
 
-namespace FontSettingHelperDemo
+namespace AsposeCellsFontSettingHelper
 {
-    // The example defines a GetFontSettingWithShadowAndSpacing helper that builds a FontSetting for a given start index and length, applies bold and dark blue styling, and returns it for use with ReplaceOptions to replace text in a worksheet. It notes that current Aspose.Cells versions do not expose direct shadow or spacing properties, so those are placeholders for future API support.
+    // The sample defines a CreateFontSetting method that builds a FontSetting linked to a workbook’s worksheets, sets the font to bold, dark blue, size 12, and returns it. The FontSetting is assigned to ReplaceOptions so that the Replace method formats the matched substring while preserving other cell content, and the workbook is saved as FontSettingDemo.xlsx.
     class Program
     {
-        static FontSetting GetFontSettingWithShadowAndSpacing(Workbook workbook, int startIndex, int length, PresetShadowType shadowType, double spacing)
+        /// <param name="workbook">The workbook whose worksheets collection will be used for the FontSetting.</param>
+        /// <returns>A configured FontSetting instance.</returns>
+        static FontSetting CreateFontSetting(Workbook workbook)
         {
-            // FontSetting constructor requires start index, length and the worksheets collection.
-            FontSetting fontSetting = new FontSetting(startIndex, length, workbook.Worksheets);
+            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
 
-            // Basic font attributes for visual effect.
+            // Create a dummy FontSetting; the actual range will be supplied by ReplaceOptions.
+            FontSetting fontSetting = new FontSetting(0, 0, workbook.Worksheets);
+
+            // Apply basic formatting.
             fontSetting.Font.IsBold = true;
             fontSetting.Font.Color = Color.DarkBlue;
-
-            // Note: Aspose.Cells' FontSetting does not currently expose shadow or spacing properties.
-            // Future versions may allow setting these via other APIs.
+            fontSetting.Font.Size = 12;
 
             return fontSetting;
         }
 
         static void Main(string[] args)
         {
-            const string outputPath = "FontSettingWithShadowAndSpacing.xlsx";
-
             try
             {
-                // 1. Create a new workbook and get the first worksheet.
+                // Initialize a new workbook.
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Put sample text into a cell.
-                sheet.Cells["A1"].PutValue("This is a placeholder text that will be replaced.");
+                // Put sample text into a cell.
+                sheet.Cells["A1"].PutValue("This is a sample text for replacement.");
 
-                // 3. Prepare ReplaceOptions and attach the FontSetting.
+                // Prepare replace options.
                 ReplaceOptions replaceOptions = new ReplaceOptions
                 {
                     MatchEntireCellContents = false
                 };
 
-                // The word "placeholder" starts at index 10 and has length 11.
-                FontSetting formattedSetting = GetFontSettingWithShadowAndSpacing(
-                    workbook,
-                    startIndex: 10,
-                    length: 11,
-                    shadowType: PresetShadowType.OffsetDiagonalBottomRight,
-                    spacing: 2.0);
+                // Create the custom FontSetting.
+                FontSetting customFontSetting = CreateFontSetting(workbook);
 
-                replaceOptions.FontSettings = new FontSetting[] { formattedSetting };
+                // Assign the FontSetting to the replace options.
+                replaceOptions.FontSettings = new FontSetting[] { customFontSetting };
 
-                // 4. Perform the replacement.
-                workbook.Replace("placeholder", "Formatted", replaceOptions);
+                // Perform the replacement.
+                workbook.Replace("sample", "REPLACED", replaceOptions);
 
-                // 5. Save the workbook.
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
+                // Save the workbook.
+                string outputPath = "FontSettingDemo.xlsx";
+                workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

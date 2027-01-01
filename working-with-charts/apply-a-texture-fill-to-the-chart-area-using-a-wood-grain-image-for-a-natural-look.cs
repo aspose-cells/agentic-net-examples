@@ -1,67 +1,74 @@
-// Title: Add a wood grain texture to a chart's plot area using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set texture fill for chart plot area using an image file | how to apply wood grain background to a column chart with Aspose.Cells .NET | C# example of chart PlotArea FillFormat texture image with Aspose.Cells | using FillType Texture for chart area in Aspose.Cells C# | Aspose.Cells chart background image not showing texture fill
-// Tags: chart plot area texture fill Aspose.Cells | FillFormat FillType Texture C# | column chart background image Aspose.Cells | Aspose.Cells texture fill example | apply wood grain image to chart area .NET
+// Title: Apply a wood grain texture fill to a chart area using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart area background to a custom texture image | programmatically add wood grain texture to an Excel chart with Aspose.Cells | load image bytes and use FillType.Texture for chart area in Aspose.Cells .NET | change chart area fill to a texture in C# Aspose.Cells example | how to use texture fill for chart background in an Aspose.Cells workbook
+// Tags: chart area texture fill using image bytes | Aspose.Cells FillType.Texture for chart background | Excel chart custom texture fill C# | wood grain image as chart area background | apply texture fill to chart area Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
 
-// The code creates a new workbook, adds a column chart, checks for a wood_grain.jpg file, and if present sets the chart's PlotArea FillFormat FillType to Texture, assigns a title, and saves the workbook as ChartWithTexture.xlsx while handling possible errors.
+// The example creates a workbook, adds sample data, inserts a column chart, loads a 'woodgrain.png' image from the executable folder, sets the chart area's FillFormat to FillType.Texture with the image bytes, optionally adjusts the chart area size, and saves the result as 'ChartWithWoodTexture.xlsx'.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a column chart (positioned from row 5, column 0 to row 25, column 10)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
+            // Populate some sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Q1");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["A3"].PutValue("Q2");
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["A4"].PutValue("Q3");
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["A5"].PutValue("Q4");
+            sheet.Cells["B5"].PutValue(200);
+
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
             Chart chart = sheet.Charts[chartIndex];
 
-            // Path to texture image
-            string texturePath = "wood_grain.jpg";
+            // Set the data range for the chart
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Apply texture fill if the image file exists
-            if (File.Exists(texturePath))
+            // Apply a texture fill to the chart area using a wood grain image
+            // Ensure the image file exists in the same folder as the executable
+            string imagePath = "woodgrain.png";
+            if (!File.Exists(imagePath))
             {
-                try
-                {
-                    // Set texture fill for the chart's plot area
-                    chart.PlotArea.Area.FillFormat.FillType = FillType.Texture;
-
-                    // The FillFormat class in the current Aspose.Cells version does not expose
-                    // direct properties for assigning the texture image. Setting the FillType to
-                    // Texture is sufficient; the image will be used if the library version supports it.
-                    // If needed, additional texture settings can be applied using newer APIs.
-                }
-                catch (Exception texEx)
-                {
-                    Console.WriteLine($"Failed to apply texture fill: {texEx.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Texture image not found: {texturePath}. Skipping texture fill.");
+                Console.WriteLine($"Image file '{imagePath}' not found. Please place the wood grain image in the executable directory.");
+                return;
             }
 
-            // Set chart title
-            chart.Title.Text = "Sales Data";
+            // Load the image bytes
+            byte[] imageBytes = File.ReadAllBytes(imagePath);
+
+            // Set the fill type to texture and assign the image data
+            chart.ChartArea.Area.FillFormat.FillType = FillType.Texture;
+            chart.ChartArea.Area.FillFormat.TextureFill.ImageData = imageBytes;
+
+            // Optional: adjust chart area size/position if desired
+            chart.ChartArea.X = 20;
+            chart.ChartArea.Y = 20;
+            chart.ChartArea.Width = 5000;
+            chart.ChartArea.Height = 3000;
 
             // Save the workbook
-            string outputPath = "ChartWithTexture.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            string outputPath = "ChartWithWoodTexture.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

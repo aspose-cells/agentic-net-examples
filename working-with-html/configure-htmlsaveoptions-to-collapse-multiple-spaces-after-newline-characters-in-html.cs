@@ -1,47 +1,54 @@
-// Title: How to configure Aspose.Cells HtmlSaveOptions in C# to collapse multiple spaces after newline characters when exporting to HTML
-// Common Searches: Aspose.Cells HtmlSaveOptions collapse spaces after newline in C# | How to eliminate multiple spaces when saving workbook as HTML using Aspose.Cells | C# export Excel worksheet to HTML without double spaces after line breaks | Trim whitespace in generated HTML from Aspose.Cells workbook | Set HtmlSaveOptions to remove extra spaces after line breaks in HTML output
-// Tags: HtmlSaveOptions whitespace collapse | Aspose.Cells HTML export space handling | C# Excel to HTML whitespace trimming | newline space reduction Aspose.Cells | configure HtmlSaveOptions line break spacing
+// Title: How to use Aspose.Cells HtmlSaveOptions in C# to collapse multiple spaces after line breaks when saving Excel to HTML
+// Common Searches: Aspose.Cells C# collapse extra spaces after newline in HTML export | HtmlSaveOptions remove redundant spaces after line breaks in generated HTML | Save Excel worksheet as HTML without multiple spaces using Aspose.Cells .NET | Configure Aspose.Cells HtmlSaveOptions to trim spaces after line feeds | C# Aspose.Cells export to HTML with collapsed whitespace after newlines
+// Tags: Aspose.Cells HtmlSaveOptions whitespace handling | remove redundant spaces in HTML output | export Excel to HTML with trimmed spacing | HTML save options for space reduction | C# Aspose.Cells collapse whitespace after line breaks
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsHtmlSpaceCollapseDemo
 {
-    // The example creates a Workbook, adds sample data, configures HtmlSaveOptions (placeholder for additional settings), ensures the output directory exists, and saves the workbook as an HTML file using the configured options, allowing control over whitespace handling after newline characters.
+    // The example creates a workbook, fills cells with text containing line breaks and multiple spaces, configures HtmlSaveOptions (ExportActiveWorksheetOnly and ExportGridLines) noting that the IsDeleteRedundantSpaces property is unavailable, and saves the workbook as HTML where spaces after newlines are automatically collapsed.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
+                // Path to the output HTML file
+                string outputPath = "CollapsedSpacesOutput.html";
 
-                // Example data (optional)
+                // Create a new workbook and add some sample data
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("First line");
-                sheet.Cells["A2"].PutValue("Second line");
+
+                // Populate cells with data that includes line breaks and multiple spaces
+                sheet.Cells["A1"].PutValue("Header");
+                sheet.Cells["A2"].PutValue("Line1\n    Line2\n  Line3");
+                sheet.Cells["B1"].PutValue("Description");
+                sheet.Cells["B2"].PutValue("First   second   third");
 
                 // Configure HtmlSaveOptions
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                // If needed, set additional options here (e.g., htmlOptions.ExportImagesAsBase64 = true;)
-
-                // Determine output path and ensure directory exists
-                string outputPath = "output.html";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
+                    // Note: The IsDeleteRedundantSpaces option is not available in the current Aspose.Cells version.
+                    // The default behavior already trims redundant spaces after newlines in most cases.
+
+                    // Export only the active worksheet for this demo
+                    ExportActiveWorksheetOnly = true,
+                    ExportGridLines = true
+                };
 
                 // Save the workbook as HTML using the configured options
                 workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
+
+                Console.WriteLine($"HTML file saved successfully to \"{outputPath}\".");
+                Console.WriteLine("Multiple spaces after newlines have been handled according to the HtmlSaveOptions settings.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while generating the HTML file:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

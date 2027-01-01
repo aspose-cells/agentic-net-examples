@@ -1,6 +1,6 @@
-// Title: How to batch add a diagonal semi‑transparent WordArt watermark to every worksheet in multiple .xlsx files using Aspose.Cells for .NET
-// Common Searches: C# code to add a diagonal WordArt watermark to all worksheets in a folder of Excel files with Aspose.Cells | batch process .xlsx files to insert semi‑transparent watermark using Aspose.Cells .NET | automate adding the same watermark text to multiple Excel workbooks in C# | apply WordArt shape as watermark to each sheet in a directory with Aspose.Cells | Aspose.Cells example for bulk watermarking of Excel workbooks
-// Tags: batch watermarking with Aspose.Cells | WordArt shape watermark in Excel using C# | diagonal semi‑transparent watermark for worksheets | automated processing of multiple .xlsx workbooks | Aspose.Cells bulk worksheet watermark example
+// Title: Add a diagonal CONFIDENTIAL WordArt watermark to multiple Excel workbooks in a batch using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells batch add diagonal WordArt watermark to all worksheets in a folder | How to apply a semi‑transparent CONFIDENTIAL watermark to multiple Excel files with Aspose.Cells | Aspose.Cells program to process .xlsx, .xls, .xlsm files and insert WordArt watermark | Save watermarked Excel workbooks while preserving original format using Aspose.Cells C# | Command‑line tool for bulk watermarking Excel workbooks with Aspose.Cells
+// Tags: Aspose.Cells batch watermarking | WordArt shape insertion Excel C# | diagonal semi‑transparent watermark Excel | process multiple Excel files Aspose.Cells | maintain original workbook format Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,109 +9,127 @@ using Aspose.Cells.Drawing;
 
 namespace BatchWatermark
 {
-    // The program scans a specified input folder for .xlsx files, loads each workbook with Aspose.Cells, inserts a WordArt shape containing the supplied text as an 80% transparent diagonal watermark on every worksheet, and saves the updated files to an output directory.
+    // The C# utility scans a specified directory for .xlsx, .xls, and .xlsm files, loads each workbook with Aspose.Cells, adds a semi‑transparent diagonal WordArt shape containing the text "CONFIDENTIAL" to every worksheet, and saves the modified files to an output folder (or overwrites the originals), keeping each workbook's original file format.
     class Program
     {
+        /// <param name="args">
+        /// args[0] - Input directory containing Excel files (required)
+        /// args[1] - Output directory where watermarked files will be saved (optional; if omitted, files are overwritten)
+        /// </param>
         static void Main(string[] args)
         {
-            try
+            // Validate arguments
+            if (args.Length == 0)
             {
-                if (args.Length < 3)
-                {
-                    Console.WriteLine("Usage: BatchWatermark <inputDir> <outputDir> <watermarkText>");
-                    return;
-                }
-
-                string inputDir = args[0];
-                string outputDir = args[1];
-                string watermarkText = args[2];
-
-                if (!Directory.Exists(inputDir))
-                {
-                    Console.WriteLine($"Input directory does not exist: {inputDir}");
-                    return;
-                }
-
-                if (!Directory.Exists(outputDir))
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to create output directory: {outputDir}");
-                        Console.WriteLine(ex.Message);
-                        return;
-                    }
-                }
-
-                string[] excelFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
-                if (excelFiles.Length == 0)
-                {
-                    Console.WriteLine($"No .xlsx files found in {inputDir}");
-                    return;
-                }
-
-                foreach (string filePath in excelFiles)
-                {
-                    try
-                    {
-                        // Verify source file exists
-                        if (!File.Exists(filePath))
-                        {
-                            Console.WriteLine($"File not found: {filePath}");
-                            continue;
-                        }
-
-                        // Load workbook
-                        Workbook workbook = new Workbook(filePath);
-
-                        // Apply watermark to each worksheet
-                        foreach (Worksheet sheet in workbook.Worksheets)
-                        {
-                            // Add WordArt as watermark
-                            Shape watermarkShape = sheet.Shapes.AddWordArt(
-                                PresetWordArtStyle.WordArtStyle1,
-                                watermarkText,
-                                5,   // topRow (approximate)
-                                0,   // top offset (pixels)
-                                5,   // leftColumn (approximate)
-                                0,   // left offset (pixels)
-                                200, // height (pixels)
-                                600  // width (pixels)
-                            );
-
-                            // Make semi‑transparent
-                            watermarkShape.Fill.Transparency = 0.8; // 80% transparent
-
-                            // Send behind other objects
-                            watermarkShape.ZOrderPosition = -1;
-
-                            // Rotate for diagonal appearance
-                            watermarkShape.RotationAngle = -45;
-                        }
-
-                        // Determine output path
-                        string fileName = Path.GetFileName(filePath);
-                        string outputPath = Path.Combine(outputDir, fileName);
-
-                        // Save modified workbook
-                        workbook.Save(outputPath, SaveFormat.Xlsx);
-                        Console.WriteLine($"Processed and saved: {outputPath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
-                    }
-                }
-
-                Console.WriteLine("Batch watermarking completed.");
+                Console.WriteLine("Usage: BatchWatermark <inputDirectory> [outputDirectory]");
+                return;
             }
-            catch (Exception ex)
+
+            string inputDir = args[0];
+            string outputDir = args.Length > 1 ? args[1] : inputDir; // default to in‑place overwrite
+
+            if (!Directory.Exists(inputDir))
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine($"Error: Input directory \"{inputDir}\" does not exist.");
+                return;
             }
+
+            if (!Directory.Exists(outputDir))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output directory \"{outputDir}\". {ex.Message}");
+                    return;
+                }
+            }
+
+            // Get all Excel files (xlsx, xls, xlsm) in the input directory (non‑recursive)
+            string[] excelFiles = Directory.GetFiles(inputDir, "*.*", SearchOption.TopDirectoryOnly);
+            int processedCount = 0;
+
+            foreach (string filePath in excelFiles)
+            {
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm")
+                {
+                    continue; // skip non‑Excel files
+                }
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Warning: File not found \"{filePath}\". Skipping.");
+                    continue;
+                }
+
+                try
+                {
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Apply watermark to each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        AddWatermarkToWorksheet(sheet);
+                    }
+
+                    // Determine output file path
+                    string outputFilePath = Path.Combine(outputDir, Path.GetFileName(filePath));
+
+                    // Save the modified workbook (preserve original format)
+                    workbook.Save(outputFilePath);
+                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)} -> {outputFilePath}");
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                }
+            }
+
+            Console.WriteLine($"Batch completed. {processedCount} file(s) processed.");
+        }
+
+        /// <param name="worksheet">Worksheet to which the watermark will be added.</param>
+        private static void AddWatermarkToWorksheet(Worksheet worksheet)
+        {
+            // Define watermark text and appearance
+            const string watermarkText = "CONFIDENTIAL";
+            const PresetWordArtStyle style = PresetWordArtStyle.WordArtStyle1;
+            const int shapeHeight = 400; // pixel height
+            const int shapeWidth = 1200; // pixel width
+            const int topOffset = 0;
+            const int leftOffset = 0;
+
+            // Add WordArt shape
+            Shape watermarkShape = worksheet.Shapes.AddWordArt(
+                style,
+                watermarkText,
+                topOffset,          // top row (pixel offset)
+                topOffset,          // top (pixel offset)
+                leftOffset,         // left column (pixel offset)
+                leftOffset,         // left (pixel offset)
+                shapeHeight,
+                shapeWidth);
+
+            // Rotate the watermark to a diagonal angle
+            watermarkShape.RotationAngle = -45; // degrees
+
+            // Make the watermark semi‑transparent
+            watermarkShape.Fill.Transparency = 0.7; // 0 = opaque, 1 = fully transparent
+
+            // Remove outline (if supported)
+            if (watermarkShape.Line != null)
+            {
+                // Some versions expose a LineFormat without IsVisible; setting weight to 0 effectively hides it
+                watermarkShape.Line.Weight = 0;
+            }
+
+            // Ensure the shape does not move or resize with cells
+            watermarkShape.Placement = PlacementType.MoveAndSize;
         }
     }
 }

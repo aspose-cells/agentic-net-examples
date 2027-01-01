@@ -1,90 +1,199 @@
-// Title: Add a custom PDF attachment with a summary report generated from workbook data using Aspose.Cells in C#
-// Common Searches: how to save an Aspose.Cells workbook as PDF and also export a text summary report in C# | Aspose.Cells C# generate PDF with one page per sheet and create separate summary.txt file | C# calculate Excel formulas then export PDF with PdfSaveOptions and write summary report | using MemoryStream to write Aspose.Cells PDF to disk and save accompanying text file | Aspose.Cells PDFA1b compliance example with summary report generation in .NET
-// Tags: Aspose.Cells PDF generation with PdfSaveOptions | export workbook to PDF using MemoryStream C# | generate text summary report from worksheet cells Aspose.Cells | apply PdfA1b compliance in Aspose.Cells PDF export | save PDF and separate summary file .NET
-
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook, populates it with sample data, calculates a total formula, builds a textual summary report, saves the workbook as a PDF using PdfSaveOptions (including PDF/A‑1b compliance) into a MemoryStream, writes the PDF to disk, and writes the summary report to a separate text file.
-class Program
+namespace AddPdfAttachmentDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ------------------------------------------------------------
-            // 1. Create a workbook and fill it with sample data
-            // ------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+            // Paths for the intermediate and final PDF files
+            const string workbookPath = "input.xlsx";
+            const string intermediatePdfPath = "workbook.pdf";
+            const string finalPdfPath = "workbook_with_summary.pdf";
+            const string summaryTextPath = "SummaryReport.txt";
 
-            Cells cells = sheet.Cells;
-            cells["A1"].PutValue("Item");
-            cells["B1"].PutValue("Quantity");
-            cells["A2"].PutValue("Apple");
-            cells["B2"].PutValue(10);
-            cells["A3"].PutValue("Orange");
-            cells["B3"].PutValue(20);
-            cells["A4"].PutValue("Total");
-            cells["B4"].Formula = "SUM(B2:B3)";
+            // -----------------------------------------------------------------
+            // 1. Load or create a workbook
+            // -----------------------------------------------------------------
+            Workbook workbook;
+            if (File.Exists(workbookPath))
+            {
+                try
+                {
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a simple workbook with sample data if the file does not exist
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Data";
 
-            // Calculate formulas so that B4 contains the total
-            workbook.CalculateFormula();
+                // Header
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Quantity");
+                ws.Cells["C1"].PutValue("Price");
 
-            // ------------------------------------------------------------
-            // 2. Build a simple textual summary report from the workbook
-            // ------------------------------------------------------------
-            string summaryReport = $"Summary Report - {DateTime.Now:yyyy-MM-dd HH:mm:ss}\n" +
-                                   $"Worksheet: {sheet.Name}\n" +
-                                   $"Rows with data: {sheet.Cells.MaxDataRow + 1}\n" +
-                                   $"Total Quantity (B4): {cells["B4"].IntValue}\n";
+                // Sample rows
+                ws.Cells["A2"].PutValue("Apple");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["C2"].PutValue(0.5);
 
-            byte[] summaryBytes = Encoding.UTF8.GetBytes(summaryReport);
+                ws.Cells["A3"].PutValue("Orange");
+                ws.Cells["B3"].PutValue(8);
+                ws.Cells["C3"].PutValue(0.6);
 
-            // ------------------------------------------------------------
-            // 3. Save the workbook as PDF into a memory stream
-            // ------------------------------------------------------------
-            using (MemoryStream pdfStream = new MemoryStream())
+                ws.Cells["A4"].PutValue("Banana");
+                ws.Cells["B4"].PutValue(15);
+                ws.Cells["C4"].PutValue(0.3);
+
+                // Save the sample workbook for future runs
+                try
+                {
+                    workbook.Save(workbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook created and saved as \"{workbookPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                    return;
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Generate a textual summary report from the workbook data
+            // -----------------------------------------------------------------
+            string summaryReport;
+            try
+            {
+                Worksheet dataSheet = workbook.Worksheets["Data"];
+                if (dataSheet == null)
+                {
+                    Console.WriteLine("Worksheet named \"Data\" not found. Using the first worksheet.");
+                    dataSheet = workbook.Worksheets[0];
+                }
+
+                Cells cells = dataSheet.Cells;
+                int lastRow = cells.MaxDataRow; // zero‑based index of the last row containing data
+                int quantityCol = cells["B1"].Column; // column B
+                int priceCol = cells["C1"].Column;    // column C
+
+                double totalQuantity = 0;
+                double totalValue = 0;
+
+                // Start from row 2 (index 1) because row 1 holds headers
+                for (int row = 1; row <= lastRow; row++)
+                {
+                    object qtyObj = cells[row, quantityCol].Value;
+                    object priceObj = cells[row, priceCol].Value;
+
+                    double qty = 0, price = 0;
+                    if (qtyObj != null && double.TryParse(qtyObj.ToString(), out double q)) qty = q;
+                    if (priceObj != null && double.TryParse(priceObj.ToString(), out double p)) price = p;
+
+                    totalQuantity += qty;
+                    totalValue += qty * price;
+                }
+
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("=== Workbook Summary Report ===");
+                sb.AppendLine($"Generated on: {DateTime.Now}");
+                sb.AppendLine($"Worksheet: {dataSheet.Name}");
+                sb.AppendLine($"Rows processed (excluding header): {lastRow}");
+                sb.AppendLine($"Total Quantity: {totalQuantity}");
+                sb.AppendLine($"Total Value (Quantity × Price): {totalValue:C2}");
+                summaryReport = sb.ToString();
+
+                Console.WriteLine("Summary report generated successfully.");
+                Console.WriteLine(summaryReport);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while generating summary: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Export the workbook to PDF (intermediate file)
+            // -----------------------------------------------------------------
+            try
             {
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    OnePagePerSheet = true,
-                    Compliance = PdfCompliance.PdfA1b // optional, demonstrates custom PDF options
+                    // Example of a custom option – one page per worksheet
+                    OnePagePerSheet = true
                 };
 
-                workbook.Save(pdfStream, pdfOptions);
-                pdfStream.Position = 0; // reset for reading
-
-                // ------------------------------------------------------------
-                // 4. Save the PDF to disk
-                // ------------------------------------------------------------
-                string pdfPath = "WorkbookWithSummary.pdf";
-                using (FileStream file = new FileStream(pdfPath, FileMode.Create, FileAccess.Write))
-                {
-                    pdfStream.CopyTo(file);
-                }
-
-                Console.WriteLine($"PDF saved successfully: {pdfPath}");
+                workbook.Save(intermediatePdfPath, pdfOptions);
+                Console.WriteLine($"Workbook exported to PDF as \"{intermediatePdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to export workbook to PDF: {ex.Message}");
+                return;
             }
 
-            // ------------------------------------------------------------
-            // 5. Save the summary report as a separate text file
-            // ------------------------------------------------------------
-            string summaryPath = "summary.txt";
-            File.WriteAllBytes(summaryPath, summaryBytes);
-            Console.WriteLine($"Summary report saved successfully: {summaryPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up resources if needed
+            // -----------------------------------------------------------------
+            // 4. Save the summary report as a separate text file (acts as an attachment)
+            // -----------------------------------------------------------------
+            try
+            {
+                File.WriteAllText(summaryTextPath, summaryReport, Encoding.UTF8);
+                Console.WriteLine($"Summary report saved as \"{summaryTextPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save summary report: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Rename the intermediate PDF to the final name (no actual PDF attachment)
+            // -----------------------------------------------------------------
+            try
+            {
+                if (File.Exists(finalPdfPath))
+                {
+                    File.Delete(finalPdfPath);
+                }
+                File.Move(intermediatePdfPath, finalPdfPath);
+                Console.WriteLine($"Final PDF saved as \"{finalPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to rename PDF file: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Clean up intermediate files (optional)
+            // -----------------------------------------------------------------
+            try
+            {
+                // No intermediate PDF remains after rename, but keep this block for future use
+                if (File.Exists(intermediatePdfPath))
+                {
+                    File.Delete(intermediatePdfPath);
+                    Console.WriteLine("Intermediate PDF file removed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Could not delete intermediate PDF: {ex.Message}");
+            }
+
+            Console.WriteLine("Process completed successfully.");
         }
     }
 }

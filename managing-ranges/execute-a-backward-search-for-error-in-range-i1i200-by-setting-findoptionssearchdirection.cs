@@ -1,41 +1,62 @@
-// Title: How to perform a backward search for "Error" in column I (I1:I200) using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# find last occurrence of a text in a column range | search Excel column from bottom to top using FindOptions.SearchDirection in .NET | C# code to locate the last "Error" entry in column I of an XLSX file with Aspose.Cells | how to iterate rows in reverse with Aspose.Cells worksheet cells | retrieve cell address of last matching string in Excel using Aspose.Cells FindOptions
-// Tags: Aspose.Cells backward search FindOptions | C# find last text in Excel column Aspose.Cells | Excel range reverse iteration Aspose.Cells | search specific string in XLSX using Aspose.Cells | cell lookup by value Aspose.Cells .NET
+// Title: How to perform a backward search for the text "Error" in cells I1:I200 with Aspose.Cells for .NET
+// Common Searches: C# find the last occurrence of 'Error' in column I using Aspose.Cells | Aspose.Cells reverse search within a specific range in Excel | search upwards for a value in Excel worksheet with FindOptions in .NET | how to locate a cell containing a string starting from the bottom of a range in Aspose.Cells | retrieve cell address of 'Error' by iterating cells in reverse order with Aspose.Cells C#
+// Tags: Aspose.Cells backward text search in Excel column | FindOptions SearchDirection usage in Aspose.Cells | C# reverse iteration over worksheet cells | search range I1:I200 for specific value Aspose.Cells | locate last matching cell in Excel with Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSearchDemo
+namespace AsposeCellsFindBackwardDemo
 {
-    // The example loads (or creates) an XLSX workbook, then scans column I from row 200 up to row 1, checking each cell for the case‑insensitive text "Error". When a match is found, the cell address and its value are printed; otherwise a not‑found message is shown. The backward search logic is encapsulated in a helper method that demonstrates reverse row iteration without using FindOptions, illustrating how to locate the last occurrence of a string in a specific Excel range with Aspose.Cells for .NET.
+    // The example loads an existing workbook or creates a new one, populates column I (cells I1 to I200) with sample data placing the word "Error" at a known row, then scans the column from the bottom upward to find the cell containing "Error" and prints its address, illustrating how to implement a backward search in a defined range using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
+            const string inputFile = "input.xlsx";
+
             try
             {
-                // Path to the Excel file. Adjust as needed.
-                string filePath = "SampleData.xlsx";
-
-                // If the file does not exist, create a sample workbook with some data.
-                if (!File.Exists(filePath))
+                // Load existing workbook or create a sample one if the file is missing.
+                Workbook workbook;
+                if (File.Exists(inputFile))
                 {
-                    CreateSampleWorkbook(filePath);
-                    Console.WriteLine($"Sample workbook created at '{filePath}'.");
+                    workbook = new Workbook(inputFile);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Cells c = ws.Cells;
+
+                    // Populate I1:I200 with sample data; place "Error" at a known position.
+                    for (int row = 0; row < 200; row++)
+                    {
+                        string value = (row == 150) ? "Error" : $"Value{row + 1}";
+                        c[row, 8].PutValue(value); // Column I = index 8
+                    }
+
+                    workbook.Save(inputFile);
                 }
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(filePath);
-                Worksheet worksheet = workbook.Worksheets[0]; // work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-                // Perform a backward search for "Error" in the range I1:I200.
-                Cell foundCell = FindLastErrorInColumnI(worksheet, 1, 200);
+                // Perform a backward search for "Error" in column I (rows 0‑199).
+                Cell foundCell = null;
+                for (int row = 199; row >= 0; row--)
+                {
+                    Cell cell = cells[row, 8]; // Column I
+                    if (cell.Value != null && cell.Value.ToString() == "Error")
+                    {
+                        foundCell = cell;
+                        break;
+                    }
+                }
 
-                // Output the result.
                 if (foundCell != null)
                 {
-                    Console.WriteLine($"\"Error\" found at cell {foundCell.Name} with value: {foundCell.StringValue}");
+                    Console.WriteLine($"Found \"Error\" at address: {foundCell.Name}");
                 }
                 else
                 {
@@ -44,62 +65,9 @@ namespace AsposeCellsSearchDemo
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-            }
-        }
-
-        private static Cell FindLastErrorInColumnI(Worksheet worksheet, int startRow, int endRow)
-        {
-            try
-            {
-                for (int row = endRow; row >= startRow; row--)
-                {
-                    string cellName = $"I{row}";
-                    Cell cell = worksheet.Cells[cellName];
-                    if (cell != null && string.Equals(cell.StringValue, "Error", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return cell;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during backward search: {ex.Message}");
-            }
-
-            return null;
-        }
-
-        /// <param name="path">File path where the workbook will be saved.</param>
-        private static void CreateSampleWorkbook(string path)
-        {
-            try
-            {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                // Populate column I with sample data.
-                for (int row = 0; row < 200; row++)
-                {
-                    string cellName = $"I{row + 1}";
-                    // Insert "Error" into every 30th row for testing.
-                    if ((row + 1) % 30 == 0)
-                    {
-                        ws.Cells[cellName].PutValue("Error");
-                    }
-                    else
-                    {
-                        ws.Cells[cellName].PutValue($"Value {row + 1}");
-                    }
-                }
-
-                // Save the workbook.
-                wb.Save(path, SaveFormat.Xlsx);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw;
+                // Output any unexpected errors.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

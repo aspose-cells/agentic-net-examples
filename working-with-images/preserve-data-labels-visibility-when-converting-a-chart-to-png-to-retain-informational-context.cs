@@ -1,94 +1,84 @@
-// Title: Export an Aspose.Cells column chart to PNG while preserving data labels in C#
-// Common Searches: C# Aspose.Cells save chart as PNG with data labels displayed | How to keep category and value labels on chart image using Aspose.Cells | Aspose.Cells chart ToImage preserve data labels in PNG output | Export column chart with data labels to high‑resolution PNG in .NET | Aspose.Cells ImageOrPrintOptions PNG retain data labels
-// Tags: Aspose.Cells export chart PNG with data labels | ImageOrPrintOptions high‑resolution PNG rendering | preserve chart data labels during image conversion | column chart data label visibility C# | chart image generation Aspose.Cells .NET
+// Title: How to export a column chart with visible data labels to PNG using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export column chart to PNG with data labels shown | preserve chart data labels when converting to PNG with Aspose.Cells | set ImageOrPrintOptions for high‑resolution PNG output of a chart in Aspose.Cells | chart.ToImage PNG export keeping category and value labels in C# | Aspose.Cells chart image export retaining data label formatting
+// Tags: column chart PNG export Aspose.Cells | preserve data label text Aspose.Cells | ImageOrPrintOptions high‑resolution PNG Aspose.Cells | C# Aspose.Cells ToImage with data labels | chart rendering options PNG Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing; // Needed for ImageType enum
 
 namespace PreserveChartDataLabels
 {
-    // The example creates a workbook, populates it with fruit‑sales data, adds a column chart, enables both value and category data labels for each point, configures ImageOrPrintOptions for high‑resolution PNG output, and saves the chart as a PNG file while keeping the data labels visible.
+    // The example creates a workbook, fills cells A1:B5 with category and value data, adds a column chart, enables each point's data labels to show both the value and the category name, configures ImageOrPrintOptions for a 300 dpi PNG with a solid background, and calls chart.ToImage to generate a PNG file that retains the data‑label text.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output PNG file
-            const string outputPng = "ChartWithDataLabels.png";
+            // Path to output PNG file
+            string outputPng = Path.Combine(Environment.CurrentDirectory, "ChartWithDataLabels.png");
 
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a workbook and populate it with sample data
-                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // Header row
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Value");
+                // 2. Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(150);
+                sheet.Cells["A5"].PutValue("Grape");
+                sheet.Cells["B5"].PutValue(60);
 
-                // Sample data
-                string[] categories = { "Apple", "Orange", "Banana", "Grape" };
-                double[] values = { 1200, 850, 1500, 600 };
-
-                for (int i = 0; i < categories.Length; i++)
-                {
-                    cells[$"A{2 + i}"].PutValue(categories[i]);
-                    cells[$"B{2 + i}"].PutValue(values[i]);
-                }
-
-                // ------------------------------------------------------------
-                // 2. Add a chart (Column) and bind it to the data range
-                // ------------------------------------------------------------
+                // 3. Add a column chart
                 int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data source for the chart
+                // 4. Set the data range for the chart
                 chart.NSeries.Add("B2:B5", true);
                 chart.NSeries.CategoryData = "A2:A5";
 
-                // Give the chart a title
-                chart.Title.Text = "Fruit Sales";
-
-                // ------------------------------------------------------------
-                // 3. Enable data labels for each point in the series
-                // ------------------------------------------------------------
+                // 5. Enable data labels for each point in the series
+                // Show the value and the category name to retain full context
                 Series series = chart.NSeries[0];
                 foreach (ChartPoint point in series.Points)
                 {
-                    point.DataLabels.ShowValue = true;          // Show the value
-                    point.DataLabels.ShowCategoryName = true;   // Show the category name
+                    point.DataLabels.ShowValue = true;
+                    point.DataLabels.ShowCategoryName = true;
+                    // Optional: customize label appearance
+                    point.DataLabels.Font.Size = 10;
+                    point.DataLabels.Font.Color = System.Drawing.Color.Black;
                 }
 
-                // ------------------------------------------------------------
-                // 4. Convert the chart to a PNG image while preserving data labels
-                // ------------------------------------------------------------
+                // 6. Configure image options to produce a PNG
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    ImageType = ImageType.Png,          // Correct enum reference
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    // Ensure high resolution for better readability of labels
                     HorizontalResolution = 300,
                     VerticalResolution = 300,
-                    Transparent = false,
-                    OnePagePerSheet = true
+                    // Keep background white (transparent background may hide labels on some viewers)
+                    Transparent = false
                 };
 
-                // Save the chart as an image
+                // 7. Convert the chart to PNG while preserving data labels
+                // Using the overload that accepts ImageOrPrintOptions ensures all settings are applied
                 chart.ToImage(outputPng, imgOptions);
 
-                Console.WriteLine($"Chart image successfully saved to '{Path.GetFullPath(outputPng)}'.");
-                Console.WriteLine("Data labels are visible in the generated PNG.");
+                Console.WriteLine($"Chart image saved successfully to: {outputPng}");
             }
             catch (Exception ex)
             {
-                // Report any unexpected errors – do not hide failures
-                Console.Error.WriteLine("An error occurred while processing the chart:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                // Report any errors without suppressing them
+                Console.WriteLine("An error occurred while creating the chart image:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

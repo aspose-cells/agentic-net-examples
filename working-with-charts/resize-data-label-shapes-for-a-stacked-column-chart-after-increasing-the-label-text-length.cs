@@ -1,100 +1,94 @@
-// Title: Enable and style data labels on a stacked column chart with Aspose.Cells for .NET
-// Common Searches: asp.net how to enable data labels on a stacked column chart using Aspose.Cells | increase data label font size and make it bold in Aspose.Cells chart series C# | show values in chart data labels programmatically with Aspose.Cells | use reflection to set HasDataLabels property for compatibility with older Aspose.Cells versions | apply formatting to chart data labels across all series in a workbook with Aspose.Cells
-// Tags: enable data labels Aspose.Cells chart | set data label font size C# Aspose.Cells | stacked column chart label styling .NET | reflection workaround HasDataLabels Aspose.Cells | format chart series data labels programmatically | apply bold font to chart data labels Aspose.Cells
+// Title: Resize data label shapes and set a fixed width for stacked column chart labels in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set fixed width for stacked column chart data labels | prevent data label shape from auto‑resizing in an Aspose.Cells chart | shrink font automatically for long data label text in Aspose.Cells stacked column chart | increase data label text length without changing label size using Aspose.Cells .NET | adjust chart point label width and enable auto‑scale font in Aspose.Cells
+// Tags: stacked column chart data label width Aspose.Cells | disable automatic label shape resize Aspose.Cells | auto scale font for chart data labels .NET | fixed width data labels Aspose.Cells chart | chart point label customization Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds sample data, builds a stacked column chart, enables data labels, assigns a longer text to each point, disables automatic shape resizing, sets a fixed label width of 150 points, turns on auto‑scaling of the font, and saves the workbook as an XLSX file.
+class Program
 {
-    // The code loads an existing workbook, accesses the first worksheet’s stacked column chart, iterates through each series, enables data labels (using reflection for older Aspose.Cells versions), configures the labels to show values, sets the label font to 12‑point bold, and saves the modified workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 2. Fill the worksheet with sample data for a stacked column chart.
+            // -----------------------------------------------------------------
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["C1"].PutValue("Series2");
+
+            worksheet.Cells["A2"].PutValue("Q1");
+            worksheet.Cells["A3"].PutValue("Q2");
+            worksheet.Cells["A4"].PutValue("Q3");
+
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
+
+            worksheet.Cells["C2"].PutValue(15);
+            worksheet.Cells["C3"].PutValue(25);
+            worksheet.Cells["C4"].PutValue(35);
+
+            // -----------------------------------------------------------------
+            // 3. Add a stacked column chart.
+            // -----------------------------------------------------------------
+            // Use the correct ChartType enum value for a stacked column chart.
+            int chartIndex = worksheet.Charts.Add(ChartType.ColumnStacked, 5, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
+
+            // Set the data range for the series and categories.
+            chart.NSeries.Add("B2:C4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // Enable data labels for each series and set a default position.
+            foreach (Series series in chart.NSeries)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                series.DataLabels.ShowValue = true;
+                series.DataLabels.Position = LabelPositionType.Center;
             }
 
-            try
+            // -----------------------------------------------------------------
+            // 4. Increase the label text length and resize the label shapes.
+            // -----------------------------------------------------------------
+            foreach (Series series in chart.NSeries)
             {
-                // Load the existing workbook that contains a stacked column chart
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one chart
-                if (sheet.Charts.Count == 0)
+                foreach (ChartPoint point in series.Points)
                 {
-                    Console.WriteLine("Error: No charts found on the first worksheet.");
-                    return;
+                    // Create a longer label text.
+                    point.DataLabels.Text = "Long label for data point";
+
+                    // Prevent the shape from automatically resizing to fit the text.
+                    point.DataLabels.IsResizeShapeToFitText = false;
+
+                    // Set a fixed width (in points – 1/4000 of the chart area).
+                    // Although Width is obsolete, it still works for this example.
+                    point.DataLabels.Width = 150;
+
+                    // Allow the font size to shrink if the text still does not fit.
+                    point.DataLabels.AutoScaleFont = true;
                 }
-
-                // Get the first chart on the sheet (assumed to be a stacked column chart)
-                Chart chart = sheet.Charts[0];
-
-                // Ensure the chart has at least one series
-                if (chart.NSeries.Count == 0)
-                {
-                    Console.WriteLine("Error: The chart does not contain any series.");
-                    return;
-                }
-
-                // Iterate through each series in the chart
-                for (int s = 0; s < chart.NSeries.Count; s++)
-                {
-                    Series series = chart.NSeries[s];
-
-                    // Enable data labels if the API supports it (guarded by null checks)
-                    if (series.DataLabels != null)
-                    {
-                        // Show values on data labels
-                        // Note: Some older Aspose.Cells versions may not expose HasDataLabels or IsValueShown.
-                        // The following properties are set only when available.
-                        try
-                        {
-                            // Attempt to enable data labels via reflection for compatibility with older versions
-                            var hasDataLabelsProp = series.GetType().GetProperty("HasDataLabels");
-                            if (hasDataLabelsProp != null && hasDataLabelsProp.CanWrite)
-                            {
-                                hasDataLabelsProp.SetValue(series, true);
-                            }
-
-                            var isValueShownProp = series.DataLabels.GetType().GetProperty("IsValueShown");
-                            if (isValueShownProp != null && isValueShownProp.CanWrite)
-                            {
-                                isValueShownProp.SetValue(series.DataLabels, true);
-                            }
-                        }
-                        catch
-                        {
-                            // Ignore reflection errors; continue with formatting only
-                        }
-
-                        // Apply formatting to the data labels for better visibility
-                        series.DataLabels.Font.Size = 12;
-                        series.DataLabels.Font.IsBold = true;
-                    }
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            catch (Exception ex)
-            {
-                // Catch any unexpected errors during processing
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "StackedColumnDataLabelsResized.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

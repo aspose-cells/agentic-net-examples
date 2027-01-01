@@ -1,79 +1,83 @@
-// Title: Clone an existing PivotTable to a new worksheet while preserving layout and formatting with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy PivotTable to another worksheet preserving style | duplicate a PivotTable programmatically using Aspose.Cells .NET | clone PivotTable layout and formatting in C# Aspose.Cells example | preserve PivotTable field arrangement when cloning sheet with Aspose.Cells | Aspose.Cells keep PreserveCellFormattingOnUpdate after pivot duplication
-// Tags: Aspose.Cells PivotTableCollection.Add usage | copy PivotTable field layout Aspose.Cells | preserve cell formatting on pivot refresh Aspose.Cells | duplicate PivotTable style Aspose.Cells | save workbook as XLSX Aspose.Cells C#
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace ClonePivotTableDemo
 {
-    // The example creates a workbook, fills it with sample data, and builds an original PivotTable with row, column, and data fields. It applies a built‑in style and enables PreserveCellFormattingOnUpdate. A new worksheet is added, a second PivotTable is created using the same source range, and the field layout, style, and formatting settings are copied from the original. Both pivots are refreshed and calculated, and the workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a workbook and fill it with sample data
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 1. Create a workbook with sample data and a pivot table.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sourceSheet = workbook.Worksheets[0];
                 Cells cells = sourceSheet.Cells;
 
-                // Header
-                cells["A1"].PutValue("Fruit");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
-
-                // Data rows
-                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry" };
-                int[] years = { 2020, 2021 };
-                int row = 1;
-                Random rnd = new Random();
-                foreach (int year in years)
+                // Populate sample data (A1:C9)
+                string[,] data = new string[,]
                 {
-                    foreach (string fruit in fruits)
+                    { "fruit", "year", "amount" },
+                    { "grape", "2020", "50" },
+                    { "blueberry", "2020", "60" },
+                    { "kiwi", "2020", "70" },
+                    { "cherry", "2020", "80" },
+                    { "grape", "2021", "90" },
+                    { "blueberry", "2021", "100" },
+                    { "kiwi", "2021", "110" },
+                    { "cherry", "2021", "120" }
+                };
+
+                for (int r = 0; r < data.GetLength(0); r++)
+                {
+                    for (int c = 0; c < data.GetLength(1); c++)
                     {
-                        cells[row, 0].PutValue(fruit);
-                        cells[row, 1].PutValue(year);
-                        cells[row, 2].PutValue(rnd.Next(50, 150));
-                        row++;
+                        cells[r, c].PutValue(data[r, c]);
                     }
                 }
 
-                // ------------------------------------------------------------
-                // 2. Create the original PivotTable on the source sheet
-                // ------------------------------------------------------------
+                // Define the source range (no leading '=' required for the new API)
+                string sourceRange = "Sheet1!A1:C9";
+
+                // Add a pivot table on the same sheet (starting at A12)
                 PivotTableCollection pivots = sourceSheet.PivotTables;
-                string sourceRange = "=Sheet1!A1:C9"; // same range used for both pivots
-                int pivotIndex = pivots.Add(sourceRange, "E3", "OriginalPivot");
-                PivotTable originalPivot = pivots[pivotIndex];
+                PivotTableCreateOptions options = new PivotTableCreateOptions(); // default options
+                PivotTable originalPivot = pivots.Add(sourceRange, 11, 0, options); // A12 => row 11, column 0
+                originalPivot.Name = "OriginalPivot";
 
-                // Add fields to the pivot table
-                originalPivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                originalPivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                originalPivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                // Configure the pivot table
+                originalPivot.AddFieldToArea(PivotFieldType.Row, "fruit");
+                originalPivot.AddFieldToArea(PivotFieldType.Column, "year");
+                originalPivot.AddFieldToArea(PivotFieldType.Data, "amount");
 
-                // Apply a built‑in style and preserve formatting on refresh
+                // Apply a built‑in style
                 originalPivot.PivotTableStyleName = "PivotStyleLight16";
+
+                // Preserve formatting when the pivot is refreshed
                 originalPivot.PreserveCellFormattingOnUpdate = true;
 
-                // Refresh and calculate the original pivot
-                originalPivot.RefreshData();   // correct method
+                // Refresh data so the pivot is fully built
+                originalPivot.PivotCache.Refresh();
                 originalPivot.CalculateData();
 
-                // ------------------------------------------------------------
-                // 3. Clone the PivotTable to a new worksheet
-                // ------------------------------------------------------------
-                Worksheet cloneSheet = workbook.Worksheets.Add("ClonedPivotSheet");
+                // -----------------------------------------------------------------
+                // 2. Clone the pivot table to a new worksheet.
+                // -----------------------------------------------------------------
+                // Create a new worksheet that will receive the cloned pivot.
+                Worksheet destSheet = workbook.Worksheets.Add("ClonedPivotSheet");
 
-                // Add a new pivot table on the clone sheet using the same source range
-                int clonedIndex = cloneSheet.PivotTables.Add(sourceRange, "A3", "ClonedPivot");
-                PivotTable clonedPivot = cloneSheet.PivotTables[clonedIndex];
+                // Add a new pivot table on the destination sheet using the same source range.
+                PivotTable clonedPivot = destSheet.PivotTables.Add(sourceRange, 0, 0, new PivotTableCreateOptions());
+                clonedPivot.Name = "ClonedPivot";
 
-                // Copy field layout from the original pivot
+                // Copy style and formatting settings.
+                clonedPivot.PivotTableStyleName = originalPivot.PivotTableStyleName;
+                clonedPivot.PreserveCellFormattingOnUpdate = originalPivot.PreserveCellFormattingOnUpdate;
+
+                // Copy field layout (row, column, data, page).
                 foreach (PivotField field in originalPivot.RowFields)
                     clonedPivot.AddFieldToArea(PivotFieldType.Row, field.Name);
                 foreach (PivotField field in originalPivot.ColumnFields)
@@ -83,25 +87,25 @@ namespace ClonePivotTableDemo
                 foreach (PivotField field in originalPivot.PageFields)
                     clonedPivot.AddFieldToArea(PivotFieldType.Page, field.Name);
 
-                // Copy style and formatting settings
-                clonedPivot.PivotTableStyleName = originalPivot.PivotTableStyleName;
-                clonedPivot.PreserveCellFormattingOnUpdate = originalPivot.PreserveCellFormattingOnUpdate;
-
-                // Refresh and calculate the cloned pivot
-                clonedPivot.RefreshData();
+                // Refresh the cloned pivot.
+                clonedPivot.PivotCache.Refresh();
                 clonedPivot.CalculateData();
 
-                // ------------------------------------------------------------
-                // 4. Save the workbook
-                // ------------------------------------------------------------
-                string outputPath = "ClonedPivotTable.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Verify that the cloned pivot retains the same style.
+                Console.WriteLine("Cloned pivot style: " + clonedPivot.PivotTableStyleName);
+                Console.WriteLine("Preserve formatting flag: " + clonedPivot.PreserveCellFormattingOnUpdate);
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook.
+                // -----------------------------------------------------------------
+                string outFile = "ClonedPivotTable.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while cloning the PivotTable:");
-                Console.WriteLine(ex.Message);
+                // Log any unexpected errors.
+                Console.WriteLine("An error occurred: " + ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }
         }

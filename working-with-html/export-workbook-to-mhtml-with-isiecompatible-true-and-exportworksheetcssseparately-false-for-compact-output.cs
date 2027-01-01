@@ -1,66 +1,58 @@
-// Title: Export an Aspose.Cells workbook to a single‑file MHTML with IE compatibility and embedded CSS using C#
-// Common Searches: c# aspose.cells save workbook as mhtml with IsIECompatible true | how to generate compact MHTML from Excel using Aspose.Cells HtmlSaveOptions | asp.net export Excel to .mht with embedded images base64 | disable separate CSS files when exporting workbook to MHTML with Aspose.Cells | create IE‑compatible MHTML output from a workbook in C#
-// Tags: Aspose.Cells MHTML export with IE compatibility | HtmlSaveOptions ExportWorksheetCSSSeparately false | Export images as Base64 in MHTML Aspose.Cells | compact single‑file MHTML output C# | save workbook as .mht using Aspose.Cells
+// Title: Create a single‑file MHTML from an Excel workbook with IE‑compatible markup and merged CSS using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to MHTML with IE compatibility | Generate a single MHTML file from an Excel workbook using Aspose.Cells | Save Excel as MHTML without separate CSS files in .NET | How to set ExportWorksheetCSSSeparately false in Aspose.Cells HtmlSaveOptions | Embed images as Base64 when exporting Excel to MHTML with Aspose.Cells
+// Tags: Aspose.Cells HtmlSaveOptions MHTML export | IsIECompatible true Aspose.Cells | ExportWorksheetCSSSeparately false Aspose.Cells | ExportImagesAsBase64 MHTML Aspose.Cells | single-file MHTML Excel Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
 namespace ExportWorkbookToMhtml
 {
-    // The example creates a workbook, fills it with sample data, configures HtmlSaveOptions for MHTML with IsIECompatible enabled, disables separate CSS files, embeds images as Base64, and saves the result as a self‑contained .mht file while ensuring the output directory exists and handling exceptions.
+    // The example loads an .xlsx workbook, configures HtmlSaveOptions for MHTML with IsIECompatible=true, ExportWorksheetCSSSeparately=false, and ExportImagesAsBase64=true, then saves the workbook as a single .mht file. It also supports command‑line input/output paths and basic error handling.
     class Program
     {
         static void Main(string[] args)
         {
+            // Input and output file paths (default values)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.mht";
+
+            // Override with command‑line arguments if provided
+            if (args.Length >= 1)
+                inputPath = args[0];
+            if (args.Length >= 2)
+                outputPath = args[1];
+
             try
             {
-                // Create a new workbook and add some sample data
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "SampleData";
+                // Verify that the input workbook exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-                // Populate the worksheet with sample values
-                sheet.Cells["A1"].PutValue("Product");
-                sheet.Cells["B1"].PutValue("Quantity");
-                sheet.Cells["C1"].PutValue("Price");
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(120);
-                sheet.Cells["C2"].PutValue(0.5);
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(85);
-                sheet.Cells["C3"].PutValue(0.3);
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue(60);
-                sheet.Cells["C4"].PutValue(1.2);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
                 // Configure HTML save options for MHTML output
                 HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.MHtml)
                 {
-                    // Enable IE compatibility mode
+                    // Make the generated MHTML IE‑compatible
                     IsIECompatible = true,
 
-                    // Export CSS together with the HTML (compact output)
+                    // Do not create a separate CSS file for each worksheet (compact output)
                     ExportWorksheetCSSSeparately = false,
 
-                    // Embed images as Base64 to keep the MHTML self‑contained
+                    // Embed images as Base64 to keep everything inside the MHTML file
                     ExportImagesAsBase64 = true
                 };
-
-                // Define output file path
-                string outputPath = "WorkbookExport.mht";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
 
                 // Save the workbook as MHTML using the configured options
                 workbook.Save(outputPath, saveOptions);
 
-                Console.WriteLine($"Workbook successfully exported to MHTML at: {outputPath}");
+                Console.WriteLine($"Workbook successfully exported to MHTML: {outputPath}");
             }
             catch (Exception ex)
             {

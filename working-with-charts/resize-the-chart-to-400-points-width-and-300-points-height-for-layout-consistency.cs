@@ -1,54 +1,55 @@
-// Title: Resize a column chart to 400 × 300 points with Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# set column chart width to 400 points | How to change chart height to 300 points using Aspose.Cells API | Programmatically adjust Excel chart dimensions in C# with Aspose.Cells | Set ChartObject.Width and Height properties in Aspose.Cells example | Resize chart object in generated XLSX file using Aspose.Cells C#
-// Tags: Aspose.Cells chartobject width property | Aspose.Cells chartobject height property | C# resize Excel chart dimensions | column chart size adjustment Aspose.Cells | set chart size points Aspose.Cells
+// Title: Resize an Aspose.Cells chart to 400 × 300 points using C#
+// Common Searches: Aspose.Cells C# set chart width to 400 points | how to change chart height to 300 points with Aspose.Cells | programmatically resize chart object dimensions in Aspose.Cells .NET | disable automatic plot area sizing for precise chart size Aspose.Cells | set chartobject size in points Aspose.Cells C# example
+// Tags: chartobject width property Aspose.Cells | chartobject height property Aspose.Cells | disable plotarea autosize Aspose.Cells | chart resizing points Aspose.Cells C# | set chart dimensions programmatically Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ChartResizeDemo
+// The example creates a workbook, adds sample data, inserts a column chart, then sets the chart's ChartObject Width to 400 points and Height to 300 points, disables automatic plot area sizing, and saves the result as ResizedChart.xlsx.
+class Program
 {
-    // The sample creates a workbook, adds data, inserts a column chart, then uses ChartObject.Width = 400 and ChartObject.Height = 300 to resize the chart to 400 × 300 points before saving the file as ResizedChart.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+        // Create a new workbook
+        Workbook workbook = new Workbook();
 
-            // Populate some sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
 
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
+        // Populate some sample data for the chart
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["A2"].PutValue("A");
+        sheet.Cells["A3"].PutValue("B");
+        sheet.Cells["A4"].PutValue("C");
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-            Chart chart = sheet.Charts[chartIndex];
+        sheet.Cells["B1"].PutValue("Value");
+        sheet.Cells["B2"].PutValue(10);
+        sheet.Cells["B3"].PutValue(20);
+        sheet.Cells["B4"].PutValue(30);
 
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+        // Add a column chart to the worksheet
+        // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+        Chart chart = sheet.Charts[chartIndex];
 
-            // Resize the chart: width = 400 points, height = 300 points
-            // ChartObject represents the shape that contains the chart.
-            chart.ChartObject.Width = 400;   // Width in points
-            chart.ChartObject.Height = 300;  // Height in points
+        // Set the data range for the chart
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
 
-            // Optional: give the chart a title so the result is obvious
-            chart.Title.Text = "Sample Column Chart";
+        // Resize the chart to 400 points width and 300 points height
+        // ChartObject is a Shape that represents the chart container.
+        // Width and Height are measured in points.
+        chart.ChartObject.Width = 400;   // 400 points
+        chart.ChartObject.Height = 300;  // 300 points
 
-            // Save the workbook to a file
-            string outputPath = "ResizedChart.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+        // Optional: turn off automatic sizing of the plot area to keep the dimensions exact
+        chart.PlotArea.IsAutomaticSize = false;
 
-            Console.WriteLine($"Chart resized to 400x300 points and saved to '{outputPath}'.");
-        }
+        // Save the workbook
+        string outputPath = "ResizedChart.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Chart resized to 400x300 points and saved to '{outputPath}'.");
     }
 }

@@ -1,47 +1,52 @@
-// Title: Display hidden rows and columns during Excel to PDF conversion with Aspose.Cells for .NET (C#)
-// Common Searches: how to include hidden rows and columns in PDF export using Aspose.Cells C# | Aspose.Cells C# convert Excel to PDF while showing hidden cells | set Workbook.Settings to make hidden rows visible in PDF output Aspose.Cells | C# reflection to enable IsHiddenRowsAndColumnsVisible property in Aspose.Cells | export Excel workbook to PDF with hidden rows displayed using Aspose.Cells .NET
-// Tags: Aspose.Cells show hidden rows PDF export | Workbook.Settings IsHiddenRowsAndColumnsVisible C# | Excel to PDF conversion with visible hidden columns Aspose | reflection set Aspose.Cells property for PDF output | control hidden rows visibility in PDF with Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, uses reflection to set Workbook.Settings.IsHiddenRowsAndColumnsVisible to true when the property exists, and saves the workbook as a PDF so that hidden rows and columns are rendered visible; it also includes file‑existence validation and exception handling.
-class Program
+namespace AsposeCellsPdfHiddenDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to make hidden rows and columns visible (if the property exists in the current version)
-            var settings = workbook.Settings;
-            var prop = settings.GetType().GetProperty("IsHiddenRowsAndColumnsVisible");
-            if (prop != null && prop.CanWrite)
+            try
             {
-                prop.SetValue(settings, true);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-            // Save the workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF successfully created at '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an informative message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Populate some data
+                sheet.Cells["A1"].PutValue("Visible Row/Column");
+                sheet.Cells["A2"].PutValue("This row will be hidden");
+                sheet.Cells["B1"].PutValue("This column will be hidden");
+                sheet.Cells["B2"].PutValue("Hidden cell");
+
+                // Hide the second row (index 1) and second column (index 1)
+                sheet.Cells.Rows[1].IsHidden = true;      // Row 2 hidden
+                sheet.Cells.Columns[1].IsHidden = true;   // Column B hidden
+
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false,
+                    Compliance = PdfCompliance.PdfA1b
+                    // Hidden rows/columns are omitted by default in recent versions
+                };
+
+                // Define output PDF file path
+                string outputPdf = "HiddenRowsColumnsDemo.pdf";
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"PDF generated successfully: {outputPdf}");
+                Console.WriteLine("Hidden rows and columns are omitted from the PDF output.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while generating the PDF:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

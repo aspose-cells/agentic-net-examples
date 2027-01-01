@@ -1,43 +1,70 @@
-// Title: Convert HTML to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: how to load an HTML file into Aspose.Cells workbook in C# | Aspose.Cells PDFSaveOptions to control image quality when saving PDF | reduce PDF file size when converting HTML with Aspose.Cells C# | C# example for converting HTML to PDF with Aspose.Cells | set high image compression level in Aspose.Cells PDF export
-// Tags: Aspose.Cells HTML to PDF conversion | PdfSaveOptions image compression control | Aspose.Cells PDF size optimization | load HTML workbook Aspose.Cells | C# Aspose.Cells PDF export example
+// Title: Convert an HTML file to a compressed PDF with image resampling using Aspose.Cells for .NET (C#)
+// Common Searches: c# convert html to pdf with image compression using Aspose.Cells | set jpeg quality and ppi in PdfSaveOptions for html to pdf conversion | asp.net reduce pdf file size when converting html with Aspose.Cells | apply Flate compression in Aspose.Cells PDF output example
+// Tags: image resampling with PdfSaveOptions | set JPEG quality for PDF images Aspose.Cells | Flate compression for PDF output Aspose.Cells | C# workbook save as compressed PDF | reduce PDF size from HTML conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks for an input HTML file, loads it into an Aspose.Cells Workbook using HtmlLoadOptions, creates a PdfSaveOptions object with default settings, and saves the workbook as a PDF while handling exceptions.
-class Program
+namespace HtmlToPdfConversion
 {
-    static void Main()
+    // The C# program loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions to resample images at 96 PPI with 50 % JPEG quality, applies Flate core compression, ensures the output directory exists, and saves the workbook as a compressed PDF.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.pdf";
+            // Define input HTML file and output PDF file paths.
+            // Adjust these paths as needed for your environment.
+            string inputHtmlPath = "input.html";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input HTML file exists before loading
-            if (!File.Exists(inputPath))
+            // Verify that the input HTML file exists.
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.Error.WriteLine($"Error: The input HTML file \"{inputHtmlPath}\" was not found.");
                 return;
             }
 
-            // Load the HTML file into a workbook
-            var loadOptions = new HtmlLoadOptions();
-            var workbook = new Workbook(inputPath, loadOptions);
+            try
+            {
+                // Load the HTML file into a Workbook.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
 
-            // Configure PDF save options (using defaults)
-            var pdfOptions = new PdfSaveOptions();
+                // Configure PDF save options for high image compression.
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Desired PPI (pixels per inch) – lower values reduce image resolution.
+                // JPEG quality – lower values increase compression (0‑100, where 0 is maximum compression).
+                int desiredPpi = 96;      // Email‑quality resolution.
+                int jpegQuality = 50;    // Moderate compression; adjust lower for smaller files.
+
+                pdfSaveOptions.SetImageResample(desiredPpi, jpegQuality);
+
+                // Enable PDF core compression (Flate) to further reduce file size.
+                pdfSaveOptions.PdfCompression = PdfCompressionCore.Flate;
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as a PDF file using the configured options.
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+
+                Console.WriteLine($"HTML file \"{inputHtmlPath}\" successfully converted to PDF \"{outputPdfPath}\".");
+                Console.WriteLine($"Image resample PPI: {desiredPpi}, JPEG quality: {jpegQuality}%.");
+            }
+            catch (Exception ex)
+            {
+                // Output detailed error information.
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

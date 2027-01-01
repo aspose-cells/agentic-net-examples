@@ -1,92 +1,155 @@
-// Title: Extract Excel worksheet error‑checking options with Aspose.Cells for .NET and generate a text report
-// Common Searches: Aspose.Cells C# read worksheet error checking settings and export to txt | How to get ErrorCheckingOptions from a workbook using Aspose.Cells .NET | Generate a report of Excel error‑checking flags with Aspose.Cells in C# | Retrieve and log Excel error checking configuration via Aspose.Cells reflection | Save Aspose.Cells worksheet validation settings to a text file
-// Tags: Aspose.Cells error checking options extraction | C# extract Excel worksheet error checking flags | Aspose.Cells Settings.ErrorCheckingOptions reflection access | text file report of Excel error checking status | audit Excel error checking configuration with Aspose.Cells
-
 using System;
 using System.IO;
 using System.Text;
+using System.Reflection;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook using Aspose.Cells for .NET, accesses the Settings.ErrorCheckingOptions object via reflection to handle version differences, enumerates each error‑checking flag (formula, number stored as text, inconsistent formula, etc.), builds a formatted text report indicating enabled or disabled status, and writes the report to a .txt file while gracefully handling unsupported library versions.
-class Program
+namespace ErrorCheckReportGenerator
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage: ErrorCheckReportGenerator.exe <inputWorkbookPath> [outputReportPath]
+        /// If outputReportPath is omitted, "ErrorCheckReport.txt" will be created in the same folder as the input file.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Input and output file paths.
-            const string inputPath = "input.xlsx";
-            const string outputPath = "ErrorCheckingReport.txt";
-
-            // Verify that the input workbook exists.
-            if (!File.Exists(inputPath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Please provide the path to the workbook as the first argument.");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to obtain error‑checking options via reflection (API may differ between versions).
-            dynamic errorOptions = GetErrorCheckingOptions(workbook);
-
-            // Prepare a StringBuilder for the report.
-            StringBuilder report = new StringBuilder();
-
-            report.AppendLine("Worksheet Error‑Checking Settings Report");
-            report.AppendLine($"Generated on: {DateTime.Now}");
-            report.AppendLine();
-
-            if (errorOptions != null)
+            string workbookPath = args[0];
+            if (!File.Exists(workbookPath))
             {
-                // Log each error‑checking option if available.
-                report.AppendLine($"Formula error checking: {(errorOptions.IsFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Number stored as text error checking: {(errorOptions.IsNumberStoredAsTextErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Inconsistent formula error checking: {(errorOptions.IsInconsistentFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Empty cell reference error checking: {(errorOptions.IsEmptyCellReferenceErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"List data validation error checking: {(errorOptions.IsListDataValidationErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Unlocked formula error checking: {(errorOptions.IsUnlockedFormulaErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Smart tag error checking: {(errorOptions.IsSmartTagErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-                report.AppendLine($"Background error checking: {(errorOptions.IsBackgroundErrorCheckingEnabled ? "Enabled" : "Disabled")}");
-            }
-            else
-            {
-                report.AppendLine("Error checking options are not supported in this Aspose.Cells version.");
+                Console.WriteLine($"File not found: {workbookPath}");
+                return;
             }
 
-            // Write the report to the output file.
-            File.WriteAllText(outputPath, report.ToString());
+            string reportPath = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(workbookPath) ?? Environment.CurrentDirectory,
+                               "ErrorCheckReport.txt");
 
-            Console.WriteLine($"Report generated successfully at: {outputPath}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                StringBuilder reportBuilder = new StringBuilder();
+
+                reportBuilder.AppendLine($"Error‑Checking Report for workbook: {Path.GetFileName(workbookPath)}");
+                reportBuilder.AppendLine($"Generated on: {DateTime.Now}");
+                reportBuilder.AppendLine(new string('=', 60));
+
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    reportBuilder.AppendLine();
+                    reportBuilder.AppendLine($"Worksheet: {sheet.Name}");
+                    reportBuilder.AppendLine(new string('-', 30));
+
+                    ErrorCheckOptionCollection options = sheet.ErrorCheckOptions;
+                    if (options == null || options.Count == 0)
+                    {
+                        reportBuilder.AppendLine("No error‑checking options defined.");
+                        continue;
+                    }
+
+                    for (int i = 0; i < options.Count; i++)
+                    {
+                        ErrorCheckOption option = options[i];
+                        reportBuilder.AppendLine($"Option #{i + 1}:");
+
+                        // Enumerate all possible ErrorCheckType values
+                        foreach (ErrorCheckType checkType in Enum.GetValues(typeof(ErrorCheckType)))
+                        {
+                            bool isEnabled;
+                            try
+                            {
+                                isEnabled = IsErrorCheckEnabled(option, checkType);
+                            }
+                            catch
+                            {
+                                // If the API does not support the check type, skip it
+                                continue;
+                            }
+
+                            if (isEnabled)
+                            {
+                                string rangesText = GetOptionRangesText(option);
+                                reportBuilder.AppendLine($"  • {checkType} : Enabled");
+                                if (!string.IsNullOrEmpty(rangesText))
+                                {
+                                    reportBuilder.AppendLine($"      Ranges: {rangesText}");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Write the report to file
+                File.WriteAllText(reportPath, reportBuilder.ToString(), Encoding.UTF8);
+                Console.WriteLine($"Report successfully written to: {reportPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Determines whether a specific error‑check type is enabled for the given option.
+        /// Uses reflection to stay compatible with different Aspose.Cells versions.
+        /// </summary>
+        private static bool IsErrorCheckEnabled(ErrorCheckOption option, ErrorCheckType type)
         {
-            // Catch any unexpected errors.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Try method named "GetErrorCheck"
+            MethodInfo getMethod = option.GetType().GetMethod("GetErrorCheck", new[] { typeof(ErrorCheckType) });
+            if (getMethod != null && getMethod.ReturnType == typeof(bool))
+            {
+                return (bool)getMethod.Invoke(option, new object[] { type });
+            }
+
+            // Fallback to method named "IsErrorCheckEnabled"
+            MethodInfo isMethod = option.GetType().GetMethod("IsErrorCheckEnabled", new[] { typeof(ErrorCheckType) });
+            if (isMethod != null && isMethod.ReturnType == typeof(bool))
+            {
+                return (bool)isMethod.Invoke(option, new object[] { type });
+            }
+
+            // If neither method exists, assume not enabled
+            return false;
         }
-    }
 
-    // Retrieves the ErrorCheckingOptions object via reflection to handle version differences.
-    private static dynamic GetErrorCheckingOptions(Workbook workbook)
-    {
-        try
+        /// <summary>
+        /// Returns a comma‑separated list of cell ranges that the given ErrorCheckOption applies to.
+        /// </summary>
+        private static string GetOptionRangesText(ErrorCheckOption option)
         {
-            var settingsProp = workbook.GetType().GetProperty("Settings");
-            if (settingsProp == null) return null;
+            try
+            {
+                int rangeCount = option.GetCountOfRange();
+                if (rangeCount == 0)
+                    return string.Empty;
 
-            var settingsObj = settingsProp.GetValue(workbook);
-            if (settingsObj == null) return null;
+                string[] ranges = new string[rangeCount];
+                for (int r = 0; r < rangeCount; r++)
+                {
+                    // The GetRange method returns a CellArea structure describing the range.
+                    CellArea area = option.GetRange(r);
+                    string start = CellsHelper.CellIndexToName(area.StartRow, area.StartColumn);
+                    string end = CellsHelper.CellIndexToName(area.EndRow, area.EndColumn);
+                    ranges[r] = (start == end) ? start : $"{start}:{end}";
+                }
 
-            var errorProp = settingsObj.GetType().GetProperty("ErrorCheckingOptions");
-            if (errorProp == null) return null;
-
-            return errorProp.GetValue(settingsObj);
-        }
-        catch
-        {
-            // If any reflection step fails, return null indicating unsupported feature.
-            return null;
+                return string.Join(", ", ranges);
+            }
+            catch
+            {
+                // If the API version does not expose GetRange, we simply return an empty string.
+                return string.Empty;
+            }
         }
     }
 }

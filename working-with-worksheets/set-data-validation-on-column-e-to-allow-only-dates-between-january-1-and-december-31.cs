@@ -1,11 +1,6 @@
-// Title: Create date‑range data validation for column E (E1:E1000) with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to restrict column E to dates between Jan 1 and Dec 31 | C# add Excel data validation for a date range using Aspose.Cells | Set date validation on a specific column in an Excel workbook with Aspose.Cells .NET | Apply Between operator for date validation in an Aspose.Cells worksheet | Example of using Validation.Type Date in Aspose.Cells C#
-// Tags: Aspose.Cells date validation C# | Excel column E data validation Aspose.Cells | C# set validation between dates Aspose.Cells | Worksheet validation date range .NET | Aspose.Cells ValidationType Date example
-
 using System;
 using Aspose.Cells;
 
-// The sample creates a new workbook, defines the cell area covering column E rows 1‑1000, adds a Validation of type Date with the Between operator, sets the allowed dates to 1/1/2023 and 12/31/2023, configures user messages, and saves the file as DateValidation.xlsx.
 class Program
 {
     static void Main()
@@ -16,31 +11,38 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the range for column E (zero‑based column index 4)
-            // Here we apply the validation to rows 0 through 999 (E1:E1000)
-            CellArea dateRange = CellArea.CreateCellArea(0, 4, 999, 4);
+            // Define the cell area that covers the entire column E (zero‑based index 4)
+            // Excel has 1,048,576 rows (0‑based index 0..1,048,575)
+            CellArea columnEArea = new CellArea
+            {
+                StartRow = 0,
+                StartColumn = 4, // Column E
+                EndRow = 1048575,
+                EndColumn = 4
+            };
 
-            // Add a new validation to the worksheet for the defined range
-            int validationIndex = worksheet.Validations.Add(dateRange);
-            Validation validation = worksheet.Validations[validationIndex];
+            // Add a new validation rule to the worksheet
+            ValidationCollection validations = worksheet.Validations;
+            int validationIndex = validations.Add(columnEArea);
+            Validation validation = validations[validationIndex];
 
-            // Configure the validation to allow only dates between Jan 1 and Dec 31 (any year)
+            // Configure the validation to allow only dates between Jan 1 and Dec 31, 2023
             validation.Type = ValidationType.Date;
             validation.Operator = OperatorType.Between;
-            // Use a reference year; Excel will treat the values as dates.
+            // Formula1 and Formula2 accept date strings in a locale‑independent format
             validation.Formula1 = "1/1/2023";
             validation.Formula2 = "12/31/2023";
 
             // Optional: user‑friendly messages
             validation.InputTitle = "Enter a Date";
-            validation.InputMessage = "Please enter a date between Jan 1 and Dec 31.";
+            validation.InputMessage = "Please enter a date between Jan 1 2023 and Dec 31 2023.";
             validation.ErrorTitle = "Invalid Date";
-            validation.ErrorMessage = "The date must be between Jan 1 and Dec 31.";
+            validation.ErrorMessage = "The date must be within the range Jan 1 2023 – Dec 31 2023.";
             validation.ShowInput = true;
             validation.ShowError = true;
 
             // Save the workbook
-            string outputPath = "DateValidation.xlsx";
+            string outputPath = "DateValidationColumnE.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }

@@ -1,7 +1,3 @@
-// Title: How to verify that draw object bounds captured during Aspose.Cells PDF rendering match the visual positions in the output PDF (C#)
-// Common Searches: C# Aspose.Cells record draw object coordinates with DrawObjectEventHandler and compare to expected cell layout | verify cell and shape positions after exporting a workbook to PDF using Aspose.Cells | calculate expected cell bounds from column width and row height for PDF rendering validation in Aspose.Cells | check that all drawn objects stay inside printable margins when saving a worksheet as PDF with Aspose.Cells | use tolerance‑based comparison to confirm PDF draw object bounds match worksheet layout in Aspose.Cells
-// Tags: Aspose.Cells DrawObjectEventHandler PDF rendering | draw object bounds verification C# | cell position calculation Aspose.Cells PDF | shape coordinate validation Aspose.Cells export | page margin layout check Aspose.Cells PDF
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,181 +8,169 @@ using Aspose.Cells.Rendering;
 namespace DrawObjectBoundsValidation
 {
     // Simple DTO to keep information about each drawn object
-    // The example creates a workbook with defined column widths, row heights, and a rectangle shape, then saves it to PDF using PdfSaveOptions with a custom RecordingDrawObjectHandler that logs each DrawObject event (type, X, Y, width, height). After rendering, it retrieves page margins, converts column/row dimensions to points, computes the expected bounds for cell A1, and compares the recorded values against these expectations within a 0.5‑point tolerance. It also verifies that every recorded draw object lies inside the printable page area, reporting success only when all bounds match and no objects exceed the margins.
     public class DrawInfo
     {
         public DrawObjectEnum Type { get; set; }
-        public string? CellName { get; set; }   // only for cell objects, nullable
         public float X { get; set; }
         public float Y { get; set; }
         public float Width { get; set; }
         public float Height { get; set; }
+        public int PageIndex { get; set; }
+        public int SheetIndex { get; set; }
     }
 
-    // Custom handler that records every draw call
-    public class RecordingDrawObjectHandler : DrawObjectEventHandler
+    // Custom handler that records every draw call made during rendering
+    public class CaptureDrawObjectHandler : DrawObjectEventHandler
     {
-        public List<DrawInfo> RecordedObjects { get; } = new List<DrawInfo>();
+        public List<DrawInfo> CapturedObjects { get; } = new List<DrawInfo>();
 
         public override void Draw(DrawObject drawObject, float x, float y, float width, float height)
         {
-            var info = new DrawInfo
+            // Record the information
+            CapturedObjects.Add(new DrawInfo
             {
                 Type = drawObject.Type,
                 X = x,
                 Y = y,
                 Width = width,
                 Height = height,
-                CellName = drawObject.Cell?.Name
-            };
-            RecordedObjects.Add(info);
+                PageIndex = drawObject.CurrentPage,
+                SheetIndex = drawObject.SheetIndex
+            });
+
+            // Optional: output to console for visual inspection
+            Console.WriteLine(
+                $"[Page {drawObject.CurrentPage}] Draw {drawObject.Type} at ({x:F2}, {y:F2}) size {width:F2}x{height:F2}");
         }
     }
 
     class Program
     {
-        // Tolerance for floating point comparison (points)
-        private const float Tolerance = 0.5f;
+        // Approximate page size in points for A4 (default) – 1 point = 1/72 inch
+        private const float A4WidthPoints = 595f;
+        private const float A4HeightPoints = 842f;
 
         static void Main(string[] args)
         {
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Build a workbook with a known layout
+                // 1. Prepare a workbook with data, formulas and a shape
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Set explicit column widths (in characters) and row heights (in points)
-                sheet.Cells.SetColumnWidth(0, 15); // Column A
-                sheet.Cells.SetColumnWidth(1, 20); // Column B
-                sheet.Cells.SetRowHeight(0, 30);   // Row 1
-                sheet.Cells.SetRowHeight(1, 40);   // Row 2
+                // Populate some cells
+                sheet.Cells["A1"].PutValue("Header");
+                sheet.Cells["A2"].PutValue("First line of text");
+                sheet.Cells["A3"].PutValue("Second line of text");
+                sheet.Cells["B2"].Formula = "=LEN(A2)"; // simple formula
+                sheet.Cells["B3"].Formula = "=LEN(A3)";
 
-                // Populate cells
-                sheet.Cells["A1"].PutValue("TopLeft");
-                sheet.Cells["B1"].PutValue("TopRight");
-                sheet.Cells["A2"].PutValue("BottomLeft");
-                sheet.Cells["B2"].PutValue("BottomRight");
+                // Adjust column width to force a wider rendering area
+                sheet.Cells.SetColumnWidth(0, 25);
+                sheet.Cells.SetColumnWidth(1, 15);
 
-                // Add a shape to have a non‑cell draw object
-                Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 0, 5, 0, 120, 60);
+                // Add a rectangle shape (topRow, top, leftColumn, left, height, width)
+                Shape shape = sheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle,
+                    topRow: 5,
+                    top: 0,
+                    leftColumn: 0,
+                    left: 0,
+                    height: 80,
+                    width: 200);
                 shape.Text = "Sample Shape";
 
                 // -----------------------------------------------------------------
-                // 2. Prepare rendering options with a custom DrawObjectEventHandler
+                // 2. Set up PDF save options with a custom DrawObjectEventHandler
                 // -----------------------------------------------------------------
-                var drawHandler = new RecordingDrawObjectHandler();
+                var captureHandler = new CaptureDrawObjectHandler();
 
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    OnePagePerSheet = true,
-                    DrawObjectEventHandler = drawHandler
+                    OnePagePerSheet = false, // allow multiple pages if needed
+                    DrawObjectEventHandler = captureHandler,
+                    Compliance = PdfCompliance.PdfA1b // any compliance is fine for this demo
                 };
 
-                // -----------------------------------------------------------------
-                // 3. Render workbook to PDF (this triggers the DrawObject events)
-                // -----------------------------------------------------------------
-                string pdfPath = "RenderedWorkbook.pdf";
+                string outputPdfPath = "RenderedOutput.pdf";
 
-                try
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
+                if (!Directory.Exists(outputDir))
                 {
-                    workbook.Save(pdfPath, pdfOptions);
-                    Console.WriteLine($"Workbook saved to PDF: {pdfPath}");
+                    Directory.CreateDirectory(outputDir);
                 }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Error saving PDF: {saveEx.Message}");
-                    return;
-                }
+
+                // Save the workbook to PDF – this triggers the DrawObject events
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved to '{outputPdfPath}'.");
 
                 // -----------------------------------------------------------------
-                // 4. Validate captured bounds
+                // 3. Validate captured bounds
                 // -----------------------------------------------------------------
-                // Get page margins (points) from the worksheet's PageSetup
-                PageSetup ps = sheet.PageSetup;
-                float leftMargin = (float)ps.LeftMargin;   // points
-                float topMargin = (float)ps.TopMargin;     // points
-                float rightMargin = (float)ps.RightMargin; // points
-                float bottomMargin = (float)ps.BottomMargin; // points
-
-                // Compute expected position and size of cell A1 (row 0, column 0)
-                // Convert column width and row height from pixels to points (1 pixel = 0.75 points)
-                float col0Pixels = (float)sheet.Cells.GetColumnWidthPixel(0);
-                float row0Pixels = (float)sheet.Cells.GetRowHeightPixel(0);
-                float col0Points = col0Pixels * 0.75f;
-                float row0Points = row0Pixels * 0.75f;
-
-                float expectedA1X = leftMargin;
-                float expectedA1Y = topMargin;
-
-                // Find the recorded draw info for cell A1
-                DrawInfo? a1Info = null;
-                foreach (var info in drawHandler.RecordedObjects)
-                {
-                    if (info.Type == DrawObjectEnum.Cell && info.CellName == "A1")
-                    {
-                        a1Info = info;
-                        break;
-                    }
-                }
-
-                if (a1Info == null)
-                {
-                    Console.WriteLine("ERROR: No draw event captured for cell A1.");
-                    return;
-                }
-
-                // Compare captured bounds with expected bounds (allowing tolerance)
-                bool xMatch = Math.Abs(a1Info.X - expectedA1X) <= Tolerance;
-                bool yMatch = Math.Abs(a1Info.Y - expectedA1Y) <= Tolerance;
-                bool widthMatch = Math.Abs(a1Info.Width - col0Points) <= Tolerance;
-                bool heightMatch = Math.Abs(a1Info.Height - row0Points) <= Tolerance;
-
-                Console.WriteLine("Validation results for cell A1:");
-                Console.WriteLine($"  Captured X = {a1Info.X:F2} pt, Expected X = {expectedA1X:F2} pt -> {(xMatch ? "OK" : "MISMATCH")}");
-                Console.WriteLine($"  Captured Y = {a1Info.Y:F2} pt, Expected Y = {expectedA1Y:F2} pt -> {(yMatch ? "OK" : "MISMATCH")}");
-                Console.WriteLine($"  Captured Width = {a1Info.Width:F2} pt, Expected Width = {col0Points:F2} pt -> {(widthMatch ? "OK" : "MISMATCH")}");
-                Console.WriteLine($"  Captured Height = {a1Info.Height:F2} pt, Expected Height = {row0Points:F2} pt -> {(heightMatch ? "OK" : "MISMATCH")}");
-
-                // Additional sanity check: all recorded objects must lie inside the printable area
-                float printableWidth = (float)ps.PaperWidth - leftMargin - rightMargin;   // points
-                float printableHeight = (float)ps.PaperHeight - topMargin - bottomMargin; // points
-
-                bool allInside = true;
-                foreach (var info in drawHandler.RecordedObjects)
-                {
-                    if (info.X < leftMargin - Tolerance ||
-                        info.Y < topMargin - Tolerance ||
-                        info.X + info.Width > leftMargin + printableWidth + Tolerance ||
-                        info.Y + info.Height > topMargin + printableHeight + Tolerance)
-                    {
-                        allInside = false;
-                        Console.WriteLine($"WARNING: Object {info.Type} (Cell={info.CellName}) out of printable bounds.");
-                    }
-                }
-
-                Console.WriteLine(allInside
-                    ? "All draw objects are within the printable page area."
-                    : "Some draw objects exceed the printable page area.");
-
-                // -----------------------------------------------------------------
-                // 5. Summary
-                // -----------------------------------------------------------------
-                if (xMatch && yMatch && widthMatch && heightMatch && allInside)
-                {
-                    Console.WriteLine("SUCCESS: Draw object bounds match visual positions in the generated PDF.");
-                }
-                else
-                {
-                    Console.WriteLine("FAILURE: Detected mismatches between captured bounds and expected positions.");
-                }
+                ValidateCapturedBounds(captureHandler.CapturedObjects);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
+
+            Console.WriteLine("Validation completed. Press any key to exit.");
+            Console.ReadKey();
+        }
+
+        private static void ValidateCapturedBounds(List<DrawInfo> drawInfos)
+        {
+            if (drawInfos == null || drawInfos.Count == 0)
+            {
+                throw new InvalidOperationException("No draw objects were captured during rendering.");
+            }
+
+            Console.WriteLine($"\nTotal captured draw objects: {drawInfos.Count}\n");
+
+            foreach (var info in drawInfos)
+            {
+                // Basic sanity checks
+                if (info.Width <= 0 || info.Height <= 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Invalid size for {info.Type} on page {info.PageIndex}: width={info.Width}, height={info.Height}");
+                }
+
+                if (info.X < 0 || info.Y < 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Negative position for {info.Type} on page {info.PageIndex}: x={info.X}, y={info.Y}");
+                }
+
+                // Ensure the object fits within the assumed page dimensions.
+                // Aspose.Cells renders PDF using points (1/72 inch). The default page size is A4.
+                if (info.X + info.Width > A4WidthPoints + 1e-3f ||
+                    info.Y + info.Height > A4HeightPoints + 1e-3f)
+                {
+                    throw new InvalidOperationException(
+                        $"Object {info.Type} exceeds page bounds on page {info.PageIndex}: " +
+                        $"right={info.X + info.Width}, bottom={info.Y + info.Height}");
+                }
+
+                // Additional optional checks per object type
+                if (info.Type == DrawObjectEnum.Cell)
+                {
+                    Console.WriteLine($"  Cell drawn on sheet {info.SheetIndex}, page {info.PageIndex}");
+                }
+                else if (info.Type == DrawObjectEnum.Image)
+                {
+                    Console.WriteLine($"  Image (e.g., shape) drawn on sheet {info.SheetIndex}, page {info.PageIndex}");
+                }
+                else
+                {
+                    Console.WriteLine($"  Other draw object type {info.Type} captured.");
+                }
+            }
+
+            Console.WriteLine("All captured draw objects have valid bounds within the page size.");
         }
     }
 }

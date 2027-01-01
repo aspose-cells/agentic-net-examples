@@ -1,41 +1,86 @@
-// Title: Fill a horizontal Excel range with a one‑dimensional int array using variable‑array smart markers in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# fill a row with an int[] using variable array smart marker | How to assign a one‑dimensional collection to a specific range in Aspose.Cells | Create and populate range A1:E1 from an int array with Aspose.Cells .NET | Using Range.Value to write an array to a horizontal range in C# Aspose.Cells | Variable array smart marker example for Excel workbook generation in .NET
-// Tags: smart marker array population Aspose.Cells | assign int array to Excel range C# | horizontal range fill using Range.Value | create range A1:E1 Aspose.Cells | export workbook after array population .NET
+// Title: Use a variable array smart marker to populate rows from a List<Item> in Aspose.Cells for .NET (C#)
+// Common Searches: how to expand a row with &=[Items] smart marker using a List of objects in Aspose.Cells C# | binding a List<Item> to smart markers for Excel export with Aspose.Cells .NET | populate Excel table from a one‑dimensional collection using array marker in Aspose.Cells | C# example of variable array marker with &Items.Name and &Items.Value in Aspose.Cells | Aspose.Cells WorkbookDesigner process array marker for List<T> data source
+// Tags: array smart marker Aspose.Cells C# | WorkbookDesigner bind List<T> to smart markers | expand rows from collection Excel Aspose.Cells | populate worksheet from one-dimensional list | smart marker array marker Excel export
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
+using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-// The example creates a new workbook, defines an int[] of values, creates a horizontal range A1:E1 on the first worksheet, assigns the array to the range via the Range.Value property, and saves the workbook as VariableArrayMarkerExample.xlsx.
-class Program
+namespace AsposeCellsArrayMarkerDemo
 {
-    static void Main()
+    // Simple data class representing a one‑dimensional collection item
+    // The example creates a workbook, defines a List<Item> with Name and Value fields, places smart markers &Items.Name, &Items.Value and an array marker &=[Items] in a template row, binds the list to WorkbookDesigner, processes the markers to repeat the row for each item, and saves the result as ArrayMarkerResult.xlsx.
+    public class Item
     {
-        try
+        public string Name { get; set; }
+        public double Value { get; set; }
+
+        public Item(string name, double value)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // One‑dimensional collection to be placed into the worksheet
-            int[] values = new int[] { 10, 20, 30, 40, 50 };
-
-            // Define the target range that matches the collection size (horizontal fill)
-            // This creates a range covering cells A1 through E1
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1:E1");
-
-            // Fill the range with the collection values
-            range.Value = values;
-
-            // Save the workbook
-            string outputPath = "VariableArrayMarkerExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Name = name;
+            Value = value;
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Prepare the one‑dimensional collection that will be used as a data source
+                // -----------------------------------------------------------------
+                List<Item> items = new List<Item>
+                {
+                    new Item("Apple", 1.25),
+                    new Item("Banana", 0.80),
+                    new Item("Orange", 1.10),
+                    new Item("Grapes", 2.00)
+                };
+
+                // -----------------------------------------------------------------
+                // 2. Create a new workbook and set up the template with smart markers
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Header row
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+
+                // Row that contains field markers
+                // The markers reference the fields of the Item class
+                sheet.Cells["A2"].PutValue("&Items.Name");   // Name field
+                sheet.Cells["B2"].PutValue("&Items.Value"); // Value field
+
+                // Array marker – placed in any cell of the same row (C2 in this case)
+                // This tells Aspose.Cells to repeat the row for each element in the collection
+                sheet.Cells["C2"].PutValue("&=[Items]");
+
+                // -----------------------------------------------------------------
+                // 3. Use WorkbookDesigner to bind the collection to the smart markers
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                // Bind the collection with a name that matches the marker prefix ("Items")
+                designer.SetDataSource("Items", items);
+
+                // Process the smart markers – the array marker will expand the row automatically
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. Save the result
+                // -----------------------------------------------------------------
+                string outputPath = "ArrayMarkerResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

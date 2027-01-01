@@ -1,86 +1,89 @@
-// Title: Add the Microsoft Outlook Object Library reference to a VBA project in an Excel .xlsm workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to programmatically add an Outlook reference to a VBA project with Aspose.Cells in C# | C# code to embed Outlook email sending VBA module into an .xlsm file using Aspose.Cells | Aspose.Cells VbaProject add registered reference example for Outlook automation | create macro-enabled workbook and add Outlook Object Library reference via C# | using Aspose.Cells to insert VBA code that sends email through Outlook
-// Tags: aspose.cells add outlook reference to vba project | c# create macro-enabled xlsm workbook with aspose.cells | vba project add registered reference outlook library | embed outlook sendmail VBA module using aspose.cells | aspose.cells vba module insertion for email automation
+// Title: Add Microsoft Outlook Object Library reference to a VBA project in an XLSM workbook using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net add outlook reference to vba project in excel with aspose.cells | c# register Microsoft Outlook Object Library in a macro‑enabled workbook | how to insert a VBA module that sends email via Outlook using Aspose.Cells | programmatically add a registered reference to a VBA project with Aspose.Cells | save an xlsm file that contains Outlook automation code using Aspose.Cells VbaProject
+// Tags: Aspose.Cells add Outlook reference to VBA project | register Outlook Object Library in XLSM via C# | VbaProject.AddRegisteredReference usage | create VBA module for Outlook email automation | macro‑enabled workbook generation with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsOutlookReferenceDemo
+namespace AsposeCellsVbaOutlookReference
 {
-    // The example creates a macro‑enabled .xlsm workbook, accesses its VbaProject, adds a registered reference to the Microsoft Outlook Object Library, inserts a VBA module that sends an email via Outlook, and saves the workbook using Aspose.Cells for .NET.
+    // The C# example creates a temporary macro‑enabled workbook, loads it, accesses its VbaProject, adds a registered reference to the Microsoft Outlook Object Library, injects a VBA class module that uses Outlook to send email, and saves the final XLSM file to the desktop.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path for the output workbook on the desktop
-            string outputPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                "WorkbookWithOutlookReference.xlsm");
-
             try
             {
-                // 1. Create a new workbook (initially without a VBA project)
+                // Create a new workbook (in memory)
                 Workbook workbook = new Workbook();
 
-                // 2. Save as a macro‑enabled workbook to force creation of a VBA project
-                workbook.Save(outputPath, SaveFormat.Xlsm);
+                // Save as a macro‑enabled file to create a proper VBA project container
+                string tempPath = Path.Combine(Path.GetTempPath(), "temp_outlook_ref.xlsm");
+                workbook.Save(tempPath, SaveFormat.Xlsm);
 
-                // 3. Reload the workbook only if the file was created successfully
-                if (!File.Exists(outputPath))
+                // Load the temporary workbook only if it was created successfully
+                if (File.Exists(tempPath))
                 {
-                    Console.WriteLine($"Failed to create workbook at: {outputPath}");
+                    workbook = new Workbook(tempPath);
+                    File.Delete(tempPath);
+                }
+                else
+                {
+                    Console.WriteLine("Temporary workbook could not be created.");
                     return;
                 }
 
-                workbook = new Workbook(outputPath);
-
-                // 4. Access the VBA project
+                // Access the VBA project
                 VbaProject vbaProject = workbook.VbaProject;
                 if (vbaProject == null)
                 {
-                    Console.WriteLine("Failed to obtain VBA project.");
+                    Console.WriteLine("Failed to obtain VBA project from the workbook.");
                     return;
                 }
 
-                // 5. Add a reference to the Microsoft Outlook Object Library
-                // The libid string corresponds to Outlook 16.0 (Office 2016/365). Adjust if needed.
+                // -----------------------------------------------------------------
+                // 1. Add a reference to the Microsoft Outlook Object Library.
+                // -----------------------------------------------------------------
+                // The libid string follows the format used by VBA for registered references.
+                // Adjust the path if Outlook is installed in a different location or a different version is required.
+                string outlookReferenceName = "Outlook";
                 string outlookLibId = "*\\G{00062FFF-0000-0000-C000-000000000046}#9.0#0#C:\\Program Files\\Microsoft Office\\Office16\\MSOUTL.OLB#Microsoft Outlook 16.0 Object Library";
-                int refIndex = vbaProject.References.AddRegisteredReference("Outlook", outlookLibId);
-                Console.WriteLine($"Outlook reference added at index {refIndex}.");
 
-                // 6. Add a simple VBA module that uses Outlook to send an email
-                // Use VbaModuleType.Class (standard module) as the correct enum value
-                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "OutlookAutomation");
-                VbaModule outlookModule = vbaProject.Modules[moduleIndex];
-                outlookModule.Codes = @"
-Sub SendTestMail()
-    Dim outlookApp As Object
-    Dim mailItem As Object
+                int outlookRefIndex = vbaProject.References.AddRegisteredReference(outlookReferenceName, outlookLibId);
+                Console.WriteLine($"Outlook reference added at index {outlookRefIndex}.");
 
-    Set outlookApp = CreateObject(""Outlook.Application"")
-    Set mailItem = outlookApp.CreateItem(0) ' 0 = olMailItem
+                // -----------------------------------------------------------------
+                // 2. (Optional) Add a VBA module that uses the Outlook reference.
+                // -----------------------------------------------------------------
+                // Use VbaModuleType.Class (standard module type not available in this version)
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "EmailAutomation");
+                VbaModule vbaModule = vbaProject.Modules[moduleIndex];
+                vbaModule.Codes =
+@"Sub SendMail()
+    Dim OutlookApp As Object
+    Set OutlookApp = CreateObject(""Outlook.Application"")
+    Dim Mail As Object
+    Set Mail = OutlookApp.CreateItem(0) ' 0 = olMailItem
+    Mail.To = ""recipient@example.com""
+    Mail.Subject = ""Test Email from VBA""
+    Mail.Body = ""This email was generated by a VBA macro added via Aspose.Cells.""
+    Mail.Send
+End Sub";
 
-    With mailItem
-        .To = ""recipient@example.com""
-        .Subject = ""Test Email from VBA""
-        .Body = ""This email was sent by VBA code embedded in an Excel workbook.""
-        .Send
-    End With
+                Console.WriteLine($"VBA module '{vbaModule.Name}' created with Outlook automation code.");
 
-    Set mailItem = Nothing
-    Set outlookApp = Nothing
-End Sub
-";
-
-                // 7. Save the workbook with the new VBA project and reference
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as a macro‑enabled file.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "WorkbookWithOutlookReference.xlsm");
                 workbook.Save(outputPath, SaveFormat.Xlsm);
                 Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while adding the Outlook reference:");
                 Console.WriteLine(ex.Message);
             }
         }

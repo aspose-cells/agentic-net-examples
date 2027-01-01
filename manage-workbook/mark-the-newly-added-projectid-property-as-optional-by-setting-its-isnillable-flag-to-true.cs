@@ -1,12 +1,12 @@
-// Title: Mark a custom ProjectId ContentType property as optional (IsNillable) in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set custom content type property IsNillable C# | make ProjectId metadata optional in Excel file with Aspose.Cells | C# Aspose.Cells add optional custom property to workbook | how to mark workbook property as nillable using Aspose.Cells .NET | set optional flag for custom Excel property Aspose.Cells
-// Tags: Aspose.Cells ContentTypeProperties optional flag | C# add nillable custom property to Excel file | Excel workbook metadata optional property Aspose.Cells | set IsNillable on ContentTypeProperty Aspose.Cells | custom ProjectId property Excel Aspose.Cells
+// Title: Mark a custom ContentTypeProperty as optional (IsNillable) in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set IsNillable true for a custom workbook property | How to make a ContentTypeProperty optional in an Excel file using Aspose.Cells | Add ProjectId custom property and enable nillable flag with Aspose.Cells .NET | Make custom content type property nullable in Aspose.Cells workbook | Set optional flag on custom property before saving workbook Aspose.Cells
+// Tags: set IsNillable on ContentTypeProperty Aspose.Cells | add nullable custom property workbook Aspose.Cells | ContentTypeProperties nillable flag C# | Aspose.Cells custom property nillable | Workbook save with ProjectId nillable property
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Properties;
 
-// The example creates a new Workbook, adds a custom ContentType property named "ProjectId" with an empty string value, sets its IsNillable flag to true to make the property optional, prints the property details, and saves the workbook as ProjectIdOptionalDemo.xlsx.
+// The example creates a new Workbook, adds a custom ContentTypeProperty named "ProjectId" with type "text", retrieves the property, sets its IsNillable flag to true to make it optional, optionally assigns a value, saves the workbook as an .xlsx file, and prints the file path and IsNillable status.
 class Program
 {
     static void Main()
@@ -17,32 +17,28 @@ class Program
             Workbook workbook = new Workbook();
 
             // Add the newly introduced ProjectId property.
-            // Here we add it with an empty string value and specify its type as "string".
-            // Adjust the type if a different data type is required.
-            workbook.ContentTypeProperties.Add("ProjectId", "", "string");
+            // Using the overload that also specifies the type (e.g., "text").
+            workbook.ContentTypeProperties.Add("ProjectId", "", "text");
 
-            // Retrieve the added property
+            // Retrieve the ProjectId property from the collection.
             ContentTypeProperty projectIdProperty = workbook.ContentTypeProperties["ProjectId"];
 
-            // Mark the ProjectId property as optional (nillable)
+            // Mark the property as optional by setting IsNillable to true.
             projectIdProperty.IsNillable = true;
 
-            // Output the current state to the console for verification
-            Console.WriteLine($"Property Name   : {projectIdProperty.Name}");
-            Console.WriteLine($"Property Value  : {projectIdProperty.Value}");
-            Console.WriteLine($"Property Type   : {projectIdProperty.Type}");
-            Console.WriteLine($"IsNillable (optional) : {projectIdProperty.IsNillable}");
+            // Optionally assign a value to the property (demonstration purpose).
+            projectIdProperty.Value = "12345";
 
-            // Save the workbook to disk
+            // Save the workbook to verify that the property is persisted.
             string outputFile = "ProjectIdOptionalDemo.xlsx";
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to '{outputFile}'.");
+            Console.WriteLine($"ProjectId IsNillable: {projectIdProperty.IsNillable}");
         }
         catch (Exception ex)
         {
-            // Any unexpected errors are written to the console.
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

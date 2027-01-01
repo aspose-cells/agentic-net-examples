@@ -1,43 +1,115 @@
-// Title: Export a complete Excel workbook to JSON with column headers using Aspose.Cells JsonSaveOptions in C#
-// Common Searches: C# Aspose.Cells export entire workbook to JSON including column names | How to save an Excel file as JSON with headers using Aspose.Cells JsonSaveOptions | Aspose.Cells JsonSaveOptions default behavior column headers C# example | Convert .xlsx to .json preserving column headings with Aspose.Cells | Save workbook to JSON format with column titles using Aspose.Cells library in .NET
-// Tags: Aspose.Cells JsonSaveOptions workbook to JSON | C# Excel to JSON conversion with headers | serialize Excel workbook as JSON using Aspose | preserve column names when saving Excel as JSON .NET | Aspose.Cells export workbook JSON format
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Json;
 
-// The sample checks for the existence of input.xlsx, loads it into an Aspose.Cells Workbook, applies the default JsonSaveOptions (which automatically includes column headers), and saves the entire workbook as output.json, handling any runtime exceptions.
-class Program
+namespace ExportWorkbookToJson
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.json";
+            // Determine input and output paths
+            string inputPath;
+            string outputPath;
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args.Length >= 1)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".json");
+            }
+            else
+            {
+                // No arguments supplied – create a temporary workbook for demonstration
+                inputPath = Path.Combine(Path.GetTempPath(), "DemoWorkbook.xlsx");
+                outputPath = Path.Combine(Path.GetTempPath(), "DemoWorkbook.json");
+                CreateDemoWorkbook(inputPath);
+                Console.WriteLine($"No input file specified. A demo workbook has been created at: {inputPath}");
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Ensure the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Input file not found: {inputPath}");
+                Environment.Exit(1);
+            }
 
-            // Configure JSON save options (default behavior includes column headers)
-            JsonSaveOptions jsonOptions = new JsonSaveOptions();
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a JSON file
-            workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to JSON: {outputPath}");
+                // Configure JSON save options (column headers are included by default)
+                JsonSaveOptions jsonOptions = new JsonSaveOptions();
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the entire workbook as JSON
+                workbook.Save(outputPath, jsonOptions);
+
+                Console.WriteLine("Workbook successfully exported to JSON:");
+                Console.WriteLine($"  Input  : {inputPath}");
+                Console.WriteLine($"  Output : {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while exporting the workbook to JSON:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a simple workbook with a header row and a few data rows.
+        /// This method is used only when the user does not provide an input file.
+        /// </summary>
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        private static void CreateDemoWorkbook(string filePath)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Header row
+                ws.Cells["A1"].PutValue("ID");
+                ws.Cells["B1"].PutValue("Name");
+                ws.Cells["C1"].PutValue("Score");
+
+                // Data rows
+                ws.Cells["A2"].PutValue(1);
+                ws.Cells["B2"].PutValue("Alice");
+                ws.Cells["C2"].PutValue(85);
+
+                ws.Cells["A3"].PutValue(2);
+                ws.Cells["B3"].PutValue("Bob");
+                ws.Cells["C3"].PutValue(92);
+
+                ws.Cells["A4"].PutValue(3);
+                ws.Cells["B4"].PutValue("Charlie");
+                ws.Cells["C4"].PutValue(78);
+
+                // Ensure the directory exists before saving
+                string dir = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                // Save the workbook as XLSX
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to create demo workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Environment.Exit(1);
+            }
         }
     }
 }

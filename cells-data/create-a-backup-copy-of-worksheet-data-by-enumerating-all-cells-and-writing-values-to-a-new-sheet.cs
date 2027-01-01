@@ -1,68 +1,113 @@
-// Title: Backup an Excel worksheet by enumerating cells and copying values using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to copy all cell values from one worksheet to a new backup sheet with Aspose.Cells | How to enumerate used range cells and duplicate worksheet data in Aspose.Cells .NET | Aspose.Cells example for creating a backup worksheet without using the copy method | Iterate through cells and write values to another sheet in an Excel file using Aspose.Cells C# | Save a copy of worksheet data to a new workbook using Aspose.Cells for .NET
-// Tags: enumerate cells with Aspose.Cells MaxDisplayRange | copy cell values to another worksheet Aspose.Cells | add backup worksheet programmatically Aspose.Cells | save workbook with new sheet Aspose.Cells .NET | backup Excel data using cell iteration Aspose.Cells
+// Title: Create a backup worksheet in C# by enumerating cells and copying values, formulas, and styles with Aspose.Cells
+// Common Searches: c# aspose.cells copy worksheet to new sheet preserving formulas | how to backup an Excel worksheet using Aspose.Cells .NET | enumerate used range cells Aspose.Cells C# example | duplicate worksheet with formatting and formulas Aspose.Cells | save workbook with additional backup sheet Aspose.Cells
+// Tags: copy worksheet data Aspose.Cells | enumerate used range Aspose.Cells | preserve cell formulas Aspose.Cells | preserve cell styles Aspose.Cells | add backup worksheet .NET | save workbook as xlsx Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The example loads an existing Excel file, adds a new worksheet named "Backup", determines the source sheet's used range via MaxDisplayRange, iterates through each cell in that range copying the cell's Value to the corresponding cell in the backup sheet, and saves the workbook to a new file.
-class Program
+namespace WorksheetBackupDemo
 {
-    static void Main()
+    // The sample loads an existing workbook (or creates one with sample data), adds a "Backup" worksheet, iterates over the source sheet's used range, and copies each non‑empty cell's formula (or raw value) and style to the backup sheet before saving the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Load an existing workbook if it exists; otherwise create a new one with sample data
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet sampleSheet = workbook.Worksheets[0];
+                sampleSheet.Name = "Source";
+
+                // Populate some sample data
+                sampleSheet.Cells["A1"].PutValue("Product");
+                sampleSheet.Cells["B1"].PutValue("Price");
+                sampleSheet.Cells["A2"].PutValue("Apple");
+                sampleSheet.Cells["B2"].PutValue(1.25);
+                sampleSheet.Cells["A3"].PutValue("Orange");
+                sampleSheet.Cells["B3"].PutValue(0.95);
+                sampleSheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Created a new workbook with sample data because input file was not found.");
             }
 
-            // Load the existing workbook from a file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the worksheet that contains the original data (e.g., the first sheet)
+            // Get the source worksheet (first worksheet)
             Worksheet sourceSheet = workbook.Worksheets[0];
+            Cells sourceCells = sourceSheet.Cells;
 
-            // Add a new worksheet that will hold the backup copy
-            Worksheet backupSheet = workbook.Worksheets.Add("Backup");
+            // Add a new worksheet for the backup
+            int backupIndex = workbook.Worksheets.Add();
+            Worksheet backupSheet = workbook.Worksheets[backupIndex];
+            backupSheet.Name = "Backup";
+            Cells backupCells = backupSheet.Cells;
 
-            // Determine the used range of the source worksheet
-            AsposeRange usedRange = sourceSheet.Cells.MaxDisplayRange;
-            int startRow = usedRange.FirstRow;
-            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-            int startColumn = usedRange.FirstColumn;
-            int endColumn = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+            // Determine the used range
+            int maxRow = sourceCells.MaxDataRow;
+            int maxCol = sourceCells.MaxDataColumn;
 
-            // Enumerate each cell within the used range and copy its value to the backup sheet
-            for (int row = startRow; row <= endRow; row++)
+            // Enumerate all cells in the used range and copy values/formulas
+            for (int row = 0; row <= maxRow; row++)
             {
-                for (int col = startColumn; col <= endColumn; col++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    Cell sourceCell = sourceSheet.Cells[row, col];
-                    Cell backupCell = backupSheet.Cells[row, col];
+                    Cell srcCell = sourceCells[row, col];
+                    // Skip empty cells
+                    if (srcCell.Type == CellValueType.IsNull)
+                        continue;
 
-                    // Copy the cell's value (preserves numbers, strings, dates, etc.)
-                    backupCell.Value = sourceCell.Value;
+                    Cell destCell = backupCells[row, col];
+
+                    if (!string.IsNullOrEmpty(srcCell.Formula))
+                    {
+                        // Copy formula (the formula string, not the calculated value)
+                        destCell.Formula = srcCell.Formula;
+                    }
+                    else
+                    {
+                        // Copy the raw value (preserves data type)
+                        destCell.PutValue(srcCell.Value);
+                    }
+
+                    // Copy style if needed (optional)
+                    destCell.SetStyle(srcCell.GetStyle());
                 }
             }
 
-            // Save the workbook, now containing the backup sheet, to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the workbook with the backup sheet
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+            finally
+            {
+                // Dispose the workbook to release resources
+                workbook.Dispose();
+            }
         }
     }
 }

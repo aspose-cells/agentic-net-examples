@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Formula Management Agent
 category: manage-formulas
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, edit, copy, audit, and manage Excel formulas and named ranges in C#
 primary_apis: [Cell.Formula, Cell.FormulaLocal, Cell.SetArrayFormula, Cell.SetSharedFormula, Name.RefersTo, Cell.GetPrecedents, Cell.GetDependents]
 related_categories: [../calculate-formulas/, ../managing-ranges/, ../cells-data/, ../working-with-tables/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 227
 ---
 
 # Formula Management Agent Instructions
@@ -111,3 +114,9 @@ Reject invented functions/APIs, unsafe text replacement, broken references, unsu
 
 The example is done when formula type, syntax, target, dependencies, security assumptions, stored expression, calculated result where relevant, and persistence are explicit and verified.
 
+
+## Release catalog
+
+This category contains **227** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `manage-formulas` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Tables`, `Aspose.Cells.Charts`, `Aspose.Cells.Pivot`, `Aspose.Cells.Properties`, `Aspose.Cells.Revisions`, `System`, `System.IO`, `System.Collections.Generic`, `System.Text.RegularExpressions`, `System.Linq`, `System.Drawing`, `System.Text`, `System.Diagnostics`, `System.Reflection`, `System.Text.Json`, `System.Globalization`, `System.Data`, `System.Xml.Linq`. Import only the namespaces required by the selected source file.

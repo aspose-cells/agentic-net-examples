@@ -1,79 +1,68 @@
-// Title: Save an Excel workbook to PDF with charts retained as vector graphics using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to PDF keeping chart vectors | How to prevent chart rasterization when converting XLSX to PDF with Aspose.Cells | Preserve vector quality of Excel charts in PDF output using Aspose.Cells .NET | C# PdfSaveOptions to retain chart scalability in Excel to PDF conversion | Generate PDF from Excel workbook with vector charts using Aspose.Cells
-// Tags: Aspose.Cells PDFSaveOptions chart vector rendering | C# Excel workbook PDF export preserving vector graphics | vector chart export Aspose.Cells .NET | high‑resolution chart PDF conversion Aspose.Cells | Excel chart scalability PDF output C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Required for Chart and ChartType
+using Aspose.Cells.Charts;          // For Chart, ChartType
+using Aspose.Cells.Rendering;      // For PdfSaveOptions
 
-namespace AsposeCellsPdfConversion
+namespace PreserveChartsAsVectorPdf
 {
-    // The example loads an Excel file (or creates a sample workbook with a column chart), configures PdfSaveOptions (which keep charts as vectors by default), and saves the workbook as a PDF, ensuring chart scalability and clarity in the resulting document.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
             try
             {
-                // Ensure the input file exists; create a simple workbook with a chart if it does not.
-                if (!File.Exists(inputPath))
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet and give it a name
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["A4"].PutValue("Cherries");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(90);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart
+                chart.NSeries.CategoryData = "A2:A4";   // X‑axis categories
+                chart.NSeries.Add("B2:B4", true);      // Y‑axis values
+
+                // Optional: set chart title and legend
+                chart.Title.Text = "Fruit Sales";
+                chart.ShowLegend = true;
+
+                // Configure PDF save options to keep charts as vector graphics
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    CreateSampleWorkbook(inputPath);
-                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
-                }
+                    // VectorizeCharts may not be available in all versions; if present, enable it.
+                    // VectorizeCharts = true,
 
-                // Load the existing Excel workbook.
-                Workbook workbook = new Workbook(inputPath);
+                    OnePagePerSheet = true
+                    // Compliance = PdfCompliance.PdfA1b   // Uncomment if PDF/A compliance is required
+                };
 
-                // Configure PDF save options (default behavior keeps charts as vectors).
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Define output PDF file name
+                string outputPdf = "ChartVectorized.pdf";
 
-                // Save the workbook as PDF using the configured options.
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to '{outputPdf}'. Charts are preserved as vector graphics.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
-        }
-
-        private static void CreateSampleWorkbook(string path)
-        {
-            try
-            {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-                ws.Name = "Data";
-
-                // Populate sample data.
-                ws.Cells["A1"].PutValue("Category");
-                ws.Cells["B1"].PutValue("Value");
-                ws.Cells["A2"].PutValue("A");
-                ws.Cells["B2"].PutValue(10);
-                ws.Cells["A3"].PutValue("B");
-                ws.Cells["B3"].PutValue(20);
-                ws.Cells["A4"].PutValue("C");
-                ws.Cells["B4"].PutValue(30);
-
-                // Add a column chart.
-                int chartIndex = ws.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-                Chart chart = ws.Charts[chartIndex];
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
-                chart.Title.Text = "Sample Chart";
-
-                // Save the workbook to the specified path.
-                wb.Save(path);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw; // Re‑throw to let the caller handle it.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

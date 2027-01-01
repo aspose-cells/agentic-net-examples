@@ -1,57 +1,108 @@
-// Title: Export a Japanese Excel chart to a JPEG file using Aspose.Cells C# ToImage method
-// Common Searches: C# Aspose.Cells export Excel chart with Japanese labels to JPEG | How to save a localized chart as an image using Aspose.Cells ToImage | Aspose.Cells chart ToImage method example for JPEG output | Generate JPEG from Excel column chart containing Unicode text in C# | Export Excel chart with non‑English title to JPEG using Aspose.Cells
-// Tags: chart to jpeg conversion Aspose.Cells | export localized chart image c# | ToImage method Aspose.Cells jpeg | Japanese chart rendering Aspose.Cells | column chart image export C#
-
 using System;
+using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing;      // Required for FillPattern and ImageType enums
 using Aspose.Cells.Rendering;
 
-// The sample creates a workbook, fills cells with Japanese category and sales data, adds a column chart with a Japanese title, and uses the chart's ToImage method to export the chart as a JPEG file named "LocalizedChart.jpg" in the current directory.
-class Program
+namespace ExportLocalizedChartToJpeg
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and set a specific culture (e.g., French)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                workbook.Settings.CultureInfo = new CultureInfo("fr-FR"); // localized settings
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used by the chart
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            // Populate worksheet with localized (Japanese) data
-            sheet.Cells["A1"].PutValue("カテゴリ"); // Category
-            sheet.Cells["A2"].PutValue("りんご");   // Apple
-            sheet.Cells["A3"].PutValue("オレンジ"); // Orange
-            sheet.Cells["A4"].PutValue("バナナ");   // Banana
+                // Header row
+                sheet.Cells["A1"].PutValue("Produit");   // "Product" in French
+                sheet.Cells["B1"].PutValue("Ventes");   // "Sales" in French
 
-            sheet.Cells["B1"].PutValue("売上"); // Sales
-            sheet.Cells["B2"].PutValue(1200);
-            sheet.Cells["B3"].PutValue(800);
-            sheet.Cells["B4"].PutValue(1500);
+                // Data rows
+                sheet.Cells["A2"].PutValue("Pomme");
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["A4"].PutValue("Banane");
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-            Chart chart = sheet.Charts[chartIndex];
+                sheet.Cells["B2"].PutValue(1200);
+                sheet.Cells["B3"].PutValue(800);
+                sheet.Cells["B4"].PutValue(1500);
 
-            // Define the data range for the chart
-            chart.SetChartDataRange("A1:B4", true);
+                // -----------------------------------------------------------------
+                // 3. Add a column chart that uses the data range
+                // -----------------------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Ventes par produit"; // Localized title
+                chart.SetChartDataRange("A1:B4", true);   // Include headers
 
-            // Set a localized title for the chart
-            chart.Title.Text = "売上チャート"; // "Sales Chart"
+                // Optional: format the series (e.g., solid fill)
+                if (chart.NSeries.Count > 0)
+                {
+                    Series series = chart.NSeries[0];
+                    // Ensure the fill type is pattern before setting the pattern
+                    series.Area.FillFormat.FillType = FillType.Pattern;
+                    series.Area.FillFormat.Pattern = FillPattern.Solid;
+                    // Example of setting a specific color (uncomment if needed)
+                    // series.Area.FillFormat.Color = Color.CornflowerBlue;
+                }
 
-            // Export the chart to a JPEG image using the ToImage method
-            string outputFile = Path.Combine(Environment.CurrentDirectory, "LocalizedChart.jpg");
-            chart.ToImage(outputFile, ImageType.Jpeg);
+                // -----------------------------------------------------------------
+                // 4. Prepare image options for JPEG output
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Jpeg,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    Quality = 90 // JPEG quality (0-100)
+                };
 
-            Console.WriteLine($"Chart successfully exported to: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 5. Export the chart to a JPEG file using ToImage
+                // -----------------------------------------------------------------
+                string outputImagePath = Path.Combine(Environment.CurrentDirectory, "LocalizedChart.jpg");
+                try
+                {
+                    chart.ToImage(outputImagePath, imgOptions);
+                    Console.WriteLine($"Chart successfully exported to JPEG: {outputImagePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to export chart image: {ex.Message}");
+                }
+
+                // -----------------------------------------------------------------
+                // 6. (Optional) Save the workbook for reference
+                // -----------------------------------------------------------------
+                string workbookPath = Path.Combine(Environment.CurrentDirectory, "WorkbookWithChart.xlsx");
+                try
+                {
+                    workbook.Save(workbookPath);
+                    Console.WriteLine($"Workbook saved: {workbookPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

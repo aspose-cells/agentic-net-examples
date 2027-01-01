@@ -1,6 +1,6 @@
-// Title: Apply a custom ChartColorPaletteType to every chart series in an XLS workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells change colors of all chart series in an existing XLS file | how to set ChartColorPaletteType for each chart in a workbook with Aspose.Cells | apply a monochromatic palette to charts in an XLS workbook programmatically | using Aspose.Cells C# to recolor chart series and save as XLS | example of Chart.NSeries.ChangeColors with XlsSaveOptions in .NET
-// Tags: chart series color palette Aspose.Cells C# | ChartColorPaletteType ChangeColors usage | modify chart colors in XLS workbook | XlsSaveOptions preserve original format | iterate worksheets and charts Aspose.Cells
+// Title: Apply a monochromatic ChartColorPaletteType to every chart series in an XLS workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# change all chart series colors to a monochrome palette in an XLS file | How to set ChartColorPaletteType for every chart in a workbook using Aspose.Cells .NET | Programmatically apply a custom color palette to Excel charts with Aspose.Cells | Iterate through worksheets and charts to modify series colors in C# | Save an XLS workbook after updating chart colors with Aspose.Cells
+// Tags: Aspose.Cells chart series color palette | C# set ChartColorPaletteType for XLS charts | apply monochromatic palette to Excel charts | iterate worksheets and charts Aspose.Cells | save XLS workbook after chart color modification
 
 using System;
 using System.IO;
@@ -9,47 +9,25 @@ using Aspose.Cells.Charts;
 
 namespace ApplyChartColorPalette
 {
-    // The sample validates command‑line arguments, loads an XLS workbook with Aspose.Cells, loops through each worksheet and its charts, applies a specified ChartColorPaletteType to all chart series via the ChangeColors method, and saves the updated workbook back to XLS using XlsSaveOptions to retain the original file format.
+    // The example loads an existing XLS workbook, loops through each worksheet and its charts, applies ChartColorPaletteType.MonochromaticPalette6 to all series via ChangeColors, and saves the workbook back to XLS format using XlsSaveOptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: ApplyChartColorPalette <input.xls> <output.xls> [Palette]");
-                Console.WriteLine("Palette values: MonochromaticPalette1 .. MonochromaticPalette13");
-                return;
-            }
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xls";
+            string outputPath = args.Length > 1 ? args[1] : "output.xls";
 
-            string inputPath = args[0];
-            string outputPath = args[1];
-            string paletteName = args.Length >= 3 ? args[2] : "MonochromaticPalette6";
-
-            // Verify input file exists
+            // Validate input file existence
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
-
-            // Parse the palette enum value safely
-            if (!Enum.TryParse(typeof(ChartColorPaletteType), paletteName, out object paletteObj))
-            {
-                Console.WriteLine($"Error: Invalid palette name \"{paletteName}\".");
-                Console.WriteLine("Valid values are:");
-                foreach (var name in Enum.GetNames(typeof(ChartColorPaletteType)))
-                {
-                    Console.WriteLine($"  {name}");
-                }
-                return;
-            }
-
-            ChartColorPaletteType palette = (ChartColorPaletteType)paletteObj;
 
             try
             {
-                // Load the workbook (XLS format)
+                // Load the workbook from the XLS file
                 Workbook workbook = new Workbook(inputPath);
 
                 // Iterate through all worksheets
@@ -58,13 +36,14 @@ namespace ApplyChartColorPalette
                     // Iterate through all charts in the worksheet
                     foreach (Chart chart in sheet.Charts)
                     {
-                        // Apply the selected color palette to the series collection
-                        chart.NSeries.ChangeColors(palette);
-                        Console.WriteLine($"Applied palette {palette} to chart \"{chart.Name}\" on sheet \"{sheet.Name}\".");
+                        // Apply a monochromatic color palette to all series in the chart
+                        // Choose any palette you need; here we use MonochromaticPalette6
+                        chart.NSeries.ChangeColors(ChartColorPaletteType.MonochromaticPalette6);
+                        Console.WriteLine($"Applied MonochromaticPalette6 to chart \"{chart.Name}\" in worksheet \"{sheet.Name}\".");
                     }
                 }
 
-                // Save using XlsSaveOptions to preserve XLS format
+                // Save the modified workbook using XlsSaveOptions to preserve the XLS format
                 XlsSaveOptions saveOptions = new XlsSaveOptions();
                 workbook.Save(outputPath, saveOptions);
 
@@ -72,9 +51,8 @@ namespace ApplyChartColorPalette
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

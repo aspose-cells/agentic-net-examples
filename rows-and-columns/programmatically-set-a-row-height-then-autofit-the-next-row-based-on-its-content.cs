@@ -1,54 +1,58 @@
-// Title: How to set a fixed row height and then auto‑fit the next row using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set specific row height and auto‑fit another row | C# example to fix first row height and auto‑fit second row with Aspose.Cells | How to use AutoFitRow after defining row height in Aspose.Cells for .NET | Programmatically set row height to 30 points and auto‑fit the following row using Aspose.Cells | Aspose.Cells .NET tutorial for adjusting row height and auto‑fitting rows
-// Tags: Aspose.Cells define row height C# | Aspose.Cells AutoFitRow method | Rows collection height property Aspose.Cells | auto‑fit row after fixed height Aspose.Cells | Excel row height manipulation Aspose.Cells .NET
+// Title: Set a specific row height and auto‑fit the following row with wrapped text using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set row height to specific points | auto fit row after enabling text wrap Aspose.Cells .NET | how to use worksheet.AutoFitRow for wrapped content in C# | programmatically adjust row height then auto‑fit next row Aspose.Cells | save workbook as .xlsx after row height changes using Aspose.Cells
+// Tags: set row height Aspose.Cells C# | auto‑fit row based on wrapped text Aspose.Cells | worksheet.AutoFitRow usage .NET | apply text wrap style Aspose.Cells | save workbook as xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, writes long and short text to the second row, sets the first row's height to 30 points via the Rows collection, auto‑fits the second row with AutoFitRow(1), and saves the file as RowHeightAndAutoFit.xlsx.
-class Program
+namespace RowHeightAutoFitDemo
 {
-    static void Main()
+    // The example creates a new workbook, sets the first row height to 30 points, writes a long string to cell A2, enables text wrapping, displays the second row height before and after calling worksheet.AutoFitRow(1), and saves the file as RowHeightAutoFitDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Example data for the second row (index 1) to demonstrate auto‑fit
-            sheet.Cells["A2"].PutValue("This is a long piece of text that should cause the row to expand when auto‑fitted.");
-            sheet.Cells["B2"].PutValue("Short text");
-
-            // Set the height of the first row (index 0) to a fixed value (e.g., 30 points)
-            // Use the Cells.Rows collection to access the row
-            sheet.Cells.Rows[0].Height = 30; // Height is measured in points
-
-            // Auto‑fit the second row (index 1) based on its content
-            // The overload with a single argument is available in all supported versions
-            sheet.AutoFitRow(1);
-
-            // Define output file path
-            string outputPath = "RowHeightAndAutoFit.xlsx";
-
-            // Ensure the directory exists (in case a relative path is used)
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
+            try
             {
-                Directory.CreateDirectory(directory);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the exception details for troubleshooting
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the rows collection
+                RowCollection rows = worksheet.Cells.Rows;
+
+                // 1. Set a specific height for the first row (row index 0)
+                rows[0].Height = 30; // Height in points
+                Console.WriteLine($"Row 0 height set to: {rows[0].Height}");
+
+                // 2. Populate the second row (row index 1) with long text that requires wrapping
+                Cell cell = worksheet.Cells["A2"]; // A2 corresponds to row index 1, column index 0
+                cell.PutValue("This is a very long piece of text that will demonstrate how AutoFitRow adjusts the row height based on its content. It should wrap and increase the row height accordingly.");
+
+                // Enable text wrapping for the cell
+                Style style = cell.GetStyle();
+                style.IsTextWrapped = true;
+                cell.SetStyle(style);
+
+                // Display the height of row 1 before auto‑fit
+                Console.WriteLine($"Row 1 height before AutoFitRow: {rows[1].Height}");
+
+                // 3. Auto‑fit the second row based on its content
+                worksheet.AutoFitRow(1); // Row index is zero‑based
+
+                // Display the height of row 1 after auto‑fit
+                Console.WriteLine($"Row 1 height after AutoFitRow: {rows[1].Height}");
+
+                // 4. Save the workbook to a file
+                string outputPath = "RowHeightAutoFitDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

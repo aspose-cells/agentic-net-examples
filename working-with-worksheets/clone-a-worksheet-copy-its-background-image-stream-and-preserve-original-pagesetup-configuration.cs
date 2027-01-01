@@ -1,46 +1,102 @@
-// Title: Clone an Excel worksheet with its background image and keep original page‑setup settings using Aspose.Cells for .NET
-// Common Searches: aspnet clone worksheet preserving background image Aspose.Cells | copy worksheet page setup and background image with Aspose.Cells C# | how to duplicate a sheet including background picture in Aspose.Cells .NET | retain original page layout when adding a worksheet copy using Aspose.Cells | Aspose.Cells AddCopy method background image stream example
-// Tags: worksheet AddCopy preserving layout Aspose.Cells | page setup retention during sheet copy .NET | clone sheet visual styling C# | duplicate Excel worksheet layout Aspose.Cells | background picture stream handling Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a source workbook, uses the AddCopy method to clone the first worksheet (including its background image), retains the original page‑setup configuration, and saves the result to a new file while handling possible exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         try
         {
-            const string sourcePath = "Source.xlsx";
-            const string resultPath = "Result.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Prepare a source workbook (if you already have one, skip this part)
+            // -----------------------------------------------------------------
+            string sourceFile = "source.xlsx";
+            string backgroundImageFile = "bg.png";
 
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            if (!File.Exists(sourceFile))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                // Create a new workbook and add some sample data
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "OriginalSheet";
+
+                // Sample data
+                ws.Cells["A1"].PutValue("Item");
+                ws.Cells["B1"].PutValue("Price");
+                for (int i = 2; i <= 6; i++)
+                {
+                    ws.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    ws.Cells[$"B{i}"].PutValue(10 * (i - 1));
+                }
+
+                // Configure page setup
+                ws.PageSetup.PrintArea = "A1:B6";
+                ws.PageSetup.Orientation = PageOrientationType.Landscape;
+                ws.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                ws.PageSetup.Zoom = 90;
+
+                // Set a background image if the file exists
+                if (File.Exists(backgroundImageFile))
+                {
+                    byte[] bgBytes = File.ReadAllBytes(backgroundImageFile);
+                    ws.BackgroundImage = bgBytes; // Worksheet.BackgroundImage expects a byte[]
+                }
+                else
+                {
+                    Console.WriteLine($"Background image file \"{backgroundImageFile}\" not found. Continuing without background.");
+                }
+
+                // Save the source workbook
+                wb.Save(sourceFile);
+                Console.WriteLine($"Created source workbook \"{sourceFile}\".");
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Clone the first worksheet (including its background image)
+            // -----------------------------------------------------------------
+            // 2. Load the source workbook and clone the first worksheet
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook(sourceFile);
             Worksheet sourceSheet = workbook.Worksheets[0];
+
+            // Clone the worksheet using AddCopy (creates a new sheet with the same name + suffix)
             int clonedIndex = workbook.Worksheets.AddCopy(sourceSheet.Name);
             Worksheet clonedSheet = workbook.Worksheets[clonedIndex];
+            clonedSheet.Name = sourceSheet.Name + "_Clone";
 
-            // If explicit background image handling is needed, it can be added here
-            // using clonedSheet.SetBackgroundImage(stream) etc.
+            // -----------------------------------------------------------------
+            // 3. Preserve original PageSetup configuration
+            // -----------------------------------------------------------------
+            // PageSetup.Copy requires a CopyOptions instance
+            CopyOptions copyOptions = new CopyOptions();
+            clonedSheet.PageSetup.Copy(sourceSheet.PageSetup, copyOptions);
+            Console.WriteLine("PageSetup configuration copied to cloned worksheet.");
 
-            // Save the workbook with the cloned worksheet
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            // -----------------------------------------------------------------
+            // 4. Copy background image (if any)
+            // -----------------------------------------------------------------
+            if (sourceSheet.BackgroundImage != null && sourceSheet.BackgroundImage.Length > 0)
+            {
+                // Assign the same byte array to the cloned sheet
+                clonedSheet.BackgroundImage = sourceSheet.BackgroundImage;
+                Console.WriteLine("Background image copied to cloned worksheet.");
+            }
+            else
+            {
+                Console.WriteLine("Source worksheet does not contain a background image. Skipping image copy.");
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Save the workbook with the cloned sheet
+            // -----------------------------------------------------------------
+            string outputFile = "cloned.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved with cloned worksheet as \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

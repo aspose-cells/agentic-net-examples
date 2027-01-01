@@ -1,103 +1,126 @@
-// Title: How to retrieve a PivotTable's external connection string in C# using Aspose.Cells
-// Common Searches: asp.net get external connection string from Excel pivot table using Aspose.Cells | c# retrieve external data source of a pivot table with Aspose.Cells | how to use reflection to read pivot table connection string in Aspose.Cells | read external connection of Excel pivot table in C# Aspose.Cells example | Aspose.Cells code to extract pivot table external connection string
-// Tags: Aspose.Cells pivot external connection | C# reflection external data source | Excel pivot external connection string | Aspose.Cells get pivot data source | Workbook pivot connection retrieval
+// Title: How to retrieve a pivot table’s external connection and display its connection string with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get external connection of a pivot table | retrieve source data connection string from pivot table using Aspose.Cells | C# example for PivotTable.GetSourceDataConnections method | log external connection details of a pivot table in Aspose.Cells | fallback to ExternalConnectionDataSource property Aspose.Cells older version
+// Tags: pivot table external connection Aspose.Cells | GetSourceDataConnections API C# | Aspose.Cells retrieve pivot source connection | log external connection string C# | fallback ExternalConnectionDataSource property
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable related classes
+using Aspose.Cells.Pivot;
+using Aspose.Cells.ExternalConnections;
 
-// The sample loads an Excel workbook, checks for a PivotTable, and uses reflection to access the internal 'ExternalDataSource' property of the PivotTable. It then navigates to the 'Connection' object and reads its 'ConnectionString', outputting the value to the console while handling missing properties and errors.
-class Program
+namespace PivotExternalConnectionDemo
 {
-    static void Main()
+    // The sample loads or creates a workbook with a pivot table, accesses the first pivot table, obtains its external data source via the GetSourceDataConnections API (or the legacy ExternalConnectionDataSource property), and writes the connection name, ID, and connection string to the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            // Path to the workbook. Adjust as needed.
+            const string workbookPath = "PivotExternalConnection.xlsx";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+
+            // Load an existing workbook if it exists; otherwise create a sample workbook.
+            if (File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                try
+                {
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook \"{workbookPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a new workbook with sample data and a pivot table (no external connection).
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Region");
+                sheet.Cells["C1"].PutValue("Sales");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue("North");
+                sheet.Cells["C2"].PutValue(1200);
+                sheet.Cells["A3"].PutValue("Apple");
+                sheet.Cells["B3"].PutValue("South");
+                sheet.Cells["C3"].PutValue(850);
+                sheet.Cells["A4"].PutValue("Orange");
+                sheet.Cells["B4"].PutValue("North");
+                sheet.Cells["C4"].PutValue(950);
+                sheet.Cells["A5"].PutValue("Orange");
+                sheet.Cells["B5"].PutValue("South");
+                sheet.Cells["C5"].PutValue(1100);
+
+                // Add a pivot table based on the internal range A1:C5
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "DemoPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Configure the pivot fields (optional)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Save the workbook for later inspection
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Created sample workbook \"{workbookPath}\" with an internal pivot table.");
             }
 
-            // Load the workbook containing the pivot table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Retrieve the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Attempt to obtain external connection information via reflection
+            // ------------------------------------------------------------
+            // Retrieve the external connection associated with the first pivot table
+            // ------------------------------------------------------------
             try
             {
-                PropertyInfo externalProp = typeof(PivotTable).GetProperty("ExternalDataSource", BindingFlags.Public | BindingFlags.Instance);
-                if (externalProp != null)
+                Worksheet firstSheet = workbook.Worksheets[0];
+
+                if (firstSheet.PivotTables.Count == 0)
                 {
-                    object externalDataSource = externalProp.GetValue(pivotTable);
-                    if (externalDataSource != null)
-                    {
-                        // Try to get the Connection property from the external data source object
-                        PropertyInfo connectionProp = externalDataSource.GetType().GetProperty("Connection", BindingFlags.Public | BindingFlags.Instance);
-                        if (connectionProp != null)
-                        {
-                            object connectionObj = connectionProp.GetValue(externalDataSource);
-                            if (connectionObj != null)
-                            {
-                                // Finally, get the ConnectionString property
-                                PropertyInfo connStrProp = connectionObj.GetType().GetProperty("ConnectionString", BindingFlags.Public | BindingFlags.Instance);
-                                if (connStrProp != null)
-                                {
-                                    string connStr = connStrProp.GetValue(connectionObj) as string;
-                                    Console.WriteLine("External Connection String: " + connStr);
-                                }
-                                else
-                                {
-                                    Console.WriteLine("ConnectionString property not found.");
-                                }
-                            }
-                            else
-                            {
-                                Console.WriteLine("Connection object is null.");
-                            }
-                        }
-                        else
-                        {
-                            Console.WriteLine("Connection property not found on external data source.");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("The pivot table is not linked to an external connection.");
-                    }
+                    Console.WriteLine("No pivot tables found in the first worksheet.");
+                    return;
+                }
+
+                PivotTable pivotTable = firstSheet.PivotTables[0];
+
+                // Modern API (available from Aspose.Cells 23.9+)
+                // Returns an array of ExternalConnection objects used as the source.
+                ExternalConnection[] sourceConnections = pivotTable.GetSourceDataConnections();
+
+                ExternalConnection externalConnection = null;
+
+                if (sourceConnections != null && sourceConnections.Length > 0)
+                {
+                    // For this demo we take the first connection.
+                    externalConnection = sourceConnections[0];
                 }
                 else
                 {
-                    Console.WriteLine("External data source information is not supported in this Aspose.Cells version.");
+                    // Fallback to the obsolete property for older versions.
+#pragma warning disable CS0618 // Suppress obsolete warning
+                    externalConnection = pivotTable.ExternalConnectionDataSource;
+#pragma warning restore CS0618
+                }
+
+                if (externalConnection != null)
+                {
+                    Console.WriteLine("External connection found for the pivot table.");
+                    Console.WriteLine($"Connection Name   : {externalConnection.Name}");
+                    Console.WriteLine($"Connection Id     : {externalConnection.Id}");
+                    Console.WriteLine($"Connection String : {externalConnection.ConnectionString}");
+                }
+                else
+                {
+                    Console.WriteLine("No external connection associated with the pivot table.");
                 }
             }
             catch (Exception ex)
             {
-                // Any reflection-related errors are caught here
-                Console.WriteLine("Error while retrieving external data source: " + ex.Message);
+                Console.WriteLine($"An error occurred while retrieving the external connection: {ex.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

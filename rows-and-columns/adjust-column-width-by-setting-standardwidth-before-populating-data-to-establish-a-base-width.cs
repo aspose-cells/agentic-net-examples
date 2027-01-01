@@ -1,50 +1,68 @@
-// Title: Set a default column width for all columns with Cells.StandardWidth in Aspose.Cells for .NET before writing data
-// Common Searches: Aspose.Cells set default column width for entire worksheet in C# | How to apply a base column width using Cells.StandardWidth before populating cells | C# Aspose.Cells initialize column widths prior to adding data | Set uniform column width in a new Excel workbook with Aspose.Cells .NET | StandardWidth property usage example for column sizing in Aspose.Cells
-// Tags: Cells.StandardWidth column sizing | default worksheet column width Aspose.Cells | initialize column width before data insertion C# | uniform column width Excel generation Aspose.Cells | set base column width .NET Excel library
+// Title: Define a base column width using Cells.StandardWidth before populating worksheet data with Aspose.Cells for .NET
+// Common Searches: how to define default column width in Aspose.Cells C# before writing data | set Cells.StandardWidth to 20 characters in Aspose.Cells .NET example | Aspose.Cells C# set base column width then adjust a specific column width in pixels | initialize column width for all columns in a new workbook using Aspose.Cells | C# Aspose.Cells set standard column width prior to populating cells
+// Tags: Cells.StandardWidth property | default column width Aspose.Cells | initialize worksheet column width C# | SetColumnWidthPixel usage Aspose.Cells | Aspose.Cells column width configuration
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to create a new Workbook, set a base column width of 20 characters for all columns using the Cells.StandardWidth property before any data is written, add sample headers and rows, ensure the output directory exists, and save the file as Output.xlsx while handling exceptions.
-class Program
+namespace AdjustColumnWidthExample
 {
-    static void Main()
+    // The example creates a new workbook, sets Cells.StandardWidth to 20 characters as a base width before any data is written, fills sample product rows, optionally widens the first column to 150 pixels with SetColumnWidthPixel, and saves the file as AdjustedColumnWidth.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Set the standard column width (in characters) before adding data
-            // Use Cells.StandardWidth as Worksheet does not expose this property directly
-            sheet.Cells.StandardWidth = 20; // Adjust this value to set the base width for all columns
-
-            // Populate some sample data
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["A2"].PutValue("Data1");
-            sheet.Cells["B2"].PutValue("Data2");
-
-            // Define output file path
-            string outputPath = "Output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Obtain the Cells collection which represents the worksheet's cells
+                Cells cells = worksheet.Cells;
+
+                // ------------------------------------------------------------
+                // Set a base column width before any data is written.
+                // StandardWidth is expressed in the number of characters of the default font.
+                // This width will be applied to all columns that do not have an explicit width set.
+                // ------------------------------------------------------------
+                cells.StandardWidth = 20; // 20 characters wide
+
+                // Populate some sample data
+                cells[0, 0].PutValue("Product");
+                cells[0, 1].PutValue("Quantity");
+                cells[0, 2].PutValue("Price");
+
+                cells[1, 0].PutValue("Apple");
+                cells[1, 1].PutValue(50);
+                cells[1, 2].PutValue(0.75);
+
+                cells[2, 0].PutValue("Banana");
+                cells[2, 1].PutValue(30);
+                cells[2, 2].PutValue(0.55);
+
+                cells[3, 0].PutValue("Cherry");
+                cells[3, 1].PutValue(20);
+                cells[3, 2].PutValue(1.20);
+
+                // Optionally, adjust a specific column width after data entry
+                // For example, make the first column a little wider:
+                cells.SetColumnWidthPixel(0, 150); // column index 0, width 150 pixels
+
+                // Save the workbook to disk
+                string outputPath = "AdjustedColumnWidth.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("StandardWidth was set to 20 characters before data population.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

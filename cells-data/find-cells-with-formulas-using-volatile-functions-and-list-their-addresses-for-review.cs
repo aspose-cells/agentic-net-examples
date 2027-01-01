@@ -1,87 +1,95 @@
-// Title: Identify and list Excel cells that contain volatile functions using Aspose.Cells for .NET
-// Common Searches: C# code to find cells with volatile formulas like NOW or RAND using Aspose.Cells | how to enumerate addresses of volatile function cells in an .xlsx with Aspose.Cells .NET | detect and list volatile Excel functions in a workbook via Aspose.Cells API | retrieve A1 style addresses of cells that use OFFSET or INDIRECT in C# Aspose.Cells | scan all worksheets for volatile formulas with Aspose.Cells for .NET
-// Tags: volatile function detection Aspose.Cells .NET | list cells with volatile formulas C# | enumerate A1 addresses of formula cells Aspose.Cells | scan workbook used range for volatile functions | identify volatile Excel functions in .xlsx using Aspose.Cells
+// Title: Find and list addresses of cells containing volatile Excel formulas using Aspose.Cells in C#
+// Common Searches: C# code to locate cells with volatile functions like NOW or RAND using Aspose.Cells | How to enumerate Excel cells that contain volatile formulas in a .NET application | Aspose.Cells scan workbook for volatile functions and output cell references | Retrieve addresses of cells with volatile Excel formulas in C# | Detect volatile functions in Excel worksheets with Aspose.Cells API
+// Tags: volatile function detection Aspose.Cells | list cell addresses volatile formulas C# | scan workbook for volatile Excel functions Aspose | enumerate volatile formula cells .NET | Aspose.Cells formula analysis volatile functions
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
 namespace VolatileFormulaFinder
 {
-    // The example loads an .xlsx workbook with Aspose.Cells for .NET, defines the set of Excel volatile functions, iterates each worksheet’s used range, checks every formula cell for those functions (case‑insensitive), records the sheet name and A1‑style address of matching cells, and outputs the list of volatile‑function cell addresses.
+    // The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range, checks every formula cell for known volatile functions (NOW, TODAY, RAND, RANDBETWEEN, OFFSET, INDIRECT, INFO, CELL, AREAS), records matching cells' addresses in "SheetName!A1" format, and prints the total count followed by each address.
     class Program
     {
+        // List of known volatile functions in Excel (case‑insensitive)
+        private static readonly string[] VolatileFunctions = new[]
+        {
+            "NOW",
+            "TODAY",
+            "RAND",
+            "RANDBETWEEN",
+            "OFFSET",
+            "INDIRECT",
+            "INFO",
+            "CELL",
+            "AREAS"
+        };
+
         static void Main(string[] args)
         {
-            // Path to the Excel file to be analyzed
-            string workbookPath = "input.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(workbookPath))
+            // Expect the path to the workbook as the first argument
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: File not found - {workbookPath}");
+                Console.WriteLine("Usage: VolatileFormulaFinder <path-to-workbook>");
+                return;
+            }
+
+            string workbookPath = args[0];
+
+            if (!System.IO.File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found -> {workbookPath}");
                 return;
             }
 
             try
             {
-                // Load the workbook using Aspose.Cells
+                // Load the workbook
                 Workbook workbook = new Workbook(workbookPath);
 
-                // List of volatile Excel functions (case-insensitive)
-                string[] volatileFunctions = new string[]
-                {
-                    "NOW()", "TODAY()", "RAND()", "RANDBETWEEN()", "OFFSET()", "INDIRECT()", "INFO()", "CELL()", "AREAS()", "GETPIVOTDATA()", "RTD()",
-                    "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL", "AREAS", "GETPIVOTDATA", "RTD"
-                };
-
-                // Store addresses of cells that contain volatile functions
+                // Store addresses of cells that contain volatile formulas
                 List<string> volatileCellAddresses = new List<string>();
 
-                // Iterate through all worksheets
+                // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Get the used range of the worksheet to limit iteration
-                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                    if (usedRange == null) continue;
+                    Cells cells = sheet.Cells;
 
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+                    // Determine the range to scan. MaxDataRow/Column cover cells with data or formulas.
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
 
-                    // Iterate through each cell in the used range
-                    for (int row = startRow; row <= endRow; row++)
+                    // If the sheet is completely empty, skip it
+                    if (maxRow < 0 || maxCol < 0)
+                        continue;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        for (int col = startCol; col <= endCol; col++)
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            Cell cell = sheet.Cells[row, col];
+                            Cell cell = cells[row, col];
 
-                            // Check if the cell contains a formula
-                            if (cell.IsFormula)
+                            // Skip cells that do not contain a formula
+                            if (!cell.IsFormula)
+                                continue;
+
+                            string formula = cell.Formula;
+
+                            if (string.IsNullOrEmpty(formula))
+                                continue;
+
+                            if (ContainsVolatileFunction(formula))
                             {
-                                string formula = cell.Formula;
-
-                                // Determine if the formula uses any volatile function
-                                foreach (string volatileFunc in volatileFunctions)
-                                {
-                                    // Simple containment check (case-insensitive)
-                                    if (formula.IndexOf(volatileFunc, StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        // Build address in A1 style with sheet name
-                                        string address = $"{sheet.Name}!{cell.Name}";
-                                        volatileCellAddresses.Add(address);
-                                        break; // No need to check other volatile functions for this cell
-                                    }
-                                }
+                                // Build address in the form SheetName!A1
+                                string address = $"{sheet.Name}!{cell.Name}";
+                                volatileCellAddresses.Add(address);
                             }
                         }
                     }
                 }
 
-                // Output the results
-                Console.WriteLine("Cells containing volatile functions:");
+                // Output results
+                Console.WriteLine($"Total cells with volatile formulas: {volatileCellAddresses.Count}");
                 foreach (string addr in volatileCellAddresses)
                 {
                     Console.WriteLine(addr);
@@ -89,12 +97,26 @@ namespace VolatileFormulaFinder
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="formula">The formula text (e.g., "=NOW()")</param>
+        /// <returns>True if a volatile function is present; otherwise false.</returns>
+        private static bool ContainsVolatileFunction(string formula)
+        {
+            // Remove leading '=' if present for easier searching
+            string trimmed = formula.StartsWith("=") ? formula.Substring(1) : formula;
+
+            foreach (string func in VolatileFunctions)
+            {
+                // Look for function name followed by '(' to avoid false positives (e.g., "NOWHERE")
+                if (trimmed.IndexOf(func + "(", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
             }
 
-            // Optional: keep console window open when running outside debugger
-            Console.WriteLine("Press any key to exit...");
-            Console.ReadKey();
+            return false;
         }
     }
 }

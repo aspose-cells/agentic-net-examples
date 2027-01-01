@@ -1,47 +1,46 @@
-// Title: Remove opening password and structure protection from an Excel workbook in a single step using Aspose.Cells for .NET
-// Common Searches: how to programmatically remove opening password from a protected XLSX with Aspose.Cells C# | Aspose.Cells C# load password‑protected workbook and save without any protection | remove Excel workbook structure protection and password in one operation using Aspose.Cells | C# code to unprotect a password‑protected Excel file with Aspose.Cells | Aspose.Cells .NET clear workbook protection and save as unprotected file
-// Tags: Aspose.Cells remove workbook password | Aspose.Cells clear Excel structure protection | Aspose.Cells load protected XLSX | Aspose.Cells save unprotected workbook | Aspose.Cells single‑step decryption .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads a password‑protected XLSX file using LoadOptions, clears the opening password by setting workbook.Settings.Password to an empty string, and then saves the workbook as an unprotected file in one operation.
-class Program
+namespace RemoveWorkbookProtection
 {
-    static void Main()
+    class Program
     {
-        // Paths and password
-        string inputPath = "protected.xlsx";
-        string outputPath = "unprotected.xlsx";
-        string openingPassword = "myPassword";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Input workbook that is protected with an opening password and structure protection.
+            // Adjust the file path and password as needed.
+            const string inputFile = "protected.xlsx";
+            const string outputFile = "unprotected.xlsx";
+            const string password = "myPassword";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Load the workbook using the opening password.
+                // The LoadOptions.Password property is used for encrypted workbooks.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = password
+                };
+
+                Workbook workbook = new Workbook(inputFile, loadOptions);
+                Console.WriteLine("Workbook loaded successfully.");
+
+                // Remove structure protection.
+                // If the workbook was protected with a password, supply the same password.
+                // This call clears the "Structure" protection flag.
+                workbook.Unprotect(password);
+                Console.WriteLine("Structure protection removed.");
+
+                // Save the workbook without any password (i.e., remove opening encryption as well).
+                // By not setting a password in SaveOptions, the file will be saved unencrypted.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved without protection to '{outputFile}'.");
             }
-
-            // Load the workbook with the opening password
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            catch (Exception ex)
             {
-                Password = openingPassword
-            };
-            var workbook = new Workbook(inputPath, loadOptions);
-
-            // Remove the opening password
-            workbook.Settings.Password = string.Empty;
-
-            // Save the workbook without any protection
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

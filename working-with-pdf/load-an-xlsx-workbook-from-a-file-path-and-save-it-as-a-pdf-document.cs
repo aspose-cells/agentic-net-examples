@@ -1,18 +1,52 @@
-// Title: Load an XLSX workbook from a file path and save it as PDF with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# load Excel file from disk and export to PDF | Convert local XLSX to PDF using Aspose.Cells .NET API | Save workbook as PDF in C# with Aspose.Cells SaveFormat.Pdf | Example code for converting XLSX to PDF with Aspose.Cells in a console app | How to use Aspose.Cells to generate PDF from an existing Excel file in C#
-// Tags: Aspose.Cells load workbook from file path | Aspose.Cells save workbook as PDF | C# Excel to PDF conversion using Aspose.Cells | SaveFormat.Pdf parameter Aspose.Cells | XLSX to PDF export .NET
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Creates a Workbook object from a local XLSX file and saves it directly as a PDF using Aspose.Cells' SaveFormat.Pdf option.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the XLSX workbook from the specified file path
-        Workbook workbook = new Workbook("input.xlsx");
+        // Validate input arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program <input.xlsx> <output.pdf>");
+            return;
+        }
 
-        // Save the loaded workbook as a PDF document
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the XLSX workbook from the specified file path
+            Workbook workbook = new Workbook(inputPath);
+
+            // Optionally, you can configure PDF save options here
+            // PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // {
+            //     OnePagePerSheet = true,
+            //     Compliance = PdfCompliance.PdfA1b
+            // };
+            // workbook.Save(outputPath, pdfOptions);
+
+            // Save the workbook as a PDF document
+            workbook.Save(outputPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Successfully converted \"{Path.GetFileName(inputPath)}\" to PDF.");
+            Console.WriteLine($"PDF saved at: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

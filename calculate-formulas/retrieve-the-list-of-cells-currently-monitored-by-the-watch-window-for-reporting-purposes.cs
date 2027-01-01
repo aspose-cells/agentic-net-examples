@@ -1,63 +1,77 @@
-// Title: How to retrieve watched cells (named ranges) from an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# code to list all named ranges that represent watch window cells with Aspose.Cells | Aspose.Cells .NET retrieve addresses of monitored cells in a workbook | extract watch window cell references from Excel file using Aspose.Cells API | list defined names as watch items in Aspose.Cells for .NET
-// Tags: Aspose.Cells enumerate named ranges .NET | retrieve watch window cell addresses Aspose.Cells | list defined names Excel workbook C# | extract monitored cell references using Aspose.Cells | named ranges extraction Aspose.Cells .NET
+// Title: How to list cells monitored by the Watch Window in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get list of cells in watch window | retrieve watched cells from an Excel file with Aspose.Cells .NET | enumerate CellWatchCollection for each worksheet using Aspose.Cells | generate a report of watch window cells in C# Aspose.Cells | list monitored cell addresses from a workbook via Aspose.Cells API
+// Tags: CellWatchCollection enumeration Aspose.Cells | watch window cell extraction .NET | list monitored cells Excel Aspose.Cells | worksheet CellWatches iteration C# | generate watch window report Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through all defined names (named ranges), collects each RefersTo address (e.g., Sheet1!$B$2) as a potential watch‑window cell, and outputs the list while handling missing files and runtime errors.
-class Program
+namespace WatchWindowReporter
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through its worksheets, accesses each sheet's CellWatchCollection, and prints the worksheet name, watched cell name, row, and column to the console, enabling a watch‑window cell report.
+    class Program
     {
-        string filePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Aspose.Cells does not expose the Watch Window via API.
-            // As an alternative, retrieve all defined names (named ranges) which may represent watched cells.
-            List<string> watchedCells = new List<string>();
-
-            foreach (Name definedName in workbook.Worksheets.Names)
+            try
             {
-                // The RefersTo property contains the cell address (e.g., Sheet1!$B$2)
-                string refersTo = definedName.RefersTo;
-                if (!string.IsNullOrEmpty(refersTo))
+                // Determine the workbook file path
+                string workbookPath;
+                if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
                 {
-                    watchedCells.Add(refersTo);
+                    workbookPath = args[0];
                 }
-            }
-
-            // Output the collected addresses
-            if (watchedCells.Count == 0)
-            {
-                Console.WriteLine("No watch items (named ranges) found.");
-            }
-            else
-            {
-                Console.WriteLine("Watched cells (named ranges):");
-                foreach (string address in watchedCells)
+                else
                 {
-                    Console.WriteLine(address);
+                    workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Sample.xlsx");
                 }
+
+                // Validate file existence
+                if (!File.Exists(workbookPath))
+                {
+                    Console.Error.WriteLine($"Error: Workbook file not found at \"{workbookPath}\".");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine();
+
+                // Report header
+                Console.WriteLine("Watch Window Cells Report");
+                Console.WriteLine(new string('=', 30));
+                Console.WriteLine("{0,-20} {1,-10} {2,-10} {3,-10}", "Worksheet", "CellName", "Row", "Column");
+                Console.WriteLine(new string('-', 55));
+
+                // Iterate through worksheets and list watched cells
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    CellWatchCollection watches = sheet.CellWatches;
+
+                    if (watches == null || watches.Count == 0)
+                        continue;
+
+                    for (int i = 0; i < watches.Count; i++)
+                    {
+                        CellWatch watch = watches[i];
+                        Console.WriteLine("{0,-20} {1,-10} {2,-10} {3,-10}",
+                            sheet.Name,
+                            watch.CellName,
+                            watch.Row,
+                            watch.Column);
+                    }
+                }
+
+                Console.WriteLine();
+                Console.WriteLine("Report generation completed.");
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output full exception details
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

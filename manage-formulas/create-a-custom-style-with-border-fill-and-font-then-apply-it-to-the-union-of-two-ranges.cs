@@ -1,71 +1,77 @@
-// Title: Create a custom cell style with borders, fill, and font and apply it to a union of ranges using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply the same custom style to cells A1:B2 and D4:E5 | How to define a union range and set font, fill, and border in Aspose.Cells | Create a reusable style with Arial blue bold font and yellow fill in Aspose.Cells .NET | Using StyleFlag to apply all formatting options to a multi‑area range in C# | Example of applying thick red borders to non‑contiguous ranges with Aspose.Cells
-// Tags: style creation with borders fill font Aspose.Cells | multi‑area range styling using CreateRange C# | apply full formatting with StyleFlag All Aspose.Cells | non‑contiguous range formatting Aspose.Cells .NET | save styled workbook as XLSX Aspose.Cells
+// Title: Create a custom cell style with borders, fill, and font and apply it to a union of two ranges using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# apply custom style to non‑contiguous cells | How to create a UnionRange and set border, fill, and font in Aspose.Cells | Using StyleFlag to apply a solid fill and red border to multiple ranges in Aspose.Cells .NET | C# example for formatting A1:B2 and C3:D4 with a custom style in Aspose.Cells | Apply Arial bold blue font with yellow background to a union of ranges in Aspose.Cells
+// Tags: custom cell style with borders Aspose.Cells | unionrange formatting Aspose.Cells C# | styleflag all true Aspose.Cells | solid fill and font styling Aspose.Cells | noncontiguous range styling Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a workbook, defines a style with Arial 12 blue bold font, yellow solid fill, and thick red borders on all sides, builds a multi‑area range covering A1:B2 and D4:E5, applies the style to the entire union using a StyleFlag with All=true, and saves the result as StyledUnionRanges.xlsx.
-class Program
+namespace AsposeCellsCustomStyleUnion
 {
-    static void Main()
+    // The example creates a new workbook, defines a custom style featuring an Arial bold blue font, solid yellow fill, and thin red borders, builds two separate ranges (A1:B2 and C3:D4), merges them into a UnionRange, applies the style to the entire union using a StyleFlag, and saves the workbook as CustomStyleUnionRange.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // -----------------------------
-            // Define a custom style
-            // -----------------------------
-            Style customStyle = workbook.CreateStyle();
+                // 2. Define a custom style (font, fill, border)
+                Style customStyle = workbook.CreateStyle();
 
-            // Font settings
-            customStyle.Font.Name = "Arial";
-            customStyle.Font.Size = 12;
-            customStyle.Font.Color = Color.Blue;
-            customStyle.Font.IsBold = true;
+                // Font settings
+                customStyle.Font.Name = "Arial";
+                customStyle.Font.Size = 12;
+                customStyle.Font.Color = Color.Blue;
+                customStyle.Font.IsBold = true;
 
-            // Fill settings
-            customStyle.ForegroundColor = Color.Yellow;
-            customStyle.Pattern = BackgroundType.Solid;
+                // Fill settings (solid yellow background)
+                customStyle.ForegroundColor = Color.Yellow;
+                customStyle.Pattern = BackgroundType.Solid;
 
-            // Border settings (all sides)
-            customStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
-            customStyle.Borders[BorderType.TopBorder].Color = Color.Red;
+                // Border settings (thin red border on all sides)
+                customStyle.SetBorder(BorderType.BottomBorder, CellBorderType.Thin, Color.Red);
+                customStyle.SetBorder(BorderType.TopBorder, CellBorderType.Thin, Color.Red);
+                customStyle.SetBorder(BorderType.LeftBorder, CellBorderType.Thin, Color.Red);
+                customStyle.SetBorder(BorderType.RightBorder, CellBorderType.Thin, Color.Red);
 
-            customStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
-            customStyle.Borders[BorderType.BottomBorder].Color = Color.Red;
+                // 3. Create two separate ranges that will be united
+                // First range: A1:B2
+                Aspose.Cells.Range range1 = worksheet.Cells.CreateRange("A1:B2");
+                range1[0, 0].PutValue("R1C1");
+                range1[0, 1].PutValue("R1C2");
+                range1[1, 0].PutValue("R2C1");
+                range1[1, 1].PutValue("R2C2");
 
-            customStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
-            customStyle.Borders[BorderType.LeftBorder].Color = Color.Red;
+                // Second range: C3:D4
+                Aspose.Cells.Range range2 = worksheet.Cells.CreateRange("C3:D4");
+                range2[0, 0].PutValue("R3C3");
+                range2[0, 1].PutValue("R3C4");
+                range2[1, 0].PutValue("R4C3");
+                range2[1, 1].PutValue("R4C4");
 
-            customStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
-            customStyle.Borders[BorderType.RightBorder].Color = Color.Red;
+                // 4. Build a UnionRange that represents the union of the two ranges
+                UnionRange union = range1.UnionRanges(new Aspose.Cells.Range[] { range2 });
 
-            // -----------------------------
-            // Define the union of two ranges
-            // Aspose.Cells allows creating a multi‑area range using a comma‑separated address string
-            // -----------------------------
-            AsposeRange unionRange = sheet.Cells.CreateRange("A1:B2,D4:E5");
+                // 5. Apply the custom style to the whole union
+                StyleFlag flag = new StyleFlag { All = true };
+                union.ApplyStyle(customStyle, flag);
 
-            // Apply the custom style to the entire union range
-            StyleFlag flag = new StyleFlag() { All = true };
-            unionRange.ApplyStyle(customStyle, flag);
-
-            // -----------------------------
-            // Save the workbook
-            // -----------------------------
-            string outputPath = "StyledUnionRanges.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // 6. Save the workbook
+                string outputPath = "CustomStyleUnionRange.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Runtime safety: report any errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

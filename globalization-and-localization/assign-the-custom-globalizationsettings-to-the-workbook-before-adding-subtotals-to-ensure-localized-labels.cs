@@ -1,106 +1,79 @@
-// Title: Set workbook CultureInfo to French before creating localized subtotal rows with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set workbook CultureInfo to French before adding subtotals | how to localize subtotal labels in Excel using Aspose.Cells | apply fr-FR globalization settings in Aspose.Cells workbook | example of manual subtotal insertion with culture-specific formatting in Aspose.Cells
-// Tags: Aspose.Cells workbook locale configuration | localized subtotal rows Aspose.Cells | French number formatting Aspose.Cells | manual subtotal calculation C# Aspose.Cells | globalization settings Excel Aspose.Cells
+// Title: How to apply custom SettableGlobalizationSettings to an Aspose.Cells workbook before adding subtotals for localized total labels (C#)
+// Common Searches: C# Aspose.Cells set custom total label for subtotals using SettableGlobalizationSettings | localize subtotal total name in Excel workbook with Aspose.Cells .NET | apply globalization settings before Cells.Subtotal to get Russian "Итого" label | Aspose.Cells example for customizing subtotal labels in different languages | change sum total name in Aspose.Cells subtotals programmatically
+// Tags: SettableGlobalizationSettings subtotal label localization | Aspose.Cells workbook globalization before subtotal | C# customize subtotal total name Excel | localized total label Russian Aspose.Cells | Cells.Subtotal with custom globalization settings
 
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example creates a new Workbook, assigns a French CultureInfo via GlobalizationSettings, manually computes and inserts subtotal rows grouped by a category column, and saves the Excel file with localized labels and number formatting.
-class Program
+namespace AsposeCellsGlobalizationDemo
 {
-    static void Main()
+    // The sample creates a new workbook, fills it with category and amount data, configures a SettableGlobalizationSettings object to replace the default sum total label with the Russian word “Итого”, assigns these settings to the workbook, adds subtotals using Cells.Subtotal, prints the resulting rows, and saves the file as Workbook_With_Localized_Subtotals.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
+            const string outputPath = "Workbook_With_Localized_Subtotals.xlsx";
+
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Amount");
-            sheet.Cells["A2"].PutValue("Food");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["A3"].PutValue("Food");
-            sheet.Cells["B3"].PutValue(80);
-            sheet.Cells["A4"].PutValue("Transport");
-            sheet.Cells["B4"].PutValue(50);
-            sheet.Cells["A5"].PutValue("Transport");
-            sheet.Cells["B5"].PutValue(70);
+            // 2. Populate sample data (Category, Amount)
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Amount");
 
-            // Apply French culture for number formatting
-            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+            string[] categories = { "Apples", "Bananas", "Oranges", "Apples", "Bananas", "Oranges" };
+            double[] amounts = { 120, 80, 150, 130, 90, 160 };
 
-            // Add subtotals manually (group by Category column A, sum Amount column B)
-            AddSubtotals(sheet, 0, 1, 0, 1);
-
-            // Save the workbook
-            string outputPath = "SubtotalsLocalized.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    /// <param name="sheet">Target worksheet.</param>
-    /// <param name="headerRow">Zero‑based index of the header row.</param>
-    /// <param name="dataStartRow">Zero‑based index of the first data row.</param>
-    /// <param name="groupColumn">Zero‑based index of the column to group by.</param>
-    /// <param name="sumColumn">Zero‑based index of the column to sum.</param>
-    private static void AddSubtotals(Worksheet sheet, int headerRow, int dataStartRow, int groupColumn, int sumColumn)
-    {
-        // Read all rows into a list for processing
-        int maxRow = sheet.Cells.MaxDataRow;
-        var rows = new List<(string Category, double Amount)>();
-
-        for (int r = dataStartRow; r <= maxRow; r++)
-        {
-            string cat = sheet.Cells[r, groupColumn].StringValue;
-            double amt = sheet.Cells[r, sumColumn].DoubleValue;
-            rows.Add((cat, amt));
-        }
-
-        // Prepare to insert rows from bottom to top to keep indices valid
-        string previousCategory = null;
-        double groupSum = 0;
-        int insertPos = maxRow + 1; // start after the last data row
-
-        for (int i = rows.Count - 1; i >= 0; i--)
-        {
-            var (cat, amt) = rows[i];
-            if (previousCategory == null)
+            for (int i = 0; i < categories.Length; i++)
             {
-                previousCategory = cat;
-                groupSum = amt;
-                continue;
+                cells[i + 2, 0].PutValue(categories[i]);   // Column A
+                cells[i + 2, 1].PutValue(amounts[i]);     // Column B
             }
 
-            if (cat != previousCategory)
-            {
-                // Insert subtotal row for the previous group
-                sheet.Cells.InsertRows(insertPos, 1);
-                sheet.Cells[insertPos, groupColumn].PutValue($"{previousCategory} Subtotal");
-                sheet.Cells[insertPos, sumColumn].PutValue(groupSum);
-                insertPos++;
+            // 3. Set custom globalization settings for subtotals (Russian label for totals)
+            SettableGlobalizationSettings globalization = new SettableGlobalizationSettings();
+            globalization.SetTotalName(ConsolidationFunction.Sum, "Итого");
+            workbook.Settings.GlobalizationSettings = globalization; // Apply before adding subtotals
 
-                // Reset for new group
-                previousCategory = cat;
-                groupSum = amt;
-            }
-            else
+            // 4. Add subtotals using the CellArea overload
+            try
             {
-                groupSum += amt;
+                // Define the data range (including header)
+                CellArea area = CellArea.CreateCellArea("A1", $"B{categories.Length + 1}");
+
+                // Group by column 0 (Category) and subtotal column 1 (Amount)
+                // replace = true, pageBreaks = false, summaryBelow = true
+                cells.Subtotal(area, 0, ConsolidationFunction.Sum, new int[] { 1 }, true, false, true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while adding subtotals: {ex.Message}");
+                return;
+            }
+
+            // 5. Display worksheet content after adding localized subtotals
+            Console.WriteLine("Worksheet content after adding localized subtotals:");
+            int lastRow = sheet.Cells.MaxDataRow;
+            for (int row = 0; row <= lastRow; row++)
+            {
+                string category = sheet.Cells[row, 0].StringValue;
+                string amount = sheet.Cells[row, 1].StringValue;
+                Console.WriteLine($"Row {row + 1}: Category = \"{category}\", Amount = \"{amount}\"");
+            }
+
+            // 6. Save the workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
-
-        // Insert subtotal for the first group
-        sheet.Cells.InsertRows(insertPos, 1);
-        sheet.Cells[insertPos, groupColumn].PutValue($"{previousCategory} Subtotal");
-        sheet.Cells[insertPos, sumColumn].PutValue(groupSum);
     }
 }

@@ -1,47 +1,57 @@
-// Title: Import a 2D string array into an Excel worksheet and format the header row with a bold blue font using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# import two dimensional string array into worksheet | How to apply bold blue font to header row after importing data with Aspose.Cells | Set custom style for first row in Excel using Aspose.Cells .NET | C# code to import string[,] and style header cells in Excel | Aspose.Cells example for styling header row after data import
-// Tags: import two-dimensional string array Aspose.Cells | apply custom header style Excel C# | bold blue font style Aspose.Cells | style first worksheet row Aspose.Cells | save workbook as xlsx Aspose.Cells
-
 using Aspose.Cells;
+using System;
 using System.Drawing;
 
-// The example creates a new Workbook, imports a two‑dimensional string array starting at cell A1, defines a style with a bold 12‑point blue font, applies this style to each cell in the first row (the header), and saves the workbook as Output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Two‑dimensional array of strings (including header row)
-        string[,] data = new string[,]
+        try
         {
-            { "Header1", "Header2", "Header3" },
-            { "Row1Col1", "Row1Col2", "Row1Col3" },
-            { "Row2Col1", "Row2Col2", "Row2Col3" }
-        };
+            // Two‑dimensional array of strings (including header row)
+            string[,] data = new string[,]
+            {
+                { "Name", "Age", "Country" },
+                { "Alice", "30", "USA" },
+                { "Bob", "25", "UK" },
+                { "Charlie", "28", "Canada" }
+            };
 
-        // Import the array into the worksheet starting at cell A1 (row 0, column 0)
-        sheet.Cells.ImportTwoDimensionArray(data, 0, 0);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Create a custom style for the header row
-        Style headerStyle = workbook.CreateStyle();
-        Font headerFont = headerStyle.Font;
-        headerFont.IsBold = true;          // Bold text
-        headerFont.Size = 12;              // Font size 12
-        headerFont.Color = Color.Blue;    // Blue color
+            // Import the array starting at cell A1 (row 0, column 0)
+            cells.ImportTwoDimensionArray(data, 0, 0);
 
-        // Apply the style to each cell in the first row (header)
-        int columnCount = data.GetLength(1);
-        for (int col = 0; col < columnCount; col++)
-        {
-            sheet.Cells[0, col].SetStyle(headerStyle);
+            // Create a custom style for the header row
+            Style headerStyle = workbook.CreateStyle();
+            Font headerFont = headerStyle.Font;
+            headerFont.IsBold = true;          // Bold text
+            headerFont.Size = 12;              // Font size 12
+            headerFont.Color = Color.Blue;    // Blue font color
+
+            // Optional: set a background color for the header cells
+            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+
+            // Apply the style to the header row (first row)
+            int columnCount = data.GetLength(1);
+            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange(0, 0, 1, columnCount);
+            StyleFlag styleFlag = new StyleFlag
+            {
+                Font = true,
+                CellShading = true
+            };
+            headerRange.ApplyStyle(headerStyle, styleFlag);
+
+            // Save the workbook to a file
+            workbook.Save("Output.xlsx", SaveFormat.Xlsx);
         }
-
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

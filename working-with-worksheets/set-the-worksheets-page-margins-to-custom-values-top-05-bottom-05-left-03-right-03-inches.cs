@@ -1,28 +1,44 @@
-// Title: How to set custom page margins (top 0.5", bottom 0.5", left 0.3", right 0.3") for an Excel worksheet using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set worksheet top margin to 0.5 inches | C# define custom left and right margins for Excel print layout with Aspose.Cells | How to configure page margins in an Excel file using Aspose.Cells PageSetup | Set bottom margin to 0.5 inches in Aspose.Cells workbook C# | Adjust Excel worksheet margins in inches via Aspose.Cells API
-// Tags: Aspose.Cells PageSetup margin configuration | C# set Excel worksheet print margins | custom inches margins Excel Aspose.Cells | worksheet page layout margins .NET | Excel workbook margin settings using Aspose
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, assigns 0.5 inches to TopMargin and BottomMargin and 0.3 inches to LeftMargin and RightMargin through the PageSetup object, and saves the workbook as CustomMargins.xlsx.
-class Program
+namespace SetPageMargins
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set custom page margins (values are in inches)
-        sheet.PageSetup.TopMargin = 0.5;      // Top margin
-        sheet.PageSetup.BottomMargin = 0.5;   // Bottom margin
-        sheet.PageSetup.LeftMargin = 0.3;     // Left margin
-        sheet.PageSetup.RightMargin = 0.3;    // Right margin
+                // Set custom page margins (in inches)
+                worksheet.PageSetup.TopMargin = 0.5;
+                worksheet.PageSetup.BottomMargin = 0.5;
+                worksheet.PageSetup.LeftMargin = 0.3;
+                worksheet.PageSetup.RightMargin = 0.3;
 
-        // Save the workbook to a file
-        workbook.Save("CustomMargins.xlsx");
+                // Add some sample data to illustrate the margins
+                worksheet.Cells["A1"].PutValue("Custom Page Margins Applied:");
+                worksheet.Cells["A2"].PutValue("Top Margin: 0.5 inches");
+                worksheet.Cells["A3"].PutValue("Bottom Margin: 0.5 inches");
+                worksheet.Cells["A4"].PutValue("Left Margin: 0.3 inches");
+                worksheet.Cells["A5"].PutValue("Right Margin: 0.3 inches");
+
+                // Save the workbook
+                string outputFile = "CustomMargins.xlsx";
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while setting page margins:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

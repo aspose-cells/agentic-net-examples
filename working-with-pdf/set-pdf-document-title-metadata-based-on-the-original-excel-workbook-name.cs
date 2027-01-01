@@ -1,50 +1,63 @@
-// Title: How to set PDF document title from the original Excel workbook name when converting with Aspose.Cells for .NET (unsupported)
-// Common Searches: Aspose.Cells C# set PDF document title to Excel file name during conversion | Can I preserve Excel workbook name as PDF title using Aspose.Cells .NET | Aspose.Cells PDFSaveOptions title metadata not applied in C# | Set PDF metadata title property when saving workbook as PDF with Aspose.Cells | Why does Aspose.Cells fail to set PDF title metadata from source workbook
-// Tags: Aspose.Cells PDFSaveOptions title metadata | C# Excel to PDF conversion preserve filename | Aspose.Cells set PDF document properties | PDF metadata limitation Aspose.Cells .NET | Workbook filename to PDF title Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfMetadata
 {
-    // The example loads an Excel workbook and saves it as a PDF using Aspose.Cells for .NET. It highlights that the current Aspose.Cells version does not support directly setting PDF document metadata such as the title, so the PDF title cannot be automatically derived from the original Excel file name.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsPdfMetadata <input_excel_path> <output_pdf_path>");
+                return;
+            }
 
-            // Path for the resulting PDF file
-            string pdfPath = "output.pdf";
+            string inputExcelPath = args[0];
+            string outputPdfPath = args[1];
+
+            // Verify input file exists
+            if (!File.Exists(inputExcelPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputExcelPath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Ensure the input file exists to avoid FileNotFoundException
-                if (!File.Exists(excelPath))
+                // Load the Excel workbook
+                Workbook workbook = new Workbook(inputExcelPath);
+
+                // Determine the title for the PDF (use the workbook file name without extension)
+                string pdfTitle = Path.GetFileNameWithoutExtension(inputExcelPath);
+
+                // Set the document title metadata via built‑in document properties
+                workbook.BuiltInDocumentProperties["Title"].Value = pdfTitle;
+
+                // Configure PDF save options (optional settings can be added here)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Example of setting other options:
+                // pdfOptions.Compliance = PdfCompliance.PdfA1b;
+                // pdfOptions.OnePagePerSheet = true;
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    throw new FileNotFoundException($"The input Excel file was not found: {excelPath}");
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // Load the Excel workbook
-                Workbook workbook = new Workbook(excelPath);
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPdfPath, pdfOptions);
 
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // NOTE: Setting PDF document metadata (e.g., title) is not supported directly
-                // in the current Aspose.Cells version used. The conversion will still succeed.
-
-                // Save the workbook as PDF
-                workbook.Save(pdfPath, pdfOptions);
-
-                Console.WriteLine($"Conversion successful. PDF saved to: {pdfPath}");
+                Console.WriteLine($"PDF successfully saved to \"{outputPdfPath}\" with title \"{pdfTitle}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while converting the workbook to PDF:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

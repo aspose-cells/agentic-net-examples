@@ -1,78 +1,52 @@
-// Title: C# Aspose.Cells: Convert an Excel (.xlsx) workbook to HTML with PresentationPreference.BestFit while preserving cell comments
-// Common Searches: how to save an Excel workbook as HTML with best‑fit layout using Aspose.Cells in C# | Aspose.Cells export .xlsx to .html keeping cell comments | set PresentationPreference.BestFit for HTML conversion with Aspose.Cells C# | C# example converting Excel to HTML and exporting visible comments with Aspose.Cells | Aspose.Cells HtmlSaveOptions preserve worksheet comments during conversion
-// Tags: Aspose.Cells HtmlSaveOptions best fit presentation | PresentationPreference.BestFit Aspose.Cells | convert .xlsx to .html preserving cell comments | C# Aspose.Cells HTML conversion example | export Excel comments to HTML using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample program checks for an input.xlsx file, creates a workbook with a visible comment if needed, loads the workbook, configures HtmlSaveOptions with PresentationPreference set to true for a best‑fit layout, and saves the workbook as output.html. Cell comments are automatically included in the generated HTML.
-class Program
+namespace ExcelToHtmlWithComments
 {
-    static void Main()
+    class Program
     {
-        // Paths for the input Excel file and the output HTML file
-        string inputPath = "input.xlsx";
-        string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure a sample workbook exists if the input file is missing
-            if (!File.Exists(inputPath))
+            // Paths to the input Excel file and the output HTML file.
+            // Adjust these paths as needed for your environment.
+            string inputFile = "input.xlsx";
+            string outputFile = "output.html";
+
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputFile))
             {
-                CreateSampleWorkbookWithComment(inputPath);
-                Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                Console.WriteLine($"Error: Input file not found: {inputFile}");
+                return;
             }
 
-            // Load the workbook (file existence already verified)
-            Workbook workbook = new Workbook(inputPath);
-            Console.WriteLine($"Workbook '{inputPath}' loaded successfully.");
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            try
             {
-                // Set to true for best‑fit presentation (more beautiful layout)
-                PresentationPreference = true
-                // Cell comments are exported by default when saving to HTML
-            };
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputFile);
 
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully converted to HTML at '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred during conversion:");
-            Console.WriteLine(ex.Message);
-        }
-    }
+                // Create HTML save options.
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-    /// <param name="path">The file path where the workbook will be saved.</param>
-    private static void CreateSampleWorkbookWithComment(string path)
-    {
-        try
-        {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
+                // Export cell comments to the HTML output.
+                // In recent versions of Aspose.Cells, comments are exported by default.
+                // If using an older version where this property exists, uncomment the line below:
+                // htmlOptions.ExportCellComments = true;
 
-            // Put some data into a cell
-            ws.Cells["A1"].PutValue("Hello Aspose!");
+                // Set PresentationPreference to true for a "BestFit" (more beautiful) layout.
+                htmlOptions.PresentationPreference = true;
 
-            // Add a comment to the same cell
-            int commentIndex = ws.Comments.Add("A1");
-            Comment comment = ws.Comments[commentIndex];
-            comment.Note = "This is a sample comment.";
-            comment.IsVisible = true; // Make the comment visible
+                // Save the workbook as HTML using the configured options.
+                workbook.Save(outputFile, htmlOptions);
 
-            // Save the workbook
-            wb.Save(path);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Failed to create sample workbook:");
-            Console.WriteLine(ex.Message);
-            throw;
+                Console.WriteLine($"Workbook successfully converted to HTML.\nInput:  {inputFile}\nOutput: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred while converting the workbook to HTML:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

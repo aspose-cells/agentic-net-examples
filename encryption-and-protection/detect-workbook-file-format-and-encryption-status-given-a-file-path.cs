@@ -1,78 +1,90 @@
-// Title: Detect Excel file format and password‑protection status using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells detect Excel file type without opening the workbook | How to check if an Excel workbook is password protected with Aspose.Cells .NET | Determine spreadsheet format and encryption using Aspose.Cells FileFormatUtil | Identify encrypted Excel files programmatically in C# using Aspose.Cells | Get file format and encryption flag of a workbook path with Aspose.Cells
-// Tags: Aspose.Cells file format detection C# | Aspose.Cells workbook encryption check | FileFormatUtil detect spreadsheet type | Check Excel password protection Aspose.Cells | Load workbook without password exception handling
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// A C# console program that validates a workbook path, uses Aspose.Cells.FileFormatUtil.DetectFileFormat to identify the Excel file format, attempts to load the workbook without a password to infer encryption (catching CellsException), and prints the file name, full path, detected format, and encryption status.
 class Program
 {
     static void Main(string[] args)
     {
+        // Validate input arguments
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Usage: Program <path-to-workbook>");
+            return;
+        }
+
+        string filePath = args[0];
+
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"Error: File not found -> {filePath}");
+            return;
+        }
+
+        bool isEncrypted = false;
+        Workbook workbook = null;
+
+        // -----------------------------------------------------------------
+        // 1. Try to load the workbook without providing a password.
+        //    If the file is not encrypted this will succeed.
+        // -----------------------------------------------------------------
         try
         {
-            // Validate input arguments
-            if (args.Length == 0)
+            workbook = new Workbook(filePath);
+            // Aspose.Cells exposes a boolean property IsEncrypted.
+            // Use reflection in case the property name changes in future versions.
+            var encryptedProp = typeof(Workbook).GetProperty("IsEncrypted");
+            if (encryptedProp != null && encryptedProp.PropertyType == typeof(bool))
             {
-                Console.WriteLine("Usage: Program <workbook-file-path>");
-                return;
+                isEncrypted = (bool)encryptedProp.GetValue(workbook);
             }
-
-            string filePath = args[0];
-
-            // Ensure the file exists before attempting to load it
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"Error: File not found - {filePath}");
-                return;
-            }
-
-            // Detect file format using FileFormatUtil
-            FileFormatType format;
-            try
-            {
-                var info = FileFormatUtil.DetectFileFormat(filePath);
-                format = info.FileFormatType;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to determine file format: {ex.Message}");
-                return;
-            }
-
-            // Detect encryption status by attempting to load without a password
-            bool isEncrypted = false;
-            try
-            {
-                using (var wb = new Workbook(filePath))
-                {
-                    // If loading succeeds, the workbook is not encrypted
-                    isEncrypted = false;
-                }
-            }
-            catch (CellsException)
-            {
-                // Loading failed with CellsException – likely encrypted
-                isEncrypted = true;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error while checking encryption: {ex.Message}");
-                return;
-            }
-
-            // Output results
-            Console.WriteLine($"File: {Path.GetFileName(filePath)}");
-            Console.WriteLine($"Full Path: {Path.GetFullPath(filePath)}");
-            Console.WriteLine($"Detected Format: {format}");
-            Console.WriteLine($"Is Encrypted: {isEncrypted}");
         }
         catch (Exception ex)
         {
-            // Catch-all for any unforeseen runtime errors
-            Console.WriteLine($"Fatal error: {ex.Message}");
+            // -----------------------------------------------------------------
+            // 2. If loading fails, inspect the exception message to decide if
+            //    the failure is due to encryption.
+            // -----------------------------------------------------------------
+            string msg = ex.Message ?? string.Empty;
+            if (msg.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                msg.IndexOf("encrypted", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                isEncrypted = true;
+
+                // Attempt to load the workbook with an empty password just
+                // to obtain the file format information.
+                var loadOptions = new LoadOptions { Password = "" };
+                try
+                {
+                    workbook = new Workbook(filePath, loadOptions);
+                }
+                catch (Exception inner)
+                {
+                    Console.WriteLine($"Unable to open encrypted workbook even with an empty password: {inner.Message}");
+                    // At this point we know the file is encrypted, but we cannot read further.
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
         }
+
+        // -----------------------------------------------------------------
+        // 3. Determine the file format using the Workbook.FileFormat property.
+        // -----------------------------------------------------------------
+        string formatInfo = "Unknown";
+        if (workbook != null)
+        {
+            formatInfo = workbook.FileFormat.ToString();
+        }
+
+        // -----------------------------------------------------------------
+        // 4. Output the results.
+        // -----------------------------------------------------------------
+        Console.WriteLine($"File Path          : {filePath}");
+        Console.WriteLine($"Detected Format    : {formatInfo}");
+        Console.WriteLine($"Encryption Status : {(isEncrypted ? "Encrypted" : "Not Encrypted")}");
     }
 }

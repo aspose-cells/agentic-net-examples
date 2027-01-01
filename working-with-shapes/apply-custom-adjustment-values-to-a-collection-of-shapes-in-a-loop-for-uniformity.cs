@@ -1,57 +1,71 @@
-// Title: Apply a uniform adjustment value to every shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# loop through all shapes in an Excel worksheet with Aspose.Cells and set the same adjustment | how to apply identical custom adjustment to multiple drawing objects in Aspose.Cells for .NET | example code for iterating workbook shapes and updating adjustment property in Aspose.Cells | Aspose.Cells shape adjustment placeholder code for bulk processing in C# | set uniform adjustment for Excel shapes using Aspose.Cells API
-// Tags: Aspose.Cells set shape adjustments C# | iterate workbook shapes Aspose.Cells | uniform adjustment for Excel drawing objects | bulk shape property update Aspose.Cells | C# Excel shape processing Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an existing workbook, defines a uniform adjustment value, iterates through each worksheet and each shape, outputs the shape name as a placeholder for applying the adjustment, and saves the modified file while handling missing files and runtime errors.
-class Program
+namespace ShapeAdjustValuesDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Path to the output workbook
+            const string outputPath = "ShapeAdjustValuesDemo.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Uniform adjustment value (placeholder – actual adjustment APIs may vary)
-            double uniformAdjustment = 0.5;
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Iterate through each shape on the worksheet
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    // NOTE: Aspose.Cells for .NET does not expose a direct Adjustments collection.
-                    // If future versions provide such an API, replace the following placeholder
-                    // with the appropriate logic to set each adjustment to uniformAdjustment.
-                    // For now, we simply output the shape name for demonstration.
-                    Console.WriteLine($"Processing shape: {shape.Name}");
-                }
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add a few auto shapes that support adjustment guides
+                // Chevron (has one adjust guide), Callout (has two), and Cloud (has three)
+                worksheet.Shapes.AddAutoShape(AutoShapeType.Chevron, 5, 5, 0, 0, 200, 100);
+                // Use a valid callout shape type (e.g., LineCalloutNoBorder2) that supports adjustment guides
+                worksheet.Shapes.AddAutoShape(AutoShapeType.LineCalloutNoBorder2, 5, 120, 0, 0, 200, 100);
+                worksheet.Shapes.AddAutoShape(AutoShapeType.Cloud, 5, 235, 0, 0, 200, 100);
+
+                // Define the custom adjustment value we want to apply uniformly
+                // For demonstration we use 0.3 (30%). Adjust as needed.
+                const double customAdjustValue = 0.3;
+
+                // Iterate over all shapes in the worksheet
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // Only shapes that expose a Geometry object have adjustment guides
+                    Geometry geometry = shape.Geometry;
+                    if (geometry == null)
+                    {
+                        Console.WriteLine($"Shape '{shape.Name}' does not have geometry. Skipping.");
+                        continue;
+                    }
+
+                    ShapeGuideCollection guides = geometry.ShapeAdjustValues;
+                    if (guides == null || guides.Count == 0)
+                    {
+                        Console.WriteLine($"Shape '{shape.Name}' has no adjustment guides. Skipping.");
+                        continue;
+                    }
+
+                    Console.WriteLine($"Applying custom adjustment to shape '{shape.Name}' (type: {shape.AutoShapeType})");
+
+                    // Apply the same custom value to every guide in the collection
+                    for (int i = 0; i < guides.Count; i++)
+                    {
+                        guides[i].Value = customAdjustValue;
+                        Console.WriteLine($"  Guide {i + 1}/{guides.Count}: set to {customAdjustValue}");
+                    }
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing shapes:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

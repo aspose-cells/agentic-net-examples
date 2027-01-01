@@ -1,15 +1,17 @@
-// Title: C# pagination of smart marker rows with Aspose.Cells: limit rows per sheet and auto‑create new worksheets
-// Common Searches: Aspose.Cells C# paginate smart marker rows by limiting rows per sheet | How to split smart marker data source into multiple worksheets with WorkbookDesigner | Automatically create new Excel sheets when smart marker output exceeds row limit in .NET | C# example for smart marker pagination using template sheet copying | Limit rows per worksheet for smart markers and generate additional pages with Aspose.Cells
-// Tags: smart marker pagination Aspose.Cells | row limit per worksheet Aspose.Cells | auto generate worksheets Aspose.Cells | WorkbookDesigner process specific sheet | split list into chunks C# Excel export
+// Title: C# example: paginate Aspose.Cells smart marker rows by limiting rows per sheet and generating additional worksheets
+// Common Searches: Aspose.Cells C# paginate smart marker output into separate worksheets | limit smart marker rows per worksheet using WorkbookDesigner in .NET | split large data source across multiple sheets with Aspose.Cells smart markers | how to create page worksheets for smart markers in C# Aspose.Cells | Aspose.Cells smart marker pagination with max rows per sheet example | C# generate Excel pages from smart markers with row limit per sheet
+// Tags: smart marker row pagination Aspose.Cells | WorkbookDesigner process single worksheet | limit rows per sheet Aspose.Cells | auto generate multiple worksheets from data table | C# Aspose.Cells pagination sample | Excel smart marker chunking
 
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.IO;
 using Aspose.Cells;
 
 namespace SmartMarkerPaginationDemo
 {
-    // Simple data model used for the smart markers
-    // The sample loads a template workbook containing smart markers, divides a large Person list into chunks that respect a maximum row count per sheet, copies the template sheet for each chunk, binds each chunk to the "Persons" data source, processes only the target worksheet with WorkbookDesigner, and saves the resulting paginated Excel file.
+    // Simple data class used for the demo
+    // The sample creates a template workbook containing smart markers, converts a list of Person objects into a DataTable, calculates how many sheets are needed based on a 20‑row limit per sheet, and then iterates through each page. For each page it copies the template sheet, binds only the rows for that page to the "Data" smart marker source, processes that sheet with WorkbookDesigner, and finally removes the original template before saving the paginated workbook as an XLSX file.
     public class Person
     {
         public string Name { get; set; }
@@ -24,101 +26,138 @@ namespace SmartMarkerPaginationDemo
 
     class Program
     {
-        // Maximum number of data rows that should appear on a single worksheet.
-        // Adjust this value according to your pagination requirements.
-        private const int MaxRowsPerSheet = 30;
+        // Maximum number of data rows that should appear on a single worksheet
+        private const int MaxRowsPerSheet = 20;
 
         static void Main(string[] args)
         {
             try
             {
-                // Paths to the template and the resulting workbook.
-                // The template must contain the smart markers that reference the data source name "Persons".
-                // Example of a smart marker row in the template:
-                //   A2: &Persons.Name
-                //   B2: &Persons.Age
-                string templatePath = "Template.xlsx";
-                string outputPath = "PaginatedOutput.xlsx";
+                // -----------------------------------------------------------------
+                // 1. Create a template workbook that contains smart markers.
+                // -----------------------------------------------------------------
+                Workbook templateWorkbook = new Workbook();
+                Worksheet templateSheet = templateWorkbook.Worksheets[0];
+                templateSheet.Name = "Template";
 
-                // Load the template workbook.
-                Workbook workbook = new Workbook(templatePath);
+                // Header row
+                templateSheet.Cells["A1"].PutValue("Name");
+                templateSheet.Cells["B1"].PutValue("Age");
 
-                // Index of the worksheet that holds the smart markers in the template.
-                // In most cases this will be the first worksheet (index 0).
-                int templateSheetIndex = 0;
+                // Smart marker row – this row will be repeated for each data item
+                // Note: the data source name is "Data"
+                templateSheet.Cells["A2"].PutValue("&=Data.Name");
+                templateSheet.Cells["B2"].PutValue("&=Data.Age");
 
-                // Generate a sample data source with more rows than MaxRowsPerSheet to demonstrate pagination.
-                List<Person> allPersons = GenerateSampleData(95); // 95 rows > 3 pages when MaxRowsPerSheet = 30
-
-                // Split the data source into chunks that fit within the row limit.
-                List<List<Person>> dataChunks = SplitList(allPersons, MaxRowsPerSheet);
-
-                // Process each chunk on its own worksheet.
-                for (int i = 0; i < dataChunks.Count; i++)
+                // -----------------------------------------------------------------
+                // 2. Prepare a large data source (e.g., 73 persons) to demonstrate pagination.
+                // -----------------------------------------------------------------
+                List<Person> allPersons = new List<Person>();
+                for (int i = 1; i <= 73; i++)
                 {
-                    int targetSheetIndex;
-
-                    if (i == 0)
-                    {
-                        // First chunk uses the original template sheet.
-                        targetSheetIndex = templateSheetIndex;
-                        workbook.Worksheets[targetSheetIndex].Name = $"Page {i + 1}";
-                    }
-                    else
-                    {
-                        // Subsequent chunks get a copy of the template sheet.
-                        targetSheetIndex = workbook.Worksheets.AddCopy(templateSheetIndex);
-                        workbook.Worksheets[targetSheetIndex].Name = $"Page {i + 1}";
-                    }
-
-                    // Create a designer for the workbook and bind the current chunk.
-                    WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                    designer.SetDataSource("Persons", dataChunks[i]);
-
-                    // Process only the target worksheet (preserve unrecognized markers = true).
-                    designer.Process(targetSheetIndex, true);
+                    allPersons.Add(new Person($"Person {i}", 20 + (i % 30)));
                 }
 
-                // Save the paginated workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Paginated workbook saved successfully to \"{outputPath}\".");
+                // Convert the list to a DataTable – Aspose.Cells works with DataTable as a data source.
+                DataTable fullTable = ConvertToDataTable(allPersons, "Data");
+
+                // -----------------------------------------------------------------
+                // 3. Determine how many worksheets are required.
+                // -----------------------------------------------------------------
+                int totalRows = fullTable.Rows.Count;
+                int pageCount = (int)Math.Ceiling(totalRows / (double)MaxRowsPerSheet);
+
+                // -----------------------------------------------------------------
+                // 4. Create a WorkbookDesigner that will process the smart markers.
+                // -----------------------------------------------------------------
+                Workbook resultWorkbook = templateWorkbook; // reuse the same workbook
+                WorkbookDesigner designer = new WorkbookDesigner(resultWorkbook);
+
+                // Store the original template sheet index (do not rename it)
+                int templateIndex = resultWorkbook.Worksheets["Template"].Index;
+
+                // -----------------------------------------------------------------
+                // 5. Process each page (chunk) separately.
+                // -----------------------------------------------------------------
+                for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                {
+                    // Determine the range of rows for this page
+                    int startRow = pageIndex * MaxRowsPerSheet;
+                    int rowsThisPage = Math.Min(MaxRowsPerSheet, totalRows - startRow);
+
+                    // Create a DataTable that contains only the rows for this page
+                    DataTable pageTable = fullTable.Clone(); // copies schema only
+                    for (int r = startRow; r < startRow + rowsThisPage; r++)
+                    {
+                        pageTable.ImportRow(fullTable.Rows[r]);
+                    }
+
+                    // -----------------------------------------------------------------
+                    // 6. Copy the template sheet and name it for the current page.
+                    // -----------------------------------------------------------------
+                    int targetSheetIndex = resultWorkbook.Worksheets.AddCopy(templateIndex);
+                    Worksheet targetSheet = resultWorkbook.Worksheets[targetSheetIndex];
+                    targetSheet.Name = $"Page_{pageIndex + 1}";
+
+                    // -----------------------------------------------------------------
+                    // 7. Bind the page data source and process only this worksheet.
+                    // -----------------------------------------------------------------
+                    designer.ClearDataSource();                     // avoid cross‑contamination
+                    designer.SetDataSource("Data", pageTable);      // bind current page data
+                    designer.Process(targetSheetIndex, true);       // process this sheet only
+                }
+
+                // -----------------------------------------------------------------
+                // 8. Remove the original template sheet (no longer needed).
+                // -----------------------------------------------------------------
+                if (resultWorkbook.Worksheets["Template"] != null)
+                {
+                    resultWorkbook.Worksheets.RemoveAt(resultWorkbook.Worksheets["Template"].Index);
+                }
+
+                // -----------------------------------------------------------------
+                // 9. Save the resulting workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "PaginatedSmartMarkers.xlsx";
+                resultWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Total pages: {pageCount}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
 
-        /// <param name="count">Number of Person objects to generate.</param>
-        /// <returns>List of Person instances.</returns>
-        private static List<Person> GenerateSampleData(int count)
+        private static DataTable ConvertToDataTable<T>(IList<T> data, string tableName)
         {
-            var list = new List<Person>();
-            for (int i = 1; i <= count; i++)
-            {
-                list.Add(new Person($"Person {i}", 20 + (i % 30)));
-            }
-            return list;
-        }
+            DataTable table = new DataTable(tableName);
+            if (data == null || data.Count == 0)
+                return table;
 
-        /// <summary>
-        /// Splits a list into smaller sub‑lists each containing at most <paramref name="size"/> elements.
-        /// </summary>
-        /// <typeparam name="T">Type of the list elements.</typeparam>
-        /// <param name="source">Original list to split.</param>
-        /// <param name="size">Maximum size of each chunk.</param>
-        /// <returns>List of chunks.</returns>
-        private static List<List<T>> SplitList<T>(List<T> source, int size)
-        {
-            var result = new List<List<T>>();
-            for (int i = 0; i < source.Count; i += size)
+            // Use reflection to get property info
+            var props = typeof(T).GetProperties();
+            foreach (var prop in props)
             {
-                int chunkSize = Math.Min(size, source.Count - i);
-                result.Add(source.GetRange(i, chunkSize));
+                Type propType = prop.PropertyType;
+                // Handle nullable types
+                if (propType.IsGenericType && propType.GetGenericTypeDefinition() == typeof(Nullable<>))
+                    propType = Nullable.GetUnderlyingType(propType);
+                table.Columns.Add(prop.Name, propType);
             }
-            return result;
+
+            // Populate rows
+            foreach (var item in data)
+            {
+                DataRow row = table.NewRow();
+                foreach (var prop in props)
+                {
+                    object value = prop.GetValue(item, null) ?? DBNull.Value;
+                    row[prop.Name] = value;
+                }
+                table.Rows.Add(row);
+            }
+
+            return table;
         }
     }
 }

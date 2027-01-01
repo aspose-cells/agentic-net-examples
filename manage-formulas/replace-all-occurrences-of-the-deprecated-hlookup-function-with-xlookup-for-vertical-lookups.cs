@@ -1,60 +1,93 @@
-// Title: Programmatically replace HLOOKUP formulas with XLOOKUP in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace HLOOKUP formulas with XLOOKUP in existing workbook | how to convert HLOOKUP to XLOOKUP using Aspose.Cells .NET API | bulk update Excel formulas from HLOOKUP to XLOOKUP with Aspose.Cells | replace vertical lookup function in Excel file programmatically using Aspose.Cells | use regex to find and change HLOOKUP to XLOOKUP in C# Aspose.Cells
-// Tags: replace HLOOKUP with XLOOKUP Aspose.Cells | bulk formula conversion .NET | Excel formula migration C# | regex formula parsing Aspose.Cells | vertical lookup update Excel .NET
-
 using System;
-using System.Text.RegularExpressions;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, scans every worksheet and cell for HLOOKUP formulas, extracts the lookup value, table array, and row index with a case‑insensitive regex, builds an equivalent XLOOKUP formula using INDEX for lookup and return arrays, substitutes the old formula, and saves the updated file.
-class Program
+namespace ReplaceHlookupWithXlookup
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook (lifecycle rule)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Replaces all occurrences of the deprecated HLOOKUP function with XLOOKUP in a workbook.
+        /// The replacement is a simple textual substitution of the function name.
+        /// For more accurate semantic conversion, a custom formula builder would be required.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] (optional) – Path to the source Excel file.
+        /// args[1] (optional) – Path where the modified workbook will be saved.
+        /// </param>
+        static void Main(string[] args)
         {
-            Cells cells = sheet.Cells;
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Iterate through all cells that contain formulas
-            foreach (Cell cell in cells)
+            if (!File.Exists(inputPath))
             {
-                if (cell.IsFormula && cell.Formula.IndexOf("HLOOKUP", StringComparison.OrdinalIgnoreCase) >= 0)
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Capture the parts of the HLOOKUP formula:
-                    // HLOOKUP(lookup_value, table_array, row_index_num, [range_lookup])
-                    string oldFormula = cell.Formula;
-
-                    Match match = Regex.Match(
-                        oldFormula,
-                        @"HLOOKUP\(\s*(?<lookup>[^,]+)\s*,\s*(?<table>[^,]+)\s*,\s*(?<row>\d+)\s*(?:,\s*(?<range>[^)]+))?\s*\)",
-                        RegexOptions.IgnoreCase);
-
-                    if (match.Success)
+                    // Iterate through all cells that contain formulas
+                    foreach (Cell cell in sheet.Cells)
                     {
-                        string lookupValue = match.Groups["lookup"].Value.Trim();
-                        string tableArray = match.Groups["table"].Value.Trim();
-                        string rowIndex = match.Groups["row"].Value.Trim();
+                        if (!string.IsNullOrEmpty(cell.Formula))
+                        {
+                            // Check for HLOOKUP (case‑insensitive)
+                            if (cell.Formula.IndexOf("HLOOKUP", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                string originalFormula = cell.Formula;
+                                // Simple textual replacement of the function name
+                                string newFormula = ReplaceHlookupWithXlookup(originalFormula);
+                                cell.Formula = newFormula;
 
-                        // Build the equivalent XLOOKUP formula:
-                        // XLOOKUP(lookup_value,
-                        //         INDEX(table_array,1,0),          // first row as lookup array
-                        //         INDEX(table_array,row_index,0), // desired row as return array
-                        //         "#N/A",                         // not found result
-                        //         0)                              // exact match
-                        string xlookupFormula = $"XLOOKUP({lookupValue},INDEX({tableArray},1,0),INDEX({tableArray},{rowIndex},0),\"#N/A\",0)";
-
-                        // Replace the HLOOKUP formula with the new XLOOKUP formula
-                        cell.Formula = xlookupFormula;
+                                Console.WriteLine($"Replaced formula in sheet \"{sheet.Name}\", cell {cell.Name}:");
+                                Console.WriteLine($"  Old: {originalFormula}");
+                                Console.WriteLine($"  New: {newFormula}");
+                            }
+                        }
                     }
                 }
+
+                // Recalculate all formulas to ensure the new XLOOKUP functions are evaluated
+                workbook.CalculateFormula();
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
 
-        // Save the modified workbook (lifecycle rule)
-        workbook.Save("output.xlsx");
+        /// <summary>
+        /// Performs a case‑insensitive replacement of the HLOOKUP function name with XLOOKUP.
+        /// This method keeps the original argument list unchanged.
+        /// </summary>
+        /// <param name="formula">The original cell formula.</param>
+        /// <returns>The formula with HLOOKUP replaced by XLOOKUP.</returns>
+        private static string ReplaceHlookupWithXlookup(string formula)
+        {
+            // Preserve the original case of the surrounding text while swapping the function name.
+            // We locate the first occurrence of "HLOOKUP" (any case) and replace only that token.
+            int index = formula.IndexOf("HLOOKUP", StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+                return formula; // No occurrence found
+
+            // Build the new formula
+            string before = formula.Substring(0, index);
+            string after = formula.Substring(index + "HLOOKUP".Length);
+            return before + "XLOOKUP" + after;
+        }
     }
 }

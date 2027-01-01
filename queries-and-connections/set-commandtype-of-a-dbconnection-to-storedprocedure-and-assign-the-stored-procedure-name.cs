@@ -1,61 +1,62 @@
-// Title: Configure Aspose.Cells DBConnection to execute a stored procedure using OLEDBCommandType.SqlStatement in C#
-// Common Searches: how to set OLEDBCommandType.SqlStatement for a stored procedure in Aspose.Cells C# | Aspose.Cells DBConnection example that runs a SQL Server stored procedure | C# code to add an external DBConnection and call a stored procedure in an Excel workbook | disable background refresh for Aspose.Cells DBConnection | save an Excel file after configuring a DBConnection with a stored procedure command | Aspose.Cells external data connection command property usage in C#
-// Tags: Aspose.Cells DBConnection OLEDBCommandType SqlStatement | execute stored procedure via Aspose.Cells external connection | C# configure DBConnection command property | disable background refresh Aspose.Cells DBConnection | save workbook with configured DBConnection | SQL Server OLE DB connection string Aspose.Cells
+// Title: Configure Aspose.Cells DBConnection to use a stored procedure and set the command name in C#
+// Common Searches: Aspose.Cells set DBConnection CommandType to stored procedure in C# | Assign stored procedure name to a DBConnection using Aspose.Cells .NET | Use OLEDBCommandType.SqlStatement for stored procedures with Aspose.Cells workbook | Persist SQL Server stored procedure connection in an Excel file via Aspose.Cells | Create and save an Excel DBConnection that executes a stored procedure in C#
+// Tags: Aspose.Cells DBConnection stored procedure | OLEDBCommandType SqlStatement Aspose.Cells | C# configure Excel data connection for stored procedure | save workbook with DBConnection Aspose.Cells | Excel OLE DB connection using Aspose.Cells .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.ExternalConnections;
 
-namespace AsposeCellsDbConnectionDemo
+namespace AsposeCellsDBConnectionDemo
 {
-    // The example creates a new Workbook, adds a DBConnection placeholder, sets a friendly name and a SQL Server OLE DB connection string, uses OLEDBCommandType.SqlStatement with an EXEC call to run a stored procedure, disables background refresh, prints the configured settings, and saves the workbook as an Excel file.
+    // The example demonstrates how to create an in‑memory Workbook, add a DBConnection, set its ConnectionString to a SQL Server OLE DB source, assign OLEDBCommandType.SqlStatement as the CommandType, specify the stored procedure call via the Command property (e.g., "EXEC usp_GetCustomerOrders"), give the connection a friendly name, and save the workbook so the connection details are persisted in the resulting Excel file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new empty workbook
+                // Create a new workbook (in-memory)
                 Workbook workbook = new Workbook();
 
-                // Access the collection of external data connections
-                ExternalConnectionCollection connections = workbook.DataConnections;
+                // Add a new DBConnection to the collection (index == Count creates a new one)
+                DBConnection dbConnection = (DBConnection)workbook.DataConnections[workbook.DataConnections.Count];
 
-                // Add a new DBConnection placeholder by accessing the index equal to Count
-                DBConnection dbConnection = (DBConnection)connections[connections.Count];
+                // Set the connection string to point to the target database.
+                dbConnection.ConnectionString = "Provider=SQLOLEDB;Data Source=MyServer;Initial Catalog=MyDatabase;Integrated Security=SSPI;";
 
-                // Optional friendly name
-                dbConnection.Name = "StoredProcedureConnection";
-
-                // Set the connection string to the target database
-                dbConnection.ConnectionString =
-                    "Provider=SQLOLEDB;Data Source=MyServer;Initial Catalog=MyDatabase;Integrated Security=SSPI;";
-
-                // OLEDBCommandType does not have a StoredProcedure enum value.
-                // Use SqlStatement and specify the stored procedure call in the Command.
+                // Use SqlStatement as the closest command type for a stored procedure.
                 dbConnection.CommandType = OLEDBCommandType.SqlStatement;
-                dbConnection.Command = "EXEC dbo.GetCustomerData";
 
-                // Do not refresh in background
-                dbConnection.BackgroundRefresh = false;
+                // Assign the stored procedure name (prefix with EXEC if required).
+                dbConnection.Command = "EXEC usp_GetCustomerOrders";
 
-                // Output the configured properties
-                Console.WriteLine("DBConnection created with the following settings:");
+                // Optional friendly name for identification.
+                dbConnection.Name = "CustomerOrdersConnection";
+
+                // Output the configured values to the console for verification.
+                Console.WriteLine("DBConnection configured:");
                 Console.WriteLine($"  Name            : {dbConnection.Name}");
                 Console.WriteLine($"  ConnectionString: {dbConnection.ConnectionString}");
                 Console.WriteLine($"  CommandType     : {dbConnection.CommandType}");
-                Console.WriteLine($"  Command (SQL)   : {dbConnection.Command}");
+                Console.WriteLine($"  Command (SP)    : {dbConnection.Command}");
 
-                // Save the workbook
-                string outputPath = "StoredProcedureConnectionDemo.xlsx";
+                // Save the workbook – the connection information is persisted inside the file.
+                string outputPath = "DBConnection_StoredProcedure.xlsx";
+
+                // Ensure the output directory exists.
+                string directory = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
+
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Report any errors
-                Console.WriteLine($"Error: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

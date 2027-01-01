@@ -1,6 +1,6 @@
-// Title: How to list all cells with the Light1 (Background1) theme background in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# code to find cells that use Light1 theme background with Aspose.Cells | Aspose.Cells enumerate cells having Background1 theme color in a workbook | audit an Excel file for cells styled with Light1 background using .NET | retrieve addresses of cells with Light1 theme background in C# Aspose.Cells example
-// Tags: enumerate cells by theme background Aspose.Cells | list cells with Background1 theme color .NET | audit Excel workbook theme background C# | retrieve cell addresses using Light1 theme Aspose.Cells | scan used range for theme background cells Aspose.Cells
+// Title: Programmatically list all cells that use the Light1 theme background in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells code to find cells with Light1 (Background1) theme color in an .xlsx file | How to enumerate Excel cells that have the Light1 theme background using Aspose.Cells | Aspose.Cells .NET example for auditing cells with Background1 theme color | List cell addresses with Light1 theme background in Excel via C# | Generate a report of cells using Light1 theme in an Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells enumerate cells with Light1 theme background | C# audit Excel workbook for Background1 theme color | detect specific theme color in Excel cells using Aspose.Cells | generate report of cells using Light1 theme in .xlsx | Excel theme color inspection with Aspose.Cells for .NET
 
 using System;
 using System.Collections.Generic;
@@ -9,88 +9,87 @@ using Aspose.Cells;
 
 namespace Light1ThemeAuditor
 {
-    // The sample loads an Excel workbook, iterates through each worksheet's used range, checks each cell's style for a BackgroundThemeColor of type Background1 (Light1), records the cell addresses in A1 notation with the sheet name, and outputs the list of matching cells together with a total count.
+    // The example loads a workbook with Aspose.Cells, iterates through each worksheet and every existing cell, checks each cell's style for a BackgroundThemeColor of type Background1 (the Light1 theme), records matching cell addresses, prints them to the console, and optionally writes the audit list to a text file.
     class Program
     {
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Determine the input workbook path
-            string workbookPath;
-            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            if (args.Length == 0)
             {
-                workbookPath = args[0];
-            }
-            else
-            {
-                Console.WriteLine("Please provide the path to the Excel file as the first argument.");
+                Console.WriteLine("Usage: Light1ThemeAuditor <input.xlsx> [output.txt]");
                 return;
             }
 
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(workbookPath))
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : null;
+
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: File not found at '{workbookPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
             try
             {
                 // Load the workbook
-                Workbook workbook = new Workbook(workbookPath);
-                List<string> cellsUsingLight1 = new List<string>();
+                Workbook workbook = new Workbook(inputPath);
+
+                // List to hold audit results
+                List<string> auditLines = new List<string>();
+                auditLines.Add($"Audit of workbook: {inputPath}");
+                auditLines.Add($"Generated on: {DateTime.Now}");
+                auditLines.Add(string.Empty);
 
                 // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    Cells cells = sheet.Cells;
-
-                    // Determine the used range to avoid scanning the entire sheet
-                    int maxRow = cells.MaxDataRow;
-                    int maxCol = cells.MaxDataColumn;
-
-                    // Scan each cell within the used range
-                    for (int row = 0; row <= maxRow; row++)
+                    // Iterate through each cell that actually exists (has data or style)
+                    foreach (Cell cell in worksheet.Cells)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        // Retrieve the cell's style
+                        Style style = cell.GetStyle();
+
+                        // Get the background theme color (null if not a theme color)
+                        ThemeColor bgTheme = style.BackgroundThemeColor;
+
+                        // Check if the background theme color is Background1 (corresponds to Light1)
+                        if (bgTheme != null && bgTheme.ColorType == ThemeColorType.Background1)
                         {
-                            Cell cell = cells[row, col];
-
-                            // Skip empty cells (no value)
-                            if (cell == null || cell.Type == CellValueType.IsNull)
-                                continue;
-
-                            Style style = cell.GetStyle();
-
-                            // BackgroundThemeColor may be null if the background is not a theme color
-                            ThemeColor bgThemeColor = style.BackgroundThemeColor;
-                            if (bgThemeColor != null && bgThemeColor.ColorType == ThemeColorType.Background1)
-                            {
-                                // Record the address in A1 notation with sheet name
-                                string address = $"{sheet.Name}!{cell.Name}";
-                                cellsUsingLight1.Add(address);
-                            }
+                            // Record worksheet name and cell address (e.g., Sheet1!A5)
+                            string line = $"{worksheet.Name}!{cell.Name}";
+                            auditLines.Add(line);
                         }
                     }
                 }
 
-                // Output the results
-                Console.WriteLine("=== Cells Using Light1 (Background1) Theme Background ===");
-                if (cellsUsingLight1.Count == 0)
+                // Output results
+                if (auditLines.Count == 3) // only header lines, no matches found
                 {
                     Console.WriteLine("No cells with Light1 theme background were found.");
+                    auditLines.Add("No cells with Light1 theme background were found.");
                 }
                 else
                 {
-                    foreach (string addr in cellsUsingLight1)
+                    Console.WriteLine("Cells using Light1 theme background:");
+                    for (int i = 3; i < auditLines.Count; i++) // skip header lines
                     {
-                        Console.WriteLine(addr);
+                        Console.WriteLine(auditLines[i]);
                     }
-                    Console.WriteLine($"\nTotal cells found: {cellsUsingLight1.Count}");
+                }
+
+                // If an output file was requested, write the audit to that file
+                if (!string.IsNullOrEmpty(outputPath))
+                {
+                    File.WriteAllLines(outputPath, auditLines);
+                    Console.WriteLine($"Audit written to: {outputPath}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

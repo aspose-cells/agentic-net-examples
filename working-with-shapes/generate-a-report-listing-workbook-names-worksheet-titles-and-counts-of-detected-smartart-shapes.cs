@@ -1,6 +1,6 @@
-// Title: Generate a worksheet‑wise SmartArt shape count report for multiple Excel workbooks with Aspose.Cells for .NET (C#)
-// Common Searches: asp.net count smartart shapes in each worksheet using aspose.cells | c# create summary Excel file listing smartart count per sheet | batch process .xlsx files to report smartart objects with Aspose.Cells | how to enumerate smartart objects in worksheets via Aspose.Cells C# | generate smartart detection report for all workbooks in a folder | directory based Excel workbook processing for smartart counting using Aspose.Cells
-// Tags: smartart shape enumeration Aspose.Cells C# | worksheet level smartart count batch processing | generate summary workbook Aspose.Cells | auto‑fit columns report Aspose.Cells | directory based Excel workbook analysis Aspose.Cells | smartart detection in Excel using Aspose.Cells API
+// Title: Generate a CSV report of workbook and worksheet names with SmartArt shape counts using Aspose.Cells for .NET
+// Common Searches: how to enumerate SmartArt shapes in Excel worksheets using Aspose.Cells C# | Aspose.Cells count SmartArt objects per worksheet and export to CSV | C# program to scan a folder for .xlsx files and list SmartArt shape counts | generate SmartArt shape report for multiple workbooks with Aspose.Cells | save worksheet SmartArt count to CSV file using Aspose.Cells .NET | detect SmartArt shapes in Excel files with Aspose.Cells and write summary report
+// Tags: SmartArt shape enumeration Aspose.Cells | CSV export of SmartArt counts Aspose.Cells | directory scanning for Excel workbooks Aspose.Cells | worksheet Shapes collection SmartArt detection Aspose.Cells | OOXML workbook loading Aspose.Cells C#
 
 using System;
 using System.Collections.Generic;
@@ -10,94 +10,132 @@ using Aspose.Cells.Drawing;
 
 namespace SmartArtReportGenerator
 {
-    // Scans every .xlsx file in a specified folder, counts SmartArt shapes on each worksheet, and creates a new Excel report that lists the workbook name, worksheet title, and SmartArt count per sheet.
+    // The C# utility scans a given folder for Excel workbooks (.xlsx, .xlsm, .xlsb, .xls), loads each file with Aspose.Cells, iterates through all worksheets, counts SmartArt shapes by checking the IsSmartArt property or SmartArtShape type, and compiles a CSV report containing the workbook name, worksheet title, and SmartArt count. The report is displayed on the console and saved as SmartArtReport.csv, with proper resource disposal.
     class Program
     {
         static void Main(string[] args)
         {
-            try
+            // Determine the folder to scan for workbooks.
+            string folderPath;
+            if (args.Length > 0 && Directory.Exists(args[0]))
             {
-                // Define the folder containing the workbooks to analyze.
-                // Adjust this path as needed.
-                string sourceFolder = @"C:\Workbooks";
+                folderPath = args[0];
+            }
+            else
+            {
+                folderPath = Directory.GetCurrentDirectory();
+                Console.WriteLine($"No valid folder argument supplied. Using current directory: {folderPath}");
+            }
 
-                // Verify the source folder exists.
-                if (!Directory.Exists(sourceFolder))
+            // Supported workbook extensions (SmartArt is only present in OOXML formats).
+            string[] extensions = new[] { ".xlsx", ".xlsm", ".xlsb", ".xls" };
+
+            // Collect all workbook files.
+            List<string> workbookFiles = new List<string>();
+            foreach (string ext in extensions)
+            {
+                try
                 {
-                    Console.WriteLine($"Source folder does not exist: {sourceFolder}");
-                    return;
+                    workbookFiles.AddRange(Directory.GetFiles(folderPath, "*" + ext, SearchOption.TopDirectoryOnly));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while searching for files with extension '{ext}': {ex.Message}");
+                }
+            }
+
+            if (workbookFiles.Count == 0)
+            {
+                Console.WriteLine("No workbook files found in the specified folder.");
+                return;
+            }
+
+            // Prepare report data.
+            var reportLines = new List<string>();
+            reportLines.Add("Workbook,Worksheet,SmartArtCount");
+
+            foreach (string filePath in workbookFiles)
+            {
+                string workbookName = Path.GetFileName(filePath);
+                Workbook workbook = null;
+                try
+                {
+                    workbook = new Workbook(filePath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook '{workbookName}': {ex.Message}");
+                    continue;
                 }
 
-                // Get all Excel files in the folder (top level only).
-                string[] workbookFiles = Directory.GetFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
-
-                // Prepare a list to hold report rows.
-                var reportRows = new List<(string WorkbookName, string WorksheetName, int SmartArtCount)>();
-
-                // Iterate through each workbook file.
-                foreach (string filePath in workbookFiles)
+                try
                 {
-                    // Ensure the file exists before loading.
-                    if (!File.Exists(filePath))
+                    int sheetCount = workbook.Worksheets.Count;
+                    for (int i = 0; i < sheetCount; i++)
                     {
-                        Console.WriteLine($"File not found, skipping: {filePath}");
-                        continue;
-                    }
+                        Worksheet sheet = workbook.Worksheets[i];
+                        string sheetName = sheet.Name;
 
-                    // Load the workbook.
-                    Workbook wb = new Workbook(filePath);
-
-                    // Iterate through each worksheet in the workbook.
-                    foreach (Worksheet ws in wb.Worksheets)
-                    {
-                        // Count SmartArt shapes on the current worksheet.
                         int smartArtCount = 0;
-                        foreach (Shape shape in ws.Shapes)
+                        ShapeCollection shapes = sheet.Shapes;
+                        foreach (Shape shape in shapes)
                         {
-                            // Use the IsSmartArt property to identify SmartArt shapes.
-                            if (shape.IsSmartArt)
+                            // The IsSmartArt property is reliable for OOXML files.
+                            // Additionally, we can check the runtime type.
+                            if (shape.IsSmartArt || shape is SmartArtShape)
                             {
                                 smartArtCount++;
                             }
                         }
 
-                        // Add the information to the report list.
-                        reportRows.Add((Path.GetFileName(filePath), ws.Name, smartArtCount));
+                        reportLines.Add($"{EscapeCsv(workbookName)},{EscapeCsv(sheetName)},{smartArtCount}");
                     }
                 }
-
-                // Create a new workbook for the report.
-                Workbook reportWorkbook = new Workbook();
-                Worksheet reportSheet = reportWorkbook.Worksheets[0];
-                reportSheet.Name = "SmartArt Report";
-
-                // Write header row.
-                reportSheet.Cells[0, 0].PutValue("Workbook Name");
-                reportSheet.Cells[0, 1].PutValue("Worksheet Title");
-                reportSheet.Cells[0, 2].PutValue("SmartArt Count");
-
-                // Populate the report with collected data.
-                int rowIndex = 1;
-                foreach (var row in reportRows)
+                catch (Exception ex)
                 {
-                    reportSheet.Cells[rowIndex, 0].PutValue(row.WorkbookName);
-                    reportSheet.Cells[rowIndex, 1].PutValue(row.WorksheetName);
-                    reportSheet.Cells[rowIndex, 2].PutValue(row.SmartArtCount);
-                    rowIndex++;
+                    Console.WriteLine($"Error processing workbook '{workbookName}': {ex.Message}");
                 }
+                finally
+                {
+                    // Explicitly release resources.
+                    workbook?.Dispose();
+                }
+            }
 
-                // Auto-fit columns for better readability.
-                reportSheet.AutoFitColumns();
+            // Output report to console.
+            Console.WriteLine("\nSmartArt Shapes Report:");
+            foreach (var line in reportLines)
+            {
+                Console.WriteLine(line);
+            }
 
-                // Save the report workbook.
-                string reportPath = Path.Combine(sourceFolder, "SmartArtReport.xlsx");
-                reportWorkbook.Save(reportPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Report generated successfully at: {reportPath}");
+            // Write report to CSV file in the same folder.
+            string reportPath = Path.Combine(folderPath, "SmartArtReport.csv");
+            try
+            {
+                File.WriteAllLines(reportPath, reportLines);
+                Console.WriteLine($"\nReport saved to: {reportPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to write report file: {ex.Message}");
+            }
+        }
+
+        private static string EscapeCsv(string field)
+        {
+            if (field == null)
+                return "";
+
+            bool mustQuote = field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r");
+            if (mustQuote)
+            {
+                string escaped = field.Replace("\"", "\"\"");
+                return $"\"{escaped}\"";
+            }
+            else
+            {
+                return field;
             }
         }
     }

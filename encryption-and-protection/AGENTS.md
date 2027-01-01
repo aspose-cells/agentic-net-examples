@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Encryption and Protection Agent
 category: encryption-and-protection
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Encrypt Excel files and protect workbooks, worksheets, cells, VBA projects, and signatures in C#
 primary_apis: [Worksheet.Protect, Worksheet.Unprotect, ProtectionType, WorkbookSettings, EncryptionType, WriteProtection]
 related_categories: [../open-workbook/, ../save-workbook/, ../macro-project/, ../document-properties/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 253
 ---
 
 # Encryption and Protection Agent Instructions
@@ -93,3 +96,9 @@ Target one direct question: "password protect Excel in C#," "encrypt XLSX withou
 
 The example is done when the security objective, mechanism, limitation, credential handling, format support, and verification are explicit and correct.
 
+
+## Release catalog
+
+This category contains **253** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `encryption-and-protection` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `Aspose.Cells.DigitalSignatures`, `Aspose.Cells.Saving`, `Aspose.Cells.Rendering`, `Aspose.Cells.Vba`, `Aspose.Cells.Charts`, `Aspose.Cells.Metadata`, `Aspose.Cells.Ods`, `System`, `System.IO`, `System.Collections.Generic`, `System.Security.Cryptography`, `System.Security.Cryptography.X509Certificates`, `System.Diagnostics`, `System.Text`, `System.Text.Json`, `System.Threading`, `System.Linq`, `System.Text.RegularExpressions`, `System.Drawing`, `System.Reflection`, `System.Threading.Tasks`, `System.IO.Compression`, `System.Security`, `System.Xml`. Import only the namespaces required by the selected source file.

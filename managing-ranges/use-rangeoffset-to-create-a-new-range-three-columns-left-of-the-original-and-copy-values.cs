@@ -1,11 +1,11 @@
-// Title: Copy only cell values to a range three columns left with Range offset and PasteOptions in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy values to a range offset three columns left | Create a left‑shifted range and copy only values using PasteOptions in Aspose.Cells | How to use Range.CreateRange with column offset in Aspose.Cells .NET | Copy values from D5:F7 to A5:C7 with Aspose.Cells C# example | Offset a range by columns and paste values only in Aspose.Cells
-// Tags: range offset copy Aspose.Cells | CreateRange column shift C# | PasteOptions values only Aspose.Cells | copy values between Excel ranges Aspose.Cells | leftward range offset Aspose.Cells
+// Title: Copy a range of cells three columns to the left using Range.GetOffset in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy cells from D1:D5 to A1:A5 using GetOffset | How to shift a range left by three columns with Aspose.Cells .NET API | Copy range values and formatting to an offset range in Aspose.Cells C# example | Using Range.GetOffset to create a destination range in an Aspose.Cells workbook | Aspose.Cells .NET move data from column D to column A programmatically
+// Tags: Range.GetOffset copy values Aspose.Cells | offset range three columns left C# | copy range with formatting Aspose.Cells | create destination range A1:A5 Aspose.Cells | Aspose.Cells workbook range manipulation
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, fills the range D5:F7 with sample data, defines an offset range three columns to the left (A5:C7) by adjusting the first column index, and copies only the cell values from the original range to the offset range using PasteOptions with PasteType.Values. The workbook is then saved as OffsetCopy.xlsx.
+// The example creates a workbook, fills D1:D5 with sample values, defines a source Range for D1:D5, obtains a destination Range three columns to the left (A1:A5) using GetOffset(0, -3), copies the source values and formatting to the destination, and saves the file as RangeOffsetCopyDemo.xlsx.
 class Program
 {
     static void Main()
@@ -16,39 +16,33 @@ class Program
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate the original range D5:F7 with sample data
-            // (Rows and columns are zero‑based in the API)
-            for (int row = 4; row <= 6; row++)          // rows 5‑7
+            // Populate source data in column D (index 3) rows 1‑5
+            for (int i = 0; i < 5; i++)
             {
-                for (int col = 3; col <= 5; col++)      // columns D‑F
-                {
-                    sheet.Cells[row, col].PutValue($"R{row - 3}C{col - 2}");
-                }
+                // Cells are zero‑based: row i, column 3 => D column
+                sheet.Cells[i, 3].PutValue($"Value {i + 1}");
             }
 
-            // Get the original range D5:F7
-            Aspose.Cells.Range originalRange = sheet.Cells.CreateRange("D5", "F7");
+            // Create a Range object that represents the source cells D1:D5
+            Aspose.Cells.Range sourceRange = sheet.Cells.CreateRange("D1:D5");
 
-            // Define the offset range three columns to the left (A5:C7)
-            int offsetRow = originalRange.FirstRow;
-            int offsetColumn = originalRange.FirstColumn - 3; // shift left by 3 columns
-            int rowCount = originalRange.RowCount;
-            int columnCount = originalRange.ColumnCount;
-            Aspose.Cells.Range offsetRange = sheet.Cells.CreateRange(offsetRow, offsetColumn, rowCount, columnCount);
+            // Use GetOffset to create a new range three columns to the left (column A)
+            Aspose.Cells.Range destinationRange = sourceRange.GetOffset(0, -3);
 
-            // Copy only the values from the original range to the offset range
-            PasteOptions pasteOptions = new PasteOptions
-            {
-                PasteType = PasteType.Values
-            };
-            offsetRange.Copy(originalRange, pasteOptions);
+            // Copy the source range values (including formatting) to the destination range
+            sourceRange.Copy(destinationRange);
 
-            // Save the workbook
-            workbook.Save("OffsetCopy.xlsx");
+            // Save the workbook to verify the result
+            string outputPath = "RangeOffsetCopyDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Source range (D1:D5) values have been copied to the new range (A1:A5).");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

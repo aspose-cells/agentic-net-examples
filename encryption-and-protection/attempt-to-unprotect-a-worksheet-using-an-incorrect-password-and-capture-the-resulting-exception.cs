@@ -1,42 +1,43 @@
-// Title: Handling the exception thrown by Aspose.Cells when unprotecting a worksheet with an invalid password in C#
-// Common Searches: Aspose.Cells C# catch exception for invalid worksheet unprotect password | How to detect wrong password error when calling worksheet.Unprotect in Aspose.Cells | What exception does Aspose.Cells throw if worksheet unprotect password is incorrect | C# example of handling password mismatch during worksheet unprotect with Aspose.Cells | Unprotect protected worksheet using Aspose.Cells and capture error in .NET
-// Tags: worksheet unprotect exception handling Aspose.Cells | Aspose.Cells worksheet protection password mismatch | C# catch Aspose.Cells protection error | Aspose.Cells unprotect password error handling | Aspose.Cells worksheet protection API error handling
+// Title: Catch the exception thrown when unprotecting an Aspose.Cells worksheet with an invalid password in C#
+// Common Searches: Aspose.Cells C# how to catch exception for wrong worksheet password | example of unprotecting Excel sheet with incorrect password using Aspose.Cells | detect failed worksheet unprotect attempt Aspose.Cells .NET | verify worksheet remains protected after wrong password Aspose.Cells | try-catch unprotect method Aspose.Cells worksheet protection
+// Tags: unprotect worksheet with invalid password Aspose.Cells | exception handling worksheet protection C# | worksheet.IsProtected verification Aspose.Cells | protect and unprotect Excel sheet Aspose.Cells API | Aspose.Cells password protection error handling
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, protects its first worksheet with a password, then attempts to unprotect it using an incorrect password, catches the resulting exception, and writes the exception message to the console.
+// The sample creates a workbook, protects the first worksheet with a known password, then attempts to unprotect it using an incorrect password inside a try‑catch block, captures and displays the exception message, confirms the sheet stays protected, and saves the file.
 class Program
 {
     static void Main()
     {
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.Name = "ProtectedSheet";
+
+        // Protect the worksheet with a known password
+        const string correctPassword = "Secret123";
+        worksheet.Protect(ProtectionType.All, correctPassword, null);
+        Console.WriteLine($"Worksheet protected: {worksheet.IsProtected}");
+
+        // Attempt to unprotect using an incorrect password
+        const string wrongPassword = "WrongPass";
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Protect the worksheet with a password
-            worksheet.Protect(ProtectionType.All);
-            worksheet.Protection.Password = "correctPassword";
-
-            try
-            {
-                // Attempt to unprotect using an incorrect password
-                worksheet.Unprotect("wrongPassword");
-            }
-            catch (Exception ex)
-            {
-                // Capture and display the exception details
-                Console.WriteLine("Exception caught: " + ex.Message);
-            }
+            worksheet.Unprotect(wrongPassword);
+            Console.WriteLine("Worksheet unprotected with wrong password (unexpected).");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors
-            Console.WriteLine("Unexpected error: " + ex.Message);
+            Console.WriteLine($"Exception caught while unprotecting with wrong password: {ex.Message}");
         }
+
+        // Verify that the worksheet is still protected
+        Console.WriteLine($"Worksheet still protected after failed attempt: {worksheet.IsProtected}");
+
+        // Save the workbook to demonstrate that the file is still valid
+        const string outputPath = "UnprotectDemo.xlsx";
+        workbook.Save(outputPath);
+        Console.WriteLine($"Workbook saved to \"{outputPath}\"");
     }
 }

@@ -1,41 +1,69 @@
-// Title: Convert an Excel workbook to PDF and control font embedding with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook as PDF without embedding fonts | How to reduce PDF file size when converting XLSX to PDF using Aspose.Cells | PdfSaveOptions disable font embedding Aspose.Cells .NET example | C# code to export Excel to PDF while turning off font embedding | Is font embedding configurable in Aspose.Cells PDF conversion
-// Tags: Aspose.Cells PDF font embedding control | Excel to PDF conversion with reduced size | PdfSaveOptions usage in Aspose.Cells | C# workbook to PDF without embedded fonts | disable font embedding in Aspose.Cells PDF output
+// Title: Convert an Excel workbook to PDF without embedding fonts using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# save workbook as PDF without embedding standard fonts | reduce PDF size when converting Excel to PDF with Aspose.Cells .NET | PdfSaveOptions EmbedStandardWindowsFonts false example in C# | how to disable font embedding in Aspose.Cells PDF export | C# code to convert .xlsx to .pdf with minimal file size using Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions EmbedStandardWindowsFonts | Excel to PDF conversion without font embedding .NET | reduce PDF output size Aspose.Cells | C# workbook to PDF with disabled font embedding | Aspose.Cells PDF export font settings
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// This example demonstrates loading an Excel workbook with Aspose.Cells, configuring PdfSaveOptions, and saving the workbook as a PDF. It highlights that font embedding can be controlled via PdfSaveOptions in recent Aspose.Cells versions, enabling smaller PDF files when the feature is available.
-class Program
+namespace AsposeCellsPdfExample
 {
-    static void Main()
+    // The example loads an Excel workbook, sets PdfSaveOptions.EmbedStandardWindowsFonts to false to prevent embedding standard Windows fonts, and saves the workbook as a PDF, resulting in a smaller output file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input workbook path
+            string inputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default input file name
+                inputPath = "input.xlsx";
+            }
 
-            // Ensure the input workbook exists before loading
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Determine output PDF path
+            string outputPath = Path.ChangeExtension(inputPath, ".pdf");
 
-            // Configure PDF save options (default settings; font embedding cannot be disabled in older versions)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Disable embedding of standard Windows fonts to reduce file size.
+                    // Fonts for characters > 127 are always embedded; this flag affects ASCII range.
+                    EmbedStandardWindowsFonts = false,
+
+                    // Optional: you can also control image quality or other settings here.
+                    // For example, reduce image quality to further shrink size:
+                    // ImageQuality = 70
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully converted to PDF \"{outputPath}\" with font embedding disabled.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

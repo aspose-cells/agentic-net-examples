@@ -1,68 +1,54 @@
-// Title: Define and retrieve a named range 'SalesData' covering B2:D20 in an Aspose.Cells .NET workbook
-// Common Searches: how to create a named range for B2:D20 using Aspose.Cells in C# | Aspose.Cells example retrieving a named range by its name | populate a named range with sample data using Aspose.Cells .NET | save a workbook that contains a named range to an XLSX file with Aspose.Cells | get row and column count of a named range in Aspose.Cells C#
-// Tags: Aspose.Cells create named range C# | Aspose.Cells get range dimensions | Aspose.Cells fill range with data | Aspose.Cells save workbook XLSX | Aspose.Cells named range API
-
 using System;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-namespace NamedRangeDemo
+namespace DefineNamedRangeDemo
 {
-    // The sample creates a new workbook, defines the cell block B2:D20 on the first worksheet, assigns it the name 'SalesData', retrieves the named range to display its address and size, fills each cell in the range with sample text, and saves the workbook as 'NamedRangeDemo.xlsx' using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new empty workbook
+                // Create a new workbook (or load an existing one)
                 Workbook workbook = new Workbook();
 
                 // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Define the range B2:D20
-                AsposeRange salesRange = worksheet.Cells.CreateRange("B2", "D20");
+                // Populate sample data in the range B2:D20
+                Cells cells = sheet.Cells;
+                for (int row = 1; row <= 19; row++) // B2 is row index 1
+                {
+                    for (int col = 1; col <= 3; col++) // Columns B (1) to D (3)
+                    {
+                        cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
 
-                // Assign a name to the range
+                // Create the range B2:D20 and assign a name
+                AsposeRange salesRange = cells.CreateRange("B2", "D20");
                 salesRange.Name = "SalesData";
 
-                // Retrieve the named range from the workbook
+                // Retrieve the named range to verify it was created
                 AsposeRange retrievedRange = workbook.Worksheets.GetRangeByName("SalesData");
                 if (retrievedRange != null)
                 {
-                    Console.WriteLine($"Named range 'SalesData' created successfully.");
-                    Console.WriteLine($"Address: {retrievedRange.RefersTo}");
-                    Console.WriteLine($"First row index (zero‑based): {retrievedRange.FirstRow}");
-                    Console.WriteLine($"First column index (zero‑based): {retrievedRange.FirstColumn}");
-                    Console.WriteLine($"Row count: {retrievedRange.RowCount}");
-                    Console.WriteLine($"Column count: {retrievedRange.ColumnCount}");
+                    Console.WriteLine($"Named range 'SalesData' created with address: {retrievedRange.RefersTo}");
                 }
                 else
                 {
                     Console.WriteLine("Failed to retrieve the named range 'SalesData'.");
                 }
 
-                // Fill the range with sample data
-                int rowCount = salesRange.RowCount;
-                int colCount = salesRange.ColumnCount;
-                for (int r = 0; r < rowCount; r++)
-                {
-                    for (int c = 0; c < colCount; c++)
-                    {
-                        salesRange[r, c].PutValue($"R{r + 2}C{c + 2}");
-                    }
-                }
-
-                // Save the workbook
-                string outputPath = "NamedRangeDemo.xlsx";
+                // Save the workbook to a file
+                string outputPath = "SalesDataNamedRange.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

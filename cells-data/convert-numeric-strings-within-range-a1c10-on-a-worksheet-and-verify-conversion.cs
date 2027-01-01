@@ -1,78 +1,97 @@
-// Title: Convert string cells to numeric values in the A1:C10 range with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert string cells to numbers in a specific Excel range | How to change cell type from text to numeric for A1:C10 using Aspose.Cells | Count numeric cells after converting string values with Aspose.Cells in .NET | Parse numeric strings and replace with double values in Excel via Aspose.Cells C# | Save workbook after converting string values to numbers using Aspose.Cells
-// Tags: Aspose.Cells string-to-number conversion | Excel range cell type transformation C# | numeric parsing of cell strings Aspose.Cells | cell value type change Aspose.Cells | save modified workbook Aspose.Cells
+// Title: Convert string cells to numeric values in range A1:C10 and verify cell types using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# convert string cells to numbers in a specific range | Parse numeric strings and replace with double values in Excel using Aspose.Cells | Verify cell data type after converting string to numeric with Aspose.Cells .NET | Trim and parse numeric strings in range A1:C10 using Aspose.Cells example | Save workbook after converting string numbers to numeric values with Aspose.Cells
+// Tags: numeric string parsing Aspose.Cells C# | range A1:C10 cell conversion Aspose.Cells | cell type checking Aspose.Cells .NET | invariant culture double conversion Aspose.Cells | export workbook to Xlsx Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Globalization;
+using Aspose.Cells;
 
-// The C# program loads an Excel file (creating a simple one if missing), defines the A1:C10 range, iterates each cell, and uses double.TryParse to replace string values that represent numbers with actual numeric values. It then counts how many cells are numeric after the conversion, outputs the count, and saves the updated workbook as output.xlsx.
+// This C# example creates a workbook, fills cells A1:C10 with mixed data, trims and parses string cells using invariant culture, replaces parsable strings with their double values, prints each cell's address, type, and value for verification, and saves the result as ConvertedNumericStrings.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Ensure the input file exists; create a simple workbook if it does not.
-        if (!File.Exists(inputPath))
-        {
-            try
-            {
-                var wbTemplate = new Workbook();
-                var wsTemplate = wbTemplate.Worksheets[0];
-                wsTemplate.Cells["A1"].PutValue("123.45");
-                wsTemplate.Cells["A2"].PutValue("Not a number");
-                wsTemplate.Cells["B1"].PutValue("678");
-                wsTemplate.Cells["C5"].PutValue("Text");
-                wbTemplate.Save(inputPath);
-                Console.WriteLine($"Created placeholder workbook '{inputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create placeholder workbook: {ex.Message}");
-                return;
-            }
-        }
-
         try
         {
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
+            // Initialize a new workbook
+            Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Create a range that covers cells A1:C10 (use fully qualified type to avoid ambiguity)
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1", "C10");
-
-            // Iterate through each cell in the range and convert numeric strings to numbers
-            foreach (Cell cell in range)
+            // Populate the range A1:C10 with mixed data (numeric strings, actual numbers, and text)
+            string[,] sampleData = new string[10, 3]
             {
-                if (cell.Type == CellValueType.IsString)
+                { "123", "45.67", "Hello" },
+                { "00100", "3.1415", "World" },
+                { "ABC", "200", "300" },
+                { "0", "-12.5", "Test" },
+                { "9999", "NaN", "500" },
+                { "12e3", "7.89", "Data" },
+                { "   42   ", "8.0", "Sample" },
+                { "1,234", "5.5", "Info" },
+                { "0.001", "1000", "Check" },
+                { "Infinity", "-0", "End" }
+            };
+
+            for (int row = 0; row < 10; row++)
+            {
+                for (int col = 0; col < 3; col++)
                 {
-                    if (double.TryParse(cell.StringValue, out double numericValue))
+                    // Put the raw string into the cell
+                    worksheet.Cells[row, col].PutValue(sampleData[row, col]);
+                }
+            }
+
+            // Define the target range A1:C10 using the Cells collection
+            Aspose.Cells.Range targetRange = worksheet.Cells.CreateRange("A1:C10");
+
+            // Convert numeric strings to actual numeric values
+            for (int i = 0; i < targetRange.RowCount; i++)
+            {
+                for (int j = 0; j < targetRange.ColumnCount; j++)
+                {
+                    Cell cell = targetRange[i, j];
+
+                    // Process only string cells
+                    if (cell.Type == CellValueType.IsString)
                     {
-                        cell.PutValue(numericValue);
+                        string raw = cell.StringValue.Trim();
+
+                        // Try to parse using invariant culture (handles decimal point)
+                        if (double.TryParse(raw,
+                                            NumberStyles.Any,
+                                            CultureInfo.InvariantCulture,
+                                            out double numeric))
+                        {
+                            // Replace the string with the numeric value
+                            cell.PutValue(numeric);
+                        }
                     }
                 }
             }
 
-            // Count cells that are now numeric
-            int convertedCount = 0;
-            foreach (Cell cell in range)
+            // Verify conversion and output results
+            Console.WriteLine("Verification of cells after conversion (A1:C10):");
+            for (int i = 0; i < targetRange.RowCount; i++)
             {
-                if (cell.Type == CellValueType.IsNumeric)
+                for (int j = 0; j < targetRange.ColumnCount; j++)
                 {
-                    convertedCount++;
+                    Cell cell = targetRange[i, j];
+                    string address = cell.Name; // e.g., "A1"
+                    string typeDesc = cell.Type.ToString(); // IsNumeric, IsString, etc.
+                    string valueDesc = cell.Type == CellValueType.IsNumeric
+                                       ? cell.DoubleValue.ToString(CultureInfo.InvariantCulture)
+                                       : cell.StringValue;
+
+                    Console.WriteLine($"{address}: Type={typeDesc}, Value={valueDesc}");
                 }
             }
 
-            Console.WriteLine($"Number of cells converted to numeric: {convertedCount}");
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Modified workbook saved as '{outputPath}'.");
+            // Save the workbook to verify visually if needed
+            string outputPath = "ConvertedNumericStrings.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {

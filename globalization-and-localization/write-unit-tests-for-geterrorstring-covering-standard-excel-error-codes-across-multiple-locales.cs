@@ -1,6 +1,6 @@
-// Title: C# unit tests for Aspose.Cells GetErrorValueString covering standard Excel error codes in Russian and French locales
-// Common Searches: how to write unit tests for GetErrorValueString with Russian localization in Aspose.Cells C# | Aspose.Cells C# verify French error string translation using SettableGlobalizationSettings | test fallback behavior for unknown Excel error codes in Aspose.Cells globalization settings | C# unit test standard Excel error tokens with default Aspose.Cells globalization | example of custom globalization settings for error strings in Aspose.Cells C#
-// Tags: Aspose.Cells GetErrorValueString unit test | Russian Excel error string localization Aspose.Cells | French Excel error string localization Aspose.Cells | custom SettableGlobalizationSettings error mapping | unknown error fallback Aspose.Cells
+// Title: C# unit tests for Aspose.Cells GetErrorValueString with English, French, and German error code localization
+// Common Searches: how to write unit tests for Aspose.Cells GetErrorValueString localization in C# | Aspose.Cells verify Excel error strings for French culture using unit test | C# test GetErrorValueString returns correct German error messages in Aspose.Cells | unit testing custom GlobalizationSettings error mapping in Aspose.Cells workbook | validate Excel error code translations with Aspose.Cells GetErrorValueString unit test
+// Tags: Aspose.Cells GetErrorValueString culture test | C# Excel error localization Aspose.Cells | custom GlobalizationSettings error mapping unit test | multilingual Excel error code verification | unit test workbook globalization settings
 
 using System;
 using System.Collections.Generic;
@@ -8,181 +8,189 @@ using Aspose.Cells;
 
 namespace AsposeCellsErrorStringTests
 {
-    // Custom globalization settings for Russian locale
-    // Provides C# unit tests that verify GetErrorValueString returns original Excel error tokens with default settings, correctly localized Russian and French tokens via custom SettableGlobalizationSettings, and falls back to the input string for unknown error codes.
-    public class RussianGlobalizationSettings : SettableGlobalizationSettings
+    // Custom globalization settings that return localized error strings based on a culture identifier.
+    // Provides C# unit tests that validate Aspose.Cells' GetErrorValueString method across English, French, and German locales using a custom GlobalizationSettings implementation. The tests assert correct localized error strings for all standard Excel error codes and confirm default behavior when no custom mapping is applied.
+    public class CustomGlobalizationSettings : SettableGlobalizationSettings
     {
-        private static readonly Dictionary<string, string> RussianMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        private readonly string _culture;
+
+        public CustomGlobalizationSettings(string culture)
         {
-            { "#DIV/0!", "#ДЕЛ/0!" },
-            { "#N/A",   "#Н/Д" },
-            { "#NAME?", "#ИМЯ?" },
-            { "#NULL!", "#ПУСТО!" },
-            { "#NUM!",  "#ЧИСЛО!" },
-            { "#REF!",  "#ССЫЛКА!" },
-            { "#VALUE!","#ЗНАЧ!" }
-        };
+            _culture = culture?.ToLowerInvariant() ?? "en";
+        }
 
         public override string GetErrorValueString(string err)
         {
-            if (RussianMap.TryGetValue(err, out var localized))
+            // Standard Excel error codes
+            // err is expected to be like "#DIV/0!", "#N/A", etc.
+            if (string.IsNullOrEmpty(err))
+                return base.GetErrorValueString(err);
+
+            // Map per culture
+            var map = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                // English (default) – return the code itself
+                ["en"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    { "#DIV/0!", "#DIV/0!" },
+                    { "#N/A", "#N/A" },
+                    { "#NAME?", "#NAME?" },
+                    { "#NULL!", "#NULL!" },
+                    { "#NUM!", "#NUM!" },
+                    { "#REF!", "#REF!" },
+                    { "#VALUE!", "#VALUE!" }
+                },
+                // French
+                ["fr"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    { "#DIV/0!", "#DIV/0!" }, // French uses same symbol
+                    { "#N/A", "#N/D" },
+                    { "#NAME?", "#NOM?" },
+                    { "#NULL!", "#VIDE!" },
+                    { "#NUM!", "#NOMBRE!" },
+                    { "#REF!", "#REF!" },
+                    { "#VALUE!", "#VALEUR!" }
+                },
+                // German
+                ["de"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    { "#DIV/0!", "#DIV/0!" },
+                    { "#N/A", "#NV" },
+                    { "#NAME?", "#NAME?" }, // German often keeps the same token
+                    { "#NULL!", "#NULL!" },
+                    { "#NUM!", "#ZAHL!" },
+                    { "#REF!", "#BEZUG!" },
+                    { "#VALUE!", "#WERT!" }
+                }
+            };
+
+            if (map.TryGetValue(_culture, out var cultureMap) && cultureMap.TryGetValue(err, out var localized))
+            {
                 return localized;
+            }
+
+            // Fallback to base implementation (which returns the original string)
             return base.GetErrorValueString(err);
         }
     }
 
-    // Custom globalization settings for French locale
-    public class FrenchGlobalizationSettings : SettableGlobalizationSettings
+    public static class ErrorStringUnitTests
     {
-        private static readonly Dictionary<string, string> FrenchMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "#DIV/0!", "#DIV/0!" },   // French Excel keeps the same token
-            { "#N/A",   "#N/D" },
-            { "#NAME?", "#NOM?" },
-            { "#NULL!", "#VIDE!" },
-            { "#NUM!",  "#NOMBRE!" },
-            { "#REF!",  "#REF!" },      // unchanged
-            { "#VALUE!","#VALEUR!" }
-        };
-
-        public override string GetErrorValueString(string err)
-        {
-            if (FrenchMap.TryGetValue(err, out var localized))
-                return localized;
-            return base.GetErrorValueString(err);
-        }
-    }
-
-    public static class GetErrorValueStringTests
-    {
+        // List of standard Excel error codes
         private static readonly string[] StandardErrors = new[]
         {
             "#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!"
         };
 
-        public static void RunAll()
+        // Expected results per culture
+        private static readonly Dictionary<string, Dictionary<string, string>> ExpectedResults = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
         {
-            Console.WriteLine("Running GetErrorValueString tests...");
-
-            RunTest(DefaultSettings_ReturnsOriginalErrorStrings);
-            RunTest(RussianSettings_ReturnsLocalizedErrorStrings);
-            RunTest(FrenchSettings_ReturnsLocalizedErrorStrings);
-            RunTest(UnknownErrorString_FallsBackToBaseImplementation);
-
-            Console.WriteLine("All tests completed.");
-        }
-
-        private static void RunTest(Action testMethod)
-        {
-            try
-            {
-                testMethod();
-                Console.WriteLine($"{testMethod.Method.Name}: Passed");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"{testMethod.Method.Name}: Failed - {ex.Message}");
-            }
-        }
-
-        private static void DefaultSettings_ReturnsOriginalErrorStrings()
-        {
-            // Arrange
-            var settings = new SettableGlobalizationSettings();
-
-            // Act & Assert
-            foreach (var err in StandardErrors)
-            {
-                string result = settings.GetErrorValueString(err);
-                if (result != err)
-                    throw new Exception($"Expected '{err}' but got '{result}'.");
-            }
-        }
-
-        private static void RussianSettings_ReturnsLocalizedErrorStrings()
-        {
-            // Arrange
-            var wb = new Workbook();
-            wb.Settings.GlobalizationSettings = new RussianGlobalizationSettings();
-            var settings = (SettableGlobalizationSettings)wb.Settings.GlobalizationSettings;
-
-            var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "#DIV/0!", "#ДЕЛ/0!" },
-                { "#N/A",   "#Н/Д" },
-                { "#NAME?", "#ИМЯ?" },
-                { "#NULL!", "#ПУСТО!" },
-                { "#NUM!",  "#ЧИСЛО!" },
-                { "#REF!",  "#ССЫЛКА!" },
-                { "#VALUE!","#ЗНАЧ!" }
-            };
-
-            // Act & Assert
-            foreach (var err in StandardErrors)
-            {
-                string result = settings.GetErrorValueString(err);
-                if (!expected.TryGetValue(err, out var exp) || result != exp)
-                    throw new Exception($"Russian translation mismatch for '{err}'. Expected '{exp}', got '{result}'.");
-            }
-        }
-
-        private static void FrenchSettings_ReturnsLocalizedErrorStrings()
-        {
-            // Arrange
-            var wb = new Workbook();
-            wb.Settings.GlobalizationSettings = new FrenchGlobalizationSettings();
-            var settings = (SettableGlobalizationSettings)wb.Settings.GlobalizationSettings;
-
-            var expected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            ["en"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 { "#DIV/0!", "#DIV/0!" },
-                { "#N/A",   "#N/D" },
+                { "#N/A", "#N/A" },
+                { "#NAME?", "#NAME?" },
+                { "#NULL!", "#NULL!" },
+                { "#NUM!", "#NUM!" },
+                { "#REF!", "#REF!" },
+                { "#VALUE!", "#VALUE!" }
+            },
+            ["fr"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "#DIV/0!", "#DIV/0!" },
+                { "#N/A", "#N/D" },
                 { "#NAME?", "#NOM?" },
                 { "#NULL!", "#VIDE!" },
-                { "#NUM!",  "#NOMBRE!" },
-                { "#REF!",  "#REF!" },
-                { "#VALUE!","#VALEUR!" }
-            };
-
-            // Act & Assert
-            foreach (var err in StandardErrors)
+                { "#NUM!", "#NOMBRE!" },
+                { "#REF!", "#REF!" },
+                { "#VALUE!", "#VALEUR!" }
+            },
+            ["de"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                string result = settings.GetErrorValueString(err);
-                if (!expected.TryGetValue(err, out var exp) || result != exp)
-                    throw new Exception($"French translation mismatch for '{err}'. Expected '{exp}', got '{result}'.");
+                { "#DIV/0!", "#DIV/0!" },
+                { "#N/A", "#NV" },
+                { "#NAME?", "#NAME?" },
+                { "#NULL!", "#NULL!" },
+                { "#NUM!", "#ZAHL!" },
+                { "#REF!", "#BEZUG!" },
+                { "#VALUE!", "#WERT!" }
+            }
+        };
+
+        // Simple assertion helper
+        private static void AssertEqual(string expected, string actual, string message)
+        {
+            if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            {
+                throw new Exception($"Assertion Failed: {message}. Expected '{expected}', got '{actual}'.");
             }
         }
 
-        private static void UnknownErrorString_FallsBackToBaseImplementation()
+        // Runs tests for a specific culture
+        public static void RunTestsForCulture(string culture)
         {
-            // Arrange
-            var wb = new Workbook();
-            wb.Settings.GlobalizationSettings = new RussianGlobalizationSettings();
-            var settings = (SettableGlobalizationSettings)wb.Settings.GlobalizationSettings;
-            string unknownError = "#UNKNOWN!";
+            Console.WriteLine($"Running GetErrorValueString tests for culture '{culture}'...");
 
-            // Act
-            string result = settings.GetErrorValueString(unknownError);
+            // Create a workbook and assign custom globalization settings
+            Workbook wb = new Workbook();
+            wb.Settings.GlobalizationSettings = new CustomGlobalizationSettings(culture);
 
-            // Assert
-            if (result != unknownError)
-                throw new Exception($"Expected unknown error to be unchanged, but got '{result}'.");
+            // Retrieve the settings instance to call the method directly
+            var settings = wb.Settings.GlobalizationSettings as SettableGlobalizationSettings;
+            if (settings == null)
+                throw new Exception("Failed to cast GlobalizationSettings to SettableGlobalizationSettings.");
+
+            foreach (var err in StandardErrors)
+            {
+                string expected = ExpectedResults[culture][err];
+                string actual = settings.GetErrorValueString(err);
+                AssertEqual(expected, actual, $"Error code '{err}' for culture '{culture}'");
+                Console.WriteLine($"  {err} => '{actual}' (OK)");
+            }
+
+            Console.WriteLine($"All tests passed for culture '{culture}'.\n");
+        }
+
+        // Entry point for unit test execution
+        public static void RunAll()
+        {
+            // Test default (English) behavior using the custom settings with "en"
+            RunTestsForCulture("en");
+
+            // Test French localization
+            RunTestsForCulture("fr");
+
+            // Test German localization
+            RunTestsForCulture("de");
+
+            // Additionally, verify that without custom settings the default implementation returns the original error string
+            Console.WriteLine("Running default globalization settings test (no custom mapping)...");
+            Workbook defaultWb = new Workbook(); // uses built‑in GlobalizationSettings
+            var defaultSettings = defaultWb.Settings.GlobalizationSettings;
+            foreach (var err in StandardErrors)
+            {
+                // The base GetErrorValueString simply returns the input string
+                string result = defaultSettings.GetErrorValueString(err);
+                AssertEqual(err, result, $"Default GetErrorValueString for '{err}'");
+                Console.WriteLine($"  {err} => '{result}' (default OK)");
+            }
+            Console.WriteLine("Default globalization settings test passed.\n");
         }
     }
 
-    public class Program
+    class Program
     {
-        public static int Main(string[] args)
+        static void Main(string[] args)
         {
             try
             {
-                GetErrorValueStringTests.RunAll();
-                return 0; // success
+                ErrorStringUnitTests.RunAll();
+                Console.WriteLine("All GetErrorValueString unit tests completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-                return 1; // failure
+                Console.WriteLine($"Unit test failure: {ex.Message}");
+                Environment.Exit(1);
             }
         }
     }

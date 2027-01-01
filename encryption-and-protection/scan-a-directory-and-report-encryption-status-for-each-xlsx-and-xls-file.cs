@@ -1,74 +1,110 @@
-// Title: Scan a directory and report encryption status of XLS and XLSX files using Aspose.Cells for .NET
-// Common Searches: C# code to list Excel files and show which are password protected with Aspose.Cells | How to programmatically check if an .xlsx workbook is encrypted using Aspose.Cells in .NET | Detect encrypted Excel files in a folder with Aspose.Cells without opening each file | Aspose.Cells C# detect password‑protected XLS files during batch processing | Identify protected Excel workbooks in a directory using Aspose.Cells exception handling
-// Tags: encrypted workbook detection Aspose.Cells | batch Excel protection scan .NET | CellsException password protection handling | XLSX encryption status enumeration | folder level Excel security check
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example iterates over all .xls and .xlsx files in a specified folder (non‑recursive), attempts to load each workbook with Aspose.Cells, and treats a CellsException containing the word "password" as an indication that the file is encrypted; otherwise it reports the file as not encrypted. It outputs each file name with its encryption status while handling missing directories, missing files, and other errors.
-class Program
+namespace EncryptionScanner
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Specify the directory to scan. Change this path as needed.
-        string directoryPath = @"C:\Path\To\Your\Folder";
-
-        if (!Directory.Exists(directoryPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Directory does not exist: {directoryPath}");
-            return;
+            // Determine the directory to scan
+            string directoryPath;
+            if (args.Length > 0)
+            {
+                directoryPath = args[0];
+            }
+            else
+            {
+                Console.Write("Enter the full path of the directory to scan: ");
+                directoryPath = Console.ReadLine()?.Trim('"');
+            }
+
+            if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+            {
+                Console.WriteLine("The specified directory does not exist.");
+                return;
+            }
+
+            Console.WriteLine($"Scanning directory: {directoryPath}");
+            Console.WriteLine();
+
+            // Get all .xls and .xlsx files (case‑insensitive)
+            string[] files = Directory.GetFiles(directoryPath, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string file in files)
+            {
+                string extension = Path.GetExtension(file);
+                if (!string.Equals(extension, ".xls", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Skip non‑Excel files
+                }
+
+                try
+                {
+                    EncryptionStatus status = GetEncryptionStatus(file);
+                    Console.WriteLine($"{Path.GetFileName(file)} : {status}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"{Path.GetFileName(file)} : Error – {ex.Message}");
+                }
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("Scanning completed. Press any key to exit.");
+            Console.ReadKey();
         }
 
-        // Get all files in the directory (non‑recursive).
-        string[] files = Directory.GetFiles(directoryPath, "*.*", SearchOption.TopDirectoryOnly);
-
-        foreach (string filePath in files)
+        /// <summary>
+        /// Determines whether the workbook at <paramref name="filePath"/> is encrypted.
+        /// </summary>
+        /// <param name="filePath">Full path to the Excel file.</param>
+        /// <returns>An <see cref="EncryptionStatus"/> value describing the result.</returns>
+        private static EncryptionStatus GetEncryptionStatus(string filePath)
         {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx")
-                continue; // Skip non‑Excel files
-
-            // Ensure the file actually exists before attempting to load.
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            bool isEncrypted = false;
-
+            // Attempt to load the workbook without providing a password.
+            // If the file is password‑protected, Aspose.Cells throws a CellsException
+            // whose message contains the word "password".
             try
             {
-                // Attempt to load the workbook without a password.
-                // If the file is password‑protected, Aspose.Cells throws an exception.
-                var wb = new Workbook(filePath);
-                // Loaded successfully => not encrypted.
-                isEncrypted = false;
-            }
-            catch (CellsException ce)
-            {
-                // Aspose.Cells throws CellsException for password‑protected files.
-                // Check the exception message for password‑related text.
-                if (ce.Message != null && ce.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                // LoadOptions without a password – this will succeed only for unencrypted files.
+                var loadOptions = new LoadOptions(); // default options
+                using (var workbook = new Workbook(filePath, loadOptions))
                 {
-                    isEncrypted = true;
-                }
-                else
-                {
-                    Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ce.Message}");
-                    continue;
+                    // If we reach this point, the file opened successfully and is not encrypted.
+                    return EncryptionStatus.NotEncrypted;
                 }
             }
-            catch (Exception ex)
+            catch (CellsException ex)
             {
-                // Unexpected error while processing the file.
-                Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
-                continue;
-            }
+                // Aspose.Cells uses CellsException for many error conditions.
+                // Check the message to see if it indicates password protection.
+                if (ex.Message != null &&
+                    (ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     ex.Message.IndexOf("protected", StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    return EncryptionStatus.Encrypted;
+                }
 
-            string status = isEncrypted ? "Encrypted" : "Not Encrypted";
-            Console.WriteLine($"{Path.GetFileName(filePath)} : {status}");
+                // If the exception is unrelated to encryption, treat it as an error.
+                return EncryptionStatus.UnknownError;
+            }
+            catch (Exception)
+            {
+                // Any other exception is considered an unknown error for this file.
+                return EncryptionStatus.UnknownError;
+            }
+        }
+
+        /// <summary>
+        /// Simple enumeration to represent the encryption detection result.
+        /// </summary>
+        private enum EncryptionStatus
+        {
+            NotEncrypted,
+            Encrypted,
+            UnknownError
         }
     }
 }

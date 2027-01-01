@@ -1,48 +1,45 @@
-// Title: Move a worksheet to a specific index within the same workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells move worksheet to index 1 in same workbook | reorder Excel sheets programmatically with Aspose.Cells .NET | using Worksheet.MoveTo to change sheet order in Aspose.Cells | Aspose.Cells example for moving a worksheet to a new position | how to change worksheet order in an Excel file using C# Aspose.Cells
-// Tags: Aspose.Cells Worksheet.MoveTo method | reorder worksheets Aspose.Cells .NET | move Excel sheet to specific index C# | change worksheet order programmatically Aspose.Cells | Excel workbook sheet positioning Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook with three sheets, displays the original order, moves the sheet named "ThirdSheet" to index 1 using Worksheet.MoveTo, shows the updated order, and saves the file as MovedWorksheetDemo.xlsx.
 class Program
 {
     static void Main()
     {
-        // Path where the resulting workbook will be saved
-        const string outputPath = "MovedWorksheetDemo.xlsx";
-
         try
         {
-            // Create a new workbook (contains a default sheet named "Sheet1")
+            // Create a new workbook with a default sheet
             Workbook workbook = new Workbook();
 
-            // Add additional worksheets for demonstration
+            // Add additional worksheets
+            Worksheet sheet1 = workbook.Worksheets[0]; // default sheet
+            sheet1.Name = "OriginalSheet";
+
             Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
             Worksheet sheet3 = workbook.Worksheets.Add("ThirdSheet");
+            Worksheet sheetToMove = workbook.Worksheets.Add("MovedSheet");
 
-            // Populate each sheet with a simple identifier so we can see the order later
-            workbook.Worksheets[0].Cells["A1"].PutValue("This is Sheet1");
+            // Populate each sheet with a simple identifier so we can see the result after moving
+            sheet1.Cells["A1"].PutValue("This is OriginalSheet");
             sheet2.Cells["A1"].PutValue("This is SecondSheet");
             sheet3.Cells["A1"].PutValue("This is ThirdSheet");
+            sheetToMove.Cells["A1"].PutValue("This is MovedSheet");
 
-            // Display the original order of worksheets
-            Console.WriteLine("Original worksheet order:");
+            // Display the order of worksheets before moving
+            Console.WriteLine("Worksheet order before MoveTo:");
             PrintWorksheetOrder(workbook);
 
-            // Move "ThirdSheet" to index 1 (second position, zero‑based)
-            // After the move the order should be: Sheet1, ThirdSheet, SecondSheet
-            Worksheet sheetToMove = workbook.Worksheets["ThirdSheet"];
+            // Move the "MovedSheet" to index 1 (second position, zero‑based)
+            // Valid index range: 0 to workbook.Worksheets.Count‑1
             sheetToMove.MoveTo(1);
 
-            // Display the new order after moving
-            Console.WriteLine("\nWorksheet order after moving \"ThirdSheet\" to index 1:");
+            // Display the order after moving
+            Console.WriteLine("\nWorksheet order after MoveTo:");
             PrintWorksheetOrder(workbook);
 
-            // Save the workbook to disk
+            // Save the workbook to verify the change in a file
+            string outputPath = "MovedWorksheetDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"\nWorkbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"\nWorkbook saved to \"{outputPath}\"");
         }
         catch (Exception ex)
         {
@@ -51,13 +48,12 @@ class Program
         }
     }
 
-    /// <param name="workbook">The workbook whose worksheets will be listed.</param>
-    private static void PrintWorksheetOrder(Workbook workbook)
+    // Helper method to print worksheet names and their indices
+    private static void PrintWorksheetOrder(Workbook wb)
     {
-        for (int i = 0; i < workbook.Worksheets.Count; i++)
+        for (int i = 0; i < wb.Worksheets.Count; i++)
         {
-            Worksheet ws = workbook.Worksheets[i];
-            Console.WriteLine($"  Index {i}: {ws.Name}");
+            Console.WriteLine($"Index {i}: {wb.Worksheets[i].Name}");
         }
     }
 }

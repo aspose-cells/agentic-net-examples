@@ -1,60 +1,102 @@
-// Title: Set 120% zoom for each worksheet and export each as a separate XLS file with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet zoom to 120 percent and save as XLS | How to export each sheet of an Excel workbook to individual .xls files using Aspose.Cells | C# loop through worksheets, apply zoom, and create separate workbooks with Aspose.Cells | Copy a single worksheet to a new workbook and save in Excel97 format using Aspose.Cells | Batch process worksheets to change view zoom and export to legacy XLS in .NET
-// Tags: worksheet zoom setting Aspose.Cells | export single worksheet to XLS Aspose.Cells | copy worksheet to new workbook C# | save workbook as Excel97 format Aspose.Cells | batch worksheet processing Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads SourceWorkbook.xlsx, iterates through all worksheets, sets each sheet's Zoom to 120%, creates a new workbook containing only that sheet, and saves it as a separate .xls file named after the worksheet.
-class Program
+namespace ApplyZoomAndSaveSeparateXls
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define the source workbook path
-            string sourcePath = "SourceWorkbook.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
+            // Validate arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine("Usage: ApplyZoomAndSaveSeparateXls <inputWorkbookPath> [outputDirectory]");
                 return;
             }
 
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Iterate through all worksheets in the source workbook
-            for (int i = 0; i < sourceWorkbook.Worksheets.Count; i++)
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
             {
-                Worksheet sheet = sourceWorkbook.Worksheets[i];
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-                // Apply a 120% zoom level to the current worksheet
-                sheet.Zoom = 120;
+            string outputDir = args.Length > 1
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? string.Empty, "ZoomedSheets");
 
-                // Create a new workbook that will contain only this worksheet
-                Workbook singleSheetWorkbook = new Workbook();
+            try
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating output directory \"{outputDir}\": {ex.Message}");
+                return;
+            }
 
-                // Remove the default empty sheet created with the new workbook
-                singleSheetWorkbook.Worksheets.Clear();
+            try
+            {
+                // Load the source workbook
+                Workbook sourceWorkbook = new Workbook(inputPath);
 
-                // Copy the current worksheet into the new workbook (use sheet name)
-                singleSheetWorkbook.Worksheets.AddCopy(sheet.Name);
+                // Iterate through each worksheet in the source workbook
+                for (int i = 0; i < sourceWorkbook.Worksheets.Count; i++)
+                {
+                    try
+                    {
+                        Worksheet sourceSheet = sourceWorkbook.Worksheets[i];
 
-                // Define the output file name (one file per worksheet)
-                string outputFileName = $"{sheet.Name}.xls";
+                        // Create a new workbook that will contain only the current worksheet
+                        Workbook singleSheetWorkbook = new Workbook();
 
-                // Save the new workbook as an XLS file
-                singleSheetWorkbook.Save(outputFileName, SaveFormat.Excel97To2003);
-                Console.WriteLine($"Saved worksheet '{sheet.Name}' to '{outputFileName}'.");
+                        // Remove the default empty sheet that comes with a new workbook
+                        singleSheetWorkbook.Worksheets.Clear();
+
+                        // Copy the source worksheet into the new workbook (using sheet name for compatibility)
+                        int newIndex = singleSheetWorkbook.Worksheets.AddCopy(sourceSheet.Name);
+                        Worksheet newSheet = singleSheetWorkbook.Worksheets[newIndex];
+
+                        // Apply 120% zoom
+                        newSheet.Zoom = 120;
+
+                        // Prepare save options for XLS format
+                        XlsSaveOptions saveOptions = new XlsSaveOptions();
+
+                        // Build output file name (ensure it is a valid file name)
+                        string safeSheetName = MakeFileSystemSafeName(newSheet.Name);
+                        string outputPath = Path.Combine(outputDir, $"{safeSheetName}.xls");
+
+                        // Save the workbook as XLS
+                        singleSheetWorkbook.Save(outputPath, saveOptions);
+
+                        Console.WriteLine($"Saved worksheet \"{sourceSheet.Name}\" as \"{outputPath}\" with 120% zoom.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing worksheet index {i}: {ex.Message}");
+                    }
+                }
+
+                Console.WriteLine("All worksheets processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Replaces characters that are invalid in file names with an underscore.
+        /// </summary>
+        private static string MakeFileSystemSafeName(string name)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

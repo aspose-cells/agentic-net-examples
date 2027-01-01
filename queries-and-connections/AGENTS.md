@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Queries and Connections Agent
 category: queries-and-connections
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for inspecting external connections, updating connection metadata, QueryTables, Power Query formulas, DataMashup, and controlled refresh settings
 primary_apis: [Workbook.DataConnections, ExternalConnection, QueryTable, PowerQueryFormulaCollection, Workbook.DataMashup]
 search_intents: [list Excel data connections in C#, update Excel external connection, inspect Power Query formulas, remove workbook connection]
 related_categories: [../open-workbook/, ../save-workbook/, ../working-with-tables/, ../encryption-and-protection/]
+package_version: 26.11.0
+file_count: 82
 ---
 
 # Aspose.Cells Queries and Connections Agent Instructions
@@ -315,3 +317,9 @@ Interpret one developer intent
 
 A `queries-and-connections` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **82** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `queries-and-connections` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.ExternalConnections`, `Aspose.Cells.QueryTables`, `Aspose.Cells.Markup`, `Aspose.Cells.Tables`, `Aspose.Cells.Saving`, `Aspose.Cells.Vba`, `Aspose.Cells.WebExtensions`, `System`, `System.IO`, `System.Text`, `System.Collections.Generic`, `System.Text.RegularExpressions`, `System.Xml.Linq`, `System.Diagnostics`, `System.Linq`, `System.Net`, `System.Reflection`, `System.Runtime.Serialization`, `System.Text.Json`, `System.Threading.Tasks`, `System.Xml`. Import only the namespaces required by the selected source file.

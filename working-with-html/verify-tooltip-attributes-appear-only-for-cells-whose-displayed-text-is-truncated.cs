@@ -1,92 +1,136 @@
-// Title: C# example to verify Excel cell tooltips appear only when text is truncated using Aspose.Cells
-// Common Searches: how to validate that a cell comment tooltip is shown only for truncated text in Aspose.Cells C# | detect overflow of cell text based on column width and check comment visibility with Aspose.Cells | Aspose.Cells C# code to iterate used range and warn if tooltip visibility doesn't match text truncation | C# program to compare cell string length to column width and ensure tooltip appears correctly | verify Excel tooltip behavior for truncated cells using Aspose.Cells library
-// Tags: cell text truncation detection Aspose.Cells | comment tooltip visibility validation C# | column width based overflow check Excel | iterate used range Aspose.Cells workbook | excel tooltip verification example
+// Title: C# code to verify Aspose.Cells HTML export adds a title tooltip only for truncated cell text
+// Common Searches: how to check if Aspose.Cells adds a title attribute to truncated cells in HTML export using C# | C# Aspose.Cells export to HTML verify tooltip appears only for overflow text | detect truncated cell text in Aspose.Cells HTML output with title tooltip | Aspose.Cells HTMLSaveOptions column width truncation tooltip verification C# | programmatically confirm tooltip presence on long text cells after Aspose.Cells HTML export
+// Tags: tooltip generation for truncated cells Aspose.Cells | column width truncation detection Aspose.Cells C# | HTMLSaveOptions title attribute handling Aspose.Cells | verify overflow text tooltip Aspose.Cells HTML | cell text truncation check Aspose.Cells export
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, walks through the used range, determines if a cell's displayed text exceeds its column width, and checks whether the cell's comment (tooltip) is visible, reporting any mismatches between truncation and tooltip presence.
-class TooltipVerification
+namespace TooltipTruncationVerification
 {
-    static void Main()
+    // The sample creates a workbook with a short and a long string, narrows column A to force truncation, exports the sheet to HTML via HtmlSaveOptions, reads the generated HTML from a memory stream, and inspects each <td> element for a title attribute. It confirms that the short‑text cell lacks a tooltip while the truncated long‑text cell includes one, printing the verification result and optionally saving the HTML file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"[Error] Input file not found: {inputPath}");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[Error] Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
-
-        // Determine the used range
-        int maxRow = cells.MaxDataRow;
-        int maxCol = cells.MaxDataColumn;
-
-        // Iterate through each cell in the used range
-        for (int row = 0; row <= maxRow; row++)
-        {
-            for (int col = 0; col <= maxCol; col++)
+            try
             {
-                try
+                // 1. Create a workbook with two rows.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Short text – should fit the column.
+                cells["A1"].PutValue("Short");
+
+                // Long text – will be truncated when column width is small.
+                cells["A2"].PutValue("This is a very long text that will not fit the column width");
+
+                // 2. Set a narrow column width (in characters). 5 characters is enough to cause truncation.
+                sheet.Cells.SetColumnWidth(0, 5); // Column A
+
+                // 3. Export the worksheet to HTML using HtmlSaveOptions.
+                HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
                 {
-                    Cell cell = cells[row, col];
+                    ExportActiveWorksheetOnly = true,
+                    ExportGridLines = true
+                    // ExportCellValueAsHtml is not a valid property; omitted.
+                };
 
-                    // Skip empty cells
-                    if (cell.Type == CellValueType.IsNull) continue;
-
-                    // Check if the cell's displayed text is truncated
-                    bool isTruncated = IsCellTextTruncated(sheet, cell);
-
-                    // Retrieve the tooltip flag from the cell's comment visibility
-                    Comment comment = sheet.Comments[row, col];
-                    bool hasTooltip = comment != null && comment.IsVisible;
-
-                    // Verify that tooltip appears only when text is truncated
-                    if (isTruncated && !hasTooltip)
-                    {
-                        Console.WriteLine($"[Warning] Cell {cell.Name} is truncated but tooltip is missing.");
-                    }
-                    else if (!isTruncated && hasTooltip)
-                    {
-                        Console.WriteLine($"[Warning] Cell {cell.Name} is not truncated but tooltip is present.");
-                    }
-                }
-                catch (Exception ex)
+                // Save to a memory stream to avoid file I/O.
+                using (MemoryStream htmlStream = new MemoryStream())
                 {
-                    Console.WriteLine($"[Error] Processing cell at row {row}, column {col}: {ex.Message}");
+                    workbook.Save(htmlStream, saveOptions);
+                    htmlStream.Position = 0;
+
+                    // 4. Read the generated HTML.
+                    string htmlContent;
+                    using (StreamReader reader = new StreamReader(htmlStream, Encoding.UTF8))
+                    {
+                        htmlContent = reader.ReadToEnd();
+                    }
+
+                    // 5. Simple verification:
+                    // Look for <td ...> elements that contain a title attribute.
+                    // The cell that is truncated (A2) should have a title attribute,
+                    // while the cell that fits (A1) should not.
+                    bool a1HasTooltip = CellHasTooltip(htmlContent, row: 1, column: 1); // A1 -> row 1, col 1
+                    bool a2HasTooltip = CellHasTooltip(htmlContent, row: 2, column: 1); // A2 -> row 2, col 1
+
+                    Console.WriteLine("Verification Results:");
+                    Console.WriteLine($"Cell A1 (short text) has tooltip: {a1HasTooltip}");
+                    Console.WriteLine($"Cell A2 (long text) has tooltip: {a2HasTooltip}");
+
+                    if (!a1HasTooltip && a2HasTooltip)
+                    {
+                        Console.WriteLine("SUCCESS: Tooltip appears only for the truncated cell.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("FAILURE: Tooltip verification did not meet expectations.");
+                    }
+
+                    // Optional: write the HTML to a file for manual inspection.
+                    string outputPath = "ExportedGrid.html";
+                    try
+                    {
+                        File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
+                        Console.WriteLine($"HTML output saved to {outputPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to write HTML file: {ex.Message}");
+                    }
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-    }
 
-    // Determines whether the cell's displayed text would be truncated based on column width.
-    static bool IsCellTextTruncated(Worksheet sheet, Cell cell)
-    {
-        // Get the text that Excel would display for the cell
-        string displayedText = cell.StringValue ?? string.Empty;
+        /// <param name="html">Full HTML string.</param>
+        /// <param name="row">1‑based row index (e.g., 1 for first row).</param>
+        /// <param name="column">1‑based column index (e.g., 1 for column A).</param>
+        /// <returns>True if the cell's &lt;td&gt; element contains a title attribute; otherwise false.</returns>
+        private static bool CellHasTooltip(string html, int row, int column)
+        {
+            // Split the HTML into rows.
+            string[] rows = html.Split(new[] { "<tr", "</tr>" }, StringSplitOptions.RemoveEmptyEntries);
+            int currentRow = 0;
 
-        // Obtain the column width in character units (approximation)
-        double columnWidth = sheet.Cells.GetColumnWidth(cell.Column);
+            foreach (string rowSegment in rows)
+            {
+                // Skip non‑data rows (e.g., header rows).
+                if (!rowSegment.TrimStart().StartsWith(">"))
+                    continue;
 
-        // If the text length exceeds the column width, it will be truncated.
-        return displayedText.Length > columnWidth;
+                currentRow++;
+                if (currentRow != row)
+                    continue;
+
+                // Inside the target row, split cells.
+                string[] cells = rowSegment.Split(new[] { "<td", "</td>" }, StringSplitOptions.RemoveEmptyEntries);
+                int currentCol = 0;
+
+                foreach (string cellSegment in cells)
+                {
+                    // The split leaves the attribute part after "<td".
+                    if (!cellSegment.TrimStart().StartsWith(">"))
+                        continue;
+
+                    currentCol++;
+                    if (currentCol != column)
+                        continue;
+
+                    // Check for title attribute.
+                    return cellSegment.Contains("title=\"");
+                }
+            }
+
+            // Cell not found – treat as no tooltip.
+            return false;
+        }
     }
 }

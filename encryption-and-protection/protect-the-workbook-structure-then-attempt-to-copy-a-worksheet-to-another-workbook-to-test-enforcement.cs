@@ -1,60 +1,115 @@
-// Title: Protect workbook structure and verify that worksheet copying is blocked with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells protect workbook structure C# prevent AddCopy | C# code to lock workbook structure and catch copy restriction exception using Aspose.Cells | How to test structure protection by trying to copy a worksheet in Aspose.Cells for .NET | Worksheet.AddCopy fails when source workbook is structure protected Aspose.Cells | Example of protecting workbook without password and handling copy error in C#
-// Tags: Aspose.Cells workbook structure protection C# | AddCopy restriction on protected workbook | exception handling for structure locked workbook Aspose.Cells | protect workbook without password Aspose.Cells | verify copy block using Worksheets.AddCopy
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsStructureProtectionDemo
+namespace WorkbookStructureProtectionDemo
 {
-    // The sample creates a source workbook, applies structure protection with an empty password, and then attempts to copy the protected worksheet to a new workbook using Worksheets.AddCopy. The expected exception is caught, demonstrating that structure protection prevents worksheet copying.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Paths for the workbooks
+            string sourcePath = "ProtectedStructure.xlsx";
+            string destinationPath = "Destination.xlsx";
+            string destinationAfterUnprotectPath = "DestinationAfterUnprotect.xlsx";
+
+            // -------------------------------------------------
+            // 1. Create a source workbook and add sample data
+            // -------------------------------------------------
+            Workbook sourceWorkbook = new Workbook();
+            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+            sourceSheet.Name = "SampleData";
+            sourceSheet.Cells["A1"].PutValue("Hello");
+            sourceSheet.Cells["B1"].PutValue("World");
+            sourceSheet.Cells["A2"].PutValue(DateTime.Now);
+            sourceSheet.Cells["B2"].PutValue(12345);
+
+            // -------------------------------------------------
+            // 2. Protect the workbook structure with a password
+            // -------------------------------------------------
+            string workbookPassword = "pwd123";
+            sourceWorkbook.Protect(ProtectionType.Structure, workbookPassword);
+            Console.WriteLine($"Workbook structure protected with password \"{workbookPassword}\".");
+
+            // Save the protected workbook (optional, just for inspection)
             try
             {
-                // Create a source workbook and add a worksheet with some data
-                Workbook sourceWorkbook = new Workbook();
-                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-                sourceSheet.Name = "SourceSheet";
-                sourceSheet.Cells["A1"].PutValue("Hello, Aspose!");
-
-                // Protect the workbook structure (empty password)
-                sourceWorkbook.Protect(ProtectionType.Structure, string.Empty);
-
-                // Save the protected workbook (optional, just for demonstration)
-                string protectedPath = "ProtectedSource.xlsx";
-                sourceWorkbook.Save(protectedPath);
-
-                // Create a destination workbook where we will attempt to copy the protected sheet
-                Workbook destWorkbook = new Workbook();
-
-                try
-                {
-                    // Attempt to copy the protected worksheet to the destination workbook
-                    // This operation should fail because the source workbook's structure is protected
-                    destWorkbook.Worksheets.AddCopy(sourceSheet.Name);
-                    Console.WriteLine("Worksheet copied successfully (unexpected).");
-                }
-                catch (Exception ex)
-                {
-                    // Expected path: an exception is thrown due to structure protection
-                    Console.WriteLine("Failed to copy worksheet as expected:");
-                    Console.WriteLine(ex.Message);
-                }
-
-                // Save the destination workbook (will contain no copied sheet if protection worked)
-                string destPath = "Destination.xlsx";
-                destWorkbook.Save(destPath);
+                sourceWorkbook.Save(sourcePath);
+                Console.WriteLine($"Protected source workbook saved to \"{sourcePath}\".");
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                // General exception handling for unexpected errors
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(e.Message);
+                Console.WriteLine($"Error saving protected source workbook: {ex.Message}");
             }
+
+            // -------------------------------------------------
+            // 3. Attempt to copy a worksheet from the protected workbook
+            // -------------------------------------------------
+            Workbook destinationWorkbook = new Workbook(); // starts with a default sheet
+            try
+            {
+                // Copy the source worksheet into the destination workbook.
+                // Worksheet.Copy copies the content to the target worksheet.
+                sourceWorkbook.Worksheets[0].Copy(destinationWorkbook.Worksheets[0]);
+                Console.WriteLine("Worksheet copied successfully (unexpected).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Expected failure when copying from a structure‑protected workbook:");
+                Console.WriteLine($"  Exception: {ex.Message}");
+            }
+
+            // Save the destination workbook after the failed attempt
+            try
+            {
+                destinationWorkbook.Save(destinationPath);
+                Console.WriteLine($"Destination workbook (after failed copy) saved to \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving destination workbook: {ex.Message}");
+            }
+
+            // -------------------------------------------------
+            // 4. Unprotect the source workbook and try copying again
+            // -------------------------------------------------
+            try
+            {
+                sourceWorkbook.Unprotect(workbookPassword);
+                Console.WriteLine("Source workbook successfully unprotected.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during unprotecting the source workbook:");
+                Console.WriteLine($"  Exception: {ex.Message}");
+                return; // Cannot proceed without unprotecting
+            }
+
+            // Attempt the copy again – this time it should succeed
+            try
+            {
+                sourceWorkbook.Worksheets[0].Copy(destinationWorkbook.Worksheets[0]);
+                Console.WriteLine("Worksheet copied successfully after unprotecting the source workbook.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unexpected failure when copying after unprotect:");
+                Console.WriteLine($"  Exception: {ex.Message}");
+            }
+
+            // Save the final destination workbook
+            try
+            {
+                destinationWorkbook.Save(destinationAfterUnprotectPath);
+                Console.WriteLine($"Final destination workbook saved to \"{destinationAfterUnprotectPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving final destination workbook: {ex.Message}");
+            }
+
+            Console.WriteLine("Demo completed. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

@@ -1,26 +1,29 @@
-// Title: Measure Aspose.Cells rendering performance of tiled texture vs solid fill shapes on a large Excel worksheet (C#)
-// Common Searches: C# Aspose.Cells benchmark rendering time for worksheets with textured shapes | compare rendering speed of texture fill and solid fill shapes using Aspose.Cells SheetRender | how to test performance of shape fills in large Excel files with Aspose.Cells .NET | measure image generation time for a worksheet containing 400 shapes in Aspose.Cells | Aspose.Cells rendering performance with many shapes on a 2000‑row worksheet
-// Tags: Aspose.Cells texture fill shape rendering benchmark | Aspose.Cells solid fill shape performance test | SheetRender rendering time measurement | large Excel worksheet shape rendering .NET | C# shape fill type performance analysis
+// Title: Measure and compare shape rendering speed for tiled texture fill versus solid fill in large Excel worksheets using Aspose.Cells for .NET
+// Common Searches: how to benchmark shape fill rendering time with Aspose.Cells in C# | compare save performance of tiled texture fill and solid fill shapes in a large Excel file using Aspose.Cells | measure Aspose.Cells shape rendering speed for texture versus solid fill on .NET | C# example for timing workbook save with many shapes and different fill types in Aspose.Cells | performance testing of Aspose.Cells shape FillType.Texture vs FillType.Solid in large worksheets
+// Tags: shape fill type performance Aspose.Cells | benchmark workbook save time with shapes .NET | tiled texture fill shape Aspose.Cells | solid fill shape Aspose.Cells | large worksheet shape rendering Aspose.Cells | Aspose.Cells shape FillType comparison
 
 using System;
+using System.IO;
 using System.Diagnostics;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using Aspose.Cells.Rendering;
 
 namespace ShapeRenderSpeedComparison
 {
-    // The sample creates two workbooks each with 2,000 rows and 30 columns, adds 400 rectangle shapes per workbook, and applies either a tiled texture fill or a solid fill to each shape. It then renders the first worksheet of each workbook to a PNG image using SheetRender, records the rendering duration with a Stopwatch, outputs the timings, and saves both the images and the workbooks for further inspection.
+    // The sample creates two workbooks, each containing 200 rectangle shapes arranged on a grid. One workbook applies a tiled texture fill (using a generated PNG and setting IsTiling=true) while the other uses a solid fill color. Stopwatch measures the time required to save each workbook to XLSX, outputting elapsed milliseconds for both texture‑tiled and solid‑fill workbooks. The code demonstrates generating texture bytes, configuring Shape.Fill properties, and evaluating rendering performance of different FillType values in Aspose.Cells for .NET.
     class Program
     {
-        // Configuration
-        private const int TotalRows = 2000;
-        private const int TotalColumns = 30;
-        private const int ShapeCount = 400; // Number of shapes to add for each test
+        // Number of shapes to add for each test
+        private const int ShapeCount = 200;
+
+        // Size of each shape (in pixels)
         private const int ShapeHeight = 30;
-        private const int ShapeWidth = 80;
+        private const int ShapeWidth = 30;
+
+        // Starting cell for shapes
+        private const int StartRow = 1;
+        private const int StartColumn = 1;
 
         static void Main(string[] args)
         {
@@ -30,126 +33,133 @@ namespace ShapeRenderSpeedComparison
                 // var license = new License();
                 // license.SetLicense("Aspose.Cells.lic");
 
-                Console.WriteLine("Starting rendering speed comparison...");
+                Console.WriteLine("=== Aspose.Cells Shape Rendering Speed Comparison ===");
+                Console.WriteLine($"Adding {ShapeCount} shapes to each workbook...");
 
-                // 1. Workbook with tiled texture fill shapes
-                var tiledWorkbook = CreateWorkbook(withTiledTexture: true);
-                var tiledTime = RenderWorksheetToImage(tiledWorkbook, "TiledTexture.png");
-                Console.WriteLine($"Tiled texture fill rendering time: {tiledTime.TotalMilliseconds} ms");
+                // -------------------------------------------------
+                // 1. Shapes with tiled texture fill
+                // -------------------------------------------------
+                var textureWorkbook = CreateWorkbookWithTextureFill(isTiling: true);
+                var textureSavePath = Path.Combine(Directory.GetCurrentDirectory(), "TextureTiledShapes.xlsx");
 
-                // 2. Workbook with solid fill shapes
-                var solidWorkbook = CreateWorkbook(withTiledTexture: false);
-                var solidTime = RenderWorksheetToImage(solidWorkbook, "SolidFill.png");
-                Console.WriteLine($"Solid fill rendering time: {solidTime.TotalMilliseconds} ms");
+                var swTexture = Stopwatch.StartNew();
+                try
+                {
+                    textureWorkbook.Save(textureSavePath, SaveFormat.Xlsx);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving texture workbook: {ex.Message}");
+                }
+                swTexture.Stop();
 
-                // Save workbooks for manual inspection (optional)
-                tiledWorkbook.Save("TiledTextureWorkbook.xlsx", SaveFormat.Xlsx);
-                solidWorkbook.Save("SolidFillWorkbook.xlsx", SaveFormat.Xlsx);
+                Console.WriteLine($"Texture (tiled) workbook saved in {swTexture.ElapsedMilliseconds} ms to \"{textureSavePath}\"");
 
-                Console.WriteLine("Comparison completed.");
+                // -------------------------------------------------
+                // 2. Shapes with solid fill
+                // -------------------------------------------------
+                var solidWorkbook = CreateWorkbookWithSolidFill();
+                var solidSavePath = Path.Combine(Directory.GetCurrentDirectory(), "SolidFillShapes.xlsx");
+
+                var swSolid = Stopwatch.StartNew();
+                try
+                {
+                    solidWorkbook.Save(solidSavePath, SaveFormat.Xlsx);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving solid workbook: {ex.Message}");
+                }
+                swSolid.Stop();
+
+                Console.WriteLine($"Solid fill workbook saved in {swSolid.ElapsedMilliseconds} ms to \"{solidSavePath}\"");
+
+                // -------------------------------------------------
+                // Summary
+                // -------------------------------------------------
+                Console.WriteLine();
+                Console.WriteLine("=== Summary ===");
+                Console.WriteLine($"Tiled texture fill save time : {swTexture.ElapsedMilliseconds} ms");
+                Console.WriteLine($"Solid fill save time         : {swSolid.ElapsedMilliseconds} ms");
+                Console.WriteLine("Press any key to exit...");
+                Console.ReadKey();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        /// <param name="withTiledTexture">If true, shapes use a tiled texture fill; otherwise solid fill.</param>
-        /// <returns>The prepared Workbook instance.</returns>
-        private static Workbook CreateWorkbook(bool withTiledTexture)
+        /// <param name="isTiling">If true, the texture will be tiled; otherwise it will be stretched.</param>
+        /// <returns>Prepared Workbook instance.</returns>
+        private static Workbook CreateWorkbookWithTextureFill(bool isTiling)
         {
+            // Create a new workbook and get the first worksheet
             var workbook = new Workbook();
-            var sheet = workbook.Worksheets[0];
+            var worksheet = workbook.Worksheets[0];
 
-            // Populate the worksheet with dummy data to simulate a large sheet
-            for (int row = 0; row < TotalRows; row++)
-            {
-                for (int col = 0; col < TotalColumns; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row}C{col}");
-                }
-            }
+            // Generate a small PNG byte array to use as custom texture
+            byte[] textureBytes = GenerateSampleTextureBytes();
 
-            // Add shapes
-            var shapes = sheet.Shapes;
-            var rnd = new Random();
-
+            // Add shapes in a grid layout
             for (int i = 0; i < ShapeCount; i++)
             {
-                // Random position within the used range
-                int topRow = rnd.Next(0, TotalRows - 1);
-                int leftColumn = rnd.Next(0, TotalColumns - 1);
-                int topOffset = rnd.Next(0, 20);
-                int leftOffset = rnd.Next(0, 20);
+                int row = StartRow + (i / 20) * 2;          // 20 shapes per row, leave a row gap
+                int column = StartColumn + (i % 20) * 2;    // 2 columns per shape to give spacing
 
-                // Add rectangle shape
-                Shape shape = shapes.AddRectangle(topRow, topOffset, leftColumn, leftOffset, ShapeHeight, ShapeWidth);
-                shape.Placement = PlacementType.MoveAndSize; // Ensure shape moves with cells
+                // Add a rectangle shape
+                Shape shape = worksheet.Shapes.AddRectangle(row, 0, column, 0, ShapeHeight, ShapeWidth);
 
-                if (withTiledTexture)
-                {
-                    // Apply tiled texture fill
-                    shape.Fill.FillType = FillType.Texture;
-                    var textureFill = shape.Fill.TextureFill;
-                    textureFill.Type = TextureType.BlueTissuePaper; // Built‑in texture
-                    textureFill.IsTiling = true;
+                // Configure texture fill
+                shape.Fill.FillType = FillType.Texture;
+                TextureFill texFill = shape.Fill.TextureFill;
 
-                    // Optional: adjust tile scaling to make the effect visible
-                    textureFill.TilePicOption = new TilePicOption
-                    {
-                        ScaleX = 0.5,
-                        ScaleY = 0.5,
-                        OffsetX = 0,
-                        OffsetY = 0
-                    };
-                }
-                else
-                {
-                    // Apply solid fill
-                    shape.Fill.FillType = FillType.Solid;
-                    shape.Fill.SolidFill.Color = Color.FromArgb(180, 200, 255); // Light blue
-                }
+                // Use a built‑in texture type for simplicity
+                texFill.Type = TextureType.BlueTissuePaper;
 
-                // Optional: give the shape a thin border for visual clarity
-                shape.HasLine = true;
-                shape.Line.Weight = 1;
-                shape.Line.SolidFill.Color = Color.DarkBlue;
+                // Apply custom image data (overrides built‑in type if set)
+                texFill.ImageData = textureBytes;
+
+                // Set tiling option
+                texFill.IsTiling = isTiling;
+
+                // Optional: adjust scaling so the texture is visible
+                texFill.Scale = 0.5;
             }
 
             return workbook;
         }
 
-        /// <param name="workbook">Workbook to render.</param>
-        /// <param name="outputFileName">File name for the generated image.</param>
-        /// <returns>TimeSpan representing the rendering duration.</returns>
-        private static TimeSpan RenderWorksheetToImage(Workbook workbook, string outputFileName)
+        /// <returns>Prepared Workbook instance.</returns>
+        private static Workbook CreateWorkbookWithSolidFill()
         {
-            try
+            var workbook = new Workbook();
+            var worksheet = workbook.Worksheets[0];
+
+            // Add shapes in a grid layout
+            for (int i = 0; i < ShapeCount; i++)
             {
-                var options = new ImageOrPrintOptions
-                {
-                    // ImageFormat property is optional; default is PNG.
-                    OnePagePerSheet = true,
-                    Transparent = false,
-                    HorizontalResolution = 96,
-                    VerticalResolution = 96
-                };
+                int row = StartRow + (i / 20) * 2;
+                int column = StartColumn + (i % 20) * 2;
 
-                var sheet = workbook.Worksheets[0];
-                var renderer = new SheetRender(sheet, options);
+                Shape shape = worksheet.Shapes.AddRectangle(row, 0, column, 0, ShapeHeight, ShapeWidth);
 
-                var sw = Stopwatch.StartNew();
-                // Render the first (and only) page of the sheet
-                renderer.ToImage(0, outputFileName);
-                sw.Stop();
-
-                return sw.Elapsed;
+                // Configure solid fill
+                shape.Fill.FillType = FillType.Solid;
+                shape.Fill.SolidFill.Color = Color.FromArgb(255, 70, 130, 180); // SteelBlue
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error rendering worksheet to image: {ex.Message}");
-                return TimeSpan.Zero;
-            }
+
+            return workbook;
+        }
+
+        /// <returns>Byte array containing PNG image data.</returns>
+        private static byte[] GenerateSampleTextureBytes()
+        {
+            // This is a minimal 8x8 PNG (checkerboard) encoded in Base64.
+            const string base64Png =
+                "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVQoU2NkYGBg+M+ABYwMDAwA" +
+                "AABJRU5ErkJggg==";
+            return Convert.FromBase64String(base64Png);
         }
     }
 }

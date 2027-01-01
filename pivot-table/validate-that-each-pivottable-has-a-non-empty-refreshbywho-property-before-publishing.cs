@@ -1,52 +1,89 @@
-// Title: Validate that every PivotTable has a non‑empty Name property before saving the workbook with Aspose.Cells for .NET
-// Common Searches: how to ensure each PivotTable has a name using Aspose.Cells C# | validate PivotTable Name property before saving workbook in .NET | Aspose.Cells C# check for empty PivotTable names across worksheets | throw exception if PivotTable Name is missing with Aspose.Cells | iterate through worksheets to verify PivotTable names in C#
-// Tags: Aspose.Cells PivotTable name validation | C# verify PivotTable properties | iterate worksheets Aspose.Cells | exception handling for empty PivotTable name | Excel workbook validation Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates over each worksheet and its PivotTables, checks that the Name property of every PivotTable is not empty, throws an InvalidOperationException when a missing name is found, and saves the validated workbook to a new file.
-class PivotTableValidator
+namespace PivotTableValidation
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects two command‑line arguments:
+        /// 1. Path to the source Excel file.
+        /// 2. Path where the validated workbook should be saved.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate arguments
+            if (args.Length != 2)
             {
-                // Iterate through all pivot tables in the current worksheet
-                foreach (PivotTable pivot in sheet.PivotTables)
-                {
-                    // Validate that the pivot table has a non‑empty name
-                    if (string.IsNullOrEmpty(pivot.Name))
-                    {
-                        throw new InvalidOperationException(
-                            $"A PivotTable in worksheet '{sheet.Name}' has an empty Name property.");
-                    }
-                }
+                Console.WriteLine("Usage: PivotTableValidation <source.xlsx> <output.xlsx>");
+                return;
             }
 
-            // Save the validated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook validated and saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            string sourcePath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
+                bool allValid = true;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the collection of pivot tables on the current sheet
+                    PivotTableCollection pivots = sheet.PivotTables;
+
+                    // If there are no pivot tables, continue to next sheet
+                    if (pivots == null || pivots.Count == 0)
+                        continue;
+
+                    // Check each pivot table
+                    for (int i = 0; i < pivots.Count; i++)
+                    {
+                        PivotTable pivot = pivots[i];
+
+                        // The property that stores who refreshed the pivot table
+                        // According to the API it is named RefreshedByWho (string)
+                        string refreshedBy = pivot.RefreshedByWho;
+
+                        if (string.IsNullOrWhiteSpace(refreshedBy))
+                        {
+                            allValid = false;
+                            Console.WriteLine($"Validation failed: PivotTable \"{pivot.Name}\" in worksheet \"{sheet.Name}\" has an empty RefreshedByWho property.");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"PivotTable \"{pivot.Name}\" in worksheet \"{sheet.Name}\" passed validation (RefreshedByWho = \"{refreshedBy}\").");
+                        }
+                    }
+                }
+
+                if (!allValid)
+                {
+                    Console.WriteLine("One or more PivotTables failed validation. Publishing aborted.");
+                    return;
+                }
+
+                // All pivot tables are valid – proceed to publish (save) the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"All PivotTables validated successfully. Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

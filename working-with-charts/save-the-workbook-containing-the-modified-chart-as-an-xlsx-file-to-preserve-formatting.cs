@@ -1,60 +1,81 @@
-// Title: Save an updated chart workbook as XLSX while preserving formatting with Aspose.Cells for .NET
-// Common Searches: how to modify a chart series and title in Aspose.Cells C# then save workbook as XLSX preserving formatting | Aspose.Cells .NET example for updating chart data range and exporting to XLSX without losing styles | C# code to change first chart series values and title and keep formatting when saving workbook with Aspose.Cells | save workbook with edited chart to XLSX using SaveFormat.Xlsx in Aspose.Cells for .NET | Aspose.Cells C# load existing XLSX, edit chart, and write new file keeping chart formatting
-// Tags: chart series update Aspose.Cells C# | chart title modification Aspose.Cells | preserve chart formatting on XLSX save Aspose.Cells | load workbook and edit chart Aspose.Cells | SaveFormat.Xlsx implementation Aspose.Cells
+// Title: Save a modified Excel chart to a new XLSX file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to change chart title and save workbook as XLSX | Aspose.Cells modify first chart type to column and preserve formatting on save | Update Excel chart series fill color with Aspose.Cells and export to new file | Load existing XLSX, edit chart properties, and save with Aspose.Cells in .NET | Aspose.Cells example for editing chart and saving workbook without losing formatting
+// Tags: chart title update Aspose.Cells C# | convert chart type to column Aspose.Cells | apply series fill color LightSeaGreen Aspose.Cells | save workbook as xlsx with chart formatting Aspose.Cells | load and edit Excel chart Aspose.Cells .NET
 
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing XLSX workbook, checks for a chart, updates the first series' data range and the chart title, then saves the workbook as a new XLSX file using SaveFormat.Xlsx, ensuring all chart formatting and workbook styles are retained.
-class Program
+namespace AsposeCellsChartSaveExample
 {
-    static void Main()
+    // Loads an existing XLSX workbook, changes the first chart's title, switches its type to Column, sets the first series fill color to LightSeaGreen, and saves the modified workbook as a new XLSX file while preserving chart formatting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths for input and output files.
+            string inputFilePath = "input.xlsx";
+            string outputFilePath = "output_modified.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate input file existence.
+            if (!File.Exists(inputFilePath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputFilePath}\" does not exist.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Proceed only if the worksheet contains at least one chart
-            if (sheet.Charts.Count > 0)
+            try
             {
-                Chart chart = sheet.Charts[0];
+                // Load the workbook from the input file.
+                Workbook workbook = new Workbook(inputFilePath);
 
-                // Modify the first series values if a series exists
-                if (chart.NSeries.Count > 0)
+                // Access the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure the worksheet contains at least one chart.
+                if (worksheet.Charts.Count == 0)
                 {
-                    // Define new data range for the series (adjust as needed)
-                    string newValuesRange = "Sheet1!$B$2:$B$5";
-                    chart.NSeries[0].Values = newValuesRange;
+                    Console.WriteLine("The worksheet does not contain any charts to modify.");
+                }
+                else
+                {
+                    try
+                    {
+                        // Get the first chart.
+                        Chart chart = worksheet.Charts[0];
+
+                        // Modify the chart title.
+                        chart.Title.Text = "Modified Chart Title";
+
+                        // Change the chart type to Column.
+                        chart.Type = ChartType.Column;
+
+                        // Change fill color for the first series, if it exists.
+                        if (chart.NSeries.Count > 0)
+                        {
+                            chart.NSeries[0].Area.ForegroundColor = Color.LightSeaGreen;
+                        }
+
+                        Console.WriteLine("Chart modifications applied successfully.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("An error occurred while modifying the chart:");
+                        Console.WriteLine(ex.Message);
+                    }
                 }
 
-                // Update the chart title
-                chart.Title.Text = "Updated Chart Title";
+                // Save the modified workbook as XLSX.
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputFilePath}\".");
             }
-
-            // Save the workbook preserving all formatting and chart settings
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

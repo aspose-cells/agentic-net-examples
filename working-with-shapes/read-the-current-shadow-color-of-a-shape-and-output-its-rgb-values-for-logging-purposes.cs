@@ -1,101 +1,103 @@
-// Title: Read a shape's shadow color and log its RGB values using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get the shadow color of a shape in an Excel worksheet | How to read RGB components of a shape's shadow effect with Aspose.Cells for .NET | Programmatically retrieve a shape's shadow color from a workbook using Aspose.Cells | C# example to log the ARGB value of a shape's shadow in Excel using Aspose.Cells | Extract shadow effect color from an existing Excel file with Aspose.Cells API
-// Tags: shape shadow effect extraction Aspose.Cells C# | retrieve rgb from CellsColor shadow Aspose.Cells | log shape shadow ARGB Aspose.Cells .NET | access ShadowEffect property Excel shape C# | read shape shadow properties from workbook Aspose.Cells
+// Title: How to read a shape's shadow color and log its RGB values with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get shadow color of a worksheet shape | retrieve RGB components of shape shadow effect using Aspose.Cells | log shape shadow color values from an Excel file in .NET | read CellsColor of shape shadow in an Aspose.Cells workbook | extract shadow effect color from Excel shape with Aspose.Cells API
+// Tags: shape shadow color extraction Aspose.Cells | retrieve shadow effect RGB Aspose.Cells | read CellsColor from shape shadow .NET | log shape shadow properties C# | Excel shape shadow color reading Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShadowColorReader
+// The example loads an Excel workbook, accesses the first shape on the first worksheet, reads its ShadowEffect.Color (a CellsColor that wraps a System.Drawing.Color), and writes the Red, Green, Blue components and the ARGB integer to the console. If the workbook does not exist, a sample workbook with a rectangle shape and a SteelBlue shadow is created and saved.
+class Program
 {
-    // The sample loads (or creates) an Excel workbook, adds a rectangle shape with a SteelBlue shadow, accesses the shape's ShadowEffect, obtains its CellsColor, converts it to System.Drawing.Color, and writes both the ARGB hex value and the individual R, G, B components to the console.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the workbook that contains the shape.
+        const string workbookPath = "sample.xlsx";
+
+        // Ensure a workbook with at least one shape exists.
+        if (!File.Exists(workbookPath))
         {
-            // Determine the workbook file to work with.
-            // If a path is supplied as a command‑line argument, try to load it.
-            // Otherwise, create a new workbook with a shape that has a known shadow color.
-            string workbookPath = args.Length > 0 ? args[0] : "ShadowDemo.xlsx";
-
-            Workbook workbook = null;
-            bool createdTempWorkbook = false;
-
-            try
-            {
-                if (System.IO.File.Exists(workbookPath))
-                {
-                    Console.WriteLine($"Loading existing workbook: {workbookPath}");
-                    workbook = new Workbook(workbookPath);
-                }
-                else
-                {
-                    Console.WriteLine($"Workbook not found. Creating a new workbook and saving to: {workbookPath}");
-                    workbook = new Workbook();
-                    Worksheet sheet = workbook.Worksheets[0];
-
-                    // Add a rectangle shape.
-                    Shape shape = sheet.Shapes.AddRectangle(1, 0, 1, 0, 150, 100);
-
-                    // Ensure the shape has a shadow effect and set a known color.
-                    ShadowEffect shadow = shape.ShadowEffect;
-                    CellsColor cellsColor = workbook.CreateCellsColor();
-                    cellsColor.Color = Color.FromArgb(255, 70, 130, 180); // SteelBlue
-                    shadow.Color = cellsColor;
-
-                    // Save the workbook so that the shadow color persists.
-                    workbook.Save(workbookPath);
-                    createdTempWorkbook = true;
-                    Console.WriteLine("Sample workbook created with a shape that has a shadow color.");
-                }
-
-                // Retrieve the first shape from the first worksheet.
-                Worksheet firstSheet = workbook.Worksheets[0];
-                if (firstSheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("No shapes found in the worksheet. Exiting.");
-                    return;
-                }
-
-                Shape targetShape = firstSheet.Shapes[0];
-                Console.WriteLine($"Processing shape: Type={targetShape.AutoShapeType}, Name={targetShape.Name}");
-
-                // Access the shadow effect.
-                ShadowEffect shadowEffect = targetShape.ShadowEffect;
-                if (shadowEffect == null)
-                {
-                    Console.WriteLine("The shape does not have a ShadowEffect object.");
-                    return;
-                }
-
-                // Retrieve the shadow color.
-                CellsColor shadowCellsColor = shadowEffect.Color;
-                if (shadowCellsColor == null)
-                {
-                    Console.WriteLine("Shadow color is not set (null).");
-                    return;
-                }
-
-                // Convert to System.Drawing.Color to obtain RGB components.
-                Color sysColor = shadowCellsColor.Color;
-                Console.WriteLine($"Shadow Color (ARGB): 0x{shadowCellsColor.Argb:X8}");
-                Console.WriteLine($"Shadow Color (RGB): R={sysColor.R}, G={sysColor.G}, B={sysColor.B}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                // If we created a temporary workbook for demonstration and the user did not request it,
-                // we leave the file on disk so they can inspect it later.
-                if (createdTempWorkbook)
-                {
-                    Console.WriteLine($"Demo workbook saved at: {System.IO.Path.GetFullPath(workbookPath)}");
-                }
-            }
+            CreateSampleWorkbook(workbookPath);
+            Console.WriteLine($"Sample workbook created at '{workbookPath}'.");
         }
+
+        // Load the workbook.
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(workbookPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        // Get the first worksheet.
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // Verify that the worksheet contains at least one shape.
+        if (sheet.Shapes.Count == 0)
+        {
+            Console.WriteLine("No shapes found in the worksheet.");
+            return;
+        }
+
+        // Retrieve the first shape (you can adjust the index as needed).
+        Shape shape = sheet.Shapes[0];
+
+        // Access the shadow effect of the shape.
+        ShadowEffect shadow = shape.ShadowEffect;
+
+        // The Color property of ShadowEffect is a CellsColor object.
+        CellsColor cellsColor = shadow.Color;
+
+        if (cellsColor == null)
+        {
+            Console.WriteLine("The shape does not have a shadow color defined.");
+            return;
+        }
+
+        // CellsColor wraps a System.Drawing.Color instance.
+        Color sysColor = cellsColor.Color;
+
+        // Output the RGB components.
+        Console.WriteLine("Shadow Color (RGB):");
+        Console.WriteLine($"  Red   : {sysColor.R}");
+        Console.WriteLine($"  Green : {sysColor.G}");
+        Console.WriteLine($"  Blue  : {sysColor.B}");
+
+        // Optionally, also output the ARGB integer value for completeness.
+        Console.WriteLine($"Shadow Color (ARGB integer): 0x{sysColor.ToArgb():X8}");
+    }
+
+    /// <param name="path">File path where the workbook will be saved.</param>
+    private static void CreateSampleWorkbook(string path)
+    {
+        // Create a new workbook.
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+
+        // Add a rectangle shape.
+        // Parameters: upper left row, upper left column, upper left offsetX, upper left offsetY, width, height
+        Shape rect = ws.Shapes.AddRectangle(1, 0, 0, 0, 150, 80);
+
+        // Configure a shadow effect with a distinct color.
+        ShadowEffect shadow = rect.ShadowEffect;
+        shadow.PresetType = PresetShadowType.OffsetBottom; // any preset
+        shadow.Distance = 10;
+        shadow.Blur = 20;
+        shadow.Transparency = 0.3;
+        shadow.Size = 1.0;
+
+        // Create a CellsColor instance and assign a System.Drawing.Color.
+        CellsColor shadowColor = wb.CreateCellsColor();
+        shadowColor.Color = Color.FromArgb(255, 70, 130, 180); // SteelBlue
+        shadow.Color = shadowColor;
+
+        // Save the workbook.
+        wb.Save(path);
     }
 }

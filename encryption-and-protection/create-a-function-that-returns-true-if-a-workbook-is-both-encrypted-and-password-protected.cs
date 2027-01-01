@@ -1,74 +1,77 @@
-// Title: Determine whether an Excel workbook is encrypted and password‑protected using Aspose.Cells for .NET
-// Common Searches: how to check if an .xlsx file is password protected with Aspose.Cells in C# | detect encrypted Excel workbook using Aspose.Cells LoadOptions without providing a password | C# method to verify workbook encryption status with Aspose.Cells | catch CellsException for password‑required Excel files using Aspose.Cells | validate workbook protection before opening it with Aspose.Cells .NET
-// Tags: Aspose.Cells encrypted workbook detection | C# Excel password protection verification | LoadOptions password‑less loading Aspose.Cells | CellsException handling for protected workbooks | verify workbook encryption status .NET
+
+// Title: C# method to check whether an Excel workbook is encrypted and password‑protected using Aspose.Cells
+// Common Searches: Aspose.Cells C# check if Excel file requires a password | detect encrypted workbook using Aspose.Cells .NET | how to programmatically verify Excel workbook encryption in C# | load Excel file without password to test protection with Aspose.Cells | determine if workbook is password protected and encrypted via exception handling Aspose
+// Tags: encrypted workbook identification Aspose.Cells | password‑protected Excel file verification .NET | CellsException handling for protected workbook | load workbook without password Aspose.Cells | verify workbook encryption C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The IsWorkbookEncryptedAndPasswordProtected method checks the file path, attempts to load the workbook with default LoadOptions, and returns true when a CellsException containing the word "password" is thrown, indicating the workbook is both encrypted and password‑protected; otherwise it returns false and propagates unrelated exceptions.
-public static class WorkbookHelper
+namespace WorkbookProtectionCheck
 {
-    /// <param name="filePath">Full path to the workbook file.</param>
-    /// <returns>True if the workbook is encrypted and password‑protected; otherwise, false.</returns>
-    public static bool IsWorkbookEncryptedAndPasswordProtected(string filePath)
+    // Provides a C# function that attempts to open an Excel file with Aspose.Cells without a password; if a CellsException containing password‑related text is thrown, the workbook is identified as both encrypted and password‑protected.
+    class Program
     {
-        // Verify that the file exists to avoid FileNotFoundException.
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException($"The workbook file was not found: {filePath}");
-
-        try
+        /// <param name="filePath">Full path to the workbook file.</param>
+        /// <returns>True if the workbook is encrypted and password‑protected; otherwise false.</returns>
+        static bool IsWorkbookEncryptedAndPasswordProtected(string filePath)
         {
-            // Attempt to load the workbook without a password.
-            var loadOptions = new LoadOptions(); // No password supplied
-            var workbook = new Workbook(filePath, loadOptions);
-
-            // Loading succeeded, so the workbook is not password protected.
-            return false;
-        }
-        // Aspose.Cells throws CellsException when a password is required.
-        catch (CellsException ex)
-        {
-            // Check if the exception message indicates a password issue.
-            if (ex.Message != null &&
-                ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Verify that the file exists to avoid FileNotFoundException.
+            if (!File.Exists(filePath))
             {
-                return true;
+                Console.WriteLine($"File not found: {filePath}");
+                return false;
             }
 
-            // Re‑throw if it's a different CellsException.
-            throw;
-        }
-        // Re‑throw any other unexpected exceptions.
-        catch (Exception)
-        {
-            throw;
-        }
-    }
-}
+            try
+            {
+                // Attempt to load the workbook without providing a password.
+                // If the file is not protected this will succeed.
+                var wb = new Workbook(filePath);
+                // Loaded successfully → not password protected.
+                return false;
+            }
+            catch (CellsException ex)
+            {
+                // Aspose.Cells throws CellsException when a password is required.
+                // Check the exception message for password‑related text.
+                if (ex.Message != null &&
+                    ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    // The file requires a password, which means it is encrypted and password protected.
+                    return true;
+                }
 
-// Simple entry point for testing the helper method.
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Example usage: replace with an actual file path when testing.
-        string workbookPath = @"C:\Temp\Sample.xlsx";
+                Console.WriteLine($"CellsException while loading workbook: {ex.Message}");
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // Any other unexpected exception.
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return false;
+            }
+        }
 
-        try
+        static void Main(string[] args)
         {
-            bool isProtected = WorkbookHelper.IsWorkbookEncryptedAndPasswordProtected(workbookPath);
-            Console.WriteLine(isProtected
-                ? "The workbook is encrypted and password protected."
-                : "The workbook is not password protected.");
-        }
-        catch (FileNotFoundException fnfEx)
-        {
-            Console.WriteLine(fnfEx.Message);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: WorkbookProtectionCheck <path-to-workbook>");
+                return;
+            }
+
+            string filePath = args[0];
+
+            try
+            {
+                bool result = IsWorkbookEncryptedAndPasswordProtected(filePath);
+                Console.WriteLine($"Workbook \"{filePath}\" encrypted & password protected: {result}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

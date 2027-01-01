@@ -1,94 +1,85 @@
-// Title: Embedding a WAV audio file as an OLE object in a specific Excel cell with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells embed wav file as OLE object in Excel cell | How to add an audio OLE object to a worksheet at B2 using Aspose.Cells | Aspose.Cells C# insert OLE object from byte array and show as icon | Save Excel workbook with embedded WAV audio using Aspose.Cells | Set OleObject.IsLink false in Aspose.Cells C# example
-// Tags: embed wav oleobject aspnet | add oleobject to worksheet cell c# | display oleobject as icon aspnet | oleobject islink false aspnet | save workbook with embedded audio aspnet
+// Title: How to embed a WAV audio file as an OLE object in a specific Excel cell using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# embed wav audio as OLE object at cell C5 | Add audio icon OLE object to an Excel worksheet with Aspose.Cells .NET | Set a custom icon for an embedded WAV file using the Aspose.Cells API | Place an OLE object containing WAV data in a designated cell with Aspose.Cells | Save an Excel workbook that includes an embedded WAV file via Aspose.Cells C#
+// Tags: aspose.cells embed audio oleobject | add oleobject with custom icon | set oleobject objectdata from wav | position oleobject at worksheet cell | displayasicon configuration for oleobject
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, reads a WAV file into a byte array, and inserts it as an embedded OLE object positioned at a specified cell (e.g., B2) with defined dimensions. The OLE object is set to be embedded (not linked) and displayed as an icon, then the workbook is saved as an XLSX file containing the embedded audio.
-class Program
+namespace InsertWavOleObject
 {
-    static void Main()
+    // The example creates a new workbook, reads a WAV file and an icon image, adds an OLE object anchored to a chosen cell (e.g., C5) with specified dimensions, assigns the WAV binary data to the object's ObjectData, configures it to display as an icon with a custom label, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook with a default worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Paths to the input files – adjust these paths to point to existing files on your machine.
+            string wavFilePath = "sample.wav";
+            string iconFilePath = "audio_icon.png";
+            string outputFilePath = "WorkbookWithWavOle.xlsx";
 
-            // Path to the WAV file that will be embedded
-            string wavFilePath = @"C:\Temp\sound.wav";
-
-            // Verify that the WAV file exists to avoid FileNotFoundException
+            // Validate input files.
             if (!File.Exists(wavFilePath))
             {
                 Console.WriteLine($"Error: WAV file not found at '{wavFilePath}'.");
                 return;
             }
 
-            // Target cell where the OLE object will be placed (e.g., B2)
-            // Row and column indices are zero‑based
-            int targetRow = 1;      // Row 2
-            int targetColumn = 1;   // Column B
-
-            // Define the size of the OLE object (in pixels)
-            int oleHeight = 100;
-            int oleWidth = 200;
-
-            // Read the WAV file into a byte array
-            byte[] wavData;
-            try
+            if (!File.Exists(iconFilePath))
             {
-                wavData = File.ReadAllBytes(wavFilePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to read WAV file: {ex.Message}");
+                Console.WriteLine($"Error: Icon image file not found at '{iconFilePath}'.");
                 return;
             }
 
-            // Insert the WAV file as an embedded OLE object.
-            // The overload requires left and top offsets (set to 0) and the binary data.
-            OleObject ole = sheet.Shapes.AddOleObject(
-                targetRow,
-                targetColumn,
-                oleHeight,
-                oleWidth,
-                0,          // left offset
-                0,          // top offset
-                wavData);
-
-            // Ensure the object is embedded (not linked)
-            ole.IsLink = false;
-
-            // Display the OLE object as an icon
-            ole.DisplayAsIcon = true;
-            // Note: IconIndex property is not available in current Aspose.Cells version; default icon will be used.
-
-            // Ensure output directory exists
-            string outputPath = @"C:\Temp\EmbeddedAudio.xlsx";
             try
             {
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Read the binary data of the WAV file and the icon image.
+                byte[] wavData = File.ReadAllBytes(wavFilePath);
+                byte[] iconData = File.ReadAllBytes(iconFilePath);
 
-                // Save the workbook with the embedded OLE object
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define the cell where the OLE object will be anchored.
+                // For example, place it starting at cell C5 (row index 4, column index 2).
+                int startRow = 4;      // Zero‑based index (C5 => row 4)
+                int startColumn = 2;   // Zero‑based index (C5 => column 2)
+
+                // Define the size of the OLE object in pixels.
+                int width = 150;
+                int height = 100;
+
+                // Add the OLE object with the icon image as the visual representation.
+                // The Add method returns the index of the newly created OleObject in the collection.
+                int oleIndex = worksheet.OleObjects.Add(startRow, startColumn, height, width, iconData);
+
+                // Retrieve the OleObject instance.
+                OleObject oleObject = worksheet.OleObjects[oleIndex];
+
+                // Set the embedded data to the WAV file.
+                oleObject.ObjectData = wavData;
+
+                // Optional: set additional properties.
+                oleObject.DisplayAsIcon = true;                     // Show as an icon.
+                oleObject.Label = Path.GetFileName(wavFilePath);    // Display label.
+                oleObject.ProgID = "WavAudio";                     // ProgID for WAV files (generic).
+                oleObject.FileFormatType = FileFormatType.Unknown; // No specific Excel file format.
+                oleObject.ImageSourceFullName = iconFilePath;       // Path to the icon (used by Excel UI).
+
+                // Save the workbook.
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputFilePath}'.");
+                Console.WriteLine($"Embedded WAV OLE object placed at row {startRow + 1}, column {startColumn + 1}.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

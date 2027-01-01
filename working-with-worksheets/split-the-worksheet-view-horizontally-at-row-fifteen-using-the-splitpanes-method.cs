@@ -1,54 +1,47 @@
-// Title: How to split a worksheet view horizontally at row 15 using Aspose.Cells FreezePanes in C#
-// Common Searches: C# Aspose.Cells freeze panes after row 15 to create a horizontal split | How to create a horizontal split pane in Excel with Aspose.Cells API | Aspose.Cells FreezePanes example for splitting view at a specific row | Split worksheet view horizontally at row 15 using Aspose.Cells C# code | Freeze top rows in an Excel workbook with Aspose.Cells in C#
-// Tags: Aspose.Cells FreezePanes horizontal split C# | split worksheet view at specific row Aspose.Cells | freeze top rows Excel Aspose.Cells C# | horizontal pane split Excel file using Aspose.Cells | C# create split panes after row 15 Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, fills 30 rows with data, and uses the FreezePanes method (15, 0, 15, 0) to split the worksheet view horizontally after row 15, then saves the file as SplitPanesDemo.xlsx.
-class Program
+namespace SplitWorksheetDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string outputPath = "SplitAtRow15.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Demo";
-
-            // Populate some data for visual verification
-            for (int i = 0; i < 30; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue($"Row {i + 1}");
-                sheet.Cells[i, 1].PutValue(i * 10);
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
+
+                // Populate sample data
+                for (int row = 0; row < 30; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Split the worksheet view horizontally at row 15.
+                // Set the active cell to the row after the split line (row 16) and split.
+                worksheet.ActiveCell = "A16";
+                worksheet.Split();
+
+                Console.WriteLine("Worksheet split horizontally at row 15.");
+
+                // Save the workbook to disk
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Split the worksheet view horizontally after row 15
-            // FreezePanes splits the view; the first three parameters specify the split position,
-            // the last two specify the number of rows/columns to freeze in the top‑left pane.
-            sheet.FreezePanes(15, 0, 15, 0);
-
-            // Determine output path
-            string outputPath = "SplitPanesDemo.xlsx";
-
-            // Ensure the output directory exists
-            string directory = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(directory);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

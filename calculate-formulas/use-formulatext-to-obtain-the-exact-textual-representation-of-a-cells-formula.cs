@@ -1,29 +1,60 @@
-// Title: How to obtain the exact formula text of an Excel cell using Aspose.Cells Formula property in C#
-// Common Searches: Aspose.Cells C# get formula string from a specific cell | retrieve Excel cell formula as plain text with Aspose.Cells .NET | display the formula entered in cell A1 using Aspose.Cells in C# | read a worksheet cell's formula without evaluating it via Aspose.Cells API | C# example for extracting raw Excel formula using Aspose.Cells
-// Tags: Aspose.Cells Formula property example | C# extract raw Excel formula | Aspose.Cells get formula text programmatically | .NET retrieve Excel formula string | Excel cell formula extraction using Aspose.Cells
+// Title: Retrieve a cell's exact formula text using Aspose.Cells GetFormula method in C#
+// Common Searches: C# Aspose.Cells GetFormula example to read formula from a cell | How to obtain raw A1‑style formula string with Aspose.Cells .NET | Aspose.Cells retrieve formula text without locale conversion | Extract formula from B2 using Aspose.Cells API in C# | GetFormula(false, false) usage in Aspose.Cells for .NET
+// Tags: Aspose.Cells GetFormula A1 notation | extract cell formula string C# | calculate workbook after formula extraction Aspose.Cells | save workbook to XLSX using Aspose.Cells | populate worksheet values Aspose.Cells C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, writes the formula "=SUM(B1:B5)" to cell A1, then accesses the cell's Formula property to obtain the exact textual representation of the formula and prints it to the console.
-class Program
+namespace FormulaTextDemo
 {
-    static void Main()
+    // The example creates a new workbook, fills column A with values 1‑5, assigns the formula "=SUM(A1:A5)" to cell B2, retrieves the exact formula text with GetFormula(false, false), calculates the workbook to evaluate the formula, and saves the file as an XLSX document.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // 2. Populate column A with sample values (1‑5).
+                for (int i = 0; i < 5; i++)
+                {
+                    // Cells are zero‑based: row i, column 0 => A(i+1)
+                    sheet.Cells[i, 0].PutValue(i + 1);
+                }
 
-        // Put a formula into cell A1
-        Cell cell = sheet.Cells["A1"];
-        cell.Formula = "=SUM(B1:B5)";
+                // 3. Set a formula in B2 that sums A1:A5.
+                Cell formulaCell = sheet.Cells[1, 1]; // B2
+                formulaCell.Formula = "=SUM(A1:A5)";
 
-        // Use FormulaText (the Formula property returns the exact textual representation)
-        string formulaText = cell.Formula;
+                // 4. Retrieve the exact textual representation of the formula.
+                //    GetFormula(bool isR1C1, bool isLocal) – false/false returns A1 notation without locale conversion.
+                string formulaText = formulaCell.GetFormula(false, false);
 
-        // Output the formula text
-        Console.WriteLine($"Formula in A1: {formulaText}");
+                // 5. Output the formula information.
+                Console.WriteLine("Formula set in B2: " + formulaCell.Formula);
+                Console.WriteLine("Formula retrieved via GetFormula: " + formulaText);
+
+                // 6. Calculate the workbook to evaluate the formula result.
+                workbook.CalculateFormula();
+                Console.WriteLine("Calculated value in B2: " + formulaCell.Value);
+
+                // 7. Save the workbook (overwrite if it already exists).
+                string outputPath = "FormulaTextDemo.xlsx";
+                if (File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
+        }
     }
 }

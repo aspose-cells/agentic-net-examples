@@ -1,54 +1,62 @@
-// Title: Copy an Excel worksheet and retain all conditional formatting using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy worksheet without losing conditional formatting | How to duplicate a sheet in an .xlsx file while keeping conditional format rules | Preserve conditional formatting when using AddCopy method in Aspose.Cells | Copy Excel worksheet programmatically in .NET and retain its styling | C# code to copy a worksheet and keep its conditional formatting intact
-// Tags: copy worksheet with conditional formatting Aspose.Cells | AddCopy API retains conditional formats | duplicate Excel sheet preserving styling C# | Aspose.Cells worksheet copy sample | retain conditional formatting on sheet copy .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a source .xlsx file, verifies its presence, selects a worksheet, creates a copy of that worksheet within the same workbook using the AddCopy method (which automatically carries over all conditional formatting rules), optionally renames the new sheet, and saves the workbook to a new file.
-class WorksheetCopyExample
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Default file names – can be overridden via command‑line arguments
+        string inputPath = "input.xlsx";
+        string sheetNameToCopy = "Sheet1";
+        string outputPath = "output.xlsx";
+
+        if (args.Length > 0) inputPath = args[0];
+        if (args.Length > 1) sheetNameToCopy = args[1];
+        if (args.Length > 2) outputPath = args[2];
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string sourcePath = "source.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
-            }
-
             // Load the source workbook
-            Workbook workbook = new Workbook(sourcePath);
+            Workbook workbook = new Workbook(inputPath);
+            WorksheetCollection worksheets = workbook.Worksheets;
 
-            // Reference the worksheet to be copied (by name or index)
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"]; // replace with actual sheet name
-
-            if (sourceSheet == null)
+            // Locate the worksheet that should be copied
+            Worksheet sourceSheet;
+            try
             {
-                Console.WriteLine("Worksheet 'Sheet1' not found in the source workbook.");
+                sourceSheet = worksheets[sheetNameToCopy];
+            }
+            catch (ArgumentException)
+            {
+                Console.WriteLine($"Error: Worksheet \"{sheetNameToCopy}\" not found in \"{inputPath}\".");
                 return;
             }
 
-            // Copy the worksheet to a new position in the same workbook
-            // AddCopy expects the worksheet name (string)
-            int copiedIndex = workbook.Worksheets.AddCopy(sourceSheet.Name);
+            // Perform the copy – this copies all data, formatting, charts, and conditional formatting
+            int copiedIndex = worksheets.AddCopy(sheetNameToCopy);
+            Worksheet copiedSheet = worksheets[copiedIndex];
+            copiedSheet.Name = sheetNameToCopy + "_Copy";
 
-            // Optionally rename the copied worksheet
-            workbook.Worksheets[copiedIndex].Name = "Sheet1_Copy";
+            // Inform the user that the copy was successful
+            Console.WriteLine($"Worksheet \"{sheetNameToCopy}\" was copied to \"{copiedSheet.Name}\".");
 
-            // Save the workbook with the copied worksheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook with the new copy
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An exception occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

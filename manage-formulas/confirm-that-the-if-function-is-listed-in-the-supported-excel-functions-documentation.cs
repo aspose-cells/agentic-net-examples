@@ -1,37 +1,84 @@
-// Title: C# example to verify that the IF function appears in Aspose.Cells supported Excel functions list
-// Common Searches: how can I programmatically confirm IF formula support in Aspose.Cells for .NET | C# check if Aspose.Cells includes the IF function in its built‑in functions list | determine supported Excel functions in Aspose.Cells documentation using code | verify availability of IF function in Aspose.Cells API for C# applications | sample code to test IF function presence in Aspose.Cells function catalog
-// Tags: Aspose.Cells .NET function support verification | C# retrieve Excel function list Aspose.Cells | IF formula presence Aspose.Cells API | built‑in functions lookup Aspose.Cells | validate Excel function availability .NET
+// Title: Programmatically verify IF Excel function support in Aspose.Cells for .NET using Formula.IsFunctionSupported with a fallback formula test
+// Common Searches: how to check if the IF function is supported by Aspose.Cells in C# | using Formula.IsFunctionSupported to detect unsupported Excel functions in .NET | fallback method to test Excel function availability in Aspose.Cells | verify VLOOKUP support in Aspose.Cells programmatically | determine supported Excel functions with Aspose.Cells API
+// Tags: Aspose.Cells Formula.IsFunctionSupported usage | C# fallback formula evaluation for function support | detect unsupported Excel functions in Aspose.Cells | programmatic verification of IF function in .NET | Excel function compatibility check with Aspose.Cells
 
 using System;
-using System.Linq;
 using Aspose.Cells;
+using System.Reflection;
 
-// The snippet creates a representative array of Excel function names, performs a case‑insensitive search for "IF", and outputs whether the IF function is listed among the functions supported by Aspose.Cells.
-class Program
+namespace AsposeCellsFunctionCheck
 {
-    static void Main()
+    // The example shows how to programmatically determine whether the IF (and other) Excel functions are supported by Aspose.Cells for .NET by first calling the static Formula.IsFunctionSupported method via reflection and, if unavailable, inserting a minimal formula and invoking CalculateFormula as a fallback.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Aspose.Cells supports many built‑in functions. Since the API to retrieve the
-            // complete list varies between library versions, we use a representative subset
-            // that includes the IF function.
-            string[] supportedFunctions = new[]
+            try
             {
-                "ABS", "AVERAGE", "IF", "SUM", "COUNT", "MAX", "MIN"
-                // Add more functions here if needed.
-            };
+                // Check support for the IF function
+                bool isIfSupported = IsFunctionSupported("IF");
+                Console.WriteLine($"IF function supported in Aspose.Cells: {isIfSupported}");
 
-            // Determine whether the IF function is included (case‑insensitive)
-            bool ifSupported = supportedFunctions.Any(f =>
-                string.Equals(f, "IF", StringComparison.OrdinalIgnoreCase));
-
-            Console.WriteLine($"IF function supported: {ifSupported}");
+                // Additional verification for a few common functions
+                string[] functionsToCheck = { "SUM", "VLOOKUP", "INDEX", "MATCH", "IFERROR" };
+                foreach (string func in functionsToCheck)
+                {
+                    bool supported = IsFunctionSupported(func);
+                    Console.WriteLine($"{func} supported: {supported}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while checking function support:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        private static bool IsFunctionSupported(string functionName)
         {
-            // Log any unexpected errors without terminating the application abruptly
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                // Attempt to call Formula.IsFunctionSupported via reflection (covers newer library versions)
+                Type formulaType = Type.GetType("Aspose.Cells.Formula, Aspose.Cells");
+                if (formulaType != null)
+                {
+                    MethodInfo isSupportedMethod = formulaType.GetMethod(
+                        "IsFunctionSupported",
+                        BindingFlags.Public | BindingFlags.Static,
+                        null,
+                        new[] { typeof(string) },
+                        null);
+
+                    if (isSupportedMethod != null)
+                    {
+                        return (bool)isSupportedMethod.Invoke(null, new object[] { functionName });
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore reflection errors and proceed to fallback test
+            }
+
+            // Fallback: try to set a simple formula using the function and calculate it
+            try
+            {
+                Workbook wb = new Workbook();
+                Cell cell = wb.Worksheets[0].Cells["A1"];
+
+                // Build a minimal formula; special case IF which requires three arguments
+                string formula = functionName.Equals("IF", StringComparison.OrdinalIgnoreCase)
+                    ? "=IF(1=1,1,0)"
+                    : $"={functionName}(1)";
+
+                cell.Formula = formula;
+                wb.CalculateFormula(); // If the function is unsupported, an exception is thrown
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

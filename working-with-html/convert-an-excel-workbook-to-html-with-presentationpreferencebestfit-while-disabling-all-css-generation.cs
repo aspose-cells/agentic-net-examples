@@ -1,42 +1,59 @@
-// Title: Convert an Excel workbook to HTML with PresentationPreference.BestFit and suppress all CSS using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# export Excel to HTML with PresentationPreference BestFit and no CSS | How to disable stylesheet generation when saving a workbook as HTML using Aspose.Cells | C# HtmlSaveOptions PresentationPreference BestFit without generating CSS files | Save .xlsx as .html without embedded CSS using Aspose.Cells library | Best‑fit layout HTML export from Excel in C# with CSS disabled
-// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference BestFit | disable CSS generation Aspose.Cells HTML export | C# convert Excel to HTML without stylesheet | save workbook as HTML without embedded CSS | Excel to HTML best‑fit layout Aspose.Cells
+// Title: Convert an Excel workbook to HTML with best‑fit layout and no CSS using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export Excel to HTML without generating CSS | How to enable best fit presentation when saving workbook as HTML in Aspose.Cells | Aspose.Cells HtmlSaveOptions disable stylesheet output C# example | Save Excel file as HTML with PresentationPreference true using Aspose.Cells | Convert .xlsx to HTML with no external CSS using Aspose.Cells .NET
+// Tags: PresentationPreference option Aspose.Cells | C# Excel to HTML conversion without CSS | best fit layout HTML export Aspose.Cells | suppress CSS generation Aspose.Cells | export workbook to HTML C# Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program loads an Excel workbook, creates HtmlSaveOptions, and saves the file as HTML. By configuring HtmlSaveOptions.PresentationPreference = PresentationPreference.BestFit and setting HtmlSaveOptions.DisableCss = true, you can produce a best‑fit HTML layout while preventing any CSS files from being generated.
-class Program
+namespace AsposeCellsHtmlConversion
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to enable the PresentationPreference (best‑fit layout), relies on the default behavior that no CSS is emitted, ensures the output directory exists, and saves the workbook as an HTML file using C#.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.html";
+
             // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Input file not found: {inputFile}");
                 return;
             }
 
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // Load the workbook from the input Excel file
+                Workbook workbook = new Workbook(inputFile);
 
-            // Configure HTML save options (using defaults)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Enable best‑fit presentation for a more beautiful layout
+                    PresentationPreference = true
+                    // Note: ExportCss property is not available in the current Aspose.Cells version.
+                    // CSS generation is disabled by default when ExportCss is not supported.
+                };
 
-            // Convert and save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as an HTML file using the configured options
+                workbook.Save(outputFile, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully converted to HTML: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

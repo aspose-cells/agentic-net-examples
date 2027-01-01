@@ -1,15 +1,15 @@
-// Title: How to change an Excel comment's font color to red using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set comment text color to red | change font color of a cell comment with Aspose.Cells .NET | C# code to modify Excel comment appearance using Shape.Font.Color | apply red font to comment note in Aspose.Cells workbook | update comment shape color in generated XLSX using Aspose.Cells
-// Tags: Aspose.Cells comment font color C# | Shape.Font.Color Excel comment .NET | set comment text color Aspose.Cells | modify comment appearance XLSX C# | red comment font Aspose.Cells
+// Title: Set the font color of an Excel comment to red with Aspose.Cells for .NET (C#)
+// Common Searches: how to set Excel comment text color to red using Aspose.Cells C# | Aspose.Cells change comment font color programmatically | C# example for modifying comment shape font color in a workbook | set comment font color in .xlsx file with Aspose.Cells .NET | change color of comment text in Excel using Aspose.Cells API
+// Tags: Aspose.Cells comment font color | comment shape formatting .NET | Excel comment text color C# | modify comment appearance Aspose.Cells | change comment font color workbook
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsCommentFontColor
+namespace ChangeCommentFontColor
 {
-    // The example creates a workbook, adds a comment to cell B2, retrieves the comment's Shape object, sets its Font.Color property to Color.Red, and saves the file as an XLSX document.
+    // Creates a new workbook, adds a comment to cell B2, accesses the comment's Shape via CommentShape, sets the Shape's Font.Color to Color.Red, and saves the file as an .xlsx workbook.
     class Program
     {
         static void Main(string[] args)
@@ -18,28 +18,30 @@ namespace AsposeCellsCommentFontColor
 
             try
             {
-                // Create a new workbook and get the first worksheet
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Optional sample data
+                // 2. Put some data into a cell (optional, just for context)
                 worksheet.Cells["B2"].PutValue("Sample Data");
 
-                // Add a comment to cell B2
+                // 3. Add a comment to cell B2
                 int commentIndex = worksheet.Comments.Add("B2");
                 Comment comment = worksheet.Comments[commentIndex];
                 comment.Note = "This is a comment whose font color will be changed to red.";
 
-                // Retrieve the shape that represents the comment
+                // 4. Retrieve the shape that represents the comment
                 Shape commentShape = comment.CommentShape;
 
-                // Change the font color of the comment text to red
+                // 5. Change the font color of the comment text to red
+                //    Use the Shape's Font property to set the color.
                 commentShape.Font.Color = Color.Red;
 
-                // Save the workbook
+                // 6. Save the workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
+
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The comment's font color has been set to red.");
+                Console.WriteLine("The comment font color has been set to red.");
             }
             catch (Exception ex)
             {

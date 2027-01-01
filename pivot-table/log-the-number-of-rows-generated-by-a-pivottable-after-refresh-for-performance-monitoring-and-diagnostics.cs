@@ -1,104 +1,123 @@
-// Title: C# example: log pivot table data row count and refresh time using Aspose.Cells
-// Common Searches: Aspose.Cells C# get number of data rows from a refreshed pivot table | log pivot table refresh duration and row count with Aspose.Cells in .NET | how to measure Aspose.Cells pivot table performance and retrieve DataBodyRange row count | C# Aspose.Cells pivot table diagnostics including refresh state and elapsed time
-// Tags: Aspose.Cells pivot refresh timing | Aspose.Cells DataBodyRange row count | Aspose.Cells pivot diagnostics logging | Aspose.Cells calculate pivot data | Aspose.Cells workbook save after pivot
+// Title: C# – Log the row count of an Aspose.Cells PivotTable after refreshing the cache
+// Common Searches: how to get the number of rows in a refreshed Aspose.Cells pivot table using C# | C# Aspose.Cells log pivot table row count to a text file after refresh | retrieve total rows (header + data) from a pivot table in Aspose.Cells | write timestamped pivot table diagnostics with Aspose.Cells in .NET | measure pivot table size after cache refresh with Aspose.Cells C# example
+// Tags: Aspose.Cells pivot table row count | C# log pivot refresh statistics | Aspose.Cells calculate pivot data rows | timestamped pivot diagnostics .NET | Aspose.Cells performance monitoring pivot
 
 using System;
-using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace PivotTableRowCountLogger
+namespace PivotTableRowLogger
 {
-    // The sample creates a workbook, fills it with sample data, adds a pivot table, refreshes the pivot while measuring elapsed time, calculates the pivot data, obtains the number of generated data rows via the DataBodyRange, and writes diagnostics—including pivot name, refresh state, duration, range coordinates, and row count—to the console before saving the workbook.
+    // The example creates a workbook, adds sample data, builds a pivot table, refreshes its cache, calculates header and data row counts from the pivot's DataBodyRange, composes a timestamped log entry with the total rows, appends the entry to a text file, and optionally saves the workbook, handling any errors during processing.
     class Program
     {
         static void Main(string[] args)
         {
-            // Initialize a stopwatch to measure refresh performance
-            Stopwatch sw = new Stopwatch();
+            const string workbookPath = "PivotRowLogDemo.xlsx";
+            const string logPath = "pivot_refresh_log.txt";
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // ------------------------------------------------------------
-            // Populate sample data for the pivot table
-            // ------------------------------------------------------------
-            // Header row
-            cells["A1"].PutValue("Product");
-            cells["B1"].PutValue("Region");
-            cells["C1"].PutValue("Sales");
-
-            // Sample data rows
-            string[] products = { "A", "B", "C", "A", "B", "C", "A", "B", "C" };
-            string[] regions  = { "North", "North", "North", "South", "South", "South", "East", "East", "East" };
-            int[] sales      = { 1200, 1500, 1100, 1300, 1600, 1150, 1250, 1550, 1120 };
-
-            for (int i = 0; i < products.Length; i++)
+            try
             {
-                int row = i + 2; // data starts at row 2 (A2, B2, C2)
-                cells[$"A{row}"].PutValue(products[i]);
-                cells[$"B{row}"].PutValue(regions[i]);
-                cells[$"C{row}"].PutValue(sales[i]);
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet dataSheet = workbook.Worksheets[0];
+                Cells cells = dataSheet.Cells;
+
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Sales");
+
+                // Sample data rows
+                string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Beverage", "Beverage" };
+                int[] years = { 2020, 2021, 2020, 2021, 2020, 2021 };
+                double[] sales = { 1200, 1500, 800, 950, 2000, 2100 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2 (1‑based)
+                    cells[$"A{row}"].PutValue(categories[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(sales[i]);
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Add a pivot table based on the sample data
+                // -----------------------------------------------------------------
+                string sourceRange = "A1:C7";
+                // Destination cell E3 -> row index 2, column index 4 (zero‑based)
+                int destRow = 2;
+                int destCol = 4;
+
+                var options = new PivotTableCreateOptions(); // default options
+                // Add returns a PivotTable object in recent API versions
+                PivotTable pivot = dataSheet.PivotTables.Add(sourceRange, destRow, destCol, options);
+
+                // Configure fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // Optional style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // -----------------------------------------------------------------
+                // 3. Refresh and calculate the pivot table
+                // -----------------------------------------------------------------
+                pivot.PivotCache.Refresh();   // Refresh the underlying cache
+                pivot.CalculateData();        // Calculate the pivot data
+
+                // -----------------------------------------------------------------
+                // 4. Determine the number of rows generated by the pivot table
+                // -----------------------------------------------------------------
+                int pivotRowCount = 0;
+                CellArea dataArea = pivot.DataBodyRange;
+                if (dataArea.StartRow <= dataArea.EndRow && dataArea.StartColumn <= dataArea.EndColumn)
+                {
+                    pivotRowCount = dataArea.EndRow - dataArea.StartRow + 1;
+                }
+
+                int headerRows = pivot.RowFields.Count;
+                int totalRows = headerRows + pivotRowCount;
+
+                // -----------------------------------------------------------------
+                // 5. Log the result
+                // -----------------------------------------------------------------
+                string logMessage = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - PivotTable \"{pivot.Name}\" generated rows: {totalRows} (HeaderRows={headerRows}, DataRows={pivotRowCount})";
+                Console.WriteLine(logMessage);
+                File.AppendAllText(logPath, logMessage + Environment.NewLine);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook (optional, for visual verification)
+                // -----------------------------------------------------------------
+                try
+                {
+                    workbook.Save(workbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.Error.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                }
+
+                Console.WriteLine($"Log written to \"{logPath}\".");
             }
-
-            // ------------------------------------------------------------
-            // Create the pivot table
-            // ------------------------------------------------------------
-            // Define the source data range (A1:C10) and the destination top‑left cell (E3)
-            int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C10", "E3", "SalesPivot");
-            PivotTable pivot = sheet.PivotTables[pivotIndex];
-
-            // Add fields to the pivot table
-            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
-            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
-            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
-
-            // Optional: set a style for better readability
-            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-
-            // ------------------------------------------------------------
-            // Refresh the pivot table and measure the time taken
-            // ------------------------------------------------------------
-            sw.Start();
-
-            // Refresh data from the source range into the pivot cache
-            // Using the newer Refresh method (preferred over the obsolete RefreshData)
-            PivotRefreshState refreshState = pivot.Refresh(new PivotTableRefreshOption());
-
-            // Calculate the pivot data (if not automatically calculated by Refresh)
-            // The Refresh method already calculates data, but calling CalculateData
-            // explicitly does no harm and ensures the latest values are present.
-            pivot.CalculateData();
-
-            sw.Stop();
-
-            // ------------------------------------------------------------
-            // Determine the number of rows generated by the pivot table
-            // ------------------------------------------------------------
-            // DataBodyRange gives the rectangular area that contains the data cells
-            // (excluding row/column headers). The row count is EndRow - StartRow + 1.
-            CellArea dataArea = pivot.DataBodyRange;
-            int generatedRowCount = dataArea.EndRow - dataArea.StartRow + 1;
-
-            // ------------------------------------------------------------
-            // Log diagnostics information
-            // ------------------------------------------------------------
-            Console.WriteLine("=== Pivot Table Refresh Diagnostics ===");
-            Console.WriteLine($"Pivot Table Name          : {pivot.Name}");
-            Console.WriteLine($"Refresh State             : {refreshState}");
-            Console.WriteLine($"Refresh Duration (ms)     : {sw.ElapsedMilliseconds}");
-            Console.WriteLine($"Data Body Range           : {dataArea.StartRow},{dataArea.StartColumn} to {dataArea.EndRow},{dataArea.EndColumn}");
-            Console.WriteLine($"Number of Data Rows       : {generatedRowCount}");
-            Console.WriteLine("=======================================");
-
-            // ------------------------------------------------------------
-            // Save the workbook (optional – useful for manual verification)
-            // ------------------------------------------------------------
-            string outputPath = "PivotTableRowCountDemo.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            catch (Exception ex)
+            {
+                string errorMsg = $"ERROR [{DateTime.Now:yyyy-MM-dd HH:mm:ss}]: {ex.Message}";
+                Console.Error.WriteLine(errorMsg);
+                try
+                {
+                    File.AppendAllText(logPath, errorMsg + Environment.NewLine);
+                }
+                catch
+                {
+                    // Suppress any secondary errors while writing the log
+                }
+            }
         }
     }
 }

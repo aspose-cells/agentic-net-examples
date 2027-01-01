@@ -1,23 +1,48 @@
-// Title: Hide the second worksheet in an existing Excel workbook and save the file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide specific worksheet and save workbook | How to make the second sheet invisible in an Excel file using Aspose.Cells | Aspose.Cells set worksheet visibility to hidden programmatically in .NET | Save a workbook after changing worksheet visibility with Aspose.Cells C# | Hide a worksheet by index using Aspose.Cells for .NET
-// Tags: hide worksheet Aspose.Cells | worksheet visibility C# | modify worksheet visibility Aspose.Cells | save workbook after changes Aspose.Cells | Excel sheet hidden by index .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads 'input.xlsx', hides the second worksheet (index 1) by setting its visibility to hidden, and saves the updated workbook as 'output.xlsx' using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the existing workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Paths to the input and output Excel files.
+        // Adjust these paths as needed for your environment.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Hide the second worksheet (index 1, zero‑based)
-        Worksheet secondSheet = workbook.Worksheets[1];
-        secondSheet.IsVisible = false;   // Alternatively: secondSheet.Visibility = VisibilityType.Hidden;
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at \"{inputPath}\".");
+            return;
+        }
 
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the existing workbook from the specified file.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Ensure the workbook has at least two worksheets.
+            if (workbook.Worksheets.Count < 2)
+            {
+                Console.WriteLine("Error: The workbook does not contain a second worksheet to hide.");
+                return;
+            }
+
+            // Hide the second worksheet (index 1, zero‑based).
+            Worksheet secondWorksheet = workbook.Worksheets[1];
+            secondWorksheet.IsVisible = false;
+
+            // Save the modified workbook to the output path in XLSX format.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Success: Workbook saved with the second worksheet hidden at \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Output any unexpected errors.
+            Console.WriteLine($"Exception occurred: {ex.Message}");
+        }
     }
 }

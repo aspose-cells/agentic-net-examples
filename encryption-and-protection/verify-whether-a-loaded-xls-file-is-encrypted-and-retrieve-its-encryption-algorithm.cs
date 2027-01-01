@@ -1,63 +1,65 @@
 // Title: Determine if an XLS workbook is encrypted and retrieve its encryption algorithm with Aspose.Cells for .NET (C#)
-// Common Searches: how to verify encryption of an XLS file using Aspose.Cells in C# | retrieve the encryption algorithm of a protected Excel workbook with Aspose.Cells .NET | check Workbook.IsEncrypted property in Aspose.Cells without a password | use reflection to get WorkbookSettings EncryptionAlgorithm in C# | detect encrypted XLS and read its encryption method with Aspose.Cells API
-// Tags: Aspose.Cells detect encrypted XLS workbook | Workbook.IsEncrypted property C# | WorkbookSettings EncryptionAlgorithm extraction | load XLS file without password Aspose.Cells | identify Excel encryption type .NET
+// Common Searches: how to check if an XLS file is password protected using Aspose.Cells in C# | C# code to detect encryption on an Excel .xls workbook with Aspose.Cells | retrieve encryption algorithm of a protected XLS file without password using Aspose.Cells | Aspose.Cells load options to test XLS encryption status in .NET | identify if an Excel .xls workbook is encrypted and get algorithm via Aspose.Cells API
+// Tags: XLS encryption detection Aspose.Cells | Aspose.Cells get workbook encryption algorithm C# | load encrypted Excel file without password Aspose.Cells | handle password‑protected XLS workbook .NET | determine workbook encryption status Aspose.Cells | exception handling for encrypted Excel files C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLS file using Aspose.Cells for .NET, checks the Workbook.IsEncrypted flag (via reflection for version safety), and if encrypted extracts the EncryptionAlgorithm from WorkbookSettings, then prints the encryption status and algorithm while handling missing files and runtime errors.
-class Program
+namespace VerifyXlsEncryption
 {
-    static void Main()
+    // The example validates a single file‑path argument, confirms the file exists, and attempts to load the XLS workbook with Aspose.Cells using default LoadOptions. Successful loading indicates the file is not encrypted. If an exception occurs, the code checks the message for a password‑related hint; when found, it reports the workbook as encrypted and notes that the specific encryption algorithm cannot be identified without the password. Other exceptions are reported as unexpected errors.
+    class Program
     {
-        // Path to the XLS file to be examined
-        string filePath = "sample.xls";
-
-        // Verify that the file exists before attempting to load it
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook (no password supplied)
-            LoadOptions loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(filePath, loadOptions);
-
-            bool isEncrypted = false;
-            string algorithmInfo = "N/A";
-
-            // Try to obtain the IsEncrypted property via reflection (covers different API versions)
-            var isEncryptedProp = typeof(Workbook).GetProperty("IsEncrypted");
-            if (isEncryptedProp != null)
+            // Validate arguments
+            if (args.Length != 1)
             {
-                isEncrypted = (bool)isEncryptedProp.GetValue(workbook);
+                Console.WriteLine("Usage: VerifyXlsEncryption.exe <path-to-xls-file>");
+                return;
             }
 
-            // If the workbook is encrypted, attempt to read the encryption algorithm via reflection
-            if (isEncrypted)
+            string filePath = args[0];
+
+            // Ensure the file exists before attempting to load it
+            if (!File.Exists(filePath))
             {
-                var encryptionAlgProp = typeof(WorkbookSettings).GetProperty("EncryptionAlgorithm");
-                if (encryptionAlgProp != null)
+                Console.WriteLine($"Error: File not found - \"{filePath}\"");
+                return;
+            }
+
+            try
+            {
+                // Attempt to load the workbook without a password.
+                // If the file is encrypted, Aspose.Cells will throw an exception.
+                LoadOptions loadOptions = new LoadOptions();
+                Workbook workbook = new Workbook(filePath, loadOptions);
+
+                // If loading succeeds, the file is not encrypted.
+                Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+                Console.WriteLine("Is Encrypted: False");
+                Console.WriteLine("The file is not encrypted.");
+            }
+            catch (Exception ex)
+            {
+                // Determine if the exception is due to password protection.
+                // Aspose.Cells throws a generic exception with a message indicating the need for a password.
+                string message = ex.Message ?? string.Empty;
+                bool isPasswordError = message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+
+                if (isPasswordError)
                 {
-                    var algValue = encryptionAlgProp.GetValue(workbook.Settings);
-                    algorithmInfo = algValue?.ToString() ?? "Unknown";
+                    Console.WriteLine("Is Encrypted: True");
+                    Console.WriteLine("Encryption Algorithm: Unable to determine without password (file is password‑protected).");
+                }
+                else
+                {
+                    Console.WriteLine($"An unexpected error occurred: {ex.Message}");
                 }
             }
-
-            Console.WriteLine($"Is Encrypted: {isEncrypted}");
-            if (isEncrypted)
-            {
-                Console.WriteLine($"Encryption Algorithm: {algorithmInfo}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

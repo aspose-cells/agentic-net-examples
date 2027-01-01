@@ -1,64 +1,121 @@
-// Title: Apply freeze pane rows and columns to an Excel worksheet from XML settings using Aspose.Cells for .NET (C#)
-// Common Searches: C# read freeze pane row and column values from config.xml and apply with Aspose.Cells | How to set Excel freeze panes in Aspose.Cells using external XML settings | Load freeze pane coordinates from an XML file and freeze first worksheet in .NET | Aspose.Cells FreezePanes method with parameters read from XML configuration | Programmatically freeze rows and columns in Excel workbook based on XML in C#
-// Tags: XML-based freeze pane configuration for Aspose.Cells | C# parse FreezePane attributes from config.xml | set freeze rows and columns on first worksheet Aspose.Cells | programmatic Excel freeze panes using .NET API | load workbook and apply freeze pane settings via XML
-
 using System;
 using System.IO;
-using System.Xml.Linq;
+using System.Xml;
 using Aspose.Cells;
 
-// The example loads a config.xml file, extracts the FreezePane element's Row and Column attributes (defaulting to 0), opens input.xlsx with Aspose.Cells, applies those values to the first worksheet using the FreezePanes method, and saves the result as output.xlsx while handling missing files and exceptions.
-class Program
+namespace FreezePaneFromXml
 {
-    static void Main()
+    class Program
     {
-        try
+        // Expected XML format:
+        // <FreezeConfig>
+        //   <FreezeRow>2</FreezeRow>          <!-- Number of rows to freeze -->
+        //   <FreezeColumn>3</FreezeColumn>    <!-- Number of columns to freeze -->
+        // </FreezeConfig>
+        static void Main(string[] args)
         {
-            // Path to the XML configuration file
-            string configPath = "config.xml";
+            string configPath = "freezeConfig.xml";
+            string inputWorkbookPath = "input.xlsx";
+            string outputWorkbookPath = "output.xlsx";
 
-            // Load the XML configuration if it exists
-            int freezeRow = 0;
-            int freezeColumn = 0;
-            if (File.Exists(configPath))
+            try
             {
-                XDocument configDoc = XDocument.Load(configPath);
-                XElement freezeElement = configDoc.Root?.Element("FreezePane");
+                // -------------------------------------------------
+                // 1. Load or create the workbook to be processed.
+                // -------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(inputWorkbookPath))
+                {
+                    workbook = new Workbook(inputWorkbookPath);
+                    Console.WriteLine($"Loaded workbook from '{inputWorkbookPath}'.");
+                }
+                else
+                {
+                    // Create a simple workbook with sample data.
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Sheet1";
 
-                // Read freeze row and column values (default to 0 if not specified)
-                freezeRow = (int?)freezeElement?.Attribute("Row") ?? 0;
-                freezeColumn = (int?)freezeElement?.Attribute("Column") ?? 0;
+                    for (int r = 0; r < 10; r++)
+                    {
+                        for (int c = 0; c < 10; c++)
+                        {
+                            ws.Cells[r, c].PutValue($"R{r + 1}C{c + 1}");
+                        }
+                    }
+
+                    Console.WriteLine($"Created a new workbook because '{inputWorkbookPath}' was not found.");
+                }
+
+                // -------------------------------------------------
+                // 2. Read freeze settings from the XML configuration.
+                // -------------------------------------------------
+                if (!File.Exists(configPath))
+                {
+                    Console.WriteLine($"Configuration file '{configPath}' not found.");
+                    return;
+                }
+
+                int freezeRows = 0;
+                int freezeColumns = 0;
+
+                try
+                {
+                    XmlDocument xmlDoc = new XmlDocument();
+                    xmlDoc.Load(configPath);
+
+                    XmlNode rowNode = xmlDoc.SelectSingleNode("/FreezeConfig/FreezeRow");
+                    XmlNode colNode = xmlDoc.SelectSingleNode("/FreezeConfig/FreezeColumn");
+
+                    if (rowNode == null || colNode == null)
+                    {
+                        Console.WriteLine("Invalid configuration format. Expected <FreezeRow> and <FreezeColumn> elements.");
+                        return;
+                    }
+
+                    if (!int.TryParse(rowNode.InnerText.Trim(), out freezeRows) || freezeRows < 0)
+                    {
+                        Console.WriteLine("Invalid FreezeRow value. It must be a non‑negative integer.");
+                        return;
+                    }
+
+                    if (!int.TryParse(colNode.InnerText.Trim(), out freezeColumns) || freezeColumns < 0)
+                    {
+                        Console.WriteLine("Invalid FreezeColumn value. It must be a non‑negative integer.");
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error reading XML configuration:");
+                    Console.WriteLine(ex.Message);
+                    return;
+                }
+
+                Console.WriteLine($"Freeze settings read from XML: Rows={freezeRows}, Columns={freezeColumns}");
+
+                // -------------------------------------------------
+                // 3. Apply freeze panes to the first worksheet.
+                // -------------------------------------------------
+                Worksheet targetSheet = workbook.Worksheets[0];
+
+                // Freeze the specified number of rows and columns.
+                // The overload (totalRows, totalColumns, row, column) freezes rows above 'row' and columns left of 'column'.
+                targetSheet.FreezePanes(freezeRows, freezeColumns, freezeRows, freezeColumns);
+                Console.WriteLine($"Applied FreezePanes to worksheet '{targetSheet.Name}'.");
+
+                // -------------------------------------------------
+                // 4. Save the modified workbook.
+                // -------------------------------------------------
+                workbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved with freeze panes applied to '{outputWorkbookPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Configuration file '{configPath}' not found. Using default freeze values (0,0).");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
-
-            // Ensure the input workbook exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input workbook '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Apply freeze panes to the first worksheet using the 4‑parameter overload
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
-
-            // Save the modified workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

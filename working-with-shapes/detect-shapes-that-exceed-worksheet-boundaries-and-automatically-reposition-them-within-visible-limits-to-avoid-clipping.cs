@@ -1,168 +1,133 @@
-// Title: Detect and Reposition Shapes That Exceed Worksheet Boundaries in an Excel File Using Aspose.Cells for .NET (C#)
-// Common Searches: how to find shapes that are outside the used range of an Excel worksheet with Aspose.Cells C# | C# code to move Excel shapes back inside visible rows and columns using Aspose.Cells | Aspose.Cells example for correcting shape clipping caused by out‑of‑bounds anchors | reposition rectangle shape that starts at row 15 column 8 in a .xlsx with Aspose.Cells | automatically adjust shape positions to fit within worksheet limits in .NET
-// Tags: out-of-bounds shape detection Aspose.Cells C# | shape repositioning within worksheet limits | adjust Excel shape anchors programmatically | prevent shape clipping in .xlsx using Aspose.Cells | move rectangle shape to visible area C# | worksheet used range shape bounds handling
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeBoundaryReposition
+namespace ShapeBoundaryAdjuster
 {
-    // The sample creates an Excel workbook, adds a rectangle shape placed beyond the data area, then loads the file, calculates the effective row and column limits from the used range and worksheet size, iterates each shape, and automatically shifts any shape whose start or end anchors lie outside those limits back into the visible worksheet area before saving the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for the sample and result workbooks
-            string samplePath = "sample.xlsx";
-            string resultPath = "sample_repositioned.xlsx";
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            // Ensure the input file exists; if not, create a sample workbook with shapes that exceed boundaries
+            if (!File.Exists(inputPath))
+            {
+                CreateSampleWorkbook(inputPath);
+                Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+            }
 
             try
             {
-                // -----------------------------------------------------------------
-                // STEP 1: Create a sample workbook with data and a shape that exceeds
-                // the used range of the worksheet.
-                // -----------------------------------------------------------------
-                CreateSampleWorkbook(samplePath);
-                Console.WriteLine($"Sample workbook created at '{samplePath}'.");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook '{inputPath}' loaded successfully.");
 
-                // -----------------------------------------------------------------
-                // STEP 2: Load the workbook (if it exists) and reposition any out‑of‑bounds shapes.
-                // -----------------------------------------------------------------
-                if (!File.Exists(samplePath))
+                // Process each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Error: The file '{samplePath}' was not found.");
-                    return;
-                }
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
 
-                Workbook wb = new Workbook(samplePath);
-                foreach (Worksheet ws in wb.Worksheets)
-                {
-                    RepositionOutOfBoundsShapes(ws);
+                    // Determine the visible data boundaries.
+                    // MaxDataRow/MaxDataColumn return -1 when there is no data; in that case we fall back to a default size.
+                    int maxDataRow = sheet.Cells.MaxDataRow;
+                    int maxDataColumn = sheet.Cells.MaxDataColumn;
+
+                    // If the sheet has no data, use a reasonable default (e.g., first 50 rows/columns)
+                    if (maxDataRow < 0) maxDataRow = 49;
+                    if (maxDataColumn < 0) maxDataColumn = 9;
+
+                    Console.WriteLine($"Visible area – Last data row: {maxDataRow}, Last data column: {maxDataColumn}");
+
+                    // Iterate through all shapes in the worksheet
+                    ShapeCollection shapes = sheet.Shapes;
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+                        bool moved = false;
+
+                        // Current position
+                        int row = shape.UpperLeftRow;
+                        int column = shape.UpperLeftColumn;
+
+                        // Ensure the shape is not placed before the first row/column
+                        if (row < 0)
+                        {
+                            shape.UpperLeftRow = 0;
+                            moved = true;
+                        }
+                        if (column < 0)
+                        {
+                            shape.UpperLeftColumn = 0;
+                            moved = true;
+                        }
+
+                        // If the shape's top‑left corner is beyond the visible data area, move it inside
+                        if (shape.UpperLeftRow > maxDataRow)
+                        {
+                            shape.UpperLeftRow = maxDataRow;
+                            moved = true;
+                        }
+                        if (shape.UpperLeftColumn > maxDataColumn)
+                        {
+                            shape.UpperLeftColumn = maxDataColumn;
+                            moved = true;
+                        }
+
+                        // Optional: reset pixel offsets so the shape aligns exactly with the cell grid
+                        if (moved)
+                        {
+                            shape.Top = 0;
+                            shape.Left = 0;
+                            Console.WriteLine($"Shape #{i} ('{shape.Name}') repositioned to Row={shape.UpperLeftRow}, Column={shape.UpperLeftColumn}.");
+                        }
+                    }
                 }
 
                 // Save the modified workbook
-                wb.Save(resultPath);
-                Console.WriteLine($"Repositioned workbook saved at '{resultPath}'.");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with adjusted shapes to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Error processing workbook: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private static void CreateSampleWorkbook(string filePath)
+        /// <summary>
+        /// Creates a sample workbook containing shapes that intentionally exceed worksheet boundaries.
+        /// This method is used only when the input file does not exist.
+        /// </summary>
+        /// <param name="path">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
         {
-            try
-            {
-                // Create a new workbook and get the first worksheet
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
 
-                // Populate some data (rows 0‑9, columns 0‑4)
-                for (int row = 0; row < 10; row++)
-                {
-                    for (int col = 0; col < 5; col++)
-                    {
-                        ws.Cells[row, col].PutValue($"R{row}C{col}");
-                    }
-                }
+            // Populate some data to define a visible area (rows 0‑4, columns 0‑3)
+            ws.Cells["A1"].PutValue("Header");
+            ws.Cells["A2"].PutValue(10);
+            ws.Cells["B2"].PutValue(20);
+            ws.Cells["C2"].PutValue(30);
+            ws.Cells["D2"].PutValue(40);
 
-                // Add a rectangle shape that is deliberately placed beyond the used range
-                // Upper left corner at row 15, column 8 (outside the data area)
-                // Height and width are arbitrary (100 pixels each)
-                ShapeCollection shapes = ws.Shapes;
-                shapes.AddRectangle(15, 0, 8, 0, 100, 100);
+            // Add a rectangle shape that is placed well within the visible area
+            ws.Shapes.AddRectangle(1, 0, 1, 0, 80, 120);
 
-                // Save the workbook
-                wb.Save(filePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw;
-            }
-        }
+            // Add a rectangle shape that starts outside the visible area (row 10, column 10)
+            ws.Shapes.AddRectangle(10, 0, 10, 0, 80, 120);
 
-        private static void RepositionOutOfBoundsShapes(Worksheet ws)
-        {
-            try
-            {
-                // Determine the used range limits.
-                // MaxDataRow/Column return -1 when the sheet is empty; treat that as 0.
-                int maxDataRow = ws.Cells.MaxDataRow;
-                int maxDataColumn = ws.Cells.MaxDataColumn;
+            // Add a rectangle shape that starts before the first row/column (negative indices are not allowed,
+            // but we simulate by setting the pixel offsets to a large negative value)
+            Shape s = ws.Shapes.AddRectangle(0, 0, 0, 0, 80, 120);
+            s.Top = -50;   // moves the shape upward beyond the top edge
+            s.Left = -70;  // moves the shape leftward beyond the left edge
 
-                if (maxDataRow < 0) maxDataRow = 0;
-                if (maxDataColumn < 0) maxDataColumn = 0;
-
-                // Absolute limits of the worksheet (total rows/columns - 1)
-                int absoluteMaxRow = ws.Cells.Rows.Count - 1;
-                int absoluteMaxColumn = ws.Cells.Columns.Count - 1;
-
-                // Effective limits are the larger of used range and absolute limits.
-                int limitRow = Math.Max(maxDataRow, absoluteMaxRow);
-                int limitColumn = Math.Max(maxDataColumn, absoluteMaxColumn);
-
-                ShapeCollection shapes = ws.Shapes;
-                foreach (Shape shape in shapes)
-                {
-                    // Current anchor positions
-                    int startRow = shape.UpperLeftRow;
-                    int startColumn = shape.UpperLeftColumn;
-
-                    // The shape's lower‑right corner (anchor positions)
-                    int endRow = shape.LowerRightRow;
-                    int endColumn = shape.LowerRightColumn;
-
-                    bool moved = false;
-
-                    // If the shape starts beyond the limits, shift it left/up.
-                    if (startRow > limitRow)
-                    {
-                        shape.UpperLeftRow = limitRow;
-                        moved = true;
-                    }
-                    if (startColumn > limitColumn)
-                    {
-                        shape.UpperLeftColumn = limitColumn;
-                        moved = true;
-                    }
-
-                    // Re‑evaluate after possible start‑position adjustment
-                    endRow = shape.LowerRightRow;
-                    endColumn = shape.LowerRightColumn;
-
-                    // If the shape's lower‑right corner exceeds limits, move it up/left.
-                    if (endRow > limitRow)
-                    {
-                        int deltaRows = endRow - limitRow;
-                        shape.UpperLeftRow = Math.Max(0, shape.UpperLeftRow - deltaRows);
-                        moved = true;
-                    }
-                    if (endColumn > limitColumn)
-                    {
-                        int deltaCols = endColumn - limitColumn;
-                        shape.UpperLeftColumn = Math.Max(0, shape.UpperLeftColumn - deltaCols);
-                        moved = true;
-                    }
-
-                    if (moved)
-                    {
-                        Console.WriteLine($"Shape (type: {shape.GetType().Name}) repositioned to Row {shape.UpperLeftRow}, Column {shape.UpperLeftColumn}.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Shape (type: {shape.GetType().Name}) is within bounds.");
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error while repositioning shapes: {ex.Message}");
-            }
+            wb.Save(path);
         }
     }
 }

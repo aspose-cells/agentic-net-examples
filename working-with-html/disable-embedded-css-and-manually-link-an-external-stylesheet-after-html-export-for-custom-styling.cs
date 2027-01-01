@@ -1,27 +1,27 @@
-// Title: Export an Excel workbook to HTML with Aspose.Cells in C# while disabling embedded CSS and linking a custom external stylesheet
-// Common Searches: Aspose.Cells C# export workbook to HTML without inline CSS | remove embedded <style> tag from Aspose.Cells generated HTML using C# | add external CSS link to HTML saved by Aspose.Cells .NET | disable CSS embedding in Aspose.Cells HtmlSaveOptions C# | customize Aspose.Cells HTML output with a separate stylesheet
-// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately | C# replace embedded style block with external CSS | link external stylesheet in Aspose.Cells HTML export | custom stylesheet for Aspose.Cells generated HTML | disable embedded CSS in Aspose.Cells HTML output
+// Title: Export a workbook to HTML with Aspose.Cells in C# while disabling embedded CSS and linking a custom external stylesheet
+// Common Searches: C# Aspose.Cells export workbook to HTML without inline CSS and use my own stylesheet | disable embedded CSS in Aspose.Cells HTML export and replace the generated <link> tag with a custom CSS file | Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately example for external stylesheet | remove the auxiliary CSS file created by Aspose.Cells after HTML export and add custom.css | how to modify the <link> element in Aspose.Cells HTML output to point to a custom stylesheet
+// Tags: Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately option | C# external stylesheet integration for Aspose.Cells HTML export | remove auxiliary CSS file created by Aspose.Cells | update HTML <link> element after Aspose.Cells export | custom CSS file usage with Aspose.Cells generated HTML
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsHtmlCssDemo
+namespace AsposeCellsHtmlExport
 {
-    // The example creates a workbook, sets HtmlSaveOptions.ExportWorksheetCSSSeparately to generate a separate CSS file, saves the workbook as HTML, then reads the HTML, removes any <style> elements with a regex, inserts a <link> tag referencing a custom.css file before </head>, writes the modified HTML back, and finally writes the custom CSS file containing table styling for the exported page.
+    // The sample creates a workbook, sets HtmlSaveOptions.ExportWorksheetCSSSeparately to true to prevent embedded CSS, saves the workbook as HTML, deletes the automatically generated CSS file, writes a custom.css file with desired styles, then reads the HTML output, replaces (or inserts) the <link> tag to reference the custom stylesheet, and finally writes the modified HTML back to disk.
     class Program
     {
         static void Main(string[] args)
         {
-            // ------------------------------------------------------------
-            // 1. Create a sample workbook with some data
-            // ------------------------------------------------------------
+            // -----------------------------------------------------------------
+            // 1. Prepare a workbook (you can also load an existing file)
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Demo";
 
-            // Populate sample data
+            // Sample data
             sheet.Cells["A1"].PutValue("Product");
             sheet.Cells["B1"].PutValue("Price");
             sheet.Cells["A2"].PutValue("Apple");
@@ -31,96 +31,116 @@ namespace AsposeCellsHtmlCssDemo
             sheet.Cells["A4"].PutValue("Cherry");
             sheet.Cells["B4"].PutValue(2.50);
 
-            // ------------------------------------------------------------
-            // 2. Define output folder and HTML file name
-            // ------------------------------------------------------------
-            string outputFolder = Path.Combine(Environment.CurrentDirectory, "HtmlExport");
-            Directory.CreateDirectory(outputFolder);
+            // -----------------------------------------------------------------
+            // 2. Configure HtmlSaveOptions to **disable embedded CSS**
+            //    ExportWorksheetCSSSeparately = true creates a separate CSS file
+            //    (which we will ignore) and leaves a <link> tag in the HTML.
+            // -----------------------------------------------------------------
+            string outputHtmlPath = "ExportedWorkbook.html";
 
-            string htmlFilePath = Path.Combine(outputFolder, "Workbook.html");
-            string externalCssFileName = "custom.css";
-            string externalCssPath = Path.Combine(outputFolder, externalCssFileName);
-
-            // ------------------------------------------------------------
-            // 3. Configure HtmlSaveOptions to *not* embed CSS
-            //    ExportWorksheetCSSSeparately = true creates a separate CSS file,
-            //    but we will replace it with our own stylesheet.
-            // ------------------------------------------------------------
             HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                ExportWorksheetCSSSeparately = true,   // generate CSS as a separate file
+                ExportWorksheetCSSSeparately = true,   // no inline <style> block
                 ExportImagesAsBase64 = false,          // keep images as separate files (optional)
-                ExportGridLines = true,                // keep grid lines for visual parity
-                // You can set other options here as needed
+                ExportGridLines = true                 // keep grid lines – just an example
             };
 
-            // ------------------------------------------------------------
-            // 4. Save the workbook as HTML
-            // ------------------------------------------------------------
-            workbook.Save(htmlFilePath, htmlOptions);
-            Console.WriteLine($"Workbook saved as HTML to: {htmlFilePath}");
+            // Save the workbook as HTML
+            workbook.Save(outputHtmlPath, htmlOptions);
+            Console.WriteLine($"Workbook saved as HTML to '{outputHtmlPath}'.");
 
-            // ------------------------------------------------------------
-            // 5. Read the generated HTML, remove any embedded <style> blocks,
-            //    and insert a <link> tag that points to our external stylesheet.
-            // ------------------------------------------------------------
-            string htmlContent = File.ReadAllText(htmlFilePath);
+            // -----------------------------------------------------------------
+            // 3. Determine the folder that Aspose.Cells created for auxiliary files
+            //    (e.g., sheet001_files). The generated CSS file lives there.
+            // -----------------------------------------------------------------
+            string htmlDirectory = Path.GetDirectoryName(Path.GetFullPath(outputHtmlPath));
+            string htmlFileNameWithoutExt = Path.GetFileNameWithoutExtension(outputHtmlPath);
+            string auxFolder = Path.Combine(htmlDirectory, $"{htmlFileNameWithoutExt}_files");
 
-            // Remove any <style>...</style> blocks (embedded CSS)
-            string stylePattern = @"<style[^>]*?>.*?</style>";
-            string cleanedHtml = Regex.Replace(htmlContent, stylePattern,
-                                                string.Empty,
-                                                RegexOptions.Singleline | RegexOptions.IgnoreCase);
-
-            // Prepare the <link> tag for the external CSS
-            string linkTag = $"<link rel=\"stylesheet\" type=\"text/css\" href=\"{externalCssFileName}\" />{Environment.NewLine}";
-
-            // Insert the link tag just before </head>
-            int headCloseIndex = cleanedHtml.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
-            if (headCloseIndex >= 0)
+            if (!Directory.Exists(auxFolder))
             {
-                cleanedHtml = cleanedHtml.Insert(headCloseIndex, linkTag);
+                Console.WriteLine($"Auxiliary folder '{auxFolder}' not found. Exiting.");
+                return;
+            }
+
+            // Find the generated CSS file (there may be more than one, pick the first)
+            string generatedCssPath = null;
+            foreach (string file in Directory.GetFiles(auxFolder, "*.css"))
+            {
+                generatedCssPath = file;
+                break;
+            }
+
+            if (generatedCssPath != null)
+            {
+                Console.WriteLine($"Generated CSS file detected at '{generatedCssPath}'. It will be ignored.");
+                // Optionally delete it – comment out if you want to keep it for debugging
+                try { File.Delete(generatedCssPath); } catch { /* ignore */ }
             }
             else
             {
-                // Fallback: prepend to the file if </head> not found
-                cleanedHtml = linkTag + cleanedHtml;
+                Console.WriteLine("No CSS file was generated by Aspose.Cells.");
             }
 
-            // Write the modified HTML back to the same file
-            File.WriteAllText(htmlFilePath, cleanedHtml);
-            Console.WriteLine("Embedded CSS removed and external stylesheet linked.");
+            // -----------------------------------------------------------------
+            // 4. Create our own external stylesheet
+            // -----------------------------------------------------------------
+            string customCssFileName = "custom.css";
+            string customCssPath = Path.Combine(htmlDirectory, customCssFileName);
 
-            // ------------------------------------------------------------
-            // 6. Create the external CSS file with custom styling
-            // ------------------------------------------------------------
-            string customCss = @"
-/* Custom stylesheet for the exported HTML */
-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-th, td {
-    border: 1px solid #555;
-    padding: 8px;
-    text-align: left;
-}
-th {
-    background-color: #4CAF50;
-    color: white;
-}
-tr:nth-child(even) {
-    background-color: #f2f2f2;
-}
-";
-            File.WriteAllText(externalCssPath, customCss.Trim());
-            Console.WriteLine($"Custom CSS written to: {externalCssPath}");
+            string customCssContent = @"
+                /* Custom stylesheet for the exported HTML */
+                table { border-collapse: collapse; }
+                td, th { border: 1px solid #777; padding: 5px; }
+                th { background-color: #4CAF50; color: white; }
+                td { background-color: #f9f9f9; }
+                .highlight { background-color: #ffeb3b; }
+            ";
 
-            // ------------------------------------------------------------
+            File.WriteAllText(customCssPath, customCssContent.Trim(), Encoding.UTF8);
+            Console.WriteLine($"Custom stylesheet written to '{customCssPath}'.");
+
+            // -----------------------------------------------------------------
+            // 5. Load the exported HTML and replace the <link> that points to the
+            //    (now deleted) Aspose.Cells CSS file with a link to our custom CSS.
+            // -----------------------------------------------------------------
+            string htmlContent = File.ReadAllText(outputHtmlPath, Encoding.UTF8);
+
+            // Pattern to find the first <link ... .css ...> tag
+            string linkPattern = @"<link\s+[^>]*href\s*=\s*[""'][^""']+\.css[""'][^>]*>";
+            string replacementLink = $"<link rel=\"stylesheet\" type=\"text/css\" href=\"{customCssFileName}\">";
+
+            if (Regex.IsMatch(htmlContent, linkPattern, RegexOptions.IgnoreCase))
+            {
+                htmlContent = Regex.Replace(htmlContent, linkPattern, replacementLink, RegexOptions.IgnoreCase);
+                Console.WriteLine("Replaced existing CSS <link> with custom stylesheet reference.");
+            }
+            else
+            {
+                // If no <link> tag was found, insert our link just after <head>
+                string headPattern = @"<head\s*>";
+                if (Regex.IsMatch(htmlContent, headPattern, RegexOptions.IgnoreCase))
+                {
+                    htmlContent = Regex.Replace(htmlContent, headPattern,
+                        $"<head>{Environment.NewLine}    {replacementLink}{Environment.NewLine}", RegexOptions.IgnoreCase);
+                    Console.WriteLine("Inserted custom stylesheet <link> inside <head>.");
+                }
+                else
+                {
+                    Console.WriteLine("Unable to locate <head> tag to insert custom stylesheet. HTML may be malformed.");
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Write the modified HTML back to disk
+            // -----------------------------------------------------------------
+            File.WriteAllText(outputHtmlPath, htmlContent, Encoding.UTF8);
+            Console.WriteLine($"HTML file updated with external stylesheet reference: '{outputHtmlPath}'.");
+
+            // -----------------------------------------------------------------
             // 7. Completion message
-            // ------------------------------------------------------------
-            Console.WriteLine("HTML export with external CSS is complete.");
-            Console.WriteLine("Open the HTML file in a browser to see the custom styling applied.");
+            // -----------------------------------------------------------------
+            Console.WriteLine("Process completed. Open the HTML file in a browser to see the custom styling applied.");
         }
     }
 }

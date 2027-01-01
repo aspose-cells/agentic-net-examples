@@ -1,47 +1,53 @@
-// Title: How to retrieve the new address of a moved range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get range address after using MoveTo | C# Aspose.Cells retrieve RefersTo value of a moved range | How to verify new range location after moving cells with Aspose.Cells | Aspose.Cells MoveTo method returns updated range reference | Get updated range address programmatically in Aspose.Cells .NET
-// Tags: range.MoveTo usage Aspose.Cells | RefersTo property for moved range | updated range address verification | Aspose.Cells range relocation example | C# workbook save after range move
+// Title: How to retrieve the new address of a range after using MoveTo in Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get range address after MoveTo | C# Aspose.Cells retrieve updated range location after moving cells | How to verify new range address when moving a range with Aspose.Cells | Get address of moved range in Aspose.Cells .NET example | Aspose.Cells MoveTo method returns new range address
+// Tags: Aspose.Cells MoveTo range address | C# retrieve moved range location | Aspose.Cells range address after move | Aspose.Cells workbook save after moving range | Aspose.Cells range manipulation example
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, fills cells A1:B2, defines a range, moves it to C3 using the MoveTo method, reads the new address via the RefersTo property, prints it, and saves the workbook.
+// The example creates a workbook, defines a source range A1:B2, displays its original address, moves the range to D4 using MoveTo(3,3), prints the updated address, reads a value from the moved top‑left cell, and saves the workbook as MovedRangeDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Create a source range A1:B2 with sample data
+            Aspose.Cells.Range sourceRange = cells.CreateRange("A1:B2");
+            sourceRange[0, 0].PutValue("Item");
+            sourceRange[0, 1].PutValue("Price");
+            sourceRange[1, 0].PutValue("Apple");
+            sourceRange[1, 1].PutValue(2.5);
 
-            // Populate data in the original range A1:B2
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["B1"].PutValue(30);
-            sheet.Cells["B2"].PutValue(40);
+            // Display the original address of the source range
+            Console.WriteLine("Original range address: " + sourceRange.Address);
 
-            // Create a range that covers A1:B2 (use fully qualified type to avoid ambiguity)
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1", "B2");
+            // Move the range to a new location.
+            // MoveTo(row, column) uses zero‑based indices.
+            // Moving to row 3, column 3 places the top‑left cell at D4.
+            sourceRange.MoveTo(3, 3);
 
-            // Move the range to the target location C3 (zero‑based indices: row 2, column 2)
-            range.MoveTo(2, 2);
+            // After moving, the same Range object reflects the new location.
+            Console.WriteLine("New range address after move: " + sourceRange.Address);
 
-            // Retrieve the address of the moved range
-            string movedAddress = range.RefersTo; // Expected format: "C3:D4"
-            Console.WriteLine("New address: " + movedAddress);
+            // Verify by reading a value from the moved location
+            Console.WriteLine("Value at new top‑left cell (" + sourceRange[0, 0].Name + "): " +
+                              sourceRange[0, 0].StringValue);
 
-            // Save the workbook
-            string outputPath = "MovedRange.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Save the workbook so you can open it and see the moved cells
+            string outputPath = "MovedRangeDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine("Workbook saved to: " + outputPath);
         }
         catch (Exception ex)
         {
             Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

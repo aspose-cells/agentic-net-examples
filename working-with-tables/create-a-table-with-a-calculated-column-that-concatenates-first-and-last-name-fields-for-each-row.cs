@@ -1,13 +1,8 @@
-// Title: Generate an Excel worksheet with a calculated FullName column that concatenates FirstName and LastName using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set formula to concatenate two columns in Excel | How to create a calculated column for full name in an Aspose.Cells workbook | C# example of using Aspose.Cells to combine first and last name into one cell | Saving an Excel file with a concatenated FullName column using Aspose.Cells .NET
-// Tags: Aspose.Cells formula concatenation | Excel calculated column with Aspose.Cells | FullName column generation Aspose.Cells | Workbook.CalculateFormula method | Save workbook as Xlsx Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
 namespace AsposeCellsCalculatedColumnDemo
 {
-    // Demonstrates creating a workbook, adding FirstName and LastName columns, applying an Excel formula to the FullName column to concatenate the names with a space, calculating all formulas, outputting the results, and saving the file as CalculatedFullNameTable.xlsx using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
@@ -19,46 +14,45 @@ namespace AsposeCellsCalculatedColumnDemo
                 Worksheet worksheet = workbook.Worksheets[0];
                 Cells cells = worksheet.Cells;
 
-                // Define headers
-                cells[0, 0].PutValue("FirstName");
-                cells[0, 1].PutValue("LastName");
-                cells[0, 2].PutValue("FullName");
+                // Header row
+                cells["A1"].PutValue("FirstName");
+                cells["B1"].PutValue("LastName");
+                cells["C1"].PutValue("FullName"); // Calculated column header
 
                 // Sample data
                 string[,] data = new string[,]
                 {
-                    { "John", "Doe" },
-                    { "Jane", "Smith" },
-                    { "Michael", "Johnson" },
-                    { "Emily", "Brown" }
+                    { "John",   "Doe" },
+                    { "Jane",   "Smith" },
+                    { "Michael","Johnson" },
+                    { "Emily",  "Brown" }
                 };
 
-                // Populate first and last name columns
-                int rows = data.GetLength(0);
-                for (int i = 0; i < rows; i++)
+                // Populate FirstName and LastName columns
+                for (int i = 0; i < data.GetLength(0); i++)
                 {
-                    cells[i + 1, 0].PutValue(data[i, 0]); // FirstName
-                    cells[i + 1, 1].PutValue(data[i, 1]); // LastName
+                    int row = i + 2; // Data starts at row 2 (A2, B2, ...)
+                    cells[$"A{row}"].PutValue(data[i, 0]);
+                    cells[$"B{row}"].PutValue(data[i, 1]);
 
-                    // Set formula for FullName column to concatenate FirstName and LastName with a space
-                    // Excel rows are 1‑based, so add 1 to the zero‑based index
-                    string formula = $"=A{i + 2}&\" \"&B{i + 2}";
-                    cells[i + 1, 2].Formula = formula;
+                    // Set formula for FullName column: concatenate FirstName, a space, and LastName
+                    // Using Excel's CONCATENATE function or the '&' operator
+                    cells[$"C{row}"].Formula = $"=A{row} & \" \" & B{row}";
                 }
 
                 // Calculate all formulas in the workbook
                 workbook.CalculateFormula();
 
-                // Output the concatenated full names to the console
-                Console.WriteLine("Full Names:");
-                for (int i = 0; i < rows; i++)
+                // Optional: display the results in console
+                Console.WriteLine("FullName column values after calculation:");
+                for (int i = 0; i < data.GetLength(0); i++)
                 {
-                    string fullName = cells[i + 1, 2].StringValue;
-                    Console.WriteLine(fullName);
+                    int row = i + 2;
+                    Console.WriteLine(cells[$"C{row}"].StringValue);
                 }
 
                 // Save the workbook to a file
-                string outputPath = "CalculatedFullNameTable.xlsx";
+                string outputPath = "CalculatedFullNameDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
@@ -66,7 +60,6 @@ namespace AsposeCellsCalculatedColumnDemo
             {
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

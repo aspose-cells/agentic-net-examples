@@ -1,69 +1,100 @@
-// Title: Create identical clustered column charts on each worksheet with individual data ranges using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add same chart to every worksheet with different data range | how to generate batch charts across multiple sheets in a .xlsx using Aspose.Cells | set per-sheet chart source data programmatically with Aspose.Cells .NET | loop through worksheets to insert column chart in Aspose.Cells C# example | save workbook after adding charts to each sheet Aspose.Cells
-// Tags: add chart to each worksheet Aspose.Cells | per-sheet chart data range Aspose.Cells | clustered column chart generation .NET | batch chart insertion workbook Aspose.Cells | populate worksheet data before chart Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsBatchChartExample
+namespace BatchChartInsertion
 {
-    // The example creates a new workbook, adds three worksheets, fills cells A1:B5 on each sheet with distinct values, inserts a clustered column chart on each sheet that references its own A1:B5 range, sets a sheet‑specific title and legend position, and saves the workbook as BatchChartsOutput.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define input and output file paths.
+            // You can pass custom paths as command‑line arguments:
+            //   dotnet run input.xlsx output.xlsx
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook with three worksheets
-                Workbook workbook = new Workbook();
-                workbook.Worksheets.Clear(); // remove the default sheet
-                workbook.Worksheets.Add("Sheet1");
-                workbook.Worksheets.Add("Sheet2");
-                workbook.Worksheets.Add("Sheet3");
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-                // Iterate over each worksheet to insert identical charts with sheet‑specific data
-                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                // Iterate over every worksheet in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Worksheet sheet = workbook.Worksheets[i];
-                    Cells cells = sheet.Cells;
-
-                    // Populate sample data in A1:B5 (different values per sheet)
-                    for (int row = 0; row < 5; row++)
+                    try
                     {
-                        // Category (e.g., Q1, Q2, ...) in column A
-                        cells[row, 0].PutValue($"Q{row + 1}");
-                        // Numeric value in column B – vary by sheet index to make data distinct
-                        cells[row, 1].PutValue((row + 1) * (i + 1) * 10);
+                        Cells cells = sheet.Cells;
+
+                        // Determine the used data range.
+                        int firstDataRow = cells.MinRow;          // zero‑based
+                        int firstDataColumn = cells.MinColumn;    // zero‑based
+                        int lastDataRow = cells.MaxDataRow;       // zero‑based
+                        int lastDataColumn = cells.MaxDataColumn; // zero‑based
+
+                        // Ensure there is at least one row of data beyond the header.
+                        if (lastDataRow <= firstDataRow || lastDataColumn < firstDataColumn)
+                        {
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\" does not contain enough data – skipping.");
+                            continue;
+                        }
+
+                        // Convert to 1‑based indices for address strings.
+                        string firstDataRow1 = (firstDataRow + 1).ToString();
+                        string lastDataRow1 = (lastDataRow + 1).ToString();
+
+                        // Assume column A holds categories, column B holds numeric values.
+                        string categoryRange = $"A{firstDataRow1}:A{lastDataRow1}";
+                        string valueRange = $"B{firstDataRow1}:B{lastDataRow1}";
+                        // Combined range (categories + values) for a single series.
+                        string combinedRange = $"A{firstDataRow1}:B{lastDataRow1}";
+
+                        // Add a chart to the worksheet (position D2:L20).
+                        int chartFromRow = 1;   // D2 => row index 1 (zero‑based)
+                        int chartFromCol = 3;   // column D => index 3
+                        int chartToRow   = 19;  // L20 => row index 19
+                        int chartToCol   = 11;  // column L => index 11
+
+                        // Add the chart and retrieve the Chart object.
+                        int chartIdx = sheet.Charts.Add(ChartType.Column, chartFromRow, chartFromCol, chartToRow, chartToCol);
+                        Chart chart = sheet.Charts[chartIdx];
+
+                        // Set chart title.
+                        chart.Title.Text = $"Sales Chart – {sheet.Name}";
+                        chart.Title.Font.Size = 12;
+                        chart.Title.Font.IsBold = true;
+
+                        // Add series using the combined range (first column = categories, second column = values).
+                        int seriesIndex = chart.NSeries.Add(combinedRange, true);
+                        chart.NSeries[seriesIndex].Name = $"Series_{sheet.Name}";
+
+                        // Optional styling.
+                        chart.Legend.Position = LegendPositionType.Bottom;
+
+                        Console.WriteLine($"Inserted chart into worksheet \"{sheet.Name}\" using range {combinedRange}.");
                     }
-
-                    // Add a clustered column chart to the current sheet
-                    // Position: from row 7, column 0 to row 25, column 10
-                    int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-                    Chart chart = sheet.Charts[chartIndex];
-
-                    // Set the data range for the series (A1:B5) – each sheet uses its own data
-                    chart.NSeries.Add("A1:B5", true);
-
-                    // Optional: set chart title to identify the sheet
-                    chart.Title.Text = $"Sales Data - {sheet.Name}";
-                    chart.Title.Font.IsBold = true;
-
-                    // Optional: set legend position
-                    chart.Legend.Position = LegendPositionType.Right;
+                    catch (Exception sheetEx)
+                    {
+                        Console.Error.WriteLine($"Error processing worksheet \"{sheet.Name}\": {sheetEx.Message}");
+                    }
                 }
 
-                // Define output file path
-                string outputPath = "BatchChartsOutput.xlsx";
-
-                // Save the workbook to a file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Output saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

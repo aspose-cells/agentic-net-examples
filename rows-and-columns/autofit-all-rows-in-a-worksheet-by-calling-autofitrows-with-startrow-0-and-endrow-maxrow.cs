@@ -1,50 +1,56 @@
-// Title: Auto‑fit every row in an Excel worksheet with Aspose.Cells for .NET using AutoFitRows from the first to the last data row
-// Common Searches: C# Aspose.Cells auto fit rows from first to last data row | How to use AutoFitRows to adjust all row heights in a .NET Excel workbook | Aspose.Cells AutoFitRows startRow 0 endRow MaxDataRow example | Auto‑fit rows in an existing Excel file using Aspose.Cells C# | Set row height automatically for all rows in a worksheet with Aspose.Cells
-// Tags: auto-fit rows Aspose.Cells C# | AutoFitRows startRow endRow usage | MaxDataRow determination for row auto-fit | adjust row height Excel worksheet .NET | load or create workbook Aspose.Cells
+// Title: C# code to auto‑fit every row from the first to the maximum row in an Aspose.Cells worksheet
+// Common Searches: c# aspocells autofitrows all rows from first to maxrow | how to use workbook.settings.maxrow with autofitrows in aspocells | auto adjust row height for entire worksheet using aspocells c# example | aspocells autofitrows range 0 to maxrow c# tutorial
+// Tags: AutoFitRows range entire worksheet C# | Aspose.Cells MaxRow property usage | programmatic row height adjustment Xlsx | C# workbook settings for row count | auto fit rows based on cell content Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates a new workbook if none exists), accesses the first worksheet, determines the last populated row using MaxDataRow, and calls AutoFitRows(0, lastRow) to automatically adjust the height of every row based on its content before saving the workbook.
+// The sample creates a workbook, fills cells with varied text, retrieves the maximum supported row index via workbook.Settings.MaxRow, calls sheet.AutoFitRows(0, maxRow) to auto‑adjust the height of all rows containing data, and saves the file as an XLSX document.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            Workbook workbook;
+            // Create a new workbook (default format is XLSX)
+            Workbook workbook = new Workbook();
 
-            // Load an existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one empty sheet
-            }
-
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Find the index of the last row that contains data (zero‑based)
-            int lastRow = sheet.Cells.MaxDataRow;
+            // Populate sample data with varying content to demonstrate row height changes
+            sheet.Cells["A1"].PutValue("Short text");
+            sheet.Cells["A2"].PutValue("This is a longer line of text that should cause the row to increase in height.");
+            sheet.Cells["A3"].PutValue("Line with\nmultiple\nline breaks");
+            sheet.Cells["A4"].PutValue("Another short line");
 
-            // Auto‑fit rows only when there is at least one data row
-            if (lastRow >= 0)
+            // Add additional rows to have a more realistic range
+            for (int i = 5; i < 20; i++)
             {
-                sheet.AutoFitRows(0, lastRow);
+                sheet.Cells[i, 0].PutValue($"Row {i} with some text to test AutoFitRows.");
             }
 
+            // Retrieve the maximum row index supported by the workbook format (zero‑based)
+            int maxRow = workbook.Settings.MaxRow;
+
+            // Auto‑fit all rows from the first row (0) to the maximum row
+            // This will adjust the height of every row that contains data
+            sheet.AutoFitRows(0, maxRow);
+
+            // Determine an output path (current directory)
+            string outputPath = Path.Combine(Environment.CurrentDirectory, "AutoFitRowsAllRows.xlsx");
+
             // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

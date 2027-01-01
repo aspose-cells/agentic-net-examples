@@ -1,92 +1,115 @@
-// Title: Load an XLSB workbook, recalculate all formulas, and export its contents to JSON with Aspose.Cells for .NET
-// Common Searches: how to load an XLSB file with Aspose.Cells and recalculate formulas in C# | export Aspose.Cells worksheet values to a JSON file using .NET | C# code to read all cells from an XLSB workbook and convert to JSON | Aspose.Cells calculate all formulas before saving workbook data as JSON
-// Tags: XLSB workbook loading Aspose.Cells .NET | formula recalculation Aspose.Cells | worksheet data serialization to JSON C# | cell iteration Aspose.Cells workbook | Aspose.Cells export workbook to JSON format
+// Title: Load an XLSB workbook, calculate all formulas, and export data to JSON using Aspose.Cells for .NET (C#)
+// Common Searches: how to load an xlsb file with Aspose.Cells and calculate all formulas in C# | export worksheet data from an XLSB workbook to JSON using Aspose.Cells .NET | Aspose.Cells C# example for converting XLSB to JSON with formula evaluation | C# code to serialize non‑null cells of an XLSB workbook to JSON | using LoadOptions to open XLSB and write JSON output with Aspose.Cells
+// Tags: load xlsb workbook with LoadOptions | calculate formulas Aspose.Cells | serialize worksheet to JSON C# | export non-null cell values Aspose.Cells | A1 address cell mapping JSON Aspose
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
 using System.Text.Json;
+using Aspose.Cells;
 
-// The example loads an XLSB workbook with Aspose.Cells using LoadOptions, forces a full formula recalculation, iterates through each worksheet and cell to collect values, serializes the collected data into an indented JSON structure with System.Text.Json, ensures the output directory exists, and writes the JSON to a file while handling possible errors.
-class Program
+namespace AsposeCellsXlsbToJson
 {
-    static void Main(string[] args)
+    // The sample loads an XLSB workbook using Aspose.Cells with LoadOptions, triggers full formula calculation, iterates each worksheet to collect non‑null cells keyed by their A1 addresses, builds a JSON‑serializable structure containing sheet names and rows, and writes the indented JSON to a specified file while handling missing inputs and runtime errors.
+    class Program
     {
-        // Paths for input XLSB and output JSON
-        string inputPath = "input.xlsb";
-        string outputPath = "output.json";
-
-        try
+        static int Main(string[] args)
         {
+            // Determine input and output paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsb";
+            string outputPath = args.Length > 1 ? args[1] : "output.json";
+
             // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                return;
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return 1;
             }
 
-            // Load the XLSB workbook with appropriate load options
-            var loadOptions = new LoadOptions(LoadFormat.Xlsb);
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Recalculate all formulas to ensure up‑to‑date values
-            workbook.CalculateFormula();
-
-            // Collect workbook data for JSON serialization
-            var workbookData = new List<WorksheetData>();
-
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                var sheetData = new WorksheetData
-                {
-                    Name = sheet.Name,
-                    Rows = new List<List<object>>()
-                };
+                // Load the XLSB workbook with explicit LoadOptions for XLSB format
+                var loadOptions = new LoadOptions(LoadFormat.Xlsb);
+                var workbook = new Workbook(inputPath, loadOptions);
 
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
 
-                for (int row = 0; row <= maxRow; row++)
+                // Build a serializable representation of the workbook
+                var workbookDto = new List<object>();
+
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    var rowData = new List<object>();
-                    for (int col = 0; col <= maxCol; col++)
+                    var sheetDto = new Dictionary<string, object>
                     {
-                        Cell cell = sheet.Cells[row, col];
-                        rowData.Add(cell.Value);
+                        ["Name"] = sheet.Name
+                    };
+
+                    var rowsDto = new List<Dictionary<string, object>>();
+
+                    // Determine the used range
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        var rowDto = new Dictionary<string, object>();
+                        bool hasData = false;
+
+                        for (int col = 0; col <= maxCol; col++)
+                        {
+                            Cell cell = sheet.Cells[row, col];
+
+                            // Include the cell if it contains a non‑null value
+                            if (cell.Type != CellValueType.IsNull)
+                            {
+                                // Use A1 style address for the key
+                                string address = cell.Name;
+                                object value = cell.Value;
+
+                                // Preserve the original type where possible
+                                rowDto[address] = value;
+                                hasData = true;
+                            }
+                        }
+
+                        if (hasData)
+                        {
+                            rowsDto.Add(rowDto);
+                        }
                     }
-                    sheetData.Rows.Add(rowData);
+
+                    sheetDto["Rows"] = rowsDto;
+                    workbookDto.Add(sheetDto);
                 }
 
-                workbookData.Add(sheetData);
-            }
+                // Serialize to JSON with indentation
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                string json = JsonSerializer.Serialize(workbookDto, jsonOptions);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Write JSON to the output file
+                File.WriteAllText(outputPath, json);
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to JSON and saved as \"{outputPath}\".");
+                return 0;
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 1;
             }
-
-            // Serialize to indented JSON using System.Text.Json
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(workbookData, jsonOptions);
-
-            // Write JSON to file
-            File.WriteAllText(outputPath, json);
-
-            Console.WriteLine($"JSON representation saved to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
-}
-
-// DTO to hold worksheet information
-public class WorksheetData
-{
-    public string Name { get; set; } = string.Empty;
-    public List<List<object>> Rows { get; set; } = new List<List<object>>();
 }

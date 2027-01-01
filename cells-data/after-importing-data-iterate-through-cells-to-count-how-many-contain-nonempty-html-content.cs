@@ -1,86 +1,97 @@
-// Title: Count cells with non‑empty HTML content in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells count cells that contain HTML tags | How to find and count non‑empty HTML strings in Excel cells with Aspose.Cells | Iterate over used cells in a workbook and detect HTML markup using Aspose.Cells .NET | Example of counting cells with HTML content after stripping tags in Aspose.Cells | Detect HTML content in Excel worksheet cells using regular expressions and Aspose.Cells
-// Tags: count html cells Aspose.Cells | detect html markup in Excel cells C# | iterate used cells Aspose.Cells .NET | regex html detection Aspose.Cells | non-empty html content counting Excel
+// Title: How to count cells with non‑empty HTML strings after importing a DataTable into an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells count cells that contain HTML after importing a DataTable | iterate over used cells to detect HTML tags in Excel with Aspose.Cells | Aspose.Cells import DataTable and find non‑empty HTML content in cells | how to check for HTML markup in Excel cells using Aspose.Cells C# | count cells with '<' and '>' characters in a workbook created from a DataTable
+// Tags: html cell counting Aspose.Cells | datatable import worksheet Aspose.Cells | html markup detection Excel C# | used cells iteration Aspose.Cells | non empty cell detection Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
-using System.Text.RegularExpressions;
+using System.Data;
+using Aspose.Cells;
 
-// The sample loads an Excel file with Aspose.Cells, iterates through all used cells in the first worksheet, uses a compiled regular expression to identify HTML tags, strips the tags, and counts only those cells where the remaining text is non‑empty. It handles missing files and password‑protected workbooks, and outputs the total number of cells containing non‑empty HTML content.
+// The example creates a workbook, imports a DataTable that includes plain text and HTML strings, iterates over all used cells, uses a simple '<' and '>' heuristic to identify non‑empty HTML content, counts those cells, outputs the total, and saves the file as ImportedDataWithHtml.xlsx.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        Workbook workbook = null;
-
         try
         {
-            // Attempt to load the workbook; if it is password‑protected without a password,
-            // an exception will be thrown and handled in the catch block.
-            workbook = new Workbook(inputPath);
-        }
-        catch (CellsException ex) when (ex.Message.Contains("password"))
-        {
-            Console.WriteLine("Error: The workbook is password protected and cannot be opened without a password.");
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Get the first worksheet (adjust index if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
             Cells cells = worksheet.Cells;
 
-            int htmlCellCount = 0;
+            // Prepare a DataTable with some HTML content in the cells
+            DataTable dt = new DataTable("Products");
+            dt.Columns.Add("ID", typeof(int));
+            dt.Columns.Add("Name", typeof(string));
+            dt.Columns.Add("Description", typeof(string));
 
-            // Regex to detect HTML tags
-            Regex htmlTagRegex = new Regex("<[^>]+>", RegexOptions.Compiled);
+            // Row 1 – plain text
+            DataRow row1 = dt.NewRow();
+            row1["ID"] = 1;
+            row1["Name"] = "Apple";
+            row1["Description"] = "Fresh fruit";
+            dt.Rows.Add(row1);
 
-            // Iterate through all used cells in the worksheet
-            foreach (Cell cell in cells)
+            // Row 2 – HTML content
+            DataRow row2 = dt.NewRow();
+            row2["ID"] = 2;
+            row2["Name"] = "Banana";
+            row2["Description"] = "<b>Yellow fruit</b>";
+            dt.Rows.Add(row2);
+
+            // Row 3 – empty description
+            DataRow row3 = dt.NewRow();
+            row3["ID"] = 3;
+            row3["Name"] = "Carrot";
+            row3["Description"] = "";
+            dt.Rows.Add(row3);
+
+            // Row 4 – HTML content
+            DataRow row4 = dt.NewRow();
+            row4["ID"] = 4;
+            row4["Name"] = "Donut";
+            row4["Description"] = "<i>Delicious treat</i>";
+            dt.Rows.Add(row4);
+
+            // Import the DataTable into the worksheet starting at cell A1
+            ImportTableOptions importOptions = new ImportTableOptions
             {
-                // Skip empty cells
-                if (cell.Value == null) continue;
+                IsFieldNameShown = true // Show column headers
+            };
+            cells.ImportData(dt, 0, 0, importOptions);
 
-                string cellText = cell.Value.ToString();
+            // Iterate through all used cells and count those that contain non‑empty HTML content
+            int htmlCellCount = 0;
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
 
-                // Skip cells that are whitespace only
-                if (string.IsNullOrWhiteSpace(cellText)) continue;
-
-                // If the cell contains HTML tags
-                if (htmlTagRegex.IsMatch(cellText))
+            for (int r = 0; r <= maxRow; r++)
+            {
+                for (int c = 0; c <= maxCol; c++)
                 {
-                    // Remove the tags and trim the remaining text
-                    string stripped = htmlTagRegex.Replace(cellText, "").Trim();
+                    Cell cell = cells[r, c];
 
-                    // Count only if there is non‑empty content after stripping tags
-                    if (!string.IsNullOrWhiteSpace(stripped))
+                    // Check that the cell is not empty
+                    if (cell.Type != CellValueType.IsNull && !string.IsNullOrEmpty(cell.StringValue))
                     {
-                        htmlCellCount++;
+                        string value = cell.StringValue.Trim();
+
+                        // Simple heuristic: consider it HTML if it contains both '<' and '>'
+                        if (value.Contains("<") && value.Contains(">"))
+                        {
+                            htmlCellCount++;
+                        }
                     }
                 }
             }
 
-            Console.WriteLine($"Number of cells with non‑empty HTML content: {htmlCellCount}");
+            Console.WriteLine($"Total cells containing non‑empty HTML content: {htmlCellCount}");
+
+            // Save the workbook for verification (optional)
+            workbook.Save("ImportedDataWithHtml.xlsx", SaveFormat.Xlsx);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,61 +1,87 @@
-// Title: How to enable data labels and change their font size and color on a column chart with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set data label font size on column chart | change data label color in Aspose.Cells chart using .NET | enable data labels and customize appearance in Aspose.Cells column chart | Aspose.Cells example for formatting chart data labels in C# | C# Aspose.Cells chart data labels show values and style
-// Tags: Aspose.Cells column chart data label formatting | set data label font size Aspose.Cells .NET | customize data label color Aspose.Cells | activate chart data labels Aspose.Cells | Aspose.Cells chart data label appearance
+// Title: Resize data label shapes and enable leader lines in a pie chart using Aspose.Cells for .NET (C#)
+// Common Searches: how to set custom width and height for chart data labels in Aspose.Cells C# | enable leader lines for pie chart series and resize data label shapes with Aspose.Cells | disable automatic data label shape resizing in Aspose.Cells and apply background mode | Aspose.Cells C# example for manual sizing of pie chart data labels | change data label position to outside end and adjust label size in .NET chart
+// Tags: Aspose.Cells custom label shape dimensions | activate leader lines series Aspose.Cells | override data label auto‑fit behavior Aspose.Cells | apply opaque background to chart data labels Aspose.Cells | pie chart label size configuration XLSX .NET
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, adds a column chart, enables data labels for the series, sets the label font size to 14 and color to dark blue, and saves the file as ChartWithResizedDataLabels.xlsx.
-class Program
+namespace ResizeDataLabelShapesDemo
 {
-    static void Main()
+    // The C# program creates a new workbook, inserts a pie chart with sample data, enables leader lines for the series, disables automatic resizing of data label shapes, assigns explicit width and height values, sets an opaque background mode, positions the labels outside the slices, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Populate sample data for a pie chart
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Apples");
+                worksheet.Cells["A3"].PutValue("Bananas");
+                worksheet.Cells["A4"].PutValue("Cherries");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["B3"].PutValue(45);
+                worksheet.Cells["B4"].PutValue(25);
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(45);
-            sheet.Cells["B4"].PutValue(25);
+                // Add a pie chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Pie, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // Set the data range for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
 
-            // Set the data range for the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                // Enable leader lines for the series
+                Series series = chart.NSeries[0];
+                series.HasLeaderLines = true;
 
-            // Access the first series
-            Series series = chart.NSeries[0];
+                // Customize leader line appearance (optional)
+                series.LeaderLines.IsAuto = false;
+                series.LeaderLines.Style = LineType.Solid;
+                series.LeaderLines.WeightPt = 1.0;
+                series.LeaderLines.Color = Color.DarkGray;
 
-            // Enable data labels (show values)
-            series.DataLabels.ShowValue = true;
+                // Access the DataLabels of the series
+                DataLabels dataLabels = series.DataLabels;
 
-            // Adjust font size and color for the data labels
-            series.DataLabels.Font.Size = 14;
-            series.DataLabels.Font.Color = Color.DarkBlue;
+                // Show values and percentages
+                dataLabels.ShowValue = true;
+                dataLabels.ShowPercentage = true;
 
-            // Save the workbook
-            string outputPath = "ChartWithResizedDataLabels.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Position data labels outside the pie slices
+                dataLabels.Position = LabelPositionType.OutsideEnd;
+
+                // Disable automatic resizing of the label shape to fit text
+                dataLabels.IsResizeShapeToFitText = false;
+
+                // Set a custom size that is smaller than the default auto‑fit size (points)
+                dataLabels.Width = 50;
+                dataLabels.Height = 20;
+
+                // Optionally, set a background mode to visualize the shape boundaries
+                dataLabels.BackgroundMode = BackgroundMode.Opaque;
+                // Note: DataLabels does not have a BackgroundColor property; the background color can be set via the Background object if needed.
+
+                // Save the workbook to a file
+                string outputPath = "ResizeDataLabelShapesDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Data label leader lines are enabled, and label shapes have been resized manually.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

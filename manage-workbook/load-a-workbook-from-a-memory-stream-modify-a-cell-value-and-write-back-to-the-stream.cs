@@ -1,55 +1,102 @@
-// Title: Load an Excel workbook from a MemoryStream, edit cell A1, and save it back to a MemoryStream with Aspose.Cells for .NET
-// Common Searches: C# load Excel file from MemoryStream using Aspose.Cells | update a specific cell in an in‑memory workbook with Aspose.Cells | save modified Aspose.Cells workbook to a MemoryStream as XLSX | Aspose.Cells example for reading and writing Excel data without disk | how to reset MemoryStream position after saving workbook in C#
-// Tags: load workbook from memory stream Aspose.Cells | modify cell value in worksheet C# | save workbook to memory stream XLSX format | in‑memory Excel processing Aspose.Cells | reset MemoryStream position after save | first worksheet access Aspose.Cells | stream‑based Excel editing .NET
+// Title: Load an Excel workbook from a MemoryStream, change a cell value, and save it back to a MemoryStream with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook from byte array and edit cell | update Excel cell in memory stream using Aspose.Cells .NET | save modified workbook to MemoryStream as XLSX with Aspose.Cells | read and write Excel file from stream without using temporary files Aspose.Cells | how to convert Aspose.Cells workbook to byte array after editing
+// Tags: load workbook from memory stream Aspose.Cells | modify cell value Aspose.Cells C# | save workbook to memory stream Aspose.Cells | convert workbook to byte array Aspose.Cells | in‑memory Excel editing Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample demonstrates how to obtain an input MemoryStream containing an XLSX file, load it into an Aspose.Cells Workbook, access the first worksheet, change the value of cell A1, and then save the updated workbook into a new MemoryStream in XLSX format, resetting the stream position for further consumption.
-class Program
+namespace AsposeCellsMemoryStreamDemo
 {
-    static void Main()
+    // The example creates a sample XLSX workbook in memory, loads it from a MemoryStream into an Aspose.Cells Workbook, updates cell A1 to "Updated Value", and then saves the modified workbook back into a new MemoryStream, demonstrating in‑memory Excel manipulation without temporary files.
+    class Program
     {
-        // Obtain the input memory stream that contains the Excel file.
-        // Replace GetInputStream() with your actual source of the stream.
-        MemoryStream inputStream = GetInputStream();
+        static void Main(string[] args)
+        {
+            // Step 1: Create a simple workbook in memory (this would normally come from an external source)
+            byte[] originalExcelBytes = CreateSampleWorkbook();
 
-        // Load the workbook from the memory stream.
-        Workbook workbook = new Workbook(inputStream);
+            // Step 2: Load the workbook from a MemoryStream
+            using (MemoryStream loadStream = new MemoryStream(originalExcelBytes))
+            {
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(loadStream);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook from stream: {ex.Message}");
+                    return;
+                }
 
-        // Access the first worksheet.
-        Worksheet worksheet = workbook.Worksheets[0];
+                // Step 3: Modify a cell value (e.g., set A1 to "Updated Value")
+                try
+                {
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Cells["A1"].PutValue("Updated Value");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to modify cell: {ex.Message}");
+                    return;
+                }
 
-        // Modify the value of cell A1.
-        Cell cell = worksheet.Cells["A1"];
-        cell.PutValue("Updated Value");
+                // Step 4: Write the modified workbook back to a new MemoryStream
+                using (MemoryStream saveStream = new MemoryStream())
+                {
+                    try
+                    {
+                        // Save as XLSX format; you can change SaveFormat if needed
+                        workbook.Save(saveStream, SaveFormat.Xlsx);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save workbook to stream: {ex.Message}");
+                        return;
+                    }
 
-        // Prepare an output memory stream to write the modified workbook.
-        MemoryStream outputStream = new MemoryStream();
+                    // Optional: Verify that the stream now contains data
+                    if (saveStream.Length == 0)
+                    {
+                        Console.WriteLine("Saved stream is empty. Something went wrong.");
+                        return;
+                    }
 
-        // Save the workbook back to the output stream in XLSX format.
-        workbook.Save(outputStream, SaveFormat.Xlsx);
+                    // Reset position to the beginning if you need to read it later
+                    saveStream.Position = 0;
 
-        // Reset the position of the output stream to the beginning if it will be read later.
-        outputStream.Position = 0;
+                    // For demonstration, write the stream to a file so you can open it manually
+                    const string outputPath = "ModifiedWorkbook.xlsx";
+                    try
+                    {
+                        File.WriteAllBytes(outputPath, saveStream.ToArray());
+                        Console.WriteLine($"Modified workbook saved to '{outputPath}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to write output file: {ex.Message}");
+                    }
+                }
+            }
+        }
 
-        // At this point, outputStream contains the updated Excel file.
-        // You can return it, write it to a file, or send it over a network as needed.
-    }
+        private static byte[] CreateSampleWorkbook()
+        {
+            using (MemoryStream ms = new MemoryStream())
+            {
+                // Create a new workbook (default format is XLSX)
+                Workbook wb = new Workbook();
 
-    // Example method to provide an input stream.
-    // Replace this with your actual implementation for obtaining the Excel data.
-    static MemoryStream GetInputStream()
-    {
-        // Create a simple workbook with a single cell for demonstration.
-        Workbook wb = new Workbook();
-        wb.Worksheets[0].Cells["A1"].PutValue("Original Value");
+                // Put an initial value into A1
+                wb.Worksheets[0].Cells["A1"].PutValue("Original Value");
 
-        // Save the workbook to a memory stream.
-        MemoryStream ms = new MemoryStream();
-        wb.Save(ms, SaveFormat.Xlsx);
-        ms.Position = 0; // Reset position for reading.
-        return ms;
+                // Save the workbook into the memory stream
+                wb.Save(ms, SaveFormat.Xlsx);
+
+                // Return the underlying byte array
+                return ms.ToArray();
+            }
+        }
     }
 }

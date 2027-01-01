@@ -1,101 +1,87 @@
-// Title: Delete a specific row from an Excel ListObject (table) and automatically adjust linked chart series using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete a row from a ListObject and keep chart data ranges synchronized | how to remove a table row and update chart series formulas with Aspose.Cells .NET | C# example for deleting the second data row of an Excel table and refreshing chart series using Aspose.Cells | verify chart series ranges after deleting a ListObject row in Aspose.Cells | Aspose.Cells code to delete a table row and automatically adjust linked chart data
-// Tags: listobject row deletion aspose.cells | chart series range refresh after table change | c# aspose.cells delete table row | excel chart data update aspose.cells | cells.deleterow listobject example
-
-using Aspose.Cells;
-using Aspose.Cells.Charts;
-using Aspose.Cells.Tables;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;
+using Aspose.Cells.Charts;
 
-// The sample loads a workbook, accesses a ListObject named "Table1", deletes its second data row using Cells.DeleteRow, iterates through all charts on the worksheet to display each series' XValues and Values formulas (confirming they reflect the deletion), and saves the modified workbook to a new file.
-class Program
+namespace DeleteRowFromListObjectAndVerifyChart
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            Workbook workbook;
             try
             {
-                // Load the workbook that contains the ListObject (table) and chart.
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
-            }
+                // Path where the workbook will be saved
+                const string outputPath = "ListObjectRowDeletionDemo.xlsx";
 
-            // Get the first worksheet (adjust index or name as needed).
-            Worksheet sheet = workbook.Worksheets[0];
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Retrieve the ListObject (table) by its name. Replace "Table1" with the actual name.
-            ListObject listObject = sheet.ListObjects["Table1"];
-            if (listObject == null)
-            {
-                Console.WriteLine("ListObject 'Table1' not found.");
-                return;
-            }
+                // 2. Populate worksheet with sample data (header + 5 data rows)
+                // Header
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
 
-            // Delete a specific data row from the ListObject (second data row, zero‑based index 1).
-            // Use the worksheet's Cells.DeleteRow to remove the row from the underlying range.
-            int dataStartRow = listObject.DataRange.FirstRow; // corrected property
-            int rowToDelete = dataStartRow + 1; // second data row
+                // Data rows
+                string[] categories = { "A", "B", "C", "D", "E" };
+                int[] values = { 10, 20, 30, 40, 50 };
 
-            try
-            {
-                sheet.Cells.DeleteRow(rowToDelete);
-                Console.WriteLine($"Deleted row index {rowToDelete} from ListObject 'Table1'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to delete row: {ex.Message}");
-                return;
-            }
-
-            // Verify that chart series formulas have been updated after the row deletion.
-            foreach (Chart chart in sheet.Charts)
-            {
-                Console.WriteLine($"Chart: {chart.Name}");
-
-                for (int i = 0; i < chart.NSeries.Count; i++)
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    Series series = chart.NSeries[i];
-                    // XValues and Values contain the range formulas.
-                    string xValues = series.XValues;
-                    string values = series.Values;
-
-                    Console.WriteLine($" Series {i}:");
-                    Console.WriteLine($"  XValues: {xValues}");
-                    Console.WriteLine($"  Values: {values}");
+                    sheet.Cells[i + 1, 0].PutValue(categories[i]); // Column A
+                    sheet.Cells[i + 1, 1].PutValue(values[i]);   // Column B
                 }
-            }
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // 3. Convert the range into a ListObject (table)
+                // Table will cover A1:B6 (header + 5 rows)
+                ListObjectCollection tables = sheet.ListObjects;
+                int tableIndex = tables.Add(0, 0, categories.Length, 1, true);
+                ListObject table = tables[tableIndex];
+                table.DisplayName = "SampleTable";
+                table.ShowTotals = true;
+                table.ListColumns[1].TotalsCalculation = TotalsCalculation.Sum; // Sum of column B
+
+                // 4. Add a column chart that references the table data
+                // Chart will be placed somewhere below the table
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 22, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                // Use structured table references for values; categories are taken from the first column automatically
+                chart.NSeries.Add("=SampleTable[Value]", true);
+                chart.Title.Text = "Category vs Value";
+                chart.ShowLegend = false;
+
+                // Capture the series formula before row deletion for verification
+                string beforeValuesFormula = chart.NSeries[0].Values;
+                Console.WriteLine("Before deletion:");
+                Console.WriteLine($"  Values range : {beforeValuesFormula}");
+
+                // 5. Delete the third data row (row with index 3 in the worksheet, i.e., Category "C")
+                // The data rows start at row index 1 (because row 0 is header)
+                int rowToDelete = table.StartRow + 2; // Header + 2 data rows = third data row
+                sheet.Cells.DeleteRow(rowToDelete);
+
+                // After deleting a row, the table automatically resizes.
+                // Force recalculation to ensure formulas are up‑to‑date.
+                workbook.CalculateFormula();
+
+                // 6. Verify that the chart series have contracted (range should have one less row)
+                string afterValuesFormula = chart.NSeries[0].Values;
+                Console.WriteLine("\nAfter deletion:");
+                Console.WriteLine($"  Values range : {afterValuesFormula}");
+
+                // Output the actual data range of the table to demonstrate contraction
+                Console.WriteLine($"\nTable data range after deletion: {table.DataRange.RefersTo}");
+                Console.WriteLine($"Table start row: {table.StartRow}, end row: {table.EndRow}");
+
+                // 7. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

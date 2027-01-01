@@ -1,70 +1,88 @@
-// Title: How to refresh an Aspose.Cells PivotTable after applying a custom header style in C#
-// Common Searches: Aspose.Cells C# refresh pivot table after setting header cell style | preserve custom header formatting in Aspose.Cells pivot tables | apply style to pivot table header row and refresh data using Aspose.Cells | C# code to style pivot table headers and call RefreshData with Aspose.Cells | Aspose.Cells pivot table header style not retained without RefreshData
-// Tags: Aspose.Cells RefreshData pivot table | C# Aspose.Cells header style pivot table | pivot table header formatting Aspose.Cells | Aspose.Cells workbook save after pivot refresh | apply custom style to pivot table header C#
+// Title: How to refresh an Aspose.Cells PivotTable in C# after applying a custom header style
+// Common Searches: Aspose.Cells C# refresh pivot table after formatting header cells | Persist custom header style in Aspose.Cells pivot tables | C# example using RefreshData and CalculateData for styled pivot tables | Apply and keep header formatting on Aspose.Cells PivotTable | RefreshData method usage to retain pivot table styles in .NET
+// Tags: Aspose.Cells pivot table header styling | RefreshData method Aspose.Cells | CalculateData after Format Aspose.Cells | C# pivot table style persistence | Aspose.Cells Xlsx pivot table refresh
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for a pivot table on the first worksheet, creates a custom style (white bold font on dark blue background), applies the style to the pivot table's header row cells, calls RefreshData to update cached data and keep the formatting, and saves the modified workbook.
+// The sample creates a workbook, fills it with sample data, adds a pivot table, defines a custom style for the pivot table header cells, applies the style with the Format method, then calls RefreshData and CalculateData to ensure the styling remains, and finally saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        Cells cells = worksheet.Cells;
+
+        // -------------------------------------------------
+        // 1. Populate sample data for the pivot table
+        // -------------------------------------------------
+        cells["A1"].PutValue("Category");
+        cells["B1"].PutValue("Region");
+        cells["C1"].PutValue("Sales");
+
+        string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit" };
+        string[] regions    = { "North", "South", "North", "South", "East" };
+        double[] sales      = { 1200, 1500, 800, 950, 1100 };
+
+        for (int i = 0; i < categories.Length; i++)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
-                throw new InvalidOperationException("No pivot tables were found on the first worksheet.");
-
-            // Retrieve the first pivot table on the worksheet
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Create a style for the header cells
-            Style headerStyle = workbook.CreateStyle();
-            headerStyle.Font.Color = Color.White;
-            headerStyle.Font.IsBold = true;
-            headerStyle.ForegroundColor = Color.DarkBlue;
-            headerStyle.Pattern = BackgroundType.Solid;
-
-            // Determine the header row range of the pivot table (first row of the table range)
-            CellArea tableRange = pivotTable.TableRange1;
-            int headerRow = tableRange.StartRow;
-            int startCol = tableRange.StartColumn;
-            int endCol = tableRange.EndColumn;
-
-            // Apply the style to each cell in the header row
-            for (int col = startCol; col <= endCol; col++)
-            {
-                Cell cell = sheet.Cells[headerRow, col];
-                cell.SetStyle(headerStyle);
-            }
-
-            // Refresh the pivot table to ensure any cached data is up‑to‑date
-            pivotTable.RefreshData();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            cells[i + 1, 0].PutValue(categories[i]); // Column A
+            cells[i + 1, 1].PutValue(regions[i]);   // Column B
+            cells[i + 1, 2].PutValue(sales[i]);     // Column C
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // -------------------------------------------------
+        // 2. Add a pivot table based on the data range
+        // -------------------------------------------------
+        // Data range: A1:C6 (including header row)
+        // Destination: start at cell E3
+        int pivotIndex = worksheet.PivotTables.Add("=Sheet1!A1:C6", "E3", "SalesPivot");
+        PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
+
+        // Add fields to the pivot table
+        pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+        pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+        pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+        // Populate the pivot table with calculated data
+        pivotTable.CalculateData();
+
+        // -------------------------------------------------
+        // 3. Create a style for the pivot table header cells
+        // -------------------------------------------------
+        Style headerStyle = workbook.CreateStyle();
+        headerStyle.Font.Name = "Calibri";
+        headerStyle.Font.Size = 12;
+        headerStyle.Font.IsBold = true;
+        headerStyle.ForegroundColor = Color.LightBlue;
+        headerStyle.Pattern = BackgroundType.Solid;
+
+        // -------------------------------------------------
+        // 4. Apply the style to the header cells inside the pivot area
+        // -------------------------------------------------
+        // The Format(row, column, style) method uses zero‑based indexes
+        // relative to the pivot table area (not the worksheet).
+        // Header for the Row field (Category) is at (0,0)
+        // Header for the Column field (Region) is at (0,1)
+        pivotTable.Format(0, 0, headerStyle);
+        pivotTable.Format(0, 1, headerStyle);
+
+        // -------------------------------------------------
+        // 5. Refresh the pivot table so that the style changes persist
+        // -------------------------------------------------
+        // RefreshData reloads the source data, and CalculateData rebuilds the view.
+        pivotTable.RefreshData();
+        pivotTable.CalculateData();
+
+        // -------------------------------------------------
+        // 6. Save the workbook
+        // -------------------------------------------------
+        string outputPath = "PivotTableRefreshDemo.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

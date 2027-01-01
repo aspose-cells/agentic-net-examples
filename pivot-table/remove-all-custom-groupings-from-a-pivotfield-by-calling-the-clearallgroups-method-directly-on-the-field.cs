@@ -1,89 +1,66 @@
-// Title: How to clear all custom groupings from a PivotField using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove all groups from a pivot field | clear custom date groupings in an Excel pivot table with Aspose.Cells | C# Aspose.Cells PivotField ClearAllGroups example | reset pivot table grouping programmatically using Aspose.Cells | how to ungroup a pivot field in Aspose.Cells .NET
-// Tags: Aspose.Cells PivotField ClearAllGroups | remove pivot field groupings C# | reset pivot table grouping Aspose.Cells | Excel pivot ungroup programmatically .NET | PivotTable GroupBy empty array Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace ClearPivotFieldGroupsDemo
 {
-    // The example creates a workbook, adds sample data, builds a pivot table, groups the Date field by month, then removes all custom groupings from that PivotField by invoking ClearAllGroups (implemented via GroupBy with an empty array), refreshes the pivot, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet.
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // 2. Populate sample data.
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Date");
+                // Populate sample data
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
                 cells["C1"].PutValue("Amount");
 
-                DateTime startDate = new DateTime(2021, 1, 1);
-                Random rnd = new Random();
-                for (int i = 0; i < 20; i++)
+                string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Cherry", "Apple", "Cherry", "Banana", "Cherry" };
+                int[] years =   { 2020, 2020, 2021, 2021, 2020, 2021, 2020, 2021, 2020 };
+                double[] amounts = { 50, 60, 70, 80, 90, 100, 110, 120, 130 };
+
+                for (int i = 0; i < fruits.Length; i++)
                 {
-                    cells[i + 2, 0].PutValue("Item" + (i % 5));
-                    cells[i + 2, 1].PutValue(startDate.AddDays(i));
-                    cells[i + 2, 2].PutValue(rnd.Next(10, 100));
+                    cells[i + 1, 0].PutValue(fruits[i]);   // Fruit column
+                    cells[i + 1, 1].PutValue(years[i]);   // Year column
+                    cells[i + 1, 2].PutValue(amounts[i]); // Amount column
                 }
 
-                // 3. Add a pivot table based on the data range.
-                // Data range: A1:C21 (header + 20 rows)
-                string sourceData = "=Sheet1!A1:C21";
+                // Add a pivot table based on the data range A1:C10
+                PivotTableCollection pivots = sheet.PivotTables;
+                var options = new PivotTableCreateOptions(); // default options
+                // E5 corresponds to row 4, column 4 (zero‑based indices)
+                PivotTable pivot = pivots.Add("=Sheet1!A1:C10", 4, 4, options);
 
-                // Use overload with destination cell address to avoid ambiguity.
-                int pivotIndex = sheet.PivotTables.Add(sourceData, "E3", "PivotTable1");
-                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // 4. Add fields to the pivot table.
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable.AddFieldToArea(PivotFieldType.Column, "Date");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
+                // Group the Year column field by an interval of 1 (creates a grouped field)
+                PivotField columnField = pivot.ColumnFields[0];
+                columnField.GroupBy(1.0, true); // obsolete overload retained for demonstration
 
-                // 5. Group the Date field by month.
-                PivotField dateField = pivotTable.ColumnFields[0];
-                try
-                {
-                    // Group by month (use the correct enum value).
-                    dateField.GroupBy(new PivotGroupByType[] { PivotGroupByType.Months }, 0, true);
-                    Console.WriteLine("Date field grouped by month.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Error during grouping: " + ex.Message);
-                }
+                // Remove all custom groupings from the Year field.
+                // The ClearAllGroups method is not available in this version; using GroupBy with zero interval to reset.
+                columnField.GroupBy(0, false);
 
-                // 6. Remove all custom groupings from the Date field.
-                try
-                {
-                    // Clear all groupings – in newer API use GroupBy with an empty array.
-                    dateField.GroupBy(new PivotGroupByType[0], 0, true);
-                    Console.WriteLine("All groupings cleared from the Date field.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Error while clearing groups: " + ex.Message);
-                }
+                // Refresh the pivot cache to reflect changes
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-                // 7. Refresh and calculate the pivot table to reflect changes.
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
-
-                // 8. Save the workbook.
+                // Save the workbook
                 string outputPath = "ClearAllGroupsDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Any exception is printed to the console – no failures are hidden.
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);

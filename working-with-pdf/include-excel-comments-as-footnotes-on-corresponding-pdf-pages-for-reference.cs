@@ -1,28 +1,22 @@
-// Title: Create PDF pages with Excel cell comments as footnotes using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add Excel comment text as footnote on each PDF page | how to export worksheet comments to PDF footnotes with Aspose.Cells | Aspose.Cells .NET generate PDF with comments listed as footnotes | convert Excel comments to merged footnote rows before saving as PDF in C# | set OnePagePerSheet and include comments as footnotes using Aspose.Cells | extract cell address and comment for PDF footnote using Aspose.Cells API
-// Tags: Aspose.Cells add footnote rows from comments | PDF footnote generation from Excel comments | C# merge cells for footnote span Aspose.Cells | OnePagePerSheet PDF save option Aspose.Cells | extract comment note with cell address Aspose.Cells | style italic gray footnote Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
 namespace ExcelCommentsToPdfFootnotes
 {
-    // The example loads an Excel workbook, collects each worksheet's cell comments, builds a formatted footnote string that includes cell addresses, inserts the footnote as an italic gray merged row after the last data row, and saves the workbook to PDF with one page per sheet using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths (adjust as needed)
+            // Paths – adjust as needed
             string inputExcelPath = "input.xlsx";
             string outputPdfPath = "output.pdf";
 
-            // Verify the input file exists
+            // Verify input file exists
             if (!File.Exists(inputExcelPath))
             {
-                Console.WriteLine($"Error: The file \"{inputExcelPath}\" does not exist.");
+                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" not found.");
                 return;
             }
 
@@ -31,64 +25,74 @@ namespace ExcelCommentsToPdfFootnotes
                 // Load the workbook
                 Workbook workbook = new Workbook(inputExcelPath);
 
-                // Process each worksheet to collect comments and add them as footnotes
-                for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
+                // -----------------------------------------------------------------
+                // 1. Gather comments per worksheet and append them as footnotes
+                // -----------------------------------------------------------------
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
                 {
-                    Worksheet sheet = workbook.Worksheets[sheetIndex];
-                    CommentCollection comments = sheet.Comments;
+                    Worksheet ws = workbook.Worksheets[wsIndex];
+                    CommentCollection comments = ws.Comments;
 
                     if (comments == null || comments.Count == 0)
                         continue; // No comments on this sheet
 
-                    // Build a footnote string that lists each comment with its cell address
-                    List<string> footnoteLines = new List<string>();
+                    // Build footnote text
+                    List<string> commentLines = new List<string>();
                     foreach (Comment comment in comments)
                     {
-                        // Retrieve the cell name using the comment's row and column
-                        string cellName = sheet.Cells[comment.Row, comment.Column].Name;
-                        string note = comment.Note ?? string.Empty;
-                        footnoteLines.Add($"{cellName}: {note}");
+                        // Convert row/column indexes to cell name (e.g., "A1")
+                        string cellName = CellsHelper.CellIndexToName(comment.Row, comment.Column);
+                        commentLines.Add($"{cellName}: {comment.Note}");
                     }
+                    string footnoteText = string.Join(Environment.NewLine, commentLines);
 
-                    // Combine lines into a single footnote text (separate lines with line breaks)
-                    string footnoteText = string.Join(Environment.NewLine, footnoteLines);
+                    // Determine where to place the footnote (first empty row after data)
+                    int lastDataRow = ws.Cells.MaxDataRow;
+                    int footnoteRow = (lastDataRow >= 0 ? lastDataRow + 2 : 1); // leave one empty row
 
-                    // Determine where to place the footnote – after the last used row
-                    int lastRow = sheet.Cells.MaxDataRow;
-                    int footnoteRow = lastRow + 2; // leave one empty row for visual separation
+                    // Determine the range to merge (cover all used columns)
+                    int lastDataColumn = ws.Cells.MaxDataColumn;
+                    int mergeColumnCount = lastDataColumn + 1; // number of columns to merge
 
-                    // Insert the footnote text into the first column of the footnote row
-                    Cell footnoteCell = sheet.Cells[footnoteRow, 0];
+                    // Create the cell for the footnote
+                    Cell footnoteCell = ws.Cells[footnoteRow, 0];
                     footnoteCell.PutValue(footnoteText);
 
-                    // Apply a simple style to make the footnote distinguishable
-                    Style footnoteStyle = workbook.CreateStyle();
-                    footnoteStyle.Font.IsItalic = true;
-                    footnoteStyle.Font.Color = System.Drawing.Color.Gray;
-                    footnoteStyle.IsTextWrapped = true;
-                    footnoteCell.SetStyle(footnoteStyle);
+                    // Merge cells across the used width
+                    if (mergeColumnCount > 0)
+                    {
+                        ws.Cells.CreateRange(footnoteRow, 0, 1, mergeColumnCount).Merge();
+                    }
 
-                    // Optionally merge cells across the used columns to make the footnote span the width of the sheet
-                    int lastColumn = sheet.Cells.MaxDataColumn;
-                    if (lastColumn > 0)
-                        sheet.Cells.Merge(footnoteRow, 0, 1, lastColumn + 1);
+                    // Apply a style for smaller italic font
+                    Style style = footnoteCell.GetStyle();
+                    style.Font.Size = 9;
+                    style.Font.IsItalic = true;
+                    footnoteCell.SetStyle(style);
                 }
 
-                // Configure PDF save options
+                // -----------------------------------------------------------------
+                // 2. Save workbook to PDF – one page per sheet
+                // -----------------------------------------------------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
                     OnePagePerSheet = true
                 };
 
-                // Save the workbook as PDF
-                workbook.Save(outputPdfPath, pdfOptions);
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                Console.WriteLine($"PDF successfully created at \"{outputPdfPath}\" with comments added as footnotes.");
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook with footnotes saved to PDF \"{outputPdfPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

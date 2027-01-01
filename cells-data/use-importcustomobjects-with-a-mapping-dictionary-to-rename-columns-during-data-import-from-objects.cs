@@ -1,6 +1,6 @@
-// Title: Rename Excel column headers while importing custom objects with ImportCustomObjects in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells import custom objects with custom column names | How to map object property names to Excel headers using ImportCustomObjects | Replace default headers after ImportCustomObjects in Aspose.Cells | Use a dictionary to rename columns during Aspose.Cells data import | ImportCustomObjects with ImportTableOptions and column mapping in .NET
-// Tags: ImportCustomObjects column header mapping | Aspose.Cells rename imported columns | C# import custom objects to Excel with custom headers | ImportTableOptions show field names | dictionary based column renaming Aspose.Cells
+// Title: Import a list of C# objects into Excel with custom column headers using Aspose.Cells ImportCustomObjects
+// Common Searches: C# Aspose.Cells import list of objects with custom column names | Rename Excel headers after using ImportCustomObjects in Aspose.Cells | Map object properties to different Excel column titles using Aspose.Cells C# | ImportCustomObjects overload example for custom headers in C# | Set custom column headers when importing custom objects to a worksheet with Aspose.Cells
+// Tags: ImportCustomObjects custom header mapping | Aspose.Cells import object list C# | Excel column renaming after data import | C# workbook save with custom column titles | Aspose.Cells property order import
 
 using System;
 using System.Collections.Generic;
@@ -9,18 +9,16 @@ using Aspose.Cells;
 namespace ImportCustomObjectsDemo
 {
     // Sample data class
-    // The example creates a workbook, imports an array of Person objects using ImportCustomObjects, then replaces the automatically generated header cells with custom names defined in a dictionary, and finally saves the worksheet as an Excel file.
+    // The example creates a workbook, defines a Person class, and uses the ImportCustomObjects overload to import a List<Person> into the first worksheet. After import, it replaces the default column names with custom headers "Name" and "Years", auto‑fits the columns, and saves the file as ImportCustomObjectsWithMapping.xlsx.
     public class Person
     {
         public string FirstName { get; set; }
-        public string LastName  { get; set; }
-        public int    Age       { get; set; }
+        public int Age { get; set; }
 
-        public Person(string firstName, string lastName, int age)
+        public Person(string firstName, int age)
         {
             FirstName = firstName;
-            LastName  = lastName;
-            Age       = age;
+            Age = age;
         }
     }
 
@@ -32,57 +30,50 @@ namespace ImportCustomObjectsDemo
             {
                 // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
                 // 2. Prepare a collection of custom objects
-                Person[] people = new Person[]
+                List<Person> people = new List<Person>
                 {
-                    new Person("John",   "Doe",      30),
-                    new Person("Alice",  "Smith",    25),
-                    new Person("Robert", "Johnson",  40)
+                    new Person("John", 30),
+                    new Person("Alice", 25),
+                    new Person("Bob", 40)
                 };
 
-                // 3. Define a column‑mapping dictionary to rename the properties
-                //    Key   = original property name
-                //    Value = desired column header in the worksheet
-                Dictionary<string, string> columnMapping = new Dictionary<string, string>()
-                {
-                    { "FirstName", "First Name" },
-                    { "LastName",  "Surname"    },
-                    { "Age",       "Years"      }
-                };
+                // 3. Define property order and import options
+                //    Property names correspond to Person's properties
+                string[] propertyNames = new[] { "FirstName", "Age" };
+                bool includeColumnNames = false;   // we'll set custom headers manually
+                int startRow = 0;
+                int startColumn = 0;
+                int importRows = people.Count;     // number of rows to import
+                bool insertRows = true;            // insert rows for the data
+                string dateFormatString = "";      // not used for this data
+                bool isVertical = false;           // each object occupies a row
 
-                // 4. Set import options (show column headers)
-                ImportTableOptions importOptions = new ImportTableOptions
-                {
-                    IsFieldNameShown = true   // Show the column headers (original names)
-                };
-
-                // 5. Import the custom objects starting at cell A1 (row 0, column 0)
-                //    The method returns the number of rows imported (including header row)
-                int rowsImported = sheet.Cells.ImportCustomObjects(
+                // 4. Import the custom objects into the worksheet using the correct overload
+                int importedRows = worksheet.Cells.ImportCustomObjects(
                     people,
-                    0,               // startRow
-                    0,               // startColumn
-                    importOptions    // import options
-                );
+                    propertyNames,
+                    includeColumnNames,
+                    startRow,
+                    startColumn,
+                    importRows,
+                    insertRows,
+                    dateFormatString,
+                    isVertical);
 
-                // 6. Rename the header cells according to the mapping dictionary
-                //    The header row is the first imported row (row index 0)
-                string[] propertyOrder = { "FirstName", "LastName", "Age" };
-                for (int col = 0; col < propertyOrder.Length; col++)
-                {
-                    string originalName = propertyOrder[col];
-                    if (columnMapping.TryGetValue(originalName, out string mappedName))
-                    {
-                        sheet.Cells[0, col].PutValue(mappedName);
-                    }
-                }
+                // 5. Rename the header columns according to the desired mapping
+                worksheet.Cells[0, 0].PutValue("Name");
+                worksheet.Cells[0, 1].PutValue("Years");
 
-                Console.WriteLine($"Successfully imported {rowsImported - 1} data rows (plus header).");
+                Console.WriteLine($"Successfully imported {importedRows} rows (including header).");
 
-                // 7. Save the workbook
-                string outputPath = "ImportCustomObjectsDemo.xlsx";
+                // 6. Auto‑fit the columns for better appearance
+                worksheet.AutoFitColumns();
+
+                // 7. Save the workbook to disk
+                string outputPath = "ImportCustomObjectsWithMapping.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
@@ -90,7 +81,6 @@ namespace ImportCustomObjectsDemo
             {
                 Console.WriteLine("An error occurred during the import process:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

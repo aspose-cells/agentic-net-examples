@@ -1,74 +1,92 @@
-// Title: Convert a CSV file to XLSX and apply a list‑type data validation to column B using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add dropdown list validation to column B after converting CSV to Excel | How to set ValidationType.List for a range of cells in a workbook created from CSV with Aspose.Cells | C# code to clear existing validations and create a list validation in B2:B100 using Aspose.Cells | Convert CSV to XLSX and restrict values with a data validation list in Aspose.Cells .NET example
-// Tags: CSV to XLSX conversion with Aspose.Cells | list data validation in Aspose.Cells C# | apply ValidationType.List to cell range using Aspose.Cells | clear worksheet validations Aspose.Cells | configure validation error message Aspose.Cells
+// Title: Convert CSV to XLSX and add a list‑type data validation dropdown to column C using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to convert a CSV file to XLSX and set a dropdown list validation on a column with Aspose.Cells | How to apply list data validation to column C after loading CSV into a workbook using Aspose.Cells .NET | Aspose.Cells example for adding in‑cell dropdown validation to a range of rows in an exported Excel file | Load CSV with LoadOptions and create data validation list in Aspose.Cells C# tutorial | Restrict values in an Excel column to predefined options when converting from CSV using Aspose.Cells
+// Tags: csv to xlsx conversion aspocells c# | aspocells list validation dropdown | worksheet validation collection aspocells | loadoptions csv delimiter aspocells | cellarea range data validation c#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads a CSV file (or creates a new workbook if missing), clears any existing validations, adds a list‑type validation with predefined options to cells B2:B100, sets an error title and message, and saves the result as an XLSX workbook using Aspose.Cells for .NET.
-class Program
+namespace CsvToXlsxWithValidation
 {
-    static void Main()
+    // The sample loads a CSV file into an Aspose.Cells Workbook using LoadOptions, defines a CellArea covering rows 1‑100 of column C, adds a list‑type validation with predefined options (Option1, Option2, Option3) including input and error messages, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.csv";
-            string outputPath = "output.xlsx";
+            // Define input CSV and output XLSX file paths.
+            // You can change these paths as needed or pass them via command‑line arguments.
+            string csvPath = args.Length > 0 ? args[0] : "input.csv";
+            string xlsxPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Load the CSV file if it exists; otherwise create a new workbook
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // Verify that the CSV file exists.
+            if (!File.Exists(csvPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create an empty workbook with a single worksheet
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                Console.Error.WriteLine($"Error: CSV file not found at '{csvPath}'.");
+                return;
             }
 
-            // Get the first worksheet (the CSV data is loaded here)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Access the collection of data validations for the worksheet
-            ValidationCollection validations = sheet.Validations;
-
-            // Optional: clear existing validations
-            validations.Clear();
-
-            // Define the cell range for the validation (B2:B100)
-            CellArea area = new CellArea
+            try
             {
-                StartRow = 1,      // Row 2 (0‑based index)
-                StartColumn = 1,   // Column B (0‑based index)
-                EndRow = 99,       // Row 100
-                EndColumn = 1      // Column B
-            };
+                // -----------------------------------------------------------------
+                // 1. Load the CSV file into a Workbook.
+                // -----------------------------------------------------------------
+                // Aspose.Cells can directly load CSV files. The LoadOptions object
+                // allows us to specify the delimiter, encoding, etc., if the defaults
+                // are not suitable.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+                // Example: if your CSV uses semicolon as delimiter uncomment the line below.
+                // loadOptions.CsvSeparator = ';';
 
-            // Add a new validation rule for the specified area
-            int validationIndex = validations.Add(area);
-            Validation validation = validations[validationIndex];
+                Workbook workbook = new Workbook(csvPath, loadOptions);
 
-            // Set the validation type to a list (drop‑down) and define allowed values
-            validation.Type = ValidationType.List;
-            validation.Operator = OperatorType.Equal;
-            // The list of allowed values (comma‑separated) must be enclosed in double quotes
-            validation.Formula1 = "\"Option1,Option2,Option3\"";
+                // -----------------------------------------------------------------
+                // 2. Add a data‑validation rule to restrict values in a specific column.
+                // -----------------------------------------------------------------
+                // For this example we restrict values in column C (zero‑based index 2)
+                // to a predefined list: "Option1", "Option2", "Option3".
+                // The validation will be applied to rows 1‑100 (zero‑based rows 0‑99).
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Configure the error message that appears when an invalid value is entered
-            validation.ShowError = true;
-            validation.ErrorTitle = "Invalid entry";
-            validation.ErrorMessage = "Please select a value from the list.";
+                // Define the area that the validation will cover.
+                CellArea validationArea = new CellArea
+                {
+                    StartRow = 0,      // Row 1
+                    EndRow = 99,       // Row 100
+                    StartColumn = 2,   // Column C
+                    EndColumn = 2      // Column C
+                };
 
-            // Save the workbook as an XLSX file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add a new validation to the worksheet's ValidationCollection.
+                int validationIndex = worksheet.Validations.Add(validationArea);
+                Validation validation = worksheet.Validations[validationIndex];
+
+                // Configure the validation as a List type.
+                validation.Type = ValidationType.List;
+                validation.InCellDropDown = true; // Show dropdown arrow.
+                // The list items are supplied as a comma‑separated string.
+                validation.Formula1 = "Option1,Option2,Option3";
+
+                // Optional: user‑friendly messages.
+                validation.InputTitle = "Select an option";
+                validation.InputMessage = "Please choose one of the predefined options.";
+                validation.ErrorTitle = "Invalid entry";
+                validation.ErrorMessage = "The value you entered is not in the allowed list.";
+                validation.ShowInput = true;
+                validation.ShowError = true;
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as XLSX.
+                // -----------------------------------------------------------------
+                workbook.Save(xlsxPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully converted '{csvPath}' to '{xlsxPath}' and added validation.");
+            }
+            catch (Exception ex)
+            {
+                // Output the full exception details – never hide failures.
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

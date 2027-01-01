@@ -4,20 +4,25 @@ description: C# examples for inserting and deleting rows and columns, hiding, sh
 product: Aspose.Cells for .NET
 category: rows-and-columns
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 138
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **138 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Manage Excel Rows and Columns in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for rows and columns workflows in C# without Microsoft Excel. This category contains 148 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for rows and columns workflows in C# without Microsoft Excel. This category contains 138 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Rows and Columns |
-| Examples | 148 standalone `.cs` files |
+| Examples | 138 standalone `.cs` files |
 | Primary APIs | `Cells.InsertRows`, `Cells.DeleteRows`, `Cells.InsertColumns`, `Cells.DeleteColumns` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -94,7 +99,7 @@ Expected outcome: A second row exists and A2 contains `Inserted row`.
 ```bash
 dotnet new console -n RowsAndColumnsExample
 cd RowsAndColumnsExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

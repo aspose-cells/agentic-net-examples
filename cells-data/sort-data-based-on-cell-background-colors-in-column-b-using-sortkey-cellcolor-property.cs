@@ -1,72 +1,84 @@
-// Title: Sort Excel rows by cell background color in column B using Aspose.Cells DataSorter (C#)
-// Common Searches: C# Aspose.Cells sort worksheet rows by cell fill color | How to use DataSorter AddKey with SortOnType.CellColor in .NET | Sorting Excel data based on background color of a column using Aspose.Cells | Example of sorting Excel range by cell color with Aspose.Cells C# | Aspose.Cells sort rows by column B color ascending
-// Tags: Aspose.Cells DataSorter cell color sort | C# Excel row ordering by background color | SortOnType.CellColor Aspose.Cells example | Excel column B color based sorting with Aspose | DataSorter AddKey SortOnType.CellColor usage
+// Title: Sorting Excel worksheet rows by cell background color in column B using Aspose.Cells DataSorter (C#)
+// Common Searches: C# Aspose.Cells sort rows by cell background color column B | Using Aspose.Cells DataSorter to order Excel rows based on cell color | Sort Excel data by cell color with Aspose.Cells in .NET | Aspose.Cells SortOnType.CellColor example for C# | How to sort a range in Excel by background color using Aspose.Cells API
+// Tags: Aspose.Cells DataSorter SortOnType.CellColor C# | Excel row sorting by cell background color Aspose | C# sort worksheet range by cell color Aspose.Cells | DataSorter color based sorting Xlsx Aspose | Apply cell style and sort by color Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// The sample creates a workbook, fills column B with distinct background colors, adds a DataSorter key on column B using SortOnType.CellColor, sorts the defined range in ascending order, and saves the result to 'SortedByCellColor.xlsx'.
+// The example creates a workbook, fills columns A and B with items and category names, applies solid background colors to the category cells, defines a sort area covering both columns, adds a DataSorter key that sorts rows by the background color of column B using SortOnType.CellColor, executes the sort, and saves the result as SortedByCellColor.xlsx.
 class Program
 {
     static void Main()
     {
-        const string outputPath = "SortedByCellColor.xlsx";
-
         try
         {
+            // Path to output file
+            const string outputPath = "SortedByCellColor.xlsx";
+
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
             Cells cells = sheet.Cells;
 
-            // Sample data
-            string[] items = { "Apple", "Banana", "Cherry", "Date", "Elderberry", "Fig", "Grape" };
-            Color[] colors = {
-                Color.LightGreen,
-                Color.LightCoral,
-                Color.LightBlue,
-                Color.LightYellow,
-                Color.LightGray,
-                Color.LightPink,
-                Color.LightSalmon
+            // Sample data: Column A = Item, Column B = Category (colored)
+            string[,] data = new string[,]
+            {
+                { "Item", "Category" },
+                { "Apple",  "Red" },
+                { "Banana", "Yellow" },
+                { "Grape",  "Purple" },
+                { "Lemon",  "Yellow" },
+                { "Cherry", "Red" },
+                { "Plum",   "Purple" }
             };
 
-            // Header
-            cells["A1"].PutValue("Item");
-            cells["B1"].PutValue("Category");
-
-            // Fill rows and apply background colors to column B
-            for (int i = 0; i < items.Length; i++)
+            // Populate the worksheet and apply background colors in column B
+            for (int r = 0; r < data.GetLength(0); r++)
             {
-                int row = i + 1; // data starts at row 2 (index 1)
-                cells[row, 0].PutValue(items[i]);          // Column A
-                cells[row, 1].PutValue($"Group {i + 1}"); // Column B (value not used for sorting)
+                // Column A values
+                cells[r, 0].PutValue(data[r, 0]);
 
-                Style style = cells[row, 1].GetStyle();
-                style.ForegroundColor = colors[i];          // Set background color directly
+                // Column B values (category name)
+                cells[r, 1].PutValue(data[r, 1]);
+
+                // Skip header row for coloring
+                if (r == 0) continue;
+
+                // Apply background color based on category text
+                Color bgColor = data[r, 1] switch
+                {
+                    "Red"    => Color.Red,
+                    "Yellow" => Color.Yellow,
+                    "Purple" => Color.Purple,
+                    _        => Color.White
+                };
+
+                Style style = workbook.CreateStyle();
+                style.ForegroundColor = bgColor;
                 style.Pattern = BackgroundType.Solid;
-                cells[row, 1].SetStyle(style);
+                cells[r, 1].SetStyle(style);
             }
 
-            // Define the range that contains the data (including header)
-            int startRow = 0;
-            int startColumn = 0;
-            int totalRows = items.Length + 1;
-            int totalColumns = 2;
+            // Define the range to sort (including header row)
+            CellArea sortArea = new CellArea
+            {
+                StartRow = 0,
+                EndRow = data.GetLength(0) - 1,
+                StartColumn = 0,
+                EndColumn = 1   // only columns A and B are relevant
+            };
 
             // Configure the DataSorter to sort by the background color of column B (index 1)
             DataSorter sorter = workbook.DataSorter;
-            // No ClearKeys method; simply add the required key
             sorter.AddKey(1, SortOnType.CellColor, SortOrder.Ascending, null);
 
             // Perform the sort
-            sorter.Sort(cells, startRow, startColumn, totalRows, totalColumns);
-            Console.WriteLine("Data sorted successfully based on cell background colors in column B.");
+            sorter.Sort(cells, sortArea);
 
-            // Save the workbook
+            // Save the result
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Data has been sorted by cell background color in column B.");
         }
         catch (Exception ex)
         {

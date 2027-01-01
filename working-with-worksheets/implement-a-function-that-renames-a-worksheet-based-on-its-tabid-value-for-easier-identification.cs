@@ -1,82 +1,139 @@
-// Title: Rename Excel worksheets by TabId with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to rename Excel sheets using their TabId with Aspose.Cells | How to change worksheet names to include TabId in Aspose.Cells .NET | Programmatically set worksheet name based on TabId in a workbook using Aspose.Cells | Aspose.Cells example for iterating worksheets and updating names by TabId | Rename Excel worksheet names to Sheet_{TabId} using Aspose.Cells C#
-// Tags: rename worksheet by TabId Aspose.Cells | set worksheet name programmatically C# | Aspose.Cells workbook worksheet iteration | Excel sheet name length limit handling Aspose | load and save workbook Aspose.Cells C#
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetTabIdRenamer
+namespace AsposeCellsRenameByTabId
 {
-    // The sample loads an Excel workbook with Aspose.Cells, iterates through each worksheet, and renames it to "Sheet_{TabId}" (truncated to Excel's 31‑character limit). It logs the original name and TabId, then saves the modified workbook to a new file.
     class Program
     {
-        /// <param name="workbook">The workbook whose worksheets will be renamed.</param>
-        static void RenameWorksheetsByTabId(Workbook workbook)
+        /// <summary>
+        /// Renames the given worksheet using its TabId.
+        /// The new name will be in the format "Sheet_{TabId}".
+        /// If a name conflict occurs, a numeric suffix is appended to make it unique.
+        /// </summary>
+        /// <param name="worksheet">The worksheet to rename.</param>
+        /// <param name="existingNames">Set of names already used in the workbook (for conflict detection).</param>
+        private static void RenameWorksheetByTabId(Worksheet worksheet, HashSet<string> existingNames)
         {
-            if (workbook == null) throw new ArgumentNullException(nameof(workbook));
+            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
 
-            foreach (Worksheet sheet in workbook.Worksheets)
+            int tabId = worksheet.TabId;
+            string baseName = $"Sheet_{tabId}";
+            string newName = baseName;
+            int suffix = 1;
+
+            // Ensure the name is unique within the workbook and respects Excel's 31‑character limit
+            while (existingNames.Contains(newName) || newName.Length > 31)
             {
-                // Preserve the original name for logging
-                string originalName = sheet.Name;
-                int tabId = sheet.TabId;
-
-                // Construct a new name that includes the TabId.
-                // Ensure the name does not exceed Excel's 31‑character limit.
-                string newName = $"Sheet_{tabId}";
-                if (newName.Length > 31)
+                // Trim base name if necessary to keep total length <= 31
+                int maxBaseLength = 31 - suffix.ToString().Length - 1; // for '_' separator
+                string trimmedBase = baseName;
+                if (trimmedBase.Length > maxBaseLength)
                 {
-                    newName = newName.Substring(0, 31);
+                    trimmedBase = trimmedBase.Substring(0, maxBaseLength);
                 }
+                newName = $"{trimmedBase}_{suffix}";
+                suffix++;
+            }
 
-                // Apply the new name.
-                sheet.Name = newName;
+            worksheet.Name = newName;
+            existingNames.Add(newName);
+            Console.WriteLine($"Worksheet with TabId {tabId} renamed to \"{newName}\".");
+        }
 
-                Console.WriteLine($"Renamed worksheet \"{originalName}\" (TabId={tabId}) to \"{newName}\".");
+        /// <summary>
+        /// Demonstrates renaming all worksheets in a workbook based on their TabId.
+        /// </summary>
+        /// <param name="inputPath">Path to the source workbook.</param>
+        /// <param name="outputPath">Path where the modified workbook will be saved.</param>
+        private static void ProcessWorkbook(string inputPath, string outputPath)
+        {
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                // Create a sample workbook with three sheets and custom TabIds
+                Workbook sample = new Workbook();
+                sample.Worksheets[0].Name = "Original1";
+                sample.Worksheets[0].TabId = 101;
+
+                Worksheet ws2 = sample.Worksheets.Add("Original2");
+                ws2.TabId = 202;
+
+                Worksheet ws3 = sample.Worksheets.Add("Original3");
+                ws3.TabId = 303;
+
+                sample.Save(inputPath);
+                Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+            }
+
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+
+            // Keep track of names to avoid duplicates
+            HashSet<string> existingNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                existingNames.Add(ws.Name);
+            }
+
+            // Rename each worksheet based on its TabId
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                try
+                {
+                    RenameWorksheetByTabId(ws, existingNames);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error renaming worksheet \"{ws.Name}\": {ex.Message}");
+                }
+            }
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with renamed sheets to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook to \"{outputPath}\": {ex.Message}");
             }
         }
 
         static void Main(string[] args)
         {
-            // Expect at least one argument: the path to the input workbook.
-            // Optional second argument: the path for the output workbook.
-            if (args.Length < 1)
+            // Expected arguments: [inputFile] [outputFile]
+            string inputFile;
+            string outputFile;
+
+            if (args.Length >= 2)
             {
-                Console.WriteLine("Usage: WorksheetTabIdRenamer <inputWorkbookPath> [outputWorkbookPath]");
-                return;
+                inputFile = args[0];
+                outputFile = args[1];
+            }
+            else
+            {
+                // Default file names in the current directory
+                inputFile = Path.Combine(Directory.GetCurrentDirectory(), "input.xlsx");
+                outputFile = Path.Combine(Directory.GetCurrentDirectory(), "output.xlsx");
+                Console.WriteLine("Usage: AsposeCellsRenameByTabId.exe <inputFile> <outputFile>");
+                Console.WriteLine($"No arguments supplied. Falling back to default files:");
+                Console.WriteLine($"  Input : {inputFile}");
+                Console.WriteLine($"  Output: {outputFile}");
             }
 
-            string inputPath = args[0];
-            string outputPath = args.Length >= 2 ? args[1] : Path.Combine(
-                Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
-                Path.GetFileNameWithoutExtension(inputPath) + "_Renamed" + Path.GetExtension(inputPath));
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook from the specified file.
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" with {workbook.Worksheets.Count} worksheet(s).");
-
-                // Rename worksheets based on their TabId.
-                RenameWorksheetsByTabId(workbook);
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            ProcessWorkbook(inputFile, outputFile);
         }
     }
 }

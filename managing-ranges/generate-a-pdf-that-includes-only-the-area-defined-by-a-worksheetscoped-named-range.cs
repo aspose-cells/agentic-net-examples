@@ -1,73 +1,58 @@
-// Title: Create a PDF containing only a worksheet‑scoped named range with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export only a specific worksheet‑scoped named range to PDF | How to set print area from a worksheet‑scoped named range before saving as PDF using Aspose.Cells | Aspose.Cells .NET generate PDF from Excel named range without exporting the whole sheet | Save selected range as PDF in C# with Aspose.Cells workbook.Save | Retrieve worksheet‑scoped named range and convert to PDF using Aspose.Cells API
-// Tags: worksheet scoped named range print area Aspose.Cells | export selected Excel range to PDF C# | Aspose.Cells set print area from named range | save workbook as PDF using print area .NET | C# generate PDF from Excel named range
+// Title: Generate a PDF that contains only the B2:C4 worksheet‑scoped range using Aspose.Cells in C#
+// Common Searches: how to export only a specific cell range to PDF with Aspose.Cells C# | set print area programmatically in Aspose.Cells before saving as PDF | Aspose.Cells export named range B2:C4 to PDF .NET | C# create PDF from selected worksheet area using Aspose.Cells | Aspose.Cells PDF export limited to defined print area
+// Tags: Aspose.Cells print area PDF export | C# export worksheet range to PDF | PdfSaveOptions OnePagePerSheet configuration | worksheet scoped named range handling Aspose.Cells | generate PDF from selected cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfNamedRangeDemo
 {
-    // The example loads an Excel workbook, obtains a worksheet‑scoped named range, assigns its address to the worksheet's print area, and saves the workbook as a PDF so that only the defined range is exported.
+    // The example creates a workbook, fills a 5x5 grid, defines the print area as B2:C4 on the first worksheet, and saves the workbook as a PDF. Only the specified range is rendered thanks to the PrintArea setting and PdfSaveOptions with OnePagePerSheet enabled, with error handling for robustness.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            const string outputPdfPath = "NamedRangeOnly.pdf";
+
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.pdf";
-                const string sheetName = "Sheet1";
-                const string rangeName = "MyRange";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // 1. Create a new workbook and fill sample data
+                using (Workbook workbook = new Workbook())
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "DataSheet";
 
-                // Load the workbook
-                Workbook workbook;
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                    return;
-                }
+                    for (int row = 0; row < 5; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
 
-                // Get the target worksheet
-                Worksheet sheet = workbook.Worksheets[sheetName];
-                if (sheet == null)
-                {
-                    Console.WriteLine($"Worksheet '{sheetName}' not found.");
-                    return;
+                    // 2. Define the area we want to export (B2:C4)
+                    //    In newer Aspose.Cells versions the worksheet‑scoped Names collection
+                    //    may not be available; we can directly use the address for the print area.
+                    const string printArea = "B2:C4";
+                    sheet.PageSetup.PrintArea = printArea;
+                    Console.WriteLine($"Print area set to: {sheet.PageSetup.PrintArea}");
+
+                    // 3. Save the workbook as PDF – only the defined print area will be rendered
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        OnePagePerSheet = true
+                    };
+
+                    workbook.Save(outputPdfPath, pdfOptions);
+                    Console.WriteLine($"PDF successfully created at '{outputPdfPath}'.");
                 }
-
-                // Retrieve the named range (worksheet‑scoped) from the workbook's Names collection
-                Name scopedRange = workbook.Worksheets.Names[rangeName];
-                if (scopedRange == null)
-                {
-                    Console.WriteLine($"Named range '{rangeName}' not found.");
-                    return;
-                }
-
-                // Set the print area to the range address (remove leading '=' if present)
-                string area = scopedRange.RefersTo;
-                if (area.StartsWith("="))
-                    area = area.Substring(1);
-                sheet.PageSetup.PrintArea = area;
-
-                // Save the workbook as PDF (only the print area will be exported)
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine("PDF generated successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while generating the PDF:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

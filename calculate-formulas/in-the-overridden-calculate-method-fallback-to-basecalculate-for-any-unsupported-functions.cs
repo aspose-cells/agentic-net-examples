@@ -1,76 +1,110 @@
-// Title: Implementing a fallback to Workbook.CalculateFormula in a custom Aspose.Cells calculation method (C#)
-// Common Searches: c# override workbook.Calculate method with Aspose.Cells and fallback to base.CalculateFormula | how to handle unsupported Excel functions in Aspose.Cells custom calculation logic | Aspose.Cells custom workbook class using try‑catch around CalculateFormula | fallback to base calculation when pre‑calculation code throws exception in Aspose.Cells | using Aspose.Cells to calculate a workbook after loading a template with custom logic
-// Tags: custom workbook calculation Aspose.Cells C# | base.CalculateFormula fallback pattern | override CalculateFormula with error handling | unsupported Excel functions handling Aspose.Cells | try‑catch workbook calculation Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace CustomFunctionDemo
 {
-    // The example defines a CustomWorkbook class that inherits from Aspose.Cells.Workbook and adds a Calculate method. Custom pre‑calculation steps can be placed before calling base.CalculateFormula(). The method is wrapped in a try‑catch block so that if an exception occurs—such as when an Excel function is not supported—the calculation is retried by invoking the base method again, guaranteeing the workbook is processed. The program loads a template workbook if it exists, otherwise creates a new one, runs the custom calculation, and saves the result to an output file.
-    public class CustomWorkbook : Workbook
+    // Custom calculation engine that handles a user‑defined function "MYFUNC".
+    // For any other function it does nothing, allowing the default engine to calculate it.
+    public class MyCustomEngine : AbstractCalculationEngine
     {
-        // Default constructor – creates an empty workbook.
-        public CustomWorkbook() : base()
-        {
-        }
-
-        // Constructor that loads a workbook from a file.
-        public CustomWorkbook(string filePath) : base(filePath)
-        {
-        }
-
-        // Custom calculation method with error handling.
-        public void Calculate()
+        public override void Calculate(CalculationData data)
         {
             try
             {
-                // Insert any custom pre‑calculation logic here.
-                // ...
+                // Check if the function name matches our custom function (case‑insensitive).
+                if (string.Equals(data.FunctionName, "MYFUNC", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Simple example: MYFUNC returns the sum of all numeric arguments.
+                    double sum = 0;
+                    for (int i = 0; i < data.ParamCount; i++)
+                    {
+                        object param = data.GetParamValue(i);
 
-                // Execute the standard workbook calculation.
-                base.CalculateFormula();
+                        // Direct numeric values.
+                        if (param is double d)
+                        {
+                            sum += d;
+                        }
+                        else if (param is int iVal)
+                        {
+                            sum += iVal;
+                        }
+                        // Numeric strings.
+                        else if (param is string s && double.TryParse(s, out double parsed))
+                        {
+                            sum += parsed;
+                        }
+                        // Ranges represented as a 2‑D object array.
+                        else if (param is object[,] arr)
+                        {
+                            foreach (var cellVal in arr)
+                            {
+                                if (cellVal is double d2) sum += d2;
+                                else if (cellVal is int i2) sum += i2;
+                                else if (cellVal is string s2 && double.TryParse(s2, out double p2)) sum += p2;
+                            }
+                        }
+                    }
+
+                    // Set the calculated result for the custom function.
+                    data.CalculatedValue = sum;
+                }
+                // For all other functions we simply exit; the default calculation engine will handle them.
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Fallback: ensure the workbook is still calculated.
-                base.CalculateFormula();
+                // In case of unexpected errors, log or handle as needed.
+                Console.WriteLine($"Error in custom engine: {ex.Message}");
             }
         }
     }
 
-    public class Program
+    class Program
     {
-        public static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "template.xlsx";
-                CustomWorkbook workbook;
+                // Create a new workbook and obtain the first worksheet.
+                Workbook wb = new Workbook();
+                Worksheet sheet = wb.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                if (File.Exists(inputPath))
+                // Populate some sample data.
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["A3"].PutValue(30);
+                cells["B1"].PutValue(5);
+                cells["B2"].PutValue(15);
+                cells["B3"].PutValue(25);
+
+                // Use a standard Excel function (SUM) and the custom function (MYFUNC).
+                cells["C1"].Formula = "=SUM(A1:A3)";          // Expected result: 60
+                cells["C2"].Formula = "=MYFUNC(A1:A3)";      // Expected result: 60 (custom sum)
+                cells["C3"].Formula = "=MYFUNC(A1, B1)";     // Expected result: 15 (10 + 5)
+                cells["C4"].Formula = "=AVERAGE(A1:A3)";     // Expected result: 20 (fallback to base)
+
+                // Configure calculation options to use our custom engine.
+                CalculationOptions options = new CalculationOptions
                 {
-                    // Load existing workbook.
-                    workbook = new CustomWorkbook(inputPath);
-                }
-                else
-                {
-                    // Create a new workbook if template not found.
-                    workbook = new CustomWorkbook();
-                }
+                    CustomEngine = new MyCustomEngine()
+                };
 
-                // Perform custom calculation.
-                workbook.Calculate();
+                // Perform formula calculation.
+                wb.CalculateFormula(options);
 
-                // Save result.
-                string outputPath = "output.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Output the results to the console.
+                Console.WriteLine("C1 (SUM)          = " + cells["C1"].Value);
+                Console.WriteLine("C2 (MYFUNC range) = " + cells["C2"].Value);
+                Console.WriteLine("C3 (MYFUNC args)  = " + cells["C3"].Value);
+                Console.WriteLine("C4 (AVERAGE)      = " + cells["C4"].Value);
+
+                // Save the workbook to verify the calculated values.
+                wb.Save("CustomFunctionDemo.xlsx", SaveFormat.Xlsx);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

@@ -1,63 +1,95 @@
-// Title: Create transparent PNG images from each sheet of a CSV workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export CSV worksheet to PNG with transparent background | How to render CSV sheets as transparent PNG files in .NET | Using ImageOrPrintOptions Transparent property to generate PNG from CSV workbook | Convert each worksheet in a CSV file to PNG with alpha channel using Aspose.Cells | C# code to load CSV with LoadOptions and save sheets as transparent PNG
-// Tags: CSV workbook to transparent PNG conversion Aspose.Cells | ImageOrPrintOptions PNG transparency setting C# | SheetRender ToImage PNG output Aspose.Cells | LoadOptions LoadFormat.Csv Aspose.Cells | export worksheet as PNG with alpha channel .NET
+// Title: Generate transparent PNG images from a CSV workbook using Aspose.Cells for .NET (C#)
+// Common Searches: how to render a CSV worksheet to PNG with transparent background using Aspose.Cells C# | Aspose.Cells export CSV to multi‑page PNG with transparency in .NET | set transparent background for PNG output when converting CSV to image with Aspose.Cells | fit CSV data to a single page PNG using ImageOrPrintOptions in C# | C# code example for converting CSV to transparent PNG files with Aspose.Cells
+// Tags: Aspose.Cells CSV to transparent PNG conversion | ImageOrPrintOptions transparent PNG rendering | SheetRender multi‑page PNG export | fit worksheet to single page Aspose.Cells | C# CSV workbook image export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example verifies the CSV file, loads it into an Aspose.Cells Workbook with LoadOptions for CSV, then iterates through all worksheets. For each sheet it configures ImageOrPrintOptions with Transparent enabled, renders the first page via SheetRender, and saves the result as a PNG file (Sheet1.png, Sheet2.png, …) preserving a transparent background, while handling any rendering errors.
-class Program
+namespace CsvToTransparentPng
 {
-    static void Main()
+    // This example loads a CSV file into an Aspose.Cells Workbook, defines the used range as the print area, and configures ImageOrPrintOptions to produce PNG images with a transparent background at 300 DPI. Using SheetRender, each worksheet page is rendered to a separate PNG file while fitting the content to a single page, and resources are properly disposed after rendering.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.csv";
-
-            // Verify that the input CSV file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine the CSV file path
+            string csvPath;
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                csvPath = args[0];
+            }
+            else
+            {
+                // Default CSV file name in the executable directory
+                csvPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.csv");
+                if (!File.Exists(csvPath))
+                {
+                    Console.WriteLine("CSV file not found. Provide a valid path as a command‑line argument or place 'input.csv' beside the executable.");
+                    return;
+                }
             }
 
-            // Load the CSV file into a workbook
-            var loadOptions = new LoadOptions(LoadFormat.Csv);
-            var workbook = new Workbook(inputPath, loadOptions);
-
-            // Iterate through each worksheet in the workbook
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            try
             {
-                var sheet = workbook.Worksheets[i];
+                // Load the CSV file into a workbook
+                Workbook workbook = new Workbook(csvPath);
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Set image options: enable transparent background for PNG output
-                var imgOptions = new ImageOrPrintOptions
+                // Adjust page setup so the whole sheet fits on one page
+                PageSetup pageSetup = sheet.PageSetup;
+                var maxRange = sheet.Cells.MaxDisplayRange; // Returns a Range object
+
+                // Build print area address (e.g., "A1:D10")
+                string startCell = CellsHelper.CellIndexToName(maxRange.FirstRow, maxRange.FirstColumn);
+                string endCell = CellsHelper.CellIndexToName(
+                    maxRange.FirstRow + maxRange.RowCount - 1,
+                    maxRange.FirstColumn + maxRange.ColumnCount - 1);
+                pageSetup.PrintArea = $"{startCell}:{endCell}";
+                pageSetup.SetFitToPages(1, 1); // Fit to a single page
+
+                // Configure image rendering options
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    Transparent = true // Enables transparent background for PNG
+                    ImageType = ImageType.Png,   // PNG format (Aspose.Cells.Drawing.ImageType)
+                    Transparent = true,          // Enable transparent background
+                    HorizontalResolution = 300,  // Optional high DPI
+                    VerticalResolution = 300
                 };
 
+                // Create a SheetRender for the worksheet (SheetRender does not implement IDisposable)
+                SheetRender renderer = new SheetRender(sheet, imgOptions);
                 try
                 {
-                    // Render the worksheet to an image using the specified options
-                    var sheetRender = new SheetRender(sheet, imgOptions);
-                    string outputFile = $"Sheet{i + 1}.png";
+                    int pageCount = renderer.PageCount;
+                    Console.WriteLine($"Worksheet will be rendered to {pageCount} page(s).");
 
-                    // Export the first page (index 0) of the sheet
-                    sheetRender.ToImage(0, outputFile);
+                    for (int pageIndex = 0; pageIndex < pageCount; pageIndex++)
+                    {
+                        string outputFile = Path.Combine(
+                            AppDomain.CurrentDomain.BaseDirectory,
+                            $"output_page_{pageIndex + 1}.png");
+
+                        // Render the page to a PNG file with transparent background
+                        renderer.ToImage(pageIndex, outputFile);
+                        Console.WriteLine($"Saved page {pageIndex + 1} to '{outputFile}'.");
+                    }
                 }
-                catch (Exception ex)
+                finally
                 {
-                    Console.WriteLine($"Failed to render sheet {i + 1}: {ex.Message}");
+                    // Release resources explicitly
+                    renderer.Dispose();
                 }
-            }
 
-            Console.WriteLine("PNG images with transparent background have been generated.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("All pages have been rendered successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

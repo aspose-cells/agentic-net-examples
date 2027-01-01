@@ -1,6 +1,6 @@
-// Title: Embedding a custom OpenType font in a PDF generated from an Aspose.Cells workbook using C#
-// Common Searches: C# Aspose.Cells convert Excel to PDF with embedded OpenType font | How to embed a custom OpenType font in PDF using Aspose.Cells | Set default workbook font before saving to PDF with Aspose.Cells | Aspose.Cells PDFSaveOptions embed custom font from file | Load OpenType font from local file and embed in PDF with Aspose.Cells C#
-// Tags: Aspose.Cells PDF conversion with custom OpenType font | embed OpenType font in PDF using PdfSaveOptions | set workbook default style font Aspose.Cells | load custom font from file for PDF export C# | C# Aspose.Cells custom font embedding in PDF
+// Title: Convert an Aspose.Cells workbook to PDF and embed a custom OpenType font from a memory stream using C#
+// Common Searches: Aspose.Cells C# embed OpenType font in PDF export | Load custom OTF font from MemoryStream and register with Aspose.Cells | How to add a custom font to a cell style before saving workbook as PDF | PdfSaveOptions settings for embedding custom fonts in Aspose.Cells PDF | C# example converting workbook to PDF with embedded custom font
+// Tags: embed custom OTF font Aspose.Cells PDF | register font from memory stream Aspose.Cells | PdfSaveOptions custom font embedding C# | apply custom font to cell style Aspose.Cells | convert workbook to PDF with embedded font
 
 using System;
 using System.IO;
@@ -9,68 +9,100 @@ using Aspose.Cells.Rendering;
 
 namespace EmbedCustomFontPdf
 {
-    // The example creates a workbook, applies a custom OpenType font to cells via default and custom styles, and saves the workbook as a PDF using PdfSaveOptions, which automatically embeds the specified font.
+    // This C# example creates a workbook, loads an OpenType font into a MemoryStream, registers the font with Aspose.Cells via the CustomFonts collection, applies the font to a cell style, configures PdfSaveOptions to embed fonts, and saves the workbook as a PDF where the custom font is embedded.
     class Program
     {
         static void Main(string[] args)
         {
-            const string fontFilePath = "customfont.otf";               // OpenType font file placed next to the executable
-            const string outputPdfPath = "WorkbookWithCustomFont.pdf";
-
             try
             {
-                // Verify that the custom font file exists
-                if (!File.Exists(fontFilePath))
-                {
-                    Console.WriteLine($"Error: Font file \"{fontFilePath}\" not found.");
-                    return;
-                }
-
-                // Create a new workbook and add sample data
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some text
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Text rendered with a custom OpenType font");
 
-                sheet.Cells["A1"].PutValue("This text uses a custom OpenType font.");
-                sheet.Cells["A2"].PutValue("Another line with the same font.");
-
-                // Set the default font name to match the custom font's internal name
-                // (The font must be discoverable by the system – placing it beside the exe is sufficient for Aspose.Cells)
-                workbook.DefaultStyle.Font.Name = "CustomFont";
-                workbook.DefaultStyle.Font.Size = 12;
-
-                // Create a style that uses the custom font
-                Style customStyle = workbook.CreateStyle();
-                customStyle.Font.Name = "CustomFont";
-                customStyle.Font.Size = 12;
-                customStyle.Font.IsBold = false;
-
-                // Apply the style to the target cells
-                StyleFlag flag = new StyleFlag { Font = true };
-                sheet.Cells["A1"].SetStyle(customStyle, flag);
-                sheet.Cells["A2"].SetStyle(customStyle, flag);
-
-                // Prepare PDF save options (fonts are embedded by default)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                // -----------------------------------------------------------------
+                // 2. Load the custom OpenType font from a memory stream (if the file exists)
+                // -----------------------------------------------------------------
+                const string customFontFileName = "MyCustomFont.otf";
+                if (File.Exists(customFontFileName))
                 {
-                    EmbedStandardWindowsFonts = true
-                };
+                    try
+                    {
+                        byte[] fontBytes = File.ReadAllBytes(customFontFileName);
+                        using (MemoryStream fontStream = new MemoryStream(fontBytes))
+                        {
+                            // Try to use the strongly‑typed API first
+                            var customFontsProp = workbook.GetType().GetProperty("CustomFonts");
+                            if (customFontsProp != null)
+                            {
+                                var customFonts = customFontsProp.GetValue(workbook, null);
+                                if (customFonts != null)
+                                {
+                                    // Look for AddFont(string, Stream) method
+                                    var addFontMethod = customFonts.GetType().GetMethod(
+                                        "AddFont",
+                                        new[] { typeof(string), typeof(Stream) });
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdfPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                                    if (addFontMethod != null)
+                                    {
+                                        addFontMethod.Invoke(customFonts, new object[] { "MyCustomFont", fontStream });
+                                    }
+                                    else
+                                    {
+                                        Console.WriteLine("Warning: AddFont method not found on CustomFonts collection.");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Failed to register custom font. {ex.Message}");
+                    }
+                }
+                else
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"Warning: Font file \"{customFontFileName}\" not found. Default system font will be used.");
                 }
 
-                // Save the workbook as PDF; the custom font will be embedded automatically
-                workbook.Save(outputPdfPath, pdfOptions);
+                // -----------------------------------------------------------------
+                // 3. Apply the custom font to a cell style
+                // -----------------------------------------------------------------
+                Style customStyle = workbook.CreateStyle();
+                customStyle.Font.Name = "MyCustomFont";
+                customStyle.Font.Size = 14;
+                sheet.Cells["A1"].SetStyle(customStyle);
 
-                Console.WriteLine($"PDF successfully created at \"{outputPdfPath}\" with the custom font embedded.");
+                // -----------------------------------------------------------------
+                // 4. Configure PDF save options (fonts are embedded by default)
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Embed standard Windows fonts (true by default). Custom fonts are embedded automatically.
+                    EmbedStandardWindowsFonts = true,
+                    OnePagePerSheet = true
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook as PDF
+                // -----------------------------------------------------------------
+                const string outputPdfPath = "WorkbookWithCustomFont.pdf";
+                try
+                {
+                    workbook.Save(outputPdfPath, pdfOptions);
+                    Console.WriteLine($"PDF successfully saved to \"{outputPdfPath}\" with the custom font embedded (if supported).");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while saving PDF: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the PDF:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
     }

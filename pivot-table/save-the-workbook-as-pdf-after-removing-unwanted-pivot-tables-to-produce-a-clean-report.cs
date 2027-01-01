@@ -1,65 +1,95 @@
-// Title: Remove specific pivot tables from an Excel workbook and save as PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete pivot table by name before PDF export | How to programmatically remove selected pivot tables from an .xlsx file using Aspose.Cells | Export cleaned Excel workbook to PDF after removing unwanted pivot tables in C# | C# code to filter out specific pivot tables in a workbook with Aspose.Cells | Remove multiple pivot tables from worksheets and save as PDF using Aspose.Cells .NET
-// Tags: remove specific pivot tables Aspose.Cells | pivot table deletion C# Aspose.Cells | save workbook as PDF Aspose.Cells | clean Excel report PDF export | filter pivot tables by name Aspose.Cells
+// Title: C# code to delete unwanted pivot tables from an Excel workbook and save the result as a PDF with Aspose.Cells
+// Common Searches: C# Aspose.Cells delete specific pivot tables before converting Excel to PDF | How to keep selected pivot tables while exporting a workbook to PDF using Aspose.Cells | Remove all pivot tables except a whitelist and generate PDF in .NET | Aspose.Cells programmatically filter pivot tables by name and save as PDF | Export cleaned Excel file to PDF with one page per sheet using Aspose.Cells C#
+// Tags: remove pivot tables Aspose.Cells C# | filter pivot tables by name Aspose.Cells | export workbook to PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet Aspose.Cells | clean Excel before PDF conversion C# | pivot table cleanup Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // PivotTable related classes
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing Excel file, defines a list of pivot table names to discard, iterates through each worksheet to remove matching PivotTable objects, and then saves the cleaned workbook as a PDF, with error handling for missing files and runtime exceptions.
-class Program
+namespace RemovePivotAndSavePdf
 {
-    static void Main()
+    // The example loads an Excel workbook, optionally retains pivot tables whose names are supplied via a command‑line list, removes all other pivot tables from each worksheet, and then saves the cleaned workbook as a PDF using Aspose.Cells with PdfSaveOptions (e.g., one page per sheet).
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: RemovePivotAndSavePdf <input.xlsx> <output.pdf> [keepPivotNames]");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPdfPath = args[1];
+            HashSet<string> keepNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // Names of pivot tables that should be removed
-            HashSet<string> pivotTablesToRemove = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            if (args.Length >= 3 && !string.IsNullOrWhiteSpace(args[2]))
             {
-                "PivotTable1",
-                "PivotTable2"
-                // add more names as needed
-            };
-
-            // Iterate through each worksheet and remove matching pivot tables
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                PivotTableCollection pivots = sheet.PivotTables;
-
-                // Remove in reverse order to prevent index shifting
-                for (int i = pivots.Count - 1; i >= 0; i--)
+                foreach (var name in args[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    PivotTable pt = pivots[i];
-                    if (pivotTablesToRemove.Contains(pt.Name))
-                    {
-                        pivots.RemoveAt(i);
-                    }
+                    keepNames.Add(name.Trim());
                 }
             }
 
-            // Save the cleaned workbook as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook processed successfully. Output saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook: {inputPath}");
+
+                // Iterate through each worksheet and remove unwanted pivot tables
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Collect indexes of pivot tables to delete (cannot modify collection while iterating)
+                    List<int> indexesToRemove = new List<int>();
+
+                    for (int i = 0; i < sheet.PivotTables.Count; i++)
+                    {
+                        PivotTable pt = sheet.PivotTables[i];
+                        string ptName = pt.Name ?? string.Empty;
+
+                        // If a keep list is provided and this pivot table is in it, skip removal
+                        if (keepNames.Count > 0 && keepNames.Contains(ptName))
+                        {
+                            Console.WriteLine($"Keeping pivot table '{ptName}' in sheet '{sheet.Name}'.");
+                            continue;
+                        }
+
+                        // Mark for removal
+                        indexesToRemove.Add(i);
+                        Console.WriteLine($"Marked pivot table '{ptName}' for removal from sheet '{sheet.Name}'.");
+                    }
+
+                    // Remove marked pivot tables in reverse order to keep indexes valid
+                    for (int i = indexesToRemove.Count - 1; i >= 0; i--)
+                    {
+                        int idx = indexesToRemove[i];
+                        sheet.PivotTables.RemoveAt(idx);
+                        Console.WriteLine($"Removed pivot table at index {idx} from sheet '{sheet.Name}'.");
+                    }
+                }
+
+                // Prepare PDF save options (optional customizations can be added here)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one page per worksheet
+                    OnePagePerSheet = true,
+                    // Example: set compliance if needed
+                    // Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the cleaned workbook as PDF
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

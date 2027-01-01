@@ -1,61 +1,77 @@
-// Title: Export an Excel chart to SVG with selectable text using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export chart to SVG preserving selectable text | How to save an Excel chart as scalable SVG with Aspose.Cells | Aspose.Cells Chart.ToImage SVG output with transparent background in .NET | Generate SVG from workbook chart using ImageOrPrintOptions SaveFormat.Svg | Export first worksheet chart to SVG file using Aspose.Cells C# example
-// Tags: chart to svg Aspose.Cells C# | ImageOrPrintOptions SaveFormat.Svg usage | transparent background svg chart export | one page per sheet svg rendering | selectable text in exported SVG chart | Aspose.Cells chart rendering options
+// Title: Export an Excel column chart to selectable SVG using Aspose.Cells for .NET (C#)
+// Common Searches: how to export an Excel chart as SVG with selectable text using Aspose.Cells C# | Aspose.Cells C# generate SVG from a column chart preserving text selection | C# export chart to scalable SVG file with Aspose.Cells ImageOrPrintOptions | convert Excel column chart to SVG while keeping text selectable in the browser | Aspose.Cells export chart to SVG OnePagePerSheet setting example
+// Tags: Aspose.Cells chart SVG conversion | C# ImageOrPrintOptions SVG export | column chart SVG generation Aspose | preserve selectable text in SVG chart | OnePagePerSheet SVG setting Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, checks for a chart on the first worksheet, configures ImageOrPrintOptions with SaveFormat.Svg, OnePagePerSheet, and Transparent settings, and then uses Chart.ToImage to export the chart as an SVG file that retains selectable text for web display.
+// The sample creates a workbook, fills it with sample data, adds a column chart, configures ImageOrPrintOptions for SVG output (ImageType.Svg, OnePagePerSheet, SVGFitToViewPort), and uses chart.ToImage to export the chart as an SVG file where all chart text is rendered as selectable <text> elements.
 class Program
 {
     static void Main()
     {
+        // Output SVG file path
+        string outputSvgPath = "ChartOutput.svg";
+
+        // -----------------------------------------------------------------
+        // 1. Create a workbook and fill it with sample data for the chart
+        // -----------------------------------------------------------------
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        sheet.Cells["A1"].PutValue("Category");
+        sheet.Cells["B1"].PutValue("Value");
+
+        sheet.Cells["A2"].PutValue("Apple");
+        sheet.Cells["B2"].PutValue(120);
+
+        sheet.Cells["A3"].PutValue("Orange");
+        sheet.Cells["B3"].PutValue(80);
+
+        sheet.Cells["A4"].PutValue("Banana");
+        sheet.Cells["B4"].PutValue(150);
+
+        // -----------------------------------------------------------------
+        // 2. Add a column chart that uses the data above
+        // -----------------------------------------------------------------
+        int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+        Chart chart = sheet.Charts[chartIndex];
+
+        // Define the series (values) and the category (labels)
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries.CategoryData = "A2:A4";
+
+        // Optional: give the chart a title
+        chart.Title.Text = "Fruit Sales";
+
+        // -----------------------------------------------------------------
+        // 3. Configure SVG export options
+        // -----------------------------------------------------------------
+        ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
+        {
+            ImageType = ImageType.Svg,          // Export as SVG
+            OnePagePerSheet = true,             // One SVG per sheet/page
+            SVGFitToViewPort = true             // Make the SVG fit the viewport (optional)
+            // Text in the chart is rendered as <text> elements by default,
+            // which keeps it selectable in browsers. No extra flag is required.
+        };
+
+        // -----------------------------------------------------------------
+        // 4. Export the chart to an SVG file
+        // -----------------------------------------------------------------
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "chart.svg";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
-            // Load the workbook containing the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("Error: No charts found in the first worksheet.");
-                return;
-            }
-
-            // Retrieve the first chart on the worksheet
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image options for SVG output
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                SaveFormat = SaveFormat.Svg,   // Export as SVG for scalable, selectable text
-                OnePagePerSheet = true,
-                Transparent = true
-            };
-
-            // Export the chart to an SVG file
-            chart.ToImage(outputPath, imgOptions);
-            Console.WriteLine($"Chart exported successfully to \"{outputPath}\".");
+            // The overload that accepts a file name and ImageOrPrintOptions
+            chart.ToImage(outputSvgPath, svgOptions);
+            Console.WriteLine($"Chart successfully exported to SVG: {Path.GetFullPath(outputSvgPath)}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.WriteLine($"Error exporting chart to SVG: {ex.Message}");
         }
     }
 }

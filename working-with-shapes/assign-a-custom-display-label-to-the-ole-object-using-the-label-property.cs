@@ -1,60 +1,62 @@
-// Title: How to set a custom display label for an OLE object in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom label for embedded OLE object in Excel | change OLE object caption programmatically with Aspose.Cells .NET | assign display name to OLE object added to worksheet using Aspose.Cells | set OleObject.Label property after adding DOCX as OLE in C# | update OLE object label in existing workbook with Aspose.Cells API
-// Tags: Aspose.Cells OLE object label assignment | C# OleObject.Label usage | embed DOCX as OLE with Aspose.Cells | customize OLE object caption in Excel | Aspose.Cells worksheet OLE manipulation
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, reads a DOCX file into a byte array, adds it as an OLE object to the first worksheet, assigns a custom display label via the OleObject.Label property, and saves the modified workbook.
-class Program
+namespace OleObjectLabelDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths for the workbook and the OLE source file
-            string workbookPath = "input.xlsx";
-            string oleSourcePath = @"C:\Docs\sample.docx";
-            string outputPath = "output.xlsx";
+            // Path where the resulting workbook will be saved
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "OleObjectWithLabel.xlsx");
 
-            // Verify that the required files exist
-            if (!File.Exists(workbookPath))
+            try
             {
-                Console.WriteLine($"Workbook file not found: {workbookPath}");
-                return;
-            }
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            if (!File.Exists(oleSourcePath))
+                // 2. Prepare dummy data for the OLE object.
+                //    In a real scenario you would load the actual binary data of the embedded file.
+                //    Here we use a small byte array just to have a valid object.
+                byte[] dummyOleData = new byte[] { 0x00, 0x01, 0x02, 0x03 };
+
+                // 3. Add an OLE object to the worksheet.
+                //    Parameters: upper left row, upper left column, height (pixels), width (pixels), object data.
+                int oleIndex = worksheet.OleObjects.Add(5, 2, 150, 150, dummyOleData);
+                OleObject oleObject = worksheet.OleObjects[oleIndex];
+
+                // 4. Assign a custom display label to the OLE object.
+                string customLabel = "My Custom OLE Label";
+                oleObject.Label = customLabel;
+
+                // 5. Save the workbook to disk.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+
+                // 6. Reload the workbook to verify that the label was persisted.
+                Workbook loadedWorkbook = new Workbook(outputPath);
+                OleObject loadedOle = loadedWorkbook.Worksheets[0].OleObjects[0];
+                Console.WriteLine($"Loaded OLE Object Label: \"{loadedOle.Label}\"");
+
+                // Simple validation
+                if (loadedOle.Label == customLabel)
+                {
+                    Console.WriteLine("Label verification succeeded.");
+                }
+                else
+                {
+                    Console.WriteLine("Label verification failed.");
+                }
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"OLE source file not found: {oleSourcePath}");
-                return;
+                // Report any unexpected errors
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Read the OLE object data as a byte array
-            byte[] oleData = File.ReadAllBytes(oleSourcePath);
-
-            // Add the OLE object to the sheet (upper left row, column, lower right row, column, data)
-            int oleIndex = sheet.OleObjects.Add(1, 1, 10, 5, oleData);
-            OleObject ole = sheet.OleObjects[oleIndex];
-
-            // Assign a custom display label to the OLE object
-            ole.Label = "Custom Document";
-
-            // Save the workbook with the updated OLE object
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,49 +1,62 @@
-// Title: Convert an XLSX workbook to a high‑resolution PDF using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells example for saving an Excel file as a PDF with custom PdfSaveOptions | how to export .xlsx to high quality PDF in .NET with Aspose.Cells | Aspose.Cells PDF conversion preserving sheet layout C# code sample | set PDF resolution when converting Excel to PDF using Aspose.Cells | save workbook as PDF without losing column width Aspose.Cells C#
-// Tags: Aspose.Cells PDFSaveOptions configuration C# | XLSX to PDF high resolution export | Excel to PDF export Aspose.Cells | custom PDF paging options Aspose.Cells | C# save workbook as PDF example
+// Title: Convert an XLSX workbook to a high‑resolution PDF using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert Excel file to PDF with high resolution | How to set one page per sheet when saving workbook as PDF using Aspose.Cells | Aspose.Cells PDFSaveOptions for high quality PDF output in .NET | Command line tool to convert .xlsx to .pdf using Aspose.Cells C# | Enable PDF/A compliance while converting Excel to PDF with Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions custom settings | XLSX to PDF conversion Aspose.Cells C# | Separate sheet per PDF page Aspose.Cells | Excel to PDF conversion utility Aspose.Cells | Aspose.Cells archival PDF support
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates or verifies an input.xlsx file, loads it with Aspose.Cells, configures PdfSaveOptions (including paging settings), and saves the workbook as a high‑resolution PDF (output.pdf) while handling potential exceptions.
-class Program
+namespace AsposeCellsPdfConversion
 {
-    static void Main()
+    // A C# console application that validates command‑line arguments, loads an XLSX workbook with Aspose.Cells, configures PdfSaveOptions (including one page per sheet and optional PDF/A compliance), and saves the workbook as a high‑resolution PDF, handling errors and reporting the conversion result.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 1 || args.Length > 2)
             {
-                var tempWb = new Workbook();
-                var sheet = tempWb.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample Data");
-                tempWb.Save(inputPath);
+                Console.WriteLine("Usage: AsposeCellsPdfConversion <input.xlsx> [output.pdf]");
+                return;
             }
 
-            // Load the workbook from the verified file.
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args.Length == 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
 
-            // Configure PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                // Optional: keep each sheet on a separate page.
-                OnePagePerSheet = false,
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-                // Optional: fit all columns on one page per sheet.
-                AllColumnsInOnePagePerSheet = false
-            };
+            try
+            {
+                // Load the XLSX workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF file.
-            workbook.Save(outputPath, pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure PDF save options for high‑resolution output
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Render each worksheet on a separate page
+                    OnePagePerSheet = true,
+
+                    // Optional: set PDF/A compliance if needed
+                    // Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to PDF \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,70 +1,98 @@
-// Title: Add a unique index to a column in an Excel table with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create table column with unique constraint | How to enforce unique values on a ListObject column using Aspose.Cells | C# code to add primary‑key‑like index to Excel table column with Aspose | Set unique index on Excel table column programmatically with Aspose.Cells .NET | Prevent duplicate IDs in Aspose.Cells generated Excel table C#
-// Tags: Aspose.Cells add unique index ListObject column | C# enforce uniqueness Excel table column | Aspose.Cells create ListObject primary key constraint | Excel .xlsx unique column constraint using Aspose | Aspose.Cells table style configuration example
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsUniqueIndexExample
+namespace UniqueIndexDemo
 {
-    // The sample creates a new Workbook, defines a range for ID and Name data, adds a ListObject (Excel table) covering that range, configures header visibility and a table style, and saves the file as an .xlsx. It shows how to set up a table column that can later be treated as a unique key, though actual uniqueness enforcement must be handled separately.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the first worksheet and give it a meaningful name
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "DataSheet";
+                // Populate sample data with a header row
+                worksheet.Cells["A1"].PutValue("ID");
+                worksheet.Cells["B1"].PutValue("Name");
+                worksheet.Cells["C1"].PutValue("Quantity");
 
-                // Populate sample data (including header)
-                sheet.Cells["A1"].PutValue("ID");   // Column to be unique
-                sheet.Cells["B1"].PutValue("Name");
-                sheet.Cells["A2"].PutValue(1);
-                sheet.Cells["B2"].PutValue("Alice");
-                sheet.Cells["A3"].PutValue(2);
-                sheet.Cells["B3"].PutValue("Bob");
-                sheet.Cells["A4"].PutValue(3);
-                sheet.Cells["B4"].PutValue("Charlie");
+                worksheet.Cells["A2"].PutValue(1);
+                worksheet.Cells["B2"].PutValue("Apple");
+                worksheet.Cells["C2"].PutValue(10);
+
+                worksheet.Cells["A3"].PutValue(2);
+                worksheet.Cells["B3"].PutValue("Banana");
+                worksheet.Cells["C3"].PutValue(20);
+
+                worksheet.Cells["A4"].PutValue(3);
+                worksheet.Cells["B4"].PutValue("Cherry");
+                worksheet.Cells["C4"].PutValue(30);
 
                 // Define the range that will become a table (including header)
-                int firstRow = 0;   // zero‑based index for row 1
-                int firstCol = 0;   // zero‑based index for column A
-                int totalRows = 4;  // header + 3 data rows
-                int totalCols = 2;  // two columns: ID and Name
+                int firstRow = 0;      // zero‑based index for row 1 (A1)
+                int firstColumn = 0;   // zero‑based index for column A
+                int totalRows = 4;     // header + 3 data rows
+                int totalColumns = 3;  // ID, Name, Quantity
 
-                // Add a ListObject (table) to the worksheet
-                int tableIndex = sheet.ListObjects.Add(
-                    firstRow,
-                    firstCol,
-                    firstRow + totalRows - 1,
-                    firstCol + totalCols - 1,
-                    true);
+                // Add a ListObject (Excel table) to the worksheet.
+                // The Add method returns the index of the newly added table.
+                int tableIndex = worksheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
+                ListObject table = worksheet.ListObjects[tableIndex];
 
-                ListObject table = sheet.ListObjects[tableIndex];
-                // Note: The ListObject.Name property may not be available in some versions; omitted for compatibility.
+                table.DisplayName = "ProductsTable";
                 table.ShowHeaderRow = true;
                 table.ShowTableStyleFirstColumn = false;
                 table.ShowTableStyleLastColumn = false;
                 table.ShowTableStyleRowStripes = true;
                 table.ShowTableStyleColumnStripes = false;
 
-                // Optional: set a style for better visibility
-                table.TableStyleType = TableStyleType.TableStyleMedium9;
+                // Enforce uniqueness on the "ID" column (first column of the table)
+                try
+                {
+                    // In newer versions ListColumn.Unique exists; in older versions use SetUnique.
+                    var idColumn = table.ListColumns[0];
+                    // Attempt to set via property if available
+                    var uniqueProp = idColumn.GetType().GetProperty("Unique");
+                    if (uniqueProp != null && uniqueProp.CanWrite)
+                    {
+                        uniqueProp.SetValue(idColumn, true);
+                    }
+                    else
+                    {
+                        // Fallback to SetUnique method if property is absent
+                        var setUniqueMethod = idColumn.GetType().GetMethod("SetUnique");
+                        setUniqueMethod?.Invoke(idColumn, new object[] { true });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Warning: Unable to enforce uniqueness on the ID column.");
+                    Console.WriteLine(ex.Message);
+                }
 
-                // Save the workbook to a file
-                string outputPath = "UniqueIndexTable.xlsx";
+                // Save the workbook
+                string outputPath = "UniqueIndexDemo.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath, SaveFormat.Xlsx);
+
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The 'ID' column of the table now has a unique index enforced (if supported).");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,14 +1,15 @@
-// Title: How to assign a custom display name to a PivotTable report filter using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set custom caption for pivot table page field | Change pivot table report filter label programmatically with Aspose.Cells | Set display name of pivot table filter field in a .NET workbook | Customize pivot table page field caption using Aspose.Cells API | Update pivot table filter caption before refreshing data in C#
-// Tags: Aspose.Cells pivot table page field caption | C# set pivot report filter display name | Aspose.Cells modify pivot filter label | pivot table filter caption Aspose.Cells | Aspose.Cells refresh pivot after label update
+// Title: Set a custom report filter caption for a PivotTable with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change pivot table report filter label | how to rename page field caption in Aspose.Cells pivot table | custom display name for pivot table filter using Aspose.Cells .NET | set pivot table page field DisplayName in C# Aspose.Cells | modify pivot table report filter caption programmatically with Aspose.Cells | Aspose.Cells example for changing pivot filter caption
+// Tags: Aspose.Cells pivot table report filter caption | C# set pivot page field display name | Aspose.Cells modify pivot filter label | pivot table custom filter caption .NET | PivotTableCreateOptions non‑obsolete overload | save workbook as xlsx Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace PivotTableReportFilterCaptionDemo
 {
-    // The example creates a workbook, fills it with sample data, adds a PivotTable with row, column, data, and page (report filter) fields, then changes the DisplayName of the first page field to "Select Region:" before refreshing and calculating the pivot and saving the file as an XLSX workbook.
+    // The example creates a workbook, fills it with sample data, adds a PivotTable using the non‑obsolete Add method, assigns the "Region" field as a page (report filter) field, changes its DisplayName to a custom caption, refreshes the cache, applies a style, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -20,95 +21,67 @@ namespace PivotTableReportFilterCaptionDemo
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
 
-                // -------------------------------------------------
-                // Populate sample data for the pivot table
-                // -------------------------------------------------
-                // Header row
-                cells["A1"].PutValue("Category");
+                // Populate sample data
+                cells["A1"].PutValue("Product");
                 cells["B1"].PutValue("Region");
-                cells["C1"].PutValue("Year");
-                cells["D1"].PutValue("Sales");
+                cells["C1"].PutValue("Sales");
 
-                // Sample data rows
-                string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Beverage", "Beverage" };
-                string[] regions = { "North", "South", "North", "South", "North", "South" };
-                int[] years = { 2020, 2020, 2021, 2021, 2020, 2021 };
-                double[] sales = { 1200, 1500, 800, 950, 2000, 2100 };
+                string[] products = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                string[] regions = { "North", "South", "East", "West" };
+                Random rnd = new Random();
 
-                for (int i = 0; i < categories.Length; i++)
+                int row = 2;
+                for (int i = 0; i < 20; i++)
                 {
-                    int row = i + 2; // Data starts at row 2
-                    cells[$"A{row}"].PutValue(categories[i]);
-                    cells[$"B{row}"].PutValue(regions[i]);
-                    cells[$"C{row}"].PutValue(years[i]);
-                    cells[$"D{row}"].PutValue(sales[i]);
+                    cells[$"A{row}"].PutValue(products[rnd.Next(products.Length)]);
+                    cells[$"B{row}"].PutValue(regions[rnd.Next(regions.Length)]);
+                    cells[$"C{row}"].PutValue(rnd.Next(100, 1000));
+                    row++;
                 }
 
-                // -------------------------------------------------
-                // Create the pivot table
-                // -------------------------------------------------
-                // Define the source data range
-                string sourceData = "=Sheet1!A1:D7";
-
-                // Destination top‑left cell for the pivot table (F3)
-                // Row index and column index are zero‑based
-                int destRow = 2;    // Row 3 (zero‑based)
-                int destCol = 5;    // Column F (zero‑based)
-
-                // Add the pivot table (using the overload that accepts name)
+                // Add a pivot table using the non‑obsolete overload
                 PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add(sourceData, destRow, destCol, "SalesPivot");
-                PivotTable pivot = pivots[pivotIndex];
+                var options = new PivotTableCreateOptions(); // default options
 
-                // -------------------------------------------------
-                // Add fields to the pivot table
-                // -------------------------------------------------
-                // Row field
-                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                // Destination cell E5 -> row index 4, column index 4 (zero‑based)
+                PivotTable pivot = pivots.Add($"=Sheet1!A1:C{row - 1}", 4, 4, options);
 
-                // Column field
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-
-                // Data field (aggregated sum)
+                // Configure fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
-
-                // Report filter field
                 pivot.AddFieldToArea(PivotFieldType.Page, "Region");
 
-                // -------------------------------------------------
-                // Customize the report filter caption
-                // -------------------------------------------------
+                // Change the caption of the report filter (page field)
                 if (pivot.PageFields.Count > 0)
                 {
-                    // Get the first (and only) report filter field we added
-                    PivotField filterField = pivot.PageFields[0];
-
-                    // Assign a new descriptive caption
-                    filterField.DisplayName = "Select Region:";
-                }
-                else
-                {
-                    Console.WriteLine("No report filter fields were added to the pivot table.");
+                    PivotField reportFilter = pivot.PageFields[0];
+                    reportFilter.DisplayName = "Select Sales Region";
                 }
 
-                // -------------------------------------------------
-                // Refresh and calculate the pivot table
-                // -------------------------------------------------
-                // Refresh data (re‑read source range) and calculate aggregates
-                pivot.RefreshData();
+                // Refresh cache and calculate data
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // -------------------------------------------------
+                // Apply a style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
                 // Save the workbook
-                // -------------------------------------------------
                 string outputPath = "PivotReportFilterCaptionDemo.xlsx";
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Output any unexpected errors
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while creating the pivot table:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

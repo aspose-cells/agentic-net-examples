@@ -1,63 +1,101 @@
-// Title: How to add version number and author initials to an Excel table (ListObject) comment using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add version and author to ListObject comment | update Excel table comment with version info using Aspose.Cells .NET | append author initials to Excel table comment programmatically Aspose.Cells | modify ListObject comment to include metadata in a C# workbook | Aspose.Cells example for editing table comment and saving workbook
-// Tags: Aspose.Cells edit ListObject comment | C# add version metadata to Excel table | Aspose.Cells update table comment | Excel ListObject comment modification .NET | append author initials to Excel table using Aspose
+// Title: Append version number and author initials to an Excel table comment with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to add version and author information to an Excel table comment using Aspose.Cells | How to programmatically update ListObject comment in a workbook with Aspose.Cells for .NET | Appending metadata to existing table comment in an XLSX file with Aspose.Cells | Aspose.Cells example for modifying table comment and preserving existing text | Update Excel table comment with version tag and author initials in C#
+// Tags: Aspose.Cells update ListObject comment | C# append metadata to Excel table comment | modify Excel table comment with version info | add author initials to Aspose.Cells table comment | programmatic table comment update .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example loads an existing workbook, verifies the first worksheet contains a table (ListObject), reads the current table comment, appends a version string and author initials, updates the Comment property, and saves the workbook to a new file while handling missing files and runtime exceptions.
-class Program
+namespace AsposeCellsTableCommentUpdater
 {
-    static void Main()
+    // The sample loads an existing workbook (or creates one), ensures a ListObject (table) exists, reads its current comment, appends predefined version and author initials, updates the table's Comment property, and saves the workbook as a new XLSX file.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
+        // Path to the input workbook. Change as needed.
+        private const string InputFilePath = "TableCommentDemo.xlsx";
+        // Path to the output workbook.
+        private const string OutputFilePath = "TableCommentUpdated.xlsx";
 
-        try
+        // Version and author information to append.
+        private const string VersionInfo = "Version: 1.0";
+        private const string AuthorInitials = "Author: JD";
+
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-                return;
+                // Ensure Aspose.Cells license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                Workbook workbook;
+                Worksheet worksheet;
+
+                // Load existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(InputFilePath))
+                {
+                    Console.WriteLine($"Loading workbook from '{InputFilePath}'.");
+                    workbook = new Workbook(InputFilePath);
+                    worksheet = workbook.Worksheets[0];
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
+                    worksheet = workbook.Worksheets[0];
+
+                    // Populate sample data for the table.
+                    worksheet.Cells["A1"].PutValue("ID");
+                    worksheet.Cells["B1"].PutValue("Name");
+                    worksheet.Cells["C1"].PutValue("Score");
+
+                    for (int i = 2; i <= 6; i++)
+                    {
+                        worksheet.Cells[$"A{i}"].PutValue(i - 1);
+                        worksheet.Cells[$"B{i}"].PutValue($"User{i - 1}");
+                        worksheet.Cells[$"C{i}"].PutValue(50 + i);
+                    }
+
+                    // Add a ListObject (table) covering the data range.
+                    int tableIndex = worksheet.ListObjects.Add(0, 0, 5, 2, true);
+                    ListObject table = worksheet.ListObjects[tableIndex];
+                    table.DisplayName = "SampleTable";
+                    table.Comment = "Initial table comment.";
+                }
+
+                // Retrieve the first table in the worksheet.
+                if (worksheet.ListObjects.Count == 0)
+                {
+                    Console.WriteLine("No tables found in the worksheet. Adding a default table.");
+                    int tableIdx = worksheet.ListObjects.Add(0, 0, 5, 2, true);
+                    ListObject newTable = worksheet.ListObjects[tableIdx];
+                    newTable.DisplayName = "AutoCreatedTable";
+                    newTable.Comment = "Auto-created table comment.";
+                }
+
+                ListObject targetTable = worksheet.ListObjects[0];
+
+                // Existing comment (may be null or empty).
+                string existingComment = targetTable.Comment ?? string.Empty;
+
+                // Build the updated comment.
+                string updatedComment = $"{existingComment} {VersionInfo}; {AuthorInitials}".Trim();
+
+                // Update the comment property.
+                targetTable.Comment = updatedComment;
+
+                Console.WriteLine($"Updated table comment to: \"{targetTable.Comment}\"");
+
+                // Save the workbook.
+                workbook.Save(OutputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{OutputFilePath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one table (ListObject)
-            if (worksheet.ListObjects.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: No tables (ListObjects) found in the worksheet.");
-                return;
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Access the first table on the worksheet
-            ListObject table = worksheet.ListObjects[0];
-
-            // Retrieve the current comment (may be empty)
-            string currentComment = table.Comment ?? string.Empty;
-
-            // Define version information and author initials
-            string versionInfo = "Version: 1.2";
-            string authorInfo = "Author: AB";
-
-            // Append the new information to the existing comment
-            table.Comment = $"{currentComment} {versionInfo}, {authorInfo}".Trim();
-
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

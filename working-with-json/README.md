@@ -4,9 +4,14 @@ description: Import JSON into Excel cells and export worksheet ranges to JSON in
 product: Aspose.Cells for .NET
 category: working-with-json
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 33
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **33 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Import and Export Excel JSON in C# with Aspose.Cells
 
@@ -14,10 +19,10 @@ Use `JsonUtility.ImportData` to map JSON text into worksheet cells and `JsonUtil
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 34 standalone `.cs` files |
+| Examples | 33 standalone `.cs` files |
 | Primary APIs | `JsonUtility`, `JsonLayoutOptions`, `JsonSaveOptions`, `Range` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I import JSON into Excel in C#?
@@ -73,7 +78,7 @@ These generated candidates may contain obsolete or inferred APIs. In particular,
 ```bash
 dotnet new console -n ExcelJsonExample
 cd ExcelJsonExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

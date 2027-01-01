@@ -1,60 +1,74 @@
-// Title: Export a public X509Certificate2 from a PFX to a byte array and write it as a .cer file in C#
-// Common Searches: C# code to export public part of a PFX certificate to a .cer file | How to get a byte array from X509Certificate2 and save as DER file in .NET | Saving exported X509Certificate2 bytes to disk using File.WriteAllBytes | Load PFX with Exportable flag and export certificate only in C# | Convert .pfx to .cer programmatically in .NET Core
-// Tags: X509Certificate2 export public certificate to byte array | write DER encoded certificate file with File.WriteAllBytes | load PFX with X509KeyStorageFlags.Exportable in .NET | programmatic conversion from .pfx to .cer in C# | certificate export error handling in .NET
+// Title: Export a signed VBA project's certificate to a .cer file with Aspose.Cells for .NET (C#)
+// Common Searches: how to extract a VBA signing certificate from a signed .xlsm workbook using Aspose.Cells in C# | Aspose.Cells C# export VbaProject CertRawData to .cer file | save VBA project certificate bytes to file with Aspose.Cells .NET API | retrieve and write signed macro workbook certificate using Aspose.Cells VbaProject | C# code to export VBA project certificate from macro-enabled Excel file
+// Tags: Aspose.Cells export VBA signing certificate | VbaProject CertRawData retrieval | write certificate bytes to .cer using C# | signed macro workbook certificate extraction | check VBA project IsSigned with Aspose.Cells
 
 using System;
 using System.IO;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads a PFX file using X509Certificate2 with the Exportable flag, extracts the public certificate as a DER‑encoded byte array via the Export method, ensures the output directory exists, and writes the bytes to a .cer file using File.WriteAllBytes, including handling for cryptographic and I/O exceptions.
-class CertificateExporter
+namespace AsposeCellsCertificateExport
 {
-    static void Main()
+    // Loads a macro-enabled workbook, verifies the VBA project is signed, extracts the raw certificate data via VbaProject.CertRawData, and writes the byte array to a .cer file for external distribution.
+    class Program
     {
-        // Path to the PFX certificate and its password
-        string certPath = @"C:\Certificates\mycert.pfx";
-        string certPassword = "yourPassword";
-
-        // Verify that the certificate file exists before attempting to load it
-        if (!File.Exists(certPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Certificate file not found: {certPath}");
-            return;
-        }
+            // Determine input workbook path
+            string workbookPath = args.Length > 0 ? args[0] : "SignedWorkbook.xlsm";
 
-        try
-        {
-            // Load the certificate with Exportable flag to allow exporting
-            X509Certificate2 certificate = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.Exportable);
+            // Determine output certificate file path
+            string outputCertPath = args.Length > 1 ? args[1] : "VbaCertificate.cer";
 
-            // Export only the public part (DER‑encoded X.509 certificate)
-            byte[] certBytes = certificate.Export(X509ContentType.Cert);
+            // Validate workbook existence
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at \"{workbookPath}\".");
+                return;
+            }
 
-            // Define output path for the exported certificate
-            string outputFilePath = @"C:\Certificates\mycert_exported.cer";
+            try
+            {
+                // Load the workbook (supports macro-enabled formats such as .xlsm, .xlsb)
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputFilePath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+                // Access the VBA project associated with the workbook
+                VbaProject vbaProject = workbook.VbaProject;
 
-            // Write the exported bytes to the file
-            File.WriteAllBytes(outputFilePath, certBytes);
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
+                }
 
-            Console.WriteLine($"Certificate exported successfully to: {outputFilePath}");
-        }
-        catch (CryptographicException ex)
-        {
-            Console.WriteLine($"Error loading or exporting certificate: {ex.Message}");
-        }
-        catch (IOException ex)
-        {
-            Console.WriteLine($"File I/O error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+                // Check whether the VBA project is signed
+                if (!vbaProject.IsSigned)
+                {
+                    Console.WriteLine("The VBA project is not signed. No certificate data is available.");
+                    return;
+                }
+
+                // Retrieve the raw certificate data
+                byte[] certRawData = vbaProject.CertRawData;
+
+                if (certRawData == null || certRawData.Length == 0)
+                {
+                    Console.WriteLine("Certificate raw data is empty.");
+                    return;
+                }
+
+                // Write the certificate bytes to the specified file
+                File.WriteAllBytes(outputCertPath, certRawData);
+
+                Console.WriteLine($"Certificate successfully exported to \"{Path.GetFullPath(outputCertPath)}\".");
+                Console.WriteLine($"Certificate size: {certRawData.Length} bytes.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

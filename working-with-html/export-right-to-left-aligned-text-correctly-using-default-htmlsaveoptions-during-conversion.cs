@@ -1,65 +1,53 @@
-// Title: Export Arabic right-to-left text to HTML using Aspose.Cells default HtmlSaveOptions in C#
-// Common Searches: C# Aspose.Cells export Arabic text to HTML with right-to-left alignment | How to keep RTL direction when saving a workbook as HTML using Aspose.Cells | Aspose.Cells default HtmlSaveOptions generate dir="rtl" in HTML output | Save worksheet containing Arabic characters to HTML with correct text direction in .NET | Verify RTL direction markers in HTML produced by Aspose.Cells
-// Tags: export rtl text to html Aspose.Cells | default HtmlSaveOptions preserve direction | c# workbook save as html rtl alignment | arabic cell style right alignment | html output rtl direction detection
+// Title: Export Arabic right‑to‑left text to HTML with Aspose.Cells default HtmlSaveOptions in C#
+// Common Searches: Aspose.Cells C# export Arabic RTL text to HTML preserving direction | How to keep right‑to‑left alignment when saving Excel as HTML with Aspose.Cells | C# example for setting TextDirectionType.RightToLeft before HTML conversion | Saving a workbook to HTML using default HtmlSaveOptions while retaining RTL layout | Aspose.Cells default HTML export support for Arabic cell styling
+// Tags: rtl text direction html export aspose.cells | aspose.cells default htmlsaveoptions rtl alignment | c# set TextDirectionType.RightToLeft cell style | arabic cell styling right-to-left aspose.cells | auto fit column for rtl content aspose.cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
 namespace ExportRtlHtmlDemo
 {
-    // The example creates a workbook, inserts Arabic text into a cell, applies a right-aligned style, saves the workbook to HTML with the default HtmlSaveOptions, and checks the generated HTML for RTL direction markers such as dir="rtl" or CSS direction settings.
+    // The sample creates a workbook, writes Arabic right‑to‑left text into a cell, applies a style that sets TextDirection to RightToLeft and aligns the text to the right, auto‑fits the column, and saves the workbook as an HTML file using Aspose.Cells' default HtmlSaveOptions, ensuring the RTL direction is preserved in the output.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output HTML file
-            string outputHtmlPath = "RtlExport.html";
-
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and get the first worksheet
-                // ------------------------------------------------------------
+                // Create a new workbook
                 Workbook workbook = new Workbook();
+
+                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // ------------------------------------------------------------
-                // 2. Insert some RTL text (Arabic example) into a cell
-                // ------------------------------------------------------------
-                // Arabic phrase: "مرحبا بالعالم" (Hello World)
-                Cell rtlCell = sheet.Cells["A1"];
-                rtlCell.PutValue("مرحبا بالعالم");
+                // Sample right‑to‑left (RTL) text (Arabic)
+                string rtlText = "مرحبا بالعالم"; // "Hello World" in Arabic
 
-                // ------------------------------------------------------------
-                // 3. Apply a style that aligns text to the right (common for RTL)
-                // ------------------------------------------------------------
+                // Put the RTL text into a cell
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue(rtlText);
+
+                // Create a style that enables right‑to‑left reading order
                 Style rtlStyle = workbook.CreateStyle();
-                rtlStyle.HorizontalAlignment = TextAlignmentType.Right; // Align to the right
-                rtlCell.SetStyle(rtlStyle);
+                rtlStyle.TextDirection = TextDirectionType.RightToLeft; // Enable RTL layout
+                rtlStyle.HorizontalAlignment = TextAlignmentType.Right; // Align text to the right
+                rtlStyle.VerticalAlignment = TextAlignmentType.Center;
+                rtlStyle.Font.Size = 12;
+                rtlStyle.Font.Color = Color.Black;
 
-                // ------------------------------------------------------------
-                // 4. Save the workbook to HTML using the default HtmlSaveOptions
-                // ------------------------------------------------------------
-                workbook.Save(outputHtmlPath, SaveFormat.Html);
+                // Apply the style to the cell
+                cell.SetStyle(rtlStyle);
 
-                // ------------------------------------------------------------
-                // 5. Verify that the generated HTML file exists
-                // ------------------------------------------------------------
-                if (File.Exists(outputHtmlPath))
-                {
-                    string htmlContent = File.ReadAllText(outputHtmlPath);
-                    bool containsRtl = htmlContent.Contains("dir=\"rtl\"") ||
-                                       htmlContent.Contains("direction: rtl") ||
-                                       htmlContent.Contains("style=\"direction:rtl\"");
+                // Adjust column width to see the effect clearly
+                sheet.AutoFitColumn(0);
 
-                    Console.WriteLine($"HTML file '{outputHtmlPath}' has been created successfully.");
-                    Console.WriteLine($"RTL direction detected in HTML: {containsRtl}");
-                }
-                else
-                {
-                    Console.WriteLine($"Failed to create the HTML file at '{outputHtmlPath}'.");
-                }
+                // Save the workbook to HTML using default HtmlSaveOptions
+                string htmlPath = "RtlExport.html";
+                workbook.Save(htmlPath, SaveFormat.Html);
+
+                Console.WriteLine($"Workbook successfully saved to HTML at '{htmlPath}'.");
+                Console.WriteLine("Open the HTML file in a browser to verify that the text is displayed right‑to‑left.");
             }
             catch (Exception ex)
             {

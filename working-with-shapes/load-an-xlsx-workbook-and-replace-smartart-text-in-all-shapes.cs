@@ -1,75 +1,92 @@
-// Title: Replace SmartArt and other shape text across all worksheets of an XLSX workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace SmartArt text in Excel workbook | update shape text for all worksheets using Aspose.Cells .NET | iterate through Excel shapes and set Text property with Aspose.Cells | C# change SmartArt node text in XLSX file using Aspose.Cells | save modified Excel workbook after editing shape text with Aspose.Cells
-// Tags: replace SmartArt shape text Aspose.Cells | modify shape.Text across worksheets C# | bulk update Excel shape text .NET | Aspose.Cells workbook save after shape edit | handle shape processing exceptions Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an XLSX file, loops through every worksheet and each shape, sets the Text property to a new value for SmartArt and regular text shapes, catches shape‑level errors, ensures the output directory exists, and saves the updated workbook to a new file.
-class Program
+namespace SmartArtTextReplacer
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        try
-        {
-            // Load the XLSX workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                // Iterate through all shapes on the worksheet
-                foreach (Shape shape in sheet.Shapes)
+                Console.WriteLine($"Input file not found: \"{inputPath}\"");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    try
+                    ShapeCollection shapes = worksheet.Shapes;
+
+                    // Iterate through all shapes in the worksheet
+                    for (int i = 0; i < shapes.Count; i++)
                     {
-                        // If the shape is a SmartArt, update its text (fallback to shape text if nodes are unavailable)
+                        Shape shape = shapes[i];
+
+                        // Process only SmartArt shapes
                         if (shape.IsSmartArt)
                         {
-                            // Aspose.Cells may not expose SmartArt nodes directly in all versions.
-                            // As a safe alternative, set the shape's text which updates the displayed SmartArt text.
-                            shape.Text = "Updated Text";
+                            // Cast to SmartArtShape to access SmartArt specific methods
+                            SmartArtShape smartArt = shape as SmartArtShape;
+                            if (smartArt == null)
+                                continue; // Safety check
+
+                            // Convert the SmartArt to a GroupShape (contains the actual drawing elements)
+                            GroupShape groupShape = smartArt.GetResultOfSmartArt();
+                            if (groupShape == null)
+                            {
+                                Console.WriteLine($"Unable to convert SmartArt at index {i} on sheet \"{worksheet.Name}\".");
+                                continue;
+                            }
+
+                            // Retrieve the individual shapes that make up the SmartArt
+                            Shape[] innerShapes = groupShape.GetGroupedShapes();
+                            if (innerShapes == null)
+                                continue;
+
+                            // Replace text in each inner shape that supports text (e.g., AutoShape)
+                            foreach (Shape innerShape in innerShapes)
+                            {
+                                try
+                                {
+                                    // AutoShape types have a valid AutoShapeType (not Unknown)
+                                    if (innerShape.AutoShapeType != AutoShapeType.Unknown)
+                                    {
+                                        innerShape.Text = "Replaced SmartArt Text";
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    Console.WriteLine($"Failed to modify shape text: {ex.Message}");
+                                }
+                            }
+
+                            // Note: The original SmartArt shape remains; the modified group shape coexists.
                         }
-                        else if (!string.IsNullOrEmpty(shape.Text))
-                        {
-                            // For regular text-containing shapes, update the text as well
-                            shape.Text = "Updated Text";
-                        }
-                    }
-                    catch (Exception shapeEx)
-                    {
-                        Console.WriteLine($"Error processing shape on sheet \"{sheet.Name}\": {shapeEx.Message}");
                     }
                 }
-            }
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

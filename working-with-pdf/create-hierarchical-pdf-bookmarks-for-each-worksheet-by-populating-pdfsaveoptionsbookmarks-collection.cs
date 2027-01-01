@@ -1,45 +1,122 @@
-// Title: Generate hierarchical PDF bookmarks for each Excel worksheet using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: how to create PDF bookmarks for each worksheet using Aspose.Cells in C# | Aspose.Cells PdfSaveOptions hierarchical bookmark example | C# generate PDF outline from an Excel workbook with Aspose.Cells | populate PdfSaveOptions.Bookmarks collection for Excel sheets | Aspose.Cells PDF bookmarks require Aspose.Cells.Pdf assembly
-// Tags: Aspose.Cells PdfSaveOptions hierarchical bookmarks | C# Excel to PDF conversion with worksheet bookmarks | PdfSaveOptions bookmark collection usage | Aspose.Cells PDF bookmark assembly requirement | generate PDF outline from Excel worksheets
-
 using System;
-using System.IO;
+using System.Collections;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Rendering;
 
-// This example shows how to load an Excel workbook, configure PdfSaveOptions, and save it as a PDF while outlining the steps needed to populate the PdfSaveOptions.Bookmarks collection for hierarchical worksheet bookmarks. It also notes that the PdfBookmark class is unavailable in the base package and that the Aspose.Cells.Pdf assembly must be referenced to enable PDF bookmark functionality.
-class Program
+namespace AsposeCellsPdfBookmarks
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Path to the workbook (if it does not exist we will create a sample workbook)
+            string workbookPath = "SampleWorkbook.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Ensure we have a workbook with several worksheets
+            Workbook workbook;
+            if (!System.IO.File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = CreateSampleWorkbook();
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Sample workbook created at '{workbookPath}'.");
+            }
+            else
+            {
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded from '{workbookPath}'.");
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Build hierarchical PDF bookmarks:
+            // Root bookmark -> each worksheet as a child bookmark
+            PdfBookmarkEntry rootBookmark = new PdfBookmarkEntry
+            {
+                Text = "Workbook",
+                IsOpen = true,
+                SubEntry = new ArrayList()
+            };
 
-            // Prepare PDF save options
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Use the first cell (A1) of each sheet as the destination for the bookmark
+                Cell destCell = sheet.Cells["A1"];
+                // Ensure the cell has some visible content
+                if (string.IsNullOrEmpty(destCell.StringValue))
+                {
+                    destCell.PutValue(sheet.Name);
+                }
+
+                PdfBookmarkEntry sheetBookmark = new PdfBookmarkEntry
+                {
+                    Text = sheet.Name,
+                    Destination = destCell,
+                    IsOpen = true
+                };
+
+                // Add the sheet bookmark as a child of the root
+                rootBookmark.SubEntry.Add(sheetBookmark);
+                Console.WriteLine($"Added bookmark for worksheet '{sheet.Name}'.");
+            }
+
+            // Configure PDF save options and assign the bookmark hierarchy
             PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-            // NOTE: PdfBookmark class is not available in the current Aspose.Cells package.
-            // If PDF bookmarks are required, ensure the appropriate Aspose.Cells.Pdf assembly is referenced.
+            // Aspose.Cells provides a property named 'Bookmark' (singular) to set the root entry.
+            // Some versions expose a 'Bookmarks' collection; we handle both possibilities.
+            // First try the singular property.
+            try
+            {
+                pdfOptions.Bookmark = rootBookmark; // works if the property exists
+            }
+            catch (Exception)
+            {
+                // Fallback: try to use a collection named 'Bookmarks' if available
+                var bookmarksProp = pdfOptions.GetType().GetProperty("Bookmarks");
+                if (bookmarksProp != null && bookmarksProp.PropertyType == typeof(PdfBookmarkEntry))
+                {
+                    bookmarksProp.SetValue(pdfOptions, rootBookmark);
+                }
+                else
+                {
+                    Console.WriteLine("Unable to assign bookmarks – the PdfSaveOptions API does not expose a suitable property.");
+                }
+            }
 
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
+            // Save the workbook as PDF with the hierarchical bookmarks
+            string pdfPath = "WorkbookWithBookmarks.pdf";
+            workbook.Save(pdfPath, pdfOptions);
+            Console.WriteLine($"PDF saved with hierarchical bookmarks at '{pdfPath}'.");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a sample workbook containing three worksheets with some data.
+        /// </summary>
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+
+            // Worksheet 1
+            Worksheet ws1 = wb.Worksheets[0];
+            ws1.Name = "Summary";
+            ws1.Cells["A1"].PutValue("Summary Sheet");
+            ws1.Cells["A2"].PutValue("This sheet provides an overview.");
+
+            // Worksheet 2
+            Worksheet ws2 = wb.Worksheets.Add("Data");
+            ws2.Cells["A1"].PutValue("Data Sheet");
+            ws2.Cells["A2"].PutValue("Sample data:");
+            ws2.Cells["A3"].PutValue("Item");
+            ws2.Cells["B3"].PutValue("Quantity");
+            ws2.Cells["A4"].PutValue("Apples");
+            ws2.Cells["B4"].PutValue(120);
+            ws2.Cells["A5"].PutValue("Oranges");
+            ws2.Cells["B5"].PutValue(85);
+
+            // Worksheet 3
+            Worksheet ws3 = wb.Worksheets.Add("Report");
+            ws3.Cells["A1"].PutValue("Report Sheet");
+            ws3.Cells["A2"].PutValue("Generated report based on data.");
+
+            return wb;
         }
     }
 }

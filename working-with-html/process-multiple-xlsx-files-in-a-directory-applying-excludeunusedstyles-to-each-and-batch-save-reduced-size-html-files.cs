@@ -1,93 +1,87 @@
-// Title: Convert a folder of XLSX workbooks to compact HTML with unused style removal using Aspose.Cells for .NET
-// Common Searches: C# code to export multiple Excel files to HTML with Aspose.Cells and remove unused styles | How to batch process XLSX files and generate minimal HTML using Aspose.Cells .NET | Aspose.Cells RemoveUnusedStyles before saving workbook as HTML in a loop | Save Excel workbooks as HTML without gridlines and separate CSS using Aspose.Cells | Create output folder and export all .xlsx files to HTML with Aspose.Cells in C#
-// Tags: batch xlsx to html Aspose.Cells | remove unused workbook styles Aspose.Cells | minimal html export HtmlSaveOptions C# | export excel as html without gridlines Aspose | process multiple Excel files programmatically .NET
+// Title: Convert a folder of XLSX workbooks to compact HTML with Aspose.Cells for C# while removing unused styles
+// Common Searches: C# code to batch convert all .xlsx files in a directory to HTML using Aspose.Cells | How to remove unused workbook styles when exporting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions settings for minimal HTML output in .NET | Save multiple Excel files as HTML with embedded Base64 images using Aspose.Cells | Command‑line utility for converting a folder of Excel files to compact HTML in C#
+// Tags: batch convert xlsx to html Aspose.Cells C# | remove unused workbook styles Aspose.Cells | compact html export options Aspose.Cells | embed images as base64 Aspose.Cells HTML | process excel files in folder C#
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace BatchHtmlExport
+namespace BatchExcelToHtml
 {
-    // The sample iterates over every .xlsx file in a specified directory, loads each workbook with Aspose.Cells, calls RemoveUnusedStyles to discard unused styles, configures HtmlSaveOptions for a compact HTML output (no gridlines, headings, base64 images, or separate CSS), and saves the result as an .html file in a designated output folder, handling errors and logging progress.
+    // A C# console program that scans an input folder for .xlsx files, loads each workbook with Aspose.Cells, calls RemoveUnusedStyles, configures HtmlSaveOptions to produce a small HTML file (no gridlines, no headings, UTF‑8, Base64‑encoded images, default Arial font), and saves the results to a specified output directory.
     class Program
     {
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Determine input and output directories
-            string inputDir = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
-            string outputDir = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "HtmlOutput");
-
-            // Validate input directory
-            if (!Directory.Exists(inputDir))
+            if (args.Length != 2)
             {
-                Console.Error.WriteLine($"Input directory does not exist: {inputDir}");
+                Console.WriteLine("Usage: BatchExcelToHtml <inputFolder> <outputFolder>");
                 return;
             }
 
-            // Ensure output directory exists
-            if (!Directory.Exists(outputDir))
-            {
-                try
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"Failed to create output directory '{outputDir}': {ex.Message}");
-                    return;
-                }
-            }
+            string inputFolder = args[0];
+            string outputFolder = args[1];
 
-            // Get all .xlsx files in the input directory (non‑recursive)
-            string[] xlsxFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
-            if (xlsxFiles.Length == 0)
+            if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"No .xlsx files found in '{inputDir}'.");
+                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
                 return;
             }
 
-            Console.WriteLine($"Processing {xlsxFiles.Length} file(s) from '{inputDir}' and saving HTML to '{outputDir}'.");
+            // Ensure the output folder exists.
+            Directory.CreateDirectory(outputFolder);
 
-            foreach (string xlsxPath in xlsxFiles)
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (excelFiles.Length == 0)
             {
-                string fileName = Path.GetFileNameWithoutExtension(xlsxPath);
-                string htmlPath = Path.Combine(outputDir, fileName + ".html");
+                Console.WriteLine("No .xlsx files found in the specified input folder.");
+                return;
+            }
 
+            Console.WriteLine($"Found {excelFiles.Length} .xlsx file(s). Processing...");
+
+            foreach (string excelPath in excelFiles)
+            {
                 try
                 {
-                    // Verify the file still exists before loading
-                    if (!File.Exists(xlsxPath))
+                    // Verify the file exists before loading.
+                    if (!File.Exists(excelPath))
                     {
-                        Console.Error.WriteLine($"File not found: {xlsxPath}");
+                        Console.WriteLine($"Warning: File \"{excelPath}\" not found. Skipping.");
                         continue;
                     }
 
-                    // Load the workbook
-                    Workbook workbook = new Workbook(xlsxPath);
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(excelPath);
 
-                    // Remove any styles that are not used in the workbook
+                    // Remove any styles that are not used by cells.
                     workbook.RemoveUnusedStyles();
 
-                    // Configure HTML save options for a compact output
+                    // Configure HTML save options to produce a compact output.
                     HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                     {
-                        ExportGridLines = false,
-                        ExportRowColumnHeadings = false, // Updated property (ExportHeadings is obsolete)
-                        ExportImagesAsBase64 = false,
-                        ExportWorksheetCSSSeparately = false,
-                        Encoding = Encoding.UTF8,
-                        ExportActiveWorksheetOnly = false
+                        ExportActiveWorksheetOnly = false,   // Export the whole workbook.
+                        ExportGridLines = false,            // Omit grid lines to reduce size.
+                        ExportHeadings = false,             // Omit row/column headings.
+                        Encoding = Encoding.UTF8,           // Use UTF‑8 encoding.
+                        ExportImagesAsBase64 = true,       // Embed images as Base64.
+                        DefaultFontName = "Arial"           // Default font to avoid font bloat.
                     };
 
-                    // Save the workbook as HTML using the options overload
+                    // Determine output HTML file path.
+                    string htmlFileName = Path.GetFileNameWithoutExtension(excelPath) + ".html";
+                    string htmlPath = Path.Combine(outputFolder, htmlFileName);
+
+                    // Save the workbook as HTML using the configured options.
                     workbook.Save(htmlPath, htmlOptions);
 
-                    Console.WriteLine($"Successfully saved: {htmlPath}");
+                    Console.WriteLine($"Successfully processed \"{Path.GetFileName(excelPath)}\" → \"{htmlFileName}\"");
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"Error processing '{xlsxPath}': {ex.Message}");
+                    Console.WriteLine($"Failed to process \"{Path.GetFileName(excelPath)}\": {ex.Message}");
                 }
             }
 

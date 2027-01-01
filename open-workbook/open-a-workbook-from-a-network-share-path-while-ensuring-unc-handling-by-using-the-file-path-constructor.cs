@@ -1,42 +1,88 @@
-// Title: Load an Excel workbook from a UNC network share using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells load Excel workbook from a UNC network share | How to check if an Excel file exists before opening with Aspose.Cells in .NET | Reading cell A1 after opening a workbook from a shared folder using Aspose.Cells | Handling UNC paths when creating a Workbook object with Aspose.Cells in C# | Exception handling for loading a workbook from a network share with Aspose.Cells
-// Tags: load workbook from UNC path Aspose.Cells | verify file existence C# Aspose.Cells | read cell A1 Aspose.Cells | network share path handling Aspose.Cells | exception handling workbook load Aspose.Cells
+// Title: Load an Excel workbook from a UNC network share using Aspose.Cells Workbook constructor in C#
+// Common Searches: C# Aspose.Cells open Excel file from UNC path | How to read a workbook located on a network share with Aspose.Cells | Aspose.Cells Workbook constructor with UNC network path example | Handling FileNotFoundException when loading Excel from \\Server\Share using Aspose.Cells | Access permissions for Excel files on UNC share with Aspose.Cells in C#
+// Tags: Aspose.Cells load workbook from UNC path | Workbook constructor file path UNC handling | C# read Excel from network share | FileNotFoundException handling Aspose.Cells | UnauthorizedAccessException Aspose.Cells network share
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample code optionally loads an Aspose.Cells license, validates a UNC network share path, and creates a Workbook instance using the file‑path constructor, which natively supports UNC locations. It then reports worksheet count, the first sheet name, and cell A1 value while gracefully handling FileNotFoundException, UnauthorizedAccessException, and other runtime errors.
+class Program
 {
-    // The example demonstrates how to specify a UNC network share path, verify the Excel file's existence, load it into an Aspose.Cells Workbook via the file‑path constructor, read the value of cell A1 from the first worksheet, and gracefully handle any loading errors.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // -----------------------------------------------------------------
+        // 1. OPTIONAL: Load Aspose.Cells license if you have one.
+        //    This prevents evaluation watermarks.
+        // -----------------------------------------------------------------
+        try
         {
-            // UNC network share path to the Excel file.
-            string uncPath = @"\\ServerName\ShareName\Folder\MyWorkbook.xlsx";
-
-            try
+            string licensePath = @"C:\Licenses\Aspose.Cells.lic";
+            if (File.Exists(licensePath))
             {
-                // Verify that the file exists before attempting to load.
-                if (!File.Exists(uncPath))
-                {
-                    Console.WriteLine($"File not found: {uncPath}");
-                    return;
-                }
-
-                // Load the workbook.
-                Workbook workbook = new Workbook(uncPath);
-
-                // Read the value of the first cell (A1) in the first worksheet.
-                Worksheet sheet = workbook.Worksheets[0];
-                string firstCellValue = sheet.Cells["A1"].StringValue;
-                Console.WriteLine($"Value of A1: {firstCellValue}");
+                License license = new License();
+                license.SetLicense(licensePath);
+                Console.WriteLine("Aspose.Cells license loaded successfully.");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                Console.WriteLine("License file not found; running in evaluation mode.");
             }
+        }
+        catch (Exception licEx)
+        {
+            Console.WriteLine($"License loading failed: {licEx.Message}");
+        }
+
+        // -----------------------------------------------------------------
+        // 2. Define the UNC path to the Excel workbook.
+        //    Example: \\ServerName\ShareName\Folder\Sample.xlsx
+        // -----------------------------------------------------------------
+        string uncPath = @"\\ServerName\ShareName\Folder\Sample.xlsx";
+
+        // Validate that the path is a rooted UNC path.
+        if (!Path.IsPathRooted(uncPath) || !uncPath.StartsWith(@"\\"))
+        {
+            Console.WriteLine("The provided path is not a valid UNC path.");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 3. Open the workbook using the file‑path constructor.
+        //    The constructor internally handles UNC paths.
+        // -----------------------------------------------------------------
+        try
+        {
+            Workbook workbook = new Workbook(uncPath);
+
+            Console.WriteLine($"Workbook successfully opened from UNC path: {uncPath}");
+            Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+
+            if (workbook.Worksheets.Count > 0)
+            {
+                Worksheet firstSheet = workbook.Worksheets[0];
+                Console.WriteLine($"First worksheet name: {firstSheet.Name}");
+
+                // Read a sample cell (A1) if it exists.
+                var cell = firstSheet.Cells["A1"];
+                string cellValue = cell?.Value?.ToString() ?? "null";
+                Console.WriteLine($"Cell A1 value: {cellValue}");
+            }
+        }
+        catch (FileNotFoundException fnfEx)
+        {
+            Console.WriteLine($"File not found at UNC location: {uncPath}");
+            Console.WriteLine($"Details: {fnfEx.Message}");
+        }
+        catch (UnauthorizedAccessException uaEx)
+        {
+            Console.WriteLine("Access denied to the UNC location. Verify permissions.");
+            Console.WriteLine($"Details: {uaEx.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An unexpected error occurred while opening the workbook:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

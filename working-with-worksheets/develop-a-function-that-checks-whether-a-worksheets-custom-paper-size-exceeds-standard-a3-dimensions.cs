@@ -1,70 +1,87 @@
-// Title: How to determine whether a worksheet's custom paper size exceeds A3 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# detect custom worksheet paper size larger than A3 | compare worksheet PageSetup PaperWidth and PaperHeight to A3 dimensions in .NET | C# code to check if Excel sheet print size exceeds A3 with Aspose.Cells | determine portrait or landscape overflow of worksheet paper size using Aspose.Cells | validate worksheet print area size against standard A3 in a .NET application
-// Tags: worksheet custom paper size validation Aspose.Cells | page setup paper dimensions comparison A3 | detect oversized worksheet print size .NET | Aspose.Cells print area size check | C# worksheet paper size overflow detection
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetPaperSizeApp
+namespace CustomPaperSizeChecker
 {
-    // Provides a static helper that reads a worksheet's PageSetup PaperWidth and PaperHeight (in points), compares both portrait and landscape orientations against A3 dimensions, and returns true when the custom size exceeds A3. Includes a sample program that loads or creates a workbook, invokes the helper on the first sheet, and prints the result.
-    public static class WorksheetPaperSizeHelper
+    class Program
     {
-        // A3 dimensions in points (1 point = 1/72 inch)
-        private const double A3WidthPoints = 841.5;
-        private const double A3HeightPoints = 1190.5;
+        // Standard A3 dimensions in inches (1 inch = 25.4 mm)
+        private const double A3WidthInInches  = 11.69; // 297 mm
+        private const double A3HeightInInches = 16.54; // 420 mm
 
+        /// <summary>
+        /// Determines whether the worksheet uses a custom paper size that is larger than the standard A3 size.
+        /// </summary>
         /// <param name="worksheet">The worksheet to examine.</param>
-        /// <returns>True if the paper size exceeds A3; otherwise false.</returns>
-        public static bool IsPaperSizeExceedingA3(Worksheet worksheet)
+        /// <returns>True if the custom paper size exceeds A3 dimensions; otherwise false.</returns>
+        static bool IsCustomPaperSizeLargerThanA3(Worksheet worksheet)
         {
             if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
 
-            PageSetup pageSetup = worksheet.PageSetup;
+            PageSetup setup = worksheet.PageSetup;
 
-            // Retrieve paper dimensions (in points). For standard sizes these values correspond to the preset sizes;
-            // for custom sizes they reflect the user‑defined dimensions.
-            double width = pageSetup.PaperWidth;
-            double height = pageSetup.PaperHeight;
+            // Retrieve the current paper dimensions (in inches).
+            double width  = setup.PaperWidth;
+            double height = setup.PaperHeight;
 
-            // Compare both possible orientations (portrait or landscape)
-            bool exceedsPortrait = width > A3WidthPoints || height > A3HeightPoints;
-            bool exceedsLandscape = width > A3HeightPoints || height > A3WidthPoints;
+            // Take orientation into account – compare the larger side with A3 height.
+            double largerSide = Math.Max(width, height);
+            double smallerSide = Math.Min(width, height);
 
-            return exceedsPortrait || exceedsLandscape;
+            // A3 dimensions: larger side = 16.54", smaller side = 11.69"
+            return largerSide > A3HeightInInches || smallerSide > A3WidthInInches;
         }
-    }
 
-    class Program
-    {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
+                string workbookPath;
 
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                if (args.Length > 0 && File.Exists(args[0]))
                 {
-                    // Load existing workbook
-                    workbook = new Workbook(inputPath);
+                    workbookPath = args[0];
                 }
                 else
                 {
-                    // Create a new workbook if the file does not exist
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
+                    // No valid input file supplied – create a temporary workbook for demonstration.
+                    workbookPath = "DemoCustomPaperSize.xlsx";
+                    Workbook demoWb = new Workbook();
+                    Worksheet demoWs = demoWb.Worksheets[0];
+                    demoWs.Name = "DemoSheet";
+
+                    // Set a standard paper size (custom sizes cannot be set directly in newer API versions).
+                    demoWs.PageSetup.PaperSize = PaperSizeType.PaperA4;
+
+                    // Save the demo workbook.
+                    demoWb.Save(workbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Created demo workbook \"{workbookPath}\" with a standard paper size.");
                 }
 
-                Worksheet sheet = workbook.Worksheets[0];
+                // Ensure the workbook file exists before loading.
+                if (!File.Exists(workbookPath))
+                {
+                    Console.Error.WriteLine($"Workbook file not found: {workbookPath}");
+                    return;
+                }
 
-                bool exceeds = WorksheetPaperSizeHelper.IsPaperSizeExceedingA3(sheet);
-                Console.WriteLine($"Paper size exceeds A3: {exceeds}");
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Worksheet ws = workbook.Worksheets[0]; // Examine the first worksheet.
+
+                bool exceedsA3 = IsCustomPaperSizeLargerThanA3(ws);
+
+                Console.WriteLine($"Worksheet \"{ws.Name}\" custom paper size exceeds A3: {exceedsA3}");
+                Console.WriteLine($"PaperSize   : {ws.PageSetup.PaperSize}");
+                Console.WriteLine($"PaperWidth  : {ws.PageSetup.PaperWidth:F2} inches");
+                Console.WriteLine($"PaperHeight : {ws.PageSetup.PaperHeight:F2} inches");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while checking the custom paper size:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

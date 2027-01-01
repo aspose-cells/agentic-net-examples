@@ -1,72 +1,77 @@
-// Title: Add a rectangle shape to a worksheet at a specific cell with pixel offsets and verify its position using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add rectangle shape to worksheet at row 2 column 3 with pixel offset | how to set shape top‑left corner in pixels on an Aspose.Cells worksheet | validate shape coordinates after inserting shape in an Aspose.Cells workbook | retrieve UpperLeftRow and Top properties of a shape in Aspose.Cells C# | save workbook after positioning a shape with pixel precision using Aspose.Cells
-// Tags: add rectangle shape with pixel offset Aspose.Cells | verify shape UpperLeftRow UpperLeftColumn Aspose.Cells | retrieve shape pixel dimensions Aspose.Cells | set shape top left corner pixels Aspose.Cells | save workbook after shape positioning Aspose.Cells
+// Title: Create a rectangle shape at exact pixel coordinates and verify its placement in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add rectangle shape with pixel offset to specific cell | How to set shape top and left offsets in pixels with Aspose.Cells .NET | Validate shape placement type MoveAndSize after adding shape in Aspose.Cells | Specify shape height and width in pixels when adding shape to worksheet using Aspose.Cells | Save workbook after positioning shape at row 2 column 2 with pixel offsets in Aspose.Cells
+// Tags: rectangle shape pixel positioning Aspose.Cells | shape placement MoveAndSize Aspose.Cells | shape dimension pixels Aspose.Cells | worksheet shape collection add rectangle Aspose.Cells | validate shape coordinates Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet at a given row and column with specific pixel top and left offsets, outputs the shape's actual row, column, top, left, height, and width, checks that these values match the requested placement, and saves the workbook as an XLSX file.
-class Program
+namespace ShapePlacementDemo
 {
-    static void Main()
+    // The example creates a new workbook, accesses the first worksheet, adds a rectangle shape at row 2 column 2 with top offset 15 px, left offset 30 px, height 120 px and width 250 px, sets its placement to MoveAndSize, validates the placement and size properties, and saves the workbook as ShapePlacementDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Desired top‑left corner in cell coordinates and pixel offsets
-            int targetRow = 2;          // zero‑based row index
-            int targetColumn = 3;       // zero‑based column index
-            int pixelTop = 15;          // vertical offset within the cell (pixels)
-            int pixelLeft = 30;         // horizontal offset within the cell (pixels)
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Desired shape size in pixels
-            int shapeHeight = 80;
-            int shapeWidth = 120;
+                // Get the ShapeCollection from the worksheet
+                ShapeCollection shapes = worksheet.Shapes;
 
-            // Add a rectangle shape at the specified location
-            ShapeCollection shapes = worksheet.Shapes;
-            Shape rectangle = shapes.AddRectangle(
-                targetRow,      // upper left row
-                pixelTop,       // vertical offset (pixels)
-                targetColumn,   // upper left column
-                pixelLeft,      // horizontal offset (pixels)
-                shapeHeight,    // height (pixels)
-                shapeWidth);    // width (pixels)
+                // Define the desired pixel coordinates and size
+                int upperLeftRow = 2;          // Row index (0‑based)
+                int upperLeftColumn = 2;       // Column index (0‑based)
+                int topOffsetPixels = 15;      // Vertical offset from the upper left row, in pixels
+                int leftOffsetPixels = 30;     // Horizontal offset from the upper left column, in pixels
+                int shapeHeightPixels = 120;   // Height of the shape, in pixels
+                int shapeWidthPixels = 250;    // Width of the shape, in pixels
 
-            // Output the shape's actual placement properties
-            Console.WriteLine("Shape added:");
-            Console.WriteLine($"UpperLeftRow    = {rectangle.UpperLeftRow}");
-            Console.WriteLine($"UpperLeftColumn = {rectangle.UpperLeftColumn}");
-            Console.WriteLine($"Top (pixels)    = {rectangle.Top}");
-            Console.WriteLine($"Left (pixels)   = {rectangle.Left}");
-            Console.WriteLine($"Height (pixels) = {rectangle.Height}");
-            Console.WriteLine($"Width (pixels)  = {rectangle.Width}");
+                // Add a rectangle shape with the specified parameters
+                // Signature: AddRectangle(int upperLeftRow, int top, int upperLeftColumn, int left, int height, int width)
+                Shape rectangle = shapes.AddRectangle(
+                    upperLeftRow,
+                    topOffsetPixels,
+                    upperLeftColumn,
+                    leftOffsetPixels,
+                    shapeHeightPixels,
+                    shapeWidthPixels);
 
-            // Validate that the shape is positioned as requested
-            bool placementIsCorrect =
-                rectangle.UpperLeftRow == targetRow &&
-                rectangle.UpperLeftColumn == targetColumn &&
-                rectangle.Top == pixelTop &&
-                rectangle.Left == pixelLeft;
+                // Set the placement type so the shape moves and resizes with cells
+                rectangle.Placement = PlacementType.MoveAndSize;
 
-            Console.WriteLine("Placement validation: " + (placementIsCorrect ? "PASS" : "FAIL"));
+                // Validation section
+                bool placementValid = rectangle.Placement == PlacementType.MoveAndSize;
+                bool topValid = rectangle.Top == topOffsetPixels;
+                bool leftValid = rectangle.Left == leftOffsetPixels;
+                bool heightValid = rectangle.Height == shapeHeightPixels;
+                bool widthValid = rectangle.Width == shapeWidthPixels;
 
-            // Save the workbook to disk
-            string outputPath = "ShapePlacementDemo.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Report any unexpected errors
-            Console.Error.WriteLine("An error occurred:");
-            Console.Error.WriteLine(ex.Message);
-            Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("=== Shape Placement Validation ===");
+                Console.WriteLine($"Placement set to MoveAndSize: {(placementValid ? "PASS" : "FAIL")}");
+                Console.WriteLine($"Top offset (expected {topOffsetPixels}, actual {rectangle.Top}): {(topValid ? "PASS" : "FAIL")}");
+                Console.WriteLine($"Left offset (expected {leftOffsetPixels}, actual {rectangle.Left}): {(leftValid ? "PASS" : "FAIL")}");
+                Console.WriteLine($"Height (expected {shapeHeightPixels}, actual {rectangle.Height}): {(heightValid ? "PASS" : "FAIL")}");
+                Console.WriteLine($"Width  (expected {shapeWidthPixels}, actual {rectangle.Width}): {(widthValid ? "PASS" : "FAIL")}");
+
+                // Save the workbook to the current directory
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ShapePlacementDemo.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

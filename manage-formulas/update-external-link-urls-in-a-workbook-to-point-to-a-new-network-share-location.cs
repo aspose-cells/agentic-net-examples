@@ -1,51 +1,92 @@
-// Title: Load an Excel workbook and attempt to update external link URLs to a new network share using Aspose.Cells for .NET (C#) – handling unavailable ExternalLinks API
-// Common Searches: how to change external link paths in an Excel file with Aspose.Cells C# | update workbook external links to a new network share using Aspose.Cells .NET | Aspose.Cells C# external links collection not exposed in current version | C# code to modify Excel external references with Aspose.Cells | workaround for missing ExternalLinks URL property in Aspose.Cells
-// Tags: Aspose.Cells external link URL update | C# modify Excel external references | network share path change in workbook | Aspose.Cells missing ExternalLinks collection | handling unavailable Excel external links API .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the input Excel file, loads it with Aspose.Cells, notes that the library version does not expose the ExternalLinks collection or Url property needed to change external link URLs, ensures the output directory exists, saves the workbook unchanged to the specified output path, and includes basic exception handling.
-class UpdateExternalLinks
+namespace UpdateExternalLinks
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Updates all external link URLs in a workbook so that they point to a new network share location.
+        /// Usage:
+        ///   UpdateExternalLinks.exe <inputWorkbookPath> <newNetworkSharePath>
+        /// Example:
+        ///   UpdateExternalLinks.exe C:\Docs\Report.xlsx \\NewServer\SharedFolder
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: UpdateExternalLinks.exe <inputWorkbookPath> <newNetworkSharePath>");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputWorkbookPath = args[0];
+            string newNetworkShare = args[1];
 
-            // NOTE: Updating external link URLs is omitted because the current
-            // Aspose.Cells version used in this environment does not expose
-            // the ExternalLinks collection or Url property. The workbook will be
-            // saved unchanged.
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            if (!File.Exists(inputWorkbookPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
+                return;
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (string.IsNullOrWhiteSpace(newNetworkShare))
+            {
+                Console.WriteLine("Error: New network share path is empty.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
+                Console.WriteLine($"Loaded workbook: {inputWorkbookPath}");
+
+                // Access the collection of external links
+                ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+
+                if (externalLinks == null || externalLinks.Count == 0)
+                {
+                    Console.WriteLine("No external links found in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {externalLinks.Count} external link(s). Updating...");
+
+                    foreach (ExternalLink link in externalLinks)
+                    {
+                        // Original data source (could be a file path or URL)
+                        string oldDataSource = link.DataSource ?? string.Empty;
+
+                        // Extract only the file name part (if any)
+                        string fileName = Path.GetFileName(oldDataSource);
+
+                        // Build the new data source path using the supplied network share
+                        string newDataSource = Path.Combine(newNetworkShare, fileName);
+
+                        // Update the link
+                        link.DataSource = newDataSource;
+
+                        Console.WriteLine($"Updated link: '{oldDataSource}' => '{newDataSource}'");
+                    }
+                }
+
+                // Determine output file name
+                string directory = Path.GetDirectoryName(inputWorkbookPath) ?? Environment.CurrentDirectory;
+                string outputFileName = "updated_" + Path.GetFileName(inputWorkbookPath);
+                string outputPath = Path.Combine(directory, outputFileName);
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with updated links: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

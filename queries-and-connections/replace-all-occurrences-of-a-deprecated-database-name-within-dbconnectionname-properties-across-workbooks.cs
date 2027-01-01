@@ -1,6 +1,6 @@
-// Title: Replace deprecated DBConnection.Name values across multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: how to update DBConnection.Name in all Excel files using Aspose.Cells C# | batch replace old database name in Excel workbook connections with Aspose.Cells | C# program to rename external DB connections in multiple spreadsheets | Aspose.Cells script to change deprecated database name in workbook data connections | process folder of Excel files to modify DBConnection names via Aspose.Cells
-// Tags: batch DBConnection name replacement Aspose.Cells | update Excel workbook data connections C# | replace deprecated database name in spreadsheets | process multiple Excel files Aspose.Cells | preserve folder hierarchy when saving modified workbooks
+// Title: Batch replace deprecated database name in DBConnection.Name for Excel workbooks using Aspose.Cells for .NET
+// Common Searches: C# script to rename DBConnection.Name in multiple Excel files with Aspose.Cells | How to update external database connection names in a folder of .xlsx workbooks using Aspose.Cells | Automate replacement of old database name in Excel data connections across spreadsheets | Aspose.Cells bulk edit DBConnection.Name property for .xls, .xlsx, .ods files | Replace deprecated DB connection name in Excel workbooks programmatically .NET
+// Tags: batch update DBConnection names Aspose.Cells | replace database name in Excel data connections .NET | iterate DataConnections collection C# | process multiple spreadsheet files Aspose.Cells | external DB connection rename Excel workbook
 
 using System;
 using System.IO;
@@ -9,66 +9,47 @@ using Aspose.Cells.ExternalConnections;
 
 namespace ReplaceDeprecatedDbName
 {
-    // The utility scans a given directory for Excel and compatible spreadsheet files, loads each workbook with Aspose.Cells, iterates through its DataConnections, and replaces any DBConnection.Name containing the deprecated database name with a new name (case‑insensitive). Modified workbooks are saved either in place or to a specified output folder while preserving the original folder structure, and the tool reports the number of files examined and updated.
+    // The utility scans a given directory for supported spreadsheet formats, loads each workbook with Aspose.Cells, iterates through its DataConnections collection, and replaces any occurrence of a specified old database name in DBConnection.Name with a new name. Modified workbooks are saved in place, and the tool reports the number of files processed and connections updated.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - Path to the folder containing workbooks (required)
-        /// args[1] - Deprecated database name to replace (required)
-        /// args[2] - New database name (required)
-        /// args[3] - Optional: output folder. If omitted, files are overwritten in place.
-        /// </param>
         static void Main(string[] args)
         {
-            if (args.Length < 3)
+            if (args.Length != 3)
             {
-                Console.WriteLine("Usage: ReplaceDeprecatedDbName <inputFolder> <oldDbName> <newDbName> [outputFolder]");
+                Console.WriteLine("Usage: ReplaceDeprecatedDbName <folderPath> <oldDbName> <newDbName>");
                 return;
             }
 
-            string inputFolder = args[0];
+            string folderPath = args[0];
             string oldDbName = args[1];
             string newDbName = args[2];
-            string outputFolder = args.Length >= 4 ? args[3] : null;
 
-            if (!Directory.Exists(inputFolder))
+            if (!Directory.Exists(folderPath))
             {
-                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
+                Console.WriteLine($"Error: Folder \"{folderPath}\" does not exist.");
                 return;
             }
 
-            if (outputFolder != null && !Directory.Exists(outputFolder))
-            {
-                try
-                {
-                    Directory.CreateDirectory(outputFolder);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\": {ex.Message}");
-                    return;
-                }
-            }
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".xls", ".ods", ".csv" };
 
-            // Supported Excel extensions
-            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".xlsxml", ".ods", ".csv" };
-
-            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
+            string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
             int processedCount = 0;
-            int modifiedCount = 0;
+            int updatedCount = 0;
 
             foreach (string filePath in files)
             {
                 if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
-                    continue; // skip non‑Excel files
+                    continue; // skip unsupported files
 
                 try
                 {
-                    Console.WriteLine($"Processing \"{filePath}\"...");
+                    Console.WriteLine($"Processing workbook: {filePath}");
                     Workbook workbook = new Workbook(filePath);
+
                     bool workbookModified = false;
 
-                    // Iterate through all external connections
+                    // Iterate over all external connections in the workbook
                     ExternalConnectionCollection connections = workbook.DataConnections;
                     for (int i = 0; i < connections.Count; i++)
                     {
@@ -77,52 +58,51 @@ namespace ReplaceDeprecatedDbName
                         // We are only interested in DBConnection objects
                         if (conn is DBConnection dbConn)
                         {
-                            // The Name property holds the connection name (may be null)
+                            // DBConnection.Name is the property that holds the connection name.
+                            // Some versions expose it via the 'Name' property inherited from ExternalConnection.
+                            // If the property is not settable, this code will throw; we catch and report it.
                             string currentName = dbConn.Name ?? string.Empty;
 
-                            // Replace if the old name is found (exact match or substring)
                             if (currentName.Contains(oldDbName, StringComparison.OrdinalIgnoreCase))
                             {
                                 string updatedName = currentName.Replace(oldDbName, newDbName, StringComparison.OrdinalIgnoreCase);
-                                dbConn.Name = updatedName;
-                                workbookModified = true;
-                                Console.WriteLine($"  Updated DBConnection name from \"{currentName}\" to \"{updatedName}\" (index {i}).");
+                                try
+                                {
+                                    dbConn.Name = updatedName; // set the new name
+                                    Console.WriteLine($"  Updated DBConnection name from \"{currentName}\" to \"{updatedName}\"");
+                                    workbookModified = true;
+                                    updatedCount++;
+                                }
+                                catch (Exception setEx)
+                                {
+                                    Console.WriteLine($"  Warning: Unable to set DBConnection.Name for connection index {i}. {setEx.Message}");
+                                }
                             }
                         }
                     }
 
                     if (workbookModified)
                     {
-                        string savePath;
-                        if (outputFolder != null)
-                        {
-                            // Preserve relative folder structure
-                            string relativePath = Path.GetRelativePath(inputFolder, filePath);
-                            string targetPath = Path.Combine(outputFolder, relativePath);
-                            Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
-                            savePath = targetPath;
-                        }
-                        else
-                        {
-                            savePath = filePath; // overwrite original
-                        }
-
-                        // Save using the same format as the source file
-                        workbook.Save(savePath);
-                        modifiedCount++;
-                        Console.WriteLine($"  Workbook saved to \"{savePath}\".");
+                        // Overwrite the original file (you may change this to save to a different folder)
+                        workbook.Save(filePath);
+                        Console.WriteLine($"  Workbook saved after modifications: {filePath}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("  No matching DBConnection names found; workbook unchanged.");
                     }
 
                     processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"  Error processing \"{filePath}\": {ex.Message}");
+                    Console.WriteLine($"Error processing file \"{filePath}\": {ex.Message}");
                 }
             }
 
             Console.WriteLine();
-            Console.WriteLine($"Processing complete. Files examined: {processedCount}, Workbooks modified: {modifiedCount}.");
+            Console.WriteLine($"Processing complete. Workbooks examined: {processedCount}");
+            Console.WriteLine($"DBConnection names updated: {updatedCount}");
         }
     }
 }

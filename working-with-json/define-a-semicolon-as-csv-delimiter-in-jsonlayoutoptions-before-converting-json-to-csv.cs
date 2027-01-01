@@ -1,31 +1,25 @@
-// Title: Convert JSON to CSV with a semicolon delimiter using Aspose.Cells in C#
-// Common Searches: C# set semicolon as CSV separator when exporting JSON with Aspose.Cells | How to use TxtSaveOptions to define a custom delimiter for CSV in Aspose.Cells | Aspose.Cells JsonLayoutOptions import JSON and save as CSV with semicolon | Convert JSON array to CSV file using a semicolon delimiter in .NET | Export worksheet to CSV with ';' separator using Aspose.Cells C#
-// Tags: Aspose.Cells JsonLayoutOptions CSV semicolon | TxtSaveOptions custom separator C# | Import JSON into worksheet Aspose.Cells | Export worksheet to CSV with custom delimiter | C# JSON to CSV conversion Aspose.Cells
+// Title: Convert JSON data to a semicolon‑delimited CSV file using Aspose.Cells JsonLayoutOptions and TxtSaveOptions in C#
+// Common Searches: C# Aspose.Cells set semicolon as CSV separator when exporting JSON | How to use JsonLayoutOptions with TxtSaveOptions to create CSV with ';' delimiter | Import JSON array as table and save as CSV with custom field separator in Aspose.Cells | Aspose.Cells convert JSON file to CSV using semicolon delimiter in .NET | Configure TxtSaveOptions.Separator for semicolon in JSON to CSV conversion
+// Tags: Aspose.Cells JsonLayoutOptions CSV export | C# TxtSaveOptions semicolon delimiter | JSON array to CSV Aspose.Cells | custom field separator CSV Aspose.Cells | convert JSON to CSV with custom delimiter .NET
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Utility;
 using Aspose.Cells.Saving;
 
-namespace JsonToCsvWithSemicolon
+namespace JsonToCsvWithSemicolonDelimiter
 {
-    // The example reads a JSON file, configures JsonLayoutOptions (including array handling and type conversion), imports the data into a worksheet, sets TxtSaveOptions.Separator to ';' with UTF‑8 encoding, and saves the workbook as a CSV file using the semicolon delimiter.
+    // The example reads a JSON file, configures JsonLayoutOptions (including ArrayAsTable and type conversion), imports the data into a worksheet, sets TxtSaveOptions.Separator to ';' to define a semicolon field delimiter, and saves the workbook as a CSV file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: JsonToCsvWithSemicolon <inputJsonFilePath> <outputCsvFilePath>");
-                return;
-            }
+            // Paths for input JSON and output CSV
+            string jsonFilePath = "input.json";
+            string csvFilePath = "output.csv";
 
-            string jsonFilePath = args[0];
-            string csvFilePath = args[1];
-
+            // Verify that the JSON file exists
             if (!File.Exists(jsonFilePath))
             {
                 Console.WriteLine($"Error: JSON file not found at '{jsonFilePath}'.");
@@ -34,22 +28,24 @@ namespace JsonToCsvWithSemicolon
 
             try
             {
-                // Read JSON content
+                // Read the entire JSON content
                 string jsonContent = File.ReadAllText(jsonFilePath);
 
                 // Create a new workbook (in-memory)
                 Workbook workbook = new Workbook();
+
+                // Get the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
                 // Configure JsonLayoutOptions
                 JsonLayoutOptions jsonOptions = new JsonLayoutOptions
                 {
-                    // Process arrays as tables so the output resembles a CSV structure
+                    // Process JSON arrays as tables so that each element becomes a row
                     ArrayAsTable = true,
-                    // Ignore titles to produce a pure data CSV
-                    IgnoreTitle = true,
-                    // Convert numeric/date strings to proper types
+
+                    // Convert numeric and date strings to proper Excel types
                     ConvertNumericOrDate = true,
+
                     // Define date and number formats if needed
                     DateFormat = "yyyy-MM-dd",
                     NumberFormat = "#,##0.00"
@@ -58,27 +54,17 @@ namespace JsonToCsvWithSemicolon
                 // Import JSON data into the worksheet starting at cell A1 (row 0, column 0)
                 JsonUtility.ImportData(jsonContent, worksheet.Cells, 0, 0, jsonOptions);
 
-                // Prepare TXT save options (used for CSV) with semicolon as the delimiter
+                // Prepare TXT save options with semicolon as the delimiter (used for CSV)
                 TxtSaveOptions txtOptions = new TxtSaveOptions
                 {
-                    Separator = ';',
-                    Encoding = Encoding.UTF8
-                    // SaveFormat is read‑only and defaults to Csv; no need to set it.
+                    Separator = ';' // Set field separator to semicolon
                 };
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(csvFilePath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
 
                 // Save the workbook as CSV using the defined options
                 workbook.Save(csvFilePath, txtOptions);
 
-                Console.WriteLine("Successfully converted JSON to CSV with semicolon delimiter.");
-                Console.WriteLine($"Input JSON:  {jsonFilePath}");
-                Console.WriteLine($"Output CSV:  {csvFilePath}");
+                Console.WriteLine("JSON has been successfully converted to CSV with ';' delimiter.");
+                Console.WriteLine($"Output file: {Path.GetFullPath(csvFilePath)}");
             }
             catch (Exception ex)
             {

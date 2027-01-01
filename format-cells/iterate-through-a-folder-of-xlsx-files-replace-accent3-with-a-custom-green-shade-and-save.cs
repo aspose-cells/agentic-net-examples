@@ -1,7 +1,3 @@
-// Title: Batch replace the Accent3 theme color with a custom green shade in multiple XLSX workbooks using Aspose.Cells for .NET
-// Common Searches: C# program to change Excel Accent3 theme color to a specific RGB value in all files of a folder | How to update the palette index for Accent3 across many .xlsx files with Aspose.Cells | Automate bulk Excel theme color replacement using Aspose.Cells ChangePalette method | Process a directory of workbooks and set Accent3 to custom green using Aspose.Cells .NET API
-// Tags: Aspose.Cells ChangePalette batch update XLSX | replace Accent3 theme color C# | custom green palette index 9 Aspose.Cells | bulk Excel theme color modification .NET | iterate folder XLSX files Aspose.Cells
-
 using System;
 using System.IO;
 using System.Drawing;
@@ -9,67 +5,67 @@ using Aspose.Cells;
 
 namespace Accent3Replacer
 {
-    // The utility accepts a folder path, enumerates all .xlsx files, loads each workbook with Aspose.Cells, replaces the Accent3 palette entry (index 9) with a custom green RGB color via ChangePalette, and saves the workbooks back, enabling bulk theme‑color updates.
     class Program
     {
-        // Index of the Accent3 color in the standard 56‑color palette.
-        // In the default Excel palette Accent3 corresponds to index 9.
-        // If you observe a different index in your files, adjust this constant.
-        private const int Accent3PaletteIndex = 9;
-
-        // Define the custom green shade you want to use.
-        // Example: a medium green (RGB 0, 176, 80).
-        private static readonly Color CustomGreen = Color.FromArgb(0, 176, 80);
-
+        /// <summary>
+        /// Entry point of the application.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line arguments.
+        /// args[0] – path to the folder containing the XLSX files.
+        /// If not supplied, the current directory is used.
+        /// </param>
         static void Main(string[] args)
         {
-            // Validate arguments.
-            if (args.Length < 1)
+            // Determine the folder to process
+            string sourceFolder = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+
+            if (!Directory.Exists(sourceFolder))
             {
-                Console.WriteLine("Usage: Accent3Replacer <folderPath>");
+                Console.WriteLine($"Error: Folder \"{sourceFolder}\" does not exist.");
                 return;
             }
 
-            string folderPath = args[0];
+            // Define the custom green shade (you can change the RGB values as needed)
+            Color customGreen = Color.FromArgb(0, 176, 80); // a medium‑green
 
-            if (!Directory.Exists(folderPath))
+            // Get all .xlsx files in the folder (non‑recursive)
+            string[] xlsxFiles = Directory.GetFiles(sourceFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+            if (xlsxFiles.Length == 0)
             {
-                Console.WriteLine($"Error: The folder \"{folderPath}\" does not exist.");
+                Console.WriteLine($"No XLSX files found in \"{sourceFolder}\".");
                 return;
             }
 
-            // Get all .xlsx files in the folder (non‑recursive).
-            string[] files = Directory.GetFiles(folderPath, "*.xlsx", SearchOption.TopDirectoryOnly);
+            Console.WriteLine($"Processing {xlsxFiles.Length} file(s) in \"{sourceFolder}\"...");
 
-            if (files.Length == 0)
+            foreach (string filePath in xlsxFiles)
             {
-                Console.WriteLine($"No .xlsx files found in \"{folderPath}\".");
-                return;
-            }
+                // Ensure the file actually exists before attempting to load it
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Skipped missing file: {Path.GetFileName(filePath)}");
+                    continue;
+                }
 
-            Console.WriteLine($"Processing {files.Length} file(s) in \"{folderPath}\"...");
-
-            foreach (string filePath in files)
-            {
                 try
                 {
-                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
-
-                    // Load the workbook.
+                    // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Replace the Accent3 palette entry with the custom green.
-                    // This will affect all cells/styles that use the Accent3 theme color.
-                    workbook.ChangePalette(CustomGreen, Accent3PaletteIndex);
+                    // Replace the Accent3 theme color with the custom green
+                    // Workbook.SetThemeColor is the correct API (not Theme.SetThemeColor)
+                    workbook.SetThemeColor(ThemeColorType.Accent3, customGreen);
 
-                    // Save the workbook back to the same file (overwrites original).
+                    // Save the workbook back to the same file (overwrites the original)
                     workbook.Save(filePath, SaveFormat.Xlsx);
 
-                    Console.WriteLine("  Success.");
+                    Console.WriteLine($"Successfully updated: {Path.GetFileName(filePath)}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"  Failed: {ex.Message}");
+                    Console.WriteLine($"Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
             }
 

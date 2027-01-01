@@ -1,77 +1,129 @@
-// Title: Generate a summary worksheet of all named ranges with their addresses and formulas using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create summary worksheet for named ranges with address and formula | How to export named range definitions to a new sheet using Aspose.Cells .NET | C# code to list workbook named ranges and their RefersTo values with Aspose.Cells | Generate Excel report of named ranges including formulas using Aspose.Cells for .NET | Extract named range addresses and formulas and write to a summary tab in C#
-// Tags: Aspose.Cells generate named range overview | C# retrieve named range RefersTo content | Aspose.Cells list workbook named ranges | C# add overview worksheet for named ranges | detect formula based named ranges Aspose
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook with Aspose.Cells, adds a new worksheet named "Summary", writes column headers for Named Range, Address, and Formula, then iterates through all workbook named ranges. For each name it records the name text and, depending on whether the RefersTo string starts with '=', writes either the address or the formula (leaving the other column blank). Finally, the workbook is saved to a new file.
-class Program
+namespace NamedRangeSummary
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify input file exists to avoid FileNotFoundException
+            // Verify that the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Add a new worksheet for the summary and name it "Summary"
-            int summaryIndex = workbook.Worksheets.Add();
-            Worksheet summarySheet = workbook.Worksheets[summaryIndex];
-            summarySheet.Name = "Summary";
-
-            // Write header titles
-            summarySheet.Cells[0, 0].PutValue("Named Range");
-            summarySheet.Cells[0, 1].PutValue("Address");
-            summarySheet.Cells[0, 2].PutValue("Formula");
-
-            // Start writing data from the second row
-            int currentRow = 1;
-
-            // Iterate through all named ranges in the workbook
-            foreach (Name namedRange in workbook.Worksheets.Names)
+            // Load the workbook
+            Workbook workbook;
+            try
             {
-                // Column A: the name of the range
-                summarySheet.Cells[currentRow, 0].PutValue(namedRange.Text);
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
 
-                // Determine if the name refers to a formula (RefersTo starts with '=')
-                bool isFormula = !string.IsNullOrEmpty(namedRange.RefersTo) && namedRange.RefersTo.StartsWith("=");
+            // Create (or replace) a summary worksheet named "Summary"
+            Worksheet summarySheet = CreateOrReplaceSummarySheet(workbook);
 
-                if (!isFormula)
+            // Write header row
+            Cells summaryCells = summarySheet.Cells;
+            summaryCells["A1"].PutValue("Named Range");
+            summaryCells["B1"].PutValue("Address");
+            summaryCells["C1"].PutValue("Formula");
+
+            int currentRow = 1; // zero‑based index; row 1 is the second row (first data row)
+
+            // Iterate through all defined names (named ranges) in the workbook
+            foreach (Name definedName in workbook.Worksheets.Names)
+            {
+                // Name of the range
+                string rangeName = definedName.Text;
+
+                // RefersTo string (may start with '=')
+                string refersTo = definedName.RefersTo ?? string.Empty;
+                if (refersTo.StartsWith("="))
                 {
-                    // Non‑formula name: write the address, leave formula column empty
-                    summarySheet.Cells[currentRow, 1].PutValue(namedRange.RefersTo);
-                    summarySheet.Cells[currentRow, 2].PutValue(string.Empty);
+                    refersTo = refersTo.Substring(1); // strip leading '='
+                }
+
+                // Determine whether the RefersTo is an address or a formula
+                string address = string.Empty;
+                string formula = string.Empty;
+
+                // Simple heuristic: presence of '(' indicates a formula
+                if (refersTo.Contains("("))
+                {
+                    formula = refersTo;
                 }
                 else
                 {
-                    // Formula name: leave address empty and write the formula
-                    summarySheet.Cells[currentRow, 1].PutValue(string.Empty);
-                    summarySheet.Cells[currentRow, 2].PutValue(namedRange.RefersTo);
+                    address = refersTo;
                 }
+
+                // Populate the summary row
+                summaryCells[currentRow, 0].PutValue(rangeName);
+                summaryCells[currentRow, 1].PutValue(address);
+                summaryCells[currentRow, 2].PutValue(formula);
 
                 currentRow++;
             }
 
-            // Save the modified workbook with the summary sheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Auto‑fit columns for better readability
+            summarySheet.AutoFitColumns();
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Summary sheet created successfully. Saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a new worksheet named "Summary". If a worksheet with that name already exists,
+        /// it is removed first to avoid duplicate names.
+        /// </summary>
+        /// <param name="workbook">The workbook to modify.</param>
+        /// <returns>The newly created summary worksheet.</returns>
+        private static Worksheet CreateOrReplaceSummarySheet(Workbook workbook)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            const string summaryName = "Summary";
+
+            // Find existing summary sheet (if any)
+            Worksheet existingSheet = null;
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (ws.Name.Equals(summaryName, StringComparison.OrdinalIgnoreCase))
+                {
+                    existingSheet = ws;
+                    break;
+                }
+            }
+
+            // Remove existing summary sheet
+            if (existingSheet != null)
+            {
+                workbook.Worksheets.RemoveAt(existingSheet.Index);
+            }
+
+            // Add a new worksheet at the end and rename it
+            int newIndex = workbook.Worksheets.Add();
+            Worksheet sheet = workbook.Worksheets[newIndex];
+            sheet.Name = summaryName;
+            return sheet;
         }
     }
 }

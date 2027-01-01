@@ -1,94 +1,94 @@
-// Title: How to count cells by data type (string, numeric, boolean, error, blank) in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# count string cells in an Excel workbook | C# iterate all worksheets to get numeric and boolean cell totals with Aspose.Cells | How to retrieve blank and error cell counts from a .xlsx file using Aspose.Cells | Get cell type statistics (string, numeric, bool, error) in C# with Aspose.Cells | Count cells by CellValueType in a .NET Excel processing application
-// Tags: cell type aggregation Aspose.Cells | CellValueType enumeration usage .NET | excel worksheet cell iteration Aspose | blank and error cell tally Aspose.Cells | data type distribution analysis Excel .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, iterates through every worksheet and each used cell, classifies cells using Cell.Type (string, numeric, boolean, error, blank), updates counters for each data type, and prints the totals, while handling missing files and unexpected exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
             // Counters for each cell data type
             int stringCount = 0;
             int numericCount = 0;
-            int booleanCount = 0;
+            int boolCount = 0;
             int dateCount = 0;
             int errorCount = 0;
+            int formulaCount = 0;
             int blankCount = 0;
+            int unknownCount = 0;
 
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Cells cells = sheet.Cells;
+                // Get the used range of the worksheet to avoid scanning empty cells
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
 
-                // Determine the used range to avoid scanning empty rows/columns
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
-
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through each cell in the used range
+                foreach (Cell cell in usedRange)
                 {
-                    for (int col = 0; col <= maxColumn; col++)
+                    // Count formula cells separately (Cell.Type may not include IsFormula in some versions)
+                    if (cell.IsFormula)
                     {
-                        Cell cell = cells[row, col];
+                        formulaCount++;
+                    }
 
-                        // Classify the cell based on its value type
-                        switch (cell.Type)
-                        {
-                            case CellValueType.IsString:
-                                stringCount++;
-                                break;
-                            case CellValueType.IsNumeric:
-                                // Aspose.Cells does not expose a direct IsDateTime property in all versions.
-                                // Treat all numeric cells as numeric for counting purposes.
-                                numericCount++;
-                                break;
-                            case CellValueType.IsBool:
-                                booleanCount++;
-                                break;
-                            case CellValueType.IsError:
-                                errorCount++;
-                                break;
-                            case CellValueType.IsNull:
-                                blankCount++;
-                                break;
-                            default:
-                                // Treat any other type as blank
-                                blankCount++;
-                                break;
-                        }
+                    switch (cell.Type)
+                    {
+                        case CellValueType.IsString:
+                            stringCount++;
+                            break;
+                        case CellValueType.IsNumeric:
+                            numericCount++;
+                            break;
+                        case CellValueType.IsBool:
+                            boolCount++;
+                            break;
+                        case CellValueType.IsDateTime:
+                            dateCount++;
+                            break;
+                        case CellValueType.IsError:
+                            errorCount++;
+                            break;
+                        case CellValueType.IsNull:
+                            blankCount++;
+                            break;
+                        default:
+                            unknownCount++;
+                            break;
                     }
                 }
             }
 
             // Output the results
             Console.WriteLine("Cell type counts:");
-            Console.WriteLine($"String : {stringCount}");
-            Console.WriteLine($"Numeric: {numericCount}");
-            Console.WriteLine($"Date   : {dateCount}");
-            Console.WriteLine($"Boolean: {booleanCount}");
-            Console.WriteLine($"Error  : {errorCount}");
-            Console.WriteLine($"Blank  : {blankCount}");
+            Console.WriteLine($"String   : {stringCount}");
+            Console.WriteLine($"Numeric  : {numericCount}");
+            Console.WriteLine($"Boolean  : {boolCount}");
+            Console.WriteLine($"DateTime : {dateCount}");
+            Console.WriteLine($"Error    : {errorCount}");
+            Console.WriteLine($"Formula  : {formulaCount}");
+            Console.WriteLine($"Blank    : {blankCount}");
+            Console.WriteLine($"Unknown  : {unknownCount}");
+
+            // Save the workbook (if any modifications were made)
+            workbook.Save(outputPath);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

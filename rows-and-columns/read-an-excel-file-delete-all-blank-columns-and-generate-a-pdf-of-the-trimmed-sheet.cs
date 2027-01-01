@@ -1,91 +1,84 @@
-// Title: C# – Remove all blank columns from an Excel worksheet and export the cleaned sheet to PDF using Aspose.Cells
-// Common Searches: Aspose.Cells C# delete empty columns from worksheet before PDF export | How to trim blank columns in an .xlsx and save as PDF with Aspose.Cells .NET | C# code to remove columns that contain only null or whitespace values in Excel using Aspose.Cells | Delete columns with no data in an Excel workbook and generate PDF via Aspose.Cells | Export a trimmed Excel sheet to PDF without blank columns using Aspose.Cells for .NET
-// Tags: blank column removal Aspose.Cells | worksheet column cleanup C# | PDF conversion after column deletion Aspose.Cells | detect empty column Aspose.Cells | save trimmed workbook as PDF Aspose.Cells
+// Title: C# code to remove all empty columns from an Excel worksheet and save the result as a PDF with Aspose.Cells
+// Common Searches: C# Aspose.Cells delete empty columns before PDF export | How to trim blank columns in an Excel file using Aspose.Cells .NET | Convert cleaned Excel worksheet to PDF with Aspose.Cells in C# | Remove blank columns from workbook and generate PDF programmatically | Aspose.Cells example for deleting blank columns and saving as PDF
+// Tags: Aspose.Cells delete blank columns C# | export worksheet to PDF Aspose.Cells | remove empty columns Excel .NET | save trimmed workbook as PDF using Aspose | column range IsBlank Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, iterates over columns from the last used index backward, deletes any column that contains only null or whitespace values using a helper method, and then saves the resulting trimmed worksheet as a PDF file.
-class Program
+namespace DeleteBlankColumnsAndConvertToPdf
 {
-    static void Main()
+    // The sample loads an Excel file with Aspose.Cells, scans columns from right to left, deletes any column whose range is blank using IsBlank, and then saves the cleaned worksheet as a PDF in the same folder.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "trimmed_output.pdf";
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: DeleteBlankColumnsAndConvertToPdf <input_excel_file_path>");
+                return;
+            }
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            string inputPath = args[0];
+
+            // Ensure the input file exists before attempting to load it
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Define output PDF path (same folder, same name but .pdf extension)
+            string outputPdfPath = Path.ChangeExtension(inputPath, ".pdf");
 
-            // Ensure there is at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            try
             {
-                Console.WriteLine("Error: The workbook does not contain any worksheets.");
-                return;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Verify that the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                // Work with the first worksheet (modify as needed for multiple sheets)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Determine the used range to limit the column scan
+                int maxColumn = cells.MaxColumn; // zero‑based index of the last used column
+                int maxRow = cells.MaxRow;       // zero‑based index of the last used row
+
+                // Iterate from the last column to the first column.
+                // Deleting from right to left prevents index shifting problems.
+                for (int col = maxColumn; col >= 0; col--)
+                {
+                    // Create a range that represents the whole column within the used rows
+                    AsposeRange columnRange = cells.CreateRange(0, col, maxRow + 1, 1);
+
+                    // If the column contains no data, delete it
+                    if (columnRange.IsBlank())
+                    {
+                        // Delete the column; updateReference set to true to keep formulas consistent
+                        cells.DeleteColumn(col, true);
+                        Console.WriteLine($"Deleted blank column: {CellsHelper.ColumnIndexToName(col)}");
+                    }
+                }
+
+                // Save the trimmed workbook as PDF
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"PDF successfully generated: {outputPdfPath}");
             }
-
-            // Work with the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the last used column index
-            int maxColumn = sheet.Cells.MaxDataColumn;
-
-            // Iterate backwards to safely delete columns without affecting indices
-            for (int col = maxColumn; col >= 0; col--)
+            catch (Exception ex)
             {
-                if (IsColumnEmpty(sheet, col))
-                {
-                    // Delete the blank column
-                    sheet.Cells.DeleteColumn(col);
-                }
-            }
-
-            // Save the trimmed worksheet as a PDF file
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Successfully saved trimmed PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    private static bool IsColumnEmpty(Worksheet sheet, int columnIndex)
-    {
-        // Get the maximum used row index for the worksheet
-        int maxRow = sheet.Cells.MaxDataRow;
-
-        // Scan each cell in the column up to the last used row
-        for (int row = 0; row <= maxRow; row++)
-        {
-            Cell cell = sheet.Cells[row, columnIndex];
-
-            // Consider a cell empty if its value is null or an empty/whitespace string
-            if (cell.Value != null)
-            {
-                if (cell.Value is string s)
-                {
-                    if (!string.IsNullOrWhiteSpace(s))
-                        return false;
-                }
-                else
-                {
-                    return false;
-                }
+                Console.WriteLine("An error occurred while processing the file:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // No data found in the column
-        return true;
     }
 }

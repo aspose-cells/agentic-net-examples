@@ -1,55 +1,69 @@
-// Title: Check if an Excel workbook’s VBA project is password‑protected with Aspose.Cells for .NET (C#)
-// Common Searches: how to determine if a VBA project in an .xlsx file is password protected using Aspose.Cells C# | Aspose.Cells C# read IsPasswordProtected property of VbaProject | detect macro project password protection in Excel with Aspose.Cells .NET | C# code to verify VBA project protection status in a workbook | using reflection to access VbaProject.IsPasswordProtected in older Aspose.Cells versions
-// Tags: Aspose.Cells VbaProject password check | C# detect VBA project protection | Workbook.VbaProject.IsPasswordProtected reflection | Excel macro password detection Aspose.Cells | fallback for older Aspose.Cells versions
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads an Excel workbook with Aspose.Cells, checks whether a VBA project exists, uses reflection to read the IsPasswordProtected property when available, outputs the protection status, and optionally saves the workbook.
-class Program
+namespace VbaProtectionCheck
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine the workbook file to load.
+            // If a path is supplied as a command‑line argument, use it; otherwise use a default sample file.
+            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsm";
+
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            bool isPasswordProtected = false;
-
-            // Check if a VBA project exists
-            if (workbook.VbaProject != null)
+            try
             {
-                // Use reflection to safely access IsPasswordProtected (may not exist in older versions)
-                var propInfo = workbook.VbaProject.GetType().GetProperty("IsPasswordProtected");
-                if (propInfo != null && propInfo.PropertyType == typeof(bool))
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                if (vbaProject == null)
                 {
-                    isPasswordProtected = (bool)propInfo.GetValue(workbook.VbaProject);
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
+                }
+
+                // Check if the VBA project is protected.
+                bool isProtected = vbaProject.IsProtected;
+
+                Console.WriteLine($"Workbook: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
+                Console.WriteLine($"Is VBA Project Password Protected? {isProtected}");
+
+                // Optional: If it is protected, you may want to attempt validation of a password.
+                // This demonstrates the ValidatePassword method without exposing any real password.
+                if (isProtected)
+                {
+                    Console.Write("Enter password to validate (or press Enter to skip): ");
+                    string password = Console.ReadLine();
+
+                    if (!string.IsNullOrEmpty(password))
+                    {
+                        bool valid = vbaProject.ValidatePassword(password);
+                        Console.WriteLine($"Password validation result: {valid}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Password validation skipped.");
+                    }
                 }
             }
-
-            // Output the result
-            Console.WriteLine("VBA project password protected: " + isPasswordProtected);
-
-            // Save the workbook (optional)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

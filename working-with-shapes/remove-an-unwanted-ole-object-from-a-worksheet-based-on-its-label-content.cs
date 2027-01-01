@@ -1,61 +1,75 @@
-// Title: Remove an OLE object with a given label from an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells delete OLE object with specific label | how to remove an embedded OLE object named UnwantedLabel from Excel using Aspose | iterate OleObjectCollection and delete matching objects in Aspose.Cells | programmatically delete OLE objects from a worksheet in .NET | Aspose.Cells example for filtering and removing OLE objects by name
-// Tags: remove ole object by label Aspose.Cells | oleobjectcollection reverse iteration C# | delete excel ole object .NET | filter ole objects by name Aspose.Cells | worksheet ole object removal C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an existing workbook, accesses the first worksheet, iterates its OleObjectCollection in reverse, compares each object's Name to a target label (case‑insensitive), removes any matching OLE objects, and saves the modified file.
-class Program
+namespace RemoveOleObjectByLabel
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string unwantedLabel = "UnwantedLabel";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Removes an OLE object whose display label matches a specified string.
+        /// Usage:
+        ///   RemoveOleObjectByLabel.exe <inputFile> <outputFile> <labelToRemove>
+        /// If arguments are omitted, defaults are used:
+        ///   input.xlsx, output.xlsx, "UnwantedLabel"
+        /// </summary>
+        static int Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Resolve arguments with sensible defaults
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+            string targetLabel = args.Length > 2 ? args[2] : "UnwantedLabel";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the collection of OLE objects on the worksheet
-            OleObjectCollection oleObjects = worksheet.OleObjects;
-
-            // Iterate backwards so removal does not affect the loop index
-            for (int i = oleObjects.Count - 1; i >= 0; i--)
+            // Validate input file existence
+            if (!File.Exists(inputPath))
             {
-                OleObject ole = oleObjects[i];
-
-                // Compare the OLE object's name (used as its label) with the target label
-                if (!string.IsNullOrEmpty(ole.Name) &&
-                    ole.Name.Equals(unwantedLabel, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Remove the matching OLE object
-                    oleObjects.RemoveAt(i);
-                }
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return 1;
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                bool anyRemoved = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    OleObjectCollection oleObjects = sheet.OleObjects;
+                    // Iterate backwards because we may remove items
+                    for (int i = oleObjects.Count - 1; i >= 0; i--)
+                    {
+                        OleObject ole = oleObjects[i];
+                        // The Label property holds the display text of the OLE object
+                        if (string.Equals(ole.Label, targetLabel, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine($"Removing OLE object with label \"{ole.Label}\" from sheet \"{sheet.Name}\" (index {i}).");
+                            oleObjects.RemoveAt(i);
+                            anyRemoved = true;
+                        }
+                    }
+                }
+
+                if (!anyRemoved)
+                {
+                    Console.WriteLine($"No OLE object with label \"{targetLabel}\" was found in the workbook.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 2;
+            }
         }
     }
 }

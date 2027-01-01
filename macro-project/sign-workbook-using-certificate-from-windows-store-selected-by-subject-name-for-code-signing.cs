@@ -1,6 +1,6 @@
-// Title: Digitally sign an .xlsx or .xlsm workbook using a Windows certificate selected by subject name with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add digital signature to an Excel workbook using a certificate from the CurrentUser store by subject | How to locate an X509Certificate2 by partial subject name and sign a .xlsx file with Aspose.Cells | Apply a Windows code‑signing certificate to a macro‑enabled .xlsm workbook using Aspose.Cells API | Aspose.Cells workbook.AddDigitalSignature example with certificate retrieved from Windows store | Sign Excel files with a Windows certificate in .NET without exporting the certificate to a file
-// Tags: Aspose.Cells digital signature API | sign xlsx workbook with X509Certificate2 | retrieve certificate from CurrentUser My store by subject | C# add digital signature to Excel file using Aspose.Cells | code signing certificate Windows store Excel
+// Title: Digitally sign an XLSX workbook with a Windows certificate selected by subject name using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells sign XLSX workbook with certificate from Windows store by subject name | How to find a code signing X509Certificate2 by subject in the current user store and apply it to an Excel file | Add a digital signature to an Excel file using Aspose.Cells and X509Certificate2 in .NET | Programmatically sign an Excel workbook with a Windows certificate that has digital signature usage | Aspose.Cells example for adding and verifying a digital signature on a workbook in C#
+// Tags: Aspose.Cells add digital signature to XLSX | C# locate X509Certificate2 by subject name | Windows certificate store code signing lookup | digital signature validation with Aspose.Cells | save signed workbook using Aspose.Cells
 
 using System;
 using System.IO;
@@ -11,53 +11,48 @@ using Aspose.Cells.DigitalSignatures;
 
 namespace AsposeCellsDigitalSignatureDemo
 {
-    // The sample loads an OOXML workbook (.xlsx or .xlsm), searches the CurrentUser Personal certificate store for the first X509Certificate2 whose subject contains a specified string and has a private key, creates a DigitalSignature with that certificate, adds it to the workbook via Aspose.Cells' AddDigitalSignature method, and saves the signed workbook to the designated output path.
+    // The sample loads an Excel workbook, searches the current user's personal certificate store for the first certificate whose subject contains a given string and is valid for digital signatures, creates an Aspose.Cells DigitalSignature with that certificate, adds the signature to the workbook, saves the signed XLSX file, and then enumerates and displays the attached signatures.
     class Program
     {
-        /// <param name="args">
-        /// args[0] - Path to the input workbook (must be an OOXML format such as .xlsx or .xlsm).<br/>
-        /// args[1] - Path where the signed workbook will be saved.<br/>
-        /// args[2] - Subject name (or part of it) of the certificate to use for signing.
-        /// </param>
         static void Main(string[] args)
         {
-            if (args.Length < 3)
+            if (args.Length != 3)
             {
-                Console.WriteLine("Usage: AsposeCellsDigitalSignatureDemo <inputWorkbook> <outputWorkbook> <certificateSubject>");
+                Console.WriteLine("Usage: AsposeCellsDigitalSignatureDemo <inputWorkbookPath> <outputWorkbookPath> <certificateSubjectName>");
                 return;
             }
 
             string inputPath = args[0];
             string outputPath = args[1];
-            string certSubjectSearch = args[2];
+            string certSubjectName = args[2];
 
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+                Console.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
                 return;
             }
 
             try
             {
-                // Load the workbook
+                // Load the workbook that will be signed
                 Workbook workbook = new Workbook(inputPath);
                 Console.WriteLine($"Loaded workbook '{inputPath}' successfully.");
 
-                // Locate the certificate in the CurrentUser's Personal store
-                X509Certificate2 signingCertificate = FindCertificateBySubject(certSubjectSearch);
-                if (signingCertificate == null)
+                // Locate the certificate in the Windows certificate store
+                X509Certificate2? certificate = FindCertificateBySubject(certSubjectName);
+                if (certificate == null)
                 {
-                    Console.WriteLine($"Error: No certificate with subject containing \"{certSubjectSearch}\" and a private key was found in the CurrentUser\\My store.");
+                    Console.WriteLine($"Error: No suitable certificate found with subject containing \"{certSubjectName}\".");
                     return;
                 }
 
-                Console.WriteLine($"Certificate found: Subject=\"{signingCertificate.Subject}\", Thumbprint={signingCertificate.Thumbprint}");
+                Console.WriteLine($"Certificate found: Subject=\"{certificate.Subject}\", Thumbprint={certificate.Thumbprint}");
 
-                // Create a digital signature object
+                // Create a digital signature object using the found certificate
                 DigitalSignature digitalSignature = new DigitalSignature(
-                    signingCertificate,
+                    certificate,
                     "Signed by Aspose.Cells demo",
-                    DateTime.UtcNow);
+                    DateTime.Now);
 
                 // Add the signature to a collection (required by the API)
                 DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
@@ -67,44 +62,90 @@ namespace AsposeCellsDigitalSignatureDemo
                 workbook.AddDigitalSignature(signatureCollection);
                 Console.WriteLine("Digital signature added to the workbook.");
 
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 // Save the signed workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Signed workbook saved to '{outputPath}'.");
+
+                // Verify that the signature is present
+                DigitalSignatureCollection retrievedSignatures = workbook.GetDigitalSignature();
+                int signatureCount = 0;
+                if (retrievedSignatures != null)
+                {
+                    foreach (DigitalSignature _ in retrievedSignatures)
+                    {
+                        signatureCount++;
+                    }
+                }
+
+                Console.WriteLine($"Number of digital signatures attached to the saved workbook: {signatureCount}");
+
+                if (retrievedSignatures != null && signatureCount > 0)
+                {
+                    foreach (DigitalSignature sig in retrievedSignatures)
+                    {
+                        Console.WriteLine($" - Signature Id: {sig.Id}, Comments: {sig.Comments}, IsValid: {sig.IsValid}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <summary>
-        /// Searches the CurrentUser\My (Personal) certificate store for a certificate whose
-        /// subject contains the specified text (case‑insensitive) and that has an associated private key.
-        /// </summary>
-        /// <param name="subjectPart">Partial subject name to search for.</param>
+        /// <param name="subjectContains">Partial subject name to match.</param>
         /// <returns>The first matching X509Certificate2, or null if none found.</returns>
-        private static X509Certificate2 FindCertificateBySubject(string subjectPart)
+        private static X509Certificate2? FindCertificateBySubject(string subjectContains)
         {
-            if (string.IsNullOrWhiteSpace(subjectPart))
-                return null;
-
-            X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser);
             try
             {
-                store.Open(OpenFlags.ReadOnly);
-                // Use LINQ to find the first certificate that matches the criteria
-                var cert = store.Certificates
-                    .Cast<X509Certificate2>()
-                    .FirstOrDefault(c =>
-                        c.HasPrivateKey &&
-                        c.Subject.IndexOf(subjectPart, StringComparison.OrdinalIgnoreCase) >= 0);
-                return cert;
+                // Open the personal certificate store for the current user in read‑only mode
+                using (X509Store store = new X509Store(StoreName.My, StoreLocation.CurrentUser))
+                {
+                    store.Open(OpenFlags.ReadOnly);
+
+                    // Find certificates whose Subject contains the supplied string (case‑insensitive)
+                    var candidates = store.Certificates
+                        .Find(X509FindType.FindBySubjectName, subjectContains, false)
+                        .OfType<X509Certificate2>()
+                        .Where(c => c.HasPrivateKey &&
+                                    c.NotBefore <= DateTime.Now &&
+                                    c.NotAfter >= DateTime.Now);
+
+                    foreach (var cert in candidates)
+                    {
+                        // Ensure the certificate is usable for digital signatures (code signing)
+                        foreach (var extension in cert.Extensions)
+                        {
+                            if (extension is X509KeyUsageExtension keyUsage)
+                            {
+                                if ((keyUsage.KeyUsages & X509KeyUsageFlags.DigitalSignature) != 0)
+                                {
+                                    return cert;
+                                }
+                            }
+                        }
+
+                        // If no KeyUsage extension is present, assume it can be used
+                        return cert;
+                    }
+
+                    // No matching certificate found
+                    return null;
+                }
             }
-            finally
+            catch (Exception ex)
             {
-                store.Close();
+                Console.WriteLine($"Error while searching for certificate: {ex.Message}");
+                return null;
             }
         }
     }

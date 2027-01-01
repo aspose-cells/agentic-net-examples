@@ -1,63 +1,89 @@
-// Title: Merge a named range in an Excel workbook and apply a thick border style using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge cells in a named range and set thick borders | How to apply only border formatting to a merged range with Aspose.Cells .NET | Aspose.Cells .NET create thick border style and apply to a named range | Merge range by name and add border style using Aspose.Cells in C# | Apply StyleFlag borders to merged cells in an Aspose.Cells workbook
-// Tags: merge named range Aspose.Cells .NET | apply thick border style Aspose.Cells | StyleFlag borders C# | range.ApplyStyle merged cells | Excel workbook cell formatting Aspose.Cells
+// Title: Merge the "SummaryData" named range and add a thick black outline border with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells merge a named range and apply a thick border | How to set outline borders on a merged range using Aspose.Cells .NET | Aspose.Cells example for merging cells in a named range and styling borders | Apply thick black border to a merged range in Excel with Aspose.Cells C# | Retrieve named range and merge cells programmatically with Aspose.Cells
+// Tags: merge named range Aspose.Cells C# | set outline border Aspose.Cells | thick border styling Excel Aspose.Cells | range.Merge with border formatting | Aspose.Cells named range manipulation
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample loads an Excel workbook, locates the named range "SummaryData", merges all cells within that range, applies a thick black outline border on all sides of the merged area, and saves the modified file as "output.xlsx", with error handling for each step.
+class Program
 {
-    // The example loads an Excel file, retrieves the named range "SummaryData", merges all its cells, creates a thick border style, applies only the border formatting to the merged range using a StyleFlag, and saves the updated workbook.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine the input workbook path.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
         {
-            try
-            {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+            Console.WriteLine($"Error: Input file not found at \"{inputPath}\".");
+            return;
+        }
 
-                // Ensure the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
+        }
 
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
+        // Retrieve the named range "SummaryData".
+        Name summaryName = workbook.Worksheets.Names["SummaryData"];
+        if (summaryName == null)
+        {
+            Console.WriteLine("Error: Named range \"SummaryData\" does not exist in the workbook.");
+            return;
+        }
 
-                // Retrieve the named range "SummaryData"
-                var range = workbook.Worksheets.GetRangeByName("SummaryData");
-                if (range == null)
-                {
-                    Console.WriteLine("Named range 'SummaryData' not found.");
-                    return;
-                }
+        // Resolve the named range to an Aspose.Cells.Range object.
+        Aspose.Cells.Range summaryRange = workbook.Worksheets.GetRangeByName("SummaryData");
+        if (summaryRange == null)
+        {
+            Console.WriteLine("Error: Unable to resolve the range for \"SummaryData\".");
+            return;
+        }
 
-                // Merge all cells within the named range
-                range.Merge();
+        // Merge all cells inside the range.
+        try
+        {
+            summaryRange.Merge();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error merging cells: {ex.Message}");
+            return;
+        }
 
-                // Create a style with thick borders on all sides
-                var thickBorderStyle = workbook.CreateStyle();
-                thickBorderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
-                thickBorderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
-                thickBorderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
-                thickBorderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
+        // Apply a thick black border around the merged area.
+        try
+        {
+            summaryRange.SetOutlineBorder(BorderType.LeftBorder,   CellBorderType.Thick, Color.Black);
+            summaryRange.SetOutlineBorder(BorderType.RightBorder,  CellBorderType.Thick, Color.Black);
+            summaryRange.SetOutlineBorder(BorderType.TopBorder,    CellBorderType.Thick, Color.Black);
+            summaryRange.SetOutlineBorder(BorderType.BottomBorder, CellBorderType.Thick, Color.Black);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error applying borders: {ex.Message}");
+            return;
+        }
 
-                // Apply only the border style to the merged range
-                var styleFlag = new StyleFlag { Borders = true };
-                range.ApplyStyle(thickBorderStyle, styleFlag);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+        // Save the modified workbook.
+        string outputPath = "output.xlsx";
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Success: Merged range and applied thick borders. File saved as \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

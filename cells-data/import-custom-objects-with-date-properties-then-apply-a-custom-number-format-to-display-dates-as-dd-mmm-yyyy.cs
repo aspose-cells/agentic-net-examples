@@ -1,66 +1,68 @@
-// Title: Import a List of custom objects into an Excel worksheet and format the Date column as dd-MMM-yyyy with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells import list of objects into worksheet with headers | How to apply custom date format dd-MMM-yyyy to a column using Aspose.Cells | Set cell style for DateTime column after importing custom objects in Aspose.Cells | Aspose.Cells format BirthDate column while importing Person objects in C#
-// Tags: import custom objects Aspose.Cells C# | custom number format dd-MMM-yyyy Aspose.Cells | apply cell style to DateTime column Excel C# | set worksheet column style Aspose.Cells | format BirthDate column Aspose.Cells
-
 using Aspose.Cells;
 using System;
 using System.Collections.Generic;
+using System.IO;
 
-// Demonstrates creating a workbook, importing a List<Person> as a table with headers, applying a custom number format "dd-MMM-yyyy" to the BirthDate column, and saving the file as an XLSX using Aspose.Cells for .NET.
+class MyData
+{
+    // Date property to be formatted
+    public DateTime MyDate { get; set; }
+
+    // Made nullable to satisfy non‑nullable warning
+    public string? Name { get; set; }
+}
+
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Sample data
-            var data = new List<Person>()
+            // Sample data with DateTime values
+            List<MyData> data = new List<MyData>
             {
-                new Person { Name = "Alice", BirthDate = new DateTime(1990, 5, 12) },
-                new Person { Name = "Bob", BirthDate = new DateTime(1985, 11, 23) },
-                new Person { Name = "Charlie", BirthDate = new DateTime(2000, 1, 5) }
+                new MyData { MyDate = new DateTime(2023, 1, 15), Name = "Alice" },
+                new MyData { MyDate = new DateTime(2023, 2, 20), Name = "Bob" },
+                new MyData { MyDate = new DateTime(2023, 3, 5),  Name = "Charlie" }
             };
 
-            // Import custom objects with headers (first row)
-            var importOptions = new ImportTableOptions
+            // Import the custom objects into the worksheet starting at cell A1 (row 0, column 0)
+            // Use ImportTableOptions to indicate that the first row contains property names as headers
+            ImportTableOptions importOptions = new ImportTableOptions
             {
-                // Show property names as column headers
                 IsFieldNameShown = true
             };
             sheet.Cells.ImportCustomObjects(data.ToArray(), 0, 0, importOptions);
 
-            // Apply custom number format to the BirthDate column (B)
-            int birthDateColumnIndex = 1; // zero‑based index for column B
-            var style = workbook.CreateStyle();
-            style.Custom = "dd-MMM-yyyy";
+            // Create a style with the desired custom number format for dates
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Custom = "dd-MMM-yyyy";
 
-            // Apply the style to each cell in the BirthDate column (skip header row)
-            int lastRow = sheet.Cells.MaxDataRow;
-            for (int row = 1; row <= lastRow; row++)
+            // Define a style flag to apply only the number format
+            StyleFlag flag = new StyleFlag
             {
-                var cell = sheet.Cells[row, birthDateColumnIndex];
-                cell.SetStyle(style);
-            }
+                NumberFormat = true
+            };
 
-            // Save the workbook
-            workbook.Save("CustomObjectsWithFormattedDates.xlsx");
+            // Apply the style to the date column (column A, rows 2 to data.Count+1)
+            // Row index 1 because row 0 contains the header
+            Aspose.Cells.Range dateRange = sheet.Cells.CreateRange(1, 0, data.Count, 1);
+            dateRange.ApplyStyle(dateStyle, flag);
+
+            // Define output file path
+            string outputPath = "Output.xlsx";
+
+            // Save the workbook to a file
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
-    }
-
-    // Custom class definition
-    public class Person
-    {
-        public string Name { get; set; } = null!;
-        public DateTime BirthDate { get; set; }
     }
 }

@@ -1,6 +1,6 @@
 // Title: Detach a slicer from its pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove slicer pivot connection example | How to disconnect a slicer from a pivot table with Aspose.Cells | C# code to stop slicer updates on a pivot table in Aspose.Cells | RemovePivotConnection method usage in Aspose.Cells slicer | Detach slicer from pivot table in Excel using Aspose.Cells .NET
-// Tags: aspnet cells slicer remove pivot connection | c# aspose.cells detach slicer from pivot | aspose.cells removepivotconnection method | excel slicer pivot unlink aspose.cells | aspose.cells slicer manipulation c#
+// Common Searches: Aspose.Cells C# remove slicer connection from pivot table | C# code to unlink slicer from pivot table using Aspose.Cells | How to stop a slicer from automatically updating a pivot table with Aspose.Cells | RemovePivotConnection method example in Aspose.Cells .NET | Aspose.Cells detach slicer from pivot table example
+// Tags: Aspose.Cells RemovePivotConnection API | C# slicer pivot unlink Aspose.Cells | Excel workbook slicer disconnection Aspose.Cells | Aspose.Cells pivot table slicer example | C# remove slicer connection Excel file
 
 using System;
 using Aspose.Cells;
@@ -9,98 +9,80 @@ using Aspose.Cells.Slicers;
 
 namespace RemoveSlicerPivotConnectionDemo
 {
-    // The example creates a workbook, adds sample data, builds a pivot table, inserts a slicer linked to the pivot, then calls RemovePivotConnection to detach the slicer, preventing automatic pivot updates, and finally saves the Excel file.
+    // The sample creates a workbook, adds fruit data, builds a pivot table, attaches a slicer to the pivot, then uses the RemovePivotConnection method to detach the slicer so it no longer updates the pivot automatically. It demonstrates the disconnection, modifies source data, refreshes the pivot, and saves the workbook as an .xlsx file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data.
-                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
                 Worksheet dataSheet = workbook.Worksheets[0];
                 dataSheet.Name = "Data";
 
+                // 2. Populate sample data for the pivot table.
                 // Header row
-                dataSheet.Cells["A1"].PutValue("Product");
-                dataSheet.Cells["B1"].PutValue("Region");
-                dataSheet.Cells["C1"].PutValue("Sales");
+                dataSheet.Cells["A1"].PutValue("Fruit");
+                dataSheet.Cells["B1"].PutValue("Quantity");
 
-                // Sample data
-                string[,] sample = new string[,]
-                {
-                    { "Apple",  "North", "1200" },
-                    { "Apple",  "South", "850"  },
-                    { "Banana", "North", "950"  },
-                    { "Banana", "South", "770"  },
-                    { "Cherry", "North", "430"  },
-                    { "Cherry", "South", "610"  }
-                };
+                // Data rows
+                dataSheet.Cells["A2"].PutValue("Apple");
+                dataSheet.Cells["B2"].PutValue(10);
+                dataSheet.Cells["A3"].PutValue("Orange");
+                dataSheet.Cells["B3"].PutValue(15);
+                dataSheet.Cells["A4"].PutValue("Banana");
+                dataSheet.Cells["B4"].PutValue(20);
+                dataSheet.Cells["A5"].PutValue("Apple");
+                dataSheet.Cells["B5"].PutValue(5);
+                dataSheet.Cells["A6"].PutValue("Orange");
+                dataSheet.Cells["B6"].PutValue(8);
 
-                for (int i = 0; i < sample.GetLength(0); i++)
-                {
-                    dataSheet.Cells[i + 2, 0].PutValue(sample[i, 0]); // Product
-                    dataSheet.Cells[i + 2, 1].PutValue(sample[i, 1]); // Region
-                    dataSheet.Cells[i + 2, 2].PutValue(Convert.ToDouble(sample[i, 2])); // Sales
-                }
-
-                // -----------------------------------------------------------------
-                // 2. Add a PivotTable based on the data range.
-                // -----------------------------------------------------------------
+                // 3. Add a new worksheet that will host the pivot table.
                 Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+                
+                // 4. Create a pivot table based on the data range.
+                // The source range is the whole data area (including headers).
+                string sourceRange = "=Data!A1:B6";
                 PivotTableCollection pivotTables = pivotSheet.PivotTables;
-
-                // Define the source range (including headers)
-                string sourceRange = "=Data!A1:C7";
-
-                // Destination cell for the pivot table
-                string destCell = "A3";
-
-                int pivotIndex = pivotTables.Add(sourceRange, destCell, "SalesPivot");
+                int pivotIndex = pivotTables.Add(sourceRange, "A3", "FruitPivot");
                 PivotTable pivotTable = pivotTables[pivotIndex];
 
-                // Configure the pivot fields
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
-                pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
-
-                // Refresh and calculate the pivot data
+                // 5. Configure the pivot table: Fruit as row field, Quantity as data field.
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
                 pivotTable.RefreshData();
                 pivotTable.CalculateData();
 
-                // -----------------------------------------------------------------
-                // 3. Add a slicer that is initially connected to the pivot table.
-                // -----------------------------------------------------------------
-                // The correct overload is Add(PivotTable pivot, string destCellName, int baseFieldIndex)
-                // "Product" is the first field (index 0) in the source data.
-                int slicerIndex = pivotSheet.Slicers.Add(pivotTable, "E3", 0);
+                // 6. Add a slicer that is initially connected to the pivot table.
+                // The slicer will filter the "Fruit" field.
+                int slicerIndex = pivotSheet.Slicers.Add(pivotTable, "Fruit", "FruitSlicer");
                 Slicer slicer = pivotSheet.Slicers[slicerIndex];
 
-                Console.WriteLine("Slicer created and connected to pivot table.");
+                Console.WriteLine("Slicer added and connected to the pivot table.");
 
-                // -----------------------------------------------------------------
-                // 4. Remove the pivot connection from the slicer.
-                //    After this call the slicer will no longer trigger automatic
-                //    updates of the pivot table when its selection changes.
-                // -----------------------------------------------------------------
+                // 7. Remove the pivot connection from the slicer.
+                // After this call the slicer will no longer affect the pivot table automatically.
                 slicer.RemovePivotConnection(pivotTable);
-                Console.WriteLine("Pivot connection removed from slicer.");
+                Console.WriteLine("Pivot connection removed from the slicer.");
 
-                // -----------------------------------------------------------------
-                // 5. Save the workbook to verify the result.
-                // -----------------------------------------------------------------
-                string outputPath = "RemovePivotConnectionDemo.xlsx";
+                // 8. (Optional) Demonstrate that the slicer is still present but not linked.
+                // Change some source data, refresh the pivot, and observe that the slicer state does not change.
+                dataSheet.Cells["B2"].PutValue(999); // Change Apple quantity
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+                Console.WriteLine("Data changed and pivot refreshed; slicer remains disconnected.");
+
+                // 9. Save the workbook to a file.
+                string outputPath = "RemoveSlicerPivotConnectionDemo.xlsx";
                 workbook.Save(outputPath);
                 Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-                Environment.ExitCode = 1;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

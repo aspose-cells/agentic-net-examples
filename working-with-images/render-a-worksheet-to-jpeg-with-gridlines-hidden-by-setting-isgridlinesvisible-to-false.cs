@@ -1,46 +1,88 @@
-// Title: How to export an Excel worksheet to JPEG without gridlines using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet to JPEG with gridlines turned off | hide Excel gridlines when rendering to JPEG using Aspose.Cells .NET | Aspose.Cells render sheet as JPEG image without showing gridlines | set IsGridLinesVisible false before saving worksheet as JPEG in C# | ImageOrPrintOptions JPEG export hide gridlines Aspose.Cells example
-// Tags: Aspose.Cells worksheet to JPEG export | gridlines visibility Aspose.Cells ImageOrPrintOptions | Excel to JPEG rendering with Aspose.Cells | C# SheetRender JPEG output | disable gridlines Aspose.Cells rendering
+// Title: Render an Excel worksheet to a JPEG image with hidden gridlines using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# hide worksheet gridlines when saving as JPEG | Convert Excel sheet to JPEG without gridlines using Aspose.Cells | C# export workbook page to JPEG image with gridlines disabled | ImageOrPrintOptions settings for JPEG output with no gridlines in Aspose.Cells | SheetRender ToImage example for JPEG export with hidden gridlines
+// Tags: worksheet to jpeg rendering Aspose.Cells | disable gridlines in Excel image export | ImageOrPrintOptions JPEG configuration C# | SheetRender ToImage method usage | Aspose.Cells hide gridlines during rendering
 
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;          // Needed for ImageType enum
 using Aspose.Cells.Rendering;
 
-// The example creates a Workbook, adds sample data, optionally hides gridlines by setting worksheet.IsGridLinesVisible = false, configures ImageOrPrintOptions (150 dpi), uses SheetRender to render the first page, and saves the result as a JPEG file named 'WorksheetOutput.jpg'.
-class Program
+namespace WorksheetToJpegExample
 {
-    static void Main()
+    // This example creates a workbook, fills it with data, turns off gridlines via IsGridlinesVisible = false, configures ImageOrPrintOptions for JPEG output, and uses SheetRender to generate a JPEG file of the worksheet.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Optional: add some sample data to the worksheet
-            worksheet.Cells["A1"].PutValue("Sample Text");
-            worksheet.Cells["B2"].PutValue(12345);
-
-            // Set image rendering options (default format is PNG)
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                HorizontalResolution = 150,
-                VerticalResolution = 150
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(); // creates an empty workbook (default format Xlsx)
+                Worksheet sheet = workbook.Worksheets[0]; // get the first worksheet
 
-            // Render the worksheet to an image
-            SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
+                // Add some data so the rendered image is meaningful
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
 
-            // Save the rendered image (page index 0) as a JPEG file
-            string outputPath = "WorksheetOutput.jpg";
-            sheetRender.ToImage(0, outputPath);
-            Console.WriteLine($"Worksheet rendered and saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["C2"].PutValue(0.5);
+
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(20);
+                sheet.Cells["C3"].PutValue(0.3);
+
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+                sheet.Cells["C4"].Formula = "=SUM(C2:C3)";
+
+                // Calculate formulas so that the total values are stored
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 2. Hide gridlines on the worksheet.
+                // -----------------------------------------------------------------
+                sheet.IsGridlinesVisible = false;
+
+                // -----------------------------------------------------------------
+                // 3. Set up image rendering options for JPEG output.
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Jpeg,          // Output format
+                    HorizontalResolution = 150,          // DPI settings (optional)
+                    VerticalResolution = 150,
+                    OnePagePerSheet = true               // Render the whole sheet as one image
+                };
+
+                // -----------------------------------------------------------------
+                // 4. Render the worksheet to a JPEG file.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "WorksheetOutput.jpg");
+
+                // Ensure the directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+                // The first (and only) page index is 0
+                sheetRender.ToImage(0, outputPath);
+
+                Console.WriteLine($"Worksheet rendered successfully to JPEG file: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while rendering the worksheet:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

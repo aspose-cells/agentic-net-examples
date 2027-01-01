@@ -1,44 +1,70 @@
-// Title: How to remove empty cell comments from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells remove comments with no text | Delete blank cell notes from an Excel file using Aspose.Cells API | Iterate comment collection and clean empty entries in .NET | How to clean up empty comments in an Excel workbook with Aspose.Cells | Remove whitespace‑only notes from worksheets using Aspose.Cells C#
-// Tags: remove empty comments Aspose.Cells | Aspose.Cells comment collection cleanup | delete blank cell notes .NET | iterate worksheet comments C# | clean Excel metadata Aspose.Cells | filter null or whitespace notes Excel
+// Title: C# program to purge empty cell comments from an Excel workbook with Aspose.Cells
+// Common Searches: C# code to delete comments that have no text in an Excel file using Aspose.Cells | how to clean up blank notes in worksheets with Aspose.Cells .NET | remove all comment objects with empty Note property from a workbook programmatically | iterate over worksheet comment collection and eliminate empty entries Aspose.Cells | Aspose.Cells example for stripping whitespace‑only comments from Excel workbooks
+// Tags: purge empty comment notes Aspose.Cells C# | comment collection pruning Aspose.Cells | delete null or whitespace comments Excel workbook | Aspose.Cells comment removal loop example | programmatic comment metadata sanitization .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, loops through each worksheet's CommentCollection, removes any comment whose Note property is null, empty, or whitespace, and saves the cleaned workbook to a new file.
-class RemoveEmptyComments
+namespace RemoveEmptyComments
 {
-    static void Main()
+    // Loads an Excel workbook, walks each worksheet's CommentCollection, removes any comment whose Note is null, empty, or whitespace, saves the cleaned file, and reports the total number of empty comments removed.
+    class Program
     {
-        // Path to the source workbook
-        string inputPath = "input.xlsx";
-
-        // Path to save the cleaned workbook
-        string outputPath = "output.xlsx";
-
-        // Load the workbook (lifecycle rule: load)
-        Workbook workbook = new Workbook(inputPath);
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the collection of comments for the current worksheet
-            CommentCollection comments = sheet.Comments;
-
-            // Iterate backwards so that removal does not affect the index order
-            for (int i = comments.Count - 1; i >= 0; i--)
+            if (args.Length == 0)
             {
-                Comment comment = comments[i];
+                Console.WriteLine("Error: No input workbook path supplied.");
+                Console.WriteLine("Usage: RemoveEmptyComments.exe <inputWorkbookPath> [outputWorkbookPath]");
+                return;
+            }
 
-                // If the comment text is null, empty, or whitespace, remove it
-                if (string.IsNullOrWhiteSpace(comment.Note))
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : inputPath;
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                int totalRemoved = 0;
+
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    comments.RemoveAt(i);
+                    // The Comments property returns a CommentCollection
+                    CommentCollection comments = sheet.Comments;
+
+                    // Iterate backwards so that removal does not affect the loop index
+                    for (int i = comments.Count - 1; i >= 0; i--)
+                    {
+                        Comment comment = comments[i];
+
+                        // A comment is considered empty if its Note is null, empty or whitespace
+                        if (string.IsNullOrWhiteSpace(comment.Note))
+                        {
+                            comments.RemoveAt(i);
+                            totalRemoved++;
+                        }
+                    }
                 }
+
+                // Save the cleaned workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Processing complete. Removed {totalRemoved} empty comment(s).");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
-
-        // Save the modified workbook (lifecycle rule: save)
-        workbook.Save(outputPath);
     }
 }

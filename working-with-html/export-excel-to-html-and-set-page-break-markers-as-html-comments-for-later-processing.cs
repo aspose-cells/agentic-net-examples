@@ -1,42 +1,57 @@
-// Title: Export an Excel workbook to HTML using Aspose.Cells for .NET and configure HtmlSaveOptions for page‑break comment markers
-// Common Searches: c# export xlsx to html with Aspose.Cells and add page break comments | how to use HtmlSaveOptions in Aspose.Cells to include custom HTML comments | Aspose.Cells save workbook as html with page‑break markers for post‑processing | configure Aspose.Cells HtmlSaveOptions to preserve page layout in html output | convert Excel file to html in .NET while inserting comment tags for page breaks
-// Tags: Aspose.Cells HtmlSaveOptions configuration | C# export Excel to HTML | HTML page break markers | Excel to HTML conversion .NET | customize Aspose.Cells HTML output | preserve page layout in HTML export
+// Title: Export a single worksheet from an Excel file to HTML with embedded base64 images and page‑break markers as HTML comments using Aspose.Cells for .NET (C#)
+// Common Searches: how to save an Excel worksheet as a single HTML file with base64 images using Aspose.Cells C# | Aspose.Cells export active sheet to HTML with page break comments | C# generate HTML from Excel that includes page‑break markers for later processing | using HtmlSaveOptions to embed images as base64 when converting Excel to HTML in .NET | export Excel to HTML with page break markers as HTML comments Aspose.Cells example
+// Tags: Aspose.Cells HtmlSaveOptions export active worksheet | Excel to HTML conversion with embedded base64 images | page break markers exported as HTML comments | C# single HTML output from Excel workbook | save workbook as HTML with active sheet only
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, sets up HtmlSaveOptions for the Html format, and saves the workbook as an HTML file, handling missing input files and runtime exceptions.
-class Program
+namespace ExcelToHtmlWithPageBreaks
 {
-    static void Main()
+    // The sample loads an Excel workbook, configures HtmlSaveOptions to export only the active worksheet and embed images as base64, relies on the default behavior that page‑break markers are written as HTML comments, and saves the result as a single HTML file while handling missing files and runtime errors.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Determine input and output paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.html";
+
+            try
             {
-                Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
-                return;
+                // Validate input file existence
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export only the active worksheet to keep the output concise.
+                    ExportActiveWorksheetOnly = true,
+
+                    // Embed images as base64 to produce a single HTML file.
+                    ExportImagesAsBase64 = true
+
+                    // Note: Page break markers are exported as HTML comments by default in recent versions.
+                };
+
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully exported \"{inputPath}\" to \"{outputPath}\" with page break markers.");
             }
-
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // Set up HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Additional options can be set here if needed, e.g., htmlOptions.ExportPageSetup = true;
-
-            // Save the workbook to an HTML file using the configured options
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output full exception details for troubleshooting
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

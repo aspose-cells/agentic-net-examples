@@ -1,101 +1,99 @@
-// Title: How to verify font substitution warnings after exporting an Excel workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells capture font substitution warnings during PDF conversion | retrieve warning messages after saving workbook as PDF with Aspose.Cells | use IWarningCallback to detect missing fonts in PDF export Aspose.Cells | check workbook.Warnings for FontSubstitution after PDF generation in .NET | log font substitution warnings when converting Excel to PDF with Aspose.Cells
-// Tags: font substitution warning Aspose.Cells | PDF export warning callback C# | IWarningCallback implementation Aspose.Cells | nonexistent font handling PDF conversion | collect workbook warnings after SaveFormat.Pdf
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace FontSubstitutionWarningTest
+namespace FontSubstitutionWarningDemo
 {
-    // Creates a workbook, applies a style with a non‑existent font, registers a WarningCollector via workbook.Settings.WarningCallback, saves the workbook as PDF, then iterates the collected WarningInfo objects to count and display any FontSubstitution warnings.
     class Program
     {
         static void Main(string[] args)
         {
             // Path for the generated PDF
-            string pdfPath = "FontSubstitutionTest.pdf";
+            const string pdfPath = "FontSubstitutionDemo.pdf";
 
-            // Ensure any previous file is removed
-            try
-            {
-                if (File.Exists(pdfPath))
-                    File.Delete(pdfPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unable to delete existing PDF: {ex.Message}");
-            }
-
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Put some text into a cell
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("This text uses a non‑existent font.");
-
-            // Create a style that references a font that does not exist on the system
-            Style style = workbook.CreateStyle();
-            style.Font.Name = "NonExistentFont12345"; // deliberately invalid font name
-            style.Font.Size = 14;
-            style.Font.IsBold = true;
-
-            // Apply the style to the cell
-            StyleFlag flag = new StyleFlag { All = true };
-            cell.SetStyle(style, flag);
-
-            // Set up a warning collector
+            // List to collect warnings
             var warningCollector = new WarningCollector();
-            workbook.Settings.WarningCallback = warningCollector;
 
-            // Save the workbook as PDF
             try
             {
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-                Console.WriteLine($"PDF saved to '{pdfPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Error during PDF generation: " + ex.Message);
-                return;
-            }
-
-            // After saving, inspect collected warnings
-            int fontSubstitutionCount = 0;
-            foreach (WarningInfo warning in warningCollector.Warnings)
-            {
-                // Use the updated Type property (ExceptionType) instead of the obsolete WarningType
-                if (warning.Type == ExceptionType.FontSubstitution)
+                // ------------------------------------------------------------
+                // 1. Create a workbook and add a cell with a non‑existent font
+                // ------------------------------------------------------------
+                using (Workbook workbook = new Workbook())
                 {
-                    fontSubstitutionCount++;
-                    Console.WriteLine("Font substitution warning detected:");
-                    Console.WriteLine($"  Description : {warning.Description}");
-                    Console.WriteLine($"  Corrected   : {warning.CorrectedObject}");
+                    // Register the warning callback to capture warnings
+                    workbook.Settings.WarningCallback = warningCollector;
+
+                    Worksheet sheet = workbook.Worksheets[0];
+
+                    // Put some text into A1
+                    sheet.Cells["A1"].PutValue("This text uses a missing font");
+
+                    // Create a style that references a font that does not exist on the system
+                    Style missingFontStyle = workbook.CreateStyle();
+                    missingFontStyle.Font.Name = "NonExistentFont12345"; // deliberately bogus
+                    sheet.Cells["A1"].SetStyle(missingFontStyle);
+
+                    // ------------------------------------------------------------
+                    // 2. Save the workbook as PDF – this should trigger a font‑substitution warning
+                    // ------------------------------------------------------------
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    workbook.Save(pdfPath, pdfOptions);
+                    
+                    // ------------------------------------------------------------
+                    // 3. Examine collected warnings for FontSubstitution warnings
+                    // ------------------------------------------------------------
+                    bool fontSubstitutionWarningFound = false;
+
+                    foreach (WarningInfo warning in warningCollector.Warnings)
+                    {
+                        // Use the updated Type property (ExceptionType) to identify font substitution
+                        if (warning.Type == ExceptionType.FontSubstitution)
+                        {
+                            fontSubstitutionWarningFound = true;
+                            Console.WriteLine("=== Font Substitution Warning Detected ===");
+                            Console.WriteLine($"Description : {warning.Description}");
+                            Console.WriteLine($"Corrected   : {warning.CorrectedObject}");
+                            Console.WriteLine($"ErrorObject : {warning.ErrorObject}");
+                            Console.WriteLine("-------------------------------------------");
+                        }
+                    }
+
+                    if (!fontSubstitutionWarningFound)
+                    {
+                        Console.WriteLine("No Font Substitution warnings were reported after PDF generation.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Font Substitution warning(s) successfully captured.");
+                    }
                 }
             }
-
-            if (fontSubstitutionCount == 0)
-                Console.WriteLine("No font substitution warnings were reported.");
-            else
-                Console.WriteLine($"Total font substitution warnings: {fontSubstitutionCount}");
-
-            // Optional: clean up the generated PDF (comment out if you want to keep the file)
-            // try { File.Delete(pdfPath); } catch { }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+            finally
+            {
+                // ------------------------------------------------------------
+                // 4. Clean up
+                // ------------------------------------------------------------
+                Console.WriteLine("Demo completed. Press any key to exit.");
+                Console.ReadKey();
+            }
         }
-    }
 
-    // Simple warning collector implementing IWarningCallback
-    class WarningCollector : IWarningCallback
-    {
-        public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
-
-        public void Warning(WarningInfo warningInfo)
+        // Simple warning collector implementing IWarningCallback
+        private class WarningCollector : IWarningCallback
         {
-            // Store all warnings for later inspection
-            Warnings.Add(warningInfo);
+            public List<WarningInfo> Warnings { get; } = new List<WarningInfo>();
+
+            public void Warning(WarningInfo warningInfo)
+            {
+                // Store each warning for later inspection
+                Warnings.Add(warningInfo);
+            }
         }
     }
 }

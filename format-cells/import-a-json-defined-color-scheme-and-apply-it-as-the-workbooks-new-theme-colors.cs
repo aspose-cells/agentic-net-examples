@@ -1,92 +1,97 @@
-// Title: Import a JSON color scheme and set a custom workbook theme with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load theme colors from a JSON file and apply to workbook | How to use SetThemeColor with JSON-defined colors in Aspose.Cells | Apply custom Excel theme colors from a dictionary in Aspose.Cells .NET | Read JSON color palette and map to ThemeColorType for Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells SetThemeColor API | JSON defined Excel theme colors | C# map ThemeColorType enum | custom workbook theme Aspose.Cells | deserialize JSON to dictionary for theme colors
-
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-// The example creates a new Workbook, reads a JSON file containing theme color names and hex values, deserializes it into a Dictionary<string,string>, converts each hex string to System.Drawing.Color, maps the keys to ThemeColorType enums, applies the colors with Workbook.SetThemeColor, and saves the workbook as an .xlsx file.
-class Program
+namespace AsposeCellsThemeFromJson
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ---------- Create a new workbook ----------
-            Workbook workbook = new Workbook();
-
-            // ---------- Load JSON-defined color scheme ----------
-            string jsonPath = "themeColors.json";
+            // Path to the JSON file that defines the color scheme.
+            // You can pass the path as the first command‑line argument, otherwise use a default file name.
+            string jsonPath = args.Length > 0 ? args[0] : "colorscheme.json";
 
             if (!File.Exists(jsonPath))
             {
-                Console.WriteLine($"JSON file not found: {jsonPath}");
+                Console.WriteLine($"Error: JSON file not found at '{jsonPath}'.");
                 return;
             }
 
-            Dictionary<string, string> colorScheme;
+            // Read and parse the JSON file.
+            Dictionary<string, string> colorMap;
             try
             {
-                // Read JSON content
                 string jsonContent = File.ReadAllText(jsonPath);
-                // Deserialize to a dictionary where key is theme color name and value is hex color string
-                colorScheme = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonContent);
-                if (colorScheme == null)
+                colorMap = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonContent,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (colorMap == null || colorMap.Count == 0)
                 {
-                    Console.WriteLine("Failed to deserialize color scheme.");
+                    Console.WriteLine("Error: JSON file is empty or does not contain a valid dictionary.");
                     return;
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error reading or parsing JSON: {ex.Message}");
+                Console.WriteLine($"Error parsing JSON file: {ex.Message}");
                 return;
             }
 
-            // ---------- Apply the color scheme to the workbook's theme ----------
-            foreach (KeyValuePair<string, string> kvp in colorScheme)
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
+
+            // Apply each color from the JSON to the corresponding theme color.
+            foreach (var kvp in colorMap)
             {
-                // Convert the key to ThemeColorType enum (e.g., "Accent1", "Accent2", "Hyperlink", etc.)
-                if (Enum.TryParse(kvp.Key, out ThemeColorType themeColor))
+                string key = kvp.Key.Trim();
+                string colorValue = kvp.Value.Trim();
+
+                // Try to map the key to a ThemeColorType enum value.
+                if (!Enum.TryParse<ThemeColorType>(key, true, out ThemeColorType themeType))
                 {
-                    try
-                    {
-                        // Convert hex string to System.Drawing.Color
-                        Color color = ColorTranslator.FromHtml(kvp.Value);
-                        // Set the color in the workbook's theme
-                        workbook.SetThemeColor(themeColor, color);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to set color for {kvp.Key}: {ex.Message}");
-                    }
+                    Console.WriteLine($"Warning: '{key}' is not a valid ThemeColorType. Skipping.");
+                    continue;
                 }
-                else
+
+                // Convert the color string (e.g., "#FF1122" or "Red") to a System.Drawing.Color.
+                Color color;
+                try
                 {
-                    Console.WriteLine($"Unrecognized theme color type: {kvp.Key}");
+                    // ColorTranslator supports HTML hex notation and known color names.
+                    color = ColorTranslator.FromHtml(colorValue);
+                }
+                catch (Exception)
+                {
+                    Console.WriteLine($"Warning: Unable to parse color value '{colorValue}' for key '{key}'. Skipping.");
+                    continue;
+                }
+
+                // Set the theme color in the workbook.
+                try
+                {
+                    workbook.SetThemeColor(themeType, color);
+                    Console.WriteLine($"Set theme color {themeType} to {color}.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error setting theme color for {themeType}: {ex.Message}");
                 }
             }
 
-            // ---------- Save the workbook ----------
-            string outputPath = "WorkbookWithCustomTheme.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Save the workbook with the new theme.
+            string outputPath = "ThemedWorkbook.xlsx";
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

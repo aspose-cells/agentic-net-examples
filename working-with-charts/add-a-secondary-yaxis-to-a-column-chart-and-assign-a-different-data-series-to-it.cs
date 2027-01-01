@@ -1,74 +1,74 @@
-// Title: Add a secondary Y‑axis to a column chart and assign a different data series using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add secondary Y axis to column chart | assign second data series to secondary axis in Aspose.Cells .NET | create column chart with dual Y axes using Aspose.Cells | set IsOnSecondaryAxis property for chart series in Aspose.Cells C# | Aspose.Cells example for secondary value axis title in column chart
-// Tags: add secondary y‑axis column chart Aspose.Cells | assign series to secondary axis .NET | Aspose.Cells IsOnSecondaryAxis property | dual value axes column chart C# | set secondary axis title Aspose.Cells
+// Title: Create a column chart with a secondary Y‑axis for a separate data series using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add secondary Y axis to column chart | plot profit series on secondary axis with Aspose.Cells .NET | how to display two Y axes in an Aspose.Cells column chart | set secondary value axis properties in Aspose.Cells C# example | assign different data series to primary and secondary axes in Aspose.Cells
+// Tags: dual Y axis column chart Aspose.Cells | map series to additional Y axis C# | customize extra Y axis range Aspose.Cells | Aspose.Cells Excel chart with multiple Y axes | assign series to separate Y axis Aspose.Cells .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, fills it with category and two data series, adds a column chart, includes both series, and shows how to place the second series on a secondary Y‑axis using the IsOnSecondaryAxis property (when available). It also demonstrates setting titles for the chart, primary axis, and optionally the secondary axis before saving the file as an Excel workbook.
-class AddSecondaryYAxisExample
+// The example creates a workbook, adds sales and profit data, builds a column chart, places the Sales series on the primary Y‑axis and the Profit series on a secondary Y‑axis, configures titles and ranges for both axes, and saves the file as ColumnChartWithSecondaryAxis.xlsx.
+class Program
 {
     static void Main()
     {
-        try
-        {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+        // Populate sample data
+        worksheet.Cells["A1"].PutValue("Month");
+        worksheet.Cells["A2"].PutValue("Jan");
+        worksheet.Cells["A3"].PutValue("Feb");
+        worksheet.Cells["A4"].PutValue("Mar");
 
-            // Populate sample data.
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Primary Series");
-            sheet.Cells["C1"].PutValue("Secondary Series");
+        worksheet.Cells["B1"].PutValue("Sales");
+        worksheet.Cells["B2"].PutValue(120);
+        worksheet.Cells["B3"].PutValue(150);
+        worksheet.Cells["B4"].PutValue(180);
 
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["A5"].PutValue("Apr");
+        worksheet.Cells["C1"].PutValue("Profit");
+        worksheet.Cells["C2"].PutValue(30);
+        worksheet.Cells["C3"].PutValue(45);
+        worksheet.Cells["C4"].PutValue(60);
 
-            sheet.Cells["B2"].PutValue(20);
-            sheet.Cells["B3"].PutValue(30);
-            sheet.Cells["B4"].PutValue(25);
-            sheet.Cells["B5"].PutValue(35);
+        // Add a column chart to the worksheet
+        int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+        Chart chart = worksheet.Charts[chartIndex];
 
-            sheet.Cells["C2"].PutValue(200);
-            sheet.Cells["C3"].PutValue(150);
-            sheet.Cells["C4"].PutValue(180);
-            sheet.Cells["C5"].PutValue(220);
+        // First series (Sales) – plotted on the primary Y‑axis
+        chart.NSeries.Add("B2:B4", true);
+        chart.NSeries[0].Name = "Sales";
 
-            // Add a column chart to the worksheet.
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
+        // Second series (Profit) – plotted on the secondary Y‑axis
+        chart.NSeries.Add("C2:C4", true);
+        chart.NSeries[1].Name = "Profit";
+        chart.NSeries[1].PlotOnSecondAxis = true; // Assign to secondary axis
 
-            // Add primary and secondary data series.
-            chart.NSeries.Add("B2:B5", true);
-            chart.NSeries.Add("C2:C5", true);
+        // Category (X) axis data
+        chart.NSeries.CategoryData = "A2:A4";
 
-            // Assign the second series to the secondary axis if the API supports it.
-            // In newer Aspose.Cells versions this property exists:
-            // chart.NSeries[1].IsOnSecondaryAxis = true;
-            // If not available, the series will remain on the primary axis.
+        // Customize primary Y‑axis
+        chart.ValueAxis.Title.Text = "Sales (Units)";
+        chart.ValueAxis.MinValue = 0;
+        chart.ValueAxis.MaxValue = 200;
+        chart.ValueAxis.MajorUnit = 50;
 
-            // Set chart titles.
-            chart.Title.Text = "Column Chart with Secondary Y‑Axis";
-            chart.ValueAxis.Title.Text = "Primary Values";
+        // Customize secondary Y‑axis
+        chart.SecondValueAxis.IsVisible = true; // Ensure the secondary axis is shown
+        chart.SecondValueAxis.Title.Text = "Profit (Units)";
+        chart.SecondValueAxis.MinValue = 0;
+        chart.SecondValueAxis.MaxValue = 80;
+        chart.SecondValueAxis.MajorUnit = 20;
 
-            // If the SecondaryValueAxis property is available, set its title.
-            // Uncomment the following lines when using a version that supports it:
-            // chart.SecondaryValueAxis.Title.Text = "Secondary Values";
+        // Optional: customize X‑axis
+        chart.CategoryAxis.Title.Text = "Month";
 
-            // Save the workbook.
-            string outputPath = "ChartWithSecondaryYAxis.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Set chart title
+        chart.Title.Text = "Monthly Sales and Profit";
+
+        // Save the workbook
+        string outputPath = "ColumnChartWithSecondaryAxis.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Workbook saved to: {outputPath}");
     }
 }

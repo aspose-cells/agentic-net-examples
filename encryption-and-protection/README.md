@@ -4,17 +4,22 @@ description: C# examples for Excel file encryption, open passwords, worksheet an
 product: Aspose.Cells for .NET
 category: encryption-and-protection
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 253
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **253 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Encrypt and Protect Excel Files in C# with Aspose.Cells
 
-Encrypt Excel files, require open passwords, protect worksheets and workbook structure, lock cells, configure write protection, and work with digital signatures in C# using Aspose.Cells for .NET. The category contains 201 standalone security examples.
+Encrypt Excel files, require open passwords, protect worksheets and workbook structure, lock cells, configure write protection, and work with digital signatures in C# using Aspose.Cells for .NET. The category contains 253 standalone security examples.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 201 |
+| Examples | 253 |
 | Main concerns | Encryption, worksheet protection, workbook protection, signatures |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 

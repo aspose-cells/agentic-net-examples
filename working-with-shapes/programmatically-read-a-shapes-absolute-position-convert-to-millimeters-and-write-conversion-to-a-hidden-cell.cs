@@ -1,69 +1,104 @@
-// Title: Read a shape's absolute position in points, convert to millimeters, and store the values in hidden Excel cells using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get shape top and left coordinates in points | convert shape position from points to millimeters with Aspose.Cells | write shape coordinates to a hidden column in Excel using Aspose.Cells | hide worksheet column after storing shape data programmatically Aspose.Cells | read absolute position of a shape in an Excel workbook with Aspose.Cells
-// Tags: shape absolute position points to millimeters Aspose.Cells | write values to hidden Excel column Aspose.Cells | convert point units to millimeter .NET | access shape Top Left properties Aspose.Cells | hide worksheet column programmatically Aspose.Cells
+// Title: Read a shape’s absolute pixel coordinates, convert them to millimeters, and write the result to a hidden cell using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get shape LeftToCorner and TopToCorner values | convert shape pixel position to millimeters with Aspose.Cells .NET | write data to a hidden Excel cell using Aspose.Cells C# | how to hide cell content programmatically in Aspose.Cells | calculate shape location in mm from pixel coordinates Aspose.Cells
+// Tags: read shape absolute position Aspose.Cells | pixel to millimeter conversion Aspose.Cells | write hidden cell Aspose.Cells | shape coordinate conversion .NET | Aspose.Cells shape positioning mm
 
-using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using System;
 using System.IO;
+using System.Drawing;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, retrieves the first shape's Top and Left coordinates in points, converts those measurements to millimeters (1 point = 25.4/72 mm), writes the converted values to hidden cells (Z1 and Z2), hides the column containing those cells, and saves the updated workbook.
-class Program
+namespace ShapePositionToMillimeters
 {
-    static void Main()
+    // The example loads (or creates) an Excel workbook, ensures a rectangle shape exists, reads its LeftToCorner and TopToCorner pixel values, converts those values to millimeters using the 25.4 mm/96 DPI factor, formats the result, writes it to a hidden cell (Z100) by setting the font color to match the background, and saves the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Conversion factor: 1 pixel = 25.4 mm / DPI (default DPI = 96)
+        private const double PixelsToMillimeters = 25.4 / 96.0;
 
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one shape on the worksheet
-            if (worksheet.Shapes.Count == 0)
+            try
             {
-                Console.WriteLine("No shapes found on the first worksheet.");
-                return;
+                // Input and output file paths
+                const string inputPath = "input.xlsx";
+                const string outputPath = "output.xlsx";
+
+                // Load workbook (create a demo workbook if the file does not exist)
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = CreateDemoWorkbook();
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Demo workbook created at '{inputPath}'.");
+                }
+
+                // Work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one shape
+                if (worksheet.Shapes.Count == 0)
+                {
+                    Console.WriteLine("No shapes found in the worksheet. Adding a demo rectangle shape.");
+                    Shape demoShape = worksheet.Shapes.AddRectangle(2, 1, 1, 200, 150, 0);
+                    demoShape.Name = "DemoRectangle";
+                }
+
+                // Retrieve the first shape (or you could locate by name)
+                Shape shape = worksheet.Shapes[0];
+
+                // Read absolute position in pixels
+                int leftPixels = shape.LeftToCorner;
+                int topPixels = shape.TopToCorner;
+
+                // Convert to millimeters
+                double leftMm = leftPixels * PixelsToMillimeters;
+                double topMm = topPixels * PixelsToMillimeters;
+
+                // Prepare the result string
+                string result = $"Left: {leftMm:F2} mm, Top: {topMm:F2} mm";
+
+                // Write the result to a hidden cell (e.g., Z100)
+                const string hiddenCellName = "Z100";
+                Cell hiddenCell = worksheet.Cells[hiddenCellName];
+                hiddenCell.PutValue(result);
+
+                // Hide the cell content by setting the font color to match the background (as Font.IsHidden is unavailable)
+                Style hiddenStyle = hiddenCell.GetStyle();
+                hiddenStyle.Font.Color = Color.White; // Assuming a white background
+                hiddenCell.SetStyle(hiddenStyle);
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Shape position converted and written to hidden cell '{hiddenCellName}'.");
+                Console.WriteLine($"Workbook saved as '{outputPath}'.");
             }
-
-            // Get the first shape (adjust index or name as needed)
-            Shape shape = worksheet.Shapes[0];
-
-            // Read the shape's absolute position in points
-            double topPoints = shape.Top;   // distance from the top edge of the worksheet
-            double leftPoints = shape.Left; // distance from the left edge of the worksheet
-
-            // Convert points to millimeters (1 point = 25.4 / 72 mm)
-            const double pointToMillimeter = 25.4 / 72.0;
-            double topMillimeters = topPoints * pointToMillimeter;
-            double leftMillimeters = leftPoints * pointToMillimeter;
-
-            // Write the converted values to hidden cells (e.g., Z1 for Top, Z2 for Left)
-            Cell topCell = worksheet.Cells["Z1"];
-            topCell.PutValue(topMillimeters);
-            Cell leftCell = worksheet.Cells["Z2"];
-            leftCell.PutValue(leftMillimeters);
-
-            // Hide the column containing the hidden cells
-            int hiddenColumnIndex = topCell.Column;
-            worksheet.Cells.HideColumn(hiddenColumnIndex);
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateDemoWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Add some sample data (optional)
+            ws.Cells["A1"].PutValue("Demo Workbook");
+            ws.Cells["A2"].PutValue("Shape will be added below.");
+
+            // Add a rectangle shape: type, upper left row, upper left column, height (pixels), width (pixels), placement
+            Shape rect = ws.Shapes.AddRectangle(2, 1, 1, 200, 150, 0);
+            rect.Name = "DemoRectangle";
+            rect.LeftToCorner = 120; // example offset from left border in pixels
+            rect.TopToCorner = 80;   // example offset from top border in pixels
+
+            return wb;
         }
     }
 }

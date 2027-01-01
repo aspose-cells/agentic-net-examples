@@ -1,99 +1,101 @@
-// Title: Add a semi‑transparent rotated WordArt watermark to every worksheet in an Excel file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add diagonal WordArt watermark to all sheets in a workbook | how to apply semi transparent watermark to each worksheet with Aspose.Cells .NET | iterate through worksheets and insert WordArt shape as watermark using Aspose.Cells | Aspose.Cells set WordArt shape transparency and rotation in Excel | create confidential watermark on multiple Excel sheets programmatically C#
-// Tags: Aspose.Cells add WordArt shape to worksheet | WordArt shape transparency Aspose.Cells | rotate WordArt watermark Aspose.Cells | apply watermark to all worksheets Aspose.Cells | Excel workbook watermark C# Aspose.Cells
+// Title: Add a semi‑transparent diagonal WordArt watermark to each worksheet with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells add WordArt watermark to all worksheets in an Excel workbook | how to set transparency and rotation for a WordArt shape used as an Excel watermark with Aspose.Cells | center a diagonal CONFIDENTIAL watermark on each sheet using the used range in Aspose.Cells | place a shape behind cell data programmatically with Aspose.Cells .NET
+// Tags: Aspose.Cells WordArt shape Excel watermark | C# set shape transparency Aspose.Cells | rotate WordArt diagonal Aspose.Cells | center watermark using sheet used range | send shape to back behind cells Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace WatermarkDemo
 {
-    // The sample loads an existing Excel workbook (or creates a new one), loops through each worksheet, and inserts a WordArt shape containing the text "CONFIDENTIAL". The shape is sized to cover the sheet, set to 50% transparency, rotated -45 degrees, and its outline is removed. After processing all sheets, the workbook is saved with the watermarks applied.
+    // The example loads an existing workbook (or creates a new one), loops through every worksheet, adds a WordArt shape containing "CONFIDENTIAL", positions it near the sheet centre based on the used range, rotates it -45° for a diagonal effect, sets its fill transparency to 0.7, hides the outline, sends the shape behind the cells, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             // Determine input and output file paths
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output_with_watermark.xlsx";
+            string inputPath;
+            string outputPath;
 
-            Workbook workbook = null;
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : "Watermarked_" + System.IO.Path.GetFileName(inputPath);
+            }
+            else
+            {
+                Console.WriteLine("Usage: WatermarkDemo <input.xlsx> [output.xlsx]");
+                Console.WriteLine("No arguments supplied – a new workbook will be created.");
+                inputPath = null;
+                outputPath = "WatermarkedDemo.xlsx";
+            }
 
             try
             {
-                if (File.Exists(inputPath))
-                {
-                    // Load existing workbook
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                else
-                {
-                    // Create a new workbook if the file does not exist
-                    workbook = new Workbook();
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Created a new workbook.");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
-                return;
-            }
+                // Load existing workbook or create a new one
+                Workbook workbook = inputPath != null ? new Workbook(inputPath) : new Workbook();
 
-            const string watermarkText = "CONFIDENTIAL";
-
-            // Add watermark to each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                try
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
+                    // Get the shape collection for the current sheet
                     ShapeCollection shapes = sheet.Shapes;
 
-                    // Approximate worksheet size (pixels)
-                    int sheetWidthPixels = sheet.Cells.MaxColumn * 64 + 200;
-                    int sheetHeightPixels = sheet.Cells.MaxRow * 20 + 200;
-
-                    // Add WordArt shape
-                    Shape wordArt = shapes.AddWordArt(
+                    // Add a WordArt shape that will serve as the watermark
+                    // Parameters: style, text, topRow, top (pixels), leftColumn, left (pixels), height (pixels), width (pixels)
+                    Shape watermark = shapes.AddWordArt(
                         PresetWordArtStyle.WordArtStyle1,
-                        watermarkText,
-                        0,               // topRow
-                        0,               // top (pixels)
-                        0,               // leftColumn
-                        0,               // left (pixels)
-                        sheetHeightPixels,
-                        sheetWidthPixels);
+                        "CONFIDENTIAL",
+                        topRow: 0,
+                        top: 0,
+                        leftColumn: 0,
+                        left: 0,
+                        height: 200,
+                        width: 600);
 
-                    // Make the text semi‑transparent
-                    wordArt.Fill.Transparency = 0.5; // 0 = opaque, 1 = fully transparent
+                    // Position the watermark roughly in the centre of the sheet
+                    // Approximate centre using the used range of the sheet
+                    int usedRows = sheet.Cells.MaxDisplayRange.RowCount;
+                    int usedColumns = sheet.Cells.MaxDisplayRange.ColumnCount;
 
-                    // Rotate the watermark diagonally
-                    wordArt.RotationAngle = -45; // degrees
+                    // Convert rows/columns to pixels (approx. 15 pixels per row, 64 pixels per column)
+                    int approxRowHeight = 15;
+                    int approxColumnWidth = 64;
 
-                    // Hide outline by setting line weight to zero
-                    wordArt.Line.Weight = 0;
+                    int centreTop = (usedRows * approxRowHeight) / 2 - watermark.Height / 2;
+                    int centreLeft = (usedColumns * approxColumnWidth) / 2 - watermark.Width / 2;
 
-                    // Optional: set alternative text for accessibility
-                    wordArt.AlternativeText = "Watermark";
+                    watermark.Top = centreTop;
+                    watermark.Left = centreLeft;
+
+                    // Rotate the watermark for a typical diagonal appearance
+                    watermark.RotationAngle = -45; // degrees
+
+                    // Make the watermark semi‑transparent
+                    watermark.Fill.Transparency = 0.7; // 0 = opaque, 1 = fully transparent
+
+                    // Remove any outline
+                    watermark.LineFormat.IsVisible = false;
+
+                    // Send the shape to the back so it does not obscure cell data
+                    watermark.ZOrderPosition = -1;
+
+                    // Optional: give it a descriptive name
+                    watermark.AlternativeText = "Watermark";
 
                     Console.WriteLine($"Added watermark to sheet \"{sheet.Name}\".");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to add watermark to sheet \"{sheet.Name}\": {ex.Message}");
-                }
-            }
 
-            // Save the workbook
-            try
-            {
+                // Save the modified workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with watermarks to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

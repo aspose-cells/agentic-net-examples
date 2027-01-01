@@ -1,67 +1,97 @@
-// Title: How to add a Microsoft XML 6.0 (MSXML6) reference to a VBA project in a macro‑enabled .xlsm workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to insert MSXML6 type library reference into a VBA project with Aspose.Cells | Aspose.Cells VbaProject add registered reference for Microsoft XML 6.0 in .xlsm file | Create macro‑enabled workbook and attach MSXML6 library using Aspose.Cells for .NET | How to programmatically add a VBA reference to msxml6.dll with Aspose.Cells | Add VBA module and MSXML6 reference to Excel workbook via Aspose.Cells C# example
-// Tags: Aspose.Cells add VBA reference MSXML6 | C# add registered VBA reference to .xlsm workbook | Aspose.Cells VbaProject add type library reference | macro-enabled workbook VBA module creation Aspose.Cells | programmatic MSXML6 library reference Excel VBA C#
+// Title: Add a Microsoft XML v6.0 (MSXML6) reference to a VBA project in an .xlsm workbook with Aspose.Cells for .NET (C#)
+// Common Searches: how to programmatically add MSXML6 reference to Excel VBA project using Aspose.Cells C# | C# example for inserting a VBA reference to Microsoft XML v6.0 in a macro‑enabled workbook | Aspose.Cells VbaProject add registered reference for XML parsing in .xlsm file | create VBA module that uses DOMDocument60 via Aspose.Cells .NET API | register external COM library in Excel VBA project with Aspose.Cells code
+// Tags: Aspose.Cells VbaProject add registered reference | register MSXML6 type library in Excel VBA via C# | generate VBA class module with XML DOMDocument60 using Aspose.Cells | create macro‑enabled .xlsm workbook programmatically | add COM library reference to VBA project with Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsVbaReferenceDemo
+namespace AsposeCellsVbaXmlReferenceDemo
 {
-    // The C# program creates a macro‑enabled workbook, ensures a VBA project exists, adds a simple VBA class module, registers the Microsoft XML 6.0 (MSXML6) type library using its libid, and saves the .xlsm file to the desktop.
+    // The C# program creates a macro‑enabled .xlsm workbook, accesses its VBA project, registers the Microsoft XML v6.0 (MSXML6) type library, inserts a VBA class module that parses XML with DOMDocument60, and saves the workbook to the desktop.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path where the output workbook will be saved
-            string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaWithMsXmlReference.xlsm");
+            // Paths for temporary and final workbooks
+            string tempPath = Path.Combine(Path.GetTempPath(), "TempVbaWorkbook.xlsm");
+            string finalPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaWorkbookWithXmlReference.xlsm");
 
             try
             {
-                // 1. Create a new workbook (by default it is a macro‑enabled workbook in memory)
-                Workbook workbook = new Workbook();
+                // 1. Create a new workbook (initially without a VBA project)
+                Workbook wb = new Workbook();
 
-                // 2. Ensure the workbook has a VBA project.
-                // Aspose.Cells creates a VbaProject automatically for macro‑enabled formats.
-                // To guarantee the project exists, we save and reload as .xlsm if necessary.
-                if (workbook.VbaProject == null)
+                // 2. Save as a macro-enabled workbook to force creation of a VBA project
+                wb.Save(tempPath, SaveFormat.Xlsm);
+
+                // 3. Reload the workbook so that the VBA project is available
+                wb = new Workbook(tempPath);
+
+                // 4. Access the VBA project
+                VbaProject vbaProject = wb.VbaProject;
+                if (vbaProject == null)
                 {
-                    // Save a temporary macro‑enabled file and reload it to get a VbaProject instance.
-                    string tempPath = Path.GetTempFileName().Replace(".tmp", ".xlsm");
-                    workbook.Save(tempPath, SaveFormat.Xlsm);
-                    workbook = new Workbook(tempPath);
-                    File.Delete(tempPath);
+                    Console.WriteLine("Failed to obtain VBA project.");
+                    return;
                 }
 
-                // 3. Add a simple VBA module (optional, just to demonstrate that the project works)
-                int moduleIndex = workbook.VbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
-                VbaModule demoModule = workbook.VbaProject.Modules[moduleIndex];
-                demoModule.Codes = @"
-Public Sub ShowMessage()
-    MsgBox ""VBA project with MSXML6 reference is ready.""
-End Sub";
+                // 5. Add a reference to Microsoft XML, v6.0 (MSXML6) library
+                // The LIBID for MSXML6 Type Library (example value, adjust if necessary)
+                string referenceName = "Microsoft XML, v6.0";
+                string libId = "*\\G{F5078F32-C551-11D3-89B9-0000F81FE221}#6.0#0#C:\\Windows\\System32\\msxml6.dll#MSXML 6.0 Type Library";
 
-                // 4. Add a reference to Microsoft XML, v6.0 (MSXML6) library.
-                // The libid string is the type library identifier for MSXML6.
-                // This value works on typical Windows installations (adjust if your system differs).
-                string referenceName = "MSXML6";
-                string libId = "*\\G{88d969c5-f192-11d4-a65f-0040963251e5}#6.0#0#C:\\Windows\\System32\\msxml6.dll#MSXML 6.0";
+                int refIndex = vbaProject.References.AddRegisteredReference(referenceName, libId);
+                Console.WriteLine($"Added VBA reference '{referenceName}' at index {refIndex}.");
 
-                // Add the registered reference to the VBA project.
-                int refIndex = workbook.VbaProject.References.AddRegisteredReference(referenceName, libId);
-                Console.WriteLine($"Added reference '{referenceName}' at index {refIndex}.");
+                // 6. Add a VBA module that demonstrates XML parsing using the added reference
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "XmlHelper");
+                VbaModule xmlModule = vbaProject.Modules[moduleIndex];
+                xmlModule.Codes = @"
+Option Explicit
 
-                // 5. Save the workbook as a macro‑enabled file.
-                workbook.Save(outputPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+Public Sub ParseXml()
+    Dim xmlDoc As New MSXML2.DOMDocument60
+    xmlDoc.async = False
+    xmlDoc.validateOnParse = False
+
+    Dim xmlString As String
+    xmlString = ""<root><item>Value1</item><item>Value2</item></root>""
+
+    If xmlDoc.LoadXML(xmlString) Then
+        Dim nodeList As IXMLDOMNodeList
+        Set nodeList = xmlDoc.SelectNodes(""/root/item"")
+
+        Dim i As Long
+        For i = 0 To nodeList.length - 1
+            MsgBox ""Item "" & i + 1 & "": "" & nodeList.item(i).text
+        Next i
+    Else
+        MsgBox ""Failed to load XML: "" & xmlDoc.parseError.reason
+    End If
+End Sub
+";
+
+                Console.WriteLine($"Added VBA module '{xmlModule.Name}' with XML parsing code.");
+
+                // 7. Save the final workbook
+                wb.Save(finalPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved successfully to: {finalPath}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing.
-                Console.Error.WriteLine("An error occurred while creating the workbook or adding the reference:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up temporary file
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { /* ignore */ }
+                }
             }
         }
     }

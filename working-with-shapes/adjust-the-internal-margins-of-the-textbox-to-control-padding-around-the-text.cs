@@ -1,45 +1,71 @@
-// Title: How to add padding to a textbox shape in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set left and right margins of a textbox shape | adjust padding inside Excel textbox with TextBoxOptions in .NET | disable auto‑size and define internal margins for a shape textbox using Aspose.Cells | set top and bottom margin points for a textbox shape in a generated XLSX file | C# example of configuring textbox padding in Aspose.Cells workbook
-// Tags: Aspose.Cells TextBoxOptions margin settings | C# set textbox shape padding points | Excel shape internal margins Aspose.Cells | textbox autosize off Aspose.Cells | save workbook with padded textbox Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Drawing.Texts;
 
-// The example creates a workbook, inserts a textbox shape, turns off its auto‑size feature, applies left, right, top, and bottom internal margins in points via TextBoxOptions, and saves the result as an XLSX file.
-class Program
+namespace TextBoxMarginDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a textbox shape to the worksheet.
-            // Parameters: upper left row, upper left column, row offset (pixels), column offset (pixels), width (points), height (points)
-            Shape textBox = worksheet.Shapes.AddTextBox(1, 1, 0, 0, 200, 100);
-            textBox.Text = "This is a sample text inside the textbox. Adjusting margins adds padding around the text.";
+                // Add a textbox to the worksheet.
+                // Parameters: upper left row, upper left column, height (pixels), width (pixels)
+                int textboxIndex = worksheet.TextBoxes.Add(2, 2, 100, 300);
+                TextBox textBox = worksheet.TextBoxes[textboxIndex];
 
-            // Ensure the textbox does not auto‑size so that the margins are respected
-            textBox.TextBody.TextAlignment.AutoSize = false;
+                // Set the displayed text
+                textBox.Text = "This textbox demonstrates custom internal margins (padding).";
 
-            // Set internal margins (padding) in points. 1 point = 1/72 inch.
-            textBox.TextBoxOptions.LeftMarginPt   = 12; // left padding
-            textBox.TextBoxOptions.RightMarginPt  = 12; // right padding
-            textBox.TextBoxOptions.TopMarginPt    = 8;  // top padding
-            textBox.TextBoxOptions.BottomMarginPt = 8;  // bottom padding
+                // ------------------------------------------------------------
+                // Approach 1 – Using TextBoxOptions (direct margin properties)
+                // ------------------------------------------------------------
+                textBox.TextBoxOptions.LeftMarginPt = 12.0;   // 12 points left padding
+                textBox.TextBoxOptions.RightMarginPt = 12.0;  // 12 points right padding
+                textBox.TextBoxOptions.TopMarginPt = 6.0;    // 6 points top padding
+                textBox.TextBoxOptions.BottomMarginPt = 6.0; // 6 points bottom padding
 
-            // Save the workbook to a file.
-            string outputPath = "MarginTextBox.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // ------------------------------------------------------------
+                // Approach 2 – Using ShapeTextAlignment (more detailed control)
+                // ------------------------------------------------------------
+                // Access the TextBody's alignment settings
+                ShapeTextAlignment alignment = textBox.TextBody.TextAlignment;
+
+                // Turn off automatic margins to use the values set above
+                alignment.IsAutoMargin = false;
+
+                // Apply the same margins (optional – demonstrates both APIs)
+                alignment.LeftMarginPt = textBox.TextBoxOptions.LeftMarginPt;
+                alignment.RightMarginPt = textBox.TextBoxOptions.RightMarginPt;
+                alignment.TopMarginPt = textBox.TextBoxOptions.TopMarginPt;
+                alignment.BottomMarginPt = textBox.TextBoxOptions.BottomMarginPt;
+
+                // Enable text wrapping so the padding effect is visible with long text
+                alignment.IsTextWrapped = true;
+
+                // Save the workbook
+                string outputPath = "TextBoxMarginsDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Internal margins (points) applied to the textbox:");
+                Console.WriteLine($"Left:   {alignment.LeftMarginPt}");
+                Console.WriteLine($"Right:  {alignment.RightMarginPt}");
+                Console.WriteLine($"Top:    {alignment.TopMarginPt}");
+                Console.WriteLine($"Bottom: {alignment.BottomMarginPt}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

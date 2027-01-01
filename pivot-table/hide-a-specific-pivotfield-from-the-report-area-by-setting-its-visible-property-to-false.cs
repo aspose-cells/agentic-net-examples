@@ -1,118 +1,133 @@
-// Title: Hide a specific PivotField from an Excel pivot table by removing it from row or column fields using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells hide a pivot field from the report area | Remove a specific row field from an Excel pivot table with Aspose.Cells .NET | How to programmatically delete a column field in a pivot table using Aspose.Cells | Aspose.Cells hide pivot table field by name in C# | Set pivot field visibility to false with Aspose.Cells for .NET
-// Tags: Aspose.Cells pivot field removal C# | Aspose.Cells row field deletion .NET | Aspose.Cells column field elimination C# | Excel pivot table field show hide control | Aspose.Cells API for pivot table manipulation
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+namespace HidePivotFieldDemo
 {
-    // The example loads a workbook, checks for a pivot table on the first worksheet, searches for a field named "Category" in the row and column fields, removes the matching PivotField to hide it from the report area, and saves the updated workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
-
-                // Verify that the input file exists before loading.
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the workbook that contains the pivot table.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure the workbook has at least one worksheet.
-                if (workbook.Worksheets.Count == 0)
-                {
-                    Console.WriteLine("The workbook contains no worksheets.");
-                    return;
-                }
-
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Ensure the worksheet has at least one pivot table.
-                if (sheet.PivotTables.Count == 0)
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
+
+                // Sample data (10 rows)
+                string[] categories = { "Electronics", "Electronics", "Furniture", "Furniture", "Office Supplies",
+                                        "Office Supplies", "Electronics", "Furniture", "Office Supplies", "Electronics" };
+                string[] regions = { "North", "South", "East", "West", "North",
+                                     "South", "East", "West", "North", "South" };
+                double[] sales = { 1200, 850, 430, 670, 210, 340, 1500, 780, 190, 950 };
+
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    Console.WriteLine("No pivot tables found on the first worksheet.");
-                    return;
+                    cells[i + 1, 0].PutValue(categories[i]); // Column A
+                    cells[i + 1, 1].PutValue(regions[i]);   // Column B
+                    cells[i + 1, 2].PutValue(sales[i]);     // Column C
                 }
 
-                PivotTable pivotTable = sheet.PivotTables[0];
+                // -----------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range
+                // -----------------------------------------------------------------
+                // Data range: A1:C11 (including header)
+                string sourceData = "=Sheet1!A1:C11";
+                // Destination top‑left cell for the PivotTable
+                string destination = "E3";
 
-                // Name of the pivot field you want to hide from the report area.
-                string fieldNameToHide = "Category";
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                int pivotIndex = pivotTables.Add(sourceData, destination, "SalesPivot");
+                PivotTable pivot = pivotTables[pivotIndex];
 
-                // Attempt to hide the field by removing it from row or column fields.
-                bool fieldRemoved = false;
+                // Add fields to the PivotTable
+                // Row field: Category
+                // Column field: Region
+                // Data field: Sales (sum)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Search in row fields.
-                for (int i = 0; i < pivotTable.RowFields.Count; i++)
+                // Optional: give the PivotTable a style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+
+                // -----------------------------------------------------------------
+                // 3. Hide a specific PivotField from the report area
+                // -----------------------------------------------------------------
+                // Example: hide the "Region" field (currently in the column area)
+                PivotField regionField = null;
+
+                // First, try to locate it in the ColumnFields collection
+                foreach (PivotField pf in pivot.ColumnFields)
                 {
-                    if (pivotTable.RowFields[i].Name.Equals(fieldNameToHide, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(pf.Name, "Region", StringComparison.OrdinalIgnoreCase))
                     {
-                        pivotTable.RowFields.RemoveAt(i);
-                        fieldRemoved = true;
+                        regionField = pf;
                         break;
                     }
                 }
 
-                // If not found in rows, search in column fields.
-                if (!fieldRemoved)
+                // If not found there, fall back to BaseFields (the source fields)
+                if (regionField == null)
                 {
-                    for (int i = 0; i < pivotTable.ColumnFields.Count; i++)
+                    foreach (PivotField pf in pivot.BaseFields)
                     {
-                        if (pivotTable.ColumnFields[i].Name.Equals(fieldNameToHide, StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(pf.Name, "Region", StringComparison.OrdinalIgnoreCase))
                         {
-                            pivotTable.ColumnFields.RemoveAt(i);
-                            fieldRemoved = true;
+                            regionField = pf;
                             break;
                         }
                     }
                 }
 
-                if (fieldRemoved)
+                if (regionField != null)
                 {
-                    Console.WriteLine($"Field '{fieldNameToHide}' has been hidden (removed) from the pivot table.");
+                    // Remove the field from the column area to hide it from the view.
+                    // This keeps the field in the cache but it will not be displayed.
+                    if (pivot.ColumnFields.Contains(regionField))
+                    {
+                        pivot.ColumnFields.Remove(regionField);
+                        Console.WriteLine($"PivotField \"{regionField.Name}\" has been hidden by removing it from the column area.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"PivotField \"{regionField.Name}\" is not in the column area; no removal needed.");
+                    }
                 }
                 else
                 {
-                    Console.WriteLine($"Field '{fieldNameToHide}' not found in the pivot table.");
+                    Console.WriteLine("The specified PivotField \"Region\" could not be located.");
                 }
 
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // -----------------------------------------------------------------
+                // 4. Refresh and calculate the PivotTable to apply changes
+                // -----------------------------------------------------------------
+                // Refresh the underlying cache (preferred over the obsolete RefreshData)
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outFile = "HidePivotFieldDemo.xlsx";
+                workbook.Save(outFile);
+                Console.WriteLine($"Workbook saved successfully to \"{outFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Any unexpected errors are written to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        // Helper method to find a pivot field by name in row or column fields.
-        private static PivotField FindPivotField(PivotTable pivotTable, string fieldName)
-        {
-            foreach (PivotField pf in pivotTable.RowFields)
-            {
-                if (pf.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                    return pf;
-            }
-
-            foreach (PivotField pf in pivotTable.ColumnFields)
-            {
-                if (pf.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase))
-                    return pf;
-            }
-
-            return null;
         }
     }
 }

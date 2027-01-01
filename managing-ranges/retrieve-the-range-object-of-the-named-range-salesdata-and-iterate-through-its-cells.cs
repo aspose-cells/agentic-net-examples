@@ -1,52 +1,77 @@
-// Title: Retrieve the "SalesData" named range and iterate its cells with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get named range SalesData from workbook | loop through cells of a named range using Aspose.Cells in .NET | read cell addresses and values from a named range with Aspose.Cells C# | how to handle missing named range in Aspose.Cells C# code | example of using GetRangeByName and foreach cell in Aspose.Cells
-// Tags: Aspose.Cells GetRangeByName C# | iterate cells in named range Aspose.Cells | read named range values .NET | Excel workbook named range processing Aspose.Cells | C# foreach cell in Aspose.Cells range
+// Title: Retrieve the "SalesData" named range and iterate its cells using Aspose.Cells for .NET (C#)
+// Common Searches: aspnet c# how to get a named range from an Excel workbook using Aspose.Cells | example code to loop through all cells of a named range with Aspose.Cells | access cells by relative row and column indices inside a named range in Aspose.Cells | read values and formulas from a named range "SalesData" using Aspose.Cells C# | debug missing named range error Aspose.Cells GetRangeByName
+// Tags: retrieve named range Aspose.Cells C# | iterate cells in named range Aspose.Cells | relative index access range cells Aspose.Cells | read named range values and formulas Aspose.Cells | GetRangeByName usage Aspose.Cells example
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// Loads an Excel workbook with Aspose.Cells, retrieves the "SalesData" named range via GetRangeByName, checks for its existence, and iterates each cell in the range, outputting the cell address and value.
-class Program
+namespace AsposeCellsNamedRangeDemo
 {
-    static void Main()
+    // The sample loads an Excel workbook, obtains the named range "SalesData" via Workbook.Worksheets.GetRangeByName, prints its worksheet, address, and dimensions, iterates each Cell to display its address and value (or formula), and then shows how to access cells using the range's row‑column indexer.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Determine workbook path (argument or default)
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the range associated with the named range "SalesData"
-            Aspose.Cells.Range range = workbook.Worksheets.GetRangeByName("SalesData");
-            if (range == null)
+            // Verify file existence to avoid FileNotFoundException
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine("Named range 'SalesData' not found.");
+                Console.Error.WriteLine($"Error: Workbook file \"{workbookPath}\" does not exist.");
                 return;
             }
 
-            // Iterate through each cell in the range
-            foreach (Cell cell in range)
+            try
             {
-                // Example processing: output cell address and value
-                Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
 
-            // Save the workbook if any changes were made (optional)
-            // workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Retrieve the named range "SalesData"
+                AsposeRange salesRange = workbook.Worksheets.GetRangeByName("SalesData");
+
+                if (salesRange == null)
+                {
+                    Console.Error.WriteLine("Error: Named range \"SalesData\" was not found in the workbook.");
+                    return;
+                }
+
+                // Output basic range information
+                Console.WriteLine($"Named range \"SalesData\" located on worksheet \"{salesRange.Worksheet.Name}\".");
+                Console.WriteLine($"Address: {salesRange.RefersTo}");
+                Console.WriteLine($"First row index: {salesRange.FirstRow}, First column index: {salesRange.FirstColumn}");
+                Console.WriteLine($"Row count: {salesRange.RowCount}, Column count: {salesRange.ColumnCount}");
+                Console.WriteLine();
+
+                // Iterate through each cell in the range
+                foreach (Cell cell in salesRange)
+                {
+                    string address = cell.Name;
+                    string value = cell.IsFormula ? $"Formula={cell.Formula}" : cell.StringValue;
+                    Console.WriteLine($"{address}: {value}");
+                }
+
+                // Demonstrate accessing cells via relative indices
+                Console.WriteLine();
+                Console.WriteLine("Accessing cells by relative indices within the range:");
+                for (int r = 0; r < salesRange.RowCount; r++)
+                {
+                    for (int c = 0; c < salesRange.ColumnCount; c++)
+                    {
+                        Cell relativeCell = salesRange[r, c];
+                        Console.Write($"{relativeCell.StringValue}\t");
+                    }
+                    Console.WriteLine();
+                }
+            }
+            catch (Exception ex)
+            {
+                // Report unexpected exceptions
+                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

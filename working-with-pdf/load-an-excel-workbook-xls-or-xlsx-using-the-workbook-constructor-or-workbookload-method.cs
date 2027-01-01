@@ -1,24 +1,64 @@
-// Title: Load an Excel workbook (XLS or XLSX) into an Aspose.Cells Workbook using C# constructor or Load method
-// Common Searches: C# code to open an existing XLSX file with Aspose.Cells Workbook constructor | How to load an Excel workbook from a file path using Aspose.Cells Load method in .NET | Aspose.Cells read Excel file from disk in C# without saving first | Example of initializing Aspose.Cells Workbook with an XLS file path in C# | Load Excel workbook into Aspose.Cells for further processing in .NET Core
-// Tags: Aspose.Cells workbook constructor loading Excel file | Aspose.Cells Load method file path | C# load XLSX with Aspose.Cells | initialize Aspose.Cells workbook from local file | read Excel workbook using Aspose.Cells API
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Demonstrates loading an Excel workbook (XLS or XLSX) in C# by passing the file path to the Aspose.Cells Workbook constructor, with an alternative example showing how to use the Workbook.Load method for the same operation.
-class Program
+namespace AsposeCellsLoadExample
 {
-    static void Main()
+    class Program
     {
-        // Path to the Excel file (XLS or XLSX)
-        string filePath = "input.xlsx";
+        static void Main(string[] args)
+        {
+            // Determine the input file path.
+            // If a path is supplied as the first command‑line argument, use it; otherwise fall back to a default name.
+            string inputPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
-        // Load the workbook using the constructor (preferred for direct loading)
-        Workbook workbook = new Workbook(filePath);
+            // Verify that the file exists before attempting to load it.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Alternatively, you could use the Load method:
-        // Workbook workbook = new Workbook();
-        // workbook.Load(filePath);
+            try
+            {
+                // Load the workbook using the constructor that accepts a file name.
+                // This automatically detects the format (XLS, XLSX, etc.).
+                Workbook workbook = new Workbook(inputPath);
 
-        // At this point the workbook is loaded and ready for further processing.
+                // Output basic information about the loaded workbook.
+                Console.WriteLine($"Workbook loaded successfully from \"{inputPath}\".");
+                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+
+                // List worksheet names.
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    Console.WriteLine($"  Sheet {i + 1}: \"{sheet.Name}\"");
+                }
+
+                // Demonstrate reading a cell value from the first worksheet (A1) if it exists.
+                Worksheet firstSheet = workbook.Worksheets[0];
+                Cell cellA1 = firstSheet.Cells["A1"];
+                if (cellA1 != null && cellA1.Value != null)
+                {
+                    Console.WriteLine($"Value of cell A1 in sheet \"{firstSheet.Name}\": {cellA1.Value}");
+                }
+                else
+                {
+                    Console.WriteLine($"Cell A1 in sheet \"{firstSheet.Name}\" is empty.");
+                }
+
+                // Save a copy of the workbook to a new file to prove that saving works.
+                string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output_copy.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as copy to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Catch any exception thrown by Aspose.Cells or the .NET runtime and display it.
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
+            }
+        }
     }
 }

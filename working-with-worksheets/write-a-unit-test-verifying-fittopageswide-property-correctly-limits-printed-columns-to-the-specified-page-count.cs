@@ -1,62 +1,148 @@
-// Title: C# unit test to verify that Worksheet.PageSetup.FitToPagesWide limits printed columns to two pages with Aspose.Cells
-// Common Searches: how to write a C# unit test for FitToPagesWide in Aspose.Cells | Aspose.Cells verify page count when fitting worksheet to 2 pages wide | C# test workbook rendering page count with FitToPagesWide set to 2 | unit testing Aspose.Cells page setup FitToPagesWide property | check printed column pagination using Aspose.Cells FitToPagesWide in C#
-// Tags: Worksheet.PageSetup.FitToPagesWide verification | Aspose.Cells pagination using WorkbookRender | FitToPagesTall zero unlimited height setting | C# workbook rendering page count test | printed columns limited to two pages Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsTests
+namespace AsposeCellsFitToPagesWideTest
 {
-    // The example creates a workbook, fills the first worksheet with 200 columns and 10 rows, sets PageSetup.FitToPagesWide to 2 and FitToPagesTall to 0 (unlimited height), renders the workbook with WorkbookRender, and asserts that the resulting page count is exactly 2, confirming that FitToPagesWide correctly restricts printed columns to two pages.
-    public class FitToPagesWideDemo
+    /// <summary>
+    /// Contains methods that verify the FitToPagesWide property limits the number of printed pages.
+    /// </summary>
+    public class FitToPagesWideTests
     {
-        public static void Main()
+        private const int TotalColumns = 10; // A-J
+
+        /// <summary>
+        /// Creates a workbook with a single row of data across several columns and sets a print area.
+        /// </summary>
+        private Workbook CreateWorkbookWithData()
+        {
+            var workbook = new Workbook();
+            var sheet = workbook.Worksheets[0];
+
+            // Populate a single row with data across many columns
+            for (int col = 0; col < TotalColumns; col++)
+            {
+                sheet.Cells[0, col].PutValue($"Col{col + 1}");
+                // Increase column width to ensure the data spans multiple printed pages
+                sheet.Cells.SetColumnWidth(col, 30);
+            }
+
+            // Define the print area to include all populated cells
+            // Use CellsHelper to get the address of the last column in row 1 (zero‑based index)
+            string endCell = CellsHelper.CellIndexToName(0, TotalColumns - 1); // e.g., "J1"
+            sheet.PageSetup.PrintArea = $"A1:{endCell}";
+
+            // Ensure rows fit on a single page vertically
+            sheet.PageSetup.FitToPagesTall = 1;
+
+            return workbook;
+        }
+
+        /// <summary>
+        /// Returns the number of printed pages based on the current page setup.
+        /// </summary>
+        private int GetPrintedPageCount(Workbook workbook)
+        {
+            var sheet = workbook.Worksheets[0];
+            var options = new ImageOrPrintOptions(); // default options
+            CellArea[] pageBreaks = sheet.GetPrintingPageBreaks(options);
+            return pageBreaks?.Length ?? 0;
+        }
+
+        /// <summary>
+        /// Simple assertion helper that throws an exception when the condition is false.
+        /// </summary>
+        private void AssertEqual(int expected, int actual, string message)
+        {
+            if (expected != actual)
+                throw new Exception($"Assertion failed: {message} Expected={expected}, Actual={actual}");
+        }
+
+        public void FitToPagesWide_OnePage_ShouldResultInSinglePrintedPage()
+        {
+            var wb = CreateWorkbookWithData();
+            var sheet = wb.Worksheets[0];
+            sheet.PageSetup.FitToPagesWide = 1; // force all columns onto one page
+
+            int pageCount = GetPrintedPageCount(wb);
+            AssertEqual(1, pageCount, "FitToPagesWide = 1 should produce exactly one printed page.");
+        }
+
+        public void FitToPagesWide_TwoPages_ShouldResultInTwoPrintedPages()
+        {
+            var wb = CreateWorkbookWithData();
+            var sheet = wb.Worksheets[0];
+            sheet.PageSetup.FitToPagesWide = 2; // split columns across two pages
+
+            int pageCount = GetPrintedPageCount(wb);
+            AssertEqual(2, pageCount, "FitToPagesWide = 2 should produce exactly two printed pages.");
+        }
+
+        public void FitToPagesWide_ThreePages_ShouldResultInThreePrintedPages()
+        {
+            var wb = CreateWorkbookWithData();
+            var sheet = wb.Worksheets[0];
+            sheet.PageSetup.FitToPagesWide = 3; // split columns across three pages
+
+            int pageCount = GetPrintedPageCount(wb);
+            AssertEqual(3, pageCount, "FitToPagesWide = 3 should produce exactly three printed pages.");
+        }
+
+        /// <summary>
+        /// Executes all test methods and reports the result.
+        /// </summary>
+        public void RunAll()
         {
             try
             {
-                // Create a new workbook and get the first worksheet
-                var workbook = new Workbook();
-                var sheet = workbook.Worksheets[0];
-
-                // Populate the worksheet with a large number of columns (200) and a few rows (10)
-                const int totalColumns = 200;
-                const int totalRows = 10;
-                for (int row = 0; row < totalRows; row++)
-                {
-                    for (int col = 0; col < totalColumns; col++)
-                    {
-                        // Fill each cell with a simple value to ensure content exists
-                        sheet.Cells[row, col].PutValue($"R{row}C{col}");
-                    }
-                }
-
-                // Configure the page setup:
-                // - Fit the printed output to 2 pages wide.
-                // - Do not limit the height (set to 0, which means unlimited pages tall).
-                sheet.PageSetup.FitToPagesWide = 2;
-                sheet.PageSetup.FitToPagesTall = 0; // 0 = unlimited height
-
-                // Use the WorkbookRender to calculate the number of pages that will be generated.
-                var renderer = new WorkbookRender(workbook, new ImageOrPrintOptions());
-
-                // The renderer calculates the total page count based on the FitToPagesWide/Tall settings.
-                int totalPageCount = renderer.PageCount;
-
-                // Verify the expected page count (2 pages wide, unlimited height should result in 2 pages total).
-                if (totalPageCount == 2)
-                {
-                    Console.WriteLine("Test passed: FitToPagesWide limited columns to the expected number of pages.");
-                }
-                else
-                {
-                    Console.WriteLine($"Test failed: Expected 2 pages, but got {totalPageCount} pages.");
-                }
+                FitToPagesWide_OnePage_ShouldResultInSinglePrintedPage();
+                Console.WriteLine("FitToPagesWide_OnePage test passed.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display them.
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"FitToPagesWide_OnePage test failed: {ex.Message}");
+                throw;
+            }
+
+            try
+            {
+                FitToPagesWide_TwoPages_ShouldResultInTwoPrintedPages();
+                Console.WriteLine("FitToPagesWide_TwoPages test passed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"FitToPagesWide_TwoPages test failed: {ex.Message}");
+                throw;
+            }
+
+            try
+            {
+                FitToPagesWide_ThreePages_ShouldResultInThreePrintedPages();
+                Console.WriteLine("FitToPagesWide_ThreePages test passed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"FitToPagesWide_ThreePages test failed: {ex.Message}");
+                throw;
+            }
+        }
+    }
+
+    class Program
+    {
+        static int Main(string[] args)
+        {
+            try
+            {
+                var tests = new FitToPagesWideTests();
+                tests.RunAll();
+                Console.WriteLine("All tests completed successfully.");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Test execution terminated with error: {ex.Message}");
+                return 1;
             }
         }
     }

@@ -1,64 +1,126 @@
-// Title: Export a Waterfall chart to a high‑resolution PNG file using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export waterfall chart as PNG with custom resolution | How to save an Excel waterfall chart to a PNG image in .NET | C# code for rendering Aspose.Cells chart to high‑resolution PNG | Generate PNG image from Waterfall chart using Aspose.Cells library | Set image size when exporting chart to PNG with Aspose.Cells C#
-// Tags: waterfall chart export to PNG Aspose.Cells | Aspose.Cells ToImage high resolution chart | C# render Excel chart as image | save Aspose.Cells chart as PNG file | chart image generation .NET Aspose.Cells
+// Title: Export a Waterfall chart from an Excel workbook to a high‑resolution PNG file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export waterfall chart to PNG with 300 DPI | How to render an Excel waterfall chart as a high‑resolution PNG in .NET | C# code to save an Excel chart as a PNG image using Aspose.Cells | Set custom DPI when converting an Excel chart to PNG with Aspose.Cells | Generate a PNG image of a Waterfall chart from a workbook programmatically | Export Excel chart to high‑resolution PNG programmatically C#
+// Tags: waterfall chart PNG export Aspose.Cells | high‑resolution chart image rendering C# | custom DPI image options Aspose.Cells | Excel chart to PNG conversion .NET | Aspose.Cells ImageOrPrintOptions PNG DPI
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, fills it with waterfall chart data, adds a Waterfall chart, sets its title, and then uses the Chart.ToImage method to render the chart directly to a high‑resolution PNG file named "WaterfallChart.png", handling any exceptions that may occur.
-class Program
+namespace AsposeCellsWaterfallExport
 {
-    static void Main()
+    // The example loads or creates an Excel workbook containing a Waterfall chart, locates the chart, configures ImageOrPrintOptions for PNG output at 300 DPI, and exports the chart to a high‑resolution PNG file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Path to the source Excel file. Change as needed.
+            const string sourceFile = "WaterfallSource.xlsx";
+            // Path for the exported PNG image.
+            const string outputImage = "WaterfallChart.png";
 
-            // Populate data for the waterfall chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Start");
-            sheet.Cells["B2"].PutValue(100);
-            sheet.Cells["A3"].PutValue("Revenue");
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["A4"].PutValue("Cost");
-            sheet.Cells["B4"].PutValue(-70);
-            sheet.Cells["A5"].PutValue("Profit");
-            sheet.Cells["B5"].PutValue(80);
-            sheet.Cells["A6"].PutValue("End");
-            sheet.Cells["B6"].PutValue(160);
-
-            // Add a waterfall chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 10, 0, 30, 10);
-            Chart waterfallChart = sheet.Charts[chartIndex];
-
-            // Set the series data range and categories
-            waterfallChart.NSeries.Add("B2:B6", true);
-            waterfallChart.NSeries.CategoryData = "A2:A6";
-
-            // Optional: set chart title
-            waterfallChart.Title.Text = "Waterfall Chart Example";
-
-            // Render the chart to an image file
-            string outputPath = "WaterfallChart.png";
             try
             {
-                // Save chart directly to file (default format is PNG)
-                waterfallChart.ToImage(outputPath);
-                Console.WriteLine($"Waterfall chart image saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                Workbook workbook;
+
+                // ------------------------------------------------------------
+                // Load existing workbook or create a new one with a Waterfall chart
+                // ------------------------------------------------------------
+                if (File.Exists(sourceFile))
+                {
+                    Console.WriteLine($"Loading workbook from \"{sourceFile}\"...");
+                    workbook = new Workbook(sourceFile);
+                }
+                else
+                {
+                    Console.WriteLine($"Source file \"{sourceFile}\" not found. Creating a sample workbook with a Waterfall chart.");
+
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    Cells cells = sheet.Cells;
+
+                    // Sample data for Waterfall chart
+                    // A column – categories, B column – values
+                    string[,] data = new string[,]
+                    {
+                        { "Category", "Value" },
+                        { "Start", "1000" },
+                        { "Revenue", "3000" },
+                        { "Cost", "-1500" },
+                        { "Profit", "2500" },
+                        { "End", "2500" }
+                    };
+
+                    for (int r = 0; r < data.GetLength(0); r++)
+                    {
+                        for (int c = 0; c < data.GetLength(1); c++)
+                        {
+                            cells[r, c].PutValue(data[r, c]);
+                        }
+                    }
+
+                    // Add Waterfall chart (positioned from row 8, column 0 to row 25, column 7)
+                    int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 8, 0, 25, 7);
+                    Chart chart = sheet.Charts[chartIndex];
+
+                    // Set data range for the series
+                    chart.NSeries.Add("B2:B6", true);          // Values
+                    chart.NSeries.CategoryData = "A2:A6";      // Categories
+
+                    // Optional: give the chart a title
+                    chart.Title.Text = "Sample Waterfall Chart";
+
+                    // Save the workbook so the user can inspect it later (optional)
+                    workbook.Save(sourceFile);
+                    Console.WriteLine($"Sample workbook saved as \"{sourceFile}\".");
+                }
+
+                // ------------------------------------------------------------
+                // Locate the Waterfall chart in the workbook
+                // ------------------------------------------------------------
+                Chart waterfallChart = null;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    foreach (Chart ch in ws.Charts)
+                    {
+                        if (ch.Type == ChartType.Waterfall)
+                        {
+                            waterfallChart = ch;
+                            break;
+                        }
+                    }
+                    if (waterfallChart != null) break;
+                }
+
+                if (waterfallChart == null)
+                {
+                    Console.WriteLine("No Waterfall chart found in the workbook.");
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // Configure high‑resolution image options
+                // ------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 300, // DPI
+                    VerticalResolution = 300    // DPI
+                };
+
+                // ------------------------------------------------------------
+                // Export the chart to PNG
+                // ------------------------------------------------------------
+                waterfallChart.ToImage(outputImage, imgOptions);
+                Console.WriteLine($"Waterfall chart exported successfully to \"{outputImage}\" with 300 DPI resolution.");
             }
-            catch (Exception renderEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error during chart rendering: {renderEx.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

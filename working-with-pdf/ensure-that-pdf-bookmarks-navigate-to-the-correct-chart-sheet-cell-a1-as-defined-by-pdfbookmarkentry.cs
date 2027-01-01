@@ -1,104 +1,94 @@
-// Title: Generate a PDF with a bookmark that jumps to cell A1 of a chart worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create PDF bookmark that points to worksheet cell A1 | How to set PdfBookmarkEntry destination to a chart sheet cell in Aspose.Cells | Saving a workbook as PDF with a bookmark to the first cell of a chart sheet using Aspose.Cells | C# Aspose.Cells PDF export with one page per sheet and bookmark navigation | Add PDF bookmark to a chart worksheet in Aspose.Cells .NET example
-// Tags: Aspose.Cells PDF bookmark destination cell | C# PdfSaveOptions chart worksheet bookmark | Aspose.Cells export chart to PDF with bookmark | PDF bookmark to worksheet cell A1 Aspose.Cells | One page per sheet PDF option Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;          // Required for Chart and ChartType
-using Aspose.Cells.Rendering;      // Required for PdfSaveOptions and PdfBookmarkEntry
+using Aspose.Cells.Charts;          // Required for Chart, ChartType
+using Aspose.Cells.Rendering;      // Required for PdfBookmarkEntry and PdfSaveOptions
 
-namespace PdfBookmarkChartExample
+namespace AsposeCellsPdfBookmarkDemo
 {
-    // The example creates a workbook, fills it with sample data, adds a column chart, defines a PdfBookmarkEntry that targets cell A1 of the worksheet containing the chart, configures PdfSaveOptions with the bookmark and one-page-per-sheet setting, saves the workbook as a PDF, and verifies the file creation.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define output PDF file path
-            string outputPdfPath = Path.Combine(Directory.GetCurrentDirectory(), "ChartBookmark.pdf");
-
             try
             {
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPdfPath);
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and populate data for the chart
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add sample data to the first sheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "DataSheet";
 
-                // Header
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
+                // Access the default worksheet (index 0)
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "DataSheet";
 
-                // Sample data
-                string[] months = { "Jan", "Feb", "Mar", "Apr" };
-                double[] sales = { 1200, 1500, 1100, 1800 };
+                // Populate data that will be used for charts
+                dataSheet.Cells["A1"].PutValue("Category");
+                dataSheet.Cells["B1"].PutValue("Value");
+                dataSheet.Cells["A2"].PutValue("Item 1");
+                dataSheet.Cells["B2"].PutValue(120);
+                dataSheet.Cells["A3"].PutValue("Item 2");
+                dataSheet.Cells["B3"].PutValue(85);
+                dataSheet.Cells["A4"].PutValue("Item 3");
+                dataSheet.Cells["B4"].PutValue(60);
 
-                for (int i = 0; i < months.Length; i++)
+                // -----------------------------------------------------------------
+                // 2. Add a regular chart to the data sheet (optional – just for demo)
+                // -----------------------------------------------------------------
+                int chartIndex = dataSheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = dataSheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Sample Column Chart";
+
+                // -----------------------------------------------------------------
+                // 3. Add a sheet that will act as a chart sheet.
+                //    (AddChartSheet is not available in the current library version,
+                //     so we create a normal worksheet and place a chart on it.)
+                // -----------------------------------------------------------------
+                Worksheet chartSheet = workbook.Worksheets.Add("MyChartSheet");
+
+                // Put a label in cell A1 to serve as the bookmark destination.
+                chartSheet.Cells["A1"].PutValue("Chart Sheet Title");
+
+                // Add a chart to the new sheet and bind it to the data on the first sheet.
+                int chartSheetChartIdx = chartSheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart sheetChart = chartSheet.Charts[chartSheetChartIdx];
+                sheetChart.NSeries.Add("DataSheet!B2:B4", true);
+                sheetChart.NSeries.CategoryData = "DataSheet!A2:A4";
+                sheetChart.Title.Text = "Chart Sheet Chart";
+
+                // -----------------------------------------------------------------
+                // 4. Create a PDF bookmark that points to cell A1 of the chart sheet.
+                // -----------------------------------------------------------------
+                PdfBookmarkEntry chartSheetBookmark = new PdfBookmarkEntry
                 {
-                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A
-                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B
-                }
-
-                // ------------------------------------------------------------
-                // 2. Add a chart that uses the data above
-                // ------------------------------------------------------------
-                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 8);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.SetChartDataRange("A1:B5", true);
-                chart.Title.Text = "Quarterly Sales";
-
-                // ------------------------------------------------------------
-                // 3. Create a PDF bookmark that points to cell A1 of the chart sheet
-                // ------------------------------------------------------------
-                // The bookmark will navigate to cell A1 of the worksheet containing the chart.
-                PdfBookmarkEntry bookmarkRoot = new PdfBookmarkEntry
-                {
-                    Text = "Chart Sheet Start",
-                    Destination = sheet.Cells["A1"],   // Cell A1 on the worksheet containing the chart
-                    IsOpen = true                     // Expand the bookmark when PDF is opened
+                    Text = "Chart Sheet Bookmark",
+                    Destination = chartSheet.Cells["A1"], // Destination cell on the chart sheet
+                    IsOpen = true,                       // Expand this bookmark when PDF is opened
+                    IsCollapse = false                   // Ensure it is not collapsed
                 };
 
-                // ------------------------------------------------------------
-                // 4. Configure PDF save options with the bookmark
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 5. Configure PDF save options and assign the bookmark.
+                // -----------------------------------------------------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    OnePagePerSheet = true,   // Optional: one PDF page per worksheet
-                    Bookmark = bookmarkRoot
+                    OnePagePerSheet = true, // Each sheet (including the chart sheet) gets its own PDF page
+                    Bookmark = chartSheetBookmark
                 };
 
-                // ------------------------------------------------------------
-                // 5. Save the workbook as PDF
-                // ------------------------------------------------------------
-                workbook.Save(outputPdfPath, pdfOptions);
+                // -----------------------------------------------------------------
+                // 6. Save the workbook as a PDF.
+                // -----------------------------------------------------------------
+                string outputPath = "ChartSheetBookmark.pdf";
+                workbook.Save(outputPath, pdfOptions);
 
-                // ------------------------------------------------------------
-                // 6. Verify that the file was created
-                // ------------------------------------------------------------
-                if (File.Exists(outputPdfPath))
-                {
-                    Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
-                    Console.WriteLine("Open the PDF and verify that the bookmark 'Chart Sheet Start' navigates to cell A1 of the chart sheet.");
-                }
-                else
-                {
-                    Console.WriteLine("Error: PDF file was not created.");
-                }
+                Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+                Console.WriteLine("The PDF contains a bookmark that navigates to cell A1 of the chart sheet.");
             }
             catch (Exception ex)
             {
-                // Output any unexpected errors
-                Console.WriteLine("An exception occurred while generating the PDF with bookmarks:");
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

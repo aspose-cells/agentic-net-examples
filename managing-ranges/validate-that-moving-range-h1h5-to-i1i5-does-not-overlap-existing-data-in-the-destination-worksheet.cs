@@ -1,85 +1,72 @@
-// Title: Validate that the destination range I1:I5 is empty before moving range H1:H5 with Aspose.Cells for .NET
-// Common Searches: how to ensure I1:I5 is empty before moving H1:H5 using Aspose.Cells C# | Aspose.Cells .NET check for overlapping cells when shifting a column range | prevent data overwrite when moving a column range in Excel with Aspose.Cells | C# code to verify destination range emptiness before copying cells in Aspose.Cells | move cells without overlap Aspose.Cells workbook example
-// Tags: validate destination range emptiness Aspose.Cells | move column range without overlap C# | check overlapping cells Aspose.Cells .NET | copy cell style while moving range Aspose.Cells | clear source range after moving cells Aspose.Cells | column letter to index conversion CellsHelper
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads or creates a workbook, converts column letters H and I to zero‑based indexes, checks cells I1‑I5 for existing values, and if the range is empty copies each cell's value and style from H1‑H5 to I1‑I5, clears the original H column range, and saves the workbook.
-class Program
+namespace MoveRangeValidation
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook if the input file exists; otherwise create a new workbook.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // Create a new workbook (or load an existing one)
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Populate source range H1:H5 with sample data
+            for (int row = 0; row < 5; row++)
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. A new workbook will be created.");
-                workbook = new Workbook();
-                workbook.Worksheets.Add();
+                worksheet.Cells[row, 7].PutValue($"Source{row + 1}"); // Column 7 = H
             }
 
-            Worksheet sheet = workbook.Worksheets[0];
+            // Populate destination range I1:I5 with some existing data to demonstrate overlap detection
+            // Comment out the following line if you want the move to succeed
+            worksheet.Cells[2, 8].PutValue("ExistingData"); // I3 (row index 2) now contains data
 
-            // Convert column letters to zero‑based indexes.
-            int srcColumn = CellsHelper.ColumnNameToIndex("H"); // column H
-            int destColumn = CellsHelper.ColumnNameToIndex("I"); // column I
-            int startRow = 0; // row 1 (zero‑based)
-            int endRow = 4;   // row 5 (zero‑based)
+            // Define source and destination coordinates
+            int startRow = 0;          // Row 1 (zero‑based)
+            int endRow = 4;            // Row 5
+            int sourceCol = 7;         // Column H (zero‑based)
+            int destinationCol = 8;    // Column I (zero‑based)
 
-            // Verify that the destination range is empty.
-            bool overlap = false;
+            // Check for overlap in the destination range
+            bool overlapDetected = false;
             for (int row = startRow; row <= endRow; row++)
             {
-                if (sheet.Cells[row, destColumn].Value != null)
+                Cell destCell = worksheet.Cells[row, destinationCol];
+                // Consider a cell occupied if it has a non‑null value or a non‑empty string
+                if (destCell.Value != null && !string.IsNullOrEmpty(destCell.StringValue))
                 {
-                    overlap = true;
+                    overlapDetected = true;
+                    Console.WriteLine($"Overlap detected at destination cell {destCell.Name} (contains \"{destCell.StringValue}\").");
                     break;
                 }
             }
 
-            if (overlap)
+            if (overlapDetected)
             {
-                Console.WriteLine("Destination range I1:I5 already contains data. Move aborted.");
+                Console.WriteLine("Move operation aborted due to overlapping data.");
             }
             else
             {
-                // Move each cell from source to destination.
+                // Perform the move: copy each cell then clear the source cell
                 for (int row = startRow; row <= endRow; row++)
                 {
-                    Cell srcCell = sheet.Cells[row, srcColumn];
-                    Cell destCell = sheet.Cells[row, destColumn];
+                    Cell srcCell = worksheet.Cells[row, sourceCol];
+                    Cell destCell = worksheet.Cells[row, destinationCol];
 
-                    // Copy value.
-                    destCell.PutValue(srcCell.Value);
+                    // Copy value, style, formula, etc.
+                    destCell.Copy(srcCell);
 
-                    // Copy style (optional).
-                    destCell.SetStyle(srcCell.GetStyle());
+                    // Clear the source cell
+                    srcCell.PutValue(null);
                 }
 
-                // Clear the original source range.
-                sheet.Cells.ClearRange(startRow, srcColumn, endRow - startRow + 1, 1);
-
-                Console.WriteLine("Range H1:H5 moved to I1:I5 successfully.");
+                Console.WriteLine("Range H1:H5 successfully moved to I1:I5.");
             }
 
-            // Save the workbook.
-            workbook.Save(outputPath);
+            // Save the workbook to verify the result
+            string outputPath = "MoveRangeResult.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

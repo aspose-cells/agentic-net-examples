@@ -1,7 +1,3 @@
-// Title: Convert an XLS workbook to PDF/A‑1b with Aspose.Cells for .NET and validate the output using an external PDF/A‑1b service
-// Common Searches: c# convert xls file to pdf/a-1b using Aspose.Cells | aspnet save workbook as PDF/A-1b with PdfSaveOptions | programmatically validate PDF/A-1b compliance from C# | upload generated PDF to online validator using HttpClient | read compliance flag from JSON response in .NET
-// Tags: Aspose.Cells PDF/A-1b save options | C# workbook conversion to PDF/A-1b | HttpClient multipart PDF upload for validation | Parse validator JSON response in .NET | PDF/A-1b compliance verification workflow
-
 using System;
 using System.IO;
 using System.Net.Http;
@@ -10,110 +6,114 @@ using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfAExample
+namespace AsposeCellsPdfAConversion
 {
-    // The example loads an XLS workbook with Aspose.Cells, saves it as a PDF/A‑1b file using PdfSaveOptions (Compliance = PdfA1b), then posts the PDF to a configurable external validator via HttpClient and checks the JSON response for a compliance flag to confirm PDF/A‑1b conformance.
-    class XlsToPdfAConverter
+    class Program
     {
-        // Paths to the source XLS file and the target PDF/A‑1b file
-        private readonly string _sourceXlsPath;
-        private readonly string _targetPdfPath;
-        // URL of an external PDF/A‑1b validator service (expects a file upload and returns JSON)
-        private readonly string _validatorUrl;
-
-        public XlsToPdfAConverter(string sourceXlsPath, string targetPdfPath, string validatorUrl)
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   1. Path to the source XLS workbook (required)
+        ///   2. Path for the output PDF/A‑1b file (required)
+        ///   3. URL of an external PDF/A validator service (optional)
+        /// Example:
+        ///   dotnet run input.xls output.pdf https://example.com/validate
+        /// </summary>
+        static async Task Main(string[] args)
         {
-            _sourceXlsPath = sourceXlsPath;
-            _targetPdfPath = targetPdfPath;
-            _validatorUrl = validatorUrl;
-        }
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsPdfAConversion <input.xls> <output.pdf> [validatorUrl]");
+                return;
+            }
 
-        public async Task RunAsync()
-        {
+            string inputXlsPath = args[0];
+            string outputPdfPath = args[1];
+            string validatorUrl = args.Length >= 3 ? args[2] : null;
+
+            if (!File.Exists(inputXlsPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputXlsPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Verify source file exists
-                if (!File.Exists(_sourceXlsPath))
-                {
-                    Console.WriteLine($"Source file not found: {_sourceXlsPath}");
-                    return;
-                }
-
                 // Load the XLS workbook
-                Workbook workbook = new Workbook(_sourceXlsPath);
+                Workbook workbook = new Workbook(inputXlsPath);
 
                 // Configure PDF save options for PDF/A‑1b compliance
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Compliance = PdfCompliance.PdfA1b
-                    // EmbedStandardFonts property is not available in current API version; fonts are embedded by default for PDF/A
+                    // Set the compliance level to PDF/A‑1b
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Optional: keep each worksheet on a separate page
+                    OnePagePerSheet = false,
+
+                    // Optional: embed all fonts (required for PDF/A)
+                    EmbedStandardWindowsFonts = true
                 };
 
                 // Save the workbook as PDF/A‑1b
-                workbook.Save(_targetPdfPath, pdfOptions);
-                Console.WriteLine($"PDF/A‑1b file saved to: {_targetPdfPath}");
-
-                // Verify the generated PDF/A‑1b file with the external validator
-                bool isCompliant = await VerifyPdfAComplianceAsync(_targetPdfPath);
-                Console.WriteLine(isCompliant
-                    ? "The PDF/A‑1b file is compliant."
-                    : "The PDF/A‑1b file is NOT compliant.");
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Successfully saved PDF/A‑1b file to \"{outputPdfPath}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error during conversion: {ex.Message}");
-            }
-        }
-
-        private async Task<bool> VerifyPdfAComplianceAsync(string pdfPath)
-        {
-            try
-            {
-                // Ensure the PDF file exists before sending
-                if (!File.Exists(pdfPath))
-                {
-                    Console.WriteLine($"PDF file not found for validation: {pdfPath}");
-                    return false;
-                }
-
-                using (HttpClient client = new HttpClient())
-                using (MultipartFormDataContent content = new MultipartFormDataContent())
-                using (FileStream fileStream = File.OpenRead(pdfPath))
-                {
-                    // Add the PDF file to the request
-                    var fileContent = new StreamContent(fileStream);
-                    fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/pdf");
-                    content.Add(fileContent, "file", Path.GetFileName(pdfPath));
-
-                    // Send POST request to the validator service
-                    HttpResponseMessage response = await client.PostAsync(_validatorUrl, content);
-                    response.EnsureSuccessStatusCode();
-
-                    // Assume the validator returns JSON: { "compliant": true/false, ... }
-                    string json = await response.Content.ReadAsStringAsync();
-
-                    // Simple check for the "compliant" flag (real implementation would parse JSON properly)
-                    return json.IndexOf("\"compliant\":true", StringComparison.OrdinalIgnoreCase) >= 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Validation error: {ex.Message}");
-                return false;
-            }
-        }
-
-        // Example usage
-        static async Task Main(string[] args)
-        {
-            if (args.Length != 3)
-            {
-                Console.WriteLine("Usage: XlsToPdfAConverter <source.xls> <target.pdf> <validatorUrl>");
+                Console.WriteLine(ex.StackTrace);
                 return;
             }
 
-            var converter = new XlsToPdfAConverter(args[0], args[1], args[2]);
-            await converter.RunAsync();
+            // If a validator URL is supplied, upload the PDF for external validation
+            if (!string.IsNullOrWhiteSpace(validatorUrl))
+            {
+                try
+                {
+                    string validationResult = await ValidatePdfAAsync(outputPdfPath, validatorUrl);
+                    Console.WriteLine("External validation result:");
+                    Console.WriteLine(validationResult);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error during external validation: {ex.Message}");
+                    Console.WriteLine(ex.StackTrace);
+                }
+            }
+            else
+            {
+                Console.WriteLine("No validator URL provided; skipping external validation.");
+            }
+        }
+
+        /// <summary>
+        /// Sends the generated PDF file to an external PDF/A validator service.
+        /// The service is expected to accept a multipart/form‑data POST request with a file field named "file".
+        /// The method returns the raw response body as a string.
+        /// </summary>
+        /// <param name="pdfPath">Full path to the PDF file to validate.</param>
+        /// <param name="validatorUrl">Endpoint URL of the validator service.</param>
+        /// <returns>Response content from the validator.</returns>
+        private static async Task<string> ValidatePdfAAsync(string pdfPath, string validatorUrl)
+        {
+            if (!File.Exists(pdfPath))
+                throw new FileNotFoundException($"PDF file not found at \"{pdfPath}\".");
+
+            using (HttpClient client = new HttpClient())
+            using (MultipartFormDataContent multipart = new MultipartFormDataContent())
+            using (FileStream fileStream = new FileStream(pdfPath, FileMode.Open, FileAccess.Read))
+            {
+                var fileContent = new StreamContent(fileStream);
+                fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/pdf");
+                multipart.Add(fileContent, "file", Path.GetFileName(pdfPath));
+
+                HttpResponseMessage response = await client.PostAsync(validatorUrl, multipart);
+                response.EnsureSuccessStatusCode();
+
+                string responseBody = await response.Content.ReadAsStringAsync();
+                return responseBody;
+            }
         }
     }
 }

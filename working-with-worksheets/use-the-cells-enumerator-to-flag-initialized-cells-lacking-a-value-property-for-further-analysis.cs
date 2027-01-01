@@ -1,150 +1,100 @@
-// Title: Enumerate initialized cells and flag those without a value using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# enumerate cells and find initialized cells that have no value | How to detect blank but formatted cells using Cells enumerator in Aspose.Cells | Create a report of cells with IsNull type and not formulas in a .NET workbook | Flag empty cells while iterating over worksheet cells with Aspose.Cells for .NET | List cell addresses of initialized cells lacking data using Aspose.Cells C#
-// Tags: Aspose.Cells iterate over initialized cells | detect cells with CellValueType.IsNull | exclude formula cells when checking for emptiness | record flagged cell addresses in report worksheet | save workbook with empty‑cell analysis Aspose.Cells
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
 namespace CellsEnumeratorFlagging
 {
-    // The example loads or creates an Excel workbook, uses the Cells enumerator to walk through all initialized cells in the first worksheet, flags cells whose Type is IsNull and that are not formulas, writes their addresses to a new "FlaggedCells" worksheet, and saves the workbook with the generated report.
     class Program
     {
+        /// <summary>
+        /// Entry point. Expects one argument – the path to the input Excel file.
+        /// The program enumerates all cells in the first worksheet, identifies cells that are
+        /// initialized (have a non‑default style) but do not contain any value, and prints their
+        /// addresses to the console and to a text file named "FlaggedCells.txt" in the same folder.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Path to the input workbook. Adjust as needed.
-            string inputPath = "input.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook or create a sample one.
-            if (File.Exists(inputPath))
-            {
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                    return;
-                }
-            }
-            else
-            {
-                try
-                {
-                    workbook = new Workbook();
-                    Worksheet ws = workbook.Worksheets[0];
-                    Cells cells = ws.Cells;
-
-                    // Cells with values
-                    cells["A1"].PutValue("Header");
-                    cells["B2"].PutValue(123);
-                    cells["C3"].PutValue(DateTime.Now);
-
-                    // Cells with formulas (they have a value after calculation)
-                    cells["D4"].Formula = "=SUM(B2:C3)";
-
-                    // Cells that are formatted but have no value
-                    Style style = workbook.CreateStyle();
-                    style.ForegroundColor = Color.Yellow;
-                    style.Pattern = BackgroundType.Solid;
-                    cells["E5"].SetStyle(style); // No value, just style
-                    cells["F6"].SetStyle(style); // No value, just style
-
-                    // Cells that are explicitly cleared (no style, no value)
-                    cells["G7"].PutValue(string.Empty); // Clears any existing value
-
-                    // Save the sample workbook for reference
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                    return;
-                }
-            }
-
-            // Process the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells worksheetCells = worksheet.Cells;
-
-            List<string> flaggedCellAddresses = new List<string>();
-
-            // Enumerate initialized cells
-            IEnumerator cellEnumerator = worksheetCells.GetEnumerator();
-
             try
             {
+                // Validate arguments
+                if (args.Length == 0)
+                {
+                    Console.WriteLine("Usage: CellsEnumeratorFlagging.exe <input.xlsx>");
+                    return;
+                }
+
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: File not found – {inputPath}");
+                    return;
+                }
+
+                // Load workbook
+                Workbook workbook = new Workbook(inputPath);
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: Workbook contains no worksheets.");
+                    return;
+                }
+
+                // Work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Use the enumerator provided by Cells (implements IEnumerable)
+                IEnumerator cellEnumerator = cells.GetEnumerator();
+
+                List<string> flaggedAddresses = new List<string>();
+
                 while (cellEnumerator.MoveNext())
                 {
-                    Cell currentCell = cellEnumerator.Current as Cell;
-                    if (currentCell == null)
+                    // The enumerator returns objects of type Cell
+                    Cell cell = cellEnumerator.Current as Cell;
+                    if (cell == null)
                         continue;
 
-                    // A cell without a value has Type == IsNull and is not a formula
-                    bool hasNoValue = currentCell.Type == CellValueType.IsNull && !currentCell.IsFormula;
+                    // Determine if the cell is "initialized". For this example we treat a cell as initialized
+                    // if it has a style that differs from the default style (i.e., any non‑default formatting)
+                    // or if it has a comment. This can be adjusted based on specific requirements.
+                    bool hasNonDefaultStyle = !cell.GetStyle().Equals(new Style());
 
-                    if (hasNoValue)
+                    // Check if the cell contains a value. Cell.Value returns null for empty cells.
+                    bool hasNoValue = cell.Value == null && string.IsNullOrEmpty(cell.Formula);
+
+                    if (hasNonDefaultStyle && hasNoValue)
                     {
-                        flaggedCellAddresses.Add(currentCell.Name);
+                        // Flag the cell – store its address (e.g., "B5")
+                        flaggedAddresses.Add(cell.Name);
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during cell enumeration: {ex.Message}");
-            }
 
-            // Output results to console
-            Console.WriteLine("\n=== Flagged Cells (initialized but without a value) ===");
-            if (flaggedCellAddresses.Count == 0)
-            {
-                Console.WriteLine("No such cells were found.");
-            }
-            else
-            {
-                foreach (string address in flaggedCellAddresses)
+                // Output results
+                if (flaggedAddresses.Count == 0)
                 {
-                    Console.WriteLine(address);
+                    Console.WriteLine("No initialized cells without a value were found.");
+                }
+                else
+                {
+                    Console.WriteLine("Initialized cells lacking a value:");
+                    foreach (string address in flaggedAddresses)
+                    {
+                        Console.WriteLine(address);
+                    }
+
+                    // Write to a text file in the same directory as the input file
+                    string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                                                    "FlaggedCells.txt");
+                    File.WriteAllLines(outputPath, flaggedAddresses);
+                    Console.WriteLine($"Flagged cell addresses have been written to: {outputPath}");
                 }
             }
-
-            // Create or clear a report worksheet
-            Worksheet reportSheet = workbook.Worksheets["FlaggedCells"];
-            if (reportSheet == null)
-            {
-                reportSheet = workbook.Worksheets.Add("FlaggedCells");
-            }
-            else
-            {
-                reportSheet.Cells.Clear();
-            }
-
-            // Write report
-            reportSheet.Cells[0, 0].PutValue("Flagged Cells (Initialized but No Value)");
-            for (int i = 0; i < flaggedCellAddresses.Count; i++)
-            {
-                reportSheet.Cells[i + 1, 0].PutValue(flaggedCellAddresses[i]);
-            }
-
-            // Save the workbook with the report
-            string outputPath = "output_flagged.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nReport saved to '{outputPath}'.");
-            }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,76 +1,86 @@
-// Title: Create a Gantt chart with an invisible start series and customize series overlap and gap width using Aspose.Cells for .NET (C#)
-// Common Searches: how to set series overlap and gap width for a stacked bar chart in Aspose.Cells C# | Aspose.Cells C# example for building a Gantt chart with a hidden start series | adjust bar spacing for overlapping tasks in an Excel Gantt chart using Aspose.Cells | C# code to modify chart gap width and series overlap in Aspose.Cells | customize visual separation of Gantt bars in Aspose.Cells .NET
-// Tags: Aspose.Cells stacked bar chart overlap .NET | Gantt chart invisible start series Aspose.Cells | adjust chart gap width Aspose.Cells C# | set series overlap property Aspose.Cells | Excel Gantt chart bar spacing Aspose.Cells
+// Title: Increase chart GapWidth to separate overlapping Gantt bars in a stacked bar chart with Aspose.Cells for .NET
+// Common Searches: how to increase spacing between bars in a stacked bar chart using Aspose.Cells C# | Aspose.Cells C# set GapWidth for Gantt chart bars | make start series transparent for Gantt chart with Aspose.Cells .NET | adjust bar overlap in an Excel Gantt chart using Aspose.Cells | increase gap width to separate overlapping tasks in an Aspose.Cells chart
+// Tags: Aspose.Cells chart gap width | Aspose.Cells stacked bar chart spacing | Aspose.Cells transparent start series | Aspose.Cells Gantt bar separation | Aspose.Cells bar overlap adjustment
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
+using Aspose.Cells.Drawing;
 using System.Drawing;
 
-// The sample creates a new workbook, adds task, start, and duration data, and builds a stacked bar chart that serves as a Gantt chart. An invisible start series offsets the bars, while a visible duration series displays the tasks. Category labels are set to task names. Commented code shows how to change the SeriesOverlap and GapWidth properties to separate overlapping bars. The workbook is saved as GanttChart.xlsx.
+// The example creates a workbook, fills it with task data, adds a stacked bar chart that serves as a Gantt chart, hides the start‑value series by making it transparent, sets the chart's GapWidth to 200 to widen the space between bars, notes that the Overlap property is unavailable, and saves the file as GanttChartAdjusted.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Access the first worksheet and rename it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Gantt";
+            // Sample data for a simple Gantt chart
+            // Columns: Task Name | Start (in days) | Duration (in days)
+            string[,] sampleData = new string[,]
+            {
+                { "Task", "Start", "Duration" },
+                { "Task A", "1", "3" },
+                { "Task B", "2", "4" },
+                { "Task C", "3", "2" },
+                { "Task D", "5", "3" }
+            };
 
-            // Sample data: Task, Start, Duration
-            sheet.Cells["A1"].PutValue("Task");
-            sheet.Cells["B1"].PutValue("Start");
-            sheet.Cells["C1"].PutValue("Duration");
+            // Populate the worksheet with the sample data
+            for (int row = 0; row < sampleData.GetLength(0); row++)
+            {
+                for (int col = 0; col < sampleData.GetLength(1); col++)
+                {
+                    cells[row, col].PutValue(sampleData[row, col]);
+                }
+            }
 
-            sheet.Cells["A2"].PutValue("Task 1");
-            sheet.Cells["B2"].PutValue(1);
-            sheet.Cells["C2"].PutValue(5);
+            // Add a stacked bar chart which will act as a Gantt chart
+            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
+            int chartIndex = worksheet.Charts.Add(ChartType.BarStacked, 5, 0, 25, 10);
+            Chart chart = worksheet.Charts[chartIndex];
 
-            sheet.Cells["A3"].PutValue("Task 2");
-            sheet.Cells["B3"].PutValue(3);
-            sheet.Cells["C3"].PutValue(4);
+            // First series: Start values – used only to offset the bars.
+            // This series will be made invisible by setting its fill to transparent.
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries[0].Area.FillFormat.FillType = FillType.Solid;
+            chart.NSeries[0].Area.FillFormat.SolidFill.Color = Color.Transparent;
+            chart.NSeries[0].Border.IsVisible = false;
 
-            sheet.Cells["A4"].PutValue("Task 3");
-            sheet.Cells["B4"].PutValue(6);
-            sheet.Cells["C4"].PutValue(3);
+            // Second series: Duration values – the visible Gantt bars.
+            chart.NSeries.Add("C2:C5", false);
 
-            // Add a stacked bar chart (typical Gantt representation)
-            int chartIdx = sheet.Charts.Add(ChartType.BarStacked, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIdx];
+            // Set the category (vertical) axis labels to the task names.
+            chart.NSeries.CategoryData = "A2:A5";
 
-            // Series for start dates (invisible, used to offset the bars)
-            int startSeriesIdx = chart.NSeries.Add("B2:B4", true);
-            Series startSeries = chart.NSeries[startSeriesIdx];
-            startSeries.Name = "Start";
-            startSeries.Area.ForegroundColor = Color.Transparent; // hide start segment
-            startSeries.Border.IsVisible = false;
+            // Adjust gap width to increase spacing between bars.
+            chart.GapWidth = 200; // Larger values increase spacing.
 
-            // Series for durations (visible Gantt bars)
-            int durationSeriesIdx = chart.NSeries.Add("C2:C4", true);
-            Series durationSeries = chart.NSeries[durationSeriesIdx];
-            durationSeries.Name = "Duration";
-            durationSeries.Area.ForegroundColor = Color.LightBlue; // optional color
+            // Note: The Overlap property is not available in the current Aspose.Cells version.
+            // If needed, adjust bar positioning via other chart settings.
 
-            // Set category axis labels (task names)
-            chart.NSeries.CategoryData = "A2:A4";
+            // Save the workbook to a file.
+            string outputPath = "GanttChartAdjusted.xlsx";
 
-            // Adjust series overlap and gap width if supported
-            // These properties may not be available in older versions; they are optional.
-            // chart.SeriesOverlap = -50;
-            // chart.GapWidth = 150;
+            // Ensure the directory exists before saving (handle cases where only a file name is provided).
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
-            // Save the workbook
-            string outputPath = "GanttChart.xlsx";
-            workbook.Save(outputPath);
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

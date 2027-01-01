@@ -1,81 +1,102 @@
-// Title: Reorder Excel worksheets alphabetically and freeze the header row using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to sort workbook worksheets alphabetically with Aspose.Cells | How to apply FreezePanes to the first row of every sheet in Aspose.Cells .NET | Programmatically move Excel worksheets to a specific order using Aspose.Cells | Freeze top header row across all worksheets in a .xlsx file with Aspose.Cells C# | Aspose.Cells example for reordering sheets and freezing rows in a workbook
-// Tags: alphabetical worksheet reordering Aspose.Cells .NET | apply FreezePanes to multiple worksheets | move worksheets to specific index C# | sort Excel sheets by name programmatically | process workbook sheet order and freeze rows
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, sorts all worksheets alphabetically by name using MoveTo, then freezes the first row of each sheet with FreezePanes(1,0,1,0), and finally saves the updated file.
-class Program
+namespace WorksheetReorderAndFreeze
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Input and output file paths
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        // Verify input file exists
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Reorders worksheets in a workbook according to a user‑provided order and freezes the top row
+        /// of each worksheet to keep header rows visible.
+        /// 
+        /// Usage:
+        ///   WorksheetReorderAndFreeze.exe <inputFilePath> <outputFilePath> [<commaSeparatedSheetNames>]
+        /// 
+        ///   <inputFilePath>   Path to the source Excel file.
+        ///   <outputFilePath>  Path where the modified workbook will be saved.
+        ///   <commaSeparatedSheetNames>
+        ///                     Optional. Desired order of worksheets, expressed as a comma‑separated list
+        ///                     of existing sheet names. Sheets not listed will retain their relative order
+        ///                     after the listed ones.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            using (Workbook workbook = new Workbook(inputPath))
+            try
             {
-                // -------------------------------------------------
-                // 1. Reorder worksheets alphabetically by name
-                // -------------------------------------------------
-                // Get all worksheets into a list
-                List<Worksheet> allSheets = workbook.Worksheets.Cast<Worksheet>().ToList();
-
-                // Sort the list by worksheet name
-                List<Worksheet> sortedSheets = allSheets
-                    .OrderBy(ws => ws.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                // Move each worksheet to its new index according to the sorted order
-                for (int targetIndex = 0; targetIndex < sortedSheets.Count; targetIndex++)
+                // Validate arguments
+                if (args == null || args.Length < 2)
                 {
-                    Worksheet ws = sortedSheets[targetIndex];
-                    // If the worksheet is already at the correct position, skip
-                    if (ws.Index != targetIndex)
+                    Console.WriteLine("Error: Insufficient arguments.");
+                    Console.WriteLine("Expected: <inputFilePath> <outputFilePath> [<commaSeparatedSheetNames>]");
+                    return;
+                }
+
+                string inputPath = args[0];
+                string outputPath = args[1];
+                string orderArgument = args.Length >= 3 ? args[2] : null;
+
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                    return;
+                }
+
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    WorksheetCollection sheets = workbook.Worksheets;
+
+                    // If a custom order is supplied, reorder accordingly
+                    if (!string.IsNullOrWhiteSpace(orderArgument))
                     {
-                        ws.MoveTo(targetIndex);
-                        // After moving, the indices of other worksheets shift.
-                        // Refresh the sorted list to reflect new indices for subsequent moves.
-                        sortedSheets = workbook.Worksheets.Cast<Worksheet>()
-                            .OrderBy(w => w.Name, StringComparer.OrdinalIgnoreCase)
-                            .ToList();
+                        string[] desiredOrder = orderArgument
+                            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(name => name.Trim())
+                            .ToArray();
+
+                        // Validate that each requested sheet name exists
+                        foreach (string sheetName in desiredOrder)
+                        {
+                            if (sheets[sheetName] == null)
+                            {
+                                Console.WriteLine($"Error: Worksheet named '{sheetName}' does not exist in the workbook.");
+                                return;
+                            }
+                        }
+
+                        // Move each requested sheet to its target index (starting at 0)
+                        for (int targetIndex = 0; targetIndex < desiredOrder.Length; targetIndex++)
+                        {
+                            Worksheet ws = sheets[desiredOrder[targetIndex]];
+                            // MoveTo will shift other sheets automatically
+                            ws.MoveTo(targetIndex);
+                        }
                     }
+
+                    // Freeze the top row of every worksheet
+                    foreach (Worksheet ws in sheets)
+                    {
+                        // FreezePanes(row, column, freezedRows, freezedColumns)
+                        // Row and column are zero‑based indexes of the cell where the freeze starts.
+                        // To freeze only the first row, start at row index 1 (cell A2) and freeze 1 row.
+                        ws.FreezePanes(1, 0, 1, 0);
+                    }
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath);
                 }
 
-                // -------------------------------------------------
-                // 2. Freeze the top row of each worksheet
-                // -------------------------------------------------
-                foreach (Worksheet ws in workbook.Worksheets)
-                {
-                    // Freeze the first row (row index 1 corresponds to the second row, i.e., split just below row 1)
-                    // Parameters: row, column, freezedRows, freezedColumns
-                    // Freeze 1 row, 0 columns.
-                    ws.FreezePanes(1, 0, 1, 0);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed successfully. Saved as \"{outputPath}\".");
+                Console.WriteLine($"Workbook successfully processed and saved to '{outputPath}'.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

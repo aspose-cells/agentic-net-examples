@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Workbook Merger Agent
 category: workbook-merger
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Merge Excel workbooks or selected worksheets in C#
 primary_apis: [Workbook.Combine, Worksheet.Copy, WorksheetCollection.Add, Workbook.Save]
 search_intents: [merge Excel files C#, combine XLSX without Excel, copy worksheet between workbooks, consolidate Excel workbooks]
 related_categories: [../working-with-worksheets/, ../calculate-formulas/, ../working-with-charts/, ../working-with-images/, ../save-workbook/]
+package_version: 26.11.0
+file_count: 29
 ---
 
 # Aspose.Cells Workbook Merger Agent Instructions
@@ -95,3 +97,9 @@ Use `Combine` for whole workbooks and `Worksheet.Copy` for selected sheets. A bl
 
 The example compiles, runs, merges the intended workbook content, validates exact sheet/data state and round-trip output, and does not overwrite or silently lose source content.
 
+
+## Release catalog
+
+This category contains **29** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `workbook-merger` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `System`, `System.IO`, `System.Linq`, `System.Collections.Generic`, `System.Drawing`, `System.Net`, `System.Net.Http`, `System.Net.Http.Headers`, `System.Net.Mail`, `System.Threading.Tasks`. Import only the namespaces required by the selected source file.

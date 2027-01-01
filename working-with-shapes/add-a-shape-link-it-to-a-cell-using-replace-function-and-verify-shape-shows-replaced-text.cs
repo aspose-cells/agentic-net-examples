@@ -1,13 +1,7 @@
-// Title: Create a textbox shape linked to a REPLACE formula and validate its displayed text with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add textbox shape and bind it to a REPLACE formula | How to show REPLACE function result inside a shape using Aspose.Cells .NET | Verify shape text after calling Workbook.CalculateFormula in C# | Link a shape's text to a cell formula and retrieve the evaluated value with Aspose.Cells | Save workbook with a textbox shape that displays a formula result in Aspose.Cells
-// Tags: textbox shape formula binding Aspose.Cells | shape text REPLACE function .NET | Workbook.CalculateFormula for shapes | validate shape displayed text C# | persist shape formula result in XLSX
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, inserts a textbox shape on the first worksheet, assigns a REPLACE formula to the shape's Text property to modify the value in cell A1, recalculates formulas so the shape shows the evaluated result, prints the shape's text to the console for verification, and saves the workbook as an .xlsx file.
 class Program
 {
     static void Main()
@@ -16,35 +10,57 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Put a sample value in cell A1
-            worksheet.Cells["A1"].PutValue("Hello");
+            // Put a value into a cell that will be used for replacement
+            const string cellAddress = "A1";
+            const string replacementText = "Replaced Text";
+            sheet.Cells[cellAddress].PutValue(replacementText);
 
             // Add a textbox shape to the worksheet
-            // Parameters: upper left row, upper left column, top offset, left offset, width, height
-            // In recent Aspose.Cells versions AddTextBox returns a TextBox object
-            TextBox textBox = worksheet.Shapes.AddTextBox(2, 0, 2, 0, 200, 50);
-            Shape shape = textBox; // Cast to base Shape for further operations
+            // Parameters: upper left row, top offset, upper left column, left offset, height, width
+            int upperLeftRow = 2;
+            int topOffset = 0;
+            int upperLeftColumn = 2;
+            int leftOffset = 0;
+            int height = 60;
+            int width = 200;
 
-            // Link the shape's text to a REPLACE formula that references cell A1
-            // This will replace the first character of "Hello" with "J", resulting in "Jello"
-            shape.Text = "=REPLACE(A1,1,1,\"J\")";
+            Shape textBox = sheet.Shapes.AddTextBox(upperLeftRow, topOffset, upperLeftColumn, leftOffset, height, width);
+            // Set initial placeholder text inside the shape
+            const string placeholder = "PLACEHOLDER";
+            textBox.Text = placeholder;
 
-            // Recalculate formulas so the shape displays the evaluated result
-            workbook.CalculateFormula();
+            // Verify initial state
+            Console.WriteLine($"Initial shape text: \"{textBox.Text}\"");
 
-            // Verify that the shape now shows the replaced text
-            Console.WriteLine("Shape text after REPLACE: " + shape.Text);
+            // Use Worksheet.Replace to replace the placeholder with the cell's value
+            // This method also updates text inside shapes (textbox, comment, header/footer, etc.)
+            int replacedCount = sheet.Replace(placeholder, replacementText);
+            Console.WriteLine($"Worksheet.Replace performed {replacedCount} replacement(s).");
 
-            // Save the workbook (optional, demonstrates that the shape is persisted)
+            // After replacement, read the shape's text to verify it was updated
+            string updatedShapeText = textBox.Text;
+            Console.WriteLine($"Updated shape text: \"{updatedShapeText}\"");
+
+            // Simple verification logic
+            if (updatedShapeText == replacementText)
+            {
+                Console.WriteLine("Verification succeeded: shape text matches the replaced cell value.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: shape text does not match the expected value.");
+            }
+
+            // Save the workbook to inspect the result manually if needed
             string outputPath = "ShapeReplaceDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

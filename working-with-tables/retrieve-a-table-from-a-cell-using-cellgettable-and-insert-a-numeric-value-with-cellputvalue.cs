@@ -1,67 +1,65 @@
-// Title: Retrieve a ListObject from a cell with Cell.GetTable and write a numeric value using Cell.PutValue in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get ListObject from a specific cell | C# example using Cell.GetTable to access a worksheet table | How to insert a number into a cell after retrieving a table with Aspose.Cells | Aspose.Cells put numeric value into cell C2 after GetTable | Retrieve table from cell A2 and write value 12345 using Aspose.Cells .NET
-// Tags: Cell.GetTable API usage | Cell.PutValue numeric insertion | Aspose.Cells ListObject creation range A1:B3 | Aspose.Cells workbook save to XLSX | C# retrieve table from cell
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables;   // Required for ListObject class
 
-// The example creates a new workbook, fills cells A1:B3 with headers and numbers, adds a ListObject covering that range, retrieves the table via Cell.GetTable from cell A2, and if the table is found writes the value 12345 to cell C2 using Cell.PutValue before saving the workbook as Result.xlsx.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (create rule)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some data to form a table
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["B2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
-            sheet.Cells["B3"].PutValue(40);
-
-            // Add a table (list object) covering the range A1:B3
-            int tableIndex = sheet.ListObjects.Add(0, 0, 2, 1, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-
-            // Set a display name for the table (Name property may not be available in some versions)
-            table.DisplayName = "MyTable";
-
-            // Retrieve the table from a cell that belongs to the table
-            Cell cellInTable = sheet.Cells["A2"];
-            ListObject retrievedTable = cellInTable.GetTable();
-
-            // If the table is successfully retrieved, insert a numeric value into another cell
-            if (retrievedTable != null)
+            try
             {
-                // Insert numeric value using PutValue (insert rule)
-                sheet.Cells["C2"].PutValue(12345);
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
+
+                // Ensure the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load an existing workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Get a specific cell (e.g., A1)
+                Cell cell = worksheet.Cells["A1"];
+
+                // Retrieve the table that starts from this cell (if any)
+                ListObject table = cell.GetTable();
+                if (table != null)
+                {
+                    Console.WriteLine($"Table found with name: {table.DisplayName}");
+                }
+                else
+                {
+                    Console.WriteLine("No table associated with the cell.");
+                }
+
+                // Insert a numeric value into the cell
+                cell.PutValue(12345);
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the changes to a new file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Determine output path and ensure its directory exists
-            string outputPath = "Result.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Handle any runtime errors gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook (save rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,23 +1,28 @@
-// Title: Export every worksheet of an Excel workbook to one HTML file with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export multiple worksheets to a single HTML page | How to save an entire Excel workbook as one HTML document using Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example in C# | Generate HTML from a workbook with gridlines, headings and Base64 images in C# | Export workbook to HTML with evaluated formulas using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false | C# export entire workbook to single HTML file | HTML export with gridlines and row/column headings Aspose.Cells | embed images as Base64 in Aspose.Cells HTML output | evaluate formulas before HTML conversion Aspose.Cells
+// Title: Generate a single HTML file containing all worksheets using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: C# Aspose.Cells export multiple worksheets to one HTML file | How to save an Excel workbook as a single HTML page with all sheets using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example in .NET | Include gridlines and embed images as Base64 when exporting Excel to HTML with Aspose.Cells | Combine several worksheets into one HTML document using Aspose.Cells for .NET
+// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false | export all worksheets to single HTML file Aspose.Cells | embed images as Base64 in HTML export Aspose.Cells | preserve gridlines in Excel to HTML conversion Aspose.Cells | C# generate combined HTML from Excel workbook Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-namespace ExportAllWorksheetsToHtml
+namespace AsposeCellsExportAllWorksheets
 {
-    // The example creates a workbook with two worksheets, fills them with data and formulas, calculates the formulas, and then uses HtmlSaveOptions (ExportActiveWorksheetOnly = false, ExportGridLines = true, ExportRowColumnHeadings = true, ExportImagesAsBase64 = true) to save the entire workbook as a single HTML file that includes all worksheets, gridlines, headings, and embedded images.
+    // The example creates a workbook with two worksheets, fills them with sample data, configures HtmlSaveOptions to export all worksheets (ExportActiveWorksheetOnly = false), keep gridlines visible, and embed images as Base64, then saves the workbook as a single HTML file named AllWorksheets.html.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the output HTML file
+            string outputHtmlPath = "AllWorksheets.html";
+
             try
             {
-                // Create a new workbook with two worksheets
+                // Create a new workbook
                 Workbook workbook = new Workbook();
 
-                // Worksheet 1 - default name "Sheet1"
+                // -------------------------------------------------
+                // Populate first worksheet
+                // -------------------------------------------------
                 Worksheet sheet1 = workbook.Worksheets[0];
                 sheet1.Name = "Products";
                 sheet1.Cells["A1"].PutValue("Product");
@@ -27,43 +32,43 @@ namespace ExportAllWorksheetsToHtml
                 sheet1.Cells["A3"].PutValue("Banana");
                 sheet1.Cells["B3"].PutValue(0.80);
 
-                // Worksheet 2 - add a new sheet
+                // -------------------------------------------------
+                // Add a second worksheet and populate it
+                // -------------------------------------------------
                 int sheet2Index = workbook.Worksheets.Add();
                 Worksheet sheet2 = workbook.Worksheets[sheet2Index];
-                sheet2.Name = "Summary";
-                sheet2.Cells["A1"].PutValue("Total Products");
-                sheet2.Cells["B1"].Formula = "=COUNTA(Products!A2:A100)";
-                sheet2.Cells["A2"].PutValue("Average Price");
-                sheet2.Cells["B2"].Formula = "=AVERAGE(Products!B2:B100)";
+                sheet2.Name = "Sales";
+                sheet2.Cells["A1"].PutValue("Month");
+                sheet2.Cells["B1"].PutValue("Units Sold");
+                sheet2.Cells["A2"].PutValue("January");
+                sheet2.Cells["B2"].PutValue(150);
+                sheet2.Cells["A3"].PutValue("February");
+                sheet2.Cells["B3"].PutValue(200);
 
-                // Calculate formulas so that the HTML will contain evaluated values
-                workbook.CalculateFormula();
-
+                // -------------------------------------------------
                 // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                // -------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
                 {
-                    // Export all worksheets (default behavior)
+                    // Export all worksheets into a single HTML file
                     ExportActiveWorksheetOnly = false,
-
-                    // Keep gridlines and headings for better readability
+                    // Keep gridlines visible for better readability
                     ExportGridLines = true,
-                    ExportRowColumnHeadings = true,
-
-                    // Embed images as Base64 strings
+                    // Embed images as Base64 to avoid external files
                     ExportImagesAsBase64 = true
                 };
 
-                // Define output path
-                string outputPath = "AllWorksheetsExport.html";
-
+                // -------------------------------------------------
                 // Save the workbook as a single HTML file containing all worksheets
-                workbook.Save(outputPath, htmlOptions);
+                // -------------------------------------------------
+                workbook.Save(outputHtmlPath, htmlOptions);
 
-                Console.WriteLine($"Workbook successfully exported to HTML file: {outputPath}");
+                Console.WriteLine($"Workbook successfully saved to '{outputHtmlPath}' with all worksheets exported.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred during the export process:");
+                // Output any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while exporting the workbook to HTML:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

@@ -1,57 +1,75 @@
-// Title: Resizing data label shapes in a column chart to improve contrast with a transparent background using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells resize data label shape in column chart C# | increase data label box size after setting background color Aspose.Cells | set transparent fill for chart data label background Aspose.Cells .NET | adjust data label dimensions for better contrast in Excel chart using Aspose.Cells | change data label size and font in Aspose.Cells column chart programmatically
-// Tags: resize chart data label shape Aspose.Cells | set data label background color .NET | transparent fill contrast chart labels | column chart data label size adjustment | Aspose.Cells data label font customization
+// Title: Resize individual data label shapes with transparent background in a column chart using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set fixed width and height for chart data labels | How to disable auto‑fit of data label shapes in an Aspose.Cells column chart | Apply transparent background to chart data labels and add a visible border with Aspose.Cells | Programmatically resize data label shapes in Aspose.Cells .NET API | Change font color of chart data labels after setting transparent fill in Aspose.Cells
+// Tags: fixed data label dimensions Aspose.Cells | transparent data label fill Aspose.Cells | data label auto‑fit disable Aspose.Cells | data label border styling Aspose.Cells | chart data label font color Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a column chart with sample data, enables data labels, enlarges the label box by increasing the font size to 14 points, and saves the result as ChartWithResizedDataLabels.xlsx, illustrating how to resize data label shapes for better contrast when a background color is applied.
-class Program
+namespace ResizeDataLabelShapesDemo
 {
-    static void Main()
+    // This example creates a workbook, adds a column chart, enables a transparent background for the series' data labels, makes the label border visible, disables automatic shape resizing, assigns a custom width and height to each data label, and sets the font color and size before saving the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet and give it a name
-            var sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
             // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["B3"].PutValue(70);
-            sheet.Cells["B4"].PutValue(45);
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["A3"].PutValue("Banana");
+            worksheet.Cells["A4"].PutValue("Cherry");
+
+            worksheet.Cells["B1"].PutValue("Value");
+            worksheet.Cells["B2"].PutValue(30);
+            worksheet.Cells["B3"].PutValue(45);
+            worksheet.Cells["B4"].PutValue(25);
 
             // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 7);
-            var chart = sheet.Charts[chartIndex];
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
 
-            // Add series (values) – categories are taken from the first column automatically
+            // Set the data source for the chart
             chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Enable data labels and show the values
-            var dataLabels = chart.NSeries[0].DataLabels;
-            dataLabels.ShowValue = true;               // Show the values on the labels
+            // Access the first series' data labels
+            DataLabels dataLabels = chart.NSeries[0].DataLabels;
 
-            // Adjust label appearance
-            dataLabels.Font.Size = 14;                  // Increase font size to enlarge the label box
-            dataLabels.Font.Color = Color.Black;       // Ensure text is readable
+            // Enable data label background color (transparent fill to test contrast)
+            dataLabels.BackgroundMode = BackgroundMode.Transparent;
+            // Optionally set a border so the label shape is visible against the chart
+            dataLabels.Border.IsVisible = true;
+            dataLabels.Border.Color = Color.DarkGray;
 
-            // Save the workbook
-            workbook.Save("ChartWithResizedDataLabels.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Show the value inside each data label
+            dataLabels.ShowValue = true;
+            dataLabels.Position = LabelPositionType.Center;
+
+            // Resize each data label shape manually
+            foreach (ChartPoint point in chart.NSeries[0].Points)
+            {
+                // Disable automatic resizing to fit text
+                point.DataLabels.IsResizeShapeToFitText = false;
+
+                // Set a custom size that is smaller than the default auto‑fit size
+                point.DataLabels.Width = 60;   // width in points (1/4000 of chart area)
+                point.DataLabels.Height = 30;  // height in points
+
+                // Set font color for better contrast with transparent background
+                point.DataLabels.Font.Color = Color.Black;
+                point.DataLabels.Font.Size = 10;
+            }
+
+            // Save the workbook to a file
+            string outputPath = "ResizeDataLabels.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
     }
 }

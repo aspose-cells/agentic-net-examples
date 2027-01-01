@@ -1,66 +1,59 @@
-// Title: Enable ShowDrillDownButtons on an Aspose.Cells PivotTable to allow cell drill‑down in C#
-// Common Searches: Aspose.Cells C# enable ShowDrillDownButtons on pivot table | set drill down buttons for Excel pivot table using Aspose.Cells .NET | programmatically show drill‑down buttons in a pivot table with Aspose.Cells | C# code to allow users to expand aggregated cells in Aspose.Cells pivot table | Aspose.Cells pivot table drill‑down option not exposed property workaround
-// Tags: Aspose.Cells PivotTable ShowDrillDownButtons property | C# set pivot table drill down option | Excel pivot table drill down using Aspose.Cells | modify pivot table settings programmatically .NET | save workbook after pivot table configuration Aspose.Cells
+// Title: Enable drill‑down expand/collapse buttons on an Aspose.Cells PivotTable in C#
+// Common Searches: C# how to show expand collapse buttons in an Aspose.Cells pivot table | Aspose.Cells enable drilldown buttons for aggregated cells in Excel | Set ShowDrill property on PivotTable using Aspose.Cells C# example | Display drill‑down buttons in Excel pivot table with Aspose.Cells library | Enable drill‑down functionality for PivotTable in Aspose.Cells C# code
+// Tags: Aspose.Cells enable pivot table drilldown | C# set ShowDrill property Aspose.Cells | Aspose.Cells pivot table expand collapse buttons | Excel pivot table drilldown using Aspose.Cells | Aspose.Cells refresh calculate pivot data | C# create pivot table with Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+// The sample creates a workbook, adds sample data, builds a pivot table, assigns row and data fields, enables drill‑down by setting EnableDrilldown and ShowDrill to true, refreshes and calculates the pivot data, and saves the file as PivotTable_ShowDrill.xlsx.
+class Program
 {
-    // The example loads an existing workbook, verifies that the first worksheet contains a pivot table, accesses the first PivotTable object, sets its ShowDrillDownButtons property to true (when supported), and saves the modified workbook to a new file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            try
-            {
-                // Verify input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
+            // Populate sample data for the pivot table
+            sheet.Cells["A1"].Value = "Category";
+            sheet.Cells["B1"].Value = "Value";
+            sheet.Cells["A2"].Value = "A";
+            sheet.Cells["B2"].Value = 100;
+            sheet.Cells["A3"].Value = "B";
+            sheet.Cells["B3"].Value = 200;
+            sheet.Cells["A4"].Value = "A";
+            sheet.Cells["B4"].Value = 150;
+            sheet.Cells["A5"].Value = "B";
+            sheet.Cells["B5"].Value = 250;
 
-                // Load the existing workbook
-                var workbook = new Workbook(inputPath);
+            // Add a pivot table that uses the data range A1:B5 and place it at E3
+            int pivotIndex = sheet.PivotTables.Add("A1:B5", "E3", "PivotTable1");
+            PivotTable pivotTable = sheet.PivotTables[pivotIndex];
 
-                // Access the first worksheet (adjust index if needed)
-                var worksheet = workbook.Worksheets[0];
+            // Configure the pivot table fields
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Value");
 
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
-                }
+            // Enable drilldown and show the expand/collapse (drill) buttons
+            pivotTable.EnableDrilldown = true;
+            pivotTable.ShowDrill = true;
 
-                // Get the first pivot table
-                var pivotTable = worksheet.PivotTables[0];
+            // Refresh the data source and calculate the pivot values
+            pivotTable.RefreshData();
+            pivotTable.CalculateData();
 
-                // NOTE: Aspose.Cells does not expose a direct property to enable drill‑down buttons.
-                // If the version you are using supports it, you can set the appropriate property here.
-                // Example (when available): pivotTable.ShowDrillDownButtons = true;
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook to a file
+            string outputPath = "PivotTable_ShowDrill.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

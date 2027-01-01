@@ -1,54 +1,78 @@
-// Title: Export a workbook's custom ribbon XML to a separate .xml file using Aspose.Cells for .NET
-// Common Searches: how to extract the custom ribbon XML part from an .xlsx file with Aspose.Cells in C# | saving Excel custom UI XML from a workbook to an external file for source control using Aspose.Cells | C# code to read custom XML parts of a workbook and write them to a .xml file with Aspose.Cells | retrieve custom ribbon definition from an Excel file using Aspose.Cells .NET API | export custom UI XML from a spreadsheet for version control in .NET
-// Tags: export custom ribbon xml Aspose.Cells | read workbook custom xml parts C# | write xml file utf-8 Aspose.Cells | store excel custom ui definition in source control | extract custom UI part from .xlsx using .NET
+// Title: Export a workbook's custom ribbon XML to an external .xml file with Aspose.Cells for .NET
+// Common Searches: how to extract the custom ribbon XML from an Excel file using Aspose.Cells C# | Aspose.Cells export custom UI part to separate XML file | save custom ribbon markup from a workbook to disk with .NET | retrieve CustomXmlPart whose ID starts with customUI using Aspose.Cells | command line tool to export Excel custom ribbon definition to XML
+// Tags: export custom ribbon xml Aspose.Cells | customxmlpart extraction C# | save workbook custom UI markup to file | Aspose.Cells custom ribbon definition export | command line Aspose.Cells custom xml extraction
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Markup;
 
-// Loads an Excel workbook, checks for custom XML parts, extracts the first part containing the ribbon UI definition, and writes it as a UTF‑8 .xml file, handling missing files and exceptions.
-class ExportRibbonXml
+namespace ExportCustomRibbon
 {
-    static void Main()
+    // A console utility that takes an Excel workbook path and an output .xml path, loads the workbook with Aspose.Cells, locates the CustomXmlPart whose ID begins with "customUI", reads its UTF‑8 data, creates the target directory if needed, and writes the custom ribbon XML to the specified file while handling errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "RibbonCustomUI.xml";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine("Usage: ExportCustomRibbon <inputWorkbookPath> <outputXmlPath>");
                 return;
             }
 
-            // Load the workbook that contains the custom ribbon XML.
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
+            string outputXmlPath = args[1];
 
-            // Verify that the workbook has at least one custom XML part.
-            if (workbook.CustomXmlParts.Count > 0)
+            // Ensure the input workbook exists
+            if (!File.Exists(workbookPath))
             {
-                // Retrieve the XML content of the first custom part.
-                // CustomXmlPart.Data returns a byte array; convert it to a UTF‑8 string.
-                byte[] dataBytes = workbook.CustomXmlParts[0].Data;
-                string ribbonXml = Encoding.UTF8.GetString(dataBytes);
-
-                // Export the ribbon XML to a separate file for version control.
-                File.WriteAllText(outputPath, ribbonXml, Encoding.UTF8);
-
-                Console.WriteLine($"Ribbon XML exported successfully to \"{outputPath}\"");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
-            else
+
+            try
             {
-                Console.WriteLine("No custom XML parts found in the workbook.");
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // The custom ribbon UI is stored as a CustomXmlPart with Id starting with "customUI"
+                string ribbonXml = null;
+                foreach (CustomXmlPart part in workbook.CustomXmlParts)
+                {
+                    if (!string.IsNullOrEmpty(part.ID) &&
+                        part.ID.StartsWith("customUI", StringComparison.OrdinalIgnoreCase) &&
+                        part.Data != null)
+                    {
+                        ribbonXml = Encoding.UTF8.GetString(part.Data);
+                        Console.WriteLine($"Found custom UI part with Id '{part.ID}'.");
+                        break;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(ribbonXml))
+                {
+                    Console.WriteLine("No custom ribbon XML found in the workbook.");
+                    return;
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputXmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Write the XML to the specified file
+                File.WriteAllText(outputXmlPath, ribbonXml);
+                Console.WriteLine($"Custom ribbon XML exported successfully to '{outputXmlPath}'.");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while exporting the custom ribbon XML:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

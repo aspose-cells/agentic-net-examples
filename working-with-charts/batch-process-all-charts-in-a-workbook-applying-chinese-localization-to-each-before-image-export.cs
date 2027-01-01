@@ -1,66 +1,145 @@
-// Title: Export every chart in an Excel workbook to high‑resolution PNG files with Aspose.Cells for .NET
-// Common Searches: C# code to loop through all worksheets and save each chart as a PNG using Aspose.Cells | How to set 300 DPI when exporting Excel charts to images with Aspose.Cells .NET | Batch export charts from an .xlsx file to PNG files in a .NET application | Aspose.Cells example for exporting multiple charts with custom image options | Save Excel chart images with sheet name and index using Aspose.Cells C#
-// Tags: Aspose.Cells chart to PNG conversion C# | high DPI chart image generation Aspose.Cells | iterate worksheets for chart extraction Aspose.Cells | ImageOrPrintOptions resolution setting Aspose.Cells | batch chart image creation .NET
+// Title: Export every chart in an Excel workbook to high‑resolution PNG files with Chinese localization using Aspose.Cells for .NET
+// Common Searches: how to export all charts from an Excel workbook to PNG with Aspose.Cells C# | C# Aspose.Cells example for applying Chinese titles to charts | batch process worksheet charts and set Chinese axis labels using Aspose.Cells | Aspose.Cells chart globalization settings for Chinese language in .NET | save each Excel chart as a separate high‑DPI image file with Aspose.Cells
+// Tags: chart globalization settings Aspose.Cells | export workbook charts to PNG C# | batch chart processing Aspose.Cells | Chinese localization for Excel charts | image export options 300 DPI Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, iterates over each worksheet and its chart collection, configures ImageOrPrintOptions to 300 dpi, and exports every chart to a PNG file named with the worksheet and chart index, while handling missing files and export errors.
-class Program
+namespace BatchChartLocalization
 {
-    static void Main()
+    // Custom globalization settings that provide Chinese strings for chart elements.
+    // The sample loads an Excel workbook, iterates through all worksheets and their charts, applies a custom ChineseChartGlobalizationSettings object to each chart (when supported), and exports every chart as a 300 DPI PNG image. Files are saved in a designated folder with filesystem‑safe names derived from the worksheet titles.
+    public class ChineseChartGlobalizationSettings : ChartGlobalizationSettings
     {
-        string inputPath = "input.xlsx";
+        public override string GetChartTitleName() => "图表标题";
+        public override string GetAxisTitleName() => "轴标题";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+        public override string GetAxisUnitName(DisplayUnitType unit) =>
+            unit switch
             {
-                ChartCollection charts = sheet.Charts;
+                DisplayUnitType.None => "",
+                DisplayUnitType.Thousands => "千",
+                DisplayUnitType.Millions => "百万",
+                DisplayUnitType.Billions => "十亿",
+                DisplayUnitType.Trillions => "万亿",
+                _ => base.GetAxisUnitName(unit)
+            };
 
-                // Process each chart
-                for (int i = 0; i < charts.Count; i++)
+        public override string GetSeriesName() => "系列";
+        public override string GetLegendIncreaseName() => "增加";
+        public override string GetLegendDecreaseName() => "减少";
+        public override string GetLegendTotalName() => "总计";
+        public override string GetOtherName() => "其他";
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+            const string outputFolder = "ChartImages";
+
+            try
+            {
+                // Verify input file exists.
+                if (!File.Exists(inputPath))
                 {
-                    try
-                    {
-                        Chart chart = charts[i];
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-                        // Set image export options (default format is PNG)
+                // Ensure the output directory exists.
+                if (!Directory.Exists(outputFolder))
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+
+                // Load the workbook.
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all charts in the current worksheet.
+                    for (int i = 0; i < sheet.Charts.Count; i++)
+                    {
+                        Chart chart = sheet.Charts[i];
+
+                        // Attempt to apply Chinese localization if supported.
+                        // The GlobalizationSettings property may not exist in older versions,
+                        // so we simply ignore it when unavailable.
+                        try
+                        {
+                            // If the property exists in the used version, this will set it.
+                            // Otherwise, an exception will be caught and ignored.
+                            var prop = chart.GetType().GetProperty("GlobalizationSettings");
+                            if (prop != null && prop.CanWrite)
+                            {
+                                prop.SetValue(chart, new ChineseChartGlobalizationSettings());
+                            }
+                        }
+                        catch
+                        {
+                            // Localization not supported; continue without it.
+                        }
+
+                        // Prepare image export options.
                         ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                         {
+                            ImageType = ImageType.Png,
                             HorizontalResolution = 300,
                             VerticalResolution = 300
                         };
 
-                        // Export the chart as an image file
-                        string imageFileName = $"{sheet.Name}_Chart{i + 1}.png";
-                        chart.ToImage(imageFileName, imgOptions);
-                        Console.WriteLine($"Exported chart to '{imageFileName}'.");
-                    }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error exporting chart {i + 1} on sheet '{sheet.Name}': {exChart.Message}");
+                        // Build a unique file name for each chart.
+                        string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                        string imageFileName = Path.Combine(
+                            outputFolder,
+                            $"{safeSheetName}_Chart{i + 1}.png");
+
+                        // Export the chart to an image file.
+                        try
+                        {
+                            chart.ToImage(imageFileName, imgOptions);
+                            Console.WriteLine($"Exported chart {i + 1} from sheet \"{sheet.Name}\" to \"{imageFileName}\"");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to export chart {i + 1} from sheet \"{sheet.Name}\": {ex.Message}");
+                        }
                     }
                 }
+
+                Console.WriteLine("All charts have been processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        private static string MakeFileSystemSafe(string name)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

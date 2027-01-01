@@ -1,48 +1,89 @@
-// Title: Round numeric cells to two decimal places and export an Excel workbook to CSV using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells round cell values to two decimals before saving as CSV | How to export Excel to CSV with two‑decimal precision using Aspose.Cells | Round financial numbers in a workbook and generate CSV with Aspose.Cells .NET | Aspose.Cells CSV export with numeric rounding for financial reporting | Convert .xlsx to .csv while rounding numbers to 2 decimal places in C#
-// Tags: numeric rounding Aspose.Cells CSV | Excel to CSV conversion with two‑decimal precision | C# financial data rounding Aspose.Cells | midpoint rounding away from zero in .NET | process all worksheets Aspose.Cells export
+// Title: Export an Excel workbook to CSV with two‑decimal rounding of numeric values in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells export workbook to CSV with two decimal places | How to apply two‑decimal number format before saving as CSV using Aspose.Cells | Save .xlsx as .csv preserving numeric formatting with Aspose.Cells .NET | Aspose.Cells TxtSaveOptions DisplayStyle for CSV rounding numbers | Round numeric cells to 2 decimals when converting Excel to CSV in C#
+// Tags: Aspose.Cells CSV export with numeric style | C# two decimal number formatting Aspose.Cells | TxtSaveOptions DisplayStyle CSV Aspose.Cells | apply number format to cells before CSV save | workbook to CSV conversion .NET Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through every worksheet and cell, rounds any numeric value to two decimal places using Math.Round with MidpointRounding.AwayFromZero, updates the cell, and then saves the workbook (or a selected sheet) as a CSV file.
-class Program
+namespace ExportWorkbookToCsv
 {
-    static void Main()
+    // The example loads an .xlsx workbook, applies a two‑decimal number style to all numeric cells, configures TxtSaveOptions with CSV format, comma separator, and DisplayStyle to write formatted values, ensures the output folder exists, and saves the workbook as a CSV file.
+    class Program
     {
-        // Load the source workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            Cells cells = sheet.Cells;
+            // Paths for input and output files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.csv";
 
-            // Determine the used range of rows and columns
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Loop through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
                 {
-                    Cell cell = cells[row, col];
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-                    // Check if the cell contains a numeric value
-                    if (cell.Type == CellValueType.IsNumeric)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Determine the used range of the worksheet.
+                // MaxDisplayRange may return Aspose.Cells.Range; use its properties to get bounds.
+                Aspose.Cells.Range maxRange = cells.MaxDisplayRange;
+                int startRow = maxRange.FirstRow;
+                int endRow = maxRange.FirstRow + maxRange.RowCount - 1;
+                int startCol = maxRange.FirstColumn;
+                int endCol = maxRange.FirstColumn + maxRange.ColumnCount - 1;
+
+                // Apply a number format with two decimal places to all numeric cells.
+                Style numericStyle = workbook.CreateStyle();
+                numericStyle.Number = 2; // Two decimal places.
+
+                for (int row = startRow; row <= endRow; row++)
+                {
+                    for (int col = startCol; col <= endCol; col++)
                     {
-                        // Round the numeric value to two decimal places
-                        double original = cell.DoubleValue;
-                        double rounded = Math.Round(original, 2, MidpointRounding.AwayFromZero);
-                        cell.PutValue(rounded);
+                        Cell cell = cells[row, col];
+                        if (cell.Type == CellValueType.IsNumeric)
+                        {
+                            // Apply the style to the numeric cell.
+                            cell.SetStyle(numericStyle);
+                        }
                     }
                 }
+
+                // Configure CSV (text) save options.
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+                {
+                    Separator = ',', // Standard CSV separator.
+                    // Use the displayed (formatted) value so that the two‑decimal formatting is respected.
+                    FormatStrategy = CellValueFormatStrategy.DisplayStyle
+                };
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as CSV.
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Workbook successfully exported to CSV with two‑decimal rounding: \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.Error.WriteLine("An error occurred during the export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
-
-        // Export the workbook (or a specific worksheet) to CSV
-        // This example saves the first worksheet; adjust as needed
-        workbook.Save("output.csv", SaveFormat.CSV);
     }
 }

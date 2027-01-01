@@ -1,65 +1,41 @@
-// Title: Count occurrences of a specific keyword in an Excel column using Aspose.Cells for .NET (C#)
-// Common Searches: how to count a word in a specific Excel column with Aspose.Cells C# | retrieve raw string value from a cell in Aspose.Cells .NET | iterate over used rows in a worksheet using Aspose.Cells | convert column index to column letter Aspose.Cells C# | log keyword occurrence count to console with Aspose.Cells
-// Tags: keyword occurrence counting Aspose.Cells | raw string value extraction C# Excel | column index to name conversion Aspose.Cells | used rows iteration Aspose.Cells workbook | console logging of count Aspose.Cells
-
-using System;
-using System.IO;
 using Aspose.Cells;
+using System;
 
-// The example loads an Excel file with Aspose.Cells, accesses the first worksheet, iterates through all used rows of a chosen column, reads each cell's raw string value, increments a counter when the value contains a specified keyword, converts the column index to its letter name, and writes the total occurrence count to the console.
 class Program
 {
     static void Main()
     {
-        try
+        // Load the workbook from a file
+        Workbook workbook = new Workbook("input.xlsx");
+
+        // Get the first worksheet (adjust index if needed)
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Define the column to inspect (0‑based index, e.g., 0 = column A)
+        int columnIndex = 0;
+
+        // Define the keyword to count
+        string keyword = "target";
+
+        int occurrenceCount = 0;
+
+        // Loop through all rows that contain data in the worksheet
+        for (int row = 0; row <= worksheet.Cells.MaxDataRow; row++)
         {
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
+            // Access the cell at the current row and specified column
+            Cell cell = worksheet.Cells[row, columnIndex];
 
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Retrieve the raw string value of the cell
+            string cellValue = cell.StringValue;
+
+            // If the cell contains the keyword, increment the counter
+            if (!string.IsNullOrEmpty(cellValue) && cellValue.Contains(keyword))
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                occurrenceCount++;
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (or specify by name/index)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Column index to inspect (0 = A, 1 = B, etc.)
-            int columnIndex = 0; // Column A
-
-            // Keyword to count
-            string keyword = "TargetKeyword";
-
-            // Counter for occurrences
-            int occurrenceCount = 0;
-
-            // Iterate through all used rows in the worksheet
-            int maxRow = sheet.Cells.MaxDataRow;
-            for (int row = 0; row <= maxRow; row++)
-            {
-                // Retrieve the raw string value from the cell
-                string cellValue = sheet.Cells[row, columnIndex].StringValue;
-
-                // If the cell contains the keyword, increment the counter
-                if (!string.IsNullOrEmpty(cellValue) && cellValue.Contains(keyword))
-                {
-                    occurrenceCount++;
-                }
-            }
-
-            // Log the total count
-            string columnName = CellsHelper.ColumnIndexToName(columnIndex);
-            Console.WriteLine($"Total occurrences of \"{keyword}\" in column {columnName}: {occurrenceCount}");
         }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+
+        // Log the total number of occurrences
+        Console.WriteLine($"Total occurrences of \"{keyword}\" in column {columnIndex + 1}: {occurrenceCount}");
     }
 }

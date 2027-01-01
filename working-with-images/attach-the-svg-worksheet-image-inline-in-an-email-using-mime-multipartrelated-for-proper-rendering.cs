@@ -1,146 +1,134 @@
-// Title: Create a .eml email with an Excel worksheet rendered as SVG and embedded inline using MIME multipart/related in C# (Aspose.Cells)
-// Common Searches: C# generate an .eml file that displays an Excel sheet as inline SVG using Aspose.Cells | how to embed a rendered worksheet SVG into an email body with MIME multipart/related in .NET | Aspose.Cells render worksheet to SVG and attach as inline image in email message | build MIME multipart/related email with base64 encoded SVG from Excel in C# | send Excel worksheet as SVG image inside HTML email using Aspose.Cells
-// Tags: Aspose.Cells SVG sheet rendering | C# MIME multipart/related construction | email inline SVG embedding | base64 encode SVG for email | Content-ID image/svg+xml attachment
-
 using System;
 using System.IO;
-using System.Text;
+using System.Net;
+using System.Net.Mail;
+using System.Net.Mime;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The example loads or creates an Excel workbook, uses Aspose.Cells to render the first worksheet to SVG, builds a MIME multipart/related message with an HTML part referencing the SVG via a Content-ID, encodes the SVG as base64, and writes the complete message to a .eml file for sending.
-class Program
+namespace SvgEmailDemo
 {
-    static void Main()
+    class Program
     {
-        const string workbookPath = "input.xlsx";
-        Workbook workbook = null;
-
-        // Load or create workbook
-        try
+        static void Main(string[] args)
         {
-            if (File.Exists(workbookPath))
-            {
-                workbook = new Workbook(workbookPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Name = "Sample";
+            // Paths – adjust as needed
+            const string workbookPath = "input.xlsx";   // source workbook (must exist)
+            const string smtpHost = "smtp.example.com"; // your SMTP server
+            const int smtpPort = 587;                    // typical port for TLS
+            const string smtpUser = "user@example.com";  // SMTP credentials
+            const string smtpPass = "password";          // SMTP credentials
 
-                ws.Cells["A1"].PutValue("Product");
-                ws.Cells["B1"].PutValue("Price");
-                ws.Cells["A2"].PutValue("Apple");
-                ws.Cells["B2"].PutValue(1.20);
-                ws.Cells["A3"].PutValue("Banana");
-                ws.Cells["B3"].PutValue(0.80);
-
-                workbook.Save(workbookPath);
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to load or create workbook: {ex.Message}");
-            return;
-        }
-
-        // Render first worksheet to SVG
-        string svgContent;
-        try
-        {
-            ImageOrPrintOptions printOptions = new ImageOrPrintOptions
+            try
             {
-                ImageType = ImageType.Svg, // Aspose.Cells.Drawing.ImageType
-                OnePagePerSheet = true
-            };
-
-            SheetRender renderer = new SheetRender(workbook.Worksheets[0], printOptions);
-            using (MemoryStream svgStream = new MemoryStream())
-            {
-                renderer.ToImage(0, svgStream);
-                svgStream.Position = 0;
-                using (StreamReader reader = new StreamReader(svgStream, Encoding.UTF8))
+                // ------------------------------------------------------------
+                // 1. Load or create a workbook
+                // ------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(workbookPath))
                 {
-                    svgContent = reader.ReadToEnd();
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from '{workbookPath}'.");
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"SVG rendering failed: {ex.Message}");
-            return;
-        }
+                else
+                {
+                    // If the file does not exist, create a simple workbook on the fly
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "DemoSheet";
+                    ws.Cells["A1"].PutValue("Product");
+                    ws.Cells["B1"].PutValue("Price");
+                    ws.Cells["A2"].PutValue("Apple");
+                    ws.Cells["B2"].PutValue(1.20);
+                    ws.Cells["A3"].PutValue("Banana");
+                    ws.Cells["B3"].PutValue(0.80);
+                    Console.WriteLine("Created a demo workbook in memory.");
+                }
 
-        if (string.IsNullOrWhiteSpace(svgContent))
-        {
-            Console.Error.WriteLine("Failed to generate SVG content.");
-            return;
-        }
+                // ------------------------------------------------------------
+                // 2. Render the first worksheet to SVG (in-memory)
+                // ------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true
+                };
 
-        // Build MIME multipart/related message
-        string boundary = "----=_Part_" + Guid.NewGuid().ToString("N");
+                SheetRender renderer = new SheetRender(workbook.Worksheets[0], imgOptions);
+                using (MemoryStream svgStream = new MemoryStream())
+                {
+                    renderer.ToImage(0, svgStream);
+                    svgStream.Position = 0; // rewind for reading
 
-        string htmlBody = @"<html>
-<head>
-    <meta charset=""UTF-8"">
-    <title>Worksheet SVG Inline</title>
-</head>
-<body>
-    <h2>Worksheet rendered as SVG</h2>
-    <img src=""cid:svgImage"" alt=""Worksheet SVG""/>
-</body>
+                    // ------------------------------------------------------------
+                    // 3. Build the e‑mail with multipart/related
+                    // ------------------------------------------------------------
+                    using (MailMessage mail = new MailMessage())
+                    {
+                        mail.From = new MailAddress("sender@example.com");
+                        mail.Subject = "Worksheet as Inline SVG";
+                        mail.IsBodyHtml = true;
+                        mail.To.Add("recipient@example.com");
+
+                        // HTML body referencing the SVG via Content‑ID (cid)
+                        const string contentId = "worksheetSvg";
+                        string htmlBody = $@"
+<html>
+  <body>
+    <h2>Embedded Worksheet Image (SVG)</h2>
+    <img src=""cid:{contentId}"" alt=""Worksheet SVG""/>
+  </body>
 </html>";
 
-        string svgBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgContent));
+                        // Create an AlternateView for the HTML part
+                        AlternateView htmlView = AlternateView.CreateAlternateViewFromString(
+                            htmlBody,
+                            null,
+                            MediaTypeNames.Text.Html);
 
-        StringBuilder mimeBuilder = new StringBuilder();
+                        // Create a LinkedResource for the SVG image
+                        LinkedResource svgResource = new LinkedResource(svgStream, "image/svg+xml")
+                        {
+                            ContentId = contentId,
+                            TransferEncoding = TransferEncoding.Base64
+                            // No need to set ContentDisposition; LinkedResource is inline by default
+                        };
 
-        mimeBuilder.AppendLine("From: sender@example.com");
-        mimeBuilder.AppendLine("To: recipient@example.com");
-        mimeBuilder.AppendLine("Subject: Worksheet SVG Inline");
-        mimeBuilder.AppendLine("MIME-Version: 1.0");
-        mimeBuilder.AppendLine($"Content-Type: multipart/related; boundary=\"{boundary}\"");
-        mimeBuilder.AppendLine();
+                        // Attach the SVG to the HTML view
+                        htmlView.LinkedResources.Add(svgResource);
+                        mail.AlternateViews.Add(htmlView);
 
-        // HTML part
-        mimeBuilder.AppendLine($"--{boundary}");
-        mimeBuilder.AppendLine("Content-Type: text/html; charset=\"utf-8\"");
-        mimeBuilder.AppendLine("Content-Transfer-Encoding: 7bit");
-        mimeBuilder.AppendLine();
-        mimeBuilder.AppendLine(htmlBody);
-        mimeBuilder.AppendLine();
+                        // ------------------------------------------------------------
+                        // 4. Send the e‑mail (optional – you can comment out if not needed)
+                        // ------------------------------------------------------------
+                        try
+                        {
+                            using (SmtpClient smtp = new SmtpClient(smtpHost, smtpPort))
+                            {
+                                smtp.EnableSsl = true;
+                                smtp.Credentials = new NetworkCredential(smtpUser, smtpPass);
 
-        // SVG part
-        mimeBuilder.AppendLine($"--{boundary}");
-        mimeBuilder.AppendLine("Content-Type: image/svg+xml; name=\"sheet.svg\"");
-        mimeBuilder.AppendLine("Content-Transfer-Encoding: base64");
-        mimeBuilder.AppendLine("Content-ID: <svgImage>");
-        mimeBuilder.AppendLine("Content-Disposition: inline; filename=\"sheet.svg\"");
-        mimeBuilder.AppendLine();
-
-        for (int i = 0; i < svgBase64.Length; i += 76)
-        {
-            int chunkSize = Math.Min(76, svgBase64.Length - i);
-            mimeBuilder.AppendLine(svgBase64.Substring(i, chunkSize));
-        }
-        mimeBuilder.AppendLine();
-
-        // Closing boundary
-        mimeBuilder.AppendLine($"--{boundary}--");
-        mimeBuilder.AppendLine();
-
-        // Write MIME message to .eml file
-        const string emlPath = "worksheet_svg_email.eml";
-        try
-        {
-            File.WriteAllText(emlPath, mimeBuilder.ToString(), Encoding.UTF8);
-            Console.WriteLine($"MIME message written to '{emlPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Failed to write EML file: {ex.Message}");
+                                Console.WriteLine("Sending e‑mail...");
+                                smtp.Send(mail);
+                                Console.WriteLine("E‑mail sent successfully.");
+                            }
+                        }
+                        catch (Exception smtpEx)
+                        {
+                            Console.Error.WriteLine("Failed to send e‑mail:");
+                            Console.Error.WriteLine(smtpEx.ToString());
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Output full details for any unexpected errors
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.ToString());
+                Environment.Exit(1);
+            }
         }
     }
 }

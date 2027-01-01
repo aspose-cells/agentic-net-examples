@@ -1,47 +1,59 @@
-// Title: Create a PDF/A‑1a compliant PDF from an Excel workbook using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: how to generate PDF/A-1a from Excel using Aspose.Cells in C# | set PdfSaveOptions.Compliance to PdfA1a for archival PDF with Aspose.Cells | C# Aspose.Cells embed fonts when saving workbook as PDF/A-1a
-// Tags: Aspose.Cells PDF/A-1a generation | PdfSaveOptions compliance setting | standard Windows font embedding PDF/A | ISO 19005-1 compliance with Aspose.Cells | C# Excel to PDF/A conversion
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures PdfSaveOptions with PdfCompliance.PdfA1a and explicit font embedding, then saves the file as a PDF/A‑1a compliant document suitable for long‑term archival.
-class Program
+namespace PdfA1aExport
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel workbook.
-            // Replace with an existing file path or ensure the file exists in the working directory.
-            string sourceFile = "input.xlsx";
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-            // Path for the generated PDF/A‑1a compliant document.
-            string outputFile = "output_PdfA1a.pdf";
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
+            }
+            else
+            {
+                // Default sample files (ensure they exist in the executable directory)
+                inputPath = "sample.xlsx";
+                outputPath = "sample_PdfA1a.pdf";
+            }
 
-            // Load the workbook.
-            Workbook workbook = new Workbook(sourceFile);
+            try
+            {
+                // Validate input file
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-            // Create PDF save options.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Set the compliance level to PDF/A‑1a (ISO 19005‑1).
-            pdfOptions.Compliance = PdfCompliance.PdfA1a;
+                // Create PDF save options and set PDF/A‑1a compliance
+                PdfSaveOptions saveOptions = new PdfSaveOptions
+                {
+                    Compliance = PdfCompliance.PdfA1a
+                };
 
-            // PDF/A requires fonts to be embedded. This property is true by default for PDF/A,
-            // but we set it explicitly for clarity.
-            pdfOptions.EmbedStandardWindowsFonts = true;
+                // Save the workbook as PDF/A‑1a
+                workbook.Save(outputPath, saveOptions);
 
-            // Save the workbook as a PDF/A‑1a compliant file.
-            workbook.Save(outputFile, pdfOptions);
-
-            Console.WriteLine($"PDF/A‑1a file created successfully: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            // Output any errors that occur during processing.
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Successfully saved PDF/A‑1a file to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

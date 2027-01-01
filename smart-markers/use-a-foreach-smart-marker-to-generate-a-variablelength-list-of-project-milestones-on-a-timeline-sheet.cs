@@ -1,98 +1,62 @@
-// Title: Create a project milestone timeline in Excel using foreach smart markers with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells foreach smart marker example for generating a milestone timeline | How to expand rows dynamically in an Excel template using WorkbookDesigner and a List of objects | Aspose.Cells populate Excel sheet with variable‑length list of milestones in .NET | Generate project timeline Excel file from C# collection using smart markers | Using foreach smart markers to create dynamic rows in an Excel workbook with Aspose.Cells
-// Tags: foreach smart marker row expansion Aspose.Cells | WorkbookDesigner data source List<Milestone> | generate dynamic Excel timeline C# | populate Excel template from collection Aspose.Cells | variable length rows Excel using smart markers
+// Title: Generate a variable‑length project milestone timeline in Excel using a foreach smart marker with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells foreach smart marker example for dynamic timeline rows C# | How to bind a DataTable to an Excel template using WorkbookDesigner in C# | Create a milestone list in Excel with smart markers and auto‑fit columns Aspose.Cells | C# generate project schedule worksheet from DataTable using Aspose.Cells smart markers | Using foreach smart marker to repeat rows in an Aspose.Cells workbook
+// Tags: foreach smart marker implementation Aspose.Cells | WorkbookDesigner data source binding C# | auto‑fit columns after processing smart markers | timeline worksheet generation Aspose.Cells | variable length rows Excel using smart markers
 
 using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 
-namespace TimelineGenerator
+namespace SmartMarkerTimelineDemo
 {
-    // Simple POCO representing a project milestone
-    // The sample loads or creates an Excel template containing foreach smart markers, defines a List<Milestone> POCO, assigns it as the data source for the "Milestones" marker via WorkbookDesigner, processes the markers to expand rows for each milestone, and saves the resulting timeline workbook.
-    public class Milestone
-    {
-        public DateTime Date { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
-    }
-
+    // The sample creates a new workbook, adds a "Timeline" worksheet, and defines a template row with the foreach smart marker "&=Milestones" and "&=Milestones.Date". A DataTable containing milestone names and dates is bound to the workbook via WorkbookDesigner, which expands the template row for each record. After processing, columns are auto‑fitted and the workbook is saved as Timeline.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string templatePath = "TimelineTemplate.xlsx";
-            const string resultPath = "TimelineResult.xlsx";
+            // Path where the generated workbook will be saved
+            const string outputPath = "Timeline.xlsx";
 
-            try
-            {
-                Workbook workbook;
+            // 1. Create a new workbook and add a worksheet for the timeline
+            Workbook workbook = new Workbook();
+            Worksheet timelineSheet = workbook.Worksheets[0];
+            timelineSheet.Name = "Timeline";
 
-                // Load existing template if it exists; otherwise create a minimal template programmatically
-                if (File.Exists(templatePath))
-                {
-                    workbook = new Workbook(templatePath);
-                }
-                else
-                {
-                    // Create a new workbook with a single worksheet containing smart markers
-                    workbook = new Workbook();
-                    Worksheet sheet = workbook.Worksheets[0];
-                    sheet.Name = "Timeline";
+            // 2. Build the template with a foreach smart marker
+            // Header row
+            timelineSheet.Cells["A1"].PutValue("Milestone");
+            timelineSheet.Cells["B1"].PutValue("Date");
 
-                    // Header row
-                    sheet.Cells[0, 0].PutValue("Date");
-                    sheet.Cells[0, 1].PutValue("Title");
-                    sheet.Cells[0, 2].PutValue("Description");
+            // Row that will be repeated for each milestone
+            // The first cell contains the foreach marker "&=Milestones"
+            // Subsequent cells reference fields of the current item
+            timelineSheet.Cells["A2"].PutValue("&=Milestones");
+            timelineSheet.Cells["B2"].PutValue("&=Milestones.Date");
 
-                    // Row with foreach smart markers (will be expanded by WorkbookDesigner)
-                    sheet.Cells[1, 0].PutValue("&=Milestones!Date");
-                    sheet.Cells[1, 1].PutValue("&=Milestones!Title");
-                    sheet.Cells[1, 2].PutValue("&=Milestones!Description");
-                }
+            // 3. Prepare the data source (a DataTable) with a variable number of milestones
+            DataTable milestonesTable = new DataTable("Milestones");
+            milestonesTable.Columns.Add("Milestone", typeof(string));
+            milestonesTable.Columns.Add("Date", typeof(DateTime));
 
-                // Create a WorkbookDesigner to work with smart markers
-                var designer = new WorkbookDesigner(workbook);
+            // Example data – you can add as many rows as needed
+            milestonesTable.Rows.Add("Project Kick‑off", new DateTime(2024, 1, 15));
+            milestonesTable.Rows.Add("Requirement Sign‑off", new DateTime(2024, 2, 10));
+            milestonesTable.Rows.Add("Design Completion", new DateTime(2024, 3, 5));
+            milestonesTable.Rows.Add("First Prototype", new DateTime(2024, 4, 20));
+            milestonesTable.Rows.Add("Beta Release", new DateTime(2024, 6, 1));
+            // You can dynamically populate this table from a database, file, etc.
 
-                // Prepare a variable‑length list of milestones
-                var milestones = new List<Milestone>
-                {
-                    new Milestone
-                    {
-                        Date = new DateTime(2023, 1, 15),
-                        Title = "Kickoff",
-                        Description = "Project kickoff meeting"
-                    },
-                    new Milestone
-                    {
-                        Date = new DateTime(2023, 2, 10),
-                        Title = "Design Complete",
-                        Description = "Finalize system design documents"
-                    },
-                    new Milestone
-                    {
-                        Date = new DateTime(2023, 3, 5),
-                        Title = "Prototype Demo",
-                        Description = "Demonstrate first prototype to stakeholders"
-                    }
-                    // Additional milestones can be added here
-                };
+            // 4. Bind the data source to the workbook using WorkbookDesigner
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(milestonesTable);
+            // Process the smart markers – this will expand the template row for each milestone
+            designer.Process();
 
-                // Set the data source for the foreach smart marker named "Milestones"
-                designer.SetDataSource("Milestones", milestones);
+            // 5. Optional: Auto‑fit columns for better appearance
+            timelineSheet.AutoFitColumns();
 
-                // Process the smart markers – expands the template rows for each milestone
-                designer.Process();
-
-                // Save the generated workbook
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook generated successfully: {resultPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // 6. Save the resulting workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Timeline workbook generated successfully at '{outputPath}'.");
         }
     }
 }

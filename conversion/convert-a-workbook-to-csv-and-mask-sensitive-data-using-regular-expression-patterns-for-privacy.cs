@@ -1,6 +1,6 @@
-// Title: Mask SSN, credit‑card and email data with regex and export each worksheet to separate CSV files using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells mask sensitive data with regular expressions before CSV export | export each Excel worksheet to its own CSV file using Aspose.Cells .NET | replace SSN and credit‑card patterns in Excel cells with C# regex | how to configure TxtSaveOptions for UTF‑8 CSV output in Aspose.Cells | copy a worksheet to a temporary workbook and save as CSV with Aspose.Cells C#
-// Tags: regex masking sensitive data Aspose.Cells | per‑worksheet CSV export Aspose.Cells | TxtSaveOptions CSV configuration C# | temporary workbook copy worksheet Aspose.Cells | mask SSN credit‑card email Excel C#
+// Title: Convert an Excel workbook to CSV while redacting emails, phone numbers, and SSNs using regex with Aspose.Cells for .NET
+// Common Searches: how to export an .xlsx to .csv and mask personal data with Aspose.Cells in C# | C# regex to redact email addresses and phone numbers in Excel before CSV conversion using Aspose.Cells | Aspose.Cells TxtSaveOptions CSV export with privacy masking of worksheet cells | mask sensitive information in Excel workbook cells using compiled regular expressions in .NET
+// Tags: Aspose.Cells CSV export with regex masking | regex privacy redaction of Excel cells C# | TxtSaveOptions configuration for CSV in Aspose.Cells | mask personal identifiers in workbook using Aspose.Cells | iterate worksheet cells for data sanitization C#
 
 using System;
 using System.IO;
@@ -8,103 +8,104 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, scans all string cells, and applies regex replacements to mask Social Security Numbers, 16‑digit credit‑card numbers, and email addresses. After masking, each worksheet is copied into a temporary workbook and saved as an individual UTF‑8 CSV file using TxtSaveOptions with a comma separator.
-class Program
+namespace WorkbookToCsvMasking
 {
-    static void Main()
+    // The example loads an .xlsx file with Aspose.Cells, scans every string cell across all worksheets, and applies compiled regular‑expression patterns to replace email addresses, US phone numbers, and US Social Security Numbers. After masking, the active sheet is saved as a UTF‑8, comma‑delimited CSV using TxtSaveOptions configured for CSV output.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-            return;
+            // Paths – adjust as needed. The input file must exist.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.csv";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Mask sensitive data in all worksheets.
+                MaskWorkbookSensitiveData(workbook);
+
+                // Configure CSV (text) save options.
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+                {
+                    Separator = ',',                     // Use comma as delimiter.
+                    Encoding = Encoding.UTF8,            // UTF‑8 encoding.
+                    ExportAllSheets = false,             // Export only the active sheet (default behavior).
+                    ExportQuotePrefix = false,
+                    KeepSeparatorsForBlankRow = false,
+                    TrimLeadingBlankRowAndColumn = true
+                };
+
+                // Save as CSV.
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook successfully converted and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
 
-        try
+        /// <summary>
+        /// Iterates through all cells of the workbook and masks data that matches
+        /// predefined regular‑expression patterns (e.g., email, phone, SSN).
+        /// </summary>
+        /// <param name="workbook">The workbook to process.</param>
+        private static void MaskWorkbookSensitiveData(Workbook workbook)
         {
-            // Load the source workbook
-            Workbook sourceWorkbook = new Workbook(inputPath);
-
-            // Define regex patterns and their replacement values for masking
-            var maskPatterns = new (string Pattern, string Replacement)[]
+            // Define regex patterns and their replacement text.
+            var patterns = new (Regex regex, string replacement)[]
             {
-                // Social Security Number (e.g., 123-45-6789)
-                (@"\b\d{3}-\d{2}-\d{4}\b", "XXX-XX-XXXX"),
-                // Credit Card number (simple 16‑digit pattern)
-                (@"\b\d{16}\b", "XXXXXXXXXXXXXXXX"),
-                // Email address
-                (@"\b[\w\.-]+@[\w\.-]+\.\w{2,4}\b", "masked@example.com")
+                // Email addresses.
+                (new Regex(@"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", RegexOptions.Compiled), "[EMAIL REDACTED]"),
+                // US phone numbers (e.g., 123-456-7890, 123 456 7890, 1234567890).
+                (new Regex(@"\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b", RegexOptions.Compiled), "[PHONE REDACTED]"),
+                // US Social Security Numbers (e.g., 123-45-6789).
+                (new Regex(@"\b\d{3}-\d{2}-\d{4}\b", RegexOptions.Compiled), "[SSN REDACTED]")
             };
 
-            // Iterate through every worksheet and every cell to apply masking
-            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                foreach (Cell cell in sheet.Cells)
+                Cells cells = sheet.Cells;
+                // Iterate over all used cells to avoid scanning the entire 1M+ rows.
+                foreach (Cell cell in cells)
                 {
-                    // Process only string cells; numeric/date cells are left unchanged
                     if (cell.Type == CellValueType.IsString)
                     {
-                        string originalText = cell.StringValue;
-                        string maskedText = originalText;
-
-                        // Apply each regex replacement
-                        foreach (var (Pattern, Replacement) in maskPatterns)
+                        string original = cell.StringValue;
+                        string masked = ApplyMasking(original, patterns);
+                        if (!masked.Equals(original, StringComparison.Ordinal))
                         {
-                            maskedText = Regex.Replace(maskedText, Pattern, Replacement);
-                        }
-
-                        // Write back the masked value if it changed
-                        if (!maskedText.Equals(originalText))
-                        {
-                            cell.PutValue(maskedText);
+                            cell.PutValue(masked);
                         }
                     }
-                }
-            }
-
-            // Export each worksheet as an individual CSV file
-            foreach (Worksheet sheet in sourceWorkbook.Worksheets)
-            {
-                try
-                {
-                    // Create a temporary workbook that contains only the current sheet
-                    Workbook tempWorkbook = new Workbook();
-
-                    // Copy the masked sheet into the temporary workbook
-                    int copiedIndex = tempWorkbook.Worksheets.AddCopy(sheet.Name);
-                    Worksheet copiedSheet = tempWorkbook.Worksheets[copiedIndex];
-
-                    // Remove the default empty sheet that Aspose.Cells creates
-                    if (tempWorkbook.Worksheets.Count > 1)
-                    {
-                        tempWorkbook.Worksheets.RemoveAt(0);
-                    }
-
-                    // Configure CSV save options using TxtSaveOptions (compatible with CSV)
-                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
-                    {
-                        Separator = ',',                     // Use comma as delimiter
-                        Encoding = Encoding.UTF8             // UTF‑8 encoding
-                    };
-
-                    // Build the CSV file name: originalname_sheetname.csv
-                    string csvFileName = $"{Path.GetFileNameWithoutExtension(inputPath)}_{sheet.Name}.csv";
-
-                    // Save the temporary workbook as CSV
-                    tempWorkbook.Save(csvFileName, csvOptions);
-                    Console.WriteLine($"Saved CSV: {csvFileName}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to export sheet '{sheet.Name}': {ex.Message}");
                 }
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Applies all regex replacements to the input text.
+        /// </summary>
+        /// <param name="input">Original cell text.</param>
+        /// <param name="patterns">Array of regex/replacement tuples.</param>
+        /// <returns>Masked text.</returns>
+        private static string ApplyMasking(string input, (Regex regex, string replacement)[] patterns)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            string result = input;
+            foreach (var (regex, replacement) in patterns)
+            {
+                result = regex.Replace(result, replacement);
+            }
+            return result;
         }
     }
 }

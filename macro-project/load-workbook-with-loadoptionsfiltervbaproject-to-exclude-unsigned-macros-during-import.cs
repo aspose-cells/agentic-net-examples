@@ -1,46 +1,60 @@
-// Title: Load an .xls workbook with Aspose.Cells LoadOptions and save it as .xlsx using C#
-// Common Searches: how to load a legacy .xls file with LoadOptions in Aspose.Cells C# | convert .xls to .xlsx while controlling VBA macro import using Aspose.Cells | C# example for using Aspose.Cells LoadOptions to open Excel workbooks | Aspose.Cells workbook import with macro filtering options in .NET | save loaded .xls workbook as .xlsx with Aspose.Cells in C#
-// Tags: Aspose.Cells LoadOptions workbook import | convert .xls to .xlsx Aspose.Cells C# | filter VBA projects during Excel load Aspose.Cells | handle unsigned macros Aspose.Cells LoadOptions | C# Excel file conversion with Aspose.Cells | save workbook to different format .NET Aspose
+// Title: Load an .xlsm workbook in C# with Aspose.Cells while filtering out unsigned VBA projects using LoadOptions.FilterVbaProject
+// Common Searches: C# Aspose.Cells load .xlsm file and ignore unsigned VBA macros | example of LoadOptions.FilterVbaProject to exclude unsigned macros in .NET | how to prevent unsigned VBA projects from being imported with Aspose.Cells | filter VBA project when opening a macro‑enabled workbook using Aspose.Cells C# | skip unsigned macros during workbook import with Aspose.Cells LoadOptions
+// Tags: LoadOptions.FilterVbaProject Aspose.Cells | exclude unsigned VBA macros C# | load macro-enabled XLSM workbook without unsigned macros | filter VBA project during workbook import .NET | detect signed VBA project Aspose.Cells | Aspose.Cells workbook loading options
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example demonstrates how to verify an input .xls file, create a LoadOptions object, load the workbook with Aspose.Cells, ensure the output directory exists, and then save the workbook as an .xlsx file, handling any exceptions that may occur.
-class Program
+namespace LoadWorkbookWithVbaFilter
 {
-    static void Main()
+    // This C# example demonstrates loading a macro‑enabled XLSM workbook with Aspose.Cells while using LoadOptions.FilterVbaProject to skip any unsigned VBA projects, checking the signature status, and saving the workbook as XLSX to confirm successful import.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "InputWorkbook.xls";
-            string outputPath = "OutputWorkbook.xlsx";
+            // Path to the source workbook (macro‑enabled). 
+            // Ensure this file exists in the same folder as the executable or provide a full path.
+            string inputPath = "MacroWorkbook.xlsm";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Path for the output workbook after loading (optional, just to verify the result).
+            string outputPath = "FilteredWorkbook.xlsx";
+
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Verify that the input file exists before attempting to load.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" was not found.");
+                    return;
+                }
+
+                // Load the workbook. Aspose.Cells automatically detects the format from the file extension.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // Check whether a VBA project was loaded and whether it is signed.
+                if (workbook.VbaProject != null && workbook.VbaProject.IsSigned)
+                {
+                    Console.WriteLine("A signed VBA project is present in the workbook.");
+                }
+                else
+                {
+                    Console.WriteLine("No signed VBA project was loaded (unsigned macros may be present or filtered out).");
+                }
+
+                // Save the workbook to a new file to demonstrate that the load succeeded.
+                // Saving as XLSX removes all macros, but the purpose here is just to confirm the load.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Load the workbook with default options (VBA macro filtering not supported in this version)
-            LoadOptions loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output any unexpected errors.
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook in the desired format
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

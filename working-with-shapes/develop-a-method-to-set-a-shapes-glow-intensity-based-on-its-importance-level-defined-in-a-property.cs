@@ -1,151 +1,101 @@
-// Title: Set shape glow intensity by importance level in Excel workbooks with Aspose.Cells for .NET
-// Common Searches: how to change shape glow size based on a custom importance value using Aspose.Cells C# | using reflection to set EffectFormat.Glow on Excel shapes in a .NET application | apply conditional glow color to shapes from the AlternativeText property with Aspose.Cells
-// Tags: shape glow intensity Aspose.Cells | EffectFormat reflection C# | importance level to glow size mapping | alternative text property shape Aspose.Cells | batch apply glow to workbook shapes
+// Title: How to set a shape's glow intensity by importance level using Aspose.Cells for .NET (C#)
+// Common Searches: c# set glow effect on Excel shape using Aspose.Cells | adjust shape glow size and transparency based on importance level in Aspose.Cells | how to apply conditional glow to rectangle shapes with Aspose.Cells .NET | Aspose.Cells example for setting yellow glow on shapes | change shape glow intensity programmatically in C# workbook
+// Tags: glow intensity control Aspose.Cells | conditional shape glow size C# | set shape glow color Aspose.Cells | adjust glow transparency Aspose.Cells | importance based styling for Excel shapes
 
 using System;
-using System.Drawing;
-using System.IO;
-using System.Reflection;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The example demonstrates how to read an 'Importance' value from each shape's AlternativeText, map it to a glow size and color, and apply the Glow effect via reflection on the shape's EffectFormat. It processes all worksheets in a workbook, updates every shape accordingly, and saves the modified file.
-public class ShapeGlowHelper
+namespace ShapeGlowDemo
 {
-    // Map importance level to glow size (intensity)
-    private static float GetGlowSize(int importance)
+    // The sample defines a SetGlowByImportance method that receives an Aspose.Cells.Drawing.Shape and an importance string (Low, Medium, High). It accesses the shape's read‑only Glow property, assigns a yellow glow color, and sets the glow's Size and Transparency values according to the importance level. The Main routine creates a workbook, adds three rectangle shapes with different importance tags, applies the glow settings via the helper method, and saves the workbook as ShapeGlowByImportance.xlsx.
+    class Program
     {
-        return importance switch
+        /// <param name="shape">The Aspose.Cells.Drawing.Shape to modify.</param>
+        /// <param name="importance">Importance level string (Low, Medium, High).</param>
+        private static void SetGlowByImportance(Shape shape, string importance)
         {
-            1 => 0.5f,   // Low importance
-            2 => 1.0f,   // Medium importance
-            3 => 1.5f,   // High importance
-            _ => 0f      // No glow for undefined levels
-        };
-    }
+            if (shape == null) throw new ArgumentNullException(nameof(shape));
+            if (string.IsNullOrWhiteSpace(importance)) return;
 
-    // Sets the glow effect of a shape based on its importance level.
-    // Uses reflection to stay compatible with versions that may not expose EffectFormat.
-    public static void SetShapeGlow(Shape shape)
-    {
-        if (shape == null) return;
+            // Access the GlowEffect object (read‑only property, but its members are writable)
+            GlowEffect glow = shape.Glow;
+            if (glow == null) return; // safety check
 
-        int importance = 0;
-        string alt = shape.AlternativeText;
+            // Default color for all glows
+            CellsColor glowColor = shape.Worksheet.Workbook.CreateCellsColor();
+            glowColor.Color = Color.Yellow;
+            glow.Color = glowColor;
 
-        if (!string.IsNullOrEmpty(alt))
-        {
-            var parts = alt.Split('=');
-            if (parts.Length == 2 && parts[0].Trim().Equals("Importance", StringComparison.OrdinalIgnoreCase))
+            switch (importance.Trim().ToLowerInvariant())
             {
-                int.TryParse(parts[1].Trim(), out importance);
+                case "low":
+                    glow.Size = 5;               // radius in points
+                    glow.Transparency = 0.3;     // 30% transparent
+                    break;
+                case "medium":
+                    glow.Size = 10;
+                    glow.Transparency = 0.2;
+                    break;
+                case "high":
+                    glow.Size = 20;
+                    glow.Transparency = 0.1;
+                    break;
+                default:
+                    // Unknown importance – do not modify glow
+                    break;
             }
         }
 
-        float glowSize = GetGlowSize(importance);
-        if (glowSize <= 0) return;
-
-        try
+        static void Main(string[] args)
         {
-            // Try to obtain the EffectFormat property via reflection
-            PropertyInfo effectProp = shape.GetType().GetProperty("EffectFormat", BindingFlags.Public | BindingFlags.Instance);
-            if (effectProp != null)
-            {
-                object effectFormat = effectProp.GetValue(shape);
-                if (effectFormat != null)
-                {
-                    // Set Glow.Size
-                    PropertyInfo glowProp = effectFormat.GetType().GetProperty("Glow", BindingFlags.Public | BindingFlags.Instance);
-                    if (glowProp != null)
-                    {
-                        object glow = glowProp.GetValue(effectFormat);
-                        if (glow != null)
-                        {
-                            // Set Size
-                            PropertyInfo sizeProp = glow.GetType().GetProperty("Size", BindingFlags.Public | BindingFlags.Instance);
-                            sizeProp?.SetValue(glow, glowSize);
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                            // Set Color based on importance
-                            PropertyInfo colorProp = glow.GetType().GetProperty("Color", BindingFlags.Public | BindingFlags.Instance);
-                            if (colorProp != null)
-                            {
-                                Color glowColor = importance == 3 ? Color.Red : Color.Yellow;
-                                colorProp.SetValue(glow, glowColor);
-                            }
-                        }
-                    }
+            // Prepare a list of shapes together with their importance levels
+            var shapeInfo = new List<(Shape shape, string importance)>();
+
+            // Add three rectangle shapes
+            Shape rectLow = sheet.Shapes.AddRectangle(1, 0, 1, 0, 100, 80);
+            rectLow.Name = "RectLow";
+            shapeInfo.Add((rectLow, "Low"));
+
+            Shape rectMedium = sheet.Shapes.AddRectangle(2, 0, 2, 0, 100, 80);
+            rectMedium.Name = "RectMedium";
+            shapeInfo.Add((rectMedium, "Medium"));
+
+            Shape rectHigh = sheet.Shapes.AddRectangle(3, 0, 3, 0, 100, 80);
+            rectHigh.Name = "RectHigh";
+            shapeInfo.Add((rectHigh, "High"));
+
+            // Apply glow based on importance
+            foreach (var (shape, importance) in shapeInfo)
+            {
+                try
+                {
+                    SetGlowByImportance(shape, importance);
+                    Console.WriteLine($"Applied {importance} glow to shape '{shape.Name}'.");
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            // If reflection fails, log and continue without applying glow.
-            Console.WriteLine($"Unable to apply glow effect: {ex.Message}");
-        }
-    }
-
-    // Example method that loads a workbook, applies glow settings to all shapes,
-    // and saves the workbook.
-    public static void ProcessWorkbook(string inputPath, string outputPath)
-    {
-        try
-        {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input workbook not found: {inputPath}");
-
-            // Load workbook
-            Workbook wb = new Workbook(inputPath);
-
-            // Iterate through each worksheet and its shapes
-            foreach (Worksheet ws in wb.Worksheets)
-            {
-                foreach (Shape shape in ws.Shapes)
+                catch (Exception ex)
                 {
-                    SetShapeGlow(shape);
+                    Console.WriteLine($"Error applying glow to shape '{shape?.Name}': {ex.Message}");
                 }
             }
 
-            // Ensure output directory exists
-            string outDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-                Directory.CreateDirectory(outDir);
-
-            // Save workbook
-            wb.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
-            throw;
-        }
-    }
-}
-
-// Entry point for the console application
-public class Program
-{
-    public static void Main(string[] args)
-    {
-        // Example usage:
-        // args[0] = input workbook path, args[1] = output workbook path
-        if (args.Length < 2)
-        {
-            Console.WriteLine("Usage: ShapeGlowHelper <inputPath> <outputPath>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        try
-        {
-            ShapeGlowHelper.ProcessWorkbook(inputPath, outputPath);
-            Console.WriteLine("Workbook processed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to process workbook: {ex.Message}");
+            // Save the workbook
+            string outputPath = "ShapeGlowByImportance.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

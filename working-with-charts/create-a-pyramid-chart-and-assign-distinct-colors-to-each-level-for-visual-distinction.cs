@@ -1,65 +1,78 @@
-// Title: Generate a colored Pyramid chart in Excel using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to add a pyramid chart and set individual point colors | C# code sample for coloring each level of a pyramid chart in Excel with Aspose.Cells | Set custom colors for pyramid chart data points using Aspose.Cells .NET API | Create pyramid chart with red, green, blue levels in Aspose.Cells workbook | Aspose.Cells example for applying foreground colors to chart series points
-// Tags: Aspose.Cells pyramid chart custom colors | C# set chart point foreground color | Excel pyramid chart series point coloring | Aspose.Cells chart formatting example | apply distinct colors to pyramid levels
-
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, fills three levels with values, adds a Pyramid chart, assigns distinct foreground colors (red, green, blue) to each data point, and saves the file as PyramidChart.xlsx.
-class Program
+namespace PyramidChartExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate data for the pyramid chart
-            // Column A: Category (Level), Column B: Value
-            sheet.Cells["A1"].PutValue("Level");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("Level 1");
-            sheet.Cells["B2"].PutValue(30);
-            sheet.Cells["A3"].PutValue("Level 2");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("Level 3");
-            sheet.Cells["B4"].PutValue(10);
-
-            // Add a pyramid chart to the worksheet
-            // Parameters: chart type, upper-left row, upper-left column, lower-right row, lower-right column
-            int chartIndex = sheet.Charts.Add(ChartType.Pyramid, 5, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data range for the series and categories
-            chart.NSeries.Add("B2:B4", true);          // Values
-            chart.NSeries.CategoryData = "A2:A4";     // Categories
-
-            // Define distinct colors for each level (data point)
-            Color[] levelColors = new Color[] { Color.Red, Color.Green, Color.Blue };
-
-            // Apply colors to individual data points
-            for (int i = 0; i < chart.NSeries[0].Points.Count && i < levelColors.Length; i++)
+            try
             {
-                chart.NSeries[0].Points[i].Area.ForegroundColor = levelColors[i];
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the pyramid chart
+                // Category names in column A
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Level 1");
+                sheet.Cells["A3"].PutValue("Level 2");
+                sheet.Cells["A4"].PutValue("Level 3");
+                sheet.Cells["A5"].PutValue("Level 4");
+
+                // Values for each level in column B
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["B2"].PutValue(40);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(20);
+                sheet.Cells["B5"].PutValue(10);
+
+                // Add a Pyramid chart (stacked pyramid) to the worksheet
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Pyramid, 7, 0, 25, 7);
+                Chart pyramidChart = sheet.Charts[chartIndex];
+
+                // Set the data range for the chart (including headers)
+                pyramidChart.SetChartDataRange("A1:B5", true);
+
+                // Assign distinct colors to each level (series)
+                // In a pyramid chart each series corresponds to a level of the pyramid.
+                // We'll use a predefined set of colors.
+                Color[] levelColors = new Color[]
+                {
+                    Color.FromArgb(0x4F, 0x81, 0xBD), // Blue
+                    Color.FromArgb(0xC0, 0x50, 0x4D), // Red
+                    Color.FromArgb(0x9B, 0xBA, 0x59), // Green
+                    Color.FromArgb(0xFF, 0xC1, 0x00)  // Gold
+                };
+
+                // Ensure we have as many series as levels
+                int seriesCount = pyramidChart.NSeries.Count;
+                for (int i = 0; i < seriesCount; i++)
+                {
+                    // Get the series (level) and set its fill color
+                    Series series = pyramidChart.NSeries[i];
+                    // The Area property controls the fill of the series
+                    series.Area.ForegroundColor = levelColors[i % levelColors.Length];
+                }
+
+                // Optional: set chart title
+                pyramidChart.Title.Text = "Pyramid Chart with Distinct Level Colors";
+
+                // Save the workbook to a file
+                string outputPath = "PyramidChart.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Pyramid chart created successfully and saved to '{outputPath}'.");
             }
-
-            // Determine output file path
-            string outputPath = "PyramidChart.xlsx";
-
-            // Save the workbook with the pyramid chart
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the pyramid chart:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

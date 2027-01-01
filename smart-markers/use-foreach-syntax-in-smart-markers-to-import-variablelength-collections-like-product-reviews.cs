@@ -1,50 +1,91 @@
-// Title: How to use foreach smart markers in Aspose.Cells C# to import a variable‑length list of product reviews
-// Common Searches: Aspose.Cells foreach smart marker with List<Review> example in C# | populate Excel template rows from a POCO collection using WorkbookDesigner | C# generate product review report with Aspose.Cells smart markers | bind a variable‑length collection to a smart marker name and expand rows automatically | load template containing ${Reviews:ProductName} markers and export to Excel
-// Tags: foreach smart markers with WorkbookDesigner | bind POCO collection to Aspose.Cells smart marker | dynamic row generation in Excel using Aspose.Cells | C# import variable length collection into Excel template | product review report generation Aspose.Cells
+// Title: Generate an Excel report of product reviews with variable‑length collections using foreach smart markers in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells foreach smart marker example for binding a C# list of objects | how to bind a List<Review> to a smart marker template with WorkbookDesigner | dynamic row creation in an Excel file using Aspose.Cells foreach smart markers | export a collection of product reviews to XLSX using Aspose.Cells smart markers C#
+// Tags: foreach smart marker processing with WorkbookDesigner | bind collection to Excel template using Aspose.Cells | dynamic row generation in XLSX via smart markers | export product reviews to Excel C# Aspose | smart marker data source configuration C#
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace SmartMarkerDemo
+namespace SmartMarkersForeachDemo
 {
-    // Define a simple POCO to represent a product review
-    // The example loads an Excel template that contains foreach smart markers, creates a List<Review> with product name, rating, and comment, binds this collection to the smart marker name "Reviews" via WorkbookDesigner, processes the markers to repeat the row for each review, and saves the resulting workbook as ReviewsReport.xlsx.
+    // Simple POCO representing a product review
+    // The sample defines a Review POCO, creates a List<Review>, builds a template workbook containing smart marker cells (&=Reviews&, &ProductName&, &ReviewText&, &End&) to start and end a foreach loop, binds the list to the "Reviews" data source with WorkbookDesigner, processes the template to expand rows for each review, and saves the generated workbook as ProductReviews_Output.xlsx.
     public class Review
     {
         public string ProductName { get; set; }
-        public int Rating { get; set; }          // e.g., 1‑5 stars
-        public string Comment { get; set; }
+        public string ReviewText { get; set; }
     }
 
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Load the Excel template that contains smart markers.
-            // The template should have a row with foreach smart markers like:
-            // ${Reviews:ProductName}   ${Reviews:Rating}   ${Reviews:Comment}
-            Workbook workbook = new Workbook("TemplateWithSmartMarkers.xlsx");
-
-            // Prepare a variable‑length collection of reviews.
-            List<Review> reviews = new List<Review>
+            try
             {
-                new Review { ProductName = "Widget A", Rating = 5, Comment = "Excellent!" },
-                new Review { ProductName = "Gadget B", Rating = 4, Comment = "Very good, but could be cheaper." },
-                new Review { ProductName = "Device C", Rating = 3, Comment = "Average performance." }
-                // Add as many items as needed; the foreach smart marker will expand rows automatically.
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a template workbook that contains Smart Marker syntax
+                // -----------------------------------------------------------------
+                Workbook templateWorkbook = new Workbook();
+                Worksheet sheet = templateWorkbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Bind the collection to the smart marker name "Reviews".
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource("Reviews", reviews);
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Review");
 
-            // Process the smart markers – the foreach syntax will repeat the row for each review.
-            designer.Process();
+                // Row that starts the foreach loop – the marker "&=Reviews&" tells
+                // Aspose.Cells to iterate over the collection named "Reviews".
+                cells["A2"].PutValue("&=Reviews&");   // start of loop
+                // The cell below will hold the data for each item in the collection.
+                cells["A3"].PutValue("&ProductName&"); // field from Review object
+                cells["B3"].PutValue("&ReviewText&");  // field from Review object
 
-            // Save the populated workbook.
-            workbook.Save("ReviewsReport.xlsx");
+                // Row that ends the foreach loop – the marker "&End&" terminates it.
+                cells["A4"].PutValue("&End&");        // end of loop
+
+                // Adjust column widths for better readability
+                sheet.AutoFitColumns();
+
+                // -----------------------------------------------------------------
+                // 2. Prepare a variable‑length collection of product reviews
+                // -----------------------------------------------------------------
+                List<Review> reviews = new List<Review>
+                {
+                    new Review { ProductName = "Aspose.Cells", ReviewText = "Excellent library for Excel automation." },
+                    new Review { ProductName = "Aspose.PDF", ReviewText = "Robust PDF generation features." },
+                    new Review { ProductName = "Aspose.Words", ReviewText = "Great for Word document processing." }
+                    // You can add as many reviews as needed – the foreach smart marker
+                    // will automatically expand the rows to accommodate the collection size.
+                };
+
+                // -----------------------------------------------------------------
+                // 3. Use WorkbookDesigner to bind the collection and process the template
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+                designer.SetDataSource("Reviews", reviews);
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. Save the resulting workbook
+                // -----------------------------------------------------------------
+                string outputPath = "ProductReviews_Output.xlsx";
+
+                // Ensure the directory exists (prevents FileNotFoundException on save)
+                string outputDir = System.IO.Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !System.IO.Directory.Exists(outputDir))
+                {
+                    System.IO.Directory.CreateDirectory(outputDir);
+                }
+
+                templateWorkbook.Save(outputPath);
+                Console.WriteLine($"Workbook generated successfully: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Report any runtime errors (e.g., processing errors, I/O issues)
+                Console.WriteLine("An error occurred while processing smart markers:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,87 +1,103 @@
-// Title: Calculate sample standard deviation of numeric values in a specific Excel column using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net calculate standard deviation of an Excel column with Aspose.Cells | c# read numeric values from the first column of an Excel file and compute sample standard deviation | how to iterate through an Excel column using Aspose.Cells for statistical analysis | sample standard deviation formula implementation with Aspose.Cells worksheet in C#
-// Tags: Aspose.Cells column enumeration for statistical calculations | sample standard deviation computation in C# using Aspose.Cells | extract numeric values from Excel column .NET | worksheet data analysis with Aspose.Cells | calculate variance and standard deviation in Excel via Aspose.Cells
+// Title: Compute sample standard deviation of numeric values in an Excel column using Aspose.Cells Columns enumerator (C#)
+// Common Searches: how to calculate standard deviation for a column with Aspose.Cells in C# | using Aspose.Cells Columns enumerator to read numeric cells from Excel | sample standard deviation formula implementation with Aspose.Cells C# | iterate over worksheet columns to find data in Aspose.Cells | C# code to compute column statistics using Aspose.Cells Columns collection
+// Tags: Aspose.Cells column standard deviation calculation | Columns enumerator usage Aspose.Cells C# | extract numeric values from Excel column Aspose.Cells | sample standard deviation implementation C# Aspose.Cells | iterate worksheet columns Aspose.Cells API
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-// The example verifies the presence of an input.xlsx file, loads it with Aspose.Cells, enumerates all rows of the first worksheet's first column, collects numeric cell values, and then computes the sample standard deviation (using the N‑1 denominator) before printing the result to the console.
-class Program
+namespace StdDevByColumnsEnumerator
 {
-    static void Main()
+    // The example creates a workbook, fills column A with numeric data, locates the column via the Columns enumerator, collects numeric cells, manually computes the sample standard deviation, outputs the result, and saves the file as StdDevResult.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // ------------------------------------------------------------
+                // 1. Create a workbook and fill sample numeric data in column A
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Choose the column to process (e.g., column A -> index 0)
-            int columnIndex = 0;
-
-            // Collect numeric values from the column
-            List<double> values = new List<double>();
-
-            // Determine the last row that contains data
-            int maxRow = sheet.Cells.MaxDataRow;
-
-            for (int row = 0; row <= maxRow; row++)
-            {
-                Cell cell = sheet.Cells[row, columnIndex];
-                if (cell == null || cell.Value == null)
-                    continue;
-
-                // Try to convert the cell value to double
-                if (double.TryParse(cell.Value.ToString(), out double numeric))
+                // Sample data (you can replace this with loading an existing file)
+                double[] sampleValues = { 12.5, 15.0, 9.8, 20.3, 14.1, 11.0, 18.6 };
+                for (int i = 0; i < sampleValues.Length; i++)
                 {
-                    values.Add(numeric);
+                    sheet.Cells[i, 0].PutValue(sampleValues[i]); // Column 0 = "A"
                 }
-            }
 
-            // Ensure there are enough data points
-            if (values.Count < 2)
+                // ------------------------------------------------------------
+                // 2. Use the Columns enumerator to locate the target column
+                // ------------------------------------------------------------
+                // In this example we compute the standard deviation for the first column (index 0)
+                Column targetColumn = null;
+                foreach (Column col in sheet.Cells.Columns)
+                {
+                    if (col.Index == 0) // looking for column A
+                    {
+                        targetColumn = col;
+                        break;
+                    }
+                }
+
+                if (targetColumn == null)
+                {
+                    Console.WriteLine("Target column not found.");
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // 3. Gather numeric values from the identified column
+                // ------------------------------------------------------------
+                List<double> numericValues = new List<double>();
+                int maxRow = sheet.Cells.MaxDataRow; // last row that contains data
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    Cell cell = sheet.Cells[row, targetColumn.Index];
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        numericValues.Add(cell.DoubleValue);
+                    }
+                }
+
+                if (numericValues.Count == 0)
+                {
+                    Console.WriteLine("No numeric data found in the column.");
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // 4. Compute standard deviation (sample standard deviation)
+                // ------------------------------------------------------------
+                double mean = 0.0;
+                foreach (double v in numericValues)
+                    mean += v;
+                mean /= numericValues.Count;
+
+                double sumSqDiff = 0.0;
+                foreach (double v in numericValues)
+                    sumSqDiff += Math.Pow(v - mean, 2);
+
+                // Guard against division by zero when only one value is present
+                double stdDev = numericValues.Count > 1
+                    ? Math.Sqrt(sumSqDiff / (numericValues.Count - 1))
+                    : 0.0;
+
+                // ------------------------------------------------------------
+                // 5. Output the result
+                // ------------------------------------------------------------
+                Console.WriteLine($"Standard Deviation of column {targetColumn.Index + 1} (A): {stdDev:F4}");
+
+                // Optional: Save the workbook to verify the data (not required for the calculation)
+                workbook.Save("StdDevResult.xlsx");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine("Not enough numeric data to compute standard deviation.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Compute mean
-            double sum = 0;
-            foreach (double v in values)
-                sum += v;
-            double mean = sum / values.Count;
-
-            // Compute sample variance (denominator N-1)
-            double varianceSum = 0;
-            foreach (double v in values)
-            {
-                double diff = v - mean;
-                varianceSum += diff * diff;
-            }
-            double variance = varianceSum / (values.Count - 1);
-
-            // Standard deviation is the square root of variance
-            double stdDev = Math.Sqrt(variance);
-
-            // Output the result
-            Console.WriteLine($"Standard Deviation of column {columnIndex + 1}: {stdDev}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

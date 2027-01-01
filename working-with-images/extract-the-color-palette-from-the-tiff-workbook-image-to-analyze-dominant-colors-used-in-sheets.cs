@@ -1,123 +1,181 @@
-// Title: Extract dominant cell colors from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to list all cell foreground and background colors in an Excel file with Aspose.Cells C# | C# code to count color usage across worksheets using Aspose.Cells | retrieve ARGB values of cell styles in a workbook with Aspose.Cells .NET | find most frequent cell colors in an Excel workbook programmatically | extract color palette from Excel workbook cells using Aspose.Cells API
-// Tags: Aspose.Cells extract cell style colors | C# count cell foreground and background colors | Excel workbook dominant color analysis | cell style ARGB extraction Aspose.Cells | color usage frequency dictionary .NET
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType enum
 
 namespace ExtractTiffPalette
 {
-    // The sample loads an Excel workbook with Aspose.Cells, walks through every used cell in each worksheet, gathers foreground and solid background colors from the cell styles, stores ARGB values in a frequency dictionary, sorts them by occurrence, and outputs the top ten dominant colors with their ARGB codes and usage counts.
     class Program
     {
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        /// 1. Path to the source Excel workbook.
+        /// 2. Path to the folder where TIFF images will be saved.
+        /// </summary>
         static void Main(string[] args)
         {
-            if (args.Length != 1)
+            if (args.Length < 2)
             {
-                Console.WriteLine("Usage: ExtractTiffPalette <excel-file-path>");
+                Console.WriteLine("Usage: ExtractTiffPalette <excel-file-path> <output-folder>");
                 return;
             }
 
             string excelPath = args[0];
+            string outputFolder = args[1];
+
             if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: File not found – {excelPath}");
+                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
                 return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output folder. {ex.Message}");
+                    return;
+                }
             }
 
             try
             {
                 // Load the workbook
                 Workbook workbook = new Workbook(excelPath);
+                Console.WriteLine($"Workbook loaded. Sheets count: {workbook.Worksheets.Count}");
 
-                // Dictionary to hold color frequencies (ARGB -> count)
-                Dictionary<int, int> colorFrequency = new Dictionary<int, int>();
-
-                // Process each worksheet
+                // Iterate through each worksheet
                 for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
                     Worksheet sheet = workbook.Worksheets[i];
-                    Console.WriteLine($"Processing sheet \"{sheet.Name}\"...");
+                    string sheetName = sheet.Name;
+                    Console.WriteLine($"\nProcessing sheet [{i}] \"{sheetName}\"...");
 
+                    // Configure TIFF rendering options
+                    ImageOrPrintOptions options = new ImageOrPrintOptions
+                    {
+                        ImageType = ImageType.Tiff,               // Correct enum reference
+                        TiffColorDepth = ColorDepth.Format8bpp,   // 8‑bit palette
+                        TiffCompression = TiffCompression.CompressionLZW,
+                        HorizontalResolution = 150,
+                        VerticalResolution = 150
+                    };
+
+                    // Render the sheet to a TIFF file
+                    string tiffPath = Path.Combine(outputFolder, $"{SanitizeFileName(sheetName)}.tiff");
                     try
                     {
-                        Cells cells = sheet.Cells;
-                        int maxRow = cells.MaxDataRow;
-                        int maxCol = cells.MaxDataColumn;
+                        SheetRender renderer = new SheetRender(sheet, options);
+                        renderer.ToTiff(tiffPath);
+                        Console.WriteLine($"Saved TIFF: {tiffPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  Error rendering TIFF for sheet \"{sheetName}\": {ex.Message}");
+                        continue;
+                    }
 
-                        // Iterate through used cells and collect foreground/background colors
-                        for (int row = 0; row <= maxRow; row++)
+                    // Extract palette and dominant colors from the generated TIFF
+                    if (File.Exists(tiffPath))
+                    {
+                        AnalyzeTiffPalette(tiffPath);
+                    }
+                    else
+                    {
+                        Console.WriteLine("  TIFF file was not created; skipping palette analysis.");
+                    }
+                }
+
+                Console.WriteLine("\nProcessing completed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
+        }
+
+#if NETFRAMEWORK
+        /// <summary>
+        /// Loads a TIFF image, extracts its palette (if present) and prints the most frequent colors.
+        /// </summary>
+        private static void AnalyzeTiffPalette(string tiffFilePath)
+        {
+            try
+            {
+                using (Bitmap bitmap = new Bitmap(tiffFilePath))
+                {
+                    // Check if the image uses a palette
+                    if (bitmap.PixelFormat != PixelFormat.Format8bppIndexed && bitmap.Palette.Entries.Length == 0)
+                    {
+                        Console.WriteLine("  Image does not use an indexed palette (likely true‑color). Skipping palette analysis.");
+                        return;
+                    }
+
+                    // Retrieve the palette entries
+                    Color[] palette = bitmap.Palette.Entries;
+                    Console.WriteLine($"  Palette entries count: {palette.Length}");
+
+                    // Build a frequency map of actual pixel colors (mapped through the palette)
+                    Dictionary<Color, int> colorFrequency = new Dictionary<Color, int>();
+                    for (int y = 0; y < bitmap.Height; y++)
+                    {
+                        for (int x = 0; x < bitmap.Width; x++)
                         {
-                            for (int col = 0; col <= maxCol; col++)
-                            {
-                                Cell cell = cells[row, col];
-                                if (cell == null) continue;
-
-                                Style style = cell.GetStyle();
-
-                                // Foreground color
-                                Color fg = style.ForegroundColor;
-                                if (fg.A != 0)
-                                {
-                                    int argb = fg.ToArgb();
-                                    if (colorFrequency.ContainsKey(argb))
-                                        colorFrequency[argb]++;
-                                    else
-                                        colorFrequency[argb] = 1;
-                                }
-
-                                // Background color (if solid fill)
-                                if (style.Pattern == BackgroundType.Solid)
-                                {
-                                    Color bg = style.BackgroundColor;
-                                    if (bg.A != 0)
-                                    {
-                                        int argb = bg.ToArgb();
-                                        if (colorFrequency.ContainsKey(argb))
-                                            colorFrequency[argb]++;
-                                        else
-                                            colorFrequency[argb] = 1;
-                                    }
-                                }
-                            }
+                            // For indexed images, GetPixel returns the actual color after palette lookup
+                            Color pixelColor = bitmap.GetPixel(x, y);
+                            if (colorFrequency.ContainsKey(pixelColor))
+                                colorFrequency[pixelColor]++;
+                            else
+                                colorFrequency[pixelColor] = 1;
                         }
                     }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Error processing sheet \"{sheet.Name}\": {exSheet.Message}");
-                    }
-                }
 
-                // Output the dominant colors
-                Console.WriteLine("\n=== Dominant Colors Across All Sheets ===");
-                if (colorFrequency.Count == 0)
-                {
-                    Console.WriteLine("No colors were found.");
-                }
-                else
-                {
-                    // Sort by frequency descending
-                    var sortedColors = new List<KeyValuePair<int, int>>(colorFrequency);
-                    sortedColors.Sort((a, b) => b.Value.CompareTo(a.Value));
+                    // Determine top 5 dominant colors
+                    int topN = 5;
+                    var topColors = new List<KeyValuePair<Color, int>>(colorFrequency);
+                    topColors.Sort((a, b) => b.Value.CompareTo(a.Value));
 
-                    int topCount = Math.Min(10, sortedColors.Count);
-                    for (int i = 0; i < topCount; i++)
+                    Console.WriteLine($"  Top {topN} dominant colors (by pixel count):");
+                    for (int i = 0; i < Math.Min(topN, topColors.Count); i++)
                     {
-                        int argb = sortedColors[i].Key;
-                        int count = sortedColors[i].Value;
-                        Color c = Color.FromArgb(argb);
-                        Console.WriteLine($"{i + 1}. ARGB=0x{argb:X8}  (R={c.R}, G={c.G}, B={c.B})  – Used {count} time(s)");
+                        var kv = topColors[i];
+                        Console.WriteLine($"    #{i + 1}: ARGB({kv.Key.A},{kv.Key.R},{kv.Key.G},{kv.Key.B}) - {kv.Value} pixels");
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"  Error analyzing TIFF palette: {ex.Message}");
             }
+        }
+#else
+        /// <summary>
+        /// Palette analysis is not supported on this platform (System.Drawing unavailable).
+        /// </summary>
+        private static void AnalyzeTiffPalette(string tiffFilePath)
+        {
+            Console.WriteLine("  Palette analysis skipped (System.Drawing not available on this platform).");
+        }
+#endif
+
+        /// <summary>
+        /// Removes characters that are invalid in file names.
+        /// </summary>
+        private static string SanitizeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

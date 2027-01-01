@@ -1,37 +1,42 @@
-// Title: Determine whether an Excel workbook is password‑protected (encrypted) with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if Excel file is encrypted without a password | How to programmatically detect password protection on .xlsx using Aspose.Cells | C# method to verify workbook encryption status with Aspose.Cells API | Identify encrypted Excel workbook before opening it with Aspose.Cells | Detect if an Excel workbook requires a password using Aspose.Cells in .NET
-// Tags: encrypted workbook detection Aspose.Cells | password‑protected Excel check .NET | CellsException handling for encrypted files | load workbook without password Aspose.Cells | C# workbook encryption status verification
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorkbookUtility
+namespace AsposeCellsExample
 {
-    // The IsWorkbookEncrypted function validates the file path, attempts to load the workbook with Aspose.Cells without supplying a password, and returns true when a CellsException is thrown (indicating the workbook is encrypted); otherwise it returns false, re‑throwing any unrelated exceptions.
-    public static class WorkbookHelper
+    public class WorkbookHelper
     {
         /// <param name="filePath">Full path to the workbook file.</param>
         /// <returns>True if the workbook is encrypted; otherwise, false.</returns>
         public static bool IsWorkbookEncrypted(string filePath)
         {
+            // Ensure the file exists before attempting to load it.
             if (!File.Exists(filePath))
-                throw new FileNotFoundException($"Workbook file not found: {filePath}");
+                throw new FileNotFoundException($"File not found: {filePath}");
 
             try
             {
-                // Attempt to load without a password. If the file is encrypted, a CellsException is thrown.
-                var wb = new Workbook(filePath);
-                return false; // Loaded successfully, not encrypted.
+                // Try to load the workbook without providing a password.
+                var loadOptions = new LoadOptions(LoadFormat.Auto);
+                var wb = new Workbook(filePath, loadOptions);
+                // Loaded successfully, so the workbook is not encrypted.
+                return false;
             }
-            catch (CellsException)
+            catch (CellsException ex)
             {
-                // Any CellsException during load without a password indicates encryption.
-                return true;
+                // Check if the exception indicates that a password is required.
+                if (!string.IsNullOrEmpty(ex.Message) &&
+                    ex.Message.IndexOf("Password required", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true; // Workbook is encrypted.
+                }
+
+                // Rethrow any other CellsException.
+                throw;
             }
             catch (Exception)
             {
-                // Re‑throw any other unexpected exceptions.
+                // Rethrow any unexpected exceptions.
                 throw;
             }
         }
@@ -41,19 +46,16 @@ namespace WorkbookUtility
     {
         static void Main(string[] args)
         {
-            // Example usage: provide a path as the first argument.
-            if (args.Length == 0)
-            {
-                Console.WriteLine("Please provide the workbook file path as an argument.");
-                return;
-            }
-
-            string path = args[0];
-
             try
             {
-                bool encrypted = WorkbookHelper.IsWorkbookEncrypted(path);
-                Console.WriteLine($"Workbook encrypted: {encrypted}");
+                string filePath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+                // Verify the file exists before processing.
+                if (!File.Exists(filePath))
+                    throw new FileNotFoundException($"File not found: {filePath}");
+
+                bool isEncrypted = WorkbookHelper.IsWorkbookEncrypted(filePath);
+                Console.WriteLine($"Workbook \"{filePath}\" encrypted: {isEncrypted}");
             }
             catch (FileNotFoundException fnfEx)
             {
@@ -61,7 +63,7 @@ namespace WorkbookUtility
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

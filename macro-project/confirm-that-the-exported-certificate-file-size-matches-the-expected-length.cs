@@ -1,60 +1,106 @@
-// Title: C# – Verify the size of a PDF exported from an Excel workbook using Aspose.Cells
-// Common Searches: c# how to check the byte size of a PDF created with Aspose.Cells | aspose.cells verify exported PDF file length matches expected value | compare actual PDF size to expected bytes after SaveFormat.Pdf in C# | validate workbook to PDF conversion size using Aspose.Cells API | c# code to throw exception when exported PDF size is incorrect with Aspose.Cells
-// Tags: Aspose.Cells PDF export size verification | C# compare exported PDF byte length | Aspose.Cells SaveFormat.Pdf file size check | expected file size validation Aspose.Cells | invalid PDF size exception Aspose.Cells
+// Title: How to export a VBA project certificate and verify the exported .cer file size matches the raw certificate data using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export VBA project certificate to .cer and compare file size with CertRawData | verify exported certificate byte length equals raw certificate data in Aspose.Cells workbook | C# code to check if VBA project is signed and validate exported certificate size with Aspose.Cells | how to write VBA certificate bytes to a file and ensure file size matches using Aspose.Cells for .NET | Aspose.Cells load workbook retrieve CertRawData length for certificate size verification
+// Tags: Aspose.Cells VBA certificate extraction | VbaProject CertRawData retrieval | C# verify exported .cer file size | certificate byte length validation in .NET | compare raw certificate data size with file size
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// Loads an Excel workbook, saves it as a PDF with Aspose.Cells, reads the resulting file's byte length, and optionally compares it to a predefined expected size, throwing an InvalidOperationException when the sizes differ.
-class Program
+namespace AsposeCellsCertificateCheck
 {
-    static void Main()
+    // The example loads a workbook with Aspose.Cells, accesses its VbaProject, confirms the project is signed, extracts the raw certificate bytes via CertRawData, writes them to a .cer file, then checks that the exported file size matches the original byte length, reporting success or failure.
+    class Program
     {
-        try
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
+            Console.WriteLine("Aspose.Cells VBA Certificate Export and Size Verification");
+            Console.WriteLine("------------------------------------------------------");
 
-            // Verify that the input workbook exists before loading
-            if (!File.Exists(inputPath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: Program.exe <SignedWorkbookPath> [ExportedCertificatePath]");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
+            string exportPath = args.Length > 1 ? args[1] : "ExportedCertificate.cer";
 
-            // Export the workbook to PDF
-            string exportedFilePath = "exported.pdf";
-            workbook.Save(exportedFilePath, SaveFormat.Pdf);
-
-            // Define the expected file size in bytes (set to 0 to skip verification)
-            long expectedFileSize = 0; // TODO: set the expected length if verification is required
-
-            // Get the actual size of the exported file
-            long actualFileSize = new FileInfo(exportedFilePath).Length;
-
-            // Verify file size only when an expected size is provided (>0)
-            if (expectedFileSize > 0 && actualFileSize != expectedFileSize)
+            if (!File.Exists(workbookPath))
             {
-                throw new InvalidOperationException(
-                    $"Exported file size mismatch. Expected: {expectedFileSize} bytes, Actual: {actualFileSize} bytes.");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
 
-            Console.WriteLine("Export completed successfully.");
-            if (expectedFileSize > 0)
+            try
             {
-                Console.WriteLine("Exported file size matches the expected length.");
+                // Load the workbook; LoadOptions with Auto format works for any supported type
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
+                using (Workbook workbook = new Workbook(workbookPath, loadOptions))
+                {
+                    VbaProject vbaProject = workbook.VbaProject;
+
+                    if (vbaProject == null)
+                    {
+                        Console.WriteLine("The workbook does not contain a VBA project.");
+                        return;
+                    }
+
+                    Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
+                    Console.WriteLine($"IsSigned: {vbaProject.IsSigned}");
+
+                    if (!vbaProject.IsSigned)
+                    {
+                        Console.WriteLine("The VBA project is not signed. No certificate data available.");
+                        return;
+                    }
+
+                    // Retrieve the raw certificate data
+                    byte[] certData = vbaProject.CertRawData;
+
+                    if (certData == null || certData.Length == 0)
+                    {
+                        Console.WriteLine("Certificate raw data is empty.");
+                        return;
+                    }
+
+                    Console.WriteLine($"Certificate raw data length (bytes): {certData.Length}");
+
+                    try
+                    {
+                        // Write the certificate data to the specified file
+                        File.WriteAllBytes(exportPath, certData);
+                        Console.WriteLine($"Certificate exported to: {Path.GetFullPath(exportPath)}");
+                    }
+                    catch (Exception writeEx)
+                    {
+                        Console.WriteLine($"Failed to write certificate file: {writeEx.Message}");
+                        return;
+                    }
+
+                    // Verify file size matches the expected length
+                    FileInfo exportedFileInfo = new FileInfo(exportPath);
+                    long fileSize = exportedFileInfo.Length;
+
+                    Console.WriteLine($"Exported file size (bytes): {fileSize}");
+
+                    if (fileSize == certData.Length)
+                    {
+                        Console.WriteLine("Success: Exported file size matches the certificate raw data length.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Failure: Exported file size does NOT match the certificate raw data length.");
+                    }
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Exported file size: {actualFileSize} bytes.");
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

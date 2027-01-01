@@ -1,43 +1,55 @@
-// Title: How to load a FODS workbook, change its default font to Arial, and save it as an ODS file using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells change default workbook font before saving to ODS | Load FODS file and export to ODS with custom default style in .NET | Aspose.Cells example for setting default font of a spreadsheet and converting FODS to ODS | Programmatically convert FODS to ODS while applying Arial as default font using C# | Handle missing FODS file error when converting to ODS with Aspose.Cells
-// Tags: load FODS workbook Aspose.Cells | modify default workbook font C# | export workbook to ODS format | FODS to ODS conversion Aspose.Cells | default style change Aspose.Cells
+// Title: Load a FODS spreadsheet, set the workbook’s default font to Calibri, and save it as an ODS file with Aspose.Cells for .NET
+// Common Searches: C# how to load a .fods file with Aspose.Cells and change the default font | Aspose.Cells convert FODS to ODS while applying a new default style in .NET | set workbook default font for all cells using Aspose.Cells C# | apply Calibri font to existing cells in an OpenDocument spreadsheet with Aspose.Cells | save modified OpenDocument Spreadsheet as .ods using Aspose.Cells .NET
+// Tags: load FODS workbook Aspose.Cells | set workbook default font Aspose.Cells | apply default style to all cells C# | save as ODS format Aspose.Cells | convert OpenDocument spreadsheet .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the input FODS file, loads it into an Aspose.Cells Workbook, updates the workbook's default style to use the Arial font, and then saves the workbook as an ODS document, with error handling for file access and conversion issues.
+// The example demonstrates loading a FODS workbook with Aspose.Cells, updating the workbook's default font to Calibri, optionally applying that font to all existing cells, and then saving the result as an ODS file, including error handling for missing files and runtime exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "input.fods";
-        const string outputFile = "output.ods";
+        // Define input and output file paths
+        string inputPath = "input.fods";
+        string outputPath = "output.ods";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Error: Input file '{inputFile}' was not found.");
+            Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
             return;
         }
 
         try
         {
             // Load the FODS workbook
-            Workbook workbook = new Workbook(inputFile);
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Fods);
+            Workbook workbook = new Workbook(inputPath, loadOptions);
 
             // Change the default font for the workbook
-            workbook.DefaultStyle.Font.Name = "Arial";
+            // This sets the font used by the default style (applied to cells without an explicit style)
+            workbook.DefaultStyle.Font.Name = "Calibri";
 
-            // Save the workbook as an ODS document
-            workbook.Save(outputFile, SaveFormat.Ods);
+            // Optionally apply the new default font to all existing cells
+            Style defaultStyle = workbook.CreateStyle();
+            defaultStyle.Font.Name = "Calibri";
+            StyleFlag flag = new StyleFlag { Font = true };
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.Cells.ApplyStyle(defaultStyle, flag);
+            }
 
-            Console.WriteLine($"Workbook successfully saved to '{outputFile}'.");
+            // Save the workbook as an ODS file
+            workbook.Save(outputPath, SaveFormat.Ods);
+
+            Console.WriteLine($"Workbook successfully converted and saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors (e.g., loading, saving, Aspose.Cells specific issues)
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

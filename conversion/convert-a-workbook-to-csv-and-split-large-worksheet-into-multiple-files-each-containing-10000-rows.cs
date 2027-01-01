@@ -1,90 +1,135 @@
-// Title: Split a large Excel worksheet into 10,000‑row CSV files using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# split worksheet into multiple CSV files with 10k rows each | How to export Excel data to CSV in 10,000‑row chunks using Aspose.Cells .NET | C# code to convert a large XLSX workbook to several CSV files of 10000 rows | Saving parts of an Excel sheet as separate CSV files with Aspose.Cells | Chunked CSV export from Excel workbook using TxtSaveOptions in C#
-// Tags: Aspose.Cells split worksheet to CSV chunks | Csv export with TxtSaveOptions in C# | Chunked CSV generation from Excel using Aspose.Cells | Copy cells between workbooks Aspose.Cells | Large Excel to multiple CSV files .NET
+// Title: Convert an Excel workbook to CSV and split a large worksheet into 10,000‑row CSV chunks with Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# export first worksheet to CSV and split into 10k‑row files | C# code to save an Excel sheet as CSV and create multiple CSV parts of 10000 rows each using Aspose.Cells | How to chunk a large Excel worksheet into separate CSV files with Aspose.Cells .NET | Generate multiple CSV files from one Excel workbook with a row limit using Aspose.Cells | Split Excel data into 10,000‑row CSV chunks programmatically in .NET
+// Tags: Aspose.Cells workbook to CSV conversion | CSV chunking with TxtSaveOptions | split worksheet rows into multiple CSV files C# | export active sheet as CSV Aspose.Cells | row‑wise Excel to CSV splitting .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-namespace AsposeCellsSplitCsv
+namespace WorkbookToCsvAndSplit
 {
-    // The example loads an XLSX workbook, determines the total rows in the first worksheet, and iterates through the data in 10,000‑row blocks. For each block it creates a new workbook, copies non‑null cells (preserving values and styles), and saves the block as a CSV file using TxtSaveOptions with SaveFormat.CSV. Output files are named sequentially (output_part_1.csv, output_part_2.csv, …). The code includes file existence checks and exception handling for robust execution.
+    // The example loads an Excel workbook, saves the active worksheet as a full CSV file, then iterates through the first sheet copying rows in batches of 10,000 into new workbooks. Each batch is saved as a separate CSV file using TxtSaveOptions with a comma delimiter, producing a set of 10,000‑row CSV chunks in a specified output folder.
     class Program
     {
-        static void Main()
+        // Size of each split file (number of rows)
+        private const int ChunkSize = 10000;
+
+        static void Main(string[] args)
         {
+            // Paths – adjust as needed or pass via command‑line arguments
+            string inputWorkbookPath = "input.xlsx";
+            string fullCsvPath = "full_output.csv";
+            string splitOutputFolder = "splits";
+
+            // Validate input file existence
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.Error.WriteLine($"Error: Input workbook \"{inputWorkbookPath}\" does not exist.");
+                return;
+            }
+
+            // Ensure the splits folder exists
             try
             {
-                const string inputPath = "input.xlsx";
-
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                Workbook sourceWorkbook;
-
-                // Attempt to load the workbook; handle password‑protected files gracefully
-                try
-                {
-                    sourceWorkbook = new Workbook(inputPath);
-                }
-                catch (CellsException ex)
-                {
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                    return;
-                }
-
-                // Use the first worksheet as the source
-                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-
-                // Total rows that contain data (zero‑based, so add 1 for count)
-                int totalRows = sourceSheet.Cells.MaxDataRow + 1;
-
-                const int rowsPerFile = 10000; // Maximum rows per CSV file
-                int fileIndex = 1;
-
-                // Process rows in chunks
-                for (int startRow = 0; startRow < totalRows; startRow += rowsPerFile)
-                {
-                    int endRow = Math.Min(startRow + rowsPerFile - 1, totalRows - 1);
-
-                    // Create a new workbook for the current chunk
-                    Workbook chunkWorkbook = new Workbook();
-                    Worksheet chunkSheet = chunkWorkbook.Worksheets[0];
-
-                    // Copy cells from source to chunk workbook
-                    for (int r = startRow; r <= endRow; r++)
-                    {
-                        for (int c = 0; c <= sourceSheet.Cells.MaxDataColumn; c++)
-                        {
-                            Cell srcCell = sourceSheet.Cells[r, c];
-                            if (srcCell != null && srcCell.Type != CellValueType.IsNull)
-                            {
-                                Cell destCell = chunkSheet.Cells[r - startRow, c];
-                                destCell.PutValue(srcCell.Value);
-                                // Preserve style (optional)
-                                destCell.SetStyle(srcCell.GetStyle());
-                            }
-                        }
-                    }
-
-                    // Save the chunk as CSV
-                    TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
-                    string outputFileName = $"output_part_{fileIndex}.csv";
-                    chunkWorkbook.Save(outputFileName, csvOptions);
-                    Console.WriteLine($"Saved: {outputFileName}");
-
-                    fileIndex++;
-                }
+                Directory.CreateDirectory(splitOutputFolder);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.Error.WriteLine($"Error creating output directory \"{splitOutputFolder}\": {ex.Message}");
+                return;
             }
+
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputWorkbookPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error loading workbook \"{inputWorkbookPath}\": {ex.Message}");
+                return;
+            }
+
+            // -------------------------------------------------
+            // 1. Convert the whole workbook (active sheet) to CSV
+            // -------------------------------------------------
+            TxtSaveOptions csvOptions = new TxtSaveOptions
+            {
+                Separator = ',',          // Use comma as delimiter
+                ExportAllSheets = false   // Export only the active sheet
+            };
+
+            try
+            {
+                workbook.Save(fullCsvPath, csvOptions);
+                Console.WriteLine($"Full workbook saved as CSV to \"{fullCsvPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error saving full CSV: {ex.Message}");
+                // Continue to splitting even if full export fails
+            }
+
+            // -------------------------------------------------
+            // 2. Split the first worksheet into chunks of 10,000 rows
+            // -------------------------------------------------
+            if (workbook.Worksheets.Count == 0)
+            {
+                Console.Error.WriteLine("The workbook contains no worksheets.");
+                return;
+            }
+
+            Worksheet sourceSheet = workbook.Worksheets[0];
+            int totalRows = sourceSheet.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based
+            int totalColumns = sourceSheet.Cells.MaxDataColumn + 1;
+
+            if (totalRows == 0)
+            {
+                Console.WriteLine("The source worksheet contains no data. No split files will be created.");
+                return;
+            }
+
+            int chunkIndex = 1;
+            for (int startRow = 0; startRow < totalRows; startRow += ChunkSize)
+            {
+                int rowsInChunk = Math.Min(ChunkSize, totalRows - startRow);
+
+                // Create a new workbook for this chunk
+                Workbook chunkWorkbook = new Workbook();
+                Worksheet chunkSheet = chunkWorkbook.Worksheets[0];
+
+                // Copy cell values (styles are not required for CSV output)
+                for (int r = 0; r < rowsInChunk; r++)
+                {
+                    for (int c = 0; c < totalColumns; c++)
+                    {
+                        Cell sourceCell = sourceSheet.Cells[startRow + r, c];
+                        if (sourceCell != null && sourceCell.Type != CellValueType.IsNull)
+                        {
+                            // Preserve the raw value (string, number, date, etc.)
+                            chunkSheet.Cells[r, c].PutValue(sourceCell.Value);
+                        }
+                    }
+                }
+
+                // Save the chunk as CSV
+                string chunkFileName = Path.Combine(splitOutputFolder, $"chunk_{chunkIndex}.csv");
+                try
+                {
+                    chunkWorkbook.Save(chunkFileName, csvOptions);
+                    Console.WriteLine($"Chunk {chunkIndex} saved with {rowsInChunk} rows to \"{chunkFileName}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Error saving chunk {chunkIndex}: {ex.Message}");
+                    // Continue with next chunk
+                }
+
+                chunkIndex++;
+            }
+
+            Console.WriteLine("Processing completed.");
         }
     }
 }

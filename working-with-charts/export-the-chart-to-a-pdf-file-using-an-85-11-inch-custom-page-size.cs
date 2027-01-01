@@ -1,55 +1,69 @@
-// Title: Export a worksheet chart to a PDF with letter‑size (8.5 × 11 in) using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export chart to PDF with 8.5x11 page size | How to set PDF page dimensions to letter size when saving a chart in Aspose.Cells | Saving an Excel column chart as PDF using PdfSaveOptions in .NET | Aspose.Cells one page per sheet PDF export example for charts | Configure page setup for PDF output of a chart with Aspose.Cells C#
-// Tags: Aspose.Cells chart PDF export | C# PdfSaveOptions OnePagePerSheet | letter size PDF page setup Aspose.Cells | export column chart to PDF | worksheet chart to PDF Aspose.Cells
+// Title: Export a column chart to a PDF file with an 8.5 × 11 inch custom page size using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export chart to PDF with specific page dimensions | how to set custom page width and height when converting an Excel chart to PDF in .NET | center chart on PDF page using Aspose.Cells Chart.ToPdf method | export column chart as PDF with 8.5x11 inches page size in C# | Aspose.Cells chart PDF conversion page layout alignment example
+// Tags: chart to pdf custom page size Aspose.Cells | column chart pdf export Aspose.Cells | set pdf page dimensions chart Aspose.Cells | chart alignment on pdf page Aspose.Cells | Chart.ToPdf page layout options
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Rendering;
 
-// The example creates a workbook, adds a column chart sourced from cells A1:A3, configures PdfSaveOptions to place one page per sheet, and saves the workbook (including the chart) as a PDF file named Chart.pdf, producing a letter‑size (8.5 × 11 in) document.
-class ExportChartToPdf
+namespace ExportChartToPdf
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, builds a column chart, and uses Chart.ToPdf to generate a PDF named ChartExport_8_5x11.pdf with an 8.5 × 11 inch page size, centering the chart horizontally and vertically.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define output PDF file path
+            string pdfOutputPath = "ChartExport_8_5x11.pdf";
 
-            // Populate some data for the chart
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
-
-            // Add a column chart and set its data source
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 7);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("A1:A3", true);
-            chart.Title.Text = "Sample Chart";
-
-            // Optional: configure PDF save options (one page per sheet)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                OnePagePerSheet = true
-            };
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Ensure the output directory exists
-            string outputPath = "Chart.pdf";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["A3"].PutValue("Bananas");
+                sheet.Cells["A4"].PutValue("Cherries");
+
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(80);
+                sheet.Cells["B4"].PutValue(150);
+
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 12);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Optional: set a title for the chart
+                chart.Title.Text = "Fruit Sales";
+
+                // Export the chart to PDF with custom page size 8.5 x 11 inches,
+                // centered horizontally and vertically on the page.
+                chart.ToPdf(
+                    pdfOutputPath,
+                    8.5f,                     // desired page width in inches
+                    11f,                      // desired page height in inches
+                    PageLayoutAlignmentType.Center, // horizontal alignment
+                    PageLayoutAlignmentType.Center  // vertical alignment
+                );
+
+                Console.WriteLine($"Chart successfully exported to PDF: {pdfOutputPath}");
             }
-
-            // Save the workbook (which contains the chart) as a PDF file
-            workbook.Save(outputPath, pdfOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while exporting the chart to PDF:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

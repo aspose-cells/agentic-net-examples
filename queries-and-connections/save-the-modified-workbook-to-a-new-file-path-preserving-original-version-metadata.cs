@@ -1,64 +1,152 @@
-// Title: Save a modified Excel workbook to a new file while keeping the original format using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook to different location preserving original Excel format | How to map source file extension to SaveFormat in Aspose.Cells | Create missing directory before saving an Excel file with Aspose.Cells in C# | Load, edit, and re‑save an existing .xlsx file without changing its version using Aspose.Cells | Save modified workbook to new path while retaining original version metadata Aspose.Cells
-// Tags: save workbook with original Excel version Aspose.Cells | map file extension to Aspose.Cells SaveFormat | ensure output directory exists before saving | edit cell and re‑save workbook Aspose.Cells | preserve Excel metadata during save Aspose.Cells
+// Title: How to preserve original Excel workbook version and built‑in document properties when saving a modified file with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells keep original Excel built‑in properties after modifying and saving workbook | save modified workbook without losing author, version, and created date using Aspose.Cells .NET | reapply original document metadata to a new .xlsx file after changes with Aspose.Cells | preserve Excel file metadata (author, revision, company) when using Aspose.Cells Save method | copy built‑in document properties from source workbook to destination workbook in C#
+// Tags: preserve built‑in document properties Aspose.Cells | reapply original Excel metadata after Save | transfer workbook properties between .xlsx files C# | retain version and author info when saving with Aspose.Cells | copy document properties programmatically Aspose.Cells .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace PreserveWorkbookMetadata
 {
-    // The example loads an existing Excel file, updates cell A1, determines the correct SaveFormat based on the original file's extension, creates the target folder if it does not exist, and saves the modified workbook to a new location while preserving the original version and format metadata.
+    // The example loads an existing Excel workbook, captures its built‑in document properties (author, title, version, timestamps, etc.), modifies the worksheet, saves the file, reloads it, reapplies the captured properties, and saves again so that the original metadata is retained in the final .xlsx file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Paths for the original and modified workbooks
-            string originalFilePath = @"C:\Path\To\OriginalWorkbook.xlsx";
-            string newFilePath = @"C:\Path\To\ModifiedWorkbook.xlsx";
+            // Paths – adjust as needed
+            string sourcePath = "input.xlsx";
+            string destinationPath = "output_preserved_metadata.xlsx";
 
+            // Ensure source file exists
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file \"{sourcePath}\" not found.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 1. Load the original workbook (the one whose metadata we want to keep)
+            // -----------------------------------------------------------------
+            Workbook originalWorkbook;
             try
             {
-                // Verify that the original file exists
-                if (!File.Exists(originalFilePath))
-                {
-                    Console.WriteLine($"Original file not found: {originalFilePath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(originalFilePath);
-
-                // ----- Modify the workbook as needed -----
-                // Example modification: write a value to cell A1 of the first worksheet
-                workbook.Worksheets[0].Cells["A1"].PutValue("Modified");
-
-                // Determine the appropriate SaveFormat based on the original file extension
-                SaveFormat saveFormat = GetSaveFormatFromExtension(originalFilePath);
-
-                // Ensure the target directory exists
-                string targetDir = Path.GetDirectoryName(newFilePath);
-                if (!Directory.Exists(targetDir))
-                {
-                    Directory.CreateDirectory(targetDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(newFilePath, saveFormat);
-                Console.WriteLine($"Workbook saved successfully to: {newFilePath}");
+                originalWorkbook = new Workbook(sourcePath);
             }
             catch (Exception ex)
             {
-                // Runtime safety: capture and display any errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load source workbook \"{sourcePath}\": {ex.Message}");
+                return;
             }
-        }
 
-        // Helper method to map file extension to Aspose.Cells SaveFormat
-        private static SaveFormat GetSaveFormatFromExtension(string filePath)
-        {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            return extension == ".xls" ? SaveFormat.Excel97To2003 : SaveFormat.Xlsx;
+            // -----------------------------------------------------------------
+            // 2. Capture the built‑in document properties (these contain version info)
+            // -----------------------------------------------------------------
+            var originalBuiltInProps = originalWorkbook.BuiltInDocumentProperties;
+
+            // Store the values we care about
+            var preservedProps = new
+            {
+                Author = originalBuiltInProps.Author,
+                Title = originalBuiltInProps.Title,
+                Subject = originalBuiltInProps.Subject,
+                Keywords = originalBuiltInProps.Keywords,
+                Comments = originalBuiltInProps.Comments,
+                Category = originalBuiltInProps.Category,
+                Manager = originalBuiltInProps.Manager,
+                Company = originalBuiltInProps.Company,
+                LastSavedBy = originalBuiltInProps.LastSavedBy,
+                RevisionNumber = originalBuiltInProps.RevisionNumber,
+                Version = originalBuiltInProps.Version,
+                CreatedTime = originalBuiltInProps.CreatedTime,
+                LastPrinted = originalBuiltInProps.LastPrinted
+                // Note: LastModified and ApplicationName are not available in this API version
+            };
+
+            // -----------------------------------------------------------------
+            // 3. Modify the workbook as required
+            // -----------------------------------------------------------------
+            try
+            {
+                // Example modification: write a value into cell A1 of the first worksheet
+                Worksheet ws = originalWorkbook.Worksheets[0];
+                ws.Cells["A1"].PutValue("Modified by PreserveWorkbookMetadata program");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while modifying workbook: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 4. Save the modified workbook to the destination path
+            // -----------------------------------------------------------------
+            try
+            {
+                originalWorkbook.Save(destinationPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Modified workbook saved to \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save modified workbook: {ex.Message}");
+                return;
+            }
+
+            // Ensure the saved file exists before re‑opening
+            if (!File.Exists(destinationPath))
+            {
+                Console.WriteLine($"Destination file \"{destinationPath}\" was not created.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Re‑open the newly saved workbook and re‑apply the preserved metadata
+            // -----------------------------------------------------------------
+            Workbook destinationWorkbook;
+            try
+            {
+                destinationWorkbook = new Workbook(destinationPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to reload destination workbook: {ex.Message}");
+                return;
+            }
+
+            var destBuiltInProps = destinationWorkbook.BuiltInDocumentProperties;
+
+            // Apply the preserved values
+            destBuiltInProps.Author = preservedProps.Author;
+            destBuiltInProps.Title = preservedProps.Title;
+            destBuiltInProps.Subject = preservedProps.Subject;
+            destBuiltInProps.Keywords = preservedProps.Keywords;
+            destBuiltInProps.Comments = preservedProps.Comments;
+            destBuiltInProps.Category = preservedProps.Category;
+            destBuiltInProps.Manager = preservedProps.Manager;
+            destBuiltInProps.Company = preservedProps.Company;
+            destBuiltInProps.LastSavedBy = preservedProps.LastSavedBy;
+            destBuiltInProps.RevisionNumber = preservedProps.RevisionNumber;
+            destBuiltInProps.Version = preservedProps.Version;
+            destBuiltInProps.CreatedTime = preservedProps.CreatedTime;
+            destBuiltInProps.LastPrinted = preservedProps.LastPrinted;
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook again – now it contains the original metadata
+            // -----------------------------------------------------------------
+            try
+            {
+                destinationWorkbook.Save(destinationPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Metadata successfully preserved in \"{destinationPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook with preserved metadata: {ex.Message}");
+            }
+
+            // Optional: preserve custom document properties similarly
+            // foreach (var prop in originalWorkbook.CustomDocumentProperties)
+            // {
+            //     destinationWorkbook.CustomDocumentProperties.Add(prop.Name, prop.Value);
+            // }
         }
     }
 }

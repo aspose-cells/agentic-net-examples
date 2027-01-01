@@ -1,80 +1,76 @@
-// Title: Create a rectangle shape linked to a cell and show a custom formatted date using the TEXT function in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# link a shape to a cell with a TEXT formula for custom date format | How to display a formatted date inside a rectangle shape using Aspose.Cells | Verify shape text after calling Workbook.CalculateFormula in Aspose.Cells | Add a shape and bind its text to cell A1 date value in Aspose.Cells .NET
-// Tags: add rectangle shape with formula Aspose.Cells | shape text bound to cell via TEXT function | custom date format in shape Aspose.Cells | recalculate formulas for shape text C# | validate shape displayed text Aspose.Cells | save workbook containing linked shape .NET
+// Title: Add a rectangle shape linked to a cell via the TEXT function for custom date formatting and validate the displayed date with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# link shape text to a cell using TEXT formula | display formatted date inside an Excel shape with Aspose.Cells | verify that a shape shows the same date as a worksheet cell in C# | calculate formulas so shape text is evaluated in Aspose.Cells .NET | save workbook with a shape containing a custom date format using Aspose.Cells
+// Tags: shape TEXT formula linking to worksheet cell Aspose.Cells | formatted date display in Excel shape C# | formula calculation for shape text Aspose.Cells | date parsing from shape text verification C# | export workbook with linked shape Aspose.Cells Xlsx
 
+using System;
+using System.Globalization;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System;
-using System.IO;
 
-// The example creates a workbook, writes a DateTime to cell A1, applies a short date style, adds a rectangle shape, sets the shape's text to a TEXT formula that formats the cell value as "dd-MMM-yyyy", recalculates formulas, compares the shape's displayed text with the expected formatted date, and saves the file as output.xlsx.
-class Program
+namespace ShapeLinkDateDemo
 {
-    static void Main()
+    // The example creates a new workbook, writes a specific DateTime to cell A1, adds a rectangle shape, sets its Text property to the Excel TEXT formula ("=TEXT(A1,\"dd-MMM-yyyy\")"), forces formula calculation, reads the evaluated shape text, parses it back to a DateTime, compares it with the original date to confirm correctness, and finally saves the workbook as an .xlsx file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Insert a date value into cell A1
-            DateTime sampleDate = new DateTime(2023, 12, 25);
-            worksheet.Cells["A1"].PutValue(sampleDate);
+            // ------------------------------------------------------------
+            // 1. Put a known date value into cell A1
+            // ------------------------------------------------------------
+            DateTime originalDate = new DateTime(2023, 12, 31);
+            // Excel stores dates as numbers; PutValue will handle DateTime correctly
+            sheet.Cells["A1"].PutValue(originalDate);
 
-            // Apply a short date number format to the cell (optional)
-            Style dateStyle = workbook.CreateStyle();
-            dateStyle.Number = 14; // built‑in short date format
-            worksheet.Cells["A1"].SetStyle(dateStyle);
+            // ------------------------------------------------------------
+            // 2. Add a rectangle shape that will display the formatted date
+            // ------------------------------------------------------------
+            // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height
+            Shape shape = sheet.Shapes.AddRectangle(2, 0, 0, 0, 200, 50);
 
-            // Add a rectangle shape to the worksheet
-            // In newer Aspose.Cells versions AddShape returns the created Shape directly
-            Shape shape = worksheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                5,   // upper left row
-                0,   // upper left column
-                5,   // top offset (pixels)
-                0,   // left offset (pixels)
-                200, // width (pixels)
-                50   // height (pixels)
-            );
-
-            // Link the shape's text to cell A1 using TEXT for a custom date format
+            // Set a custom text that links to the cell using the TEXT function
+            // The TEXT function formats the date as "dd-MMM-yyyy"
             shape.Text = "=TEXT(A1,\"dd-MMM-yyyy\")";
 
-            // Recalculate formulas so the shape displays the evaluated text
+            // ------------------------------------------------------------
+            // 3. Calculate all formulas so the shape text is evaluated
+            // ------------------------------------------------------------
             workbook.CalculateFormula();
 
-            // Verify that the shape's displayed text matches the expected formatted date
-            string expectedText = sampleDate.ToString("dd-MMM-yyyy");
-            string actualText = shape.Text; // after calculation this holds the result
+            // ------------------------------------------------------------
+            // 4. Retrieve the evaluated text from the shape
+            // ------------------------------------------------------------
+            string shapeText = shape.Text;
+            Console.WriteLine($"Shape evaluated text: {shapeText}");
 
-            Console.WriteLine($"Expected: {expectedText}");
-            Console.WriteLine($"Actual  : {actualText}");
-            Console.WriteLine($"Verification: {(expectedText == actualText ? "Passed" : "Failed")}");
-
-            // Save the workbook (optional)
-            string outputPath = "output.xlsx";
+            // ------------------------------------------------------------
+            // 5. Verify that the shape text represents the same date as the original cell
+            // ------------------------------------------------------------
+            bool verificationPassed = false;
             try
             {
-                // Ensure the directory exists before saving
-                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                DateTime parsedDate = DateTime.ParseExact(shapeText, "dd-MMM-yyyy", CultureInfo.InvariantCulture);
+                verificationPassed = parsedDate.Date == originalDate.Date;
+                Console.WriteLine($"Parsed date from shape: {parsedDate:yyyy-MM-dd}");
             }
-            catch (Exception saveEx)
+            catch (FormatException fe)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine($"Failed to parse shape text as date: {fe.Message}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+
+            Console.WriteLine(verificationPassed
+                ? "Verification succeeded: shape displays the correct formatted date."
+                : "Verification failed: shape does not display the expected date.");
+
+            // ------------------------------------------------------------
+            // 6. Save the workbook for visual inspection (optional)
+            // ------------------------------------------------------------
+            string outputPath = "ShapeLinkDate.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

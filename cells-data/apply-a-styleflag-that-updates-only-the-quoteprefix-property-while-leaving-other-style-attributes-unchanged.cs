@@ -1,39 +1,74 @@
-// Title: How to use Aspose.Cells StyleFlag to change only the QuotePrefix of a cell in C#
-// Common Searches: Aspose.Cells C# set QuotePrefix without affecting other cell styles | Use StyleFlag to update only QuotePrefix property in Aspose.Cells workbook | Preserve existing cell formatting while enabling QuotePrefix in Aspose.Cells | C# Aspose.Cells SetStyle with selective StyleFlag for QuotePrefix | Apply QuotePrefix to a cell using Aspose.Cells StyleFlag example
-// Tags: StyleFlag selective update Aspose.Cells | QuotePrefix cell style Aspose.Cells | preserve existing formatting Aspose.Cells | SetStyle with flag Aspose.Cells | Excel cell style modification Aspose.Cells
+// Title: How to use Aspose.Cells StyleFlag to change only the QuotePrefix of a cell in C# without affecting other formatting
+// Common Searches: Aspose.Cells C# set QuotePrefix flag only on a single cell | Apply StyleFlag to modify QuotePrefix while keeping existing cell style unchanged | Change cell to text using QuotePrefix in Aspose.Cells without altering other style attributes | C# Aspose.Cells example for updating the QuotePrefix property with StyleFlag | Preserve cell formatting while toggling QuotePrefix with Aspose.Cells
+// Tags: Aspose.Cells StyleFlag QuotePrefix | selective cell style update C# | preserve existing formatting Aspose.Cells | set cell as text QuotePrefix Aspose | StyleFlag usage example Aspose.Cells
 
-using System.Drawing;
+using System;
 using Aspose.Cells;
 
-// Creates a workbook, applies a red font to cell A1, then defines a StyleFlag that enables only the QuotePrefix flag. Using SetStyle with this flag updates just the QuotePrefix property while all other cell formatting remains unchanged, and saves the workbook as Output.xlsx.
+// Demonstrates creating a workbook, writing a value to cell A1, and using a StyleFlag that enables only the QuotePrefix property to toggle the cell's text treatment on and off while leaving all other style attributes untouched, saving separate files for each state.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Access the target cell (e.g., A1)
-        Cell cell = sheet.Cells["A1"];
+            // Target cell
+            Cell cell = cells["A1"];
+            cell.PutValue("123456"); // Value that looks like a number
 
-        // Example: set an initial style attribute to show it remains unchanged
-        Style initialStyle = cell.GetStyle();
-        initialStyle.Font.Color = Color.Red;
-        cell.SetStyle(initialStyle);
+            // -----------------------------------------------------------------
+            // 1) Apply QuotePrefix = true (treat as text)
+            // -----------------------------------------------------------------
+            // Create a style with QuotePrefix set to true
+            Style style = workbook.CreateStyle();
+            style.QuotePrefix = true;
 
-        // Prepare a new style with only the QuotePrefix property set
-        Style quoteStyle = cell.GetStyle();
-        quoteStyle.QuotePrefix = true;
+            // Create a StyleFlag that enables only the QuotePrefix property
+            StyleFlag flag = new StyleFlag
+            {
+                QuotePrefix = true   // all other flags remain false
+            };
 
-        // Define a StyleFlag that enables updating only QuotePrefix
-        StyleFlag flag = new StyleFlag();
-        flag.QuotePrefix = true; // other flags remain false
+            // Apply the style to the cell using the flag
+            cell.SetStyle(style, flag);
 
-        // Apply the style using the flag; only QuotePrefix will be updated
-        cell.SetStyle(quoteStyle, flag);
+            // Verify the applied style
+            Console.WriteLine("After setting QuotePrefix = true:");
+            Console.WriteLine($"QuotePrefix flag on cell: {cell.GetStyle().QuotePrefix}");
+            Console.WriteLine($"Cell displayed value (Excel will treat as text).");
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+            // Save the workbook
+            string fileTrue = "QuotePrefixTrue.xlsx";
+            workbook.Save(fileTrue);
+            Console.WriteLine($"Workbook saved as \"{fileTrue}\".");
+
+            // -----------------------------------------------------------------
+            // 2) Change QuotePrefix to false while keeping other attributes unchanged
+            // -----------------------------------------------------------------
+            // Update the style object
+            style.QuotePrefix = false;
+
+            // The flag still has QuotePrefix = true so the change will be applied
+            cell.SetStyle(style, flag);
+
+            // Verify the change
+            Console.WriteLine("\nAfter setting QuotePrefix = false:");
+            Console.WriteLine($"QuotePrefix flag on cell: {cell.GetStyle().QuotePrefix}");
+
+            // Save the workbook again
+            string fileFalse = "QuotePrefixFalse.xlsx";
+            workbook.Save(fileFalse);
+            Console.WriteLine($"Workbook saved as \"{fileFalse}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

@@ -1,92 +1,147 @@
-// Title: Merge multiple Excel workbooks and verify that all worksheet charts are retained using Aspose.Cells for .NET
-// Common Searches: how to merge multiple .xlsx files and keep charts using Aspose.Cells C# | validate chart count after copying worksheets with Aspose.Cells in .NET | copy worksheets with embedded charts to a new workbook using Aspose.Cells | Aspose.Cells AddCopy method preserving charts when combining workbooks | check for missing charts after merging Excel workbooks with Aspose.Cells
-// Tags: Aspose.Cells workbook merging preserving charts | AddCopy method copy worksheet with charts | chart integrity check Aspose.Cells | combine Excel files chart retention .NET | verify merged workbook charts C#
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a list of source .xlsx files, records the number of charts on each worksheet, copies each worksheet into a new workbook using Workbook.Worksheets.AddCopy, then iterates the combined workbook to compare actual chart counts with the recorded values, reporting any mismatches before saving the merged workbook.
-class ChartCombiner
+namespace ChartCombinationVerifier
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // List of source workbook file paths to combine
+            // -----------------------------------------------------------------
+            // 1. Define source workbook file paths.
+            //    Adjust the paths as needed or pass them via command‑line args.
+            // -----------------------------------------------------------------
             List<string> sourceFiles = new List<string>
             {
-                "Source1.xlsx",
-                "Source2.xlsx",
-                "Source3.xlsx"
+                "source1.xlsx",
+                "source2.xlsx",
+                "source3.xlsx"
             };
 
-            // Create a new empty workbook that will hold the combined content
+            // If file names are supplied via command line, use them instead.
+            if (args.Length > 0)
+            {
+                sourceFiles = new List<string>(args);
+            }
+
+            // Validate that all source files exist.
+            foreach (string file in sourceFiles)
+            {
+                if (!File.Exists(file))
+                {
+                    Console.WriteLine($"Error: Source file \"{file}\" does not exist.");
+                    return;
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Load each source workbook and count its charts.
+            // -----------------------------------------------------------------
+            List<Workbook> sourceWorkbooks = new List<Workbook>();
+            int totalSourceChartCount = 0;
+
+            try
+            {
+                foreach (string file in sourceFiles)
+                {
+                    Workbook wb = new Workbook(file);
+                    sourceWorkbooks.Add(wb);
+
+                    foreach (Worksheet ws in wb.Worksheets)
+                    {
+                        int chartCount = ws.Charts.Count;
+                        totalSourceChartCount += chartCount;
+                        Console.WriteLine($"Loaded \"{file}\": Worksheet \"{ws.Name}\" contains {chartCount} chart(s).");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading source workbooks: {ex.Message}");
+                return;
+            }
+
+            Console.WriteLine($"\nTotal charts across all source workbooks: {totalSourceChartCount}\n");
+
+            // -----------------------------------------------------------------
+            // 3. Combine the workbooks into a single workbook.
+            //    We create an empty workbook and copy each worksheet (with its
+            //    drawings, including charts) into it.
+            // -----------------------------------------------------------------
             Workbook combinedWorkbook = new Workbook();
 
-            // Remove the default empty worksheet created by the constructor (if any)
-            if (combinedWorkbook.Worksheets.Count > 0)
+            // Remove the default empty sheet that Aspose.Cells creates.
+            combinedWorkbook.Worksheets.RemoveAt(0);
+
+            try
             {
-                combinedWorkbook.Worksheets.RemoveAt(0);
-            }
-
-            // Keep a dictionary to track chart counts per worksheet name for verification
-            Dictionary<string, int> sourceChartCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (string filePath in sourceFiles)
-            {
-                // Verify that the source file exists
-                if (!File.Exists(filePath))
+                foreach (Workbook srcWb in sourceWorkbooks)
                 {
-                    Console.WriteLine($"File not found: {filePath}. Skipping.");
-                    continue;
-                }
-
-                // Load each source workbook
-                Workbook sourceWorkbook = new Workbook(filePath);
-
-                // Iterate through all worksheets in the source workbook
-                foreach (Worksheet sourceSheet in sourceWorkbook.Worksheets)
-                {
-                    // Record the number of charts in the source worksheet
-                    int chartCount = sourceSheet.Charts.Count;
-                    sourceChartCounts[sourceSheet.Name] = chartCount;
-
-                    // Copy the worksheet (including its charts) into the combined workbook
-                    // AddCopy expects the worksheet name, not the Worksheet object
-                    combinedWorkbook.Worksheets.AddCopy(sourceSheet.Name);
-                }
-            }
-
-            // Verification: ensure each copied worksheet contains the same number of charts as the source
-            foreach (Worksheet combinedSheet in combinedWorkbook.Worksheets)
-            {
-                string sheetName = combinedSheet.Name;
-
-                if (sourceChartCounts.TryGetValue(sheetName, out int expectedChartCount))
-                {
-                    int actualChartCount = combinedSheet.Charts.Count;
-
-                    if (actualChartCount != expectedChartCount)
+                    foreach (Worksheet srcWs in srcWb.Worksheets)
                     {
-                        Console.WriteLine($"Chart mismatch in worksheet '{sheetName}': expected {expectedChartCount}, found {actualChartCount}.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Worksheet '{sheetName}' contains all {actualChartCount} chart(s) as expected.");
+                        // AddCopy copies the worksheet together with its drawings,
+                        // formulas, formatting, and charts. Use worksheet name overload.
+                        combinedWorkbook.Worksheets.AddCopy(srcWs.Name);
                     }
                 }
             }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during workbook combination: {ex.Message}");
+                return;
+            }
 
-            // Save the combined workbook to a new file
+            // -----------------------------------------------------------------
+            // 4. Count charts in the combined workbook.
+            // -----------------------------------------------------------------
+            int combinedChartCount = 0;
+            foreach (Worksheet ws in combinedWorkbook.Worksheets)
+            {
+                int chartCount = ws.Charts.Count;
+                combinedChartCount += chartCount;
+                Console.WriteLine($"Combined workbook: Worksheet \"{ws.Name}\" contains {chartCount} chart(s).");
+            }
+
+            Console.WriteLine($"\nTotal charts in combined workbook: {combinedChartCount}\n");
+
+            // -----------------------------------------------------------------
+            // 5. Verify that the chart counts match.
+            // -----------------------------------------------------------------
+            if (totalSourceChartCount == combinedChartCount)
+            {
+                Console.WriteLine("SUCCESS: All charts from source workbooks are present in the combined workbook.");
+            }
+            else
+            {
+                Console.WriteLine("FAILURE: Chart count mismatch.");
+                Console.WriteLine($"  Expected (sum of sources): {totalSourceChartCount}");
+                Console.WriteLine($"  Found in combined workbook: {combinedChartCount}");
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Save the combined workbook for visual inspection.
+            // -----------------------------------------------------------------
             string outputPath = "CombinedWorkbook.xlsx";
-            combinedWorkbook.Save(outputPath);
-            Console.WriteLine($"Combined workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                combinedWorkbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nCombined workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving combined workbook: {ex.Message}");
+            }
+
+            // -----------------------------------------------------------------
+            // 7. Clean up (dispose) the workbooks.
+            // -----------------------------------------------------------------
+            foreach (Workbook wb in sourceWorkbooks)
+            {
+                wb.Dispose();
+            }
+            combinedWorkbook.Dispose();
         }
     }
 }

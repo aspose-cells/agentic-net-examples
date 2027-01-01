@@ -1,56 +1,96 @@
-// Title: Extract and list comment authors from an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: how to read comment author names from an Excel file with Aspose.Cells in C# | C# code to get all comment authors from a worksheet using Aspose.Cells | retrieve list of cell comment authors from .xlsx using Aspose.Cells .NET library | Aspose.Cells iterate worksheet comments and collect author property C# | example of extracting comment authors from Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells retrieve comment author strings | C# iterate worksheet comment collection | list Excel comment authors .NET | handle null comment author Aspose.Cells | read comment metadata from .xlsx using Aspose
+// Title: Read and list authors of threaded comments in each worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells retrieve author name from Excel threaded comments | How to enumerate threaded comment authors in an Excel workbook using Aspose.Cells | Get user ID and provider ID of Excel comment threads with Aspose.Cells .NET | List all threaded comment authors per worksheet in a .xlsx file using C# | Aspose.Cells example to read Excel comment thread metadata in .NET
+// Tags: Aspose.Cells get threaded comment authors | C# enumerate worksheet comment threads | extract Excel comment author metadata .NET | list threaded comment details per cell | read author name userId providerId Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Aspose.Cells;
 
-// The sample checks for an input.xlsx file, loads it with Aspose.Cells, accesses the first worksheet, iterates over its Comments collection, captures each comment's Author (defaulting to "Unknown" when null), stores the names in a list, and prints the author list to the console while handling any runtime exceptions.
-class Program
+namespace ThreadedCommentAuthorLister
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through each worksheet, and for every comment that contains threaded comments it prints the cell address together with the author’s Name, UserId, and ProviderId, effectively listing all threaded comment authors in the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Determine the input workbook path.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (or any specific worksheet as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Collect author names from all comments in the worksheet
-            List<string> authors = new List<string>();
-
-            // Iterate through the regular comments collection
-            foreach (Comment comment in worksheet.Comments)
+            if (!System.IO.File.Exists(inputPath))
             {
-                // Comment.Author returns the author's name as a string
-                string authorName = comment.Author ?? "Unknown";
-                authors.Add(authorName);
+                Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Output the list of authors
-            Console.WriteLine("Comment authors:");
-            foreach (string author in authors)
+            try
             {
-                Console.WriteLine(author);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"Worksheet: \"{worksheet.Name}\"");
+
+                    // The Comments collection contains all comments (including threaded comments) for the worksheet.
+                    CommentCollection comments = worksheet.Comments;
+
+                    if (comments == null || comments.Count == 0)
+                    {
+                        Console.WriteLine("  No comments found in this worksheet.");
+                        continue;
+                    }
+
+                    bool anyThreaded = false;
+
+                    // Iterate over each comment.
+                    for (int i = 0; i < comments.Count; i++)
+                    {
+                        Comment comment = comments[i];
+
+                        // Each comment may have a collection of threaded comments.
+                        ThreadedCommentCollection threadedComments = comment.ThreadedComments;
+
+                        if (threadedComments == null || threadedComments.Count == 0)
+                        {
+                            // No threaded comments for this comment; skip.
+                            continue;
+                        }
+
+                        anyThreaded = true;
+
+                        // Determine the cell address of the comment for reporting.
+                        string cellAddress = CellsHelper.CellIndexToName(comment.Row, comment.Column);
+
+                        // Iterate over each threaded comment.
+                        for (int j = 0; j < threadedComments.Count; j++)
+                        {
+                            ThreadedComment tComment = threadedComments[j];
+                            ThreadedCommentAuthor author = tComment.Author;
+
+                            // Guard against null author (should not happen, but be defensive).
+                            string authorName = author?.Name ?? "<unknown>";
+                            string userId = author?.UserId ?? "<none>";
+                            string providerId = author?.ProviderId ?? "<none>";
+
+                            Console.WriteLine($"  Cell: {cellAddress}, Threaded Comment #{j + 1}");
+                            Console.WriteLine($"    Author Name   : {authorName}");
+                            Console.WriteLine($"    Author UserId : {userId}");
+                            Console.WriteLine($"    Provider Id   : {providerId}");
+                        }
+                    }
+
+                    if (!anyThreaded)
+                    {
+                        Console.WriteLine("  No threaded comments found in this worksheet.");
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

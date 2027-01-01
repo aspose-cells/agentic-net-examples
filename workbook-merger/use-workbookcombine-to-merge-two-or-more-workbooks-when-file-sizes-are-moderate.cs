@@ -1,56 +1,104 @@
-// Title: Merge several moderate-size Excel workbooks into one file with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells merge multiple .xlsx workbooks into a single workbook | How to combine worksheets from different Excel files using Aspose.Cells for .NET | Combine three Excel files programmatically with Aspose.Cells when file size is moderate | Aspose.Cells example to copy worksheets from several workbooks into one workbook | Merge Excel workbooks without exceeding memory limits using Aspose.Cells C#
-// Tags: Aspose.Cells workbook worksheet copy merging | C# combine multiple .xlsx files Aspose.Cells | merge Excel workbooks moderate size Aspose.Cells | addcopy method workbook merging Aspose.Cells | programmatic Excel workbook consolidation .NET
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-// The sample verifies each source file, loads the first workbook as the base, iterates through the remaining workbooks, copies each worksheet into the base workbook using AddCopy, and saves the combined result as a new .xlsx file while handling exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Define input workbook file names (moderate size files)
+        string[] inputFiles = { "Sample1.xlsx", "Sample2.xlsx", "Sample3.xlsx" };
+        string outputFile = "CombinedResult.xlsx";
+
         try
         {
-            // Paths of the workbooks to be merged (moderate file sizes)
-            string[] sourceFiles = { "Book1.xlsx", "Book2.xlsx", "Book3.xlsx" };
-
-            // Path for the combined workbook
-            string destinationFile = "Combined.xlsx";
-
-            // Verify that all source files exist
-            foreach (string file in sourceFiles)
+            // Ensure each input workbook exists; if not, create a simple workbook with sample data
+            for (int i = 0; i < inputFiles.Length; i++)
             {
-                if (!File.Exists(file))
+                if (!File.Exists(inputFiles[i]))
                 {
-                    Console.WriteLine($"Source file not found: {file}");
-                    return;
+                    CreateSampleWorkbook(inputFiles[i], $"Sheet{i + 1}", $"Data from {inputFiles[i]}");
+                    Console.WriteLine($"Created sample workbook: {inputFiles[i]}");
+                }
+                else
+                {
+                    Console.WriteLine($"Found existing workbook: {inputFiles[i]}");
                 }
             }
 
-            // Load the first workbook as the base for merging
-            Workbook combinedWorkbook = new Workbook(sourceFiles[0]);
+            // Load the first workbook as the destination
+            Workbook combined = new Workbook(inputFiles[0]);
 
-            // Append worksheets from the remaining workbooks
-            for (int i = 1; i < sourceFiles.Length; i++)
+            // Combine the remaining workbooks into the destination workbook
+            for (int i = 1; i < inputFiles.Length; i++)
             {
-                Workbook wb = new Workbook(sourceFiles[i]);
-                foreach (Worksheet ws in wb.Worksheets)
+                try
                 {
-                    // Copy each worksheet into the combined workbook by name
-                    combinedWorkbook.Worksheets.AddCopy(ws.Name);
+                    Workbook source = new Workbook(inputFiles[i]);
+                    combined.Combine(source);
+                    Console.WriteLine($"Combined workbook: {inputFiles[i]}");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Failed to combine '{inputFiles[i]}': {ex.Message}");
                 }
             }
 
-            // Save the merged workbook
-            combinedWorkbook.Save(destinationFile);
-            Console.WriteLine($"Workbooks combined successfully into '{destinationFile}'.");
+            // Save the combined workbook
+            combined.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbooks combined successfully into: {outputFile}");
+
+            // Verify the result
+            Console.WriteLine($"Combined workbook contains {combined.Worksheets.Count} worksheets:");
+            foreach (Worksheet ws in combined.Worksheets)
+            {
+                Console.WriteLine($"- {ws.Name}");
+            }
+
+            // Optionally, save the combined workbook in another format (e.g., PDF) to demonstrate further usage
+            string pdfOutput = Path.ChangeExtension(outputFile, ".pdf");
+            combined.Save(pdfOutput, SaveFormat.Pdf);
+            Console.WriteLine($"Combined workbook also saved as PDF: {pdfOutput}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An error occurred during workbook combination:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
+    }
+
+    /// <summary>
+    /// Creates a simple workbook with one worksheet, writes a header and a single data row.
+    /// </summary>
+    /// <param name="filePath">Path where the workbook will be saved.</param>
+    /// <param name="sheetName">Name of the worksheet.</param>
+    /// <param name="cellValue">Value to place in cell A1.</param>
+    private static void CreateSampleWorkbook(string filePath, string sheetName, string cellValue)
+    {
+        // Initialize a new workbook (default format is XLSX)
+        Workbook wb = new Workbook();
+
+        // Rename the default worksheet
+        Worksheet ws = wb.Worksheets[0];
+        ws.Name = sheetName;
+
+        // Write sample data
+        ws.Cells["A1"].PutValue(cellValue);
+        ws.Cells["A2"].PutValue(DateTime.Now);
+        ws.Cells["B1"].PutValue("Generated");
+        ws.Cells["B2"].PutValue(12345);
+
+        // Apply a simple style for visual distinction
+        Style style = wb.CreateStyle();
+        style.Font.Name = "Calibri";
+        style.Font.Size = 12;
+        style.ForegroundColor = Color.LightYellow;
+        style.Pattern = BackgroundType.Solid;
+        ws.Cells["A1:B2"].SetStyle(style);
+
+        // Save the workbook to the specified path
+        wb.Save(filePath, SaveFormat.Xlsx);
     }
 }

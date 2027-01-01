@@ -1,14 +1,14 @@
-﻿---
+---
 name: Aspose.Cells Formula Calculation Agent
 category: calculate-formulas
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Calculate and recalculate Excel formulas in C# without Microsoft Excel
 primary_apis:
   - Workbook.CalculateFormula
@@ -32,6 +32,8 @@ related_categories:
   - ../cells-data/
   - ../open-workbook/
   - ../save-workbook/
+package_version: 26.11.0
+file_count: 135
 ---
 
 # Aspose.Cells Formula Calculation Agent Instructions
@@ -609,3 +611,9 @@ Required validation evidence:
 
 A `calculate-formulas` example is done only when it is technically correct, version-verified, deterministic, runnable, result-checked, safe, clearly named, independently understandable, and retrievable by both developers and AI systems.
 
+
+## Release catalog
+
+This category contains **135** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `calculate-formulas` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `Aspose.Cells.Tables`, `System`, `System.IO`, `System.Collections.Generic`, `System.Diagnostics`, `System.Threading`, `System.Drawing`, `System.Threading.Tasks`, `System.Reflection`, `System.Data`, `System.Linq`, `System.Text`, `System.Text.Json`, `System.Text.RegularExpressions`. Import only the namespaces required by the selected source file.

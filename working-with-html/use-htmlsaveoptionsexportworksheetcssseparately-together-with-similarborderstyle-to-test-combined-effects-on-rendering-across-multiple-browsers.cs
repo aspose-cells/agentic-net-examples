@@ -1,64 +1,137 @@
-// Title: Export an Excel worksheet to HTML with per‑worksheet CSS and test SimilarBorderStyle rendering in C# using Aspose.Cells
-// Common Searches: Aspose.Cells C# export workbook to HTML with separate CSS file per worksheet | How to enable ExportWorksheetCSSSeparately and SimilarBorderStyle in HtmlSaveOptions | C# code sample for testing border style consistency across browsers using Aspose.Cells HTML export | Generate HTML and external CSS from Excel using Aspose.Cells HtmlSaveOptions | Verify thin blue borders render correctly in HTML output with Aspose.Cells
-// Tags: exportworksheetcssseparately htmlsaveoptions aspocells | similarborderstyle html export aspocells | per‑worksheet external css generation c# | border style rendering cross‑browser aspocells | c# html export thin blue borders aspocells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
 namespace AsposeCellsHtmlExportDemo
 {
-    // The example creates a workbook, adds sample data, applies thin blue borders to a range, configures HtmlSaveOptions with ExportWorksheetCSSSeparately set to true (and notes the SimilarBorderStyle property when available), then saves the workbook as HTML and a separate CSS file, allowing developers to evaluate border rendering consistency across browsers.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and access the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Populate some sample data
-                sheet.Cells["A1"].PutValue("Header 1");
-                sheet.Cells["B1"].PutValue("Header 2");
-                sheet.Cells["A2"].PutValue(123);
-                sheet.Cells["B2"].PutValue(456);
-
-                // Apply border styles to the range A1:B2
-                Style style = workbook.CreateStyle();
-                style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.TopBorder].Color = Color.Blue;
-                style.Borders[BorderType.BottomBorder].Color = Color.Blue;
-                style.Borders[BorderType.LeftBorder].Color = Color.Blue;
-                style.Borders[BorderType.RightBorder].Color = Color.Blue;
-
-                // Apply the style to the range
-                Aspose.Cells.Range range = sheet.Cells.CreateRange("A1:B2");
-                range.ApplyStyle(style, new StyleFlag { All = true });
-
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                // Prepare output folder
+                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "HtmlExport");
+                if (!Directory.Exists(outputDir))
                 {
-                    // Export CSS for each worksheet into a separate file (e.g., output.css)
-                    ExportWorksheetCSSSeparately = true
-                    // Note: SimilarBorderStyle property is not available in the current Aspose.Cells version.
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Create a new workbook with two worksheets
+                Workbook workbook = new Workbook();
+
+                // First worksheet (existing default sheet)
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Products";
+
+                // Add second worksheet and obtain its reference
+                int sheet2Index = workbook.Worksheets.Add();
+                Worksheet sheet2 = workbook.Worksheets[sheet2Index];
+                sheet2.Name = "Summary";
+
+                // Populate first worksheet with sample data
+                sheet1.Cells["A1"].PutValue("Item");
+                sheet1.Cells["B1"].PutValue("Quantity");
+                sheet1.Cells["C1"].PutValue("Price");
+
+                sheet1.Cells["A2"].PutValue("Apple");
+                sheet1.Cells["B2"].PutValue(10);
+                sheet1.Cells["C2"].PutValue(1.25);
+
+                sheet1.Cells["A3"].PutValue("Banana");
+                sheet1.Cells["B3"].PutValue(20);
+                sheet1.Cells["C3"].PutValue(0.75);
+
+                // Apply a uniform thin border to the range A1:C3
+                Style borderStyle = workbook.CreateStyle();
+                borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+
+                // Define the range to which the style will be applied
+                CellArea area = CellArea.CreateCellArea("A1", "C3");
+                int startRow = area.StartRow;
+                int startColumn = area.StartColumn;
+                int rowCount = area.EndRow - area.StartRow + 1;
+                int columnCount = area.EndColumn - area.StartColumn + 1;
+
+                // Create a range object and apply the style
+                Aspose.Cells.Range range = sheet1.Cells.CreateRange(startRow, startColumn, rowCount, columnCount);
+                range.ApplyStyle(borderStyle, new StyleFlag { All = true });
+
+                // Populate second worksheet with formulas
+                sheet2.Cells["A1"].PutValue("Total Items");
+                sheet2.Cells["B1"].Formula = "=SUM(Products!B2:B3)";
+                sheet2.Cells["A2"].PutValue("Total Cost");
+                sheet2.Cells["B2"].Formula = "=SUMPRODUCT(Products!B2:B3,Products!C2:C3)";
+
+                // Recalculate formulas so that HTML will contain evaluated values
+                workbook.CalculateFormula();
+
+                // Configure HtmlSaveOptions
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export each worksheet's CSS into a separate file
+                    ExportWorksheetCSSSeparately = true,
+
+                    // Do not embed images as Base64 – they will be saved as separate image files
+                    ExportImagesAsBase64 = false,
+
+                    // Export grid lines (optional, just to make the output clearer)
+                    ExportGridLines = true,
+
+                    // Merge similar border styles to reduce CSS duplication
+                    ExportSimilarBorderStyle = true
                 };
 
-                // Save the workbook as HTML with the specified options
-                // This will generate "output.html" and a separate CSS file "output.css"
-                string htmlPath = "output.html";
+                // Save the workbook as HTML
+                string htmlPath = Path.Combine(outputDir, "Workbook.html");
                 workbook.Save(htmlPath, htmlOptions);
 
-                Console.WriteLine("HTML export completed with ExportWorksheetCSSSeparately enabled.");
+                Console.WriteLine("HTML export completed.");
+                Console.WriteLine($"Main HTML file: {htmlPath}");
+
+                // List generated CSS files
+                Console.WriteLine("Generated CSS files:");
+                foreach (string cssFile in Directory.GetFiles(outputDir, "*.css"))
+                {
+                    Console.WriteLine($" - {Path.GetFileName(cssFile)} (size: {new FileInfo(cssFile).Length} bytes)");
+                }
+
+                // List generated image files (if any)
+                Console.WriteLine("Generated image files:");
+                foreach (string imgFile in Directory.GetFiles(outputDir, "*.*", SearchOption.TopDirectoryOnly))
+                {
+                    string ext = Path.GetExtension(imgFile).ToLowerInvariant();
+                    if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif")
+                    {
+                        Console.WriteLine($" - {Path.GetFileName(imgFile)} (size: {new FileInfo(imgFile).Length} bytes)");
+                    }
+                }
+
+                // Simple verification: read one of the CSS files and output a snippet
+                string[] cssFiles = Directory.GetFiles(outputDir, "*.css");
+                if (cssFiles.Length > 0)
+                {
+                    string sampleCss = File.ReadAllText(cssFiles[0]);
+                    Console.WriteLine();
+                    Console.WriteLine($"--- Begin snippet of '{Path.GetFileName(cssFiles[0])}' ---");
+                    Console.WriteLine(sampleCss.Length > 500 ? sampleCss.Substring(0, 500) + "..." : sampleCss);
+                    Console.WriteLine($"--- End snippet ---");
+                }
+
+                // Note to the user:
+                Console.WriteLine();
+                Console.WriteLine("To evaluate rendering across browsers, open the generated HTML file in Chrome, Firefox, Edge, and Safari.");
+                Console.WriteLine("Observe that the CSS is loaded from separate files and that borders with identical styles are merged,");
+                Console.WriteLine("which should result in consistent visual appearance across the browsers.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during the HTML export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

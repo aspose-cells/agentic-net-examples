@@ -1,71 +1,65 @@
-// Title: How to toggle an Excel worksheet between Normal view and Page Break Preview using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet to PageBreakPreview mode programmatically | switch Excel sheet view to normal view with Aspose.Cells .NET | toggle worksheet view based on a boolean flag using Aspose.Cells | change view type of a worksheet to PageBreakPreview in C# | Aspose.Cells ViewType enum example for Excel workbook
-// Tags: Aspose.Cells ViewType enum | set worksheet view mode C# | page break preview Excel Aspose.Cells | toggle worksheet view programmatically | save workbook after view change Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an existing Excel file or creates a new workbook, accesses the first worksheet, and sets its ViewType to either PageBreakPreview or Normal based on a boolean flag, then saves the workbook to the specified output path.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Expected arguments:
+        // 0 - Path to the input Excel file
+        // 1 - Path to the output Excel file
+        // 2 - View mode flag: "preview" for Page Break Preview, "normal" for Normal view
+        if (args.Length < 3)
         {
-            // User‑defined flag: true = Page Break Preview, false = Normal view
-            bool showPageBreakPreview = true;
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx> <preview|normal>");
+            return;
+        }
 
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+        string inputPath = args[0];
+        string outputPath = args[1];
+        string mode = args[2].Trim().ToLowerInvariant();
 
-            try
+        bool isPreview;
+        if (mode == "preview")
+        {
+            isPreview = true;
+        }
+        else if (mode == "normal")
+        {
+            isPreview = false;
+        }
+        else
+        {
+            Console.WriteLine("Invalid view mode. Use \"preview\" or \"normal\".");
+            return;
+        }
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file does not exist: {inputPath}");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets and set the view mode
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    // Create a new workbook with a single worksheet
-                    workbook = new Workbook();
-                    workbook.Worksheets[0].Name = "Sheet1";
-                }
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Toggle the worksheet view based on the flag
-                if (showPageBreakPreview)
-                {
-                    sheet.ViewType = ViewType.PageBreakPreview;
-                }
-                else
-                {
-                    // Normal view (value 0) – using explicit cast to avoid enum version issues
-                    sheet.ViewType = (ViewType)0; // ViewType.Normal
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                sheet.IsPageBreakPreview = isPreview;
+                Console.WriteLine($"Worksheet \"{sheet.Name}\" set to {(isPreview ? "Page Break Preview" : "Normal")} view.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-            }
+
+            // Save the modified workbook to the output path
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

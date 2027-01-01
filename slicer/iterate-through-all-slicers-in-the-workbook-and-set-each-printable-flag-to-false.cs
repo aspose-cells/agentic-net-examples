@@ -1,53 +1,53 @@
-// Title: How to disable printing for every slicer in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set slicer IsPrintable false for all worksheets | remove slicers from print area using Aspose.Cells .NET | iterate over slicer collection and disable printing in C# | programmatically hide slicers from printing in Excel with Aspose.Cells | C# code to make slicers non‑printable in an existing .xlsx file
-// Tags: Aspose.Cells slicer IsPrintable property | disable slicer printing Excel .NET | iterate slicer collection workbook C# | set slicer non‑printable Aspose.Cells | modify slicer printable flag programmatically
+// Title: How to disable printing for all slicers in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set slicer IsPrintable to false for entire workbook | disable slicer printing programmatically with Aspose.Cells .NET | iterate through worksheets and make slicers non‑printable using Aspose.Cells | C# code to turn off slicer print option in Excel file via Aspose | batch update slicer printable flag in Excel workbook with Aspose.Cells
+// Tags: Aspose.Cells slicer printable property | programmatic slicer print suppression .NET | Excel workbook slicer iteration C# | non‑printable slicer automation Aspose | set slicer print flag false C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Required for Slicer and SlicerCollection
+using Aspose.Cells.Slicers;
 
-// Loads an existing .xlsx file, loops through each worksheet's SlicerCollection, sets each slicer's IsPrintable property to false, and saves the workbook, ensuring slicers are excluded from print output.
-class Program
+namespace SlicerPrintFlagSetter
 {
-    static void Main()
+    // Loads an Excel workbook, loops through each worksheet and its slicers, sets the IsPrintable property of every slicer to false, and saves the modified file, with command‑line path handling and error reporting.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Expect two arguments: input workbook path and output workbook path
+            if (args.Length < 2)
             {
-                // Access the slicer collection of the current worksheet
-                SlicerCollection slicers = sheet.Slicers;
-
-                // Set each slicer's printable flag to false
-                foreach (Slicer slicer in slicers)
-                {
-                    slicer.IsPrintable = false;
-                }
+                Console.WriteLine("Usage: SlicerPrintFlagSetter <inputWorkbookPath> <outputWorkbookPath>");
+                return;
             }
 
-            // Save the modified workbook to a new file
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved successfully to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through each worksheet
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Iterate through each slicer on the worksheet
+                    foreach (Slicer slicer in worksheet.Slicers)
+                    {
+                        // Set the printable flag to false
+                        slicer.IsPrintable = false;
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"All slicers have been set to non‑printable and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

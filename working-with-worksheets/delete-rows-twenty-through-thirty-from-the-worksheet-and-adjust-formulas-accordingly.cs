@@ -1,26 +1,52 @@
-// Title: Remove rows 20‑30 from an Excel worksheet and let Aspose.Cells automatically adjust formulas in C#
-// Common Searches: C# Aspose.Cells delete rows 20 to 30 and keep formulas correct | how to remove a range of rows in Excel using Aspose.Cells .NET | Aspose.Cells delete multiple rows and update dependent formulas in C# | example of Worksheet.Cells.DeleteRows for rows 20‑30 in Aspose.Cells | remove rows 20‑30 from first worksheet and recalculate formulas with Aspose.Cells
-// Tags: Worksheet.Cells.DeleteRows API | remove rows range Aspose.Cells C# | formula auto-adjustment on row deletion | Excel worksheet bulk row removal Aspose.Cells | C# .NET Excel row deletion with formula update
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads 'input.xlsx', deletes rows 20 through 30 (zero‑based index 19, 11 rows) from the first worksheet using Worksheet.Cells.DeleteRows, which automatically adjusts any formulas that reference the removed rows, and saves the modified workbook as 'output.xlsx'.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Access the first worksheet (index 0)
-        Worksheet worksheet = workbook.Worksheets[0];
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
-        // Delete rows 20 through 30 (zero‑based index 19, total 11 rows)
-        // Aspose.Cells automatically updates formulas that reference the deleted rows.
-        worksheet.Cells.DeleteRows(19, 11);
+        try
+        {
+            // Load the workbook from the input file
+            Workbook workbook = new Workbook(inputPath);
 
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
+            // Access the first worksheet (index 0)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Delete rows 20 through 30 (1‑based). Aspose.Cells uses zero‑based indices.
+            // Row 20 => index 19, total rows to delete = 11 (20‑30 inclusive)
+            int firstRowIndex = 19;   // zero‑based index for row 20
+            int rowsToDelete = 11;    // rows 20‑30 inclusive
+
+            // Perform the deletion. This automatically updates any formulas that reference the removed rows.
+            worksheet.Cells.DeleteRows(firstRowIndex, rowsToDelete);
+            Console.WriteLine($"Deleted rows 20 through 30 (total {rowsToDelete} rows).");
+
+            // Recalculate all formulas to reflect the new layout
+            workbook.CalculateFormula();
+            Console.WriteLine("Formulas recalculated.");
+
+            // Save the modified workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Output any unexpected errors
+            Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

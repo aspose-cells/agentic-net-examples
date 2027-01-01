@@ -1,39 +1,41 @@
-// Title: Set worksheet top margin to 5 points (5/72 inch) using Aspose.Cells for .NET
-// Common Searches: how to set worksheet top margin to five points with Aspose.Cells C# | Aspose.Cells C# example for page setup top margin in points | convert points to inches for Excel page margins using Aspose.Cells | C# code to apply consistent top margin across Excel worksheets with Aspose.Cells | Aspose.Cells page layout margin adjustment tutorial for .NET developers
-// Tags: worksheet top margin adjustment Aspose.Cells | points to inches conversion for page margins | Aspose.Cells page setup API usage | C# Excel margin configuration | consistent top margin layout .NET
+// Title: Set a shape's text top margin to 5 points in an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set shape text top margin to 5 points | disable automatic margins for shape text in Excel using Aspose.Cells | C# example of ShapeTextAlignment TopMarginPt property | adjust rectangle shape text layout with manual margins Aspose.Cells | save workbook as Xlsx after modifying shape text margins in .NET
+// Tags: ShapeTextAlignment TopMarginPt C# | manual shape text margin Aspose.Cells | rectangle shape text alignment Aspose.Cells | Excel shape margin configuration .NET | Aspose.Cells save workbook Xlsx
 
+using System;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Drawing.Texts;
 
-// The example loads an Excel workbook, accesses the first worksheet, sets its top margin to five points (by converting 5 pts to inches with 5/72), and saves the workbook using Aspose.Cells for .NET.
+// The example creates a workbook, adds a rectangle shape, sets its text, disables automatic margins, assigns a 5‑point top margin via ShapeTextAlignment.TopMarginPt, and saves the file as an Xlsx workbook.
 class Program
 {
     static void Main()
     {
-        // Load the workbook using the provided load rule
-        Workbook workbook = LoadWorkbook("input.xlsx");
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
 
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
+        // Add a rectangle shape to the worksheet
+        // Parameters: upper left row, upper left column, upper left offset,
+        //             lower right row, lower right column, lower right offset
+        Shape shape = worksheet.Shapes.AddRectangle(2, 1, 0, 5, 4, 0);
+        shape.Text = "Sample text with a consistent top margin";
 
-        // Aspose.Cells uses inches for margins; 1 point = 1/72 inch.
-        // Set the top margin to 5 points.
-        sheet.PageSetup.TopMargin = 5.0 / 72.0;
+        // Access the text alignment settings of the shape
+        ShapeTextAlignment textAlignment = shape.TextBody.TextAlignment;
 
-        // Save the workbook using the provided save rule
-        SaveWorkbook(workbook, "output.xlsx");
-    }
+        // Set the top margin to exactly five points
+        textAlignment.TopMarginPt = 5.0;
 
-    // Provided load rule placeholder
-    static Workbook LoadWorkbook(string path)
-    {
-        // The actual implementation is supplied by the rule set.
-        return new Workbook(path);
-    }
+        // Ensure the manual margin is used (disable automatic margins)
+        textAlignment.IsAutoMargin = false;
 
-    // Provided save rule placeholder
-    static void SaveWorkbook(Workbook workbook, string path)
-    {
-        // The actual implementation is supplied by the rule set.
-        workbook.Save(path);
+        // Save the workbook to a file
+        string outputFile = "TopMarginDemo.xlsx";
+        workbook.Save(outputFile, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved as '{outputFile}'.");
+        Console.WriteLine($"TopMarginPt is now set to {textAlignment.TopMarginPt} points.");
     }
 }

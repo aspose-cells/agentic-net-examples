@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Shapes Agent
 category: working-with-shapes
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create and manage Excel drawing shapes in C# without Microsoft Excel
 primary_apis: [Worksheet.Shapes, ShapeCollection, Shape, TextBox, Picture, MsoDrawingType]
 search_intents: [add Excel shape C#, create text box in Excel, format or position worksheet shape, add alternative text to Excel shape]
 related_categories: [../working-with-images/, ../working-with-charts/, ../comments-and-notes/, ../working-with-worksheets/]
+package_version: 26.11.0
+file_count: 510
 ---
 
 # Aspose.Cells Shapes Agent Instructions
@@ -92,3 +94,9 @@ Use `Worksheet.Shapes` for generic shapes, `Worksheet.TextBoxes` for text boxes,
 
 The example compiles, runs, creates or changes the claimed drawing object, verifies semantic state and persisted output, and performs no unsafe activation or unrelated integration.
 
+
+## Release catalog
+
+This category contains **510** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-shapes` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `Aspose.Cells.Drawing.Texts`, `Aspose.Cells.Charts`, `Aspose.Cells.Drawing.ActiveXControls`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing.Equations`, `Aspose.Cells.Vba`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Text.Json`, `System.Linq`, `System.Text`, `System.Net.Http`, `System.Threading.Tasks`, `System.Diagnostics`, `System.Reflection`, `System.Text.Json.Serialization`, `System.Globalization`, `System.Net.Http.Headers`, `Microsoft.CSharp.RuntimeBinder`, `System.Data`, `System.Drawing.Imaging`, `System.IO.Compression`, `System.Net`, `System.Text.RegularExpressions`, `System.Xml`, `System.Xml.Linq`. Import only the namespaces required by the selected source file.

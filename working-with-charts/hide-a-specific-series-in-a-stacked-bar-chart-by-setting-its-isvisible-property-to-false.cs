@@ -1,72 +1,83 @@
-// Title: Remove a specific series from a stacked bar chart in an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove second series from stacked bar chart | how to delete a series from an Excel chart with Aspose.Cells .NET | programmatically hide a series in a stacked bar chart using Aspose.Cells | C# Aspose.Cells chart NSeries.RemoveAt example | remove chart series from workbook using Aspose.Cells API
-// Tags: Aspose.Cells remove chart series | C# stacked bar chart series deletion | Excel chart NSeries.RemoveAt Aspose.Cells | .NET hide series from Excel chart | Aspose.Cells chart series visibility control
+// Title: Hide a specific series in a stacked bar chart with Aspose.Cells for C# by removing it from the NSeries collection
+// Common Searches: C# Aspose.Cells hide second series in stacked bar chart | How to remove a series from an Aspose.Cells chart without deleting data | Aspose.Cells NSeries.RemoveAt example for stacked bar chart | Programmatically hide a series in an XLSX chart using Aspose.Cells | Aspose.Cells chart series visibility control in .NET
+// Tags: Aspose.Cells NSeries.RemoveAt usage | remove series from stacked bar chart Aspose.Cells | hide chart series C# Aspose.Cells | stacked bar chart series visibility .NET | Aspose.Cells chart series removal XLSX
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The sample loads an Excel workbook, accesses the first worksheet and its first stacked bar chart, then removes the series at a given zero‑based index from the chart's NSeries collection using Aspose.Cells for .NET, and finally saves the modified workbook.
-class HideChartSeries
+// The sample creates a workbook, populates data, adds a stacked bar chart, and hides the second series by calling chart.NSeries.RemoveAt(1). Remaining series are renamed and the workbook is saved as an XLSX file.
+class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // -------------------------------------------------
+            // Populate sample data for a stacked bar chart
+            // -------------------------------------------------
+            // Header row
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["C1"].PutValue("Series2");
+            worksheet.Cells["D1"].PutValue("Series3");
 
-            // Load the workbook that contains a stacked bar chart
-            Workbook workbook = new Workbook(inputPath);
+            // Category labels
+            worksheet.Cells["A2"].PutValue("Q1");
+            worksheet.Cells["A3"].PutValue("Q2");
+            worksheet.Cells["A4"].PutValue("Q3");
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
+            // Series values
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
 
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
+            worksheet.Cells["C2"].PutValue(15);
+            worksheet.Cells["C3"].PutValue(25);
+            worksheet.Cells["C4"].PutValue(35);
 
-            // Get the first chart on the worksheet (adjust index if needed)
-            Chart chart = sheet.Charts[0];
+            worksheet.Cells["D2"].PutValue(5);
+            worksheet.Cells["D3"].PutValue(10);
+            worksheet.Cells["D4"].PutValue(15);
 
-            // Verify the chart type is a stacked bar chart (BarStacked)
-            if (chart.Type != ChartType.BarStacked)
-            {
-                Console.WriteLine("The chart is not a stacked bar chart.");
-                return;
-            }
+            // -------------------------------------------------
+            // Add a stacked bar chart (horizontal)
+            // -------------------------------------------------
+            // Parameters: chart type, upper‑left row, upper‑left column, lower‑right row, lower‑right column
+            int chartIndex = worksheet.Charts.Add(ChartType.BarStacked, 5, 0, 20, 10);
+            Chart chart = worksheet.Charts[chartIndex];
 
-            // Specify the series index you want to hide (0‑based)
-            int seriesIndexToHide = 1; // example: hide the second series
+            // Add all three series at once. The first argument is the data range, the second indicates that the first column is not a category.
+            chart.NSeries.Add("B2:D4", true);
+            // Set the category (X‑axis) labels
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Verify the series index is within range
-            if (seriesIndexToHide < 0 || seriesIndexToHide >= chart.NSeries.Count)
-            {
-                Console.WriteLine("Series index out of range.");
-                return;
-            }
+            // -------------------------------------------------
+            // Hide a specific series (Series2) by removing it from the collection
+            // -------------------------------------------------
+            // Series collection is zero‑based; index 1 corresponds to the second series (Series2)
+            // Removing the series effectively hides it from the chart.
+            chart.NSeries.RemoveAt(1);
 
-            // Hide the specified series by removing it from the chart's series collection
-            chart.NSeries.RemoveAt(seriesIndexToHide);
+            // Optional: give each remaining series a name for clarity
+            chart.NSeries[0].Name = "Series1";
+            // After removal, the original Series3 becomes index 1
+            chart.NSeries[1].Name = "Series3";
 
-            // Save the workbook with the modified chart
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // -------------------------------------------------
+            // Save the workbook
+            // -------------------------------------------------
+            string outputPath = "HiddenSeriesStackedBarChart.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'. Series2 is hidden in the chart.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

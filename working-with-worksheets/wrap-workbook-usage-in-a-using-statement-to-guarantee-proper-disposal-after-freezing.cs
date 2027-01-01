@@ -1,39 +1,102 @@
-// Title: Wrap an Aspose.Cells Workbook in a using statement to ensure automatic disposal after freezing panes (C#)
-// Common Searches: c# using block for Aspose.Cells workbook to guarantee disposal after freezing panes | how to automatically dispose an Aspose.Cells workbook after saving it | freeze first row with Aspose.Cells and ensure workbook cleanup in .NET | best practice for resource management with Aspose.Cells Workbook in C# | example of using statement with Aspose.Cells to freeze panes and save workbook
-// Tags: using statement Aspose.Cells workbook disposal | freeze panes Aspose.Cells C# example | automatic workbook cleanup .NET Aspose.Cells | save frozen workbook Aspose.Cells | resource management pattern Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
-// The code creates a Workbook inside a using block, freezes the first row of the first worksheet, saves the file as FrozenWorkbook.xlsx, and relies on the using statement to automatically dispose the Workbook resource, ensuring proper cleanup.
-class Program
+namespace AsposeCellsFreezeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the application.
+        /// Demonstrates creating (or loading) a workbook, freezing panes,
+        /// and guaranteeing disposal of the Workbook object via a using statement.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line arguments:
+        /// args[0] – path to an existing Excel file to load (if omitted a new workbook is created).
+        /// args[1] – path where the resulting workbook will be saved (if omitted "FrozenDemo.xlsx" is used).
+        /// </param>
+        static void Main(string[] args)
         {
-            // Create a new workbook inside a using block to ensure proper disposal
-            using (var workbook = new Workbook())
+            string inputPath = args.Length > 0 ? args[0] : string.Empty;
+            string outputPath = args.Length > 1 ? args[1] : "FrozenDemo.xlsx";
+
+            try
             {
-                // Access the first worksheet
-                var sheet = workbook.Worksheets[0];
+                // Ensure the Workbook is disposed properly.
+                using (Workbook workbook = CreateOrLoadWorkbook(inputPath))
+                {
+                    // Access the first worksheet.
+                    Worksheet sheet = workbook.Worksheets[0];
 
-                // Freeze the first row (row index 1, column index 0)
-                // Overload with 4 parameters: row, column, totalRows, totalColumns
-                sheet.FreezePanes(1, 0, 1, 0);
+                    // Populate sample data.
+                    PopulateSampleData(sheet);
 
-                // Define output file path
-                string outputPath = "FrozenWorkbook.xlsx";
+                    // Freeze panes at cell C3 (rows 0‑2 and columns 0‑2 stay visible).
+                    sheet.FreezePanes("C3", 2, 2);
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            } // Workbook is automatically disposed here
+                    // Set a zoom level for easier viewing.
+                    sheet.Zoom = 120; // 120%
+
+                    // Save the workbook.
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                    Console.WriteLine($"Workbook processed successfully. Saved to \"{Path.GetFullPath(outputPath)}\".");
+                } // Workbook.Dispose() is called automatically here.
+            }
+            catch (Exception ex)
+            {
+                // Report any errors without swallowing them.
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a new Workbook instance or loads an existing file if a valid path is supplied.
+        /// </summary>
+        /// <param name="path">Full path to an existing Excel file, or empty/null to create a new workbook.</param>
+        /// <returns>An initialized Workbook object.</returns>
+        private static Workbook CreateOrLoadWorkbook(string path)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
+            {
+                // Load the workbook from the provided file.
+                return new Workbook(path);
+            }
+
+            // No valid input file – create a fresh workbook with the default format (XLSX).
+            return new Workbook();
+        }
+
+        /// <summary>
+        /// Inserts sample data into the worksheet to illustrate the freeze effect.
+        /// </summary>
+        /// <param name="sheet">The worksheet to populate.</param>
+        private static void PopulateSampleData(Worksheet sheet)
+        {
+            // Header row
+            sheet.Cells["A1"].PutValue("ID");
+            sheet.Cells["B1"].PutValue("Name");
+            sheet.Cells["C1"].PutValue("Quantity");
+            sheet.Cells["D1"].PutValue("Price");
+
+            // Sample rows
+            for (int i = 2; i <= 20; i++)
+            {
+                sheet.Cells[$"A{i}"].PutValue(i - 1);
+                sheet.Cells[$"B{i}"].PutValue($"Item {i - 1}");
+                sheet.Cells[$"C{i}"].PutValue((i - 1) * 10);
+                sheet.Cells[$"D{i}"].PutValue(((i - 1) * 1.5).ToString("F2"));
+            }
+
+            // Create a simple table (ListObject) for readability (optional).
+            int tableIndex = sheet.ListObjects.Add("A1", "D20", true);
+            ListObject table = sheet.ListObjects[tableIndex];
+            table.TableStyleType = TableStyleType.TableStyleMedium2;
         }
     }
 }

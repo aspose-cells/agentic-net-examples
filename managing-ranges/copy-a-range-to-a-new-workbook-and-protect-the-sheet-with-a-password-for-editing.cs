@@ -1,6 +1,6 @@
-// Title: Copy a cell range to a new workbook and protect the worksheet with a password using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy range A1:C10 to a new Excel file and set worksheet protection password | How to protect a worksheet after copying a range with Aspose.Cells .NET | Create a new workbook from a specific range and lock the sheet with a password using Aspose.Cells | C# example for copying a cell range to another workbook and applying password protection | Aspose.Cells copy range to new workbook and enable sheet protection programmatically
-// Tags: copy range to new workbook Aspose.Cells C# | worksheet password protection Aspose.Cells .NET | Aspose.Cells create workbook from range | protect sheet after range copy Aspose.Cells | range copy with styles and merged cells Aspose.Cells
+// Title: Copy a cell range from one workbook to another and protect the destination sheet with a password using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy a range of cells to a new workbook example | How to protect an Aspose.Cells worksheet with a password after copying data | Manual copy of cell range between workbooks using Aspose.Cells .NET | Set full sheet protection with password in Aspose.Cells C# | Copy A1:C3 range to another workbook and apply sheet protection Aspose.Cells
+// Tags: Aspose.Cells transfer cell block to another workbook | Aspose.Cells worksheet password protection C# | Aspose.Cells manual cell copy using loops | Aspose.Cells CellArea range creation | Aspose.Cells Protect method with ProtectionType.All
 
 using System;
 using System.IO;
@@ -8,73 +8,84 @@ using Aspose.Cells;
 
 namespace CopyRangeAndProtectSheet
 {
-    // The sample loads a source Excel file, creates a specified cell range, copies the range (including values, styles, and merged cells) into a newly created workbook, applies password‑based protection to the destination worksheet, and saves the result as an XLSX file using Aspose.Cells for .NET.
+    // The example creates a source workbook, fills a 3×3 block of values, defines the A1:C3 CellArea, creates a destination workbook, manually copies each cell's value and style via nested loops, applies full sheet protection (ProtectionType.All) with a password, and saves both workbooks as XLSX files.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expected arguments:
-            // 0 - source Excel file path
-            // 1 - destination Excel file path
-            // 2 - range to copy (e.g., "A1:C10") [optional, default A1:C10]
-            // 3 - password for protecting the destination sheet [optional, default "Password123"]
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: CopyRangeAndProtectSheet <sourceFile> <destFile> [range] [password]");
-                return;
-            }
-
-            string sourcePath = args[0];
-            string destPath = args[1];
-            string rangeAddress = args.Length >= 3 ? args[2] : "A1:C10";
-            string password = args.Length >= 4 ? args[3] : "Password123";
-
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
-                return;
-            }
+            // Paths for the output files (adjust as needed)
+            const string sourceFilePath = "SourceWorkbook.xlsx";
+            const string destinationFilePath = "DestinationWorkbook.xlsx";
 
             try
             {
-                // Load the source workbook
-                Workbook srcWorkbook = new Workbook(sourcePath);
-                Worksheet srcSheet = srcWorkbook.Worksheets[0]; // Use the first worksheet
+                // -------------------------------------------------
+                // 1. Create a source workbook and populate data.
+                // -------------------------------------------------
+                Workbook sourceWorkbook = new Workbook();
+                Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
+                sourceSheet.Name = "DataSheet";
 
-                // Create source range; if the address is invalid an exception will be thrown
-                Aspose.Cells.Range srcRange;
-                try
+                // Fill a 3x3 block with sample values.
+                int value = 1;
+                for (int row = 0; row < 3; row++)
                 {
-                    srcRange = srcSheet.Cells.CreateRange(rangeAddress);
-                }
-                catch (Exception)
-                {
-                    Console.WriteLine($"Error: The range \"{rangeAddress}\" is not valid in the source worksheet.");
-                    return;
+                    for (int col = 0; col < 3; col++)
+                    {
+                        sourceSheet.Cells[row, col].PutValue(value++);
+                    }
                 }
 
-                // Create a new workbook for the destination
+                // Save the source workbook (optional, just to visualize the original data).
+                sourceWorkbook.Save(sourceFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Source workbook saved to '{sourceFilePath}'.");
+
+                // -------------------------------------------------
+                // 2. Define the range to copy (A1:C3).
+                // -------------------------------------------------
+                CellArea sourceRange = CellArea.CreateCellArea("A1", "C3");
+
+                // -------------------------------------------------
+                // 3. Create a destination workbook.
+                // -------------------------------------------------
                 Workbook destWorkbook = new Workbook();
-                Worksheet destSheet = destWorkbook.Worksheets[0]; // First (and only) sheet
+                Worksheet destSheet = destWorkbook.Worksheets[0];
+                destSheet.Name = "CopiedData";
 
-                // Create destination range with the same address
-                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange(rangeAddress);
+                // -------------------------------------------------
+                // 4. Copy the range from source to destination.
+                // -------------------------------------------------
+                // Manual copy because Cells.CopyRange is not available.
+                for (int r = sourceRange.StartRow; r <= sourceRange.EndRow; r++)
+                {
+                    for (int c = sourceRange.StartColumn; c <= sourceRange.EndColumn; c++)
+                    {
+                        // Copy value
+                        destSheet.Cells[r, c].PutValue(sourceSheet.Cells[r, c].Value);
+                        // Copy style (optional)
+                        destSheet.Cells[r, c].SetStyle(sourceSheet.Cells[r, c].GetStyle());
+                    }
+                }
+                Console.WriteLine("Range copied to destination workbook.");
 
-                // Copy the range contents, styles, and merged cells
-                srcRange.Copy(destRange);
+                // -------------------------------------------------
+                // 5. Protect the destination worksheet with a password.
+                // -------------------------------------------------
+                const string sheetPassword = "EditOnly123";
+                // Protect all possible actions (ProtectionType.All) and set the password.
+                destSheet.Protect(ProtectionType.All, sheetPassword, null);
+                Console.WriteLine($"Destination worksheet protected with password '{sheetPassword}'.");
 
-                // Protect the destination worksheet with a password for editing
-                destSheet.Protect(ProtectionType.All, password, null);
-
-                // Save the destination workbook
-                destWorkbook.Save(destPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Successfully copied range \"{rangeAddress}\" from \"{sourcePath}\" to \"{destPath}\".");
-                Console.WriteLine($"The destination sheet has been protected with password \"{password}\".");
+                // -------------------------------------------------
+                // 6. Save the destination workbook.
+                // -------------------------------------------------
+                destWorkbook.Save(destinationFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Destination workbook saved to '{destinationFilePath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

@@ -1,74 +1,108 @@
-// Title: Set worksheet-specific paper sizes from a name-to-PaperSizeType map when loading an Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to assign different paper sizes to worksheets using Aspose.Cells in C# | Aspose.Cells set page setup paper size based on worksheet name | load Excel file and apply custom paper size per sheet with Aspose.Cells .NET | C# dictionary mapping worksheet names to PaperSizeType for Aspose.Cells | default paper size fallback when worksheet not in mapping Aspose.Cells
-// Tags: Aspose.Cells worksheet paper size configuration | C# sheet name to PaperSizeType dictionary | default A4 fallback Aspose.Cells page setup | load workbook apply per-sheet page setup | Aspose.Cells .NET map worksheet names to paper sizes
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, uses a case‑insensitive C# dictionary to map worksheet names to Aspose.Cells PaperSizeType values, sets each sheet's PageSetup.PaperSize (defaulting to A4 when no mapping exists), and saves the modified workbook.
-class ApplyPaperSizes
+namespace ApplyPaperSizeFromConfig
 {
-    static void Main()
+    class Program
     {
-        // Path to the source workbook
-        string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   1. Path to the configuration JSON file.
+        ///   2. Path to the source workbook (XLSX, XLS, etc.).
+        ///   3. Path where the modified workbook will be saved.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Usage: ApplyPaperSizeFromConfig <config.json> <inputWorkbook> <outputWorkbook>");
+                return;
+            }
+
+            string configPath = args[0];
+            string inputWorkbookPath = args[1];
+            string outputWorkbookPath = args[2];
+
+            try
+            {
+                // Validate files
+                if (!File.Exists(configPath))
+                    throw new FileNotFoundException($"Configuration file not found: {configPath}");
+                if (!File.Exists(inputWorkbookPath))
+                    throw new FileNotFoundException($"Input workbook not found: {inputWorkbookPath}");
+
+                // Load configuration mapping (worksheet name -> paper size name)
+                Dictionary<string, string> paperSizeMap = LoadConfiguration(configPath);
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Apply paper sizes according to the mapping
+                ApplyPaperSizes(workbook, paperSizeMap);
+
+                // Save the modified workbook
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputWorkbookPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
 
-        try
+        /// <summary>
+        /// Reads a JSON configuration file and returns a dictionary mapping worksheet names to paper size strings.
+        /// Example JSON:
+        /// {
+        ///   "Sheet1": "PaperA4",
+        ///   "Report": "PaperLetter"
+        /// }
+        /// </summary>
+        private static Dictionary<string, string> LoadConfiguration(string configFilePath)
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Mapping: worksheet name -> desired paper size (using PaperSizeType for compatibility)
-            var paperSizeMapping = new Dictionary<string, PaperSizeType>(StringComparer.OrdinalIgnoreCase)
+            string jsonContent = File.ReadAllText(configFilePath);
+            var options = new JsonSerializerOptions
             {
-                { "Sheet1", PaperSizeType.PaperA4 },
-                { "Report", PaperSizeType.PaperLetter },
-                { "Data",   PaperSizeType.PaperLegal }
-                // Add more mappings as needed
+                PropertyNameCaseInsensitive = true
             };
+            var map = JsonSerializer.Deserialize<Dictionary<string, string>>(jsonContent, options);
+            if (map == null)
+                throw new InvalidDataException("Configuration file is empty or not a valid JSON dictionary.");
+            return map;
+        }
 
-            // Apply the paper size to each worksheet based on the mapping
+        /// <summary>
+        /// Iterates through all worksheets in the workbook and sets the PageSetup.PaperSize
+        /// based on the provided mapping. If a worksheet name is not present in the mapping,
+        /// its paper size remains unchanged.
+        /// </summary>
+        private static void ApplyPaperSizes(Workbook workbook, Dictionary<string, string> paperSizeMap)
+        {
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                if (paperSizeMapping.TryGetValue(sheet.Name, out PaperSizeType size))
+                string sheetName = sheet.Name;
+                if (paperSizeMap.TryGetValue(sheetName, out string paperSizeName))
                 {
-                    // Set the paper size using the PageSetup property
-                    sheet.PageSetup.PaperSize = size;
+                    if (Enum.TryParse<PaperSizeType>(paperSizeName, ignoreCase: true, out PaperSizeType paperSize))
+                    {
+                        sheet.PageSetup.PaperSize = paperSize;
+                        Console.WriteLine($"Applied paper size '{paperSize}' to worksheet '{sheetName}'.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Warning: Invalid paper size '{paperSizeName}' for worksheet '{sheetName}'. Skipping.");
+                    }
                 }
                 else
                 {
-                    // Optional: set a default paper size if no mapping is found
-                    sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                    Console.WriteLine($"No mapping found for worksheet '{sheetName}'. Leaving default paper size.");
                 }
             }
-
-            // Path to the output workbook
-            string outputPath = "output.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,53 +1,91 @@
-// Title: C# example: add a rectangle shape linked to a custom‑formatted cell and read the formatted text with Aspose.Cells
-// Common Searches: Aspose.Cells C# link a shape to a cell with a custom number format | display cell's custom formatted value inside a rectangle shape using Aspose.Cells | how to read the text shown by a shape linked to a formatted cell in .NET | verify that a linked shape shows the formatted value of cell A1 with Aspose.Cells | C# example for linking shape text to a formatted worksheet cell
-// Tags: add rectangle shape linked cell Aspose.Cells | custom number format shape text .NET | retrieve linked shape displayed text Aspose.Cells | shape linked cell formatting verification C# | Aspose.Cells shape text reflects cell format
+// Title: Create a TextBox shape linked to a formatted cell and validate its displayed text with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add TextBox shape and link it to a cell with custom font formatting | how to verify that a linked shape shows the same styled text as its source cell using Aspose.Cells | C# example for setting a linked cell on a shape and preserving cell font style in Aspose.Cells | Aspose.Cells .NET retrieve text from a TextBox shape linked to a formatted worksheet cell | link a shape to a cell and check displayed value in an Excel file with Aspose.Cells C#
+// Tags: textbox shape linked cell Aspose.Cells | custom font formatting cell Aspose.Cells | shape text verification C# Aspose.Cells | linked shape display formatted cell value | save workbook with linked shape Aspose.Cells
 
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, writes a numeric value to cell A1, applies a custom number format, adds a rectangle shape, links the shape's text to the formatted cell, reads the Shape.Text property to confirm the formatted output, and saves the file.
-class Program
+namespace ShapeLinkedCellDemo
 {
-    static void Main()
+    // The example creates a new workbook, applies a custom Calibri font (size 14, dark blue, bold, italic) to cell A1, adds a TextBox shape, links the shape to the formatted cell, reads the shape's displayed text to confirm it matches the cell value, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            const string outputPath = "ShapeLinkedCellDemo.xlsx";
 
-            // Put a numeric value into cell A1
-            Cell targetCell = worksheet.Cells["A1"];
-            targetCell.PutValue(1234.567);
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Apply a custom text format to the cell
-            Style cellStyle = targetCell.GetStyle();
-            cellStyle.Custom = "\"Value: \"#,##0.00;\"Value: \"-#,##0.00";
-            targetCell.SetStyle(cellStyle);
+                // ------------------------------------------------------------
+                // 1. Create a cell with custom text formatting
+                // ------------------------------------------------------------
+                const string linkedCellName = "A1";
+                Cell linkedCell = sheet.Cells[linkedCellName];
+                linkedCell.PutValue("Formatted Text");
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 50);
+                // Define a style with custom font attributes
+                Style style = workbook.CreateStyle();
+                style.Font.Name = "Calibri";
+                style.Font.Size = 14;
+                style.Font.Color = Color.DarkBlue;
+                style.Font.IsBold = true;
+                style.Font.IsItalic = true;
 
-            // Link the shape's text to the formatted cell A1
-            shape.LinkedCell = "A1";
+                // Apply only the font-related formatting to the cell
+                StyleFlag flag = new StyleFlag { Font = true };
+                linkedCell.SetStyle(style, flag);
 
-            // Verify that the shape's displayed text reflects the cell's custom format
-            string displayedText = shape.Text; // Expected: "Value: 1,234.57"
-            Console.WriteLine("Shape linked text: " + displayedText);
+                // ------------------------------------------------------------
+                // 2. Add a TextBox shape and link it to the formatted cell
+                // ------------------------------------------------------------
+                int upperLeftRow = 2;      // zero‑based row index
+                int topOffset = 0;
+                int upperLeftColumn = 2;   // zero‑based column index
+                int leftOffset = 0;
+                int height = 60;
+                int width = 200;
 
-            // Define output file path
-            string outputPath = "LinkedShapeExample.xlsx";
+                // Add a TextBox shape to the worksheet
+                Shape textBox = sheet.Shapes.AddTextBox(upperLeftRow, topOffset, upperLeftColumn, leftOffset, height, width);
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Link the shape to the cell; the shape will display the cell's value
+                textBox.LinkedCell = linkedCellName;
+
+                // Optional: give the shape a visible border (commented out if API version lacks these members)
+                // textBox.Line.Color = Color.Gray;
+                // textBox.Line.Weight = 1.0f; // weight in points
+
+                // ------------------------------------------------------------
+                // 3. Verify that the shape reflects the cell's text
+                // ------------------------------------------------------------
+                string shapeText = textBox.Text;
+                string cellText = linkedCell.StringValue;
+
+                Console.WriteLine($"Cell [{linkedCellName}] value   : {cellText}");
+                Console.WriteLine($"Shape linked cell address    : {textBox.LinkedCell}");
+                Console.WriteLine($"Shape displayed text (raw)  : {shapeText}");
+
+                if (shapeText == cellText)
+                    Console.WriteLine("Verification succeeded: Shape text matches cell value.");
+                else
+                    Console.WriteLine("Verification failed: Shape text does not match cell value.");
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

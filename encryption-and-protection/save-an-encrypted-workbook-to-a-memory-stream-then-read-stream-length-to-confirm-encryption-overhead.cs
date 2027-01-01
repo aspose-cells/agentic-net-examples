@@ -1,12 +1,12 @@
-// Title: Encrypt an Excel workbook, save to a MemoryStream, and compare its size to an unencrypted workbook using Aspose.Cells for .NET
-// Common Searches: how to encrypt an Excel workbook and save it to a MemoryStream with Aspose.Cells C# | retrieve stream length of password‑protected XLSX saved in memory using Aspose.Cells | compare file size of encrypted vs unencrypted workbook in Aspose.Cells .NET | load a password protected workbook from a MemoryStream with LoadOptions Aspose.Cells | measure encryption overhead of XLSX files using Aspose.Cells API
-// Tags: encrypt workbook to memory stream Aspose.Cells | save encrypted xlsx to MemoryStream C# | load password protected workbook from stream Aspose.Cells | compare encrypted vs unencrypted workbook size .NET | encryption overhead measurement Aspose.Cells
+// Title: Encrypt an Excel workbook, save it to a MemoryStream, and measure the size overhead with Aspose.Cells for .NET
+// Common Searches: how to encrypt an Excel workbook and write it to a MemoryStream using Aspose.Cells C# | determine the size increase caused by password protection in an XLSX file with Aspose.Cells | load a password‑protected workbook from a MemoryStream in .NET using Aspose.Cells | compare encrypted and unencrypted workbook stream lengths in C# code | verify that a workbook saved to a MemoryStream is encrypted with Aspose.Cells
+// Tags: encrypt workbook to MemoryStream using Aspose.Cells | calculate encrypted XLSX size difference in .NET | load password protected workbook from MemoryStream Aspose.Cells | Workbook.Settings.Password encryption example | compare encrypted vs unencrypted workbook stream length
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds sample data, applies a password to enable encryption, and saves the encrypted workbook to a MemoryStream as XLSX. It reads the stream length, reloads the workbook using LoadOptions with the same password to verify the IsEncrypted flag, then creates an identical unencrypted workbook, saves it to another MemoryStream, and logs both sizes to illustrate the size overhead introduced by encryption.
+// The example creates a simple workbook, saves it unencrypted to a MemoryStream, applies a password via Workbook.Settings.Password, saves the encrypted workbook to another MemoryStream, reloads it with LoadOptions to confirm encryption, and computes the byte‑level overhead introduced by the encryption.
 class Program
 {
     static void Main()
@@ -14,57 +14,53 @@ class Program
         try
         {
             // ------------------------------------------------------------
-            // 1. Create a workbook and add some sample data
+            // 1. Create a simple workbook and add some data
             // ------------------------------------------------------------
-            Workbook encryptedWb = new Workbook();
-            Worksheet sheet = encryptedWb.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Text");
-            sheet.Cells["B1"].PutValue(42);
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Cells["A1"].PutValue("Hello, encrypted world!");
             sheet.Cells["A2"].PutValue(DateTime.Now);
 
             // ------------------------------------------------------------
-            // 2. Encrypt the workbook with a password
+            // 2. Save the workbook without encryption to a memory stream
             // ------------------------------------------------------------
-            const string password = "MySecretPwd123";
-            encryptedWb.Settings.Password = password; // enables encryption
+            long unencryptedSize;
+            using (MemoryStream unencryptedStream = new MemoryStream())
+            {
+                workbook.Save(unencryptedStream, SaveFormat.Xlsx);
+                unencryptedSize = unencryptedStream.Length;
+                Console.WriteLine($"Unencrypted workbook size: {unencryptedSize} bytes");
+            }
 
             // ------------------------------------------------------------
-            // 3. Save the encrypted workbook to a MemoryStream
+            // 3. Apply password protection (encryption)
             // ------------------------------------------------------------
+            workbook.Settings.Password = "Secret123";
+
+            // ------------------------------------------------------------
+            // 4. Save the encrypted workbook to a new memory stream
+            // ------------------------------------------------------------
+            long encryptedSize;
             using (MemoryStream encryptedStream = new MemoryStream())
             {
-                encryptedWb.Save(encryptedStream, SaveFormat.Xlsx);
-                long encryptedLength = encryptedStream.Length;
-                Console.WriteLine($"Encrypted workbook size: {encryptedLength} bytes");
+                workbook.Save(encryptedStream, SaveFormat.Xlsx);
+                encryptedSize = encryptedStream.Length;
+                Console.WriteLine($"Encrypted workbook size: {encryptedSize} bytes");
 
-                // Verify that the workbook is indeed encrypted
+                // --------------------------------------------------------
+                // 5. Verify that the saved file is indeed encrypted
+                // --------------------------------------------------------
                 encryptedStream.Position = 0; // reset for reading
-                LoadOptions loadOpts = new LoadOptions { Password = password };
-                Workbook loadedEncrypted = new Workbook(encryptedStream, loadOpts);
-                Console.WriteLine($"Loaded workbook IsEncrypted: {loadedEncrypted.Settings.IsEncrypted}");
+                LoadOptions loadOptions = new LoadOptions { Password = "Secret123" };
+                Workbook loadedEncrypted = new Workbook(encryptedStream, loadOptions);
+                Console.WriteLine($"Loaded encrypted workbook IsEncrypted: {loadedEncrypted.Settings.IsEncrypted}");
             }
 
             // ------------------------------------------------------------
-            // 4. Create an identical workbook without encryption for comparison
+            // 6. Show the encryption overhead (if any)
             // ------------------------------------------------------------
-            Workbook plainWb = new Workbook();
-            Worksheet plainSheet = plainWb.Worksheets[0];
-            plainSheet.Cells["A1"].PutValue("Sample Text");
-            plainSheet.Cells["B1"].PutValue(42);
-            plainSheet.Cells["A2"].PutValue(DateTime.Now);
-            // No password is set – the workbook stays unencrypted
-
-            using (MemoryStream plainStream = new MemoryStream())
-            {
-                plainWb.Save(plainStream, SaveFormat.Xlsx);
-                long plainLength = plainStream.Length;
-                Console.WriteLine($"Unencrypted workbook size: {plainLength} bytes");
-            }
-
-            // ------------------------------------------------------------
-            // 5. Show the overhead introduced by encryption
-            // ------------------------------------------------------------
-            // (The difference may vary depending on the content and format.)
+            long overhead = encryptedSize - unencryptedSize;
+            Console.WriteLine($"Encryption overhead: {overhead} bytes");
         }
         catch (Exception ex)
         {

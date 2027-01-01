@@ -1,89 +1,90 @@
-// Title: C# utility to extract paper width and height from every worksheet and output a JSON summary using Aspose.Cells
-// Common Searches: Aspose.Cells get page setup paper width and height for each worksheet in C# | How to export Excel worksheet paper dimensions to JSON with Aspose.Cells .NET | C# code to list paper size of all sheets in an Excel workbook using Aspose.Cells | Retrieve worksheet print paper size (width/height) via Aspose.Cells API | Generate JSON summary of worksheet page setup dimensions in .NET
-// Tags: Aspose.Cells extract worksheet paper size | C# serialize worksheet page setup to JSON | Aspose.Cells iterate all worksheets paper dimensions | PageSetup PaperWidth PaperHeight .NET | Excel workbook paper size extraction using Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace AsposeCellsUtilities
+namespace PaperSizeExtractor
 {
-    // DTO for JSON serialization
-    // The PaperSizeExtractor class checks the Excel file path, loads the workbook with Aspose.Cells, iterates through each worksheet, reads the PageSetup.PaperWidth and PaperHeight values, stores them in a WorksheetPaperInfo DTO, and returns a formatted JSON array; errors such as missing files are returned as JSON error objects.
+    // Simple DTO for JSON serialization
     public class WorksheetPaperInfo
     {
         public string WorksheetName { get; set; }
-        public double PaperWidth { get; set; }   // Width in points (1 point = 1/72 inch)
-        public double PaperHeight { get; set; }  // Height in points
+        public double PaperWidth { get; set; }   // in points
+        public double PaperHeight { get; set; }  // in points
     }
 
-    public static class PaperSizeExtractor
-    {
-        /// <param name="filePath">Full path to the Excel file.</param>
-        /// <returns>JSON string containing an array of worksheet paper size information.</returns>
-        public static string ExtractPaperSizes(string filePath)
-        {
-            // Validate file existence to avoid FileNotFoundException
-            if (!File.Exists(filePath))
-            {
-                return JsonSerializer.Serialize(
-                    new { error = $"File not found: {filePath}" },
-                    new JsonSerializerOptions { WriteIndented = true });
-            }
-
-            try
-            {
-                // Load the workbook (Aspose.Cells automatically detects the format)
-                var workbook = new Workbook(filePath);
-
-                // Prepare a list to hold the results
-                var result = new List<WorksheetPaperInfo>();
-
-                // Iterate through all worksheets in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Access the PageSetup object to get paper dimensions
-                    PageSetup pageSetup = sheet.PageSetup;
-
-                    // Create a DTO instance for the current worksheet
-                    var info = new WorksheetPaperInfo
-                    {
-                        WorksheetName = sheet.Name,
-                        PaperWidth = pageSetup.PaperWidth,
-                        PaperHeight = pageSetup.PaperHeight
-                    };
-
-                    result.Add(info);
-                }
-
-                // Serialize the list to JSON using System.Text.Json
-                return JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true });
-            }
-            catch (Exception ex)
-            {
-                // Return error information as JSON
-                return JsonSerializer.Serialize(
-                    new { error = ex.Message },
-                    new JsonSerializerOptions { WriteIndented = true });
-            }
-        }
-    }
-
-    // Example usage
     class Program
     {
         static void Main(string[] args)
         {
-            // Replace with the path to your Excel file
-            string excelPath = @"C:\Temp\SampleWorkbook.xlsx";
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: PaperSizeExtractor <excel-file-path> [output-json-path]");
+                return;
+            }
 
-            // Extract paper sizes and get JSON summary
-            string jsonSummary = PaperSizeExtractor.ExtractPaperSizes(excelPath);
+            string excelPath = args[0];
+            if (!File.Exists(excelPath))
+            {
+                Console.WriteLine($"Error: File not found - {excelPath}");
+                return;
+            }
 
-            // Output the JSON to console (or handle as needed)
-            Console.WriteLine(jsonSummary);
+            // Determine output path
+            string jsonOutputPath;
+            if (args.Length >= 2)
+            {
+                jsonOutputPath = args[1];
+            }
+            else
+            {
+                jsonOutputPath = Path.ChangeExtension(excelPath, ".json");
+            }
+
+            try
+            {
+                // Load workbook
+                Workbook workbook = new Workbook(excelPath);
+
+                // Prepare collection for results
+                List<WorksheetPaperInfo> summary = new List<WorksheetPaperInfo>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Access PageSetup for each worksheet
+                    PageSetup setup = sheet.PageSetup;
+
+                    // PaperWidth and PaperHeight are expressed in points (1 point = 1/72 inch)
+                    double width = setup.PaperWidth;
+                    double height = setup.PaperHeight;
+
+                    summary.Add(new WorksheetPaperInfo
+                    {
+                        WorksheetName = sheet.Name,
+                        PaperWidth = width,
+                        PaperHeight = height
+                    });
+                }
+
+                // Serialize to JSON with indentation for readability
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string json = JsonSerializer.Serialize(summary, jsonOptions);
+
+                // Write JSON to file
+                File.WriteAllText(jsonOutputPath, json);
+                Console.WriteLine($"Paper size summary written to: {jsonOutputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,87 +1,100 @@
-// Title: Replace chart series colors with a custom palette in an existing XLSX workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change colors of all chart series in an existing workbook | apply custom color palette to Excel chart series with Aspose.Cells .NET | iterate worksheets and charts to set series fill and border colors in C# | save modified workbook after updating chart series colors using Aspose.Cells
-// Tags: chart series color customization Aspose.Cells | custom palette for Excel chart series .NET | iterate workbook charts Aspose.Cells API | set series area foreground color Aspose.Cells | save workbook as XLSX after chart styling Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing XLSX file, defines a custom color array, loops through every worksheet and chart, assigns each series a palette color for both fill and border, and saves the updated workbook as a new XLSX file.
-class ReplaceChartSeriesColors
+namespace AsposeCellsChartPaletteDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define a custom color palette
-            Color[] customPalette = new Color[]
-            {
-                Color.FromArgb(0xFF, 0x4E, 0x79, 0xA7), // Blue
-                Color.FromArgb(0xFF, 0xA5, 0xA5, 0xA5), // Gray
-                Color.FromArgb(0xFF, 0xFF, 0xC0, 0x00), // Gold
-                Color.FromArgb(0xFF, 0x9F, 0x00, 0xA7), // Purple
-                Color.FromArgb(0xFF, 0x00, 0xA1, 0xE0)  // Light Blue
-            };
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate through all charts in the worksheet
-                foreach (Chart chart in sheet.Charts)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    try
+                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // -----------------------------------------------------------------
+                // 1. Define a custom palette (max 56 entries). Here we define 8 colors.
+                // -----------------------------------------------------------------
+                Color[] customPalette = new Color[]
+                {
+                    Color.FromArgb(255,  70, 130, 180), // SteelBlue
+                    Color.FromArgb(255,  34, 139,  34), // ForestGreen
+                    Color.FromArgb(255, 220,  20,  60), // Crimson
+                    Color.FromArgb(255, 255, 140,   0), // DarkOrange
+                    Color.FromArgb(255, 138,  43, 226), // BlueViolet
+                    Color.FromArgb(255, 255, 215,   0), // Gold
+                    Color.FromArgb(255,   0, 191, 255), // DeepSkyBlue
+                    Color.FromArgb(255, 199,  21, 133)  // MediumVioletRed
+                };
+
+                // Apply the custom colors to the workbook palette (indices 0..customPalette.Length-1)
+                for (int i = 0; i < customPalette.Length; i++)
+                {
+                    workbook.ChangePalette(customPalette[i], i);
+                }
+                Console.WriteLine("Custom palette applied to the workbook.");
+
+                // -----------------------------------------------------------------
+                // 2. Replace existing chart series colors with the custom palette.
+                // -----------------------------------------------------------------
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Chart chart in sheet.Charts)
                     {
-                        // Access the series collection
-                        var seriesCollection = chart.NSeries;
+                        Console.WriteLine($"Processing chart \"{chart.Name}\" on sheet \"{sheet.Name}\".");
 
-                        for (int i = 0; i < seriesCollection.Count; i++)
+                        try
                         {
-                            Series series = seriesCollection[i];
+                            // NSeries is the collection of series in a chart
+                            for (int s = 0; s < chart.NSeries.Count; s++)
+                            {
+                                Series series = chart.NSeries[s];
 
-                            // Choose a color from the custom palette (cycle if more series than colors)
-                            Color paletteColor = customPalette[i % customPalette.Length];
+                                // Choose a palette color based on series index (wrap around if more series than colors)
+                                Color paletteColor = customPalette[s % customPalette.Length];
 
-                            // Apply the color to the series area (fill) and border (line)
-                            series.Area.ForegroundColor = paletteColor;
-                            series.Border.Color = paletteColor;
+                                // Set the fill color of the series
+                                series.Area.ForegroundColor = paletteColor;
+
+                                // Set the border color of the series (optional but makes the change obvious)
+                                series.Border.Color = paletteColor;
+
+                                Console.WriteLine($"  Series {s} color set to RGB({paletteColor.R},{paletteColor.G},{paletteColor.B}).");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error processing chart \"{chart.Name}\": {ex.Message}");
                         }
                     }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
-                    }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // -----------------------------------------------------------------
+                // 3. Save the modified workbook as XLSX.
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with updated chart colors to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

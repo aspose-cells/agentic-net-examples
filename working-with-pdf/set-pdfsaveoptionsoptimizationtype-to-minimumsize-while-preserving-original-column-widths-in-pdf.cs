@@ -1,28 +1,67 @@
-// Title: Export an Excel workbook to PDF with MinimumSize optimization while keeping original column widths using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PdfSaveOptions OptimizationType to MinimumSize | How to keep column widths when saving Excel as PDF with Aspose.Cells | Reduce PDF file size from Excel conversion using Aspose.Cells PdfSaveOptions | C# export XLSX to PDF with smallest file size Aspose.Cells | PdfSaveOptions MinimumSize effect on column layout Aspose.Cells
-// Tags: PdfSaveOptions MinimumSize optimization | Excel to PDF column width preservation | Aspose.Cells PDF export size reduction | C# Aspose.Cells PDF conversion settings | Workbook.Save PDF with optimization
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, configures PdfSaveOptions with OptimizationType set to MinimumSize to minimize the PDF size, relies on the default behavior that retains original column widths, and saves the workbook as a PDF file.
-class Program
+namespace AsposeCellsPdfOptimizationDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the source workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        /// <summary>
+        /// Demonstrates how to save an Excel workbook to PDF with the optimization type set to MinimumSize
+        /// while keeping the original column widths unchanged.
+        /// </summary>
+        static void Main(string[] args)
+        {
+            // Validate command‑line arguments.
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: AsposeCellsPdfOptimizationDemo <input_excel_file> <output_pdf_file>");
+                return;
+            }
 
-        // Create PDF save options
-        PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-        // Set the optimization type to MinimumSize to reduce file size
-        pdfOptions.OptimizationType = PdfOptimizationType.MinimumSize;
+            // Verify that the input file exists.
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Column widths are preserved by default when saving to PDF,
-        // so no additional settings are required.
+            try
+            {
+                // Load the workbook from the specified Excel file.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Save the workbook as a PDF with the specified options
-        workbook.Save("output.pdf", pdfOptions);
+                // -----------------------------------------------------------------
+                // Configure PDF save options.
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Set the optimization type to MinimumSize.
+                // This makes the generated PDF file as small as possible,
+                // sacrificing print quality in favor of file size.
+                pdfOptions.OptimizationType = PdfOptimizationType.MinimumSize;
+
+                // Preserve original column widths.
+                // By default Aspose.Cells keeps the column widths when converting to PDF.
+                // No additional property is required, but the comment is kept here
+                // to make the intention explicit.
+                // (If you ever need to force auto‑fit, you would use pdfOptions.OnePagePerSheet = true;
+                // however we deliberately avoid that to keep column widths.)
+
+                // Save the workbook as a PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to \"{outputPath}\" with OptimizationType = MinimumSize.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while converting the workbook to PDF:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

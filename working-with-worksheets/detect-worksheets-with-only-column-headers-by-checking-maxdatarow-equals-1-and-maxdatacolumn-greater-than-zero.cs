@@ -1,70 +1,81 @@
-// Title: Detect Excel worksheets that contain only column headers with Aspose.Cells for .NET (MaxDataRow = -1 and MaxDataColumn > 0)
-// Common Searches: how to find Excel sheets that have only header rows using Aspose.Cells in C# | Aspose.Cells MaxDataRow -1 MaxDataColumn >0 to identify header‑only worksheets | C# code to detect worksheets without data rows but with column headers | determine if an Excel worksheet contains only column headers using Aspose.Cells | list worksheets that contain only column headers in a workbook with Aspose.Cells .NET
-// Tags: header-only worksheet detection Aspose.Cells | maxdatarow -1 maxdatacolumn >0 check C# | excel sheet column header identification .NET | worksheet data presence analysis Aspose.Cells | detect empty data rows with column headers in Excel
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet, and uses Cells.MaxDataRow and Cells.MaxDataColumn to determine whether a sheet contains only column headers (MaxDataRow == -1 and MaxDataColumn > 0). It reports header‑only worksheets and those with data rows to the console.
-class Program
+namespace WorksheetHeaderDetector
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Expect the first argument to be the path of the Excel file to analyze.
-        if (args.Length == 0)
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects a single argument: the path to the Excel workbook to analyze.
+        /// The program scans each worksheet and reports those that contain only column headers,
+        /// i.e., no data rows (MaxDataRow == -1) but at least one header column (MaxDataColumn >= 0).
+        /// </summary>
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program <path-to-excel-file>");
-            return;
-        }
-
-        string filePath = args[0];
-
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"Error: File not found at \"{filePath}\"");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook.
-            Workbook workbook = new Workbook(filePath);
-            Console.WriteLine($"Workbook \"{Path.GetFileName(filePath)}\" loaded successfully.");
-            bool foundHeaderOnlySheet = false;
-
-            // Iterate through all worksheets.
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+            try
             {
-                Worksheet worksheet = workbook.Worksheets[i];
-                Cells cells = worksheet.Cells;
-
-                // Retrieve the maximum data row and column indices.
-                int maxDataRow = cells.MaxDataRow;       // Returns -1 if no data cell exists.
-                int maxDataColumn = cells.MaxDataColumn; // Returns -1 if no data cell exists.
-
-                // According to the task, a sheet with only column headers has:
-                //   MaxDataRow == -1  &&  MaxDataColumn > 0
-                if (maxDataRow == -1 && maxDataColumn > 0)
+                // Validate input arguments
+                if (args == null || args.Length != 1)
                 {
-                    Console.WriteLine($"[HeaderOnly] Worksheet \"{worksheet.Name}\" (Index {i}) contains only column headers.");
-                    foundHeaderOnlySheet = true;
+                    Console.WriteLine("Usage: WorksheetHeaderDetector <path-to-workbook>");
+                    return;
                 }
-                else
+
+                string workbookPath = args[0];
+
+                if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"[DataPresent] Worksheet \"{worksheet.Name}\" (Index {i}) - MaxDataRow: {maxDataRow}, MaxDataColumn: {maxDataColumn}");
+                    Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded: \"{Path.GetFileName(workbookPath)}\"");
+
+                // Iterate through all worksheets
+                bool anyHeaderOnly = false;
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    string sheetName = sheet.Name;
+
+                    // Access the Cells collection
+                    Cells cells = sheet.Cells;
+
+                    // MaxDataRow returns -1 when there is no cell containing data.
+                    // MaxDataColumn returns -1 when there is no cell containing data.
+                    int maxDataRow = cells.MaxDataRow;
+                    int maxDataColumn = cells.MaxDataColumn;
+
+                    // Determine if the sheet has only column headers
+                    // Condition: no data rows (maxDataRow == -1) and at least one header column (maxDataColumn >= 0)
+                    if (maxDataRow == -1 && maxDataColumn >= 0)
+                    {
+                        anyHeaderOnly = true;
+                        Console.WriteLine($"[Header‑Only] Worksheet \"{sheetName}\" (Index {i})");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[Data] Worksheet \"{sheetName}\" (Index {i}) – MaxDataRow: {maxDataRow}, MaxDataColumn: {maxDataColumn}");
+                    }
+                }
+
+                if (!anyHeaderOnly)
+                {
+                    Console.WriteLine("No worksheets containing only column headers were found.");
                 }
             }
-
-            if (!foundHeaderOnlySheet)
+            catch (Exception ex)
             {
-                Console.WriteLine("No worksheets with only column headers were detected.");
+                // Catch any unexpected exceptions and display details
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
         }
     }
 }

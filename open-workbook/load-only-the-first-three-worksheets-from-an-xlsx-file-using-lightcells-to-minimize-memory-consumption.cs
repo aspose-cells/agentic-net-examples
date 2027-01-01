@@ -1,60 +1,56 @@
-// Title: C# example: Load only the first three worksheets from an XLSX file with Aspose.Cells while keeping memory usage low
-// Common Searches: aspnet load first three sheets from xlsx using Aspose.Cells without loading all worksheets | c# reduce memory consumption when opening large Excel file with Aspose.Cells | how to keep only selected worksheets after opening workbook in Aspose.Cells C# | Aspose.Cells load options to limit worksheets loaded in C# | remove extra worksheets programmatically after loading workbook with Aspose.Cells
-// Tags: load first three worksheets Aspose.Cells C# | memory efficient Excel loading Aspose.Cells | selective worksheet loading LoadOptions Aspose.Cells | remove worksheets after workbook load Aspose.Cells | limit loaded sheets Aspose.Cells Xlsx
+// Title: Load an XLSX workbook, retain the first three worksheets, and save the trimmed file with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# load workbook and delete worksheets after the third sheet | How to keep only the first three sheets when opening an Excel file with Aspose.Cells | C# code to remove extra worksheets from an XLSX using Aspose.Cells before saving | Save a new Excel file containing only the first three worksheets with Aspose.Cells .NET | Efficiently trim worksheet count in a workbook loaded by Aspose.Cells
+// Tags: load workbook and trim worksheets Aspose.Cells | retain first three sheets C# Aspose.Cells | remove worksheets beyond index Aspose.Cells | save filtered workbook XLSX Aspose.Cells | memory‑efficient worksheet selection Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace LightCellsLoadExample
 {
-    // The C# program verifies the source XLSX file, loads it with Aspose.Cells, removes all worksheets beyond the third one to retain only the first three sheets, and saves the trimmed workbook, providing a memory‑efficient way to work with large Excel files.
+    // The example checks for the input XLSX file, loads it with Aspose.Cells, removes all worksheets beyond the third one by iterating from the end to avoid index shifts, and saves the resulting workbook to a new file, handling any exceptions that may occur.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Path to the source XLSX file.
-            string sourcePath = "input.xlsx";
+            // Paths for input and output files.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_first_three.xlsx";
 
-            // Verify that the source file exists to avoid FileNotFoundException.
-            if (!File.Exists(sourcePath))
+            // Verify that the input file exists before attempting to load it.
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook without a custom filter (all worksheets are loaded).
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                Workbook workbook = new Workbook(sourcePath, loadOptions);
+                // Load the workbook normally.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded. Total worksheets: {workbook.Worksheets.Count}");
 
                 // Keep only the first three worksheets.
-                for (int i = workbook.Worksheets.Count - 1; i >= 3; i--)
+                int totalSheets = workbook.Worksheets.Count;
+                if (totalSheets > 3)
                 {
-                    workbook.Worksheets.RemoveAt(i);
+                    // Remove sheets from the end to avoid index shifting issues.
+                    for (int i = totalSheets - 1; i >= 3; i--)
+                    {
+                        workbook.Worksheets.RemoveAt(i);
+                    }
                 }
 
-                // Verify the number of loaded worksheets.
-                Console.WriteLine($"Worksheets retained: {workbook.Worksheets.Count}");
+                Console.WriteLine($"Worksheets after filtering: {workbook.Worksheets.Count}");
 
-                // Save the workbook to a new file (contains only the first three sheets).
-                string outputPath = "output_first_three_sheets.xlsx";
-
-                // Ensure the output directory exists.
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
+                // Save the resulting workbook to a new file.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with only the first three worksheets to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display an error message.
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

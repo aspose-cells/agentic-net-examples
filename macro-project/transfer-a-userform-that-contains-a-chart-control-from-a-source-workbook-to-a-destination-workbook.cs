@@ -1,6 +1,6 @@
-// Title: Copy a VBA UserForm with a chart control from one .xlsm workbook to another using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy VBA UserForm with chart from source .xlsm to destination workbook | How to transfer a UserForm designer module between macro‑enabled Excel files using Aspose.Cells | C# code to add a VBA UserForm (including chart control) to an existing .xlsm workbook with Aspose.Cells | Move VBA UserForm from one macro‑enabled workbook to another programmatically in .NET | Aspose.Cells AddUserForm method example for copying UserForm between workbooks
-// Tags: Aspose.Cells AddUserForm API | copy VBA UserForm designer module | transfer UserForm between macro-enabled Excel files | C# extract and add VBA UserForm storage | chart control in VBA UserForm migration
+// Title: Transfer a VBA UserForm with chart control from one XLSM workbook to another using Aspose.Cells for .NET (C#)
+// Common Searches: how to move a VBA UserForm from one macro‑enabled Excel file to another using Aspose.Cells C# | Aspose.Cells C# copy UserForm designer storage and code between XLSM workbooks | C# example for adding or overwriting a UserForm in a destination workbook with Aspose.Cells | transfer chart control inside a VBA UserForm using Aspose.Cells VbaModuleCollection | load source workbook and export UserForm to another XLSM using Aspose.Cells API
+// Tags: Aspose.Cells VbaModuleCollection AddUserForm method | copy VBA UserForm designer storage C# | transfer UserForm between macro-enabled workbooks | overwrite existing UserForm in destination workbook | preserve chart control during UserForm migration
 
 using System;
 using System.IO;
@@ -9,106 +9,109 @@ using Aspose.Cells.Vba;
 
 namespace TransferUserForm
 {
-    // The example loads a source macro‑enabled workbook, finds the Designer‑type VBA module that represents a UserForm with a chart, extracts its name, code, and binary designer storage, then loads or creates a destination workbook, ensures it has a VBA project, removes any existing module with the same name, adds the UserForm using AddUserForm, and saves the result as an .xlsm file.
+    // The example loads a source XLSM workbook, extracts the designer‑type VBA module (code and binary designer storage) for a specified UserForm that contains a chart control, creates or opens a destination workbook, removes any existing UserForm with the same name, adds the extracted form to the destination using VbaModuleCollection.AddUserForm, and saves the result as a macro‑enabled Excel file.
     class Program
     {
         static void Main(string[] args)
         {
             // -----------------------------------------------------------------
-            // Input arguments
+            // Input parameters – adjust these paths as needed or pass via args.
             // -----------------------------------------------------------------
             string sourcePath = args.Length > 0 ? args[0] : "SourceWithUserForm.xlsm";
-            string destinationPath = args.Length > 1 ? args[1] : "Destination.xlsm";
+            string destinationPath = args.Length > 1 ? args[1] : "DestinationWithUserForm.xlsm";
+            string userFormName = "UserForm1"; // name of the form to transfer
 
+            // Validate source file existence
             if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // -----------------------------------------------------------------
-                // Load source workbook (must be macro‑enabled)
-                // -----------------------------------------------------------------
-                Workbook sourceWb = new Workbook(sourcePath);
-                VbaProject sourceVba = sourceWb.VbaProject;
-                VbaModuleCollection sourceModules = sourceVba.Modules;
+                // -------------------------------------------------------------
+                // Load source workbook and locate the UserForm module.
+                // -------------------------------------------------------------
+                Workbook srcWorkbook = new Workbook(sourcePath);
+                VbaProject srcVbaProject = srcWorkbook.VbaProject;
+                VbaModuleCollection srcModules = srcVbaProject.Modules;
 
-                // -----------------------------------------------------------------
-                // Locate the UserForm module in the source workbook
-                // -----------------------------------------------------------------
-                VbaModule sourceUserForm = null;
-                foreach (VbaModule mod in sourceModules)
+                VbaModule srcUserFormModule = null;
+                foreach (VbaModule module in srcModules)
                 {
-                    // In Aspose.Cells a UserForm is represented by a Designer module
-                    if (mod.Type == VbaModuleType.Designer)
+                    if (module.Type == VbaModuleType.Designer && string.Equals(module.Name, userFormName, StringComparison.OrdinalIgnoreCase))
                     {
-                        sourceUserForm = mod;
+                        srcUserFormModule = module;
                         break;
                     }
                 }
 
-                if (sourceUserForm == null)
+                if (srcUserFormModule == null)
                 {
-                    Console.WriteLine("No UserForm (Designer) module found in the source workbook.");
+                    Console.WriteLine($"Error: UserForm \"{userFormName}\" not found in source workbook.");
                     return;
                 }
 
-                string formName = sourceUserForm.Name;
-                string formCode = sourceUserForm.Codes;
-                byte[] designerStorage = sourceModules.GetDesignerStorage(formName);
+                // Retrieve VBA code (may be empty for a pure designer form) and designer storage.
+                string formCode = srcUserFormModule.Codes ?? string.Empty;
+                byte[] designerStorage = srcModules.GetDesignerStorage(srcUserFormModule.Name);
 
-                Console.WriteLine($"Found UserForm '{formName}' in source workbook.");
-                Console.WriteLine($"Designer storage size: {(designerStorage == null ? 0 : designerStorage.Length)} bytes.");
+                if (designerStorage == null || designerStorage.Length == 0)
+                {
+                    Console.WriteLine("Warning: Designer storage for the UserForm is empty. The visual layout may not be transferred correctly.");
+                }
 
-                // -----------------------------------------------------------------
-                // Load or create destination workbook
-                // -----------------------------------------------------------------
-                Workbook destWb;
+                // -------------------------------------------------------------
+                // Load (or create) destination workbook.
+                // -------------------------------------------------------------
+                Workbook destWorkbook;
                 if (File.Exists(destinationPath))
                 {
-                    destWb = new Workbook(destinationPath);
+                    destWorkbook = new Workbook(destinationPath);
                 }
                 else
                 {
-                    destWb = new Workbook(); // creates a new empty workbook
+                    destWorkbook = new Workbook(); // creates a new workbook with a default sheet
                 }
 
-                // Ensure the destination workbook has a VBA project
-                VbaProject destVba = destWb.VbaProject;
-                VbaModuleCollection destModules = destVba.Modules;
+                VbaProject destVbaProject = destWorkbook.VbaProject;
+                VbaModuleCollection destModules = destVbaProject.Modules;
 
-                // -----------------------------------------------------------------
-                // Remove existing UserForm with the same name (if any)
-                // -----------------------------------------------------------------
-                try
+                // Check if a UserForm with the same name already exists in destination.
+                bool alreadyExists = false;
+                foreach (VbaModule module in destModules)
                 {
-                    // Remove by name if it exists
-                    destModules.Remove(formName);
-                    Console.WriteLine($"Removed existing module named '{formName}' from destination workbook.");
+                    if (module.Type == VbaModuleType.Designer && string.Equals(module.Name, userFormName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        alreadyExists = true;
+                        break;
+                    }
                 }
-                catch (Exception)
+
+                if (alreadyExists)
                 {
-                    // Ignore if the module does not exist
+                    Console.WriteLine($"Info: Destination workbook already contains a UserForm named \"{userFormName}\". It will be overwritten.");
+                    // Remove existing form before adding the new one.
+                    destModules.Remove(userFormName);
                 }
 
-                // -----------------------------------------------------------------
-                // Add the UserForm to the destination workbook
-                // -----------------------------------------------------------------
-                int addedIndex = destModules.AddUserForm(formName, formCode, designerStorage);
-                Console.WriteLine($"UserForm '{formName}' added to destination workbook at index {addedIndex}.");
+                // -------------------------------------------------------------
+                // Add the UserForm to the destination workbook.
+                // -------------------------------------------------------------
+                int addedIndex = destModules.AddUserForm(userFormName, formCode, designerStorage);
+                Console.WriteLine($"UserForm \"{userFormName}\" added to destination workbook at index {addedIndex}.");
 
-                // -----------------------------------------------------------------
-                // Save the destination workbook as macro‑enabled (.xlsm)
-                // -----------------------------------------------------------------
-                destWb.Save(destinationPath, SaveFormat.Xlsm);
-                Console.WriteLine($"Destination workbook saved successfully to: {destinationPath}");
+                // -------------------------------------------------------------
+                // Save the destination workbook as a macro‑enabled file.
+                // -------------------------------------------------------------
+                destWorkbook.Save(destinationPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Destination workbook saved successfully to \"{destinationPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during the transfer process:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

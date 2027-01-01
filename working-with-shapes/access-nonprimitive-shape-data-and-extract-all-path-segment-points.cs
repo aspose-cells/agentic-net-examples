@@ -1,99 +1,157 @@
-// Title: Extract custom geometry path segment points from Excel worksheet shapes using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells read custom geometry points from Excel shapes | How to get path segment coordinates of a shape in an .xlsx file with Aspose.Cells | Retrieve non‑primitive shape data (CustomGeometry) using Aspose.Cells .NET | Iterate shape.PathList segments to extract point coordinates in Aspose.Cells | Extract shape path points from a workbook with Aspose.Cells for .NET
-// Tags: extract shape custom geometry points Aspose.Cells | iterate shape pathlist segments C# | read shape segment coordinates Aspose.Cells .NET | custom geometry extraction from Excel shapes | shape point coordinates Aspose.Cells
-
 using System;
-using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, loops through all shapes on the first worksheet, and uses dynamic reflection to access each shape's CustomGeometry. It then traverses the PathList, Segments, and Points collections, converts each point to a PointF, aggregates them, and prints the X/Y coordinates while handling missing files and runtime errors.
-class ExtractShapePathPoints
+namespace AsposeCellsShapePathExtractor
 {
-    static void Main()
+    class Program
     {
-        const string inputFile = "input.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Store extracted points
-            List<PointF> allPoints = new List<PointF>();
-
-            // Iterate through all shapes on the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                // Use dynamic access to handle possible version differences
-                dynamic dynShape = shape;
+                // Path to the input workbook. Change as needed.
+                const string inputFile = "input.xlsx";
 
-                // Check if the shape exposes a CustomGeometry property at runtime
-                if (HasProperty(dynShape, "CustomGeometry"))
+                // Ensure the license is set if you have one.
+                // License license = new License();
+                // license.SetLicense("Aspose.Cells.lic");
+
+                Workbook workbook;
+
+                if (File.Exists(inputFile))
                 {
-                    try
+                    // Load existing workbook
+                    workbook = new Workbook(inputFile);
+                    Console.WriteLine($"Loaded workbook \"{inputFile}\".");
+                }
+                else
+                {
+                    // Create a new workbook with a NotPrimitive shape for demonstration
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Add a NotPrimitive auto shape (custom geometry)
+                    Shape shape = ws.Shapes.AddAutoShape(
+                        AutoShapeType.NotPrimitive, // non‑primitive shape
+                        2,   // top row
+                        0,   // top offset (pixels)
+                        2,   // left column
+                        0,   // left offset (pixels)
+                        400, // width (pixels)
+                        400  // height (pixels)
+                    );
+
+                    // Cast the geometry to CustomGeometry to be able to edit paths
+                    CustomGeometry geometry = (CustomGeometry)shape.Geometry;
+
+                    // Create a simple rectangular path (0,0)-(10000,0)-(10000,10000)-(0,10000)
+                    ShapePathCollection paths = geometry.Paths;
+                    int pathIdx = paths.Add();                     // add a new path
+                    ShapePath path = paths[pathIdx];
+                    path.MoveTo(0, 0);
+                    path.LineTo(10000, 0);
+                    path.LineTo(10000, 10000);
+                    path.LineTo(0, 10000);
+                    path.Close();
+
+                    // Save the workbook so we have something to read later
+                    workbook.Save(inputFile);
+                    Console.WriteLine($"Created workbook \"{inputFile}\" with a NotPrimitive shape.");
+                }
+
+                // Work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                Console.WriteLine("\n--- Extracting Path Segment Points from Non‑Primitive Shapes ---\n");
+
+                bool anyFound = false;
+
+                foreach (Shape shape in worksheet.Shapes)
+                {
+                    // We are interested only in shapes whose geometry is custom (NotPrimitive)
+                    if (shape.AutoShapeType != AutoShapeType.NotPrimitive)
+                        continue;
+
+                    anyFound = true;
+                    Console.WriteLine($"Shape Name: {shape.Name}");
+                    Console.WriteLine($"  AutoShapeType: {shape.AutoShapeType}");
+
+                    // Geometry must be cast to CustomGeometry to access the Paths collection
+                    if (!(shape.Geometry is CustomGeometry customGeometry))
                     {
-                        dynamic customGeometry = dynShape.CustomGeometry;
-                        if (customGeometry != null && HasProperty(customGeometry, "PathList"))
+                        Console.WriteLine("  Geometry is not CustomGeometry – cannot read paths.");
+                        continue;
+                    }
+
+                    ShapePathCollection pathCollection = customGeometry.Paths;
+                    Console.WriteLine($"  Number of Paths: {pathCollection.Count}");
+
+                    for (int p = 0; p < pathCollection.Count; p++)
+                    {
+                        ShapePath path = pathCollection[p];
+                        Console.WriteLine($"    Path #{p + 1}:");
+                        Console.WriteLine($"      WidthPixel: {path.WidthPixel}, HeightPixel: {path.HeightPixel}");
+
+                        // Each path consists of a collection of segment objects
+                        ShapeSegmentPathCollection segmentCollection = path.PathSegments;
+                        Console.WriteLine($"      Number of Segments: {segmentCollection.Count}");
+
+                        for (int s = 0; s < segmentCollection.Count; s++)
                         {
-                            foreach (dynamic path in customGeometry.PathList)
+                            try
                             {
-                                if (HasProperty(path, "Segments"))
+                                var segment = segmentCollection[s];
+
+                                // Segment type – using the class name as a fallback if the property is unavailable
+                                string segType = segment.GetType().Name;
+
+                                // Points are stored in a ShapePathPointCollection
+                                var pointsCollection = segment.Points;
+
+                                Console.Write($"        Segment #{s + 1}: Type = {segType}, Points = ");
+
+                                if (pointsCollection == null || pointsCollection.Count == 0)
                                 {
-                                    foreach (dynamic segment in path.Segments)
-                                    {
-                                        if (HasProperty(segment, "Points"))
-                                        {
-                                            foreach (dynamic pt in segment.Points)
-                                            {
-                                                // Convert to PointF (Aspose may return PointF already)
-                                                float x = Convert.ToSingle(pt.X);
-                                                float y = Convert.ToSingle(pt.Y);
-                                                allPoints.Add(new PointF(x, y));
-                                            }
-                                        }
-                                    }
+                                    Console.WriteLine("none");
                                 }
+                                else
+                                {
+                                    for (int i = 0; i < pointsCollection.Count; i++)
+                                    {
+                                        var pt = pointsCollection[i];
+                                        // Use the non‑obsolete pixel properties
+                                        Console.Write($"({pt.XPixel}, {pt.YPixel})");
+                                        if (i < pointsCollection.Count - 1) Console.Write(", ");
+                                    }
+                                    Console.WriteLine();
+                                }
+                            }
+                            catch (Exception segEx)
+                            {
+                                Console.WriteLine($"        Error processing segment #{s + 1}: {segEx.Message}");
                             }
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        // Handle any unexpected issues while processing a shape's geometry
-                        Console.WriteLine($"Warning: Could not process shape ID {shape.Id}. {ex.Message}");
-                    }
+
+                    Console.WriteLine(); // blank line between shapes
                 }
-            }
 
-            // Output the extracted points
-            Console.WriteLine("Extracted Path Segment Points:");
-            foreach (PointF pt in allPoints)
+                if (!anyFound)
+                {
+                    Console.WriteLine("No non‑primitive shapes were found in the worksheet.");
+                }
+
+                // Optionally, save any modifications (none in this demo)
+                // workbook.Save("output.xlsx");
+
+                Console.WriteLine("\nExtraction completed.");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"X = {pt.X}, Y = {pt.Y}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Helper to determine if a dynamic object has a given property
-    private static bool HasProperty(object obj, string propertyName)
-    {
-        if (obj == null) return false;
-        return obj.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance) != null;
     }
 }

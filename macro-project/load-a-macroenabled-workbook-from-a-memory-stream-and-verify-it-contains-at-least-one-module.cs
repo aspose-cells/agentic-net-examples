@@ -1,58 +1,71 @@
-// Title: Load a macro‑enabled .xlsm workbook from a MemoryStream and check for VBA modules using Aspose.Cells for .NET
-// Common Searches: how to read a .xlsm file from a byte array with Aspose.Cells in C# | verify that a macro-enabled workbook contains VBA modules using Aspose.Cells | load a macro-enabled Excel workbook from MemoryStream and inspect VbaProject in .NET | Aspose.Cells C# example to detect VBA modules in an .xlsm file | using LoadOptions to open .xlsm from a stream with Aspose.Cells
-// Tags: load .xlsm workbook from memory stream Aspose.Cells | check VBA modules in Aspose.Cells workbook | VbaProject module count verification C# | LoadOptions Xlsx for macro-enabled files | read macro-enabled Excel bytes Aspose.Cells
+// Title: Load a macro‑enabled XLSM workbook from a MemoryStream and verify VBA modules using Aspose.Cells for .NET
+// Common Searches: how to read an xlsm file from a MemoryStream with Aspose.Cells in C# | detect if an Excel workbook contains VBA macros using Aspose.Cells | list VBA modules in a macro‑enabled workbook with Aspose.Cells .NET | verify Workbook.HasMacro before accessing VbaProject in C# | load Excel file bytes into Aspose.Cells Workbook
+// Tags: load xlsm workbook from memory stream Aspose.Cells | check Workbook.HasMacro property | access VbaProject modules Aspose.Cells | enumerate VBA module names C# | handle macro‑enabled Excel files Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example reads a macro‑enabled Excel file (.xlsm) into a byte array, creates a MemoryStream, and loads it with Aspose.Cells using LoadOptions. It then verifies that the workbook's VbaProject exists and contains at least one module, outputting the result while handling file‑not‑found and generic exceptions.
-class MacroWorkbookVerifier
+// The example reads a macro‑enabled .xlsm file into a byte array, wraps it in a MemoryStream, creates an Aspose.Cells Workbook from the stream, verifies the HasMacro flag, accesses the VbaProject, counts and lists each VBA module's name and type, and includes error handling for missing macros or a null VBA project.
+class Program
 {
     static void Main()
     {
+        // Path to a macro‑enabled workbook (xlsm). Adjust as needed.
+        const string inputPath = "sample.xlsm";
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: File not found – {inputPath}");
+            return;
+        }
+
         try
         {
-            // Obtain the macro‑enabled workbook bytes.
-            byte[] workbookBytes = GetWorkbookBytes();
-
-            // Load the workbook from a memory stream. LoadOptions without explicit format works for .xlsm.
-            using (MemoryStream stream = new MemoryStream(workbookBytes))
+            // Load the file into a byte array and then into a MemoryStream.
+            byte[] fileBytes = File.ReadAllBytes(inputPath);
+            using (MemoryStream ms = new MemoryStream(fileBytes))
             {
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-                Workbook workbook = new Workbook(stream, loadOptions);
+                // Initialize the Workbook from the memory stream.
+                Workbook workbook = new Workbook(ms);
 
-                // Verify that the workbook contains at least one VBA module.
-                if (workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0)
+                // Verify that the workbook reports having macros.
+                if (!workbook.HasMacro)
                 {
-                    Console.WriteLine("The workbook contains VBA modules.");
+                    Console.WriteLine("The workbook does not contain any macros.");
+                    return;
+                }
+
+                // Access the VBA project and its modules.
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The workbook reports macros but the VBA project is null.");
+                    return;
+                }
+
+                // Count the modules.
+                int moduleCount = vbaProject.Modules.Count;
+                if (moduleCount == 0)
+                {
+                    Console.WriteLine("The VBA project exists but contains no modules.");
                 }
                 else
                 {
-                    Console.WriteLine("The workbook does NOT contain any VBA modules.");
+                    Console.WriteLine($"The workbook contains {moduleCount} VBA module(s).");
+                    // Optionally list module names.
+                    for (int i = 0; i < moduleCount; i++)
+                    {
+                        VbaModule module = vbaProject.Modules[i];
+                        Console.WriteLine($"  Module {i + 1}: Name = {module.Name}, Type = {module.Type}");
+                    }
                 }
             }
         }
-        catch (FileNotFoundException ex)
-        {
-            Console.WriteLine($"File not found: {ex.FileName}");
-        }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
-    }
-
-    // Retrieves the workbook bytes from a local file.
-    static byte[] GetWorkbookBytes()
-    {
-        string path = "sample.xlsm";
-
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("The specified workbook file was not found.", path);
-        }
-
-        return File.ReadAllBytes(path);
     }
 }

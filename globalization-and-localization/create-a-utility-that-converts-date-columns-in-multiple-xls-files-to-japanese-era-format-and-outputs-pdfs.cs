@@ -1,97 +1,131 @@
-// Title: Convert multiple Excel workbooks to PDF while applying Japanese era date format using Aspose.Cells for .NET
-// Common Searches: how to apply Japanese era (ggge) date format to all date cells in Excel files with Aspose.Cells C# | batch process XLSX files to PDF with custom Japanese era date style in .NET | convert a folder of Excel workbooks to PDF and change date cells to Reiwa era using Aspose.Cells | C# code to iterate through worksheets and set custom number format for DateTime values before PDF export | Aspose.Cells example for localized date formatting during Excel to PDF conversion
-// Tags: japanese era custom number format Aspose.Cells | batch convert excel workbooks to pdf .net | apply ggge date format to cells programmatically | iterate worksheets and cells with Aspose.Cells | localized date formatting during pdf export
-
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity;
 
-namespace DateToJapaneseEraPdf
+namespace DateToJapaneseEraPdfConverter
 {
-    // The utility scans a specified input folder for .xls and .xlsx files, loads each workbook with Aspose.Cells, walks through every worksheet and cell, applies the custom Japanese era format "ggge年M月d日" to any DateTime value, and then saves the modified workbook as a PDF in an output directory.
     class Program
     {
-        // Japanese era custom number format (e.g., Reiwa 3年4月5日)
-        private const string JapaneseEraFormat = "ggge年M月d日";
-
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        /// 1. Input directory containing .xls files.
+        /// 2. Output directory where PDF files will be written.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Input folder containing XLS/XLSX files
-            string inputFolder = @"C:\InputXls";
-            // Output folder for generated PDFs
-            string outputFolder = @"C:\OutputPdf";
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: DateToJapaneseEraPdfConverter <inputFolder> <outputFolder>");
+                return;
+            }
 
-            // Ensure output directory exists
-            Directory.CreateDirectory(outputFolder);
+            string inputFolder = args[0];
+            string outputFolder = args[1];
 
-            // Verify input directory exists; if not, inform the user and exit
             if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input directory not found: {inputFolder}");
+                Console.WriteLine($"Error: Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            string[] files;
-            try
+            if (!Directory.Exists(outputFolder))
             {
-                // Get all .xls and .xlsx files in the input folder
-                files = Directory.GetFiles(inputFolder, "*.xls*", SearchOption.TopDirectoryOnly);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error accessing input directory: {ex.Message}");
-                return;
-            }
-
-            foreach (string filePath in files)
-            {
-                // Verify the file still exists before processing
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
-                }
-
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Process each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
-                    {
-                        // Get the used range of the worksheet
-                        Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-
-                        // Iterate through all cells in the used range
-                        foreach (Cell cell in usedRange)
-                        {
-                            // Check if the cell contains a DateTime value
-                            if (cell.Value is DateTime)
-                            {
-                                // Apply Japanese era custom number format
-                                Style style = cell.GetStyle();
-                                style.Custom = JapaneseEraFormat;
-                                cell.SetStyle(style);
-                            }
-                        }
-                    }
-
-                    // Build output PDF file path (same name as source but .pdf extension)
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
-
-                    // Save the workbook as PDF
-                    workbook.Save(pdfPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Converted '{filePath}' to PDF successfully.");
+                    Directory.CreateDirectory(outputFolder);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Error: Could not create output folder: {outputFolder}. {ex.Message}");
+                    return;
                 }
             }
 
-            Console.WriteLine("Conversion completed.");
+            string[] xlsFiles = Directory.GetFiles(inputFolder, "*.xls", SearchOption.TopDirectoryOnly);
+            if (xlsFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xls files found in {inputFolder}");
+                return;
+            }
+
+            foreach (string xlsPath in xlsFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(xlsPath)}");
+                    Workbook workbook = new Workbook(xlsPath);
+
+                    // Apply Japanese era format to all date cells
+                    ApplyJapaneseEraFormat(workbook);
+
+                    // Prepare PDF output path
+                    string pdfFileName = Path.GetFileNameWithoutExtension(xlsPath) + ".pdf";
+                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
+
+                    // Save as PDF with default options (you can customize PdfSaveOptions if needed)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                    // Example of setting a security option (optional)
+                    //PdfSecurityOptions sec = new PdfSecurityOptions
+                    //{
+                    //    OwnerPassword = "owner",
+                    //    UserPassword = "user",
+                    //    PrintPermission = true
+                    //};
+                    //pdfOptions.SecurityOptions = sec;
+
+                    workbook.Save(pdfPath, pdfOptions);
+                    Console.WriteLine($"Saved PDF: {pdfFileName}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to process {Path.GetFileName(xlsPath)}: {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Processing completed.");
+        }
+
+        /// <summary>
+        /// Scans all worksheets and cells in the workbook.
+        /// For each cell that contains a DateTime value, applies a style
+        /// with a custom number format that displays the date in Japanese era.
+        /// </summary>
+        /// <param name="workbook">The workbook to modify.</param>
+        private static void ApplyJapaneseEraFormat(Workbook workbook)
+        {
+            // Japanese era custom format string.
+            // The format uses the locale identifier for Japanese (ja-JP) and the era specifier "ggge".
+            // Example result: "令和3年5月1日"
+            const string japaneseEraFormat = "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"";
+
+            // Create a style once and reuse it.
+            Style eraStyle = workbook.CreateStyle();
+            eraStyle.Custom = japaneseEraFormat;
+
+            // Iterate through all worksheets.
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Cells cells = sheet.Cells;
+                // Determine the used range to limit iteration.
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
+                    {
+                        Cell cell = cells[row, col];
+                        if (cell.Type == CellValueType.IsDateTime)
+                        {
+                            // Apply the Japanese era style.
+                            cell.SetStyle(eraStyle);
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -1,63 +1,87 @@
-// Title: Assign a new GUID to an OleObject's ClassIdentifier in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set custom ClassId for embedded OLE object | how to change the ClassIdentifier of an OleObject in a .xlsx file using Aspose.Cells | generate and assign new GUID to OleObject ClassIdentifier with Aspose.Cells .NET | update OLE object associated application by modifying ClassIdentifier in Aspose.Cells workbook
-// Tags: set OleObject ClassIdentifier GUID Aspose.Cells | embed OLE object with custom ClassId .NET | modify OLE object ClassIdentifier in Excel file | Aspose.Cells OLE object GUID assignment | change OLE object associated application programmatically
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, embeds a text file as an OLE object with a placeholder PNG image, generates a new GUID, assigns its byte array to the OleObject.ClassIdentifier to alter the linked application, and saves the result as an .xlsx file.
-class Program
+namespace OleObjectGuidDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook and get the first worksheet
-        Workbook workbook = new Workbook();
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Prepare a temporary folder for demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeOleDemo");
-        Directory.CreateDirectory(tempFolder);
-
-        // Create a simple text file that will be embedded as the OLE object data
-        string embeddedFilePath = Path.Combine(tempFolder, "sample.txt");
-        File.WriteAllText(embeddedFilePath, "This is sample embedded content.");
-        byte[] objectData = File.ReadAllBytes(embeddedFilePath);
-
-        // Minimal PNG image (1x1 pixel) to be used as the picture displayed for the OLE object
-        byte[] imageData = new byte[]
+        static void Main(string[] args)
         {
-            0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,
-            0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,
-            0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x01,
-            0x08,0x06,0x00,0x00,0x00,0x1F,0x15,0xC4,
-            0x89,0x00,0x00,0x00,0x0A,0x49,0x44,0x41,
-            0x54,0x78,0x9C,0x63,0x60,0x00,0x00,0x00,
-            0x02,0x00,0x01,0xE2,0x21,0xBC,0x33,0x00,
-            0x00,0x00,0x00,0x49,0x45,0x4E,0x44,0xAE,
-            0x42,0x60,0x82
-        };
+            // Paths for temporary files and final workbook
+            string tempFolder = Path.Combine(Path.GetTempPath(), "OleObjectGuidDemo");
+            Directory.CreateDirectory(tempFolder);
 
-        // Add an OleObject to the worksheet
-        int oleIndex = worksheet.OleObjects.Add(5, 5, 100, 100, imageData);
-        OleObject oleObject = worksheet.OleObjects[oleIndex];
+            string sampleTextPath = Path.Combine(tempFolder, "sample.txt");
+            string outputWorkbookPath = Path.Combine(tempFolder, "OleObjectWithNewGuid.xlsx");
 
-        // Set the embedded object's data and display options
-        oleObject.ObjectData = objectData;
-        oleObject.DisplayAsIcon = true;
-        oleObject.ImageSourceFullName = "icon.png"; // optional visual name
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a simple text file that will be embedded as OLE data
+                // ------------------------------------------------------------
+                File.WriteAllText(sampleTextPath, "This is a sample text file embedded as an OLE object.");
 
-        // Generate a new GUID and assign it to the ClassIdentifier (ClassId) of the OleObject
-        Guid newGuid = Guid.NewGuid();
-        byte[] guidBytes = newGuid.ToByteArray(); // 16‑byte representation
-        oleObject.ClassIdentifier = guidBytes;
+                // Read the file bytes (this will become the embedded object data)
+                byte[] objectData = File.ReadAllBytes(sampleTextPath);
 
-        // Save the workbook
-        string outputPath = Path.Combine(tempFolder, "OleObjectWithNewGuid.xlsx");
-        workbook.Save(outputPath, SaveFormat.Xlsx);
+                // ------------------------------------------------------------
+                // 2. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-        Console.WriteLine($"Workbook saved to: {outputPath}");
-        Console.WriteLine($"New ClassIdentifier GUID assigned to OleObject: {newGuid}");
+                // ------------------------------------------------------------
+                // 3. Add an OLE object placeholder.
+                //    The Add method requires image data for the icon; we can supply an empty array.
+                // ------------------------------------------------------------
+                int oleIndex = sheet.OleObjects.Add(5, 2, 150, 150, new byte[0]);
+                OleObject oleObject = sheet.OleObjects[oleIndex];
+
+                // ------------------------------------------------------------
+                // 4. Embed the text file data into the OLE object
+                // ------------------------------------------------------------
+                oleObject.ObjectData = objectData;
+
+                // ------------------------------------------------------------
+                // 5. Generate a new GUID and assign it to the ClassIdentifier property.
+                //    ClassIdentifier expects a 16‑byte array representing the GUID.
+                // ------------------------------------------------------------
+                Guid newGuid = Guid.NewGuid();
+                byte[] guidBytes = newGuid.ToByteArray(); // 16‑byte representation
+                oleObject.ClassIdentifier = guidBytes;
+
+                // Optional: set additional properties for clarity
+                oleObject.DisplayAsIcon = true;               // Show as an icon
+                oleObject.Label = "Embedded Text File";       // Tooltip/label
+                oleObject.ProgID = "Word.Document.12";        // Example ProgID (change as needed)
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+
+                // ------------------------------------------------------------
+                // 7. Output information to the console
+                // ------------------------------------------------------------
+                Console.WriteLine("Workbook saved to: " + outputWorkbookPath);
+                Console.WriteLine("New GUID assigned to OleObject.ClassIdentifier: " + newGuid);
+                Console.WriteLine("ClassIdentifier byte length: " + oleObject.ClassIdentifier.Length);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up temporary text file (optional)
+                if (File.Exists(sampleTextPath))
+                {
+                    try { File.Delete(sampleTextPath); } catch { /* ignore */ }
+                }
+            }
+        }
     }
 }

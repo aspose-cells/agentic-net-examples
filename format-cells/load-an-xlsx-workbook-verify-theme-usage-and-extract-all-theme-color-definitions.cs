@@ -1,47 +1,97 @@
-// Title: Load an XLSX workbook in C# with Aspose.Cells and read the workbook's Theme property
-// Common Searches: how to read the Theme property of an Excel workbook using Aspose.Cells in C# | C# Aspose.Cells check if an XLSX file contains a theme | retrieve workbook theme name with Aspose.Cells .NET | determine whether an Excel file has a theme applied using Aspose.Cells
-// Tags: Aspose.Cells read workbook theme | C# Aspose.Cells detect Excel theme | Aspose.Cells Theme property usage | load XLSX workbook Aspose.Cells .NET | verify theme presence Excel file
-
 using System;
-using System.IO;
+using System.Collections.Generic;
 using System.Drawing;
 using Aspose.Cells;
 
-// The example verifies that an input.xlsx file exists, loads it into an Aspose.Cells Workbook, checks the Workbook.Theme property, and outputs the theme name if available or a message indicating that no theme information is present, while handling any runtime exceptions.
-class ThemeExtractor
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine the input file path. If a path is supplied as a command‑line argument use it,
+        // otherwise look for a file named "input.xlsx" in the current directory.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+        if (!System.IO.File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: File not found – \"{inputPath}\"");
+            return;
+        }
+
         try
         {
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
+            Console.WriteLine($"Workbook loaded successfully: \"{inputPath}\"");
 
-            // Attempt to retrieve theme information (available in newer versions)
-            // If the Theme property returns a non‑empty string, display it.
-            // Detailed theme color extraction requires ThemeColorScheme which may not be present in older versions.
-            if (!string.IsNullOrEmpty(workbook.Theme))
+            // -----------------------------------------------------------------
+            // 1. Verify whether any cell uses a theme color.
+            // -----------------------------------------------------------------
+            bool themeUsed = false;
+            HashSet<ThemeColorType> usedThemeTypes = new HashSet<ThemeColorType>();
+
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Workbook theme: {workbook.Theme}");
+                Cells cells = sheet.Cells;
+
+                // Iterate through all used cells in the worksheet.
+                foreach (Cell cell in cells)
+                {
+                    Style style = cell.GetStyle();
+
+                    // Font theme color.
+                    if (style.Font.ThemeColor != null)
+                    {
+                        themeUsed = true;
+                        usedThemeTypes.Add(style.Font.ThemeColor.ColorType);
+                    }
+
+                    // Foreground theme color.
+                    if (style.ForegroundThemeColor != null)
+                    {
+                        themeUsed = true;
+                        usedThemeTypes.Add(style.ForegroundThemeColor.ColorType);
+                    }
+
+                    // Background theme color.
+                    if (style.BackgroundThemeColor != null)
+                    {
+                        themeUsed = true;
+                        usedThemeTypes.Add(style.BackgroundThemeColor.ColorType);
+                    }
+                }
             }
-            else
+
+            Console.WriteLine();
+            Console.WriteLine($"Theme usage detected: {themeUsed}");
+            if (themeUsed)
             {
-                Console.WriteLine("The workbook does not contain a theme or theme information is unavailable in this version of Aspose.Cells.");
+                Console.WriteLine("Theme color types referenced in the workbook:");
+                foreach (ThemeColorType t in usedThemeTypes)
+                {
+                    Console.WriteLine($"  - {t}");
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Extract all theme color definitions from the workbook.
+            // -----------------------------------------------------------------
+            Console.WriteLine();
+            Console.WriteLine("All theme color definitions (ThemeColorType => ARGB):");
+
+            // ThemeColorType enum contains many members (Background1, Text1, Accent1, etc.).
+            // Iterate over all defined values.
+            foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
+            {
+                // GetThemeColor returns a System.Drawing.Color for the specified type.
+                Color themeColor = workbook.GetThemeColor(type);
+                Console.WriteLine($"{type}: ARGB({themeColor.A}, {themeColor.R}, {themeColor.G}, {themeColor.B})");
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An exception occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

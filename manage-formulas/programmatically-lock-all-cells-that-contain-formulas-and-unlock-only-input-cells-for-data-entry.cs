@@ -1,71 +1,114 @@
-// Title: Lock formula cells and unlock input cells in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock cells that contain formulas and keep other cells editable | How to protect an Excel worksheet while allowing data entry in non‑formula cells using Aspose.Cells | C# code to lock all formula cells and unlock user input cells in a workbook with Aspose.Cells | Apply worksheet protection in Aspose.Cells and unlock cells without formulas | Programmatically set IsLocked property for formula cells only with Aspose.Cells .NET
-// Tags: lock formula cells Aspose.Cells | unlock non‑formula cells C# | worksheet protection Aspose.Cells | apply locked style to entire sheet | styleflag locked property Aspose.Cells | protect worksheet after locking cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing Excel file, applies a locked style to every cell, then iterates through each cell to unlock those that are not formulas, protects each worksheet with full protection, and saves the result to a new workbook.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Path to the workbook. If a path is supplied as a command‑line argument, use it;
+        // otherwise create a sample workbook in the current directory.
+        string workbookPath;
+        if (args.Length > 0 && File.Exists(args[0]))
+        {
+            workbookPath = args[0];
+            Console.WriteLine($"Loading workbook from \"{workbookPath}\"");
+        }
+        else
+        {
+            workbookPath = Path.Combine(Directory.GetCurrentDirectory(), "SampleInput.xlsx");
+            Console.WriteLine($"No valid input file supplied. Creating a sample workbook at \"{workbookPath}\"");
+            CreateSampleWorkbook(workbookPath);
+        }
+
+        // Load the workbook
+        Workbook workbook;
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Process each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Create a style that locks all cells
-                Style lockedStyle = workbook.CreateStyle();
-                lockedStyle.IsLocked = true;
-
-                // Apply the locked style to the entire sheet
-                StyleFlag lockFlag = new StyleFlag { Locked = true };
-                sheet.Cells.ApplyStyle(lockedStyle, lockFlag);
-
-                // Unlock cells that do NOT contain formulas (input cells)
-                foreach (Cell cell in sheet.Cells)
-                {
-                    if (!cell.IsFormula)
-                    {
-                        Style cellStyle = cell.GetStyle();
-                        cellStyle.IsLocked = false;
-                        cell.SetStyle(cellStyle);
-                    }
-                }
-
-                // Protect the worksheet to enforce the lock settings
-                sheet.Protect(ProtectionType.All);
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            workbook = new Workbook(workbookPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
         }
+
+        // Process each worksheet
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+            Cells cells = sheet.Cells;
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            // Iterate through all used cells
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+
+                    // Determine if the cell contains a formula
+                    bool hasFormula = !string.IsNullOrEmpty(cell.Formula);
+
+                    // Retrieve the current style, modify the lock flag, and re‑apply it
+                    Style style = cell.GetStyle();
+                    style.IsLocked = hasFormula; // lock if formula, unlock otherwise
+                    cell.SetStyle(style);
+                }
+            }
+
+            // Protect the worksheet so that the lock settings take effect
+            // Using a simple password; you can change or omit it as needed.
+            sheet.Protect(ProtectionType.All, "password", null);
+            Console.WriteLine($"Worksheet \"{sheet.Name}\" protected.");
+        }
+
+        // Save the modified workbook
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "LockedFormulas.xlsx");
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Creates a simple workbook with some data and formulas for demonstration purposes.
+    /// </summary>
+    private static void CreateSampleWorkbook(string path)
+    {
+        Workbook wb = new Workbook();
+        Worksheet ws = wb.Worksheets[0];
+        Cells c = ws.Cells;
+
+        // Header
+        c["A1"].PutValue("Item");
+        c["B1"].PutValue("Quantity");
+        c["C1"].PutValue("Unit Price");
+        c["D1"].PutValue("Total");
+
+        // Sample rows
+        c["A2"].PutValue("Apple");
+        c["B2"].PutValue(10);
+        c["C2"].PutValue(0.5);
+        c["D2"].Formula = "=B2*C2";
+
+        c["A3"].PutValue("Banana");
+        c["B3"].PutValue(5);
+        c["C3"].PutValue(0.8);
+        c["D3"].Formula = "=B3*C3";
+
+        // Grand total (formula)
+        c["C4"].PutValue("Grand Total");
+        c["D4"].Formula = "=SUM(D2:D3)";
+
+        // Save the sample file
+        wb.Save(path, SaveFormat.Xlsx);
     }
 }

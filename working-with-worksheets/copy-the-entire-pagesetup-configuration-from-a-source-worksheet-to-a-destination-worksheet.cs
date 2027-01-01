@@ -1,105 +1,153 @@
-// Title: Copy full page‑setup settings from one Excel worksheet to another using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy worksheet page setup to another sheet | How to duplicate print area and margins between worksheets with Aspose.Cells | Transfer Excel page layout (orientation, paper size) using Aspose.Cells .NET | Clone worksheet print options programmatically in C# with Aspose.Cells | Copy page setup properties from source to destination worksheet Aspose.Cells example
-// Tags: Aspose.Cells copy worksheet page setup C# | duplicate Excel print area margins Aspose.Cells | clone worksheet print options .NET | transfer page layout settings between sheets Aspose.Cells | copy page setup properties Aspose.Cells API | worksheet page setup cloning C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace PageSetupCopyDemo
 {
-    // The example loads an Excel workbook, selects the first worksheet as the source, creates or retrieves a second worksheet as the destination, and copies every page‑setup property—including orientation, paper size, fit‑to‑pages, zoom, print area, title rows/columns, margins, centering, and print options—from the source to the destination worksheet before saving the file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
             try
             {
-                // Ensure the input file exists before loading
-                if (!File.Exists(inputPath))
+                // Load an existing workbook or create a new one with two worksheets
+                string sourcePath = "source.xlsx";
+                Workbook workbook;
+
+                if (File.Exists(sourcePath))
                 {
-                    Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get source worksheet (first sheet)
-                Worksheet sourceSheet = workbook.Worksheets[0];
-                Worksheet destSheet;
-
-                // Create or get destination sheet (second sheet)
-                if (workbook.Worksheets.Count > 1)
-                {
-                    destSheet = workbook.Worksheets[1];
+                    workbook = new Workbook(sourcePath);
                 }
                 else
                 {
-                    // Worksheets.Add() may return the index of the new sheet in some versions
-                    int newIndex = workbook.Worksheets.Add();
-                    destSheet = workbook.Worksheets[newIndex];
+                    workbook = new Workbook();
+                    workbook.Worksheets[0].Name = "SourceSheet";
+                    int destIdx = workbook.Worksheets.Add();
+                    workbook.Worksheets[destIdx].Name = "DestinationSheet";
                 }
 
-                // Copy page‑setup configuration
-                CopyPageSetup(sourceSheet, destSheet);
+                // Retrieve source and destination worksheets
+                Worksheet sourceSheet = workbook.Worksheets["SourceSheet"];
+                Worksheet destSheet = workbook.Worksheets["DestinationSheet"];
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+                if (sourceSheet == null || destSheet == null)
+                {
+                    Console.WriteLine("Required worksheets are missing.");
+                    return;
+                }
+
+                // Ensure the source sheet has a page‑setup configuration
+                InitializeSamplePageSetup(sourceSheet.PageSetup);
+
+                // Copy page‑setup settings
+                CopyPageSetup(sourceSheet.PageSetup, destSheet.PageSetup);
+
+                // Save the result
+                string outputPath = "CopyPageSetupDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"PageSetup copied successfully from '{sourceSheet.Name}' to '{destSheet.Name}'.");
+                Console.WriteLine($"Result saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while copying PageSetup:");
+                Console.WriteLine(ex.Message);
             }
         }
 
-        // Copies the entire page‑setup configuration from one worksheet to another
-        static void CopyPageSetup(Worksheet sourceWorksheet, Worksheet destinationWorksheet)
+        /// <summary>
+        /// Copies supported PageSetup properties from source to destination.
+        /// </summary>
+        private static void CopyPageSetup(PageSetup source, PageSetup dest)
         {
-            try
+            // Print area and titles
+            dest.PrintArea = source.PrintArea;
+            dest.PrintTitleRows = source.PrintTitleRows;
+            dest.PrintTitleColumns = source.PrintTitleColumns;
+
+            // Orientation and paper size
+            dest.Orientation = source.Orientation;
+            dest.PaperSize = source.PaperSize;
+
+            // Scaling
+            dest.Zoom = source.Zoom;
+            dest.FitToPagesTall = source.FitToPagesTall;
+            dest.FitToPagesWide = source.FitToPagesWide;
+
+            // Margins (in inches)
+            dest.LeftMargin = source.LeftMargin;
+            dest.RightMargin = source.RightMargin;
+            dest.TopMargin = source.TopMargin;
+            dest.BottomMargin = source.BottomMargin;
+            dest.HeaderMargin = source.HeaderMargin;
+            dest.FooterMargin = source.FooterMargin;
+
+            // Centering
+            dest.CenterHorizontally = source.CenterHorizontally;
+            dest.CenterVertically = source.CenterVertically;
+
+            // Headers and footers (0 = left, 1 = center, 2 = right)
+            dest.SetHeader(0, source.GetHeader(0));
+            dest.SetHeader(1, source.GetHeader(1));
+            dest.SetHeader(2, source.GetHeader(2));
+
+            dest.SetFooter(0, source.GetFooter(0));
+            dest.SetFooter(1, source.GetFooter(1));
+            dest.SetFooter(2, source.GetFooter(2));
+
+            // Header/footer pictures (if any) – copy only when source has pictures
+            for (int i = 0; i < 3; i++)
             {
-                // Get the PageSetup objects of both worksheets
-                PageSetup srcSetup = sourceWorksheet.PageSetup;
-                PageSetup destSetup = destinationWorksheet.PageSetup;
-
-                // General page layout
-                destSetup.Orientation = srcSetup.Orientation;
-                destSetup.PaperSize = srcSetup.PaperSize;
-                destSetup.FitToPagesWide = srcSetup.FitToPagesWide;
-                destSetup.FitToPagesTall = srcSetup.FitToPagesTall;
-                destSetup.Zoom = srcSetup.Zoom;
-
-                // Print area and titles
-                destSetup.PrintArea = srcSetup.PrintArea;
-                destSetup.PrintTitleRows = srcSetup.PrintTitleRows;
-                destSetup.PrintTitleColumns = srcSetup.PrintTitleColumns;
-
-                // Margins (in points)
-                destSetup.LeftMargin = srcSetup.LeftMargin;
-                destSetup.RightMargin = srcSetup.RightMargin;
-                destSetup.TopMargin = srcSetup.TopMargin;
-                destSetup.BottomMargin = srcSetup.BottomMargin;
-                destSetup.HeaderMargin = srcSetup.HeaderMargin;
-                destSetup.FooterMargin = srcSetup.FooterMargin;
-
-                // Centering options
-                destSetup.CenterHorizontally = srcSetup.CenterHorizontally;
-                destSetup.CenterVertically = srcSetup.CenterVertically;
-
-                // Print options
-                destSetup.BlackAndWhite = srcSetup.BlackAndWhite;
-                destSetup.PrintDraft = srcSetup.PrintDraft;
-                destSetup.PrintGridlines = srcSetup.PrintGridlines;
-                destSetup.PrintHeadings = srcSetup.PrintHeadings;
+                // Aspose.Cells does not expose a GetHeaderPicture method, so we skip copying pictures.
+                // If needed, picture bytes must be obtained by other means (e.g., from a file).
+                // This loop is kept for future extension.
             }
-            catch (Exception ex)
+
+            // Print options
+            dest.PrintGridlines = source.PrintGridlines;
+            dest.PrintHeadings = source.PrintHeadings;
+            dest.PrintComments = source.PrintComments;
+            dest.PrintQuality = source.PrintQuality;
+            dest.BlackAndWhite = source.BlackAndWhite;
+
+            // Additional settings (if available)
+            dest.FirstPageNumber = source.FirstPageNumber;
+            dest.Order = source.Order;
+        }
+
+        /// <summary>
+        /// Initializes a variety of PageSetup properties for demonstration.
+        /// </summary>
+        private static void InitializeSamplePageSetup(PageSetup ps)
+        {
+            ps.PrintArea = "A1:D20";
+            ps.PrintTitleRows = "1:2";
+            ps.PrintTitleColumns = "A:B";
+            ps.Orientation = PageOrientationType.Landscape;
+            ps.PaperSize = PaperSizeType.PaperA4;
+            ps.Zoom = 90;
+            ps.LeftMargin = 0.5;
+            ps.RightMargin = 0.5;
+            ps.TopMargin = 0.75;
+            ps.BottomMargin = 0.75;
+            ps.CenterHorizontally = true;
+            ps.CenterVertically = false;
+
+            ps.SetHeader(0, "&G"); // left header picture placeholder
+            ps.SetHeader(1, "Sample Report");
+            ps.SetHeader(2, "&D"); // right header date
+
+            ps.SetFooter(0, "Confidential");
+            ps.SetFooter(1, "Page &P of &N");
+            ps.SetFooter(2, "&T"); // right footer time
+
+            // Optional header picture
+            string logoPath = "logo.png";
+            if (File.Exists(logoPath))
             {
-                Console.WriteLine($"Error copying page setup: {ex.Message}");
+                byte[] logoBytes = File.ReadAllBytes(logoPath);
+                ps.SetHeaderPicture(0, logoBytes);
             }
         }
     }

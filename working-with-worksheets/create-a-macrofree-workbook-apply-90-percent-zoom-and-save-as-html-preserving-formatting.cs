@@ -1,52 +1,71 @@
-// Title: Create a macro‑free workbook, set worksheet zoom to 90 % and save as HTML with formatting preserved using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set worksheet zoom level to 90 percent | How to export a workbook to HTML with embedded images using Aspose.Cells | Saving a macro‑free Excel file as HTML while keeping cell styles in .NET | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example | Create workbook without macros and convert to HTML in C#
-// Tags: macro‑free workbook creation Aspose.Cells | worksheet zoom property Aspose.Cells | HTML export with formatting Aspose.Cells | ExportImagesAsBase64 option Aspose.Cells | export entire workbook to HTML Aspose.Cells
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a new macro‑free Workbook, sets the first worksheet's Zoom to 90 %, configures HtmlSaveOptions to export the whole workbook and embed images as Base64, ensures the output directory exists, and saves the result as an HTML file while handling possible exceptions.
+// Alias to avoid conflict with System.Range introduced in C# 8.0
+using AsposeRange = Aspose.Cells.Range;
+
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new macro‑free workbook
+            // 1. Create a new macro‑free workbook.
             Workbook workbook = new Workbook();
 
-            // Set the zoom level of the first worksheet to 90%
+            // 2. Populate the first worksheet with sample data.
             Worksheet sheet = workbook.Worksheets[0];
-            sheet.Zoom = 90;
+            sheet.Name = "SampleData";
 
-            // Configure HTML save options to preserve formatting
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Price");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(1.99);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(0.99);
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(2.49);
+
+            // Apply a simple style to the header row.
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+
+            StyleFlag headerFlag = new StyleFlag
             {
-                // Export the entire workbook (not only the active sheet)
-                ExportActiveWorksheetOnly = false,
-                // Embed images (including charts) as Base64 to keep formatting
-                ExportImagesAsBase64 = true
-                // Note: IsFullHtml and ExportCellStyles are not available in the current API version
+                FontBold = true,
+                CellShading = true
             };
 
-            // Define output file path
-            string outputPath = "output.html";
+            AsposeRange headerRange = sheet.Cells.CreateRange("A1:B1");
+            headerRange.ApplyStyle(headerStyle, headerFlag);
 
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            // 3. Set the worksheet zoom level to 90 percent.
+            sheet.Zoom = 90;
+
+            // 4. Configure HTML save options to preserve formatting.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                ExportGridLines = true,               // keep grid lines visible
+                ExportImagesAsBase64 = true,          // embed images directly
+                ExportActiveWorksheetOnly = false,    // export all worksheets
+                ExportWorksheetCSSSeparately = false  // embed CSS in the same file
+                // ExportColumnHeaders and ExportRowHeaders are not supported in this version
+            };
 
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            // 5. Save the workbook as HTML.
+            string outputFile = "Workbook90Zoom.html";
+            workbook.Save(outputFile, htmlOptions);
+
+            Console.WriteLine($"Workbook successfully saved as HTML to '{outputFile}' with 90% zoom.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("Error: " + ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

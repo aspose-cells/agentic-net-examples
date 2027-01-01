@@ -1,40 +1,73 @@
-// Title: How to add an external named range that points to another workbook for cross‑file formulas with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# create named range that references cells in a different workbook | set RefersTo property for external workbook range using Aspose.Cells .NET | cross‑workbook named range example with Aspose.Cells in C# | define external reference string for a named range in Aspose.Cells | save workbook containing external named range using Aspose.Cells C#
-// Tags: Aspose.Cells external named range C# | cross workbook reference using RefersTo | named range external workbook Aspose.Cells | define external reference string Aspose.Cells | save workbook with external named range
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, builds an external reference string that points to cells A1:B10 on Sheet1 of SourceWorkbook.xlsx, adds a named range called "ExternalData" to the target workbook, assigns the external reference to the range's RefersTo property, and saves the result as TargetWorkbook.xlsx.
-class Program
+namespace AsposeCellsCrossFileNamedRange
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook that will contain the named range
-            Workbook targetWorkbook = new Workbook();
+            try
+            {
+                // Define file names (in the same directory as the executable)
+                string sourceFile = "Source.xlsx";
+                string targetFile = "Target.xlsx";
 
-            // Define the external reference.
-            // Format: '[WorkbookName]SheetName'!CellRange
-            // Example references cells A1:B10 on Sheet1 of SourceWorkbook.xlsx
-            string externalReference = "'[SourceWorkbook.xlsx]Sheet1'!$A$1:$B$10";
+                // -------------------------------------------------
+                // 1. Create the source workbook with sample data.
+                // -------------------------------------------------
+                Workbook sourceWb = new Workbook();
+                Worksheet sourceWs = sourceWb.Worksheets[0];
+                sourceWs.Name = "Sheet1";
 
-            // Add the named range to the target workbook.
-            // First add a placeholder name, then set its RefersTo property to the external reference.
-            int nameIndex = targetWorkbook.Worksheets.Names.Add("ExternalData");
-            Name externalName = targetWorkbook.Worksheets.Names[nameIndex];
-            externalName.RefersTo = externalReference;
+                // Populate a 2x2 block with numbers.
+                sourceWs.Cells["A1"].PutValue(10);
+                sourceWs.Cells["B1"].PutValue(20);
+                sourceWs.Cells["A2"].PutValue(30);
+                sourceWs.Cells["B2"].PutValue(40);
 
-            // Save the workbook that now holds the cross‑file named range
-            string outputPath = "TargetWorkbook.xlsx";
-            targetWorkbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the source workbook.
+                sourceWb.Save(sourceFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Source workbook saved as '{sourceFile}'.");
+
+                // -------------------------------------------------
+                // 2. Create the target workbook that will reference the source.
+                // -------------------------------------------------
+                Workbook targetWb = new Workbook();
+                Worksheet targetWs = targetWb.Worksheets[0];
+                targetWs.Name = "Sheet1";
+
+                // Add a named range that points to the external workbook.
+                // The RefersTo string follows Excel external reference syntax.
+                // Note: The file name must be enclosed in single quotes if it contains spaces.
+                int nameIndex = targetWb.Worksheets.Names.Add("ExternalData");
+                Name externalName = targetWb.Worksheets.Names[nameIndex];
+                externalName.RefersTo = $"='[{sourceFile}]Sheet1'!$A$1:$B$2";
+
+                Console.WriteLine("Named range 'ExternalData' created to reference the source workbook.");
+
+                // Use the named range in a formula (e.g., sum all referenced cells).
+                targetWs.Cells["C1"].Formula = "=SUM(ExternalData)";
+
+                // Calculate formulas so that the result is stored in the cell.
+                targetWb.CalculateFormula();
+
+                // Retrieve and display the calculated value.
+                double result = targetWs.Cells["C1"].DoubleValue;
+                Console.WriteLine($"Formula result in C1 (SUM of ExternalData): {result}");
+
+                // Save the target workbook.
+                targetWb.Save(targetFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Target workbook saved as '{targetFile}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any exception will be printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

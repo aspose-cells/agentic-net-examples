@@ -1,55 +1,59 @@
-// Title: Create an in‑cell dropdown list validation for cell U2 with predefined options using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to restrict cell U2 to a predefined list of values | Add data validation list to a specific cell in an Excel workbook using Aspose.Cells .NET | C# generate dropdown list validation in Excel cell with Aspose.Cells | Set in‑cell dropdown for cell U2 with custom options using Aspose.Cells for .NET | Configure validation error message for list‑type validation in Aspose.Cells C#
-// Tags: Aspose.Cells list validation .NET | Excel cell dropdown validation C# | predefined options validation Aspose.Cells | in‑cell dropdown list configuration | validation error alert customization
-
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, obtains the Validation object for cell U2, sets its type to List, defines a comma‑separated list of allowed values, enables the in‑cell dropdown, adds optional input prompts and error alerts, and saves the workbook as Validation_U2.xlsx.
-class Program
+namespace DataValidationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (empty)
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook (or load an existing one if needed)
+                Workbook workbook = new Workbook();
 
-            // Target cell: U2
-            const string targetCell = "U2";
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Obtain the Validation object for the target cell
-            Validation validation = worksheet.Cells[targetCell].GetValidation();
+                // Define the cell address for U2 (column index 20, row index 1)
+                const int targetRow = 1;      // Row 2 (zero‑based)
+                const int targetColumn = 20;  // Column U (zero‑based)
 
-            // Set validation type to List
-            validation.Type = ValidationType.List;
+                // Retrieve the Validation object for the target cell
+                Validation validation = worksheet.Cells[targetRow, targetColumn].GetValidation();
 
-            // Define the allowed options (comma‑separated, enclosed in double quotes)
-            validation.Formula1 = "\"Option1,Option2,Option3\"";
+                // Set the validation type to List
+                validation.Type = ValidationType.List;
 
-            // Enable the in‑cell dropdown list
-            validation.InCellDropDown = true;
+                // Define the list of allowed options (comma‑separated, enclosed in double quotes)
+                // Example options: "Red", "Green", "Blue"
+                validation.Formula1 = "\"Red,Green,Blue\"";
 
-            // Optional: provide an input prompt
-            validation.ShowInput = true;
-            validation.InputTitle = "Select an option";
-            validation.InputMessage = "Choose one of the predefined values.";
+                // Enable the in‑cell drop‑down list
+                validation.InCellDropDown = true;
 
-            // Optional: configure an error alert
-            validation.ShowError = true;
-            validation.ErrorTitle = "Invalid entry";
-            validation.ErrorMessage = "The value must be one of the listed options.";
+                // Optional: set input and error messages for better UX
+                validation.ShowInput = true;
+                validation.InputTitle = "Select a Color";
+                validation.InputMessage = "Please choose one of the predefined colors.";
+                validation.ShowError = true;
+                validation.ErrorTitle = "Invalid Selection";
+                validation.ErrorMessage = "The value entered is not in the allowed list.";
 
-            // Save the workbook to disk
-            const string outputPath = "Validation_U2.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Save the workbook to a file
+                string outputPath = "DataValidationDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
 
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Cell U2 now has a list validation with options: Red, Green, Blue.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred while creating the data validation:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

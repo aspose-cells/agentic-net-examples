@@ -1,76 +1,138 @@
-// Title: Add a prefix to all named ranges, ensure unique names, and recalculate formulas with Aspose.Cells for .NET
-// Common Searches: how to prepend a string to every named range in an Excel workbook using Aspose.Cells C# | bulk rename defined names in an .xlsx file with Aspose.Cells without breaking formulas | disable automatic calculation while updating named ranges with Aspose.Cells .NET | recalculate all formulas after renaming named ranges in Aspose.Cells C# | ensure unique named range names when adding a prefix using Aspose.Cells
-// Tags: add prefix to named ranges Aspose.Cells | bulk rename defined names .xlsx C# | turn off calculation mode Aspose.Cells | recalculate workbook formulas Aspose.Cells | ensure unique named range names C# | save modified workbook Aspose.Cells
-
 using System;
 using System.IO;
 using System.Linq;
 using Aspose.Cells;
 
-// The example loads an existing workbook, iterates through its NameCollection, prepends a specified prefix to each defined name while guaranteeing uniqueness, recalculates all formulas, and saves the updated workbook. It also demonstrates safe collection iteration and handling of missing input files and output directories.
-class Program
+namespace BulkRenameNamedRanges
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: BulkRenameNamedRanges <input.xlsx> <output.xlsx> [prefix]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string prefix = args.Length >= 3 ? args[2] : "New_";
 
-            // Prefix to add to each named range
-            const string prefix = "New_";
-
-            // Get the collection of defined names
-            NameCollection names = workbook.Worksheets.Names;
-
-            // Iterate over a snapshot of the collection size to avoid issues while renaming
-            int originalCount = names.Count;
-            for (int i = 0; i < originalCount; i++)
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
             {
-                Name name = names[i];
-                string originalName = name.Text;
-                string newName = prefix + originalName;
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-                // Ensure the new name does not conflict with existing names
-                int suffix = 1;
-                while (names.Any(n => string.Equals(n.Text, newName, StringComparison.OrdinalIgnoreCase)))
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // -------------------------------------------------
+                // 1. (Optional) Disable automatic calculation
+                // -------------------------------------------------
+                // In newer Aspose.Cells versions the CalcMode property may be unavailable.
+                // If it exists, set it to Manual; otherwise, continue without disabling.
+                try
                 {
-                    newName = $"{prefix}{originalName}_{suffix}";
-                    suffix++;
+                    // Attempt to set calculation mode to Manual via reflection (covers both old and new APIs)
+                    var settings = workbook.Settings;
+                    var calcModeProp = settings.GetType().GetProperty("CalcMode");
+                    if (calcModeProp != null)
+                    {
+                        var calcModeEnum = Type.GetType("Aspose.Cells.CalculationMode, Aspose.Cells");
+                        var manualValue = Enum.Parse(calcModeEnum, "Manual");
+                        calcModeProp.SetValue(settings, manualValue);
+                        Console.WriteLine("Calculation mode set to Manual (disabled).");
+                    }
+                    else
+                    {
+                        Console.WriteLine("CalcMode property not available; proceeding without disabling calculation.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to change calculation mode: {ex.Message}");
                 }
 
-                // Rename the defined name
-                name.Text = newName;
+                // -------------------------------------------------
+                // 2. Bulk rename all defined names (named ranges)
+                // -------------------------------------------------
+                int renameCount = 0;
+                foreach (Name definedName in workbook.Worksheets.Names)
+                {
+                    try
+                    {
+                        string originalName = definedName.Text;
+                        string newName = prefix + originalName;
+                        int suffix = 1;
+
+                        // Ensure the new name is unique
+                        while (workbook.Worksheets.Names.Any(n => n.Text.Equals(newName, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            newName = $"{prefix}{originalName}_{suffix}";
+                            suffix++;
+                        }
+
+                        definedName.Text = newName;
+                        renameCount++;
+                        Console.WriteLine($"Renamed \"{originalName}\" -> \"{newName}\"");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error renaming a name: {ex.Message}");
+                    }
+                }
+
+                Console.WriteLine($"Total named ranges renamed: {renameCount}");
+
+                // -------------------------------------------------
+                // 3. Re‑enable automatic calculation and recalculate
+                // -------------------------------------------------
+                try
+                {
+                    var settings = workbook.Settings;
+                    var calcModeProp = settings.GetType().GetProperty("CalcMode");
+                    if (calcModeProp != null)
+                    {
+                        var calcModeEnum = Type.GetType("Aspose.Cells.CalculationMode, Aspose.Cells");
+                        var autoValue = Enum.Parse(calcModeEnum, "Automatic");
+                        calcModeProp.SetValue(settings, autoValue);
+                        Console.WriteLine("Calculation mode set back to Automatic.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to restore calculation mode: {ex.Message}");
+                }
+
+                // Force a full recalculation of all formulas.
+                workbook.CalculateFormula();
+                Console.WriteLine("Workbook formulas recalculated.");
+
+                // -------------------------------------------------
+                // 4. Save the modified workbook
+                // -------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Recalculate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

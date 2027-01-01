@@ -1,41 +1,80 @@
-// Title: Dispose an Aspose.Cells Workbook in a C# finally block to guarantee resource release after saving
-// Common Searches: C# how to ensure Aspose.Cells workbook is disposed even when an exception occurs | using finally block to release Aspose.Cells resources after saving Excel file | best practice for disposing Aspose.Cells Workbook in .NET applications | exception-safe cleanup of Aspose.Cells workbook in C# code | guarantee resource release for Aspose.Cells workbook with try‑catch‑finally
-// Tags: Aspose.Cells workbook disposal pattern | C# finally block resource cleanup | exception-safe Aspose.Cells handling | dispose workbook after saving Excel | resource release for Aspose.Cells
+// Title: Ensuring Aspose.Cells Workbook is disposed in a finally block with C# try‑catch‑finally
+// Common Searches: C# try-catch-finally pattern for disposing Aspose.Cells Workbook objects | how to release Aspose.Cells workbook resources on exception in .NET | Aspose.Cells workbook.Dispose inside finally block example | prevent memory leaks when using Aspose.Cells Workbook in C# | safe cleanup of Aspose.Cells Excel workbook after processing
+// Tags: Aspose.Cells workbook disposal in finally | C# try-catch-finally Aspose.Cells resource cleanup | exception‑safe Excel workbook handling with Aspose.Cells | Aspose.Cells memory leak prevention .NET | dispose Aspose.Cells Workbook after save
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, adds sample data, saves it as Result.xlsx, and uses a finally block to call Dispose on the Workbook, ensuring that all Excel-related resources are released even if an exception is thrown.
-class Program
+namespace WorkbookDisposalDemo
 {
-    static void Main()
+    // Demonstrates loading, modifying, and saving an Excel file with Aspose.Cells in C#, and uses a try‑catch‑finally structure to guarantee that the Workbook object is disposed, ensuring resources are released even when exceptions occur.
+    class Program
     {
-        Workbook workbook = null;
-        try
+        static int Main(string[] args)
         {
-            // Create a new workbook
-            workbook = new Workbook();
+            // Define input and output file paths (relative to the executable directory)
+            string inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
 
-            // Populate the workbook with sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Text");
-            sheet.Cells["B1"].PutValue(12345);
-
-            // Save the workbook to a file
-            workbook.Save("Result.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Handle any errors that occur during processing
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Guarantee that the workbook is disposed and resources are released
-            if (workbook != null)
+            // Ensure there is an input file; if not, create a simple workbook to work with
+            if (!File.Exists(inputPath))
             {
-                workbook.Dispose();
+                Console.WriteLine($"Input file not found. Creating a sample workbook at '{inputPath}'.");
+                Workbook sample = new Workbook();
+                Worksheet sheet = sample.Worksheets[0];
+                sheet.Name = "SampleSheet";
+                sheet.Cells["A1"].PutValue("Original Value");
+                sample.Save(inputPath, SaveFormat.Xlsx);
+                sample.Dispose();
             }
+
+            Workbook workbook = null;
+            try
+            {
+                // Load the workbook from the input file
+                Console.WriteLine($"Loading workbook from '{inputPath}'.");
+                workbook = new Workbook(inputPath);
+
+                // Perform some operations – for example, modify a cell value
+                Worksheet ws = workbook.Worksheets[0];
+                Console.WriteLine($"Original value in A1: {ws.Cells["A1"].StringValue}");
+                ws.Cells["A1"].PutValue("Updated Value");
+                Console.WriteLine($"Updated value in A1: {ws.Cells["A1"].StringValue}");
+
+                // Save the modified workbook to the output path
+                Console.WriteLine($"Saving modified workbook to '{outputPath}'.");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved successfully.");
+            }
+            catch (Exception ex)
+            {
+                // Log the exception details – do not hide failures
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 1; // Non‑zero exit code indicates failure
+            }
+            finally
+            {
+                // Guarantee that the workbook is disposed even if an exception occurs
+                if (workbook != null)
+                {
+                    try
+                    {
+                        workbook.Dispose();
+                        Console.WriteLine("Workbook resources have been released.");
+                    }
+                    catch (Exception disposeEx)
+                    {
+                        // Log any disposal errors but do not rethrow to avoid masking the original exception
+                        Console.Error.WriteLine("Error during workbook disposal:");
+                        Console.Error.WriteLine(disposeEx.Message);
+                    }
+                }
+            }
+
+            return 0; // Success
         }
     }
 }

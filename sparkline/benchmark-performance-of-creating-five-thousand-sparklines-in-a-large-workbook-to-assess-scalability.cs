@@ -1,92 +1,97 @@
 // Title: Benchmarking the creation of 5,000 line sparklines in a large Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to measure Aspose.Cells sparkline insertion time in C# | benchmark adding 5000 sparklines to an XLSX file using Aspose.Cells | C# stopwatch example for profiling sparkline generation with Aspose.Cells | using reflection to add sparklines when Aspose.Cells.Sparkline assembly is not referenced | performance testing of large workbook sparkline scalability in .NET
-// Tags: Aspose.Cells sparkline insertion benchmark | C# stopwatch profiling Aspose.Cells operations | reflection based sparkline creation .NET | large workbook sparkline scalability test | XLSX line sparkline generation performance
+// Common Searches: C# benchmark for adding 5000 sparklines using Aspose.Cells | measure time to generate thousands of line sparklines in an Excel file with Aspose.Cells | how to profile sparkline creation performance in Aspose.Cells .NET | Aspose.Cells performance test for sparkline groups in large worksheets | optimize sparkline generation speed in a workbook with Aspose.Cells C#
+// Tags: Aspose.Cells sparkline creation benchmark | line sparkline group performance .NET | large worksheet sparkline scalability | C# stopwatch timing Aspose.Cells operations | bulk sparkline generation API usage
 
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
+using System.Drawing;
 
-// The sample creates a 100‑row by 10‑column data worksheet, adds a separate sheet for sparklines, and uses reflection to insert up to 5,000 line sparklines (10 per row) while timing the operation with a Stopwatch. After benchmarking, the workbook is optionally saved as an XLSX file.
+// The sample creates a new workbook, fills 5,000 rows with ten random numeric values each, defines a line‑type sparkline group, adds one sparkline per row using a dynamically built data range, measures the elapsed time with Stopwatch, outputs the duration, and saves the workbook as SparklineBenchmark.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Start measuring total execution time.
-            Stopwatch sw = new Stopwatch();
-
-            // Create a new workbook and a worksheet for data.
+            // Initialize a new workbook
             Workbook workbook = new Workbook();
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Fill the data sheet with sample data (100 rows × 10 columns).
-            int dataRows = 100;
-            int dataCols = 10;
-            for (int r = 0; r < dataRows; r++)
+            const int totalRows = 5000;      // Number of sparklines to create
+            const int dataColumns = 10;      // Number of data points per sparkline
+            const int sparklineColumn = dataColumns + 2; // Column where sparklines will be placed (e.g., column L)
+
+            // ------------------------------------------------------------
+            // Step 1: Populate a large data range that each sparkline will use.
+            // ------------------------------------------------------------
+            Random rnd = new Random();
+            for (int row = 0; row < totalRows; row++)
             {
-                for (int c = 0; c < dataCols; c++)
+                for (int col = 0; col < dataColumns; col++)
                 {
-                    dataSheet.Cells[r, c].PutValue(r + c);
+                    // Fill with random double values between 0 and 100
+                    cells[row, col].PutValue(rnd.NextDouble() * 100);
                 }
             }
 
-            // Add a sheet that will contain the sparklines (if supported).
-            Worksheet sparkSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-            sparkSheet.Name = "Sparklines";
-
-            // Define the source range for all sparklines.
-            string sourceRange = $"A1:J{dataRows}";
-
-            // Benchmark the creation of 5,000 sparklines.
-            int totalSparklines = 5000;
-            int sparklinesPerRow = 10; // Number of sparklines placed in each row.
-
-            sw.Start();
-
-            // Attempt to add sparklines only if the Sparkline API is available.
-            // The Sparkline API resides in the Aspose.Cells.Sparkline assembly, which may not be referenced.
-            // Therefore we use reflection to avoid compile‑time dependencies.
-            var sparklineGroupCollection = sparkSheet.GetType().GetProperty("SparklineGroups")?.GetValue(sparkSheet);
-            var addMethod = sparklineGroupCollection?.GetType().GetMethod("Add");
-            var sparklineTypeEnum = Type.GetType("Aspose.Cells.Sparkline.SparklineType, Aspose.Cells.Sparkline");
-
-            for (int i = 0; i < totalSparklines; i++)
+            // ------------------------------------------------------------
+            // Step 2: Create a sparkline group (Line type) that will hold all sparklines.
+            // ------------------------------------------------------------
+            // Define the area where the sparkline cells will be placed.
+            CellArea sparklineArea = new CellArea
             {
-                int row = i / sparklinesPerRow;                     // Zero‑based row index.
-                int col = i % sparklinesPerRow;                     // Zero‑based column index.
-                string location = $"{(char)('A' + col)}{row + 1}"; // e.g., A1, B1, ...
+                StartRow = 0,
+                EndRow = totalRows - 1,
+                StartColumn = sparklineColumn,
+                EndColumn = sparklineColumn
+            };
 
-                // If the Sparkline API is present, add a line sparkline; otherwise skip.
-                if (addMethod != null && sparklineTypeEnum != null)
-                {
-                    // SparklineType.Line enum value (usually 0). Use Enum.ToObject to obtain the value.
-                    object lineType = Enum.ToObject(sparklineTypeEnum, 0);
-                    addMethod.Invoke(sparklineGroupCollection, new object[] { lineType, sourceRange, location });
-                }
+            // Add a sparkline group to the worksheet.
+            // Parameters: SparklineType, dataRange (not used per‑sparkline), plotByRows, location area.
+            int groupIdx = sheet.SparklineGroups.Add(SparklineType.Line, "", false, sparklineArea);
+            SparklineGroup group = sheet.SparklineGroups[groupIdx];
+
+            // Optional: customize the group appearance (same for all sparklines)
+            group.ShowHighPoint = true;
+            group.ShowLowPoint = true;
+            group.HighPointColor.Color = Color.Green;
+            group.LowPointColor.Color = Color.Red;
+            group.LineWeight = 0.75;
+
+            // ------------------------------------------------------------
+            // Step 3: Benchmark the creation of 5,000 individual sparklines.
+            // ------------------------------------------------------------
+            Stopwatch sw = Stopwatch.StartNew();
+
+            for (int i = 0; i < totalRows; i++)
+            {
+                // Build the data range string for the current row, e.g., "A1:J1"
+                string dataRange = $"A{i + 1}:{CellsHelper.ColumnIndexToName(dataColumns - 1)}{i + 1}";
+
+                // Add a sparkline to the group.
+                // Parameters: dataRange, row index for the sparkline cell, column index for the sparkline cell.
+                group.Sparklines.Add(dataRange, i, sparklineColumn);
             }
 
             sw.Stop();
 
-            Console.WriteLine($"Processed {totalSparklines} sparkline entries in {sw.ElapsedMilliseconds} ms.");
+            Console.WriteLine($"Created {totalRows} sparklines in {sw.Elapsed.TotalSeconds:F3} seconds.");
 
-            // Save the workbook (optional, demonstrates the save lifecycle).
-            string outputPath = "SparklinesBenchmark.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
-            }
+            // ------------------------------------------------------------
+            // Step 4: Save the workbook (optional, but useful for verification).
+            // ------------------------------------------------------------
+            string outPath = "SparklineBenchmark.xlsx";
+            workbook.Save(outPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during the benchmark:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

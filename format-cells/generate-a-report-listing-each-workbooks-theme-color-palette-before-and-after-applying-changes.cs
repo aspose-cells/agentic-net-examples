@@ -1,152 +1,136 @@
-// Title: Generate a before‑and‑after theme color palette report for multiple Excel workbooks using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells read workbook theme colors and export to hex strings | How to change the first theme color in an Excel file with Aspose.Cells .NET | Create a comparison report of original and modified theme palettes for several .xlsx files | Aspose.Cells SetThemeColor example for updating theme palette programmatically | Generate Excel report listing workbook name with before and after theme palette values
-// Tags: Aspose.Cells GetThemeColor API | Aspose.Cells SetThemeColor API | Excel theme palette extraction C# | Modify Excel theme colors Aspose.Cells | Theme palette comparison report Aspose.Cells | Save modified workbook with suffix Aspose.Cells | Convert Color array to hex string C#
+// Title: C# example that extracts and compares Excel theme color palettes before and after changing a theme accent with Aspose.Cells
+// Common Searches: how to extract Excel theme colors using Aspose.Cells in C# | C# code to list ThemeColorType values for an Excel workbook | modify Accent1 theme color and view palette changes with Aspose.Cells | generate a before‑and‑after theme palette report for multiple .xlsx files in C# | save a modified Excel file with a custom suffix using Aspose.Cells
+// Tags: Aspose.Cells retrieve theme palette | Aspose.Cells set theme accent color | C# generate Excel theme palette report | list ThemeColorType values C# | save modified workbook with suffix Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Retained for ThemeColorType enum
 
 namespace ThemePaletteReport
 {
-    // The C# program loads each Excel workbook, retrieves its 12‑color theme palette using Aspose.Cells GetThemeColor, clones and modifies the first theme color to teal with SetThemeColor, saves the altered workbook with a "_Modified" suffix, and writes a separate report workbook that lists the file name together with the original and updated palette values formatted as comma‑separated hex strings.
+    // The C# program scans an Input folder for .xlsx, .xls, and .xlsm files, loads each workbook with Aspose.Cells, extracts the full theme color palette by iterating over ThemeColorType values, prints the palette before and after setting the Accent1 color to bright green, saves the modified workbook alongside the original with a '_modified' suffix, and outputs a console report for each workbook.
     class Program
     {
-        static void Main(string[] args)
+        // Retrieves the theme color palette of a workbook.
+        static List<string> GetThemePalette(Workbook workbook)
         {
-            // Paths of workbooks to process
-            string[] workbookPaths = new string[]
-            {
-                @"C:\Workbooks\Book1.xlsx",
-                @"C:\Workbooks\Book2.xlsx"
-                // add more paths as needed
-            };
+            var result = new List<string>();
 
-            // Create a new workbook that will hold the report
-            Workbook reportWorkbook = new Workbook();
-            Worksheet reportSheet = reportWorkbook.Worksheets[0];
-            reportSheet.Name = "Theme Palette Report";
-
-            // Write header row
-            reportSheet.Cells[0, 0].PutValue("Workbook");
-            reportSheet.Cells[0, 1].PutValue("Before Palette (Hex)");
-            reportSheet.Cells[0, 2].PutValue("After Palette (Hex)");
-
-            int reportRow = 1; // start after header
-
-            foreach (string path in workbookPaths)
+            // Iterate through all ThemeColorType values.
+            foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
             {
                 try
                 {
-                    if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-                    {
-                        Console.WriteLine($"File not found: {path}");
-                        continue;
-                    }
-
-                    // Load the workbook
-                    Workbook wb = new Workbook(path);
-
-                    // Get the original theme color palette (array of 12 colors)
-                    Color[] beforePalette = GetThemePalette(wb);
-
-                    // ---- Apply changes to the theme palette ----
-                    // Example change: set the first theme color to a custom teal color
-                    Color[] afterPalette = (Color[])beforePalette.Clone();
-                    afterPalette[0] = Color.FromArgb(0, 128, 128); // teal
-                    SetThemePalette(wb, afterPalette);
-                    // -------------------------------------------
-
-                    // Save the modified workbook (optional)
-                    string dir = Path.GetDirectoryName(path);
-                    if (dir == null)
-                    {
-                        Console.WriteLine($"Unable to determine directory for: {path}");
-                        continue;
-                    }
-
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(path);
-                    string ext = Path.GetExtension(path);
-                    string modifiedPath = Path.Combine(dir, $"{fileNameWithoutExt}_Modified{ext}");
-                    wb.Save(modifiedPath);
-
-                    // Convert palettes to comma‑separated hex strings for reporting
-                    string beforeHex = PaletteToHexString(beforePalette);
-                    string afterHex = PaletteToHexString(afterPalette);
-
-                    // Write data to the report sheet
-                    reportSheet.Cells[reportRow, 0].PutValue(Path.GetFileName(path));
-                    reportSheet.Cells[reportRow, 1].PutValue(beforeHex);
-                    reportSheet.Cells[reportRow, 2].PutValue(afterHex);
-                    reportRow++;
+                    Color color = workbook.GetThemeColor(type);
+                    result.Add($"{type}: {color}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing '{path}': {ex.Message}");
+                    // If a particular type is not supported, note it.
+                    result.Add($"{type}: Error retrieving color ({ex.Message})");
                 }
             }
 
-            // Auto‑fit columns for better readability
-            reportSheet.AutoFitColumns();
+            return result;
+        }
 
-            // Ensure the report directory exists
-            string reportPath = @"C:\Reports\ThemePaletteReport.xlsx";
+        // Prints a palette to the console with a heading.
+        static void PrintPalette(string heading, List<string> palette)
+        {
+            Console.WriteLine(heading);
+            foreach (var line in palette)
+            {
+                Console.WriteLine("  " + line);
+            }
+        }
+
+        // Demonstrates changing a theme color in the workbook.
+        static void ApplyThemeChanges(Workbook workbook)
+        {
             try
             {
-                string? reportDir = Path.GetDirectoryName(reportPath);
-                if (!string.IsNullOrEmpty(reportDir) && !Directory.Exists(reportDir))
-                {
-                    Directory.CreateDirectory(reportDir);
-                }
-
-                // Save the report workbook
-                reportWorkbook.Save(reportPath);
-                Console.WriteLine($"Report saved to: {reportPath}");
+                // Example change: set Accent1 to a light green color.
+                Color newColor = Color.FromArgb(0, 255, 0); // bright green
+                workbook.SetThemeColor(ThemeColorType.Accent1, newColor);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save report: {ex.Message}");
+                Console.WriteLine($"Failed to apply theme changes: {ex.Message}");
             }
         }
 
-        // Retrieves the theme color palette (12 colors) from a workbook
-        private static Color[] GetThemePalette(Workbook wb)
+        static void Main(string[] args)
         {
-            Color[] palette = new Color[12];
-            for (int i = 0; i < 12; i++)
+            // Determine the folder that contains the workbooks.
+            string inputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Input");
+            if (!Directory.Exists(inputFolder))
             {
-                // Use Workbook's GetThemeColor method (available in all supported versions)
-                palette[i] = wb.GetThemeColor((ThemeColorType)i);
+                Console.WriteLine($"Input folder not found: {inputFolder}");
+                return;
             }
-            return palette;
-        }
 
-        // Sets a new theme color palette for a workbook
-        private static void SetThemePalette(Workbook wb, Color[] palette)
-        {
-            if (palette == null || palette.Length != 12)
-                throw new ArgumentException("Palette must contain exactly 12 colors.");
-
-            for (int i = 0; i < 12; i++)
+            // Gather all Excel files (xlsx, xls, xlsm) in the folder.
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            var excelFiles = new List<string>();
+            foreach (var f in files)
             {
-                // Use Workbook's SetThemeColor method
-                wb.SetThemeColor((ThemeColorType)i, palette[i]);
+                string ext = Path.GetExtension(f).ToLowerInvariant();
+                if (ext == ".xlsx" || ext == ".xls" || ext == ".xlsm")
+                    excelFiles.Add(f);
             }
-        }
 
-        // Converts an array of Colors to a single comma‑separated hex string (e.g., "#FF0000")
-        private static string PaletteToHexString(Color[] palette)
-        {
-            List<string> hexValues = new List<string>();
-            foreach (Color c in palette)
+            if (excelFiles.Count == 0)
             {
-                // Ensure ARGB is represented as #RRGGBB (ignore alpha for theme colors)
-                string hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-                hexValues.Add(hex);
+                Console.WriteLine("No Excel files found in the input folder.");
+                return;
             }
-            return string.Join(", ", hexValues);
+
+            // Process each workbook.
+            foreach (string filePath in excelFiles)
+            {
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"File not found (skipping): {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    Console.WriteLine(new string('=', 80));
+                    Console.WriteLine($"Processing workbook: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Capture and display the palette before changes.
+                    var beforePalette = GetThemePalette(workbook);
+                    PrintPalette("Theme palette BEFORE changes:", beforePalette);
+
+                    // Apply modifications to the theme.
+                    ApplyThemeChanges(workbook);
+
+                    // Capture and display the palette after changes.
+                    var afterPalette = GetThemePalette(workbook);
+                    PrintPalette("Theme palette AFTER changes :", afterPalette);
+
+                    // Save the modified workbook next to the original with a suffix.
+                    string outputFile = Path.Combine(
+                        Path.GetDirectoryName(filePath) ?? string.Empty,
+                        Path.GetFileNameWithoutExtension(filePath) + "_modified" + Path.GetExtension(filePath));
+
+                    workbook.Save(outputFile);
+                    Console.WriteLine($"Modified workbook saved as: {Path.GetFileName(outputFile)}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine(new string('=', 80));
+            Console.WriteLine("Report generation completed.");
         }
     }
 }

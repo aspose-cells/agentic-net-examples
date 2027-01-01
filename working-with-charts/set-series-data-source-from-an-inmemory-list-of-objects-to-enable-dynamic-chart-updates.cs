@@ -1,123 +1,150 @@
-// Title: Create and refresh an Aspose.Cells chart from an in‑memory List<T> in C#
-// Common Searches: how to populate an Aspose.Cells worksheet from a List of objects in C# | bind Aspose.Cells chart series to a range generated from a List<T> | update Aspose.Cells chart data after modifying the underlying collection | refresh chart series values programmatically with Aspose.Cells .NET | dynamic Excel chart using Aspose.Cells and a C# object list
-// Tags: Aspose.Cells populate worksheet from List<T> | Aspose.Cells bind chart series to cell range | Aspose.Cells update NSeries values dynamically | C# dynamic chart data source Aspose.Cells | Excel chart refresh after collection change Aspose.Cells
+// Title: Create and refresh an Aspose.Cells column chart from an in‑memory List<DataItem> in C#
+// Common Searches: how to generate an Excel column chart from a List of objects using Aspose.Cells C# | update Aspose.Cells chart data source after modifying the underlying list in .NET | write a collection of POCOs to worksheet ranges for charting with Aspose.Cells | programmatically change NSeries values and category data in an Aspose.Cells chart | dynamic Excel chart that reflects changes in a C# data list using Aspose.Cells
+// Tags: Aspose.Cells column chart from List<DataItem> | dynamic chart data source Aspose.Cells .NET | write POCO collection to worksheet range Aspose.Cells | update NSeries values programmatically Aspose.Cells | Excel chart refresh after data list change C#
 
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example writes a List<Product> to a worksheet, creates a column chart bound to the written range, saves the workbook, then modifies the list, rewrites the data, updates the chart's NSeries ranges, and saves the updated workbook, demonstrating dynamic chart updates with Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsDynamicChart
 {
-    static void Main()
+    // Simple POCO representing a data point
+    // The example writes a List<DataItem> to a worksheet, creates a column chart using the generated ranges, saves the workbook, then modifies the list, rewrites the worksheet, updates the chart's NSeries values and category data, and saves the updated workbook.
+    public class DataItem
     {
-        try
+        public string Category { get; set; }
+        public double Value { get; set; }
+
+        public DataItem(string category, double value)
         {
-            // ------------------------------------------------------------
-            // 1. Prepare an in‑memory list of objects (the data source)
-            // ------------------------------------------------------------
-            List<Product> products = new List<Product>
-            {
-                new Product { Name = "Apple",  Sales = 120 },
-                new Product { Name = "Banana", Sales =  80 },
-                new Product { Name = "Cherry", Sales = 150 }
-            };
+            Category = category;
+            Value = value;
+        }
+    }
 
-            // ------------------------------------------------------------
-            // 2. Create a workbook and write the list into a worksheet
-            // ------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+    class Program
+    {
+        // Writes the list of DataItem objects to the worksheet starting at the specified row.
+        // Returns the address of the value range (e.g. "B2:B5") and the category range (e.g. "A2:A5").
+        private static (string valueRange, string categoryRange) WriteDataToWorksheet(Worksheet sheet, List<DataItem> data, int startRow)
+        {
             Cells cells = sheet.Cells;
+            int row = startRow;
 
-            // Header row
-            cells["A1"].PutValue("Product");
-            cells["B1"].PutValue("Sales");
+            // Write header
+            cells[row, 0].PutValue("Category");
+            cells[row, 1].PutValue("Value");
+            row++;
 
-            // Write the list data starting from row 2 (index 1)
-            WriteProductsToSheet(cells, products, startRow: 1);
-
-            // ------------------------------------------------------------
-            // 3. Add a chart and bind it to the data range written above
-            // ------------------------------------------------------------
-            // Add a column chart positioned at rows 5‑20 and columns 0‑8
-            int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-            Chart chart = sheet.Charts[chartIdx];
-
-            // Define the data ranges for values and categories
-            int dataStartRow = 2; // Excel rows are 1‑based; row 2 = first data row
-            int dataEndRow   = dataStartRow + products.Count - 1;
-
-            string salesRange    = $"B{dataStartRow}:B{dataEndRow}";
-            string categoryRange = $"A{dataStartRow}:A{dataEndRow}";
-
-            // Bind the series to the sales column (values) and set category labels
-            chart.NSeries.Add(salesRange, true);
-            chart.NSeries.CategoryData = categoryRange;
-
-            // Optional: give the series a friendly name
-            chart.NSeries[0].Name = "Sales";
-
-            // Save the workbook with the initial chart
-            workbook.Save("ChartFromList_initial.xlsx");
-            Console.WriteLine("Initial chart created → ChartFromList_initial.xlsx");
-
-            // ------------------------------------------------------------
-            // 4. Simulate a dynamic update: modify the in‑memory list
-            // ------------------------------------------------------------
-            products.Add(new Product { Name = "Date", Sales = 200 }); // new item
-            products[1].Sales = 95;                                 // update Banana
-
-            // Clear previous data rows (keep the header)
-            int maxRow = sheet.Cells.MaxDataRow;
-            for (int r = 1; r <= maxRow; r++)
+            // Write data rows
+            foreach (var item in data)
             {
-                sheet.Cells[r, 0].PutValue(string.Empty);
-                sheet.Cells[r, 1].PutValue(string.Empty);
+                cells[row, 0].PutValue(item.Category);
+                cells[row, 1].PutValue(item.Value);
+                row++;
             }
 
-            // Write the updated list back to the sheet
-            WriteProductsToSheet(cells, products, startRow: 1);
+            // Build range strings (Excel A1 style)
+            string firstDataRow = (startRow + 2).ToString(); // +2 because of header row and 1‑based indexing
+            string lastDataRow = (row - 1).ToString();
 
-            // Re‑calculate the data range after the list change
-            dataEndRow   = dataStartRow + products.Count - 1;
-            salesRange    = $"B{dataStartRow}:B{dataEndRow}";
-            categoryRange = $"A{dataStartRow}:A{dataEndRow}";
+            string categoryRange = $"A{firstDataRow}:A{lastDataRow}";
+            string valueRange = $"B{firstDataRow}:B{lastDataRow}";
 
-            // Update the chart's series to point to the new ranges
-            chart.NSeries[0].Values = salesRange;
+            return (valueRange, categoryRange);
+        }
+
+        // Creates a column chart based on the supplied data ranges.
+        private static Chart CreateChart(Worksheet sheet, string valueRange, string categoryRange, int topRow, int leftColumn, int bottomRow, int rightColumn)
+        {
+            // Add a chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, topRow, leftColumn, bottomRow, rightColumn);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the series data source (values) and category axis data
+            chart.NSeries.Add(valueRange, true);
             chart.NSeries.CategoryData = categoryRange;
 
-            // Save the workbook with the updated chart
-            workbook.Save("ChartFromList_updated.xlsx");
-            Console.WriteLine("Chart updated with new data → ChartFromList_updated.xlsx");
+            // Optional: give the series a name
+            chart.NSeries[0].Name = "Sample Series";
+
+            // Adjust some visual properties
+            chart.Title.Text = "Dynamic Data Chart";
+            chart.Legend.Position = LegendPositionType.Bottom;
+
+            return chart;
         }
-        catch (Exception ex)
+
+        static void Main(string[] args)
         {
-            // Any unexpected error will be printed to the console.
-            Console.WriteLine("Error: " + ex.Message);
+            try
+            {
+                // 1. Prepare an in‑memory list of objects
+                List<DataItem> data = new List<DataItem>
+                {
+                    new DataItem("Jan", 120),
+                    new DataItem("Feb", 150),
+                    new DataItem("Mar", 180),
+                    new DataItem("Apr", 130)
+                };
+
+                // 2. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 3. Write the data to the worksheet and obtain the ranges
+                var ranges = WriteDataToWorksheet(sheet, data, startRow: 0);
+                string valueRange = ranges.valueRange;       // e.g. "B2:B5"
+                string categoryRange = ranges.categoryRange; // e.g. "A2:A5"
+
+                // 4. Create a chart that uses those ranges
+                Chart chart = CreateChart(sheet, valueRange, categoryRange,
+                                          topRow: 6, leftColumn: 0, bottomRow: 20, rightColumn: 8);
+
+                // 5. Save the workbook with the initial chart
+                string outputPath1 = "DynamicChart_Initial.xlsx";
+                workbook.Save(outputPath1, SaveFormat.Xlsx);
+                Console.WriteLine($"Initial workbook saved to {outputPath1}");
+
+                // ------------------------------------------------------------
+                // Simulate a dynamic update: modify the in‑memory list,
+                // rewrite the worksheet cells, and refresh the chart.
+                // ------------------------------------------------------------
+
+                // 6. Update the data list (e.g., new month values)
+                data = new List<DataItem>
+                {
+                    new DataItem("May", 200),
+                    new DataItem("Jun", 170),
+                    new DataItem("Jul", 190),
+                    new DataItem("Aug", 210),
+                    new DataItem("Sep", 160)
+                };
+
+                // 7. Overwrite previous data rows (clearing is optional)
+                // Note: Aspose.Cells automatically overwrites existing cells,
+                // so an explicit clear is not required.
+
+                // 8. Write the new data starting again at row 0
+                ranges = WriteDataToWorksheet(sheet, data, startRow: 0);
+                valueRange = ranges.valueRange;
+                categoryRange = ranges.categoryRange;
+
+                // 9. Update the chart's data source to point to the new ranges
+                chart.NSeries[0].Values = valueRange;
+                chart.NSeries.CategoryData = categoryRange;
+                chart.Title.Text = "Dynamic Data Chart (Updated)";
+
+                // 10. Save the workbook after the update
+                string outputPath2 = "DynamicChart_Updated.xlsx";
+                workbook.Save(outputPath2, SaveFormat.Xlsx);
+                Console.WriteLine($"Updated workbook saved to {outputPath2}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
-
-    /// <param name="cells">The Cells collection of the target worksheet.</param>
-    /// <param name="products">The data source.</param>
-    /// <param name="startRow">Zero‑based row index where writing should begin (excluding header).</param>
-    static void WriteProductsToSheet(Cells cells, List<Product> products, int startRow)
-    {
-        for (int i = 0; i < products.Count; i++)
-        {
-            cells[startRow + i, 0].PutValue(products[i].Name);
-            cells[startRow + i, 1].PutValue(products[i].Sales);
-        }
-    }
-}
-
-/// <summary>
-/// Simple POCO representing a product and its sales figure.
-/// </summary>
-class Product
-{
-    public string Name { get; set; }
-    public double Sales { get; set; }
 }

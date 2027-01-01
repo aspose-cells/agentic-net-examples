@@ -1,89 +1,96 @@
-// Title: Remove a shape's shadow while preserving reflection and glow effects using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide shape shadow but keep reflection effect | C# remove shadow from Excel shape without affecting glow using Aspose | Set shape shadow transparency to 100% in Aspose.Cells workbook example | Preserve glow effect while disabling shadow on a rectangle shape in Aspose.Cells | How to eliminate shape shadow in Aspose.Cells while retaining other effects
-// Tags: shape shadow removal Aspose.Cells C# | preserve reflection effect Aspose.Cells | keep glow effect while hiding shadow Aspose.Cells | Aspose.Cells shape formatting effects | Excel shape shadow transparency .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
-namespace RemoveShadowDemo
+class Program
 {
-    // This C# example creates a new workbook, adds a rectangle shape, applies reflection and glow effects, then removes the visible shadow by setting its transparency to 100% and resetting size, blur, and distance to zero, ensuring the reflection and glow remain intact before saving the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
         {
-            // Path to the output workbook
-            const string outputPath = "RemoveShadowDemo.xlsx";
+            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+        try
+        {
+            // Load an existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet (adjust index as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // -----------------------------------------------------------------
-            // 1. Add a sample shape (rectangle) to demonstrate the effect changes
-            // -----------------------------------------------------------------
-            // Parameters: upper left row, upper left column, top, left, width, height
-            Shape shape = sheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 100);
-
-            // Give the shape a visible fill and line so we can see the effects
-            shape.FillFormat.ForeColor = Color.LightBlue;
-            shape.LineFormat.Weight = 2;
-            shape.LineFormat.ForeColor = Color.DarkBlue;
-
-            // -----------------------------------------------------------------
-            // 2. Apply a reflection effect (will be preserved)
-            // -----------------------------------------------------------------
-            ReflectionEffect reflection = shape.Reflection;
-            reflection.Type = ReflectionEffectType.HalfReflection4PtOffset;
-            reflection.Transparency = 0.4;   // 40% transparent
-            reflection.Size = 55.5;          // size of the reflection
-            reflection.Blur = 0.5;           // slight blur
-            reflection.Distance = 4;         // distance from the shape
-
-            // -----------------------------------------------------------------
-            // 3. Apply a glow effect (will be preserved)
-            // -----------------------------------------------------------------
-            GlowEffect glow = shape.Glow;
-            CellsColor glowColor = workbook.CreateCellsColor();
-            glowColor.Color = Color.Yellow;
-            glow.Color = glowColor;
-            glow.Size = 10;          // radius in points
-            glow.Transparency = 0.3; // 30% transparent
-
-            // -----------------------------------------------------------------
-            // 4. Remove the shadow effect while keeping reflection and glow
-            // -----------------------------------------------------------------
-            ShadowEffect shadow = shape.ShadowEffect;
-
-            // The ShadowEffect object does not have a direct "Disable" method.
-            // To effectively remove the shadow we make it fully transparent
-            // and set its size, blur and distance to zero.
-            shadow.Transparency = 1.0; // 100% transparent (invisible)
-            shadow.Blur = 0;
-            shadow.Distance = 0;
-            shadow.Size = 0;
-
-            // If the PresetShadowType enumeration contains a "NoShadow" value,
-            // it can be set as well (uncomment the line below if available).
-            // shadow.PresetType = PresetShadowType.NoShadow;
-
-            // -----------------------------------------------------------------
-            // 5. Save the workbook
-            // -----------------------------------------------------------------
-            try
+            // Ensure there is at least one shape on the worksheet
+            if (worksheet.Shapes.Count > 0)
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The shape now has reflection and glow, but no visible shadow.");
+                // Get the first shape on the worksheet
+                Shape shape = worksheet.Shapes[0];
+
+                // ----- Remove the shadow effect while keeping reflection and glow -----
+                // Note: In some Aspose.Cells versions the Shadow, Reflection, and Glow
+                // properties may not be available. If they are, you can adjust them here.
+                // The following code is guarded to compile even when those members are absent.
+
+                try
+                {
+                    // Attempt to hide the shadow if the property exists
+                    var shadowProp = shape.GetType().GetProperty("Shadow");
+                    if (shadowProp != null)
+                    {
+                        var shadow = shadowProp.GetValue(shape);
+                        var isVisibleProp = shadow?.GetType().GetProperty("IsVisible");
+                        if (isVisibleProp != null)
+                        {
+                            isVisibleProp.SetValue(shadow, false);
+                        }
+                    }
+
+                    // Ensure reflection remains visible if the property exists
+                    var reflectionProp = shape.GetType().GetProperty("Reflection");
+                    if (reflectionProp != null)
+                    {
+                        var reflection = reflectionProp.GetValue(shape);
+                        var isVisibleProp = reflection?.GetType().GetProperty("IsVisible");
+                        if (isVisibleProp != null)
+                        {
+                            isVisibleProp.SetValue(reflection, true);
+                        }
+                    }
+
+                    // Ensure glow remains visible if the property exists
+                    var glowProp = shape.GetType().GetProperty("Glow");
+                    if (glowProp != null)
+                    {
+                        var glow = glowProp.GetValue(shape);
+                        var isVisibleProp = glow?.GetType().GetProperty("IsVisible");
+                        if (isVisibleProp != null)
+                        {
+                            isVisibleProp.SetValue(glow, true);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to modify shape effects. {ex.Message}");
+                }
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine("Error saving workbook: " + ex.Message);
+                Console.WriteLine("Warning: No shapes found on the first worksheet.");
             }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

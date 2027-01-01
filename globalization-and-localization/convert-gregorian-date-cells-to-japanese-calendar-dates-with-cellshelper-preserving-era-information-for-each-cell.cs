@@ -1,82 +1,131 @@
-// Title: Convert Gregorian dates to Japanese era strings in an Excel workbook using Aspose.Cells C# API while preserving era information
-// Common Searches: C# Aspose.Cells convert Excel date to Japanese era format | How to preserve Japanese era when converting dates in a workbook with Aspose.Cells | Replace Gregorian dates with Japanese calendar strings in a spreadsheet using Aspose.Cells | Using JapaneseCalendar and CultureInfo to format dates in Aspose.Cells C# example | Iterate through cells and change DateTime values to Japanese era with Aspose.Cells
-// Tags: aspnet-cells japanese-era conversion | excel date localization japanese calendar | cellshelper format datetime to japanese era | c# spreadsheet era preservation aspnet-cells | japanesecalendar formatting with aspnet-cells
-
-using Aspose.Cells;
 using System;
 using System.Globalization;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, scans all used cells, detects DateTime values, converts each Gregorian date to a Japanese calendar string that includes the era using JapaneseCalendar and CultureInfo, replaces the original cell content with the formatted era string, and saves the updated file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Paths to the input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Determine the used range
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            // Iterate through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Create a sample workbook if the input file does not exist
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col <= maxCol; col++)
+                CreateSampleWorkbook(inputPath);
+                Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+            }
+
+            // Load the workbook (ensure the file exists)
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception loadEx)
+            {
+                Console.WriteLine($"Failed to load workbook '{inputPath}': {loadEx.Message}");
+                return;
+            }
+
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Process each cell that contains a DateTime value
+            foreach (Cell cell in cells)
+            {
+                if (cell.Type == CellValueType.IsDateTime)
                 {
-                    Cell cell = cells[row, col];
+                    DateTime gregorianDate = cell.DateTimeValue;
 
-                    // Process only cells that contain a DateTime value
-                    if (cell.Type == CellValueType.IsDateTime)
+                    // Convert Gregorian date to Japanese era components using .NET JapaneseCalendar
+                    string eraName;
+                    int eraYear, month, day;
+                    try
                     {
-                        DateTime gregorianDate = cell.DateTimeValue;
+                        JapaneseCalendar jc = new JapaneseCalendar();
+                        eraYear = jc.GetYear(gregorianDate);
+                        month = jc.GetMonth(gregorianDate);
+                        day = jc.GetDayOfMonth(gregorianDate);
+                        int era = jc.GetEra(gregorianDate);
 
-                        // Convert Gregorian date to Japanese calendar string (preserves era)
-                        string japaneseDate = ConvertToJapaneseEra(gregorianDate);
-
-                        // Replace the original Gregorian date with the Japanese calendar string
-                        cell.PutValue(japaneseDate);
+                        // Get the era name in Japanese (e.g., "令和")
+                        CultureInfo jaCulture = new CultureInfo("ja-JP");
+                        eraName = jaCulture.DateTimeFormat.GetEraName(era);
                     }
+                    catch (Exception convEx)
+                    {
+                        Console.WriteLine($"Conversion error for cell {cell.Name}: {convEx.Message}");
+                        continue;
+                    }
+
+                    // Build the Japanese era string (use "元" for the first year)
+                    string eraYearString = eraYear == 1 ? "元" : eraYear.ToString();
+                    string japaneseDate = $"{eraName}{eraYearString}年{month}月{day}日";
+
+                    // Preserve the original style and set a custom number format for Japanese era display
+                    Style style = cell.GetStyle();
+                    style.Custom = "[$-ja-JP]ggge\"年\"m\"月\"d\"日\"";
+
+                    // Replace the cell value with the formatted Japanese era string
+                    cell.PutValue(japaneseDate);
+                    cell.SetStyle(style);
                 }
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Japanese era conversion completed. Output saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 
-    // Helper method to format a DateTime using the Japanese calendar (including era)
-    private static string ConvertToJapaneseEra(DateTime date)
+    /// <summary>
+    /// Creates a simple workbook with a few Gregorian dates for demonstration purposes.
+    /// </summary>
+    /// <param name="path">File path where the workbook will be saved.</param>
+    private static void CreateSampleWorkbook(string path)
     {
-        // Set up Japanese calendar with Japanese culture info
-        JapaneseCalendar japaneseCalendar = new JapaneseCalendar();
-        CultureInfo japaneseCulture = new CultureInfo("ja-JP");
-        DateTimeFormatInfo dtfi = japaneseCulture.DateTimeFormat;
-        dtfi.Calendar = japaneseCalendar;
+        try
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells c = ws.Cells;
 
-        // Example format: "平成31年4月30日" or "令和1年5月1日"
-        // Adjust the format string as needed.
-        return date.ToString("gg y年M月d日", dtfi);
+            // Header
+            c["A1"].PutValue("Gregorian Date");
+            c["B1"].PutValue("Description");
+
+            // Sample dates
+            c["A2"].PutValue(new DateTime(2020, 5, 1)); // Reiwa 2
+            c["B2"].PutValue("Start of Reiwa era (year 2)");
+            c["A3"].PutValue(new DateTime(2019, 5, 1)); // Reiwa 1 (元年)
+            c["B3"].PutValue("First day of Reiwa era");
+            c["A4"].PutValue(new DateTime(1989, 1, 8)); // Heisei 1 (元年)
+            c["B4"].PutValue("First day of Heisei era");
+            c["A5"].PutValue(new DateTime(1990, 12, 31)); // Heisei 2
+            c["B5"].PutValue("Heisei 2");
+
+            // Apply a standard date format to the Gregorian cells
+            Style dateStyle = wb.CreateStyle();
+            dateStyle.Number = 14; // "m/d/yyyy"
+            foreach (int row in new[] { 1, 2, 3, 4 })
+            {
+                c[$"A{row + 1}"].SetStyle(dateStyle);
+            }
+
+            wb.Save(path, SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+        }
     }
 }

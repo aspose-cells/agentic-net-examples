@@ -1,28 +1,41 @@
-// Title: Auto‑fit Excel worksheet row height to cell content using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# auto fit rows based on cell text | set Excel row height to adjust automatically with Aspose.Cells | C# code to automatically resize worksheet rows to fit content using Aspose.Cells | how to use AutoFitRows method in Aspose.Cells .NET | adjust row height dynamically in generated Excel file with Aspose.Cells
-// Tags: Aspose.Cells AutoFitRows method | auto‑fit worksheet rows .NET | dynamic row height Excel C# | Excel row height auto adjustment Aspose.Cells | worksheet row height based on cell content
-
+using System;
 using Aspose.Cells;
 
-// Creates a new Workbook, adds sample text to cells, calls AutoFitRows() to automatically resize each row's height to fit its content, and saves the file as Result.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook
-        var workbook = new Workbook();
+        try
+        {
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // (Optional) Add some sample data to demonstrate auto‑fit
-        sheet.Cells["A1"].PutValue("Short");
-        sheet.Cells["A2"].PutValue("This is a longer piece of text that should cause the row height to increase automatically.");
+            // Populate some cells with varying content to demonstrate auto‑row height
+            worksheet.Cells["A1"].PutValue("Short text");
+            worksheet.Cells["A2"].PutValue("This is a longer piece of text that should cause the row height to increase automatically.");
+            worksheet.Cells["A3"].PutValue("Line1\nLine2\nLine3"); // Multi‑line text
+            worksheet.Cells["A4"].PutValue("Another short text");
 
-        // Adjust all rows so their height fits the cell content
-        sheet.AutoFitRows();
+            // Apply auto‑fit to all rows in the worksheet.
+            // This adjusts each row's height based on the content of its cells.
+            worksheet.AutoFitRows();
 
-        // Save the workbook
-        workbook.Save("Result.xlsx");
+            // Optionally, you can auto‑fit a specific range of rows:
+            // worksheet.AutoFitRows(0, 3); // rows 0‑3 (A1‑A4)
+
+            // Save the workbook to a file
+            string outputPath = "AutoFitRowsDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

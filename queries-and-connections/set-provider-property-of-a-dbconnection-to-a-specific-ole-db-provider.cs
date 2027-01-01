@@ -1,47 +1,60 @@
-// Title: How to assign a specific OLE DB provider to a DBConnection using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set DBConnection Provider to Microsoft.ACE.OLEDB.12.0 | configure OLE DB provider for Excel workbook DBConnection using Aspose.Cells | change provider property of DBConnection in Aspose.Cells .NET example | add OLE DB connection string to Aspose.Cells workbook programmatically | set Provider attribute on DBConnection object with Aspose.Cells API
-// Tags: Aspose.Cells DBConnection provider configuration | C# OLE DB provider assignment Aspose.Cells | programmatic Excel DB connection setup Aspose.Cells | Aspose.Cells workbook connection string customization | DBConnection provider specification Aspose.Cells
+// Title: Set the OLE DB provider for a DBConnection in Aspose.Cells using C#
+// Common Searches: Aspose.Cells C# set Provider=Microsoft.ACE.OLEDB.12.0 in DBConnection | Configure external DBConnection ConnectionString for Access database in Aspose.Cells | C# Aspose.Cells add DBConnection with SQL statement and OLE DB provider | Save workbook with external Access data connection using Aspose.Cells | How to specify CommandType SqlStatement for DBConnection in Aspose.Cells
+// Tags: set OLE DB provider Aspose.Cells DBConnection | Aspose.Cells DBConnection ConnectionString Access | configure CommandType SqlStatement Aspose.Cells | save workbook with external data connection Aspose.Cells | C# external connections API Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// This example demonstrates how to assign the Provider property of an Aspose.Cells DBConnection to a specific OLE DB provider (e.g., Microsoft.ACE.OLEDB.12.0) and construct the matching connection string before saving the workbook.
-class Program
+namespace AsposeCellsDbConnectionDemo
 {
-    static void Main()
+    // Creates a new Workbook, obtains the ExternalConnectionCollection, adds an uninitialized DBConnection, sets its ConnectionString to use the Microsoft.ACE.OLEDB.12.0 provider, defines the CommandType as SqlStatement, assigns a SQL query, and saves the workbook containing the configured DBConnection to an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Path to the output workbook
+            const string outputPath = "DbConnectionProviderDemo.xlsx";
 
-            // NOTE: The current Aspose.Cells version used in this project does not expose
-            // the Connections collection directly. If you need to add a DB connection,
-            // ensure you reference a version that supports Workbook.Connections and DBConnection.
-            // The following placeholder demonstrates where such code would be placed.
+            try
+            {
+                // Create a new empty workbook
+                Workbook workbook = new Workbook();
 
-            // Example (requires appropriate Aspose.Cells version):
-            // int connIndex = workbook.Connections.AddDBConnection(
-            //     "MyDBConnection",          // Connection name
-            //     "OLEDB",                   // Connection type
-            //     "Data Source=mydb.accdb;" // Initial connection string
-            // );
-            // DBConnection dbConn = workbook.Connections[connIndex];
-            // dbConn.Provider = "Microsoft.ACE.OLEDB.12.0";
-            // dbConn.ConnectionString = $"Provider={dbConn.Provider};Data Source=mydb.accdb;";
+                // Access the external connections collection
+                ExternalConnectionCollection connections = workbook.DataConnections;
 
-            // Define output file path
-            string outputPath = "Output.xlsx";
+                // Obtain a new DBConnection instance from the collection (uninitialized object)
+                DBConnection dbConnection = (DBConnection)connections[connections.Count];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details for troubleshooting
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Set the OLE DB provider via the ConnectionString.
+                // Adjust the Data Source path as needed.
+                dbConnection.ConnectionString =
+                    "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Data\\Sample.accdb;Persist Security Info=False;";
+
+                // Specify that the command is a SQL statement.
+                dbConnection.CommandType = OLEDBCommandType.SqlStatement;
+
+                // Example SQL command to retrieve data.
+                dbConnection.Command = "SELECT * FROM Customers";
+
+                // Optional: display the configured properties
+                Console.WriteLine("DBConnection created with the following settings:");
+                Console.WriteLine($"  Provider (via ConnectionString): {dbConnection.ConnectionString}");
+                Console.WriteLine($"  CommandType: {dbConnection.CommandType}");
+                Console.WriteLine($"  Command: {dbConnection.Command}");
+
+                // Save the workbook containing the DBConnection definition.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing.
+                Console.WriteLine("An error occurred while configuring the DBConnection:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

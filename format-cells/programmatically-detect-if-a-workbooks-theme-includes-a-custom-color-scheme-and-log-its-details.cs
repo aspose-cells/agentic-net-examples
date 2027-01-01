@@ -1,70 +1,107 @@
-// Title: How to Detect and Log a Custom Theme Color Scheme in an Excel Workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if Excel workbook uses a custom theme | C# code to list all theme colors from an Excel file with Aspose.Cells | Determine workbook theme name and colors using Aspose.Cells .NET | How to read theme color palette from an Excel workbook in C# | Identify non‑default Excel theme programmatically with Aspose.Cells
-// Tags: Aspose.Cells custom theme detection | Aspose.Cells retrieve theme colors | C# read Excel theme palette | Aspose.Cells workbook theme inspection | log theme ARGB values Aspose.Cells
+// Title: Programmatically detect a custom Excel theme color scheme and log all theme colors using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to determine if an Excel workbook uses a custom theme | C# code to list all theme colors from an .xlsx file with Aspose.Cells | Check for non‑default color scheme in an Excel workbook using Aspose.Cells | Compare workbook theme colors to the default Office theme in .NET | Log Excel theme name and color values with Aspose.Cells API
+// Tags: detect custom Excel theme Aspose.Cells | retrieve workbook theme colors .NET | compare theme colors to default Office theme | Aspose.Cells GetThemeColor example | log Excel theme details C#
 
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-namespace WorkbookThemeInspector
+namespace ThemeDetectionDemo
 {
-    // The example loads an Excel file with Aspose.Cells, reads the Workbook.Theme property to obtain the applied theme name, infers whether the theme is custom by comparing the name to the built‑in "Office" theme, and iterates through all ThemeColorType values using GetThemeColor to output each color's ARGB components and hexadecimal code, while handling missing files and runtime exceptions.
+    // The example loads an Excel workbook with Aspose.Cells, reads the Theme property, determines whether the theme is custom by name and by comparing each ThemeColorType against the built‑in Office theme, and writes the theme name, a custom‑theme flag, and the hexadecimal values of all twelve theme colors to the console.
     class Program
     {
-        /// <param name="args">
-        /// Optional command‑line argument: path to the Excel file to inspect.
-        /// If omitted, the program looks for "input.xlsx" in the executable's directory.
-        /// </param>
+        // List of ThemeColorType values that constitute a full theme (12 entries)
+        private static readonly ThemeColorType[] ThemeColorTypes = new ThemeColorType[]
+        {
+            ThemeColorType.Background1,
+            ThemeColorType.Text1,
+            ThemeColorType.Background2,
+            ThemeColorType.Text2,
+            ThemeColorType.Accent1,
+            ThemeColorType.Accent2,
+            ThemeColorType.Accent3,
+            ThemeColorType.Accent4,
+            ThemeColorType.Accent5,
+            ThemeColorType.Accent6,
+            ThemeColorType.Hyperlink,
+            ThemeColorType.FollowedHyperlink
+        };
+
         static void Main(string[] args)
         {
-            // Determine the workbook file path.
-            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Input workbook path – can be passed as first argument or defaulted.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            if (!System.IO.File.Exists(workbookPath))
+            if (!System.IO.File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                Console.WriteLine($"Error: File not found – {inputPath}");
                 return;
             }
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(workbookPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Retrieve the theme name. The Theme property returns the name of the applied theme.
-                // For a default workbook this is typically "Office". A custom theme will have a different name.
-                string themeName = workbook.Theme ?? "Unnamed";
+                // Retrieve the theme name (if any)
+                string themeName = workbook.Theme; // Returns empty string for default theme
+                bool isCustomTheme = !string.IsNullOrEmpty(themeName) && !themeName.Equals("Office", StringComparison.OrdinalIgnoreCase);
 
-                Console.WriteLine($"Workbook: {workbookPath}");
-                Console.WriteLine($"Applied Theme Name: {themeName}");
+                Console.WriteLine($"Workbook: {inputPath}");
+                Console.WriteLine($"Theme Name: {(string.IsNullOrEmpty(themeName) ? "(default)" : themeName)}");
+                Console.WriteLine($"Is Custom Theme: {isCustomTheme}");
+                Console.WriteLine();
 
-                // Determine if the theme is custom.
-                // Aspose.Cells does not expose a direct flag, so we infer it by checking the theme name.
-                // Any name other than the built‑in "Office" (or empty) is treated as custom.
-                bool isCustomTheme = !string.Equals(themeName, "Office", StringComparison.OrdinalIgnoreCase) &&
-                                     !string.IsNullOrWhiteSpace(themeName);
-
-                Console.WriteLine(isCustomTheme
-                    ? "=> Detected a custom theme."
-                    : "=> Using the default built‑in theme.");
-
-                // Log all theme colors. The ThemeColorType enum defines the 12 theme slots.
-                Console.WriteLine("\nTheme Colors:");
-                foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
+                // Log all theme colors
+                Console.WriteLine("Theme Colors:");
+                foreach (ThemeColorType type in ThemeColorTypes)
                 {
-                    // GetThemeColor returns a System.Drawing.Color for the specified type.
                     Color color = workbook.GetThemeColor(type);
-                    Console.WriteLine($"  {type,-15}: ARGB({color.A}, {color.R}, {color.G}, {color.B})  Hex: #{color.ToArgb():X8}");
+                    Console.WriteLine($"  {type}: #{color.R:X2}{color.G:X2}{color.B:X2} (A:{color.A})");
                 }
 
-                // If a custom theme was applied via Workbook.CustomTheme, the theme name will be the one supplied.
-                // Optionally, you could compare the retrieved colors with a known default palette to be more certain.
+                // Additional heuristic: compare against the built‑in default theme colors.
+                // If any color differs from the default Office theme, we treat the theme as custom.
+                if (!isCustomTheme)
+                {
+                    bool differs = false;
+                    Workbook defaultWorkbook = new Workbook(); // default theme workbook
+                    foreach (ThemeColorType type in ThemeColorTypes)
+                    {
+                        Color current = workbook.GetThemeColor(type);
+                        Color @default = defaultWorkbook.GetThemeColor(type);
+                        if (!ColorsAreEqual(current, @default))
+                        {
+                            differs = true;
+                            break;
+                        }
+                    }
+
+                    if (differs)
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine("Detected differences from the default Office theme – treating as a custom color scheme.");
+                    }
+                    else
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine("No differences from the default Office theme were found.");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine($"Exception occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        // Helper to compare two System.Drawing.Color values (ignoring alpha if not needed)
+        private static bool ColorsAreEqual(Color a, Color b)
+        {
+            return a.ToArgb() == b.ToArgb();
         }
     }
 }

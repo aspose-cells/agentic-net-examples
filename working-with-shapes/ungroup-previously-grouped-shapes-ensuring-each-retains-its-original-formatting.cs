@@ -1,57 +1,78 @@
-// Title: How to ungroup grouped shapes in an Excel worksheet while preserving original formatting using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to ungroup shapes in an Excel file with Aspose.Cells and keep formatting | Aspose.Cells .NET ungroup GroupShape objects without losing style | Remove shape groups from a worksheet using Aspose.Cells while preserving appearance | Iterate worksheet Shapes collection to ungroup groups in Aspose.Cells C# | Extract individual shapes from a grouped shape in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells ungroup GroupShape C# | preserve shape formatting Aspose.Cells | iterate worksheet shapes collection Aspose.Cells | remove grouped shapes Excel .NET | Ungroup shapes workbook Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, gathers all GroupShape objects on the first worksheet, calls Ungroup() on each group to separate the shapes while automatically retaining their original formatting, and saves the updated workbook to a new file.
-class Program
+namespace UngroupShapesDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Input and output file paths (adjust as needed)
+            string inputPath = "GroupedShapes.xlsx";
+            string outputPath = "UngroupedShapes.xlsx";
 
-        try
-        {
-            // Load the workbook containing grouped shapes
-            var workbook = new Workbook(inputPath);
-            var worksheet = workbook.Worksheets[0];
-
-            // Collect all GroupShape objects first to avoid modifying the collection during iteration
-            var groupsToUngroup = new List<GroupShape>();
-            foreach (Shape shape in worksheet.Shapes)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                if (shape is GroupShape group)
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // Iterate through each worksheet in the workbook
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    groupsToUngroup.Add(group);
+                    Console.WriteLine($"Processing worksheet: {worksheet.Name}");
+
+                    // Collect all group shapes first to avoid modifying the collection while iterating
+                    List<GroupShape> groupShapes = new List<GroupShape>();
+
+                    foreach (Shape shape in worksheet.Shapes)
+                    {
+                        // Grouped shapes are represented by the GroupShape class
+                        if (shape is GroupShape groupShape)
+                        {
+                            groupShapes.Add(groupShape);
+                            Console.WriteLine($"  Found grouped shape: \"{groupShape.Name}\"");
+                        }
+                    }
+
+                    // Ungroup each collected group shape
+                    foreach (GroupShape groupShape in groupShapes)
+                    {
+                        try
+                        {
+                            // Ungrouping retains the original formatting of the child shapes automatically
+                            groupShape.Ungroup();
+                            Console.WriteLine($"  Ungrouped shape: \"{groupShape.Name}\"");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"  Failed to ungroup shape \"{groupShape.Name}\": {ex.Message}");
+                        }
+                    }
+
+                    // Clear the temporary list for the next worksheet
+                    groupShapes.Clear();
                 }
-            }
 
-            // Ungroup each group shape; the original shapes retain their formatting automatically
-            foreach (GroupShape group in groupsToUngroup)
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with ungrouped shapes to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                group.Ungroup(); // Ungroup modifies the worksheet's Shapes collection directly
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the workbook with the shapes now ungrouped
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

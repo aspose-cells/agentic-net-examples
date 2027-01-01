@@ -1,71 +1,118 @@
-// Title: How to clear all selections in an Excel slicer using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# clear slicer selections programmatically | reset Excel slicer filter to default with Aspose.Cells .NET | remove all selected items from worksheet slicer using Aspose.Cells | C# code to iterate slicer collection and clear filters in Aspose.Cells | Aspose.Cells ClearFilter method example for slicers
-// Tags: Aspose.Cells ClearFilter slicer method | C# worksheet slicer collection iteration | reset Excel slicer to default .NET | programmatic slicer filter clearing Aspose.Cells | Excel workbook slicer manipulation C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads a workbook, checks for slicers on the first worksheet, iterates through each slicer using a dynamic reference, calls ClearFilter to remove all selections, handles any exceptions, and saves the workbook with the slicer filters reset.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the workbook that will be created
+            const string outputPath = "SlicerResetDemo.xlsx";
 
-            try
+            // ------------------------------------------------------------
+            // 1. Create a workbook with sample data, a table, a pivot table
+            //    and a slicer linked to the pivot table.
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Sample data
+            cells["A1"].PutValue("Fruit");
+            cells["B1"].PutValue("Year");
+            cells["C1"].PutValue("Amount");
+
+            string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
+            int[] years = { 2020, 2020, 2020, 2021, 2021, 2021 };
+            int[] amounts = { 50, 70, 90, 60, 80, 100 };
+
+            for (int i = 0; i < fruits.Length; i++)
             {
-                // Ensure the input file exists; create a minimal workbook if missing
-                if (!File.Exists(inputPath))
-                {
-                    var placeholder = new Workbook();
-                    placeholder.Worksheets[0].Name = "Sheet1";
-                    placeholder.Save(inputPath);
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Attempt to clear slicer filters using dynamic to avoid compile‑time dependency on Slicer types
-                try
-                {
-                    var slicerCollection = worksheet.Slicers;
-                    if (slicerCollection != null && slicerCollection.Count > 0)
-                    {
-                        foreach (dynamic slicer in slicerCollection)
-                        {
-                            try
-                            {
-                                slicer.ClearFilter();
-                            }
-                            catch (Exception ex)
-                            {
-                                // Log but continue processing other slicers
-                                Console.WriteLine($"Failed to clear filter on a slicer: {ex.Message}");
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Slicer feature may not be available in the referenced Aspose.Cells version
-                    Console.WriteLine($"Slicer processing skipped: {ex.Message}");
-                }
-
-                // Save the workbook with cleared slicer filters (if any)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                cells[i + 1, 0].PutValue(fruits[i]);   // Column A
+                cells[i + 1, 1].PutValue(years[i]);   // Column B
+                cells[i + 1, 2].PutValue(amounts[i]); // Column C
             }
-            catch (Exception ex)
+
+            // Create a table from the data range (A1:C7)
+            int tableIndex = sheet.ListObjects.Add(0, 0, fruits.Length, 2, true);
+            ListObject table = sheet.ListObjects[tableIndex];
+            table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+            // Add a pivot table based on the data range (A1:C7)
+            // Using an address string because ListObject.Range is not available.
+            int pivotIndex = sheet.PivotTables.Add("A1:C7", "E3", "FruitPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+            pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+
+            // Refresh pivot data using the recommended API
+            pivot.PivotCache.Refresh();
+            pivot.CalculateData();
+
+            // Add a slicer linked to the pivot table for the "Fruit" field
+            int slicerIndex = sheet.Slicers.Add(pivot, "Fruit", "FruitSlicer");
+            Slicer slicer = sheet.Slicers[slicerIndex];
+
+            // ------------------------------------------------------------
+            // 2. Demonstrate that some items are selected (optional)
+            // ------------------------------------------------------------
+            SlicerCacheItemCollection cacheItems = slicer.SlicerCache.SlicerCacheItems;
+
+            // Deselect all items first
+            foreach (SlicerCacheItem item in cacheItems)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                item.Selected = false;
             }
+
+            // Select "Apple" and "Banana" only
+            foreach (SlicerCacheItem item in cacheItems)
+            {
+                if (item.Value == "Apple" || item.Value == "Banana")
+                    item.Selected = true;
+            }
+
+            Console.WriteLine("Before reset: selected items count = " + CountSelectedItems(cacheItems));
+
+            // ------------------------------------------------------------
+            // 3. Clear all selected items to reset the slicer filter
+            // ------------------------------------------------------------
+            foreach (SlicerCacheItem item in cacheItems)
+            {
+                item.Selected = false;
+            }
+
+            Console.WriteLine("After reset: selected items count = " + CountSelectedItems(cacheItems));
+
+            // Save the workbook (ensure the directory exists)
+            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+            if (!Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    // Helper method to count selected items in a slicer cache
+    private static int CountSelectedItems(SlicerCacheItemCollection collection)
+    {
+        int count = 0;
+        foreach (SlicerCacheItem item in collection)
+        {
+            if (item.Selected)
+                count++;
+        }
+        return count;
     }
 }

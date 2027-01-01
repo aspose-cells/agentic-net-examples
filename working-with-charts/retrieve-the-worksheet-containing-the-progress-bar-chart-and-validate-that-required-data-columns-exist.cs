@@ -1,112 +1,121 @@
-// Title: Locate the worksheet that contains a 'Progress Bar' chart and verify required data columns with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells find worksheet that has a chart named Progress Bar | How to search all worksheets for a specific chart title using Aspose.Cells in .NET | Validate that Task, StartDate, EndDate, and Progress columns exist in the sheet backing a progress bar chart | Retrieve worksheet containing a progress bar chart and ensure required data columns are present with Aspose.Cells | Aspose.Cells code to check required column headers in Excel sheet that holds a progress bar chart
-// Tags: retrieve worksheet by chart title Aspose.Cells | filter charts by name Aspose.Cells .NET | validate required column headers Aspose.Cells | detect progress bar chart in Excel using C# | check data column existence Aspose.Cells
+// Title: Locate the worksheet with a 'Progress Bar' chart and verify required column headers using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells find worksheet that contains a chart titled 'Progress Bar' | Aspose.Cells validate that columns Task, Start, Finish, and Progress exist in a worksheet | How to iterate through worksheets and charts in Aspose.Cells to locate a specific chart | Check for required headers in the first row of an Excel sheet using Aspose.Cells C# | Retrieve a chart by name or title and ensure its data columns are present with Aspose.Cells
+// Tags: worksheet chart title search Aspose.Cells | header validation in Excel using Aspose.Cells | progress bar chart detection .NET | enumerate worksheets and charts Aspose.Cells | required column existence check Aspose.Cells
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, iterates through each worksheet to locate a chart whose title or name includes "Progress Bar", captures that worksheet, and then scans the first row for the headers "Task", "StartDate", "EndDate", and "Progress", reporting any missing columns.
-class ProgressBarChartValidator
+// The example loads an Excel workbook, scans each worksheet and its charts to find a chart whose name or title includes "Progress Bar", then examines the first row of that worksheet to confirm that the required headers "Task", "Start", "Finish", and "Progress" are present, reporting any missing columns.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // -----------------------------------------------------------------
+        // 1. Load the workbook (path can be supplied as a command‑line argument)
+        // -----------------------------------------------------------------
+        string inputPath = args.Length > 0 ? args[0] : "ProgressBarWorkbook.xlsx";
+
+        if (!System.IO.File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        Workbook workbook;
         try
         {
-            // Path to the workbook that contains the Progress Bar chart
-            string workbookPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: The file '{workbookPath}' does not exist.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Variable to hold the worksheet that contains the Progress Bar chart
-            Worksheet progressBarWorksheet = null;
-
-            // Search all worksheets for a chart whose name contains "Progress Bar"
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Each worksheet may contain multiple charts
-                foreach (Chart chart in sheet.Charts)
-                {
-                    // Chart name can be retrieved via the Title property or Name property
-                    string chartName = chart.Title?.Text ?? chart.Name;
-
-                    if (!string.IsNullOrEmpty(chartName) &&
-                        chartName.IndexOf("Progress Bar", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        progressBarWorksheet = sheet;
-                        break;
-                    }
-                }
-
-                if (progressBarWorksheet != null)
-                    break;
-            }
-
-            // If the worksheet was not found, report and exit
-            if (progressBarWorksheet == null)
-            {
-                Console.WriteLine("Error: No worksheet containing a 'Progress Bar' chart was found.");
-                return;
-            }
-
-            Console.WriteLine($"Progress Bar chart found in worksheet: '{progressBarWorksheet.Name}'");
-
-            // Define the required data column headers (adjust as needed)
-            string[] requiredColumns = { "Task", "StartDate", "EndDate", "Progress" };
-
-            // Assume headers are located in the first row (row index 0)
-            int headerRowIndex = 0;
-
-            // Collect the column indices of the required headers
-            Dictionary<string, int> columnIndices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-            // Scan the first row for each required header
-            foreach (string header in requiredColumns)
-            {
-                bool found = false;
-                int maxColumn = progressBarWorksheet.Cells.MaxColumn;
-
-                for (int col = 0; col <= maxColumn; col++)
-                {
-                    Cell cell = progressBarWorksheet.Cells[headerRowIndex, col];
-                    if (cell != null && cell.Type == CellValueType.IsString &&
-                        string.Equals(cell.StringValue.Trim(), header, StringComparison.OrdinalIgnoreCase))
-                    {
-                        columnIndices[header] = col;
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found)
-                {
-                    Console.WriteLine($"Error: Required column '{header}' is missing in worksheet '{progressBarWorksheet.Name}'.");
-                }
-            }
-
-            // Report validation result
-            if (columnIndices.Count == requiredColumns.Length)
-            {
-                Console.WriteLine("All required data columns are present.");
-            }
-            else
-            {
-                Console.WriteLine("One or more required columns are missing. Validation failed.");
-            }
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Console.Error.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 2. Locate the worksheet that contains a chart whose name or title
+        //    includes the phrase "Progress Bar"
+        // -----------------------------------------------------------------
+        Worksheet progressWorksheet = null;
+        Chart progressChart = null;
+
+        foreach (Worksheet ws in workbook.Worksheets)
+        {
+            foreach (Chart chart in ws.Charts)
+            {
+                string chartName = chart.Name ?? string.Empty;
+                string chartTitle = chart.Title?.Text ?? string.Empty;
+
+                if (chartName.IndexOf("Progress Bar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    chartTitle.IndexOf("Progress Bar", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    progressWorksheet = ws;
+                    progressChart = chart;
+                    break;
+                }
+            }
+
+            if (progressWorksheet != null)
+                break;
+        }
+
+        if (progressWorksheet == null)
+        {
+            Console.Error.WriteLine("No worksheet containing a chart with \"Progress Bar\" in its name or title was found.");
+            return;
+        }
+
+        Console.WriteLine($"Worksheet \"{progressWorksheet.Name}\" contains the Progress Bar chart (Chart name: \"{progressChart.Name}\").");
+
+        // -----------------------------------------------------------------
+        // 3. Validate that the required data columns exist in this worksheet.
+        //    Adjust the requiredHeaders array to match the actual expectations.
+        // -----------------------------------------------------------------
+        string[] requiredHeaders = new[] { "Task", "Start", "Finish", "Progress" };
+
+        Cells cells = progressWorksheet.Cells;
+        int maxColumn = cells.MaxDataColumn; // Returns -1 if there is no data
+
+        if (maxColumn < 0)
+        {
+            Console.Error.WriteLine("The worksheet does not contain any data columns.");
+            return;
+        }
+
+        // Build a dictionary of header text found in the first row (row index 0)
+        var headerLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int col = 0; col <= maxColumn; col++)
+        {
+            string header = cells[0, col].StringValue?.Trim();
+            if (!string.IsNullOrEmpty(header) && !headerLookup.ContainsKey(header))
+            {
+                headerLookup[header] = col;
+            }
+        }
+
+        bool allHeadersPresent = true;
+        foreach (string required in requiredHeaders)
+        {
+            if (headerLookup.TryGetValue(required, out int colIndex))
+            {
+                Console.WriteLine($"Required column \"{required}\" found at column index {colIndex}.");
+            }
+            else
+            {
+                Console.Error.WriteLine($"Missing required column: \"{required}\".");
+                allHeadersPresent = false;
+            }
+        }
+
+        if (allHeadersPresent)
+        {
+            Console.WriteLine("Validation succeeded: all required data columns are present.");
+        }
+        else
+        {
+            Console.Error.WriteLine("Validation failed: one or more required columns are missing.");
         }
     }
 }

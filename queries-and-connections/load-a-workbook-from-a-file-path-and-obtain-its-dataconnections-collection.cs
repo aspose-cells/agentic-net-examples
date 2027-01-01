@@ -1,63 +1,101 @@
 // Title: Load an Excel workbook from a file path and enumerate its DataConnections using Aspose.Cells for .NET
-// Common Searches: how to load an Excel file from a path and list its data connections with Aspose.Cells C# | retrieve external connections from a workbook using Aspose.Cells .NET API | C# code to get DataConnections collection after opening an Excel workbook | enumerate DataConnections in an Excel file with Aspose.Cells for .NET | Aspose.Cells example for reading workbook data connections from disk
-// Tags: open Excel workbook by file path Aspose.Cells | access workbook external data sources C# | loop through workbook connections .NET | print connection attributes Aspose.Cells | check file existence before workbook load
+// Common Searches: c# aspose.cells load excel file from path and list data connections | how to get workbook.DataConnections collection from an existing .xlsx with Aspose.Cells | enumerate external connections in a loaded workbook using Aspose.Cells .NET API | retrieve and display all data connections of an Excel workbook in C#
+// Tags: Aspose.Cells load workbook from file | Aspose.Cells enumerate DataConnections | Aspose.Cells external connection collection usage | C# read Excel data connections with Aspose.Cells | Workbook.DataConnections access in .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.ExternalConnections;
+using Aspose.Cells.ExternalConnections; // Required for ExternalConnectionCollection
 
-// The sample reads an Excel file path from arguments or user input, verifies the file exists, loads it into an Aspose.Cells Workbook, accesses the workbook's DataConnections collection, and prints each connection's name, class type, source type, and command.
-class Program
+namespace AsposeCellsDataConnectionsDemo
 {
-    static void Main(string[] args)
+    // The sample program accepts a workbook file path (via command line or user input), creates a minimal workbook if the file is missing, then loads the workbook with Aspose.Cells, accesses its DataConnections collection, and prints the total number of connections along with each connection's name, class type, source type, and command.
+    class Program
     {
-        // Determine the workbook file path
-        string filePath;
-        if (args.Length > 0)
+        static void Main(string[] args)
         {
-            filePath = args[0];
-        }
-        else
-        {
-            Console.Write("Enter the full path to the Excel file: ");
-            filePath = Console.ReadLine();
-        }
-
-        if (string.IsNullOrWhiteSpace(filePath))
-        {
-            Console.WriteLine("No file path provided. Exiting.");
-            return;
-        }
-
-        if (!System.IO.File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
-
-            // Obtain the DataConnections collection
-            ExternalConnectionCollection dataConnections = workbook.DataConnections;
-
-            // Display information about each connection
-            Console.WriteLine($"DataConnections count: {dataConnections.Count}");
-            for (int i = 0; i < dataConnections.Count; i++)
+            // Determine the workbook file path.
+            string workbookPath;
+            if (args.Length > 0)
             {
-                ExternalConnection conn = dataConnections[i];
-                Console.WriteLine($"Connection {i + 1}:");
-                Console.WriteLine($"  Name       : {conn.Name}");
-                Console.WriteLine($"  Class Type : {conn.ClassType}");
-                Console.WriteLine($"  Source Type: {conn.SourceType}");
-                Console.WriteLine($"  Command    : {conn.Command}");
+                workbookPath = args[0];
+                Console.WriteLine($"Using workbook path from command line argument: {workbookPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            else
+            {
+                Console.Write("Enter the full path to the Excel workbook: ");
+                workbookPath = Console.ReadLine()?.Trim() ?? string.Empty;
+            }
+
+            // Validate the path.
+            if (string.IsNullOrWhiteSpace(workbookPath))
+            {
+                Console.WriteLine("Error: No workbook path provided.");
+                return;
+            }
+
+            // If the file does not exist, create a minimal workbook for demonstration.
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"File not found at '{workbookPath}'. Creating a sample workbook.");
+
+                try
+                {
+                    // Create a new workbook with a single worksheet.
+                    using (Workbook sampleWorkbook = new Workbook())
+                    {
+                        Worksheet sheet = sampleWorkbook.Worksheets[0];
+                        sheet.Name = "SampleData";
+
+                        // Populate some cells (optional, just to have content).
+                        sheet.Cells["A1"].PutValue("ID");
+                        sheet.Cells["B1"].PutValue("Name");
+                        sheet.Cells["A2"].PutValue(1);
+                        sheet.Cells["B2"].PutValue("Alice");
+                        sheet.Cells["A3"].PutValue(2);
+                        sheet.Cells["B3"].PutValue("Bob");
+
+                        // Save the workbook to the requested location.
+                        sampleWorkbook.Save(workbookPath);
+                        Console.WriteLine($"Sample workbook saved to '{workbookPath}'.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                    return;
+                }
+            }
+
+            // Load the workbook and retrieve its DataConnections collection.
+            try
+            {
+                using (Workbook workbook = new Workbook(workbookPath))
+                {
+                    // Access the DataConnections property.
+                    ExternalConnectionCollection dataConnections = workbook.DataConnections;
+
+                    Console.WriteLine($"Workbook loaded successfully from '{workbookPath}'.");
+                    Console.WriteLine($"Number of data connections: {dataConnections.Count}");
+
+                    // List each connection's basic information if any exist.
+                    for (int i = 0; i < dataConnections.Count; i++)
+                    {
+                        var connection = dataConnections[i];
+                        Console.WriteLine($"Connection {i + 1}:");
+                        Console.WriteLine($"  Name       : {connection.Name}");
+                        Console.WriteLine($"  Class Type : {connection.ClassType}");
+                        Console.WriteLine($"  Source Type: {connection.SourceType}");
+                        Console.WriteLine($"  Command    : {connection.Command}");
+                    }
+
+                    // Optionally, you could manipulate the collection here (add, remove, etc.).
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook or accessing DataConnections: {ex.Message}");
+            }
         }
     }
 }

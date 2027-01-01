@@ -1,32 +1,100 @@
-// Title: Disable ShowExpandCollapseButtons in Aspose.Cells for .NET to hide outline symbols
-// Common Searches: Aspose.Cells C# hide expand collapse buttons in worksheet | how to turn off ShowExpandCollapseButtons property using Aspose.Cells .NET | remove outline symbols from Excel file with Aspose.Cells API | simplify UI for flat data structures by disabling expand/collapse buttons in Aspose.Cells | programmatically hide worksheet outline symbols in C# Aspose.Cells
-// Tags: disable ShowExpandCollapseButtons Aspose.Cells | hide outline symbols Excel .NET | remove expand collapse buttons worksheet | flat data UI simplification Aspose.Cells | pivot table outline suppression C#
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Pivot;   // Required for PivotTable and related classes
 
-// The sample creates a new Workbook, accesses the first Worksheet, disables the outline symbols by setting the worksheet's Outline.ShowOutline property to false (equivalent to turning off ShowExpandCollapseButtons), and saves the result as output.xlsx.
-class Program
+namespace DisableExpandCollapseButtonsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Paths for input and output files
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                Workbook workbook;
 
-            // Hide outline symbols (if the API version supports it)
-            // sheet.Outline.ShowOutline = false; // Uncomment if available in your Aspose.Cells version
+                // Load an existing workbook if it exists; otherwise create a new one with sample data
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook with sample data.");
+                    workbook = new Workbook();
 
-            // Save the workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Create a worksheet with sample data
+                    Worksheet dataSheet = workbook.Worksheets[0];
+                    dataSheet.Name = "Data";
+
+                    // Header
+                    dataSheet.Cells["A1"].PutValue("Category");
+                    dataSheet.Cells["B1"].PutValue("Value");
+
+                    // Sample rows
+                    dataSheet.Cells["A2"].PutValue("A");
+                    dataSheet.Cells["B2"].PutValue(10);
+                    dataSheet.Cells["A3"].PutValue("B");
+                    dataSheet.Cells["B3"].PutValue(20);
+                    dataSheet.Cells["A4"].PutValue("A");
+                    dataSheet.Cells["B4"].PutValue(30);
+                    dataSheet.Cells["A5"].PutValue("B");
+                    dataSheet.Cells["B5"].PutValue(40);
+                }
+
+                // ------------------------------------------------------------
+                // 1. Add a PivotTable based on the sample data
+                // ------------------------------------------------------------
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+                string sourceData = "Data!A1:B5"; // Range that contains the source data
+
+                // Note: In some Aspose.Cells versions the parameter order is:
+                // (name, firstDataRow, firstDataColumn, sourceData, isDataOnRows)
+                int pivotTableIndex = pivotSheet.PivotTables.Add("MyPivot", 0, 0, sourceData, true);
+                PivotTable pivotTable = pivotSheet.PivotTables[pivotTableIndex];
+
+                // ------------------------------------------------------------
+                // 2. Add a Chart that uses the PivotTable as its source
+                // ------------------------------------------------------------
+                Worksheet chartSheet = workbook.Worksheets.Add("Chart");
+                int chartTopRow = 0;
+                int chartLeftColumn = 0;
+                int chartBottomRow = 15;
+                int chartRightColumn = 5;
+
+                int chartIndex = chartSheet.Charts.Add(ChartType.Column, chartTopRow, chartLeftColumn, chartBottomRow, chartRightColumn);
+                Chart chart = chartSheet.Charts[chartIndex];
+
+                // Bind the chart to the previously created PivotTable if supported
+                // chart.PivotTable = pivotTable; // Uncomment if your Aspose.Cells version supports this property
+
+                // ------------------------------------------------------------
+                // 3. Disable the Expand/Collapse field buttons in the chart UI
+                // ------------------------------------------------------------
+                if (chart.PivotOptions != null)
+                {
+                    chart.PivotOptions.ShowExpandCollapseFieldButtons = false;
+                }
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine("ShowExpandCollapseFieldButtons has been set to false for the chart.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

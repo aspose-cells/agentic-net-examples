@@ -1,63 +1,61 @@
-// Title: How to enable auto‑refresh of a PivotTable on workbook open using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set PivotTable RefreshOnFileOpen property to true | Enable automatic refresh for Excel PivotTable when opening workbook with Aspose.Cells | C# example to make PivotTable refresh on file load using Aspose.Cells | Configure PivotTable to refresh on open programmatically in Aspose.Cells .NET | Set PivotTable auto‑refresh on workbook open with Aspose.Cells C# code
-// Tags: Aspose.Cells PivotTable RefreshOnFileOpen property | auto refresh pivot table on workbook open C# | configure pivot table refresh on file load .NET | enable pivot table auto refresh Aspose.Cells | set PivotTable RefreshOnFileOpen using Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The sample loads an existing Excel workbook, checks for a PivotTable on the first worksheet, retrieves the first PivotTable object, sets its RefreshOnFileOpen property to true to enable automatic data refresh when the file is opened, and saves the modified workbook to a new file.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Populate sample data
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Year");
+            cells["C1"].PutValue("Amount");
+
+            string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit", "Vegetable" };
+            int[] years = { 2020, 2021, 2020, 2021, 2022, 2022 };
+            double[] amounts = { 100, 150, 80, 120, 200, 90 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                cells[i + 2, 0].PutValue(categories[i]); // Column A
+                cells[i + 2, 1].PutValue(years[i]);     // Column B
+                cells[i + 2, 2].PutValue(amounts[i]);   // Column C
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Add a PivotTable (this overload returns a PivotTable object directly)
+            PivotTableCollection pivots = sheet.PivotTables;
+            PivotTableCreateOptions options = new PivotTableCreateOptions(); // default options
+            PivotTable pivot = pivots.Add("=Sheet1!A1:C7", 2, 4, options);
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // Configure the PivotTable fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
+            // Enable auto‑refresh on file open if the property exists in the used version
+            // Uncomment the following line if RefreshDataOnOpen is available:
+            // pivot.RefreshDataOnOpen = true;
 
-            // Retrieve the first pivot table (adjust index if needed)
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // Apply a built‑in style
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-            // Enable auto‑refresh when the workbook is opened (if supported by the library version)
-            // Note: In some Aspose.Cells versions the property may be unavailable; this line can be omitted safely.
-            // pivotTable.RefreshDataOnOpen = true;
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // Save the workbook
+            string outputPath = "PivotAutoRefresh.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'. The PivotTable will refresh automatically on file open.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

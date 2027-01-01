@@ -1,25 +1,71 @@
-// Title: Apply password protection to an Excel workbook's structure with Aspose.Cells for .NET only when it contains more than ten worksheets
-// Common Searches: C# Aspose.Cells protect workbook structure with password if worksheet count > 10 | How to conditionally set Excel file password based on number of sheets using Aspose.Cells | Aspose.Cells .NET example for applying workbook protection only when more than ten worksheets exist | Conditional workbook security policy in C# with Aspose.Cells and worksheet threshold | Protect Excel workbook structure programmatically when sheet count exceeds ten in .NET
-// Tags: Aspose.Cells workbook structure protection | C# conditional Excel password protection | protect workbook when sheet count exceeds limit | Excel security policy enforcement with Aspose.Cells | apply password to workbook structure programmatically
+// Title: C# Aspose.Cells example: Apply password protection to an Excel workbook only when it has more than ten worksheets
+// Common Searches: how to add password protection to an Excel file in C# only if it contains more than 10 sheets using Aspose.Cells | Aspose.Cells conditional workbook protection based on worksheet count in .NET | C# code to protect workbook structure with a password when sheet count exceeds a threshold | apply workbook.Protect in Aspose.Cells after checking number of worksheets | enforce Excel workbook protection policy for files with many worksheets using Aspose.Cells
+// Tags: Aspose.Cells conditional workbook protection C# | protect Excel workbook structure based on sheet count | C# workbook.Protect with password when worksheets >10 | Excel policy enforcement using Aspose.Cells | save protected workbook with Aspose.Cells SaveFormat Xlsx
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The code loads an Excel workbook, checks if it has more than ten worksheets, and if so protects the workbook's structure with a password using Aspose.Cells before saving the file.
-class Program
+namespace WorkbookProtectionPolicy
 {
-    static void Main()
+    // The sample loads an Excel file with Aspose.Cells, counts its worksheets, and applies password protection to the workbook's structure and windows only when the count exceeds ten. The protected (or unprotected) workbook is then saved to the specified output path.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Apply password protection only if there are more than ten worksheets
-        if (workbook.Worksheets.Count > 10)
+        static void Main(string[] args)
         {
-            // Protect the workbook structure with a password
-            workbook.Protect(ProtectionType.Structure, "StrongPassword123");
-        }
+            // Validate command‑line arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: WorkbookProtectionPolicy <input.xlsx> <output.xlsx>");
+                return;
+            }
 
-        // Save the workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Determine the number of worksheets in the workbook
+                int sheetCount = workbook.Worksheets.Count;
+                Console.WriteLine($"Workbook contains {sheetCount} worksheet(s).");
+
+                // Apply password protection only when there are more than ten worksheets
+                if (sheetCount > 10)
+                {
+                    const string password = "PolicyPassword123";
+
+                    // Protect the workbook structure (prevents adding/removing/reordering sheets)
+                    // and windows (prevents hiding/unhiding windows). Both are typical for a policy.
+                    workbook.Protect(ProtectionType.Structure | ProtectionType.Windows, password);
+
+                    Console.WriteLine($"Password protection applied (Password: \"{password}\").");
+                }
+                else
+                {
+                    Console.WriteLine("Workbook does not meet the worksheet count threshold; no protection applied.");
+                }
+
+                // Save the (potentially) protected workbook to the output path
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

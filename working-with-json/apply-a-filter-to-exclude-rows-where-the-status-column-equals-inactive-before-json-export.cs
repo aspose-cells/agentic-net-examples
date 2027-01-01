@@ -1,7 +1,3 @@
-// Title: Filter out rows with Status = 'Inactive' using Aspose.Cells AutoFilter and export the remaining data to JSON in C#
-// Common Searches: C# Aspose.Cells filter rows where Status column is Inactive before JSON export | How to apply a custom AutoFilter to exclude specific values and save as JSON with Aspose.Cells | Export filtered Excel range to JSON using Aspose.Cells .NET API | Locate column by header name and apply NotEqual filter in Aspose.Cells | Create JSON from filtered worksheet range in C# Aspose.Cells
-// Tags: custom autofilter not equal Aspose.Cells | export filtered range to JSON C# | locate column by header Aspose.Cells | jsonsaveoptions toexcelstruct false Aspose.Cells | worksheet autofilter range creation Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
@@ -9,23 +5,23 @@ using Aspose.Cells.Json;
 
 namespace AsposeCellsJsonExport
 {
-    // The example loads an Excel workbook, finds the column titled "Status", defines an AutoFilter covering all used cells, applies a custom NotEqual filter to exclude rows where Status equals "Inactive", refreshes the filter, creates a Range object from the filtered area, converts that range to JSON using JsonSaveOptions with ToExcelStruct set to false, and writes the resulting JSON to an output file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputJsonPath = "output.json";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            // Paths – adjust as needed or pass via command‑line arguments
+            string inputPath = "input.xlsx";
+            string outputJsonPath = "output.json";
 
             try
             {
+                // Verify input file exists
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
                 Worksheet worksheet = workbook.Worksheets[0];
@@ -33,15 +29,12 @@ namespace AsposeCellsJsonExport
                 // ------------------------------------------------------------
                 // 1. Locate the column that contains the header "Status"
                 // ------------------------------------------------------------
-                const string statusHeader = "Status";
                 int statusColumnIndex = -1;
-                int headerRowIndex = 0; // assuming the first row contains headers
-
-                int maxColumn = worksheet.Cells.MaxDataColumn;
+                int maxColumn = worksheet.Cells.MaxColumn; // zero‑based index of the last column
                 for (int col = 0; col <= maxColumn; col++)
                 {
-                    string cellValue = worksheet.Cells[headerRowIndex, col].StringValue?.Trim();
-                    if (string.Equals(cellValue, statusHeader, StringComparison.OrdinalIgnoreCase))
+                    string header = worksheet.Cells[0, col].StringValue?.Trim();
+                    if (string.Equals(header, "Status", StringComparison.OrdinalIgnoreCase))
                     {
                         statusColumnIndex = col;
                         break;
@@ -50,54 +43,58 @@ namespace AsposeCellsJsonExport
 
                 if (statusColumnIndex == -1)
                 {
-                    Console.WriteLine($"Error: Could not find a column with header \"{statusHeader}\".");
+                    Console.Error.WriteLine("Error: Could not find a column with header \"Status\" in the first row.");
                     return;
                 }
 
                 // ------------------------------------------------------------
-                // 2. Define the autofilter range (including all used rows/columns)
+                // 2. Apply an AutoFilter that excludes rows where Status = "Inactive"
                 // ------------------------------------------------------------
-                int firstDataRow = headerRowIndex + 1;
-                int lastDataRow = worksheet.Cells.MaxDataRow;
-                int lastColumn = worksheet.Cells.MaxDataColumn;
+                // Define the range for the AutoFilter – use the worksheet's used range
+                var usedRange = worksheet.Cells.MaxDisplayRange;
+                string usedRangeAddress = usedRange?.Address ?? "A1";
 
-                string startAddress = CellsHelper.CellIndexToName(headerRowIndex, 0);
-                string endAddress = CellsHelper.CellIndexToName(lastDataRow, lastColumn);
-                string filterRange = $"{startAddress}:{endAddress}";
+                worksheet.AutoFilter.Range = usedRangeAddress;
 
-                worksheet.AutoFilter.Range = filterRange;
-
-                // ------------------------------------------------------------
-                // 3. Apply a custom filter to exclude rows where Status = "Inactive"
-                // ------------------------------------------------------------
-                // Note: the correct overload is Custom(int columnIndex, FilterOperatorType filterOperator, string criteria)
-                worksheet.AutoFilter.Custom(statusColumnIndex, FilterOperatorType.NotEqual, "Inactive");
+                // Apply a custom filter: "<>Inactive" means NOT equal to "Inactive"
+                worksheet.AutoFilter.Filter(statusColumnIndex, "<>Inactive");
                 worksheet.AutoFilter.Refresh();
 
                 // ------------------------------------------------------------
-                // 4. Export the filtered range to JSON
+                // 3. Export the filtered data to JSON
                 // ------------------------------------------------------------
+                // Use the same range that was used for the AutoFilter
+                Aspose.Cells.Range exportRange = usedRange;
+
+                // Configure JSON export options
                 JsonSaveOptions jsonOptions = new JsonSaveOptions
                 {
-                    // Export as a simple array of objects (not Excel structure)
-                    ToExcelStruct = false
-                    // Column names are exported by default; no explicit property needed
+                    // Optional: make the output a JSON object rather than an array
+                    AlwaysExportAsJsonObject = false,
+
+                    // Keep the Excel‑style structure (rows/columns)
+                    ToExcelStruct = true
                 };
 
-                // Create a Range object from the autofilter address
-                Aspose.Cells.Range exportRange = worksheet.Cells.CreateRange(worksheet.AutoFilter.Range);
+                // Convert the range to JSON string (only visible rows are exported)
+                string json = exportRange.ToJson(jsonOptions);
 
-                // Convert the range to JSON
-                string jsonResult = exportRange.ToJson(jsonOptions);
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputJsonPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
                 // Write JSON to file
-                File.WriteAllText(outputJsonPath, jsonResult);
-                Console.WriteLine($"JSON export completed successfully. Output written to \"{outputJsonPath}\".");
+                File.WriteAllText(outputJsonPath, json);
+                Console.WriteLine($"JSON export completed successfully. File saved to \"{outputJsonPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                // Report any unexpected errors
+                Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

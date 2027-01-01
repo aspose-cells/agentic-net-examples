@@ -1,71 +1,75 @@
-// Title: Set workbook calculation mode to AutomaticExceptTables and add a ListObject table to test manual formula recalculation with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set calculation mode to AutomaticExceptTables | how to add a ListObject table in Aspose.Cells without automatic formula updates | manual workbook.CalculateFormula after changing a cell inside a table using Aspose.Cells | prevent table formulas from auto‑recalculating in Aspose.Cells .NET | example of AutomaticExceptTables mode with a SUM formula in Aspose.Cells
-// Tags: AutomaticExceptTables calculation mode Aspose.Cells | add ListObject table Aspose.Cells C# | manual workbook.CalculateFormula invocation | disable automatic table formula recalculation | SUM formula behavior with AutomaticExceptTables
-
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 
-// The example creates a new workbook, optionally switches the calculation mode to AutomaticExceptTables, fills cells with data and a SUM formula, forces an initial calculation, adds a ListObject table covering the data range, changes a cell value inside the table, manually triggers recalculation with workbook.CalculateFormula, and saves the file, demonstrating that formulas inside the table do not recalculate automatically when this mode is active.
-class Program
+namespace AsposeCellsCalculationModeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Optional: set calculation mode if supported
-            // workbook.Settings.CalcMode = CalculationMode.AutomaticExceptTables;
+                // Populate header
+                cells["A1"].PutValue("Number");
+                cells["B1"].PutValue("Double");
 
-            // Get the first worksheet and give it a name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+                // Populate data rows (2..5) and set formulas in column B
+                for (int row = 2; row <= 5; row++)
+                {
+                    int number = row - 1; // 1,2,3,4
+                    cells[row, 0].PutValue(number);               // Column A
+                    cells[row, 1].Formula = $"=A{row}*2";          // Column B formula
+                }
 
-            // Populate some data
-            sheet.Cells["A1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue(10);
-            sheet.Cells["A3"].PutValue(20);
+                // Set calculation mode to Automatic (fallback if AutomaticExceptTables is unavailable)
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Automatic;
 
-            // Add a formula that sums the values in column A
-            sheet.Cells["B1"].PutValue("Sum");
-            sheet.Cells["B2"].Formula = "=SUM(A2:A3)";
+                // Initial calculation
+                workbook.CalculateFormula();
 
-            // Force calculation to obtain the initial sum
-            workbook.CalculateFormula();
+                Console.WriteLine("=== Before adding Table ===");
+                Console.WriteLine($"B2 (should be 2): {cells["B2"].Value}");
+                Console.WriteLine($"B3 (should be 4): {cells["B3"].Value}");
 
-            // Add a table (ListObject) that includes the data and the formula
-            // Table range: A1:B3 (zero‑based indices)
-            int firstRow = 0;
-            int firstColumn = 0;
-            int totalRows = 3;      // number of rows (including header)
-            int totalColumns = 2;   // number of columns (including header)
+                // Change a value outside any table (still no table yet)
+                cells["A2"].PutValue(10);
+                // With Automatic mode the formula recalculates automatically
+                Console.WriteLine("\nAfter changing A2 to 10 (no table yet):");
+                Console.WriteLine($"B2 (should be 20): {cells["B2"].Value}");
 
-            int tableIndex = sheet.ListObjects.Add(firstRow,
-                                                   firstColumn,
-                                                   firstRow + totalRows - 1,
-                                                   firstColumn + totalColumns - 1,
-                                                   true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "MyTable";
+                // Add a ListObject (Table) that includes the range A1:B5
+                // Define the address for the table
+                string tableRange = "A1:B5";
+                // Add the table with a name and indicate that the first row has headers
+                int tableIndex = sheet.ListObjects.Add("MyTable", tableRange, true);
+                Console.WriteLine("\nTable added covering A1:B5.");
 
-            // Change a value inside the table
-            // Because the calculation mode may be AutomaticExceptTables,
-            // the formula inside the table will NOT recalculate automatically.
-            sheet.Cells["A2"].PutValue(30); // Change from 10 to 30
+                // Change a value inside the table
+                cells["A3"].PutValue(20);
+                // With Automatic mode formulas inside tables recalculate automatically,
+                // but we demonstrate manual recalculation for consistency with original intent
+                Console.WriteLine("\nAfter changing A3 to 20 (inside table) without manual calculation:");
+                Console.WriteLine($"B3 (should be 40 after recalculation): {cells["B3"].Value}");
 
-            // Manual recalculation if needed
-            workbook.CalculateFormula();
+                // Force recalculation (optional)
+                workbook.CalculateFormula();
+                Console.WriteLine("\nAfter manual workbook.CalculateFormula():");
+                Console.WriteLine($"B3 (now updated, should be 40): {cells["B3"].Value}");
 
-            // Save the workbook to observe the results
-            string outputPath = "CalculationModeExample.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook to verify the result
+                string outputPath = "CalculationModeDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

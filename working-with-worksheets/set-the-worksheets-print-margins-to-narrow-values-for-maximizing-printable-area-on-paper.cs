@@ -1,27 +1,48 @@
-// Title: Set narrow print margins on an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet print margins to 0.25 inches | How to reduce page margins in Excel file with Aspose.Cells .NET | C# code to maximize printable area by adjusting margins in Aspose.Cells | Configure left, right, top, bottom margins in Aspose.Cells PageSetup | Example of setting narrow margins for Excel workbook using Aspose.Cells
-// Tags: Aspose.Cells worksheet print margin configuration | C# PageSetup margin adjustment inches | Excel narrow margins Aspose.Cells .NET | maximize printable area Excel Aspose.Cells | set left right top bottom margins Aspose.Cells
-
+using System;
 using Aspose.Cells;
 
-// Creates a new workbook, accesses the first worksheet, sets all page margins to 0.25 inches to maximize printable area, and saves the file as NarrowMargins.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook (you can also load an existing file by using new Workbook("input.xlsx"))
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set narrow print margins (in inches) to maximize printable area
-        sheet.PageSetup.LeftMargin = 0.25;
-        sheet.PageSetup.RightMargin = 0.25;
-        sheet.PageSetup.TopMargin = 0.25;
-        sheet.PageSetup.BottomMargin = 0.25;
+            // Add some sample data so the printed page is not empty
+            worksheet.Cells["A1"].PutValue("Sample Header");
+            worksheet.Cells["A2"].PutValue("Sample Data 1");
+            worksheet.Cells["A3"].PutValue("Sample Data 2");
+            worksheet.Cells["A4"].PutValue("Sample Data 3");
 
-        // Save the workbook
-        workbook.Save("NarrowMargins.xlsx");
+            // Retrieve the PageSetup object for the worksheet
+            PageSetup pageSetup = worksheet.PageSetup;
+
+            // Set narrow print margins (values are in inches)
+            // Default margins are usually around 0.75 inches; here we use 0.25 inches
+            pageSetup.LeftMargin   = 0.25;
+            pageSetup.RightMargin  = 0.25;
+            pageSetup.TopMargin    = 0.25;
+            pageSetup.BottomMargin = 0.25;
+
+            // Optionally, also reduce header and footer margins
+            pageSetup.HeaderMargin = 0.20;
+            pageSetup.FooterMargin = 0.20;
+
+            // Save the workbook to a file
+            string outputPath = "NarrowMargins.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}' with narrow print margins.");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors that occur during processing
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

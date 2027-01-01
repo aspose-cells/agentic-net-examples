@@ -1,131 +1,142 @@
-// Title: Automatically create additional worksheets when a DataTable exceeds Excel’s 1,048,576‑row limit with Aspose.Cells for .NET
-// Common Searches: c# aspose.cells split large DataTable across multiple worksheets when row count exceeds Excel limit | how to auto‑add new sheets in an Excel workbook using Aspose.Cells after reaching max rows | populate Excel file from DataTable with automatic worksheet overflow in .NET | write headers to each new worksheet while exporting massive data with Aspose.Cells | handle Excel 2007+ row limit programmatically using Aspose.Cells in C#
-// Tags: Aspose.Cells automatic worksheet creation on row limit | export DataTable to multiple Excel sheets .NET | write column headers to each worksheet Aspose.Cells | manage Excel max rows 1048576 with Aspose.Cells | dynamic sheet addition based on data size C# | split large dataset across worksheets using Aspose.Cells
+// Title: Populate Excel worksheets with smart markers across multiple sheets when data exceeds the XLSX row limit using Aspose.Cells for C#
+// Common Searches: c# Aspose.Cells split smart marker data into multiple worksheets when rows exceed 1,048,576 | how to clone a template sheet and process smart markers per sheet with WorkbookDesigner | auto populate Excel file with more than one million rows using Aspose.Cells smart markers | Aspose.Cells C# example for handling row limit by creating additional worksheets | process specific worksheet with WorkbookDesigner while clearing data source between chunks
+// Tags: smart markers multi‑sheet population | WorkbookDesigner process specific worksheet | Aspose.Cells row limit handling | clone template worksheet Aspose.Cells | C# split data into multiple Excel sheets
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AutoPopulateWorksheets
+namespace AutoPopulateMultiSheet
 {
-    // The example demonstrates how to use Aspose.Cells for .NET to write a large DataTable to an Excel workbook, automatically adding new worksheets when the 1,048,576‑row limit per sheet is reached. It writes column headers on each sheet, names sheets sequentially (Data_1, Data_2, …), and saves the result as an .xlsx file.
+    // Simple POCO representing a data row
+    // The sample generates over a million Person objects, defines a template worksheet with smart markers, and uses WorkbookDesigner to bind each data chunk to the markers. It calculates how many rows fit per sheet, clones the template for subsequent chunks, processes only the current sheet, clears the data source after each iteration, and saves the result as an XLSX workbook containing multiple populated worksheets.
+    public class Person
+    {
+        public string Name { get; set; }
+        public int Age { get; set; }
+
+        public Person(string name, int age)
+        {
+            Name = name;
+            Age = age;
+        }
+    }
+
     class Program
     {
-        // Maximum rows per Excel worksheet (Excel 2007+)
-        const int MaxRowsPerSheet = 1048576;
+        // Maximum rows per worksheet for XLSX format
+        private const int MaxRowsPerSheet = 1048576;
+
+        // Number of rows used for header (including the row that contains smart markers)
+        private const int HeaderRows = 1; // Row 0 for column titles, Row 1 for smart markers
 
         static void Main(string[] args)
         {
             try
             {
-                // ---------- Create a new workbook ----------
-                // (Lifecycle rule: create)
+                // -----------------------------------------------------------------
+                // 1. Prepare a large data source that exceeds a single sheet limit
+                // -----------------------------------------------------------------
+                int totalRows = 1_050_000; // Example: 1,050,000 rows (> 1,048,576)
+                List<Person> allPersons = GeneratePersons(totalRows);
+
+                // -----------------------------------------------------------------
+                // 2. Create a template workbook containing smart markers
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
+                Worksheet templateSheet = workbook.Worksheets[0];
+                templateSheet.Name = "Template";
 
-                // Add the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data_1";
+                // Header titles
+                templateSheet.Cells["A1"].PutValue("Name");
+                templateSheet.Cells["B1"].PutValue("Age");
 
-                // Sample data source: a DataTable with many rows
-                DataTable data = GenerateSampleData(2500000); // 2.5 million rows
+                // Smart markers – they will be expanded by WorkbookDesigner
+                templateSheet.Cells["A2"].PutValue("&=Person.Name");
+                templateSheet.Cells["B2"].PutValue("&=Person.Age");
 
-                // Write data to worksheets, auto‑creating new sheets when row limit is reached
-                PopulateWorksheets(workbook, data);
+                // -----------------------------------------------------------------
+                // 3. Initialize WorkbookDesigner with the template workbook
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
 
-                // ---------- Save the workbook ----------
-                // (Lifecycle rule: save)
-                string outputPath = "AutoPopulatedWorkbook.xlsx";
+                // -----------------------------------------------------------------
+                // 4. Chunk the data and populate each worksheet
+                // -----------------------------------------------------------------
+                int rowsPerChunk = MaxRowsPerSheet - HeaderRows; // rows that can be written per sheet
+                int totalChunks = (int)Math.Ceiling((double)totalRows / rowsPerChunk);
 
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
+                for (int chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++)
+                {
+                    try
+                    {
+                        // Determine the slice of data for this chunk
+                        int start = chunkIndex * rowsPerChunk;
+                        int count = Math.Min(rowsPerChunk, totalRows - start);
+                        List<Person> chunk = allPersons.GetRange(start, count);
+
+                        // Determine which worksheet to use
+                        int sheetIndex;
+                        if (chunkIndex == 0)
+                        {
+                            // First chunk uses the original template sheet (index 0)
+                            sheetIndex = 0;
+                        }
+                        else
+                        {
+                            // Clone the template sheet for subsequent chunks
+                            sheetIndex = workbook.Worksheets.AddCopy(templateSheet.Name);
+                            Worksheet newSheet = workbook.Worksheets[sheetIndex];
+                            newSheet.Name = $"Data_{chunkIndex + 1}";
+                        }
+
+                        // Bind the current chunk to the designer
+                        designer.SetDataSource("Person", chunk);
+
+                        // Process only the current sheet (preserve unrecognized markers = true)
+                        designer.Process(sheetIndex, true);
+
+                        // Clear the data source before the next iteration to avoid cross‑contamination
+                        designer.ClearDataSource();
+                    }
+                    catch (Exception exChunk)
+                    {
+                        Console.WriteLine($"Chunk {chunkIndex + 1} processing error: {exChunk.Message}");
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the resulting workbook
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "AutoPopulatedMultiSheet.xlsx");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="workbook">The Aspose.Cells workbook.</param>
-        /// <param name="data">Data to write.</param>
-        static void PopulateWorksheets(Workbook workbook, DataTable data)
+        /// <param name="count">Number of Person objects to generate.</param>
+        /// <returns>List of Person instances.</returns>
+        private static List<Person> GeneratePersons(int count)
         {
-            int sheetIndex = 0;               // Current worksheet index
-            int currentRow = 0;               // Row within the current worksheet (0‑based)
-
-            // Write column headers once per sheet
-            WriteHeaders(workbook.Worksheets[sheetIndex], data);
-
-            // Start writing data rows
-            foreach (DataRow dr in data.Rows)
+            var list = new List<Person>(capacity: count);
+            for (int i = 1; i <= count; i++)
             {
-                // If we have reached the maximum rows, create a new sheet
-                if (currentRow >= MaxRowsPerSheet - 1) // -1 because row 0 holds headers
-                {
-                    sheetIndex++;
-
-                    // Worksheets.Add() returns the index of the new sheet in older API versions.
-                    int newSheetIdx = workbook.Worksheets.Add();
-                    Worksheet newSheet = workbook.Worksheets[newSheetIdx];
-                    newSheet.Name = $"Data_{sheetIndex + 1}";
-
-                    WriteHeaders(newSheet, data);
-                    currentRow = 0; // Reset for the new sheet (header will be row 0)
-                }
-
-                // Write the current data row
-                for (int col = 0; col < data.Columns.Count; col++)
-                {
-                    // Cells are addressed as (row, column) – both zero‑based
-                    workbook.Worksheets[sheetIndex].Cells[currentRow + 1, col].PutValue(dr[col]);
-                }
-
-                currentRow++;
+                // Simple deterministic data – you can replace this with real data source
+                list.Add(new Person($"Person_{i}", 20 + (i % 50)));
             }
-        }
-
-        /// <summary>
-        /// Writes column headers to the specified worksheet.
-        /// </summary>
-        /// <param name="sheet">Target worksheet.</param>
-        /// <param name="data">Data source containing column names.</param>
-        static void WriteHeaders(Worksheet sheet, DataTable data)
-        {
-            for (int col = 0; col < data.Columns.Count; col++)
-            {
-                sheet.Cells[0, col].PutValue(data.Columns[col].ColumnName);
-                // Optional: make header bold
-                Style style = sheet.Cells[0, col].GetStyle();
-                style.Font.IsBold = true;
-                sheet.Cells[0, col].SetStyle(style);
-            }
-        }
-
-        /// <summary>
-        /// Generates a sample DataTable with the specified number of rows.
-        /// </summary>
-        /// <param name="rowCount">Number of rows to generate.</param>
-        /// <returns>Populated DataTable.</returns>
-        static DataTable GenerateSampleData(int rowCount)
-        {
-            DataTable dt = new DataTable();
-            dt.Columns.Add("ID", typeof(int));
-            dt.Columns.Add("Name", typeof(string));
-            dt.Columns.Add("Value", typeof(double));
-
-            for (int i = 1; i <= rowCount; i++)
-            {
-                dt.Rows.Add(i, $"Item_{i}", Math.Sin(i));
-            }
-
-            return dt;
+            return list;
         }
     }
 }

@@ -1,65 +1,84 @@
-// Title: Validate that AddRegisteredReference throws an exception for an unregistered VBA library in a macro‑enabled workbook using Aspose.Cells (C#)
-// Common Searches: how to test AddRegisteredReference throws when library is not registered in Aspose.Cells C# | C# Aspose.Cells catch exception for invalid VBA reference libid | verify exception is raised adding non‑existent type library to VbaProjectReferenceCollection | Aspose.Cells VBA project add unregistered library error handling example | unit test for AddRegisteredReference with bogus libid in Aspose.Cells
-// Tags: AddRegisteredReference exception handling | VbaProjectReferenceCollection invalid libid | Aspose.Cells VBA library validation | macro-enabled workbook VBA reference error | C# Aspose.Cells unregistered type library
+// Title: Validate that adding an unregistered VBA library reference throws an exception with Aspose.Cells VbaProject in C#
+// Common Searches: catch CellsException when adding a non‑existent VBA reference using Aspose.Cells VbaProject C# | how to test unregistered COM library reference error in macro‑enabled workbook with Aspose.Cells | Aspose.Cells AddRegisteredReference invalid libid exception handling example | verify VBA reference registration failure in .xlsm file using Aspose.Cells .NET | C# code to trigger exception for missing VBA library reference in Aspose.Cells
+// Tags: Aspose.Cells VbaProject AddRegisteredReference error handling | unregistered VBA library reference exception C# | macro-enabled workbook VBA reference validation | CellsException handling for invalid COM library | testing VBA reference registration with Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The sample creates a temporary macro‑enabled workbook, loads its VBA project, and attempts to add a library reference with an invalid libid using VbaProjectReferenceCollection.AddRegisteredReference. It expects and catches the resulting exception, demonstrating that Aspose.Cells correctly throws when the referenced VBA library is not registered on the host.
+// The example creates a temporary .xlsm workbook, loads it to ensure a VbaProject exists, attempts to add a registered reference using a deliberately fake library ID, catches the expected CellsException (or any exception) indicating the library is not registered, saves the workbook without the invalid reference, and cleans up the temporary file.
 class Program
 {
     static void Main()
     {
-        // Path for a temporary macro‑enabled workbook
-        string tempPath = Path.Combine(Path.GetTempPath(), "temp_macro.xlsm");
+        // Create a temporary macro-enabled workbook to ensure a VBA project exists.
+        string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
 
         try
         {
-            // 1. Create an empty workbook
+            // 1. Create an empty workbook and save it as .xlsm (macro-enabled).
             Workbook wb = new Workbook();
-
-            // 2. Save it as a macro‑enabled file to force creation of a VBA project
             wb.Save(tempPath, SaveFormat.Xlsm);
 
-            // 3. Reload the workbook – now it contains a VBA project
-            wb = new Workbook(tempPath);
+            // 2. Reload the workbook so that the VBA project is initialized.
+            Workbook macroWb = new Workbook(tempPath);
 
-            // Clean up the temporary file (the workbook is already loaded in memory)
-            File.Delete(tempPath);
+            // Verify that the VBA project is present.
+            if (macroWb.VbaProject == null)
+            {
+                Console.WriteLine("Failed to create a VBA project.");
+                return;
+            }
 
-            // 4. Get the VBA project reference collection
-            VbaProjectReferenceCollection references = wb.VbaProject.References;
-
-            // 5. Attempt to add a reference that is NOT registered on the host.
-            //    The libid string below is deliberately invalid.
-            string bogusName = "NonExistentLib";
-            string bogusLibId = "*\\G{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}#0.0#0#C:\\FakePath\\nonexistent.tlb#Fake Library";
-
-            Console.WriteLine("Attempting to add an unregistered library reference...");
-
+            // 3. Attempt to add a reference to a library that is NOT registered on the host.
+            //    This should throw an exception (typically CellsException).
             try
             {
-                // This call is expected to throw an exception because the library cannot be found.
-                int index = references.AddRegisteredReference(bogusName, bogusLibId);
-                // If we reach this line, the SDK did not throw – treat it as a failure.
-                Console.WriteLine("ERROR: No exception was thrown. Reference added at index " + index);
+                // Use obviously invalid libid and name.
+                string fakeName = "NonExistentLib";
+                string fakeLibId = "*\\G{FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF}#0.0#0#C:\\FakePath\\nonexistent.tlb#Fake Library";
+
+                int refIndex = macroWb.VbaProject.References.AddRegisteredReference(fakeName, fakeLibId);
+                // If we reach this line, the library was (unexpectedly) added.
+                Console.WriteLine($"Unexpectedly succeeded in adding reference. Index: {refIndex}");
+            }
+            catch (CellsException ex)
+            {
+                // Expected path: the library is not registered, so an exception is thrown.
+                Console.WriteLine("Caught expected CellsException when adding an unregistered library reference:");
+                Console.WriteLine($"Message: {ex.Message}");
             }
             catch (Exception ex)
             {
-                // Expected path – an exception should be thrown.
-                Console.WriteLine("Expected exception caught:");
-                Console.WriteLine($"{ex.GetType().FullName}: {ex.Message}");
-                // Optionally, you can verify the exception type is CellsException
-                // if (ex is CellsException) { ... }
+                // Any other exception type is also acceptable for the test.
+                Console.WriteLine("Caught expected exception when adding an unregistered library reference:");
+                Console.WriteLine($"Message: {ex.Message}");
+            }
+
+            // Optionally, save the workbook (without the invalid reference) to verify it remains usable.
+            string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaReferenceTest_Output.xlsm");
+            try
+            {
+                macroWb.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
-        catch (Exception outerEx)
+        catch (Exception ex)
         {
-            // Any unexpected error in the setup should be reported.
-            Console.WriteLine("Unexpected error during test setup:");
-            Console.WriteLine($"{outerEx.GetType().FullName}: {outerEx.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
+        }
+        finally
+        {
+            // Clean up the temporary file.
+            if (File.Exists(tempPath))
+            {
+                try { File.Delete(tempPath); } catch { /* ignore cleanup errors */ }
+            }
         }
     }
 }

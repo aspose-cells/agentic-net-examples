@@ -1,70 +1,60 @@
-// Title: Hide a worksheet from the Excel UI but keep it accessible to VBA macros using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# hide worksheet but allow VBA macro access | Create macro-enabled XLSM workbook with a hidden sheet using Aspose.Cells | Add VBA module to an Aspose.Cells workbook that reads a hidden worksheet | Set worksheet IsVisible property to false with Aspose.Cells .NET | Generate XLSM file containing hidden data sheet and VBA code via Aspose.Cells
-// Tags: worksheet hidden state Aspose.Cells | macro-enabled XLSM creation Aspose.Cells | add VBA module to workbook Aspose.Cells | control worksheet visibility Aspose.Cells | access hidden sheet via VBA Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
 namespace HideWorksheetWithVba
 {
-    // The example demonstrates how to create a new workbook, add a worksheet named "HiddenData", populate it with data, hide the sheet by setting its IsVisible property to false, inject a VBA class module that reads the hidden sheet, and save the file as a macro‑enabled XLSM using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook (default format is Xlsx)
-                Workbook workbook = new Workbook();
+                // Create a new workbook with macro-enabled format (XLSM)
+                Workbook workbook = new Workbook(FileFormatType.Xlsm);
 
-                // 2. Add a new worksheet that we want to hide
-                Worksheet hiddenSheet = workbook.Worksheets.Add("HiddenData");
+                // Add a new worksheet that will be hidden
+                int hiddenSheetIndex = workbook.Worksheets.Add();
+                Worksheet hiddenSheet = workbook.Worksheets[hiddenSheetIndex];
+                hiddenSheet.Name = "HiddenSheet";
 
-                // Populate the hidden sheet with some sample data
-                hiddenSheet.Cells["A1"].PutValue("Secret ID");
-                hiddenSheet.Cells["B1"].PutValue("Secret Value");
-                hiddenSheet.Cells["A2"].PutValue(101);
-                hiddenSheet.Cells["B2"].PutValue("Alpha");
-                hiddenSheet.Cells["A3"].PutValue(102);
-                hiddenSheet.Cells["B3"].PutValue("Beta");
+                // Populate some data in the hidden worksheet
+                hiddenSheet.Cells["A1"].PutValue("Secret Value");
+                hiddenSheet.Cells["A2"].PutValue(12345);
 
-                // 3. Hide the worksheet from the UI (user cannot see it in Excel)
-                hiddenSheet.IsVisible = false; // false = hidden, true = visible
+                // Hide the worksheet from the UI (user view)
+                hiddenSheet.IsVisible = false;
 
-                // 4. Add a VBA module that can read data from the hidden sheet
-                //    The macro will be stored in the workbook and can be executed
-                //    even though the sheet is hidden.
+                // Ensure the workbook has a VBA project (created automatically for XLSM)
                 VbaProject vbaProject = workbook.VbaProject;
 
-                // Add a standard module named "ReadHidden"
-                // Use VbaModuleType.Class as the available enum value
-                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "ReadHidden");
+                // Add a standard VBA module (use Class type which is supported in all versions)
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "MacroModule");
                 VbaModule vbaModule = vbaProject.Modules[moduleIndex];
 
-                // VBA code that reads the hidden sheet and shows a message box
-                string vbaCode = @"
-Sub ShowHiddenData()
-    Dim ws As Worksheet
-    Set ws = ThisWorkbook.Worksheets(""HiddenData"")
-    Dim msg As String
-    msg = ""Data in Hidden Sheet:"" & vbCrLf
-    Dim i As Long
-    For i = 2 To ws.UsedRange.Rows.Count
-        msg = msg & ws.Cells(i, 1).Value & "" : "" & ws.Cells(i, 2).Value & vbCrLf
-    Next i
-    MsgBox msg, vbInformation, ""Hidden Sheet Content""
-End Sub
-";
-                vbaModule.Codes = vbaCode;
+                // VBA code that reads a cell from the hidden sheet and shows it in a message box
+                vbaModule.Codes =
+@"Sub ShowHiddenData()
+    Dim hiddenValue As Variant
+    hiddenValue = ThisWorkbook.Worksheets(""HiddenSheet"").Range(""A1"").Value
+    MsgBox ""The hidden value is: "" & hiddenValue
+End Sub";
 
-                // 5. Save the workbook as a macro‑enabled file (XLSM)
-                string outputPath = "HiddenWorksheetDemo.xlsm";
+                // Determine output path and ensure the directory exists
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "HiddenSheetDemo.xlsm");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as a macro-enabled file
                 workbook.Save(outputPath, SaveFormat.Xlsm);
 
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                Console.WriteLine("The worksheet 'HiddenData' is hidden from the UI but can be accessed via the VBA macro 'ShowHiddenData'.");
-                Console.WriteLine("Open the file in Excel and run the macro to verify.");
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine("The worksheet 'HiddenSheet' is hidden from the user interface.");
+                Console.WriteLine("You can run the VBA macro 'ShowHiddenData' to access data on the hidden sheet.");
             }
             catch (Exception ex)
             {

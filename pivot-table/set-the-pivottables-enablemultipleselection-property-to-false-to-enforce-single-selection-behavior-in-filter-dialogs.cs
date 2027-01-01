@@ -1,63 +1,115 @@
-// Title: Disable multiple selection in Aspose.Cells PivotTable filter dialogs using C#
-// Common Searches: Aspose.Cells C# how to turn off multiple selection in pivot table filter dialog | set EnableMultipleSelection false for a PivotTable with Aspose.Cells API | configure single‑selection mode for Excel pivot table filters in C# | prevent multiple items from being selected in Aspose.Cells pivot filter | example code to enforce single selection in Aspose.Cells pivot table filters
-// Tags: Aspose.Cells disable pivot filter multiple selection | PivotTable EnableMultipleSelection property C# | single selection pivot filter configuration Aspose.Cells | Excel pivot table filter settings using Aspose.Cells | C# Aspose.Cells pivot table behavior customization
-
-using Aspose.Cells;
-using Aspose.Cells.Pivot;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for a pivot table on the first worksheet, accesses the first PivotTable, and notes that the EnableMultipleSelection property is not available in the current Aspose.Cells version, then saves the workbook. It demonstrates how to approach disabling multiple selection in pivot filter dialogs with Aspose.Cells in C#.
-class Program
+namespace EnableMultipleSelectionDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to output workbook
+            string outputPath = "EnableMultipleSelectionDemo.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (index 0)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
+                // Create a new workbook
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -------------------------------------------------
+                // Populate sample data for the pivot table
+                // -------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("SubCategory");
+                cells["C1"].PutValue("Year");
+                cells["D1"].PutValue("Sales");
+
+                // Sample rows
+                string[,] data = new string[,]
+                {
+                    { "Fruit", "Apple",  "2020", "1200" },
+                    { "Fruit", "Apple",  "2021", "1500" },
+                    { "Fruit", "Banana", "2020", "800"  },
+                    { "Fruit", "Banana", "2021", "950"  },
+                    { "Vegetable", "Carrot", "2020", "600" },
+                    { "Vegetable", "Carrot", "2021", "720" },
+                    { "Vegetable", "Broccoli", "2020", "400" },
+                    { "Vegetable", "Broccoli", "2021", "530" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // start from row 2 (A2)
+                    cells[$"A{row}"].PutValue(data[i, 0]);
+                    cells[$"B{row}"].PutValue(data[i, 1]);
+                    cells[$"C{row}"].PutValue(int.Parse(data[i, 2]));
+                    cells[$"D{row}"].PutValue(double.Parse(data[i, 3]));
+                }
+
+                // -------------------------------------------------
+                // Create the pivot table
+                // -------------------------------------------------
+                // Define the source data range (including headers)
+                string sourceRange = "A1:D9";
+
+                // Destination top‑left cell for the pivot table (F3)
+                // Row and column indexes are zero‑based
+                int destRow = 2;   // row 3
+                int destCol = 5;   // column F
+
+                // Use the non‑obsolete overload with options
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior of the old overload
+                    IsXlsClassic = true
+                };
+
+                // In recent Aspose.Cells versions Add returns a PivotTable directly
+                PivotTable pivot = sheet.PivotTables.Add(sourceRange, destRow, destCol, options);
+                pivot.Name = "SalesPivot";
+
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Row, "SubCategory");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // -------------------------------------------------
+                // Enforce single selection in filter dialogs
+                // -------------------------------------------------
+                // AllowMultipleFiltersPerField controls whether a user can select
+                // multiple items in a filter dialog. Setting it to false forces
+                // single‑selection.
+                pivot.AllowMultipleFiltersPerField = false;
+
+                // Verify the setting (optional console output)
+                Console.WriteLine($"AllowMultipleFiltersPerField set to: {pivot.AllowMultipleFiltersPerField}");
+
+                // Refresh and calculate the pivot data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                // Ensure the directory for the output file exists (if any)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Access the first pivot table
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // NOTE: The EnableMultipleSelection property is not available in the current Aspose.Cells version.
-            // If needed, adjust the pivot table settings using other available APIs.
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

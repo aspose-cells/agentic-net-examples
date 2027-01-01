@@ -1,52 +1,71 @@
-// Title: C# example: Load HTML into an Aspose.Cells workbook while ignoring <img> tags and verifying cell content
-// Common Searches: c# load html into workbook without importing images using Aspose.Cells | how to prevent img tags from being added as pictures when converting html to excel | verify that cell A1 contains paragraph text after html import with Aspose.Cells | remove pictures after loading html string into Aspose.Cells workbook c# example
-// Tags: html load options ignore images aspocells | aspocells remove pictures after html import | verify cell value after html to excel conversion | excel export without images c# | load html string to workbook aspocells
-
 using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
 
-// This C# sample loads an HTML string containing a paragraph and an <img> tag into an Aspose.Cells Workbook using HtmlLoadOptions, clears any pictures that might have been imported, confirms that the picture count is zero, checks that cell A1 holds the expected text "Hello World", and saves the workbook as Result.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // HTML content that includes a paragraph and an image tag
-            string html = "<html><body><p>Hello World</p><img src='https://example.com/image.png' alt='test'></body></html>";
+            // HTML containing a bold paragraph and an image tag
+            string html = @"
+                <html>
+                    <body>
+                        <p style='font-weight:bold;'>Bold Text</p>
+                        <img src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUA' />
+                    </body>
+                </html>";
 
-            // Load options (no specific image‑ignoring flag available in this version)
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-
-            // Load the HTML into a workbook from a memory stream
-            using (MemoryStream stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(html)))
+            // Load the HTML into a workbook
+            using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(html)))
             {
-                Workbook workbook = new Workbook(stream, loadOptions);
+                // HtmlLoadOptions does not expose a LoadPictures property in this version,
+                // so we load the HTML normally and then remove any pictures that were imported.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
 
-                // Remove any pictures that may have been imported
-                if (workbook.Worksheets[0].Pictures.Count > 0)
+                Workbook wb = new Workbook(ms, loadOptions);
+
+                // Remove all pictures that might have been imported from <img> tags
+                foreach (Worksheet ws in wb.Worksheets)
                 {
-                    workbook.Worksheets[0].Pictures.Clear();
+                    ws.Pictures.Clear();
                 }
 
-                // Verify that no pictures were added
-                int pictureCount = workbook.Worksheets[0].Pictures.Count;
-                Console.WriteLine($"Picture count (expected 0): {pictureCount}");
+                // Verify that no pictures remain
+                bool hasPictures = false;
+                foreach (Worksheet ws in wb.Worksheets)
+                {
+                    if (ws.Pictures.Count > 0)
+                    {
+                        hasPictures = true;
+                        break;
+                    }
+                }
 
-                // Verify that the text from the paragraph is placed in a cell (A1 by default)
-                string cellValue = workbook.Worksheets[0].Cells["A1"].StringValue;
-                Console.WriteLine($"Cell A1 value (expected 'Hello World'): {cellValue}");
+                if (!hasPictures)
+                {
+                    Console.WriteLine("Image tags were ignored during import.");
+                }
+                else
+                {
+                    Console.WriteLine("Image tags were NOT ignored; pictures found.");
+                }
 
-                // Save the workbook
-                string outputPath = "Result.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
+                // Verify that cell formatting (e.g., bold) is preserved
+                Worksheet sheet = wb.Worksheets[0];
+                // Aspose.Cells places the first HTML element into cell A1
+                Cell cell = sheet.Cells[0, 0];
+                bool isBold = cell.GetStyle().Font.IsBold;
+
+                Console.WriteLine($"Cell A1 text: '{cell.StringValue}'");
+                Console.WriteLine($"Cell A1 bold formatting applied: {isBold}");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,94 +1,80 @@
-// Title: Send a background shape to the back of an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set background rectangle behind other shapes | How to change ZOrderPosition of a shape in an Excel file with Aspose.Cells | Move a shape to the back layer in a .NET Excel workbook using Aspose.Cells | C# code to send a shape to the back in an Aspose.Cells worksheet | Set shape Z-order to lowest value in Aspose.Cells for .NET
-// Tags: Aspose.Cells shape ZOrderPosition C# | background shape layering Excel .NET | shape backmost order Aspose.Cells | Excel worksheet shape ordering example | modify shape Z-order Aspose.Cells
+// Title: How to send a "Background" shape to the back of an Excel worksheet using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# move shape to back of worksheet | set shape ZOrderPosition to 0 in Aspose.Cells | place background rectangle behind other objects in Excel using Aspose.Cells | Aspose.Cells find shape by name and change its Z-order | C# Aspose.Cells send shape to back of Z-order stack
+// Tags: Aspose.Cells shape ZOrderPosition | C# send shape to back in Excel | Excel worksheet background shape layering | Aspose.Cells locate shape by name | Aspose.Cells modify shape Z-order
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
-namespace AsposeCellsZOrderDemo
+// The example loads an Excel workbook, searches for a shape named "Background" (creating one if missing), sets its ZOrderPosition to 0 to place it behind all other objects, and saves the updated workbook.
+class Program
 {
-    // The example loads or creates an Excel workbook, adds a rectangle named "Background" and two foreground shapes, finds the shape named "Background", sets its ZOrderPosition to 0 (the backmost layer), and saves the workbook, demonstrating how to send a background shape to the back using Aspose.Cells for .NET.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path to the source workbook. Change as needed.
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
+
+        try
         {
-            // Determine input and output file paths.
-            // If a path is supplied as the first argument, use it; otherwise create a demo workbook.
-            string inputPath = args.Length > 0 ? args[0] : "DemoWorkbook.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "DemoWorkbook_ZOrdered.xlsx";
-
-            try
+            // Load the workbook. If the file does not exist, create a new workbook for demonstration.
+            Workbook workbook;
+            if (System.IO.File.Exists(inputPath))
             {
-                Workbook workbook;
-                Worksheet worksheet;
-
-                if (File.Exists(inputPath))
-                {
-                    // Load existing workbook.
-                    workbook = new Workbook(inputPath);
-                    worksheet = workbook.Worksheets[0];
-                    Console.WriteLine($"Loaded workbook \"{inputPath}\".");
-                }
-                else
-                {
-                    // Create a new workbook with sample shapes for demonstration.
-                    workbook = new Workbook();
-                    worksheet = workbook.Worksheets[0];
-
-                    // Add a background shape (a rectangle filled with light gray).
-                    Shape background = worksheet.Shapes.AddRectangle(0, 0, 0, 0, 500, 500);
-                    background.Name = "Background";
-                    background.Fill.FillType = FillType.Solid;
-                    background.Fill.SolidFill.Color = Color.LightGray;
-                    background.HasLine = false; // Hide border line
-
-                    // Add a few foreground shapes.
-                    Shape rect1 = worksheet.Shapes.AddRectangle(50, 50, 0, 0, 150, 150);
-                    rect1.Name = "Rect1";
-                    rect1.Fill.FillType = FillType.Solid;
-                    rect1.Fill.SolidFill.Color = Color.LightBlue;
-
-                    Shape oval1 = worksheet.Shapes.AddOval(200, 200, 0, 0, 150, 100);
-                    oval1.Name = "Oval1";
-                    oval1.Fill.FillType = FillType.Solid;
-                    oval1.Fill.SolidFill.Color = Color.LightCoral;
-
-                    Console.WriteLine("Created demo workbook with a background shape and two foreground shapes.");
-                }
-
-                // Locate the shape named "Background".
-                Shape backgroundShape = null;
-                foreach (Shape shape in worksheet.Shapes)
-                {
-                    if (string.Equals(shape.Name, "Background", StringComparison.OrdinalIgnoreCase))
-                    {
-                        backgroundShape = shape;
-                        break;
-                    }
-                }
-
-                if (backgroundShape == null)
-                {
-                    Console.WriteLine("No shape named \"Background\" was found. Exiting without changes.");
-                    return;
-                }
-
-                // Set the Z-order to the lowest possible value (backmost).
-                backgroundShape.ZOrderPosition = 0;
-
-                Console.WriteLine($"Shape \"{backgroundShape.Name}\" Z-order set to {backgroundShape.ZOrderPosition} (backmost).");
-
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                workbook = new Workbook();
+                Console.WriteLine($"Input file not found. Created a new workbook for demo.");
             }
+
+            // Work with the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Try to locate a shape named "Background".
+            Shape backgroundShape = null;
+            foreach (Shape shape in worksheet.Shapes)
+            {
+                if (shape.Name.Equals("Background", StringComparison.OrdinalIgnoreCase))
+                {
+                    backgroundShape = shape;
+                    break;
+                }
+            }
+
+            // If the shape does not exist, create a simple rectangle and name it "Background".
+            if (backgroundShape == null)
+            {
+                Console.WriteLine("Shape \"Background\" not found. Creating a demo background shape.");
+                // Parameters: upper left row, upper left column, upper left row offset, upper left column offset,
+                // height (pixels), width (pixels)
+                backgroundShape = worksheet.Shapes.AddRectangle(0, 0, 0, 0, 300, 500);
+                backgroundShape.Name = "Background";
+
+                // Give it a visible fill so you can see the effect.
+                backgroundShape.Fill.FillType = FillType.Solid;
+                backgroundShape.Fill.SolidFill.Color = System.Drawing.Color.LightGray;
+            }
+
+            // Set the Z‑order to the lowest level.
+            // ZOrderPosition = 0 puts the shape at the back of the Z‑order stack.
+            backgroundShape.ZOrderPosition = 0;
+            Console.WriteLine("Set \"Background\" shape Z‑order to the lowest level.");
+
+            // Alternatively you could use ToFrontOrBack with a large negative number:
+            // backgroundShape.ToFrontOrBack(-1000);
+
+            // Save the modified workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,55 +1,103 @@
-// Title: Encrypt a batch of Excel files with individual passwords derived from file names using Aspose.Cells for .NET
-// Common Searches: C# encrypt all .xlsx files in a folder with Aspose.Cells and unique passwords | How to apply a different password to each Excel workbook based on its filename using Aspose.Cells | Batch process Excel workbooks and save them encrypted while preserving original format in .NET | Generate password from file name and protect Excel files with Aspose.Cells C# example | Encrypt multiple Excel files programmatically with Aspose.Cells and custom password logic
-// Tags: batch encrypt Excel workbooks Aspose.Cells | set workbook password Aspose.Cells C# | derive password from filename C# | save encrypted workbook preserving format Aspose.Cells | process directory of Excel files C#
+// Title: Encrypt multiple Excel files in a folder with filename‑derived passwords using Aspose.Cells for .NET
+// Common Searches: C# program to encrypt all Excel files in a directory with a password based on the file name | How to batch protect Excel workbooks using Aspose.Cells and SHA‑256 derived passwords | Encrypt .xlsx and .xls files automatically with unique passwords per file in .NET | Aspose.Cells encrypt workbook while preserving original format during folder processing | Generate a 16‑character password from a filename for Excel file encryption in C#
+// Tags: batch Excel workbook encryption using Aspose.Cells | derive SHA‑256 password from filename in C# | set Workbook.Settings.Password for file protection | save encrypted workbook with SaveFormat.Auto to keep original type | traverse directory and encrypt supported Excel extensions | create encrypted output folder programmatically
 
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using Aspose.Cells;
 
-// The program scans a specified input directory for .xls, .xlsx, and .xlsm files, generates a unique password from each file's name, applies the password to the workbook using Aspose.Cells, and saves the encrypted files to an output folder while keeping the original file format.
+// The sample scans a given directory, derives a 16‑character password from each file name using the first eight bytes of a SHA‑256 hash, and encrypts every supported Excel file (xls, xlsx, xlsm, xlsb, ods, csv, tsv) with Aspose.Cells. Encrypted copies are saved in an "Encrypted" subfolder, preserving the original format via SaveFormat.Auto, while logging successes and failures.
 class Program
 {
-    static void Main(string[] args)
+    // Derive a 16‑character password from the file name (first 8 bytes of SHA‑256 hash)
+    private static string DerivePassword(string fileName)
     {
-        // Folder containing the source Excel files
-        string sourceFolder = @"C:\InputExcel";
-
-        // Folder where encrypted files will be saved
-        string outputFolder = @"C:\EncryptedExcel";
-
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Retrieve all Excel files (xls, xlsx, xlsm) in the source folder
-        string[] files = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in files)
+        using (SHA256 sha256 = SHA256.Create())
         {
-            string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
-                continue; // Skip non‑Excel files
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Derive a unique password from the file name (without extension)
-            string fileName = Path.GetFileNameWithoutExtension(filePath);
-            string password = GeneratePassword(fileName);
-
-            // Apply the password to the workbook (encryption)
-            workbook.Settings.Password = password;
-
-            // Save the encrypted workbook, preserving the original format
-            string outputPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
-            workbook.Save(outputPath, SaveFormat.Auto);
+            byte[] hash = sha256.ComputeHash(Encoding.UTF8.GetBytes(fileName));
+            var sb = new StringBuilder(16);
+            for (int i = 0; i < 8; i++)
+                sb.Append(hash[i].ToString("x2"));
+            return sb.ToString();
         }
     }
 
-    // Simple password generator – can be replaced with any custom algorithm
-    static string GeneratePassword(string baseName)
+    // Encrypt a workbook with the supplied password and save it preserving the original format
+    private static void EncryptWorkbook(string sourcePath, string password, string destinationPath)
     {
-        // Example: reverse the base name and append a constant suffix
-        char[] chars = baseName.ToCharArray();
-        Array.Reverse(chars);
-        return new string(chars) + "Secure!";
+        if (!File.Exists(sourcePath))
+            throw new FileNotFoundException($"Source file not found: {sourcePath}");
+
+        try
+        {
+            // Load the workbook (no password needed for reading)
+            using (var workbook = new Workbook(sourcePath))
+            {
+                // Set the encryption password
+                workbook.Settings.Password = password;
+
+                // Save the encrypted workbook; SaveFormat.Auto determines format from extension
+                workbook.Save(destinationPath, SaveFormat.Auto);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Wrap any exception to provide context
+            throw new InvalidOperationException($"Failed to encrypt '{Path.GetFileName(sourcePath)}': {ex.Message}", ex);
+        }
+    }
+
+    static void Main(string[] args)
+    {
+        // Validate input folder
+        string folderPath;
+        if (args.Length > 0 && Directory.Exists(args[0]))
+        {
+            folderPath = args[0];
+        }
+        else
+        {
+            Console.WriteLine("Please provide a valid folder path as the first argument.");
+            return;
+        }
+
+        // Create output subfolder
+        string outputFolder = Path.Combine(folderPath, "Encrypted");
+        Directory.CreateDirectory(outputFolder);
+
+        // Supported Excel extensions
+        string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".ods", ".csv", ".tsv" };
+
+        string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
+        int processed = 0, failed = 0;
+
+        foreach (string filePath in files)
+        {
+            string ext = Path.GetExtension(filePath);
+            bool isSupported = Array.Exists(extensions, e => e.Equals(ext, StringComparison.OrdinalIgnoreCase));
+            if (!isSupported)
+                continue; // skip unsupported files
+
+            try
+            {
+                string fileNameOnly = Path.GetFileNameWithoutExtension(filePath);
+                string password = DerivePassword(fileNameOnly);
+                string destPath = Path.Combine(outputFolder, Path.GetFileName(filePath));
+
+                EncryptWorkbook(filePath, password, destPath);
+
+                Console.WriteLine($"Encrypted '{Path.GetFileName(filePath)}' -> Password: {password}");
+                processed++;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"ERROR processing '{Path.GetFileName(filePath)}': {ex.Message}");
+                failed++;
+            }
+        }
+
+        Console.WriteLine($"Batch encryption completed. Success: {processed}, Failed: {failed}");
     }
 }

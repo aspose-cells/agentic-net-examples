@@ -1,44 +1,61 @@
-// Title: How to set a custom integer number format in Aspose.Cells for .NET so HTML export shows full integer values
-// Common Searches: Aspose.Cells .NET how to display full integer values in HTML export | prevent scientific notation when saving workbook as HTML using Aspose.Cells | set custom number format '0' for cells before HTML conversion in C# | apply integer style to cells to keep full digits in Aspose.Cells HTML output | configure HtmlSaveOptions to retain cell number formatting in Aspose.Cells
-// Tags: Aspose.Cells custom number format for HTML export | integer display format in Aspose.Cells .NET | apply style with custom format to cells C# | HtmlSaveOptions preserve cell formatting Aspose.Cells | full integer values in exported HTML Aspose.Cells
+// Title: Export workbook to HTML with integer-only number format using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export large integers to HTML without scientific notation | set custom number format "0" for a range before saving as HTML in .NET | apply StyleFlag.NumberFormat to worksheet cells in Aspose.Cells | how to prevent scientific notation in HTML output from Aspose.Cells | save Excel workbook as HTML with integer formatting using Aspose.Cells
+// Tags: integer number format Aspose.Cells | HTML export custom number format C# | StyleFlag NumberFormat Aspose.Cells | apply style to MaxDisplayRange Aspose.Cells | avoid scientific notation in HTML Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a workbook, inserts large integer values, defines a style with the custom number format "0" to force full integer display, applies the style to the cells, and saves the workbook as HTML using HtmlSaveOptions, ensuring the integers appear without scientific notation.
-class Program
+namespace NumberFormatHtmlExportDemo
 {
-    static void Main()
+    // The example creates a workbook, fills cells with large integer values, defines a style with the custom format "0" to force integer display, applies the style to the used range using a StyleFlag that targets NumberFormat, configures HtmlSaveOptions, and saves the workbook as an HTML file that shows full integer values without scientific notation.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Populate integer values
+                sheet.Cells["A1"].PutValue(123456789);
+                sheet.Cells["A2"].PutValue(987654321);
+                sheet.Cells["A3"].PutValue(12345);
+                sheet.Cells["A4"].PutValue(0);
+                sheet.Cells["A5"].PutValue(-2147483648); // Min Int32
 
-            // Insert integer values to demonstrate full integer display
-            sheet.Cells["A1"].PutValue(123456789);
-            sheet.Cells["A2"].PutValue(987654321);
+                // Create a style that forces integer display without scientific notation
+                Style intStyle = workbook.CreateStyle();
+                intStyle.Custom = "0"; // Integer format
 
-            // Create a style with a custom number format that shows full integers (no scientific notation)
-            Style intStyle = workbook.CreateStyle();
-            intStyle.Custom = "0"; // "0" forces display of the entire integer without decimals
+                // Apply only the number format part of the style
+                StyleFlag flag = new StyleFlag();
+                flag.NumberFormat = true;
 
-            // Apply the style to the cells containing integers
-            sheet.Cells["A1"].SetStyle(intStyle);
-            sheet.Cells["A2"].SetStyle(intStyle);
+                // Apply the style to the used range
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                usedRange.ApplyStyle(intStyle, flag);
 
-            // Configure HTML save options (default behavior exports formatted values)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                // Prepare HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportImagesAsBase64 = true // Optional: embed images as Base64
+                };
 
-            // Save the workbook as HTML
-            workbook.Save("output.html", htmlOptions);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Define output file path
+                string outputHtml = "IntegerValuesExport.html";
+
+                // Save the workbook as HTML
+                workbook.Save(outputHtml, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved to HTML: {outputHtml}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

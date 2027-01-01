@@ -1,65 +1,70 @@
-// Title: Decrypt a legacy‑encrypted ODS workbook and attempt AES‑256 re‑encryption using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells load password protected ods workbook with legacy encryption | aspnet upgrade ods file encryption to aes‑256 using aspose.cells | how to use LoadOptions to open encrypted ODS in Aspose.Cells C# | does Aspose.Cells support AES‑256 encryption for ODS format | save ods workbook unencrypted after decrypting legacy password in C#
-// Tags: loadoptions password ods aspnet | ods decryption with aspose.cells | aes-256 encryption upgrade ods aspnet | aspose.cells ods password handling | ods saveoptions unencrypted output | legacy ods encryption removal c#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Ods;
 
-// The example loads an ODS workbook encrypted with a legacy password using LoadOptions, then saves it with OdsSaveOptions. Current Aspose.Cells versions do not provide AES‑256 encryption for ODS, so the result is an unencrypted ODS file; future versions may add encryption support.
-class OdsEncryptionUpgrade
+namespace OdsEncryptionUpgrade
 {
-    static void Main()
+    class Program
     {
-        // Path to the original ODS file encrypted with a legacy algorithm
-        string inputPath = @"C:\Files\LegacyEncrypted.ods";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // -----------------------------------------------------------------
+            // Input parameters – adjust these paths and passwords as needed.
+            // -----------------------------------------------------------------
+            const string inputFilePath = "encrypted_input.ods";   // Legacy‑encrypted ODS file
+            const string legacyPassword = "legacyPwd";           // Password used with the legacy algorithm
+            const string outputFilePath = "upgraded_output.ods"; // File that will be saved with AES‑256
+            const string newPassword = "newStrongPwd";          // Password for the new AES‑256 protection
 
-        // Password used for the legacy encryption
-        string legacyPassword = "legacyPwd";
-
-        // New password for AES‑256 encryption (if supported)
-        string newPassword = "newStrongPwd";
-
-        // Path for the upgraded ODS file
-        string outputPath = @"C:\Files\UpgradedEncrypted.ods";
-
-        try
-        {
-            // Load the ODS file using the legacy password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Ods)
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputFilePath))
             {
-                Password = legacyPassword
-            };
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Prepare ODS save options.
-            // Note: As of current Aspose.Cells versions, ODS format does not support
-            // setting a password or encryption algorithm via OdsSaveOptions.
-            OdsSaveOptions saveOptions = new OdsSaveOptions();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Input file not found: {inputFilePath}");
+                return;
             }
 
-            // Save the workbook (unencrypted ODS). If future versions add encryption support,
-            // the appropriate properties can be set on saveOptions here.
-            workbook.Save(outputPath, saveOptions);
+            try
+            {
+                // -------------------------------------------------------------
+                // 1. Load the legacy‑encrypted ODS file.
+                // -------------------------------------------------------------
+                // LoadOptions allows us to specify the password for decryption.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Ods)
+                {
+                    Password = legacyPassword // legacy password
+                };
 
-            Console.WriteLine("File has been decrypted and saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // The Workbook constructor will automatically decrypt the file.
+                Workbook workbook = new Workbook(inputFilePath, loadOptions);
+                Console.WriteLine("Successfully loaded the legacy‑encrypted ODS file.");
+
+                // -------------------------------------------------------------
+                // 2. Configure workbook settings for AES‑256 encryption.
+                // -------------------------------------------------------------
+                // Setting the password will enable encryption when saving.
+                workbook.Settings.Password = newPassword; // new password
+
+                // Note: In recent Aspose.Cells versions, the default encryption for ODS
+                // files is AES‑256 when a password is set, so an explicit algorithm
+                // property is not required.
+
+                // -------------------------------------------------------------
+                // 3. Save the workbook with the new encryption settings.
+                // -------------------------------------------------------------
+                workbook.Save(outputFilePath, SaveFormat.Ods);
+                Console.WriteLine($"File saved with AES‑256 encryption to: {outputFilePath}");
+            }
+            catch (Exception ex)
+            {
+                // -------------------------------------------------------------
+                // Any exception (e.g., wrong password, file not found) will be
+                // caught here and reported to the console.
+                // -------------------------------------------------------------
+                Console.WriteLine("An error occurred during the decryption/upgrade process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

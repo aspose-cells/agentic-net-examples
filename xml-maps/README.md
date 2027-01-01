@@ -4,9 +4,14 @@ description: C# examples for adding XSD-backed XML Maps, linking cells to XPath,
 product: Aspose.Cells for .NET
 category: xml-maps
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 73
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **73 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Excel XML Maps in C# with Aspose.Cells for .NET
 
@@ -19,11 +24,11 @@ XML Maps connect an XSD schema to worksheet cells. The main collection is [`Work
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Excel XML Maps and mapped XML data |
-| Examples | 70 standalone `.cs` files |
+| Examples | 73 standalone `.cs` files |
 | Primary APIs | `WorksheetCollection.XmlMaps`, `XmlMapCollection`, `XmlMap` |
 | Other key APIs | `Cells.LinkToXmlMap`, `Workbook.ImportXml`, `Workbook.ExportXml`, `Worksheet.XmlMapQuery` |
 | Microsoft Excel required | No |
-| Agent instructions | [`agents.md`](agents.md) |
+| Agent instructions | [`AGENTS.md`](AGENTS.md) |
 | Machine-readable catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I add an XML Map to Excel in C#?
@@ -152,7 +157,7 @@ An XML instance and an XSD schema are different inputs. Creating a map does not 
 - [Export every map in a workbook](loop-through-all-xml-maps-in-a-workbook-and-export-each-maps-xml-using-exportxml.cs)
 - [Remove an XML Map by index](remove-an-unwanted-xml-map-from-the-workbook-by-its-index-using-xmlmapsremoveat.cs)
 
-> XML Map APIs and overloads are version-sensitive. Several filenames in this generated collection describe speculative or integration-heavy workflows. Verify every API against the installed package and follow [`agents.md`](agents.md) before adapting an example.
+> XML Map APIs and overloads are version-sensitive. Several filenames in this generated collection describe speculative or integration-heavy workflows. Verify every API against the installed package and follow [`AGENTS.md`](AGENTS.md) before adapting an example.
 
 ## Getting started
 
@@ -168,7 +173,7 @@ An XML instance and an XSD schema are different inputs. Creating a map does not 
 ```bash
 dotnet new console -n XmlMapExample
 cd XmlMapExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy an example into `Program.cs`, then run:

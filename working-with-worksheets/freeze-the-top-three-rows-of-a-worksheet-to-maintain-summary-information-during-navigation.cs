@@ -1,42 +1,57 @@
-// Title: Freeze the first three rows of an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to freeze the first three rows in an Excel file with Aspose.Cells | Aspose.Cells FreezePanes method example for freezing header rows | How to keep top rows static while scrolling in Aspose.Cells .NET | Freeze top three rows of worksheet without freezing columns using Aspose.Cells | Set freeze panes for rows only in Aspose.Cells C#
-// Tags: FreezePanes API Aspose.Cells C# | freeze rows only Aspose.Cells workbook | static header rows Excel Aspose.Cells | worksheet freeze panes without columns | Aspose.Cells top rows freeze example
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new Workbook, adds sample data, and then freezes the top three rows (leaving columns unfrozen) by calling the four‑parameter FreezePanes method. The workbook is saved as FrozenTopRows.xlsx.
-class Program
+namespace FreezeTopRowsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Optional: add some sample data
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue($"Row {i + 1}");
-                sheet.Cells[i, 1].PutValue(i * 10);
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Data";
+
+                // Populate some sample data in the first few rows
+                Cells cells = worksheet.Cells;
+                cells["A1"].PutValue("Header 1");
+                cells["B1"].PutValue("Header 2");
+                cells["C1"].PutValue("Header 3");
+                cells["A2"].PutValue("Row 2 - Col A");
+                cells["B2"].PutValue("Row 2 - Col B");
+                cells["C2"].PutValue("Row 2 - Col C");
+                cells["A3"].PutValue("Row 3 - Col A");
+                cells["B3"].PutValue("Row 3 - Col B");
+                cells["C3"].PutValue("Row 3 - Col C");
+                cells["A4"].PutValue("Row 4 - Col A");
+                cells["B4"].PutValue("Row 4 - Col B");
+                cells["C4"].PutValue("Row 4 - Col C");
+
+                // Freeze the top three rows.
+                // The split occurs at row index 3 (fourth row) and column index 0 (first column).
+                // This freezes rows 0,1,2 (the first three rows) and no columns.
+                worksheet.FreezePanes(3, 0, 3, 0);
+                // Alternative using cell name:
+                // worksheet.FreezePanes("A4", 3, 0);
+
+                // Save the workbook to a file
+                string outputPath = "FrozenTopRows.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The top three rows are frozen. Open the file in Excel to verify.");
             }
-
-            // Freeze the top three rows (no columns frozen)
-            // Use the 4‑parameter overload required by recent Aspose.Cells versions
-            int totalRows = sheet.Cells.MaxDataRow + 1;      // total rows in the pane
-            int totalColumns = sheet.Cells.MaxDataColumn + 1; // total columns in the pane
-            sheet.FreezePanes(3, 0, totalRows, totalColumns);
-
-            // Save the workbook
-            workbook.Save("FrozenTopRows.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while creating or saving the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

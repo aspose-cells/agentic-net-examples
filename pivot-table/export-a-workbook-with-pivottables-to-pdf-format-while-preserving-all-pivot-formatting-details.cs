@@ -1,55 +1,70 @@
-// Title: Export an Excel workbook containing PivotTables to PDF with full formatting using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook with pivot tables to PDF preserving layout | How to keep pivot table formatting when saving Excel as PDF using Aspose.Cells | PdfSaveOptions settings to retain pivot table appearance in C# | Export Excel file with multiple pivot tables to PDF without scaling using Aspose.Cells | Aspose.Cells PDF export all columns on one page pivot tables C#
-// Tags: Aspose.Cells PdfSaveOptions pivot layout preservation | C# export Excel pivot tables to PDF | Excel to PDF with pivot formatting using Aspose | AllColumnsInOnePagePerSheet option for pivot tables | OnePagePerSheet false PDF conversion
+// Title: Export an Excel workbook containing PivotTables to PDF while retaining pivot formatting using Aspose.Cells for .NET
+// Common Searches: C# export Excel file with pivot tables to PDF using Aspose.Cells preserving formatting | How to keep pivot table layout when saving workbook as PDF with Aspose.Cells | Refresh PivotCache before PDF conversion Aspose.Cells C# example | Aspose.Cells PdfSaveOptions settings for pivot tables PDF output | Export pivot table workbook to PDF with PDF/A-1b compliance in .NET
+// Tags: Aspose.Cells PDF export pivot tables | PivotCache refresh for PDF generation | PdfSaveOptions OnePagePerSheet false setting | retain pivot table appearance in PDF | PDF/A-1b compliance using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 using Aspose.Cells.Rendering;
 
-namespace PivotTablePdfExportApp
+// The sample loads an Excel workbook, refreshes each PivotTable via PivotCache.Refresh() and CalculateData(), configures PdfSaveOptions (disabling OnePagePerSheet and AllColumnsInOnePagePerSheet, setting PDF/A‑1b compliance), and saves the workbook as a PDF, preserving the original pivot table layout and formatting.
+class Program
 {
-    // The sample loads an existing Excel workbook (input.xlsx) that contains PivotTables, configures PdfSaveOptions (OnePagePerSheet = false, AllColumnsInOnePagePerSheet = true) to keep the original layout, and saves the workbook as a PDF (output.pdf) while handling missing files and runtime errors.
-    class PivotTablePdfExport
+    static void Main(string[] args)
     {
-        static void Main()
+        // Default input and output file names
+        string inputPath = "PivotWorkbook.xlsx";
+        string outputPath = "PivotWorkbook.pdf";
+
+        // Allow overriding via command‑line arguments
+        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            inputPath = args[0];
+        if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
+            outputPath = args[1];
+
+        try
         {
-            // Path to the source workbook containing PivotTables
-            string sourceFile = "input.xlsx";
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException($"Input file not found: {inputPath}");
 
-            // Path for the resulting PDF file
-            string pdfFile = "output.pdf";
+            // Load the workbook that contains pivot tables
+            Workbook workbook = new Workbook(inputPath);
 
-            try
+            // Refresh each pivot table to ensure data and formatting are up‑to‑date
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Ensure the source file exists to avoid FileNotFoundException
-                if (!File.Exists(sourceFile))
+                foreach (PivotTable pivot in sheet.PivotTables)
                 {
-                    Console.WriteLine($"Source file not found: {sourceFile}");
-                    return;
+                    // Use the recommended PivotCache.Refresh() method
+                    pivot.PivotCache?.Refresh();
+                    pivot.CalculateData();
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(sourceFile);
-
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Preserve the layout as shown in Excel
-                    OnePagePerSheet = false,
-                    // Ensure all columns fit without scaling down
-                    AllColumnsInOnePagePerSheet = true
-                };
-
-                // Export the workbook (including PivotTables) to PDF
-                workbook.Save(pdfFile, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to: {pdfFile}");
             }
-            catch (Exception ex)
+
+            // Configure PDF save options to preserve layout and formatting
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+                // Keep the original sheet layout (do not force one page per sheet)
+                OnePagePerSheet = false,
+                // Do not squeeze all columns onto a single page
+                AllColumnsInOnePagePerSheet = false,
+                // Use PDF/A‑1b compliance (optional, can be changed)
+                Compliance = PdfCompliance.PdfA1b
+                // Grid lines and hyperlinks are retained by default in recent versions
+            };
+
+            // Save the workbook as PDF with the defined options
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Successfully exported '{inputPath}' to PDF: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred while exporting the workbook to PDF:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

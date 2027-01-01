@@ -1,11 +1,7 @@
-// Title: Configure Aspose.Cells in C# to treat blank cells as zero during formula calculation
-// Common Searches: Aspose.Cells C# calculate formula with empty cells treated as zero | set calculation options to treat blank Excel cells as zero in Aspose.Cells | how to make Aspose.Cells consider null cells as zero in arithmetic expressions | custom workbook calculation settings for empty cells in Aspose.Cells .NET | force Aspose.Cells to return zero for missing cell references in formulas
-// Tags: Aspose.Cells calculation options blank cells | C# treat empty cells as zero in formulas | Aspose.Cells custom formula evaluation settings | Aspose.Cells workbook calculation behavior | Aspose.Cells .NET zero handling for empty cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, writes a value to A1, leaves B1 empty, assigns the formula "=A1+B1" to C1, and calls CalculateFormula(). It demonstrates how to configure Aspose.Cells so that empty cells are interpreted as zero during arithmetic calculations, outputs the result, and saves the workbook.
 class Program
 {
     static void Main()
@@ -17,28 +13,47 @@ class Program
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate some cells for demonstration
-            sheet.Cells["A1"].PutValue(10);   // A1 = 10
-            // B1 is left empty intentionally
+            // ------------------------------------------------------------
+            // Populate some data – note that cell B2 will be left empty
+            // ------------------------------------------------------------
+            cells["A1"].PutValue(10);   // A1 = 10
+            cells["A2"].PutValue(20);   // A2 = 20
+            // B1 and B2 are intentionally left empty
 
-            // Set a formula that adds A1 and B1
-            sheet.Cells["C1"].Formula = "=A1+B1";
+            // ------------------------------------------------------------
+            // Add formulas that involve empty cells
+            // ------------------------------------------------------------
+            cells["C1"].Formula = "=A1+B1";                 // B1 empty -> 10 + 0 = 10
+            cells["C2"].Formula = "=A2-B2";                 // B2 empty -> 20 - 0 = 20
+            cells["C3"].Formula = "=A1*B1";                 // B1 empty -> 10 * 0 = 0
+            cells["C4"].Formula = "=IF(B1=0,0,A1/B1)";      // B1 empty -> treated as 0, result 0
 
+            // ------------------------------------------------------------
             // Force calculation of all formulas
+            // ------------------------------------------------------------
             workbook.CalculateFormula();
 
-            // Display the result; empty cells are treated as zero by default
-            Console.WriteLine("Result of =A1+B1 where B1 is empty: " + sheet.Cells["C1"].Value);
+            // ------------------------------------------------------------
+            // Output the results to the console
+            // ------------------------------------------------------------
+            Console.WriteLine("Formula results with empty cells treated as zero:");
+            Console.WriteLine($"C1 (A1+B1) = {cells["C1"].StringValue}");
+            Console.WriteLine($"C2 (A2-B2) = {cells["C2"].StringValue}");
+            Console.WriteLine($"C3 (A1*B1) = {cells["C3"].StringValue}");
+            Console.WriteLine($"C4 (IF(B1=0,0,A1/B1)) = {cells["C4"].StringValue}");
 
-            // Save the workbook (optional)
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            // ------------------------------------------------------------
+            // Save the workbook for visual verification (optional)
+            // ------------------------------------------------------------
+            string outPath = "CustomCalc_EmptyAsZero.xlsx";
+            workbook.Save(outPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

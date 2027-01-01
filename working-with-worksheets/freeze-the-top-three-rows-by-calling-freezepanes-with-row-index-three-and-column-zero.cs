@@ -1,50 +1,56 @@
-// Title: How to freeze the first three rows of an Excel worksheet using Aspose.Cells FreezePanes in C#
-// Common Searches: C# Aspose.Cells freeze first three rows of worksheet | Freeze top rows in Excel file with Aspose.Cells API example | Using FreezePanes to lock rows 1‑3 in a workbook with Aspose.Cells | Aspose.Cells C# code to freeze rows without affecting columns | Create Excel file and freeze header rows using Aspose.Cells in .NET
-// Tags: Aspose.Cells FreezePanes API C# | freeze worksheet rows Aspose.Cells | C# Excel row freeze using Aspose.Cells | Aspose.Cells workbook header freeze .NET | Excel FreezePanes method Aspose.Cells example
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first worksheet, and freezes the top three rows by calling FreezePanes with row index 3 and column index 0 while supplying the sheet's total row and column counts. It ensures the output directory exists, saves the file as "FrozenRows.xlsx", and includes basic exception handling.
-class Program
+namespace FreezeRowsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-
-            // Freeze the top three rows (row index 3, column index 0)
-            // Use the 4‑parameter overload: row, column, totalRows, totalColumns
-            sheet.FreezePanes(
-                3,                                   // rows to freeze
-                0,                                   // columns to freeze
-                sheet.Cells.Rows.Count,              // total rows in the sheet
-                sheet.Cells.Columns.Count);          // total columns in the sheet
-
-            // Define output file path
-            string outputPath = "FrozenRows.xlsx";
-
-            // Ensure the output directory exists (handle cases where the path has no directory part)
-            string fullPath = Path.GetFullPath(outputPath);
-            string? outputDir = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load an existing workbook if a valid file path is supplied, otherwise create a new one.
+                Workbook workbook;
+                if (args.Length > 0 && System.IO.File.Exists(args[0]))
+                {
+                    workbook = new Workbook(args[0]);
+                    Console.WriteLine($"Loaded workbook from \"{args[0]}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
+
+                // Add some sample data so the effect of freezing can be observed.
+                sheet.Cells["A1"].PutValue("Header 1");
+                sheet.Cells["B1"].PutValue("Header 2");
+                sheet.Cells["A2"].PutValue("Row 2 data");
+                sheet.Cells["A3"].PutValue("Row 3 data");
+                sheet.Cells["A4"].PutValue("Row 4 data");
+                sheet.Cells["A5"].PutValue("Row 5 data");
+
+                // Freeze the top three rows.
+                // Parameters: row index, column index, number of frozen rows, number of frozen columns.
+                // Row index 3 means the split occurs just above row 4 (0‑based indexing).
+                // Column index 0 means no column split.
+                // Freeze 3 rows, 0 columns.
+                sheet.FreezePanes(3, 0, 3, 0);
+                Console.WriteLine("Top three rows have been frozen.");
+
+                // Save the workbook.
+                string outputPath = "FrozenRowsDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

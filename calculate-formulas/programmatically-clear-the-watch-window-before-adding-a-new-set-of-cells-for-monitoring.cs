@@ -1,61 +1,42 @@
-// Title: How to clear the worksheet Watch Window programmatically before adding new watch cells using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# clear existing WatchWindow entries before adding new cells | remove all watch cells from a worksheet with Aspose.Cells .NET | check if WatchWindow API is available in Aspose.Cells version before using it | C# example to reset Excel Watch Window using Aspose.Cells | handle MissingMemberException when using WatchWindow in older Aspose.Cells releases
-// Tags: Aspose.Cells WatchWindow clear method | C# reset worksheet watch window | Aspose.Cells version compatibility WatchWindow | conditional WatchWindow usage Aspose.Cells | MissingMemberException handling Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing workbook or creates a new one, accesses the first worksheet, and demonstrates how to clear the worksheet's WatchWindow (when the API is present) before optionally adding new cells to monitor, handling version differences and MissingMemberException, then saves the workbook.
-class Program
+class WatchWindowExample
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            Workbook workbook;
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
+            }
 
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
+            // Load the existing workbook
+            Workbook workbook = new Workbook(inputPath);
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // The WatchWindow API may not be available in all versions.
-            // If present, clear existing entries; otherwise, skip this step.
-            // This conditional compilation avoids runtime errors when the property is missing.
-            // Note: Aspose.Cells versions prior to 23.5 do not expose WatchWindow.
-            // Uncomment the following lines if your version supports it.
+            // Aspose.Cells does not provide a WatchWindow API.
+            // Demonstrate accessing specific cells instead.
+            Console.WriteLine("A1: " + sheet.Cells["A1"].StringValue);
+            Console.WriteLine("B2: " + sheet.Cells["B2"].StringValue);
+            Console.WriteLine("C3: " + sheet.Cells["C3"].StringValue);
 
-            // try
-            // {
-            //     sheet.WatchWindow.Clear();
-            //     // Example of adding cells to monitor (optional)
-            //     // sheet.WatchWindow.Add("A1");
-            //     // sheet.WatchWindow.Add("B2");
-            // }
-            // catch (MissingMemberException)
-            // {
-            //     // WatchWindow not supported; continue without it.
-            // }
-
-            // Save the workbook with the (potentially) updated Watch Window
+            // Save the workbook (no modifications made)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

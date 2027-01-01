@@ -1,46 +1,67 @@
-// Title: Create or update an integer custom document property named ProjectId in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: C# code to add an integer custom document property called ProjectId to an existing .xlsx using Aspose.Cells | How to set a custom property value in an Excel file with the Aspose.Cells .NET library | Aspose.Cells example for adding or updating custom document properties in a workbook | Saving custom properties to a workbook after loading or creating it with Aspose.Cells | Add ProjectId metadata to an Excel workbook programmatically in C#
-// Tags: Workbook.CustomDocumentProperties.Add method | ProjectId integer property Aspose.Cells | Excel workbook metadata insertion .NET | Aspose.Cells custom properties API | programmatic addition of custom metadata to .xlsx
+// Title: Add or update an integer custom document property "ProjectId" in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add integer custom document property to existing .xlsx file | How to set or modify a custom property named ProjectId in an Excel workbook with Aspose.Cells | Aspose.Cells example for checking and updating a custom document property in C# | Save Excel workbook with new numeric custom property using Aspose.Cells .NET | Load workbook, add custom property number, and save as new file with Aspose.Cells
+// Tags: add integer custom document property Aspose.Cells | update existing custom property Excel C# | custom document properties number Aspose.Cells .NET | save workbook with new custom property .xlsx | check custom property existence Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace AsposeCellsExample
+// The sample loads an existing Excel file, accesses its custom document properties, adds a numeric property called "ProjectId" or updates it if present, and saves the workbook to a new .xlsx file while preserving the original.
+class Program
 {
-    // The sample loads an existing Excel file (or creates a new workbook if the file is missing), adds a custom document property named "ProjectId" with the integer value 12345 using the Workbook.CustomDocumentProperties.Add method, and saves the workbook back to the same path.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main()
+        // Determine the input Excel file path.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise the program expects a file named "input.xlsx" in the working directory.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+        if (!File.Exists(inputPath))
         {
-            // Path to the Excel file
-            string inputPath = "input.xlsx";
+            Console.Error.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the collection of custom document properties.
+            CustomDocumentPropertyCollection customProps = workbook.Worksheets.CustomDocumentProperties;
+
+            // Define the integer identifier for the project.
+            // In a real scenario this could be read from a database, another file, or passed via args.
+            int projectId = 12345;
+            const string propertyName = "ProjectId";
+
+            // Add the property if it does not exist; otherwise update its value.
+            if (customProps.Contains(propertyName))
             {
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                else
-                {
-                    workbook = new Workbook(); // creates a default workbook
-                }
-
-                // Add a custom document property named "ProjectId" with an integer value
-                // Use the overload that accepts name and value (isLinkToContent defaults to false)
-                workbook.CustomDocumentProperties.Add("ProjectId", 12345);
-
-                // Save the workbook (overwrites the original file or creates a new one)
-                workbook.Save(inputPath);
+                DocumentProperty existingProp = customProps[propertyName];
+                existingProp.Value = projectId;
+                Console.WriteLine($"Updated existing custom property \"{propertyName}\" to {projectId}.");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // The overload Add(string, int) creates a property of type PropertyType.Number.
+                customProps.Add(propertyName, projectId);
+                Console.WriteLine($"Added custom property \"{propertyName}\" with value {projectId}.");
             }
+
+            // Save the modified workbook to a new file to avoid overwriting the original.
+            string outputPath = Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? string.Empty,
+                Path.GetFileNameWithoutExtension(inputPath) + "_withProjectId.xlsx");
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any unexpected errors.
+            Console.Error.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

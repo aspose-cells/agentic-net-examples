@@ -1,60 +1,70 @@
-// Title: Saving an Aspose.Cells workbook that contains a customized column chart to XLSX using C#
-// Common Searches: C# code to export an Aspose.Cells workbook with a column chart to an .xlsx file | How to use Aspose.Cells SaveFormat.Xlsx to write a chart workbook in .NET | Aspose.Cells example for saving a workbook with customized chart colors to XLSX | Write a workbook containing a column chart to disk with Aspose.Cells in C#
-// Tags: Aspose.Cells save workbook with chart to XLSX | C# column chart customization Aspose.Cells | Aspose.Cells SaveFormat.Xlsx usage | export chart workbook Aspose.Cells .NET | custom series color Aspose.Cells chart
+// Title: How to save a workbook containing a customized column chart to XLSX with Aspose.Cells for .NET
+// Common Searches: asp.net c# save workbook with column chart to xlsx using aspose.cells | example code to export a customized chart to an Excel file with Aspose.Cells | how to add titles and style to a column chart and save as xlsx in C# | asp.net create chart, set axis titles, apply style, then workbook.Save in Aspose.Cells | save workbook with chart to xlsx without losing formatting Aspose.Cells C#
+// Tags: Aspose.Cells workbook.Save to XLSX | Aspose.Cells create column chart | Aspose.Cells chart customization C# | Aspose.Cells add NSeries with categories | Aspose.Cells set chart titles and style
 
 using System;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts; // Required for Chart and ChartType
 
-// The sample creates a new workbook, populates cells A1:B4 with sample data, adds a column chart, customizes its title and series color, and then saves the workbook as 'CustomizedChart.xlsx' in XLSX format using Aspose.Cells' Workbook.Save method with SaveFormat.Xlsx.
-class Program
+namespace AsposeCellsChartSaveExample
 {
-    static void Main()
+    // The example creates a new Workbook, fills it with month and sales data, adds a column chart, customizes the chart title, axis titles, and style, and then saves the workbook as 'CustomizedChartWorkbook.xlsx' using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Define output file path
+            string outputPath = "CustomizedChartWorkbook.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Populate sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
+                // 2. Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DataSheet";
 
-            // Add a column chart to the worksheet (position: rows 5-20, columns 0-10)
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // 3. Populate sample data for the chart
+                worksheet.Cells["A1"].PutValue("Month");
+                worksheet.Cells["B1"].PutValue("Sales");
 
-            // Set chart title
-            chart.Title.Text = "Sample Column Chart";
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+                double[] sales = { 1200.5, 1500.0, 1100.75, 1800.25, 1600.0 };
 
-            // Add series data (values from B2:B4) and category labels (A2:A4)
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
+                for (int i = 0; i < months.Length; i++)
+                {
+                    worksheet.Cells[i + 1, 0].PutValue(months[i]); // Column A
+                    worksheet.Cells[i + 1, 1].PutValue(sales[i]); // Column B
+                }
 
-            // Optional: customize series appearance
-            chart.NSeries[0].Area.ForegroundColor = Color.Blue;
+                // 4. Add a column chart to the worksheet
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 7, 0, 22, 7);
+                Chart chart = worksheet.Charts[chartIndex];
 
-            // Determine output file path
-            string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "CustomizedChart.xlsx");
+                // 5. Customize the chart
+                chart.Title.Text = "Monthly Sales Overview";
+                chart.CategoryAxis.Title.Text = "Month";
+                chart.ValueAxis.Title.Text = "Sales (USD)";
 
-            // Save the workbook in XLSX format
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Add data series (B2:B6) with categories (A2:A6)
+                chart.NSeries.Add("B2:B6", true);
+
+                // Apply a predefined style (built‑in style index 2)
+                chart.Style = 2;
+
+                // 6. Save the workbook to XLSX format
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook with customized chart saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating or saving the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

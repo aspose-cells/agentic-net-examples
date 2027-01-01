@@ -1,89 +1,129 @@
-// Title: C# code to aggregate built‑in document properties from multiple Excel workbooks into a single summary worksheet using Aspose.Cells
-// Common Searches: Aspose.Cells C# read built‑in document properties from a list of Excel files | How to create a summary worksheet that lists workbook metadata with Aspose.Cells .NET | C# aggregate Excel file properties into one report using Aspose.Cells | Generate a consolidated built‑in properties report for several XLSX workbooks in C# | Iterate over multiple workbooks and export document properties to a new Excel file with Aspose.Cells
-// Tags: read built-in document properties Aspose.Cells | write summary worksheet Aspose.Cells | aggregate workbook metadata C# | consolidate Excel properties Aspose.Cells | auto-fit columns Aspose.Cells | load multiple workbooks Aspose.Cells
+// Title: Create a consolidated Excel report of built‑in document properties from multiple workbooks using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# read built‑in document properties from all Excel files in a folder and export to a summary workbook | How to generate a metadata summary spreadsheet for multiple .xlsx files with Aspose.Cells .NET | C# code to aggregate author, title, and other built‑in properties from several Excel workbooks into one report | Using Aspose.Cells to list workbook built‑in properties across a directory of Excel files | Create an Excel file that lists file name and built‑in properties for each workbook using Aspose.Cells in C#
+// Tags: read built-in document properties Aspose.Cells | aggregate workbook metadata to summary Excel | generate property report for multiple .xlsx files | auto-fit columns Aspose.Cells summary workbook | process Excel files in directory C# Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
 namespace BuiltInPropertiesAggregator
 {
-    // The example loads a collection of Excel files, extracts each workbook's BuiltInDocumentProperties, and writes the workbook name, property name, and value to a new workbook's "Summary" sheet. It adds a header row, appends rows for every property, auto‑fits columns for readability, and saves the consolidated report as an XLSX file while handling missing files and processing errors.
+    // The example scans a given folder for Excel workbooks, opens each file with Aspose.Cells, extracts all built‑in document properties, and writes them into a new summary workbook. The first column contains the source file name, subsequent columns are dynamically created from the property names discovered in the first workbook, and missing values are left blank. Columns are auto‑fitted for readability, and the consolidated report is saved as an .xlsx file.
     class Program
     {
         static void Main(string[] args)
         {
-            // List of source workbook file paths to aggregate.
-            // Replace these paths with the actual locations of your Excel files.
-            List<string> sourceFiles = new List<string>
+            // Determine input folder and output file from command‑line arguments or use defaults.
+            string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
+            string outputFile = args.Length > 1 ? args[1] : "BuiltInPropertiesSummary.xlsx";
+
+            if (!Directory.Exists(inputFolder))
             {
-                @"C:\Data\Workbook1.xlsx",
-                @"C:\Data\Workbook2.xlsx",
-                @"C:\Data\Workbook3.xlsx"
-            };
+                Console.Error.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
+                return;
+            }
 
-            // Create a new workbook that will hold the consolidated report.
-            Workbook summaryWorkbook = new Workbook();
-
-            // Access the first (default) worksheet and rename it to "Summary".
-            Worksheet summarySheet = summaryWorkbook.Worksheets[0];
-            summarySheet.Name = "Summary";
-
-            // Write header row.
-            summarySheet.Cells[0, 0].PutValue("Workbook");
-            summarySheet.Cells[0, 1].PutValue("Property Name");
-            summarySheet.Cells[0, 2].PutValue("Value");
-
-            int currentRow = 1; // Start writing data from the second row.
-
-            // Iterate over each source workbook.
-            foreach (string filePath in sourceFiles)
+            // Supported Excel extensions.
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".csv" };
+            string[] files = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            List<string> workbookFiles = new List<string>();
+            foreach (var f in files)
             {
-                if (!File.Exists(filePath))
+                if (Array.Exists(extensions, e => e.Equals(Path.GetExtension(f), StringComparison.OrdinalIgnoreCase)))
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
+                    workbookFiles.Add(f);
                 }
+            }
 
+            if (workbookFiles.Count == 0)
+            {
+                Console.Error.WriteLine($"Error: No workbook files found in \"{inputFolder}\".");
+                return;
+            }
+
+            // Prepare the summary workbook.
+            Workbook summaryWb = new Workbook();
+            Worksheet summaryWs = summaryWb.Worksheets[0];
+            summaryWs.Name = "Summary";
+
+            // Header row will be written after we know which built‑in properties exist.
+            int headerRow = 0;
+            int fileNameCol = 0;
+
+            // This list will hold the names of built‑in properties (e.g., Author, Title, etc.).
+            List<string> propertyNames = null;
+
+            // Write the first column header.
+            summaryWs.Cells[headerRow, fileNameCol].PutValue("FileName");
+
+            int currentRow = 1; // Data starts from the second row.
+
+            foreach (var filePath in workbookFiles)
+            {
                 try
                 {
-                    // Load the source workbook.
-                    Workbook sourceWorkbook = new Workbook(filePath);
-
-                    // Retrieve built‑in document properties.
-                    var properties = sourceWorkbook.BuiltInDocumentProperties;
-
-                    // Iterate through all built‑in properties.
-                    foreach (var prop in properties)
+                    using (Workbook wb = new Workbook(filePath))
                     {
-                        // Write workbook name, property name, and property value to the summary sheet.
-                        summarySheet.Cells[currentRow, 0].PutValue(Path.GetFileName(filePath));
-                        summarySheet.Cells[currentRow, 1].PutValue(prop.Name);
-                        summarySheet.Cells[currentRow, 2].PutValue(prop.Value?.ToString() ?? string.Empty);
+                        BuiltInDocumentPropertyCollection builtInProps = wb.BuiltInDocumentProperties;
+
+                        // Initialise propertyNames on the first successful workbook.
+                        if (propertyNames == null)
+                        {
+                            propertyNames = new List<string>();
+                            foreach (DocumentProperty prop in builtInProps)
+                            {
+                                propertyNames.Add(prop.Name);
+                            }
+
+                            // Write property names as column headers.
+                            for (int i = 0; i < propertyNames.Count; i++)
+                            {
+                                summaryWs.Cells[headerRow, fileNameCol + 1 + i].PutValue(propertyNames[i]);
+                            }
+                        }
+
+                        // Write file name.
+                        summaryWs.Cells[currentRow, fileNameCol].PutValue(Path.GetFileName(filePath));
+
+                        // Write each property value.
+                        for (int i = 0; i < propertyNames.Count; i++)
+                        {
+                            string propName = propertyNames[i];
+                            // Some built‑in properties may be missing; handle gracefully.
+                            if (builtInProps.Contains(propName))
+                            {
+                                object value = builtInProps[propName].Value;
+                                summaryWs.Cells[currentRow, fileNameCol + 1 + i].PutValue(value?.ToString() ?? string.Empty);
+                            }
+                            else
+                            {
+                                summaryWs.Cells[currentRow, fileNameCol + 1 + i].PutValue(string.Empty);
+                            }
+                        }
+
                         currentRow++;
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.Error.WriteLine($"Failed to process \"{filePath}\": {ex.Message}");
+                    // Continue with the next file.
                 }
             }
 
-            // Auto‑fit columns for better readability.
-            summarySheet.AutoFitColumns();
-
-            // Save the consolidated report to a new Excel file.
-            string outputPath = @"C:\Data\BuiltInPropertiesSummary.xlsx";
+            // Auto‑fit all columns for better readability.
+            summaryWs.AutoFitColumns();
 
             try
             {
-                summaryWorkbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Summary report generated successfully at: {outputPath}");
+                summaryWb.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Summary workbook saved successfully to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save summary workbook: {ex.Message}");
+                Console.Error.WriteLine($"Failed to save summary workbook: {ex.Message}");
             }
         }
     }

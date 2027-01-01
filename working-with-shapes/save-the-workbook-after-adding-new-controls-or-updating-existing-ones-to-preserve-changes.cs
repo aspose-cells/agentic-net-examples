@@ -1,63 +1,96 @@
-// Title: Add a Form Control button to an Excel worksheet and save the workbook using Aspose.Cells for .NET
-// Common Searches: how to insert a form control button into an Excel sheet with Aspose.Cells C# | saving changes to shapes after adding a button in Aspose.Cells .NET | Aspose.Cells C# add button control and preserve it on workbook save | create or load a workbook then add a form control button using Aspose.Cells | Aspose.Cells example for adding a button shape and saving the file
-// Tags: form control button insertion Aspose.Cells | worksheet shape addition C# | save workbook with updated shapes Aspose.Cells | retain Excel controls after save Aspose.Cells | button size configuration Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an existing Excel file (or creates a new workbook), adds a Form Control button shape to the first worksheet with specified position and dimensions, sets its caption, and then saves the workbook to preserve the newly added control.
-class Program
+namespace AsposeCellsControlDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path where the resulting workbook will be saved
+            string outputPath = "ControlsDemo.xlsx";
 
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // ------------------------------------------------------------
+                // 2. Add a CheckBox control to cell A1
+                // ------------------------------------------------------------
+                // Parameters: upperLeftRow, upperLeftColumn, height (pixels), width (pixels)
+                int checkBoxRow = 0;      // Row 0 => A1
+                int checkBoxColumn = 0;   // Column 0 => A1
+                int checkBoxHeight = 20;
+                int checkBoxWidth = 120;
+
+                // Add the checkbox and obtain its index
+                int checkBoxIndex = sheet.CheckBoxes.Add(checkBoxRow, checkBoxColumn, checkBoxHeight, checkBoxWidth);
+                CheckBox checkBox = sheet.CheckBoxes[checkBoxIndex];
+
+                // Set properties (use Value instead of non‑existent Checked)
+                checkBox.Value = true;               // Initially checked
+                checkBox.LinkedCell = "B1";           // Link state to cell B1
+                checkBox.Text = "I accept the terms"; // Display text
+                checkBox.Shadow = false;             // No shadow
+
+                // ------------------------------------------------------------
+                // 3. Add a ComboBox (shape) control to the sheet
+                // ------------------------------------------------------------
+                // Populate a range that will serve as the list items
+                sheet.Cells["A2"].PutValue("Option 1");
+                sheet.Cells["A3"].PutValue("Option 2");
+                sheet.Cells["A4"].PutValue("Option 3");
+
+                // AddComboBox signature:
+                // AddComboBox(int upperLeftRow, int upperLeftColumn,
+                //              int lowerRightRow, int lowerRightColumn,
+                //              int height, int width)
+                int comboUpperLeftRow = 2;   // Row 2 => C3 (zero‑based)
+                int comboUpperLeftColumn = 0;
+                int comboLowerRightRow = 2;
+                int comboLowerRightColumn = 0;
+                int comboHeight = 22;
+                int comboWidth = 100;
+
+                ComboBox comboBox = sheet.Shapes.AddComboBox(
+                    comboUpperLeftRow,
+                    comboUpperLeftColumn,
+                    comboLowerRightRow,
+                    comboLowerRightColumn,
+                    comboHeight,
+                    comboWidth);
+
+                // Set properties for the shape‑based ComboBox
+                comboBox.LinkedCell = "C1";          // Store selected value in C1
+                comboBox.InputRange = "A2:A4";      // Use the range created above
+                comboBox.SelectedIndex = 0;         // Select first item by default
+                comboBox.DropDownLines = 3;          // Show three lines in dropdown
+                comboBox.Text = "Choose an option"; // Placeholder text (optional)
+
+                // ------------------------------------------------------------
+                // 4. Update an existing control (change the checkbox text)
+                // ------------------------------------------------------------
+                // Retrieve the first checkbox again (demonstrates update)
+                CheckBox existingCheckBox = sheet.CheckBoxes[0];
+                existingCheckBox.Text = "Terms accepted";
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook to preserve the added/updated controls
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // -------------------------------------------------
-            // Add a new button control (Form Control) to the sheet
-            // -------------------------------------------------
-            // Parameters: upper left row, upper left column,
-            // upper left row offset (pixels), upper left column offset (pixels),
-            // height (pixels), width (pixels)
-            Button button = sheet.Shapes.AddButton(
-                1,          // upper left row (zero‑based)
-                1,          // upper left column (zero‑based)
-                0,          // upper left row offset
-                0,          // upper left column offset
-                50,         // height
-                100);       // width
-
-            // Set the button's display text.
-            button.Text = "Click Me";
-
-            // -------------------------------------------------
-            // Save the workbook to preserve the added/updated controls
-            // -------------------------------------------------
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

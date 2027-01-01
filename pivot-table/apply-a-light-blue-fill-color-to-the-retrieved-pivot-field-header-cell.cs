@@ -1,81 +1,94 @@
-// Title: Apply a light blue solid fill to a pivot table row field header cell with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set background color of pivot table row header cell | How to change pivot field header style to light blue using Aspose.Cells | C# code to apply solid fill to first row field header in an Excel pivot table | Using Aspose.Cells to format pivot table header cell color in .NET | Apply light blue fill to pivot table header in a workbook with Aspose.Cells
-// Tags: pivot table header cell background Aspose.Cells | set solid fill color C# Aspose.Cells | format pivot row field header .NET | apply light blue style to Excel cell Aspose | modify pivot table cell style using Aspose.Cells
+// Title: How to apply a light blue fill to a pivot table header cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set background color of pivot table header cell | Retrieve pivot field header by display name and apply style in .NET | Change pivot data field header fill to light blue using Aspose.Cells | Apply solid fill pattern to pivot table header cell programmatically | Style pivot table header cell with custom color in C# Aspose.Cells
+// Tags: pivot header cell style Aspose.Cells | solid background fill for pivot field | C# GetCellByDisplayName styling | light blue fill color in Excel pivot table | Aspose.Cells style object pattern solid
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+namespace PivotHeaderFillDemo
 {
-    // Loads an existing workbook, accesses the first pivot table, retrieves the first row field header cell, applies a light blue solid background fill to that cell using Aspose.Cells styling APIs, and saves the modified workbook.
+    // The example creates a workbook, adds sample data, builds a pivot table on A1:C5, renames the data field to "Total Sales", refreshes and calculates the pivot, retrieves the header cell by its display name using GetCellByDisplayName, creates a style with a LightBlue solid fill and bold font, applies the style to the header cell, and saves the workbook as PivotHeaderLightBlue.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // 1. Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            try
+            // 2. Populate sample data for the pivot table
+            // Header row
+            cells["A1"].Value = "Product";
+            cells["B1"].Value = "Region";
+            cells["C1"].Value = "Sales";
+
+            // Data rows
+            cells["A2"].Value = "Apple";
+            cells["B2"].Value = "North";
+            cells["C2"].Value = 1200;
+
+            cells["A3"].Value = "Apple";
+            cells["B3"].Value = "South";
+            cells["C3"].Value = 850;
+
+            cells["A4"].Value = "Orange";
+            cells["B4"].Value = "North";
+            cells["C4"].Value = 950;
+
+            cells["A5"].Value = "Orange";
+            cells["B5"].Value = "South";
+            cells["C5"].Value = 1100;
+
+            // 3. Add a pivot table based on the data range
+            // The source range is A1:C5 (including headers)
+            int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+            // 4. Add fields to the pivot table
+            // Row field: Product
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            // Column field: Region
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            // Data field: Sales
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // 5. Set a custom display name for the data field (this will be the header we target)
+            pivot.DataFields[0].DisplayName = "Total Sales";
+
+            // 6. Refresh and calculate the pivot table so that the header cell exists
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // 7. Retrieve the header cell by its display name
+            string headerDisplayName = "Total Sales";
+            Cell headerCell = pivot.GetCellByDisplayName(headerDisplayName);
+
+            if (headerCell == null)
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found in the worksheet.");
-                    return;
-                }
-
-                // Retrieve the first pivot table
-                PivotTable pivotTable = worksheet.PivotTables[0];
-
-                // Ensure the pivot table has at least one row field
-                if (pivotTable.RowFields.Count == 0)
-                {
-                    Console.WriteLine("Pivot table has no row fields.");
-                    return;
-                }
-
-                // Get the cell that contains the first row field header.
-                // The header is located at the start of the pivot table's row range.
-                CellArea rowArea = pivotTable.RowRange;
-                Cell headerCell = worksheet.Cells[rowArea.StartRow, rowArea.StartColumn];
-
-                // Apply a light blue solid fill to the header cell
-                Style headerStyle = headerCell.GetStyle();
-                headerStyle.ForegroundColor = Color.LightBlue;
-                headerStyle.Pattern = BackgroundType.Solid;
-                headerCell.SetStyle(headerStyle);
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Unable to locate the header cell for display name \"{headerDisplayName}\".");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // 8. Create a style with a light blue fill
+                Style lightBlueStyle = workbook.CreateStyle();
+                lightBlueStyle.ForegroundColor = Color.LightBlue;
+                lightBlueStyle.Pattern = BackgroundType.Solid;
+                // Optional: make the font bold for better visibility
+                lightBlueStyle.Font.IsBold = true;
+
+                // 9. Apply the style to the retrieved header cell
+                headerCell.SetStyle(lightBlueStyle);
+
+                Console.WriteLine($"Applied light blue fill to cell {headerCell.Name} (Row {headerCell.Row}, Column {headerCell.Column}).");
             }
+
+            // 10. Save the workbook to verify the result
+            string outputPath = "PivotHeaderLightBlue.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
     }
 }

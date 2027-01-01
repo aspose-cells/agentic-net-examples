@@ -1,66 +1,114 @@
-// Title: Move a range with formulas from Sheet1 to Sheet2 and automatically refresh external references using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells move a range that contains formulas to another worksheet | How to copy cells and preserve formula references with Aspose.Cells | Recalculate workbook after moving a range between sheets in Aspose.Cells | Delete source range after copying it to a different sheet using Aspose.Cells C# | Update external formula links automatically when moving cells with Aspose.Cells
-// Tags: move range with formulas Aspose.Cells | copy range between worksheets C# | recalculate formulas after range relocation | delete source range shift none Aspose.Cells | refresh external references Excel Aspose.Cells
+// Title: Move a range with formulas from Sheet1 to Sheet2 and refresh external workbook links using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# move range with formulas to another worksheet | How to update external workbook links after moving cells in Aspose.Cells | Copy cells preserving external references with Aspose.Cells .NET | Recalculate formulas after transferring a range between sheets in Aspose.Cells | Clear original range after moving cells using Aspose.Cells C# example
+// Tags: move range with formulas Aspose.Cells | update linked data source external workbook Aspose.Cells | copy cells preserving external references C# | clear source range after move Aspose.Cells | recalculate workbook formulas Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads or creates an Excel workbook, copies a formula‑filled range (A1:C10) from Sheet1 to D5 on Sheet2, deletes the original cells, recalculates all formulas to adjust external references, and saves the updated file.
-class MoveRangeWithFormulaUpdate
+namespace MoveRangeWithFormulas
 {
-    static void Main()
+    // This C# example creates an external workbook, builds a main workbook with Sheet1 and Sheet2, adds values and formulas (including an external reference) on Sheet1, copies cells A1:C1 to Sheet2 while preserving formulas, clears the original cells, loads the external workbook and calls UpdateLinkedDataSource to refresh the external link, recalculates all formulas, outputs verification values, and saves the main workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "Input.xlsx";
-            const string outputPath = "Output.xlsx";
-
-            // Ensure the input file exists; if not, create a minimal workbook.
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Prepare file paths
+                string outputDir = Directory.GetCurrentDirectory();
+                string externalPath = Path.Combine(outputDir, "ExternalWorkbook.xlsx");
+                string mainPath = Path.Combine(outputDir, "MainWorkbook.xlsx");
+
+                // -----------------------------------------------------------------
+                // Step 1: Create an external workbook that will be referenced
+                // -----------------------------------------------------------------
+                Workbook externalWb = new Workbook();
+                Worksheet externalSheet = externalWb.Worksheets[0];
+                externalSheet.Name = "Data";
+                externalSheet.Cells["A1"].PutValue(999); // Value to be referenced
+                externalWb.Save(externalPath, SaveFormat.Xlsx);
+                Console.WriteLine($"External workbook created at: {externalPath}");
+
+                // -----------------------------------------------------------------
+                // Step 2: Create the main workbook with Sheet1 and Sheet2
+                // -----------------------------------------------------------------
+                Workbook mainWb = new Workbook();
+                Worksheet sheet1 = mainWb.Worksheets[0];
+                sheet1.Name = "Sheet1";
+                Worksheet sheet2 = mainWb.Worksheets.Add("Sheet2");
+
+                // Populate Sheet1 with data and formulas
+                sheet1.Cells["A1"].PutValue(10);
+                sheet1.Cells["B1"].PutValue(20);
+                // Simple formula that adds A1 and B1
+                sheet1.Cells["C1"].Formula = "=A1+B1";
+
+                // Formula that references the external workbook
+                sheet1.Cells["D1"].Formula = $"='[{Path.GetFileName(externalPath)}]Data'!A1";
+
+                Console.WriteLine("Main workbook initial content created.");
+
+                // -----------------------------------------------------------------
+                // Step 3: Move the range A1:C1 from Sheet1 to Sheet2 at A1
+                // -----------------------------------------------------------------
+                // Copy each cell manually (preserves formulas, values, styles)
+                for (int col = 0; col < 3; col++)
+                {
+                    Cell src = sheet1.Cells[0, col];   // Row 0 = A1
+                    Cell dest = sheet2.Cells[0, col];
+                    dest.Copy(src);
+                }
+
+                // Clear the original range (row 0, columns 0‑2)
+                sheet1.Cells.ClearRange(0, 0, 1, 3);
+
+                Console.WriteLine("Range A1:C1 moved from Sheet1 to Sheet2.");
+
+                // -----------------------------------------------------------------
+                // Step 4: Update external links so that the reference to ExternalWorkbook.xlsx is refreshed
+                // -----------------------------------------------------------------
+                if (File.Exists(externalPath))
+                {
+                    // Load the external workbook again (ensuring FileName is set for matching)
+                    Workbook externalForUpdate = new Workbook(externalPath);
+                    externalForUpdate.FileName = externalPath;
+
+                    // Update linked data sources in the main workbook
+                    mainWb.UpdateLinkedDataSource(new Workbook[] { externalForUpdate });
+                    Console.WriteLine("External links updated.");
+                }
+                else
+                {
+                    Console.WriteLine("External workbook not found; skipping link update.");
+                }
+
+                // -----------------------------------------------------------------
+                // Step 5: Recalculate formulas in the main workbook
+                // -----------------------------------------------------------------
+                mainWb.CalculateFormula();
+                Console.WriteLine("Formulas recalculated.");
+
+                // -----------------------------------------------------------------
+                // Step 6: Output some results to verify correct behavior
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Sheet2!A1 (was Sheet1!A1): {sheet2.Cells["A1"].Value}");
+                Console.WriteLine($"Sheet2!B1 (was Sheet1!B1): {sheet2.Cells["B1"].Value}");
+                Console.WriteLine($"Sheet2!C1 (formula =A1+B1): {sheet2.Cells["C1"].Value}");
+                Console.WriteLine($"Sheet1!D1 (external reference): {sheet1.Cells["D1"].Value}");
+
+                // -----------------------------------------------------------------
+                // Step 7: Save the main workbook
+                // -----------------------------------------------------------------
+                mainWb.Save(mainPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Main workbook saved at: {mainPath}");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
-                workbook.Worksheets.Add("Sheet2");
-                workbook.Save(inputPath);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Get source and destination worksheets
-            Worksheet sheet1 = workbook.Worksheets["Sheet1"];
-            Worksheet sheet2 = workbook.Worksheets["Sheet2"];
-
-            // Define the range to move (A1:C10)
-            int firstRow = 0;      // zero‑based index for row 1
-            int firstColumn = 0;   // zero‑based index for column A
-            int totalRows = 10;    // number of rows to move
-            int totalColumns = 3;  // number of columns to move (A‑C)
-
-            // Destination start cell in Sheet2 (D5)
-            int destRow = 4;       // zero‑based index for row 5
-            int destColumn = 3;    // zero‑based index for column D
-
-            // Copy the range from Sheet1 to Sheet2
-            Aspose.Cells.Range srcRange = sheet1.Cells.CreateRange(firstRow, firstColumn, totalRows, totalColumns);
-            Aspose.Cells.Range destRange = sheet2.Cells.CreateRange(destRow, destColumn, totalRows, totalColumns);
-            srcRange.Copy(destRange);
-
-            // Delete the original range from Sheet1 (move operation)
-            sheet1.Cells.DeleteRange(firstRow, firstColumn, totalRows, totalColumns, ShiftType.None);
-
-            // Recalculate formulas to reflect any changes
-            workbook.CalculateFormula();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

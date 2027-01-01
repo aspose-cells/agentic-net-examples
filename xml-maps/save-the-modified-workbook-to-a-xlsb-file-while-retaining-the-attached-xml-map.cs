@@ -1,69 +1,75 @@
-// Title: Save a modified Excel workbook as XLSB while preserving XML maps using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells save workbook to .xlsb and keep existing XML maps | How to retain XML map when converting .xlsx to .xlsb with Aspose.Cells | Saving Excel file as binary format with XlsbSaveOptions without losing XML maps in .NET | Aspose.Cells XlsbSaveOptions ExportAllColumnIndexes example for preserving XML maps | Add a row to a worksheet and export to XLSB while maintaining XML map
-// Tags: Aspose.Cells XlsbSaveOptions ExportAllColumnIndexes usage | binary Excel export with XML map support | C# workbook modification and XLSB saving | preserve data mapping during XLSB conversion Aspose.Cells | save Excel as .xlsb without losing schema mapping
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx file that contains XML maps, logs the attached maps, adds a new data row to the first worksheet, and then saves the workbook as an .xlsb file using XlsbSaveOptions with ExportAllColumnIndexes enabled and Level6 compression, ensuring the XML maps remain intact in the binary output.
-class Program
+namespace AsposeCellsXmlMapXlsbSave
 {
-    static void Main()
+    class Program
     {
-        // Paths – adjust as needed
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsb";
-
-        // Verify the source file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-            return;
-        }
+            // Define input and output file paths
+            string inputPath = "input_with_xmlmap.xlsx";
+            string outputPath = "output_with_xmlmap.xlsb";
 
-        try
-        {
-            // Load the workbook that already contains an XML map
-            Workbook workbook = new Workbook(inputPath);
-
-            // Check for attached XML maps
-            if (workbook.Worksheets.XmlMaps.Count == 0)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("Warning: No XML maps are attached to the workbook. The saved XLSB will not contain any map.");
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+                return;
             }
-            else
+
+            try
             {
-                Console.WriteLine($"Workbook contains {workbook.Worksheets.XmlMaps.Count} XML map(s):");
-                foreach (XmlMap map in workbook.Worksheets.XmlMaps)
+                // Load the workbook that already contains an XML map
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure that at least one XML map is attached
+                if (workbook.Worksheets.XmlMaps.Count == 0)
                 {
-                    Console.WriteLine($"  - Name: {map.Name}, Root Element: {map.RootElementName}");
+                    Console.WriteLine("Warning: No XML maps found in the workbook. The saved XLSB will not contain any XML map.");
                 }
+                else
+                {
+                    // Display information about the first XML map
+                    XmlMap firstMap = workbook.Worksheets.XmlMaps[0];
+                    Console.WriteLine($"XML Map found: Name = '{firstMap.Name}', RootElement = '{firstMap.RootElementName}'");
+                }
+
+                // Perform some modifications to demonstrate that the workbook is changed
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Example modification: add a timestamp in cell A1
+                cells["A1"].PutValue($"Modified on {DateTime.Now:G}");
+
+                // Example modification: add a new row of sample data
+                int lastRow = cells.MaxDataRow + 1;
+                cells[lastRow, 0].PutValue("SampleItem");
+                cells[lastRow, 1].PutValue(12345);
+
+                // Recalculate formulas if any
+                workbook.CalculateFormula();
+
+                // Prepare XlsbSaveOptions to retain XML maps (default behavior retains them)
+                XlsbSaveOptions saveOptions = new XlsbSaveOptions
+                {
+                    // Optional: set compression type or other options as needed
+                    CompressionType = OoxmlCompressionType.Level6,
+                    ExportAllColumnIndexes = true,
+                    ClearData = false,
+                    CreateDirectory = true
+                };
+
+                // Save the workbook as XLSB
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}' with XML map retained.");
             }
-
-            // ----- Modify the workbook -----
-            // Example: add a new data row to the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            int newRow = sheet.Cells.MaxDataRow + 1; // place after existing data
-            sheet.Cells[newRow, 0].PutValue("NewItem");
-            sheet.Cells[newRow, 1].PutValue(12345);
-            Console.WriteLine($"Added new row at index {newRow}.");
-
-            // ----- Save as XLSB while retaining the XML map -----
-            XlsbSaveOptions saveOptions = new XlsbSaveOptions
+            catch (Exception ex)
             {
-                // Export all column indexes to keep the structure identical to the source
-                ExportAllColumnIndexes = true,
-                // Use a reasonable compression level (default is Level6)
-                CompressionType = OoxmlCompressionType.Level6
-            };
-
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully saved as \"{outputPath}\" with the XML map preserved.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

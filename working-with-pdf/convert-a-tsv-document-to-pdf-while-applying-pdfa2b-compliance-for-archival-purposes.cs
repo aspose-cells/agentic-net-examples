@@ -1,85 +1,64 @@
-// Title: Convert a TSV file to PDF/A‑2b using Aspose.Cells for .NET (C#) with intermediate XLSX conversion
-// Common Searches: how to convert a TSV file to PDF/A-2b with Aspose.Cells in C# | Aspose.Cells C# example for saving workbook as PDF/A-2b | convert tab separated values to PDF/A-2b using Aspose.Cells TextConverter | C# code to embed fonts and set PDF/A-2b compliance when exporting Excel to PDF | remove intermediate XLSX after converting TSV to PDF/A-2b with Aspose.Cells
-// Tags: TSV to XLSX conversion using Aspose.Cells TextConverter | Workbook.Save PDF/A-2b with PdfSaveOptions | embed fonts PDF/A compliance Aspose.Cells | one page per sheet PDF export Aspose.Cells | cleanup intermediate files C# Aspose.Cells workflow
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.LowCode;
 using Aspose.Cells.Rendering;
 
-namespace TsvToPdfA2b
+namespace AsposeCellsTsvToPdfA2b
 {
-    // The sample checks for an input TSV file, creates one if missing, converts it to an intermediate XLSX workbook via Aspose.Cells.TextConverter, loads the workbook, configures PdfSaveOptions for PDF/A‑2b compliance (including font embedding and one‑page‑per‑sheet), saves the result as a PDF/A‑2b file, and finally deletes the temporary XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define file paths
-            string tsvPath = "input.tsv";
-            string intermediateXlsxPath = "intermediate.xlsx";
-            string pdfOutputPath = "output.pdf";
+            // Define input TSV and output PDF file paths
+            string inputTsvPath = "input.tsv";
+            string outputPdfPath = "output.pdf";
 
             try
             {
-                // Ensure the TSV file exists; if not, create a sample file
-                if (!File.Exists(tsvPath))
+                // Ensure the input TSV file exists; if not, create a simple sample file
+                if (!File.Exists(inputTsvPath))
                 {
-                    Console.WriteLine($"TSV file not found at '{tsvPath}'. Creating a sample TSV file.");
+                    Console.WriteLine($"Input file \"{inputTsvPath}\" not found. Creating a sample TSV file.");
                     string[] sampleLines =
                     {
-                        "Name\tAge\tCountry",
-                        "Alice\t30\tUSA",
-                        "Bob\t25\tCanada",
-                        "Charlie\t35\tUK"
+                        "Name\tQuantity\tPrice",
+                        "Apple\t10\t0.5",
+                        "Banana\t5\t0.3",
+                        "Orange\t8\t0.4"
                     };
-                    File.WriteAllLines(tsvPath, sampleLines);
+                    File.WriteAllLines(inputTsvPath, sampleLines);
                 }
 
-                // Convert TSV to an intermediate XLSX workbook using TextConverter
-                Console.WriteLine("Converting TSV to XLSX...");
-                TextConverter.Process(tsvPath, intermediateXlsxPath);
-                Console.WriteLine($"TSV successfully converted to '{intermediateXlsxPath}'.");
+                // Load the TSV file into a Workbook using LoadOptions
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Tsv);
+                Workbook workbook = new Workbook(inputTsvPath, loadOptions);
 
-                // Load the workbook
-                Workbook workbook = new Workbook(intermediateXlsxPath);
+                // Optional: calculate any formulas that may be present
+                workbook.CalculateFormula();
 
                 // Configure PDF save options for PDF/A‑2b compliance
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
                 {
+                    // Set PDF/A‑2b compliance
                     Compliance = PdfCompliance.PdfA2b,
-                    // Optional: embed all fonts to satisfy PDF/A requirements
-                    EmbedStandardWindowsFonts = true,
-                    // Optional: set one page per sheet if desired
-                    OnePagePerSheet = true
+
+                    // Optional: one page per worksheet for better readability
+                    OnePagePerSheet = true,
+
+                    // Optional: embed standard Windows fonts (required for PDF/A)
+                    EmbedStandardWindowsFonts = true
                 };
 
-                // Save the workbook as PDF/A‑2b
-                Console.WriteLine("Saving workbook as PDF/A‑2b...");
-                workbook.Save(pdfOutputPath, pdfOptions);
-                Console.WriteLine($"PDF/A‑2b file created at '{pdfOutputPath}'.");
+                // Save the workbook as a PDF file with the specified options
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+
+                Console.WriteLine($"Conversion successful. PDF saved to \"{outputPdfPath}\" with PDF/A‑2b compliance.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred during conversion:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
-            }
-            finally
-            {
-                // Clean up the intermediate XLSX file if it exists
-                if (File.Exists(intermediateXlsxPath))
-                {
-                    try
-                    {
-                        File.Delete(intermediateXlsxPath);
-                        Console.WriteLine($"Deleted intermediate file '{intermediateXlsxPath}'.");
-                    }
-                    catch (Exception cleanupEx)
-                    {
-                        Console.WriteLine($"Failed to delete intermediate file: {cleanupEx.Message}");
-                    }
-                }
             }
         }
     }

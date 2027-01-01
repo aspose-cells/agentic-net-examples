@@ -1,32 +1,83 @@
-// Title: How to set a UNIQUE dynamic array formula in column E of every worksheet using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells apply UNIQUE(A:A) formula to column E on all worksheets | Iterate through workbook sheets and set a spill formula with Aspose.Cells | Programmatically add a dynamic array formula to each sheet in an Excel file using .NET | Set formula in cell E1 for every worksheet with Aspose.Cells library | How to assign a dynamic array formula across multiple worksheets in C#
-// Tags: Aspose.Cells set cell formula C# | dynamic array UNIQUE formula Excel | iterate worksheets Aspose.Cells | apply spill formula column E | C# write formula to workbook | Aspose.Cells dynamic array across sheets
+// Title: Apply an Excel SORT dynamic array formula to column E on every worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to set a SORT dynamic array formula in column E for all sheets with Aspose.Cells C# | Aspose.Cells iterate through worksheets and add Excel dynamic array formula programmatically | C# code to assign Excel SORT function to each worksheet column E using Aspose.Cells | determine last populated row and apply dynamic array formula with Aspose.Cells .NET | recalculate all formulas after inserting a dynamic array in an Aspose.Cells workbook
+// Tags: dynamic array formula assignment Aspose.Cells | Excel SORT function via Aspose.Cells C# | worksheet enumeration Aspose.Cells .NET | last populated row detection Aspose.Cells | formula recalculation Aspose.Cells workbook
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The code loads an existing workbook, defines the dynamic array formula =UNIQUE(A:A), loops through each worksheet, assigns the formula to cell E1 so the results spill down column E, and saves the modified workbook to a new file.
+// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, finds the last data row, builds a source range for column A, assigns a SORT dynamic array formula to cell E2, forces a full formula recalculation, and saves the updated file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Determine input and output file paths
+        string inputPath;
+        string outputPath;
 
-        // Define the dynamic array formula to be applied to column E
-        // Example: returns unique values from column A
-        string dynamicArrayFormula = "=UNIQUE(A:A)";
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        if (args.Length >= 1)
         {
-            // Apply the dynamic array formula to the first cell of column E (E1)
-            // The result will spill automatically into the cells below
-            Cell targetCell = sheet.Cells["E1"];
-            targetCell.Formula = dynamicArrayFormula;
+            inputPath = args[0];
+            outputPath = args.Length >= 2
+                ? args[1]
+                : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "output_" + Path.GetFileName(inputPath));
+        }
+        else
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> [output.xlsx]");
+            return;
         }
 
-        // Save the updated workbook to a new file
-        workbook.Save("output.xlsx");
+        // Validate input file existence
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through each worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Determine the last row that contains data in the worksheet
+                int lastDataRow = sheet.Cells.MaxDataRow; // zero‑based index
+
+                // If there is no data, skip this sheet
+                if (lastDataRow < 1) // assuming header in row 1
+                {
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no data rows. Skipping.");
+                    continue;
+                }
+
+                // Build the source range for the dynamic array formula.
+                // Example: sort all values in column A starting from row 2 to the last data row.
+                // Excel R1C1 style is not required; A1 style is sufficient.
+                string sourceRange = $"\"{sheet.Name}\"!A2:A{lastDataRow + 1}";
+
+                // Dynamic array formula using Excel's SORT function.
+                // The formula will spill results down column E starting at E2.
+                string dynamicArrayFormula = $"=SORT({sourceRange})";
+
+                // Apply the formula to cell E2 of the current worksheet.
+                sheet.Cells["E2"].Formula = dynamicArrayFormula;
+
+                Console.WriteLine($"Applied dynamic array formula to sheet \"{sheet.Name}\": {dynamicArrayFormula}");
+            }
+
+            // Recalculate all formulas in the workbook
+            workbook.CalculateFormula();
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+        }
     }
 }

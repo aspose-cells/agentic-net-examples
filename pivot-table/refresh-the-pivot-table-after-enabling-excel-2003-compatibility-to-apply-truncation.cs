@@ -1,83 +1,86 @@
-// Title: Refresh all pivot tables after enabling Excel 2003 compatibility with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set Excel 2003 compatibility and refresh pivot tables | How to programmatically refresh pivot tables after changing CompatibilityOptions in Aspose.Cells | Enable Excel2003 mode and update pivot cache using Aspose.Cells .NET | Set RefreshDataOnOpen for pivot tables with Aspose.Cells C# example | Refresh pivot tables in a workbook after applying Excel 2003 compatibility with Aspose.Cells
-// Tags: Excel2003 compatibility option Aspose.Cells | pivot table data refresh Aspose.Cells | RefreshData method Aspose.Cells | RefreshDataOnOpen property Aspose.Cells | programmatic pivot cache update .NET
+// Title: Refresh a PivotTable after setting Excel 2003 compatibility to truncate long text using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# how to refresh a pivot table after enabling Excel 2003 compatibility | truncate pivot table field values longer than 255 characters with Aspose.Cells | use IsExcel2003Compatible and recalculate pivot cache in C# example | RefreshData and CalculateData for pivot tables in Aspose.Cells .NET | enable Excel 2003 compatibility for pivot tables and apply truncation in C#
+// Tags: Aspose.Cells pivot table refresh data | Excel 2003 compatibility pivot truncation | IsExcel2003Compatible property C# | pivot cache string length limit Aspose.Cells | C# create pivot table with long text
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+namespace Pivot2003CompatibilityDemo
 {
-    // The sample loads a workbook, uses reflection to set the CompatibilityOptions to Excel2003 when available, iterates through each worksheet and its pivot tables to call RefreshData, optionally enables RefreshDataOnOpen, and saves the updated file.
+    // The example creates a workbook, adds source data containing a 300‑character description, builds a pivot table, explicitly enables Excel 2003 compatibility (which truncates strings over 255 characters), refreshes and calculates the pivot table to apply the truncation, and saves the result as Pivot2003Compatibility.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-                // Set Excel 2003 compatibility if the property exists
-                var settings = workbook.Settings;
-                var compatProp = settings.GetType().GetProperty("CompatibilityOptions");
-                if (compatProp != null && compatProp.CanWrite)
-                {
-                    var enumType = compatProp.PropertyType;
-                    var enumValue = Enum.Parse(enumType, "Excel2003");
-                    compatProp.SetValue(settings, enumValue);
-                }
+                // -------------------------------------------------
+                // 1. Prepare source data with a string longer than 255 characters
+                // -------------------------------------------------
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-                // Refresh all pivot tables in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    foreach (PivotTable pivot in sheet.PivotTables)
-                    {
-                        try
-                        {
-                            // Refresh the pivot table data
-                            pivot.RefreshData();
+                // Header row
+                dataSheet.Cells["A1"].PutValue("Category");
+                dataSheet.Cells["B1"].PutValue("Description");
 
-                            // If the RefreshDataOnOpen property exists, set it to true
-                            var refreshProp = pivot.GetType().GetProperty("RefreshDataOnOpen");
-                            if (refreshProp != null && refreshProp.CanWrite)
-                            {
-                                refreshProp.SetValue(pivot, true);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to refresh pivot '{pivot.Name}' on sheet '{sheet.Name}': {ex.Message}");
-                        }
-                    }
-                }
+                // Row 2 – short description
+                dataSheet.Cells["A2"].PutValue("Item1");
+                dataSheet.Cells["B2"].PutValue("Short description");
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Row 3 – long description (exceeds 255 characters)
+                dataSheet.Cells["A3"].PutValue("Item2");
+                string longText = new string('X', 300); // 300 characters
+                dataSheet.Cells["B3"].PutValue(longText);
 
-                // Save the updated workbook
-                workbook.Save(outputPath);
+                // -------------------------------------------------
+                // 2. Add a pivot table based on the source data
+                // -------------------------------------------------
+                Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+                // Define the source range (including headers)
+                string sourceRange = "A1:B3";
+                // Destination cell for the pivot table
+                string destinationCell = "A5";
+
+                int pivotIndex = pivotSheet.PivotTables.Add(sourceRange, destinationCell, "PivotTable1");
+                PivotTable pivotTable = pivotSheet.PivotTables[pivotIndex];
+
+                // Add fields: Category as Row, Description as Data (count)
+                pivotTable.AddFieldToArea(PivotFieldType.Row, 0);      // Column A – Category
+                pivotTable.AddFieldToArea(PivotFieldType.Data, 1);     // Column B – Description
+
+                // -------------------------------------------------
+                // 3. Enable Excel 2003 compatibility (truncates strings >255 chars)
+                // -------------------------------------------------
+                // The default is true, but we set it explicitly for clarity.
+                pivotTable.IsExcel2003Compatible = true;
+
+                // -------------------------------------------------
+                // 4. Refresh and calculate the pivot table so that truncation takes effect
+                // -------------------------------------------------
+                // RefreshData pulls the source data into the pivot cache.
+                // CalculateData computes the results and writes them to the worksheet.
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // -------------------------------------------------
+                // 5. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "Pivot2003Compatibility.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Pivot table refreshed with Excel 2003 compatibility enabled.");
+                Console.WriteLine("The long description should be truncated to 255 characters in the pivot cache.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

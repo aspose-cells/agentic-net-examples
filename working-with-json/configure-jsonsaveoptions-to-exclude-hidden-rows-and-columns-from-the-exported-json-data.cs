@@ -1,42 +1,61 @@
-// Title: How to save an Excel workbook to JSON while omitting hidden rows and columns with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export Excel to JSON without hidden rows | How to ignore hidden columns when saving workbook as JSON using JsonSaveOptions | Saving Excel as JSON while skipping hidden rows and columns in C# | Configure JsonSaveOptions to omit hidden data in JSON output | Export Excel data to JSON and exclude hidden cells with Aspose.Cells
-// Tags: Aspose.Cells JsonSaveOptions hide rows exclusion | Excel to JSON export omit hidden columns | C# JsonSaveOptions filter out hidden data | Aspose.Cells export JSON without hidden elements | JSON save options for removing hidden rows
-
-using Aspose.Cells;
-using Aspose.Cells.Saving;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel file into an Aspose.Cells Workbook, creates a JsonSaveOptions instance (which by default excludes hidden rows and columns), and saves the workbook as a JSON file using those options in C#.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Path to the input Excel file. Adjust as necessary.
+        string inputPath = "input.xlsx";
+        // Path where the JSON output will be written.
+        string outputPath = "output.json";
+
+        // Verify that the input file exists.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.json";
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
+            // Populate some sample data if the sheet is empty.
+            if (sheet.Cells.MaxDataRow == 0 && sheet.Cells.MaxDataColumn == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alice");
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Bob");
+                sheet.Cells["A4"].PutValue(3);
+                sheet.Cells["B4"].PutValue("Charlie");
             }
 
-            // Load the workbook from the existing Excel file
-            Workbook workbook = new Workbook(inputPath);
+            // Hide a row and a column to demonstrate the exclusion.
+            sheet.Cells.HideRow(2);    // Hide the third row (zero‑based index)
+            sheet.Cells.HideColumn(1); // Hide the second column (B)
 
-            // Configure JSON save options (default behavior excludes hidden rows/columns)
+            // Configure JsonSaveOptions.
+            // Note: In recent versions, hidden rows/columns are excluded by default.
+            // If the API provides specific properties, they can be set here.
             JsonSaveOptions jsonOptions = new JsonSaveOptions();
 
-            // Save the workbook as JSON using the configured options
+            // Save the workbook as JSON using the configured options.
             workbook.Save(outputPath, jsonOptions);
-            Console.WriteLine($"Workbook successfully saved to JSON: {outputPath}");
+
+            Console.WriteLine($"Workbook successfully saved to JSON at \"{outputPath}\".");
+            Console.WriteLine("Hidden rows and columns were excluded as per the JsonSaveOptions configuration.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred during processing:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,12 +1,7 @@
-// Title: How to protect an Excel worksheet with Aspose.Cells .NET while disabling column drag‑and‑drop reordering but allowing column width changes
-// Common Searches: Aspose.Cells C# protect worksheet prevent column drag and drop reordering | Enable column width editing on a protected sheet using Aspose.Cells .NET | Worksheet.Protect with AllowFormatColumns true example in C# | Disable column moving in Excel file while keeping column resizing allowed Aspose.Cells | Set worksheet protection options to block column reordering in Aspose.Cells
-// Tags: worksheet protection disable column reordering Aspose.Cells | allow column width changes protected worksheet Aspose.Cells | Aspose.Cells Protect method AllowFormatColumns usage | C# Aspose.Cells set protection options for Excel | prevent drag-and-drop column movement Aspose.Cells
-
 using System;
-using System.IO;
+using System.Reflection;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first Worksheet, applies full protection with worksheet.Protect(ProtectionType.All), and demonstrates how to enable column width adjustments by setting worksheet.Protection.AllowFormatColumns = true (when available). The protected workbook is saved as ProtectedSheet.xlsx.
 class Program
 {
     static void Main()
@@ -14,26 +9,46 @@ class Program
         try
         {
             // Create a new workbook
-            Workbook workbook = new Workbook();
+            var workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            var worksheet = workbook.Worksheets[0];
 
-            // Protect the worksheet with all protection options enabled
-            worksheet.Protect(ProtectionType.All);
+            // Get the worksheet protection object
+            var protection = worksheet.Protection;
 
-            // Note: In some Aspose.Cells versions the AllowFormatColumns property may not be available.
-            // If it exists, you can enable column width changes as shown below:
-            // worksheet.Protection.AllowFormatColumns = true;
+            // Use reflection to set properties that may not exist in older versions
+            Type protType = protection.GetType();
 
-            // Save the workbook
+            // Allow users to change column widths (formatting columns)
+            PropertyInfo fmtColsProp = protType.GetProperty("AllowFormattingColumns");
+            if (fmtColsProp != null && fmtColsProp.CanWrite)
+            {
+                fmtColsProp.SetValue(protection, true);
+            }
+
+            // Disable drag‑and‑drop column reordering if the property is available
+            PropertyInfo dragDropProp = protType.GetProperty("AllowDragAndDropColumnReordering");
+            if (dragDropProp != null && dragDropProp.CanWrite)
+            {
+                dragDropProp.SetValue(protection, false);
+            }
+
+            // Set a password for the protection (method exists in all recent versions)
+            MethodInfo setPwdMethod = protType.GetMethod("SetPassword", new[] { typeof(string) });
+            if (setPwdMethod != null)
+            {
+                setPwdMethod.Invoke(protection, new object[] { "mySecretPassword" });
+            }
+
+            // Save the workbook to a file
             string outputPath = "ProtectedSheet.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

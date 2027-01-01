@@ -1,42 +1,63 @@
-// Title: How to convert a tab‑delimited TXT file to an XLSX workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load tab delimited text file and save as xlsx | using TxtLoadOptions to set tab separator in Aspose.Cells | convert .txt with tabs to Excel workbook programmatically in .NET | Aspose.Cells example for reading tab‑separated values and exporting to XLSX | handle missing input file when converting txt to xlsx with Aspose.Cells
-// Tags: Aspose.Cells TxtLoadOptions tab separator | load tab‑delimited text into Workbook C# | save Workbook as Xlsx using Aspose.Cells | convert txt to xlsx programmatically .NET | file existence validation before Aspose.Cells conversion
+// Title: Convert a tab‑delimited UTF‑8 text file to an XLSX workbook with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load tab separated values from a .txt file and save as .xlsx | How to set custom delimiter when importing TXT into Aspose.Cells workbook in .NET | Using TxtLoadOptions to read UTF‑8 tab‑delimited file and export to Excel with Aspose.Cells | Command‑line utility to convert tab‑delimited text to Excel using Aspose.Cells C# | Aspose.Cells convert TSV file to XLSX with text qualifier handling
+// Tags: TxtLoadOptions separator configuration Aspose.Cells | import tab‑delimited TXT into Excel workbook C# | save workbook as Xlsx using Aspose.Cells | UTF‑8 text file handling Aspose.Cells | command‑line conversion utility Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
+using Aspose.Cells;
 
-// The sample verifies that the input tab‑delimited text file exists, configures TxtLoadOptions with a tab character as the column separator, loads the file into an Aspose.Cells Workbook, and then saves the workbook as an XLSX file, handling any runtime exceptions.
-class Program
+namespace TxtToExcel
 {
-    static void Main()
+    // Demonstrates a C# console program that accepts a tab‑delimited UTF‑8 text file, configures TxtLoadOptions with a tab separator and text qualifier, loads the file into an Aspose.Cells Workbook, and saves it as an XLSX file, including basic error handling for missing files and runtime exceptions.
+    class Program
     {
-        // Paths for input and output files
-        string inputPath = "input.txt";
-        string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-            // Configure load options for a tab‑delimited text file
-            TxtLoadOptions loadOptions = new TxtLoadOptions
+            // Expected arguments:
+            //   0 - path to the input tab‑delimited text file
+            //   1 - (optional) path for the output XLSX file
+            if (args.Length < 1)
             {
-                Separator = '\t' // Set tab as the column separator
-            };
+                Console.WriteLine("Usage: TxtToExcel <input_tab_delimited_txt> [output_excel.xlsx]");
+                return;
+            }
 
-            // Load the TXT file into a workbook using the specified options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            string inputPath = args[0];
+            string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".xlsx");
 
-            // Save the workbook as an XLSX file
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Configure load options for a tab‑delimited file.
+                TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+                {
+                    Separator = '\t',               // Character used as delimiter
+                    SeparatorString = "\t",         // String representation of the delimiter
+                    HasTextQualifier = true,        // Respect quoted fields
+                    TreatConsecutiveDelimitersAsOne = false,
+                    Encoding = Encoding.UTF8        // Ensure proper character encoding
+                };
+
+                // Load the text file into a workbook using the specified options.
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Save the workbook as an XLSX file.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Conversion succeeded: \"{inputPath}\" → \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Conversion failed:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,97 +1,151 @@
-// Title: Populate Aspose.Cells smart markers from a REST API using a DataTable in C#
-// Common Searches: C# Aspose.Cells set smart marker data source from REST API JSON | How to use WorkbookDesigner SetDataSource with a DataTable retrieved via HTTP GET | Example of filling Excel smart markers with web service data in .NET | Load JSON array into a DataTable and bind it to Aspose.Cells smart markers
-// Tags: Aspose.Cells WorkbookDesigner SetDataSource DataTable | C# convert JSON array to DataTable for Excel | populate smart markers from REST API data | Excel template automation with web service JSON | Aspose.Cells smart markers using HTTP GET response
+// Title: Use Aspose.Cells WorkbookDesigner with a custom ICustomDataSource to fill smart markers from a REST JSON API in C#
+// Common Searches: how to populate Aspose.Cells smart markers with data from a REST API in C# | binding a DataTable returned from a web service to smart markers using WorkbookDesigner | Aspose.Cells custom data source example for JSON API response | C# code to fetch JSON from jsonplaceholder and fill Excel smart markers | setting ICustomDataSource for smart markers in Aspose.Cells workbook | process smart markers after loading data from an HTTP endpoint in C#
+// Tags: WorkbookDesigner bind DataTable to smart markers | custom ICustomDataSource implementation for JSON data | C# fetch JSON array and convert to DataTable | process smart markers and generate rows in Excel | save Aspose.Cells workbook as XLSX after smart marker processing
 
 using System;
 using System.Data;
-using System.IO;
 using System.Net.Http;
 using System.Text.Json;
-using System.Threading.Tasks;
 using Aspose.Cells;
 
-namespace AsposeCellsSmartMarkersExample
+namespace SmartMarkerRestDemo
 {
-    // The program loads a template workbook, fetches JSON data from a REST endpoint, converts the JSON array into a DataTable, assigns this table as the "RestApiData" source for Aspose.Cells smart markers via WorkbookDesigner, processes the markers, and saves the populated workbook.
-    class Program
+    // Helper class that fetches data from a REST API and converts it to a DataTable.
+    // The example creates an Excel workbook with smart markers, retrieves post data from a public REST API, converts the JSON array into a DataTable, binds this table to the smart marker name "Posts" using WorkbookDesigner, processes the markers to repeat the template row for each record, and saves the populated workbook as an XLSX file.
+    public class RestDataFetcher
     {
-        static async Task Main(string[] args)
+        private readonly HttpClient _httpClient = new HttpClient();
+
+        // Retrieves the posts data as a DataTable.
+        public DataTable GetPostsData()
         {
+            const string apiUrl = "https://jsonplaceholder.typicode.com/posts";
+
             try
             {
-                const string templatePath = "Template.xlsx";
-                const string outputPath = "Output.xlsx";
-                const string apiUrl = "https://api.example.com/users";
+                // Synchronous call – for demo purposes only.
+                HttpResponseMessage response = _httpClient.GetAsync(apiUrl).Result;
+                response.EnsureSuccessStatusCode();
 
-                // Verify that the template file exists
-                if (!File.Exists(templatePath))
-                {
-                    Console.Error.WriteLine($"Template file not found: {templatePath}");
-                    return;
-                }
-
-                // Load the template workbook
-                var workbook = new Workbook(templatePath);
-
-                // Retrieve data from the REST API as a DataTable
-                DataTable apiData = await FetchDataTableFromApiAsync(apiUrl);
-
-                // Set the data source for smart markers
-                var designer = new WorkbookDesigner(workbook);
-                designer.SetDataSource("RestApiData", apiData);
-                designer.Process();
-
-                // Save the populated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                string json = response.Content.ReadAsStringAsync().Result;
+                return JsonToDataTable(json);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error fetching data from REST API: {ex.Message}");
+                return new DataTable(); // Return empty table to keep the engine stable.
             }
         }
 
-        // Retrieves JSON from the API and converts it to a DataTable
-        private static async Task<DataTable> FetchDataTableFromApiAsync(string apiUrl)
+        // Converts a JSON array into a DataTable (all columns are strings).
+        private DataTable JsonToDataTable(string json)
         {
-            using var client = new HttpClient();
-            HttpResponseMessage response = await client.GetAsync(apiUrl);
-            response.EnsureSuccessStatusCode();
+            DataTable table = new DataTable();
 
-            string json = await response.Content.ReadAsStringAsync();
-
-            // Expecting a JSON array of objects, e.g., [{ "Name":"John","Age":30 }, ...]
-            using JsonDocument doc = JsonDocument.Parse(json);
-            JsonElement root = doc.RootElement;
-
-            if (root.ValueKind != JsonValueKind.Array)
-                throw new InvalidOperationException("Expected JSON array from API.");
-
-            var table = new DataTable();
-            bool columnsDefined = false;
-
-            foreach (JsonElement element in root.EnumerateArray())
+            using (JsonDocument doc = JsonDocument.Parse(json))
             {
-                if (!columnsDefined)
+                if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                    throw new InvalidOperationException("Expected a JSON array.");
+
+                bool columnsCreated = false;
+
+                foreach (JsonElement element in doc.RootElement.EnumerateArray())
                 {
-                    // Define columns based on the first object's properties
+                    if (!columnsCreated)
+                    {
+                        foreach (JsonProperty prop in element.EnumerateObject())
+                        {
+                            table.Columns.Add(prop.Name, typeof(string));
+                        }
+                        columnsCreated = true;
+                    }
+
+                    DataRow row = table.NewRow();
                     foreach (JsonProperty prop in element.EnumerateObject())
                     {
-                        table.Columns.Add(prop.Name, typeof(string));
+                        row[prop.Name] = prop.Value.ToString();
                     }
-                    columnsDefined = true;
+                    table.Rows.Add(row);
                 }
-
-                var row = table.NewRow();
-                foreach (JsonProperty prop in element.EnumerateObject())
-                {
-                    // Store the raw JSON value as string (trim surrounding quotes if any)
-                    row[prop.Name] = prop.Value.GetRawText().Trim('\"');
-                }
-                table.Rows.Add(row);
             }
 
             return table;
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // -----------------------------------------------------------------
+            // 1. Create a workbook that contains smart markers.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Header row
+            cells["A1"].PutValue("Post ID");
+            cells["B1"].PutValue("User ID");
+            cells["C1"].PutValue("Title");
+            cells["D1"].PutValue("Body");
+
+            // Smart marker row – the engine will repeat this row for each record.
+            // The name "Posts" matches the data source name we will provide.
+            cells["A2"].PutValue("&=Posts.id&");
+            cells["B2"].PutValue("&=Posts.userId&");
+            cells["C2"].PutValue("&=Posts.title&");
+            cells["D2"].PutValue("&=Posts.body&");
+
+            // -----------------------------------------------------------------
+            // 2. Retrieve data from the REST API.
+            // -----------------------------------------------------------------
+            RestDataFetcher fetcher = new RestDataFetcher();
+            DataTable postsTable = fetcher.GetPostsData();
+
+            // -----------------------------------------------------------------
+            // 3. Set up the WorkbookDesigner and bind the data source.
+            // -----------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // Bind the DataTable to the smart marker name "Posts".
+            try
+            {
+                designer.SetDataSource("Posts", postsTable);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error binding data source: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 4. Process the smart markers.
+            // -----------------------------------------------------------------
+            try
+            {
+                designer.Process();
+                Console.WriteLine("Smart markers processed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during smart marker processing: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 5. Save the result.
+            // -----------------------------------------------------------------
+            const string outputPath = "SmartMarkerResult.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

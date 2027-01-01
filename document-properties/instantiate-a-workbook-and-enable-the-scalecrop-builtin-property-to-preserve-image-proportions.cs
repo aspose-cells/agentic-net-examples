@@ -1,58 +1,41 @@
-// Title: C# – Add a picture to an Aspose.Cells worksheet and enable ScaleCrop to lock its aspect ratio
-// Common Searches: asp.net c# insert image into excel worksheet with Aspose.Cells and keep aspect ratio | how to enable ScaleCrop property for a picture in Aspose.Cells | lock picture aspect ratio after adding picture to workbook using Aspose.Cells | C# example setting picture.IsLockedAspectRatio in Aspose.Cells | preserve image proportions when adding picture to Excel file with Aspose.Cells .NET
-// Tags: Aspose.Cells picture locked aspect ratio | ScaleCrop property usage Aspose.Cells .NET | worksheet picture scaling with aspect lock | C# workbook picture scaling options | Excel file image insertion Aspose.Cells
+// Title: How to enable the ScaleCrop built‑in document property in Aspose.Cells (C#) to keep image proportions
+// Common Searches: Aspose.Cells C# set ScaleCrop property to true for workbook thumbnails | preserve image aspect ratio in Excel files using Aspose.Cells built‑in properties | enable ScaleCrop built‑in document property before saving workbook with Aspose.Cells | C# example for configuring ScaleCrop in Aspose.Cells workbook | how to keep image proportions when generating Excel thumbnails with Aspose.Cells
+// Tags: ScaleCrop property Aspose.Cells C# | built‑in document properties workbook | preserve image aspect ratio Excel thumbnail | set workbook property before save Aspose.Cells | enable ScaleCrop for Xlsx output
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
+using Aspose.Cells.Properties;
 
-// The example creates a new Workbook, adds an image to cell B2 of the first worksheet, and demonstrates how to enable the ScaleCrop (IsLockedAspectRatio) property on the Picture object to keep the image's original proportions before saving the workbook as an .xlsx file.
-class Program
+namespace ScaleCropDemo
 {
-    static void Main()
+    // The example creates a new Workbook, accesses its BuiltInDocumentPropertyCollection, sets the ScaleCrop property to true so that generated thumbnails retain image proportions, prints the property value for verification, and saves the workbook as ScaleCropEnabled.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Path to the image file
-            string imagePath = "example.png";
-
-            // Verify that the image file exists before adding it
-            if (File.Exists(imagePath))
+            try
             {
-                // Add the picture to cell B2 (row index 1, column index 1)
-                int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
-                Picture picture = sheet.Pictures[pictureIndex];
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
 
-                // Note: Older Aspose.Cells versions may not expose IsLockedAspectRatio.
-                // If needed, adjust picture size manually here.
+                // Access the built‑in document properties collection
+                BuiltInDocumentPropertyCollection builtInProps = workbook.BuiltInDocumentProperties;
+
+                // Enable ScaleCrop to preserve image proportions when generating thumbnails
+                builtInProps.ScaleCrop = true;
+
+                // Output the current value to the console for verification
+                Console.WriteLine("ScaleCrop property is set to: " + builtInProps.ScaleCrop);
+
+                // Save the workbook to disk
+                string outputPath = "ScaleCropEnabled.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Image file not found: {imagePath}. Skipping picture insertion.");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Ensure the output directory exists
-            string outputPath = "output.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

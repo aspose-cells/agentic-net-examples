@@ -1,45 +1,47 @@
-// Title: How to set PdfSaveOptions.OptimizationType to StandardSize and convert an XLS workbook to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PdfSaveOptions OptimizationType to StandardSize before PDF export | Convert XLS file to PDF with StandardSize optimization in Aspose.Cells | Example of configuring PdfSaveOptions for StandardSize PDF output in .NET | C# code to export Excel workbook to PDF using StandardSize optimization | Aspose.Cells PDF export with size optimization for large spreadsheets
-// Tags: PdfSaveOptions StandardSize setting | XLS to PDF conversion Aspose.Cells | Aspose.Cells PDF export options .NET | Excel workbook PDF size optimization C# | C# Aspose.Cells PDF optimization
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an XLS workbook with Aspose.Cells, creates a PdfSaveOptions object, sets its OptimizationType to StandardSize, and saves the workbook as a PDF, demonstrating how to apply size‑optimized PDF export in a .NET application.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook (in XLS format internally)
+            Workbook workbook = new Workbook();
+
+            // Populate the first worksheet with sample data
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "SampleData";
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Quantity");
+            sheet.Cells["A2"].PutValue("Apples");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("Oranges");
+            sheet.Cells["B3"].PutValue(15);
+            sheet.Cells["A4"].PutValue("Total");
+            sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+            // Calculate formulas so that the total is evaluated before saving
+            workbook.CalculateFormula();
+
+            // Configure PDF save options with Standard optimization (high print quality)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                string inputPath = "input.xls";
-                string outputPath = "output.pdf";
+                OptimizationType = PdfOptimizationType.Standard
+            };
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // Save the workbook as a PDF file using the specified options
+            string outputPath = "SampleOutput.pdf";
+            workbook.Save(outputPath, pdfOptions);
 
-                // Load the existing XLS workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options (default optimization)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Save the workbook as a PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"PDF successfully saved to '{outputPath}' with OptimizationType = Standard.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while converting the workbook to PDF:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

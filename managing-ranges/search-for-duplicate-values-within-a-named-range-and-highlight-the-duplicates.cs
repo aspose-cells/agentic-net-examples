@@ -1,78 +1,122 @@
-// Title: Find and highlight duplicate values in a named range using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells highlight duplicate cells in a named range | How to apply conditional formatting to duplicate values with Aspose.Cells .NET | Detect repeated entries in a specific Excel named range using Aspose.Cells | Programmatically style duplicate cells yellow in Excel with Aspose.Cells C# | Iterate over Aspose.Cells range to count and mark duplicate values
-// Tags: named range duplicate value detection Aspose.Cells | yellow background style application Aspose.Cells C# | cell value counting within Aspose.Cells range | StyleFlag usage for formatting Aspose.Cells | programmatic duplicate highlighting in Excel .NET
+// Title: How to highlight duplicate values in a named range of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells highlight duplicate cells in a specific named range | Find and format duplicate entries within a named range using Aspose.Cells .NET | Aspose.Cells example to count and color duplicate values in an Excel named range | How to apply yellow background to duplicate values in a named range with Aspose.Cells | Detect duplicate strings in a named range and style them using Aspose.Cells C#
+// Tags: Aspose.Cells duplicate cell detection | style duplicate values Aspose.Cells | named range processing Aspose.Cells .NET | Excel duplicate highlighting C# | range value aggregation Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, retrieves the named range "MyRange", counts how many times each cell value occurs, creates a yellow background style, applies that style to every cell whose value appears more than once, and saves the updated file as output.xlsx.
+// Loads an Excel workbook, retrieves a user‑specified named range, counts each cell's string value case‑insensitively, applies a solid yellow style to cells whose values occur more than once, saves the modified file, and reports the number of duplicates highlighted.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        // 1) Input Excel file path
+        // 2) Named range name to search for duplicates
+        // 3) Output Excel file path
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <NamedRange> <output.xlsx>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string rangeName = args[1];
+        string outputPath = args[2];
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
+            // Work with the first worksheet (adjust if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Retrieve the named range definition from the workbook's name collection
+            NameCollection names = workbook.Worksheets.Names;
+            Name namedRange = names[rangeName];
             if (namedRange == null)
             {
-                Console.WriteLine("Named range 'MyRange' not found.");
+                Console.WriteLine($"Error: Named range \"{rangeName}\" not found in the workbook.");
                 return;
             }
 
-            // Use fully qualified Aspose.Cells.Range to avoid ambiguity
-            Aspose.Cells.Range range = namedRange.GetRange();
-
-            // First pass: count occurrences of each cell value
-            Dictionary<string, int> valueCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            foreach (Cell cell in range)
+            // Create a Range object from the named range's address
+            Aspose.Cells.Range range = worksheet.Cells.CreateRange(namedRange.RefersTo);
+            if (range == null)
             {
-                string val = cell.Value?.ToString() ?? string.Empty;
-                if (valueCounts.ContainsKey(val))
-                    valueCounts[val]++;
-                else
-                    valueCounts[val] = 1;
+                Console.WriteLine($"Error: Unable to create a Range from \"{namedRange.RefersTo}\".");
+                return;
             }
 
-            // Create a style to highlight duplicate cells
-            Style duplicateStyle = workbook.CreateStyle();
-            duplicateStyle.ForegroundColor = Color.Yellow;
-            duplicateStyle.Pattern = BackgroundType.Solid;
+            // First pass: count occurrences of each cell value (case‑insensitive)
+            Dictionary<string, int> valueCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int r = 0; r < range.RowCount; r++)
+            {
+                for (int c = 0; c < range.ColumnCount; c++)
+                {
+                    Cell cell = range[r, c];
+                    if (cell == null) continue;
+                    if (cell.Type == CellValueType.IsNull) continue;
+
+                    string key = cell.StringValue ?? string.Empty;
+                    if (valueCounts.ContainsKey(key))
+                        valueCounts[key]++;
+                    else
+                        valueCounts[key] = 1;
+                }
+            }
+
+            // Prepare a style for highlighting duplicates
+            Style dupStyle = workbook.CreateStyle();
+            dupStyle.ForegroundColor = Color.Yellow;
+            dupStyle.Pattern = BackgroundType.Solid;
 
             // Second pass: apply the highlight style to duplicate cells
-            foreach (Cell cell in range)
+            int duplicateCount = 0;
+            for (int r = 0; r < range.RowCount; r++)
             {
-                string val = cell.Value?.ToString() ?? string.Empty;
-                if (valueCounts.TryGetValue(val, out int count) && count > 1)
+                for (int c = 0; c < range.ColumnCount; c++)
                 {
-                    StyleFlag flag = new StyleFlag { All = true };
-                    cell.SetStyle(duplicateStyle, flag);
+                    Cell cell = range[r, c];
+                    if (cell == null) continue;
+                    if (cell.Type == CellValueType.IsNull) continue;
+
+                    string key = cell.StringValue ?? string.Empty;
+                    if (valueCounts.TryGetValue(key, out int cnt) && cnt > 1)
+                    {
+                        cell.SetStyle(dupStyle);
+                        duplicateCount++;
+                    }
                 }
+            }
+
+            // Ensure output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
             }
 
             // Save the modified workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Processing complete. Duplicates highlighted: {duplicateCount}");
+            Console.WriteLine($"Output saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

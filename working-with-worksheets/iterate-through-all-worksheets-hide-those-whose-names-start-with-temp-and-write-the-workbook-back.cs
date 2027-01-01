@@ -1,30 +1,51 @@
-// Title: Hide all worksheets whose names start with "Temp" using Aspose.Cells for .NET and save the workbook
-// Common Searches: C# Aspose.Cells hide worksheets that start with Temp before saving | How to programmatically hide Excel sheets with a specific prefix using Aspose.Cells | Iterate through all worksheets in a workbook and set IsVisible false for Temp sheets in .NET | Save an Excel file after hiding temporary worksheets with Aspose.Cells for .NET
-// Tags: hide worksheets by name prefix Aspose.Cells | set worksheet IsVisible property C# | iterate workbook worksheets Aspose.Cells | case-insensitive worksheet name filter Aspose.Cells | save modified Excel workbook Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, hides any sheet whose name begins with "Temp" (case‑insensitive) by setting its IsVisible property to false, and then saves the updated workbook to a new file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Determine input and output file paths.
+        // If only one argument is supplied, the workbook will be overwritten.
+        // If two arguments are supplied, the first is the source file and the second is the destination file.
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : inputPath;
 
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Validate that the source file exists.
+        if (!File.Exists(inputPath))
         {
-            // Check if the worksheet name starts with "Temp"
-            if (sheet.Name.StartsWith("Temp", StringComparison.OrdinalIgnoreCase))
-            {
-                // Hide the worksheet
-                sheet.IsVisible = false;
-            }
+            Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+            return;
         }
 
-        // Save the modified workbook back to a file
-        workbook.Save("output.xlsx");
+        try
+        {
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Iterate through all worksheets in the workbook.
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Hide worksheets whose names start with "Temp" (case‑insensitive).
+                if (!string.IsNullOrEmpty(sheet.Name) &&
+                    sheet.Name.StartsWith("Temp", StringComparison.OrdinalIgnoreCase))
+                {
+                    sheet.IsVisible = false;
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" has been hidden.");
+                }
+            }
+
+            // Save the modified workbook.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors that occur during processing.
+            Console.Error.WriteLine("An exception occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
     }
 }

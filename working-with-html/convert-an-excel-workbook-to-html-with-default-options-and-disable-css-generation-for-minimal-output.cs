@@ -1,46 +1,61 @@
-// Title: Convert an Excel workbook to HTML with Aspose.Cells for .NET and disable CSS generation for minimal output
-// Common Searches: Aspose.Cells C# convert xlsx to HTML without embedded CSS | How to save an Excel workbook as plain HTML using Aspose.Cells .NET | C# example disabling CSS in HtmlSaveOptions when exporting Excel to HTML | Minimal HTML output from Excel file using Aspose.Cells library | Aspose.Cells default HtmlSaveOptions produce CSS, how to turn it off
-// Tags: Aspose.Cells HtmlSaveOptions disable CSS | C# Excel to HTML conversion Aspose.Cells | minimal HTML export from Excel Aspose | Aspose.Cells default HTML save options | export workbook as HTML without styles .NET
+// Title: Convert an Excel workbook to minimal HTML (no CSS) with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to HTML without generating CSS | How to save an .xlsx file as plain HTML using Aspose.Cells .NET | C# code to convert a workbook to HTML with minimal styling via Aspose.Cells | Disable CSS output when converting Excel to HTML with Aspose.Cells in .NET
+// Tags: Aspose.Cells HtmlSaveOptions default export | C# Excel to HTML conversion minimal CSS | Aspose.Cells disable stylesheet generation | save workbook as HTML Aspose.Cells .NET | minimal HTML output from Excel Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program verifies the presence of an input XLSX file, loads it into an Aspose.Cells Workbook, creates a default HtmlSaveOptions instance, and saves the workbook as an HTML file, providing a basic HTML representation of the Excel workbook while allowing CSS generation to be disabled for a leaner output.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The example loads an Excel workbook, creates HtmlSaveOptions with default settings (the ExportCss property is no longer available), ensures the output directory exists, and saves the workbook as an HTML file with minimal CSS. It includes error handling and logs the conversion result.
+    class Program
     {
-        // Path to the source Excel file
-        string sourcePath = "input.xlsx";
-
-        // Path for the generated HTML file
-        string htmlPath = "output.html";
-
-        // Verify that the source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The source file \"{sourcePath}\" was not found.");
-            return;
-        }
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-        try
-        {
-            // Load the workbook from the Excel file
-            Workbook workbook = new Workbook(sourcePath);
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+                return;
+            }
 
-            // Set HTML save options (default options are sufficient for basic conversion)
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions();
+            try
+            {
+                // Load the workbook from the input Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as an HTML file using the configured options
-            workbook.Save(htmlPath, saveOptions);
+                // Create HTML save options with default settings
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
 
-            Console.WriteLine($"HTML file successfully created at \"{htmlPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Note: In recent Aspose.Cells versions the ExportCss property has been removed.
+                // The default behavior already generates minimal HTML. If further CSS reduction is needed,
+                // additional options such as ExportWorksheetCSSSeparately can be adjusted here.
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to HTML.");
+                Console.WriteLine($"HTML file saved at: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details to aid debugging
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

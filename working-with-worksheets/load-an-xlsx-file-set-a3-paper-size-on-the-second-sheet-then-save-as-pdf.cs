@@ -1,31 +1,63 @@
-// Title: Load an XLSX file, set A3 paper size on the second worksheet, and export to PDF using Aspose.Cells for .NET
-// Common Searches: asp.net c# load xlsx and set A3 paper size for second sheet before PDF export | Aspose.Cells change page size of a specific worksheet to A3 and save as PDF | C# convert only the second worksheet of an XLSX to PDF with A3 layout using Aspose.Cells | how to apply A3 page setup to a particular sheet in Aspose.Cells and generate PDF | set custom paper size for a worksheet in Aspose.Cells .NET prior to PDF conversion
-// Tags: worksheet A3 page setup Aspose.Cells | convert worksheet to PDF with custom size C# | Aspose.Cells set paper size for specific sheet | XLSX to PDF A3 layout Aspose.Cells | save workbook as PDF after page setup
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an XLSX workbook, accesses the second worksheet, changes its PageSetup PaperSize to A3, and then saves the entire workbook as a PDF file.
-class Program
+namespace AsposeCellsPdfConversion
 {
-    static void Main()
+    class Program
     {
-        // Path to the source XLSX file
-        string inputPath = "input.xlsx";
+        static void Main(string[] args)
+        {
+            // Define input and output file paths.
+            // You can modify these paths as needed or pass them via command‑line arguments.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-        // Load the workbook from the XLSX file
-        Workbook workbook = new Workbook(inputPath);
+            // If command‑line arguments are provided, use them.
+            if (args.Length >= 1)
+                inputPath = args[0];
+            if (args.Length >= 2)
+                outputPath = args[1];
 
-        // Access the second worksheet (index 1, zero‑based)
-        Worksheet sheet = workbook.Worksheets[1];
+            try
+            {
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-        // Set the paper size of the worksheet to A3
-        sheet.PageSetup.PaperSize = PaperSizeType.PaperA3;
+                // Load the workbook from the XLSX file.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Path for the resulting PDF file
-        string outputPath = "output.pdf";
+                // Ensure the workbook has at least two worksheets.
+                if (workbook.Worksheets.Count < 2)
+                {
+                    Console.Error.WriteLine("Error: The workbook does not contain a second worksheet.");
+                    return;
+                }
 
-        // Save the workbook (all sheets) as a PDF document
-        workbook.Save(outputPath, SaveFormat.Pdf);
+                // Access the second worksheet (index 1).
+                Worksheet secondSheet = workbook.Worksheets[1];
+
+                // Set the paper size of the second sheet to A3.
+                // PaperSizeType.PaperA3 is the exact enum value for A3 size.
+                secondSheet.PageSetup.PaperSize = PaperSizeType.PaperA3;
+
+                // Save the workbook as a PDF file.
+                workbook.Save(outputPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to PDF with A3 paper size on the second sheet.");
+                Console.WriteLine($"PDF saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

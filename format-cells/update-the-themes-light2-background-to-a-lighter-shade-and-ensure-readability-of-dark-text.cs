@@ -1,43 +1,93 @@
-// Title: How to emulate a lighter Light2 theme background while preserving dark text readability in Excel using Aspose.Cells for .NET
-// Common Searches: asp.net cells change Light2 theme background to a lighter shade | c# make Excel workbook background lighter with Aspose.Cells and keep dark font readable | how to apply custom cell styles to simulate lighter theme in Aspose.Cells .NET | adjust workbook theme colors for better contrast using Aspose.Cells C# | workaround for unsupported theme modification in Aspose.Cells
-// Tags: Aspose.Cells custom cell style background color | C# emulate lighter workbook background via cell formatting | dark text contrast after background change Aspose.Cells | Light2 theme equivalent modification using cell styles .NET | Excel theme color limitation workaround Aspose.Cells
+// Title: Update the Light2 theme color to a lighter shade and apply a dark font style to a range in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to change the Light2 theme color to a lighter shade with Aspose.Cells C# | apply black font on a light theme background for a cell range using Aspose.Cells | set workbook theme background color programmatically in Aspose.Cells .NET | use SetThemeColor to modify Background2 when Light2 is unavailable in Aspose.Cells | create a style with ThemeColor background and dark text in Aspose.Cells
+// Tags: Aspose.Cells SetThemeColor Light2 background | Aspose.Cells theme color customization .NET | Aspose.Cells style with ThemeColor background | Aspose.Cells dark font on light theme | Aspose.Cells apply style to range
 
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing workbook (creating one if missing) and notes that direct theme manipulation is not supported in the current Aspose.Cells version. Developers can achieve a lighter Light2 background and maintain dark text readability by applying custom cell style background colors as a workaround, then saving the workbook.
-class Program
+namespace ThemeUpdateExample
 {
-    static void Main()
+    // The example loads or creates a workbook, updates the Light2 (or fallback Background2) theme color to a lighter pastel yellow, defines a style that uses this theme background with black font, applies the style to cells A1:E10, and saves the workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists; create a blank workbook if it does not.
-            if (!File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
-                var newWb = new Workbook();
-                newWb.Save(inputPath);
+                // Load existing workbook if present; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook because the input file was not found.");
+                }
+
+                // -----------------------------------------------------------------
+                // 1. Update the theme's Light2 (or Background2 if Light2 unavailable) color to a lighter shade.
+                // -----------------------------------------------------------------
+                Color lighterLight2 = Color.FromArgb(255, 255, 200); // Light pastel yellow
+                // Use ThemeColorType.Background2 as a fallback for Light2 in older Aspose.Cells versions.
+                workbook.SetThemeColor(ThemeColorType.Background2, lighterLight2);
+                Console.WriteLine($"Theme Background2 color updated to {lighterLight2}.");
+
+                // -----------------------------------------------------------------
+                // 2. Create a style that uses the updated Background2 as background
+                //    and ensures dark (readable) text.
+                // -----------------------------------------------------------------
+                Style style = workbook.CreateStyle();
+                // Reference the theme color (tint 0 means no additional tint)
+                style.BackgroundThemeColor = new ThemeColor(ThemeColorType.Background2, 0);
+                style.Pattern = BackgroundType.Solid; // Ensure background is visible
+                style.Font.Color = Color.Black;       // Dark text for readability
+                style.IsFontApplied = true;
+                style.IsFillApplied = true;
+
+                // -----------------------------------------------------------------
+                // 3. Apply the style to a range of cells.
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data.
+                for (int row = 0; row < 10; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    }
+                }
+
+                // Apply the style to the range A1:E10.
+                Aspose.Cells.Range range = sheet.Cells.CreateRange("A1", "E10");
+                range.ApplyStyle(style, new StyleFlag { All = true });
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook.
+                // -----------------------------------------------------------------
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\" with updated background color.");
             }
-
-            // Load the workbook.
-            var workbook = new Workbook(inputPath);
-
-            // NOTE: Direct theme manipulation is not available in the current Aspose.Cells version.
-            // If needed, you can modify cell styles individually here.
-
-            // Save the (potentially modified) workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

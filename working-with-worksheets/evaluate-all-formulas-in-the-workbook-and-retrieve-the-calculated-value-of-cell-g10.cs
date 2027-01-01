@@ -1,24 +1,48 @@
-// Title: Evaluate all formulas in an Excel workbook and read the calculated value of cell G10 with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells calculate all workbook formulas and get G10 value | How to retrieve the evaluated result of cell G10 after calling CalculateFormula in Aspose.Cells | Read a specific cell’s calculated value from Excel using Aspose.Cells .NET | Using Aspose.Cells to evaluate formulas then access cell G10 in C# | Get the computed value of G10 after formula evaluation with Aspose.Cells for .NET
-// Tags: calculate workbook formulas Aspose.Cells .NET | read evaluated cell value C# | retrieve G10 result after formula calculation | evaluate all Excel formulas Aspose.Cells | access specific cell value Excel C#
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, calls workbook.CalculateFormula to evaluate every formula, then reads the Value of cell G10 from the first worksheet and outputs it to the console.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Determine the workbook file to process.
+        // If a path is supplied as a command‑line argument it is used,
+        // otherwise the program looks for "input.xlsx" in the current directory.
+        string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Evaluate all formulas in the workbook
-        workbook.CalculateFormula();
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+            return;
+        }
 
-        // Get the calculated value of cell G10 from the first worksheet
-        var g10Value = workbook.Worksheets[0].Cells["G10"].Value;
+        try
+        {
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(workbookPath);
 
-        // Output the value (optional)
-        System.Console.WriteLine(g10Value);
+            // Evaluate all formulas in the entire workbook.
+            // This method respects inter‑worksheet dependencies.
+            workbook.CalculateFormula();
+
+            // Access the first worksheet (index 0). Adjust if a different sheet is required.
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Retrieve the cell G10.
+            Cell cellG10 = worksheet.Cells["G10"];
+
+            // Get the calculated value. The Value property returns the underlying .NET object.
+            object calculatedValue = cellG10.Value;
+
+            // Prepare a readable representation.
+            string output = calculatedValue != null ? calculatedValue.ToString() : "null";
+
+            Console.WriteLine($"Calculated value of G10: {output}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+        }
     }
 }

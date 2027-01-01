@@ -1,158 +1,107 @@
-// Title: Compare Aspose.Cells HTML output with PresentationPreference BestFit versus default layout in C#
-// Common Searches: Aspose.Cells C# generate HTML with PresentationPreference true and compare to default | difference between BestFit and default HTML layout using Aspose.Cells HtmlSaveOptions | measure HTML file size and row count when using PresentationPreference in Aspose.Cells | compare visual fidelity of Aspose.Cells HTML output with and without BestFit | C# code to save workbook as HTML with PresentationPreference = true
-// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference BestFit | HTML output size analysis Aspose.Cells | auto‑fit columns vs BestFit layout Aspose.Cells | HTML table row count comparison C# Aspose.Cells | visual fidelity assessment Aspose.Cells HTML
+// Title: How to compare Aspose.Cells HTML output using PresentationPreference.BestFit versus the default layout in C#
+// Common Searches: C# Aspose.Cells generate HTML with PresentationPreference true and compare to default export | Aspose.Cells HTML BestFit mode column width differences in .NET | Export workbook to HTML with gridlines and BestFit layout using Aspose.Cells | Visual comparison of merged cells and comments in Aspose.Cells HTML BestFit vs default | Measure file size of Aspose.Cells HTML output with and without PresentationPreference
+// Tags: Aspose.Cells HTML export PresentationPreference | BestFit HTML rendering Aspose.Cells .NET | default vs BestFit HTML layout comparison | gridlines export Aspose.Cells HTML | merged cells comment rendering Aspose.Cells HTML
 
 using System;
 using System.IO;
-using System.Text;
+using System.Drawing;
 using Aspose.Cells;
 
-namespace AsposeCellsHtmlPresentationComparison
+namespace HtmlPresentationComparison
 {
-    // The sample creates a workbook, adds data, merges a long text cell, applies header styling, and auto‑fits columns. It then saves the workbook twice as HTML: once with the default layout (PresentationPreference = false) and once with the BestFit layout (PresentationPreference = true). After saving, the program reports each file's byte size and counts the <tr> rows in the generated HTML, highlighting any structural or visual differences between the two layouts.
+    // The sample creates a workbook with styled headers, a merged title row, and an HTML‑formatted comment, then saves two HTML files: one with the default layout and another with PresentationPreference set to true (BestFit mode). Both files include gridlines, and the program prints their file sizes, allowing developers to visually and quantitatively compare column widths, merged‑cell spacing, comment rendering, and overall page layout between the two export options.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for the generated HTML files
+            string defaultHtmlPath = Path.Combine(Environment.CurrentDirectory, "Workbook_Default.html");
+            string bestFitHtmlPath = Path.Combine(Environment.CurrentDirectory, "Workbook_BestFit.html");
+
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a sample workbook with diverse content to highlight layout differences
+                // 1. Create a sample workbook with rich formatting to highlight
+                //    differences between the two HTML rendering modes.
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // Populate some data
-                cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Price");
-                cells["C1"].PutValue("Description");
+                // Populate cells with various data types and formatting
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["C1"].PutValue("Launch Date");
+                sheet.Cells["A2"].PutValue("SuperWidget");
+                sheet.Cells["B2"].PutValue(199.99);
+                sheet.Cells["C2"].PutValue(new DateTime(2023, 5, 15));
 
-                cells["A2"].PutValue("Apple");
-                cells["B2"].PutValue(1.25);
-                cells["C2"].PutValue("Fresh red apples from the orchard.");
-
-                cells["A3"].PutValue("Banana");
-                cells["B3"].PutValue(0.75);
-                cells["C3"].PutValue("Ripe yellow bananas, high in potassium.");
-
-                // Add a merged cell with longer text to test auto‑fit behavior
-                cells.Merge(5, 0, 1, 5); // Merge F6:J6 (zero‑based indices)
-                cells[5, 0].PutValue("This is a long merged cell that should wrap or expand depending on the presentation preference setting.");
-
-                // Apply some formatting
+                // Apply header style
                 Style headerStyle = workbook.CreateStyle();
                 headerStyle.Font.IsBold = true;
-                headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
+                headerStyle.Font.Color = Color.White;
+                headerStyle.ForegroundColor = Color.DarkBlue;
                 headerStyle.Pattern = BackgroundType.Solid;
-                cells["A1"].SetStyle(headerStyle);
-                cells["B1"].SetStyle(headerStyle);
-                cells["C1"].SetStyle(headerStyle);
+                sheet.Cells["A1:C1"].SetStyle(headerStyle);
 
-                // Auto‑fit columns (default layout will be affected by PresentationPreference later)
+                // Merge cells to create a title row
+                sheet.Cells.Merge(4, 0, 1, 5); // Merge row 5, columns A-E
+                sheet.Cells["A5"].PutValue("Quarterly Sales Overview");
+                Style titleStyle = workbook.CreateStyle();
+                titleStyle.Font.Size = 16;
+                titleStyle.Font.IsBold = true;
+                titleStyle.HorizontalAlignment = TextAlignmentType.Center;
+                sheet.Cells["A5"].SetStyle(titleStyle);
+
+                // Add a comment with HTML content (to test HtmlNote handling)
+                Comment comment = sheet.Comments[sheet.Comments.Add("B2")];
+                comment.HtmlNote = "<b>Special Offer:</b> 10% discount if ordered before end of month.";
+
+                // Auto-fit rows and columns for better layout in the workbook
                 sheet.AutoFitColumns();
+                sheet.AutoFitRows();
 
                 // -----------------------------------------------------------------
-                // 2. Define output folder and file names
+                // 2. Save HTML with default layout (PresentationPreference = false)
                 // -----------------------------------------------------------------
-                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "HtmlOutput");
-                Directory.CreateDirectory(outputDir);
-
-                string defaultHtmlPath = Path.Combine(outputDir, "DefaultLayout.html");
-                string bestFitHtmlPath = Path.Combine(outputDir, "BestFitLayout.html");
-
-                // -----------------------------------------------------------------
-                // 3. Save using default HtmlSaveOptions (PresentationPreference = false)
-                // -----------------------------------------------------------------
-                HtmlSaveOptions defaultOptions = new HtmlSaveOptions(SaveFormat.Html)
-                {
-                    PresentationPreference = false, // default layout
-                    Encoding = Encoding.UTF8
-                };
-
+                HtmlSaveOptions defaultOptions = new HtmlSaveOptions();
+                defaultOptions.ExportGridLines = true; // make gridlines visible for comparison
                 workbook.Save(defaultHtmlPath, defaultOptions);
-                Console.WriteLine($"Saved default layout HTML to: {defaultHtmlPath}");
+                Console.WriteLine($"Default HTML saved to: {defaultHtmlPath}");
 
                 // -----------------------------------------------------------------
-                // 4. Save using PresentationPreference = true (BestFit)
+                // 3. Save HTML with PresentationPreference = true (BestFit mode)
                 // -----------------------------------------------------------------
-                HtmlSaveOptions bestFitOptions = new HtmlSaveOptions(SaveFormat.Html)
-                {
-                    PresentationPreference = true, // enable BestFit layout
-                    Encoding = Encoding.UTF8
-                };
-
+                HtmlSaveOptions bestFitOptions = new HtmlSaveOptions();
+                bestFitOptions.PresentationPreference = true; // Enable BestFit rendering
+                bestFitOptions.ExportGridLines = true;
                 workbook.Save(bestFitHtmlPath, bestFitOptions);
-                Console.WriteLine($"Saved BestFit layout HTML to: {bestFitHtmlPath}");
+                Console.WriteLine($"BestFit HTML saved to: {bestFitHtmlPath}");
 
                 // -----------------------------------------------------------------
-                // 5. Compare the two generated HTML files
+                // 4. Report file sizes – a quick quantitative hint of differences.
                 // -----------------------------------------------------------------
                 FileInfo defaultInfo = new FileInfo(defaultHtmlPath);
                 FileInfo bestFitInfo = new FileInfo(bestFitHtmlPath);
-
                 Console.WriteLine();
-                Console.WriteLine("=== Comparison Summary ===");
-                Console.WriteLine($"Default layout file size : {defaultInfo.Length} bytes");
-                Console.WriteLine($"BestFit layout file size : {bestFitInfo.Length} bytes");
-                Console.WriteLine($"Size difference          : {Math.Abs(bestFitInfo.Length - defaultInfo.Length)} bytes");
-
-                // Simple visual fidelity hint: count number of <tr> rows generated
-                int defaultRowCount = CountHtmlTableRows(defaultHtmlPath);
-                int bestFitRowCount = CountHtmlTableRows(bestFitHtmlPath);
-
-                Console.WriteLine($"Default layout table rows: {defaultRowCount}");
-                Console.WriteLine($"BestFit layout table rows: {bestFitRowCount}");
+                Console.WriteLine("=== File Size Comparison ===");
+                Console.WriteLine($"Default layout size : {defaultInfo.Length:N0} bytes");
+                Console.WriteLine($"BestFit layout size : {bestFitInfo.Length:N0} bytes");
                 Console.WriteLine();
-
-                // Provide a textual recommendation based on observed differences
-                if (bestFitRowCount != defaultRowCount || bestFitInfo.Length != defaultInfo.Length)
-                {
-                    Console.WriteLine("The BestFit layout produced a different HTML structure, which usually results in a more compact and visually appealing rendering.");
-                }
-                else
-                {
-                    Console.WriteLine("Both layouts generated identical HTML structures. In this simple scenario, the visual difference may be minimal.");
-                }
-
+                Console.WriteLine("Open both HTML files in a browser to visually compare:");
+                Console.WriteLine($"  • {defaultHtmlPath}");
+                Console.WriteLine($"  • {bestFitHtmlPath}");
                 Console.WriteLine();
-                Console.WriteLine("Open the generated HTML files in a browser to manually verify visual fidelity.");
+                Console.WriteLine("Differences you may notice include:");
+                Console.WriteLine("- Column widths adjusted to fit content more tightly in BestFit mode.");
+                Console.WriteLine("- Merged cells and comments rendered with improved spacing.");
+                Console.WriteLine("- Overall page layout may appear cleaner when PresentationPreference is true.");
             }
             catch (Exception ex)
             {
-                // Output full exception details for debugging
                 Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.ToString());
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        private static int CountHtmlTableRows(string htmlFilePath)
-        {
-            if (!File.Exists(htmlFilePath))
-                return 0;
-
-            int count = 0;
-            try
-            {
-                using (StreamReader reader = new StreamReader(htmlFilePath))
-                {
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        int index = 0;
-                        while ((index = line.IndexOf("<tr", index, StringComparison.OrdinalIgnoreCase)) >= 0)
-                        {
-                            count++;
-                            index += 3; // Move past the found tag
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to read '{htmlFilePath}': {ex.Message}");
-            }
-            return count;
         }
     }
 }

@@ -1,100 +1,93 @@
-// Title: Populate hidden worksheets with smart markers using WorkbookDesigner in Aspose.Cells for .NET
-// Common Searches: how to fill smart markers in hidden Excel sheets with Aspose.Cells C# | WorkbookDesigner process hidden worksheets without losing visibility | Aspose.Cells update references after processing smart markers in hidden tabs | C# make hidden worksheets visible temporarily for smart marker processing | populate hidden worksheet data from a DataSet using Aspose.Cells
-// Tags: WorkbookDesigner hidden sheet processing | smart markers visibility handling | update references after smart marker processing | C# temporary worksheet visibility Aspose.Cells | populate hidden worksheets from DataSet
+// Title: How to use Aspose.Cells WorkbookDesigner to process smart markers in hidden worksheets in C#
+// Common Searches: Aspose.Cells C# process smart markers on hidden worksheets | WorkbookDesigner Process(true) to include hidden sheets example | populate hidden Excel sheet smart markers using a DataSet with Aspose.Cells | update formulas that reference hidden worksheets in Aspose.Cells | load template with hidden sheets and fill smart markers in C#
+// Tags: WorkbookDesigner hidden sheet processing | smart markers dataset binding Aspose.Cells | update reference hidden sheet Aspose.Cells | C# populate hidden sheet smart markers | Aspose.Cells hidden sheet support
 
 using System;
 using System.Data;
-using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerHiddenSheetsDemo
+// Demonstrates loading an Excel template, creating a DataSet with Sales and Employees tables, binding it to WorkbookDesigner, enabling UpdateReference, processing smart markers on both visible and hidden worksheets using Process(true), and saving the populated workbook.
+class Program
 {
-    // The example loads a template workbook, creates a WorkbookDesigner with UpdateReference enabled, sets a DataSet as the data source, temporarily makes all hidden worksheets visible so their smart markers are processed, calls Process(true) to populate data, restores the original sheet visibility, and saves the resulting workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Paths to the template and the output workbook.
+        // Ensure that "TemplateWithHiddenSheets.xlsx" exists in the same folder as the executable.
+        string templatePath = "TemplateWithHiddenSheets.xlsx";
+        string outputPath = "ProcessedWorkbook.xlsx";
+
+        // Load the template workbook.
+        Workbook workbook;
+        try
         {
-            // Path to the template workbook that contains smart markers in hidden worksheets
-            string templatePath = "TemplateWithHiddenSheets.xlsx";
-            // Path where the processed workbook will be saved
-            string outputPath = "ProcessedWithHiddenSheets.xlsx";
+            workbook = new Workbook(templatePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading template workbook: {ex.Message}");
+            return;
+        }
 
-            // Verify that the template file exists
-            if (!File.Exists(templatePath))
-            {
-                Console.WriteLine($"Error: Template file not found at '{Path.GetFullPath(templatePath)}'.");
-                return;
-            }
+        // ------------------------------------------------------------
+        // Build the data source that matches the smart markers in the workbook.
+        // ------------------------------------------------------------
+        DataSet dataSet = new DataSet();
 
-            try
-            {
-                // Load the template workbook
-                Workbook templateWorkbook = new Workbook(templatePath);
+        // Example DataTable: Sales
+        DataTable salesTable = new DataTable("Sales");
+        salesTable.Columns.Add("Year", typeof(int));
+        salesTable.Columns.Add("Amount", typeof(double));
+        salesTable.Rows.Add(2020, 1500.0);
+        salesTable.Rows.Add(2021, 2100.5);
+        salesTable.Rows.Add(2022, 1800.75);
+        dataSet.Tables.Add(salesTable);
 
-                // Create a WorkbookDesigner and assign the loaded workbook
-                WorkbookDesigner designer = new WorkbookDesigner
-                {
-                    Workbook = templateWorkbook,
-                    // Ensure that references in other worksheets are updated after processing
-                    UpdateReference = true
-                };
+        // Example DataTable: Employees
+        DataTable empTable = new DataTable("Employees");
+        empTable.Columns.Add("Name", typeof(string));
+        empTable.Columns.Add("Department", typeof(string));
+        empTable.Rows.Add("Alice", "HR");
+        empTable.Rows.Add("Bob", "IT");
+        empTable.Rows.Add("Charlie", "Finance");
+        dataSet.Tables.Add(empTable);
 
-                // -----------------------------------------------------------------
-                // Prepare sample data source (replace with real data as needed)
-                // -----------------------------------------------------------------
-                DataSet dataSet = new DataSet();
+        // ------------------------------------------------------------
+        // Set up WorkbookDesigner to process smart markers, including hidden worksheets.
+        // ------------------------------------------------------------
+        WorkbookDesigner designer = new WorkbookDesigner
+        {
+            Workbook = workbook
+        };
 
-                // Example table "Sales" that matches smart markers like &Sales.Year, &Sales.Amount
-                DataTable salesTable = new DataTable("Sales");
-                salesTable.Columns.Add("Year", typeof(string));
-                salesTable.Columns.Add("Amount", typeof(double));
+        // Bind the DataSet as the data source for smart markers.
+        designer.SetDataSource(dataSet);
 
-                // Populate the table with sample rows
-                salesTable.Rows.Add("2020", 1250.75);
-                salesTable.Rows.Add("2021", 1580.00);
-                salesTable.Rows.Add("2022", 1725.30);
+        // Ensure that formulas referencing hidden worksheets are updated.
+        designer.UpdateReference = true;
 
-                dataSet.Tables.Add(salesTable);
+        // Process smart markers. The boolean parameter 'true' tells the designer
+        // to also process smart markers that reside in hidden worksheets.
+        try
+        {
+            designer.Process(true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during smart marker processing: {ex.Message}");
+            return;
+        }
 
-                // Set the DataSet as the data source for the designer
-                designer.SetDataSource(dataSet);
-
-                // -----------------------------------------------------------------
-                // Make hidden worksheets temporarily visible so that smart markers
-                // inside them are processed. After processing we will restore the
-                // original visibility state.
-                // -----------------------------------------------------------------
-                bool[] originalVisibility = new bool[designer.Workbook.Worksheets.Count];
-                for (int i = 0; i < designer.Workbook.Worksheets.Count; i++)
-                {
-                    Worksheet ws = designer.Workbook.Worksheets[i];
-                    originalVisibility[i] = ws.IsVisible;
-                    if (!ws.IsVisible)
-                    {
-                        ws.IsVisible = true;
-                    }
-                }
-
-                // Process all smart markers (including those in the now-visible hidden sheets)
-                // The boolean parameter indicates that references to other worksheets should be updated.
-                designer.Process(true);
-
-                // Restore the original visibility of each worksheet
-                for (int i = 0; i < designer.Workbook.Worksheets.Count; i++)
-                {
-                    designer.Workbook.Worksheets[i].IsVisible = originalVisibility[i];
-                }
-
-                // Save the processed workbook
-                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook processed successfully. Output saved to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+        // ------------------------------------------------------------
+        // Save the processed workbook.
+        // ------------------------------------------------------------
+        try
+        {
+            designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully processed and saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

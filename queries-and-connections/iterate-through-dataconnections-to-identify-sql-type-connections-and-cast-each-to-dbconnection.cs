@@ -1,75 +1,75 @@
-// Title: Enumerate workbook DataConnections and extract SQL connection strings using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells iterate DataConnections to get SQL connection strings | how to filter Excel DataConnections by Sql type with Aspose.Cells | retrieve connection string from Sql DataConnection in a workbook using Aspose.Cells | using reflection to access ConnectionString property of Aspose.Cells DataConnection
-// Tags: enumerate DataConnections Aspose.Cells | filter SQL DataConnection C# | extract connection string Aspose.Cells | workbook DataConnection reflection | Aspose.Cells DBConnection casting
+// Title: Loop through a workbook’s DataConnections and detect SQL DBConnection objects using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells enumerate DataConnections and check for DBConnection type | How to determine if an Excel external connection is a SQL DBConnection with Aspose.Cells | Retrieve connection string from DBConnection in Aspose.Cells ExternalConnectionCollection | Identify non‑SQL external connections in a workbook using Aspose.Cells for .NET
+// Tags: Aspose.Cells enumerate DataConnections | detect DBConnection type Aspose.Cells | read DBConnection properties C# | SQL external connection Aspose.Cells | filter non‑SQL connections workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-namespace AsposeCellsExample
+namespace DataConnectionInspector
 {
-    // Loads an Excel workbook with Aspose.Cells, iterates through its DataConnections via reflection, identifies connections where ConnectionType equals "Sql", reads their ConnectionString values, outputs the strings, and saves the workbook.
+    // The example loads a workbook, accesses its DataConnections collection, iterates each ExternalConnection, checks whether it is a DBConnection (SQL/ODBC/OLE DB), and prints DBConnection details such as connection string, command type, and command while reporting non‑SQL connections.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: DataConnectionInspector <path-to-workbook>");
+                return;
+            }
 
+            string workbookPath = args[0];
+
+            // Load the workbook
+            Workbook workbook;
             try
             {
-                // Ensure the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Iterate through all data connections using reflection to avoid direct type dependencies
-                foreach (object connObj in workbook.DataConnections)
-                {
-                    try
-                    {
-                        Type connType = connObj.GetType();
-
-                        // Get the ConnectionType property
-                        var connTypeProp = connType.GetProperty("ConnectionType");
-                        if (connTypeProp == null) continue;
-
-                        var connTypeValue = connTypeProp.GetValue(connObj);
-                        if (connTypeValue == null) continue;
-
-                        // Check if the connection type is SQL (SQL Server)
-                        if (connTypeValue.ToString() == "Sql")
-                        {
-                            // Retrieve the connection string
-                            var connStrProp = connType.GetProperty("ConnectionString");
-                            if (connStrProp != null)
-                            {
-                                string connectionString = connStrProp.GetValue(connObj) as string;
-                                Console.WriteLine("SQL Connection String: " + connectionString);
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        // Handle any unexpected errors for a single connection
-                        Console.WriteLine($"Error processing a data connection: {ex.Message}");
-                    }
-                }
-
-                // Save the workbook (if any modifications were made)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded successfully: {workbookPath}");
             }
             catch (Exception ex)
             {
-                // General exception handling for loading/saving the workbook
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook. Error: {ex.Message}");
+                return;
             }
+
+            // Access the DataConnections collection
+            ExternalConnectionCollection connections = workbook.DataConnections;
+            Console.WriteLine($"Total data connections found: {connections.Count}");
+
+            // Iterate through each connection
+            for (int i = 0; i < connections.Count; i++)
+            {
+                ExternalConnection conn = connections[i];
+                Console.WriteLine($"\nConnection #{i + 1}");
+                Console.WriteLine($"Name: {conn.Name}");
+                Console.WriteLine($"Class Type: {conn.ClassType}");
+
+                // Identify SQL‑type connections by checking if the connection is a DBConnection
+                if (conn is DBConnection dbConn)
+                {
+                    Console.WriteLine("-> This is a DBConnection (SQL/ODBC/OLE DB).");
+
+                    // Display key DBConnection properties
+                    Console.WriteLine($"Connection String: {dbConn.ConnectionString}");
+                    Console.WriteLine($"Command Type: {dbConn.CommandType}");
+                    Console.WriteLine($"Command: {dbConn.Command}");
+
+                    // Example of using the cast object – you could modify properties here if needed
+                    // dbConn.Command = "SELECT * FROM MyTable";
+                }
+                else
+                {
+                    Console.WriteLine("-> Not a DBConnection (non‑SQL external connection).");
+                }
+            }
+
+            // Optionally, save the workbook if any modifications were made
+            // workbook.Save("Modified_" + System.IO.Path.GetFileName(workbookPath));
+
+            Console.WriteLine("\nProcessing completed.");
         }
     }
 }

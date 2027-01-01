@@ -1,69 +1,104 @@
-// Title: Export a single worksheet to a high‑resolution PNG with transparent background using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export specific worksheet to PNG with 300 DPI | How to render an Excel sheet as a transparent PNG using Aspose.Cells .NET | Set image resolution and enable transparency when converting Excel to image in C# | C# code example to save a worksheet as a high‑resolution PNG with transparent background | Aspose.Cells SheetRender transparent background PNG example
-// Tags: worksheet to PNG conversion Aspose.Cells | ImageOrPrintOptions 300 DPI | transparent PNG rendering Aspose.Cells | SheetRender single worksheet export | high resolution Excel image export .NET
+// Title: How to export a selected worksheet to a high‑resolution PNG with transparent background using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export specific sheet to PNG with 300 DPI and transparent background | Render an Excel worksheet as a high‑resolution PNG image using Aspose.Cells .NET | Set transparent background when converting an Excel sheet to an image with Aspose.Cells | Use ImageOrPrintOptions to create a 300 DPI PNG from a worksheet in C# | Export a worksheet by name or index to PNG via Aspose.Cells command‑line tool
+// Tags: export worksheet to png aspnet cells | imageorprintoptions transparent background | sheetrender toimage high resolution | select worksheet by name aspnet cells | 300 dpi png export aspnet cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing; // For ImageType enum
 
-// The sample loads an Excel workbook, selects a worksheet by name (or defaults to the first sheet), configures ImageOrPrintOptions for PNG format with 300 DPI horizontal and vertical resolution and enables transparency, then uses SheetRender to export the first page of that worksheet as a PNG image.
-class Program
+namespace ExportWorksheetToImage
 {
-    static void Main(string[] args)
+    // The example loads an Excel workbook, selects a worksheet by name or numeric index supplied on the command line, configures ImageOrPrintOptions for PNG format with Transparent set to true and both horizontal and vertical resolutions at 300 DPI, and uses SheetRender to render the first page of the worksheet to the specified output file. It also includes validation for input file existence and output directory creation.
+    class Program
     {
-        // Input Excel file path (ensure this file exists in the working directory)
-        string inputFile = "input.xlsx";
-
-        // Name of the worksheet to export (change as needed)
-        string worksheetName = "Sheet1";
-
-        // Output image file path (PNG supports transparency)
-        string outputImage = "Sheet1.png";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
-        }
+            // Expected arguments:
+            // 0 - Path to the input Excel file
+            // 1 - Worksheet name (or index if numeric)
+            // 2 - Path for the output image file (PNG recommended for transparency)
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: ExportWorksheetToImage <input.xlsx> <worksheetNameOrIndex> <output.png>");
+                return;
+            }
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputFile);
+            string inputPath = args[0];
+            string worksheetIdentifier = args[1];
+            string outputPath = args[2];
 
-            // Retrieve the worksheet by name; fallback to the first sheet if not found
-            Worksheet worksheet;
+            // Verify input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Ensure output directory exists
             try
             {
-                worksheet = workbook.Worksheets[worksheetName];
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
             }
-            catch (ArgumentException)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Warning: Worksheet \"{worksheetName}\" not found. Using the first worksheet instead.");
-                worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Error creating output directory: {ex.Message}");
+                return;
             }
 
-            // Configure image rendering options
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            try
             {
-                ImageType = ImageType.Png,          // PNG supports transparent background
-                HorizontalResolution = 300,         // 300 DPI horizontally
-                VerticalResolution = 300,           // 300 DPI vertically
-                Transparent = true                  // Enable transparent background
-            };
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Render the specified worksheet to an image
-            SheetRender renderer = new SheetRender(worksheet, imgOptions);
-            renderer.ToImage(0, outputImage);
+                // Determine the worksheet to export
+                Worksheet worksheet = null;
+                if (int.TryParse(worksheetIdentifier, out int sheetIndex))
+                {
+                    if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                    {
+                        Console.WriteLine($"Error: Worksheet index {sheetIndex} is out of range. Workbook contains {workbook.Worksheets.Count} worksheets.");
+                        return;
+                    }
+                    worksheet = workbook.Worksheets[sheetIndex];
+                }
+                else
+                {
+                    // Attempt to get worksheet by name
+                    worksheet = workbook.Worksheets[worksheetIdentifier];
+                    if (worksheet == null)
+                    {
+                        Console.WriteLine($"Error: Worksheet named \"{worksheetIdentifier}\" not found in the workbook.");
+                        return;
+                    }
+                }
 
-            Console.WriteLine($"Worksheet \"{worksheet.Name}\" successfully exported to \"{outputImage}\" with 300 DPI and transparent background.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure image rendering options
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,      // PNG supports transparency
+                    Transparent = true,             // Enable transparent background
+                    HorizontalResolution = 300,     // 300 DPI horizontally
+                    VerticalResolution = 300        // 300 DPI vertically
+                };
+
+                // Render the worksheet to an image (page index 0)
+                SheetRender renderer = new SheetRender(worksheet, options);
+                renderer.ToImage(0, outputPath);
+
+                Console.WriteLine($"Worksheet \"{worksheet.Name}\" exported successfully to \"{outputPath}\" with 300 DPI and transparent background.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

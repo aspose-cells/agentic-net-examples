@@ -1,94 +1,82 @@
-// Title: How to export only the active worksheet to an HTML file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export active worksheet to HTML using HtmlSaveOptions | C# generate HTML from a single worksheet with Aspose.Cells | Set ExportActiveWorksheetOnly true in Aspose.Cells to save only the current sheet as HTML | Save specific sheet as HTML in .NET using Aspose.Cells HtmlSaveOptions | Create HTML output for the active sheet only with Aspose.Cells for .NET
-// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly | C# export single worksheet to HTML | active sheet HTML conversion Aspose.Cells | save specific worksheet as HTML .NET | Aspose.Cells generate HTML for active sheet
+// Title: Export only the active worksheet to HTML using Aspose.Cells for .NET (C# example)
+// Common Searches: Aspose.Cells C# export active worksheet to HTML file | How to save only the selected sheet as HTML with HtmlSaveOptions | Set ExportActiveWorksheetOnly true in Aspose.Cells .NET | Generate HTML for a single worksheet in a workbook using Aspose.Cells | C# code to export the currently active sheet to HTML with grid lines | Aspose.Cells HtmlSaveOptions example for active sheet export
+// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly C# | single worksheet HTML export .NET | active sheet HTML conversion Aspose.Cells | HtmlSaveOptions grid lines configuration C# | C# workbook to HTML active sheet only | Aspose.Cells generate HTML from specific worksheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExportActiveWorksheetOnlyDemo
+namespace ExportActiveWorksheetHtml
 {
-    // The example loads or creates a workbook, sets a chosen worksheet as active, configures HtmlSaveOptions with ExportActiveWorksheetOnly = true, and saves the workbook as an HTML file that contains only the active worksheet.
+    // The sample loads an existing workbook or creates one with two worksheets, sets the second worksheet as the active sheet, configures HtmlSaveOptions with ExportActiveWorksheetOnly=true (including grid lines and excluding hidden sheets), and saves only the active worksheet to an HTML file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files
-            string inputPath = "SampleWorkbook.xlsx";
-            string outputPath = "ActiveWorksheetOnly.html";
-
-            Workbook workbook = null;
+            // Paths for input workbook and output HTML file
+            string inputPath = "input.xlsx";
+            string outputPath = "activeWorksheet.html";
 
             try
             {
-                // ---------------------------------------------------------------
-                // 1. Prepare a sample workbook (if the input file does not exist)
-                // ---------------------------------------------------------------
-                if (!File.Exists(inputPath))
+                // Load an existing workbook if it exists; otherwise create a sample workbook
+                Workbook workbook;
+                if (File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook...");
-
-                    workbook = new Workbook();
-                    // Create three worksheets with some data
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Worksheet ws = workbook.Worksheets[i];
-                        ws.Name = $"Sheet{i + 1}";
-                        ws.Cells["A1"].PutValue($"This is {ws.Name}");
-                        ws.Cells["A2"].PutValue(DateTime.Now);
-                    }
-
-                    // Save the sample workbook for future runs
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
                 }
                 else
                 {
-                    // Load the existing workbook
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                    Console.WriteLine("Input file not found. Creating a sample workbook with two worksheets.");
+                    workbook = new Workbook();
+
+                    // First worksheet with sample data
+                    Worksheet sheet1 = workbook.Worksheets[0];
+                    sheet1.Name = "Sheet1";
+                    sheet1.Cells["A1"].PutValue("Sheet1 Header");
+                    sheet1.Cells["A2"].PutValue(100);
+                    sheet1.Cells["B2"].PutValue(200);
+
+                    // Second worksheet with sample data
+                    Worksheet sheet2 = workbook.Worksheets.Add("Sheet2");
+                    sheet2.Cells["A1"].PutValue("Sheet2 Header");
+                    sheet2.Cells["A2"].PutValue(300);
+                    sheet2.Cells["B2"].PutValue(400);
                 }
 
-                // ---------------------------------------------------------------
-                // 2. Set the active worksheet (the one that will be exported)
-                // ---------------------------------------------------------------
-                // For demonstration, make the second worksheet active (index = 1)
-                int activeSheetIndex = 1;
-                if (activeSheetIndex >= workbook.Worksheets.Count)
+                // Set the second worksheet as the active one (index is zero‑based)
+                if (workbook.Worksheets.Count > 1)
                 {
-                    Console.WriteLine("Requested active sheet index is out of range. Using the first sheet instead.");
-                    activeSheetIndex = 0;
+                    workbook.Worksheets.ActiveSheetIndex = 1;
+                    Console.WriteLine($"Active worksheet set to \"{workbook.Worksheets[1].Name}\".");
+                }
+                else
+                {
+                    Console.WriteLine("Workbook contains only one worksheet; it will be exported.");
                 }
 
-                workbook.Worksheets.ActiveSheetIndex = activeSheetIndex;
-                Worksheet activeWorksheet = workbook.Worksheets[activeSheetIndex];
-                Console.WriteLine($"Active worksheet set to \"{activeWorksheet.Name}\" (index {activeSheetIndex}).");
+                // Configure HtmlSaveOptions to export only the active worksheet
+                HtmlSaveOptions htmlSaveOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true,
+                    ExportGridLines = true,
+                    ExportHiddenWorksheet = false
+                };
 
-                // ---------------------------------------------------------------
-                // 3. Configure HtmlSaveOptions to export only the active sheet
-                // ---------------------------------------------------------------
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                htmlOptions.ExportActiveWorksheetOnly = true;   // key setting
-                htmlOptions.ExportGridLines = true;             // optional visual preference
+                // Save the workbook as HTML using the configured options
+                Console.WriteLine($"Saving active worksheet to HTML file \"{outputPath}\"...");
+                workbook.Save(outputPath, htmlSaveOptions);
 
-                // ---------------------------------------------------------------
-                // 4. Save the workbook as HTML using the configured options
-                // ---------------------------------------------------------------
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"HTML file generated successfully: \"{outputPath}\"");
-                Console.WriteLine("Only the active worksheet has been exported, as requested.");
+                Console.WriteLine("Export completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                // Report any unexpected errors; do not hide failures
+                Console.Error.WriteLine("An error occurred during the export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // ---------------------------------------------------------------
-            // 5. Inform the user where to find the result
-            // ---------------------------------------------------------------
-            Console.WriteLine("Press any key to exit...");
-            Console.ReadKey();
         }
     }
 }

@@ -1,31 +1,74 @@
-// Title: Remove all charts from an Excel workbook and export it to PDF while preserving cell formatting with Aspose.Cells for .NET
-// Common Searches: how to delete every chart in an Excel file using Aspose.Cells C# | export Excel to PDF without charts preserving cell styles Aspose.Cells | Aspose.Cells C# remove worksheet charts before PDF conversion | save chart‑free workbook as PDF keeping original formatting in .NET | remove charts from workbook then convert to PDF with Aspose.Cells
-// Tags: Aspose.Cells remove charts from workbook | PDF conversion preserving cell formatting Aspose.Cells | chart‑free Excel to PDF export | Aspose.Cells PdfSaveOptions cell style retention | C# delete worksheet charts Aspose.Cells
-
+using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// Load the existing workbook (replace with your actual file path)
-Workbook workbook = new Workbook("input.xlsx");
-
-// Remove all charts from each worksheet to make the workbook chart‑free
-foreach (Worksheet sheet in workbook.Worksheets)
+namespace AsposeCellsChartFreePdf
 {
-    // Collect chart indexes because removing charts shifts the collection
-    int chartCount = sheet.Charts.Count;
-    for (int i = chartCount - 1; i >= 0; i--)
+    class Program
     {
-        sheet.Charts.RemoveAt(i);
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: AsposeCellsChartFreePdf.exe [inputWorkbookPath] [outputPdfPath]
+        /// If arguments are omitted, defaults "input.xlsx" and "output.pdf" are used.
+        /// </summary>
+        static void Main(string[] args)
+        {
+            // Resolve input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at \"{inputPath}\".");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
+
+                // ------------------------------------------------------------
+                // Remove all charts from every worksheet (chart‑free requirement)
+                // ------------------------------------------------------------
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Charts collection must be iterated backwards when removing items
+                    for (int i = sheet.Charts.Count - 1; i >= 0; i--)
+                    {
+                        sheet.Charts.RemoveAt(i);
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // Configure PDF save options to preserve original cell formatting
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Preserve the layout as it appears in Excel
+                    OnePagePerSheet = false,
+
+                    // Example: enforce PDF/A‑1b compliance (optional, can be omitted)
+                    // Compliance = PdfCompliance.PdfA1b,
+
+                    // Keep the default font embedding behavior (true) to retain appearance
+                    // EmbedStandardWindowsFonts = true
+                };
+
+                // Save the chart‑free workbook as a PDF document
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Success: Workbook saved to PDF at \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }
-
-// Configure PDF save options to preserve original cell formatting
-PdfSaveOptions pdfOptions = new PdfSaveOptions
-{
-    // Keep the default behavior which retains cell styles, fonts, colors, etc.
-    // Additional options can be set here if needed, e.g., one page per sheet:
-    // OnePagePerSheet = false
-};
-
-// Save the chart‑free workbook as a PDF document
-workbook.Save("output.pdf", pdfOptions);

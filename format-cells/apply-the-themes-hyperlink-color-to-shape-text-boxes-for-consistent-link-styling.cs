@@ -1,75 +1,55 @@
-// Title: Set TextBox shape font color to the workbook theme's hyperlink color using Aspose.Cells for .NET (C#)
-// Common Searches: how to apply workbook theme hyperlink color to text boxes in an Excel file with Aspose.Cells C# | Aspose.Cells C# change font color of all TextBox shapes to the theme hyperlink color | retrieve Excel theme hyperlink color in .NET and use it for shape text formatting | set text box font color based on workbook theme using Aspose.Cells for .NET | apply theme hyperlink color to shape fonts in a generated spreadsheet with Aspose.Cells
-// Tags: Aspose.Cells set shape font color | Excel theme hyperlink color extraction .NET | TextBox shape formatting Aspose.Cells | apply workbook theme colors to shapes | C# reflection workbook theme properties Aspose.Cells
+// Title: Apply the workbook theme's hyperlink color to TextBox shape text using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set textbox shape font color to workbook theme hyperlink color | Retrieve theme hyperlink color and style shape text in an Excel file with Aspose.Cells | How to underline and color TextBox shape text with the workbook's hyperlink theme in .NET | Iterate worksheet shapes and apply theme colors to TextBox fonts using Aspose.Cells | C# code example for applying workbook theme hyperlink color to Excel shape text
+// Tags: set shape font color from workbook theme Aspose.Cells | apply hyperlink theme color to textbox shape | textbox shape styling Aspose.Cells .NET | retrieve workbook theme color C# | underline shape text Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, obtains the Hyperlink color defined in the workbook's theme (falling back to blue if unavailable), iterates through each worksheet and its shapes, and for every TextBox shape sets the Font.Color to the retrieved theme hyperlink color before saving the updated file.
+// The example loads an Excel workbook (creating one if it does not exist), obtains the Hyperlink color defined in the workbook's theme, loops through all worksheets and their shapes, and for each TextBox shape sets the font color to the retrieved theme color and adds a single underline, then saves the updated file.
 class Program
 {
     static void Main()
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        const string inputPath = "input.xlsx";
+        const string outputPath = "output.xlsx";
 
         try
         {
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // Load the workbook (create a new one if the input file does not exist)
+            Workbook workbook;
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
+                workbook = new Workbook();
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Retrieve the Hyperlink color from the workbook's theme
+            Color hyperlinkColor = workbook.GetThemeColor(ThemeColorType.Hyperlink);
+            Console.WriteLine($"Theme Hyperlink Color: {hyperlinkColor}");
 
-            // Default hyperlink color (fallback)
-            Color hyperlinkColor = Color.Blue;
-
-            // Attempt to obtain the hyperlink color from the workbook's theme (if supported)
-            try
-            {
-                var themeProp = workbook.GetType().GetProperty("Theme");
-                if (themeProp != null)
-                {
-                    var themeObj = themeProp.GetValue(workbook);
-                    var hyperlinkProp = themeObj?.GetType().GetProperty("Hyperlink");
-                    if (hyperlinkProp != null)
-                    {
-                        var colorObj = hyperlinkProp.GetValue(themeObj);
-                        if (colorObj is Color c)
-                            hyperlinkColor = c;
-                    }
-                }
-            }
-            catch
-            {
-                // Keep default color if reflection fails
-            }
-
-            // Iterate through worksheets and their shapes
+            // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
+                // Iterate through all shapes in the worksheet
                 foreach (Shape shape in sheet.Shapes)
                 {
-                    try
+                    // Process only TextBox shapes
+                    if (shape.AutoShapeType == AutoShapeType.TextBox)
                     {
-                        // Process only TextBox shapes
-                        if (shape.Type == AutoShapeType.TextBox)
-                        {
-                            // Apply the hyperlink color to the text inside the TextBox
-                            if (shape.Font != null)
-                                shape.Font.Color = hyperlinkColor;
-                        }
-                    }
-                    catch (Exception exShape)
-                    {
-                        Console.WriteLine($"Error processing shape on sheet '{sheet.Name}': {exShape.Message}");
+                        // Apply the theme hyperlink color to the shape's text
+                        shape.Font.Color = hyperlinkColor;
+
+                        // Ensure the shape's text is underlined like a typical hyperlink
+                        shape.Font.Underline = FontUnderlineType.Single;
+
+                        Console.WriteLine($"Applied hyperlink color to shape '{shape.Name}' on sheet '{sheet.Name}'.");
                     }
                 }
             }
@@ -77,22 +57,18 @@ class Program
             // Ensure the output directory exists
             string outputDir = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
                 Directory.CreateDirectory(outputDir);
+            }
 
             // Save the modified workbook
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception exSave)
-            {
-                Console.WriteLine($"Error saving workbook: {exSave.Message}");
-            }
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

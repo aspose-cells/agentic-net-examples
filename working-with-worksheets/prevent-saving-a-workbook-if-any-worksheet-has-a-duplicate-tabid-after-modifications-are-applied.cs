@@ -1,114 +1,95 @@
-// Title: How to abort saving an Aspose.Cells workbook when worksheets contain duplicate TabId values in C#
-// Common Searches: C# Aspose.Cells check for duplicate worksheet TabId before saving | prevent workbook.save if TabId conflict exists Aspose.Cells .NET | detect duplicate TabId values across worksheets using Aspose.Cells API | validate unique TabId for each worksheet in Aspose.Cells C# | Aspose.Cells .NET abort save on duplicate worksheet TabId
-// Tags: Aspose.Cells duplicate TabId detection | worksheet TabId uniqueness validation | abort workbook save on TabId conflict | C# Aspose.Cells TabId duplicate check | prevent saving workbook with duplicate TabId
-
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace TabIdDuplicateCheck
+namespace WorkbookTabIdValidator
 {
-    // The example loads or creates a workbook, applies modifications that assign TabId values to worksheets, then runs a HasDuplicateTabIds routine to identify any repeated TabId. If duplicates are found, the program writes an error and exits without calling Workbook.Save; otherwise it saves the workbook to the specified file.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   1. Input workbook file path (e.g., "input.xlsx")
+        ///   2. Output workbook file path (e.g., "output.xlsx")
+        /// </summary>
         static void Main(string[] args)
         {
+            // Validate command‑line arguments
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: WorkbookTabIdValidator <inputFilePath> <outputFilePath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Determine input and output file paths
-                string inputPath = args.Length > 0 ? args[0] : null;
-                string outputPath = args.Length > 1 ? args[1] : "Result.xlsx";
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
 
-                Workbook workbook;
-
-                if (!string.IsNullOrEmpty(inputPath))
+                // ------------------------------------------------------------
+                // Example modification section.
+                // Here we demonstrate a modification that could potentially
+                // create duplicate TabId values. In a real scenario replace
+                // this block with the actual business logic that modifies
+                // the workbook.
+                // ------------------------------------------------------------
+                if (workbook.Worksheets.Count >= 2)
                 {
-                    if (!File.Exists(inputPath))
-                    {
-                        Console.Error.WriteLine($"Error: Input file '{inputPath}' does not exist.");
-                        Environment.Exit(1);
-                        return;
-                    }
-
-                    // Load existing workbook
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                    // Force a duplicate TabId for demonstration:
+                    // Set TabId of the first two worksheets to the same value.
+                    int duplicateId = 12345;
+                    workbook.Worksheets[0].TabId = duplicateId;
+                    workbook.Worksheets[1].TabId = duplicateId;
+                    Console.WriteLine($"Modified TabId of worksheet \"{workbook.Worksheets[0].Name}\" and \"{workbook.Worksheets[1].Name}\" to {duplicateId} (duplicate).");
                 }
                 else
                 {
-                    // Create a new workbook with three worksheets for demonstration
-                    workbook = new Workbook();
-                    workbook.Worksheets.Add("Sheet2");
-                    workbook.Worksheets.Add("Sheet3");
-                    Console.WriteLine("Created a new workbook with default worksheets.");
+                    // If there is only one sheet, just change its TabId to a unique value.
+                    workbook.Worksheets[0].TabId = 9999;
+                    Console.WriteLine($"Modified TabId of worksheet \"{workbook.Worksheets[0].Name}\" to 9999.");
                 }
 
-                // -------------------------------------------------
-                // Example modifications – you can replace this block
-                // with any logic that changes worksheets, e.g., adding,
-                // removing, renaming, or setting TabId values.
-                // -------------------------------------------------
-                ApplySampleModifications(workbook);
-                // -------------------------------------------------
+                // ------------------------------------------------------------
+                // Validation: ensure no duplicate TabId exists across worksheets.
+                // ------------------------------------------------------------
+                if (HasDuplicateTabIds(workbook, out List<int> duplicateIds))
+                {
+                    Console.WriteLine("Error: Duplicate TabId values detected. The workbook will NOT be saved.");
+                    Console.WriteLine("Duplicate TabId(s): " + string.Join(", ", duplicateIds));
+                    // Optionally, you could throw an exception here or log to a file.
+                    return;
+                }
 
-                // Validate TabId uniqueness before saving
-                if (HasDuplicateTabIds(workbook, out var duplicateIds))
-                {
-                    Console.Error.WriteLine("Error: Duplicate TabId values detected. The workbook will NOT be saved.");
-                    Console.Error.WriteLine("Duplicated TabId(s): " + string.Join(", ", duplicateIds));
-                    Environment.Exit(2);
-                }
-                else
-                {
-                    // Save the workbook
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                }
+                // No duplicates – proceed to save
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An unexpected error occurred:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-                Environment.Exit(99);
+                // Catch any unexpected errors and display them.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
         /// <summary>
-        /// Applies sample modifications to the workbook.
-        /// This method demonstrates how a user might change worksheets
-        /// and explicitly set TabId values.
-        /// </summary>
-        private static void ApplySampleModifications(Workbook workbook)
-        {
-            // Example: set TabId for each worksheet to its index + 100
-            // (In a real scenario, TabId could be set based on external data)
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
-            {
-                Worksheet ws = workbook.Worksheets[i];
-                int newTabId = 100 + i; // simple deterministic value
-                ws.TabId = newTabId;
-                Console.WriteLine($"Worksheet '{ws.Name}' assigned TabId = {newTabId}");
-            }
-
-            // Example: add a new worksheet and intentionally create a duplicate TabId
-            // Comment out the following block if you do NOT want a duplicate for testing.
-            /*
-            Worksheet dupSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-            dupSheet.Name = "DuplicateTabIdSheet";
-            // Force a duplicate TabId (same as first worksheet)
-            dupSheet.TabId = workbook.Worksheets[0].TabId;
-            Console.WriteLine($"Added worksheet '{dupSheet.Name}' with duplicate TabId = {dupSheet.TabId}");
-            */
-        }
-
-        /// <summary>
-        /// Checks whether any worksheets in the workbook share the same TabId.
+        /// Checks whether any worksheets in the given workbook share the same TabId.
         /// </summary>
         /// <param name="workbook">The workbook to inspect.</param>
         /// <param name="duplicateIds">
-        /// When the method returns true, this collection contains the TabId values that appear more than once.
+        /// Output list containing the TabId values that appear more than once.
         /// </param>
         /// <returns>True if duplicates exist; otherwise false.</returns>
         private static bool HasDuplicateTabIds(Workbook workbook, out List<int> duplicateIds)
@@ -116,12 +97,14 @@ namespace TabIdDuplicateCheck
             var seen = new HashSet<int>();
             var duplicates = new HashSet<int>();
 
-            foreach (Worksheet ws in workbook.Worksheets)
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                int tabId = ws.TabId;
+                int tabId = sheet.TabId;
+
+                // TabId can be zero (default) – treat it like any other integer.
                 if (!seen.Add(tabId))
                 {
-                    // TabId already existed – record as duplicate
+                    // Already existed, record as duplicate
                     duplicates.Add(tabId);
                 }
             }

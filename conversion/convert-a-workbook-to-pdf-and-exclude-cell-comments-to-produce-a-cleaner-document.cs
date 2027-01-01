@@ -1,48 +1,63 @@
-// Title: Hide cell comments while converting an Excel workbook to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export Excel to PDF without showing comments | How to disable comments in PDF output when saving .xlsx with Aspose.Cells | PdfSaveOptions CommentsVisibility hidden example in C# | Convert workbook to PDF and exclude cell comments using Aspose.Cells | C# Aspose.Cells hide comments during PDF conversion
-// Tags: Aspose.Cells PdfSaveOptions CommentsVisibility | Excel to PDF conversion without comments | C# hide cell comments in PDF export | Aspose.Cells workbook save options PDF | PDF export excluding comments Aspose.Cells
+// Title: Convert an Excel workbook to PDF without including cell comments using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel file to PDF while ignoring cell comments | How to remove all worksheet comments before saving workbook as PDF in .NET | C# code to clear Excel comments and export to PDF with Aspose.Cells | PdfSaveOptions settings to exclude comments during Excel to PDF conversion | Command line tool to convert .xlsx to .pdf without comments using Aspose.Cells
+// Tags: Aspose.Cells workbook to PDF conversion | clear worksheet comments Aspose.Cells | PdfSaveOptions exclude cell comments | Excel to PDF export without comments .NET | remove Excel comments programmatically C# | Aspose.Cells PDF conversion settings
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an existing XLSX file with Aspose.Cells, configures PdfSaveOptions to hide comments (using the CommentsVisibility property when available), and saves the workbook as a PDF, handling missing files and runtime exceptions.
-class Program
+namespace WorkbookToPdfWithoutComments
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, clears all comments from each worksheet, configures PdfSaveOptions (OnePagePerSheet = false), and saves the workbook as a PDF, handling errors and command‑line arguments.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
+            // Validate arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: WorkbookToPdfWithoutComments <input.xlsx> <output.pdf>");
+                return;
+            }
 
-        try
-        {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Ensure the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // The CommentsVisibility property may not be available in older versions of Aspose.Cells.
-            // If supported, uncomment the following line to hide comments in the PDF.
-            // pdfOptions.CommentsVisibility = CommentsVisibility.Hidden;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF file with the specified options
-            workbook.Save(outputPath, pdfOptions);
+                // Remove all cell comments to ensure they are not included in the PDF
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.Comments.Clear();
+                }
 
-            Console.WriteLine($"PDF file saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an informative message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Configure PDF save options (exclude comments already handled)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                };
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully converted to PDF without comments at \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,90 +1,97 @@
-// Title: Copy a template row to multiple rows on several worksheets with Aspose.Cells for .NET (C#)
-// Common Searches: how to duplicate a template row to many rows in different sheets using Aspose.Cells C# | batch copy rows across multiple worksheets with a loop in Aspose.Cells .NET | preserve cell formatting and row height when copying rows between worksheets in C# | create worksheets on the fly while copying rows with Aspose.Cells
-// Tags: copy template row across worksheets Aspose.Cells | duplicate row values and formatting C# | batch copy rows with loop Aspose.Cells | preserve row height Aspose.Cells | auto‑create worksheets Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace BatchCopyTemplateRow
 {
-    // The example loads a workbook, extracts a template row, and copies its cell values, styles, and row height to multiple target rows defined for several worksheets. Missing worksheets are created automatically, and the updated workbook is saved.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Path to the source workbook that contains the template row.
+            string sourceFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TemplateWorkbook.xlsx");
+
+            // Path where the result workbook will be saved.
+            string outputFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ResultWorkbook.xlsx");
+
+            // Verify that the source file exists.
+            if (!File.Exists(sourceFilePath))
+            {
+                Console.WriteLine($"Error: Source file not found at '{sourceFilePath}'.");
+                return;
+            }
+
+            // Ensure the output directory exists.
             try
             {
-                const string templatePath = "TemplateWorkbook.xlsx";
-                const string resultPath = "ResultWorkbook.xlsx";
-
-                // Ensure the template file exists.
-                if (!File.Exists(templatePath))
+                string outputDir = Path.GetDirectoryName(outputFilePath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    Console.WriteLine($"Template file \"{templatePath}\" not found.");
-                    return;
+                    Directory.CreateDirectory(outputDir);
                 }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating output directory: {ex.Message}");
+                return;
+            }
 
-                // Load the workbook that contains the template row.
-                Workbook workbook = new Workbook(templatePath);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(sourceFilePath);
 
-                // Name of the worksheet that holds the template row.
-                string templateSheetName = "TemplateSheet";
-                // Zero‑based index of the template row to copy (e.g., third row).
-                int templateRowIndex = 2;
+                // Index of the template row (zero‑based). Change as needed.
+                int templateRowIndex = 1; // e.g., second row in each sheet.
 
-                // Get the template worksheet; abort if missing.
-                Worksheet templateSheet = workbook.Worksheets[templateSheetName];
-                if (templateSheet == null)
+                // Target row indices where the template row will be copied (zero‑based).
+                int[] targetRowIndices = new int[] { 5, 10, 15 };
+
+                // Iterate over all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Worksheet \"{templateSheetName}\" not found in the template workbook.");
-                    return;
-                }
+                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
 
-                // Determine the last column that contains data in the template row.
-                int maxColumn = templateSheet.Cells.MaxColumn;
-
-                // Define the target worksheets and the rows where the template should be copied.
-                var copyPlan = new (string SheetName, int[] TargetRows)[]
-                {
-                    ("SheetA", new int[] { 5, 8, 12 }),
-                    ("SheetB", new int[] { 3, 7 }),
-                    ("SheetC", new int[] { 1, 4, 9, 15 })
-                };
-
-                // Loop through each target worksheet and each target row.
-                foreach (var entry in copyPlan)
-                {
-                    // Get existing worksheet or create a new one if it does not exist.
-                    Worksheet targetSheet = workbook.Worksheets[entry.SheetName] ?? workbook.Worksheets.Add(entry.SheetName);
-
-                    foreach (int targetRowIndex in entry.TargetRows)
+                    // Ensure the template row exists in the current sheet.
+                    if (templateRowIndex > sheet.Cells.MaxDataRow)
                     {
-                        // Copy each cell from the template row to the target row.
-                        for (int col = 0; col <= maxColumn; col++)
+                        Console.WriteLine($"  Warning: Template row index {templateRowIndex} exceeds the maximum data row ({sheet.Cells.MaxDataRow}) in sheet '{sheet.Name}'. Skipping this sheet.");
+                        continue;
+                    }
+
+                    try
+                    {
+                        // Copy the template row to each target row.
+                        foreach (int targetRowIndex in targetRowIndices)
                         {
-                            Cell srcCell = templateSheet.Cells[templateRowIndex, col];
-                            Cell destCell = targetSheet.Cells[targetRowIndex, col];
+                            // Skip if the target row is the same as the source row.
+                            if (targetRowIndex == templateRowIndex)
+                            {
+                                Console.WriteLine($"  Skipping copy to row {targetRowIndex} because it is the template row itself.");
+                                continue;
+                            }
 
-                            // Copy value.
-                            destCell.PutValue(srcCell.Value);
-
-                            // Copy style (font, color, borders, etc.).
-                            destCell.SetStyle(srcCell.GetStyle());
+                            // CopyRows requires the source Cells object as the first argument.
+                            sheet.Cells.CopyRows(sheet.Cells, templateRowIndex, targetRowIndex, 1);
+                            Console.WriteLine($"  Copied template row {templateRowIndex} to target row {targetRowIndex}.");
                         }
-
-                        // Copy row height to preserve appearance.
-                        targetSheet.Cells.Rows[targetRowIndex].Height = templateSheet.Cells.Rows[templateRowIndex].Height;
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"  Error processing sheet '{sheet.Name}': {ex.Message}");
                     }
                 }
 
                 // Save the modified workbook.
-                workbook.Save(resultPath);
-                Console.WriteLine($"Workbook saved successfully to \"{resultPath}\".");
+                workbook.Save(outputFilePath);
+                Console.WriteLine($"Workbook saved successfully to '{outputFilePath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output any unexpected errors.
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

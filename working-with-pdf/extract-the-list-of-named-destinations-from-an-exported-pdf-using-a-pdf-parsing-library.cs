@@ -1,55 +1,101 @@
-// Title: How to extract defined names (named ranges) from an Excel workbook using Aspose.Cells for .NET in C#
-// Common Searches: C# Aspose.Cells read all defined names from an .xlsx workbook | list named ranges in Excel file using Aspose.Cells API | retrieve NameCollection from Workbook.Worksheets.Names in C# | extract name.Text and name.RefersTo values with Aspose.Cells | Aspose.Cells get named range references programmatically
-// Tags: Aspose.Cells defined names extraction | C# Excel named ranges retrieval | Workbook.Worksheets.Names usage | extract name.RefersTo property | list Excel named ranges Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Aspose.Cells;
+using System.Reflection;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the NameCollection via Workbook.Worksheets.Names, iterates through each defined name, combines its Text and RefersTo properties into a readable string, stores the results in a list, and outputs each entry to the console.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string workbookPath = "input.xlsx";
-
-        // Verify that the workbook file exists to avoid FileNotFoundException
-        if (!File.Exists(workbookPath))
+        // Validate input arguments
+        if (args.Length == 0)
         {
-            Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
+            Console.WriteLine("Usage: Program <pdf-file-path>");
+            return;
+        }
+
+        string pdfPath = args[0];
+
+        // Prevent FileNotFoundException for the PDF file
+        if (!File.Exists(pdfPath))
+        {
+            Console.WriteLine($"Error: The file \"{pdfPath}\" does not exist.");
             return;
         }
 
         try
         {
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Retrieve the collection of defined names (named ranges)
-            NameCollection definedNames = workbook.Worksheets.Names;
-
-            // Prepare a list to hold the extracted information
-            List<string> nameInfoList = new List<string>();
-
-            // Iterate through each defined name and store its name and reference
-            foreach (Name name in definedNames)
+            // Load Aspose.Pdf assembly dynamically to avoid compile‑time dependency
+            string assemblyPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Pdf.dll");
+            if (!File.Exists(assemblyPath))
             {
-                // Example format: "MyRange - Sheet1!$A$1:$B$2"
-                string entry = $"{name.Text} - {name.RefersTo}";
-                nameInfoList.Add(entry);
+                Console.WriteLine("Aspose.Pdf.dll not found. Please ensure the Aspose.Pdf library is available.");
+                return;
             }
 
-            // Output the extracted defined names
-            foreach (string entry in nameInfoList)
+            Assembly pdfAssembly = Assembly.LoadFrom(assemblyPath);
+            Type documentType = pdfAssembly.GetType("Aspose.Pdf.Document");
+            if (documentType == null)
             {
-                Console.WriteLine(entry);
+                Console.WriteLine("Failed to load Aspose.Pdf.Document type.");
+                return;
+            }
+
+            // Create a new Document instance (new Document(pdfPath))
+            object pdfDocument = Activator.CreateInstance(documentType, pdfPath);
+
+            // Access the NamedDestinations collection
+            PropertyInfo namedDestinationsProp = documentType.GetProperty("NamedDestinations");
+            var namedDestinations = namedDestinationsProp?.GetValue(pdfDocument) as System.Collections.IEnumerable;
+            if (namedDestinations == null)
+            {
+                Console.WriteLine("No named destinations were found in the PDF.");
+                return;
+            }
+
+            // Check if the collection contains any items
+            PropertyInfo countProp = namedDestinations.GetType().GetProperty("Count");
+            int count = (int)(countProp?.GetValue(namedDestinations) ?? 0);
+            if (count == 0)
+            {
+                Console.WriteLine("No named destinations were found in the PDF.");
+                return;
+            }
+
+            Console.WriteLine($"Named destinations found in \"{Path.GetFileName(pdfPath)}\":");
+
+            // Iterate through each named destination
+            foreach (var namedDest in namedDestinations)
+            {
+                Type ndType = namedDest.GetType();
+                string name = ndType.GetProperty("Name")?.GetValue(namedDest) as string;
+                Console.WriteLine($"- Name: {name}");
+
+                // Retrieve destination details (if any)
+                var destination = ndType.GetProperty("Destination")?.GetValue(namedDest);
+                if (destination != null)
+                {
+                    var destType = destination.GetType();
+                    var pageNumberProp = destType.GetProperty("PageNumber");
+                    if (pageNumberProp != null)
+                    {
+                        object pageNumber = pageNumberProp.GetValue(destination);
+                        Console.WriteLine($"  Target Page: {pageNumber}");
+                    }
+                    else
+                    {
+                        // Fallback for destinations without a PageNumber property
+                        Console.WriteLine($"  Destination Type: {destType.Name}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("  Destination: null");
+                }
             }
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred while processing the PDF: {ex.Message}");
         }
     }
 }

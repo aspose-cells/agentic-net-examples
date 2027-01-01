@@ -1,89 +1,83 @@
-// Title: Update Power Query source URL to a cloud storage location in an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change Power Query source to Azure Blob storage URL | programmatically set Power Query data source URL in Excel using Aspose.Cells | replace Power Query source path with remote CSV link via Aspose.Cells .NET | modify DataMashup PowerQueryFormulaItem source value in C# example | set cloud storage URL for Power Query in an Excel file with Aspose.Cells API
-// Tags: update Power Query source URL Aspose.Cells | modify DataMashup PowerQueryFormulaItem C# | set cloud storage URL for Excel Power Query | replace Power Query source path programmatically .NET | Aspose.Cells change Power Query data source URL
+// Title: How to update a Power Query source URL to a cloud storage location in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# replace Power Query source path with Azure Blob URL | programmatically change Power Query connection URL in an existing .xlsx file using Aspose | update DataMashup PowerQueryFormulaItem source value to a cloud storage URL in .NET | C# code to modify Power Query source URL in an Excel workbook with Aspose.Cells | set new URL for Power Query 'Source' parameter in a workbook via Aspose API
+// Tags: Aspose.Cells Power Query source update | DataMashup PowerQueryFormulaItem edit | Excel Power Query connection URL change | C# cloud storage URL for Power Query | modify Power Query source in .xlsx via Aspose
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.QueryTables;
 
-namespace UpdatePowerQuerySource
+namespace PowerQuerySourceUpdater
 {
-    // The sample loads an Excel workbook, accesses its DataMashup to locate Power Query formulas, iterates through each PowerQueryFormulaItem, replaces any "Source" or "Path" values (or existing HTTP URLs) with a specified cloud storage URL, and saves the workbook as output.xlsx.
+    // The sample loads an Excel workbook, accesses its DataMashup to locate Power Query formulas, iterates through each PowerQueryFormulaItem, replaces the value of items named "Source" or "Url" with a provided cloud storage URL, saves the workbook (overwriting or to a new file), and reports the number of updated source items.
     class Program
     {
         /// <param name="args">
-        /// args[0] – path to the source workbook (optional, defaults to "input.xlsx").
-        /// args[1] – cloud storage URL to set as the new source (optional, defaults to a sample URL).
+        /// args[0] - Path to the source Excel file (must contain Power Query connections).<br/>
+        /// args[1] - New cloud storage URL to replace the existing source.<br/>
+        /// args[2] - (Optional) Path to save the updated workbook. If omitted, the source file is overwritten.
         /// </param>
         static void Main(string[] args)
         {
-            // Determine input file and new URL
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string newSourceUrl = args.Length > 1
-                ? args[1]
-                : "https://mycloudstorage.blob.core.windows.net/data/sourcefile.csv";
-
-            // Validate input file existence
-            if (!File.Exists(inputPath))
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.WriteLine("Usage: PowerQuerySourceUpdater <sourceWorkbookPath> <newSourceUrl> [outputWorkbookPath]");
+                return;
+            }
+
+            string sourcePath = args[0];
+            string newUrl = args[1];
+            string outputPath = args.Length >= 3 ? args[2] : sourcePath;
+
+            if (!System.IO.File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Error: File not found - {sourcePath}");
                 return;
             }
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
+                // Load the workbook that contains Power Query formulas
+                Workbook workbook = new Workbook(sourcePath);
 
-                // Access the DataMashup which holds Power Query formulas
+                // Access the DataMashup object which holds Power Query information
                 DataMashup mashup = workbook.DataMashup;
                 if (mashup == null || mashup.PowerQueryFormulas == null || mashup.PowerQueryFormulas.Count == 0)
                 {
-                    Console.WriteLine("No Power Query formulas found in the workbook. No changes applied.");
+                    Console.WriteLine("No Power Query formulas were found in the workbook.");
                 }
                 else
                 {
-                    int modifiedCount = 0;
+                    int updatedCount = 0;
 
                     // Iterate through each Power Query formula
                     foreach (PowerQueryFormula formula in mashup.PowerQueryFormulas)
                     {
-                        // Iterate through each item of the formula
+                        // Each formula contains a collection of items (functions, parameters, literals, etc.)
                         foreach (PowerQueryFormulaItem item in formula.PowerQueryFormulaItems)
                         {
-                            // The item that typically holds the source URL is named "Source"
-                            // Some files may use "Path" or contain an HTTP/HTTPS string directly.
-                            bool isPotentialSource =
-                                string.Equals(item.Name, "Source", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(item.Name, "Path", StringComparison.OrdinalIgnoreCase) ||
-                                (item.Value != null && item.Value.StartsWith("http", StringComparison.OrdinalIgnoreCase));
-
-                            if (isPotentialSource)
+                            // The item named "Source" (or sometimes "Url") typically holds the data source location.
+                            // We check both possibilities to be safe.
+                            if (string.Equals(item.Name, "Source", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(item.Name, "Url", StringComparison.OrdinalIgnoreCase))
                             {
-                                Console.WriteLine($"Original value for item \"{item.Name}\": {item.Value}");
-                                item.Value = newSourceUrl;
-                                Console.WriteLine($"Updated value for item \"{item.Name}\": {item.Value}");
-                                modifiedCount++;
+                                Console.WriteLine($"Original {item.Name} value: {item.Value}");
+                                item.Value = newUrl;
+                                Console.WriteLine($"Updated {item.Name} value: {item.Value}");
+                                updatedCount++;
                             }
                         }
                     }
 
-                    Console.WriteLine($"{modifiedCount} Power Query source item(s) updated to the new URL.");
+                    Console.WriteLine($"{updatedCount} Power Query source item(s) updated.");
                 }
 
                 // Save the modified workbook
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
-                    "output.xlsx");
-
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with updated Power Query source to \"{outputPath}\".");
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine($"An error occurred while updating the Power Query source: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }

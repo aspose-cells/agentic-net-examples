@@ -1,27 +1,55 @@
-// Title: How to set the default date format to dd-mmm-yyyy in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change workbook default date format to dd-mmm-yyyy | set custom date pattern for new Excel file with Aspose.Cells .NET | default style date format example in C# Aspose.Cells | apply dd-MMM-yyyy date format to all cells in a workbook using Aspose.Cells | modify default style custom property in Aspose.Cells C#
-// Tags: Aspose.Cells default style custom date format | C# workbook default date pattern | Aspose.Cells change default date format Excel | apply dd-mmm-yyyy format Aspose.Cells | Excel workbook default date format .NET
+// Title: How to change the default date format of an Excel workbook to dd-mmm-yyyy using Aspose.Cells for .NET (C#)
+// Common Searches: how to set a global date format for an Excel workbook using Aspose.Cells in C# | Aspose.Cells C# change default workbook style to dd-mmm-yyyy | set default number format to dd-mmm-yyyy with Aspose.Cells .NET | apply custom date format to all new cells in an Aspose.Cells workbook | C# example for modifying workbook DefaultStyle date pattern Aspose.Cells
+// Tags: Aspose.Cells set default workbook date format | C# modify workbook DefaultStyle custom date | global Excel date pattern dd-mmm-yyyy Aspose | custom number format for dates Aspose.Cells | apply default style to all cells Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, retrieves its DefaultStyle, sets the Custom property to "dd-mmm-yyyy", reassigns the modified style back to the workbook, and saves the file as WorkbookWithCustomDateFormat.xlsx.
+// The example loads an existing workbook or creates a new one, updates its DefaultStyle to use the custom number format "dd-mmm-yyyy", applies this style to a sample cell, and saves the workbook, demonstrating how to set a global date format for all cells with Aspose.Cells in C#.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        // Retrieve the default style of the workbook
-        Style defaultStyle = workbook.DefaultStyle;
+            Workbook workbook;
 
-        // Set a custom date format: day-month abbreviation-year (e.g., 05-Jul-2023)
-        defaultStyle.Custom = "dd-mmm-yyyy";
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook because the input file was not found.");
+            }
 
-        // Apply the modified style back to the workbook's default style
-        workbook.DefaultStyle = defaultStyle;
+            // Retrieve and modify the default style to use a custom date format
+            Style defaultStyle = workbook.DefaultStyle;
+            defaultStyle.Number = 0;               // Indicates a custom number format
+            defaultStyle.Custom = "dd-mmm-yyyy";   // Desired date format
+            workbook.DefaultStyle = defaultStyle;  // Apply the modified style
 
-        // Save the workbook to a file
-        workbook.Save("WorkbookWithCustomDateFormat.xlsx");
+            // Demonstrate the format by inserting a date value into a cell
+            Worksheet sheet = workbook.Worksheets[0];
+            Cell cell = sheet.Cells["A1"];
+            cell.PutValue(DateTime.Now);
+            cell.SetStyle(defaultStyle); // Apply the custom style to the cell
+
+            // Save the workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved with default date format \"dd-mmm-yyyy\" to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

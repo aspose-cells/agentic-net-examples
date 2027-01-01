@@ -1,62 +1,58 @@
-// Title: C# example: iterate only populated cells in an Excel worksheet using Aspose.Cells MaxDataRow and MaxDataColumn
-// Common Searches: C# Aspose.Cells loop through only cells that contain data | How to use MaxDataRow and MaxDataColumn to limit iteration in Aspose.Cells | Skip empty rows and columns when reading Excel with Aspose.Cells .NET | Get last populated row and column in an Aspose.Cells worksheet | Iterate over non‑empty cells in an Excel file using Aspose.Cells C# example
-// Tags: maxdatarow maxdatacolumn Aspose.Cells | iterate populated cells C# | skip empty cells Aspose.Cells | determine last data row column Aspose.Cells | excel data range traversal Aspose.Cells | cell null value check Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads an Excel workbook with Aspose.Cells, retrieves the first worksheet, uses Cells.MaxDataRow and Cells.MaxDataColumn to find the last row and column that contain data, and then iterates only over that populated range. Empty cells are skipped by checking for a null Value, and each non‑empty cell's address and string value are written to the console before optionally saving the workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string inputPath = "Input.xlsx";
+            const string outputPath = "Output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
                 return;
             }
 
             // Load the existing workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Determine the last row and column that contain data (zero‑based indices)
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
+            // Determine the limits of populated data
+            int maxRow = worksheet.Cells.MaxDataRow;       // Zero‑based index of the last row containing data
+            int maxColumn = worksheet.Cells.MaxDataColumn; // Zero‑based index of the last column containing data
 
-            // Iterate only over the populated range
+            // Iterate only over rows that actually contain data
             for (int row = 0; row <= maxRow; row++)
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Iterate over columns up to the last populated column
+                for (int col = 0; col <= maxColumn; col++)
                 {
-                    Cell cell = sheet.Cells[row, col];
+                    Cell cell = worksheet.Cells[row, col];
 
-                    // Skip cells with no value
-                    if (cell.Value == null)
-                        continue;
-
-                    // Example processing: write cell address and value to console
-                    Console.WriteLine($"Row {row + 1}, Column {col + 1}: {cell.StringValue}");
+                    // Process only non‑empty cells (value not null)
+                    if (cell.Value != null)
+                    {
+                        // Example processing: output cell address and value
+                        Console.WriteLine($"Cell {cell.Name}: {cell.Value}");
+                    }
                 }
             }
 
-            // Save the workbook if any changes were made (optional)
+            // Save the workbook after processing (optional)
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Log any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

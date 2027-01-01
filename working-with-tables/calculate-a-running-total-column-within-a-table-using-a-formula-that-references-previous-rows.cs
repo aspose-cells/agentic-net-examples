@@ -1,60 +1,78 @@
-// Title: Generate a running total column in an Excel sheet with Aspose.Cells for .NET using row‑referencing formulas
-// Common Searches: Aspose.Cells C# how to add a cumulative total column that references previous rows | C# set Excel formula for running total using Aspose.Cells workbook | Create running sum in Excel with Aspose.Cells .NET API | Calculate cumulative amount column programmatically with Aspose.Cells | Aspose.Cells formula for each row equals previous total plus current value
-// Tags: Aspose.Cells set cell formula | cumulative sum Excel Aspose.Cells | running total column .NET | row reference formula Aspose.Cells | calculate workbook formulas Aspose.Cells
+// Title: Create a running total column in an Excel worksheet using Aspose.Cells for .NET with a cumulative SUM formula
+// Common Searches: how to add a cumulative running total column in Excel using Aspose.Cells C# | Aspose.Cells C# set SUM formula that references previous rows | calculate running total in a table column with Aspose.Cells .NET | use absolute cell reference in Aspose.Cells formula for cumulative sum | programmatically generate Excel file with running total column using Aspose.Cells
+// Tags: cumulative sum formula Aspose.Cells | running total column Excel Aspose.Cells | absolute cell reference in Aspose.Cells formula | populate Excel table programmatically C# | evaluate worksheet formulas Aspose.Cells | save workbook to file Aspose.Cells .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds Item, Amount, and Running Total headers, fills the Amount column with sample data, assigns a formula to the first Running Total cell equal to the corresponding Amount, then sets each subsequent Running Total cell to the sum of the previous total and the current amount, evaluates all formulas, and saves the file as RunningTotal.xlsx.
-class RunningTotalExample
+namespace RunningTotalDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds headers for Item, Amount, and Running Total, fills rows with sample data, inserts a cumulative SUM formula (e.g., =SUM($B$2:B3)) into each Running Total cell, calculates all formulas, prints the results, and saves the workbook as RunningTotalDemo.xlsx using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Set headers
-            cells["A1"].PutValue("Item");
-            cells["B1"].PutValue("Amount");
-            cells["C1"].PutValue("Running Total");
-
-            // Sample data for the Amount column (B2:B6)
-            double[] amounts = { 100, 250, 150, 300, 200 };
-            for (int i = 0; i < amounts.Length; i++)
+            try
             {
-                cells[i + 2, 0].PutValue($"Item {i + 1}");   // Column A (Item)
-                cells[i + 2, 1].PutValue(amounts[i]);       // Column B (Amount)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SalesData";
+
+                // Define headers
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Amount");
+                sheet.Cells["C1"].PutValue("Running Total");
+
+                // Sample data
+                string[] items = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                double[] amounts = { 120.5, 85.0, 47.25, 60.0, 30.75 };
+
+                // Populate the table
+                for (int i = 0; i < items.Length; i++)
+                {
+                    int row = i + 2; // Data starts at row 2
+                    sheet.Cells[row, 0].PutValue(items[i]);      // Column A
+                    sheet.Cells[row, 1].PutValue(amounts[i]);    // Column B
+                }
+
+                // Add running total formula in column C
+                // Formula: =SUM($B$2:B2) for row 2, =SUM($B$2:B3) for row 3, etc.
+                for (int i = 0; i < items.Length; i++)
+                {
+                    int row = i + 2;
+                    // Absolute reference to the first amount cell ($B$2) and relative end cell (B{row})
+                    string formula = $"=SUM($B$2:B{row})";
+                    sheet.Cells[row, 2].Formula = formula;
+                }
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Output the results to the console
+                Console.WriteLine("Item\tAmount\tRunning Total");
+                for (int i = 0; i < items.Length; i++)
+                {
+                    int row = i + 2;
+                    string item = sheet.Cells[row, 0].StringValue;
+                    double amount = sheet.Cells[row, 1].DoubleValue;
+                    double runningTotal = sheet.Cells[row, 2].DoubleValue;
+                    Console.WriteLine($"{item}\t{amount}\t{runningTotal}");
+                }
+
+                // Save the workbook to a file in the executable directory
+                string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RunningTotalDemo.xlsx");
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
             }
-
-            // Set the running total formula
-            // First row (C2) just equals B2
-            cells["C2"].Formula = "=B2";
-
-            // Subsequent rows: Cn = C(n-1) + Bn (A1 style formula)
-            int startRow = 3; // Excel row number (1‑based)
-            int endRow = amounts.Length + 1; // because data starts at row 2
-            for (int row = startRow; row <= endRow; row++)
+            catch (Exception ex)
             {
-                // Build formula like "=C{row-1}+B{row}"
-                string formula = $"=C{row - 1}+B{row}";
-                cells[row - 1, 2].Formula = formula;
+                // Print any unexpected errors
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Calculate all formulas
-            workbook.CalculateFormula();
-
-            // Save the workbook
-            workbook.Save("RunningTotal.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

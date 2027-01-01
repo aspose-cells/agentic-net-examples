@@ -1,96 +1,225 @@
-// Title: Detect if an Excel chart X‑axis is a value axis and convert it to a scatter chart using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to determine whether a chart X axis is a value axis | convert Excel chart X axis to numeric axis with Aspose.Cells .NET | change chart type to scatter programmatically using Aspose.Cells C# | set XValues range for scatter chart series in Aspose.Cells | Aspose.Cells check and modify chart axis type before saving workbook
-// Tags: chart X axis value detection Aspose.Cells | convert chart to scatter Aspose.Cells C# | assign series XValues range Aspose.Cells | update chart axis titles Aspose.Cells | save workbook after chart modification Aspose.Cells
+// Title: Identify non‑numeric X‑axis charts and convert them to Scatter charts with numeric X values using Aspose.Cells for .NET
+// Common Searches: how to determine if an Excel chart uses a category X axis with Aspose.Cells C# | convert a column or bar chart to a scatter chart programmatically in Aspose.Cells | assign sequential numeric X values to a scatter series when category data is missing in Aspose.Cells | iterate through all worksheets and modify charts to have a numeric X axis using Aspose.Cells | save workbook after changing chart type to scatter in Aspose.Cells .NET
+// Tags: detect chart X axis type Aspose.Cells | convert chart to scatter Aspose.Cells | assign numeric X values Aspose.Cells | generate index range for scatter series Aspose.Cells | update chart axis titles Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, verifies the presence of a chart, checks if the chart is a Scatter type (which uses a numeric X‑axis), and if not, changes the chart type to Scatter, assigns explicit XValues and Y values ranges for each series, updates axis titles, and saves the modified workbook.
-class ChartAxisConverter
+namespace ChartAxisConversionDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, scans every worksheet and chart, checks whether the chart's X‑axis is numeric by verifying if the chart type is Scatter, and converts non‑Scatter charts to Scatter while preserving Y‑values. It assigns X‑values from existing category data or generates a sequential index range, updates axis titles, and saves the modified workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Paths to the input and output workbooks.
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
+
+                // Create a sample workbook if the input file does not exist.
+                if (!File.Exists(inputPath))
+                {
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                }
+
+                // Load the workbook safely.
+                Workbook workbook;
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook '{inputPath}': {ex.Message}");
+                    return;
+                }
+
+                bool anyConversion = false;
+
+                // Iterate through all worksheets and their charts.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    for (int i = 0; i < sheet.Charts.Count; i++)
+                    {
+                        Chart chart = sheet.Charts[i];
+
+                        bool isXValueAxis = IsChartXValueAxis(chart);
+                        Console.WriteLine($"Worksheet '{sheet.Name}', Chart #{i + 1} ({chart.Type}): X‑axis is {(isXValueAxis ? "Value" : "Category")} axis.");
+
+                        if (!isXValueAxis)
+                        {
+                            Console.WriteLine("  -> Converting chart to Scatter (numeric X‑axis).");
+                            ConvertChartToScatter(chart);
+                            anyConversion = true;
+                        }
+                    }
+                }
+
+                // Save the workbook if any conversion occurred.
+                if (anyConversion)
+                {
+                    try
+                    {
+                        // Ensure the output directory exists.
+                        string outDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                        if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                        {
+                            Directory.CreateDirectory(outDir);
+                        }
+
+                        workbook.Save(outputPath);
+                        Console.WriteLine($"Converted workbook saved as '{outputPath}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No conversion was necessary; the workbook was not modified.");
+                }
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine($"Error: {ex.Message}");
             }
+        }
 
-            // Get the first chart
-            Chart chart = sheet.Charts[0];
+        // Determines whether the chart already uses a numeric X‑axis (Scatter types).
+        private static bool IsChartXValueAxis(Chart chart)
+        {
+            // Only Scatter charts have a numeric X‑axis in Aspose.Cells.
+            return chart.Type == ChartType.Scatter;
+        }
 
-            // Determine if the chart already uses a value axis for X (i.e., a scatter chart)
-            bool isXAxisValueAxis = chart.Type == ChartType.Scatter;
-
-            if (isXAxisValueAxis)
+        // Converts a non‑Scatter chart to a Scatter chart, preserving Y‑values and using category data (or generated indices) as X‑values.
+        private static void ConvertChartToScatter(Chart chart)
+        {
+            try
             {
-                Console.WriteLine("The X axis is already a Value axis (scatter chart).");
-            }
-            else
-            {
-                Console.WriteLine("X axis is not a Value axis. Converting...");
+                SeriesCollection originalSeries = chart.NSeries;
+                int seriesCount = originalSeries.Count;
 
-                // Convert the chart to a basic Scatter chart (uses value axis for X)
+                // Store Y‑value ranges for each series.
+                string[] yRanges = new string[seriesCount];
+                for (int s = 0; s < seriesCount; s++)
+                {
+                    yRanges[s] = originalSeries[s].Values;
+                }
+
+                // Category (X) data is common for non‑Scatter charts.
+                string xRange = chart.NSeries.CategoryData;
+
+                // Change chart type to Scatter.
                 chart.Type = ChartType.Scatter;
 
-                // For a Scatter chart, each series must have explicit X values.
-                // Adjust the ranges according to your data layout.
-                foreach (Series series in chart.NSeries)
+                // Recreate series as Scatter series.
+                chart.NSeries.Clear();
+                for (int s = 0; s < seriesCount; s++)
                 {
-                    // Example: set X values to column A and Y values to column B.
-                    series.XValues = "Sheet1!A2:A6";
-                    series.Values = "Sheet1!B2:B6";
+                    // Add Y‑values; false = vertical orientation.
+                    chart.NSeries.Add(yRanges[s], false);
+
+                    // Assign X‑values.
+                    if (!string.IsNullOrEmpty(xRange))
+                    {
+                        chart.NSeries[s].XValues = xRange;
+                    }
+                    else
+                    {
+                        int pointCount = GetPointCountFromRange(yRanges[s], chart.Worksheet);
+                        string generatedX = GenerateIndexRange(pointCount, chart.Worksheet);
+                        chart.NSeries[s].XValues = generatedX;
+                    }
                 }
 
-                // Optionally, adjust axis titles to reflect numeric X axis.
-                if (chart.CategoryAxis?.Title != null)
-                {
-                    chart.CategoryAxis.Title.Text = "Numeric X Axis";
-                }
-
-                if (chart.ValueAxis?.Title != null)
-                {
-                    chart.ValueAxis.Title.Text = "Y Axis";
-                }
-
-                Console.WriteLine("Conversion completed.");
+                // Update axis titles.
+                chart.CategoryAxis.Title.Text = "X (Numeric)";
+                chart.ValueAxis.Title.Text = "Y";
             }
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Failed to convert chart: {ex.Message}");
+            }
+        }
+
+        // Returns the number of data points represented by a range string (e.g., "B2:B5").
+        private static int GetPointCountFromRange(string range, Worksheet sheet)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(range))
+                    return 0;
+
+                string[] parts = range.Split(':');
+                CellArea area;
+                if (parts.Length == 2)
+                    area = CellArea.CreateCellArea(parts[0], parts[1]);
+                else
+                    area = CellArea.CreateCellArea(range, range);
+
+                return Math.Abs(area.EndRow - area.StartRow) + 1;
+            }
+            catch
+            {
+                // If parsing fails, assume a single point.
+                return 1;
+            }
+        }
+
+        // Generates a hidden column with sequential numbers and returns its address range.
+        private static string GenerateIndexRange(int count, Worksheet sheet)
+        {
+            const int hiddenColumnIndex = 1000; // Column "ALL"
+            int startRow = 0;
+            int endRow = startRow + count - 1;
+
+            for (int r = startRow; r <= endRow; r++)
+            {
+                sheet.Cells[r, hiddenColumnIndex].PutValue(r - startRow + 1);
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            string startCell = CellsHelper.CellIndexToName(startRow, hiddenColumnIndex);
+            string endCell = CellsHelper.CellIndexToName(endRow, hiddenColumnIndex);
+            return $"{startCell}:{endCell}";
         }
-        catch (Exception ex)
+
+        // Creates a simple workbook with sample data and a column chart.
+        private static void CreateSampleWorkbook(string path)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["A2"].PutValue("Jan");
+                ws.Cells["A3"].PutValue("Feb");
+                ws.Cells["A4"].PutValue("Mar");
+
+                ws.Cells["B1"].PutValue("Sales");
+                ws.Cells["B2"].PutValue(120);
+                ws.Cells["B3"].PutValue(150);
+                ws.Cells["B4"].PutValue(180);
+
+                int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                Chart chart = ws.Charts[chartIdx];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Monthly Sales";
+
+                wb.Save(path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+            }
         }
     }
 }

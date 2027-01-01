@@ -1,7 +1,3 @@
-// Title: Validate required placeholder tags in Excel TextBox shapes before performing batch replacement with Aspose.Cells for .NET
-// Common Searches: how to check for missing placeholder tags in Excel TextBox shapes using Aspose.Cells C# | skip updating TextBox objects in a workbook when required tags are not present Aspose.Cells .NET | batch replace custom tags in Excel TextBoxes after validation with Aspose.Cells | log warnings for TextBox shapes missing required tags during Aspose.Cells processing | replace {{TAG}} placeholders in Excel TextBox collection using Aspose.Cells C# example
-// Tags: Aspose.Cells TextBox tag validation | batch replace placeholders in Excel TextBox shapes | skip TextBox update when required tags missing | C# workbook TextBox placeholder replacement | Excel TextBox required tag verification Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,99 +6,163 @@ using Aspose.Cells.Drawing;
 
 namespace TextBoxTagValidator
 {
-    // The example loads an Excel workbook, defines required placeholder tags and their replacement values, then iterates through each worksheet's TextBox collection. For each TextBox it verifies that all required tags are present; if any are missing, a warning is logged and the TextBox is skipped to prevent missing‑data errors. When all tags exist, the code replaces each tag with its corresponding value, updates the TextBox text, logs the successful update, and finally saves the modified workbook to the specified output file.
     class Program
     {
+        /// <summary>
+        /// Entry point. Expects the source Excel file path as the first argument.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
+            // -----------------------------------------------------------------
+            // Configuration – adjust as needed
+            // -----------------------------------------------------------------
+            string sourcePath = args.Length > 0 ? args[0] : "Input.xlsx";
+            string outputPath = Path.Combine(Path.GetDirectoryName(sourcePath) ?? "", "Output.xlsx");
+
+            // Tags that must be present in every TextBox
+            List<string> requiredTags = new List<string> { "{{TAG_1}}", "{{TAG_2}}" };
+
+            // Replacement values for the tags (used after validation)
+            Dictionary<string, string> tagReplacements = new Dictionary<string, string>
             {
-                Console.WriteLine("Usage: TextBoxTagValidator <input.xlsx> <output.xlsx>");
+                { "{{TAG_1}}", "ReplacementValue1" },
+                { "{{TAG_2}}", "ReplacementValue2" }
+            };
+
+            // -----------------------------------------------------------------
+            // Load workbook
+            // -----------------------------------------------------------------
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Error: Source file not found – {sourcePath}");
                 return;
             }
 
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            if (!File.Exists(inputPath))
+            Workbook workbook;
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                workbook = new Workbook(sourcePath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // Process each worksheet
+            // -----------------------------------------------------------------
+            bool anyValidationError = false;
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                Console.WriteLine($"Processing worksheet: {sheet.Name}");
+
+                // Validate TextBoxes
+                List<TextBox> validTextBoxes = ValidateTextBoxes(sheet, requiredTags, out List<(TextBox box, List<string> missing)> invalidInfo);
+
+                // Report invalid TextBoxes
+                if (invalidInfo.Count > 0)
+                {
+                    anyValidationError = true;
+                    foreach (var (box, missing) in invalidInfo)
+                    {
+                        Console.WriteLine($"  [Invalid] TextBox at Row={box.UpperLeftRow}, Column={box.UpperLeftColumn} is missing tags: {string.Join(", ", missing)}");
+                    }
+                }
+
+                // Perform replacements only on valid TextBoxes
+                ReplaceTagsInTextBoxes(validTextBoxes, tagReplacements);
+            }
+
+            // -----------------------------------------------------------------
+            // Save result (only if no validation errors, otherwise abort)
+            // -----------------------------------------------------------------
+            if (anyValidationError)
+            {
+                Console.WriteLine("Validation failed – workbook not saved. Please correct the missing tags and retry.");
                 return;
             }
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Define required tags and their replacement values
-                // Adjust these as needed for your scenario
-                var requiredTags = new List<string> { "{{TAG_1}}", "{{TAG_2}}" };
-                var replacementValues = new Dictionary<string, string>
-                {
-                    { "{{TAG_1}}", "ValueOne" },
-                    { "{{TAG_2}}", "ValueTwo" }
-                };
-
-                // Track overall validation status
-                bool anyMissingTag = false;
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Access the TextBox collection of the current worksheet
-                    TextBoxCollection textBoxes = sheet.TextBoxes;
-
-                    for (int i = 0; i < textBoxes.Count; i++)
-                    {
-                        TextBox tb = textBoxes[i];
-                        string originalText = tb.Text ?? string.Empty;
-
-                        // Validate presence of all required tags
-                        List<string> missingInThisBox = new List<string>();
-                        foreach (string tag in requiredTags)
-                        {
-                            if (!originalText.Contains(tag))
-                            {
-                                missingInThisBox.Add(tag);
-                            }
-                        }
-
-                        if (missingInThisBox.Count > 0)
-                        {
-                            anyMissingTag = true;
-                            Console.WriteLine($"Warning: TextBox \"{tb.Name}\" on sheet \"{sheet.Name}\" is missing tags: {string.Join(", ", missingInThisBox)}");
-                            // Skip replacement for this textbox to avoid missing data errors
-                            continue;
-                        }
-
-                        // All required tags are present – perform batch replacement
-                        string updatedText = originalText;
-                        foreach (var kvp in replacementValues)
-                        {
-                            updatedText = updatedText.Replace(kvp.Key, kvp.Value);
-                        }
-
-                        // Apply the updated text back to the TextBox
-                        tb.Text = updatedText;
-                        Console.WriteLine($"Info: TextBox \"{tb.Name}\" on sheet \"{sheet.Name}\" updated successfully.");
-                    }
-                }
-
-                if (anyMissingTag)
-                {
-                    Console.WriteLine("One or more TextBoxes were missing required tags. No replacement was performed for those boxes.");
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Checks every TextBox in the worksheet for the presence of all required tags.
+        /// Returns the list of TextBoxes that contain all tags.
+        /// Also outputs information about TextBoxes that are missing tags.
+        /// </summary>
+        private static List<TextBox> ValidateTextBoxes(
+            Worksheet sheet,
+            List<string> requiredTags,
+            out List<(TextBox box, List<string> missing)> invalidTextBoxes)
+        {
+            List<TextBox> valid = new List<TextBox>();
+            invalidTextBoxes = new List<(TextBox, List<string>)>();
+
+            // TextBoxes collection is exposed via Worksheet.TextBoxes
+            TextBoxCollection textBoxCollection = sheet.TextBoxes;
+
+            for (int i = 0; i < textBoxCollection.Count; i++)
+            {
+                TextBox tb = textBoxCollection[i];
+                string text = tb.Text ?? string.Empty;
+
+                List<string> missingTags = new List<string>();
+                foreach (string tag in requiredTags)
+                {
+                    if (!text.Contains(tag))
+                        missingTags.Add(tag);
+                }
+
+                if (missingTags.Count == 0)
+                {
+                    valid.Add(tb);
+                }
+                else
+                {
+                    invalidTextBoxes.Add((tb, missingTags));
+                }
+            }
+
+            return valid;
+        }
+
+        /// <summary>
+        /// Performs tag replacement on the supplied TextBox list.
+        /// </summary>
+        private static void ReplaceTagsInTextBoxes(List<TextBox> textBoxes, Dictionary<string, string> replacements)
+        {
+            foreach (TextBox tb in textBoxes)
+            {
+                string original = tb.Text ?? string.Empty;
+                string updated = original;
+
+                foreach (var kvp in replacements)
+                {
+                    if (updated.Contains(kvp.Key))
+                    {
+                        updated = updated.Replace(kvp.Key, kvp.Value);
+                    }
+                }
+
+                if (!updated.Equals(original))
+                {
+                    Console.WriteLine($"  [Replace] Updated TextBox at Row={tb.UpperLeftRow}, Column={tb.UpperLeftColumn}");
+                    tb.Text = updated;
+                }
+                else
+                {
+                    Console.WriteLine($"  [Skip] No tags to replace in TextBox at Row={tb.UpperLeftRow}, Column={tb.UpperLeftColumn}");
+                }
             }
         }
     }

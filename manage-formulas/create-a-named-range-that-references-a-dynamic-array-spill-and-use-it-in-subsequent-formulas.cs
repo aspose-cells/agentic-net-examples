@@ -1,13 +1,14 @@
-// Title: Create a named range that points to a dynamic array spill and use it in SUM and AVERAGE formulas with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create named range for a SEQUENCE dynamic array spill | How to reference a spilled array using the # operator in Aspose.Cells formulas | Calculate sum of a dynamic array spill via named range in Aspose.Cells .NET | Refresh dynamic array formulas before using named ranges in Aspose.Cells | SetDynamicArrayFormula with SEQUENCE and retrieve values in C# Aspose.Cells
-// Tags: named range for dynamic array spill Aspose.Cells | SetDynamicArrayFormula SEQUENCE Aspose.Cells | spill operator # reference Aspose.Cells | SUM formula with named range Aspose.Cells | RefreshDynamicArrayFormulas method Aspose.Cells | AVERAGE calculation using named range Aspose.Cells
+// Title: Create a named range for a dynamic array spill and use it in SUM/AVERAGE formulas with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create named range that points to a spilled array (B2#) | How to reference a dynamic array spill in subsequent formulas using Aspose.Cells | Refresh dynamic array formulas after adding a named range in Aspose.Cells .NET | Calculate workbook after using SORT dynamic array and named range in C#
+// Tags: create named range referencing spill range B2# | assign RefersTo to dynamic array spill in Aspose.Cells | apply SUM to named range of spilled array C# | refresh dynamic array formulas programmatically Aspose.Cells | recalculate workbook after dynamic array operation C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace DynamicArrayNamedRangeDemo
 {
-    // The example demonstrates how to insert a SEQUENCE dynamic array formula, refresh the spill, define a named range that references the spilled range using the # operator, and then apply SUM and AVERAGE formulas that use this named range. It recalculates the workbook, prints the spilled values and results, and saves the file as an XLSX document.
+    // The example demonstrates how to create a new workbook, populate source data, insert a dynamic array formula (=SORT(A2:A6)) that spills into B2, define a named range 'SortedValues' that references the spill range (B2#), and then use that named range in SUM and AVERAGE formulas. It also shows how to refresh dynamic array formulas, recalculate the workbook, output the results, and save the file as DynamicArrayNamedRangeDemo.xlsx using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
@@ -20,65 +21,87 @@ namespace DynamicArrayNamedRangeDemo
                 sheet.Name = "Data";
 
                 // ------------------------------------------------------------
-                // 1. Insert a dynamic array formula that spills into a range.
-                //    We'll use SEQUENCE to generate numbers 1..5 starting at A1.
+                // 1. Populate source data that will be used by a dynamic array
                 // ------------------------------------------------------------
-                // Set the dynamic array formula at A1.
-                // The third parameter (true) indicates that the formula should be treated as a dynamic array.
-                sheet.Cells["A1"].SetDynamicArrayFormula("=SEQUENCE(5)", new FormulaParseOptions(), true);
+                sheet.Cells["A2"].PutValue(10);
+                sheet.Cells["A3"].PutValue(20);
+                sheet.Cells["A4"].PutValue(30);
+                sheet.Cells["A5"].PutValue(40);
+                sheet.Cells["A6"].PutValue(50);
 
                 // ------------------------------------------------------------
-                // 2. Refresh dynamic array formulas so the spill range is materialized.
-                //    This also calculates the values of the spilled cells.
+                // 2. Insert a dynamic array formula that spills into a range
+                // ------------------------------------------------------------
+                sheet.Cells["B2"].SetDynamicArrayFormula(
+                    "=SORT(A2:A6)",
+                    new FormulaParseOptions(),
+                    true);
+
+                // ------------------------------------------------------------
+                // 3. Create a named range that points to the spill range (B2#)
+                // ------------------------------------------------------------
+                try
+                {
+                    // Add the name to the collection
+                    int nameIndex = workbook.Worksheets.Names.Add("SortedValues");
+                    // Set the reference to the spill range
+                    Name namedRange = workbook.Worksheets.Names[nameIndex];
+                    namedRange.RefersTo = $"'{sheet.Name}'!B2#";
+
+                    Console.WriteLine("Named range 'SortedValues' created successfully.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error creating named range: {ex.Message}");
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // 4. Use the named range in subsequent formulas
+                // ------------------------------------------------------------
+                sheet.Cells["D2"].Formula = "=SUM(SortedValues)";
+                sheet.Cells["D3"].Formula = "=AVERAGE(SortedValues)";
+
+                // ------------------------------------------------------------
+                // 5. Refresh dynamic array formulas so that the spill is materialized
                 // ------------------------------------------------------------
                 workbook.RefreshDynamicArrayFormulas(true);
 
                 // ------------------------------------------------------------
-                // 3. Create a named range that points to the spill range.
-                //    The spill operator "#" returns the entire spilled range.
-                //    The reference string must include the sheet name.
+                // 6. Recalculate the whole workbook (ensures dependent formulas are up‑to‑date)
                 // ------------------------------------------------------------
-                // Add the name first, then set its reference.
-                int nameIndex = workbook.Worksheets.Names.Add("MySpill");
-                Name namedRange = workbook.Worksheets.Names[nameIndex];
-                namedRange.RefersTo = $"{sheet.Name}!A1#";
-                Console.WriteLine($"Named range 'MySpill' created with index {nameIndex}.");
-
-                // ------------------------------------------------------------
-                // 4. Use the named range in subsequent formulas.
-                //    Example: calculate the sum and average of the spilled values.
-                // ------------------------------------------------------------
-                // Sum of the spilled values placed in B1
-                sheet.Cells["B1"].Formula = "=SUM(MySpill)";
-                // Average of the spilled values placed in B2
-                sheet.Cells["B2"].Formula = "=AVERAGE(MySpill)";
-
-                // Recalculate formulas (the dynamic array was already calculated,
-                // but the new formulas need evaluation)
                 workbook.CalculateFormula();
 
                 // ------------------------------------------------------------
-                // 5. Output the results to the console for verification.
+                // 7. Output results to console for verification
                 // ------------------------------------------------------------
-                Console.WriteLine("Spilled values (A1:A5):");
-                for (int row = 0; row < 5; row++)
+                Console.WriteLine("Spill values (SortedValues):");
+                for (int row = 1; row <= 5; row++) // rows 2‑6 (zero‑based index 1‑5)
                 {
-                    Console.WriteLine($"A{row + 1}: {sheet.Cells[row, 0].Value}");
+                    Cell c = sheet.Cells[row, 1]; // column B (index 1)
+                    Console.WriteLine($"B{row + 1}: {c.Value}");
                 }
 
-                Console.WriteLine($"Sum (B1): {sheet.Cells["B1"].Value}");
-                Console.WriteLine($"Average (B2): {sheet.Cells["B2"].Value}");
+                Console.WriteLine($"Sum (D2): {sheet.Cells["D2"].Value}");
+                Console.WriteLine($"Average (D3): {sheet.Cells["D3"].Value}");
 
                 // ------------------------------------------------------------
-                // 6. Save the workbook to a file.
+                // 8. Save the workbook
                 // ------------------------------------------------------------
                 string outputPath = "DynamicArrayNamedRangeDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
     }

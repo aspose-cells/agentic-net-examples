@@ -1,70 +1,90 @@
-// Title: Adjust GapWidth to Thicken Bars in a Progress Bar Chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart GapWidth to make progress bar columns wider | How to increase bar thickness of an Excel progress bar chart with Aspose.Cells .NET | Programmatically change column chart spacing in a workbook using Aspose.Cells | C# code to reduce gap width of a chart series for thicker bars in Excel | Modify Excel chart bar width with Aspose.Cells API in .NET
-// Tags: chart GapWidth property Aspose.Cells | thicker column bars Excel Aspose.Cells | reduce chart series spacing .NET | progress bar chart bar width C# | adjust Excel chart bar thickness programmatically
+// Title: Set GapWidth to zero to create thicker bars in a progress‑bar column chart with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set column chart gap width to zero | increase bar thickness in Excel progress bar chart using Aspose.Cells | remove gaps between columns in a chart with Aspose.Cells .NET | how to make Excel column chart bars appear thicker programmatically | adjust chart spacing for better visibility in Aspose.Cells C# example
+// Tags: Aspose.Cells GapWidth property column chart | thick column bars Excel Aspose.Cells | progress bar chart styling Aspose.Cells | adjust column chart spacing .NET | Excel Xlsx chart formatting Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, finds a chart named "ProgressBar" (or falls back to the first chart), sets its GapWidth property to 20% to produce noticeably thicker bars, and saves the workbook as a new file.
+// The example loads or creates an Excel workbook, adds a column chart that acts as a progress bar, sets the chart's GapWidth to 0 to eliminate gaps and make the bars thicker, and saves the workbook as an Xlsx file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        const string inputFile = "ProgressBarChart.xlsx";
-        const string outputFile = "ProgressBarChart_ThickBars.xlsx";
+        // Paths for input and output workbooks
+        string inputPath = "ProgressBarChart.xlsx";
+        string outputPath = "ProgressBarChart_ThickBars.xlsx";
+
+        Workbook workbook = null;
 
         try
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputFile}\" not found.");
-                return;
-            }
-
-            // Load the workbook that contains the Progress Bar chart
-            Workbook workbook = new Workbook(inputFile);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Locate the chart named "ProgressBar". If not found, fall back to the first chart.
-            Chart progressChart = null;
-            foreach (Chart chart in worksheet.Charts)
-            {
-                if (chart.Name == "ProgressBar")
-                {
-                    progressChart = chart;
-                    break;
-                }
-            }
-
-            if (progressChart == null && worksheet.Charts.Count > 0)
-            {
-                progressChart = worksheet.Charts[0];
-            }
-
-            // If the chart is found, adjust its gap width to make the bars thicker.
-            // GapWidth is expressed as a percentage (0‑500). Smaller values produce thicker bars.
-            if (progressChart != null)
-            {
-                progressChart.GapWidth = 20; // Example: 20% gap width
+                // Load existing workbook
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                Console.WriteLine("No chart found in the worksheet.");
-            }
+                // Create a new workbook with sample data and a column chart
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the modified workbook
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+                // Sample data
+                cells["A1"].PutValue("Task");
+                cells["B1"].PutValue("Completion");
+                cells["A2"].PutValue("Design");
+                cells["B2"].PutValue(30);
+                cells["A3"].PutValue("Development");
+                cells["B3"].PutValue(55);
+                cells["A4"].PutValue("Testing");
+                cells["B4"].PutValue(80);
+                cells["A5"].PutValue("Deployment");
+                cells["B5"].PutValue(100);
+
+                // Add a column chart (acts as a progress bar)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Project Progress";
+
+                // Set data source
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Make bars touch each other (no gap)
+                chart.GapWidth = 0;
+                // Overlap property is not available in some versions; omitted.
+            }
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error loading or creating workbook: {ex.Message}");
+            return;
+        }
+
+        // Ensure there is at least one chart
+        Worksheet ws = workbook.Worksheets[0];
+        if (ws.Charts.Count == 0)
+        {
+            Console.WriteLine("No chart found in the workbook. Exiting.");
+            return;
+        }
+
+        // Adjust gap width of the first chart to make bars thicker
+        Chart progressChart = ws.Charts[0];
+        progressChart.GapWidth = 0; // 0 = no gap (thickest bars)
+
+        // Save the modified workbook
+        try
+        {
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook: {ex.Message}");
         }
     }
 }

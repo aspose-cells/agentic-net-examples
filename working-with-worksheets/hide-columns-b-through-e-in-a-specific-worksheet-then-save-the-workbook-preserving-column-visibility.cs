@@ -1,56 +1,47 @@
-// Title: Hide columns B‑E in an Aspose.Cells worksheet and save the workbook with hidden columns preserved (C#)
-// Common Searches: Aspose.Cells C# hide multiple columns in a worksheet | how to keep columns hidden when saving Excel file with Aspose.Cells | C# code to hide columns B to E using Aspose.Cells API | save workbook as XLSX while preserving column visibility Aspose.Cells | set column IsHidden property for a range of columns in Aspose.Cells .NET
-// Tags: Aspose.Cells column IsHidden API | hide column range in worksheet C# | preserve hidden columns on Excel save Aspose | ensure output directory exists before workbook save | save workbook to Xlsx format Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates (or loads) a workbook, accesses the first worksheet, hides columns B through E by setting each column's IsHidden property to true, ensures the target output folder exists, and then saves the file as HiddenColumns.xlsx, preserving the hidden column states. Comprehensive error handling is included.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Determine input and output file paths
+        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Hide columns B (index 1) through E (index 4)
-            for (int colIndex = 1; colIndex <= 4; colIndex++)
+            // Load the workbook from the specified file
+            using (Workbook workbook = new Workbook(inputPath))
             {
-                // Use the Columns collection to hide a column
-                worksheet.Cells.Columns[colIndex].IsHidden = true;
-            }
+                // Choose the worksheet to modify.
+                // Here we use the first worksheet; change the index or name as needed.
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define output file path
-            string outputPath = "HiddenColumns.xlsx";
+                // Hide columns B (index 1) through E (index 4) inclusive.
+                // Aspose.Cells uses zero‑based column indexes.
+                for (int col = 1; col <= 4; col++)
+                {
+                    worksheet.Cells.HideColumn(col);
+                }
 
-            // Ensure the directory exists (handle case when outputPath has no directory part)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook; column visibility is preserved in the saved file
-            try
-            {
+                // Save the workbook. Hidden column states are preserved automatically.
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.Error.WriteLine($"Error saving workbook: {saveEx.Message}");
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\" with columns B‑E hidden.");
             }
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
         }
     }
 }

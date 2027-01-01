@@ -1,150 +1,135 @@
-// Title: Scan an Excel workbook with Aspose.Cells for .NET to find and log cells that use ThemeColor or ThemeColorIndex
-// Common Searches: C# Aspose.Cells how to list cells that use theme colors in an Excel file | detect cells with ThemeColorIndex in a workbook using Aspose.Cells for .NET | log addresses of cells that have theme‑based font or fill colors with Aspose.Cells | enumerate cells using foreground or background theme color in an .xlsx via Aspose.Cells C# | find cells with theme‑based style properties in Aspose.Cells .NET
-// Tags: scan workbook for theme color usage Aspose.Cells | log cells using ThemeColorIndex enumeration C# | detect theme‑based font color Aspose.Cells | identify cells with foreground theme color Aspose.Cells | enumerate cells with background theme color .NET
+// Title: C# program to identify and log Excel cells that use ThemeColor values with Aspose.Cells
+// Common Searches: how to list cells that have ThemeColor applied using Aspose.Cells in C# | Aspose.Cells C# find cells with Font.ThemeColor property | log addresses of cells using background ThemeColor in a .xlsx workbook | scan workbook for ThemeColorIndex enumeration in Aspose.Cells .NET | retrieve A1 addresses of cells with theme colors via Aspose.Cells API
+// Tags: Aspose.Cells ThemeColor detection C# | log cells with theme colors Aspose | enumerate cells using Font.ThemeColor Aspose.Cells | Excel ThemeColorIndex inspection .NET | retrieve cell addresses with theme color Aspose.Cells | scan workbook for theme color usage C#
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
 
-namespace ThemeColorCellScanner
+namespace ThemeColorInspector
 {
-    // The example loads an Excel workbook, iterates through every worksheet and cell up to the maximum used row and column, checks each cell's style for any theme‑based colors (Font.ThemeColor, Font.ThemeColorIndex via reflection, ForegroundThemeColor, BackgroundThemeColor), records the A1 addresses of matching cells, and writes the list along with workbook details to a log file.
+    // The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet and each styled cell, checks Font.ThemeColor, ForegroundThemeColor, and BackgroundThemeColor for ThemeColor values, records the A1‑style addresses of matching cells, and writes the list to a log file for review.
     class Program
     {
-        /// <param name="args">
-        /// Optional command‑line arguments.
-        /// args[0] – path to the input Excel file (default: "input.xlsx").
-        /// args[1] – path to the output log file (default: "ThemeColorCellsLog.txt").
-        /// </param>
+        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // 1. Resolve input / output paths
-            // -----------------------------------------------------------------
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string logPath   = args.Length > 1 ? args[1] : "ThemeColorCellsLog.txt";
+            Console.WriteLine("=== Aspose.Cells ThemeColor Usage Inspector ===");
 
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Validate input arguments
+            // -----------------------------------------------------------------
+            if (args == null || args.Length == 0)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                Console.WriteLine("Error: No workbook file path supplied.");
+                Console.WriteLine("Usage: ThemeColorInspector.exe <full_path_to_excel_file>");
+                return;
+            }
+
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
                 return;
             }
 
             // -----------------------------------------------------------------
             // 2. Load the workbook
             // -----------------------------------------------------------------
-            Workbook workbook = null;
+            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Successfully loaded workbook: {Path.GetFileName(workbookPath)}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
                 return;
             }
 
             // -----------------------------------------------------------------
-            // 3. Prepare a list to collect cell addresses that use theme colors
+            // 3. Scan all worksheets and cells for ThemeColor usage
             // -----------------------------------------------------------------
-            List<string> cellsUsingTheme = new List<string>();
+            List<string> cellsUsingThemeColor = new List<string>();
 
-            // -----------------------------------------------------------------
-            // 4. Iterate through all worksheets and cells
-            // -----------------------------------------------------------------
-            foreach (Worksheet sheet in workbook.Worksheets)
+            for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
             {
-                // Determine the used range – we also examine cells outside the used range
-                // because a style can be applied to empty cells.
-                int maxRow = Math.Max(sheet.Cells.MaxDataRow, sheet.Cells.MaxRow);
-                int maxCol = Math.Max(sheet.Cells.MaxDataColumn, sheet.Cells.MaxColumn);
+                Worksheet sheet = workbook.Worksheets[wsIndex];
+                Console.WriteLine($"Scanning worksheet \"{sheet.Name}\"...");
 
-                for (int row = 0; row <= maxRow; row++)
+                // The Cells collection enumerates every cell that has data or a style applied.
+                foreach (Cell cell in sheet.Cells)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    // Retrieve the style once – it is cheap because Aspose caches it.
+                    Style style = cell.GetStyle();
+
+                    bool usesThemeColor = false;
+
+                    // Font theme color
+                    if (style.Font != null && style.Font.ThemeColor != null)
                     {
-                        Cell cell = sheet.Cells[row, col];
-                        if (cell == null) continue; // safety check
+                        usesThemeColor = true;
+                    }
 
-                        // Retrieve the style of the cell
-                        Style style = cell.GetStyle();
+                    // Foreground (font) theme color (alternative property)
+                    if (style.ForegroundThemeColor != null)
+                    {
+                        usesThemeColor = true;
+                    }
 
-                        // -----------------------------------------------------------------
-                        // 5. Detect usage of theme‑based colors.
-                        //    Theme colors can appear in several places:
-                        //      • Font.ThemeColor (or Font.ThemeColorIndex in older APIs)
-                        //      • ForegroundThemeColor
-                        //      • BackgroundThemeColor
-                        // -----------------------------------------------------------------
-                        bool usesTheme = false;
+                    // Background theme color
+                    if (style.BackgroundThemeColor != null)
+                    {
+                        usesThemeColor = true;
+                    }
 
-                        // Font theme color (newer API uses ThemeColor class)
-                        if (style.Font != null && style.Font.ThemeColor != null)
-                            usesTheme = true;
-
-                        // Some older versions expose Font.ThemeColorIndex – check via reflection
-                        // to stay compatible with both API shapes.
-                        if (!usesTheme && style.Font != null)
-                        {
-                            var fontType = style.Font.GetType();
-                            var indexProp = fontType.GetProperty("ThemeColorIndex");
-                            if (indexProp != null)
-                            {
-                                var indexValue = indexProp.GetValue(style.Font);
-                                // The enum underlying type is int; a value of 0 usually means "None".
-                                if (indexValue != null && Convert.ToInt32(indexValue) != 0)
-                                    usesTheme = true;
-                            }
-                        }
-
-                        // Cell foreground / background theme colors
-                        if (!usesTheme && style.ForegroundThemeColor != null)
-                            usesTheme = true;
-                        if (!usesTheme && style.BackgroundThemeColor != null)
-                            usesTheme = true;
-
-                        if (usesTheme)
-                        {
-                            // Record the address in A1 notation together with the sheet name
-                            string address = $"{sheet.Name}!{cell.Name}";
-                            cellsUsingTheme.Add(address);
-                        }
+                    // If any of the above is true, record the cell address.
+                    if (usesThemeColor)
+                    {
+                        // Cell.Name returns the A1‑style address (e.g., "B5").
+                        string address = $"{sheet.Name}!{cell.Name}";
+                        cellsUsingThemeColor.Add(address);
                     }
                 }
             }
 
             // -----------------------------------------------------------------
-            // 6. Write results to console and to the log file
+            // 4. Report results
             // -----------------------------------------------------------------
-            try
+            Console.WriteLine();
+            Console.WriteLine("=== ThemeColor Usage Report ===");
+            if (cellsUsingThemeColor.Count == 0)
             {
-                using (StreamWriter writer = new StreamWriter(logPath, false))
+                Console.WriteLine("No cells were found that use ThemeColor (ThemeColorType) values.");
+            }
+            else
+            {
+                Console.WriteLine($"Found {cellsUsingThemeColor.Count} cell(s) using ThemeColor:");
+                foreach (string addr in cellsUsingThemeColor)
                 {
-                    writer.WriteLine($"Theme‑color usage scan for workbook: {Path.GetFullPath(inputPath)}");
-                    writer.WriteLine($"Date/Time: {DateTime.Now}");
-                    writer.WriteLine($"Total cells using theme colors: {cellsUsingTheme.Count}");
-                    writer.WriteLine();
-
-                    foreach (string addr in cellsUsingTheme)
-                    {
-                        writer.WriteLine(addr);
-                    }
+                    Console.WriteLine($" - {addr}");
                 }
 
-                Console.WriteLine($"Scan complete. {cellsUsingTheme.Count} cell(s) use theme colors.");
-                Console.WriteLine($"Log written to: {Path.GetFullPath(logPath)}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to write log file: {ex.Message}");
+                // Write to a log file in the same folder as the input workbook.
+                string logFilePath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? Environment.CurrentDirectory,
+                                                  "ThemeColorUsageLog.txt");
+                try
+                {
+                    File.WriteAllLines(logFilePath, cellsUsingThemeColor);
+                    Console.WriteLine();
+                    Console.WriteLine($"Log file written to: {logFilePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error writing log file: {ex.Message}");
+                }
             }
 
-            // -----------------------------------------------------------------
-            // 7. Clean up
-            // -----------------------------------------------------------------
-            workbook?.Dispose();
+            Console.WriteLine();
+            Console.WriteLine("Inspection completed.");
         }
     }
 }

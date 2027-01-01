@@ -1,63 +1,91 @@
-// Title: Recalculate dependent Excel formulas after deleting a named range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# recalculate formulas after deleting a named range | How to refresh dependent cells when a named range is removed with Aspose.Cells | Workbook.CalculateFormula usage after named range removal in .NET | Delete named range programmatically with Aspose.Cells and update formulas | C# example for removing Excel named range and recalculating formulas using Aspose
-// Tags: named range removal Aspose.Cells | Workbook.CalculateFormula C# | Excel formula recalculation Aspose.Cells | dependent cell update after named range deletion | Aspose.Cells workbook manipulation .NET | programmatic named range management Aspose
+// Title: Delete a named range and refresh dependent formulas using Workbook.CalculateFormula in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove a named range and update formulas | recalculate workbook after deleting a named range with Aspose.Cells | how to force formula recalculation after name removal in Aspose.Cells .NET | example of using Workbook.CalculateFormula after named range deletion | C# handling #NAME? error when a named range is deleted in Aspose.Cells
+// Tags: named range deletion Aspose.Cells | Workbook.CalculateFormula method | formula recalculation after name removal | #NAME? error handling Aspose.Cells | C# Aspose.Cells workbook formula update
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, optionally removes the named range "MyRange" from worksheets and the workbook, calls Workbook.CalculateFormula to refresh any formulas that referenced the deleted range, and saves the updated file.
-class Program
+namespace NamedRangeDeletionDemo
 {
-    static void Main()
+    // The example creates a workbook, defines a named range, assigns a SUM formula that references it, calculates formulas, deletes the named range, calls Workbook.CalculateFormula again to refresh dependent cells (producing a #NAME? error), and saves the file, demonstrating proper formula updating after named range removal in Aspose.Cells for .NET.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // 2. Populate some sample data.
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(20);
 
-            // NOTE: Older versions of Aspose.Cells may not expose the Names collection.
-            // If the API is available, you can uncomment the following blocks to remove
-            // the named range "MyRange" at both worksheet and workbook levels.
+                // -----------------------------------------------------------------
+                // 3. Define a named range "MyRange" that refers to A1:A2.
+                // -----------------------------------------------------------------
+                // Add the name first, then set its reference.
+                int nameIndex = workbook.Worksheets.Names.Add("MyRange");
+                Name myRange = workbook.Worksheets.Names[nameIndex];
+                myRange.RefersTo = "A1:A2";
 
-            /*
-            // Delete the named range "MyRange" at worksheet level, if it exists
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                if (sheet.Names.Contains("MyRange"))
+                // -----------------------------------------------------------------
+                // 4. Create a formula that depends on the named range.
+                // -----------------------------------------------------------------
+                // B1 will contain the sum of the values in MyRange.
+                sheet.Cells["B1"].Formula = "=SUM(MyRange)";
+
+                // -----------------------------------------------------------------
+                // 5. Calculate formulas before deleting the named range.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Before deleting the named range:");
+                Console.WriteLine($"B1 value (should be 30): {sheet.Cells["B1"].StringValue}");
+                Console.WriteLine($"B1 formula: {sheet.Cells["B1"].Formula}");
+                Console.WriteLine();
+
+                // -----------------------------------------------------------------
+                // 6. Delete the named range.
+                // -----------------------------------------------------------------
+                workbook.Worksheets.Names.Remove("MyRange");
+
+                // -----------------------------------------------------------------
+                // 7. Recalculate formulas after the named range has been removed.
+                // -----------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                Console.WriteLine("After deleting the named range and recalculating:");
+                Console.WriteLine($"B1 value (should be #NAME? error): {sheet.Cells["B1"].StringValue}");
+                Console.WriteLine($"B1 formula (unchanged): {sheet.Cells["B1"].Formula}");
+                Console.WriteLine();
+
+                // -----------------------------------------------------------------
+                // 8. Save the workbook to verify the result manually (optional).
+                // -----------------------------------------------------------------
+                string outputPath = "NamedRangeDeletionResult.xlsx";
+
+                // Ensure the directory exists before saving.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    sheet.Names.Remove("MyRange");
+                    Directory.CreateDirectory(outputDir);
                 }
-            }
 
-            // Delete the named range "MyRange" at workbook level, if it exists
-            if (workbook.Names.Contains("MyRange"))
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                workbook.Names.Remove("MyRange");
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-            */
-
-            // Recalculate all formulas to update dependent cells
-            workbook.CalculateFormula();
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

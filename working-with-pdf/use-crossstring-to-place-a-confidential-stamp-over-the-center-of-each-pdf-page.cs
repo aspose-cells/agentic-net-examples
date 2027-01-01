@@ -1,7 +1,3 @@
-// Title: Create a centered 'Confidential' stamp on each page while converting an Excel workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add centered confidential stamp to PDF pages during Excel to PDF conversion | How to overlay a rectangle shape as a watermark on every page of a PDF generated from Excel with Aspose.Cells | C# code to place a red 'Confidential' label in the middle of each PDF page using Aspose.Cells | Center a custom text shape on A4-sized PDF pages when saving a workbook with Aspose.Cells | Apply the same watermark to all worksheets before exporting to PDF in Aspose.Cells .NET
-// Tags: Aspose.Cells add rectangle shape watermark PDF | centered stamp on A4 page Aspose.Cells | C# Excel to PDF conversion with custom overlay | PdfSaveOptions OnePagePerSheet false Aspose.Cells | confidential text shape overlay Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
@@ -9,76 +5,108 @@ using Aspose.Cells;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The sample loads (or creates) an Excel workbook, adds a rectangular shape containing the red, bold text "Confidential" centered on an A4‑sized page to every worksheet, and then saves the workbook as a PDF using PdfSaveOptions, resulting in a PDF where each page displays the confidential stamp.
-class Program
+namespace AsposeCellsPdfStamp
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
+            // Path to the source Excel file (if it exists). If not, a sample workbook will be created.
+            string excelPath = "input.xlsx";
+            // Path for the output PDF file.
+            string pdfPath = "output.pdf";
+
             Workbook workbook;
-            if (File.Exists(inputPath))
+
+            // Load existing workbook or create a new one with sample data.
+            if (File.Exists(excelPath))
             {
-                workbook = new Workbook(inputPath);
+                try
+                {
+                    workbook = new Workbook(excelPath);
+                    Console.WriteLine($"Loaded workbook from \"{excelPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
             }
             else
             {
                 workbook = new Workbook();
                 Worksheet ws = workbook.Worksheets[0];
-                ws.Cells["A1"].PutValue("Sample data");
-                ws.Cells["B2"].PutValue(123);
-                Console.WriteLine($"Input file \"{inputPath}\" not found. A sample workbook was created.");
+                ws.Name = "SampleSheet";
+
+                // Populate some sample data.
+                ws.Cells["A1"].PutValue("Sample Data");
+                ws.Cells["A2"].PutValue("This workbook will be exported to PDF with a \"Confidential\" stamp.");
+                ws.Cells["A3"].PutValue(DateTime.Now.ToString());
+
+                Console.WriteLine("Created a new workbook with sample data.");
             }
 
-            // Add a "Confidential" stamp to every worksheet
+            // Add a "Confidential" stamp to each worksheet.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Create a rectangle shape that will act as the stamp
-                Shape stamp = sheet.Shapes.AddShape(
-                    MsoDrawingType.Rectangle,
-                    0, 0, 0, 0,          // position – will be set later
-                    250, 60);            // size in points
+                try
+                {
+                    // Define the size of the stamp (points).
+                    const int stampWidth = 400;
+                    const int stampHeight = 100;
 
-                // Text and formatting
-                stamp.Text = "Confidential";
-                stamp.TextHorizontalAlignment = TextAlignmentType.Center;
-                stamp.TextVerticalAlignment = TextAlignmentType.Center;
-                stamp.Font.Color = Color.Red;
-                stamp.Font.Size = 28;
-                stamp.Font.IsBold = true;
+                    // Add a rectangle shape that will hold the stamp text.
+                    Shape stamp = sheet.Shapes.AddShape(
+                        MsoDrawingType.Rectangle,
+                        0, 0, 0, 0,
+                        stampWidth, stampHeight);
 
-                // Visual appearance – semi‑transparent yellow background with a red border
-                // Note: FillColor and Line.Color may not be available in older versions; they are optional.
-                // stamp.FillColor = Color.FromArgb(128, Color.Yellow); // 50 % transparent
-                // stamp.Line.Color = Color.Red;
-                stamp.Line.Weight = 2;
+                    // Set the stamp text.
+                    stamp.Text = "CONFIDENTIAL";
 
-                // Approximate centre of a standard A4 page (595 × 842 points)
-                const float pageWidth = 595f;
-                const float pageHeight = 842f;
-                stamp.Left = (int)((pageWidth - stamp.Width) / 2f);
-                stamp.Top  = (int)((pageHeight - stamp.Height) / 2f);
+                    // Configure visual appearance.
+                    stamp.Font.Size = 72;                     // large font
+                    stamp.Font.Color = Color.Red;            // red color
+                    stamp.Font.IsBold = true;
+                    stamp.Font.IsItalic = true;
+                    stamp.RotationAngle = -45;                // diagonal
+                    stamp.Placement = PlacementType.FreeFloating;
+
+                    // Approximate PDF page size (A4) in points.
+                    const double pageWidth = 595;
+                    const double pageHeight = 842;
+
+                    // Center the stamp.
+                    int left = (int)((pageWidth - stampWidth) / 2);
+                    int top = (int)((pageHeight - stampHeight) / 2);
+                    stamp.Left = left;
+                    stamp.Top = top;
+
+                    Console.WriteLine($"Added \"Confidential\" stamp to worksheet \"{sheet.Name}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to add stamp to worksheet \"{sheet.Name}\": {ex.Message}");
+                }
             }
 
-            // Prepare PDF save options
+            // Prepare PDF save options.
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = false
+                OnePagePerSheet = true,               // each worksheet becomes a separate PDF page
+                Compliance = PdfCompliance.PdfA1b     // optional: PDF/A compliance
             };
 
-            // Save the workbook as PDF – the stamp will appear on each page
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF successfully created at \"{outputPath}\" with a Confidential stamp on each page.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine("An error occurred while processing the workbook:");
-            Console.Error.WriteLine(ex.Message);
+            try
+            {
+                // Save the workbook as PDF with the stamp.
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved successfully to \"{pdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving PDF: {ex.Message}");
+            }
         }
     }
 }

@@ -1,208 +1,124 @@
-// Title: Copy rows that contain list‑type data validation while preserving dropdown rules with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy rows with list validation and keep dropdowns | Transfer rows with data‑validation lists between workbooks using Aspose.Cells | Verify that data validation rules remain after copying rows in Aspose.Cells | C# example for duplicating rows and preserving list‑type validation in Excel | How to duplicate validation objects for specific rows with Aspose.Cells
-// Tags: copy rows with list validation Aspose.Cells | preserve dropdown validation C# | transfer data‑validation objects between worksheets | validate copied validation areas Aspose.Cells | use CopyOptions for validation duplication .NET
+// Title: Copy rows with list‑type data validation between Excel workbooks and verify validation integrity using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells copy rows preserving list data validation in C# | how to duplicate Excel rows with dropdown validation using Aspose.Cells .NET | verify data validation after copying worksheet with Aspose.Cells | C# copy worksheet including data validation rules with Aspose.Cells | sample code to copy Excel rows and keep list validation using Aspose.Cells
+// Tags: copy rows with data validation Aspose.Cells | list dropdown validation transfer .NET | worksheet copy options preserving validations | data validation integrity check Aspose.Cells | Excel workbook duplication C# Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
 
-namespace TransferValidationRows
+namespace AsposeCellsValidationCopyDemo
 {
-    // The sample loads a source workbook, detects every row that contains a list‑type data validation, copies those rows (including values, styles, and formulas) to a new workbook, recreates the corresponding validation objects only for the transferred rows using CopyOptions, verifies that each validation’s formula and cell area were correctly replicated, and saves the destination file.
+    // The example checks for a source.xlsx file, creates a sample workbook with a list‑type data validation (Option1, Option2, Option3) in cells A1:A5 if the file is missing, loads the source workbook, creates a new destination workbook, copies the entire source worksheet—including rows, cells, formats, and validations—using CopyOptions, enumerates and prints the copied validation details, attempts to set an invalid value in a validated cell to demonstrate that the validation was retained, and finally saves the destination workbook as dest.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // Input file – change the path as needed or pass it as a command line argument
-            // -----------------------------------------------------------------
-            string sourcePath = args.Length > 0 ? args[0] : "source.xlsx";
-
-            if (!File.Exists(sourcePath))
-            {
-                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
-                return;
-            }
+            // Paths for source and destination workbooks
+            string sourcePath = "source.xlsx";
+            string destPath = "dest.xlsx";
 
             try
             {
-                // Load the source workbook
-                Workbook sourceWb = new Workbook(sourcePath);
-                Worksheet sourceWs = sourceWb.Worksheets[0];
-
-                // -----------------------------------------------------------------
-                // 1. Identify rows that contain List‑type data validation
-                // -----------------------------------------------------------------
-                HashSet<int> rowsWithListValidation = new HashSet<int>();
-                ValidationCollection sourceValidations = sourceWs.Validations;
-
-                foreach (Validation val in sourceValidations)
+                // Ensure the source workbook exists; if not, create a sample workbook with list validation
+                if (!File.Exists(sourcePath))
                 {
-                    if (val.Type != ValidationType.List)
-                        continue; // we only care about list validations
+                    Console.WriteLine($"Source file \"{sourcePath}\" not found. Creating a sample workbook with data validation...");
 
-                    foreach (CellArea area in val.Areas)
+                    Workbook sampleWb = new Workbook();
+                    Worksheet sampleWs = sampleWb.Worksheets[0];
+
+                    // Define the area for the validation (A1:A5)
+                    CellArea validationArea = new CellArea
                     {
-                        for (int r = area.StartRow; r <= area.EndRow; r++)
-                        {
-                            rowsWithListValidation.Add(r);
-                        }
+                        StartRow = 0,
+                        StartColumn = 0,
+                        EndRow = 4,
+                        EndColumn = 0
+                    };
+
+                    // Add a new validation for the defined area
+                    int validationIndex = sampleWs.Validations.Add(validationArea);
+                    Validation listValidation = sampleWs.Validations[validationIndex];
+                    listValidation.Type = ValidationType.List;
+                    listValidation.InCellDropDown = true;
+                    // The list items are Option1, Option2, Option3
+                    listValidation.Formula1 = "\"Option1,Option2,Option3\"";
+
+                    // Populate the cells with a valid value
+                    for (int i = 0; i <= 4; i++)
+                    {
+                        sampleWs.Cells[i, 0].PutValue("Option1");
                     }
+
+                    // Save the sample workbook
+                    sampleWb.Save(sourcePath);
+                    Console.WriteLine($"Sample workbook saved as \"{sourcePath}\".");
                 }
 
-                if (rowsWithListValidation.Count == 0)
-                {
-                    Console.WriteLine("No rows with List data validation were found in the source worksheet.");
-                    return;
-                }
+                // Load the source workbook
+                Workbook srcWb = new Workbook(sourcePath);
+                Worksheet srcWs = srcWb.Worksheets[0];
 
-                // Sort rows to keep original order
-                List<int> rowsToCopy = rowsWithListValidation.OrderBy(r => r).ToList();
-
-                // -----------------------------------------------------------------
-                // 2. Create destination workbook and copy the identified rows
-                // -----------------------------------------------------------------
-                Workbook destWb = new Workbook(); // creates a default empty workbook
+                // Create a new workbook for the destination
+                Workbook destWb = new Workbook();
                 Worksheet destWs = destWb.Worksheets[0];
 
-                // Determine the maximum column used in the source sheet (simple heuristic)
-                int maxColumn = sourceWs.Cells.MaxColumn;
+                // Copy the entire source worksheet (including rows, cells, formats, and validations) to the destination worksheet
+                srcWs.Copy(destWs, new CopyOptions());
+                Console.WriteLine("Worksheet copied successfully.");
 
-                foreach (int srcRow in rowsToCopy)
+                // Verification: enumerate validations in the destination worksheet
+                Console.WriteLine("\n--- Validation Verification in Destination Worksheet ---");
+                if (destWs.Validations.Count == 0)
                 {
-                    // Copy each cell in the row (value, style, formula, etc.)
-                    for (int col = 0; col <= maxColumn; col++)
-                    {
-                        Cell srcCell = sourceWs.Cells[srcRow, col];
-                        Cell destCell = destWs.Cells[srcRow, col];
-                        destCell.Copy(srcCell);
-                    }
-                }
-
-                // -----------------------------------------------------------------
-                // 3. Copy the validation objects that belong to the copied rows
-                // -----------------------------------------------------------------
-                ValidationCollection destValidations = destWs.Validations;
-
-                foreach (Validation srcVal in sourceValidations)
-                {
-                    if (srcVal.Type != ValidationType.List)
-                        continue; // only list validations are relevant for this demo
-
-                    // Determine whether this validation applies to any of the rows we copied
-                    List<CellArea> intersectingAreas = new List<CellArea>();
-                    foreach (CellArea area in srcVal.Areas)
-                    {
-                        // If any row of the area is in rowsToCopy, we keep the whole area
-                        bool intersects = rowsToCopy.Any(r => r >= area.StartRow && r <= area.EndRow);
-                        if (intersects)
-                        {
-                            intersectingAreas.Add(area);
-                        }
-                    }
-
-                    if (intersectingAreas.Count == 0)
-                        continue; // this validation does not affect the rows we transferred
-
-                    // Add a new validation to the destination worksheet
-                    int newIndex = destValidations.Add();
-                    Validation destVal = destValidations[newIndex];
-
-                    // Copy all properties from the source validation
-                    destVal.Copy(srcVal, new CopyOptions());
-
-                    // Clear any automatically added areas (Copy does not copy areas)
-                    // and add only the intersecting ones
-                    foreach (CellArea area in intersectingAreas)
-                    {
-                        destVal.AddArea(area);
-                    }
-                }
-
-                // -----------------------------------------------------------------
-                // 4. Verify that the validation rules are functional in the destination
-                // -----------------------------------------------------------------
-                Console.WriteLine("\nVerification of copied validations:");
-                bool allOk = true;
-
-                foreach (Validation srcVal in sourceValidations)
-                {
-                    if (srcVal.Type != ValidationType.List)
-                        continue;
-
-                    // Find the corresponding validation in the destination by comparing
-                    // the formula and type (simple heuristic)
-                    Validation destMatch = null;
-                    foreach (Validation dVal in destValidations)
-                    {
-                        if (dVal.Type == srcVal.Type &&
-                            dVal.Formula1 == srcVal.Formula1 &&
-                            dVal.InCellDropDown == srcVal.InCellDropDown)
-                        {
-                            destMatch = dVal;
-                            break;
-                        }
-                    }
-
-                    if (destMatch == null)
-                    {
-                        Console.WriteLine($"[FAIL] Validation \"{srcVal.Formula1}\" was not copied.");
-                        allOk = false;
-                        continue;
-                    }
-
-                    // Verify that at least one area matches
-                    bool areaMatch = false;
-                    foreach (CellArea srcArea in srcVal.Areas)
-                    {
-                        foreach (CellArea dstArea in destMatch.Areas)
-                        {
-                            if (srcArea.StartRow == dstArea.StartRow &&
-                                srcArea.StartColumn == dstArea.StartColumn &&
-                                srcArea.EndRow == dstArea.EndRow &&
-                                srcArea.EndColumn == dstArea.EndColumn)
-                            {
-                                areaMatch = true;
-                                break;
-                            }
-                        }
-                        if (areaMatch) break;
-                    }
-
-                    if (!areaMatch)
-                    {
-                        Console.WriteLine($"[FAIL] Validation \"{srcVal.Formula1}\" areas were not correctly transferred.");
-                        allOk = false;
-                    }
-                    else
-                    {
-                        Console.WriteLine($"[PASS] Validation \"{srcVal.Formula1}\" copied successfully.");
-                    }
-                }
-
-                // -----------------------------------------------------------------
-                // 5. Save the destination workbook
-                // -----------------------------------------------------------------
-                string destPath = "destination.xlsx";
-                destWb.Save(destPath, SaveFormat.Xlsx);
-                Console.WriteLine($"\nDestination workbook saved to \"{destPath}\".");
-
-                if (allOk)
-                {
-                    Console.WriteLine("\nAll validations were transferred and verified successfully.");
+                    Console.WriteLine("No validations were copied to the destination worksheet.");
                 }
                 else
                 {
-                    Console.WriteLine("\nSome validations failed verification – see messages above.");
+                    foreach (Validation destValidation in destWs.Validations)
+                    {
+                        Console.WriteLine($"Validation Type: {destValidation.Type}");
+                        Console.WriteLine($"In‑Cell DropDown: {destValidation.InCellDropDown}");
+                        Console.WriteLine($"Formula1: {destValidation.Formula1}");
+                        Console.WriteLine($"Formula2: {destValidation.Formula2}");
+                        Console.WriteLine($"Operator: {destValidation.Operator}");
+                        Console.WriteLine($"Number of Areas: {destValidation.Areas.Length}");
+                        for (int i = 0; i < destValidation.Areas.Length; i++)
+                        {
+                            CellArea area = destValidation.Areas[i];
+                            Console.WriteLine($"  Area {i + 1}: Row {area.StartRow + 1}-{area.EndRow + 1}, Column {area.StartColumn + 1}-{area.EndColumn + 1}");
+                        }
+                        Console.WriteLine();
+                    }
                 }
+
+                // Additional functional test: attempt to set an invalid value in a validated cell
+                int testRow = 0;      // Row 1 (A1) which has the list validation
+                int testColumn = 0;   // Column A
+                string invalidValue = "InvalidOption";
+
+                destWs.Cells[testRow, testColumn].PutValue(invalidValue);
+                Validation testValidation = destWs.Validations.GetValidationInCell(testRow, testColumn);
+                if (testValidation != null && testValidation.Type == ValidationType.List)
+                {
+                    Console.WriteLine($"Set cell A{testRow + 1} to \"{invalidValue}\". Validation exists and would reject this value in Excel (In‑Cell DropDown = {testValidation.InCellDropDown}).");
+                }
+                else
+                {
+                    Console.WriteLine($"Validation not found for cell A{testRow + 1}. This indicates a copy failure.");
+                }
+
+                // Save the destination workbook
+                destWb.Save(destPath);
+                Console.WriteLine($"\nDestination workbook saved as \"{destPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
+
+            Console.WriteLine("\nProcess completed. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

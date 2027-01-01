@@ -1,107 +1,92 @@
-// Title: C# method to remove a pivot table by its zero‑based index and return the remaining pivot table count using Aspose.Cells
-// Common Searches: Aspose.Cells C# remove pivot table at specific index and get remaining count | how to delete a pivot table from a worksheet by zero based index in .NET | C# example for removing a pivot table and checking remaining tables with Aspose.Cells | remove pivot table from Excel workbook using Aspose.Cells API and retrieve updated table count | function to validate worksheet and remove pivot table by index in Aspose.Cells for .NET
-// Tags: Aspose.Cells remove pivot table by index | PivotTableCollection RemoveAt method C# | update pivot table count after deletion Aspose.Cells | Excel workbook pivot table management Aspose.Cells | C# validate worksheet before pivot table removal
+// Title: C# method to delete a pivot table by index and obtain the remaining pivot table count with Aspose.Cells
+// Common Searches: how to remove a pivot table at a specific index using Aspose.Cells in C# | C# Aspose.Cells delete pivot table and get updated count | remove pivot table by zero based index Aspose.Cells example | Aspose.Cells PivotTableCollection.RemoveAt return remaining tables | delete pivot table from first worksheet and save workbook Aspose.Cells | exception handling when removing pivot tables with Aspose.Cells C#
+// Tags: Aspose.Cells PivotTableCollection.RemoveAt | C# delete pivot table Aspose.Cells | pivot table removal workbook save | update pivot table count after deletion | validate pivot index Aspose.Cells | exception handling Aspose.Cells workbook load
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsPivotTableRemoval
+namespace AsposeCellsPivotRemovalDemo
 {
-    // Provides a static C# method that validates the worksheet, checks the zero‑based pivot table index, removes the specified pivot table from the worksheet's PivotTables collection using the RemoveAt API, and returns the new count of remaining pivot tables.
+    // The example shows a C# function that loads an Excel workbook with Aspose.Cells, validates the file path, accesses the first worksheet, checks that a given zero‑based pivot table index exists, removes the pivot table using PivotTableCollection.RemoveAt, saves the workbook, and returns the new count of pivot tables on that sheet.
     class Program
     {
-        /// <param name="worksheet">The worksheet that contains the pivot tables.</param>
+        /// <param name="workbookPath">Full path to the source workbook that contains pivot tables.</param>
         /// <param name="pivotIndex">Zero‑based index of the pivot table to remove.</param>
         /// <returns>The number of pivot tables remaining on the worksheet after removal.</returns>
-        public static int RemovePivotTableByIndex(Worksheet worksheet, int pivotIndex)
+        static int RemovePivotTable(string workbookPath, int pivotIndex)
         {
-            if (worksheet == null)
-                throw new ArgumentNullException(nameof(worksheet));
+            // Validate input
+            if (string.IsNullOrWhiteSpace(workbookPath))
+                throw new ArgumentException("Workbook path must be a non‑empty string.", nameof(workbookPath));
 
+            // Load the workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(workbookPath);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to load workbook from '{workbookPath}'.", ex);
+            }
+
+            // Ensure there is at least one worksheet
+            if (workbook.Worksheets.Count == 0)
+                throw new InvalidOperationException("The workbook does not contain any worksheets.");
+
+            // Work with the first worksheet (you can adapt this to a specific sheet if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
             PivotTableCollection pivots = worksheet.PivotTables;
 
+            // Check that the requested index exists
             if (pivotIndex < 0 || pivotIndex >= pivots.Count)
-                throw new ArgumentOutOfRangeException(nameof(pivotIndex), $"Pivot table index must be between 0 and {pivots.Count - 1}.");
+                throw new ArgumentOutOfRangeException(nameof(pivotIndex),
+                    $"Pivot table index {pivotIndex} is out of range. Current count: {pivots.Count}.");
 
-            // Aspose.Cells provides RemoveAt on the collection.
+            // Remove the pivot table
+            // PivotTableCollection implements RemoveAt(int) in Aspose.Cells
             pivots.RemoveAt(pivotIndex);
 
-            // Return the new count.
+            // Optionally, save the modified workbook (overwrites the original)
+            try
+            {
+                workbook.Save(workbookPath);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Failed to save workbook after removing pivot table.", ex);
+            }
+
+            // Return the updated count
             return pivots.Count;
         }
 
         static void Main(string[] args)
         {
+            // Example usage:
+            // Provide the path to an existing Excel file that contains at least one pivot table.
+            // Adjust the path as necessary for your environment.
+            string sourceFile = "PivotTableExample.xlsx";
+
+            // The index of the pivot table we want to delete (zero‑based).
+            int indexToRemove = 0;
+
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a workbook and populate it with sample data.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Sample data for the pivot table.
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
-
-                cells["A2"].PutValue("Fruit");
-                cells["B2"].PutValue(2020);
-                cells["C2"].PutValue(120);
-
-                cells["A3"].PutValue("Fruit");
-                cells["B3"].PutValue(2021);
-                cells["C3"].PutValue(150);
-
-                cells["A4"].PutValue("Vegetable");
-                cells["B4"].PutValue(2020);
-                cells["C4"].PutValue(80);
-
-                cells["A5"].PutValue("Vegetable");
-                cells["B5"].PutValue(2021);
-                cells["C5"].PutValue(95);
-
-                // -----------------------------------------------------------------
-                // 2. Add a pivot table to the worksheet.
-                // -----------------------------------------------------------------
-                // Define the source data range.
-                string sourceData = "A1:C5";
-
-                // Destination cell for the pivot table.
-                string destCell = "E3";
-
-                // Add the pivot table; the method returns the index of the new pivot table.
-                int pivotIndex = sheet.PivotTables.Add(sourceData, destCell, "PivotTable1");
-
-                // Configure the pivot table (simple layout).
-                PivotTable pivot = sheet.PivotTables[pivotIndex];
-                pivot.AddFieldToArea(PivotFieldType.Row, 0);      // Category
-                pivot.AddFieldToArea(PivotFieldType.Column, 1);   // Year
-                pivot.AddFieldToArea(PivotFieldType.Data, 2);    // Amount
-
-                Console.WriteLine($"Pivot tables before removal: {sheet.PivotTables.Count}");
-
-                // -----------------------------------------------------------------
-                // 3. Remove the pivot table using the helper function.
-                // -----------------------------------------------------------------
-                int remainingCount = RemovePivotTableByIndex(sheet, pivotIndex);
-                Console.WriteLine($"Pivot tables after removal: {remainingCount}");
-
-                // -----------------------------------------------------------------
-                // 4. Save the workbook to verify the result (optional).
-                // -----------------------------------------------------------------
-                string outputPath = "PivotTableRemovalResult.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                int remaining = RemovePivotTable(sourceFile, indexToRemove);
+                Console.WriteLine($"Pivot table at index {indexToRemove} removed successfully.");
+                Console.WriteLine($"Remaining pivot tables in the first worksheet: {remaining}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while removing the pivot table:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
+
+            // Keep console window open when run from IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

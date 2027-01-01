@@ -1,88 +1,105 @@
-// Title: How to unmerge a merged range and keep each cell’s original formula using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unmerge merged cells while preserving formulas | copy formula from merged cell to each cell before unmerge using Aspose.Cells | retain original formula after unmerging a range in a .NET Excel workbook | unmerge range B2:D4 and keep formula in each cell with Aspose.Cells | propagate top‑left cell formula to all cells of a merged area in C#
-// Tags: unmerge range retain formulas Aspose.Cells | copy top-left formula to merged area C# | worksheet.Cells unmerge with formula propagation .NET | calculate formulas after unmerge Aspose.Cells | Excel workbook unmerge merged cells C#
+// Title: Unmerge a merged range while preserving each cell’s original formula using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unmerge merged cells without losing formulas | preserve individual cell formulas after unmerging a range in Excel with Aspose.Cells | store and restore formulas when unmerging B2:D4 using Aspose.Cells .NET | recalculate workbook after unmerging cells that contain formulas in Aspose.Cells | how to keep formulas when splitting a merged range with Aspose.Cells C#
+// Tags: unmerge range Aspose.Cells C# | preserve cell formulas Aspose.Cells | restore formulas after unmerge Aspose.Cells | calculate workbook formulas Aspose.Cells | Excel Xlsx unmerge merged cells Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel file, checks a specified merged range, captures the top‑left cell's formula or value, writes it to every cell in the range, unmerges the cells, recalculates formulas, and saves the updated workbook.
-class Program
+namespace UnmergeFormulaDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, checks if a specified merged range (e.g., B2:D4) is merged, captures any formulas present in each cell of that range, unmerges the range, restores the saved formulas to their original cells, recalculates all formulas, and saves the modified workbook as a new XLSX file.
+    class Program
     {
-        // Paths for input and output workbooks.
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output_unmerged.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// args[0] - path to the source Excel file (required)
+        /// args[1] - path to the destination Excel file (optional, defaults to "output.xlsx")
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Define the merged range that contains formulas.
-            string startCell = "B2";
-            string endCell   = "D4";
-
-            // Create a Range object for the merged area (use full namespace to avoid ambiguity).
-            Aspose.Cells.Range mergedRange = worksheet.Cells.CreateRange(startCell, endCell);
-
-            // Check if the top‑left cell of the range is actually merged.
-            if (!worksheet.Cells[startCell].IsMerged)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"The cell {startCell} is not merged. No action required.");
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine("Usage: UnmergeFormulaDemo <source.xlsx> [output.xlsx]");
                 return;
             }
 
-            // Capture the original formula (or value) from the top‑left cell.
-            Cell topLeftCell = worksheet.Cells[startCell];
-            string originalFormula = topLeftCell.Formula;
-            string originalValue   = topLeftCell.StringValue; // fallback for non‑formula cells.
+            string sourcePath = args[0];
+            string destPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Assign the captured formula/value to every cell in the merged area.
-            for (int row = mergedRange.FirstRow; row < mergedRange.FirstRow + mergedRange.RowCount; row++)
+            if (!File.Exists(sourcePath))
             {
-                for (int col = mergedRange.FirstColumn; col < mergedRange.FirstColumn + mergedRange.ColumnCount; col++)
-                {
-                    Cell cell = worksheet.Cells[row, col];
-                    if (!string.IsNullOrEmpty(originalFormula))
-                    {
-                        cell.Formula = originalFormula;
-                    }
-                    else
-                    {
-                        cell.PutValue(originalValue);
-                    }
-                }
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                return;
             }
 
-            // Unmerge the range; each cell now retains the formula/value.
-            mergedRange.UnMerge();
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
+                // Work with the first worksheet (adjust as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Recalculate formulas to update dependent cells.
-            workbook.CalculateFormula();
+                // Define the merged range you want to unmerge.
+                // For demonstration we assume the merged area is B2:D4.
+                // Adjust the address as required for your file.
+                string startCell = "B2";
+                string endCell   = "D4";
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Successfully unmerged range {startCell}:{endCell} and retained formulas.");
-            Console.WriteLine($"Result saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occur during processing.
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
-            Console.WriteLine(ex.StackTrace);
+                // Use fully qualified type to avoid ambiguity with System.Range
+                Aspose.Cells.Range mergedRange = worksheet.Cells.CreateRange(startCell, endCell);
+
+                // Determine if the range is actually merged by checking the first cell
+                bool isMerged = worksheet.Cells[startCell].IsMerged;
+
+                if (!isMerged)
+                {
+                    Console.WriteLine($"The range {startCell}:{endCell} is not merged. No action required.");
+                }
+                else
+                {
+                    // Store original formulas for each cell in the range
+                    Dictionary<string, string> cellFormulas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                    for (int row = mergedRange.FirstRow; row <= mergedRange.FirstRow + mergedRange.RowCount - 1; row++)
+                    {
+                        for (int col = mergedRange.FirstColumn; col <= mergedRange.FirstColumn + mergedRange.ColumnCount - 1; col++)
+                        {
+                            Cell cell = worksheet.Cells[row, col];
+                            if (!string.IsNullOrEmpty(cell.Formula))
+                            {
+                                cellFormulas[cell.Name] = cell.Formula;
+                            }
+                        }
+                    }
+
+                    // Unmerge the range
+                    mergedRange.UnMerge();
+                    Console.WriteLine($"Range {startCell}:{endCell} has been unmerged.");
+
+                    // Restore formulas to each cell that originally had one
+                    foreach (var kvp in cellFormulas)
+                    {
+                        Cell targetCell = worksheet.Cells[kvp.Key];
+                        targetCell.Formula = kvp.Value;
+                    }
+
+                    // Recalculate all formulas to reflect the restored state
+                    workbook.CalculateFormula();
+                    Console.WriteLine("Formulas restored and workbook recalculated.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(destPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{destPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

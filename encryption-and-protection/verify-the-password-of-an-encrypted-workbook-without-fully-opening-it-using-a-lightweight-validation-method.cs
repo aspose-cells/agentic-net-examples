@@ -1,72 +1,51 @@
-// Title: Validate an encrypted Excel workbook password with Aspose.Cells in C# without fully loading the file
-// Common Searches: C# Aspose.Cells check Excel file password without opening workbook | how to test password of encrypted .xlsx using LoadOptions Aspose.Cells | lightweight password verification for protected Excel workbook in .NET | validate workbook password without reading all cells Aspose.Cells | detect if Excel file is password protected using Aspose.Cells C#
-// Tags: Aspose.Cells workbook password validation | LoadOptions password check encrypted XLSX | C# lightweight Excel password verification | CellsException handling invalid workbook password | verify Excel file protection without full load
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example shows how to verify the password of an encrypted .xlsx workbook by loading it with LoadOptions that include the supplied password. If the password is correct the Workbook loads and true is returned; otherwise a CellsException is caught and false is returned, enabling a lightweight password check without processing the entire workbook.
-class PasswordValidator
+class Program
 {
     static void Main()
     {
+        // Path to the encrypted workbook
+        string filePath = "encrypted.xlsx";
+
+        // Password to validate
+        string password = "myPassword";
+
+        // Ensure the file exists before attempting to load it
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"File not found: {filePath}");
+            return;
+        }
+
+        bool isPasswordCorrect = false;
+
         try
         {
-            // Path to the encrypted workbook file
-            string workbookPath = @"C:\Path\To\EncryptedWorkbook.xlsx";
-
-            // Password to validate
-            string passwordToTest = "MySecretPassword";
-
-            // Ensure the file exists before attempting validation
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"File not found: {workbookPath}");
-                return;
-            }
-
-            // Validate the password by attempting to load the workbook with the supplied password
-            bool isPasswordValid = ValidatePassword(workbookPath, passwordToTest);
-
-            // Output the result
-            Console.WriteLine(isPasswordValid
-                ? "Password is correct."
-                : "Password is incorrect or the file is not password protected.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    private static bool ValidatePassword(string filePath, string password)
-    {
-        try
-        {
-            // Set load options with the password
+            // Set load options with the supplied password
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 Password = password
             };
 
-            // Attempt to load the workbook; if the password is wrong, an exception will be thrown
-            using (Workbook wb = new Workbook(filePath, loadOptions))
-            {
-                // If we reach this point, the password is correct
-                return true;
-            }
+            // Attempt to load the workbook; if the password is incorrect,
+            // Aspose.Cells throws a CellsException
+            Workbook workbook = new Workbook(filePath, loadOptions);
+            isPasswordCorrect = true; // Loaded successfully, password is correct
         }
         catch (CellsException)
         {
-            // Incorrect password or file not password protected
-            return false;
+            // Password is invalid (or other workbook-related issue)
+            isPasswordCorrect = false;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // Any other error (e.g., corrupted file) is treated as validation failure
-            return false;
+            // Handle other unexpected errors
+            Console.WriteLine($"An error occurred: {ex.Message}");
+            return;
         }
+
+        Console.WriteLine(isPasswordCorrect ? "Password is correct." : "Invalid password.");
     }
 }

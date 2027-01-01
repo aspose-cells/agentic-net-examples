@@ -1,83 +1,153 @@
-// Title: Export each row of an Excel worksheet to a CSV file with proper escaping using Aspose.Cells for .NET (C#)
-// Common Searches: how to write Excel worksheet rows to a CSV file with Aspose.Cells in C# | Aspose.Cells export used range to CSV with custom field escaping | C# iterate over worksheet cells and generate CSV using Aspose.Cells | save Excel data as CSV handling commas and quotes with Aspose.Cells .NET | Aspose.Cells stream rows to CSV without loading the whole workbook
-// Tags: Aspose.Cells export worksheet to CSV | C# iterate worksheet rows Aspose.Cells | CSV field escaping Aspose.Cells | used range extraction Aspose.Cells .NET | streaming Excel rows to CSV C#
+// Title: Export Excel workbook rows to CSV using Aspose.Cells LightCellsDataProvider in C#
+// Common Searches: asp.net core export large Excel worksheet to CSV using LightCellsDataProvider | c# stream each Excel row to a CSV file with Aspose.Cells LightCells mode | how to write Excel rows to CSV on the fly without loading the whole sheet in memory Aspose.Cells | custom LightCellsDataProvider example for CSV generation in C# | save workbook as CSV using TxtSaveOptions and LightCells in Aspose.Cells
+// Tags: LightCellsDataProvider CSV export | TxtSaveOptions LightCells mode | streaming Excel rows to CSV .NET | UTF-8 encoding for CSV Aspose.Cells | row-by-row CSV generation C#
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the used row and column range, and iterates each cell row‑by‑row. For every cell it retrieves the string value, applies CSV escaping rules (doubling quotes and wrapping fields that contain commas, newlines, or quotes), and writes the assembled line to a CSV file via StreamWriter. It also ensures the output directory exists and handles missing input files or runtime exceptions.
-class Program
+namespace LightCellsCsvExport
 {
-    static void Main()
+    // Custom LightCellsDataProvider that writes each processed row to a CSV file.
+    // The example defines a CsvLightCellsDataProvider that builds each row as a CSV line, handling quoting, delimiters, and UTF‑8 encoding, then writes it to a StreamWriter. The provider is assigned to TxtSaveOptions with LightCells mode, the workbook is loaded and saved to a dummy MemoryStream, and finally the provider is closed to flush the last row, producing an output.csv file.
+    public class CsvLightCellsDataProvider : LightCellsDataProvider
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.csv";
+        private readonly StreamWriter _writer;
+        private readonly StringBuilder _currentRow = new StringBuilder();
+        private bool _firstRow = true;
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        public CsvLightCellsDataProvider(string outputCsvPath)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
+            // Create the writer with UTF-8 encoding (without BOM) for CSV output.
+            _writer = new StreamWriter(outputCsvPath, false, new UTF8Encoding(false));
         }
 
-        try
+        // Indicates that string values should be gathered (instead of raw values).
+        public bool IsGatherString()
         {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            return true;
+        }
 
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+        // Process all rows.
+        public int NextRow()
+        {
+            return 1; // 1 = continue processing rows, -1 = stop.
+        }
 
-            // Determine the used range
-            int maxRow = worksheet.Cells.MaxDataRow;
-            int maxCol = worksheet.Cells.MaxDataColumn;
+        // Process all cells in each row.
+        public int NextCell()
+        {
+            return 1; // 1 = continue processing cells, -1 = stop.
+        }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+        // Called when a sheet starts processing. Return true to process the sheet.
+        public bool StartSheet(int sheetIndex)
+        {
+            // Process only the first worksheet (index 0). Adjust as needed.
+            return sheetIndex == 0;
+        }
+
+        // Called at the beginning of each row.
+        public void StartRow(Row row)
+        {
+            // If this is not the very first row, flush the previously built CSV line.
+            if (!_firstRow)
             {
-                Directory.CreateDirectory(outputDir);
+                _writer.WriteLine(_currentRow.ToString());
+                _currentRow.Clear();
+            }
+            else
+            {
+                _firstRow = false;
+            }
+        }
+
+        // Called for each cell that is being processed.
+        public void StartCell(Cell cell)
+        {
+            // Retrieve the cell's string representation.
+            string value = cell.StringValue ?? string.Empty;
+
+            // Escape double quotes by doubling them.
+            if (value.Contains("\""))
+                value = value.Replace("\"", "\"\"");
+
+            // If the value contains commas, quotes, or newlines, wrap it in double quotes.
+            if (value.Contains(",") || value.Contains("\n") || value.Contains("\r"))
+                value = $"\"{value}\"";
+
+            // Append a comma delimiter if this is not the first cell in the row.
+            if (_currentRow.Length > 0)
+                _currentRow.Append(',');
+
+            _currentRow.Append(value);
+        }
+
+        // Call this method after the LightCells processing is finished to flush the last row.
+        public void Close()
+        {
+            if (_currentRow.Length > 0)
+            {
+                _writer.WriteLine(_currentRow.ToString());
+                _currentRow.Clear();
             }
 
-            // Open a StreamWriter for the CSV output
-            using (StreamWriter writer = new StreamWriter(outputPath))
+            _writer.Flush();
+            _writer.Dispose();
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Paths for input workbook and output CSV.
+            string inputWorkbookPath = "input.xlsx";
+            string outputCsvPath = "output.csv";
+
+            // Validate input file existence.
+            if (!File.Exists(inputWorkbookPath))
             {
-                // Iterate through each row in the used range
-                for (int row = 0; row <= maxRow; row++)
+                Console.WriteLine($"Error: Input workbook '{inputWorkbookPath}' does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Configure TxtSaveOptions to use LightCells mode.
+                TxtSaveOptions txtOptions = new TxtSaveOptions
                 {
-                    List<string> csvFields = new List<string>();
+                    // Ensure UTF-8 encoding for proper CSV handling.
+                    Encoding = Encoding.UTF8,
+                    // Assign our custom LightCells data provider.
+                    LightCellsDataProvider = new CsvLightCellsDataProvider(outputCsvPath)
+                };
 
-                    // Loop through all columns in the current row
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        // Retrieve the cell value (can be null)
-                        Cell cell = worksheet.Cells[row, col];
-                        string text = cell?.StringValue ?? string.Empty;
-
-                        // Escape double quotes by doubling them
-                        if (text.Contains("\""))
-                            text = text.Replace("\"", "\"\"");
-
-                        // If the field contains commas, newlines or quotes, wrap it in quotes
-                        if (text.Contains(",") || text.Contains("\n") || text.Contains("\r") || text.Contains("\""))
-                            text = $"\"{text}\"";
-
-                        csvFields.Add(text);
-                    }
-
-                    // Write the CSV line
-                    writer.WriteLine(string.Join(",", csvFields));
+                // Save the workbook using the TxtSaveOptions.
+                // The actual CSV content is generated by our provider, so the target path is irrelevant.
+                // We use a MemoryStream to avoid creating an intermediate file.
+                using (MemoryStream dummyStream = new MemoryStream())
+                {
+                    workbook.Save(dummyStream, txtOptions);
                 }
-            }
 
-            Console.WriteLine("CSV export completed.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // After saving, close the provider to flush any remaining data.
+                if (txtOptions.LightCellsDataProvider is CsvLightCellsDataProvider csvProvider)
+                {
+                    csvProvider.Close();
+                }
+
+                Console.WriteLine($"CSV export completed successfully. File saved at: {outputCsvPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during CSV export: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

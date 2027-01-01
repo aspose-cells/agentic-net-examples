@@ -1,57 +1,74 @@
-// Title: Create a line chart with a linear trendline that displays the regression equation and R‑squared value using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add linear trendline to line chart and display equation | How to show R squared on an Excel line chart with Aspose.Cells .NET | C# code to add regression line with equation to chart using Aspose.Cells | Generate line chart with trendline and statistics using Aspose.Cells for .NET | Add trendline with equation and R2 to chart in Aspose.Cells C#
-// Tags: add linear trendline Aspose.Cells C# | display regression equation Aspose.Cells chart | show R-squared Aspose.Cells line chart | configure chart trendline Aspose.Cells .NET | export chart with trendline to XLSX using Aspose.Cells
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example creates a workbook, fills cells with sample X/Y data, adds a line chart, inserts a linear trendline for the first series, and enables the display of both the regression equation and the R‑squared value before saving the file as an XLSX workbook.
-class Program
+namespace TrendlineDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data for the line chart
-            sheet.Cells["A1"].PutValue("X");
-            sheet.Cells["B1"].PutValue("Y");
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(i + 1);                     // X values
-                sheet.Cells[i + 1, 1].PutValue((i + 1) * (i + 2) / 2);   // Y values (example)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Populate sample data for a line chart
+                worksheet.Cells["A1"].PutValue("Month");
+                worksheet.Cells["B1"].PutValue("Sales");
+
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+                worksheet.Cells["A5"].PutValue("Apr");
+                worksheet.Cells["A6"].PutValue("May");
+
+                worksheet.Cells["B2"].PutValue(120);
+                worksheet.Cells["B3"].PutValue(150);
+                worksheet.Cells["B4"].PutValue(170);
+                worksheet.Cells["B5"].PutValue(160);
+                worksheet.Cells["B6"].PutValue(190);
+
+                // Add a line chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Line, 8, 0, 25, 10);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data range for the series (values) and categories
+                chart.NSeries.Add("B2:B6", true);          // Values
+                chart.NSeries.CategoryData = "A2:A6";      // Categories
+                chart.NSeries[0].Name = "Monthly Sales";
+
+                // Add a linear trendline to the first series
+                int trendlineIndex = chart.NSeries[0].TrendLines.Add(TrendlineType.Linear);
+                Trendline trendline = chart.NSeries[0].TrendLines[trendlineIndex];
+
+                // Display equation and R‑squared value
+                trendline.DisplayEquation = true;
+                trendline.DisplayRSquared = true;
+
+                // Customize appearance of the trendline
+                trendline.Name = "Linear Trend";
+                trendline.Color = Color.DarkBlue;
+                trendline.DashType = MsoLineDashStyle.Solid;
+                // Set line thickness using WeightType enum (WideLine for a thicker line)
+                trendline.Weight = WeightType.WideLine;
+
+                // Ensure data labels are turned on (required for equation/R² display)
+                trendline.IsNameAuto = false; // keep custom name
+                trendline.IsAuto = true;      // let Excel calculate automatically
+
+                // Save the workbook
+                string outputPath = "TrendlineWithEquation.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Add a line chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 7);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Set the data source for the chart
-            chart.NSeries.Add("B2:B11", true);          // Y values
-            // Use dynamic to avoid compile‑time binding issues with older API versions
-            dynamic series = chart.NSeries[0];
-            series.CategoryData = "A2:A11";            // X values
-
-            // Add a linear trendline to the first series
-            var trendline = series.Trendlines.Add(TrendlineType.Linear);
-            trendline.DisplayEquation = true;
-            trendline.DisplayRSquared = true;
-
-            // Save the workbook with the chart and trendline
-            string outputFile = "LineChartWithTrendline.xlsx";
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputFile)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

@@ -1,94 +1,91 @@
-// Title: Case‑insensitive ascending sort of column AF treating numeric strings as numbers with Aspose.Cells for .NET (C#)
-// Common Searches: how to sort column AF in Excel case‑insensitively using Aspose.Cells C# | Aspose.Cells DataSorter sort numeric strings as numbers in C# | C# example for case‑insensitive sort of a specific Excel column with Aspose.Cells | sorting an entire used range by column AF while ignoring case in Aspose.Cells | Aspose.Cells ascending sort on column AF treating string numbers as numeric values
-// Tags: Aspose.Cells DataSorter case-insensitive sorting | DataSorter SortAsNumber property for numeric strings | C# sort Excel column AF with Aspose.Cells | Excel worksheet range sort using Aspose.Cells API | ascending sort of Excel column treating strings as numbers
+// Title: Case‑insensitive sort of column AF in an Excel workbook while converting numeric strings to numbers using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspnet sort excel column af case insensitive using Aspose.Cells | convert numeric string cells to numbers before sorting with Aspose.Cells C# | how to configure DataSorter for case‑insensitive sort on a specific column in Aspose.Cells | Aspose.Cells sort entire worksheet by column AF treating numeric strings as numbers | C# example of sorting Excel data with numeric conversion using Aspose.Cells
+// Tags: Aspose.Cells DataSorter column sorting | numeric string conversion Aspose.Cells | C# Excel column AF sort | ignore case during sort Aspose.Cells | sort entire worksheet range Aspose.Cells
 
 using System;
+using System.Globalization;
 using Aspose.Cells;
 
-// Loads an Excel workbook, configures Aspose.Cells' DataSorter for case‑insensitive sorting and numeric‑string handling, sets column AF (index 31) as the primary ascending sort key, sorts the entire used range, and saves the sorted workbook.
-class Program
+namespace AsposeCellsSortExample
 {
-    static void Main()
+    // The sample loads an Excel workbook, ensures column AF is within the used range, converts any string cells in that column that represent numbers into numeric values, configures Aspose.Cells' DataSorter for a case‑insensitive ascending sort on column AF, sorts the full used range, and saves the sorted workbook to a new file.
+    class Program
     {
-        // Paths to the input and output Excel files.
-        // Ensure that the input file exists in the same folder as the executable
-        // or provide a full path.
-        string inputPath = "input.xlsx";
-        string outputPath = "sorted.xlsx";
-
-        // Load the workbook.
-        Workbook workbook;
-        try
+        static void Main(string[] args)
         {
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
-            return;
-        }
+            // Input and output file paths
+            const string inputPath = "input.xlsx";
+            const string outputPath = "sorted.xlsx";
 
-        // Work with the first worksheet (adjust if needed).
-        Worksheet worksheet = workbook.Worksheets[0];
+            // Verify that the input file exists
+            if (!System.IO.File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Determine the used range of the sheet.
-        int maxRow = worksheet.Cells.MaxDataRow;
-        int maxColumn = worksheet.Cells.MaxDataColumn;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0]; // work with the first worksheet
 
-        // Column AF is the 32nd column (zero‑based index 31).
-        const int columnAfIndex = 31;
+                // Determine the used range of the worksheet
+                int maxRow = worksheet.Cells.MaxDataRow;       // zero‑based index of the last row with data
+                int maxColumn = worksheet.Cells.MaxDataColumn; // zero‑based index of the last column with data
 
-        // Verify that column AF is within the used range.
-        if (columnAfIndex > maxColumn)
-        {
-            Console.WriteLine($"Column AF (index {columnAfIndex}) is outside the used range of the sheet.");
-            return;
-        }
+                // Column AF is the 32nd column (zero‑based index 31)
+                const int columnAF = 31;
 
-        // Configure the DataSorter.
-        DataSorter sorter = workbook.DataSorter;
+                // Ensure the column exists within the used range; if not, extend the range to include it
+                if (columnAF > maxColumn)
+                {
+                    maxColumn = columnAF;
+                }
 
-        // 1. Case‑insensitive sort.
-        sorter.CaseSensitive = false;
+                // Convert numeric strings in column AF to actual numbers
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    Cell cell = worksheet.Cells[row, columnAF];
+                    if (cell.Type == CellValueType.IsString)
+                    {
+                        string text = cell.StringValue.Trim();
+                        if (double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out double numericValue))
+                        {
+                            // Replace the string with a numeric value
+                            cell.PutValue(numericValue);
+                        }
+                    }
+                }
 
-        // 2. Treat numeric strings as numbers.
-        // The DataSorter class exposes a boolean property that forces numeric‑string
-        // values to be interpreted as numbers during sorting.
-        sorter.SortAsNumber = true;
+                // Configure the DataSorter
+                DataSorter sorter = workbook.DataSorter;
+                sorter.CaseSensitive = false;                     // case‑insensitive sort
+                sorter.Order1 = SortOrder.Ascending;              // sort order (ascending)
+                sorter.Key1 = columnAF;                           // sort by column AF
 
-        // 3. Sort by column AF in ascending order.
-        sorter.Key1 = columnAfIndex;          // column to sort by
-        sorter.Order1 = SortOrder.Ascending; // sort direction
+                // Define the area to be sorted (entire used range)
+                CellArea sortArea = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = maxRow,
+                    StartColumn = 0,
+                    EndColumn = maxColumn
+                };
 
-        // Define the area to be sorted (entire used range).
-        CellArea sortArea = new CellArea
-        {
-            StartRow = 0,
-            EndRow = maxRow,
-            StartColumn = 0,
-            EndColumn = maxColumn
-        };
+                // Perform the sort
+                sorter.Sort(worksheet.Cells, sortArea);
 
-        // Perform the sort.
-        try
-        {
-            sorter.Sort(worksheet.Cells, sortArea);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Sorting failed: {ex.Message}");
-            return;
-        }
-
-        // Save the sorted workbook.
-        try
-        {
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook sorted successfully. Saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                // Save the sorted workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Sorting completed successfully. Sorted file saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

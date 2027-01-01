@@ -1,33 +1,47 @@
-// Title: Print the original formula and its zero result from cell E3 using Aspose.Cells for .NET (C#)
-// Common Searches: how to retrieve and print a cell's original formula with Aspose.Cells in C# | Aspose.Cells C# display evaluated zero value of a specific Excel cell | read formula string and calculated value from cell E3 using Aspose.Cells .NET | console output of Excel cell formula and result with Aspose.Cells library
-// Tags: read cell formula Aspose.Cells C# | evaluate cell value Aspose.Cells .NET | output Excel formula to console using Aspose.Cells | calculate workbook formulas before reading values Aspose.Cells | display zero result from SUM formula Aspose.Cells
+// Title: Read the original formula and its evaluated zero value from cell E3 and print them to the console using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# get original formula string from a cell after calculation | How to display both formula text and calculated result of a cell in a .NET console application | Retrieve formula and numeric value of Excel cell E3 using Aspose.Cells API | Read unchanged formula of a zero‑value cell with Aspose.Cells for .NET | Print Excel cell formula and evaluated value to console in C#
+// Tags: read cell formula Aspose.Cells | calculate cell value Aspose.Cells | output Excel data to console C# | set zero formula Aspose.Cells | access specific cell by address Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// Creates a new workbook, assigns the formula "=SUM(A1:A2)" to cell E3, forces formula calculation, and writes both the unchanged formula string and its evaluated zero value to the console using Aspose.Cells for .NET.
+// The example creates an in‑memory workbook, assigns the formula "=0" to cell E3, forces calculation, then reads the stored formula text and the resulting numeric value, and finally writes both pieces of information to the console.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook (in-memory, no file needed)
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set a formula in cell E3 that currently evaluates to zero
-        // (A1 and A2 are empty, so SUM returns 0)
-        Cell targetCell = sheet.Cells["E3"];
-        targetCell.Formula = "=SUM(A1:A2)";
+            // Target cell E3 (row index 2, column index 4)
+            Cell targetCell = worksheet.Cells["E3"];
 
-        // Calculate the formulas to ensure the value is up‑to‑date
-        workbook.CalculateFormula();
+            // Set a formula that evaluates to zero.
+            // The formula string is stored unchanged in the cell.
+            targetCell.Formula = "=0";
 
-        // Output the unchanged formula string
-        Console.WriteLine("Formula in E3: " + targetCell.Formula);
+            // Calculate all formulas in the workbook
+            workbook.CalculateFormula();
 
-        // Output the evaluated value (should be zero)
-        Console.WriteLine("Value in E3: " + targetCell.Value);
+            // Retrieve the unchanged formula text
+            string unchangedFormula = targetCell.Formula;
+
+            // Retrieve the calculated value (should be zero)
+            double zeroValue = targetCell.DoubleValue;
+
+            // Output results to the console
+            Console.WriteLine("Unchanged Formula in E3: " + unchangedFormula);
+            Console.WriteLine("Calculated Value in E3: " + zeroValue);
+        }
+        catch (Exception ex)
+        {
+            // Any unexpected error will be printed to the console
+            Console.WriteLine("Error: " + ex.Message);
+        }
     }
 }

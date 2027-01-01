@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Sparklines Agent
 category: sparkline
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for line, column, and win-loss sparklines, source ranges, groups, axes, markers, colors, visibility, copying, and removal
 primary_apis: [Worksheet.SparklineGroups, SparklineGroupCollection.Add, SparklineGroup, SparklineCollection, SparklineType]
 search_intents: [create Excel sparkline in C#, add column sparkline, format sparkline markers, remove Excel sparklines]
 related_categories: [../working-with-charts/, ../cells-data/, ../managing-ranges/, ../format-cells/]
+package_version: 26.11.0
+file_count: 40
 ---
 
 # Aspose.Cells Sparklines Agent Instructions
@@ -322,3 +324,9 @@ Interpret one developer intent
 
 A `sparkline` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **40** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `sparkline` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Charts`, `Aspose.Cells.Rendering`, `Aspose.Cells.Drawing`, `System`, `System.Drawing`, `System.IO`, `System.Text.Json`, `System.Collections.Generic`, `System.Diagnostics`. Import only the namespaces required by the selected source file.

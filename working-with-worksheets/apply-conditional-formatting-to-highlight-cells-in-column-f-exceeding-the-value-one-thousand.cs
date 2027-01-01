@@ -1,72 +1,89 @@
-// Title: How to use Aspose.Cells for .NET (C#) to apply conditional formatting that highlights cells in column F with values greater than 1000
-// Common Searches: Aspose.Cells C# conditional formatting column F greater than 1000 | C# set yellow background for Excel cells over 1000 using Aspose.Cells | Apply cell value based conditional formatting in Aspose.Cells .NET | Highlight high numeric values in a specific column with Aspose.Cells API | Create conditional formatting rule for column F in an Excel workbook using C#
-// Tags: Aspose.Cells conditional formatting column F | cell value greater than 1000 style Aspose.Cells | C# Excel conditional formatting API | apply background color based on numeric threshold Aspose.Cells | format condition CellValue .NET
-
 using System;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates or loads a workbook, populates column F with numeric data, defines a CellArea covering the desired rows, adds a conditional formatting rule that triggers when a cell value exceeds 1000, applies a yellow solid background style to those cells, and saves the workbook as an XLSX file using the Aspose.Cells for .NET API.
 class Program
 {
     static void Main()
     {
+        // Path to the input workbook. Change as needed.
+        const string inputPath = "Input.xlsx";
+        const string outputPath = "Output_ConditionalFormatting.xlsx";
+
+        Workbook workbook = null;
+
         try
         {
-            // Create a new workbook (or load an existing one)
-            // If you have an existing file, replace the line below with:
-            // Workbook workbook = new Workbook("input.xlsx");
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate column F (index 5) with sample data for demonstration
-            // In a real scenario you would already have data in the column.
-            Cells cells = sheet.Cells;
-            for (int row = 0; row < 20; row++)
+            // Try to load an existing workbook; if it does not exist, create a new one with sample data.
+            if (System.IO.File.Exists(inputPath))
             {
-                // Example values: some below and some above 1000
-                double value = (row % 5 == 0) ? 1500 + row * 10 : 500 + row * 20;
-                cells[row, 5].PutValue(value); // Column F = index 5
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate column F (index 5) with sample numeric values.
+                for (int row = 0; row < 20; row++)
+                {
+                    double value = (row + 1) * 250; // 250, 500, 750, ... 5000
+                    cells[row, 5].PutValue(value);
+                }
+
+                // Save the sample workbook so the user can see the source data.
+                workbook.Save(inputPath);
+                Console.WriteLine($"Created sample workbook \"{inputPath}\" with data in column F.");
             }
 
-            // Define the range that covers the entire column F (e.g., rows 1‑100)
-            // Adjust the end row as needed for your data size.
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells worksheetCells = worksheet.Cells;
+
+            // Define the range that covers the entire column F (from row 0 to the last used row).
+            int lastRow = worksheetCells.MaxDataRow; // ensures we only format rows that have data
+            if (lastRow < 0) lastRow = 0; // handle empty sheet
+
+            // Create a CellArea for column F.
             CellArea area = new CellArea
             {
                 StartRow = 0,
-                EndRow = 99,   // rows 1‑100 (0‑based index)
-                StartColumn = 5,
+                EndRow = lastRow,
+                StartColumn = 5, // Column F (0‑based index)
                 EndColumn = 5
             };
 
-            // Add a conditional formatting collection to the worksheet
-            int cfIndex = sheet.ConditionalFormattings.Add();
-            FormatConditionCollection fcs = sheet.ConditionalFormattings[cfIndex];
-            fcs.AddArea(area);
+            // Add a new Conditional Formatting collection to the worksheet.
+            int cfIndex = worksheet.ConditionalFormattings.Add();
+            FormatConditionCollection cfCollection = worksheet.ConditionalFormattings[cfIndex];
+            cfCollection.AddArea(area);
 
-            // Add a condition: Cell value greater than 1000
-            int conditionIndex = fcs.AddCondition(FormatConditionType.CellValue);
-            FormatCondition condition = fcs[conditionIndex];
+            // Add a condition: cell value greater than 1000.
+            int conditionIndex = cfCollection.AddCondition(FormatConditionType.CellValue);
+            FormatCondition condition = cfCollection[conditionIndex];
             condition.Operator = OperatorType.GreaterThan;
             condition.Formula1 = "1000";
 
-            // Define the style to apply when the condition is met
+            // Define the style to apply (e.g., light yellow background).
             Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.Yellow;
+            style.ForegroundColor = Color.LightYellow;
             style.Pattern = BackgroundType.Solid;
             condition.Style = style;
 
-            // Save the workbook
-            string outputPath = "ConditionalFormattingDemo.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Recalculate formulas (not strictly needed here but good practice).
+            workbook.CalculateFormula();
+
+            // Save the workbook with conditional formatting applied.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Conditional formatting applied. Saved workbook as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while applying conditional formatting:");
+            Console.WriteLine("An error occurred while processing the workbook:");
             Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

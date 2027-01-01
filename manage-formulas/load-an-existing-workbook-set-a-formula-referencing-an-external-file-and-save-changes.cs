@@ -1,25 +1,80 @@
-// Title: Set an external workbook reference formula in an existing Excel file with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a formula that links to another Excel workbook using Aspose.Cells in C# | Aspose.Cells C# set cell formula referencing external file and save workbook | example of external workbook reference formula with Aspose.Cells .NET | update existing Excel file with external link formula using Aspose.Cells API
-// Tags: set external workbook formula Aspose.Cells | update cell formula C# Aspose.Cells | reference external Excel file formula .NET | save workbook after formula modification Aspose.Cells | load workbook assign external link formula C#
+// Title: Load an existing Excel workbook, add a formula that references a cell in another workbook, and save the file using Aspose.Cells for .NET (C#)
+// Common Searches: how to add an external workbook reference formula in Aspose.Cells C# | Aspose.Cells calculate formula that links to another Excel file and save result | C# load Excel file and set formula ='[OtherFile.xlsx]Sheet1'!A1 using Aspose.Cells | set Workbook.FileName property for external references with Aspose.Cells .NET | save workbook after updating external cell reference in Aspose.Cells
+// Tags: Aspose.Cells external workbook formula | Workbook.FileName property for external links | calculate formulas with external references Aspose.Cells | save workbook after modifying formula C# | load workbook assign external cell reference Aspose.Cells
 
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, assigns cell A1 a formula that references B2 in Sheet1 of an external Excel file, and saves the updated workbook to a new file using Aspose.Cells for .NET.
-class Program
+namespace ExternalFormulaDemo
 {
-    static void Main()
+    // The example demonstrates how to load an existing Excel workbook with Aspose.Cells, configure the Workbook.FileName property so external references are resolved, construct a formula that points to a specific cell in another workbook (e.g., ='[OtherFile.xlsx]Sheet1'!A1), assign the formula to a cell, trigger calculation to retrieve the external value, and finally save the updated workbook to a new file while handling missing files and runtime errors.
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("InputWorkbook.xlsx");
+        static void Main(string[] args)
+        {
+            // Validate arguments
+            if (args.Length < 3)
+            {
+                Console.WriteLine("Usage: ExternalFormulaDemo <inputWorkbook> <externalWorkbook> <outputWorkbook>");
+                return;
+            }
 
-        // Access the first worksheet (you can change the index or name as needed)
-        Worksheet sheet = workbook.Worksheets[0];
+            string inputWorkbookPath = args[0];
+            string externalWorkbookPath = args[1];
+            string outputWorkbookPath = args[2];
 
-        // Set a formula in cell A1 that references an external workbook
-        // Example: =('[ExternalFile.xlsx]Sheet1'!B2)
-        sheet.Cells["A1"].Formula = "='[ExternalFile.xlsx]Sheet1'!B2";
+            // Verify that the input files exist
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
+                return;
+            }
 
-        // Save the workbook with the updated formula
-        workbook.Save("OutputWorkbook.xlsx");
+            if (!File.Exists(externalWorkbookPath))
+            {
+                Console.WriteLine($"Error: External workbook not found at '{externalWorkbookPath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // IMPORTANT: Set the FileName property so Aspose.Cells can resolve external references correctly
+                workbook.FileName = Path.GetFullPath(inputWorkbookPath);
+
+                // Get the first worksheet (you can change the index or name as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Build the external reference formula.
+                // Aspose.Cells expects the external file name (without path) inside square brackets.
+                // Example: ='[ExternalFile.xlsx]Sheet1'!A1
+                string externalFileName = Path.GetFileName(externalWorkbookPath);
+                string externalSheetName = "Sheet1"; // adjust if the sheet name differs
+                string externalCellAddress = "A1";   // adjust if you need a different cell
+
+                string formula = $"='[{externalFileName}]{externalSheetName}'!{externalCellAddress}";
+
+                // Place the formula in a cell (e.g., B1)
+                cells["B1"].Formula = formula;
+
+                Console.WriteLine($"Set formula in B1: {formula}");
+
+                // Calculate formulas so the external value is fetched (if the external file is accessible)
+                workbook.CalculateFormula();
+
+                // Save the modified workbook
+                workbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbooks:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

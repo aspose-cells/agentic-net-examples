@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells VBA and Macro Project Agent
 category: macro-project
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Inspect, create, modify, copy, protect, and sign Excel VBA projects in C#
 primary_apis: [VbaProject, VbaModule, VbaModuleCollection, VbaProjectReferenceCollection]
 related_categories: [../encryption-and-protection/, ../open-workbook/, ../save-workbook/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 134
 ---
 
 # VBA and Macro Project Agent Instructions
@@ -84,3 +87,9 @@ Target one direct intent such as "read VBA modules from XLSM in C#," "copy Excel
 
 The example is done when active-content risk, macro format, operation, environment dependencies, and post-save project/signature state are explicit and verified.
 
+
+## Release catalog
+
+This category contains **134** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `macro-project` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Vba`, `Aspose.Cells.DigitalSignatures`, `Aspose.Cells.Drawing`, `Aspose.Cells.Drawing.ActiveXControls`, `System`, `System.IO`, `System.Security.Cryptography.X509Certificates`, `System.Collections.Generic`, `System.Text`, `System.Linq`, `System.Reflection`, `System.Security.Cryptography`, `System.Threading.Tasks`, `System.Collections`, `System.Text.Json`, `System.Text.RegularExpressions`. Import only the namespaces required by the selected source file.

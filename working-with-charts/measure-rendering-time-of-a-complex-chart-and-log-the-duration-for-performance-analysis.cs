@@ -1,111 +1,118 @@
-// Title: Measure and log the rendering time of a 3‑D column chart using Aspose.Cells for .NET
-// Common Searches: how to benchmark Aspose.Cells chart ToImage method in C# | c# measure execution time of rendering a 3d column chart with Aspose.Cells | Aspose.Cells performance test for large data set chart rendering | log chart rendering duration to console using Stopwatch in .NET | render high‑resolution PNG of a complex chart and capture time with Aspose.Cells
-// Tags: Aspose.Cells chart rendering benchmark | C# measure ToImage execution time | 3D column chart performance Aspose.Cells | high‑resolution PNG export Aspose.Cells | stopwatch timing chart rendering .NET
+// Title: How to measure and log the rendering time of a complex 3D column chart using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells measure chart rendering time with Stopwatch | benchmark Aspose.Cells chart ToImage performance for a 3D column chart | log execution duration of chart rendering to PNG using Aspose.Cells | how to time high‑resolution chart image export in Aspose.Cells .NET | performance testing of complex 3D chart rendering with Aspose.Cells | measure rendering latency of a large‑dataset chart in Aspose.Cells
+// Tags: chart rendering timing Aspose.Cells | Aspose.Cells ToImage performance measurement | 3D column chart image export C# | high resolution chart rendering options .NET | stopwatch profiling Aspose.Cells chart | benchmarking chart rendering Aspose.Cells
 
 using System;
 using System.Diagnostics;
-using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
 
-namespace ChartRenderingPerformance
+namespace ChartRenderTiming
 {
-    // The example creates a workbook with 1,000 rows and five series, adds a 3‑D column chart, configures high‑resolution PNG rendering options, measures the chart's ToImage rendering time with a Stopwatch, logs the elapsed milliseconds to the console, and saves both the chart image and the workbook.
+    // The example creates a workbook, fills it with 1,000 rows of random data across five series, adds a complex 3‑D column chart, configures 3‑D visual properties and high‑resolution PNG export options, then uses a Stopwatch to time the chart.ToImage call, logs the elapsed milliseconds, and saves both the rendered image and the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path where the output image will be saved
-            string outputImagePath = Path.Combine(Environment.CurrentDirectory, "ComplexChart.png");
+            // Output file for the rendered chart image
+            const string outputImagePath = "ComplexChart.png";
 
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and fill it with a large data set
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Populate the worksheet with a large data set (e.g., 1000 rows, 5 series)
-                const int rowCount = 1000;
-                const int seriesCount = 5;
+                const int rowCount = 1000;      // Number of data rows
+                const int seriesCount = 5;      // Number of series (columns) besides the category column
 
                 // Header row
                 sheet.Cells[0, 0].PutValue("Category");
                 for (int s = 0; s < seriesCount; s++)
                 {
-                    sheet.Cells[0, s + 1].PutValue($"Series {s + 1}");
+                    sheet.Cells[0, s + 1].PutValue($"Series{s + 1}");
                 }
 
-                // Fill data rows
+                // Populate random data
                 Random rnd = new Random();
                 for (int r = 1; r <= rowCount; r++)
                 {
-                    sheet.Cells[r, 0].PutValue($"Item {r}");
+                    sheet.Cells[r, 0].PutValue($"Item{r}");
                     for (int s = 0; s < seriesCount; s++)
                     {
-                        // Random values between 10 and 1000
-                        sheet.Cells[r, s + 1].PutValue(rnd.Next(10, 1000));
+                        sheet.Cells[r, s + 1].PutValue(rnd.NextDouble() * 100);
                     }
                 }
 
-                // 3. Add a complex 3‑D column chart covering the whole data range
+                // -----------------------------------------------------------------
+                // 2. Add a complex 3‑D column chart that uses the data above
+                // -----------------------------------------------------------------
+                // Chart position: rows 5‑30, columns 0‑10 (adjust as needed)
                 int chartIndex = sheet.Charts.Add(ChartType.Column3D, 5, 0, 30, 10);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set the data source for each series
+                // Add each series to the chart
                 for (int s = 0; s < seriesCount; s++)
                 {
-                    // Data range for the series (e.g., B2:B1001, C2:C1001, ...)
-                    string dataRange = CellsHelper.CellIndexToName(0, s + 1) + "2:" +
-                                       CellsHelper.CellIndexToName(rowCount, s + 1);
+                    // Convert column index to Excel column letters (B, C, …)
+                    string colLetter = CellsHelper.ColumnIndexToName(s + 1);
+                    string dataRange = $"{colLetter}2:{colLetter}{rowCount + 1}";
                     chart.NSeries.Add(dataRange, true);
+                    chart.NSeries[chart.NSeries.Count - 1].Name = $"Series{s + 1}";
                 }
 
-                // Category (X) axis data
-                chart.NSeries.CategoryData = "A2:A" + (rowCount + 1);
+                // Category (X‑axis) data
+                chart.NSeries.CategoryData = $"A2:A{rowCount + 1}";
 
-                // Optional: make the chart look a bit more complex
-                chart.Title.Text = "Large Data Set 3‑D Column Chart";
-                chart.ShowLegend = true;
-                chart.Legend.Position = LegendPositionType.Bottom;
-                chart.PlotArea.Area.ForegroundColor = Color.LightYellow;
-                chart.PlotArea.Border.IsVisible = false;
-                chart.ChartArea.Area.ForegroundColor = Color.LightBlue;
-                chart.ChartArea.Border.IsVisible = false;
-                chart.DepthPercent = 150; // deeper 3‑D effect
-                chart.Elevation = 30;
-                // Rotation property is not available in current API; omitted.
+                // Make the chart visually complex
+                chart.Elevation = 30;          // Tilt of the 3‑D view
+                chart.DepthPercent = 150;      // Depth of the 3‑D chart
+                chart.GapDepth = 150;          // Gap between series in depth
+                chart.GapWidth = 150;          // Gap between columns in a series
+                chart.AutoScaling = true;      // Let Excel auto‑scale the chart
 
-                // 4. Prepare image rendering options
-                ImageOrPrintOptions options = new ImageOrPrintOptions
+                // -----------------------------------------------------------------
+                // 3. Prepare image rendering options
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
                     ImageType = Aspose.Cells.Drawing.ImageType.Png,
                     HorizontalResolution = 300,
                     VerticalResolution = 300,
-                    OnePagePerSheet = true // ensure the whole chart fits on one image
+                    OnePagePerSheet = true
                 };
 
-                // 5. Measure rendering time
+                // -----------------------------------------------------------------
+                // 4. Measure rendering time
+                // -----------------------------------------------------------------
                 Stopwatch sw = Stopwatch.StartNew();
+                try
+                {
+                    // Render the chart directly to an image file
+                    chart.ToImage(outputImagePath, imgOptions);
+                    sw.Stop();
 
-                // Render the chart to an image file
-                chart.ToImage(outputImagePath, options);
+                    Console.WriteLine($"Chart rendered successfully to \"{outputImagePath}\".");
+                    Console.WriteLine($"Rendering duration: {sw.Elapsed.TotalMilliseconds} ms");
+                }
+                catch (Exception ex)
+                {
+                    sw.Stop();
+                    Console.WriteLine($"Error during chart rendering: {ex.Message}");
+                    Console.WriteLine($"Elapsed time before failure: {sw.Elapsed.TotalMilliseconds} ms");
+                }
 
-                sw.Stop();
-
-                // 6. Log the duration
-                Console.WriteLine($"Chart rendered to \"{outputImagePath}\" in {sw.Elapsed.TotalMilliseconds:F2} ms.");
-
-                // Optional: Save the workbook for verification
-                string workbookPath = Path.Combine(Environment.CurrentDirectory, "ComplexChartWorkbook.xlsx");
-                workbook.Save(workbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to \"{workbookPath}\".");
+                // -----------------------------------------------------------------
+                // 5. (Optional) Save the workbook for verification
+                // -----------------------------------------------------------------
+                workbook.Save("ComplexChartWorkbook.xlsx");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred during chart rendering: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
     }

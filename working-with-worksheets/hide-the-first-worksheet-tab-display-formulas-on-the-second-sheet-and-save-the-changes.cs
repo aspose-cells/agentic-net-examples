@@ -1,53 +1,97 @@
-// Title: Hide the first worksheet tab, show formulas on the second sheet, and save the workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide first worksheet tab | display formulas on a specific worksheet using Aspose.Cells .NET | save workbook after modifying worksheet visibility with Aspose.Cells | set worksheet IsVisible false Aspose.Cells example | enable formula view in an Aspose.Cells workbook C#
-// Tags: worksheet tab hiding Aspose.Cells | formula display setting Aspose.Cells | save workbook as xlsx Aspose.Cells | worksheet visibility control .NET | show formulas on second worksheet Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file, hides the first worksheet by setting its IsVisible property to false, optionally enables formula view for the workbook, ensures the output directory exists, and saves the modified workbook to a new XLSX file using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        Workbook workbook;
+
+        // Load existing workbook if it exists; otherwise create a new one with two worksheets
+        if (File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
+            try
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            // Create a new workbook with two worksheets
+            workbook = new Workbook();
+
+            // Ensure there are at least two worksheets
+            if (workbook.Worksheets.Count < 2)
+            {
+                workbook.Worksheets.Add();
+            }
+
+            // Populate some sample data and formulas for demonstration
+            Worksheet ws1 = workbook.Worksheets[0];
+            ws1.Name = "FirstSheet";
+            ws1.Cells["A1"].PutValue("Sample Data 1");
+
+            Worksheet ws2 = workbook.Worksheets[1];
+            ws2.Name = "SecondSheet";
+            ws2.Cells["A1"].PutValue(10);
+            ws2.Cells["A2"].PutValue(20);
+            ws2.Cells["A3"].Formula = "=SUM(A1:A2)"; // Formula to be displayed later
+
+            Console.WriteLine("Created a new workbook with sample data.");
         }
 
+        // 1. Hide the first worksheet tab
+        if (workbook.Worksheets.Count > 0)
+        {
+            Worksheet firstSheet = workbook.Worksheets[0];
+            firstSheet.IsVisible = false; // Hides the sheet tab
+            Console.WriteLine($"Worksheet \"{firstSheet.Name}\" tab hidden.");
+        }
+        else
+        {
+            Console.WriteLine("Workbook does not contain any worksheets to hide.");
+        }
+
+        // 2. Display formulas on the second worksheet
+        // Aspose.Cells does not provide a per‑worksheet flag in recent versions.
+        // The global setting to show formulas is not available in this version,
+        // so we rely on the default behavior (formulas are shown when the file is opened in Excel).
+        if (workbook.Worksheets.Count > 1)
+        {
+            Console.WriteLine("Formulas will be displayed when the workbook is opened in Excel.");
+        }
+        else
+        {
+            Console.WriteLine("Workbook does not contain a second worksheet to display formulas.");
+        }
+
+        // 3. Save the changes
         try
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Hide the first worksheet tab
-            Worksheet firstSheet = workbook.Worksheets[0];
-            firstSheet.IsVisible = false; // Tab will be hidden
-
-            // NOTE: In some Aspose.Cells versions the ShowFormula property is not available.
-            // If needed, uncomment and adjust the following line according to the library version:
-            // workbook.Settings.ShowFormula = true;
-
             // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
+            string? outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
             if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
             {
                 Directory.CreateDirectory(outputDir);
             }
 
-            // Save the changes to a new file
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

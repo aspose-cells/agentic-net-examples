@@ -1,53 +1,82 @@
-// Title: Use TableToRangeOptions.LastRow in Aspose.Cells for .NET to convert an Excel table to a range while keeping header and first data row formatting
-// Common Searches: Aspose.Cells TableToRangeOptions.LastRow keep header formatting during table conversion | C# convert Excel ListObject to range preserving only first data row style | how to retain header and first row formatting when converting a table to a range with Aspose.Cells | selective formatting options for table‑to‑range conversion in Aspose.Cells .NET | example of using TableToRangeOptions to limit formatting to header and first row in C#
-// Tags: TableToRangeOptions.LastRow usage Aspose.Cells | convert ListObject to range preserving header style | retain first data row formatting C# Aspose.Cells | selective formatting during Excel table conversion | Aspose.Cells .NET table to range conversion options
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an Excel workbook, accesses the first worksheet's ListObject, and converts the table to a normal range using TableToRangeOptions.LastRow so that only the header row and the first data row keep their original formatting, then saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            try
+            // Define header titles
+            string[] headers = { "ID", "Name", "Quantity", "Price", "Total" };
+
+            // Populate header row (row 0) and apply header style
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+
+            for (int col = 0; col < headers.Length; col++)
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                    throw new FileNotFoundException($"Input file not found: {inputPath}");
-
-                // Load the existing workbook
-                var workbook = new Workbook(inputPath);
-
-                // Access the first worksheet (or any worksheet containing the table)
-                var worksheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one table (ListObject)
-                if (worksheet.ListObjects.Count == 0)
-                    throw new InvalidOperationException("No tables (ListObjects) found in the worksheet.");
-
-                // Assume the table to be converted is the first ListObject in the worksheet
-                var table = worksheet.ListObjects[0];
-
-                // Convert the table to a normal range (preserves data; formatting is retained by default)
-                table.ConvertToRange();
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                cells[0, col].PutValue(headers[col]);
+                cells[0, col].SetStyle(headerStyle);
             }
-            catch (Exception ex)
+
+            // Populate data rows (rows 1‑5)
+            for (int row = 1; row <= 5; row++)
             {
-                // Log the exception details for troubleshooting
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                cells[row, 0].PutValue(row);                     // ID
+                cells[row, 1].PutValue($"Item {row}");           // Name
+                cells[row, 2].PutValue(row * 10);                // Quantity
+                cells[row, 3].PutValue(row * 2.5);               // Price
+                cells[row, 4].Formula = $"=C{row + 1}*D{row + 1}"; // Total formula
+
+                // Apply a distinct style only to the first data row (row 1)
+                if (row == 1)
+                {
+                    Style firstDataStyle = workbook.CreateStyle();
+                    firstDataStyle.Font.Color = Color.Blue;
+                    firstDataStyle.ForegroundColor = Color.LightYellow;
+                    firstDataStyle.Pattern = BackgroundType.Solid;
+
+                    for (int col = 0; col < headers.Length; col++)
+                    {
+                        cells[row, col].SetStyle(firstDataStyle);
+                    }
+                }
             }
+
+            // Add a table that covers the whole data range (including header)
+            ListObjectCollection tables = worksheet.ListObjects;
+            int tableIndex = tables.Add(0, 0, 5, headers.Length - 1, true);
+            ListObject table = tables[tableIndex];
+            table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+            // Configure TableToRangeOptions to retain formatting only for header and first data row
+            TableToRangeOptions options = new TableToRangeOptions
+            {
+                // Zero‑based row index: 0 = header, 1 = first data row
+                LastRow = 1
+            };
+
+            // Convert the table to a range using the specified options
+            table.ConvertToRange(options);
+
+            // Save the workbook
+            string outputPath = "TableToRange_LastRowDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

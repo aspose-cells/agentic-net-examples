@@ -1,48 +1,73 @@
-// Title: Configure a DBConnection to have an unlimited CommandTimeout in C#
-// Common Searches: how to set CommandTimeout to 0 for SqlConnection in C# | remove query timeout for OleDbConnection C# long running query | C# execute stored procedure without timeout limit | set unlimited command timeout for ADO.NET database connection | prevent timeout errors when running large data import in C#
-// Tags: set CommandTimeout zero C# | unlimited query execution ADO.NET | disable database command timeout | configure DBConnection timeout property | run long-running SQL command without timeout
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// Shows how to assign zero to the CommandTimeout property of a DBConnection (such as SqlConnection or OleDbConnection) in C#. A zero value disables the timeout, allowing queries that take an indefinite amount of time to complete without raising timeout exceptions.
-class Program
+namespace AsposeCellsDBConnectionTimeoutDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the Excel file (template or new)
-            string excelPath = "Template.xlsx";
+            // Path where the resulting workbook will be saved
+            const string outputPath = "DBConnectionTimeoutDemo.xlsx";
 
-            Workbook workbook;
+            // Create a new workbook (empty)
+            Workbook workbook = new Workbook();
 
-            // Load existing workbook if file exists, otherwise create a new one
-            if (File.Exists(excelPath))
+            try
             {
-                workbook = new Workbook(excelPath);
+                // Access the collection that holds external connections
+                ExternalConnectionCollection connections = workbook.DataConnections;
+
+                // Add a new DBConnection to the collection.
+                // The collection indexer returns a new instance when accessed at the current Count.
+                DBConnection dbConnection = (DBConnection)connections[connections.Count];
+
+                // ------------------------------------------------------------
+                // Configure the DBConnection
+                // ------------------------------------------------------------
+
+                // 1. Connection string – adjust to your environment.
+                //    Example uses OLE DB provider for SQL Server with integrated security.
+                dbConnection.ConnectionString = "Provider=SQLOLEDB;Data Source=MyServer;Initial Catalog=MyDatabase;Integrated Security=SSPI;";
+
+                // 2. Command type – SQL statement.
+                dbConnection.CommandType = OLEDBCommandType.SqlStatement;
+
+                // 3. The SQL command that may take a long time to execute.
+                dbConnection.Command = "SELECT * FROM LargeTable";
+
+                // 4. No CommandTimeout property exists; unlimited timeout is the default behavior.
+
+                // Optional: make the refresh asynchronous (background) if desired.
+                dbConnection.BackgroundRefresh = false;
+
+                // ------------------------------------------------------------
+                // Refresh the connection to verify that the settings are accepted.
+                // ------------------------------------------------------------
+                // Note: RefreshAll will attempt to execute the command.
+                // In environments without a reachable database, this will throw.
+                // Wrap in try/catch to avoid terminating the demo.
+                try
+                {
+                    workbook.RefreshAll();
+                    Console.WriteLine("Connection refreshed successfully.");
+                }
+                catch (Exception refreshEx)
+                {
+                    Console.WriteLine($"Refresh failed (expected if DB not reachable): {refreshEx.Message}");
+                }
+
+                // ------------------------------------------------------------
+                // Save the workbook containing the configured DBConnection.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Error configuring DBConnection: {ex.Message}");
             }
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Write some data to cell A1
-            sheet.Cells["A1"].PutValue("Hello Aspose.Cells!");
-
-            // Save the workbook
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

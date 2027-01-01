@@ -1,44 +1,72 @@
-// Title: Insert a custom XML part with a book catalog schema into an Excel workbook using Workbook.ContentTypeProperties.Add (C# Aspose.Cells)
-// Common Searches: how to embed a custom XML part in an .xlsx file with Aspose.Cells C# | using Workbook.ContentTypeProperties.Add to add XML schema to an Excel workbook | Aspose.Cells C# example adding book catalog XML as a custom part | add custom XML content to an Excel workbook programmatically with Aspose.Cells | store XML catalog data inside an .xlsx file using Aspose.Cells API
-// Tags: custom XML part insertion Aspose.Cells | Workbook.ContentTypeProperties.Add usage | embed book catalog schema Excel C# | add XML content to .xlsx programmatically | Aspose.Cells XML part example
+// Title: How to embed a book catalog XSD as a custom XML part in an Excel workbook using Aspose.Cells Workbook.ContentTypeProperties.Add (C#)
+// Common Searches: C# Aspose.Cells add custom XML part with XSD schema to a new workbook | Using Workbook.ContentTypeProperties.Add to store an XML schema in an .xlsx file | How to set a non‑nillable content type property for a custom XML part in Aspose.Cells | Embedding book catalog XSD into Excel using Aspose.Cells ContentTypeProperties | Save custom XML schema as a content type property in Aspose.Cells C# example
+// Tags: add custom xml part Aspose.Cells C# | Workbook.ContentTypeProperties.Add usage | embed xsd schema in xlsx file | configure non-nillable content type property | book catalog schema custom xml in Excel
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The sample creates a new Workbook, defines a book catalog XML string, adds it as a custom XML part identified by "bookCatalog" via wb.ContentTypeProperties.Add, and saves the file as BookCatalog.xlsx.
-class Program
+namespace AsposeCellsCustomXmlPartDemo
 {
-    static void Main()
+    // The example creates a new Workbook, defines a book catalog XSD schema as a string, adds it as a custom XML part named "BookCatalogSchema" via Workbook.ContentTypeProperties.Add with type "xml", marks the property as non‑nillable, saves the workbook as an .xlsx file, and prints the property details to the console.
+    class Program
     {
-        // Create a new workbook
-        Workbook wb = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook (empty)
+                Workbook workbook = new Workbook();
 
-        // XML schema representing a simple book catalog
-        string bookCatalogXml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
-<catalog>
-   <book id=""bk101"">
-      <author>Gambardella, Matthew</author>
-      <title>XML Developer's Guide</title>
-      <genre>Computer</genre>
-      <price>44.95</price>
-      <publish_date>2000-10-01</publish_date>
-      <description>An in-depth look at creating applications with XML.</description>
-   </book>
-   <book id=""bk102"">
-      <author>Ralls, Kim</author>
-      <title>Midnight Rain</title>
-      <genre>Fantasy</genre>
-      <price>5.95</price>
-      <publish_date>2000-12-16</publish_date>
-      <description>A former architect battles corporate zombies.</description>
-   </book>
-</catalog>";
+                // Define a simple Book Catalog XML schema (XSD) as a string.
+                // This schema describes a catalog containing multiple books.
+                string bookCatalogSchema = @"<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+  <xs:element name='Catalog'>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name='Book' maxOccurs='unbounded'>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name='Title'  type='xs:string'/>
+              <xs:element name='Author' type='xs:string'/>
+              <xs:element name='ISBN'   type='xs:string'/>
+              <xs:element name='Price'  type='xs:decimal'/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>";
 
-        // Add the custom XML part to the workbook using ContentTypeProperties
-        // "bookCatalog" is the identifier for the custom part
-        wb.ContentTypeProperties.Add("bookCatalog", bookCatalogXml);
+                // Add the XML schema as a custom content type property.
+                // Name: "BookCatalogSchema"
+                // Value: the XSD string defined above
+                // Type: "xml" (a custom type identifier; Aspose.Cells does not enforce the value)
+                int propertyIndex = workbook.ContentTypeProperties.Add("BookCatalogSchema", bookCatalogSchema, "xml");
 
-        // Save the workbook to a file
-        wb.Save("BookCatalog.xlsx");
+                // Optionally configure the property (e.g., indicate it cannot be null)
+                ContentTypeProperty schemaProperty = workbook.ContentTypeProperties[propertyIndex];
+                schemaProperty.IsNillable = false;
+
+                // Save the workbook to verify that the property is persisted.
+                string outputPath = "BookCatalogWithSchema.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Custom XML part added as ContentTypeProperty:");
+                Console.WriteLine($"  Name : {schemaProperty.Name}");
+                Console.WriteLine($"  Type : {schemaProperty.Type}");
+                Console.WriteLine($"  IsNillable : {schemaProperty.IsNillable}");
+                Console.WriteLine($"  Value length : {schemaProperty.Value?.Length ?? 0} characters");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the workbook or adding the custom XML part:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

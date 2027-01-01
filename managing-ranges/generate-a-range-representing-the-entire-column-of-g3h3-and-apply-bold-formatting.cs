@@ -1,12 +1,12 @@
-// Title: Generate a dynamic G:H column range covering all rows and apply bold font style with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# create range for columns G and H up to the last data row | How to set bold font for an entire column range using Aspose.Cells style flag | Apply bold formatting to multiple columns dynamically based on MaxDataRow in Aspose.Cells | C# Aspose.Cells apply font bold to range created with CreateRange method | Save workbook after styling columns G and H with bold text using Aspose.Cells
-// Tags: create range across columns G and H Aspose.Cells | bold font styling with StyleFlag Aspose.Cells | dynamic range using MaxDataRow Aspose.Cells | format multiple columns as bold Excel Aspose.Cells | C# workbook styling with Aspose.Cells
+// Title: How to bold entire columns G and H in an Excel file using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set bold font for whole columns G and H | Create range G:H and apply style with Aspose.Cells .NET | Apply bold formatting to multiple columns using Aspose.Cells in C# | Worksheet.Cells.CreateRange bold style example C# | How to format entire columns as bold with Aspose.Cells API | Save Excel workbook after applying column style Aspose.Cells C#
+// Tags: bold column formatting Aspose.Cells C# | create range G:H worksheet.Cells | apply style flag all Aspose.Cells | format entire columns Excel .NET | save workbook after column styling Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, determines the total number of rows using the worksheet's MaxDataRow, defines a range that spans columns G and H from the first row to the last data row, builds a bold font style, applies only the bold attribute via a StyleFlag, and saves the workbook as Output.xlsx.
+// The example creates a new workbook, defines a range covering columns G and H with worksheet.Cells.CreateRange("G:H"), builds a bold font style, sets a StyleFlag with All=true, applies the style to the range, adds sample data, and saves the file as BoldColumns_G_H.xlsx.
 class Program
 {
     static void Main()
@@ -15,36 +15,39 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Determine the number of rows to apply the style.
-            // Use MaxDataRow (last row with data) + 1; if no data, default to 1 row.
-            int totalRows = sheet.Cells.MaxDataRow + 1;
-            if (totalRows <= 0) totalRows = 1;
+            // Create a range that represents the entire columns G and H
+            // The address "G:H" selects all rows in columns G and H
+            Aspose.Cells.Range columnRange = worksheet.Cells.CreateRange("G:H");
 
-            // Create a range covering columns G (index 6) and H (index 7) from row 0 to totalRows‑1
-            Aspose.Cells.Range range = sheet.Cells.CreateRange(0, 6, totalRows, 2);
-
-            // Create a style with bold font
+            // Create a style and set the font to bold
             Style boldStyle = workbook.CreateStyle();
             boldStyle.Font.IsBold = true;
 
-            // Specify that only the font bold attribute should be applied
-            StyleFlag flag = new StyleFlag { FontBold = true };
+            // Define a StyleFlag to apply all style attributes
+            StyleFlag flag = new StyleFlag { All = true };
 
-            // Apply the style to the defined range
-            range.ApplyStyle(boldStyle, flag);
+            // Apply the bold style to the entire column range
+            columnRange.ApplyStyle(boldStyle, flag);
+
+            // Optionally, put some sample data to visualize the formatting
+            worksheet.Cells["G1"].PutValue("Header G");
+            worksheet.Cells["H1"].PutValue("Header H");
+            worksheet.Cells["G2"].PutValue("Data G2");
+            worksheet.Cells["H2"].PutValue("Data H2");
 
             // Define output file path
-            string outputPath = "Output.xlsx";
+            string outputPath = "BoldColumns_G_H.xlsx";
 
             // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+
+            Console.WriteLine($"Workbook saved with bold formatting applied to columns G and H: {Path.GetFullPath(outputPath)}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

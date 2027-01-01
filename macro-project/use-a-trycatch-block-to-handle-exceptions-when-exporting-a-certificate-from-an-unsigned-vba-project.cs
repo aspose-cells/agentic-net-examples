@@ -1,67 +1,66 @@
-// Title: Using try‑catch for exception handling while checking VBA project signature and exporting its certificate with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells example with try‑catch for loading workbook and processing VBA project | How to safely export a VBA project certificate using Aspose.Cells and handle possible errors | Exception handling in Aspose.Cells when verifying if a VBA project is signed | Aspose.Cells .NET code to load an Excel file, check VBA signature status, and save with error handling | C# sample for exporting an unsigned VBA project certificate with Aspose.Cells using try‑catch
-// Tags: try‑catch error handling Aspose.Cells C# | load workbook with file existence check Aspose.Cells | check VBA project signed status Aspose.Cells | VBA project certificate extraction Aspose.Cells | save Excel workbook Aspose.Cells C#
+// Title: Export VBA project certificate with try‑catch error handling in C# using Aspose.Cells for unsigned macro‑enabled workbooks
+// Common Searches: C# Aspose.Cells export VBA certificate from unsigned .xlsm workbook | how to catch exception when VbaProject CertRawData is null in Aspose.Cells | sample code for exporting VBA project certificate with error handling in Aspose.Cells | retrieve and save VBA project certificate using Aspose.Cells C# try catch | handle InvalidOperationException for unsigned VBA project in Aspose.Cells
+// Tags: Aspose.Cells VBA certificate export C# | VbaProject CertRawData null handling | unsigned .xlsm workbook certificate extraction | try-catch error handling Aspose.Cells VBA | save exported certificate as .cer file
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example demonstrates loading an Excel file after verifying its existence, accessing the VBA project to determine its signed status, handling any exceptions with try‑catch blocks, reporting unsupported certificate export for signed projects, and finally saving the workbook—all using Aspose.Cells for .NET.
-class Program
+namespace ExportVbaCertificateDemo
 {
-    static void Main()
+    // The example creates or loads an unsigned macro‑enabled workbook, accesses its VbaProject, attempts to read the CertRawData property, throws an InvalidOperationException when no certificate is present, writes the certificate to a .cer file if available, and wraps the entire export process in a try‑catch block that logs any errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        // Load the workbook with a file‑existence check.
-        try
+        static void Main(string[] args)
         {
-            if (!File.Exists(inputPath))
+            // Path to the workbook that will be used for the demo.
+            // If the file does not exist, we create a new macro-enabled workbook (unsigned).
+            string workbookPath = "UnsignedVbaProject.xlsm";
+
+            // Ensure the workbook exists.
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // Create a new workbook and save it as a macro‑enabled file.
+                Workbook newWorkbook = new Workbook();
+                // Saving as Xlsm automatically creates an empty VBA project.
+                newWorkbook.Save(workbookPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Created new unsigned workbook at '{Path.GetFullPath(workbookPath)}'.");
             }
 
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Process VBA project (export if signed).
-        try
-        {
-            var vba = workbook.VbaProject;
-            if (vba != null && vba.IsSigned)
+            try
             {
-                // Exporting a signed VBA project is not directly supported in this API version.
-                // You can implement custom export logic here if needed.
-                Console.WriteLine("VBA project is signed, but export functionality is unavailable.");
-            }
-            else
-            {
-                Console.WriteLine("VBA project is not signed or does not exist.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing VBA project: {ex.Message}");
-        }
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
 
-        // Save the workbook.
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved as '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Attempt to export the certificate raw data.
+                // For an unsigned project, CertRawData will be null.
+                byte[] certData = vbaProject.CertRawData;
+
+                if (certData == null || certData.Length == 0)
+                {
+                    // Simulate an error condition for demonstration purposes.
+                    // In real scenarios, you might simply handle the null case.
+                    throw new InvalidOperationException("The VBA project is not signed; no certificate data is available.");
+                }
+
+                // Define output file for the exported certificate.
+                string certOutputPath = "ExportedVbaCertificate.cer";
+
+                // Write the certificate data to a file.
+                File.WriteAllBytes(certOutputPath, certData);
+                Console.WriteLine($"Certificate exported successfully to '{Path.GetFullPath(certOutputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                // Handle any exceptions that occur during the export process.
+                Console.WriteLine("An error occurred while exporting the VBA certificate:");
+                Console.WriteLine($"Message: {ex.Message}");
+                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+            }
         }
     }
 }

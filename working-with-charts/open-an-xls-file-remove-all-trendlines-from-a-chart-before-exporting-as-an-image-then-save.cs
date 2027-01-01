@@ -1,79 +1,105 @@
-// Title: How to remove all trendlines from charts in an XLS workbook and export each chart as a PNG image using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove trendlines from chart series in an existing XLS file | Export chart to PNG after deleting trendlines with Aspose.Cells .NET | Iterate through worksheets and charts to clear trendlines in a legacy XLS workbook | Save modified XLS workbook without chart trendlines using Aspose.Cells | C# code to extract charts as images after removing trendlines from Excel file
-// Tags: remove chart trendlines Aspose.Cells .NET | export chart as PNG Aspose.Cells | iterate worksheets charts Aspose.Cells C# | clear series trendlines via reflection C# | save XLS workbook without trendlines Aspose.Cells
+// Title: Removing trendlines from charts in an XLS workbook and exporting each chart to PNG with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells remove trendlines from chart series in an XLS workbook | Export chart to PNG after deleting trendlines using Aspose.Cells .NET | Save Excel97-2003 file without chart trendlines with Aspose.Cells C# | Iterate all worksheets and charts to clear trendlines in Aspose.Cells | Use reflection to access TrendlineCollection in Aspose.Cells C#
+// Tags: chart trendline removal Aspose.Cells | chart image export PNG Aspose.Cells | trendline collection reflection Aspose.Cells | save XLS without trendlines Aspose.Cells | worksheet chart iteration Aspose.Cells C#
 
 using System;
 using System.IO;
-using System.Collections;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an XLS workbook, loops through every worksheet and chart, clears any trendlines from each series (using reflection when necessary), saves each chart as a PNG image, and finally writes the updated workbook back to disk without the original trendlines.
+// The example loads an XLS workbook, walks through every worksheet and chart, uses reflection to clear any TrendlineCollection on each series, exports each chart as a 300 dpi PNG image, and finally saves the workbook back to Excel97‑2003 format only if trendlines were removed.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xls";
-        const string outputPath = "output.xls";
+        // Paths – adjust as needed
+        string inputFile = "input.xls";
+        string outputImageFile = "chart.png";
+        string outputWorkbookFile = "output_without_trendlines.xls";
+
+        // Verify input file exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+            return;
+        }
 
         try
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            int chartCounter = 0;
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
+            bool anyTrendlinesRemoved = false;
 
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
+                int sheetIndex = workbook.Worksheets.IndexOf(sheet);
+
                 // Iterate through all charts in the worksheet
                 foreach (Chart chart in sheet.Charts)
                 {
+                    int chartIndex = sheet.Charts.IndexOf(chart);
+
+                    // Attempt to remove trendlines from each series (if supported)
                     try
                     {
-                        // Remove all trendlines from each series in the chart (if supported)
                         foreach (Series series in chart.NSeries)
                         {
+                            // The Trendlines property may not exist in older versions;
+                            // use reflection to avoid compile‑time errors.
                             var trendlinesProp = series.GetType().GetProperty("Trendlines");
                             if (trendlinesProp != null)
                             {
-                                var trendlines = trendlinesProp.GetValue(series) as IList;
-                                trendlines?.Clear();
+                                var trendlines = trendlinesProp.GetValue(series) as TrendlineCollection;
+                                if (trendlines != null && trendlines.Count > 0)
+                                {
+                                    trendlines.Clear();
+                                    anyTrendlinesRemoved = true;
+                                }
                             }
                         }
-
-                        // Export the chart as a PNG image (default format is PNG)
-                        string chartImagePath = $"chart_{chartCounter}.png";
-                        chart.ToImage(chartImagePath);
-                        chartCounter++;
                     }
-                    catch (Exception exChart)
+                    catch (Exception ex)
                     {
-                        Console.WriteLine($"Error processing chart in sheet '{sheet.Name}': {exChart.Message}");
+                        Console.WriteLine($"Warning: Unable to remove trendlines for chart (Sheet {sheetIndex}, Chart {chartIndex}): {ex.Message}");
                     }
+
+                    // Export the chart as an image after trendlines have been removed
+                    ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                    {
+                        ImageType = ImageType.Png,
+                        HorizontalResolution = 300,
+                        VerticalResolution = 300
+                    };
+
+                    // Build a unique filename for each chart
+                    string baseName = Path.GetFileNameWithoutExtension(outputImageFile);
+                    string ext = Path.GetExtension(outputImageFile);
+                    string chartImagePath = $"{baseName}_Sheet{sheetIndex}_Chart{chartIndex}{ext}";
+
+                    // Save chart image
+                    chart.ToImage(chartImagePath, imgOptions);
+                    Console.WriteLine($"Chart image saved to \"{chartImagePath}\".");
                 }
             }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Save the workbook without trendlines if any were removed
+            if (anyTrendlinesRemoved)
             {
-                Directory.CreateDirectory(outputDir);
+                // Use Excel97To2003 format for .xls files
+                workbook.Save(outputWorkbookFile, SaveFormat.Excel97To2003);
+                Console.WriteLine($"Workbook saved without trendlines to \"{outputWorkbookFile}\".");
             }
-
-            // Save the modified workbook (trendlines removed if possible)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            else
+            {
+                Console.WriteLine("No trendlines were found in the workbook; no changes saved.");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Exception occurred: {ex.Message}");
         }
     }
 }

@@ -1,45 +1,59 @@
-// Title: How to exclude worksheets named "Temp" when loading an Excel file with Aspose.Cells LoadOptions LoadFilter in C#
-// Common Searches: Aspose.Cells C# exclude Temp worksheet during workbook load using LoadOptions | skip specific sheets when opening Excel file with Aspose.Cells LoadFilter | load Excel workbook without Temp sheet using Aspose.Cells LoadOptions in .NET | C# Aspose.Cells LoadOptions.ExcludedSheets example for ignoring worksheets | prevent loading of certain worksheets in Aspose.Cells C#
-// Tags: Aspose.Cells LoadOptions ExcludedSheets | exclude worksheets on load C# | skip Temp sheet Aspose.Cells | filter worksheets during workbook load .NET | load Excel without specific sheets Aspose.Cells
+// Title: Remove worksheets named "Temp" after loading an Excel workbook with Aspose.Cells in C#
+// Common Searches: how to delete sheets named Temp after loading workbook using Aspose.Cells C# | Aspose.Cells C# remove specific worksheet after opening file | skip Temp worksheet when processing Excel file with Aspose.Cells .NET | filter out unwanted sheets after loading workbook in Aspose.Cells C# | programmatically delete Temp sheet from loaded workbook using Aspose.Cells
+// Tags: Aspose.Cells remove worksheet by name C# | delete Temp sheet after workbook load | filter worksheets post load Aspose.Cells | exclude specific sheets during Excel processing .NET | Aspose.Cells workbook cleanup C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to use Aspose.Cells LoadOptions with the LoadFilter.ExcludedSheets collection to prevent worksheets named "Temp" from being loaded. The example creates a LoadOptions instance, adds "Temp" to ExcludedSheets, loads the workbook with these options, and then saves the resulting file without the excluded sheet.
-class Program
+namespace ExcludeSheetsDemo
 {
-    static void Main()
+    // The example loads an Excel file with Aspose.Cells, iterates through its worksheets in reverse order, removes any worksheet whose name equals "Temp" (case‑insensitive), lists the remaining sheet names, and saves the cleaned workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_without_temp.xlsx";
+
+            try
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets[0].Name = "Sheet1";
-                tempWb.Save(inputPath);
+                // Ensure the input file exists before attempting to load it.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook without any special load options.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Remove all worksheets named "Temp".
+                for (int i = workbook.Worksheets.Count - 1; i >= 0; i--)
+                {
+                    if (string.Equals(workbook.Worksheets[i].Name, "Temp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        workbook.Worksheets.RemoveAt(i);
+                    }
+                }
+
+                // Display the names of the remaining worksheets.
+                Console.WriteLine("Worksheets present after excluding \"Temp\":");
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    Console.WriteLine("- " + ws.Name);
+                }
+
+                // Save the resulting workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
-
-            // Remove the sheet named "Temp" if it exists.
-            Worksheet tempSheet = workbook.Worksheets["Temp"];
-            if (tempSheet != null)
+            catch (Exception ex)
             {
-                workbook.Worksheets.RemoveAt(tempSheet.Index);
+                // Report any runtime errors.
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Save the workbook; the "Temp" sheet will not be present in the output.
-            workbook.Save(outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

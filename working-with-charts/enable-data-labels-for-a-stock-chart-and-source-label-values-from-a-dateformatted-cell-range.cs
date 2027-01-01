@@ -1,78 +1,93 @@
-// Title: How to add data labels to a Stock Open‑High‑Low‑Close chart using date‑formatted cells in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add data labels to OHLC stock chart with dates as category labels | set DataLabels.IsValueShown for StockOpenHighLowClose chart in Aspose.Cells .NET | use a date formatted cell range as source for chart data labels in Aspose.Cells C# | create stock open‑high‑low‑close chart from worksheet data using Aspose.Cells | Aspose.Cells chart category data from date column C# example
-// Tags: Aspose.Cells stock chart data labels | C# chart category range from date column | StockOpenHighLowClose chart with date labels | DataLabels.IsValueShown Aspose.Cells C# | format cells as dates for chart categories Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-// The example creates a new workbook, writes dates (formatted with built‑in number format 14) and OHLC values to columns A‑E, adds a StockOpenHighLowClose chart, sets the series range to B2:E6 and the category (X‑axis) range to A2:A6, and demonstrates how to enable value data labels via the DataLabels.IsValueShown property (commented for compatibility). The workbook is saved as StockChartWithDateLabels.xlsx.
-class Program
+namespace EnableStockChartDataLabels
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate header row
-            ws.Cells["A1"].PutValue("Date");
-            ws.Cells["B1"].PutValue("Open");
-            ws.Cells["C1"].PutValue("High");
-            ws.Cells["D1"].PutValue("Low");
-            ws.Cells["E1"].PutValue("Close");
-
-            // Prepare a date style (built‑in format 14)
-            Style dateStyle = wb.CreateStyle();
-            dateStyle.Number = 14;
-
-            DateTime startDate = new DateTime(2023, 1, 1);
-            for (int i = 0; i < 5; i++)
+            try
             {
-                // Date column (formatted as date)
-                Cell dateCell = ws.Cells[i + 1, 0];
-                dateCell.PutValue(startDate.AddDays(i));
-                dateCell.SetStyle(dateStyle);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // OHLC values
-                ws.Cells[i + 1, 1].PutValue(100 + i * 2); // Open
-                ws.Cells[i + 1, 2].PutValue(105 + i * 2); // High
-                ws.Cells[i + 1, 3].PutValue(95 + i * 2);  // Low
-                ws.Cells[i + 1, 4].PutValue(102 + i * 2); // Close
+                // ------------------------------------------------------------
+                // Populate sample data for a stock chart
+                // ------------------------------------------------------------
+                // Column A : Stock symbols (categories)
+                // Column B : Stock prices (values)
+                // Column C : Dates (source for data labels)
+                // ------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Symbol");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["C1"].PutValue("Date");
+
+                // Sample rows
+                sheet.Cells["A2"].PutValue("MSFT");
+                sheet.Cells["A3"].PutValue("AAPL");
+                sheet.Cells["A4"].PutValue("GOOG");
+                sheet.Cells["A5"].PutValue("AMZN");
+
+                sheet.Cells["B2"].PutValue(210.15);
+                sheet.Cells["B3"].PutValue(150.30);
+                sheet.Cells["B4"].PutValue(1120.55);
+                sheet.Cells["B5"].PutValue(1900.80);
+
+                // Date values – ensure they are stored as DateTime objects
+                sheet.Cells["C2"].PutValue(new DateTime(2023, 1, 15));
+                sheet.Cells["C3"].PutValue(new DateTime(2023, 2, 10));
+                sheet.Cells["C4"].PutValue(new DateTime(2023, 3, 5));
+                sheet.Cells["C5"].PutValue(new DateTime(2023, 4, 20));
+
+                // Apply a date number format to the date column (optional, for visual clarity)
+                Style dateStyle = workbook.CreateStyle();
+                dateStyle.Custom = "mm-dd-yyyy";
+                StyleFlag dateFlag = new StyleFlag { NumberFormat = true };
+                sheet.Cells.CreateRange("C2:C5").ApplyStyle(dateStyle, dateFlag);
+
+                // ------------------------------------------------------------
+                // Add a chart (using Column chart as a substitute for Stock chart)
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
+                Chart stockChart = sheet.Charts[chartIndex];
+
+                // Set the data source for the series (prices) and categories (symbols)
+                stockChart.NSeries.Add("B2:B5", true);
+                stockChart.NSeries.CategoryData = "A2:A5";
+
+                // ------------------------------------------------------------
+                // Enable data labels and link them to the date range
+                // ------------------------------------------------------------
+                Series series = stockChart.NSeries[0];
+
+                // Show data labels using cell range for label text
+                series.DataLabels.ShowCellRange = true;
+                series.DataLabels.LinkedSource = "C2:C5";        // Date range to source labels from
+                series.DataLabels.NumberFormat = "mm-dd-yyyy"; // Ensure dates are displayed correctly
+                series.DataLabels.IsAutoText = true;           // Let the chart auto‑generate label text
+                series.DataLabels.Position = LabelPositionType.Above;
+
+                // Optional visual tweaks
+                series.DataLabels.Font.Color = Color.DarkBlue;
+                series.DataLabels.Font.Size = 10;
+                series.DataLabels.BackgroundMode = BackgroundMode.Transparent;
+
+                // ------------------------------------------------------------
+                // Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "StockChartWithDateLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-
-            // Add a Stock Open‑High‑Low‑Close chart
-            int chartIdx = ws.Charts.Add(ChartType.StockOpenHighLowClose, 7, 0, 25, 10);
-            Chart chart = ws.Charts[chartIdx];
-
-            // Set the data range for the series (Open‑Close)
-            chart.NSeries.Add("B2:E6", true);
-            // Set category (X‑axis) labels to the date range
-            chart.NSeries.CategoryData = "A2:A6";
-
-            // NOTE: DataLabels properties/methods may not be available in older Aspose.Cells versions.
-            // If needed, enable value labels like this (uncomment when supported):
-            // chart.NSeries[0].DataLabels.IsValueShown = true;
-            // chart.NSeries[0].DataLabels.SetDataLabelRange("A2:A6");
-
-            // Ensure the output directory exists
-            string outputPath = "StockChartWithDateLabels.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

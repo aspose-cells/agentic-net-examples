@@ -1,74 +1,80 @@
-// Title: Add custom headers and footers when converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to set header and footer text for each page when saving Excel as PDF using Aspose.Cells C# | Aspose.Cells add date and time to PDF header in C# | C# convert .xlsx to PDF with page numbers in footer using Aspose.Cells | apply same header and footer to all worksheets before PDF export Aspose.Cells | disable one page per sheet option in Aspose.Cells PDF conversion C# | embed standard Windows fonts while exporting Excel to PDF with Aspose.Cells
-// Tags: Aspose.Cells set header footer page setup | Excel to PDF conversion custom headers Aspose.Cells | PdfSaveOptions embed standard windows fonts | OnePagePerSheet false Aspose.Cells PDF export | apply header footer to all worksheets Aspose.Cells | C# add page number to PDF footer Aspose.Cells
+// Title: Add custom headers and footers to every worksheet while converting an Excel workbook to PDF using Aspose.Cells for .NET (C#)
+// Common Searches: how to set page header and footer for each worksheet before saving as PDF with Aspose.Cells C# | Aspose.Cells C# convert Excel to PDF with custom header/footer on every page | C# code to add left, center, right header and footer text when exporting workbook to PDF using Aspose.Cells | apply same header and footer to all sheets during Excel to PDF conversion in .NET | Aspose.Cells PDF save options example for header and footer customization C#
+// Tags: Aspose.Cells set worksheet header footer | Excel to PDF conversion with custom page headers C# | PdfSaveOptions header footer customization Aspose.Cells | apply header footer to all worksheets Aspose.Cells | C# Aspose.Cells page setup PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
 namespace WorkbookToPdfWithHeaderFooter
 {
-    // The example loads an Excel workbook, defines left, center, and right header and footer strings (including date/time and page numbers), applies these settings to every worksheet via PageSetup, configures PdfSaveOptions to embed standard Windows fonts and disable one‑page‑per‑sheet, then saves the workbook as a PDF while handling missing files and runtime errors.
+    // The example loads an Excel file, iterates through each worksheet to assign left, center, and right header and footer text via PageSetup, configures PdfSaveOptions, and saves the workbook as a PDF, ensuring the custom header/footer appears on every page.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths (can be overridden via command‑line arguments)
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
-            // Verify that the input workbook exists before attempting to load it
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.Error.WriteLine($"Error: Input file not found – {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook from the Excel file
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Header and footer definitions (0 = left, 1 = center, 2 = right)
-                string headerLeft   = "Company Confidential";
+                // Define the header and footer text you want on every page
+                string headerLeft = "Company Confidential";
                 string headerCenter = "Sales Report";
-                string headerRight  = "&D &T"; // Date and Time
+                string headerRight = "&D &T"; // Date and Time
 
-                string footerLeft   = "Prepared by: John Doe";
-                string footerCenter = "Page &P of &N"; // Page number of total pages
-                string footerRight  = "© 2026 MyCompany";
+                string footerLeft = "Prepared by: John Doe";
+                string footerCenter = "Page &P of &N";
+                string footerRight = "© 2026 MyCompany";
 
-                // Apply the same header/footer to each worksheet
+                // Apply header/footer to each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    sheet.PageSetup.SetHeader(0, headerLeft);
-                    sheet.PageSetup.SetHeader(1, headerCenter);
-                    sheet.PageSetup.SetHeader(2, headerRight);
+                    PageSetup pageSetup = sheet.PageSetup;
 
-                    sheet.PageSetup.SetFooter(0, footerLeft);
-                    sheet.PageSetup.SetFooter(1, footerCenter);
-                    sheet.PageSetup.SetFooter(2, footerRight);
+                    // Header sections: 0 = left, 1 = center, 2 = right
+                    pageSetup.SetHeader(0, headerLeft);
+                    pageSetup.SetHeader(1, headerCenter);
+                    pageSetup.SetHeader(2, headerRight);
+
+                    // Footer sections: 0 = left, 1 = center, 2 = right
+                    pageSetup.SetFooter(0, footerLeft);
+                    pageSetup.SetFooter(1, footerCenter);
+                    pageSetup.SetFooter(2, footerRight);
                 }
 
-                // Configure PDF save options (custom behavior)
+                // Configure PDF save options (optional customizations)
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
+                    // Example: ensure each worksheet starts on a new PDF page
                     OnePagePerSheet = false,
-                    // Embed standard Windows fonts (valid property in current API)
-                    EmbedStandardWindowsFonts = true
+                    // Example: set PDF compliance if needed
+                    // Compliance = PdfCompliance.PdfA1b
                 };
 
-                // Save the workbook as PDF using the defined options
+                // Save the workbook as PDF with the defined options
                 workbook.Save(outputPath, pdfOptions);
 
-                Console.WriteLine($"Workbook successfully converted to PDF.\nInput : {inputPath}\nOutput: {outputPath}");
+                Console.WriteLine($"Workbook successfully converted to PDF with custom header/footer.");
+                Console.WriteLine($"Output file: {Path.GetFullPath(outputPath)}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
-                Console.Error.WriteLine("An error occurred while converting the workbook to PDF:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

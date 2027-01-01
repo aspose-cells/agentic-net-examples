@@ -1,71 +1,111 @@
-// Title: Catch an exception when a TextBox shape name does not exist in an Aspose.Cells worksheet (C#)
-// Common Searches: C# Aspose.Cells handle missing TextBox shape exception | How to verify a TextBox shape exists before accessing it in Aspose.Cells | Retrieve TextBox by name in Aspose.Cells and catch ArgumentException | Aspose.Cells shape collection get shape by name error handling .NET | What exception is thrown for a non‑existent shape name in Aspose.Cells
-// Tags: Aspose.Cells retrieve TextBox shape by name | C# exception handling for missing worksheet shape | Aspose.Cells shape collection ArgumentException handling | update TextBox text in Excel using Aspose.Cells | load and save workbook with error handling Aspose.Cells | validate shape existence before modification Aspose.Cells
-
 using System;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook with Aspose.Cells, accesses the first worksheet, attempts to get a TextBox shape by its assigned name, updates the shape's text, and saves the file. It includes try‑catch blocks to handle file‑load failures, missing shape names (ArgumentException), and any other errors during shape manipulation or saving.
-class Program
+namespace AsposeCellsTextBoxDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string textboxName = "MyTextBox";
+        /// <summary>
+        /// Retrieves a TextBox from the specified worksheet by its name.
+        /// Throws a KeyNotFoundException if the TextBox does not exist.
+        /// </summary>
+        /// <param name="worksheet">The worksheet containing the TextBox collection.</param>
+        /// <param name="textboxName">The name of the TextBox to locate.</param>
+        /// <returns>The matching TextBox instance.</returns>
+        private static TextBox GetTextBoxByName(Worksheet worksheet, string textboxName)
+        {
+            if (worksheet == null) throw new ArgumentNullException(nameof(worksheet));
+            if (string.IsNullOrEmpty(textboxName)) throw new ArgumentException("Textbox name cannot be null or empty.", nameof(textboxName));
 
-        // Verify input file exists
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
+            // Iterate through the TextBox collection and compare the Name property.
+            foreach (TextBox tb in worksheet.TextBoxes)
+            {
+                // Shape (base class) exposes the Name property.
+                if (tb.Name.Equals(textboxName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return tb;
+                }
+            }
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        try
-        {
-            // Retrieve the TextBox shape by its name
-            Shape textbox = sheet.Shapes[textboxName];
-
-            // Example operation on the found TextBox
-            textbox.Text = "Updated text";
-        }
-        catch (ArgumentException ex)
-        {
-            // Handle the case where the specified TextBox name does not exist
-            Console.WriteLine($"Textbox '{textboxName}' not found: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // General exception handling for shape operations
-            Console.WriteLine($"Error processing textbox: {ex.Message}");
+            // If we reach this point, the TextBox was not found.
+            throw new KeyNotFoundException($"TextBox with name \"{textboxName}\" does not exist in worksheet \"{worksheet.Name}\".");
         }
 
-        try
+        static void Main(string[] args)
         {
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            // Determine input and output file paths.
+            // If a path is supplied via command‑line arguments, use it; otherwise create a temporary workbook.
+            string inputFile = args.Length > 0 ? args[0] : null;
+            string outputFile = "ResultWorkbook.xlsx";
+
+            Workbook workbook;
+            Worksheet sheet;
+
+            if (!string.IsNullOrEmpty(inputFile))
+            {
+                // Load an existing workbook.
+                try
+                {
+                    workbook = new Workbook(inputFile);
+                    sheet = workbook.Worksheets[0];
+                    Console.WriteLine($"Loaded workbook \"{inputFile}\" successfully.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook \"{inputFile}\": {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a new workbook and add a sample TextBox.
+                workbook = new Workbook();
+                sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
+
+                // Add a TextBox at row 2, column 2 with width 200 and height 100.
+                int tbIndex = sheet.TextBoxes.Add(2, 2, 200, 100);
+                TextBox sampleBox = sheet.TextBoxes[tbIndex];
+                sampleBox.Name = "SampleBox";
+                sampleBox.Text = "This is a sample TextBox.";
+                sampleBox.Font.Size = 12;
+                sampleBox.Font.Color = System.Drawing.Color.DarkBlue;
+                Console.WriteLine("Created a new workbook with a TextBox named \"SampleBox\".");
+            }
+
+            // The name we will search for. Change this to test both existing and non‑existing cases.
+            string targetName = "NonExistentBox";
+
+            try
+            {
+                TextBox targetBox = GetTextBoxByName(sheet, targetName);
+                // If we reach here, the TextBox exists – demonstrate a simple modification.
+                targetBox.Text += " - Updated";
+                Console.WriteLine($"TextBox \"{targetName}\" found and updated.");
+            }
+            catch (KeyNotFoundException knfEx)
+            {
+                // Specific handling for missing TextBox.
+                Console.WriteLine($"Error: {knfEx.Message}");
+            }
+            catch (Exception ex)
+            {
+                // General exception handling for any other unexpected errors.
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
+
+            // Save the workbook to demonstrate that processing continues even after the error.
+            try
+            {
+                workbook.Save(outputFile);
+                Console.WriteLine($"Workbook saved as \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }

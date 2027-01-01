@@ -1,69 +1,113 @@
-// Title: Convert an Excel workbook to a 24‑bit multi‑page TIFF file with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export Excel worksheet to 24-bit TIFF image | How to generate high‑resolution multi‑page TIFF from a workbook using Aspose.Cells | Set TIFF color depth to 24‑bit with ImageOrPrintOptions in Aspose.Cells | Apply LZW compression and 300 DPI when converting Excel to TIFF in .NET | Render entire workbook to a single TIFF file using WorkbookRender Aspose.Cells
-// Tags: Aspose.Cells ImageOrPrintOptions TIFF conversion | 24-bit TIFF color depth Aspose.Cells | WorkbookRender multi-page TIFF output | LZW compression TIFF Aspose.Cells | 300 DPI TIFF resolution Aspose.Cells
+// Title: Convert an Excel workbook to a 24‑bit TIFF image with LZW compression and 300 dpi using Aspose.Cells for .NET (C#)
+// Common Searches: c# convert excel workbook to 24-bit tiff with Aspose.Cells | how to set ImageOrPrintOptions TiffColorDepth to Format24bpp in Aspose.Cells | export each worksheet as a separate page in a multi‑page TIFF using Aspose.Cells | Aspose.Cells TIFF export with LZW compression and 300 dpi resolution
+// Tags: Aspose.Cells 24-bit TIFF export | ImageOrPrintOptions TiffColorDepth Format24bpp | WorkbookRender multi-page TIFF generation | LZW compression Aspose.Cells TIFF | 300 dpi Excel to TIFF conversion C# | OnePagePerSheet worksheet rendering
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;
 
-namespace ConvertWorkbookToTiff
+namespace AsposeCellsTiff24BitDemo
 {
-    // The example loads an Excel workbook, configures ImageOrPrintOptions to use TIFF format with LZW compression, 24‑bit color depth, and 300 DPI resolution, then uses WorkbookRender to render the whole workbook into a single multi‑page TIFF file, handling missing files and runtime errors.
+    // The sample loads or creates an Excel workbook, configures ImageOrPrintOptions for TIFF output with 24‑bit color depth, LZW compression, and 300 dpi resolution, and uses WorkbookRender to produce a multi‑page TIFF file where each worksheet is rendered as a separate page.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths.
-            // You can modify these paths as needed.
-            string inputPath = "input.xlsx";
-            string outputPath = "output_24bit.tiff";
-
-            // Verify that the input file exists.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
-                return;
-            }
-
             try
             {
-                // Load the workbook from the specified file.
-                Workbook workbook = new Workbook(inputPath);
+                // Load workbook from argument if it exists; otherwise create a sample workbook.
+                Workbook workbook;
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    Console.WriteLine($"Loading workbook from \"{args[0]}\"...");
+                    workbook = new Workbook(args[0]);
+                }
+                else
+                {
+                    Console.WriteLine("No valid input file supplied. Creating a sample workbook...");
+                    workbook = CreateSampleWorkbook();
+                }
 
-                // Configure image rendering options.
+                // Set image rendering options for 24‑bit TIFF.
                 ImageOrPrintOptions options = new ImageOrPrintOptions
                 {
-                    // Set the output format to TIFF.
-                    ImageType = ImageType.Tiff,
-
-                    // Use a lossless compression (LZW) for better quality.
+                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
                     TiffCompression = TiffCompression.CompressionLZW,
-
-                    // Set the desired color depth to 24‑bit.
                     TiffColorDepth = ColorDepth.Format24bpp,
-
-                    // Optional: set resolution for higher quality output.
                     HorizontalResolution = 300,
-                    VerticalResolution = 300
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true // Render each sheet as a separate page.
                 };
 
-                // Create a WorkbookRender object with the workbook and options.
-                WorkbookRender renderer = new WorkbookRender(workbook, options);
+                // Ensure output directory exists.
+                string outputPath = "Workbook_24bit.tiff";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Render the entire workbook to a single multi‑page TIFF file.
-                renderer.ToImage(outputPath);
-
-                Console.WriteLine($"Successfully converted \"{inputPath}\" to 24‑bit TIFF \"{outputPath}\".");
+                // Render the workbook to a multi‑page TIFF file.
+                WorkbookRender renderer = null;
+                try
+                {
+                    renderer = new WorkbookRender(workbook, options);
+                    Console.WriteLine($"Rendering workbook to \"{outputPath}\" with 24‑bit color depth...");
+                    renderer.ToImage(outputPath);
+                    Console.WriteLine("TIFF conversion completed successfully.");
+                }
+                catch (Exception renderEx)
+                {
+                    Console.Error.WriteLine($"Error during rendering: {renderEx.Message}");
+                    Console.Error.WriteLine(renderEx.StackTrace);
+                }
+                finally
+                {
+                    // Dispose renderer if it implements IDisposable (it has a Dispose method).
+                    renderer?.Dispose();
+                }
             }
             catch (Exception ex)
             {
-                // Output any errors that occur during processing.
-                Console.WriteLine("An error occurred while converting the workbook to TIFF:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
+        }
+
+        private static Workbook CreateSampleWorkbook()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Header
+            ws.Cells["A1"].PutValue("24‑bit TIFF Conversion Demo");
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.Name = "Arial";
+            headerStyle.Font.Size = 14;
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+            ws.Cells["A1"].SetStyle(headerStyle);
+
+            // Sample data
+            for (int row = 2; row <= 10; row++)
+            {
+                ws.Cells[row - 1, 0].PutValue($"Item {row - 1}");
+                ws.Cells[row - 1, 1].PutValue(row * 10);
+                ws.Cells[row - 1, 2].PutValue(DateTime.Now.AddDays(row - 1).ToShortDateString());
+
+                // Apply a simple style to make the image more colorful
+                Style dataStyle = wb.CreateStyle();
+                dataStyle.Font.Color = Color.FromArgb(255, (row * 20) % 256, (row * 40) % 256, (row * 60) % 256);
+                ws.Cells[row - 1, 0].SetStyle(dataStyle);
+            }
+
+            // Adjust column widths
+            ws.AutoFitColumns();
+
+            return wb;
         }
     }
 }

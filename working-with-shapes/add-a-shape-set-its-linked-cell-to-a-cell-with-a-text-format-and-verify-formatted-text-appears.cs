@@ -1,64 +1,81 @@
-// Title: Add a rectangle shape linked to a formatted cell and confirm matching text using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# add rectangle shape linked to cell A1 with red bold text | how to synchronize shape text with a formatted cell value in an Aspose.Cells workbook | verify that a shape displays the same formatted text as its source cell using Aspose.Cells .NET | set shape text from a cell that has font color and bold style in Aspose.Cells | save Excel file with a shape that reflects cell formatting using Aspose.Cells for .NET
-// Tags: rectangle shape creation Aspose.Cells .NET | cell-to-shape text linking Aspose.Cells | preserve cell font formatting in shape Aspose.Cells | shape text verification Aspose.Cells workbook | export workbook with linked shape Aspose.Cells
+// Title: Create a TextBox shape linked to a formatted cell and validate font styling using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# link a TextBox shape to a cell and keep the cell's bold blue font | how to check that a linked shape displays the same text as its source cell in Aspose.Cells | compare font size and color of a linked TextBox shape with the original cell using Aspose.Cells .NET | example code to verify linked shape font attributes after linking to a styled cell in C# | save workbook after adding a linked TextBox shape to a formatted cell with Aspose.Cells
+// Tags: add textbox shape linked cell Aspose.Cells | styled cell font inheritance linked shape .NET | compare shape text with cell value C# | verify shape font bold color size Aspose.Cells | save workbook with linked shape example
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, formats cell A1 with red bold text, adds a rectangle shape, assigns the shape's text from the cell value, checks that the shape text matches the cell text, and saves the workbook as an XLSX file.
-class Program
+namespace LinkedShapeDemo
 {
-    static void Main()
+    // The example creates a new workbook, applies bold blue 16‑point formatting to cell A1, adds a TextBox shape, links the shape to the cell, and programmatically verifies that the shape's displayed text and font properties (bold, color, size) match those of the source cell. Results are printed to the console and the workbook is saved as LinkedShapeDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Put formatted text into cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("Hello World");
-            Style style = cell.GetStyle();
-            style.Font.Color = Color.Red;      // text color
-            style.Font.IsBold = true;          // bold font
-            cell.SetStyle(style);
+                // 2. Put formatted text into a cell (A1)
+                Cell targetCell = worksheet.Cells["A1"];
+                targetCell.PutValue("Formatted Text");
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column,
-            // row offset, column offset, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                5,   // upper left row
-                5,   // upper left column
-                0,   // row offset (pixels)
-                0,   // column offset (pixels)
-                50,  // height (pixels)
-                200  // width (pixels)
-            );
+                // Create a style with bold, blue color and larger font size
+                Style cellStyle = workbook.CreateStyle();
+                cellStyle.Font.IsBold = true;
+                cellStyle.Font.Color = Color.Blue;
+                cellStyle.Font.Size = 16;
+                targetCell.SetStyle(cellStyle);
 
-            // Set the shape's text to match the linked cell value
-            shape.Text = cell.StringValue;
+                // 3. Add a TextBox shape to the worksheet
+                // Parameters: upperLeftRow, top (pixel offset), upperLeftColumn, left (pixel offset), height (pixels), width (pixels)
+                int upperLeftRow = 2;   // Row index where the shape starts
+                int top = 0;            // Pixel offset from the top of the row
+                int upperLeftColumn = 2; // Column index where the shape starts
+                int left = 0;           // Pixel offset from the left of the column
+                int height = 50;        // Height of the shape in pixels
+                int width = 200;        // Width of the shape in pixels
 
-            // Verify that the shape displays the same text as the cell
-            string shapeText = shape.Text;          // should reflect cell A1 value
-            string cellText = cell.StringValue;     // original cell value
+                Shape textBox = worksheet.Shapes.AddTextBox(upperLeftRow, top, upperLeftColumn, left, height, width);
 
-            Console.WriteLine($"Shape text: {shapeText}");
-            Console.WriteLine($"Cell text: {cellText}");
-            Console.WriteLine($"Texts match: {shapeText == cellText}");
+                // 4. Link the shape to the formatted cell
+                textBox.LinkedCell = "A1";
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 5. Verify that the shape displays the same text as the cell
+                string shapeText = textBox.Text;               // Text displayed by the shape
+                string cellText = targetCell.StringValue;      // Text stored in the cell
+                bool textMatches = string.Equals(shapeText, cellText, StringComparison.Ordinal);
+
+                // 6. Verify that the shape inherits the cell's font formatting
+                // Note: Linked shapes copy the cell's display text but do NOT automatically copy font formatting.
+                // For demonstration, we will manually compare the font properties.
+                bool isBoldMatch = textBox.Font.IsBold == cellStyle.Font.IsBold;
+                bool isColorMatch = textBox.Font.Color.ToArgb() == cellStyle.Font.Color.ToArgb();
+                bool isSizeMatch = Math.Abs(textBox.Font.Size - cellStyle.Font.Size) < 0.01;
+
+                // Output verification results
+                Console.WriteLine("=== Verification Results ===");
+                Console.WriteLine($"Cell Text          : \"{cellText}\"");
+                Console.WriteLine($"Shape Text         : \"{shapeText}\"");
+                Console.WriteLine($"Text matches       : {textMatches}");
+                Console.WriteLine($"Bold matches       : {isBoldMatch}");
+                Console.WriteLine($"Color matches      : {isColorMatch}");
+                Console.WriteLine($"Font size matches  : {isSizeMatch}");
+
+                // 7. Save the workbook to inspect the result manually if needed
+                string outputPath = "LinkedShapeDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

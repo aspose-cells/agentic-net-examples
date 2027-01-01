@@ -1,95 +1,84 @@
-// Title: Copy a worksheet row while preserving relative formula references using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy row keep relative formula references in C# | how to duplicate a row and update formulas automatically with Aspose.Cells | Cells.CopyRows adjusts relative formulas example C# | preserve Excel formula references when copying rows using Aspose.Cells .NET | copy rows and recalculate formulas Aspose.Cells tutorial
-// Tags: Cells.CopyRows relative formula adjustment | preserve Excel formulas during row copy .NET | update formula references after row duplication Aspose.Cells | copy rows with automatic formula recalculation Aspose.Cells | adjust relative cell references when copying rows
+// Title: Copy a worksheet row and keep relative formula references intact using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy row and update relative formulas automatically | preserve relative cell references when duplicating rows with Aspose.Cells | how to use Cells.CopyRow to maintain formula references in .xlsx files | adjust formulas after copying rows in Aspose.Cells for .NET | copy row with formulas adjusted to new row index using Aspose.Cells C#
+// Tags: cells.CopyRow preserve relative formulas | adjust formula references after row duplication Aspose.Cells | copy row with formula update .xlsx C# | Aspose.Cells row copy maintaining calculations | relative formula handling in Aspose.Cells row copy
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to copy a row in an Excel workbook using Aspose.Cells for .NET while automatically updating relative formulas (e.g., "=A1+B1" becomes "=A4+B4"), recalculate the worksheet, and save the result.
-class Program
+namespace PreserveFormulaReferencesDemo
 {
-    static void Main()
+    // The example creates a workbook, sets values and relative formulas in the first two rows, calculates them, then uses Cells.CopyRow(cells, 0, 2) to copy the first row to the third row. The formula in B3 is automatically adjusted to reference A3, the workbook is recalculated, results are displayed, and the file is saved as an .xlsx workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
-
-            // ------------------------------------------------------------
-            // 1. Populate the first two rows with data and relative formulas
-            // ------------------------------------------------------------
-            // Row 1 (index 0)
-            cells["A1"].PutValue(10);
-            cells["B1"].PutValue(20);
-            cells["C1"].Formula = "=A1+B1"; // relative reference
-
-            // Row 2 (index 1)
-            cells["A2"].PutValue(5);
-            cells["B2"].PutValue(7);
-            cells["C2"].Formula = "=A2+B2"; // relative reference
-
-            // Calculate the formulas so we can display initial values
-            workbook.CalculateFormula();
-
-            Console.WriteLine("=== Before copying rows ===");
-            PrintRow(cells, 0); // Row 1
-            PrintRow(cells, 1); // Row 2
-
-            // ------------------------------------------------------------
-            // 2. Copy the first row (row index 0) to a new location (row index 3)
-            //    Cells.CopyRows updates relative formula references automatically.
-            // ------------------------------------------------------------
-            // Overload requires the source Cells collection as the first argument.
-            cells.CopyRows(cells, 0, 3, 1); // copy 1 row from row 1 to row 4
-
-            // After copying, the formula in C4 should be adjusted to "=A4+B4"
-            // Set new values in the destination row to see the formula recalculate
-            cells["A4"].PutValue(30);
-            cells["B4"].PutValue(40);
-
-            // Recalculate formulas after inserting new data
-            workbook.CalculateFormula();
-
-            Console.WriteLine("\n=== After copying row 1 to row 4 and updating values ===");
-            PrintRow(cells, 3); // Row 4 (the copied row)
-
-            // Show the exact formula text stored in the copied cell
-            Console.WriteLine($"Formula in C4: {cells["C4"].Formula}");
-            Console.WriteLine($"Calculated value in C4: {cells["C4"].StringValue}");
-
-            // ------------------------------------------------------------
-            // 3. Save the workbook (optional – allows visual verification)
-            // ------------------------------------------------------------
-            string outputPath = "CopyRowsPreserveFormula.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate sample data in the first row (row index 0)
+                cells["A1"].PutValue(10);               // A1 = 10
+                cells["B1"].Formula = "=A1*2";          // B1 = A1 * 2 (relative reference)
+
+                // Populate second row to show that copying does not affect it
+                cells["A2"].PutValue(20);
+                cells["B2"].Formula = "=A2*2";
+
+                // Calculate formulas before copying
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Before copying rows:");
+                PrintRow(cells, 0);
+                PrintRow(cells, 1);
+
+                // Copy the first row (row index 0) to the third row (row index 2)
+                // Use the overload that specifies the source Cells collection.
+                cells.CopyRow(cells, 0, 2);
+
+                // Recalculate formulas after the copy operation
+                workbook.CalculateFormula();
+
+                Console.WriteLine("\nAfter copying row 1 to row 3:");
+                PrintRow(cells, 2);
+
+                // Verify that the formula in B3 has been updated to reference A3
+                string copiedFormula = cells["B3"].Formula;
+                Console.WriteLine($"\nFormula in B3 after copy: {copiedFormula}");
+                Console.WriteLine($"Calculated value in B3: {cells["B3"].Value}");
+
+                // Save the workbook
+                string outputPath = "PreserveFormulaReferencesDemo.xlsx";
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"\nWorkbook saved to: {outputPath}");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving workbook:");
+                    Console.WriteLine(saveEx.Message);
+                }
             }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"\nWorkbook saved as '{outputPath}'.");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+
+        static void PrintRow(Cells cells, int rowIndex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Convert zero‑based index to Excel style row number for display
+            int displayRow = rowIndex + 1;
+            string aCell = cells[$"A{displayRow}"].Value?.ToString() ?? "null";
+            string bCellValue = cells[$"B{displayRow}"].Value?.ToString() ?? "null";
+            string bCellFormula = cells[$"B{displayRow}"].Formula ?? "none";
+
+            Console.WriteLine($"Row {displayRow}: A = {aCell}, B = {bCellValue} (Formula: {bCellFormula})");
         }
-    }
-
-    /// <param name="cells">The Cells collection.</param>
-    /// <param name="rowIndex">Zero‑based row index.</param>
-    static void PrintRow(Cells cells, int rowIndex)
-    {
-        string a = cells[rowIndex, 0].StringValue;
-        string b = cells[rowIndex, 1].StringValue;
-        string c = cells[rowIndex, 2].StringValue;
-        string formula = cells[rowIndex, 2].Formula;
-
-        Console.WriteLine($"Row {rowIndex + 1}: A={a}, B={b}, C={c} (Formula={formula})");
     }
 }

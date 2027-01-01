@@ -1,55 +1,86 @@
-// Title: How to set a worksheet print area and export only that range to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet print area before PDF conversion | limit PDF export to A1:D10 range using Aspose.Cells | use PageSetup.PrintArea to create PDF of selected cells in Aspose.Cells | Aspose.Cells PdfSaveOptions export only a specific cell range in C# | convert Excel to PDF with custom print area using Aspose.Cells .NET
-// Tags: Aspose.Cells set print area C# | export worksheet range to PDF Aspose.Cells | PageSetup.PrintArea property | PdfSaveOptions OnePagePerSheet | limit PDF output to specific cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-namespace SetPrintAreaAndConvertToPdf
+class Program
 {
-    // The example loads an XLSX workbook, assigns a custom cell range (e.g., A1:D10) as the worksheet's print area via the PageSetup.PrintArea property, and then saves the workbook as a PDF using PdfSaveOptions with OnePagePerSheet enabled, ensuring that only the defined range appears in the generated PDF.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Paths – adjust as needed or pass via command‑line arguments
+        string inputFile = "input.xlsx";
+        string outputFile = "output.pdf";
+        string rangeName = "PrintRange";
+
+        // Verify that the input workbook exists to avoid FileNotFoundException
+        if (!File.Exists(inputFile))
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.pdf";
-            const string rangeAddress = "A1:D10"; // Desired print area
+            Console.WriteLine($"Input file \"{inputFile}\" not found.");
+            return;
+        }
 
-            try
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputFile);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // ------------------------------------------------------------
+            // 1. Ensure a named range exists (names are stored at the worksheet collection level)
+            // ------------------------------------------------------------
+            NameCollection names = workbook.Worksheets.Names;
+            Name namedRange = null;
+
+            foreach (Name n in names)
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputFile))
+                if (string.Equals(n.Text, rangeName, StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.Error.WriteLine($"Input file not found: {inputFile}");
-                    return;
+                    namedRange = n;
+                    break;
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
-                Worksheet worksheet = workbook.Worksheets[0]; // work with the first sheet
-
-                // Set the print area directly (no named‑range API needed)
-                worksheet.PageSetup.PrintArea = rangeAddress;
-                Console.WriteLine($"Print area set to \"{rangeAddress}\" for worksheet \"{worksheet.Name}\".");
-
-                // Save the workbook as PDF – only the defined print area will be exported
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    OnePagePerSheet = true
-                };
-
-                workbook.Save(outputFile, pdfOptions);
-                Console.WriteLine($"PDF successfully created: {outputFile}");
             }
-            catch (Exception ex)
+
+            if (namedRange == null)
             {
-                Console.Error.WriteLine("An error occurred:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                // Create a new named range that covers the cells you want in the PDF.
+                // Example: cells A1 through D10 on the current sheet.
+                string refersTo = $"{sheet.Name}!A1:D10";
+
+                // Add the name and then set its reference.
+                int index = names.Add(rangeName);
+                namedRange = names[index];
+                namedRange.RefersTo = refersTo;
+
+                Console.WriteLine($"Created named range \"{rangeName}\" referring to {namedRange.RefersTo}.");
             }
+            else
+            {
+                Console.WriteLine($"Named range \"{rangeName}\" already exists with reference {namedRange.RefersTo}.");
+            }
+
+            // ------------------------------------------------------------
+            // 2. Set the worksheet's print area to the named range.
+            // ------------------------------------------------------------
+            sheet.PageSetup.PrintArea = namedRange.RefersTo;
+            Console.WriteLine($"Print area set to {sheet.PageSetup.PrintArea}.");
+
+            // ------------------------------------------------------------
+            // 3. Convert the workbook to PDF – only the defined print area will be exported.
+            // ------------------------------------------------------------
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputFile);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputFile, SaveFormat.Pdf);
+            Console.WriteLine($"PDF successfully saved to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors – do not hide failures.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

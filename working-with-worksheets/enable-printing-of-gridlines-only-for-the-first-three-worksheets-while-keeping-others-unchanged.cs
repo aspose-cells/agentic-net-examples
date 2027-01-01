@@ -1,30 +1,51 @@
-// Title: Enable printing of gridlines only on the first three worksheets in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# enable gridline printing on specific worksheets | How to turn on print gridlines for the first three sheets of an Excel file with Aspose.Cells | C# set PrintGridlines property for selected worksheets using Aspose.Cells | Selective worksheet printing settings Aspose.Cells .NET | Limit gridline printing to certain worksheets in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells selective PrintGridlines setting | C# worksheet PageSetup.PrintGridlines configuration | Excel workbook modify printing options Aspose.Cells | per‑sheet gridline printing Aspose.Cells .NET | adjust worksheet print settings programmatically
-
 using System;
 using Aspose.Cells;
 
-// The example loads an existing workbook, iterates over up to three worksheets, sets each worksheet's PageSetup.PrintGridlines flag to true, and saves the workbook, thereby enabling gridline printing only on those selected sheets while leaving other sheets unchanged.
-class Program
+namespace EnableGridlinesPrinting
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Determine how many worksheets to modify (up to the first three)
-        int sheetsToProcess = Math.Min(3, workbook.Worksheets.Count);
-
-        // Enable printing of gridlines for the first three worksheets
-        for (int i = 0; i < sheetsToProcess; i++)
+        static void Main(string[] args)
         {
-            Worksheet sheet = workbook.Worksheets[i];
-            // Set the PrintGridlines flag to true for this worksheet
-            sheet.PageSetup.PrintGridlines = true;
-        }
+            try
+            {
+                // Create a new workbook with 5 worksheets for demonstration.
+                Workbook workbook = new Workbook();
+                // Ensure we have at least 5 worksheets.
+                while (workbook.Worksheets.Count < 5)
+                {
+                    workbook.Worksheets.Add();
+                }
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+                // Populate each worksheet with some sample data.
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet ws = workbook.Worksheets[i];
+                    ws.Name = $"Sheet{i + 1}";
+                    ws.Cells["A1"].PutValue($"Data in {ws.Name}");
+                    ws.Cells["B2"].PutValue(i + 1);
+                }
+
+                // Enable printing of gridlines only for the first three worksheets.
+                int sheetsToEnable = Math.Min(3, workbook.Worksheets.Count);
+                for (int i = 0; i < sheetsToEnable; i++)
+                {
+                    Worksheet ws = workbook.Worksheets[i];
+                    // The PrintGridlines property belongs to the PageSetup of the worksheet.
+                    ws.PageSetup.PrintGridlines = true;
+                }
+
+                // Save the workbook to a file.
+                string outputPath = "GridlinesPrintingDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Gridlines will be printed for the first three worksheets only.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

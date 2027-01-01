@@ -1,56 +1,82 @@
-// Title: Set an Excel chart title to today's date programmatically with Aspose.Cells for .NET (C#)
-// Common Searches: C# code to change an Excel chart title to the current date with Aspose.Cells | Aspose.Cells .NET update chart title text dynamically | Set Excel chart label to today’s date using Aspose.Cells library | Programmatically modify chart title in an existing workbook with Aspose.Cells | How to format chart title as yyyy-MM-dd in Aspose.Cells for .NET
-// Tags: Aspose.Cells set chart title text | Excel chart title dynamic date C# | update chart label programmatically Aspose.Cells | modify chart title in workbook .NET | chart title formatting Aspose.Cells | C# Aspose.Cells chart title automation
+// Title: Add or update a chart label with the current date using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart label text to today's date | How to insert a dynamic date label into an Excel chart with Aspose.Cells | Update existing chart annotation to show report date in .NET | Change label content in a column chart programmatically using Aspose.Cells | Add label inside chart area and format date in C# Aspose.Cells
+// Tags: chart label text update Aspose.Cells | add label in chart Aspose.Cells C# | set label date format Excel chart Aspose.Cells | column chart annotation dynamic date .NET | Shapes.AddLabelInChart example C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// Loads an existing workbook, accesses the first chart, sets its Title.Text to the current date formatted as yyyy-MM-dd, and saves the file, with file‑existence checks and exception handling.
-class UpdateChartLabel
+namespace UpdateChartLabel
 {
-    static void Main()
+    // The example creates a workbook, adds a column chart with sample data, inserts a label into the chart area, sets the label text to the current date (yyyy-MM-dd) with custom font styling, and saves the file as ChartWithDateLabel.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Populate some sample data for the chart
+                // -----------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["A2"].PutValue("Fruits");
+                worksheet.Cells["A3"].PutValue("Vegetables");
+                worksheet.Cells["A4"].PutValue("Grains");
+
+                worksheet.Cells["B1"].PutValue("Sales");
+                worksheet.Cells["B2"].PutValue(120);
+                worksheet.Cells["B3"].PutValue(80);
+                worksheet.Cells["B4"].PutValue(150);
+
+                // -----------------------------------------------------------------
+                // 3. Add a column chart to the worksheet
+                // -----------------------------------------------------------------
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = worksheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+                chart.Title.Text = "Product Sales";
+
+                // -----------------------------------------------------------------
+                // 4. Add a label to the chart (if it does not already exist)
+                // -----------------------------------------------------------------
+                // The coordinates are expressed in 1/4000 of the chart area.
+                // Here we place the label near the top‑left corner.
+                Label label = chart.Shapes.AddLabelInChart(
+                    top: 200,   // vertical offset
+                    left: 200,  // horizontal offset
+                    height: 400, // height of the label
+                    width: 2000 // width of the label
+                );
+
+                // -----------------------------------------------------------------
+                // 5. Update the label text to the current date
+                // -----------------------------------------------------------------
+                string currentDate = DateTime.Now.ToString("yyyy-MM-dd");
+                label.Text = $"Report Date: {currentDate}";
+                label.Font.Size = 12;
+                label.Font.Color = System.Drawing.Color.Blue;
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "ChartWithDateLabel.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Label text set to: {label.Text}");
             }
-
-            // Load the existing workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one chart
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Access the first chart on the worksheet (adjust index if needed)
-            Chart chart = sheet.Charts[0];
-
-            // Update the chart title (label) to display the current date
-            chart.Title.Text = DateTime.Now.ToString("yyyy-MM-dd");
-
-            // Save the workbook with the updated chart label
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

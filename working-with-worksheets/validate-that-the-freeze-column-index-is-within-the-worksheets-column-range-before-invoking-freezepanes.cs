@@ -1,61 +1,97 @@
-// Title: C# – Validate Freeze Column Index Within Worksheet Range Before Using FreezePanes in Aspose.Cells
-// Common Searches: C# Aspose.Cells how to verify freeze column index is inside worksheet range | Aspose.Cells FreezePanes column index out of range handling in .NET | validate column index before calling FreezePanes with Aspose.Cells | prevent error when freezing columns beyond Excel's column limit using Aspose.Cells C# | check worksheet column bounds prior to FreezePanes in Aspose.Cells
-// Tags: freeze column index validation Aspose.Cells | worksheet column range check Aspose.Cells | FreezePanes column bounds C# | Excel column limit handling Aspose.Cells | C# Aspose.Cells freeze panes error prevention
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace FreezeColumnExample
+namespace FreezePanesValidationDemo
 {
-    // The example creates a workbook, determines the maximum valid column index (capped at Excel's 16383 limit), validates a zero‑based freeze column index against the worksheet's column range, and calls Worksheet.FreezePanes only when the index is within bounds. It also ensures the output directory exists before saving the workbook, providing safe handling of out‑of‑range freeze operations.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for input and output workbooks
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            Workbook workbook;
+
+            // Load existing workbook or create a new one
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook because input file was not found.");
+            }
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Example freeze position (zero‑based indexes)
+            int freezeRow = 2;      // Freeze at row index 2 (third row)
+            int freezeColumn = 4;   // Freeze at column index 4 (fifth column)
+
+            // Determine the current used range limits
+            int maxRowIndex = worksheet.Cells.MaxDataRow;       // zero‑based
+            int maxColumnIndex = worksheet.Cells.MaxDataColumn; // zero‑based
+
+            // Validate row index
+            if (freezeRow < 0 || freezeRow > maxRowIndex)
+            {
+                Console.WriteLine($"Row index {freezeRow} is out of range. Valid range: 0 – {maxRowIndex}");
+                return;
+            }
+
+            // Validate column index
+            if (freezeColumn < 0 || freezeColumn > maxColumnIndex)
+            {
+                Console.WriteLine($"Column index {freezeColumn} is out of range. Valid range: 0 – {maxColumnIndex}");
+                return;
+            }
+
+            // Number of rows/columns to freeze (everything above/left of the freeze position)
+            int frozenRows = freezeRow;
+            int frozenColumns = freezeColumn;
+
+            // Ensure at least one pane will be frozen
+            if (frozenRows == 0 && frozenColumns == 0)
+            {
+                Console.WriteLine("Both frozenRows and frozenColumns are zero – nothing will be frozen.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Desired freeze column index (zero‑based)
-                int freezeColumnIndex = 5; // example value
-
-                // Determine maximum column index (0‑16383)
-                int maxColumnIndex = Math.Min(16383, Math.Max(worksheet.Cells.MaxColumn, 0));
-
-                if (freezeColumnIndex >= 0 && freezeColumnIndex <= maxColumnIndex)
-                {
-                    // Freeze panes at the specified column.
-                    // Parameters: (row, column, totalRows, totalColumns)
-                    // To freeze only columns, set row to 0.
-                    worksheet.FreezePanes(0, freezeColumnIndex, 0, freezeColumnIndex);
-                }
-                else
-                {
-                    Console.WriteLine("Error: Freeze column index is outside the worksheet's column range.");
-                }
-
-                // Define output path
-                string outputPath = "FreezeColumnValidated.xlsx";
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // Apply FreezePanes with validated parameters
+                worksheet.FreezePanes(freezeRow, freezeColumn, frozenRows, frozenColumns);
+                Console.WriteLine($"FreezePanes applied at row {freezeRow}, column {freezeColumn} " +
+                                  $"with {frozenRows} frozen rows and {frozenColumns} frozen columns.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error while freezing panes: {ex.Message}");
+                return;
+            }
+
+            // Save the workbook
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
             }
         }
     }

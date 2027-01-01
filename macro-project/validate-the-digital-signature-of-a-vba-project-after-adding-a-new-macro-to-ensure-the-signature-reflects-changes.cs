@@ -1,6 +1,6 @@
-// Title: How to validate and re‑sign a VBA project in an XLSM workbook after adding a macro using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells verify VBA project signature after modifying macro | re‑sign VBA project in macro‑enabled workbook with X509Certificate2 using Aspose.Cells | check IsSigned and IsValidSigned flags for VBA project in .xlsm file Aspose.Cells | update digital signature of VBA project after adding new module Aspose.Cells .NET | how to use Aspose.Cells VbaProject.Sign to re‑sign after macro changes
-// Tags: Aspose.Cells VBA digital signature handling | VbaProject.Sign method with X509Certificate2 | detect invalid VBA signature after macro edit | macro-enabled workbook signature verification Aspose.Cells | re‑signing VBA project after code changes .NET
+// Title: Validate and re‑sign a VBA project in a macro‑enabled .xlsm workbook after adding a new macro using Aspose.Cells for .NET
+// Common Searches: C# verify VBA project digital signature becomes invalid after adding a macro with Aspose.Cells | Aspose.Cells re‑sign a signed .xlsm workbook after modifying VBA modules in C# | How to check IsValidSigned property of a VBA project after changes using Aspose.Cells .NET | Add a new VBA module to a signed workbook and update its digital signature with Aspose.Cells | Load a PFX certificate and sign a VBA project in a macro‑enabled Excel file using Aspose.Cells C#
+// Tags: Aspose.Cells VBA digital signature validation | C# re‑sign signed .xlsm workbook | Aspose.Cells IsValidSigned check after VBA changes | add VBA module and re‑sign with Aspose.Cells | load PFX certificate for Excel VBA signing in .NET
 
 using System;
 using System.IO;
@@ -10,108 +10,198 @@ using Aspose.Cells;
 using Aspose.Cells.Vba;
 using Aspose.Cells.DigitalSignatures;
 
-// The example creates a macro‑enabled XLSM workbook, adds an initial VBA module, and signs the VBA project with a PFX certificate via Aspose.Cells. It then loads the workbook to show the IsSigned and IsValidSigned flags, adds a new macro (which invalidates the existing signature), re‑signs the project using a new DigitalSignature, saves the updated file, and finally reloads it to confirm that the signature is valid again.
-class Program
+namespace AsposeCellsVbaSignatureDemo
 {
-    static void Main()
+    // The example loads a PFX certificate, creates or opens a macro‑enabled .xlsm workbook, ensures a VBA project exists, signs it with Aspose.Cells DigitalSignature, and verifies the signature via IsSigned and IsValidSigned. After signing, a new VBA module is added without re‑signing, demonstrating that the signature becomes invalid. The workbook is then re‑signed, validated again, and saved, showing how to maintain a correct digital signature after VBA changes.
+    class Program
     {
-        // Paths – adjust these to point to real files on your machine
-        string certificatePath = "cert.pfx";          // .pfx file containing a private key
-        string certificatePassword = "password";      // password for the .pfx file
-        string signedWorkbookPath = "SignedWorkbook.xlsm";
-        string updatedWorkbookPath = "SignedWorkbook_Updated.xlsm";
-
-        // Ensure the certificate file exists
-        if (!File.Exists(certificatePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Certificate file not found: {certificatePath}");
-            return;
-        }
+            // ------------------------------------------------------------
+            // Expected arguments:
+            //   args[0] - Path to a PFX certificate file (must contain a private key)
+            //   args[1] - Password for the PFX file
+            //   args[2] - (Optional) Path to an existing signed .xlsm workbook.
+            // ------------------------------------------------------------
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: Program.exe <certificate.pfx> <certPassword> [signedWorkbook.xlsm]");
+                return;
+            }
 
-        // -----------------------------------------------------------------
-        // STEP 1 – Create a workbook with a VBA project and sign it (if it does not exist)
-        // -----------------------------------------------------------------
-        if (!File.Exists(signedWorkbookPath))
-        {
-            Console.WriteLine("Creating initial signed workbook...");
+            string certPath = args[0];
+            string certPassword = args[1];
+            string existingWorkbookPath = args.Length >= 3 ? args[2] : null;
 
-            // Create a new workbook (default is .xlsx, we will save as .xlsm later)
-            Workbook wb = new Workbook();
+            if (!File.Exists(certPath))
+            {
+                Console.WriteLine($"Certificate file not found: {certPath}");
+                return;
+            }
 
-            // Ensure a VBA project exists by adding a dummy module
-            VbaProject vbaProject = wb.VbaProject;
-            int moduleIdx = vbaProject.Modules.Add(VbaModuleType.Class, "InitialModule");
-            VbaModule module = vbaProject.Modules[moduleIdx];
-            module.Codes = "Sub InitialMacro()\r\n    MsgBox \"Initial macro\"\r\nEnd Sub";
+            // Load the certificate (must contain a private key for signing)
+            X509Certificate2 certificate;
+            try
+            {
+                certificate = new X509Certificate2(certPath, certPassword);
+                if (!certificate.HasPrivateKey)
+                {
+                    Console.WriteLine("The provided certificate does not contain a private key required for signing.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load certificate: {ex.Message}");
+                return;
+            }
 
-            // Load the certificate and create a DigitalSignature instance
-            X509Certificate2 cert = new X509Certificate2(certificatePath, certificatePassword);
-            DigitalSignature signature = new DigitalSignature(cert, "Initial signing of VBA project", DateTime.UtcNow);
+            // ------------------------------------------------------------
+            // Step 1: Create or load a workbook that contains a VBA project.
+            // ------------------------------------------------------------
+            Workbook workbook;
+            if (!string.IsNullOrEmpty(existingWorkbookPath) && File.Exists(existingWorkbookPath))
+            {
+                try
+                {
+                    workbook = new Workbook(existingWorkbookPath);
+                    Console.WriteLine($"Loaded workbook from '{existingWorkbookPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a new workbook (macro‑enabled)
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
+
+            // Ensure the workbook is saved as a macro‑enabled format later
+            // ------------------------------------------------------------
+            // Step 2: Add an initial VBA module (if none exists) and sign the project.
+            // ------------------------------------------------------------
+            VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
+            {
+                Console.WriteLine("Workbook does not contain a VBA project. Saving as .xlsm to create one.");
+                // Save as .xlsm and reload to get a VBA project instance
+                using (MemoryStream tempStream = new MemoryStream())
+                {
+                    workbook.Save(tempStream, SaveFormat.Xlsm);
+                    tempStream.Position = 0;
+                    workbook = new Workbook(tempStream);
+                    vbaProject = workbook.VbaProject;
+                }
+            }
+
+            // Add an initial module only if there are no modules yet
+            if (vbaProject.Modules.Count == 0)
+            {
+                int initIdx = vbaProject.Modules.Add(VbaModuleType.Class, "InitialModule");
+                VbaModule initModule = vbaProject.Modules[initIdx];
+                initModule.Codes = "Sub InitialMacro()\r\n    MsgBox \"Initial macro\"\r\nEnd Sub";
+                Console.WriteLine("Added initial VBA module 'InitialModule'.");
+            }
 
             // Sign the VBA project
-            vbaProject.Sign(signature);
+            DigitalSignature signature = new DigitalSignature(certificate, "Initial signing of VBA project", DateTime.UtcNow);
+            try
+            {
+                vbaProject.Sign(signature);
+                Console.WriteLine("VBA project signed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error signing VBA project: {ex.Message}");
+                return;
+            }
 
-            // Save as macro‑enabled workbook
-            wb.Save(signedWorkbookPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Initial signed workbook saved to: {signedWorkbookPath}");
+            // Save the signed workbook to a memory stream for later verification
+            MemoryStream signedStream = new MemoryStream();
+            workbook.Save(signedStream, SaveFormat.Xlsm);
+            signedStream.Position = 0;
+
+            // ------------------------------------------------------------
+            // Step 3: Verify that the signature is present and valid.
+            // ------------------------------------------------------------
+            Workbook verifyWorkbook = new Workbook(signedStream);
+            VbaProject verifyProject = verifyWorkbook.VbaProject;
+
+            Console.WriteLine($"After initial signing -> IsSigned: {verifyProject.IsSigned}, IsValidSigned: {verifyProject.IsValidSigned}");
+
+            // ------------------------------------------------------------
+            // Step 4: Add a new macro after the project has been signed.
+            // ------------------------------------------------------------
+            int newIdx = verifyProject.Modules.Add(VbaModuleType.Class, "NewMacroModule");
+            VbaModule newModule = verifyProject.Modules[newIdx];
+            newModule.Codes = "Sub NewMacro()\r\n    MsgBox \"New macro added after signing\"\r\nEnd Sub";
+            Console.WriteLine("Added new VBA module 'NewMacroModule' after signing.");
+
+            // Save the workbook with the added macro (but without re‑signing)
+            MemoryStream afterChangeStream = new MemoryStream();
+            verifyWorkbook.Save(afterChangeStream, SaveFormat.Xlsm);
+            afterChangeStream.Position = 0;
+
+            // ------------------------------------------------------------
+            // Step 5: Validate that the signature is now invalid because the content changed.
+            // ------------------------------------------------------------
+            Workbook afterChangeWorkbook = new Workbook(afterChangeStream);
+            VbaProject afterChangeProject = afterChangeWorkbook.VbaProject;
+
+            Console.WriteLine($"After adding new macro -> IsSigned: {afterChangeProject.IsSigned}, IsValidSigned: {afterChangeProject.IsValidSigned}");
+
+            // ------------------------------------------------------------
+            // Step 6: Re‑sign the VBA project to reflect the new changes.
+            // ------------------------------------------------------------
+            DigitalSignature reSignature = new DigitalSignature(certificate, "Re‑sign after adding new macro", DateTime.UtcNow);
+            try
+            {
+                afterChangeProject.Sign(reSignature);
+                Console.WriteLine("VBA project re‑signed successfully after adding new macro.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error re‑signing VBA project: {ex.Message}");
+                return;
+            }
+
+            // Save the re‑signed workbook
+            MemoryStream finalStream = new MemoryStream();
+            afterChangeWorkbook.Save(finalStream, SaveFormat.Xlsm);
+            finalStream.Position = 0;
+
+            // ------------------------------------------------------------
+            // Step 7: Final verification – signature should be valid now.
+            // ------------------------------------------------------------
+            Workbook finalWorkbook = new Workbook(finalStream);
+            VbaProject finalProject = finalWorkbook.VbaProject;
+
+            Console.WriteLine($"After re‑signing -> IsSigned: {finalProject.IsSigned}, IsValidSigned: {finalProject.IsValidSigned}");
+
+            // ------------------------------------------------------------
+            // Optional: write the final workbook to disk for manual inspection.
+            // ------------------------------------------------------------
+            string outputPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "VbaSignatureDemo_Final.xlsm");
+            try
+            {
+                finalWorkbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Final workbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save final workbook: {ex.Message}");
+            }
+
+            // Clean up streams
+            signedStream.Dispose();
+            afterChangeStream.Dispose();
+            finalStream.Dispose();
+
+            Console.WriteLine("Demo completed.");
         }
-
-        // -----------------------------------------------------------------
-        // STEP 2 – Load the signed workbook and display initial signature status
-        // -----------------------------------------------------------------
-        Console.WriteLine("\nLoading signed workbook...");
-        Workbook workbook = new Workbook(signedWorkbookPath);
-        VbaProject vba = workbook.VbaProject;
-
-        Console.WriteLine($"VBA project is signed: {vba.IsSigned}");
-        Console.WriteLine($"Signature is valid: {vba.IsValidSigned}");
-
-        // -----------------------------------------------------------------
-        // STEP 3 – Add a new macro (or modify an existing one)
-        // -----------------------------------------------------------------
-        Console.WriteLine("\nAdding a new macro to the VBA project...");
-
-        // Add a new standard module
-        int newModuleIdx = vba.Modules.Add(VbaModuleType.Procedural, "NewMacroModule");
-        VbaModule newModule = vba.Modules[newModuleIdx];
-        newModule.Codes = "Sub NewMacro()\r\n    MsgBox \"This is a newly added macro.\"\r\nEnd Sub";
-
-        // After modification, the existing signature should be invalid
-        Console.WriteLine($"After adding macro – IsSigned: {vba.IsSigned}");
-        Console.WriteLine($"After adding macro – IsValidSigned: {vba.IsValidSigned}");
-
-        // -----------------------------------------------------------------
-        // STEP 4 – Re‑sign the VBA project to reflect the changes
-        // -----------------------------------------------------------------
-        Console.WriteLine("\nRe‑signing the VBA project to reflect the new macro...");
-
-        X509Certificate2 signingCert = new X509Certificate2(certificatePath, certificatePassword);
-        DigitalSignature newSignature = new DigitalSignature(signingCert, "Re‑sign after adding macro", DateTime.UtcNow);
-        vba.Sign(newSignature);
-
-        Console.WriteLine($"After re‑signing – IsSigned: {vba.IsSigned}");
-        Console.WriteLine($"After re‑signing – IsValidSigned: {vba.IsValidSigned}");
-
-        // Save the updated workbook
-        workbook.Save(updatedWorkbookPath, SaveFormat.Xlsm);
-        Console.WriteLine($"\nUpdated workbook saved to: {updatedWorkbookPath}");
-
-        // -----------------------------------------------------------------
-        // STEP 5 – Load the updated workbook and verify the signature again
-        // -----------------------------------------------------------------
-        Console.WriteLine("\nVerifying signature of the updated workbook...");
-        Workbook verifyWb = new Workbook(updatedWorkbookPath);
-        VbaProject verifyVba = verifyWb.VbaProject;
-
-        Console.WriteLine($"Verification – IsSigned: {verifyVba.IsSigned}");
-        Console.WriteLine($"Verification – IsValidSigned: {verifyVba.IsValidSigned}");
-
-        // Optionally, display raw certificate data length
-        if (verifyVba.IsSigned && verifyVba.CertRawData != null)
-        {
-            Console.WriteLine($"Certificate raw data length: {verifyVba.CertRawData.Length} bytes");
-        }
-
-        Console.WriteLine("\nProcess completed.");
     }
 }

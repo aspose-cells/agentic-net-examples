@@ -1,68 +1,60 @@
-// Title: Remove an external data connection by description from an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# remove external connection with specific description | Delete Excel external data connection by description using Aspose.Cells | Iterate worksheet ExternalConnections collection in Aspose.Cells .NET | C# code to filter and delete external connections in an .xlsx file | How to drop a named external connection from a workbook with Aspose.Cells
-// Tags: remove external connection Aspose.Cells | external connections collection .NET | filter worksheet external connections C# | delete Excel data connection Aspose.Cells | iterate worksheets external connections C#
+// Title: How to delete an external data connection from an Excel workbook by description using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells delete external connection with specific description | How to remove a data connection from an Excel file using Aspose.Cells .NET | Aspose.Cells remove workbook connection by ConnectionDescription | Iterate and delete external connections in Excel using Aspose.Cells C# | Remove unwanted external data source from .xlsx with Aspose.Cells
+// Tags: Aspose.Cells remove external connection C# | Excel workbook delete data connection by description | ExternalConnectionCollection RemoveAt usage | C# iterate external connections reverse | Aspose.Cells data connections API
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-namespace AsposeCellsExample
+// The example loads an Excel workbook with Aspose.Cells, iterates the ExternalConnectionCollection in reverse, compares each connection's ConnectionDescription to a target string, removes matching connections using RemoveAt, and saves the updated workbook.
+class Program
 {
-    // The example loads an input.xlsx workbook, defines a target description (e.g., "MyConnection"), and shows how to iterate each worksheet's ExternalConnections collection in reverse order to remove connections whose Description matches the target. After optional removal, the workbook is saved as output.xlsx. Note that the ExternalConnections API requires a recent Aspose.Cells version.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main()
+        // Paths to the input and output workbooks.
+        const string inputFile = "input.xlsx";
+        const string outputFile = "output.xlsx";
+
+        // The exact description of the external connection that should be removed.
+        const string targetDescription = "My Connection Description";
+
+        try
         {
-            // Paths for input and output workbooks
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Load the workbook.
+            Workbook workbook = new Workbook(inputFile);
 
-            // Description of the external connection to remove
-            string targetDescription = "MyConnection";
+            // Get the collection of external connections.
+            ExternalConnectionCollection connections = workbook.DataConnections;
 
-            try
+            // Flag to indicate whether we removed any connection.
+            bool removed = false;
+
+            // Iterate backwards so that removal does not affect the loop index.
+            for (int i = connections.Count - 1; i >= 0; i--)
             {
-                // Ensure the input file exists
-                if (!File.Exists(inputPath))
+                ExternalConnection conn = connections[i];
+
+                // Compare the description (case‑sensitive). Adjust as needed.
+                if (string.Equals(conn.ConnectionDescription, targetDescription, StringComparison.Ordinal))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    Console.WriteLine($"Removing connection at index {i} with description: \"{conn.ConnectionDescription}\"");
+                    connections.RemoveAt(i);
+                    removed = true;
                 }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // NOTE: The ExternalConnections collection is not available in the current
-                // Aspose.Cells version used in this environment. If you have a newer version
-                // that supports Worksheet.ExternalConnections, you can uncomment and use the
-                // code below to remove connections by description.
-
-                /*
-                // Iterate through each worksheet's external connections
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Iterate backwards to safely remove items
-                    for (int i = sheet.ExternalConnections.Count - 1; i >= 0; i--)
-                    {
-                        ExternalConnection connection = sheet.ExternalConnections[i];
-                        // Remove connection if description matches
-                        if (connection.Description == targetDescription)
-                        {
-                            sheet.ExternalConnections.RemoveAt(i);
-                        }
-                    }
-                }
-                */
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
             }
-            catch (Exception ex)
+
+            if (!removed)
             {
-                // Handle any runtime errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"No external connection with description \"{targetDescription}\" was found.");
             }
+
+            // Save the modified workbook.
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

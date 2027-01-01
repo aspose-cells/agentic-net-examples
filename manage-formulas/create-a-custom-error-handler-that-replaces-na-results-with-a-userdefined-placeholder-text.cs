@@ -1,72 +1,60 @@
-// Title: Replace #N/A and other Excel error values with a custom placeholder in a .NET workbook using Aspose.Cells
-// Common Searches: Aspose.Cells C# replace #N/A error with custom text in Excel file | C# iterate through workbook cells and change error values to placeholder using Aspose.Cells | How to handle Excel error values like #N/A when saving with Aspose.Cells .NET | Replace all error cells in an XLSX using Aspose.Cells and save to a new file | Custom error handler for Excel formulas in Aspose.Cells C# example
-// Tags: replace Excel error values Aspose.Cells C# | custom placeholder for #N/A cells Aspose.Cells | iterate workbook cells error handling Aspose.Cells | save modified workbook Aspose.Cells .NET | detect CellValueType.IsError Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsErrorHandler
+namespace CustomErrorHandlerDemo
 {
-    // The example loads an input XLSX workbook with Aspose.Cells, iterates over each worksheet's used range, checks each cell for the IsError type (including #N/A), replaces any error value with a user‑defined placeholder string, and saves the updated workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string placeholder = "Data Not Available";
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
-            }
+            const string outputPath = "CustomErrorHandlerResult.xlsx";
+            const string placeholderText = "Not Available";
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Iterate through each worksheet.
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Populate sample data.
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(2.5);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(1.8);
+
+                // Formula that will produce #N/A (lookup a non‑existent value).
+                cells["A4"].PutValue("Lookup");
+                cells["B4"].Formula = "=VLOOKUP(\"Banana\",A2:B3,2,FALSE)";
+
+                // Calculate all formulas.
+                workbook.CalculateFormula();
+
+                // Replace any error result (e.g., #N/A) with the placeholder text.
+                Cell resultCell = cells["B4"];
+                if (resultCell.Type == CellValueType.IsError)
                 {
-                    Cells cells = sheet.Cells;
-
-                    // Get the used range of the worksheet.
-                    Aspose.Cells.Range usedRange = cells.MaxDisplayRange;
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Loop through the used cells.
-                    for (int row = startRow; row <= endRow; row++)
-                    {
-                        for (int col = startCol; col <= endCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-
-                            // Identify cells that contain an error value.
-                            if (cell.Type == CellValueType.IsError)
-                            {
-                                // Replace any error (including #N/A) with the placeholder.
-                                cell.PutValue(placeholder);
-                            }
-                        }
-                    }
+                    resultCell.PutValue(placeholderText);
                 }
 
-                // Save the modified workbook.
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Display the result.
+                Console.WriteLine("Cell B4 after applying custom error handling:");
+                Console.WriteLine($"Value: {cells["B4"].StringValue}");
+
+                // Save the workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message.
                 Console.WriteLine($"An error occurred: {ex.Message}");
             }
+
+            // Keep the console window open when run outside an IDE.
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

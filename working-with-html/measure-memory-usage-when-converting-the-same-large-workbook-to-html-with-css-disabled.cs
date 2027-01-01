@@ -1,136 +1,148 @@
-// Title: Measure private memory consumption when exporting a large workbook to HTML with CSS disabled using Aspose.Cells for .NET
-// Common Searches: how to measure memory usage of Aspose.Cells HTML export in C# | C# Aspose.Cells export large workbook to HTML without external CSS and track memory | profile private memory before and after workbook.Save as HTML using Aspose.Cells | benchmark Aspose.Cells HTML conversion memory footprint in .NET | disable CSS export in HtmlSaveOptions and monitor process memory with Aspose.Cells
-// Tags: Aspose.Cells HTML export memory profiling | disable CSS in HtmlSaveOptions Aspose.Cells | large workbook to HTML performance Aspose.Cells | process private memory measurement C# | embed images as base64 Aspose.Cells HTML
+// Title: How to measure memory consumption when exporting a large Excel workbook to HTML with CSS disabled using Aspose.Cells for .NET
+// Common Searches: C# measure memory usage of Aspose.Cells HTML export with ExportWorksheetCSSSeparately false | profile managed heap before and after saving a large workbook as HTML in Aspose.Cells | benchmark memory impact of Excel to HTML conversion using Aspose.Cells .NET | disable CSS in HtmlSaveOptions and track memory consumption in C# | determine memory used by Aspose.Cells when converting a 5,000‑row workbook to HTML
+// Tags: Aspose.Cells HTML export memory profiling | ExportWorksheetCSSSeparately false performance | large workbook to HTML conversion benchmark | GC.GetTotalMemory usage with Aspose.Cells | C# memory measurement for Excel to HTML conversion
 
 using System;
 using System.Diagnostics;
 using System.IO;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
 namespace AsposeCellsMemoryMeasurement
 {
-    // The example creates a 5,000‑row by 50‑column workbook, adds random numeric data, occasional text, formulas, and header styling, then saves it to HTML with ExportWorksheetCSSSeparately set to false and images embedded as base64. It records the process's private memory size before and after the Save operation, forces garbage collection, and outputs the memory usage delta.
+    // The sample creates a 5,000‑row by 50‑column workbook, applies simple styling, and saves it to HTML with ExportWorksheetCSSSeparately set to false (CSS disabled). It forces a full garbage collection, records the managed heap size using GC.GetTotalMemory before and after the Save call, computes the memory delta, and reports both memory usage and conversion time. Finally, the workbook is disposed and the output path is displayed.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path for the generated HTML file
+            string outputHtmlPath = Path.Combine(Environment.CurrentDirectory, "LargeWorkbook_NoCss.html");
+
+            // Ensure the output directory exists
             try
             {
-                // Path for the generated HTML file
-                string outputHtmlPath = Path.Combine(Path.GetTempPath(), "LargeWorkbook_NoCss.html");
-
-                // Create a large workbook programmatically
-                Workbook workbook = CreateLargeWorkbook();
-
-                // Prepare HTML save options with CSS disabled
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!Directory.Exists(outputDir))
                 {
-                    // Disable exporting CSS to a separate file (styles will be inline)
-                    ExportWorksheetCSSSeparately = false,
-                    // Embed images as base64 to avoid external resources
-                    ExportImagesAsBase64 = true
-                };
-
-                // Measure memory usage during the conversion
-                long memoryBefore = GetCurrentPrivateMemory();
-                Console.WriteLine($"Memory before conversion: {FormatBytes(memoryBefore)}");
-
-                // Perform the conversion
-                workbook.Save(outputHtmlPath, htmlOptions);
-
-                // Force garbage collection to get a more accurate post‑conversion measurement
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-
-                long memoryAfter = GetCurrentPrivateMemory();
-                Console.WriteLine($"Memory after conversion:  {FormatBytes(memoryAfter)}");
-
-                long memoryDelta = memoryAfter - memoryBefore;
-                Console.WriteLine($"Memory increase:          {FormatBytes(memoryDelta)}");
-
-                Console.WriteLine($"HTML file saved to: {outputHtmlPath}");
+                    Directory.CreateDirectory(outputDir);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("Failed to create output directory: " + ex.Message);
+                return;
             }
+
+            // Create a large workbook in memory
+            Workbook workbook = null;
+            try
+            {
+                workbook = CreateLargeWorkbook();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error creating workbook: " + ex.Message);
+                return;
+            }
+
+            // Prepare HTML save options with CSS disabled
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                // Do not export CSS to a separate file; embed minimal CSS (effectively disabled)
+                ExportWorksheetCSSSeparately = false,
+                // Keep other options default
+                ExportImagesAsBase64 = true,
+                ExportGridLines = true
+            };
+
+            // Force a full garbage collection before measurement
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            // Record memory usage before conversion
+            long memoryBefore = GC.GetTotalMemory(true);
+            Console.WriteLine($"Memory before HTML conversion: {FormatBytes(memoryBefore)}");
+
+            // Measure elapsed time (optional but useful)
+            Stopwatch sw = Stopwatch.StartNew();
+
+            try
+            {
+                // Convert workbook to HTML with the specified options
+                workbook.Save(outputHtmlPath, htmlOptions);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during HTML conversion: " + ex.Message);
+                workbook?.Dispose();
+                return;
+            }
+
+            sw.Stop();
+
+            // Force a full garbage collection after conversion
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            // Record memory usage after conversion
+            long memoryAfter = GC.GetTotalMemory(true);
+            Console.WriteLine($"Memory after HTML conversion:  {FormatBytes(memoryAfter)}");
+
+            // Calculate and display the difference
+            long memoryUsed = memoryAfter - memoryBefore;
+            Console.WriteLine($"Approximate memory used for conversion: {FormatBytes(memoryUsed)}");
+            Console.WriteLine($"Conversion elapsed time: {sw.ElapsedMilliseconds} ms");
+
+            // Clean up
+            workbook.Dispose();
+
+            Console.WriteLine($"HTML file saved to: {outputHtmlPath}");
         }
 
-        /// <returns>A populated Workbook instance.</returns>
+        /// <returns>A Workbook instance populated with data.</returns>
         private static Workbook CreateLargeWorkbook()
         {
-            const int totalRows = 5000;   // Adjust as needed for your environment
-            const int totalCols = 50;
+            const int totalRows = 5000;   // Adjust for desired size
+            const int totalCols = 50;     // Adjust for desired size
 
             Workbook wb = new Workbook();
             Worksheet ws = wb.Worksheets[0];
-            Cells cells = ws.Cells;
 
-            Random rnd = new Random();
-
+            // Populate cells with sample data
             for (int row = 0; row < totalRows; row++)
             {
                 for (int col = 0; col < totalCols; col++)
                 {
-                    // Populate with random numbers and occasional strings
-                    if (rnd.NextDouble() < 0.1)
-                        cells[row, col].PutValue($"Text {row}-{col}");
-                    else
-                        cells[row, col].PutValue(rnd.NextDouble() * 10000);
-                }
-
-                // Occasionally add a formula to increase complexity
-                if (row % 100 == 0 && totalCols > 2)
-                {
-                    string formula = $"=SUM(A{row + 1}:B{row + 1})";
-                    cells[row, totalCols - 1].Formula = formula;
+                    // Simple deterministic data to avoid randomness overhead
+                    ws.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
                 }
             }
 
-            // Apply some formatting to increase the rendering workload
+            // Optionally apply some formatting to make the workbook more realistic
             Style style = wb.CreateStyle();
             style.Font.Size = 10;
+            style.Font.Name = "Calibri";
             style.Font.Color = Color.DarkBlue;
-            style.Font.IsBold = true;
-            style.ForegroundColor = Color.LightYellow;
             style.Pattern = BackgroundType.Solid;
+            style.ForegroundColor = Color.LightYellow;
 
-            // Apply style to the header row
-            for (int col = 0; col < totalCols; col++)
-            {
-                cells[0, col].SetStyle(style);
-            }
+            // Apply style to a range (first 100 rows as an example)
+            ws.Cells.CreateRange(0, 100, 0, totalCols).SetStyle(style);
 
             return wb;
         }
 
-        private static long GetCurrentPrivateMemory()
-        {
-            using (Process proc = Process.GetCurrentProcess())
-            {
-                proc.Refresh();
-                return proc.PrivateMemorySize64;
-            }
-        }
-
-        /// <summary>
-        /// Formats a byte count into a human‑readable string.
-        /// </summary>
         private static string FormatBytes(long bytes)
         {
-            const double KB = 1024.0;
-            const double MB = KB * 1024.0;
-            const double GB = MB * 1024.0;
+            const long KB = 1024;
+            const long MB = KB * 1024;
+            const long GB = MB * 1024;
 
-            if (bytes >= GB)
-                return $"{bytes / GB:F2} GB";
-            if (bytes >= MB)
-                return $"{bytes / MB:F2} MB";
-            if (bytes >= KB)
-                return $"{bytes / KB:F2} KB";
-
+            if (bytes >= GB) return $"{bytes / (double)GB:0.##} GB";
+            if (bytes >= MB) return $"{bytes / (double)MB:0.##} MB";
+            if (bytes >= KB) return $"{bytes / (double)KB:0.##} KB";
             return $"{bytes} B";
         }
     }

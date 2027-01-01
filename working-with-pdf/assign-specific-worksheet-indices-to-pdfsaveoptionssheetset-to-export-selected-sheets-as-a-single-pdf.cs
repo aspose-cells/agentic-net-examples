@@ -1,49 +1,73 @@
-// Title: Export specific worksheets to a single PDF using PdfSaveOptions.SheetSet in C# with Aspose.Cells
-// Common Searches: how to export only certain worksheets to one PDF file using Aspose.Cells C# | Aspose.Cells PdfSaveOptions SheetSet example with worksheet indices | C# code to save selected Excel sheets as a combined PDF using Aspose.Cells | set zero‑based sheet indices in PdfSaveOptions for PDF export Aspose.Cells | export non‑adjacent Excel sheets to PDF with Aspose.Cells C#
-// Tags: PdfSaveOptions SheetSet configuration | selected worksheets PDF export Aspose.Cells | worksheet index based PDF conversion C# | single PDF from multiple Excel sheets Aspose.Cells | zero‑based sheet indices PDF export
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace SheetSetPdfExportDemo
 {
-    // The example loads an Excel workbook, configures PdfSaveOptions with a SheetSet containing zero‑based worksheet indices (e.g., 0, 2, 4), and saves those selected sheets together as a single PDF file using Aspose.Cells in C#.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "selected_sheets.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
-            {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
-                return;
-            }
+            // Define output PDF file path
+            string outputPdfPath = Path.Combine(Directory.GetCurrentDirectory(), "SelectedSheets.pdf");
 
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputFile);
+                // ------------------------------------------------------------
+                // 1. Create a workbook with three worksheets and sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                // Sheet 0 - default sheet
+                Worksheet sheet0 = workbook.Worksheets[0];
+                sheet0.Name = "FirstSheet";
+                sheet0.Cells["A1"].PutValue("Data in First Sheet");
+                sheet0.Cells["A2"].PutValue(123);
+
+                // Sheet 1 - second sheet (will be omitted from PDF)
+                Worksheet sheet1 = workbook.Worksheets.Add("SecondSheet");
+                sheet1.Cells["A1"].PutValue("Data in Second Sheet (will be excluded)");
+                sheet1.Cells["A2"].PutValue(456);
+                // Optionally hide the sheet to demonstrate that SheetSet overrides visibility
+                sheet1.IsVisible = true;
+
+                // Sheet 2 - third sheet
+                Worksheet sheet2 = workbook.Worksheets.Add("ThirdSheet");
+                sheet2.Cells["A1"].PutValue("Data in Third Sheet");
+                sheet2.Cells["A2"].PutValue(789);
+
+                // ------------------------------------------------------------
+                // 2. Configure PDF save options with a specific SheetSet
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Create a SheetSet that includes only sheet indexes 0 and 2 (first and third sheets)
+                // Sheet indexes are zero‑based.
+                SheetSet selectedSheets = new SheetSet(new int[] { 0, 2 });
+                pdfOptions.SheetSet = selectedSheets;
+
+                // Optional: set additional PDF options (e.g., one page per sheet)
+                pdfOptions.OnePagePerSheet = true;
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as a single PDF containing only the selected sheets
+                // ------------------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully created at: {outputPdfPath}");
+                Console.WriteLine("Included sheets:");
+                foreach (int idx in new int[] { 0, 2 })
                 {
-                    // Specify the worksheets to export (zero‑based indices)
-                    SheetSet = new SheetSet(new int[] { 0, 2, 4 })
-                };
-
-                // Save the selected sheets as a single PDF file
-                workbook.Save(outputFile, pdfOptions);
-                Console.WriteLine($"PDF saved successfully to '{outputFile}'.");
+                    Console.WriteLine($" - Index {idx}: {workbook.Worksheets[idx].Name}");
+                }
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Report any errors that occur during processing
+                Console.Error.WriteLine("An error occurred while creating the PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,69 +1,86 @@
-// Title: C# Aspose.Cells example: verify that specific cells contain data in an existing .xlsx workbook
-// Common Searches: C# Aspose.Cells check if cell A1 has a value in an existing Excel file | How to validate non‑empty cells B2 and C3 using Aspose.Cells for .NET | Programmatically confirm presence of specific cells before opening Excel with Aspose.Cells | Aspose.Cells .NET read cell addresses and test for empty values | Load workbook with Aspose.Cells and verify cell data in C#
-// Tags: Aspose.Cells load workbook .xlsx | Aspose.Cells read cell value C# | Aspose.Cells check cell emptiness | Aspose.Cells verify specific cell addresses | Aspose.Cells handle missing file exception
+// Title: Create an Excel workbook, add cell watches, save and reload to verify the watch window using Aspose.Cells for .NET (C#)
+// Common Searches: how to add cell watches to an Excel file with Aspose.Cells C# | verify that cell watches persist after saving a workbook using Aspose.Cells | Aspose.Cells example for checking watch window entries after reopening a workbook | C# code to enumerate CellWatch objects from a loaded Excel workbook | save workbook with cell watches and read them back using Aspose.Cells .NET
+// Tags: Aspose.Cells cell watch API | cell watch persistence .NET | retrieve CellWatch collection C# | watch window verification Aspose.Cells | save workbook with cell watches
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample creates a new workbook, adds cell watches to cells B2 and C3, saves the file as WatchDemo.xlsx, reloads the workbook, iterates through the CellWatches collection to confirm the specified watches exist, and prints verification results.
+class Program
 {
-    // The sample loads an existing .xlsx workbook using Aspose.Cells for .NET, accesses the first worksheet, iterates over the cell addresses A1, B2, and C3, and reports whether each cell contains a non‑empty value, with proper file‑existence checks and exception handling.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string filePath = "WatchDemo.xlsx";
+
+        try
         {
-            // Path to the workbook file
-            string filePath = @"C:\Temp\MyWorkbook.xlsx";
+            // -------------------------------------------------
+            // Step 1: Create a workbook and add cell watches
+            // -------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            try
+            // Populate some sample data
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B2"].PutValue("WatchMe");
+            sheet.Cells["C3"].PutValue(12345);
+            sheet.Cells["D4"].PutValue(DateTime.Now);
+
+            // Add watches for B2 and C3
+            int watchIndexB2 = sheet.CellWatches.Add("B2");
+            int watchIndexC3 = sheet.CellWatches.Add("C3");
+
+            // Optional: display added watch info
+            Console.WriteLine($"Added watch for B2 at index {watchIndexB2}");
+            Console.WriteLine($"Added watch for C3 at index {watchIndexC3}");
+
+            // Save the workbook
+            workbook.Save(filePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{filePath}'.");
+
+            // -------------------------------------------------
+            // Step 2: Re-open the workbook and verify watches
+            // -------------------------------------------------
+            Workbook loadedWorkbook = new Workbook(filePath);
+            Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+            // Expected cell names
+            string[] expectedWatches = { "B2", "C3" };
+            bool allFound = true;
+
+            foreach (string cellName in expectedWatches)
             {
-                // Ensure the file exists before loading
-                if (!File.Exists(filePath))
+                bool found = false;
+                foreach (CellWatch watch in loadedSheet.CellWatches)
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Get the first worksheet (or any specific worksheet you need)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define the cell addresses you expect to find
-                string[] expectedCells = new string[] { "A1", "B2", "C3" };
-
-                // Verify each expected cell is present (has a non‑empty value)
-                foreach (string address in expectedCells)
-                {
-                    bool found = false;
-
-                    // Retrieve the cell by its address
-                    Cell cell = sheet.Cells[address];
-
-                    // Consider the cell present if it contains any value
-                    if (cell != null && cell.Value != null && !string.IsNullOrEmpty(cell.Value.ToString()))
+                    if (string.Equals(watch.CellName, cellName, StringComparison.OrdinalIgnoreCase))
                     {
                         found = true;
-                    }
-
-                    // Output verification result
-                    if (found)
-                    {
-                        Console.WriteLine($"Cell {address} is present and contains data.");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Cell {address} is NOT present or empty.");
+                        Console.WriteLine($"Watch verified: {cellName} (Row={watch.Row}, Column={watch.Column})");
+                        break;
                     }
                 }
+
+                if (!found)
+                {
+                    allFound = false;
+                    Console.WriteLine($"ERROR: Watch for cell '{cellName}' NOT found.");
+                }
             }
-            catch (Exception ex)
+
+            if (allFound)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("All specified cells are present in the Watch Window.");
             }
+            else
+            {
+                Console.WriteLine("One or more specified cells are missing from the Watch Window.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An exception occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

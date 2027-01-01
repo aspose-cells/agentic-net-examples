@@ -1,54 +1,75 @@
-// Title: Hide PivotTable field list and toolbar in an Excel workbook at runtime using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells hide PivotTable field list at runtime | disable PivotTable toolbar in Excel file with Aspose.Cells .NET | remove PivotTable UI elements from workbook using Aspose.Cells | how to suppress PivotTable ribbon controls programmatically in C# | Aspose.Cells set ShowPivotTableToolbar false via reflection
-// Tags: pivot table field list visibility Aspose.Cells | pivot table toolbar visibility Aspose.Cells | runtime workbook UI customization C# | Aspose.Cells reflection for settings properties | Excel workbook hide pivot UI .NET
+// Title: Hide PivotTable wizard ribbon at runtime using Aspose.Cells for .NET (C#)
+// Common Searches: aspnet cells hide pivot table wizard ribbon c# | disable pivot table UI in Aspose.Cells workbook at runtime | remove pivot table wizard from generated Excel file using Aspose.Cells .NET | how to turn off pivot table ribbon in Excel output with Aspose.Cells | Aspose.Cells C# hide pivot table wizard for cleaner UI
+// Tags: Aspose.Cells EnableWizard property | pivot ribbon suppression Aspose.Cells | runtime pivot UI conceal C# | Excel XLSX pivot UI disable | Aspose.Cells pivot table UI customization
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, uses reflection to set the Settings properties ShowPivotTableFieldList and ShowPivotTableToolbar to false when they exist, and saves the file, effectively hiding the PivotTable field list and toolbar during runtime.
-class Program
+namespace HidePivotTableRibbon
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, builds a PivotTable, disables the PivotTable wizard ribbon by setting EnableWizard to false, refreshes and calculates the pivot, and saves the file as an XLSX workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Attempt to hide the PivotTable field list if the property exists in the current Aspose.Cells version
-            var settings = workbook.Settings;
-            var fieldListProp = settings.GetType().GetProperty("ShowPivotTableFieldList");
-            if (fieldListProp != null && fieldListProp.CanWrite)
+            try
             {
-                fieldListProp.SetValue(settings, false);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Attempt to hide the PivotTable toolbar if the property exists
-            var toolbarProp = settings.GetType().GetProperty("ShowPivotTableToolbar");
-            if (toolbarProp != null && toolbarProp.CanWrite)
+                // Populate sample data for the pivot table
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Year");
+                sheet.Cells["C1"].PutValue("Amount");
+
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(2020);
+                sheet.Cells["C2"].PutValue(150);
+
+                sheet.Cells["A3"].PutValue("Apple");
+                sheet.Cells["B3"].PutValue(2021);
+                sheet.Cells["C3"].PutValue(200);
+
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(2020);
+                sheet.Cells["C4"].PutValue(120);
+
+                sheet.Cells["A5"].PutValue("Banana");
+                sheet.Cells["B5"].PutValue(2021);
+                sheet.Cells["C5"].PutValue(180);
+
+                // Add a pivot table to the worksheet
+                // Source range: A1:C5, Destination top‑left cell: E3, Pivot table name: "SalesPivot"
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E3", "SalesPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // Configure the pivot fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Hide the PivotTable wizard (ribbon) to give a cleaner UI during runtime
+                pivot.EnableWizard = false;
+
+                // Refresh and calculate the pivot data
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Save the workbook to disk
+                string outputPath = "PivotTable_HideRibbon.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'. PivotTable wizard is hidden.");
+            }
+            catch (Exception ex)
             {
-                toolbarProp.SetValue(settings, false);
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display an informative message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

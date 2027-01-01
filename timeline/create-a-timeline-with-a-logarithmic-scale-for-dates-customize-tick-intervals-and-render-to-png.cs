@@ -1,105 +1,93 @@
-// Title: Create an Aspose.Cells PivotTable Timeline with logarithmic date scale, custom tick intervals, and export to PNG using C#
-// Common Searches: how to add a timeline to a pivot table with Aspose.Cells in C# | setting a logarithmic date scale on an Aspose.Cells timeline control | customizing tick intervals for an Aspose.Cells timeline | exporting a worksheet that contains a timeline to PNG with Aspose.Cells | high‑resolution PNG rendering of Aspose.Cells worksheets in .NET
-// Tags: Aspose.Cells timeline logarithmic scaling | Aspose.Cells timeline tick interval configuration | Aspose.Cells render worksheet to PNG | Aspose.Cells pivot table timeline integration | Aspose.Cells image rendering options C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
-using Aspose.Cells.Pivot;
-using Aspose.Cells.Timelines;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsTimelineDemo
+namespace TimelineLogScaleDemo
 {
-    // The example creates a workbook, fills it with sample order data, builds a pivot table, adds a timeline linked to the OrderDate field, shows where to configure a logarithmic date scale and custom tick intervals, and renders each worksheet page to high‑resolution PNG images while saving the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPng = "TimelineLogScale.png";
+
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample date data
+                // ------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // 2. Populate sample data that includes a date column
-                sheet.Cells["A1"].PutValue("OrderDate");
-                sheet.Cells["B1"].PutValue("Category");
-                sheet.Cells["C1"].PutValue("Sales");
+                // Header
+                cells["A1"].PutValue("Date");
+                cells["B1"].PutValue("Value");
 
-                DateTime startDate = new DateTime(2022, 1, 1);
+                // Sample dates (spanning several months) and random values
+                DateTime startDate = new DateTime(2023, 1, 1);
                 Random rnd = new Random();
+
                 for (int i = 0; i < 30; i++)
                 {
-                    DateTime orderDate = startDate.AddDays(rnd.Next(1, 10) * i);
-                    sheet.Cells[i + 2, 0].PutValue(orderDate);
-                    sheet.Cells[i + 2, 1].PutValue("Category " + ((i % 3) + 1));
-                    sheet.Cells[i + 2, 2].PutValue(rnd.Next(100, 1000));
+                    // Increment date by 4 days each row
+                    DateTime curDate = startDate.AddDays(i * 4);
+                    Cell dateCell = cells[i + 1, 0];
+                    dateCell.PutValue(curDate);
+
+                    // Apply a built‑in date number format (Excel serial number)
+                    Style style = dateCell.GetStyle();
+                    style.Number = 14; // Built‑in date format
+                    dateCell.SetStyle(style);
+
+                    cells[i + 1, 1].PutValue(rnd.Next(10, 100));
                 }
 
-                // 3. Create a pivot table based on the data
-                string sourceRange = "A1:C31";
-                string destCell = "E3";
+                // ------------------------------------------------------------
+                // 2. Add a line chart that will act as our "timeline"
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Logarithmic Date Timeline";
 
-                // Use overload with isXlsClassic flag (true) to preserve classic behavior
-                int pivotIndex = sheet.PivotTables.Add(sourceRange, destCell, "SalesPivot", true);
-                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+                // Set the data source for the series
+                chart.NSeries.Add("B2:B31", true);
+                chart.NSeries.CategoryData = "A2:A31";
 
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable.AddFieldToArea(PivotFieldType.Column, "OrderDate");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+                // ------------------------------------------------------------
+                // 3. Configure the category (date) axis for logarithmic scaling
+                // ------------------------------------------------------------
+                Axis categoryAxis = chart.CategoryAxis;
+                categoryAxis.IsLogarithmic = true;          // Enable logarithmic scale
+                categoryAxis.LogBase = 10;                  // Log base (optional)
 
-                // Refresh and calculate pivot data
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
+                // Major unit on a log scale corresponds to one log step (10^1 = 10 days)
+                categoryAxis.MajorUnit = 1;
 
-                // 4. Add a timeline control for the date field of the pivot table
-                // The Add method returns the index of the newly created timeline
-                int timelineIndex = sheet.Timelines.Add(pivotTable, 2, 6, "OrderDate");
-                Timeline timeline = sheet.Timelines[timelineIndex];
+                // Show minor ticks
+                categoryAxis.MinorTickMark = TickMarkType.Inside;
 
-                // 5. Placeholder for future timeline configuration (e.g., logarithmic scale, tick interval)
-                try
+                // Note: Minimum, Maximum and NumberFormat are not supported for CategoryAxis
+                // in the current Aspose.Cells version, so they are omitted.
+
+                // ------------------------------------------------------------
+                // 4. Render the chart to a PNG image
+                // ------------------------------------------------------------
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPng));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Example (if supported in future versions):
-                    // timeline.LogarithmicScale = true;
-                    // timeline.TickInterval = TimeSpan.FromDays(7);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Warning: Timeline configuration failed. Details: " + ex.Message);
-                }
-
-                // 6. Render the worksheet (including the timeline) to PNG images
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                {
-                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
-                    HorizontalResolution = 300,
-                    VerticalResolution = 300,
-                    OnePagePerSheet = false
-                };
-
-                SheetRender renderer = new SheetRender(sheet, imgOptions);
-                int pageCount = renderer.PageCount;
-                Console.WriteLine($"Worksheet renders to {pageCount} page(s).");
-
-                for (int page = 0; page < pageCount; page++)
-                {
-                    string pngPath = $"Timeline_Page_{page + 1}.png";
-                    renderer.ToImage(page, pngPath);
-                    Console.WriteLine($"Rendered page {page + 1} to {pngPath}");
+                    Directory.CreateDirectory(outputDir);
                 }
 
-                // 7. Save the workbook to verify the timeline is persisted
-                string workbookPath = "TimelineDemo.xlsx";
-                workbook.Save(workbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {workbookPath}");
+                // Save the chart directly to a PNG file
+                chart.ToImage(outputPng);
 
-                Console.WriteLine("Processing completed.");
+                Console.WriteLine($"Timeline chart with logarithmic date axis saved to \"{outputPng}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: " + ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

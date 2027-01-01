@@ -1,83 +1,72 @@
-// Title: Apply a Top 10 filter to a pivot table row field with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# code to show only the top 10 items in a pivot table row field | How to filter a pivot table row field by highest values using Aspose.Cells .NET | C# example for applying Top 10 auto‑show on Excel pivot tables with Aspose | Set a Top 10 value filter on a pivot row field programmatically in .NET | Using Aspose.Cells to limit pivot row items to the top 10 based on values
-// Tags: Aspose.Cells pivot top10 auto show | C# filter pivot row field by value | Excel pivot table item filtering Aspose.Cells | Aspose.Cells .NET apply top values filter | programmatic top 10 filter for pivot tables | C# Excel pivot row field top items
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsExample
+namespace AsposeCellsTop10FilterDemo
 {
-    // The sample loads an existing workbook, checks for a pivot table and at least one row field, retrieves the first row field, and demonstrates (via a commented line) how to apply a Top 10 auto‑show filter based on values using Aspose.Cells for .NET. It then saves the workbook, handling missing files, directory creation, and runtime exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Path where the resulting workbook will be saved
+            const string outputPath = "Top10FilterPivot.xlsx";
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate sample data for the pivot table
+                //    Columns: Category, Item, Amount
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Item");
+                sheet.Cells["C1"].PutValue("Amount");
+
+                string[] categories = { "Fruit", "Fruit", "Fruit", "Vegetable", "Vegetable", "Vegetable", "Beverage", "Beverage", "Beverage" };
+                string[] items = { "Apple", "Banana", "Orange", "Carrot", "Broccoli", "Spinach", "Tea", "Coffee", "Juice" };
+                double[] amounts = { 1200, 850, 950, 400, 300, 250, 600, 1100, 750 };
+
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
+                    int row = i + 2; // Data starts at row 2 (1‑based)
+                    sheet.Cells[$"A{row}"].PutValue(categories[i]);
+                    sheet.Cells[$"B{row}"].PutValue(items[i]);
+                    sheet.Cells[$"C{row}"].PutValue(amounts[i]);
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // 3. Add a pivot table covering the data range
+                //    Destination top‑left cell is E3 (zero‑based row 2, column 4)
+                string sourceRange = "A1:C10"; // includes header row + 9 data rows
+                var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                PivotTable pivot = sheet.PivotTables.Add(sourceRange, 2, 4, options);
+                pivot.Name = "SalesPivot";
 
-                // Access the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // 4. Configure the pivot table fields
+                //    Row field: Category
+                //    Data field: Amount (sum)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // Ensure there is at least one pivot table
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    Console.WriteLine("No pivot tables found on the first worksheet.");
-                    return;
-                }
+                // 5. Apply a Top 10 filter on the row field (Category)
+                //    Show the 10 highest categories by the aggregated Amount.
+                PivotField rowField = pivot.RowFields[0];
+                // FilterTop10(itemCount, filterType, isTop, percent)
+                // Using PivotFilterType.Sum for aggregation, not a percentage filter.
+                rowField.FilterTop10(10, PivotFilterType.Sum, true, 0);
 
-                // Get the first pivot table on the worksheet (adjust index if needed)
-                PivotTable pivotTable = worksheet.PivotTables[0];
+                // 6. Refresh the pivot cache and calculate the pivot data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-                // Ensure there is at least one row field
-                if (pivotTable.RowFields.Count == 0)
-                {
-                    Console.WriteLine("The pivot table does not contain any row fields.");
-                    return;
-                }
-
-                // Assume the row field we want to filter is the first row field
-                PivotField rowField = pivotTable.RowFields[0];
-
-                // Apply Top 10 filter: show top 10 items based on values
-                // Note: The AutoShowField enum may not be available in some versions of Aspose.Cells.
-                // If unavailable, this line can be omitted or replaced with alternative filtering logic.
-                // rowField.Top10AutoShow(true, 10, AutoShowField.Value);
-
-                // Save the modified workbook
-                try
-                {
-                    // Ensure the output directory exists
-                    string outputDir = Path.GetDirectoryName(outputPath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to {outputPath}");
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-                }
+                // 7. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the pivot table with Top 10 filter:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

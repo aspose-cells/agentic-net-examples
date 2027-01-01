@@ -1,33 +1,69 @@
-// Title: Protect an Excel worksheet in C# with Aspose.Cells: block column insertion while keeping column resizing enabled
-// Common Searches: Aspose.Cells C# protect worksheet but allow column resizing | disable column insert in protected Excel sheet using Aspose.Cells .NET | how to enable column width changes on a protected worksheet with Aspose.Cells | set worksheet protection options to prevent inserting columns in C# | Aspose.Cells protect sheet without restricting column resize for end users
-// Tags: worksheet protection disable column insert Aspose.Cells | allow column resizing on protected sheet C# | Aspose.Cells Protect method column insert restriction | Excel worksheet protection options .NET | Aspose.Cells column resize permission with protection
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first worksheet, applies full protection with a password using the Protect method, and saves the workbook as ProtectedSheet.xlsx, handling any exceptions that may occur.
-class Program
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Paths for input (optional) and output files
+            string inputPath = "input.xlsx";
+            string outputPath = "output_protected.xlsx";
 
-            // Get the first worksheet
-            var sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load an existing workbook if it exists; otherwise create a new one
+                Workbook workbook = File.Exists(inputPath) ? new Workbook(inputPath) : new Workbook();
 
-            // Protect the worksheet with a password.
-            // The overload requires the old password (empty if none) and the new password.
-            sheet.Protect(ProtectionType.All, "", "myPassword");
+                // Access the first worksheet (you can change the index or name as needed)
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save("ProtectedSheet.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // ------------------------------------------------------------
+                // OPTIONAL: Add some sample data so the file is not empty
+                // ------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apples");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Oranges");
+                sheet.Cells["B3"].PutValue(15);
+
+                // ------------------------------------------------------------
+                // Protect the worksheet
+                // ------------------------------------------------------------
+                // Protect the sheet with a password. Using ProtectionType.All sets a baseline
+                // protection where all actions are disallowed; we will then enable the ones we want.
+                sheet.Protect(ProtectionType.All, "SecretPassword", null);
+
+                // ------------------------------------------------------------
+                // Configure allowed actions while the sheet is protected
+                // ------------------------------------------------------------
+                // Disable column insertion
+                sheet.Protection.AllowInsertingColumn = false;
+
+                // Allow column resizing (this is considered formatting of columns)
+                sheet.Protection.AllowFormattingColumn = true;
+
+                // (Optional) You may also want to allow users to select unlocked cells
+                sheet.Protection.AllowSelectingUnlockedCell = true;
+
+                // ------------------------------------------------------------
+                // Save the protected workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook has been saved to \"{outputPath}\" with the following protection settings:");
+                Console.WriteLine($"  AllowInsertingColumn      : {sheet.Protection.AllowInsertingColumn}");
+                Console.WriteLine($"  AllowFormattingColumn    : {sheet.Protection.AllowFormattingColumn}");
+                Console.WriteLine($"  AllowSelectingUnlockedCell: {sheet.Protection.AllowSelectingUnlockedCell}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

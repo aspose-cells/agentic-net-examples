@@ -1,76 +1,93 @@
-// Title: Read row freeze count from a JSON config and apply FreezePanes in Aspose.Cells for .NET
-// Common Searches: how to read freeze rows value from a JSON file and set FreezePanes with Aspose.Cells C# | Aspose.Cells freeze top rows based on external configuration in .NET | C# load JSON settings to freeze rows in an Excel worksheet using Aspose.Cells | dynamic FreezePanes in Aspose.Cells using config.json | apply row freeze panes at runtime with Aspose.Cells and a JSON config
-// Tags: JSON-driven FreezePanes with Aspose.Cells | dynamic row freeze in Excel using Aspose.Cells | read freeze rows from config file C# | apply FreezePanes at runtime Aspose.Cells | configurable worksheet freeze panes .NET
-
 using System;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-// The example reads a JSON configuration file (config.json) to obtain a "FreezeRows" value, loads an input.xlsx workbook with Aspose.Cells, and if the value is greater than zero, calls Worksheet.FreezePanes to freeze that number of rows before saving the workbook as output.xlsx.
-class Program
+namespace FreezePanesDemo
 {
-    static void Main()
+    // Configuration model matching the JSON structure
+    public class FreezeConfig
     {
-        // Path to the configuration file (JSON format)
-        // Example content: { "FreezeRows": 5 }
-        const string configPath = "config.json";
+        public int FreezeRows { get; set; } = 0;      // Number of rows to freeze (top pane)
+        public int FreezeColumns { get; set; } = 0;   // Number of columns to freeze (left pane)
+        public string InputFile { get; set; } = "input.xlsx";   // Path to source workbook
+        public string OutputFile { get; set; } = "output_frozen.xlsx"; // Path to save result
+    }
 
-        // Default number of rows to freeze
-        int freezeRows = 0;
-
-        // Load and parse the configuration file
-        try
+    class Program
+    {
+        static void Main(string[] args)
         {
-            if (File.Exists(configPath))
+            try
             {
-                string json = File.ReadAllText(configPath);
-                using JsonDocument doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("FreezeRows", out JsonElement element) &&
-                    element.TryGetInt32(out int value))
+                // Determine configuration file location
+                string configPath = "config.json";
+                if (args.Length > 0)
                 {
-                    freezeRows = value;
+                    configPath = args[0];
                 }
+
+                if (!File.Exists(configPath))
+                {
+                    Console.Error.WriteLine($"Configuration file not found: {configPath}");
+                    return;
+                }
+
+                // Read and deserialize configuration
+                FreezeConfig config = JsonSerializer.Deserialize<FreezeConfig>(File.ReadAllText(configPath));
+                if (config == null)
+                {
+                    Console.Error.WriteLine("Failed to parse configuration.");
+                    return;
+                }
+
+                // Validate configuration values
+                if (config.FreezeRows < 0 || config.FreezeColumns < 0)
+                {
+                    Console.Error.WriteLine("FreezeRows and FreezeColumns must be non‑negative integers.");
+                    return;
+                }
+
+                if (!File.Exists(config.InputFile))
+                {
+                    Console.Error.WriteLine($"Input workbook not found: {config.InputFile}");
+                    return;
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(config.InputFile);
+                Worksheet worksheet = workbook.Worksheets[0]; // operate on the first sheet
+
+                // Determine the cell that marks the freeze point.
+                // FreezeRows rows means the first (FreezeRows) rows stay visible; the freeze point is the row after them.
+                // Same logic for columns.
+                int freezeRowIndex = config.FreezeRows;      // zero‑based index of the row where the split occurs
+                int freezeColumnIndex = config.FreezeColumns; // zero‑based index of the column where the split occurs
+
+                // If both rows and columns are zero, nothing to freeze.
+                if (freezeRowIndex == 0 && freezeColumnIndex == 0)
+                {
+                    Console.WriteLine("No rows or columns specified to freeze. Workbook will be saved unchanged.");
+                }
+                else
+                {
+                    // Use the overload that takes row, column, freezedRows, freezedColumns.
+                    // The first two parameters specify the cell where the split occurs (zero‑based).
+                    // The last two specify how many rows/columns are frozen in the top‑left pane.
+                    worksheet.FreezePanes(freezeRowIndex, freezeColumnIndex, config.FreezeRows, config.FreezeColumns);
+                    Console.WriteLine($"Applied FreezePanes: {config.FreezeRows} rows, {config.FreezeColumns} columns.");
+                }
+
+                // Save the modified workbook
+                workbook.Save(config.OutputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {config.OutputFile}");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error reading configuration: {ex.Message}");
-        }
-
-        // Path to the input workbook
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists before loading
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0]; // work with the first worksheet
-
-            // Apply freeze panes based on the configuration
-            // FreezePanes(row, column, totalRows, totalColumns) freezes rows above 'row' and columns left of 'column'.
-            if (freezeRows > 0)
+            catch (Exception ex)
             {
-                // 'row' is the first unfrozen row (1‑based). 'totalRows' is the number of rows to freeze.
-                // We freeze only rows, so totalColumns is set to 0.
-                sheet.FreezePanes(freezeRows + 1, 1, freezeRows, 0);
+                // Unhandled exceptions are reported with full details.
+                Console.Error.WriteLine($"An error occurred: {ex.GetType().Name} - {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            const string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 }

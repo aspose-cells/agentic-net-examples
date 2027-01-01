@@ -1,6 +1,6 @@
-// Title: Extract embedded graphic background from an ODS worksheet and save it as PNG using Aspose.Cells for .NET
-// Common Searches: how to extract an ODS worksheet background image to PNG with Aspose.Cells .NET | C# retrieve embedded ODS page background graphic using Aspose.Cells | save ODS page background as a PNG file in a .NET application | Aspose.Cells example for extracting ODS background stream and writing to PNG | extract graphic background from first worksheet of ODS using Aspose.Cells
-// Tags: ODSPageBackground extraction Aspose.Cells | embedded ODS graphic to PNG C# | Aspose.Cells ODS background image handling | write ODS background stream to file .NET | convert ODS page background to PNG using Aspose.Cells
+// Title: Extract the graphic background from an ODS worksheet and save it as a PNG using Aspose.Cells for .NET
+// Common Searches: how to extract a worksheet background image from an ODS file with Aspose.Cells .NET | C# code to retrieve ODS page graphic background and write to PNG | Aspose.Cells OdsPageBackground graphic data extraction example | save ODS worksheet background as PNG using Aspose.Cells library | extract raw graphic stream from ODS workbook in C#
+// Tags: extract ODS page background Aspose.Cells | save ODS graphic background as PNG C# | OdsPageBackground graphic data retrieval | Aspose.Cells ODS background image extraction | write ODS background byte array to file | C# ODS worksheet background extraction
 
 using System;
 using System.IO;
@@ -9,70 +9,81 @@ using Aspose.Cells.Ods;
 
 namespace ExtractOdsGraphicBackground
 {
-    // The sample validates command‑line arguments, loads an ODS workbook with Aspose.Cells, accesses the first worksheet's ODSPageBackground, confirms the background is an embedded graphic, reads the PNG byte array, and writes it directly to the specified output file.
+    // The example loads an ODS workbook with Aspose.Cells, accesses the first worksheet's OdsPageBackground, confirms it is a graphic type, extracts the raw image bytes, and writes them directly to a PNG file specified by the user.
     class Program
     {
+        /// <param name="args">
+        /// args[0] - path to the source ODS file (required)
+        /// args[1] - path for the output PNG file (optional, defaults to "background.png" in the same folder as the source)
+        /// </param>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: ExtractOdsGraphicBackground <input.ods> <output.png>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file not found: {inputPath}");
-                return;
-            }
-
             try
             {
+                // Validate input arguments
+                if (args == null || args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
+                {
+                    Console.WriteLine("Usage: ExtractOdsGraphicBackground <source.ods> [output.png]");
+                    return;
+                }
+
+                string odsPath = args[0];
+                if (!File.Exists(odsPath))
+                {
+                    Console.WriteLine($"Error: The file \"{odsPath}\" does not exist.");
+                    return;
+                }
+
+                // Determine output path
+                string outputPath;
+                if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    outputPath = Path.Combine(Path.GetDirectoryName(odsPath) ?? Environment.CurrentDirectory,
+                                              "background.png");
+                }
+
                 // Load the ODS workbook
-                Workbook workbook = new Workbook(inputPath);
+                Workbook workbook = new Workbook(odsPath);
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: The ODS file contains no worksheets.");
+                    return;
+                }
 
-                // Assume we want the background from the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Access the first worksheet (ODS background is per‑worksheet)
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the ODS page background object
-                OdsPageBackground odsBackground = worksheet.PageSetup.ODSPageBackground;
+                // Retrieve the ODS page background object
+                OdsPageBackground odsBackground = sheet.PageSetup.ODSPageBackground;
 
-                // Check if the background is of graphic type and contains embedded data
+                // Verify that the background type is graphic
                 if (odsBackground.Type != OdsPageBackgroundType.Graphic)
                 {
                     Console.WriteLine("The worksheet does not contain a graphic background.");
                     return;
                 }
 
-                // If the graphic is linked, we need to resolve the external file.
-                // For this example we only handle embedded graphic data.
-                if (odsBackground.IsLink)
-                {
-                    Console.WriteLine("The background graphic is linked. Linked graphics are not extracted in this demo.");
-                    Console.WriteLine($"Linked graphic path: {odsBackground.LinkedGraphic}");
-                    return;
-                }
-
+                // Obtain the raw graphic data (byte array)
                 byte[] graphicData = odsBackground.GraphicData;
-
                 if (graphicData == null || graphicData.Length == 0)
                 {
-                    Console.WriteLine("No graphic data found in the ODS background.");
+                    Console.WriteLine("Graphic background data is empty.");
                     return;
                 }
 
                 // Write the graphic data directly to a PNG file.
-                // The data stored in ODS is already in PNG format when GraphicType is set to Area or Tile.
+                // ODS stores the image in its original format (commonly PNG). We assume PNG here.
                 File.WriteAllBytes(outputPath, graphicData);
-                Console.WriteLine($"Graphic background extracted successfully to: {outputPath}");
+                Console.WriteLine($"Graphic background extracted successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred while processing the ODS file: {ex.Message}");
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

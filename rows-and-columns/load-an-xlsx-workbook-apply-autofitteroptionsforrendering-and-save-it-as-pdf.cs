@@ -1,40 +1,62 @@
-// Title: How to convert an XLSX workbook to PDF using Aspose.Cells in C# (.NET)
-// Common Searches: C# Aspose.Cells convert Excel .xlsx file to PDF programmatically | Aspose.Cells save workbook as PDF with SaveFormat.Pdf in .NET | Check if Excel file exists before converting to PDF using Aspose.Cells C# | Handle exceptions when exporting Excel to PDF with Aspose.Cells | Example code for loading XLSX and exporting to PDF with Aspose.Cells
-// Tags: Aspose.Cells XLSX to PDF conversion C# | SaveFormat.Pdf workbook export Aspose.Cells | C# file existence validation before Aspose.Cells load | Aspose.Cells exception handling pattern | Excel to PDF rendering using Aspose.Cells .NET
+// Title: Auto‑fit columns with AutoFitterOptions.ForRendering and export an XLSX workbook to PDF using Aspose.Cells for .NET
+// Common Searches: C# how to auto‑fit worksheet columns for PDF rendering with Aspose.Cells | Aspose.Cells AutoFitterOptions.ForRendering example for XLSX to PDF conversion | Save Excel file as PDF after column autofit in .NET | Apply rendering‑specific column width calculation before PDF export in Aspose.Cells C# | Convert input.xlsx to output.pdf with column auto‑fit using Aspose.Cells
+// Tags: AutoFitterOptions rendering column autofit | Aspose.Cells XLSX to PDF conversion | C# column autofit for PDF export | Aspose.Cells save workbook as PDF | apply AutoFitterOptions before PDF export
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample program checks that the input.xlsx file is present, loads it into an Aspose.Cells Workbook, and then saves the workbook as output.pdf using the SaveFormat.Pdf option, with proper exception handling for robust conversion.
-class Program
+namespace AsposeCellsAutoFitPdf
 {
-    static void Main()
+    // The sample loads an XLSX workbook, creates an AutoFitterOptions object with ForRendering enabled, auto‑fits columns on each worksheet using this rendering‑specific setting, and then saves the workbook as a PDF, including basic file‑existence checks and exception handling.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            // Determine input and output file paths.
+            // If not supplied via command‑line arguments, use default names in the executable's directory.
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.pdf");
+
+            try
             {
-                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
-                return;
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                    return;
+                }
+
+                // Load the XLSX workbook.
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded. Worksheets count: {workbook.Worksheets.Count}");
+
+                // Create AutoFitterOptions and enable rendering‑specific behavior.
+                AutoFitterOptions autoFitOptions = new AutoFitterOptions
+                {
+                    // When set to true, column widths are calculated based on the rendering engine,
+                    // which yields more accurate results for PDF/HTML output.
+                    ForRendering = true
+                };
+
+                // Apply the autofit options to every worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.AutoFitColumns(autoFitOptions);
+                    Console.WriteLine($"Auto‑fitted columns in worksheet '{sheet.Name}'.");
+                }
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPath, SaveFormat.Pdf);
+                Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
             }
-
-            // Load the XLSX workbook from file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Save the workbook as a PDF document
-            workbook.Save(outputFile, SaveFormat.Pdf);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

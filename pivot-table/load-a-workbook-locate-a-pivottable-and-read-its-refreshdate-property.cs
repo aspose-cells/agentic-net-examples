@@ -1,53 +1,69 @@
-// Title: Read a PivotTable's RefreshDate from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells get pivot table refresh date from Excel file | how to retrieve PivotTable RefreshDate property with Aspose.Cells in .NET | read last refreshed timestamp of an Excel pivot table using C# | Aspose.Cells iterate worksheets and access pivot table metadata C# | check if pivot table was refreshed after loading workbook with Aspose.Cells
-// Tags: Aspose.Cells read PivotTable RefreshDate | C# load Excel workbook Aspose.Cells | iterate worksheets Aspose.Cells C# | access PivotTable collection Aspose.Cells | handle missing Excel file C# Aspose.Cells | output pivot refresh timestamp .NET
+// Title: Read the RefreshDate of a PivotTable in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get pivot table last refreshed timestamp | How to retrieve PivotTable RefreshDate property using Aspose.Cells | Read pivot table refresh date from .xlsx file in .NET | Aspose.Cells example to access PivotTable metadata RefreshDate | Find first PivotTable in workbook and read its refresh date with C#
+// Tags: aspnet aspose.cells pivottable refreshdate | c# load workbook locate pivot table | aspose.cells refresh pivot data | read pivot table metadata c# | extract first pivot table from excel workbook
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable types
+using Aspose.Cells.Pivot;
 
-// The example verifies that the input Excel file exists, loads it into an Aspose.Cells Workbook, loops through each worksheet and its PivotTableCollection, reads the RefreshDate property of every pivot table, and writes the pivot name, worksheet name, and refresh timestamp to the console, with exception handling for runtime errors.
+// The example loads an Excel file, finds the first PivotTable across all worksheets, refreshes its data to ensure the RefreshDate is populated, and then prints the PivotTable’s RefreshDate value.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        // Expect the first command‑line argument to be the path of an existing Excel file
+        if (args.Length == 0)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+            Console.WriteLine("Usage: Program.exe <path-to-workbook.xlsx>");
+            return;
+        }
+
+        string workbookPath = args[0];
+
+        if (!System.IO.File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
             return;
         }
 
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook
+            Workbook workbook = new Workbook(workbookPath);
 
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Locate the first PivotTable in the workbook
+            PivotTable pivot = FindFirstPivotTable(workbook);
+            if (pivot == null)
             {
-                // Get the collection of pivot tables on the current worksheet
-                PivotTableCollection pivotTables = sheet.PivotTables;
-
-                // Loop through each pivot table
-                foreach (PivotTable pivot in pivotTables)
-                {
-                    // Read the RefreshDate property of the pivot table
-                    DateTime refreshDate = pivot.RefreshDate;
-
-                    // Output the pivot table name, worksheet name, and its refresh date
-                    Console.WriteLine(
-                        $"Pivot Table '{pivot.Name}' in worksheet '{sheet.Name}' was refreshed on: {refreshDate}");
-                }
+                Console.WriteLine("No PivotTable was found in the supplied workbook.");
+                return;
             }
+
+            // Refresh the pivot so that RefreshDate is populated
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Read and display the RefreshDate property
+            DateTime refreshDate = pivot.RefreshDate;
+            Console.WriteLine($"PivotTable \"{pivot.Name}\" RefreshDate: {refreshDate:u}");
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
+    }
+
+    // Helper method to return the first PivotTable found across all worksheets
+    private static PivotTable FindFirstPivotTable(Workbook workbook)
+    {
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            PivotTableCollection pivots = sheet.PivotTables;
+            if (pivots != null && pivots.Count > 0)
+            {
+                return pivots[0];
+            }
+        }
+        return null;
     }
 }

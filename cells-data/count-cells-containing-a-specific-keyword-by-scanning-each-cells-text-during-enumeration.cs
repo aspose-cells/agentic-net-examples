@@ -1,82 +1,69 @@
-// Title: Count cells that contain a specific keyword in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells count cells with a given text in an XLSX file | how to enumerate all worksheets and find keyword occurrences with Aspose.Cells | scan used range for a word and get total matches using Aspose.Cells in .NET | Aspose.Cells retrieve number of cells that include a specific string C# | search text in Excel cells and count matches with Aspose.Cells API
-// Tags: keyword occurrence counting Aspose.Cells | worksheet enumeration used range Aspose.Cells | string cell scanning Aspose.Cells C# | excel workbook loading error handling Aspose.Cells | text match within cells Aspose.Cells
+// Title: Count case‑insensitive keyword occurrences in all cells of an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to count case‑insensitive keyword occurrences in an Excel file with Aspose.Cells C# | C# Aspose.Cells enumerate used cells and search for a string across all worksheets | search for a specific word in every cell of a .xlsx and get total count using Aspose.Cells | Aspose.Cells count cells that contain a given keyword in a workbook | C# program to find and tally cells containing a particular text in Excel with Aspose.Cells
+// Tags: keyword occurrence count Aspose.Cells | enumerate used cells .xlsx C# | cell StringValue API Aspose.Cells | search text across worksheets Aspose.Cells | case‑insensitive text match Excel C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an XLSX workbook with Aspose.Cells, safely handling missing files and loading errors, iterates through every worksheet's used range, checks each string‑type cell for a specified keyword, increments a counter for each match, and outputs the total number of cells containing the keyword.
+// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range using MaxDataRow and MaxDataColumn, reads each cell's displayed text via the StringValue property, performs a case‑insensitive search for a supplied keyword, increments a counter for each matching cell, and prints the total number of cells containing the keyword, while handling missing files and runtime exceptions.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the Excel file and the keyword to search for
-        string filePath = "input.xlsx";
-        string keyword = "TargetKeyword";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        // Expect two arguments: path to the Excel file and the keyword to search for.
+        if (args.Length < 2)
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
+            Console.WriteLine("Usage: Program.exe <excelFilePath> <keyword>");
             return;
         }
 
-        Workbook workbook = null;
+        string excelFilePath = args[0];
+        string keyword = args[1];
+
+        if (!File.Exists(excelFilePath))
+        {
+            Console.WriteLine($"Error: The file \"{excelFilePath}\" does not exist.");
+            return;
+        }
 
         try
         {
-            // Load the workbook (load rule)
-            workbook = new Workbook(filePath);
-        }
-        catch (CellsException ex)
-        {
-            // Handle cases such as password‑protected files or corrupted workbooks
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-        catch (Exception ex)
-        {
-            // General exception handling
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-            return;
-        }
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(excelFilePath);
 
-        // Counter for cells containing the keyword
-        int count = 0;
+            int matchingCellCount = 0;
 
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Cells cells = sheet.Cells;
-
-            // Determine the used range of the worksheet
-            int maxRow = cells.MaxDataRow;
-            int maxColumn = cells.MaxDataColumn;
-
-            // Scan each cell within the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Iterate through each worksheet in the workbook.
+            foreach (Worksheet worksheet in workbook.Worksheets)
             {
-                for (int col = 0; col <= maxColumn; col++)
+                // Use MaxDataRow/MaxDataColumn to limit enumeration to used cells.
+                int maxRow = worksheet.Cells.MaxDataRow;
+                int maxCol = worksheet.Cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    Cell cell = cells[row, col];
-
-                    // Process only string cells
-                    if (cell.Type == CellValueType.IsString)
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        string text = cell.StringValue;
+                        Cell cell = worksheet.Cells[row, col];
 
-                        // Increment count if the cell text contains the keyword
-                        if (!string.IsNullOrEmpty(text) && text.Contains(keyword))
+                        // Retrieve the cell's displayed text. This works for values, formulas, and rich text.
+                        string cellText = cell.StringValue;
+
+                        if (!string.IsNullOrEmpty(cellText) &&
+                            cellText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            count++;
+                            matchingCellCount++;
                         }
                     }
                 }
             }
-        }
 
-        // Output the total count
-        Console.WriteLine($"Number of cells containing \"{keyword}\": {count}");
+            Console.WriteLine($"Keyword \"{keyword}\" was found in {matchingCellCount} cell(s) across the workbook \"{Path.GetFileName(excelFilePath)}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+        }
     }
 }

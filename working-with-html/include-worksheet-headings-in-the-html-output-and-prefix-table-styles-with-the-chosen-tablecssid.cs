@@ -1,47 +1,97 @@
-// Title: Include worksheet headers in HTML export and set a custom TableCssId with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells how to include worksheet headings when saving Excel as HTML | Aspose.Cells HtmlSaveOptions set TableCssId to prefix generated table styles | export Excel worksheet headers to HTML using Aspose.Cells .NET | custom CSS identifier for HTML tables created by Aspose.Cells | why is ExportWorksheetHeaders property unavailable in Aspose.Cells HtmlSaveOptions
-// Tags: Aspose.Cells HtmlSaveOptions TableCssId | export worksheet headers to HTML Aspose.Cells | custom CSS ID for generated HTML tables Aspose.Cells | C# save Excel as HTML with headings Aspose.Cells | Aspose.Cells HTML export include column headers
+// Title: Generate HTML from an Excel workbook with worksheet headings and prefixed table CSS using Aspose.Cells for .NET
+// Common Searches: how to export Excel to HTML with row and column headings using Aspose.Cells C# | Aspose.Cells HtmlSaveOptions set TableCssId to avoid CSS conflicts | C# example for including worksheet headers in HTML output with Aspose.Cells | customize CSS class prefix for tables when converting XLSX to HTML in .NET | save workbook as HTML with ExportHeadings enabled in Aspose.Cells
+// Tags: HtmlSaveOptions ExportHeadings Aspose.Cells | TableCssId custom CSS prefix Aspose.Cells | Excel to HTML conversion with worksheet headings | C# Aspose.Cells HTML export settings | prevent CSS collisions in Aspose.Cells HTML output
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, configures HtmlSaveOptions with a TableCssId to prefix the CSS of generated tables, and saves the workbook as HTML. It demonstrates how to ensure worksheet headings appear in the HTML output and notes that the ExportWorksheetHeaders property is not present in the current API version.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The sample loads an existing workbook (or creates one if missing), configures HtmlSaveOptions to include row and column headings and to prefix generated table CSS classes with a custom ID, then saves the workbook as an HTML file while logging the applied settings and handling errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input workbook exists; create a simple one if missing
-            if (!File.Exists(inputPath))
+            // Input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
+
+            try
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                tempWb.Save(inputPath);
-                Console.WriteLine($"Created placeholder workbook: {inputPath}");
+                // Load existing workbook or create a sample one if the file is missing
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                else
+                {
+                    Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
+                    workbook = CreateSampleWorkbook();
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved to '{inputPath}'.");
+                }
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Include row/column headings in the HTML output
+                    ExportHeadings = true,
+
+                    // Prefix generated table CSS classes to avoid style collisions
+                    TableCssId = "MyTable"
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML at '{outputPath}'.");
+                Console.WriteLine("HTML export settings:");
+                Console.WriteLine($"  ExportHeadings = {htmlOptions.ExportHeadings}");
+                Console.WriteLine($"  TableCssId = \"{htmlOptions.TableCssId}\"");
             }
-
-            // Load the workbook from the file
-            var workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            var htmlOptions = new HtmlSaveOptions
+            catch (Exception ex)
             {
-                // ExportWorksheetHeaders property is not available in the current API version
-                TableCssId = "myTableStyle" // prefix table styles with this ID
-            };
-
-            // Save the workbook as an HTML file with the specified options
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved as HTML: {outputPath}");
+                // Report any errors without suppressing them
+                Console.WriteLine("An error occurred during the HTML export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Add header row
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Category");
+            cells["C1"].PutValue("Price");
+
+            // Add some sample data
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue("Fruit");
+            cells["C2"].PutValue(1.20);
+
+            cells["A3"].PutValue("Carrot");
+            cells["B3"].PutValue("Vegetable");
+            cells["C3"].PutValue(0.80);
+
+            cells["A4"].PutValue("Bread");
+            cells["B4"].PutValue("Bakery");
+            cells["C4"].PutValue(2.50);
+
+            // Format the header row for better visual distinction
+            Style headerStyle = wb.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = System.Drawing.Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+            cells.CreateRange("A1:C1").SetStyle(headerStyle);
+
+            return wb;
         }
     }
 }

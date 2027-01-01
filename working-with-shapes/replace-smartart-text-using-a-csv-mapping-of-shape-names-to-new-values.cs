@@ -1,94 +1,162 @@
-// Title: Replace SmartArt shape text in an Excel workbook using a CSV mapping with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace SmartArt shape text from CSV file | how to update Excel SmartArt shapes using a mapping dictionary in .NET | read shape name and new text from CSV and set shape.Text with Aspose.Cells | iterate all worksheets and shapes to change SmartArt text in C# | bulk replace SmartArt text in Excel workbook using external CSV mapping
-// Tags: Aspose.Cells SmartArt text replacement from CSV | C# shape.Text property update in Excel | load CSV mapping dictionary for workbook automation | iterate worksheet shapes Aspose.Cells | replace SmartArt shapes using name mapping .NET | save modified workbook as Xlsx with Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an input.xlsx workbook, reads a mapping.csv file that pairs SmartArt shape names with new text, builds a case‑insensitive dictionary, iterates every worksheet and its shapes, and for each shape whose Name matches a key in the dictionary sets the Shape.Text property to the mapped value. The modified workbook is then saved as output.xlsx.
-class SmartArtTextReplacer
+namespace SmartArtTextReplacer
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string mappingPath = "mapping.csv";
-            const string outputPath = "output.xlsx";
+            // Expect two arguments: Excel file path and CSV mapping file path.
+            // If not provided, use sample file names in the current directory.
+            string excelPath = args.Length > 0 ? args[0] : "Input.xlsx";
+            string csvPath   = args.Length > 1 ? args[1] : "Mapping.csv";
 
-            // Verify input workbook exists
-            if (!File.Exists(inputPath))
+            if (!File.Exists(excelPath))
             {
-                Console.WriteLine($"Error: Workbook file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Load CSV mapping (shape name, new text) into a dictionary
-            var mapping = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (File.Exists(mappingPath))
+            if (!File.Exists(csvPath))
             {
-                try
-                {
-                    foreach (var line in File.ReadAllLines(mappingPath))
-                    {
-                        if (string.IsNullOrWhiteSpace(line))
-                            continue;
-
-                        var parts = line.Split(new[] { ',' }, 2);
-                        if (parts.Length == 2)
-                        {
-                            var shapeName = parts[0].Trim();
-                            var newText = parts[1].Trim();
-                            mapping[shapeName] = newText;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to read mapping file: {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Warning: Mapping file \"{mappingPath}\" not found. No replacements will be applied.");
+                Console.WriteLine($"Error: CSV mapping file not found at '{csvPath}'.");
+                return;
             }
 
-            // Iterate through all worksheets and replace shape texts based on the mapping
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Shape shape in sheet.Shapes)
+                // Load mapping from CSV
+                var textMap = LoadMapping(csvPath);
+                Console.WriteLine($"Loaded {textMap.Count} mapping entries from CSV.");
+
+                // Load workbook
+                Workbook workbook = new Workbook(excelPath);
+                Console.WriteLine($"Workbook '{excelPath}' loaded. Processing worksheets...");
+
+                // Replace SmartArt text according to mapping
+                int totalReplacements = ReplaceSmartArtText(workbook, textMap);
+
+                // Save the modified workbook
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(excelPath) ?? Environment.CurrentDirectory,
+                    Path.GetFileNameWithoutExtension(excelPath) + "_Modified.xlsx");
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. {totalReplacements} text items replaced.");
+                Console.WriteLine($"Modified workbook saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Loads a CSV file where each line has: ShapeIdentifier,NewText
+        /// Returns a dictionary mapping identifier -> new text.
+        /// </summary>
+        private static Dictionary<string, string> LoadMapping(string csvFilePath)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var reader = new StreamReader(csvFilePath))
+            {
+                string line;
+                int lineNumber = 0;
+                while ((line = reader.ReadLine()) != null)
                 {
-                    if (shape == null)
+                    lineNumber++;
+                    // Skip empty lines
+                    if (string.IsNullOrWhiteSpace(line))
                         continue;
 
-                    if (mapping.TryGetValue(shape.Name, out string replacement))
+                    // Split on first comma only to allow commas inside the new text (optional)
+                    var parts = line.Split(new[] { ',' }, 2);
+                    if (parts.Length != 2)
                     {
-                        try
+                        Console.WriteLine($"Warning: Invalid CSV format at line {lineNumber}. Expected 'Identifier,NewText'. Skipping.");
+                        continue;
+                    }
+
+                    string key = parts[0].Trim();
+                    string value = parts[1].Trim();
+
+                    if (key.Length == 0)
+                    {
+                        Console.WriteLine($"Warning: Empty identifier at line {lineNumber}. Skipping.");
+                        continue;
+                    }
+
+                    map[key] = value;
+                }
+            }
+            return map;
+        }
+
+        /// <summary>
+        /// Iterates through all worksheets and replaces text inside SmartArt shapes
+        /// based on the provided mapping. Returns the total number of replacements made.
+        /// </summary>
+        private static int ReplaceSmartArtText(Workbook workbook, Dictionary<string, string> textMap)
+        {
+            int replacements = 0;
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                ShapeCollection shapes = sheet.Shapes;
+
+                // Collect shapes that are SmartArt first because GetResultOfSmartArt modifies the collection.
+                var smartArtShapes = new List<SmartArtShape>();
+                foreach (Shape shape in shapes)
+                {
+                    if (shape.IsSmartArt && shape is SmartArtShape smartArt)
+                    {
+                        smartArtShapes.Add(smartArt);
+                    }
+                }
+
+                foreach (SmartArtShape smartArt in smartArtShapes)
+                {
+                    // Convert SmartArt to a GroupShape. This operation replaces the original SmartArt shape.
+                    GroupShape group = smartArt.GetResultOfSmartArt();
+
+                    if (group == null)
+                    {
+                        Console.WriteLine("Warning: GetResultOfSmartArt returned null for a SmartArt shape. Skipping.");
+                        continue;
+                    }
+
+                    // Retrieve all shapes inside the group.
+                    Shape[] groupedShapes = group.GetGroupedShapes();
+
+                    foreach (Shape innerShape in groupedShapes)
+                    {
+                        // We are interested in TextBox shapes because they hold visible text.
+                        if (innerShape is TextBox textBox)
                         {
-                            // For shapes that support text, set the Text property
-                            shape.Text = replacement;
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Failed to set text for shape \"{shape.Name}\": {ex.Message}");
+                            // Use AlternativeText as the identifier (can be set manually in Excel).
+                            string identifier = innerShape.AlternativeText?.Trim();
+
+                            // If AlternativeText is empty, fall back to the current text content.
+                            if (string.IsNullOrEmpty(identifier))
+                                identifier = textBox.Text?.Trim();
+
+                            if (identifier != null && textMap.TryGetValue(identifier, out string newText))
+                            {
+                                Console.WriteLine($"Replacing text for shape identifier '{identifier}' with '{newText}'.");
+                                textBox.Text = newText;
+                                replacements++;
+                            }
                         }
                     }
                 }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return replacements;
         }
     }
 }

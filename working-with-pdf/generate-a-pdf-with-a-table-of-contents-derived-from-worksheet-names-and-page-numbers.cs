@@ -1,114 +1,116 @@
-// Title: Generate a PDF with a Table of Contents that lists worksheet names and page numbers using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export workbook to PDF with a separate Table of Contents sheet showing sheet names and page numbers | How to add a Table of Contents worksheet before saving Excel as PDF with OnePagePerSheet option in Aspose.Cells | C# code to create PDF from Excel where each worksheet starts on a new page and includes a TOC | Aspose.Cells generate PDF with automatic page numbers for each worksheet | Insert TOC sheet at index 0 and populate with worksheet names using Aspose.Cells .NET
-// Tags: Aspose.Cells PDF export with table of contents | OnePagePerSheet option for PDF generation | Programmatic insertion of TOC worksheet | Filling TOC rows with sheet names and page numbers | C# workbook to PDF conversion with page numbering
-
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsPdfTocDemo
+class Program
 {
-    // The example creates a workbook, adds sample worksheets, inserts a 'Table of Contents' sheet at the beginning, writes each worksheet's name and its corresponding page number (based on OnePagePerSheet), and saves the workbook as a PDF using Aspose.Cells PdfSaveOptions.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string outputPdf = "WorkbookWithTOC.pdf";
+
+        try
         {
-            try
+            // -------------------------------------------------
+            // 1. Create a workbook with several worksheets
+            // -------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            // The first worksheet already exists in the workbook
+            Worksheet sheet0 = workbook.Worksheets[0];
+            sheet0.Name = "Chapter 1";
+
+            // Add additional worksheets
+            for (int i = 2; i <= 4; i++)
             {
-                // Path for the generated PDF
-                string outputPdfPath = "WorkbookWithToc.pdf";
+                Worksheet ws = workbook.Worksheets.Add($"Chapter {i}");
+                ws.Name = $"Chapter {i}";
+            }
 
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // -------------------------------------------------
-                // 1. Create sample worksheets with some data
-                // -------------------------------------------------
-                // Worksheet 1
-                Worksheet sheet1 = workbook.Worksheets[0];
-                sheet1.Name = "SalesData";
-                PopulateSampleData(sheet1, "Sales", 1);
-
-                // Worksheet 2
-                Worksheet sheet2 = workbook.Worksheets.Add("Inventory");
-                PopulateSampleData(sheet2, "Inventory", 2);
-
-                // Worksheet 3
-                Worksheet sheet3 = workbook.Worksheets.Add("Employees");
-                PopulateSampleData(sheet3, "Employees", 3);
-
-                // -------------------------------------------------
-                // 2. Insert a Table of Contents sheet as the first sheet
-                // -------------------------------------------------
-                // Insert a blank worksheet at index 0
-                Worksheet tocSheet = workbook.Worksheets.Insert(0, SheetType.Worksheet);
-                tocSheet.Name = "Table of Contents";
-
-                // Create a bold style for header cells
-                Style headerStyle = workbook.CreateStyle();
-                headerStyle.Font.IsBold = true;
-
-                // Header row
-                tocSheet.Cells["A1"].PutValue("Worksheet");
-                tocSheet.Cells["B1"].PutValue("Page");
-                tocSheet.Cells["A1"].SetStyle(headerStyle);
-                tocSheet.Cells["B1"].SetStyle(headerStyle);
-
-                // -------------------------------------------------
-                // 3. Prepare PDF save options
-                // -------------------------------------------------
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Populate each sheet with enough rows to generate more than one page
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                for (int row = 0; row < 150; row++)
                 {
-                    // Ensure each worksheet starts on a new page
-                    OnePagePerSheet = true
-                };
-
-                // -------------------------------------------------
-                // 4. Fill TOC entries (page numbers are 1‑based)
-                // -------------------------------------------------
-                for (int i = 1; i < workbook.Worksheets.Count; i++) // start from 1 to skip TOC sheet itself
-                {
-                    Worksheet ws = workbook.Worksheets[i];
-                    int pageNumber = i + 1; // because OnePagePerSheet = true
-
-                    int tocRow = i + 1; // rows are 1‑based; row 2 corresponds to index 1
-                    tocSheet.Cells[tocRow, 0].PutValue(ws.Name);
-                    tocSheet.Cells[tocRow, 1].PutValue(pageNumber);
+                    ws.Cells[row, 0].PutValue($"{ws.Name} - Row {row + 1}");
                 }
-
-                // -------------------------------------------------
-                // 5. Save the workbook as PDF
-                // -------------------------------------------------
-                workbook.Save(outputPdfPath, pdfOptions);
-
-                Console.WriteLine($"PDF generated successfully: {outputPdfPath}");
             }
-            catch (Exception ex)
+
+            // -------------------------------------------------
+            // 2. Calculate start page numbers for each worksheet
+            // -------------------------------------------------
+            var sheetStartPages = new List<(string Name, int StartPage)>();
+            int cumulativePage = 1; // PDF pages are 1‑based
+
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
+                try
+                {
+                    // Render the sheet to determine how many pages it occupies
+                    ImageOrPrintOptions printOptions = new ImageOrPrintOptions
+                    {
+                        OnePagePerSheet = false,               // allow multiple pages per sheet
+                        ImageType = ImageType.Png               // format is irrelevant; we only need page count
+                    };
 
-        private static void PopulateSampleData(Worksheet sheet, string prefix, int sheetIndex)
-        {
-            // Add a header
-            sheet.Cells["A1"].PutValue($"{prefix} Report");
-            Style headerStyle = sheet.Workbook.CreateStyle();
+                    SheetRender sheetRender = new SheetRender(ws, printOptions);
+                    int sheetPageCount = sheetRender.PageCount;
+
+                    sheetStartPages.Add((ws.Name, cumulativePage));
+                    cumulativePage += sheetPageCount;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing sheet '{ws.Name}': {ex.Message}");
+                    // Still record the start page to keep TOC consistent
+                    sheetStartPages.Add((ws.Name, cumulativePage));
+                }
+            }
+
+            // -------------------------------------------------
+            // 3. Insert a Table of Contents worksheet at the beginning
+            // -------------------------------------------------
+            Worksheet tocSheet = workbook.Worksheets.Insert(0, SheetType.Worksheet);
+            tocSheet.Name = "Table of Contents";
+
+            // Header
+            tocSheet.Cells[0, 0].PutValue("Table of Contents");
+            var headerStyle = tocSheet.Cells[0, 0].GetStyle();
             headerStyle.Font.IsBold = true;
-            headerStyle.Font.Size = 16;
-            sheet.Cells["A1"].SetStyle(headerStyle);
+            tocSheet.Cells[0, 0].SetStyle(headerStyle);
 
-            // Fill 50 rows of sample data
-            for (int row = 2; row <= 51; row++)
+            // Populate TOC entries
+            for (int i = 0; i < sheetStartPages.Count; i++)
             {
-                sheet.Cells[row, 0].PutValue($"{prefix} Item {row - 1}");
-                sheet.Cells[row, 1].PutValue(row * 10 + sheetIndex);
-                sheet.Cells[row, 2].PutValue(DateTime.Today.AddDays(row - 2).ToShortDateString());
+                var entry = sheetStartPages[i];
+                int row = i + 2; // start from row 2 (zero‑based index)
+                tocSheet.Cells[row, 0].PutValue(entry.Name);
+                tocSheet.Cells[row, 1].PutValue(entry.StartPage);
             }
 
-            // Auto‑fit columns for better appearance
-            sheet.AutoFitColumns();
+            // -------------------------------------------------
+            // 4. Save the workbook as PDF
+            // -------------------------------------------------
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false // allow sheets to span multiple pages
+            };
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPdf));
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPdf, pdfOptions);
+            Console.WriteLine($"PDF successfully created: {outputPdf}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

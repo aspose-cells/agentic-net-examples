@@ -1,124 +1,75 @@
-// Title: Replace <DATE> placeholders in every TextBox shape of an Excel workbook with the current system date using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace <DATE> tag in all TextBox objects across worksheets | batch update TextBox text in Excel file to current date with Aspose.Cells .NET | C# code to iterate through worksheets and modify TextBox content using Aspose.Cells | how to substitute custom placeholder in Excel shape text using Aspose.Cells API | replace multiple <DATE> placeholders in Excel TextBoxes programmatically
-// Tags: Aspose.Cells TextBox content substitution | C# batch modify Excel TextBox shapes | update Excel shape placeholders with system date | worksheet iteration for TextBox text changes | save modified workbook after TextBox updates
+// Title: Replace <DATE> placeholders in all Excel TextBox shapes with the current yyyy‑MM‑dd date using Aspose.Cells for .NET
+// Common Searches: how to replace <DATE> placeholder in every TextBox of an Excel file using Aspose.Cells C# | Aspose.Cells C# iterate through worksheets and update TextBox text with current date | batch replace text in Excel TextBox shapes with formatted date using Aspose.Cells | C# program to substitute <DATE> tag in Excel TextBoxes with today's date | Aspose.Cells replace placeholder in TextBox collection across all sheets
+// Tags: Aspose.Cells batch TextBox content update | replace date placeholder in Excel shape text | iterate worksheets to modify TextBox collection | insert system date yyyy-MM-dd into Excel shapes | C# Excel TextBox placeholder replacement
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ReplaceDateInTextBoxes
+// Loads an Excel workbook, iterates over every worksheet and each TextBox shape, replaces any <DATE> placeholder with the system's current date formatted as yyyy-MM-dd, counts the replacements, and saves the updated workbook.
+class Program
 {
-    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its TextBox collection, replaces every "<DATE>" placeholder in the TextBox text with the current system date formatted as yyyy‑MM‑dd, tracks the number of replacements, and saves the updated workbook to a new file.
-    class Program
+    static void Main(string[] args)
     {
-        /// <param name="args">Command‑line arguments.</param>
-        static void Main(string[] args)
+        // Expect at least the input file path.
+        if (args.Length < 1)
         {
-            Console.WriteLine("=== Aspose.Cells - Replace <DATE> tags in all TextBoxes ===");
+            Console.WriteLine("Usage: Program.exe <input.xlsx> [output.xlsx]");
+            return;
+        }
 
-            // Validate arguments
-            if (args.Length == 0)
+        string inputPath = args[0];
+        string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+        // Load the workbook.
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(inputPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading workbook \"{inputPath}\": {ex.Message}");
+            return;
+        }
+
+        string today = DateTime.Now.ToString("yyyy-MM-dd");
+        int replaceCount = 0;
+
+        // Iterate through all worksheets.
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            TextBoxCollection textBoxes = sheet.TextBoxes;
+
+            // Iterate through each TextBox in the worksheet.
+            for (int i = 0; i < textBoxes.Count; i++)
             {
-                Console.WriteLine("Error: No input file specified.");
-                Console.WriteLine("Usage: ReplaceDateInTextBoxes.exe <input.xlsx> [output.xlsx]");
-                return;
-            }
+                TextBox tb = textBoxes[i];
 
-            string inputPath = args[0];
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
+                // Skip empty TextBoxes.
+                if (string.IsNullOrEmpty(tb.Text))
+                    continue;
 
-            string outputPath;
-            if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-            {
-                outputPath = args[1];
-            }
-            else
-            {
-                string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-                string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                outputPath = Path.Combine(directory, $"{filenameWithoutExt}_Updated.xlsx");
-            }
-
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Console.WriteLine($"Loaded workbook: \"{inputPath}\"");
-
-                // Prepare the replacement string once
-                string currentDate = DateTime.Now.ToString("yyyy-MM-dd");
-                Console.WriteLine($"Current system date (yyyy-MM-dd): {currentDate}");
-
-                int totalReplacements = 0;
-
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Replace all occurrences of <DATE>.
+                if (tb.Text.Contains("<DATE>"))
                 {
-                    TextBoxCollection textBoxes = sheet.TextBoxes;
-                    if (textBoxes == null || textBoxes.Count == 0)
-                        continue; // No text boxes on this sheet
-
-                    // Iterate through each TextBox in the collection
-                    for (int i = 0; i < textBoxes.Count; i++)
-                    {
-                        TextBox tb = textBoxes[i];
-                        if (tb == null)
-                            continue;
-
-                        string originalText = tb.Text;
-                        if (string.IsNullOrEmpty(originalText))
-                            continue;
-
-                        if (originalText.Contains("<DATE>"))
-                        {
-                            string updatedText = originalText.Replace("<DATE>", currentDate);
-                            tb.Text = updatedText;
-
-                            int replacementsInThisBox = CountOccurrences(originalText, "<DATE>");
-                            totalReplacements += replacementsInThisBox;
-
-                            Console.WriteLine($"Worksheet \"{sheet.Name}\", TextBox index {i}: Replaced {replacementsInThisBox} occurrence(s).");
-                        }
-                    }
+                    string newText = tb.Text.Replace("<DATE>", today);
+                    tb.Text = newText;
+                    replaceCount++;
+                    Console.WriteLine($"Replaced <DATE> in TextBox {i} on sheet \"{sheet.Name}\".");
                 }
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: \"{outputPath}\"");
-                Console.WriteLine($"Total <DATE> tag replacements performed: {totalReplacements}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <summary>
-        /// Helper method to count how many times a substring appears in a string.
-        /// </summary>
-        /// <param name="source">The source string.</param>
-        /// <param name="substring">The substring to count.</param>
-        /// <returns>Number of occurrences.</returns>
-        private static int CountOccurrences(string source, string substring)
+        // Save the modified workbook.
+        try
         {
-            if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(substring))
-                return 0;
-
-            int count = 0;
-            int index = 0;
-            while ((index = source.IndexOf(substring, index, StringComparison.Ordinal)) != -1)
-            {
-                count++;
-                index += substring.Length;
-            }
-            return count;
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\". Total replacements made: {replaceCount}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving workbook to \"{outputPath}\": {ex.Message}");
         }
     }
 }

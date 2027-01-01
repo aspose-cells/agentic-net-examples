@@ -1,95 +1,132 @@
-// Title: C# unit test to verify that HtmlSaveOptions.IsExportComments adds comment icons when exporting a workbook to HTML with Aspose.Cells
-// Common Searches: how to write a C# unit test for Aspose.Cells HtmlSaveOptions IsExportComments | verify comment icons are included in HTML output using Aspose.Cells | Aspose.Cells export comments to HTML unit test example C# | check for comment icon markup in Aspose.Cells generated HTML | C# test for Aspose.Cells HTML export comment visibility
-// Tags: Aspose.Cells HtmlSaveOptions export comments | C# unit testing Aspose.Cells HTML export | verify comment icon presence in exported HTML | Aspose.Cells workbook to HTML with comment icons | detect comment markup in Aspose.Cells HTML output
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExportCommentsTest
+namespace AsposeCellsCommentExportTest
 {
-    // The example creates a temporary workbook, adds a comment with HTML content to cell A1, enables HtmlSaveOptions.IsExportComments, saves the workbook as HTML, reads the generated file, and checks for typical comment icon markers such as the word "comment", a CSS class "comment", or the identifier "aspnet-comment". The test returns true when any marker is found and cleans up temporary files afterward.
-    class Program
+    /// <summary>
+    /// Tests exporting comments to HTML and verifying that a comment icon is present.
+    /// </summary>
+    public class HtmlCommentExportTests
     {
-        static void Main(string[] args)
+        private const string TempFolderName = "TempTestFiles";
+
+        private string TempFolder => Path.Combine(Directory.GetCurrentDirectory(), TempFolderName);
+
+        /// <summary>
+        /// Creates a clean temporary folder for the test.
+        /// </summary>
+        public void Setup()
         {
             try
             {
-                bool result = TestExportCommentsIncludesIcons();
-                Console.WriteLine(result
-                    ? "TEST PASSED: Comment icons are present in the exported HTML."
-                    : "TEST FAILED: Comment icons were NOT found in the exported HTML.");
+                if (Directory.Exists(TempFolder))
+                    Directory.Delete(TempFolder, true);
+                Directory.CreateDirectory(TempFolder);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("TEST ERROR: " + ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Setup failed: {ex.Message}");
+                throw;
             }
         }
 
-        /// <returns>True if the comment icon is detected; otherwise false.</returns>
-        static bool TestExportCommentsIncludesIcons()
+        /// <summary>
+        /// Removes the temporary folder after the test.
+        /// </summary>
+        public void Cleanup()
         {
-            // Prepare temporary folder and file names
-            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeCellsExportCommentsTest");
-            Directory.CreateDirectory(tempFolder);
-            string htmlFilePath = Path.Combine(tempFolder, "ExportedWithComments.html");
+            try
+            {
+                if (Directory.Exists(TempFolder))
+                    Directory.Delete(TempFolder, true);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Cleanup failed: {ex.Message}");
+                // Swallow cleanup errors to avoid masking test results.
+            }
+        }
+
+        /// <summary>
+        /// Exports a workbook with a comment to HTML and checks for a comment icon.
+        /// </summary>
+        public void ExportComments_True_IncludesCommentIconsInHtml()
+        {
+            try
+            {
+                // 1. Create a workbook and add a comment to cell A1.
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
+                sheet.Cells["A1"].PutValue("Cell with comment");
+                int commentIndex = sheet.Comments.Add("A1");
+                sheet.Comments[commentIndex].Note = "This is a test comment";
+
+                // 2. Configure HtmlSaveOptions (comments are exported by default).
+                var htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true,
+                    ExportRowColumnHeadings = true // replaces obsolete ExportHeadings
+                };
+
+                // 3. Save the workbook to an HTML file.
+                string htmlPath = Path.Combine(TempFolder, "ExportCommentsTrue.html");
+                workbook.Save(htmlPath, htmlOptions);
+
+                // 4. Verify that the generated HTML contains a comment icon.
+                if (!File.Exists(htmlPath))
+                    throw new FileNotFoundException("HTML file was not created.", htmlPath);
+
+                string htmlContent = File.ReadAllText(htmlPath);
+                bool containsCommentIcon = htmlContent.IndexOf("comment", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (!containsCommentIcon)
+                    throw new InvalidOperationException(
+                        $"The generated HTML does not contain a comment icon. Expected the word \"comment\" to appear in the markup.\nHTML Path: {htmlPath}");
+            }
+            catch (Exception)
+            {
+                // Rethrow to let the caller handle test failure.
+                throw;
+            }
+        }
+    }
+
+    public class Program
+    {
+        /// <summary>
+        /// Entry point that runs the test.
+        /// Returns 0 on success, 1 on failure.
+        /// </summary>
+        public static int Main(string[] args)
+        {
+            int exitCode = 0;
+            var test = new HtmlCommentExportTests();
 
             try
             {
-                // 1. Create a workbook and add a comment to cell A1
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "SampleSheet";
-
-                // Put some visible data
-                sheet.Cells["A1"].PutValue("Cell with comment");
-
-                // Add a comment to A1
-                int commentIndex = sheet.Comments.Add("A1");
-                sheet.Comments[commentIndex].Note = "This is a test comment.";
-                // Ensure an HTML note is set (helps generate an icon)
-                sheet.Comments[commentIndex].HtmlNote = "<b>HTML formatted comment</b>";
-
-                // 2. Configure HTML save options to export comments
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                htmlOptions.IsExportComments = true;          // property under test
-                htmlOptions.ExportGridLines = true;           // make output easier to read
-                htmlOptions.ExportHeadings = true;            // optional
-                htmlOptions.ExportActiveWorksheetOnly = true; // only the first sheet
-
-                // 3. Export the workbook to HTML
-                workbook.Save(htmlFilePath, htmlOptions);
-
-                // 4. Verify that the generated HTML contains a comment icon.
-                if (!File.Exists(htmlFilePath))
-                    throw new FileNotFoundException("HTML file was not created.", htmlFilePath);
-
-                string htmlContent = File.ReadAllText(htmlFilePath);
-
-                // Look for typical markers of a comment icon.
-                bool containsCommentImg = htmlContent.IndexOf("comment", StringComparison.OrdinalIgnoreCase) >= 0;
-                bool containsCommentDiv = htmlContent.IndexOf("class=\"comment\"", StringComparison.OrdinalIgnoreCase) >= 0;
-                bool containsCommentClass = htmlContent.IndexOf("aspnet-comment", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                // Return true if any of the expected markers were found
-                return containsCommentImg || containsCommentDiv || containsCommentClass;
+                test.Setup();
+                test.ExportComments_True_IncludesCommentIconsInHtml();
+                Console.WriteLine("Test passed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Test failed: {ex.Message}");
+                exitCode = 1;
             }
             finally
             {
-                // Clean up temporary files (optional – comment out if you need to inspect the output)
                 try
                 {
-                    if (File.Exists(htmlFilePath))
-                        File.Delete(htmlFilePath);
-                    if (Directory.Exists(tempFolder))
-                        Directory.Delete(tempFolder);
+                    test.Cleanup();
                 }
                 catch
                 {
-                    // Ignored – cleanup failure should not affect test result
+                    // Ignore cleanup exceptions.
                 }
             }
+
+            return exitCode;
         }
     }
 }

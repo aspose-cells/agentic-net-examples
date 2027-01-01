@@ -1,73 +1,91 @@
-// Title: Open a password‑protected XLSX workbook with Aspose.Cells for .NET and log authentication failures
-// Common Searches: asp.net load encrypted Excel file using Aspose.Cells and handle wrong password exception | c# catch CellsException when opening password protected workbook with Aspose.Cells | log detailed error information for failed Excel decryption in Aspose.Cells | verify file existence before loading password protected XLSX with Aspose.Cells | how to use LoadOptions.Password in Aspose.Cells to open a protected workbook
-// Tags: Aspose.Cells LoadOptions password protection | C# CellsException handling for encrypted Excel | Aspose.Cells workbook loading error logging | password protected XLSX opening with Aspose.Cells | exception detail logging in .NET Aspose.Cells
+// Title: Loading a password‑protected Excel workbook with Aspose.Cells for .NET and logging authentication errors
+// Common Searches: Aspose.Cells .NET open encrypted Excel file with password | C# catch CellsException when workbook password is wrong | log detailed exception information from Aspose.Cells LoadOptions | handle authentication failure for password‑protected XLSX using Aspose.Cells | use LoadOptions.Password to open protected workbook in C#
+// Tags: Aspose.Cells load password protected XLSX | C# CellsException handling workbook authentication | LoadOptions.Password usage Aspose.Cells | detailed error logging Aspose.Cells workbook load | detect incorrect Excel password .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks that the XLSX file exists, creates a LoadOptions object with the workbook password, and loads the file using Aspose.Cells. It catches CellsException to detect an incorrect password, handles any other exceptions, and writes detailed error information (message, source, stack trace, inner exceptions) to the console via a helper method.
-class Program
+namespace AsposeCellsPasswordLoadDemo
 {
-    static void Main()
+    // The example demonstrates how to configure LoadOptions with a password to open a protected Excel file using Aspose.Cells for .NET, catch CellsException to identify authentication failures, and log comprehensive error details—including exception type, message, source, stack trace, and inner exception—through a dedicated logging method.
+    class Program
     {
-        // Path to the password‑protected Excel file
-        string filePath = "protected.xlsx";
-
-        // Password to open the file
-        string password = "myPassword";
-
-        // Verify that the file exists before attempting to load it
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.Error.WriteLine($"File not found: {filePath}");
-            return;
-        }
-
-        try
-        {
-            // Configure load options with the password
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
+            // Expect two arguments: the path to the Excel file and the password to open it.
+            if (args.Length < 2)
             {
-                Password = password
-            };
-
-            // Load the workbook using the specified options
-            Workbook workbook = new Workbook(filePath, loadOptions);
-            Console.WriteLine("Workbook loaded successfully.");
-            // Additional processing can be done here
-        }
-        // Handle incorrect password scenario
-        catch (CellsException ex)
-        {
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                Console.Error.WriteLine("Authentication failed: Incorrect password.");
+                Console.WriteLine("Usage: AsposeCellsPasswordLoadDemo.exe <ExcelFilePath> <Password>");
+                return;
             }
-            else
-            {
-                Console.Error.WriteLine("A CellsException occurred while loading the workbook.");
-            }
-            LogExceptionDetails(ex);
-        }
-        // Catch any other exceptions that may occur during loading
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine("An error occurred while loading the workbook.");
-            LogExceptionDetails(ex);
-        }
-    }
 
-    // Helper method to log detailed error information
-    static void LogExceptionDetails(Exception ex)
-    {
-        Console.Error.WriteLine($"Message   : {ex.Message}");
-        Console.Error.WriteLine($"Source    : {ex.Source}");
-        Console.Error.WriteLine($"StackTrace: {ex.StackTrace}");
-        if (ex.InnerException != null)
+            string excelFilePath = args[0];
+            string password = args[1];
+
+            if (!File.Exists(excelFilePath))
+            {
+                Console.WriteLine($"Error: The file \"{excelFilePath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Configure load options with the supplied password.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                loadOptions.Password = password;
+
+                // Attempt to load the workbook.
+                Workbook workbook = new Workbook(excelFilePath, loadOptions);
+
+                // If we reach this point, the file was opened successfully.
+                Console.WriteLine("Workbook loaded successfully.");
+                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                Console.WriteLine("Worksheet names:");
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    Console.WriteLine($" - {ws.Name}");
+                }
+            }
+            catch (CellsException ex)
+            {
+                // Aspose.Cells throws CellsException for any workbook‑related error,
+                // including authentication failures.
+                if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    LogError("Authentication failed: The supplied password is incorrect or the file is not password‑protected.", ex);
+                }
+                else
+                {
+                    LogError("Aspose.Cells reported an error while loading the workbook.", ex);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any other unexpected exceptions.
+                LogError("An unexpected error occurred while loading the workbook.", ex);
+            }
+        }
+
+        /// <param name="contextMessage">A short description of the error context.</param>
+        /// <param name="ex">The exception to log.</param>
+        private static void LogError(string contextMessage, Exception ex)
         {
-            Console.Error.WriteLine("Inner Exception:");
-            LogExceptionDetails(ex.InnerException);
+            Console.WriteLine("=== ERROR ===");
+            Console.WriteLine(contextMessage);
+            Console.WriteLine($"Exception Type : {ex.GetType().FullName}");
+            Console.WriteLine($"Message        : {ex.Message}");
+            Console.WriteLine($"Source         : {ex.Source}");
+            Console.WriteLine($"StackTrace     :{Environment.NewLine}{ex.StackTrace}");
+
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine("--- Inner Exception ---");
+                Console.WriteLine($"Message    : {ex.InnerException.Message}");
+                Console.WriteLine($"StackTrace :{Environment.NewLine}{ex.InnerException.StackTrace}");
+            }
+
+            Console.WriteLine("=== END OF ERROR ===");
         }
     }
 }

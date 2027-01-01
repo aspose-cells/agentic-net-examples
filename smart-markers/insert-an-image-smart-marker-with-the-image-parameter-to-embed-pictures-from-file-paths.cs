@@ -1,68 +1,108 @@
-// Title: Insert an image into an Excel worksheet using a file‑path smart marker with Aspose.Cells for .NET (C#)
-// Common Searches: how to use a file path in an image smart marker with Aspose.Cells C# | Aspose.Cells embed picture from local file using smart markers | C# example for inserting images via WorkbookDesigner and smart markers | create Excel template with image smart marker syntax Aspose.Cells | process image smart markers from DataTable containing file paths
-// Tags: image smart marker with file path Aspose.Cells | WorkbookDesigner embed picture from DataTable | process smart markers for images C# | Excel template image smart marker syntax | Aspose.Cells data source image column handling
+// Title: How to insert images into Excel with Aspose.Cells C# using an &Image smart marker bound to file paths
+// Common Searches: C# Aspose.Cells insert image smart marker from file path list | embed pictures in Excel worksheet using &Image=Photo marker Aspose.Cells | WorkbookDesigner bind list of image file paths for smart markers C# | set row height and column width for image smart markers in Aspose.Cells
+// Tags: image smart marker with WorkbookDesigner | bind image file paths to Aspose.Cells data source | embed pictures into XLSX using Aspose.Cells C# | adjust row height for Excel image markers | process &Image marker in C#
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads or creates an Excel template that contains an image smart marker, builds a DataTable with a column holding the image file path, sets this table as the data source for a WorkbookDesigner, processes the smart marker to embed the image into the worksheet, and saves the resulting workbook.
-class Program
+namespace InsertImageSmartMarkerDemo
 {
-    static void Main()
+    // Simple data class that holds the image file path.
+    // The example creates an in‑memory workbook, places the smart marker "&Image=Photo" in cell A1, adjusts row height and column width, builds a List<Person> where each Person stores a full image file path, binds this list to the WorkbookDesigner as the "People" data source, processes the smart markers, and saves the result to ImageSmartMarkerResult.xlsx while handling missing files and save errors.
+    public class Person
     {
-        try
+        // The property name used in the smart marker.
+        public string Photo { get; set; }
+
+        public Person(string photoPath)
         {
-            const string templatePath = "TemplateWithImageSmartMarker.xlsx";
-            const string resultPath = "ResultWithEmbeddedImage.xlsx";
-            const string imagePath = @"C:\Images\SampleImage.png";
-
-            // Ensure the template exists; if not, create a minimal one with an image smart marker.
-            Workbook workbook;
-            if (File.Exists(templatePath))
-            {
-                workbook = new Workbook(templatePath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                // Insert the image smart marker syntax into cell A1.
-                sheet.Cells["A1"].PutValue("&=\"ImagePath\"");
-                // Optionally save the generated template for future runs.
-                workbook.Save(templatePath);
-            }
-
-            // Prepare the data source with a column name matching the smart marker.
-            DataTable imageTable = new DataTable();
-            imageTable.Columns.Add("ImagePath", typeof(string));
-
-            // Verify the image file exists before adding it to the table.
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Warning: Image file not found at '{imagePath}'. The smart marker will be left empty.");
-                imageTable.Rows.Add(DBNull.Value);
-            }
-            else
-            {
-                DataRow row = imageTable.NewRow();
-                row["ImagePath"] = imagePath;
-                imageTable.Rows.Add(row);
-            }
-
-            // Apply the data source to the workbook designer and process smart markers.
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            designer.SetDataSource(imageTable);
-            designer.Process();
-
-            // Save the final workbook.
-            workbook.Save(resultPath);
-            Console.WriteLine($"Workbook saved successfully to '{resultPath}'.");
+            Photo = photoPath;
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Prepare the template workbook with an image smart marker.
+                // -----------------------------------------------------------------
+                // Create a new workbook (in-memory) and get the first worksheet.
+                Workbook templateWorkbook = new Workbook();
+                Worksheet sheet = templateWorkbook.Worksheets[0];
+
+                // Place the image smart marker in cell A1.
+                // The syntax "&Image=Photo" tells Aspose.Cells to replace the marker
+                // with an image whose file path is supplied by the "Photo" field of the data source.
+                sheet.Cells["A1"].PutValue("&Image=Photo");
+
+                // Optionally, set the row height and column width so the image is visible.
+                sheet.Cells.SetRowHeight(0, 120);      // Row 1 height
+                sheet.Cells.SetColumnWidth(0, 30);    // Column A width
+
+                // -----------------------------------------------------------------
+                // 2. Prepare the data source (list of Person objects with image paths).
+                // -----------------------------------------------------------------
+                // Define the image files you want to embed. Adjust the paths as needed.
+                // The program will verify that each file exists before processing.
+                string[] imageFiles = new string[]
+                {
+                    "image1.jpg",
+                    "image2.png"
+                };
+
+                List<Person> people = new List<Person>();
+                foreach (string imgPath in imageFiles)
+                {
+                    if (!File.Exists(imgPath))
+                    {
+                        Console.WriteLine($"Warning: Image file not found: {imgPath}");
+                        continue; // Skip missing files.
+                    }
+
+                    people.Add(new Person(Path.GetFullPath(imgPath)));
+                }
+
+                if (people.Count == 0)
+                {
+                    Console.WriteLine("No valid image files were found. Exiting.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Use WorkbookDesigner to bind the data source and process the smart marker.
+                // -----------------------------------------------------------------
+                // Initialize the designer with the template workbook.
+                WorkbookDesigner designer = new WorkbookDesigner(templateWorkbook);
+
+                // Bind the list to a data source name (any name you like, here "People").
+                designer.SetDataSource("People", people);
+
+                // Process the smart markers.
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. Save the resulting workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "ImageSmartMarkerResult.xlsx";
+                try
+                {
+                    designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
     }
 }

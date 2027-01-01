@@ -1,42 +1,56 @@
-// Title: Load a shared Excel workbook, apply full password protection, and save it using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to protect a shared Excel workbook with a password | how to use Workbook.Protect with ProtectionType.All in Aspose.Cells | save an encrypted Excel file after loading it with Aspose.Cells .NET | apply password protection to all aspects of a workbook using Aspose.Cells C# | protect shared mode of an existing .xlsx file with Aspose.Cells API
-// Tags: Aspose.Cells workbook password protection C# | Workbook.Protect all features Aspose.Cells | encrypt shared Excel workbook Aspose.Cells | save password‑protected .xlsx with Aspose.Cells | load existing workbook Aspose.Cells C#
+// Title: Protect a shared Excel workbook with a password and save it using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect shared workbook with password and save as new file | How to apply password protection to a shared mode Excel workbook using Aspose.Cells | Aspose.Cells ProtectSharedWorkbook method example in .NET | Saving a password‑protected shared workbook with Aspose.Cells C# | Verify workbook protection status after using ProtectSharedWorkbook in C#
+// Tags: Aspose.Cells ProtectSharedWorkbook API usage | apply password to shared Excel workbook .NET | export shared workbook with password Aspose.Cells C# | shared workbook protection via Aspose.Cells | retrieve IsProtected flag after workbook protection C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the source file, loads the shared workbook into an Aspose.Cells Workbook object, applies full password protection with Workbook.Protect(ProtectionType.All, password), and saves the protected file to a new location, handling any runtime exceptions.
-class Program
+namespace ProtectSharedWorkbookDemo
 {
-    static void Main()
+    // The example loads an existing Excel file (or creates a placeholder if missing), puts the workbook into shared mode, applies password protection using the ProtectSharedWorkbook method, saves the protected workbook to a new file, and then reloads it to confirm the protection flag.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "SharedWorkbook.xlsx";
-            const string outputPath = "SharedWorkbook_Protected.xlsx";
+            const string outputPath = "ProtectedSharedWorkbook.xlsx";
             const string password = "MySecretPassword";
 
-            // Verify that the source workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                // Ensure the input workbook exists; create a simple one if it does not.
+                if (!File.Exists(inputPath))
+                {
+                    var placeholder = new Workbook();
+                    placeholder.Save(inputPath);
+                    Console.WriteLine($"Created placeholder workbook at \"{inputPath}\".");
+                }
+
+                // Load the existing workbook.
+                var workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+
+                // Protect the shared workbook with a password.
+                // The workbook must be in shared mode; ProtectSharedWorkbook handles this internally.
+                workbook.ProtectSharedWorkbook(password);
+                Console.WriteLine($"Shared workbook protected with password \"{password}\".");
+
+                // Save the protected workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Protected workbook saved to \"{outputPath}\".");
+
+                // Optional verification: reload the saved file and report its protection status.
+                var verifyWb = new Workbook(outputPath);
+                bool isProtected = verifyWb.Settings.IsProtected;
+                Console.WriteLine($"Verification: Workbook protection status = {isProtected}");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Apply password protection to the workbook (protect all aspects)
-            workbook.Protect(ProtectionType.All, password);
-
-            // Save the protected workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

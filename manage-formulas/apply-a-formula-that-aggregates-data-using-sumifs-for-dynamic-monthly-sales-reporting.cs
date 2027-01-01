@@ -1,105 +1,114 @@
-// Title: Create a monthly sales summary workbook with SUMIFS formulas using Aspose.Cells for .NET (C#)
-// Common Searches: how to use Aspose.Cells in C# to add a SUMIFS formula that totals sales per month | C# Aspose.Cells example for dynamic monthly sales aggregation with EOMONTH | generate Excel workbook with sales data and monthly summary using Aspose.Cells .NET | apply short date format to date columns in an Aspose.Cells C# workbook | auto‑fit columns and save Excel file after inserting formulas with Aspose.Cells
-// Tags: aspocells sumifs monthly aggregation c# | c# create excel workbook with multiple worksheets aspocells | dynamic date range formula eomonth aspocells | apply short date style aspocells c# | auto fit columns aspocells workbook
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsSumIfsExample
+class Program
 {
-    // Demonstrates building an Excel workbook in C# with Aspose.Cells, populating a sales data sheet, adding a monthly summary sheet, inserting SUMIFS formulas that sum sales for each month using dynamic date ranges (>= month start and <= EOMONTH), formatting dates, auto‑fitting columns, and saving the file as MonthlySalesReport.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add a worksheet for raw sales data.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet dataSheet = workbook.Worksheets[0];
+            dataSheet.Name = "SalesData";
+
+            Cells dataCells = dataSheet.Cells;
+            // Header row
+            dataCells["A1"].PutValue("Date");
+            dataCells["B1"].PutValue("Sales");
+
+            // Create a style for date formatting (Excel number format 14)
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Number = 14;
+
+            // -----------------------------------------------------------------
+            // 2. Populate sample sales data (90 days spanning Jan‑Mar 2023).
+            // -----------------------------------------------------------------
+            DateTime startDate = new DateTime(2023, 1, 1);
+            Random rnd = new Random();
+            int currentRow = 1; // zero‑based index; row 1 is the first data row (A2)
+
+            for (int i = 0; i < 90; i++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Date column
+                Cell dateCell = dataCells[currentRow, 0];
+                dateCell.PutValue(startDate.AddDays(i));
+                dateCell.SetStyle(dateStyle); // apply date format
 
-                // Access the first worksheet (data sheet)
-                Worksheet dataSheet = workbook.Worksheets[0];
-                dataSheet.Name = "SalesData";
+                // Sales column (random value between 100 and 1000)
+                dataCells[currentRow, 1].PutValue(rnd.Next(100, 1000));
 
-                // Add headers
-                dataSheet.Cells["A1"].PutValue("Date");
-                dataSheet.Cells["B1"].PutValue("Sales");
-
-                // Sample sales data (Date, Sales)
-                var salesData = new (DateTime date, double amount)[]
-                {
-                    (new DateTime(2023, 1, 5), 1200.50),
-                    (new DateTime(2023, 1, 15), 850.75),
-                    (new DateTime(2023, 2, 3), 970.00),
-                    (new DateTime(2023, 2, 20), 1130.25),
-                    (new DateTime(2023, 3, 10), 1420.40),
-                    (new DateTime(2023, 3, 28), 760.60)
-                };
-
-                // Populate the data sheet
-                for (int i = 0; i < salesData.Length; i++)
-                {
-                    int row = i + 2; // Data starts from row 2 (1‑based)
-                    dataSheet.Cells[row - 1, 0].PutValue(salesData[i].date);
-                    dataSheet.Cells[row - 1, 1].PutValue(salesData[i].amount);
-                }
-
-                // Format the Date column as short date
-                Style dateStyle = workbook.CreateStyle();
-                dateStyle.Number = 14; // Short date format
-                StyleFlag dateFlag = new StyleFlag { NumberFormat = true };
-                // CreateRange uses zero‑based indices: firstRow, firstColumn, totalRows, totalColumns
-                dataSheet.Cells.CreateRange(1, 0, salesData.Length, 1).ApplyStyle(dateStyle, dateFlag);
-
-                // Add a second worksheet for the monthly summary
-                Worksheet summarySheet = workbook.Worksheets.Add("MonthlySummary");
-
-                // Header for month and total sales
-                summarySheet.Cells["A1"].PutValue("Month Start");
-                summarySheet.Cells["B1"].PutValue("Total Sales");
-
-                // Define the months you want to summarize (e.g., Jan to Mar 2023)
-                DateTime[] monthStarts = new DateTime[]
-                {
-                    new DateTime(2023, 1, 1),
-                    new DateTime(2023, 2, 1),
-                    new DateTime(2023, 3, 1)
-                };
-
-                // Populate month start dates and set SUMIFS formulas
-                for (int i = 0; i < monthStarts.Length; i++)
-                {
-                    int row = i + 2; // Data starts from row 2 (1‑based)
-
-                    // Put the month start date
-                    summarySheet.Cells[row - 1, 0].PutValue(monthStarts[i]);
-
-                    // Build the SUMIFS formula:
-                    // =SUMIFS(SalesData!B:B, SalesData!A:A, ">=MonthStart", SalesData!A:A, "<=EOMONTH(MonthStart,0)")
-                    string monthStartCell = $"A{row}";
-                    string formula = $"=SUMIFS(SalesData!B:B, SalesData!A:A, \">=\" & {monthStartCell}, SalesData!A:A, \"<=\" & EOMONTH({monthStartCell},0))";
-
-                    summarySheet.Cells[row - 1, 1].Formula = formula;
-                }
-
-                // Format the Month Start column as short date
-                summarySheet.Cells.CreateRange(1, 0, monthStarts.Length, 1).ApplyStyle(dateStyle, dateFlag);
-
-                // Auto‑fit columns for better readability
-                summarySheet.AutoFitColumn(0);
-                summarySheet.AutoFitColumn(1);
-                dataSheet.AutoFitColumn(0);
-                dataSheet.AutoFitColumn(1);
-
-                // Save the workbook to a file
-                string outputPath = "MonthlySalesReport.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                currentRow++;
             }
-            catch (Exception ex)
+
+            // Remember the last row index for range definitions (Excel rows are 1‑based)
+            int lastDataRow = currentRow; // e.g., 91 (since we started at 1)
+
+            // -----------------------------------------------------------------
+            // 3. Create a second worksheet that will hold the monthly summary.
+            // -----------------------------------------------------------------
+            Worksheet summarySheet = workbook.Worksheets[workbook.Worksheets.Add()];
+            summarySheet.Name = "MonthlySummary";
+
+            Cells sumCells = summarySheet.Cells;
+            sumCells["A1"].PutValue("Month");
+            sumCells["B1"].PutValue("Total Sales");
+
+            // Define the months we want to report on
+            DateTime[] months = new DateTime[]
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                new DateTime(2023, 1, 1),
+                new DateTime(2023, 2, 1),
+                new DateTime(2023, 3, 1)
+            };
+
+            // -----------------------------------------------------------------
+            // 4. For each month, write a SUMIFS formula that aggregates sales.
+            // -----------------------------------------------------------------
+            for (int i = 0; i < months.Length; i++)
+            {
+                int rowIndex = i + 1; // start from row 2 (A2, B2)
+
+                // Write month label (e.g., "2023-01")
+                sumCells[rowIndex, 0].PutValue(months[i].ToString("yyyy-MM"));
+
+                // Build the SUMIFS formula:
+                // =SUMIFS(SalesData!$B$2:$B$<last>, SalesData!$A$2:$A$<last>, ">=Start", SalesData!$A$2:$A$<last>, "<=End")
+                string salesRange = $"SalesData!$B$2:$B${lastDataRow}";
+                string dateRange = $"SalesData!$A$2:$A${lastDataRow}";
+                string start = months[i].ToString("yyyy-MM-dd");
+                string end = months[i].AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd");
+
+                string formula = $"=SUMIFS({salesRange}, {dateRange}, \">={start}\", {dateRange}, \"<={end}\")";
+
+                sumCells[rowIndex, 1].Formula = formula;
             }
+
+            // -----------------------------------------------------------------
+            // 5. Calculate all formulas in the workbook.
+            // -----------------------------------------------------------------
+            workbook.CalculateFormula();
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook to disk (ensure directory exists).
+            // -----------------------------------------------------------------
+            string outputPath = "MonthlySalesReport.xlsx";
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Any unexpected error will be reported to the console.
+            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

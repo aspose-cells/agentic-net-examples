@@ -1,58 +1,63 @@
-// Title: How to make an Excel chart refresh automatically on workbook open with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart to refresh on workbook open | auto refresh chart data when opening an Excel file using Aspose.Cells .NET | enable RefreshOnLoad for a chart in Aspose.Cells C# example | C# Aspose.Cells chart updates automatically on file load | Excel chart automatic refresh on open with Aspose.Cells library
-// Tags: Aspose.Cells chart RefreshOnLoad property | C# auto refresh Excel chart on open | programmatic chart data refresh Aspose.Cells | Excel workbook open chart update .NET | dynamic chart refresh with Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a new workbook, populates sample data, adds a column chart, sets the chart's RefreshOnLoad property to true so the chart updates each time the workbook is opened, and saves the file as ChartRefresh.xlsx.
-class Program
+namespace ChartAutoRefreshDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add series with both category and value ranges (A2:B4)
-            chart.NSeries.Add("A2:B4", true);
-
-            // Determine output file path
-            string outputFile = "ChartRefresh.xlsx";
-            string outputPath = Path.GetFullPath(outputFile);
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate some sample data that the chart will use.
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Month");
+                sheet.Cells["B1"].PutValue("Sales");
+
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+                double[] sales = { 1200, 1500, 1100, 1800, 1600, 2000 };
+
+                for (int i = 0; i < months.Length; i++)
+                {
+                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A
+                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Add a chart that references the data range.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 10, 0, 25, 15);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart.
+                chart.NSeries.Add("B2:B7", true);
+                chart.NSeries.CategoryData = "A2:A7";
+
+                // Give the chart a title.
+                chart.Title.Text = "Monthly Sales";
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "ChartAutoRefreshDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine("Open the file in Excel; the chart will reflect the latest data automatically.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

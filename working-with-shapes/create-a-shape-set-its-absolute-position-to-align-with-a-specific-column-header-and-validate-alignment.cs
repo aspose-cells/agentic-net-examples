@@ -1,71 +1,115 @@
-// Title: Align a rectangle shape with a column header using absolute pixel positioning in Aspose.Cells for .NET
-// Common Searches: how to position a shape over a specific cell using Aspose.Cells C# | set rectangle shape left and top to match column B header in Aspose.Cells | use FreeFloating placement to align shapes with column headers in .NET | calculate cell pixel coordinates for shape alignment in Aspose.Cells | validate shape alignment with header cell in C# Aspose.Cells example
-// Tags: absolute pixel positioning of shapes Aspose.Cells | FreeFloating placement rectangle shape .NET | calculate cell pixel offsets Aspose.Cells | shape alignment with column header C# | validate shape position Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a workbook, writes a header in column B row 1, computes the pixel offsets of that cell by summing column widths and row heights, adds a rectangle shape, sets its Placement to FreeFloating, assigns the calculated Left and Top pixel values to align the shape with the header cell, checks the alignment, and saves the file as ShapeAlignment.xlsx.
-class ShapeAlignmentDemo
+namespace ShapeAlignmentDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Define the column header location (column B, row 1) – zero‑based indexes
-            int headerColumnIndex = 1; // B
-            int headerRowIndex = 0;    // 1
+                // -----------------------------------------------------------------
+                // 2. Prepare a column header that we want to align the shape with
+                //    Header will be placed in cell B1 (row 0, column 1)
+                // -----------------------------------------------------------------
+                const int headerRow = 0;      // Row index for the header (0‑based)
+                const int headerColumn = 1;   // Column index for the header (0‑based)
 
-            // Write header text
-            Cell headerCell = sheet.Cells[headerRowIndex, headerColumnIndex];
-            headerCell.PutValue("Header B");
+                // Put some text into the header cell
+                worksheet.Cells[headerRow, headerColumn].PutValue("Header Text");
 
-            // Calculate pixel offset of the cell's top‑left corner
-            double cellLeft = 0;
-            for (int c = 0; c < headerColumnIndex; c++)
-                cellLeft += sheet.Cells.GetColumnWidthPixel(c);
+                // Optionally set a known column width for column A (index 0) to make the
+                // pixel calculation deterministic. Width is expressed in characters.
+                worksheet.Cells.SetColumnWidth(0, 20); // Column A width = 20 characters
 
-            double cellTop = 0;
-            for (int r = 0; r < headerRowIndex; r++)
-                cellTop += sheet.Cells.GetRowHeightPixel(r);
+                // -----------------------------------------------------------------
+                // 3. Calculate the expected pixel offset of the left edge of the header
+                //    The left offset is the sum of the pixel widths of all columns
+                //    that appear before the target column.
+                // -----------------------------------------------------------------
+                double expectedLeftPixels = 0;
+                for (int col = 0; col < headerColumn; col++)
+                {
+                    // GetColumnWidthPixel returns the width of a column in pixels.
+                    expectedLeftPixels += worksheet.Cells.GetColumnWidthPixel(col);
+                }
 
-            // Add a rectangle shape (width: 100px, height: 30px) directly
-            Shape rectShape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, 0, 0, 0, 0, 30, 100);
+                // The top offset is the sum of the pixel heights of rows before the header row.
+                // Since the header is in the first row, the top offset is zero.
+                double expectedTopPixels = 0;
+                for (int row = 0; row < headerRow; row++)
+                {
+                    expectedTopPixels += worksheet.Cells.GetRowHeightPixel(row);
+                }
 
-            // Ensure absolute positioning and align with the cell
-            rectShape.Placement = PlacementType.FreeFloating;
-            rectShape.Left = (int)cellLeft; // X‑coordinate (pixels)
-            rectShape.Top = (int)cellTop;   // Y‑coordinate (pixels)
+                // -----------------------------------------------------------------
+                // 4. Add a rectangle shape to the worksheet.
+                //    AddRectangle(int topRow, int top, int leftColumn, int left, int height, int width)
+                //    Offsets are in pixels.
+                // -----------------------------------------------------------------
+                Shape shape = worksheet.Shapes.AddRectangle(
+                    topRow: 0,          // Upper‑left row index
+                    top: 0,             // Vertical offset (pixels) from the row
+                    leftColumn: 0,      // Upper‑left column index
+                    left: 0,            // Horizontal offset (pixels) from the column
+                    height: 30,         // Height in pixels
+                    width: 100);        // Width in pixels
 
-            // Validation: check that the shape's position matches the cell's position
-            bool isAligned = Math.Abs(rectShape.Left - cellLeft) < 0.01 &&
-                             Math.Abs(rectShape.Top - cellTop) < 0.01;
+                // -----------------------------------------------------------------
+                // 5. Position the shape so that its left edge aligns with the left edge
+                //    of the header cell and its top edge aligns with the top of the header row.
+                // -----------------------------------------------------------------
+                shape.LeftToCorner = (int)Math.Round(expectedLeftPixels);
+                shape.TopToCorner = (int)Math.Round(expectedTopPixels);
 
-            Console.WriteLine(isAligned
-                ? "Shape is correctly aligned with the column header."
-                : "Shape alignment mismatch.");
+                // -----------------------------------------------------------------
+                // 6. Validate the alignment.
+                // -----------------------------------------------------------------
+                bool leftMatches = shape.LeftToCorner == (int)Math.Round(expectedLeftPixels);
+                bool topMatches = shape.TopToCorner == (int)Math.Round(expectedTopPixels);
 
-            // Save the workbook (optional, demonstrates lifecycle usage)
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ShapeAlignment.xlsx");
+                if (leftMatches && topMatches)
+                {
+                    Console.WriteLine("Shape successfully aligned with the column header.");
+                    Console.WriteLine($"Expected LeftToCorner: {expectedLeftPixels} px, Actual: {shape.LeftToCorner} px");
+                    Console.WriteLine($"Expected TopToCorner: {expectedTopPixels} px, Actual: {shape.TopToCorner} px");
+                }
+                else
+                {
+                    Console.WriteLine("Alignment validation failed.");
+                    Console.WriteLine($"Expected LeftToCorner: {expectedLeftPixels} px, Actual: {shape.LeftToCorner} px");
+                    Console.WriteLine($"Expected TopToCorner: {expectedTopPixels} px, Actual: {shape.TopToCorner} px");
+                }
 
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+                // -----------------------------------------------------------------
+                // 7. Save the workbook so you can visually inspect the result.
+                // -----------------------------------------------------------------
+                const string outputPath = "ShapeAlignmentDemo.xlsx";
 
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while aligning the shape:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,72 +1,172 @@
-// Title: Select Excel slicer items from a CSV file and refresh the slicer with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells select slicer items based on values from a CSV file | How to programmatically set slicer selections using SlicerCacheItems in Aspose.Cells | Refresh an Excel slicer after changing selection state with Aspose.Cells .NET | Load external CSV data to control Excel slicer selections in C# | Aspose.Cells update slicer cache items from a list of values
-// Tags: Aspose.Cells set slicer selections from external data | C# update slicer cache items based on CSV | refresh Excel slicer after programmatic selection | use SlicerCacheItems to control slicer in Aspose.Cells | load CSV values into slicer cache Aspose.Cells
+// Title: Programmatically select Excel slicer items from a CSV file using Aspose.Cells SlicerCacheItemCollection in C# and refresh the slicer
+// Common Searches: C# Aspose.Cells select slicer items based on values from a CSV file | How to update Excel slicer selections with data from an external CSV using Aspose.Cells | Refresh an Excel slicer after changing SlicerCacheItem.Selected in .NET | Load CSV values into a HashSet and apply to SlicerCacheItemCollection with Aspose.Cells | Set slicer item selection programmatically for a pivot table using Aspose.Cells
+// Tags: Aspose.Cells SlicerCacheItemCollection selection | Excel slicer automation using CSV data | C# programmatic slicer item selection | Refresh slicer after updating cache Aspose.Cells | Pivot table slicer integration with Aspose.Cells
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using Aspose.Cells;
-using Aspose.Cells.Slicers;   // Slicer related classes
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, reads a CSV file containing slicer values, iterates through the slicer's SlicerCacheItems, sets each item's Selected property according to the CSV list, and saves the workbook, effectively updating and refreshing the slicer based on external data.
-class SlicerSelectionExample
+namespace SlicerCacheSelectionFromCsv
 {
-    static void Main()
+    // The example loads an Excel workbook (creating a sample workbook with a slicer if needed), reads selection values from a CSV file into a HashSet, locates the first slicer, iterates through its SlicerCacheItems to set each item's Selected flag according to the CSV data, refreshes the slicer to apply the new selections, and saves the updated workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string csvPath = "data.csv";
-            const string outputPath = "output.xlsx";
+            try
+            {
+                // Paths for the workbook and CSV file
+                string workbookPath = "input.xlsx";
+                string csvPath = "select_items.csv";
+                string outputPath = "output.xlsx";
 
-            // Verify input workbook exists
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Workbook file not found: {inputPath}");
+                // Ensure the workbook exists; if not, create a sample workbook with a slicer
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Workbook \"{workbookPath}\" not found. Creating a sample workbook.");
+                    CreateSampleWorkbook(workbookPath);
+                }
 
-            // Load the workbook that contains the slicer
-            Workbook workbook = new Workbook(inputPath);
+                // Ensure the CSV file exists; if not, create a sample CSV file
+                if (!File.Exists(csvPath))
+                {
+                    Console.WriteLine($"CSV file \"{csvPath}\" not found. Creating a sample CSV file.");
+                    CreateSampleCsv(csvPath);
+                }
 
-            // Verify CSV file exists
-            if (!File.Exists(csvPath))
-                throw new FileNotFoundException($"CSV file not found: {csvPath}");
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                // Refresh all data sources (pivot tables, slicers, etc.)
+                workbook.Worksheets.RefreshAll();
 
-            // Assume the slicer is on the first worksheet and is the first slicer
-            Worksheet sheet = workbook.Worksheets[0];
-            if (sheet.Slicers.Count == 0)
-                throw new InvalidOperationException("No slicers found on the first worksheet.");
+                // Load selection values from CSV into a HashSet for fast lookup
+                HashSet<string> valuesToSelect = LoadSelectionValues(csvPath);
+                Console.WriteLine($"Loaded {valuesToSelect.Count} value(s) from CSV for selection.");
 
-            Slicer slicer = sheet.Slicers[0];
+                // Find the first slicer in the workbook
+                Slicer slicer = workbook.Worksheets
+                                         .SelectMany(ws => ws.Slicers.Cast<Slicer>())
+                                         .FirstOrDefault();
 
-            // Get the slicer cache associated with the slicer
-            SlicerCache slicerCache = slicer.SlicerCache;
+                if (slicer == null)
+                {
+                    Console.WriteLine("No slicer found in the workbook. Exiting.");
+                    return;
+                }
 
-            // Load external CSV data (one column of values to be selected)
-            // CSV format: each line contains a value that should be selected in the slicer
-            HashSet<string> valuesToSelect = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string line in File.ReadAllLines(csvPath))
+                // Access the slicer cache items collection
+                SlicerCacheItemCollection cacheItems = slicer.SlicerCache.SlicerCacheItems;
+                Console.WriteLine($"Slicer cache contains {cacheItems.Count} item(s).");
+
+                // Update selection based on CSV data
+                int selectedCount = 0;
+                foreach (SlicerCacheItem item in cacheItems)
+                {
+                    bool shouldSelect = valuesToSelect.Contains(item.Value);
+                    item.Selected = shouldSelect;
+                    if (shouldSelect) selectedCount++;
+                }
+
+                Console.WriteLine($"Selected {selectedCount} item(s) based on CSV data.");
+
+                // Refresh the slicer to apply the new selections
+                slicer.Refresh();
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with updated slicer selections to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void CreateSampleWorkbook(string path)
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Year");
+            ws.Cells["C1"].PutValue("Amount");
+
+            string[] categories = { "Apple", "Banana", "Cherry", "Date" };
+            int[] years = { 2020, 2021 };
+            int row = 1;
+            foreach (var cat in categories)
+            {
+                foreach (var yr in years)
+                {
+                    ws.Cells[row, 0].PutValue(cat);
+                    ws.Cells[row, 1].PutValue(yr);
+                    ws.Cells[row, 2].PutValue(new Random().Next(50, 150));
+                    row++;
+                }
+            }
+
+            // Add a pivot table based on the data range
+            string dataRange = $"=Sheet1!A1:C{row}";
+            int pivotIdx = ws.PivotTables.Add(dataRange, "E3", "SamplePivot");
+            PivotTable pivot = ws.PivotTables[pivotIdx];
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Add a slicer for the "Category" field
+            int slicerIdx = ws.Slicers.Add(pivot, "Category", "G3");
+            Slicer slicer = ws.Slicers[slicerIdx];
+
+            // Save the workbook
+            wb.Save(path);
+            Console.WriteLine($"Sample workbook created at \"{path}\".");
+        }
+
+        /// <summary>
+        /// Creates a simple CSV file with one column containing values that match slicer items.
+        /// </summary>
+        private static void CreateSampleCsv(string path)
+        {
+            // Example values that could exist in the slicer (Category field)
+            string[] sampleValues = { "Apple", "Cherry" };
+            using (StreamWriter writer = new StreamWriter(path))
+            {
+                foreach (var val in sampleValues)
+                {
+                    writer.WriteLine(val);
+                }
+            }
+            Console.WriteLine($"Sample CSV created at \"{path}\" with {sampleValues.Length} line(s).");
+        }
+
+        /// <summary>
+        /// Loads selection values from a CSV file.
+        /// Assumes the CSV contains a single column of values (no header).
+        /// </summary>
+        private static HashSet<string> LoadSelectionValues(string csvPath)
+        {
+            HashSet<string> values = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string line in File.ReadLines(csvPath))
             {
                 string trimmed = line.Trim();
                 if (!string.IsNullOrEmpty(trimmed))
-                    valuesToSelect.Add(trimmed);
+                {
+                    // If the CSV has commas, take the first field
+                    string firstField = trimmed.Split(',')[0];
+                    values.Add(firstField);
+                }
             }
-
-            // Iterate through all slicer cache items and set their selection state
-            foreach (SlicerCacheItem item in slicerCache.SlicerCacheItems)
-            {
-                // The item value is stored as a string
-                string itemValue = item.Value?.ToString() ?? string.Empty;
-
-                // Select the item if its value exists in the CSV list; otherwise deselect it
-                item.Selected = valuesToSelect.Contains(itemValue);
-            }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            return values;
         }
     }
 }

@@ -1,34 +1,45 @@
-// Title: How to apply a custom number format for 24‑hour time (hh:mm:ss) to a cell using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set custom number format to display time as hh:mm:ss | format DateTime cell as 24 hour time using Aspose.Cells .NET | apply custom time format hh:mm:ss to Excel cell with Aspose.Cells API | C# Aspose.Cells custom number format for time values | save workbook with time formatted as hh:mm:ss using Aspose.Cells
-// Tags: custom number format hh:mm:ss Aspose.Cells | set cell time format .NET | 24‑hour time display Excel Aspose.Cells | C# Aspose.Cells time formatting | Excel workbook time format Aspose.Cells
+// Title: Apply a custom 24‑hour time format (hh:mm:ss) to an Excel cell with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set cell number format to hh:mm:ss | How to display time in 24‑hour format in Excel using Aspose.Cells | C# Aspose.Cells custom number format for DateTime values | Apply only number format style flag to a cell in Aspose.Cells | Save workbook with time formatted as hh:mm:ss using Aspose.Cells .NET
+// Tags: Aspose.Cells custom time number format | C# set cell style number format Aspose.Cells | StyleFlag NumberFormat usage Aspose.Cells | Save workbook Xlsx format Aspose.Cells | format DateTime cell Aspose.Cells .NET
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, writes a DateTime value (13:45:30) to cell A1, retrieves the cell's style, sets its Custom property to "hh:mm:ss" to show a 24‑hour time, reapplies the style, and saves the file as TimeFormatted.xlsx.
+// The example creates a new workbook, writes the current system time to cell A1, defines a style with the custom number format "hh:mm:ss", applies only the number‑format part to the cell using a StyleFlag, and saves the workbook as CustomTimeFormat.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Put a DateTime value into cell A1 (current time)
+            Cell timeCell = cells["A1"];
+            timeCell.PutValue(DateTime.Now);
 
-        // Insert a time value (13:45:30) into cell A1
-        sheet.Cells["A1"].PutValue(new DateTime(2023, 1, 1, 13, 45, 30));
+            // Create a style with the custom number format "hh:mm:ss"
+            Style timeStyle = workbook.CreateStyle();
+            timeStyle.Custom = "hh:mm:ss";
 
-        // Retrieve the current style of the cell
-        Style style = sheet.Cells["A1"].GetStyle();
+            // Apply the style to the cell (only number format part)
+            StyleFlag flag = new StyleFlag();
+            flag.NumberFormat = true;
+            timeCell.SetStyle(timeStyle, flag);
 
-        // Apply a custom number format to display time as "hh:mm:ss" (24‑hour format)
-        style.Custom = "hh:mm:ss";
+            // Save the workbook to a file
+            string outputFile = "CustomTimeFormat.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
 
-        // Set the modified style back to the cell
-        sheet.Cells["A1"].SetStyle(style);
-
-        // Save the workbook to a file
-        workbook.Save("TimeFormatted.xlsx");
+            Console.WriteLine($"Workbook successfully saved to \"{outputFile}\" with custom time format applied to A1.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

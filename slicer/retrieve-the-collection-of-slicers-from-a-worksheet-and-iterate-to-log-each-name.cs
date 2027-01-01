@@ -1,66 +1,83 @@
-// Title: How to retrieve and print slicer names from an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get list of slicer names from worksheet | iterate through slicers in an Excel file using Aspose.Cells .NET | read slicer collection via reflection in Aspose.Cells C# example | check if worksheet contains slicers with Aspose.Cells and output their names | handle missing slicer feature in Aspose.Cells when loading a workbook
-// Tags: Aspose.Cells slicer enumeration C# | worksheet slicer collection retrieval | reflection access to slicer name | Excel slicer listing with Aspose.Cells | unsupported slicer feature handling
-
 using System;
 using System.IO;
-using System.Collections;
 using Aspose.Cells;
 
-// The sample loads a workbook, accesses the first worksheet, uses reflection to obtain the Slicers collection, iterates over each slicer, reads its Name property via reflection, and writes each name to the console, while gracefully handling cases where no slicers exist or the slicer feature is unavailable.
-class Program
+namespace SlicerDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-            return;
-        }
+            // Path to the Excel file that contains slicers.
+            // Ensure that this file exists in the same directory as the executable
+            // or provide a full path to an existing workbook.
+            string inputFile = "SampleWithSlicers.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (by index)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Attempt to retrieve slicers via reflection (avoids compile‑time dependency on Slicer types)
-            object slicersObj = worksheet.GetType().GetProperty("Slicers")?.GetValue(worksheet);
-
-            if (slicersObj is IEnumerable slicersEnumerable)
+            try
             {
-                bool any = false;
-                foreach (var slicer in slicersEnumerable)
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputFile))
                 {
-                    // Use reflection to read the Name property of each slicer
-                    var nameProp = slicer.GetType().GetProperty("Name");
-                    var name = nameProp?.GetValue(slicer);
-                    Console.WriteLine(name?.ToString() ?? "Unnamed Slicer");
-                    any = true;
+                    Console.WriteLine($"Input file \"{inputFile}\" was not found.");
+                    return;
                 }
 
-                if (!any)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Choose the worksheet you want to inspect (first worksheet).
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Use reflection to access the Slicers collection.
+                // This avoids compile‑time dependency on SlicerCollection/Slicer types,
+                // which may not be present in older Aspose.Cells versions.
+                var slicersProp = worksheet.GetType().GetProperty("Slicers");
+                if (slicersProp == null)
                 {
-                    Console.WriteLine("No slicers found in the worksheet.");
+                    Console.WriteLine("The loaded Aspose.Cells version does not support slicers.");
+                    return;
+                }
+
+                var slicersObj = slicersProp.GetValue(worksheet);
+                if (slicersObj == null)
+                {
+                    Console.WriteLine($"No slicers were found on worksheet \"{worksheet.Name}\".");
+                    return;
+                }
+
+                // Get the Count property of the collection.
+                var countProp = slicersObj.GetType().GetProperty("Count");
+                int slicerCount = (int)countProp.GetValue(slicersObj);
+
+                if (slicerCount == 0)
+                {
+                    Console.WriteLine($"No slicers were found on worksheet \"{worksheet.Name}\".");
+                }
+                else
+                {
+                    Console.WriteLine($"Found {slicerCount} slicer(s) on worksheet \"{worksheet.Name}\":");
+
+                    // The collection provides an indexer named "Item".
+                    var getItemMethod = slicersObj.GetType().GetMethod("get_Item");
+                    for (int i = 0; i < slicerCount; i++)
+                    {
+                        // Retrieve the slicer object at the current index.
+                        var slicerObj = getItemMethod.Invoke(slicersObj, new object[] { i });
+
+                        // Get the Name property of the slicer.
+                        var nameProp = slicerObj.GetType().GetProperty("Name");
+                        string slicerName = nameProp?.GetValue(slicerObj) as string ?? "<Unnamed>";
+
+                        Console.WriteLine($"  Slicer {i + 1}: Name = \"{slicerName}\"");
+                    }
                 }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Slicer feature is not supported in this version of Aspose.Cells or no slicers exist.");
+                // Log any unexpected errors (e.g., file not found, invalid format, etc.).
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // If changes are made and need to be saved, uncomment the line below
-            // workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

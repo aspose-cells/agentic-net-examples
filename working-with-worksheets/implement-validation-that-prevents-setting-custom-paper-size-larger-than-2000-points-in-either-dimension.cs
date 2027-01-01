@@ -1,18 +1,17 @@
-// Title: How to enforce a maximum of 2000 points for custom paper width and height in Aspose.Cells PageSetup (C#)
-// Common Searches: C# Aspose.Cells limit custom paper size to 2000 points | Validate page setup custom dimensions before setting PaperSize in Aspose.Cells | Throw ArgumentOutOfRangeException for oversized paper size in Aspose.Cells | Example of custom paper size validation with Aspose.Cells PageSetup | Prevent setting custom paper width greater than 2000 points using Aspose.Cells API
-// Tags: custom paper size validation Aspose.Cells | page setup size limit 2000 points | ArgumentOutOfRangeException handling for paper dimensions | fallback to standard PaperSize after validation | C# workbook page setup size check
-
 using System;
 using Aspose.Cells;
 
 namespace CustomPaperSizeValidation
 {
-    // The sample defines a SetCustomPaperSize method that checks the requested width and height (in points) against a 2000‑point maximum and throws an ArgumentOutOfRangeException when the limit is exceeded. After successful validation it assigns a standard A4 PaperSize as a fallback. The Main routine demonstrates both a valid (1500 × 1200 pt) and an invalid (2100 × 1800 pt) custom size, handles the exceptions, and saves the workbook.
     class Program
     {
-        /// <param name="pageSetup">The PageSetup object to configure.</param>
-        /// <param name="widthPoints">Desired paper width in points.</param>
-        /// <param name="heightPoints">Desired paper height in points.</param>
+        /// <summary>
+        /// Validates custom paper dimensions (in points) and applies a fallback paper size.
+        /// Throws ArgumentOutOfRangeException if either dimension exceeds 2000 points.
+        /// </summary>
+        /// <param name="pageSetup">The PageSetup object to modify.</param>
+        /// <param name="widthPoints">Width in points.</param>
+        /// <param name="heightPoints">Height in points.</param>
         static void SetCustomPaperSize(PageSetup pageSetup, double widthPoints, double heightPoints)
         {
             const double MaxPoints = 2000.0;
@@ -21,11 +20,12 @@ namespace CustomPaperSizeValidation
             {
                 throw new ArgumentOutOfRangeException(
                     $"Custom paper size dimensions must not exceed {MaxPoints} points. " +
-                    $"Provided dimensions: Width = {widthPoints} pt, Height = {heightPoints} pt.");
+                    $"Provided: width={widthPoints}pt, height={heightPoints}pt.");
             }
 
-            // Aspose.Cells does not expose writable PaperWidth/PaperHeight in this version.
-            // As a demonstration, we set a standard paper size after successful validation.
+            // Aspose.Cells does not expose a direct custom paper size setter in all versions.
+            // As a fallback, we set a standard paper size (A4) after validation.
+            // This keeps the workbook valid while demonstrating the validation logic.
             pageSetup.PaperSize = PaperSizeType.PaperA4;
         }
 
@@ -33,34 +33,39 @@ namespace CustomPaperSizeValidation
         {
             try
             {
-                // Create a new workbook and obtain the first worksheet.
+                // Initialize a new workbook.
                 Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-                PageSetup pageSetup = worksheet.PageSetup;
+                Worksheet sheet = workbook.Worksheets[0];
 
-                Console.WriteLine("=== Custom Paper Size Validation Demo ===");
+                // Populate some sample data.
+                sheet.Cells["A1"].PutValue("Custom Paper Size Demo");
+                sheet.Cells["A2"].PutValue("This sheet uses a custom paper size.");
 
-                // Example 1: Valid custom size (e.g., 1500 x 1200 points)
+                // Access the PageSetup object.
+                PageSetup ps = sheet.PageSetup;
+
+                // Example 1: Valid custom size (e.g., 1500 x 1800 points).
                 try
                 {
-                    double validWidth = 1500.0;
-                    double validHeight = 1200.0;
-                    Console.WriteLine($"Attempting to set valid custom size: {validWidth}pt x {validHeight}pt");
-                    SetCustomPaperSize(pageSetup, validWidth, validHeight);
-                    Console.WriteLine("Custom paper size set successfully (fallback to A4).");
+                    Console.WriteLine("Setting a valid custom paper size (1500pt x 1800pt)...");
+                    SetCustomPaperSize(ps, 1500.0, 1800.0);
+                    Console.WriteLine("Custom paper size applied successfully (fallback to A4).");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("Error while setting valid size: " + ex.Message);
+                    Console.WriteLine("Failed to set valid custom size: " + ex.Message);
                 }
 
-                // Example 2: Invalid custom size (exceeds 2000 points)
+                // Save the workbook with the valid custom size.
+                string validOutput = "ValidCustomPaperSize.xlsx";
+                workbook.Save(validOutput, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as '{validOutput}'.");
+
+                // Example 2: Invalid custom size (e.g., 2500 x 1800 points).
                 try
                 {
-                    double invalidWidth = 2100.0; // exceeds limit
-                    double invalidHeight = 1800.0;
-                    Console.WriteLine($"Attempting to set invalid custom size: {invalidWidth}pt x {invalidHeight}pt");
-                    SetCustomPaperSize(pageSetup, invalidWidth, invalidHeight);
+                    Console.WriteLine("Attempting to set an invalid custom paper size (2500pt x 1800pt)...");
+                    SetCustomPaperSize(ps, 2500.0, 1800.0);
                     Console.WriteLine("This line will not be reached because an exception is expected.");
                 }
                 catch (ArgumentOutOfRangeException ex)
@@ -72,21 +77,14 @@ namespace CustomPaperSizeValidation
                     Console.WriteLine("Unexpected error: " + ex.Message);
                 }
 
-                // Save the workbook to demonstrate that the valid settings persisted.
-                string outputPath = "CustomPaperSizeDemo.xlsx";
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Failed to save workbook: " + ex.Message);
-                }
+                // Demonstrate that the workbook still retains the previously valid size.
+                string finalOutput = "FinalWorkbook.xlsx";
+                workbook.Save(finalOutput, SaveFormat.Xlsx);
+                Console.WriteLine($"Final workbook saved as '{finalOutput}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Fatal error: " + ex.Message);
+                Console.WriteLine("An unexpected error occurred: " + ex.Message);
             }
         }
     }

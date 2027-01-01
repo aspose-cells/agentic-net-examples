@@ -1,23 +1,69 @@
-// Title: Export Excel to HTML with a custom TableCssId using Aspose.Cells for .NET (C#)
-// Common Searches: how to assign a custom TableCssId when converting Excel to HTML with Aspose.Cells in C# | Aspose.Cells C# export workbook to HTML with specific table id attribute | set TableCssId property in HtmlSaveOptions for Excel to HTML conversion | C# code example for saving Excel as HTML with custom table CSS identifier using Aspose.Cells | generate HTML from Excel with a custom table id using Aspose.Cells .NET
-// Tags: Aspose.Cells HtmlSaveOptions TableCssId | Excel to HTML conversion C# Aspose | custom table identifier Aspose.Cells | HTML save options for Excel workbook .NET | TableCssId configuration Aspose.Cells
+// Title: Convert an Excel workbook to HTML with a custom table CSS ID using Aspose.Cells for .NET (C#)
+// Common Searches: how to assign a custom id to the HTML table when exporting Excel with Aspose.Cells C# | Aspose.Cells HtmlSaveOptions TableCssId example for .NET | C# command line utility to convert .xlsx files to .html with a specific table id | export only the active worksheet to HTML using Aspose.Cells and set table CSS id | set TableCssId property in Aspose.Cells HTML export code sample
+// Tags: Aspose.Cells HTML export custom table id | Excel workbook to HTML conversion C# Aspose.Cells | batch Excel to HTML conversion Aspose.Cells | active worksheet HTML export Aspose.Cells | configure TableCssId in Aspose.Cells HTML options
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook (input.xlsx), sets HtmlSaveOptions.TableCssId to "myCustomTableId", and saves the workbook as an HTML file (output.html) using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // This C# console program validates command‑line arguments, loads an Excel file into an Aspose.Cells Workbook, sets HtmlSaveOptions.TableCssId to a custom identifier, and saves the workbook as an HTML file (optionally only the active worksheet).
+    class Program
     {
-        // Load the workbook from an existing Excel file
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Validate arguments
+                if (args.Length == 0)
+                {
+                    Console.WriteLine("Error: No input file specified.");
+                    Console.WriteLine("Usage: AsposeCellsHtmlExport.exe <input_excel_path> [output_html_path]");
+                    return;
+                }
 
-        // Configure HTML save options with a custom CSS ID for the generated table
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-        htmlOptions.TableCssId = "myCustomTableId";
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-        // Export the workbook to an HTML file using the specified options
-        workbook.Save("output.html", htmlOptions);
+                // Determine output path
+                string outputPath;
+                if (args.Length >= 2)
+                {
+                    outputPath = args[1];
+                }
+                else
+                {
+                    string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                    outputPath = Path.Combine(directory, fileNameWithoutExt + ".html");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
+
+                // Configure HTML save options with a custom TableCssId
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+                htmlOptions.TableCssId = "customTableId"; // Custom CSS ID for the generated <table> element
+                // Optional: export only the first worksheet
+                // htmlOptions.ExportActiveWorksheetOnly = true;
+
+                // Save as HTML
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine($"Workbook exported to HTML successfully at \"{outputPath}\".");
+                Console.WriteLine($"The generated HTML table will have id=\"{htmlOptions.TableCssId}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

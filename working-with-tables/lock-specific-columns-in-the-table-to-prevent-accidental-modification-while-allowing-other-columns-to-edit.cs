@@ -1,78 +1,83 @@
-// Title: Lock selected columns in an Excel worksheet while allowing other columns to be edited with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# lock column A and keep other columns editable | protect Excel worksheet with password but unlock specific columns using Aspose.Cells | apply locked style to particular columns in an Aspose.Cells workbook C# example | make only certain columns read‑only in an Excel file with Aspose.Cells .NET | C# code to lock columns and protect worksheet using Aspose.Cells
-// Tags: lock columns Aspose.Cells .NET | worksheet protection password Aspose.Cells | apply style flag locked Aspose.Cells | unlock all cells Aspose.Cells | column‑level read‑only Excel Aspose.Cells
+// Title: Lock specific columns in an Excel worksheet while allowing other columns to be edited with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# lock column A and C but keep other columns editable | protect Excel worksheet with column-level locking using Aspose.Cells .NET | apply locked style to selected columns in Aspose.Cells workbook | how to set IsLocked property for specific columns in Aspose.Cells C# | create range for column protection and protect sheet without password Aspose.Cells
+// Tags: column-level locking Aspose.Cells | worksheet protection with column styles .NET | apply Style.IsLocked to column range | create range for column protection Aspose.Cells | unlock other columns Aspose.Cells | protect worksheet without password Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads or creates a workbook, unlocks every cell, applies a locked style to the specified columns (e.g., A and C), protects the worksheet with a password, and saves the file, ensuring only those columns are read‑only.
+// Alias to avoid conflict with System.Range introduced in C# 8.0
+using AsposeRange = Aspose.Cells.Range;
+
+// The example creates a workbook, fills a 5x5 range, locks designated columns by applying a locked style, unlocks the remaining columns, protects the worksheet, and saves the file as an XLSX using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Load an existing workbook if it exists; otherwise create a new one.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
-
-            // Access the first worksheet (adjust index if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Columns to lock (0‑based index). Example: lock Column A (0) and Column C (2)
-            int[] columnsToLock = new int[] { 0, 2 };
-
-            // -----------------------------------------------------------------
-            // Step 1: Unlock all cells first so that only selected columns become locked
-            // -----------------------------------------------------------------
-            Style unlockedStyle = workbook.CreateStyle();
-            unlockedStyle.IsLocked = false;               // Cells become editable
-            StyleFlag unlockedFlag = new StyleFlag();
-            unlockedFlag.Locked = true;                    // Apply the Locked property
-
-            // Apply the unlocked style to the entire sheet
-            worksheet.Cells.ApplyStyle(unlockedStyle, unlockedFlag);
-
-            // -----------------------------------------------------------------
-            // Step 2: Lock the specified columns
-            // -----------------------------------------------------------------
-            Style lockedStyle = workbook.CreateStyle();
-            lockedStyle.IsLocked = true;                  // Cells become locked
-            StyleFlag lockedFlag = new StyleFlag();
-            lockedFlag.Locked = true;                     // Apply the Locked property
-
-            foreach (int colIndex in columnsToLock)
+            // Populate sample data (5 rows, 5 columns)
+            for (int row = 0; row < 5; row++)
             {
-                // Apply the locked style to the whole column
-                worksheet.Cells.Columns[colIndex].ApplyStyle(lockedStyle, lockedFlag);
+                for (int col = 0; col < 5; col++)
+                {
+                    worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // -----------------------------------------------------------------
-            // Step 3: Protect the worksheet to enforce the lock settings
-            // -----------------------------------------------------------------
-            // Provide a password; oldPassword is not required for new protection, pass empty string
-            worksheet.Protect(ProtectionType.All, "myPassword", string.Empty);
+            // Define which columns should be locked (0‑based indexes)
+            // Example: lock column A (0) and column C (2)
+            int[] lockedColumns = new int[] { 0, 2 };
 
-            // -----------------------------------------------------------------
-            // Step 4: Save the modified workbook
-            // -----------------------------------------------------------------
-            workbook.Save(outputPath);
+            // Determine the used range
+            int firstRow = worksheet.Cells.MinDataRow;
+            int lastRow = worksheet.Cells.MaxDataRow;
+            int totalRows = lastRow - firstRow + 1;
+
+            // Create a style for locked cells
+            Style lockedStyle = workbook.CreateStyle();
+            lockedStyle.IsLocked = true;
+            StyleFlag lockedFlag = new StyleFlag { All = true, Locked = true };
+
+            // Apply locked style to each specified column
+            foreach (int colIndex in lockedColumns)
+            {
+                // Create a range that covers all rows in the current column
+                AsposeRange colRange = worksheet.Cells.CreateRange(firstRow, colIndex, totalRows, 1);
+                colRange.ApplyStyle(lockedStyle, lockedFlag);
+            }
+
+            // Create a style for unlocked cells (explicitly set IsLocked = false)
+            Style unlockedStyle = workbook.CreateStyle();
+            unlockedStyle.IsLocked = false;
+            StyleFlag unlockedFlag = new StyleFlag { All = true, Locked = false };
+
+            // Apply unlocked style to all other columns
+            for (int col = 0; col <= worksheet.Cells.MaxDataColumn; col++)
+            {
+                if (Array.IndexOf(lockedColumns, col) >= 0)
+                    continue; // already locked
+
+                AsposeRange colRange = worksheet.Cells.CreateRange(firstRow, col, totalRows, 1);
+                colRange.ApplyStyle(unlockedStyle, unlockedFlag);
+            }
+
+            // Protect the worksheet so that locked cells cannot be edited
+            // No password is set; you can provide one if needed
+            worksheet.Protect(ProtectionType.All);
+
+            // Save the workbook
+            string outputPath = "LockedColumnsDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Columns A and C are locked; other columns are editable when the sheet is protected.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

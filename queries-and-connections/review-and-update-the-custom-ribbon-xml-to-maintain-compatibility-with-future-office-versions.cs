@@ -1,133 +1,149 @@
-// Title: C# example to upgrade customUI Ribbon XML namespace and set OfficeVersion for future Office compatibility using Aspose.Cells
-// Common Searches: how to upgrade customUI namespace in Ribbon.xml to the 2009/07 Office schema with C# | C# code to add or update OfficeVersion attribute in Ribbon XML for Office 2016 compatibility | using Aspose.Cells to load an Excel workbook while updating Ribbon XML in a C# application | replace root element namespace in customUI Ribbon XML programmatically in .NET | preserve whitespace when modifying Ribbon XML with XmlDocument in C#
-// Tags: customUI namespace upgrade C# | OfficeVersion attribute set C# | Ribbon XML compatibility update | Aspose.Cells workbook loading example | XmlDocument preserve whitespace handling
+// Title: How to update an Excel custom ribbon XML namespace to the latest Office version and embed it into a workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace old customUI namespace with http://schemas.microsoft.com/office/2009/07/customui in ribbon XML | embed updated ribbon XML as a custom XML part in an Excel workbook with Aspose.Cells | remove existing custom UI parts and add new ribbon definition programmatically using Aspose.Cells | command line tool to refresh ribbon XML namespace in Excel files via Aspose.Cells .NET | update Excel custom ribbon to Office 2009 namespace using C# and Aspose.Cells
+// Tags: customUI namespace upgrade Aspose.Cells | embed ribbon XML custom part C# | remove existing custom UI parts Aspose.Cells | update ribbon XML Office 2009 namespace | Excel workbook custom ribbon manipulation Aspose.Cells
 
 using System;
 using System.IO;
-using System.Xml;
+using System.Text;
+using System.Xml.Linq;
 using Aspose.Cells;
 
-namespace RibbonUpdaterExample
+namespace RibbonXmlUpdater
 {
-    // Demonstrates a C# utility that loads a Ribbon XML file with XmlDocument (preserving whitespace), verifies the <customUI> root, replaces its namespace with the latest Office 2009/07 schema, ensures the OfficeVersion attribute is set to 16.0 (Office 2016+), and saves the file. The sample also shows optional loading of an Excel workbook using Aspose.Cells.
-    public static class RibbonUpdater
-    {
-        /// <param name="filePath">Full path to the Ribbon XML file.</param>
-        public static void UpdateRibbonXml(string filePath)
-        {
-            if (string.IsNullOrWhiteSpace(filePath))
-                throw new ArgumentException("File path must be provided.", nameof(filePath));
-
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("Ribbon XML file not found.", filePath);
-
-            try
-            {
-                // Load the existing Ribbon XML.
-                var xmlDoc = new XmlDocument { PreserveWhitespace = true };
-                xmlDoc.Load(filePath);
-
-                // The root element should be <customUI>.
-                XmlElement root = xmlDoc.DocumentElement;
-                if (root == null || !root.Name.Equals("customUI", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("Invalid Ribbon XML: Root element must be <customUI>.");
-
-                // Update namespace to the latest Office namespace if needed.
-                const string latestNamespace = "http://schemas.microsoft.com/office/2009/07/customui";
-
-                if (root.NamespaceURI != latestNamespace)
-                {
-                    // Create a new root element with the desired namespace.
-                    XmlElement newRoot = xmlDoc.CreateElement(root.Prefix, root.LocalName, latestNamespace);
-
-                    // Copy existing attributes (excluding old xmlns attributes).
-                    foreach (XmlAttribute attr in root.Attributes)
-                    {
-                        if (attr.Name.StartsWith("xmlns", StringComparison.OrdinalIgnoreCase))
-                            continue;
-
-                        XmlAttribute newAttr = (XmlAttribute)xmlDoc.ImportNode(attr, true);
-                        newRoot.Attributes.Append(newAttr);
-                    }
-
-                    // Move all child nodes to the new root.
-                    while (root.HasChildNodes)
-                    {
-                        XmlNode child = root.FirstChild;
-                        root.RemoveChild(child);
-                        newRoot.AppendChild(child);
-                    }
-
-                    // Replace the old root with the new one.
-                    xmlDoc.ReplaceChild(newRoot, root);
-                    root = newRoot;
-                }
-
-                // Ensure the OfficeVersion attribute is present and set to a high version.
-                const string officeVersionAttr = "OfficeVersion";
-                const string targetVersion = "16.0"; // Office 2016 and later.
-
-                if (root.HasAttribute(officeVersionAttr))
-                {
-                    string existing = root.GetAttribute(officeVersionAttr);
-                    if (Version.TryParse(existing, out Version existingVer) &&
-                        Version.TryParse(targetVersion, out Version targetVer) &&
-                        existingVer < targetVer)
-                    {
-                        root.SetAttribute(officeVersionAttr, targetVersion);
-                    }
-                }
-                else
-                {
-                    root.SetAttribute(officeVersionAttr, targetVersion);
-                }
-
-                // Save the updated XML back to the file.
-                xmlDoc.Save(filePath);
-            }
-            catch (Exception ex)
-            {
-                // Wrap exception to provide context.
-                throw new ApplicationException($"Failed to update Ribbon XML file '{filePath}'.", ex);
-            }
-        }
-    }
-
+    // The sample loads an Excel workbook with Aspose.Cells, reads a custom ribbon XML file, replaces its root namespace with the latest Office custom UI namespace (http://schemas.microsoft.com/office/2009/07/customui), removes any existing custom UI parts from the workbook, adds the revised ribbon XML as a new custom XML part, and saves the workbook to the specified output location.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths can be supplied via command line arguments or defaulted.
-            string ribbonPath = args.Length > 0 ? args[0] : "Ribbon.xml";
-            string workbookPath = args.Length > 1 ? args[1] : "Sample.xlsx";
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: RibbonXmlUpdater <WorkbookPath> <RibbonXmlPath> [<OutputWorkbookPath>]");
+                return;
+            }
+
+            string workbookPath = args[0];
+            string ribbonXmlPath = args[1];
+            string outputWorkbookPath = args.Length >= 3 ? args[2] : workbookPath;
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
+            }
+
+            if (!File.Exists(ribbonXmlPath))
+            {
+                Console.WriteLine($"Error: Ribbon XML file not found at '{ribbonXmlPath}'.");
+                return;
+            }
 
             try
             {
-                // Verify Ribbon XML file exists.
-                if (!File.Exists(ribbonPath))
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Load the original ribbon XML
+                XDocument ribbonDoc = XDocument.Load(ribbonXmlPath);
+
+                // Ensure the document has a root element
+                if (ribbonDoc.Root == null)
                 {
-                    Console.WriteLine($"Ribbon XML file not found: {ribbonPath}");
+                    Console.WriteLine("Error: Ribbon XML does not contain a root element.");
                     return;
                 }
 
-                // Demonstrate Aspose.Cells usage by loading a workbook (optional).
-                if (File.Exists(workbookPath))
+                // Determine the latest Office custom UI namespace.
+                XNamespace oldNs = ribbonDoc.Root.GetDefaultNamespace();
+                XNamespace latestNs = "http://schemas.microsoft.com/office/2009/07/customui";
+
+                if (!oldNs.Equals(latestNs))
                 {
-                    Workbook wb = new Workbook(workbookPath);
-                    Console.WriteLine($"Workbook loaded: {workbookPath} (Sheets: {wb.Worksheets.Count})");
+                    // Replace the namespace on the root element and all descendants.
+                    ReplaceNamespace(ribbonDoc.Root, oldNs, latestNs);
+                    Console.WriteLine($"Updated ribbon XML namespace from '{oldNs}' to '{latestNs}'.");
                 }
                 else
                 {
-                    Console.WriteLine($"Workbook file not found (optional): {workbookPath}");
+                    Console.WriteLine("Ribbon XML already uses the latest namespace.");
                 }
 
-                // Update the Ribbon XML.
-                RibbonUpdater.UpdateRibbonXml(ribbonPath);
-                Console.WriteLine("Ribbon XML updated successfully.");
+                // Serialize the updated XML to a string
+                string updatedRibbonXml;
+                using (var ms = new MemoryStream())
+                {
+                    ribbonDoc.Save(ms);
+                    ms.Position = 0;
+                    using (var sr = new StreamReader(ms, Encoding.UTF8))
+                    {
+                        updatedRibbonXml = sr.ReadToEnd();
+                    }
+                }
+
+                // Remove any existing custom UI parts that contain ribbon XML
+                var customXmlParts = workbook.CustomXmlParts;
+                for (int i = customXmlParts.Count - 1; i >= 0; i--)
+                {
+                    var part = customXmlParts[i];
+                    if (part.Data != null)
+                    {
+                        string partContent = Encoding.UTF8.GetString(part.Data);
+                        if (partContent.Contains("<customUI"))
+                        {
+                            customXmlParts.RemoveAt(i);
+                            Console.WriteLine($"Removed existing custom UI part at index {i}.");
+                        }
+                    }
+                }
+
+                // Add the updated ribbon XML as a new custom XML part.
+                // The Add method requires the XML data as a byte array and an optional schema (null here).
+                byte[] ribbonBytes = Encoding.UTF8.GetBytes(updatedRibbonXml);
+                int newPartIndex = customXmlParts.Add(ribbonBytes, null);
+                Console.WriteLine($"Added updated ribbon XML as custom XML part at index {newPartIndex}.");
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputWorkbookPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputWorkbookPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void ReplaceNamespace(XElement element, XNamespace oldNs, XNamespace newNs)
+        {
+            // Change the element's name to use the new namespace
+            element.Name = newNs + element.Name.LocalName;
+
+            // Update attributes that are in the old namespace
+            foreach (var attr in element.Attributes())
+            {
+                if (attr.IsNamespaceDeclaration)
+                    continue; // Skip xmlns declarations
+
+                if (attr.Name.Namespace == oldNs)
+                {
+                    XName newName = newNs + attr.Name.LocalName;
+                    string value = attr.Value;
+                    attr.Remove();
+                    element.SetAttributeValue(newName, value);
+                }
+            }
+
+            // Recurse into child elements
+            foreach (var child in element.Elements())
+            {
+                ReplaceNamespace(child, oldNs, newNs);
             }
         }
     }

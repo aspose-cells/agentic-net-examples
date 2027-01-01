@@ -1,73 +1,73 @@
-// Title: Export the first chart from an Excel worksheet to a high‑resolution PNG using Aspose.Cells Chart.ToImage in C#
-// Common Searches: c# how to save an Excel chart as a PNG with Aspose.Cells | using Aspose.Cells Chart.ToImage to generate high‑resolution PNG images | export chart from first worksheet to PNG file with 300 dpi in C# | Aspose.Cells ImageOrPrintOptions settings for PNG chart export
-// Tags: Aspose.Cells Chart.ToImage PNG export | C# high‑resolution chart image generation | ImageOrPrintOptions 300dpi PNG configuration | first worksheet chart extraction Aspose.Cells | save Excel chart as PNG file
+// Title: Export a French‑localized column chart to a high‑resolution PNG file with Aspose.Cells ToImage in C#
+// Common Searches: how to export a chart with French locale to PNG using Aspose.Cells C# | Aspose.Cells C# export column chart as 300 DPI PNG image | set workbook culture to fr-FR and save chart as image with ToImage method | configure ImageOrPrintOptions for high‑resolution PNG when exporting Aspose.Cells chart | save localized chart title to PNG file using Aspose.Cells ToImage in .NET
+// Tags: Aspose.Cells ToImage PNG export | localized chart rendering Aspose.Cells | chart globalization settings fr-FR | high‑resolution image export options C# | column chart image generation Aspose.Cells | workbook culture configuration Aspose.Cells
 
 using System;
-using System.IO;
+using System.Globalization;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-namespace ExportChartToPng
+// The example creates a workbook, fills it with month and sales data, adds a column chart, applies the French (fr-FR) culture to the workbook, sets a French title, configures ImageOrPrintOptions for PNG with 300 dpi resolution, and exports the chart to a high‑resolution PNG file using the chart.ToImage method.
+class Program
 {
-    // The sample loads an Excel workbook, retrieves the first chart on the first worksheet, configures ImageOrPrintOptions for 300 dpi PNG output, ensures the target directory exists, and writes the chart to a PNG file using the Chart.ToImage method.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Determine the input workbook path
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = "chart_output.png";
+            // 1. Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
+            // 2. Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Month");
+            sheet.Cells["B1"].PutValue("Sales");
+            string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+            double[] sales = { 1200, 1500, 1800, 1300, 1700 };
+            for (int i = 0; i < months.Length; i++)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
-                return;
+                sheet.Cells[i + 1, 0].PutValue(months[i]);   // Column A
+                sheet.Cells[i + 1, 1].PutValue(sales[i]);   // Column B
             }
 
-            try
+            // 3. Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // 4. Set the data source for the chart
+            chart.NSeries.Add("B2:B6", true);
+            chart.NSeries.CategoryData = "A2:A6";
+
+            // 5. Localize the chart (example: French culture)
+            //    Aspose.Cells applies culture settings via ChartGlobalizationSettings.
+            //    If the property is unavailable, we can set the workbook's culture directly.
+            workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
+
+            // 6. Set a localized title for the chart
+            chart.Title.Text = "Ventes Mensuelles"; // "Monthly Sales" in French
+            chart.Title.Font.Color = System.Drawing.Color.DarkBlue;
+            chart.Title.Font.Size = 14;
+
+            // 7. Prepare image export options
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                ImageType = ImageType.Png,
+                HorizontalResolution = 300,
+                VerticalResolution = 300
+            };
 
-                // Assume the chart we want to export is the first chart in the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                if (sheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Error: No charts found in the first worksheet.");
-                    return;
-                }
+            // 8. Export the chart to a PNG file using the ToImage method
+            string outputPath = "localized_chart.png";
+            chart.ToImage(outputPath, imgOptions);
 
-                Chart chart = sheet.Charts[0];
-
-                // Configure image options for PNG output
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                {
-                    ImageType = ImageType.Png,
-                    HorizontalResolution = 300,
-                    VerticalResolution = 300,
-                    OnePagePerSheet = true
-                };
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Export the chart to a PNG file
-                chart.ToImage(outputPath, imgOptions);
-
-                Console.WriteLine($"Chart successfully exported to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An exception occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
+            Console.WriteLine($"Chart successfully exported to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while exporting the chart:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

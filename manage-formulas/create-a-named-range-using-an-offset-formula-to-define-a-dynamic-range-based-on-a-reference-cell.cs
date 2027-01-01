@@ -1,68 +1,80 @@
-// Title: How to create a dynamic named range with an OFFSET formula in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# define dynamic named range using OFFSET and COUNTA | C# add a named range that expands automatically in an Excel workbook with Aspose.Cells | Retrieve the actual address resolved by an OFFSET named range in Aspose.Cells .NET | Use SUM formula with a dynamic named range in Aspose.Cells C# example | Calculate all formulas after adding a dynamic named range in an Aspose.Cells workbook
-// Tags: OFFSET formula for dynamic range Aspose.Cells | COUNTA-driven range height Aspose.Cells .NET | programmatic named range creation C# Aspose.Cells | SUM function referencing named range Aspose.Cells | retrieve resolved OFFSET address Aspose.Cells
+// Title: Create a dynamic named range using OFFSET formula and sum it in a C# Aspose.Cells workbook
+// Common Searches: C# Aspose.Cells how to define a dynamic named range with OFFSET | using OFFSET to create a vertical named range that expands with data in Aspose.Cells | calculate sum of a dynamic named range in Aspose.Cells C# example | add and retrieve RefersTo property of a named range in Aspose.Cells | save workbook with dynamic range to XLSX using Aspose.Cells
+// Tags: OFFSET formula for expanding range Aspose.Cells | SUM calculation using named range C# | add named range to Workbook.Names Aspose.Cells | retrieve RefersTo of named range Aspose.Cells | export workbook to XLSX Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace DynamicNamedRangeExample
+namespace DynamicNamedRangeDemo
 {
-    // The example creates a new Workbook, fills column A with sample numbers, defines a dynamic named range called "DynamicRange" using an OFFSET formula that incorporates COUNTA to adjust its height, assigns the name to the workbook, uses it in a SUM formula, calculates all formulas, prints the computed sum and the actual range address resolved by OFFSET, and saves the workbook as an XLSX file.
+    // The example creates a new workbook, populates column A with sample data, defines a dynamic named range "MyDynamicRange" using an OFFSET formula that adjusts to the number of non‑empty cells, adds the name to the workbook's Names collection, uses the range in a SUM formula, calculates all formulas, outputs the sum and the range's RefersTo address, and finally saves the workbook as DynamicRangeDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet.
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet and name it
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+                sheet.Name = "DataSheet";
 
-                // Populate column A with sample numeric data (A2:A6)
-                sheet.Cells["A1"].PutValue("Values");
+                // 2. Populate sample data in column A (including a header).
+                sheet.Cells["A1"].PutValue("Item");
                 sheet.Cells["A2"].PutValue(10);
                 sheet.Cells["A3"].PutValue(20);
                 sheet.Cells["A4"].PutValue(30);
                 sheet.Cells["A5"].PutValue(40);
                 sheet.Cells["A6"].PutValue(50);
 
-                // Define a dynamic named range using OFFSET.
-                // Formula: =OFFSET(Data!$A$2,0,0,COUNTA(Data!$A:$A)-1,1)
-                string dynamicRangeFormula = "=OFFSET(Data!$A$2,0,0,COUNTA(Data!$A:$A)-1,1)";
+                // 3. Define a dynamic named range using the OFFSET formula.
+                //    The range starts at A2 (first data cell) and expands vertically
+                //    based on the count of non‑empty cells in column A, excluding the header.
+                //    OFFSET(reference, rows, cols, height, width)
+                //    Height = COUNTA(A:A) - 1 (subtract header)
+                //    Width = 1 (single column)
+                string dynamicRangeFormula = "=OFFSET(DataSheet!$A$2,0,0,COUNTA(DataSheet!$A:$A)-1,1)";
 
-                // Add the named range to the workbook
-                int nameIndex = workbook.Worksheets.Names.Add("DynamicRange");
+                // Add the name to the workbook's name collection.
+                int nameIndex = workbook.Worksheets.Names.Add("MyDynamicRange");
                 Name dynamicName = workbook.Worksheets.Names[nameIndex];
                 dynamicName.RefersTo = dynamicRangeFormula;
 
-                // Use the named range in a formula (e.g., SUM)
-                sheet.Cells["B1"].PutValue("Sum of DynamicRange");
-                sheet.Cells["B2"].Formula = "=SUM(DynamicRange)";
+                // 4. Use the named range in a formula (e.g., SUM) to verify it works.
+                sheet.Cells["B1"].Formula = "=SUM(MyDynamicRange)";
 
-                // Calculate all formulas in the workbook
+                // 5. Calculate all formulas in the workbook.
                 workbook.CalculateFormula();
 
-                // Retrieve and display the calculated sum
-                Console.WriteLine("Calculated SUM of DynamicRange: " + sheet.Cells["B2"].Value);
+                // 6. Retrieve the calculated value and display it.
+                Console.WriteLine("Sum of dynamic range (MyDynamicRange): " + sheet.Cells["B1"].Value);
 
-                // Optionally, display the actual address that the OFFSET resolved to
+                // 7. Demonstrate retrieving the RefersTo property of the named range.
+                // Resolve ambiguity between Aspose.Cells.Range and System.Range by fully qualifying.
                 Aspose.Cells.Range[] ranges = dynamicName.GetRanges();
                 if (ranges.Length > 0)
                 {
-                    Console.WriteLine("OFFSET resolved to range: " + ranges[0].RefersTo);
+                    Console.WriteLine("Named range \"MyDynamicRange\" refers to: " + ranges[0].RefersTo);
                 }
 
-                // Save the workbook
-                string outputPath = "DynamicNamedRangeDemo.xlsx";
+                // 8. Save the workbook to a file.
+                string outputPath = "DynamicRangeDemo.xlsx";
+
+                // Ensure the directory exists before saving.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine("Workbook saved to: " + outputPath);
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine("Stack Trace: " + ex.StackTrace);
             }
         }
     }

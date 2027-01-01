@@ -1,43 +1,74 @@
-// Title: Convert an Excel workbook to PDF and define the Subject built-in document property with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set Subject property before saving workbook as PDF | How to add built-in document properties to an Excel file when converting to PDF using Aspose.Cells | Aspose.Cells example for XLSX to PDF conversion with custom metadata in .NET | Set Excel workbook Subject metadata for PDF output with Aspose.Cells C# | Saving an Excel workbook as PDF while preserving document properties using Aspose.Cells
-// Tags: Aspose.Cells workbook subject metadata | Excel to PDF conversion with metadata C# | built-in document properties Aspose.Cells | save workbook as PDF with custom subject | C# convert XLSX to PDF using Aspose.Cells
+// Title: Convert an Excel workbook to PDF and assign the Subject built‑in document property using Aspose.Cells for .NET
+// Common Searches: how to set the built‑in Subject property in an Excel workbook before exporting to PDF with Aspose.Cells C# | Aspose.Cells example for converting .xlsx to PDF while adding custom document metadata in .NET | C# code to embed standard Windows fonts when saving an Excel file as PDF using Aspose.Cells | set PDF metadata from an Excel workbook using PdfSaveOptions in Aspose.Cells | save workbook as PDF and define Subject for categorization with Aspose.Cells .NET
+// Tags: Aspose.Cells built‑in document property | Excel to PDF conversion with metadata | PdfSaveOptions embed standard fonts | Workbook.Save PDF example C# | define Subject property for PDF categorization
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing XLSX file with Aspose.Cells, assigns a value to the BuiltInDocumentProperties.Subject for categorization, and then saves the workbook as a PDF, handling errors gracefully.
-class Program
+namespace WorkbookToPdfWithSubject
 {
-    static void Main()
+    // The sample loads an XLSX workbook with Aspose.Cells, assigns "Quarterly Sales Report" to the built‑in Subject property, configures PdfSaveOptions to embed standard Windows fonts, and saves the workbook as a PDF, handling missing files and output directory creation.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
+            // Define input and output file paths
+            string inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.pdf");
+
             // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
-            // Load the existing workbook from file
-            Workbook workbook = new Workbook(inputPath);
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.WriteLine("Failed to create output directory:");
+                Console.WriteLine(dirEx.Message);
+                return;
+            }
 
-            // Set the Subject property for categorization purposes
-            workbook.BuiltInDocumentProperties.Subject = "Financial Report Q4";
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    // Set the built‑in Subject property for categorization
+                    workbook.BuiltInDocumentProperties["Subject"].Value = "Quarterly Sales Report";
 
-            // Convert and save the workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
+                    // Create PDF save options (customize as needed)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Example: embed standard Windows fonts
+                        EmbedStandardWindowsFonts = true
+                        // Example: set compliance to PDF/A‑1b (optional)
+                        // Compliance = PdfCompliance.PdfA1b
+                    };
 
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Save the workbook as PDF
+                    workbook.Save(outputPath, pdfOptions);
+
+                    Console.WriteLine("Workbook successfully converted to PDF.");
+                    Console.WriteLine($"Output file: {outputPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,61 +1,106 @@
-// Title: Export an Excel PivotTable and its associated chart to PDF while preserving sheet layout using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export pivot table with chart to PDF preserving layout | How to keep original sheet formatting when saving an Excel pivot chart to PDF in .NET | Aspose.Cells PdfSaveOptions configuration for pivot tables and charts | Refresh all pivot tables before converting an Excel workbook to PDF using Aspose | Export Excel workbook containing a pivot chart to PDF without scaling in C#
-// Tags: Aspose.Cells PDF layout preservation options | export pivot table and chart to PDF C# | refresh pivot tables Aspose.Cells before PDF conversion | OnePagePerSheet false Aspose.Cells setting | PdfCompliance PdfA1b for Excel to PDF export
+// Title: Export a PivotTable and its linked chart to a PDF file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export pivot table and chart to PDF preserving layout | How to save an Excel workbook with a pivot table and chart as a single‑page PDF in .NET | Aspose.Cells PdfSaveOptions one page per sheet with pivot chart example | Generate PDF from Excel that contains a pivot table and column chart using C# | Export pivot table and associated chart to PDF with Aspose.Cells API
+// Tags: Aspose.Cells PdfSaveOptions one-page-per-sheet | PivotTable creation with Aspose.Cells C# | Column chart linked to pivot table Aspose.Cells | Refresh pivot cache Aspose.Cells before saving | Export workbook as PDF preserving chart layout
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;          // Required for PivotTable class
-using Aspose.Cells.Rendering;     // Required for PdfSaveOptions
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, refreshes every PivotTable to reflect current data, configures PdfSaveOptions with OnePagePerSheet and AllColumnsInOnePagePerSheet set to false and PDF/A‑1b compliance, and saves the workbook—including the pivot table and its linked chart—to a PDF file while maintaining the original sheet layout.
-class ExportPivotAndChartToPdf
+namespace ExportPivotAndChartToPdf
 {
-    static void Main()
+    // The example creates a workbook with sample sales data, builds a PivotTable, adds a column chart that uses the same source range, configures PdfSaveOptions to generate one page per sheet, refreshes the pivot cache, and saves the workbook as a PDF file that retains the layout of both the pivot table and the chart.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string outputPdf = "PivotAndChart.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook that contains the pivot table and its associated chart.
-            Workbook workbook = new Workbook(inputPath);
+                // Header row
+                cells["A1"].PutValue("Region");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
 
-            // Refresh all pivot tables to ensure they reflect the latest data.
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                foreach (PivotTable pt in ws.PivotTables)
+                // Sample data (20 rows)
+                string[] regions = { "North", "South", "East", "West" };
+                string[] products = { "Laptop", "Phone", "Tablet" };
+                Random rnd = new Random();
+
+                int row = 1;
+                for (int i = 0; i < 20; i++)
                 {
-                    pt.RefreshData();
-                    pt.CalculateData();
+                    cells[row, 0].PutValue(regions[rnd.Next(regions.Length)]);
+                    cells[row, 1].PutValue(products[rnd.Next(products.Length)]);
+                    cells[row, 2].PutValue(rnd.Next(1000, 5000));
+                    row++;
                 }
+
+                // ------------------------------------------------------------
+                // 2. Add a PivotTable based on the data range
+                // ------------------------------------------------------------
+                string sourceData = $"A1:C{row}";
+                int destRow = 2; // zero‑based index for row 3 (E3)
+                int destCol = 4; // zero‑based index for column E
+
+                PivotTableCreateOptions ptOptions = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior of the obsolete overload
+                    IsXlsClassic = true
+                };
+
+                // In recent Aspose.Cells versions Add returns the created PivotTable directly
+                PivotTable pivotTable = sheet.PivotTables.Add(sourceData, destRow, destCol, ptOptions);
+
+                // Add fields: Region (row), Product (column), Sales (data)
+                pivotTable.AddFieldToArea(PivotFieldType.Row, 0);      // Region
+                pivotTable.AddFieldToArea(PivotFieldType.Column, 1);   // Product
+                pivotTable.AddFieldToArea(PivotFieldType.Data, 2);    // Sales
+
+                // The default aggregation for data fields is Sum, so explicit setting is optional.
+                //pivotTable.DataFields[0].Function = PivotSummaryType.Sum;
+
+                // Refresh the pivot cache and calculate data
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                // ------------------------------------------------------------
+                // 3. Add a chart that uses the PivotTable as its data source
+                // ------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 15, 0, 30, 10);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sales by Region and Product";
+
+                // Use the same source data range for the chart series
+                chart.NSeries.Add(sourceData, true);
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook as PDF preserving layout (pivot + chart)
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"PDF file '{outputPdf}' has been created successfully.");
             }
-
-            // Configure PDF save options to preserve the original layout of the sheet.
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            catch (Exception ex)
             {
-                // Keep the sheet layout as is; do not force everything onto a single page.
-                OnePagePerSheet = false,
-                AllColumnsInOnePagePerSheet = false,
-                // Preserve the visual appearance of charts and pivot tables.
-                Compliance = PdfCompliance.PdfA1b
-            };
-
-            // Save the workbook (including the pivot table and chart) to a PDF file.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while exporting the pivot table and chart to PDF:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

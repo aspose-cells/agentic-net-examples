@@ -1,90 +1,54 @@
-// Title: Check that a named range 'Language' in an Excel workbook holds a valid .NET culture identifier using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# read named range value and validate .NET culture code | how to confirm Excel 'Language' cell contains a valid culture identifier in C# | validate culture info from Excel named range using Aspose.Cells | C# load workbook and ensure language cell matches CultureInfo | detect invalid .NET culture codes in Excel with Aspose.Cells
-// Tags: Aspose.Cells named range extraction C# | Excel culture identifier validation .NET | Workbook loading and property check Aspose.Cells | CultureInfo lookup for Excel cell value | language cell verification in workbook
-
 using System;
 using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file with Aspose.Cells, retrieves the global named range "Language", reads its cell value, and uses System.Globalization.CultureInfo to determine whether the value is a valid .NET culture identifier, reporting the result.
-class LanguageCultureValidator
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
         // Path to the Excel file
-        string filePath = "input.xlsx";
+        string filePath = @"C:\Path\To\Your\File.xlsx";
 
-        // Verify that the file exists before attempting to load it
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+        // Load the workbook using Aspose.Cells
+        Workbook workbook = new Workbook(filePath);
 
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(filePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        // Access the first worksheet
+        // Assume the first worksheet contains the data
         Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
 
-        // Retrieve the named range "Language" from the workbook (global named ranges)
-        Name languageName = workbook.Worksheets.Names["Language"];
-        if (languageName == null)
+        // Find the cell that contains the header "Language"
+        // and read the value from the cell right next to it (same row, next column)
+        string languageCode = null;
+        for (int row = 0; row < cells.MaxDataRow + 1; row++)
         {
-            Console.WriteLine("The named range 'Language' was not found.");
+            Cell headerCell = cells[row, 0]; // check first column for header
+            if (headerCell != null && headerCell.Type == CellValueType.IsString &&
+                string.Equals(headerCell.StringValue.Trim(), "Language", StringComparison.OrdinalIgnoreCase))
+            {
+                Cell valueCell = cells[row, 1]; // adjacent cell with the language code
+                if (valueCell != null && valueCell.Type == CellValueType.IsString)
+                {
+                    languageCode = valueCell.StringValue.Trim();
+                }
+                break;
+            }
+        }
+
+        if (string.IsNullOrEmpty(languageCode))
+        {
+            Console.WriteLine("Language code not found in the worksheet.");
             return;
         }
 
-        // Get the cell that the named range refers to
-        Aspose.Cells.Range range;
+        // Verify that the language code is a valid .NET culture identifier
         try
         {
-            range = languageName.GetRange();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unable to resolve the range for 'Language': {ex.Message}");
-            return;
-        }
-
-        if (range == null)
-        {
-            Console.WriteLine("Unable to resolve the range for 'Language'.");
-            return;
-        }
-
-        Cell languageCell = sheet.Cells[range.FirstRow, range.FirstColumn];
-        string languageValue = languageCell.StringValue?.Trim();
-
-        if (string.IsNullOrEmpty(languageValue))
-        {
-            Console.WriteLine("The 'Language' cell is empty.");
-            return;
-        }
-
-        // Verify that the value is a valid .NET culture code
-        try
-        {
-            CultureInfo culture = CultureInfo.GetCultureInfo(languageValue);
-            Console.WriteLine($"'{languageValue}' is a valid .NET culture code: {culture.DisplayName}");
+            CultureInfo culture = new CultureInfo(languageCode);
+            Console.WriteLine($"'{languageCode}' is a valid .NET culture: {culture.DisplayName}");
         }
         catch (CultureNotFoundException)
         {
-            Console.WriteLine($"'{languageValue}' is NOT a valid .NET culture code.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error while validating culture: {ex.Message}");
+            Console.WriteLine($"'{languageCode}' is NOT a valid .NET culture identifier.");
         }
     }
 }

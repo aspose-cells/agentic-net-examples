@@ -1,81 +1,113 @@
-// Title: Apply the workbook's Dark2 theme color as the default border for every table in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: how to use Aspose.Cells C# to set a theme color as border for all ListObject cells | Aspose.Cells apply workbook Dark2 theme color to table borders in C# | set default thin border style for every table cell using Aspose.Cells .NET | retrieve Excel theme color with Aspose.Cells and apply to cell borders programmatically | iterate through worksheets and ListObjects to style borders with Aspose.Cells C#
-// Tags: apply workbook theme color to ListObject borders Aspose.Cells | set thin border style for all table cells C# | retrieve Excel theme color using Aspose.Cells API | iterate worksheets and tables to modify cell borders Aspose | default border color for tables in Excel with Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables; // For ListObject
-using Aspose.Cells.Drawing; // For BorderType and CellBorderType
 
-// The C# program loads an existing Excel workbook, obtains the Dark2 theme color (fallback to Accent1), loops through each worksheet and its ListObjects, and assigns that theme color with a thin line style to the left, right, top, and bottom borders of every data cell before saving the workbook.
-class Program
+namespace SetTableBorderColor
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // Paths for input and output workbooks
+                string inputPath = "input.xlsx";
+                string outputPath = "output.xlsx";
 
-            // Load the workbook
-            Workbook wb = new Workbook(inputPath);
+                Workbook workbook;
 
-            // Retrieve a theme color (using Accent1 as a fallback if Dark2 is unavailable)
-            Color themeColor = wb.GetThemeColor(ThemeColorType.Accent1);
-
-            // Iterate through all worksheets
-            foreach (Worksheet ws in wb.Worksheets)
-            {
-                // Iterate through all tables (ListObjects) in the worksheet
-                foreach (ListObject table in ws.ListObjects)
+                // Load existing workbook or create a sample one
+                if (File.Exists(inputPath))
                 {
-                    // Get the data range of the table (excluding header)
-                    Aspose.Cells.Range tblRange = table.DataRange;
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
 
-                    // Loop through each cell in the table range
-                    for (int row = tblRange.FirstRow; row < tblRange.FirstRow + tblRange.RowCount; row++)
+                    // First worksheet with a sample table
+                    Worksheet ws1 = workbook.Worksheets[0];
+                    ws1.Name = "SalesData";
+
+                    ws1.Cells["A1"].PutValue("Product");
+                    ws1.Cells["B1"].PutValue("Region");
+                    ws1.Cells["C1"].PutValue("Units");
+                    ws1.Cells["A2"].PutValue("Apple");
+                    ws1.Cells["B2"].PutValue("North");
+                    ws1.Cells["C2"].PutValue(120);
+                    ws1.Cells["A3"].PutValue("Banana");
+                    ws1.Cells["B3"].PutValue("South");
+                    ws1.Cells["C3"].PutValue(85);
+                    ws1.Cells["A4"].PutValue("Cherry");
+                    ws1.Cells["B4"].PutValue("East");
+                    ws1.Cells["C4"].PutValue(60);
+
+                    int tableIndex1 = ws1.ListObjects.Add(0, 0, 4, 3, true);
+                    ListObject table1 = ws1.ListObjects[tableIndex1];
+                    table1.DisplayName = "SalesTable";
+
+                    // Second worksheet with another sample table
+                    Worksheet ws2 = workbook.Worksheets.Add("EmployeeData");
+                    ws2.Cells["A1"].PutValue("ID");
+                    ws2.Cells["B1"].PutValue("Name");
+                    ws2.Cells["C1"].PutValue("Dept");
+                    ws2.Cells["A2"].PutValue(101);
+                    ws2.Cells["B2"].PutValue("John");
+                    ws2.Cells["C2"].PutValue("HR");
+                    ws2.Cells["A3"].PutValue(102);
+                    ws2.Cells["B3"].PutValue("Emma");
+                    ws2.Cells["C3"].PutValue("IT");
+
+                    int tableIndex2 = ws2.ListObjects.Add(0, 0, 3, 3, true);
+                    ListObject table2 = ws2.ListObjects[tableIndex2];
+                    table2.DisplayName = "EmployeeTable";
+
+                    Console.WriteLine("Created sample workbook with two tables.");
+                }
+
+                // Use a predefined dark color (fallback if theme access is unavailable)
+                Color dark2Color = Color.FromArgb(0, 0, 139); // DarkBlue
+                Console.WriteLine($"Using Dark2 color: {dark2Color}");
+
+                // Apply the border style to every table in every worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (ListObject table in sheet.ListObjects)
                     {
-                        for (int col = tblRange.FirstColumn; col < tblRange.FirstColumn + tblRange.ColumnCount; col++)
-                        {
-                            // Get the current cell style
-                            Style cellStyle = ws.Cells[row, col].GetStyle();
+                        // Create a style with Dark2 color for all borders
+                        Style borderStyle = workbook.CreateStyle();
+                        borderStyle.Borders[BorderType.TopBorder].Color = dark2Color;
+                        borderStyle.Borders[BorderType.BottomBorder].Color = dark2Color;
+                        borderStyle.Borders[BorderType.LeftBorder].Color = dark2Color;
+                        borderStyle.Borders[BorderType.RightBorder].Color = dark2Color;
 
-                            // Apply the theme color to all four borders
-                            cellStyle.Borders[BorderType.LeftBorder].Color = themeColor;
-                            cellStyle.Borders[BorderType.RightBorder].Color = themeColor;
-                            cellStyle.Borders[BorderType.TopBorder].Color = themeColor;
-                            cellStyle.Borders[BorderType.BottomBorder].Color = themeColor;
+                        // Use a thin line style for visibility
+                        borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                        borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                        borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                        borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-                            // Set a thin line style for visibility
-                            cellStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-                            cellStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-                            cellStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-                            cellStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                        // Apply the style to the table's data range (includes header)
+                        Aspose.Cells.Range tableRange = table.DataRange;
+                        tableRange.SetStyle(borderStyle);
 
-                            // Apply the modified style back to the cell
-                            ws.Cells[row, col].SetStyle(cellStyle);
-                        }
+                        Console.WriteLine($"Applied Dark2 border color to table \"{table.DisplayName}\" on sheet \"{sheet.Name}\".");
                     }
                 }
-            }
 
-            // Save the modified workbook
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

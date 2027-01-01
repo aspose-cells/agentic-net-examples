@@ -1,44 +1,118 @@
-// Title: Export Excel worksheet names as HTML <h1> headings with Aspose.Cells in C#
-// Common Searches: Aspose.Cells export Excel to HTML with each worksheet name as an <h1> tag in C# | C# generate HTML file from workbook where sheet names become headings using Aspose.Cells | How to configure HtmlSaveOptions to include worksheet headings in HTML output with Aspose.Cells | Save Excel workbook as HTML with sheet titles as headings using Aspose.Cells .NET | Default heading level for worksheet names in Aspose.Cells HTML export C#
-// Tags: Aspose.Cells HtmlSaveOptions worksheet headings | C# convert Excel workbook to HTML with sheet titles | HTML <h1> generation from Excel sheets Aspose | Aspose.Cells default heading level h1 for worksheets | Excel to HTML conversion using Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the source Excel file, loads it into an Aspose.Cells Workbook, uses HtmlSaveOptions (which by default writes each worksheet name as an <h1> element) and saves the workbook as an HTML document, with basic error handling.
-class Program
+namespace AsposeCellsHtmlHeadingDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputFile))
+            // Path to the output HTML file
+            const string outputHtmlPath = "WorkbookWithHeadings.html";
+
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add some worksheets with custom names
+            // -----------------------------------------------------------------
+            Workbook workbook;
+            try
             {
-                Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
+                workbook = new Workbook();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to create workbook: " + ex.Message);
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputFile);
+            // Rename the default worksheet
+            Worksheet sheet1 = workbook.Worksheets[0];
+            sheet1.Name = "SalesReport";
 
-            // Configure HTML save options.
-            // By default Aspose.Cells exports each worksheet name as an <h1> heading.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+            // Add a second worksheet and obtain its reference
+            int sheet2Index;
+            try
+            {
+                sheet2Index = workbook.Worksheets.Add();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to add second worksheet: " + ex.Message);
+                return;
+            }
+            Worksheet sheet2 = workbook.Worksheets[sheet2Index];
+            sheet2.Name = "Inventory";
 
-            // Save the workbook as an HTML file using the configured options
-            workbook.Save(outputFile, htmlOptions);
+            // Populate data in the first worksheet
+            sheet1.Cells["A1"].PutValue("Product");
+            sheet1.Cells["B1"].PutValue("Quantity");
+            sheet1.Cells["A2"].PutValue("Laptop");
+            sheet1.Cells["B2"].PutValue(120);
+            sheet1.Cells["A3"].PutValue("Smartphone");
+            sheet1.Cells["B3"].PutValue(340);
 
-            Console.WriteLine($"Workbook successfully saved as HTML to \"{outputFile}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Populate data in the second worksheet
+            sheet2.Cells["A1"].PutValue("Item");
+            sheet2.Cells["B1"].PutValue("Stock");
+            sheet2.Cells["A2"].PutValue("Desk");
+            sheet2.Cells["B2"].PutValue(45);
+            sheet2.Cells["A3"].PutValue("Chair");
+            sheet2.Cells["B3"].PutValue(78);
+
+            // -----------------------------------------------------------------
+            // 2. Configure HTML save options to generate heading elements (h1) 
+            //    based on worksheet names.
+            // -----------------------------------------------------------------
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                // Ensure all worksheets are exported into a single HTML file.
+                ExportActiveWorksheetOnly = false,
+
+                // Optional: make the output more readable by not separating CSS.
+                ExportWorksheetCSSSeparately = false
+            };
+
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as HTML using the configured options.
+            // -----------------------------------------------------------------
+            try
+            {
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved to HTML at: {outputHtmlPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while saving HTML: " + ex.Message);
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 4. Verify that the heading elements exist by reading the file.
+            // -----------------------------------------------------------------
+            try
+            {
+                if (!File.Exists(outputHtmlPath))
+                {
+                    Console.WriteLine("Generated HTML file not found.");
+                    return;
+                }
+
+                string htmlContent = File.ReadAllText(outputHtmlPath);
+                Console.WriteLine("\n--- Sample of generated HTML (first 300 characters) ---");
+                Console.WriteLine(htmlContent.Substring(0, Math.Min(300, htmlContent.Length)));
+                Console.WriteLine("\nCheck the HTML source for <h1> tags containing the worksheet names.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error while reading generated HTML: " + ex.Message);
+            }
         }
     }
 }

@@ -1,44 +1,43 @@
-// Title: Add a bold RichTextPortion to an existing plain‑text cell with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply bold formatting to a substring within a worksheet cell | how to use Cell.Characters to style part of cell text in .NET | add rich text portion with bold style to Excel cell using Aspose.Cells API | partial text formatting in Excel using Aspose.Cells for C# example | set bold on specific characters of a cell value with Aspose.Cells
-// Tags: Aspose.Cells character range bold | RichTextPortion bold formatting .NET | Excel cell substring styling C# | apply bold to cell portion Aspose | partial text styling with Aspose.Cells
+// Title: How to add a bold RichTextPortion to part of a cell's text using Aspose.Cells for .NET (C#)
+// Common Searches: c# aspose.cells make only part of a cell bold | using characters method to bold a substring in an Excel cell with Aspose.Cells | how to apply rich text formatting to a specific word in a cell using Aspose.Cells .NET | set bold style for a word inside cell A1 with Aspose.Cells C# example | partial text formatting in an Excel workbook using Aspose.Cells API
+// Tags: characters method bold formatting Aspose.Cells | richtextportion partial styling Excel .NET | apply bold to substring cell Aspose.Cells | excel cell partial text formatting C# | Aspose.Cells set font bold for specific characters
 
 using System;
 using Aspose.Cells;
 
 namespace RichTextPortionDemo
 {
-    // Creates a workbook, writes "Plain text Bold Portion" to cell A1, calculates the start index and length of the "Bold Portion" substring, and uses the Cell.Characters(startIndex, length).Font.IsBold property to apply bold formatting to that portion before saving the file.
+    // The example creates a new Workbook, writes "Hello World" to cell A1, then uses the Characters method to apply bold formatting only to the word "World" (starting at index 6, length 5), and saves the file as RichTextPortionBoldDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // Initialize a new workbook
                 Workbook workbook = new Workbook();
+
+                // Access the first worksheet
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Target cell that will contain plain text followed by a bold formatted portion
+                // Target cell that will contain the text
                 Cell targetCell = worksheet.Cells["A1"];
-                targetCell.PutValue("Plain text Bold Portion");
+                targetCell.PutValue("Hello World"); // full text
 
-                // Apply bold formatting to the "Bold Portion" substring
-                int startIndex = "Plain text ".Length; // 11
-                int length = "Bold Portion".Length;    // 12
+                // Apply bold formatting to the word "World"
+                // "Hello " is 6 characters, so start at index 6 with length 5
+                targetCell.Characters(6, 5).Font.IsBold = true;
 
-                // Use the Characters method to obtain the specific range and set bold
-                targetCell.Characters(startIndex, length).Font.IsBold = true;
-
-                // Save the workbook
-                string outputPath = "RichTextPortionDemo.xlsx";
+                // Save the workbook to verify the result
+                string outputPath = "RichTextPortionBoldDemo.xlsx";
                 workbook.Save(outputPath);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("Cell A1 now contains plain text followed by a bold formatted portion.");
+                Console.WriteLine("Cell A1 now contains: \"Hello World\" with \"World\" in bold.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
             }
         }

@@ -1,67 +1,87 @@
-// Title: Load an Excel workbook with a custom French (fr-FR) culture using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells load workbook with specific CultureInfo in C# | set workbook.Settings.CultureInfo before opening Excel file using Aspose.Cells | apply French (fr-FR) locale to Aspose.Cells workbook loading | configure thread CurrentCulture for Aspose.Cells Excel import in .NET | load Excel file with custom globalization settings using Aspose.Cells .NET
-// Tags: load workbook custom CultureInfo Aspose.Cells | Aspose.Cells workbook.Settings.CultureInfo usage | French locale Aspose.Cells Excel loading | globalization settings thread culture Aspose.Cells | C# Aspose.Cells workbook loading culture
-
-using Aspose.Cells;
 using System;
-using System.Globalization;
 using System.IO;
-using System.Threading;
+using Aspose.Cells;
 
-// The example shows how to define a French (fr-FR) CultureInfo, assign it to the current thread, verify the Excel file exists, load the file into an Aspose.Cells Workbook, set the same CultureInfo on the workbook's Settings, and properly dispose the workbook.
-class Program
+namespace AsposeCellsCustomGlobalizationDemo
 {
-    static void Main()
+    // Custom globalization settings overriding boolean and error strings
+    public class CustomGlobalizationSettings : GlobalizationSettings
     {
-        try
+        // Override boolean display strings
+        public override string GetBooleanValueString(bool value)
         {
-            // Define a custom culture (e.g., French - France)
-            CultureInfo customCulture = new CultureInfo("fr-FR");
-
-            // Apply the custom culture to the current thread (globalization settings)
-            Thread.CurrentThread.CurrentCulture = customCulture;
-            Thread.CurrentThread.CurrentUICulture = customCulture;
-
-            // Path to the input Excel file
-            string inputPath = "InputWorkbook.xlsx";
-
-            // Ensure the file exists before attempting to load it
-            if (File.Exists(inputPath))
-            {
-                Workbook workbook = null;
-
-                try
-                {
-                    // Load the Excel file into the workbook using the appropriate constructor
-                    workbook = new Workbook(inputPath);
-                    // Assign the custom culture to the workbook settings
-                    workbook.Settings.CultureInfo = customCulture;
-
-                    // Further processing can be done here...
-                    Console.WriteLine("Workbook loaded successfully.");
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                }
-                finally
-                {
-                    // Dispose workbook if needed (Aspose.Cells implements IDisposable in newer versions)
-                    if (workbook is IDisposable disposableWorkbook)
-                    {
-                        disposableWorkbook.Dispose();
-                    }
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-            }
+            // Example: display in Russian
+            return value ? "ИСТИНА" : "ЛОЖЬ";
         }
-        catch (Exception ex)
+
+        // Override error value strings
+        public override string GetErrorValueString(string errorCode)
         {
-            // Handle unexpected exceptions
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Map standard Excel error codes to custom text
+            return errorCode switch
+            {
+                "#NAME?" => "#ИМЯ?",
+                "#DIV/0!" => "#ДЕЛ/0!",
+                "#REF!" => "#ССЫЛКА!",
+                "#VALUE!" => "#ЗНАЧ!",
+                "#N/A" => "#Н/Д",
+                "#NUM!" => "#ЧИСЛО!",
+                "#NULL!" => "#ПУСТО!",
+                _ => base.GetErrorValueString(errorCode)
+            };
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Path to the Excel file to be loaded
+            string inputFile = "sample.xlsx";
+
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook using the constructor (static Load method does not exist)
+                Workbook workbook = new Workbook(inputFile);
+
+                // Apply custom globalization settings to the workbook
+                workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings();
+
+                // Demonstrate that the custom globalization settings are applied
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Write some test values
+                cells["A1"].PutValue(true);
+                cells["A2"].PutValue(false);
+                cells["B1"].PutValue("#DIV/0!");
+                cells["B2"].PutValue("#N/A");
+
+                // Force calculation (not needed for literals but kept for completeness)
+                workbook.CalculateFormula();
+
+                // Output the string representations using the custom globalization
+                Console.WriteLine("Custom Globalization Output:");
+                Console.WriteLine($"A1 (Boolean true): {cells["A1"].StringValue}");
+                Console.WriteLine($"A2 (Boolean false): {cells["A2"].StringValue}");
+                Console.WriteLine($"B1 (Error DIV/0!): {cells["B1"].StringValue}");
+                Console.WriteLine($"B2 (Error N/A): {cells["B2"].StringValue}");
+
+                // Optionally save the workbook to verify that loading worked
+                string outputFile = "loaded_with_custom_globalization.xlsx";
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook successfully loaded and saved as '{outputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Exception occurred while processing the workbook: {ex.Message}");
+            }
         }
     }
 }

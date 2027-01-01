@@ -1,6 +1,6 @@
-// Title: How to read and modify the X/Y pixel position of a chart object in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: c# get chartobject X coordinate from worksheet with Aspose.Cells | how to obtain chart Y position in pixels using Aspose.Cells .NET | move an Excel chart programmatically by pixels with Aspose.Cells | read chart shape location and shift it for alignment in C# | Aspose.Cells example for retrieving and setting chart coordinates
-// Tags: chartobject x property aspnet | chartobject y property aspnet | retrieve chart shape coordinates c# | adjust excel chart pixel offset aspnet | excel chart alignment using Aspose.Cells | chart position manipulation c#
+// Title: How to read and modify a chart’s X/Y coordinates to align it with a specific cell using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get chart object X and Y position in points | Aspose.Cells move chart to cell C5 programmatically | Retrieve chart coordinates and align chart to worksheet cell with Aspose.Cells | Set chart top‑left corner to a specific cell using Aspose.Cells .NET | Calculate point offset for chart placement in Excel with Aspose.Cells
+// Tags: chart object position adjustment Aspose.Cells | chart coordinates points retrieval Aspose.Cells | align chart to cell C5 Aspose.Cells | worksheet cell offset calculation points C# | programmatic chart placement Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,103 +8,122 @@ using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-namespace ChartCoordinateRetriever
+// The example loads or creates an Excel workbook, reads the first chart’s X, Y, Width, and Height values (in points) via its ChartObject, computes the point offsets for column C and row 5, updates the chart’s X and Y to align the top‑left corner with cell C5, and saves the workbook with the new chart placement.
+class Program
 {
-    // The sample loads or creates a workbook with a column chart, reads the chart's X and Y pixel coordinates via the ChartObject, prints them, moves the chart by a specified offset, and saves the workbook with the updated position.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Path to the workbook. If a path is supplied as a command‑line argument it will be used,
-            // otherwise a temporary workbook with a sample chart will be created.
-            string workbookPath = args.Length > 0 ? args[0] : "SampleChartWorkbook.xlsx";
+            // Path to the workbook that contains the chart.
+            string inputPath = "ChartSample.xlsx";
+            Workbook workbook;
 
-            Workbook workbook = null;
-
-            try
+            // Load existing workbook if it exists; otherwise create a sample workbook.
+            if (File.Exists(inputPath))
             {
-                if (File.Exists(workbookPath))
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["A2"].PutValue("A");
+                ws.Cells["A3"].PutValue("B");
+                ws.Cells["A4"].PutValue("C");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["B3"].PutValue(20);
+                ws.Cells["B4"].PutValue(30);
+
+                // Add a column chart.
+                int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = ws.Charts[chartIdx];
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Initial position (points).
+                chart.ChartObject.X = 120;
+                chart.ChartObject.Y = 250;
+                chart.ChartObject.Width = 400;
+                chart.ChartObject.Height = 300;
+
+                try
                 {
-                    // Load existing workbook
-                    workbook = new Workbook(workbookPath);
-                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook created at \"{inputPath}\".");
                 }
-                else
+                catch (Exception ex)
                 {
-                    // Create a new workbook with sample data and a chart
-                    workbook = new Workbook();
-                    Worksheet sheet = workbook.Worksheets[0];
-
-                    // Populate sample data
-                    sheet.Cells["A1"].PutValue("Category");
-                    sheet.Cells["A2"].PutValue("A");
-                    sheet.Cells["A3"].PutValue("B");
-                    sheet.Cells["A4"].PutValue("C");
-                    sheet.Cells["B1"].PutValue("Value");
-                    sheet.Cells["B2"].PutValue(10);
-                    sheet.Cells["B3"].PutValue(20);
-                    sheet.Cells["B4"].PutValue(30);
-
-                    // Add a chart (Column type) positioned at rows 5‑15 and columns 0‑5
-                    int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                    Chart chart = sheet.Charts[chartIndex];
-                    chart.NSeries.Add("B2:B4", true);
-                    chart.NSeries.CategoryData = "A2:A4";
-
-                    // Explicitly set known coordinates so the demo is deterministic
-                    chart.ChartObject.X = 120;   // pixels from the left edge of the worksheet
-                    chart.ChartObject.Y = 250;   // pixels from the top edge of the worksheet
-
-                    // Save the temporary workbook for inspection
-                    workbook.Save(workbookPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Created temporary workbook with a chart at \"{workbookPath}\".");
-                }
-
-                // Retrieve the first worksheet and its first chart
-                Worksheet worksheet = workbook.Worksheets[0];
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the first worksheet.");
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
                     return;
                 }
+            }
 
-                Chart firstChart = worksheet.Charts[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Access the ChartObject (ChartShape) to get X and Y coordinates
-                ChartShape chartShape = firstChart.ChartObject;
+            if (worksheet.Charts.Count == 0)
+            {
+                Console.WriteLine("No charts found in the worksheet.");
+                return;
+            }
 
-                // X and Y are expressed in points (1 point = 1/72 inch) but Aspose.Cells treats them as pixels.
-                int chartX = chartShape.X;
-                int chartY = chartShape.Y;
+            // Retrieve the first chart.
+            Chart firstChart = worksheet.Charts[0];
+            ChartShape chartShape = firstChart.ChartObject;
 
-                Console.WriteLine("Chart Coordinates:");
-                Console.WriteLine($"  X (horizontal offset) = {chartX} pixels");
-                Console.WriteLine($"  Y (vertical offset)   = {chartY} pixels");
+            // Current coordinates (points).
+            Console.WriteLine($"Chart \"{firstChart.Name}\" coordinates (in points):");
+            Console.WriteLine($"  X      = {chartShape.X}");
+            Console.WriteLine($"  Y      = {chartShape.Y}");
+            Console.WriteLine($"  Width  = {chartShape.Width}");
+            Console.WriteLine($"  Height = {chartShape.Height}");
 
-                // Demonstrate precise alignment by moving the chart 20 pixels right and 10 pixels down
-                chartShape.X = chartX + 20;
-                chartShape.Y = chartY + 10;
+            // ------------------------------------------------------------
+            // Align the chart's top‑left corner to cell C5 (row 4, column 2).
+            // ------------------------------------------------------------
+            int targetRow = 4;      // Zero‑based index for row 5 (C5).
+            int targetColumn = 2;   // Zero‑based index for column C.
 
-                Console.WriteLine("Chart moved for alignment:");
-                Console.WriteLine($"  New X = {chartShape.X} pixels");
-                Console.WriteLine($"  New Y = {chartShape.Y} pixels");
+            // Approximate conversion:
+            //   - Column width (characters) → points (approx 7 points per character).
+            //   - Row height is already in points.
+            double columnWidthChars = worksheet.Cells.GetColumnWidth(targetColumn);
+            double columnOffsetPoints = columnWidthChars * 7.0; // rough conversion
 
-                // Save the workbook with updated coordinates
-                string outputPath = "ChartWithUpdatedCoordinates.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with updated chart position to \"{outputPath}\".");
+            // Accumulate row heights up to the target row to get the Y offset.
+            double rowOffsetPoints = 0;
+            for (int r = 0; r < targetRow; r++)
+            {
+                rowOffsetPoints += worksheet.Cells.GetRowHeight(r);
+            }
+
+            // Set new position (cast to int if the API expects integer values).
+            chartShape.X = (int)columnOffsetPoints;
+            chartShape.Y = (int)rowOffsetPoints;
+
+            Console.WriteLine("Chart moved so its top‑left aligns with cell C5:");
+            Console.WriteLine($"  New X = {chartShape.X}");
+            Console.WriteLine($"  New Y = {chartShape.Y}");
+
+            // Save the workbook with the updated chart position.
+            string outputPath = "ChartAligned.xlsx";
+            try
+            {
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with aligned chart at \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Failed to save aligned workbook: {ex.Message}");
             }
-            finally
-            {
-                // Dispose the workbook if it implements IDisposable
-                workbook?.Dispose();
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,15 +1,14 @@
-// Title: Control Excel shape Z‑order with Aspose.Cells for .NET: send to back and bring forward stepwise (C#)
-// Common Searches: how to send a shape to the back in an Excel file using Aspose.Cells C# | incrementally change Z order of overlapping shapes with Aspose.Cells ToFrontOrBack method | C# example of moving Excel rectangle shapes forward and backward using Aspose.Cells | Aspose.Cells shape layering demonstration saving each Z‑order step | set shape Z‑order to zero then increase in Aspose.Cells workbook
-// Tags: Aspose.Cells shape Z-order manipulation | C# ToFrontOrBack method example | Excel overlapping shapes ordering | Aspose.Cells workbook shape layering | adjust shape front/back positions .NET
+// Title: Adjust Z‑order of overlapping rectangle shapes step‑by‑step with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set shape Z order to back and then bring forward | how to use ToFrontOrBack method to reorder shapes in an Excel worksheet with Aspose.Cells | incrementally change Z‑order of a rectangle shape in Aspose.Cells .NET example | retrieve shape index after moving shape forward Aspose.Cells C# | visualize shape layering after Z‑order changes using Aspose.Cells
+// Tags: Aspose.Cells shape Z-order manipulation C# | Aspose.Cells add overlapping rectangles worksheet | Aspose.Cells ToFrontOrBack method usage | Aspose.Cells shape index retrieval | Aspose.Cells save workbook with layered shapes
 
 using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ZOrderDemo
+namespace AsposeCellsZOrderDemo
 {
-    // The sample creates a workbook, adds two overlapping rectangle shapes, and uses the Shape.ToFrontOrBack method with negative and positive offsets to send the red shape to the back, move the blue shape forward stepwise, and finally bring the red shape forward, saving the workbook after each change to illustrate the Z‑order effect.
+    // The example creates three overlapping rectangle shapes on a worksheet, sends one shape to the back with ToFrontOrBack(-1000), then moves it forward step by step while printing its Z‑order index, and finally saves the workbook so the layering effect can be inspected.
     class Program
     {
         static void Main(string[] args)
@@ -18,66 +17,70 @@ namespace ZOrderDemo
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add two overlapping rectangle shapes
-                // Shape 1 – Red rectangle
-                Shape shape1 = sheet.Shapes.AddRectangle(
-                    topRow: 2, top: 0,
-                    leftColumn: 2, left: 0,
-                    height: 120, width: 200);
+                // -----------------------------------------------------------------
+                // 1. Add three overlapping rectangle shapes with distinct fill colors
+                // -----------------------------------------------------------------
+                // Shape 1 (bottom-most initially)
+                Shape shape1 = worksheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 150);
                 shape1.Fill.FillType = FillType.Solid;
-                shape1.Fill.SolidFill.Color = Color.Red;
+                shape1.Fill.SolidFill.Color = System.Drawing.Color.LightCoral;
                 shape1.Line.Weight = 2;
                 shape1.Line.DashStyle = MsoLineDashStyle.Solid;
 
-                // Shape 2 – Blue rectangle (will be moved in Z‑order)
-                Shape shape2 = sheet.Shapes.AddRectangle(
-                    topRow: 4, top: 0,
-                    leftColumn: 4, left: 0,
-                    height: 120, width: 200);
+                // Shape 2 (middle)
+                Shape shape2 = worksheet.Shapes.AddRectangle(3, 30, 3, 30, 150, 150);
                 shape2.Fill.FillType = FillType.Solid;
-                shape2.Fill.SolidFill.Color = Color.Blue;
+                shape2.Fill.SolidFill.Color = System.Drawing.Color.LightGreen;
                 shape2.Line.Weight = 2;
                 shape2.Line.DashStyle = MsoLineDashStyle.Solid;
 
-                Console.WriteLine("Initial shapes added. Shape1 (Red) is behind Shape2 (Blue) by default.");
+                // Shape 3 (top-most initially)
+                Shape shape3 = worksheet.Shapes.AddRectangle(4, 60, 4, 60, 150, 150);
+                shape3.Fill.FillType = FillType.Solid;
+                shape3.Fill.SolidFill.Color = System.Drawing.Color.LightBlue;
+                shape3.Line.Weight = 2;
+                shape3.Line.DashStyle = MsoLineDashStyle.Solid;
 
                 // -----------------------------------------------------------------
-                // Step 1 – Send Shape1 to the very back (Z‑order = 0)
+                // 2. Reset Z‑order of shape1 to the very back (lowest Z‑order)
                 // -----------------------------------------------------------------
-                // Negative value moves the shape toward the back.
-                shape1.ToFrontOrBack(-10);
-                Console.WriteLine("Step 1: Shape1 sent to back (Z‑order set to lowest).");
-                workbook.Save("ZOrder_Step1_Back.xlsx");
+                // Sending a shape far back with a large negative value guarantees it becomes the backmost.
+                shape1.ToFrontOrBack(-1000);
+                Console.WriteLine("After sending shape1 to back:");
+                PrintShapeZOrder(worksheet, shape1);
 
                 // -----------------------------------------------------------------
-                // Step 2 – Bring Shape2 one level forward
+                // 3. Incrementally bring shape1 forward and observe the change
                 // -----------------------------------------------------------------
-                shape2.ToFrontOrBack(1);
-                Console.WriteLine("Step 2: Shape2 moved one position forward in Z‑order.");
-                workbook.Save("ZOrder_Step2_Forward1.xlsx");
+                // We'll move shape1 forward one step at a time and print its current Z‑order index.
+                for (int step = 1; step <= 3; step++)
+                {
+                    shape1.ToFrontOrBack(1); // Move one position forward
+                    Console.WriteLine($"After moving shape1 forward {step} step(s):");
+                    PrintShapeZOrder(worksheet, shape1);
+                }
 
                 // -----------------------------------------------------------------
-                // Step 3 – Bring Shape2 another level forward (now on top)
+                // 4. Save the workbook so the visual layering can be inspected
                 // -----------------------------------------------------------------
-                shape2.ToFrontOrBack(1);
-                Console.WriteLine("Step 3: Shape2 moved another position forward (now on top).");
-                workbook.Save("ZOrder_Step3_Forward2.xlsx");
-
-                // -----------------------------------------------------------------
-                // Step 4 – Bring Shape1 forward to sit above Shape2
-                // -----------------------------------------------------------------
-                shape1.ToFrontOrBack(2);
-                Console.WriteLine("Step 4: Shape1 brought forward two positions (now on top).");
-                workbook.Save("ZOrder_Step4_Shape1OnTop.xlsx");
-
-                Console.WriteLine("All steps completed. Check the generated Excel files to observe the layering effect.");
+                string outputPath = "ZOrderDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\". Open it to see the final layering.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
+
+        private static void PrintShapeZOrder(Worksheet worksheet, Shape shape)
+        {
+            // ShapeCollection inherits CollectionBase<Shape>, which provides IndexOf.
+            int index = worksheet.Shapes.IndexOf(shape);
+            Console.WriteLine($"  Shape ID: {shape.CreateId}, Z‑order index in collection: {index}");
         }
     }
 }

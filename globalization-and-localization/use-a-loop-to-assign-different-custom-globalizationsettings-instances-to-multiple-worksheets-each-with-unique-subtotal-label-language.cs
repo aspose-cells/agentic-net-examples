@@ -1,48 +1,98 @@
-// Title: Use a loop to assign custom GlobalizationSettings (subtotal label language) to each worksheet via custom properties in Aspose.Cells for .NET
-// Common Searches: how to store worksheet-specific subtotal label language in Aspose.Cells using C# | apply different globalization settings to multiple Excel sheets with a loop in Aspose.Cells | set custom property for culture info on each worksheet in Aspose.Cells .NET | assign unique subtotal label language per sheet when SubtotalLabelLanguage property is unavailable | loop through worksheets to add localization data with Aspose.Cells API
-// Tags: loop assign worksheet globalization custom property | custom subtotal label language Aspose.Cells | worksheet culture info via custom properties C# | multiple sheet localization Aspose.Cells | apply per-sheet globalization settings .NET
+// Title: Assign a custom GlobalizationSettings to each worksheet to display language‑specific SUM subtotal labels in Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set different subtotal label language for each worksheet | how to apply per‑sheet GlobalizationSettings in Aspose.Cells pivot tables | example of multilingual SUM total name in Aspose.Cells pivot table | assign custom GlobalizationSettings inside a loop for multiple worksheets Aspose.Cells | create pivot tables with localized subtotal names using Aspose.Cells C#
+// Tags: custom GlobalizationSettings per worksheet | pivot table subtotal label localization | multilingual SUM total name Aspose.Cells | SetTotalName ConsolidationFunction.Sum C# | loop assign globalization settings workbook
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-// The example creates a workbook, adds three worksheets, defines an array of culture codes (en-US, fr-FR, de-DE), and iterates through the sheets. For each worksheet it stores the corresponding culture code in a custom property named "SubtotalLabelLanguage" because the direct SubtotalLabelLanguage API is not available. The workbook is then saved as CustomGlobalizationSettings.xlsx.
-class Program
+namespace AsposeCellsGlobalizationDemo
 {
-    static void Main()
+    // Custom globalization settings that returns a language‑specific label for the SUM total.
+    // You can extend this class to override other methods such as GetSubtotalName if needed.
+    // The sample creates a workbook with several worksheets, each populated with identical data. Inside a loop it assigns a CustomGlobalizationSettings instance that defines a language‑specific SUM total label, builds a pivot table on the sheet, refreshes it to apply the custom label, and finally saves the workbook, resulting in per‑sheet multilingual subtotal labels.
+    public class CustomGlobalizationSettings : SettableGlobalizationSettings
     {
-        try
+        private readonly string _sumLabel;
+
+        public CustomGlobalizationSettings(string sumLabel)
         {
-            // Create a new workbook
+            _sumLabel = sumLabel ?? "Total";
+            // Set the custom label for the SUM function as a total name.
+            // This will also be used for subtotals in pivot tables.
+            SetTotalName(ConsolidationFunction.Sum, _sumLabel);
+        }
+
+        // Optionally override GetTotalName to ensure the label is returned even if the base
+        // implementation is called directly.
+        public override string GetTotalName(ConsolidationFunction functionType)
+        {
+            if (functionType == ConsolidationFunction.Sum)
+                return _sumLabel;
+
+            return base.GetTotalName(functionType);
+        }
+    }
+
+    class Program
+    {
+        static void Main()
+        {
+            // Prepare an array of languages (labels) for the SUM subtotal.
+            string[] sumLabels = { "Total (EN)", "合計 (JA)", "合计 (ZH)", "Сумма (RU)" };
+
+            // Create a new workbook that will contain several worksheets.
             Workbook workbook = new Workbook();
 
-            // Add worksheets that will receive custom globalization settings
-            workbook.Worksheets.Add("Sheet1");
-            workbook.Worksheets.Add("Sheet2");
-            workbook.Worksheets.Add("Sheet3");
+            // Ensure the workbook has enough worksheets for the demo.
+            // The default workbook contains one sheet; we add the rest.
+            for (int i = 1; i < sumLabels.Length; i++)
+                workbook.Worksheets.Add();
 
-            // Define the subtotal label languages for each worksheet
-            string[] subtotalLabelLanguages = { "en-US", "fr-FR", "de-DE" };
-
-            // Loop through the worksheets and store the language as a custom property
-            for (int i = 0; i < workbook.Worksheets.Count && i < subtotalLabelLanguages.Length; i++)
+            // Populate each worksheet with identical data and assign a unique
+            // GlobalizationSettings instance that uses a different language for the subtotal label.
+            for (int i = 0; i < sumLabels.Length; i++)
             {
                 Worksheet sheet = workbook.Worksheets[i];
+                sheet.Name = $"Sheet_{i + 1}";
 
-                // Store the language information in a custom property (since GlobalizationSettings.SubtotalLabelLanguage is not available)
-                sheet.CustomProperties.Add("SubtotalLabelLanguage", subtotalLabelLanguages[i]);
+                // Fill simple data that will be used in a pivot table.
+                Cells cells = sheet.Cells;
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Amount");
+                cells["A2"].PutValue("A");
+                cells["B2"].PutValue(100);
+                cells["A3"].PutValue("B");
+                cells["B3"].PutValue(200);
+                cells["A4"].PutValue("A");
+                cells["B4"].PutValue(150);
+                cells["A5"].PutValue("B");
+                cells["B5"].PutValue(250);
+
+                // Apply a custom globalization setting to the workbook.
+                // Although GlobalizationSettings is a workbook‑level property,
+                // we set it inside the loop so that each worksheet gets its own
+                // settings before the pivot table that uses them is created.
+                workbook.Settings.GlobalizationSettings = new CustomGlobalizationSettings(sumLabels[i]);
+
+                // Create a pivot table that will display the subtotal using the custom label.
+                int pivotIndex = sheet.PivotTables.Add("A1:B5", "D1", "PivotTable1");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);   // Category
+                pivot.AddFieldToArea(PivotFieldType.Data, 1);  // Amount
+                pivot.DataFields[0].Function = ConsolidationFunction.Sum;
+
+                // Refresh the pivot table to apply the globalization settings.
+                pivot.RefreshData();
+                pivot.CalculateData();
             }
 
-            // Define output file path
-            string outputPath = "CustomGlobalizationSettings.xlsx";
+            // Save the workbook. Each worksheet will show its own subtotal label language.
+            string outFile = "Workbook_With_MultiLanguage_Subtotals.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
 
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
+            Console.WriteLine("Each worksheet contains a pivot table with a subtotal label in a different language.");
         }
     }
 }

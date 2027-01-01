@@ -1,72 +1,110 @@
-// Title: Copy a master workbook theme to multiple child workbooks with Aspose.Cells for .NET (C#)
-// Common Searches: how to use Aspose.Cells to copy an Excel theme from one workbook to another in C# | C# code for applying a master workbook theme to several child workbooks automatically | batch copy Excel theme across multiple files using Aspose.Cells .NET library | Aspose.Cells Workbook.CopyTheme method example for cloning themes | programmatically set the same theme for many XLSX files with Aspose.Cells
-// Tags: Workbook.CopyTheme C# example | apply Excel theme Aspose.Cells | clone workbook theme .NET | batch theme copy across XLSX files | master theme propagation using Aspose.Cells
+// Title: Programmatically copy a master workbook’s theme to multiple Excel files with Aspose.Cells for .NET
+// Common Searches: C# code to copy an Excel workbook theme to other workbooks using Aspose.Cells | How to batch apply a theme from a master .xlsx to many files in .NET | Aspose.Cells CopyTheme method example for processing a folder of workbooks | Apply master workbook theme to child workbooks without opening Excel | Automate Excel theme cloning across multiple files with Aspose.Cells C#
+// Tags: copy workbook theme Aspose.Cells | apply master theme to child workbooks | automate Excel theme cloning C# | process folder of xlsx files Aspose.Cells | theme transfer between workbooks .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ThemeCopyExample
+// The sample loads a master Excel workbook, scans a specified directory for .xlsx files, clones the master workbook's theme to each child workbook using the Workbook.CopyTheme method, and saves the updated files either to an output folder or overwrites the originals, with comprehensive error handling and resource cleanup.
+class Program
 {
-    // The sample loads a master Excel workbook, iterates through a list of child workbook paths, uses Workbook.CopyTheme to clone the master’s theme into each child workbook, saves the changes back to the original files, and includes file‑existence checks and exception handling.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Expected arguments:
+        // 1. Path to the master workbook (the workbook that contains the desired theme)
+        // 2. Path to the folder that contains child workbooks (xlsx files) to which the theme will be applied
+        // 3. (Optional) Path to the output folder where themed workbooks will be saved.
+        //    If omitted, the original child files will be overwritten.
+        if (args.Length < 2)
         {
-            const string masterPath = "MasterWorkbook.xlsx";
+            Console.WriteLine("Usage: Program <masterWorkbookPath> <childWorkbooksFolder> [outputFolder]");
+            return;
+        }
 
-            // Verify master workbook exists
-            if (!File.Exists(masterPath))
-            {
-                Console.WriteLine($"Master workbook not found: {masterPath}");
-                return;
-            }
+        string masterPath = args[0];
+        string childFolder = args[1];
+        string outputFolder = args.Length >= 3 ? args[2] : childFolder; // overwrite if not supplied
 
+        // Validate master workbook path
+        if (!File.Exists(masterPath))
+        {
+            Console.WriteLine($"Error: Master workbook not found at '{masterPath}'.");
+            return;
+        }
+
+        // Validate child workbooks folder
+        if (!Directory.Exists(childFolder))
+        {
+            Console.WriteLine($"Error: Child workbooks folder not found at '{childFolder}'.");
+            return;
+        }
+
+        // Ensure output folder exists
+        if (!Directory.Exists(outputFolder))
+        {
             try
             {
-                // Load the master workbook that contains the desired theme
-                Workbook masterWorkbook = new Workbook(masterPath);
-
-                // List of child workbooks to receive the cloned theme
-                string[] childWorkbookPaths = new string[]
-                {
-                    "ChildWorkbook1.xlsx",
-                    "ChildWorkbook2.xlsx",
-                    "ChildWorkbook3.xlsx"
-                };
-
-                foreach (string childPath in childWorkbookPaths)
-                {
-                    try
-                    {
-                        // Verify child workbook exists
-                        if (!File.Exists(childPath))
-                        {
-                            Console.WriteLine($"Child workbook not found: {childPath}");
-                            continue;
-                        }
-
-                        // Load the child workbook
-                        Workbook childWorkbook = new Workbook(childPath);
-
-                        // Copy the theme from the master workbook to the child workbook
-                        childWorkbook.CopyTheme(masterWorkbook);
-
-                        // Save the child workbook, overwriting the original file
-                        childWorkbook.Save(childPath, SaveFormat.Xlsx);
-
-                        Console.WriteLine($"Theme applied and saved for: {childPath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing '{childPath}': {ex.Message}");
-                    }
-                }
+                Directory.CreateDirectory(outputFolder);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading master workbook: {ex.Message}");
+                Console.WriteLine($"Error: Unable to create output folder '{outputFolder}'. {ex.Message}");
+                return;
             }
         }
+
+        // Load the master workbook
+        Workbook masterWorkbook;
+        try
+        {
+            masterWorkbook = new Workbook(masterPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: Failed to load master workbook. {ex.Message}");
+            return;
+        }
+
+        // Find all .xlsx files in the child folder (non‑recursive)
+        string[] childFiles = Directory.GetFiles(childFolder, "*.xlsx");
+        if (childFiles.Length == 0)
+        {
+            Console.WriteLine("Info: No .xlsx files found in the child workbooks folder.");
+            masterWorkbook.Dispose();
+            return;
+        }
+
+        foreach (string childPath in childFiles)
+        {
+            try
+            {
+                // Load child workbook
+                Workbook childWorkbook = new Workbook(childPath);
+
+                // Clone the theme from the master workbook
+                childWorkbook.CopyTheme(masterWorkbook);
+
+                // Determine output path
+                string fileName = Path.GetFileName(childPath);
+                string outPath = Path.Combine(outputFolder, fileName);
+
+                // Save the themed workbook
+                childWorkbook.Save(outPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Success: Theme applied to '{fileName}' and saved to '{outPath}'.");
+
+                // Clean up
+                childWorkbook.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Failed to process '{childPath}'. {ex.Message}");
+            }
+        }
+
+        // Clean up master workbook
+        masterWorkbook.Dispose();
+
+        Console.WriteLine("Theme cloning operation completed.");
     }
 }

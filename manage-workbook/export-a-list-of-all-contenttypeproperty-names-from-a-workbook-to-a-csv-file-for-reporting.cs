@@ -1,59 +1,60 @@
-// Title: Export all ContentTypeProperty names from an Excel workbook to a CSV file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export workbook ContentTypeProperty names to CSV | How to list ContentTypeProperties of an Excel file with Aspose.Cells | Save Excel metadata (ContentTypeProperty) as CSV using Aspose.Cells .NET | Aspose.Cells iterate ContentTypeProperties and write to CSV in C# | Export workbook custom content type property names to a CSV file with Aspose.Cells
-// Tags: aspose.cells contenttypeproperty name extraction | enumerate workbook contenttypeproperties with aspose.cells | c# write excel metadata to csv using aspose.cells | aspose.cells workbook property list to csv | export excel custom property names via aspose.cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through its ContentTypeProperties collection, and writes each property's Name to a CSV file with a header. It creates the output directory if needed, validates the input file, and handles exceptions.
-class ContentTypePropertyExporter
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Paths for input workbook and output CSV
-        string workbookPath = @"C:\Input\SampleWorkbook.xlsx";
-        string csvPath = @"C:\Output\ContentTypeProperties.csv";
+        // Validate arguments
+        if (args.Length < 1)
+        {
+            Console.WriteLine("Usage: Program <inputWorkbookPath> [outputCsvPath]");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".csv");
+
+        // Verify input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
 
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(workbookPath))
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+            // Set the FileName property (helps with external references)
+            workbook.FileName = inputPath;
+
+            // Retrieve the collection of ContentTypeProperty objects
+            ContentTypePropertyCollection contentTypeProperties = workbook.ContentTypeProperties;
+
+            // Write the property names to a CSV file
+            using (StreamWriter writer = new StreamWriter(outputPath, false))
             {
-                Console.WriteLine($"Input file not found: {workbookPath}");
-                return;
-            }
+                // CSV header
+                writer.WriteLine("Name");
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(csvPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Open a StreamWriter for the CSV file
-            using (StreamWriter writer = new StreamWriter(csvPath, false))
-            {
-                // Write CSV header
-                writer.WriteLine("ContentTypePropertyName");
-
-                // Iterate through all ContentTypeProperty objects in the workbook
-                foreach (var prop in workbook.ContentTypeProperties)
+                // Iterate through the collection and output each name
+                for (int i = 0; i < contentTypeProperties.Count; i++)
                 {
-                    // Write the property name to the CSV (escape double quotes if needed)
-                    string name = prop.Name?.Replace("\"", "\"\"");
-                    writer.WriteLine($"\"{name}\"");
+                    ContentTypeProperty property = contentTypeProperties[i];
+                    // Ensure the name is safely quoted for CSV
+                    string safeName = (property.Name ?? string.Empty).Replace("\"", "\"\"");
+                    writer.WriteLine($"\"{safeName}\"");
                 }
             }
 
-            Console.WriteLine("Export completed successfully.");
+            Console.WriteLine($"Export completed. {contentTypeProperties.Count} property name(s) written to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

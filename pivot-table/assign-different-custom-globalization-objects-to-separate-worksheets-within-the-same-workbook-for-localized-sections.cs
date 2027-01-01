@@ -1,59 +1,80 @@
-// Title: How to apply French and German number formats to separate worksheets in an Aspose.Cells workbook using C#
-// Common Searches: C# Aspose.Cells set French number format on one worksheet and German on another | apply different culture-specific number styles per sheet in Aspose.Cells .NET | save workbook with localized number formatting for each worksheet using Aspose.Cells | Aspose.Cells custom number format per worksheet example C# | create Excel file with French and German numeric formats using Aspose.Cells
-// Tags: culture-specific number format worksheet Aspose.Cells | French number style Excel Aspose.Cells C# | German numeric format worksheet Aspose.Cells | per-sheet custom number format Aspose.Cells | Aspose.Cells workbook localization C#
-
-using Aspose.Cells;
 using System;
 using System.Globalization;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a workbook, formats cell A1 on the first sheet with a French number pattern "#,##0.00" and on a second sheet with a German pattern "#.##0,00", writes the same value to both cells, and saves the file as LocalizedWorkbook.xlsx.
-class Program
+namespace CustomGlobalizationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string outputPath = "CustomGlobalizationDemo.xlsx";
 
-            // First worksheet: French localization
-            Worksheet frenchSheet = workbook.Worksheets[0];
-            frenchSheet.Name = "FrenchSection";
-
-            // Apply French number format to cell A1
-            Style frenchStyle = workbook.CreateStyle();
-            frenchStyle.Custom = "#,##0.00"; // French uses comma as decimal separator
-            frenchStyle.Number = 2;          // General number format
-            frenchSheet.Cells["A1"].SetStyle(frenchStyle);
-            frenchSheet.Cells["A1"].PutValue(12345.67);
-
-            // Second worksheet: German localization
-            Worksheet germanSheet = workbook.Worksheets.Add("GermanSection");
-
-            // Apply German number format to cell A1
-            Style germanStyle = workbook.CreateStyle();
-            germanStyle.Custom = "#.##0,00"; // German uses dot for thousands, comma for decimal
-            germanStyle.Number = 2;
-            germanSheet.Cells["A1"].SetStyle(germanStyle);
-            germanSheet.Cells["A1"].PutValue(12345.67);
-
-            // Determine output path and ensure directory exists
-            string outputPath = "LocalizedWorkbook.xlsx";
-            string fullPath = Path.GetFullPath(outputPath);
-            string outputDir = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook
+                var workbook = new Workbook();
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Ensure we have at least two worksheets
+                Worksheet sheetEn = workbook.Worksheets[0];
+                sheetEn.Name = "English_US";
+
+                Worksheet sheetFr = workbook.Worksheets.Add("French_FR");
+
+                // -------------------------------------------------
+                // Set workbook culture (applies to the whole workbook)
+                // -------------------------------------------------
+                workbook.Settings.CultureInfo = new CultureInfo("en-US");
+
+                // -------------------------------------------------
+                // Populate data in the English worksheet
+                // -------------------------------------------------
+                sheetEn.Cells["A1"].PutValue("Date");
+                sheetEn.Cells["B1"].PutValue("Number");
+                sheetEn.Cells["A2"].PutValue(DateTime.Now);
+                sheetEn.Cells["B2"].PutValue(12345.6789);
+
+                // Apply English date format (m/d/yyyy)
+                Style styleEnDate = sheetEn.Cells["A2"].GetStyle();
+                styleEnDate.Number = 14; // Built‑in format "m/d/yyyy"
+                sheetEn.Cells["A2"].SetStyle(styleEnDate);
+
+                // Apply English number format with '.' as decimal separator
+                Style styleEnNumber = sheetEn.Cells["B2"].GetStyle();
+                styleEnNumber.Custom = "#,##0.00"; // Uses '.' for decimal in en-US culture
+                sheetEn.Cells["B2"].SetStyle(styleEnNumber);
+
+                // -------------------------------------------------
+                // Populate data in the French worksheet
+                // -------------------------------------------------
+                sheetFr.Cells["A1"].PutValue("Date");
+                sheetFr.Cells["B1"].PutValue("Number");
+                sheetFr.Cells["A2"].PutValue(DateTime.Now);
+                sheetFr.Cells["B2"].PutValue(12345.6789);
+
+                // Apply French date format (dd/MM/yyyy)
+                Style styleFrDate = sheetFr.Cells["A2"].GetStyle();
+                styleFrDate.Custom = "dd/MM/yyyy";
+                sheetFr.Cells["A2"].SetStyle(styleFrDate);
+
+                // Apply French number format with ',' as decimal separator and space as thousands separator
+                Style styleFrNumber = sheetFr.Cells["B2"].GetStyle();
+                styleFrNumber.Custom = "# ##0,00";
+                sheetFr.Cells["B2"].SetStyle(styleFrNumber);
+
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Open the file and verify that each worksheet uses its own localization settings:");
+                Console.WriteLine("- English_US: '.' as decimal separator, 'm/d/yyyy' date format.");
+                Console.WriteLine("- French_FR: ',' as decimal separator, 'dd/MM/yyyy' date format.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

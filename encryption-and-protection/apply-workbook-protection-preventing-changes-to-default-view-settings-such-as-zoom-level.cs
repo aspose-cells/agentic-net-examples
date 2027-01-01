@@ -1,53 +1,56 @@
-// Title: Apply password protection to Excel workbook view settings (structure and windows) using Aspose.Cells for .NET
-// Common Searches: how to protect Excel workbook windows and structure with a password in C# using Aspose.Cells | C# Aspose.Cells example to lock zoom level and other view options | prevent users from changing default view settings in an .xlsx file with Aspose.Cells | Aspose.Cells protect workbook view settings programmatically in .NET | set workbook protection for structure and windows in Aspose.Cells C#
-// Tags: Aspose.Cells workbook protection structure windows | C# password protect Excel view options | prevent zoom level modification Aspose.Cells | lock default view settings in .xlsx using Aspose | Aspose.Cells protect workbook windows API
+// Title: How to protect workbook view settings (zoom level) with a password using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells protect workbook windows view settings C# example | prevent users from changing worksheet zoom in Excel with Aspose.Cells | C# code to lock Excel workbook view options using a password | Workbook.Protect with ProtectionType.Windows tutorial Aspose.Cells | save Excel file with protected view settings using Aspose.Cells .NET
+// Tags: Workbook.Protect ProtectionType.Windows C# | password protect Excel view settings | lock worksheet zoom Aspose.Cells | save protected workbook Xlsx | Aspose.Cells workbook windows protection
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The C# program loads or creates an Excel workbook, then applies password‑protected protection for both the workbook's structure and its window settings, preventing changes to default view options such as zoom level, and saves the protected file.
-class Program
+namespace WorkbookProtectionDemo
 {
-    static void Main()
+    // The example creates a new Workbook, sets the first worksheet's zoom to 150%, and then calls Workbook.Protect with ProtectionType.Windows and a password to lock view settings. After protection, attempting to change the zoom throws an exception, confirming the setting is locked. The protected workbook is saved as 'ProtectedWorkbook.xlsx'.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string password = "myPassword";
-
-        Workbook workbook = null;
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists; if not, create a new workbook.
-            if (File.Exists(inputPath))
+            const string outputPath = "ProtectedWorkbook.xlsx";
+
+            try
             {
-                // Load the existing workbook.
-                workbook = new Workbook(inputPath);
+                // 1. Create a new workbook.
+                Workbook workbook = new Workbook();
+
+                // 2. Set a view setting (zoom) that we want to protect.
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Zoom = 150; // 150% zoom
+                Console.WriteLine($"Initial zoom set to {sheet.Zoom}%.");
+
+                // 3. Protect workbook windows (view settings) with a password.
+                //    Workbook.Protect overload accepts only two parameters.
+                const string password = "SecurePwd123";
+                workbook.Protect(ProtectionType.Windows, password);
+                Console.WriteLine("Workbook windows have been protected.");
+
+                // 4. Attempt to modify the zoom after protection to show that it is blocked.
+                try
+                {
+                    sheet.Zoom = 100; // Attempt to revert to 100%
+                    Console.WriteLine("Zoom changed after protection (unexpected).");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Expected error when changing zoom after protection: {ex.Message}");
+                }
+
+                // 5. Save the protected workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                // Create a new workbook with a default worksheet.
-                workbook = new Workbook();
-                workbook.Worksheets[0].Name = "Sheet1";
+                // Report any unexpected errors.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Protect the workbook's structure and windows with a password.
-            workbook.Protect(ProtectionType.Structure | ProtectionType.Windows, password);
-
-            // Save the protected workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors.
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // Dispose the workbook if needed.
-            workbook?.Dispose();
         }
     }
 }

@@ -1,63 +1,105 @@
-// Title: Apply write protection with author name and audit comments to an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to protect a workbook and store author information | set user name and comments on Excel workbook protection with Aspose.Cells | apply write‑protect to entire workbook and add audit log in .NET | using reflection to set Protection properties in Aspose.Cells C# | save password‑protected Excel file with metadata using Aspose.Cells
-// Tags: workbook password protection Aspose.Cells | set protection user name Aspose.Cells | add audit comments to protected Excel workbook C# | protect entire Excel file Aspose.Cells .NET | reflection access Protection object Aspose.Cells
+// Title: Add an audit comment and enable write‑protection with author and password in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set workbook write protection author and password | Add an audit comment to a cell and protect an Excel file with Aspose.Cells | Validate password of a write‑protected Excel workbook using Aspose.Cells in .NET | Enable recommend read‑only option when applying write protection with Aspose.Cells | Check write protection status and author after saving workbook with Aspose.Cells C#
+// Tags: Aspose.Cells write-protection author attribute | Aspose.Cells insert audit comment in cell | Aspose.Cells validate workbook password | Aspose.Cells set read-only recommendation | Aspose.Cells save workbook with protection
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, inserts sample data, applies password‑based write protection to the whole workbook, and—via reflection—sets the protection's user name and audit comments when the Protection API is available, then saves the file while ensuring the output directory exists.
-class Program
+namespace WriteProtectionDemo
 {
-    static void Main()
+    // The example creates a new Excel workbook, fills it with sample data, adds an audit comment to cell A1, configures write‑protection by specifying an author, password, and optional read‑only recommendation, saves the file, then reloads it to verify the author, protection status, password validation, and displays the stored audit comment.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            const string outputPath = "WriteProtectedWorkbook.xlsx";
 
-            // Add sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Data");
-            sheet.Cells["B1"].PutValue(100);
-
-            // Define a password for write protection
-            string password = "MySecurePassword";
-
-            // Apply write protection to the entire workbook
-            workbook.Protect(ProtectionType.All, password);
-
-            // Set audit information if the Protection API is available (newer versions)
-            var protectionProp = workbook.GetType().GetProperty("Protection");
-            if (protectionProp != null)
+            try
             {
-                // Retrieve the Protection object via reflection
-                object protectionObj = protectionProp.GetValue(workbook);
-                if (protectionObj != null)
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(1.20);
+                cells["A3"].PutValue("Orange");
+                cells["B3"].PutValue(0.80);
+                cells["A4"].PutValue("Total");
+                cells["B4"].Formula = "=SUM(B2:B3)";
+
+                // Calculate formulas so that the total is stored
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 2. Add an audit comment to a cell (e.g., A1)
+                // ------------------------------------------------------------
+                // Add a comment to A1 and retrieve the Comment object
+                int commentIdx = sheet.Comments.Add("A1");
+                Comment comment = sheet.Comments[commentIdx];
+                comment.Note = "Audit: Workbook generated on " + DateTime.UtcNow.ToString("u") + " by WriteProtectionDemo.";
+
+                // ------------------------------------------------------------
+                // 3. Configure write‑protection settings
+                // ------------------------------------------------------------
+                WriteProtection wp = workbook.Settings.WriteProtection;
+                wp.Author = "Jane Smith";               // Author for audit tracking
+                wp.Password = "SecurePass!2024";        // Password required to modify the workbook
+                wp.RecommendReadOnly = true;           // Recommend opening as read‑only (optional)
+
+                // ------------------------------------------------------------
+                // 4. Save the workbook
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}' with write‑protection enabled.");
+
+                // ------------------------------------------------------------
+                // 5. Verify protection status by re‑loading the file (if it exists)
+                // ------------------------------------------------------------
+                if (File.Exists(outputPath))
                 {
-                    // Use dynamic to invoke methods without compile‑time binding
-                    dynamic protection = protectionObj;
-                    protection.SetUserName("Jane Smith");
-                    protection.SetComments("Workbook write‑protected for audit tracking on " + DateTime.Now.ToString("yyyy-MM-dd"));
+                    try
+                    {
+                        Workbook loaded = new Workbook(outputPath);
+                        WriteProtection loadedWp = loaded.Settings.WriteProtection;
+
+                        Console.WriteLine($"Author recorded: {loadedWp.Author}");
+                        Console.WriteLine($"Is write protected: {loadedWp.IsWriteProtected}");
+                        Console.WriteLine($"Recommend read‑only: {loadedWp.RecommendReadOnly}");
+
+                        // Validate the password
+                        bool passwordValid = loadedWp.ValidatePassword("SecurePass!2024");
+                        Console.WriteLine($"Password validation result: {passwordValid}");
+
+                        // Show the audit comment (if any)
+                        if (loaded.Worksheets[0].Comments.Count > 0)
+                        {
+                            Comment loadedComment = loaded.Worksheets[0].Comments[0];
+                            Console.WriteLine($"Audit comment in A1: {loadedComment.Note}");
+                        }
+                    }
+                    catch (Exception loadEx)
+                    {
+                        Console.Error.WriteLine("Error while loading or verifying the workbook:");
+                        Console.Error.WriteLine(loadEx.Message);
+                    }
+                }
+                else
+                {
+                    Console.Error.WriteLine($"File '{outputPath}' was not found for verification.");
                 }
             }
-
-            // Save the protected workbook
-            string outputPath = "WriteProtectedWorkbook.xlsx";
-
-            // Ensure the directory exists (prevents FileNotFoundException for invalid paths)
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred while creating the write‑protected workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

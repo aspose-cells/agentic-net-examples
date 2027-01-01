@@ -1,77 +1,121 @@
-// Title: Dynamically set each worksheet's print area to its used range with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set print area to used range for each worksheet | how to assign PageSetup.PrintArea based on MaxDisplayRange in Aspose.Cells | auto adjust Excel print area before saving workbook using Aspose.Cells .NET | programmatically define print area for all sheets in an Excel file with Aspose.Cells | Aspose.Cells C# calculate used range and set worksheet print area dynamically
-// Tags: Aspose.Cells PageSetup.PrintArea API | C# MaxDisplayRange to PrintArea conversion | dynamic worksheet print area calculation | batch set Excel print area Aspose.Cells | auto adjust used range print area .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The example loads an existing workbook, iterates through every worksheet, obtains the used range via MaxDisplayRange, builds the address string (e.g., "A1:D10"), assigns it to the worksheet's PageSetup.PrintArea, and saves the updated file.
-class Program
+namespace DynamicPrintAreaDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Converts zero‑based row and column indexes to an Excel cell name (e.g. 0,0 => "A1").
+        /// </summary>
+        private static string GetCellName(int rowIndex, int columnIndex)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Aspose.Cells provides a helper for this conversion.
+            return CellsHelper.CellIndexToName(rowIndex, columnIndex);
+        }
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        /// <summary>
+        /// Sets the print area of the supplied worksheet to the used range (A1:LastCell).
+        /// </summary>
+        private static void SetPrintAreaToUsedRange(Worksheet sheet)
+        {
+            // Determine the last row/column that actually contain data.
+            int maxRow = sheet.Cells.MaxDataRow;      // zero‑based
+            int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based
+
+            // If the sheet is completely empty, default to A1.
+            if (maxRow < 0 || maxCol < 0)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                sheet.PageSetup.PrintArea = "A1";
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook;
-            try
+            // Build the address string "A1:LastCell".
+            string lastCell = GetCellName(maxRow, maxCol);
+            string printArea = $"A1:{lastCell}";
+
+            // Apply the print area.
+            sheet.PageSetup.PrintArea = printArea;
+
+            Console.WriteLine($"Worksheet \"{sheet.Name}\" print area set to \"{printArea}\".");
+        }
+
+        static void Main(string[] args)
+        {
+            // -----------------------------------------------------------------
+            // 1. Create a sample workbook (or load an existing file).
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+
+            // Populate three worksheets with different amounts of data.
+            for (int i = 0; i < 3; i++)
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Worksheet ws = i == 0 ? workbook.Worksheets[0] : workbook.Worksheets.Add($"Sheet{i + 1}");
+                Cells cells = ws.Cells;
+
+                // Fill a rectangular block of data; size varies per sheet.
+                int rows = 5 + i * 3;      // 5, 8, 11 rows
+                int cols = 4 + i * 2;      // 4, 6, 8 columns
+
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        cells[r, c].PutValue($"R{r + 1}C{c + 1}");
+                    }
+                }
             }
 
-            // Iterate through each worksheet and set its print area dynamically
+            // -----------------------------------------------------------------
+            // 2. Dynamically set the print area for each worksheet based on its used range.
+            // -----------------------------------------------------------------
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Determine the used range of the worksheet
-                AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
-
-                // Calculate the start and end cell addresses of the used range
-                string startCell = CellsHelper.CellIndexToName(usedRange.FirstRow, usedRange.FirstColumn);
-                string endCell = CellsHelper.CellIndexToName(
-                    usedRange.FirstRow + usedRange.RowCount - 1,
-                    usedRange.FirstColumn + usedRange.ColumnCount - 1);
-
-                // Build the print area string (e.g., "A1:D10")
-                string printArea = $"{startCell}:{endCell}";
-
-                // Assign the calculated print area to the worksheet
-                sheet.PageSetup.PrintArea = printArea;
+                SetPrintAreaToUsedRange(sheet);
             }
 
-            // Save the workbook after processing
-            try
+            // -----------------------------------------------------------------
+            // 3. Demonstrate the effect by saving each sheet as a separate PDF.
+            //    The PDF will contain only the cells inside the defined print area.
+            // -----------------------------------------------------------------
+            string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+            Directory.CreateDirectory(outputDir);
+
+            for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook processed and saved to \"{outputPath}\".");
+                Worksheet sheet = workbook.Worksheets[i];
+
+                // Create PDF save options that respect the worksheet's PageSetup.PrintArea.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Ensure only the active sheet is saved.
+                    OnePagePerSheet = true,
+                    // The default behavior already respects PrintArea, no extra flag needed.
+                };
+
+                // Activate the sheet we want to render.
+                workbook.Worksheets.ActiveSheetIndex = i;
+
+                string pdfPath = Path.Combine(outputDir, $"{sheet.Name}_PrintArea.pdf");
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"Saved PDF for \"{sheet.Name}\" to \"{pdfPath}\".");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            // -----------------------------------------------------------------
+            // 4. (Optional) Direct printing to the default printer.
+            //    Uncomment the following lines if you have a printer configured.
+            // -----------------------------------------------------------------
+            // PrintOptions printOptions = new PrintOptions
+            // {
+            //     // Print only the active sheet.
+            //     PrintArea = PrintAreaType.PrintArea,
+            // };
+            // workbook.Print(printOptions);
+
+            Console.WriteLine("Dynamic print area processing completed.");
         }
     }
 }

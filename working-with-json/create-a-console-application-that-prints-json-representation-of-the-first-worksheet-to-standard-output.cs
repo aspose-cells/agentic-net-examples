@@ -1,68 +1,98 @@
-// Title: C# console app that prints the first worksheet of an Excel file as formatted JSON using Aspose.Cells
-// Common Searches: how to read the first sheet of an Excel workbook and output JSON in a C# console program | Aspose.Cells export first worksheet to JSON string in .NET Core console application | convert Excel sheet to JSON with System.Text.Json and Aspose.Cells in C# | C# command line tool for converting the first worksheet of an .xlsx file to indented JSON | example code for printing worksheet data as JSON using Aspose.Cells library
-// Tags: Aspose.Cells first worksheet JSON export | C# console application Excel JSON output | System.Text.Json DataTable conversion | determine used range Aspose.Cells worksheet | standard output JSON printing C#
-
 using System;
 using System.Data;
 using System.IO;
-using Aspose.Cells;
 using System.Text.Json;
+using Aspose.Cells;
 
-namespace WorksheetJsonExporter
+namespace AsposeCellsJsonExport
 {
-    // A C# console program that accepts an Excel file path, loads the workbook with Aspose.Cells, extracts the first worksheet's used range into a DataTable, serializes the table to indented JSON using System.Text.Json, and writes the JSON to standard output, with error handling for missing files and runtime exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expect the first argument to be the path of the Excel file.
-            if (args.Length == 0)
-            {
-                Console.Error.WriteLine("Usage: WorksheetJsonExporter <excel-file-path>");
-                return;
-            }
-
-            string filePath = args[0];
-
-            // Verify that the file exists before attempting to load it.
-            if (!File.Exists(filePath))
-            {
-                Console.Error.WriteLine($"Error: File not found - {filePath}");
-                return;
-            }
+            // Determine the Excel file to process.
+            string excelPath = args.Length > 0 ? args[0] : "sample.xlsx";
 
             try
             {
-                // Load the workbook from the specified file.
-                Workbook workbook = new Workbook(filePath);
+                // If the file does not exist, create a simple workbook with sample data.
+                if (!File.Exists(excelPath))
+                {
+                    CreateSampleWorkbook(excelPath);
+                }
 
-                // Get the first worksheet (index 0).
-                Worksheet sheet = workbook.Worksheets[0];
+                // Load the workbook.
+                Workbook workbook = new Workbook(excelPath);
 
-                // Determine the used range of the worksheet.
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxColumn = sheet.Cells.MaxDataColumn;
+                // Ensure there is at least one worksheet.
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.Error.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
 
-                // Export the used range to a DataTable.
-                // The first row is treated as column names (true).
-                DataTable dt = sheet.Cells.ExportDataTable(
-                    0,                 // start row
-                    0,                 // start column
-                    maxRow + 1,        // total rows
-                    maxColumn + 1,     // total columns
-                    true);             // export column names
+                // Get the first worksheet.
+                Worksheet firstSheet = workbook.Worksheets[0];
 
-                // Convert the DataTable to JSON using System.Text.Json.
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                string json = JsonSerializer.Serialize(dt, options);
+                // Export the worksheet data to a DataTable.
+                // Determine the used range.
+                int maxRow = firstSheet.Cells.MaxDataRow;
+                int maxColumn = firstSheet.Cells.MaxDataColumn;
+
+                // Export including column names (first row) as headers.
+                DataTable dataTable = firstSheet.Cells.ExportDataTable(
+                    0,                     // start row
+                    0,                     // start column
+                    maxRow + 1,            // total rows
+                    maxColumn + 1,         // total columns
+                    true);                 // export column names
+
+                // Serialize the DataTable to JSON.
+                string jsonResult = JsonSerializer.Serialize(dataTable, new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
 
                 // Output the JSON to standard output.
-                Console.WriteLine(json);
+                Console.WriteLine(jsonResult);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Write any errors to standard error.
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with a few rows of data and saves it to the specified path.
+        /// This method is used when the input file does not exist.
+        /// </summary>
+        /// <param name="path">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate some sample data.
+            ws.Cells["A1"].PutValue("ID");
+            ws.Cells["B1"].PutValue("Name");
+            ws.Cells["C1"].PutValue("Score");
+
+            ws.Cells["A2"].PutValue(1);
+            ws.Cells["B2"].PutValue("Alice");
+            ws.Cells["C2"].PutValue(85);
+
+            ws.Cells["A3"].PutValue(2);
+            ws.Cells["B3"].PutValue("Bob");
+            ws.Cells["C3"].PutValue(92);
+
+            ws.Cells["A4"].PutValue(3);
+            ws.Cells["B4"].PutValue("Charlie");
+            ws.Cells["C4"].PutValue(78);
+
+            // Save the workbook in XLSX format.
+            wb.Save(path, SaveFormat.Xlsx);
         }
     }
 }

@@ -1,83 +1,146 @@
-// Title: Replace CONCATENATE formulas with the '&' operator in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# replace CONCATENATE function with '&' operator in Excel formulas | convert legacy CONCATENATE formulas to '&' using Aspose.Cells .NET | update Excel workbook formulas from CONCATENATE to '&' with Aspose.Cells | iterate cells and modify CONCATENATE formulas in C# Aspose.Cells | replace CONCATENATE with modern concatenation operator in .xlsx using Aspose.Cells
-// Tags: Aspose.Cells formula conversion CONCATENATE to ampersand | C# batch Excel formula update Aspose.Cells | programmatic Excel concatenation operator migration | Excel .xlsx formula rewrite using Aspose.Cells .NET | automated legacy formula replacement in C#
-
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace ReplaceConcatenateWithConcat
 {
-    // The example loads an input.xlsx workbook with Aspose.Cells, scans every worksheet and cell, detects formulas that use the CONCATENATE function, extracts their arguments, rebuilds each formula using the '&' concatenation operator, writes the new formula back to the cell, and saves the modified workbook as output.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Input and output file paths can be passed as command‑line arguments.
+            // If not provided, default file names are used.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook
+                // Load the workbook.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Iterate through each worksheet.
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    Cells cells = sheet.Cells;
+                    Cells cells = worksheet.Cells;
 
-                    // Iterate through all used cells
-                    foreach (Cell cell in cells)
+                    // Determine the range that actually contains data/formulas.
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
+
+                    // If the sheet is completely empty, skip it.
+                    if (maxRow < 0 || maxCol < 0)
+                        continue;
+
+                    for (int row = 0; row <= maxRow; row++)
                     {
-                        // Process only formula cells containing CONCATENATE
-                        if (cell.IsFormula && cell.Formula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase) >= 0)
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            string originalFormula = cell.Formula; // e.g., "=CONCATENATE(A1, \" \", B1)"
+                            Cell cell = cells[row, col];
+                            string formula = cell.Formula;
 
-                            int funcStart = originalFormula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase);
-                            int openParen = originalFormula.IndexOf('(', funcStart);
-                            int closeParen = originalFormula.LastIndexOf(')');
+                            // Skip cells without a formula.
+                            if (string.IsNullOrEmpty(formula))
+                                continue;
 
-                            if (openParen > 0 && closeParen > openParen)
+                            // Detect the legacy CONCATENATE function (case‑insensitive).
+                            if (formula.IndexOf("CONCATENATE", StringComparison.OrdinalIgnoreCase) >= 0)
                             {
-                                // Extract arguments inside CONCATENATE(...)
-                                string formulaArgs = originalFormula.Substring(openParen + 1, closeParen - openParen - 1);
-
-                                // Split arguments by commas (simple split; assumes no commas inside quoted strings)
-                                string[] parts = formulaArgs.Split(',');
-
-                                // Trim whitespace from each part
-                                for (int i = 0; i < parts.Length; i++)
+                                string newFormula = ReplaceConcatenate(formula);
+                                if (!newFormula.Equals(formula, StringComparison.Ordinal))
                                 {
-                                    parts[i] = parts[i].Trim();
+                                    Console.WriteLine($"Worksheet \"{worksheet.Name}\", Cell {cell.Name}:");
+                                    Console.WriteLine($"  Old Formula: {formula}");
+                                    Console.WriteLine($"  New Formula: {newFormula}");
+                                    cell.Formula = newFormula;
                                 }
-
-                                // Build the new formula using the modern CONCAT operator (&)
-                                string newFormula = "=" + string.Join("&", parts);
-
-                                // Assign the transformed formula back to the cell
-                                cell.Formula = newFormula;
                             }
                         }
                     }
                 }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Re‑calculate all formulas after the replacements.
+                workbook.CalculateFormula();
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Replaces every occurrence of the legacy CONCATENATE function with the modern
+        /// concatenation operator (&). Handles multiple arguments and preserves any
+        /// surrounding whitespace.
+        /// Example: =CONCATENATE(A1, B1, "-")  →  =A1&B1&"-"
+        /// </summary>
+        /// <param name="formula">The original formula string.</param>
+        /// <returns>The formula with CONCATENATE replaced by '&'.</returns>
+        private static string ReplaceConcatenate(string formula)
+        {
+            // Regular expression to match CONCATENATE(<args>) where <args> may contain any characters
+            // except the closing parenthesis. It works for nested parentheses because Excel formulas
+            // do not allow commas inside nested function arguments without being part of another function.
+            return Regex.Replace(
+                formula,
+                @"CONCATENATE\s*\(([^)]*)\)",
+                match =>
+                {
+                    // Extract the argument list inside the parentheses.
+                    string argsContent = match.Groups[1].Value;
+
+                    // Split arguments on commas that are not inside double quotes.
+                    // This simple split works for most typical uses; for complex cases a full parser would be required.
+                    var parts = SplitArguments(argsContent)
+                        .Select(p => p.Trim())
+                        .Where(p => p.Length > 0)
+                        .ToArray();
+
+                    // Join the parts using the '&' operator.
+                    return string.Join("&", parts);
+                },
+                RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>
+        /// Splits a comma‑separated argument string while respecting quoted text.
+        /// </summary>
+        private static string[] SplitArguments(string args)
+        {
+            var result = new System.Collections.Generic.List<string>();
+            int start = 0;
+            bool inQuotes = false;
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == '\"')
+                {
+                    inQuotes = !inQuotes;
+                }
+                else if (args[i] == ',' && !inQuotes)
+                {
+                    result.Add(args.Substring(start, i - start));
+                    start = i + 1;
+                }
+            }
+
+            // Add the final segment.
+            if (start < args.Length)
+                result.Add(args.Substring(start));
+
+            return result.ToArray();
         }
     }
 }

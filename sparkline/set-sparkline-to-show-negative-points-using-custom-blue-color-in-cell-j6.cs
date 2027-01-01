@@ -1,16 +1,15 @@
-// Title: Set a custom blue color for negative points in a line sparkline located in cell J6 using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to color negative points of a line sparkline blue | example of applying a custom CellsColor to negative values in a sparkline in cell J6 | change negative sparkline point color with Aspose.Cells .NET API | C# code to set negative points color for a sparkline group in Aspose.Cells
-// Tags: line sparkline negative points custom color | Aspose.Cells sparkline group negative points CellsColor | sparkline formatting cell J6 Aspose.Cells | C# Aspose.Cells set negative points color | custom blue color for sparkline negative values
+// Title: Set a custom blue color for negative points in a line sparkline located in cell J6 using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example to change the color of negative values in a sparkline | how to apply a blue color to negative points of a line sparkline in Excel with Aspose.Cells | Aspose.Cells set negative point color for sparkline placed in J6 | customizing sparkline negative markers color using Aspose.Cells .NET | line sparkline negative values styling code sample Aspose.Cells C#
+// Tags: sparkline negative points color Aspose.Cells | line sparkline custom color .NET | apply blue color to sparkline negative values | sparkline group negative points styling | cell J6 sparkline customization Aspose.Cells
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing; // Required for CellsColor
 
-namespace SparklineNegativePointsDemo
+namespace SparklineNegativePointsColorDemo
 {
-    // The example creates a workbook, fills column A with mixed values, adds a line sparkline to cell J6 referencing A1:A5, creates a blue CellsColor, assigns it to the sparkline group's NegativePointsColor property, and saves the file as SparklineNegativeBlue.xlsx.
+    // The C# program creates a workbook, fills A1:A10 with mixed numbers, adds a line sparkline to cell J6, sets a custom blue CellsColor for the sparkline's NegativePointsColor property, and saves the file as SparklineNegativePointsColor.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -19,43 +18,37 @@ namespace SparklineNegativePointsDemo
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate sample data with both positive and negative values in column A (A1:A5)
-                double[] sampleData = { 12, -7, 15, -3, 20 };
+                // Populate sample data with positive and negative values in column A (A1:A10)
+                double[] sampleData = { 5, -3, 8, -2, 7, -6, 4, -1, 9, -4 };
                 for (int i = 0; i < sampleData.Length; i++)
                 {
-                    worksheet.Cells[i, 0].PutValue(sampleData[i]); // Column 0 = "A"
+                    sheet.Cells[i, 0].PutValue(sampleData[i]); // Column 0 = "A"
                 }
 
-                // Define the data range for the sparkline and the destination cell (J6)
-                string dataRange = "A1:A5";
-                CellArea sparklineLocation = CellArea.CreateCellArea("J6", "J6");
+                // Define the data range and the location where the sparkline will appear (cell J6)
+                string dataRange = "A1:A10";
+                CellArea location = CellArea.CreateCellArea("J6", "J6");
 
-                // Add a line sparkline group
-                int groupIndex = worksheet.SparklineGroups.Add(
-                    0,                 // Line sparkline type code
-                    dataRange,         // Source data range
-                    false,             // Do not plot empty cells as zero
-                    sparklineLocation  // Destination cell area
-                );
+                // Add a line sparkline group (type code 0) to the worksheet
+                int groupIndex = sheet.SparklineGroups.Add(0, dataRange, false, location);
+                SparklineGroup sparklineGroup = sheet.SparklineGroups[groupIndex];
 
-                // Retrieve the created SparklineGroup
-                SparklineGroup sparklineGroup = worksheet.SparklineGroups[groupIndex];
-
-                // Create a CellsColor object for the negative points (custom blue)
+                // Create a CellsColor for the negative points (custom blue)
                 CellsColor negativeColor = workbook.CreateCellsColor();
                 negativeColor.Color = Color.Blue;
-
-                // Apply the custom color to negative points
                 sparklineGroup.NegativePointsColor = negativeColor;
 
+                // Optionally enable markers to make negative points more visible
+                // sparklineGroup.ShowMarkers = true;
+
                 // Save the workbook
-                string outputPath = "SparklineNegativeBlue.xlsx";
+                string outputPath = "SparklineNegativePointsColor.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-                Console.WriteLine("Sparkline in cell J6 now displays negative values in blue.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Sparkline in cell J6 now displays negative points in custom blue color.");
             }
             catch (Exception ex)
             {

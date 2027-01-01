@@ -1,34 +1,87 @@
-// Title: Export all Excel cell comments to HTML with Aspose.Cells for .NET
-// Common Searches: c# asp.net export excel cell comments to html using aspose.cells | how to include cell comments when saving an xls workbook as html with aspose.cells | set IsExportComments true in HtmlSaveOptions example c# | convert legacy xls file to html preserving comments using aspose.cells | asp.net generate html from workbook with comments using aspose.cells library
-// Tags: cell comment export via HtmlSaveOptions | Aspose.Cells HTML export with comments | IsExportComments option usage | XLS workbook to HTML preserving annotations | C# Aspose.Cells generate HTML with comments
+// Title: Export all cell comments from an XLS workbook to HTML using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export cell comments to HTML | How to include Excel comments when saving as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions IsExportComments example code | Convert XLS file to HTML preserving comments in .NET | Generate HTML from an XLS workbook with cell notes using C#
+// Tags: export comments to HTML Aspose.Cells | HtmlSaveOptions IsExportComments C# | convert XLS to HTML with comments | Aspose.Cells generate HTML from workbook | preserve Excel cell notes in HTML output
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Loads an XLS workbook, enables the IsExportComments flag in HtmlSaveOptions to include every cell comment, and saves the workbook as an HTML file.
+// The example loads an XLS workbook (creating a sample with comments if needed), enables HtmlSaveOptions.IsExportComments, and saves the file as HTML so that all cell comments are included in the generated page.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the source XLS workbook
-        string inputPath = "input.xls";
+        // Paths for input XLS and output HTML
+        string inputPath = "sample.xls";
+        string outputPath = "sample.html";
 
-        // Path where the generated HTML will be saved
-        string outputPath = "output.html";
-
-        // Load the workbook from the specified file
-        Workbook workbook = new Workbook(inputPath);
-
-        // Configure HTML save options to include all cell comments
-        HtmlSaveOptions saveOptions = new HtmlSaveOptions
+        // Ensure the input file exists; if not, create a workbook with comments
+        if (!File.Exists(inputPath))
         {
-            // Export comments for all cells
-            IsExportComments = true
-        };
+            try
+            {
+                CreateSampleWorkbookWithComments(inputPath);
+                Console.WriteLine($"Created sample workbook \"{inputPath}\" with comments.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
+                return;
+            }
+        }
 
-        // Save the workbook as HTML using the configured options
-        workbook.Save(outputPath, saveOptions);
+        try
+        {
+            // Load the XLS workbook
+            Workbook workbook = new Workbook(inputPath);
 
-        Console.WriteLine("HTML file generated with comments exported.");
+            // Configure HTML save options to export comments
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                IsExportComments = true // Export all cell comments
+            };
+
+            // Save the workbook as HTML
+            workbook.Save(outputPath, htmlOptions);
+            Console.WriteLine($"Workbook successfully saved as HTML with comments to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <param name="filePath">The file path where the workbook will be saved.</param>
+    private static void CreateSampleWorkbookWithComments(string filePath)
+    {
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate some data
+            ws.Cells["A1"].PutValue("Product");
+            ws.Cells["B1"].PutValue("Price");
+            ws.Cells["A2"].PutValue("Apple");
+            ws.Cells["B2"].PutValue(1.20);
+            ws.Cells["A3"].PutValue("Banana");
+            ws.Cells["B3"].PutValue(0.80);
+
+            // Add comments to a few cells
+            ws.Comments[0, 0].Note = "Header for product names";
+            ws.Comments[0, 1].Note = "Header for product prices";
+            ws.Comments[1, 0].Note = "First fruit item";
+            ws.Comments[2, 1].Note = "Second fruit price";
+
+            // Save as XLS (Excel 97-2003 format)
+            wb.Save(filePath, SaveFormat.Excel97To2003);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating sample workbook: {ex.Message}");
+            throw;
+        }
     }
 }

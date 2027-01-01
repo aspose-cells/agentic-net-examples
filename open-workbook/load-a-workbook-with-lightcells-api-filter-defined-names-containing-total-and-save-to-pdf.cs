@@ -1,79 +1,118 @@
-// Title: Load an Excel workbook with Aspose.Cells, retain only named ranges containing "Total", and save as PDF using C#
-// Common Searches: C# Aspose.Cells filter named ranges by keyword before PDF export | How to delete defined names that don't contain 'Total' using Aspose.Cells | Save an Excel file as PDF after removing specific named ranges with Aspose.Cells | Aspose.Cells remove unwanted named ranges case‑insensitive C# | Export filtered workbook to PDF with Aspose.Cells .NET
-// Tags: named range filtering Aspose.Cells C# | defined name removal Aspose.Cells | pdf conversion Aspose.Cells .NET | case‑insensitive name check Aspose.Cells | workbook manipulation before PDF export Aspose.Cells
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook (input.xlsx) using Aspose.Cells, iterates through its named ranges, removes any defined name whose text does not contain the word "Total" (case‑insensitive), ensures the output directory exists, and then saves the resulting workbook as a PDF (output.pdf) while handling load, save, and runtime errors.
-class Program
+namespace LightCellsDefinedNameFilter
 {
-    static void Main()
+    // Custom LightCells data provider used for saving the workbook.
+    // This implementation tells the engine to process all sheets, rows and cells
+    // without modifying any cell values.
+    public class CustomLightCellsDataProvider : LightCellsDataProvider
     {
-        try
+        // Indicates whether string values should be gathered.
+        public bool IsGatherString()
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            Workbook workbook;
-            try
-            {
-                // Load the workbook
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
-
-            // Filter defined names (named ranges): keep only those containing "Total" (case‑insensitive)
-            // In Aspose.Cells, named ranges are accessed via workbook.Worksheets.Names collection.
-            for (int i = workbook.Worksheets.Names.Count - 1; i >= 0; i--)
-            {
-                Aspose.Cells.Name namedRange = workbook.Worksheets.Names[i];
-                if (namedRange == null || string.IsNullOrEmpty(namedRange.Text))
-                    continue;
-
-                if (!namedRange.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
-                {
-                    workbook.Worksheets.Names.RemoveAt(i);
-                }
-            }
-
-            // Output PDF path
-            string outputPath = "output.pdf";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            try
-            {
-                // Save the modified workbook as PDF
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook saved as PDF to: {outputPath}");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
-            }
+            return true;
         }
-        catch (Exception ex)
+
+        // Return -1 to indicate that all rows should be processed.
+        public int NextRow()
         {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            return -1; // Process all rows.
+        }
+
+        // Return -1 to indicate that all cells in a row should be processed.
+        public int NextCell()
+        {
+            return -1; // Process all cells.
+        }
+
+        // Called when a new sheet is about to be processed.
+        // Return true to process the sheet, false to skip it.
+        public bool StartSheet(int sheetIndex)
+        {
+            return true; // Process every sheet.
+        }
+
+        // Called when a new row is about to be processed.
+        public void StartRow(Row row)
+        {
+            // No custom row handling required.
+        }
+
+        // Called when a new cell is about to be processed.
+        public void StartCell(Cell cell)
+        {
+            // No custom cell handling required.
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string inputFile = "input.xlsx";
+            const string outputPdf = "filtered_output.pdf";
+
+            try
+            {
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputFile))
+                {
+                    Console.WriteLine($"Input file '{inputFile}' not found.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 1. Load the workbook.
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                Workbook workbook = new Workbook(inputFile, loadOptions);
+                Console.WriteLine($"Workbook '{inputFile}' loaded successfully.");
+
+                // -----------------------------------------------------------------
+                // 2. Filter defined names – keep only those that contain "Total".
+                // -----------------------------------------------------------------
+                void FilterNames(NameCollection names)
+                {
+                    var namesToRemove = new List<string>();
+                    foreach (Name name in names)
+                    {
+                        if (!name.Text.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                        {
+                            namesToRemove.Add(name.Text);
+                        }
+                    }
+
+                    foreach (string nameText in namesToRemove)
+                    {
+                        names.Remove(nameText);
+                        Console.WriteLine($"Removed defined name: {nameText}");
+                    }
+                }
+
+                // Process workbook‑level defined names (global names).
+                FilterNames(workbook.Worksheets.Names);
+
+                // -----------------------------------------------------------------
+                // 3. Save the filtered workbook as PDF.
+                // -----------------------------------------------------------------
+                var pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                workbook.Save(outputPdf, pdfOptions);
+                Console.WriteLine($"Filtered workbook saved as PDF to '{outputPdf}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,66 +1,146 @@
-// Title: Replace deprecated Excel functions with updated formulas using Aspose.Cells for .NET (C#)
-// Common Searches: how to replace an old Excel function with a new one using Aspose.Cells C# | Aspose.Cells iterate all cells and update formulas containing a specific function | C# code to find and replace deprecated formula names in an Excel workbook | replace OLDFUNC with NEWFUNC in all worksheets using Aspose.Cells library | search and modify Excel formulas programmatically with Aspose.Cells .NET
-// Tags: replace deprecated Excel function with Aspose.Cells | update formulas across all worksheets C# | regex based formula replacement .NET | iterate cells to modify formulas Aspose.Cells | detect and substitute function names in Excel formulas
-
 using System;
+using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, defines a deprecated function name and its recommended replacement, iterates through every worksheet and cell, identifies formulas that contain the old function (case‑insensitive), replaces the function using a regular‑expression replace, writes the updated formula back to each cell, and saves the modified workbook to a new file.
-class ReplaceDeprecatedFormulas
+namespace FormulaUpdater
 {
-    static void Main()
+    class Program
     {
-        // Path to the input Excel file
-        string inputPath = "input.xlsx";
-        // Path to the output Excel file
-        string outputPath = "output.xlsx";
-
-        // Load the workbook (use the provided load rule)
-        Workbook workbook = new Workbook(inputPath);
-
-        // Define the deprecated function and its recommended alternative
-        const string deprecatedFunction = "OLDFUNC";   // replace with actual deprecated function name
-        const string alternativeFunction = "NEWFUNC"; // replace with the recommended alternative
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Mapping of deprecated function names to their recommended alternatives.
+        /// Add entries here as new deprecations are discovered.
+        /// </summary>
+        private static readonly Dictionary<string, string> DeprecatedFunctions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            // Get the cells collection of the current worksheet
-            Cells cells = sheet.Cells;
+            // Example: German localized function "SUMME" is deprecated in favor of the English "SUM"
+            { "SUMME", "SUM" },
 
-            // Iterate through all used cells
-            foreach (Cell cell in cells)
+            // Add other deprecated functions here, e.g.:
+            // { "OLDFUNC", "NEWFUNC" },
+        };
+
+        static void Main(string[] args)
+        {
+            if (args.Length < 2)
             {
-                // Process only cells that contain a formula
-                if (cell.IsFormula)
+                Console.WriteLine("Usage: FormulaUpdater <input.xlsx> <output.xlsx>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                bool anyChanges = false;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    string formula = cell.Formula;
-
-                    // Check if the formula uses the deprecated function (case‑insensitive)
-                    if (formula.IndexOf(deprecatedFunction, StringComparison.OrdinalIgnoreCase) >= 0)
+                    Cells cells = sheet.Cells;
+                    // Iterate through all used cells to reduce overhead
+                    foreach (Cell cell in cells)
                     {
-                        // Replace the deprecated function with the alternative
-                        string updatedFormula = ReplaceFunction(formula, deprecatedFunction, alternativeFunction);
+                        if (!cell.IsFormula) continue;
 
-                        // Assign the updated formula back to the cell
-                        cell.Formula = updatedFormula;
+                        string originalFormula = cell.Formula;
+                        string updatedFormula = ReplaceDeprecatedFunctions(originalFormula);
+
+                        if (!originalFormula.Equals(updatedFormula, StringComparison.Ordinal))
+                        {
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\": Updating cell {cell.Name} formula.");
+                            Console.WriteLine($"   Old: {originalFormula}");
+                            Console.WriteLine($"   New: {updatedFormula}");
+                            cell.Formula = updatedFormula;
+                            anyChanges = true;
+                        }
                     }
                 }
+
+                if (anyChanges)
+                {
+                    // Recalculate to ensure new formulas are evaluated correctly
+                    workbook.CalculateFormula();
+
+                    // Save the updated workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Successfully saved updated workbook to \"{outputPath}\".");
+                }
+                else
+                {
+                    Console.WriteLine("No deprecated functions were found. Workbook was not modified.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
 
-        // Save the modified workbook (use the provided save rule)
-        workbook.Save(outputPath);
-    }
+        /// <summary>
+        /// Replaces any deprecated function names found in the formula string with their recommended alternatives.
+        /// </summary>
+        /// <param name="formula">The original formula string (including leading '=')</param>
+        /// <returns>The formula string with replacements applied.</returns>
+        private static string ReplaceDeprecatedFunctions(string formula)
+        {
+            if (string.IsNullOrEmpty(formula))
+                return formula;
 
-    private static string ReplaceFunction(string formula, string oldFunc, string newFunc)
-    {
-        // Build a case‑insensitive replacement while preserving the original case of the surrounding text
-        // Use a simple replace with StringComparison since function names are distinct tokens
-        return System.Text.RegularExpressions.Regex.Replace(
-            formula,
-            $@"\b{oldFunc}\b",
-            newFunc,
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // Ensure we work with the part after the leading '=' if present
+            string prefix = "";
+            string core = formula;
+
+            if (formula.StartsWith("="))
+            {
+                prefix = "=";
+                core = formula.Substring(1);
+            }
+
+            // Simple token replacement respecting word boundaries.
+            // This approach works for most cases but may need refinement for complex formulas.
+            foreach (var kvp in DeprecatedFunctions)
+            {
+                string deprecated = kvp.Key;
+                string replacement = kvp.Value;
+
+                // Replace only when the deprecated name appears as a function name (followed by '(')
+                // Use case‑insensitive comparison.
+                int startIndex = 0;
+                while (true)
+                {
+                    int idx = core.IndexOf(deprecated, startIndex, StringComparison.OrdinalIgnoreCase);
+                    if (idx == -1) break;
+
+                    // Verify that the match is a function name (next non‑space char is '(')
+                    int afterIdx = idx + deprecated.Length;
+                    while (afterIdx < core.Length && char.IsWhiteSpace(core[afterIdx]))
+                        afterIdx++;
+
+                    if (afterIdx < core.Length && core[afterIdx] == '(')
+                    {
+                        // Perform replacement preserving original case pattern (optional)
+                        core = core.Substring(0, idx) + replacement + core.Substring(idx + deprecated.Length);
+                        startIndex = idx + replacement.Length;
+                    }
+                    else
+                    {
+                        startIndex = afterIdx;
+                    }
+                }
+            }
+
+            return prefix + core;
+        }
     }
 }

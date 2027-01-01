@@ -1,67 +1,61 @@
-// Title: Create a PDF preview of the first worksheet from an Excel file with optional custom theme using Aspose.Cells for .NET (C#)
-// Common Searches: how to export only the first sheet of an Excel workbook to PDF using Aspose.Cells C# | Aspose.Cells C# generate PDF preview of a worksheet with PdfSaveOptions | apply a custom .thmx theme to a workbook before saving as PDF with Aspose.Cells | C# code to check for a theme file and export the first page as PDF using Aspose.Cells | save first page of an Excel worksheet as a PDF preview in .NET
-// Tags: Aspose.Cells first sheet PDF export | PdfSaveOptions one-page output | custom .thmx theme handling Aspose.Cells | Excel to PDF preview generation C# | file existence validation C# Aspose.Cells
+// Title: Load an Excel workbook, apply a custom theme, and export the first worksheet as a PDF preview with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load workbook and save first sheet as PDF | How to generate a PDF preview of only the first worksheet using Aspose.Cells .NET | Apply a .thmx theme to an Excel file with Aspose.Cells C# (workaround) | Aspose.Cells PdfSaveOptions render selected worksheet only | Export a single Excel sheet to PDF with one page per sheet in C#
+// Tags: Aspose.Cells load workbook C# | PdfSaveOptions SheetSet single worksheet | export worksheet to PDF Aspose.Cells | custom theme workaround Aspose.Cells | OnePagePerSheet PDF conversion Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, optionally checks for a custom .thmx theme file, configures PdfSaveOptions to export only the first page of the first worksheet, and saves the result as a PDF preview while handling missing files and runtime exceptions.
+// The example demonstrates loading an Excel workbook, checking for a custom .thmx theme (not directly supported, with a suggested workaround), configuring PdfSaveOptions to render only the first worksheet and force a one‑page‑per‑sheet layout, and saving the result as a PDF preview of that sheet.
 class Program
 {
     static void Main()
     {
+        // Paths – adjust as needed or pass via args
+        string workbookPath = "input.xlsx";
+        string themePath = "customTheme.thmx";
+        string pdfOutputPath = "firstSheetPreview.pdf";
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string themePath = "customTheme.thmx";
-            const string outputPath = "preview.pdf";
+            // 1. Load the workbook
+            if (!File.Exists(workbookPath))
+                throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
-            }
+            Workbook workbook = new Workbook(workbookPath);
+            Console.WriteLine($"Loaded workbook with {workbook.Worksheets.Count} sheet(s).");
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Load and apply a custom theme if the file is present
+            // 2. Apply a custom theme (Aspose.Cells does not support direct .thmx loading)
             if (File.Exists(themePath))
             {
-                try
-                {
-                    // Aspose.Cells does not expose a public Theme class in all versions.
-                    // If a custom theme API is available, it can be applied here.
-                    // Placeholder for future theme loading logic.
-                    Console.WriteLine($"Info: Theme file \"{themePath}\" found, but custom theme loading is not supported in this version.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Failed to load theme. {ex.Message}");
-                }
+                // Placeholder: direct theme application is not available in Aspose.Cells.
+                // If needed, you can copy a theme from another workbook using CopyTheme.
+                Console.WriteLine($"Theme file '{themePath}' found, but direct application is not supported. Skipping.");
             }
             else
             {
-                Console.WriteLine($"Warning: Theme file \"{themePath}\" not found. Continuing without custom theme.");
+                Console.WriteLine($"Theme file '{themePath}' not found – skipping theme application.");
             }
 
-            // Configure PDF save options to export only the first page of the first worksheet
+            // 3. Prepare PDF save options to render only the first sheet
             PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = true,
-                PageIndex = 0,   // start from the first page (0‑based)
-                PageCount = 1    // export only one page
+                // Render only the first worksheet (index 0)
+                SheetSet = new SheetSet(new int[] { 0 }),
+
+                // Force the sheet onto a single PDF page
+                OnePagePerSheet = true
             };
 
-            // Save the first sheet as a PDF preview
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Preview PDF saved to \"{outputPath}\".");
+            // 4. Save the first sheet as a PDF preview
+            workbook.Save(pdfOutputPath, pdfOptions);
+            Console.WriteLine($"PDF preview of the first sheet saved to '{pdfOutputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

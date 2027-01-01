@@ -1,74 +1,92 @@
-// Title: Generate a monthly calendar worksheet in Excel with Aspose.Cells for .NET using a configurable start date
-// Common Searches: Aspose.Cells C# create calendar worksheet with dynamic start date | how to fill Excel month view with dates using Aspose.Cells .NET | C# code to generate calendar grid in Excel workbook with Aspose.Cells | set day-of-week headers and auto‑fit rows in Aspose.Cells calendar example | populate Excel cells with month days based on start date variable Aspose.Cells
-// Tags: Aspose.Cells generate month calendar Excel | C# set column width Aspose.Cells | Aspose.Cells write day-of-week headers | populate Excel cells with dates Aspose.Cells | auto-fit rows Aspose.Cells calendar layout
+// Title: Generate a month‑view calendar worksheet in Excel using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells generate calendar worksheet from a start date | How to fill an Excel sheet with all dates of a month using Aspose.Cells | Set day name headers and style them in an Aspose.Cells calendar template | Apply built‑in date format and center alignment to cells in Aspose.Cells | Save generated calendar as .xlsx with Aspose.Cells in .NET
+// Tags: Aspose.Cells generate calendar worksheet | C# populate Excel cells with sequential dates | style day‑name header row Aspose.Cells | apply built‑in date format to worksheet cells | save Aspose.Cells workbook as xlsx file
 
 using System;
 using Aspose.Cells;
+using System.Drawing;
 
-namespace CalendarGenerator
+// The example defines a start date, creates a new Workbook, adds a worksheet named "Calendar", writes day‑of‑week headers with styling, calculates the first weekday, and fills the sheet with sequential date values for the entire month, applying a built‑in date format and center alignment. Column widths and row heights are adjusted for readability, and the workbook is saved as Calendar.xlsx.
+class Program
 {
-    // The example defines a configurable start date, creates a new Workbook, sets column widths, writes bold centered Sun‑Sat headers, calculates the first weekday and total days of the month, then fills the worksheet with day numbers using centered alignment, auto‑fits row heights, and saves the file as Calendar.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Define the start date for the calendar (first day of the month)
+        DateTime startDate = new DateTime(2023, 5, 1);
+
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+        worksheet.Name = "Calendar";
+
+        // Day names for the header row (Sunday = 0)
+        string[] dayNames = new string[]
         {
-            // Define the start date for the calendar (can be changed as needed)
-            DateTime startDate = new DateTime(2023, 5, 1);
+            "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+        };
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Calendar";
+        // Populate header row with day names and apply styling
+        for (int c = 0; c < 7; c++)
+        {
+            Cell headerCell = worksheet.Cells[0, c];
+            headerCell.PutValue(dayNames[c]);
 
-            // Set column widths for better visibility
-            for (int col = 0; col < 7; col++)
-                sheet.Cells.SetColumnWidth(col, 15);
+            Style headerStyle = headerCell.GetStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.HorizontalAlignment = TextAlignmentType.Center;
+            headerStyle.ForegroundColor = Color.LightGray;
+            headerStyle.Pattern = BackgroundType.Solid;
+            headerCell.SetStyle(headerStyle);
 
-            // Write day-of-week headers (Sunday to Saturday)
-            string[] days = new string[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-            for (int col = 0; col < 7; col++)
+            // Set a reasonable column width
+            worksheet.Cells.SetColumnWidth(c, 15);
+        }
+
+        // Determine the weekday of the first day (0 = Sunday)
+        int firstWeekday = (int)startDate.DayOfWeek;
+        int daysInMonth = DateTime.DaysInMonth(startDate.Year, startDate.Month);
+
+        int row = 1;               // Start filling dates from row 1 (below header)
+        int col = firstWeekday;    // Start column based on the first weekday
+
+        // Fill the calendar with dates
+        for (int day = 1; day <= daysInMonth; day++)
+        {
+            Cell dateCell = worksheet.Cells[row, col];
+            DateTime currentDate = new DateTime(startDate.Year, startDate.Month, day);
+            dateCell.PutValue(currentDate);
+
+            // Apply date format and alignment
+            Style dateStyle = dateCell.GetStyle();
+            dateStyle.Number = 14; // Built‑in date format "m/d/yyyy"
+            dateStyle.HorizontalAlignment = TextAlignmentType.Center;
+            dateCell.SetStyle(dateStyle);
+
+            // Move to the next cell
+            col++;
+            if (col > 6) // End of week, move to next row
             {
-                Cell headerCell = sheet.Cells[0, col];
-                headerCell.PutValue(days[col]);
-                // Apply a simple style to the header
-                Style style = headerCell.GetStyle();
-                style.Font.IsBold = true;
-                style.HorizontalAlignment = TextAlignmentType.Center;
-                headerCell.SetStyle(style);
+                col = 0;
+                row++;
             }
+        }
 
-            // Determine the first day of the month and total days in the month
-            DateTime firstOfMonth = new DateTime(startDate.Year, startDate.Month, 1);
-            int daysInMonth = DateTime.DaysInMonth(startDate.Year, startDate.Month);
-            int startDayOfWeek = (int)firstOfMonth.DayOfWeek; // 0 = Sunday
+        // Adjust row heights for better readability
+        for (int r = 0; r <= row; r++)
+        {
+            worksheet.Cells.SetRowHeight(r, 20);
+        }
 
-            // Fill the calendar with dates
-            int currentRow = 1; // Start from row 1 (row 0 is header)
-            int currentCol = startDayOfWeek;
-            for (int day = 1; day <= daysInMonth; day++)
-            {
-                Cell dateCell = sheet.Cells[currentRow, currentCol];
-                dateCell.PutValue(day);
-                // Optional: format as number and center align
-                Style dateStyle = dateCell.GetStyle();
-                dateStyle.HorizontalAlignment = TextAlignmentType.Center;
-                dateCell.SetStyle(dateStyle);
-
-                // Move to next cell
-                currentCol++;
-                if (currentCol > 6) // End of week, move to next row
-                {
-                    currentCol = 0;
-                    currentRow++;
-                }
-            }
-
-            // Auto-fit rows to display content nicely
-            for (int row = 0; row <= currentRow; row++)
-                sheet.Cells.SetRowHeight(row, 20);
-
-            // Save the workbook to a file
-            workbook.Save("Calendar.xlsx");
+        // Save the workbook to a file
+        string outputFile = "Calendar.xlsx";
+        try
+        {
+            workbook.Save(outputFile);
+            Console.WriteLine($"Calendar workbook successfully saved to \"{outputFile}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

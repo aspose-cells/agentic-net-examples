@@ -4,20 +4,25 @@ description: C# examples for creating table and PivotTable slicers, connecting c
 product: Aspose.Cells for .NET
 category: slicer
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 83
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **83 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create and Manage Excel Slicers in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for slicers workflows in C# without Microsoft Excel. This category contains 90 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for slicers workflows in C# without Microsoft Excel. This category contains 83 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Slicers |
-| Examples | 90 standalone `.cs` files |
+| Examples | 83 standalone `.cs` files |
 | Primary APIs | `Worksheet.Slicers`, `SlicerCollection.Add`, `Slicer`, `SlicerCache` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -72,7 +77,6 @@ Expected outcome: A slicer linked to the first table column is saved and its nam
 
 ### Create slicers
 
-- [Create a table-column slicer](create-a-slicer-linked-to-a-table-column-then-set-its-placement-to-the-topright-corner.cs)
 - [Create a PivotTable slicer](create-a-slicer-linked-to-a-pivot-table-within-the-loaded-workbook.cs)
 
 ### Connect and select
@@ -101,7 +105,7 @@ Expected outcome: A slicer linked to the first table column is saved and its nam
 ```bash
 dotnet new console -n SlicerExample
 cd SlicerExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

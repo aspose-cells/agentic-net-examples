@@ -1,95 +1,117 @@
-// Title: Measuring sequential versus parallel workbook encryption performance with Aspose.Cells for .NET
-// Common Searches: how to measure Aspose.Cells workbook encryption speed in C# | compare parallel and sequential encryption of large Excel files using Aspose.Cells | benchmark Aspose.Cells password protection for worksheets with 100k rows in .NET | performance impact of Parallel.For when encrypting multiple workbooks with Aspose.Cells | C# timing test for encrypting many Excel workbooks with Aspose.Cells
-// Tags: Aspose.Cells workbook encryption performance | parallel workbook protection Aspose.Cells .NET | sequential Excel file encryption benchmark | large dataset Excel encryption C# | Parallel.For Aspose.Cells encryption timing | memory stream workbook save Aspose.Cells
+// Title: Measuring sequential vs parallel workbook encryption speed with Aspose.Cells in C# for large Excel files
+// Common Searches: how to measure encryption time of large Excel workbooks using Aspose.Cells in C# | parallel workbook encryption with Aspose.Cells Parallel.For performance comparison | benchmark sequential and parallel Excel file encryption in .NET | C# code to encrypt multiple large .xlsx files concurrently with Aspose.Cells | compare Aspose.Cells encryption latency for sequential and multi‑threaded processing
+// Tags: Aspose.Cells multi-threaded encryption | C# sequential workbook encryption timing | Aspose.Cells encryption benchmark | large Excel file encryption C# | Parallel.For encryption with Aspose.Cells | encryption performance measurement .NET
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The sample creates 20 workbooks each containing 100,000 rows and 10 columns, applies a password, saves them to a memory stream, and records the elapsed time for sequential processing versus Parallel.For multithreaded processing, allowing developers to compare encryption throughput.
+// The sample creates a large template workbook, then encrypts several copies sequentially and again using Parallel.For, timing each approach with Stopwatch, and finally verifies that an encrypted file can be opened with the supplied password.
 class Program
 {
-    // Number of workbooks to encrypt for the test
-    const int WorkbookCount = 20;
-
-    // Size of each workbook (rows x columns)
-    const int RowCount = 100_000;
-    const int ColumnCount = 10;
-
-    // Password used for encryption
-    const string Password = "Secret123";
-
     static void Main()
+    {
+        // Number of workbooks to encrypt for the test
+        const int workbookCount = 5;
+
+        // Size of the generated workbook (large dataset)
+        const int rows = 20000;
+        const int columns = 50;
+
+        // Password used for encryption
+        const string password = "Secret123";
+
+        // Directory to store generated and encrypted files
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "EncryptedWorkbooks");
+        Directory.CreateDirectory(outputDir);
+
+        // Create a template workbook that will be copied and encrypted
+        string templatePath = Path.Combine(outputDir, "Template.xlsx");
+        GenerateLargeWorkbook(templatePath, rows, columns);
+        Console.WriteLine($"Template workbook created at: {templatePath}");
+
+        // -------------------- Sequential Encryption --------------------
+        Stopwatch swSequential = Stopwatch.StartNew();
+        for (int i = 0; i < workbookCount; i++)
+        {
+            string destPath = Path.Combine(outputDir, $"Seq_Encrypted_{i}.xlsx");
+            EncryptWorkbook(templatePath, destPath, password);
+        }
+        swSequential.Stop();
+        Console.WriteLine($"Sequential encryption of {workbookCount} workbooks took {swSequential.ElapsedMilliseconds} ms");
+
+        // -------------------- Parallel Encryption --------------------
+        Stopwatch swParallel = Stopwatch.StartNew();
+        Parallel.For(0, workbookCount, i =>
+        {
+            string destPath = Path.Combine(outputDir, $"Par_Encrypted_{i}.xlsx");
+            EncryptWorkbook(templatePath, destPath, password);
+        });
+        swParallel.Stop();
+        Console.WriteLine($"Parallel encryption of {workbookCount} workbooks took {swParallel.ElapsedMilliseconds} ms");
+
+        // -------------------- Verification --------------------
+        // Verify that one of the encrypted files can be opened with the password
+        string verificationPath = Path.Combine(outputDir, $"Seq_Encrypted_0.xlsx");
+        VerifyEncryptedWorkbook(verificationPath, password);
+    }
+
+    static void GenerateLargeWorkbook(string filePath, int rows, int columns)
+    {
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+        Cells cells = sheet.Cells;
+
+        for (int r = 0; r < rows; r++)
+        {
+            for (int c = 0; c < columns; c++)
+            {
+                cells[r, c].PutValue($"R{r}C{c}");
+            }
+        }
+
+        // Save without encryption
+        workbook.Save(filePath, SaveFormat.Xlsx);
+        workbook.Dispose();
+    }
+
+    /// <summary>
+    /// Loads a workbook, applies password protection, and saves it.
+    /// </summary>
+    static void EncryptWorkbook(string sourcePath, string destinationPath, string password)
     {
         try
         {
-            // Warm up Aspose.Cells (first call may include JIT overhead)
-            CreateAndEncryptWorkbook();
-
-            // Sequential processing
-            var swSequential = Stopwatch.StartNew();
-            for (int i = 0; i < WorkbookCount; i++)
-            {
-                CreateAndEncryptWorkbook();
-            }
-            swSequential.Stop();
-
-            // Parallel processing
-            var swParallel = Stopwatch.StartNew();
-            Parallel.For(0, WorkbookCount, i =>
-            {
-                CreateAndEncryptWorkbook();
-            });
-            swParallel.Stop();
-
-            Console.WriteLine($"Sequential encryption time: {swSequential.ElapsedMilliseconds} ms");
-            Console.WriteLine($"Parallel encryption time:   {swParallel.ElapsedMilliseconds} ms");
+            Workbook workbook = new Workbook(sourcePath);
+            // Apply password for encryption
+            workbook.Settings.Password = password;
+            // Save encrypted workbook
+            workbook.Save(destinationPath, SaveFormat.Xlsx);
+            workbook.Dispose();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"Error encrypting '{sourcePath}' to '{destinationPath}': {ex.Message}");
         }
     }
 
-    // Creates a workbook with a large dataset, encrypts it, and saves to a memory stream.
-    static void CreateAndEncryptWorkbook()
+    /// <summary>
+    /// Attempts to open an encrypted workbook using the supplied password.
+    /// </summary>
+    static void VerifyEncryptedWorkbook(string encryptedPath, string password)
     {
         try
         {
-            // Create a new workbook
-            var workbook = new Workbook();
-
-            // Set workbook password for encryption
-            workbook.Settings.Password = Password;
-
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
-            var cells = sheet.Cells;
-
-            // Populate the worksheet with dummy data
-            for (int row = 0; row < RowCount; row++)
-            {
-                for (int col = 0; col < ColumnCount; col++)
-                {
-                    cells[row, col].PutValue($"R{row}_C{col}");
-                }
-            }
-
-            // Save to a memory stream to avoid disk I/O impact on timing
-            using (var ms = new MemoryStream())
-            {
-                // Use default OoxmlSaveOptions (no password needed here)
-                var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
-                workbook.Save(ms, saveOptions);
-                // The encrypted workbook is now in 'ms'. No further action needed for the benchmark.
-            }
+            LoadOptions loadOptions = new LoadOptions { Password = password };
+            Workbook workbook = new Workbook(encryptedPath, loadOptions);
+            Console.WriteLine($"Verification succeeded for '{encryptedPath}'. First cell value: {workbook.Worksheets[0].Cells[0, 0].StringValue}");
+            workbook.Dispose();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error during workbook creation/encryption: {ex.Message}");
+            Console.WriteLine($"Verification failed for '{encryptedPath}': {ex.Message}");
         }
     }
 }

@@ -1,6 +1,6 @@
-// Title: Export each worksheet of an Excel workbook to separate HTML files using a shared TableCssId with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet to its own HTML file with the same TableCssId | How to save multiple worksheets as individual HTML pages while reusing CSS id in Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly shared TableCssId example | Generate separate HTML files for all sheets in a workbook using Aspose.Cells .NET | Set active sheet index and export to HTML with embedded Base64 images Aspose.Cells
-// Tags: Aspose.Cells export worksheets to HTML | HtmlSaveOptions TableCssId shared | ExportActiveWorksheetOnly C# | embed images as Base64 Aspose.Cells | set active sheet index before HTML export
+// Title: Export each Excel worksheet to a separate HTML file with a shared TableCssId using Aspose.Cells for .NET
+// Common Searches: C# code to export each sheet of an Excel file to separate HTML pages with Aspose.Cells | Reuse a single TableCssId for all HTML files generated from workbook worksheets | Batch HTML conversion of Excel worksheets while preserving consistent table styling | Generate individual HTML files per worksheet with shared CSS identifier in .NET | Example of exporting only the active worksheet to HTML using Aspose.Cells
+// Tags: export worksheet to html Aspose.Cells | shared TableCssId across html exports | HtmlSaveOptions ExportActiveWorksheetOnly C# | sanitize worksheet name for file output | batch export excel sheets to html .net | consistent table CSS id in multiple html files
 
 using System;
 using System.IO;
@@ -8,13 +8,13 @@ using Aspose.Cells;
 
 namespace ExportWorksheetsToHtml
 {
-    // The sample loads an Excel workbook, defines a common TableCssId, then loops through each worksheet, sets it as the active sheet, and uses HtmlSaveOptions (ExportActiveWorksheetOnly, ExportHiddenWorksheet, TableCssId, ExportWorksheetCSSSeparately = false, ExportImagesAsBase64 = true) to save each sheet as a self‑contained HTML file named after the sheet.
+    // The sample loads an Excel workbook, defines a constant TableCssId, then loops through all worksheets. For each sheet it activates the worksheet, configures HtmlSaveOptions to export only the active sheet, applies the shared TableCssId, embeds images as Base64, and preserves grid lines. The worksheet name is sanitized and used to build a unique HTML file name, resulting in separate HTML files for each sheet that share the same CSS table identifier.
     class Program
     {
         static void Main(string[] args)
         {
             // -----------------------------------------------------------------
-            // 1. Determine the source workbook file.
+            // 1. Determine the source workbook path.
             // -----------------------------------------------------------------
             string sourcePath;
             if (args.Length > 0 && File.Exists(args[0]))
@@ -23,11 +23,11 @@ namespace ExportWorksheetsToHtml
             }
             else
             {
-                // Default file name – adjust as needed.
+                // Default file name – change as needed.
                 sourcePath = "input.xlsx";
                 if (!File.Exists(sourcePath))
                 {
-                    Console.WriteLine($"Source file '{sourcePath}' not found. Provide a valid path as a command‑line argument.");
+                    Console.WriteLine($"Error: Workbook file '{sourcePath}' not found.");
                     return;
                 }
             }
@@ -47,9 +47,9 @@ namespace ExportWorksheetsToHtml
             }
 
             // -----------------------------------------------------------------
-            // 3. Prepare a common TableCssId that will be used for every HTML file.
+            // 3. Prepare a shared TableCssId that will be used for every HTML file.
             // -----------------------------------------------------------------
-            const string sharedTableCssId = "shared-table-css";
+            const string sharedTableCssId = "shared-table-style";
 
             // -----------------------------------------------------------------
             // 4. Iterate through each worksheet and export it.
@@ -57,44 +57,40 @@ namespace ExportWorksheetsToHtml
             int sheetCount = workbook.Worksheets.Count;
             for (int i = 0; i < sheetCount; i++)
             {
-                Worksheet sheet = workbook.Worksheets[i];
-
-                // Set the active sheet index so that ExportActiveWorksheetOnly works correctly.
+                // Activate the current worksheet so that HtmlSaveOptions can target it.
                 workbook.Worksheets.ActiveSheetIndex = i;
 
                 // Configure HTML save options.
                 HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                 {
-                    // Export only the active worksheet (the one we just set).
+                    // Export only the active worksheet.
                     ExportActiveWorksheetOnly = true,
 
-                    // Keep hidden worksheets (if you want to skip them, set ExportHiddenWorksheet = false).
-                    ExportHiddenWorksheet = true,
-
-                    // Use the same CSS id for all tables.
+                    // Use the same TableCssId for all worksheets.
                     TableCssId = sharedTableCssId,
 
-                    // Optional: you may want to embed CSS in each file or keep it external.
-                    // Here we embed it to keep each file self‑contained.
-                    ExportWorksheetCSSSeparately = false,
-
-                    // Optional: embed images as Base64 to avoid external files.
-                    ExportImagesAsBase64 = true
+                    // Optional: keep the generated HTML tidy.
+                    ExportImagesAsBase64 = true,
+                    ExportGridLines = true
                 };
 
-                // Build output file name.
-                // Example: Sheet1_Sales.html  (spaces in sheet name are replaced with underscores)
-                string safeSheetName = sheet.Name.Replace(' ', '_');
-                string outputFileName = $"Sheet{i + 1}_{safeSheetName}.html";
+                // Build the output file name.
+                string sheetName = workbook.Worksheets[i].Name;
+                // Sanitize sheet name for file system usage.
+                foreach (char c in Path.GetInvalidFileNameChars())
+                {
+                    sheetName = sheetName.Replace(c, '_');
+                }
+                string outputFileName = $"{Path.GetFileNameWithoutExtension(sourcePath)}_{sheetName}.html";
 
                 try
                 {
                     workbook.Save(outputFileName, htmlOptions);
-                    Console.WriteLine($"Worksheet '{sheet.Name}' exported to '{outputFileName}'.");
+                    Console.WriteLine($"Worksheet '{workbook.Worksheets[i].Name}' exported to '{outputFileName}'.");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to export worksheet '{sheet.Name}': {ex.Message}");
+                    Console.WriteLine($"Failed to export worksheet '{workbook.Worksheets[i].Name}': {ex.Message}");
                 }
             }
 

@@ -1,60 +1,55 @@
-// Title: Enable data labels to show point values for the first series of a column chart with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to display data label values for a column chart series | show point values on first series of Excel chart using Aspose.Cells .NET | Aspose.Cells enable data labels for NSeries in a column chart example | add data labels to chart series in C# with Aspose.Cells | display values on chart data labels Aspose.Cells workbook C#
-// Tags: Aspose.Cells column chart data labels C# | enable NSeries data labels Aspose.Cells | show point values chart series .NET | Excel chart data label visibility using Aspose.Cells | C# chart formatting Aspose.Cells NSeries
+// Title: Enable data labels to display point values for the first series of a column chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# show data label values for first series of column chart | display point values on column chart series using Aspose.Cells .NET | enable data labels for a specific series in an Aspose.Cells chart | C# Aspose.Cells add data labels to column chart series | how to turn on data labels for chart series in Aspose.Cells workbook
+// Tags: Aspose.Cells column chart data labels | show numeric values on chart series .NET | first series data label activation Aspose.Cells | C# chart series labeling with Aspose.Cells | Aspose.Cells chart series customization
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, fills it with category and value data, adds a column chart, links the data range to the chart series, enables data labels to show numeric values for the first series, and saves the file as an XLSX workbook.
+class Program
 {
-    // The example creates a workbook, adds a column chart with a single series sourced from cells A1:A3, activates data labels for that series, configures them to show each point's value, and saves the file as an Excel workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B4"].PutValue(30);
 
-                // Populate sample data for the chart series
-                sheet.Cells["A1"].PutValue(10);
-                sheet.Cells["A2"].PutValue(20);
-                sheet.Cells["A3"].PutValue(30);
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 12);
+            Chart chart = sheet.Charts[chartIndex];
 
-                // Add a column chart to the worksheet (returns the chart index)
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
+            // Set the data source for the chart
+            chart.NSeries.Add("B2:B4", true);          // Y values
+            chart.NSeries.CategoryData = "A2:A4";      // X (category) values
 
-                // Add the data range as the first series of the chart
-                chart.NSeries.Add("A1:A3", true);
+            // Enable data labels for the first series to display point values
+            Series firstSeries = chart.NSeries[0];
+            firstSeries.DataLabels.ShowValue = true;   // Show the numeric value for each point
 
-                // Enable data labels for the first series and show point values
-                chart.NSeries[0].DataLabels.ShowValue = true;
+            // Optional: also show category names on the data labels
+            // firstSeries.DataLabels.ShowCategoryName = true;
 
-                // Define output file path
-                string outputPath = "ChartWithDataLabels.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // Save the workbook to a file
+            string outputPath = "ChartWithDataLabels.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

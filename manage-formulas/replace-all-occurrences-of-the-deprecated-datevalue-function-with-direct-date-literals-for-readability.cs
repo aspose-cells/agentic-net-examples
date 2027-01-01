@@ -1,51 +1,109 @@
-// Title: Replace deprecated DATEVALUE function with DATE literals in Excel formulas using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace DATEVALUE function in workbook formulas | Convert DATEVALUE to DATE literals in Excel using Aspose.Cells .NET | How to update Excel formulas from DATEVALUE to DATE programmatically | Regex based transformation of DATEVALUE formulas with Aspose.Cells | Remove deprecated DATEVALUE calls from .xlsx files using C# Aspose.Cells
-// Tags: date literal substitution Aspose.Cells | excel formula refactoring C# | regex driven formula editing Aspose.Cells | handling deprecated Excel functions .NET | workbook formula migration Aspose.Cells
-
 using System;
+using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, scans every worksheet and cell for formulas containing the DATEVALUE function, uses a regular expression to capture year, month, and day components, replaces DATEVALUE with the DATE(year, month, day) literal, updates the cell formula only when a change occurs, and saves the modified workbook.
-class ReplaceDateValue
+namespace AsposeCellsDateValueReplacement
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Regex to find DATEVALUE function calls in a formula.
+        // Captures the argument inside the parentheses, handling quoted strings or unquoted values.
+        private static readonly Regex DateValueRegex = new Regex(
+            @"DATEVALUE\s*\(\s*(?<arg>(""[^""]*""|'[^']*'|[^)]+))\s*\)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        // Regular expression to match DATEVALUE with a date string argument
-        // Supports formats like "2023-01-15", "2023/01/15", with or without quotes
-        Regex dateValueRegex = new Regex(
-            @"DATEVALUE\(\s*""?(\d{4})[-/](\d{1,2})[-/](\d{1,2})""?\s*\)",
-            RegexOptions.IgnoreCase);
-
-        // Iterate through all worksheets and cells
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            Cells cells = sheet.Cells;
-            foreach (Cell cell in cells)
-            {
-                // Process only cells that contain a formula
-                if (cell.IsFormula)
-                {
-                    string formula = cell.Formula;
+            // Input and output file paths. Adjust as needed.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-                    // If the formula contains DATEVALUE, replace it with DATE(...)
-                    if (formula.IndexOf("DATEVALUE", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+                int totalReplacements = 0;
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the used range to limit iteration to cells that actually contain data/formulas.
+                    Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+
+                    int startRow = usedRange.FirstRow;
+                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                    int startCol = usedRange.FirstColumn;
+                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                    for (int row = startRow; row <= endRow; row++)
                     {
-                        string newFormula = dateValueRegex.Replace(formula, "DATE($1,$2,$3)");
-                        // Update the cell formula only if a change occurred
-                        if (!newFormula.Equals(formula, StringComparison.Ordinal))
+                        for (int col = startCol; col <= endCol; col++)
                         {
-                            cell.Formula = newFormula;
+                            Cell cell = sheet.Cells[row, col];
+
+                            // Process only cells that have a formula.
+                            if (!string.IsNullOrEmpty(cell.Formula))
+                            {
+                                string originalFormula = cell.Formula;
+
+                                // Replace all DATEVALUE occurrences using a MatchEvaluator.
+                                string newFormula = DateValueRegex.Replace(originalFormula, match =>
+                                {
+                                    string arg = match.Groups["arg"].Value.Trim();
+
+                                    // Remove surrounding quotes if present.
+                                    if ((arg.StartsWith("\"") && arg.EndsWith("\"")) ||
+                                        (arg.StartsWith("'") && arg.EndsWith("'")))
+                                    {
+                                        arg = arg.Substring(1, arg.Length - 2);
+                                    }
+
+                                    // Try to parse the argument as a date.
+                                    if (DateTime.TryParse(arg, out DateTime dt))
+                                    {
+                                        totalReplacements++;
+                                        // Return a DATE(year, month, day) literal.
+                                        return $"DATE({dt.Year},{dt.Month},{dt.Day})";
+                                    }
+                                    else
+                                    {
+                                        // If parsing fails, keep the original DATEVALUE call.
+                                        Console.WriteLine($"Warning: Unable to parse date argument \"{arg}\" in cell {cell.Name}. Leaving DATEVALUE unchanged.");
+                                        return match.Value;
+                                    }
+                                });
+
+                                // If the formula changed, assign the new formula back to the cell.
+                                if (!newFormula.Equals(originalFormula, StringComparison.Ordinal))
+                                {
+                                    cell.Formula = newFormula;
+                                    Console.WriteLine($"Updated cell {cell.Name} in sheet \"{sheet.Name}\":");
+                                    Console.WriteLine($"    Old: {originalFormula}");
+                                    Console.WriteLine($"    New: {newFormula}");
+                                }
+                            }
                         }
                     }
                 }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Total DATEVALUE replacements: {totalReplacements}");
+                Console.WriteLine($"Modified workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
     }
 }

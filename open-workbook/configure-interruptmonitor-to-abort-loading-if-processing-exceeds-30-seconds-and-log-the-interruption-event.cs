@@ -1,6 +1,6 @@
-// Title: Abort workbook loading after 30 seconds with SystemTimeInterruptMonitor and log the interruption in Aspose.Cells for .NET
-// Common Searches: how to set a 30 second timeout for loading an Excel workbook using Aspose.Cells in C# | using SystemTimeInterruptMonitor to stop workbook load when it exceeds a time limit in Aspose.Cells | log interruption when Aspose.Cells workbook loading is aborted due to timeout | configure LoadOptions.InterruptMonitor to abort loading large Excel file after 30 seconds | catch CellsException of type Interrupted while loading a workbook with Aspose.Cells
-// Tags: SystemTimeInterruptMonitor timeout configuration Aspose.Cells | LoadOptions.InterruptMonitor usage C# | Excel workbook loading timeout handling Aspose.Cells | logging interruption events to file Aspose.Cells | catch CellsException interrupted type Aspose.Cells | abort large workbook load after time limit .NET
+// Title: Configure Aspose.Cells InterruptMonitor to abort workbook loading after 30 seconds and log the interruption in C#
+// Common Searches: C# Aspose.Cells set SystemTimeInterruptMonitor to stop workbook load after a 30‑second limit | How to catch CellsException with Interrupted code when loading a large Excel file using Aspose.Cells | Abort Excel file loading with a timeout using LoadOptions InterruptMonitor in .NET | Log an interruption event when workbook loading exceeds a time limit with Aspose.Cells | Configure a time‑based interrupt monitor for workbook loading in Aspose.Cells C#
+// Tags: SystemTimeInterruptMonitor 30‑second timeout | LoadOptions InterruptMonitor setup C# | catch CellsException Interrupted Aspose.Cells | abort workbook loading Aspose.Cells | log interruption event Aspose.Cells | large workbook load performance Aspose.Cells | Excel loading timeout Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,86 +8,93 @@ using Aspose.Cells;
 
 namespace InterruptMonitorDemo
 {
-    // Shows how to configure SystemTimeInterruptMonitor with LoadOptions to abort loading a large workbook after a 30‑second limit, capture the interrupted CellsException, and write start, success, interruption, and completion messages to both console and a log file.
+    // The example creates a large XLSX file, configures a SystemTimeInterruptMonitor with a 30‑second limit via LoadOptions, attempts to load the workbook, catches the CellsException marked as Interrupted when the limit is exceeded, logs the interruption, and cleans up the temporary file.
     class Program
     {
-        // Path to the log file (will be created in the same folder as the executable)
-        private static readonly string LogFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "interrupt_log.txt");
-
-        private static void Log(string message)
-        {
-            string timestamped = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}";
-            Console.WriteLine(timestamped);
-            try
-            {
-                File.AppendAllText(LogFilePath, timestamped + Environment.NewLine);
-            }
-            catch
-            {
-                // If logging to file fails, we silently ignore to avoid masking the original issue.
-            }
-        }
-
         static void Main(string[] args)
         {
-            // -----------------------------------------------------------------
-            // Configuration
-            // -----------------------------------------------------------------
-            const string inputFile = "LargeWorkbook.xlsx";   // Adjust path as needed
-            const int timeLimitMs = 30_000;                 // 30 seconds
+            // Path for the temporary large workbook
+            string tempFilePath = Path.Combine(Path.GetTempPath(), "LargeWorkbook.xlsx");
 
-            // Verify that the input file exists
-            if (!File.Exists(inputFile))
-            {
-                Log($"Input file '{inputFile}' not found. Ensure the file exists before running the demo.");
-                return;
-            }
+            // ------------------------------------------------------------
+            // Step 1: Create a large workbook to ensure loading takes time.
+            // ------------------------------------------------------------
+            CreateLargeWorkbook(tempFilePath, rows: 5000, columns: 50);
+            Console.WriteLine($"Large workbook created at: {tempFilePath}");
 
-            // Create an interrupt monitor that throws an exception when the limit is exceeded
-            // The constructor argument 'false' means the monitor will terminate with an exception.
+            // ------------------------------------------------------------
+            // Step 2: Set up the interrupt monitor (30 seconds limit)
+            // ------------------------------------------------------------
+            // false => an exception will be thrown when interruption occurs
             SystemTimeInterruptMonitor monitor = new SystemTimeInterruptMonitor(false);
-
-            // Attach the monitor to LoadOptions
             LoadOptions loadOptions = new LoadOptions
             {
                 InterruptMonitor = monitor
             };
 
-            // Start the timer before the load operation
-            monitor.StartMonitor(timeLimitMs);
-            Log($"Interrupt monitor started with a time limit of {timeLimitMs / 1000} seconds.");
+            // Start monitoring with a 30,000 ms (30 seconds) limit
+            monitor.StartMonitor(30000);
+            Console.WriteLine("Interrupt monitor started with a 30‑second time limit.");
 
+            // ------------------------------------------------------------
+            // Step 3: Attempt to load the workbook with the monitor attached
+            // ------------------------------------------------------------
             try
             {
-                // Attempt to load the workbook using the configured LoadOptions
-                using (Workbook workbook = new Workbook(inputFile, loadOptions))
-                {
-                    Log("Workbook loaded successfully within the time limit.");
-
-                    // (Optional) Perform any additional processing here.
-                    // For demonstration, we simply save a copy.
-                    string outputFile = "LoadedWorkbook.xlsx";
-                    workbook.Save(outputFile);
-                    Log($"Workbook saved to '{outputFile}'.");
-                }
+                Workbook wb = new Workbook(tempFilePath, loadOptions);
+                Console.WriteLine("Workbook loaded successfully within the time limit.");
+                // Optionally, you can work with the workbook here.
+                wb.Dispose();
             }
             catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
             {
-                // This block is hit when the monitor requests an interruption.
-                Log($"Loading was interrupted because the operation exceeded the {timeLimitMs / 1000}‑second limit.");
-                Log($"Exception details: {ex.Message}");
+                // ------------------------------------------------------------
+                // Step 4: Handle the interruption event
+                // ------------------------------------------------------------
+                Console.WriteLine("Loading was interrupted because it exceeded the 30‑second limit.");
+                Console.WriteLine($"Exception Message: {ex.Message}");
             }
             catch (Exception ex)
             {
-                // Any other unexpected errors are reported here.
-                Log($"An unexpected error occurred: {ex.Message}");
+                // Any other unexpected errors
+                Console.WriteLine("An unexpected error occurred during loading:");
+                Console.WriteLine(ex.ToString());
             }
             finally
             {
-                // No explicit FinishMonitor method exists for SystemTimeInterruptMonitor.
-                // The monitor will be eligible for garbage collection after this scope.
-                Log("Demo completed.");
+                // Clean up the temporary file
+                try
+                {
+                    if (File.Exists(tempFilePath))
+                    {
+                        File.Delete(tempFilePath);
+                        Console.WriteLine("Temporary file deleted.");
+                    }
+                }
+                catch (Exception cleanupEx)
+                {
+                    Console.WriteLine($"Failed to delete temporary file: {cleanupEx.Message}");
+                }
             }
+        }
+
+        private static void CreateLargeWorkbook(string filePath, int rows, int columns)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < columns; c++)
+                {
+                    cells[r, c].PutValue($"R{r + 1}C{c + 1}");
+                }
+            }
+
+            // Save the workbook to the specified path
+            wb.Save(filePath, SaveFormat.Xlsx);
+            wb.Dispose();
         }
     }
 }

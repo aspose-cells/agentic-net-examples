@@ -1,63 +1,66 @@
-// Title: Add email address validation with input prompt and error alert to cell B2 in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add email address validation with a prompt message in Aspose.Cells C# | Aspose.Cells custom validation formula for checking email format in .NET | set data validation input message and error alert for a single cell using Aspose.Cells | C# create Excel file with email validation and custom error title using Aspose.Cells | apply custom validation rule to a cell range in Aspose.Cells .NET example
-// Tags: email validation formula Aspose.Cells | input message for data validation .NET | error alert configuration Excel C# | cell-specific validation range Aspose.Cells | Excel workbook creation with validation Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example creates a new workbook, defines cell B2, adds a custom validation rule that verifies the presence of '@' and a following '.' using an Excel formula, configures an input prompt and an error alert with a custom title and message, and saves the file as EmailValidation.xlsx.
-class Program
+namespace AsposeCellsDataValidationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the cell range where email validation is required (e.g., B2)
-            CellArea area = new CellArea
+            try
             {
-                StartRow = 1,   // Row index is zero‑based (1 = second row)
-                EndRow = 1,
-                StartColumn = 1, // Column index is zero‑based (1 = column B)
-                EndColumn = 1
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a custom validation rule to the defined range
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.Custom;
+                // Define the cell area to which the validation applies (A1)
+                CellArea area = new CellArea
+                {
+                    StartRow = 0,
+                    StartColumn = 0,
+                    EndRow = 0,
+                    EndColumn = 0
+                };
 
-            // Formula checks that the cell contains an "@" character and a "." after it
-            validation.Formula1 = "AND(ISNUMBER(FIND(\"@\",B2)), ISNUMBER(FIND(\".\",B2, FIND(\"@\",B2))))";
+                // Add a validation object for the defined area
+                int validationIndex = sheet.Validations.Add(area);
+                Validation validation = sheet.Validations[validationIndex];
 
-            // Optional: configure an error alert for invalid entries
-            validation.ShowError = true;
-            validation.ErrorTitle = "Invalid Email";
-            validation.ErrorMessage = "The value entered is not a valid email address.";
+                // Set validation type to Custom and define the formula for email validation
+                validation.Type = ValidationType.Custom;
+                validation.Formula1 = "AND(ISNUMBER(FIND(\"@\",A1)), ISNUMBER(FIND(\".\",A1,FIND(\"@\",A1)+1)))";
 
-            // Determine output file path
-            string outputPath = "EmailValidation.xlsx";
+                // Configure the input message shown when the cell is selected
+                validation.InputTitle = "Email Input";
+                validation.InputMessage = "Please enter a valid email address (e.g., user@example.com).";
 
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // Configure the error message shown when validation fails
+                validation.ErrorTitle = "Invalid Email";
+                validation.ErrorMessage = "The value entered is not a valid email address. Please correct it.";
+
+                // Prepare output path
+                string outputPath = "EmailValidationDemo.xlsx";
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+
+                // Ensure the output directory exists
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Select cell A1 to see the input message and try entering an invalid email to see the error message.");
             }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

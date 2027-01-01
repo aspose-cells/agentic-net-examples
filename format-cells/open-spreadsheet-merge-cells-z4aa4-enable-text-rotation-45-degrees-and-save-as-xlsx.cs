@@ -1,32 +1,61 @@
-// Title: Merge cells Z4:AA4 and set a 45-degree text rotation in an XLSX workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells merge Z4:AA4 cells and rotate text 45 degrees | How to apply 45° text orientation to a merged range with Aspose.Cells | Saving an Excel file after merging cells and setting text rotation using Aspose.Cells .NET | Aspose.Cells style merged cells with rotation angle in C# | Set text rotation on merged cells in an XLSX workbook using Aspose.Cells
-// Tags: merge cells Z4 AA4 Aspose.Cells | apply text rotation Aspose.Cells C# | merged cell style Aspose.Cells | save workbook as xlsx Aspose.Cells | cell range formatting Aspose.Cells .NET
+// Title: Merge cells Z4:AA4, apply a 45‑degree text rotation, and save as XLSX with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge Z4 to AA4 and rotate text 45 degrees | how to set text rotation on a merged range using Aspose.Cells .NET | save a workbook with merged and rotated cells to XLSX in C# | create a cell range Z4:AA4 and apply a style with Aspose.Cells | example of merging cells and applying text rotation with Aspose.Cells
+// Tags: merge cells range Aspose.Cells C# | apply text rotation style Aspose.Cells | save workbook as XLSX Aspose.Cells | create range Z4 AA4 Aspose.Cells | style flag apply to merged range Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads input.xlsx, merges the Z4:AA4 range, applies a 45-degree text rotation to the merged cells, and saves the result as output.xlsx using Aspose.Cells for .NET.
+// The C# program opens (or creates) an Excel workbook, merges the cells Z4:AA4 on the first worksheet, applies a 45‑degree text rotation style to the merged range, and saves the result as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Get the first worksheet (adjust index or name as needed)
-        Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            Workbook workbook;
 
-        // Merge cells Z4:AA4
-        // Row index for row 4 is 3 (zero‑based), column index for Z is 25, AA is 26
-        // Merge(startRow, startColumn, totalRows, totalColumns)
-        sheet.Cells.Merge(3, 25, 1, 2);
+            // Open existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Opened workbook \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Input file not found. Created a new workbook.");
+            }
 
-        // Set text rotation to 45 degrees for the merged range
-        Style style = sheet.Cells[3, 25].GetStyle();
-        style.RotationAngle = 45;
-        sheet.Cells[3, 25].SetStyle(style); // merged cells share the style of the first cell
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Save the modified workbook as XLSX
-        workbook.Save("output.xlsx", SaveFormat.Xlsx);
+            // Define the range Z4:AA4 (row index 3, column index 25, 1 row, 2 columns)
+            Aspose.Cells.Range mergeRange = worksheet.Cells.CreateRange(3, 25, 1, 2);
+            mergeRange.Merge();
+            Console.WriteLine("Merged cells Z4:AA4.");
+
+            // Create a style with 45‑degree text rotation
+            Style style = workbook.CreateStyle();
+            style.RotationAngle = 45; // Text rotation angle
+
+            // Apply the style to the merged range
+            StyleFlag flag = new StyleFlag { All = true };
+            mergeRange.ApplyStyle(style, flag);
+            Console.WriteLine("Applied 45° text rotation to the merged range.");
+
+            // Save the workbook as XLSX
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+        }
     }
 }

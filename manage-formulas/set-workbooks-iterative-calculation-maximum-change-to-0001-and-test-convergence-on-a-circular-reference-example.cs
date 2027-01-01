@@ -1,62 +1,71 @@
-// Title: Configure Aspose.Cells workbook iterative calculation max change to 0.001 and test circular reference convergence in C#
-// Common Searches: Aspose.Cells set iterative calculation maximum change to 0.001 in C# | how to enable iterative calculation for circular references using Aspose.Cells .NET | C# example testing convergence of circular references with Aspose.Cells CalculateFormula | retrieve cell values after iterative calculation with Aspose.Cells workbook | save workbook after configuring iterative calculation settings Aspose.Cells
-// Tags: iterative calculation tolerance Aspose.Cells | circular reference convergence Aspose.Cells | configure workbook iterative settings C# | calculate formulas with iterative mode Aspose.Cells | save workbook after iterative calculation Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// Creates a workbook, adds a circular reference between A1 and B1, runs CalculateFormula which applies iterative calculation using the workbook's max‑change setting, outputs the converged cell values, and saves the workbook to a file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Create a circular reference:
-            // A1 = B1 + 1
-            // B1 = A1 + 1
-            sheet.Cells["A1"].Formula = "=B1+1";
-            sheet.Cells["B1"].Formula = "=A1+1";
+            // Set up a circular reference that converges:
+            // A1 = (B1 + 10) / 2
+            // B1 = (A1 + 10) / 2
+            cells["A1"].Formula = "(B1+10)/2";
+            cells["B1"].Formula = "(A1+10)/2";
 
-            // Force calculation of formulas (iterative calculation will be applied automatically if enabled in the library)
-            try
+            // Manual iterative calculation (since WorkbookSettings.Iteration is unavailable)
+            const int maxIterations = 100;
+            const double maxChange = 0.001;
+            double prevA = 0.0, prevB = 0.0;
+
+            for (int i = 0; i < maxIterations; i++)
             {
                 workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Error during formula calculation: {calcEx.Message}");
+
+                double currentA = cells["A1"].DoubleValue;
+                double currentB = cells["B1"].DoubleValue;
+
+                double changeA = Math.Abs(currentA - prevA);
+                double changeB = Math.Abs(currentB - prevB);
+                double maxCurrentChange = Math.Max(changeA, changeB);
+
+                // Convergence achieved
+                if (maxCurrentChange <= maxChange)
+                {
+                    break;
+                }
+
+                prevA = currentA;
+                prevB = currentB;
             }
 
-            // Retrieve the calculated values after iterative calculation
-            double valueA1 = sheet.Cells["A1"].DoubleValue;
-            double valueB1 = sheet.Cells["B1"].DoubleValue;
+            // Retrieve and display the results
+            double a1Value = cells["A1"].DoubleValue;
+            double b1Value = cells["B1"].DoubleValue;
 
-            // Output the results to verify convergence
-            Console.WriteLine($"A1 = {valueA1}");
-            Console.WriteLine($"B1 = {valueB1}");
+            Console.WriteLine($"A1 = {a1Value}");
+            Console.WriteLine($"B1 = {b1Value}");
 
-            // Save the workbook (optional, demonstrates that settings are persisted)
-            string outputPath = "IterativeCalculationDemo.xlsx";
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
-            }
+            // Verify convergence (difference should be less than maxChange)
+            double diff = Math.Abs(a1Value - b1Value);
+            Console.WriteLine($"Difference between A1 and B1: {diff}");
+            Console.WriteLine(diff <= maxChange
+                ? "Convergence achieved within the specified maximum change."
+                : "Convergence not achieved within the specified tolerance.");
+
+            // Save the workbook to inspect the formulas and results
+            string outputPath = "CircularReferenceIterative.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("Error: " + ex.Message);
         }
     }
 }

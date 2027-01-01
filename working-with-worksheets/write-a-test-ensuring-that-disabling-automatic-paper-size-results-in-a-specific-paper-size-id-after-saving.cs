@@ -1,53 +1,58 @@
-// Title: C# unit test with Aspose.Cells to verify that a worksheet’s PaperSize setting (A4) is retained after saving and reloading the workbook
-// Common Searches: Aspose.Cells verify worksheet paper size after saving workbook C# | C# unit test for persisted PageSetup PaperSize in Excel file using Aspose.Cells | How to check PaperSizeType value after workbook round‑trip with Aspose.Cells | Aspose.Cells disable automatic page size and confirm paper size ID in saved XLSX | MemoryStream save and reload workbook to test PaperSize persistence Aspose.Cells
-// Tags: Aspose.Cells verify PaperSize persistence | C# worksheet PageSetup PaperSize test | Aspose.Cells workbook save reload validation | Excel XLSX paper size ID check Aspose.Cells | disable automatic page size Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, sets the first worksheet's PageSetup PaperSize to A4, saves the file to a MemoryStream in XLSX format, reloads it, and asserts that the PaperSize value remains unchanged, confirming that the setting is persisted across save and load operations.
-public class PaperSizeDemo
+namespace AsposeCellsPaperSizeTest
 {
-    public static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            var workbook = new Workbook();
-            var worksheet = workbook.Worksheets[0];
-            var pageSetup = worksheet.PageSetup;
+            const string outputPath = "test_auto_paper_size.xlsx";
 
-            // Set a specific paper size (A4)
-            pageSetup.PaperSize = PaperSizeType.PaperA4;
-
-            // Store the expected paper size for later verification
-            var expectedPaperSize = pageSetup.PaperSize;
-
-            // Save the workbook to a memory stream (no file I/O)
-            using (var stream = new MemoryStream())
+            try
             {
-                workbook.Save(stream, SaveFormat.Xlsx);
-                stream.Position = 0; // Reset stream position for reading
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook back from the stream
-                var loadedWorkbook = new Workbook(stream);
-                var loadedWorksheet = loadedWorkbook.Worksheets[0];
-                var loadedPageSetup = loadedWorksheet.PageSetup;
+                // 2. Set a specific paper size (e.g., A5)
+                sheet.PageSetup.PaperSize = PaperSizeType.PaperA5;
 
-                // Verify that the PaperSize persisted correctly
-                if (loadedPageSetup.PaperSize != expectedPaperSize)
+                // 3. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+
+                // 4. Verify the file was created before loading
+                if (!File.Exists(outputPath))
                 {
-                    throw new Exception(
-                        $"PaperSize mismatch. Expected {expectedPaperSize}, got {loadedPageSetup.PaperSize}.");
+                    throw new FileNotFoundException($"The file '{outputPath}' was not found after saving.");
                 }
-            }
 
-            Console.WriteLine("Test passed: PaperSize persisted correctly.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 5. Reload the workbook to verify persisted settings
+                Workbook loaded = new Workbook(outputPath);
+                Worksheet loadedSheet = loaded.Worksheets[0];
+                PageSetup loadedSetup = loadedSheet.PageSetup;
+
+                // 6. Retrieve the paper size after reload
+                PaperSizeType paperSize = loadedSetup.PaperSize;
+
+                // 7. Output the verification results
+                Console.WriteLine($"PaperSize after reload: {paperSize} (ID = {(int)paperSize})");
+
+                // 8. Simple assertion logic (throws if the expectation is not met)
+                if (paperSize != PaperSizeType.PaperA5)
+                {
+                    throw new InvalidOperationException($"Paper size ID mismatch. Expected PaperA5, got {paperSize}.");
+                }
+
+                Console.WriteLine("Test passed: specific paper size persisted correctly.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Test failed: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

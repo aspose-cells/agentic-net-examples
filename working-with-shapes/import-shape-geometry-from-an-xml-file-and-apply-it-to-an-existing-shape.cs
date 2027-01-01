@@ -1,97 +1,111 @@
-// Title: Import shape geometry from an XML file and apply it to a shape in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: c# load custom shape geometry from XML and apply to Aspose.Cells shape | Aspose.Cells set shape custom geometry using an XML definition | use reflection to access the CustomGeometry property of a shape in Aspose.Cells | import shape geometry XML into an existing Excel shape with Aspose.Cells .NET | apply XML-defined geometry to the first shape on a worksheet using Aspose.Cells
-// Tags: load custom geometry XML Aspose.Cells | set shape CustomGeometry property C# | apply XML-defined shape geometry .NET | modify Excel shape geometry using Aspose.Cells | reflection-based access to CustomGeometry Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsShapeGeometryExample
+namespace ShapeGeometryImportDemo
 {
-    // The example loads an existing workbook, reads a custom shape geometry definition from an XML file, uses reflection to locate the shape's CustomGeometry property and its LoadXml method, applies the XML geometry to the first shape on the first worksheet, and saves the updated workbook.
     class Program
     {
+        /// <summary>
+        /// Entry point of the demo.
+        /// The program loads a custom shape geometry definition from an XML file
+        /// and applies it to an existing shape in a workbook.
+        /// </summary>
         static void Main(string[] args)
         {
+            // -----------------------------------------------------------------
+            // 1. Determine the XML file path (default if no argument supplied)
+            // -----------------------------------------------------------------
+            string xmlFilePath = args.Length > 0 ? args[0] : "shapeGeometry.xml";
+
+            if (!File.Exists(xmlFilePath))
+            {
+                Console.WriteLine($"Error: Geometry XML file not found at '{Path.GetFullPath(xmlFilePath)}'.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Read the XML content that describes the custom geometry
+            // -----------------------------------------------------------------
+            string geometryXml;
             try
             {
-                const string inputWorkbookPath = "InputWorkbook.xlsx";
-                const string geometryXmlPath = "ShapeGeometry.xml";
-                const string outputWorkbookPath = "OutputWorkbook.xlsx";
-
-                // Verify that the input workbook exists
-                if (!File.Exists(inputWorkbookPath))
-                {
-                    Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
-                    return;
-                }
-
-                // Verify that the geometry XML file exists
-                if (!File.Exists(geometryXmlPath))
-                {
-                    Console.WriteLine($"Error: Geometry XML file not found at '{geometryXmlPath}'.");
-                    return;
-                }
-
-                // Load the workbook that contains the target shape
-                Workbook workbook = new Workbook(inputWorkbookPath);
-
-                // Access the first worksheet (adjust as needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Ensure the worksheet contains at least one shape
-                if (sheet.Shapes.Count == 0)
-                {
-                    Console.WriteLine("Error: No shapes found on the first worksheet.");
-                    return;
-                }
-
-                // Retrieve the shape you want to modify (by index or name)
-                // Here we assume the shape is the first shape on the sheet
-                Shape shape = sheet.Shapes[0];
-
-                // Read the custom geometry XML from the file
-                string geometryXml;
-                try
-                {
-                    geometryXml = File.ReadAllText(geometryXmlPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error reading geometry XML: {ex.Message}");
-                    return;
-                }
-
-                // Apply the custom geometry to the shape.
-                // Use reflection to stay compatible with versions that may not expose CustomGeometry directly.
-                try
-                {
-                    var customGeometryProp = shape.GetType().GetProperty("CustomGeometry");
-                    if (customGeometryProp != null)
-                    {
-                        var customGeometryObj = customGeometryProp.GetValue(shape);
-                        var loadXmlMethod = customGeometryObj?.GetType().GetMethod("LoadXml");
-                        loadXmlMethod?.Invoke(customGeometryObj, new object[] { geometryXml });
-                    }
-                    else
-                    {
-                        Console.WriteLine("Custom geometry feature is not available in this Aspose.Cells version.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error applying custom geometry: {ex.Message}");
-                    return;
-                }
-
-                // Save the workbook with the updated shape geometry
-                workbook.Save(outputWorkbookPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
+                geometryXml = File.ReadAllText(xmlFilePath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Error reading XML file: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Create a new workbook and add a placeholder rectangle shape
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            Shape baseShape = worksheet.Shapes.AddAutoShape(
+                AutoShapeType.Rectangle, // placeholder type – will be replaced by custom geometry
+                2,   // row index (zero‑based)
+                2,   // column index (zero‑based)
+                0,   // upper left offset X (pixels)
+                0,   // upper left offset Y (pixels)
+                200, // width in pixels
+                100  // height in pixels
+            );
+
+            baseShape.Name = "CustomGeometryShape";
+
+            // -----------------------------------------------------------------
+            // 4. Apply the custom geometry (using dynamic to support multiple versions)
+            // -----------------------------------------------------------------
+            try
+            {
+                // Some Aspose.Cells versions expose a CustomGeometry property; use dynamic to avoid compile‑time errors
+                dynamic dynShape = baseShape;
+                dynShape.CustomGeometry.LoadFromXml(geometryXml);
+                Console.WriteLine("Custom geometry loaded successfully from XML.");
+            }
+            catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+            {
+                Console.WriteLine("CustomGeometry property is not available in this Aspose.Cells version. Skipping custom geometry import.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error applying custom geometry: {ex.Message}");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 5. (Optional) Adjust shape adjust values if the XML defines any
+            // -----------------------------------------------------------------
+            try
+            {
+                Geometry geometry = baseShape.Geometry;
+                if (geometry != null && geometry.ShapeAdjustValues != null && geometry.ShapeAdjustValues.Count > 0)
+                {
+                    geometry.ShapeAdjustValues[0].Value = 0.5;
+                    Console.WriteLine("Adjusted first shape guide value to 0.5.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Unable to modify shape adjust values – {ex.Message}");
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook
+            // -----------------------------------------------------------------
+            string outputPath = "ShapeWithCustomGeometry.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
     }

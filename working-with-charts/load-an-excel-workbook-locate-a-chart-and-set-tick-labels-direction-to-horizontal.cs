@@ -1,59 +1,65 @@
-// Title: How to set Excel chart tick labels to horizontal orientation using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart category axis tick label rotation to 0 | Change Excel chart tick label direction to horizontal with Aspose.Cells .NET | Programmatically make chart axis labels horizontal in a workbook using Aspose.Cells | Load workbook and adjust chart axis label orientation using Aspose.Cells for .NET | Aspose.Cells chart tick label rotation angle example in C#
-// Tags: Aspose.Cells set chart tick label rotation | Excel chart axis label orientation .NET | C# modify chart category axis label angle | Aspose.Cells chart axis label horizontal | load workbook modify chart settings Aspose.Cells
+// Title: Set chart axis tick labels to horizontal orientation in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set chart axis tick labels horizontal | How to change Excel chart label direction to horizontal with Aspose.Cells | C# example for modifying CategoryAxis TickLabels orientation in Aspose.Cells | Set both category and value axis tick label direction to horizontal in Aspose.Cells chart
+// Tags: Aspose.Cells chart tick label orientation | Excel chart axis label direction .NET | CategoryAxis TickLabels horizontal C# | ValueAxis TickLabels horizontal Aspose.Cells | modify chart axis labels Aspose.Cells C#
 
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The sample loads an existing Excel file, accesses the first worksheet, checks for charts, retrieves the first chart, and (when supported) sets the CategoryAxis and ValueAxis TickLabelRotationAngle to 0 to make tick labels horizontal before saving the workbook.
+// Loads an Excel workbook, finds the first chart, sets the tick label direction of both the category and value axes to horizontal, and saves the updated file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Input and output file paths. You can pass the input path as the first argument.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        if (args.Length > 0)
+        {
+            inputPath = args[0];
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load the workbook from the specified file.
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            // Verify that the workbook contains at least one worksheet.
+            if (workbook.Worksheets.Count == 0)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("The workbook does not contain any worksheets.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Check if the worksheet contains at least one chart
-            if (worksheet.Charts.Count > 0)
+            // Locate the first chart in the workbook (searching worksheet by worksheet).
+            Chart targetChart = null;
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                // Retrieve the first chart in the collection
-                Chart chart = worksheet.Charts[0];
-
-                // Aspose.Cells versions prior to certain releases do not expose
-                // TickLabelRotationAngle. The default orientation is horizontal,
-                // so no explicit setting is required here.
-                // If the property becomes available, the following lines can be uncommented:
-                // chart.CategoryAxis.TickLabelRotationAngle = 0;
-                // chart.ValueAxis.TickLabelRotationAngle = 0;
-            }
-            else
-            {
-                Console.WriteLine("No charts found in the first worksheet.");
+                if (ws.Charts.Count > 0)
+                {
+                    targetChart = ws.Charts[0];
+                    break;
+                }
             }
 
-            // Save the workbook with the (potentially) updated chart settings
+            if (targetChart == null)
+            {
+                Console.WriteLine("No chart was found in the workbook.");
+                return;
+            }
+
+            // Set the tick labels direction to horizontal for both axes.
+            targetChart.CategoryAxis.TickLabels.DirectionType = ChartTextDirectionType.Horizontal;
+            targetChart.ValueAxis.TickLabels.DirectionType = ChartTextDirectionType.Horizontal;
+
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            Console.WriteLine($"Tick label direction set to Horizontal. Workbook saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
+            // Output any errors that occur during processing.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

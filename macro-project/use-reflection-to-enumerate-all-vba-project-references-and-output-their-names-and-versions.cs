@@ -1,65 +1,98 @@
-// Title: C# – Enumerate VBA project references and display their names and versions using Aspose.Cells and reflection
-// Common Searches: C# Aspose.Cells enumerate VBA references in an .xlsm workbook | how to retrieve VBA reference name and version with reflection in .NET | list VBA project library references using Aspose.Cells C# code | read VBA References collection from Excel macro file programmatically | using reflection to access VBA project references in Aspose.Cells
-// Tags: reflect VBA References property Aspose.Cells | enumerate VBA project libraries .NET | output VBA reference name version C# | access VBA project references via reflection | Aspose.Cells VBA project inspection
-
 using System;
-using System.Collections;
+using System.IO;
 using System.Reflection;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads an .xlsm workbook, checks for an embedded VBA project, uses .NET reflection to obtain the public `References` collection, iterates through each reference object, reads its `Name` and `Version` properties via reflection, and writes the name‑version pairs to the console.
-class Program
+namespace AsposeCellsVbaReferenceEnumerator
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook that contains a VBA project.
-        // Adjust the file path as needed.
-        var workbook = new Workbook("input.xlsm");
-
-        // Get the VBA project from the workbook.
-        var vbaProject = workbook.VbaProject;
-        if (vbaProject == null)
+        static void Main(string[] args)
         {
-            Console.WriteLine("No VBA project found in the workbook.");
-            return;
-        }
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: AsposeCellsVbaReferenceEnumerator <path-to-macro-enabled-workbook.xlsm>");
+                return;
+            }
 
-        // Use reflection to obtain the 'References' property of the VBA project.
-        Type vbaProjectType = vbaProject.GetType();
-        PropertyInfo referencesProp = vbaProjectType.GetProperty(
-            "References",
-            BindingFlags.Public | BindingFlags.Instance);
+            string workbookPath = args[0];
 
-        if (referencesProp == null)
-        {
-            Console.WriteLine("Unable to locate the References property via reflection.");
-            return;
-        }
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found - {workbookPath}");
+                return;
+            }
 
-        // Retrieve the collection of references.
-        object referencesObj = referencesProp.GetValue(vbaProject);
-        if (referencesObj is not IEnumerable references)
-        {
-            Console.WriteLine("References property is not enumerable.");
-            return;
-        }
+            try
+            {
+                // Load the workbook (must be a macro-enabled format to contain a VBA project)
+                Workbook workbook = new Workbook(workbookPath);
 
-        // Enumerate each reference and output its Name and Version using reflection.
-        foreach (object reference in references)
-        {
-            Type refType = reference.GetType();
+                // Access the VBA project; it may be null if the workbook has no VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
+                }
 
-            PropertyInfo nameProp = refType.GetProperty(
-                "Name",
-                BindingFlags.Public | BindingFlags.Instance);
-            PropertyInfo versionProp = refType.GetProperty(
-                "Version",
-                BindingFlags.Public | BindingFlags.Instance);
+                // Get the collection of references
+                VbaProjectReferenceCollection references = vbaProject.References;
+                if (references == null || references.Count == 0)
+                {
+                    Console.WriteLine("No VBA project references found.");
+                    return;
+                }
 
-            string name = nameProp?.GetValue(reference) as string ?? "<Unnamed>";
-            string version = versionProp?.GetValue(reference) as string ?? "<NoVersion>";
+                Console.WriteLine($"Found {references.Count} VBA project reference(s):");
+                Console.WriteLine();
 
-            Console.WriteLine($"{name} - {version}");
+                // Enumerate each reference using reflection
+                foreach (VbaProjectReference reference in references)
+                {
+                    Type refType = reference.GetType();
+
+                    // Try to obtain a "Name" property (most likely exists)
+                    PropertyInfo nameProp = refType.GetProperty("Name", BindingFlags.Public | BindingFlags.Instance);
+                    string name = nameProp != null ? nameProp.GetValue(reference)?.ToString() ?? "<null>" : "<Name property not found>";
+
+                    // Try to obtain a "Version" property – not guaranteed to exist
+                    PropertyInfo versionProp = refType.GetProperty("Version", BindingFlags.Public | BindingFlags.Instance);
+                    string version = versionProp != null ? versionProp.GetValue(reference)?.ToString() ?? "<null>" : "<Version property not available>";
+
+                    // If a version property does not exist, attempt to parse it from the LibId if possible
+                    if (versionProp == null)
+                    {
+                        PropertyInfo libIdProp = refType.GetProperty("LibId", BindingFlags.Public | BindingFlags.Instance);
+                        if (libIdProp != null)
+                        {
+                            string libId = libIdProp.GetValue(reference)?.ToString() ?? string.Empty;
+                            // Very naive extraction: look for a pattern like "Version=1.0" or similar
+                            // This is just a fallback; real parsing would depend on the actual format.
+                            int verIdx = libId.IndexOf("Version=", StringComparison.OrdinalIgnoreCase);
+                            if (verIdx >= 0)
+                            {
+                                int start = verIdx + "Version=".Length;
+                                int end = libId.IndexOf(';', start);
+                                if (end < 0) end = libId.Length;
+                                version = libId.Substring(start, end - start);
+                            }
+                        }
+                    }
+
+                    Console.WriteLine($"Reference Name : {name}");
+                    Console.WriteLine($"Reference Version : {version}");
+                    Console.WriteLine(new string('-', 40));
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

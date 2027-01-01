@@ -1,64 +1,63 @@
-// Title: Insert a PNG image into cell K5 and automatically resize it to the cell dimensions using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells insert image into specific cell and fit it to cell size | how to place a picture in Excel cell K5 with Aspose.Cells .NET | resize picture to match Excel cell dimensions using Aspose.Cells API | set picture placement to MoveAndSize in Aspose.Cells C# example | retrieve column width in pixels Aspose.Cells for image scaling
-// Tags: insert picture into worksheet cell Aspose.Cells | fit image to Excel cell dimensions .NET | picture placement MoveAndSize Aspose.Cells | get column width pixel Aspose.Cells | resize picture to cell size C#
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new Workbook, accesses the first Worksheet, adds a PNG image to cell K5, marks the picture as placed in the cell, obtains the cell's pixel width and height, resizes the picture to those dimensions, sets the placement to MoveAndSize so it moves and scales with the cell, and saves the workbook as output.xlsx.
-class Program
+namespace AddPictureToCell
 {
-    static void Main()
+    class Program
     {
-        // Path to the image that will be inserted.
-        string imagePath = "sample.png";
-
-        // Verify that the image file exists.
-        if (!File.Exists(imagePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Image file not found at '{Path.GetFullPath(imagePath)}'.");
-            return;
-        }
+            // Path to the image file that will be inserted.
+            string imagePath = "sample.jpg";
 
-        try
-        {
-            // Create a new workbook and get the first worksheet.
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            if (!File.Exists(imagePath))
+            {
+                Console.WriteLine($"Error: Image file \"{imagePath}\" not found.");
+                return;
+            }
 
-            // Target cell: K5 (zero‑based indices: row 4, column 10)
-            int targetRow = 4;      // Row 5
-            int targetColumn = 10;  // Column K
+            try
+            {
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add the picture to the worksheet.
-            int pictureIndex = sheet.Pictures.Add(targetRow, targetColumn, imagePath);
-            Picture picture = sheet.Pictures[pictureIndex];
+                // Define the target cell (K5). Row and column indices are zero‑based.
+                int targetRow = 4;      // Row 5 -> index 4
+                int targetColumn = 10;  // Column K -> index 10
 
-            // Place the picture inside the cell.
-            picture.IsPlacedInCell = true;
+                // Add the picture to the worksheet at the specified cell.
+                int pictureIndex = worksheet.Pictures.Add(targetRow, targetColumn, imagePath);
+                Picture picture = worksheet.Pictures[pictureIndex];
 
-            // Retrieve the pixel dimensions of the target cell.
-            double cellWidth = sheet.Cells.GetColumnWidthPixel(targetColumn);
-            double cellHeight = sheet.Cells.GetRowHeightPixel(targetRow);
+                // Place the picture inside the cell rather than floating over cells.
+                picture.IsPlacedInCell = true;
 
-            // Resize the picture to match the cell dimensions (cast to int).
-            picture.Width = (int)cellWidth;
-            picture.Height = (int)cellHeight;
+                // Retrieve the cell's dimensions in pixels.
+                int columnWidthInPixels = worksheet.Cells.GetColumnWidthPixel(targetColumn);
+                int rowHeightInPixels = worksheet.Cells.GetRowHeightPixel(targetRow);
 
-            // Ensure the picture moves and resizes with the cell.
-            picture.Placement = PlacementType.MoveAndSize;
+                // Resize the picture to fit exactly within the cell boundaries.
+                picture.Width = columnWidthInPixels;
+                picture.Height = rowHeightInPixels;
 
-            // Save the workbook.
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An unexpected error occurred:");
-            Console.WriteLine(ex.Message);
+                // Optional: remove any border that might be added by default.
+                picture.BorderWeight = 0;
+                picture.BorderLineColor = Color.Transparent;
+
+                // Save the workbook.
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Picture successfully added to cell K5 and saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

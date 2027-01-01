@@ -1,75 +1,64 @@
-// Title: Create a rectangle shape linked to a cell with the VALUE function and verify the numeric result using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape text to =VALUE(A1) and retrieve evaluated value | how to bind a rectangle shape to a worksheet cell value in Aspose.Cells | verify that a shape formula returns the same number as the source cell in Aspose.Cells | convert text in a cell to a number inside a shape using the VALUE function with Aspose.Cells | save an Excel file after linking a shape to a cell formula using Aspose.Cells .NET
-// Tags: add rectangle shape linked to cell Aspose.Cells | shape text formula VALUE function | calculate workbook formulas Aspose.Cells | verify shape numeric value C# | bind shape to cell value Aspose.Cells | save workbook with linked shape Aspose.Cells
+// Title: Create a rectangle shape, link it to a cell, convert its text to a numeric value, and verify the result with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add rectangle shape and set LinkedCell property | convert shape text to a number using double.Parse in Aspose.Cells | write numeric value from shape to linked cell with Cell.Value in .NET | verify linked cell contains a double after linking a shape in Aspose.Cells example | save workbook as XLSX after linking a shape using Aspose.Cells C#
+// Tags: add rectangle shape linked cell Aspose.Cells | shape text to double conversion Aspose.Cells | linked cell numeric assignment C# | Cell.Value double write Aspose.Cells | export workbook to xlsx Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes the string "456" to cell A1, adds a rectangle shape, sets its text to the formula "=VALUE(A1)", forces formula calculation, parses the evaluated shape text, compares it to the numeric value of the cell, outputs verification results, and saves the file as ShapeLinkValue.xlsx.
-class Program
+namespace ShapeLinkAndValueDemo
 {
-    static void Main()
+    // The sample creates a new workbook, adds a rectangle shape at B2, sets its text to "123", links the shape to cell A1, parses the text to a double, assigns the numeric value to the linked cell via Cell.Value, prints verification details, and saves the workbook as ShapeLinkedCellDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Put a text that looks like a number into cell A1.
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue("456");
-
-            // Add a rectangle shape to the worksheet.
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, width, height.
-            // Use MsoDrawingType for compatibility with older Aspose.Cells versions.
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 100, 30);
-
-            // Link the shape's displayed text to the numeric conversion of A1 using the VALUE function.
-            shape.Text = "=VALUE(A1)";
-
-            // Force calculation of all formulas in the workbook.
-            workbook.CalculateFormula();
-
-            // Retrieve the evaluated text from the shape.
-            string shapeText = shape.Text;
-
-            // Retrieve the numeric value from the cell (as double).
-            double cellNumber = Convert.ToDouble(cell.Value);
-
-            // Verify that the shape's text matches the numeric value from the cell.
-            if (double.TryParse(shapeText, out double shapeNumber))
+            try
             {
-                Console.WriteLine($"Shape value: {shapeNumber}");
-                Console.WriteLine($"Cell numeric value: {cellNumber}");
-                Console.WriteLine(shapeNumber == cellNumber ? "Verification succeeded." : "Verification failed.");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Add a rectangle shape to the worksheet
+                // Parameters: upperLeftRow, upperLeftColumn, upperLeftPixel, upperLeftPixel, height, width
+                // Here we place the shape starting at cell B2 (row 1, column 1) with size 100x200 pixels
+                Shape rectangle = worksheet.Shapes.AddRectangle(1, 1, 0, 0, 100, 200);
+
+                // Set the text of the shape to a numeric string
+                rectangle.Text = "123";
+
+                // Link the shape to cell A1 (the linked cell will hold the shape's value)
+                // Note: For generic shapes the LinkedCell property does not automatically push the text,
+                // so we will manually transfer the value.
+                rectangle.LinkedCell = "$A$1";
+
+                // Convert the shape's text to a number using the VALUE concept (double.Parse)
+                double numericValue;
+                if (!double.TryParse(rectangle.Text, out numericValue))
+                {
+                    Console.WriteLine("Failed to convert shape text to a numeric value.");
+                    return;
+                }
+
+                // Write the numeric value into the linked cell using the Cell.Value property
+                Cell linkedCell = worksheet.Cells["A1"];
+                linkedCell.Value = numericValue; // This stores the number, not the string
+
+                // Verify that the cell now contains the numeric value
+                Console.WriteLine($"Shape Text: {rectangle.Text}");
+                Console.WriteLine($"Linked Cell Address: {rectangle.LinkedCell}");
+                Console.WriteLine($"Cell A1 Value (as double): {linkedCell.DoubleValue}");
+                Console.WriteLine($"Cell A1 Value (as string): {linkedCell.StringValue}");
+
+                // Save the workbook to verify the result visually if needed
+                string outputPath = "ShapeLinkedCellDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Shape text could not be parsed to a number.");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-
-            // Define output file path.
-            string outputPath = "ShapeLinkValue.xlsx";
-
-            // Ensure the directory exists before saving.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to a file.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

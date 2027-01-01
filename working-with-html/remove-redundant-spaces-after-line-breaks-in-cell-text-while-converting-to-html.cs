@@ -1,57 +1,96 @@
-// Title: Trim extra spaces after line breaks in Excel cell strings before saving as HTML with Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells remove spaces that follow a newline character in worksheet cells | how to clean up line‑break whitespace in Excel cells prior to HTML export using Aspose.Cells | replace \n followed by spaces in Excel cell values with a single line break in .NET | regex to collapse newline‑space sequences in Aspose.Cells before generating HTML
-// Tags: regex newline space removal Aspose.Cells | cell string cleanup before HTML export | Aspose.Cells update cell value C# | Excel to HTML whitespace normalization | line break whitespace handling .NET
+// Title: C# – Remove redundant spaces after line breaks in Excel cell text before exporting to HTML with Aspose.Cells
+// Common Searches: how to trim spaces after newline characters in Excel cells when converting to HTML with Aspose.Cells C# | Aspose.Cells C# remove whitespace following line breaks in cell values before HTML export | regex to clean line break spaces in Excel workbook cells using Aspose.Cells | C# code to eliminate extra spaces after CRLF in Excel sheet and generate HTML | export Excel to HTML without extra spaces after line breaks using Aspose.Cells
+// Tags: line break whitespace cleanup Aspose.Cells | cell string trimming before HTML export | regex newline space removal C# | Aspose.Cells HTML export formatting | process string cells workbook
 
 using System;
+using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, iterates through each used cell, and for string cells applies a regular expression that replaces a line‑break character followed by one or more spaces with a single line break. Modified cells are updated, and the workbook is saved as an HTML file.
-class Program
+namespace RemoveRedundantSpacesAfterLineBreaks
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through all string cells, and uses a regular expression to replace any line‑break (\n or \r\n) followed by one or more whitespace characters with a single line‑break. Modified cell values are written back, and the workbook is saved as a self‑contained HTML file using HtmlSaveOptions.
+    class Program
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Get the used range of the worksheet
-            var cells = sheet.Cells;
-            var maxRow = cells.MaxDataRow;
-            var maxCol = cells.MaxDataColumn;
+            // Paths for input Excel file and output HTML file
+            string inputPath = "input.xlsx";
+            string outputPath = "output.html";
 
-            // Loop through each cell in the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Ensure the input file exists; if not, create a sample workbook
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col <= maxCol; col++)
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+
+                Workbook sampleWb = new Workbook();
+                Worksheet sampleWs = sampleWb.Worksheets[0];
+
+                // Sample text containing line breaks followed by redundant spaces
+                string sampleText = "First line\n   Second line\r\n  Third line\n    Fourth line";
+                sampleWs.Cells["A1"].PutValue(sampleText);
+                sampleWs.Cells["B2"].PutValue("No line break here");
+                sampleWs.Cells["C3"].PutValue("Line with\r\n   spaces after CRLF");
+
+                sampleWb.Save(inputPath);
+                Console.WriteLine($"Sample workbook saved to \"{inputPath}\".");
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets and cells
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    Cell cell = cells[row, col];
+                    Cells cells = worksheet.Cells;
 
-                    // Process only cells that contain string values
-                    if (cell.Type == CellValueType.IsString && cell.Value != null)
+                    // Use the Cells iterator to visit each cell that contains data
+                    foreach (Cell cell in cells)
                     {
-                        string text = cell.StringValue;
-
-                        // Replace line break followed by one or more spaces with a single line break
-                        // Excel line break is represented by '\n' (char 10)
-                        string cleaned = System.Text.RegularExpressions.Regex.Replace(
-                            text,
-                            @"\n\s+",
-                            "\n"
-                        );
-
-                        // Update the cell only if changes were made
-                        if (!object.ReferenceEquals(text, cleaned))
+                        // Process only string cells
+                        if (cell.Type == CellValueType.IsString)
                         {
-                            cell.PutValue(cleaned);
+                            string originalText = cell.StringValue;
+
+                            // Replace any line break (\n or \r\n) followed by one or more spaces/tabs with a single line break
+                            // Pattern explanation:
+                            //   \r?\n   -> matches LF or CRLF
+                            //   \s+    -> one or more whitespace characters (spaces, tabs, etc.)
+                            string cleanedText = Regex.Replace(originalText, @"\r?\n\s+", "\n");
+
+                            // If changes were made, write the cleaned text back to the cell
+                            if (!string.Equals(originalText, cleanedText, StringComparison.Ordinal))
+                            {
+                                cell.PutValue(cleanedText);
+                            }
                         }
                     }
                 }
+
+                // Prepare HTML save options (optional customizations can be added here)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export only the active worksheet to keep the output concise for this demo
+                    ExportActiveWorksheetOnly = true,
+
+                    // Ensure that the generated HTML is self‑contained (images as base64)
+                    ExportImagesAsBase64 = true
+                };
+
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully converted to HTML with redundant spaces removed.");
+                Console.WriteLine($"Output file: {Path.GetFullPath(outputPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the workbook as HTML (replace with your desired output path)
-        workbook.Save("output.html", SaveFormat.Html);
     }
 }

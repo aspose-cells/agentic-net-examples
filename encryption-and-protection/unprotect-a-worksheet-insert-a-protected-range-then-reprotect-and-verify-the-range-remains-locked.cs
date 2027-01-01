@@ -1,90 +1,125 @@
-// Title: How to unprotect an Excel worksheet, add a password‑protected allow‑edit range, and re‑protect it using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unprotect worksheet then add allow‑edit range with its own password | C# code to protect specific cells in an Excel sheet using Aspose.Cells allow‑edit ranges | verify that a protected range password persists after re‑protecting a worksheet with Aspose.Cells | add password‑protected range to a protected worksheet using Aspose.Cells .NET | how to test that a protected range remains locked after worksheet protection in Aspose.Cells
-// Tags: Aspose.Cells worksheet protection C# | Aspose.Cells allow-edit range password | Aspose.Cells re‑protect worksheet .NET | Aspose.Cells verify protected range | Aspose.Cells Excel Xlsx protection
+// Title: Unprotect a worksheet, add an AllowEditRanges protected range, re‑protect the sheet, and verify the range stays locked using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unprotect worksheet, add AllowEditRanges range with password, then protect again | verify protected range remains locked after re‑protecting sheet using Aspose.Cells .NET | Aspose.Cells example for creating a protected range after unprotecting a worksheet | how to test locked cells in a protected worksheet with Aspose.Cells C# | save workbook with protected range and worksheet password Aspose.Cells
+// Tags: Aspose.Cells worksheet unprotect API C# | AllowEditRanges create protected range with password | Worksheet protect with password Aspose.Cells | Locked cell edit exception handling Aspose.Cells | Protected range password persistence verification
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, protects the first worksheet, unprotects it to insert an allow‑edit range with a separate password, re‑protects the sheet, and then confirms that the range and its password are retained. It also demonstrates an attempted edit without the range password, which fails, and finally saves the workbook as an XLSX file.
-class Program
+namespace WorksheetProtectedRangeDemo
 {
-    static void Main()
+    // The example creates a new workbook, protects the first worksheet with a password, unprotects it, adds a single‑cell AllowEditRanges protected range named 'MyProtectedRange' with its own password, re‑protects the worksheet, attempts to edit the locked cell to confirm an exception is thrown, checks that the range password is still set, and finally saves the workbook as ProtectedRangeDemo.xlsx.
+    class Program
     {
-        // Wrap the whole process in a try‑catch to handle unexpected errors.
-        try
+        static void Main(string[] args)
         {
-            // Output workbook file.
-            const string outputFile = "ProtectedRangeDemo.xlsx";
+            // Path to output file (adjust as needed)
+            const string outputPath = "ProtectedRangeDemo.xlsx";
 
-            // Passwords for worksheet and protected range.
+            // Password that will be used to protect/unprotect the worksheet
             const string sheetPassword = "SheetPwd123";
+
+            // Password for the protected range (different from sheet password)
             const string rangePassword = "RangePwd456";
 
-            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Populate sample data.
-            sheet.Cells["A1"].PutValue("Item");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["A3"].PutValue("Orange");
-            sheet.Cells["B3"].PutValue(20);
+            // Fill some sample data
+            cells["A1"].PutValue("Header");
+            cells["A2"].PutValue("Editable");
+            cells["B2"].PutValue(10);
+            cells["A3"].PutValue("Locked");
+            cells["B3"].PutValue(20);
 
-            // 2. Protect the worksheet with a password (all protection types).
+            // -----------------------------------------------------------------
+            // 2. Protect the worksheet initially (so we have something to unprotect)
+            // -----------------------------------------------------------------
             sheet.Protect(ProtectionType.All, sheetPassword, null);
             Console.WriteLine("Worksheet initially protected.");
 
-            // 3. Unprotect the worksheet so we can add a protected (allow‑edit) range.
-            sheet.Unprotect(sheetPassword);
-            Console.WriteLine("Worksheet unprotected for editing.");
-
-            // 4. Add a protected (allow‑edit) range.
-            //    The range covers cells A2:B3 (rows 1‑2, columns 0‑1 in zero‑based indexing).
-            //    The Add method requires a title string followed by start row/column and size.
-            int rangeIndex = sheet.AllowEditRanges.Add("MyProtectedRange", 1, 0, 2, 2);
-            ProtectedRange protectedRange = sheet.AllowEditRanges[rangeIndex];
-            protectedRange.Password = rangePassword;
-            Console.WriteLine("Protected range added with password.");
-
-            // 5. Re‑protect the worksheet with the original password.
-            sheet.Protect(ProtectionType.All, sheetPassword, null);
-            Console.WriteLine("Worksheet re‑protected.");
-
-            // 6. Verify that the protected range still exists and retains its password.
-            ProtectedRange verifyRange = sheet.AllowEditRanges[rangeIndex];
-            bool rangePasswordSet = !string.IsNullOrEmpty(verifyRange?.Password);
-            Console.WriteLine($"Verification: Protected range exists = {verifyRange != null}");
-            Console.WriteLine($"Verification: Protected range password retained = {rangePasswordSet}");
-
-            // Optional: attempt to edit a cell inside the protected range without providing the range password.
-            // This should fail because the worksheet is protected and the range is locked.
+            // -----------------------------------------------------------------
+            // 3. Unprotect the worksheet to allow adding a protected range
+            // -----------------------------------------------------------------
+            // Worksheet has an Unprotect method that accepts the password.
+            // If the method overload without a password exists, it can be used as well.
             try
             {
-                sheet.Cells["A2"].PutValue("ModifiedWithoutPassword");
-                Console.WriteLine("Attempted to modify a cell inside the protected range without password.");
+                sheet.Unprotect(sheetPassword);
+                Console.WriteLine("Worksheet unprotected successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Expected failure when modifying protected cell: " + ex.Message);
+                Console.WriteLine($"Failed to unprotect worksheet: {ex.Message}");
+                return;
             }
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile)) ?? ".";
-            if (!Directory.Exists(outputDir))
+            // -----------------------------------------------------------------
+            // 4. Insert a protected range (AllowEditRanges) and assign a password
+            // -----------------------------------------------------------------
+            // Define the range: cells B3 (row index 2, column index 1) to B3 (single cell)
+            int rangeIndex = sheet.AllowEditRanges.Add("MyProtectedRange", 2, 1, 2, 1);
+            ProtectedRange protectedRange = sheet.AllowEditRanges[rangeIndex];
+            protectedRange.Password = rangePassword;
+            Console.WriteLine($"Protected range '{protectedRange.Name}' added with password.");
+
+            // -----------------------------------------------------------------
+            // 5. Re‑protect the worksheet with the original password
+            // -----------------------------------------------------------------
+            sheet.Protect(ProtectionType.All, sheetPassword, null);
+            Console.WriteLine("Worksheet re‑protected.");
+
+            // -----------------------------------------------------------------
+            // 6. Verify that the protected range remains locked
+            // -----------------------------------------------------------------
+            // Attempt to modify the cell inside the protected range without providing the range password.
+            // Aspose.Cells throws an exception when a protected cell is edited while the worksheet is protected.
+            bool rangeIsLocked = false;
+            try
             {
-                Directory.CreateDirectory(outputDir);
+                cells["B3"].PutValue(999); // This cell belongs to the protected range
+                // If no exception is thrown, the range is not locked (which would be unexpected)
+                Console.WriteLine("Unexpectedly succeeded in editing a locked cell.");
+            }
+            catch (Exception ex)
+            {
+                // Expected path – the cell is locked
+                rangeIsLocked = true;
+                Console.WriteLine($"Editing locked cell threw exception as expected: {ex.Message}");
             }
 
-            // Save the workbook.
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Additionally, confirm that the password property of the range is still set
+            bool passwordPersisted = !string.IsNullOrEmpty(protectedRange.Password);
+            Console.WriteLine($"Protected range password persisted: {passwordPersisted}");
+
+            // Summarize verification result
+            if (rangeIsLocked && passwordPersisted)
+            {
+                Console.WriteLine("Verification succeeded: the protected range remains locked after re‑protecting the worksheet.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: the protected range is not correctly locked.");
+            }
+
+            // -----------------------------------------------------------------
+            // 7. Save the workbook for visual inspection (optional)
+            // -----------------------------------------------------------------
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+
+            // Clean up
+            workbook.Dispose();
         }
     }
 }

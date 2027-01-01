@@ -1,46 +1,66 @@
-// Title: Convert an Excel workbook to a 600 DPI PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set PDF image resolution to 600 DPI | Convert XLSX to high‑resolution PDF with Aspose.Cells .NET | Save Excel workbook as PDF with 600 DPI images using PdfSaveOptions | C# example exporting engineering drawings to PDF at 600 DPI | PdfSaveOptions ImageResolution property usage example
-// Tags: Aspose.Cells PDF export DPI control | Excel to PDF high‑resolution export C# | Aspose.Cells ImageResolution configuration | engineering drawing PDF generation Aspose.Cells | 600 DPI PDF export from XLSX
+// Title: Convert an Excel workbook to PDF with 600 DPI images using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set image DPI to 600 when saving workbook as PDF | How to export Excel to PDF with high‑resolution raster images using PdfSaveOptions | C# convert .xlsx to PDF with one page per sheet and 600 DPI images | Set image resample DPI in Aspose.Cells PDF conversion for engineering drawings | Increase image quality in PDF generated from Excel with Aspose.Cells
+// Tags: Aspose.Cells PdfSaveOptions SetImageResample 600 DPI | Excel to PDF high resolution images Aspose | C# workbook conversion to PDF one page per sheet | Aspose.Cells image DPI configuration | PDF export raster image resampling Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample verifies the input XLSX file, loads it into an Aspose.Cells Workbook, creates a PdfSaveOptions object (optionally setting ImageResolution to 600 DPI), and saves the workbook as a high‑resolution PDF, handling any exceptions that may occur.
-class Program
+namespace WorkbookToPdfDpi600
 {
-    static void Main()
+    // The example validates command‑line arguments, loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions to place each worksheet on a separate page, sets raster image resolution to 600 DPI via SetImageResample, and saves the workbook as a PDF while handling errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine("Usage: WorkbookToPdfDpi600 <inputWorkbookPath> <outputPdfPath>");
                 return;
             }
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            // Ensure the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
 
-            // Note: In some versions of Aspose.Cells the ImageResolution property is not available.
-            // If your version supports it, you can uncomment the following line to set a higher DPI.
-            // pdfOptions.ImageResolution = 600;
+            try
+            {
+                // Load the workbook (supports .xls, .xlsx, .xlsb, etc.)
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the workbook as a PDF using the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep each worksheet on a separate page for easier navigation
+                    OnePagePerSheet = true
+                };
+
+                // Set image DPI for charts, pictures, and other rasterized content.
+                // The SetImageResample method defines the desired PPI and JPEG quality.
+                pdfOptions.SetImageResample(600, 100); // 600 DPI, 100% JPEG quality
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("Workbook successfully converted to PDF.");
+                Console.WriteLine($"Input : {inputPath}");
+                Console.WriteLine($"Output: {outputPath}");
+                Console.WriteLine("Image DPI set to: 600");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

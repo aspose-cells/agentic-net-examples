@@ -1,52 +1,90 @@
-// Title: Load a macro‑enabled Excel workbook and filter for signed VBA macros using LoadOptions.FilterVbaProject in C# with Aspose.Cells
-// Common Searches: C# Aspose.Cells load .xlsm workbook with FilterVbaProject to include only signed macros | how to use LoadOptions.FilterVbaProject to ignore unsigned VBA modules in Aspose.Cells | example of loading macro‑enabled Excel file and enumerating signed VBA modules in C# | Aspose.Cells filter signed VBA project when opening .xlsm file programmatically | retrieve only signed VBA macros from an Excel workbook using Aspose.Cells C#
-// Tags: LoadOptions.FilterVbaProject signed macro filtering | Aspose.Cells load macro-enabled workbook | C# enumerate VBA modules in .xlsm | filter unsigned VBA macros Aspose.Cells | process signed VBA project C#
+// Title: Load an XLSM workbook and work with only signed VBA macros using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# load XLSM workbook and retrieve only signed VBA macros | How to check if VBA project is signed with Aspose.Cells .NET | List modules of a signed VBA project in an Excel file using Aspose.Cells | Count lines of code in signed VBA modules with Aspose.Cells C# | Filter VBA project by signature when loading workbook with Aspose.Cells
+// Tags: load signed VBA macros Aspose.Cells .NET | enumerate VBA modules Aspose.Cells C# | check VBA project signature Aspose.Cells | count lines of code in VBA modules C# | process signed VBA project Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The example demonstrates loading a macro‑enabled .xlsm workbook with Aspose.Cells, checking for the presence of a VBA project, and iterating through its modules. It shows how to configure LoadOptions.FilterVbaProject to restrict loading to signed macros, while handling missing files and runtime exceptions gracefully.
-class Program
+namespace LoadSignedVbaMacros
 {
-    static void Main()
+    // The example validates the input path, loads the specified XLSM workbook with Aspose.Cells, accesses its VbaProject, verifies that the project is signed and the signature is valid, enumerates each signed VBA module displaying its name, type, and a code snippet, and finally computes the total number of code lines across all signed modules while handling any exceptions.
+    class Program
     {
-        // Path to the source workbook (use .xlsm for macro-enabled files)
-        string inputPath = "input.xlsm";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook (VBA project is loaded automatically for .xlsm files)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Check for VBA project and list its modules
-            if (workbook.VbaProject != null && workbook.VbaProject.Modules.Count > 0)
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine("VBA modules found:");
-                foreach (VbaModule module in workbook.VbaProject.Modules)
+                Console.WriteLine("Usage: LoadSignedVbaMacros <path-to-xlsm-file>");
+                return;
+            }
+
+            string workbookPath = args[0];
+
+            // Ensure the file exists before attempting to load it
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found - {workbookPath}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook (no specific filter for signed VBA in this version)
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access the VBA project (if any)
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
                 {
-                    // Since IsSigned property may not be available in all versions,
-                    // we simply list all modules. Adjust as needed for signed checks.
-                    Console.WriteLine("- " + module.Name);
+                    Console.WriteLine("No VBA project found in the workbook.");
+                    return;
                 }
+
+                Console.WriteLine($"VBA Project Name: {vbaProject.Name}");
+                Console.WriteLine($"Is Signed: {vbaProject.IsSigned}");
+                Console.WriteLine($"Is Signature Valid: {vbaProject.IsValidSigned}");
+
+                if (!vbaProject.IsSigned)
+                {
+                    Console.WriteLine("The loaded VBA project is not signed. No signed macros are available.");
+                    return;
+                }
+
+                // List all VBA modules contained in the signed project
+                Console.WriteLine("\nSigned VBA Modules:");
+                for (int i = 0; i < vbaProject.Modules.Count; i++)
+                {
+                    VbaModule module = vbaProject.Modules[i];
+                    Console.WriteLine($"- Module Index: {i}");
+                    Console.WriteLine($"  Name       : {module.Name}");
+                    Console.WriteLine($"  Type       : {module.Type}");
+                    Console.WriteLine($"  Code (first 200 chars):");
+
+                    string codes = module.Codes ?? string.Empty;
+                    string codeSnippet = codes.Length > 200 ? codes.Substring(0, 200) + "..." : codes;
+                    Console.WriteLine(codeSnippet);
+                    Console.WriteLine();
+                }
+
+                // Example further processing: count total lines of code across all signed modules
+                int totalLines = 0;
+                foreach (VbaModule module in vbaProject.Modules)
+                {
+                    if (!string.IsNullOrEmpty(module.Codes))
+                    {
+                        totalLines += module.Codes.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None).Length;
+                    }
+                }
+                Console.WriteLine($"Total lines of code in signed VBA project: {totalLines}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No VBA macros found in the workbook.");
+                Console.WriteLine("An error occurred while loading the workbook:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Workbook Loading Agent
 category: open-workbook
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Open Excel and other spreadsheet formats from files or streams with controlled loading behavior in C#
 primary_apis: [Workbook, LoadOptions, TxtLoadOptions, HtmlLoadOptions, LoadFilter, LightCellsDataHandler, FileFormatUtil]
 search_intents: [open Excel file in C#, load XLSX stream, read large Excel file, detect spreadsheet format]
 related_categories: [../save-workbook/, ../cells-data/, ../encryption-and-protection/, ../conversion/]
+package_version: 26.11.0
+file_count: 124
 ---
 
 # Aspose.Cells Workbook Loading Agent Instructions
@@ -313,3 +315,9 @@ Interpret one developer intent
 
 A `open-workbook` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **124** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `open-workbook` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Loading`, `Aspose.Cells.Saving`, `Aspose.Cells.Drawing`, `Aspose.Cells.Markup`, `Aspose.Cells.Numbers`, `Aspose.Cells.Pivot`, `Aspose.Cells.Tables`, `System`, `System.IO`, `System.Collections.Generic`, `System.Text`, `System.Linq`, `System.Threading`, `System.Globalization`, `System.Text.Json`, `System.Threading.Tasks`, `System.Data`, `System.Diagnostics`, `System.Drawing`, `System.IO.Compression`, `System.Net.Http`, `System.Text.RegularExpressions`. Import only the namespaces required by the selected source file.

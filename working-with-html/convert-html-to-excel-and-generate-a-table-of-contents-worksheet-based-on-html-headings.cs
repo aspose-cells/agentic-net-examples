@@ -1,125 +1,197 @@
-// Title: Convert HTML to XLSX and generate a Table of Contents worksheet with internal hyperlinks using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells import HTML file and create a Table of Contents sheet with hyperlinks | How to add a TOC worksheet to an Excel file generated from HTML using Aspose.Cells | Generate internal links to heading cells after loading HTML into a workbook with Aspose.Cells .NET | Parse h1‑h6 tags from HTML and map them to Excel cells using Aspose.Cells C# | Aspose.Cells example for converting HTML to XLSX and building a clickable TOC
-// Tags: HTML to XLSX conversion using Aspose.Cells | generate TOC worksheet with Aspose.Cells | add internal cell hyperlinks Aspose.Cells | extract heading tags from HTML C# regex | auto‑fit rows and columns Aspose.Cells
+// Title: Convert HTML to Excel and add a hyperlinked Table of Contents sheet using Aspose.Cells for .NET
+// Common Searches: how to import an HTML file into an Excel workbook with Aspose.Cells in C# | create a table of contents worksheet from HTML headings using Aspose.Cells | add hyperlinks from a TOC sheet to source rows after loading HTML in Aspose.Cells | extract h1‑h6 headings from HTML and map them to Excel rows in C# | auto‑fit columns and rows after generating a TOC sheet with Aspose.Cells
+// Tags: HTML to Excel conversion Aspose.Cells C# | table of contents worksheet generation Aspose.Cells | heading extraction from HTML C# | hyperlink cells to source sheet Aspose.Cells | auto fit columns rows Aspose.Cells
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 using System.Drawing;
 
 namespace HtmlToExcelWithToc
 {
-    // The sample loads an HTML file into an Aspose.Cells Workbook, extracts all h1‑h6 headings via a regular expression, creates a new "Table of Contents" worksheet, writes each heading with indentation based on its level, styles the entries, adds internal hyperlinks that point to the exact cells containing the headings in the original sheet, auto‑fits rows and the TOC column, and saves the result as an XLSX file.
+    // The sample loads an HTML file into an Aspose.Cells Workbook, parses <h1>‑<h6> tags with regex, matches each heading to its row in the imported sheet, creates a new "Table of Contents" worksheet, writes indented heading entries, adds hyperlinks that point to the corresponding rows in the source sheet, auto‑fits columns and rows for readability, and saves the workbook as an XLSX file.
     class Program
     {
+        private class HeadingInfo
+        {
+            public int Level { get; set; }          // 1 for <h1>, 2 for <h2>, etc.
+            public string Text { get; set; } = string.Empty; // Heading text.
+            public int SheetRowIndex { get; set; }  // Zero‑based row index where the heading appears in the worksheet after import.
+        }
+
         static void Main(string[] args)
         {
-            // Paths – adjust as needed
-            string htmlPath = "input.html";
-            string outputExcelPath = "output.xlsx";
+            // ------------------------------------------------------------
+            // 1. Determine input and output file paths.
+            // ------------------------------------------------------------
+            string inputHtmlPath = args.Length > 0 ? args[0] : "input.html";
+            string outputExcelPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            if (!File.Exists(htmlPath))
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"HTML file not found: {htmlPath}");
+                Console.WriteLine($"Error: HTML file not found at '{inputHtmlPath}'.");
                 return;
             }
 
             try
             {
-                // 1. Load HTML into a workbook using the appropriate constructor
-                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-                Workbook workbook = new Workbook(htmlPath, loadOptions);
+                // ------------------------------------------------------------
+                // 2. Load the HTML file into an Aspose.Cells Workbook.
+                // ------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+                Worksheet sourceSheet = workbook.Worksheets[0]; // The HTML is imported into the first sheet.
 
-                // Assume the first worksheet contains the imported HTML content
-                Worksheet contentSheet = workbook.Worksheets[0];
+                // ------------------------------------------------------------
+                // 3. Parse the HTML file to collect heading information.
+                // ------------------------------------------------------------
+                List<HeadingInfo> headings = ExtractHeadingsFromHtml(inputHtmlPath);
 
-                // 2. Parse headings from the original HTML
-                string htmlContent = File.ReadAllText(htmlPath);
-                var headingPattern = new Regex(@"<(h[1-6])[^>]*>(.*?)</\1>", RegexOptions.IgnoreCase);
-                var matches = headingPattern.Matches(htmlContent);
+                // ------------------------------------------------------------
+                // 4. Map each heading to the row index where it appears in the worksheet.
+                // ------------------------------------------------------------
+                MapHeadingsToRows(sourceSheet, headings);
 
-                if (matches.Count == 0)
-                {
-                    Console.WriteLine("No headings (h1‑h6) found in the HTML file.");
-                }
-
-                // 3. Create Table of Contents worksheet
+                // ------------------------------------------------------------
+                // 5. Create a Table of Contents worksheet.
+                // ------------------------------------------------------------
                 Worksheet tocSheet = workbook.Worksheets.Add("Table of Contents");
-                int tocRow = 0; // zero‑based index
+                PopulateTableOfContents(tocSheet, sourceSheet.Name, headings);
 
-                // Style for TOC entries (optional)
-                Style tocStyle = workbook.CreateStyle();
-                tocStyle.Font.Size = 11;
-                tocStyle.Font.Color = Color.Blue;
-                tocStyle.Font.Underline = FontUnderlineType.Single;
+                // ------------------------------------------------------------
+                // 6. Auto‑fit columns and rows for better readability.
+                // ------------------------------------------------------------
+                tocSheet.AutoFitColumns();
+                tocSheet.AutoFitRows();
 
-                // 4. Process each heading
-                foreach (Match match in matches)
-                {
-                    string tag = match.Groups[1].Value.ToLower(); // h1 … h6
-                    string headingText = match.Groups[2].Value.Trim();
-
-                    // Determine heading level (1‑6)
-                    int level = int.Parse(tag.Substring(1));
-
-                    // Find the cell that contains this heading text
-                    Cell targetCell = FindCellWithExactText(contentSheet, headingText);
-                    if (targetCell == null)
-                    {
-                        Console.WriteLine($"Warning: Heading \"{headingText}\" not found in worksheet cells.");
-                        continue;
-                    }
-
-                    // Write entry in TOC sheet
-                    Cell tocCell = tocSheet.Cells[tocRow, 0];
-                    // Indent according to heading level (2 spaces per level)
-                    string indentedText = new string(' ', (level - 1) * 2) + headingText;
-                    tocCell.PutValue(indentedText);
-                    tocCell.SetStyle(tocStyle);
-
-                    // Create internal hyperlink to the target cell
-                    string internalLink = $"'{contentSheet.Name}'!{targetCell.Name}";
-                    tocSheet.Hyperlinks.Add(tocRow, 0, tocRow, 0, internalLink);
-
-                    // Autofit the row for better appearance
-                    tocSheet.AutoFitRow(tocRow);
-
-                    tocRow++;
-                }
-
-                // Autofit columns in TOC sheet
-                tocSheet.AutoFitColumn(0);
-
-                // Ensure output directory exists
+                // ------------------------------------------------------------
+                // 7. Save the resulting workbook.
+                // ------------------------------------------------------------
                 string outputDir = Path.GetDirectoryName(outputExcelPath);
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // 5. Save the workbook
                 workbook.Save(outputExcelPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Conversion completed. Excel file saved as \"{outputExcelPath}\".");
+                Console.WriteLine($"Success: Excel file saved to '{outputExcelPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private static Cell FindCellWithExactText(Worksheet sheet, string text)
+        private static List<HeadingInfo> ExtractHeadingsFromHtml(string htmlPath)
         {
-            foreach (Cell cell in sheet.Cells)
+            var headings = new List<HeadingInfo>();
+            string htmlContent;
+
+            try
             {
-                if (cell.Type == CellValueType.IsString &&
-                    cell.StringValue.Equals(text, StringComparison.Ordinal))
+                htmlContent = File.ReadAllText(htmlPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to read HTML file: {ex.Message}");
+                return headings;
+            }
+
+            // Regex to match <h1>…</h1> through <h6>…</h6> (case‑insensitive, single‑line)
+            var matches = Regex.Matches(
+                htmlContent,
+                @"<(h[1-6])[^>]*>(.*?)</\1>",
+                RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+            foreach (Match match in matches)
+            {
+                string tag = match.Groups[1].Value.ToLower(); // e.g., "h2"
+                int level = int.Parse(tag.Substring(1));      // "h2" -> 2
+                string innerHtml = match.Groups[2].Value;
+
+                // Strip any remaining tags inside the heading and decode HTML entities
+                string text = Regex.Replace(innerHtml, "<.*?>", string.Empty);
+                text = WebUtility.HtmlDecode(text).Trim();
+
+                if (!string.IsNullOrEmpty(text))
                 {
-                    return cell;
+                    headings.Add(new HeadingInfo
+                    {
+                        Level = level,
+                        Text = text,
+                        SheetRowIndex = -1 // placeholder; will be filled later.
+                    });
                 }
             }
-            return null;
+
+            return headings;
+        }
+
+        private static void MapHeadingsToRows(Worksheet sheet, List<HeadingInfo> headings)
+        {
+            if (headings == null || headings.Count == 0)
+                return;
+
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+            int headingIndex = 0;
+
+            for (int row = 0; row <= maxRow && headingIndex < headings.Count; row++)
+            {
+                for (int col = 0; col <= maxCol && headingIndex < headings.Count; col++)
+                {
+                    var cell = sheet.Cells[row, col];
+                    if (cell.Type == CellValueType.IsString)
+                    {
+                        string cellText = cell.StringValue.Trim();
+                        if (string.Equals(cellText, headings[headingIndex].Text, StringComparison.Ordinal))
+                        {
+                            headings[headingIndex].SheetRowIndex = row;
+                            headingIndex++;
+                        }
+                    }
+                }
+            }
+            // Unmatched headings keep SheetRowIndex = -1.
+        }
+
+        private static void PopulateTableOfContents(Worksheet tocSheet, string sourceSheetName, List<HeadingInfo> headings)
+        {
+            const int startRow = 0;
+            const int startColumn = 0;
+
+            for (int i = 0; i < headings.Count; i++)
+            {
+                var heading = headings[i];
+                int row = startRow + i;
+                int col = startColumn;
+
+                // Indent based on heading level (h1 = no indent, h2 = 1 level, etc.)
+                int indentSpaces = (heading.Level - 1) * 4;
+                string displayText = new string(' ', indentSpaces) + heading.Text;
+
+                // Write the display text.
+                tocSheet.Cells[row, col].PutValue(displayText);
+
+                // If we have a valid row index in the source sheet, add a hyperlink.
+                if (heading.SheetRowIndex >= 0)
+                {
+                    int excelRow = heading.SheetRowIndex + 1; // Excel rows are 1‑based.
+                    string address = $"'{sourceSheetName}'!A{excelRow}";
+                    tocSheet.Hyperlinks.Add(row, col, row, col, address);
+
+                    // Style the hyperlink (blue & underlined).
+                    Style style = tocSheet.Workbook.CreateStyle();
+                    style.Font.Color = Color.Blue;
+                    style.Font.Underline = FontUnderlineType.Single;
+                    tocSheet.Cells[row, col].SetStyle(style);
+                }
+            }
         }
     }
 }

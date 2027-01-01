@@ -1,10 +1,11 @@
-// Title: Apply password‑protected write protection to an Excel workbook and then remove it programmatically with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells protect entire workbook with a password and save | How to unprotect a password‑protected Excel file using Aspose.Cells in .NET | Remove write protection from an Excel workbook using the same password with Aspose.Cells | Aspose.Cells Protect method with ProtectionType.All example in C# | Programmatically toggle workbook protection in Aspose.Cells .NET
-// Tags: Aspose.Cells Protect method password | Aspose.Cells Unprotect workbook C# | write protection Excel workbook Aspose.Cells | protect entire workbook structure Aspose.Cells | remove Excel write protection programmatically .NET
+// Title: How to protect an Excel worksheet with a password and later remove the protection using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to apply password protection to an entire worksheet with Aspose.Cells | remove worksheet protection with the same password using Aspose.Cells .NET | protect Excel sheet using ProtectionType.All and save as .xlsx in C# | unprotect a protected workbook programmatically after saving with Aspose.Cells | check IsProtected property after protecting and unprotecting a sheet in Aspose.Cells
+// Tags: Aspose.Cells worksheet password protection C# | ProtectionType.All sheet protection Aspose | Unprotect worksheet with password Aspose.Cells | Save protected workbook as Xlsx using Aspose.Cells | IsProtected property check Aspose.Cells
 
+using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, applies write protection for the whole workbook using Protect(ProtectionType.All, "SecretPassword"), saves it, reloads the protected file, removes the protection with Unprotect("SecretPassword"), and saves the unprotected workbook.
+// The example creates a new Workbook, adds data to the first worksheet, applies write protection to the entire sheet with a specified password using sheet.Protect(ProtectionType.All, password, null), saves the protected file, then removes the protection with sheet.Unprotect(password), verifies the protection state before and after, and finally saves the unprotected workbook.
 class Program
 {
     static void Main()
@@ -12,20 +13,50 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Apply write protection with a password
-        // ProtectionType.All protects the entire workbook (structure, windows, and write protection)
-        workbook.Protect(ProtectionType.All, "SecretPassword");
+        // Access the first worksheet
+        Worksheet sheet = workbook.Worksheets[0];
+        sheet.Name = "ProtectedSheet";
+
+        // Add some sample data
+        sheet.Cells["A1"].PutValue("Hello");
+        sheet.Cells["B1"].PutValue("World");
+
+        // Define the password to protect the worksheet
+        string password = "MySecret123";
+
+        // Apply write protection with the password
+        // ProtectionType.All protects the entire sheet
+        sheet.Protect(ProtectionType.All, password, null);
+        Console.WriteLine($"Worksheet protected with password: \"{password}\"");
 
         // Save the protected workbook
-        workbook.Save("ProtectedWorkbook.xlsx");
+        string protectedPath = "protected.xlsx";
+        workbook.Save(protectedPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Protected workbook saved to \"{protectedPath}\"");
 
-        // Load the protected workbook
-        Workbook protectedWb = new Workbook("ProtectedWorkbook.xlsx");
+        // Verify that the worksheet is indeed protected
+        Console.WriteLine($"IsProtected after protect: {sheet.IsProtected}");
 
-        // Remove protection using the same password
-        protectedWb.Unprotect("SecretPassword");
+        // Attempt to remove protection using the same password
+        try
+        {
+            sheet.Unprotect(password);
+            Console.WriteLine("Worksheet successfully unprotected using the correct password.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error while unprotecting worksheet: {ex.Message}");
+        }
+
+        // Verify that the worksheet is no longer protected
+        Console.WriteLine($"IsProtected after unprotect: {sheet.IsProtected}");
 
         // Save the unprotected workbook
-        protectedWb.Save("UnprotectedWorkbook.xlsx");
+        string unprotectedPath = "unprotected.xlsx";
+        workbook.Save(unprotectedPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Unprotected workbook saved to \"{unprotectedPath}\"");
+
+        // Clean up
+        workbook.Dispose();
     }
 }

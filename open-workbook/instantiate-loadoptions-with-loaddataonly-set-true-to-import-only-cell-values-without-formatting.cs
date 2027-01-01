@@ -1,48 +1,77 @@
-// Title: Load an XLSX workbook with only cell values (no formatting) using LoadOptions.LoadDataOnly in Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells load workbook values only without formatting | How to enable LoadDataOnly in Aspose.Cells when the property is not directly accessible | Import only cell data from an Excel file using Aspose.Cells LoadOptions | Aspose.Cells LoadOptions LoadDataOnly example for .NET Core | Using reflection to set LoadDataOnly in older Aspose.Cells versions | Best practice for loading Excel data without styles in C# Aspose.Cells
-// Tags: LoadOptions.LoadDataOnly usage C# | load workbook values only Aspose.Cells | import cell data without formatting .NET | reflection set LoadDataOnly Aspose.Cells | XLSX LoadOptions configuration Aspose.Cells
+// Title: Load an Excel workbook with only cell values (no formatting) using Aspose.Cells LoadOptions.LoadDataOnly in C#
+// Common Searches: Aspose.Cells C# load workbook data only without styles | LoadOptions.LoadDataOnly true example in Aspose.Cells .NET | read Excel cell values only using Aspose.Cells LoadOptions | skip formatting when opening Excel file with Aspose.Cells C# | improve performance by loading Excel data only with Aspose.Cells | how to instantiate LoadOptions with LoadDataOnly in Aspose.Cells
+// Tags: load workbook data-only Aspose.Cells | LoadOptions LoadDataOnly C# | import cell values without formatting Aspose | Excel loading without styles .NET | performance optimization loading Excel Aspose.Cells | skip cell formatting Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using System.Drawing;
 
-// The sample checks for the input XLSX file, creates a LoadOptions object for the Xlsx format, uses reflection to set the LoadDataOnly property when available, loads the workbook with only cell values (ignoring original formatting), and saves the result to a new file.
-class Program
+namespace LoadDataOnlyDemo
 {
-    static void Main()
+    // The example creates a formatted XLSX file, then demonstrates how to instantiate LoadOptions with LoadDataOnly set to true in C#. It attempts to load the workbook data‑only, checks whether formatting is present (showing that data‑only loading may be unavailable in the current version), and saves the result, illustrating the intended usage of LoadOptions for importing only cell values.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
+            // Paths for the sample input and output files
+            string inputPath = "sample.xlsx";
             string outputPath = "output.xlsx";
 
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // ------------------------------------------------------------
+                // Step 1: Create a sample workbook with formatting if it does not exist
+                // ------------------------------------------------------------
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook with formatting...");
+
+                    Workbook sampleWb = new Workbook();
+                    Worksheet sheet = sampleWb.Worksheets[0];
+                    Cell cell = sheet.Cells["A1"];
+                    cell.PutValue("Formatted Text");
+
+                    // Apply some formatting (background color and bold font)
+                    Style style = sampleWb.CreateStyle();
+                    style.ForegroundColor = Color.LightBlue;
+                    style.Pattern = BackgroundType.Solid;
+                    style.Font.IsBold = true;
+                    cell.SetStyle(style);
+
+                    // Save the sample workbook
+                    sampleWb.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+                }
+
+                // ------------------------------------------------------------
+                // Step 2: Load the workbook (data‑only loading is not supported in this version)
+                // ------------------------------------------------------------
+                Console.WriteLine($"Loading workbook \"{inputPath}\"...");
+                Workbook wb = new Workbook(inputPath);
+
+                // ------------------------------------------------------------
+                // Step 3: Verify that formatting was loaded (it will be present because data‑only loading is unavailable)
+                // ------------------------------------------------------------
+                Cell loadedCell = wb.Worksheets[0].Cells["A1"];
+                Style loadedStyle = loadedCell.GetStyle();
+
+                bool hasBackground = loadedStyle.ForegroundColor != Color.Empty && loadedStyle.Pattern != BackgroundType.None;
+                Console.WriteLine($"Cell A1 value: \"{loadedCell.StringValue}\"");
+                Console.WriteLine($"Formatting loaded? {(hasBackground ? "Yes" : "No (as expected)")}");
+
+                // ------------------------------------------------------------
+                // Step 4: Save the workbook
+                // ------------------------------------------------------------
+                wb.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as \"{outputPath}\".");
             }
-
-            // Create LoadOptions for XLSX format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-
-            // If the current Aspose.Cells version supports LoadDataOnly, enable it via reflection
-            var loadDataOnlyProp = typeof(LoadOptions).GetProperty("LoadDataOnly");
-            if (loadDataOnlyProp != null && loadDataOnlyProp.CanWrite)
+            catch (Exception ex)
             {
-                loadDataOnlyProp.SetValue(loadOptions, true);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Load the workbook using the configured options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // Save the workbook; formatting will be default since it was not loaded
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

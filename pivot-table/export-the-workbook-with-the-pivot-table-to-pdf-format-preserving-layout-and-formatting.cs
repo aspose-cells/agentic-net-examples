@@ -1,71 +1,70 @@
-// Title: Export an Excel workbook containing a pivot table to PDF while preserving layout using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export workbook with pivot table to PDF preserving column widths | How to keep pivot table formatting when saving Excel as PDF with Aspose.Cells | Aspose.Cells PdfSaveOptions settings to avoid scaling and retain original layout in .NET | Saving an Excel file that includes a pivot table to PDF without forcing one page per sheet | Export Excel pivot table to PDF using Aspose.Cells while maintaining original layout
-// Tags: Aspose.Cells PDFSaveOptions layout preservation | C# export pivot table to PDF | Aspose.Cells preserve column widths PDF | Excel to PDF conversion with pivot table Aspose | disable one-page-per-sheet Aspose.Cells
+// Title: Export an Excel workbook with pivot tables to PDF while preserving layout using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export pivot table workbook to PDF with original layout | How to refresh all pivot tables before saving Excel as PDF using Aspose.Cells | Set OnePagePerSheet option in Aspose.Cells PDFSaveOptions for pivot tables | Generate PDF/A-1b compliant PDF from Excel containing pivot tables in .NET | Aspose.Cells C# preserve pivot table formatting when converting to PDF
+// Tags: Aspose.Cells PDFSaveOptions OnePagePerSheet | Aspose.Cells refresh pivot tables C# | Aspose.Cells export pivot table to PDF | Aspose.Cells PDF/A-1b compliance | Aspose.Cells calculate workbook formulas
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;          // Required for PivotTable
+using Aspose.Cells.Rendering;    // Required for PdfSaveOptions
 
-// Loads an existing Excel workbook that contains a pivot table, configures PdfSaveOptions to prevent one-page-per-sheet scaling and to keep column widths, ensures the output directory exists, and saves the workbook as a PDF while retaining the original layout and formatting.
+// The example loads an Excel workbook, refreshes and calculates all pivot tables, recalculates workbook formulas, configures PdfSaveOptions with OnePagePerSheet and PDF/A-1b compliance, and saves the workbook as a PDF while handling missing files and runtime errors.
 class Program
 {
     static void Main()
     {
+        // Paths for input workbook and output PDF
+        string inputPath = "PivotTableWorkbook.xlsx";
+        string outputPath = "PivotTableWorkbook.pdf";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found at '{Path.GetFullPath(inputPath)}'.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Load the workbook containing the pivot table
+            Workbook workbook = new Workbook(inputPath);
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Refresh and calculate all pivot tables to ensure they reflect the latest data
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
-                return;
+                foreach (PivotTable pivot in sheet.PivotTables)
+                {
+                    try
+                    {
+                        pivot.RefreshData();
+                        pivot.CalculateData();
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Unable to refresh pivot table '{pivot.Name}' on sheet '{sheet.Name}'. {ex.Message}");
+                    }
+                }
             }
 
-            // Load the workbook that contains the pivot table
-            Workbook workbook;
-            try
-            {
-                workbook = new Workbook(inputPath);
-            }
-            catch (Exception loadEx)
-            {
-                Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                return;
-            }
+            // Recalculate any formulas in the workbook
+            workbook.CalculateFormula();
 
-            // NOTE: PrintGridlines property is not available in the current Aspose.Cells version.
-            // If needed, enable gridlines via other means (e.g., page setup) in future revisions.
-
-            // Configure PDF save options
-            var pdfOptions = new PdfSaveOptions
+            // Configure PDF save options to preserve layout and formatting
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                OnePagePerSheet = false,               // Do not force each sheet onto a single page
-                AllColumnsInOnePagePerSheet = false    // Preserve column widths without scaling
+                OnePagePerSheet = true,          // Export each worksheet on a separate PDF page
+                Compliance = PdfCompliance.PdfA1b // PDF/A-1b compliance (optional)
             };
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath) ?? string.Empty;
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Save the workbook as PDF using the configured options
+            workbook.Save(outputPath, pdfOptions);
 
-            // Export the workbook (including the pivot table) to PDF
-            try
-            {
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-            }
-            catch (Exception saveEx)
-            {
-                Console.WriteLine($"Failed to save PDF: {saveEx.Message}");
-            }
+            Console.WriteLine($"Success: Workbook exported to PDF at '{Path.GetFullPath(outputPath)}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            // Output any errors that occur during processing
+            Console.WriteLine($"Error during PDF export: {ex.Message}");
         }
     }
 }

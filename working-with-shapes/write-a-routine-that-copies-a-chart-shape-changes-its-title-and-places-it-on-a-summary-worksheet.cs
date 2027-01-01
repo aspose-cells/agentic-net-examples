@@ -1,78 +1,128 @@
-// Title: Copy a chart, modify its title, and place it on a summary worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy chart from one worksheet to another and rename the title | programmatically duplicate a column chart on a summary sheet with Aspose.Cells | Aspose.Cells .NET create a chart on a data sheet then replicate it on another worksheet | change chart title after copying a chart shape using Aspose.Cells C# example | preserve chart style while copying chart between worksheets in Aspose.Cells
-// Tags: copy chart between worksheets Aspose.Cells .NET | update chart title C# Aspose.Cells | duplicate chart shape summary worksheet | recreate chart with same data series Aspose.Cells | preserve chart style Aspose.Cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds sample data to a 'Data' worksheet, inserts a column chart, then adds a 'Summary' worksheet and recreates the same chart there using the original data ranges and style, updates the chart title to indicate it is a copied version, and saves the workbook as an XLSX file.
-class Program
+namespace ChartCopyExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ------------------------------------------------------------
-            // 1. Create a new workbook and add a source worksheet with data
-            // ------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
+            // Define file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Populate sample data for the chart
-            dataSheet.Cells["A1"].PutValue("Category");
-            dataSheet.Cells["B1"].PutValue("Value");
-            dataSheet.Cells["A2"].PutValue("A");
-            dataSheet.Cells["A3"].PutValue("B");
-            dataSheet.Cells["A4"].PutValue("C");
-            dataSheet.Cells["B2"].PutValue(10);
-            dataSheet.Cells["B3"].PutValue(20);
-            dataSheet.Cells["B4"].PutValue(30);
+            try
+            {
+                // Load or create the workbook
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data and a chart
+                    workbook = new Workbook();
+                    Worksheet sourceSheet = workbook.Worksheets[0];
+                    sourceSheet.Name = "Data";
 
-            // ------------------------------------------------------------
-            // 2. Add a chart to the source worksheet
-            // ------------------------------------------------------------
-            int sourceChartIdx = dataSheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart sourceChart = dataSheet.Charts[sourceChartIdx];
-            sourceChart.NSeries.Add("B2:B4", true);               // Values
-            sourceChart.NSeries.CategoryData = "A2:A4";           // Categories
-            sourceChart.Title.Text = "Original Chart";
+                    // Populate sample data
+                    sourceSheet.Cells["A1"].PutValue("Category");
+                    sourceSheet.Cells["B1"].PutValue("Value");
+                    sourceSheet.Cells["A2"].PutValue("A");
+                    sourceSheet.Cells["A3"].PutValue("B");
+                    sourceSheet.Cells["A4"].PutValue("C");
+                    sourceSheet.Cells["B2"].PutValue(10);
+                    sourceSheet.Cells["B3"].PutValue(20);
+                    sourceSheet.Cells["B4"].PutValue(30);
 
-            // ------------------------------------------------------------
-            // 3. Create a summary worksheet where the chart will be copied
-            // ------------------------------------------------------------
-            Worksheet summarySheet = workbook.Worksheets.Add("Summary");
+                    // Add a chart to the source sheet
+                    int chartIndex = sourceSheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
+                    Chart sourceChart = sourceSheet.Charts[chartIndex];
+                    sourceChart.NSeries.Add("B2:B4", true);
+                    sourceChart.NSeries.CategoryData = "A2:A4";
+                    sourceChart.Title.Text = "Original Chart";
 
-            // ------------------------------------------------------------
-            // 4. Recreate the chart on the summary sheet with the same data and style
-            // ------------------------------------------------------------
-            int summaryChartIdx = summarySheet.Charts.Add(sourceChart.Type, 2, 0, 15, 8);
-            Chart summaryChart = summarySheet.Charts[summaryChartIdx];
+                    // Save the generated input file for reference
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Created sample workbook and saved as \"{inputPath}\".");
+                }
 
-            // Copy the data series (values range) – using the same range strings as the source
-            summaryChart.NSeries.Add("B2:B4", true);
-            // Copy the category data for the whole series collection
-            summaryChart.NSeries.CategoryData = "A2:A4";
+                // Get the source worksheet that contains the chart
+                Worksheet sourceWorksheet = workbook.Worksheets["Data"];
+                if (sourceWorksheet == null)
+                {
+                    Console.WriteLine("Source worksheet \"Data\" not found.");
+                    return;
+                }
 
-            // Copy visual style (if any)
-            summaryChart.Style = sourceChart.Style;
+                // Ensure there is at least one chart
+                if (sourceWorksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found on the source worksheet.");
+                    return;
+                }
 
-            // Change the title to indicate this is the copied version
-            summaryChart.Title.Text = "Copied Chart – Summary";
+                // Get the first chart and its ChartShape
+                Chart originalChart = sourceWorksheet.Charts[0];
+                ChartShape originalChartShape = originalChart.ChartObject;
 
-            // ------------------------------------------------------------
-            // 5. Save the workbook
-            // ------------------------------------------------------------
-            string outFile = "ChartCopySummary.xlsx";
-            workbook.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully as \"{outFile}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+                // Create or get the summary worksheet
+                const string summarySheetName = "Summary";
+                Worksheet summaryWorksheet = workbook.Worksheets[summarySheetName];
+                if (summaryWorksheet == null)
+                {
+                    summaryWorksheet = workbook.Worksheets.Add(summarySheetName);
+                }
+
+                // Determine placement for the copied chart (row, column) – zero‑based indices
+                int targetRow = 2;
+                int targetColumn = 2;
+
+                try
+                {
+                    // Copy the chart shape to the summary worksheet
+                    Shape copiedShape = summaryWorksheet.Shapes.AddCopy(
+                        originalChartShape,
+                        targetRow,
+                        targetColumn,
+                        originalChartShape.Height,
+                        originalChartShape.Width);
+
+                    if (copiedShape is ChartShape copiedChartShape)
+                    {
+                        // Change the title of the copied chart
+                        copiedChartShape.Chart.Title.Text = "Summary Chart";
+
+                        // Optionally adjust position to match the original
+                        copiedChartShape.Top = originalChartShape.Top;
+                        copiedChartShape.Left = originalChartShape.Left;
+                    }
+                    else
+                    {
+                        Console.WriteLine("The copied shape is not a ChartShape. Unable to modify chart title.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error while copying the chart shape:");
+                    Console.WriteLine(ex.Message);
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved with copied chart as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

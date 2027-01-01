@@ -1,78 +1,97 @@
-// Title: How to export an Excel workbook to PDF while preserving cell background colors using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export Excel to PDF keeping cell fill colors | Preserve worksheet shading when saving .xlsx as PDF with Aspose.Cells | PdfSaveOptions settings to retain background colors in PDF conversion C# | Convert password‑protected Excel file to PDF while maintaining formatting using Aspose.Cells | Aspose.Cells PDF export all columns on one page versus multiple pages C#
-// Tags: Aspose.Cells PdfSaveOptions preserve background colors | C# workbook to PDF with formatting retention | export worksheet to PDF retaining cell shading | Aspose.Cells all columns per sheet PDF option | load password protected Excel file Aspose.Cells
+// Title: Export an Excel workbook to PDF while preserving cell background colors using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to PDF keep cell fill colors | How to retain background shading when converting .xlsx to PDF with Aspose.Cells | C# PdfSaveOptions OnePagePerSheet preserve cell formatting in PDF | Create a sample workbook with colored cells and save as PDF using Aspose.Cells | Export workbook to PDF with exact layout and colors Aspose.Cells .NET
+// Tags: Aspose.Cells PDF export preserve cell background | PdfSaveOptions OnePagePerSheet C# | Excel to PDF conversion with styling Aspose | Create workbook with colored cells Aspose.Cells | Save workbook as PDF maintaining formatting
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an XLSX workbook (handling missing files and password protection), configures PdfSaveOptions to keep visual formatting such as cell background colors, ensures the output folder exists, and saves the workbook as a PDF. It demonstrates how to retain cell shading and control pagination during Excel‑to‑PDF conversion with Aspose.Cells for .NET.
-class ExportWorkbookToPdf
+namespace ExportWorkbookToPdf
 {
-    static void Main()
+    // The example loads an existing Excel file or generates a sample workbook with colored cells, configures PdfSaveOptions (including OnePagePerSheet), and saves the workbook as a PDF, ensuring that cell background colors and layout are retained in the exported document.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            // Define file paths
+            string excelPath = "input.xlsx";
+            string pdfPath = "output.pdf";
 
-            Workbook workbook;
             try
             {
-                // Load the workbook (no password supplied; will throw if the file is protected)
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files
-                if (!string.IsNullOrEmpty(ex.Message) &&
-                    ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                Workbook workbook;
+
+                // Load existing workbook or create a sample one if the file is missing
+                if (File.Exists(excelPath))
                 {
-                    Console.WriteLine("Error: The workbook is password protected. Provide a valid password to load it.");
+                    Console.WriteLine($"Loading workbook from \"{excelPath}\"...");
+                    workbook = new Workbook(excelPath);
                 }
                 else
                 {
-                    Console.WriteLine($"Error loading workbook: {ex.Message}");
+                    Console.WriteLine($"File \"{excelPath}\" not found. Creating a sample workbook with colored cells.");
+                    workbook = CreateSampleWorkbookWithColors();
+                    workbook.Save(excelPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{excelPath}\".");
                 }
-                return;
-            }
 
-            // Configure PDF save options to preserve visual formatting, including cell background colors
-            var pdfOptions = new PdfSaveOptions
-            {
-                // Render columns as they appear in the worksheet
-                AllColumnsInOnePagePerSheet = false
-                // Compliance property removed for compatibility with older Aspose.Cells versions
-            };
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Preserve the exact layout on a single page per sheet (optional)
+                    OnePagePerSheet = true
+                    // RenderGridLines property does not exist for PdfSaveOptions; grid lines are rendered automatically when needed.
+                };
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            try
-            {
-                // Export the workbook to PDF while keeping cell background colors intact
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully exported to \"{outputPath}\".");
+                // Save the workbook as PDF
+                Console.WriteLine($"Saving workbook to PDF \"{pdfPath}\"...");
+                workbook.Save(pdfPath, pdfOptions);
+                Console.WriteLine("PDF export completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error saving PDF: {ex.Message}");
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbookWithColors()
         {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Define some colors
+            var colors = new[]
+            {
+                System.Drawing.Color.LightBlue,
+                System.Drawing.Color.LightGreen,
+                System.Drawing.Color.LightCoral,
+                System.Drawing.Color.Khaki,
+                System.Drawing.Color.Plum
+            };
+
+            // Populate cells with values and background colors
+            for (int row = 0; row < colors.Length; row++)
+            {
+                for (int col = 0; col < colors.Length; col++)
+                {
+                    Cell cell = ws.Cells[row, col];
+                    cell.PutValue($"R{row + 1}C{col + 1}");
+
+                    // Create a style with a solid background color
+                    Style style = wb.CreateStyle();
+                    style.Pattern = BackgroundType.Solid;
+                    style.ForegroundColor = colors[(row + col) % colors.Length];
+                    cell.SetStyle(style);
+                }
+            }
+
+            // Adjust column widths for better appearance
+            ws.AutoFitColumns();
+
+            return wb;
         }
     }
 }

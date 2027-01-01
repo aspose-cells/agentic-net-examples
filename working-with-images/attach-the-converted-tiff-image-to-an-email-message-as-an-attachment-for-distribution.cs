@@ -1,95 +1,137 @@
-// Title: Generate a TIFF image from an Excel worksheet and send it as an email attachment using Aspose.Cells for .NET
-// Common Searches: how to export an Excel worksheet to TIFF and email it using C# Aspose.Cells | C# Aspose.Cells save first worksheet as TIFF then attach to MailMessage | send Excel sheet as a TIFF attachment via SMTP in .NET | create temporary TIFF file from workbook for email distribution with Aspose.Cells | Aspose.Cells convert worksheet to image and send through System.Net.Mail
-// Tags: Aspose.Cells worksheet to TIFF conversion | C# attach file to MailMessage | SMTP email with attachment in .NET | temporary file cleanup after email send | export Excel as image for distribution
+// Title: Render an Excel workbook to a high‑resolution TIFF image and send it as an email attachment with Aspose.Cells for .NET
+// Common Searches: C# convert Excel file to TIFF using Aspose.Cells and attach to MailMessage | How to render a workbook as a 300 DPI TIFF with LZW compression in .NET | Send generated TIFF image from Excel conversion via SmtpClient in C# | Aspose.Cells render workbook to single TIFF file for email distribution | Configure SMTP client from environment variables for sending Excel‑to‑TIFF email
+// Tags: Aspose.Cells workbook rendering to TIFF | ImageOrPrintOptions LZW compression TIFF | WorkbookRender ToImage single TIFF output | C# SmtpClient email attachment of generated image | environment variable SMTP configuration .NET
 
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Mail;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads or creates an Excel workbook, uses Aspose.Cells to save the first worksheet as a TIFF image in a temporary location, builds a MailMessage, attaches the TIFF file, sends the email via an SMTP client, and finally deletes the temporary TIFF file while handling potential errors.
-class Program
+namespace AsposeCellsEmailAttachmentDemo
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, renders the entire workbook to a 24‑bit LZW‑compressed TIFF at 300 dpi using ImageOrPrintOptions, saves the image, then creates a MailMessage, attaches the TIFF file, and sends the email via SmtpClient configured from environment variables.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Define input workbook path
-            string inputPath = @"C:\Input\Sample.xlsx";
+            // -----------------------------------------------------------------
+            // 1. Define file paths
+            // -----------------------------------------------------------------
+            const string inputWorkbookPath = "input.xlsx";   // Excel file to be converted
+            const string outputTiffPath    = "output.tiff"; // Resulting TIFF image
 
-            // Load existing workbook or create a new one if the file does not exist
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 2. Validate input file existence
+            // -----------------------------------------------------------------
+            if (!File.Exists(inputWorkbookPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample Data");
-                try
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(inputPath));
-                    workbook.Save(inputPath);
-                }
-                catch
-                {
-                    // Ignored – creation of the sample file is optional
-                }
+                Console.Error.WriteLine($"Error: Input workbook \"{inputWorkbookPath}\" not found.");
+                return;
             }
 
-            // Convert the first worksheet to a TIFF image saved in a temporary location
-            string tiffPath = Path.Combine(Path.GetTempPath(), "WorksheetImage.tiff");
-            workbook.Save(tiffPath, SaveFormat.Tiff);
-
-            // Prepare the email message
-            using (MailMessage mail = new MailMessage())
+            try
             {
-                mail.From = new MailAddress("sender@example.com");
-                mail.To.Add("recipient@example.com");
-                mail.Subject = "Converted TIFF Image";
-                mail.Body = "Please find the converted TIFF image attached.";
+                // -----------------------------------------------------------------
+                // 3. Load the workbook
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputWorkbookPath);
 
-                // Attach the generated TIFF file
-                if (File.Exists(tiffPath))
+                // -----------------------------------------------------------------
+                // 4. Configure image rendering options for TIFF
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    mail.Attachments.Add(new Attachment(tiffPath));
+                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,
+                    TiffCompression = TiffCompression.CompressionLZW,
+                    // 24‑bit color depth gives a high‑quality image; change if needed
+                    TiffColorDepth = Aspose.Cells.Rendering.ColorDepth.Format24bpp,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // -----------------------------------------------------------------
+                // 5. Render the entire workbook to a single TIFF file
+                // -----------------------------------------------------------------
+                WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+                renderer.ToImage(outputTiffPath);   // Renders whole workbook as TIFF
+
+                Console.WriteLine($"Workbook successfully rendered to TIFF: {outputTiffPath}");
+
+                // -----------------------------------------------------------------
+                // 6. Prepare e‑mail parameters (read from environment variables)
+                // -----------------------------------------------------------------
+                string smtpHost   = Environment.GetEnvironmentVariable("SMTP_HOST");
+                string smtpPortStr = Environment.GetEnvironmentVariable("SMTP_PORT");
+                string smtpUser   = Environment.GetEnvironmentVariable("SMTP_USER");
+                string smtpPass   = Environment.GetEnvironmentVariable("SMTP_PASS");
+                string emailFrom  = Environment.GetEnvironmentVariable("EMAIL_FROM");
+                string emailTo    = Environment.GetEnvironmentVariable("EMAIL_TO");
+
+                if (string.IsNullOrWhiteSpace(smtpHost) ||
+                    string.IsNullOrWhiteSpace(smtpPortStr) ||
+                    string.IsNullOrWhiteSpace(emailFrom) ||
+                    string.IsNullOrWhiteSpace(emailTo))
+                {
+                    Console.Error.WriteLine("Error: One or more required e‑mail environment variables are missing.");
+                    Console.Error.WriteLine("Required variables: SMTP_HOST, SMTP_PORT, EMAIL_FROM, EMAIL_TO");
+                    return;
                 }
 
-                // Configure the SMTP client (replace with valid server details)
-                using (SmtpClient smtp = new SmtpClient("smtp.example.com", 587))
+                if (!int.TryParse(smtpPortStr, out int smtpPort))
                 {
-                    smtp.Credentials = new System.Net.NetworkCredential("username", "password");
-                    smtp.EnableSsl = true;
+                    Console.Error.WriteLine("Error: SMTP_PORT must be a valid integer.");
+                    return;
+                }
 
-                    try
+                // -----------------------------------------------------------------
+                // 7. Build the e‑mail message
+                // -----------------------------------------------------------------
+                using (MailMessage message = new MailMessage())
+                {
+                    message.From = new MailAddress(emailFrom);
+                    message.To.Add(new MailAddress(emailTo));
+                    message.Subject = "Converted TIFF Image from Excel Workbook";
+                    message.Body = "Please find the attached TIFF image generated from the Excel workbook.";
+
+                    // Attach the TIFF file
+                    Attachment tiffAttachment = new Attachment(outputTiffPath);
+                    message.Attachments.Add(tiffAttachment);
+
+                    // -----------------------------------------------------------------
+                    // 8. Configure and send via SmtpClient
+                    // -----------------------------------------------------------------
+                    using (SmtpClient smtpClient = new SmtpClient(smtpHost, smtpPort))
                     {
-                        smtp.Send(mail);
-                        Console.WriteLine("Email sent successfully.");
-                    }
-                    catch (SmtpException smtpEx)
-                    {
-                        Console.WriteLine($"SMTP error: {smtpEx.Message}");
-                    }
-                }
-            }
+                        // If credentials are supplied, use them; otherwise rely on default credentials
+                        if (!string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPass))
+                        {
+                            smtpClient.Credentials = new NetworkCredential(smtpUser, smtpPass);
+                        }
+                        else
+                        {
+                            smtpClient.UseDefaultCredentials = true;
+                        }
 
-            // Clean up the temporary TIFF file
-            if (File.Exists(tiffPath))
-            {
-                try
-                {
-                    File.Delete(tiffPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
+                        // Enable TLS if the server requires it (common for port 587)
+                        smtpClient.EnableSsl = true;
+
+                        Console.WriteLine("Sending e‑mail...");
+                        smtpClient.Send(message);
+                        Console.WriteLine("E‑mail sent successfully.");
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // -----------------------------------------------------------------
+                // 9. Global exception handling – do not hide failures
+                // -----------------------------------------------------------------
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

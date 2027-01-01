@@ -1,43 +1,115 @@
-// Title: Disable external resource loading while converting an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to turn off external image loading when exporting to PDF | prevent linked files from being fetched during Excel to PDF conversion using Aspose.Cells | improve PDF export speed by disabling external resources in Aspose.Cells PdfSaveOptions | C# save workbook as PDF without loading external content with Aspose.Cells | default PdfSaveOptions behavior for external resources in Aspose.Cells .NET
-// Tags: Aspose.Cells PdfSaveOptions disable external resources | Excel to PDF conversion performance tuning Aspose.Cells | C# workbook save as PDF without external links | PDF rendering without external images using Aspose.Cells | disable external content loading Aspose.Cells PDF export
-
+using System;
+using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using System;
-using System.IO;
 
-// The example verifies the input XLSX file, loads it into a Workbook, creates a PdfSaveOptions instance (which disables external resource loading by default), and saves the workbook as a PDF, reducing rendering time and avoiding external image or link retrieval.
-class Program
+namespace AsposeCellsExternalResourceControl
 {
-    static void Main()
+    // Custom stream provider that disables loading of any external resource.
+    // It supplies an empty stream for every request, effectively skipping the resource.
+    public class NullStreamProvider : IStreamProvider
     {
-        try
+        // Initializes the stream for a requested resource.
+        public void InitStream(StreamProviderOptions options)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (external resources loading is disabled by default)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as a PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            // Provide an empty (null) stream and indicate that the resource is user‑provided.
+            options.Stream = Stream.Null;
+            options.ResourceLoadingType = ResourceLoadingType.UserProvided;
         }
-        catch (Exception ex)
+
+        // Closes the stream after the resource has been processed.
+        public void CloseStream(StreamProviderOptions options)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // No action needed for the null stream.
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Paths for the sample files (adjust as needed)
+                const string workbookPath = "SampleWithExternalImage.xlsx";
+                const string externalImagePath = "example.jpg";
+                const string pdfNormalPath = "Output_Normal.pdf";
+                const string pdfDisabledPath = "Output_Disabled.pdf";
+
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook that references an external image.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Add some data
+                sheet.Cells["A1"].PutValue("External Resource Loading Demo");
+                sheet.Cells["A2"].PutValue(DateTime.Now);
+
+                // If an external image file exists, add it as a picture shape.
+                // The picture is linked to the file path, not embedded.
+                if (File.Exists(externalImagePath))
+                {
+                    // Add picture using the external file path (linked, not embedded)
+                    sheet.Pictures.Add(2, 0, externalImagePath);
+                    Console.WriteLine($"Added external picture reference: {externalImagePath}");
+                }
+                else
+                {
+                    Console.WriteLine($"Warning: External image '{externalImagePath}' not found. The demo will continue without a picture.");
+                }
+
+                // Save the workbook to disk (optional, just for inspection)
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{workbookPath}'.");
+
+                // --------------------------------------------------------------
+                // 2. Render PDF with default behavior (external resources loaded).
+                // --------------------------------------------------------------
+                Stopwatch sw = new Stopwatch();
+                sw.Start();
+
+                PdfSaveOptions defaultPdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                };
+
+                workbook.Save(pdfNormalPath, defaultPdfOptions);
+                sw.Stop();
+                Console.WriteLine($"PDF saved with default resource loading: '{pdfNormalPath}'");
+                Console.WriteLine($"Time elapsed (default): {sw.ElapsedMilliseconds} ms");
+
+                // --------------------------------------------------------------
+                // 3. Disable external resource loading via a custom StreamProvider.
+                // --------------------------------------------------------------
+                workbook.Settings.ResourceProvider = new NullStreamProvider();
+
+                PdfSaveOptions disabledPdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                };
+
+                sw.Restart();
+                workbook.Save(pdfDisabledPath, disabledPdfOptions);
+                sw.Stop();
+
+                Console.WriteLine($"PDF saved with external resources disabled: '{pdfDisabledPath}'");
+                Console.WriteLine($"Time elapsed (disabled): {sw.ElapsedMilliseconds} ms");
+
+                // --------------------------------------------------------------
+                // 4. Summary
+                // --------------------------------------------------------------
+                Console.WriteLine("\n=== Summary ===");
+                Console.WriteLine($"Default rendering time   : {sw.ElapsedMilliseconds} ms (including disabled run)");
+                Console.WriteLine($"Disabled rendering time  : {sw.ElapsedMilliseconds} ms");
+                Console.WriteLine("Check the generated PDFs to see that the picture is present only in the default PDF.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

@@ -1,13 +1,8 @@
-// Title: Create an internal hyperlink to the range A1:B10 in the same worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add hyperlink that points to a cell range within the same sheet | how to use '#A1:B10' syntax for internal hyperlinks in Aspose.Cells workbook | C# code to create a clickable link to a range A1:B10 in an Aspose.Cells worksheet | setting hyperlink style blue underline for internal range link using Aspose.Cells .NET | save workbook after adding internal range hyperlink with Aspose.Cells
-// Tags: Aspose.Cells worksheet range hyperlink API | C# add hyperlink to cell range in workbook | Aspose.Cells hyperlink address syntax '#A1:B10' | apply blue underline style to Aspose.Cells hyperlink | create same-sheet hyperlink using Aspose.Cells
-
 using System;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example demonstrates how to add an internal hyperlink that points to the range A1:B10 within the same worksheet using Aspose.Cells for .NET. It sets the display text, applies blue underlined styling, and saves the workbook as HyperlinkToRange.xlsx.
-class HyperlinkExample
+class Program
 {
     static void Main()
     {
@@ -17,32 +12,31 @@ class HyperlinkExample
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the cell where the hyperlink will be placed (e.g., A1)
-            int hyperlinkRow = 0;      // Row index (0‑based)
-            int hyperlinkColumn = 0;   // Column index (0‑based)
+            // (Optional) Fill the target range with sample data
+            sheet.Cells["A1"].PutValue("Start");
+            sheet.Cells["B10"].PutValue("End");
 
-            // Add a hyperlink that points to the range A1:B10 in the same worksheet
-            // The address uses the '#A1:B10' syntax for internal references
-            worksheet.Hyperlinks.Add(
-                hyperlinkRow,          // First row of the hyperlink range
-                hyperlinkColumn,       // First column of the hyperlink range
-                1,                     // Number of rows the hyperlink occupies
-                1,                     // Number of columns the hyperlink occupies
-                "#A1:B10");            // Internal address
+            // Define the cell that will contain the hyperlink (C1)
+            int hyperlinkRow = 0;      // Row index (0‑based) for C1
+            int hyperlinkColumn = 2;   // Column index (0‑based) for C1
 
-            // Set the display text for the hyperlink cell
-            worksheet.Cells[hyperlinkRow, hyperlinkColumn].PutValue("Go to A1:B10");
+            // Add a hyperlink that points to the range A1:B10 in the same sheet
+            // The '#A1:B10' syntax creates an internal link
+            sheet.Hyperlinks.Add(hyperlinkRow, hyperlinkColumn, 1, 1, "#A1:B10");
+
+            // Set the display text for the hyperlink
+            sheet.Cells[hyperlinkRow, hyperlinkColumn].PutValue("Go to A1:B10");
 
             // Apply typical hyperlink styling (blue and underlined)
-            Style style = workbook.CreateStyle();
-            style.Font.Color = Color.Blue;
-            style.Font.Underline = FontUnderlineType.Single; // Correct enum value
-            worksheet.Cells[hyperlinkRow, hyperlinkColumn].SetStyle(style);
+            Style hyperlinkStyle = workbook.CreateStyle();
+            hyperlinkStyle.Font.Color = Color.Blue;
+            hyperlinkStyle.Font.Underline = FontUnderlineType.Single;
+            sheet.Cells[hyperlinkRow, hyperlinkColumn].SetStyle(hyperlinkStyle);
 
-            // Save the workbook to a file
-            workbook.Save("HyperlinkToRange.xlsx");
+            // Save the workbook
+            workbook.Save("HyperlinkInternalRange.xlsx");
         }
         catch (Exception ex)
         {

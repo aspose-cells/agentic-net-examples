@@ -4,20 +4,25 @@ description: C# examples for inspecting external connections, updating connectio
 product: Aspose.Cells for .NET
 category: queries-and-connections
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 82
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **82 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Manage Excel Queries and Data Connections in C# with Aspose.Cells
 
-Use Aspose.Cells for .NET for queries and connections workflows in C# without Microsoft Excel. This category contains 77 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for queries and connections workflows in C# without Microsoft Excel. This category contains 82 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Queries and Connections |
-| Examples | 77 standalone `.cs` files |
+| Examples | 82 standalone `.cs` files |
 | Primary APIs | `Workbook.DataConnections`, `ExternalConnection`, `QueryTable`, `PowerQueryFormulaCollection` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -93,7 +98,7 @@ Expected outcome: Stored connection names are listed without exposing credential
 ```bash
 dotnet new console -n QueriesAndConnectionsExample
 cd QueriesAndConnectionsExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

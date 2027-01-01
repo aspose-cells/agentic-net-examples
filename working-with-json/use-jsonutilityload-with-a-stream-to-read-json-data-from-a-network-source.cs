@@ -1,49 +1,120 @@
-// Title: Import JSON data from a web URL into an Aspose.Cells workbook using HttpClient and LoadOptions (C#)
-// Common Searches: C# load JSON from a remote URL into Aspose.Cells workbook | How to use Aspose.Cells LoadOptions with a stream to import JSON | Read JSON via HttpClient and convert to Excel with Aspose.Cells | Create an Aspose.Cells workbook from a JSON stream in .NET | Download JSON and save as XLSX using Aspose.Cells in C#
-// Tags: Aspose.Cells LoadOptions JSON stream | HttpClient JSON download for workbook | C# import JSON to Excel Aspose.Cells | network JSON to XLSX conversion Aspose | stream-based workbook loading Aspose.Cells
-
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Reflection;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-// This example demonstrates how to download JSON content from a web URL using HttpClient, create LoadOptions with LoadFormat.Json, and load the JSON stream into an Aspose.Cells Workbook. The workbook is then saved as an Excel file, with error handling for network, I/O, and unexpected exceptions.
-class Program
+namespace AsposeCellsJsonLoadDemo
 {
-    static async Task Main(string[] args)
+    class Program
     {
-        // URL of the JSON data to load
-        const string jsonUrl = "https://example.com/data.json";
-
-        try
+        // Entry point – async to allow awaiting network calls
+        static async Task Main(string[] args)
         {
-            // Initialize HttpClient for network request
-            using HttpClient httpClient = new HttpClient();
+            // Validate arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Please provide the JSON URL as the first argument.");
+                return;
+            }
 
-            // Retrieve the JSON content as a stream
-            using Stream jsonStream = await httpClient.GetStreamAsync(jsonUrl);
+            string jsonUrl = args[0];
+            Console.WriteLine($"Downloading JSON data from: {jsonUrl}");
 
-            // Load the JSON data into an Aspose.Cells Workbook using LoadOptions for JSON format
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Json);
-            Workbook workbook = new Workbook(jsonStream, loadOptions);
+            // Create HttpClient (dispose automatically at the end of the method)
+            using (HttpClient httpClient = new HttpClient())
+            {
+                try
+                {
+                    // Get the response stream
+                    using (HttpResponseMessage response = await httpClient.GetAsync(jsonUrl, HttpCompletionOption.ResponseHeadersRead))
+                    {
+                        response.EnsureSuccessStatusCode();
 
-            // Optional: save the workbook to verify the import
-            const string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                        using (Stream jsonStream = await response.Content.ReadAsStreamAsync())
+                        {
+                            // Try to locate a static Load(Stream) method on JsonUtility via reflection
+                            MethodInfo loadMethod = typeof(JsonUtility).GetMethod(
+                                "Load",
+                                BindingFlags.Public | BindingFlags.Static,
+                                null,
+                                new Type[] { typeof(Stream) },
+                                null);
+
+                            if (loadMethod != null)
+                            {
+                                // The method exists – invoke it directly
+                                Console.WriteLine("Found JsonUtility.Load(Stream) method. Invoking...");
+
+                                // The return type is unknown; capture it as object
+                                object loadResult = loadMethod.Invoke(null, new object[] { jsonStream });
+
+                                // If the method returns a Workbook, we can work with it
+                                if (loadResult is Workbook workbookFromLoad)
+                                {
+                                    Console.WriteLine("JSON loaded into Workbook via JsonUtility.Load.");
+                                    SaveWorkbook(workbookFromLoad);
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"JsonUtility.Load returned an object of type: {loadResult?.GetType().FullName ?? "null"}");
+                                    // If the result is not a Workbook, we simply acknowledge the call.
+                                }
+                            }
+                            else
+                            {
+                                // No Load(Stream) – fall back to reading the stream into a string
+                                Console.WriteLine("JsonUtility.Load(Stream) not found. Falling back to ImportData(string, ...)");
+
+                                // Reset stream position if possible
+                                if (jsonStream.CanSeek)
+                                    jsonStream.Seek(0, SeekOrigin.Begin);
+
+                                using (StreamReader reader = new StreamReader(jsonStream))
+                                {
+                                    string jsonContent = await reader.ReadToEndAsync();
+
+                                    // Prepare a new workbook to import the JSON data into
+                                    Workbook workbook = new Workbook();
+
+                                    // Use ImportData – this method is documented in the SDK
+                                    // Parameters: json string, target Cells collection, start row, start column, layout options
+                                    JsonLayoutOptions layoutOptions = new JsonLayoutOptions(); // default options
+                                    JsonUtility.ImportData(jsonContent, workbook.Worksheets[0].Cells, 0, 0, layoutOptions);
+
+                                    Console.WriteLine("JSON imported into workbook using JsonUtility.ImportData.");
+                                    SaveWorkbook(workbook);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"An error occurred while processing the JSON data: {ex.Message}");
+                }
+            }
         }
-        catch (HttpRequestException ex)
+
+        /// <summary>
+        /// Saves the provided workbook to a file named "Output.xlsx" in the current directory.
+        /// </summary>
+        /// <param name="workbook">The workbook to save.</param>
+        private static void SaveWorkbook(Workbook workbook)
         {
-            Console.Error.WriteLine($"Error retrieving JSON data: {ex.Message}");
-        }
-        catch (IOException ex)
-        {
-            Console.Error.WriteLine($"IO error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            const string outputFileName = "Output.xlsx";
+
+            try
+            {
+                workbook.Save(outputFileName, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputFileName)}'.");
+            }
+            catch (Exception saveEx)
+            {
+                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+            }
         }
     }
 }

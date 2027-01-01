@@ -1,114 +1,82 @@
-// Title: Add a Profit calculated field to an Aspose.Cells PivotTable in C#
-// Common Searches: Aspose.Cells C# add calculated field to pivot table profit | Create custom formula [Revenue]-[Cost] in Aspose.Cells pivot | How to use AddCalculatedField with Excel data in .NET | Generate pivot table with calculated Profit column using Aspose.Cells | Refresh and style Aspose.Cells pivot table after adding calculated field
-// Tags: Aspose.Cells AddCalculatedField method | C# pivot table calculated field | Aspose.Cells profit calculation in pivot | Excel pivot table custom formula .NET | Aspose.Cells pivot table styling
+// Title: How to add a Profit calculated field (Revenue minus Cost) to an Excel PivotTable using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add calculated field to pivot table profit | Create profit column in Excel pivot using Aspose.Cells .NET | C# example for adding [Revenue]-[Cost] calculated field in Aspose.Cells pivot | How to use PivotTable.AddCalculatedField in Aspose.Cells for .NET | Set number format for calculated field in Aspose.Cells pivot table C#
+// Tags: Aspose.Cells pivot calculated field | C# add profit field to Excel pivot | PivotTable.AddCalculatedField method | Excel pivot number format .NET | Generate PivotWithCalculatedField.xlsx with Aspose
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsPivotCalculatedFieldDemo
+namespace AddCalculatedFieldDemo
 {
-    // This C# example demonstrates loading or creating a workbook, building a pivot table from Region, Revenue, and Cost data, adding a calculated field named Profit with the expression [Revenue]-[Cost] via PivotTable.AddCalculatedField, placing the field in the data area, refreshing and calculating the pivot cache, applying a built‑in style, and saving the result.
+    // The sample creates a workbook, fills it with Region, Revenue, and Cost data, defines a source range, adds a pivot table, places Region as a row field, adds Revenue as a data field, creates a calculated field named Profit using the expression [Revenue]-[Cost], adds the Profit field to the data area, applies a two‑decimal number format, refreshes the pivot cache, calculates the data, and saves the file as PivotWithCalculatedField.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the input workbook (if you have an existing file, change the path accordingly)
-            const string inputPath = "input.xlsx";
-            // Path to the output workbook
-            const string outputPath = "output.xlsx";
-
             try
             {
-                Workbook workbook;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Try to load an existing workbook; if it does not exist, create a new one with sample data
-                if (System.IO.File.Exists(inputPath))
+                // Populate sample data with Revenue and Cost columns
+                // Header row
+                cells[0, 0].PutValue("Region");
+                cells[0, 1].PutValue("Revenue");
+                cells[0, 2].PutValue("Cost");
+
+                // Data rows
+                string[] regions = { "North", "South", "East", "West", "North", "South" };
+                double[] revenues = { 1200, 1500, 1100, 1300, 1400, 1600 };
+                double[] costs =    { 800,  900,  700,  850,  950,  1050 };
+
+                for (int i = 0; i < regions.Length; i++)
                 {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                else
-                {
-                    workbook = new Workbook();
-                    Worksheet sheet = workbook.Worksheets[0];
-                    Cells cells = sheet.Cells;
-
-                    // Create header row
-                    cells["A1"].PutValue("Region");
-                    cells["B1"].PutValue("Revenue");
-                    cells["C1"].PutValue("Cost");
-
-                    // Sample data
-                    string[] regions = { "North", "South", "East", "West", "North", "South" };
-                    double[] revenues = { 1200, 1500, 1100, 1300, 1400, 1600 };
-                    double[] costs = { 800, 900, 700, 850, 950, 1000 };
-
-                    for (int i = 0; i < regions.Length; i++)
-                    {
-                        int row = i + 2; // Data starts at row 2
-                        cells[$"A{row}"].PutValue(regions[i]);
-                        cells[$"B{row}"].PutValue(revenues[i]);
-                        cells[$"C{row}"].PutValue(costs[i]);
-                    }
-
-                    // Save the generated sample workbook so the user can see the source data
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Sample workbook created and saved to \"{inputPath}\".");
+                    int row = i + 1;
+                    cells[row, 0].PutValue(regions[i]);
+                    cells[row, 1].PutValue(revenues[i]);
+                    cells[row, 2].PutValue(costs[i]);
                 }
 
-                // Work with the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Define the source range for the pivot table (including header)
+                string sourceRange = $"=Sheet1!A1:C{regions.Length + 1}";
 
-                // Define the source range for the pivot table (including headers)
-                string sourceRange = "=Sheet1!A1:C" + worksheet.Cells.MaxDataRow + 1;
+                // Add a pivot table to the worksheet using a non‑obsolete overload
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                var options = new PivotTableCreateOptions { IsXlsClassic = true };
+                // Add returns a PivotTable object in recent API versions
+                PivotTable pivot = pivotTables.Add(sourceRange, 4, 4, options);
 
-                // Add a pivot table if it does not already exist
-                PivotTable pivotTable;
-                if (worksheet.PivotTables.Count == 0)
-                {
-                    int pivotIndex = worksheet.PivotTables.Add(sourceRange, "E2", "Pivot1");
-                    pivotTable = worksheet.PivotTables[pivotIndex];
-                    Console.WriteLine("Pivot table created.");
-                }
-                else
-                {
-                    pivotTable = worksheet.PivotTables[0];
-                    Console.WriteLine("Existing pivot table will be used.");
-                }
+                // Add a row field (Region)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Region");
 
-                // Clear any existing fields to ensure a clean setup
-                pivotTable.RowFields.Clear();
-                pivotTable.ColumnFields.Clear();
-                pivotTable.DataFields.Clear();
-
-                // Add fields to the pivot table
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Region");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Revenue");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Cost");
+                // Add the original data field (Revenue) to the data area
+                pivot.AddFieldToArea(PivotFieldType.Data, "Revenue");
 
                 // Add a calculated field named "Profit" with the expression [Revenue]-[Cost]
-                // The formula must be in the same syntax used by Excel pivot tables.
-                pivotTable.AddCalculatedField("Profit", "[Revenue]-[Cost]");
-                // Add the calculated field to the data area so it appears in the pivot report
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Profit");
+                pivot.AddCalculatedField("Profit", "[Revenue]-[Cost]");
 
-                // Refresh the pivot cache and calculate the data
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
+                // Add the calculated field to the data area so it appears in the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Data, "Profit");
 
-                // Optional: Apply a built‑in style for better visual appearance
-                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+                // Optional: set a number format for the Profit field
+                PivotField profitField = pivot.DataFields[pivot.DataFields.Count - 1];
+                profitField.Number = 2; // Two decimal places
 
-                // Save the workbook with the new pivot table and calculated field
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                // Refresh the pivot cache and calculate the pivot table data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // Save the workbook to a file
+                string outputPath = "PivotWithCalculatedField.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

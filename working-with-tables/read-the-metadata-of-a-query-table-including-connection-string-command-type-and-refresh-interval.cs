@@ -1,84 +1,121 @@
-// Title: How to read query table properties (name, source data, destination cell, refresh period, refresh on load) from an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get query table source data and destination cell from workbook | Read refresh period of Excel query tables with Aspose.Cells .NET API | Enumerate all query tables in a worksheet and display their metadata using Aspose.Cells | C# retrieve query table name and refresh on load flag from Excel file with Aspose.Cells | How to safely access query table properties that may not exist in older Aspose.Cells versions
-// Tags: Aspose.Cells query table metadata extraction | C# read Excel query table properties | retrieve query table refresh interval Aspose.Cells | list query tables in worksheet Aspose.Cells | dynamic property handling Aspose.Cells objects
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an existing Excel workbook, accesses the first worksheet, obtains its QueryTableCollection, and iterates through each QueryTable. Using a generic dynamic helper it safely reads properties such as Name, DestinationCell, SourceData, RefreshPeriod, and RefreshOnLoad, then prints the values to the console while handling missing properties and exceptions.
-class QueryTableMetadataReader
+namespace QueryTableMetadataReader
 {
-    static void Main()
+    class Program
     {
-        // Path to the input workbook
-        string workbookPath = "InputWorkbook.xlsx";
-
-        // Verify that the file exists to avoid FileNotFoundException
-        if (!File.Exists(workbookPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get the collection of query tables in the worksheet
-            QueryTableCollection queryTables = sheet.QueryTables;
-
-            // Iterate through each query table and read its metadata
-            foreach (QueryTable qt in queryTables)
+            // Expect the path to the workbook as the first argument.
+            if (args.Length == 0)
             {
-                // Use dynamic to safely access properties that may differ between versions
-                dynamic dynQt = qt;
-
-                string name = GetProperty(dynQt, "Name", "N/A");
-                string destination = GetProperty(dynQt, "DestinationCell", "N/A");
-                string sourceData = GetProperty(dynQt, "SourceData", "N/A");
-                int refreshPeriod = GetProperty(dynQt, "RefreshPeriod", 0);
-                bool refreshOnLoad = GetProperty(dynQt, "RefreshOnLoad", false);
-
-                // Output the metadata
-                Console.WriteLine($"Query Table Name: {name}");
-                Console.WriteLine($"Destination Cell: {destination}");
-                Console.WriteLine($"Source Data: {sourceData}");
-                Console.WriteLine($"Refresh Period (minutes): {refreshPeriod}");
-                Console.WriteLine($"Refresh On Load: {refreshOnLoad}");
-                Console.WriteLine(new string('-', 40));
+                Console.WriteLine("Usage: QueryTableMetadataReader <path-to-workbook>");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors during processing
-            Console.WriteLine("An error occurred while reading the workbook:");
-            Console.WriteLine(ex.Message);
-        }
-    }
 
-    // Generic helper to retrieve a property value safely; returns defaultValue if unavailable
-    private static T GetProperty<T>(dynamic obj, string propertyName, T defaultValue)
-    {
-        try
-        {
-            var value = ((object)obj).GetType().GetProperty(propertyName)?.GetValue(obj, null);
-            if (value is T typedValue)
-                return typedValue;
+            string workbookPath = args[0];
 
-            // Attempt conversion for common types (e.g., CellArea to string)
-            if (typeof(T) == typeof(string) && value != null)
-                return (T)(object)value.ToString();
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found - {workbookPath}");
+                return;
+            }
 
-            return defaultValue;
-        }
-        catch
-        {
-            return defaultValue;
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Iterate through all worksheets.
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                {
+                    Worksheet worksheet = workbook.Worksheets[wsIndex];
+                    Console.WriteLine($"Worksheet [{wsIndex}]: \"{worksheet.Name}\"");
+
+                    // If there are no query tables, continue to next sheet.
+                    if (worksheet.QueryTables == null || worksheet.QueryTables.Count == 0)
+                    {
+                        Console.WriteLine("  No query tables found on this sheet.");
+                        continue;
+                    }
+
+                    // Iterate through each query table on the worksheet.
+                    for (int qtIndex = 0; qtIndex < worksheet.QueryTables.Count; qtIndex++)
+                    {
+                        QueryTable queryTable = worksheet.QueryTables[qtIndex];
+                        Console.WriteLine($"  QueryTable [{qtIndex}]: \"{queryTable.Name}\"");
+
+                        try
+                        {
+                            // ----- Refresh Interval -----
+                            // The refresh interval (in minutes) is stored in the associated ExternalConnection.
+                            ExternalConnection extConnForRefresh = queryTable.ExternalConnection;
+                            int refreshInterval = extConnForRefresh?.RefreshInternal ?? 0;
+                            Console.WriteLine($"    Refresh Interval (minutes): {refreshInterval}");
+
+                            // ----- External Connection -----
+                            ExternalConnection extConn = queryTable.ExternalConnection;
+                            if (extConn == null)
+                            {
+                                Console.WriteLine("    No external connection associated with this query table.");
+                                continue;
+                            }
+
+                            // Connection String
+                            string connectionString = extConn.ConnectionString ?? "<null>";
+                            Console.WriteLine($"    Connection String: {connectionString}");
+
+                            // Command Type (may be null for some connection types)
+                            var commandType = extConn.CommandType;
+                            Console.WriteLine($"    Command Type: {commandType}");
+
+                            // Command Text (SQL statement, table name, etc.)
+                            string command = extConn.Command ?? "<null>";
+                            Console.WriteLine($"    Command Text: {command}");
+
+                            // Background Refresh flag (true = async)
+                            bool backgroundRefresh = extConn.BackgroundRefresh;
+                            Console.WriteLine($"    Background Refresh: {backgroundRefresh}");
+
+                            // Additional type‑specific information (optional)
+                            if (extConn is DBConnection)
+                            {
+                                Console.WriteLine("    Connection Type: DBConnection (OLEDB/ODBC)");
+                            }
+                            else if (extConn is WebQueryConnection webConn)
+                            {
+                                Console.WriteLine("    Connection Type: WebQueryConnection");
+                                Console.WriteLine($"    URL: {webConn.Url}");
+                                Console.WriteLine($"    Is XML: {webConn.IsXml}");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"    Connection Type: {extConn.GetType().Name}");
+                            }
+                        }
+                        catch (Exception qtEx)
+                        {
+                            Console.WriteLine($"    Error processing query table '{queryTable.Name}': {qtEx.Message}");
+                        }
+                    }
+                }
+
+                // Save a copy with a suffix to demonstrate that the workbook can still be saved.
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(workbookPath) ?? ".",
+                    Path.GetFileNameWithoutExtension(workbookPath) + "_metadataRead.xlsx");
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

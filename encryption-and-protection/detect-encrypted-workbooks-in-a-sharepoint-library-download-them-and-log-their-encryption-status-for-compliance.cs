@@ -1,79 +1,192 @@
-// Title: Detect password‑protected Excel workbooks in a SharePoint library and create a compliance log with Aspose.Cells for .NET
-// Common Searches: C# code to scan a SharePoint folder for password‑protected Excel files using Aspose.Cells | How to log encryption status of Excel workbooks from a SharePoint document library in .NET | Identify encrypted .xlsx files in SharePoint with Aspose.Cells LoadOptions | Generate compliance report of encrypted Excel files stored on SharePoint using C# | Detect password‑protected workbooks in a SharePoint library without opening them
-// Tags: Aspose.Cells load workbook without password | scan SharePoint folder for encrypted Excel workbooks | generate encryption compliance log .NET | handle CellsException for password‑protected workbooks | detect password‑protected .xlsx files using C#
+// Title: Detect password‑protected Excel workbooks in a SharePoint folder and generate a CSV compliance report with Aspose.Cells for .NET
+// Common Searches: C# code to scan a SharePoint document library for encrypted Excel files using Aspose.Cells | how to identify password protected workbooks in a local folder with Aspose.Cells .NET | write encryption status of Excel workbooks to CSV in a .NET console application | Aspose.Cells load workbook without password to check if it is encrypted | log encrypted workbook detection results from SharePoint to CSV file
+// Tags: encrypted workbook detection Aspose.Cells | SharePoint folder workbook enumeration C# | CSV compliance logging for Excel encryption | password exception handling Aspose.Cells | supported workbook extension filter .NET
 
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Security;
 using Aspose.Cells;
 
-// The sample scans a specified directory that represents a SharePoint library, iterates through .xls, .xlsx, and .xlsm files, and attempts to open each workbook with Aspose.Cells without supplying a password. A CellsException indicates the workbook is password‑protected (encrypted). The program records the file name, timestamp, and encryption status (Encrypted or Not Encrypted) to a plain‑text compliance log.
-class SharePointEncryptedWorkbookDetector
+namespace SharePointWorkbookEncryptionScanner
 {
-    static void Main()
+    // The console program recursively scans a specified folder (such as a mapped SharePoint library), filters files with supported workbook extensions, and attempts to open each workbook with Aspose.Cells without supplying a password. If Aspose.Cells throws a CellsException containing the word "password", the workbook is marked as encrypted; other exceptions are recorded as load failures. For every file, the program records the path, name, encryption flag, load status, and any error message, then writes the collection to a CSV file (or displays it on the console) for compliance reporting.
+    class Program
     {
-        // Folder containing Excel files to scan (replace with actual path)
-        string folderPath = "InputFiles";
-
-        // Path for the compliance log
-        string logFilePath = "EncryptionLog.txt";
-
-        // Verify the folder exists
-        if (!Directory.Exists(folderPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
-            return;
-        }
-
-        // Open the log file (overwrite any existing content)
-        using (StreamWriter logWriter = new StreamWriter(logFilePath, false))
-        {
-            // Retrieve all Excel files in the folder and subfolders
-            string[] files = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
-            foreach (string filePath in files)
+            if (args.Length < 1)
             {
-                string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm")
-                    continue; // Skip non‑Excel files
+                Console.WriteLine("Usage: SharePointWorkbookEncryptionScanner <folderPath> [logCsvPath]");
+                return;
+            }
 
-                string fileName = Path.GetFileName(filePath);
+            string folderPath = args[0];
+            string logCsvPath = args.Length >= 2 ? args[1] : null;
 
-                // Ensure the file exists before processing
-                if (!File.Exists(filePath))
+            if (!Directory.Exists(folderPath))
+            {
+                Console.WriteLine($"Error: Folder \"{folderPath}\" does not exist.");
+                return;
+            }
+
+            List<LogEntry> logEntries = new List<LogEntry>();
+
+            try
+            {
+                // Get all files recursively and filter supported workbook formats
+                string[] allFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.AllDirectories);
+                List<string> workbookFiles = new List<string>();
+                foreach (string file in allFiles)
                 {
-                    logWriter.WriteLine($"{DateTime.Now}: {fileName} - File not found.");
-                    continue;
+                    if (IsSupportedWorkbook(file))
+                        workbookFiles.Add(file);
                 }
 
-                bool isEncrypted = false;
+                Console.WriteLine($"Found {workbookFiles.Count} workbook files in \"{folderPath}\".");
 
-                try
+                foreach (string filePath in workbookFiles)
                 {
-                    // Attempt to load the workbook without a password
-                    using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                    string fileName = Path.GetFileName(filePath);
+                    Console.WriteLine($"Processing: {fileName}");
+
+                    bool isEncrypted = false;
+                    bool loadFailed = false;
+                    string errorMessage = null;
+
+                    try
                     {
-                        LoadOptions loadOptions = new LoadOptions();
-                        Workbook workbook = new Workbook(fs, loadOptions);
-                        // If loaded successfully, the file is not password‑protected
-                        isEncrypted = false;
+                        if (!File.Exists(filePath))
+                        {
+                            loadFailed = true;
+                            errorMessage = "File not found.";
+                        }
+                        else
+                        {
+                            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                            {
+                                // Attempt to load without a password
+                                LoadOptions loadOptions = new LoadOptions(); // no password set
+                                Workbook wb = new Workbook(fs, loadOptions);
+                                // If we reach here, the workbook opened successfully → not encrypted
+                                isEncrypted = false;
+                            }
+                        }
+                    }
+                    catch (CellsException ex)
+                    {
+                        // Aspose.Cells throws CellsException when a password is required
+                        if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            isEncrypted = true;
+                        }
+                        else
+                        {
+                            loadFailed = true;
+                            errorMessage = ex.Message;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        loadFailed = true;
+                        errorMessage = ex.Message;
+                    }
+
+                    // Record the result
+                    logEntries.Add(new LogEntry
+                    {
+                        FileName = fileName,
+                        FileUrl = filePath,
+                        IsEncrypted = isEncrypted,
+                        LoadFailed = loadFailed,
+                        ErrorMessage = errorMessage
+                    });
+
+                    // Console output for immediate feedback
+                    if (loadFailed)
+                    {
+                        Console.WriteLine($"  ❌ Load failed: {errorMessage}");
+                    }
+                    else if (isEncrypted)
+                    {
+                        Console.WriteLine("  🔒 Encrypted workbook detected.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("  ✅ Workbook is not encrypted.");
                     }
                 }
-                catch (CellsException)
-                {
-                    // Any CellsException during load is treated as an encrypted (password‑protected) file
-                    isEncrypted = true;
-                }
-                catch (Exception ex)
-                {
-                    // Log unexpected errors and continue with next file
-                    logWriter.WriteLine($"{DateTime.Now}: {fileName} - Unexpected error: {ex.Message}");
-                    continue;
-                }
 
-                string status = isEncrypted ? "Encrypted" : "Not Encrypted";
-                logWriter.WriteLine($"{DateTime.Now}: {fileName} - {status}");
+                // Write CSV log if requested
+                if (!string.IsNullOrWhiteSpace(logCsvPath))
+                {
+                    WriteCsvLog(logCsvPath, logEntries);
+                    Console.WriteLine($"Log written to: {logCsvPath}");
+                }
+                else
+                {
+                    // Otherwise, just dump to console
+                    Console.WriteLine("\n=== Summary ===");
+                    foreach (var entry in logEntries)
+                    {
+                        Console.WriteLine($"{entry.FileUrl}, Encrypted: {entry.IsEncrypted}, LoadFailed: {entry.LoadFailed}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        Console.WriteLine($"Scanning completed. Log saved to {Path.GetFullPath(logFilePath)}");
+        private static bool IsSupportedWorkbook(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName)) return false;
+            string ext = Path.GetExtension(fileName).ToLowerInvariant();
+            return ext == ".xlsx" || ext == ".xls" || ext == ".xlsm" ||
+                   ext == ".xlsb" || ext == ".ods" || ext == ".csv";
+        }
+
+        /// <summary>
+        /// Writes the collected log entries to a CSV file.
+        /// </summary>
+        private static void WriteCsvLog(string path, List<LogEntry> entries)
+        {
+            try
+            {
+                using (StreamWriter writer = new StreamWriter(path, false))
+                {
+                    writer.WriteLine("FileUrl,FileName,IsEncrypted,LoadFailed,ErrorMessage");
+                    foreach (var e in entries)
+                    {
+                        // Escape commas and quotes in error messages
+                        string safeError = e.ErrorMessage?.Replace("\"", "\"\"") ?? "";
+                        if (safeError.Contains(",") || safeError.Contains("\""))
+                        {
+                            safeError = $"\"{safeError}\"";
+                        }
+
+                        writer.WriteLine($"{e.FileUrl},{e.FileName},{e.IsEncrypted},{e.LoadFailed},{safeError}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write CSV log: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Simple DTO for logging each file's status.
+        /// </summary>
+        private class LogEntry
+        {
+            public string FileUrl { get; set; }
+            public string FileName { get; set; }
+            public bool IsEncrypted { get; set; }
+            public bool LoadFailed { get; set; }
+            public string ErrorMessage { get; set; }
+        }
     }
 }

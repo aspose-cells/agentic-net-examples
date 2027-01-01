@@ -1,99 +1,81 @@
-// Title: Validate and correct worksheet TabId values (1‑65535) using Aspose.Cells for .NET
-// Common Searches: C# program to verify Excel worksheet TabId is between 1 and 65535 with Aspose.Cells | How to clamp out‑of‑range TabId values in a workbook using Aspose.Cells .NET | Command‑line tool for fixing invalid worksheet TabId numbers in Excel files via Aspose.Cells | Save Excel workbook only when worksheet TabId adjustments are made in Aspose.Cells | Ensuring legacy Excel compatibility by adjusting worksheet TabId in C#
-// Tags: Aspose.Cells worksheet TabId validation | adjust Excel sheet TabId .NET | clamp TabId range Aspose.Cells | legacy Excel compatibility TabId correction | command‑line workbook TabId fixer
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ValidateTabId
+namespace TabIdValidator
 {
-    // A C# console application that loads an Excel workbook with Aspose.Cells, iterates through each worksheet, checks whether the TabId is outside the 1‑65535 range required for older Excel versions, clamps out‑of‑range values to the nearest valid limit, logs any adjustments, and saves the file only if changes were made or an explicit output path is provided, with full error handling.
     class Program
     {
+        // Minimum and maximum allowed TabId values for legacy Excel compatibility
+        private const int MinTabId = 1;
+        private const int MaxTabId = 65535;
+
         static void Main(string[] args)
         {
+            // Expect two arguments: input workbook path and output workbook path
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: TabIdValidator <inputWorkbookPath> <outputWorkbookPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file '{inputPath}' does not exist.");
+                return;
+            }
+
             try
             {
-                // Validate arguments
-                if (args == null || args.Length == 0)
-                {
-                    Console.WriteLine("Error: No input file specified.");
-                    PrintUsage();
-                    return;
-                }
-
-                string inputPath = args[0];
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                    return;
-                }
-
-                string outputPath;
-                if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
-                {
-                    outputPath = args[1];
-                }
-                else
-                {
-                    // Overwrite the original file after validation
-                    outputPath = inputPath;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                bool anyChanges = false;
+                Console.WriteLine($"Loaded workbook '{Path.GetFileName(inputPath)}' with {workbook.Worksheets.Count} worksheet(s).");
 
-                // Iterate through all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Validate each worksheet's TabId
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
                 {
-                    int originalTabId = sheet.TabId;
-                    if (originalTabId < 1 || originalTabId > 65535)
+                    Worksheet sheet = workbook.Worksheets[i];
+                    int currentTabId = sheet.TabId;
+
+                    if (currentTabId < MinTabId || currentTabId > MaxTabId)
                     {
-                        // Clamp the value to the valid range
-                        int correctedTabId = originalTabId < 1 ? 1 : 65535;
-                        sheet.TabId = correctedTabId;
-                        anyChanges = true;
-                        Console.WriteLine($"Worksheet \"{sheet.Name}\": TabId {originalTabId} is out of range. Adjusted to {correctedTabId}.");
+                        Console.WriteLine($"[Warning] Worksheet '{sheet.Name}' has invalid TabId {currentTabId} (allowed range: {MinTabId}-{MaxTabId}).");
+
+                        // Choose a new TabId that is guaranteed to be within range and unique.
+                        // Here we simply use (i + 1) which is always >=1 and <= worksheet count,
+                        // and therefore well within the allowed range.
+                        int newTabId = i + 1;
+                        sheet.TabId = newTabId;
+
+                        Console.WriteLine($"[Info]    TabId for worksheet '{sheet.Name}' set to {newTabId}.");
                     }
                     else
                     {
-                        Console.WriteLine($"Worksheet \"{sheet.Name}\": TabId {originalTabId} is within the valid range.");
+                        Console.WriteLine($"[OK] Worksheet '{sheet.Name}' TabId {currentTabId} is within the valid range.");
                     }
                 }
 
-                // Save the workbook if any changes were made or if the user explicitly requested an output file
-                if (anyChanges || !string.Equals(inputPath, outputPath, StringComparison.OrdinalIgnoreCase))
+                // Save the workbook with corrected TabIds
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to '{outputPath}' with corrected TabId values.");
+
+                // Optional verification: reload and display TabIds
+                Workbook verificationWorkbook = new Workbook(outputPath);
+                Console.WriteLine("Verification after save:");
+                for (int i = 0; i < verificationWorkbook.Worksheets.Count; i++)
                 {
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-                }
-                else
-                {
-                    Console.WriteLine("No changes required. Workbook not saved.");
+                    Worksheet sheet = verificationWorkbook.Worksheets[i];
+                    Console.WriteLine($"  Worksheet '{sheet.Name}' TabId = {sheet.TabId}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        /// <summary>
-        /// Prints command‑line usage information.
-        /// </summary>
-        private static void PrintUsage()
-        {
-            Console.WriteLine("Usage:");
-            Console.WriteLine("  ValidateTabId.exe <inputWorkbookPath> [outputWorkbookPath]");
-            Console.WriteLine();
-            Console.WriteLine("Parameters:");
-            Console.WriteLine("  <inputWorkbookPath>   Path to the Excel workbook to validate.");
-            Console.WriteLine("  [outputWorkbookPath]  Optional path to save the validated workbook.");
-            Console.WriteLine("                         If omitted, the input file will be overwritten.");
         }
     }
 }

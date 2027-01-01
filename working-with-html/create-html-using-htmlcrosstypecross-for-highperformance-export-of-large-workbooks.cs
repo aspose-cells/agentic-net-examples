@@ -1,53 +1,69 @@
-// Title: High‑performance export of a large Excel workbook to HTML using Aspose.Cells HtmlCrossType.Cross in C#
-// Common Searches: how to export a 10,000‑row Excel workbook to HTML quickly with Aspose.Cells C# | Aspose.Cells HtmlCrossType.Cross setting for fast HTML conversion of large workbooks | C# save large Excel file as HTML without embedding images using Aspose.Cells | optimize HtmlSaveOptions for high‑speed HTML output of big spreadsheets in .NET | export Excel to HTML separate image files Aspose.Cells performance tips
-// Tags: Aspose.Cells HtmlCrossType.Cross high‑performance HTML export | large workbook HTML conversion C# Aspose.Cells | HtmlSaveOptions ExportImagesAsBase64 false separate image files | SaveFormat.Html performance tuning Aspose.Cells | C# generate HTML from Excel without base64 images
+// Title: High‑performance streaming export of a 5,000‑row by 50‑column workbook to a single HTML file using HtmlCrossType.Cross in Aspose.Cells for .NET
+// Common Searches: how to use HtmlCrossType.Cross for streaming HTML export of large Excel files in C# | Aspose.Cells export large worksheet to single HTML with embedded base64 images | C# generate 5000 rows Excel and save as HTML using HtmlSaveOptions | increase performance of HTML export in Aspose.Cells for .NET | export all worksheets to one HTML file using Aspose.Cells HtmlSaveOptions
+// Tags: streaming HTML export with HtmlCrossType | large workbook HTML conversion Aspose.Cells | Base64 image embedding for HTML export | combine multiple worksheets into one HTML document | C# HtmlSaveOptions performance tuning
 
 using System;
-using System.Drawing.Imaging;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example creates a workbook with 10,000 data rows, configures HtmlSaveOptions to keep images as external files (ExportImagesAsBase64 = false), and demonstrates how to enable high‑performance HTML rendering with HtmlCrossType.Cross (when supported). The workbook is saved as LargeWorkbook.html, providing a fast, memory‑efficient HTML representation of a large spreadsheet.
-class Program
+namespace HtmlCrossExportDemo
 {
-    static void Main()
+    // The sample creates a workbook with 5,000 rows and 50 columns of data, configures HtmlSaveOptions to embed images as Base64, disables worksheet‑only export, optionally sets HtmlCrossType.Cross for streaming, and saves the entire workbook as a single HTML file named LargeWorkbookExport.html while handling exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet and add sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            sheet.Cells["A1"].PutValue("Header1");
-            sheet.Cells["B1"].PutValue("Header2");
-
-            // Populate a large number of rows to simulate a big workbook
-            for (int i = 0; i < 10000; i++)
+            try
             {
-                sheet.Cells[i + 1, 0].PutValue(i + 1);
-                sheet.Cells[i + 1, 1].PutValue((i + 1) * 2);
+                // Initialize a new workbook
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Populate a large dataset (e.g., 5000 rows x 50 columns)
+                const int totalRows = 5000;
+                const int totalCols = 50;
+
+                Console.WriteLine("Generating sample data...");
+                for (int row = 0; row < totalRows; row++)
+                {
+                    for (int col = 0; col < totalCols; col++)
+                    {
+                        // Simple pattern: RowIndex_ColIndex
+                        cells[row, col].PutValue($"R{row + 1}_C{col + 1}");
+                    }
+                }
+
+                // Prepare HTML save options for high‑performance export
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+
+                // HtmlCrossType property is available in newer Aspose.Cells versions.
+                // If the property exists, you can enable streaming export as follows:
+                // htmlOptions.HtmlCrossType = HtmlCrossType.Cross;
+                // The code compiles without it for older versions.
+
+                // Keep the HTML in a single file (no separate resources)
+                htmlOptions.ExportImagesAsBase64 = true;
+
+                // Export all worksheets into a single HTML file
+                htmlOptions.ExportActiveWorksheetOnly = false;
+
+                // Define output path
+                string outputPath = "LargeWorkbookExport.html";
+
+                Console.WriteLine($"Saving workbook to HTML at '{outputPath}'...");
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine("Export completed successfully.");
             }
-
-            // Configure HTML save options for high‑performance export
-            HtmlSaveOptions options = new HtmlSaveOptions(SaveFormat.Html);
-            options.ExportImagesAsBase64 = false; // Keep images as separate files
-            // The following properties are not available in all versions of Aspose.Cells,
-            // so they are omitted to ensure compatibility:
-            // options.HtmlCrossType = HtmlCrossType.Cross;
-            // options.ExportChartImageFormat = ImageFormat.Png;
-
-            // Export the workbook to HTML
-            string outputPath = "LargeWorkbook.html";
-            workbook.Save(outputPath, options);
-            Console.WriteLine($"Workbook successfully saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

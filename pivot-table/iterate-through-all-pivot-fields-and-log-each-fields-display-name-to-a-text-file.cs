@@ -1,72 +1,112 @@
-// Title: Log every pivot field’s display name from an Excel workbook to a text file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells iterate all pivot fields and write their display names to a txt file | How to export pivot table field names to a text file with Aspose.Cells in .NET | Save Excel pivot field display names to a log file using Aspose.Cells library | Aspose.Cells code to list row, column, page, and data pivot fields in C# | Write pivot field DisplayName values to a file with Aspose.Cells for .NET
-// Tags: aspocells export pivot field display names | c# iterate pivot tables aspocells | write pivot field names to txt file | log excel pivot fields using Aspose.Cells | pivotfieldcollection enumeration in .NET
+// Title: Log each PivotTable field’s display name to a text file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to write pivot table field names to a txt file | iterate through PivotTable BaseFields and save DisplayName with Aspose.Cells | export pivot field display names to a log file in .NET using Aspose.Cells API | Aspose.Cells .NET sample code for listing pivot table fields to a text document | save Excel pivot table field metadata to a file using Aspose.Cells C#
+// Tags: Aspose.Cells pivot table field enumeration C# | write pivot field display names to text file | BaseFields collection iteration Aspose.Cells | export pivot metadata Aspose.Cells .NET | log Excel pivot fields using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable and PivotField classes
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its pivot tables, and writes the DisplayName of every row, column, page, and data pivot field to a specified text file, creating the output folder if needed and handling common I/O errors.
-class Program
+namespace PivotFieldLogger
 {
-    static void Main()
+    // The example loads (or creates) an Excel workbook, accesses the first worksheet's first PivotTable, iterates over its BaseFields collection, and writes each field's DisplayName to a specified text file while also printing the names to the console.
+    class Program
     {
-        // Path to the Excel file containing pivot tables
-        string excelPath = @"C:\Input\Sample.xlsx";
-
-        // Path to the output text file where field names will be logged
-        string logPath = @"C:\Output\PivotFields.txt";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists
-            if (!File.Exists(excelPath))
-                throw new FileNotFoundException($"Input file not found: {excelPath}");
+            // Paths – adjust as needed
+            string workbookPath = "PivotSample.xlsx";
+            string logPath = "PivotFields.txt";
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(logPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Load the workbook
-            Workbook workbook = new Workbook(excelPath);
-
-            // Prepare a StreamWriter for logging
-            using (StreamWriter writer = new StreamWriter(logPath, false))
+            try
             {
-                // Iterate through each worksheet in the workbook
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Load existing workbook or create a sample one if it does not exist
+                Workbook workbook;
+                if (File.Exists(workbookPath))
                 {
-                    // Iterate through each pivot table on the worksheet
-                    foreach (PivotTable pivotTable in sheet.PivotTables)
-                    {
-                        // Helper local function to write field names from a collection
-                        void WriteFields(PivotFieldCollection fields)
-                        {
-                            if (fields == null) return;
-                            foreach (PivotField field in fields)
-                            {
-                                // Write the display name of the field to the log file
-                                writer.WriteLine(field.DisplayName);
-                            }
-                        }
+                    workbook = new Workbook(workbookPath);
+                }
+                else
+                {
+                    workbook = CreateSampleWorkbookWithPivot();
+                    workbook.Save(workbookPath);
+                    Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(workbookPath)}'.");
+                }
 
-                        // Write fields from all possible collections
-                        WriteFields(pivotTable.RowFields);
-                        WriteFields(pivotTable.ColumnFields);
-                        WriteFields(pivotTable.PageFields);
-                        WriteFields(pivotTable.DataFields);
+                // Assume the first worksheet contains the pivot table
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one pivot table
+                if (sheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found in the worksheet.");
+                    return;
+                }
+
+                // Get the first pivot table (you can adjust the index or name as required)
+                PivotTable pivot = sheet.PivotTables[0];
+
+                // Open the log file for writing
+                using (StreamWriter writer = new StreamWriter(logPath, false))
+                {
+                    // Iterate through all base fields (this collection contains every field used by the pivot table)
+                    foreach (PivotField field in pivot.BaseFields)
+                    {
+                        // Write the display name of each field to the file
+                        writer.WriteLine(field.DisplayName);
+                        Console.WriteLine($"Logged field: {field.DisplayName}");
                     }
+                }
+
+                Console.WriteLine($"All pivot field display names have been written to '{Path.GetFullPath(logPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <returns>A Workbook instance containing a pivot table.</returns>
+        private static Workbook CreateSampleWorkbookWithPivot()
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Sample data
+            string[,] data = new string[,]
+            {
+                { "Product", "Category", "Quantity" },
+                { "Apple",   "Fruit",    "10" },
+                { "Banana",  "Fruit",    "15" },
+                { "Carrot",  "Vegetable","20" },
+                { "Lettuce", "Vegetable","12" }
+            };
+
+            // Populate cells
+            for (int r = 0; r < data.GetLength(0); r++)
+            {
+                for (int c = 0; c < data.GetLength(1); c++)
+                {
+                    cells[r, c].PutValue(data[r, c]);
                 }
             }
 
-            Console.WriteLine("Pivot field display names have been logged to: " + logPath);
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            // Add a pivot table covering the data range
+            int pivotIndex = ws.PivotTables.Add("=Sheet1!A1:C5", "E3", "SamplePivot");
+            PivotTable pivot = ws.PivotTables[pivotIndex];
+
+            // Configure fields
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+            // Refresh and calculate
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            return wb;
         }
     }
 }

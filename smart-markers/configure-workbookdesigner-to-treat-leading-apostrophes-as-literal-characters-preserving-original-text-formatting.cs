@@ -1,59 +1,92 @@
-// Title: Preserving a leading apostrophe in WorkbookDesigner smart‑marker mail merge with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells WorkbookDesigner keep leading apostrophe in merged cell C# | set DesignerOptions PreserveLeadingApostrophe for smart markers Aspose.Cells | C# mail merge Excel output retain leading single quote using Aspose.Cells | how to prevent Aspose.Cells from stripping leading apostrophe during merge | smart marker literal apostrophe issue Aspose.Cells .NET
-// Tags: WorkbookDesigner PreserveLeadingApostrophe setting | Aspose.Cells DesignerOptions leading apostrophe handling | smart marker mail merge literal apostrophe | C# Excel export preserve leading single quote | Aspose.Cells smart markers apostrophe preservation
+// Title: Preserve leading apostrophes in Excel cells when using WorkbookDesigner smart markers with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells WorkbookDesigner keep leading single quote in cell values | C# smart markers preserve apostrophe prefix in generated Excel file | disable QuotePrefixToStyle in Aspose.Cells to treat apostrophe as literal | how to prevent Aspose.Cells from stripping leading apostrophe during smart marker processing | example of using WorkbookDesigner with data containing leading apostrophes
+// Tags: WorkbookDesigner QuotePrefixToStyle configuration | smart markers leading apostrophe handling | Aspose.Cells preserve Excel cell prefix | C# Aspose.Cells data source apostrophe | Excel export literal single quote Aspose
 
-using Aspose.Cells;
-using Aspose.Cells.Tables;
 using System;
 using System.Data;
-using System.IO;
+using Aspose.Cells;
 
-// The sample loads or creates an Excel workbook, inserts a smart‑marker "&=EmployeeName", supplies a DataTable where the EmployeeName value starts with an apostrophe, processes the mail merge with WorkbookDesigner, and saves the result, showing how to retain the leading apostrophe in the merged cell.
-class Program
+namespace WorkbookDesignerApostropheDemo
 {
-    static void Main()
+    // The example demonstrates how to set Workbook.Settings.QuotePrefixToStyle to false so that leading apostrophes are retained as literal characters when WorkbookDesigner processes smart markers. It creates a template, binds a DataTable with values that start with an apostrophe, processes the markers, outputs the resulting cell values, and saves the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-                // Add a simple placeholder sheet with a merge field for demonstration.
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and configure it to treat leading
+                //    apostrophes as literal characters.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+
+                // When QuotePrefixToStyle is false, a leading single quote is kept
+                // as part of the cell's string value instead of being interpreted
+                // as a formatting flag.
+                workbook.Settings.QuotePrefixToStyle = false;
+
+                // ------------------------------------------------------------
+                // 2. Build a simple template with a smart marker.
+                // ------------------------------------------------------------
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("&=EmployeeName");
+                sheet.Name = "DataSheet";
+
+                // Header
+                sheet.Cells["A1"].PutValue("Name");
+
+                // Smart marker that will be replaced by the data source values.
+                // The marker syntax "&=Data.Name" tells WorkbookDesigner to insert
+                // the value of the "Name" column from the data source named "Data".
+                sheet.Cells["A2"].PutValue("&=Data.Name");
+
+                // ------------------------------------------------------------
+                // 3. Prepare a data source that contains values starting with an
+                //    apostrophe. These values should appear in the final workbook
+                //    exactly as they are (including the leading apostrophe).
+                // ------------------------------------------------------------
+                DataTable dataTable = new DataTable("Data");
+                dataTable.Columns.Add("Name", typeof(string));
+
+                // Add rows with leading apostrophes.
+                dataTable.Rows.Add("'John");
+                dataTable.Rows.Add("'Doe");
+                dataTable.Rows.Add("'Alice");
+
+                // ------------------------------------------------------------
+                // 4. Set up WorkbookDesigner, bind the data source, and process.
+                // ------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(dataTable);
+                // Process the smart markers. The boolean parameter indicates whether
+                // to preserve empty strings as nulls – we keep the default (false).
+                designer.Process();
+
+                // ------------------------------------------------------------
+                // 5. Verify the result by reading back the populated cells.
+                // ------------------------------------------------------------
+                Console.WriteLine("Resulting cell values after processing:");
+                for (int row = 1; row <= dataTable.Rows.Count; row++)
+                {
+                    string cellAddress = $"A{row + 1}";
+                    string cellValue = sheet.Cells[cellAddress].StringValue;
+                    Console.WriteLine($"{cellAddress}: {cellValue}");
+                }
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook to disk.
+                // ------------------------------------------------------------
+                string outputPath = "WorkbookDesigner_ApostropheDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
             }
-
-            // Initialize WorkbookDesigner with the loaded workbook.
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-
-            // Prepare data source containing a value with a leading apostrophe.
-            DataTable dt = new DataTable();
-            dt.Columns.Add("EmployeeName", typeof(string));
-            dt.Rows.Add("'Alice"); // The apostrophe should appear in the final cell.
-
-            // Assign the data source to the designer.
-            designer.SetDataSource(dt);
-
-            // Perform the mail‑merge processing.
-            designer.Process();
-
-            // Save the resulting workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Any unexpected exception will be printed to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

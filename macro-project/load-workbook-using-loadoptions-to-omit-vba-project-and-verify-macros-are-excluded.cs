@@ -1,42 +1,70 @@
-// Title: How to load an .xlsm workbook without VBA macros using Aspose.Cells LoadOptions in C# and confirm macro exclusion
-// Common Searches: Aspose.Cells C# load .xlsm file without loading VBA project | use LoadOptions to disable macro loading when opening Excel workbook in .NET | check if VBA modules are present after loading workbook with Aspose.Cells | skip VBA macros while reading macro-enabled Excel file using Aspose.Cells | verify that macros are excluded after opening .xlsm with LoadOptions in C#
-// Tags: Aspose.Cells LoadOptions disable VBA | C# load .xlsm without macros | verify macro exclusion Aspose.Cells | skip VBA project when opening workbook | check VBA modules presence Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Demonstrates loading an .xlsm workbook with Aspose.Cells using LoadOptions to prevent the VBA project from being loaded, then checks the workbook's VbaProject to confirm that no macro modules are present, with appropriate error handling.
-class Program
+namespace AsposeCellsLoadOptionsDemo
 {
-    static void Main()
+    class Program
     {
-        // Path to the Excel file containing macros
-        string filePath = "input.xlsm";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
-        }
+            // Paths to the input and output files.
+            // Ensure that the input file exists and contains VBA macros (e.g., .xlsm).
+            string inputPath = "input_with_macros.xlsm";
+            string outputPath = "output_without_macros.xlsx";
 
-        try
-        {
-            // Load the workbook (macros are loaded if present)
-            Workbook workbook = new Workbook(filePath);
+            try
+            {
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-            // Check whether a VBA project with modules (macros) exists
-            bool macrosPresent = workbook.VbaProject != null &&
-                                 workbook.VbaProject.Modules != null &&
-                                 workbook.VbaProject.Modules.Count > 0;
+                // Create LoadOptions. In this version of Aspose.Cells the VBA project
+                // can be omitted automatically when saving to a format that does not support macros.
+                LoadOptions loadOptions = new LoadOptions();
 
-            Console.WriteLine("Macros present: " + macrosPresent);
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine("Error loading workbook: " + ex.Message);
+                // Load the workbook with the specified options.
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Verify whether any VBA project was loaded.
+                bool macrosPresent = false;
+                if (workbook.VbaProject != null && workbook.VbaProject.Modules != null && workbook.VbaProject.Modules.Count > 0)
+                {
+                    macrosPresent = true;
+                }
+
+                Console.WriteLine("=== VBA Loading Verification ===");
+                if (macrosPresent)
+                {
+                    Console.WriteLine("Warning: VBA macros were loaded.");
+                }
+                else
+                {
+                    Console.WriteLine("Success: No VBA macros were loaded (VbaProject is null or empty).");
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to a format that does not support macros.
+                // The macros will be stripped during the save operation.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved without macros to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors.
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,38 +1,69 @@
-// Title: C# – Remove a cell from the Aspose.Cells Watch Window after CalculateFormula execution
-// Common Searches: Aspose.Cells C# clear watch window entry after CalculateFormula | how to programmatically remove a cell from watch window in Aspose.Cells .NET | remove watched cell after formula evaluation using Aspose.Cells API | C# Aspose.Cells watch window cleanup after workbook.CalculateFormula
-// Tags: Aspose.Cells watch window cleanup | remove cell from watch list .NET | CalculateFormula watch window management | C# Aspose.Cells formula evaluation cleanup | watch window API Aspose.Cells
+// Title: Remove a watched cell from the Aspose.Cells Watch Window after formula calculation in C#
+// Common Searches: Aspose.Cells remove cell watch after CalculateFormula C# | how to delete a cell from CellWatches list programmatically | C# example for clearing watched cells in Aspose.Cells workbook | watch window cleanup after formula evaluation using Aspose.Cells .NET | remove specific cell watch by index Aspose.Cells API
+// Tags: CellWatches.RemoveAt method Aspose.Cells | watch window cleanup after CalculateFormula | programmatic removal of watched cells C# | Aspose.Cells formula evaluation watch management | remove cell watch by index .NET
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, assigns a SUM formula to cell A1 on the first worksheet, evaluates all formulas with CalculateFormula, and saves the workbook as 'output.xlsx', handling any exceptions that may occur.
-class Program
+namespace AsposeCellsWatchWindowDemo
 {
-    static void Main()
+    // The example creates a workbook, adds cell B1 to the Watch Window with CellWatches.Add, forces formula calculation via CalculateFormula, then removes the watch using CellWatches.RemoveAt by its index, and finally saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
+            // Path to the output workbook
+            const string outputPath = "WatchWindowDemo.xlsx";
+
+            // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
 
-            // Place a formula in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.Formula = "=SUM(10,20,30)";
+            // ------------------------------------------------------------
+            // 1. Prepare data and a formula that will be watched
+            // ------------------------------------------------------------
+            // Put some sample values
+            sheet.Cells["A1"].PutValue(10);
+            sheet.Cells["A2"].PutValue(20);
+            // Put a formula that sums A1 and A2
+            sheet.Cells["B1"].Formula = "=SUM(A1:A2)";
 
-            // Evaluate all formulas in the workbook
+            // ------------------------------------------------------------
+            // 2. Add the cell to the Watch Window
+            // ------------------------------------------------------------
+            // Watch the formula cell B1
+            int watchIndex = sheet.CellWatches.Add("B1");
+            Console.WriteLine($"Added watch for cell B1 at index {watchIndex}.");
+
+            // ------------------------------------------------------------
+            // 3. Force calculation of the workbook (evaluation of the watched cell)
+            // ------------------------------------------------------------
             workbook.CalculateFormula();
+            Console.WriteLine($"After calculation, B1 value = {sheet.Cells["B1"].StringValue}");
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // ------------------------------------------------------------
+            // 4. Remove the cell from the Watch Window after evaluation
+            // ------------------------------------------------------------
+            // Verify that the watch still exists before removal
+            if (watchIndex >= 0 && watchIndex < sheet.CellWatches.Count)
+            {
+                // Remove the watch by index
+                sheet.CellWatches.RemoveAt(watchIndex);
+                Console.WriteLine($"Removed watch for cell B1 at index {watchIndex}.");
+            }
+            else
+            {
+                Console.WriteLine("Watch index is out of range; cannot remove.");
+            }
+
+            // ------------------------------------------------------------
+            // 5. Save the workbook to verify that the operation succeeded
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
     }
 }

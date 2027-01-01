@@ -1,43 +1,58 @@
-// Title: Load an Excel workbook and retrieve the address string of range A1:C5 with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load workbook and get range address A1:C5 | How to use Aspose.Cells CreateRange to obtain RefersTo string in .NET | Reading the address of a specific cell range from an Excel file using Aspose.Cells | Aspose.Cells example for extracting range address without opening Excel | Retrieve Excel range address programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells load workbook | Aspose.Cells create range A1:C5 | Aspose.Cells RefersTo property | C# extract Excel range address | Aspose.Cells range address string
+// Title: How to load an Excel workbook and read the address of a specific cell range (A1:C5) using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells load workbook and get address of range A1:C5 | Retrieve Excel range address string with Aspose.Cells .NET API | How to use Worksheet.Cells.CreateRange to obtain range address in C# | Aspose.Cells get range address without iterating cells | Read address of a defined range from an existing .xlsx file using Aspose.Cells
+// Tags: Aspose.Cells load workbook .NET | Worksheet.Cells.CreateRange example | Excel range address property C# | Aspose.Cells get range address string | Read range address from .xlsx file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample verifies the presence of an input.xlsx file, loads it into an Aspose.Cells Workbook, creates a range covering cells A1:C5 on the first worksheet, obtains the range's address via the RefersTo property, and prints the address to the console.
+// The sample program loads an existing Excel file (or creates one if missing), accesses the first worksheet, creates a range covering cells A1:C5 with Worksheet.Cells.CreateRange, reads the range's Address property to obtain the string "A1:C5", and prints the address to the console.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
+        // Path to the Excel file.
+        string workbookPath = "sample.xlsx";
+
+        // Ensure the workbook exists; create a simple one if missing.
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"File \"{workbookPath}\" not found. Creating a new workbook for demonstration.");
+            Workbook tempWorkbook = new Workbook();
+            Worksheet tempSheet = tempWorkbook.Worksheets[0];
+
+            // Populate some sample data.
+            tempSheet.Cells["A1"].PutValue("Demo");
+            tempSheet.Cells["B2"].PutValue(123);
+            tempSheet.Cells["C3"].PutValue(DateTime.Now);
+
+            // Save the temporary workbook.
+            tempWorkbook.Save(workbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Created workbook \"{workbookPath}\".");
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
+            // Load the workbook.
+            Workbook workbook = new Workbook(workbookPath);
+            Console.WriteLine($"Workbook \"{workbookPath}\" loaded successfully.");
 
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Create a range that refers to cells A1:C5 in the first worksheet
-            // Use the fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range
-            Aspose.Cells.Range range = workbook.Worksheets[0].Cells.CreateRange("A1:C5");
+            // Create a range representing cells A1:C5.
+            // Use the fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range.
+            Aspose.Cells.Range range = worksheet.Cells.CreateRange("A1:C5");
 
-            // Obtain the address string of the range (e.g., "A1:C5")
-            string address = range.RefersTo;
+            // Get the address string of the range.
+            string address = range.Address; // Returns "A1:C5"
 
-            // Output the address
-            Console.WriteLine(address);
+            // Output the address.
+            Console.WriteLine($"The address of the range is: {address}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected exceptions and display a friendly message
+            // Report any runtime errors.
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

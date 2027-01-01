@@ -1,71 +1,96 @@
-// Title: Export an Excel chart to a high‑resolution JPEG file using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export chart as 300 DPI JPEG for PowerPoint | how to increase chart image resolution with Aspose.Cells ImageOrPrintOptions | save Excel chart to high resolution JPEG using chart.ToImage method | Aspose.Cells example for setting DPI when exporting chart to image | export first worksheet chart to JPEG with custom DPI in .NET
-// Tags: Aspose.Cells chart JPEG export | ImageOrPrintOptions high DPI | C# chart rendering to image | Excel chart export for PowerPoint | Aspose.Cells ToImage method
-
 using System;
-using System.Drawing.Imaging;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 using Aspose.Cells.Rendering;
 
-// The sample loads a workbook, retrieves the first chart, configures ImageOrPrintOptions with 300 DPI horizontal and vertical resolution, and exports the chart directly to a JPEG file suitable for high‑quality PowerPoint slides.
-class Program
+namespace ExportChartToHighResJpeg
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "ChartHighRes.jpg";
+            // Paths for the source Excel file and the output JPEG image
+            string excelPath = "ChartData.xlsx";
+            string jpegPath = "ChartHighRes.jpg";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                // Ensure the source workbook exists; if not, create a sample workbook with a chart
+                if (!File.Exists(excelPath))
+                {
+                    CreateSampleWorkbookWithChart(excelPath);
+                    Console.WriteLine($"Sample workbook created at '{excelPath}'.");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Verify that the worksheet contains at least one chart
+                if (worksheet.Charts.Count == 0)
+                {
+                    Console.WriteLine("No charts found in the worksheet. Exiting.");
+                    return;
+                }
+
+                // Get the first chart (you can adjust the index as needed)
+                Chart chart = worksheet.Charts[0];
+
+                // Configure high‑resolution image options
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Jpeg,          // JPEG format
+                    HorizontalResolution = 300,          // 300 DPI horizontal
+                    VerticalResolution = 300,            // 300 DPI vertical
+                    Quality = 90                         // JPEG quality (0‑100)
+                };
+
+                // Export the chart to a high‑resolution JPEG file
+                chart.ToImage(jpegPath, options);
+                Console.WriteLine($"Chart successfully exported to high‑resolution JPEG at '{jpegPath}'.");
             }
-
-            // Load the workbook that contains the chart
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the workbook has at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("The workbook does not contain any worksheets.");
-                return;
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet has at least one chart
-            if (worksheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found on the first worksheet.");
-                return;
-            }
-
-            // Retrieve the first chart on the worksheet (adjust index if needed)
-            Chart chart = worksheet.Charts[0];
-
-            // Configure image options for high‑resolution output
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                HorizontalResolution = 300, // DPI – increase for higher resolution
-                VerticalResolution = 300,   // DPI – increase for higher resolution
-                Transparent = false         // Opaque background
-                // ImageFormat is inferred from the output file extension
-            };
-
-            // Export the chart directly to a file using the configured options
-            chart.ToImage(outputPath, imgOptions);
-
-            Console.WriteLine($"Chart exported successfully to \"{outputPath}\".");
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Creates a simple workbook with sample data and a column chart.
+        /// This method is used only when the expected source Excel file does not exist.
+        /// </summary>
+        /// <param name="filePath">Full path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbookWithChart(string filePath)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Create a new workbook and get the first worksheet
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["A2"].PutValue("Q1");
+            ws.Cells["A3"].PutValue("Q2");
+            ws.Cells["A4"].PutValue("Q3");
+            ws.Cells["A5"].PutValue("Q4");
+
+            ws.Cells["B1"].PutValue("Sales");
+            ws.Cells["B2"].PutValue(15000);
+            ws.Cells["B3"].PutValue(20000);
+            ws.Cells["B4"].PutValue(18000);
+            ws.Cells["B5"].PutValue(22000);
+
+            // Add a column chart covering the data range
+            int chartIndex = ws.Charts.Add(ChartType.Column, 7, 0, 20, 10);
+            Chart chart = ws.Charts[chartIndex];
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
+            chart.Title.Text = "Quarterly Sales";
+
+            // Save the workbook
+            wb.Save(filePath);
         }
     }
 }

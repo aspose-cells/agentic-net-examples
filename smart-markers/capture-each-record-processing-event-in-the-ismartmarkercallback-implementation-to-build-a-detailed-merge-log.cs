@@ -1,96 +1,89 @@
-// Title: Log each smart‑marker record during a WorkbookDesigner merge using ISmartMarkerCallBack in C# (Aspose.Cells)
-// Common Searches: C# Aspose.Cells how to capture smart marker processing events with ISmartMarkerCallBack | example of logging smart marker merge details to a text file using WorkbookDesigner | record‑level merge log for smart markers in Aspose.Cells .NET | write custom ISmartMarkerCallBack to output sheet row column information | save smart marker processing log as UTF‑8 file in an Aspose.Cells application
-// Tags: ISmartMarkerCallBack merge logging C# | smart marker processing callback Aspose.Cells | record level smart marker event capture | write smart marker merge log to UTF-8 file | WorkbookDesigner custom callback example
+// Title: Capture smart marker merge events with ISmartMarkerCallBack and write a detailed log file using Aspose.Cells for .NET
+// Common Searches: how to implement ISmartMarkerCallBack to log smart marker merges in Aspose.Cells C# | record sheet row and column indices for each smart marker processed with WorkbookDesigner | save smart marker merge details to a text file using Aspose.Cells .NET API | debug smart marker processing by capturing callback data in Aspose.Cells | log smart marker merge operations to console and file in C# Aspose.Cells example
+// Tags: ISmartMarkerCallBack merge logging | smart marker processing callback Aspose.Cells | log smart marker sheet row column indices | export merge details to txt file C# | WorkbookDesigner data source binding smart markers
 
 using System;
+using System.Collections.Generic;
 using System.Data;
-using System.Text;
 using System.IO;
 using Aspose.Cells;
 
-namespace SmartMarkerMergeLogger
+namespace SmartMarkerLoggingDemo
 {
-    // Implementation of ISmartMarkerCallBack to capture processing events
-    // The sample implements ISmartMarkerCallBack to record sheet index, row index, column index, table name, and column name for every smart marker processed by WorkbookDesigner. Log entries are accumulated in a StringBuilder, exposed via GetLog(), and can be written to a UTF‑8 text file. The example shows creating a template workbook, populating a DataTable, assigning the custom MergeLogger as the designer callback, processing the smart markers, saving the merged workbook, and outputting the detailed merge log.
+    // Implementation of the ISmartMarkerCallBack interface that records every processing event.
+    // The example defines a MergeLogger class that implements ISmartMarkerCallBack. For every smart marker processed, it records the sheet, row, column, table name, and column name, writes the entry to the console, and stores it in a read‑only list. The logger is assigned to WorkbookDesigner, which processes a DataTable bound to the markers, saves the merged workbook as an XLSX file, and writes the collected log to a text file.
     public class MergeLogger : ISmartMarkerCallBack
     {
-        private readonly StringBuilder _logBuilder = new StringBuilder();
+        private readonly List<string> _entries = new List<string>();
 
-        // This method is called by WorkbookDesigner for each smart marker record processed
+        // This method is called by Aspose.Cells for each smart marker that is processed.
         public void Process(int sheetIndex, int rowIndex, int colIndex, string tableName, string columnName)
         {
-            // Build a detailed log entry
-            string entry = $"Processed Record - SheetIndex: {sheetIndex}, RowIndex: {rowIndex}, ColumnIndex: {colIndex}, Table: \"{tableName}\", Column: \"{columnName}\"";
-            _logBuilder.AppendLine(entry);
+            string entry = $"Sheet:{sheetIndex}, Row:{rowIndex}, Column:{colIndex}, Table:\"{tableName}\", Column:\"{columnName}\"";
+            _entries.Add(entry);
+            // Also write to console for immediate feedback.
+            Console.WriteLine(entry);
         }
 
-        // Retrieve the accumulated log as a string
-        public string GetLog()
-        {
-            return _logBuilder.ToString();
-        }
-
-        // Optionally write the log to a file
-        public void WriteLogToFile(string filePath)
-        {
-            File.WriteAllText(filePath, GetLog(), Encoding.UTF8);
-        }
+        // Expose the collected log as a read‑only list.
+        public IReadOnlyList<string> Log => _entries.AsReadOnly();
     }
 
     class Program
     {
         static void Main(string[] args)
         {
-            // Initialize the WorkbookDesigner
-            WorkbookDesigner designer = new WorkbookDesigner();
+            try
+            {
+                // 1. Prepare a workbook with smart markers.
+                WorkbookDesigner designer = new WorkbookDesigner();
+                Workbook workbook = new Workbook(); // creates an empty workbook
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Create a new workbook (template) in memory
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+                // Insert smart markers that reference a table named "Table1".
+                sheet.Cells["A1"].PutValue("&=$Table1.Column1");
+                sheet.Cells["A2"].PutValue("&=$Table1.Column2");
+                sheet.Cells["B1"].PutValue("Static Text"); // just to show mixed content
 
-            // Insert smart markers into the worksheet.
-            // The syntax "&=$Table1.Column1" tells Aspose.Cells to replace this cell with data from Table1.Column1.
-            sheet.Cells["A1"].PutValue("&=$Table1.Column1");
-            sheet.Cells["A2"].PutValue("&=$Table1.Column2");
-            sheet.Cells["A3"].PutValue("&=$Table1.Column3");
+                // Assign the workbook to the designer.
+                designer.Workbook = workbook;
 
-            // Assign the workbook to the designer
-            designer.Workbook = workbook;
+                // 2. Set up the merge logger and attach it to the designer.
+                MergeLogger logger = new MergeLogger();
+                designer.CallBack = logger;
 
-            // Prepare a DataTable as the data source
-            DataTable dataTable = new DataTable("Table1");
-            dataTable.Columns.Add("Column1", typeof(string));
-            dataTable.Columns.Add("Column2", typeof(string));
-            dataTable.Columns.Add("Column3", typeof(string));
+                // 3. Create a DataTable that matches the smart marker references.
+                DataTable dataTable = new DataTable("Table1");
+                dataTable.Columns.Add("Column1", typeof(string));
+                dataTable.Columns.Add("Column2", typeof(string));
 
-            // Add sample rows
-            dataTable.Rows.Add("Row1-Value1", "Row1-Value2", "Row1-Value3");
-            dataTable.Rows.Add("Row2-Value1", "Row2-Value2", "Row2-Value3");
-            dataTable.Rows.Add("Row3-Value1", "Row3-Value2", "Row3-Value3");
+                // Populate the table with sample rows.
+                dataTable.Rows.Add("First Row - Col1", "First Row - Col2");
+                dataTable.Rows.Add("Second Row - Col1", "Second Row - Col2");
+                dataTable.Rows.Add("Third Row - Col1", "Third Row - Col2");
 
-            // Set the data source for the designer
-            designer.SetDataSource(dataTable);
+                // 4. Bind the data source to the designer.
+                designer.SetDataSource(dataTable);
 
-            // Create and assign the callback logger
-            MergeLogger logger = new MergeLogger();
-            designer.CallBack = logger;
+                // 5. Process the smart markers. The 'false' argument means unrecognized markers are not preserved.
+                designer.Process(false);
 
-            // Process the smart markers. 'false' means unrecognized markers will not be preserved.
-            designer.Process(false);
+                // 6. Save the resulting workbook.
+                string outputWorkbookPath = "MergedOutput.xlsx";
+                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputWorkbookPath}\".");
 
-            // Save the processed workbook
-            string outputWorkbookPath = "MergedOutput.xlsx";
-            designer.Workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to \"{outputWorkbookPath}\".");
-
-            // Output the detailed merge log to console
-            Console.WriteLine("\n--- Smart Marker Merge Log ---");
-            Console.WriteLine(logger.GetLog());
-
-            // Optionally write the log to a text file
-            string logFilePath = "merge_log.txt";
-            logger.WriteLogToFile(logFilePath);
-            Console.WriteLine($"Merge log written to \"{logFilePath}\".");
+                // 7. Write the detailed merge log to a text file.
+                string logPath = "MergeLog.txt";
+                File.WriteAllLines(logPath, logger.Log);
+                Console.WriteLine($"Merge log written to \"{logPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected error should be reported; do not hide failures.
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.ToString());
+            }
         }
     }
 }

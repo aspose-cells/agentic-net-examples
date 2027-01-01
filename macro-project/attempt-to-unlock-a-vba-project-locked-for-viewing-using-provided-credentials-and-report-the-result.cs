@@ -1,71 +1,92 @@
-// Title: How to unlock a VBA project locked for view in an .xlsm workbook using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net c# unlock VBA project locked for view in macro-enabled workbook with Aspose.Cells | remove VBA view lock from .xlsm file programmatically using Aspose.Cells | validate VBA project password and unlock it using Aspose.Cells VbaProject API | how to use VbaProject.Protect to disable view protection in C# | save unlocked macro-enabled workbook after removing VBA password with Aspose.Cells
-// Tags: Aspose.Cells VbaProject view lock removal | C# validate VBA password Aspose.Cells | VbaProject.Protect to disable view protection | save macro-enabled workbook after unlocking VBA | IsLockedForView property usage
+// Title: How to unlock a VBA project locked for viewing in a macro‑enabled Excel (.xlsm) file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unlock VBA project locked for view in .xlsm | remove VBA view protection from macro-enabled workbook using Aspose.Cells | Aspose.Cells VbaProject.Protect false password to unlock VBA project | programmatically unlock VBA project in Excel file with Aspose.Cells .NET | unlock VBA project without password using Aspose.Cells C#
+// Tags: unlock VBA project using Aspose.Cells C# | remove view lock from .xlsm with VbaProject.Protect | Aspose.Cells VBA project protection removal | programmatic VBA view protection disable in .NET | VbaProject.Protect method unlock example
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The example loads a macro‑enabled .xlsm workbook, checks the IsLockedForView flag of its VbaProject, validates a supplied password with ValidatePassword, removes the view lock by calling VbaProject.Protect(false, null), and saves the workbook with the VBA project unlocked.
+// The example loads a macro‑enabled Excel workbook, checks if it contains a VBA project and whether it is locked for viewing, then calls VbaProject.Protect(false, password) (or null) to remove the view lock, saves the workbook as a new *_unlocked.xlsm file, reloads it to verify the unlock, and reports the result.
 class Program
 {
     static void Main(string[] args)
     {
-        // Path to the macro‑enabled workbook that contains a locked VBA project.
-        // Adjust the path as needed for your environment.
-        string inputPath = "LockedVbaProject.xlsm";
+        if (args.Length == 0)
+        {
+            Console.WriteLine("Please provide the path to a macro-enabled Excel file (e.g., *.xlsm).");
+            return;
+        }
 
-        // Password that should unlock the VBA project.
-        // In a real scenario this could be supplied via command line, config, etc.
-        string password = "password123";
+        string filePath = args[0];
+        string password = args.Length > 1 ? args[1] : null;
 
-        // Output path after attempting to unlock.
-        string outputPath = "UnlockedVbaProject.xlsm";
+        if (!File.Exists(filePath))
+        {
+            Console.WriteLine($"File not found: {filePath}");
+            return;
+        }
 
         try
         {
-            // Load the workbook.
-            Workbook workbook = new Workbook(inputPath);
+            // Load the workbook (auto-detect format)
+            Workbook workbook = new Workbook(filePath);
 
-            // Access the VBA project.
+            // Ensure the workbook actually contains a VBA project
             VbaProject vbaProject = workbook.VbaProject;
+            if (vbaProject == null)
+            {
+                Console.WriteLine("The workbook does not contain a VBA project.");
+                return;
+            }
 
-            // Report initial lock state.
-            Console.WriteLine($"Is VBA project locked for view? {vbaProject.IsLockedForView}");
+            Console.WriteLine($"Initial VBA lock state: IsLockedForView = {vbaProject.IsLockedForView}");
 
-            // If it is not locked, nothing more to do.
+            // If the project is not locked, nothing to do
             if (!vbaProject.IsLockedForView)
             {
-                Console.WriteLine("VBA project is already unlocked.");
-                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine("VBA project is already unlocked for viewing.");
                 return;
             }
 
-            // Validate the supplied password.
-            bool passwordValid = vbaProject.ValidatePassword(password);
-            Console.WriteLine($"Password validation result: {passwordValid}");
-
-            if (!passwordValid)
+            // Attempt to unlock
+            // According to Aspose.Cells API, calling Protect with islockedForViewing = false
+            // and a correct password (or null/empty to remove protection) will unlock it.
+            // If a password is required, supply it; otherwise pass null.
+            try
             {
-                Console.WriteLine("Provided password is incorrect. Cannot unlock the VBA project.");
-                return;
+                if (!string.IsNullOrEmpty(password))
+                {
+                    // Provide the password and indicate we do NOT want to lock for viewing
+                    vbaProject.Protect(false, password);
+                }
+                else
+                {
+                    // No password supplied – attempt to remove protection
+                    vbaProject.Protect(false, null);
+                }
+
+                // Save to a temporary file to persist changes
+                string tempPath = Path.Combine(Path.GetDirectoryName(filePath),
+                                               Path.GetFileNameWithoutExtension(filePath) + "_unlocked.xlsm");
+                workbook.Save(tempPath, SaveFormat.Xlsm);
+
+                // Reload to verify the state
+                Workbook verifyWb = new Workbook(tempPath);
+                bool unlocked = !verifyWb.VbaProject.IsLockedForView;
+
+                Console.WriteLine(unlocked
+                    ? $"Success: VBA project unlocked. Saved as {tempPath}"
+                    : "Failed: VBA project is still locked after attempted unlock.");
             }
-
-            // Unlock the project. According to the API, calling Protect with
-            // islockedForViewing = false and password = null removes the lock.
-            vbaProject.Protect(false, null);
-            Console.WriteLine("VBA project unlocked successfully.");
-
-            // Verify that the lock has been removed.
-            Console.WriteLine($"Is VBA project still locked for view? {vbaProject.IsLockedForView}");
-
-            // Save the workbook with the unlocked VBA project.
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            catch (Exception unlockEx)
+            {
+                Console.WriteLine($"Error while attempting to unlock VBA project: {unlockEx.Message}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 }

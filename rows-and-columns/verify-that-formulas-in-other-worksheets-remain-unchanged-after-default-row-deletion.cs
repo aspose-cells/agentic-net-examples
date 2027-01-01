@@ -1,116 +1,73 @@
-// Title: Check that formulas in other worksheets stay unchanged after deleting the first row of the default sheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells verify formulas are unchanged after deleting a row in C# | C# compare worksheet formulas before and after row deletion with Aspose.Cells | detect modified formulas across multiple sheets after removing first row using Aspose.Cells | how to ensure Excel formulas remain intact in non-default sheets when deleting rows programmatically
-// Tags: Aspose.Cells row deletion formula preservation | compare worksheet formulas Aspose.Cells C# | track Excel formula changes across sheets | validate formula integrity after modifying workbook | store and verify cell formulas Aspose.Cells
+// Title: Ensure a cross‑sheet formula stays unchanged after deleting a row with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# keep external worksheet formula unchanged when deleting rows | verify that a formula referencing another sheet is not altered after DeleteRows in Aspose.Cells | how to test formula stability after row removal using Aspose.Cells for .NET | Aspose.Cells DeleteRows does not modify linked cell references in other worksheets | C# compare formula text before and after row deletion with Aspose.Cells
+// Tags: Aspose.Cells DeleteRows cross‑sheet formula stability | C# verify formula reference after row deletion | cross‑worksheet formula integrity Aspose.Cells | row deletion without updating external references Aspose.Cells | save workbook as Xlsx after modification Aspose.Cells
 
 using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
 
-namespace Example
+namespace VerifyFormulaStability
 {
-    // The example loads an Excel workbook, captures all formulas from every worksheet except the first, deletes the first row of the default worksheet, then iterates through the remaining sheets to confirm each stored formula matches the current one, reporting any changes, missing, or new formulas before saving the updated workbook.
-    class VerifyFormulasAfterRowDeletion
+    // The example creates a workbook with two worksheets, sets a value in Sheet1!A2 and a formula "=Sheet1!A2" in Sheet2!B1, deletes the second row from Sheet1 using the default DeleteRows method, then checks that the formula text in Sheet2 remains unchanged, and finally saves the workbook as FormulaStabilityResult.xlsx.
+    class Program
     {
         static void Main(string[] args)
         {
-            // Default file paths; can be overridden by command‑line arguments
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
-
-            if (args.Length >= 1) inputPath = args[0];
-            if (args.Length >= 2) outputPath = args[1];
-
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
             try
             {
-                // Load the workbook (rule: load-workbook)
-                Workbook workbook = new Workbook(inputPath);
+                // -------------------------------------------------------------
+                // 1. Create a workbook with two worksheets and a cross‑sheet formula
+                // -------------------------------------------------------------
+                Workbook workbook = new Workbook(); // default workbook with one sheet (Sheet1)
 
-                // Store formulas from all worksheets except the default (first) worksheet
-                var originalFormulas = new Dictionary<string, Dictionary<string, string>>();
+                // Rename the default sheet for clarity
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Sheet1";
 
-                for (int wsIndex = 1; wsIndex < workbook.Worksheets.Count; wsIndex++)
-                {
-                    Worksheet ws = workbook.Worksheets[wsIndex];
-                    var sheetFormulas = new Dictionary<string, string>();
+                // Add a second worksheet
+                int sheet2Index = workbook.Worksheets.Add(); // add a new blank sheet
+                Worksheet sheet2 = workbook.Worksheets[sheet2Index];
+                sheet2.Name = "Sheet2";
 
-                    // Iterate through all used cells
-                    foreach (Cell cell in ws.Cells)
-                    {
-                        if (!string.IsNullOrEmpty(cell.Formula))
-                        {
-                            // Use cell name (e.g., "A1") as key
-                            sheetFormulas[cell.Name] = cell.Formula;
-                        }
-                    }
+                // Populate Sheet1 with some data
+                sheet1.Cells["A1"].PutValue("Value");
+                sheet1.Cells["A2"].PutValue(10);   // Row 2 (index 1)
+                sheet1.Cells["A3"].PutValue(20);   // Row 3 (index 2)
 
-                    originalFormulas[ws.Name] = sheetFormulas;
-                }
+                // In Sheet2 place a formula that references Sheet1!A2
+                Cell formulaCell = sheet2.Cells["B1"];
+                formulaCell.Formula = "=Sheet1!A2";
 
-                // Delete the default row (first row) from the default worksheet (rule: default-row-deletion)
-                Worksheet defaultSheet = workbook.Worksheets[0];
-                defaultSheet.Cells.DeleteRows(0, 1); // deletes row 1 (zero‑based index)
+                // Store the original formula text for later comparison
+                string originalFormula = formulaCell.Formula;
+                Console.WriteLine($"Original formula in Sheet2!B1: {originalFormula}");
 
-                // Verify that formulas in other worksheets remain unchanged
-                bool allUnchanged = true;
+                // -------------------------------------------------------------
+                // 2. Delete the second row (row index 1) from Sheet1 using default API
+                // -------------------------------------------------------------
+                // DeleteRows(rowIndex, totalRows) – rowIndex is zero‑based
+                sheet1.Cells.DeleteRows(1, 1); // Deletes the row that originally contained 10
 
-                for (int wsIndex = 1; wsIndex < workbook.Worksheets.Count; wsIndex++)
-                {
-                    Worksheet ws = workbook.Worksheets[wsIndex];
-                    var sheetFormulas = originalFormulas[ws.Name];
+                // -------------------------------------------------------------
+                // 3. Verify that the formula in Sheet2 has NOT changed
+                // -------------------------------------------------------------
+                string afterDeletionFormula = formulaCell.Formula;
+                Console.WriteLine($"Formula after row deletion in Sheet2!B1: {afterDeletionFormula}");
 
-                    foreach (Cell cell in ws.Cells)
-                    {
-                        if (!string.IsNullOrEmpty(cell.Formula))
-                        {
-                            if (sheetFormulas.TryGetValue(cell.Name, out string originalFormula))
-                            {
-                                if (!string.Equals(cell.Formula, originalFormula, StringComparison.Ordinal))
-                                {
-                                    Console.WriteLine($"Formula changed in sheet '{ws.Name}' cell {cell.Name}:");
-                                    Console.WriteLine($"  Original: {originalFormula}");
-                                    Console.WriteLine($"  Current : {cell.Formula}");
-                                    allUnchanged = false;
-                                }
-                            }
-                            else
-                            {
-                                // New formula appeared after deletion
-                                Console.WriteLine($"New formula detected in sheet '{ws.Name}' cell {cell.Name}: {cell.Formula}");
-                                allUnchanged = false;
-                            }
-                        }
-                    }
+                bool isUnchanged = string.Equals(originalFormula, afterDeletionFormula, StringComparison.Ordinal);
+                Console.WriteLine($"Formula unchanged after row deletion: {isUnchanged}");
 
-                    // Check for formulas that disappeared
-                    foreach (var kvp in sheetFormulas)
-                    {
-                        if (string.IsNullOrEmpty(ws.Cells[kvp.Key].Formula))
-                        {
-                            Console.WriteLine($"Formula missing in sheet '{ws.Name}' cell {kvp.Key}: was {kvp.Value}");
-                            allUnchanged = false;
-                        }
-                    }
-                }
-
-                Console.WriteLine(allUnchanged
-                    ? "All formulas in other worksheets remain unchanged after row deletion."
-                    : "Some formulas were altered after row deletion.");
-
-                // Save the workbook (rule: save-workbook)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // -------------------------------------------------------------
+                // 4. Save the workbook for manual inspection (optional)
+                // -------------------------------------------------------------
+                string outputPath = "FormulaStabilityResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

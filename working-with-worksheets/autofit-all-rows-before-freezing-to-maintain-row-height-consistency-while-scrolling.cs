@@ -1,27 +1,69 @@
-// Title: Auto‑fit all rows then freeze the top row in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells auto fit rows before applying FreezePanes | how to adjust row heights and freeze first row with Aspose.Cells .NET | Aspose.Cells example to auto‑fit rows and freeze pane at A2 | auto fit rows then freeze top row in Excel using Aspose.Cells C# code | preserve row height consistency when freezing panes with Aspose.Cells
-// Tags: AutoFitRows method Aspose.Cells C# | FreezePanes API after row auto‑fit | maintain row height consistency Aspose.Cells | worksheet row height adjustment Aspose.Cells | freeze first row Excel Aspose.Cells .NET
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook, uses Aspose.Cells to auto‑fit the heights of all rows on the first worksheet, freezes the top row with FreezePanes, and saves the updated file.
-class Program
+namespace AutoFitRowsBeforeFreeze
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook
-        Workbook workbook = new Workbook("input.xlsx");
-        Worksheet sheet = workbook.Worksheets[0];
+        static void Main(string[] args)
+        {
+            // Path to the source workbook. Change this to a valid file on your machine.
+            const string inputPath = "input.xlsx";
+            // Path where the modified workbook will be saved.
+            const string outputPath = "output.xlsx";
 
-        // Auto‑fit all rows to adjust their heights based on content
-        sheet.AutoFitRows();
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-        // Freeze the first row (you can adjust parameters to freeze more rows/columns)
-        // FreezePanes(totalRows, totalColumns, rows, columns)
-        // Here we freeze 1 row, 0 columns; the scrollable area starts at cell A2 (row index 1)
-        sheet.FreezePanes(1, 0, 1, 0);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
+                // Get the first worksheet (you can change the index or name as needed).
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // 1. Auto‑fit all rows.
+                // ------------------------------------------------------------
+                // Iterate through used rows and auto‑fit each one.
+                int maxRow = worksheet.Cells.MaxDataRow; // zero‑based index of the last row with data
+                for (int rowIndex = 0; rowIndex <= maxRow; rowIndex++)
+                {
+                    worksheet.AutoFitRow(rowIndex);
+                }
+
+                Console.WriteLine($"Auto‑fitted rows 0..{maxRow}.");
+
+                // ------------------------------------------------------------
+                // 2. Freeze panes.
+                // ------------------------------------------------------------
+                // Freeze the first three rows and first two columns.
+                int freezeRow = 3;    // number of rows to freeze (zero‑based index)
+                int freezeColumn = 2; // number of columns to freeze (zero‑based index)
+
+                // FreezePanes(row, column, freezedRows, freezedColumns)
+                worksheet.FreezePanes(freezeRow, freezeColumn, freezeRow, freezeColumn);
+
+                Console.WriteLine($"Applied FreezePanes at row {freezeRow}, column {freezeColumn}.");
+
+                // ------------------------------------------------------------
+                // 3. Save the modified workbook.
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any runtime errors.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

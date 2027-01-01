@@ -1,67 +1,92 @@
-// Title: Check if a worksheet’s protection password matches a given string using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to verify an Excel worksheet protection password with Aspose.Cells | How to compare a supplied password to a worksheet’s protection in Aspose.Cells .NET | Validate worksheet password before editing using Aspose.Cells library | Aspose.Cells example for verifying worksheet protection password | Programmatically check worksheet protection password in C#
-// Tags: worksheet protection password verification Aspose.Cells .NET | Aspose.Cells verify worksheet password C# | load workbook and check sheet protection password | Excel worksheet password validation using Aspose.Cells API | C# Aspose.Cells worksheet protection check
+// Title: Validate an Excel worksheet's protection password using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to check if an Excel worksheet is protected with a password using Aspose.Cells | How to verify worksheet protection password in Aspose.Cells for .NET | Example of using Protection.VerifyPassword method in Aspose.Cells C# | Load workbook and validate worksheet password by name or index with Aspose.Cells | Determine if Excel sheet is password‑protected and validate password in C#
+// Tags: Aspose.Cells worksheet protection password verification | C# Protection.VerifyPassword usage | Excel worksheet password validation Aspose.Cells | resolve worksheet by name or index Aspose.Cells | IsProtectedWithPassword property Aspose.Cells | load workbook and check sheet protection C#
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetPasswordValidatorApp
+namespace WorksheetPasswordValidator
 {
-    // The ValidateWorksheetPassword method loads a workbook from a file, locates the specified worksheet, and uses Worksheet.Protection.VerifyPassword to determine whether the provided password matches the sheet's protection password, returning true on success and false for missing files, sheets, or mismatches.
-    public class WorksheetPasswordValidator
-    {
-        /// <param name="filePath">Full path to the Excel file.</param>
-        /// <param name="sheetName">Name of the worksheet to check.</param>
-        /// <param name="password">Password to validate.</param>
-        /// <returns>True if the password matches the worksheet's protection password; otherwise false.</returns>
-        public bool ValidateWorksheetPassword(string filePath, string sheetName, string password)
-        {
-            try
-            {
-                // Ensure the file exists before attempting to load.
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found: {filePath}");
-                    return false;
-                }
-
-                // Load the workbook from the specified file.
-                Workbook workbook = new Workbook(filePath);
-
-                // Retrieve the worksheet by name.
-                Worksheet worksheet = workbook.Worksheets[sheetName];
-                if (worksheet == null)
-                {
-                    Console.WriteLine($"Worksheet '{sheetName}' not found.");
-                    return false;
-                }
-
-                // Verify the supplied password against the worksheet's protection password.
-                return worksheet.Protection.VerifyPassword(password);
-            }
-            catch (Exception ex)
-            {
-                // Log any unexpected errors.
-                Console.WriteLine($"Error during validation: {ex.Message}");
-                return false;
-            }
-        }
-    }
-
+    // The sample loads an Excel workbook, resolves a worksheet by its name or numeric index, checks whether the sheet is protected with a password, and then uses the Protection.VerifyPassword method to compare the supplied password, outputting a boolean result indicating if the password is correct.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example usage – replace with actual values as needed.
-            string filePath = "sample.xlsx";
-            string sheetName = "Sheet1";
-            string password = "yourPassword";
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Usage: WorksheetPasswordValidator <workbookPath> <worksheetNameOrIndex> <password>");
+                Console.WriteLine("Example: WorksheetPasswordValidator \"C:\\Data\\Book1.xlsx\" Sheet1 mySecret");
+                return;
+            }
 
-            var validator = new WorksheetPasswordValidator();
-            bool isValid = validator.ValidateWorksheetPassword(filePath, sheetName, password);
+            string workbookPath = args[0];
+            string worksheetIdentifier = args[1];
+            string passwordToCheck = args[2];
 
-            Console.WriteLine(isValid ? "Password is correct." : "Password is incorrect or validation failed.");
+            try
+            {
+                // Load the workbook from the supplied path.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Resolve the worksheet either by name or by numeric index.
+                Worksheet worksheet = ResolveWorksheet(workbook, worksheetIdentifier);
+                if (worksheet == null)
+                {
+                    Console.WriteLine($"Error: Worksheet \"{worksheetIdentifier}\" not found in the workbook.");
+                    return;
+                }
+
+                // The Protection object is always available; however, VerifyPassword works only
+                // when the worksheet has been protected with a password.
+                Protection protection = worksheet.Protection;
+
+                // If the worksheet is not protected with a password, we can report that directly.
+                if (!protection.IsProtectedWithPassword)
+                {
+                    Console.WriteLine("The worksheet is not protected with a password.");
+                    return;
+                }
+
+                // Verify the supplied password.
+                bool isPasswordCorrect = protection.VerifyPassword(passwordToCheck);
+
+                // Output the result.
+                Console.WriteLine($"Password verification result: {isPasswordCorrect}");
+            }
+            catch (Exception ex)
+            {
+                // Any exception (file not found, invalid format, etc.) is reported to the user.
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Retrieves a worksheet from the workbook based on a name or a zero‑based index string.
+        /// Returns null if the worksheet cannot be found.
+        /// </summary>
+        private static Worksheet ResolveWorksheet(Workbook workbook, string identifier)
+        {
+            // Try to parse as integer index first.
+            if (int.TryParse(identifier, out int index))
+            {
+                if (index >= 0 && index < workbook.Worksheets.Count)
+                {
+                    return workbook.Worksheets[index];
+                }
+                return null;
+            }
+
+            // Fallback to name lookup (case‑insensitive).
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                if (string.Equals(ws.Name, identifier, StringComparison.OrdinalIgnoreCase))
+                {
+                    return ws;
+                }
+            }
+
+            return null;
         }
     }
 }

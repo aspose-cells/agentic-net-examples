@@ -1,120 +1,86 @@
-// Title: Apply Conditional Formatting to Highlight High Values and Export Workbook as HTML with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export workbook to HTML while keeping conditional formatting | How to use HtmlSaveOptions to preserve cell styles when converting Excel to HTML in .NET | Aspose.Cells highlight cells greater than 50 before saving as HTML | Export Excel grid lines and embedded images as Base64 using Aspose.Cells HtmlSaveOptions | Create sample workbook and add conditional formatting programmatically with Aspose.Cells C#
-// Tags: conditional-formatting html export Aspose.Cells | HtmlSaveOptions embed images base64 C# | gridlines export Aspose.Cells HTML | style preservation Excel to HTML Aspose.Cells | programmatic conditional formatting workbook C#
+// Title: Export Excel workbook to HTML with conditional formatting preserved using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: how to export conditional formatting to HTML with Aspose.Cells C# | Aspose.Cells HtmlSaveOptions preserve cell colors when converting to HTML | C# code to apply conditional formatting and save as HTML with grid lines | export Excel to HTML with base64 images and conditional formatting using Aspose.Cells | save only the active worksheet as HTML while keeping conditional formatting in .NET
+// Tags: conditional formatting HTML export Aspose.Cells | HtmlSaveOptions ExportGridLines C# | embed images as base64 Aspose.Cells | export active worksheet only HtmlSaveOptions | cell value based style Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
+using System.Drawing;
 
 namespace ConditionalFormattingHtmlExport
 {
-    // The example loads or creates an Excel workbook, adds conditional formatting that highlights values over 50 in column B, configures HtmlSaveOptions to keep grid lines and embed images as Base64, and saves the workbook as an HTML file while preserving the visual cues.
+    // The example creates a workbook, fills column A with numbers 1‑20, adds a conditional formatting rule that highlights values greater than 10 with a light‑salmon fill, configures HtmlSaveOptions to export grid lines, embed images as Base64, and save only the active worksheet, then saves the workbook as an HTML file preserving the visual cues.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
+            // Output HTML file – adjust as needed for your environment
+            string htmlFile = "ConditionalFormattingDemo.html";
 
             try
             {
-                // Load or create a workbook
-                Workbook workbook;
-                if (File.Exists(inputPath))
+                // -------------------------------------------------
+                // 1. Create a workbook and populate sample data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Fill column A with numbers 1‑20
+                for (int i = 0; i < 20; i++)
                 {
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
-                }
-                else
-                {
-                    // Create a sample workbook if the input file does not exist
-                    workbook = CreateSampleWorkbook();
-                    workbook.Save(inputPath);
-                    Console.WriteLine($"Sample workbook created and saved to \"{inputPath}\".");
+                    cells[i, 0].PutValue(i + 1);
                 }
 
-                // Apply conditional formatting to preserve visual cues in HTML
-                ApplyConditionalFormatting(workbook);
+                // -------------------------------------------------
+                // 2. Apply conditional formatting
+                //    Highlight values > 10 with a light‑red fill
+                // -------------------------------------------------
+                // Define the range to which the rule will apply
+                CellArea range = CellArea.CreateCellArea("A1", "A20");
 
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                {
-                    ExportGridLines = true,               // Keep grid lines visible
-                    ExportImagesAsBase64 = true,          // Embed images directly in HTML
-                    ExportActiveWorksheetOnly = false     // Export the whole workbook
-                    // Conditional formatting is exported by default; other properties omitted for compatibility
-                };
+                // Add a new conditional formatting collection for the range
+                int cfIndex = sheet.ConditionalFormattings.Add();
+                FormatConditionCollection collection = sheet.ConditionalFormattings[cfIndex];
+                collection.AddArea(range);
 
-                // Save the workbook as HTML
-                workbook.Save(outputPath, htmlOptions);
-                Console.WriteLine($"Workbook successfully saved as HTML to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
-        }
+                // Create a condition: Cell value greater than 10
+                FormatCondition condition = collection[0];
+                condition.Type = FormatConditionType.CellValue;
+                condition.Operator = OperatorType.GreaterThan;
+                condition.Formula1 = "10";
 
-        private static Workbook CreateSampleWorkbook()
-        {
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-
-            // Populate sample data
-            ws.Cells["A1"].PutValue("Product");
-            ws.Cells["B1"].PutValue("Quantity");
-            ws.Cells["A2"].PutValue("Apples");
-            ws.Cells["B2"].PutValue(30);
-            ws.Cells["A3"].PutValue("Bananas");
-            ws.Cells["B3"].PutValue(75);
-            ws.Cells["A4"].PutValue("Cherries");
-            ws.Cells["B4"].PutValue(120);
-            ws.Cells["A5"].PutValue("Dates");
-            ws.Cells["B5"].PutValue(45);
-
-            return wb;
-        }
-
-        private static void ApplyConditionalFormatting(Workbook workbook)
-        {
-            try
-            {
-                Worksheet ws = workbook.Worksheets[0];
-
-                // Add a new ConditionalFormatting object to the worksheet
-                int cfIndex = ws.ConditionalFormattings.Add();
-                var cf = ws.ConditionalFormattings[cfIndex]; // Use var to avoid explicit type reference
-
-                // Define the range B2:B5 (zero‑based indices)
-                CellArea area = new CellArea
-                {
-                    StartRow = 1,   // B2
-                    StartColumn = 1,
-                    EndRow = 4,     // B5
-                    EndColumn = 1
-                };
-                cf.AddArea(area);
-
-                // Add a condition: Cell value > 50
-                int conditionIndex = cf.AddCondition(FormatConditionType.CellValue, OperatorType.GreaterThan, "50", null);
-                FormatCondition condition = cf[conditionIndex];
-
-                // Define the style to apply when the condition is met
+                // Define the style to apply when the condition is true
                 Style style = workbook.CreateStyle();
-                style.ForegroundColor = Color.Yellow;
+                style.ForegroundColor = Color.LightSalmon;
                 style.Pattern = BackgroundType.Solid;
                 condition.Style = style;
 
-                Console.WriteLine("Conditional formatting applied: highlight cells in B2:B5 with value > 50.");
+                // -------------------------------------------------
+                // 3. Configure HTML save options
+                //    Ensure visual fidelity (grid lines, images as Base64)
+                // -------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true,
+                    ExportImagesAsBase64 = true,
+                    ExportActiveWorksheetOnly = true
+                };
+
+                // -------------------------------------------------
+                // 4. Save the workbook as HTML
+                // -------------------------------------------------
+                workbook.Save(htmlFile, htmlOptions);
+
+                Console.WriteLine("Workbook saved to HTML successfully:");
+                Console.WriteLine($"  HTML file : {Path.GetFullPath(htmlFile)}");
+                Console.WriteLine("Open the HTML file in a browser to verify that cells > 10 are highlighted.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error applying conditional formatting:");
-                Console.WriteLine(ex.Message);
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,75 +1,115 @@
-// Title: Programmatically select multiple slicer items, refresh the slicer, and save the updated XLSX workbook using Aspose.Cells for .NET
-// Common Searches: C# code to select several items in an Excel slicer with Aspose.Cells | how to refresh a slicer after changing its selections using Aspose.Cells .NET | saving an XLSX file after updating slicer selections in C# | example of clearing and adding slicer items dynamically with Aspose.Cells | using dynamic to manipulate slicer objects in Aspose.Cells for .NET
-// Tags: Aspose.Cells slicer selection manipulation | Aspose.Cells slicer refresh method | Aspose.Cells workbook save after slicer update | dynamic slicer access Aspose.Cells | C# programmatic slicer item addition
+// Title: Retrieve an Excel slicer, programmatically select multiple items, refresh the linked pivot table, and save the workbook with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# select multiple slicer items programmatically | Refresh pivot table after changing slicer selection using Aspose.Cells | Load existing XLSX, modify slicer cache items, and save with Aspose.Cells .NET | Set SlicerCacheItem.Selected for specific values in C# | Update Excel slicer selections and recalculate pivot data with Aspose.Cells
+// Tags: Aspose.Cells slicer cache item selection C# | programmatic slicer item update XLSX | refresh pivot tables after slicer change Aspose.Cells | load and modify slicer in existing workbook .NET | save workbook with updated slicer selections Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The sample loads an existing XLSX workbook, checks for slicers on the first worksheet, clears any prior selections on the first slicer, adds three specific items ("Item A", "Item B", "Item C"), refreshes the slicer to apply the changes, and then saves the modified workbook to a new file.
-class Program
+namespace SlicerSelectionDemo
 {
-    static void Main()
+    // The example creates a workbook with sample data, adds a pivot table and a slicer linked to the Category field, saves it, then reloads the file, retrieves the slicer, clears existing selections, programmatically selects "Apple" and "Cherry" by setting SlicerCacheItem.Selected, refreshes all pivot tables to apply the slicer changes, and finally saves the modified workbook as a new XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure worksheet contains slicers
-            if (worksheet.Slicers.Count == 0)
-            {
-                Console.WriteLine("No slicers found in the worksheet.");
-                return;
-            }
-
-            // Retrieve first slicer using dynamic to avoid compile‑time dependency on Slicer type
-            dynamic slicer = worksheet.Slicers[0];
+            // Path to the workbook that will be created/modified
+            string inputPath = "SlicerDemo.xlsx";
+            string outputPath = "SlicerDemo_Modified.xlsx";
 
             try
             {
-                // Clear previous selections
-                slicer.SelectedItems.Clear();
+                // -----------------------------------------------------------------
+                // 1. Create a workbook with sample data, a pivot table and a slicer
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Add desired items
-                slicer.SelectedItems.Add("Item A");
-                slicer.SelectedItems.Add("Item B");
-                slicer.SelectedItems.Add("Item C");
+                // Sample data
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
 
-                // Apply changes
-                slicer.Refresh();
+                string[] categories = { "Apple", "Banana", "Cherry", "Date" };
+                int[] years = { 2020, 2021 };
+                int row = 1;
+                foreach (var cat in categories)
+                {
+                    foreach (var yr in years)
+                    {
+                        cells[row, 0].PutValue(cat);
+                        cells[row, 1].PutValue(yr);
+                        cells[row, 2].PutValue(new Random().Next(50, 150));
+                        row++;
+                    }
+                }
+
+                // Create a pivot table based on the data range
+                int pivotIdx = sheet.PivotTables.Add("A1:C9", "E3", "PivotTable1");
+                PivotTable pivot = sheet.PivotTables[pivotIdx];
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // Add a slicer linked to the "Category" field of the pivot table
+                int slicerIdx = sheet.Slicers.Add(pivot, "Category", "G3");
+                Slicer slicer = sheet.Slicers[slicerIdx];
+
+                // Save the initial workbook (optional, just to have an input file)
+                workbook.Save(inputPath, SaveFormat.Xlsx);
+
+                // ---------------------------------------------------------------
+                // 2. Load the workbook (simulating a scenario where the file already exists)
+                // ---------------------------------------------------------------
+                Workbook loadedWb = new Workbook(inputPath);
+                Worksheet loadedSheet = loadedWb.Worksheets[0];
+
+                // Retrieve the slicer (assume there is only one slicer on the sheet)
+                Slicer targetSlicer = loadedSheet.Slicers[0];
+                SlicerCache slicerCache = targetSlicer.SlicerCache;
+
+                // ---------------------------------------------------------------
+                // 3. Programmatically select multiple items in the slicer
+                // ---------------------------------------------------------------
+                // Example: select "Apple" and "Cherry"
+                SlicerCacheItemCollection items = slicerCache.SlicerCacheItems;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    SlicerCacheItem item = items[i];
+                    // Reset all selections first
+                    item.Selected = false;
+
+                    // Select desired items
+                    if (item.Value == "Apple" || item.Value == "Cherry")
+                    {
+                        item.Selected = true;
+                    }
+                }
+
+                // ---------------------------------------------------------------
+                // 4. Refresh the workbook to apply slicer changes to the pivot table
+                // ---------------------------------------------------------------
+                // Refresh all pivot tables and slicers in the workbook
+                loadedWb.RefreshAll();
+
+                // ---------------------------------------------------------------
+                // 5. Save the modified workbook
+                // ---------------------------------------------------------------
+                loadedWb.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Slicer operation error: {ex.Message}");
-                return;
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

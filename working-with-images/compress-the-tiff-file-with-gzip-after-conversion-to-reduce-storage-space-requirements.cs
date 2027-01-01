@@ -1,104 +1,79 @@
-// Title: Convert an Excel worksheet to a multi-page TIFF and compress it with GZip using Aspose.Cells for .NET (C#)
-// Common Searches: how to export an Excel sheet to a TIFF file with LZW compression using Aspose.Cells in C# | C# Aspose.Cells example for converting workbook to TIFF and then gzipping the image | compress generated TIFF from Aspose.Cells with GZip to reduce storage size | Aspose.Cells render worksheet to multi-page TIFF and delete intermediate file in .NET | optimal way to GZip a TIFF file created from Excel using Aspose.Cells C#
-// Tags: Aspose.Cells TIFF export with LZW compression | C# GZip compression of TIFF images | Excel worksheet to multi-page TIFF conversion | remove intermediate TIFF after GZip in .NET | reduce storage size for Excel-to-TIFF workflow
+// Title: Compress a TIFF image generated from an Excel worksheet with GZip using Aspose.Cells in C#
+// Common Searches: how to render an Excel worksheet to a TIFF file and then gzip it in C# | Aspose.Cells C# export worksheet as TIFF with LZW and compress with GZip | C# code to convert Excel to TIFF and reduce file size using GZipStream | store Excel-generated TIFF images in .gz format with Aspose.Cells | optimize storage of TIFF images created from Excel by applying GZip compression
+// Tags: Aspose.Cells render worksheet to TIFF | TIFF LZW compression using ImageOrPrintOptions | GZipStream compress TIFF file in .NET | reduce storage size of Excel-generated images | C# export Excel to compressed TIFF
 
 using System;
 using System.IO;
 using System.IO.Compression;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
 namespace AsposeCellsTiffGzipCompression
 {
-    // The sample loads an Excel workbook, renders the first worksheet to a TIFF image using LZW compression at 300 dpi, compresses the TIFF with GZip at the optimal level, optionally deletes the intermediate TIFF file, and includes error handling and directory creation for a complete Excel‑to‑TIFF‑to‑GZip workflow in C#.
+    // The example loads an Excel workbook, uses Aspose.Cells SheetRender with ImageOrPrintOptions to export the first worksheet as a 300 dpi TIFF image compressed with LZW, then reads the TIFF and creates a GZip‑compressed .gz file via GZipStream, providing a compact storage solution for Excel‑derived images.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust as needed
+            // Paths – adjust as needed or pass via command‑line arguments
             string excelPath = "input.xlsx";
             string tiffPath = "output.tiff";
-            string gzPath   = "output.tiff.gz";
+            string gzPath = "output.tiff.gz";
 
             try
             {
                 // Verify source Excel file exists
                 if (!File.Exists(excelPath))
                 {
-                    Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
+                    Console.WriteLine($"Error: Excel file \"{excelPath}\" not found.");
                     return;
                 }
 
-                // Load workbook
+                // Load the workbook
                 Workbook workbook = new Workbook(excelPath);
-                Worksheet worksheet = workbook.Worksheets[0]; // render first sheet
+                Worksheet worksheet = workbook.Worksheets[0]; // render first worksheet
 
-                // Set up TIFF rendering options
+                // Set image options for TIFF output
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    ImageType = ImageType.Tiff,                 // output format
+                    ImageType = ImageType.Tiff,                 // specify TIFF format
                     TiffCompression = TiffCompression.CompressionLZW,
                     TiffColorDepth = ColorDepth.Format24bpp,
                     HorizontalResolution = 300,
                     VerticalResolution = 300
                 };
 
-                // Render the worksheet to a TIFF file (single or multi‑page)
-                SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
-                sheetRender.ToTiff(tiffPath);
-                Console.WriteLine($"Generated TIFF: {tiffPath}");
+                // Render the first page of the worksheet to a TIFF file
+                SheetRender renderer = new SheetRender(worksheet, imgOptions);
+                renderer.ToImage(0, tiffPath);
+                Console.WriteLine($"TIFF file created: {tiffPath}");
 
-                // Compress the generated TIFF with GZip
-                try
+                // Verify the TIFF file was created before compression
+                if (!File.Exists(tiffPath))
                 {
-                    CompressFile(tiffPath, gzPath);
-                    Console.WriteLine($"Compressed to GZip: {gzPath}");
-                }
-                catch (Exception gzEx)
-                {
-                    Console.WriteLine($"Error during GZip compression: {gzEx.Message}");
+                    Console.WriteLine($"Error: TIFF file \"{tiffPath}\" not found for compression.");
+                    return;
                 }
 
-                // Optionally delete the intermediate TIFF to save space
-                try
+                // Compress the TIFF file using GZip
+                using (FileStream originalFile = File.OpenRead(tiffPath))
+                using (FileStream compressedFile = File.Create(gzPath))
+                using (GZipStream gzipStream = new GZipStream(compressedFile, CompressionLevel.Optimal))
                 {
-                    File.Delete(tiffPath);
-                    Console.WriteLine($"Deleted intermediate TIFF: {tiffPath}");
-                }
-                catch (Exception delEx)
-                {
-                    Console.WriteLine($"Warning: Could not delete intermediate TIFF '{tiffPath}'. {delEx.Message}");
+                    originalFile.CopyTo(gzipStream);
                 }
 
-                Console.WriteLine("TIFF conversion and GZip compression completed successfully.");
+                Console.WriteLine($"GZip compression completed: {gzPath}");
+
+                // Optionally delete the intermediate TIFF if only the compressed version is needed
+                // File.Delete(tiffPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
-            }
-        }
-
-        /// <param name="sourceFile">Full path of the file to compress.</param>
-        /// <param name="destFile">Full path where the compressed file will be written.</param>
-        private static void CompressFile(string sourceFile, string destFile)
-        {
-            // Ensure source exists
-            if (!File.Exists(sourceFile))
-                throw new FileNotFoundException($"Source file '{sourceFile}' not found.");
-
-            // Create destination directory if it does not exist
-            string destDir = Path.GetDirectoryName(destFile);
-            if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
-                Directory.CreateDirectory(destDir);
-
-            // Perform compression
-            using (FileStream sourceStream = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read))
-            using (FileStream destStream = new FileStream(destFile, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (GZipStream compressionStream = new GZipStream(destStream, CompressionLevel.Optimal))
-            {
-                sourceStream.CopyTo(compressionStream);
             }
         }
     }

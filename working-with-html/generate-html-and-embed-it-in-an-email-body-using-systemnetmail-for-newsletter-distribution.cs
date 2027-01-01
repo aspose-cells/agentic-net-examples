@@ -1,6 +1,6 @@
-// Title: Generate HTML from an Excel workbook and send it as a newsletter email using Aspose.Cells and System.Net.Mail in C#
-// Common Searches: how to export an entire Excel workbook to HTML with embedded images using Aspose.Cells C# | send an HTML newsletter from a generated HTML string using System.Net.Mail in .NET | convert Excel to base64‑encoded HTML for email body in C# | C# code to load an Excel file, export to HTML and email via SSL‑enabled SMTP | Aspose.Cells HtmlSaveOptions settings for email‑ready HTML output
-// Tags: Aspose.Cells export workbook to HTML with base64 images | C# create HTML email body from Excel using MemoryStream | System.Net.Mail send HTML newsletter via SSL SMTP | HtmlSaveOptions gridlines UTF‑8 encoding Aspose.Cells | SMTP client credentials configuration C# email sending
+// Title: Generate HTML from an Excel workbook with Aspose.Cells and send it as a newsletter email using System.Net.Mail in C#
+// Common Searches: C# convert Excel workbook to HTML string using Aspose.Cells | send HTML newsletter email with System.Net.Mail in .NET | load SMTP host, port and credentials from environment variables in C# | export all worksheets to HTML for email body with Aspose.Cells | create multipart email with HTML and plain‑text alternatives in C#
+// Tags: Aspose.Cells export workbook as HTML | System.Net.Mail send HTML email C# | SMTP configuration via environment variables .NET | HTML newsletter generation from Excel data | C# email with HTML and plain‑text alternate views
 
 using System;
 using System.IO;
@@ -9,115 +9,108 @@ using System.Net.Mail;
 using System.Text;
 using Aspose.Cells;
 
-namespace AsposeCellsEmailNewsletter
+// The example loads an Excel file with Aspose.Cells, converts the workbook to an HTML string using HtmlSaveOptions, and sends that HTML as the body of a newsletter email via System.Net.Mail. SMTP server details, credentials, and sender/recipient addresses are read from environment variables, and a plain‑text alternate view is added for non‑HTML mail clients.
+class Program
 {
-    // The example validates command‑line arguments, loads the specified Excel file with Aspose.Cells, exports the full workbook to an HTML string using HtmlSaveOptions (grid lines, base64‑encoded images, UTF‑8), builds a MailMessage with the HTML as the body and a plain‑text alternate view, and sends the newsletter via an SSL‑enabled SmtpClient configured with host, port and credentials.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Paths and email configuration
+        const string excelFilePath = "NewsletterData.xlsx"; // input Excel file
+        const string smtpHostEnv = "SMTP_HOST";
+        const string smtpPortEnv = "SMTP_PORT";
+        const string smtpUserEnv = "SMTP_USER";
+        const string smtpPassEnv = "SMTP_PASS";
+        const string fromAddressEnv = "MAIL_FROM";
+        const string toAddressEnv = "MAIL_TO";
+
+        try
         {
-            try
+            // Validate input Excel file
+            if (!File.Exists(excelFilePath))
+                throw new FileNotFoundException($"Excel file not found: {excelFilePath}");
+
+            // Load workbook
+            Workbook workbook = new Workbook(excelFilePath);
+
+            // Prepare HTML save options (default options are sufficient for most newsletters)
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                // Validate arguments
-                if (args.Length < 8)
-                {
-                    Console.WriteLine("Usage:");
-                    Console.WriteLine("  AsposeCellsEmailNewsletter.exe <ExcelPath> <RecipientEmail> <Subject> <SenderEmail> <SmtpHost> <SmtpPort> <SmtpUser> <SmtpPassword>");
-                    return;
-                }
+                // Export grid lines if desired
+                ExportGridLines = true,
+                // Export the active worksheet only (set to false to include all worksheets)
+                ExportActiveWorksheetOnly = false,
+                // Use UTF-8 encoding
+                Encoding = Encoding.UTF8
+            };
 
-                string excelPath = args[0];
-                string recipientEmail = args[1];
-                string emailSubject = args[2];
-                string senderEmail = args[3];
-                string smtpHost = args[4];
-                int smtpPort = int.Parse(args[5]);
-                string smtpUser = args[6];
-                string smtpPassword = args[7];
+            // Convert workbook to HTML string using a memory stream
+            string htmlBody;
+            using (MemoryStream htmlStream = new MemoryStream())
+            {
+                workbook.Save(htmlStream, htmlOptions);
+                htmlBody = Encoding.UTF8.GetString(htmlStream.ToArray());
+            }
 
-                // Verify that the Excel file exists
-                if (!File.Exists(excelPath))
-                {
-                    Console.WriteLine($"Error: The Excel file \"{excelPath}\" does not exist.");
-                    return;
-                }
+            // Retrieve SMTP configuration from environment variables
+            string smtpHost = Environment.GetEnvironmentVariable(smtpHostEnv);
+            string smtpPortStr = Environment.GetEnvironmentVariable(smtpPortEnv);
+            string smtpUser = Environment.GetEnvironmentVariable(smtpUserEnv);
+            string smtpPass = Environment.GetEnvironmentVariable(smtpPassEnv);
+            string fromAddress = Environment.GetEnvironmentVariable(fromAddressEnv);
+            string toAddress = Environment.GetEnvironmentVariable(toAddressEnv);
 
-                Workbook workbook;
-                try
-                {
-                    // Load the workbook
-                    workbook = new Workbook(excelPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                    return;
-                }
+            if (string.IsNullOrWhiteSpace(smtpHost) ||
+                string.IsNullOrWhiteSpace(smtpPortStr) ||
+                string.IsNullOrWhiteSpace(fromAddress) ||
+                string.IsNullOrWhiteSpace(toAddress))
+            {
+                throw new InvalidOperationException("SMTP configuration environment variables are missing or incomplete.");
+            }
 
-                // Configure HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
-                {
-                    ExportGridLines = true,               // Show grid lines in the HTML
-                    ExportImagesAsBase64 = true,          // Embed images directly in the HTML
-                    ExportActiveWorksheetOnly = false,    // Export the whole workbook
-                    Encoding = Encoding.UTF8               // Ensure UTF‑8 encoding
-                };
+            if (!int.TryParse(smtpPortStr, out int smtpPort))
+                throw new InvalidOperationException($"Invalid SMTP port value: {smtpPortStr}");
 
-                // Save the workbook to a memory stream as HTML
-                string htmlBody;
-                try
+            // Create the email message
+            using (MailMessage message = new MailMessage())
+            {
+                message.From = new MailAddress(fromAddress);
+                message.To.Add(new MailAddress(toAddress));
+                message.Subject = "Monthly Newsletter";
+                message.Body = htmlBody;
+                message.IsBodyHtml = true;
+
+                // Optional: add a plain‑text alternate view for clients that do not support HTML
+                AlternateView plainView = AlternateView.CreateAlternateViewFromString(
+                    "Your email client does not support HTML content.",
+                    Encoding.UTF8,
+                    "text/plain");
+                message.AlternateViews.Add(plainView);
+
+                // Configure and send via SMTP
+                using (SmtpClient smtpClient = new SmtpClient(smtpHost, smtpPort))
                 {
-                    using (MemoryStream htmlStream = new MemoryStream())
+                    smtpClient.EnableSsl = true; // Most modern SMTP servers require SSL/TLS
+
+                    if (!string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPass))
                     {
-                        workbook.Save(htmlStream, htmlOptions);
-                        htmlBody = Encoding.UTF8.GetString(htmlStream.ToArray());
+                        smtpClient.Credentials = new NetworkCredential(smtpUser, smtpPass);
                     }
-                }
-                catch (Exception saveEx)
-                {
-                    Console.WriteLine($"Failed to convert workbook to HTML: {saveEx.Message}");
-                    return;
-                }
-
-                // Create the email message
-                using (MailMessage mail = new MailMessage())
-                {
-                    mail.From = new MailAddress(senderEmail);
-                    mail.To.Add(new MailAddress(recipientEmail));
-                    mail.Subject = emailSubject;
-                    mail.Body = htmlBody;
-                    mail.IsBodyHtml = true;
-
-                    // Optional: add a plain‑text alternate view for clients that do not support HTML
-                    AlternateView plainView = AlternateView.CreateAlternateViewFromString(
-                        "Your email client does not support HTML content.",
-                        Encoding.UTF8,
-                        "text/plain");
-                    mail.AlternateViews.Add(plainView);
-
-                    // Configure and send via SMTP
-                    using (SmtpClient smtpClient = new SmtpClient(smtpHost, smtpPort))
+                    else
                     {
-                        smtpClient.EnableSsl = true;
-                        smtpClient.Credentials = new NetworkCredential(smtpUser, smtpPassword);
-                        smtpClient.Send(mail);
+                        // If credentials are not supplied, use default credentials (may work for local relay)
+                        smtpClient.UseDefaultCredentials = true;
                     }
-                }
 
-                Console.WriteLine("Newsletter email sent successfully.");
+                    Console.WriteLine("Sending newsletter email...");
+                    smtpClient.Send(message);
+                    Console.WriteLine("Email sent successfully.");
+                }
             }
-            catch (FormatException fe)
-            {
-                Console.WriteLine($"Argument format error: {fe.Message}");
-            }
-            catch (SmtpException se)
-            {
-                Console.WriteLine($"SMTP error: {se.StatusCode} - {se.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.GetType().Name} - {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

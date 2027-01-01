@@ -1,43 +1,82 @@
-// Title: How to set every worksheet to Normal view mode with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set all worksheets view type to Normal | programmatically change Excel sheet view to Normal using Aspose.Cells .NET | C# code to apply Normal view mode to each worksheet in a workbook with Aspose.Cells | set workbook worksheets display mode to Normal in Aspose.Cells for .NET | Aspose.Cells view options normal for multiple sheets C# example
-// Tags: Aspose.Cells worksheet view options normal | C# set worksheet view type Aspose.Cells | apply normal view mode to Excel workbook | Aspose.Cells change view for all sheets | Excel workbook display mode normal Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel workbook, iterates through all worksheets, sets each worksheet's ViewOptions.Type to ViewType.Normal, and saves the file, showing how to enforce Normal view mode for every sheet using Aspose.Cells for .NET.
-class Program
+namespace SetWorksheetsToNormalView
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable's directory
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output_normal_view.xlsx");
+                Console.WriteLine("Usage: SetWorksheetsToNormalView <input.xlsx> <output.xlsx>");
+                Console.WriteLine($"No arguments supplied, using default files:\n  Input : {inputPath}\n  Output: {outputPath}");
+            }
 
-            // NOTE: Setting worksheet view mode to Normal is not required for basic processing.
-            // If needed, this can be done using worksheet.ViewOptions.Type = ViewType.Normal
-            // in versions of Aspose.Cells that support it.
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.Error.WriteLine("Failed to create output directory:");
+                Console.Error.WriteLine(dirEx.Message);
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Iterate through all worksheets and set normal view mode
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Ensure the worksheet is not in Page Break Preview
+                    sheet.IsPageBreakPreview = false;
+
+                    // Set the view type to Normal (use NormalView enum value)
+                    sheet.ViewType = ViewType.NormalView;
+
+                    // Optional: reset zoom to 100% for consistency
+                    sheet.Zoom = 100;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Successfully saved workbook with normal view mode to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

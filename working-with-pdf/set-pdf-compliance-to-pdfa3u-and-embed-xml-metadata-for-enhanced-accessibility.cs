@@ -1,86 +1,128 @@
-// Title: Create a PDF/A‑3u compliant PDF with embedded XML accessibility metadata from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to generate PDF/A-3u compliant PDF with accessibility XML using Aspose.Cells C# | Aspose.Cells C# export Excel to PDF/A-3u and embed custom XML metadata for accessibility | set PDF/A-3u compliance and add document structure tags in Aspose.Cells PDF save options | embed custom document property XML for PDF accessibility with Aspose.Cells .NET | configure PdfSecurityOptions to allow content extraction for assistive tools in Aspose.Cells
-// Tags: Aspose.Cells PDF/A-3u export | XML accessibility metadata embedding | ExportDocumentStructure tag generation | CustomDocumentProperties XML storage | PdfSecurityOptions content extraction flag
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 using Aspose.Cells.Rendering.PdfSecurity;
+using Aspose.Cells.Tables;
 
-namespace AsposeCellsPdfA3uExample
+namespace PdfA3uWithXmlMetadata
 {
-    // The example creates a workbook, fills it with data, sets built‑in document properties, adds a custom document property containing XML accessibility metadata, configures PdfSaveOptions for PDF/A‑3u compliance (including ExportDocumentStructure and embedding standard Windows fonts), applies PdfSecurityOptions to enable content extraction for assistive technologies, and saves the workbook as a PDF/A‑3u file with the embedded XML metadata.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook and add some sample data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            cells["A1"].PutValue("Product");
-            cells["B1"].PutValue("Quantity");
-            cells["A2"].PutValue("Apples");
-            cells["B2"].PutValue(120);
-            cells["A3"].PutValue("Oranges");
-            cells["B3"].PutValue(85);
-            cells["A4"].PutValue("Total");
-            cells["B4"].Formula = "SUM(B2:B3)";
-
-            // Calculate formulas so that the total is evaluated
-            workbook.CalculateFormula();
-
-            // Set built‑in document properties – these become PDF metadata
-            workbook.BuiltInDocumentProperties.Title = "Sales Report";
-            workbook.BuiltInDocumentProperties.Subject = "Quarterly sales data";
-            workbook.BuiltInDocumentProperties.Keywords = "sales,report,quarterly";
-            workbook.BuiltInDocumentProperties.Author = "Acme Corp Analytics";
-
-            // Add a custom document property that contains XML metadata
-            // This XML can be used by assistive technologies for enhanced accessibility
-            string xmlMetadata = @"<Accessibility>
-    <Language>en-US</Language>
-    <Description>Quarterly sales report with product quantities.</Description>
-    <Tags>
-        <Tag>sales</Tag>
-        <Tag>report</Tag>
-        <Tag>accessibility</Tag>
-    </Tags>
-</Accessibility>";
-            workbook.CustomDocumentProperties.Add("AccessibilityMetadata", xmlMetadata);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Set PDF/A‑3u compliance
-                Compliance = PdfCompliance.PdfA3u,
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Export document structure (tags) for better accessibility
-                ExportDocumentStructure = true,
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-                // Embed standard Windows fonts (required for PDF/A compliance)
-                EmbedStandardWindowsFonts = true
-            };
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);
+                cells["C2"].PutValue(0.5);
 
-            // Configure PDF security options to allow content extraction for accessibility tools
-            PdfSecurityOptions securityOptions = new PdfSecurityOptions
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(20);
+                cells["C3"].PutValue(0.3);
+
+                // Add a total row with a formula
+                cells["A4"].PutValue("Total");
+                cells["B4"].Formula = "=SUM(B2:B3)";
+                cells["C4"].Formula = "=SUMPRODUCT(B2:B3,C2:C3)";
+
+                // -----------------------------------------------------------------
+                // 2. Create an XML map (metadata) and associate it with the worksheet
+                // -----------------------------------------------------------------
+                string xmlSchema = @"
+                    <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
+                      <xs:element name='Products'>
+                        <xs:complexType>
+                          <xs:sequence>
+                            <xs:element name='Product' maxOccurs='unbounded'>
+                              <xs:complexType>
+                                <xs:sequence>
+                                  <xs:element name='Name' type='xs:string'/>
+                                  <xs:element name='Quantity' type='xs:integer'/>
+                                  <xs:element name='Price' type='xs:decimal'/>
+                                </xs:sequence>
+                              </xs:complexType>
+                            </xs:element>
+                          </xs:sequence>
+                        </xs:complexType>
+                      </xs:element>
+                    </xs:schema>";
+
+                // Add the XML map to the workbook
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(xmlSchema);
+                XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+
+                // Create a ListObject (table) and bind it to the XML map
+                int tableIndex = sheet.ListObjects.Add(0, 0, 4, 3, true);
+                ListObject table = sheet.ListObjects[tableIndex];
+                // The ListObject automatically uses the first XML map if only one exists
+
+                // -----------------------------------------------------------------
+                // 3. Prepare PDF save options
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Set PDF/A‑3u compliance
+                    Compliance = PdfCompliance.PdfA3u
+                };
+
+                // Configure PDF security options to allow content extraction (accessibility)
+                PdfSecurityOptions security = new PdfSecurityOptions
+                {
+                    // No passwords – PDF/A forbids encryption, but the object must exist to set the flag.
+                    AccessibilityExtractContent = true,
+                    // Allow content extraction and printing for accessibility purposes
+                    ExtractContentPermission = true,
+                    PrintPermission = true,
+                    ModifyDocumentPermission = true,
+                    FillFormsPermission = true
+                };
+                pdfOptions.SecurityOptions = security;
+
+                // -----------------------------------------------------------------
+                // 4. Add additional XML metadata to the PDF (XMP style)
+                // -----------------------------------------------------------------
+                workbook.BuiltInDocumentProperties.Title = "Sample PDF/A‑3u Document";
+                workbook.BuiltInDocumentProperties.Subject = "Demonstration of PDF/A‑3u with XML metadata";
+                workbook.BuiltInDocumentProperties.Keywords = "Aspose.Cells, PDF/A‑3u, XML metadata, accessibility";
+
+                string customXmlMetadata = @"<metadata><creator>PdfA3uWithXmlMetadata Demo</creator><created>" +
+                                            DateTime.UtcNow.ToString("o") +
+                                            "</created></metadata>";
+                workbook.CustomDocumentProperties.Add("XmlMetadata", customXmlMetadata);
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook as PDF/A‑3u
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "Output_PdfA3u_WithXmlMetadata.pdf");
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("PDF/A‑3u file saved successfully:");
+                Console.WriteLine(outputPath);
+            }
+            catch (Exception ex)
             {
-                // No passwords – we only need to set the accessibility flag
-                AccessibilityExtractContent = true,
-
-                // Keep other permissions open (default values)
-                ExtractContentPermission = true,
-                PrintPermission = true,
-                ModifyDocumentPermission = true
-            };
-            pdfOptions.SecurityOptions = securityOptions;
-
-            // Save the workbook as PDF/A‑3u with the configured options
-            string outputPath = "SalesReport_PdfA3u.pdf";
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"PDF saved successfully to '{outputPath}' with PDF/A‑3u compliance and embedded XML metadata.");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

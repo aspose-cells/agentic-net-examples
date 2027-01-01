@@ -1,77 +1,112 @@
-// Title: C# custom function to find a value across all worksheets and return SheetName!CellAddress with Aspose.Cells
-// Common Searches: Aspose.Cells C# find cell containing specific text in any worksheet | how to get sheet name and cell address for a lookup value using Aspose.Cells | search entire workbook for a string and return reference in C# | C# iterate worksheets and locate value with Aspose.Cells FindOptions | retrieve cell address of matching value across multiple Excel sheets in .NET
-// Tags: Aspose.Cells workbook-wide value lookup | C# find cell address across worksheets | FindOptions LookInType.Values usage | search Excel workbook for string with Aspose.Cells | return SheetName!CellReference from Find method | iterate worksheets for value match in .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace AsposeCellsMultiSheetLookup
 {
-    // The example loads an Excel workbook, defines a target string, and calls a custom FindValueInWorkbook function. The function iterates through each worksheet, uses Aspose.Cells Find with FindOptions (searching values and using Contains matching) to locate the first matching cell, and returns the address formatted as "SheetName!CellName". The result is printed and the workbook is saved.
+    public static class MultiSheetLookupHelper
+    {
+        /// <summary>
+        /// Searches every worksheet in the specified workbook for the given lookup value.
+        /// Returns the address in "SheetName!A1" format if found; otherwise returns an empty string.
+        /// </summary>
+        public static string FindAddress(Workbook workbook, string lookupValue)
+        {
+            if (workbook == null || string.IsNullOrEmpty(lookupValue))
+                return string.Empty;
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Get the used range of the current sheet.
+                var usedRange = sheet.Cells.MaxDisplayRange; // Aspose.Cells.Range
+
+                // Scan each cell in the used range.
+                for (int row = usedRange.FirstRow; row <= usedRange.FirstRow + usedRange.RowCount - 1; row++)
+                {
+                    for (int col = usedRange.FirstColumn; col <= usedRange.FirstColumn + usedRange.ColumnCount - 1; col++)
+                    {
+                        Cell cell = sheet.Cells[row, col];
+                        if (cell.Value != null && cell.Value.ToString() == lookupValue)
+                        {
+                            // Return address in "SheetName!A1" format.
+                            return $"{sheet.Name}!{cell.Name}";
+                        }
+                    }
+                }
+            }
+
+            return string.Empty;
+        }
+    }
+
     class Program
     {
         static void Main()
         {
             try
             {
-                const string inputPath = "input.xlsx";
-                const string outputPath = "output.xlsx";
+                // Create a new workbook.
+                Workbook workbook = new Workbook();
 
-                // Verify that the input file exists before loading
-                if (!File.Exists(inputPath))
+                // Access the default worksheet and add sample data.
+                Worksheet sheet1 = workbook.Worksheets[0];
+                sheet1.Name = "Employees";
+                sheet1.Cells["A1"].PutValue("ID");
+                sheet1.Cells["B1"].PutValue("Name");
+                sheet1.Cells["A2"].PutValue(101);
+                sheet1.Cells["B2"].PutValue("Alice");
+                sheet1.Cells["A3"].PutValue(102);
+                sheet1.Cells["B3"].PutValue("Bob");
+
+                // Add a second worksheet with more data.
+                Worksheet sheet2 = workbook.Worksheets.Add("Departments");
+                sheet2.Cells["A1"].PutValue("DeptID");
+                sheet2.Cells["B1"].PutValue("DeptName");
+                sheet2.Cells["A2"].PutValue(201);
+                sheet2.Cells["B2"].PutValue("HR");
+                sheet2.Cells["A3"].PutValue(202);
+                sheet2.Cells["B3"].PutValue("IT");
+
+                // Add a third worksheet where we will display lookup results.
+                Worksheet sheet3 = workbook.Worksheets.Add("Lookup");
+                sheet3.Cells["A1"].PutValue("Search Value");
+                sheet3.Cells["B1"].PutValue("Result Address");
+
+                // Example lookup values.
+                sheet3.Cells["A2"].PutValue(102); // Should find in Employees!A3
+                sheet3.Cells["A3"].PutValue("IT"); // Should find in Departments!B3
+
+                // Perform lookups and write results directly to the cells.
+                for (int row = 2; row <= 3; row++)
                 {
-                    Console.WriteLine($"Input file '{inputPath}' not found.");
-                    return;
+                    string searchVal = sheet3.Cells[$"A{row}"].Value?.ToString() ?? string.Empty;
+                    string address = MultiSheetLookupHelper.FindAddress(workbook, searchVal);
+                    sheet3.Cells[$"B{row}"].PutValue(address);
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Output the results to console (optional verification).
+                Console.WriteLine($"Lookup result for {sheet3.Cells["A2"].Value}: {sheet3.Cells["B2"].Value}");
+                Console.WriteLine($"Lookup result for {sheet3.Cells["A3"].Value}: {sheet3.Cells["B3"].Value}");
 
-                // Value to search for
-                string searchValue = "Target";
+                // Define output file path.
+                string outputPath = "MultiSheetLookupResult.xlsx";
 
-                // Perform the lookup
-                string? foundAddress = FindValueInWorkbook(workbook, searchValue);
+                // Ensure the directory exists before saving.
+                string fullPath = Path.GetFullPath(outputPath);
+                string directory = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
 
-                // Output the result
-                if (!string.IsNullOrEmpty(foundAddress))
-                    Console.WriteLine($"Value found at: {foundAddress}");
-                else
-                    Console.WriteLine("Value not found in any worksheet.");
-
-                // Save the workbook
+                // Save the workbook to a file.
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved to {fullPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-        }
-
-        // Searches all worksheets for the specified value and returns the address (SheetName!CellName)
-        static string? FindValueInWorkbook(Workbook wb, string value)
-        {
-            // Configure find options to search cell values only
-            FindOptions options = new FindOptions
-            {
-                LookInType = LookInType.Values,
-                LookAtType = LookAtType.Contains // change to Exact if needed
-            };
-
-            foreach (Worksheet ws in wb.Worksheets)
-            {
-                // Search within the current worksheet
-                Cell cell = ws.Cells.Find(value, null, options);
-                if (cell != null)
-                {
-                    return $"{ws.Name}!{cell.Name}";
-                }
-            }
-
-            // Not found
-            return null;
         }
     }
 }

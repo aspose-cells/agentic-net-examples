@@ -1,17 +1,12 @@
-// Title: Split worksheet panes at row 10 and column 5 with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# split worksheet panes at specific row and column | set split rows and split columns programmatically using Aspose.Cells | how to create frozen panes at row 10 column 5 in an Excel file with Aspose.Cells | using reflection to access View properties in Aspose.Cells C# example | save Excel workbook after configuring split panes with Aspose.Cells .NET
-// Tags: aspacells split worksheet panes | aspacells set split rows property | aspacells set split columns property | c# excel split panes aspacells | aspacells worksheet view configuration
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace SplitPaneExampleApp
+namespace SplitPanesDemo
 {
-    // The example creates a new Workbook, accesses the first Worksheet, and uses reflection to reach the hidden View object. It sets SplitRows to 9 (row 10) and SplitColumns to 4 (column 5), optionally defines the ActiveCell, then saves the file as SplitPaneResult.xlsx.
-    class SplitPaneExample
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
@@ -19,36 +14,40 @@ namespace SplitPaneExampleApp
                 Workbook workbook = new Workbook();
 
                 // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Attempt to configure split panes via reflection (covers versions without direct View property)
-                var viewProp = sheet.GetType().GetProperty("View");
-                if (viewProp != null)
+                // Populate some sample data to visualize the split effect
+                worksheet.Cells["A1"].PutValue("Header");
+                for (int i = 1; i <= 30; i++)
                 {
-                    object viewObj = viewProp.GetValue(sheet);
-                    if (viewObj != null)
-                    {
-                        var splitRowsProp = viewObj.GetType().GetProperty("SplitRows");
-                        var splitColumnsProp = viewObj.GetType().GetProperty("SplitColumns");
-                        var activeCellProp = viewObj.GetType().GetProperty("ActiveCell");
-
-                        splitRowsProp?.SetValue(viewObj, 9);      // rows above the split line
-                        splitColumnsProp?.SetValue(viewObj, 4);   // columns to the left of the split line
-                        activeCellProp?.SetValue(viewObj, "A1"); // optional active cell
-                    }
+                    worksheet.Cells[$"A{i + 1}"].PutValue($"Row {i}");
+                    worksheet.Cells[$"B{i + 1}"].PutValue(i * 10);
                 }
 
-                // Define output file path
-                string outputPath = "SplitPaneResult.xlsx";
+                // Split the worksheet at row 10 (zero‑based index 9) and column 5 (zero‑based index 4)
+                // Aspose.Cells provides FreezePanes to create separate scrolling regions.
+                // The parameters are: row index, column index, number of frozen rows, number of frozen columns.
+                worksheet.FreezePanes(9, 4, 9, 4);
+
+                // Optional: verify the pane state (for debugging)
+                Console.WriteLine("PaneState after split: " + worksheet.PaneState);
 
                 // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                string outputPath = "SplitPanesDemo.xlsx";
+
+                // Ensure the directory exists before saving
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

@@ -1,84 +1,86 @@
-// Title: Trim trailing whitespace after line breaks in Excel cells with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove trailing spaces after line break in cell | Trim whitespace from all cells in an Excel workbook using Aspose.Cells .NET | C# code to clean extra spaces after newline characters in worksheet with Aspose.Cells | How to save an Excel file without trailing spaces using Aspose.Cells | Process every worksheet to trim cell strings in Aspose.Cells C#
-// Tags: trim trailing whitespace Aspose.Cells | remove extra spaces after newline C# | process all worksheets cell string trimming Aspose.Cells | save workbook without trailing spaces Aspose.Cells | cell string cleanup Excel .NET
+// Title: How to trim trailing whitespace from CSV cells when loading into an Aspose.Cells workbook in C#
+// Common Searches: C# Aspose.Cells load CSV and remove trailing spaces from cells | Trim whitespace after line breaks using TxtLoadOptions in Aspose.Cells | Remove extra spaces from string cells after importing CSV with Aspose.Cells | Aspose.Cells CSV import whitespace cleanup example in C# | How to automatically trim trailing spaces when converting CSV to XLSX with Aspose.Cells
+// Tags: Aspose.Cells CSV whitespace trimming | TxtLoadOptions remove trailing spaces | C# trim string cells Aspose.Cells | CSV to XLSX whitespace cleanup Aspose.Cells | cell string value trim end Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+// The sample creates a temporary CSV file, loads it into an Aspose.Cells Workbook using TxtLoadOptions for CSV, iterates over all string cells to trim trailing spaces with String.TrimEnd, prints the cleaned values, saves the workbook as an XLSX file, and finally deletes the temporary CSV file.
+class Program
 {
-    // The example loads an existing or new workbook, iterates through each worksheet and cell, trims trailing whitespace from string values, updates modified cells, ensures the output directory exists, and saves the cleaned workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        string csvContent = "Name,Age\r\nJohn,30   \r\nAlice,25    \r\nBob,40  \r\n";
+        string inputPath = "input.csv";
+        string outputPath = "output.xlsx";
+
+        try
         {
-            try
+            // Write the CSV content to disk.
+            File.WriteAllText(inputPath, csvContent);
+            Console.WriteLine($"Created sample CSV file: {Path.GetFullPath(inputPath)}");
+
+            // Configure load options for CSV format.
+            TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv);
+
+            // Ensure the input file exists before loading.
+            if (!File.Exists(inputPath))
+                throw new FileNotFoundException("Input CSV file not found.", inputPath);
+
+            // Load the workbook using the configured options.
+            Workbook workbook = new Workbook(inputPath, loadOptions);
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Manually trim trailing spaces from string cells.
+            TrimTrailingSpaces(cells);
+
+            // Display the loaded values after trimming.
+            Console.WriteLine("\nLoaded cell values after trimming trailing spaces:");
+            for (int row = 0; row <= cells.MaxDataRow; row++)
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                Workbook workbook;
-
-                // Load existing workbook if it exists; otherwise create a new one
-                if (File.Exists(inputPath))
+                for (int col = 0; col <= cells.MaxDataColumn; col++)
                 {
-                    workbook = new Workbook(inputPath);
+                    Console.Write($"{cells[row, col].StringValue}\t");
                 }
-                else
-                {
-                    workbook = new Workbook();
-                }
-
-                // Trim trailing spaces in all worksheets
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    try
-                    {
-                        Cells cells = sheet.Cells;
-                        int maxRow = cells.MaxDataRow;
-                        int maxCol = cells.MaxDataColumn;
-
-                        for (int row = 0; row <= maxRow; row++)
-                        {
-                            for (int col = 0; col <= maxCol; col++)
-                            {
-                                Cell cell = cells[row, col];
-                                if (cell.Type == CellValueType.IsString)
-                                {
-                                    string original = cell.StringValue;
-                                    if (!string.IsNullOrEmpty(original))
-                                    {
-                                        string trimmed = original.TrimEnd();
-                                        if (trimmed != original)
-                                        {
-                                            cell.PutValue(trimmed);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Error processing sheet '{sheet.Name}': {exSheet.Message}");
-                    }
-                }
-
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook with trimmed spaces
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                Console.WriteLine();
             }
-            catch (Exception ex)
+
+            // Save the workbook to an XLSX file.
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook saved to: {Path.GetFullPath(outputPath)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+        finally
+        {
+            // Clean up the temporary CSV file (optional).
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                try { File.Delete(inputPath); } catch { /* ignore cleanup errors */ }
+            }
+        }
+    }
+
+    // Trims trailing spaces from all string cells in the given Cells collection.
+    private static void TrimTrailingSpaces(Cells cells)
+    {
+        for (int row = 0; row <= cells.MaxDataRow; row++)
+        {
+            for (int col = 0; col <= cells.MaxDataColumn; col++)
+            {
+                Cell cell = cells[row, col];
+                if (cell.Type == CellValueType.IsString)
+                {
+                    string trimmed = cell.StringValue.TrimEnd();
+                    if (trimmed != cell.StringValue)
+                    {
+                        cell.PutValue(trimmed);
+                    }
+                }
             }
         }
     }

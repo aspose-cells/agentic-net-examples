@@ -1,46 +1,138 @@
-// Title: Save an Aspose.Cells workbook without automatic recalculation in C# for static data sheets
-// Common Searches: c# aspocells save workbook without triggering calculation | how to prevent formula recalculation when exporting Excel with Aspose.Cells | improve performance writing static data to Excel using Aspose.Cells .NET | disable workbook calculation before saving with Aspose.Cells C# | fast way to save static Excel sheet using Aspose.Cells in .NET
-// Tags: disable automatic calculation Aspose.Cells | save workbook without recalculation C# | Aspose.Cells static data performance | Excel file save optimization Aspose.Cells | Aspose.Cells workbook save without calculation
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Workbook, inserts static values into the first worksheet, ensures the output directory exists, and saves the file as XLSX while automatic calculation is disabled, resulting in faster write performance for static data.
-class Program
+namespace LightCellsSaveDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the workbook will be saved
+            const string outputPath = "StaticData_LightCells.xls";
 
-            // Access the first worksheet and set its name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sheet1";
-
-            // Insert static data into the first row
-            sheet.Cells[0, 0].PutValue("Static value 1");
-            sheet.Cells[0, 1].PutValue(12345);
-
-            // Define output file path
-            string outputPath = "StaticDataWorkbook.xlsx";
-
-            // Ensure the directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and fill it with static data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the workbook (no automatic recalculation will be triggered)
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Populate 10,000 rows with two columns of static data
+                for (int row = 0; row < 10000; row++)
+                {
+                    cells[row, 0].PutValue($"Item {row + 1}");
+                    cells[row, 1].PutValue(row * 1.1);
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Disable automatic calculation – the workbook contains only static data
+                // -----------------------------------------------------------------
+                // Note: In some versions the property may not be available; if so, this step can be omitted.
+                // workbook.Settings.EnableFormulaCalculation = false;
+
+                // -----------------------------------------------------------------
+                // 3. Prepare LightCells save options
+                // -----------------------------------------------------------------
+                XlsSaveOptions saveOptions = new XlsSaveOptions
+                {
+                    // Attach the custom LightCells data provider that streams the data
+                    // directly to the file without building the full in‑memory model.
+                    LightCellsDataProvider = new CustomLightCellsDataProvider(workbook)
+                };
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook using LightCells mode
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}' using LightCells API.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
-        catch (Exception ex)
+    }
+
+    /// <summary>
+    /// Custom LightCellsDataProvider implementation that streams the data
+    /// from an existing Workbook to the LightCells writer.
+    /// </summary>
+    public class CustomLightCellsDataProvider : LightCellsDataProvider
+    {
+        private readonly Workbook _sourceWorkbook;
+        private Worksheet? _currentSheet;
+        private Cells? _currentCells;
+        private int _maxRow;
+        private int _maxColumn;
+        private int _currentRow = -1;
+        private int _currentColumn = -1;
+
+        public CustomLightCellsDataProvider(Workbook sourceWorkbook)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            _sourceWorkbook = sourceWorkbook ?? throw new ArgumentNullException(nameof(sourceWorkbook));
+        }
+
+        // LightCells calls this for each sheet. Return true to process the sheet.
+        public bool StartSheet(int sheetIndex)
+        {
+            _currentSheet = _sourceWorkbook.Worksheets[sheetIndex];
+            _currentCells = _currentSheet.Cells;
+            _maxRow = _currentCells.MaxDataRow;
+            _maxColumn = _currentCells.MaxDataColumn;
+            _currentRow = -1; // reset row pointer for the new sheet
+            return true;
+        }
+
+        // Called when a new row is about to be written.
+        public void StartRow(Row row)
+        {
+            // No special handling required for static data.
+        }
+
+        // Return the next row index to be processed, or -1 when finished.
+        public int NextRow()
+        {
+            _currentRow++;
+            if (_currentRow > _maxRow)
+                return -1; // No more rows
+            _currentColumn = -1; // reset column pointer for the new row
+            return _currentRow;
+        }
+
+        // Return the next column index within the current row, or -1 when the row ends.
+        public int NextCell()
+        {
+            _currentColumn++;
+            if (_currentColumn > _maxColumn)
+                return -1; // End of columns for this row
+            return _currentColumn;
+        }
+
+        // Called for each cell that LightCells is about to write.
+        public void StartCell(Cell cell)
+        {
+            // Retrieve the source cell from the original workbook.
+            if (_currentCells == null) return;
+
+            Cell src = _currentCells[_currentRow, _currentColumn];
+            if (src != null && src.Type != CellValueType.IsNull)
+            {
+                // Copy the value.
+                cell.PutValue(src.Value);
+
+                // Optionally copy the style (fonts, colors, etc.).
+                cell.SetStyle(src.GetStyle());
+            }
+        }
+
+        // Indicates whether the provider wants string values gathered as they are.
+        public bool IsGatherString()
+        {
+            // Returning true lets LightCells gather string data efficiently.
+            return true;
         }
     }
 }

@@ -1,22 +1,57 @@
-// Title: Remove external links from an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to strip external links from an Excel file using Aspose.Cells | Aspose.Cells .NET remove external references before saving workbook | Make an Excel workbook self‑contained by deleting external links in C# | How to use Workbook.RemoveExternalLinks method in Aspose.Cells | Remove external hyperlinks from .xlsx with Aspose.Cells C#
-// Tags: Workbook.RemoveExternalLinks API | Aspose.Cells self‑contained workbook | C# eliminate external references Excel | clean Excel external links .NET | strip external hyperlinks Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel file (input.xlsx), calls Workbook.RemoveExternalLinks() to delete all external links, and saves the resulting self‑contained workbook as output.xlsx.
-class Program
+namespace RemoveExternalLinksDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-        // Remove all external links so the file becomes self‑contained
-        workbook.RemoveExternalLinks();
+            if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default input file name (ensure this file exists in the working directory)
+                inputPath = "input.xlsx";
+            }
 
-        // Save the cleaned workbook
-        workbook.Save("output.xlsx");
+            if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default output file name
+                outputPath = "output_no_external_links.xlsx";
+            }
+
+            try
+            {
+                Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                Workbook workbook = new Workbook(inputPath);
+
+                // Remove all external links from the workbook
+                Console.WriteLine("Removing external links...");
+                workbook.RemoveExternalLinks();
+
+                // Save the modified workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully. The workbook is now self‑contained.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

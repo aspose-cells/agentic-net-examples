@@ -28,6 +28,10 @@ Aspose.Cells for .NET is a spreadsheet processing API for building C# and .NET a
 | Language | C# |
 | Framework | .NET 10.0+ |
 | Product | Aspose.Cells for .NET |
+| NuGet package version | `26.11.0` |
+| Generated examples | 5,214 |
+| Categories | 31 |
+| Documentation date | 2026-12-29 |
 | Validation | Build + Runtime Verified |
 | AI Ready | Yes |
 | AGENTS.md Support | Yes |
@@ -59,39 +63,43 @@ This repository is structured for direct use by AI Coding Agents, Coding Agents,
 
 ## Repository Structure
 
-- calculate-formulas
-- cells-data
-- comments-and-notes
-- conversion
-- document-properties
-- encryption-and-protection
-- format-cells
-- globalization-and-localization
-- macro-project
-- manage-formulas
-- manage-workbook
-- managing-ranges
-- open-workbook
-- pivot-table
-- queries-and-connections
-- rows-and-columns
-- save-workbook
-- slicer
-- smart-markers
-- sparkline
-- timeline
-- workbook-merger
-- working-with-charts
-- working-with-html
-- working-with-images
-- working-with-json
-- working-with-pdf
-- working-with-shapes
-- working-with-tables
-- working-with-worksheets
-- xml-maps
+| Category | Generated examples | Guidance |
+| --- | ---: | --- |
+| [calculate-formulas](calculate-formulas/README.md) | 135 | [AGENTS.md](calculate-formulas/AGENTS.md) |
+| [cells-data](cells-data/README.md) | 231 | [AGENTS.md](cells-data/AGENTS.md) |
+| [comments-and-notes](comments-and-notes/README.md) | 28 | [AGENTS.md](comments-and-notes/AGENTS.md) |
+| [conversion](conversion/README.md) | 173 | [AGENTS.md](conversion/AGENTS.md) |
+| [document-properties](document-properties/README.md) | 49 | [AGENTS.md](document-properties/AGENTS.md) |
+| [encryption-and-protection](encryption-and-protection/README.md) | 253 | [AGENTS.md](encryption-and-protection/AGENTS.md) |
+| [format-cells](format-cells/README.md) | 172 | [AGENTS.md](format-cells/AGENTS.md) |
+| [globalization-and-localization](globalization-and-localization/README.md) | 71 | [AGENTS.md](globalization-and-localization/AGENTS.md) |
+| [macro-project](macro-project/README.md) | 134 | [AGENTS.md](macro-project/AGENTS.md) |
+| [manage-formulas](manage-formulas/README.md) | 227 | [AGENTS.md](manage-formulas/AGENTS.md) |
+| [manage-workbook](manage-workbook/README.md) | 62 | [AGENTS.md](manage-workbook/AGENTS.md) |
+| [managing-ranges](managing-ranges/README.md) | 182 | [AGENTS.md](managing-ranges/AGENTS.md) |
+| [open-workbook](open-workbook/README.md) | 124 | [AGENTS.md](open-workbook/AGENTS.md) |
+| [pivot-table](pivot-table/README.md) | 281 | [AGENTS.md](pivot-table/AGENTS.md) |
+| [queries-and-connections](queries-and-connections/README.md) | 82 | [AGENTS.md](queries-and-connections/AGENTS.md) |
+| [rows-and-columns](rows-and-columns/README.md) | 138 | [AGENTS.md](rows-and-columns/AGENTS.md) |
+| [save-workbook](save-workbook/README.md) | 32 | [AGENTS.md](save-workbook/AGENTS.md) |
+| [slicer](slicer/README.md) | 83 | [AGENTS.md](slicer/AGENTS.md) |
+| [smart-markers](smart-markers/README.md) | 184 | [AGENTS.md](smart-markers/AGENTS.md) |
+| [sparkline](sparkline/README.md) | 40 | [AGENTS.md](sparkline/AGENTS.md) |
+| [timeline](timeline/README.md) | 23 | [AGENTS.md](timeline/AGENTS.md) |
+| [workbook-merger](workbook-merger/README.md) | 29 | [AGENTS.md](workbook-merger/AGENTS.md) |
+| [working-with-charts](working-with-charts/README.md) | 508 | [AGENTS.md](working-with-charts/AGENTS.md) |
+| [working-with-html](working-with-html/README.md) | 423 | [AGENTS.md](working-with-html/AGENTS.md) |
+| [working-with-images](working-with-images/README.md) | 103 | [AGENTS.md](working-with-images/AGENTS.md) |
+| [working-with-json](working-with-json/README.md) | 33 | [AGENTS.md](working-with-json/AGENTS.md) |
+| [working-with-pdf](working-with-pdf/README.md) | 214 | [AGENTS.md](working-with-pdf/AGENTS.md) |
+| [working-with-shapes](working-with-shapes/README.md) | 510 | [AGENTS.md](working-with-shapes/AGENTS.md) |
+| [working-with-tables](working-with-tables/README.md) | 120 | [AGENTS.md](working-with-tables/AGENTS.md) |
+| [working-with-worksheets](working-with-worksheets/README.md) | 497 | [AGENTS.md](working-with-worksheets/AGENTS.md) |
+| [xml-maps](xml-maps/README.md) | 73 | [AGENTS.md](xml-maps/AGENTS.md) |
 
-Each folder contains standalone C# examples that can be compiled and executed independently.
+**Total: 5,214 source files across 31 categories.** Each folder contains standalone C# examples. Counts, filenames, titles, namespaces, and API lists are available in [index.json](index.json).
+
+The release ZIP and catalog have matching file inventories. This documentation refresh does not certify a fresh compilation or runtime test of all examples; validate selected files against `Aspose.Cells` **26.11.0** in your environment.
 
 ---
 
@@ -202,7 +210,7 @@ This repository targets developer searches such as C# Excel library, .NET Excel 
 ### Install Aspose.Cells
 
 ```bash
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 ### Run an Example
@@ -213,7 +221,7 @@ cd <CategoryFolder>
 dotnet new console -o ExampleProject
 cd ExampleProject
 
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 
 # Copy example file as Program.cs
 
@@ -401,4 +409,4 @@ All examples use [Aspose.Cells for .NET](https://products.aspose.com/cells/net/)
 
 ---
 
-*This repository is maintained by automated code generation. For AI-friendly guidance, see [AGENTS.md](./AGENTS.md). Last updated: 2026-11-23*
+*This repository is maintained by automated code generation. For AI-friendly guidance, see [AGENTS.md](./AGENTS.md). Last updated: 2026-12-29*

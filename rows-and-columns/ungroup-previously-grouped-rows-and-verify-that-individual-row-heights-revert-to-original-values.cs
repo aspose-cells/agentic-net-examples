@@ -1,61 +1,120 @@
-// Title: Ungroup rows and confirm original row heights with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# ungroup rows and retain original row heights | How to verify row height after ungrouping rows in an Excel workbook using Aspose.Cells | C# example to ungroup rows and check each row's height with Debug.Assert | Restore individual row heights after grouping rows with Aspose.Cells for .NET | Aspose.Cells ungroup rows code sample with height validation in C#
-// Tags: aspocells ungroup rows preserve heights | row height validation using Debug.Assert C# | excel workbook row height after ungrouping | c# aspocells row grouping operations | set distinct row heights Aspose.Cells
+// Title: How to ungroup rows and restore original row heights using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# ungroup rows while keeping original heights | how to verify row height after calling UngroupRows in Aspose.Cells | check if rows remain hidden after ungrouping with Aspose.Cells .NET | C# example to group rows, hide them, then ungroup and validate visibility using Aspose.Cells | save workbook after ungrouping rows to confirm height restoration in Aspose.Cells
+// Tags: Aspose.Cells UngroupRows API | row height preservation Aspose.Cells | row hidden status verification Aspose.Cells | group rows Excel Aspose.Cells | validate row height after ungroup Aspose.Cells
 
 using System;
-using System.Diagnostics;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, assigns unique heights to rows 1‑5, groups rows 2‑4, then ungroups them and uses Debug.Assert to ensure each row’s height returns to its original value before saving the file.
-class UngroupRowsExample
+namespace AsposeCellsRowUngroupDemo
 {
-    static void Main()
+    // The sample creates a workbook, assigns distinct heights to rows 3‑5, groups and hides them, then ungroups the rows, checks that each row's height matches the original values and that the rows are visible, and finally saves the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define rows to work with (rows 1 to 5, zero‑based indices 0‑4)
-            int startRow = 0;
-            int rowCount = 5;
-
-            // Set distinct heights for each row and store the original heights
-            double[] originalHeights = new double[rowCount];
-            for (int i = 0; i < rowCount; i++)
+            try
             {
-                // Assign a unique height (e.g., 15 + i * 2 points)
-                double height = 15 + i * 2;
-                sheet.Cells.Rows[startRow + i].Height = height;
-                originalHeights[i] = height;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Define the rows we will work with and set distinct heights.
+                // -----------------------------------------------------------------
+                int startRow = 2; // zero‑based index (row 3 in Excel)
+                int endRow = 4;   // row 5 in Excel
+                double[] originalHeights = new double[endRow - startRow + 1];
+
+                Console.WriteLine("Setting original row heights:");
+                for (int i = startRow; i <= endRow; i++)
+                {
+                    double height = 15 + (i - startRow) * 5; // 15, 20, 25 points
+                    sheet.Cells.SetRowHeight(i, height);
+                    originalHeights[i - startRow] = height;
+                    Console.WriteLine($"  Row {i + 1}: {height} points");
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Group the rows (hide them).
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nGrouping rows...");
+                sheet.Cells.GroupRows(startRow, endRow, true); // true = hide grouped rows
+
+                // Verify that the rows are now hidden.
+                Console.WriteLine("Hidden status after grouping:");
+                for (int i = startRow; i <= endRow; i++)
+                {
+                    bool hidden = sheet.Cells.IsRowHidden(i);
+                    Console.WriteLine($"  Row {i + 1}: IsHidden = {hidden}");
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Ungroup the same rows.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nUngrouping rows...");
+                sheet.Cells.UngroupRows(startRow, endRow);
+
+                // -----------------------------------------------------------------
+                // 5. Verify that row heights are unchanged and rows are visible.
+                // -----------------------------------------------------------------
+                bool allHeightsMatch = true;
+                Console.WriteLine("\nVerifying row heights after ungrouping:");
+                for (int i = startRow; i <= endRow; i++)
+                {
+                    double currentHeight = sheet.Cells.GetRowHeight(i);
+                    double expectedHeight = originalHeights[i - startRow];
+                    bool hidden = sheet.Cells.IsRowHidden(i);
+
+                    Console.WriteLine($"  Row {i + 1}: Height = {currentHeight} points, Expected = {expectedHeight} points, IsHidden = {hidden}");
+
+                    if (Math.Abs(currentHeight - expectedHeight) > 0.001)
+                    {
+                        allHeightsMatch = false;
+                        Console.WriteLine($"    *** MISMATCH detected for row {i + 1} ***");
+                    }
+
+                    if (hidden)
+                    {
+                        allHeightsMatch = false;
+                        Console.WriteLine($"    *** ROW STILL HIDDEN after ungrouping for row {i + 1} ***");
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 6. Report final result.
+                // -----------------------------------------------------------------
+                if (allHeightsMatch)
+                {
+                    Console.WriteLine("\nSUCCESS: All row heights reverted to original values and rows are visible.");
+                }
+                else
+                {
+                    Console.WriteLine("\nFAILURE: One or more rows did not revert correctly.");
+                }
+
+                // -----------------------------------------------------------------
+                // 7. (Optional) Save the workbook to verify visually.
+                // -----------------------------------------------------------------
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                string outputPath = Path.Combine(desktop, "RowUngroupDemo.xlsx");
+
+                // Ensure the directory exists (Desktop should always exist, but guard anyway)
+                string? outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
             }
-
-            // Group rows 2‑4 (zero‑based indices 1‑3)
-            sheet.Cells.GroupRows(1, 3); // groups rows 2,3,4
-
-            // Ungroup the same rows
-            sheet.Cells.UngroupRows(1, 3); // ungroup rows 2,3,4
-
-            // Verify that each row's height has reverted to its original value
-            for (int i = 0; i < rowCount; i++)
+            catch (Exception ex)
             {
-                double currentHeight = sheet.Cells.Rows[startRow + i].Height;
-                double expectedHeight = originalHeights[i];
-
-                // Use Debug.Assert for verification; in production you might throw an exception
-                Debug.Assert(Math.Abs(currentHeight - expectedHeight) < 0.001,
-                    $"Row {startRow + i + 1} height mismatch. Expected: {expectedHeight}, Actual: {currentHeight}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the workbook
-            workbook.Save("UngroupRowsResult.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

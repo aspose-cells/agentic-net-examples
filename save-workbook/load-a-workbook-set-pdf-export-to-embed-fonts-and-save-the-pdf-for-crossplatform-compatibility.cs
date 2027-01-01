@@ -1,55 +1,91 @@
-// Title: How to embed standard Windows fonts while converting an Excel workbook to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert Excel to PDF with embedded Windows fonts | set EmbedStandardWindowsFonts true in PdfSaveOptions Aspose.Cells | save workbook as PDF with font embedding using Aspose.Cells .NET | C# code to ensure PDF fonts are embedded when exporting Excel with Aspose.Cells | prevent missing fonts in PDF generated from Excel using Aspose.Cells
-// Tags: PdfSaveOptions embed standard windows fonts | Aspose.Cells export Excel to PDF with font embedding | C# embed fonts in PDF using Aspose.Cells | cross-platform PDF compatibility Aspose.Cells | Excel to PDF conversion with embedded fonts .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for the source Excel file, loads it into an Aspose.Cells Workbook, configures PdfSaveOptions to embed standard Windows fonts, creates the output directory if needed, and saves the workbook as a PDF with the specified font‑embedding settings, handling any runtime exceptions.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Loads an Excel workbook, configures PDF export to embed fonts,
+        /// and saves the result as a PDF file that is compatible across platforms.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine input and output file paths.
+            // If the user supplies arguments, use them; otherwise fall back to sample files.
+            string inputPath;
+            string outputPath;
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (args.Length >= 1)
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
+            }
+            else
+            {
+                // Use a simple in‑memory workbook if no file is provided.
+                inputPath = null;
+                outputPath = "SampleOutput.pdf";
             }
 
-            // Load the existing workbook from the file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Ensure standard Windows fonts are embedded
-                EmbedStandardWindowsFonts = true
-                // Note: FontEmbeddingMode property is not available in this version of Aspose.Cells
-            };
+                Workbook workbook;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                if (!string.IsNullOrEmpty(inputPath))
+                {
+                    // Validate that the input file exists.
+                    if (!File.Exists(inputPath))
+                    {
+                        Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                        return;
+                    }
+
+                    // Load the workbook from the specified file.
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Workbook loaded from \"{inputPath}\".");
+                }
+                else
+                {
+                    // Create a minimal workbook with some data for demonstration.
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Demo";
+                    ws.Cells["A1"].PutValue("Aspose.Cells PDF Export Demo");
+                    ws.Cells["A2"].PutValue(DateTime.Now);
+                    ws.Cells["A3"].PutValue(12345);
+                    Console.WriteLine("Created an in‑memory workbook for demonstration.");
+                }
+
+                // Configure PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Embed standard Windows TrueType fonts (ASCII range) to ensure the PDF renders correctly
+                    // on machines that do not have the same fonts installed.
+                    EmbedStandardWindowsFonts = true,
+
+                    // Use PDF/A‑1b compliance for maximum cross‑platform compatibility.
+                    // PDF/A is an ISO‑standardized version of PDF specialized for archiving.
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Optional: one page per worksheet can improve readability for large workbooks.
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"PDF successfully saved to \"{outputPath}\" with embedded fonts.");
             }
-
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without swallowing them.
+                Console.Error.WriteLine("An error occurred during PDF export:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

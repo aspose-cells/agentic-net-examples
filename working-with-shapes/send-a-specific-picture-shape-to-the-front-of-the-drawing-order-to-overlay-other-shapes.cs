@@ -1,66 +1,94 @@
-// Title: Bring a picture shape to the front of the drawing order in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: set picture ZOrderPosition to front using Aspose.Cells | move image shape to top layer in Excel with Aspose.Cells .NET | change drawing order of worksheet shapes programmatically Aspose.Cells | overlay picture over other shapes in Excel workbook using Aspose.Cells | bring inserted picture to front in Aspose.Cells example
-// Tags: Aspose.Cells picture ZOrderPosition | C# shape layering Aspose.Cells | Excel worksheet picture front order | Aspose.Cells drawing order API | set shape front order .NET
-
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // Provides Picture and Shape classes
+using Aspose.Cells.Drawing;
 
-// The sample loads an existing workbook, inserts a PNG picture into the first worksheet, assigns its ZOrderPosition to the highest value to move it to the front of the drawing order, and saves the updated file.
 class Program
 {
     static void Main()
     {
+        // Path where the resulting Excel file will be saved
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "PictureFrontDemo.xlsx");
+        // Ensure the output directory exists
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
+
+        // Temporary image file used for the picture shape
+        string tempImagePath = Path.Combine(Path.GetTempPath(), "AsposeTempImage.png");
+
         try
         {
-            string inputPath = @"C:\Temp\Input.xlsx";
-            string imagePath = @"C:\Temp\MyImage.png";
-            string outputPath = @"C:\Temp\Output.xlsx";
+            // ------------------------------------------------------------
+            // 1. Create a simple PNG image (1x1 transparent pixel) and save it.
+            // ------------------------------------------------------------
+            const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK6cAAAAASUVORK5CYII=";
+            byte[] pngBytes = Convert.FromBase64String(base64Png);
+            File.WriteAllBytes(tempImagePath, pngBytes);
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Verify that the image file exists
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Image file not found: {imagePath}");
-                return;
-            }
-
-            // Ensure the output directory exists
-            string? outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
+            // ------------------------------------------------------------
+            // 2. Create a new workbook and get the first worksheet.
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Add a picture to the worksheet at row 2, column 1 (zero‑based indices)
-            int pictureIndex = sheet.Pictures.Add(2, 1, imagePath);
+            // ------------------------------------------------------------
+            // 3. Add a background rectangle shape (will be covered later).
+            // ------------------------------------------------------------
+            Shape backgroundRect = sheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 300);
+            backgroundRect.Fill.FillType = FillType.Solid;
+            backgroundRect.Fill.SolidFill.Color = Color.LightBlue;
+            backgroundRect.Line.Weight = 2;
+            backgroundRect.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Retrieve the picture object
-            Picture picture = sheet.Pictures[pictureIndex];
+            // ------------------------------------------------------------
+            // 4. Add a picture shape using the temporary image file.
+            // ------------------------------------------------------------
+            Shape pictureShape;
+            if (File.Exists(tempImagePath))
+            {
+                using (FileStream fs = new FileStream(tempImagePath, FileMode.Open, FileAccess.Read))
+                {
+                    pictureShape = sheet.Shapes.AddPicture(3, 3, fs, 120, 120);
+                }
+            }
+            else
+            {
+                throw new FileNotFoundException("Temporary image file not found.", tempImagePath);
+            }
 
-            // Bring the picture to the front by setting a high Z‑order position
-            picture.ZOrderPosition = sheet.Pictures.Count;
+            // ------------------------------------------------------------
+            // 5. Add another shape (an oval) that will initially appear on top.
+            // ------------------------------------------------------------
+            Oval overlayOval = sheet.Shapes.AddOval(4, 0, 4, 0, 100, 100);
+            overlayOval.Fill.FillType = FillType.Solid;
+            overlayOval.Fill.SolidFill.Color = Color.FromArgb(128, Color.Red); // semi‑transparent red
+            overlayOval.Line.Weight = 1;
+            overlayOval.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Save the workbook with the updated drawing order
-            workbook.Save(outputPath);
+            // ------------------------------------------------------------
+            // 6. Bring the picture shape to the front of the drawing order.
+            // ------------------------------------------------------------
+            pictureShape.ToFrontOrBack(10); // positive value moves shape forward
+
+            // ------------------------------------------------------------
+            // 7. Save the workbook.
+            // ------------------------------------------------------------
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred while creating the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+        finally
+        {
+            // Clean up the temporary image file if it exists.
+            if (File.Exists(tempImagePath))
+            {
+                try { File.Delete(tempImagePath); } catch { /* ignore cleanup errors */ }
+            }
         }
     }
 }

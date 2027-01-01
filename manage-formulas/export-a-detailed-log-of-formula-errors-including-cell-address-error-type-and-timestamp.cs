@@ -1,85 +1,117 @@
-// Title: Generate a CSV file listing Excel formula errors with cell addresses and timestamps using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export cells containing #DIV/0! errors to CSV with timestamps | How to log formula error values and their addresses from an Excel workbook using Aspose.Cells | Create a detailed error report for Excel formulas in .NET with cell reference and ISO 8601 timestamp | Aspose.Cells iterate worksheets and write error cells to a CSV file in C# | Save Excel formula error locations to a CSV log using Aspose.Cells for .NET
-// Tags: export formula error cells to CSV with Aspose.Cells | log Excel error values and cell addresses C# | timestamped error report Aspose.Cells .NET | iterate worksheets for error detection Aspose.Cells | extract cell error type Aspose.Cells API
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, scans every worksheet and cell in the used range, identifies cells whose type is an error, captures each cell's address, the error string (e.g., "#DIV/0!"), and the current ISO‑8601 timestamp, and writes these details to a CSV file named "FormulaErrorLog.csv".
-class FormulaErrorLogger
+namespace FormulaErrorLogger
 {
-    static void Main()
+    class Program
     {
-        // Path to the input workbook
-        string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Entry point of the console application.
+        /// Expects a single argument: the full path to the Excel file to be processed.
+        /// Generates a log file named "FormulaErrorLog.txt" in the same directory as the input file.
+        /// </summary>
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Prepare a list to hold CSV log entries (including header)
-        List<string> logLines = new List<string>
-        {
-            "CellAddress,ErrorValue,Timestamp"
-        };
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Determine the used range limits
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
-
-            // Scan all cells within the used range
-            for (int row = 0; row <= maxRow; row++)
+            // Validate arguments
+            if (args == null || args.Length != 1)
             {
-                for (int col = 0; col <= maxCol; col++)
+                Console.WriteLine("Usage: FormulaErrorLogger <path-to-excel-file>");
+                return;
+            }
+
+            string inputPath = args[0];
+
+            // Verify that the input file exists before attempting to load it
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // Determine log file path (same folder as the input file)
+            string logPath = Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                "FormulaErrorLog.txt");
+
+            try
+            {
+                // Load the workbook inside a safe block
+                Workbook workbook = new Workbook(inputPath);
+
+                // Force calculation of all formulas so that error states are up‑to‑date
+                workbook.CalculateFormula();
+
+                // Open the log file for writing (overwrite any existing log)
+                using (StreamWriter logWriter = new StreamWriter(logPath, false))
                 {
-                    Cell cell = sheet.Cells[row, col];
+                    // Write header
+                    logWriter.WriteLine("=== Formula Error Log ===");
+                    logWriter.WriteLine($"Source File : {Path.GetFileName(inputPath)}");
+                    logWriter.WriteLine($"Generated On: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                    logWriter.WriteLine();
+                    logWriter.WriteLine("CellAddress\tErrorType\tTimestamp");
+                    logWriter.WriteLine("-----------\t---------\t----------");
 
-                    // Check if the cell contains an error value
-                    if (cell.Type == CellValueType.IsError)
+                    // Iterate through each worksheet
+                    foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        string address = cell.Name; // e.g., "B2"
-                        // Retrieve the error representation (e.g., "#DIV/0!")
-                        string errorValue = cell.Value?.ToString() ?? string.Empty;
-                        string timestamp = DateTime.Now.ToString("o"); // ISO 8601 format
+                        // Determine the used range to avoid scanning empty cells
+                        int maxRow = sheet.Cells.MaxDataRow;
+                        int maxCol = sheet.Cells.MaxDataColumn;
 
-                        logLines.Add($"{address},{errorValue},{timestamp}");
+                        // If the sheet is completely empty, skip it
+                        if (maxRow < 0 || maxCol < 0)
+                            continue;
+
+                        // Scan every cell within the used range
+                        for (int row = 0; row <= maxRow; row++)
+                        {
+                            for (int col = 0; col <= maxCol; col++)
+                            {
+                                Cell cell = sheet.Cells[row, col];
+
+                                // Only interested in cells that contain a formula
+                                if (cell.IsFormula)
+                                {
+                                    // After calculation, a formula that results in an error has Type == IsError
+                                    if (cell.Type == CellValueType.IsError)
+                                    {
+                                        string address = $"{sheet.Name}!{cell.Name}";
+                                        // For error cells the string representation contains the error code (e.g., #DIV/0!)
+                                        string errorType = cell.StringValue ?? "UnknownError";
+                                        string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+                                        // Write a line to the log
+                                        logWriter.WriteLine($"{address}\t{errorType}\t{timestamp}");
+                                    }
+                                }
+                            }
+                        }
                     }
+
+                    logWriter.WriteLine();
+                    logWriter.WriteLine("=== End of Log ===");
+                }
+
+                Console.WriteLine($"Formula error log has been created at: {logPath}");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected exception is written to the console and also appended to the log file
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                try
+                {
+                    File.AppendAllText(
+                        logPath,
+                        $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Unexpected exception: {ex}{Environment.NewLine}");
+                }
+                catch
+                {
+                    // If we cannot write to the log, there is nothing more we can do.
                 }
             }
-        }
-
-        // Path to the output CSV file
-        string outputPath = "FormulaErrorLog.csv";
-
-        try
-        {
-            // Write the log to a CSV file
-            File.WriteAllLines(outputPath, logLines);
-            Console.WriteLine($"Error log successfully written to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to write log file: {ex.Message}");
         }
     }
 }

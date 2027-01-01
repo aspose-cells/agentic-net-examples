@@ -1,102 +1,87 @@
-// Title: C# – Load an Excel workbook from a file and autofill a linear numeric series in a column using Aspose.Cells for .NET
-// Common Searches: c# aspose.cells fill column with incremental numbers | how to convert Excel cell address to row/column index with CellsHelper in Aspose.Cells | asp.net load existing Excel file and add a numeric series using Aspose.Cells | c# generate linear series from A1 to A10 with Aspose.Cells | aspose.cells autofill numeric series across a range in a worksheet
-// Tags: Aspose.Cells load workbook from file | Aspose.Cells fill linear numeric series | Aspose.Cells CellsHelper address to index conversion | Aspose.Cells write values to column range | Aspose.Cells save workbook as xlsx
+// Title: Load an Excel workbook from a FileStream and autofill a numeric series in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells load workbook from FileStream and auto fill series | How to use Range.AutoFill with AutoFillType.Series after reading Excel via stream | Aspose.Cells example to generate numbers 1‑10 in a column from a file stream | Create a placeholder .xlsx when input file is missing and then apply AutoFill in Aspose.Cells | Using Aspose.Cells to define source and target ranges and autofill numeric series
+// Tags: FileStream workbook loading Aspose.Cells C# | AutoFill numeric series Aspose.Cells | Range.AutoFill AutoFillType.Series | Placeholder workbook creation Aspose.Cells | Excel range definition Aspose.Cells C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace Example
+namespace AsposeCellsAutoFillDemo
 {
-    // The example demonstrates how to load (or create) an Excel workbook, ensure the target worksheet exists, convert start and end cell addresses to row/column indexes using CellsHelper, write a linear numeric series with a specified start value and step into the defined column range, and finally save the workbook back to the same file using Aspose.Cells for .NET.
-    public class ExcelSeriesFiller
-    {
-        /// <param name="filePath">Full path to the Excel file.</param>
-        /// <param name="sheetName">Name of the worksheet to operate on.</param>
-        /// <param name="startCell">Address of the first cell (e.g., "A1").</param>
-        /// <param name="endCell">Address of the last cell in the fill range (e.g., "A10").</param>
-        /// <param name="startValue">Numeric value to place in the start cell.</param>
-        /// <param name="step">Increment step for the series.</param>
-        public void FillSeries(string filePath, string sheetName, string startCell, string endCell, double startValue, double step)
-        {
-            try
-            {
-                // Ensure the workbook exists; create a minimal one if it does not.
-                if (!File.Exists(filePath))
-                {
-                    Workbook newWb = new Workbook();
-                    newWb.Worksheets[0].Name = sheetName;
-                    newWb.Save(filePath, SaveFormat.Xlsx);
-                }
-
-                // Load the workbook from the file.
-                Workbook workbook = new Workbook(filePath);
-
-                // Get or create the target worksheet.
-                Worksheet sheet = workbook.Worksheets[sheetName];
-                if (sheet == null)
-                {
-                    int index = workbook.Worksheets.Add();
-                    sheet = workbook.Worksheets[index];
-                    sheet.Name = sheetName;
-                }
-
-                // Resolve start and end cell references using CellsHelper.
-                int startRow, startColumn, endRow, endColumn;
-                CellsHelper.CellNameToIndex(startCell, out startRow, out startColumn);
-                CellsHelper.CellNameToIndex(endCell, out endRow, out endColumn);
-
-                // Fill the series manually (linear numeric series).
-                for (int row = startRow; row <= endRow; row++)
-                {
-                    double value = startValue + step * (row - startRow);
-                    sheet.Cells[row, startColumn].PutValue(value);
-                }
-
-                // Save the modified workbook back to the same file.
-                workbook.Save(filePath, SaveFormat.Xlsx);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error in FillSeries: {ex.Message}");
-                throw;
-            }
-        }
-    }
-
+    // The sample opens an existing Excel file (or creates a minimal placeholder if missing) using a FileStream, writes the values 1 and 2 to cells A1 and A2, defines source and target ranges, and calls Range.AutoFill with AutoFillType.Series to fill cells A3‑A10. It prints the filled values to the console and saves the updated workbook.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Define input and output file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-                string sheetName = "Sheet1";
-                string startCell = "A1";
-                string endCell = "A10";
-                double startValue = 1;
-                double step = 1;
-
-                // Ensure the input file exists; create a new workbook if it does not.
+                // Ensure the input file exists. If it does not, create a minimal workbook.
                 if (!File.Exists(inputPath))
                 {
-                    Workbook wb = new Workbook();
-                    wb.Worksheets[0].Name = sheetName;
-                    wb.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a placeholder workbook.");
+                    CreatePlaceholderWorkbook(inputPath);
                 }
 
-                // Fill the series in the workbook.
-                ExcelSeriesFiller filler = new ExcelSeriesFiller();
-                filler.FillSeries(inputPath, sheetName, startCell, endCell, startValue, step);
+                // Load the workbook from a file stream
+                using (FileStream fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
+                {
+                    Workbook workbook = new Workbook(fs);
 
-                // Copy the modified workbook to the output path.
-                File.Copy(inputPath, outputPath, true);
-                Console.WriteLine($"Series filled and saved to '{outputPath}'.");
+                    // Access the first worksheet and its cells collection
+                    Worksheet worksheet = workbook.Worksheets[0];
+                    Cells cells = worksheet.Cells;
+
+                    // Set up the source numeric series (e.g., 1, 2)
+                    cells["A1"].PutValue(1);
+                    cells["A2"].PutValue(2);
+
+                    // Define source and target ranges
+                    AsposeRange sourceRange = cells.CreateRange("A1:A2");
+                    AsposeRange targetRange = cells.CreateRange("A3:A10");
+
+                    // Perform autofill using the Series type
+                    sourceRange.AutoFill(targetRange, AutoFillType.Series);
+
+                    // Optional: Verify the result by printing the filled values
+                    Console.WriteLine("Autofilled values in column A (rows 1-10):");
+                    for (int row = 0; row < 10; row++)
+                    {
+                        Console.WriteLine($"A{row + 1}: {cells[row, 0].IntValue}");
+                    }
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Unhandled exception: {ex}");
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="path">The file path where the workbook will be saved.</param>
+        private static void CreatePlaceholderWorkbook(string path)
+        {
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+                ws.Name = "Sheet1";
+                // No initial data needed; the main program will populate the source cells.
+                wb.Save(path);
+                Console.WriteLine($"Placeholder workbook created at \"{path}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to create placeholder workbook: {ex.Message}");
             }
         }
     }

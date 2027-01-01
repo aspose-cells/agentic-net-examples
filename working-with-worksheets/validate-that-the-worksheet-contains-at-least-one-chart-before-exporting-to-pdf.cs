@@ -1,30 +1,67 @@
-// Title: How to verify a worksheet contains charts before exporting to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check worksheet for charts before saving as PDF | prevent PDF export when Excel sheet has no charts using Aspose.Cells | validate chart collection count in Aspose.Cells before PDF conversion | C# abort PDF generation if worksheet charts collection is empty | conditional PDF export based on chart presence in worksheet Aspose.Cells
-// Tags: worksheet chart count validation Aspose.Cells | conditional PDF export Aspose.Cells C# | chart presence check before PDF conversion | export workbook to PDF with chart verification Aspose.Cells | avoid empty chart PDF generation Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, retrieves a worksheet, checks the Charts collection count, aborts the operation with a console message if no charts are found, and otherwise saves the workbook as a PDF using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (or specify the desired one)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Validate that the worksheet contains at least one chart
-        if (worksheet.Charts.Count == 0)
+        // Expect two arguments: input Excel file and output PDF file
+        if (args.Length < 2)
         {
-            Console.WriteLine("The worksheet does not contain any charts. PDF export aborted.");
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.pdf>");
             return;
         }
 
-        // Export the workbook (including the chart) to PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
-        Console.WriteLine("PDF exported successfully.");
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Check if any worksheet contains at least one chart
+            bool containsChart = false;
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                if (sheet.Charts.Count > 0)
+                {
+                    containsChart = true;
+                    break;
+                }
+            }
+
+            if (!containsChart)
+            {
+                Console.WriteLine("Validation failed: No charts were found in any worksheet. PDF export aborted.");
+                return;
+            }
+
+            // Create PDF save options (optional customizations)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = true,               // Export each sheet on a separate PDF page
+                Compliance = PdfCompliance.PdfA1b      // Example: set PDF/A compliance
+            };
+
+            // Save the workbook as PDF using the options
+            workbook.Save(outputPath, pdfOptions);
+
+            Console.WriteLine($"Success: PDF file saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any unexpected errors
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

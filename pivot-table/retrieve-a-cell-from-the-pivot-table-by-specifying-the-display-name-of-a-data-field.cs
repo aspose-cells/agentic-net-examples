@@ -1,94 +1,101 @@
-// Title: Retrieve a PivotTable cell by its data field display name with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get value of a pivot table data field by display name | C# retrieve first data row cell for a specific pivot table field using Aspose.Cells | How to locate a pivot table data field index and read its cell value in .NET | Using reflection to access PivotTable.DataRange in Aspose.Cells C# example | Read 'Sum of Amount' value from the first row of a pivot table with Aspose.Cells
-// Tags: Aspose.Cells PivotTable data field index retrieval | Aspose.Cells read pivot table cell value | C# get PivotTable DataRange via reflection | retrieve pivot table cell by display name | Aspose.Cells first data row value extraction
+// Title: How to retrieve a pivot table cell by its custom data field display name using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# get pivot table cell using data field display name | Retrieve pivot table cell by custom field name in .NET workbook | C# example GetCellByDisplayName method for Aspose.Cells pivot tables | Find cell of renamed data field in Aspose.Cells pivot table | How to access pivot table value after changing data field display name with Aspose.Cells
+// Tags: Aspose.Cells GetCellByDisplayName API | pivot table data field display name retrieval | C# Aspose.Cells pivot table cell access | custom data field name in Aspose.Cells pivot | Aspose.Cells pivot table refresh and calculate
 
 using System;
-using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, accesses the first worksheet and its first PivotTable, finds the index of a data field by its display name, obtains the PivotTable's DataRange through reflection, calculates the cell coordinates for the first data row of that field, reads the cell value, and prints it to the console.
-class Program
+namespace RetrievePivotCellByDisplayName
 {
-    static void Main()
+    // The sample creates a workbook, fills it with sales data, adds a pivot table, renames the data field's display name, refreshes and calculates the pivot, then uses GetCellByDisplayName to locate the cell associated with the custom display name, prints its address, row, column, and value, and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the input workbook
-            string inputPath = "input.xlsx";
-
-            // Verify that the file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // 2. Populate sample data for the pivot table.
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
 
-            // Access the first worksheet (adjust index or name as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Get the first pivot table (or use a specific name/index)
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Display name of the data field to retrieve
-            string dataFieldDisplayName = "Sum of Amount";
-
-            // Locate the data field index within the pivot table's DataFields collection
-            int dataFieldIndex = -1;
-            for (int i = 0; i < pivotTable.DataFields.Count; i++)
-            {
-                PivotField df = pivotTable.DataFields[i];
-                if (df.Name == dataFieldDisplayName)
+                // Data rows
+                string[,] data = new string[,]
                 {
-                    dataFieldIndex = i;
-                    break;
+                    { "Apple",  "North", "1200" },
+                    { "Apple",  "South", "850"  },
+                    { "Orange", "North", "950"  },
+                    { "Orange", "South", "1100" },
+                    { "Banana", "North", "600"  },
+                    { "Banana", "South", "750"  }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 2, 0].PutValue(data[i, 0]); // Product
+                    cells[i + 2, 1].PutValue(data[i, 1]); // Region
+                    cells[i + 2, 2].PutValue(Convert.ToDouble(data[i, 2])); // Sales
                 }
-            }
 
-            if (dataFieldIndex == -1)
+                // 3. Add a pivot table based on the data range.
+                // Data range: A1:C7 (including header)
+                // Destination top-left cell for the pivot table: E3
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // 4. Configure the pivot table fields.
+                // Row field: Product
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+                // Column field: Region
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+                // Data field: Sales (default aggregation is Sum)
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // 5. Change the display name of the data field to a custom value.
+                // This is the name we will later use to retrieve the cell.
+                string customDisplayName = "Total Sales";
+                pivotTable.DataFields[0].DisplayName = customDisplayName;
+
+                // 6. Refresh and calculate the pivot table so that it contains data.
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // 7. Retrieve the cell that corresponds to the data field using its display name.
+                Cell targetCell = pivotTable.GetCellByDisplayName(customDisplayName);
+
+                // 8. Output information about the retrieved cell.
+                if (targetCell != null)
+                {
+                    Console.WriteLine($"Cell found for display name \"{customDisplayName}\":");
+                    Console.WriteLine($"  Address : {targetCell.Name}");
+                    Console.WriteLine($"  Row     : {targetCell.Row}");
+                    Console.WriteLine($"  Column  : {targetCell.Column}");
+                    Console.WriteLine($"  Value   : {targetCell.Value}");
+                }
+                else
+                {
+                    Console.WriteLine($"No cell was found for display name \"{customDisplayName}\".");
+                }
+
+                // 9. Save the workbook to verify the result manually if needed.
+                string outputPath = "RetrievePivotCellByDisplayName_Output.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"Data field '{dataFieldDisplayName}' not found.");
-                return;
+                // Any unexpected errors are printed to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Obtain the data range via reflection (covers versions where DataRange may be missing)
-            PropertyInfo dataRangeProp = typeof(PivotTable).GetProperty("DataRange", BindingFlags.Public | BindingFlags.Instance);
-            if (dataRangeProp == null)
-            {
-                Console.WriteLine("The PivotTable.DataRange property is not available in this Aspose.Cells version.");
-                return;
-            }
-
-            // Use fully qualified Aspose.Cells.Range to avoid ambiguity with System.Range
-            Aspose.Cells.Range dataRange = dataRangeProp.GetValue(pivotTable) as Aspose.Cells.Range;
-            if (dataRange == null)
-            {
-                Console.WriteLine("Unable to retrieve the data range of the pivot table.");
-                return;
-            }
-
-            // Calculate the cell coordinates for the first data row of the selected field
-            int targetRow = dataRange.FirstRow + 1;               // skip header row
-            int targetColumn = dataRange.FirstColumn + dataFieldIndex;
-
-            // Retrieve the cell value
-            Cell targetCell = worksheet.Cells[targetRow, targetColumn];
-            Console.WriteLine($"Value of '{dataFieldDisplayName}' in the first data row: {targetCell.Value}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

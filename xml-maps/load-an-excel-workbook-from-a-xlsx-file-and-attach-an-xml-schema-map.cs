@@ -1,82 +1,82 @@
-// Title: Programmatically load an .xlsx workbook and attach an XSD schema map with Aspose.Cells for .NET (C#)
-// Common Searches: how to add an XML schema (XSD) to an existing Excel workbook using Aspose.Cells in C# | C# code to load a .xlsx file and attach an XmlMap from an XSD file with Aspose.Cells | Aspose.Cells XmlMaps.Add example for attaching XSD to a workbook and saving it | assign friendly name to XML map when adding schema to Excel workbook using Aspose.Cells | save workbook after attaching XML schema map with Aspose.Cells .NET
-// Tags: load workbook and add XML schema map Aspose.Cells | XmlMaps.Add XSD attachment C# | assign name to XmlMap from schema file | save workbook with attached XML map Aspose.Cells | display XML map details Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Tables; // Required for ListObject
 
-namespace XmlMapAttachmentDemo
+namespace AttachXmlSchemaMapDemo
 {
-    // Loads an existing .xlsx workbook, adds an XML schema map from an .xsd file using Workbook.Worksheets.XmlMaps.Add, optionally sets a friendly map name, prints map details, and saves the workbook with the attached XML map.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate command‑line arguments
-            if (args.Length != 3)
+            // Expect two arguments: path to the existing .xlsx workbook and path to the XML schema (.xsd) file.
+            if (args.Length != 2)
             {
-                Console.WriteLine("Incorrect number of arguments.");
-                Console.WriteLine("Usage: XmlMapAttachmentDemo.exe <inputWorkbook.xlsx> <schemaFile.xsd> <outputWorkbook.xlsx>");
+                Console.WriteLine("Usage: AttachXmlSchemaMapDemo <WorkbookPath.xlsx> <SchemaPath.xsd>");
                 return;
             }
 
-            string inputWorkbookPath = args[0];
+            string workbookPath = args[0];
             string schemaPath = args[1];
-            string outputWorkbookPath = args[2];
 
-            // Verify that the input files exist
-            if (!File.Exists(inputWorkbookPath))
+            // Validate input files
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Input workbook not found at \"{inputWorkbookPath}\"");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
                 return;
             }
 
             if (!File.Exists(schemaPath))
             {
-                Console.WriteLine($"Error: XML schema file not found at \"{schemaPath}\"");
+                Console.WriteLine($"Error: XML schema file not found at '{schemaPath}'.");
                 return;
             }
 
             try
             {
                 // Load the existing workbook
-                Console.WriteLine($"Loading workbook \"{inputWorkbookPath}\"...");
-                Workbook workbook = new Workbook(inputWorkbookPath);
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook '{Path.GetFileName(workbookPath)}' loaded successfully.");
 
                 // Add the XML schema map to the workbook's XmlMaps collection
-                Console.WriteLine($"Adding XML schema map from \"{schemaPath}\"...");
                 int mapIndex = workbook.Worksheets.XmlMaps.Add(schemaPath);
                 XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
 
-                // Optionally set a friendly name for the map (if not already set)
-                if (string.IsNullOrEmpty(xmlMap.Name))
-                {
-                    string mapName = Path.GetFileNameWithoutExtension(schemaPath);
-                    xmlMap.Name = mapName;
-                    Console.WriteLine($"Assigned map name: \"{xmlMap.Name}\"");
-                }
-                else
-                {
-                    Console.WriteLine($"Map name already defined: \"{xmlMap.Name}\"");
-                }
+                // Display basic information about the added map
+                Console.WriteLine("XML Schema Map added:");
+                Console.WriteLine($"  Index      : {mapIndex}");
+                Console.WriteLine($"  Name       : {xmlMap.Name}");
+                Console.WriteLine($"  RootElement: {xmlMap.RootElementName}");
 
-                // Display some information about the attached map
-                Console.WriteLine("XML Map Details:");
-                Console.WriteLine($"  Index          : {mapIndex}");
-                Console.WriteLine($"  Name           : {xmlMap.Name}");
-                Console.WriteLine($"  RootElement    : {xmlMap.RootElementName}");
-                Console.WriteLine($"  DataBinding    : {(xmlMap.DataBinding != null ? "Exists" : "None")}");
+                // OPTIONAL: Demonstrate attaching the map to a ListObject (table) if desired.
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Save the workbook with the attached XML map
-                Console.WriteLine($"Saving workbook with attached XML map to \"{outputWorkbookPath}\"...");
-                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+                // Ensure there is some data to form a table.
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Beta");
 
-                Console.WriteLine("Operation completed successfully.");
+                // Add a ListObject (table) covering the data range.
+                int listObjectIndex = sheet.ListObjects.Add(0, 0, 2, 1, true);
+                ListObject listObject = sheet.ListObjects[listObjectIndex];
+
+                // Note: ListObject.Name property is not available in this version; we use the default name.
+                Console.WriteLine($"ListObject created at range ({listObject.StartRow},{listObject.StartColumn}) to ({listObject.EndRow},{listObject.EndColumn}).");
+
+                // Save the modified workbook to a new file.
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(workbookPath) ?? Environment.CurrentDirectory,
+                    Path.GetFileNameWithoutExtension(workbookPath) + "_WithXmlMap.xlsx");
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with attached XML schema map to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An exception occurred during processing:");
+                Console.WriteLine("An exception occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

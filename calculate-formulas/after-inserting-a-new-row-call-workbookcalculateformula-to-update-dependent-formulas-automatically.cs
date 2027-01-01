@@ -1,56 +1,141 @@
-// Title: Insert a new row and trigger automatic formula recalculation in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells insert a row and refresh all formulas | How to recalculate dependent formulas after adding rows with Aspose.Cells .NET | Aspose.Cells calculate formulas after inserting rows in an existing workbook | Programmatically add a row and update formulas in Excel using Aspose.Cells C# | Workbook.CalculateFormula usage after row insertion in Aspose.Cells
-// Tags: insert row Aspose.Cells C# | calculate formulas workbook Aspose.Cells | refresh dependent formulas after row insertion | load password‑protected Excel Aspose.Cells | save modified workbook Aspose.Cells
+// Title: Insert a row and automatically recalculate dependent formulas in an Excel workbook with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells insert a row and refresh formulas | how to recalculate Excel formulas after inserting rows using Aspose.Cells | Aspose.Cells Workbook.CalculateFormula after InsertRows example | update SUM total automatically when adding rows in .NET with Aspose.Cells
+// Tags: insert rows Aspose.Cells C# | Workbook.CalculateFormula usage | automatic formula refresh after row insertion | Excel SUM update Aspose.Cells | programmatic Excel row insertion .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads an Excel file (including password‑protected workbooks), inserts a new row at a specified index, calls Workbook.CalculateFormula to automatically update all dependent formulas, and saves the modified workbook while handling file‑not‑found and Aspose.Cells exceptions.
-class Program
+namespace AsposeCellsRowInsertAndRecalc
 {
-    static void Main()
+    // The sample loads or creates an Excel workbook, inserts a new row at a specified index, writes values into the inserted row, calls Workbook.CalculateFormula to recalculate all dependent formulas (e.g., a SUM total), and saves the updated file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Define file paths
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-        try
-        {
-            // Load the workbook. If the file is password‑protected, an empty password is supplied.
-            var loadOptions = new LoadOptions
+            // Ensure Aspose.Cells license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Total.NET.lic");
+
+            Workbook workbook;
+
+            // Load existing workbook or create a new one with sample data and formulas
+            if (File.Exists(inputPath))
             {
-                Password = string.Empty
-            };
-            var workbook = new Workbook(inputPath, loadOptions);
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load \"{inputPath}\": {ex.Message}");
+                    Console.WriteLine("Creating a new workbook instead.");
+                    workbook = CreateSampleWorkbook();
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                workbook = CreateSampleWorkbook();
+            }
 
-            // Get the first worksheet (adjust index if needed)
-            var sheet = workbook.Worksheets[0];
+            // Work with the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Insert a new row at the desired zero‑based index
-            int rowIndexToInsert = 5; // example: insert before row 6
-            sheet.Cells.InsertRows(rowIndexToInsert, 1);
+            // Display current data before insertion
+            Console.WriteLine("\n--- Before Row Insertion ---");
+            PrintSampleData(cells);
 
-            // Recalculate all formulas so dependent cells are updated
-            workbook.CalculateFormula();
+            // Insert a new row at index 2 (third row, zero‑based)
+            int insertRowIndex = 2;
+            int rowsToInsert = 1;
+            cells.InsertRows(insertRowIndex, rowsToInsert);
+            Console.WriteLine($"\nInserted {rowsToInsert} row(s) at index {insertRowIndex}.");
+
+            // Optionally, put some data into the newly inserted row
+            cells[insertRowIndex, 0].PutValue("Inserted Item");
+            cells[insertRowIndex, 1].PutValue(999);
+
+            // Recalculate all formulas in the workbook
+            try
+            {
+                workbook.CalculateFormula();
+                Console.WriteLine("Workbook formulas recalculated successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during formula calculation: {ex.Message}");
+            }
+
+            // Display data after insertion and recalculation
+            Console.WriteLine("\n--- After Row Insertion and Recalculation ---");
+            PrintSampleData(cells);
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
-        catch (CellsException ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells c = ws.Cells;
+
+            // Header
+            c["A1"].PutValue("Item");
+            c["B1"].PutValue("Amount");
+
+            // Sample rows
+            c["A2"].PutValue("Apple");
+            c["B2"].PutValue(10);
+            c["A3"].PutValue("Banana");
+            c["B3"].PutValue(20);
+            c["A4"].PutValue("Cherry");
+            c["B4"].PutValue(30);
+
+            // Total formula (sum of column B)
+            c["A5"].PutValue("Total");
+            c["B5"].Formula = "=SUM(B2:B4)";
+
+            // Initial calculation so the total is populated
+            wb.CalculateFormula();
+
+            return wb;
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Prints a small range of cells to the console for demonstration.
+        /// </summary>
+        private static void PrintSampleData(Cells cells)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Determine the used range
+            int maxRow = cells.MaxDataRow;
+            int maxCol = cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+                    string value = cell.IsFormula ? $"{cell.Formula} = {cell.Value}" : cell.Value?.ToString() ?? string.Empty;
+                    Console.Write($"{value}\t");
+                }
+                Console.WriteLine();
+            }
         }
     }
 }

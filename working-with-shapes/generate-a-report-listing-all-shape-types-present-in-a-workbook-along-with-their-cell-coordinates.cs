@@ -1,65 +1,114 @@
-// Title: Generate a worksheet report of all shape types and their cell addresses in an Excel workbook using Aspose.Cells for C#
-// Common Searches: Aspose.Cells C# list all shapes with their type and cell location in each worksheet | How to create a shape summary sheet that shows shape name, type, and upper‑left cell address using Aspose.Cells | C# code to export shape details from an Excel file to a new report worksheet with Aspose.Cells | Retrieve shape coordinates and types from all worksheets in a workbook with Aspose.Cells for .NET | Generate Excel shape inventory report programmatically using Aspose.Cells API
-// Tags: enumerate worksheet shapes Aspose.Cells C# | export shape metadata to report sheet Aspose.Cells | get shape upper‑left cell address Aspose.Cells | create shape type inventory Excel Aspose.Cells | list shape names and locations Aspose.Cells .NET
-
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example loads an existing workbook, adds a new worksheet named "Shape Report", writes headers, then iterates through every worksheet (excluding the report sheet) and each shape on those sheets. For each shape it captures the worksheet name, shape name, shape type, and the cell address of the shape's upper‑left corner, writes these details to the report sheet, auto‑fits the columns, and saves the workbook with the added report.
-class ShapeReport
+namespace ShapeReportGenerator
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Add a new worksheet that will contain the shape report
-        int reportSheetIndex = workbook.Worksheets.Add();
-        Worksheet reportSheet = workbook.Worksheets[reportSheetIndex];
-        reportSheet.Name = "Shape Report";
-
-        // Write header row
-        reportSheet.Cells[0, 0].PutValue("Worksheet");
-        reportSheet.Cells[0, 1].PutValue("Shape Name");
-        reportSheet.Cells[0, 2].PutValue("Shape Type");
-        reportSheet.Cells[0, 3].PutValue("Cell Address");
-
-        int reportRow = 1; // start writing data from the second row
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet ws in workbook.Worksheets)
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects a single argument: the path to the Excel workbook.
+        /// If no argument is supplied, the program will attempt to open "input.xlsx" in the current directory.
+        /// </summary>
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            // Skip the report sheet itself to avoid self‑reference
-            if (ws == reportSheet) continue;
-
-            // Iterate through all shapes in the current worksheet
-            foreach (Aspose.Cells.Drawing.Shape shape in ws.Shapes)
+            try
             {
-                // Shape name (if not set, Aspose provides a default name)
-                string shapeName = shape.Name;
+                // Determine the workbook file to load.
+                string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-                // Shape type as string
-                string shapeType = shape.Type.ToString();
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                    return;
+                }
 
-                // Upper‑left cell coordinates of the shape
-                int topRow = shape.UpperLeftRow;
-                int leftColumn = shape.UpperLeftColumn;
-                string cellAddress = CellsHelper.CellIndexToName(topRow, leftColumn);
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook \"{workbookPath}\" loaded successfully.");
+                Console.WriteLine();
 
-                // Write the collected information into the report sheet
-                reportSheet.Cells[reportRow, 0].PutValue(ws.Name);
-                reportSheet.Cells[reportRow, 1].PutValue(shapeName);
-                reportSheet.Cells[reportRow, 2].PutValue(shapeType);
-                reportSheet.Cells[reportRow, 3].PutValue(cellAddress);
+                // Prepare a list to hold report lines.
+                List<string> reportLines = new List<string>();
+                reportLines.Add("Worksheet,Shape Index,Shape Type,Top‑Left Cell,Bottom‑Right Cell");
 
-                reportRow++;
+                // Iterate through each worksheet.
+                for (int wsIndex = 0; wsIndex < workbook.Worksheets.Count; wsIndex++)
+                {
+                    Worksheet sheet = workbook.Worksheets[wsIndex];
+                    ShapeCollection shapes = sheet.Shapes;
+
+                    // Iterate through each shape in the worksheet.
+                    for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++)
+                    {
+                        try
+                        {
+                            Shape shape = shapes[shapeIndex];
+
+                            // Determine a human‑readable shape type.
+                            string shapeType = GetShapeTypeDescription(shape);
+
+                            // Retrieve cell coordinates (top‑left and bottom‑right).
+                            string topLeft = $"R{shape.UpperLeftRow + 1}C{shape.UpperLeftColumn + 1}";
+                            string bottomRight = $"R{shape.LowerRightRow + 1}C{shape.LowerRightColumn + 1}";
+
+                            // Build the CSV line.
+                            string line = $"{sheet.Name},{shapeIndex},{shapeType},{topLeft},{bottomRight}";
+                            reportLines.Add(line);
+                        }
+                        catch (Exception exShape)
+                        {
+                            Console.WriteLine($"Warning: Failed to process shape at index {shapeIndex} on sheet \"{sheet.Name}\".");
+                            Console.WriteLine(exShape.ToString());
+                        }
+                    }
+                }
+
+                // Output the report to console.
+                Console.WriteLine("Shape Report:");
+                foreach (string line in reportLines)
+                {
+                    Console.WriteLine(line);
+                }
+
+                // Optionally, write the report to a file.
+                string reportPath = "ShapeReport.csv";
+                File.WriteAllLines(reportPath, reportLines);
+                Console.WriteLine();
+                Console.WriteLine($"Report written to \"{reportPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Do not hide failures – output full exception details.
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
             }
         }
 
-        // Adjust column widths for better readability
-        reportSheet.AutoFitColumns();
+        /// <summary>
+        /// Returns a descriptive string for the given shape.
+        /// </summary>
+        /// <param name="shape">The shape instance.</param>
+        /// <returns>A string describing the shape type.</returns>
+        private static string GetShapeTypeDescription(Shape shape)
+        {
+            // Specific derived types have more meaningful names.
+            if (shape is TextBox)
+                return "TextBox";
+            if (shape is OleObject)
+                return "OleObject";
 
-        // Save the workbook with the newly added report (replace with desired output path)
-        workbook.Save("output_with_shape_report.xlsx");
+            // For AutoShape types, use the AutoShapeType enum.
+            // AutoShapeType.Unknown indicates the shape is not an AutoShape.
+            if (shape.AutoShapeType != AutoShapeType.Unknown)
+                return $"AutoShape ({shape.AutoShapeType})";
+
+            // Fallback to the .NET type name.
+            return shape.GetType().Name;
+        }
     }
 }

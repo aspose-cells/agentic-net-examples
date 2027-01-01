@@ -1,61 +1,76 @@
-// Title: C# – Load an Excel workbook with Aspose.Cells and check whether its VBA project is signed
-// Common Searches: how to use Aspose.Cells in C# to find out if an Excel file's VBA project is signed | C# code to read the IsSigned flag of a VBA project in an .xlsx using Aspose.Cells | determine if a macro-enabled workbook contains a signed VBA project with Aspose.Cells .NET | Aspose.Cells VbaProject IsSigned property example for .NET developers | check validity of VBA macro signature in Excel using Aspose.Cells C# API
-// Tags: Aspose.Cells VBA project signature detection | C# read VbaProject IsSigned property | detect signed macros in Excel workbook .NET | validate VBA macro signature with Aspose.Cells | load workbook and inspect VBA project signing status
+// Title: Check if an Excel .xlsm workbook’s VBA project is digitally signed using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to determine whether a macro-enabled Excel file (.xlsm) has a signed VBA project with Aspose.Cells | how to read the IsSigned and IsValidSigned properties of a VBA project in Aspose.Cells | using Aspose.Cells to verify digital signature of VBA macros in an Excel workbook | Aspose.Cells .NET programmatically detect signed macro workbook | example for checking VBA project signature status in a .xlsm file with C#
+// Tags: Aspose.Cells read VBA project signature | C# check VBA IsSigned property | verify signed macro workbook .xlsm | Aspose.Cells VBA digital signature validation | load workbook access VbaProject API
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Vba;   // Required for VbaProject
+using Aspose.Cells.Vba;
 
-// The example loads an Excel file using Aspose.Cells, accesses its VbaProject, reads the IsSigned flag, reports whether the VBA project is signed, and if signed, shows the IsValidSigned status, while handling missing files and runtime exceptions.
-class Program
+namespace AsposeCellsSignatureCheck
 {
-    static void Main(string[] args)
+    // This example loads an Excel workbook with Aspose.Cells, accesses its VbaProject, reads the IsSigned flag to determine if the VBA project is signed, and if so, reads IsValidSigned to report signature validity. It includes handling for missing files, non‑macro workbooks, and exception reporting.
+    class Program
     {
-        // Expect the path to the Excel file as the first argument.
-        if (args.Length == 0)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program <excel-file-path>");
-            return;
-        }
-
-        string filePath = args[0];
-
-        // Verify that the file exists before attempting to load it.
-        if (!File.Exists(filePath))
-        {
-            Console.WriteLine($"Error: File not found – \"{filePath}\"");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file.
-            Workbook workbook = new Workbook(filePath);
-
-            // Access the VBA project (may be null if the workbook has no macros).
-            VbaProject vbaProject = workbook.VbaProject;
-
-            if (vbaProject == null)
+            // Determine the Excel file path
+            string filePath;
+            if (args.Length > 0)
             {
-                Console.WriteLine("The workbook does not contain a VBA project.");
+                filePath = args[0];
+            }
+            else
+            {
+                Console.Write("Enter the full path to the Excel workbook (e.g., C:\\Temp\\sample.xlsm): ");
+                filePath = Console.ReadLine()?.Trim();
+            }
+
+            if (string.IsNullOrEmpty(filePath))
+            {
+                Console.WriteLine("No file path provided. Exiting.");
                 return;
             }
 
-            // Determine whether the VBA project is signed.
-            bool isSigned = vbaProject.IsSigned;
-            Console.WriteLine($"VBA project signed: {isSigned}");
-
-            // If signed, also report whether the signature is valid.
-            if (isSigned)
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Signature valid: {vbaProject.IsValidSigned}");
+                Console.WriteLine($"File not found: {filePath}");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occur while loading or processing the workbook.
-            Console.WriteLine($"Error: {ex.Message}");
+
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(filePath))
+                {
+                    // The VbaProject property is always available; however, it may be null for non‑macro workbooks.
+                    VbaProject vbaProject = workbook.VbaProject;
+
+                    if (vbaProject == null)
+                    {
+                        Console.WriteLine("The workbook does not contain a VBA project.");
+                        return;
+                    }
+
+                    // Check if the VBA project is signed
+                    bool isSigned = vbaProject.IsSigned;
+                    Console.WriteLine($"VBA Project Signed: {isSigned}");
+
+                    // If signed, also report whether the signature is valid
+                    if (isSigned)
+                    {
+                        bool isValid = vbaProject.IsValidSigned;
+                        Console.WriteLine($"Signature Valid: {isValid}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

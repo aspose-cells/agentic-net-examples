@@ -1,24 +1,25 @@
-// Title: Merge cells B2:C3 on every worksheet and set a light‑gray fill using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge range B2:C3 on all worksheets | apply background color to merged cells in each sheet with Aspose.Cells | loop through worksheets and format a cell range with solid fill in .NET | set light gray fill for merged cells in an Excel workbook using Aspose.Cells | C# code to merge cells and apply style across multiple worksheets
-// Tags: merge B2:C3 range across worksheets Aspose.Cells | apply solid background to merged cells Aspose.Cells | loop through workbook worksheets for cell formatting Aspose.Cells | create light gray fill style Aspose.Cells | C# Excel cell merging with Aspose.Cells
+// Title: C# example: Merge cells B2:C3 on every worksheet and set a light‑gray fill using Aspose.Cells
+// Common Searches: Aspose.Cells C# merge a specific range on all worksheets | How to apply a solid light gray background to merged cells with Aspose.Cells | Iterate through each sheet in a workbook and style a merged range in C# | Set background color for B2:C3 after merging across multiple worksheets using Aspose.Cells | C# code to merge cells and apply style in every worksheet of an Excel file
+// Tags: merge range B2:C3 across all worksheets Aspose.Cells | solid fill style for merged range Aspose.Cells | iterate workbook worksheets C# Aspose.Cells | light gray background style Aspose.Cells | StyleFlag All property Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, creates a solid light‑gray style, iterates over every worksheet, merges the range B2:C3, applies the style to the merged range, and saves the updated file, including input validation and error handling.
+// The program loads an Excel workbook, creates a solid light‑gray fill style, loops through every worksheet, merges the range B2:C3, applies the style to the merged range, and saves the modified workbook to the specified output file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Determine input and output file paths
+        string inputPath = args.Length >= 1 ? args[0] : "input.xlsx";
+        string outputPath = args.Length >= 2 ? args[1] : "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
+        // Verify that the input file exists before attempting to load it
         if (!File.Exists(inputPath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
+            Console.Error.WriteLine($"Input file not found: '{inputPath}'.");
             return;
         }
 
@@ -32,27 +33,32 @@ class Program
             grayStyle.ForegroundColor = Color.LightGray;
             grayStyle.Pattern = BackgroundType.Solid;
 
-            // Apply all style attributes
+            // Prepare a StyleFlag to apply all style attributes
             StyleFlag flag = new StyleFlag { All = true };
 
             // Iterate through all worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Merge cells B2:C3 (zero‑based indices)
-                sheet.Cells.Merge(1, 1, 2, 2); // B2 = row 1, column 1; C3 = row 2, column 2
+                // Create the range B2:C3
+                Aspose.Cells.Range range = sheet.Cells.CreateRange("B2", "C3");
+
+                // Merge the cells in the range
+                range.Merge();
 
                 // Apply the gray background style to the merged range
-                Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("B2:C3");
-                mergedRange.ApplyStyle(grayStyle, flag);
+                range.ApplyStyle(grayStyle, flag);
             }
 
             // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Successfully processed '{inputPath}' and saved as '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

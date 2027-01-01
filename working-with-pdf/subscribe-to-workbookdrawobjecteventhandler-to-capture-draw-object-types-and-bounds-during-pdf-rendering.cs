@@ -1,26 +1,21 @@
-// Title: Capture draw object types and bounding rectangles during PDF export with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to log each DrawObject type while saving a workbook to PDF | Retrieve shape and chart bounds during PDF conversion using DrawObjectEventHandler | Subscribe to DrawObjectEventHandler to get cell information from drawn objects in PDF rendering | Capture image byte length from draw objects when exporting Excel to PDF with Aspose.Cells | Custom handler for DrawObject events to debug PDF rendering in Aspose.Cells .NET
-// Tags: DrawObjectEventHandler PDF export | log draw object bounds Aspose.Cells | shape draw events during PDF conversion | chart draw object handling C# | extract cell data from draw objects | image bytes from draw objects Aspose.Cells | custom draw object handler .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Charts; // Required for ChartType and Chart classes
+using Aspose.Cells.Drawing;
 
 namespace DrawObjectEventDemo
 {
-    // Custom handler that captures the type of each drawn object and its bounds.
-    // Demonstrates how to subscribe to DrawObjectEventHandler in Aspose.Cells for .NET to capture each drawn object's type, bounding rectangle, and related cell, shape, or image details while saving a workbook to PDF.
+    // Custom handler that receives draw object information during PDF rendering
     public class CustomDrawObjectHandler : DrawObjectEventHandler
     {
-        // This method is invoked by the rendering engine for every draw object.
+        // This method is called for every draw object (cell, image, shape, etc.) rendered to the PDF
         public override void Draw(DrawObject drawObject, float x, float y, float width, float height)
         {
-            // Output the object type and its bounding rectangle.
-            Console.WriteLine($"[DrawObject] Type: {drawObject.Type}, Bounds: X={x}, Y={y}, Width={width}, Height={height}");
+            // Output the type of the object and its bounding rectangle
+            Console.WriteLine($"[Draw] Type: {drawObject.Type}, Bounds: X={x:F2}, Y={y:F2}, W={width:F2}, H={height:F2}");
 
-            // Additional optional information.
+            // Additional optional details
             if (drawObject.Cell != null)
             {
                 Console.WriteLine($"    Cell: {drawObject.Cell.Name}, Value: {drawObject.Cell.Value}");
@@ -33,7 +28,7 @@ namespace DrawObjectEventDemo
 
             if (drawObject.ImageBytes != null && drawObject.ImageBytes.Length > 0)
             {
-                Console.WriteLine($"    Image bytes length: {drawObject.ImageBytes.Length}");
+                Console.WriteLine($"    Image: {drawObject.ImageBytes.Length} bytes");
             }
         }
     }
@@ -45,49 +40,43 @@ namespace DrawObjectEventDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a workbook and populate it with sample data.
+                // 1. Create a workbook and populate it with sample data and a shape
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Add some text and numeric data.
+                // Sample text and numeric data
                 sheet.Cells["A1"].PutValue("Aspose.Cells");
-                sheet.Cells["B1"].PutValue(12345);
-                sheet.Cells["A2"].Formula = "=A1 & \" - Sample\"";
+                sheet.Cells["B1"].PutValue("DrawObject Event Demo");
+                sheet.Cells["A2"].PutValue(123);
+                sheet.Cells["B2"].PutValue(456.78);
+                sheet.Cells["A3"].Formula = "=A2+B2";
 
-                // Add a rectangle shape to generate shape draw events.
-                // Use positional arguments to match the overload signature.
-                Aspose.Cells.Drawing.Shape rect = sheet.Shapes.AddShape(
-                    Aspose.Cells.Drawing.MsoDrawingType.Rectangle,
-                    5,   // upperLeftRow
-                    0,   // upperLeftColumn
-                    5,   // top
-                    0,   // left
-                    150, // width
-                    80   // height
-                );
-                rect.Text = "Demo Shape";
-
-                // Add a simple chart to generate chart image draw events.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 15, 0, 25, 5);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.NSeries.Add("B1:B2", true);
-                chart.NSeries.CategoryData = "A1:A2";
+                // Add a rectangle shape to generate a shape draw event
+                // Note: AddShape parameters are (type, topRow, top, leftColumn, left, height, width)
+                Shape rect = sheet.Shapes.AddShape(
+                    MsoDrawingType.Rectangle,
+                    topRow: 5,          // upper left row index
+                    top: 5,             // vertical offset in pixels
+                    leftColumn: 0,      // upper left column index
+                    left: 0,            // horizontal offset in pixels
+                    height: 80,         // height in pixels
+                    width: 150);        // width in pixels
+                rect.Text = "Sample Shape";
 
                 // -----------------------------------------------------------------
-                // 2. Configure PDF save options with the custom DrawObject handler.
+                // 2. Configure PDF save options and attach the custom draw handler
                 // -----------------------------------------------------------------
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    // Ensure the handler is attached.
-                    DrawObjectEventHandler = new CustomDrawObjectHandler(),
-
-                    // Optional: one page per sheet for easier verification.
-                    OnePagePerSheet = true
+                    // Ensure one page per sheet for easier inspection
+                    OnePagePerSheet = true,
+                    // Attach the event handler
+                    DrawObjectEventHandler = new CustomDrawObjectHandler()
                 };
 
                 // -----------------------------------------------------------------
-                // 3. Save the workbook to PDF. The handler will be invoked during this step.
+                // 3. Save the workbook to PDF – the handler will be invoked automatically
                 // -----------------------------------------------------------------
                 string outputPdfPath = Path.Combine(Directory.GetCurrentDirectory(), "DrawObjectDemo.pdf");
                 workbook.Save(outputPdfPath, pdfOptions);
@@ -96,7 +85,7 @@ namespace DrawObjectEventDemo
             }
             catch (Exception ex)
             {
-                // Any exception will be printed to the console – no hidden failures.
+                // Any exception will be printed – no failures are hidden
                 Console.WriteLine($"Error: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }

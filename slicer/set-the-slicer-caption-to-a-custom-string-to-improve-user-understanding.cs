@@ -1,54 +1,84 @@
-// Title: How to change an Excel slicer caption with Aspose.Cells for .NET (including API version considerations)
-// Common Searches: Aspose.Cells C# change slicer caption in existing workbook | set custom slicer label using Aspose.Cells .NET API | update slicer caption programmatically in Excel with Aspose.Cells | check if slicer caption can be modified in Aspose.Cells version | C# example for accessing slicers in Aspose.Cells workbook
-// Tags: Aspose.Cells slicer caption property | Excel slicer label modification .NET | programmatic slicer access Aspose.Cells | checking slicer existence Aspose.Cells | Aspose.Cells version limitation slicer caption
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
 
-// The example loads an existing workbook, accesses the first worksheet, checks whether any slicers are present, logs that caption modification is skipped because the current Aspose.Cells API does not expose a slicer caption property, and then saves the workbook to a new file.
-class Program
+namespace SlicerCaptionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate sample data for the pivot table
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Product");
+                sheet.Cells["C1"].PutValue("Quantity");
+
+                sheet.Cells["A2"].PutValue("Fruits");
+                sheet.Cells["B2"].PutValue("Apple");
+                sheet.Cells["C2"].PutValue(10);
+
+                sheet.Cells["A3"].PutValue("Fruits");
+                sheet.Cells["B3"].PutValue("Banana");
+                sheet.Cells["C3"].PutValue(15);
+
+                sheet.Cells["A4"].PutValue("Vegetables");
+                sheet.Cells["B4"].PutValue("Carrot");
+                sheet.Cells["C4"].PutValue(8);
+
+                sheet.Cells["A5"].PutValue("Vegetables");
+                sheet.Cells["B5"].PutValue("Tomato");
+                sheet.Cells["C5"].PutValue(12);
+
+                // Define the data range for the pivot table
+                string dataRange = "A1:C5";
+
+                // Add a pivot table to the worksheet (placed at E1)
+                int pivotIndex = sheet.PivotTables.Add(dataRange, "E1", "PivotTable1");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // Configure the pivot table: Category as row field, Quantity as data field
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
+
+                // Refresh and calculate the pivot table using the updated API
+                pivotTable.PivotCache.Refresh();
+                pivotTable.CalculateData();
+
+                // Add a slicer linked to the "Category" field of the pivot table
+                int slicerIndex = sheet.Slicers.Add(pivotTable, "Category", "G1");
+                Slicer slicer = sheet.Slicers[slicerIndex];
+
+                // Set a custom caption for the slicer
+                slicer.Caption = "Select Product Category";
+
+                // Optional: adjust visual properties (obsolete properties are still functional)
+                slicer.TopPixel = 50;
+                slicer.LeftPixel = 300;
+                slicer.WidthPixel = 200;
+                slicer.HeightPixel = 150;
+                slicer.NumberOfColumns = 1; // single column layout
+
+                // Save the workbook to a file
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "SlicerCaptionDemo.xlsx");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+                Console.WriteLine($"Slicer caption set to: \"{slicer.Caption}\"");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index as needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Check for slicers on the worksheet
-            if (worksheet.Slicers.Count > 0)
+            catch (Exception ex)
             {
-                // Note: Direct manipulation of slicer caption may require a newer Aspose.Cells version.
-                // Here we simply acknowledge the presence of slicers.
-                Console.WriteLine("Slicers are present on the worksheet. Caption modification is skipped due to API availability.");
+                Console.Error.WriteLine("An error occurred while creating the slicer:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                Console.WriteLine("No slicers found on the worksheet.");
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

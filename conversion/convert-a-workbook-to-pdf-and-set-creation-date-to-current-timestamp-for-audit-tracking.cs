@@ -1,53 +1,62 @@
-// Title: Convert an Excel workbook to PDF and set the creation date to the current time using Aspose.Cells for .NET
-// Common Searches: c# aspnet convert xlsx to pdf and set document created time with Aspose.Cells | how to assign current timestamp to BuiltInDocumentProperties.CreatedTime before saving PDF in Aspose.Cells | Aspose.Cells example for loading workbook, updating metadata, and exporting to PDF | set audit creation date on Excel file when converting to PDF using Aspose.Cells C# | load password protected xlsx and save as pdf with updated CreatedTime using Aspose.Cells
-// Tags: Aspose.Cells workbook to PDF conversion | set CreatedTime property Aspose.Cells | update BuiltInDocumentProperties timestamp C# | load workbook with LoadOptions Aspose.Cells | audit metadata during Excel to PDF export
+// Title: Convert an Excel workbook to PDF and embed the current creation timestamp with Aspose.Cells for .NET
+// Common Searches: how to embed creation date in PDF when converting Excel using Aspose.Cells C# | Aspose.Cells set PdfSaveOptions CreatedTime while saving workbook as PDF | C# convert .xlsx to PDF and add audit timestamp with Aspose.Cells | set workbook BuiltInDocumentProperties CreatedTime before PDF export Aspose.Cells | Aspose.Cells PDF/A compliance and creation timestamp example in C#
+// Tags: Aspose.Cells PdfSaveOptions CreatedTime property | Excel workbook to PDF with audit timestamp | BuiltInDocumentProperties CreatedTime C# Aspose.Cells | PDF/A compliance option Aspose.Cells | C# convert .xlsx to .pdf using Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an XLSX workbook with Aspose.Cells, updates the BuiltInDocumentProperties.CreatedTime to the current system time for audit tracking, and saves the workbook as a PDF, handling both Aspose.Cells-specific and general exceptions.
-class WorkbookToPdfConverter
+namespace WorkbookToPdfWithAudit
 {
-    static void Main()
+    // The example loads an Excel workbook, updates its built‑in CreatedTime property to the current time, configures PdfSaveOptions with the same timestamp (optionally enabling PDF/A compliance), and saves the workbook as a PDF while handling missing files and runtime exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Paths for input workbook and output PDF.
+            // Adjust these paths as needed for your environment.
+            string inputWorkbookPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-        try
-        {
-            // LoadOptions can be used to specify a password if needed.
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // Uncomment and set the password if the workbook is protected.
-            // loadOptions.Password = "yourPassword";
+            try
+            {
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputWorkbookPath))
+                {
+                    Console.Error.WriteLine($"Input file not found: {inputWorkbookPath}");
+                    return;
+                }
 
-            // Load the workbook with the specified options.
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+                // Load the workbook from the specified file.
+                Workbook workbook = new Workbook(inputWorkbookPath);
 
-            // Set the creation date to the current timestamp for audit tracking.
-            workbook.BuiltInDocumentProperties.CreatedTime = DateTime.Now;
+                // OPTIONAL: Set the workbook's built‑in CreatedTime property.
+                // This updates the metadata stored inside the Excel file itself.
+                workbook.BuiltInDocumentProperties.CreatedTime = DateTime.Now;
 
-            // Save the workbook as a PDF file.
-            workbook.Save(outputPath, SaveFormat.Pdf);
+                // Create PdfSaveOptions to control PDF generation.
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
 
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
-        }
-        catch (CellsException ex)
-        {
-            // Handles Aspose.Cells specific errors (e.g., missing password).
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handles any other unexpected errors.
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+                // Set the creation time that will be embedded into the PDF document.
+                // This is the audit timestamp required by the task.
+                pdfSaveOptions.CreatedTime = DateTime.Now;
+
+                // You can also set other useful options, e.g., PDF/A compliance for long‑term archiving.
+                // Uncomment the following line if PDF/A‑1b compliance is desired.
+                // pdfSaveOptions.Compliance = PdfCompliance.PdfA1b;
+
+                // Save the workbook as a PDF using the configured options.
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+
+                Console.WriteLine($"Workbook \"{inputWorkbookPath}\" successfully converted to PDF \"{outputPdfPath}\".");
+                Console.WriteLine($"PDF creation timestamp set to: {pdfSaveOptions.CreatedTime:u}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

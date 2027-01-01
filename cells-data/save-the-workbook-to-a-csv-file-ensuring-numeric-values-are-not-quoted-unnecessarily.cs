@@ -1,6 +1,6 @@
 // Title: Save an Aspose.Cells workbook to CSV in C# without quoting numeric values
-// Common Searches: C# Aspose.Cells export workbook to CSV without quoting numbers | How to configure TxtSaveOptions to avoid quotes around numeric cells in CSV | Aspose.Cells CSV save options to keep integers and decimals unquoted | Export Excel worksheet to CSV using Aspose.Cells with QuoteType.Normal | Save workbook as UTF-8 CSV in C# while preserving numeric formatting
-// Tags: Aspose.Cells CSV export options | TxtSaveOptions QuoteType Normal | AlwaysQuoted false Aspose.Cells | CSV numeric quoting control | UTF-8 CSV save Aspose.Cells
+// Common Searches: Aspose.Cells C# save workbook to CSV without quoting numbers | Configure TxtSaveOptions in Aspose.Cells to keep numeric fields unquoted | Export Excel data to CSV using Aspose.Cells with minimal quoting | C# Aspose.Cells CSV export custom separator and quote settings | Set QuoteType.Normal and AlwaysQuoted false for CSV output in Aspose.Cells
+// Tags: Aspose.Cells TxtSaveOptions CSV numeric unquoted | C# Aspose.Cells export workbook to CSV with custom separator | QuoteType.Normal usage Aspose.Cells CSV | AlwaysQuoted false configuration Aspose.Cells CSV | UTF-8 encoding for CSV output Aspose.Cells | Workbook to CSV conversion Aspose.Cells C#
 
 using System;
 using System.IO;
@@ -9,82 +9,85 @@ using Aspose.Cells;
 
 namespace AsposeCellsCsvExport
 {
-    // Creates a workbook, fills it with product data and formulas, calculates the formulas, and saves the workbook as a UTF‑8 CSV file using TxtSaveOptions with a comma separator, AlwaysQuoted set to false, and QuoteType.Normal so numeric values are written without surrounding quotes.
+    // The example creates a Workbook, adds product data with string and numeric values, configures TxtSaveOptions to use a comma separator, UTF-8 encoding, QuoteType.Normal, and disables AlwaysQuoted, then saves the workbook as a CSV file. After saving, it reads the CSV to confirm that numeric values like 10 and 0.75 are not surrounded by quotes.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define output CSV file path
-            string outputCsvPath = Path.Combine(Directory.GetCurrentDirectory(), "output.csv");
+            // Path for the output CSV file
+            string outputCsvPath = "ExportedData.csv";
 
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -------------------------------------------------
+                // 1. Create a new workbook and populate it with data
+                // -------------------------------------------------
                 Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Populate the worksheet with mixed data
                 // Header row
-                worksheet.Cells["A1"].PutValue("Product");
-                worksheet.Cells["B1"].PutValue("Quantity");
-                worksheet.Cells["C1"].PutValue("Price");
-                worksheet.Cells["D1"].PutValue("Total");
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-                // Data rows
-                worksheet.Cells["A2"].PutValue("Apple");
-                worksheet.Cells["B2"].PutValue(10);          // integer
-                worksheet.Cells["C2"].PutValue(0.75);        // decimal
-                worksheet.Cells["D2"].Formula = "=B2*C2";    // formula
+                // Data rows (mix of strings and numeric values)
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(10);          // integer
+                cells["C2"].PutValue(0.75);        // double
 
-                worksheet.Cells["A3"].PutValue("Banana");
-                worksheet.Cells["B3"].PutValue(5);
-                worksheet.Cells["C3"].PutValue(0.50);
-                worksheet.Cells["D3"].Formula = "=B3*C3";
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(5);
+                cells["C3"].PutValue(0.55);
 
-                worksheet.Cells["A4"].PutValue("Cherry");
-                worksheet.Cells["B4"].PutValue(20);
-                worksheet.Cells["C4"].PutValue(1.20);
-                worksheet.Cells["D4"].Formula = "=B4*C4";
+                cells["A4"].PutValue("Cherry");
+                cells["B4"].PutValue(20);
+                cells["C4"].PutValue(1.20);
 
-                // Calculate formulas so that numeric results are stored in cells
-                workbook.CalculateFormula();
-
-                // Configure CSV save options
-                TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+                // -------------------------------------------------
+                // 2. Configure TxtSaveOptions for CSV output
+                // -------------------------------------------------
+                TxtSaveOptions saveOptions = new TxtSaveOptions
                 {
-                    Separator = ',',                     // Use comma as delimiter
-                    SeparatorString = ",",
-                    Encoding = Encoding.UTF8,            // UTF-8 encoding
-                    // Ensure values are quoted only when necessary
-                    // AlwaysQuoted is obsolete; set to false for clarity
-                    AlwaysQuoted = false,
-                    // Use Normal quoting behavior (quote only when needed)
+                    // Use comma as the CSV separator
+                    Separator = ',',
+                    // Ensure values are quoted only when required (e.g., when they contain the separator or line breaks)
+                    // QuoteType.Normal follows the same rule; numeric values will not be quoted.
                     QuoteType = TxtValueQuoteType.Normal,
-                    // Export only the active sheet (default behavior)
-                    ExportAllSheets = false
+                    // Explicitly set AlwaysQuoted to false (obsolete but kept for backward compatibility)
+                    AlwaysQuoted = false,
+                    // Use UTF-8 encoding for broad character support
+                    Encoding = Encoding.UTF8
                 };
 
-                // Save the workbook as CSV
-                workbook.Save(outputCsvPath, csvOptions);
+                // -------------------------------------------------
+                // 3. Save the workbook as CSV using the configured options
+                // -------------------------------------------------
+                workbook.Save(outputCsvPath, saveOptions);
+                Console.WriteLine($"Workbook successfully saved to CSV at: {Path.GetFullPath(outputCsvPath)}");
 
-                Console.WriteLine($"Workbook successfully saved to CSV at: {outputCsvPath}");
-                Console.WriteLine("CSV content preview:");
-                Console.WriteLine("-----------------------------------");
-                // Show first few lines of the generated CSV
-                using (var reader = new StreamReader(outputCsvPath))
+                // -------------------------------------------------
+                // 4. Verify the CSV content (numeric values should not be quoted)
+                // -------------------------------------------------
+                Console.WriteLine("\n--- CSV File Content ---");
+                string csvContent = File.ReadAllText(outputCsvPath, Encoding.UTF8);
+                Console.WriteLine(csvContent);
+                Console.WriteLine("--- End of CSV ---");
+
+                // Simple check: look for quoted numeric values
+                if (csvContent.Contains("\"10\"") || csvContent.Contains("\"0.75\""))
                 {
-                    for (int i = 0; i < 5 && !reader.EndOfStream; i++)
-                    {
-                        Console.WriteLine(reader.ReadLine());
-                    }
+                    Console.WriteLine("\nWarning: Numeric values appear quoted. Check TxtSaveOptions configuration.");
                 }
-                Console.WriteLine("-----------------------------------");
+                else
+                {
+                    Console.WriteLine("\nSuccess: Numeric values are not quoted.");
+                }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while creating or saving the CSV file:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

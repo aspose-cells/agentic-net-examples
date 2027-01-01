@@ -1,60 +1,83 @@
-// Title: Convert an Excel workbook to an 8‑bit multi‑page TIFF file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert Excel to 8-bit TIFF with LZW compression | How to render a workbook as a multi‑page TIFF with 256 colors in .NET | Set TiffColorDepth to Format8bpp when exporting Excel to TIFF using Aspose | Create a single TIFF file from multiple worksheets with Aspose.Cells | C# code example for saving an Excel workbook as an 8‑bit TIFF image
-// Tags: Aspose.Cells TIFF export with LZW compression | ImageOrPrintOptions TiffColorDepth Format8bpp | WorkbookRender multi-page TIFF generation | C# Excel workbook to TIFF conversion | Set TiffColorDepth for 256‑color output
+// Title: Convert Excel workbook to 8‑bit multi‑page TIFF with LZW compression using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# export workbook to 8‑bit TIFF with LZW compression | Generate multi‑page TIFF from Excel using Aspose.Cells and set color depth to 256 colors | C# code to convert .xlsx to 8‑bit TIFF image using ImageOrPrintOptions | How to set TIFF color depth to 8‑bit in Aspose.Cells rendering options | Save Excel sheets as a single TIFF file with 150 DPI using Aspose.Cells .NET | Command line tool for converting Excel to 8‑bit TIFF with Aspose.Cells
+// Tags: Aspose.Cells TIFF conversion with 8‑bit color depth | ImageOrPrintOptions set TiffColorDepth Format8bpp | WorkbookRender export multi‑page TIFF | LZW compression for TIFF output in Aspose.Cells | C# Excel to TIFF conversion Aspose.Cells | Set DPI for TIFF rendering Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-namespace WorkbookToTiff8Bit
+namespace WorkbookToTiff
 {
-    // The sample loads an Excel workbook, configures ImageOrPrintOptions to use LZW compression and an 8‑bit (256‑color) depth, and employs WorkbookRender to produce a single multi‑page TIFF file. It also handles missing input files, creates the output directory if needed, and reports success or errors.
+    // The sample loads an Excel workbook, configures ImageOrPrintOptions for TIFF output (LZW compression, 8‑bit color depth, 150 DPI), and uses WorkbookRender to produce a single multi‑page TIFF file. It supports command‑line arguments, default file handling, and explicit resource cleanup.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths (can be overridden via command‑line arguments)
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPath = args.Length > 1 ? args[1] : "output_8bit.tiff";
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-            // Verify that the input workbook exists before attempting to load it
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable directory
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output_8bit.tiff");
+
+                Console.WriteLine("Usage: WorkbookToTiff <input.xlsx> <output.tiff>");
+                Console.WriteLine("No arguments supplied. Falling back to default files:");
+                Console.WriteLine($"  Input : {inputPath}");
+                Console.WriteLine($"  Output: {outputPath}");
+            }
+
+            // Validate input file existence
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
             try
             {
-                // Load the workbook from the specified file
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Configure image rendering options for an 8‑bit TIFF
+                // Configure image rendering options for TIFF
                 ImageOrPrintOptions options = new ImageOrPrintOptions
                 {
-                    ImageType = Aspose.Cells.Drawing.ImageType.Tiff,          // Render to TIFF format
-                    TiffCompression = TiffCompression.CompressionLZW,       // Use LZW compression
-                    TiffColorDepth = ColorDepth.Format8bpp                  // 8‑bit (256 colors) depth
+                    ImageType = ImageType.Tiff,                                   // Target format
+                    TiffCompression = TiffCompression.CompressionLZW,            // LZW compression
+                    TiffColorDepth = ColorDepth.Format8bpp,                       // 8‑bit (256 colors)
+                    HorizontalResolution = 150,                                   // DPI settings
+                    VerticalResolution = 150
                 };
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
 
                 // Render the entire workbook to a single multi‑page TIFF file
                 WorkbookRender renderer = new WorkbookRender(workbook, options);
-                renderer.ToImage(outputPath);
+                try
+                {
+                    renderer.ToImage(outputPath);
+                }
+                finally
+                {
+                    // Release resources explicitly
+                    renderer.Dispose();
+                }
 
-                Console.WriteLine($"Workbook successfully converted to 8‑bit TIFF: {outputPath}");
+                Console.WriteLine($"Successfully converted '{inputPath}' to 8‑bit TIFF at '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during conversion:");
-                Console.WriteLine(ex.Message);
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

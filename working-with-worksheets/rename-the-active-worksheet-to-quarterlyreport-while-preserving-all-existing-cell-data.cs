@@ -1,47 +1,87 @@
-// Title: Rename the active worksheet to "QuarterlyReport" in an Excel workbook using Aspose.Cells for .NET without losing cell data
-// Common Searches: C# Aspose.Cells rename active worksheet to specific name | How to change worksheet name while keeping data in Aspose.Cells | Set active sheet name Aspose.Cells .NET example | Preserve cell contents when renaming Excel sheet with Aspose.Cells | Rename active worksheet programmatically using Aspose.Cells for .NET
-// Tags: active sheet name change Aspose.Cells | worksheet name assignment C# Aspose.Cells | preserve cell data during sheet rename | ActiveSheetIndex usage Aspose.Cells | rename Excel sheet without data loss Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, obtains the active worksheet via ActiveSheetIndex, sets its Name property to "QuarterlyReport", and saves the file, ensuring all existing cell data remains intact.
-class Program
+namespace RenameActiveWorksheet
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Expect two arguments: input Excel file path and output Excel file path
-        if (args.Length < 2)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-        string inputPath = args[0];
-        string outputPath = args[1];
+            if (args.Length >= 1)
+            {
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? "", "Renamed_" + Path.GetFileName(inputPath));
+            }
+            else
+            {
+                // Default file names if none are provided
+                inputPath = "input.xlsx";
+                outputPath = "Renamed_input.xlsx";
+                Console.WriteLine("No command‑line arguments supplied. Using default input file \"input.xlsx\" and output file \"Renamed_input.xlsx\".");
+            }
 
-        try
-        {
-            // Load the workbook from the specified input file
-            Workbook workbook = new Workbook(inputPath);
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Retrieve the index of the active worksheet
-            int activeSheetIndex = workbook.Worksheets.ActiveSheetIndex;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Access the active worksheet
-            Worksheet activeSheet = workbook.Worksheets[activeSheetIndex];
+                // Get the active sheet index (zero‑based)
+                int activeIndex = workbook.Worksheets.ActiveSheetIndex;
 
-            // Rename the active worksheet while preserving all cell data
-            activeSheet.Name = "QuarterlyReport";
+                // Ensure the index is within range
+                if (activeIndex < 0 || activeIndex >= workbook.Worksheets.Count)
+                {
+                    Console.Error.WriteLine("Error: Active sheet index is out of range.");
+                    return;
+                }
 
-            // Save the modified workbook to the specified output file
-            workbook.Save(outputPath);
+                // Access the active worksheet
+                Worksheet activeSheet = workbook.Worksheets[activeIndex];
 
-            Console.WriteLine($"Successfully renamed the active worksheet to 'QuarterlyReport' and saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Rename the worksheet while preserving all cell data
+                string newName = "QuarterlyReport";
+
+                // Check for name conflict
+                bool nameExists = false;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    if (ws.Name.Equals(newName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        nameExists = true;
+                        break;
+                    }
+                }
+
+                if (nameExists)
+                {
+                    Console.Error.WriteLine($"Error: A worksheet with the name \"{newName}\" already exists in the workbook.");
+                    return;
+                }
+
+                activeSheet.Name = newName;
+                Console.WriteLine($"Active worksheet (index {activeIndex}) renamed to \"{newName}\".");
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

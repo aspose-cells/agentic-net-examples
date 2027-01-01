@@ -1,49 +1,105 @@
-// Title: Compare PDF file sizes when using AllColumnsInOnePagePerSheet versus default export in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to measure PDF size with AllColumnsInOnePagePerSheet option | difference in PDF file size between default export and AllColumnsInOnePagePerSheet in Aspose.Cells | C# code to compare sizes of PDFs generated from Excel using PdfSaveOptions | Aspose.Cells PDF output size comparison for column fitting setting | evaluate PDF size impact of AllColumnsInOnePagePerSheet in .NET
-// Tags: AllColumnsInOnePagePerSheet size impact | PdfSaveOptions column-to-page setting | Aspose.Cells PDF export size analysis | C# get PDF file length | default PDF export size measurement
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook, saves it twice as PDF—once with default settings and once with PdfSaveOptions.AllColumnsInOnePagePerSheet enabled—then reads each PDF's byte length and prints the sizes, indicating which export produces a larger or smaller file.
-class PdfSizeComparison
+namespace PdfSizeComparison
 {
-    static void Main()
+    class Program
     {
-        // Path to the source Excel file
-        string excelPath = "input.xlsx";
-
-        // Load the workbook
-        Workbook workbook = new Workbook(excelPath);
-
-        // Export PDF with default settings
-        string defaultPdfPath = "default.pdf";
-        workbook.Save(defaultPdfPath, SaveFormat.Pdf);
-
-        // Export PDF with AllColumnsInOnePagePerSheet option enabled
-        string allColumnsPdfPath = "allcolumns.pdf";
-        PdfSaveOptions pdfOptions = new PdfSaveOptions
+        static void Main(string[] args)
         {
-            // Ensure all columns of each sheet fit on one page
-            AllColumnsInOnePagePerSheet = true
-        };
-        workbook.Save(allColumnsPdfPath, pdfOptions);
+            // Path to the input Excel file. Replace with an existing file or generate one programmatically.
+            string inputExcelPath = "SampleData.xlsx";
 
-        // Get file sizes
-        long defaultSize = new FileInfo(defaultPdfPath).Length;
-        long allColumnsSize = new FileInfo(allColumnsPdfPath).Length;
+            // Ensure the sample workbook exists; if not, create a workbook with many columns to demonstrate paging.
+            if (!File.Exists(inputExcelPath))
+            {
+                CreateSampleWorkbook(inputExcelPath);
+                Console.WriteLine($"Created sample workbook at '{inputExcelPath}'.");
+            }
 
-        // Output comparison results
-        Console.WriteLine($"Default PDF size: {defaultSize} bytes");
-        Console.WriteLine($"AllColumnsInOnePagePerSheet PDF size: {allColumnsSize} bytes");
+            // Output PDF file names
+            string defaultPdfPath = "DefaultExport.pdf";
+            string allColumnsOnePagePdfPath = "AllColumnsOnePagePerSheet.pdf";
 
-        if (allColumnsSize > defaultSize)
-            Console.WriteLine("AllColumnsInOnePagePerSheet PDF is larger.");
-        else if (allColumnsSize < defaultSize)
-            Console.WriteLine("AllColumnsInOnePagePerSheet PDF is smaller.");
-        else
-            Console.WriteLine("Both PDFs have the same size.");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputExcelPath);
+
+                // ---------- Default export (AllColumnsInOnePagePerSheet = false) ----------
+                PdfSaveOptions defaultOptions = new PdfSaveOptions
+                {
+                    // Ensure the property is explicitly set to false for clarity
+                    AllColumnsInOnePagePerSheet = false,
+                    OnePagePerSheet = false // default behavior
+                };
+
+                workbook.Save(defaultPdfPath, defaultOptions);
+                Console.WriteLine($"Saved default PDF to '{defaultPdfPath}'.");
+
+                // ---------- Export with AllColumnsInOnePagePerSheet = true ----------
+                PdfSaveOptions allColumnsOptions = new PdfSaveOptions
+                {
+                    AllColumnsInOnePagePerSheet = true,
+                    OnePagePerSheet = false // keep other paging behavior unchanged
+                };
+
+                workbook.Save(allColumnsOnePagePdfPath, allColumnsOptions);
+                Console.WriteLine($"Saved PDF with AllColumnsInOnePagePerSheet to '{allColumnsOnePagePdfPath}'.");
+
+                // ---------- Compare file sizes ----------
+                long defaultSize = new FileInfo(defaultPdfPath).Length;
+                long allColumnsSize = new FileInfo(allColumnsOnePagePdfPath).Length;
+
+                Console.WriteLine();
+                Console.WriteLine("PDF Size Comparison (bytes):");
+                Console.WriteLine($"  Default export                : {defaultSize:N0}");
+                Console.WriteLine($"  AllColumnsInOnePagePerSheet   : {allColumnsSize:N0}");
+
+                long diff = allColumnsSize - defaultSize;
+                string diffSign = diff >= 0 ? "+" : "-";
+                Console.WriteLine($"  Difference (AllColumns - Default): {diffSign}{Math.Abs(diff):N0} bytes");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Creates a sample workbook with many columns and rows to trigger multi‑page PDF output.
+        /// </summary>
+        /// <param name="filePath">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string filePath)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate header row
+            for (int col = 0; col < 30; col++)
+            {
+                ws.Cells[0, col].PutValue($"Header {col + 1}");
+            }
+
+            // Populate data rows
+            for (int row = 1; row <= 100; row++)
+            {
+                for (int col = 0; col < 30; col++)
+                {
+                    ws.Cells[row, col].PutValue($"R{row}C{col + 1}");
+                }
+            }
+
+            // Apply a simple style to make the PDF a bit richer
+            Style style = wb.CreateStyle();
+            style.Font.Size = 10;
+            style.Font.Name = "Arial";
+            ws.Cells.Rows[0].ApplyStyle(style, new StyleFlag { Font = true });
+
+            wb.Save(filePath, SaveFormat.Xlsx);
+        }
     }
 }

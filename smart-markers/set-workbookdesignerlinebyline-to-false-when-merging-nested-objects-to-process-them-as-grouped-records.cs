@@ -1,55 +1,107 @@
-// Title: Disable WorkbookDesigner.LineByLine to process nested parent‑child tables as grouped records with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set WorkbookDesigner.LineByLine false for parent child dataset | How to merge nested DataSet tables using smart markers in Aspose.Cells C# | Process Excel template with grouped records instead of line‑by‑line mode in Aspose.Cells | Disable line‑by‑line processing for nested objects in WorkbookDesigner | Aspose.Cells smart markers example with parent‑child relationship
-// Tags: WorkbookDesigner linebyline false | smart markers grouped records | parent child dataset Aspose.Cells | csharp excel template processing | aspose.cells nested objects merging
+// Title: How to set WorkbookDesigner.LineByLine to false for grouping nested objects with Aspose.Cells in C#
+// Common Searches: Aspose.Cells WorkbookDesigner LineByLine false example for nested collections | C# smart markers grouping nested objects using WorkbookDesigner | Using named range _CellsSmartMarkers with LineByLine false in Aspose.Cells | Export department and employee data to XLSX with Aspose.Cells smart markers | Process a list of objects as a single block in Aspose.Cells C#
+// Tags: WorkbookDesigner LineByLine false grouping | Aspose.Cells smart markers nested collection | C# export department employee to XLSX | named range _CellsSmartMarkers Aspose.Cells | process nested objects as grouped records
 
 using System;
-using System.Data;
+using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example loads an Excel template, creates a WorkbookDesigner, sets LineByLine to false so nested parent‑child tables are treated as grouped records, builds a DataSet with related Parent and Child tables, assigns it as the data source, processes the smart markers, and saves the resulting workbook.
-class Program
+namespace WorkbookDesignerLineByLineDemo
 {
-    static void Main()
+    // Simple data models
+    // The example demonstrates creating an Excel workbook with smart markers for a Department object that contains a list of Employees, defining a named range for the markers, setting WorkbookDesigner.LineByLine to false so the nested Employees collection is treated as a grouped record, binding the data source, processing the markers, and saving the result as an XLSX file.
+    public class Employee
     {
-        // Load the template workbook (replace with your template path)
-        Workbook workbook = new Workbook("Template.xlsx");
+        public string Name { get; set; }
+        public int Age { get; set; }
+    }
 
-        // Initialize WorkbookDesigner with the loaded workbook
-        WorkbookDesigner designer = new WorkbookDesigner(workbook);
+    public class Department
+    {
+        public string Name { get; set; }
+        public List<Employee> Employees { get; set; }
+    }
 
-        // Set LineByLine to false so nested objects are processed as grouped records
-        designer.LineByLine = false;
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // ------------------------------------------------------------
+            // 1. Create a workbook and add smart markers for nested objects
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // ----- Prepare a DataSet with nested (parent‑child) tables -----
-        DataSet dataSet = new DataSet();
+            // Header row
+            cells["A1"].PutValue("Department");
+            cells["B1"].PutValue("Employee Name");
+            cells["C1"].PutValue("Employee Age");
 
-        // Parent table
-        DataTable parentTable = new DataTable("Parent");
-        parentTable.Columns.Add("Id", typeof(int));
-        parentTable.Columns.Add("Name", typeof(string));
-        parentTable.Rows.Add(1, "Alice");
-        parentTable.Rows.Add(2, "Bob");
-        dataSet.Tables.Add(parentTable);
+            // Smart markers (LineByLine = false requires a named range)
+            cells["A2"].PutValue("&Department.Name");                 // Department name (repeated for each employee)
+            cells["B2"].PutValue("&Department.Employees.Name");      // Employee name (nested collection)
+            cells["C2"].PutValue("&Department.Employees.Age");       // Employee age (nested collection)
 
-        // Child table (related to Parent)
-        DataTable childTable = new DataTable("Child");
-        childTable.Columns.Add("ParentId", typeof(int));
-        childTable.Columns.Add("Order", typeof(string));
-        childTable.Rows.Add(1, "Order1");
-        childTable.Rows.Add(1, "Order2");
-        childTable.Rows.Add(2, "Order3");
-        dataSet.Tables.Add(childTable);
+            // Define the range that contains the smart markers and give it the required name.
+            // The range must start at A2 and cover enough rows for the data; Aspose will expand it.
+            Aspose.Cells.Range smartMarkerRange = cells.CreateRange("A2:C2");
+            smartMarkerRange.Name = "_CellsSmartMarkers";
 
-        // Define the relation between Parent and Child tables
-        dataSet.Relations.Add("Parent_Child", parentTable.Columns["Id"], childTable.Columns["ParentId"]);
+            // ------------------------------------------------------------
+            // 2. Prepare nested data source
+            // ------------------------------------------------------------
+            var departments = new List<Department>
+            {
+                new Department
+                {
+                    Name = "Sales",
+                    Employees = new List<Employee>
+                    {
+                        new Employee { Name = "John Doe", Age = 30 },
+                        new Employee { Name = "Jane Smith", Age = 28 }
+                    }
+                },
+                new Department
+                {
+                    Name = "IT",
+                    Employees = new List<Employee>
+                    {
+                        new Employee { Name = "Alice Brown", Age = 35 },
+                        new Employee { Name = "Bob White", Age = 40 },
+                        new Employee { Name = "Charlie Black", Age = 25 }
+                    }
+                }
+            };
 
-        // Set the DataSet as the data source for the designer
-        designer.SetDataSource(dataSet);
+            // ------------------------------------------------------------
+            // 3. Configure WorkbookDesigner
+            // ------------------------------------------------------------
+            WorkbookDesigner designer = new WorkbookDesigner
+            {
+                Workbook = workbook,
+                // Setting LineByLine to false tells the engine to treat the nested collection as a grouped record.
+                LineByLine = false
+            };
 
-        // Process the template with the provided data
-        designer.Process();
+            // Bind the data source. The name "Department" must match the smart marker prefix.
+            designer.SetDataSource("Department", departments);
 
-        // Save the resulting workbook (replace with your desired output path)
-        workbook.Save("Result.xlsx");
+            // ------------------------------------------------------------
+            // 4. Process the smart markers and generate the final workbook
+            // ------------------------------------------------------------
+            try
+            {
+                designer.Process(); // processes the whole workbook; the named range limits processing to our markers
+                string outputPath = "NestedObjects_Output.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
+        }
     }
 }

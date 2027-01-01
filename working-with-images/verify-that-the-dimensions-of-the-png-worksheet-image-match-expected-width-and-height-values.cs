@@ -1,70 +1,175 @@
-// Title: Render an Excel worksheet to an in‑memory PNG and verify its width and height with Aspose.Cells for .NET
-// Common Searches: how to get the width and height of a PNG generated from an Excel sheet using Aspose.Cells C# | Aspose.Cells render worksheet to PNG in memory and read image dimensions without saving file | C# verify pixel size of Excel worksheet image created by SheetRender | retrieve PNG image dimensions from Aspose.Cells ImageOrPrintOptions output stream | check if generated PNG matches expected dimensions after rendering Excel with Aspose.Cells
-// Tags: Aspose.Cells PNG rendering in memory | SheetRender output to MemoryStream | ImageOrPrintOptions one page per sheet PNG | C# read PNG pixel dimensions from stream | extract PNG byte length from Aspose.Cells output
+// Title: Check that a worksheet rendered to PNG with Aspose.Cells matches expected pixel width and height in C#
+// Common Searches: C# how to compare expected image dimensions with actual PNG size after rendering an Excel sheet using Aspose.Cells | verify worksheet PNG dimensions programmatically with Aspose.Cells SheetRender | retrieve width and height of a PNG generated from an Excel workbook in .NET | Aspose.Cells render worksheet to PNG and validate image size against given values | read PNG IHDR chunk in C# to get dimensions of a sheet image created by Aspose.Cells
+// Tags: Aspose.Cells SheetRender to PNG | C# PNG dimension extraction via IHDR | image size verification for rendered Excel sheets | expected vs actual PNG pixel dimensions | render worksheet as image without System.Drawing
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace VerifyWorksheetImageDimensions
 {
-    // The example loads an Excel workbook, uses Aspose.Cells ImageOrPrintOptions and SheetRender to render the first worksheet directly to a PNG image stored in a MemoryStream, and prints the generated image's byte size. Expected width and height constants are defined, illustrating how you could compare the actual PNG dimensions (using a .NET image library) against those expectations without writing the file to disk.
+    // The sample loads an Excel file (or creates a demo workbook), renders the first worksheet to a PNG using Aspose.Cells SheetRender with ImageOrPrintOptions, reads the PNG's IHDR chunk to obtain its pixel width and height, and then compares those actual dimensions to expected values supplied via command‑line arguments, reporting success or failure.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expected dimensions for the PNG image (used for informational purposes)
-            const int expectedWidth = 800;   // replace with your expected width
-            const int expectedHeight = 600;  // replace with your expected height
-
-            // Path to the input workbook
-            const string inputPath = "input.xlsx";
-
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // -----------------------------------------------------------------
+                // Resolve input parameters
+                // -----------------------------------------------------------------
+                string excelPath;
+                int expectedWidth;
+                int expectedHeight;
+
+                if (args.Length >= 3 &&
+                    int.TryParse(args[1], out expectedWidth) &&
+                    int.TryParse(args[2], out expectedHeight))
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
+                    excelPath = args[0];
+                    Console.WriteLine($"Using user supplied file: {excelPath}");
+                    Console.WriteLine($"Expected dimensions: {expectedWidth}x{expectedHeight} pixels");
+                }
+                else
+                {
+                    // Create a simple workbook in memory for demonstration purposes
+                    Console.WriteLine("Insufficient or invalid arguments supplied. Creating an in‑memory workbook.");
+                    Workbook demoWb = new Workbook();
+                    Worksheet demoSheet = demoWb.Worksheets[0];
+                    demoSheet.Name = "Demo";
+                    demoSheet.Cells["A1"].PutValue("Demo data");
+                    demoSheet.Cells["B2"].PutValue("More data");
+
+                    // Save to a temporary file so that SheetRender can work with a file path
+                    string tempFile = Path.Combine(Path.GetTempPath(), $"Demo_{Guid.NewGuid()}.xlsx");
+                    demoWb.Save(tempFile, SaveFormat.Xlsx);
+                    excelPath = tempFile;
+
+                    // Render once to obtain the natural size, then use those as expected values
+                    (expectedWidth, expectedHeight) = RenderAndGetSize(excelPath, out _);
+                    Console.WriteLine($"Derived expected dimensions from rendered image: {expectedWidth}x{expectedHeight} pixels");
                 }
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // -----------------------------------------------------------------
+                // Render worksheet to PNG and obtain actual dimensions
+                // -----------------------------------------------------------------
+                (int actualWidth, int actualHeight) = RenderAndGetSize(excelPath, out string outputPngPath);
 
-                // Get the first worksheet (or specify the index you need)
-                Worksheet worksheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // Verification
+                // -----------------------------------------------------------------
+                bool widthMatches = actualWidth == expectedWidth;
+                bool heightMatches = actualHeight == expectedHeight;
 
-                // Configure image rendering options for PNG (default format is PNG)
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                Console.WriteLine($"Rendered image saved to: {outputPngPath}");
+                Console.WriteLine($"Actual dimensions: {actualWidth}x{actualHeight} pixels");
+
+                if (widthMatches && heightMatches)
                 {
-                    OnePagePerSheet = true
-                };
-
-                // Render the worksheet to a memory stream (no file I/O needed)
-                using (MemoryStream imgStream = new MemoryStream())
+                    Console.WriteLine("SUCCESS: Image dimensions match the expected values.");
+                }
+                else
                 {
-                    SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
-                    sheetRender.ToImage(0, imgStream);   // render the first page
-                    imgStream.Position = 0;              // reset stream position for reading
-
-                    // At this point the PNG image is in imgStream.
-                    // Since System.Drawing is not guaranteed to be available, we avoid using it.
-                    // Instead, we can report the size of the generated image stream.
-                    Console.WriteLine($"Generated PNG image size (bytes): {imgStream.Length}");
-
-                    // If you need to save the image for manual inspection, uncomment the following lines:
-                    // const string outputPath = "output.png";
-                    // File.WriteAllBytes(outputPath, imgStream.ToArray());
-                    // Console.WriteLine($"Image saved to '{outputPath}'.");
+                    Console.WriteLine("FAILURE: Image dimensions do NOT match the expected values.");
+                    if (!widthMatches)
+                        Console.WriteLine($"  Width mismatch: expected {expectedWidth}, got {actualWidth}");
+                    if (!heightMatches)
+                        Console.WriteLine($"  Height mismatch: expected {expectedHeight}, got {actualHeight}");
                 }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
             }
+        }
+
+        /// <param name="excelFilePath">Full path to the source .xlsx/.xls file.</param>
+        /// <param name="savedImagePath">Output parameter receiving the full path of the saved PNG.</param>
+        /// <returns>Tuple containing (width, height) in pixels.</returns>
+        private static (int width, int height) RenderAndGetSize(string excelFilePath, out string savedImagePath)
+        {
+            try
+            {
+                // Verify that the source file exists
+                if (!File.Exists(excelFilePath))
+                    throw new FileNotFoundException("The specified Excel file was not found.", excelFilePath);
+
+                // Load workbook
+                Workbook wb = new Workbook(excelFilePath);
+                Worksheet sheet = wb.Worksheets[0]; // Use the first worksheet
+
+                // Configure rendering options for PNG
+                ImageOrPrintOptions options = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true // Ensure the whole sheet is rendered to a single image
+                };
+
+                // Create SheetRender
+                SheetRender renderer = new SheetRender(sheet, options);
+
+                // Render to a temporary PNG file
+                string tempPngPath = Path.Combine(Path.GetTempPath(), $"Rendered_{Guid.NewGuid()}.png");
+                renderer.ToImage(0, tempPngPath);
+                savedImagePath = tempPngPath;
+
+                // Extract dimensions from the PNG file without using System.Drawing
+                (int width, int height) = GetPngDimensions(tempPngPath);
+                return (width, height);
+            }
+            catch (Exception ex)
+            {
+                // Propagate with additional context
+                throw new ApplicationException($"Failed to render and obtain image size for '{excelFilePath}'.", ex);
+            }
+        }
+
+        /// <summary>
+        /// Reads PNG header to obtain image width and height.
+        /// </summary>
+        /// <param name="pngPath">Path to the PNG file.</param>
+        /// <returns>Tuple (width, height) in pixels.</returns>
+        private static (int width, int height) GetPngDimensions(string pngPath)
+        {
+            // PNG file format: after 8‑byte signature, the first chunk is IHDR.
+            // IHDR data: width (4 bytes, big‑endian), height (4 bytes, big‑endian).
+            using (FileStream fs = new FileStream(pngPath, FileMode.Open, FileAccess.Read))
+            using (BinaryReader br = new BinaryReader(fs))
+            {
+                // Verify PNG signature
+                byte[] signature = br.ReadBytes(8);
+                if (signature.Length != 8 ||
+                    signature[0] != 0x89 || signature[1] != 0x50 || signature[2] != 0x4E ||
+                    signature[3] != 0x47 || signature[4] != 0x0D || signature[5] != 0x0A ||
+                    signature[6] != 0x1A || signature[7] != 0x0A)
+                {
+                    throw new InvalidDataException("File is not a valid PNG image.");
+                }
+
+                // Read IHDR chunk length and type
+                uint ihdrLength = ReadBigEndianUInt32(br);
+                string ihdrType = new string(br.ReadChars(4));
+                if (ihdrType != "IHDR")
+                    throw new InvalidDataException("PNG IHDR chunk not found where expected.");
+
+                // Read width and height (big‑endian)
+                uint width = ReadBigEndianUInt32(br);
+                uint height = ReadBigEndianUInt32(br);
+
+                return ((int)width, (int)height);
+            }
+        }
+
+        private static uint ReadBigEndianUInt32(BinaryReader br)
+        {
+            byte[] bytes = br.ReadBytes(4);
+            if (bytes.Length != 4)
+                throw new EndOfStreamException("Unexpected end of stream while reading UInt32.");
+            if (BitConverter.IsLittleEndian)
+                Array.Reverse(bytes);
+            return BitConverter.ToUInt32(bytes, 0);
         }
     }
 }

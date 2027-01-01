@@ -1,6 +1,6 @@
-// Title: Create and add a VBA class module named Automation to a macro-enabled .xlsm workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to programmatically add a VBA class module to an .xlsm file with Aspose.Cells in C# | Aspose.Cells C# create macro-enabled workbook and insert VBA module | C# sample code for adding a VBA module named Automation using Aspose.Cells VbaProject | initialize VbaProject in Aspose.Cells before adding modules | save workbook as .xlsm after adding VBA code with Aspose.Cells .NET
-// Tags: add VBA class module using Aspose.Cells | create macro-enabled .xlsm workbook in C# | initialize VbaProject when null Aspose.Cells | save workbook as .xlsm with VBA code Aspose.Cells | Aspose.Cells VbaProject module addition example
+// Title: Create a macro‑enabled XLSM workbook with an Automation VBA class module using Aspose.Cells for .NET (C#)
+// Common Searches: C# how to add a VBA class module named Automation to an XLSM workbook with Aspose.Cells | Aspose.Cells .NET generate macro‑enabled Excel file and embed VBA code programmatically | Add VBA module to workbook and save as XLSM using Aspose.Cells in C# example
+// Tags: Aspose.Cells VBA class module insertion | macro-enabled XLSM creation with embedded VBA | programmatic VBA code embedding in Excel using Aspose.Cells | VbaProject manipulation in C# Aspose.Cells | save workbook as XLSM with VBA using Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,56 +9,61 @@ using Aspose.Cells.Vba;
 
 namespace AsposeCellsVbaAutomation
 {
-    // The C# program creates an empty workbook, ensures a VbaProject exists by temporarily saving and reloading the file as .xlsm, adds a new class module called "Automation" with sample VBA code, and saves the macro-enabled workbook to the desktop, handling any errors that may occur.
+    // The C# program creates a new Workbook, accesses its VbaProject, adds a class module called "Automation" containing a simple VBA subroutine, and saves the file as a macro‑enabled XLSM workbook.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine output file path
+            string outputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                outputPath = args[0];
+            }
+            else
+            {
+                // Default to the current directory with a fixed file name
+                outputPath = Path.Combine(Directory.GetCurrentDirectory(), "AutomationModule.xlsm");
+            }
+
             try
             {
-                // Create a new workbook (empty workbook with a default worksheet)
+                // 1. Create a new workbook (empty workbook has a VbaProject ready for use)
                 Workbook workbook = new Workbook();
 
-                // Ensure the workbook has a VBA project.
-                // In some cases the VbaProject property may be null until the workbook is saved as a macro‑enabled file.
-                if (workbook.VbaProject == null)
+                // 2. Access the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
                 {
-                    const string tempPath = "temp.xlsm";
-                    workbook.Save(tempPath, SaveFormat.Xlsm);
-                    workbook = new Workbook(tempPath);
-                    File.Delete(tempPath);
+                    // This should not happen because Workbook always creates a VbaProject instance,
+                    // but guard against unexpected nulls.
+                    throw new InvalidOperationException("Failed to obtain VbaProject from the workbook.");
                 }
 
-                // Access the VBA project
-                VbaProject vbaProject = workbook.VbaProject;
-
-                // Add a new VBA module named "Automation"
-                // Using Class type – you can also use Procedural if preferred.
+                // 3. Add a new VBA module named "Automation"
+                // Choose Class module type; you can change to Procedural if desired.
                 int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "Automation");
-
-                // Retrieve the newly added module
                 VbaModule automationModule = vbaProject.Modules[moduleIndex];
 
-                // Optional: add some sample VBA code to the module
-                automationModule.Codes =
-@"Sub AutomationMacro()
-    MsgBox ""Automation module created successfully!""
+                // 4. Optionally, add some VBA code to the new module
+                automationModule.Codes = 
+@"Public Sub RunAutomation()
+    MsgBox ""Automation module loaded successfully!""
 End Sub";
 
-                // Define output path (you can change this location as needed)
-                string outputPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                    "AutomationModule.xlsm");
-
-                // Save the workbook as a macro‑enabled file
+                // 5. Save the workbook as a macro‑enabled file (XLSM)
                 workbook.Save(outputPath, SaveFormat.Xlsm);
 
-                Console.WriteLine($"VBA module \"Automation\" has been added and saved to: {outputPath}");
+                Console.WriteLine($"Workbook with VBA module \"Automation\" saved successfully to:");
+                Console.WriteLine(outputPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the VBA module:");
-                Console.WriteLine(ex.Message);
+                // Report any errors without swallowing them
+                Console.Error.WriteLine("An error occurred while creating the VBA module:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.ExitCode = 1;
             }
         }
     }

@@ -1,136 +1,152 @@
-// Title: Generate GitHub‑Flavored Markdown Tables from an Excel Workbook using Aspose.Cells for .NET
-// Common Searches: c# convert excel worksheet to markdown table with Aspose.Cells | how to export Excel data to GitHub markdown using Aspose.Cells .NET | Aspose.Cells generate markdown documentation from .xlsx file | save workbook as .md file with Aspose.Cells C# example | escape pipe characters when creating markdown tables from Excel in C#
-// Tags: Aspose.Cells workbook to markdown conversion | export worksheet as GitHub markdown table .NET | markdown table generation from Excel using Aspose.Cells | escape markdown pipe characters in C# | write markdown file with UTF8 encoding C#
+// Title: Convert Excel workbook worksheets to GitHub‑flavored Markdown tables with Aspose.Cells for .NET (C#)
+// Common Searches: how to use Aspose.Cells in C# to create a markdown table from an Excel sheet | C# code to export each worksheet of an .xlsx file to a .md file | generate GitHub compatible markdown tables from Excel data using Aspose.Cells | escape pipe and backtick characters when converting Excel cells to markdown in C# | save worksheet names as safe file names while exporting to markdown with Aspose.Cells
+// Tags: Aspose.Cells generate markdown table | C# export worksheet to markdown file | Excel to GitHub markdown conversion | markdown cell value escaping pipe backtick | filesystem safe worksheet filename | max data row column extraction Aspose.Cells
 
 using System;
 using System.IO;
 using System.Text;
 using Aspose.Cells;
 
-namespace AsposeCellsMarkdownExport
+namespace WorkbookToMarkdown
 {
-    // This C# example loads an Excel workbook with Aspose.Cells, iterates each worksheet, and builds GitHub‑compatible markdown tables using the first row as headers. It escapes pipe and backtick characters, skips empty sheets, creates the output directory if needed, and writes the resulting markdown to a UTF‑8 .md file.
+    // The sample loads an Excel workbook with Aspose.Cells, iterates through all worksheets, and writes each one to a separate GitHub‑flavored Markdown (.md) file. Column headers are generated from column letters, data rows are rendered as markdown table rows, and cell values are escaped for pipe and backtick characters. Worksheet names are sanitized for file‑system safety, and all files are saved using UTF‑8 encoding.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Path to the source Excel file
-                string excelPath = @"C:\Docs\Sample.xlsx";
-
-                // Path to the output Markdown file
-                string markdownPath = @"C:\Docs\Sample.md";
-
-                // Verify that the source file exists
-                if (!File.Exists(excelPath))
+                if (args.Length == 0)
                 {
-                    Console.Error.WriteLine($"Error: The Excel file \"{excelPath}\" was not found.");
+                    Console.WriteLine("Usage: WorkbookToMarkdown <inputWorkbookPath> [outputDirectory]");
                     return;
                 }
 
-                // Load the workbook (lifecycle rule – use Aspose.Cells load API)
-                Workbook workbook = new Workbook(excelPath);
-
-                // Build the markdown content for all worksheets
-                string markdown = GenerateMarkdownFromWorkbook(workbook);
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(markdownPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
                 {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                string outputDir = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
+                if (!Directory.Exists(outputDir))
+                {
+                    Console.WriteLine($"Output directory \"{outputDir}\" does not exist. Creating it.");
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the markdown text (lifecycle rule – use standard file I/O)
-                File.WriteAllText(markdownPath, markdown, Encoding.UTF8);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{Path.GetFileName(inputPath)}\" with {workbook.Worksheets.Count} worksheet(s).");
 
-                Console.WriteLine("Markdown documentation generated successfully.");
+                // Process each worksheet
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    string markdown = GenerateMarkdownTable(sheet);
+                    if (string.IsNullOrWhiteSpace(markdown))
+                    {
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains no data. Skipping markdown generation.");
+                        continue;
+                    }
+
+                    string safeSheetName = MakeFileSystemSafeName(sheet.Name);
+                    string outputPath = Path.Combine(outputDir, $"{safeSheetName}.md");
+                    File.WriteAllText(outputPath, markdown, Encoding.UTF8);
+                    Console.WriteLine($"Generated markdown for worksheet \"{sheet.Name}\" -> \"{outputPath}\"");
+                }
+
+                Console.WriteLine("Processing completed.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="workbook">The Aspose.Cells workbook.</param>
-        /// <returns>A string containing the markdown representation.</returns>
-        private static string GenerateMarkdownFromWorkbook(Workbook workbook)
+        /// <summary>
+        /// Generates a GitHub‑flavored markdown table from the supplied worksheet.
+        /// </summary>
+        /// <param name="sheet">The worksheet to convert.</param>
+        /// <returns>A string containing the markdown representation, or null/empty if the sheet has no data.</returns>
+        private static string GenerateMarkdownTable(Worksheet sheet)
         {
+            Cells cells = sheet.Cells;
+            int maxRow = cells.MaxDataRow;      // Zero‑based index of the last row containing data
+            int maxCol = cells.MaxDataColumn;   // Zero‑based index of the last column containing data
+
+            // If the sheet is empty, return null
+            if (maxRow < 0 || maxCol < 0)
+                return null;
+
             StringBuilder sb = new StringBuilder();
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Optional: Add a title for the worksheet
+            sb.AppendLine($"# Worksheet: {sheet.Name}");
+            sb.AppendLine();
+
+            // Build header row using column letters (A, B, C, ...)
+            sb.Append("|");
+            for (int col = 0; col <= maxCol; col++)
             {
-                // Worksheet title as a second‑level heading
-                sb.AppendLine($"## {sheet.Name}");
-                sb.AppendLine();
+                string colName = CellsHelper.ColumnIndexToName(col);
+                sb.Append($" {EscapeMarkdown(colName)} |");
+            }
+            sb.AppendLine();
 
-                // Determine the used range (non‑empty cells)
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
+            // Separator row required by GitHub markdown
+            sb.Append("|");
+            for (int col = 0; col <= maxCol; col++)
+            {
+                sb.Append(" --- |");
+            }
+            sb.AppendLine();
 
-                // If the sheet is empty, skip it
-                if (maxRow < 0 || maxColumn < 0)
-                {
-                    sb.AppendLine("_Empty sheet_");
-                    sb.AppendLine();
-                    continue;
-                }
-
-                // Build header row – use the first row (row 0) as column titles
+            // Data rows
+            for (int row = 0; row <= maxRow; row++)
+            {
                 sb.Append("|");
-                for (int col = 0; col <= maxColumn; col++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    string header = cells[0, col].StringValue;
-                    // If header is empty, use generic column name
-                    if (string.IsNullOrEmpty(header))
-                        header = $"Column{col + 1}";
-                    sb.Append($"{EscapeMarkdown(header)}|");
+                    Cell cell = cells[row, col];
+                    string cellText = cell?.StringValue ?? string.Empty;
+                    sb.Append($" {EscapeMarkdown(cellText)} |");
                 }
                 sb.AppendLine();
-
-                // Separator row required by GitHub markdown tables
-                sb.Append("|");
-                for (int col = 0; col <= maxColumn; col++)
-                {
-                    sb.Append("---|");
-                }
-                sb.AppendLine();
-
-                // Data rows (starting from row 1)
-                for (int row = 1; row <= maxRow; row++)
-                {
-                    sb.Append("|");
-                    for (int col = 0; col <= maxColumn; col++)
-                    {
-                        string cellText = cells[row, col].StringValue;
-                        sb.Append($"{EscapeMarkdown(cellText)}|");
-                    }
-                    sb.AppendLine();
-                }
-
-                sb.AppendLine(); // Blank line after each table
             }
 
             return sb.ToString();
         }
 
         /// <summary>
-        /// Escapes pipe characters and backticks to keep markdown tables well‑formed.
+        /// Escapes markdown special characters in a cell value.
+        /// Currently escapes pipe (|) and backticks (`) to avoid breaking the table format.
         /// </summary>
         private static string EscapeMarkdown(string text)
         {
             if (string.IsNullOrEmpty(text))
                 return string.Empty;
 
-            // Replace pipe characters with escaped version
+            // Replace pipe with escaped version
             text = text.Replace("|", "\\|");
-            // Replace backticks to avoid code fences inside cells
+            // Replace backticks with escaped version
             text = text.Replace("`", "\\`");
-            // Trim trailing spaces to avoid markdown rendering issues
+            // Trim trailing spaces to keep markdown tidy
             return text.Trim();
+        }
+
+        /// <summary>
+        /// Makes a string safe for use as a file name by removing or replacing invalid characters.
+        /// </summary>
+        private static string MakeFileSystemSafeName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+            return name;
         }
     }
 }

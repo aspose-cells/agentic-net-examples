@@ -1,84 +1,102 @@
-// Title: Rename an external database connection and update its server name in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to change external data source name in Aspose.Cells C# | update server address in Excel workbook DB connection with Aspose.Cells .NET | rename DBConnection and modify connection string after database migration using Aspose.Cells | Aspose.Cells external data source API not available fallback handling | C# edit external data source connection string in an .xlsx file
-// Tags: Aspose.Cells external data source rename | update Excel connection string C# | modify Data Source property Aspose.Cells | conditional compilation for ExternalDataSources API | external DB connection rename Aspose.Cells
+// Title: Rename a DBConnection's server and name in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: C# replace old SQL server name in Excel DBConnection with Aspose.Cells | Aspose.Cells update external DBConnection connection string after database migration | How to rename DBConnection Name property in a .xlsx file using Aspose.Cells | Iterate workbook.DataConnections to change server name in C# | Save workbook with modified DBConnection strings using Aspose.Cells .NET
+// Tags: modify DBConnection connectionstring Aspose.Cells | rename DBConnection server Aspose.Cells | update Excel external data connections C# | save workbook after connection update Aspose.Cells | iterate workbook.DataConnections Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.Data.Common;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The sample loads an Excel workbook, locates an external data source named "OldConnection" in the first worksheet, and—if the ExternalDataSources API is present—renames it to "NewConnection" and updates the server name in its connection string to "NewServerName" using a DbConnectionStringBuilder. The code is wrapped in a compile‑time conditional block to gracefully handle older Aspose.Cells versions where the API is unavailable, logging an informational message instead. Finally, the modified workbook is saved to a new file.
-class Program
+namespace RenameDbConnectionDemo
 {
-    static void Main()
+    // The example loads a source Excel workbook, loops through its DataConnections collection, finds DBConnection objects, and replaces a specified old server substring with a new server value in both the ConnectionString and the connection's Name. If any connections are changed, the workbook is saved to a new file; otherwise, no output file is created.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Expected arguments:
+            // 0 - Path to the source workbook (e.g., "source.xlsx")
+            // 1 - Old server name (substring to replace in the connection string)
+            // 2 - New server name (replacement value)
+            // 3 - (Optional) Path to the destination workbook (e.g., "updated.xlsx")
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                Console.WriteLine("Usage: RenameDbConnectionDemo <sourceWorkbook> <oldServer> <newServer> [destinationWorkbook]");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            string sourcePath = args[0];
+            string oldServer = args[1];
+            string newServer = args[2];
+            string destinationPath = args.Length >= 4 ? args[3] : Path.Combine(
+                Path.GetDirectoryName(sourcePath) ?? Environment.CurrentDirectory,
+                Path.GetFileNameWithoutExtension(sourcePath) + "_Renamed" + Path.GetExtension(sourcePath));
 
-            // Old connection name and the new details after migration
-            string oldConnectionName = "OldConnection";
-            string newConnectionName = "NewConnection";
-            string newServerName = "NewServerName";
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Error: Source workbook not found at '{sourcePath}'.");
+                return;
+            }
 
-            // Attempt to modify external data source connection if the API is available.
-            // The ExternalDataSources API may not exist in older Aspose.Cells versions,
-            // so this block is guarded with compile‑time conditional compilation.
-#if false
             try
             {
-                Worksheet sheet = workbook.Worksheets[0];
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
+                ExternalConnectionCollection connections = workbook.DataConnections;
 
-                foreach (var dataSource in sheet.ExternalDataSources)
+                bool anyUpdated = false;
+
+                for (int i = 0; i < connections.Count; i++)
                 {
-                    var dsInfo = dataSource as ExternalDataSourceInfo;
-                    if (dsInfo != null && dsInfo.Name == oldConnectionName)
+                    ExternalConnection conn = connections[i];
+
+                    // We are interested only in DBConnection objects
+                    if (conn is DBConnection dbConn)
                     {
-                        dsInfo.Name = newConnectionName;
+                        string originalConnectionString = dbConn.ConnectionString ?? string.Empty;
 
-                        DbConnectionStringBuilder builder = new DbConnectionStringBuilder
+                        if (originalConnectionString.IndexOf(oldServer, StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            ConnectionString = dsInfo.ConnectionString
-                        };
-                        if (builder.ContainsKey("Data Source"))
-                            builder["Data Source"] = newServerName;
-                        else if (builder.ContainsKey("Server"))
-                            builder["Server"] = newServerName;
+                            string updatedConnectionString = originalConnectionString.Replace(oldServer, newServer, StringComparison.OrdinalIgnoreCase);
+                            dbConn.ConnectionString = updatedConnectionString;
 
-                        dsInfo.ConnectionString = builder.ConnectionString;
-                        break;
+                            // Optionally rename the connection's Name property to reflect the new server
+                            if (!string.IsNullOrEmpty(dbConn.Name))
+                            {
+                                dbConn.Name = dbConn.Name.Replace(oldServer, newServer, StringComparison.OrdinalIgnoreCase);
+                            }
+
+                            Console.WriteLine($"Updated DBConnection #{i + 1}:");
+                            Console.WriteLine($"  Old ConnectionString: {originalConnectionString}");
+                            Console.WriteLine($"  New ConnectionString: {updatedConnectionString}");
+                            anyUpdated = true;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"DBConnection #{i + 1} does not contain the old server name; no change applied.");
+                        }
                     }
+                    else
+                    {
+                        Console.WriteLine($"Connection #{i + 1} is not a DBConnection (type: {conn.GetType().Name}); skipped.");
+                    }
+                }
+
+                if (anyUpdated)
+                {
+                    workbook.Save(destinationPath);
+                    Console.WriteLine($"Workbook saved with updated connections to '{destinationPath}'.");
+                }
+                else
+                {
+                    Console.WriteLine("No DBConnection required updating. Workbook not saved.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Warning: Unable to modify external data sources. {ex.Message}");
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-#else
-            // ExternalDataSources API not available; log the limitation.
-            Console.WriteLine("Info: External data source modification is not supported in this Aspose.Cells version.");
-#endif
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

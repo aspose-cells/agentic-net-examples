@@ -1,24 +1,43 @@
-// Title: How to set rows 1‑3 as repeating print titles on every printed page with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# repeat first three rows on each printed page | set print title rows 1 to 3 using Aspose.Cells .NET | configure worksheet page setup to repeat header rows in Excel with C# | C# Aspose.Cells print titles for rows 1-3 across all pages | Excel repeat rows on every page programmatically using Aspose.Cells
-// Tags: set print title rows Aspose.Cells | repeat header rows Excel C# | worksheet page setup repeat rows | Aspose.Cells print titles Excel | C# configure print titles worksheet
-
+using System;
 using Aspose.Cells;
 
-// The example creates or loads a workbook, accesses the first worksheet, assigns "$1:$3" to the PageSetup.PrintTitleRows property so rows 1‑3 repeat on every printed page, and saves the file as output.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // create new workbook
+        try
+        {
+            // Create a new workbook (you can also load an existing file by using new Workbook("input.xlsx"))
+            Workbook workbook = new Workbook();
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "SampleSheet";
 
-        // Set rows 1 to 3 to repeat on every printed page
-        sheet.PageSetup.PrintTitleRows = "$1:$3";
+            // Populate some sample data (20 rows, 5 columns)
+            for (int row = 0; row < 20; row++)
+            {
+                for (int col = 0; col < 5; col++)
+                {
+                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
+            }
 
-        // Save the workbook
-        workbook.Save("output.xlsx");
+            // Configure rows 1 to 3 to repeat on every printed page
+            // The property expects an Excel‑style range string, e.g., "1:3"
+            sheet.PageSetup.PrintTitleRows = "1:3";
+
+            // (Optional) Define a print area that covers the data
+            sheet.PageSetup.PrintArea = "$A$1:$E$20";
+
+            // Save the workbook
+            string outputPath = "RowsRepeatPrintTitle.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\". Rows 1‑3 will repeat on each printed page.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

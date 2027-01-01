@@ -1,83 +1,89 @@
-// Title: Extract and save formula text from a specific cell range in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells get formula strings from a rectangular range of cells | how to list formulas of cells A1:C10 with Aspose.Cells .NET | extract Excel cell formulas and write them to a new worksheet using Aspose.Cells | retrieve formula or displayed value for each cell in a range with Aspose.Cells | bulk export formulas from an Excel sheet to another sheet in C#
-// Tags: Aspose.Cells extract formula text C# | read cell Formula property Aspose.Cells | write extracted formulas to new worksheet Aspose.Cells | bulk retrieve Excel formulas .NET | convert column index to name Aspose.Cells
+// Title: Extract and save Excel formula strings from a specific cell range using Aspose.Cells for .NET (C#)
+// Common Searches: how to get formula text from a range of cells with Aspose.Cells C# | Aspose.Cells iterate over worksheet cells and retrieve formulas in .NET | C# export Excel formulas to a text file using Aspose.Cells | read cell.Formula property for multiple sheets Aspose.Cells example | bulk extract formulas from A1:C10 range Aspose.Cells C# code
+// Tags: Aspose.Cells extract cell formulas .NET | bulk formula extraction from Excel range C# | save extracted formulas to text file Aspose.Cells | iterate worksheets cell area Aspose.Cells | cell.Formula property usage Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, defines a rectangular range (first 10 rows and columns A‑C), iterates through each cell to capture its Formula property or displayed value, stores the results in a 2‑D array, prints each address with the extracted text, writes the collected strings to a newly added worksheet named "ExtractedFormulas", and saves the workbook as a new file.
-class Program
+namespace FormulaTextExtractor
 {
-    static void Main()
+    // The sample loads an Excel workbook, defines a cell area (e.g., A1:C10), loops through every worksheet and each cell in that area, checks the Cell.Formula property for formulas, records the sheet name, cell address, and formula text, prints the list to the console, and writes the results to a text file for bulk analysis.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the input workbook. Adjust as needed.
+            string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Define the range to extract formulas (zero‑based indices)
-            int firstRow = 0;          // Row 1
-            int firstColumn = 0;       // Column A
-            int totalRows = 10;        // Number of rows to include
-            int totalColumns = 3;      // Number of columns to include (A, B, C)
-
-            // Prepare a 2‑D array for formula texts
-            string[,] formulaTexts = new string[totalRows, totalColumns];
-
-            // Retrieve formula text for each cell in the range
-            for (int i = 0; i < totalRows; i++)
+            try
             {
-                for (int j = 0; j < totalColumns; j++)
-                {
-                    Cell cell = worksheet.Cells[firstRow + i, firstColumn + j];
-                    // If the cell contains a formula, get its formula; otherwise, get the displayed value
-                    formulaTexts[i, j] = !string.IsNullOrEmpty(cell.Formula) ? cell.Formula : cell.StringValue;
-                }
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Output each cell address with its formula text
-            for (int i = 0; i < totalRows; i++)
+                // Prepare a list to hold extracted formula information.
+                List<string> extractedFormulas = new List<string>();
+
+                // Iterate through all worksheets in the workbook.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Define the range you want to analyze.
+                    // Example: A1:C10 – modify as required.
+                    string startCell = "A1";
+                    string endCell = "C10";
+
+                    // Create a CellArea representing the range.
+                    CellArea area = CellArea.CreateCellArea(startCell, endCell);
+
+                    // Loop through each cell in the defined area.
+                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    {
+                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                        {
+                            // Retrieve the cell.
+                            Cell cell = sheet.Cells[row, col];
+
+                            // Check if the cell contains a formula.
+                            // A formula string always begins with '=' according to Aspose.Cells documentation.
+                            if (!string.IsNullOrEmpty(cell.Formula) && cell.Formula.StartsWith("="))
+                            {
+                                // Build a readable identifier for the cell (e.g., Sheet1!B2).
+                                string cellName = $"{sheet.Name}!{cell.Name}";
+
+                                // Store the formula text.
+                                extractedFormulas.Add($"{cellName}: {cell.Formula}");
+                            }
+                        }
+                    }
+                }
+
+                // Output results to console.
+                Console.WriteLine("Extracted Formulas:");
+                foreach (string line in extractedFormulas)
+                {
+                    Console.WriteLine(line);
+                }
+
+                // Optionally, write the results to a text file for bulk analysis.
+                string outputPath = "extracted_formulas.txt";
+                File.WriteAllLines(outputPath, extractedFormulas);
+                Console.WriteLine($"\nFormula extraction completed. Results saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                for (int j = 0; j < totalColumns; j++)
-                {
-                    // Convert column index to letter (A, B, …)
-                    string columnLetter = CellsHelper.ColumnIndexToName(firstColumn + j);
-                    int rowNumber = firstRow + i + 1; // 1‑based row number for display
-                    Console.WriteLine($"Cell {columnLetter}{rowNumber}: {formulaTexts[i, j]}");
-                }
+                // Catch any unexpected errors and display them.
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Optional: write the extracted formulas to a new worksheet
-            Worksheet resultSheet = workbook.Worksheets.Add("ExtractedFormulas");
-            for (int i = 0; i < totalRows; i++)
-            {
-                for (int j = 0; j < totalColumns; j++)
-                {
-                    resultSheet.Cells[i, j].PutValue(formulaTexts[i, j]);
-                }
-            }
-
-            // Save the workbook with the new sheet
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

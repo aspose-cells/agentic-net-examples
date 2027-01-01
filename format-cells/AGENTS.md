@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Cell Formatting Agent
 category: format-cells
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Format Excel cells, rows, columns, and ranges in C#
 primary_apis: [Style, Cell.GetStyle, Cell.SetStyle, Workbook.CreateStyle, StyleFlag, Cells.ApplyStyle]
 related_categories: [../cells-data/, ../managing-ranges/, ../rows-and-columns/, ../globalization-and-localization/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 172
 ---
 
 # Cell Formatting Agent Instructions
@@ -91,3 +94,9 @@ Verify exact style properties and enums against the installed package. Compile, 
 
 The example is done when target, style attributes, underlying value, expected appearance, persistence, and performance implications are explicit and verified.
 
+
+## Release catalog
+
+This category contains **172** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `format-cells` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Pivot`, `Aspose.Cells.Tables`, `System`, `System.Drawing`, `System.IO`, `System.Collections.Generic`, `System.Text.Json`, `System.Linq`, `System.Reflection`, `System.Text.RegularExpressions`, `System.Data`, `System.Diagnostics`, `System.IO.Compression`, `System.Xml.Linq`. Import only the namespaces required by the selected source file.

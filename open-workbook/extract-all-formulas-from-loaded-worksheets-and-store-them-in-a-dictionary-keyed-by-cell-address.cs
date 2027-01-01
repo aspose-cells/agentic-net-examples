@@ -1,65 +1,82 @@
-// Title: Extract all formulas from an Excel workbook into a SheetName!CellAddress dictionary with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells extract formulas from every worksheet into a dictionary | How to get a list of cell formulas with sheet name as key using Aspose.Cells | Iterate used range of Excel file and collect formulas with Aspose.Cells .NET | Retrieve formula strings from Excel workbook programmatically in C#
-// Tags: extract formulas Aspose.Cells C# | dictionary keyed by sheet name and cell address | iterate worksheets used range Aspose.Cells | cell.IsFormula property usage | retrieve formula string Excel .NET
+// Title: Extract formulas from every worksheet in an Excel workbook and store them in a dictionary keyed by sheet name and cell address using Aspose.Cells for .NET
+// Common Searches: c# Aspose.Cells extract all formulas from workbook with sheet name as key | how to enumerate cells that contain formulas using Aspose.Cells .NET | save extracted Excel formulas to a text file with Aspose.Cells | retrieve formula strings from each worksheet in C# using Aspose.Cells | dictionary of cell formulas Aspose.Cells workbook iteration
+// Tags: Aspose.Cells extract workbook formulas | IsFormula property enumeration | C# dictionary of cell formulas | export formulas to txt file | load Excel file Aspose.Cells .NET
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example shows how to load an Excel file with Aspose.Cells, loop through each worksheet’s used rows and columns, detect cells that contain formulas via Cell.IsFormula, build a key in the form "SheetName!A1", store the formula text (Cell.Formula) in a Dictionary<string,string>, and return the collection. The Main method demonstrates calling the method and printing the results.
-class FormulaExtractor
+namespace ExtractFormulasDemo
 {
-    // Extracts all formulas from all worksheets in the given workbook.
-    // Returns a dictionary where the key is "SheetName!CellAddress" (e.g., "Sheet1!A1")
-    // and the value is the formula string (e.g., "=SUM(B1:B10)").
-    public static Dictionary<string, string> ExtractFormulas(string workbookPath)
+    // The example loads an Excel workbook with Aspose.Cells, iterates through all worksheets and their cells, checks each cell's IsFormula flag, and adds the formula to a case‑insensitive Dictionary where the key combines the sheet name and cell address (e.g., "Sheet1!A1"). It then prints the total count, displays each key‑value pair, and writes the results to a ".formulas.txt" file.
+    class Program
     {
-        // Load the workbook from the specified file.
-        Workbook workbook = new Workbook(workbookPath);
-
-        // Dictionary to hold the formulas.
-        Dictionary<string, string> formulas = new Dictionary<string, string>();
-
-        // Iterate through each worksheet in the workbook.
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <param name="args">
+        /// Optional command‑line argument: path to the Excel file to process.
+        /// If omitted, the program looks for "input.xlsx" in the current directory.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Determine the used range of the sheet.
-            int maxRow = sheet.Cells.MaxDataRow;
-            int maxCol = sheet.Cells.MaxDataColumn;
+            // Determine the workbook file to load.
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Loop through all cells within the used range.
-            for (int row = 0; row <= maxRow; row++)
+            if (!File.Exists(workbookPath))
             {
-                for (int col = 0; col <= maxCol; col++)
+                Console.Error.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Dictionary to hold formulas: key = "SheetName!CellAddress", value = formula string.
+                Dictionary<string, string> formulaDictionary = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    Cell cell = sheet.Cells[row, col];
+                    Cells cells = sheet.Cells;
 
-                    // Check if the cell contains a formula.
-                    if (cell.IsFormula)
+                    // Enumerate all cells that contain data (including formulas).
+                    foreach (Cell cell in cells)
                     {
-                        // Build a unique key that includes the sheet name.
-                        string key = $"{sheet.Name}!{cell.Name}";
-
-                        // Store the formula text.
-                        formulas[key] = cell.Formula;
+                        // Check if the cell actually contains a formula.
+                        if (cell.IsFormula)
+                        {
+                            // Build a unique key that includes the sheet name.
+                            string fullAddress = $"{sheet.Name}!{cell.Name}";
+                            formulaDictionary[fullAddress] = cell.Formula;
+                        }
                     }
                 }
+
+                // Output the collected formulas.
+                Console.WriteLine($"Extracted {formulaDictionary.Count} formula(s) from \"{Path.GetFileName(workbookPath)}\":");
+                foreach (KeyValuePair<string, string> kvp in formulaDictionary)
+                {
+                    Console.WriteLine($"{kvp.Key} => {kvp.Value}");
+                }
+
+                // Optional: write the dictionary to a text file for further processing.
+                string outputPath = Path.ChangeExtension(workbookPath, ".formulas.txt");
+                using (StreamWriter writer = new StreamWriter(outputPath))
+                {
+                    foreach (KeyValuePair<string, string> kvp in formulaDictionary)
+                    {
+                        writer.WriteLine($"{kvp.Key}\t{kvp.Value}");
+                    }
+                }
+
+                Console.WriteLine($"Formulas have also been saved to \"{outputPath}\".");
             }
-        }
-
-        return formulas;
-    }
-
-    // Example usage.
-    static void Main()
-    {
-        string path = "input.xlsx"; // Replace with your workbook file path.
-        Dictionary<string, string> allFormulas = ExtractFormulas(path);
-
-        // Output the extracted formulas.
-        foreach (var kvp in allFormulas)
-        {
-            Console.WriteLine($"{kvp.Key} => {kvp.Value}");
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+            }
         }
     }
 }

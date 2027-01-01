@@ -1,55 +1,81 @@
-// Title: Export an Excel workbook to CSV while preserving empty cells as empty strings using Aspose.Cells for .NET
-// Common Searches: How can I export an Excel file to CSV in C# while keeping blank cells using Aspose.Cells? | Aspose.Cells C# preserve empty cells when saving workbook as CSV | Save Excel workbook to CSV with consistent column count using TxtSaveOptions | C# CSV export from Excel that retains empty strings for empty cells | Configure Aspose.Cells CSV options to avoid dropping empty columns
-// Tags: Aspose.Cells CSV export with empty cell handling | TxtSaveOptions SaveFormat.Csv separator setting | C# workbook to CSV conversion maintaining column count | Excel to CSV conversion preserving blank cells Aspose.Cells | Aspose.Cells CSV save options for consistent columns
+// Title: Export a workbook to CSV with empty cells and blank rows preserved using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export to CSV keep empty cells as empty strings | How to retain blank rows when saving a workbook as CSV with Aspose.Cells | Using TxtSaveOptions KeepSeparatorsForBlankRow for CSV output in .NET | Define export area to maintain column count in Aspose.Cells CSV export
+// Tags: Aspose.Cells preserve empty cells CSV | TxtSaveOptions KeepSeparatorsForBlankRow usage | CellArea based CSV export Aspose.Cells | retain blank rows in CSV output | C# maintain column alignment in CSV
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The example checks for the input Excel file, loads it into an Aspose.Cells Workbook, sets up TxtSaveOptions for CSV with a comma separator, ensures the output directory exists, and saves the workbook as a CSV file while keeping empty cells as empty strings to maintain column alignment.
-class Program
+namespace ExportWorkbookToCsv
 {
-    static void Main()
+    // The example creates a workbook with intentional empty cells and a completely blank row, configures TxtSaveOptions (including KeepSeparatorsForBlankRow and a defined CellArea) to ensure commas are written for missing values and blank rows are kept, and saves the sheet as a CSV file. The resulting CSV maintains the original column count and represents empty cells as empty strings.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.csv";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // -----------------------------------------------------------------
+            // 1. Create a sample workbook with some empty cells
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Header row
+            cells["A1"].PutValue("Header1");
+            cells["B1"].PutValue("Header2");
+            cells["C1"].PutValue("Header3");
 
-            // Configure CSV save options
-            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
+            // Data rows with intentional empty cells
+            cells["A2"].PutValue("Row1Col1");   // B2 left empty
+            cells["C2"].PutValue("Row1Col3");
+
+            cells["A3"].PutValue("Row2Col1");
+            cells["B3"].PutValue("Row2Col2");   // C3 left empty
+
+            // Completely empty row (row 4)
+            // No values are set for D4 etc.
+
+            // -----------------------------------------------------------------
+            // 2. Configure TxtSaveOptions to preserve empty cells
+            // -----------------------------------------------------------------
+            TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
             {
-                // Define the column separator (comma for CSV)
-                Separator = ','
-                // ExportBlankCells and ExportAllColumns are not available in this version of Aspose.Cells
+                // Ensure commas are written for empty cells inside a row
+                // (Aspose.Cells does this by default for interior empty cells)
+
+                // Keep separators for completely blank rows so the row is not omitted
+                KeepSeparatorsForBlankRow = true,
+
+                // Export only the active sheet (default, but set explicitly for clarity)
+                ExportAllSheets = false,
+
+                // Define the exact area to export so trailing empty columns are kept
+                ExportArea = new CellArea
+                {
+                    StartRow = 0,      // first row (0‑based)
+                    EndRow = 3,        // include the empty row (row index 3)
+                    StartColumn = 0,   // first column (A)
+                    EndColumn = 2      // up to column C (ensure three columns)
+                },
+
+                // Use standard comma separator
+                Separator = ',',
+                SeparatorString = ","
             };
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as CSV
+            // -----------------------------------------------------------------
+            string outputPath = "ExportedWorkbook.csv";
+            workbook.Save(outputPath, saveOptions);
+            Console.WriteLine($"Workbook exported to CSV at: {Path.GetFullPath(outputPath)}");
 
-            // Save the workbook as CSV using the configured options
-            workbook.Save(outputPath, csvOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // -----------------------------------------------------------------
+            // 4. Read back the CSV and display its content to verify empty cells
+            // -----------------------------------------------------------------
+            Console.WriteLine("\n--- CSV Content ---");
+            string csvContent = File.ReadAllText(outputPath);
+            Console.WriteLine(csvContent);
         }
     }
 }

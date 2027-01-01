@@ -1,98 +1,71 @@
-// Title: Import XML data into an Excel workbook using an XSD schema map with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# import XML file using XSD map into worksheet | How to add an XML map from an XSD schema and load XML data with Workbook.ImportXml | C# example for mapping XSD to Excel and importing XML using Aspose.Cells | Using Workbook.Worksheets.XmlMaps.Add to import XML into Sheet1 with Aspose.Cells | Save imported XML data to XLSX after adding XSD map in C#
-// Tags: xsd schema to xml map Aspose.Cells | Workbook.ImportXml with predefined xml map | excel worksheet schema mapping c# | populate sheet from xml using aspocells | export workbook to xlsx after xml import
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates temporary XSD and XML files, adds the XSD as an XML map to a new Workbook via Worksheets.XmlMaps.Add, imports the XML data into Sheet1 starting at cell A1 using Workbook.ImportXml, and saves the result as an XLSX file.
 class Program
 {
     static void Main()
     {
-        // Prepare sample XSD (XML schema) that defines the structure of the XML data.
-        string xsdContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
-<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
-  <xs:element name='Products'>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element name='Product' maxOccurs='unbounded'>
-          <xs:complexType>
-            <xs:sequence>
-              <xs:element name='Name' type='xs:string'/>
-              <xs:element name='Price' type='xs:decimal'/>
-            </xs:sequence>
-          </xs:complexType>
-        </xs:element>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-</xs:schema>";
+        // Paths to the XSD (schema) and XML (data) files.
+        // Ensure these files exist in the same directory as the executable or provide full paths.
+        string xsdPath = "sample.xsd";
+        string xmlPath = "sample.xml";
 
-        // Prepare sample XML that conforms to the above XSD.
-        string xmlContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
-<Products>
-  <Product>
-    <Name>Laptop</Name>
-    <Price>999.99</Price>
-  </Product>
-  <Product>
-    <Name>Phone</Name>
-    <Price>699.99</Price>
-  </Product>
-</Products>";
+        // Destination worksheet name and start cell for the import.
+        string sheetName = "Sheet1";
+        int startRow = 0;      // Zero‑based index (0 = first row)
+        int startColumn = 0;   // Zero‑based index (0 = first column)
 
-        // Define temporary file paths (they will be created in the same folder as the executable).
-        string xsdPath = Path.Combine(Directory.GetCurrentDirectory(), "sample.xsd");
-        string xmlPath = Path.Combine(Directory.GetCurrentDirectory(), "sample.xml");
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ImportedFromXsd.xlsx");
+        // Verify that the required files are present.
+        if (!File.Exists(xsdPath))
+        {
+            Console.WriteLine($"Error: XSD file not found at '{xsdPath}'.");
+            return;
+        }
+
+        if (!File.Exists(xmlPath))
+        {
+            Console.WriteLine($"Error: XML file not found at '{xmlPath}'.");
+            return;
+        }
 
         try
         {
-            // Write the XSD and XML strings to physical files.
-            File.WriteAllText(xsdPath, xsdContent);
-            File.WriteAllText(xmlPath, xmlContent);
-
-            // Create a new workbook (initially empty).
+            // 1. Create a new workbook. A default worksheet is already added.
             Workbook workbook = new Workbook();
 
-            // ------------------------------------------------------------
-            // Step 1: Add the XSD as an XML map to the workbook.
-            // ------------------------------------------------------------
-            // The XmlMaps collection belongs to the Worksheets collection.
-            // Adding the XSD returns the index of the newly created map.
+            // 2. Rename the default worksheet (optional) to the desired sheet name.
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = sheetName;
+
+            // 3. Add an XML map to the workbook using the XSD schema file.
+            //    The Add method returns the index of the newly added map.
             int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdPath);
             XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
-            // Optionally give the map a friendly name.
-            xmlMap.Name = "ProductsMap";
 
-            Console.WriteLine($"XML map '{xmlMap.Name}' added. Root element: {xmlMap.RootElementName}");
+            Console.WriteLine($"XML map added successfully.");
+            Console.WriteLine($"Map Name       : {xmlMap.Name}");
+            Console.WriteLine($"Root Element   : {xmlMap.RootElementName}");
 
-            // ------------------------------------------------------------
-            // Step 2: Import the XML data using the map.
-            // ------------------------------------------------------------
-            // ImportXml will create the necessary rows/columns based on the XML structure.
-            // Parameters: (xmlFilePath, destinationSheetName, startRow, startColumn)
-            workbook.ImportXml(xmlPath, "Sheet1", 0, 0);
+            // 4. Import the XML data into the worksheet using the map.
+            //    ImportXml reads the XML file and populates the worksheet according to the map.
+            workbook.ImportXml(xmlPath, sheetName, startRow, startColumn);
+            Console.WriteLine("XML data imported into the worksheet.");
 
-            Console.WriteLine("XML data imported successfully into Sheet1 starting at cell A1.");
+            // 5. (Optional) Export the data back to XML using the map to verify the mapping.
+            string exportXmlPath = "exported.xml";
+            workbook.ExportXml(xmlMap.Name, exportXmlPath);
+            Console.WriteLine($"Exported XML using map to '{exportXmlPath}'.");
 
-            // ------------------------------------------------------------
-            // Step 3: Save the workbook to verify the result.
-            // ------------------------------------------------------------
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // 6. Save the workbook to an Excel file.
+            string outputWorkbookPath = "MappedWorkbook.xlsx";
+            workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved as '{outputWorkbookPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up temporary files (optional).
-            try { if (File.Exists(xsdPath)) File.Delete(xsdPath); } catch { }
-            try { if (File.Exists(xmlPath)) File.Delete(xmlPath); } catch { }
+            // Report any unexpected errors.
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

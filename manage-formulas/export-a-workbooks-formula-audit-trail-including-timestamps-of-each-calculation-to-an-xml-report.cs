@@ -1,94 +1,75 @@
-// Title: Generate an XML report of a workbook’s formula audit trail with calculation timestamps using Aspose.Cells for .NET
-// Common Searches: how to export formula audit trail with timestamps from an Excel file using Aspose.Cells C# | Aspose.Cells create XML log of all formula calculations in a workbook | C# generate XML report of formula cells including calculation time with Aspose.Cells | record formula evaluation timestamps in XML using Aspose.Cells .NET | export Excel formula audit data to XML report programmatically
-// Tags: Aspose.Cells XML audit log for formulas | C# formula calculation timestamp extraction | generate Excel formula audit XML using Aspose | record formula evaluation metadata Aspose.Cells | export workbook formula audit data .NET
-
 using System;
 using System.IO;
-using System.Xml;
+using System.Linq;
+using System.Xml.Linq;
 using Aspose.Cells;
 
-namespace FormulaAuditTrailDemo
+namespace FormulaAuditTrailExport
 {
-    // The example loads an Excel workbook, forces a full recalculation, iterates through each worksheet to find formula cells, and builds an XML document that captures the sheet name, cell address, formula text, calculated result, and a UTC timestamp for every calculation before saving the audit trail to a file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputXml = "FormulaAuditTrail.xml";
-
             try
             {
-                // Ensure the input workbook exists; create a simple one if missing.
-                if (!File.Exists(inputPath))
-                {
-                    CreateSampleWorkbook(inputPath);
-                }
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with some data and formulas.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
+                // Populate sample data
+                cells["A1"].PutValue(10);
+                cells["A2"].PutValue(20);
+                cells["A3"].PutValue(30);
+                cells["B1"].PutValue(5);
+                cells["B2"].PutValue(15);
+                cells["B3"].PutValue(25);
 
-                // Recalculate all formulas in the workbook.
+                // Add formulas that reference the data
+                cells["C1"].Formula = "=A1+B1";
+                cells["C2"].Formula = "=A2*B2";
+                cells["C3"].Formula = "=SUM(A1:A3)";
+                cells["D1"].Formula = "=AVERAGE(B1:B3)";
+                cells["E1"].Formula = "=IF(A1>5,\"High\",\"Low\")";
+
+                // -----------------------------------------------------------------
+                // 2. Calculate all formulas.
+                // -----------------------------------------------------------------
                 workbook.CalculateFormula();
 
-                // Build XML audit trail for all formula cells.
-                XmlDocument xmlDoc = new XmlDocument();
-                XmlElement root = xmlDoc.CreateElement("FormulaAuditTrail");
-                xmlDoc.AppendChild(root);
+                // -----------------------------------------------------------------
+                // 3. Build an XML document that contains the audit trail.
+                //    Each entry records the cell address, formula, calculated value,
+                //    and a timestamp of when the audit entry was created.
+                // -----------------------------------------------------------------
+                var auditEntries = sheet.Cells
+                    .Cast<Cell>()                                   // Cells implements non‑generic IEnumerable
+                    .Where(c => !string.IsNullOrEmpty(c.Formula)) // Filter only formula cells
+                    .Select(c => new XElement("Entry",
+                        new XAttribute("Cell", c.Name),
+                        new XAttribute("Timestamp", DateTime.UtcNow.ToString("o")),
+                        new XElement("Formula", c.Formula),
+                        new XElement("Value", c.Value?.ToString() ?? string.Empty)));
 
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    // Determine the used range.
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
+                XDocument xmlDoc = new XDocument(
+                    new XElement("FormulaAuditTrail", auditEntries)
+                );
 
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = sheet.Cells[row, col];
-                            if (cell.IsFormula)
-                            {
-                                XmlElement calcNode = xmlDoc.CreateElement("Calculation");
-                                calcNode.SetAttribute("Sheet", sheet.Name);
-                                calcNode.SetAttribute("Cell", cell.Name);
-                                calcNode.SetAttribute("Formula", cell.Formula);
-                                calcNode.SetAttribute("Result", cell.Value?.ToString() ?? string.Empty);
-                                // Use the current time as the calculation timestamp.
-                                calcNode.SetAttribute("Timestamp", DateTime.UtcNow.ToString("o"));
-                                root.AppendChild(calcNode);
-                            }
-                        }
-                    }
-                }
+                // -----------------------------------------------------------------
+                // 4. Save the XML report to disk.
+                // -----------------------------------------------------------------
+                string xmlOutputPath = "FormulaAuditTrail.xml";
+                xmlDoc.Save(xmlOutputPath);
 
-                // Save the XML report.
-                xmlDoc.Save(outputXml);
-                Console.WriteLine($"Audit trail saved to '{outputXml}'.");
+                Console.WriteLine($"Formula audit trail has been exported to '{Path.GetFullPath(xmlOutputPath)}'.");
+                Console.WriteLine("Sample of the generated XML:");
+                Console.WriteLine((xmlDoc.Declaration?.ToString() ?? string.Empty) + Environment.NewLine + xmlDoc);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
-        }
-
-        // Creates a minimal workbook with a sample formula for demonstration purposes.
-        private static void CreateSampleWorkbook(string path)
-        {
-            try
-            {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-                ws.Cells["A1"].PutValue(10);
-                ws.Cells["A2"].PutValue(20);
-                ws.Cells["A3"].Formula = "=A1+A2";
-                wb.Save(path);
-                Console.WriteLine($"Sample workbook created at '{path}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw;
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

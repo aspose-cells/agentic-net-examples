@@ -1,82 +1,82 @@
-// Title: How to remove external workbook references from Excel formulas while preserving calculated values using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace external links in formulas with static values | remove external workbook references from Excel file before distribution using Aspose.Cells | clear formulas that contain external references in .xlsx with Aspose.Cells .NET | preserve calculated results while deleting external links in Excel using Aspose.Cells | iterate cells to detect '[' in formula and remove external reference Aspose.Cells C#
-// Tags: Aspose.Cells external reference removal | clear external formulas while preserving values | Excel workbook formula cleanup with Aspose.Cells | C# iterate worksheet cells to detect external links | save workbook without external links Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, recalculates all formulas, then walks through each worksheet and cell to find formulas containing '[' (the marker for external references). For each such cell it captures the current calculated value, replaces the formula with that value, clears the formula string, and finally saves the cleaned workbook to a new file.
-class Program
+namespace RemoveExternalReferences
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point. Expects two arguments:
+        ///   1. Path to the source workbook (any format supported by Aspose.Cells)
+        ///   2. Path where the cleaned workbook will be saved
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            if (args.Length != 2)
             {
-                Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
+                Console.WriteLine("Usage: RemoveExternalReferences <sourceWorkbookPath> <outputWorkbookPath>");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            string sourcePath = args[0];
+            string outputPath = args[1];
 
-            // Recalculate all formulas to ensure values are up‑to‑date
-            workbook.CalculateFormula();
-
-            // Process each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(sourcePath))
             {
-                Cells cells = sheet.Cells;
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                return;
+            }
 
-                // Determine the used range to limit iteration
-                int maxRow = cells.MaxDataRow;
-                int maxColumn = cells.MaxDataColumn;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(sourcePath);
 
-                for (int row = 0; row <= maxRow; row++)
+                // Ensure all formulas are calculated before we start stripping them
+                workbook.CalculateFormula();
+
+                // Iterate through every worksheet and every cell
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = 0; col <= maxColumn; col++)
+                    Cells cells = sheet.Cells;
+
+                    // Use the cell iterator for performance
+                    foreach (Cell cell in cells)
                     {
-                        Cell cell = cells[row, col];
+                        // Skip cells without a formula
+                        if (string.IsNullOrEmpty(cell.Formula))
+                            continue;
 
-                        // Process only cells that contain a formula
-                        if (cell.IsFormula)
+                        // Detect external reference patterns.
+                        // Typical external reference looks like: ='[Book1.xlsx]Sheet1'!A1
+                        // It contains both '[' and ']'. This simple heuristic works for most cases.
+                        if (cell.Formula.Contains("[") && cell.Formula.Contains("]"))
                         {
-                            string formula = cell.Formula;
-
-                            // External references are indicated by '[' in the formula string
-                            if (!string.IsNullOrEmpty(formula) && formula.Contains("["))
-                            {
-                                // Preserve the calculated result, then remove the formula
-                                object calculatedValue = cell.Value;
-                                cell.PutValue(calculatedValue);
-                                cell.Formula = string.Empty; // clear the external formula
-                            }
+                            // Replace the formula with its current calculated value.
+                            // If the cell is not yet calculated, Value will be null; in that case we keep it empty.
+                            object calculatedValue = cell.Value;
+                            cell.PutValue(calculatedValue);
+                            Console.WriteLine($"Removed external reference from {sheet.Name}!{cell.Name}");
                         }
                     }
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Remove any lingering external link objects from the workbook (if the API version supports it)
+                // The method is available in recent Aspose.Cells releases.
+                // If the method does not exist in the referenced version, this line will cause a compile‑time error,
+                // which signals that the library version should be upgraded.
+                workbook.RemoveExternalLinks();
+
+                // Save the cleaned workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved without external references to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

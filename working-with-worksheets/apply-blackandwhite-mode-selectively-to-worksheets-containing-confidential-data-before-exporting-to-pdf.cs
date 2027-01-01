@@ -1,30 +1,73 @@
-// Title: Apply black‑and‑white page setup to confidential worksheets before saving as PDF using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set BlackAndWhite page setup for worksheets that contain 'Confidential' in the name | How to export only selected Excel sheets as black‑and‑white PDF with Aspose.Cells .NET | Conditional worksheet formatting before PDF conversion in Aspose.Cells C# | Apply black and white printing mode to specific worksheets when generating PDF with Aspose.Cells | Filter worksheets by name and enable black‑and‑white mode for PDF export in C#
-// Tags: conditional black and white page setup Aspose.Cells | confidential worksheet PDF export Aspose.Cells | worksheet name filter Aspose.Cells | black and white PDF conversion Aspose.Cells | selective worksheet formatting C#
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using PdfSaveOptions = Aspose.Cells.PdfSaveOptions; // Alias for the PDF save options class
 
-// The example loads an Excel workbook, iterates through each worksheet, enables the BlackAndWhite page‑setup flag for sheets whose names contain "Confidential", and then saves the workbook as a PDF.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        // Validate input arguments
+        if (args.Length < 2)
         {
-            // Identify confidential sheets (e.g., by name containing "Confidential")
-            if (sheet.Name.IndexOf("Confidential", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                // Apply black‑and‑white mode for printing/PDF export
-                sheet.PageSetup.BlackAndWhite = true;
-            }
+            Console.WriteLine("Usage: Program.exe <input_excel_path> <output_pdf_path>");
+            return;
         }
 
-        // Export the workbook to PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Verify that the input file exists
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook from the specified Excel file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Apply black‑and‑white printing to confidential worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                if (sheet.Name.IndexOf("Confidential", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    // Enable black‑and‑white printing for confidential sheets
+                    sheet.PageSetup.BlackAndWhite = true;
+                    Console.WriteLine($"Applied black‑and‑white mode to worksheet \"{sheet.Name}\".");
+                }
+                else
+                {
+                    // Ensure other sheets retain color printing
+                    sheet.PageSetup.BlackAndWhite = false;
+                }
+            }
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = false // Example setting
+                // EmbedStandardFonts property is not available in this version; omitted.
+            };
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the workbook as PDF using the configured options
+            workbook.Save(outputPath, pdfOptions);
+            Console.WriteLine($"PDF successfully saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
+        }
     }
 }

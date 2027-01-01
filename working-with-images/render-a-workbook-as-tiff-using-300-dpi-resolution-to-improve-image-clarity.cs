@@ -1,47 +1,77 @@
-// Title: Render an Aspose.Cells workbook to a 300 DPI TIFF image using C#
-// Common Searches: C# Aspose.Cells save workbook as TIFF with 300 DPI | How to set DPI when exporting Excel to TIFF using Aspose.Cells | Aspose.Cells high‑resolution TIFF export example in C# | Increase image clarity of TIFF generated from Excel with Aspose.Cells | Render Excel worksheet to 300 DPI TIFF file programmatically | Aspose.Cells TIFF conversion with custom resolution C#
-// Tags: Aspose.Cells TIFF export | C# set TIFF DPI Aspose.Cells | high resolution TIFF conversion from Excel | image quality control Aspose.Cells | render workbook to TIFF 300 DPI | save Excel as TIFF using Aspose.Cells API
+// Title: Convert an Excel workbook to a high‑resolution multi‑page TIFF (300 DPI) using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells render workbook to TIFF with 300 DPI resolution | How to export .xlsx to multi‑page TIFF using ImageOrPrintOptions in .NET | Set LZW compression and 24‑bit color depth when converting Excel to TIFF with Aspose.Cells | Generate high‑resolution TIFF from Excel file in C# Aspose.Cells example | Aspose.Cells C# code to save workbook as 300 DPI TIFF image
+// Tags: Aspose.Cells ImageOrPrintOptions DPI configuration | Aspose.Cells multi-page TIFF export | C# Excel to TIFF conversion with LZW compression | high-resolution TIFF rendering Aspose.Cells | WorkbookRender TIFF output settings
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;          // Needed for ImageType enum
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsTiffRender
 {
-    // The sample creates a new Workbook, adds sample data to the first worksheet, ensures the output directory exists, and saves the workbook as a TIFF image using Aspose.Cells' Save method.
+    // This example loads an .xlsx workbook, configures ImageOrPrintOptions for TIFF output with 300 DPI horizontal and vertical resolution, LZW compression, and 24‑bit color depth, then uses WorkbookRender to create a single multi‑page TIFF file. It includes command‑line handling, default file paths, and basic error reporting.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
+
+            if (args.Length >= 2)
+            {
+                inputPath = args[0];
+                outputPath = args[1];
+            }
+            else
+            {
+                // Default file names in the executable directory
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output.tiff");
+                Console.WriteLine("Usage: AsposeCellsTiffRender.exe <input.xlsx> <output.tiff>");
+                Console.WriteLine("No arguments supplied, using defaults:");
+                Console.WriteLine($"  Input : {inputPath}");
+                Console.WriteLine($"  Output: {outputPath}");
+            }
+
+            // Validate input file
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
+
             try
             {
-                // Create a new workbook and add sample data.
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "SampleData";
-                sheet.Cells["A1"].PutValue("Header");
-                sheet.Cells["A2"].PutValue("Row 1");
-                sheet.Cells["A3"].PutValue("Row 2");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Define output file path.
-                string outputPath = "Output.tiff";
-                string outputFullPath = Path.GetFullPath(outputPath);
-                string outputDir = Path.GetDirectoryName(outputFullPath);
-
-                // Ensure the output directory exists (if any).
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Configure image rendering options
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
+                    ImageType = ImageType.Tiff,                     // Render as TIFF
+                    HorizontalResolution = 300,                     // 300 DPI horizontal
+                    VerticalResolution = 300,                       // 300 DPI vertical
+                    TiffCompression = TiffCompression.CompressionLZW, // LZW compression
+                    TiffColorDepth = ColorDepth.Format24bpp         // 24‑bit color depth
+                };
 
-                // Save the workbook as a TIFF image.
-                workbook.Save(outputFullPath, SaveFormat.Tiff);
-                Console.WriteLine($"Workbook successfully saved as TIFF to '{outputFullPath}'.");
+                // Create a renderer for the whole workbook
+                WorkbookRender renderer = new WorkbookRender(workbook, renderOptions);
+
+                // Render the entire workbook to a single multi‑page TIFF file
+                renderer.ToImage(outputPath);
+
+                Console.WriteLine($"Successfully rendered '{inputPath}' to TIFF at 300 DPI.");
+                Console.WriteLine($"Output file: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors.
-                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine("An error occurred during rendering:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

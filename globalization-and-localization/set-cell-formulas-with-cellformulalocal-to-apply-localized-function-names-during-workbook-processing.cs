@@ -1,40 +1,57 @@
-// Title: How to assign a German‑language SUM formula using Cell.FormulaLocal in Aspose.Cells for .NET
-// Common Searches: c# asp.net set German SUMME function in Excel workbook using Aspose.Cells | how to use Aspose.Cells FormulaLocal to write culture‑specific formulas | apply localized Excel formulas and recalculate workbook with Aspose.Cells .NET | save Excel file with localized function names using Aspose.Cells API | calculate workbook after assigning FormulaLocal formula in C#
-// Tags: assign localized SUM formula Aspose.Cells | culture‑specific formula API Aspose.Cells | evaluate formulas after localized assignment Aspose.Cells | export Excel with culture‑specific formulas Aspose.Cells | handling culture‑specific function names in .NET Excel
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, writes numeric values to cells A1 and A2, sets a German‑language SUM formula (SUMME) in cell A3 via the Cell.FormulaLocal property, recalculates all formulas, and saves the workbook as LocalizedFormula.xlsx.
-class Program
+namespace AsposeCellsFormulaLocalDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to output file (adjust as needed)
+            const string outputPath = "FormulaLocalDemo.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-            // Populate some cells with numeric values
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
+                // 2. Define custom globalization settings to map the standard "SUM" function
+                //    to a localized name (e.g., French "SOMME").
+                SettableGlobalizationSettings globalizationSettings = new SettableGlobalizationSettings();
+                // Parameters: standardName, localName, bidirectional (true allows reverse mapping)
+                globalizationSettings.SetLocalFunctionName("SUM", "SOMME", true);
 
-            // Set a formula using a localized function name.
-            // Example: German function name for SUM is "SUMME"
-            sheet.Cells["A3"].FormulaLocal = "SUMME(A1:A2)";
+                // Apply the custom globalization settings to the workbook
+                workbook.Settings.GlobalizationSettings = globalizationSettings;
 
-            // Recalculate the workbook to evaluate the formula
-            workbook.CalculateFormula();
+                // 3. Populate the source range B1:B5 with sample numeric data
+                for (int i = 0; i < 5; i++)
+                {
+                    cells[i, 1].PutValue(i + 1); // B1 = 1, B2 = 2, ..., B5 = 5
+                }
 
-            // Save the workbook to a file
-            workbook.Save("LocalizedFormula.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 4. Set a formula using the localized function name via FormulaLocal.
+                //    Note: FormulaLocal expects the formula string exactly as it would appear
+                //    in the localized Excel UI (including the leading '=').
+                cells["A1"].FormulaLocal = "=SOMME(B1:B5)";
+
+                // 5. Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // 6. Retrieve and display the calculated result
+                Console.WriteLine($"Result of localized formula in A1: {cells["A1"].Value}");
+
+                // 7. Save the workbook to verify the formula is stored correctly
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

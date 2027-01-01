@@ -1,137 +1,134 @@
-// Title: Apply a corporate color theme to all Excel workbooks in a network share using Aspose.Cells for .NET
-// Common Searches: C# program to set custom theme colors for multiple Excel files on a shared network folder with Aspose.Cells | How to batch update Excel workbook theme colors across a UNC path using Aspose.Cells .NET | Automate applying corporate theme to all .xlsx, .xls, .xlsm and .xlsb files in a directory with Aspose.Cells | Aspose.Cells apply corporate theme to existing cell styles in bulk | Process Excel workbooks recursively on a network share to change default style with Aspose.Cells
-// Tags: Aspose.Cells set workbook theme colors | batch apply theme to Excel files C# | process Excel workbooks on network share Aspose | update default style with Aspose.Cells | reapply theme colors to existing cell styles Aspose
+// Title: Batch apply a corporate theme to all Excel workbooks on a network share using Aspose.Cells for .NET
+// Common Searches: C# script to set corporate theme colors for every .xlsx file on a shared drive with Aspose.Cells | How to recursively update Excel workbook themes in a network folder using Aspose.Cells .NET | Automate applying a custom theme to multiple Excel files in a UNC path with Aspose.Cells | Aspose.Cells batch processing to change theme colors across all workbooks in a directory | Apply corporate branding theme to Excel files programmatically in C#
+// Tags: batch apply theme colors Aspose.Cells | set corporate theme Aspose.Cells C# | recursive Excel workbook processing network share | update default style theme color Aspose.Cells | enumerate Excel files in UNC path C#
 
 using System;
-using System.IO;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-namespace CorporateThemeBatchProcessor
+namespace BatchThemeApplier
 {
-    // The C# utility scans a specified network share for Excel workbooks (xlsx, xls, xlsm, xlsb), loads each file with Aspose.Cells, assigns corporate colors to ThemeColorType values, modifies the workbook's default style (font name, size, and theme text color), optionally iterates through all cells to refresh any existing theme‑based styles, and saves the changes back to the original files.
+    // A C# console utility that receives a network‑share path, recursively enumerates all Excel files (.xls, .xlsx, .xlsm, .xlsb), loads each workbook with Aspose.Cells, applies a predefined corporate ThemeColor mapping via SetThemeColor, optionally adjusts the default style to use the new Accent1 color, saves the workbook in place, and logs progress and errors to the console or an optional log file.
     class Program
     {
-        // Define the corporate theme colors (example values – replace with your actual corporate colors)
-        private static readonly (ThemeColorType Type, Color Color)[] CorporateThemeColors = new (ThemeColorType, Color)[]
+        // Define the corporate theme colors.
+        // Adjust the mapping as needed for your corporate branding.
+        private static readonly Dictionary<ThemeColorType, Color> CorporateTheme = new Dictionary<ThemeColorType, Color>
         {
-            (ThemeColorType.Accent1, Color.FromArgb(0, 112, 192)),   // Corporate Blue
-            (ThemeColorType.Accent2, Color.FromArgb(255, 192, 0)),   // Corporate Gold
-            (ThemeColorType.Accent3, Color.FromArgb(112, 173, 71)),  // Corporate Green
-            (ThemeColorType.Accent4, Color.FromArgb(255, 0, 0)),     // Corporate Red
-            (ThemeColorType.Accent5, Color.FromArgb(191, 191, 191)), // Corporate Gray
-            (ThemeColorType.Accent6, Color.FromArgb(0, 176, 80))     // Corporate Lime
+            { ThemeColorType.Accent1, Color.FromArgb(0, 112, 192) },      // Corporate Blue
+            { ThemeColorType.Accent2, Color.FromArgb(255, 192, 0) },      // Corporate Gold
+            { ThemeColorType.Accent3, Color.FromArgb(0, 176, 80) },       // Corporate Green
+            { ThemeColorType.Accent4, Color.FromArgb(192, 0, 0) },        // Corporate Red
+            { ThemeColorType.Accent5, Color.FromArgb(112, 48, 160) },     // Corporate Purple
+            { ThemeColorType.Accent6, Color.FromArgb(255, 0, 0) },        // Corporate Bright Red
+            { ThemeColorType.Hyperlink, Color.FromArgb(0, 0, 255) },      // Standard hyperlink blue
+            { ThemeColorType.FollowedHyperlink, Color.FromArgb(128, 0, 128) } // Standard followed hyperlink purple
         };
 
         static void Main(string[] args)
         {
-            // Expect the network share path as the first argument; otherwise use a hard‑coded example.
-            string networkSharePath = args.Length > 0 ? args[0] : @"\\ServerName\SharedFolder\ExcelFiles";
-
-            if (!Directory.Exists(networkSharePath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The directory \"{networkSharePath}\" does not exist.");
+                Console.WriteLine("Usage: BatchThemeApplier <NetworkSharePath> [<LogFilePath>]");
                 return;
             }
 
-            // Supported Excel extensions
-            string[] extensions = new[] { "*.xlsx", "*.xls", "*.xlsm", "*.xlsb" };
-            var files = new System.Collections.Generic.List<string>();
+            string rootPath = args[0];
+            string? logFilePath = args.Length > 1 ? args[1] : null;
 
-            foreach (var ext in extensions)
+            if (!Directory.Exists(rootPath))
             {
-                files.AddRange(Directory.GetFiles(networkSharePath, ext, SearchOption.AllDirectories));
-            }
-
-            if (files.Count == 0)
-            {
-                Console.WriteLine("No Excel workbooks found in the specified directory.");
+                Console.WriteLine($"Error: The directory \"{rootPath}\" does not exist.");
                 return;
             }
 
-            Console.WriteLine($"Found {files.Count} workbook(s). Starting theme application...");
-
-            foreach (var filePath in files)
+            // Prepare a simple logger.
+            Action<string> logger = message =>
             {
+                Console.WriteLine(message);
+                if (!string.IsNullOrEmpty(logFilePath))
+                {
+                    try
+                    {
+                        File.AppendAllText(logFilePath, $"{DateTime.Now:u} {message}{Environment.NewLine}");
+                    }
+                    catch
+                    {
+                        // Swallow logging errors to avoid breaking the batch.
+                    }
+                }
+            };
+
+            logger($"Starting corporate theme application on \"{rootPath}\".");
+
+            // Supported Excel file extensions.
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+
+            // Enumerate all files recursively.
+            IEnumerable<string> workbookFiles;
+            try
+            {
+                workbookFiles = Directory.EnumerateFiles(rootPath, "*.*", SearchOption.AllDirectories);
+            }
+            catch (Exception ex)
+            {
+                logger($"Failed to enumerate files: {ex.Message}");
+                return;
+            }
+
+            int processedCount = 0;
+            int errorCount = 0;
+
+            foreach (string filePath in workbookFiles)
+            {
+                // Skip non‑Excel files.
+                if (!extensions.Contains(Path.GetExtension(filePath), StringComparer.OrdinalIgnoreCase))
+                    continue;
+
+                // Ensure the file still exists before attempting to open it.
+                if (!File.Exists(filePath))
+                {
+                    logger($"File not found (skipped): {filePath}");
+                    continue;
+                }
+
+                logger($"Processing file: {filePath}");
+
                 try
                 {
-                    ApplyCorporateTheme(filePath);
-                    Console.WriteLine($"Successfully processed: {Path.GetFileName(filePath)}");
+                    // Load the workbook.
+                    using (Workbook workbook = new Workbook(filePath))
+                    {
+                        // Apply each corporate theme color.
+                        foreach (var kvp in CorporateTheme)
+                        {
+                            workbook.SetThemeColor(kvp.Key, kvp.Value);
+                        }
+
+                        // OPTIONAL: Update the default style to use the new theme colors.
+                        // Example: set default font to use Accent1 as its theme color.
+                        Style defaultStyle = workbook.DefaultStyle;
+                        defaultStyle.Font.ThemeColor = new ThemeColor(ThemeColorType.Accent1, 0);
+                        workbook.DefaultStyle = defaultStyle;
+
+                        // Save back to the original location (overwrites the file).
+                        workbook.Save(filePath);
+                    }
+
+                    logger($"Successfully updated: {filePath}");
+                    processedCount++;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    logger($"Error processing \"{filePath}\": {ex.Message}");
+                    errorCount++;
                 }
             }
 
-            Console.WriteLine("Batch processing completed.");
-        }
-
-        /// <param name="filePath">Full path to the workbook file.</param>
-        private static void ApplyCorporateTheme(string filePath)
-        {
-            // Load the workbook (auto‑detects format)
-            using (Workbook workbook = new Workbook(filePath))
-            {
-                // 1. Apply corporate theme colors
-                foreach (var (type, color) in CorporateThemeColors)
-                {
-                    workbook.SetThemeColor(type, color);
-                }
-
-                // 2. Optionally adjust the default style (font, size, etc.)
-                Style defaultStyle = workbook.DefaultStyle;
-                defaultStyle.Font.Name = "Calibri";          // Example corporate font
-                defaultStyle.Font.Size = 11;                // Example corporate font size
-                defaultStyle.Font.ThemeColor = new ThemeColor(ThemeColorType.Text1, 0); // Use theme text color
-                workbook.DefaultStyle = defaultStyle;
-
-                // 3. (Optional) Force existing cells to use the new theme colors.
-                // This step iterates through all cells and updates the style where a theme color is used.
-                // It is safe but may be time‑consuming for very large workbooks.
-                foreach (Worksheet sheet in workbook.Worksheets)
-                {
-                    Cells cells = sheet.Cells;
-                    // Iterate only through the used range to reduce overhead
-                    var maxRow = cells.MaxDataRow;
-                    var maxCol = cells.MaxDataColumn;
-
-                    for (int row = 0; row <= maxRow; row++)
-                    {
-                        for (int col = 0; col <= maxCol; col++)
-                        {
-                            Cell cell = cells[row, col];
-                            if (cell == null) continue;
-
-                            Style style = cell.GetStyle();
-
-                            // Update font theme color if it was set to a theme color
-                            if (style.Font.ThemeColor != null)
-                            {
-                                // Re‑assign to trigger the workbook's current theme
-                                style.Font.ThemeColor = new ThemeColor(style.Font.ThemeColor.ColorType, style.Font.ThemeColor.Tint);
-                            }
-
-                            // Update foreground/background theme colors similarly
-                            if (style.ForegroundThemeColor != null)
-                            {
-                                style.ForegroundThemeColor = new ThemeColor(style.ForegroundThemeColor.ColorType, style.ForegroundThemeColor.Tint);
-                            }
-
-                            if (style.BackgroundThemeColor != null)
-                            {
-                                style.BackgroundThemeColor = new ThemeColor(style.BackgroundThemeColor.ColorType, style.BackgroundThemeColor.Tint);
-                            }
-
-                            cell.SetStyle(style);
-                        }
-                    }
-                }
-
-                // 4. Save the workbook back to the original location.
-                // The Save method infers the format from the file extension.
-                workbook.Save(filePath);
-            }
+            logger($"Batch processing completed. Files updated: {processedCount}, Errors: {errorCount}");
         }
     }
 }

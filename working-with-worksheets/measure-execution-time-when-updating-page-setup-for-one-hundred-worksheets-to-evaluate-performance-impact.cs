@@ -1,59 +1,72 @@
-// Title: Measuring execution time of bulk page setup changes for 100 worksheets with Aspose.Cells in C#
-// Common Searches: c# Aspose.Cells measure time to set page orientation for multiple worksheets | benchmark page setup performance for 100 sheets using Aspose.Cells | how long does applying A4 paper size to all worksheets take in Aspose.Cells | using Stopwatch to profile bulk worksheet page setup changes in .NET | performance testing of Aspose.Cells page setup updates across many worksheets
-// Tags: Aspose.Cells bulk page setup performance | C# Stopwatch Aspose.Cells profiling | measure worksheet page setup latency .NET | update orientation and paper size for multiple worksheets | benchmark Aspose.Cells page setup across worksheets
-
 using System;
 using System.Diagnostics;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace PageSetupPerformanceDemo
 {
-    // The example creates a workbook with exactly 100 worksheets, then uses System.Diagnostics.Stopwatch to time how long it takes to set each sheet's PageSetup properties (landscape orientation, A4 paper size, fit to 1 page wide, unlimited tall). After the bulk update, the elapsed milliseconds are printed, the workbook is saved as UpdatedWorkbook.xlsx, and any exceptions are caught and displayed.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook (contains one default worksheet)
                 Workbook workbook = new Workbook();
 
-                // Ensure the workbook contains exactly 100 worksheets
-                workbook.Worksheets.Clear();
-                for (int i = 0; i < 100; i++)
+                // Ensure we have exactly 100 worksheets
+                const int totalSheets = 100;
+                // Add additional worksheets if needed
+                for (int i = workbook.Worksheets.Count; i < totalSheets; i++)
                 {
-                    workbook.Worksheets.Add("Sheet" + (i + 1));
+                    // Name the sheet for easier identification (optional)
+                    workbook.Worksheets.Add($"Sheet{i + 1}");
                 }
 
-                // Start measuring execution time
+                Console.WriteLine($"Workbook initialized with {workbook.Worksheets.Count} worksheets.");
+
+                // Start measuring time
                 Stopwatch stopwatch = Stopwatch.StartNew();
 
-                // Update page setup for each worksheet
+                // Update PageSetup for each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
                     PageSetup pageSetup = sheet.PageSetup;
-                    pageSetup.Orientation = PageOrientationType.Landscape; // Correct enum
+
+                    // Example page setup changes
+                    pageSetup.Orientation = PageOrientationType.Landscape;
                     pageSetup.PaperSize = PaperSizeType.PaperA4;
-                    pageSetup.FitToPagesWide = 1;   // Fit to 1 page wide
-                    pageSetup.FitToPagesTall = 0;   // Unlimited pages tall
+
+                    // Set margins (in inches)
+                    pageSetup.LeftMargin = 0.5;
+                    pageSetup.RightMargin = 0.5;
+                    pageSetup.TopMargin = 0.5;
+                    pageSetup.BottomMargin = 0.5;
+
+                    // Optional: define a print area covering the first 50 rows and 10 columns
+                    pageSetup.PrintArea = "$A$1:$J$50";
+
+                    // Optional: set title rows/columns
+                    pageSetup.PrintTitleRows = "$1:$2";
+                    pageSetup.PrintTitleColumns = "$A:$B";
                 }
 
-                // Stop measuring
+                // Stop measuring time
                 stopwatch.Stop();
 
-                Console.WriteLine($"Time taken to update page setup for 100 worksheets: {stopwatch.ElapsedMilliseconds} ms");
+                Console.WriteLine($"Updating PageSetup for {totalSheets} worksheets took {stopwatch.Elapsed.TotalMilliseconds} ms.");
 
-                // Define output file path
-                string outputPath = "UpdatedWorkbook.xlsx";
+                // Save the workbook to verify changes (optional)
+                string outputPath = "PageSetupPerformance.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+                // Clean up
+                workbook.Dispose();
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,24 +1,43 @@
-// Title: Set a custom print area (A1:G30) on the active worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set print area for specific cell range | how to define custom print area A1:G30 in a .NET workbook | C# Aspose.Cells PageSetup PrintArea example code | set active worksheet print range using Aspose.Cells API | configure Excel print area programmatically with Aspose.Cells
-// Tags: Aspose.Cells worksheet print area configuration | C# PageSetup PrintArea usage | custom Excel print range A1:G30 in .NET | active worksheet print settings Aspose.Cells | save workbook after print area setup | Aspose.Cells API for print area definition
-
+using System;
 using Aspose.Cells;
 
-// The example creates a new Workbook, accesses the first (active) worksheet, assigns the PageSetup.PrintArea property to "A1:G30" to establish a custom print area, and then saves the workbook as output.xlsx.
-class Program
+namespace PrintAreaDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook (empty Excel file)
+                Workbook workbook = new Workbook();
 
-        // Get the active worksheet (first worksheet by default)
-        Worksheet sheet = workbook.Worksheets[0];
+                // Access the first (active) worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Set the custom print area to cover cells A1 through G30
-        sheet.PageSetup.PrintArea = "A1:G30";
+                // Optionally add some sample data within the print area
+                worksheet.Cells["A1"].PutValue("Header");
+                worksheet.Cells["B2"].PutValue(123);
+                worksheet.Cells["C3"].PutValue(DateTime.Now);
+                worksheet.Cells["G30"].PutValue("End of Print Area");
 
-        // Save the workbook to verify the setting (optional)
-        workbook.Save("output.xlsx");
+                // Set the custom print area to cover cells A1:G30
+                // The PrintArea property expects a string in A1 notation
+                worksheet.PageSetup.PrintArea = "A1:G30";
+
+                // Save the workbook to a file
+                string outputPath = "PrintAreaDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Custom print area set to A1:G30 on the active worksheet.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while setting the print area:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

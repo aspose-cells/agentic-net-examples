@@ -1,72 +1,63 @@
-// Title: Move an Excel TextBox to another cell by changing its anchor rows and columns with Aspose.Cells for .NET
-// Common Searches: how to change the anchor row and column of a TextBox shape in Aspose.Cells C# | Aspose.Cells move textbox from B2 to D5 programmatically | set UpperLeftRow UpperLeftColumn for Excel shape using Aspose.Cells .NET | reposition a textbox shape in an .xlsx file with Aspose.Cells API | C# code to update textbox anchor coordinates in Aspose.Cells workbook
-// Tags: textbox anchor reposition Aspose.Cells | update shape coordinates C# | move Excel textbox Aspose.Cells | set UpperLeftRow UpperLeftColumn Aspose.Cells | shape positioning in .xlsx with Aspose
-
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsTextboxMoveDemo
+class Program
 {
-    // The example creates a workbook, adds a TextBox anchored to cell B2, prints its original anchor coordinates, then modifies UpperLeftRow, UpperLeftColumn, LowerRightRow, and LowerRightColumn to move the TextBox to cell D5, updates its text, displays the new coordinates, and saves the file as TextboxMoved.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            const string outputPath = "TextboxMoved.xlsx";
+            // Path to the output workbook
+            string outputPath = "MovedTextboxDemo.xlsx";
 
-            try
-            {
-                // 1. Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // 2. Add a textbox anchored to cell B2 (row 1, column 1)
-                //    Returns a TextBox object (derived from Shape)
-                TextBox textBox = sheet.Shapes.AddTextBox(1, 1, 0, 0, 150, 50);
+            // -----------------------------------------------------------------
+            // Step 1: Add a TextBox shape at an initial location (cell A1)
+            // -----------------------------------------------------------------
+            int startRow = 0;      // A1 -> row 0
+            int startColumn = 0;   // A1 -> column 0
+            int topOffset = 0;
+            int leftOffset = 0;
+            int width = 150;
+            int height = 50;
 
-                // Optional visual styling
-                textBox.Text = "Original Position (B2)";
-                textBox.Font.Color = Color.White;
-                textBox.Font.Size = 12;
-                // Set fill pattern (ForeColor may not be supported in all versions)
-                textBox.Fill.Pattern = FillPattern.Solid;
-                // If ForeColor is available, uncomment the following line:
-                // textBox.Fill.ForeColor = Color.DarkBlue;
+            Shape textBox = sheet.Shapes.AddTextBox(startRow, startColumn, topOffset, leftOffset, width, height);
+            textBox.Text = "Original TextBox";
+            textBox.Placement = PlacementType.FreeFloating; // keep it free‑floating
 
-                // 4. Display the original anchor coordinates
-                Console.WriteLine("Original Anchor:");
-                Console.WriteLine($" UpperLeftRow    = {textBox.UpperLeftRow}");
-                Console.WriteLine($" UpperLeftColumn = {textBox.UpperLeftColumn}");
-                Console.WriteLine($" LowerRightRow   = {textBox.LowerRightRow}");
-                Console.WriteLine($" LowerRightColumn= {textBox.LowerRightColumn}");
+            Console.WriteLine($"Textbox created at cell A1 (Row={startRow}, Column={startColumn}).");
 
-                // 5. Move the textbox to a new location (cell D5)
-                textBox.UpperLeftRow = 4;      // D5 row (zero‑based)
-                textBox.UpperLeftColumn = 3;   // D5 column
-                textBox.LowerRightRow = 6;     // two rows below
-                textBox.LowerRightColumn = 5;  // two columns to the right
+            // ---------------------------------------------------------------
+            // Step 2: Move the TextBox to a different cell (C5) by updating its anchor
+            // ---------------------------------------------------------------
+            int targetRow = 4;      // Row 5 in Excel (C5)
+            int targetColumn = 2;   // Column C
 
-                // Update displayed text
-                textBox.Text = "Moved Position (D5)";
+            // Update the anchor coordinates (upper‑left and lower‑right corners)
+            textBox.UpperLeftRow = targetRow;
+            textBox.UpperLeftColumn = targetColumn;
 
-                // 6. Display the new anchor coordinates
-                Console.WriteLine("\nAfter Move Anchor:");
-                Console.WriteLine($" UpperLeftRow    = {textBox.UpperLeftRow}");
-                Console.WriteLine($" UpperLeftColumn = {textBox.UpperLeftColumn}");
-                Console.WriteLine($" LowerRightRow   = {textBox.LowerRightRow}");
-                Console.WriteLine($" LowerRightColumn= {textBox.LowerRightColumn}");
+            // Keep the same size by extending the lower‑right corner a few rows/columns
+            textBox.LowerRightRow = targetRow + 2;
+            textBox.LowerRightColumn = targetColumn + 3;
 
-                // 7. Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while moving the textbox:");
-                Console.WriteLine(ex.Message);
-            }
+            Console.WriteLine($"Textbox anchor updated: UpperLeft({targetRow},{targetColumn}) " +
+                              $"LowerRight({textBox.LowerRightRow},{textBox.LowerRightColumn}).");
+
+            // ---------------------------------------------------------------
+            // Step 3: Save the workbook
+            // ---------------------------------------------------------------
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

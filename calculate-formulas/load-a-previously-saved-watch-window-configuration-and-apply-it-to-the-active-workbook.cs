@@ -1,57 +1,87 @@
-// Title: Load a saved Watch Window configuration and apply it to an active workbook using Aspose.Cells for .NET
-// Common Searches: c# load watch window configuration with Aspose.Cells | apply saved watch window settings to an Excel workbook using Aspose.Cells .NET | how to handle missing WatchWindow class in Aspose.Cells version | load watch window XML file into a workbook with Aspose.Cells | save workbook after attempting to load watch window configuration in C#
-// Tags: Aspose.Cells watch window loading | C# workbook save Aspose.Cells | missing WatchWindow API handling | watch window XML configuration Aspose.Cells | apply watch window settings .NET
+// Title: Load a saved Watch Window configuration from a text file and apply it to every worksheet using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load watch window from a text file | How to add CellWatches to all worksheets programmatically with Aspose.Cells | Read saved watch cell addresses and apply them to an Excel workbook using Aspose.Cells .NET | Clear existing CellWatches before loading a new watch configuration in Aspose.Cells | Save an Excel workbook with restored watch window configuration using Aspose.Cells
+// Tags: load watch window Aspose.Cells .NET | apply saved CellWatches to all worksheets | read watch cell addresses from text file C# | clear existing CellWatches before adding Aspose.Cells | save workbook with restored watch configuration Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example checks for the presence of a workbook and an optional WatchWindow configuration XML file, notes that the WatchWindow class is unavailable in the current Aspose.Cells API, provides a placeholder for loading the configuration when supported, and saves the workbook to a new file while handling errors.
-class Program
+namespace WatchWindowDemo
 {
-    static void Main()
+    // The example demonstrates how to load an existing workbook, read a text file containing saved watch cell addresses, clear any existing CellWatches on each worksheet, add the watches from the file to every worksheet, log the loaded watches, and finally save the workbook with the restored Watch Window configuration using Aspose.Cells for .NET.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string workbookPath = "MyWorkbook.xlsx";
-            const string watchConfigPath = "WatchWindowConfig.xml";
-            const string outputWorkbookPath = "MyWorkbook_WithWatchWindow.xlsx";
+            // Paths – adjust as necessary or pass via command‑line arguments.
+            string workbookPath = "input.xlsx";
+            string watchConfigPath = "watchConfig.dat";   // file containing saved watch cell addresses (one per line)
+            string outputPath = "output_with_watch.xlsx";
 
-            // Verify that the source workbook exists
+            // Validate input files.
             if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(workbookPath);
-
-            // -----------------------------------------------------------------
-            // NOTE: The WatchWindow class is not part of the current Aspose.Cells
-            // API version. If you need to work with watch windows, refer to the
-            // official documentation for the appropriate classes/methods.
-            // The following block is kept for illustration and will be skipped
-            // when the class is unavailable.
-            // -----------------------------------------------------------------
-            if (File.Exists(watchConfigPath))
+            if (!File.Exists(watchConfigPath))
             {
-                Console.WriteLine($"Info: Watch window configuration file \"{watchConfigPath}\" found, but WatchWindow API is unavailable in this version.");
-                // Placeholder for loading watch window configuration if supported:
-                // watchWindow.Load(watchConfigPath);
-            }
-            else
-            {
-                Console.WriteLine($"Warning: Watch window configuration file \"{watchConfigPath}\" not found. Continuing without loading.");
+                Console.WriteLine($"Error: Watch configuration file not found at '{watchConfigPath}'.");
+                return;
             }
 
-            // Save the workbook (persist any changes)
-            workbook.Save(outputWorkbookPath);
-            Console.WriteLine($"Workbook saved as \"{outputWorkbookPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook '{workbookPath}' loaded successfully.");
+
+                // Read saved watch cell addresses (one per line).
+                string[] watchLines = File.ReadAllLines(watchConfigPath);
+
+                // Apply the watch configuration to each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    try
+                    {
+                        // Clear any existing watches before loading new ones.
+                        sheet.CellWatches.Clear();
+
+                        // Add watches from the configuration file.
+                        foreach (string line in watchLines)
+                        {
+                            string cellAddress = line.Trim();
+                            if (string.IsNullOrEmpty(cellAddress))
+                                continue;
+
+                            // Add the watch; Add returns the index of the new watch.
+                            sheet.CellWatches.Add(cellAddress);
+                        }
+
+                        // Display the watches that were loaded for this sheet.
+                        Console.WriteLine($"Worksheet '{sheet.Name}' – Loaded {sheet.CellWatches.Count} watch(es):");
+                        for (int i = 0; i < sheet.CellWatches.Count; i++)
+                        {
+                            CellWatch watch = sheet.CellWatches[i];
+                            Console.WriteLine($"  Index {i}: Cell = {watch.CellName}, Row = {watch.Row}, Column = {watch.Column}");
+                        }
+                    }
+                    catch (Exception sheetEx)
+                    {
+                        Console.WriteLine($"Error processing worksheet '{sheet.Name}': {sheetEx.Message}");
+                    }
+                }
+
+                // Save the workbook with the restored watch window configuration.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved with watch configuration to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

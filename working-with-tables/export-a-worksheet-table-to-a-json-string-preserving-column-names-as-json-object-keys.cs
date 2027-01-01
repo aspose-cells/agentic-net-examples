@@ -1,63 +1,66 @@
-// Title: Export an Excel worksheet’s table to a formatted JSON string with column headers using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet data to JSON preserving column names | How to convert an Excel table to a JSON string with headers using Aspose.Cells | Aspose.Cells ExportDataTable to JSON example in .NET | Serialize Excel worksheet range to indented JSON with System.Text.Json in C# | Export used range of first worksheet to JSON using Aspose.Cells API
-// Tags: Aspose.Cells ExportDataTable to JSON | Excel worksheet to JSON serialization C# | preserve column headers JSON export Aspose.Cells | System.Text.Json serialize DataTable example | export used range worksheet Aspose.Cells
-
 using System;
-using System.Data;
 using System.IO;
-using System.Text.Json;
 using Aspose.Cells;
+using Aspose.Cells.Utility;
 
-namespace ExportWorksheetToJsonApp
+namespace ExportWorksheetToJson
 {
-    // The sample loads an Excel workbook, extracts the used range of the first worksheet into a DataTable while keeping column names, then serializes the DataTable to an indented JSON string using System.Text.Json and writes the result to the console.
-    class ExportWorksheetToJson
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
-            }
-
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate a worksheet with sample data
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Header row
+                cells["A1"].PutValue("Id");
+                cells["B1"].PutValue("Name");
+                cells["C1"].PutValue("Score");
 
-                // Determine the used range of the worksheet
-                int firstRow = worksheet.Cells.MinRow;
-                int firstColumn = worksheet.Cells.MinColumn;
-                int totalRows = worksheet.Cells.MaxRow - worksheet.Cells.MinRow + 1;
-                int totalColumns = worksheet.Cells.MaxColumn - worksheet.Cells.MinColumn + 1;
+                // Data rows
+                cells["A2"].PutValue(1);
+                cells["B2"].PutValue("Alice");
+                cells["C2"].PutValue(85.5);
 
-                // Export the used range to a DataTable, preserving column names as keys
-                DataTable dataTable = worksheet.Cells.ExportDataTable(
-                    firstRow,
-                    firstColumn,
-                    totalRows,
-                    totalColumns,
-                    true // export column names
-                );
+                cells["A3"].PutValue(2);
+                cells["B3"].PutValue("Bob");
+                cells["C3"].PutValue(92.0);
 
-                // Serialize the DataTable to a JSON string using System.Text.Json
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string jsonString = JsonSerializer.Serialize(dataTable, jsonOptions);
+                cells["A4"].PutValue(3);
+                cells["B4"].PutValue("Charlie");
+                cells["C4"].PutValue(78.0);
 
-                // Output the JSON string
+                // ------------------------------------------------------------
+                // 2. Define the range that represents the table (including header)
+                // ------------------------------------------------------------
+                // Using CreateRange(startRow, startColumn, totalRows, totalColumns)
+                // Rows and columns are zero‑based indexes.
+                Aspose.Cells.Range tableRange = cells.CreateRange(0, 0, 4, 3); // A1:C4
+
+                // ------------------------------------------------------------
+                // 3. Export the range to JSON using JsonUtility
+                // ------------------------------------------------------------
+                JsonSaveOptions jsonOptions = new JsonSaveOptions(); // default options preserve column names
+
+                // Export the range directly to a JSON string
+                string jsonString = JsonUtility.ExportRangeToJson(tableRange, jsonOptions);
+
+                // ------------------------------------------------------------
+                // 4. Output the generated JSON string to console
+                // ------------------------------------------------------------
+                Console.WriteLine("Exported JSON:");
                 Console.WriteLine(jsonString);
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

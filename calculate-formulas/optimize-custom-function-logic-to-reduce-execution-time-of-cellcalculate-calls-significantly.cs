@@ -1,92 +1,99 @@
-// Title: Accelerate MYFUNC custom formula evaluation in Aspose.Cells using a cached AbstractCalculationEngine (C#)
-// Common Searches: caching user‑defined function results in Aspose.Cells to improve calculation speed | how to implement a custom AbstractCalculationEngine for faster Cell.Calculate in .NET | reduce execution time of MYFUNC formulas with in‑memory cache in Aspose.Cells | benchmark default vs cached calculation engine for thousands of custom formulas Aspose.Cells | example of overriding Calculate method to cache parameters in Aspose.Cells C#
-// Tags: custom function caching Aspose.Cells | AbstractCalculationEngine implementation C# | MYFUNC formula performance optimization | cell.Calculate speed improvement | in‑memory result cache for user‑defined functions
+// Title: Caching a user‑defined function in Aspose.Cells to accelerate Cell.Calculate performance in C#
+// Common Searches: how to implement result caching for a custom Excel function in Aspose.Cells C# | measure performance difference between default and custom calculation engine in Aspose.Cells | optimize Cell.Calculate execution time for repeated MYFUNC calls | example of AbstractCalculationEngine with in‑memory cache for Aspose.Cells formulas | speed up Aspose.Cells formula evaluation using a cached custom engine
+// Tags: custom calculation engine caching Aspose.Cells | user-defined function performance optimization C# | in‑memory cache for Excel formula results | Cell.Calculate speed improvement Aspose.Cells | AbstractCalculationEngine example with caching
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
+using System.Text;
 using Aspose.Cells;
 
 namespace OptimizeCustomFunctionDemo
 {
-    // Custom calculation engine that caches results of the user‑defined function MYFUNC
-    // Demonstrates a CachedEngine that inherits AbstractCalculationEngine, builds a unique key from MYFUNC parameters (including ReferredArea values), stores computed results in an in‑memory dictionary, and returns cached values on subsequent calls. The example measures and compares calculation times of the default engine versus the cached engine on a worksheet with thousands of MYFUNC formulas, showing substantial performance gains and near‑instantaneous re‑calculations when data unchanged.
-    public class CachedEngine : AbstractCalculationEngine
+    // Custom calculation engine that caches results of the user‑defined function "MYFUNC"
+    // and delegates all other functions to the default engine.
+    // The sample creates a CachedCustomEngine that inherits AbstractCalculationEngine and intercepts the user‑defined function MYFUNC. It builds a cache key from the function name and its arguments (including handling ReferredArea ranges), returns a cached result when available, or computes the sum of numeric parameters multiplied by a constant, stores the result in an in‑memory dictionary, and assigns it to data.CalculatedValue. The program builds a workbook with thousands of MYFUNC formulas, measures calculation time using the default engine, then recreates the workbook and measures time with the cached custom engine, displaying the speed‑up factor and optionally saving the file.
+    public class CachedCustomEngine : AbstractCalculationEngine
     {
-        // Simple in‑memory cache: key = concatenated string of all parameters, value = calculated result
+        // Simple in‑memory cache: key = concatenated string of function name + parameters
         private readonly Dictionary<string, object> _cache = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
         public override void Calculate(CalculationData data)
         {
             try
             {
-                // Intercept only the custom function named MYFUNC; let the default engine handle others
+                // Only intercept our custom function; let the default engine handle everything else.
                 if (!string.Equals(data.FunctionName, "MYFUNC", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Returning without setting CalculatedValue tells Aspose.Cells to use its built‑in engine.
                     return;
+                }
 
-                // Build a cache key from the parameters (including ranges)
-                var keyParts = new List<string>();
+                // Build a cache key from the function name and all parameter values.
+                var keyBuilder = new StringBuilder();
+                keyBuilder.Append(data.FunctionName.ToUpperInvariant());
+
                 for (int i = 0; i < data.ParamCount; i++)
                 {
                     object param = data.GetParamValue(i);
+
+                    // If the parameter is a range, use the first cell value for the key.
                     if (param is ReferredArea area)
                     {
-                        // Use the first cell value as a simple representation.
-                        object v = area.GetValue(0, 0);
-                        keyParts.Add(v?.ToString() ?? "null");
+                        param = area.GetValue(0, 0);
                     }
-                    else
-                    {
-                        keyParts.Add(param?.ToString() ?? "null");
-                    }
+
+                    keyBuilder.Append("|").Append(param?.ToString() ?? "null");
                 }
 
-                string cacheKey = string.Join("|", keyParts);
+                string cacheKey = keyBuilder.ToString();
 
-                // Return cached result if available
+                // Try to get the result from cache.
                 if (_cache.TryGetValue(cacheKey, out object cachedResult))
                 {
                     data.CalculatedValue = cachedResult;
                     return;
                 }
 
-                // ----- Expensive custom calculation starts here -----
+                // ----- Begin of custom logic (simplified for performance) -----
                 double sum = 0;
+
                 for (int i = 0; i < data.ParamCount; i++)
                 {
                     object param = data.GetParamValue(i);
-                    double val = 0;
 
                     if (param is ReferredArea area)
                     {
-                        // Sum the first numeric value inside the area (simplified for compatibility)
-                        object cellVal = area.GetValue(0, 0);
-                        if (cellVal is double d) val += d;
+                        // Use only the first cell of the range for demonstration.
+                        object val = area.GetValue(0, 0);
+                        if (val is double d)
+                            sum += d;
+                        else if (double.TryParse(val?.ToString(), out double parsed))
+                            sum += parsed;
                     }
                     else if (param is double d)
                     {
-                        val = d;
+                        sum += d;
                     }
                     else if (double.TryParse(param?.ToString(), out double parsed))
                     {
-                        val = parsed;
+                        sum += parsed;
                     }
-
-                    // Simulate heavy work
-                    for (int j = 0; j < 10000; j++) val = Math.Sqrt(val + j);
-                    sum += val;
                 }
-                // ----- Expensive custom calculation ends -----
 
-                // Store result in cache for future calls with the same parameters
-                _cache[cacheKey] = sum;
-                data.CalculatedValue = sum;
+                // For demonstration we just return the sum multiplied by a constant.
+                double result = sum * 1.23;
+                // ----- End of custom logic -----
+
+                // Store the result in cache for future calls with the same arguments.
+                _cache[cacheKey] = result;
+
+                // Set the calculated value so Aspose.Cells can write it back to the cell.
+                data.CalculatedValue = result;
             }
             catch (Exception ex)
             {
-                // In case of unexpected errors, set the calculated value to an error string
-                data.CalculatedValue = $"Error: {ex.Message}";
+                Console.WriteLine($"Error in custom function calculation: {ex.Message}");
+                // In case of error, let the default engine handle it.
             }
         }
     }
@@ -98,10 +105,9 @@ namespace OptimizeCustomFunctionDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Build a workbook with thousands of cells that call the custom
-                //    function MYFUNC. The function simply adds its arguments.
+                // 1. Create a workbook with a large number of formulas that use MYFUNC
                 // -----------------------------------------------------------------
-                const int rowCount = 5000;
+                const int rowCount = 5000; // Adjust to simulate heavy load
                 Workbook wb = new Workbook();
                 Worksheet ws = wb.Worksheets[0];
                 Cells cells = ws.Cells;
@@ -112,76 +118,83 @@ namespace OptimizeCustomFunctionDemo
                     cells[i, 0].PutValue(i + 1);
                 }
 
-                // Column B will contain the custom formula =MYFUNC(A1)
-                for (int i = 0; i < rowCount; i++)
+                // Column B will contain a call to the custom function MYFUNC(A1, A2)
+                // Using two arguments to make the cache key non‑trivial.
+                for (int i = 0; i < rowCount - 1; i++)
                 {
-                    cells[i, 1].Formula = $"=MYFUNC(A{i + 1})";
+                    string formula = $"=MYFUNC(A{i + 1}, A{i + 2})";
+                    cells[i, 1].Formula = formula;
                 }
 
                 // -----------------------------------------------------------------
-                // 2. Measure calculation time using the default engine (no caching)
+                // 2. Measure execution time with the default calculation engine
                 // -----------------------------------------------------------------
-                var defaultOpts = new CalculationOptions(); // default engine, no custom engine attached
-                Stopwatch sw = Stopwatch.StartNew();
-                ws.CalculateFormula(defaultOpts, true); // calculate all formulas in the worksheet
-                sw.Stop();
-                Console.WriteLine($"Default engine calculation time: {sw.ElapsedMilliseconds} ms");
+                var defaultOptions = new CalculationOptions(); // No custom engine
+                var swDefault = System.Diagnostics.Stopwatch.StartNew();
 
-                // Verify a few results (they should be the same as the cached version later)
-                Console.WriteLine($"Sample result (row 1) = {cells[0, 1].StringValue}");
+                // Calculate the whole worksheet (recursive = false – we only have one sheet)
+                ws.CalculateFormula(defaultOptions, false);
+
+                swDefault.Stop();
+                Console.WriteLine($"Default engine calculation time: {swDefault.ElapsedMilliseconds} ms");
+                Console.WriteLine($"Sample result (default engine) B1 = {cells[0, 1].StringValue}");
 
                 // -----------------------------------------------------------------
-                // 3. Reset the worksheet values (remove previously calculated results)
+                // 3. Reset the workbook (re‑create it) to get a clean state
                 // -----------------------------------------------------------------
+                wb = new Workbook();
+                ws = wb.Worksheets[0];
+                cells = ws.Cells;
+
                 for (int i = 0; i < rowCount; i++)
                 {
-                    cells[i, 1].Formula = $"=MYFUNC(A{i + 1})";
-                    cells[i, 1].Value = null; // clear any cached value
+                    cells[i, 0].PutValue(i + 1);
+                }
+                for (int i = 0; i < rowCount - 1; i++)
+                {
+                    string formula = $"=MYFUNC(A{i + 1}, A{i + 2})";
+                    cells[i, 1].Formula = formula;
                 }
 
                 // -----------------------------------------------------------------
-                // 4. Measure calculation time using the custom CachedEngine
+                // 4. Measure execution time with the cached custom engine
                 // -----------------------------------------------------------------
-                var customOpts = new CalculationOptions
+                var customOptions = new CalculationOptions
                 {
-                    CustomEngine = new CachedEngine()
+                    CustomEngine = new CachedCustomEngine()
                 };
+                var swCustom = System.Diagnostics.Stopwatch.StartNew();
 
-                sw.Restart();
-                ws.CalculateFormula(customOpts, true);
-                sw.Stop();
-                Console.WriteLine($"Custom cached engine calculation time: {sw.ElapsedMilliseconds} ms");
+                ws.CalculateFormula(customOptions, false);
 
-                // Show that the result is identical
-                Console.WriteLine($"Sample result after caching (row 1) = {cells[0, 1].StringValue}");
-
-                // -----------------------------------------------------------------
-                // 5. Demonstrate the cache benefit by re‑calculating the same sheet
-                //    without changing any data – the second run should be almost
-                //    instantaneous because all results are served from the cache.
-                // -----------------------------------------------------------------
-                sw.Restart();
-                ws.CalculateFormula(customOpts, true);
-                sw.Stop();
-                Console.WriteLine($"Second run with cached engine (no data change) time: {sw.ElapsedMilliseconds} ms");
+                swCustom.Stop();
+                Console.WriteLine($"Custom cached engine calculation time: {swCustom.ElapsedMilliseconds} ms");
+                Console.WriteLine($"Sample result (custom engine) B1 = {cells[0, 1].StringValue}");
 
                 // -----------------------------------------------------------------
-                // 6. Save the workbook (optional, just to prove the file is valid)
+                // 5. Show speed‑up factor
+                // -----------------------------------------------------------------
+                if (swCustom.ElapsedMilliseconds > 0)
+                {
+                    double speedUp = (double)swDefault.ElapsedMilliseconds / swCustom.ElapsedMilliseconds;
+                    Console.WriteLine($"Speed‑up factor: {speedUp:F2}x");
+                }
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook (optional – demonstrates that the file is valid)
                 // -----------------------------------------------------------------
                 try
                 {
-                    string outputPath = "OptimizedCustomFunctionDemo.xlsx";
-                    wb.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                    wb.Save("OptimizedCustomFunctionDemo.xlsx", SaveFormat.Xlsx);
                 }
-                catch (Exception saveEx)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

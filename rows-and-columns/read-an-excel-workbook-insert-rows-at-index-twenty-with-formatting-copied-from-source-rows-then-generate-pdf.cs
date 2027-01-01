@@ -1,71 +1,127 @@
-// Title: Insert a row at position 20 in an Excel workbook, copy its formatting from another row, and export to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to insert a row at position 20 and retain header style | Insert rows without default formatting and copy style from another row using Aspose.Cells | Export Excel to PDF after adding rows with custom formatting in .NET | Copy row style when inserting rows with Aspose.Cells library in C# | Insert a row at row 20 using zero‑based index in Aspose.Cells example | C# Aspose.Cells insert rows and preserve existing row formatting before PDF conversion
-// Tags: insert rows with style copy Aspose.Cells | copy row formatting Aspose.Cells C# | export workbook to PDF Aspose.Cells | zero based row index insertion Aspose.Cells | apply source row style to inserted row Aspose.Cells
+// Title: C# Aspose.Cells: Insert rows at index 20 with source row formatting and export workbook to PDF
+// Common Searches: how to insert multiple rows at a specific index and copy formatting using Aspose.Cells in C# | Aspose.Cells C# example for inserting rows at row 21 while preserving style | export modified Excel workbook to PDF after inserting rows with Aspose.Cells .NET | copy row style to newly inserted rows in Aspose.Cells and save as PDF | command line tool for inserting rows and converting Excel to PDF with Aspose.Cells
+// Tags: Aspose.Cells insert rows with formatting | Aspose.Cells replicate row formatting C# | Aspose.Cells PDF export after row insertion | C# insert rows at specific index Aspose.Cells | command line Excel to PDF conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates or loads an Excel file, inserts a new row at the zero‑based index 19 (row 20) without inheriting default styles, copies the formatting from a source row to the inserted row, and then saves the workbook as a PDF, handling missing file and generic errors.
-class Program
+namespace AsposeCellsRowInsertAndPdf
 {
-    static void Main()
+    // The sample loads an Excel workbook using Aspose.Cells for .NET, inserts a configurable number of rows at zero‑based index 20, copies the style from a user‑specified source row to each new row across all used columns, and then saves the updated workbook as a PDF with PdfSaveOptions. It includes command‑line argument handling, input validation, and basic error reporting.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            // Expect at least input and output paths
+            if (args.Length < 2)
             {
-                var tempWb = new Workbook();
-                var tempSheet = tempWb.Worksheets[0];
-                tempSheet.Name = "Sheet1";
-
-                // Add a header row for style copying demonstration.
-                tempSheet.Cells["A1"].PutValue("Header");
-                var headerStyle = tempSheet.Cells["A1"].GetStyle();
-                headerStyle.Font.IsBold = true;
-                tempSheet.Cells["A1"].SetStyle(headerStyle);
-
-                tempWb.Save(inputPath);
+                Console.WriteLine("Usage: AsposeCellsRowInsertAndPdf <inputExcelPath> <outputPdfPath> [sourceRowIndex] [rowsToInsert]");
+                return;
             }
 
-            // Load the existing Excel workbook (ensure the file exists before loading)
-            var workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPdfPath = args[1];
+            int sourceRowIndex = 0;
+            int rowsToInsert = 5;
 
-            // Access the first worksheet
-            var sheet = workbook.Worksheets[0];
+            // Optional arguments
+            if (args.Length >= 3 && !int.TryParse(args[2], out sourceRowIndex))
+            {
+                Console.WriteLine("Invalid sourceRowIndex argument. It must be an integer.");
+                return;
+            }
 
-            // Zero‑based index where new rows will be inserted (row 20 => index 19)
-            int insertIndex = 19;
-            int rowsToInsert = 1;
+            if (args.Length >= 4 && !int.TryParse(args[3], out rowsToInsert))
+            {
+                Console.WriteLine("Invalid rowsToInsert argument. It must be an integer.");
+                return;
+            }
 
-            // Insert rows without automatically copying styles
-            sheet.Cells.InsertRows(insertIndex, rowsToInsert, false);
+            // Validate input file existence
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Source row whose formatting will be copied (example: first row, index 0)
-            var sourceRow = sheet.Cells.Rows[0];
+            // Ensure output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
+                return;
+            }
 
-            // Row that was just inserted
-            var insertedRow = sheet.Cells.Rows[insertIndex];
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
+                {
+                    Worksheet worksheet = workbook.Worksheets[0];
 
-            // Copy the formatting (style) from the source row to the inserted row
-            // Row style is accessed via GetStyle/SetStyle methods.
-            Style sourceStyle = sourceRow.GetStyle();
-            insertedRow.SetStyle(sourceStyle);
+                    // Validate source row index
+                    if (sourceRowIndex < 0 || sourceRowIndex > worksheet.Cells.MaxDataRow)
+                    {
+                        Console.WriteLine($"Warning: sourceRowIndex {sourceRowIndex} is outside the used range. Using row 0 as fallback.");
+                        sourceRowIndex = 0;
+                    }
 
-            // Save the modified workbook as a PDF document
-            workbook.Save(outputPath, SaveFormat.Pdf);
-        }
-        catch (FileNotFoundException fnfEx)
-        {
-            Console.WriteLine($"File not found: {fnfEx.FileName}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                    // Row index where new rows will be inserted (zero‑based). 20 corresponds to Excel row 21.
+                    int insertAtIndex = 20;
+
+                    // Insert the rows
+                    worksheet.Cells.InsertRows(insertAtIndex, rowsToInsert);
+                    Console.WriteLine($"Inserted {rowsToInsert} row(s) at index {insertAtIndex}.");
+
+                    // Copy formatting from the source row to each newly inserted row
+                    int maxColumn = worksheet.Cells.MaxDataColumn;
+                    for (int i = 0; i < rowsToInsert; i++)
+                    {
+                        int destRowIndex = insertAtIndex + i;
+                        for (int col = 0; col <= maxColumn; col++)
+                        {
+                            try
+                            {
+                                // Get style from source cell and apply to destination cell
+                                Style srcStyle = worksheet.Cells[sourceRowIndex, col].GetStyle();
+                                worksheet.Cells[destRowIndex, col].SetStyle(srcStyle);
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to copy style for cell ({destRowIndex}, {col}): {ex.Message}");
+                            }
+                        }
+                    }
+                    Console.WriteLine($"Copied formatting from source row {sourceRowIndex} to the inserted rows.");
+
+                    // Prepare PDF save options (customize as needed)
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Example customizations can be added here
+                        // Compliance = PdfCompliance.PdfA1b,
+                        // OnePagePerSheet = false
+                    };
+
+                    // Save the workbook as PDF
+                    workbook.Save(outputPdfPath, pdfOptions);
+                    Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPdfPath}\".");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

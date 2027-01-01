@@ -1,6 +1,6 @@
 # Aspose.Cells for .NET Examples
 
-> Build-validated, standalone C# examples for Aspose.Cells for .NET. 
+> Build-validated, standalone C# examples for Aspose.Cells for .NET.
 
 Aspose.Cells for .NET is a high-performance spreadsheet processing API that enables developers and AI coding agents to create, read, edit, calculate, render, convert, secure, and automate Microsoft Excel workbooks without requiring Microsoft Office.
 
@@ -10,10 +10,12 @@ This repository contains thousands of production-oriented examples demonstrating
 
 * Product: Aspose.Cells
 * Platform: .NET
-* Framework: .NET
-* Examples: 5,114
+* Framework: .NET 10 (net10.0)
+* Package Version: 26.11.0
+* Release Branch: release/26.11.0
+* Examples: 5,214
 * Categories: 31
-* Last Updated: 2026-11-16
+* Last Updated: 2026-12-29
 
 ## Agent Resources
 
@@ -42,37 +44,37 @@ This repository is designed to:
 
 ## Categories
 
-- calculate-formulas
-- cells-data
-- comments-and-notes
-- conversion
-- document-properties
-- encryption-and-protection
-- format-cells
-- globalization-and-localization
-- macro-project
-- manage-formulas
-- manage-workbook
-- managing-ranges
-- open-workbook
-- pivot-table
-- queries-and-connections
-- rows-and-columns
-- save-workbook
-- slicer
-- smart-markers
-- sparkline
-- timeline
-- workbook-merger
-- working-with-charts
-- working-with-html
-- working-with-images
-- working-with-json
-- working-with-pdf
-- working-with-shapes
-- working-with-tables
-- working-with-worksheets
-- xml-maps
+- [calculate-formulas](calculate-formulas/README.md): 135 examples; agent instructions: calculate-formulas/AGENTS.md
+- [cells-data](cells-data/README.md): 231 examples; agent instructions: cells-data/AGENTS.md
+- [comments-and-notes](comments-and-notes/README.md): 28 examples; agent instructions: comments-and-notes/AGENTS.md
+- [conversion](conversion/README.md): 173 examples; agent instructions: conversion/AGENTS.md
+- [document-properties](document-properties/README.md): 49 examples; agent instructions: document-properties/AGENTS.md
+- [encryption-and-protection](encryption-and-protection/README.md): 253 examples; agent instructions: encryption-and-protection/AGENTS.md
+- [format-cells](format-cells/README.md): 172 examples; agent instructions: format-cells/AGENTS.md
+- [globalization-and-localization](globalization-and-localization/README.md): 71 examples; agent instructions: globalization-and-localization/AGENTS.md
+- [macro-project](macro-project/README.md): 134 examples; agent instructions: macro-project/AGENTS.md
+- [manage-formulas](manage-formulas/README.md): 227 examples; agent instructions: manage-formulas/AGENTS.md
+- [manage-workbook](manage-workbook/README.md): 62 examples; agent instructions: manage-workbook/AGENTS.md
+- [managing-ranges](managing-ranges/README.md): 182 examples; agent instructions: managing-ranges/AGENTS.md
+- [open-workbook](open-workbook/README.md): 124 examples; agent instructions: open-workbook/AGENTS.md
+- [pivot-table](pivot-table/README.md): 281 examples; agent instructions: pivot-table/AGENTS.md
+- [queries-and-connections](queries-and-connections/README.md): 82 examples; agent instructions: queries-and-connections/AGENTS.md
+- [rows-and-columns](rows-and-columns/README.md): 138 examples; agent instructions: rows-and-columns/AGENTS.md
+- [save-workbook](save-workbook/README.md): 32 examples; agent instructions: save-workbook/AGENTS.md
+- [slicer](slicer/README.md): 83 examples; agent instructions: slicer/AGENTS.md
+- [smart-markers](smart-markers/README.md): 184 examples; agent instructions: smart-markers/AGENTS.md
+- [sparkline](sparkline/README.md): 40 examples; agent instructions: sparkline/AGENTS.md
+- [timeline](timeline/README.md): 23 examples; agent instructions: timeline/AGENTS.md
+- [workbook-merger](workbook-merger/README.md): 29 examples; agent instructions: workbook-merger/AGENTS.md
+- [working-with-charts](working-with-charts/README.md): 508 examples; agent instructions: working-with-charts/AGENTS.md
+- [working-with-html](working-with-html/README.md): 423 examples; agent instructions: working-with-html/AGENTS.md
+- [working-with-images](working-with-images/README.md): 103 examples; agent instructions: working-with-images/AGENTS.md
+- [working-with-json](working-with-json/README.md): 33 examples; agent instructions: working-with-json/AGENTS.md
+- [working-with-pdf](working-with-pdf/README.md): 214 examples; agent instructions: working-with-pdf/AGENTS.md
+- [working-with-shapes](working-with-shapes/README.md): 510 examples; agent instructions: working-with-shapes/AGENTS.md
+- [working-with-tables](working-with-tables/README.md): 120 examples; agent instructions: working-with-tables/AGENTS.md
+- [working-with-worksheets](working-with-worksheets/README.md): 497 examples; agent instructions: working-with-worksheets/AGENTS.md
+- [xml-maps](xml-maps/README.md): 73 examples; agent instructions: xml-maps/AGENTS.md
 
 ## Core Feature Areas
 
@@ -174,3 +176,5 @@ For best results:
 * AGENTS.md contains repository-specific coding agent instructions.
 * Example counts and category counts may change as new examples are added.
 * AI agents should prefer indexed examples before generating new code.
+
+The release inventory matches index.json exactly. Confirm behavior in the source and run the selected example before reuse; catalog presence alone is not proof of semantic correctness.

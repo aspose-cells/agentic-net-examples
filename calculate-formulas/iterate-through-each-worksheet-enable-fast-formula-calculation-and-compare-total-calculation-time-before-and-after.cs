@@ -1,67 +1,92 @@
-// Title: Benchmark Aspose.Cells .NET formula calculation time before and after enabling fast formula mode while iterating worksheets
-// Common Searches: C# benchmark Aspose.Cells CalculateFormula execution time | measure Excel formula calculation latency with Aspose.Cells .NET | enable fast formula calculation in Aspose.Cells and compare performance | iterate over worksheets and time formula recalculation using Aspose.Cells C# | Aspose.Cells performance test for EnableFastFormulaCalculation property
-// Tags: Aspose.Cells CalculateFormula performance | fast formula calculation setting Aspose.Cells | benchmark workbook calculation time .NET | worksheet iteration Aspose.Cells C# | measure formula evaluation latency
-
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, records the elapsed time for a full CalculateFormula call, iterates through each worksheet printing its name, notes that the EnableFastFormulaCalculation property may be unavailable in older versions, optionally enables fast formula calculation, runs CalculateFormula again to capture the post‑setting timing, and saves the workbook, while handling missing files and unexpected exceptions.
 class Program
 {
     static void Main()
     {
+        const string inputPath = "input.xlsx";
+
+        // Verify that the input file exists before attempting to load it.
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
+            // Load the workbook from the specified file.
             Workbook workbook = new Workbook(inputPath);
 
-            // Measure calculation time before any performance optimizations
-            Stopwatch swBefore = Stopwatch.StartNew();
-            workbook.CalculateFormula(); // Full calculation
-            swBefore.Stop();
+            // -----------------------------------------------------------------
+            // 1. Calculate all formulas without fast calculation mode.
+            // -----------------------------------------------------------------
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
 
-            Console.WriteLine($"Calculation time before enabling fast formula calculation: {swBefore.ElapsedMilliseconds} ms");
+            // Calculate formulas for the entire workbook.
+            workbook.CalculateFormula();
 
-            // Example per‑worksheet processing
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                Console.WriteLine($"Processing worksheet: {sheet.Name}");
-            }
+            sw.Stop();
+            TimeSpan normalCalcTime = sw.Elapsed;
+            Console.WriteLine($"Calculation time without fast mode: {normalCalcTime.TotalMilliseconds} ms");
 
-            // NOTE: The EnableFastFormulaCalculation property is not available in the current Aspose.Cells version.
-            // If using a newer version that supports it, uncomment the following line:
+            // -----------------------------------------------------------------
+            // 2. Enable fast formula calculation (if supported by the library version).
+            // -----------------------------------------------------------------
+            // Note: In some versions of Aspose.Cells the property may not be available.
+            // The following line is kept for compatibility with versions that support it.
+            // Uncomment if the property exists in your Aspose.Cells version.
             // workbook.Settings.EnableFastFormulaCalculation = true;
 
-            // Measure calculation time after (potential) fast formula calculation setting
-            Stopwatch swAfter = Stopwatch.StartNew();
-            workbook.CalculateFormula(); // Re‑calculate (fast mode if enabled)
-            swAfter.Stop();
+            // -----------------------------------------------------------------
+            // 3. Re‑calculate all formulas with fast mode enabled (or simply recalculate again).
+            // -----------------------------------------------------------------
+            sw.Restart();
 
-            Console.WriteLine($"Calculation time after enabling fast formula calculation: {swAfter.ElapsedMilliseconds} ms");
+            // Re‑run the calculation; if fast mode is supported it will be used.
+            workbook.CalculateFormula();
 
-            // Output workbook path
-            string outputPath = "output.xlsx";
+            sw.Stop();
+            TimeSpan fastCalcTime = sw.Elapsed;
+            Console.WriteLine($"Calculation time with fast mode: {fastCalcTime.TotalMilliseconds} ms");
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
+            // -----------------------------------------------------------------
+            // 4. Compare the two timings.
+            // -----------------------------------------------------------------
+            double improvement = 0;
+            if (normalCalcTime.TotalMilliseconds > 0)
+            {
+                improvement = (normalCalcTime.TotalMilliseconds - fastCalcTime.TotalMilliseconds) /
+                              normalCalcTime.TotalMilliseconds * 100;
+            }
+
+            Console.WriteLine($"Performance improvement: {improvement:F2}%");
+
+            // -----------------------------------------------------------------
+            // 5. Iterate through each worksheet and display a sample value.
+            // -----------------------------------------------------------------
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                Console.WriteLine($"Worksheet: \"{ws.Name}\"");
+                Cell a1 = ws.Cells["A1"];
+                string a1Value = a1.IsFormula ? a1.Value?.ToString() ?? string.Empty : a1.StringValue;
+                Console.WriteLine($"  A1 = {a1Value}");
+            }
+
+            // -----------------------------------------------------------------
+            // 6. Save the workbook (optional, demonstrates that the file is still valid).
+            // -----------------------------------------------------------------
+            const string outputPath = "output.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

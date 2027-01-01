@@ -1,70 +1,74 @@
-// Title: Create a combo chart and save the workbook as a macro‑enabled XLSX (.xlsm) using Aspose.Cells for .NET
-// Common Searches: how to generate a combo chart with column and line series and export as .xlsm using Aspose.Cells C# | Aspose.Cells save workbook with charts to macro enabled Excel file in .NET | C# code to create combo chart and save as macro‑enabled XLSX with Aspose.Cells | export Excel workbook with combo chart to .xlsm format using Aspose.Cells for .NET | Aspose.Cells SaveFormat.Xlsm example for chart workbook
-// Tags: Aspose.Cells combo chart export to Xlsm | save workbook as macro-enabled XLSX using SaveFormat.Xlsm | C# create column and line series chart Aspose.Cells | Aspose.Cells chart workbook macro-enabled file | Aspose.Cells .NET chart generation and Xlsm saving
+// Title: Create a column‑line combo chart and save the workbook as a macro‑enabled XLSM file with Aspose.Cells for .NET
+// Common Searches: how to add a column and line combo chart using Aspose.Cells in C# | saving an Aspose.Cells workbook with macros enabled programmatically | Aspose.Cells example to export a chart workbook to .xlsm format | C# code for generating sales and profit combo chart with Aspose.Cells | exporting a workbook containing a combo chart as a macro‑enabled file
+// Tags: combo chart creation Aspose.Cells C# | macro-enabled workbook saving Aspose.Cells | column line series chart Aspose.Cells | export chart workbook to xlsm using Aspose.Cells | Aspose.Cells chart API example C#
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts;   // Required for Chart and ChartType
 
-// The example creates a new workbook, adds sample data, builds a combo chart that mixes a column series (Sales) and a line series (Profit), and then saves the workbook as a macro‑enabled XLSX file (ComboChart.xlsm) using Aspose.Cells' SaveFormat.Xlsm.
-class Program
+namespace ComboChartMacroEnabled
 {
-    static void Main()
+    // The sample creates a new workbook, fills cells A1:C5 with sales and profit data, adds a column‑line combo chart, configures series and category labels, and saves the result as a macro‑enabled XLSM file using the SaveFormat.Xlsm option.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Access the first worksheet and name it
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
+                // Get the first worksheet and name it
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            // Populate sample data for the combo chart
-            // Column A: Categories
-            sheet.Cells["A1"].PutValue("Month");
-            sheet.Cells["A2"].PutValue("Jan");
-            sheet.Cells["A3"].PutValue("Feb");
-            sheet.Cells["A4"].PutValue("Mar");
-            sheet.Cells["A5"].PutValue("Apr");
+                // Populate sample data for the combo chart
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Jan");
+                sheet.Cells["A3"].PutValue("Feb");
+                sheet.Cells["A4"].PutValue("Mar");
+                sheet.Cells["A5"].PutValue("Apr");
 
-            // Column B: Sales (Column series)
-            sheet.Cells["B1"].PutValue("Sales");
-            sheet.Cells["B2"].PutValue(120);
-            sheet.Cells["B3"].PutValue(150);
-            sheet.Cells["B4"].PutValue(130);
-            sheet.Cells["B5"].PutValue(170);
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["B3"].PutValue(150);
+                sheet.Cells["B4"].PutValue(170);
+                sheet.Cells["B5"].PutValue(200);
 
-            // Column C: Profit (Line series)
-            sheet.Cells["C1"].PutValue("Profit");
-            sheet.Cells["C2"].PutValue(30);
-            sheet.Cells["C3"].PutValue(45);
-            sheet.Cells["C4"].PutValue(35);
-            sheet.Cells["C5"].PutValue(55);
+                sheet.Cells["C1"].PutValue("Profit");
+                sheet.Cells["C2"].PutValue(30);
+                sheet.Cells["C3"].PutValue(45);
+                sheet.Cells["C4"].PutValue(55);
+                sheet.Cells["C5"].PutValue(70);
 
-            // Add a combo chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.Title.Text = "Sales and Profit";
+                // Add a combo chart (Column + Line)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 7);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Sales and Profit";
 
-            // Add column series (Sales)
-            int colSeriesIdx = chart.NSeries.Add("B2:B5", true);
-            chart.NSeries[colSeriesIdx].Name = "Sales";
+                // First series (column)
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries[0].Name = "Sales";
 
-            // Add line series (Profit) and set its chart type to Line
-            int lineSeriesIdx = chart.NSeries.Add("C2:C5", true);
-            chart.NSeries[lineSeriesIdx].Name = "Profit";
-            chart.NSeries[lineSeriesIdx].Type = ChartType.Line;
+                // Second series (line)
+                chart.NSeries.Add("C2:C5", true);
+                chart.NSeries[1].Name = "Profit";
+                chart.NSeries[1].Type = ChartType.Line;
 
-            // NOTE: The IsOnSecondaryAxis property is not available in the current Aspose.Cells version.
-            // If secondary axis support is required, upgrade to a newer version where this property exists.
+                // Set category axis labels
+                chart.NSeries.CategoryData = "A2:A5";
 
-            // Save the workbook as a macro‑enabled XLSX file
-            workbook.Save("ComboChart.xlsm", SaveFormat.Xlsm);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save as macro‑enabled workbook
+                string outputPath = "ComboChart.xlsm";
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+
+                Console.WriteLine($"Workbook with combo chart saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating or saving the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

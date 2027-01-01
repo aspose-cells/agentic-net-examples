@@ -1,146 +1,201 @@
-// Title: Create a C# console app that lets users select a worksheet and apply a predefined paper size with Aspose.Cells
-// Common Searches: how to prompt user to choose a worksheet and set its paper size using Aspose.Cells in C# | C# console program to load an Excel file, list worksheets, and apply a specific PaperSizeType with Aspose.Cells | using Aspose.Cells to change page setup paper size for a selected sheet from a command line interface | save a modified workbook after changing worksheet paper size in a C# console application | example of Aspose.Cells PaperSizeType enumeration usage in an interactive console app
-// Tags: Aspose.Cells set worksheet paper size | C# console worksheet selector Aspose.Cells | Aspose.Cells PaperSizeType enumeration | apply page setup to Excel sheet programmatically | save modified workbook with Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsWorksheetPaperSizeSelector
+namespace AsposeCellsWorksheetPaperSizeDemo
 {
-    // This C# console application uses Aspose.Cells to load an Excel workbook, displays the available worksheets for the user to pick, presents a list of predefined PaperSizeType values, applies the chosen paper size to the selected worksheet's PageSetup, and saves the updated workbook to a user‑specified location.
-    class Program
+    /// <summary>
+    /// Application entry point.
+    /// </summary>
+    internal static class Program
     {
-        [STAThread]
-        static void Main()
+        // Supported paper sizes (Aspose.Cells uses PaperSizeType enum)
+        private static readonly PaperSizeType[] SupportedPaperSizes = new[]
+        {
+            PaperSizeType.PaperA4,
+            PaperSizeType.PaperLetter,
+            PaperSizeType.PaperLegal,
+            PaperSizeType.PaperTabloid,
+            PaperSizeType.PaperExecutive
+        };
+
+        private static void Main()
         {
             try
             {
-                // Prompt for workbook path.
-                string inputPath = PromptOpenWorkbook();
-                if (string.IsNullOrWhiteSpace(inputPath))
+                Console.WriteLine("=== Aspose.Cells – Worksheet Paper Size Selector ===");
+                string workbookPath = PromptForWorkbookPath();
+                if (string.IsNullOrWhiteSpace(workbookPath))
                 {
-                    Console.WriteLine("No workbook path provided. Exiting.");
+                    Console.WriteLine("No workbook selected. Exiting.");
                     return;
                 }
 
-                // Verify file existence.
-                if (!File.Exists(inputPath))
+                Workbook workbook = LoadWorkbook(workbookPath);
+                if (workbook == null)
                 {
-                    Console.WriteLine($"File not found: {inputPath}");
+                    Console.WriteLine("Failed to load workbook. Exiting.");
                     return;
                 }
 
-                // Load workbook.
-                Workbook workbook = new Workbook(inputPath);
-
-                // Ensure there is at least one worksheet.
-                if (workbook.Worksheets.Count == 0)
+                Worksheet selectedWorksheet = PromptForWorksheet(workbook);
+                if (selectedWorksheet == null)
                 {
-                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    Console.WriteLine("No worksheet selected. Exiting.");
                     return;
                 }
 
-                // Let user select a worksheet.
-                int wsIndex = PromptWorksheetSelection(workbook);
-                if (wsIndex < 0) return;
+                PaperSizeType selectedPaperSize = PromptForPaperSize();
+                if ((int)selectedPaperSize == 0)
+                {
+                    Console.WriteLine("No paper size selected. Exiting.");
+                    return;
+                }
 
-                // Let user select a paper size.
-                PaperSizeType? chosenSize = PromptPaperSizeSelection();
-                if (!chosenSize.HasValue) return;
-
-                // Apply paper size.
-                Worksheet selectedWorksheet = workbook.Worksheets[wsIndex];
-                selectedWorksheet.PageSetup.PaperSize = chosenSize.Value;
+                // Apply the selected paper size.
+                selectedWorksheet.PageSetup.PaperSize = selectedPaperSize;
+                Console.WriteLine($"Paper size set to {selectedPaperSize} for worksheet \"{selectedWorksheet.Name}\".");
 
                 // Prompt for save location.
-                string savePath = PromptSaveWorkbook(inputPath);
-                if (string.IsNullOrWhiteSpace(savePath)) return;
-
-                // Save modified workbook.
-                try
+                string savePath = PromptForSavePath();
+                if (!string.IsNullOrWhiteSpace(savePath))
                 {
-                    workbook.Save(savePath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Worksheet \"{selectedWorksheet.Name}\" saved with paper size {chosenSize.Value} to {savePath}");
+                    SaveWorkbook(workbook, savePath);
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                    Console.WriteLine("Save operation cancelled.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"Unexpected error: {ex.Message}");
             }
         }
 
-        // Reads workbook path from console.
-        private static string PromptOpenWorkbook()
+        /// <summary>
+        /// Prompts the user to enter the path of the workbook to load.
+        /// </summary>
+        private static string PromptForWorkbookPath()
         {
-            Console.Write("Enter full path to the Excel workbook: ");
-            return Console.ReadLine();
+            Console.Write("Enter the full path of the Excel workbook to load: ");
+            string path = Console.ReadLine()?.Trim('\"');
+
+            if (string.IsNullOrWhiteSpace(path))
+                return null;
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("File not found. Please ensure the path is correct.");
+                return null;
+            }
+
+            return path;
         }
 
-        // Displays worksheets and returns selected index.
-        private static int PromptWorksheetSelection(Workbook workbook)
+        /// <summary>
+        /// Loads a workbook from the specified file path.
+        /// </summary>
+        private static Workbook LoadWorkbook(string path)
         {
-            Console.WriteLine("Select a worksheet:");
+            try
+            {
+                return new Workbook(path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Prompts the user to select a worksheet from the loaded workbook.
+        /// </summary>
+        private static Worksheet PromptForWorksheet(Workbook workbook)
+        {
+            Console.WriteLine("\nAvailable worksheets:");
             for (int i = 0; i < workbook.Worksheets.Count; i++)
             {
-                Console.WriteLine($"{i}: {workbook.Worksheets[i].Name}");
+                Console.WriteLine($"{i + 1}. {workbook.Worksheets[i].Name}");
             }
-            Console.Write("Enter worksheet number (or blank to cancel): ");
-            string input = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(input)) return -1;
-            if (int.TryParse(input, out int index) && index >= 0 && index < workbook.Worksheets.Count)
-                return index;
-            Console.WriteLine("Invalid selection.");
-            return -1;
-        }
 
-        // Displays a subset of paper sizes and returns the chosen one.
-        private static PaperSizeType? PromptPaperSizeSelection()
-        {
-            var sizes = new[]
+            Console.Write("Select a worksheet by number: ");
+            if (int.TryParse(Console.ReadLine(), out int index) &&
+                index >= 1 && index <= workbook.Worksheets.Count)
             {
-                PaperSizeType.PaperA4,
-                PaperSizeType.PaperLetter,
-                PaperSizeType.PaperLegal,
-                PaperSizeType.PaperTabloid,
-                PaperSizeType.PaperA3,
-                PaperSizeType.PaperA5,
-                PaperSizeType.PaperB5,
-                PaperSizeType.PaperExecutive
-            };
-            Console.WriteLine("Select a paper size:");
-            for (int i = 0; i < sizes.Length; i++)
-            {
-                Console.WriteLine($"{i}: {sizes[i]}");
+                return workbook.Worksheets[index - 1];
             }
-            Console.Write("Enter paper size number (or blank to cancel): ");
-            string input = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(input)) return null;
-            if (int.TryParse(input, out int index) && index >= 0 && index < sizes.Length)
-                return sizes[index];
+
             Console.WriteLine("Invalid selection.");
             return null;
         }
 
-        // Prompts for save path, using a default filename if none provided.
-        private static string PromptSaveWorkbook(string originalPath)
+        /// <summary>
+        /// Prompts the user to select a paper size from the predefined list.
+        /// </summary>
+        private static PaperSizeType PromptForPaperSize()
         {
-            string defaultName = Path.GetFileNameWithoutExtension(originalPath) + "_Modified.xlsx";
-            Console.Write($"Enter path to save the modified workbook (default: {defaultName}): ");
-            string input = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(input))
-                input = defaultName;
-
-            string dir = Path.GetDirectoryName(input);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            Console.WriteLine("\nSupported paper sizes:");
+            for (int i = 0; i < SupportedPaperSizes.Length; i++)
             {
-                try { Directory.CreateDirectory(dir); } catch { /* ignore */ }
+                Console.WriteLine($"{i + 1}. {SupportedPaperSizes[i]}");
             }
-            return input;
+
+            Console.Write("Select a paper size by number: ");
+            if (int.TryParse(Console.ReadLine(), out int index) &&
+                index >= 1 && index <= SupportedPaperSizes.Length)
+            {
+                return SupportedPaperSizes[index - 1];
+            }
+
+            Console.WriteLine("Invalid selection.");
+            return 0;
+        }
+
+        /// <summary>
+        /// Prompts the user to enter a path where the modified workbook will be saved.
+        /// </summary>
+        private static string PromptForSavePath()
+        {
+            Console.Write("\nEnter the full path to save the modified workbook (or leave empty to cancel): ");
+            string path = Console.ReadLine()?.Trim('\"');
+
+            if (string.IsNullOrWhiteSpace(path))
+                return null;
+
+            // Ensure the directory exists.
+            string directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create directory: {ex.Message}");
+                    return null;
+                }
+            }
+
+            return path;
+        }
+
+        /// <summary>
+        /// Saves the workbook to the specified file path.
+        /// </summary>
+        private static void SaveWorkbook(Workbook workbook, string path)
+        {
+            try
+            {
+                workbook.Save(path, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {path}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

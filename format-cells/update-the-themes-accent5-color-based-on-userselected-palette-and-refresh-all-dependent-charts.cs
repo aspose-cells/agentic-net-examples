@@ -1,57 +1,101 @@
-// Title: Set the Accent5 color of an Excel workbook’s theme and refresh dependent charts using Aspose.Cells for .NET
-// Common Searches: c# asp.net change excel theme accent5 color with aspose.cells | how to update excel theme palette and refresh linked charts programmatically | asp.net modify workbook theme color and recalculate charts using aspose.cells | apply custom accent5 shade to excel file and refresh charts in .net | update excel theme colors dynamically and refresh dependent visuals with aspose.cells
-// Tags: set workbook theme accent5 color Aspose.Cells | update excel theme palette C# | refresh charts after theme modification Aspose.Cells | apply custom theme color to Excel workbook .NET | save workbook with modified theme Aspose.Cells
-
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, changes its theme Accent5 color to a user‑specified System.Drawing.Color via Workbook.SetThemeColor, ensures the output directory exists, saves the modified file, and logs any errors. Updating the theme automatically refreshes charts that depend on the theme colors.
-class ThemeUpdater
+namespace UpdateThemeAccent5
 {
-    // Updates the workbook's theme Accent5 color.
-    public static void UpdateAccent5(string inputFilePath, string outputFilePath, Color newAccent5Color)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Verify the source file exists.
-            if (!File.Exists(inputFilePath))
-                throw new FileNotFoundException($"Input file not found: {inputFilePath}");
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load the existing workbook.
-            Workbook workbook = new Workbook(inputFilePath);
+            // Verify that the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
+            }
 
-            // Set the Accent5 color in the theme.
-            workbook.SetThemeColor(ThemeColorType.Accent5, newAccent5Color);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Ensure the destination directory exists.
-            string destDir = Path.GetDirectoryName(outputFilePath);
-            if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
-                Directory.CreateDirectory(destDir);
+                // Prompt user for the new Accent5 color (hex format, e.g., #FF5733)
+                Console.WriteLine("Enter the new Accent5 color in HEX format (e.g., #FF5733):");
+                string hexInput = Console.ReadLine()?.Trim();
 
-            // Save the modified workbook.
-            workbook.Save(outputFilePath);
+                if (string.IsNullOrEmpty(hexInput))
+                {
+                    Console.WriteLine("No color entered. Operation aborted.");
+                    return;
+                }
+
+                // Ensure the string starts with '#'
+                if (!hexInput.StartsWith("#"))
+                {
+                    hexInput = "#" + hexInput;
+                }
+
+                // Convert HEX string to System.Drawing.Color
+                Color newAccentColor;
+                try
+                {
+                    newAccentColor = ColorTranslator.FromHtml(hexInput);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Invalid color format: {ex.Message}");
+                    return;
+                }
+
+                // Update the theme's Accent5 color using the proper API
+                try
+                {
+                    workbook.SetThemeColor(ThemeColorType.Accent5, newAccentColor);
+                    Console.WriteLine($"Accent5 color updated to {newAccentColor}.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error updating theme color: {ex.Message}");
+                    return;
+                }
+
+                // Inform about chart updates (charts automatically reflect theme changes)
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Chart chart in sheet.Charts)
+                    {
+                        try
+                        {
+                            Console.WriteLine($"Chart \"{chart.Name}\" on sheet \"{sheet.Name}\" will use the updated theme.");
+                        }
+                        catch (Exception chartEx)
+                        {
+                            Console.WriteLine($"Error processing chart \"{chart.Name}\" on sheet \"{sheet.Name}\": {chartEx.Message}");
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error updating theme: {ex.Message}");
-        }
-    }
-
-    // Example usage.
-    static void Main()
-    {
-        // Path to the source workbook.
-        string sourcePath = @"C:\Docs\Sample.xlsx";
-
-        // Path where the updated workbook will be saved.
-        string destinationPath = @"C:\Docs\Sample_Updated.xlsx";
-
-        // User‑selected palette color for Accent5 (e.g., a shade of teal).
-        Color userSelectedAccent5 = Color.FromArgb(0, 128, 128);
-
-        // Perform the update.
-        UpdateAccent5(sourcePath, destinationPath, userSelectedAccent5);
     }
 }

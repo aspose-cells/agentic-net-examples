@@ -1,54 +1,86 @@
-// Title: Trim whitespace from all string cells in a CSV file with Aspose.Cells for .NET and save the cleaned CSV
-// Common Searches: C# Aspose.Cells remove leading and trailing spaces from CSV cells | How to clean whitespace in CSV data using Aspose.Cells workbook | Save trimmed CSV after processing cells with Aspose.Cells .NET | Iterate through cells in Aspose.Cells to trim string values in CSV | Aspose.Cells CSV whitespace cleanup example in C#
-// Tags: trim whitespace cells Aspose.Cells CSV | CSV data cleaning with Aspose.Cells .NET | remove spaces from string cells C# | save cleaned workbook as CSV Aspose.Cells | process CSV workbook cell values Aspose.Cells
+// Title: Trim whitespace from all string cells in a CSV file using Aspose.Cells for .NET (C#) and save the cleaned file
+// Common Searches: C# Aspose.Cells example to remove leading and trailing spaces from CSV string cells | Trim whitespace in CSV rows with Aspose.Cells Workbook and save as new CSV | How to iterate over the used range and clean string values in a CSV using Aspose.Cells .NET | Save processed CSV with comma separator using TxtSaveOptions in Aspose.Cells C# | Remove extra spaces from CSV data programmatically with Aspose.Cells for .NET
+// Tags: trim whitespace csv aspose.cells c# | process string cells used range aspose.cells | save csv txtsaveoptions aspose.cells | remove leading trailing spaces csv aspose.cells | csv data cleaning aspose.cells .net
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace CsvCleaner
+// The example loads a CSV file into an Aspose.Cells Workbook, iterates through the used range of the first worksheet, trims leading and trailing spaces from cells that contain string values, updates the cells when changes are detected, and then saves the cleaned workbook back to a CSV file using TxtSaveOptions with a comma separator.
+class Program
 {
-    // The example loads a CSV file into an Aspose.Cells Workbook, iterates over each used cell, trims leading and trailing whitespace from string cells, and then saves the cleaned data back to a CSV file.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Paths to the input and output CSV files.
+        // Adjust these paths as needed for your environment.
+        string inputCsvPath = "input.csv";
+        string outputCsvPath = "output.csv";
+
+        if (!File.Exists(inputCsvPath))
         {
-            // Path to the source CSV file
-            string inputPath = "input.csv";
+            Console.WriteLine($"Error: Input file \"{inputCsvPath}\" does not exist.");
+            return;
+        }
 
-            // Load the CSV file into a workbook
-            Workbook workbook = new Workbook(inputPath);
+        try
+        {
+            // Load the CSV file into a workbook.
+            // Aspose.Cells automatically detects the CSV format based on the file extension.
+            Workbook workbook = new Workbook(inputCsvPath);
 
-            // Iterate through all worksheets (CSV typically has one sheet)
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Work with the first worksheet (CSV files contain a single sheet by default).
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Determine the used range.
+            int maxRow = cells.MaxDataRow;
+            int maxColumn = cells.MaxDataColumn;
+
+            // Iterate over each cell in the used range.
+            for (int row = 0; row <= maxRow; row++)
             {
-                // Get the used range of cells
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
-
-                // Loop through each cell in the used range
-                for (int row = 0; row <= maxRow; row++)
+                for (int col = 0; col <= maxColumn; col++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = cells[row, col];
+                    Cell cell = cells[row, col];
 
-                        // Check if the cell contains a string value
-                        if (cell.Type == CellValueType.IsString)
+                    // Process only string cells.
+                    if (cell.Type == CellValueType.IsString)
+                    {
+                        string original = cell.StringValue;
+                        if (original != null)
                         {
-                            // Trim leading and trailing whitespace and write back
-                            string trimmed = cell.StringValue.Trim();
-                            cell.PutValue(trimmed);
+                            string trimmed = original.Trim();
+
+                            // Update the cell only if trimming changed the value.
+                            if (!string.Equals(original, trimmed, StringComparison.Ordinal))
+                            {
+                                cell.PutValue(trimmed);
+                            }
                         }
                     }
                 }
             }
 
-            // Path to the cleaned CSV file
-            string outputPath = "output.csv";
+            // Prepare save options for CSV output.
+            TxtSaveOptions saveOptions = new TxtSaveOptions
+            {
+                // Ensure the separator is a comma (standard CSV).
+                Separator = ',',
+                // Optional: keep the default behavior of trimming leading blank rows/columns.
+                TrimLeadingBlankRowAndColumn = true,
+                // Optional: do not trim trailing blank cells unless you want that behavior.
+                TrimTailingBlankCells = false
+            };
 
-            // Save the cleaned workbook as CSV
-            workbook.Save(outputPath, SaveFormat.CSV);
+            // Save the cleaned workbook back to CSV.
+            workbook.Save(outputCsvPath, saveOptions);
+
+            Console.WriteLine($"Successfully cleaned \"{inputCsvPath}\" and saved to \"{outputCsvPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the CSV file:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,28 +1,73 @@
-// Title: Unprotect a password‑protected worksheet and update a cell using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to unprotect an Excel worksheet with a password | C# example to remove worksheet protection and change cell value with Aspose.Cells | programmatically unprotect a sheet and edit cell A1 using Aspose.Cells for .NET | save modified workbook after removing protection in Aspose.Cells C# | Aspose.Cells unprotect worksheet then put value into a cell in C#
-// Tags: worksheet unprotect password Aspose.Cells | edit cell after sheet unprotected C# | save workbook after protection removal Aspose.Cells | handle password protected Excel sheet .NET | update cell A1 in unprotected workbook
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample loads a password‑protected Excel file, uses the correct password to unprotect the first worksheet, changes the value of cell A1, and saves the workbook as a new file.
-class Program
+namespace AsposeCellsWorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook that has a protected worksheet
-        Workbook workbook = new Workbook("protected.xlsx");
+        static void Main(string[] args)
+        {
+            // Define the password that will be used to protect and later unprotect the worksheet
+            const string worksheetPassword = "SecurePass123";
 
-        // Get the worksheet you want to unprotect (e.g., the first worksheet)
-        Worksheet sheet = workbook.Worksheets[0];
+            // Path for the output workbook
+            const string outputPath = "UnprotectedAndModified.xlsx";
 
-        // Remove protection using the correct password
-        sheet.Unprotect("myPassword");
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();                     // uses default Xlsx format
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
 
-        // Modify a cell value after the sheet is unprotected
-        sheet.Cells["A1"].PutValue("New Value");
+                // Put an initial value into a cell so we can see the change later
+                worksheet.Cells["A1"].PutValue("Original Value");
 
-        // Save the workbook with the changes
-        workbook.Save("unprotected_modified.xlsx");
+                // ------------------------------------------------------------
+                // 2. Protect the worksheet with a password
+                // ------------------------------------------------------------
+                worksheet.Protect(ProtectionType.All, worksheetPassword, null);
+                Console.WriteLine($"Worksheet protected: {worksheet.IsProtected}");
+
+                // ------------------------------------------------------------
+                // 3. Attempt to modify a cell while still protected (should fail)
+                // ------------------------------------------------------------
+                try
+                {
+                    worksheet.Cells["A1"].PutValue("Attempted Change");
+                    Console.WriteLine("Unexpectedly succeeded in modifying a protected cell.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Expected failure when modifying protected cell: {ex.Message}");
+                }
+
+                // ------------------------------------------------------------
+                // 4. Unprotect the worksheet using the correct password
+                // ------------------------------------------------------------
+                worksheet.Unprotect(worksheetPassword);
+                Console.WriteLine($"Worksheet protected after unprotect call: {worksheet.IsProtected}");
+
+                // ------------------------------------------------------------
+                // 5. Modify the cell now that the worksheet is unprotected
+                // ------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("New Value After Unprotect");
+                Console.WriteLine("Cell A1 successfully updated after unprotect.");
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook to verify the changes
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception e)
+            {
+                // Any unexpected exception will be reported here
+                Console.WriteLine($"An error occurred: {e.Message}");
+                Console.WriteLine(e.StackTrace);
+            }
+        }
     }
 }

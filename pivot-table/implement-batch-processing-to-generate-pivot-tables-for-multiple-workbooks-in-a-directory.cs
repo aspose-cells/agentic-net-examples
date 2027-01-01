@@ -1,6 +1,6 @@
-// Title: Batch generate pivot tables for all .xlsx workbooks in a folder using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create pivot table for each Excel file in a directory | How to automate pivot table creation across multiple .xlsx files with Aspose.Cells | Batch processing Excel workbooks to add pivot tables using Aspose.Cells .NET | Command‑line tool for generating pivot tables in all workbooks in a folder | Aspose.Cells script to add a pivot table to the first worksheet of every .xlsx file
-// Tags: Aspose.Cells batch pivot table generation | C# add pivot table to first worksheet | process multiple .xlsx files programmatically | save workbook with _pivot suffix Aspose.Cells | automate pivot table creation Aspose.Cells .NET
+// Title: Batch generate pivot tables for all .xlsx workbooks in a folder using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells create pivot table for each Excel file in a directory | How to automate pivot table creation across multiple .xlsx workbooks with Aspose.Cells | Batch processing of Excel files to add pivot tables using Aspose.Cells .NET | Aspose.Cells C# generate pivot tables in bulk for a folder of workbooks | Program to insert a pivot table into every workbook in a folder using Aspose.Cells
+// Tags: batch pivot table creation Aspose.Cells | add pivot tables to multiple Excel workbooks C# | Aspose.Cells generate pivot tables in folder | automate Excel pivot table insertion .NET | apply pivot table style Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,111 +9,121 @@ using Aspose.Cells.Pivot;
 
 namespace BatchPivotGenerator
 {
-    // A C# console application that accepts a folder path, enumerates every .xlsx file, loads the first worksheet, determines the used data range, and programmatically adds a pivot table using the first three columns as row, column, and data fields. The pivot table is styled, refreshed, and the workbook is saved alongside the original with a "_pivot.xlsx" suffix, while providing progress logging and error handling for batch processing.
+    // The C# console app scans a specified input folder for .xlsx files, loads each workbook with Aspose.Cells, determines the used data range, and adds a pivot table on the first worksheet using the first three columns as row, column, and data fields. It applies a built‑in style, refreshes and calculates the pivot data, then saves the modified workbook to an output folder with a '_withPivot.xlsx' suffix.
     class Program
     {
-        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length != 1)
+            // Determine input and output directories.
+            string inputDir = args.Length > 0 ? args[0] : "InputWorkbooks";
+            string outputDir = args.Length > 1 ? args[1] : "OutputWorkbooks";
+
+            if (!Directory.Exists(inputDir))
             {
-                Console.WriteLine("Usage: BatchPivotGenerator <input-directory>");
+                Console.WriteLine($"Input directory does not exist: {inputDir}");
                 return;
             }
 
-            string inputDirectory = args[0];
-
-            if (!Directory.Exists(inputDirectory))
+            if (!Directory.Exists(outputDir))
             {
-                Console.WriteLine($"Error: The directory \"{inputDirectory}\" does not exist.");
+                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Created output directory: {outputDir}");
+            }
+
+            string[] workbookFiles = Directory.GetFiles(inputDir, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
+            {
+                Console.WriteLine($"No .xlsx files found in {inputDir}");
                 return;
             }
 
-            // Prepare output directory (same as input, but we will write files next to originals)
-            string[] excelFiles = Directory.GetFiles(inputDirectory, "*.xlsx", SearchOption.TopDirectoryOnly);
-            if (excelFiles.Length == 0)
-            {
-                Console.WriteLine($"No .xlsx files found in \"{inputDirectory}\".");
-                return;
-            }
-
-            Console.WriteLine($"Found {excelFiles.Length} workbook(s). Processing...");
-
-            foreach (string filePath in excelFiles)
+            foreach (string filePath in workbookFiles)
             {
                 try
                 {
-                    Console.WriteLine($"\nProcessing \"{Path.GetFileName(filePath)}\"...");
-
-                    // Load the workbook
+                    Console.WriteLine($"Processing workbook: {filePath}");
+                    // Load the workbook.
                     Workbook workbook = new Workbook(filePath);
-                    Worksheet sheet = workbook.Worksheets[0]; // Use the first worksheet
-                    Cells cells = sheet.Cells;
 
-                    // Determine the used range
-                    int maxRow = cells.MaxDataRow;      // zero‑based index of last row with data
-                    int maxCol = cells.MaxDataColumn;   // zero‑based index of last column with data
+                    // Use the first worksheet for pivot creation.
+                    Worksheet worksheet = workbook.Worksheets[0];
+                    string sheetName = worksheet.Name;
 
-                    if (maxRow < 1 || maxCol < 2)
+                    // Determine the used range.
+                    int maxDataRow = worksheet.Cells.MaxDataRow;
+                    int maxDataColumn = worksheet.Cells.MaxDataColumn;
+
+                    if (maxDataRow < 1 || maxDataColumn < 2)
                     {
-                        Console.WriteLine("  Skipped: Not enough data to create a pivot table (need at least 3 columns and 2 rows).");
+                        Console.WriteLine($"Insufficient data in {filePath}. Skipping.");
                         continue;
                     }
 
-                    // Build the source data range string, e.g. "=Sheet1!A1:C10"
-                    string sourceRange = $"=Sheet1!A1:{CellsHelper.CellIndexToName(maxRow, maxCol)}";
+                    // Build the source data range string, e.g., =Sheet1!A1:C10
+                    string sourceRange = $"={sheetName}!A1:{GetCellReference(maxDataRow, maxDataColumn)}";
 
-                    // Destination cell for the pivot table (place it a few rows below the data)
-                    string destinationCell = $"A{maxRow + 3}";
+                    // Destination cell for the pivot table.
+                    string destinationCell = "E5";
 
-                    // Add a new pivot table
-                    PivotTableCollection pivots = sheet.PivotTables;
-                    int pivotIndex = pivots.Add(sourceRange, destinationCell, "PivotTable1");
-                    PivotTable pivot = pivots[pivotIndex];
+                    // Unique pivot table name.
+                    string pivotTableName = Path.GetFileNameWithoutExtension(filePath) + "_Pivot";
 
-                    // Retrieve column headers from the first row
-                    string[] headers = new string[maxCol + 1];
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        headers[col] = cells[0, col].StringValue?.Trim();
-                        if (string.IsNullOrEmpty(headers[col]))
-                        {
-                            // Fallback to generic column name if header is empty
-                            headers[col] = $"Column{col + 1}";
-                        }
-                    }
+                    // Add the pivot table.
+                    int pivotIndex = worksheet.PivotTables.Add(sourceRange, destinationCell, pivotTableName);
+                    PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
 
-                    // Add fields to the pivot table:
-                    //   - First column as Row field
-                    //   - Second column as Column field
-                    //   - Third column as Data field (sum)
-                    pivot.AddFieldToArea(PivotFieldType.Row, headers[0]);
-                    pivot.AddFieldToArea(PivotFieldType.Column, headers[1]);
-                    pivot.AddFieldToArea(PivotFieldType.Data, headers[2]);
+                    // Retrieve field names from the first row.
+                    string rowFieldName = worksheet.Cells[0, 0].StringValue;
+                    string columnFieldName = worksheet.Cells[0, 1].StringValue;
+                    string dataFieldName = worksheet.Cells[0, 2].StringValue;
 
-                    // Optional: set a style for better readability
-                    pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
+                    // Add fields to the pivot table.
+                    pivotTable.AddFieldToArea(PivotFieldType.Row, rowFieldName);
+                    pivotTable.AddFieldToArea(PivotFieldType.Column, columnFieldName);
+                    pivotTable.AddFieldToArea(PivotFieldType.Data, dataFieldName);
 
-                    // Refresh and calculate the pivot data
-                    pivot.RefreshData();
-                    pivot.CalculateData();
+                    // Apply a built‑in style.
+                    pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                    // Save the modified workbook with a new name
-                    string outputPath = Path.Combine(
-                        Path.GetDirectoryName(filePath)!,
-                        Path.GetFileNameWithoutExtension(filePath) + "_pivot.xlsx");
+                    // Refresh and calculate the pivot data.
+                    pivotTable.RefreshData();
+                    pivotTable.CalculateData();
 
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"  Success: Pivot table created and saved to \"{Path.GetFileName(outputPath)}\".");
+                    // Save the modified workbook.
+                    string outputFilePath = Path.Combine(
+                        outputDir,
+                        Path.GetFileNameWithoutExtension(filePath) + "_withPivot.xlsx");
+
+                    workbook.Save(outputFilePath);
+                    Console.WriteLine($"Successfully saved: {outputFilePath}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
                 }
             }
 
-            Console.WriteLine("\nBatch processing completed.");
+            Console.WriteLine("Batch processing completed.");
+        }
+
+        /// <param name="rowIndex">Zero‑based row index.</param>
+        /// <param name="columnIndex">Zero‑based column index.</param>
+        /// <returns>Cell reference string, e.g., "C10".</returns>
+        private static string GetCellReference(int rowIndex, int columnIndex)
+        {
+            // Convert column index to letters.
+            int dividend = columnIndex + 1;
+            string columnName = string.Empty;
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                columnName = Convert.ToChar('A' + modulo) + columnName;
+                dividend = (dividend - modulo) / 26;
+            }
+
+            // Convert row index to 1‑based number.
+            int rowNumber = rowIndex + 1;
+            return $"{columnName}{rowNumber}";
         }
     }
 }

@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Smart Markers Agent
 category: smart-markers
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for template-driven Excel reports, Smart Marker syntax, object and DataTable binding, grouping, formulas, images, formatting, and WorkbookDesigner processing
 primary_apis: [WorkbookDesigner, WorkbookDesigner.SetDataSource, WorkbookDesigner.Process, WorkbookDesigner.Workbook, DataTable]
 search_intents: [Smart Markers Aspose.Cells C#, generate Excel report from DataTable, bind objects to Excel template, WorkbookDesigner Process]
 related_categories: [../cells-data/, ../format-cells/, ../manage-formulas/, ../working-with-images/]
+package_version: 26.11.0
+file_count: 184
 ---
 
 # Aspose.Cells Smart Markers Agent Instructions
@@ -320,3 +322,9 @@ Interpret one developer intent
 
 A `smart-markers` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **184** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `smart-markers` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Tables`, `Aspose.Cells.Charts`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering`, `Aspose.Cells.Pivot`, `Aspose.Cells.Utility`, `System`, `System.Data`, `System.IO`, `System.Collections.Generic`, `System.Drawing`, `System.Text.Json`, `System.Net.Http`, `System.Threading.Tasks`, `System.Linq`, `System.Collections`, `System.Globalization`, `System.Text.Json.Nodes`, `System.Text.RegularExpressions`, `System.Threading`. Import only the namespaces required by the selected source file.

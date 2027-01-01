@@ -1,67 +1,120 @@
-// Title: Encrypt a JSON string with a password‑derived AES key using CryptoStream and write to a binary file in C#
-// Common Searches: how to encrypt a JSON string with a password using AES in C# | C# example of writing encrypted JSON to a file with CryptoStream | using Rfc2898DeriveBytes to derive key and IV for JSON file encryption | store salt with encrypted JSON data for later decryption in .NET | AES‑CBC encryption of JSON data with password in .NET Core
-// Tags: AES-CBC encryption of JSON with CryptoStream | password-derived key generation using Rfc2898DeriveBytes | binary file output of encrypted JSON in .NET | salt prepended to encrypted data for decryption | C# secure JSON file storage
-
 using System;
 using System.IO;
 using System.Text;
 using System.Security.Cryptography;
+using Aspose.Cells;
 
-// The sample converts a JSON string to UTF‑8 bytes, creates a random 16‑byte salt, derives a 256‑bit AES key and a 128‑bit IV with PBKDF2 (Rfc2898DeriveBytes, 100,000 iterations), and encrypts the data using AES‑CBC/PKCS7 via a CryptoStream. The salt is written first, followed by the encrypted JSON, producing a binary file that can be decrypted later with the same password.
-class JsonEncryptor
+class Program
 {
-    // Encrypts a JSON string using a password‑derived key and writes the encrypted data to a file.
     static void Main()
     {
-        // Sample JSON content to be encrypted.
-        string jsonContent = "{\"Name\":\"John\",\"Age\":30}";
+        try
+        {
+            // 1. Create a workbook and populate some data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-        // Password used for encryption. In a real scenario, obtain this securely.
-        string password = "StrongPassword123!";
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(2.5);
+            cells["A3"].PutValue("Orange");
+            cells["B3"].PutValue(1.8);
+            cells["A4"].PutValue("Total:");
+            cells["B4"].Formula = "=SUM(B2:B3)";
 
-        // Path of the output encrypted file.
-        string outputPath = "encryptedData.bin";
+            // Calculate formulas so that the total is evaluated
+            workbook.CalculateFormula();
 
-        // Convert JSON string to bytes.
-        byte[] jsonBytes = Encoding.UTF8.GetBytes(jsonContent);
+            // 2. Export the workbook (including the used range) to JSON
+            JsonSaveOptions jsonOptions = new JsonSaveOptions(); // default options
+            string json;
+            using (MemoryStream ms = new MemoryStream())
+            {
+                workbook.Save(ms, jsonOptions);
+                json = Encoding.UTF8.GetString(ms.ToArray());
+            }
 
-        // Generate a random salt. The same salt must be used for decryption.
-        byte[] salt = new byte[16];
-        using (var rng = RandomNumberGenerator.Create())
+            Console.WriteLine("Generated JSON:");
+            Console.WriteLine(json);
+
+            // 3. Encrypt the JSON string with a password‑protected stream
+            string password = "StrongPassword123!"; // In real scenarios obtain securely
+            string encryptedFilePath = "EncryptedData.bin";
+
+            EncryptStringToFile(json, password, encryptedFilePath);
+
+            Console.WriteLine($"Encrypted JSON has been written to '{encryptedFilePath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+
+    /// <summary>
+    /// Encrypts a plain text string using AES-256-CBC with a password‑derived key.
+    /// The output file format is: [8‑byte salt][16‑byte IV][ciphertext].
+    /// </summary>
+    /// <param name="plainText">The JSON string to encrypt.</param>
+    /// <param name="password">The password used to derive the encryption key.</param>
+    /// <param name="outputPath">Path of the file to write the encrypted data.</param>
+    private static void EncryptStringToFile(string plainText, string password, string outputPath)
+    {
+        // Parameters for key derivation
+        const int saltSize = 8;          // 64‑bit salt
+        const int keySize = 32;          // 256‑bit key
+        const int iterations = 100_000;  // PBKDF2 iterations
+
+        // Generate a random salt
+        byte[] salt = new byte[saltSize];
+        using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
         {
             rng.GetBytes(salt);
         }
 
-        // Derive a 256‑bit key and a 128‑bit IV from the password and salt.
-        using (var keyDerivation = new Rfc2898DeriveBytes(password, salt, 100_000, HashAlgorithmName.SHA256))
+        // Derive key and IV from password and salt
+        byte[] key, iv;
+        using (var pdb = new Rfc2898DeriveBytes(password, salt, iterations, HashAlgorithmName.SHA256))
         {
-            byte[] key = keyDerivation.GetBytes(32); // 256 bits
-            byte[] iv = keyDerivation.GetBytes(16);  // 128 bits
+            key = pdb.GetBytes(keySize);
+            iv = pdb.GetBytes(16); // AES block size = 128 bits
+        }
 
-            // Create AES algorithm instance.
+        // Convert plain text to bytes (UTF‑8)
+        byte[] plainBytes = Encoding.UTF8.GetBytes(plainText);
+
+        // Encrypt using AES CBC with PKCS7 padding
+        try
+        {
             using (Aes aes = Aes.Create())
             {
-                aes.Key = key;
-                aes.IV = iv;
+                aes.KeySize = keySize * 8;
+                aes.BlockSize = 128;
                 aes.Mode = CipherMode.CBC;
                 aes.Padding = PaddingMode.PKCS7;
+                aes.Key = key;
+                aes.IV = iv;
 
-                // Open the output file stream.
-                using (FileStream fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+                using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
                 {
-                    // Write the salt at the beginning of the file (needed for decryption).
-                    fileStream.Write(salt, 0, salt.Length);
+                    // Write salt and IV first so they can be used for decryption
+                    fs.Write(salt, 0, salt.Length);
+                    fs.Write(iv, 0, iv.Length);
 
-                    // Create a CryptoStream that encrypts data and writes to the file stream.
-                    using (CryptoStream cryptoStream = new CryptoStream(fileStream, aes.CreateEncryptor(), CryptoStreamMode.Write))
+                    using (CryptoStream cryptoStream = new CryptoStream(fs, aes.CreateEncryptor(), CryptoStreamMode.Write))
                     {
-                        // Write the JSON bytes into the CryptoStream.
-                        cryptoStream.Write(jsonBytes, 0, jsonBytes.Length);
-                    } // CryptoStream is closed here, flushing final block.
-                } // FileStream is closed here.
-            } // AES instance disposed.
-        } // Key derivation disposed.
-
-        Console.WriteLine($"JSON data encrypted and saved to '{outputPath}'.");
+                        cryptoStream.Write(plainBytes, 0, plainBytes.Length);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Encryption failed: {ex.Message}");
+            throw;
+        }
     }
 }

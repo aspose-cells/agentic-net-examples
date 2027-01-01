@@ -1,54 +1,76 @@
-// Title: Export a worksheet to HTML with a frozen top row using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export worksheet to HTML with frozen header row | how to keep frozen panes visible when saving Excel as HTML using Aspose.Cells | C# FreezePanes then HtmlSaveOptions ExportActiveWorksheetOnly example | save Excel file as HTML with frozen top row in Aspose.Cells for .NET | preserve frozen rows in HTML output using Aspose.Cells C#
-// Tags: Aspose.Cells FreezePanes HTML export | HtmlSaveOptions ExportActiveWorksheetOnly C# | frozen rows retained in HTML conversion | export active worksheet to HTML Aspose.Cells | C# freeze top row before HTML conversion
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a workbook, adds sample data, freezes the first row with FreezePanes(1,0,0,0), configures HtmlSaveOptions.ExportActiveWorksheetOnly = true, and saves the workbook as an HTML file where the frozen header row stays visible while scrolling.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (or load an existing one)
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook (or load an existing one)
+            // -----------------------------------------------------------------
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
 
-            // Populate sample data (optional, for demonstration)
-            sheet.Cells["A1"].PutValue("Header 1");
-            sheet.Cells["B1"].PutValue("Header 2");
-            sheet.Cells["A2"].PutValue("Row 1, Col 1");
-            sheet.Cells["B2"].PutValue("Row 1, Col 2");
-            sheet.Cells["A3"].PutValue("Row 2, Col 1");
-            sheet.Cells["B3"].PutValue("Row 2, Col 2");
+            // -----------------------------------------------------------------
+            // 2. Populate some sample data so the frozen panes are visible
+            // -----------------------------------------------------------------
+            Cells cells = sheet.Cells;
 
-            // Freeze the top row so that headers stay visible while scrolling
-            // Overload with four parameters is used for compatibility with newer API versions
-            sheet.FreezePanes(1, 0, 0, 0);
-
-            // Set HTML save options to export only the active worksheet
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            // Fill header rows (first two rows) and header columns (first two columns)
+            for (int row = 0; row < 30; row++)
             {
-                ExportActiveWorksheetOnly = true
-                // Freeze panes are exported by default; no explicit property needed
+                for (int col = 0; col < 15; col++)
+                {
+                    cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // 3. Freeze panes – keep the top two rows and left two columns visible
+            // -----------------------------------------------------------------
+            // Freeze at cell C3 (row index 2, column index 2) with 2 rows and 2 columns frozen
+            sheet.FreezePanes("C3", 2, 2);
+            // Alternative overload:
+            // sheet.FreezePanes(2, 2, 2, 2);
+
+            // -----------------------------------------------------------------
+            // 4. Export the worksheet to HTML preserving the frozen panes
+            // -----------------------------------------------------------------
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            {
+                // Embed images as base‑64 strings to keep a single HTML file
+                ExportImagesAsBase64 = true
+                // If you prefer external image files, set ExportImagesAsBase64 = false
+                // and specify ImageFolder = "HtmlImages";
             };
 
-            // Define output file path
-            string outputPath = "FrozenHeaders.html";
+            // Define output path
+            string outputHtml = Path.Combine(Environment.CurrentDirectory, "FrozenPaneDemo.html");
+
+            // Ensure the output directory exists
+            string? outputDir = Path.GetDirectoryName(outputHtml);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
 
             // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"HTML file saved successfully to: {Path.GetFullPath(outputPath)}");
+            workbook.Save(outputHtml, htmlOptions);
+
+            Console.WriteLine("Workbook successfully saved as HTML with frozen panes:");
+            Console.WriteLine(outputHtml);
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

@@ -1,56 +1,107 @@
-// Title: Verify preservation of leading and trailing spaces in multi‑line cell text using Aspose.Cells for .NET
-// Common Searches: how to keep leading spaces in a multi line cell with Aspose.Cells C# | Aspose.Cells verify that spaces are not trimmed when reading wrapped cell text | C# read cell string value with original spacing after saving workbook using Aspose.Cells | preserve whitespace in Excel cell using Aspose.Cells .NET API | compare original multi line string with cell value in Aspose.Cells workbook
-// Tags: preserve leading and trailing spaces in Excel cell using Aspose.Cells | set text wrap style for multi line cell Aspose.Cells | read cell string value with original whitespace Aspose.Cells | validate space handling after workbook save Aspose.Cells | compare multi line string length with cell value C#
+// Title: Verify that multi‑line cell text retains leading and trailing spaces and wrapping with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells .NET check that cell A1 preserves spaces in a multi‑line string after saving | C# verify text wrapping and exact line breaks in an Excel cell using Aspose.Cells | How to test leading and trailing spaces in a multi‑line Excel cell with Aspose.Cells | Validate that IsTextWrapped stays true after reloading a workbook in Aspose.Cells | Compare original and loaded multi‑line cell value including spaces in C# Aspose.Cells
+// Tags: verify multi‑line cell text Aspose.Cells | preserve leading trailing spaces Excel C# | check IsTextWrapped flag Aspose.Cells | auto‑fit row height for multi‑line text Aspose.Cells | compare cell string value after reload Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsMultiLineTest
+namespace MultiLineCellSpaceHandlingDemo
 {
-    // The example creates a workbook, writes a multi‑line string that includes leading, trailing, and inter‑line spaces into cell A1, enables text wrapping, saves the file, then reads the cell's string value back and compares its length to the original to confirm that whitespace is preserved.
+    // The example creates a workbook, writes a multi‑line string with intentional leading and trailing spaces into cell A1, enables text wrapping, auto‑fits the row height, saves the file, reloads it, and then confirms that the loaded string (including spaces and line breaks) and the IsTextWrapped style property exactly match the original values.
     class Program
     {
-        static void Main(string[] args)
+        static int Main(string[] args)
         {
-            // Create a new workbook (using the provided creation rule)
-            Workbook workbook = new Workbook();
+            const string outputPath = "MultiLineCellDemo.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define multi‑line text with intentional spaces before, after and between lines
-            string multiLineText = "First line  \n  Second line   \nThird line";
-
-            // Set the multi‑line text into cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue(multiLineText);
-
-            // Ensure the cell style wraps text so line breaks are visible in Excel
-            Style style = cell.GetStyle();
-            style.IsTextWrapped = true;
-            cell.SetStyle(style);
-
-            // Save the workbook (using the provided saving rule)
-            workbook.Save("MultiLineTest.xlsx");
-
-            // Retrieve the value back from the cell to verify space handling
-            string retrievedText = cell.StringValue;
-
-            // Output the original and retrieved texts for comparison
-            Console.WriteLine("Original Text:");
-            Console.WriteLine(multiLineText);
-            Console.WriteLine("\nRetrieved Text:");
-            Console.WriteLine(retrievedText);
-
-            // Simple verification: check that the retrieved text length matches the original
-            if (retrievedText.Length == multiLineText.Length)
+            try
             {
-                Console.WriteLine("\nSpace handling verification passed: lengths match.");
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // 2. Define multi‑line text with intentional leading/trailing spaces.
+                //    Use Environment.NewLine to ensure platform‑independent line breaks.
+                string multiLineText = "First line with trailing spaces   " + Environment.NewLine +
+                                       "   Second line with leading spaces" + Environment.NewLine +
+                                       "Third line without extra spaces";
+
+                // 3. Put the text into cell A1.
+                Cell targetCell = cells["A1"];
+                targetCell.PutValue(multiLineText);
+
+                // 4. Enable text wrapping for the cell.
+                Style cellStyle = targetCell.GetStyle();
+                cellStyle.IsTextWrapped = true;
+                targetCell.SetStyle(cellStyle);
+
+                // 5. Auto‑fit the row height so that all lines become visible.
+                worksheet.AutoFitRow(0);
+
+                // 6. Save the workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+
+                // 7. Reload the workbook to verify persistence.
+                Workbook loadedWorkbook = new Workbook(outputPath);
+                Worksheet loadedWorksheet = loadedWorkbook.Worksheets[0];
+                Cell loadedCell = loadedWorksheet.Cells["A1"];
+
+                // 8. Retrieve the text and style from the loaded cell.
+                string loadedText = loadedCell.StringValue;
+                bool isWrapped = loadedCell.GetStyle().IsTextWrapped;
+
+                // 9. Verify that the text matches exactly (including spaces and line breaks).
+                bool textMatches = string.Equals(multiLineText, loadedText, StringComparison.Ordinal);
+                // 10. Verify that text wrapping is still enabled.
+                bool wrapMatches = isWrapped == true;
+
+                // 11. Output verification results.
+                Console.WriteLine("\nVerification Results:");
+                Console.WriteLine($"- Text matches original: {(textMatches ? "PASS" : "FAIL")}");
+                if (!textMatches)
+                {
+                    Console.WriteLine("  Expected:");
+                    Console.WriteLine($"\"{EscapeVisible(multiLineText)}\"");
+                    Console.WriteLine("  Loaded:");
+                    Console.WriteLine($"\"{EscapeVisible(loadedText)}\"");
+                }
+
+                Console.WriteLine($"- IsTextWrapped is true: {(wrapMatches ? "PASS" : "FAIL")}");
+                if (!wrapMatches)
+                {
+                    Console.WriteLine($"  Loaded IsTextWrapped value: {isWrapped}");
+                }
+
+                // 12. Return appropriate exit code.
+                if (textMatches && wrapMatches)
+                {
+                    Console.WriteLine("\nAll checks passed.");
+                    return 0;
+                }
+                else
+                {
+                    Console.WriteLine("\nOne or more checks failed.");
+                    return 1;
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("\nSpace handling verification failed: lengths differ.");
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex);
+                return -1;
             }
+        }
+
+        private static string EscapeVisible(string input)
+        {
+            if (input == null) return "null";
+            return input
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n")
+                .Replace("\t", "\\t")
+                .Replace(" ", "·"); // dot represents a space
         }
     }
 }

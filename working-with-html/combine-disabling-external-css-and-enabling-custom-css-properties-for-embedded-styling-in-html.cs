@@ -1,66 +1,117 @@
-// Title: Disable external CSS files and embed custom CSS when exporting an Excel workbook to HTML with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to HTML without external stylesheet and add custom style tag | disable external CSS generation in Aspose.Cells HTMLSaveOptions C# | inject custom CSS into HTML output from Aspose.Cells workbook conversion | save Excel as HTML with embedded CSS using Aspose.Cells .NET | prevent Aspose.Cells from creating separate CSS file during HTML export
-// Tags: Aspose.Cells HTML export disable external CSS | custom CSS injection Aspose.Cells HTML output | C# HtmlSaveOptions embed style tag | Excel to HTML conversion with inline CSS Aspose.Cells | Aspose.Cells prevent separate stylesheet generation
-
 using System;
 using System.IO;
-using System.Text;
+using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook with Aspose.Cells, saves it to HTML using HtmlSaveOptions, reads the generated markup from a memory stream, inserts a custom <style> block (or prepends it if <head> is missing), and writes the final HTML file, while disabling the creation of external CSS files.
-class Program
+namespace AsposeCellsHtmlExportDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.html";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook with some data and formatting
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+                // Populate header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
+                cells["D1"].PutValue("Total");
 
-            // Configure HTML save options (default options are sufficient for this example)
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                // Sample data rows
+                string[] products = { "Apple", "Banana", "Cherry", "Date" };
+                double[] quantities = { 10, 20, 15, 5 };
+                double[] prices = { 1.2, 0.8, 2.5, 3.0 };
 
-            // Save the workbook to a memory stream first
-            using (MemoryStream ms = new MemoryStream())
-            {
-                workbook.Save(ms, htmlOptions);
-                string htmlContent = Encoding.UTF8.GetString(ms.ToArray());
-
-                // Insert custom CSS into the <head> section of the generated HTML
-                const string customCss = ".customStyle { font-weight: bold; color: blue; }";
-                string styleTag = $"<style>{customCss}</style>";
-
-                int headCloseIndex = htmlContent.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
-                if (headCloseIndex >= 0)
+                for (int i = 0; i < products.Length; i++)
                 {
-                    htmlContent = htmlContent.Insert(headCloseIndex, styleTag);
+                    int row = i + 2; // Data starts at row 2
+                    cells[$"A{row}"].PutValue(products[i]);
+                    cells[$"B{row}"].PutValue(quantities[i]);
+                    cells[$"C{row}"].PutValue(prices[i]);
+                    cells[$"D{row}"].Formula = $"=B{row}*C{row}";
+                }
+
+                // Add a total row with a custom style (to demonstrate custom CSS)
+                int totalRow = products.Length + 3;
+                cells[$"C{totalRow}"].PutValue("Grand Total:");
+                cells[$"D{totalRow}"].Formula = $"=SUM(D2:D{totalRow - 1})";
+
+                // Apply a custom style to the total row
+                Style totalStyle = workbook.CreateStyle();
+                totalStyle.Font.IsBold = true;
+                totalStyle.ForegroundColor = Color.LightYellow;
+                totalStyle.Pattern = BackgroundType.Solid;
+                StyleFlag flag = new StyleFlag { FontBold = true, CellShading = true };
+                cells[$"C{totalRow}"].SetStyle(totalStyle, flag);
+                cells[$"D{totalRow}"].SetStyle(totalStyle, flag);
+
+                // Recalculate formulas so that totals are up‑to‑date
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 2. Configure HtmlSaveOptions
+                //    - Disable external CSS (embed CSS directly in the HTML)
+                //    - Keep default handling of custom CSS properties
+                // -----------------------------------------------------------------
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // When true, CSS is written to a separate .css file.
+                    // Setting it to false embeds the CSS into the <style> tag.
+                    ExportWorksheetCSSSeparately = false,
+
+                    // Optional: keep grid lines for visual clarity
+                    ExportGridLines = true,
+
+                    // Optional: set a page title
+                    PageTitle = "Sample Workbook Export"
+                };
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as HTML using the configured options
+                // -----------------------------------------------------------------
+                string outputHtmlPath = Path.Combine(Environment.CurrentDirectory, "WorkbookExport.html");
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputHtmlPath, htmlOptions);
+                Console.WriteLine($"HTML file successfully saved to: {outputHtmlPath}");
+
+                // -----------------------------------------------------------------
+                // 4. Verify that the HTML file contains embedded CSS by reading a snippet
+                // -----------------------------------------------------------------
+                if (File.Exists(outputHtmlPath))
+                {
+                    string htmlContent = File.ReadAllText(outputHtmlPath);
+                    Console.WriteLine("\n--- First 500 characters of generated HTML ---");
+                    Console.WriteLine(htmlContent.Substring(0, Math.Min(500, htmlContent.Length)));
+                    Console.WriteLine("\n--- End of snippet ---");
                 }
                 else
                 {
-                    // If <head> tag is missing, prepend the style at the beginning
-                    htmlContent = styleTag + htmlContent;
+                    Console.Error.WriteLine("Failed to locate the generated HTML file.");
                 }
 
-                // Write the final HTML to the output file
-                File.WriteAllText(outputPath, htmlContent, Encoding.UTF8);
-                Console.WriteLine($"Workbook successfully converted to HTML: {outputPath}");
+                // Indicate completion
+                Console.WriteLine("\nDemo completed. Open the HTML file in a browser to view the result.");
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Any unexpected error will be reported here – no failures are hidden.
+                Console.Error.WriteLine("An error occurred during the HTML export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,56 +1,84 @@
-// Title: C# unit test to confirm FitToPagesTall = 0 generates unlimited page height when exporting a worksheet to PDF with Aspose.Cells
-// Common Searches: Aspose.Cells C# verify FitToPagesTall zero creates multiple PDF pages | How to test unlimited page height in PDF export using FitToPagesTall with Aspose.Cells | C# example checking PDF file size after setting FitToPagesTall to 0 in Aspose.Cells | Aspose.Cells page setup FitToPagesWide 1 FitToPagesTall 0 PDF output validation
-// Tags: unlimited height setting Aspose.Cells | Aspose.Cells PDF page setup configuration | C# worksheet FitToPagesWide setting | memory stream PDF generation C# Aspose.Cells | PDF page count verification Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExamples
+namespace FitToPagesTallTest
 {
-    // Creates a workbook with 200 rows, sets PageSetup.FitToPagesWide = 1 and FitToPagesTall = 0, saves to PDF via a MemoryStream, and asserts that the resulting PDF length exceeds 1 KB, demonstrating unlimited page height and multiple pages.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Paths for temporary files
+            string pdfPath = Path.Combine(Path.GetTempPath(), "FitToPagesTallTest.pdf");
+
             try
             {
-                // Create a new workbook and get the first worksheet
-                var workbook = new Workbook();
-                var worksheet = workbook.Worksheets[0];
+                // -------------------------------------------------
+                // 1. Create a workbook with enough rows to span multiple pages
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate the worksheet with enough rows to require multiple pages vertically
+                // Populate 200 rows with sample data
                 for (int row = 0; row < 200; row++)
                 {
-                    worksheet.Cells[row, 0].PutValue($"Row {row + 1}");
+                    sheet.Cells[row, 0].PutValue($"Row {row + 1}");
+                    sheet.Cells[row, 1].PutValue(row * 10);
                 }
 
-                // Configure page setup:
-                // - Fit the width to a single page
-                // - Set FitToPagesTall to 0 to indicate unlimited page height
-                worksheet.PageSetup.FitToPagesWide = 1;
-                worksheet.PageSetup.FitToPagesTall = 0;
+                // -------------------------------------------------
+                // 2. Configure PageSetup:
+                //    - Fit to 1 page wide (so width is constrained)
+                //    - FitToPagesTall = 0 (unlimited height)
+                // -------------------------------------------------
+                PageSetup pageSetup = sheet.PageSetup;
+                pageSetup.FitToPagesWide = 1;   // constrain width
+                pageSetup.FitToPagesTall = 0;   // unlimited height
+                pageSetup.PaperSize = PaperSizeType.PaperA4; // deterministic paper size
 
-                // Export the workbook to PDF using a memory stream (no file I/O)
-                using (var pdfStream = new MemoryStream())
+                // -------------------------------------------------
+                // 3. Determine how many pages will be generated
+                // -------------------------------------------------
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
                 {
-                    workbook.Save(pdfStream, SaveFormat.Pdf);
-                    pdfStream.Position = 0; // Reset stream position for any further processing
+                    SaveFormat = SaveFormat.Pdf,
+                    OnePagePerSheet = false
+                };
+                SheetRender sheetRender = new SheetRender(sheet, renderOptions);
+                int pageCount = sheetRender.PageCount;
 
-                    // Simple verification: the PDF stream should contain data and be larger than a minimal size
-                    if (pdfStream.Length > 1024)
-                    {
-                        Console.WriteLine("PDF generated successfully with multiple pages (FitToPagesTall = 0).");
-                    }
-                    else
-                    {
-                        Console.WriteLine("PDF generated, but size is unexpectedly small.");
-                    }
+                // -------------------------------------------------
+                // 4. Save the workbook as PDF
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = false
+                };
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF generated at: {pdfPath}");
+                Console.WriteLine($"Number of pages that would be generated: {pageCount}");
+
+                if (pageCount > 1)
+                {
+                    Console.WriteLine("TEST PASSED: FitToPagesTall = 0 resulted in unlimited page height (multiple pages).");
+                }
+                else
+                {
+                    Console.WriteLine("TEST FAILED: Expected multiple pages, but PDF would contain a single page.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An exception occurred during the test:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Optional cleanup of the generated PDF
+                // if (File.Exists(pdfPath)) File.Delete(pdfPath);
             }
         }
     }

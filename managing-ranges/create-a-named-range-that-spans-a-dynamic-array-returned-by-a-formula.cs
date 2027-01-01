@@ -1,83 +1,77 @@
-// Title: Create a named range that references a dynamic array spill range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create named range for SEQUENCE spill range | reference dynamic array spill using # operator in Aspose.Cells .NET | refresh dynamic array formulas before assigning a named range Aspose.Cells | calculate sum of a dynamic array via a named range in C# Aspose.Cells | set RefersTo property to a spilled dynamic array range with Aspose.Cells
-// Tags: named range for dynamic array spill Aspose.Cells | use # operator with Aspose.Cells named range | refresh dynamic array formulas .NET | assign RefersTo to spilled range Aspose.Cells | sum dynamic array via named range C#
+// Title: Define a named range for a SEQUENCE dynamic array spill (A1#) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create named range for a SEQUENCE spill range | how to reference a dynamic array spill (A1#) with a name in Aspose.Cells | C# code to set SEQUENCE formula and use named range in SUM with Aspose.Cells | define a named range for a dynamic array in an Excel workbook using Aspose.Cells for .NET | save workbook that contains a dynamic array named range with Aspose.Cells
+// Tags: set dynamic array formula Aspose.Cells C# | create named range for spill range A1# Aspose.Cells | reference SEQUENCE spill range with named range | calculate sum of dynamic array using named range Aspose.Cells | save workbook with dynamic array named range xlsx
 
 using System;
 using Aspose.Cells;
 
 namespace DynamicArrayNamedRangeDemo
 {
-    // The example demonstrates how to create a workbook, fill source data, insert a SEQUENCE formula that spills into a range, refresh dynamic array formulas, define a named range that points to the spilled area using the # operator, use the named range in a SUM formula, calculate all formulas, and save the file as an XLSX document.
+    // The example creates a new workbook, inserts a SEQUENCE dynamic array formula in cell A1 that spills to A1:A5, defines a named range "MyDynamicRange" that points to the spill range using the A1# syntax, uses that name in a SUM formula in B1, calculates all formulas, prints verification details, and saves the workbook as DynamicArrayNamedRange.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the output file
-            const string outputPath = "DynamicArrayNamedRange.xlsx";
-
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // ------------------------------------------------------------
-            // 1. Prepare source data that the dynamic array will reference
-            // ------------------------------------------------------------
-            // Fill column A with numbers 1..10
-            for (int i = 0; i < 10; i++)
+            try
             {
-                sheet.Cells[i, 0].PutValue(i + 1);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // ------------------------------------------------------------
+                // 1. Insert a dynamic array formula (SEQUENCE) that spills
+                // ------------------------------------------------------------
+                // The formula will generate a vertical array of numbers 1..5
+                // and spill from cell A1 into A1:A5 (A1# denotes the spill range)
+                Cell startCell = sheet.Cells["A1"];
+                string dynamicFormula = "=SEQUENCE(5)";
+                // SetDynamicArrayFormula(string formula, FormulaParseOptions options, bool isArrayFormula)
+                startCell.SetDynamicArrayFormula(dynamicFormula, new FormulaParseOptions(), true);
+
+                // ------------------------------------------------------------
+                // 2. Create a named range that refers to the spill range (A1#)
+                // ------------------------------------------------------------
+                // Add a new name to the workbook's name collection
+                int nameIndex = workbook.Worksheets.Names.Add("MyDynamicRange");
+                Name dynamicRangeName = workbook.Worksheets.Names[nameIndex];
+                // RefersTo must be a valid A1‑style reference; the # symbol
+                // tells Excel/Aspose that it is a dynamic array spill range.
+                dynamicRangeName.RefersTo = $"=Data!$A$1#";
+
+                // ------------------------------------------------------------
+                // 3. Use the named range in another formula (e.g., SUM)
+                // ------------------------------------------------------------
+                sheet.Cells["B1"].Formula = "=SUM(MyDynamicRange)";
+
+                // Calculate all formulas so that B1 gets the correct value
+                workbook.CalculateFormula();
+
+                // ------------------------------------------------------------
+                // 4. Output some verification info to the console
+                // ------------------------------------------------------------
+                Console.WriteLine("Dynamic array formula placed in A1:");
+                Console.WriteLine($"  Formula: {startCell.Formula}");
+                Console.WriteLine("Spill range (A1#) values:");
+                for (int row = 0; row < 5; row++)
+                {
+                    Console.WriteLine($"  A{row + 1} = {sheet.Cells[row, 0].Value}");
+                }
+
+                Console.WriteLine($"Named range \"MyDynamicRange\" refers to: {dynamicRangeName.RefersTo}");
+                Console.WriteLine($"SUM of the dynamic range (B1) = {sheet.Cells["B1"].Value}");
+
+                // ------------------------------------------------------------
+                // 5. Save the workbook
+                // ------------------------------------------------------------
+                string outputPath = "DynamicArrayNamedRange.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-
-            // ------------------------------------------------------------
-            // 2. Insert a dynamic array formula that spills into a range
-            // ------------------------------------------------------------
-            // Place the formula in cell C1. The formula creates a sequence
-            // of 5 rows, starting at 100 and incrementing by 10.
-            // The result will spill from C1:C5.
-            Cell formulaCell = sheet.Cells["C1"];
-            formulaCell.Formula = "=SEQUENCE(5,1,100,10)";
-
-            // Refresh dynamic array formulas so the spill range is materialized.
-            // The 'true' flag also calculates the values.
-            workbook.RefreshDynamicArrayFormulas(true);
-
-            // ------------------------------------------------------------
-            // 3. Create a named range that points to the spilled range
-            // ------------------------------------------------------------
-            // The spilled range can be referenced using the # operator.
-            // Example: =Data!$C$1#  (the # expands to the whole spill area)
-            string spilledRef = $"='{sheet.Name}'!$C$1#";
-
-            // Add a new name to the workbook's name collection
-            int nameIndex = workbook.Worksheets.Names.Add("MyDynamicArray");
-            Name dynamicName = workbook.Worksheets.Names[nameIndex];
-
-            // Assign the RefersTo property to the spilled range reference
-            dynamicName.RefersTo = spilledRef;
-
-            // ------------------------------------------------------------
-            // 4. Demonstrate usage of the named range in a formula
-            // ------------------------------------------------------------
-            // In cell E1 we will calculate the sum of the dynamic array via the name.
-            sheet.Cells["E1"].Formula = "=SUM(MyDynamicArray)";
-            // Ensure the formula is calculated
-            workbook.CalculateFormula();
-
-            // ------------------------------------------------------------
-            // 5. Save the workbook
-            // ------------------------------------------------------------
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-
-            // ------------------------------------------------------------
-            // 6. Output information to the console
-            // ------------------------------------------------------------
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-            Console.WriteLine($"Dynamic array formula placed in {formulaCell.Name}.");
-            Console.WriteLine($"Named range 'MyDynamicArray' refers to: {dynamicName.RefersTo}");
-            Console.WriteLine($"Sum of the dynamic array (cell E1): {sheet.Cells["E1"].Value}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

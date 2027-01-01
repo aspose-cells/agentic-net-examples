@@ -1,80 +1,156 @@
-// Title: Batch convert multiple .xlsx workbooks to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: c# console app batch convert all .xlsx files in a directory to PDF using Aspose.Cells | how to use Aspose.Cells Workbook.Save to generate PDFs from multiple Excel workbooks | example code for iterating over Excel files and saving each as PDF with Aspose.Cells | Aspose.Cells PDFSaveOptions usage in a folder‑wide Excel to PDF conversion | C# error handling pattern for bulk Excel to PDF conversion with Aspose.Cells
-// Tags: Aspose.Cells batch conversion to PDF | C# iterate over .xlsx files | Workbook.Save with PdfSaveOptions | Console application Excel to PDF processing | Aspose.Cells conversion error handling | Folder based workbook conversion Aspose.Cells
+// Title: Convert multiple Excel workbooks to PDF with per‑file progress reporting using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells batch convert Excel to PDF with progress callback | How to report page rendering percentage during Excel to PDF conversion using Aspose.Cells | Implement IPageSavingCallback for per‑file progress in Aspose.Cells PDF export | Aspose.Cells PdfSaveOptions page saving callback example for multiple workbooks | Track conversion progress of each Excel file when saving as PDF in C#
+// Tags: Aspose.Cells batch PDF export | IPageSavingCallback implementation | PdfSaveOptions page callback | C# Excel to PDF progress tracking | multiple workbook conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
+using Aspose.Cells.Rendering;
 
-// A C# console program that scans a specified folder for *.xlsx files, creates an output directory if needed, and converts each workbook to PDF using Aspose.Cells Workbook and PdfSaveOptions, with basic file existence checks and exception handling.
-class BatchConverter
+namespace BatchConversionWithProgress
 {
-    // Converts a single workbook to PDF with basic error handling
-    private static void ConvertToPdf(string sourcePath, string destPath)
+    // Callback implementation to report progress per file based on page saving events
+    // The sample scans a folder for .xlsx, .xls, and .csv files, loads each workbook with Aspose.Cells, and saves it as a PDF using PdfSaveOptions that include a custom IPageSavingCallback. The callback captures the total page count, logs start and completion messages, and reports the percentage of pages rendered after each page is saved, providing per‑file progress feedback during batch conversion.
+    public class PageProgressCallback : IPageSavingCallback
     {
-        try
+        private readonly string _fileName;
+        private int _totalPages = -1;
+        private int _processedPages = 0;
+
+        public PageProgressCallback(string fileName)
         {
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
+            _fileName = fileName;
+        }
+
+        // Called when a page starts saving
+        public void PageStartSaving(PageStartSavingArgs args)
+        {
+            // Capture total page count the first time this method is invoked
+            if (_totalPages < 0)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
-                return;
+                _totalPages = args.PageCount;
+                if (_totalPages == 0)
+                {
+                    Console.WriteLine($"[{_fileName}] No pages to render.");
+                }
+                else
+                {
+                    Console.WriteLine($"[{_fileName}] Rendering started. Total pages: {_totalPages}");
+                }
             }
 
-            // Load the workbook from the source file
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Configure PDF save options (no progress handler to maintain compatibility)
-            PdfSaveOptions saveOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF
-            workbook.Save(destPath, saveOptions);
-            Console.WriteLine($"Converted: {Path.GetFileName(sourcePath)} -> {Path.GetFileName(destPath)}");
+            // Optionally you can skip pages by setting args.IsToOutput = false;
         }
-        catch (Exception ex)
+
+        // Called when a page finishes saving
+        public void PageEndSaving(PageEndSavingArgs args)
         {
-            Console.WriteLine($"Error converting '{sourcePath}': {ex.Message}");
+            if (_totalPages <= 0) return; // nothing to report
+
+            _processedPages++;
+
+            // Compute percentage (rounded to whole number)
+            int percent = (int)Math.Round((_processedPages / (double)_totalPages) * 100);
+            Console.WriteLine($"[{_fileName}] Page {args.PageIndex + 1}/{_totalPages} saved. Progress: {percent}%");
+
+            // If this was the last page, report completion
+            if (_processedPages == _totalPages)
+            {
+                Console.WriteLine($"[{_fileName}] Rendering completed.");
+            }
         }
     }
 
-    static void Main(string[] args)
+    class Program
     {
-        // Folder containing source Excel files
-        string inputFolder = @"C:\InputFiles";
-        // Folder where converted PDFs will be placed
-        string outputFolder = @"C:\OutputFiles";
-
-        try
+        static void Main(string[] args)
         {
+            // Determine input and output directories
+            string inputFolder = args.Length > 0
+                ? args[0]
+                : Path.Combine(Directory.GetCurrentDirectory(), "Input");
+
+            string outputFolder = args.Length > 1
+                ? args[1]
+                : Path.Combine(Directory.GetCurrentDirectory(), "Output");
+
             // Ensure output directory exists
             Directory.CreateDirectory(outputFolder);
 
-            // Verify input folder exists
+            // Verify input directory exists; if not, inform the user and exit gracefully
             if (!Directory.Exists(inputFolder))
             {
                 Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine("Create the folder and place Excel files to be processed.");
                 return;
             }
 
-            // Get all Excel files (adjust the pattern as needed)
-            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            foreach (string excelFile in excelFiles)
+            // Get all Excel files in the input folder (xlsx, xls, csv)
+            string[] excelFiles;
+            try
             {
-                // Build the output PDF file path
-                string pdfFileName = Path.GetFileNameWithoutExtension(excelFile) + ".pdf";
-                string pdfPath = Path.Combine(outputFolder, pdfFileName);
+                excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error accessing input folder: {ex.Message}");
+                return;
+            }
 
-                // Perform conversion
-                ConvertToPdf(excelFile, pdfPath);
+            if (excelFiles.Length == 0)
+            {
+                Console.WriteLine("No files found in the input folder.");
+                return;
+            }
+
+            foreach (string filePath in excelFiles)
+            {
+                string extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension != ".xlsx" && extension != ".xls" && extension != ".csv")
+                {
+                    // Skip unsupported files
+                    continue;
+                }
+
+                string fileName = Path.GetFileName(filePath);
+                Console.WriteLine($"Processing file: {fileName}");
+
+                try
+                {
+                    // Verify the file exists before loading
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found: {filePath}");
+                        continue;
+                    }
+
+                    // Load workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Prepare PDF save options with our progress callback
+                    PdfSaveOptions saveOptions = new PdfSaveOptions
+                    {
+                        PageSavingCallback = new PageProgressCallback(fileName)
+                    };
+
+                    // Determine output file path (same name, .pdf extension)
+                    string outputFilePath = Path.Combine(outputFolder,
+                        Path.GetFileNameWithoutExtension(fileName) + ".pdf");
+
+                    // Save workbook to PDF; the callback will be invoked for each page
+                    workbook.Save(outputFilePath, saveOptions);
+
+                    Console.WriteLine($"File saved: {outputFilePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing {fileName}: {ex.Message}");
+                }
+
+                Console.WriteLine(new string('-', 60));
             }
 
             Console.WriteLine("Batch conversion completed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 }

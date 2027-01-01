@@ -1,6 +1,6 @@
-// Title: Batch add a standardized pivot table to each workbook in a folder and save the results as ODS using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch add pivot table to all Excel files in a directory | how to create a standard pivot table for each workbook and export to ODS with Aspose.Cells | automate pivot table generation and ODS conversion for multiple spreadsheets in .NET | Aspose.Cells example for processing a folder of .xlsx files and inserting a pivot table | save Excel workbooks with new pivot tables as OpenDocument Spreadsheet using C#
-// Tags: Aspose.Cells batch pivot table generation | add pivot table to Excel workbook C# | save workbook as ODS Aspose.Cells | standard pivot table style medium9 | process multiple Excel files .NET
+// Title: Create a standard pivot table in each Excel workbook of a folder and export the results as ODS using Aspose.Cells for .NET
+// Common Searches: asp.net batch add pivot table to all Excel files in a directory and save as ODS | c# process multiple workbooks to generate pivot tables with Aspose.Cells and export to ODS | how to automate pivot table creation for each .xlsx file and convert to ODS using Aspose.Cells | using Aspose.Cells for .NET to insert a standard pivot table into every workbook in a folder | script to loop through Excel files, add a pivot table, and save as ODS format in C#
+// Tags: batch pivot table insertion Aspose.Cells | excel to ods conversion with pivot Aspose.Cells | automated workbook processing C# Aspose.Cells | standardized pivot layout creation .NET | pivot table generation from used range Aspose.Cells
 
 using System;
 using System.IO;
@@ -9,117 +9,116 @@ using Aspose.Cells.Pivot;
 
 namespace BatchPivotToOds
 {
-    // Iterates through supported Excel files in a specified input folder, adds a predefined pivot table (first column as rows, second as columns, last column as summed data) to the first worksheet, applies the Medium9 style, refreshes and calculates the pivot, then saves each workbook as an ODS file in an output folder using Aspose.Cells for .NET.
+    // The C# console app validates input and output folders, scans the source directory for .xlsx, .xls, and .xlsm files, loads each workbook, determines the used data range, adds a pivot table named "StandardPivot" (first column as rows, second as columns, third as summed data), applies a medium style, refreshes and calculates the pivot, then saves the workbook as an ODS file in the target folder, while skipping unsupported files and handling errors gracefully.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define input and output directories.
-            // You can change these paths as needed or pass them via command‑line arguments.
-            string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
-            string outputFolder = args.Length > 1 ? args[1] : "OutputWorkbooks";
-
-            if (!Directory.Exists(inputFolder))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                Console.WriteLine("Usage: BatchPivotToOds <inputFolder> <outputFolder>");
                 return;
             }
 
-            Directory.CreateDirectory(outputFolder);
+            string inputFolder = args[0];
+            string outputFolder = args[1];
 
-            // Supported workbook extensions.
-            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".csv" };
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Error: Input folder \"{inputFolder}\" does not exist.");
+                return;
+            }
+
+            if (!Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output folder \"{outputFolder}\": {ex.Message}");
+                    return;
+                }
+            }
+
+            // Process each workbook file (support .xlsx, .xls, .xlsm)
+            string[] supportedExtensions = new[] { ".xlsx", ".xls", ".xlsm" };
             string[] files = Directory.GetFiles(inputFolder);
 
-            int processedCount = 0;
             foreach (string filePath in files)
             {
                 try
                 {
                     string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                    if (Array.IndexOf(extensions, ext) < 0)
+                    if (Array.IndexOf(supportedExtensions, ext) < 0)
                     {
-                        Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
+                        Console.WriteLine($"Skipping unsupported file \"{Path.GetFileName(filePath)}\".");
                         continue;
                     }
 
-                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
 
-                    // Load the workbook.
+                    // Load workbook
                     Workbook workbook = new Workbook(filePath);
+                    Worksheet sheet = workbook.Worksheets[0]; // Use the first worksheet
 
-                    // Use the first worksheet for pivot creation.
-                    Worksheet sheet = workbook.Worksheets[0];
-                    Cells cells = sheet.Cells;
+                    // Determine used range
+                    int maxRow = sheet.Cells.MaxDataRow;
+                    int maxCol = sheet.Cells.MaxDataColumn;
 
-                    // Determine the used range.
-                    int maxRow = cells.MaxDataRow;      // zero‑based
-                    int maxCol = cells.MaxDataColumn;   // zero‑based
-
-                    if (maxRow < 0 || maxCol < 0)
+                    if (maxRow < 1 || maxCol < 2)
                     {
-                        Console.WriteLine($"  No data found in worksheet \"{sheet.Name}\". Skipping.");
+                        Console.WriteLine($"  Warning: Not enough data to create a pivot table in \"{Path.GetFileName(filePath)}\". Skipping.");
                         continue;
                     }
 
-                    // Build the source data range string, e.g. "=Sheet1!A1:C10"
-                    string startCell = cells[0, 0].Name; // "A1"
-                    string endCell = cells[maxRow, maxCol].Name;
+                    // Build source data range string (e.g., "A1:C10")
+                    string startCell = CellsHelper.CellIndexToName(0, 0);
+                    string endCell = CellsHelper.CellIndexToName(maxRow, maxCol);
                     string sourceRange = $"={sheet.Name}!{startCell}:{endCell}";
 
-                    // Destination for the pivot table (top‑left corner). Choose a cell far enough to avoid overlap.
-                    string destinationCell = "J2";
+                    // Destination for pivot table (place it a few rows below the data)
+                    int destRow = maxRow + 3;
+                    string destCell = CellsHelper.CellIndexToName(destRow, 0); // column A
 
-                    // Create the pivot table.
+                    // Add pivot table
                     PivotTableCollection pivots = sheet.PivotTables;
-                    int pivotIndex = pivots.Add(sourceRange, destinationCell, "StandardPivot");
+                    int pivotIndex = pivots.Add(sourceRange, destCell, "StandardPivot");
                     PivotTable pivot = pivots[pivotIndex];
 
-                    // Add fields to the pivot table.
-                    // Strategy:
-                    //   - First column -> Row field
-                    //   - Second column (if exists) -> Column field
-                    //   - Last column -> Data field (sum)
-                    // Adjust when the worksheet has fewer columns.
-                    if (maxCol >= 0)
-                    {
-                        pivot.AddFieldToArea(PivotFieldType.Row, 0);
-                    }
-
+                    // Standardized field configuration:
+                    // - First column as Row field
+                    // - Second column as Column field (if exists)
+                    // - Third column as Data field (sum)
+                    pivot.AddFieldToArea(PivotFieldType.Row, 0); // column index 0
                     if (maxCol >= 1)
-                    {
-                        pivot.AddFieldToArea(PivotFieldType.Column, 1);
-                    }
+                        pivot.AddFieldToArea(PivotFieldType.Column, 1); // column index 1
+                    if (maxCol >= 2)
+                        pivot.AddFieldToArea(PivotFieldType.Data, 2); // column index 2
 
-                    // Data field: use the last column index.
-                    pivot.AddFieldToArea(PivotFieldType.Data, maxCol);
-                    // Optionally set the aggregation function (default is Sum).
-                    // pivot.DataFields[0].Function = PivotFieldFunction.Sum;
-
-                    // Apply a built‑in style for consistency.
+                    // Set a default style
                     pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                    // Refresh and calculate the pivot data.
+                    // Refresh and calculate data
                     pivot.RefreshData();
                     pivot.CalculateData();
 
-                    // Prepare output file name with .ods extension.
+                    // Save as ODS
                     string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".ods";
                     string outputPath = Path.Combine(outputFolder, outputFileName);
-
-                    // Save as ODS.
                     workbook.Save(outputPath, SaveFormat.Ods);
 
-                    Console.WriteLine($"  Saved ODS file: {outputFileName}");
-                    processedCount++;
+                    Console.WriteLine($"  Saved ODS file to \"{outputPath}\".");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                    Console.WriteLine($"  Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
             }
 
-            Console.WriteLine($"Batch processing completed. {processedCount} file(s) converted.");
+            Console.WriteLine("Batch processing completed.");
         }
     }
 }

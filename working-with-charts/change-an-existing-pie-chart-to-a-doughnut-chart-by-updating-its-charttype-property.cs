@@ -1,57 +1,65 @@
-// Title: Change an existing Excel pie chart to a doughnut chart using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change chart type from pie to doughnut | How to convert a pie chart to a doughnut chart in an existing workbook with Aspose.Cells | Set Chart.Type to Doughnut using Aspose.Cells .NET example | Programmatically update Excel chart to doughnut with Aspose.Cells API | Modify chart type in Aspose.Cells C# code
-// Tags: Aspose.Cells chart type conversion | C# modify Excel chart to doughnut | Aspose.Cells Chart.Type property usage | Excel workbook chart update Aspose.Cells | Doughnut chart generation with Aspose.Cells .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExamples
+namespace ChangePieToDoughnut
 {
-    // The example loads an existing Excel file, accesses the first worksheet's chart, changes its Type property to ChartType.Doughnut, and saves the workbook, demonstrating how to convert a pie chart to a doughnut chart with Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths to the input and output Excel files.
+            // Ensure that "input.xlsx" exists in the working directory and contains at least one Pie chart.
             string inputPath = "input.xlsx";
             string outputPath = "output.xlsx";
 
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook containing the chart
+                // Load the workbook.
                 Workbook workbook = new Workbook(inputPath);
 
-                // Access the first worksheet (adjust index if needed)
+                // Work with the first worksheet (adjust if needed).
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Ensure the worksheet contains at least one chart
+                // Verify that the worksheet contains charts.
                 if (worksheet.Charts.Count == 0)
                 {
-                    Console.WriteLine("No charts found in the worksheet.");
+                    Console.WriteLine("The worksheet does not contain any charts.");
                     return;
                 }
 
-                // Get the first chart on the worksheet
-                Chart chart = worksheet.Charts[0];
+                bool anyConversion = false;
 
-                // Change the chart type from Pie to Doughnut
-                chart.Type = ChartType.Doughnut;
+                // Iterate through all charts in the worksheet.
+                for (int i = 0; i < worksheet.Charts.Count; i++)
+                {
+                    Chart chart = worksheet.Charts[i];
 
-                // Save the workbook with the updated chart
+                    // Check if the current chart is a Pie chart.
+                    if (chart.Type == ChartType.Pie)
+                    {
+                        // Change the chart type to Doughnut.
+                        chart.Type = ChartType.Doughnut;
+                        anyConversion = true;
+                        Console.WriteLine($"Chart at index {i} was a Pie chart and has been converted to a Doughnut chart.");
+                    }
+                }
+
+                if (!anyConversion)
+                {
+                    Console.WriteLine("No Pie chart was found in the worksheet to convert.");
+                }
+
+                // Save the modified workbook.
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully as \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

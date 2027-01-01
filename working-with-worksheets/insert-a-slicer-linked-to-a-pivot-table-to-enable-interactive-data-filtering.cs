@@ -1,86 +1,100 @@
-// Title: Add a slicer linked to a pivot table in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# example to insert a slicer for a pivot table | How to programmatically create a pivot table slicer with Aspose.Cells | C# code to connect a slicer to a pivot field using Aspose.Cells API | Insert an Excel slicer linked to a pivot table via Aspose.Cells .NET | Automate slicer addition to a pivot table in C# with Aspose.Cells
-// Tags: add slicer to pivot table Aspose.Cells | pivot table slicer linking C# | Aspose.Cells create slicer for Excel workbook | programmatic slicer insertion .NET | Excel pivot slicer automation Aspose
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-// The example creates a workbook, fills it with sample data, builds a pivot table, adds a slicer for the "Category" field that is automatically linked to the pivot table, and saves the result as PivotWithSlicer.xlsx.
-class Program
+namespace SlicerDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet for source data
-            Workbook workbook = new Workbook();
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-
-            // Populate sample data
-            Cells cells = dataSheet.Cells;
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Product");
-            cells["C1"].PutValue("Sales");
-
-            string[,] sampleData = new string[,]
+            try
             {
-                { "Fruit", "Apple", "120" },
-                { "Fruit", "Banana", "80" },
-                { "Vegetable", "Carrot", "150" },
-                { "Vegetable", "Broccoli", "90" },
-                { "Fruit", "Orange", "110" },
-                { "Vegetable", "Spinach", "70" }
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            for (int i = 0; i < sampleData.GetLength(0); i++)
-            {
-                cells[i + 2, 0].PutValue(sampleData[i, 0]); // Category
-                cells[i + 2, 1].PutValue(sampleData[i, 1]); // Product
-                cells[i + 2, 2].PutValue(Convert.ToDouble(sampleData[i, 2])); // Sales
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used for the PivotTable
+                // -----------------------------------------------------------------
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Product");
+                sheet.Cells["C1"].PutValue("Quantity");
+                sheet.Cells["D1"].PutValue("Price");
+
+                // Sample rows
+                string[,] data = new string[,]
+                {
+                    { "Fruit", "Apple",  "10", "1.20" },
+                    { "Fruit", "Banana", "15", "0.80" },
+                    { "Fruit", "Orange", "12", "1.00" },
+                    { "Vegetable", "Carrot", "20", "0.50" },
+                    { "Vegetable", "Tomato", "18", "0.70" },
+                    { "Beverage", "Tea",    "25", "2.00" },
+                    { "Beverage", "Coffee", "30", "2.50" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    int row = i + 2; // start from row 2 (A2)
+                    sheet.Cells[row, 0].PutValue(data[i, 0]); // Category
+                    sheet.Cells[row, 1].PutValue(data[i, 1]); // Product
+                    sheet.Cells[row, 2].PutValue(int.Parse(data[i, 2])); // Quantity
+                    sheet.Cells[row, 3].PutValue(double.Parse(data[i, 3])); // Price
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Create a PivotTable based on the data range
+                // -----------------------------------------------------------------
+                // Define the source data range (including headers)
+                string sourceData = "=Data!A1:D7";
+
+                // Destination cell for the pivot table (row 2, column 5 -> cell F3)
+                int destRow = 2;
+                int destColumn = 5;
+
+                // Add the pivot table using the non‑obsolete overload (returns PivotTable)
+                PivotTableCollection pivots = sheet.PivotTables;
+                PivotTableCreateOptions options = new PivotTableCreateOptions(); // default options
+                PivotTable pivot = pivots.Add(sourceData, destRow, destColumn, options);
+
+                // Configure the pivot fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Price");
+
+                // Refresh and calculate the pivot data
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 4. Insert a slicer linked to the PivotTable
+                // -----------------------------------------------------------------
+                // Add the slicer (positioned at the top‑left of the worksheet)
+                int slicerIndex = sheet.Slicers.Add(pivot, 0, 0, "CategorySlicer");
+                Slicer slicer = sheet.Slicers[slicerIndex];
+
+                // Link the slicer to the pivot table
+                slicer.AddPivotConnection(pivot);
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "SlicerLinkedToPivot.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Add a new worksheet for the pivot table
-            Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
-
-            // Define the source range for the pivot table (including headers)
-            string sourceRange = $"{dataSheet.Name}!A1:C{sampleData.GetLength(0) + 1}";
-
-            // Create the pivot table
-            PivotTableCollection pivotTables = pivotSheet.PivotTables;
-            int pivotIndex = pivotTables.Add(sourceRange, "A3", "SalesPivot");
-            PivotTable pivotTable = pivotTables[pivotIndex];
-
-            // Configure pivot fields
-            pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-            pivotTable.AddFieldToArea(PivotFieldType.Column, "Product");
-            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
-            // Format the data field as currency
-            pivotTable.DataFields[0].NumberFormat = "$#,##0";
-
-            // Refresh and calculate the pivot table data
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // Add a slicer linked to the pivot table for the "Category" field
-            // Place the slicer at cell E3 (row index 2, column index 4) and give it a name
-            int slicerIndex = pivotSheet.Slicers.Add(pivotTable, 2, 4, "CategorySlicer");
-            Slicer slicer = pivotSheet.Slicers[slicerIndex];
-
-            // Ensure the slicer is connected to the pivot table (usually automatic)
-            slicer.AddPivotConnection(pivotTable);
-
-            // Save the workbook
-            string outputPath = "PivotWithSlicer.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

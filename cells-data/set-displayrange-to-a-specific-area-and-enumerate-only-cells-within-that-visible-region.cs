@@ -1,57 +1,52 @@
-// Title: Define a display range and iterate only the visible cells using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set visible range B2:D5 and loop through cells | How to enumerate only cells inside a defined range with Aspose.Cells .NET | Using Worksheet.Cells.CreateRange to iterate visible cells in C# | C# example for limiting cell iteration to a display range in Aspose.Cells | Iterate cells in a specific worksheet region with Aspose.Cells for .NET
-// Tags: Aspose.Cells CreateRange cell enumeration | C# define worksheet display range Aspose.Cells | iterate cells within visible range Aspose.Cells | save workbook to .xlsx using Aspose.Cells | display range B2:D5 Aspose.Cells example
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The sample creates a new workbook, defines a display range covering cells B2 to D5, obtains that range via Worksheet.Cells.CreateRange, iterates over each Cell in the range printing its name and value, and saves the workbook as 'DisplayRangeDemo.xlsx'.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // {CreateWorkbook}
             Workbook workbook = new Workbook();
 
             // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet ws = workbook.Worksheets[0];
 
-            // Define the display range (example: B2:D5)
-            int startRow = 1;      // B2 -> row index 1
-            int startColumn = 1;   // B2 -> column index 1
-            int endRow = 4;        // D5 -> row index 4
-            int endColumn = 3;     // D5 -> column index 3
-
-            // Calculate size of the range
-            int totalRows = endRow - startRow + 1;
-            int totalColumns = endColumn - startColumn + 1;
-
-            // Retrieve the same range as an Aspose.Cells.Range object
-            AsposeRange visibleRange = sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
-
-            // Enumerate only cells within the visible region
-            foreach (Cell cell in visibleRange)
+            // Populate some sample data
+            for (int i = 0; i < 20; i++)
             {
-                Console.WriteLine($"Cell {cell.Name} = {cell.Value}");
+                for (int j = 0; j < 10; j++)
+                {
+                    ws.Cells[i, j].PutValue($"R{i}C{j}");
+                }
             }
 
-            // Save the workbook (optional)
-            string outputPath = "DisplayRangeDemo.xlsx";
-            try
+            // Define the visible display range (e.g., B2:E6)
+            CellArea displayArea = new CellArea
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
-            }
-            catch (Exception saveEx)
+                StartRow = 1,      // Row index is zero‑based (B2 starts at row 1)
+                StartColumn = 1,   // Column index is zero‑based (B column is 1)
+                EndRow = 5,        // Row 6 -> index 5
+                EndColumn = 4      // Column E -> index 4
+            };
+
+            // Set the print area as an alternative to display range (ViewOptions not available in this version)
+            ws.PageSetup.PrintArea = "B2:E6";
+
+            // Enumerate only cells within the defined range
+            for (int row = displayArea.StartRow; row <= displayArea.EndRow; row++)
             {
-                Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                for (int col = displayArea.StartColumn; col <= displayArea.EndColumn; col++)
+                {
+                    Cell cell = ws.Cells[row, col];
+                    // Example processing: output cell address and value
+                    Console.WriteLine($"Cell {cell.Name}: {cell.StringValue}");
+                }
             }
+
+            // {SaveWorkbook}
+            workbook.Save("Result.xlsx");
         }
         catch (Exception ex)
         {

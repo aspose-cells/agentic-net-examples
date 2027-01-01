@@ -1,6 +1,6 @@
-// Title: Create an Excel signature line with a mandatory comment field using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add signature line that requires a comment | How to enforce comments on an Excel signature line with Aspose.Cells .NET | Set AllowComments true for signature line in Aspose.Cells workbook | Add a stamp signature line with mandatory comment using Aspose.Cells C# | Create signature line with required comment box in Excel via Aspose.Cells API
-// Tags: Aspose.Cells AddSignatureLine mandatory comments | C# AllowComments property signature line | Excel signature line stamp type Aspose.Cells | Configure signature line properties Aspose.Cells | Save workbook with signature line Aspose.Cells
+// Title: Create a signature line with a mandatory comment field in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add signature line that requires user comment in Excel | How to enforce mandatory comments on an Excel signature line with Aspose.Cells | C# code to insert a stamp signature line with required comment using Aspose.Cells | Set AllowComments and custom instructions for a signature line in an Aspose.Cells workbook | AddSignatureLine with mandatory comment box in .xlsx via Aspose.Cells .NET
+// Tags: Aspose.Cells AddSignatureLine with comment enforcement | C# stamp signature line in Excel workbook | SignatureLine AllowComments property usage | Custom instructions for Excel signature line | Configure signature line picture size Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -8,13 +8,13 @@ using Aspose.Cells.Drawing;
 
 namespace SignatureLineWithMandatoryComment
 {
-    // The example creates a new Excel workbook, defines a SignatureLine with signer details, enables the mandatory comment box by setting AllowComments to true, configures visual and metadata properties (IsLine, ShowSignedDate, Instructions, Stamp type), adds the line to the worksheet using AddSignatureLine, adjusts its size, and saves the file as SignatureLineWithMandatoryComment.xlsx.
+    // The example creates a new workbook, configures a SignatureLine object with signer details, enables comment enforcement by setting AllowComments and providing custom Instructions, shows the signed date, assigns IDs, selects the Stamp type, renders it as a line, adds it to a specific cell with AddSignatureLine, adjusts the picture dimensions, and saves the workbook as an .xlsx file.
     class Program
     {
         static void Main(string[] args)
         {
             // Path where the resulting workbook will be saved
-            string outputPath = "SignatureLineWithMandatoryComment.xlsx";
+            const string outputPath = "SignatureLineWithComment.xlsx";
 
             try
             {
@@ -22,7 +22,7 @@ namespace SignatureLineWithMandatoryComment
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
 
-                // Create a SignatureLine object and configure its properties
+                // Create and configure the signature line
                 SignatureLine signatureLine = new SignatureLine
                 {
                     // Basic signer information
@@ -30,45 +30,49 @@ namespace SignatureLineWithMandatoryComment
                     Title = "Project Manager",
                     Email = "john.doe@example.com",
 
-                    // Make the line visible in the sheet
-                    IsLine = true,
-
-                    // Require the signer to add comments (mandatory comment field)
+                    // Make comments mandatory by allowing them and providing clear instructions
                     AllowComments = true,
+                    Instructions = "Please sign and add your comments in the comment box. Comments are required.",
 
                     // Show the date when the signature is applied
                     ShowSignedDate = true,
 
-                    // Instructions displayed to the signer
-                    Instructions = "Please sign and add your comments in the comment box.",
-
-                    // Unique identifiers (use new GUIDs for demonstration)
+                    // Unique identifiers for the signature line and provider
                     Id = Guid.NewGuid(),
-                    ProviderId = new Guid("000CD6A4-0000-0000-C000-000000000046"), // Standard Microsoft provider for stamp signatures
-                    SignatureLineType = SignatureType.Stamp
+                    ProviderId = new Guid("000CD6A4-0000-0000-C000-000000000046"), // Standard stamp provider GUID
+
+                    // Define the type of signature line (Stamp in this example)
+                    SignatureLineType = SignatureType.Stamp,
+
+                    // Indicate that this object should be rendered as a line
+                    IsLine = true
                 };
 
                 // Add the signature line to the worksheet.
-                // The AddSignatureLine method returns a Picture object that represents the visual signature line.
-                // Parameters: upper left row, upper left column, the SignatureLine object.
-                Picture picture = worksheet.Shapes.AddSignatureLine(2, 2, signatureLine);
+                // The AddSignatureLine method places the signature line at the specified cell location.
+                // Row and column indices are zero‑based.
+                int upperLeftRow = 2;      // Row 3 (zero‑based)
+                int upperLeftColumn = 1;   // Column B (zero‑based)
 
-                // Optionally adjust the size of the picture (signature line) for better appearance
-                picture.Width = 200;   // width in pixels
-                picture.Height = 50;   // height in pixels
+                // The method returns a Picture object that represents the visual signature line.
+                Picture signaturePicture = worksheet.Shapes.AddSignatureLine(upperLeftRow, upperLeftColumn, signatureLine);
 
-                // Save the workbook to the specified file
+                // Optionally adjust the size of the signature line picture
+                signaturePicture.Width = 200;   // pixels
+                signaturePicture.Height = 50;   // pixels
+
+                // Save the workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("Signature line added with mandatory comment field (AllowComments = true).");
+                Console.WriteLine("Signature line added with mandatory comment instructions.");
             }
             catch (Exception ex)
             {
                 // Output any errors that occur during processing
-                Console.WriteLine("An error occurred while creating the signature line:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An error occurred while creating the signature line:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

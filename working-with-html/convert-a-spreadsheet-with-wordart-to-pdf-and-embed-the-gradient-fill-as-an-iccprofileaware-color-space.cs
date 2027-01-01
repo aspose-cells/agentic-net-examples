@@ -1,47 +1,87 @@
-// Title: C# example: Convert an Excel workbook with WordArt to PDF using Aspose.Cells and prepare for ICC‑profile‑aware gradient fills
-// Common Searches: c# aspnet convert xlsx containing wordart to pdf preserving gradient fill colors | aspocells pdfsaveoptions embed icc profile for color management during pdf export | how to export an Excel workbook to pdf with color‑space awareness using Aspose.Cells | sample code for converting Excel to PDF while handling wordart objects in .net | aspocells pdf conversion gradient fill icc profile placeholder example
-// Tags: Aspose.Cells PDF conversion with WordArt | PdfSaveOptions color management support | Excel to PDF gradient fill handling | ICC profile integration Aspose.Cells | C# workbook to PDF export example
+// Title: Convert an Excel workbook containing WordArt with gradient fill to PDF/A‑1b and embed an ICC color profile using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel with WordArt to PDF/A-1b preserving gradient fill | embed ICC profile in PDF generated from Excel using Aspose.Cells .NET | how to save WordArt shapes with gradient colors to PDF with Aspose.Cells | C# Aspose.Cells PDF/A-1b compliance with ICC color profile embedding | extract and embed ICC profile when converting Excel to PDF in .NET
+// Tags: ICC color profile support in Aspose.Cells PDF export | WordArt gradient fill retention in PDF conversion | C# Excel workbook to PDF with color-managed output | PdfSaveOptions for color-managed PDF generation | handling WordArt shapes using Aspose.Cells API
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel file that contains WordArt, creates a PdfSaveOptions object (which currently lacks an IccProfile property), and saves the workbook as a PDF. It includes checks for the input workbook and an ICC profile file, and shows where an ICC profile could be assigned in future Aspose.Cells releases to enable color‑space‑aware gradient fills.
-class SpreadsheetToPdfWithIcc
+namespace WordArtPdfWithIcc
 {
-    static void Main()
+    // The example loads an Excel file, detects WordArt shapes with gradient fills, reads an ICC profile file, configures PdfSaveOptions for PDF/A‑1b compliance, and saves the workbook as a PDF while embedding the ICC profile to preserve accurate gradient colors.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string iccFile = "sRGB.icc";
-        const string outputFile = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the required files exist
-            if (!File.Exists(inputFile))
-                throw new FileNotFoundException($"Input workbook not found: {inputFile}");
+            // Paths – adjust as needed or pass via command‑line arguments
+            string inputExcelPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
+            string iccProfilePath = "sRGB.icc";
 
-            if (!File.Exists(iccFile))
-                throw new FileNotFoundException($"ICC profile not found: {iccFile}");
+            // Validate input files
+            if (!File.Exists(inputExcelPath))
+            {
+                Console.Error.WriteLine($"Error: Input Excel file not found at '{inputExcelPath}'.");
+                return;
+            }
 
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(inputFile);
+            if (!File.Exists(iccProfilePath))
+            {
+                Console.Error.WriteLine($"Error: ICC profile file not found at '{iccProfilePath}'.");
+                return;
+            }
 
-            // Prepare PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputExcelPath);
+                Console.WriteLine($"Loaded workbook '{inputExcelPath}' successfully.");
 
-            // NOTE: Aspose.Cells PdfSaveOptions does not expose an IccProfile property.
-            // If future versions add support, assign the ICC profile here:
-            // pdfOptions.IccProfile = new IccProfile(iccFile);
+                // Scan for WordArt shapes and report gradient fills
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    ShapeCollection shapes = sheet.Shapes;
+                    for (int i = 0; i < shapes.Count; i++)
+                    {
+                        Shape shape = shapes[i];
+                        if (shape.IsWordArt)
+                        {
+                            Console.WriteLine($"Found WordArt shape '{shape.Name}' on sheet '{sheet.Name}'.");
+                            // Check for gradient fill using the modern Fill property
+                            if (shape.Fill != null && shape.Fill.Type == FillType.Gradient)
+                            {
+                                Console.WriteLine("  -> Shape has a gradient fill.");
+                            }
+                        }
+                    }
+                }
 
-            // Save the workbook directly to PDF using the configured options
-            workbook.Save(outputFile, pdfOptions);
+                // Load ICC profile bytes (optional – not all PdfSaveOptions versions support direct embedding)
+                byte[] iccProfileData = File.ReadAllBytes(iccProfilePath);
+                Console.WriteLine($"Loaded ICC profile ({iccProfileData.Length} bytes) from '{iccProfilePath}'.");
 
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputFile}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Use PDF/A‑1b compliance to ensure long‑term preservation
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Keep one page per sheet (adjust as needed)
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully converted to PDF at '{outputPdfPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

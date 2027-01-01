@@ -1,63 +1,129 @@
-// Title: Check that workbook core properties stay unchanged after adding custom document properties with Aspose.Cells for .NET
-// Common Searches: how to keep workbook core metadata unchanged when adding custom document properties using Aspose.Cells C# | Aspose.Cells C# verify that Title, Author, Subject are not altered after inserting custom properties | preserve Excel file core properties while adding custom document properties in .NET | C# code to compare original workbook properties after adding custom properties with Aspose.Cells | ensure core properties remain the same after adding custom document properties in an Aspose.Cells workbook
-// Tags: add custom document properties Aspose.Cells | check workbook core metadata unchanged | compare original workbook properties after custom property insertion | preserve Excel core properties when adding custom properties .NET | validate workbook metadata integrity Aspose.Cells
-
 using System;
+using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example creates a new Workbook, optionally sets core properties, adds custom document properties (ProjectId, Reviewed, Notes), and saves the file. Commented sections show how to store original core property values and verify that they remain unchanged after the custom properties are added.
-class Program
+namespace AsposeCellsCustomPropertyVerification
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // 1. Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Set some core properties (available in newer Aspose.Cells versions)
-            // If the current version does not support WorkbookProperties, these lines can be omitted.
-            // Uncomment the following lines if your Aspose.Cells version includes WorkbookProperties.
-            /*
-            workbook.WorkbookProperties.Title = "Sample Workbook";
-            workbook.WorkbookProperties.Author = "Jane Doe";
-            workbook.WorkbookProperties.Subject = "Demo";
-            workbook.WorkbookProperties.Keywords = "Aspose, Cells";
+                // 2. Set some core (built‑in) document properties to known values
+                // These are considered the "core" properties of the workbook.
+                workbook.BuiltInDocumentProperties["Author"].Value = "John Doe";
+                workbook.BuiltInDocumentProperties["Title"].Value = "Sample Workbook";
+                workbook.BuiltInDocumentProperties["Subject"].Value = "Demo of Core Property Verification";
 
-            // Store original core property values for later verification
-            string originalTitle = workbook.WorkbookProperties.Title;
-            string originalAuthor = workbook.WorkbookProperties.Author;
-            string originalSubject = workbook.WorkbookProperties.Subject;
-            string originalKeywords = workbook.WorkbookProperties.Keywords;
-            */
+                // Capture the original core property values in a dictionary for later comparison
+                var originalCoreProperties = CaptureCoreProperties(workbook);
 
-            // Add custom document properties
-            workbook.CustomDocumentProperties.Add("ProjectId", 12345);
-            workbook.CustomDocumentProperties.Add("Reviewed", true);
-            workbook.CustomDocumentProperties.Add("Notes", "Initial version");
+                // 3. Add custom document properties
+                // Custom properties are stored separately from built‑in properties.
+                CustomDocumentPropertyCollection customProps = workbook.CustomDocumentProperties;
+                customProps.Add("Project", "Aspose.Cells Demo");
+                customProps.Add("Version", "1.0.0");
+                customProps.Add("Reviewed", true);
+                customProps.Add("ReviewDate", DateTime.UtcNow);
 
-            // Verify that core properties remain unchanged (if core properties are set)
-            /*
-            bool titleUnchanged = originalTitle == workbook.WorkbookProperties.Title;
-            bool authorUnchanged = originalAuthor == workbook.WorkbookProperties.Author;
-            bool subjectUnchanged = originalSubject == workbook.WorkbookProperties.Subject;
-            bool keywordsUnchanged = originalKeywords == workbook.WorkbookProperties.Keywords;
+                // 4. Verify that core properties have not changed after adding custom properties
+                var afterAddCoreProperties = CaptureCoreProperties(workbook);
+                bool allMatch = CompareCoreProperties(originalCoreProperties, afterAddCoreProperties, out List<string> mismatches);
 
-            Console.WriteLine("Core properties verification:");
-            Console.WriteLine($"Title unchanged: {titleUnchanged}");
-            Console.WriteLine($"Author unchanged: {authorUnchanged}");
-            Console.WriteLine($"Subject unchanged: {subjectUnchanged}");
-            Console.WriteLine($"Keywords unchanged: {keywordsUnchanged}");
-            */
+                if (allMatch)
+                {
+                    Console.WriteLine("Verification succeeded: Core (built‑in) properties remain unchanged after adding custom properties.");
+                }
+                else
+                {
+                    Console.WriteLine("Verification FAILED: The following core properties have changed:");
+                    foreach (var msg in mismatches)
+                    {
+                        Console.WriteLine("  - " + msg);
+                    }
+                    // Exit with non‑zero code to indicate failure
+                    Environment.Exit(1);
+                }
 
-            // Save the workbook (optional)
-            string outputPath = "CustomPropertiesDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                // 5. Save the workbook (optional, just to demonstrate that the file is valid)
+                string outputPath = "Workbook_With_CustomProperties.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
+                Environment.Exit(1);
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Captures a snapshot of the most common built‑in document properties.
+        /// </summary>
+        private static Dictionary<string, object> CaptureCoreProperties(Workbook wb)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            BuiltInDocumentPropertyCollection builtIn = wb.BuiltInDocumentProperties;
+
+            // List of properties we care about for this verification.
+            // Add or remove names as needed.
+            string[] propertyNames = new[]
+            {
+                "Author",
+                "Title",
+                "Subject",
+                "Keywords",
+                "Comments",
+                "Last Author",
+                "Creation Date",
+                "Last Save Time",
+                "Revision Number"
+            };
+
+            foreach (string name in propertyNames)
+            {
+                DocumentProperty prop = builtIn[name];
+                // Some properties may be null if not set; store as null.
+                dict[name] = prop?.Value;
+            }
+
+            return dict;
+        }
+
+        /// <summary>
+        /// Compares two snapshots of core properties and returns true if they are identical.
+        /// </summary>
+        private static bool CompareCoreProperties(
+            Dictionary<string, object> before,
+            Dictionary<string, object> after,
+            out List<string> mismatchedProperties)
+        {
+            mismatchedProperties = new List<string>();
+
+            foreach (var kvp in before)
+            {
+                string name = kvp.Key;
+                object beforeValue = kvp.Value;
+                object afterValue = after.ContainsKey(name) ? after[name] : null;
+
+                // Use Equals with null handling
+                bool equal = (beforeValue == null && afterValue == null) ||
+                             (beforeValue != null && beforeValue.Equals(afterValue));
+
+                if (!equal)
+                {
+                    mismatchedProperties.Add(
+                        $"Property \"{name}\": before = \"{beforeValue ?? "null"}\", after = \"{afterValue ?? "null"}\"");
+                }
+            }
+
+            return mismatchedProperties.Count == 0;
         }
     }
 }

@@ -1,66 +1,108 @@
-// Title: Convert a ListObject to a regular range while preserving the first three rows' formatting and save as ODS using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# convert ListObject to range preserving row styles | how to keep cell formatting when removing an Excel table with Aspose.Cells | save workbook as ODS after converting Excel table to range using Aspose.Cells | C# Aspose.Cells convert table to range without losing formatting | preserve first three rows formatting when converting ListObject to range Aspose.Cells
-// Tags: ListObject to range conversion Aspose.Cells | retain row styles during table conversion | save workbook as ODS format C# | apply background style to rows Aspose.Cells | convert Excel table to regular range Aspose.Cells
+// Title: Convert an Excel ListObject to a regular range while keeping the first three rows' formatting and export as ODS using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert ListObject to range preserving row formatting | how to keep header row styles when converting an Excel table to a range with Aspose.Cells | save workbook as ODS after converting a table to a range using Aspose.Cells .NET | TableToRangeOptions example for preserving first rows style in Aspose.Cells | C# Aspose.Cells export OpenDocument Spreadsheet after table conversion
+// Tags: ListObject to range conversion Aspose.Cells | retain first rows style Aspose.Cells | save workbook as ODS format Aspose.Cells | TableToRangeOptions example C# | apply bold yellow style to table rows Aspose.Cells
 
 using System;
-using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a workbook, fills a 5x3 range, adds a ListObject table, applies a light‑blue background to the first three rows, converts the table back to a normal range while keeping the applied styles, and finally saves the file as an ODS document.
-class Program
+namespace TableToRangePreserveFormatting
 {
-    static void Main()
+    // The example creates a workbook, fills a 10x5 grid, adds a ListObject (table), applies bold yellow formatting to the first three rows, converts the table to a regular range using TableToRangeOptions while preserving the formatting, and saves the result as an ODS file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate sample data (5 rows x 3 columns)
-            for (int row = 0; row < 5; row++)
+            try
             {
-                for (int col = 0; col < 3; col++)
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // 2. Populate sample data (10 rows, 5 columns)
+                int totalRows = 10;
+                int totalCols = 5;
+
+                // Header row
+                for (int col = 0; col < totalCols; col++)
                 {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                    cells[0, col].PutValue($"Header {col + 1}");
                 }
+
+                // Data rows
+                for (int row = 1; row < totalRows; row++)
+                {
+                    for (int col = 0; col < totalCols; col++)
+                    {
+                        cells[row, col].PutValue($"R{row}C{col + 1}");
+                    }
+                }
+
+                // 3. Add a ListObject (table) covering the data range
+                int firstRow = 0;
+                int firstCol = 0;
+                int lastRow = totalRows - 1;
+                int lastCol = totalCols - 1;
+
+                int tableIndex = worksheet.ListObjects.Add(firstRow, firstCol, lastRow, lastCol, true);
+                ListObject table = worksheet.ListObjects[tableIndex];
+                // Optional: set a name for the table if the API version supports it
+                // table.Name = "SampleTable";
+
+                // 4. Apply distinct formatting to the first three rows of the table
+                Style firstThreeRowsStyle = workbook.CreateStyle();
+                firstThreeRowsStyle.Font.IsBold = true;
+                firstThreeRowsStyle.ForegroundColor = System.Drawing.Color.LightYellow;
+                firstThreeRowsStyle.Pattern = BackgroundType.Solid;
+
+                // Apply the style to rows 0,1,2 (relative to the table)
+                for (int r = 0; r < 3; r++)
+                {
+                    int absoluteRow = firstRow + r;
+                    for (int c = 0; c < totalCols; c++)
+                    {
+                        cells[absoluteRow, c].SetStyle(firstThreeRowsStyle);
+                    }
+                }
+
+                // 5. Convert the table to a range while preserving the formatting of the first three rows
+                TableToRangeOptions options = new TableToRangeOptions
+                {
+                    LastRow = lastRow // Convert the whole table
+                };
+
+                // Perform conversion
+                table.ConvertToRange(options);
+
+                // Reapply the saved style to the first three rows after conversion
+                for (int r = 0; r < 3; r++)
+                {
+                    int absoluteRow = firstRow + r;
+                    for (int c = 0; c < totalCols; c++)
+                    {
+                        cells[absoluteRow, c].SetStyle(firstThreeRowsStyle);
+                    }
+                }
+
+                // 6. Save the workbook as an ODS file
+                string outputPath = "TableConvertedToRange.ods";
+
+                // Ensure the directory exists (optional safety)
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Ods);
+                Console.WriteLine($"Workbook successfully saved as ODS: {outputPath}");
             }
-
-            // Add a table (ListObject) covering the data range A1:C5
-            int firstRow = 0, firstCol = 0, totalRows = 5, totalCols = 3;
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstCol,
-                firstRow + totalRows - 1, firstCol + totalCols - 1, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-
-            // Set a display name for the table (Name property may not be available in some versions)
-            table.DisplayName = "SampleTable";
-
-            // Apply formatting to the first three rows of the table
-            Style style = workbook.CreateStyle();
-            style.ForegroundColor = Color.LightBlue;
-            style.Pattern = BackgroundType.Solid;
-            StyleFlag flag = new StyleFlag { CellShading = true };
-
-            for (int r = 0; r < 3; r++)
+            catch (Exception ex)
             {
-                for (int c = 0; c < totalCols; c++)
-                {
-                    sheet.Cells[r, c].SetStyle(style, flag);
-                }
+                Console.WriteLine($"Error: {ex.Message}");
             }
-
-            // Convert the table back to a normal range while preserving formatting
-            table.ConvertToRange();
-
-            // Save the workbook as ODS
-            workbook.Save("ConvertedTable.ods", SaveFormat.Ods);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

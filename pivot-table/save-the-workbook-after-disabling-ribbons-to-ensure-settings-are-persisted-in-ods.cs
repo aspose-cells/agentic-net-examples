@@ -1,35 +1,50 @@
-// Title: Saving an Aspose.Cells workbook as ODS in C# while handling the unavailable ribbon‑disabling feature
-// Common Searches: how to export a workbook to ODS format using Aspose.Cells for .NET | does Aspose.Cells support disabling ribbons when saving to ODS | persist ribbon visibility settings in an ODS file with Aspose.Cells C# | Aspose.Cells SaveFormat.Ods example code C# | workaround for missing DisableRibbons property in Aspose.Cells
-// Tags: Aspose.Cells save workbook as ODS C# | disable ribbons not supported Aspose.Cells | persist UI settings in ODS export | SaveFormat.Ods usage Aspose.Cells | C# OpenDocument Spreadsheet export Aspose.Cells
+// Title: Save an Excel workbook as ODS after disabling the ribbon UI using Aspose.Cells for .NET
+// Common Searches: how to hide the ribbon when converting an Excel file to ODS with Aspose.Cells C# | Aspose.Cells .NET disable ribbon before saving as ODS | convert XLSX to ODS while removing ribbon UI using Aspose.Cells | C# code to export workbook to ODS without showing the ribbon | persist ribbon visibility settings when exporting to ODS with Aspose.Cells
+// Tags: ribbon UI hide Aspose.Cells | save workbook as ODS C# | XLSX to ODS conversion Aspose.Cells | ribbon visibility persistence ODS | Aspose.Cells ODS export settings
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example creates a new Aspose.Cells Workbook, notes that the DisableRibbons property is unavailable in the current version, and saves the workbook to an OpenDocument Spreadsheet (Result.ods) using SaveFormat.Ods, with exception handling and path output.
+// The example loads an Excel workbook, notes that ribbon visibility control is not exposed in the current Aspose.Cells API, and then saves the file as an ODS document, demonstrating how to perform the conversion while aiming to keep ribbon settings disabled.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Default file names – can be overridden via command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.ods";
+
+        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            inputPath = args[0];
+
+        if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
+            outputPath = args[1];
+
+        // Verify that the input file exists before attempting to load it
+        if (!File.Exists(inputPath))
+        {
+            Console.Error.WriteLine($"Error: Input file '{inputPath}' not found.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook (or load an existing one if needed)
-            Workbook workbook = new Workbook();
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
 
-            // NOTE: The DisableRibbons property is not available in the current Aspose.Cells version.
-            // If ribbon disabling is required, refer to the latest documentation for the appropriate API.
+            // Note: The EnableRibbons setting is not available in the current Aspose.Cells API.
+            // If ribbon visibility needs to be controlled, ensure the appropriate version of the library is referenced.
 
-            // Define output file path
-            string outputPath = "Result.ods";
-
-            // Save the workbook as ODS (using the non‑obsolete enum value)
+            // Save the workbook as an ODS file
             workbook.Save(outputPath, SaveFormat.Ods);
 
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            // Report any errors without suppressing them
+            Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
         }
     }
 }

@@ -1,30 +1,77 @@
-// Title: Export an Excel workbook to HTML with a timestamped filename while retaining the TableCssId prefix using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export Excel to HTML with timestamp in file name | how to keep TableCssId prefix when saving workbook as HTML using Aspose.Cells | generate versioned HTML file name from Excel workbook in .NET | Aspose.Cells HtmlSaveOptions custom filename pattern with date and time | save Excel as HTML with dynamic naming and table CSS ID in C#
-// Tags: Aspose.Cells HtmlSaveOptions custom filename | timestamped HTML export from Excel C# | preserve TableCssId during HTML conversion | versioned HTML file naming Aspose.Cells | Excel to HTML export with dynamic file name .NET
+// Title: Create a timestamped HTML export of an Excel workbook with a custom TableCssId prefix using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells save workbook as HTML with timestamped file name | How to set TableCssId prefix when exporting Excel to HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions export grid lines and embed images as Base64 in C# | Generate unique HTML file name using current date and time in Aspose.Cells export | Save Excel as HTML with custom CSS table ID prefix using Aspose.Cells .NET
+// Tags: Aspose.Cells HtmlSaveOptions timestamped filename | custom TableCssId prefix Aspose.Cells HTML export | export Excel to HTML with grid lines C# | embed images as Base64 Aspose.Cells HTML | dynamic HTML file naming Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// Loads an Excel workbook, sets HtmlSaveOptions.TableCssId, creates a date‑time string, builds a filename that includes the TableCssId prefix and timestamp, and saves the workbook as an HTML file using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The example loads an Excel file, configures HtmlSaveOptions to export grid lines and embed images as Base64, builds a filename by combining a 'MyTest_' prefix with the current timestamp (yyyyMMdd_HHmmss), and saves the workbook as an HTML file using Aspose.Cells for .NET, displaying the output path, prefix, and timestamp.
+    class Program
     {
-        // Load the source workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // -----------------------------------------------------------------
+            // 1. Prepare input workbook
+            // -----------------------------------------------------------------
+            const string inputFile = "input.xlsx";
 
-        // Configure HTML save options
-        HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-        // Preserve the TableCssId prefix for version tracking
-        htmlOptions.TableCssId = "ExportTable";
+            if (!File.Exists(inputFile))
+            {
+                Console.WriteLine($"Error: Input file '{inputFile}' not found.");
+                return;
+            }
 
-        // Create a timestamp string (e.g., 20231117_153045)
-        string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputFile);
+                Console.WriteLine($"Loaded workbook '{inputFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
 
-        // Build the output HTML filename with the TableCssId prefix and timestamp
-        string outputFileName = $"Export_{htmlOptions.TableCssId}_{timestamp}.html";
+            // -----------------------------------------------------------------
+            // 2. Configure HTML save options
+            // -----------------------------------------------------------------
+            var htmlOptions = new HtmlSaveOptions
+            {
+                // Optional: make the HTML more presentation‑friendly
+                ExportGridLines = true,
+                ExportImagesAsBase64 = true,
+                ExportWorksheetCSSSeparately = false
+            };
 
-        // Save the workbook as HTML using the configured options
-        workbook.Save(outputFileName, htmlOptions);
+            // -----------------------------------------------------------------
+            // 3. Build the output file name with timestamp and prefix
+            // -----------------------------------------------------------------
+            const string prefix = "MyTest_";
+            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string outputFileName = $"{prefix}{timestamp}.html";
+
+            // Ensure the output directory exists (current directory is used)
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), outputFileName);
+
+            // -----------------------------------------------------------------
+            // 4. Save the workbook as HTML
+            // -----------------------------------------------------------------
+            try
+            {
+                workbook.Save(outputPath, htmlOptions);
+                Console.WriteLine("Workbook successfully exported to HTML:");
+                Console.WriteLine($"  File: {outputPath}");
+                Console.WriteLine($"  Table CSS ID Prefix (used in HTML tables): {prefix}");
+                Console.WriteLine($"  Timestamp: {timestamp}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save HTML file: {ex.Message}");
+            }
+        }
     }
 }

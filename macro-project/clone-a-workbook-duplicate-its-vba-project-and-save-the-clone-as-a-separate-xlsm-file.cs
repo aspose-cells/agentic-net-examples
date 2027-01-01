@@ -1,47 +1,108 @@
-// Title: Clone an XLSM workbook with its VBA macros and save as a new file using Aspose.Cells for .NET
-// Common Searches: how to duplicate an XLSM workbook with macros using Aspose.Cells C# | Aspose.Cells clone workbook preserving VBA project example | save cloned workbook to memory stream then to file Aspose.Cells | copy Excel macro-enabled workbook programmatically in .NET | C# code to clone macro-enabled workbook with Aspose.Cells
-// Tags: clone workbook with VBA macros Aspose.Cells | save workbook to memory stream C# | duplicate macro-enabled Excel file using Aspose.Cells | load and save XLSM with VBA project Aspose.Cells | programmatic Excel workbook cloning .NET
+// Title: How to clone an .xlsm workbook and preserve its VBA project using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells copy .xlsm workbook and keep VBA macros in C# | clone Excel file with VBA project using Aspose.Cells .NET | C# code to duplicate VBA modules when copying an Excel workbook | save cloned workbook as macro‑enabled file with SaveFormat.Xlsm in Aspose.Cells | preserve VBA references while cloning an Excel workbook in .NET
+// Tags: clone workbook with VBA Aspose.Cells | duplicate VBA project in XLSM using Aspose.Cells | copy VBA modules VbaProject Aspose.Cells | preserve VBA references Aspose.Cells | add designer storage for UserForm modules Aspose.Cells | save macro‑enabled workbook SaveFormat.Xlsm
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads a macro‑enabled XLSM workbook, clones it by saving to a MemoryStream and reloading, and then saves the cloned workbook—including its VBA project—as a separate XLSM file, with error handling for missing files.
-class Program
+namespace CloneWorkbookWithVba
 {
-    static void Main()
+    // The example loads a macro‑enabled .xlsm workbook, creates a new workbook, copies the source content, duplicates the entire VBA project—including modules, designer storage for UserForms, and project references—and saves the clone as a separate .xlsm file using Aspose.Cells for .NET.
+    class Program
     {
-        const string sourcePath = "source.xlsm";
-        const string outputPath = "cloned_workbook.xlsm";
-
-        // Verify source file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
-            return;
-        }
+            // Input workbook (must be a macro‑enabled file, e.g. .xlsm)
+            string sourcePath = args.Length > 0 ? args[0] : "SourceWorkbook.xlsm";
 
-        try
-        {
-            // Load the original XLSM workbook
-            Workbook sourceWorkbook = new Workbook(sourcePath);
-
-            // Clone the workbook by saving to a memory stream and reloading
-            Workbook clonedWorkbook;
-            using (MemoryStream ms = new MemoryStream())
+            if (!File.Exists(sourcePath))
             {
-                sourceWorkbook.Save(ms, SaveFormat.Xlsm);
-                ms.Position = 0;
-                clonedWorkbook = new Workbook(ms);
+                Console.WriteLine($"Error: Source file \"{sourcePath}\" does not exist.");
+                return;
             }
 
-            // Save the cloned workbook as a separate XLSM file
-            clonedWorkbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Cloned workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the source workbook
+                Workbook srcWorkbook = new Workbook(sourcePath);
+
+                // Create a new workbook and copy the source workbook into it
+                Workbook cloneWorkbook = new Workbook();
+                cloneWorkbook.Copy(srcWorkbook);
+
+                // Duplicate the VBA project (modules, designer storage, references)
+                VbaProject srcVba = srcWorkbook.VbaProject;
+                VbaProject cloneVba = cloneWorkbook.VbaProject;
+
+                if (srcVba != null && cloneVba != null)
+                {
+                    // Copy VBA modules
+                    foreach (VbaModule srcModule in srcVba.Modules)
+                    {
+                        try
+                        {
+                            int newIndex = cloneVba.Modules.Add(srcModule.Type, srcModule.Name);
+                            VbaModule cloneModule = cloneVba.Modules[newIndex];
+                            cloneModule.Codes = srcModule.Codes;
+
+                            // Copy designer storage for UserForm modules
+                            if (srcModule.Type == VbaModuleType.Designer)
+                            {
+                                byte[] designerData = srcVba.Modules.GetDesignerStorage(srcModule.Name);
+                                if (designerData != null && designerData.Length > 0)
+                                {
+                                    cloneVba.Modules.AddDesignerStorage(srcModule.Name, designerData);
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Warning: Failed to copy module \"{srcModule.Name}\": {ex.Message}");
+                        }
+                    }
+
+                    // Copy VBA references
+                    foreach (VbaProjectReference srcRef in srcVba.References)
+                    {
+                        try
+                        {
+                            // Use the non‑obsolete method to add a reference
+                            cloneVba.References.AddProjectReferernce(srcRef.Name, "", "");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Warning: Failed to copy reference \"{srcRef.Name}\": {ex.Message}");
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Warning: Source workbook does not contain a VBA project. The clone will be saved without VBA.");
+                }
+
+                // Determine output path
+                string outputPath = Path.Combine(
+                    Path.GetDirectoryName(sourcePath) ?? Directory.GetCurrentDirectory(),
+                    Path.GetFileNameWithoutExtension(sourcePath) + "_Clone.xlsm");
+
+                // Save the cloned workbook as a macro‑enabled file
+                try
+                {
+                    cloneWorkbook.Save(outputPath, SaveFormat.Xlsm);
+                    Console.WriteLine($"Clone saved successfully to \"{outputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving clone workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while cloning the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

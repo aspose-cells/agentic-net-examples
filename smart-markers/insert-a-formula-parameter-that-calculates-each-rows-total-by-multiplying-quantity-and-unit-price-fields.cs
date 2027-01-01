@@ -1,45 +1,67 @@
-// Title: Insert a row‑specific total formula (Quantity × UnitPrice) into an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: how to add a formula that multiplies two columns for each row in Aspose.Cells C# | Aspose.Cells C# set cell formula dynamically based on row number | calculate total column from quantity and unit price using Aspose.Cells .NET | programmatically write =B3*C3 formulas to Excel with Aspose.Cells | loop through rows and assign formulas in Aspose.Cells workbook C#
-// Tags: Aspose.Cells total column formula generation | C# row-wise formula assignment Excel | Excel cell formula creation Aspose.Cells | quantity unitprice multiplication Aspose.Cells | automated Excel formula insertion .NET
+// Title: Insert a per‑row multiplication formula (Quantity × Unit Price) into an Excel worksheet using Aspose.Cells for C#
+// Common Searches: how to add a multiplication formula to each row with Aspose.Cells C# | Aspose.Cells C# set formula for total column based on quantity and unit price | programmatically calculate total column in Excel using Aspose.Cells .NET | using CellsHelper to build A1 addresses for formulas in Aspose.Cells | apply per‑row formulas and evaluate them with Aspose.Cells C#
+// Tags: insert per-row multiplication formula Aspose.Cells | calculate total column Excel Aspose.Cells C# | A1 address generation CellsHelper Aspose.Cells | evaluate formulas workbook.CalculateFormula Aspose.Cells | set cell formula programmatically .NET | populate random data Aspose.Cells example
 
+using System;
 using Aspose.Cells;
 
-// The example loads an existing workbook, identifies the Quantity (B), Unit Price (C), and Total (D) columns, iterates over each data row, builds a row‑specific formula like =B3*C3, assigns it to the Total cell, and saves the updated Excel file.
-class Program
+namespace AsposeCellsFormulaExample
 {
-    static void Main()
+    // The example creates a new workbook, adds Quantity, Unit Price, and Total headers, fills random data, inserts a per‑row formula that multiplies Quantity by Unit Price using A1‑style addresses, evaluates all formulas, and saves the file as FormulaTotalExample.xlsx.
+    class Program
     {
-        // Load the existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Define column indexes:
-        // Quantity column -> B (index 1)
-        // Unit Price column -> C (index 2)
-        // Total column -> D (index 3)
-        int quantityCol = 1;
-        int unitPriceCol = 2;
-        int totalCol = 3;
-
-        // Determine the range of rows that contain data.
-        // Assuming the first row (0) holds headers, start from row 1.
-        int startRow = 1;
-        int lastRow = sheet.Cells.MaxDataRow; // last row with data
-
-        // Insert the formula for each data row.
-        for (int row = startRow; row <= lastRow; row++)
+        static void Main(string[] args)
         {
-            // Build the formula string for the current row.
-            // Example for row 2 (Excel row 3): =B3*C3
-            string formula = $"=B{row + 1}*C{row + 1}";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Assign the formula to the Total cell.
-            sheet.Cells[row, totalCol].Formula = formula;
+            // Define column indexes
+            const int quantityCol = 0;   // Column A
+            const int unitPriceCol = 1; // Column B
+            const int totalCol = 2;     // Column C
+
+            // Write header row
+            cells[0, quantityCol].PutValue("Quantity");
+            cells[0, unitPriceCol].PutValue("Unit Price");
+            cells[0, totalCol].PutValue("Total");
+
+            // Sample data rows (you can adjust the number of rows as needed)
+            int dataRowCount = 5;
+            Random rnd = new Random();
+
+            for (int i = 1; i <= dataRowCount; i++)
+            {
+                // Random quantity between 1 and 20
+                int quantity = rnd.Next(1, 21);
+                // Random unit price between 5.0 and 50.0
+                double unitPrice = Math.Round(rnd.NextDouble() * 45 + 5, 2);
+
+                cells[i, quantityCol].PutValue(quantity);
+                cells[i, unitPriceCol].PutValue(unitPrice);
+            }
+
+            // Insert formula for each data row to calculate Total = Quantity * Unit Price
+            for (int i = 1; i <= dataRowCount; i++)
+            {
+                // Build the A1‑style address for the current row
+                string quantityCell = CellsHelper.CellIndexToName(quantityCol, i);
+                string unitPriceCell = CellsHelper.CellIndexToName(unitPriceCol, i);
+                // Set the formula in the Total column
+                cells[i, totalCol].Formula = $"={quantityCell}*{unitPriceCell}";
+            }
+
+            // Calculate all formulas so that the Total column contains actual values
+            workbook.CalculateFormula();
+
+            // Save the workbook to a file
+            string outputPath = "FormulaTotalExample.xlsx";
+            workbook.Save(outputPath);
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine("Press any key to exit.");
+            Console.ReadKey();
         }
-
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
     }
 }

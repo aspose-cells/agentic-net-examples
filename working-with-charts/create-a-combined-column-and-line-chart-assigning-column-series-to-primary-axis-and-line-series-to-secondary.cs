@@ -1,14 +1,14 @@
-// Title: Create a combined column and line chart with primary and secondary axes in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create combined column and line chart with secondary axis | How to add a line series on the secondary axis in an Aspose.Cells mixed chart | Set column series to primary axis and line series to secondary axis using Aspose.Cells | C# Aspose.Cells mixed chart axis configuration example | Generate a column‑line chart with separate axes in Aspose.Cells .NET
-// Tags: column line mixed chart Aspose.Cells | secondary axis line series Aspose.Cells | primary axis column series Aspose.Cells | chart axis titles Aspose.Cells | save chart as XLSX Aspose.Cells
+// Title: Create a combined column and line chart with primary and secondary axes using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create mixed column and line chart with secondary axis | How to assign a line series to the secondary axis in an Aspose.Cells chart | C# example for combined column and line chart in Excel using Aspose.Cells | Set PlotOnSecondAxis for line series in Aspose.Cells .NET | Generate sales and profit margin chart with column and line series using Aspose.Cells
+// Tags: Aspose.Cells combined column line chart | C# mixed chart secondary axis Aspose.Cells | PlotOnSecondAxis property Aspose.Cells | Excel column series primary axis Aspose.Cells | Line series secondary axis Aspose.Cells | Create mixed chart .NET Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace CombinedColumnLineChartDemo
+namespace CombinedColumnLineChart
 {
-    // The example creates a new workbook, populates it with monthly sales and growth data, adds a mixed column‑line chart, assigns the column series to the primary axis and the line series to the secondary axis, configures axis and chart titles, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
+    // The sample creates a new workbook, fills it with month, sales, and profit percentage data, adds a mixed column‑line chart, sets the column series to the primary axis and the line series to the secondary axis via the PlotOnSecondAxis property, defines the category axis range, adds a chart title, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
@@ -19,79 +19,59 @@ namespace CombinedColumnLineChartDemo
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // -------------------------------------------------
                 // Populate sample data
-                // -------------------------------------------------
-                // Category (X‑axis) values
+                // Column A – Category (e.g., months)
                 sheet.Cells["A1"].PutValue("Month");
                 sheet.Cells["A2"].PutValue("Jan");
                 sheet.Cells["A3"].PutValue("Feb");
                 sheet.Cells["A4"].PutValue("Mar");
                 sheet.Cells["A5"].PutValue("Apr");
-                sheet.Cells["A6"].PutValue("May");
 
-                // Column series data (Primary axis)
+                // Column B – Column series data (e.g., Sales)
                 sheet.Cells["B1"].PutValue("Sales");
                 sheet.Cells["B2"].PutValue(120);
                 sheet.Cells["B3"].PutValue(150);
-                sheet.Cells["B4"].PutValue(170);
-                sheet.Cells["B5"].PutValue(130);
-                sheet.Cells["B6"].PutValue(190);
+                sheet.Cells["B4"].PutValue(180);
+                sheet.Cells["B5"].PutValue(210);
 
-                // Line series data (Secondary axis)
-                sheet.Cells["C1"].PutValue("Growth %");
-                sheet.Cells["C2"].PutValue(5);
-                sheet.Cells["C3"].PutValue(7);
-                sheet.Cells["C4"].PutValue(6);
-                sheet.Cells["C5"].PutValue(8);
-                sheet.Cells["C6"].PutValue(9);
+                // Column C – Line series data (e.g., Profit Margin %)
+                sheet.Cells["C1"].PutValue("Profit %");
+                sheet.Cells["C2"].PutValue(15);
+                sheet.Cells["C3"].PutValue(18);
+                sheet.Cells["C4"].PutValue(20);
+                sheet.Cells["C5"].PutValue(22);
 
-                // -------------------------------------------------
-                // Add a combined chart (Column + Line)
-                // -------------------------------------------------
-                // Add a column chart – this will be the base chart type
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 25, 15);
+                // Add a combined chart (initially as Column)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 15);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Set chart title
-                chart.Title.Text = "Monthly Sales and Growth";
-
-                // -------------------------------------------------
                 // Add the column series (primary axis)
-                // -------------------------------------------------
-                int colSeriesIdx = chart.NSeries.Add("B2:B6", true);
-                Series colSeries = chart.NSeries[colSeriesIdx];
-                colSeries.Name = "Sales";
-                colSeries.Type = ChartType.Column;               // Explicitly set column type
-                colSeries.PlotOnSecondAxis = false;              // Primary axis (default)
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries[0].Name = "Sales";
+                chart.NSeries[0].Type = ChartType.Column; // explicit, though default
 
-                // -------------------------------------------------
                 // Add the line series (secondary axis)
-                // -------------------------------------------------
-                int lineSeriesIdx = chart.NSeries.Add("C2:C6", true);
-                Series lineSeries = chart.NSeries[lineSeriesIdx];
-                lineSeries.Name = "Growth %";
-                lineSeries.Type = ChartType.Line;                // Change to line chart
-                lineSeries.PlotOnSecondAxis = true;              // Plot on secondary axis
+                chart.NSeries.Add("C2:C5", true);
+                Series lineSeries = chart.NSeries[1];
+                lineSeries.Name = "Profit %";
+                lineSeries.Type = ChartType.Line;
+                lineSeries.PlotOnSecondAxis = true; // assign to secondary axis
 
-                // Optional: set primary axis title
-                chart.ValueAxis.Title.Text = "Sales (Units)";
-                chart.SecondValueAxis.Title.Text = "Growth (%)";
+                // Set the category (X) axis data
+                chart.NSeries.CategoryData = "A2:A5";
 
-                // Optional: set category axis title
-                chart.CategoryAxis.Title.Text = "Month";
+                // Optional: give the chart a title
+                chart.Title.Text = "Sales and Profit Margin";
 
-                // -------------------------------------------------
                 // Save the workbook
-                // -------------------------------------------------
                 string outputPath = "CombinedColumnLineChart.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+                Console.WriteLine($"Chart created and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the chart:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

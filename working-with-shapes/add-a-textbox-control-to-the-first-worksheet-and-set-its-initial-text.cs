@@ -1,59 +1,50 @@
-// Title: Create and configure a TextBox shape with initial text on the first worksheet using Aspose.Cells for .NET
-// Common Searches: c# add textbox shape to Aspose.Cells worksheet and set its text | how to set textbox font and placement in Aspose.Cells .NET | Aspose.Cells add TextBox at specific row and column example | move and size textbox with cells using Aspose.Cells C# | save workbook after inserting a textbox shape Aspose.Cells | Aspose.Cells TextBox placement MoveAndSize property usage
-// Tags: Aspose.Cells TextBox shape insertion | Aspose.Cells TextBox initial text setting | Aspose.Cells TextBox font styling | Aspose.Cells TextBox placement MoveAndSize | Aspose.Cells workbook save with shapes
+// Title: Add a formatted TextBox with initial text to the first worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a textbox shape to a worksheet with Aspose.Cells in C# | setting initial text and font properties for an Aspose.Cells TextBox | Aspose.Cells free‑floating textbox placement example C# | specify textbox size and position on a worksheet using Aspose.Cells
+// Tags: add textbox shape Aspose.Cells | set textbox text Aspose.Cells | format textbox font Aspose.Cells | configure free floating placement Aspose.Cells | save workbook with textbox Aspose.Cells XLSX
 
 using System;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace TextBoxDemoApp
+// Creates a new workbook, adds a TextBox to the first worksheet, sets its initial text, applies font styling, configures free‑floating placement, and saves the file as an XLSX workbook.
+class Program
 {
-    // The example creates a new Workbook, accesses the first Worksheet, inserts a TextBox at row 2 column 1 with defined pixel dimensions, assigns the text "Hello, Aspose.Cells!", customizes the font (name, size, bold, color), sets the placement to MoveAndSize so the shape follows cell changes, and saves the file as TextBoxDemo.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
-            {
-                // Create a new workbook.
-                Workbook workbook = new Workbook();
+            // Create a new workbook.
+            Workbook workbook = new Workbook();
 
-                // Get the first worksheet.
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Get the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-                // Add a TextBox to the worksheet.
-                // Parameters: firstRow, firstColumn, width (pixels), height (pixels)
-                // Here we place it starting at row 2 (index 1), column 1 (index 0).
-                int textboxIndex = worksheet.TextBoxes.Add(1, 0, 200, 80);
+            // Add a TextBox to the worksheet.
+            // Parameters: upper left row, upper left column, width (pixels), height (pixels)
+            int textBoxIndex = worksheet.TextBoxes.Add(2, 1, 200, 100);
+            TextBox textBox = worksheet.TextBoxes[textBoxIndex];
 
-                // Retrieve the added TextBox.
-                TextBox textbox = worksheet.TextBoxes[textboxIndex];
+            // Set the initial text of the TextBox.
+            textBox.Text = "Hello, Aspose.Cells TextBox!";
 
-                // Set the initial text of the TextBox.
-                textbox.Text = "Hello, Aspose.Cells!";
+            // Optional: format the text.
+            textBox.Font.Name = "Arial";
+            textBox.Font.Size = 12;
+            textBox.Font.IsBold = true;
+            textBox.Font.Color = Color.Blue;
 
-                // Optional: adjust some visual properties.
-                textbox.Font.Name = "Calibri";
-                textbox.Font.Size = 12;
-                textbox.Font.IsBold = true;
-                textbox.Font.Color = Color.DarkBlue;
+            // Optional: set placement type (free floating means it does not move/size with cells).
+            textBox.Placement = PlacementType.FreeFloating;
 
-                // Set the placement so the textbox moves and resizes with cells.
-                textbox.Placement = PlacementType.MoveAndSize;
-
-                // Save the workbook to a file.
-                string outputPath = "TextBoxDemo.xlsx";
-                workbook.Save(outputPath);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while creating the workbook:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            // Save the workbook.
+            string outputFile = "TextBoxDemo.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,26 +1,74 @@
-// Title: How to freeze the first row and first column (header) in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells freeze first row and column in Excel | keep header row and column visible while scrolling with Aspose.Cells | Aspose.Cells FreezePanes example for freezing top row and left column | freeze panes at A1 using Aspose.Cells .NET API | set frozen panes programmatically in an Excel workbook with C#
-// Tags: Aspose.Cells FreezePanes API C# | freeze top row and left column Excel .NET | programmatic frozen panes Excel workbook | keep header visible scrolling Aspose.Cells | Excel worksheet freeze panes C# example
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// Creates a new Workbook, accesses the first Worksheet, calls FreezePanes(1,1,1,1) to lock the first row and column, and saves the file as FrozenPane.xlsx.
-class Program
+namespace FreezePanesDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : null;
+            string outputPath = "FrozenPanesDemo.xlsx";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            Workbook workbook = null;
 
-        // Freeze the first row and first column (A1 cell)
-        // Parameters: row, column, totalRows, totalColumns (zero‑based indexes)
-        // Setting row = 1 and column = 1 freezes everything above row 1 and left of column 1.
-        sheet.FreezePanes(1, 1, 1, 1);
+            try
+            {
+                if (!string.IsNullOrEmpty(inputPath) && File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    // Create a new workbook when no valid input file is provided
+                    Console.WriteLine("No valid input file supplied. Creating a new workbook.");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
 
-        // Save the workbook to a file
-        workbook.Save("FrozenPane.xlsx");
+                    // Populate some sample data to illustrate the frozen headers
+                    ws.Cells["A1"].PutValue("Header Row");
+                    ws.Cells["B1"].PutValue("Header Column");
+                    for (int row = 2; row <= 20; row++)
+                    {
+                        ws.Cells[row - 1, 0].PutValue($"Row {row - 1}");
+                        ws.Cells[row - 1, 1].PutValue($"Data {row - 1}");
+                    }
+                }
+
+                // Access the first worksheet (or the active one if loaded)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Freeze panes so that the first row and first column stay visible.
+                // Parameters: row index, column index, number of frozen rows, number of frozen columns.
+                // Row and column indices are zero‑based. To freeze the top row and left column,
+                // we set the freeze point at cell B2 (row=1, column=1) and freeze 1 row and 1 column.
+                Console.WriteLine("Applying FreezePanes to keep first row and column visible...");
+                worksheet.FreezePanes(1, 1, 1, 1);
+
+                // Save the workbook
+                Console.WriteLine($"Saving workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Operation completed successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Dispose the workbook if it implements IDisposable
+                if (workbook is IDisposable disposableWorkbook)
+                {
+                    disposableWorkbook.Dispose();
+                }
+            }
+        }
     }
 }

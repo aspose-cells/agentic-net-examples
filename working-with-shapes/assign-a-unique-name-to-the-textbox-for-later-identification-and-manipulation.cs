@@ -1,66 +1,101 @@
-// Title: How to assign a custom Name to a TextBox shape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set custom Name for worksheet TextBox shape | Assign unique identifier to Excel TextBox using Aspose.Cells API | Retrieve a TextBox by its Name property with Aspose.Cells in .NET | How to name a TextBox shape for later manipulation in Aspose.Cells | Aspose.Cells example: naming and accessing TextBox objects in a workbook
-// Tags: Aspose.Cells TextBox Name property | C# set shape name Aspose.Cells | unique identifier for worksheet TextBox | retrieve TextBox by name Aspose.Cells | Excel shape naming with Aspose.Cells API | Aspose.Cells shape manipulation C#
+// Title: How to assign a unique name to a TextBox shape in Aspose.Cells for C# and retrieve it later
+// Common Searches: C# Aspose.Cells set Name property on TextBox shape for later access | retrieve a specific textbox from an Excel workbook using its name with Aspose.Cells | Aspose.Cells example for naming and updating a TextBox shape after workbook reload | identify and modify a textbox shape by name in an Excel file using Aspose.Cells | Aspose.Cells shape collection index by name C# tutorial
+// Tags: Aspose.Cells textbox shape naming | retrieve shape by name Aspose.Cells C# | modify textbox properties after workbook load | Excel shape identification with Aspose.Cells | C# Aspose.Cells shape manipulation example
 
 using System;
+using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Creates a new workbook, adds a TextBox shape at a specified cell location, sets its displayed text, assigns a unique Name (e.g., "UniqueTextBox_001") for later identification, and saves the workbook to Output.xlsx using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsTextboxNamingDemo
 {
-    static void Main()
+    // Demonstrates creating a workbook, adding a TextBox shape, assigning a unique Name for later identification, saving the file, reloading it, retrieving the shape by its Name, updating its text and line weight, and saving the modified workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the position of the textbox (rows and columns)
-            int upperLeftRow = 2;      // 0‑based row index
-            int upperLeftColumn = 1;   // 0‑based column index
-
-            // Offsets in pixels from the upper‑left cell
-            int upperLeftRowOffset = 0;
-            int upperLeftColumnOffset = 0;
-
-            // Size of the textbox in pixels
-            int height = 100;
-            int width = 200;
-
-            // Add a textbox shape to the worksheet
-            TextBox textBox = sheet.Shapes.AddTextBox(
-                upperLeftRow, upperLeftColumn,
-                upperLeftRowOffset, upperLeftColumnOffset,
-                height, width);
-
-            // Set the displayed text
-            textBox.Text = "Hello, Aspose.Cells!";
-
-            // Assign a unique name for later identification
-            textBox.Name = "UniqueTextBox_001";
-
-            // Define output file path
-            string outputPath = "Output.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Add a TextBox shape to the worksheet
+                // Parameters: type, upperLeftRow, upperLeftColumn, top, left, height, width
+                Shape textBox = sheet.Shapes.AddShape(
+                    MsoDrawingType.TextBox, // Shape type
+                    2,                      // Upper left row (zero‑based)
+                    1,                      // Upper left column (zero‑based)
+                    0,                      // Top offset (in points)
+                    0,                      // Left offset (in points)
+                    200,                    // Height (in points)
+                    300);                   // Width (in points)
+
+                // Assign a unique name to the textbox for later identification
+                string uniqueName = "MyUniqueTextbox_001";
+                textBox.Name = uniqueName;
+
+                // Set initial text and basic formatting
+                textBox.Text = "Initial Text";
+                textBox.Line.Weight = 1.5; // Line thickness
+
+                Console.WriteLine($"Textbox created with Name = \"{uniqueName}\"");
+
+                // Save the workbook after creation
+                string initialFile = "TextboxDemo_Initial.xlsx";
+                workbook.Save(initialFile);
+                Console.WriteLine($"Workbook saved as \"{initialFile}\"");
+
+                // -----------------------------------------------------------------
+                // Later manipulation: retrieve the textbox by its unique name
+                // -----------------------------------------------------------------
+                // Ensure the file exists before loading
+                if (!File.Exists(initialFile))
+                {
+                    Console.WriteLine($"Error: File \"{initialFile}\" not found.");
+                    return;
+                }
+
+                // Reload the workbook to simulate a separate operation
+                Workbook loadedWorkbook = new Workbook(initialFile);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+
+                // Retrieve the shape using its name
+                Shape retrievedBox = null;
+                try
+                {
+                    retrievedBox = loadedSheet.Shapes[uniqueName];
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error retrieving shape: {ex.Message}");
+                }
+
+                if (retrievedBox == null)
+                {
+                    Console.WriteLine($"Error: Shape with name \"{uniqueName}\" was not found.");
+                    return;
+                }
+
+                // Modify the textbox properties
+                retrievedBox.Text = "Updated Text after Retrieval";
+                retrievedBox.Line.Weight = 2.0; // Updated line thickness
+
+                Console.WriteLine($"Textbox \"{uniqueName}\" retrieved and modified.");
+
+                // Save the workbook after manipulation
+                string finalFile = "TextboxDemo_Final.xlsx";
+                loadedWorkbook.Save(finalFile);
+                Console.WriteLine($"Modified workbook saved as \"{finalFile}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

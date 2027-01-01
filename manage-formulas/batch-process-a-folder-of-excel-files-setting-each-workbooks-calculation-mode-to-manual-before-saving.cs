@@ -1,61 +1,75 @@
-// Title: How to batch set Excel workbooks to manual calculation mode using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set workbook calculation mode to Manual for all files in a folder | disable automatic recalculation for multiple Excel files with Aspose.Cells | process directory of .xls .xlsx .xlsm files and change CalcMode to Manual in C# | batch update Excel workbooks calculation settings using Aspose.Cells .NET API | Aspose.Cells example to iterate over Excel files and set manual calculation
-// Tags: batch update workbook calculation mode Aspose.Cells | manual CalcMode setting for Excel files C# | iterate over directory of .xls .xlsx .xlsm Aspose.Cells | disable automatic recalculation in Aspose.Cells | save workbook after changing Settings.CalcMode Aspose
+// Title: Batch set manual calculation mode for all Excel workbooks in a folder with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells set workbook calculation mode to manual for multiple files in a directory | How to disable automatic formula calculation when processing a batch of Excel files using Aspose.Cells | Iterate through a folder of .xlsx files and change calculation mode to manual with Aspose.Cells in .NET | Bulk update formula settings to manual for Excel workbooks using Aspose.Cells C# | Command‑line tool to set manual calculation mode on all Excel files in a folder with Aspose.Cells
+// Tags: Aspose.Cells manual calculation mode batch | C# bulk modify Excel workbook settings Aspose.Cells | set formula calculation to manual Aspose.Cells | iterate Excel files directory Aspose.Cells | disable auto calculation Aspose.Cells .NET
 
 using System;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 
-// Iterates through a specified folder, loads each .xls, .xlsx, or .xlsm workbook with Aspose.Cells, sets Settings.CalcMode to Manual (when supported), and saves the file back, while handling missing files and exceptions.
+// The C# program scans a specified folder for supported Excel files, loads each workbook with Aspose.Cells, sets its FormulaSettings.CalculationMode to Manual, saves the workbook back, and logs any errors while continuing the batch operation.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Folder containing the Excel files to process
-        string folderPath = @"C:\ExcelFolder";
-
-        // Validate folder existence
-        if (!Directory.Exists(folderPath))
+        // Determine the folder to process
+        string folderPath;
+        if (args.Length > 0)
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
+            folderPath = args[0];
+        }
+        else
+        {
+            Console.Write("Enter the full path to the folder containing Excel files: ");
+            folderPath = Console.ReadLine();
+        }
+
+        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        {
+            Console.WriteLine("Error: The specified folder path is invalid or does not exist.");
             return;
         }
 
-        // Get all Excel files in the folder (supported extensions)
-        string[] excelFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
+        // Supported Excel file extensions
+        string[] supportedExtensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods" };
+
+        // Get all files with supported extensions in the folder (non‑recursive)
+        var excelFiles = Directory.GetFiles(folderPath, "*.*", SearchOption.TopDirectoryOnly)
+                                  .Where(f => supportedExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                                  .ToArray();
+
+        if (excelFiles.Length == 0)
         {
-            // Process only supported Excel extensions
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx" && extension != ".xlsm")
-                continue;
+            Console.WriteLine("No Excel files were found in the specified folder.");
+            return;
+        }
 
-            // Ensure the file still exists before loading
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found (skipped): {filePath}");
-                continue;
-            }
+        Console.WriteLine($"Found {excelFiles.Length} file(s). Beginning batch processing...");
 
+        foreach (var filePath in excelFiles)
+        {
             try
             {
-                // Load the workbook
+                Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+                // Load the workbook from the file
                 Workbook workbook = new Workbook(filePath);
 
-                // NOTE: In newer Aspose.Cells versions the calculation mode can be set via
-                // workbook.Settings.CalcMode = CalcMode.Manual;
-                // If the property is unavailable, this step can be omitted.
+                // Set calculation mode to Manual
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
 
-                // Save the workbook, overwriting the original file
+                // Overwrite the original file with the updated settings
                 workbook.Save(filePath);
-                Console.WriteLine($"Processed: {filePath}");
+
+                Console.WriteLine("Successfully saved with Manual calculation mode.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                // Log the error but continue processing other files
+                Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
             }
         }
 
-        Console.WriteLine("Processing completed.");
+        Console.WriteLine("Batch processing completed.");
     }
 }

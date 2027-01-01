@@ -1,92 +1,96 @@
-// Title: Generate a column chart from VLOOKUP‑derived data range using Aspose.Cells for .NET
-// Common Searches: how to add a VLOOKUP column to an Excel table with Aspose.Cells C# | Aspose.Cells C# create chart from formula results | C# generate column chart using VLOOKUP lookup values in Aspose.Cells | calculate formulas before creating chart with Aspose.Cells .NET | populate chart series from a lookup table using Aspose.Cells API
-// Tags: VLOOKUP formula with Aspose.Cells | create Excel table and chart using Aspose.Cells | column chart from lookup results C# | calculate formulas before chart generation Aspose.Cells | Aspose.Cells chart series from dynamic range
-
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Tables;
 
-// The example creates a workbook, defines a table of quarters and targets, adds a VLOOKUP column that retrieves targets for specified quarters, forces formula calculation, builds a column chart using the lookup results as series data, and saves the file as VlookupChart.xlsx.
-class Program
+namespace VLookupChartExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
-
-            // ------------------------------------------------------------
-            // 1. Populate source data: Quarter and Target
-            // ------------------------------------------------------------
-            cells["A1"].PutValue("Quarter");
-            cells["B1"].PutValue("Target");
-
-            string[] quarters = { "Q1", "Q2", "Q3", "Q4" };
-            double[] targets = { 120000, 150000, 130000, 160000 };
-
-            for (int i = 0; i < quarters.Length; i++)
+            try
             {
-                cells[i + 1, 0].PutValue(quarters[i]);   // Column A
-                cells[i + 1, 1].PutValue(targets[i]);   // Column B
+                // 1. Create a new workbook.
+                Workbook workbook = new Workbook();
+
+                // 2. Get the default worksheet and name it "Data".
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
+
+                // 3. Populate the source data table (Quarterly Targets).
+                //    Columns: A - Quarter, B - Target
+                Cells dataCells = dataSheet.Cells;
+                dataCells["A1"].PutValue("Quarter");
+                dataCells["B1"].PutValue("Target");
+
+                string[] quarters = { "Q1", "Q2", "Q3", "Q4" };
+                double[] targets = { 120000, 150000, 130000, 160000 };
+
+                for (int i = 0; i < quarters.Length; i++)
+                {
+                    dataCells[i + 1, 0].PutValue(quarters[i]);   // Column A
+                    dataCells[i + 1, 1].PutValue(targets[i]);   // Column B
+                }
+
+                // 4. Convert the source range into a ListObject (table) for better readability.
+                //    Table range: A1:B5
+                ListObjectCollection tables = dataSheet.ListObjects;
+                int tableIndex = tables.Add(0, 0, quarters.Length, 1, true);
+                ListObject targetTable = tables[tableIndex];
+                targetTable.DisplayName = "QuarterlyTargets";
+                targetTable.ShowHeaderRow = true;
+                targetTable.ShowTotals = false;
+
+                // 5. Add a second worksheet for chart data and name it "ChartData".
+                int chartSheetIndex = workbook.Worksheets.Add();
+                Worksheet chartSheet = workbook.Worksheets[chartSheetIndex];
+                chartSheet.Name = "ChartData";
+
+                // 6. Populate the lookup keys (quarters) in ChartData sheet.
+                Cells chartCells = chartSheet.Cells;
+                chartCells["A1"].PutValue("Quarter");
+                chartCells["B1"].PutValue("Target (Lookup)");
+
+                for (int i = 0; i < quarters.Length; i++)
+                {
+                    // Column A: Quarter names (same as source)
+                    chartCells[i + 1, 0].PutValue(quarters[i]);
+
+                    // Column B: VLOOKUP formula to retrieve the target from the source table.
+                    // Formula syntax: =VLOOKUP(A2,Data!$A$2:$B$5,2,FALSE)
+                    string formula = string.Format(
+                        "=VLOOKUP(A{0},Data!$A$2:$B$5,2,FALSE)",
+                        i + 2);
+                    chartCells[i + 1, 1].Formula = formula;
+                }
+
+                // 7. Calculate all formulas so that the lookup results are materialized.
+                workbook.CalculateFormula();
+
+                // 8. Create a column chart based on the lookup results.
+                //    The chart will use the range A1:B5 on the ChartData sheet.
+                int chartIndex = chartSheet.Charts.Add(ChartType.Column, 7, 0, 25, 8);
+                Chart chart = chartSheet.Charts[chartIndex];
+                chart.NSeries.Add("B2:B5", true);
+                chart.NSeries.CategoryData = "A2:A5";
+
+                // Optional: Set chart title and axis titles.
+                chart.Title.Text = "Quarterly Targets (VLOOKUP)";
+                chart.CategoryAxis.Title.Text = "Quarter";
+                chart.ValueAxis.Title.Text = "Target";
+
+                // 9. Save the workbook to a file.
+                string outputPath = "QuarterlyTargetsVLookupChart.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine("Workbook created successfully: " + outputPath);
             }
-
-            // Convert the source data into a ListObject (Excel Table)
-            ListObjectCollection tables = worksheet.ListObjects;
-            int tableIndex = tables.Add(0, 0, quarters.Length, 1, true);
-            ListObject sourceTable = tables[tableIndex];
-            sourceTable.DisplayName = "QuarterTargets";
-            sourceTable.ShowHeaderRow = true;
-            sourceTable.ShowTotals = false;
-
-            // ------------------------------------------------------------
-            // 2. Create a lookup area that uses VLOOKUP to retrieve targets
-            // ------------------------------------------------------------
-            cells["D1"].PutValue("LookupQuarter");
-            cells["E1"].PutValue("RetrievedTarget");
-
-            string[] lookupQuarters = { "Q1", "Q3", "Q5", "Q2" };
-            for (int i = 0; i < lookupQuarters.Length; i++)
+            catch (Exception ex)
             {
-                // Input quarter to look up
-                cells[i + 1, 3].PutValue(lookupQuarters[i]); // Column D
-
-                // VLOOKUP formula:
-                // =VLOOKUP(D2,QuarterTargets!$A$2:$B$5,2,FALSE)
-                string formula = $"=VLOOKUP(D{ i + 2 },QuarterTargets!$A$2:$B$5,2,FALSE)";
-                cells[i + 1, 4].Formula = formula; // Column E
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Calculate all formulas so that the retrieved values are materialized
-            workbook.CalculateFormula();
-
-            // ------------------------------------------------------------
-            // 3. Add a chart that visualizes the VLOOKUP results
-            // ------------------------------------------------------------
-            int chartIndex = worksheet.Charts.Add(ChartType.Column, 8, 0, 25, 8);
-            Chart chart = worksheet.Charts[chartIndex];
-            chart.Title.Text = "Quarterly Targets via VLOOKUP";
-
-            // Set the series values (E2:E5) and categories (D2:D5)
-            chart.NSeries.Add("E2:E5", true);
-            chart.NSeries.CategoryData = "D2:D5";
-
-            // Optional chart formatting
-            chart.Legend.Position = LegendPositionType.Bottom;
-
-            // ------------------------------------------------------------
-            // 4. Save the workbook
-            // ------------------------------------------------------------
-            string outputFile = "VlookupChart.xlsx";
-            workbook.Save(outputFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

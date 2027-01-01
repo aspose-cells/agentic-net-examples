@@ -1,81 +1,81 @@
-// Title: Apply a percentage number format to the data labels of the third series in an Excel chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# format third chart series data labels as percentage | set percentage number format for chart series data labels in .NET | how to show percent values on specific series data labels with Aspose.Cells | C# code to apply custom number format to Excel chart series using Aspose.Cells | change data label format to 0.00% for third series in an Aspose.Cells chart
-// Tags: Aspose.Cells chart series data label formatting | C# apply percentage number format to Excel chart labels | third series data label custom format Aspose.Cells | custom number format for chart series in .NET | 0.00% data label format Aspose.Cells | Excel chart data label percentage formatting C#
+// Title: How to format the third series data labels as percentages in an Aspose.Cells column chart (C#)
+// Common Searches: C# Aspose.Cells set percentage format for a specific chart series data labels | Apply custom number format to data labels of a column chart series using Aspose.Cells | Show percentage values on the third series data labels in an Aspose.Cells chart | Disable source cell number format linking for chart data labels in Aspose.Cells .NET | Aspose.Cells column chart data label formatting example in C#
+// Tags: Aspose.Cells chart series data label custom format | C# column chart third series label percentage | disable source cell format for chart data labels Aspose.Cells | apply number format to chart data labels C# | Aspose.Cells data label formatting example
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+// The example creates a workbook, adds three data series (the third containing fractional values), inserts a column chart, and configures the third series' data labels to display values using a "0%" number format while unlinking them from the source cell format, then saves the file as an XLSX workbook.
+class Program
 {
-    // The example loads a workbook, accesses the first worksheet and its first chart, verifies a third series exists, enables data labels for that series, applies the "0.00%" number format to the labels, and saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Define input and output file paths
-            string inputPath = "{InputFilePath}";
-            string outputPath = "{OutputFilePath}";
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
-                return;
-            }
+            // -------------------------------------------------
+            // Populate sample data with three series
+            // -------------------------------------------------
+            // Category labels
+            worksheet.Cells["A1"].PutValue("Category");
+            worksheet.Cells["A2"].PutValue("A");
+            worksheet.Cells["A3"].PutValue("B");
+            worksheet.Cells["A4"].PutValue("C");
 
-            try
-            {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+            // Series 1 values (numeric)
+            worksheet.Cells["B1"].PutValue("Series1");
+            worksheet.Cells["B2"].PutValue(10);
+            worksheet.Cells["B3"].PutValue(20);
+            worksheet.Cells["B4"].PutValue(30);
 
-                // Access the first worksheet (adjust index if needed)
-                Worksheet worksheet = workbook.Worksheets[0];
+            // Series 2 values (numeric)
+            worksheet.Cells["C1"].PutValue("Series2");
+            worksheet.Cells["C2"].PutValue(15);
+            worksheet.Cells["C3"].PutValue(25);
+            worksheet.Cells["C4"].PutValue(35);
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("Error: No charts found in the first worksheet.");
-                    return;
-                }
+            // Series 3 values (raw fractions that represent percentages)
+            worksheet.Cells["D1"].PutValue("Series3");
+            worksheet.Cells["D2"].PutValue(0.1); // 10%
+            worksheet.Cells["D3"].PutValue(0.2); // 20%
+            worksheet.Cells["D4"].PutValue(0.3); // 30%
 
-                // Access the first chart on the worksheet (adjust index if needed)
-                Chart chart = worksheet.Charts[0];
+            // -------------------------------------------------
+            // Add a column chart covering the data range
+            // -------------------------------------------------
+            int chartIndex = worksheet.Charts.Add(ChartType.Column, 6, 0, 20, 12);
+            Chart chart = worksheet.Charts[chartIndex];
 
-                // Ensure the chart has at least three series
-                if (chart.NSeries.Count <= 2)
-                {
-                    Console.WriteLine("Error: The chart does not contain a third series.");
-                    return;
-                }
+            // Add three series to the chart
+            chart.NSeries.Add("B2:B4", true); // Series 1
+            chart.NSeries.Add("C2:C4", true); // Series 2
+            chart.NSeries.Add("D2:D4", true); // Series 3
 
-                // Access the third series (zero‑based index = 2)
-                Series thirdSeries = chart.NSeries[2];
+            // Set the category (X‑axis) data
+            chart.NSeries.CategoryData = "A2:A4";
 
-                // Enable data labels for the series
-                thirdSeries.DataLabels.ShowValue = true;        // show values
-                thirdSeries.DataLabels.ShowPercentage = true;   // show percentages (optional)
+            // -------------------------------------------------
+            // Configure data labels for the third series
+            // -------------------------------------------------
+            Series thirdSeries = chart.NSeries[2]; // zero‑based index
+            thirdSeries.DataLabels.ShowValue = true;          // display the value
+            thirdSeries.DataLabels.NumberFormat = "0%";       // apply percentage format
+            thirdSeries.DataLabels.NumberFormatLinked = false; // do not link to source cell format
 
-                // Apply percentage number format to the data labels
-                thirdSeries.DataLabels.NumberFormat = "0.00%";
-
-                // Ensure the output directory exists
-                string? outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the modified workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            // -------------------------------------------------
+            // Save the workbook
+            // -------------------------------------------------
+            string outputPath = "PercentageDataLabelsDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

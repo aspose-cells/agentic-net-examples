@@ -1,77 +1,86 @@
-// Title: Remove all filters from an Excel pivot table using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to clear every filter on an Excel pivot table with Aspose.Cells | Aspose.Cells .NET how to reset pivot table filters programmatically | Remove row, column, page, and data field filters from a pivot table in C# | Clear pivot table filters and display all data using Aspose.Cells workbook | Aspose.Cells ClearFilters method example for pivot tables in .NET
-// Tags: Aspose.Cells ClearFilters API | C# unfilter Excel pivot table | Aspose.Cells pivot table filter reset | programmatic Excel pivot table filter removal .NET | Aspose.Cells workbook pivot table filter clearing
+// Title: Remove all filters from an Excel pivot table programmatically with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to clear row, column, and page filters in an Excel pivot table using Aspose.Cells | Aspose.Cells how to reset ShowAllItems for all pivot fields | Programmatically remove page field selection from a pivot table with Aspose.Cells .NET | Refresh pivot cache after clearing filters with Aspose.Cells in C# | Unfilter an Excel pivot table and recalculate data using Aspose.Cells library
+// Tags: Aspose.Cells clear pivot table filters | Aspose.Cells ShowAllItems property usage | Aspose.Cells refresh pivot cache | Aspose.Cells reset pivot page field selection | Aspose.Cells unfiltered pivot data export
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads an Excel workbook, checks for a pivot table on the first worksheet, calls ClearFilters() on the pivot table, clears filters on all row, column, page, and data fields, and saves the workbook so the pivot table displays unfiltered data.
-class RemovePivotFilters
+namespace RemovePivotFilters
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses the first worksheet's pivot table, sets ShowAllItems = true for all row, column, and page fields, resets each page field's CurrentPageItem to -1, refreshes the pivot cache, recalculates the pivot data, and saves the workbook, resulting in a pivot table with all filters removed.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Paths to the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_unfiltered.xlsx";
 
-        try
-        {
-            // Load the workbook containing the pivot table
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
+            try
             {
-                Console.WriteLine("No pivot tables found on the first worksheet.");
-                return;
+                // Verify that the input file exists to avoid FileNotFoundException.
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: '{inputPath}'.");
+                    return;
+                }
+
+                // Load the workbook that contains the pivot table.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the pivot table is on the first worksheet.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one pivot table.
+                if (worksheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found on the first worksheet.");
+                    return;
+                }
+
+                // Get the first pivot table (you can modify this to target a specific one by name).
+                PivotTable pivot = worksheet.PivotTables[0];
+
+                // Helper method to clear filters for a given collection of fields.
+                void ClearFilters(PivotFieldCollection fields)
+                {
+                    foreach (PivotField field in fields)
+                    {
+                        // ShowAllItems removes any item‑level filters (including label filters, value filters, etc.).
+                        field.ShowAllItems = true;
+                    }
+                }
+
+                // Clear filters from Row, Column, and Page fields.
+                ClearFilters(pivot.RowFields);
+                ClearFilters(pivot.ColumnFields);
+                ClearFilters(pivot.PageFields);
+
+                // For page fields also reset the selected page item.
+                foreach (PivotField pageField in pivot.PageFields)
+                {
+                    pageField.CurrentPageItem = -1; // -1 means no specific page is selected.
+                }
+
+                // Refresh the pivot cache and recalculate the pivot data to reflect the cleared filters.
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"All filters removed. Workbook saved to '{outputPath}'.");
             }
-
-            // Get the first pivot table on the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Clear all filters applied to the pivot table
-            pivotTable.ClearFilters();
-
-            // Additionally, clear filters on each field type to ensure no residual filters remain
-            foreach (PivotField field in pivotTable.RowFields)
+            catch (Exception ex)
             {
-                field.ClearFilter();
+                // Output any unexpected errors.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            foreach (PivotField field in pivotTable.ColumnFields)
-            {
-                field.ClearFilter();
-            }
-
-            foreach (PivotField field in pivotTable.PageFields)
-            {
-                field.ClearFilter();
-            }
-
-            foreach (PivotField field in pivotTable.DataFields)
-            {
-                field.ClearFilter();
-            }
-
-            // Save the workbook with the pivot table now showing unfiltered data
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

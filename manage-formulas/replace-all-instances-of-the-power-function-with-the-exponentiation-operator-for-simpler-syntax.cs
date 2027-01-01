@@ -1,109 +1,114 @@
-// Title: Replace Excel POWER() function with ^ exponent operator in formulas using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to change POWER function to ^ operator in an Excel file with Aspose.Cells | How to programmatically convert POWER(arg1,arg2) to (arg1)^(arg2) using Aspose.Cells .NET | Aspose.Cells replace Power formula with caret operator across all worksheets | Iterate cells and update Excel formulas from POWER to ^ in C# | Modify workbook formulas to use exponentiation operator with Aspose.Cells API
-// Tags: Aspose.Cells exponent operator substitution | C# Excel formula transformation | bulk formula update in .xlsx via Aspose.Cells | custom formula parser for POWER replacement | Aspose.Cells workbook formula editing
-
-using Aspose.Cells;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, walks through every worksheet and cell, detects formulas that contain the POWER function, and replaces each occurrence with the equivalent caret (^) exponentiation syntax using custom parsing logic, then saves the updated file.
-class Program
+namespace AsposeCellsPowerFunctionReplacer
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook from a file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: AsposeCellsPowerFunctionReplacer.exe [inputFilePath] [outputFilePath]
+        /// If no arguments are supplied, defaults to "input.xlsx" and "output.xlsx" in the executable's directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Cells cells = sheet.Cells;
+            // Resolve input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            string outputPath = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
 
-            // Loop through all cells that contain a formula
-            foreach (Cell cell in cells)
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                if (!string.IsNullOrEmpty(cell.Formula))
+                Console.WriteLine($"Error: Input file not found at \"{inputPath}\"");
+                return;
+            }
+
+            // Ensure the output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    // Convert POWER functions to the ^ operator
-                    string updatedFormula = ReplacePowerFunction(cell.Formula);
-                    if (updatedFormula != cell.Formula)
-                    {
-                        cell.Formula = updatedFormula;
-                    }
+                    Directory.CreateDirectory(outputDir);
                 }
             }
-        }
-
-        // Save the modified workbook
-        workbook.Save("output.xlsx");
-    }
-
-    // Replaces all occurrences of POWER(arg1,arg2) with (arg1)^(arg2)
-    static string ReplacePowerFunction(string formula)
-    {
-        int searchPos = 0;
-        while ((searchPos = formula.IndexOf("POWER(", searchPos, StringComparison.OrdinalIgnoreCase)) != -1)
-        {
-            int openParen = formula.IndexOf('(', searchPos);
-            if (openParen == -1) break;
-
-            int closeParen = FindMatchingParenthesis(formula, openParen);
-            if (closeParen == -1) break;
-
-            // Extract the argument list inside POWER(...)
-            string args = formula.Substring(openParen + 1, closeParen - openParen - 1);
-            string[] parts = SplitArguments(args);
-
-            // Only replace when exactly two arguments are present
-            if (parts.Length == 2)
+            catch (Exception dirEx)
             {
-                string replacement = $"({parts[0]})^({parts[1]})";
-                formula = formula.Substring(0, searchPos) + replacement + formula.Substring(closeParen + 1);
-                // Move past the newly inserted text
-                searchPos += replacement.Length;
+                Console.WriteLine("Failed to create output directory:");
+                Console.WriteLine(dirEx.Message);
+                return;
             }
-            else
-            {
-                // If parsing fails, skip this occurrence
-                searchPos = closeParen + 1;
-            }
-        }
-        return formula;
-    }
 
-    // Finds the index of the closing parenthesis that matches the opening at startPos
-    static int FindMatchingParenthesis(string text, int startPos)
-    {
-        int depth = 0;
-        for (int i = startPos; i < text.Length; i++)
-        {
-            if (text[i] == '(') depth++;
-            else if (text[i] == ')')
+            try
             {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1; // No matching parenthesis found
-    }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
 
-    // Splits a comma‑separated argument string, ignoring commas inside nested parentheses
-    static string[] SplitArguments(string args)
-    {
-        List<string> result = new List<string>();
-        int lastPos = 0;
-        int depth = 0;
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i] == '(') depth++;
-            else if (args[i] == ')') depth--;
-            else if (args[i] == ',' && depth == 0)
+                // Regular expression to match POWER function calls.
+                // Captures two arguments, allowing whitespace and nested parentheses.
+                // Example: POWER(A1,2) -> (A1)^(2)
+                // Supports multiple POWER calls in a single formula.
+                Regex powerRegex = new Regex(
+                    @"POWER\s*\(\s*(?<arg1>(?:[^,()]|\((?<Depth>)|\)(?<-Depth>))+(?(Depth)(?!)))\s*,\s*(?<arg2>(?:[^)()]|\((?<Depth2>)|\)(?<-Depth2>))+(?(Depth2)(?!)))\s*\)",
+                    RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+                int totalReplacements = 0;
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Iterate through all cells that contain formulas
+                    foreach (Cell cell in sheet.Cells)
+                    {
+                        // Use IsFormula to determine if the cell holds a formula
+                        if (!cell.IsFormula) continue;
+
+                        string originalFormula = cell.Formula;
+                        string transformedFormula = originalFormula;
+
+                        // Perform replacement while POWER exists in the formula
+                        // Using a loop to handle nested or multiple occurrences after each replacement
+                        while (true)
+                        {
+                            Match match = powerRegex.Match(transformedFormula);
+                            if (!match.Success) break;
+
+                            string arg1 = match.Groups["arg1"].Value.Trim();
+                            string arg2 = match.Groups["arg2"].Value.Trim();
+
+                            // Build the replacement string
+                            string replacement = $"({arg1})^({arg2})";
+
+                            // Replace only the first occurrence to avoid overlapping issues
+                            transformedFormula = powerRegex.Replace(transformedFormula, replacement, 1);
+                            totalReplacements++;
+                        }
+
+                        // If any changes were made, update the cell formula
+                        if (!originalFormula.Equals(transformedFormula, StringComparison.Ordinal))
+                        {
+                            cell.Formula = transformedFormula;
+                            Console.WriteLine($"Updated cell {cell.Name} on sheet \"{sheet.Name}\":");
+                            Console.WriteLine($"  Old: {originalFormula}");
+                            Console.WriteLine($"  New: {transformedFormula}");
+                        }
+                    }
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                Console.WriteLine($"Total POWER function replacements performed: {totalReplacements}");
+            }
+            catch (Exception ex)
             {
-                result.Add(args.Substring(lastPos, i - lastPos).Trim());
-                lastPos = i + 1;
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        result.Add(args.Substring(lastPos).Trim());
-        return result.ToArray();
     }
 }

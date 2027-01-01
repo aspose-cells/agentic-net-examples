@@ -1,48 +1,60 @@
-// Title: Place a picture shape behind all other objects in an Excel worksheet using Aspose.Cells for .NET (ToFrontOrBack with negative value)
-// Common Searches: how to send a picture shape to the back of an Excel worksheet using Aspose.Cells C# | Aspose.Cells picture ToFrontOrBack(-1) example | move image shape behind other objects in .NET Excel file with Aspose.Cells | set picture shape z-order to back in Aspose.Cells workbook | C# code to add a PNG picture and send it to back in Excel using Aspose.Cells
-// Tags: picture shape layering Aspose.Cells | ToFrontOrBack negative argument .NET | send picture to back Excel worksheet | Aspose.Cells shape z-order control | add picture shape and reorder Aspose.Cells
+// Title: Move a picture shape to the back of an Excel worksheet using Aspose.Cells ToFrontOrBack(-1) in C#
+// Common Searches: how to change Z-order of a picture in Aspose.Cells C# | Aspose.Cells C# send picture shape behind other shapes | using ToFrontOrBack method with a negative value in Aspose.Cells | programmatically move Excel picture to back layer with Aspose.Cells | C# example for adjusting picture layering in an Aspose.Cells workbook
+// Tags: Aspose.Cells picture ToFrontOrBack | C# Aspose.Cells shape Z-order manipulation | Excel worksheet picture layering Aspose.Cells | move picture to back Aspose.Cells C# | Aspose.Cells insert picture adjust Z-order
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, checks for a PNG file, inserts it as a picture shape at cell B2, calls picture.ToFrontOrBack(-1) to move the image behind all other worksheet objects, and saves the file as output.xlsx.
+// The sample creates a workbook, inserts a JPEG as a picture anchored at cell B2, adds a rectangle shape, then calls picture.ToFrontOrBack(-1) to send the picture to the back of the Z‑order, and finally saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
     {
+        // Path to the image file that will be inserted as a picture.
+        // Ensure that this file exists in the same directory as the executable
+        // or provide a full absolute path.
+        string imagePath = "sample.jpg";
+
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Error: Image file '{imagePath}' was not found.");
+            Console.WriteLine("Place a valid image file at the specified location and rerun the program.");
+            return;
+        }
+
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet.
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            const string imagePath = "example.png";
+            // Add the picture to the worksheet.
+            // The picture will be anchored to cell B2 (row index 1, column index 1).
+            int pictureIndex = worksheet.Pictures.Add(1, 1, imagePath);
+            Picture picture = worksheet.Pictures[pictureIndex];
+            Console.WriteLine($"Picture added at index {pictureIndex} (cell B2).");
 
-            // Verify that the image file exists before adding it
-            if (File.Exists(imagePath))
-            {
-                // Add a picture shape to the worksheet
-                int pictureIndex = sheet.Pictures.Add(1, 1, imagePath);
-                Picture picture = sheet.Pictures[pictureIndex];
+            // Add a second shape (a rectangle) so we can see the Z‑order effect.
+            // This rectangle is placed lower on the sheet (row 5, column 5).
+            Shape rectangle = worksheet.Shapes.AddRectangle(5, 5, 0, 0, 150, 100);
+            Console.WriteLine("Rectangle shape added.");
 
-                // Send the picture to the back of the worksheet by using a negative value
-                picture.ToFrontOrBack(-1);
-            }
-            else
-            {
-                Console.WriteLine($"Image file not found: {imagePath}. Skipping picture insertion.");
-            }
+            // Send the picture to the back of the Z‑order.
+            // According to the API, a negative value moves the shape to the back.
+            picture.ToFrontOrBack(-1);
+            Console.WriteLine("Picture sent to the back of the worksheet (Z‑order).");
 
-            // Save the workbook
-            const string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Save the workbook to disk.
+            string outputFile = "PictureBackDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully as '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An unexpected error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

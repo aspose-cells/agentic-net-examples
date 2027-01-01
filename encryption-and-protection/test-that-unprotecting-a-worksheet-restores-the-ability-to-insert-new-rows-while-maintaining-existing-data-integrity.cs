@@ -1,86 +1,158 @@
-// Title: Unprotect an Excel worksheet and insert rows without losing data using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# unprotect worksheet then insert a row | insert rows after removing protection in an Excel file with Aspose.Cells | verify data integrity after unprotecting a protected sheet using Aspose.Cells | C# example for worksheet protection, unprotection and row insertion with Aspose.Cells | how to handle row insertion failure on a protected worksheet in Aspose.Cells
-// Tags: worksheet unprotect API Aspose.Cells | insert rows after worksheet unprotect C# | protect worksheet password Aspose.Cells | data integrity validation after row insertion | exception handling for protected sheet insertion Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace WorksheetUnprotectDemo
+namespace UnprotectInsertRowDemo
 {
-    // The example creates a workbook, protects the first worksheet with a password, demonstrates that row insertion fails while protected, then unprotects the sheet, inserts a new row, checks that original cell values remain unchanged and the new row is empty, and finally saves the workbook.
-    class WorksheetUnprotectTest
+    class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Define a temporary file path for the workbook
+                string workbookPath = Path.Combine(Path.GetTempPath(), "UnprotectInsertRowDemo.xlsx");
+                string password = "SecretPwd";
+
+                // 1. Create a new workbook and populate it with sample data
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-                // Populate initial data
-                sheet.Cells["A1"].PutValue("Header");
-                sheet.Cells["A2"].PutValue("Row1");
-                sheet.Cells["A3"].PutValue("Row2");
+                // Header
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
 
-                // Protect the worksheet with a password (oldPassword not required for a new sheet)
-                sheet.Protect(ProtectionType.All, "pwd123", string.Empty);
+                // Data rows
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alice");
 
-                // Attempt to insert a row while protected (should fail)
-                bool insertFailed = false;
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Bob");
+
+                Console.WriteLine("Initial workbook created with 2 data rows.");
+
+                // 2. Protect the worksheet with a password
+                sheet.Protect(ProtectionType.All, password, null);
+                Console.WriteLine($"Worksheet protected with password \"{password}\".");
+
+                // 3. Attempt to insert a row while the sheet is still protected (should fail)
+                bool insertFailedWhileProtected = false;
                 try
                 {
-                    sheet.Cells.InsertRows(2, 1);
+                    // Try to insert a row at index 1 (between header and first data row)
+                    sheet.Cells.InsertRows(1, 1);
+                    Console.WriteLine("ERROR: Row insertion succeeded while worksheet was protected (unexpected).");
                 }
                 catch (Exception ex)
                 {
-                    insertFailed = true;
-                    Console.WriteLine("Insert failed as expected while protected: " + ex.Message);
+                    insertFailedWhileProtected = true;
+                    Console.WriteLine($"Expected failure when inserting row on protected sheet: {ex.Message}");
                 }
 
-                if (!insertFailed)
+                // Verify that the failure actually occurred
+                if (!insertFailedWhileProtected)
                 {
-                    Console.WriteLine("Error: Row insertion succeeded while worksheet was protected.");
+                    Console.WriteLine("WARNING: Insertion did not throw an exception on a protected sheet. The test may be invalid on this version of Aspose.Cells.");
                 }
 
-                // Unprotect the worksheet
-                sheet.Unprotect("pwd123");
-
-                // Insert a new row now that the sheet is unprotected
-                sheet.Cells.InsertRows(2, 1);
-
-                // Verify data integrity after insertion
-                string header = sheet.Cells["A1"].StringValue;
-                string newRow = sheet.Cells["A2"].StringValue; // should be empty
-                string row1 = sheet.Cells["A3"].StringValue;
-                string row2 = sheet.Cells["A4"].StringValue;
-
-                Console.WriteLine("After unprotect and insert:");
-                Console.WriteLine($"A1: {header}");
-                Console.WriteLine($"A2 (new row): '{newRow}'");
-                Console.WriteLine($"A3 (original Row1): {row1}");
-                Console.WriteLine($"A4 (original Row2): {row2}");
-
-                if (header == "Header" && string.IsNullOrEmpty(newRow) && row1 == "Row1" && row2 == "Row2")
+                // 4. Unprotect the worksheet using the correct password
+                try
                 {
-                    Console.WriteLine("Data integrity maintained after unprotecting and inserting rows.");
+                    sheet.Unprotect(password);
+                    Console.WriteLine("Worksheet successfully unprotected.");
                 }
-                else
+                catch (Exception ex)
                 {
-                    Console.WriteLine("Data integrity check failed.");
+                    Console.WriteLine($"Failed to unprotect worksheet: {ex.Message}");
+                    return;
                 }
 
-                // Save the workbook
-                string outputPath = "WorksheetUnprotectTest.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                // 5. Insert a new row now that the sheet is unprotected
+                try
+                {
+                    // Insert a blank row at index 1 (shifts existing rows down)
+                    sheet.Cells.InsertRows(1, 1);
+                    Console.WriteLine("Row inserted successfully after unprotecting.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unexpected error inserting row after unprotect: {ex.Message}");
+                    return;
+                }
+
+                // 6. Verify data integrity after insertion
+                // Expected layout:
+                // Row 1 (A1:B1) - Header
+                // Row 2 (A2:B2) - Blank (new row)
+                // Row 3 (A3:B3) - Original first data row (ID=1, Name=Alice)
+                // Row 4 (A4:B4) - Original second data row (ID=2, Name=Bob)
+
+                bool integrityOk = true;
+
+                // Header check
+                if (sheet.Cells["A1"].StringValue != "ID" || sheet.Cells["B1"].StringValue != "Name")
+                {
+                    integrityOk = false;
+                    Console.WriteLine("Header values have been altered.");
+                }
+
+                // New blank row check (should be empty)
+                if (!string.IsNullOrEmpty(sheet.Cells["A2"].StringValue) || !string.IsNullOrEmpty(sheet.Cells["B2"].StringValue))
+                {
+                    integrityOk = false;
+                    Console.WriteLine("Inserted row is not blank as expected.");
+                }
+
+                // Helper to safely read integer values
+                int? GetIntValue(string address)
+                {
+                    Cell cell = sheet.Cells[address];
+                    return cell.Value == null ? (int?)null : cell.IntValue;
+                }
+
+                // First original data row now at row 3
+                int? idRow3 = GetIntValue("A3");
+                string nameRow3 = sheet.Cells["B3"].StringValue;
+                if (idRow3 != 1 || nameRow3 != "Alice")
+                {
+                    integrityOk = false;
+                    Console.WriteLine("First original data row has incorrect values after insertion.");
+                }
+
+                // Second original data row now at row 4
+                int? idRow4 = GetIntValue("A4");
+                string nameRow4 = sheet.Cells["B4"].StringValue;
+                if (idRow4 != 2 || nameRow4 != "Bob")
+                {
+                    integrityOk = false;
+                    Console.WriteLine("Second original data row has incorrect values after insertion.");
+                }
+
+                Console.WriteLine(integrityOk
+                    ? "Data integrity verified after row insertion."
+                    : "Data integrity check failed.");
+
+                // 7. Save the workbook to the temporary path
+                try
+                {
+                    workbook.Save(workbookPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to: {workbookPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
+
+                // Clean up resources
+                workbook.Dispose();
+
+                // Optional: Open the file automatically (comment out if not desired)
+                // System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(workbookPath) { UseShellExecute = true });
             }
-            catch (Exception e)
+            catch (Exception ex)
             {
-                Console.WriteLine("Unexpected error: " + e.Message);
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
         }
     }

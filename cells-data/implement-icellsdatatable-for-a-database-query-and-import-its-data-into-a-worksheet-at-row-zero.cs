@@ -1,154 +1,58 @@
-// Title: Implement ICellsDataTable for a DataTable and import its rows into an Excel worksheet at row 0 using Aspose.Cells for .NET
-// Common Searches: C# implement ICellsDataTable to wrap ADO.NET DataTable for Aspose.Cells ImportData | Import DataTable rows into Excel starting at first row with Aspose.Cells Cells.ImportData | Read‑only ICellsDataTable example for exporting database query results to XLSX | Aspose.Cells ImportData options to include column headers from ICellsDataTable | Wrap System.Data.DataTable as ICellsDataTable for bulk Excel export in .NET
-// Tags: ICellsDataTable implementation for DataTable | Aspose.Cells ImportData from ICellsDataTable | export ADO.NET DataTable to XLSX | read‑only ICellsDataTable wrapper | import data starting at row zero Aspose.Cells
+// Title: How to import an ADO.NET DataTable into the first row of an Aspose.Cells worksheet using C#
+// Common Searches: C# Aspose.Cells import DataTable starting at row 0 with column headers | How to use ImportTableOptions to show field names when importing a DataTable in Aspose.Cells | Export ADO.NET DataTable to Excel file with auto‑fit columns using Aspose.Cells | Save DataTable as XLSX with Aspose.Cells Workbook in C# | Example of importing database query results into Aspose.Cells worksheet
+// Tags: ImportData with DataTable in Aspose.Cells | ImportTableOptions show field names C# | auto‑fit columns after DataTable import Aspose.Cells | save workbook to XLSX using Aspose.Cells C# | populate worksheet from ADO.NET DataTable Aspose.Cells
 
 using System;
 using System.Data;
-using System.Linq;
 using Aspose.Cells;
 
 namespace AsposeCellsICellsDataTableDemo
 {
-    // Implementation of ICellsDataTable that wraps a System.Data.DataTable.
-    // This allows us to import data retrieved from a database query directly into a worksheet.
-    // The sample defines DatabaseCellsDataTable, a read‑only ICellsDataTable that wraps a System.Data.DataTable. After populating a DataTable with sample query results, the wrapper is passed to Cells.ImportData with ImportTableOptions (IsFieldNameShown = true). The data, including column headers, is written to the first worksheet starting at cell A1 (row 0, column 0) and saved as an XLSX file.
-    public class DatabaseCellsDataTable : ICellsDataTable
-    {
-        private readonly DataTable _dataTable;
-        private int _currentRow = -1; // Position for enumeration
-
-        public DatabaseCellsDataTable(DataTable dataTable)
-        {
-            _dataTable = dataTable ?? throw new ArgumentNullException(nameof(dataTable));
-        }
-
-        // ICellsDataTable members
-
-        // Number of rows.
-        public int Count => _dataTable.Rows.Count;
-
-        // Column names required by ICellsDataTable.
-        public string[] Columns => _dataTable.Columns.Cast<DataColumn>()
-                                                    .Select(c => c.ColumnName)
-                                                    .ToArray();
-
-        // Reset enumeration to before the first row.
-        public void BeforeFirst()
-        {
-            _currentRow = -1;
-        }
-
-        // Move to the next row; return false if no more rows.
-        public bool Next()
-        {
-            _currentRow++;
-            return _currentRow < _dataTable.Rows.Count;
-        }
-
-        // Get value by column index for the current row.
-        public object this[int column]
-        {
-            get
-            {
-                if (_currentRow < 0 || _currentRow >= Count)
-                    throw new InvalidOperationException("Enumerator is not positioned on a valid row.");
-                if (column < 0 || column >= Columns.Length)
-                    throw new ArgumentOutOfRangeException(nameof(column));
-                return _dataTable.Rows[_currentRow][column];
-            }
-        }
-
-        // Get value by column name for the current row.
-        public object this[string columnName]
-        {
-            get
-            {
-                if (_currentRow < 0 || _currentRow >= Count)
-                    throw new InvalidOperationException("Enumerator is not positioned on a valid row.");
-                if (string.IsNullOrEmpty(columnName))
-                    throw new ArgumentNullException(nameof(columnName));
-                return _dataTable.Rows[_currentRow][columnName];
-            }
-        }
-
-        // Return the name of a column by index.
-        public string GetColumnName(int column)
-        {
-            if (column < 0 || column >= Columns.Length)
-                throw new ArgumentOutOfRangeException(nameof(column));
-            return _dataTable.Columns[column].ColumnName;
-        }
-
-        // Return the .NET type of a column by index.
-        public Type GetColumnType(int column)
-        {
-            if (column < 0 || column >= Columns.Length)
-                throw new ArgumentOutOfRangeException(nameof(column));
-            return _dataTable.Columns[column].DataType;
-        }
-
-        // The table is read‑only.
-        public bool IsReadOnly => true;
-
-        public void SetValue(int row, int column, object value)
-        {
-            throw new NotSupportedException("DatabaseCellsDataTable is read‑only.");
-        }
-
-        public void AddColumn(string columnName, Type columnType)
-        {
-            throw new NotSupportedException("Columns cannot be added to a read‑only DatabaseCellsDataTable.");
-        }
-
-        public void AddRow(object[] values)
-        {
-            throw new NotSupportedException("Rows cannot be added to a read‑only DatabaseCellsDataTable.");
-        }
-    }
-
+    // The example creates an ADO.NET DataTable with employee data, then uses Aspose.Cells Workbook and Worksheet objects to import the table into the worksheet starting at cell A1 (row 0, column 0) with column headers displayed via ImportTableOptions, auto‑fits the columns, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            const string outputPath = "DatabaseImportDemo.xlsx";
+
             try
             {
-                // 1. Create a DataTable and populate it with sample data (simulating a DB query).
-                DataTable dt = new DataTable();
-                dt.Columns.Add("Id", typeof(int));
-                dt.Columns.Add("Name", typeof(string));
+                // 1. Create a DataTable and populate it with sample data
+                DataTable dt = new DataTable("Employees");
+                dt.Columns.Add("EmployeeID", typeof(int));
+                dt.Columns.Add("FirstName", typeof(string));
+                dt.Columns.Add("LastName", typeof(string));
                 dt.Columns.Add("Age", typeof(int));
-                dt.Columns.Add("Department", typeof(string));
+                dt.Columns.Add("Salary", typeof(double));
 
-                dt.Rows.Add(1, "John Doe", 30, "Sales");
-                dt.Rows.Add(2, "Jane Smith", 28, "Marketing");
-                dt.Rows.Add(3, "Sam Brown", 35, "IT");
+                dt.Rows.Add(1, "John",   "Doe",       30, 60000);
+                dt.Rows.Add(2, "Jane",   "Smith",     28, 65000);
+                dt.Rows.Add(3, "Bob",    "Johnson",   45, 72000);
+                dt.Rows.Add(4, "Alice",  "Williams",  35, 58000);
 
-                // 2. Wrap the DataTable with our ICellsDataTable implementation.
-                ICellsDataTable cellsDataTable = new DatabaseCellsDataTable(dt);
-
-                // 3. Create a new workbook and get the first worksheet.
+                // 2. Create a new workbook
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
 
-                // 4. Import the data starting at row 0, column 0.
-                ImportTableOptions options = new ImportTableOptions
+                // 3. Import the DataTable directly (no custom ICellsDataTable needed)
+                ImportTableOptions importOptions = new ImportTableOptions
                 {
-                    IsFieldNameShown = true // Write column headers.
+                    IsFieldNameShown = true // show column headers
                 };
 
-                // ImportData works with ICellsDataTable.
-                cells.ImportData(cellsDataTable, 0, 0, options);
+                int importedRows = sheet.Cells.ImportData(dt, 0, 0, importOptions);
+                Console.WriteLine($"Imported {importedRows} rows (including header) into worksheet \"{sheet.Name}\".");
 
-                // 5. Save the workbook to disk.
-                string outputPath = "DatabaseImportDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // 4. Auto‑fit columns for better readability
+                sheet.AutoFitColumns();
+
+                // 5. Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Log any unexpected errors.
-                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine("An error occurred during the import process:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

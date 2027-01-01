@@ -1,77 +1,85 @@
-// Title: How to enumerate slicer items, log selected values, clear selections, and refresh slicers in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# iterate over slicer cache items and get selected values | C# code to clear all selections in Excel slicers with Aspose.Cells | Refresh slicer after changing selection state using Aspose.Cells .NET | Log selected slicer items from each worksheet in a workbook with Aspose.Cells | How to programmatically deselect slicer items and save workbook using Aspose.Cells
-// Tags: enumerate slicer cache items Aspose.Cells | output selected slicer items C# | clear slicer selections Aspose.Cells | refresh slicer programmatically .NET | handle slicers across multiple worksheets Aspose.Cells
+// Title: C# Aspose.Cells example to enumerate slicers, log selected items, deselect them, and refresh linked pivots in an Excel workbook
+// Common Searches: how to enumerate slicer items and clear selections with Aspose.Cells in C# | Aspose.Cells C# code to log slicer selected values and refresh workbook | example for deselecting all slicer items and refreshing pivot tables using Aspose.Cells .NET | iterate through slicer caches in an Excel file with Aspose.Cells and output selection state | C# program to process slicers, deselect items and save modified workbook using Aspose.Cells
+// Tags: enumerate slicer cache items Aspose.Cells | log slicer selection state C# | deselect slicer items programmatically .NET | refresh pivot tables after slicer update Aspose.Cells | process all slicers in Excel workbook using Aspose.Cells | save modified workbook after slicer changes C# | Aspose.Cells slicer cache manipulation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Slicers;
 
-// The example loads an Excel workbook, iterates through every worksheet and its slicers, logs each item whose Selected property is true, clears the selection for all items, refreshes the slicer to apply the changes, and saves the updated workbook.
-class Program
+namespace SlicerProcessor
 {
-    static void Main()
+    // The sample loads an Excel workbook, iterates through each worksheet's slicer collection, accesses each slicer's cache, logs every item's value and whether it is selected, clears any selected items, refreshes all linked pivot tables or charts, and saves the updated workbook to a new file.
+    class Program
     {
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
-
-        try
+        static int Main(string[] args)
         {
-            // Verify input file exists
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return 1;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Iterate through all slicers on the worksheet
-                foreach (Slicer slicer in sheet.Slicers)
-                {
-                    // Access the slicer's cache
-                    SlicerCache cache = slicer.SlicerCache;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                    // Log each selected item
-                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Get the slicer collection for the current worksheet
+                    SlicerCollection slicers = sheet.Slicers;
+
+                    // Process each slicer
+                    for (int s = 0; s < slicers.Count; s++)
                     {
-                        // In Aspose.Cells, selection state is accessed via Selected property
-                        if (item.Selected)
+                        Slicer slicer = slicers[s];
+                        SlicerCache cache = slicer.SlicerCache;
+
+                        if (cache == null)
                         {
-                            // The displayed text of the item is available via the Value property
-                            Console.WriteLine($"Worksheet: {sheet.Name}, Slicer: {slicer.Name}, Selected Item: {item.Value}");
+                            Console.WriteLine($"Worksheet \"{sheet.Name}\", Slicer index {s}: No associated SlicerCache.");
+                            continue;
+                        }
+
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\", Slicer \"{slicer.Name}\" (Cache: {cache.Name})");
+
+                        // Iterate through all items in the slicer cache
+                        SlicerCacheItemCollection items = cache.SlicerCacheItems;
+                        for (int i = 0; i < items.Count; i++)
+                        {
+                            SlicerCacheItem item = items[i];
+                            Console.WriteLine($"  Item {i}: Value=\"{item.Value}\", Selected={item.Selected}");
+
+                            // Deselect the item
+                            if (item.Selected)
+                            {
+                                item.Selected = false;
+                            }
                         }
                     }
-
-                    // Deselect all items in the slicer
-                    foreach (SlicerCacheItem item in cache.SlicerCacheItems)
-                    {
-                        item.Selected = false;
-                    }
-
-                    // Refresh the slicer to apply changes
-                    slicer.Refresh();
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Refresh all pivot tables/charts that may be linked to slicers
+                workbook.Worksheets.RefreshAll();
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Processing complete. Modified workbook saved to \"{outputPath}\".");
+                return 0;
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                return 1;
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

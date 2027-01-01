@@ -1,74 +1,69 @@
-// Title: Measure and log the time taken to refresh an Excel pivot table cache using Aspose.Cells for .NET
-// Common Searches: how can I profile the RefreshData call of a pivot table with Aspose.Cells in C# | log the elapsed milliseconds of Excel pivot table recalculation using Aspose.Cells .NET | benchmark the time required to load pivot cache records with Aspose.Cells | using Stopwatch to measure Aspose.Cells pivot table refresh performance | determine pivot table refresh duration programmatically in a .NET workbook
-// Tags: Aspose.Cells pivot table refresh timing | C# Stopwatch Excel pivot performance | measure RefreshData execution .NET | log pivot cache load duration | benchmark Aspose.Cells pivot recalculation
+// Title: Log the elapsed time of a pivot cache refresh with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells measure time taken to refresh pivot cache | how to log pivot table refresh duration using Aspose.Cells .NET | benchmark pivot cache refresh performance in a .xlsx workbook | using Stopwatch to time pivot table refresh with Aspose.Cells | record pivot cache refresh milliseconds in C# application
+// Tags: pivot cache refresh timing Aspose.Cells | stopwatch measurement of pivot refresh C# | Aspose.Cells pivot table performance logging | measure pivot cache refresh duration .NET | log pivot refresh elapsed milliseconds Excel
 
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, verifies a pivot table exists, starts a Stopwatch, refreshes and recalculates the pivot table data with RefreshData and CalculateData, stops the timer, outputs the elapsed milliseconds, ensures the output directory exists, saves the workbook, and handles any exceptions.
-class Program
+namespace PivotRefreshTiming
 {
-    static void Main()
+    // The sample loads an XLSX workbook, locates the first worksheet's pivot table, starts a Stopwatch, refreshes the pivot cache with PivotCache.Refresh(), stops the timer, outputs the elapsed milliseconds, optionally recalculates formulas, and saves the refreshed workbook.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to the Excel file that contains a pivot table.
+            string inputFile = "PivotSample.xlsx";
 
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure that at least one pivot table exists
-            if (worksheet.PivotTables.Count == 0)
+            // Verify that the input file exists to avoid FileNotFoundException.
+            if (!File.Exists(inputFile))
             {
-                Console.WriteLine("No pivot tables found in the worksheet.");
+                Console.WriteLine($"Error: File not found -> {inputFile}");
                 return;
             }
 
-            // Access the first pivot table on the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Start timing the refresh operation
-            Stopwatch timer = Stopwatch.StartNew();
-
-            // Refresh the pivot table data (loads cache records and recalculates)
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
-
-            // Stop timing
-            timer.Stop();
-
-            // Log the duration required to refresh the pivot table
-            Console.WriteLine($"Pivot table refresh duration: {timer.ElapsedMilliseconds} ms");
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load the workbook. No special option is required for parsing pivot cache records
+                // in the standard Aspose.Cells API.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                Workbook workbook = new Workbook(inputFile, loadOptions);
+                Console.WriteLine("Workbook loaded successfully.");
 
-            // Save the workbook if you need to persist changes
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Locate the first pivot table in the first worksheet.
+                Worksheet sheet = workbook.Worksheets[0];
+                if (sheet.PivotTables.Count == 0)
+                {
+                    Console.WriteLine("No pivot tables found in the first worksheet.");
+                    return;
+                }
+
+                PivotTable pivotTable = sheet.PivotTables[0];
+                PivotCache pivotCache = pivotTable.PivotCache;
+
+                // Refresh the pivot cache and measure the elapsed time.
+                Stopwatch sw = Stopwatch.StartNew();
+                pivotCache.Refresh(); // Refreshes data from the data source.
+                sw.Stop();
+
+                Console.WriteLine($"Pivot cache refresh completed in {sw.Elapsed.TotalMilliseconds} ms.");
+
+                // Recalculate formulas after the refresh (optional).
+                workbook.CalculateFormula();
+
+                // Save the refreshed workbook.
+                string outputFile = "PivotSample_Refreshed.xlsx";
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Refreshed workbook saved as: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

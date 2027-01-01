@@ -1,55 +1,62 @@
-// Title: Updating a named range and refreshing dependent formulas using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change value in a named range and recalculate workbook formulas | C# code to modify Excel named range and trigger Workbook.CalculateFormula in Aspose.Cells | How to refresh formulas after updating a named range with Aspose.Cells for .NET | Recalculate dependent cells after editing a named range using Aspose.Cells in C# | Aspose.Cells example: update MyRange and recalc formulas programmatically
-// Tags: named range update with Aspose.Cells | Workbook.CalculateFormula method | refresh dependent formulas in Excel using Aspose.Cells | programmatic Excel named range modification C# | Aspose.Cells formula recalculation after cell edit
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an existing Excel workbook, accesses the named range "MyRange", sets its first cell to 100, calls Workbook.CalculateFormula to recompute all formulas that depend on the changed cell, and saves the result to a new file.
-class Program
+class UpdateNamedRangeAndRecalculate
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Load an existing workbook
+            string inputPath = "input.xlsx";
 
-            // Verify input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the named range
-            Name namedRange = workbook.Worksheets.Names["MyRange"];
-            if (namedRange == null)
+            // Name of the range to update
+            string rangeName = "MyNamedRange";
+
+            // Retrieve the range object by its name
+            AsposeRange range = workbook.Worksheets.GetRangeByName(rangeName);
+            if (range == null)
             {
-                Console.WriteLine("Named range 'MyRange' not found.");
+                Console.WriteLine($"Named range \"{rangeName}\" not found.");
                 return;
             }
 
-            // Get the actual cell range that the name refers to
-            Aspose.Cells.Range cellRange = namedRange.GetRange();
+            // Get the first cell of the named range (adjust as needed)
+            Worksheet sheet = range.Worksheet;
+            Cell firstCell = sheet.Cells[range.FirstRow, range.FirstColumn];
 
-            // Update the first cell of the named range
-            cellRange[0, 0].PutValue(100);
+            // Update the value of the first cell (or any cell within the range)
+            firstCell.PutValue(12345); // Set your desired value here
 
-            // Recalculate all formulas
+            // Recalculate all formulas that depend on the updated range
             workbook.CalculateFormula();
 
-            // Save the updated workbook
+            // Save the workbook with the changes
+            string outputPath = "output.xlsx";
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

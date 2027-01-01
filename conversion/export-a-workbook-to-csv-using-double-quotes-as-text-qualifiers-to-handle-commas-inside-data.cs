@@ -1,79 +1,64 @@
-// Title: How to export an Aspose.Cells workbook to CSV using double quotes as text qualifiers in C#
-// Common Searches: Aspose.Cells C# export workbook to CSV with double quotes to preserve commas | Configure TxtSaveOptions in .NET for CSV export with double‑quote qualifiers | C# generate CSV from Excel where fields containing commas are automatically quoted | Set separator and quote type for CSV output using Aspose.Cells API | Save workbook as UTF‑8 CSV with quoted fields using Aspose.Cells in C#
-// Tags: Aspose.Cells CSV export double‑quote qualifier | TxtSaveOptions CSV separator and quote configuration | Preserve commas in CSV using Aspose.Cells | C# workbook to CSV with text qualifiers | UTF‑8 encoded CSV output Aspose.Cells
+// Title: Export an Aspose.Cells workbook to CSV with double‑quote text qualifiers in C#
+// Common Searches: C# Aspose.Cells export Excel to CSV with double quotes around fields | how to set text qualifier for CSV export using Aspose.Cells in .NET | save workbook as CSV handling commas inside data with Aspose.Cells | Aspose.Cells TxtSaveOptions configure double‑quote quoting for CSV | C# generate CSV file with quoted values using Aspose.Cells
+// Tags: Aspose.Cells TxtSaveOptions CSV export | CSV export with double‑quote qualifier Aspose.Cells | C# workbook to CSV text qualifier | handling commas in CSV using Aspose.Cells | SaveFormat.Csv QuoteType.Normal
 
 using System;
 using System.Text;
 using Aspose.Cells;
 
-namespace ExportWorkbookToCsv
+// The example creates a workbook, adds rows that contain commas, configures TxtSaveOptions to use a comma separator and double‑quote text qualifiers, and saves the workbook as a CSV file named ExportedWithQuotes.csv.
+class Program
 {
-    // The example creates a workbook, fills cells with values that contain commas and embedded quotes, configures TxtSaveOptions to use a comma separator, normal double‑quote quoting, and UTF‑8 encoding, and then saves the workbook as a CSV file where the double‑quote text qualifier ensures commas inside data are correctly preserved.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and populate it with data that contains commas.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Header row
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Description");
+
+            // Data rows – note the commas inside the description text.
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue("Red, sweet fruit");
+
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue("Yellow, long fruit");
+
+            sheet.Cells["A4"].PutValue("Orange");
+            sheet.Cells["B4"].PutValue("Citrus, juicy, vitamin C");
+
+            // -----------------------------------------------------------------
+            // 2. Configure TxtSaveOptions to use double quotes as the text qualifier.
+            // -----------------------------------------------------------------
+            TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv)
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and get the first worksheet.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // Use comma as the field separator.
+                Separator = ',',
+                SeparatorString = ",",
+                // UTF‑8 encoding for broad character support.
+                Encoding = Encoding.UTF8,
+                // Quote values when needed (Aspose uses double quotes by default).
+                QuoteType = TxtValueQuoteType.Normal
+            };
 
-                // -----------------------------------------------------------------
-                // 2. Populate cells with data that contains commas.
-                //    The double quotes will be used as text qualifiers when the
-                //    CSV is generated, so commas inside the text are preserved.
-                // -----------------------------------------------------------------
-                sheet.Cells["A1"].PutValue("Name");
-                sheet.Cells["B1"].PutValue("Description");
+            // -----------------------------------------------------------------
+            // 3. Save the workbook as a CSV file using the configured options.
+            // -----------------------------------------------------------------
+            string outputFile = "ExportedWithQuotes.csv";
+            workbook.Save(outputFile, csvOptions);
 
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue("Fresh, red, sweet");
-
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue("Yellow, soft, \"ripe\"");
-
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue("Small, \"dark red\", tart");
-
-                // -----------------------------------------------------------------
-                // 3. Configure TxtSaveOptions to export as CSV with double‑quote
-                //    text qualifiers. The default qualifier is the double quote
-                //    character (\"), but we set the options explicitly for clarity.
-                // -----------------------------------------------------------------
-                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
-                {
-                    // Use comma as the field separator.
-                    Separator = ',',
-                    SeparatorString = ",",
-
-                    // Ensure that values are quoted only when necessary.
-                    // The normal quote type uses double quotes as the qualifier.
-                    QuoteType = TxtValueQuoteType.Normal,
-
-                    // Encoding can be set to UTF‑8 to support all characters.
-                    Encoding = Encoding.UTF8,
-
-                    // Optional: keep the first row as header (not required for CSV,
-                    // but shown here as an example of additional settings).
-                    TrimLeadingBlankRowAndColumn = true
-                };
-
-                // -----------------------------------------------------------------
-                // 4. Save the workbook as a CSV file using the configured options.
-                // -----------------------------------------------------------------
-                string outputPath = "ExportedData.csv";
-                workbook.Save(outputPath, saveOptions);
-
-                Console.WriteLine($"Workbook successfully exported to CSV at: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while exporting the workbook to CSV:");
-                Console.WriteLine(ex.Message);
-            }
+            Console.WriteLine($"Workbook successfully exported to CSV with double‑quote qualifiers: {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred during export:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

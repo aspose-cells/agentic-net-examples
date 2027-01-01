@@ -1,7 +1,3 @@
-// Title: Export all Excel shape control properties to a JSON file with Aspose.Cells for .NET (C#)
-// Common Searches: how to extract form control properties from an Excel workbook using Aspose.Cells in C# | C# Aspose.Cells export shape controls to a JSON file | list checkbox and dropdown metadata in an Excel file with Aspose.Cells | serialize Aspose.Cells shape objects to JSON for external analysis | retrieve Excel form control attributes via reflection using Aspose.Cells .NET
-// Tags: Aspose.Cells shape control metadata extraction | C# serialize Excel shape properties to JSON | Aspose.Cells .NET form control property capture | Excel worksheet shape enumeration with Aspose.Cells | reflection-based shape property collection Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,33 +6,34 @@ using System.Text.Json.Serialization;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeControlsExport
+namespace ShapeControlExport
 {
-    // DTO to hold shape control information
-    // The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet and its shapes, filters for form control shapes, captures all readable properties of each control via reflection into a dictionary, and writes the collected data as an indented JSON file for external analysis.
-    public class ShapeControlInfo
+    // DTO to hold shape information
+    public class ShapeInfo
     {
-        public string Worksheet { get; set; } = string.Empty;
+        public string WorksheetName { get; set; } = string.Empty;
         public string ShapeName { get; set; } = string.Empty;
         public string ShapeType { get; set; } = string.Empty;
+        public double Top { get; set; }
+        public double Left { get; set; }
+        public double Width { get; set; }
+        public double Height { get; set; }
+        public string Text { get; set; } = string.Empty;
 
-        // Generic properties captured via reflection
-        public Dictionary<string, object?> Properties { get; set; } = new Dictionary<string, object?>();
+        // Optional control‑specific properties
+        public bool? Checked { get; set; }
+        public int? SelectedIndex { get; set; }
+        public string? SelectedItem { get; set; }
+        public string? Value { get; set; }
     }
 
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length == 0)
-            {
-                Console.WriteLine("Usage: ShapeControlsExport <input_excel_file> [output_json_file]");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args.Length > 1 ? args[1] : "shape_controls.json";
+            // Input and output paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "shapes.json";
 
             if (!File.Exists(inputPath))
             {
@@ -48,47 +45,25 @@ namespace ShapeControlsExport
             {
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                List<ShapeControlInfo> controls = new List<ShapeControlInfo>();
+                var allShapes = new List<ShapeInfo>();
 
-                // Iterate through all worksheets
+                // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Iterate through all shapes in the worksheet
                     foreach (Shape shape in sheet.Shapes)
                     {
-                        // Determine if the shape is a control based on its runtime type
-                        if (!IsControlShape(shape))
-                            continue;
-
-                        ShapeControlInfo info = new ShapeControlInfo
+                        try
                         {
-                            Worksheet = sheet.Name,
-                            ShapeName = shape.Name,
-                            ShapeType = shape.Type.ToString()
-                        };
-
-                        // Capture generic properties via reflection (excluding indexers and methods)
-                        var props = shape.GetType().GetProperties();
-                        foreach (var prop in props)
-                        {
-                            // Skip indexers or non‑readable properties
-                            if (prop.GetIndexParameters().Length > 0 || !prop.CanRead)
-                                continue;
-
-                            try
+                            ShapeInfo info = ExtractShapeInfo(sheet.Name, shape);
+                            if (info != null)
                             {
-                                object? value = prop.GetValue(shape);
-                                // Store the raw value; if it's not directly serializable, its ToString() will be used by JSON serializer
-                                info.Properties[prop.Name] = value;
-                            }
-                            catch (Exception ex)
-                            {
-                                // Store the exception message for problematic properties
-                                info.Properties[prop.Name] = $"<Error: {ex.Message}>";
+                                allShapes.Add(info);
                             }
                         }
-
-                        controls.Add(info);
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Warning: Failed to process shape \"{shape.Name}\" on sheet \"{sheet.Name}\": {ex.Message}");
+                        }
                     }
                 }
 
@@ -96,32 +71,80 @@ namespace ShapeControlsExport
                 var jsonOptions = new JsonSerializerOptions
                 {
                     WriteIndented = true,
-                    Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+                    Converters = { new JsonStringEnumConverter() }
                 };
 
-                string json = JsonSerializer.Serialize(controls, jsonOptions);
+                string json = JsonSerializer.Serialize(allShapes, jsonOptions);
                 File.WriteAllText(outputPath, json);
-                Console.WriteLine($"Successfully exported {controls.Count} shape control(s) to \"{outputPath}\".");
+                Console.WriteLine($"Successfully exported {allShapes.Count} shape control(s) to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine($"An exception occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Helper method to decide whether a shape is a control
-        private static bool IsControlShape(Shape shape)
+        /// <summary>
+        /// Extracts relevant properties from a shape if it represents a form control.
+        /// Returns null for non‑control shapes.
+        /// </summary>
+        private static ShapeInfo? ExtractShapeInfo(string worksheetName, Shape shape)
         {
-            // Runtime type checks for specific control classes
-            return shape is CheckBox ||
-                   shape is ComboBox ||
-                   shape is ListBox ||
-                   shape is RadioButton ||
-                   shape is Button ||
-                   shape is GroupBox ||
-                   shape is Label ||
-                   shape is TextBox;
+            // Base properties common to all shapes
+            var info = new ShapeInfo
+            {
+                WorksheetName = worksheetName,
+                ShapeName = shape.Name,
+                ShapeType = shape.GetType().Name,
+                Top = shape.Top,
+                Left = shape.Left,
+                Width = shape.Width,
+                Height = shape.Height,
+                Text = shape.Text ?? string.Empty
+            };
+
+            // Use reflection to obtain control‑specific members if they exist.
+            Type shapeType = shape.GetType();
+
+            // Checked (CheckBox, RadioButton)
+            var checkedProp = shapeType.GetProperty("Checked");
+            if (checkedProp != null && checkedProp.PropertyType == typeof(bool))
+            {
+                info.Checked = (bool?)checkedProp.GetValue(shape);
+            }
+
+            // SelectedIndex (ComboBox, ListBox)
+            var selectedIndexProp = shapeType.GetProperty("SelectedIndex");
+            if (selectedIndexProp != null && selectedIndexProp.PropertyType == typeof(int))
+            {
+                info.SelectedIndex = (int?)selectedIndexProp.GetValue(shape);
+            }
+
+            // SelectedItem (ComboBox, ListBox) – may be a method instead of a property
+            var selectedItemProp = shapeType.GetProperty("SelectedItem");
+            if (selectedItemProp != null && selectedItemProp.PropertyType == typeof(string))
+            {
+                info.SelectedItem = (string?)selectedItemProp.GetValue(shape);
+            }
+            else
+            {
+                var selectedItemMethod = shapeType.GetMethod("GetSelectedItem");
+                if (selectedItemMethod != null && selectedItemMethod.ReturnType == typeof(string))
+                {
+                    info.SelectedItem = (string?)selectedItemMethod.Invoke(shape, null);
+                }
+            }
+
+            // Value (EditBox / TextBox)
+            var valueProp = shapeType.GetProperty("Value");
+            if (valueProp != null && valueProp.PropertyType == typeof(string))
+            {
+                info.Value = (string?)valueProp.GetValue(shape);
+            }
+
+            // If the shape does not expose any of the optional members, it is still a valid entry.
+            return info;
         }
     }
 }

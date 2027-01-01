@@ -1,48 +1,59 @@
-// Title: How to update the Author built-in property of an Excel workbook with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set built-in Author property in existing Excel file | programmatically change Excel workbook Author metadata using Aspose.Cells .NET | update built-in document property Author in .xlsx with Aspose.Cells API | C# example for modifying Excel Author property via Aspose.Cells Workbook | set contributor ID as Author in Excel using Aspose.Cells for .NET
-// Tags: Aspose.Cells set built-in Author property | C# update Excel document property Author | modify workbook built-in properties Aspose.Cells | write ContributorID to Excel Author metadata | save workbook after property modification Aspose.Cells
+// Title: How to update the Author built‑in document property of an existing Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change the Author built‑in property of an XLSX file with Aspose.Cells | Aspose.Cells set workbook built‑in Author property from command‑line arguments | Programmatically modify Excel document Author metadata using Aspose.Cells .NET | Update built‑in document properties in an existing spreadsheet with Aspose.Cells | Overwrite original Excel file after updating Author property via Aspose.Cells
+// Tags: Aspose.Cells set built‑in Author property | update Excel workbook metadata C# | modify built‑in document properties Aspose.Cells | save workbook overwriting original file Aspose.Cells | command‑line argument handling Aspose.Cells example
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace AsposeCellsExample
+namespace UpdateAuthorProperty
 {
-    // The sample checks for the input.xlsx file, loads it with Aspose.Cells, retrieves the built-in Author property, assigns the value "ContributorID123", and saves the workbook as output.xlsx, handling any runtime exceptions.
+    // The sample validates two command‑line arguments (input file path and author identifier), loads the specified Excel workbook with Aspose.Cells, assigns the new value to the built‑in Author property via Workbook.BuiltInDocumentProperties.Author (or the indexer), saves the workbook back to the same location in XLSX format, and outputs success or detailed error information.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Validate arguments
+            if (args == null || args.Length < 2)
+            {
+                Console.WriteLine("Usage: UpdateAuthorProperty <inputFilePath> <authorIdentifier>");
+                return;
+            }
+
+            string inputFilePath = args[0];
+            string authorIdentifier = args[1];
+
+            // Verify the input file exists
+            if (!File.Exists(inputFilePath))
+            {
+                Console.WriteLine($"Error: The file \"{inputFilePath}\" does not exist.");
+                return;
+            }
 
             try
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputFilePath);
 
-                // Load the existing workbook
-                var workbook = new Workbook(inputPath);
+                // Update the Author built‑in property
+                // Two equivalent ways are shown; the direct property is preferred for clarity
+                workbook.BuiltInDocumentProperties.Author = authorIdentifier;
 
-                // Update the built‑in Author property
-                var authorProperty = workbook.BuiltInDocumentProperties["Author"];
-                if (authorProperty != null)
-                {
-                    authorProperty.Value = "ContributorID123";
-                }
+                // Alternatively, using the indexer:
+                // workbook.BuiltInDocumentProperties["Author"].Value = authorIdentifier;
 
-                // Save the workbook (overwrites or creates a new file)
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Save the workbook, overwriting the original file
+                workbook.Save(inputFilePath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully updated Author property to \"{authorIdentifier}\" in \"{inputFilePath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                // Output detailed error information without suppressing it
+                Console.WriteLine("An error occurred while updating the Author property:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

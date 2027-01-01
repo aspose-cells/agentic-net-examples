@@ -1,45 +1,65 @@
-// Title: Create a rectangle shape anchored to a cell and apply a custom thousand‑separator number format with Aspose.Cells for .NET (C#)
-// Common Searches: how to add a rectangle shape to a specific cell using Aspose.Cells C# | apply custom number format "#,##0.00" to a cell with Aspose.Cells .NET | position a shape relative to a worksheet cell in Aspose.Cells for .NET | set text on a shape linked to a cell in Aspose.Cells C# example | save workbook with shape anchored to a cell using Aspose.Cells
-// Tags: rectangle shape insertion Aspose.Cells .NET | custom number format #,##0.00 Aspose.Cells | shape positioning relative to cell Aspose.Cells | assign text to shape Aspose.Cells C# | export workbook with shapes Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, writes a numeric value to cell B2, applies the custom number format "#,##0.00" to show thousand separators, adds a rectangle shape positioned at B2 with the text "Linked to B2", and saves the file as ShapeLinkedToCell.xlsx using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
 
-            // Put a numeric value into cell B2
-            Cell cell = sheet.Cells["B2"];
-            cell.PutValue(1234567.89);
+            // ------------------------------------------------------------
+            // 1. Prepare the target cell with a custom number format that
+            //    includes a thousand separator and assign a numeric value.
+            // ------------------------------------------------------------
+            Cell targetCell = sheet.Cells["B2"];
+            targetCell.PutValue(1234567); // Example numeric value
 
-            // Apply a custom number format with thousand separator
-            Style style = cell.GetStyle();
-            style.Custom = "#,##0.00"; // thousand separator with two decimal places
-            cell.SetStyle(style);
+            // Apply custom number format "#,##0" (thousand separator)
+            Style cellStyle = targetCell.GetStyle();
+            cellStyle.Custom = "#,##0";
+            targetCell.SetStyle(cellStyle);
 
-            // Add a rectangle shape anchored to cell B2 (row 1, column 1)
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 80, 200);
-            shape.Text = "Linked to B2";
+            // ------------------------------------------------------------
+            // 2. Add a rectangle shape to the worksheet.
+            // ------------------------------------------------------------
+            // Parameters: shape type, upper‑left row, upper‑left column,
+            // row offset (pixels), column offset (pixels), height (pixels), width (pixels)
+            Shape shape = sheet.Shapes.AddAutoShape(
+                AutoShapeType.Rectangle, // Shape type
+                4,                       // Upper‑left row (zero‑based)
+                1,                       // Upper‑left column (zero‑based)
+                5,                       // Row offset in pixels
+                5,                       // Column offset in pixels
+                30,                      // Height in pixels
+                200);                    // Width in pixels
 
-            // Note: Direct linking via SetLinkToCell is not available in this API version.
-            // The shape is already positioned relative to cell B2 through the AddShape parameters.
+            // Set the displayed text of the shape
+            shape.Text = "View formatted value";
 
-            // Save the workbook
-            string outputPath = "ShapeLinkedToCell.xlsx";
+            // ------------------------------------------------------------
+            // 3. Link the shape to the target cell (internal hyperlink).
+            // ------------------------------------------------------------
+            // The Hyperlink object is read‑only, but its properties can be modified.
+            Hyperlink hl = shape.Hyperlink;
+            // For an internal link, set the Address to the cell reference.
+            hl.Address = $"'{sheet.Name}'!B2";
+            // Optional: set a screen tip.
+            hl.ScreenTip = "Go to B2";
+
+            // ------------------------------------------------------------
+            // 4. Save the workbook to a file.
+            // ------------------------------------------------------------
+            const string outputPath = "ShapeLinkDemo.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine("Shape is linked to cell B2 with custom number format '#,##0'.");
         }
         catch (Exception ex)
         {

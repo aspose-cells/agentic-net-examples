@@ -1,7 +1,3 @@
-// Title: Export a worksheet to CSV as plain text using Aspose.Cells TxtSaveOptions in C#
-// Common Searches: Aspose.Cells C# export worksheet to CSV preserving data types as text | How to save an Excel sheet as comma‑separated values with TxtSaveOptions in .NET | Export only the active worksheet to UTF‑8 CSV using Aspose.Cells | C# generate CSV from a workbook with quoting only when required | Convert Aspose.Cells workbook to CSV while keeping numbers and dates as strings
-// Tags: TxtSaveOptions CSV configuration | active sheet CSV export | UTF-8 CSV encoding Aspose.Cells | normal quoting for CSV fields | C# plain text CSV from workbook
-
 using System;
 using System.IO;
 using System.Text;
@@ -9,64 +5,86 @@ using Aspose.Cells;
 
 namespace ExportWorksheetToCsv
 {
-    // The example creates a Workbook, fills the first worksheet with mixed data types (text, numbers, dates, booleans), configures TxtSaveOptions to use a comma separator, UTF‑8 encoding, export only the active sheet, and apply normal quoting. It then saves the worksheet as a plain‑text CSV file and demonstrates reading the generated file for preview while handling possible I/O or Aspose.Cells exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define output CSV file path
-            string outputCsvPath = "ExportedData.csv";
-
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a workbook and populate a worksheet with mixed data
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and populate it with various data types
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Header row
-                sheet.Cells["A1"].PutValue("Text");
-                sheet.Cells["B1"].PutValue("Number");
-                sheet.Cells["C1"].PutValue("Date");
-                sheet.Cells["D1"].PutValue("Boolean");
+                // String values
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["A3"].PutValue("Banana");
 
-                // Data rows
-                sheet.Cells["A2"].PutValue("Sample text");
-                sheet.Cells["B2"].PutValue(12345.67);               // numeric
-                sheet.Cells["C2"].PutValue(new DateTime(2023, 12, 31)); // date
-                sheet.Cells["D2"].PutValue(true);                  // boolean
+                // Numeric values
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["B2"].PutValue(150);          // integer
+                sheet.Cells["B3"].PutValue(75.5);         // double
 
-                sheet.Cells["A3"].PutValue("Another string");
-                sheet.Cells["B3"].PutValue(-9876);                 // integer
-                sheet.Cells["C3"].PutValue(DateTime.Now);          // current date/time
-                sheet.Cells["D3"].PutValue(false);                 // boolean
+                // DateTime values
+                sheet.Cells["C1"].PutValue("ReleaseDate");
+                sheet.Cells["C2"].PutValue(new DateTime(2023, 5, 1));
+                sheet.Cells["C3"].PutValue(new DateTime(2023, 6, 15));
 
-                // ------------------------------------------------------------
+                // Boolean values
+                sheet.Cells["D1"].PutValue("InStock");
+                sheet.Cells["D2"].PutValue(true);
+                sheet.Cells["D3"].PutValue(false);
+
+                // Apply a simple style to demonstrate that formatting is kept when exporting as text
+                Style style = workbook.CreateStyle();
+                style.Number = 14; // "m/d/yyyy" for dates
+                sheet.Cells["C2"].SetStyle(style);
+                sheet.Cells["C3"].SetStyle(style);
+
+                // -----------------------------------------------------------------
                 // 2. Configure TxtSaveOptions to export everything as text
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
                 TxtSaveOptions saveOptions = new TxtSaveOptions
                 {
                     // Use comma as CSV separator
                     Separator = ',',
-                    // Ensure UTF-8 encoding (handles any characters)
+                    // Ensure UTF-8 encoding (covers most characters)
                     Encoding = Encoding.UTF8,
+                    // Export the displayed text of each cell (preserves formatting)
+                    FormatStrategy = CellValueFormatStrategy.DisplayStyle,
                     // Export only the active sheet (behaviour similar to Excel)
                     ExportAllSheets = false,
-                    // Quote fields only when required (replaces obsolete AlwaysQuoted)
-                    QuoteType = TxtValueQuoteType.Normal
+                    // Quote each field so that numbers and dates remain as text in the CSV
+                    QuoteType = TxtValueQuoteType.Always,
+                    // Keep the quote prefix (single quote) if it exists in a cell
+                    ExportQuotePrefix = true,
+                    // Automatically create the directory if it does not exist
+                    CreateDirectory = true
                 };
 
-                // ------------------------------------------------------------
-                // 3. Save the worksheet as CSV using the configured options
-                // ------------------------------------------------------------
-                workbook.Save(outputCsvPath, saveOptions);
+                // -----------------------------------------------------------------
+                // 3. Save the active worksheet as CSV
+                // -----------------------------------------------------------------
+                string outputCsvPath = Path.Combine(Directory.GetCurrentDirectory(), "WorksheetExport.csv");
 
-                Console.WriteLine($"Worksheet successfully exported to CSV at: {Path.GetFullPath(outputCsvPath)}");
+                try
+                {
+                    workbook.Save(outputCsvPath, saveOptions);
+                    Console.WriteLine($"Worksheet successfully exported to CSV at: {outputCsvPath}");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.Error.WriteLine("Failed to save the CSV file:");
+                    Console.Error.WriteLine(saveEx.Message);
+                    return;
+                }
+
                 Console.WriteLine("CSV content preview:");
                 Console.WriteLine("----------------------------------------");
 
-                // Safely read the generated CSV file
+                // Safely read the generated file if it exists
                 if (File.Exists(outputCsvPath))
                 {
                     try
@@ -75,7 +93,7 @@ namespace ExportWorksheetToCsv
                     }
                     catch (Exception readEx)
                     {
-                        Console.Error.WriteLine("Error reading the generated CSV file:");
+                        Console.Error.WriteLine("Failed to read the generated CSV file:");
                         Console.Error.WriteLine(readEx.Message);
                     }
                 }
@@ -88,8 +106,7 @@ namespace ExportWorksheetToCsv
             }
             catch (Exception ex)
             {
-                // Report any exception (e.g., file I/O, Aspose.Cells errors)
-                Console.Error.WriteLine("An error occurred while exporting the worksheet to CSV:");
+                Console.Error.WriteLine("An error occurred during the export process:");
                 Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
             }

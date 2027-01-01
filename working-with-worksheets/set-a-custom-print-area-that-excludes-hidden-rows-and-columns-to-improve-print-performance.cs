@@ -1,73 +1,127 @@
-// Title: Set a custom print area that excludes hidden rows and columns using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set print area only for visible rows and columns | exclude hidden rows from Excel print area programmatically using Aspose.Cells | determine visible range and assign PageSetup.PrintArea in .NET | C# Aspose.Cells print area without hidden rows and columns | how to create dynamic print area based on visible cells in Aspose.Cells
-// Tags: Aspose.Cells set PrintArea for visible cells | skip hidden rows and columns in Excel print area | find first and last visible row and column C# | PageSetup.PrintArea dynamic range Aspose.Cells | custom print area based on visible range .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, scans the first worksheet to locate the first and last visible rows and columns, builds the corresponding address range, assigns it to the worksheet's PageSetup.PrintArea, and saves the updated file.
-class SetPrintAreaExcludingHidden
+namespace SetCustomPrintArea
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook
-        string inputPath = "input.xlsx";
-        Workbook workbook = new Workbook(inputPath);
-
-        // Get the first worksheet (adjust as needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Determine the range of visible rows
-        int firstVisibleRow = -1;
-        int lastVisibleRow = -1;
-        int maxRow = sheet.Cells.MaxDataRow; // last row that contains data
-        for (int i = 0; i <= maxRow; i++)
+        static void Main(string[] args)
         {
-            if (!sheet.Cells.Rows[i].IsHidden)
+            try
             {
-                if (firstVisibleRow == -1) firstVisibleRow = i;
-                lastVisibleRow = i;
+                // Path to the input workbook (if it exists). If not, we will create a new workbook.
+                string inputPath = "input.xlsx";
+                Workbook workbook;
+
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a new workbook with sample data...");
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Populate some sample data (A1 to E10)
+                    for (int row = 0; row < 10; row++)
+                    {
+                        for (int col = 0; col < 5; col++)
+                        {
+                            ws.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                        }
+                    }
+                }
+
+                // Work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Hide some rows and columns to simulate a realistic scenario
+                // Hide rows 3 and 4 (zero‑based indices 2 and 3)
+                worksheet.Cells.Rows[2].IsHidden = true;
+                worksheet.Cells.Rows[3].IsHidden = true;
+
+                // Hide columns B and D (zero‑based indices 1 and 3)
+                worksheet.Cells.Columns[1].IsHidden = true;
+                worksheet.Cells.Columns[3].IsHidden = true;
+
+                // Determine the visible print area (excluding hidden rows/columns)
+                string printArea = GetVisiblePrintArea(worksheet);
+                if (string.IsNullOrEmpty(printArea))
+                {
+                    Console.WriteLine("No visible cells found. Skipping print area assignment.");
+                }
+                else
+                {
+                    // Assign the custom print area
+                    worksheet.PageSetup.PrintArea = printArea;
+                    Console.WriteLine($"Custom print area set to: {printArea}");
+                }
+
+                // Save the workbook
+                string outputPath = "output.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
 
-        // Determine the range of visible columns
-        int firstVisibleCol = -1;
-        int lastVisibleCol = -1;
-        int maxCol = sheet.Cells.MaxDataColumn; // last column that contains data
-        for (int j = 0; j <= maxCol; j++)
+        /// <summary>
+        /// Calculates a print area string that includes only visible rows and columns
+        /// within the used range of the worksheet.
+        /// </summary>
+        /// <param name="worksheet">The worksheet to evaluate.</param>
+        /// <returns>A range string like "A1:C8" or null/empty if no visible cells exist.</returns>
+        private static string GetVisiblePrintArea(Worksheet worksheet)
         {
-            if (!sheet.Cells.Columns[j].IsHidden)
+            // Determine the used range limits
+            int maxRow = worksheet.Cells.MaxDataRow;
+            int maxCol = worksheet.Cells.MaxDataColumn;
+
+            if (maxRow < 0 || maxCol < 0)
+                return null; // No data at all
+
+            int firstVisibleRow = -1;
+            int lastVisibleRow = -1;
+            int firstVisibleCol = -1;
+            int lastVisibleCol = -1;
+
+            // Find first and last visible rows
+            for (int row = 0; row <= maxRow; row++)
             {
-                if (firstVisibleCol == -1) firstVisibleCol = j;
-                lastVisibleCol = j;
+                if (!worksheet.Cells.Rows[row].IsHidden)
+                {
+                    if (firstVisibleRow == -1) firstVisibleRow = row;
+                    lastVisibleRow = row;
+                }
             }
+
+            // Find first and last visible columns
+            for (int col = 0; col <= maxCol; col++)
+            {
+                if (!worksheet.Cells.Columns[col].IsHidden)
+                {
+                    if (firstVisibleCol == -1) firstVisibleCol = col;
+                    lastVisibleCol = col;
+                }
+            }
+
+            // If no visible rows or columns were found, return null
+            if (firstVisibleRow == -1 || firstVisibleCol == -1)
+                return null;
+
+            // Convert zero‑based indices to Excel A1 style
+            string startCell = $"{CellsHelper.ColumnIndexToName(firstVisibleCol)}{firstVisibleRow + 1}";
+            string endCell   = $"{CellsHelper.ColumnIndexToName(lastVisibleCol)}{lastVisibleRow + 1}";
+
+            return $"{startCell}:{endCell}";
         }
-
-        // If there are visible rows and columns, set the print area
-        if (firstVisibleRow != -1 && firstVisibleCol != -1)
-        {
-            // Convert column indices to column letters (A, B, ...)
-            string startColName = CellsHelper.ColumnIndexToName(firstVisibleCol);
-            string endColName = CellsHelper.ColumnIndexToName(lastVisibleCol);
-
-            // Row numbers are 1‑based in Excel addresses
-            string startCell = $"{startColName}{firstVisibleRow + 1}";
-            string endCell = $"{endColName}{lastVisibleRow + 1}";
-
-            // Build the address string for the print area
-            string printArea = $"{startCell}:{endCell}";
-
-            // Apply the custom print area
-            sheet.PageSetup.PrintArea = printArea;
-        }
-        else
-        {
-            // No visible cells found – optionally clear any existing print area
-            sheet.PageSetup.PrintArea = string.Empty;
-        }
-
-        // Save the modified workbook
-        string outputPath = "output.xlsx";
-        workbook.Save(outputPath);
     }
 }

@@ -1,48 +1,44 @@
-// Title: How to repeat columns A and B as print titles in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set PrintTitleColumns to A:B | repeat first two columns as header rows when printing with Aspose.Cells | PageSetup.PrintTitleColumns example in C# Aspose.Cells | configure worksheet print titles for specific columns using Aspose.Cells .NET | set print titles for columns A and B in an Excel workbook with Aspose.Cells
-// Tags: Aspose.Cells PageSetup.PrintTitleColumns | C# worksheet print title columns | Excel worksheet page setup Aspose.Cells | set print titles for columns A B .NET | Aspose.Cells repeat columns as print titles
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace Example
+class Program
 {
-    // The example creates a new Workbook, accesses the first Worksheet, assigns "A:B" to the PageSetup.PrintTitleColumns property to repeat columns A and B as print titles, ensures the output directory exists, saves the workbook as Output.xlsx, and logs a success message.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add sample data to illustrate repeated column headers
+            worksheet.Cells["A1"].PutValue("Header A");
+            worksheet.Cells["B1"].PutValue("Header B");
+            worksheet.Cells["C1"].PutValue("Data");
+
+            for (int row = 2; row <= 30; row++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Get the first worksheet (index 0)
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Set the print title columns to columns A and B (repeated column headers)
-                // PageSetup.PrintTitleColumns expects a string range, e.g., "A:B"
-                worksheet.PageSetup.PrintTitleColumns = "A:B";
-
-                // Define output file path
-                string outputPath = "Output.xlsx";
-
-                // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                worksheet.Cells[$"A{row}"].PutValue($"A{row - 1}");
+                worksheet.Cells[$"B{row}"].PutValue($"B{row - 1}");
+                worksheet.Cells[$"C{row}"].PutValue(row * 10);
             }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-            }
+
+            // Set the print title columns to A and B (repeated on each printed page)
+            worksheet.PageSetup.PrintTitleColumns = "A:B";
+
+            // (Optional) Set print title rows if you also want repeated row headers
+            // worksheet.PageSetup.PrintTitleRows = "1:1";
+
+            // Save the workbook
+            string outputFile = "PrintTitleColumnsDemo.xlsx";
+            workbook.Save(outputFile);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,51 +1,75 @@
-// Title: Convert HTML to PDF with Aspose.Cells in C# – validate input file and create output folder
-// Common Searches: C# Aspose.Cells example for converting a local HTML file to PDF with error handling | How to use HtmlLoadOptions and PdfSaveOptions in Aspose.Cells .NET | Load HTML into an Aspose.Cells workbook and export as PDF in C# | Create missing output directory before saving PDF with Aspose.Cells | Add custom FontSettings to replace missing fonts when converting HTML to PDF using Aspose.Cells
-// Tags: Aspose.Cells HtmlLoadOptions PDF export | C# workbook save as PDF Aspose.Cells | HTML to PDF conversion .NET Aspose.Cells | file existence check before Aspose.Cells conversion | create output directory for PDF generation | custom FontSettings missing font mapping Aspose.Cells
+// Title: C# – Convert HTML to PDF with a custom fallback font using Aspose.Cells PdfSaveOptions
+// Common Searches: c# aspocells convert html file to pdf specifying default fallback font | aspocells pdfsaveoptions defaultfont property example for html to pdf conversion | how to replace missing fonts when converting html to pdf with aspocells | command line arguments for html to pdf conversion using aspocells c# | set one page per sheet option in aspocells pdf export from html
+// Tags: Aspose.Cells Html to Pdf conversion with PdfSaveOptions | PdfSaveOptions DefaultFont fallback font setting | C# command‑line HTML to PDF conversion using Aspose.Cells | OnePagePerSheet PDF export option in Aspose.Cells | font compatibility checking Aspose.Cells PDF export
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample validates that the source HTML file exists, creates the destination folder if needed, loads the HTML into an Aspose.Cells Workbook using HtmlLoadOptions, and saves it as a PDF with PdfSaveOptions. It includes exception handling and notes that FontSettings can be added to map missing fonts during conversion.
-class HtmlToPdfConverter
+namespace HtmlToPdfWithFontMapping
 {
-    static void Main()
+    // The sample loads an HTML file into an Aspose.Cells Workbook, configures PdfSaveOptions with a user‑defined DefaultFont fallback, enables font compatibility checks, optionally forces one page per sheet, and saves the result as a PDF. Input, output, and fallback font can be supplied via command‑line arguments.
+    class Program
     {
-        // Paths
-        string htmlPath = @"C:\Input\sample.html";
-        string pdfPath = @"C:\Output\sample.pdf";
-
-        try
+        /// <param name="args">
+        /// Optional command‑line arguments:
+        /// args[0] – path to the source HTML file (default: "input.html")
+        /// args[1] – path to the destination PDF file (default: "output.pdf")
+        /// args[2] – name of the fallback font (default: "Arial")
+        /// </param>
+        static void Main(string[] args)
         {
-            // Verify input HTML file exists
-            if (!File.Exists(htmlPath))
+            // Resolve input parameters with sensible defaults
+            string htmlPath = args.Length > 0 ? args[0] : "input.html";
+            string pdfPath  = args.Length > 1 ? args[1] : "output.pdf";
+            string fallbackFont = args.Length > 2 ? args[2] : "Arial";
+
+            Console.WriteLine("HTML to PDF conversion started.");
+            Console.WriteLine($"Source HTML : {htmlPath}");
+            Console.WriteLine($"Target PDF  : {pdfPath}");
+            Console.WriteLine($"Fallback font: {fallbackFont}");
+
+            try
             {
-                Console.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
-                return;
-            }
+                // Verify that the source HTML file exists
+                if (!System.IO.File.Exists(htmlPath))
+                {
+                    Console.Error.WriteLine($"Error: The HTML file \"{htmlPath}\" does not exist.");
+                    return;
+                }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(pdfPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Load the HTML file into a Workbook.
+                // Aspose.Cells can directly load HTML documents.
+                Workbook workbook = new Workbook(htmlPath);
+
+                // Prepare PDF save options.
+                // PaginatedSaveOptions (base class of PdfSaveOptions) provides a DefaultFont property.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Use the specified fallback font for any characters whose original font is missing.
+                    DefaultFont = fallbackFont,
+
+                    // Optional: enforce font compatibility checking so that missing glyphs are replaced.
+                    CheckFontCompatibility = true,
+
+                    // Optional: try to use the workbook's default font first before falling back.
+                    CheckWorkbookDefaultFont = true,
+
+                    // Optional: one page per sheet (adjust as needed).
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine("Conversion completed successfully.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                // Output full exception details – never hide failures.
+                Console.Error.WriteLine("An error occurred during conversion:");
+                Console.Error.WriteLine(ex.ToString());
             }
-
-            // Load HTML (no custom FontSettings used here)
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions();
-
-            // Load the HTML file into a workbook
-            Workbook workbook = new Workbook(htmlPath, loadOptions);
-
-            // Save as PDF
-            PdfSaveOptions saveOptions = new PdfSaveOptions();
-            workbook.Save(pdfPath, saveOptions);
-
-            Console.WriteLine("Conversion completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

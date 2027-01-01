@@ -1,65 +1,73 @@
-// Title: Convert an Excel workbook to PDF with original layout and cell formatting using Aspose.Cells for .NET (C#)
-// Common Searches: c# convert excel workbook to pdf preserving cell formatting using aspose.cells | how to keep original column widths when saving excel as pdf with aspose.cells | aspnet core save xlsx as pdf/a-1b with aspose.cells | pdfsaveoptions onepagepersheet false example in c# | asp.net convert large excel file to multi-page pdf with aspose.cells
-// Tags: Aspose.Cells PDF layout preservation | C# Excel to PDF/A-1b conversion | PdfSaveOptions disable OnePagePerSheet | retain column widths Aspose.Cells PDF | AllColumnsInOnePagePerSheet false setting | export workbook to multi-page PDF
+// Title: Convert an Excel workbook to PDF/A‑1b while preserving layout and cell formatting with Aspose.Cells for .NET (C#)
+// Common Searches: C# how to export Excel to PDF/A-1b preserving original pagination using Aspose.Cells | Aspose.Cells keep cell formatting when saving workbook as PDF in .NET | set OnePagePerSheet false for Excel to PDF conversion with Aspose.Cells C# | calculate formulas before converting Excel file to PDF using Aspose.Cells | save Excel workbook as PDF with layout retention using PdfSaveOptions in C#
+// Tags: Aspose.Cells PDF conversion layout preservation | C# Excel to PDF/A-1b using PdfSaveOptions | cell style preservation Aspose.Cells PDF export | OnePagePerSheet false PDF generation Aspose.Cells | evaluate formulas before PDF save Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-namespace WorkbookToPdfExample
+// The example loads an Excel workbook, forces formula calculation, configures PdfSaveOptions with OnePagePerSheet = false and PDF/A‑1b compliance, and saves the workbook as a PDF while retaining the original layout and cell formatting.
+class Program
 {
-    // The example loads an .xlsx file with Aspose.Cells, configures PdfSaveOptions (OnePagePerSheet = false, AllColumnsInOnePagePerSheet = false, PDF/A‑1b compliance) to retain original column widths, row heights, and cell formatting, ensures the output directory exists, and saves the workbook as a multi‑page PDF while handling missing files and runtime errors.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Determine input and output file paths
+        string inputPath;
+        string outputPath;
+
+        if (args.Length >= 1)
         {
-            // Path to the source Excel file
-            string inputPath = "input.xlsx";
+            inputPath = args[0];
+        }
+        else
+        {
+            Console.Write("Enter the full path to the Excel workbook to convert: ");
+            inputPath = Console.ReadLine()?.Trim();
+        }
 
-            // Path where the PDF will be saved
-            string outputPath = "output.pdf";
+        if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath))
+        {
+            Console.Error.WriteLine("Error: The specified input file does not exist.");
+            return;
+        }
 
-            try
+        if (args.Length >= 2)
+        {
+            outputPath = args[1];
+        }
+        else
+        {
+            // Replace the original extension with .pdf
+            outputPath = Path.ChangeExtension(inputPath, ".pdf");
+        }
+
+        try
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Ensure that any formulas are evaluated before saving
+            workbook.CalculateFormula();
+
+            // Configure PDF save options
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
             {
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                    return;
-                }
+                // Keep each worksheet's original pagination
+                OnePagePerSheet = false,
 
-                // Load the workbook from the specified file
-                Workbook workbook = new Workbook(inputPath);
+                // Use PDF/A-1b compliance for archival compatibility (optional)
+                Compliance = PdfCompliance.PdfA1b
+            };
 
-                // Configure PDF save options
-                PdfSaveOptions pdfOptions = new PdfSaveOptions
-                {
-                    // Keep the original column widths and row heights
-                    OnePagePerSheet = false,
-                    // Do not force all columns onto a single page
-                    AllColumnsInOnePagePerSheet = false,
-                    // Set PDF/A compliance if required
-                    Compliance = PdfCompliance.PdfA1b
-                };
+            // Save the workbook as a PDF using the configured options
+            workbook.Save(outputPath, pdfOptions);
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save the workbook as a PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine("Workbook has been successfully converted to PDF.");
-            }
-            catch (Exception ex)
-            {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
-            }
+            Console.WriteLine($"Conversion successful. PDF saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An error occurred during conversion: {ex.Message}");
         }
     }
 }

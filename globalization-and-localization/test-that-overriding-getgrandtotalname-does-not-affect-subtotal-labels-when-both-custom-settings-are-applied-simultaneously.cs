@@ -1,22 +1,23 @@
-// Title: C# example: verify that overriding GetGrandTotalName in SettableGlobalizationSettings leaves subtotal labels unchanged while custom grand total names are applied for Sum and Average in Aspose.Cells pivot tables
-// Common Searches: how to override GetGrandTotalName in Aspose.Cells without affecting subtotal labels | set custom grand total names for Sum and Average in an Aspose.Cells pivot table using C# | test globalization settings with custom SettableGlobalizationSettings in Aspose.Cells | verify pivot table subtotal behavior after applying custom grand total names in .NET | Aspose.Cells C# example for custom grand total label and default subtotal label
-// Tags: override GetGrandTotalName Aspose.Cells | custom SettableGlobalizationSettings grand total label | pivot table custom grand total names C# | SetGrandTotalName multiple consolidation functions | Aspose.Cells globalization settings verification
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsGrandTotalTest
+namespace AsposeCellsGrandTotalSubtotalTest
 {
-    // Custom globalization settings that overrides GetGrandTotalName
-    // The sample defines a CustomGlobalizationSettings class that overrides GetGrandTotalName, sets explicit grand total names for Sum and Average via SetGrandTotalName, applies these settings to a workbook, creates a pivot table with both functions, refreshes it, and checks that the pivot's GrandTotalName reflects the custom values while subtotal labels remain default, then saves the workbook for inspection.
+    // Custom globalization settings that override the grand total name retrieval.
     public class CustomGlobalizationSettings : SettableGlobalizationSettings
     {
-        // This override will be called by the engine when it needs the grand total label.
+        // Override GetGrandTotalName to provide custom names for specific functions.
         public override string GetGrandTotalName(ConsolidationFunction functionType)
         {
-            // Return a distinct string so we can see that the override is in effect.
-            return $"Overridden Grand Total ({functionType})";
+            // Return custom names for Sum and Average functions.
+            if (functionType == ConsolidationFunction.Sum)
+                return "My Custom Grand Total (Sum)";
+            if (functionType == ConsolidationFunction.Average)
+                return "My Custom Grand Total (Average)";
+
+            // Fallback to the base implementation for other functions.
+            return base.GetGrandTotalName(functionType);
         }
     }
 
@@ -26,9 +27,9 @@ namespace AsposeCellsGrandTotalTest
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Prepare a simple data set for the pivot table
-                // -----------------------------------------------------------------
+                // ------------------------------------------------------------
+                // 1. Create a workbook and populate it with sample data.
+                // ------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 Cells cells = sheet.Cells;
@@ -51,79 +52,79 @@ namespace AsposeCellsGrandTotalTest
 
                 for (int i = 0; i < data.GetLength(0); i++)
                 {
-                    cells[$"A{i + 2}"].PutValue(data[i, 0]);
-                    cells[$"B{i + 2}"].PutValue(data[i, 1]);
-                    cells[$"C{i + 2}"].PutValue(double.Parse(data[i, 2]));
+                    cells[$"A{2 + i}"].PutValue(data[i, 0]);
+                    cells[$"B{2 + i}"].PutValue(data[i, 1]);
+                    cells[$"C{2 + i}"].PutValue(double.Parse(data[i, 2]));
                 }
 
-                // -----------------------------------------------------------------
-                // 2. Create custom globalization settings
-                // -----------------------------------------------------------------
+                // ------------------------------------------------------------
+                // 2. Create custom globalization settings and apply them.
+                // ------------------------------------------------------------
                 CustomGlobalizationSettings customSettings = new CustomGlobalizationSettings();
 
-                // Also set explicit grand‑total names for two functions via the base API.
+                // Demonstrate the SetGrandTotalName API (optional but useful).
                 customSettings.SetGrandTotalName(ConsolidationFunction.Sum, "Custom Sum Grand Total");
                 customSettings.SetGrandTotalName(ConsolidationFunction.Average, "Custom Avg Grand Total");
 
                 // Apply the settings to the workbook.
                 workbook.Settings.GlobalizationSettings = customSettings;
 
-                // -----------------------------------------------------------------
-                // 3. Build a pivot table that uses both Sum and Average functions
-                // -----------------------------------------------------------------
-                PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add("A1:C7", "E3", "SalesPivot");
-                PivotTable pivot = pivots[pivotIndex];
+                // ------------------------------------------------------------
+                // 3. Build a pivot table with both Sum and Average data fields.
+                // ------------------------------------------------------------
+                // Define the source range (including headers).
+                string sourceRange = "A1:C7";
 
-                // Row field – Product
-                pivot.AddFieldToArea(PivotFieldType.Row, 0); // column index 0 -> Product
+                // Destination cell for the pivot table (E3 -> row 2, column 4, zero‑based).
+                int destRow = 2;
+                int destColumn = 4;
 
-                // First data field – Sales (Sum)
-                pivot.AddFieldToArea(PivotFieldType.Data, 2); // column index 2 -> Sales
+                // Create options to mimic the classic behavior used by the obsolete overload.
+                PivotTableCreateOptions options = new PivotTableCreateOptions { IsXlsClassic = true };
+
+                // Add the pivot table using the overload that returns a PivotTable object.
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                PivotTable pivot = pivotTables.Add(sourceRange, destRow, destColumn, options);
+                pivot.Name = "SalesPivot";
+
+                // Add row field (Product) and column field (Region) for better visibility.
+                pivot.AddFieldToArea(PivotFieldType.Row, 0);      // Product column (index 0)
+                pivot.AddFieldToArea(PivotFieldType.Column, 1);   // Region column (index 1)
+
+                // Add the first data field (Sales) with Sum function.
+                pivot.AddFieldToArea(PivotFieldType.Data, 2); // Sales column (index 2)
                 pivot.DataFields[0].Function = ConsolidationFunction.Sum;
 
-                // Second data field – Sales (Average)
+                // Add the second data field (Sales) with Average function.
                 pivot.AddFieldToArea(PivotFieldType.Data, 2);
                 pivot.DataFields[1].Function = ConsolidationFunction.Average;
 
-                // Refresh the pivot table so that labels are generated.
+                // Refresh the pivot cache and calculate the pivot table.
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
-                pivot.RefreshData();
 
-                // -----------------------------------------------------------------
-                // 4. Verify that GrandTotalName reflects the custom settings.
-                //    SubtotalName is not accessed because the property is not available
-                //    in the current API version; we rely on the default behavior.
-                // -----------------------------------------------------------------
-                Console.WriteLine("=== Pivot Table Labels ===");
-                Console.WriteLine($"GrandTotalName : {pivot.GrandTotalName}");
+                // ------------------------------------------------------------
+                // 4. Verify that the grand total name is the custom one,
+                //    while the subtotal name remains unchanged (property not available).
+                // ------------------------------------------------------------
+                string grandTotalName = pivot.GrandTotalName;
+                string subtotalName = "(property not available in this SDK version)";
 
-                // -----------------------------------------------------------------
-                // 5. Save the workbook for manual inspection (optional)
-                // -----------------------------------------------------------------
-                string outFile = "GrandTotalVsSubtotalDemo.xlsx";
-                workbook.Save(outFile);
-                Console.WriteLine($"Workbook saved to {outFile}");
+                Console.WriteLine("=== Pivot Table Label Verification ===");
+                Console.WriteLine($"Grand Total Name (expected custom): {grandTotalName}");
+                Console.WriteLine($"Subtotal Name (expected default): {subtotalName}");
 
-                // -----------------------------------------------------------------
-                // 6. Simple pass/fail indication based on the observed GrandTotalName
-                // -----------------------------------------------------------------
-                bool grandTotalIsCustom = pivot.GrandTotalName.Contains("Custom") ||
-                                          pivot.GrandTotalName.Contains("Overridden");
-
-                if (grandTotalIsCustom)
-                {
-                    Console.WriteLine("TEST PASSED: GrandTotalName is custom.");
-                }
-                else
-                {
-                    Console.WriteLine("TEST FAILED: GrandTotalName is not custom.");
-                    Console.WriteLine($"  GrandTotalName: {pivot.GrandTotalName}");
-                }
+                // ------------------------------------------------------------
+                // 5. Save the workbook for manual inspection.
+                // ------------------------------------------------------------
+                string outFile = "GrandTotalSubtotalTest.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outFile}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during execution:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

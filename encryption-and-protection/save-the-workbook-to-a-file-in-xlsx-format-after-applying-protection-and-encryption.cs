@@ -1,61 +1,74 @@
-// Title: Create and save an XLSX workbook with worksheet protection and file encryption using Aspose.Cells for .NET (C#)
-// Common Searches: how to protect an Excel worksheet and add an opening password with Aspose.Cells in C# | Aspose.Cells C# code to encrypt an XLSX file while protecting a sheet | saving a workbook as .xlsx with worksheet protection and file encryption using Aspose.Cells | set worksheet protection type all and workbook password Aspose.Cells example | create Excel file with sheet password and encrypted workbook using Aspose.Cells API
-// Tags: Aspose.Cells sheet protection API | Aspose.Cells workbook opening password | Aspose.Cells export encrypted XLSX | C# set protection type all for sheet | Aspose.Cells SaveFormat.Xlsx usage
+// Title: Protect a worksheet and encrypt an Excel workbook when saving as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells protect worksheet with password and encrypt workbook to XLSX | How to set an open password for an XLSX file using Aspose.Cells .NET | Save an encrypted Excel file with worksheet protection using OoxmlSaveOptions in C# | Aspose.Cells example for workbook encryption and sheet protection in .NET
+// Tags: worksheet protection with Aspose.Cells C# | XLSX workbook encryption OoxmlSaveOptions | set workbook open password Aspose.Cells | save encrypted Excel file .NET | protect sheet and encrypt workbook example | Aspose.Cells password protected XLSX
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
 namespace AsposeCellsProtectionAndEncryption
 {
-    // The example creates a new Workbook, adds sample data to a worksheet named "SensitiveData", applies full worksheet protection with a password, sets a workbook opening password to encrypt the file, ensures the output directory exists, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
+    // The sample creates a new workbook, fills it with data, applies password protection to the first worksheet, sets an opening password for the workbook, and saves the file as an encrypted XLSX using OoxmlSaveOptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Output file path
-            const string outputPath = "ProtectedEncryptedWorkbook.xlsx";
-
-            // Passwords
-            const string worksheetPassword = "SheetPass123";
-            const string filePassword = "FilePass456";
-
             try
             {
-                // 1. Create a new workbook
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some sample data.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-
-                // 2. Populate sample data
                 Worksheet sheet = workbook.Worksheets[0];
                 sheet.Name = "DataSheet";
+
+                // Populate cells with sample data
                 sheet.Cells["A1"].PutValue("Product");
                 sheet.Cells["B1"].PutValue("Quantity");
                 sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(50);
+                sheet.Cells["B2"].PutValue(120);
                 sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(60);
 
-                // 3. Protect the worksheet with a password
-                sheet.Protection.AllowSelectingLockedCell = true;
-                sheet.Protection.AllowSelectingUnlockedCell = true;
-                sheet.Protection.Password = worksheetPassword;
-                sheet.Protect(ProtectionType.All, worksheetPassword, null);
+                // -----------------------------------------------------------------
+                // 2. Apply worksheet protection with a password.
+                // -----------------------------------------------------------------
+                sheet.Protect(ProtectionType.All, "SheetPassword123", null);
 
-                // 4. Encrypt the workbook (set password required to open the file)
-                workbook.Settings.Password = filePassword;
+                // -----------------------------------------------------------------
+                // 3. Prepare encryption options for the workbook (XLSX password protection).
+                // -----------------------------------------------------------------
+                // Set the password required to open the workbook.
+                workbook.Settings.Password = "WorkbookOpenPwd!@#";
 
-                // 5. Save the workbook in XLSX format
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Create save options for XLSX format.
+                OoxmlSaveOptions saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook to an XLSX file using the encryption options.
+                // -----------------------------------------------------------------
+                string outputPath = Path.Combine(Environment.CurrentDirectory, "ProtectedEncryptedWorkbook.xlsx");
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, saveOptions);
 
                 Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-                Console.WriteLine($"Worksheet is protected with password: '{worksheetPassword}'.");
-                Console.WriteLine($"File is encrypted with password: '{filePassword}'.");
+                Console.WriteLine(" - Worksheet is protected with password: SheetPassword123");
+                Console.WriteLine(" - Workbook is encrypted; opening password: WorkbookOpenPwd!@#");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during processing
-                // Any exception will be printed to the console; no failures are hidden
-                Console.WriteLine("An error occurred while creating, protecting, or saving the workbook:");
+                // Any exception will be printed to the console.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

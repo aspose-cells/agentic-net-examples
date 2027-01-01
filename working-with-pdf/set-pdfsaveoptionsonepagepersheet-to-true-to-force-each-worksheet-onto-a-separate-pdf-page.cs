@@ -1,48 +1,92 @@
-// Title: How to export an Excel workbook to PDF with each worksheet on a separate page using Aspose.Cells for .NET
-// Common Searches: how to set OnePagePerSheet in Aspose.Cells PDF export C# | Aspose.Cells C# export each Excel sheet to its own PDF page | convert .xlsx to PDF with one page per worksheet using Aspose.Cells | C# PdfSaveOptions OnePagePerSheet true example code | Aspose.Cells PDF conversion separate pages for each worksheet tutorial | save Excel workbook as PDF with sheet‑by‑sheet pagination in .NET
-// Tags: Aspose.Cells PdfSaveOptions OnePagePerSheet | Excel to PDF conversion per worksheet C# | force one PDF page per sheet Aspose | save workbook as PDF with sheet pagination | Aspose.Cells PDF export sheet-level pagination
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfOnePagePerSheetDemo
 {
-    // The example loads an existing Excel file, sets PdfSaveOptions.OnePagePerSheet to true, and saves the workbook as a PDF so that each worksheet appears on its own PDF page, with basic error handling for missing files and runtime exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
+                // Determine input and output file paths.
+                // If an input Excel file is supplied as the first argument, load it.
+                // Otherwise, create a sample workbook programmatically.
+                string outputPdfPath = "WorkbookOnePagePerSheet.pdf";
+
+                Workbook workbook;
+
+                if (args.Length > 0 && File.Exists(args[0]))
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
+                    string inputExcelPath = args[0];
+                    Console.WriteLine($"Loading workbook from \"{inputExcelPath}\"...");
+                    workbook = new Workbook(inputExcelPath);
+                }
+                else
+                {
+                    Console.WriteLine("No input file provided or file not found. Creating a sample workbook...");
+
+                    workbook = new Workbook();
+
+                    // Worksheet 1 – simple data
+                    Worksheet sheet1 = workbook.Worksheets[0];
+                    sheet1.Name = "FirstSheet";
+                    sheet1.Cells["A1"].PutValue("First Sheet Header");
+                    for (int i = 1; i <= 30; i++)
+                    {
+                        sheet1.Cells[i, 0].PutValue($"Row {i} – Column A");
+                        sheet1.Cells[i, 1].PutValue($"Row {i} – Column B");
+                    }
+
+                    // Worksheet 2 – more data
+                    Worksheet sheet2 = workbook.Worksheets.Add("SecondSheet");
+                    sheet2.Cells["A1"].PutValue("Second Sheet Header");
+                    for (int i = 1; i <= 20; i++)
+                    {
+                        sheet2.Cells[i, 0].PutValue($"Item {i}");
+                        sheet2.Cells[i, 1].PutValue(i * 10);
+                    }
+
+                    // Worksheet 3 – a chart (optional, demonstrates multi‑sheet handling)
+                    Worksheet sheet3 = workbook.Worksheets.Add("ChartSheet");
+                    sheet3.Cells["A1"].PutValue("Chart Example");
+                    for (int i = 1; i <= 10; i++)
+                    {
+                        sheet3.Cells[i, 0].PutValue(i);
+                        sheet3.Cells[i, 1].PutValue(Math.Sin(i));
+                    }
+
+                    // Add a line chart and bind data
+                    int chartIndex = sheet3.Charts.Add(ChartType.Line, 5, 0, 25, 10);
+                    sheet3.Charts[chartIndex].NSeries.Add("B1:B10", true);
+                    sheet3.Charts[chartIndex].NSeries.CategoryData = "A1:A10";
                 }
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options to fit each sheet on a single page
+                // Configure PDF save options.
                 PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    OnePagePerSheet = true
+                    // Force each worksheet to be rendered on a separate PDF page.
+                    OnePagePerSheet = true,
+
+                    // Optional: embed standard Windows fonts to improve compatibility.
+                    EmbedStandardWindowsFonts = true
                 };
 
-                // Save the workbook as PDF using the configured options
-                workbook.Save(outputPath, pdfOptions);
+                // Save the workbook as PDF using the configured options.
+                Console.WriteLine($"Saving workbook to PDF file \"{outputPdfPath}\" with OnePagePerSheet = true...");
+                workbook.Save(outputPdfPath, pdfOptions);
 
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                Console.WriteLine("PDF file saved successfully.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+                Environment.Exit(1);
             }
         }
     }

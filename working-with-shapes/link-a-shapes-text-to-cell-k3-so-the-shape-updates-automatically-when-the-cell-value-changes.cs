@@ -1,37 +1,77 @@
-// Title: How to bind a rectangle shape’s text to cell K3 for automatic updates using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape text to reference a worksheet cell | link rectangle shape text to Excel cell value with Aspose.Cells .NET | auto‑update shape text when cell K3 changes using Aspose.Cells | assign formula =K3 to shape text in Aspose.Cells C# example | bind shape text to cell in generated Excel file with Aspose.Cells
-// Tags: shape text formula linking Aspose.Cells | rectangle shape cell reference .NET | auto updating shape text Excel | shape linked to worksheet cell value | C# shape text =K3 example
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// Demonstrates creating a workbook, writing a value to cell K3, adding a rectangle shape, assigning the shape’s Text property to the formula "=K3" so the shape displays the cell’s content and updates automatically, centering the text, and saving the file.
-class Program
+namespace ShapeLinkToCellDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (lifecycle rule: create)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Put an initial value into cell K3 (row index 2, column index 10).
+                // -----------------------------------------------------------------
+                const string targetCellName = "K3";
+                Cell targetCell = worksheet.Cells[targetCellName];
+                targetCell.PutValue("Initial Value");
 
-        // Put a sample value into cell K3 (column 10, row 2 zero‑based)
-        sheet.Cells["K3"].PutValue("Initial Text");
+                // -----------------------------------------------------------------
+                // 3. Add a TextBox shape that will display the value of K3.
+                //    The AddTextBox method parameters are:
+                //    upperLeftRow, top, upperLeftColumn, left, height, width
+                // -----------------------------------------------------------------
+                int upperLeftRow = 2;      // Row 3 (zero‑based)
+                int upperLeftColumn = 10;  // Column K (zero‑based)
+                int top = 0;               // Pixels from the top of the cell
+                int left = 0;              // Pixels from the left of the cell
+                int height = 30;           // Height in pixels
+                int width = 150;           // Width in pixels
 
-        // Add a rectangle shape to the worksheet
-        // Parameters: upper left row, upper left column, top offset, left offset, height, width
-        Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 5, 10, 0, 0, 100, 200);
+                Shape textBox = worksheet.Shapes.AddTextBox(
+                    upperLeftRow, top,
+                    upperLeftColumn, left,
+                    height, width);
 
-        // Link the shape's text to cell K3 so it updates automatically
-        // Setting the Text property to a formula makes the shape display the cell's value
-        shape.Text = "=K3";
+                // -----------------------------------------------------------------
+                // 4. Link the shape's text to cell K3 by assigning a formula.
+                //    In Aspose.Cells a shape can contain a formula just like a cell.
+                //    The formula must start with '='.
+                // -----------------------------------------------------------------
+                textBox.Text = $"={targetCellName}";
 
-        // Optionally format the shape (e.g., center the text)
-        shape.TextHorizontalAlignment = TextAlignmentType.Center;
-        shape.TextVerticalAlignment = TextAlignmentType.Center;
+                // -----------------------------------------------------------------
+                // 5. Save the workbook – the shape now shows the value of K3.
+                // -----------------------------------------------------------------
+                string firstFile = "ShapeLinkedToCell.xlsx";
+                workbook.Save(firstFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved as '{firstFile}'. Shape text linked to {targetCellName}.");
 
-        // Save the workbook (lifecycle rule: save)
-        workbook.Save("LinkedShape.xlsx");
+                // -----------------------------------------------------------------
+                // 6. Change the value of K3, recalculate formulas, and save again.
+                //    After recalculation the shape's text updates automatically.
+                // -----------------------------------------------------------------
+                targetCell.PutValue("Updated Value");
+                workbook.CalculateFormula(); // Re‑evaluate all formulas, including the shape's formula.
+
+                string secondFile = "ShapeLinkedToCell_Updated.xlsx";
+                workbook.Save(secondFile, SaveFormat.Xlsx);
+                Console.WriteLine($"After updating {targetCellName} and recalculating, workbook saved as '{secondFile}'.");
+                Console.WriteLine("The textbox shape now reflects the new cell value.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

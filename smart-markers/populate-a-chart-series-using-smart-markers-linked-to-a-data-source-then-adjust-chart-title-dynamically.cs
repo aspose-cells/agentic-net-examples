@@ -1,78 +1,97 @@
-// Title: Create an Excel column chart with smart‑marker series binding and a dynamic total‑sales title using Aspose.Cells for .NET
-// Common Searches: aspnet create column chart using smart markers Aspose.Cells | bind chart series to range with smart marker expression Aspose.Cells C# | calculate sum of column data and set chart title dynamically Aspose.Cells | format Excel chart title as currency in C# Aspose.Cells
-// Tags: smart markers bind chart series Aspose.Cells | dynamic chart title from calculated sum Aspose.Cells | column chart from C# array data Aspose.Cells | currency formatted chart title .NET | programmatic Excel chart creation Aspose.Cells
+// Title: Create an Excel column chart with smart markers from a DataTable and set a dynamic title using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# populate column chart series using smart markers from a DataTable | bind DataTable values to Excel chart categories with smart markers in Aspose.Cells | set Excel chart title dynamically after WorkbookDesigner processes smart markers | calculate total sales and include it in chart title using Aspose.Cells .NET | use WorkbookDesigner to expand smart markers and update chart data in C#
+// Tags: smart markers chart series binding Aspose.Cells | dynamic chart title generation Aspose.Cells | populate column chart from DataTable C# | WorkbookDesigner smart marker processing | total sales calculation for chart title | Excel column chart with smart markers
 
 using System;
-using System.IO;
+using System.Data;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsChartExample
+namespace SmartMarkerChartDemo
 {
-    // The example creates a new workbook, adds month and sales data, inserts a column chart, binds the series to the sales range using a smart‑marker expression, computes the total sales, sets the chart title to the formatted sum, and saves the file as SmartMarkerChart.xlsx.
+    // The example creates a DataTable with quarterly sales, inserts smart markers into a worksheet, adds a column chart, binds the chart's series and categories to the smart markers using '&Data.Value' and '&Data.Category', sets an initial title placeholder, processes the workbook with WorkbookDesigner, computes the total sales, updates the chart title with the total, recalculates formulas, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook.
+                // -----------------------------
+                // 1. Prepare the data source
+                // -----------------------------
+                DataTable dt = new DataTable("Data");
+                dt.Columns.Add("Category", typeof(string));
+                dt.Columns.Add("Value", typeof(double));
+
+                dt.Rows.Add("Q1", 12000);
+                dt.Rows.Add("Q2", 15000);
+                dt.Rows.Add("Q3", 18000);
+                dt.Rows.Add("Q4", 21000);
+
+                // -----------------------------
+                // 2. Create a workbook and insert smart markers
+                // -----------------------------
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet and rename it.
                 Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Data";
+                sheet.Name = "Report";
 
-                // Populate sample data.
-                // Column A: Categories (e.g., Months)
-                // Column B: Values (e.g., Sales)
-                sheet.Cells["A1"].PutValue("Month");
-                sheet.Cells["B1"].PutValue("Sales");
+                // Header row
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
 
-                string[] months = { "Jan", "Feb", "Mar", "Apr" };
-                double[] sales = { 1200.5, 1500.75, 1100.0, 1800.25 };
+                // Smart marker rows – they will be expanded for each DataTable row
+                sheet.Cells["A2"].PutValue("&Data.Category");
+                sheet.Cells["B2"].PutValue("&Data.Value");
 
-                for (int i = 0; i < months.Length; i++)
-                {
-                    sheet.Cells[i + 2, 0].PutValue(months[i]);   // Column A
-                    sheet.Cells[i + 2, 1].PutValue(sales[i]);   // Column B
-                }
-
-                // Add a column chart to the worksheet.
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+                // -----------------------------
+                // 3. Add a chart and bind it to smart markers
+                // -----------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
                 Chart chart = sheet.Charts[chartIndex];
 
-                // Link the series to the data source using smart markers.
-                chart.NSeries.Add("{=Data!$B$2:$B$5}", true);
-                // Category data is automatically inferred when using smart markers,
-                // so explicit assignment is not required.
+                // Use smart markers for series data and categories
+                // The '&' prefix tells Aspose.Cells to replace it with the actual range after processing
+                chart.NSeries.Add("&Data.Value", true);          // Values series
+                chart.NSeries.CategoryData = "&Data.Category"; // X‑axis categories
 
-                // Dynamically set the chart title based on the sum of sales.
-                double totalSales = 0;
-                foreach (double value in sales)
+                // Smart marker for the chart title – will be replaced by the variable below
+                chart.Title.Text = "&=Data.Title";
+
+                // -----------------------------
+                // 4. Set up WorkbookDesigner and bind the data source
+                // -----------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource("Data", dt);               // Bind the DataTable
+                designer.SetDataSource("Data.Title", "Quarterly Sales"); // Title variable
+
+                // Process smart markers – this expands the rows and updates the chart series
+                designer.Process();
+
+                // -----------------------------
+                // 5. Dynamically adjust the chart title after data population
+                // -----------------------------
+                // Example: append the total sales amount to the title
+                double total = 0;
+                foreach (DataRow row in dt.Rows)
                 {
-                    totalSales += value;
-                }
-                chart.Title.Text = $"Total Sales: {totalSales:C}";
-                chart.Title.Font.Size = 12;
-                chart.Title.Font.IsBold = true;
-
-                // Ensure the output directory exists.
-                string outputPath = "SmartMarkerChart.xlsx";
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? Directory.GetCurrentDirectory();
-                if (!Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
+                    total += Convert.ToDouble(row["Value"]);
                 }
 
-                // Save the workbook.
-                workbook.Save(outputPath);
+                chart.Title.Text = $"Quarterly Sales – Total: {total:C0}";
+
+                // Optional: recalculate formulas if any
+                workbook.CalculateFormula();
+
+                // -----------------------------
+                // 6. Save the result
+                // -----------------------------
+                string outputPath = "SmartMarkerChartResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the chart workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

@@ -1,144 +1,121 @@
-// Title: C# example: Load an XLSX workbook, create a PivotTable from A1:E20, add a linked PivotChart, and save with Aspose.Cells
-// Common Searches: how to generate a pivot table on sheet1 using Aspose.Cells in C# | link a column chart to a pivot table programmatically with Aspose.Cells .NET | example code for adding a pivot chart to an existing XLSX file using Aspose.Cells | C# Aspose.Cells create pivot table at G5 and chart positioned at rows 25‑45 | save an Excel workbook with pivot table and chart using Aspose.Cells for .NET
-// Tags: Aspose.Cells create pivot table from range | Aspose.Cells add column PivotChart linked to pivot table | Aspose.Cells set pivot table fields row column data | Aspose.Cells apply built‑in pivot style | Aspose.Cells save workbook to XLSX format
+// Title: Create a PivotTable from range A1:E20 and attach a linked PivotChart in an XLSX workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create pivot table from A1:E20 and add a column chart linked to it | Programmatically generate a PivotChart from an existing PivotTable with Aspose.Cells .NET | Add a PivotTable and a linked PivotChart to an Excel file using Aspose.Cells in C# | Set row, column and data fields for a PivotTable and bind a chart using Aspose.Cells API | Save an XLSX workbook that contains both a PivotTable and a linked PivotChart with Aspose.Cells
+// Tags: create pivot table Aspose.Cells C# | insert pivot chart linked to pivot table Aspose.Cells | configure pivot table fields Aspose.Cells API | apply pivot table style Aspose.Cells | save Excel workbook with pivot chart Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Charts;
 
 namespace AsposeCellsPivotChartDemo
 {
-    // The C# program loads an existing XLSX file (or creates a sample workbook), adds a PivotTable based on the A1:E20 range positioned at G5, configures row, column, and data fields, applies a built‑in style, creates a column PivotChart linked to the PivotTable with title and legend, and saves the workbook as output.xlsx using Aspose.Cells for .NET.
+    // The example loads (or creates) an XLSX workbook, reads header names, creates a PivotTable on the range A1:E20 placed at G3, assigns row, column, and data fields, applies a style, refreshes the data, then inserts a column PivotChart linked to that PivotTable, sets a chart title, and saves the workbook as output.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook = null;
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
-                // Load existing workbook if it exists; otherwise create a sample workbook.
-                if (File.Exists(inputPath))
+                // Ensure the input file exists; if not, create a simple workbook with sample data
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Loading workbook from \"{inputPath}\" ...");
-                    workbook = new Workbook(inputPath);
-                    Console.WriteLine("Workbook loaded successfully.");
-                }
-                else
-                {
-                    Console.WriteLine($"File \"{inputPath}\" not found. Creating a sample workbook...");
-                    workbook = CreateSampleWorkbook(inputPath);
+                    CreateSampleWorkbook(inputPath);
                 }
 
-                // -----------------------------------------------------------------
-                // 2. Create a PivotTable from range A1:E20
-                // -----------------------------------------------------------------
-                Worksheet ws = workbook.Worksheets[0];
-                PivotTableCollection pivots = ws.PivotTables;
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Source data range
-                string sourceRange = "=Sheet1!A1:E20";
+                // Determine column names from the first row (A1:E1)
+                string[] columnNames = new string[5];
+                for (int col = 0; col < 5; col++)
+                {
+                    columnNames[col] = cells[0, col].StringValue;
+                    if (string.IsNullOrEmpty(columnNames[col]))
+                    {
+                        columnNames[col] = $"Column{col + 1}";
+                    }
+                }
 
-                // Destination cell G5 (zero‑based indices: row 4, column 6)
-                int destRow = 4;
-                int destColumn = 6;
+                // Create a PivotTable from A1:E20, place it starting at G3
+                PivotTableCollection pivotTables = sheet.PivotTables;
+                int pivotIdx = pivotTables.Add("=Sheet1!A1:E20", "G3", "MyPivotTable");
+                PivotTable pivot = pivotTables[pivotIdx];
 
-                Console.WriteLine("Adding PivotTable...");
-                int pivotIndex = pivots.Add(sourceRange, destRow, destColumn, "MyPivotTable");
-                PivotTable pivot = pivots[pivotIndex];
+                // Add fields to the PivotTable
+                pivot.AddFieldToArea(PivotFieldType.Row, columnNames[0]);      // Row field – first column
+                pivot.AddFieldToArea(PivotFieldType.Column, columnNames[1]);   // Column field – second column
+                pivot.AddFieldToArea(PivotFieldType.Data, columnNames[2]);     // Data field – third column
 
-                // Configure fields
-                pivot.AddFieldToArea(PivotFieldType.Row, 0);      // Category
-                pivot.AddFieldToArea(PivotFieldType.Column, 2);   // Region
-                pivot.AddFieldToArea(PivotFieldType.Data, 3);     // Sales
-                pivot.DataFieldHeaderName = "Total Sales";
+                // Optional: set a style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Refresh and calculate pivot data
+                // Refresh and calculate the PivotTable data
                 pivot.RefreshData();
                 pivot.CalculateData();
 
-                // Apply a built‑in style
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-                Console.WriteLine("PivotTable created successfully.");
+                // Add a PivotChart linked to the created PivotTable
+                // Chart placed from row 15, column 0 to row 30, column 10
+                int chartIdx = sheet.Charts.Add(ChartType.Column, 15, 0, 30, 10);
+                Chart chart = sheet.Charts[chartIdx];
 
-                // -----------------------------------------------------------------
-                // 3. Add a linked PivotChart
-                // -----------------------------------------------------------------
-                Console.WriteLine("Adding PivotChart...");
-
-                // Chart position (rows 25‑45, columns 0‑10)
-                int chartTopRow = 25;
-                int chartLeftColumn = 0;
-                int chartBottomRow = 45;
-                int chartRightColumn = 10;
-
-                int chartIndex = ws.Charts.Add(ChartType.Column, chartTopRow, chartLeftColumn, chartBottomRow, chartRightColumn);
-                Chart chart = ws.Charts[chartIndex];
-
-                // Link the chart to the pivot table
+                // Link the chart to the PivotTable by name
                 chart.PivotSource = pivot.Name;
 
-                // Set chart title and basic formatting
-                chart.Title.Text = "Sales by Region";
-                chart.Legend.Position = LegendPositionType.Right;
-                chart.PlotArea.Area.ForegroundColor = Color.White;
+                // Optional: set chart title
+                chart.Title.Text = "Pivot Chart for MyPivotTable";
 
-                Console.WriteLine("PivotChart added and linked to the PivotTable.");
-
-                // -----------------------------------------------------------------
-                // 4. Save the workbook
-                // -----------------------------------------------------------------
-                Console.WriteLine($"Saving the workbook as \"{outputPath}\" ...");
+                // Save the workbook with the new PivotTable and PivotChart
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine("Workbook saved successfully.");
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-            finally
-            {
-                // Ensure resources are released
-                workbook?.Dispose();
-            }
-
-            Console.WriteLine("Process completed. Press any key to exit.");
-            Console.ReadKey();
         }
 
-        private static Workbook CreateSampleWorkbook(string path)
+        // Creates a simple workbook with dummy data for demonstration purposes
+        private static void CreateSampleWorkbook(string path)
         {
-            var wb = new Workbook();
-            Worksheet sheet = wb.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            string[] headers = { "Category", "SubCategory", "Region", "Sales", "Quantity" };
-            for (int c = 0; c < headers.Length; c++)
-                cells[0, c].PutValue(headers[c]);
-
-            var rnd = new Random();
-            string[] categories = { "Food", "Beverage", "Electronics" };
-            string[] subCategories = { "A", "B", "C" };
-            string[] regions = { "North", "South", "East", "West" };
-
-            for (int r = 1; r <= 20; r++)
+            try
             {
-                cells[r, 0].PutValue(categories[r % categories.Length]);
-                cells[r, 1].PutValue(subCategories[r % subCategories.Length]);
-                cells[r, 2].PutValue(regions[r % regions.Length]);
-                cells[r, 3].PutValue(rnd.Next(100, 1000));   // Sales
-                cells[r, 4].PutValue(rnd.Next(1, 20));      // Quantity
-            }
+                var wb = new Workbook();
+                var ws = wb.Worksheets[0];
+                var cells = ws.Cells;
 
-            wb.Save(path, SaveFormat.Xlsx);
-            Console.WriteLine($"Sample workbook saved as \"{path}\".");
-            return wb;
+                // Header row
+                cells[0, 0].PutValue("Category");
+                cells[0, 1].PutValue("SubCategory");
+                cells[0, 2].PutValue("Amount");
+                cells[0, 3].PutValue("Region");
+                cells[0, 4].PutValue("Date");
+
+                // Sample data rows (A2:E21)
+                for (int row = 1; row <= 20; row++)
+                {
+                    cells[row, 0].PutValue($"Cat{(row % 5) + 1}");
+                    cells[row, 1].PutValue($"Sub{(row % 3) + 1}");
+                    cells[row, 2].PutValue(10 * row);
+                    cells[row, 3].PutValue($"Reg{(row % 4) + 1}");
+                    cells[row, 4].PutValue(DateTime.Today.AddDays(-row));
+                }
+
+                wb.Save(path, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to create sample workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

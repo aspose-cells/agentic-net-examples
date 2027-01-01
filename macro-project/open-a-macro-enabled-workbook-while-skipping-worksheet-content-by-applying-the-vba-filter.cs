@@ -1,56 +1,69 @@
-// Title: Load an XLSM workbook while skipping worksheet data using Aspose.Cells LoadFilter.VbaOnly in C#
-// Common Searches: C# Aspose.Cells load macro-enabled workbook without loading worksheets | How to open an .xlsm file and read only the VBA project using Aspose.Cells | Aspose.Cells LoadOptions VbaOnly filter example in .NET | Skip sheet content when loading an Excel macro file with Aspose.Cells | Preserve macros while loading only VBA code from an XLSM in C#
-// Tags: Aspose.Cells VbaOnly LoadFilter usage | extract VBA project from XLSM using Aspose.Cells | load Excel macro file without sheet data Aspose.Cells | save workbook preserving macros Aspose.Cells | configure LoadOptions for macro-enabled Excel in .NET
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example shows how to open a macro-enabled XLSM workbook with Aspose.Cells, optionally applying LoadFilter.VbaOnly to load only the VBA project and skip worksheet data, and then save the workbook while preserving its macros.
-class Program
+namespace AsposeCellsVbaFilterDemo
 {
-    static void Main()
+    class Program
     {
-        // Path to the macro‑enabled workbook
-        string inputPath = @"C:\Path\To\InputWorkbook.xlsm";
-
-        // Verify that the input file exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Path to the macro‑enabled workbook (XLSM). Adjust as needed.
+            string workbookPath = "MacroWorkbook.xlsm";
 
-        try
-        {
-            // Configure load options for an Excel workbook (XLSM is loaded as Xlsx)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // If a specific filter for VBA only is required and supported, uncomment the line below:
-            // loadOptions.LoadFilter = LoadFilter.VbaOnly;
-
-            // Load the workbook with the specified options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
-
-            // (Optional) Perform operations on the VBA project here
-            // var vbaProject = workbook.VbaProject;
-
-            // Path for the output workbook
-            string outputPath = @"C:\Path\To\OutputWorkbook.xlsm";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(outputDir))
+            // Verify that the file exists before attempting to load it.
+            if (!File.Exists(workbookPath))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: The file \"{workbookPath}\" was not found.");
+                return;
             }
 
-            // Save the workbook (preserving macros) to a new file
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved successfully to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Configure load options to load the workbook.
+                // Using a generic format (Xlsx) – Aspose.Cells can detect the actual format.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                // Note: LoadDataFilter property is not available in this version of Aspose.Cells.
+                // The workbook will be loaded completely; VBA project can still be accessed.
+
+                // Load the workbook with the specified options.
+                Workbook workbook = new Workbook(workbookPath, loadOptions);
+
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Output basic information about the VBA project.
+                Console.WriteLine($"VBA Project loaded successfully from \"{workbookPath}\".");
+                Console.WriteLine($"Number of VBA modules: {vbaProject?.Modules?.Count ?? 0}");
+
+                // Iterate through each module and display its details.
+                if (vbaProject != null)
+                {
+                    foreach (VbaModule module in vbaProject.Modules)
+                    {
+                        Console.WriteLine("--------------------------------------------------");
+                        Console.WriteLine($"Module Name : {module.Name}");
+                        Console.WriteLine($"Module Type : {module.Type}");
+                        Console.WriteLine("Module Code:");
+                        Console.WriteLine(module.Codes ?? "<No code>");
+                    }
+                }
+
+                // Display worksheet information.
+                Console.WriteLine("\nWorksheet information:");
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Console.WriteLine($"- Sheet \"{sheet.Name}\" (Index {sheet.Index})");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Report any exception that occurs during loading or processing.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

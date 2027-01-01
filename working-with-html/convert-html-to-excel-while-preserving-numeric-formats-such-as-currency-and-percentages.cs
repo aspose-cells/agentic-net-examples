@@ -1,56 +1,81 @@
-// Title: Convert HTML tables to Excel (.xlsx) while preserving currency and percentage formatting using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load HTML with numeric data conversion to keep currency formatting | How to retain percentage values when converting HTML to XLSX with Aspose.Cells | Convert HTML file to Excel workbook preserving numeric formats using HtmlLoadOptions | C# example for converting HTML tables to .xlsx while keeping numeric types | Aspose.Cells ConvertNumericData true usage for HTML to Excel conversion
-// Tags: HtmlLoadOptions ConvertNumericData true | MemoryStream HTML import Workbook Aspose.Cells | numeric data conversion HTML to Excel C# | currency percentage formatting preservation Aspose.Cells | HTML table to XLSX conversion using Aspose.Cells
-
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
-// The sample reads an HTML file, enables HtmlLoadOptions.ConvertNumericData to treat numeric strings as numbers, loads the content into a Workbook via a MemoryStream, and saves it as an XLSX file, ensuring that currency and percentage values retain their numeric formatting in the resulting Excel workbook.
-class HtmlToExcelConverter
+namespace HtmlToExcelConverter
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Path to the source HTML file
-            string htmlPath = "input.html";
+            // Define input HTML file and output Excel file paths.
+            // Adjust these paths as needed; they are relative to the executable's working directory.
+            string inputHtmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.html");
+            string outputExcelPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
 
-            // Verify that the HTML file exists
-            if (!File.Exists(htmlPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{htmlPath}' was not found.");
-                return;
+                // Validate that the input HTML file exists.
+                if (!File.Exists(inputHtmlPath))
+                {
+                    Console.WriteLine($"Error: Input HTML file not found at '{inputHtmlPath}'.");
+                    return;
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputExcelPath);
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Configure HtmlLoadOptions to convert numeric strings to numbers.
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions
+                {
+                    ConvertNumericData = true
+                };
+
+                // Load the HTML file into a Workbook using the configured options.
+                Workbook workbook = new Workbook(inputHtmlPath, loadOptions);
+
+                // Optional: Verify that numeric cells have been recognized correctly.
+                // This loop prints the first 10 cells that contain numeric values.
+                Console.WriteLine("Sample of detected numeric cells after HTML import:");
+                int printed = 0;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    Cells cells = sheet.Cells;
+                    for (int r = 0; r <= cells.MaxDataRow && printed < 10; r++)
+                    {
+                        for (int c = 0; c <= cells.MaxDataColumn && printed < 10; c++)
+                        {
+                            Cell cell = cells[r, c];
+                            if (cell.Type == CellValueType.IsNumeric)
+                            {
+                                // Retrieve the custom number format string, if any.
+                                string numberFormat = cell.GetStyle().Custom;
+                                Console.WriteLine($"Sheet: {sheet.Name}, Cell: {cell.Name}, Value: {cell.Value}, Style NumberFormat: {numberFormat}");
+                                printed++;
+                            }
+                        }
+                    }
+                }
+
+                // Save the workbook as an Excel file (XLSX format).
+                workbook.Save(outputExcelPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Successfully converted HTML to Excel. Output saved at '{outputExcelPath}'.");
             }
-
-            // Read the HTML content
-            string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
-
-            // Configure HTML load options to convert numeric strings to numeric cells
-            HtmlLoadOptions loadOptions = new HtmlLoadOptions
+            catch (Exception ex)
             {
-                ConvertNumericData = true
-            };
-
-            // Load the HTML content into a new workbook using a memory stream
-            Workbook workbook;
-            using (MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
-            {
-                workbook = new Workbook(ms, loadOptions);
+                // Catch any unexpected exceptions and display detailed information.
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Path for the output Excel file
-            string excelPath = "output.xlsx";
-
-            // Save the workbook as an Excel file
-            workbook.Save(excelPath, SaveFormat.Xlsx);
-
-            Console.WriteLine($"HTML has been converted to Excel and saved as '{excelPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

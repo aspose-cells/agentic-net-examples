@@ -1,82 +1,97 @@
-// Title: Create a pivot table from a worksheet range and place it on a new sheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create pivot table from a range and set destination cell on another worksheet | Aspose.Cells add pivot table to a new worksheet programmatically in .NET | Example code for configuring row, column, and data fields in an Aspose.Cells pivot table | How to apply a built‑in style and refresh data for an Aspose.Cells pivot table | Generate an Excel pivot report with Aspose.Cells using a source data range
-// Tags: create pivot table from range Aspose.Cells | insert pivot table on another sheet Aspose.Cells | set pivot row column data fields C# | apply built‑in pivot style Aspose.Cells | refresh calculate pivot data Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Create a pivot table from a data range on a new worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells create pivot table on separate worksheet from A1:C range | How to define source range for a pivot table with Aspose.Cells in .NET | Set row, column, and data fields for an Aspose.Cells pivot table in C# | Apply a built‑in style to an Aspose.Cells pivot table programmatically | Refresh and calculate pivot table data after creation using Aspose.Cells
+// Tags: Aspose.Cells create pivot table from data range | Aspose.Cells add pivot table to new worksheet | Aspose.Cells configure pivot row and column fields | Aspose.Cells set pivot data field aggregation | Aspose.Cells apply built‑in pivot table style | Aspose.Cells refresh and calculate pivot data
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-namespace AsposeCellsPivotDemo
+namespace PivotTableExample
 {
-    // The sample program builds a workbook, fills a worksheet with fruit sales data, adds a second worksheet, defines the source range, inserts a pivot table named 'SalesPivot' at cell A3, configures row (Fruit), column (Year) and data (Amount) fields, applies a built‑in style, refreshes and calculates the pivot, and saves the result as PivotTableDemo.xlsx.
+    // The example creates a new workbook, fills a "Data" worksheet with sample sales records, adds a "Pivot" worksheet, defines the source range covering the data, inserts a pivot table at cell A3 named "SalesPivot", assigns the Category field to rows, Year to columns, and sums Sales in the data area, applies a medium built‑in style, refreshes and calculates the pivot, and saves the workbook as PivotTableResult.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and populate it with sample data.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-                Worksheet sourceSheet = workbook.Worksheets[0];
-                sourceSheet.Name = "Data";
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-                // Populate sample data in the source worksheet
                 // Header row
-                sourceSheet.Cells["A1"].Value = "Fruit";
-                sourceSheet.Cells["B1"].Value = "Year";
-                sourceSheet.Cells["C1"].Value = "Amount";
+                dataSheet.Cells["A1"].Value = "Category";
+                dataSheet.Cells["B1"].Value = "Year";
+                dataSheet.Cells["C1"].Value = "Sales";
 
-                // Data rows
-                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
-                int[] years =   { 2020,   2020,   2020,   2021,   2021,   2021,   2022,   2022,   2022 };
-                int[] amounts = { 50,    60,    70,    80,    90,    100,   110,    120,    130 };
+                // Sample data rows
+                string[] categories = { "Beverages", "Beverages", "Beverages", "Food", "Food", "Food" };
+                int[] years = { 2020, 2020, 2021, 2020, 2021, 2021 };
+                double[] sales = { 1500, 1800, 2100, 1200, 1300, 1600 };
 
-                for (int i = 0; i < fruits.Length; i++)
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    int row = i + 1; // Data starts at row 2 (index 1)
-                    sourceSheet.Cells[row, 0].Value = fruits[i];
-                    sourceSheet.Cells[row, 1].Value = years[i];
-                    sourceSheet.Cells[row, 2].Value = amounts[i];
+                    int row = i + 1; // zero‑based index, row 1 is the second row in the sheet
+                    dataSheet.Cells[row, 0].Value = categories[i];
+                    dataSheet.Cells[row, 1].Value = years[i];
+                    dataSheet.Cells[row, 2].Value = sales[i];
                 }
 
-                // Add a new worksheet that will host the pivot table
-                Worksheet pivotSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-                pivotSheet.Name = "PivotReport";
+                // -----------------------------------------------------------------
+                // 2. Add a new worksheet that will host the pivot table.
+                // -----------------------------------------------------------------
+                int pivotSheetIndex = workbook.Worksheets.Add();
+                Worksheet pivotSheet = workbook.Worksheets[pivotSheetIndex];
+                pivotSheet.Name = "Pivot";
 
-                // Define the source data range in A1:C10 (including header)
-                string sourceDataRange = $"=Data!A1:C{fruits.Length + 1}";
+                // -----------------------------------------------------------------
+                // 3. Define the source range for the pivot table.
+                //    The range includes the header row and all data rows.
+                // -----------------------------------------------------------------
+                // The range string follows Excel A1 notation.
+                string sourceRange = $"=Data!A1:C{categories.Length + 1}";
 
-                // Destination cell for the pivot table in the new worksheet
-                string destinationCell = "A3";
-
-                // Add the pivot table to the pivot sheet
+                // -----------------------------------------------------------------
+                // 4. Add the pivot table to the pivot worksheet.
+                //    The pivot table will be placed starting at cell A3.
+                // -----------------------------------------------------------------
                 PivotTableCollection pivotTables = pivotSheet.PivotTables;
-                int pivotIndex = pivotTables.Add(sourceDataRange, destinationCell, "SalesPivot");
+                int pivotIndex = pivotTables.Add(sourceRange, "A3", "SalesPivot");
                 PivotTable pivotTable = pivotTables[pivotIndex];
 
-                // Configure the pivot table fields
-                // Row field: Fruit
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Fruit");
-                // Column field: Year
+                // -----------------------------------------------------------------
+                // 5. Configure the pivot fields:
+                //    - Category  -> Row area
+                //    - Year      -> Column area
+                //    - Sales     -> Data area (sum)
+                // -----------------------------------------------------------------
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
                 pivotTable.AddFieldToArea(PivotFieldType.Column, "Year");
-                // Data field: Amount (default aggregation is Sum)
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-                // Apply a built‑in style to the pivot table
-                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+                // Optional: set a built‑in style for better visual appearance.
+                pivotTable.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Refresh and calculate the pivot data
+                // -----------------------------------------------------------------
+                // 6. Refresh and calculate the pivot data to ensure it is up‑to‑date.
+                // -----------------------------------------------------------------
                 pivotTable.RefreshData();
                 pivotTable.CalculateData();
 
-                // Save the workbook to a file in the executable's directory
-                string outputPath = "PivotTableDemo.xlsx";
+                // -----------------------------------------------------------------
+                // 7. Save the workbook to disk.
+                // -----------------------------------------------------------------
+                string outputPath = "PivotTableResult.xlsx";
                 workbook.Save(outputPath);
 
-                Console.WriteLine($"Pivot table created successfully and saved to '{outputPath}'.");
+                Console.WriteLine($"Pivot table created successfully and saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
+                // Any exception will be written to the console – no failures are hidden.
                 Console.WriteLine("An error occurred while creating the pivot table:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);

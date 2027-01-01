@@ -1,76 +1,81 @@
-// Title: Highlight Excel cells containing the word "Pending" with a yellow fill using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells highlight cells that contain the word Pending | apply yellow background to cells with specific text in an Excel file using Aspose.Cells | search for string 'Pending' in all worksheets and set cell style with Aspose.Cells .NET | iterate through Excel cells and change fill color based on text using Aspose.Cells | load workbook, find cells containing Pending and save with highlighted cells Aspose.Cells C#
-// Tags: highlight cells by text Aspose.Cells | apply solid yellow fill style C# | search string value in Excel worksheet Aspose.Cells | iterate all worksheets set cell style .NET | conditional cell formatting based on string Aspose.Cells
+// Title: Highlight “Pending” cells with yellow fill in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells highlight cells that contain the text Pending | apply yellow background to specific string values in Excel using Aspose.Cells | search for cells with exact text 'Pending' and change style in .NET | iterate through used range and set cell style with Aspose.Cells C# example | conditionally format cells based on string value using Aspose.Cells
+// Tags: highlight cells by string value Aspose.Cells | set cell background color C# Aspose.Cells | search used range for specific text Aspose.Cells | apply solid yellow fill to Excel cells .NET | conditional styling based on cell text Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one), creates a solid yellow fill style, iterates through every worksheet and cell, checks if a cell's string value contains "Pending", applies the yellow style to matching cells, and saves the modified workbook.
-class Program
+namespace HighlightPendingCells
 {
-    static void Main()
+    // The example loads an XLSX workbook with Aspose.Cells, iterates over every worksheet's used range, finds cells whose trimmed string value equals "Pending" (case‑insensitive), applies a solid yellow background style to those cells, and saves the updated workbook to a new file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        Workbook workbook = null;
-
-        // Load workbook if it exists; otherwise create a new one
-        if (File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            try
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output_highlighted.xlsx";
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            catch (CellsException ex)
-            {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
-        }
-        else
-        {
-            Console.WriteLine("Input file not found. Creating a new workbook.");
-            workbook = new Workbook();
-            workbook.Worksheets[0].Name = "Sheet1";
-        }
 
-        // Create a style with yellow fill
-        Style yellowStyle = workbook.CreateStyle();
-        yellowStyle.ForegroundColor = Color.Yellow;
-        yellowStyle.Pattern = BackgroundType.Solid;
-
-        // Iterate through all worksheets and apply style to cells containing "Pending"
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            Cells cells = sheet.Cells;
-            int maxRow = cells.MaxDataRow;
-            int maxCol = cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            try
             {
-                for (int col = 0; col <= maxCol; col++)
+                // Load the workbook
+                using (Workbook workbook = new Workbook(inputPath))
                 {
-                    Cell cell = cells[row, col];
-                    if (cell.Type == CellValueType.IsString && cell.StringValue.Contains("Pending"))
+                    // Iterate through all worksheets
+                    foreach (Worksheet sheet in workbook.Worksheets)
                     {
-                        cell.SetStyle(yellowStyle);
+                        Cells cells = sheet.Cells;
+
+                        // Get the used range of the worksheet (Aspose.Cells.Range)
+                        var usedRange = cells.MaxDisplayRange;
+
+                        // Determine start and end indices
+                        int startRow = usedRange.FirstRow;
+                        int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
+                        int startCol = usedRange.FirstColumn;
+                        int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
+
+                        // Loop through each cell in the used range
+                        for (int row = startRow; row <= endRow; row++)
+                        {
+                            for (int col = startCol; col <= endCol; col++)
+                            {
+                                Cell cell = cells[row, col];
+
+                                // Check if the cell contains the exact text "Pending"
+                                // Trim spaces and compare case‑insensitively
+                                if (cell.Type == CellValueType.IsString &&
+                                    string.Equals(cell.StringValue?.Trim(), "Pending", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    // Modify the cell style to have a yellow background
+                                    Style style = cell.GetStyle();
+                                    style.ForegroundColor = Color.Yellow;
+                                    style.Pattern = BackgroundType.Solid;
+                                    cell.SetStyle(style);
+                                }
+                            }
+                        }
                     }
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Successfully highlighted \"Pending\" cells and saved to \"{outputPath}\".");
                 }
             }
-        }
-
-        // Save the modified workbook
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,97 +1,91 @@
-// Title: Convert an Excel workbook to a secured PDF that disables editing and copying with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert Excel to PDF with edit and copy restrictions | How to apply PDF security permissions when saving a workbook using Aspose.Cells | Set owner and user passwords and disable modify/extract in PDF generated from .xlsx | C# code sample for protecting PDF output from Aspose.Cells workbook conversion | Aspose.Cells PdfSaveOptions security options example for preventing content extraction
-// Tags: Aspose.Cells PdfSaveOptions security settings | PDF permission restrictions using PdfSecurityOptions | disable modify document permission in Aspose.Cells PDF export | prevent content extraction from Excel to PDF conversion | owner and user password configuration for PDF in Aspose.Cells
+// Title: Convert an Excel workbook to a password‑protected PDF that blocks editing and copying using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# convert Excel to PDF with user and owner passwords | How to disable editing and content extraction in PDF generated from a workbook using Aspose.Cells | Set PDF security permissions (no modify, no copy) when saving a workbook as PDF in .NET | C# Aspose.Cells PDFSaveOptions security options example | Create a secured PDF from XLSX with printing allowed but editing disabled using Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions security settings | C# workbook to protected PDF conversion | disable PDF editing with Aspose.Cells | restrict PDF copying using PdfSecurityOptions | owner password and user password PDF Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 using Aspose.Cells.Rendering.PdfSecurity;
 
-namespace WorkbookToPdfWithSecurity
+namespace AsposeCellsPdfSecurityDemo
 {
-    // The example loads an Excel workbook, creates a PdfSaveOptions object with a PdfSecurityOptions configuration that sets owner and user passwords and disables editing, modifying, and content extraction permissions, then saves the workbook as a protected PDF.
+    // The example loads an existing Excel file (or creates a sample workbook), configures PdfSaveOptions with PdfSecurityOptions—including owner and user passwords, printing allowed, and editing, copying, annotation, form‑filling, and document assembly disabled—and saves the workbook as a PDF that enforces these security restrictions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths
-            string inputPath;
-            string outputPath;
-
-            if (args.Length >= 2)
-            {
-                inputPath = args[0];
-                outputPath = args[1];
-            }
-            else
-            {
-                // Default file names in the current directory
-                inputPath = "input.xlsx";
-                outputPath = "output.pdf";
-                Console.WriteLine("Usage: WorkbookToPdfWithSecurity <input.xlsx> <output.pdf>");
-                Console.WriteLine($"No arguments supplied, using defaults: input='{inputPath}', output='{outputPath}'");
-            }
+            // Paths for input workbook and output PDF
+            string inputPath = "input.xlsx";
+            string outputPath = "output.pdf";
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-                // Create PDF save options
+                // Load existing workbook if it exists; otherwise create a simple one
+                if (File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleData";
+
+                    // Populate some sample data
+                    sheet.Cells["A1"].PutValue("Product");
+                    sheet.Cells["B1"].PutValue("Price");
+                    sheet.Cells["A2"].PutValue("Apple");
+                    sheet.Cells["B2"].PutValue(1.20);
+                    sheet.Cells["A3"].PutValue("Orange");
+                    sheet.Cells["B3"].PutValue(0.80);
+                    sheet.Cells["A4"].PutValue("Total");
+                    sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+                    // Calculate formulas so the total is stored
+                    workbook.CalculateFormula();
+                }
+
+                // Configure PDF save options
                 PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
 
-                // Configure security options
+                // Configure security options to restrict editing and copying
                 PdfSecurityOptions securityOptions = new PdfSecurityOptions
                 {
-                    // Owner password can change any permission
-                    OwnerPassword = "OwnerPassword123",
+                    // Owner password can change permissions; user password is required to open the PDF
+                    OwnerPassword = "Owner@123",
+                    UserPassword = "User@123",
 
-                    // User password is required to open the PDF
-                    UserPassword = "UserPassword123",
-
-                    // Allow printing (optional, can be set to false if you also want to restrict printing)
+                    // Allow printing but disallow modifications and content extraction (copying)
                     PrintPermission = true,
-
-                    // Disallow modifying the document (editing)
                     ModifyDocumentPermission = false,
-
-                    // Disallow extracting content (copying)
                     ExtractContentPermission = false,
 
-                    // Disallow adding or modifying annotations (optional)
+                    // Optional: keep annotation and form filling permissions disabled
                     AnnotationsPermission = false,
-
-                    // Disallow assembling the document (optional)
-                    AssembleDocumentPermission = false,
-
-                    // Disallow filling form fields (optional)
                     FillFormsPermission = false,
 
-                    // Disallow full‑quality printing (optional)
-                    FullQualityPrintPermission = false
+                    // Optional: disallow assembling pages
+                    AssembleDocumentPermission = false
                 };
 
-                // Assign the security options to the PDF save options
+                // Attach security options to the PDF save options
                 pdfSaveOptions.SecurityOptions = securityOptions;
 
                 // Save the workbook as a secured PDF
+                Console.WriteLine($"Saving PDF to \"{outputPath}\" with security restrictions...");
                 workbook.Save(outputPath, pdfSaveOptions);
 
-                Console.WriteLine($"Workbook '{inputPath}' successfully converted to PDF with security restrictions.");
-                Console.WriteLine($"Output file: {outputPath}");
-                Console.WriteLine("Security settings applied:");
-                Console.WriteLine($"  OwnerPassword: {securityOptions.OwnerPassword}");
-                Console.WriteLine($"  UserPassword: {securityOptions.UserPassword}");
-                Console.WriteLine($"  PrintPermission: {securityOptions.PrintPermission}");
-                Console.WriteLine($"  ModifyDocumentPermission (editing): {securityOptions.ModifyDocumentPermission}");
-                Console.WriteLine($"  ExtractContentPermission (copying): {securityOptions.ExtractContentPermission}");
+                Console.WriteLine("PDF file created successfully with the specified security permissions.");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred during conversion:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
-                Environment.Exit(1);
+                Console.WriteLine("An error occurred during the conversion process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

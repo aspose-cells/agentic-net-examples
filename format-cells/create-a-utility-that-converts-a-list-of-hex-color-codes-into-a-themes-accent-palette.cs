@@ -1,101 +1,128 @@
-// Title: Create an Excel workbook with a custom theme accent palette from hex color codes using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set custom theme accent colors from a list of hex values | How to generate an Excel theme palette using hex color codes with Aspose.Cells | Example of Workbook.SetThemeColor for Accent1‑Accent6 in .NET | Create Excel workbook with custom theme colors programmatically using Aspose.Cells
-// Tags: Aspose.Cells theme accent color assignment | C# hex to Excel theme conversion | Workbook.SetThemeColor usage | custom Excel theme palette generation | apply hex palette to workbook theme
-
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing; // For ThemeColorType enum
 
-namespace ThemePaletteUtility
+namespace HexToThemeAccentPalette
 {
-    // This utility takes up to six hex color strings, creates a new Workbook, maps each color to the corresponding ThemeColorType (Accent1‑Accent6) via Workbook.SetThemeColor, ensures the output directory exists, and saves the workbook to the specified path while handling errors.
-    public static class ThemeConverter
-    {
-        /// <param name="hexColors">List of hex color strings (e.g., "#FF5733"). Expected up to 6 colors for Accent1‑Accent6.</param>
-        /// <param name="outputFilePath">Full path where the workbook will be saved.</param>
-        public static void ConvertHexToThemePalette(List<string> hexColors, string outputFilePath)
-        {
-            try
-            {
-                // Ensure the output directory exists
-                string? directory = Path.GetDirectoryName(outputFilePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                // Create a new empty workbook
-                Workbook workbook = new Workbook();
-
-                // Map each accent index to its corresponding ThemeColorType
-                ThemeColorType[] accentTypes = new ThemeColorType[]
-                {
-                    ThemeColorType.Accent1,
-                    ThemeColorType.Accent2,
-                    ThemeColorType.Accent3,
-                    ThemeColorType.Accent4,
-                    ThemeColorType.Accent5,
-                    ThemeColorType.Accent6
-                };
-
-                // Apply provided hex colors to the theme accents
-                for (int i = 0; i < Math.Min(hexColors.Count, accentTypes.Length); i++)
-                {
-                    string hex = hexColors[i];
-
-                    // Ensure the hex string starts with '#'
-                    if (!hex.StartsWith("#"))
-                    {
-                        hex = "#" + hex;
-                    }
-
-                    // Convert hex string to System.Drawing.Color
-                    Color color = ColorTranslator.FromHtml(hex);
-
-                    // Set the corresponding accent color in the workbook theme
-                    workbook.SetThemeColor(accentTypes[i], color);
-                }
-
-                // Save the workbook
-                workbook.Save(outputFilePath);
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error converting hex colors to theme palette: {ex.Message}");
-                throw;
-            }
-        }
-    }
-
-    // Example usage
     class Program
     {
-        static void Main()
+        /// <summary>
+        /// Entry point of the utility.
+        /// Usage: HexToThemeAccentPalette.exe <hexColorsFile> <outputWorkbook>
+        /// The <hexColorsFile> should contain one hex color code per line (e.g., #FF5733 or FF5733).
+        /// The utility will map the first six valid colors to the workbook theme's accent palette.
+        /// </summary>
+        static void Main(string[] args)
         {
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Incorrect arguments.");
+                Console.WriteLine("Usage: HexToThemeAccentPalette.exe <hexColorsFile> <outputWorkbook>");
+                return;
+            }
+
+            string hexFilePath = args[0];
+            string outputPath = args[1];
+
+            if (!File.Exists(hexFilePath))
+            {
+                Console.WriteLine($"Error: The file \"{hexFilePath}\" does not exist.");
+                return;
+            }
+
+            List<Color> accentColors = new List<Color>();
+
             try
             {
-                List<string> hexPalette = new List<string>
+                foreach (string rawLine in File.ReadAllLines(hexFilePath))
                 {
-                    "#1F77B4", // Accent1
-                    "#FF7F0E", // Accent2
-                    "#2CA02C", // Accent3
-                    "#D62728", // Accent4
-                    "#9467BD", // Accent5
-                    "#8C564B"  // Accent6
-                };
+                    string line = rawLine.Trim();
 
-                string outputPath = "ThemePaletteWorkbook.xlsx";
+                    // Skip empty lines or comment lines starting with //
+                    if (string.IsNullOrEmpty(line) || line.StartsWith("//"))
+                        continue;
 
-                ThemeConverter.ConvertHexToThemePalette(hexPalette, outputPath);
+                    // Ensure the string starts with '#'
+                    if (!line.StartsWith("#"))
+                        line = "#" + line;
 
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                    // Validate hex length (3, 6, or 8 characters after '#')
+                    string hexPart = line.Substring(1);
+                    if (hexPart.Length != 3 && hexPart.Length != 6 && hexPart.Length != 8)
+                    {
+                        Console.WriteLine($"Warning: Invalid hex format \"{rawLine}\" – skipped.");
+                        continue;
+                    }
+
+                    // Convert to Color
+                    Color color;
+                    try
+                    {
+                        color = ColorTranslator.FromHtml(line);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Unable to parse \"{rawLine}\" – {ex.Message}");
+                        continue;
+                    }
+
+                    accentColors.Add(color);
+
+                    // Excel theme supports exactly six accent colors
+                    if (accentColors.Count == 6)
+                        break;
+                }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine($"Error reading hex colors file: {ex.Message}");
+                return;
+            }
+
+            if (accentColors.Count == 0)
+            {
+                Console.WriteLine("No valid hex colors were found. Exiting.");
+                return;
+            }
+
+            // Create a new workbook (default Xlsx format)
+            Workbook workbook = new Workbook();
+
+            // Map accent colors to the workbook theme using SetThemeColor
+            ThemeColorType[] accentTypes = new ThemeColorType[]
+            {
+                ThemeColorType.Accent1,
+                ThemeColorType.Accent2,
+                ThemeColorType.Accent3,
+                ThemeColorType.Accent4,
+                ThemeColorType.Accent5,
+                ThemeColorType.Accent6
+            };
+
+            for (int i = 0; i < accentColors.Count; i++)
+            {
+                try
+                {
+                    workbook.SetThemeColor(accentTypes[i], accentColors[i]);
+                    Console.WriteLine($"Accent {i + 1} set to {accentColors[i]}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error setting accent {i + 1}: {ex.Message}");
+                }
+            }
+
+            // Save the workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
     }

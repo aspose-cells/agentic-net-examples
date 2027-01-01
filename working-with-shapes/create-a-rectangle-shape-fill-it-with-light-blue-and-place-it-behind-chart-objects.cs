@@ -1,7 +1,3 @@
-// Title: Add a light‑blue rectangle shape behind a column chart in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to insert a rectangle shape behind a chart in Aspose.Cells C# | set solid fill color of a shape to light blue with Aspose.Cells .NET | change Z‑order of worksheet shapes to send a rectangle to back in Aspose.Cells | remove border line from a rectangle shape in Aspose.Cells C# example | create a column chart and add a background rectangle using Aspose.Cells
-// Tags: rectangle shape background for chart Aspose.Cells | solid light blue fill Aspose.Cells shape | shape Z-order positioning Aspose.Cells | remove shape line border Aspose.Cells | column chart with background rectangle Aspose.Cells
-
 using System;
 using System.Drawing;
 using Aspose.Cells;
@@ -10,7 +6,6 @@ using Aspose.Cells.Drawing;
 
 namespace AsposeCellsRectangleBehindChart
 {
-    // The example creates a new workbook, adds sample data, generates a column chart, inserts a rectangle shape, fills it with a solid light‑blue color, removes its border, sets its Z‑order to place it behind the chart, and saves the file as an XLSX workbook.
     class Program
     {
         static void Main(string[] args)
@@ -22,7 +17,7 @@ namespace AsposeCellsRectangleBehindChart
                 Worksheet sheet = workbook.Worksheets[0];
 
                 // -------------------------------------------------
-                // 1. Populate sample data for the chart
+                // 1. Populate some sample data for the chart
                 // -------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
@@ -33,39 +28,34 @@ namespace AsposeCellsRectangleBehindChart
                 }
 
                 // -------------------------------------------------
-                // 2. Add a column chart and set its data range
+                // 2. Add a rectangle shape (will be placed behind the chart)
                 // -------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                // Parameters: upper left row, top offset, upper left column, left offset, height, width
+                Shape rectangle = sheet.Shapes.AddRectangle(2, 0, 2, 0, 200, 300);
+                rectangle.Fill.FillType = FillType.Solid;
+                rectangle.Fill.SolidFill.Color = Color.LightBlue;
+                rectangle.HasLine = false;
+                // Lower Z‑order (added before the chart)
+                rectangle.ZOrderPosition = 0;
+
+                // -------------------------------------------------
+                // 3. Add a column chart covering the data range
+                // -------------------------------------------------
+                // Add the chart (top‑left row, top‑left column, bottom‑right row, bottom‑right column)
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 8, 0, 20, 7);
                 Chart chart = sheet.Charts[chartIndex];
-                chart.SetChartDataRange("A1:B6", true);
-                chart.Title.Text = "Sample Column Chart";
+                chart.NSeries.Add("B2:B6", true);
+                chart.NSeries.CategoryData = "A2:A6";
 
-                // -------------------------------------------------
-                // 3. Add a rectangle shape behind the chart
-                // -------------------------------------------------
-                // Parameters: upper left row, top offset (pixels), upper left column, left offset (pixels), height (pixels), width (pixels)
-                RectangleShape rect = sheet.Shapes.AddRectangle(2, 0, 2, 0, 150, 300);
-
-                // Fill the rectangle with light blue color
-                rect.Fill.FillType = FillType.Solid;
-                rect.Fill.SolidFill.Color = Color.LightBlue;
-
-                // Remove the line border
-                rect.HasLine = false;
-
-                // Set Z-order so the rectangle is behind other objects (charts have higher default Z-order)
-                rect.ZOrderPosition = 0;
-
-                // -------------------------------------------------
-                // 4. Save the workbook
-                // -------------------------------------------------
+                // Save the workbook
                 string outputPath = "RectangleBehindChart.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,52 +1,71 @@
-// Title: Load only custom XML parts from an Excel workbook using Aspose.Cells LoadOptions in C# (skip worksheet data)
-// Common Searches: C# Aspose.Cells load workbook without loading worksheets | How to read custom XML parts from an XLSX file with Aspose.Cells | Extract Excel custom XML parts without loading cell data in .NET | LoadOptions to skip sheet data when opening an Excel file using Aspose.Cells | Retrieve workbook metadata only with Aspose.Cells in C#
-// Tags: Aspose.Cells LoadOptions custom XML extraction | C# load workbook without worksheet data | extract custom XML parts from XLSX | metadata‑only workbook loading Aspose.Cells | skip cell data using LoadOptions
+// Title: Load an Excel workbook and read only its custom XML parts with Aspose.Cells in C#
+// Common Searches: Aspose.Cells read custom XML parts without loading worksheets C# | C# load .xlsx and extract only custom XML metadata using Aspose.Cells | How to retrieve custom XML part collection from an Excel file with Aspose.Cells | Skip cell data when opening a workbook with Aspose.Cells LoadOptions | Extract custom XML from Excel workbook in .NET without loading sheets
+// Tags: Aspose.Cells load workbook custom XML parts | C# extract custom XML from Excel file | LoadOptions skip worksheet data Aspose.Cells | custom XML part collection Aspose.Cells | metadata extraction from .xlsx using Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
+using Aspose.Cells;
+using Aspose.Cells.Markup; // Required for CustomXmlPartCollection
 
-// Demonstrates how to create a LoadOptions object for an XLSX file, open the workbook with Aspose.Cells, and iterate the CustomXmlParts collection to obtain each part's ID and XML content. The example notes that the current Aspose.Cells API does not provide a dedicated flag to load only custom XML parts, so the workbook is opened normally while cell data is effectively ignored for metadata extraction.
-class Program
+namespace AsposeCellsCustomXmlMetadata
 {
-    static void Main()
+    // The example shows how to open an Excel file with Aspose.Cells in C#, access the workbook's CustomXmlParts collection, and display a preview of each XML part. It demonstrates using LoadOptions (though no dedicated flag exists for loading only custom XML) and avoids processing worksheet cell data, making it suitable for lightweight metadata extraction.
+    class Program
     {
-        // Path to the source workbook
-        string sourcePath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook (no special option for loading only custom XML parts in current API)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
-
-            // Extract and display custom XML parts
-            if (workbook.CustomXmlParts.Count == 0)
+            // Determine the input Excel file path
+            string inputPath;
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine("No custom XML parts found in the workbook.");
+                inputPath = args[0];
             }
             else
             {
-                foreach (object obj in workbook.CustomXmlParts)
+                // Fallback to a sample file name in the executable directory
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
+                if (!File.Exists(inputPath))
                 {
-                    // Use dynamic to access properties of the custom XML part at runtime
-                    dynamic part = obj;
-                    Console.WriteLine($"Part ID: {part.Id}");
-                    Console.WriteLine($"XML Content: {part.Data}");
+                    Console.WriteLine("Error: No input file specified and sample.xlsx not found.");
+                    return;
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+
+            try
+            {
+                // Configure LoadOptions (no special option for loading only custom XML parts in current API)
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
+                // Load the workbook with the configured options.
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Access the CustomXmlParts collection.
+                CustomXmlPartCollection customXmlParts = workbook.CustomXmlParts;
+
+                Console.WriteLine($"File \"{Path.GetFileName(inputPath)}\" loaded.");
+                Console.WriteLine($"Number of custom XML parts found: {customXmlParts.Count}");
+
+                // Iterate through each custom XML part and display a snippet of its content.
+                for (int i = 0; i < customXmlParts.Count; i++)
+                {
+                    var part = customXmlParts[i];
+
+                    // The XML data is stored as a byte array. Convert it to a UTF‑8 string.
+                    string xmlContent = Encoding.UTF8.GetString(part.Data);
+
+                    // Show only the first 200 characters to keep the console output readable.
+                    string preview = xmlContent.Length > 200 ? xmlContent.Substring(0, 200) + "..." : xmlContent;
+
+                    Console.WriteLine($"\n--- Custom XML Part #{i + 1} ---");
+                    Console.WriteLine(preview);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

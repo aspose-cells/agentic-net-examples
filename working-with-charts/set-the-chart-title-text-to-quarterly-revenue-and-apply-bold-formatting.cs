@@ -1,65 +1,69 @@
-// Title: Set a bold chart title "Quarterly Revenue" in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set chart title text and make it bold | change Excel chart title to Quarterly Revenue using Aspose.Cells | apply bold formatting to chart title in Aspose.Cells .NET | update first chart title in existing workbook with Aspose.Cells C# | programmatically modify chart title font style Aspose.Cells
-// Tags: chart title text assignment Aspose.Cells C# | bold font application to Excel chart title | access first chart worksheet Aspose.Cells | Aspose.Cells chart title property configuration | Excel chart title styling with .NET library
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Required for Chart class
+using Aspose.Cells.Charts;
 
-namespace AsposeCellsExample
+namespace ChartTitleBoldDemo
 {
-    // The example loads an existing Excel file, retrieves the first chart on the first worksheet, sets its title to "Quarterly Revenue", applies bold formatting to the title font, and saves the workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
             try
             {
-                // Verify input file exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Populate sample data for the chart
+                // Header
+                sheet.Cells["A1"].PutValue("Quarter");
+                sheet.Cells["B1"].PutValue("Revenue");
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Data rows
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
 
-                // Ensure the worksheet contains at least one chart
-                if (worksheet.Charts.Count == 0)
-                {
-                    Console.WriteLine("No charts found in the worksheet.");
-                    return;
-                }
+                sheet.Cells["B2"].PutValue(15000);
+                sheet.Cells["B3"].PutValue(18000);
+                sheet.Cells["B4"].PutValue(21000);
+                sheet.Cells["B5"].PutValue(24000);
 
-                // Access the first chart
-                Chart chart = worksheet.Charts[0];
+                // Add a column chart to the worksheet
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 25, 10);
+                Chart chart = sheet.Charts[chartIndex];
 
-                // Set chart title and apply bold formatting
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B5", true);               // Values
+                chart.NSeries.CategoryData = "A2:A5";           // Categories
+
+                // Set the chart title text
                 chart.Title.Text = "Quarterly Revenue";
+
+                // Make the title visible (it is true by default, but set explicitly)
+                chart.Title.IsVisible = true;
+
+                // Apply bold formatting to the title font
                 chart.Title.Font.IsBold = true;
 
-                // Ensure output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Optional: set additional font properties for better appearance
+                chart.Title.Font.Size = 14;
+                chart.Title.Font.Color = Color.DarkBlue;
+                chart.Title.Font.Name = "Arial";
 
-                // Save the updated workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Save the workbook to a file
+                string outputPath = "ChartTitleBold.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the chart:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

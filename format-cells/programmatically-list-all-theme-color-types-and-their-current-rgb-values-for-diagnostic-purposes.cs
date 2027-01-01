@@ -1,38 +1,42 @@
-// Title: How to enumerate all ThemeColorType values and display their RGB colors with Aspose.Cells for .NET
-// Common Searches: C# code to get RGB values of each ThemeColorType using Aspose.Cells | list workbook theme palette colors Aspose.Cells .NET | retrieve theme color enumeration and RGB components in Aspose.Cells | diagnostic output of theme colors from a new workbook with Aspose.Cells | Aspose.Cells GetThemeColor example for all theme colors
-// Tags: Aspose.Cells GetThemeColor enumeration | C# extract ThemeColorType RGB values | diagnostic theme palette inspection .NET | Aspose.Cells workbook theme color extraction | theme color type retrieval Aspose.Cells
+// Title: How to list all ThemeColorType values and their RGB values using Aspose.Cells for .NET
+// Common Searches: C# code to get all theme colors from an Aspose.Cells workbook | How to enumerate ThemeColorType enum and obtain RGB values in Aspose.Cells | Retrieve default workbook theme color hex values with Aspose.Cells .NET | List workbook theme colors for debugging using Aspose.Cells
+// Tags: Aspose.Cells GetThemeColor method | ThemeColorType enumeration iteration .NET | default workbook theme color extraction | diagnostic theme color listing C#
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 
-// Creates a new Workbook, iterates over every ThemeColorType enum value, obtains each theme color via GetThemeColor, formats its R, G, B components, and writes the type and RGB values to the console.
+// The example creates a new Workbook, iterates through every ThemeColorType enum entry, uses Workbook.GetThemeColor to obtain the actual Color for each theme element, and prints the enum name together with its R, G, B components and hexadecimal value, handling any exceptions that may occur.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook (no need to load an existing file)
+            // Create a new workbook (the default theme will be used)
             Workbook workbook = new Workbook();
 
-            // Iterate through all ThemeColorType enum values
+            Console.WriteLine("Listing all ThemeColorType values and their current RGB colors:");
+            Console.WriteLine("------------------------------------------------------------");
+
+            // Iterate through every value defined in the ThemeColorType enum
             foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
             {
-                // Retrieve the color associated with the current theme type
-                Color color = workbook.GetThemeColor(type);
+                // Retrieve the actual Color for the current theme type
+                Color themeColor = workbook.GetThemeColor(type);
 
-                // Format RGB components for display
-                string rgb = $"R:{color.R}, G:{color.G}, B:{color.B}";
-
-                // Output the theme type and its RGB value
-                Console.WriteLine($"{type}: {rgb}");
+                // Output the enum name and its RGB components
+                Console.WriteLine($"{type,-20} => R:{themeColor.R,3} G:{themeColor.G,3} B:{themeColor.B,3}  (Hex: #{themeColor.R:X2}{themeColor.G:X2}{themeColor.B:X2})");
             }
+
+            Console.WriteLine("------------------------------------------------------------");
+            Console.WriteLine("Theme color listing completed successfully.");
         }
         catch (Exception ex)
         {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            // Any unexpected error should be reported, not hidden
+            Console.Error.WriteLine($"Error occurred while listing theme colors: {ex.Message}");
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

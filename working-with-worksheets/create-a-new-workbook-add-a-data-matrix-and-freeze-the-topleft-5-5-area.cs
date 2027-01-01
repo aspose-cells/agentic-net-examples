@@ -1,43 +1,44 @@
-// Title: How to create a new workbook, fill a 10x10 matrix, and freeze the top‑left 5×5 area using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to populate a 10x10 range with calculated values | Freeze the first five rows and columns in an Excel file with Aspose.Cells .NET | Using FreezePanes to lock a 5x5 area in a worksheet created with Aspose.Cells | Save a workbook after filling cells programmatically with Aspose.Cells in C# | How to set up a data matrix and freeze panes in Aspose.Cells for .NET
-// Tags: Aspose.Cells create workbook C# | populate worksheet matrix Aspose.Cells | FreezePanes top-left area Aspose.Cells | save workbook as xlsx Aspose.Cells | initialize sample data cells Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample program creates a new Workbook, fills cells A1:J10 with the product of their 1‑based row and column indices, applies FreezePanes to lock rows 0‑4 and columns 0‑4 (the top‑left 5×5 area), and saves the result as output.xlsx, handling any exceptions.
-class Program
+namespace AsposeCellsFreezeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate a 10x10 matrix with sample values
-            for (int row = 0; row < 10; row++)
+            try
             {
-                for (int col = 0; col < 10; col++)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate a 5x5 data matrix (A1:E5) with sample values
+                for (int row = 0; row < 5; row++)
                 {
-                    // Fill each cell with (row+1)*(col+1) for demonstration
-                    sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+                    for (int col = 0; col < 5; col++)
+                    {
+                        // Example value: (row+1)*(col+1)
+                        sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
+                    }
                 }
+
+                // Freeze the top‑left 5 × 5 area.
+                // Parameters: row, column, freezedRows, freezedColumns
+                // Using zero‑based indexes, row = 5 and column = 5 set the split position,
+                // and freezedRows = 5, freezedColumns = 5 keep rows 0‑4 and columns 0‑4 fixed.
+                sheet.FreezePanes(5, 5, 5, 5);
+
+                // Save the workbook to a file
+                string outputPath = "FrozenMatrix.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Freeze the top‑left 5 × 5 area (rows 0‑4 and columns 0‑4)
-            // FreezePanes(row, column, totalRows, totalColumns)
-            sheet.FreezePanes(5, 5, 5, 5);
-
-            // Save the workbook to a file
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

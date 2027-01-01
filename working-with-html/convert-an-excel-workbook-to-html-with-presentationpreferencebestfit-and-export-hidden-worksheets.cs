@@ -1,48 +1,71 @@
-// Title: Convert an Excel workbook to HTML with BestFit layout and include hidden worksheets using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export hidden worksheets when saving workbook as HTML | How to set PresentationPreference.BestFit in HtmlSaveOptions with Aspose.Cells | Save Excel file to HTML including hidden sheets using Aspose.Cells .NET | C# Aspose.Cells HTML conversion preserving hidden worksheets and best‑fit column widths | Enable ExportHiddenWorksheet in Aspose.Cells HtmlSaveOptions example
-// Tags: Aspose.Cells HtmlSaveOptions ExportHiddenWorksheet | PresentationPreference BestFit Aspose.Cells | Excel to HTML conversion with hidden sheets | C# Aspose.Cells HTML export settings | SaveFormat.Html Aspose.Cells example
+// Title: Convert an Excel workbook to HTML with best‑fit layout and include hidden worksheets using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export hidden worksheets to HTML with best fit layout | How to save an Excel file as HTML while preserving hidden sheets using Aspose.Cells | C# HtmlSaveOptions PresentationPreference best fit example | Convert .xlsx to .html including hidden worksheets with Aspose.Cells | Generate HTML from an Excel workbook and export hidden sheets in .NET
+// Tags: HtmlSaveOptions PresentationPreference bestfit | ExportHiddenWorksheet option | Excel to HTML conversion Aspose.Cells | Include hidden worksheets in HTML export | C# Aspose.Cells HTML export settings
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to export hidden worksheets and use the BestFit presentation preference, then saves the workbook as an HTML file while handling missing files and runtime errors.
-class Program
+namespace ExcelToHtmlConversion
 {
-    static void Main()
+    // The sample loads an existing workbook or creates one with a visible and a hidden sheet, configures HtmlSaveOptions to enable PresentationPreference (best‑fit) and ExportHiddenWorksheet, then saves the workbook as an HTML file that includes all worksheets.
+    class Program
     {
-        const string inputFile = "input.xlsx";
-        const string outputFile = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputFile))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output.html";
 
-        try
-        {
-            // Load the Excel workbook from the specified file
-            Workbook workbook = new Workbook(inputFile);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            try
             {
-                // Export hidden worksheets as part of the HTML output
-                ExportHiddenWorksheet = true
-                // PresentationPreference property is optional; omitted if not supported by the library version
-            };
+                Workbook workbook;
 
-            // Save the workbook to an HTML file using the configured options
-            workbook.Save(outputFile, htmlOptions);
-            Console.WriteLine($"Workbook successfully converted to HTML: \"{outputFile}\"");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load existing workbook if it exists; otherwise create a sample workbook
+                if (System.IO.File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+
+                    workbook = new Workbook();
+                    Worksheet sheet1 = workbook.Worksheets[0];
+                    sheet1.Name = "VisibleSheet";
+                    sheet1.Cells["A1"].PutValue("This sheet is visible.");
+
+                    // Add a hidden worksheet
+                    int hiddenIndex = workbook.Worksheets.Add();
+                    Worksheet hiddenSheet = workbook.Worksheets[hiddenIndex];
+                    hiddenSheet.Name = "HiddenSheet";
+                    hiddenSheet.Cells["A1"].PutValue("This sheet is hidden.");
+                    hiddenSheet.IsVisible = false; // Mark as hidden
+                }
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                {
+                    // Enable best‑fit presentation (more beautiful layout)
+                    PresentationPreference = true,
+
+                    // Export hidden worksheets as part of the HTML output
+                    ExportHiddenWorksheet = true,
+
+                    // Optional: keep the original sheet names in the HTML file
+                    ExportActiveWorksheetOnly = false
+                };
+
+                // Save the workbook as HTML
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully converted to HTML and saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

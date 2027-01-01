@@ -1,92 +1,120 @@
-// Title: Generate a dynamic PivotTable from a named ListObject table in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells create pivot table from ListObject named table C# | how to refresh a pivot table after resizing an Excel table with Aspose.Cells | set pivot source to an Excel table name using Aspose.Cells .NET | add rows to a ListObject and update the pivot automatically in C# | apply PivotTableStyleMedium10 to a pivot table with Aspose.Cells
-// Tags: create pivot table from listobject Aspose.Cells | dynamic pivot source named table C# | resize listobject and refresh pivot Aspose.Cells | apply pivot table style medium10 Aspose.Cells | save workbook as xlsx Aspose.Cells
+// Title: Create a PivotTable from a named ListObject table and auto‑expand its range with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create pivot table from ListObject named table | how to refresh pivot cache after adding rows to a ListObject in Aspose.Cells | dynamic pivot table range expansion using Aspose.Cells .NET | C# Aspose.Cells set page filter field in a pivot table | apply built‑in pivot style with Aspose.Cells C# | update Aspose.Cells pivot after appending rows to a table
+// Tags: create pivot from ListObject Aspose.Cells | update pivot after table expansion Aspose.Cells | dynamic range handling for pivot tables Aspose.Cells | apply built‑in pivot style Aspose.Cells | add page filter field to pivot Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Tables;
 
-namespace PivotTableFromNamedTable
+namespace PivotFromNamedTableDemo
 {
-    // The example builds a new workbook, fills it with sample sales data, converts the range into a named ListObject called "SalesData", and creates a PivotTable named "SalesPivot" that uses this table as its source. It adds row, column, and data fields, applies a medium‑10 style, and refreshes the pivot. After appending additional rows, the ListObject is resized, the pivot is refreshed again, and the workbook is saved as an XLSX file.
+    // The example creates a workbook, defines a ListObject named "SalesData", adds a PivotTable based on that table, configures row, column, data, and page fields, applies a built‑in style, saves the file, then appends rows to the table, resizes it, refreshes the pivot cache, recalculates the data, and saves the updated workbook.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // Create a new workbook
                 Workbook workbook = new Workbook();
+
+                // Get the first worksheet and name it
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
+
+                // Populate sample data (5 columns, 10 rows)
                 Cells cells = sheet.Cells;
+                string[] headers = { "Region", "Product", "Category", "Date", "Sales" };
+                for (int c = 0; c < headers.Length; c++)
+                {
+                    cells[0, c].PutValue(headers[c]);
+                }
 
-                // 2. Populate sample data (Header + 10 rows)
-                cells["A1"].PutValue("Category");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
-
-                string[] categories = { "Fruit", "Vegetable", "Beverage", "Snack", "Dairy" };
                 Random rnd = new Random();
-                for (int row = 2; row <= 11; row++)
+                string[] regions = { "North", "South", "East", "West" };
+                string[] products = { "Apple", "Banana", "Cherry", "Date" };
+                string[] categories = { "Fruit", "Berry" };
+
+                for (int r = 1; r <= 10; r++)
                 {
-                    cells[$"A{row}"].PutValue(categories[rnd.Next(categories.Length)]);
-                    cells[$"B{row}"].PutValue(2020 + rnd.Next(3)); // 2020‑2022
-                    cells[$"C{row}"].PutValue(rnd.Next(10, 100));
+                    cells[r, 0].PutValue(regions[rnd.Next(regions.Length)]);
+                    cells[r, 1].PutValue(products[rnd.Next(products.Length)]);
+                    cells[r, 2].PutValue(categories[rnd.Next(categories.Length)]);
+                    cells[r, 3].PutValue(DateTime.Today.AddDays(-rnd.Next(30)));
+                    cells[r, 4].PutValue(rnd.Next(100, 1000));
                 }
 
-                // 3. Convert the range into a named table (ListObject)
+                // Convert the range into a ListObject (named table)
+                // Table will cover A1:E11 (header + 10 rows)
                 ListObjectCollection tables = sheet.ListObjects;
-                int tableIndex = tables.Add(0, 0, 10, 2, true); // rows 0‑10, cols 0‑2
+                int tableIndex = tables.Add(0, 0, 10, 4, true);
                 ListObject table = tables[tableIndex];
-                table.DisplayName = "SalesData"; // Excel table name (used as source for pivot)
-                table.TableStyleType = TableStyleType.TableStyleMedium9;
+                table.DisplayName = "SalesData";          // Friendly name (used as table name in formulas)
                 table.ShowTotals = true;
-                table.ListColumns[2].TotalsCalculation = TotalsCalculation.Sum; // Amount column
+                table.ListColumns[4].TotalsCalculation = TotalsCalculation.Sum; // Sum of Sales
 
-                // 4. Create a PivotTable that uses the named table as its source
-                // Destination cell for the pivot table (E3 -> row 2, column 4, zero‑based)
+                // Destination cell for the pivot table
+                const string pivotDestination = "G3";
+                const string pivotName = "SalesPivot";
+
+                // Add the pivot table using the overload that accepts address strings
                 PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIdx = pivots.Add(table.DisplayName, 2, 4, "SalesPivot");
-                PivotTable pivot = pivots[pivotIdx];
+                int pivotIndex = pivots.Add("=" + table.DisplayName, pivotDestination, pivotName);
+                PivotTable pivot = pivots[pivotIndex];
 
-                // 5. Add fields to the pivot table
-                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
-                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                // Configure the pivot fields
+                pivot.AddFieldToArea(PivotFieldType.Row, "Region");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+                pivot.AddFieldToArea(PivotFieldType.Page, "Product"); // Page filter
 
-                // Optional: Apply a style
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+                // Apply a built‑in style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // 6. Refresh and calculate the pivot table
-                pivot.RefreshData();
+                // Refresh and calculate the pivot data
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // 7. Demonstrate dynamic range handling: append new rows
-                for (int row = 12; row <= 15; row++)
+                // Save the workbook after initial creation
+                string outputPath = "PivotFromTable.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved: {outputPath}");
+
+                // -----------------------------------------------------------------
+                // Demonstrate dynamic range handling:
+                // Add more rows to the table after the pivot has been created.
+                // The pivot will need to be refreshed to include the new data.
+                // -----------------------------------------------------------------
+                Console.WriteLine("Adding new rows to the table...");
+
+                // Append 5 new rows to the table (the table automatically expands)
+                for (int i = 0; i < 5; i++)
                 {
-                    cells[$"A{row}"].PutValue("Fruit");
-                    cells[$"B{row}"].PutValue(2023);
-                    cells[$"C{row}"].PutValue(rnd.Next(20, 120));
+                    int newRow = table.EndRow + 1; // Row after the current table
+                    cells[newRow, 0].PutValue(regions[rnd.Next(regions.Length)]);
+                    cells[newRow, 1].PutValue(products[rnd.Next(products.Length)]);
+                    cells[newRow, 2].PutValue(categories[rnd.Next(categories.Length)]);
+                    cells[newRow, 3].PutValue(DateTime.Today.AddDays(-rnd.Next(30)));
+                    cells[newRow, 4].PutValue(rnd.Next(100, 1000));
+
+                    // Resize the table to include the new row
+                    table.Resize(table.StartRow, table.StartColumn, newRow, table.EndColumn, true);
                 }
 
-                // Resize the table to include the new rows
-                table.Resize(table.StartRow, table.StartColumn, 15, table.EndColumn, true);
-
-                // Refresh the pivot table again to pick up the new data
-                pivot.RefreshData();
+                // Refresh the pivot to pick up the expanded table data
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // 8. Save the workbook
-                string outFile = "PivotTableFromNamedTable.xlsx";
-                workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outFile}'.");
+                // Save the updated workbook
+                string updatedPath = "PivotFromTable_Updated.xlsx";
+                workbook.Save(updatedPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Updated workbook saved (pivot refreshed): {updatedPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

@@ -1,55 +1,72 @@
-// Title: How to remove a specific slicer from an XLSX workbook using Aspose.Cells for .NET and save the updated file
-// Common Searches: Aspose.Cells C# remove slicer named MySlicer from Excel workbook | Delete a slicer by name in a .xlsx file with Aspose.Cells .NET | C# code to iterate worksheets and remove a slicer using Aspose.Cells | Save workbook after removing slicer with Aspose.Cells SaveFormat.Xlsx | Handle missing input.xlsx when deleting a slicer in Aspose.Cells
-// Tags: Aspose.Cells remove slicer from workbook | C# delete named slicer in Excel file | save modified workbook as xlsx Aspose.Cells | iterate worksheet slicer collection C# | handle missing input file Aspose.Cells
+// Title: How to remove a specific named slicer from an XLSX workbook with Aspose.Cells for .NET and save the changes
+// Common Searches: Aspose.Cells C# remove slicer by name from Excel workbook | delete a specific slicer in an XLSX file using Aspose.Cells .NET | programmatically find and remove slicer in Excel worksheet with Aspose.Cells | C# code to remove slicer and save workbook as XLSX using Aspose.Cells | iterate worksheets to locate and delete slicer in Aspose.Cells example
+// Tags: Aspose.Cells slicer removal C# | delete named slicer Excel workbook | slicer collection API Aspose.Cells | save modified workbook as XLSX Aspose.Cells | worksheet iteration for slicer lookup
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Slicers; // Required for Slicer class
+using Aspose.Cells.Slicers;
 
-// The example loads an existing XLSX file, searches each worksheet's Slicers collection for a slicer with the specified name, removes the matching slicer, and then saves the workbook back to XLSX format, including error handling for missing files and other exceptions.
-class Program
+namespace RemoveSlicerDemo
 {
-    static void Main()
+    // Loads an XLSX workbook, iterates through all worksheets to locate a slicer named "MySlicer", removes it from the worksheet's slicer collection, and saves the updated workbook as a new XLSX file using Aspose.Cells for .NET.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string slicerName = "MySlicer";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"The input file '{inputPath}' was not found.");
+            // Input and output file paths (adjust as needed)
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Name of the slicer to remove
+            const string slicerNameToRemove = "MySlicer";
 
-            // Iterate through worksheets to locate and remove the specified slicer
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Search for the slicer by name within the current worksheet
-                foreach (Slicer slicer in sheet.Slicers)
-                {
-                    if (string.Equals(slicer.Name, slicerName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        // Remove the slicer from the worksheet
-                        sheet.Slicers.Remove(slicer);
-                        // Assuming slicer names are unique, exit loops after removal
-                        goto SaveAndExit;
-                    }
-                }
-            }
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded from '{inputPath}'.");
 
-        SaveAndExit:
-            // Save the modified workbook
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+                bool slicerFound = false;
+
+                // Iterate through all worksheets to locate the slicer
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    SlicerCollection slicers = sheet.Slicers;
+
+                    // Iterate backwards so that removal does not affect the loop index
+                    for (int i = slicers.Count - 1; i >= 0; i--)
+                    {
+                        Slicer slicer = slicers[i];
+
+                        // The Slicer class exposes a Name property
+                        if (string.Equals(slicer.Name, slicerNameToRemove, StringComparison.OrdinalIgnoreCase))
+                        {
+                            slicers.RemoveAt(i);
+                            Console.WriteLine($"Removed slicer '{slicerNameToRemove}' from worksheet '{sheet.Name}'.");
+                            slicerFound = true;
+                            // If you expect only one slicer with this name, you can break out of both loops
+                            break;
+                        }
+                    }
+
+                    if (slicerFound)
+                        break;
+                }
+
+                if (!slicerFound)
+                {
+                    Console.WriteLine($"Slicer named '{slicerNameToRemove}' was not found in the workbook.");
+                }
+
+                // Save the modified workbook as XLSX
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,62 +1,83 @@
-// Title: How to resize data label shapes for a column chart after rotating the label text 45° using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# resize data label box after setting 45 degree rotation for column chart | adjust column chart data label dimensions after rotating text with Aspose.Cells .NET | C# example to change size of rotated data labels in an Aspose.Cells column chart | increase width and height of data label shapes after applying 45° rotation in Aspose.Cells | Aspose.Cells column chart data label size adjustment for angled labels in .NET
-// Tags: resize data label shape Aspose.Cells column chart | rotate data label text 45 degrees Aspose.Cells .NET | adjust column chart data label dimensions C# | Aspose.Cells data label size after rotation | column chart label box resizing Aspose.Cells
+// Title: Rotate column chart data label text 45° and set a fixed label size using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# rotate column chart data label 45 degrees and keep shape size | how to set custom width and height for data label shapes in an Aspose.Cells chart | disable automatic resizing of rotated data labels with Aspose.Cells .NET | make data label background transparent after rotating labels in Aspose.Cells | adjust data label dimensions after applying rotation in a column chart using Aspose.Cells
+// Tags: DataLabels rotation Aspose.Cells | set data label width height Aspose.Cells | disable data label auto resize Aspose.Cells | transparent data label background Aspose.Cells | column chart data label customization .NET
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+namespace ResizeDataLabelShapes
 {
-    // This C# example creates a new workbook, adds a column chart with sample data, enables data labels, sets a fixed font size, and indicates where to apply a 45° text rotation and resize the label shape using Aspose.Cells for .NET. The rotation line is commented out for compatibility, and the label shape size can be adjusted after rotation in supported API versions.
+    // The example creates a workbook, adds a column chart with sample data, enables data labels for the series, rotates each label 45 degrees, disables automatic shape resizing, assigns a fixed width of 80 points and height of 30 points, sets the label background to transparent, and saves the file as ResizedRotatedDataLabels.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // -------------------------------------------------
+            // 1. Populate sample data for a column chart
+            // -------------------------------------------------
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B2"].PutValue(15);
+            sheet.Cells["B3"].PutValue(30);
+            sheet.Cells["B4"].PutValue(45);
+
+            // -------------------------------------------------
+            // 2. Add a column chart
+            // -------------------------------------------------
+            // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // Set the data source for the series
+            chart.NSeries.Add("B2:B4", true);          // Values
+            chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+            // -------------------------------------------------
+            // 3. Enable data labels for the first series
+            // -------------------------------------------------
+            Series series = chart.NSeries[0];
+            DataLabels seriesLabels = series.DataLabels;
+            seriesLabels.ShowValue = true;               // Show the numeric value
+            seriesLabels.Position = LabelPositionType.Center;
+
+            // -------------------------------------------------
+            // 4. Rotate each data label 45 degrees and resize the shape
+            // -------------------------------------------------
+            foreach (ChartPoint point in series.Points)
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                // Access the DataLabels object for the individual point
+                DataLabels pointLabel = point.DataLabels;
 
-                // Populate sample data for the column chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(15);
+                // Rotate the text 45 degrees clockwise
+                pointLabel.RotationAngle = 45; // ChartTextFrame property inherited by DataLabels
 
-                // Add a column chart to the worksheet
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
+                // Prevent the shape from auto‑resizing to fit the rotated text
+                pointLabel.IsResizeShapeToFitText = false;
 
-                // Define the data range for the chart
-                chart.NSeries.Add("B2:B4", true);
-                chart.NSeries.CategoryData = "A2:A4";
+                // Set a fixed size that comfortably contains the rotated text
+                // Width and Height are measured in points (1/72 inch)
+                pointLabel.Width = 80;   // Adjust as needed
+                pointLabel.Height = 30;  // Adjust as needed
 
-                // Show data values on the series if the API supports it
-                // (Older versions may not expose IsValueShown; this line is safe to omit if unavailable)
-                // chart.NSeries[0].DataLabels.IsValueShown = true;
-
-                // Set a fixed font size for data labels
-                chart.NSeries[0].DataLabels.Font.Size = 12;
-
-                // Rotation of data label text is not supported in all API versions,
-                // so the following line is omitted to maintain compatibility.
-                // chart.NSeries[0].DataLabels.Font.RotationAngle = 45;
-
-                // Save the workbook
-                string outputPath = "ColumnChart_WithRotatedAndResizedDataLabels.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Optional: make the background transparent so only the text is visible
+                pointLabel.BackgroundMode = BackgroundMode.Transparent;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            // -------------------------------------------------
+            // 5. Save the workbook
+            // -------------------------------------------------
+            string outFile = "ResizedRotatedDataLabels.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to {outFile}");
         }
     }
 }

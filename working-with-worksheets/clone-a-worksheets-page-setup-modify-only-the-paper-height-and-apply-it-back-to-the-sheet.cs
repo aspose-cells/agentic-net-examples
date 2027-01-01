@@ -1,53 +1,127 @@
-// Title: Clone an Excel worksheet’s PageSetup, modify only the paper height, and reapply it with Aspose.Cells for .NET
-// Common Searches: how to copy a worksheet page setup and change only the paper height using Aspose.Cells C# | Aspose.Cells set custom paper height while preserving existing width in .NET | C# example to duplicate worksheet PageSetup and adjust paper height | preserve worksheet paper width when updating paper height with Aspose.Cells | apply modified PageSetup back to the same worksheet in Aspose.Cells for .NET
-// Tags: clone worksheet page setup Aspose.Cells | modify paper height Aspose.Cells | custom paper size Excel .NET | preserve paper width Aspose.Cells | apply updated page setup worksheet
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file, clones the first worksheet's PageSetup, sets the PaperSize to Custom to keep the current width, updates the paper height (noting that PaperHeight is read‑only in current versions), reapplies the modified PageSetup to the worksheet, and saves the result as a new workbook.
-class Program
+namespace WorksheetPageSetupCloneDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SourceSheet";
+
+                // Set some initial page‑setup properties on the source sheet
+                PageSetup srcSetup = sheet.PageSetup;
+                srcSetup.PrintArea = "A1:D20";
+                srcSetup.PrintTitleRows = "1:2";
+                srcSetup.Orientation = PageOrientationType.Portrait;
+                srcSetup.PaperSize = PaperSizeType.PaperA4;
+                srcSetup.LeftMargin = 0.5;
+                srcSetup.RightMargin = 0.5;
+                srcSetup.TopMargin = 0.75;
+                srcSetup.BottomMargin = 0.75;
+                srcSetup.Zoom = 100;
+
+                // Clone the page setup
+                PageSetup clonedSetup = ClonePageSetup(srcSetup, workbook);
+
+                // Modify only the paper size in the cloned setup (e.g., change to Letter)
+                clonedSetup.PaperSize = PaperSizeType.PaperLetter;
+
+                // Apply the modified cloned setup back to the worksheet
+                ApplyPageSetup(clonedSetup, sheet.PageSetup);
+
+                // Save the workbook to verify the changes
+                string outFile = "ClonedPageSetupDemo.xlsx";
+                workbook.Save(outFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outFile}'. Paper size has been changed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
 
-        try
+        /// <summary>
+        /// Creates a copy of a PageSetup object using a temporary worksheet.
+        /// </summary>
+        /// <param name="source">The source PageSetup to clone.</param>
+        /// <param name="workbook">The workbook used to host the temporary worksheet.</param>
+        /// <returns>A PageSetup instance with copied values.</returns>
+        private static PageSetup ClonePageSetup(PageSetup source, Workbook workbook)
         {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Add a temporary worksheet to obtain a PageSetup instance
+            int tempIndex = workbook.Worksheets.Add();
+            Worksheet tempSheet = workbook.Worksheets[tempIndex];
+            PageSetup clone = tempSheet.PageSetup;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            PageSetup pageSetup = sheet.PageSetup;
+            // Copy relevant properties
+            clone.PrintArea = source.PrintArea;
+            clone.PrintTitleRows = source.PrintTitleRows;
+            clone.PrintTitleColumns = source.PrintTitleColumns;
+            clone.Orientation = source.Orientation;
+            clone.PaperSize = source.PaperSize;
+            clone.LeftMargin = source.LeftMargin;
+            clone.RightMargin = source.RightMargin;
+            clone.TopMargin = source.TopMargin;
+            clone.BottomMargin = source.BottomMargin;
+            clone.HeaderMargin = source.HeaderMargin;
+            clone.FooterMargin = source.FooterMargin;
+            clone.Zoom = source.Zoom;
+            clone.FitToPagesWide = source.FitToPagesWide;
+            clone.FitToPagesTall = source.FitToPagesTall;
+            clone.CenterHorizontally = source.CenterHorizontally;
+            clone.CenterVertically = source.CenterVertically;
+            clone.PrintGridlines = source.PrintGridlines;
+            clone.PrintHeadings = source.PrintHeadings;
+            clone.BlackAndWhite = source.BlackAndWhite;
+            clone.FirstPageNumber = source.FirstPageNumber;
+            clone.Order = source.Order;
+            clone.PrintComments = source.PrintComments;
+            clone.PrintErrors = source.PrintErrors;
+            clone.PrintQuality = source.PrintQuality;
 
-            // Set custom paper size (preserve existing width, set height to 11 inches)
-            // Note: In the current Aspose.Cells version PaperHeight and PaperWidth are read‑only,
-            // so we only set the PaperSize to Custom. The existing dimensions will be retained.
-            pageSetup.PaperSize = PaperSizeType.Custom;
+            // Remove the temporary worksheet; the cloned PageSetup remains usable
+            workbook.Worksheets.RemoveAt(tempIndex);
 
-            // If a future version allows setting width/height, uncomment the lines below:
-            // double currentWidth = pageSetup.PaperWidth; // width in points
-            // pageSetup.PaperHeight = 11.0 * 72.0;        // height = 11 inches
-            // pageSetup.PaperWidth = currentWidth;      // keep existing width
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            return clone;
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Copies all supported properties from a source PageSetup to a target PageSetup.
+        /// </summary>
+        /// <param name="source">The source PageSetup containing the desired values.</param>
+        /// <param name="target">The target PageSetup to receive the values.</param>
+        private static void ApplyPageSetup(PageSetup source, PageSetup target)
         {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            target.PrintArea = source.PrintArea;
+            target.PrintTitleRows = source.PrintTitleRows;
+            target.PrintTitleColumns = source.PrintTitleColumns;
+            target.Orientation = source.Orientation;
+            target.PaperSize = source.PaperSize;
+            target.LeftMargin = source.LeftMargin;
+            target.RightMargin = source.RightMargin;
+            target.TopMargin = source.TopMargin;
+            target.BottomMargin = source.BottomMargin;
+            target.HeaderMargin = source.HeaderMargin;
+            target.FooterMargin = source.FooterMargin;
+            target.Zoom = source.Zoom;
+            target.FitToPagesWide = source.FitToPagesWide;
+            target.FitToPagesTall = source.FitToPagesTall;
+            target.CenterHorizontally = source.CenterHorizontally;
+            target.CenterVertically = source.CenterVertically;
+            target.PrintGridlines = source.PrintGridlines;
+            target.PrintHeadings = source.PrintHeadings;
+            target.BlackAndWhite = source.BlackAndWhite;
+            target.FirstPageNumber = source.FirstPageNumber;
+            target.Order = source.Order;
+            target.PrintComments = source.PrintComments;
+            target.PrintErrors = source.PrintErrors;
+            target.PrintQuality = source.PrintQuality;
         }
     }
 }

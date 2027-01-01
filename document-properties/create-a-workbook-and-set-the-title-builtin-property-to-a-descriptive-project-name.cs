@@ -1,31 +1,52 @@
-// Title: Set the Title built‑in property of an Excel workbook with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set workbook built‑in Title property | How to assign a project name to Excel file Title using Aspose.Cells | Programmatically update Excel built‑in document properties with Aspose.Cells .NET | Saving Excel workbook with custom Title metadata in C# Aspose.Cells | Aspose.Cells example for setting built‑in document property Title
-// Tags: Aspose.Cells built‑in document property assignment | C# set Excel workbook Title metadata | Aspose.Cells workbook built‑in Title example | Excel file custom Title property using Aspose.Cells | programmatic Excel metadata update Aspose.Cells
+// Title: Setting the built‑in Title document property of an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells example for setting the workbook Title built‑in property | How to add a custom Title metadata to an XLSX file using Aspose.Cells .NET | Set Excel document Title property programmatically with Aspose.Cells in C# | Aspose.Cells built‑in document properties tutorial for .NET developers | Saving an Excel workbook with Title metadata using Aspose.Cells C#
+// Tags: Aspose.Cells set workbook title property | C# built-in document properties Excel | Aspose.Cells BuiltInDocumentProperties API | save Excel workbook with metadata .NET | Excel file Title metadata Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The sample creates a new Workbook with Aspose.Cells, sets the built‑in Title property to "Descriptive Project Name" via the BuiltInDocumentProperties indexer, saves the file as ProjectWorkbook.xlsx, and includes basic exception handling.
-class Program
+namespace AsposeCellsTitlePropertyDemo
 {
-    static void Main()
+    // This C# example creates a new Excel workbook, assigns a descriptive string to the built‑in Title property via the BuiltInDocumentProperties collection, adds sample data, and saves the file as ProjectWorkbook.xlsx while handling potential exceptions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Define the output file name
+            const string outputFile = "ProjectWorkbook.xlsx";
 
-            // Set the Title built‑in property to a descriptive project name
-            // The indexer returns a BuiltInDocumentProperty whose Value can be set
-            workbook.BuiltInDocumentProperties["Title"].Value = "Descriptive Project Name";
+            try
+            {
+                // Create a new workbook instance
+                using (Workbook workbook = new Workbook())
+                {
+                    // Set a descriptive title for the workbook using the built‑in document properties
+                    // The BuiltInDocumentProperties collection can be accessed by property name.
+                    // Title is a standard built‑in property.
+                    workbook.BuiltInDocumentProperties["Title"].Value = "My Awesome Project – Financial Report";
 
-            // Save the workbook to a file
-            workbook.Save("ProjectWorkbook.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // Log or display the error details
-            Console.WriteLine($"Error: {ex.Message}");
+                    // (Optional) Add some sample data to demonstrate that the workbook is functional
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Summary";
+                    sheet.Cells["A1"].PutValue("Report generated on:");
+                    sheet.Cells["B1"].PutValue(DateTime.Now);
+                    sheet.Cells["A2"].PutValue("Prepared by:");
+                    sheet.Cells["B2"].PutValue(Environment.UserName);
+
+                    // Save the workbook to the specified file in XLSX format
+                    workbook.Save(outputFile, SaveFormat.Xlsx);
+                }
+
+                Console.WriteLine($"Workbook created successfully and saved as \"{outputFile}\".");
+                Console.WriteLine("Title property set to: My Awesome Project – Financial Report");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during workbook creation or saving
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

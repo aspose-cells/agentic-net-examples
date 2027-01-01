@@ -1,53 +1,81 @@
-// Title: Merge cells F4:G5, apply a formula, and export the worksheet to CSV with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to merge a specific cell range and set a formula before saving as CSV | Aspose.Cells .NET merge cells F4:G5 and reference the merged cell in a formula | Export merged cells to CSV using Aspose.Cells in a C# console application | Set formula in a merged range with Aspose.Cells and generate CSV output | Load or create workbook, merge cells and save as CSV using Aspose.Cells C#
-// Tags: merge cell block F4:G5 Aspose.Cells | assign formula to merged cell C# | export worksheet to CSV using Aspose.Cells | load existing workbook or create new Aspose.Cells | cell merging with formula for CSV output .NET
+// Title: Merge cells F4:G5, insert a SUM formula, and save the worksheet as CSV using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# merge a range and export to CSV | add a formula that references a merged cell in Aspose.Cells | calculate workbook formulas before saving as CSV with Aspose.Cells | load workbook, merge cells F4:G5 and write SUM formula using Aspose.Cells .NET
+// Tags: merge cells F4:G5 using Aspose.Cells API | SUM formula referencing merged cell in C# | save worksheet as CSV with Aspose.Cells | force formula calculation before CSV export | create range and merge operation Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+namespace AsposeCellsMergeAndExport
 {
-    // The example loads an existing workbook or creates a new one, merges the range F4:G5 on the first worksheet, assigns the formula "=F4*2" to the merged cell, and saves the result as a CSV file.
+    // The example loads an input.xlsx workbook, merges the cells F4 through G5 on the first worksheet, places a =SUM(F4) formula in cell A1, forces formula calculation, and then saves the worksheet as output.csv, handling missing files and runtime errors.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Determine input file path
+            string inputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default file name in the executable directory
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            }
+
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
+
             try
             {
-                const string inputPath = "input.xlsx";
-                Workbook workbook;
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputPath);
 
-                if (File.Exists(inputPath))
-                {
-                    // Load existing workbook (no password required)
-                    var loadOptions = new LoadOptions();
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                else
-                {
-                    // Create a new workbook with a default worksheet
-                    workbook = new Workbook();
-                    // Optional: put a sample value in the target cell
-                    workbook.Worksheets[0].Cells["F4"].PutValue(10);
-                }
+                // Access the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                Worksheet sheet = workbook.Worksheets[0];
+                // -------------------------------------------------
+                // 1. Merge cells F4:G5
+                // -------------------------------------------------
+                // Create a range that spans from F4 to G5 and merge it
+                AsposeRange mergeRange = worksheet.Cells.CreateRange("F4", "G5");
+                mergeRange.Merge();
 
-                // Merge cells F4:G5 (row 3, column 5) spanning 2 rows and 2 columns
-                sheet.Cells.Merge(3, 5, 2, 2);
+                // -------------------------------------------------
+                // 2. Insert a formula that references the merged cell
+                // -------------------------------------------------
+                // The top‑left cell of the merged area is F4. We'll place a formula in A1 that sums the merged area.
+                Cell formulaCell = worksheet.Cells["A1"];
+                formulaCell.Formula = "=SUM(F4)";
 
-                // Set formula referencing the merged cell
-                sheet.Cells["F4"].Formula = "=F4*2";
+                // Optionally calculate the formula so the value is stored before saving as CSV
+                workbook.CalculateFormula();
 
-                // Save the worksheet as CSV
-                const string outputPath = "output.csv";
+                // -------------------------------------------------
+                // 3. Export the worksheet to CSV
+                // -------------------------------------------------
+                string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.csv");
                 workbook.Save(outputPath, SaveFormat.Csv);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+
+                Console.WriteLine("Processing completed successfully.");
+                Console.WriteLine($"Input workbook : {inputPath}");
+                Console.WriteLine($"Merged range    : F4:G5");
+                Console.WriteLine($"Formula placed : A1 = {formulaCell.Formula}");
+                Console.WriteLine($"CSV output      : {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                // Output any unexpected errors
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

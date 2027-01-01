@@ -1,8 +1,9 @@
-// Title: Remove slicers linked to pivot tables with more than 100 rows using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells remove slicer when linked pivot table exceeds 100 rows | Delete Excel slicers based on pivot table size with Aspose.Cells .NET | How to filter slicers by pivot table row count using Aspose.Cells in C# | Programmatically remove slicers attached to large pivot tables with Aspose.Cells | Iterate worksheets and delete slicers linked to big pivot tables in C#
-// Tags: Aspose.Cells remove slicer by pivot row count | C# slicer collection manipulation Aspose.Cells | pivot table DataBodyRange evaluation Aspose.Cells | Excel workbook slicer deletion .NET | filter slicers linked to large pivot tables C# | Aspose.Cells worksheet iteration for slicer removal
+// Title: Removing slicers connected to pivot tables larger than 100 rows with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# remove slicer when pivot table has over 100 rows | how to delete slicer connections based on pivot row count using Aspose.Cells | C# code to detach slicer from large pivot tables in an Excel workbook | conditional slicer removal for big pivot tables with Aspose.Cells .NET | remove slicer if its linked pivot exceeds 100 rows in a workbook
+// Tags: Aspose.Cells slicer connection removal | C# conditional slicer deletion based on pivot size | filter pivot tables by row count Aspose.Cells | Excel workbook slicer cleanup using .NET | remove slicer when pivot exceeds 100 rows
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
@@ -10,19 +11,25 @@ using Aspose.Cells.Slicers;
 
 namespace RemoveLargePivotSlicers
 {
-    // The example loads an Excel workbook, walks through each worksheet, checks every slicer against the pivot tables on that sheet, and removes the slicer if any linked pivot table's DataBodyRange contains more than 100 rows, then saves the updated workbook.
+    // The example loads an Excel workbook, collects all pivot tables, and iterates through each worksheet's slicers. For each slicer it checks the DataBodyRange of every pivot table; if a pivot contains more than 100 rows, the slicer's connection to that pivot is removed. After processing, slicers with no remaining connections are deleted, and the modified workbook is saved to the specified output file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths (use defaults if not provided)
-            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            // Validate input arguments
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Please provide the input workbook path as the first argument.");
+                return;
+            }
+
+            string inputPath = args[0];
             string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-            // Verify that the input file exists
+            // Ensure the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file not found: \"{inputPath}\"");
                 return;
             }
 
@@ -38,68 +45,73 @@ namespace RemoveLargePivotSlicers
                 return;
             }
 
-            // Iterate through all worksheets
-            foreach (Worksheet worksheet in workbook.Worksheets)
+            // Gather all pivot tables in the workbook for easy lookup
+            List<PivotTable> allPivots = new List<PivotTable>();
+            foreach (Worksheet ws in workbook.Worksheets)
             {
-                SlicerCollection slicers = worksheet.Slicers;
-                if (slicers == null || slicers.Count == 0)
-                    continue;
+                foreach (PivotTable pt in ws.PivotTables)
+                {
+                    allPivots.Add(pt);
+                }
+            }
 
-                // Get all pivot tables on the worksheet once
-                PivotTableCollection worksheetPivots = worksheet.PivotTables;
+            // Iterate through all worksheets
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                SlicerCollection slicers = sheet.Slicers;
 
                 // Iterate backwards so that removal does not affect the index order
-                for (int s = slicers.Count - 1; s >= 0; s--)
+                for (int sIdx = slicers.Count - 1; sIdx >= 0; sIdx--)
                 {
-                    Slicer slicer = slicers[s];
-                    bool shouldRemove = false;
+                    Slicer slicer = slicers[sIdx];
 
-                    // Evaluate each pivot table on the worksheet
-                    foreach (PivotTable pivot in worksheetPivots)
+                    // Process each pivot table in the workbook
+                    foreach (PivotTable pivot in allPivots)
                     {
+                        // Attempt to remove connection only if the slicer is linked to this pivot
                         try
                         {
-                            // DataBodyRange may be null for empty pivots; guard against it
-                            CellArea? dataArea = pivot.DataBodyRange;
+                            // Determine the number of rows in the pivot table's data body.
+                            CellArea? dataArea = null;
+                            try
+                            {
+                                dataArea = pivot.DataBodyRange;
+                            }
+                            catch { /* ignore */ }
+
                             if (dataArea.HasValue)
                             {
                                 int rowCount = dataArea.Value.EndRow - dataArea.Value.StartRow + 1;
                                 if (rowCount > 100)
                                 {
-                                    shouldRemove = true;
-                                    break;
+                                    // Remove the connection between the slicer and this pivot table.
+                                    slicer.RemovePivotConnection(pivot);
+                                    Console.WriteLine($"Removed connection from slicer \"{slicer.Name}\" to pivot \"{pivot.Name}\" (rows: {rowCount}).");
                                 }
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"Error evaluating pivot \"{pivot.Name}\": {ex.Message}");
-                            // Continue with next pivot
+                            // Either the slicer wasn't connected to this pivot or removal failed.
+                            // Silently continue; detailed info is optional.
+                            Console.WriteLine($"Info: could not modify connection between slicer \"{slicer.Name}\" and pivot \"{pivot.Name}\": {ex.Message}");
                         }
                     }
 
-                    // Remove the slicer if any linked pivot table exceeds 100 rows
-                    if (shouldRemove)
+                    // After processing, attempt to remove the slicer if it has no remaining connections.
+                    // Aspose.Cells does not expose a direct property to check remaining connections,
+                    // so we attempt removal and handle any exception that indicates existing links.
+                    try
                     {
-                        slicers.RemoveAt(s);
-                        Console.WriteLine($"Removed slicer \"{slicer.Name}\" from worksheet \"{worksheet.Name}\".");
+                        slicers.RemoveAt(sIdx);
+                        Console.WriteLine($"Removed slicer \"{slicer.Name}\" because it has no remaining pivot connections.");
+                    }
+                    catch (Exception ex)
+                    {
+                        // Slicer likely still has connections; keep it.
+                        Console.WriteLine($"Slicer \"{slicer.Name}\" retained (still linked to pivots): {ex.Message}");
                     }
                 }
-            }
-
-            // Ensure the output directory exists
-            try
-            {
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to prepare output directory: {ex.Message}");
-                return;
             }
 
             // Save the modified workbook

@@ -1,67 +1,150 @@
-// Title: Use a boolean flag to toggle slicer visibility when saving an Excel workbook to PDF with Aspose.Cells for .NET
-// Common Searches: how to export Excel to PDF with slicers hidden using Aspose.Cells C# | Aspose.Cells PDF export show or hide slicers based on a configuration flag | set SlicerRenderingMode property in PdfSaveOptions via reflection in C# | conditionally render slicers when converting a workbook to PDF with Aspose.Cells | C# code to keep slicers visible in PDF output using Aspose.Cells
-// Tags: PdfSaveOptions SlicerRenderingMode property | conditional slicer visibility Aspose.Cells | export workbook to PDF with slicer control | reflection set enum value C# Aspose.Cells | hide slicers in PDF output using Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
+using Aspose.Cells.Tables;   // For ListObject
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfExportWithSlicerOption
 {
-    // The example loads an Excel workbook, creates PdfSaveOptions, and uses reflection to set the SlicerRenderingMode enum to Show or Hide based on a boolean flag, then saves the workbook as a PDF while optionally preserving slicer visibility.
     class Program
     {
         static void Main(string[] args)
         {
-            // Configuration flag: set to true to keep slicers in the PDF, false to hide them
-            bool keepSlicers = true;
+            // Determine whether slicers should be kept in the PDF.
+            // Usage: dotnet run keepSlicers   (keeps slicers)
+            //        dotnet run               (removes slicers)
+            bool keepSlicers = false;
+            if (args.Length > 0 && args[0].Equals("keepSlicers", StringComparison.OrdinalIgnoreCase))
+            {
+                keepSlicers = true;
+            }
 
+            Console.WriteLine($"Exporting PDF. Keep slicers: {keepSlicers}");
+
+            // Path to the source workbook. If it does not exist we will create a sample workbook with a slicer.
             string inputPath = "input.xlsx";
+            Workbook workbook;
+
+            if (File.Exists(inputPath))
+            {
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                // Create a sample workbook with data and a table.
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Data";
+
+                // Populate sample data.
+                ws.Cells["A1"].PutValue("Category");
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["A2"].PutValue("A");
+                ws.Cells["B2"].PutValue(10);
+                ws.Cells["A3"].PutValue("B");
+                ws.Cells["B3"].PutValue(20);
+                ws.Cells["A4"].PutValue("A");
+                ws.Cells["B4"].PutValue(30);
+                ws.Cells["A5"].PutValue("B");
+                ws.Cells["B5"].PutValue(40);
+
+                // Create a table (ListObject) covering the data range.
+                int listIdx = ws.ListObjects.Add(0, 0, 5, 2, true);
+                ListObject listObject = ws.ListObjects[listIdx];
+                // Note: ListObject.Name property may not be available in all versions; skip setting it.
+
+                // Attempt to add a slicer for the "Category" column if the API is present.
+                try
+                {
+                    var slicersProp = ws.GetType().GetProperty("Slicers");
+                    if (slicersProp != null)
+                    {
+                        var slicers = slicersProp.GetValue(ws);
+                        var addMethod = slicers?.GetType().GetMethod("Add", new[] { typeof(int), typeof(string) });
+                        if (addMethod != null)
+                        {
+                            // Use the list object index (listIdx) as the table identifier.
+                            addMethod.Invoke(slicers, new object[] { listIdx, "Category" });
+                            Console.WriteLine("Sample slicer added.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Slicer creation not supported in this version: {ex.Message}");
+                }
+
+                // Save the sample workbook for future runs.
+                try
+                {
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook created and saved as '{inputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                    return;
+                }
+            }
+
+            // If slicers should not be kept, hide them before exporting (using reflection for compatibility).
+            if (!keepSlicers)
+            {
+                try
+                {
+                    foreach (Worksheet ws in workbook.Worksheets)
+                    {
+                        var slicersProp = ws.GetType().GetProperty("Slicers");
+                        if (slicersProp == null) continue;
+
+                        var slicers = slicersProp.GetValue(ws);
+                        var countProp = slicers?.GetType().GetProperty("Count");
+                        var getItemMethod = slicers?.GetType().GetMethod("get_Item");
+                        if (countProp == null || getItemMethod == null) continue;
+
+                        int slicerCount = (int)countProp.GetValue(slicers);
+                        for (int i = 0; i < slicerCount; i++)
+                        {
+                            var slicer = getItemMethod.Invoke(slicers, new object[] { i });
+                            var visibleProp = slicer.GetType().GetProperty("IsVisible") ??
+                                              slicer.GetType().GetProperty("Visible");
+                            visibleProp?.SetValue(slicer, false);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error while hiding slicers: {ex.Message}");
+                }
+            }
+
+            // Configure PDF save options.
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Optional: make the PDF more readable by putting each worksheet on a separate page.
+                OnePagePerSheet = true
+            };
+
             string outputPath = "output.pdf";
 
             try
             {
-                // Verify that the input workbook exists
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the workbook
-                var workbook = new Workbook(inputPath);
-
-                // Create PDF save options
-                var pdfOptions = new PdfSaveOptions();
-
-                // NOTE: In some older versions of Aspose.Cells the SlicerRenderingMode property
-                // is not available. If it exists, set it according to the configuration flag.
-                // This block uses reflection to avoid compile‑time errors on versions lacking the property.
-                var slicerProp = typeof(PdfSaveOptions).GetProperty("SlicerRenderingMode");
-                if (slicerProp != null && slicerProp.CanWrite)
-                {
-                    // Determine the enum type (Aspose.Cells.Rendering.SlicerRenderingMode)
-                    var enumType = slicerProp.PropertyType;
-                    var enumValue = Enum.Parse(enumType, keepSlicers ? "Show" : "Hide");
-                    slicerProp.SetValue(pdfOptions, enumValue);
-                }
-
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Export the workbook to PDF with the specified options
                 workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully saved to PDF: {outputPath}");
+                Console.WriteLine($"Workbook successfully exported to PDF at '{outputPath}'.");
+                Console.WriteLine($"Slicers were {(keepSlicers ? "included" : "excluded")} in the PDF.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Error during PDF export: {ex.Message}");
             }
         }
     }

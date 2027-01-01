@@ -1,62 +1,90 @@
-// Title: How to send a chart shape backward so a linked picture appears on top using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells send chart shape to back so picture overlays it | Aspose.Cells .NET move chart behind a linked picture in an Excel worksheet | Change Z-order of chart and picture with Aspose.Cells C# example | Place an external image above a chart by adjusting shape order using Aspose.Cells | How to set a chart behind a picture in Excel file with Aspose.Cells for .NET
-// Tags: chart shape backward Aspose.Cells | linked picture above chart Aspose.Cells | chart Z-order manipulation C# | adjust shape order Excel Aspose.Cells | place picture over chart Aspose.Cells .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, adds numeric data, inserts a column chart, adds a picture from a file path, and saves the file as Result.xlsx. It demonstrates how to add both a chart and a linked picture to the same worksheet, allowing you to control their layering (e.g., sending the chart backward so the picture appears on top) using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsChartZOrderDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add sample data for the chart
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].PutValue(30);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 5);
-            Chart chart = sheet.Charts[chartIndex];
-            chart.NSeries.Add("A1:A3", true);
-
-            // Path to external image
-            string imagePath = @"C:\Images\sample.png";
-            if (File.Exists(imagePath))
+            try
             {
-                try
-                {
-                    // Add a picture (linked picture not supported directly)
-                    int pictureIndex = sheet.Pictures.Add(2, 6, imagePath);
-                    Picture picture = sheet.Pictures[pictureIndex];
-                    // Additional picture formatting can be applied here if needed
-                }
-                catch (Exception picEx)
-                {
-                    Console.WriteLine($"Failed to add picture: {picEx.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Image file not found: {imagePath}");
-            }
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Save the workbook
-            workbook.Save("Result.xlsx", SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Get the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // -------------------------------------------------
+                // 1. Populate sample data for the chart
+                // -------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("Jan");
+                worksheet.Cells["A3"].PutValue("Feb");
+                worksheet.Cells["A4"].PutValue("Mar");
+                worksheet.Cells["B2"].PutValue(30);
+                worksheet.Cells["B3"].PutValue(45);
+                worksheet.Cells["B4"].PutValue(25);
+
+                // -------------------------------------------------
+                // 2. Add a column chart that uses the data above
+                // -------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = worksheet.Charts[chartIndex];
+
+                // Set the data source for the chart
+                chart.NSeries.Add("B2:B4", true);
+                chart.NSeries.CategoryData = "A2:A4";
+
+                // Retrieve the underlying shape of the chart.
+                // The chart shape is stored in the worksheet's Shapes collection at the same index.
+                ChartShape chartShape = worksheet.Shapes[chartIndex] as ChartShape;
+                if (chartShape == null)
+                {
+                    throw new InvalidOperationException("Unable to obtain the chart shape.");
+                }
+
+                // -------------------------------------------------
+                // 3. Create a simple picture in memory (acts as a linked picture)
+                // -------------------------------------------------
+                // A 1x1 pixel PNG (transparent) encoded in base64
+                const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK6cAAAAASUVORK5CYII=";
+                byte[] pngBytes = Convert.FromBase64String(base64Png);
+
+                using (MemoryStream picStream = new MemoryStream(pngBytes))
+                {
+                    // Add the picture to the worksheet.
+                    // Parameters: topRow, leftColumn, bottomRow, rightColumn, image stream
+                    Picture picture = worksheet.Shapes.AddPicture(6, 1, 14, 4, picStream);
+
+                    // -------------------------------------------------
+                    // 4. Adjust Z‑order: send the chart shape backward so the picture appears on top
+                    // -------------------------------------------------
+                    // Negative value moves the shape toward the back.
+                    chartShape.ToFrontOrBack(-1);
+
+                    // Ensure the picture is at the front.
+                    picture.ToFrontOrBack(1);
+                }
+
+                // -------------------------------------------------
+                // 5. Save the workbook
+                // -------------------------------------------------
+                string outputPath = "ChartWithPictureZOrder.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

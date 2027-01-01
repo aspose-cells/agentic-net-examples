@@ -1,88 +1,88 @@
-// Title: Verify Aspose.Cells AutoFilter works with French column headers after setting workbook CultureInfo (C#)
-// Common Searches: aspocells filter rows using French column names in C# | apply AutoFilter to a localized Excel worksheet with Aspose.Cells | test visible rows after filtering French category column in Aspose.Cells | set workbook CultureInfo to fr-FR and use AutoFilter in C# | validate Aspose.Cells AutoFilter behavior with non‑default locale
-// Tags: Aspose.Cells AutoFilter with CultureInfo | localized Excel headers AutoFilter C# | filter French category column Aspose.Cells | validate visible rows after AutoFilter Aspose.Cells | save workbook as Xlsx after applying AutoFilter
-
 using System;
 using System.Globalization;
 using Aspose.Cells;
 
-// The example creates a workbook, sets its CultureInfo to French, adds French column headers and data, applies an AutoFilter to range A1:B5, filters the "Catégorie" column for "Électronique", counts non‑hidden rows to confirm only two rows remain visible, and saves the file as AutoFilterLocalizedDemo.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // -----------------------------------------------------------------
-            // 1. Create a new workbook and set a non‑default culture (French)
-            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // 2. Apply globalization – set the workbook culture to French (France)
+            // This influences how dates, numbers, etc., are interpreted.
             workbook.Settings.CultureInfo = new CultureInfo("fr-FR");
 
-            // -----------------------------------------------------------------
-            // 2. Populate the worksheet with localized (French) column headers
-            // -----------------------------------------------------------------
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
+            // 3. Populate data with French column headers and sample rows
             // Header row (row 0)
-            cells["A1"].PutValue("Produit");   // Product
-            cells["B1"].PutValue("Catégorie"); // Category
+            sheet.Cells["A1"].PutValue("Produit");      // Product
+            sheet.Cells["B1"].PutValue("Catégorie");    // Category
 
             // Data rows
-            cells["A2"].PutValue("Ordinateur portable"); // Laptop
-            cells["B2"].PutValue("Électronique");        // Electronics
+            sheet.Cells["A2"].PutValue("Ordinateur portable"); // Laptop
+            sheet.Cells["B2"].PutValue("Électronique");        // Electronics
 
-            cells["A3"].PutValue("Chemise");             // Shirt
-            cells["B3"].PutValue("Vêtements");           // Clothing
+            sheet.Cells["A3"].PutValue("Chemise");             // Shirt
+            sheet.Cells["B3"].PutValue("Vêtements");          // Clothing
 
-            cells["A4"].PutValue("Téléphone");           // Phone
-            cells["B4"].PutValue("Électronique");        // Electronics
+            sheet.Cells["A4"].PutValue("Téléphone");          // Phone
+            sheet.Cells["B4"].PutValue("Électronique");        // Electronics
 
-            cells["A5"].PutValue("Pantalon");            // Pants
-            cells["B5"].PutValue("Vêtements");           // Clothing
+            sheet.Cells["A5"].PutValue("Pantalon");           // Pants
+            sheet.Cells["B5"].PutValue("Vêtements");          // Clothing
 
-            // -----------------------------------------------------------------
-            // 3. Apply an AutoFilter on the range that includes the header row
-            // -----------------------------------------------------------------
+            // 4. Apply an AutoFilter to the range A1:B5
             sheet.AutoFilter.Range = "A1:B5";
 
-            // -----------------------------------------------------------------
-            // 4. Filter the "Catégorie" column (index 1) for the French word "Électronique"
-            // -----------------------------------------------------------------
+            // 5. Filter the second column (index 1) for the French term "Électronique"
             sheet.AutoFilter.Filter(1, "Électronique");
+
+            // 6. Refresh the filter to ensure rows are hidden/shown correctly
             sheet.AutoFilter.Refresh();
 
-            // -----------------------------------------------------------------
-            // 5. Verify that only rows with "Électronique" are visible.
-            // -----------------------------------------------------------------
-            int visibleCount = 0;
-            for (int row = 1; row <= 4; row++) // rows 2‑5 in Excel (0‑based index)
+            // 7. Verify that only rows with "Électronique" are visible
+            bool testPassed = true;
+            // Rows 1‑4 correspond to Excel rows 2‑5 (zero‑based index)
+            for (int row = 1; row <= 4; row++)
             {
-                // Rows hidden by AutoFilter have IsHidden = true
-                if (!sheet.Cells.Rows[row].IsHidden)
+                // Use the Row object's IsHidden property to check visibility
+                bool isHidden = sheet.Cells.Rows[row].IsHidden;
+                string category = sheet.Cells[row, 1].StringValue; // column B (index 1)
+
+                if (category == "Électronique")
                 {
-                    visibleCount++;
-                    Console.WriteLine($"Visible row {row + 1}: {cells[row, 0].StringValue} - {cells[row, 1].StringValue}");
+                    if (isHidden)
+                    {
+                        Console.WriteLine($"FAIL: Row {row + 1} (Électronique) is hidden.");
+                        testPassed = false;
+                    }
+                }
+                else
+                {
+                    if (!isHidden)
+                    {
+                        Console.WriteLine($"FAIL: Row {row + 1} (\"{category}\") is visible but should be hidden.");
+                        testPassed = false;
+                    }
                 }
             }
 
-            // Expected visible rows: 2 (Ordinateur portable) and 4 (Téléphone)
-            if (visibleCount == 2)
-                Console.WriteLine("AutoFilter works correctly with localized column headers.");
-            else
-                Console.WriteLine($"Unexpected number of visible rows after filtering: {visibleCount}");
+            // 8. Output test result
+            Console.WriteLine(testPassed
+                ? "SUCCESS: AutoFilter correctly handled localized column headers."
+                : "ERROR: AutoFilter did not behave as expected with localized headers.");
 
-            // -----------------------------------------------------------------
-            // 6. Save the workbook for manual inspection (optional)
-            // -----------------------------------------------------------------
+            // 9. Save the workbook for manual inspection
             string outFile = "AutoFilterLocalizedDemo.xlsx";
             workbook.Save(outFile, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to '{outFile}'.");
+            Console.WriteLine($"Workbook saved to \"{outFile}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Exception occurred: {ex.Message}");
         }
     }
 }

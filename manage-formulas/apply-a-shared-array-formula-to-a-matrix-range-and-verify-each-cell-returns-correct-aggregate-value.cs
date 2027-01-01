@@ -1,89 +1,82 @@
-// Title: How to apply a shared SUM array formula to a matrix range and validate each cell’s result using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set identical SUM formula for a block of cells | verify that every cell in a range returns the same aggregate sum with Aspose.Cells | apply an array formula to multiple cells in a workbook using Aspose.Cells .NET | calculate and check matrix sum across a range in Aspose.Cells C# example | shared formula across range A5:C7 Aspose.Cells verification
-// Tags: shared array formula Aspose.Cells | apply SUM formula to range C# | validate workbook formula results Aspose.Cells | matrix aggregation with Aspose.Cells | formula calculation verification .NET
+// Title: How to apply a shared array formula to a 2x2 range and verify each cell’s sum using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells SetArrayFormula matrix range example | verify each cell value after applying shared array formula Aspose.Cells | calculate sum of A1:B2 with shared array formula in Aspose.Cells | use Workbook.CalculateFormula after SetArrayFormula in C# | save workbook as XLSX after applying shared array formula Aspose.Cells
+// Tags: SetArrayFormula shared array C# | Aspose.Cells matrix range formula | Workbook.CalculateFormula usage | cell value verification after array formula | save workbook XLSX Aspose.Cells
 
 using System;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example creates a new workbook, fills cells A1:C3 with a 3×3 numeric matrix, computes the expected sum, assigns the formula "=SUM(A1:C3)" to each cell in the target range A5:C7, forces formula calculation, iterates through the range to confirm every cell’s value matches the pre‑computed sum, reports any mismatches, and saves the workbook as SharedArrayFormulaDemo.xlsx.
-class SharedArrayFormulaDemo
+namespace SharedArrayFormulaDemo
 {
-    static void Main()
+    // The C# sample creates a new Workbook, populates A1:B2 with numeric data, sets a shared array formula '=SUM(A1:B2)' on the 2x2 range C1:D2 using SetArrayFormula, forces recalculation with Workbook.CalculateFormula, iterates through each cell in C1:D2 to confirm the value equals the expected sum (10), logs any mismatches, and saves the result as SharedArrayFormulaDemo.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Fill a 3x3 matrix (A1:C3) with sample numbers
-            int[,] matrix = {
-                { 1, 2, 3 },
-                { 4, 5, 6 },
-                { 7, 8, 9 }
-            };
-
-            for (int row = 0; row < matrix.GetLength(0); row++)
+            try
             {
-                for (int col = 0; col < matrix.GetLength(1); col++)
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate source data (A1:B2) that will be aggregated.
+                //    A1 = 1, B1 = 2
+                //    A2 = 3, B2 = 4
+                cells["A1"].PutValue(1);
+                cells["B1"].PutValue(2);
+                cells["A2"].PutValue(3);
+                cells["B2"].PutValue(4);
+
+                // 3. Define the expected aggregate result.
+                double expectedSum = 1 + 2 + 3 + 4; // 10
+
+                // 4. Apply a shared (array) formula to a 2x2 matrix range C1:D2.
+                //    The first cell of the range (C1) receives the array formula.
+                //    SetArrayFormula(string formula, int rowCount, int columnCount)
+                //    The formula must start with '='.
+                Cell firstArrayCell = cells["C1"];
+                firstArrayCell.SetArrayFormula("=SUM(A1:B2)", 2, 2);
+
+                // 5. Force calculation of all formulas (including the array formula).
+                workbook.CalculateFormula();
+
+                // 6. Verify that each cell in the target range returns the correct aggregate value.
+                bool allCorrect = true;
+                for (int row = 0; row < 2; row++)          // rows 0 (C1) and 1 (C2)
                 {
-                    // Cells are zero‑based in Aspose.Cells
-                    sheet.Cells[row, col].PutValue(matrix[row, col]);
-                }
-            }
-
-            // Calculate the expected aggregate value (sum of the matrix)
-            double expectedSum = 0;
-            foreach (int val in matrix) expectedSum += val;
-
-            // Define the target range where the formula will be applied (A5:C7)
-            int startRow = 4; // A5 (zero‑based index)
-            int startCol = 0; // column A
-            int rows = 3;
-            int cols = 3;
-
-            // Apply the same formula to each cell in the target range.
-            // Using a regular formula here because the Range class in this version
-            // does not expose a FormulaArray property.
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < cols; c++)
-                {
-                    sheet.Cells[startRow + r, startCol + c].Formula = "=SUM(A1:C3)";
-                }
-            }
-
-            // Force calculation of all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Verify that each cell in the target range contains the expected sum
-            bool allCorrect = true;
-            for (int r = 0; r < rows; r++)
-            {
-                for (int c = 0; c < cols; c++)
-                {
-                    Cell cell = sheet.Cells[startRow + r, startCol + c];
-                    double cellValue = cell.DoubleValue;
-                    if (Math.Abs(cellValue - expectedSum) > 1e-9)
+                    for (int col = 2; col < 4; col++)      // columns 2 (C) and 3 (D)
                     {
-                        allCorrect = false;
-                        Console.WriteLine($"Verification failed at {cell.Name}: Expected {expectedSum}, Got {cellValue}");
+                        Cell c = cells[row, col];
+                        double actual = c.DoubleValue;
+                        if (Math.Abs(actual - expectedSum) > 1e-9)
+                        {
+                            allCorrect = false;
+                            Console.WriteLine($"Mismatch at {c.Name}: expected {expectedSum}, got {actual}");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Cell {c.Name} correctly contains {actual}");
+                        }
                     }
                 }
-            }
 
-            if (allCorrect)
+                if (allCorrect)
+                {
+                    Console.WriteLine("All cells in the shared array formula range contain the correct aggregate value.");
+                }
+                else
+                {
+                    Console.WriteLine("One or more cells did not contain the expected value.");
+                }
+
+                // 7. Optionally, save the workbook to inspect the result in Excel.
+                workbook.Save("SharedArrayFormulaDemo.xlsx", SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine("All cells in the formula range contain the correct aggregate value.");
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook (optional, just to demonstrate lifecycle usage)
-            workbook.Save("SharedArrayFormulaDemo.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

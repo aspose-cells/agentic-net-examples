@@ -1,51 +1,77 @@
-// Title: Recalculate all formulas after deleting a column with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# delete a column and refresh remaining formulas | How to force formula recalculation after column removal in .NET | Workbook.CalculateFormula usage after worksheet column deletion | Update Excel formulas after deleting column B using Aspose.Cells | C# Aspose.Cells recalculate formulas after modifying worksheet structure
-// Tags: delete column Aspose.Cells C# | Workbook.CalculateFormula .NET | formula recalculation after column deletion | Excel worksheet structure change Aspose.Cells | refresh formulas after column removal
+// Title: Delete a column in an Aspose.Cells workbook and recalculate remaining formulas using Workbook.CalculateFormula (C#)
+// Common Searches: Aspose.Cells C# delete a column and recalculate formulas | How to refresh formulas after removing a column with Workbook.CalculateFormula | Programmatically adjust Excel formulas after column deletion using Aspose.Cells | C# example for deleting worksheet column and updating formulas in Aspose.Cells
+// Tags: delete column workbook.calculateformula aspose.cells | adjust formulas after column removal c# | recalculate workbook formulas aspose.cells | column deletion formula update aspose.cells | excel column delete recalc aspnet
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook (creating a simple one if missing), deletes column B from the first worksheet, calls Workbook.CalculateFormula to recalculate all remaining formulas, and saves the updated file.
-class Program
+namespace DeleteColumnAndRecalculate
 {
-    static void Main()
+    // This C# example creates a workbook, adds sample data with total formulas, calculates them, deletes the Quantity column, calls Workbook.CalculateFormula to refresh all formulas, and then outputs the updated totals and their adjusted formulas.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Ensure the input file exists; create a simple workbook if it does not.
-            if (!File.Exists(inputPath))
+            try
             {
-                var tempWb = new Workbook();
-                var tempWs = tempWb.Worksheets[0];
-                tempWs.Cells["A1"].PutValue("Sample Data");
-                tempWs.Cells["B1"].PutValue("Will be deleted");
-                tempWb.Save(inputPath);
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate sample data
+                // Header row
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Unit Price");
+                cells["D1"].PutValue("Total");
+
+                // Data rows
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(5);
+                cells["C2"].PutValue(1.2);
+
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(8);
+                cells["C3"].PutValue(0.8);
+
+                // Formula that uses Quantity (B) and Unit Price (C)
+                cells["D2"].Formula = "=B2*C2";
+                cells["D3"].Formula = "=B3*C3";
+
+                // 3. Calculate formulas before any column deletion (optional, just to show initial state)
+                workbook.CalculateFormula();
+
+                Console.WriteLine("Before deleting column:");
+                PrintTotals(cells, 2, 3);
+
+                // 4. Delete the Quantity column (column B, zero‑based index 1)
+                // After deletion, Unit Price moves to column B and the formula should adjust automatically.
+                cells.DeleteColumn(1);
+
+                // 5. Recalculate all formulas after column deletion
+                workbook.CalculateFormula();
+
+                Console.WriteLine("\nAfter deleting column:");
+                // Now the Total column is still column D (index 3) but its formula should have been updated to use the new column positions.
+                PrintTotals(cells, 2, 3);
             }
-
-            // Load the workbook from the file (no password required).
-            var workbook = new Workbook(inputPath);
-
-            // Delete column B (zero‑based index 1) from the first worksheet.
-            var worksheet = workbook.Worksheets[0];
-            worksheet.Cells.DeleteColumn(1);
-
-            // Recalculate all formulas after the column deletion.
-            workbook.CalculateFormula();
-
-            // Save the updated workbook.
-            workbook.Save(outputPath);
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error: " + ex.Message);
+            }
         }
-        catch (CellsException ex)
+
+        static void PrintTotals(Cells cells, int startRow, int endRow)
         {
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            for (int row = startRow; row <= endRow; row++)
+            {
+                // Column D (index 3) holds the total after the original layout.
+                // After column deletion the formula is automatically adjusted, so we still read from column D.
+                Cell totalCell = cells[row, 3];
+                Console.WriteLine($"Row {row}: Total = {totalCell.Value}");
+                Console.WriteLine($"   Formula after recalculation: {totalCell.Formula}");
+            }
         }
     }
 }

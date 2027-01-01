@@ -1,71 +1,67 @@
-// Title: How to read the absolute X and Y pixel positions of a shape named "Logo" in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get pixel coordinates of a specific shape in Excel | retrieve LeftToCorner and TopToCorner values for a named shape with Aspose.Cells | debugging shape location in a workbook using Aspose.Cells .NET API | find absolute position of a shape across all worksheets in Aspose.Cells | C# code to locate shape by name and log its coordinates in an Excel file
-// Tags: Aspose.Cells shape position retrieval | C# LeftToCorner TopToCorner properties | Excel shape absolute pixel coordinates | search shape by name across worksheets | debugging shape location Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace ShapeCoordinateLogger
+namespace AsposeCellsShapeCoordinates
 {
-    // The example loads an Excel workbook, scans every worksheet to locate a shape named "Logo", reads its LeftToCorner and TopToCorner properties (pixel offsets from the worksheet's left and top edges), and writes the absolute X and Y coordinates to the console. It includes error handling for missing files, absent shapes, and unexpected exceptions.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the workbook that contains the shape named "Logo"
-            const string workbookPath = "input.xlsx";
+            // Path to the input workbook. Adjust as necessary.
+            const string inputFile = "input.xlsx";
 
-            // Verify that the file exists before attempting to load it
-            if (!System.IO.File.Exists(workbookPath))
-            {
-                Console.Error.WriteLine($"Error: Workbook file \"{workbookPath}\" not found.");
-                return;
-            }
+            // Name of the shape whose coordinates we want to retrieve.
+            const string targetShapeName = "Logo";
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(workbookPath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
 
-                // Assume the shape could be on any worksheet; search all worksheets
+                // Assume the shape is on the first worksheet; you can iterate all worksheets if needed.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Find the shape by name.
                 Shape logoShape = null;
-                foreach (Worksheet sheet in workbook.Worksheets)
+                foreach (Shape shape in worksheet.Shapes)
                 {
-                    foreach (Shape shape in sheet.Shapes)
+                    // Shape.Name may be null; guard against that.
+                    if (!string.IsNullOrEmpty(shape.Name) && shape.Name.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
                     {
-                        if (string.Equals(shape.Name, "Logo", StringComparison.OrdinalIgnoreCase))
-                        {
-                            logoShape = shape;
-                            break;
-                        }
-                    }
-                    if (logoShape != null)
+                        logoShape = shape;
                         break;
+                    }
                 }
 
                 if (logoShape == null)
                 {
-                    Console.Error.WriteLine("Debug: Shape named \"Logo\" was not found in any worksheet.");
+                    Console.WriteLine($"[DEBUG] Shape \"{targetShapeName}\" not found on worksheet \"{worksheet.Name}\".");
                     return;
                 }
 
                 // Retrieve absolute X (horizontal) and Y (vertical) coordinates.
-                // LeftToCorner = horizontal offset from the left border of the worksheet (pixels)
-                // TopToCorner  = vertical offset from the top border of the worksheet (pixels)
+                // LeftToCorner and TopToCorner are measured in pixels from the worksheet's left and top borders.
                 int absoluteX = logoShape.LeftToCorner;
                 int absoluteY = logoShape.TopToCorner;
 
-                // Log the coordinates for debugging
-                Console.WriteLine("Debug: Retrieved coordinates for shape \"Logo\":");
-                Console.WriteLine($"       Absolute X (LeftToCorner) = {absoluteX} pixels");
-                Console.WriteLine($"       Absolute Y (TopToCorner)  = {absoluteY} pixels");
+                // Log the coordinates for debugging.
+                Console.WriteLine("[DEBUG] Shape Coordinates:");
+                Console.WriteLine($"        Name : {logoShape.Name}");
+                Console.WriteLine($"        Type : {logoShape.AutoShapeType}");
+                Console.WriteLine($"        X (pixels from left)  : {absoluteX}");
+                Console.WriteLine($"        Y (pixels from top)   : {absoluteY}");
+
+                // Optionally, you can also output the shape's width and height.
+                Console.WriteLine($"        Width  : {logoShape.Width} pixels");
+                Console.WriteLine($"        Height : {logoShape.Height} pixels");
             }
             catch (Exception ex)
             {
-                // Log any unexpected exceptions
-                Console.Error.WriteLine($"Exception occurred: {ex.Message}");
-                Console.Error.WriteLine(ex.StackTrace);
+                // Log any unexpected errors.
+                Console.WriteLine("[ERROR] An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,54 +1,66 @@
-// Title: Check that Aspose.Cells Range.Address returns "A1:D4" after filling a range in C#
-// Common Searches: how to compare Aspose.Cells range address with expected A1:D4 in C# | C# Aspose.Cells verify range address after populating cells | Aspose.Cells .NET validate that Range.Address equals A1:D4 | detect range address mismatch using Aspose.Cells in a workbook | exception handling for range address mismatch Aspose.Cells C#
-// Tags: Aspose.Cells range address verification | C# compare Range.Address with expected string | populate range and validate address Aspose.Cells | Excel workbook range address check using Aspose.Cells | address mismatch exception Aspose.Cells
+// Title: Validate that Aspose.Cells Range.Address returns "A1:D4" after populating the range in C#
+// Common Searches: how to get the address of a range after filling cells with Aspose.Cells in C# | Aspose.Cells C# verify that range address remains A1:D4 after data insertion | C# Aspose.Cells compare expected range address with actual Range.Address | retrieve and validate Excel range address using Aspose.Cells API
+// Tags: Aspose.Cells range address verification | C# retrieve Range.Address property | Excel A1:D4 address check with Aspose.Cells | populate range and validate address Aspose.Cells | compare expected vs actual range address C#
 
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, defines a range from A1 to D4, fills the cells with sequential numbers, retrieves the range's Address property, compares it to the expected "A1:D4" string, throws an exception if they differ, and saves the file as ModifiedRange.xlsx.
+// The example creates a workbook, defines a range covering A1:D4, fills each cell with sample data, reads the Range.Address property, compares it to the expected "A1:D4" string, outputs success or failure, and saves the workbook as an XLSX file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Define the target address we expect after modifications
+            const string expectedAddress = "A1:D4";
 
-            // Define a range covering cells A1 to D4
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("A1", "D4");
+            // Create a range that initially covers A1:D4
+            Aspose.Cells.Range range = cells.CreateRange("A1:D4");
 
-            // Populate the range with sample data
-            int val = 1;
-            for (int r = 0; r < range.RowCount; r++)
+            // Fill the range with sample data to demonstrate that modifications
+            // do not affect the reported address
+            int rowCount = range.RowCount;   // should be 4
+            int columnCount = range.ColumnCount; // should be 4
+
+            for (int r = 0; r < rowCount; r++)
             {
-                for (int c = 0; c < range.ColumnCount; c++)
+                for (int c = 0; c < columnCount; c++)
                 {
-                    range[r, c].PutValue(val++);
+                    // Put a simple value indicating its position
+                    range[r, c].PutValue($"R{r + 1}C{c + 1}");
                 }
             }
 
-            // Retrieve the address of the range
+            // Retrieve the address after the modifications
             string actualAddress = range.Address;
 
-            // Expected address string
-            string expectedAddress = "A1:D4";
-
-            // Validate that the addresses match
-            if (actualAddress != expectedAddress)
+            // Validate the address format
+            if (string.Equals(actualAddress, expectedAddress, StringComparison.OrdinalIgnoreCase))
             {
-                throw new Exception($"Address mismatch: expected {expectedAddress}, got {actualAddress}");
+                Console.WriteLine($"SUCCESS: Range address matches expected value \"{expectedAddress}\".");
+            }
+            else
+            {
+                Console.WriteLine($"FAILURE: Range address \"{actualAddress}\" does not match expected \"{expectedAddress}\".");
             }
 
-            // Save the workbook
-            workbook.Save("ModifiedRange.xlsx");
+            // Optionally, save the workbook to verify the data visually
+            string outputPath = "RangeAddressDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Any unexpected exception should be reported explicitly
+            Console.WriteLine("An error occurred during execution:");
+            Console.WriteLine($"{ex.GetType().FullName}: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,92 +1,101 @@
-// Title: Generate a QuotePrefix report in C# with Aspose.Cells: list sheet name, row and column indices of cells that have Style.QuotePrefix enabled
-// Common Searches: C# Aspose.Cells how to find cells with QuotePrefix flag and export their addresses | list all cells where Style.QuotePrefix is true using Aspose.Cells .NET | create a worksheet report of quoted prefix cells with row and column numbers in Aspose.Cells | Aspose.Cells iterate workbook cells and detect QuotePrefix property in C# | extract zero‑based row and column indices of cells that have quote prefix in Excel via Aspose.Cells
-// Tags: detect QuotePrefix cells Aspose.Cells | generate quoted‑prefix report C# | iterate workbook used range Aspose.Cells | export cell coordinates Aspose.Cells | create summary worksheet Aspose.Cells
+// Title: Create a CSV report of worksheet, row, column and address for cells where Style.QuotePrefix is true using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to export cells that have QuotePrefix set to a CSV file | list all cells with QuotePrefix flag in an Excel workbook using Aspose.Cells .NET | Aspose.Cells iterate used range and find QuotePrefix style in C# | generate report of quote‑prefix cells with row and column indices using Aspose.Cells | extract cells with leading apostrophe (QuotePrefix) from .xlsx via Aspose.Cells C#
+// Tags: Aspose.Cells QuotePrefix style detection | C# CSV export of quoted‑prefix cells | used range iteration Aspose.Cells | cell address and indices reporting Aspose.Cells | Excel quote‑prefix flag extraction .NET
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads (or creates) an Excel workbook, adds a new worksheet named "QuotePrefixReport", writes a header row, and then scans every worksheet's used range. For each cell whose Style.QuotePrefix property is true, it records the sheet name, zero‑based row index, column index, and cell address on the report sheet. Finally, the workbook is saved with the generated report.
-class QuotePrefixReport
+namespace QuotePrefixReport
 {
-    static void Main()
+    // The C# program loads an .xlsx workbook with Aspose.Cells, iterates each worksheet's used range, checks each cell's Style.QuotePrefix flag, and records the worksheet name, zero‑based row and column indices, and cell address. The collected information is written to a CSV file or displayed on the console.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
+            if (args.Length < 1)
             {
-                // Load without password; if the file is password‑protected this will throw,
-                // which is caught by the outer try‑catch.
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                // Create a new workbook with a default worksheet
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Name = "Sheet1";
-                // Add some sample data (optional)
-                ws.Cells["A1"].PutValue("Sample");
+                Console.WriteLine("Usage: QuotePrefixReport <input.xlsx> [output.csv]");
+                return;
             }
 
-            // Add a new worksheet that will hold the report
-            int reportIndex = workbook.Worksheets.Add();
-            Worksheet reportSheet = workbook.Worksheets[reportIndex];
-            reportSheet.Name = "QuotePrefixReport";
+            string inputPath = args[0];
+            string outputPath = args.Length >= 2 ? args[1] : null;
 
-            // Write header row for the report
-            reportSheet.Cells[0, 0].PutValue("Sheet");
-            reportSheet.Cells[0, 1].PutValue("RowIndex");
-            reportSheet.Cells[0, 2].PutValue("ColumnIndex");
-            reportSheet.Cells[0, 3].PutValue("CellAddress");
-
-            int reportRow = 1; // start writing data after header
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                // Skip the report sheet itself to avoid self‑reference
-                if (sheet.Name == "QuotePrefixReport")
-                    continue;
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-                // Determine the used range of the worksheet
-                int maxRow = sheet.Cells.MaxDataRow;
-                int maxCol = sheet.Cells.MaxDataColumn;
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                List<string> reportLines = new List<string>();
+                // Header for CSV/report
+                reportLines.Add("Worksheet,RowIndex,ColumnIndex,CellAddress");
 
-                // Scan each cell within the used range
-                for (int row = 0; row <= maxRow; row++)
+                // Iterate through each worksheet
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    for (int col = 0; col <= maxCol; col++)
-                    {
-                        Cell cell = sheet.Cells[row, col];
+                    Cells cells = sheet.Cells;
+                    // Determine the used range to avoid scanning the entire sheet
+                    int maxRow = cells.MaxDataRow;
+                    int maxCol = cells.MaxDataColumn;
 
-                        // Check if the cell's style has QuotePrefix set to true
-                        if (cell.GetStyle().QuotePrefix)
+                    // If the sheet is completely empty, MaxDataRow/Column are -1
+                    if (maxRow < 0 || maxCol < 0)
+                        continue;
+
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        for (int col = 0; col <= maxCol; col++)
                         {
-                            // Record the cell's location in the report sheet
-                            reportSheet.Cells[reportRow, 0].PutValue(sheet.Name);
-                            reportSheet.Cells[reportRow, 1].PutValue(row);
-                            reportSheet.Cells[reportRow, 2].PutValue(col);
-                            reportSheet.Cells[reportRow, 3].PutValue(cell.Name); // e.g., "A1"
-                            reportRow++;
+                            Cell cell = cells[row, col];
+                            // Skip null cells (no data)
+                            if (cell == null || cell.Type == CellValueType.IsNull)
+                                continue;
+
+                            // Retrieve the style of the cell
+                            Style style = cell.GetStyle();
+
+                            // Check the QuotePrefix flag
+                            if (style.QuotePrefix)
+                            {
+                                // Build a line with worksheet name, zero‑based row, zero‑based column and address (e.g., B10)
+                                string line = $"{sheet.Name},{row},{col},{cell.Name}";
+                                reportLines.Add(line);
+                            }
                         }
                     }
                 }
-            }
 
-            // Save the workbook, now containing the report
-            workbook.Save(outputPath);
-            Console.WriteLine($"Report generated and saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Output the report
+                if (outputPath != null)
+                {
+                    // Write to CSV file
+                    File.WriteAllLines(outputPath, reportLines);
+                    Console.WriteLine($"Report written to \"{outputPath}\" with {reportLines.Count - 1} entries.");
+                }
+                else
+                {
+                    // Write to console
+                    Console.WriteLine("QuotePrefix cells report:");
+                    foreach (string line in reportLines)
+                    {
+                        Console.WriteLine(line);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

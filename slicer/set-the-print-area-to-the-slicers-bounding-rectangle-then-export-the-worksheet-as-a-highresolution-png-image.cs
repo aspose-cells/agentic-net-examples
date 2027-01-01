@@ -1,91 +1,102 @@
-// Title: Export a worksheet to a 300 DPI PNG after setting the print area to a slicer’s bounding rectangle with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set worksheet print area to slicer bounds | How to export Excel sheet as high‑resolution PNG using Aspose.Cells | Aspose.Cells render worksheet to 300 DPI PNG image | Get slicer bounding rectangle in Aspose.Cells C# | Configure ImageOrPrintOptions for high‑resolution PNG in Aspose.Cells | Set PageSetup.PrintArea based on slicer location Aspose.Cells
-// Tags: Aspose.Cells slicer print area mapping | PNG image export with 300 DPI using Aspose.Cells | Configure ImageOrPrintOptions for high DPI PNG | SheetRender C# render worksheet to PNG | C# obtain slicer bounds Aspose.Cells
+// Title: Set worksheet print area from a slicer's bounding rectangle and export as a 300 DPI PNG with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# set worksheet print area based on slicer position | export Excel worksheet to 300 DPI PNG using Aspose.Cells | retrieve slicer shape coordinates to define print range in Aspose.Cells | render worksheet print area to PNG with SheetRender in .NET | configure ImageOrPrintOptions for high‑resolution PNG export in C#
+// Tags: slicer shape bounding rectangle print area | ImageOrPrintOptions high resolution PNG | SheetRender ToImage PNG export | Aspose.Cells define print area from slicer | 300 DPI worksheet image generation
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Slicers;   // Required for Slicer class
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Drawing;   // for Shape class
 
-namespace AsposeCellsSlicerExport
+namespace AsposeCellsPrintAreaFromSlicer
 {
-    // The example loads an Excel workbook, retrieves the first slicer on the first worksheet, determines a print area (using the used range as a fallback for the slicer bounds), sets the worksheet's PageSetup.PrintArea, configures ImageOrPrintOptions for a 300 DPI PNG, and renders the sheet to a high‑resolution PNG file.
+    // The example loads an Excel workbook, obtains the first slicer's underlying Shape to read its UpperLeftRow/Column and LowerRightRow/Column, converts those indices to an A1 range, assigns that range to the worksheet's PageSetup.PrintArea, configures ImageOrPrintOptions for PNG with 300 DPI resolution and OnePagePerSheet, and uses SheetRender to render the defined print area to a single high‑resolution PNG file.
     class Program
     {
         static void Main(string[] args)
         {
             const string inputFile = "input.xlsx";
-            const string outputFile = "worksheet_slicer_area.png";
+            const string outputFile = "worksheet_high_res.png";
 
-            // Verify that the input workbook exists
+            // Verify that the input file exists
             if (!File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
+                Console.WriteLine($"Input file \"{inputFile}\" not found.");
                 return;
             }
 
+            // Load the workbook
+            Workbook workbook;
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputFile);
-                Worksheet sheet = workbook.Worksheets[0];
+                workbook = new Workbook(inputFile);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputFile}\": {ex.Message}");
+                return;
+            }
 
-                // ------------------------------------------------------------
-                // 1. Locate a slicer and obtain its bounding rectangle.
-                // ------------------------------------------------------------
-                if (sheet.Slicers.Count == 0)
-                {
-                    Console.WriteLine("Error: No slicer found on the first worksheet.");
-                    return;
-                }
+            Worksheet sheet = workbook.Worksheets[0];
 
-                // Use the first slicer for this demonstration
-                Slicer slicer = sheet.Slicers[0];
+            // ------------------------------------------------------------
+            // 1. Determine the slicer's bounding rectangle.
+            // ------------------------------------------------------------
+            if (sheet.Slicers.Count == 0)
+            {
+                Console.WriteLine("No slicer found on the worksheet.");
+                return;
+            }
 
-                // Aspose.Cells Slicer does not expose cell indices directly.
-                // As a fallback, use the worksheet's used range as the print area.
-                // (If exact slicer bounds are required, additional calculations based on
-                // slicer pixel positions would be needed.)
-                int topRow = sheet.Cells.MaxDisplayRange.FirstRow;
-                int bottomRow = sheet.Cells.MaxDisplayRange.FirstRow + sheet.Cells.MaxDisplayRange.RowCount - 1;
-                int leftColumn = sheet.Cells.MaxDisplayRange.FirstColumn;
-                int rightColumn = sheet.Cells.MaxDisplayRange.FirstColumn + sheet.Cells.MaxDisplayRange.ColumnCount - 1;
+            // Get the first slicer
+            Slicer slicer = sheet.Slicers[0];
 
-                // Convert indices to A1 style addresses
-                string topLeft = CellsHelper.CellIndexToName(topRow, leftColumn);
-                string bottomRight = CellsHelper.CellIndexToName(bottomRow, rightColumn);
-                string printArea = $"{topLeft}:{bottomRight}";
+            // The slicer itself does not expose position properties.
+            // Retrieve the underlying shape by the slicer's name.
+            Shape slicerShape = sheet.Shapes[slicer.Name];
 
-                // ------------------------------------------------------------
-                // 2. Set the worksheet print area to the determined rectangle.
-                // ------------------------------------------------------------
-                sheet.PageSetup.PrintArea = printArea;
-                Console.WriteLine($"Print area set to: {printArea}");
+            int startRow = slicerShape.UpperLeftRow;
+            int startColumn = slicerShape.UpperLeftColumn;
+            int endRow = slicerShape.LowerRightRow;
+            int endColumn = slicerShape.LowerRightColumn;
 
-                // ------------------------------------------------------------
-                // 3. Configure high‑resolution image options.
-                // ------------------------------------------------------------
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                {
-                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
-                    HorizontalResolution = 300,
-                    VerticalResolution = 300,
-                    OnePagePerSheet = true
-                };
+            // Convert cell indices to A1 style addresses
+            string topLeft = CellsHelper.CellIndexToName(startRow, startColumn);
+            string bottomRight = CellsHelper.CellIndexToName(endRow, endColumn);
+            string printArea = $"{topLeft}:{bottomRight}";
 
-                // ------------------------------------------------------------
-                // 4. Render the worksheet to a PNG image.
-                // ------------------------------------------------------------
+            Console.WriteLine($"Slicer bounding rectangle resolved to range: {printArea}");
+
+            // ------------------------------------------------------------
+            // 2. Set the worksheet's print area to the slicer's range.
+            // ------------------------------------------------------------
+            sheet.PageSetup.PrintArea = printArea;
+
+            // ------------------------------------------------------------
+            // 3. Configure high‑resolution image export options.
+            // ------------------------------------------------------------
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            {
+                ImageType = ImageType.Png,          // Export as PNG
+                HorizontalResolution = 300,         // 300 DPI horizontal
+                VerticalResolution = 300,           // 300 DPI vertical
+                OnePagePerSheet = true              // Fit the whole area onto one image
+            };
+
+            // ------------------------------------------------------------
+            // 4. Render the worksheet to a PNG image.
+            // ------------------------------------------------------------
+            try
+            {
                 SheetRender renderer = new SheetRender(sheet, imgOptions);
+                // With OnePagePerSheet set, there will be only one page (index 0)
                 renderer.ToImage(0, outputFile);
-
                 Console.WriteLine($"Worksheet exported successfully to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An exception occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Failed to render worksheet to image: {ex.Message}");
             }
         }
     }

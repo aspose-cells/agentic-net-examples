@@ -1,58 +1,73 @@
-// Title: Configure Aspose.Cells WorkbookDesigner to ignore empty smart markers and avoid extra rows in C#
-// Common Searches: how to stop Aspose.Cells WorkbookDesigner from adding rows for empty smart markers in C# | ignore empty smart marker collections when processing a workbook with Aspose.Cells | skip creating rows for smart markers with no data source in Aspose.Cells C# | prevent extra rows in Excel output when smart marker dataset is empty using Aspose.Cells | Aspose.Cells WorkbookDesigner handling empty DataSet for smart markers
-// Tags: WorkbookDesigner empty smart marker handling | skip empty rows Aspose.Cells smart markers | prevent extra rows Aspose.Cells workbook | C# Aspose.Cells smart marker empty dataset | smart markers ignore empty collections
+// Title: How to configure Aspose.Cells WorkbookDesigner in C# to skip empty smart marker collections and avoid extra rows
+// Common Searches: Aspose.Cells C# WorkbookDesigner ignore empty smart marker collection | prevent placeholder rows when processing smart markers with Aspose.Cells | WorkbookDesigner.Process(false) usage example for empty datasets | skip generating rows for empty tables in Aspose.Cells smart markers | C# example of handling empty smart markers in Excel template with Aspose.Cells
+// Tags: WorkbookDesigner ignore empty collections | Aspose.Cells Process false smart markers | skip placeholder rows Aspose.Cells | smart markers empty dataset handling C# | Excel template processing Aspose.Cells C#
 
 using System;
 using System.Data;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace WorkbookDesignerIgnoreEmptySmartMarkersDemo
 {
-    // The example loads a workbook template containing smart markers, creates an empty DataSet with a DataTable that has no rows, assigns it to a WorkbookDesigner, processes the smart markers, and saves the result. It demonstrates how to configure WorkbookDesigner to ignore empty smart markers and prevent unnecessary row creation when the source collection is empty.
+    // The sample loads an Excel template, binds a DataSet containing a populated table and an empty table to a WorkbookDesigner, calls designer.Process(false) to suppress placeholder rows for the empty collection, and saves the result, demonstrating how to prevent extra rows from being created by empty smart markers.
     class Program
     {
         static void Main(string[] args)
         {
-            string templatePath = "TemplateWithSmartMarkers.xlsx";
-            string resultPath = "Result.xlsx";
+            const string templatePath = "Template.xlsx";
+            const string resultPath = "Result.xlsx";
 
-            // Verify that the template file exists to avoid FileNotFoundException
+            // Verify that the template file exists.
             if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Template file not found: {templatePath}");
+                Console.WriteLine($"Error: Template file \"{templatePath}\" not found.");
                 return;
             }
 
             try
             {
-                // Load the workbook from the template file
-                Workbook workbook = new Workbook(templatePath);
+                // 1. Load the template workbook that contains smart markers.
+                Workbook templateWorkbook = new Workbook(templatePath);
 
-                // Initialize the WorkbookDesigner with the loaded workbook
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                // 2. Create a WorkbookDesigner and assign the loaded workbook.
+                WorkbookDesigner designer = new WorkbookDesigner
+                {
+                    Workbook = templateWorkbook
+                };
 
-                // Prepare an empty data source (DataSet with an empty DataTable)
+                // 3. Prepare data sources.
                 DataSet dataSet = new DataSet();
-                DataTable itemsTable = new DataTable("Items");
-                itemsTable.Columns.Add("Value", typeof(string));
-                // No rows are added, keeping the table empty
-                dataSet.Tables.Add(itemsTable);
 
-                // Set the data source for the designer
+                // Populated table
+                DataTable populatedTable = new DataTable("Products");
+                populatedTable.Columns.Add("Name", typeof(string));
+                populatedTable.Columns.Add("Price", typeof(double));
+                populatedTable.Rows.Add("Apple", 1.20);
+                populatedTable.Rows.Add("Banana", 0.80);
+                dataSet.Tables.Add(populatedTable);
+
+                // Empty table – this collection has no rows.
+                DataTable emptyTable = new DataTable("EmptyCollection");
+                emptyTable.Columns.Add("Dummy", typeof(string));
+                // No rows are added.
+                dataSet.Tables.Add(emptyTable);
+
+                // 4. Bind the data source to the designer.
                 designer.SetDataSource(dataSet);
 
-                // Process the smart markers in the workbook
-                designer.Process();
+                // 5. Process the smart markers.
+                // Passing false ensures that placeholder rows for empty collections are not created.
+                designer.Process(false);
 
-                // Save the resulting workbook
-                workbook.Save(resultPath);
-                Console.WriteLine($"Result workbook saved to: {resultPath}");
+                // 6. Save the processed workbook.
+                designer.Workbook.Save(resultPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed successfully. Output saved to \"{resultPath}\".");
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

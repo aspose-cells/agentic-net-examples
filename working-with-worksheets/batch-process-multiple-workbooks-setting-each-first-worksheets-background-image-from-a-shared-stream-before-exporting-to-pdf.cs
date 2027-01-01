@@ -1,67 +1,136 @@
-// Title: Add a shared PNG background to the first worksheet of multiple Excel files and export each workbook to PDF with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set same background image on first sheet of several workbooks | How to batch convert Excel workbooks to PDF while applying a common worksheet picture using Aspose.Cells | Aspose.Cells C# add picture to worksheet before saving as PDF in a loop | Processing multiple .xlsx files to add background PNG and export to PDF with Aspose.Cells
-// Tags: add background picture to worksheet Aspose.Cells | batch process workbooks C# Aspose.Cells | export workbook to PDF Aspose.Cells | Pictures.Add method usage Aspose.Cells | load multiple Excel files Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Iterates over a list of Excel workbooks, inserts a shared PNG image onto the first worksheet of each using the Pictures.Add API, and saves the modified workbooks as PDF files via Aspose.Cells.
-class BatchWorkbookProcessor
+namespace BatchWorkbookPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Paths of the workbooks to process
-        string[] workbookPaths = new string[]
+        /// <summary>
+        /// Batch processes all Excel workbooks in a folder, sets the background image of the first worksheet
+        /// from a shared image stream, and saves each workbook as a PDF file.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] - Path to the folder containing source Excel files (e.g., *.xlsx).  
+        /// args[1] - Path to the folder where PDF files will be written.  
+        /// args[2] - Path to the image file that will be used as the background for each workbook.
+        /// </param>
+        static void Main(string[] args)
         {
-            @"C:\Data\Workbook1.xlsx",
-            @"C:\Data\Workbook2.xlsx",
-            // add more paths as needed
-        };
+            if (args.Length != 3)
+            {
+                Console.WriteLine("Usage: BatchWorkbookPdfExport <inputFolder> <outputFolder> <backgroundImagePath>");
+                return;
+            }
 
-        // Path of the background image
-        string backgroundImagePath = @"C:\Images\Background.png";
+            string inputFolder = args[0];
+            string outputFolder = args[1];
+            string backgroundImagePath = args[2];
 
-        // Verify that the background image exists before processing
-        if (!File.Exists(backgroundImagePath))
-        {
-            Console.WriteLine($"Background image not found: {backgroundImagePath}");
-            return;
-        }
+            // Validate input folder
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Error: Input folder does not exist: {inputFolder}");
+                return;
+            }
 
-        foreach (string wbPath in workbookPaths)
-        {
+            // Ensure output folder exists
+            if (!Directory.Exists(outputFolder))
+            {
+                try
+                {
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error: Could not create output folder '{outputFolder}'. {ex.Message}");
+                    return;
+                }
+            }
+
+            // Validate background image file
+            if (!File.Exists(backgroundImagePath))
+            {
+                Console.WriteLine($"Error: Background image file not found: {backgroundImagePath}");
+                return;
+            }
+
+            // Load the background image once into a byte array (shared data)
+            byte[] backgroundBytes;
             try
             {
-                // Verify workbook file exists
-                if (!File.Exists(wbPath))
-                {
-                    Console.WriteLine($"Workbook not found: {wbPath}");
-                    continue;
-                }
-
-                // Load the workbook from file
-                Workbook workbook = new Workbook(wbPath);
-
-                // Access the first worksheet (index 0)
-                Worksheet firstSheet = workbook.Worksheets[0];
-
-                // Add the background image as a picture covering the sheet.
-                // This avoids the need for System.Drawing.Image.
-                firstSheet.Pictures.Add(0, 0, backgroundImagePath);
-
-                // Define the output PDF path (same name, .pdf extension)
-                string pdfPath = Path.ChangeExtension(wbPath, ".pdf");
-
-                // Export the workbook to PDF
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-
-                Console.WriteLine($"Processed and saved PDF: {pdfPath}");
+                backgroundBytes = File.ReadAllBytes(backgroundImagePath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing workbook '{wbPath}': {ex.Message}");
+                Console.WriteLine($"Error: Unable to read background image file. {ex.Message}");
+                return;
             }
+
+            // Get all Excel files in the input folder (top level only)
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+            if (excelFiles.Length == 0)
+            {
+                Console.WriteLine($"No Excel files (*.xlsx) found in folder: {inputFolder}");
+                return;
+            }
+
+            Console.WriteLine($"Found {excelFiles.Length} workbook(s). Starting processing...");
+
+            foreach (string excelPath in excelFiles)
+            {
+                string fileName = Path.GetFileName(excelPath);
+                Console.WriteLine($"Processing '{fileName}'...");
+
+                try
+                {
+                    // Verify the workbook file still exists before loading
+                    if (!File.Exists(excelPath))
+                    {
+                        Console.WriteLine($"  Skipped: File not found '{excelPath}'.");
+                        continue;
+                    }
+
+                    // Load workbook
+                    Workbook workbook = new Workbook(excelPath);
+
+                    // Ensure there is at least one worksheet
+                    if (workbook.Worksheets.Count == 0)
+                    {
+                        Console.WriteLine($"  Skipped: Workbook contains no worksheets.");
+                        continue;
+                    }
+
+                    // Get the first worksheet
+                    Worksheet firstSheet = workbook.Worksheets[0];
+
+                    // Set background image using the shared byte array
+                    firstSheet.BackgroundImage = backgroundBytes;
+
+                    // Prepare PDF save options
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        OnePagePerSheet = true
+                        // Additional options can be set here if needed
+                    };
+
+                    // Determine output PDF path
+                    string pdfFileName = Path.GetFileNameWithoutExtension(fileName) + ".pdf";
+                    string pdfOutputPath = Path.Combine(outputFolder, pdfFileName);
+
+                    // Save workbook as PDF using the overload that accepts SaveOptions
+                    workbook.Save(pdfOutputPath, pdfOptions);
+
+                    Console.WriteLine($"  Success: PDF saved to '{pdfOutputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing '{fileName}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch processing completed.");
         }
     }
 }

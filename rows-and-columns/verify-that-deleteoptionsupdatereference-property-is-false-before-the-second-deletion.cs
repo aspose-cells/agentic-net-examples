@@ -1,43 +1,104 @@
-// Title: C# example: verify DeleteOptions.UpdateReference is false before deleting a column with Aspose.Cells
-// Common Searches: Aspose.Cells C# verify DeleteOptions.UpdateReference before deleting a column | how to prevent formula references from shifting when deleting columns with Aspose.Cells | C# example of DeleteOptions.UpdateReference set to false for column deletion | delete column without updating formulas using Aspose.Cells DeleteColumns | check DeleteOptions.UpdateReference property value prior to DeleteColumns in .NET
-// Tags: DeleteOptions.UpdateReference false | DeleteColumns without reference changes | Aspose.Cells preserve formula references | C# workbook column removal example | DeleteRows then DeleteColumns Aspose.Cells
+// Title: C# – Verify DeleteOptions.UpdateReference Is False Before a Second Column Deletion Using Aspose.Cells
+// Common Searches: C# Aspose.Cells check DeleteOptions.UpdateReference before second column delete | how to confirm DeleteOptions.UpdateReference defaults to false in Aspose.Cells | Aspose.Cells example verifying UpdateReference flag prior to another column removal | verify DeleteOptions property value before performing multiple deletions with Aspose.Cells .NET
+// Tags: Aspose.Cells DeleteOptions UpdateReference false verification | C# column deletion with DeleteOptions | Aspose.Cells workbook column removal without reference update | DeleteOptions default false example Aspose.Cells | Aspose.Cells multiple column deletions handling references
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The sample creates a workbook, fills cells A1:B3, deletes the second row with default DeleteOptions (which updates references), then creates a DeleteOptions instance with UpdateReference set to false, checks the flag, and deletes the second column without updating any formula references before saving the file as output.xlsx.
-class Program
+namespace DeleteOptionsVerification
 {
-    static void Main()
+    // The sample creates a workbook, deletes column B with DeleteOptions.UpdateReference set to true, then instantiates a new DeleteOptions object (default UpdateReference = false) and verifies the flag before deleting the next column, finally saving the modified workbook.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Populate some sample data
-        sheet.Cells["A1"].PutValue(1);
-        sheet.Cells["A2"].PutValue(2);
-        sheet.Cells["A3"].PutValue(3);
-        sheet.Cells["B1"].PutValue(10);
-        sheet.Cells["B2"].PutValue(20);
-        sheet.Cells["B3"].PutValue(30);
-
-        // First deletion: delete the second row (index 1) using default DeleteOptions
-        DeleteOptions firstDeleteOptions = new DeleteOptions(); // UpdateReference defaults to true
-        sheet.Cells.DeleteRows(1, 1, firstDeleteOptions);
-
-        // Prepare DeleteOptions for the second deletion
-        DeleteOptions secondDeleteOptions = new DeleteOptions();
-        secondDeleteOptions.UpdateReference = false; // Explicitly set to false
-
-        // Verify that UpdateReference is false before performing the second deletion
-        if (!secondDeleteOptions.UpdateReference)
+        static void Main(string[] args)
         {
-            // Second deletion: delete the second column (original index 1) without updating references
-            sheet.Cells.DeleteColumns(1, 1, secondDeleteOptions);
-        }
+            const string workbookPath = "SampleDeleteOptions.xlsx";
+            const string resultPath = "ResultAfterDeletions.xlsx";
 
-        // Save the workbook
-        workbook.Save("output.xlsx");
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a workbook with sample data and save it
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+
+                // Populate some columns with data
+                sheet.Cells["A1"].PutValue("Header1");
+                sheet.Cells["B1"].PutValue("Header2");
+                sheet.Cells["C1"].PutValue("Header3");
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue(2);
+                sheet.Cells["C2"].PutValue(3);
+                sheet.Cells["A3"].PutValue(4);
+                sheet.Cells["B3"].PutValue(5);
+                sheet.Cells["C3"].PutValue(6);
+
+                workbook.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook created and saved to '{workbookPath}'.");
+
+                // ------------------------------------------------------------
+                // 2. Load the workbook from disk
+                // ------------------------------------------------------------
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Error: File '{workbookPath}' not found.");
+                    return;
+                }
+
+                Workbook loadedWorkbook = new Workbook(workbookPath);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+                Console.WriteLine("Workbook loaded successfully.");
+
+                // ------------------------------------------------------------
+                // 3. First deletion – UpdateReference = true
+                // ------------------------------------------------------------
+                Console.WriteLine("\nPerforming first column deletion (UpdateReference = true)...");
+                DeleteOptions firstDeleteOptions = new DeleteOptions
+                {
+                    UpdateReference = true
+                };
+                loadedSheet.Cells.DeleteColumns(columnIndex: 1, totalColumns: 1, options: firstDeleteOptions);
+                Console.WriteLine("First deletion completed.");
+
+                // ------------------------------------------------------------
+                // 4. Verify that UpdateReference is FALSE before the second deletion
+                // ------------------------------------------------------------
+                Console.WriteLine("\nVerifying that UpdateReference is FALSE before the second deletion...");
+                DeleteOptions secondDeleteOptions = new DeleteOptions(); // default UpdateReference = false
+                Console.WriteLine($"UpdateReference flag set to: {secondDeleteOptions.UpdateReference}");
+
+                if (secondDeleteOptions.UpdateReference != false)
+                {
+                    Console.WriteLine("Verification failed: UpdateReference is not false.");
+                    return;
+                }
+                Console.WriteLine("Verification succeeded: UpdateReference is false.");
+
+                // ------------------------------------------------------------
+                // 5. Second deletion – UpdateReference = false
+                // ------------------------------------------------------------
+                Console.WriteLine("\nPerforming second column deletion (UpdateReference = false)...");
+                // After the first deletion, original column C becomes index 1
+                loadedSheet.Cells.DeleteColumns(columnIndex: 1, totalColumns: 1, options: secondDeleteOptions);
+                Console.WriteLine("Second deletion completed.");
+
+                // ------------------------------------------------------------
+                // 6. Save the modified workbook
+                // ------------------------------------------------------------
+                loadedWorkbook.Save(resultPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nModified workbook saved to '{resultPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine("\nProcess completed.");
+            }
+        }
     }
 }

@@ -1,56 +1,126 @@
-// Title: Enumerate query tables that have external data connections in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: aspocells c# list query tables with external data connections | how to get connection string of a query table in an existing Excel file using Aspose.Cells | iterate through worksheets and query tables to find linked data sources in .NET | retrieve external connection details from Excel query tables with Aspose.Cells API | C# code to identify query tables linked to databases in an Excel workbook
-// Tags: enumerate query tables Aspose.Cells | query table external connection extraction | retrieve query table connection string .NET | worksheet query table iteration C# | reflection based access to query table properties | list linked query tables in Excel workbook
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an existing workbook, iterates over each worksheet, accesses the QueryTables collection, uses reflection to read each table's Connection property, and prints the worksheet name, query table name, and connection string for tables that are linked to external data sources.
-class Program
+namespace AsposeCellsQueryTableEnumerator
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-
-            // Ensure the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Expect the path to the Excel file as the first argument.
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                Console.WriteLine("Usage: AsposeCellsQueryTableEnumerator <path-to-workbook.xlsx>");
                 return;
             }
 
-            // Load the existing workbook that contains query tables
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
 
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the file exists before attempting to load it.
+            if (!File.Exists(workbookPath))
             {
-                // Access the collection of query tables on the current worksheet
-                QueryTableCollection queryTables = sheet.QueryTables;
+                Console.WriteLine($"Error: File not found at '{workbookPath}'.");
+                return;
+            }
 
-                // Enumerate all query tables
-                foreach (QueryTable qt in queryTables)
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook loaded: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"Worksheets count: {workbook.Worksheets.Count}");
+                Console.WriteLine();
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Retrieve the connection string via reflection (property may differ across versions)
-                    string connection = qt.GetType()
-                                          .GetProperty("Connection")?
-                                          .GetValue(qt) as string;
+                    Console.WriteLine($"Worksheet: {sheet.Name}");
+                    int queryTableCount = sheet.QueryTables.Count;
 
-                    // If a connection string exists, the table is linked to an external data source
-                    if (!string.IsNullOrEmpty(connection))
+                    if (queryTableCount == 0)
                     {
-                        Console.WriteLine($"Worksheet: {sheet.Name}, QueryTable: {qt.Name}, Connection: {connection}");
+                        Console.WriteLine("  No query tables in this worksheet.");
+                        continue;
+                    }
+
+                    // Enumerate each query table.
+                    for (int i = 0; i < queryTableCount; i++)
+                    {
+                        try
+                        {
+                            QueryTable qt = sheet.QueryTables[i];
+                            Console.WriteLine($"  QueryTable {i + 1}:");
+                            Console.WriteLine($"    Name               : {qt.Name}");
+                            Console.WriteLine($"    ConnectionId       : {qt.ConnectionId}");
+
+                            // Build a human‑readable address from the ResultRange (top‑left cell).
+                            string destAddress = "N/A";
+                            if (qt.ResultRange != null)
+                            {
+                                destAddress = CellsHelper.CellIndexToName(
+                                    qt.ResultRange.FirstRow,
+                                    qt.ResultRange.FirstColumn);
+                            }
+                            Console.WriteLine($"    Destination        : {destAddress}");
+
+                            Console.WriteLine($"    PreserveFormatting : {qt.PreserveFormatting}");
+
+                            // Get the associated external connection, if any.
+                            ExternalConnection extConn = qt.ExternalConnection;
+                            if (extConn != null)
+                            {
+                                Console.WriteLine("    External Connection Details:");
+                                Console.WriteLine($"      Id                : {extConn.Id}");
+                                Console.WriteLine($"      Name              : {extConn.Name}");
+                                Console.WriteLine($"      ClassType         : {extConn.ClassType}");
+                                Console.WriteLine($"      ConnectionString  : {extConn.ConnectionString}");
+                                Console.WriteLine($"      RefreshOnLoad     : {extConn.RefreshOnLoad}");
+                                Console.WriteLine($"      BackgroundRefresh : {extConn.BackgroundRefresh}");
+                            }
+                            else
+                            {
+                                Console.WriteLine("    No external connection associated with this query table.");
+                            }
+                        }
+                        catch (Exception qtEx)
+                        {
+                            Console.WriteLine($"    Error processing QueryTable {i + 1}: {qtEx.Message}");
+                        }
+                    }
+
+                    Console.WriteLine();
+                }
+
+                // List workbook‑level data connections (useful for tables linked via Data Model).
+                ExternalConnectionCollection dataConns = workbook.DataConnections;
+                if (dataConns != null && dataConns.Count > 0)
+                {
+                    Console.WriteLine("Workbook Data Connections:");
+                    for (int i = 0; i < dataConns.Count; i++)
+                    {
+                        ExternalConnection conn = dataConns[i];
+                        Console.WriteLine($"  Connection {i + 1}:");
+                        Console.WriteLine($"    Id                : {conn.Id}");
+                        Console.WriteLine($"    Name              : {conn.Name}");
+                        Console.WriteLine($"    ClassType         : {conn.ClassType}");
+                        Console.WriteLine($"    ConnectionString  : {conn.ConnectionString}");
+                        Console.WriteLine($"    RefreshOnLoad     : {conn.RefreshOnLoad}");
+                        Console.WriteLine($"    BackgroundRefresh : {conn.BackgroundRefresh}");
                     }
                 }
+                else
+                {
+                    Console.WriteLine("No workbook‑level data connections found.");
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An exception occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

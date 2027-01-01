@@ -1,61 +1,82 @@
-// Title: How to replace a placeholder tag in a TextBox shape of an Excel workbook with a dynamic title using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells replace placeholder text in a textbox shape | Find a TextBox shape by name and change its text with Aspose.Cells | Replace <TAG_1> with a dynamic title in an Excel workbook using Aspose.Cells .NET | Iterate through worksheet shapes to modify textbox content in C# | Aspose.Cells update shape text based on a placeholder tag
-// Tags: Aspose.Cells modify TextBox shape content | search shape by name in Excel workbook | insert dynamic title into Excel textbox | C# iterate worksheet shapes with Aspose.Cells | update shape text using Aspose.Cells API
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an existing Excel file, iterates over each worksheet's shapes to locate a TextBox named "HeaderBox", replaces the placeholder "<TAG_1>" with a specified dynamic title, and saves the updated workbook, while handling missing files and runtime exceptions.
-class Program
+namespace TextBoxTagReplacer
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-        const string targetShapeName = "HeaderBox";
-        const string placeholderTag = "<TAG_1>";
-        const string dynamicTitle = "My Dynamic Title";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Expected arguments:
+            // args[0] - path to the input Excel file
+            // args[1] - path to the output Excel file
+            // args[2] - dynamic title to replace <TAG_1>
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: TextBoxTagReplacer <input.xlsx> <output.xlsx> <title>");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1];
+            string dynamicTitle = args[2];
 
-            // Iterate through all worksheets and their shapes
-            foreach (Worksheet sheet in workbook.Worksheets)
+            if (!File.Exists(inputPath))
             {
-                foreach (Shape shape in sheet.Shapes)
-                {
-                    // Identify the shape by its name (assumed to be a TextBox)
-                    if (shape.Name == targetShapeName)
-                    {
-                        // Retrieve current text, replace the placeholder, and assign back
-                        string currentText = shape.Text;
-                        if (!string.IsNullOrEmpty(currentText) && currentText.Contains(placeholderTag))
-                        {
-                            shape.Text = currentText.Replace(placeholderTag, dynamicTitle);
-                        }
-                    }
-                }
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Save the modified workbook to a new file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Assume the TextBox is on the first worksheet; adjust if needed
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Find the TextBox named "HeaderBox"
+                TextBox targetBox = null;
+                foreach (TextBox tb in worksheet.TextBoxes)
+                {
+                    // The Name property is inherited from Shape
+                    if (tb.Name != null && tb.Name.Equals("HeaderBox", StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetBox = tb;
+                        break;
+                    }
+                }
+
+                if (targetBox == null)
+                {
+                    Console.WriteLine("Error: TextBox with name \"HeaderBox\" was not found in the worksheet.");
+                    return;
+                }
+
+                // Replace the placeholder <TAG_1> with the dynamic title
+                if (string.IsNullOrEmpty(targetBox.Text))
+                {
+                    Console.WriteLine("Warning: The found TextBox is empty. Setting its text to the dynamic title.");
+                    targetBox.Text = dynamicTitle;
+                }
+                else
+                {
+                    string updatedText = targetBox.Text.Replace("<TAG_1>", dynamicTitle);
+                    targetBox.Text = updatedText;
+                }
+
+                // Save the modified workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Success: Workbook saved to \"{outputPath}\" with updated TextBox content.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

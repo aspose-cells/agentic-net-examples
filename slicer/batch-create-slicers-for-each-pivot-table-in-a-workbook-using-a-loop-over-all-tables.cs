@@ -1,71 +1,108 @@
-// Title: Create slicers for every pivot table in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: asp.net add slicer to each pivot table in a workbook using Aspose.Cells | c# loop through worksheets to generate slicers for all pivot tables with Aspose.Cells | how to position slicers with column offset when adding them via Aspose.Cells | batch create slicers for multiple pivot tables in an Excel file using Aspose.Cells .NET | programmatically connect a slicer to its pivot table in C# with Aspose.Cells
-// Tags: Aspose.Cells add slicer to pivot table | C# loop create slicers for multiple pivot tables | Aspose.Cells set slicer column offset | batch slicer generation Excel Aspose.Cells | Aspose.Cells connect slicer to pivot table programmatically
+// Title: Programmatically add slicers to all pivot tables in an Excel workbook with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add slicer to each pivot table in a workbook | loop through worksheets and create slicers for pivot tables using Aspose.Cells | batch generate slicers for multiple pivot tables in Excel with Aspose.Cells .NET | automate slicer placement for pivot tables in C# Aspose.Cells example | how to connect a slicer to a pivot table programmatically with Aspose.Cells | Aspose.Cells set slicer style and position for Excel pivot tables in C#
+// Tags: Aspose.Cells programmatic slicer creation | C# batch slicer addition for Excel pivot tables | automated slicer positioning with Aspose.Cells | pivot table slicer connection Aspose.Cells | Excel workbook slicer generation .NET
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
 namespace BatchSlicerCreator
 {
-    // The example loads an existing Excel workbook, iterates over each worksheet, and for every pivot table adds a slicer at row 0 with a column offset of five columns per slicer. Each slicer receives a unique name, is automatically linked to its pivot table, and the modified workbook is saved to the specified output file.
+    // The sample loads an Excel file, iterates over every worksheet and its pivot tables, selects an appropriate field (row, column, or data), and adds a slicer for each pivot table at a calculated position. Each slicer is linked to its pivot table, and the workbook is saved with the new slicers.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input and output file paths.
-            // You can pass them as command‑line arguments or edit the defaults below.
+            // Input and output file paths
             string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
             string outputPath = args.Length > 1 ? args[1] : "output_with_slicers.xlsx";
 
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                // Load the workbook that already contains one or more pivot tables.
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully.");
 
-                // Iterate through every worksheet in the workbook.
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Iterate through all worksheets
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    // Get the collection of pivot tables on the current worksheet.
-                    PivotTableCollection pivots = sheet.PivotTables;
+                    PivotTableCollection pivotTables = worksheet.PivotTables;
+                    if (pivotTables == null || pivotTables.Count == 0)
+                        continue; // No pivot tables on this sheet
 
-                    // If there are no pivot tables, continue to the next sheet.
-                    if (pivots == null || pivots.Count == 0)
-                        continue;
+                    Console.WriteLine($"Worksheet \"{worksheet.Name}\" contains {pivotTables.Count} pivot table(s).");
 
-                    // Loop over each pivot table and create a slicer for it.
-                    for (int i = 0; i < pivots.Count; i++)
+                    // Determine a column to place slicers (right side of existing data)
+                    int startColumn = worksheet.Cells.MaxColumn + 2;
+
+                    // Loop over each pivot table on the current worksheet
+                    for (int p = 0; p < pivotTables.Count; p++)
                     {
-                        PivotTable pivot = pivots[i];
+                        try
+                        {
+                            PivotTable pivot = pivotTables[p];
+                            Console.WriteLine($"Processing PivotTable \"{pivot.Name}\".");
 
-                        // Determine a location for the slicer.
-                        // Here we place slicers starting from row 0 and offset each slicer
-                        // by 5 columns to avoid overlap.
-                        int slicerRow = 0;
-                        int slicerColumn = i * 5;
+                            // Choose a field for the slicer:
+                            // Prefer the first Row field, then Column field, then Data field.
+                            PivotField field = null;
+                            if (pivot.RowFields != null && pivot.RowFields.Count > 0)
+                                field = pivot.RowFields[0];
+                            else if (pivot.ColumnFields != null && pivot.ColumnFields.Count > 0)
+                                field = pivot.ColumnFields[0];
+                            else if (pivot.DataFields != null && pivot.DataFields.Count > 0)
+                                field = pivot.DataFields[0];
 
-                        // Give each slicer a unique name.
-                        string slicerName = $"Slicer_{sheet.Name}_{i + 1}";
+                            if (field == null)
+                            {
+                                Console.WriteLine($"  No suitable field found for slicer on PivotTable \"{pivot.Name}\" – skipping.");
+                                continue;
+                            }
 
-                        // Add the slicer to the worksheet.
-                        // The overload used is: Add(PivotTable pivotTable, int row, int column, string name)
-                        int slicerIndex = sheet.Slicers.Add(pivot, slicerRow, slicerColumn, slicerName);
+                            // Position the slicer: each slicer gets its own row block (5 rows height)
+                            int startRow = p * 5;
 
-                        // The slicer is automatically connected to the pivot table,
-                        // but you can explicitly add the connection if needed:
-                        // sheet.Slicers[slicerIndex].AddPivotConnection(pivot);
+                            // Add the slicer (field overload not available; use name overload)
+                            int slicerIndex = worksheet.Slicers.Add(pivot, startRow, startColumn, $"Slicer_{pivot.Name}_{field.Name}");
+                            Slicer slicer = worksheet.Slicers[slicerIndex];
+
+                            // Ensure the slicer is connected to the pivot table (Add already does this, but call for safety)
+                            slicer.AddPivotConnection(pivot);
+
+                            // Optional: set a visual style for the slicer if supported
+                            // slicer.SlicerStyle = SlicerStyleType.SlicerStyleLight1; // Removed due to API incompatibility
+
+                            Console.WriteLine($"  Slicer \"{slicer.Name}\" added at row {startRow}, column {startColumn}.");
+                        }
+                        catch (Exception exPivot)
+                        {
+                            Console.WriteLine($"  Error processing PivotTable index {p}: {exPivot.Message}");
+                        }
                     }
                 }
 
-                // Save the modified workbook.
+                // Ensure output directory exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    Directory.CreateDirectory(outputDir);
+
+                // Save the modified workbook
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Workbook saved with slicers to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

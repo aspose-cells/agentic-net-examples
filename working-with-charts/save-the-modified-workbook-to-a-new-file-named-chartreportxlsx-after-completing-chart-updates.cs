@@ -1,85 +1,76 @@
-// Title: Saving a modified workbook with updated chart to a new Excel file (ChartReport.xlsx) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook after updating chart series to a new file | Create placeholder chart when none exists and export workbook as ChartReport.xlsx with Aspose.Cells | Ensure output directory exists before calling Workbook.Save in Aspose.Cells .NET | Load Input.xlsx if present, modify chart data range, and save as a different Excel file using Aspose.Cells | Update chart data range in Aspose.Cells and write the result to a new workbook
-// Tags: Workbook.Save to new Excel file Aspose.Cells | update chart series values Aspose.Cells C# | add placeholder chart when worksheet has no charts Aspose.Cells | create output directory before saving Aspose.Cells | conditional workbook load Input.xlsx Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
 
-// The example loads Input.xlsx if it exists; otherwise it creates a new workbook, adds a placeholder column chart, writes numeric values and category labels to cells A1:A4 and B1:B4, updates the first chart series to reference the new values, ensures the output directory exists, and saves the modified workbook as ChartReport.xlsx.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "Input.xlsx";
-        const string outputPath = "ChartReport.xlsx";
+        // Define input and output file names
+        const string inputFile = "input.xlsx";
+        const string outputFile = "ChartReport.xlsx";
+
+        // Verify that the input file exists
+        if (!File.Exists(inputFile))
+        {
+            Console.WriteLine($"Error: Input file \"{inputFile}\" was not found.");
+            return;
+        }
 
         try
         {
-            Workbook workbook;
+            // Load the workbook from the input file
+            Workbook workbook = new Workbook(inputFile);
 
-            // Load existing workbook if it exists; otherwise create a new one.
-            if (File.Exists(inputPath))
+            // Iterate through each worksheet in the workbook
+            foreach (Worksheet worksheet in workbook.Worksheets)
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found. Creating a new workbook.");
-                workbook = new Workbook();
-                Worksheet ws = workbook.Worksheets[0];
-                ws.Name = "Sheet1";
+                // Iterate through each chart on the worksheet
+                for (int chartIndex = 0; chartIndex < worksheet.Charts.Count; chartIndex++)
+                {
+                    Chart chart = worksheet.Charts[chartIndex];
 
-                // Add a placeholder chart so subsequent code has a chart to modify.
-                int chartIdx = ws.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-                Chart placeholder = ws.Charts[chartIdx];
-                placeholder.NSeries.Add("A1:A4", true);
-            }
+                    // ----- Begin chart modifications -----
 
-            // ----- Begin chart updates -----
-            Worksheet sheet = workbook.Worksheets[0];
+                    // Update the chart title
+                    chart.Title.Text = $"Updated {chart.Type} Chart";
+                    chart.Title.Font.IsBold = true;
+                    chart.Title.Font.Size = 14;
 
-            // Ensure there is at least one chart.
-            if (sheet.Charts.Count == 0)
-            {
-                int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-                Chart newChart = sheet.Charts[chartIdx];
-                newChart.NSeries.Add("A1:A4", true);
-            }
+                    // Ensure the legend is visible and positioned at the bottom
+                    chart.ShowLegend = true;
+                    chart.Legend.Position = LegendPositionType.Bottom;
+                    chart.Legend.IsOverLay = false;
 
-            Chart chart = sheet.Charts[0];
+                    // Apply a built‑in style (style index 2 is commonly used)
+                    chart.Style = 2;
 
-            // Write new data to worksheet cells.
-            double[] values = { 10, 20, 30, 40 };
-            string[] categories = { "Q1", "Q2", "Q3", "Q4" };
+                    // Change the chart type to Column if it is not already a Column chart
+                    if (chart.Type != ChartType.Column)
+                    {
+                        chart.Type = ChartType.Column;
+                    }
 
-            for (int i = 0; i < values.Length; i++)
-            {
-                sheet.Cells[i, 0].PutValue(values[i]);      // Column A for values
-                sheet.Cells[i, 1].PutValue(categories[i]); // Column B for categories
-            }
+                    // Optionally, reset the data range to its current range to force a refresh
+                    // (uncomment the following line if you need to re‑apply the range)
+                    // chart.SetChartDataRange(chart.GetChartDataRange(), true);
 
-            // Update the series to use the new ranges.
-            chart.NSeries[0].Values = "A1:A4";
-            // CategoryData property is not available in this version; categories will be shown as default labels.
+                    // Give the chart object a meaningful name
+                    chart.ChartObject.Name = $"Chart_{chartIndex + 1}";
 
-            // ----- End chart updates -----
-
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                    // ----- End chart modifications -----
+                }
             }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            // Save the modified workbook to the specified output file
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook successfully saved as \"{outputFile}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

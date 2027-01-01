@@ -1,80 +1,82 @@
-// Title: Convert a pipe‑delimited TXT workbook to an Excel XML spreadsheet by splitting cells with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells split pipe delimited text file into separate columns and save as XML | How to load a TXT workbook with a custom delimiter using Aspose.Cells .NET | Aspose.Cells parse delimited cell values and export to Excel XML format | Convert pipe‑separated text to an Excel XML spreadsheet in C# | Split cell contents by '|' while loading a TXT file with Aspose.Cells and export to XML
-// Tags: pipe delimited txt to excel xml conversion Aspose.Cells | split cell values by custom delimiter Aspose.Cells | load txt workbook and save as xml Aspose.Cells | cell splitting and column insertion Aspose.Cells | excel xml spreadsheet export using Aspose.Cells
+// Title: Read a pipe‑delimited TXT file, trim cell whitespace, and save as SpreadsheetML XML with Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells load txt file with custom pipe delimiter | how to trim whitespace from all cells after loading a text workbook using Aspose.Cells | export Aspose.Cells workbook to SpreadsheetML XML format in .NET | set TxtLoadOptions separator character for pipe‑delimited text in C# | convert pipe delimited text file to XML using Aspose.Cells without losing data
+// Tags: TxtLoadOptions custom pipe delimiter | trim string cells Aspose.Cells | save workbook as SpreadsheetML XML | load pipe delimited text Aspose.Cells | Aspose.Cells UTF-8 encoding option
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example loads a pipe‑delimited TXT file as a workbook with Aspose.Cells, iterates through each used cell, splits values containing the '|' delimiter into separate parts, places the first part back into the original cell and the remaining parts into adjacent columns, and finally saves the modified workbook as an Excel XML Spreadsheet.
-class TxtToXmlConverter
+namespace TxtToXmlExport
 {
-    static void Main()
+    // The example verifies the input TXT file, configures TxtLoadOptions with a pipe (|) separator and UTF‑8 encoding, loads the data into a Workbook, trims leading and trailing spaces from all string cells, and then saves the workbook as SpreadsheetML XML using SaveFormat.Xml.
+    class Program
     {
-        // Path to the source TXT file
-        string txtPath = "input.txt";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(txtPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {txtPath}");
-            return;
-        }
+            // Paths for input TXT file and output XML file
+            string inputTxtPath = "input.txt";
+            string outputXmlPath = "output.xml";
 
-        // Define the custom delimiter used in the TXT file (e.g., '|')
-        char delimiter = '|';
+            // Define the custom delimiter used in the TXT file
+            // Example: pipe character '|'
+            char customDelimiter = '|';
 
-        try
-        {
-            // Load the TXT file as a workbook. Aspose.Cells can auto‑detect the format.
-            Workbook workbook = new Workbook(txtPath);
-
-            // Get the first worksheet (the TXT data is loaded into the first sheet)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Determine the used range of the worksheet
-            AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
-            int startRow = usedRange.FirstRow;
-            int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-            int startCol = usedRange.FirstColumn;
-            int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-            // Iterate through each cell in the used range
-            for (int row = startRow; row <= endRow; row++)
+            // Verify that the input file exists
+            if (!File.Exists(inputTxtPath))
             {
-                for (int col = startCol; col <= endCol; col++)
+                Console.WriteLine($"Error: Input file \"{inputTxtPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Configure load options for the TXT file
+                TxtLoadOptions loadOptions = new TxtLoadOptions
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    string cellValue = cell.StringValue;
+                    // Set the custom delimiter
+                    Separator = customDelimiter,
+                    // Optional: treat consecutive delimiters as one (depends on source data)
+                    TreatConsecutiveDelimitersAsOne = false,
+                    // Optional: keep the original text encoding (UTF-8 is common)
+                    Encoding = Encoding.UTF8,
+                    // Optional: if the first row contains headers, you can set HeaderRowsCount = 1
+                    HeaderRowsCount = 0,
+                    // Optional: limit rows/columns if you know the size (0 = no limit)
+                    MaxRowCount = 0,
+                    MaxColumnCount = 0
+                };
 
-                    // If the cell contains the delimiter, split it into parts
-                    if (!string.IsNullOrEmpty(cellValue) && cellValue.Contains(delimiter.ToString()))
+                // Load the TXT file into a workbook using the specified options
+                Workbook workbook = new Workbook(inputTxtPath, loadOptions);
+                Console.WriteLine("TXT file loaded successfully.");
+
+                // At this point the data is already split into cells according to the delimiter.
+                // If additional processing is required (e.g., trimming spaces), it can be done here.
+                // Example: trim leading/trailing spaces from all string cells.
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+                for (int row = 0; row < cells.MaxDataRow + 1; row++)
+                {
+                    for (int col = 0; col < cells.MaxDataColumn + 1; col++)
                     {
-                        string[] parts = cellValue.Split(delimiter);
-
-                        // Replace the original cell with the first part
-                        cell.PutValue(parts[0]);
-
-                        // Insert the remaining parts into subsequent columns
-                        for (int i = 1; i < parts.Length; i++)
+                        Cell cell = cells[row, col];
+                        if (cell.Type == CellValueType.IsString && cell.StringValue != null)
                         {
-                            int targetCol = col + i;
-                            sheet.Cells[row, targetCol].PutValue(parts[i]);
+                            cell.PutValue(cell.StringValue.Trim());
                         }
                     }
                 }
+
+                // Export the workbook to XML (SpreadsheetML) format
+                workbook.Save(outputXmlPath, SaveFormat.Xml);
+                Console.WriteLine($"Workbook exported to XML successfully: {outputXmlPath}");
             }
-
-            // Save the processed workbook as an XML file (Excel XML Spreadsheet format)
-            string xmlPath = "output.xml";
-            workbook.Save(xmlPath, SaveFormat.Xml);
-
-            Console.WriteLine("Conversion completed. XML saved to: " + xmlPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred during conversion: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

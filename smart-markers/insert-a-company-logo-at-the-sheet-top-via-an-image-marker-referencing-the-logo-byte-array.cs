@@ -1,62 +1,87 @@
-// Title: Insert a company logo into the top of an Excel worksheet using Aspose.Cells Pictures.Add with a byte array in C#
-// Common Searches: Aspose.Cells C# insert logo from byte array into Excel worksheet | how to add an image to cell A1 using MemoryStream in Aspose.Cells | C# programmatically place a PNG logo at the top of an Excel file with Aspose | using Worksheet.Pictures.Add to embed a company logo in .xlsx via byte[] | Aspose.Cells picture insertion from file bytes example .NET
-// Tags: Worksheet.Pictures.Add byte array | Aspose.Cells insert image from MemoryStream | C# add logo to Excel top row | programmatic Excel logo insertion .NET | embed PNG logo in workbook using Aspose.Cells | Excel picture placement at cell A1 C#
+// Title: Insert a company logo into the top of an Excel sheet using an image smart marker with Aspose.Cells for .NET (C#)
+// Common Searches: how to use image smart markers to add a logo in Aspose.Cells C# | binding a byte array to an image smart marker in Aspose.Cells .NET | Aspose.Cells WorkbookDesigner insert image from byte array example | place company logo at cell A2 using smart markers Aspose.Cells | generate Excel report with logo using Aspose.Cells smart markers C# | load PNG into byte[] and display via smart marker Aspose.Cells | Aspose.Cells setdatasource image collection for smart marker
+// Tags: image smart marker insertion Aspose.Cells | byte array logo binding WorkbookDesigner | C# generate Excel report with logo | Aspose.Cells setdatasource for image data | place image marker in specific cell Aspose.Cells
 
 using System;
+using System.Collections;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new workbook, reads a PNG logo into a byte array, wraps it in a MemoryStream, and uses Worksheet.Pictures.Add to place the image at cell A1 (the sheet top‑left). It then saves the workbook as OutputWithLogo.xlsx, handling missing output directories and missing logo files.
-class InsertLogoExample
+namespace InsertLogoDemo
 {
-    static void Main()
+    // Simple data class that holds the logo as a byte array.
+    // The example loads a logo file into a byte array, creates a workbook, adds an image smart marker "&=$Logo" to cell A2, builds a CompanyInfo object containing the logo bytes, sets this object as the data source for WorkbookDesigner, processes the smart markers, and saves the result as ReportWithLogo.xlsx.
+    public class CompanyInfo
     {
-        try
-        {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Load the logo image into a byte array
-            byte[] logoBytes = GetCompanyLogoBytes();
-
-            // Insert the logo at cell A1 using a MemoryStream (required overload)
-            using (MemoryStream ms = new MemoryStream(logoBytes))
-            {
-                // upperLeftRow, upperLeftColumn, lowerRightRow, lowerRightColumn, pictureStream
-                sheet.Pictures.Add(0, 0, 0, 0, ms);
-            }
-
-            // Ensure the output directory exists (handle cases where outputPath has no directory)
-            string outputPath = "OutputWithLogo.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        public byte[] Logo { get; set; }
     }
 
-    // Retrieves the logo bytes from a file, ensuring the file exists.
-    static byte[] GetCompanyLogoBytes()
+    class Program
     {
-        string logoPath = "company_logo.png";
-
-        if (!File.Exists(logoPath))
+        static void Main(string[] args)
         {
-            throw new FileNotFoundException($"Logo file not found: {logoPath}");
-        }
+            // Path to the logo image file (PNG, JPG, etc.). Adjust if necessary.
+            const string logoFilePath = "logo.png";
 
-        return File.ReadAllBytes(logoPath);
+            // Verify that the logo file exists before proceeding.
+            if (!File.Exists(logoFilePath))
+            {
+                Console.Error.WriteLine($"Error: Logo file not found at '{Path.GetFullPath(logoFilePath)}'.");
+                return;
+            }
+
+            try
+            {
+                // Load the logo into a byte array.
+                byte[] logoBytes = File.ReadAllBytes(logoFilePath);
+
+                // -----------------------------------------------------------------
+                // 1. Create a workbook and place an image marker where the logo
+                //    should appear. The marker syntax for an image smart marker is
+                //    "&=$PropertyName". The property name must match the property
+                //    in the data source (Logo in this case).
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Report";
+
+                // Optional title.
+                sheet.Cells["A1"].PutValue("Company Report");
+
+                // Place the image marker in cell A2.
+                sheet.Cells["A2"].PutValue("&=$Logo");
+
+                // -----------------------------------------------------------------
+                // 2. Prepare the data source. Aspose.Cells expects a collection
+                //    (e.g., ArrayList) when using smart markers that repeat rows,
+                //    but a single object works as well. Here we use a collection
+                //    with one element for clarity.
+                // -----------------------------------------------------------------
+                CompanyInfo info = new CompanyInfo { Logo = logoBytes };
+                ArrayList dataSource = new ArrayList { info };
+
+                // -----------------------------------------------------------------
+                // 3. Bind the data source to the workbook designer and process.
+                // -----------------------------------------------------------------
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                // The first argument is the name used in the marker (optional when
+                // using a collection). Using "Data" keeps the example explicit.
+                designer.SetDataSource("Data", dataSource);
+                designer.Process();
+
+                // -----------------------------------------------------------------
+                // 4. Save the resulting workbook.
+                // -----------------------------------------------------------------
+                const string outputPath = "ReportWithLogo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected exception is reported to the console.
+                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

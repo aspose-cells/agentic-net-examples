@@ -1,48 +1,63 @@
-// Title: Export an Excel workbook to HTML without CSS and with custom document properties using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export workbook to HTML without generating CSS files | How to include custom document properties when saving Excel as HTML with Aspose.Cells | Disable external stylesheet in HtmlSaveOptions while preserving custom properties in .NET | Save Excel workbook as HTML with inline styles only using Aspose.Cells C# | Export Excel to HTML and keep custom properties accessible in the output using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions disable external CSS | export workbook to HTML with custom document properties | C# Aspose.Cells HTML export without stylesheet | custom document properties in Aspose.Cells HTML output | HTML export options for Excel using Aspose.Cells .NET
+// Title: Export an Aspose.Cells workbook to a single‑file HTML page with CSS disabled and custom document properties included (C#)
+// Common Searches: c# aspocells export workbook to html without external css file | how to include custom document properties when saving a workbook as html using aspocells | aspocells htmlsaveoptions embed images as base64 and disable css generation | save aspocells workbook as self‑contained html in c# | aspocells export worksheet css separately false example
+// Tags: Aspose.Cells HTML export disabling separate CSS | Embedding images as Base64 in Aspose.Cells HTML output | Exporting custom document properties with Aspose.Cells HTMLSaveOptions | HtmlSaveOptions ExportWorksheetCSSSeparately setting | Generating single‑file self‑contained HTML from workbook in C# | C# Aspose.Cells HTMLSaveOptions usage example
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExportWorkbook
+namespace AsposeCellsHtmlExport
 {
-    // The example creates a workbook, adds sample data and a custom document property, configures HtmlSaveOptions for HTML format, ensures the output directory exists, and saves the workbook as an HTML file without generating external CSS files.
+    // The example creates a workbook, adds sample data and custom document properties, configures HtmlSaveOptions to disable separate CSS files and embed images as Base64, then saves the workbook as a single self‑contained HTML file with the custom properties included.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook (or load an existing one)
-                Workbook workbook = new Workbook();
-
-                // Populate the workbook with sample data
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Cells["A1"].PutValue("Sample Text");
-                sheet.Cells["B1"].PutValue(12345);
-
-                // Add a custom document property
-                workbook.CustomDocumentProperties.Add("MyCustomProperty", "CustomValue");
-
-                // Configure HTML export options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-                // (Optional) Set additional options here if needed
-
-                // Define output file path
-                string outputFile = "ExportedWorkbook.html";
+                // Path to the output HTML file
+                string outputHtmlPath = "ExportedWorkbook.html";
 
                 // Ensure the directory for the output file exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputFile));
-                if (!Directory.Exists(outputDir))
+                string outputDir = Path.GetDirectoryName(outputHtmlPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Export the workbook to HTML
-                workbook.Save(outputFile, htmlOptions);
-                Console.WriteLine($"Workbook successfully exported to: {Path.GetFullPath(outputFile)}");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.20);
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["B3"].PutValue(0.80);
+                sheet.Cells["A4"].PutValue("Cherry");
+                sheet.Cells["B4"].PutValue(2.50);
+
+                // Add a few custom document properties (these will be exported when supported)
+                workbook.CustomDocumentProperties.Add("Project", "DemoExport");
+                workbook.CustomDocumentProperties.Add("ExportedBy", Environment.UserName);
+                workbook.CustomDocumentProperties.Add("ExportDate", DateTime.Now);
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Disable separate CSS file generation
+                    ExportWorksheetCSSSeparately = false,
+                    // Embed images as Base64 to keep HTML self‑contained
+                    ExportImagesAsBase64 = true
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputHtmlPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully exported to HTML at: {outputHtmlPath}");
+                Console.WriteLine("CSS generation was disabled and custom properties were included where supported.");
             }
             catch (Exception ex)
             {

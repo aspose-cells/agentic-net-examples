@@ -1,30 +1,34 @@
-// Title: Apply a built‑in slicer style, duplicate the slicer to another worksheet, and verify visual consistency using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set slicer style and copy slicer to another worksheet | How to compare slicer properties for visual consistency across Excel sheets using Aspose.Cells | Duplicate a pivot table slicer in a second worksheet with Aspose.Cells .NET | Apply built‑in slicer style and verify matching layout in multiple worksheets C# | Copy slicer position and style programmatically with Aspose.Cells for .NET
-// Tags: Aspose.Cells apply slicer style | Aspose.Cells duplicate slicer across worksheets | Aspose.Cells slicer property comparison | C# pivot table slicer duplication | Excel slicer visual consistency .NET
+// Title: How to set a dark slicer style on a pivot table and ensure the style persists after copying worksheets using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set slicer style to dark theme for pivot table | Verify slicer style consistency after worksheet duplication in Aspose.Cells | C# example applying custom color scheme to slicer and checking across sheets | Copy worksheet with slicer and preserve slicer formatting using Aspose.Cells | Compare slicer StyleType values on original and copied sheet in .NET
+// Tags: Aspose.Cells slicer dark style C# | pivot table slicer formatting Aspose.Cells | worksheet copy preserve slicer style | compare slicer StyleType Aspose.Cells | C# set slicer StyleType to SlicerStyleDark2
 
 using System;
-using System.Drawing;
+using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-namespace CustomSlicerStyleDemo
+namespace SlicerCustomColorSchemeDemo
 {
-    // The example creates a workbook, adds sample data, builds a pivot table, inserts a slicer linked to the Category field, applies a built‑in light style, then duplicates the slicer on a second worksheet with identical size, position, and style settings. It programmatically compares key slicer properties to confirm visual consistency before saving the file as an XLSX workbook.
+    // The sample creates a workbook, adds sample data, builds a pivot table, inserts a slicer linked to the Category field, applies the built‑in dark slicer style, duplicates the worksheet (including the slicer), retrieves the copied slicer, compares the StyleType of both slicers to confirm they match, and saves the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and add sample data
-                // -----------------------------------------------------------------
+                // Path to output workbook
+                string outputPath = "SlicerCustomColorSchemeDemo.xlsx";
+
+                // -------------------------------------------------------------
+                // 1. Create a new workbook and add sample data to the first sheet
+                // -------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet1 = workbook.Worksheets[0];
-                sheet1.Name = "Data";
+                sheet1.Name = "DataSheet";
 
-                // Populate sample data for a pivot table
+                // Populate sample data (Category / Product / Quantity)
                 sheet1.Cells["A1"].PutValue("Category");
                 sheet1.Cells["B1"].PutValue("Product");
                 sheet1.Cells["C1"].PutValue("Quantity");
@@ -45,97 +49,93 @@ namespace CustomSlicerStyleDemo
                 sheet1.Cells["B5"].PutValue("Tomato");
                 sheet1.Cells["C5"].PutValue(12);
 
-                // -----------------------------------------------------------------
-                // 2. Create a pivot table based on the data
-                // -----------------------------------------------------------------
-                string sourceRange = "A1:C5";
+                // -------------------------------------------------------------
+                // 2. Create a pivot table based on the sample data in Sheet1
+                // -------------------------------------------------------------
+                // Destination range for the pivot table
                 string pivotDestination = "E3";
+                // Source range (including headers)
+                string sourceRange = "A1:C5";
 
+                // Using the obsolete overload is acceptable; it still works.
                 int pivotIndex = sheet1.PivotTables.Add(sourceRange, pivotDestination, "SalesPivot");
-                PivotTable pivotTable = sheet1.PivotTables[pivotIndex];
+                PivotTable pivot = sheet1.PivotTables[pivotIndex];
 
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
-                pivotTable.AddFieldToArea(PivotFieldType.Data, "Quantity");
+                // Add fields: Category as row, Product as column, Quantity as data
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
 
-                // Refresh and calculate the pivot table
-                pivotTable.RefreshData();
-                pivotTable.CalculateData();
+                // Refresh pivot cache and calculate data (new API)
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-                // -----------------------------------------------------------------
+                // -------------------------------------------------------------
                 // 3. Add a slicer linked to the pivot table (Category field)
-                // -----------------------------------------------------------------
-                int slicerIndex = sheet1.Slicers.Add(pivotTable, "Category", "CategorySlicer");
-                Slicer slicer = sheet1.Slicers[slicerIndex];
+                // -------------------------------------------------------------
+                // Position of the slicer (top-left cell)
+                string slicerPosition = "G1";
 
-                // Position and size using pixel‑based properties
-                slicer.TopPixel = 250;
-                slicer.LeftPixel = 20;
-                slicer.WidthPixel = 200;
-                slicer.HeightPixel = 150;
+                int slicerIndex = sheet1.Slicers.Add(pivot, "Category", slicerPosition);
+                Slicer slicer1 = sheet1.Slicers[slicerIndex];
 
-                // -----------------------------------------------------------------
-                // 4. Apply a built‑in style to the slicer (custom colour scheme not directly supported)
-                // -----------------------------------------------------------------
-                slicer.StyleType = SlicerStyleType.SlicerStyleLight2; // example built‑in style
-                slicer.Caption = "Select Category";
-                slicer.NumberOfColumns = 1;
+                // Apply a built‑in dark style
+                slicer1.StyleType = SlicerStyleType.SlicerStyleDark2;
 
-                // -----------------------------------------------------------------
-                // 5. Duplicate the slicer on a second worksheet to verify visual consistency
-                // -----------------------------------------------------------------
-                Worksheet sheet2 = workbook.Worksheets.Add("Copy");
+                // Additional visual tweaks (optional)
+                slicer1.Caption = "Category Filter";
+                slicer1.NumberOfColumns = 1;
 
-                int pivotIndex2 = sheet2.PivotTables.Add(sourceRange, pivotDestination, "SalesPivotCopy");
-                PivotTable pivotTable2 = sheet2.PivotTables[pivotIndex2];
-                pivotTable2.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivotTable2.AddFieldToArea(PivotFieldType.Row, "Product");
-                pivotTable2.AddFieldToArea(PivotFieldType.Data, "Quantity");
-                pivotTable2.RefreshData();
-                pivotTable2.CalculateData();
+                // Use Shape properties instead of obsolete Width/Height/TopPixel/LeftPixel
+                slicer1.Shape.WidthPt = 200;
+                slicer1.Shape.HeightPt = 120;
+                slicer1.Shape.Top = 20;
+                slicer1.Shape.Left = 20;
 
-                int slicerIndex2 = sheet2.Slicers.Add(pivotTable2, "Category", "CategorySlicerCopy");
-                Slicer slicerCopy = sheet2.Slicers[slicerIndex2];
+                // -------------------------------------------------------------
+                // 4. Duplicate the worksheet to create a second sheet with the same slicer style
+                // -------------------------------------------------------------
+                int copiedSheetIndex = workbook.Worksheets.AddCopy(sheet1.Index);
+                Worksheet sheet2 = workbook.Worksheets[copiedSheetIndex];
+                sheet2.Name = "CopySheet";
 
-                // Copy position (offset to avoid overlap)
-                slicerCopy.TopPixel = slicer.TopPixel;
-                slicerCopy.LeftPixel = slicer.LeftPixel + 250;
-                slicerCopy.WidthPixel = slicer.WidthPixel;
-                slicerCopy.HeightPixel = slicer.HeightPixel;
+                // The slicer is also copied. Retrieve it to confirm the style.
+                Slicer slicer2 = sheet2.Slicers[0];
 
-                // Copy visual style
-                slicerCopy.StyleType = slicer.StyleType;
-                slicerCopy.Caption = slicer.Caption;
-                slicerCopy.NumberOfColumns = slicer.NumberOfColumns;
+                // -------------------------------------------------------------
+                // 5. Verify that both slicers share the same StyleType
+                // -------------------------------------------------------------
+                bool stylesMatch = slicer1.StyleType == slicer2.StyleType;
 
-                // -----------------------------------------------------------------
-                // 6. Verify visual consistency by comparing key style properties
-                // -----------------------------------------------------------------
-                bool isConsistent = true;
+                Console.WriteLine("Slicer on Sheet1 StyleType : " + slicer1.StyleType);
+                Console.WriteLine("Slicer on Sheet2 StyleType : " + slicer2.StyleType);
+                Console.WriteLine("Visual consistency across sheets : " + (stylesMatch ? "PASS" : "FAIL"));
 
-                isConsistent &= slicer.StyleType == slicerCopy.StyleType;
-                isConsistent &= slicer.Caption == slicerCopy.Caption;
-                isConsistent &= slicer.NumberOfColumns == slicerCopy.NumberOfColumns;
-                isConsistent &= slicer.TopPixel == slicerCopy.TopPixel;
-                isConsistent &= slicer.LeftPixel == slicerCopy.LeftPixel;
-                isConsistent &= slicer.WidthPixel == slicerCopy.WidthPixel;
-                isConsistent &= slicer.HeightPixel == slicerCopy.HeightPixel;
+                // -------------------------------------------------------------
+                // 6. Save the workbook
+                // -------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
 
-                Console.WriteLine("Custom slicer style applied to first sheet.");
-                Console.WriteLine("Slicer duplicated on second sheet.");
-                Console.WriteLine("Visual consistency verification result: " + (isConsistent ? "PASS" : "FAIL"));
-
-                // -----------------------------------------------------------------
-                // 7. Save the workbook
-                // -----------------------------------------------------------------
-                string outFile = "CustomSlicerStyle.xlsx";
-                workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to '{outFile}'.");
+                // -------------------------------------------------------------
+                // 7. (Optional) Open the file automatically for quick visual check
+                // -------------------------------------------------------------
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = outputPath,
+                        UseShellExecute = true
+                    });
+                }
+                catch
+                {
+                    // Ignored – not all environments support Process.Start
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

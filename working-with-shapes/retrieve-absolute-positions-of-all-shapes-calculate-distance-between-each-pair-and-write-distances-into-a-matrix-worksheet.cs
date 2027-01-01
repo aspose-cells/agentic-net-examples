@@ -1,7 +1,3 @@
-// Title: Generate a Euclidean distance matrix for all shapes in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: how to retrieve absolute row and column of a shape in Aspose.Cells C# | calculate distances between shapes in an Excel file with Aspose.Cells | create a distance matrix worksheet for shapes using Aspose.Cells .NET | write shape distance calculations to a new sheet in Aspose.Cells | iterate all shapes across worksheets and get their positions Aspose.Cells | save workbook after adding a distance matrix sheet Aspose.Cells C#
-// Tags: extract shape absolute coordinates Aspose.Cells | compute Euclidean distance matrix for Excel shapes | populate distance matrix worksheet Aspose.Cells | add analysis sheet with shape distances Aspose.Cells | iterate shapes across multiple worksheets Aspose.Cells | save workbook with new sheet Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,101 +6,119 @@ using Aspose.Cells.Drawing;
 
 namespace ShapeDistanceMatrix
 {
-    // The example loads an existing workbook, gathers each shape's name and absolute row/column positions (UpperLeftRow, UpperLeftColumn) from all worksheets, creates a new sheet named "DistanceMatrix", writes shape names as headers, computes Euclidean distances between every pair of shapes, fills the matrix with these values, and saves the updated workbook.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   0 - path to the input Excel file that contains shapes.
+        ///   1 - (optional) path to the output Excel file. If omitted, the input file will be overwritten.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Paths for input and output workbooks
-            string sourceFile = "InputWorkbook.xlsx";
-            string outputFile = "OutputWorkbook.xlsx";
-
-            // Verify that the source file exists to avoid FileNotFoundException
-            if (!File.Exists(sourceFile))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Source file not found: {sourceFile}");
+                Console.WriteLine("Usage: ShapeDistanceMatrix <input.xlsx> [output.xlsx]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : inputPath;
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook (lifecycle rule: use load)
-                Workbook workbook = new Workbook(sourceFile);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Collect all shapes from all worksheets
-                List<ShapeInfo> shapes = new List<ShapeInfo>();
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Use the first worksheet that contains shapes.
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                ShapeCollection shapes = sourceSheet.Shapes;
+
+                if (shapes == null || shapes.Count == 0)
                 {
-                    foreach (Shape shape in sheet.Shapes)
-                    {
-                        // Retrieve absolute position (row, column). Offsets are omitted for compatibility.
-                        double rowPos = shape.UpperLeftRow;
-                        double colPos = shape.UpperLeftColumn;
+                    Console.WriteLine("No shapes were found in the first worksheet.");
+                    return;
+                }
 
-                        // Store shape information
-                        shapes.Add(new ShapeInfo
-                        {
-                            Name = shape.Name ?? string.Empty,
-                            SheetName = sheet.Name,
-                            Row = rowPos,
-                            Column = colPos
-                        });
+                // Collect absolute positions (TopToCorner, LeftToCorner) for each shape.
+                List<(int Top, int Left)> positions = new List<(int, int)>();
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape shape = shapes[i];
+                    int left = shape.LeftToCorner;
+                    int top = shape.TopToCorner;
+                    positions.Add((top, left));
+                    Console.WriteLine($"Shape {i}: Top={top}px, Left={left}px");
+                }
+
+                int count = positions.Count;
+                double[,] distanceMatrix = new double[count, count];
+
+                // Compute Euclidean distances between each pair of shapes.
+                for (int i = 0; i < count; i++)
+                {
+                    distanceMatrix[i, i] = 0.0;
+                    for (int j = i + 1; j < count; j++)
+                    {
+                        int dx = positions[i].Left - positions[j].Left;
+                        int dy = positions[i].Top - positions[j].Top;
+                        double distance = Math.Sqrt(dx * dx + dy * dy);
+                        distanceMatrix[i, j] = distance;
+                        distanceMatrix[j, i] = distance; // symmetric
                     }
                 }
 
-                // Prepare a new worksheet for the distance matrix
-                int newSheetIndex = workbook.Worksheets.Add();
-                Worksheet matrixSheet = workbook.Worksheets[newSheetIndex];
-                matrixSheet.Name = "DistanceMatrix";
-
-                // Write header (shape names) in first row and first column
-                for (int i = 0; i < shapes.Count; i++)
+                // Create (or replace) a worksheet to hold the matrix.
+                const string matrixSheetName = "ShapeDistances";
+                Worksheet matrixSheet = workbook.Worksheets[matrixSheetName];
+                if (matrixSheet != null)
                 {
-                    // Column headers (first row, starting from column B)
-                    matrixSheet.Cells[0, i + 1].PutValue(shapes[i].Name);
-                    // Row headers (first column, starting from row 2)
-                    matrixSheet.Cells[i + 1, 0].PutValue(shapes[i].Name);
+                    // Clear existing content if the sheet already exists.
+                    matrixSheet.Cells.Clear();
+                }
+                else
+                {
+                    int newIndex = workbook.Worksheets.Add();
+                    matrixSheet = workbook.Worksheets[newIndex];
+                    matrixSheet.Name = matrixSheetName;
                 }
 
-                // Calculate Euclidean distances and fill the matrix
-                for (int i = 0; i < shapes.Count; i++)
+                // Write header row and column (shape indices starting from 1)
+                Cells cells = matrixSheet.Cells;
+                for (int i = 0; i < count; i++)
                 {
-                    for (int j = 0; j < shapes.Count; j++)
-                    {
-                        double distance = i == j ? 0.0 :
-                            Math.Sqrt(
-                                Math.Pow(shapes[i].Row - shapes[j].Row, 2) +
-                                Math.Pow(shapes[i].Column - shapes[j].Column, 2));
+                    cells[i + 1, 0].PutValue($"S{i + 1}");
+                    cells[0, i + 1].PutValue($"S{i + 1}");
+                }
 
-                        // Write distance to cell (row i+2, column j+2) because of headers
-                        matrixSheet.Cells[i + 1, j + 1].PutValue(distance);
+                // Fill the distance values
+                for (int i = 0; i < count; i++)
+                {
+                    for (int j = 0; j < count; j++)
+                    {
+                        cells[i + 1, j + 1].PutValue(distanceMatrix[i, j]);
                     }
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputFile);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
+                // Auto‑fit columns for better readability
+                matrixSheet.AutoFitColumns();
 
-                // Save the workbook (lifecycle rule: use save)
-                workbook.Save(outputFile);
-                Console.WriteLine($"Distance matrix saved to {outputFile}");
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Distance matrix written to worksheet \"{matrixSheetName}\" and saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-
-        // Helper class to store shape position information
-        private class ShapeInfo
-        {
-            public string Name { get; set; } = string.Empty;
-            public string SheetName { get; set; } = string.Empty;
-            public double Row { get; set; }      // Absolute row position
-            public double Column { get; set; }   // Absolute column position
         }
     }
 }

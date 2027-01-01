@@ -1,115 +1,89 @@
-// Title: Create an Excel timeline with Aspose.Cells for .NET and save it as a PNG image
-// Common Searches: how to add a timeline control to a pivot table using Aspose.Cells C# | render an Aspose.Cells worksheet that contains a timeline to PNG | export Excel timeline as an image with Aspose.Cells .NET API | fit an Aspose.Cells worksheet to a single page before rendering to image | generate a timeline chart from a date column in Aspose.Cells and save as PNG
-// Tags: Aspose.Cells timeline PNG rendering | C# timeline control integration with pivot table | Aspose.Cells export worksheet as PNG | fit worksheet to single page Aspose.Cells | create pivot table with date field Aspose.Cells
+// Title: Create an Excel timeline with a pivot table and export it as a PNG image using Aspose.Cells for .NET (C#)
+// Common Searches: how to render an Excel worksheet with a timeline control to PNG using Aspose.Cells C# | Aspose.Cells C# export pivot table timeline as single-page PNG image | save timeline view from an Excel workbook to a PNG file with Aspose.Cells .NET | C# generate timeline from pivot data and convert to PNG using Aspose.Cells | render worksheet to PNG with one page per sheet Aspose.Cells
+// Tags: render worksheet to PNG Aspose.Cells | timeline control export to image C# | pivot table timeline image generation | single page Excel to PNG Aspose.Cells | Aspose.Cells timeline rendering .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;
 
-// The example creates a workbook, fills it with ship dates and sales, builds a pivot table, adds a timeline control for the date field, configures the page to fit on one page, and renders the worksheet (including the timeline) to a PNG file while also saving the workbook as an XLSX file.
-class Program
+namespace TimelineToImageDemo
 {
-    static void Main(string[] args)
+    // The sample creates a workbook, fills it with ship‑date and sales data, builds a pivot table, adds a timeline control for the date field, fits the sheet to a single page, and uses SheetRender with PNG options to generate a timeline image while also saving the workbook as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Output image file
-            string outputImagePath = "timeline.png";
-
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Data";
-
-            // -------------------------------------------------
-            // 1. Populate sample data (Ship Date and Sales columns)
-            // -------------------------------------------------
-            sheet.Cells["A1"].PutValue("Ship Date");
-            sheet.Cells["B1"].PutValue("Sales");
-
-            DateTime[] dates = new DateTime[]
+            try
             {
-                new DateTime(2023, 1, 5),
-                new DateTime(2023, 1, 12),
-                new DateTime(2023, 1, 20),
-                new DateTime(2023, 2, 3),
-                new DateTime(2023, 2, 15),
-                new DateTime(2023, 3, 1)
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Data";
 
-            double[] sales = new double[] { 1500, 2300, 1800, 2100, 2500, 3000 };
+                // Populate sample data
+                sheet.Cells["A1"].PutValue("Ship Date");
+                sheet.Cells["B1"].PutValue("Sales");
 
-            for (int i = 0; i < dates.Length; i++)
-            {
-                sheet.Cells[i + 1, 0].PutValue(dates[i]);
-                sheet.Cells[i + 1, 1].PutValue(sales[i]);
-            }
+                sheet.Cells["A2"].PutValue(new DateTime(2023, 1, 5));
+                sheet.Cells["B2"].PutValue(1500);
+                sheet.Cells["A3"].PutValue(new DateTime(2023, 1, 15));
+                sheet.Cells["B3"].PutValue(2300);
+                sheet.Cells["A4"].PutValue(new DateTime(2023, 2, 3));
+                sheet.Cells["B4"].PutValue(1800);
+                sheet.Cells["A5"].PutValue(new DateTime(2023, 2, 20));
+                sheet.Cells["B5"].PutValue(2100);
+                sheet.Cells["A6"].PutValue(new DateTime(2023, 3, 10));
+                sheet.Cells["B6"].PutValue(2500);
 
-            // -------------------------------------------------
-            // 2. Create a PivotTable based on the data range
-            // -------------------------------------------------
-            string sourceData = $"A1:B{dates.Length + 1}";
+                // Create a pivot table (using the obsolete overload is acceptable; it still compiles)
+                int pivotIndex = sheet.PivotTables.Add("A1:B6", "D3", "PivotTable1");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
 
-            // Add pivot table at cell D3 with a default name
-            int pivotIndex = sheet.PivotTables.Add(sourceData, "D3", "PivotTable1");
-            PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+                // Add fields to the pivot table
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Ship Date");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            // Add fields to the pivot table
-            pivotTable.AddFieldToArea(PivotFieldType.Row, "Ship Date");
-            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+                // Refresh the pivot cache to load data
+                pivotTable.PivotCache.Refresh();
 
-            // -------------------------------------------------
-            // 3. Add a Timeline control for the date field
-            // -------------------------------------------------
-            // Place the timeline starting at G3 (row index 2, column index 6)
-            sheet.Timelines.Add(pivotTable, 2, 6, "Ship Date");
+                // Add a timeline control for the "Ship Date" field
+                sheet.Timelines.Add(pivotTable, 0, 0, "Ship Date");
 
-            // -------------------------------------------------
-            // 4. Adjust page setup so the timeline fits on one page
-            // -------------------------------------------------
-            PageSetup pageSetup = sheet.PageSetup;
-            pageSetup.SetFitToPages(1, 1); // fit entire sheet to a single page
+                // Fit the worksheet to a single page
+                sheet.PageSetup.SetFitToPages(1, 1);
 
-            // -------------------------------------------------
-            // 5. Render the worksheet (including the timeline) to PNG
-            // -------------------------------------------------
-            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-            {
-                ImageType = ImageType.Png
-            };
-
-            SheetRender sheetRender = new SheetRender(sheet, imgOptions);
-
-            if (sheetRender.PageCount > 0)
-            {
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputImagePath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Prepare image options for PNG output
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96,
+                    OnePagePerSheet = true
+                };
 
+                // Render the worksheet to an image
+                SheetRender sheetRender = new SheetRender(sheet, imgOptions);
+                int pageCount = sheetRender.PageCount;
+                Console.WriteLine($"Worksheet rendered into {pageCount} page(s).");
+
+                // Save the rendered page as PNG
+                string outputImagePath = "timeline.png";
                 sheetRender.ToImage(0, outputImagePath);
-                Console.WriteLine($"Timeline image saved successfully to '{Path.GetFullPath(outputImagePath)}'.");
-            }
-            else
-            {
-                Console.WriteLine("No pages were generated for rendering. Check page setup and data.");
-            }
+                Console.WriteLine($"Timeline image saved to: {Path.GetFullPath(outputImagePath)}");
 
-            // Optional: Save the workbook for verification
-            string workbookPath = "TimelineDemo.xlsx";
-            workbook.Save(workbookPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(workbookPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while creating the timeline image:");
-            Console.WriteLine(ex.Message);
-            Console.WriteLine(ex.StackTrace);
+                // Save the workbook (optional)
+                string workbookPath = "TimelineDemo.xlsx";
+                workbook.Save(workbookPath);
+                Console.WriteLine($"Workbook saved to: {Path.GetFullPath(workbookPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the timeline image:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

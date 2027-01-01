@@ -1,87 +1,108 @@
-// Title: Copy a VBA macro from a template workbook to multiple Excel files using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy VBA macro from a template to several workbooks | how to add a macro-enabled VBA project to multiple Excel files in a loop with Aspose.Cells | batch copy chart‑generating macro to .xlsx files and save as .xlsm using C# | preserve VBA project while copying worksheets with Aspose.Cells .NET | automate creation of macro‑enabled workbooks for many files using Aspose.Cells
-// Tags: copy VBA macro Aspose.Cells C# | add VBA project to existing workbook Aspose.Cells | generate Xlsm from Xlsx Aspose.Cells | batch process workbooks with VBA project Aspose.Cells | preserve VBA when copying worksheets Aspose.Cells
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example loads a macro‑enabled .xlsm template, iterates over a list of target .xlsx workbooks, creates a new workbook that inherits the VBA project from the template, clears default sheets, copies each worksheet from the target workbook, and saves the combined result as a macro‑enabled .xlsm file.
-class MacroCopyExample
+namespace AsposeCellsMacroCopy
 {
-    static void Main()
+    class Program
     {
-        // Path to the template workbook that contains the macro (must be a macro‑enabled file)
-        string templatePath = "TemplateWithMacro.xlsm";
+        /// <summary>
+        /// Copies all VBA modules (including standard, class, designer, and userform modules) 
+        /// from a source workbook (template) to a destination workbook.
+        /// </summary>
+        /// <param name="source">Workbook that contains the macro to be copied.</param>
+        /// <param name="dest">Workbook that will receive the macro.</param>
+        private static void CopyVbaModules(Workbook source, Workbook dest)
+        {
+            // Ensure both workbooks have a VBA project (the destination will be saved as .xlsm later)
+            VbaProject srcProject = source.VbaProject;
+            VbaProject dstProject = dest.VbaProject;
 
-        // Verify that the template file exists
-        if (!File.Exists(templatePath))
-        {
-            Console.WriteLine($"Template file not found: {templatePath}");
-            return;
-        }
-
-        // List of target workbook file paths (can be .xlsx or any other supported format)
-        List<string> targetPaths = new List<string>
-        {
-            "Target1.xlsx",
-            "Target2.xlsx",
-            "Target3.xlsx"
-        };
-
-        // Load the template workbook once (it contains the VBA project)
-        Workbook templateWb;
-        try
-        {
-            templateWb = new Workbook(templatePath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load template workbook: {ex.Message}");
-            return;
-        }
-
-        // Process each target workbook
-        foreach (string targetPath in targetPaths)
-        {
-            if (!File.Exists(targetPath))
+            // Iterate through each module in the source project
+            foreach (VbaModule srcModule in srcProject.Modules)
             {
-                Console.WriteLine($"Target file not found: {targetPath}");
-                continue;
-            }
+                // Add a new module of the same type and name to the destination project
+                int newIndex = dstProject.Modules.Add(srcModule.Type, srcModule.Name);
+                VbaModule dstModule = dstProject.Modules[newIndex];
 
-            try
-            {
-                // Load the target workbook (no macro needed at load time)
-                Workbook targetWb = new Workbook(targetPath);
+                // Copy the VBA source code
+                dstModule.Codes = srcModule.Codes;
 
-                // Create a new workbook and copy the template (preserves the VBA project)
-                Workbook resultWb = new Workbook();
-                templateWb.Copy(resultWb);
-
-                // Remove existing worksheets from the copy
-                resultWb.Worksheets.Clear();
-
-                // Copy worksheets from the target workbook into the result workbook
-                foreach (Worksheet ws in targetWb.Worksheets)
+                // If the module is a Designer (userform) we also need to copy its binary storage
+                if (srcModule.Type == VbaModuleType.Designer)
                 {
-                    // Add a copy of each worksheet by name
-                    resultWb.Worksheets.AddCopy(ws.Name);
+                    byte[] designerData = srcProject.Modules.GetDesignerStorage(srcModule.Name);
+                    if (designerData != null && designerData.Length > 0)
+                    {
+                        dstProject.Modules.AddDesignerStorage(srcModule.Name, designerData);
+                    }
                 }
-
-                // Determine the output file name (save as macro‑enabled .xlsm)
-                string outputPath = Path.ChangeExtension(targetPath, ".xlsm");
-
-                // Save the result workbook with the copied macro
-                resultWb.Save(outputPath, SaveFormat.Xlsm);
-
-                Console.WriteLine($"Successfully created: {outputPath}");
             }
-            catch (Exception ex)
+        }
+
+        static void Main(string[] args)
+        {
+            // -----------------------------------------------------------------
+            // Configuration – adjust these paths to match your environment.
+            // -----------------------------------------------------------------
+            // Path to the macro‑enabled template workbook (must be .xlsm)
+            string templatePath = @"TemplateWithChartMacro.xlsm";
+
+            // Folder that contains the target workbooks (they can be .xlsx or .xlsm)
+            string targetFolder = @"TargetWorkbooks";
+
+            // Output folder where the modified workbooks will be saved
+            string outputFolder = @"OutputWorkbooks";
+
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Validate template file existence
+            if (!File.Exists(templatePath))
             {
-                Console.WriteLine($"Error processing '{targetPath}': {ex.Message}");
+                Console.WriteLine($"Template workbook not found: {templatePath}");
+                return;
             }
+
+            // Load the template workbook once (contains the macro)
+            Workbook templateWorkbook = new Workbook(templatePath);
+
+            // Get all files in the target folder with Excel extensions
+            string[] targetFiles = Directory.GetFiles(targetFolder, "*.*", SearchOption.TopDirectoryOnly);
+            string[] excelExtensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb" };
+
+            foreach (string targetPath in targetFiles)
+            {
+                if (Array.IndexOf(excelExtensions, Path.GetExtension(targetPath).ToLower()) < 0)
+                    continue; // skip non‑Excel files
+
+                try
+                {
+                    Console.WriteLine($"Processing: {Path.GetFileName(targetPath)}");
+
+                    // Load the target workbook
+                    Workbook targetWorkbook = new Workbook(targetPath);
+
+                    // Copy VBA modules from the template to the target workbook
+                    CopyVbaModules(templateWorkbook, targetWorkbook);
+
+                    // Determine output file name – always save as macro‑enabled .xlsm
+                    string outputFileName = Path.GetFileNameWithoutExtension(targetPath) + "_WithMacro.xlsm";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                    // Save the modified workbook as .xlsm to preserve the macro
+                    targetWorkbook.Save(outputPath, SaveFormat.Xlsm);
+
+                    Console.WriteLine($"Saved macro‑enabled workbook to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{targetPath}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Macro copy operation completed.");
         }
     }
 }

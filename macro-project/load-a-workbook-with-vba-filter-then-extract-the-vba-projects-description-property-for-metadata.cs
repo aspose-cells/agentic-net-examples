@@ -1,42 +1,80 @@
-// Title: Load an XLSM workbook and read the VBA project name with Aspose.Cells for .NET (C#)
-// Common Searches: C# how to read VBA project name from an .xlsm file using Aspose.Cells | Aspose.Cells retrieve VBA project information from a macro-enabled workbook in .NET | example code to get VBA project name from Excel macro file with Aspose.Cells C# | check if VBA project exists and obtain its name using Aspose.Cells library | load macro-enabled workbook and access VbaProject.Name property in C#
-// Tags: Aspose.Cells load macro-enabled workbook | C# read VBA project name Aspose.Cells | VbaProject.Name property extraction | handle missing VBA project Aspose.Cells | extract VBA metadata from XLSM using .NET
+// Title: Extract VBA project name and metadata from an XLSM workbook using Aspose.Cells for .NET
+// Common Searches: how to get VBA project name from an xlsm file with Aspose.Cells in C# | retrieve VBA project signed status and protection flags using Aspose.Cells .NET | list all VBA modules in a macro‑enabled workbook with Aspose.Cells | read VBA project description property from a workbook using Aspose.Cells API | load VBA project from xlsm and display module count with Aspose.Cells for C#
+// Tags: vba project name extraction Aspose.Cells | vba project signed status check Aspose.Cells | enumerate vba modules Aspose.Cells | load xlsm workbook with VBA Aspose.Cells | vba project metadata retrieval .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The sample verifies the XLSM file exists, loads it with Aspose.Cells, checks for a VBA project, and prints the VbaProject.Name value or a message when no VBA project is present.
-class Program
+namespace AsposeCellsVbaMetadata
 {
-    static void Main()
+    // The example loads a macro‑enabled XLSM workbook with Aspose.Cells, accesses its VbaProject, extracts the project name as a description, and reads additional metadata such as signed status, protection flags, and module count, then prints the information and optionally lists each module's name and type.
+    class Program
     {
-        const string inputPath = "InputWorkbook.xlsm";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Determine the input workbook path.
+            string workbookPath = args.Length > 0 ? args[0] : "SampleWithVba.xlsm";
 
-        try
-        {
-            // Load the workbook (VBA project is loaded automatically if present)
-            Workbook workbook = new Workbook(inputPath);
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
 
-            // Extract the VBA project's name (if a VBA project exists)
-            string vbaInfo = workbook.VbaProject != null
-                ? $"VBA Project Name: {workbook.VbaProject.Name}"
-                : "No VBA project found";
+            try
+            {
+                // Load the workbook. Aspose.Cells automatically loads the VBA project
+                // for macro‑enabled files (xlsm, xlsb, etc.).
+                Workbook workbook = new Workbook(workbookPath);
 
-            Console.WriteLine(vbaInfo);
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
+                }
+
+                // Extract the description metadata.
+                // Aspose.Cells does not expose a dedicated "Description" property,
+                // but the VBA project name is commonly used as its description.
+                string description = vbaProject.Name ?? "(no name)";
+
+                // Additional useful metadata (optional).
+                bool isSigned = vbaProject.IsSigned;
+                bool isLockedForView = vbaProject.IsLockedForView;
+                bool isProtected = vbaProject.IsProtected;
+                int moduleCount = vbaProject.Modules.Count;
+
+                // Output the extracted information.
+                Console.WriteLine("=== VBA Project Metadata ===");
+                Console.WriteLine($"File: {Path.GetFileName(workbookPath)}");
+                Console.WriteLine($"Description (Project Name): {description}");
+                Console.WriteLine($"Is Signed: {isSigned}");
+                Console.WriteLine($"Is Valid Signed: {vbaProject.IsValidSigned}");
+                Console.WriteLine($"Is Locked For View: {isLockedForView}");
+                Console.WriteLine($"Is Protected: {isProtected}");
+                Console.WriteLine($"Number of Modules: {moduleCount}");
+
+                // List module names (optional, helps verify the project was loaded).
+                if (moduleCount > 0)
+                {
+                    Console.WriteLine("Modules:");
+                    for (int i = 0; i < moduleCount; i++)
+                    {
+                        VbaModule module = vbaProject.Modules[i];
+                        Console.WriteLine($"  - {module.Name} (Type: {module.Type})");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

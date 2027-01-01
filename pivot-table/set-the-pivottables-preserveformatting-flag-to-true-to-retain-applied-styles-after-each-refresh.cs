@@ -1,55 +1,89 @@
-// Title: Set PivotTable PreserveFormatting to true in Aspose.Cells for .NET (C#) to keep styles after refresh
-// Common Searches: Aspose.Cells C# how to keep pivot table formatting after refresh | set PreserveFormatting property on a PivotTable using Aspose.Cells .NET | retain Excel pivot table styles when refreshing with Aspose.Cells library | C# code to enable PreserveFormatting for a PivotTable in a workbook | Aspose.Cells preserve pivot table formatting on workbook save
-// Tags: Aspose.Cells PreserveFormatting pivot table | C# set pivot table formatting flag | Excel workbook pivot table style retention | Aspose.Cells PivotTable refresh formatting | preserve pivot table styles .NET
+// Title: Set PreserveFormatting on an Aspose.Cells PivotTable in C# to retain styles after each refresh
+// Common Searches: Aspose.Cells C# keep pivot table style after RefreshData | set PreserveFormatting true on PivotTable using Aspose.Cells .NET | prevent formatting loss when updating pivot cache in Aspose.Cells | C# Aspose.Cells preserve cell formatting on pivot table refresh | use PreserveCellFormattingOnUpdate alternative in Aspose.Cells
+// Tags: Aspose.Cells PreserveFormatting pivot table | C# pivot table style retention Aspose.Cells | refresh pivot cache keep formatting Aspose.Cells | Aspose.Cells PivotTableStyleType application | save workbook with preserved pivot formatting Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// Loads an existing Excel workbook, accesses the first PivotTable, sets its PreserveFormatting property to true so that applied styles survive each refresh, and saves the updated file.
+// The example creates a workbook, populates sample data, adds a PivotTable, applies a built‑in style, enables the PreserveFormatting flag to keep the style after refreshes, refreshes and recalculates the pivot data, and saves the file as an XLSX document.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // -----------------------------------------------------------------
+            // 2. Populate sample data for the pivot table.
+            // -----------------------------------------------------------------
+            // Header row
+            cells[0, 0].PutValue("Category");
+            cells[0, 1].PutValue("Year");
+            cells[0, 2].PutValue("Amount");
+
+            // Data rows
+            string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit", "Vegetable" };
+            int[] years = { 2020, 2021, 2020, 2021, 2022, 2022 };
+            double[] amounts = { 50, 60, 70, 80, 90, 100 };
+
+            for (int i = 0; i < categories.Length; i++)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                cells[i + 1, 0].PutValue(categories[i]);
+                cells[i + 1, 1].PutValue(years[i]);
+                cells[i + 1, 2].PutValue(amounts[i]);
             }
 
-            // Load the workbook containing a PivotTable
-            Workbook workbook = new Workbook(inputPath);
+            // -----------------------------------------------------------------
+            // 3. Add a pivot table based on the data range.
+            // -----------------------------------------------------------------
+            PivotTableCollection pivots = sheet.PivotTables;
+            // Data range A1:C7 (including header row)
+            int pivotIndex = pivots.Add("=Sheet1!A1:C7", "E3", "DemoPivot");
+            PivotTable pivot = pivots[pivotIndex];
 
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
+            // -----------------------------------------------------------------
+            // 4. Configure the pivot fields.
+            // -----------------------------------------------------------------
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-            // Ensure the worksheet contains at least one PivotTable
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No PivotTables found in the worksheet.");
-                return;
-            }
+            // -----------------------------------------------------------------
+            // 5. Apply a built‑in style to the pivot table.
+            // -----------------------------------------------------------------
+            pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-            // Retrieve the first PivotTable
-            PivotTable pivotTable = worksheet.PivotTables[0];
+            // -----------------------------------------------------------------
+            // 6. Set PreserveFormatting flag to true so that styles survive refreshes.
+            // -----------------------------------------------------------------
+            // NOTE: This property is marked obsolete in newer versions but still works.
+            // The modern alternative is PreserveCellFormattingOnUpdate.
+            pivot.PreserveFormatting = true;
 
-            // Preserve formatting after each refresh
-            pivotTable.PreserveFormatting = true;
+            // -----------------------------------------------------------------
+            // 7. Refresh the pivot cache and recalculate the pivot data.
+            // -----------------------------------------------------------------
+            pivot.RefreshData();
+            pivot.CalculateData();
 
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            // -----------------------------------------------------------------
+            // 8. Save the workbook.
+            // -----------------------------------------------------------------
+            string outputPath = "PivotPreserveFormattingDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Any unexpected error is reported to the console.
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

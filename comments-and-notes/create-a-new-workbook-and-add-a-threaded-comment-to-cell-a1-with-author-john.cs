@@ -1,11 +1,11 @@
-// Title: Create a new workbook and add a threaded comment authored by John to cell A1 using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells add a threaded comment to cell A1 | how to set a threaded comment author in an Aspose.Cells workbook | Aspose.Cells .NET create new Excel file with threaded notes | programmatically add a threaded comment with author John using Aspose.Cells | save workbook after inserting a threaded comment with Aspose.Cells C#
-// Tags: add threaded comment to cell Aspose.Cells C# | threaded comment author configuration Aspose.Cells | create new workbook with threaded notes .NET | Aspose.Cells save workbook as xlsx with comments | Worksheet.Comments AddThreadedComment API
+// Title: Add a threaded comment authored by John to cell A1 in a new workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add threaded comment to a specific cell with custom author | How to create a workbook and insert a threaded comment by John using Aspose.Cells | Set threaded comment author in Aspose.Cells .NET example | Saving an Excel file with threaded comments using Aspose.Cells C# | Threaded comment API Aspose.Cells add comment to A1
+// Tags: add threaded comment Aspose.Cells C# | threaded comment author Aspose.Cells | create workbook with comments Aspose.Cells | save workbook as xlsx Aspose.Cells | threaded comment API .NET
 
 using System;
 using Aspose.Cells;
 
-// The example demonstrates how to instantiate a Workbook, define a threaded comment author named John, add a threaded comment to cell A1, display the comment details, and save the workbook as an .xlsx file using Aspose.Cells for .NET.
+// The sample creates a new Workbook, registers a threaded comment author named John, adds a threaded comment authored by John to cell A1 on the first worksheet, and saves the workbook as 'ThreadedCommentDemo.xlsx' in XLSX format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -18,33 +18,24 @@ class Program
             // Access the first worksheet
             Worksheet worksheet = workbook.Worksheets[0];
 
-            // Add a threaded comment author named "John"
-            int authorIndex = workbook.Worksheets.ThreadedCommentAuthors.Add("John", "", "");
-            ThreadedCommentAuthor johnAuthor = workbook.Worksheets.ThreadedCommentAuthors[authorIndex];
+            // Add a threaded comment author named John
+            // Parameters: name, userId (email or any identifier), providerId (optional, can be any string)
+            int authorId = workbook.Worksheets.ThreadedCommentAuthors.Add("John", "john@example.com", "1");
+            ThreadedCommentAuthor johnAuthor = workbook.Worksheets.ThreadedCommentAuthors[authorId];
 
             // Add a threaded comment to cell A1 (row 0, column 0)
-            worksheet.Comments.AddThreadedComment(0, 0, "This is a threaded comment by John.", johnAuthor);
-
-            // Retrieve the comment to demonstrate that it was added
-            Comment comment = worksheet.Comments[0];
-            ThreadedComment threadedComment = comment.ThreadedComments[0];
-
-            // Get the cell name from row and column indices
-            string cellName = CellsHelper.CellIndexToName(comment.Row, comment.Column);
-
-            Console.WriteLine($"Threaded comment added to {cellName}:");
-            Console.WriteLine($"  Author: {threadedComment.Author.Name}");
-            Console.WriteLine($"  Text  : {threadedComment.Notes}");
+            // Parameters: row index, column index, comment text, author object
+            worksheet.Comments.AddThreadedComment(0, 0, "This is a threaded comment from John.", johnAuthor);
 
             // Save the workbook
             string outputPath = "ThreadedCommentDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred while creating the threaded comment:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

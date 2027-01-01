@@ -1,77 +1,68 @@
-// Title: Insert a picture anchored to cell A1 in an existing workbook and save it as XLSX using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells insert picture into specific cell and export workbook to XLSX | How to anchor an image to cell A1 using Aspose.Cells ShapeCollection AddPicture | Load existing Excel file and add picture linked to a cell with Aspose.Cells for .NET | Aspose.Cells AddPicture overload to place image in cell A1 and save as xlsx | Insert image into first worksheet cell programmatically with Aspose.Cells C#
-// Tags: Aspose.Cells AddPicture anchored to cell | insert image into worksheet cell C# | save workbook as XLSX Aspose.Cells | load existing workbook Aspose.Cells | ShapeCollection picture insertion C#
+// Title: Insert a picture into cell A1 of an existing XLSX workbook using Aspose.Cells for .NET and save the file
+// Common Searches: Aspose.Cells C# add picture to cell A1 from file stream | Insert image anchored to a specific cell in an existing workbook with Aspose.Cells | Save workbook as XLSX after adding a picture shape in .NET | C# Aspose.Cells set alternative text for inserted picture | Load workbook, add picture to A1, and export to XLSX using Aspose.Cells
+// Tags: add picture to worksheet cell Aspose.Cells | anchor image to cell A1 C# | save workbook as xlsx after inserting shape | picture shape from file stream Aspose.Cells | set alternative text for picture Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace AsposeCellsPictureInsert
+// The example loads an existing XLSX workbook, checks that both the workbook and a PNG image exist, inserts the image as a picture shape anchored to cell A1 using the AddPicture overload with a file stream, optionally assigns alternative text, and then saves the modified workbook as a new XLSX file.
+class Program
 {
-    // The example validates file paths, loads an existing workbook, accesses the first worksheet's ShapeCollection, inserts an image stream into cell A1 by using the AddPicture overload with identical top‑left and bottom‑right cell indices, and then saves the modified workbook as an XLSX file.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        // Paths – adjust as needed or pass via command‑line arguments
+        string workbookPath = "input.xlsx";
+        string picturePath = "picture.png";
+        string outputPath = "output.xlsx";
+
+        // Verify that the source files exist
+        if (!File.Exists(workbookPath))
         {
-            // Expected arguments:
-            // args[0] - path to the source workbook (must exist)
-            // args[1] - path to the image file to insert (must exist)
-            // args[2] - path where the resulting workbook will be saved (will be overwritten if exists)
+            Console.Error.WriteLine($"Error: Workbook file not found at \"{workbookPath}\".");
+            return;
+        }
 
-            if (args.Length != 3)
+        if (!File.Exists(picturePath))
+        {
+            Console.Error.WriteLine($"Error: Picture file not found at \"{picturePath}\".");
+            return;
+        }
+
+        try
+        {
+            // Load the existing workbook
+            Workbook workbook = new Workbook(workbookPath);
+
+            // Work with the first worksheet (index 0)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Obtain the shape collection for the worksheet
+            ShapeCollection shapes = worksheet.Shapes;
+
+            // Add the picture anchored to cell A1 (row 0, column 0)
+            // Using the overload: AddPicture(int topRow, int leftColumn, int bottomRow, int rightColumn, Stream stream)
+            using (FileStream pictureStream = new FileStream(picturePath, FileMode.Open, FileAccess.Read))
             {
-                Console.WriteLine("Usage: AsposeCellsPictureInsert <workbookPath> <imagePath> <outputPath>");
-                return;
+                Picture picture = shapes.AddPicture(
+                    topRow: 0,          // Upper‑left row (A1)
+                    leftColumn: 0,      // Upper‑left column (A1)
+                    bottomRow: 0,       // Lower‑right row (same cell to anchor)
+                    rightColumn: 0,     // Lower‑right column (same cell to anchor)
+                    stream: pictureStream);
+
+                // Optional: set a descriptive alternative text
+                picture.AlternativeText = "Picture linked to cell A1";
             }
 
-            string workbookPath = args[0];
-            string imagePath = args[1];
-            string outputPath = args[2];
-
-            // Validate input workbook
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
-                return;
-            }
-
-            // Validate image file
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"Error: Image file not found at '{imagePath}'.");
-                return;
-            }
-
-            try
-            {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(workbookPath);
-                Worksheet worksheet = workbook.Worksheets[0]; // work with the first worksheet
-
-                // Get the shape collection of the worksheet
-                ShapeCollection shapes = worksheet.Shapes;
-
-                // Insert the picture anchored to cell A1 (row 0, column 0)
-                // Using the overload that specifies top-left and bottom-right cell indices.
-                // By setting both top/bottom rows and left/right columns to the same cell,
-                // the picture will be linked to that single cell.
-                using (FileStream imageStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
-                {
-                    // topRow, leftColumn, bottomRow, rightColumn, stream
-                    shapes.AddPicture(0, 0, 0, 0, imageStream);
-                }
-
-                // Save the workbook as XLSX
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            // Save the modified workbook as XLSX
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"An exception occurred: {ex.Message}");
         }
     }
 }

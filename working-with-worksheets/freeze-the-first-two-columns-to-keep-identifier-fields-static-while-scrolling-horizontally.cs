@@ -1,48 +1,55 @@
-// Title: Freeze the first two columns of an Excel worksheet using Aspose.Cells in C#
-// Common Searches: c# aspose.cells freeze first two columns without freezing rows | how to lock columns A and B in an Excel file using Aspose.Cells FreezePanes | example of keeping identifier columns static while scrolling horizontally with Aspose.Cells | aspose.cells freeze panes to prevent horizontal scroll from moving first columns | c# code to freeze columns only in a workbook using Aspose.Cells
-// Tags: Aspose.Cells FreezePanes column freeze | C# Excel column freeze with Aspose | static identifier columns Aspose.Cells | horizontal scrolling column lock Excel | freeze columns A B Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace FreezeFirstTwoColumnsDemo
 {
-    // The sample loads an existing workbook, accesses the first worksheet, and calls FreezePanes(0, 2, 0, 2) to freeze columns A and B while leaving rows unfrozen, then saves the updated file.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
-
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
-
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
                 // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "Data";
 
-                // Freeze the first two columns (A and B). No rows are frozen.
-                // Parameters: row, column, totalRows, totalColumns
-                sheet.FreezePanes(0, 2, 0, 2);
+                // Populate sample data (identifiers in first two columns)
+                Cells cells = worksheet.Cells;
+                cells["A1"].PutValue("ID");
+                cells["B1"].PutValue("Code");
+                cells["C1"].PutValue("Name");
+                cells["D1"].PutValue("Quantity");
+                cells["E1"].PutValue("Price");
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                for (int i = 2; i <= 20; i++)
+                {
+                    cells[$"A{i}"].PutValue(i - 1);                     // ID
+                    cells[$"B{i}"].PutValue($"C{i - 1:D3}");           // Code
+                    cells[$"C{i}"].PutValue($"Item {i - 1}");          // Name
+                    cells[$"D{i}"].PutValue((i - 1) * 10);             // Quantity
+                    cells[$"E{i}"].PutValue((i - 1) * 1.5);            // Price
+                }
+
+                // Freeze the first two columns (A and B) so they stay visible while scrolling horizontally.
+                // Freeze at cell C1 (column index 2) with 0 frozen rows and 2 frozen columns.
+                worksheet.FreezePanes("C1", 0, 2);
+                // Alternatively, using the integer overload:
+                // worksheet.FreezePanes(0, 2, 0, 2);
+
+                // Save the workbook to a file
+                string outputPath = "FreezeFirstTwoColumns.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The first two columns are frozen. Open the file to verify.");
             }
             catch (Exception ex)
             {
-                // Catch any runtime exceptions and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

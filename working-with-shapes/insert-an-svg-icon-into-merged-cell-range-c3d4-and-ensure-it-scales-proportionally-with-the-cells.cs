@@ -1,55 +1,62 @@
-// Title: How to add an SVG icon to a merged cell range (C3:D4) and keep it proportional with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# insert SVG into merged cells and maintain aspect ratio | scale picture with MoveAndSize placement in a merged range using Aspose.Cells | add SVG file to cell range C3:D4 in Excel with Aspose.Cells .NET | merge cells and embed scalable SVG icon using Aspose.Cells API | C# Aspose.Cells picture placement type MoveAndSize for merged cells
-// Tags: svg picture insertion merged cells Aspose.Cells | picture placement scaling merged cells | c# aspnet aspose.cells add picture to range | excel workbook embed scalable svg | merged cell range picture placement .net
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, merges cells C3:D4, checks for an SVG file, inserts the SVG into the merged range with Pictures.Add, sets the picture's Placement to MoveAndSize so it scales proportionally with the cells, and saves the file as output.xlsx.
-class Program
+namespace InsertSvgIntoMergedCells
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Get the first worksheet and set its name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sheet1";
-
-            // Merge the cell range C3:D4 (zero‑based indices: row 2, column 2)
-            sheet.Cells.Merge(2, 2, 2, 2);
-
-            // Path to the SVG icon file
+            // Path to the SVG file that will be inserted.
+            // Replace this with the actual path to your SVG icon.
             string svgPath = "icon.svg";
 
-            // Verify that the SVG file exists before attempting to load it
             if (!File.Exists(svgPath))
             {
-                Console.WriteLine($"SVG file not found: {svgPath}");
+                Console.WriteLine($"Error: SVG file not found at '{Path.GetFullPath(svgPath)}'.");
                 return;
             }
 
-            // Insert the SVG picture into the merged range.
-            // Add returns the index of the picture in the collection.
-            int pictureIndex = sheet.Pictures.Add(2, 2, 3, 3, svgPath);
-            Picture picture = sheet.Pictures[pictureIndex];
+            try
+            {
+                // Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Resize the picture together with the cells
-            picture.Placement = PlacementType.MoveAndSize;
+                // Merge the range C3:D4 (zero‑based indices: row 2‑3, column 2‑3).
+                sheet.Cells.Merge(2, 2, 2, 2);
 
-            // Save the workbook
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Load the SVG file into a memory stream and add it as a picture.
+                using (FileStream svgStream = new FileStream(svgPath, FileMode.Open, FileAccess.Read))
+                {
+                    int pictureIndex = sheet.Pictures.Add(2, 2, svgStream);
+                    Picture picture = sheet.Pictures[pictureIndex];
+
+                    // Ensure the picture moves and resizes together with the cells.
+                    picture.Placement = PlacementType.MoveAndSize;
+
+                    // Explicitly set the picture bounds to the merged range.
+                    picture.UpperLeftRow = 2;      // Row C3 (zero‑based)
+                    picture.UpperLeftColumn = 2;   // Column C
+                    picture.LowerRightRow = 3;     // Row D4 (zero‑based)
+                    picture.LowerRightColumn = 3;  // Column D
+
+                    // Keep the aspect ratio while scaling.
+                    picture.IsAspectRatioLocked = true;
+                }
+
+                // Save the workbook.
+                string outputPath = "Workbook_With_SVG.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

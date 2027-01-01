@@ -1,70 +1,90 @@
-// Title: How to enumerate child shapes of a GroupShape in an Excel worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells enumerate shapes inside a GroupShape on a worksheet | list child shapes of a grouped shape in Excel with Aspose.Cells .NET | retrieve names of shapes contained in a GroupShape using Aspose.Cells C# | iterate over GroupShape members in an Excel file with Aspose.Cells API | access individual shapes of a group shape in an Aspose.Cells workbook
-// Tags: Aspose.Cells GroupShape child enumeration | C# iterate Excel grouped shapes | Aspose.Cells shape collection access | Excel workbook GroupShape processing | retrieve shape names Aspose.Cells
+// Title: How to enumerate child shapes inside a GroupShape with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# list shapes inside a grouped shape in Excel | Get individual shapes from a GroupShape using Aspose.Cells .NET API | Iterate over grouped shapes in a worksheet with Aspose.Cells for .NET | Retrieve child shape properties from a GroupShape in C# Aspose.Cells | Enumerate components of an Excel GroupShape programmatically
+// Tags: Aspose.Cells GetGroupedShapes method | enumerate child shapes Aspose.Cells | group shape handling Aspose.Cells .NET | Excel shape grouping API Aspose.Cells | C# Aspose.Cells shape enumeration
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads a workbook, gets the first worksheet, locates a shape named "MyGroup", confirms it is a GroupShape, and shows where child shapes can be iterated to read their names or types before saving the workbook.
-class Program
+namespace GroupShapeEnumerationDemo
 {
-    static void Main()
+    // The example creates a workbook, adds a rectangle and an oval, groups them into a GroupShape, and then uses the GetGroupedShapes method to iterate through each child shape, outputting its properties before saving the file as XLSX.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            const string outputPath = "GroupShapeEnumerationDemo.xlsx";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Retrieve the group shape by name (adjust the name as needed)
-            Shape shape = sheet.Shapes["MyGroup"];
-            if (shape != null && shape is GroupShape group)
+            try
             {
-                // Group shape found – you can add processing here
-                Console.WriteLine($"Group shape found: {group.Name}");
+                // Ensure the output directory exists
+                string outDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
+                {
+                    Directory.CreateDirectory(outDir);
+                }
 
-                // Example: list child shape names if needed (using the Shapes collection)
-                // Note: Direct enumeration of child shapes via GroupShape.GroupShape may not be available
-                // in some library versions, so this part is optional.
-                // foreach (Shape child in group.GroupShape)
-                // {
-                //     Console.WriteLine($"Child Shape Name: {child.Name}, Type: {child.Type}");
-                // }
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // 2. Add individual shapes that will later be grouped
+                // Rectangle shape
+                RectangleShape rect = worksheet.Shapes.AddRectangle(
+                    topRow: 2, top: 0,
+                    leftColumn: 2, left: 0,
+                    height: 80, width: 120);
+                rect.AlternativeText = "MyRectangle";
+
+                // Oval shape
+                Oval oval = worksheet.Shapes.AddOval(
+                    topRow: 5, top: 0,
+                    leftColumn: 5, left: 0,
+                    height: 80, width: 120);
+                oval.AlternativeText = "MyOval";
+
+                // 3. Group the shapes
+                Shape[] shapesToGroup = new Shape[] { rect, oval };
+                GroupShape groupShape = worksheet.Shapes.Group(shapesToGroup);
+                groupShape.AlternativeText = "MyGroupShape";
+
+                // 4. Enumerate child shapes inside the GroupShape
+                Console.WriteLine("Enumerating child shapes of the group...");
+
+                Shape[] childShapes = groupShape.GetGroupedShapes();
+
+                if (childShapes == null || childShapes.Length == 0)
+                {
+                    Console.WriteLine("No child shapes were found inside the group.");
+                }
+                else
+                {
+                    for (int i = 0; i < childShapes.Length; i++)
+                    {
+                        Shape child = childShapes[i];
+                        Console.WriteLine($"Child #{i + 1}:");
+                        Console.WriteLine($"  Type            : {child.Type}");
+                        Console.WriteLine($"  AlternativeText : {child.AlternativeText}");
+                        Console.WriteLine($"  IsGroup         : {child.IsGroup}");
+                        Console.WriteLine($"  Left            : {child.Left}");
+                        Console.WriteLine($"  Top             : {child.Top}");
+                        Console.WriteLine($"  Width           : {child.Width}");
+                        Console.WriteLine($"  Height          : {child.Height}");
+                        Console.WriteLine();
+                    }
+                }
+
+                // 5. Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Group shape not found or is not a GroupShape.");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook to the desired output path
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

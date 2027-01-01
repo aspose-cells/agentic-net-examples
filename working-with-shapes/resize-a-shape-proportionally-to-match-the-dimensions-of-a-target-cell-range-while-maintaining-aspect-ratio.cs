@@ -1,117 +1,147 @@
-// Title: How to proportionally resize an inserted picture to fit a specific cell range using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# resize picture to fit within a cell range while maintaining aspect ratio | scale image to match Excel cells C5:E10 with Aspose.Cells .NET API | fit a PNG shape into a target range and keep its proportions using Aspose.Cells | calculate column and row pixel dimensions for shape scaling in Aspose.Cells | set picture placement to MoveAndSize so it moves with cells in Aspose.Cells C#
-// Tags: picture scaling based on cell range dimensions Aspose.Cells | maintain image aspect ratio when resizing shape Excel | compute column width in pixels Aspose.Cells | compute row height in pixels Aspose.Cells | picture placement MoveAndSize Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, inserts a PNG picture, determines the combined pixel width and height of a target cell range (e.g., C5:E10), calculates the minimum scaling factor to preserve the picture's original aspect ratio, resizes the picture accordingly, aligns its upper‑left corner with the first cell of the range, sets the placement to MoveAndSize so the shape moves and resizes with the cells, and saves the workbook as ResizedShape.xlsx.
-class Program
+namespace ShapeResizeDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Resizes a shape (picture) proportionally so that it fits inside a target cell range
+        /// while preserving its original aspect ratio.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Path to the image that will be inserted.
-            // Replace with a valid image file on your machine.
-            string imagePath = "sample_image.png";
-
-            // Ensure the image exists; create a dummy PNG if it does not.
-            if (!File.Exists(imagePath))
+            try
             {
-                Console.WriteLine($"Image file \"{imagePath}\" not found. Creating a dummy 1x1 red PNG.");
-                CreateDummyPng(imagePath);
+                // -----------------------------------------------------------------
+                // 1. Prepare input files
+                // -----------------------------------------------------------------
+                string workbookPath = "Input.xlsx";
+                string picturePath = "sample_picture.png";
+
+                // Verify that the picture file exists
+                if (!File.Exists(picturePath))
+                {
+                    Console.WriteLine($"Error: Picture file \"{picturePath}\" not found.");
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Load or create workbook
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(workbookPath))
+                {
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook \"{workbookPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Console.WriteLine("Created a new workbook.");
+                }
+
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 3. Define the target cell range (e.g., B2:E10)
+                // -----------------------------------------------------------------
+                string targetRangeAddress = "B2:E10";
+                Aspose.Cells.Range targetRange = sheet.Cells.CreateRange(targetRangeAddress);
+                int startRow = targetRange.FirstRow;
+                int startColumn = targetRange.FirstColumn;
+                int endRow = targetRange.RowCount + startRow - 1;
+                int endColumn = targetRange.ColumnCount + startColumn - 1;
+
+                // -----------------------------------------------------------------
+                // 4. Calculate the pixel dimensions of the target range
+                // -----------------------------------------------------------------
+                int targetHeightPixels = 0;
+                for (int r = startRow; r <= endRow; r++)
+                {
+                    targetHeightPixels += sheet.Cells.GetRowHeightPixel(r);
+                }
+
+                int targetWidthPixels = 0;
+                for (int c = startColumn; c <= endColumn; c++)
+                {
+                    targetWidthPixels += sheet.Cells.GetColumnWidthPixel(c);
+                }
+
+                Console.WriteLine($"Target range \"{targetRangeAddress}\" size: {targetWidthPixels} px (W) x {targetHeightPixels} px (H)");
+
+                // -----------------------------------------------------------------
+                // 5. Insert the picture (if not already present)
+                // -----------------------------------------------------------------
+                int pictureIndex = sheet.Pictures.Add(startRow, startColumn, picturePath);
+                Picture picture = sheet.Pictures[pictureIndex];
+
+                // -----------------------------------------------------------------
+                // 6. Retrieve original dimensions of the picture
+                // -----------------------------------------------------------------
+                int originalWidth = picture.OriginalWidth;   // in pixels
+                int originalHeight = picture.OriginalHeight; // in pixels
+
+                Console.WriteLine($"Original picture size: {originalWidth} px (W) x {originalHeight} px (H)");
+
+                // -----------------------------------------------------------------
+                // 7. Compute scaling factor while preserving aspect ratio
+                // -----------------------------------------------------------------
+                double widthScale = (double)targetWidthPixels / originalWidth;
+                double heightScale = (double)targetHeightPixels / originalHeight;
+                double scale = Math.Min(widthScale, heightScale); // fit inside both dimensions
+
+                // Uncomment the next line if up‑scaling is acceptable.
+                // scale = Math.Min(scale, 1.0);
+
+                int newWidth = (int)Math.Round(originalWidth * scale);
+                int newHeight = (int)Math.Round(originalHeight * scale);
+
+                Console.WriteLine($"Scaling factor: {scale:F4}");
+                Console.WriteLine($"Resized picture size: {newWidth} px (W) x {newHeight} px (H)");
+
+                // -----------------------------------------------------------------
+                // 8. Apply new size to the picture (using Width/Height in points)
+                // -----------------------------------------------------------------
+                // Convert pixels to points (1 point = 1/72 inch, 1 pixel ≈ 0.75 point at 96 DPI)
+                const double pixelToPoint = 0.75;
+                picture.Width = (int)Math.Round(newWidth * pixelToPoint);
+                picture.Height = (int)Math.Round(newHeight * pixelToPoint);
+
+                // -----------------------------------------------------------------
+                // 9. Position the picture inside the target range
+                // -----------------------------------------------------------------
+                picture.UpperLeftRow = startRow;
+                picture.UpperLeftColumn = startColumn;
+                picture.Top = 0;
+                picture.Left = 0;
+
+                int remainingWidth = targetWidthPixels - newWidth;
+                int remainingHeight = targetHeightPixels - newHeight;
+
+                if (remainingWidth > 0)
+                {
+                    picture.Left = remainingWidth / 2;
+                }
+
+                if (remainingHeight > 0)
+                {
+                    picture.Top = remainingHeight / 2;
+                }
+
+                // -----------------------------------------------------------------
+                // 10. Save the workbook
+                // -----------------------------------------------------------------
+                string outputPath = "ShapeResized.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // -----------------------------------------------------------------
-            // 1. Create a workbook and get the first worksheet.
-            // -----------------------------------------------------------------
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // -----------------------------------------------------------------
-            // 2. Insert the picture into the worksheet (initial position does not matter).
-            // -----------------------------------------------------------------
-            int pictureIndex = sheet.Pictures.Add(0, 0, imagePath);
-            Picture picture = sheet.Pictures[pictureIndex];
-
-            // -----------------------------------------------------------------
-            // 3. Define the target cell range that the picture should fit into.
-            //    Example: range C5:E10
-            // -----------------------------------------------------------------
-            string targetRangeAddress = "C5:E10";
-            Aspose.Cells.Range targetRange = sheet.Cells.CreateRange(targetRangeAddress);
-
-            // -----------------------------------------------------------------
-            // 4. Calculate the total width (in pixels) of the columns that belong to the range.
-            // -----------------------------------------------------------------
-            int startCol = targetRange.FirstColumn;
-            int endCol   = targetRange.FirstColumn + targetRange.ColumnCount - 1;
-            double totalWidthPixels = 0;
-            for (int col = startCol; col <= endCol; col++)
+            catch (Exception ex)
             {
-                totalWidthPixels += sheet.Cells.GetColumnWidthPixel(col);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // -----------------------------------------------------------------
-            // 5. Calculate the total height (in pixels) of the rows that belong to the range.
-            // -----------------------------------------------------------------
-            int startRow = targetRange.FirstRow;
-            int endRow   = targetRange.FirstRow + targetRange.RowCount - 1;
-            double totalHeightPixels = 0;
-            for (int row = startRow; row <= endRow; row++)
-            {
-                totalHeightPixels += sheet.Cells.GetRowHeightPixel(row);
-            }
-
-            // -----------------------------------------------------------------
-            // 6. Determine the scaling factor that preserves the picture's aspect ratio.
-            //    The picture will be scaled so that it fits completely inside the target range.
-            // -----------------------------------------------------------------
-            double originalWidthPixels  = picture.OriginalWidth;
-            double originalHeightPixels = picture.OriginalHeight;
-
-            double widthScale  = totalWidthPixels  / originalWidthPixels;
-            double heightScale = totalHeightPixels / originalHeightPixels;
-            double scaleFactor = Math.Min(widthScale, heightScale); // keep aspect ratio
-
-            // -----------------------------------------------------------------
-            // 7. Apply the new size to the picture.
-            //    Width and Height properties are expressed in points (1 point = 1/72 inch).
-            //    Cast to int if the API expects integer values.
-            // -----------------------------------------------------------------
-            picture.Width  = (int)(originalWidthPixels  * scaleFactor);
-            picture.Height = (int)(originalHeightPixels * scaleFactor);
-
-            // -----------------------------------------------------------------
-            // 8. Position the picture so that its upper‑left corner aligns with the
-            //    upper‑left cell of the target range and make it move/size with the cells.
-            // -----------------------------------------------------------------
-            picture.UpperLeftRow    = startRow;
-            picture.UpperLeftColumn = startCol;
-            picture.Placement       = PlacementType.MoveAndSize;
-
-            // -----------------------------------------------------------------
-            // 9. Save the workbook.
-            // -----------------------------------------------------------------
-            string outputPath = "ResizedShape.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
-    }
-
-    // Creates a minimal red PNG file from a base64 string (avoids System.Drawing dependency).
-    private static void CreateDummyPng(string path)
-    {
-        // 1x1 red pixel PNG (base64 encoded)
-        const string base64RedPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==";
-        byte[] pngBytes = Convert.FromBase64String(base64RedPng);
-        File.WriteAllBytes(path, pngBytes);
     }
 }

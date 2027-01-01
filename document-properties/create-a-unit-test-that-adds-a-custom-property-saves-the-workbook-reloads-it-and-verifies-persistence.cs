@@ -1,77 +1,89 @@
-// Title: C# unit test for adding and persisting a custom document property with Aspose.Cells
-// Common Searches: how to write a C# unit test that adds a custom document property using Aspose.Cells | Aspose.Cells verify custom document property persists after saving workbook | C# Aspose.Cells round‑trip test for custom Excel property | unit testing temporary file cleanup when saving workbook with Aspose.Cells | assert custom property value after reloading an .xlsx file in Aspose.Cells
-// Tags: Aspose.Cells add custom document property | Aspose.Cells verify property persistence | Aspose.Cells save workbook as xlsx | Aspose.Cells reload workbook for validation | C# test file deletion after save
+// Title: C# unit test for adding a custom document property, saving and reloading an Excel workbook with Aspose.Cells
+// Common Searches: how to write a C# unit test that adds a custom document property using Aspose.Cells | Aspose.Cells verify custom document property persists after saving workbook | C# example for adding and retrieving custom properties in an XLSX file with Aspose.Cells | unit testing custom document properties in Excel files using Aspose.Cells for .NET | save workbook to temporary file and check custom property value with Aspose.Cells
+// Tags: add custom document property Aspose.Cells C# | custom property persistence Excel Aspose.Cells | save workbook to XLSX Aspose.Cells | load workbook and read custom properties Aspose.Cells | unit testing Aspose.Cells document properties
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-namespace AsposeCellsTests
+namespace AsposeCellsCustomPropertyTest
 {
-    // The example creates an in‑memory Workbook, adds a custom document property, saves the workbook to a temporary .xlsx file, reloads it, retrieves the property, and asserts that the property exists and its value matches the original, then removes the temporary file.
-    public class Program
+    // Demonstrates a C# unit test that creates a workbook, adds a string custom document property via Worksheets.CustomDocumentProperties, saves the file as XLSX to a temporary location, reloads the workbook, and asserts that the property and its value are retained, then cleans up the temporary file.
+    class Program
     {
-        private const string PropertyName = "MyCustomProperty";
-        private const string PropertyValue = "TestValue";
-
-        public static void Main()
+        static void Main(string[] args)
         {
-            // Create a new workbook (in-memory)
-            var workbook = new Workbook();
-
-            // Add a custom document property
-            workbook.CustomDocumentProperties.Add(PropertyName, PropertyValue);
-
-            // Define a temporary file path for saving
-            string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsx");
-
             try
             {
-                // Save the workbook to the temporary file
-                workbook.Save(tempFilePath, SaveFormat.Xlsx);
-
-                // Ensure the file was created before attempting to load
-                if (!File.Exists(tempFilePath))
-                {
-                    throw new FileNotFoundException("The workbook file was not found after saving.", tempFilePath);
-                }
-
-                // Reload the workbook from the saved file
-                var reloadedWorkbook = new Workbook(tempFilePath);
-
-                // Retrieve the custom property from the reloaded workbook
-                var loadedProperty = reloadedWorkbook.CustomDocumentProperties[PropertyName];
-
-                // Verify that the property exists
-                if (loadedProperty == null)
-                {
-                    throw new InvalidOperationException("Custom property should exist after reload.");
-                }
-
-                // Verify that the property value matches the original
-                if (!PropertyValue.Equals(loadedProperty.Value?.ToString()))
-                {
-                    throw new InvalidOperationException($"Custom property value mismatch. Expected: {PropertyValue}, Actual: {loadedProperty.Value}");
-                }
-
-                Console.WriteLine("Custom property persisted successfully.");
+                TestCustomPropertyPersistence();
+                Console.WriteLine("All tests passed.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine($"Test failed: {ex.Message}");
+                Environment.Exit(1);
+            }
+        }
+
+        private static void TestCustomPropertyPersistence()
+        {
+            // Define test data
+            const string propertyName = "MyCustomProperty";
+            const string propertyValue = "TestValue123";
+
+            // Create a temporary file path
+            string tempFile = Path.Combine(Path.GetTempPath(), $"CustomPropTest_{Guid.NewGuid()}.xlsx");
+
+            try
+            {
+                // ---------- Step 1: Create workbook and add custom property ----------
+                Workbook workbook = new Workbook();
+
+                // Access the custom document property collection via the first worksheet
+                CustomDocumentPropertyCollection customProps = workbook.Worksheets.CustomDocumentProperties;
+
+                // Add the custom property (string type)
+                customProps.Add(propertyName, propertyValue);
+
+                // Verify that the property was added correctly before saving
+                DocumentProperty addedProp = customProps[propertyName];
+                if (addedProp == null)
+                    throw new InvalidOperationException($"Property '{propertyName}' was not added to the collection.");
+                if (!addedProp.Value?.ToString().Equals(propertyValue) ?? true)
+                    throw new InvalidOperationException($"Property value mismatch before save. Expected '{propertyValue}', got '{addedProp.Value}'.");
+
+                // Save the workbook to the temporary file
+                workbook.Save(tempFile, SaveFormat.Xlsx);
+
+                // ---------- Step 2: Reload workbook ----------
+                Workbook loadedWorkbook = new Workbook(tempFile);
+                CustomDocumentPropertyCollection loadedCustomProps = loadedWorkbook.Worksheets.CustomDocumentProperties;
+
+                // ---------- Step 3: Verify persistence ----------
+                DocumentProperty loadedProp = loadedCustomProps[propertyName];
+                if (loadedProp == null)
+                    throw new InvalidOperationException($"Property '{propertyName}' was not found after reloading the workbook.");
+
+                string loadedValue = loadedProp.Value?.ToString();
+                if (!propertyValue.Equals(loadedValue))
+                    throw new InvalidOperationException($"Property value mismatch after reload. Expected '{propertyValue}', got '{loadedValue}'.");
+
+                // If we reach this point, the test succeeded
+                Console.WriteLine($"Custom property '{propertyName}' persisted correctly with value '{loadedValue}'.");
             }
             finally
             {
                 // Clean up the temporary file
-                if (File.Exists(tempFilePath))
+                if (File.Exists(tempFile))
                 {
                     try
                     {
-                        File.Delete(tempFilePath);
+                        File.Delete(tempFile);
                     }
                     catch
                     {
-                        // Ignored - cleanup failure should not crash the program
+                        // If deletion fails, ignore – the file will be cleaned up by the OS eventually.
                     }
                 }
             }

@@ -1,62 +1,57 @@
-// Title: Convert an .xlsx workbook to PDF and set the document title property using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert Excel to PDF and set built‑in document title | How to add PDF title metadata when exporting .xlsx with Aspose.Cells | Aspose.Cells example for handling password‑protected Excel during PDF conversion | Save Excel workbook as PDF with custom title property using Aspose.Cells C# | Load password protected workbook in Aspose.Cells and export to PDF with metadata
-// Tags: Aspose.Cells Excel to PDF conversion with title metadata | set built‑in document title property Aspose.Cells | password protected workbook PDF export Aspose.Cells | SaveFormat.Pdf usage Aspose.Cells C# | LoadOptions password handling Aspose.Cells
+// Title: Convert an Excel workbook to PDF and embed a custom document title with Aspose.Cells for .NET
+// Common Searches: how to set PDF document title when converting Excel to PDF with Aspose.Cells C# | Aspose.Cells C# convert .xlsx to .pdf and add metadata title | C# example using PdfSaveOptions to display document title in PDF | set built‑in document property Title before saving workbook as PDF using Aspose.Cells | save Excel workbook as PDF with custom title metadata in .NET
+// Tags: Aspose.Cells PDF conversion with document title | PdfSaveOptions title display option | built-in Title property assignment | Excel to PDF metadata using Aspose.Cells | C# Aspose.Cells workbook.Save to PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace WorkbookToPdfWithTitle
 {
-    // The sample loads an .xlsx file with Aspose.Cells, assigns a custom Title to the workbook's built‑in document properties, and saves the workbook as a PDF. It includes logic to detect password‑protected files, reload them using LoadOptions with a password, and then perform the same PDF conversion while handling errors gracefully.
+    // Loads an Excel file with Aspose.Cells, assigns a value to the built‑in Title property, configures PdfSaveOptions to show the title in PDF viewers, and saves the workbook as a PDF.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
+            // Paths – adjust as needed or pass via command‑line arguments
             string inputPath = "input.xlsx";
             string outputPath = "output.pdf";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            string documentTitle = "Converted Workbook PDF";
 
             try
             {
-                // Load the workbook (no password). If the file is password‑protected,
-                // a CellsException will be thrown and handled in the catch block below.
+                // Validate input file
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
+
+                // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // Set a title property for easier identification
-                workbook.BuiltInDocumentProperties.Title = "My Workbook Title";
+                // Set the built‑in document property "Title"
+                // This property is written into the PDF metadata when saved.
+                workbook.BuiltInDocumentProperties["Title"].Value = documentTitle;
 
-                // Save the workbook as a PDF file
-                workbook.Save(outputPath, SaveFormat.Pdf);
-                Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handle password‑protected files
-                Console.WriteLine("The workbook appears to be password protected.");
+                // Configure PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Instruct PDF viewers to display the document title in the title bar
+                    DisplayDocTitle = true
+                };
 
-                try
-                {
-                    // Replace "your_password" with the actual password
-                    LoadOptions loadOptions = new LoadOptions { Password = "your_password" };
-                    Workbook workbook = new Workbook(inputPath, loadOptions);
-                    workbook.Save(outputPath, SaveFormat.Pdf);
-                    Console.WriteLine($"Workbook successfully saved as PDF using password: {outputPath}");
-                }
-                catch (Exception innerEx)
-                {
-                    Console.WriteLine($"Failed to load workbook with password: {innerEx.Message}");
-                }
+                // Save as PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully saved PDF to \"{outputPath}\" with title \"{documentTitle}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

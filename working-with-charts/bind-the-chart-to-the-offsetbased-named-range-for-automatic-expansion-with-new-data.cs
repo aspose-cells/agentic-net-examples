@@ -1,82 +1,87 @@
-// Title: Create a dynamic column chart in Aspose.Cells C# by binding it to OFFSET‑based named ranges
-// Common Searches: Aspose.Cells C# bind chart series to OFFSET named range for expanding data | How to use the OFFSET function with named ranges in an Aspose.Cells chart | C# Aspose.Cells dynamic chart data range using OFFSET formula | Create an Excel column chart with auto‑growing data range in Aspose.Cells | Aspose.Cells chart XValues from a named range defined by OFFSET in C#
-// Tags: OFFSET named range chart binding Aspose.Cells | dynamic chart data range C# Aspose.Cells | auto expanding chart series Aspose.Cells | Excel OFFSET function with Aspose.Cells | column chart from named range C#
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsExamples
+namespace AsposeCellsChartOffsetBinding
 {
-    // The example creates a workbook, defines two OFFSET‑based named ranges (ValuesRange and CategoryRange) that automatically expand as rows are added, adds a column chart, and binds the series values and X‑axis categories to those named ranges before saving the file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // 1. Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Get the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
 
-                // Populate sample data (Category in column A, Value in column B)
+                // 2. Populate initial data (Categories in column A, Values in column B)
                 sheet.Cells["A1"].PutValue("Category");
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["B4"].PutValue(30);
 
-                // ----- Define OFFSET‑based named ranges for dynamic data expansion -----
+                string[] categories = { "A", "B", "C", "D" };
+                double[] values = { 10, 20, 30, 40 };
 
-                // Named range for the values column (B) starting at B2, height determined by COUNTA
-                int valuesRangeIdx = workbook.Worksheets.Names.Add("ValuesRange");
-                workbook.Worksheets.Names[valuesRangeIdx].RefersTo =
-                    "=OFFSET(Sheet1!$B$2,0,0,COUNTA(Sheet1!$B:$B)-1,1)";
-
-                // Named range for the categories column (A) starting at A2, height determined by COUNTA
-                int categoriesRangeIdx = workbook.Worksheets.Names.Add("CategoryRange");
-                workbook.Worksheets.Names[categoriesRangeIdx].RefersTo =
-                    "=OFFSET(Sheet1!$A$2,0,0,COUNTA(Sheet1!$A:$A)-1,1)";
-
-                // ----- Add a chart and bind it to the OFFSET‑based named ranges -----
-
-                // Add a column chart positioned at row 6, column 1 (zero‑based indices)
-                int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIdx];
-
-                // Add the series using the named range for values
-                chart.NSeries.Add("{=ValuesRange}", true);
-
-                // Set the category (X‑axis) data using the named range for categories
-                chart.NSeries[0].XValues = "{=CategoryRange}";
-
-                // Optional: give the series a name
-                chart.NSeries[0].Name = "Sales";
-
-                // Define output file path
-                string outputPath = "ChartWithOffsetNamedRange.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    int row = i + 2; // Data starts at row 2
+                    sheet.Cells[row, 0].PutValue(categories[i]); // Column A
+                    sheet.Cells[row, 1].PutValue(values[i]);    // Column B
                 }
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+                // 3. Define OFFSET‑based named ranges for dynamic data expansion
+                string dataRangeFormula = "=OFFSET(DataSheet!$B$2,0,0,COUNTA(DataSheet!$B$2:$B$1000),1)";
+                string categoryRangeFormula = "=OFFSET(DataSheet!$A$2,0,0,COUNTA(DataSheet!$A$2:$A$1000),1)";
+
+                int dataRangeIndex = workbook.Worksheets.Names.Add("DataRange");
+                Name dataRangeName = workbook.Worksheets.Names[dataRangeIndex];
+                dataRangeName.RefersTo = dataRangeFormula;
+
+                int categoryRangeIndex = workbook.Worksheets.Names.Add("CategoryRange");
+                Name categoryRangeName = workbook.Worksheets.Names[categoryRangeIndex];
+                categoryRangeName.RefersTo = categoryRangeFormula;
+
+                // 4. Add a column chart and bind it to the named ranges
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart chart = sheet.Charts[chartIndex];
+                chart.Title.Text = "Dynamic Data Chart";
+
+                // Bind the series to the named range. The second parameter (true) indicates that the series is vertical.
+                chart.NSeries.Add("DataRange", true);
+                // Set category data for the series (CategoryData belongs to NSeries collection, not individual Series)
+                chart.NSeries.CategoryData = "CategoryRange";
+
+                // Optional: format the chart a bit
+                chart.ShowLegend = false;
+                chart.CategoryAxis.Title.Text = "Category";
+                chart.ValueAxis.Title.Text = "Value";
+
+                // 5. Save the workbook after the initial setup
+                string initialFile = "Chart_With_Offset_Range_Initial.xlsx";
+                workbook.Save(initialFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Initial workbook saved to '{initialFile}'. Chart is bound to OFFSET‑based named ranges.");
+
+                // 6. Append new data rows to demonstrate automatic chart expansion
+                string[] newCategories = { "E", "F", "G" };
+                double[] newValues = { 50, 60, 70 };
+
+                for (int i = 0; i < newCategories.Length; i++)
+                {
+                    int row = categories.Length + i + 2; // Continue after existing rows
+                    sheet.Cells[row, 0].PutValue(newCategories[i]); // Column A
+                    sheet.Cells[row, 1].PutValue(newValues[i]);    // Column B
+                }
+
+                // 7. Save the workbook again; the chart will now reflect the added rows automatically
+                string expandedFile = "Chart_With_Offset_Range_Expanded.xlsx";
+                workbook.Save(expandedFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Expanded workbook saved to '{expandedFile}'. Chart now includes the newly added data.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

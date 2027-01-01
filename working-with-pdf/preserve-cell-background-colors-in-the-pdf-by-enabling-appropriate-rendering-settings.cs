@@ -1,45 +1,66 @@
-// Title: How to retain Excel cell background colors when converting to PDF with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells keep cell background colors when exporting workbook to PDF | retain Excel cell shading in PDF using Aspose.Cells PdfSaveOptions | preserve fill colors during Excel to PDF conversion with Aspose.Cells .NET | Aspose.Cells PDF conversion without losing cell background color C# example | how to enable background color rendering in PdfSaveOptions for PDF output
-// Tags: Aspose.Cells PDF background color preservation | PdfSaveOptions background rendering | Excel to PDF conversion color fidelity Aspose.Cells | C# preserve cell fill when saving as PDF | save workbook as PDF with formatting retained
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace PreserveCellBackgroundInPdf
 {
-    // This C# example loads an Excel workbook with Aspose.Cells, creates a PdfSaveOptions instance (which by default retains cell background colors), and saves the workbook as a PDF, ensuring that the original cell shading and fill colors are preserved in the PDF output.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            const string outputPdfPath = "CellBackgroundPreserved.pdf";
 
             try
             {
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // Populate some cells and apply background colors
+                // ------------------------------------------------------------
+                // Cell A1 – solid yellow background
+                Cell a1 = sheet.Cells["A1"];
+                a1.PutValue("Yellow Background");
+                Style styleA1 = workbook.CreateStyle();
+                styleA1.ForegroundColor = System.Drawing.Color.Yellow;
+                styleA1.Pattern = BackgroundType.Solid;
+                a1.SetStyle(styleA1);
+
+                // Cell B2 – light gray background
+                Cell b2 = sheet.Cells["B2"];
+                b2.PutValue("Light Gray Background");
+                Style styleB2 = workbook.CreateStyle();
+                styleB2.ForegroundColor = System.Drawing.Color.LightGray;
+                styleB2.Pattern = BackgroundType.Solid;
+                b2.SetStyle(styleB2);
+
+                // Cell C3 – diagonal stripe pattern
+                Cell c3 = sheet.Cells["C3"];
+                c3.PutValue("Diagonal Stripe");
+                Style styleC3 = workbook.CreateStyle();
+                styleC3.ForegroundColor = System.Drawing.Color.LightBlue;
+                styleC3.Pattern = BackgroundType.DiagonalStripe;
+                c3.SetStyle(styleC3);
+
+                // ------------------------------------------------------------
+                // Configure PDF save options to preserve cell background colors
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                    return;
-                }
+                    // Background colors are rendered by default in recent versions
+                    OnePagePerSheet = true
+                };
 
-                // Load the Excel workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Configure PDF save options (default settings preserve cell background colors)
-                PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-                // Save the workbook as PDF with the specified options
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPdfPath, pdfOptions);
+                Console.WriteLine($"PDF saved successfully to '{outputPdfPath}'.");
+                Console.WriteLine("Cell background colors have been preserved.");
             }
             catch (Exception ex)
             {
-                // Handle any unexpected errors gracefully
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while creating the PDF:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

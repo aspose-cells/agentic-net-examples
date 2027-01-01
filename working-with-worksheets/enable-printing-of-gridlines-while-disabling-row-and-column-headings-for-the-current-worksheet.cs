@@ -1,19 +1,41 @@
-// Title: How to print gridlines and hide row/column headings in an Excel worksheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# print gridlines without row and column headings | Set PrintGridlines true and PrintHeadings false in Aspose.Cells | Disable printed headings while enabling gridlines in Excel with Aspose.Cells .NET | Configure worksheet page setup to show gridlines but hide headings using Aspose.Cells | C# Aspose.Cells example for printing only gridlines in a workbook
-// Tags: Aspose.Cells PageSetup PrintGridlines | Aspose.Cells PageSetup PrintHeadings | C# Excel gridlines printing Aspose.Cells | hide row column headings Aspose.Cells | worksheet print settings Aspose.Cells .NET
+using System;
+using Aspose.Cells;
 
-// Create a new workbook (or load an existing one)
-// Assuming the create rule provides a Workbook instance named "workbook"
-var workbook = new Aspose.Cells.Workbook(); // create
+class Program
+{
+    static void Main()
+    {
+        try
+        {
+            // Create a new workbook (default format is XLSX)
+            Workbook workbook = new Workbook();
 
-// Access the first worksheet (or the current worksheet you want to modify)
-var worksheet = workbook.Worksheets[0]; // current worksheet
+            // Access the first (default) worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-// Enable printing of gridlines
-worksheet.PageSetup.PrintGridlines = true;
+            // Enable printing of gridlines
+            worksheet.PageSetup.PrintGridlines = true;
 
-// Disable printing of row and column headings
-worksheet.PageSetup.PrintHeadings = false;
+            // Disable printing of row and column headings
+            worksheet.PageSetup.PrintHeadings = false;
 
-// Save the workbook (assuming the save rule uses the same "workbook" variable)
-workbook.Save("Result.xlsx"); // save
+            // Optional: add some sample data so the effect can be seen when printed or previewed
+            worksheet.Cells["A1"].PutValue("Sample");
+            worksheet.Cells["B2"].PutValue(123);
+            worksheet.Cells["C3"].PutValue(DateTime.Now);
+
+            // Save the workbook to a file
+            string outputPath = "PrintGridlines_NoHeadings.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Gridlines will be printed, while row/column headings will be omitted.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
+        }
+    }
+}

@@ -1,52 +1,66 @@
-// Title: C# – List every chart’s name and type across all worksheets in an Excel file using Aspose.Cells
-// Common Searches: how to list chart names and types from all worksheets with Aspose.Cells in C# | C# loop through each worksheet and retrieve Excel chart metadata using Aspose.Cells | Aspose.Cells get chart type for every chart in a workbook programmatically | enumerate charts on every sheet of an Excel file using Aspose.Cells .NET | retrieve chart name and chart type from multiple worksheets with Aspose.Cells
-// Tags: Aspose.Cells enumerate worksheet charts | retrieve chart name and type .NET | list Excel chart metadata using Aspose.Cells | iterate workbook sheets for chart information C# | Aspose.Cells chart enumeration across worksheets
+// Title: C# example to enumerate all worksheets in an Excel workbook and output each chart’s name and ChartType using Aspose.Cells
+// Common Searches: how to enumerate charts on each worksheet using Aspose.Cells for .NET | C# list chart names and their types from an Excel workbook with Aspose.Cells | retrieve chart collection details from all sheets in a .xlsx file using Aspose.Cells | sample code to get chart type for every chart in an Excel workbook using Aspose.Cells | Aspose.Cells iterate worksheets and print chart properties in C#
+// Tags: Aspose.Cells chart enumeration C# | worksheet chart collection iteration Aspose.Cells | extract chart name and type Aspose.Cells | list Excel chart properties .NET | process charts across multiple worksheets Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing Excel workbook, iterates through each worksheet, and for every chart on a sheet extracts its Name (or an empty string) and its Type. It then prints the worksheet name, chart name, and chart type to the console, handling missing files and unexpected errors gracefully.
-class Program
+namespace ListChartsInWorkbook
 {
-    static void Main()
+    // The program loads a specified Excel file, loops through each worksheet, accesses the Charts collection, and prints the worksheet name followed by each chart's Name and ChartType. It includes error handling for missing files and runtime exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Determine the workbook file path.
+            // If a path is supplied as a command‑line argument, use it; otherwise use a default name.
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!System.IO.File.Exists(workbookPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
                 return;
             }
 
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Iterate through each chart on the current worksheet
-                foreach (Chart chart in sheet.Charts)
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Iterate through each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Retrieve the chart's name (empty string if not set)
-                    string chartName = chart.Name ?? string.Empty;
+                    Console.WriteLine($"Worksheet: {sheet.Name}");
 
-                    // Retrieve the chart's type as a string
-                    string chartType = chart.Type.ToString();
+                    // The Charts collection holds all charts on the worksheet.
+                    ChartCollection charts = sheet.Charts;
 
-                    // Output worksheet name, chart name, and chart type
-                    Console.WriteLine($"Worksheet: {sheet.Name}, Chart Name: {chartName}, Chart Type: {chartType}");
+                    if (charts.Count == 0)
+                    {
+                        Console.WriteLine("  No charts found on this worksheet.");
+                        continue;
+                    }
+
+                    // List each chart's name and type.
+                    for (int i = 0; i < charts.Count; i++)
+                    {
+                        Chart chart = charts[i];
+                        string chartName = chart.Name;
+                        ChartType chartType = chart.Type;
+
+                        Console.WriteLine($"  Chart {i + 1}:");
+                        Console.WriteLine($"    Name: {chartName}");
+                        Console.WriteLine($"    Type: {chartType}");
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,70 +1,64 @@
-// Title: Apply conditional formatting in C# with Aspose.Cells to highlight column F cells that exceed the column’s average value
-// Common Searches: C# Aspose.Cells conditional formatting highlight cells greater than column average | How to set an expression rule for average value in Aspose.Cells .NET | Apply style to Excel column F based on AVERAGE formula using Aspose.Cells | Aspose.Cells .NET add conditional formatting for a specific column range | Create conditional formatting rule with expression in Aspose.Cells C# example
-// Tags: Aspose.Cells conditional formatting expression | highlight cells above column average in Excel | C# set conditional formatting range F1:F10 | apply light salmon fill style Aspose.Cells | average formula AVERAGE($F:$F) Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a workbook, populates cells F1‑F10, adds a conditional formatting collection for the range F1:F10, defines an expression condition `F1>AVERAGE($F:$F)` (adjusted per row) to compare each cell with the column’s average, applies a LightSalmon solid fill style when true, and saves the file as ConditionalFormatting.xlsx.
-class Program
+namespace ConditionalFormattingAverageDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle rule)
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // (Optional) Populate column F with sample data for demonstration
-            for (int i = 0; i < 10; i++)
+            try
             {
-                // Column F has index 5 (0‑based)
-                sheet.Cells[i, 5].PutValue(i * 10 + 5);
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Populate column F (index 5) with sample numeric data (rows 0‑9)
+                double[] sampleData = { 12.5, 7.8, 15.3, 9.0, 20.1, 5.4, 13.7, 8.2, 11.0, 14.6 };
+                for (int i = 0; i < sampleData.Length; i++)
+                {
+                    cells[i, 5].PutValue(sampleData[i]); // Column F = index 5
+                }
+
+                // Define the range to which the conditional formatting will be applied (F1:F10)
+                CellArea area = new CellArea
+                {
+                    StartRow = 0,
+                    EndRow = sampleData.Length - 1,
+                    StartColumn = 5,
+                    EndColumn = 5
+                };
+
+                // Add a new conditional formatting collection to the worksheet
+                int cfIndex = worksheet.ConditionalFormattings.Add();
+                FormatConditionCollection cfCollection = worksheet.ConditionalFormattings[cfIndex];
+                cfCollection.AddArea(area);
+
+                // Add an expression condition: cell value > AVERAGE($F:$F)
+                int conditionIndex = cfCollection.AddCondition(FormatConditionType.Expression);
+                FormatCondition condition = cfCollection[conditionIndex];
+
+                // The formula is written as it would appear in Excel, using relative reference for the top‑left cell of the area
+                condition.Formula1 = "F1>AVERAGE($F:$F)";
+
+                // Create a style to highlight the cells (e.g., light orange background)
+                Style style = workbook.CreateStyle();
+                style.ForegroundColor = Color.Orange;
+                style.Pattern = BackgroundType.Solid;
+                condition.Style = style;
+
+                // Save the workbook
+                string outputPath = "ConditionalFormattingAverage.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Define the range to which the conditional formatting will be applied (F1:F10)
-            int firstRow = 0;          // Row 1 (0‑based)
-            int lastRow = 9;           // Row 10
-            int columnIndex = 5;       // Column F
-
-            // Add a new conditional formatting collection to the worksheet
-            int cfIndex = sheet.ConditionalFormattings.Add();
-            FormatConditionCollection fcc = sheet.ConditionalFormattings[cfIndex];
-
-            // Specify the area (range) for the conditional formatting
-            CellArea area = new CellArea
+            catch (Exception ex)
             {
-                StartRow = firstRow,
-                StartColumn = columnIndex,
-                EndRow = lastRow,
-                EndColumn = columnIndex
-            };
-            fcc.AddArea(area);
-
-            // Add a condition: cell value > AVERAGE of the entire column F
-            // Use an expression formula; the row number will adjust for each cell in the range
-            string formula = $"F{firstRow + 1}>AVERAGE($F:$F)";
-            int conditionIndex = fcc.AddCondition(FormatConditionType.Expression,
-                                                   OperatorType.None,
-                                                   null,
-                                                   formula);
-
-            // Define the style to apply when the condition is true (e.g., light red fill)
-            Style highlightStyle = workbook.CreateStyle();
-            highlightStyle.ForegroundColor = Color.LightSalmon;
-            highlightStyle.Pattern = BackgroundType.Solid;
-            fcc[conditionIndex].Style = highlightStyle;
-
-            // Save the workbook (lifecycle rule)
-            workbook.Save("ConditionalFormatting.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred while applying conditional formatting:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

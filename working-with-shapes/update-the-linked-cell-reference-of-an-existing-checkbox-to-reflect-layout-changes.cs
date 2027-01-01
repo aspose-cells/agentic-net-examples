@@ -1,67 +1,96 @@
-// Title: Update the LinkedCell of an existing CheckBox shape in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change linked cell of a checkbox after moving it | how to set new LinkedCell address for Excel form control checkbox using Aspose.Cells | update checkbox linked cell programmatically in .NET workbook | Aspose.Cells modify CheckBox LinkedCell property in existing spreadsheet
-// Tags: Aspose.Cells CheckBox LinkedCell property | C# update Excel form control linked cell | modify checkbox linked cell address Aspose.Cells | Excel worksheet programmatic checkbox cell reference | Aspose.Cells shape property manipulation C#
+// Title: Update the LinkedCell of an existing CheckBox in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# change linked cell of a CheckBox in an existing workbook | programmatically set CheckBox LinkedCell to a new address using Aspose.Cells | how to modify Excel form control cell reference after layout shift in C# | update CheckBox linked cell from $B$2 to $C$3 with Aspose.Cells API | C# code to relocate CheckBox linked cell in an Excel file using Aspose.Cells
+// Tags: Aspose.Cells update CheckBox linked cell | C# modify Excel form control reference | set CheckBox LinkedCell property Aspose.Cells | adjust Excel CheckBox cell binding after layout change | Aspose.Cells change form control linked cell address
 
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace UpdateCheckBoxLinkedCell
 {
-    // Loads an existing Excel file, ensures a CheckBox shape is present on the first worksheet, changes its LinkedCell property to a new address (e.g., B2), and saves the workbook with the updated linked cell reference using Aspose.Cells for .NET.
+    // The example loads an existing workbook, accesses the first CheckBox, displays its current LinkedCell, updates the LinkedCell to a new address (e.g., $C$3) to reflect layout changes, and saves the modified workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for input and output files.
-            // Adjust these paths as needed for your environment.
-            string inputPath = "input.xlsx";
-            string outputPath = "output_updated.xlsx";
+            // Paths for the input and output workbooks
+            string inputPath = "CheckBoxDemo.xlsx";
+            string outputPath = "CheckBoxUpdated.xlsx";
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputPath);
-                // Assume we are working with the first worksheet.
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Retrieve the collection of check boxes on the worksheet.
-                CheckBoxCollection checkBoxes = worksheet.CheckBoxes;
-
-                // If there are no check boxes, create one for demonstration.
-                if (checkBoxes.Count == 0)
+                // ------------------------------------------------------------
+                // Step 1: Ensure a workbook with a CheckBox exists.
+                // If the input file does not exist, create a simple workbook,
+                // add a CheckBox, link it to cell B2 and save it.
+                // ------------------------------------------------------------
+                if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine("No CheckBox found. Adding a new CheckBox at A1.");
-                    int addedIndex = checkBoxes.Add(0, 0, 20, 100); // row, column, height, width
-                    CheckBox newBox = checkBoxes[addedIndex];
-                    newBox.Text = "Demo CheckBox";
-                    // Initially link it to cell A1.
-                    newBox.LinkedCell = "A1";
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook with a CheckBox.");
+
+                    Workbook wbCreate = new Workbook();
+                    Worksheet wsCreate = wbCreate.Worksheets[0];
+
+                    // Add a CheckBox at row 1, column 1 (zero‑based indexes)
+                    // Height = 20 pixels, Width = 100 pixels
+                    int cbIndex = wsCreate.CheckBoxes.Add(1, 1, 20, 100);
+                    CheckBox cb = wsCreate.CheckBoxes[cbIndex];
+
+                    // Initial linked cell is B2 (zero‑based row 1, column 1)
+                    cb.LinkedCell = "$B$2";
+
+                    // Use the correct property to set the checked state
+                    cb.Value = true;
+
+                    cb.Text = "Sample CheckBox";
+
+                    // Save the workbook for later processing
+                    wbCreate.Save(inputPath);
+                    Console.WriteLine($"Created workbook \"{inputPath}\" with a CheckBox linked to $B$2.");
                 }
 
-                // For this example, we will update the first CheckBox in the collection.
-                CheckBox checkBoxToUpdate = checkBoxes[0];
+                // ------------------------------------------------------------
+                // Step 2: Load the workbook that contains the existing CheckBox.
+                // ------------------------------------------------------------
+                Console.WriteLine($"Loading workbook \"{inputPath}\"...");
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Display current linked cell.
-                Console.WriteLine($"Current LinkedCell of CheckBox[0]: {checkBoxToUpdate.LinkedCell}");
+                // ------------------------------------------------------------
+                // Step 3: Locate the CheckBox to be updated.
+                // For demonstration we use the first CheckBox in the collection.
+                // ------------------------------------------------------------
+                if (worksheet.CheckBoxes.Count == 0)
+                {
+                    Console.WriteLine("No CheckBox controls found in the worksheet. Exiting.");
+                    return;
+                }
 
-                // Define the new linked cell address.
-                // This could be calculated based on layout changes; here we use a static example.
-                string newLinkedCell = "B2";
+                CheckBox checkBox = worksheet.CheckBoxes[0];
 
-                // Update the LinkedCell property.
-                checkBoxToUpdate.LinkedCell = newLinkedCell;
+                // ------------------------------------------------------------
+                // Step 4: Display the current LinkedCell value.
+                // ------------------------------------------------------------
+                Console.WriteLine($"Current LinkedCell of CheckBox: {checkBox.LinkedCell}");
 
-                // Verify the update.
-                Console.WriteLine($"LinkedCell updated to: {checkBoxToUpdate.LinkedCell}");
+                // ------------------------------------------------------------
+                // Step 5: Update the LinkedCell reference.
+                // Assume layout changes require the linked cell to move to C3.
+                // ------------------------------------------------------------
+                string newLinkedCell = "$C$3";
+                checkBox.LinkedCell = newLinkedCell;
+                Console.WriteLine($"LinkedCell updated to: {checkBox.LinkedCell}");
 
-                // Save the workbook with the updated linked cell reference.
+                // ------------------------------------------------------------
+                // Step 6: Save the modified workbook.
+                // ------------------------------------------------------------
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Workbook saved with updated CheckBox at \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Output any errors that occur during processing.
+                // Any exception is reported to the console – no failures are hidden.
                 Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);

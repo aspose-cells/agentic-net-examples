@@ -1,46 +1,50 @@
-// Title: Merge cells X1:Y3, apply a custom Euro number format, and save the workbook as ODS using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# merge range X1:Y3 and set custom number format '#,##0.00 €' before saving as ODS | C# code to apply Euro currency format to merged cells and export to OpenDocument Spreadsheet with Aspose.Cells | Saving a workbook with merged cells and custom number format to .ods using Aspose.Cells for .NET | How to create a merged cell range and custom style in Aspose.Cells then save as ODS file | Apply custom Euro number format to a merged range and generate ODS with Aspose.Cells in C#
-// Tags: merge cells range Aspose.Cells | custom Euro number format Aspose.Cells C# | export workbook to ODS Aspose.Cells | apply style to merged range Aspose.Cells | create custom style Aspose.Cells C#
+// Title: Create an ODS workbook, merge cells X1:Y3, and apply a custom currency number format with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# merge cells X1 to Y3 and format as Euro currency | how to save a merged cell range as an ODS file using Aspose.Cells for .NET | apply custom number format '#,##0.00 €' to merged cells in Aspose.Cells C# example | sample code for creating an ODS workbook with merged cells and custom currency format in C#
+// Tags: merge cells X1:Y3 Aspose.Cells C# | custom Euro currency number format Aspose.Cells | save workbook as ODS Aspose.Cells .NET | apply style to merged range Aspose.Cells | set custom number format on merged cells C#
 
 using System;
 using Aspose.Cells;
 
-// The example creates a new workbook, merges the cells from X1 to Y3 on the first worksheet, defines a custom number format "#,##0.00 €" for Euro currency, applies this style to the merged range, and saves the workbook as an ODS file using Aspose.Cells for .NET.
+// The example creates a new workbook, merges the range X1:Y3 on the first worksheet, applies the custom number format '#,##0.00 €' to the top‑left cell of the merged area, inserts a numeric value to demonstrate the formatting, and saves the result as an ODS file using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Merge cells from X1 to Y3 (columns X=23, Y=24; rows 1-3 => 0‑based indices)
-            // startRow, startColumn, totalRows, totalColumns
-            sheet.Cells.Merge(0, 23, 3, 2);
+            // Define the start row/column (zero‑based) for the range X1:Y3
+            // Column X -> index 23, Column Y -> index 24
+            int startRow = 0;      // Row 1
+            int startColumn = 23;  // Column X
+            int totalRows = 3;     // Rows 1‑3
+            int totalColumns = 2;  // Columns X and Y
 
-            // Create a style with the custom number format
-            Style customStyle = workbook.CreateStyle();
-            customStyle.Custom = "#,##0.00 €";
+            // Merge the cells X1:Y3
+            sheet.Cells.Merge(startRow, startColumn, totalRows, totalColumns);
 
-            // Apply the style to the merged range
-            // Use fully qualified Aspose.Cells.Range to avoid conflict with System.Range
-            Aspose.Cells.Range mergedRange = sheet.Cells.CreateRange("X1", "Y3");
-            StyleFlag flag = new StyleFlag
-            {
-                NumberFormat = true
-            };
-            mergedRange.ApplyStyle(customStyle, flag);
+            // Apply a custom number format '#,##0.00 €' to the merged cell
+            // The style is set on the top‑left cell of the merged range
+            Style style = sheet.Cells[startRow, startColumn].GetStyle();
+            style.Custom = "#,##0.00 €";
+            sheet.Cells[startRow, startColumn].SetStyle(style);
 
-            // Save the workbook as ODS (use the non‑obsolete enum value)
-            workbook.Save("MergedCells.ods", SaveFormat.Ods);
+            // Optionally put a numeric value to see the format in action
+            sheet.Cells[startRow, startColumn].PutValue(12345.678);
+
+            // Save the workbook as an ODS file
+            string outputPath = "MergedCells.ods";
+            workbook.Save(outputPath, SaveFormat.Ods);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

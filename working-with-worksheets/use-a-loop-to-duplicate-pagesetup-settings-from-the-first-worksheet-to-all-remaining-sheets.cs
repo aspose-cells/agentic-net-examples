@@ -1,50 +1,147 @@
-// Title: Copy page‑setup settings from the first worksheet to all other worksheets in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells copy page setup from first sheet to remaining sheets | How to duplicate print margins and orientation for all worksheets with Aspose.Cells | Loop through Excel worksheets to apply same page setup using Aspose.Cells .NET | Synchronize page setup properties across multiple sheets in a workbook with Aspose.Cells
-// Tags: Aspose.Cells copy worksheet page setup properties | C# replicate Excel page setup across multiple sheets | Aspose.Cells set paper size and margins for all worksheets | Loop copy print area and orientation with Aspose.Cells | Synchronize page setup settings in Excel workbook using Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, reads the PageSetup of the first worksheet, then iterates over each remaining worksheet copying all relevant PageSetup properties (paper size, orientation, margins, print area, titles, gridlines, zoom, etc.) before saving the updated file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        // Path to the input workbook. Change as needed.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Get the first worksheet's page setup
-        PageSetup sourcePageSetup = workbook.Worksheets[0].PageSetup;
+        Workbook workbook = null;
 
-        // Loop through all remaining worksheets and copy the page‑setup settings
-        for (int i = 1; i < workbook.Worksheets.Count; i++)
+        // Load existing workbook or create a new one with sample data if the file does not exist.
+        if (File.Exists(inputPath))
         {
-            Worksheet ws = workbook.Worksheets[i];
+            try
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+            workbook = new Workbook();
+            // Create a few worksheets for demonstration.
+            workbook.Worksheets.Add("Sheet2");
+            workbook.Worksheets.Add("Sheet3");
 
-            // Copy each relevant property from the source page setup
-            ws.PageSetup.PaperSize = sourcePageSetup.PaperSize;
-            ws.PageSetup.Orientation = sourcePageSetup.Orientation;
-            ws.PageSetup.FitToPagesWide = sourcePageSetup.FitToPagesWide;
-            ws.PageSetup.FitToPagesTall = sourcePageSetup.FitToPagesTall;
-            ws.PageSetup.PrintArea = sourcePageSetup.PrintArea;
-            ws.PageSetup.PrintTitleRows = sourcePageSetup.PrintTitleRows;
-            ws.PageSetup.PrintTitleColumns = sourcePageSetup.PrintTitleColumns;
-            ws.PageSetup.LeftMargin = sourcePageSetup.LeftMargin;
-            ws.PageSetup.RightMargin = sourcePageSetup.RightMargin;
-            ws.PageSetup.TopMargin = sourcePageSetup.TopMargin;
-            ws.PageSetup.BottomMargin = sourcePageSetup.BottomMargin;
-            ws.PageSetup.HeaderMargin = sourcePageSetup.HeaderMargin;
-            ws.PageSetup.FooterMargin = sourcePageSetup.FooterMargin;
-            ws.PageSetup.CenterHorizontally = sourcePageSetup.CenterHorizontally;
-            ws.PageSetup.CenterVertically = sourcePageSetup.CenterVertically;
-            ws.PageSetup.PrintGridlines = sourcePageSetup.PrintGridlines;
-            ws.PageSetup.PrintHeadings = sourcePageSetup.PrintHeadings;
-            ws.PageSetup.BlackAndWhite = sourcePageSetup.BlackAndWhite;
-            ws.PageSetup.Zoom = sourcePageSetup.Zoom;
-            // Add any additional properties you need to copy in the same manner
+            // Set up some page‑setup properties on the first sheet.
+            Worksheet firstSheet = workbook.Worksheets[0];
+            firstSheet.Name = "TemplateSheet";
+            firstSheet.PageSetup.PrintArea = "A1:D20";
+            firstSheet.PageSetup.PrintTitleRows = "1:2";
+            firstSheet.PageSetup.PrintTitleColumns = "A:B";
+            firstSheet.PageSetup.Orientation = PageOrientationType.Landscape;
+            firstSheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+            firstSheet.PageSetup.Zoom = 90;
+            firstSheet.PageSetup.LeftMargin = 0.5;
+            firstSheet.PageSetup.RightMargin = 0.5;
+            firstSheet.PageSetup.TopMargin = 0.75;
+            firstSheet.PageSetup.BottomMargin = 0.75;
+            firstSheet.PageSetup.CenterHorizontally = true;
+            firstSheet.PageSetup.CenterVertically = false;
+
+            // Add some sample data.
+            firstSheet.Cells["A1"].PutValue("Header");
+            for (int i = 2; i <= 20; i++)
+            {
+                firstSheet.Cells[$"A{i}"].PutValue($"Item {i - 1}");
+                firstSheet.Cells[$"B{i}"].PutValue(i * 10);
+            }
+
+            // Save the sample workbook so the user can see the source file.
+            try
+            {
+                workbook.Save(inputPath);
+                Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                return;
+            }
         }
 
-        // Save the modified workbook (replace with your desired output path)
-        workbook.Save("output.xlsx");
+        // Ensure there is at least one worksheet.
+        if (workbook.Worksheets.Count == 0)
+        {
+            Console.WriteLine("The workbook contains no worksheets.");
+            return;
+        }
+
+        // Get the PageSetup from the first worksheet.
+        Worksheet sourceWorksheet = workbook.Worksheets[0];
+        PageSetup sourceSetup = sourceWorksheet.PageSetup;
+
+        // Loop through all remaining worksheets and copy the page‑setup settings.
+        for (int i = 1; i < workbook.Worksheets.Count; i++)
+        {
+            Worksheet targetWorksheet = workbook.Worksheets[i];
+            PageSetup targetSetup = targetWorksheet.PageSetup;
+
+            try
+            {
+                // Copy individual properties. Add more properties here if needed.
+                targetSetup.PrintArea = sourceSetup.PrintArea;
+                targetSetup.PrintTitleRows = sourceSetup.PrintTitleRows;
+                targetSetup.PrintTitleColumns = sourceSetup.PrintTitleColumns;
+                targetSetup.Orientation = sourceSetup.Orientation;
+                targetSetup.PaperSize = sourceSetup.PaperSize;
+                targetSetup.Zoom = sourceSetup.Zoom;
+                targetSetup.LeftMargin = sourceSetup.LeftMargin;
+                targetSetup.RightMargin = sourceSetup.RightMargin;
+                targetSetup.TopMargin = sourceSetup.TopMargin;
+                targetSetup.BottomMargin = sourceSetup.BottomMargin;
+                targetSetup.CenterHorizontally = sourceSetup.CenterHorizontally;
+                targetSetup.CenterVertically = sourceSetup.CenterVertically;
+                targetSetup.FitToPagesWide = sourceSetup.FitToPagesWide;
+                targetSetup.FitToPagesTall = sourceSetup.FitToPagesTall;
+                targetSetup.HeaderMargin = sourceSetup.HeaderMargin;
+                targetSetup.FooterMargin = sourceSetup.FooterMargin;
+
+                // Copy header/footer text if they are set.
+                // Header and footer are accessed via SetHeader/SetFooter methods; we can retrieve the raw strings using GetHeader/GetFooter.
+                // Since GetHeader/GetFooter are not exposed directly, we copy only the simple text parts using SetHeader/SetFooter with the same index.
+                // Index 0 = left, 1 = center, 2 = right.
+                for (int section = 0; section <= 2; section++)
+                {
+                    // Left, Center, Right header
+                    string header = sourceSetup.GetHeader(section);
+                    if (!string.IsNullOrEmpty(header))
+                        targetSetup.SetHeader(section, header);
+
+                    // Left, Center, Right footer
+                    string footer = sourceSetup.GetFooter(section);
+                    if (!string.IsNullOrEmpty(footer))
+                        targetSetup.SetFooter(section, footer);
+                }
+
+                Console.WriteLine($"Copied page‑setup from sheet \"{sourceWorksheet.Name}\" to sheet \"{targetWorksheet.Name}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to copy page‑setup to sheet \"{targetWorksheet.Name}\": {ex.Message}");
+            }
+        }
+
+        // Save the modified workbook.
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook with duplicated page‑setup saved as \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook \"{outputPath}\": {ex.Message}");
+        }
     }
 }

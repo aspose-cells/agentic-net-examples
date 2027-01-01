@@ -1,53 +1,100 @@
-// Title: Convert all XLSX files in a folder to separate PDF documents using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to batch convert Excel .xlsx files in a directory to PDF with Aspose.Cells | How to process multiple workbooks and save each as PDF using Aspose.Cells .NET | Aspose.Cells example for converting every .xlsx in a folder to individual PDF files | Automate folder‑wide XLSX to PDF conversion in C# with Aspose.Cells | Loop through Excel files and export each to PDF using Aspose.Cells SaveFormat.Pdf
-// Tags: Aspose.Cells batch XLSX to PDF conversion | C# directory Excel to PDF processing | SaveFormat.Pdf workbook export | automated Excel PDF generation .NET | convert multiple workbooks programmatically
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample scans a given input folder for .xlsx files, creates an output folder if needed, loads each workbook with Aspose.Cells, and saves it as a PDF using SaveFormat.Pdf, preserving the original file name. It logs each successful conversion and any errors, enabling batch conversion of Excel workbooks to individual PDF files in C#.
-class BatchXlsxToPdfConverter
+namespace BatchXlsxToPdf
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Input directory containing XLSX files
-        string inputFolder = @"C:\InputXlsx";
-        // Output directory for generated PDF files
-        string outputFolder = @"C:\OutputPdf";
-
-        // Ensure output directory exists
-        if (!Directory.Exists(outputFolder))
+        static void Main(string[] args)
         {
-            Directory.CreateDirectory(outputFolder);
-        }
+            // Determine the source directory containing XLSX files.
+            // If a path is supplied as the first argument, use it; otherwise use the current directory.
+            string sourceDirectory = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 
-        // Get all .xlsx files in the input directory (non-recursive)
-        string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (!Directory.Exists(sourceDirectory))
+            {
+                Console.WriteLine($"Error: The specified directory does not exist: {sourceDirectory}");
+                return;
+            }
 
-        foreach (string xlsxPath in xlsxFiles)
-        {
+            // Create an output folder named "PdfOutput" inside the source directory.
+            string outputDirectory = Path.Combine(sourceDirectory, "PdfOutput");
             try
             {
-                // Load the workbook from the XLSX file
-                Workbook workbook = new Workbook(xlsxPath);
-
-                // Build the output PDF file path (same name, .pdf extension)
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(xlsxPath);
-                string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
-
-                // Save the workbook as PDF
-                workbook.Save(pdfPath, SaveFormat.Pdf);
-
-                Console.WriteLine($"Converted: {Path.GetFileName(xlsxPath)} -> {Path.GetFileName(pdfPath)}");
+                Directory.CreateDirectory(outputDirectory);
             }
             catch (Exception ex)
             {
-                // Log any errors but continue processing other files
-                Console.WriteLine($"Error converting '{Path.GetFileName(xlsxPath)}': {ex.Message}");
+                Console.WriteLine($"Error creating output directory '{outputDirectory}': {ex.Message}");
+                return;
             }
-        }
 
-        Console.WriteLine("Batch conversion completed.");
+            // Find all .xlsx files in the source directory (non‑recursive).
+            string[] xlsxFiles = Directory.GetFiles(sourceDirectory, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (xlsxFiles.Length == 0)
+            {
+                Console.WriteLine("No XLSX files were found in the specified directory.");
+                return;
+            }
+
+            // Optional: Load a license file if it exists next to the executable.
+            // This prevents evaluation watermarks.
+            string licensePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Cells.lic");
+            if (File.Exists(licensePath))
+            {
+                try
+                {
+                    var license = new Aspose.Cells.License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license loaded successfully.");
+                }
+                catch (Exception licEx)
+                {
+                    Console.WriteLine($"Warning: Failed to load license file. {licEx.Message}");
+                }
+            }
+
+            Console.WriteLine($"Starting batch conversion of {xlsxFiles.Length} file(s) from '{sourceDirectory}' to PDF.");
+
+            foreach (string xlsxPath in xlsxFiles)
+            {
+                string fileName = Path.GetFileName(xlsxPath);
+                try
+                {
+                    Console.WriteLine($"Processing '{fileName}'...");
+
+                    // Load the workbook.
+                    Workbook workbook = new Workbook(xlsxPath);
+
+                    // Ensure all formulas are calculated before saving.
+                    workbook.CalculateFormula();
+
+                    // Prepare PDF save options (customizable as needed).
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Example options – adjust according to requirements.
+                        OnePagePerSheet = false,
+                        Compliance = PdfCompliance.PdfA1b
+                    };
+
+                    // Determine the output PDF path.
+                    string pdfPath = Path.Combine(outputDirectory,
+                        Path.GetFileNameWithoutExtension(xlsxPath) + ".pdf");
+
+                    // Save the workbook as PDF.
+                    workbook.Save(pdfPath, pdfOptions);
+
+                    Console.WriteLine($"Successfully saved PDF: {pdfPath}");
+                }
+                catch (Exception fileEx)
+                {
+                    Console.WriteLine($"Error converting '{fileName}': {fileEx.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch conversion completed.");
+        }
     }
 }

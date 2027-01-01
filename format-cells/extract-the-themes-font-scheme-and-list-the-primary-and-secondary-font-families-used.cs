@@ -1,101 +1,68 @@
-// Title: C# – Extract primary (major) and secondary (minor) font families from an Excel workbook’s theme using Aspose.Cells
-// Common Searches: how to read majorFont and minorFont from an Excel theme file in C# | Aspose.Cells retrieve font scheme from .xlsx package | C# extract primary font family from xl/theme/theme1.xml | read Excel theme XML to get secondary (minor) font using ZipArchive | sample code to get Excel workbook theme fonts with Aspose.Cells
-// Tags: extract excel theme fonts with Aspose.Cells | read theme1.xml font scheme using C# | parse xl/theme/theme1.xml for majorFont minorFont | retrieve primary and secondary font families from .xlsx | Aspose.Cells workbook theme font extraction example
-
 using System;
 using System.IO;
-using System.IO.Compression;
-using System.Xml.Linq;
 using Aspose.Cells;
 
 namespace ThemeFontExtractor
 {
-    // The example validates the input path, loads the workbook with Aspose.Cells, opens the .xlsx file as a zip archive, reads the xl/theme/theme1.xml part, navigates to the majorFont and minorFont elements in the fontScheme, extracts the latin typeface attribute for each, and prints the primary (major) and secondary (minor) font family names.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate input arguments
-            if (args.Length == 0)
+            // Determine the input workbook path
+            string inputPath;
+            if (args.Length > 0 && File.Exists(args[0]))
             {
-                Console.WriteLine("Usage: ThemeFontExtractor <path-to-xlsx-file>");
-                return;
+                inputPath = args[0];
             }
-
-            string filePath = args[0];
-
-            // Verify that the file exists
-            if (!File.Exists(filePath))
+            else
             {
-                Console.WriteLine($"Error: File not found - {filePath}");
-                return;
-            }
-
-            try
-            {
-                // Load the workbook (required by Aspose.Cells, even if we read the theme via the package)
-                Workbook workbook = new Workbook(filePath);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while loading the workbook:");
-                Console.WriteLine(ex.Message);
-                return;
-            }
-
-            // Extract theme fonts from the underlying package
-            (string primaryFont, string secondaryFont) = ExtractThemeFonts(filePath);
-
-            Console.WriteLine("Theme Font Scheme:");
-            Console.WriteLine($"  Primary (Major) Font   : {primaryFont}");
-            Console.WriteLine($"  Secondary (Minor) Font : {secondaryFont}");
-        }
-
-        private static (string primaryFont, string secondaryFont) ExtractThemeFonts(string xlsxPath)
-        {
-            const string themePartPath = "xl/theme/theme1.xml";
-
-            try
-            {
-                using (FileStream fs = new FileStream(xlsxPath, FileMode.Open, FileAccess.Read))
-                using (ZipArchive archive = new ZipArchive(fs, ZipArchiveMode.Read, false))
+                // Fallback to a default file name in the executable directory
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
+                if (!File.Exists(inputPath))
                 {
-                    ZipArchiveEntry entry = archive.GetEntry(themePartPath);
-                    if (entry == null)
-                    {
-                        // No theme part found; return empty strings
-                        return (string.Empty, string.Empty);
-                    }
+                    Console.WriteLine("Error: No input file specified and default file 'sample.xlsx' was not found.");
+                    Console.WriteLine("Usage: ThemeFontExtractor.exe <path-to-workbook.xlsx>");
+                    return;
+                }
+            }
 
-                    using (Stream stream = entry.Open())
-                    {
-                        XDocument themeDoc = XDocument.Load(stream);
-                        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                        // Navigate to majorFont and minorFont elements
-                        XElement majorFontElem = themeDoc.Root?
-                            .Element(a + "themeElements")?
-                            .Element(a + "fontScheme")?
-                            .Element(a + "majorFont");
+                // Display the workbook's theme name (if any)
+                Console.WriteLine("=== Workbook Theme Information ===");
+                Console.WriteLine($"Workbook: {Path.GetFileName(inputPath)}");
+                Console.WriteLine($"Theme Name: {workbook.Theme ?? "(none)"}");
+                Console.WriteLine();
 
-                        XElement minorFontElem = themeDoc.Root?
-                            .Element(a + "themeElements")?
-                            .Element(a + "fontScheme")?
-                            .Element(a + "minorFont");
-
-                        // Extract the latin typeface attribute; fallback to empty string if not present
-                        string primary = majorFontElem?.Element(a + "latin")?.Attribute("typeface")?.Value ?? string.Empty;
-                        string secondary = minorFontElem?.Element(a + "latin")?.Attribute("typeface")?.Value ?? string.Empty;
-
-                        return (primary, secondary);
-                    }
+                // List all fonts referenced in the workbook's style pool
+                Console.WriteLine("Fonts referenced in the workbook's style pool:");
+                Font[] fonts = workbook.GetFonts();
+                foreach (Font f in fonts)
+                {
+                    Console.WriteLine($"- {f.Name}");
                 }
             }
             catch (Exception ex)
             {
-                // If any error occurs while reading the theme, return empty strings and log the issue
-                Console.WriteLine("Warning: Unable to extract theme fonts. " + ex.Message);
-                return (string.Empty, string.Empty);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Helper method to safely print a font family name.
+        /// </summary>
+        private static void PrintFontFamily(string category, string fontName)
+        {
+            if (string.IsNullOrEmpty(fontName))
+            {
+                Console.WriteLine($"  {category}: (not defined)");
+            }
+            else
+            {
+                Console.WriteLine($"  {category}: {fontName}");
             }
         }
     }

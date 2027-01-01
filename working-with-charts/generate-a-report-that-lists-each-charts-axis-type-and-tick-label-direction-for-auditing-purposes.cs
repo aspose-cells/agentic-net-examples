@@ -1,92 +1,119 @@
-// Title: Generate an Excel audit worksheet that lists each chart’s axis type and tick‑label direction using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# retrieve chart axis type and tick label position | How to create a chart audit report in an Excel workbook with Aspose.Cells | List all chart axes and their label directions using Aspose.Cells .NET | C# code to extract CategoryAxis and ValueAxis properties from Excel charts | Generate a summary sheet of chart axis information with Aspose.Cells
-// Tags: extract chart axis type Aspose.Cells | retrieve tick label position Aspose.Cells | audit Excel charts Aspose.Cells C# | generate chart properties worksheet Aspose.Cells | iterate workbook charts Aspose.Cells
+// Title: Generate a CSV audit of chart axis types and tick label directions in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells extract chart axis type and tick label direction | How to export Excel chart axis properties to CSV with Aspose.Cells .NET | Iterate workbook charts and list CategoryAxis and ValueAxis details using Aspose.Cells | Save chart axis information from an Excel file to a CSV report in C# | Retrieve tick label direction of chart axes programmatically with Aspose.Cells
+// Tags: Aspose.Cells export chart axis properties to CSV | C# enumerate workbook charts axis type | Aspose.Cells retrieve tick label direction | Excel chart axis audit report .NET | chart axis extraction Aspose.Cells
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing workbook, adds a "ChartAudit" worksheet, writes header columns, then iterates through every worksheet (excluding the audit sheet) and each chart it contains. For each chart it records the runtime type name and TickLabelPosition of the CategoryAxis (X axis) and ValueAxis (Y axis), along with worksheet name, chart index, and chart name, into the audit sheet and saves the file as output.xlsx, handling missing files and exceptions.
-class ChartAxisAudit
+namespace ChartAxisAuditReport
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its charts, captures the CategoryAxis and ValueAxis types (including linear, logarithmic, or category) and the tick label direction, assembles this data into a CSV format, prints the report to the console, and writes it to a file named ChartAxisAuditReport.csv.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Resolve input file
+            string inputPath = args.Length > 0 ? args[0] : "Sample.xlsx";
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load workbook
+            Workbook workbook;
+            try
+            {
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
 
-            // Add a new worksheet for the audit report
-            int reportSheetIndex = workbook.Worksheets.Add();
-            Worksheet reportSheet = workbook.Worksheets[reportSheetIndex];
-            reportSheet.Name = "ChartAudit";
+            // Prepare CSV builder
+            var csvBuilder = new StringBuilder();
+            csvBuilder.AppendLine("Worksheet,ChartIndex,ChartName,AxisName,AxisType,TickLabelDirection");
 
-            // Write header row
-            Cells cells = reportSheet.Cells;
-            cells["A1"].PutValue("Worksheet");
-            cells["B1"].PutValue("Chart Index");
-            cells["C1"].PutValue("Chart Name");
-            cells["D1"].PutValue("X Axis Type");
-            cells["E1"].PutValue("X Axis Tick Label Direction");
-            cells["F1"].PutValue("Y Axis Type");
-            cells["G1"].PutValue("Y Axis Tick Label Direction");
+            bool anyChartFound = false;
 
-            int reportRow = 1; // zero‑based index; row 1 is the second row (after header)
-
-            // Iterate through all worksheets
+            // Iterate through worksheets
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                // Skip the report sheet itself
-                if (sheet.Name == "ChartAudit")
-                    continue;
-
-                int chartIdx = 0;
-                // Iterate through all charts in the current worksheet
-                foreach (Chart chart in sheet.Charts)
+                // Iterate through charts in the worksheet
+                for (int i = 0; i < sheet.Charts.Count; i++)
                 {
-                    // X Axis (Category Axis)
-                    Axis xAxis = chart.CategoryAxis;
-                    // Use the runtime type name as a fallback for axis type information
-                    string xAxisType = xAxis.GetType().Name;
-                    string xTickLabelDirection = xAxis.TickLabelPosition.ToString();
+                    Chart chart = sheet.Charts[i];
+                    anyChartFound = true;
 
-                    // Y Axis (Value Axis)
-                    Axis yAxis = chart.ValueAxis;
-                    string yAxisType = yAxis.GetType().Name;
-                    string yTickLabelDirection = yAxis.TickLabelPosition.ToString();
+                    try
+                    {
+                        // Local helper to process a single axis
+                        void ProcessAxis(string axisLabel, Axis axis)
+                        {
+                            if (axis == null) return;
 
-                    // Write data to the report sheet
-                    cells[reportRow, 0].PutValue(sheet.Name);
-                    cells[reportRow, 1].PutValue(chartIdx);
-                    cells[reportRow, 2].PutValue(chart.Name);
-                    cells[reportRow, 3].PutValue(xAxisType);
-                    cells[reportRow, 4].PutValue(xTickLabelDirection);
-                    cells[reportRow, 5].PutValue(yAxisType);
-                    cells[reportRow, 6].PutValue(yTickLabelDirection);
+                            // Determine axis type
+                            string axisType = axisLabel.Contains("Category")
+                                ? axis.CategoryType.ToString()
+                                : (axis.IsLogarithmic ? "Logarithmic" : "Linear");
 
-                    reportRow++;
-                    chartIdx++;
+                            // Get tick label direction (default to Horizontal if not set)
+                            ChartTextDirectionType direction = axis.TickLabels?.DirectionType ?? ChartTextDirectionType.Horizontal;
+
+                            // Append CSV line
+                            csvBuilder.AppendLine($"{Escape(sheet.Name)},{i},{Escape(chart.Name)},{axisLabel},{axisType},{direction}");
+                        }
+
+                        // Process primary axes
+                        ProcessAxis("CategoryAxis", chart.CategoryAxis);
+                        ProcessAxis("ValueAxis", chart.ValueAxis);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing chart at sheet \"{sheet.Name}\", index {i}: {ex.Message}");
+                    }
                 }
             }
 
-            // Save the workbook with the audit report
-            workbook.Save(outputPath);
-            Console.WriteLine($"Audit report saved to \"{outputPath}\".");
+            if (!anyChartFound)
+            {
+                Console.WriteLine("No charts were found in the workbook.");
+                return;
+            }
+
+            // Output to console
+            Console.WriteLine("Chart Axis Audit Report:");
+            Console.WriteLine(csvBuilder.ToString());
+
+            // Save CSV file
+            string outputPath = Path.Combine(
+                Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? Environment.CurrentDirectory,
+                "ChartAxisAuditReport.csv");
+
+            try
+            {
+                File.WriteAllText(outputPath, csvBuilder.ToString(), Encoding.UTF8);
+                Console.WriteLine($"Report saved to \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write report file: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        private static string Escape(string field)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            if (field == null) return "";
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n") || field.Contains("\r"))
+            {
+                return $"\"{field.Replace("\"", "\"\"")}\"";
+            }
+            return field;
         }
     }
 }

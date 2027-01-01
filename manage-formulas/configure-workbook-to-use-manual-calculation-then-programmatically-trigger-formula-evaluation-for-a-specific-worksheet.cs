@@ -1,42 +1,69 @@
-// Title: Programmatically trigger on-demand formula calculation with Aspose.Cells for .NET
-// Common Searches: how to force formula recalculation after loading an Excel file with Aspose.Cells C# | run workbook.CalculateFormula() only when needed in Aspose.Cells .NET | evaluate all formulas in a workbook programmatically using Aspose.Cells | trigger Excel formula evaluation on demand in a C# application | use Aspose.Cells to recalculate formulas after modifying cell values
-// Tags: on-demand formula calculation Aspose.Cells | programmatic workbook.CalculateFormula usage | evaluate Excel formulas C# Aspose.Cells | trigger calculation after data changes Aspose.Cells | calculate workbook formulas .NET API
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example checks that the input Excel file exists, loads it into an Aspose.Cells Workbook, forces a full formula recalculation with Workbook.CalculateFormula(), saves the processed workbook to a new file, and gracefully handles any exceptions.
-class Program
+namespace ManualCalculationDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook (default format is Xlsx)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DataSheet";
+
+                // Populate some sample data
+                Cells cells = sheet.Cells;
+                cells["A1"].PutValue("Quantity");
+                cells["B1"].PutValue("Price");
+                cells["A2"].PutValue(5);
+                cells["B2"].PutValue(12.5);
+                cells["A3"].PutValue(3);
+                cells["B3"].PutValue(7.8);
+
+                // Insert a formula that calculates total price.
+                cells["C1"].PutValue("Total");
+                cells["C2"].Formula = "=SUMPRODUCT(A2:A3,B2:B3)";
+
+                // -----------------------------------------------------------------
+                // Configure the workbook to use Manual calculation mode
+                // -----------------------------------------------------------------
+                workbook.Settings.FormulaSettings.CalculationMode = CalcModeType.Manual;
+
+                // At this point, formulas are not evaluated automatically.
+                // Verify that the formula cell still shows the formula text.
+                Console.WriteLine("Before manual calculation:");
+                Console.WriteLine($"C2 Formula: {cells["C2"].Formula}");
+                Console.WriteLine($"C2 Value (should be empty or zero): {cells["C2"].Value}");
+
+                // -----------------------------------------------------------------
+                // Programmatically trigger formula evaluation for the specific worksheet
+                // -----------------------------------------------------------------
+                // Worksheet.CalculateFormula requires CalculationOptions and a recursive flag.
+                CalculationOptions calcOptions = new CalculationOptions();
+                sheet.CalculateFormula(calcOptions, false);
+
+                // After calculation, the result should be populated.
+                Console.WriteLine("\nAfter manual calculation (Worksheet.CalculateFormula):");
+                Console.WriteLine($"C2 Value: {cells["C2"].Value}");
+
+                // Optionally, you can also recalculate the entire workbook:
+                // workbook.CalculateFormula();
+
+                // Save the workbook to verify the result in Excel
+                string outputPath = "ManualCalculationDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Evaluate all formulas in the workbook
-            workbook.CalculateFormula();
-
-            // Save the workbook after evaluation
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook processed and saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

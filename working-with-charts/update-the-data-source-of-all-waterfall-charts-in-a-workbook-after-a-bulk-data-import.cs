@@ -1,228 +1,130 @@
-// Title: Programmatically update the data source of all Waterfall charts after bulk CSV import using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells replace waterfall chart series after importing CSV data | how to refresh multiple waterfall charts in an Excel workbook with Aspose.Cells | import bulk CSV to a sheet and reassign chart ranges in .NET | set NSeries range for waterfall charts programmatically using Aspose.Cells | automate chart data source change after bulk data load in C#
-// Tags: waterfall chart data source update Aspose.Cells | bulk CSV import to worksheet Aspose.Cells | programmatic NSeries range assignment C# | iterate and modify workbook charts Aspose.Cells | clear and add chart series Aspose.Cells
+// Title: Refresh all Waterfall chart data sources after a bulk data import using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells update data range for every Waterfall chart in a workbook | programmatically reset Waterfall chart series after clearing worksheet cells with Aspose.Cells | bulk import data then refresh Excel Waterfall charts using Aspose.Cells .NET | set category axis range for Waterfall charts after data reload in C# | iterate worksheets to reassign Waterfall chart source range with Aspose.Cells
+// Tags: Aspose.Cells NSeries.Add for Waterfall charts | C# refresh Waterfall chart data source | bulk Excel data import with Aspose.Cells | programmatic chart category range assignment | iterate worksheets to update chart series .NET
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace UpdateWaterfallCharts
+namespace WaterfallChartUpdater
 {
-    // The example loads an existing workbook, creates or clears a "Data" sheet, imports bulk CSV data into it, determines the used range, and then iterates through every worksheet to locate Waterfall charts. For each chart it clears existing series, adds a new NSeries with the computed range, sets the category (X‑axis) data to the first column, and saves the updated workbook.
+    // The example loads an Excel workbook, optionally clears each worksheet, writes headers and sample data, computes absolute data and category ranges, then loops through all worksheets and their charts. For each Waterfall chart it clears existing series, adds the new data range with vertical orientation, sets the category (X‑axis) range, forces formula recalculation, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expect three arguments: input workbook path, bulk data CSV path, output workbook path
-            if (args.Length != 3)
-            {
-                Console.WriteLine("Usage: UpdateWaterfallCharts <inputWorkbook.xlsx> <bulkData.csv> <outputWorkbook.xlsx>");
-                return;
-            }
-
-            string inputWorkbookPath = args[0];
-            string bulkDataCsvPath = args[1];
-            string outputWorkbookPath = args[2];
-
-            if (!File.Exists(inputWorkbookPath))
-            {
-                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
-                return;
-            }
-
-            if (!File.Exists(bulkDataCsvPath))
-            {
-                Console.WriteLine($"Error: Bulk data CSV not found at '{bulkDataCsvPath}'.");
-                return;
-            }
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
             try
             {
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputWorkbookPath);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Perform bulk data import into a dedicated sheet named "Data"
-                Worksheet dataSheet = GetOrCreateDataSheet(workbook);
-                ImportCsvToWorksheet(bulkDataCsvPath, dataSheet);
-
-                // Determine the data range that will be used for the waterfall charts
-                string dataRange = GetDataRangeAddress(dataSheet);
-
-                // Update all Waterfall charts in the workbook to use the new data range
-                UpdateAllWaterfallCharts(workbook, dataRange);
-
-                // Save the modified workbook
-                workbook.Save(outputWorkbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
-        }
-
-        private static Worksheet GetOrCreateDataSheet(Workbook workbook)
-        {
-            const string dataSheetName = "Data";
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                if (ws.Name.Equals(dataSheetName, StringComparison.OrdinalIgnoreCase))
+                // -----------------------------------------------------------------
+                // STEP 1: Bulk data import (example: fill range A2:B20 with sample data)
+                // In a real scenario replace this block with actual import logic.
+                // -----------------------------------------------------------------
+                foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    // Clear existing content if any
-                    int maxRow = ws.Cells.MaxDataRow;
-                    int maxCol = ws.Cells.MaxDataColumn;
-                    if (maxRow >= 0 && maxCol >= 0)
+                    // Clear previous data (optional)
+                    ws.Cells.Clear();
+
+                    // Write headers
+                    ws.Cells["A1"].PutValue("Category");
+                    ws.Cells["B1"].PutValue("Value");
+
+                    // Populate 20 rows of sample data
+                    for (int i = 0; i < 20; i++)
                     {
-                        ws.Cells.ClearContents(0, 0, maxRow, maxCol);
+                        ws.Cells[i + 1, 0].PutValue($"Item {i + 1}");
+                        ws.Cells[i + 1, 1].PutValue((i + 1) * 10);
                     }
-                    return ws;
                 }
-            }
 
-            // Sheet not found – create a new one at the end
-            int index = workbook.Worksheets.Add();
-            Worksheet newSheet = workbook.Worksheets[index];
-            newSheet.Name = dataSheetName;
-            return newSheet;
-        }
-
-        private static void ImportCsvToWorksheet(string csvPath, Worksheet sheet)
-        {
-            try
-            {
-                // Load CSV workbook
-                LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-                Workbook csvWorkbook = new Workbook(csvPath, loadOptions);
-
-                // Copy rows from CSV worksheet to target sheet
-                Cells sourceCells = csvWorkbook.Worksheets[0].Cells;
-                int rowCount = sourceCells.MaxDataRow + 1; // include header row
-                if (rowCount > 0)
+                // -----------------------------------------------------------------
+                // STEP 2: Update data source of all Waterfall charts
+                // -----------------------------------------------------------------
+                foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    sheet.Cells.CopyRows(sourceCells, 0, 0, rowCount);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error importing CSV: {ex.Message}");
-                throw;
-            }
-        }
+                    // Determine the data range that was just filled
+                    string dataRange = GetDataRange(ws);
+                    string categoryRange = GetCategoryRange(ws);
 
-        /// <summary>
-        /// Constructs an absolute address string (e.g., =Data!$A$2:$D$15) that covers all used cells
-        /// in the provided worksheet, excluding the header row (assumed to be row 1).
-        /// </summary>
-        private static string GetDataRangeAddress(Worksheet sheet)
-        {
-            int lastRow = sheet.Cells.MaxDataRow;      // zero‑based
-            int lastCol = sheet.Cells.MaxDataColumn;   // zero‑based
-
-            if (lastRow < 1)
-            {
-                throw new InvalidOperationException("The data sheet does not contain enough rows for a chart (minimum 2 rows required).");
-            }
-
-            string startCell = $"${ColumnIndexToName(0)}$2"; // column A, row 2
-            string endCell = $"${ColumnIndexToName(lastCol)}${lastRow + 1}"; // +1 because rows are zero‑based
-
-            // Return a formula‑style range that can be used directly in chart methods.
-            return $"=Data!{startCell}:{endCell}";
-        }
-
-        /// <summary>
-        /// Converts a zero‑based column index to its Excel column letter(s).
-        /// </summary>
-        private static string ColumnIndexToName(int columnIndex)
-        {
-            const string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            string result = string.Empty;
-            int dividend = columnIndex + 1;
-
-            while (dividend > 0)
-            {
-                int modulo = (dividend - 1) % 26;
-                result = letters[modulo] + result;
-                dividend = (dividend - modulo) / 26;
-            }
-
-            return result;
-        }
-
-        /// <summary>
-        /// Finds every Waterfall chart in the workbook and re‑assigns its data source to the supplied range.
-        /// </summary>
-        private static void UpdateAllWaterfallCharts(Workbook workbook, string dataRange)
-        {
-            foreach (Worksheet ws in workbook.Worksheets)
-            {
-                foreach (Chart chart in ws.Charts)
-                {
-                    if (chart.Type == ChartType.Waterfall)
+                    // Iterate through each chart in the worksheet
+                    for (int i = 0; i < ws.Charts.Count; i++)
                     {
-                        Console.WriteLine($"Updating Waterfall chart on sheet '{ws.Name}'.");
+                        Chart chart = ws.Charts[i];
 
-                        // Clear any existing series to avoid duplication.
-                        chart.NSeries.Clear();
-
-                        // Remove leading '=' because NSeries.Add expects a range without it.
-                        string cleanRange = dataRange.TrimStart('=');
-                        chart.NSeries.Add(cleanRange, true);
-
-                        // Set category (X‑axis) data if the first column contains labels.
-                        string categoryRange = GetCategoryRangeFromDataRange(dataRange);
-                        if (!string.IsNullOrEmpty(categoryRange))
+                        // Process only Waterfall charts
+                        if (chart.Type == ChartType.Waterfall)
                         {
-                            chart.NSeries.CategoryData = categoryRange;
-                        }
+                            Console.WriteLine($"Updating Waterfall chart on sheet \"{ws.Name}\" (Chart index {i})");
 
-                        // No explicit recalculation method is required; Aspose.Cells updates the chart on save.
+                            // Clear existing series
+                            chart.NSeries.Clear();
+
+                            // Set the new data range for the chart
+                            // For Waterfall charts the series are usually vertical (isVertical = true)
+                            chart.NSeries.Add(dataRange, true);
+
+                            // Set the category (X‑axis) data
+                            chart.NSeries.CategoryData = categoryRange;
+
+                            // Optional: force recalculation of formulas (if any)
+                            workbook.CalculateFormula();
+                        }
                     }
                 }
+
+                // Save the updated workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
 
         /// <summary>
-        /// Derives a category range (first column of the data range) from a full data range string.
-        /// Expected format: =Sheet!$A$2:$D$15
-        /// Returns: =Sheet!$A$2:$A$15
+        /// Constructs an absolute cell range string (e.g., "$A$2:$B$21") that covers all used data
+        /// in the worksheet, excluding the header row (assumed to be row 0).
         /// </summary>
-        private static string GetCategoryRangeFromDataRange(string fullRange)
+        private static string GetDataRange(Worksheet ws)
         {
-            if (string.IsNullOrWhiteSpace(fullRange))
-                return null;
+            // Determine the last row/column that contain data
+            int maxRow = ws.Cells.MaxDataRow;      // zero‑based index
+            int maxCol = ws.Cells.MaxDataColumn;   // zero‑based index
 
-            // Remove leading '=' for easier parsing.
-            string trimmed = fullRange.TrimStart('=');
-            int exclPos = trimmed.IndexOf('!');
-            if (exclPos < 0) return null;
+            // Data starts from row 1 (second row) because row 0 holds headers
+            int startRow = 1;
+            int startCol = 0; // column A
 
-            string sheetPart = trimmed.Substring(0, exclPos);
-            string rangePart = trimmed.Substring(exclPos + 1);
+            // Build the address strings
+            string startAddress = CellsHelper.CellIndexToName(startRow, startCol);
+            string endAddress = CellsHelper.CellIndexToName(maxRow, maxCol);
 
-            // Split start and end addresses.
-            string[] parts = rangePart.Split(':');
-            if (parts.Length != 2) return null;
+            // Return absolute range (e.g., "$A$2:$B$21")
+            return $"${startAddress}:${endAddress}";
+        }
 
-            string startAddr = parts[0];
-            string endAddr = parts[1];
+        /// <summary>
+        /// Constructs an absolute range string for the category (X‑axis) values.
+        /// Assumes the first column contains category labels.
+        /// </summary>
+        private static string GetCategoryRange(Worksheet ws)
+        {
+            int maxRow = ws.Cells.MaxDataRow;
+            int startRow = 1; // skip header
+            int categoryCol = 0; // column A
 
-            // Extract column letters from the start address.
-            int startColEnd = 0;
-            while (startColEnd < startAddr.Length && !char.IsDigit(startAddr[startColEnd]))
-                startColEnd++;
+            string startAddress = CellsHelper.CellIndexToName(startRow, categoryCol);
+            string endAddress = CellsHelper.CellIndexToName(maxRow, categoryCol);
 
-            if (startColEnd == 0) return null;
-
-            string columnLetter = startAddr.Substring(0, startColEnd);
-            string startRow = startAddr.Substring(startColEnd);
-            string endRow = endAddr.Substring(endAddr.IndexOfAny("0123456789".ToCharArray()));
-
-            // Build the category range.
-            return $"={sheetPart}!${columnLetter}${startRow}:${columnLetter}${endRow}";
+            return $"${startAddress}:${endAddress}";
         }
     }
 }

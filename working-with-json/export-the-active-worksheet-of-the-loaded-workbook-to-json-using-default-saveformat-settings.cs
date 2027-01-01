@@ -1,44 +1,58 @@
-// Title: Export an Excel workbook to JSON using Aspose.Cells for .NET with default JsonSaveOptions (C#)
-// Common Searches: how to save an .xlsx file as .json using Aspose.Cells in C# | Aspose.Cells default JsonSaveOptions export all worksheets to JSON | C# convert Excel workbook to JSON with Aspose.Cells library | save workbook to JSON file using Aspose.Cells .NET API | export Excel data to JSON without custom settings Aspose.Cells
-// Tags: Aspose.Cells JsonSaveOptions export | C# workbook.Save JSON | Aspose.Cells convert Excel to JSON | default JSON serialization Aspose.Cells | export Excel workbook as JSON .NET | Aspose.Cells save format JSON
+// Title: Export the active worksheet of an Excel workbook to JSON using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export only the active sheet to a JSON file | How to save a single worksheet as JSON with Aspose.Cells .NET | Aspose.Cells SaveFormat.Json for active worksheet in C# | Create a new workbook with the active sheet and output JSON using Aspose.Cells | Export selected worksheet to JSON without including other sheets Aspose.Cells
+// Tags: export active worksheet to JSON Aspose.Cells | Aspose.Cells SaveFormat.Json example C# | single sheet workbook JSON export Aspose.Cells | copy active worksheet to new workbook Aspose.Cells | C# Excel to JSON conversion Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The program loads an Excel workbook from "input.xlsx", creates a JsonSaveOptions instance with default settings (which serializes all worksheets), and saves the workbook as a JSON file "activeWorksheet.json" using workbook.Save. It includes file‑existence checking and exception handling.
-class Program
+namespace ExportWorksheetToJson
 {
-    static void Main()
+    // The example loads an existing Excel file, retrieves the currently active worksheet, copies it into a new single‑sheet workbook, and saves that workbook as a JSON file using Aspose.Cells' default SaveFormat.Json, with error handling for missing files and runtime exceptions.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "activeWorksheet.json";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
+            const string inputFilePath = "input.xlsx";
+            const string outputJsonPath = "active_worksheet.json";
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists.
+            if (!File.Exists(inputFilePath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputFilePath}\" was not found.");
+                return;
+            }
 
-            // Create JSON save options (default exports all worksheets)
-            JsonSaveOptions jsonOptions = new JsonSaveOptions();
+            try
+            {
+                // Load the source workbook.
+                Workbook sourceWorkbook = new Workbook(inputFilePath);
 
-            // Save the workbook as a JSON file
-            workbook.Save(outputPath, jsonOptions);
+                // Get the active worksheet.
+                int activeSheetIndex = sourceWorkbook.Worksheets.ActiveSheetIndex;
+                Worksheet activeWorksheet = sourceWorkbook.Worksheets[activeSheetIndex];
 
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Create a new workbook containing only the active worksheet.
+                Workbook singleSheetWorkbook = new Workbook();
+                singleSheetWorkbook.Worksheets.Clear(); // Remove default sheet.
+
+                // Add a copy of the active worksheet by name.
+                singleSheetWorkbook.Worksheets.AddCopy(activeWorksheet.Name);
+
+                // Save the new workbook as JSON.
+                singleSheetWorkbook.Save(outputJsonPath, SaveFormat.Json);
+
+                Console.WriteLine("Successfully exported the active worksheet to JSON:");
+                Console.WriteLine($"  Source file : {Path.GetFullPath(inputFilePath)}");
+                Console.WriteLine($"  Worksheet   : \"{activeWorksheet.Name}\" (index {activeSheetIndex})");
+                Console.WriteLine($"  JSON output : {Path.GetFullPath(outputJsonPath)}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An exception occurred while exporting to JSON:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

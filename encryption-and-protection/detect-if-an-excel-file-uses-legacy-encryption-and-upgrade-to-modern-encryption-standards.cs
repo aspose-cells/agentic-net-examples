@@ -1,60 +1,63 @@
-// Title: C# code to detect legacy encrypted Excel workbook and upgrade it to modern .xlsx encryption with Aspose.Cells
-// Common Searches: how to determine if an Excel file is encrypted using Aspose.Cells in C# | upgrade password‑protected .xls to modern encrypted .xlsx with Aspose.Cells | re‑save an encrypted Excel workbook with a new password using Aspose.Cells .NET | detect legacy Excel encryption and convert to .xlsx while preserving password in C# | Aspose.Cells example for loading encrypted workbook and changing encryption type
-// Tags: detect workbook encryption Aspose.Cells | upgrade legacy Excel encryption Aspose.Cells | re‑save encrypted workbook as xlsx Aspose.Cells | change Excel file password .NET Aspose.Cells | convert .xls to .xlsx with modern encryption Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
 namespace ExcelEncryptionUpgrade
 {
-    // The sample loads an Excel file with Aspose.Cells, checks Workbook.Settings.IsEncrypted to identify legacy encryption, optionally prompts for the current password, preserves or replaces the password, and re‑saves the workbook as an .xlsx file using modern encryption.
     class Program
     {
+        /// <summary>
+        /// Detects encryption in an Excel workbook and upgrades it to modern encryption.
+        /// Usage:
+        ///   ExcelEncryptionUpgrade.exe <inputFilePath> [currentPassword] [newPassword] [outputFilePath]
+        /// If the workbook is not encrypted, the program will simply report that and exit.
+        /// If the workbook is encrypted, it will be re‑saved with modern encryption.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Validate command‑line arguments.
             if (args.Length < 1)
             {
-                Console.WriteLine("Error: Input file path is required.");
-                Console.WriteLine("Usage: ExcelEncryptionUpgrade.exe <inputFilePath> [newPassword]");
+                Console.WriteLine("Insufficient arguments.");
+                Console.WriteLine("Usage: ExcelEncryptionUpgrade.exe <inputFilePath> [currentPassword] [newPassword] [outputFilePath]");
                 return;
             }
 
             string inputPath = args[0];
-            string newPassword = args.Length >= 2 ? args[1] : null;
+            string? currentPassword = args.Length > 1 ? args[1] : null;
+            string? newPassword = args.Length > 2 ? args[2] : null;
+            string? outputPath = args.Length > 3 ? args[3] : null;
 
-            // Prevent FileNotFoundException.
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: File \"{inputPath}\" does not exist.");
+                Console.WriteLine($"Input file not found: {inputPath}");
                 return;
+            }
+
+            // Determine default output path if not supplied
+            if (string.IsNullOrWhiteSpace(outputPath))
+            {
+                string ext = Path.GetExtension(inputPath);
+                string nameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+                string dir = Path.GetDirectoryName(inputPath) ?? string.Empty;
+                outputPath = Path.Combine(dir, $"{nameWithoutExt}_upgraded{ext}");
             }
 
             try
             {
-                Workbook workbook = null;
+                // Prepare load options – supply password only if we think the file is encrypted.
                 LoadOptions loadOptions = new LoadOptions();
-
-                // Attempt to load the workbook without a password first.
-                try
+                if (!string.IsNullOrEmpty(currentPassword))
                 {
-                    workbook = new Workbook(inputPath, loadOptions);
-                }
-                catch (Exception ex) when (ex.Message.Contains("Password"))
-                {
-                    // Workbook is password‑protected; ask the user for the current password.
-                    Console.Write("The workbook is password‑protected. Enter the current password: ");
-                    string currentPassword = Console.ReadLine();
-
                     loadOptions.Password = currentPassword;
-                    workbook = new Workbook(inputPath, loadOptions);
                 }
 
-                // At this point the workbook is loaded.
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Check if the workbook is encrypted
                 bool isEncrypted = workbook.Settings.IsEncrypted;
-                Console.WriteLine($"Workbook loaded. IsEncrypted = {isEncrypted}");
+                Console.WriteLine($"Workbook encrypted: {isEncrypted}");
 
                 if (!isEncrypted)
                 {
@@ -62,29 +65,26 @@ namespace ExcelEncryptionUpgrade
                     return;
                 }
 
-                // Preserve the original password if a new one was not supplied.
+                // Prepare new password – if none supplied, reuse the current one or use a default.
                 if (string.IsNullOrEmpty(newPassword))
                 {
-                    newPassword = loadOptions.Password ?? string.Empty;
+                    newPassword = currentPassword ?? "StrongPassword123!";
+                    Console.WriteLine($"No new password supplied. Using password: {newPassword}");
                 }
 
-                // Apply the (new or original) password to the workbook settings.
+                // Set the new password on the workbook (modern encryption is used by default)
                 workbook.Settings.Password = newPassword;
 
-                // Determine output file path.
-                string outputPath = Path.Combine(
-                    Path.GetDirectoryName(inputPath) ?? string.Empty,
-                    Path.GetFileNameWithoutExtension(inputPath) + "_upgraded.xlsx");
+                // Save with default OoxmlSaveOptions (no explicit password property)
+                OoxmlSaveOptions saveOptions = new OoxmlSaveOptions();
+                workbook.Save(outputPath, saveOptions);
 
-                // Save the workbook. The password set in Settings will be used for encryption.
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook has been re‑saved with encryption to: {outputPath}");
-                Console.WriteLine($"Password preserved: {(string.IsNullOrEmpty(newPassword) ? "none" : "yes")}");
+                Console.WriteLine($"Workbook upgraded and saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
                 Console.WriteLine("StackTrace:");
                 Console.WriteLine(ex.StackTrace);
             }

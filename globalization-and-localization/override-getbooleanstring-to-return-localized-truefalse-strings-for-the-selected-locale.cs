@@ -1,79 +1,87 @@
-// Title: Subclass Aspose.Cells Workbook in C# to get culture-specific true/false strings
-// Common Searches: C# Aspose.Cells how to get localized boolean text in Excel workbook | override GetBooleanString method for French German Spanish in Aspose.Cells | create a workbook subclass that returns true/false strings based on CultureInfo | Aspose.Cells write localized boolean values to cells using custom workbook class | example of culture-aware boolean string conversion with Aspose.Cells C#
-// Tags: custom workbook subclass localization Aspose.Cells | culture-specific boolean string conversion C# | Aspose.Cells GetBooleanString override | localized true false Excel output | CultureInfo based Excel boolean representation
+// Title: C# – Override GetBooleanValueString in Aspose.Cells to display locale‑specific TRUE/FALSE strings
+// Common Searches: how to display true false values in French using Aspose.Cells C# | override GetBooleanValueString to customize boolean text for different cultures in Excel | example of custom globalization settings for boolean localization in Aspose.Cells workbook | C# code to change true/false representation based on locale when saving XLSX with Aspose.Cells | Aspose.Cells boolean string localization per culture .NET tutorial
+// Tags: custom boolean globalization Aspose.Cells | locale specific true false strings Excel C# | culture based boolean representation workbook | Aspose.Cells workbook culture customization | boolean value localization .NET Excel
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using Aspose.Cells;
 
-// Subclass Workbook to provide locale‑specific boolean strings
-// Demonstrates how to inherit from Aspose.Cells.Workbook in C# to create a LocalizedWorkbook that stores a CultureInfo and overrides a GetBooleanString method. The method returns true/false strings in French, German, Spanish, or default English. The example writes boolean values and their localized text to cells and saves the workbook as an Excel file.
-public class LocalizedWorkbook : Workbook
+namespace AsposeCellsBooleanLocalizationDemo
 {
-    private readonly CultureInfo _culture;
-
-    public LocalizedWorkbook(CultureInfo culture) : base()
+    // Custom globalization settings that returns locale‑specific strings for boolean values.
+    // The sample defines a CustomBooleanGlobalizationSettings class that inherits from GlobalizationSettings and overrides GetBooleanValueString to return TRUE/FALSE strings according to a supplied culture (e.g., fr-FR, de-DE). The custom globalization is applied to a Workbook, boolean values are written to cells, their localized string representations are displayed, and the workbook is saved as an XLSX file.
+    public class CustomBooleanGlobalizationSettings : GlobalizationSettings
     {
-        _culture = culture;
-    }
-
-    // Returns a localized representation of a Boolean value
-    public string GetBooleanString(bool value)
-    {
-        // Simple example localization; replace with resource lookup as needed
-        if (_culture.Name.Equals("fr-FR", StringComparison.OrdinalIgnoreCase))
-            return value ? "VRAI" : "FAUX";
-        if (_culture.Name.Equals("de-DE", StringComparison.OrdinalIgnoreCase))
-            return value ? "WAHR" : "FALSCH";
-        if (_culture.Name.Equals("es-ES", StringComparison.OrdinalIgnoreCase))
-            return value ? "VERDADERO" : "FALSO";
-
-        // Default English
-        return value ? "TRUE" : "FALSE";
-    }
-}
-
-class Program
-{
-    static void Main()
-    {
-        try
+        private readonly string _cultureName;
+        private static readonly Dictionary<string, (string TrueString, string FalseString)> _boolStrings
+            = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
         {
-            // Select the desired locale
-            CultureInfo locale = new CultureInfo("fr-FR");
+            { "en-US", ("TRUE", "FALSE") },
+            { "fr-FR", ("VRAI", "FAUX") },
+            { "de-DE", ("WAHR", "FALSCH") },
+            { "es-ES", ("VERDADERO", "FALSO") },
+            { "ru-RU", ("ИСТИНА", "ЛОЖЬ") },
+            // Add more locales as needed
+        };
 
-            // Create workbook using the localized subclass
-            LocalizedWorkbook workbook = new LocalizedWorkbook(locale);
+        public CustomBooleanGlobalizationSettings(string cultureName)
+        {
+            _cultureName = cultureName ?? CultureInfo.CurrentCulture.Name;
+        }
 
-            // Add data
+        public override string GetBooleanValueString(bool bv)
+        {
+            if (_boolStrings.TryGetValue(_cultureName, out var pair))
+            {
+                return bv ? pair.TrueString : pair.FalseString;
+            }
+
+            // Fallback to invariant (English) if locale not defined
+            return bv ? "TRUE" : "FALSE";
+        }
+
+        // Optionally, you can also override other methods (e.g., GetErrorValueString) if needed.
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Determine the locale to use. You can change this value or obtain it from user input.
+            string locale = "fr-FR"; // Example: French (France)
+
+            Console.WriteLine($"Applying custom boolean strings for locale: {locale}");
+
+            // Create a new workbook and obtain the first worksheet.
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+
+            // Apply the custom globalization settings to the workbook.
+            workbook.Settings.GlobalizationSettings = new CustomBooleanGlobalizationSettings(locale);
+
+            // Insert boolean values into cells.
             sheet.Cells["A1"].PutValue(true);
             sheet.Cells["A2"].PutValue(false);
 
-            // Use the localized method to get Boolean strings
-            string trueStr = workbook.GetBooleanString(true);   // "VRAI"
-            string falseStr = workbook.GetBooleanString(false); // "FAUX"
+            // Retrieve and display the string representations as they will appear in the file.
+            string a1String = sheet.Cells["A1"].StringValue;
+            string a2String = sheet.Cells["A2"].StringValue;
 
-            // Write the localized strings to the sheet for verification
-            sheet.Cells["B1"].PutValue(trueStr);
-            sheet.Cells["B2"].PutValue(falseStr);
+            Console.WriteLine($"Cell A1 (true) displays as: {a1String}");
+            Console.WriteLine($"Cell A2 (false) displays as: {a2String}");
 
-            // Determine output file path
-            string outputPath = "LocalizedBoolean.xlsx";
-
-            // Ensure the directory exists
-            string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Save the workbook to verify the result.
+            string outputPath = "CustomBooleanLocalizationDemo.xlsx";
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
+            }
         }
     }
 }

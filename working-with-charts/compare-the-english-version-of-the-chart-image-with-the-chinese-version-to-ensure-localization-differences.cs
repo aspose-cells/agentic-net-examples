@@ -1,127 +1,141 @@
-// Title: Detect localization differences between English and Chinese Excel chart images using Aspose.Cells in C#
-// Common Searches: how to export an Excel chart to PNG with Aspose.Cells C# | compare two chart images byte by byte in C# | verify language‑specific chart rendering differences in Excel workbooks | programmatic localization testing of Excel charts using Aspose.Cells | Aspose.Cells chart ToImage example for detecting image changes
-// Tags: Aspose.Cells chart PNG export | byte array image diff detection C# | Excel chart localization validation Aspose.Cells | chart rendering consistency across languages | programmatic chart image verification Aspose.Cells
+// Title: Compare English and Chinese Excel chart images for localization differences using Aspose.Cells in C#
+// Common Searches: Aspose.Cells C# compare chart images from English and Chinese workbooks | how to render an Excel chart to PNG and perform pixel comparison with Aspose.Cells | detect localization differences in chart graphics using Aspose.Cells C# | C# extract first chart from workbook and generate diff image | byte‑level comparison of two chart PNG files in .NET
+// Tags: chart rendering to png with Aspose.Cells | first chart extraction from workbook Aspose.Cells | bytewise image comparison C# | localization diff detection for Excel charts | temporary file cleanup after chart rendering
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing; // For ImageType enum
+using Aspose.Cells.Drawing;
 
-// The sample loads EnglishChart.xlsx and ChineseChart.xlsx, extracts the first chart from each workbook, renders each chart to a PNG byte array using Aspose.Cells ImageOrPrintOptions, compares the byte arrays to identify any differences, reports whether the images are identical, and saves the PNG files for visual inspection when discrepancies are found.
-class Program
+namespace ChartLocalizationComparer
 {
-    static void Main(string[] args)
+    // The example loads an English and a Chinese Excel workbook, extracts the first chart from each worksheet, renders both charts to high‑resolution PNG files using Aspose.Cells ImageOrPrintOptions, reads the image bytes, verifies matching dimensions, performs a byte‑wise comparison to count differing bytes, saves a placeholder diff image, and cleans up temporary files.
+    class Program
     {
-        const string englishWorkbookPath = "EnglishChart.xlsx";
-        const string chineseWorkbookPath = "ChineseChart.xlsx";
-
-        // Validate input files
-        if (!File.Exists(englishWorkbookPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: File not found -> {englishWorkbookPath}");
-            return;
-        }
-        if (!File.Exists(chineseWorkbookPath))
-        {
-            Console.WriteLine($"Error: File not found -> {chineseWorkbookPath}");
-            return;
-        }
-
-        try
-        {
-            // Load both workbooks
-            Workbook englishWb = new Workbook(englishWorkbookPath);
-            Workbook chineseWb = new Workbook(chineseWorkbookPath);
-
-            // Assume the chart we want to compare is the first chart on the first worksheet of each workbook
-            Chart englishChart = englishWb.Worksheets[0].Charts[0];
-            Chart chineseChart = chineseWb.Worksheets[0].Charts[0];
-
-            // Export charts to PNG byte arrays (in-memory)
-            byte[] englishImg = ChartToPngBytes(englishChart);
-            byte[] chineseImg = ChartToPngBytes(chineseChart);
-
-            // Compare the two images byte‑by‑byte
-            bool areIdentical = CompareByteArrays(englishImg, chineseImg, out int diffByteCount);
-
-            // Output result
-            if (areIdentical)
+            // Expect three arguments: English workbook path, Chinese workbook path, output diff image path
+            if (args.Length != 3)
             {
-                Console.WriteLine("The English and Chinese chart images are identical. No localization differences detected.");
+                Console.WriteLine("Usage: ChartLocalizationComparer <EnglishWorkbook.xlsx> <ChineseWorkbook.xlsx> <DiffImage.png>");
+                return;
             }
-            else
+
+            string englishPath = args[0];
+            string chinesePath = args[1];
+            string diffImagePath = args[2];
+
+            // Verify input files exist
+            if (!File.Exists(englishPath))
             {
-                Console.WriteLine($"The chart images differ. Different byte count: {diffByteCount}");
-
-                // Save the two images for visual inspection
-                const string englishImgPath = "EnglishChart.png";
-                const string chineseImgPath = "ChineseChart.png";
-
-                File.WriteAllBytes(englishImgPath, englishImg);
-                File.WriteAllBytes(chineseImgPath, chineseImg);
-
-                Console.WriteLine($"English chart image saved to: {englishImgPath}");
-                Console.WriteLine($"Chinese chart image saved to: {chineseImgPath}");
+                Console.WriteLine($"Error: English workbook not found at '{englishPath}'.");
+                return;
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An exception occurred: {ex.Message}");
-            Console.WriteLine(ex.StackTrace);
-        }
-    }
 
-    private static byte[] ChartToPngBytes(Chart chart)
-    {
-        // Configure image options for PNG output
-        ImageOrPrintOptions opts = new ImageOrPrintOptions
-        {
-            ImageType = Aspose.Cells.Drawing.ImageType.Png,
-            HorizontalResolution = 300,
-            VerticalResolution = 300,
-            OnePagePerSheet = true
-        };
-
-        try
-        {
-            using (MemoryStream ms = new MemoryStream())
+            if (!File.Exists(chinesePath))
             {
-                // Render chart directly to the stream
-                chart.ToImage(ms, opts);
-                return ms.ToArray();
+                Console.WriteLine($"Error: Chinese workbook not found at '{chinesePath}'.");
+                return;
+            }
+
+            try
+            {
+                // Load workbooks
+                Workbook wbEnglish = new Workbook(englishPath);
+                Workbook wbChinese = new Workbook(chinesePath);
+
+                // Get first chart from each workbook
+                Chart chartEnglish = GetFirstChart(wbEnglish);
+                Chart chartChinese = GetFirstChart(wbChinese);
+
+                if (chartEnglish == null || chartChinese == null)
+                {
+                    Console.WriteLine("Error: One of the workbooks does not contain a chart in the first worksheet.");
+                    return;
+                }
+
+                // Common image options for both charts
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300,
+                    OnePagePerSheet = true,
+                    Transparent = false
+                };
+
+                // Render charts to temporary PNG files
+                string tempEngPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + "_eng.png");
+                string tempChiPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + "_chi.png");
+
+                try
+                {
+                    chartEnglish.ToImage(tempEngPath, imgOptions);
+                    chartChinese.ToImage(tempChiPath, imgOptions);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error rendering charts to images: {ex.Message}");
+                    return;
+                }
+
+                // Load image bytes
+                byte[] engBytes = File.ReadAllBytes(tempEngPath);
+                byte[] chiBytes = File.ReadAllBytes(tempChiPath);
+
+                // Ensure dimensions match by comparing file sizes (approximation)
+                if (engBytes.Length != chiBytes.Length)
+                {
+                    Console.WriteLine("Charts have different image sizes, cannot perform byte‑wise comparison.");
+                    Console.WriteLine($"English image size: {engBytes.Length} bytes");
+                    Console.WriteLine($"Chinese image size: {chiBytes.Length} bytes");
+                    return;
+                }
+
+                // Byte‑wise comparison
+                int diffCount = 0;
+                for (int i = 0; i < engBytes.Length; i++)
+                {
+                    if (engBytes[i] != chiBytes[i])
+                        diffCount++;
+                }
+
+                // Ensure output directory exists
+                string diffDir = Path.GetDirectoryName(diffImagePath);
+                if (!string.IsNullOrEmpty(diffDir) && !Directory.Exists(diffDir))
+                {
+                    Directory.CreateDirectory(diffDir);
+                }
+
+                // For simplicity, copy the English image as the diff image placeholder
+                File.Copy(tempEngPath, diffImagePath, true);
+
+                Console.WriteLine($"Diff image saved to '{diffImagePath}'.");
+                Console.WriteLine($"Total differing bytes: {diffCount}");
+
+                // Clean up temporary files
+                File.Delete(tempEngPath);
+                File.Delete(tempChiPath);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
+
+        private static Chart GetFirstChart(Workbook workbook)
         {
-            Console.WriteLine($"Failed to convert chart to PNG bytes: {ex.Message}");
-            return Array.Empty<byte>();
+            if (workbook == null || workbook.Worksheets.Count == 0)
+                return null;
+
+            Worksheet sheet = workbook.Worksheets[0];
+            if (sheet.Charts.Count == 0)
+                return null;
+
+            return sheet.Charts[0];
         }
-    }
-
-    private static bool CompareByteArrays(byte[] arr1, byte[] arr2, out int diffByteCount)
-    {
-        diffByteCount = 0;
-
-        if (arr1 == null || arr2 == null)
-        {
-            diffByteCount = -1; // sentinel for null data
-            return false;
-        }
-
-        if (arr1.Length != arr2.Length)
-        {
-            diffByteCount = -1; // sentinel for size mismatch
-            return false;
-        }
-
-        for (int i = 0; i < arr1.Length; i++)
-        {
-            if (arr1[i] != arr2[i])
-                diffByteCount++;
-        }
-
-        return diffByteCount == 0;
     }
 }

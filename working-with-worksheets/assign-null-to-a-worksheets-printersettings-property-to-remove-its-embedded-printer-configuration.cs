@@ -1,46 +1,63 @@
-// Title: How to clear a worksheet’s embedded printer settings with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set Worksheet.PageSetup.PrinterSettings to null | remove printer configuration from Excel sheet using Aspose.Cells | clear embedded printer settings in a .xlsx workbook with Aspose.Cells | reset worksheet printer setup programmatically in .NET | delete printer settings from Aspose.Cells worksheet before saving
-// Tags: Worksheet.PageSetup.PrinterSettings null Aspose.Cells | clear embedded printer configuration .NET | remove worksheet printer settings C# | Aspose.Cells workbook without printer setup | reset Excel sheet printer configuration programmatically
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example demonstrates creating or loading a Workbook, accessing its first Worksheet, and assigning null to the PageSetup.PrinterSettings property to remove any embedded printer configuration before saving the file.
-class Program
+namespace RemovePrinterSettingsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Paths for the input and output Excel files.
+            // Adjust these paths as needed for your environment.
+            string inputPath = "input.xlsx";
+            string outputPath = "output_without_printer_settings.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Remove the embedded printer configuration
-            // The PrinterSettings property is accessed via PageSetup
-            sheet.PageSetup.PrinterSettings = null;
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load the workbook. If the input file does not exist, create a new workbook.
+                Workbook workbook;
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    // Add some sample data so the file is not empty.
+                    Worksheet wsNew = workbook.Worksheets[0];
+                    wsNew.Name = "SampleSheet";
+                    wsNew.Cells["A1"].PutValue("Demo data");
+                    Console.WriteLine("Input file not found. Created a new workbook with a sample sheet.");
+                }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log the exception details
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet (or any specific worksheet you need).
+                Worksheet worksheet = workbook.Worksheets[0];
+                Console.WriteLine($"Processing worksheet: \"{worksheet.Name}\".");
+
+                // Remove the embedded printer configuration.
+                // The printer settings are accessed via the PageSetup object.
+                worksheet.PageSetup.PrinterSettings = null;
+                Console.WriteLine("Worksheet.PageSetup.PrinterSettings set to null, removing embedded printer configuration.");
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved without printer settings to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,35 +1,76 @@
-// Title: Apply a custom numeric format to a cell and export the workbook as a tab‑delimited CSV (TSV) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply custom number format before exporting to TSV | Save an Excel workbook as a tab‑separated CSV using Aspose.Cells .NET | How to set a custom numeric style and generate a tab delimited CSV with Aspose.Cells | C# example of TxtSaveOptions with tab separator for CSV export | Convert .xlsx to .tsv with custom formatting using Aspose.Cells library
-// Tags: Aspose.Cells custom numeric style | TxtSaveOptions tab separator CSV | TSV export using Aspose.Cells | cell formatting API C# | export workbook to tab delimited format .NET
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The sample loads an existing XLSX workbook, applies a custom numeric format "#,##0.00" to cell A1, configures TxtSaveOptions with a tab separator, and saves the result as a tab‑delimited TSV file.
-class Program
+namespace AsposeCellsCustomNumberFormatCsv
 {
-    static void Main()
+    class Program
     {
-        // Load the existing workbook
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(); // creates a blank workbook
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
 
-        // Get the first worksheet
-        Worksheet worksheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 2. Populate some data
+                // -----------------------------------------------------------------
+                // Example numeric values that will be affected by the custom format
+                cells["A1"].PutValue(1234.567);
+                cells["A2"].PutValue(-987.654);
+                cells["A3"].PutValue(0);
 
-        // Example: apply a custom number format to cell A1
-        Cell cell = worksheet.Cells["A1"];
-        cell.PutValue(1234.567); // sample numeric value
+                // -----------------------------------------------------------------
+                // 3. Apply a custom number format to the range A1:A3
+                // -----------------------------------------------------------------
+                // Create a style with a custom number format.
+                // This format shows positive numbers with two decimals,
+                // negative numbers in red with two decimals, and zero as a dash.
+                Style customStyle = workbook.CreateStyle();
+                customStyle.Custom = "#,##0.00;[Red]-#,##0.00;\"-\"";
 
-        // Define the custom number format (e.g., thousand separator with two decimals)
-        Style style = cell.GetStyle();
-        style.Custom = "#,##0.00";
-        cell.SetStyle(style);
+                // Apply the style to the desired cells.
+                for (int row = 0; row < 3; row++)
+                {
+                    cells[row, 0].SetStyle(customStyle);
+                }
 
-        // Configure CSV save options with a tab delimiter
-        TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.CSV);
-        csvOptions.Separator = '\t';
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as a CSV file using a TAB delimiter
+                // -----------------------------------------------------------------
+                // TxtSaveOptions is used for text based formats (CSV, TSV, etc.).
+                // Set the separator to a TAB character.
+                TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
+                {
+                    Separator = '\t',          // Single character separator
+                    SeparatorString = "\t"     // String representation (optional but explicit)
+                };
 
-        // Save the workbook as a tab‑delimited CSV file
-        workbook.Save("output.tsv", csvOptions);
+                string outputPath = "output_tab_delimited.csv";
+
+                // Ensure the output directory exists to avoid FileNotFoundException
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}' with a TAB delimiter.");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected error is reported to the console.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

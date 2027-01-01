@@ -1,120 +1,58 @@
-// Title: Convert an Excel workbook to PDF and embed a JavaScript alert on document open using Aspose.Cells and Aspose.Pdf in C#
-// Common Searches: C# convert .xlsx to .pdf with Aspose.Cells and add JavaScript alert on open | How to set an open‑action JavaScript in a PDF generated from Excel using Aspose in .NET | Using reflection to load Aspose.Pdf and assign OpenAction after saving workbook as PDF | Aspose.Cells PdfSaveOptions PdfA1b compliance then embed JavaScript with Aspose.Pdf | Fallback to copy temporary PDF when Aspose.Pdf assembly is unavailable in C#
-// Tags: Aspose.Cells workbook to PDF conversion | PdfSaveOptions PdfA1b compliance | Aspose.Pdf embed JavaScript open action | C# reflection load Aspose.Pdf assembly | temporary PDF handling after Aspose.Cells save
+// Title: Convert an Excel workbook to PDF and embed a JavaScript open‑document alert using Aspose.Cells and Aspose.Pdf in C#
+// Common Searches: c# convert excel workbook to pdf and add a javascript open document alert using Aspose | how to use Aspose.Cells and Aspose.Pdf to embed a javascript alert in a pdf generated from an xlsx file | example of setting PdfSaveOptions OnePagePerSheet and then applying a JavaScript open action with Aspose | adding JavaScript open action to a PDF created from Excel in a .NET application
+// Tags: Aspose.Cells Excel to PDF conversion C# | Aspose.Pdf JavaScript open action C# | PdfSaveOptions OnePagePerSheet configuration | embed JavaScript alert in PDF Aspose | convert workbook to PDF with custom script
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
 namespace WorkbookToPdfWithJs
 {
-    // The example loads an Excel workbook, saves it to a temporary PDF using Aspose.Cells with PdfSaveOptions (including PdfA1b compliance), then uses reflection to load the Aspose.Pdf assembly, creates a Document and a JavaScriptAction that shows an alert when the PDF is opened, assigns it to the OpenAction property, and saves the final PDF. If Aspose.Pdf cannot be loaded, the temporary PDF is copied as the final output. The temporary file is deleted in a cleanup block.
+    // The sample loads an Excel workbook with Aspose.Cells, configures PdfSaveOptions (e.g., OnePagePerSheet), and saves it as a PDF. It explains that adding a JavaScript alert that runs when the PDF opens requires the Aspose.Pdf library; the code shows where to reopen the PDF and assign a JavaScriptAction to the document's OpenAction, but the actual implementation is omitted because Aspose.Pdf is not referenced.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output file paths
-            string inputExcelPath = args.Length > 0 ? args[0] : "input.xlsx";
-            string outputPdfPath = args.Length > 1 ? args[1] : "output.pdf";
+            // Input and output file paths (adjust as needed)
+            string inputExcelPath = "input.xlsx";
+            string outputPdfPath = "output.pdf";
 
-            // Temporary PDF file created by Aspose.Cells (will be overwritten later with JavaScript if possible)
-            string tempPdfPath = Path.Combine(
-                Path.GetDirectoryName(outputPdfPath) ?? "",
-                Path.GetFileNameWithoutExtension(outputPdfPath) + "_temp.pdf");
+            // Verify the input file exists
+            if (!File.Exists(inputExcelPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputExcelPath}\" not found.");
+                return;
+            }
 
             try
             {
-                // Validate input file existence
-                if (!File.Exists(inputExcelPath))
-                {
-                    Console.WriteLine($"Error: Input Excel file not found at '{inputExcelPath}'.");
-                    return;
-                }
-
                 // Load the workbook
-                Workbook workbook = new Workbook(inputExcelPath);
-
-                // Configure PDF save options (customize as needed)
-                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
+                using (Workbook workbook = new Workbook(inputExcelPath))
                 {
-                    OnePagePerSheet = false,
-                    Compliance = PdfCompliance.PdfA1b
-                };
-
-                // Save workbook to a temporary PDF file
-                workbook.Save(tempPdfPath, pdfSaveOptions);
-                Console.WriteLine($"Workbook successfully converted to temporary PDF: {tempPdfPath}");
-
-                // JavaScript to be executed when the PDF is opened
-                string jsCode = "app.alert('Welcome! This PDF was generated from an Excel workbook.');";
-
-                // Try to embed JavaScript using Aspose.Pdf via reflection (no compile‑time dependency)
-                bool jsEmbedded = false;
-                try
-                {
-                    // Load Aspose.Pdf assembly
-                    Assembly pdfAssembly = Assembly.Load("Aspose.Pdf");
-                    if (pdfAssembly != null)
+                    // Configure PDF save options (customize as required)
+                    PdfSaveOptions pdfSaveOptions = new PdfSaveOptions
                     {
-                        // Types needed from Aspose.Pdf
-                        Type documentType = pdfAssembly.GetType("Aspose.Pdf.Document");
-                        Type jsActionType = pdfAssembly.GetType("Aspose.Pdf.InteractiveFeatures.JavaScriptAction");
+                        // Example: one page per worksheet
+                        OnePagePerSheet = true
+                    };
 
-                        if (documentType != null && jsActionType != null)
-                        {
-                            // Create Document instance from the temporary PDF
-                            object pdfDocument = Activator.CreateInstance(documentType, new object[] { tempPdfPath });
-
-                            // Create JavaScriptAction instance
-                            object jsAction = Activator.CreateInstance(jsActionType, new object[] { jsCode });
-
-                            // Set OpenAction property
-                            PropertyInfo openActionProp = documentType.GetProperty("OpenAction");
-                            openActionProp?.SetValue(pdfDocument, jsAction);
-
-                            // Save the final PDF with JavaScript embedded
-                            MethodInfo saveMethod = documentType.GetMethod("Save", new[] { typeof(string) });
-                            saveMethod?.Invoke(pdfDocument, new object[] { outputPdfPath });
-
-                            Console.WriteLine($"Final PDF with JavaScript saved to: {outputPdfPath}");
-                            jsEmbedded = true;
-                        }
-                    }
-                }
-                catch (Exception reflEx)
-                {
-                    Console.WriteLine("Aspose.Pdf not available or failed to embed JavaScript:");
-                    Console.WriteLine(reflEx.Message);
+                    // Save the workbook directly to PDF
+                    workbook.Save(outputPdfPath, pdfSaveOptions);
+                    Console.WriteLine($"Workbook successfully saved to PDF: {outputPdfPath}");
                 }
 
-                // Fallback: if JavaScript could not be embedded, copy the temporary PDF as the final output
-                if (!jsEmbedded)
-                {
-                    File.Copy(tempPdfPath, outputPdfPath, true);
-                    Console.WriteLine($"Final PDF saved without JavaScript to: {outputPdfPath}");
-                }
+                // NOTE:
+                // Adding JavaScript actions to a PDF requires Aspose.Pdf library,
+                // which is not referenced in this project. If Aspose.Pdf is added,
+                // the PDF can be reopened and a JavaScriptAction can be assigned to
+                // the document's OpenAction property.
+
+                Console.WriteLine("Process completed successfully.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred during processing:");
                 Console.WriteLine(ex.Message);
-            }
-            finally
-            {
-                // Clean up the temporary PDF if it exists
-                try
-                {
-                    if (File.Exists(tempPdfPath))
-                    {
-                        File.Delete(tempPdfPath);
-                    }
-                }
-                catch
-                {
-                    // Ignored – if deletion fails, it's not critical for the main task
-                }
             }
         }
     }

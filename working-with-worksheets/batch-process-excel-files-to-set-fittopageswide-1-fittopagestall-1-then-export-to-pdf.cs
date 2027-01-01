@@ -1,51 +1,106 @@
-// Title: Batch convert multiple Excel workbooks to PDF with 1‑page‑wide and 1‑page‑tall scaling using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells batch convert .xls and .xlsx files to PDF with FitToPagesWide=1 and FitToPagesTall=1 | How to set page scaling for all worksheets before exporting Excel to PDF in Aspose.Cells | Programmatically process a folder of Excel files and save each as a PDF with single‑page layout using Aspose.Cells | Aspose.Cells example for applying FitToPages settings to every worksheet in a workbook | C# loop through Excel files and generate PDF with page fit settings using Aspose.Cells
-// Tags: batch Excel to PDF conversion Aspose.Cells | set FitToPagesWide FitToPagesTall Aspose.Cells | apply page scaling to all worksheets C# | export workbook as PDF with single page layout | process multiple Excel files programmatically
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The C# program scans a specified input folder for .xls and .xlsx files, loads each workbook with Aspose.Cells, sets each worksheet's PageSetup FitToPagesWide and FitToPagesTall properties to 1 (forcing a single‑page‑wide and single‑page‑tall layout), and saves the result as a PDF in an output folder.
-class ExcelToPdfBatchProcessor
+namespace BatchExcelToPdf
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Input folder containing Excel files
-        string inputFolder = @"C:\InputExcelFiles";
-        // Output folder for generated PDFs
-        string outputFolder = @"C:\OutputPdfFiles";
-
-        // Ensure output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Get all Excel files (both .xls and .xlsx) in the input folder
-        string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-        foreach (string filePath in excelFiles)
+        /// <summary>
+        /// Entry point of the application.
+        /// Usage: BatchExcelToPdf.exe [inputFolder] [outputFolder]
+        /// If no arguments are supplied, it defaults to "Input" and "Output" folders
+        /// located in the same directory as the executable.
+        /// </summary>
+        static void Main(string[] args)
         {
-            string extension = Path.GetExtension(filePath).ToLowerInvariant();
-            if (extension != ".xls" && extension != ".xlsx")
-                continue; // Skip non‑Excel files
-
-            // Load the workbook
-            Workbook workbook = new Workbook(filePath);
-
-            // Apply FitToPages settings to each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                PageSetup pageSetup = sheet.PageSetup;
-                pageSetup.FitToPagesWide = 1;   // Fit to 1 page wide
-                pageSetup.FitToPagesTall = 1;   // Fit to 1 page tall
+                // Determine input and output directories
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string inputFolder = args.Length > 0 ? args[0] : Path.Combine(baseDir, "Input");
+                string outputFolder = args.Length > 1 ? args[1] : Path.Combine(baseDir, "Output");
+
+                // Validate folders
+                if (!Directory.Exists(inputFolder))
+                {
+                    Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                    return;
+                }
+
+                if (!Directory.Exists(outputFolder))
+                {
+                    Directory.CreateDirectory(outputFolder);
+                    Console.WriteLine($"Created output folder: {outputFolder}");
+                }
+
+                // Get all Excel files (xlsx, xls, xlsm) in the input folder
+                string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+                if (excelFiles.Length == 0)
+                {
+                    Console.WriteLine("No Excel files found in the input folder.");
+                    return;
+                }
+
+                foreach (string excelPath in excelFiles)
+                {
+                    string extension = Path.GetExtension(excelPath).ToLowerInvariant();
+                    if (extension != ".xlsx" && extension != ".xls" && extension != ".xlsm")
+                    {
+                        // Skip non‑Excel files
+                        continue;
+                    }
+
+                    string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
+                    string pdfPath = Path.Combine(outputFolder, pdfFileName);
+
+                    try
+                    {
+                        ProcessWorkbook(excelPath, pdfPath);
+                        Console.WriteLine($"Successfully processed: {Path.GetFileName(excelPath)} -> {pdfFileName}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
+                    }
+                }
+
+                Console.WriteLine("Batch processing completed.");
             }
-
-            // Determine output PDF file name
-            string pdfFileName = Path.GetFileNameWithoutExtension(filePath) + ".pdf";
-            string pdfPath = Path.Combine(outputFolder, pdfFileName);
-
-            // Save the workbook as PDF
-            workbook.Save(pdfPath, SaveFormat.Pdf);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+            }
         }
 
-        Console.WriteLine("Batch processing completed.");
+        /// <summary>
+        /// Loads an Excel workbook, sets the page‑setup scaling to fit one page wide and tall,
+        /// and saves the result as a PDF file.
+        /// </summary>
+        /// <param name="excelPath">Full path to the source Excel file.</param>
+        /// <param name="pdfPath">Full path where the PDF should be saved.</param>
+        private static void ProcessWorkbook(string excelPath, string pdfPath)
+        {
+            // Load the workbook from the specified file
+            Workbook workbook = new Workbook(excelPath);
+
+            // Apply FitToPagesWide = 1 and FitToPagesTall = 1 to every worksheet
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                sheet.PageSetup.FitToPagesWide = 1;
+                sheet.PageSetup.FitToPagesTall = 1;
+            }
+
+            // Create PDF save options (optional – you can customize further if needed)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // Example: ensure each worksheet is rendered on a single PDF page
+                OnePagePerSheet = true
+            };
+
+            // Save the workbook as PDF using the configured options
+            workbook.Save(pdfPath, pdfOptions);
+        }
     }
 }

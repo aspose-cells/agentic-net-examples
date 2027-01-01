@@ -1,58 +1,71 @@
-// Title: How to protect an Excel worksheet while allowing only formula cells to be edited with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# protect worksheet but keep formula cells editable | unlock cells containing formulas before worksheet protection using Aspose.Cells | set IsLocked false for formula cells in Aspose.Cells .NET | apply password protection to worksheet while allowing formula editing Aspose.Cells
-// Tags: selective worksheet protection based on formula detection Aspose.Cells | unlock cells with formulas using cell style IsLocked false C# | password-protect worksheet via Protect method Aspose.Cells | enumerate cells to identify formulas Aspose.Cells | export protected workbook to XLSX format Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExamples
+namespace ProtectWorksheetWithFormulaEdit
 {
-    // The example creates a new workbook, scans every cell in the first worksheet, unlocks cells that contain formulas by setting their IsLocked style to false, then protects the worksheet with a password so only those formula cells remain editable, and finally saves the result as a protected XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Path to the output workbook
+            string outputPath = "ProtectedFormulas.xlsx";
+
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "DemoSheet";
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Populate the sheet with sample data and formulas
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(20);
+                sheet.Cells["A3"].Formula = "=A1+A2";          // Formula cell
+                sheet.Cells["B1"].PutValue(5);
+                sheet.Cells["B2"].PutValue(15);
+                sheet.Cells["B3"].Formula = "=B1*B2";          // Formula cell
+                sheet.Cells["C1"].PutValue("Static Text");
+                sheet.Cells["C2"].PutValue(100);
+                sheet.Cells["C3"].Formula = "=C2/2";           // Formula cell
 
-                // Unlock cells that contain formulas
-                Cells cells = worksheet.Cells;
-                foreach (Cell cell in cells)
+                // Protect the entire worksheet (all protection types)
+                sheet.Protect(ProtectionType.All);
+
+                // Allow editing only for cells that contain formulas
+                Cells cells = sheet.Cells;
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    if (!string.IsNullOrEmpty(cell.Formula))
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        Style style = cell.GetStyle();
-                        style.IsLocked = false;
-                        cell.SetStyle(style);
+                        Cell cell = cells[row, col];
+                        if (cell != null && cell.IsFormula)
+                        {
+                            // Add a single‑cell editable range for the formula cell
+                            // Use the overload that takes start/end row and column indices
+                            sheet.AllowEditRanges.Add($"Formula_{row}_{col}", row, col, row, col);
+                        }
                     }
                 }
 
-                // Protect the worksheet; only unlocked (formula) cells remain editable
-                // The third parameter is the old password (empty when not changing an existing password)
-                worksheet.Protect(ProtectionType.All, "YourPassword", string.Empty);
-
-                // Save the workbook
-                string outputPath = "ProtectedWorksheet.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Ensure the output directory exists
+                string directory = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Directory.CreateDirectory(directory);
                 }
 
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Save the protected workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The worksheet is protected, but cells containing formulas are editable.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("Error: " + ex.Message);
             }
         }
     }

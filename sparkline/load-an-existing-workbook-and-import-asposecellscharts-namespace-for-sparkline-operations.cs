@@ -1,96 +1,116 @@
-// Title: C# example: Load an Excel workbook and add a line sparkline with custom high/low colors using Aspose.Cells
-// Common Searches: how to create a line sparkline in an existing Excel file using Aspose.Cells for .NET | Aspose.Cells C# load workbook and add sparkline group with custom colors | sample code to add a sparkline to cell G1 from range A1:E1 with Aspose.Cells | set high‑point green and low‑point red markers for a sparkline in C# using Aspose.Cells | add a sparkline when source data may be missing in an Excel worksheet with Aspose.Cells | customize sparkline line weight and series color in Aspose.Cells C#
-// Tags: add line sparkline group Aspose.Cells C# | sparkline group configuration Aspose.Cells | customize sparkline high low markers Aspose.Cells | define sparkline source range A1:E1 Aspose.Cells | insert sparkline into specific cell G1 Aspose.Cells
+// Title: Add a line sparkline group to an existing Excel workbook with Aspose.Cells for C#
+// Common Searches: C# load existing .xlsx and insert line sparklines using Aspose.Cells | Aspose.Cells define sparkline destination range F1:F4 in C# code | create sparkline group from A1:D4 range with Aspose.Cells .NET example | set high and low point colors for sparklines in Aspose.Cells C# | save workbook after adding sparklines with Aspose.Cells in C#
+// Tags: add line sparkline Aspose.Cells C# | create sparkline group from range Aspose.Cells | define sparkline destination cells Aspose.Cells | customize sparkline high low colors Aspose.Cells | save workbook with sparkline Aspose.Cells
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The program loads an existing Excel workbook (or creates a sample one if missing), ensures a data row, defines the source range A1:E1, adds a line‑type sparkline to cell G1, customizes high‑point (green) and low‑point (red) markers, sets the series line color to blue with a line weight of 1, and saves the result as output_sparklines.xlsx.
-class Program
+namespace SparklineDemo
 {
-    static void Main(string[] args)
+    // The sample program loads an existing Excel file (or creates one if missing), populates sample data, defines a destination area (F1:F4), adds a line sparkline group based on the source range A1:D4, customizes high/low point colors and line weight, and saves the workbook as output_sparkline.xlsx while handling errors.
+    class Program
     {
-        // Input workbook path – can be supplied as a command‑line argument.
-        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-        string outputPath = "output_sparklines.xlsx";
-
-        // If the input file does not exist, create a simple workbook with sample data.
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = "output_sparkline.xlsx";
 
-            Workbook sampleWb = new Workbook();
-            Worksheet sampleWs = sampleWb.Worksheets[0];
+            try
+            {
+                // Ensure the input workbook exists; if not, create a simple one with sample data
+                if (!File.Exists(inputPath))
+                {
+                    CreateSampleWorkbook(inputPath);
+                    Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                }
 
-            // Populate a 4x4 matrix with sample numbers.
+                // Load the existing workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate some data if the sheet is empty (optional safety check)
+                if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
+                {
+                    PopulateSampleData(sheet);
+                    Console.WriteLine("Sample data populated in the worksheet.");
+                }
+
+                // Define the destination area for the sparkline (single column where sparklines will appear)
+                // Here we place sparklines in column F (index 5) rows 1‑4
+                CellArea destination = CellArea.CreateCellArea("F1", "F4");
+
+                // Add a sparkline group:
+                //   SparklineType.Line – line sparkline
+                //   Data range – A1:D4 (the source data)
+                //   isVertical = false – data plotted horizontally
+                //   destination – where the sparkline cells will be placed
+                int groupIndex = sheet.SparklineGroups.Add(
+                    SparklineType.Line,
+                    "A1:D4",
+                    false,
+                    destination);
+
+                SparklineGroup group = sheet.SparklineGroups[groupIndex];
+
+                // Optionally add individual sparklines (the Add method of SparklineGroup adds a sparkline at a specific cell)
+                // In this example the group already creates sparklines for each row in the destination area,
+                // so an explicit call is not required. The following line demonstrates the API usage:
+                // group.Sparklines.Add(sheet.Name + "!A1:D4", 0, 5); // row 0, column 5 (F1)
+
+                // Customize the sparkline group appearance
+                group.ShowHighPoint = true;
+                group.ShowLowPoint = true;
+                group.HighPointColor.Color = Color.Green;
+                group.LowPointColor.Color = Color.Red;
+                group.LineWeight = 1.0; // points
+
+                // Save the workbook with the new sparkline
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook with sparkline saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Fill A1:D4 with sample numbers
+            int value = 1;
             for (int row = 0; row < 4; row++)
             {
                 for (int col = 0; col < 4; col++)
                 {
-                    sampleWs.Cells[row, col].PutValue((row + 1) * (col + 1));
+                    ws.Cells[row, col].PutValue(value++);
                 }
             }
 
-            sampleWb.Save(inputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+            wb.Save(path, SaveFormat.Xlsx);
         }
 
-        try
+        /// <summary>
+        /// Populates the first worksheet with a 4x4 numeric table if it is empty.
+        /// </summary>
+        private static void PopulateSampleData(Worksheet sheet)
         {
-            // Load the existing workbook.
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one row of data for the sparkline.
-            if (sheet.Cells.MaxDataRow < 0 || sheet.Cells.MaxDataColumn < 0)
+            int value = 1;
+            for (int row = 0; row < 4; row++)
             {
-                Console.WriteLine("Worksheet contains no data. Adding a default data row.");
-                for (int i = 0; i < 5; i++)
+                for (int col = 0; col < 4; col++)
                 {
-                    sheet.Cells[0, i].PutValue(i + 1);
+                    sheet.Cells[row, col].PutValue(value++);
                 }
             }
-
-            // Define the source data range for the sparkline (first row, columns A‑E).
-            string dataRange = "A1:E1";
-
-            // Define the cell area where the sparkline will be placed (column G, row 1).
-            CellArea sparklineArea = new CellArea
-            {
-                StartRow = 0,
-                EndRow = 0,
-                StartColumn = 6, // Column G (0‑based index)
-                EndColumn = 6
-            };
-
-            // Add a line‑type sparkline group.
-            int groupIdx = sheet.SparklineGroups.Add(SparklineType.Line, dataRange, false, sparklineArea);
-            SparklineGroup group = sheet.SparklineGroups[groupIdx];
-
-            // Customize the sparkline appearance.
-            group.ShowHighPoint = true;
-            group.ShowLowPoint = true;
-            group.HighPointColor.Color = Color.Green;
-            group.LowPointColor.Color = Color.Red;
-            group.LineWeight = 1.0;
-
-            // Set the series color (the line itself).
-            CellsColor seriesClr = workbook.CreateCellsColor();
-            seriesClr.Color = Color.Blue;
-            group.SeriesColor = seriesClr;
-
-            // Save the workbook with the newly created sparkline.
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook with sparkline saved as \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.ToString());
         }
     }
 }

@@ -4,17 +4,22 @@ description: C# examples for built-in and custom Excel workbook properties, type
 product: Aspose.Cells for .NET
 category: document-properties
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 49
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **49 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Read and Set Excel Document Properties in C# with Aspose.Cells
 
-Read, add, update, remove, copy, and audit Excel workbook metadata in C# with Aspose.Cells for .NET. These 48 examples cover built-in properties such as title and language plus typed custom properties for enterprise metadata workflows.
+Read, add, update, remove, copy, and audit Excel workbook metadata in C# with Aspose.Cells for .NET. These 49 examples cover built-in properties such as title and language plus typed custom properties for enterprise metadata workflows.
 
 | Fact | Value |
 | --- | --- |
-| Examples | 48 |
+| Examples | 49 |
 | Main collections | `BuiltInDocumentProperties`, `CustomDocumentProperties` |
 | Agent guidance | [`AGENTS.md`](AGENTS.md) |
 

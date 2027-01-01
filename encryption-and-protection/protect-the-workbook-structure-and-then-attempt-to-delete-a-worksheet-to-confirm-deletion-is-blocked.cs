@@ -1,48 +1,89 @@
-// Title: Apply password‑protected structure protection to an Aspose.Cells workbook and confirm worksheet deletion is blocked in C#
-// Common Searches: Aspose.Cells C# protect workbook structure with password and prevent sheet deletion | how to catch CellsException when trying to remove a worksheet from a protected workbook | verify worksheet count remains unchanged after structure protection in Aspose.Cells | C# code example for protecting workbook structure and testing delete restriction | Aspose.Cells workbook protection API usage for preventing worksheet removal
-// Tags: enable structure protection on workbook Aspose.Cells | prevent worksheet removal with password protection | handle CellsException for protected workbook operations | Aspose.Cells workbook protection API example | verify worksheet count after structure protection | save protected workbook Aspose.Cells
+// Title: How to protect a workbook's structure with a password in Aspose.Cells for .NET and verify that worksheet deletion is blocked
+// Common Searches: Aspose.Cells C# protect workbook structure with password and prevent sheet deletion | C# code to remove a worksheet after unprotecting a password‑protected workbook using Aspose.Cells | catch exception when trying to delete a sheet from a structure‑protected workbook in Aspose.Cells | save a workbook with structure protection then unprotect and delete a sheet in Aspose.Cells .NET | example of workbook structure protection and unprotection with Aspose.Cells for .NET
+// Tags: protect workbook structure Aspose.Cells C# | prevent worksheet deletion password protection | unprotect workbook Aspose.Cells .NET | remove worksheet after unprotecting Aspose.Cells | structure protection exception handling Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, adds an extra sheet, applies structure protection with a password, and then attempts to delete the first worksheet. Because the workbook structure is protected, the removal throws a CellsException, which is caught and reported. The worksheet count is displayed to confirm it remains unchanged, and the workbook is saved as 'ProtectedWorkbook.xlsx'.
-class Program
+namespace WorkbookStructureProtectionDemo
 {
-    static void Main()
+    // The sample creates a new Workbook, adds a second worksheet, and applies structure protection with a password using Aspose.Cells for .NET. It saves the protected file, then attempts to delete the first worksheet, which throws an exception because the protection blocks the operation. After catching the exception, the workbook is unprotected with the same password, the worksheet is successfully removed, and the final workbook is saved.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
+            // Path for the intermediate and final files
+            const string protectedFile = "ProtectedWorkbook.xlsx";
+            const string finalFile = "FinalWorkbook.xlsx";
+            const string password = "SecretPwd123";
+
+            // 1. Create a new workbook and add a couple of worksheets
             Workbook workbook = new Workbook();
+            // The default workbook already contains one worksheet (index 0)
+            // Add a second worksheet for testing deletion
+            workbook.Worksheets.Add("SecondSheet");
 
-            // Add an extra worksheet for testing
-            workbook.Worksheets.Add("Sheet2");
+            Console.WriteLine("Initial worksheets:");
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                Console.WriteLine($"- {ws.Name}");
+            }
 
-            // Protect the workbook structure with a password
-            workbook.Protect(ProtectionType.Structure, "SecretPassword");
+            // 2. Protect the workbook structure with a password
+            // ProtectionType.Structure prevents adding, deleting, renaming, moving worksheets
+            workbook.Protect(ProtectionType.Structure, password);
+            workbook.Save(protectedFile, SaveFormat.Xlsx);
+            Console.WriteLine($"\nWorkbook structure protected and saved to '{protectedFile}'.");
 
-            // Attempt to delete the first worksheet
+            // 3. Attempt to delete a worksheet while protection is active
             try
             {
-                workbook.Worksheets.RemoveAt(0);
+                Console.WriteLine("\nAttempting to delete the first worksheet while protection is active...");
+                workbook.Worksheets.RemoveAt(0); // This should throw an exception
                 Console.WriteLine("Worksheet deleted (unexpected).");
             }
-            catch (CellsException ex)
+            catch (Exception ex)
             {
-                // Expected: deletion is blocked because the structure is protected
-                Console.WriteLine("Deletion blocked: " + ex.Message);
+                // Aspose.Cells throws a generic exception when operation is not allowed
+                Console.WriteLine($"Deletion blocked as expected. Exception message: {ex.Message}");
             }
 
-            // Verify that the worksheet count remains unchanged (should be 2)
-            Console.WriteLine("Worksheet count: " + workbook.Worksheets.Count);
+            // 4. Unprotect the workbook using the correct password
+            try
+            {
+                workbook.Unprotect(password);
+                Console.WriteLine("\nWorkbook unprotected successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\nFailed to unprotect workbook. Exception: {ex.Message}");
+                // If unprotect fails, we cannot continue safely
+                workbook.Dispose();
+                return;
+            }
 
-            // Save the workbook (optional)
-            workbook.Save("ProtectedWorkbook.xlsx");
-        }
-        catch (Exception ex)
-        {
-            // General exception handling for unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // 5. Delete the worksheet now that protection is removed
+            try
+            {
+                Console.WriteLine("\nAttempting to delete the first worksheet after unprotecting...");
+                workbook.Worksheets.RemoveAt(0);
+                Console.WriteLine("Worksheet deleted successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected failure when deleting worksheet: {ex.Message}");
+            }
+
+            // 6. Save the final workbook state
+            workbook.Save(finalFile, SaveFormat.Xlsx);
+            Console.WriteLine($"\nFinal workbook saved to '{finalFile}'. Remaining worksheets:");
+            foreach (Worksheet ws in workbook.Worksheets)
+            {
+                Console.WriteLine($"- {ws.Name}");
+            }
+
+            // Clean up
+            workbook.Dispose();
         }
     }
 }

@@ -1,69 +1,80 @@
-// Title: C# code to count merged regions in an Excel worksheet using Aspose.Cells
-// Common Searches: how to count merged cells in an Excel worksheet with Aspose.Cells for .NET | C# example for getting number of merged ranges in a workbook using Aspose.Cells | enumerate merged areas in a worksheet and count them with Aspose.Cells API | Aspose.Cells count total merged regions in used range C# | determine merged region count in an Excel file using Aspose.Cells library
-// Tags: Aspose.Cells merged region counting | C# GetMergedRange method usage | worksheet used range iteration Aspose.Cells | Excel merged cells detection .NET | save workbook after processing Aspose.Cells
+// Title: Count distinct merged regions in an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells count unique merged ranges in a worksheet | How to get total number of merged cells using Aspose.Cells .NET | Aspose.Cells enumerate merged areas and avoid duplicates in C# | Calculate merged region count from used range with Aspose.Cells | Retrieve merged region count from first worksheet Aspose.Cells C#
+// Tags: Aspose.Cells merged region enumeration | C# GetMergedRange usage | Excel merged area detection Aspose | Aspose.Cells worksheet merged count | hashset for distinct merged ranges .NET
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing Excel file (or creates a new workbook if missing), accesses the first worksheet, iterates through the used cell range, and increments a counter only when a cell is the top‑left cell of a merged region via GetMergedRange, then prints the total merged region count and saves the workbook.
-class Program
+namespace MergedRegionsCounter
 {
-    static void Main()
+    // The example loads an Excel workbook, checks the first worksheet, iterates through its used range, uses each cell's GetMergedRange to obtain the top‑left coordinates of the merged block, stores those coordinates in a case‑insensitive HashSet to ensure each merged region is counted once, and finally outputs the total number of distinct merged regions.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input and output file paths
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+            // Determine the input file path (default to "input.xlsx")
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Load workbook if the file exists; otherwise create a new workbook
-            Workbook workbook;
-            if (File.Exists(inputPath))
+            // Verify that the file exists before attempting to load it
+            if (!File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found. A new workbook will be created.");
-                workbook = new Workbook(); // creates a default workbook with one worksheet
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
             }
 
-            // Get the first worksheet
-            Worksheet ws = workbook.Worksheets[0];
-
-            // Counter for merged regions
-            int mergedRegionCount = 0;
-
-            // Enumerate all cells in the used range
-            for (int row = ws.Cells.MinRow; row <= ws.Cells.MaxRow; row++)
+            try
             {
-                for (int col = ws.Cells.MinColumn; col <= ws.Cells.MaxColumn; col++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
                 {
-                    Cell cell = ws.Cells[row, col];
+                    Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                    return;
+                }
 
-                    // Count only the first cell of each merged region
-                    if (cell.IsMerged)
+                // Work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+                Cells cells = worksheet.Cells;
+
+                // Store unique identifiers of merged regions (top‑left cell address)
+                HashSet<string> mergedRegionKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                // Determine the used range to limit iteration
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                // Iterate through all cells in the used range
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
                     {
+                        Cell cell = cells[row, col];
+
+                        // Skip cells that are not part of a merged region
+                        if (!cell.IsMerged)
+                            continue;
+
+                        // Get the merged range this cell belongs to
+                        // Fully qualify the Range type to avoid ambiguity with System.Range
                         Aspose.Cells.Range mergedRange = cell.GetMergedRange();
-                        if (mergedRange != null && mergedRange.FirstRow == row && mergedRange.FirstColumn == col)
-                        {
-                            mergedRegionCount++;
-                        }
+
+                        // Use the address of the first cell in the merged range as a unique key
+                        string key = $"{mergedRange.FirstRow}:{mergedRange.FirstColumn}";
+                        mergedRegionKeys.Add(key);
                     }
                 }
+
+                Console.WriteLine($"Total number of merged regions in worksheet \"{worksheet.Name}\": {mergedRegionKeys.Count}");
             }
-
-            // Output the result
-            Console.WriteLine("Total merged regions: " + mergedRegionCount);
-
-            // Save the workbook (creates the file if it does not exist)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

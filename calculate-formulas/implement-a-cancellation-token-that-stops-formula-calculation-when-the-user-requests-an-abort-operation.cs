@@ -1,35 +1,28 @@
-// Title: Use a CancellationToken to abort Aspose.Cells workbook.CalculateFormula in a C# console app
-// Common Searches: how to stop Aspose.Cells CalculateFormula execution using CancellationToken in .NET | cancel long‑running Excel formula calculation with Aspose.Cells C# console | abort workbook.CalculateFormula when user presses a key in C# | implement user‑initiated cancellation for Aspose.Cells formula evaluation | handle OperationCanceledException during Aspose.Cells CalculateFormula
-// Tags: Aspose.Cells CalculateFormula cancellation support | C# console workbook calculation abort | user‑initiated formula evaluation stop | OperationCanceledException handling Aspose.Cells | background task formula calculation Aspose.Cells
-
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example loads an Excel workbook (creating a new one if the file is missing), runs workbook.CalculateFormula on a background task, and monitors console input for the 'c' key. A CancellationTokenSource lets the user request cancellation, which aborts the calculation task and is caught as an OperationCanceledException. After cancellation or successful completion, the workbook is saved to the output file.
-class FormulaCalculationWithCancellation
+class Program
 {
     static void Main()
     {
-        // Path to the input and output files.
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Load the workbook, creating a new one if the input file does not exist.
+        // Verify that the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Input file \"{inputPath}\" not found.");
+            return;
+        }
+
         Workbook workbook;
         try
         {
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-            }
+            // Load the workbook
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
@@ -37,65 +30,61 @@ class FormulaCalculationWithCancellation
             return;
         }
 
-        // Set up a cancellation token source that can be triggered by the user.
-        using (CancellationTokenSource cts = new CancellationTokenSource())
+        // Create a CancellationTokenSource for user‑initiated cancellation
+        CancellationTokenSource cts = new CancellationTokenSource();
+
+        // Run formula calculation on a separate task
+        Task calcTask = Task.Run(() =>
         {
-            CancellationToken token = cts.Token;
+            // Aspose.Cells does not support cancellation token directly,
+            // so we simply perform the calculation here.
+            workbook.CalculateFormula();
+        }, cts.Token);
 
-            // Start the calculation on a separate task so we can monitor user input.
-            Task calculationTask = Task.Run(() =>
-            {
-                // Perform the calculation. The overload does not accept a token,
-                // so we simply run it; the token can cancel the task before it starts.
-                workbook.CalculateFormula();
-            }, token);
+        Console.WriteLine("Formula calculation started. Press 'C' to cancel...");
 
-            Console.WriteLine("Press 'c' to cancel formula calculation...");
+        // Monitor user input for cancellation request
+        while (!calcTask.IsCompleted)
+        {
+            if (Console.KeyAvailable && Console.ReadKey(true).Key == ConsoleKey.C)
+            {
+                // Signal cancellation (will not abort the calculation but will be noted)
+                cts.Cancel();
+                Console.WriteLine("Cancellation requested. Waiting for calculation to finish...");
+                break;
+            }
+            Thread.Sleep(100); // Reduce CPU usage while waiting
+        }
 
-            // Simple loop waiting for user to press 'c' to request cancellation.
-            while (!calculationTask.IsCompleted)
-            {
-                if (Console.KeyAvailable && Console.ReadKey(true).Key == ConsoleKey.C)
-                {
-                    // Signal cancellation.
-                    cts.Cancel();
-                    Console.WriteLine("Cancellation requested.");
-                    break;
-                }
+        try
+        {
+            // Wait for the calculation task to finish
+            calcTask.Wait();
 
-                // Small delay to avoid busy‑waiting.
-                Thread.Sleep(100);
+            if (cts.IsCancellationRequested)
+                Console.WriteLine("Calculation completed, but cancellation was requested by the user.");
+            else
+                Console.WriteLine("Calculation completed successfully.");
+        }
+        catch (AggregateException ae)
+        {
+            // Handle any unexpected exceptions from the calculation task
+            foreach (var inner in ae.InnerExceptions)
+            {
+                Console.WriteLine($"Error during calculation: {inner.Message}");
             }
+            return;
+        }
 
-            try
-            {
-                // Wait for the calculation task to finish (or be cancelled).
-                calculationTask.Wait(token);
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine("Formula calculation was cancelled.");
-            }
-            catch (AggregateException ae)
-            {
-                // Re‑throw unexpected exceptions.
-                foreach (var ex in ae.InnerExceptions)
-                {
-                    Console.WriteLine($"Error during calculation: {ex.Message}");
-                }
-                return;
-            }
-
-            // Save the workbook (if calculation completed) using the save rule.
-            try
-            {
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
+        // Save the workbook
+        try
+        {
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to save workbook: {ex.Message}");
         }
     }
 }

@@ -1,15 +1,12 @@
-// Title: Shift range D4:F10 three rows down and two columns right using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to move a range down three rows and right two columns | Create a new range from D4:F10 with offset using Aspose.Cells .NET | Offset an existing Excel range programmatically with Aspose.Cells | C# code to shift a cell range by rows and columns in Aspose.Cells | Aspose.Cells example for creating a range based on another range's position
-// Tags: Aspose.Cells offset range creation | CreateRange with row and column offset .NET | Excel range shift rows columns Aspose.Cells | Aspose.Cells range manipulation example | C# Aspose.Cells offset range D4:F10 | Aspose.Cells workbook range offset operation
+// Title: Shift an Excel range D4:F10 three rows down and two columns right using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# offset a range by rows and columns | How to move range D4:F10 to G7:I13 with GetOffset in Aspose.Cells | Copy original range to a new location using Aspose.Cells GetOffset method | Create offset range and copy values in Aspose.Cells .NET example | Set label at start of offset range in Excel using Aspose.Cells
+// Tags: range offset operation Aspose.Cells | copy range values Aspose.Cells | CreateRange API Aspose.Cells | write label to cell Aspose.Cells | shift Excel cells programmatically Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// Alias to avoid conflict with System.Range introduced in C# 8.0
-using AsposeRange = Aspose.Cells.Range;
-
-// The sample creates a workbook, defines the original range D4:F10, computes an offset range three rows lower and two columns to the right, writes "Offset Start" into the first cell of the offset range, and saves the file as OffsetRangeDemo.xlsx.
+// The example creates a workbook, fills the D4:F10 range with its cell addresses, defines that range with CreateRange, offsets it three rows down and two columns right (resulting in G7:I13) using the offset operation, copies the original values to the new location, writes an "Offset Start" label at the beginning of the shifted range, and saves the file as an XLSX workbook.
 class Program
 {
     static void Main()
@@ -18,28 +15,47 @@ class Program
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            Worksheet worksheet = workbook.Worksheets[0];
 
             // Define the original range D4:F10 (zero‑based indices)
-            // Row 3 (D4), Column 3 (D), 7 rows, 3 columns (D to F)
-            AsposeRange originalRange = sheet.Cells.CreateRange(3, 3, 7, 3);
+            int startRow = 3; // D4 row
+            int startCol = 3; // D4 column
+            int endRow = 9;   // D10 row
+            int endCol = 5;   // F10 column
 
-            // Calculate the offset range (3 rows down, 2 columns right)
-            int offsetRows = 3;
-            int offsetCols = 2;
-            AsposeRange offsetRange = sheet.Cells.CreateRange(
-                originalRange.FirstRow + offsetRows,
-                originalRange.FirstColumn + offsetCols,
-                originalRange.RowCount,
-                originalRange.ColumnCount);
+            // Fill the original range with its cell addresses
+            for (int row = startRow; row <= endRow; row++)
+            {
+                for (int col = startCol; col <= endCol; col++)
+                {
+                    string address = CellsHelper.CellIndexToName(row, col);
+                    worksheet.Cells[row, col].PutValue(address);
+                }
+            }
 
-            // Put a value in the first cell of the offset range
-            offsetRange[0, 0].PutValue("Offset Start");
+            // Create the original Range object
+            Aspose.Cells.Range originalRange = worksheet.Cells.CreateRange(
+                startRow,
+                startCol,
+                endRow - startRow + 1,
+                endCol - startCol + 1);
+
+            // Offset the range: 3 rows down, 2 columns right (G7:I13)
+            Aspose.Cells.Range offsetRange = originalRange.GetOffset(3, 2);
+
+            // Copy the values from the original range to the offset range
+            offsetRange.Copy(originalRange);
+
+            // Write a label at the start of the offset range
+            worksheet.Cells[offsetRange.FirstRow, offsetRange.FirstColumn].PutValue("Offset Start");
 
             // Save the workbook
             string outputPath = "OffsetRangeDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Original range: D4:F10 (rows {startRow}-{endRow}, cols {startCol}-{endCol})");
+            Console.WriteLine($"Offset range:  G7:I13 (rows {offsetRange.FirstRow}-{offsetRange.FirstRow + offsetRange.RowCount - 1}, cols {offsetRange.FirstColumn}-{offsetRange.FirstColumn + offsetRange.ColumnCount - 1})");
         }
         catch (Exception ex)
         {

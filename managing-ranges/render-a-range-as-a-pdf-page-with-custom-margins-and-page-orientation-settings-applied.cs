@@ -1,60 +1,92 @@
-// Title: Render a selected Excel range to a single‑page PDF with custom margins using Aspose.Cells for .NET (C#)
-// Common Searches: C# how to export only a specific Excel range to PDF with custom margins using Aspose.Cells | Aspose.Cells set print area and margins before saving worksheet as PDF in .NET | Generate a one‑page PDF from a defined cell range with Aspose.Cells C# example | Aspose.Cells PDFSaveOptions custom margins and single page per sheet tutorial | Export Excel A1:C5 range to PDF with custom page setup in C#
-// Tags: Aspose.Cells range to PDF conversion | custom page margins Aspose.Cells | print area configuration Aspose.Cells | single page PDF Aspose.Cells | C# Aspose.Cells PDF export example
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a workbook, fills cells A1:C5, defines that range as the print area, applies custom top, bottom, left, and right margins (in inches), configures PdfSaveOptions to keep the range on a single PDF page, and saves the result as 'RangeOutput.pdf' using Aspose.Cells for .NET.
-class Program
+namespace RenderRangeToPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
+            // Expected arguments:
+            // 0 - Input Excel file path (optional, default: input.xlsx)
+            // 1 - Output PDF file path (optional, default: output.pdf)
+            // 2 - Range to render (optional, default: A1:D20)
+            // 3 - Page orientation: Portrait or Landscape (optional, default: Portrait)
+            // 4 - Margin in inches (optional, default: 0.5)
 
-            // Populate sample data in the range A1:C5
-            for (int row = 0; row < 5; row++)
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.pdf";
+            string range = args.Length > 2 ? args[2] : "A1:D20";
+            string orientationArg = args.Length > 3 ? args[3] : "Portrait";
+            string marginInchesArg = args.Length > 4 ? args[4] : "0.5";
+
+            // Verify input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                for (int col = 0; col < 3; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Define the range that will be rendered to PDF (use fully qualified type to avoid ambiguity)
-            Aspose.Cells.Range renderRange = sheet.Cells.CreateRange("A1:C5");
+            // Parse orientation using PageOrientationType (available in all recent versions)
+            PageOrientationType orientationType = PageOrientationType.Portrait;
+            if (orientationArg.Equals("Landscape", StringComparison.OrdinalIgnoreCase))
+                orientationType = PageOrientationType.Landscape;
 
-            // Set the print area to the defined range so only this area is exported
-            sheet.PageSetup.PrintArea = renderRange.RefersTo;
-
-            // Apply custom page margins (values are in inches)
-            sheet.PageSetup.TopMargin = 0.5;      // 0.5 inch top margin
-            sheet.PageSetup.BottomMargin = 0.5;   // 0.5 inch bottom margin
-            sheet.PageSetup.LeftMargin = 0.75;    // 0.75 inch left margin
-            sheet.PageSetup.RightMargin = 0.75;   // 0.75 inch right margin
-
-            // Configure PDF save options to keep the range on a single page
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Parse margin (in inches) and convert to points (1 inch = 72 points)
+            if (!double.TryParse(marginInchesArg, out double marginInches))
             {
-                OnePagePerSheet = true   // Ensures the defined print area fits on one PDF page
-            };
+                Console.WriteLine($"Invalid margin value '{marginInchesArg}'. Using default 0.5 inches.");
+                marginInches = 0.5;
+            }
+            double marginPoints = marginInches * 72.0;
 
-            // Define output file path
-            string outputPath = "RangeOutput.pdf";
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the worksheet (with the specified print area) as a PDF file
-            workbook.Save(outputPath, pdfOptions);
+                // Apply page orientation to the whole workbook
+                workbook.Settings.SetPageOrientationType(orientationType);
 
-            Console.WriteLine($"PDF file saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // Use the first worksheet (you can modify to select another sheet)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Set the print area to the desired range
+                worksheet.PageSetup.PrintArea = range;
+
+                // Apply custom margins (same value for all sides for simplicity)
+                worksheet.PageSetup.LeftMargin = marginPoints;
+                worksheet.PageSetup.RightMargin = marginPoints;
+                worksheet.PageSetup.TopMargin = marginPoints;
+                worksheet.PageSetup.BottomMargin = marginPoints;
+
+                // Create PDF save options
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Ensure that only the defined print area is saved
+                    OnePagePerSheet = false,
+                    // Example compliance setting
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Save the workbook as PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine("PDF generation completed successfully.");
+                Console.WriteLine($"Input file   : {inputPath}");
+                Console.WriteLine($"Output file  : {outputPath}");
+                Console.WriteLine($"Rendered range: {range}");
+                Console.WriteLine($"Orientation  : {orientationType}");
+                Console.WriteLine($"Margins (inches): {marginInches}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during PDF rendering:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,116 +1,113 @@
-// Title: Calculate formulas only on quarterly‑marked worksheets using Worksheet.CalculateFormula in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# calculate formulas on worksheets that contain 'Quarterly' in the name | How to run Worksheet.CalculateFormula only for sheets marked with a specific cell value in Aspose.Cells | Selective formula evaluation in an Excel workbook using Aspose.Cells .NET API | Skip non‑quarterly sheets when calculating formulas with Aspose.Cells | C# example for conditional worksheet calculation based on marker cell
-// Tags: Worksheet.CalculateFormula selective evaluation | filter worksheets by name Aspose.Cells | marker cell based worksheet selection | quarterly report formula calculation Aspose.Cells | C# conditional Excel sheet calculation | calculate formulas on specific sheets .NET
+// Title: Calculate formulas only on worksheets marked as Quarterly using Worksheet.CalculateFormula in Aspose.Cells for .NET
+// Common Searches: how to use Worksheet.CalculateFormula to evaluate formulas on selected worksheets in Aspose.Cells C# | filter worksheets by custom property before calculating formulas with Aspose.Cells .NET | calculate Excel formulas only on sheets flagged as Quarterly using Aspose.Cells API | Aspose.Cells C# example for conditional formula calculation based on worksheet custom properties | run formula calculation on specific worksheets in a workbook with Aspose.Cells
+// Tags: Worksheet.CalculateFormula conditional evaluation | Aspose.Cells custom property worksheet filtering | C# selective formula calculation Excel workbook | quarterly report sheet formula processing Aspose | Aspose.Cells calculation options per worksheet
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Properties;
 
 namespace QuarterlyFormulaEvaluator
 {
-    // The program loads an Excel workbook, detects worksheets designated for quarterly reporting either by a name containing "Quarterly" or by the marker text "QuarterlyReport" in cell A1, invokes Worksheet.CalculateFormula with full‑calculation enabled on those sheets, prints the first calculated formula result for verification, and saves the updated workbook.
+    // The example loads or creates an Excel workbook, adds a custom property "ReportType" with the value "Quarterly" to designate reporting sheets, then iterates through all worksheets, checks each sheet's custom properties, and invokes Worksheet.CalculateFormula with CalculationOptions only on the quarterly‑marked sheets before saving the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: QuarterlyFormulaEvaluator <input.xlsx> <output.xlsx>");
-                return;
-            }
-
-            string inputPath = args[0];
-            string outputPath = args[1];
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
-                return;
-            }
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
+                Workbook workbook;
 
-                // Iterate through all worksheets
+                // Load existing workbook if it exists; otherwise create a new one.
+                if (File.Exists(inputPath))
+                {
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    // Optionally add a default sheet with some data.
+                    workbook.Worksheets[0].Name = "Sheet1";
+                }
+
+                // OPTIONAL: Demonstrate how a worksheet can be marked for quarterly reporting.
+                // In a real scenario the workbook would already contain this marker.
+                MarkQuarterlySheets(workbook);
+
+                // Options for formula calculation.
+                CalculationOptions calcOptions = new CalculationOptions();
+
+                // Iterate through all worksheets.
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
                     bool isQuarterly = false;
 
-                    // Marker 1: worksheet name contains "Quarterly"
-                    if (sheet.Name.IndexOf("Quarterly", StringComparison.OrdinalIgnoreCase) >= 0)
+                    // Check custom properties for the "ReportType" marker.
+                    if (sheet.CustomProperties != null && sheet.CustomProperties.Count > 0)
                     {
-                        isQuarterly = true;
-                    }
-                    else
-                    {
-                        // Marker 2: cell A1 contains "QuarterlyReport"
-                        Cell markerCell = sheet.Cells["A1"];
-                        string markerValue = markerCell?.StringValue?.Trim();
-                        if (!string.IsNullOrWhiteSpace(markerValue) &&
-                            markerValue.Equals("QuarterlyReport", StringComparison.OrdinalIgnoreCase))
+                        foreach (CustomProperty prop in sheet.CustomProperties)
                         {
-                            isQuarterly = true;
+                            if (string.Equals(prop.Name, "ReportType", StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(prop.Value, "Quarterly", StringComparison.OrdinalIgnoreCase))
+                            {
+                                isQuarterly = true;
+                                break;
+                            }
                         }
                     }
 
                     if (isQuarterly)
                     {
-                        Console.WriteLine($"Evaluating formulas on worksheet \"{sheet.Name}\"...");
+                        Console.WriteLine($"Calculating formulas on quarterly sheet: {sheet.Name}");
 
-                        try
-                        {
-                            // Calculate formulas only for this worksheet
-                            sheet.CalculateFormula(new CalculationOptions(), true);
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"Error calculating formulas on sheet \"{sheet.Name}\": {ex.Message}");
-                        }
-
-                        // Output a sample of calculated values for verification
-                        PrintFirstFormulaResult(sheet);
+                        // Calculate formulas only on this worksheet.
+                        // The second parameter indicates whether to calculate recursively.
+                        sheet.CalculateFormula(calcOptions, true);
                     }
                     else
                     {
-                        Console.WriteLine($"Skipping worksheet \"{sheet.Name}\" (not marked for quarterly reporting).");
+                        Console.WriteLine($"Skipping sheet: {sheet.Name}");
                     }
                 }
 
-                // Save the workbook with calculated values
-                try
-                {
-                    workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error saving workbook: {ex.Message}");
-                }
+                // Save the workbook with calculated values.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An error occurred during processing:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
 
-        /// <param name="sheet">The worksheet to inspect.</param>
-        private static void PrintFirstFormulaResult(Worksheet sheet)
+        /// <param name="workbook">The workbook to modify.</param>
+        private static void MarkQuarterlySheets(Workbook workbook)
         {
-            Cells cells = sheet.Cells;
-            foreach (Cell cell in cells)
+            // Example: Mark the first sheet as quarterly, second as annual.
+            if (workbook.Worksheets.Count > 0)
             {
-                if (!string.IsNullOrEmpty(cell.Formula))
-                {
-                    // After CalculateFormula, the cell's Value property holds the result.
-                    Console.WriteLine($"  Formula in {cell.Name}: {cell.Formula} => {cell.Value}");
-                    break;
-                }
+                Worksheet quarterlySheet = workbook.Worksheets[0];
+                quarterlySheet.Name = "Q1_Report";
+                quarterlySheet.CustomProperties.Add("ReportType", "Quarterly");
             }
+
+            if (workbook.Worksheets.Count > 1)
+            {
+                Worksheet annualSheet = workbook.Worksheets[1];
+                annualSheet.Name = "Annual_Summary";
+                annualSheet.CustomProperties.Add("ReportType", "Annual");
+            }
+
+            // Add a simple formula to demonstrate calculation.
+            Worksheet demoSheet = workbook.Worksheets[0];
+            demoSheet.Cells["A1"].PutValue(10);
+            demoSheet.Cells["A2"].PutValue(20);
+            demoSheet.Cells["A3"].Formula = "=SUM(A1:A2)"; // Should become 30 after calculation.
         }
     }
 }

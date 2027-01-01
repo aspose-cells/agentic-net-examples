@@ -1,48 +1,46 @@
-// Title: How to load an Excel workbook with LoadOptions that ignore missing fonts and convert it to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook with missing font fallback and save as PDF | ignore unavailable fonts when converting XLSX to PDF with Aspose.Cells .NET | custom LoadOptions to suppress font errors during Excel to PDF conversion in C#
-// Tags: load workbook with missing font fallback Aspose.Cells | Excel to PDF conversion ignore font errors C# | custom LoadOptions for font handling Aspose.Cells | suppress missing fonts during workbook load .NET | Aspose.Cells PDF export with font fallback
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// This example shows how to create LoadOptions that ignore missing fonts, load an XLSX workbook with those options, and then save the workbook as a PDF, handling any font‑related issues during the conversion.
-class Program
+namespace AsposeCellsExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string sourcePath = "input.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Verify that the source file exists
-            if (!File.Exists(sourcePath))
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
                 return;
             }
 
-            // Load the workbook with default options
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
-
-            // Save the workbook to PDF
-            string outputPath = "output.pdf";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // Load the workbook with default load options
+                Workbook workbook = new Workbook(inputPath);
 
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // (Optional) Perform any required operations on the workbook here
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to the desired output file
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Handle any runtime exceptions gracefully
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

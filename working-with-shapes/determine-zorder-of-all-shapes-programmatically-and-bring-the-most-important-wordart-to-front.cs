@@ -1,79 +1,132 @@
-// Title: Programmatically find the top‑most WordArt shape by Z‑order and move it to the front using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells get ZOrderPosition of shapes in a worksheet | How to bring a specific WordArt shape to the front in an Excel file using Aspose.Cells | Set maximum Z‑order for a shape with Aspose.Cells .NET API | Identify shape with highest Z‑order in an Excel workbook using Aspose.Cells | Programmatically move WordArt to front of other shapes in Excel via Aspose.Cells
-// Tags: retrieve shape ZOrderPosition Aspose.Cells .NET | set shape ZOrderPosition to maximum Aspose.Cells | move WordArt to front Excel Aspose.Cells | iterate worksheet shapes Aspose.Cells | find topmost WordArt shape Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The code loads an Excel workbook, iterates all shapes on the first worksheet to locate the WordArt shape with the highest ZOrderPosition, updates that shape's ZOrderPosition to the maximum count to bring it to the front, and saves the modified workbook.
-class Program
+namespace ShapeZOrderDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Determines the Z‑order of all shapes in a worksheet, identifies the most important WordArt
+        /// (based on the largest area), and brings that WordArt to the front.
+        /// </summary>
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string inputPath = "InputShapes.xlsx";
+            const string outputPath = "OutputShapes.xlsx";
 
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Find the WordArt shape with the highest Z‑order
-            Shape mostImportantWordArt = null;
-            int highestZ = -1;
-
-            foreach (Shape shape in sheet.Shapes)
-            {
-                // WordArt shapes are identified by the IsWordArt property
-                if (shape.IsWordArt)
+                // -----------------------------------------------------------------
+                // 1. Load or create a workbook with shapes.
+                // -----------------------------------------------------------------
+                Workbook workbook;
+                if (File.Exists(inputPath))
                 {
-                    int zOrder = shape.ZOrderPosition;
-                    if (zOrder > highestZ)
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook \"{inputPath}\".");
+                }
+                else
+                {
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Add a few regular shapes.
+                    ws.Shapes.AddRectangle(2, 2, 0, 0, 120, 80); // Rectangle
+
+                    // Add an ellipse (Oval) using AddAutoShape.
+                    ws.Shapes.AddAutoShape(AutoShapeType.Oval, 5, 5, 0, 0, 100, 100); // Oval
+
+                    // Add several WordArt shapes with different sizes.
+                    ws.Shapes.AddWordArt(PresetWordArtStyle.WordArtStyle1, "Small WordArt", 1, 10, 1, 10, 40, 80);
+                    ws.Shapes.AddWordArt(PresetWordArtStyle.WordArtStyle2, "Medium WordArt", 3, 30, 3, 30, 80, 150);
+                    ws.Shapes.AddWordArt(PresetWordArtStyle.WordArtStyle3, "Large WordArt", 6, 60, 6, 60, 150, 300);
+
+                    workbook.Save(inputPath);
+                    Console.WriteLine($"Sample workbook created and saved as \"{inputPath}\".");
+                }
+
+                // -----------------------------------------------------------------
+                // 2. Access the first worksheet and its shape collection.
+                // -----------------------------------------------------------------
+                Worksheet worksheet = workbook.Worksheets[0];
+                ShapeCollection shapes = worksheet.Shapes;
+
+                if (shapes.Count == 0)
+                {
+                    Console.WriteLine("No shapes found in the worksheet.");
+                    workbook.Save(outputPath);
+                    return;
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Display current Z‑order (index in the collection).
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nCurrent Z‑order (back -> front):");
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape s = shapes[i];
+                    string typeInfo = s.IsWordArt ? "WordArt" : s.AutoShapeType.ToString();
+                    Console.WriteLine($"  Index {i}: Type={typeInfo}, Name=\"{s.Name ?? string.Empty}\", Size={s.Width}x{s.Height}");
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Find the most important WordArt (largest area).
+                // -----------------------------------------------------------------
+                Shape mostImportantWordArt = null;
+                double maxArea = -1;
+
+                foreach (Shape shape in shapes)
+                {
+                    if (shape.IsWordArt)
                     {
-                        highestZ = zOrder;
-                        mostImportantWordArt = shape;
+                        double area = shape.Width * shape.Height;
+                        if (area > maxArea)
+                        {
+                            maxArea = area;
+                            mostImportantWordArt = shape;
+                        }
                     }
                 }
-            }
 
-            // Bring the identified WordArt to the front by setting its Z‑order to the maximum
-            if (mostImportantWordArt != null)
-            {
-                try
+                if (mostImportantWordArt == null)
                 {
-                    int maxZ = sheet.Shapes.Count; // highest possible Z‑order after adding a shape
-                    mostImportantWordArt.ZOrderPosition = maxZ;
+                    Console.WriteLine("\nNo WordArt shapes were found. No changes applied.");
                 }
-                catch (Exception ex)
+                else
                 {
-                    Console.WriteLine($"Failed to adjust Z‑order: {ex.Message}");
+                    Console.WriteLine($"\nMost important WordArt identified: \"{mostImportantWordArt.Name ?? string.Empty}\" (Area={maxArea})");
+
+                    // -----------------------------------------------------------------
+                    // 5. Bring the identified WordArt to the front.
+                    // -----------------------------------------------------------------
+                    mostImportantWordArt.ToFrontOrBack(1000);
+                    Console.WriteLine("The identified WordArt has been moved to the front.");
                 }
-            }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // -----------------------------------------------------------------
+                // 6. Display new Z‑order after the operation.
+                // -----------------------------------------------------------------
+                Console.WriteLine("\nNew Z‑order (back -> front):");
+                for (int i = 0; i < shapes.Count; i++)
+                {
+                    Shape s = shapes[i];
+                    string typeInfo = s.IsWordArt ? "WordArt" : s.AutoShapeType.ToString();
+                    Console.WriteLine($"  Index {i}: Type={typeInfo}, Name=\"{s.Name ?? string.Empty}\", Size={s.Width}x{s.Height}");
+                }
+
+                // -----------------------------------------------------------------
+                // 7. Save the modified workbook.
+                // -----------------------------------------------------------------
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

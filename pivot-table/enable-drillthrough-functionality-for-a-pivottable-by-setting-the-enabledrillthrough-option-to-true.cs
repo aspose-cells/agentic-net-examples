@@ -1,6 +1,6 @@
-// Title: How to enable drill‑through for a PivotTable in Aspose.Cells using C# (EnableDrilldown = true)
-// Common Searches: Aspose.Cells C# enable drill through on pivot table double click | set EnableDrilldown property for PivotTable in Aspose.Cells .NET | C# example of activating drill‑down in Excel pivot using Aspose.Cells | how to view source rows from a pivot table with Aspose.Cells | Aspose.Cells pivot table drill‑through option code sample
-// Tags: Aspose.Cells PivotTable EnableDrilldown | C# enable pivot drill‑through Aspose.Cells | Excel pivot double‑click source rows Aspose.Cells | Aspose.Cells create pivot from range | Aspose.Cells refresh pivot cache
+// Title: How to enable drill‑through (drill‑down) for an Aspose.Cells PivotTable in C#
+// Common Searches: Aspose.Cells C# enable drilldown on pivot table example | set EnableDrilldown property for PivotTable using Aspose.Cells | C# code to add drill‑through capability to Aspose.Cells pivot table | Aspose.Cells pivot table drill‑through option true tutorial | how to activate drill‑down for pivot tables in Aspose.Cells workbook
+// Tags: EnableDrilldown property Aspose.Cells | pivot table drill‑through C# Aspose.Cells | Aspose.Cells pivot cache refresh | PivotTableStyleType usage Aspose.Cells | add pivot table with drilldown Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -8,7 +8,7 @@ using Aspose.Cells.Pivot;
 
 namespace EnableDrillThroughDemo
 {
-    // The sample creates a workbook, populates it with sales data, adds a PivotTable based on range A1:D9, enables drill‑through by setting EnableDrilldown to true, refreshes and calculates the pivot, and saves the result as EnableDrillThroughDemo.xlsx.
+    // The sample creates a workbook, populates it with sales data, adds a PivotTable, assigns row, column, data, and page fields, enables drill‑through by setting EnableDrilldown to true, refreshes the pivot cache, calculates the data, applies a medium style, and saves the file as EnableDrillThroughDemo.xlsx.
     class Program
     {
         static void Main(string[] args)
@@ -21,49 +21,49 @@ namespace EnableDrillThroughDemo
                 Cells cells = sheet.Cells;
 
                 // Populate sample data for the pivot table
-                cells["A1"].Value = "Category";
-                cells["B1"].Value = "SubCategory";
-                cells["C1"].Value = "Year";
-                cells["D1"].Value = "Sales";
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("SubCategory");
+                cells["C1"].PutValue("Year");
+                cells["D1"].PutValue("Sales");
 
-                string[,] data = new string[,]
-                {
-                    { "Fruit", "Apple",  "2020", "1200" },
-                    { "Fruit", "Apple",  "2021", "1300" },
-                    { "Fruit", "Banana", "2020", "800"  },
-                    { "Fruit", "Banana", "2021", "950"  },
-                    { "Vegetable", "Carrot", "2020", "500" },
-                    { "Vegetable", "Carrot", "2021", "550" },
-                    { "Vegetable", "Tomato", "2020", "700" },
-                    { "Vegetable", "Tomato", "2021", "720" }
-                };
+                string[] categories = { "Fruit", "Fruit", "Vegetable", "Vegetable", "Fruit", "Vegetable" };
+                string[] subCategories = { "Apple", "Banana", "Carrot", "Broccoli", "Orange", "Spinach" };
+                int[] years = { 2020, 2020, 2020, 2021, 2021, 2021 };
+                double[] sales = { 1200, 850, 430, 560, 950, 300 };
 
-                int startRow = 1; // zero‑based index (row 2 in Excel)
-                for (int i = 0; i < data.GetLength(0); i++)
+                for (int i = 0; i < categories.Length; i++)
                 {
-                    for (int j = 0; j < data.GetLength(1); j++)
-                    {
-                        cells[startRow + i, j].Value = data[i, j];
-                    }
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    cells[$"A{row}"].PutValue(categories[i]);
+                    cells[$"B{row}"].PutValue(subCategories[i]);
+                    cells[$"C{row}"].PutValue(years[i]);
+                    cells[$"D{row}"].PutValue(sales[i]);
                 }
 
-                // Add a PivotTable using the supported overload
-                // Source range: A1:D9, Destination cell: F3, Table name: PivotTable1
-                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:D9", "F3", "PivotTable1");
-                PivotTable pivot = sheet.PivotTables[pivotIndex];
+                // Define the source range for the pivot table
+                string sourceRange = "=Sheet1!A1:D7";
 
-                // Configure fields
+                // Create pivot table options (default options are sufficient here)
+                PivotTableCreateOptions options = new PivotTableCreateOptions();
+
+                // Add a pivot table at cell F3 (row index 2, column index 5) and obtain the PivotTable object directly
+                PivotTable pivot = sheet.PivotTables.Add(sourceRange, 2, 5, options);
+
+                // Configure pivot fields
                 pivot.AddFieldToArea(PivotFieldType.Row, "Category");
-                pivot.AddFieldToArea(PivotFieldType.Row, "SubCategory");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Year");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
+                pivot.AddFieldToArea(PivotFieldType.Page, "SubCategory");
 
-                // Enable drill‑down (double‑click to see source rows)
+                // Enable drill‑through (drill‑down) functionality
                 pivot.EnableDrilldown = true;
 
-                // Refresh the cache and calculate the pivot data
-                pivot.RefreshData();
+                // Refresh the pivot cache and calculate data
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
+
+                // Apply a visual style
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
                 // Save the workbook
                 string outputPath = "EnableDrillThroughDemo.xlsx";
@@ -74,7 +74,7 @@ namespace EnableDrillThroughDemo
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
+                Console.WriteLine("An error occurred while creating the pivot table:");
                 Console.WriteLine(ex.Message);
             }
         }

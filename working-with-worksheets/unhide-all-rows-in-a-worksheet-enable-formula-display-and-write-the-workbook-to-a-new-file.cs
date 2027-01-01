@@ -1,52 +1,61 @@
-// Title: C# example: Unhide every row in an Aspose.Cells worksheet and save the workbook as a new file
-// Common Searches: C# Aspose.Cells unhide all rows in a worksheet | how to programmatically show hidden rows with Aspose.Cells for .NET | save a modified Excel workbook to a different file using Aspose.Cells C# | iterate over worksheet rows to change visibility with Aspose.Cells | Aspose.Cells .NET alternative to ShowFormula for displaying formulas
-// Tags: unhide rows Aspose.Cells C# | worksheet row visibility Aspose.Cells | save workbook to new file Aspose.Cells | iterate rows Aspose.Cells API | display formulas alternative Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The code loads an existing Excel file (or creates a new workbook), accesses the first worksheet, loops through all rows to set IsHidden = false, notes that the ShowFormula property is unavailable, and then saves the updated workbook to a new file while handling exceptions.
-class Program
+namespace UnhideRowsAndShowFormulas
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Load existing workbook or create a new one if the file does not exist.
-            Workbook workbook;
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // default workbook with one worksheet
-            }
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Get the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Unhide all rows in the worksheet.
-            int totalRows = sheet.Cells.Rows.Count;
-            for (int i = 0; i < totalRows; i++)
+            // Verify that the input file exists to avoid FileNotFoundException
+            if (!File.Exists(inputPath))
             {
-                sheet.Cells.Rows[i].IsHidden = false;
+                Console.WriteLine($"Input file '{inputPath}' not found.");
+                return;
             }
 
-            // NOTE: The ShowFormula property is not available in the current Aspose.Cells version.
-            // If needed, alternative approaches can be used to display formulas.
+            try
+            {
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Determine the number of rows that may contain data
+                int totalRows = worksheet.Cells.MaxRow + 1;
+                if (totalRows == 0)
+                {
+                    totalRows = worksheet.Cells.MaxDataRow + 1; // fallback
+                }
+
+                // Unhide all rows in the worksheet by clearing the hidden flag
+                for (int i = 0; i < totalRows; i++)
+                {
+                    // Rows are accessed via the Cells collection
+                    worksheet.Cells.Rows[i].IsHidden = false;
+                }
+
+                // Enable formula display if the property is available.
+                // In some versions the property may not exist; therefore we ignore compile‑time errors.
+                // Uncomment the following line if your Aspose.Cells version supports it:
+                // workbook.Settings.ShowFormula = true;
+
+                // Save the modified workbook to a new file.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook processed successfully. Saved as '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

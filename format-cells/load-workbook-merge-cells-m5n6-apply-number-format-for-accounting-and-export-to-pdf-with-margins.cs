@@ -1,73 +1,80 @@
-// Title: Merge cells M5:N6, apply accounting number format, set page margins, and export worksheet to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge cells M5:N6 and apply accounting format before PDF export | Set custom page margins when saving Excel worksheet as PDF with Aspose.Cells .NET | Apply accounting number style to a merged range in Aspose.Cells and generate PDF | C# code to merge a range, format numbers, and export to PDF using Aspose.Cells | How to use PdfSaveOptions with custom margins in Aspose.Cells for .NET
-// Tags: merge cell range M5:N6 Aspose.Cells | accounting number format style Aspose.Cells | custom page margins PDF export Aspose.Cells | PdfSaveOptions margin settings Aspose.Cells | C# Excel to PDF conversion Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
-
-// Alias to avoid conflict with System.Range (C# 8.0 feature)
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 using AsposeRange = Aspose.Cells.Range;
 
-// Loads an existing Excel workbook, merges cells M5:N6 on the first worksheet, applies an accounting number format to the merged range, configures 0.5‑inch page margins, and saves the worksheet as a PDF using PdfSaveOptions.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Define input and output file paths
+            string inputFile = "input.xlsx";
+            string outputFile = "output.pdf";
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Create a range for cells M5:N6 and merge them
-            AsposeRange mergeRange = sheet.Cells.CreateRange("M5:N6");
-            mergeRange.Merge();
-
-            // Apply accounting number format to the merged range
-            Style accountingStyle = workbook.CreateStyle();
-            accountingStyle.Custom = "$#,##0.00;[Red]($#,##0.00)"; // accounting format
-
-            StyleFlag styleFlag = new StyleFlag
+            // Verify that the input workbook exists
+            if (!File.Exists(inputFile))
             {
-                NumberFormat = true
-            };
-            mergeRange.ApplyStyle(accountingStyle, styleFlag);
-
-            // Set page margins (in inches)
-            sheet.PageSetup.LeftMargin = 0.5;
-            sheet.PageSetup.RightMargin = 0.5;
-            sheet.PageSetup.TopMargin = 0.5;
-            sheet.PageSetup.BottomMargin = 0.5;
-
-            // Export the worksheet to PDF
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                return;
+            }
 
             try
             {
-                workbook.Save(outputPath, pdfOptions);
-                Console.WriteLine($"Workbook successfully saved as \"{outputPath}\".");
+                // Load the workbook from the specified file
+                Workbook workbook = new Workbook(inputFile);
+
+                // Work with the first worksheet (index 0)
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -------------------------------------------------
+                // 1. Merge cells M5:N6
+                // -------------------------------------------------
+                // Create a range covering M5:N6 and merge it
+                AsposeRange mergeRange = sheet.Cells.CreateRange("M5", "N6");
+                mergeRange.Merge();
+
+                // -------------------------------------------------
+                // 2. Apply Accounting number format to the merged cell
+                // -------------------------------------------------
+                // Accounting format is built‑in style number 164
+                Style accountingStyle = sheet.Cells["M5"].GetStyle();
+                accountingStyle.Number = 164; // Accounting format
+                sheet.Cells["M5"].SetStyle(accountingStyle);
+
+                // -------------------------------------------------
+                // 3. Set page margins (values are in points; 1 inch = 72 points)
+                // -------------------------------------------------
+                // Example: 0.5 inch margins on all sides
+                double halfInchInPoints = 0.5 * 72.0;
+                sheet.PageSetup.LeftMargin = halfInchInPoints;
+                sheet.PageSetup.RightMargin = halfInchInPoints;
+                sheet.PageSetup.TopMargin = halfInchInPoints;
+                sheet.PageSetup.BottomMargin = halfInchInPoints;
+
+                // -------------------------------------------------
+                // 4. Export the worksheet to PDF with the defined options
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Optional: one page per worksheet (set to true if desired)
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the options above
+                workbook.Save(outputFile, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully converted to PDF: \"{outputFile}\"");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving PDF: {saveEx.Message}");
+                // Output any exception details for troubleshooting
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

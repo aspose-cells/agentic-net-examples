@@ -1,76 +1,145 @@
-// Title: Reorder Excel worksheet columns by header names with Aspose.Cells in C#
-// Common Searches: c# reorder excel columns based on header row using Aspose.Cells | aspocells copy specific columns to a new sheet by header name | move worksheet columns to match a predefined order in Excel with Aspose.Cells | load workbook and rearrange columns according to a list of headers in C# | example of using Aspose.Cells CopyColumn for column reordering
-// Tags: aspocells copycolumn method | c# reorder excel columns aspocells | excel header based column ordering aspocells | aspocells create worksheet for reordered data | aspocells save workbook after column reordering
-
-using Aspose.Cells;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Tables;   // For ListObject
 
-// The sample loads an existing Excel workbook, builds a dictionary that maps header names to source column indexes, adds a new worksheet, and uses Aspose.Cells' CopyColumn method to copy columns from the source sheet to the new sheet following a predefined header order, then saves the reordered workbook.
-class Program
+namespace ColumnReorderExample
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        /// <summary>
+        /// Reorders columns of the first worksheet (or the first table) to match a predefined layout.
+        /// The desired column order is defined in the <c>desiredColumns</c> array.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
+
+            string[] desiredColumns = new string[]
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                "ID",
+                "Name",
+                "Date",
+                "Amount",
+                "Status"
+            };
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the data to reorder is on the first worksheet
-            Worksheet sourceSheet = workbook.Worksheets[0];
-
-            // Define the required column order by header names
-            string[] requiredOrder = new string[] { "ID", "Name", "Date", "Amount" };
-
-            // Create a new worksheet that will hold the reordered columns
-            Worksheet targetSheet = workbook.Worksheets.Add("Reordered");
-
-            // Build a map of header name -> source column index (first row is the header)
-            Dictionary<string, int> headerToColumn = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            int maxColumn = sourceSheet.Cells.MaxColumn;
-            for (int col = 0; col <= maxColumn; col++)
+            try
             {
-                string header = sourceSheet.Cells[0, col].StringValue;
-                if (!string.IsNullOrEmpty(header) && !headerToColumn.ContainsKey(header))
+                // Verify input file exists
+                if (!File.Exists(inputPath))
                 {
-                    headerToColumn[header] = col;
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
                 }
-            }
 
-            // Copy columns to the target sheet following the required order
-            for (int destCol = 0; destCol < requiredOrder.Length; destCol++)
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                // Use the first worksheet as the source
+                Worksheet sourceSheet = workbook.Worksheets[0];
+                Cells sourceCells = sourceSheet.Cells;
+
+                // Determine the header row (table header if present, otherwise first row)
+                int headerRowIndex = 0;
+                if (sourceSheet.ListObjects.Count > 0)
+                {
+                    ListObject table = sourceSheet.ListObjects[0];
+                    headerRowIndex = table.StartRow;
+                }
+
+                // Build a map of column name -> column index based on the header row
+                Dictionary<string, int> columnNameToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                int maxColumn = sourceCells.MaxColumn;
+                for (int col = 0; col <= maxColumn; col++)
+                {
+                    Cell headerCell = sourceCells[headerRowIndex, col];
+                    if (headerCell != null && headerCell.Type != CellValueType.IsNull)
+                    {
+                        string headerText = headerCell.StringValue?.Trim();
+                        if (!string.IsNullOrEmpty(headerText) && !columnNameToIndex.ContainsKey(headerText))
+                        {
+                            columnNameToIndex[headerText] = col;
+                        }
+                    }
+                }
+
+                // Verify that all desired columns exist
+                List<string> missingColumns = new List<string>();
+                foreach (string colName in desiredColumns)
+                {
+                    if (!columnNameToIndex.ContainsKey(colName))
+                        missingColumns.Add(colName);
+                }
+
+                if (missingColumns.Count > 0)
+                {
+                    Console.WriteLine("The following required columns were not found in the source sheet:");
+                    foreach (string missing in missingColumns)
+                        Console.WriteLine($"  - {missing}");
+                    Console.WriteLine("Reordering aborted.");
+                    return;
+                }
+
+                // Create a new worksheet for reordered data
+                Worksheet reorderedSheet = workbook.Worksheets.Add("Reordered");
+                Cells reorderedCells = reorderedSheet.Cells;
+
+                // Helper to copy a whole column (including all rows) from source to destination
+                void CopyColumnData(Cells src, int srcCol, Cells dest, int destCol)
+                {
+                    int maxRow = src.MaxRow;
+                    for (int row = 0; row <= maxRow; row++)
+                    {
+                        Cell srcCell = src[row, srcCol];
+                        if (srcCell != null && srcCell.Type != CellValueType.IsNull)
+                        {
+                            Cell destCell = dest[row, destCol];
+                            destCell.PutValue(srcCell.Value);
+                            destCell.SetStyle(srcCell.GetStyle());
+                        }
+                    }
+                }
+
+                // Copy columns in the desired order
+                for (int destCol = 0; destCol < desiredColumns.Length; destCol++)
+                {
+                    string colName = desiredColumns[destCol];
+                    int sourceCol = columnNameToIndex[colName];
+                    CopyColumnData(sourceCells, sourceCol, reorderedCells, destCol);
+                }
+
+                // Copy any additional columns that were not part of the desired layout
+                int nextDestCol = desiredColumns.Length;
+                foreach (var kvp in columnNameToIndex)
+                {
+                    if (Array.IndexOf(desiredColumns, kvp.Key) < 0)
+                    {
+                        CopyColumnData(sourceCells, kvp.Value, reorderedCells, nextDestCol);
+                        nextDestCol++;
+                    }
+                }
+
+                // Remove the original worksheet if only the reordered version is needed
+                workbook.Worksheets.RemoveAt(sourceSheet.Index);
+
+                // Save the workbook
+                workbook.Save(outputPath);
+                Console.WriteLine($"Columns reordered successfully. Output saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
             {
-                string header = requiredOrder[destCol];
-                if (headerToColumn.TryGetValue(header, out int srcCol))
-                {
-                    // Copy the whole column (including header) from source to target
-                    // Correct overload: CopyColumn(sourceCells, sourceColumnIndex, destinationColumnIndex)
-                    targetSheet.Cells.CopyColumn(sourceSheet.Cells, srcCol, destCol);
-                }
-                else
-                {
-                    // Header not found in source – column left blank
-                }
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook with the reordered layout
-            workbook.Save(outputPath);
-            Console.WriteLine($"Reordered workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

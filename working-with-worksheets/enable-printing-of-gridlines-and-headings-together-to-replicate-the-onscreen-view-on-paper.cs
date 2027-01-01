@@ -1,32 +1,58 @@
-// Title: Print gridlines and row/column headings together in an Excel worksheet with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# enable printing of gridlines and headings on the same page | How to set PrintGridlines and PrintHeadings in Aspose.Cells .NET | Fit worksheet to one page width while printing gridlines using Aspose.Cells | C# code to print Excel row and column headings with gridlines via Aspose.Cells | Aspose.Cells page setup print gridlines and headings together
-// Tags: PageSetup gridlines printing | PageSetup headings printing | FitToPagesWide printing option | Aspose.Cells save workbook Xlsx | Worksheet print configuration C#
-
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, accesses the first worksheet, enables printing of both gridlines and row/column headings through PageSetup properties, optionally fits the content to a single page width, and saves the result as an XLSX file using Aspose.Cells for .NET.
-class Program
+namespace EnableGridlinesAndHeadingsPrint
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Path where the output file will be saved
+            const string outputFile = "PrintGridlinesAndHeadings.pdf";
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // 1. Create a new workbook (empty Excel file)
+                Workbook workbook = new Workbook();
 
-        // Enable printing of gridlines
-        sheet.PageSetup.PrintGridlines = true;
+                // 2. Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-        // Enable printing of row and column headings (A, B, 1, 2, …)
-        sheet.PageSetup.PrintHeadings = true;
+                // 3. Populate some sample data so the printed page is not empty
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["C1"].PutValue("Price");
 
-        // Optional: fit the content to one page width while allowing height to expand
-        sheet.PageSetup.FitToPagesWide = 1;
-        sheet.PageSetup.FitToPagesTall = 0;
+                for (int i = 2; i <= 10; i++)
+                {
+                    sheet.Cells[$"A{i}"].PutValue($"Product {i - 1}");
+                    sheet.Cells[$"B{i}"].PutValue(i * 5);
+                    sheet.Cells[$"C{i}"].PutValue(i * 1.25);
+                }
 
-        // Save the workbook
-        workbook.Save("PrintGridlinesAndHeadings.xlsx", SaveFormat.Xlsx);
+                // 4. Enable printing of gridlines and headings
+                //    - PrintGridlines prints the cell borders as they appear on screen.
+                //    - PrintHeadings prints the row numbers and column letters.
+                sheet.PageSetup.PrintGridlines = true;
+                sheet.PageSetup.PrintHeadings = true;
+
+                // Optional: set a print area to limit the printed range (here we print the whole used range)
+                // sheet.PageSetup.PrintArea = sheet.Cells.MaxDisplayRange.RefersTo;
+
+                // 5. Save the workbook to PDF (PDF preserves the print layout)
+                workbook.Save(outputFile, SaveFormat.Pdf);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
+                Console.WriteLine("Both gridlines and headings will appear when the PDF is printed.");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors – do not hide failures
+                Console.Error.WriteLine("An error occurred while creating the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

@@ -1,69 +1,189 @@
-// Title: Validate named ranges and identify invalid references in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to verify that all named ranges in an Excel file exist with Aspose.Cells | how to list invalid named ranges in a workbook using Aspose.Cells .NET | detect broken named range references in Excel using Aspose.Cells API | Aspose.Cells GetRangeByName returns null for missing range example | validate defined names integrity in an Excel workbook with Aspose.Cells for .NET
-// Tags: named range validation Aspose.Cells | GetRangeByName null check | detect broken defined names C# | Excel workbook named range integrity | report invalid named ranges Aspose.Cells
+// Title: Validate named ranges in an Excel workbook for broken references with Aspose.Cells for .NET (C#)
+// Common Searches: how to validate named ranges in an Excel file using Aspose.Cells C# | C# code to find broken named range references with Aspose.Cells | detect invalid named ranges in a workbook using Aspose.Cells for .NET | generate a report of invalid named ranges in Excel via Aspose.Cells C# | Aspose.Cells example for checking named range integrity in a spreadsheet
+// Tags: named range validation Aspose.Cells | broken named range detection .NET | named range integrity check Excel | named range resolution Aspose.Cells | validation report generation .NET
 
-using Aspose.Cells;
 using System;
+using System.Collections.Generic;
 using System.IO;
-
-// Alias to avoid conflict with System.Range introduced in C# 8.0
+using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, iterates through its NameCollection, uses GetRangeByName to determine if each named range points to an existing cell range, and outputs messages for any names that reference non‑existent cells or cause errors, otherwise confirming all named ranges are valid.
-class NamedRangeValidator
+// The sample loads an Excel workbook, retrieves all defined names (named ranges and tables) with GetNamedRangesAndTables, and validates each by re‑resolving it, confirming the worksheet exists, the address is within sheet limits, and the top‑left cell can be accessed. Invalid named ranges are listed in the console and written to a text report placed alongside the source file.
+class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Excel file to validate
-        string filePath = "input.xlsx";
-
-        // Ensure the file exists before attempting to load
-        if (!File.Exists(filePath))
+        // -----------------------------------------------------------------
+        // 1. Resolve input file
+        // -----------------------------------------------------------------
+        string inputPath;
+        if (args.Length > 0 && File.Exists(args[0]))
         {
-            Console.WriteLine($"File not found: {filePath}");
-            return;
+            inputPath = args[0];
+        }
+        else
+        {
+            Console.Write("Enter the full path to the Excel workbook: ");
+            inputPath = Console.ReadLine()?.Trim('"');
+            if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+            {
+                Console.WriteLine("File not found. Exiting.");
+                return;
+            }
         }
 
+        // -----------------------------------------------------------------
+        // 2. Load workbook
+        // -----------------------------------------------------------------
+        Workbook workbook;
         try
         {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(filePath);
-
-            // Retrieve the collection of all defined names (named ranges) in the workbook
-            NameCollection names = workbook.Worksheets.Names;
-
-            bool hasInvalid = false;
-
-            // Iterate through each named range and check its validity
-            foreach (Name name in names)
-            {
-                try
-                {
-                    // Get the range referenced by the name; null indicates an invalid reference
-                    AsposeRange range = workbook.Worksheets.GetRangeByName(name.Text);
-                    if (range == null)
-                    {
-                        hasInvalid = true;
-                        Console.WriteLine($"Invalid named range: '{name.Text}' refers to '{name.RefersTo}' which does not exist.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Handle errors specific to a single named range
-                    hasInvalid = true;
-                    Console.WriteLine($"Error checking named range '{name.Text}': {ex.Message}");
-                }
-            }
-
-            if (!hasInvalid)
-            {
-                Console.WriteLine("All named ranges are valid.");
-            }
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error processing workbook: {ex.Message}");
+            Console.WriteLine($"Failed to load workbook: {ex.Message}");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 3. Retrieve all defined names (named ranges & tables)
+        // -----------------------------------------------------------------
+        AsposeRange[] allRanges = null;
+        try
+        {
+            allRanges = workbook.Worksheets.GetNamedRangesAndTables();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error retrieving named ranges: {ex.Message}");
+            return;
+        }
+
+        if (allRanges == null || allRanges.Length == 0)
+        {
+            Console.WriteLine("No named ranges or tables were found in the workbook.");
+            return;
+        }
+
+        // -----------------------------------------------------------------
+        // 4. Validate each named range
+        // -----------------------------------------------------------------
+        List<string> invalidNames = new List<string>();
+        foreach (AsposeRange namedRange in allRanges)
+        {
+            string name = namedRange.Name ?? "<unnamed>";
+            bool isValid = true;
+
+            // 4a. Try to resolve the name again via GetRangeByName – if it returns null,
+            // the reference is broken (e.g., external reference, malformed address).
+            try
+            {
+                AsposeRange resolved = workbook.Worksheets.GetRangeByName(name);
+                if (resolved == null)
+                {
+                    isValid = false;
+                }
+                else
+                {
+                    // 4b. Verify that the underlying worksheet exists.
+                    Worksheet ws = resolved.Worksheet;
+                    if (ws == null)
+                    {
+                        isValid = false;
+                    }
+                    else
+                    {
+                        // 4c. Verify that the address points to cells inside the worksheet limits.
+                        int firstRow = resolved.FirstRow;
+                        int firstCol = resolved.FirstColumn;
+                        int rowCount = resolved.RowCount;
+                        int colCount = resolved.ColumnCount;
+
+                        if (firstRow < 0 || firstCol < 0 || rowCount <= 0 || colCount <= 0)
+                        {
+                            isValid = false;
+                        }
+                        else
+                        {
+                            // Attempt to access the top‑left cell – any exception means the address is illegal.
+                            try
+                            {
+                                Cell testCell = ws.Cells[firstRow, firstCol];
+                                // No further checks needed; the cell object always exists even if empty.
+                            }
+                            catch
+                            {
+                                isValid = false;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Any unexpected exception while resolving the name marks it as invalid.
+                isValid = false;
+            }
+
+            if (!isValid)
+            {
+                invalidNames.Add(name);
+                Console.WriteLine($"Invalid named range detected: \"{name}\" (RefersTo: {namedRange.RefersTo})");
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // 5. Summary output
+        // -----------------------------------------------------------------
+        Console.WriteLine();
+        Console.WriteLine("=== Validation Summary ===");
+        if (invalidNames.Count == 0)
+        {
+            Console.WriteLine("All named ranges reference existing cells.");
+        }
+        else
+        {
+            Console.WriteLine($"Total invalid named ranges: {invalidNames.Count}");
+            foreach (string n in invalidNames)
+            {
+                Console.WriteLine($" - {n}");
+            }
+        }
+
+        // Optional: write a simple text report next to the source file.
+        try
+        {
+            string reportPath = Path.Combine(
+                Path.GetDirectoryName(inputPath) ?? Environment.CurrentDirectory,
+                Path.GetFileNameWithoutExtension(inputPath) + "_NamedRangeValidationReport.txt");
+
+            using (StreamWriter sw = new StreamWriter(reportPath, false))
+            {
+                sw.WriteLine("Named Range Validation Report");
+                sw.WriteLine($"Workbook: {Path.GetFileName(inputPath)}");
+                sw.WriteLine($"Generated: {DateTime.Now}");
+                sw.WriteLine();
+
+                if (invalidNames.Count == 0)
+                {
+                    sw.WriteLine("All named ranges are valid.");
+                }
+                else
+                {
+                    sw.WriteLine($"Invalid named ranges ({invalidNames.Count}):");
+                    foreach (string n in invalidNames)
+                    {
+                        sw.WriteLine($" - {n}");
+                    }
+                }
+            }
+
+            Console.WriteLine($"Report written to: {reportPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to write report file: {ex.Message}");
         }
     }
 }

@@ -1,21 +1,27 @@
-// Title: Validate digital signatures in a password‑protected Excel workbook without decrypting it using Aspose.Cells for .NET
-// Common Searches: how to check digital signatures in an encrypted .xlsx file with Aspose.Cells C# | validate Excel workbook signatures without providing a password using Aspose.Cells | Aspose.Cells read DigitalSignatureCollection from a password‑protected workbook | C# verify if signatures in an encrypted Excel file are valid | use reflection to access DigitalSignatureCollection when Aspose.Cells version lacks direct support
-// Tags: encrypted workbook digital signature validation | Aspose.Cells signature verification without password | C# reflection access DigitalSignatureCollection | Excel file signature IsValid check .NET | handling missing DigitalSignatureCollection in Aspose.Cells
+// Title: Validate digital signatures in a password‑protected XLSX workbook without decrypting it using Aspose.Cells for .NET
+// Common Searches: how to read digital signatures from a password protected Excel file using Aspose.Cells C# | verify an encrypted XLSX workbook signature without providing a password in .NET | Aspose.Cells load encrypted workbook for signature validation only | C# get digital signature collection from a protected Excel workbook without decryption | check if digital signature is valid in an encrypted Excel file with Aspose.Cells
+// Tags: digital signature validation encrypted XLSX Aspose.Cells | load workbook without password for signature verification .NET | Aspose.Cells digital signature collection enumeration | read OOXML digital signatures from protected Excel file | C# verify XAdES signature in password‑protected workbook
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Collections;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
 
-// The example loads an Excel workbook without a password, catches encryption exceptions, uses reflection to obtain the DigitalSignatureCollection, iterates through each signature to evaluate its IsValid property, and reports whether all signatures are valid while handling cases where signature support is unavailable.
-class ValidateSignature
+// The example loads a password‑protected XLSX file with LoadOptions that omit a password, accesses the workbook's DigitalSignatureCollection, enumerates each DigitalSignature, and outputs details such as Id, Comments, SignTime, IsValid, and XAdESType, allowing signature validation without decrypting the workbook.
+class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the workbook that may contain a digital signature
-        string workbookPath = "EncryptedSignedWorkbook.xlsx";
+        // Expect the path to the encrypted workbook as the first argument.
+        if (args.Length < 1)
+        {
+            Console.WriteLine("Usage: Program.exe <encryptedWorkbookPath>");
+            return;
+        }
 
-        // Ensure the file exists to avoid FileNotFoundException
+        string workbookPath = args[0];
+
         if (!File.Exists(workbookPath))
         {
             Console.WriteLine($"Error: File not found - {workbookPath}");
@@ -24,53 +30,52 @@ class ValidateSignature
 
         try
         {
-            // Load the workbook (no password supplied; if the file is encrypted,
-            // Aspose.Cells will throw an exception which we catch below)
-            Workbook workbook = new Workbook(workbookPath);
+            // Load the workbook without providing a password.
+            // The digital signature part of an OOXML package is not encrypted,
+            // so Aspose.Cells can read it even if the workbook content is protected.
+            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
+            // Do NOT set loadOptions.Password – we intentionally avoid decryption.
 
-            // Try to obtain the DigitalSignatureCollection via reflection.
-            // This avoids compile‑time dependency on types that may not exist
-            // in older Aspose.Cells versions.
-            var dsProperty = workbook.GetType().GetProperty("DigitalSignatureCollection");
-            if (dsProperty == null)
+            var workbook = new Workbook(workbookPath, loadOptions);
+
+            // Retrieve the collection of digital signatures attached to the workbook.
+            DigitalSignatureCollection signatures = workbook.GetDigitalSignature();
+
+            if (signatures == null)
             {
-                Console.WriteLine("Digital signature functionality is not available in this Aspose.Cells version.");
+                Console.WriteLine("No digital signatures were found in the workbook.");
                 return;
             }
 
-            object dsCollection = dsProperty.GetValue(workbook);
-            if (dsCollection == null)
+            // Convert to a list to obtain the count (DigitalSignatureCollection does not expose Count directly).
+            var signatureList = new List<DigitalSignature>();
+            foreach (DigitalSignature sig in signatures)
             {
-                Console.WriteLine("No digital signatures found.");
+                signatureList.Add(sig);
+            }
+
+            if (signatureList.Count == 0)
+            {
+                Console.WriteLine("No digital signatures were found in the workbook.");
                 return;
             }
 
-            // Assume the workbook is valid until a signature is found invalid
-            bool isSignatureValid = true;
-
-            // The collection implements IEnumerable; iterate using reflection.
-            foreach (object signature in (IEnumerable)dsCollection)
+            Console.WriteLine($"Digital signatures found: {signatureList.Count}");
+            foreach (DigitalSignature signature in signatureList)
             {
-                var isValidProp = signature.GetType().GetProperty("IsValid");
-                if (isValidProp != null)
-                {
-                    bool isValid = (bool)isValidProp.GetValue(signature);
-                    if (!isValid)
-                    {
-                        isSignatureValid = false;
-                        break;
-                    }
-                }
+                Console.WriteLine("--------------------------------------------------");
+                Console.WriteLine($"Signature Id   : {signature.Id}");
+                Console.WriteLine($"Comments       : {signature.Comments}");
+                Console.WriteLine($"Signed On (UTC): {signature.SignTime:u}");
+                Console.WriteLine($"Is Valid       : {signature.IsValid}");
+                Console.WriteLine($"XAdES Type     : {signature.XAdESType}");
             }
-
-            // Output the validation result
-            Console.WriteLine("Digital signature is valid: " + isSignatureValid);
         }
         catch (Exception ex)
         {
-            // Handle any errors (e.g., encrypted file without password, corrupted file, etc.)
-            Console.WriteLine("An error occurred while validating the digital signature:");
-            Console.WriteLine(ex.Message);
+            Console.WriteLine("An error occurred while processing the workbook.");
+            Console.WriteLine($"Message: {ex.Message}");
+            Console.WriteLine($"StackTrace: {ex.StackTrace}");
         }
     }
 }

@@ -4,9 +4,14 @@ description: Convert XLS, XLSX, XLSM, CSV, and selected Excel worksheets to PDF 
 product: Aspose.Cells for .NET
 category: working-with-pdf
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 214
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **214 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Convert Excel to PDF in C# with Aspose.Cells for .NET
 
@@ -14,10 +19,10 @@ Save Excel workbooks and selected worksheets as PDF with `Workbook.Save`, `SaveF
 
 | Repository fact | Value |
 | --- | --- |
-| Examples | 227 standalone `.cs` files |
+| Examples | 214 standalone `.cs` files |
 | Primary APIs | `Workbook.Save`, `SaveFormat.Pdf`, `PdfSaveOptions`, `PageSetup` |
 | Excel required | No |
-| Agent guidance | [`agents.md`](agents.md) |
+| Agent guidance | [`AGENTS.md`](AGENTS.md) |
 | Catalog | [`../index.json`](../index.json) |
 
 ## Quick answer: How do I convert XLSX to PDF in C#?
@@ -63,7 +68,6 @@ Console.WriteLine("Saved workbook.pdf.");
 - [Save with configured PdfSaveOptions](save-the-workbook-to-pdf-using-pdfsaveoptions-with-configured-settings-and-verify-output.cs)
 - [Calculate formulas before PDF export](use-workbookcalculateformula-to-ensure-all-formulas-are-evaluated-before-exporting-to-pdf.cs)
 - [Create one PDF page per worksheet](set-pdfsaveoptionsonepagepersheet-to-true-to-generate-a-separate-pdf-page-for-each-worksheet.cs)
-- [Fit all worksheet columns on one page](set-pdfsaveoptionsfitallcolumnsononepage-to-true-to-fit-all-worksheet-columns-onto-a-single-pdf-page.cs)
 - [Export selected worksheets](assign-specific-worksheet-indices-to-pdfsaveoptionssheetset-to-export-selected-sheets-as-a-single-pdf.cs)
 - [Optimize PDF for minimum size](set-pdfsaveoptionsoptimizationtype-to-minimumsize-for-an-xlsx-workbook-and-save-as-pdf.cs)
 - [Configure PDF/A-1a output](set-pdfsaveoptionspdfcompliance-to-pdfa1a-to-produce-pdfa1a-compliant-output-for-archival-purposes.cs)
@@ -77,7 +81,7 @@ The corpus is generated. Validate APIs and behavior; avoid suspect scenarios inv
 ```bash
 dotnet new console -n ExcelPdfExample
 cd ExcelPdfExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 dotnet build
 dotnet run
 ```

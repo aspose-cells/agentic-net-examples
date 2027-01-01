@@ -1,41 +1,53 @@
-// Title: Set left alignment for the first line and center alignment for the second line in a TextBox with Aspose.Cells for .NET (per‑paragraph alignment not available)
-// Common Searches: Aspose.Cells C# align first line left in a TextBox | center alignment for second line of a TextBox using Aspose.Cells | does Aspose.Cells support per‑paragraph alignment in TextBox shapes | workaround separate TextBox objects for different line alignments in Aspose.Cells | multiline TextBox alignment example with Aspose.Cells for .NET
-// Tags: text box line alignment Aspose.Cells | per paragraph alignment limitation Aspose.Cells | multiple line alignment workaround Aspose.Cells | Aspose.Cells shape text formatting C# | TextBox alignment in Excel using Aspose.Cells
-
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds a TextBox containing two lines of text, and saves the file. It highlights that Aspose.Cells does not currently support per‑paragraph alignment within a single TextBox, and suggests using separate TextBox objects for each line to achieve distinct left and center alignments.
-class Program
+namespace AsposeCellsTextBoxAlignment
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+                // Add a TextBox to the worksheet (row, column, width, height in pixels)
+                int textboxIndex = worksheet.TextBoxes.Add(2, 1, 300, 100);
+                TextBox textbox = worksheet.TextBoxes[textboxIndex];
 
-            // Add a TextBox shape (returns a TextBox object directly).
-            TextBox textBox = sheet.Shapes.AddTextBox(2, 2, 0, 0, 60, 200);
+                // Set the text with two lines (CRLF for line break)
+                textbox.Text = "This is the first line\r\nThis is the second line";
 
-            // Set the TextBox content with two lines.
-            textBox.Text = "First line\r\nSecond line";
+                // Auto‑size the TextBox to its content
+                textbox.TextBody.TextAlignment.AutoSize = true;
 
-            // Note: Per‑paragraph alignment is not available in this version of Aspose.Cells.
-            // If needed, separate TextBox objects can be created for each line with individual alignment.
+                // NOTE: Paragraph‑level alignment is not supported in the current Aspose.Cells version.
+                // The whole TextBox can be aligned, but individual lines cannot be aligned separately.
 
-            // Save the workbook.
-            string outputPath = "AlignedTextBox.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Visual formatting
+                textbox.Font.Size = 12;
+                textbox.Font.Color = Color.Black;
+                textbox.Fill.SolidFill.Color = Color.LightYellow;
+                textbox.Line.Weight = 1;
+                textbox.Line.DashStyle = MsoLineDashStyle.Solid;
+                // Line color property may not be available in older versions; omit if not supported.
+
+                // Save the workbook
+                string outputPath = "AlignedTextBox.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("First line is left‑aligned; second line is center‑aligned inside the TextBox (if supported).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

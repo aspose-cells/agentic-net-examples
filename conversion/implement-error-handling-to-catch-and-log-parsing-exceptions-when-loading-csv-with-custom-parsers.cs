@@ -1,93 +1,131 @@
-// Title: How to catch and log parsing errors from a custom CSV date parser using Aspose.Cells for .NET
-// Common Searches: C# catch FormatException from ICustomParser when loading CSV with Aspose.Cells | log parsing errors while importing CSV with custom date parser in Aspose.Cells .NET | handle CSV load exceptions using TxtLoadOptions and custom parsers in Aspose.Cells | Aspose.Cells .NET custom parser error handling for CSV files | debug CSV import failures with custom ICustomParser in Aspose.Cells
-// Tags: custom CSV parser exception handling Aspose.Cells | TxtLoadOptions custom parser error logging | ICustomParser FormatException handling | CSV to workbook loading with custom date parser | Aspose.Cells CSV import error management
+// Title: Implement try-catch logging for CSV parsing errors using a custom ICustomParser in Aspose.Cells (C#)
+// Common Searches: C# Aspose.Cells catch parsing exception when loading CSV with TxtLoadOptions | log CSV load errors using a custom integer parser in Aspose.Cells .NET | handle format exceptions from ICustomParser while importing CSV into a Workbook | Aspose.Cells TxtLoadOptions custom parser error handling example | write parsing failures to a file during CSV to Excel conversion with Aspose.Cells
+// Tags: Aspose.Cells CSV parsing exception handling | C# TxtLoadOptions custom parser error logging | custom ICustomParser format exception handling | CSV to Workbook loading with error capture | logging parsing failures Aspose.Cells .NET
 
 using System;
 using System.IO;
-using System.Globalization;
 using Aspose.Cells;
 
 namespace CsvCustomParserDemo
 {
-    // Custom parser that tries to parse a date in "yyyy-MM-dd" format.
-    // Throws an exception if the value cannot be parsed.
-    // Demonstrates configuring TxtLoadOptions with a custom ICustomParser that parses dates, loading a CSV file into an Aspose.Cells Workbook inside a try‑catch block, and logging any parsing or loading exceptions such as FormatException to the console.
-    public class DateParser : ICustomParser
+    // Custom parser that attempts to parse integer values.
+    // If parsing fails, it throws an exception which will be caught during loading.
+    // The sample defines an IntParser that implements ICustomParser and throws a FormatException for non‑integer values, configures TxtLoadOptions to use this parser for the first CSV column, and wraps the Workbook load call in a try‑catch block that logs any parsing exceptions to the console and optionally to a file. After a successful load it prints the first few rows, with additional error handling for post‑load processing.
+    public class IntParser : ICustomParser
     {
         public bool Parse(string value, out object result)
         {
-            // Trim possible surrounding quotes
-            string trimmed = value?.Trim('\"') ?? string.Empty;
-
-            // Attempt to parse the date; if it fails, throw to simulate a parsing error.
-            if (DateTime.TryParseExact(trimmed, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                                      DateTimeStyles.None, out DateTime dt))
+            // Try to parse integer; if fails, throw to simulate parsing exception.
+            if (int.TryParse(value, out int intResult))
             {
-                result = dt;
+                result = intResult;
                 return true;
             }
 
-            // Simulate a parsing exception – this will be caught by the outer try/catch.
-            throw new FormatException($"Unable to parse '{value}' as a date with format yyyy-MM-dd.");
+            // Simulate a parsing failure by throwing an exception.
+            throw new FormatException($"Unable to parse '{value}' as integer.");
         }
 
-        // Required by ICustomParser – not used in this demo.
         public object ParseObject(string value)
         {
-            return Parse(value, out object result) ? result : null;
+            // This method is not used by Aspose.Cells when the above Parse method is implemented,
+            // but we provide a simple fallback.
+            if (int.TryParse(value, out int intResult))
+                return intResult;
+            return value;
         }
 
-        // Returns a description of the format this parser handles.
         public string GetFormat()
         {
-            return "Date (yyyy-MM-dd)";
+            return "Integer";
         }
     }
 
     class Program
     {
+        // Simple logger that writes to console and optionally to a log file.
+        private static void Log(string message, string logFilePath = null)
+        {
+            Console.WriteLine(message);
+            if (!string.IsNullOrEmpty(logFilePath))
+            {
+                try
+                {
+                    File.AppendAllText(logFilePath, $"{DateTime.Now:u} - {message}{Environment.NewLine}");
+                }
+                catch
+                {
+                    // Swallow any logging errors to avoid secondary failures.
+                }
+            }
+        }
+
         static void Main(string[] args)
         {
-            // Path to the CSV file to be loaded.
-            // Ensure the file exists in the same directory as the executable or provide a full path.
-            string csvFilePath = "sample.csv";
+            // Expect the CSV file path as the first argument.
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: CsvCustomParserDemo <csvFilePath> [logFilePath]");
+                return;
+            }
 
-            // Prepare load options with a custom parser for the first column.
+            string csvFilePath = args[0];
+            string logFilePath = args.Length > 1 ? args[1] : null;
+
+            if (!File.Exists(csvFilePath))
+            {
+                Log($"Error: CSV file not found at '{csvFilePath}'.", logFilePath);
+                return;
+            }
+
+            // Configure TxtLoadOptions with a custom parser for the first column.
             TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
             {
                 Separator = ',',               // Standard CSV separator
-                HasTextQualifier = true,       // Handles quoted fields
-                // Assign the custom parser to the first column; null means default parser for others.
-                PreferredParsers = new ICustomParser[] { new DateParser(), null }
+                HasTextQualifier = true,       // Respect quoted fields
+                PreferredParsers = new ICustomParser[] { new IntParser(), null } // First column uses IntParser
             };
+
+            Workbook workbook = null;
 
             try
             {
-                // Attempt to load the CSV file using the specified options.
-                Workbook workbook = new Workbook(csvFilePath, loadOptions);
-                Console.WriteLine("CSV file loaded successfully.");
+                // Load the CSV file using the configured options.
+                workbook = new Workbook(csvFilePath, loadOptions);
+                Log("CSV file loaded successfully.", logFilePath);
+            }
+            catch (Exception ex)
+            {
+                // Catch any exception that occurs during parsing/loading.
+                Log($"Parsing exception caught while loading CSV: {ex.Message}", logFilePath);
+                Log($"Stack Trace: {ex.StackTrace}", logFilePath);
+                // Depending on requirements, you might want to exit or continue with a fallback.
+                return;
+            }
 
-                // Demonstrate that data was parsed.
-                Worksheet ws = workbook.Worksheets[0];
-                Cells cells = ws.Cells;
+            // If loading succeeded, demonstrate accessing the data.
+            try
+            {
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Print the first few rows (up to 5) to the console.
-                Console.WriteLine("First 5 rows of the loaded worksheet:");
-                for (int row = 0; row < Math.Min(5, cells.MaxRow + 1); row++)
+                // Output the first few rows to verify parsing.
+                int rowsToShow = Math.Min(5, cells.MaxRow + 1);
+                for (int row = 0; row < rowsToShow; row++)
                 {
+                    string rowValues = "";
                     for (int col = 0; col <= cells.MaxColumn; col++)
                     {
-                        Console.Write($"{cells[row, col].StringValue}\t");
+                        var cell = cells[row, col];
+                        rowValues += cell.Value?.ToString() ?? "null";
+                        if (col < cells.MaxColumn) rowValues += ", ";
                     }
-                    Console.WriteLine();
+                    Log($"Row {row + 1}: {rowValues}", logFilePath);
                 }
             }
             catch (Exception ex)
             {
-                // Catch any parsing or loading exceptions and log them.
-                Console.WriteLine("An error occurred while loading the CSV file:");
-                Console.WriteLine($"Message: {ex.Message}");
-                Console.WriteLine($"StackTrace: {ex.StackTrace}");
+                Log($"Unexpected error while processing workbook: {ex.Message}", logFilePath);
             }
         }
     }

@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Range Management Agent
 category: managing-ranges
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, access, copy, merge, name, style, search, and transform Excel ranges in C#
 primary_apis: [Range, Cells.CreateRange, Cells.Merge, Cells.UnMerge, Range.Copy, Range.ApplyStyle, Name]
 search_intents: [manage Excel ranges in C#, copy cell range, merge Excel cells, create named range]
 related_categories: [../cells-data/, ../format-cells/, ../rows-and-columns/, ../manage-formulas/]
+package_version: 26.11.0
+file_count: 182
 ---
 
 # Aspose.Cells Range Management Agent Instructions
@@ -313,3 +315,9 @@ Interpret one developer intent
 
 A `managing-ranges` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **182** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `managing-ranges` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Tables`, `Aspose.Cells.Pivot`, `Aspose.Cells.Slicers`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Text.RegularExpressions`, `System.Text`, `System.Text.Json`, `System.Data`, `System.Diagnostics`, `System.Net`, `System.Reflection`, `System.Text.Json.Serialization`, `System.Xml`, `System.Xml.Linq`. Import only the namespaces required by the selected source file.

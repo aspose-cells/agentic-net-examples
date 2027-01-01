@@ -1,43 +1,69 @@
-// Title: Insert a rectangle shape with a clickable hyperlink into an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a clickable rectangle shape to an Excel worksheet with Aspose.Cells C# | Aspose.Cells C# example for setting a hyperlink on a shape | create an Excel shape that opens a website when clicked using Aspose.Cells | C# code to attach a URL to a rectangle drawing in an .xlsx file with Aspose | Aspose.Cells add shape and hyperlink programmatically in .NET
-// Tags: Aspose.Cells add rectangle shape | Aspose.Cells shape hyperlink .NET | C# insert Excel drawing with URL | Excel shape click-through using Aspose | Aspose.Cells hyperlink on drawing object
+// Title: Add a rectangle auto‑shape with a clickable hyperlink to an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to add a rectangle shape with a hyperlink in Aspose.Cells C# | Aspose.Cells C# create an auto shape that links to an external website | set hyperlink on an Excel shape using Aspose.Cells .NET API | C# code to insert a shape with a URL in an Excel file with Aspose.Cells | add clickable rectangle shape to worksheet with Aspose.Cells for .NET
+// Tags: add rectangle auto shape Aspose.Cells | set shape hyperlink address .NET | customize shape fill and line Aspose.Cells | save workbook with shape hyperlink C# | Aspose.Cells shape hyperlink example
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
+using System.Drawing;
 
-// The sample creates a new Workbook, adds a rectangle shape to the first worksheet, sets its display text, assigns an external URL and screen tip via the shape's Hyperlink property, and saves the file as ShapeWithHyperlink.xlsx.
-class Program
+namespace ShapeHyperlinkDemo
 {
-    static void Main()
+    // The sample creates a new workbook, inserts a rectangle auto‑shape on the first worksheet, styles its fill and border, assigns a hyperlink to https://www.aspose.com with a screen tip, and saves the file as ShapeWithHyperlink.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "DemoSheet";
 
-            // Access the first worksheet.
-            Worksheet sheet = workbook.Worksheets[0];
+                // Define shape position and size (row, column, top, left, height, width)
+                int upperLeftRow = 2;      // 0‑based row index
+                int upperLeftColumn = 2;   // 0‑based column index
+                int top = 0;
+                int left = 0;
+                int height = 100;          // shape height in points
+                int width = 200;           // shape width in points
 
-            // Add a rectangle shape to the worksheet.
-            // Parameters: shape type, upper-left row, upper-left column, top offset, left offset, height, width.
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 0, 0, 80, 200);
+                // Add a rectangle auto‑shape to the worksheet
+                Shape shape = worksheet.Shapes.AddAutoShape(
+                    AutoShapeType.Rectangle,
+                    upperLeftRow,
+                    upperLeftColumn,
+                    top,
+                    left,
+                    height,
+                    width);
 
-            // Set the display text of the shape.
-            shape.Text = "Click Here";
+                // Set visual properties
+                shape.Text = "Visit Aspose";
+                shape.Fill.SolidFill.Color = Color.LightBlue;
+                shape.Line.Weight = 1.5;
+                shape.Line.DashStyle = MsoLineDashStyle.Solid;
 
-            // Assign a hyperlink to the shape using the read‑only Hyperlink object.
-            shape.Hyperlink.Address = "https://www.example.com";
-            shape.Hyperlink.ScreenTip = "Example Site";
+                // Configure the shape's hyperlink (read‑only property, but its members are settable)
+                Hyperlink hyperlink = shape.Hyperlink;
+                hyperlink.Address = "https://www.aspose.com";
+                hyperlink.ScreenTip = "Open Aspose website";
 
-            // Save the workbook to a file.
-            string outputPath = "ShapeWithHyperlink.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Save the workbook
+                string outputPath = "ShapeWithHyperlink.xlsx";
+                workbook.Save(outputPath);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("The shape contains a clickable hyperlink to https://www.aspose.com");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

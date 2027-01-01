@@ -1,99 +1,122 @@
-// Title: Add a column chart and a pie chart with separate data ranges to the same worksheet using Aspose.Cells for .NET
-// Common Searches: how to add a column chart and a pie chart to the same sheet using Aspose.Cells C# | Aspose.Cells C# set different data ranges for multiple charts in one worksheet | position multiple charts on a worksheet with Aspose.Cells .NET | assign titles to individual charts in an Aspose.Cells workbook | generate Excel file with both column and pie charts using Aspose.Cells
-// Tags: Aspose.Cells add multiple charts to worksheet | column chart custom data range Aspose.Cells | pie chart positioning Aspose.Cells C# | set chart titles Aspose.Cells workbook | save workbook with multiple charts Aspose.Cells
+// Title: Create a column chart, a pie chart, and a line chart with separate data ranges on the same worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: how to place a column, pie, and line chart on one worksheet with Aspose.Cells C# | Aspose.Cells C# example for adding multiple charts with different data ranges | set legend position and data labels for each chart in an Aspose.Cells workbook | apply a built‑in chart style to all charts in an Aspose.Cells worksheet | populate separate data tables and bind them to individual charts using Aspose.Cells .NET
+// Tags: Aspose.Cells add column chart C# | Aspose.Cells add pie chart C# | Aspose.Cells add line chart C# | Aspose.Cells bind chart to specific cell range | Aspose.Cells set chart legend position | Aspose.Cells configure data labels for pie chart | Aspose.Cells apply built‑in chart style | Aspose.Cells save workbook as XLSX
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;
+using System.Drawing;
 
-namespace AsposeCellsMultipleCharts
+namespace MultipleChartsDemo
 {
-    // The example creates a new workbook, fills two separate data tables, adds a column chart and a pie chart on the same worksheet with distinct data ranges and layout positions, sets titles for each chart, and saves the file as MultipleCharts.xlsx.
+    // The example creates a new workbook, fills three distinct data tables (quarterly sales, product units, monthly temperature), and adds a column chart, a pie chart, and a line chart to the same worksheet. Each chart uses its own cell range for values and categories, has a custom title, legend placement, and data‑label settings, applies a built‑in style and a light background, and the workbook is saved as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Populate data for the first chart (Column Chart)
-                // Category (X) values in column A, Series values in column B
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Series1");
-                sheet.Cells["A2"].PutValue("Jan");
-                sheet.Cells["A3"].PutValue("Feb");
-                sheet.Cells["A4"].PutValue("Mar");
-                sheet.Cells["A5"].PutValue("Apr");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["B4"].PutValue(30);
-                sheet.Cells["B5"].PutValue(40);
+                // ------------------------------------------------------------
+                // Populate sample data for three different chart data sets
+                // ------------------------------------------------------------
 
-                // Populate data for the second chart (Pie Chart)
-                // Category (X) values in column D, Series values in column E
-                sheet.Cells["D1"].PutValue("Category");
-                sheet.Cells["E1"].PutValue("Series2");
-                sheet.Cells["D2"].PutValue("Apple");
-                sheet.Cells["D3"].PutValue("Banana");
-                sheet.Cells["D4"].PutValue("Cherry");
-                sheet.Cells["D5"].PutValue("Date");
-                sheet.Cells["E2"].PutValue(25);
-                sheet.Cells["E3"].PutValue(35);
-                sheet.Cells["E4"].PutValue(15);
-                sheet.Cells["E5"].PutValue(25);
+                // Data set 1 – Sales by Quarter (used for Column chart)
+                sheet.Cells["A1"].PutValue("Quarter");
+                sheet.Cells["B1"].PutValue("Sales");
+                sheet.Cells["A2"].PutValue("Q1");
+                sheet.Cells["A3"].PutValue("Q2");
+                sheet.Cells["A4"].PutValue("Q3");
+                sheet.Cells["A5"].PutValue("Q4");
+                sheet.Cells["B2"].PutValue(15000);
+                sheet.Cells["B3"].PutValue(20000);
+                sheet.Cells["B4"].PutValue(18000);
+                sheet.Cells["B5"].PutValue(22000);
 
-                // ------------------------------
-                // Create the first chart (Column)
-                // ------------------------------
-                // Position: rows 7-20, columns 0-7 (A8:H21)
-                int chart1Index = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 7);
-                Chart chart1 = sheet.Charts[chart1Index];
+                // Data set 2 – Product distribution (used for Pie chart)
+                sheet.Cells["D1"].PutValue("Product");
+                sheet.Cells["E1"].PutValue("Units");
+                sheet.Cells["D2"].PutValue("Widgets");
+                sheet.Cells["D3"].PutValue("Gadgets");
+                sheet.Cells["D4"].PutValue("Doohickeys");
+                sheet.Cells["E2"].PutValue(120);
+                sheet.Cells["E3"].PutValue(80);
+                sheet.Cells["E4"].PutValue(100);
 
-                // Set the data series for the column chart
-                chart1.NSeries.CategoryData = "A2:A5";
-                chart1.NSeries.Add("B2:B5", true);
-
-                // Optional: set chart title
-                chart1.Title.Text = "Monthly Sales";
-
-                // ------------------------------
-                // Create the second chart (Pie)
-                // ------------------------------
-                // Position: rows 7-20, columns 9-16 (J8:Q21)
-                int chart2Index = sheet.Charts.Add(ChartType.Pie, 7, 9, 20, 16);
-                Chart chart2 = sheet.Charts[chart2Index];
-
-                // Set the data series for the pie chart
-                chart2.NSeries.CategoryData = "D2:D5";
-                chart2.NSeries.Add("E2:E5", true);
-
-                // Optional: set chart title
-                chart2.Title.Text = "Fruit Distribution";
-
-                // Determine output file path
-                string outputPath = "MultipleCharts.xlsx";
-
-                // Ensure the directory exists
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!Directory.Exists(outputDir))
+                // Data set 3 – Monthly temperature (used for Line chart)
+                sheet.Cells["G1"].PutValue("Month");
+                sheet.Cells["H1"].PutValue("Temp");
+                string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+                double[] temps = { 30, 32, 45, 55, 65, 75, 80, 78, 70, 58, 45, 35 };
+                for (int i = 0; i < months.Length; i++)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    sheet.Cells[i + 1, 6].PutValue(months[i]); // Column G (index 6)
+                    sheet.Cells[i + 1, 7].PutValue(temps[i]); // Column H (index 7)
                 }
 
-                // Save the workbook to a file
-                workbook.Save(outputPath);
+                // ------------------------------------------------------------
+                // Add a Column chart for Sales by Quarter
+                // ------------------------------------------------------------
+                int columnChartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 22, 9);
+                Chart columnChart = sheet.Charts[columnChartIndex];
+                columnChart.Title.Text = "Quarterly Sales";
+                columnChart.NSeries.Add("B2:B5", true);               // Values
+                columnChart.NSeries.CategoryData = "A2:A5";          // Categories
+                columnChart.Legend.Position = LegendPositionType.Bottom;
+
+                // ------------------------------------------------------------
+                // Add a Pie chart for Product distribution
+                // ------------------------------------------------------------
+                int pieChartIndex = sheet.Charts.Add(ChartType.Pie, 7, 10, 22, 19);
+                Chart pieChart = sheet.Charts[pieChartIndex];
+                pieChart.Title.Text = "Product Units Distribution";
+                pieChart.NSeries.Add("E2:E4", true);                 // Values
+                pieChart.NSeries.CategoryData = "D2:D4";            // Categories
+                // Configure data labels on the first series
+                Series pieSeries = pieChart.NSeries[0];
+                pieSeries.DataLabels.ShowCategoryName = true;
+                pieSeries.DataLabels.ShowPercentage = true;
+                pieChart.Legend.Position = LegendPositionType.Right;
+
+                // ------------------------------------------------------------
+                // Add a Line chart for Monthly Temperature
+                // ------------------------------------------------------------
+                int lineChartIndex = sheet.Charts.Add(ChartType.Line, 23, 0, 38, 9);
+                Chart lineChart = sheet.Charts[lineChartIndex];
+                lineChart.Title.Text = "Average Monthly Temperature";
+                lineChart.NSeries.Add("H2:H13", true);               // Values
+                lineChart.NSeries.CategoryData = "G2:G13";          // Categories
+                // Configure data labels on the first series
+                Series lineSeries = lineChart.NSeries[0];
+                lineSeries.DataLabels.ShowValue = true;
+                lineChart.Legend.Position = LegendPositionType.Bottom;
+
+                // ------------------------------------------------------------
+                // Optional: Fine‑tune chart appearance (same for all charts)
+                // ------------------------------------------------------------
+                foreach (Chart ch in sheet.Charts)
+                {
+                    // Apply a built‑in style (index 2)
+                    ch.Style = 2;
+
+                    // Light background for the chart area
+                    ch.ChartArea.Area.ForegroundColor = Color.FromArgb(240, 240, 240);
+                }
+
+                // Save the workbook to an XLSX file
+                string outputPath = "MultipleChartsDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine("An error occurred while creating charts:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

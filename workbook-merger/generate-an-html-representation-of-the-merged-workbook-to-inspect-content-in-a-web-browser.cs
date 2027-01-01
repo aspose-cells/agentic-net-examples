@@ -1,48 +1,106 @@
-// Title: Generate an HTML file from a merged Excel workbook with embedded images using Aspose.Cells for .NET (C#)
-// Common Searches: how to export a merged .xlsx to HTML with base64 images using Aspose.Cells C# | Aspose.Cells C# convert workbook to HTML per worksheet | save Excel workbook as HTML with embedded pictures in .NET | C# code example for creating HTML representation of an Excel file using Aspose.Cells
-// Tags: Aspose.Cells HtmlSaveOptions ExportImagesAsBase64 | C# export merged workbook to HTML | Aspose.Cells workbook.Save HTML format | generate HTML from Excel with embedded images | one page per sheet HTML output Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample checks for a merged Excel file, loads it with Aspose.Cells, configures HtmlSaveOptions to embed images as Base64 (and optionally output one HTML page per worksheet), and saves the workbook as an HTML file while handling errors.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "mergedWorkbook.xlsx";
-        const string outputPath = "mergedWorkbook.html";
+        // Paths for the source workbooks and the output HTML file.
+        // Adjust these paths as needed for your environment.
+        string workbookPath1 = "Workbook1.xlsx";
+        string workbookPath2 = "Workbook2.xlsx";
+        string outputHtmlPath = "MergedWorkbook.html";
 
         try
         {
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Ensure the Aspose.Cells license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            // Load or create the first workbook.
+            Workbook mergedWorkbook = LoadOrCreateWorkbook(workbookPath1, "First");
+
+            // Load the second workbook.
+            Workbook secondWorkbook = LoadOrCreateWorkbook(workbookPath2, "Second");
+
+            // Merge: copy all worksheets from the second workbook into the merged workbook.
+            foreach (Worksheet sheet in secondWorkbook.Worksheets)
             {
-                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-                return;
+                // AddCopy expects the source sheet name, not the Worksheet object.
+                mergedWorkbook.Worksheets.AddCopy(sheet.Name);
             }
 
-            // Load the merged workbook from the file
-            Workbook workbook = new Workbook(inputPath);
+            // Optional: remove the default empty sheet if it still exists and there are other sheets.
+            if (mergedWorkbook.Worksheets.Count > 1 && mergedWorkbook.Worksheets[0].Name == "Sheet1")
+            {
+                mergedWorkbook.Worksheets.RemoveAt(0);
+            }
 
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Optional: generate one HTML page per worksheet.
-            // The OnePagePerSheet property may not be available in some versions; omit if unsupported.
-            // htmlOptions.OnePagePerSheet = true;
-            // Embed images directly into the HTML as Base64 strings
-            htmlOptions.ExportImagesAsBase64 = true;
+            // Configure HTML save options.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                ExportGridLines = true,
+                ExportImagesAsBase64 = true,
+                ExportActiveWorksheetOnly = false, // Export the whole workbook.
+                ExportHiddenWorksheet = true       // Include hidden sheets.
+                // Additional options can be set here if needed.
+            };
 
-            // Save the workbook as an HTML file
-            workbook.Save(outputPath, htmlOptions);
+            // Save the merged workbook as an HTML file.
+            mergedWorkbook.Save(outputHtmlPath, htmlOptions);
 
-            Console.WriteLine($"HTML representation of the workbook has been created at \"{outputPath}\".");
+            Console.WriteLine($"Merged workbook has been saved as HTML to: {Path.GetFullPath(outputHtmlPath)}");
+            Console.WriteLine("Open the file in a web browser to inspect the content.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred while generating the HTML representation:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
+        }
+    }
+
+    /// <summary>
+    /// Loads a workbook from the specified path. If the file does not exist,
+    /// a new workbook with sample data is created, saved to that path, and returned.
+    /// </summary>
+    /// <param name="path">The file path of the workbook.</param>
+    /// <param name="prefix">A prefix used for naming sample worksheets.</param>
+    /// <returns>An instance of <see cref="Workbook"/>.</returns>
+    private static Workbook LoadOrCreateWorkbook(string path, string prefix)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                Console.WriteLine($"Loading existing workbook: {path}");
+                return new Workbook(path);
+            }
+
+            Console.WriteLine($"File not found: {path}. Creating a sample workbook.");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            ws.Name = $"{prefix}Sheet";
+
+            // Populate sample data.
+            ws.Cells["A1"].PutValue("Item");
+            ws.Cells["B1"].PutValue("Quantity");
+            ws.Cells["A2"].PutValue($"{prefix} Apple");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["A3"].PutValue($"{prefix} Banana");
+            ws.Cells["B3"].PutValue(20);
+
+            // Save the sample workbook for future runs.
+            wb.Save(path);
+            Console.WriteLine($"Sample workbook saved to: {Path.GetFullPath(path)}");
+            return wb;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load or create workbook '{path}': {ex.Message}");
+            throw; // Re‑throw to be handled by the caller.
         }
     }
 }

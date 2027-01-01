@@ -1,84 +1,73 @@
-// Title: Insert a row‑by‑row conditional SUMIF formula using an Aspose.Cells macro‑style routine in C#
-// Common Searches: Aspose.Cells C# insert SUMIF formula for each row based on a flag column | how to generate conditional SUMIF formulas programmatically with Aspose.Cells | macro style routine to add SUMIF per row in Excel using Aspose.Cells .NET | C# Aspose.Cells set formula in column D that sums amounts where flag equals current row | create dynamic SUMIF range with Aspose.Cells workbook in C#
-// Tags: Aspose.Cells insert SUMIF formula | C# generate conditional Excel formulas | macro‑style worksheet automation Aspose.Cells | row‑wise SUMIF calculation .NET | dynamic range construction with CellsHelper
+// Title: Insert a conditional SUMIF formula into each row with a flag column using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells add IF‑wrapped SUMIF formula per row based on a flag column | How to generate dynamic SUMIF formulas in Excel with Aspose.Cells C# macro style | Aspose.Cells example for inserting conditional SUMIF only when flag equals 1 | Programmatically set Excel formulas with IF and SUMIF using Aspose.Cells in C# | Create a workbook with a conditional SUMIF column using Aspose.Cells C#
+// Tags: aspocells insert conditional sumif formula csharp | excel formula generation aspocells | csharp macro style formula insertion aspocells | conditional sumif based on flag column aspocells | calculate workbook formulas aspocells
 
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsMacroStyle
+namespace ConditionalSumIfDemo
 {
-    // The example creates a workbook, fills a flag column and an amount column, then uses a macro‑style method to loop through each data row and assign a SUMIF formula that sums amounts matching the row's flag, placing the formula in a target column and saving the file.
+    // The C# program creates a new workbook, populates Item, Amount, and Flag columns, then loops through each data row to place an IF‑wrapped SUMIF formula in column D that sums amounts for matching items only when the Flag cell equals 1, calculates all formulas, and saves the file as ConditionalSumIf.xlsx.
     class Program
     {
         static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
-
-            // Sample data: Flag column (A), Values column (B)
-            // Header row
-            cells["A1"].PutValue("Flag");
-            cells["B1"].PutValue("Amount");
-            cells["D1"].PutValue("Conditional SumIf");
-
-            // Populate sample rows (for demonstration)
-            string[] flags = { "Yes", "No", "Yes", "No", "Yes" };
-            double[] amounts = { 100, 200, 150, 250, 300 };
-
-            for (int i = 0; i < flags.Length; i++)
+            try
             {
-                int row = i + 2; // Data starts at row 2
-                cells[row, 0].PutValue(flags[i]);   // Column A
-                cells[row, 1].PutValue(amounts[i]); // Column B
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Define headers
+                cells["A1"].PutValue("Item");
+                cells["B1"].PutValue("Amount");
+                cells["C1"].PutValue("Flag");
+                cells["D1"].PutValue("Conditional SumIf");
+
+                // Sample data (you can replace this with reading from an external file if needed)
+                string[] items = { "Apple", "Banana", "Apple", "Orange", "Banana", "Apple" };
+                double[] amounts = { 10, 20, 15, 5, 25, 30 };
+                int[] flags = { 1, 0, 1, 1, 0, 1 }; // 1 = apply formula, 0 = leave blank
+
+                int startDataRow = 2; // Excel rows are 1‑based; row 2 is the first data row
+                for (int i = 0; i < items.Length; i++)
+                {
+                    int rowIndex = startDataRow + i - 1; // zero‑based index for Cells collection
+                    cells[rowIndex, 0].PutValue(items[i]);      // Column A
+                    cells[rowIndex, 1].PutValue(amounts[i]);   // Column B
+                    cells[rowIndex, 2].PutValue(flags[i]);     // Column C (Flag)
+                }
+
+                // Determine the last row that contains data
+                int lastDataRow = startDataRow + items.Length - 1;
+
+                // Insert conditional SUMIF formula into column D for each row
+                for (int row = startDataRow; row <= lastDataRow; row++)
+                {
+                    // Zero‑based indices for Cells collection
+                    int rowIdxZero = row - 1;
+
+                    // Build the formula:
+                    // =IF(C{row}=1, SUMIF(A$2:A${lastRow}, A{row}, B$2:B${lastRow}), "")
+                    string formula = $"=IF(C{row}=1,SUMIF(A$2:A${lastDataRow},A{row},B$2:B${lastDataRow}),\"\")";
+
+                    cells[rowIdxZero, 3].Formula = formula; // Column D
+                }
+
+                // Calculate all formulas
+                workbook.CalculateFormula();
+
+                // Save the workbook
+                string outputPath = "ConditionalSumIf.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Insert conditional SUMIF formulas into column D
-            InsertConditionalSumIf(sheet, startDataRow: 2, endDataRow: flags.Length + 1,
-                                   flagColumnIndex: 0, amountColumnIndex: 1, targetColumnIndex: 3);
-
-            // Save the workbook
-            workbook.Save("ConditionalSumIf.xlsx");
-        }
-
-        /// <param name="sheet">Worksheet to operate on.</param>
-        /// <param name="startDataRow">First data row index (1‑based).</param>
-        /// <param name="endDataRow">Last data row index (1‑based).</param>
-        /// <param name="flagColumnIndex">Zero‑based index of the flag column (e.g., 0 for column A).</param>
-        /// <param name="amountColumnIndex">Zero‑based index of the amount column (e.g., 1 for column B).</param>
-        /// <param name="targetColumnIndex">Zero‑based index where the formula will be placed (e.g., 3 for column D).</param>
-        static void InsertConditionalSumIf(Worksheet sheet, int startDataRow, int endDataRow,
-                                           int flagColumnIndex, int amountColumnIndex, int targetColumnIndex)
-        {
-            Cells cells = sheet.Cells;
-
-            // Build absolute range strings for the flag and amount columns
-            string flagRange = $"${CellIndexToName(flagColumnIndex)}${startDataRow}:${CellIndexToName(flagColumnIndex)}${endDataRow}";
-            string amountRange = $"${CellIndexToName(amountColumnIndex)}${startDataRow}:${CellIndexToName(amountColumnIndex)}${endDataRow}";
-
-            // Loop through each row and set the SUMIF formula
-            for (int row = startDataRow; row <= endDataRow; row++)
+            catch (Exception ex)
             {
-                // Criteria is the flag cell of the current row (relative reference)
-                string criteriaCell = $"{CellIndexToName(flagColumnIndex)}{row}";
-
-                // Construct the SUMIF formula
-                string formula = $"=SUMIF({flagRange}, {criteriaCell}, {amountRange})";
-
-                // Place the formula in the target column of the current row
-                cells[row, targetColumnIndex].Formula = formula;
+                Console.Error.WriteLine("An error occurred: " + ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-        }
-
-        /// <summary>
-        /// Converts a zero‑based column index to its Excel column name (e.g., 0 → "A").
-        /// </summary>
-        static string CellIndexToName(int columnIndex)
-        {
-            return CellsHelper.ColumnIndexToName(columnIndex);
         }
     }
 }

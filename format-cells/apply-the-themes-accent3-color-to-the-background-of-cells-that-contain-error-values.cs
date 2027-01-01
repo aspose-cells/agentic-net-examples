@@ -1,81 +1,65 @@
-// Title: Highlight Excel error cells with the workbook's Accent3 theme color using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells set background of cells that contain error values to theme Accent3 | apply workbook theme Accent3 color to error cells in Excel with Aspose.Cells | retrieve Accent3 theme color and format error cells using Aspose.Cells .NET | iterate through worksheets and color cells with #N/A or other errors using Aspose.Cells | Aspose.Cells change cell style based on CellValueType.IsError in C#
-// Tags: Aspose.Cells theme Accent3 background for error cells | C# style cells with CellValueType.IsError | retrieve workbook theme color using Aspose.Cells | apply solid fill to cells based on error value | iterate worksheets to format error cells Aspose
+// Title: How to color cells with error values using the Accent3 theme background in Aspose.Cells for C#
+// Common Searches: Aspose.Cells C# set background color for cells that contain #N/A errors | apply theme accent color to error cells in an Excel workbook using Aspose.Cells | highlight Excel error values with Accent3 background using Aspose.Cells .NET | C# code to style cells with CellValueType.IsError in Aspose.Cells | change background of error cells to theme accent in Aspose.Cells for .NET
+// Tags: theme accent background styling with Aspose.Cells | error cell highlighting using CellValueType.IsError | C# apply Accent3 color to Excel cells | solid background theme color for error values Aspose.Cells | reuse style for error cells in Aspose.Cells workbook
 
 using System;
-using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, obtains the Accent3 color from the workbook's theme (fallback to LightBlue), scans every worksheet's used range, detects cells whose value type is an error, and applies a solid foreground fill with the Accent3 color before saving the updated file.
-class ApplyAccent3ToErrorCells
+// The example loads a workbook, creates a reusable style with a solid Accent3 theme background, scans each worksheet for cells whose type is an error, applies the style to those cells, and saves the updated file.
+class Program
 {
     static void Main()
     {
         const string inputPath = "input.xlsx";
         const string outputPath = "output.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
         try
         {
-            // Load the workbook
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
+                return;
+            }
+
+            // Load the workbook.
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve the Accent3 color from the workbook's theme (fallback to LightBlue if unavailable)
-            Color accent3Color = Color.LightBlue;
-            try
-            {
-                accent3Color = workbook.GetThemeColor(ThemeColorType.Accent3);
-            }
-            catch
-            {
-                // Keep default fallback color
-            }
+            // Create a reusable style for error cells.
+            Style errorStyle = workbook.CreateStyle();
+            errorStyle.Pattern = BackgroundType.Solid;
+            errorStyle.BackgroundThemeColor = new ThemeColor(ThemeColorType.Accent3, 0);
 
-            // Iterate through all worksheets
+            // Iterate through all worksheets.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
                 Cells cells = sheet.Cells;
                 int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
+                int maxColumn = cells.MaxDataColumn;
 
-                // Loop through each cell in the used range
+                // Scan each cell in the used range.
                 for (int row = 0; row <= maxRow; row++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    for (int col = 0; col <= maxColumn; col++)
                     {
                         Cell cell = cells[row, col];
 
-                        // Check if the cell contains an error value
+                        // Check if the cell contains an error value.
                         if (cell.Type == CellValueType.IsError)
                         {
-                            // Get the current style of the cell
-                            Style style = cell.GetStyle();
-
-                            // Set the background (foreground) color to Accent3
-                            style.ForegroundColor = accent3Color;
-                            style.Pattern = BackgroundType.Solid;
-
-                            // Apply the modified style back to the cell
-                            cell.SetStyle(style);
+                            cell.SetStyle(errorStyle);
                         }
                     }
                 }
             }
 
-            // Save the modified workbook
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Processing complete. Modified file saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

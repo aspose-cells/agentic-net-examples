@@ -1,34 +1,27 @@
-// Title: C# script to unlock Excel shapes that have a specific AlternativeText tag using Aspose.Cells
-// Common Searches: how to unlock Excel shapes with a given AlternativeText using Aspose.Cells C# | C# iterate all shapes in a worksheet and set IsLocked to false with Aspose.Cells | temporarily unprotect a worksheet, modify shape lock state, then reapply protection Aspose.Cells | search for shapes by custom tag and unlock them in an .xlsx file using Aspose.Cells
-// Tags: unlock shape IsLocked Aspose.Cells | filter shapes by AlternativeText C# | temporarily unprotect worksheet Aspose.Cells | reapply object protection Aspose.Cells | iterate worksheet shapes Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
 namespace UnlockShapesByTag
 {
-    // The program loads an Excel workbook, temporarily removes worksheet protection, iterates through each shape, and unlocks any shape whose AlternativeText matches the supplied tag by setting IsLocked to false. After processing, it restores object‑level protection and saves the modified workbook.
     class Program
     {
+        /// <summary>
+        /// Unlocks all shapes that have a specific tag (stored in the AlternativeText property) so they can be edited
+        /// when the worksheet is protected for objects.
+        /// Usage: UnlockShapesByTag.exe <input.xlsx> <tagValue> [output.xlsx]
+        /// </summary>
         static void Main(string[] args)
         {
-            if (args.Length < 3)
+            if (args.Length < 2)
             {
-                Console.WriteLine("Usage: UnlockShapesByTag <input.xlsx> <output.xlsx> <tagValue>");
+                Console.WriteLine("Usage: UnlockShapesByTag.exe <input.xlsx> <tagValue> [output.xlsx]");
                 return;
             }
 
             string inputPath = args[0];
-            string outputPath = args[1];
-            string targetTag = args[2];
-
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            string tagToUnlock = args[1];
+            string outputPath = args.Length >= 3 ? args[2] : "UnlockedShapesOutput.xlsx";
 
             try
             {
@@ -38,13 +31,9 @@ namespace UnlockShapesByTag
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    bool wasProtected = sheet.IsProtected;
-
-                    // If the sheet is protected, temporarily unprotect it
-                    if (wasProtected)
-                    {
-                        sheet.Unprotect();
-                    }
+                    // Ensure the worksheet is protected for objects (so locked shapes cannot be edited)
+                    // If the sheet is already protected, this call will re‑apply protection with the same settings.
+                    sheet.Protect(ProtectionType.Objects);
 
                     // Iterate through all shapes in the worksheet
                     ShapeCollection shapes = sheet.Shapes;
@@ -52,19 +41,15 @@ namespace UnlockShapesByTag
                     {
                         Shape shape = shapes[i];
 
-                        // Use AlternativeText as the custom tag storage.
-                        if (string.Equals(shape.AlternativeText, targetTag, StringComparison.OrdinalIgnoreCase))
+                        // The tag is stored in the AlternativeText property.
+                        // Compare it with the user‑provided tag value (case‑sensitive).
+                        if (shape.AlternativeText != null && shape.AlternativeText.Equals(tagToUnlock, StringComparison.Ordinal))
                         {
-                            // Unlock the shape for editing
+                            // Unlock the shape so it can be edited even when the sheet is protected.
                             shape.IsLocked = false;
+
                             Console.WriteLine($"Unlocked shape '{shape.Name}' (Index {i}) on sheet '{sheet.Name}'.");
                         }
-                    }
-
-                    // Re‑apply protection if it was originally set (protect objects only)
-                    if (wasProtected)
-                    {
-                        sheet.Protect(ProtectionType.Objects);
                     }
                 }
 

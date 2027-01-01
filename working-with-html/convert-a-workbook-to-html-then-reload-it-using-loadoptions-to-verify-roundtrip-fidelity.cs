@@ -1,6 +1,6 @@
-// Title: Save an Excel workbook as HTML and reload it with LoadOptions to verify round‑trip fidelity using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook to HTML and load it back for verification | how to use LoadOptions with LoadFormat.Html to reload HTML in Aspose.Cells | compare original Excel workbook with workbook loaded from HTML using Aspose.Cells | C# round‑trip conversion from XLSX to HTML and back with Aspose.Cells | verify cell values after converting XLSX to HTML with Aspose.Cells
-// Tags: HtmlSaveOptions export gridlines base64 images | LoadOptions LoadFormat.Html workbook reload | round‑trip fidelity HTML conversion Aspose.Cells | cell value comparison after HTML conversion C# | sample XLSX workbook creation Aspose.Cells
+// Title: Save an Excel workbook as HTML with gridlines and Base64 images, then reload it using LoadOptions to validate round‑trip cell values and formulas (Aspose.Cells for .NET)
+// Common Searches: Aspose.Cells C# save workbook to HTML with gridlines and load it back to compare cell values | how to ensure formulas are preserved when converting Excel to HTML using Aspose.Cells | load HTML file into an Aspose.Cells workbook with LoadOptions and verify round‑trip fidelity | C# example for exporting Excel to HTML and re‑importing with LoadFormat.Html in Aspose.Cells | Aspose.Cells round‑trip test between Excel and HTML in .NET
+// Tags: HtmlSaveOptions export gridlines | HtmlSaveOptions embed images as base64 | LoadOptions LoadFormat.Html workbook import | round‑trip fidelity verification Aspose.Cells | compare cell formulas after HTML conversion | C# Aspose.Cells HTML round‑trip
 
 using System;
 using System.IO;
@@ -8,171 +8,139 @@ using Aspose.Cells;
 
 namespace AsposeCellsHtmlRoundTrip
 {
-    // The program creates a sample XLSX workbook if missing, saves it as HTML using HtmlSaveOptions (with gridlines and base64‑encoded images), reloads the HTML into a new Workbook via LoadOptions(LoadFormat.Html), and compares worksheet counts and cell values to confirm round‑trip fidelity.
+    // The sample creates a workbook with data and formulas, calculates the formulas, and saves it to HTML using HtmlSaveOptions (gridlines enabled, images embedded as Base64). It then loads the HTML back into a new workbook via LoadOptions with LoadFormat.Html, compares string values and formulas of key cells, and reports whether the round‑trip fidelity check passed.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define file names
+            string htmlPath = "SampleWorkbook.html";
+
+            // Step 1: Create a sample workbook with data and a formula
+            Workbook originalWorkbook = new Workbook();
+            Worksheet sheet = originalWorkbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            cells["A1"].PutValue("Item");
+            cells["B1"].PutValue("Quantity");
+            cells["C1"].PutValue("Price");
+            cells["A2"].PutValue("Apple");
+            cells["B2"].PutValue(10);
+            cells["C2"].PutValue(0.5);
+            cells["A3"].PutValue("Banana");
+            cells["B3"].PutValue(5);
+            cells["C3"].PutValue(0.3);
+            // Total price per row
+            cells["D2"].Formula = "=B2*C2";
+            cells["D3"].Formula = "=B3*C3";
+            // Grand total
+            cells["D4"].Formula = "=SUM(D2:D3)";
+
+            // Calculate formulas before saving
+            originalWorkbook.CalculateFormula();
+
+            // Save the workbook as HTML using HtmlSaveOptions
+            HtmlSaveOptions htmlSaveOptions = new HtmlSaveOptions
+            {
+                ExportGridLines = true,
+                ExportImagesAsBase64 = true,
+                ExportActiveWorksheetOnly = false
+                // SaveFormat is read‑only for HtmlSaveOptions; no need to set it
+            };
+
             try
             {
-                // Define file paths
-                string workbookPath = "sample.xlsx";
-                string htmlPath = "sample.html";
-
-                // Ensure a source workbook exists
-                if (!File.Exists(workbookPath))
-                {
-                    CreateSampleWorkbook(workbookPath);
-                    Console.WriteLine($"Created sample workbook at '{workbookPath}'.");
-                }
-
-                // Load the original workbook
-                Workbook originalWorkbook = new Workbook(workbookPath);
-                Console.WriteLine("Original workbook loaded.");
-
-                // Convert workbook to HTML
-                HtmlSaveOptions htmlSaveOptions = new HtmlSaveOptions
-                {
-                    ExportGridLines = true,
-                    ExportImagesAsBase64 = true
-                    // SaveFormat is read‑only for HtmlSaveOptions; no need to set it explicitly
-                };
-
                 originalWorkbook.Save(htmlPath, htmlSaveOptions);
-                Console.WriteLine($"Workbook saved as HTML to '{htmlPath}'.");
-
-                // Verify that the HTML file was created before loading
-                if (!File.Exists(htmlPath))
-                {
-                    Console.WriteLine($"Error: HTML file '{htmlPath}' was not created.");
-                    return;
-                }
-
-                // Load the HTML back into a new workbook using LoadOptions
-                Workbook htmlLoadedWorkbook;
-                try
-                {
-                    LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
-                    htmlLoadedWorkbook = new Workbook(htmlPath, loadOptions);
-                    Console.WriteLine("HTML file loaded back into a workbook.");
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine("Failed to load HTML file:");
-                    Console.WriteLine(loadEx.Message);
-                    return;
-                }
-
-                // Verify round‑trip fidelity
-                bool isIdentical = CompareWorkbooks(originalWorkbook, htmlLoadedWorkbook);
-                Console.WriteLine($"Round‑trip fidelity verification result: {(isIdentical ? "PASS" : "FAIL")}");
-
-                // Optional: output differences if any
-                if (!isIdentical)
-                {
-                    Console.WriteLine("Differences were detected between the original and reloaded workbooks.");
-                }
+                Console.WriteLine($"Workbook saved to HTML: {htmlPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error saving HTML: {ex.Message}");
+                return;
             }
-        }
 
-        /// <param name="path">File path where the workbook will be saved.</param>
-        private static void CreateSampleWorkbook(string path)
-        {
+            // Verify that the HTML file was created before attempting to load it
+            if (!File.Exists(htmlPath))
+            {
+                Console.WriteLine($"HTML file not found: {htmlPath}");
+                return;
+            }
+
+            // Step 2: Load the HTML back into a new workbook using LoadOptions
+            LoadOptions loadOptions = new LoadOptions(LoadFormat.Html);
+            Workbook loadedWorkbook;
             try
             {
-                Workbook wb = new Workbook();
-                Worksheet ws = wb.Worksheets[0];
-
-                // Populate some sample data
-                ws.Cells["A1"].PutValue("Product");
-                ws.Cells["B1"].PutValue("Price");
-                ws.Cells["A2"].PutValue("Apple");
-                ws.Cells["B2"].PutValue(1.25);
-                ws.Cells["A3"].PutValue("Banana");
-                ws.Cells["B3"].PutValue(0.80);
-                ws.Cells["A4"].PutValue("Total");
-                ws.Cells["B4"].Formula = "=SUM(B2:B3)";
-
-                // Calculate formulas so that values are stored
-                wb.CalculateFormula();
-
-                // Save the workbook
-                wb.Save(path, SaveFormat.Xlsx);
+                loadedWorkbook = new Workbook(htmlPath, loadOptions);
+                Console.WriteLine("HTML loaded back into a workbook successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// Compares two workbooks for basic fidelity: worksheet count and cell values in the first worksheet.
-        /// </summary>
-        /// <param name="wb1">Original workbook.</param>
-        /// <param name="wb2">Workbook loaded from HTML.</param>
-        /// <returns>True if the compared aspects are identical; otherwise false.</returns>
-        private static bool CompareWorkbooks(Workbook wb1, Workbook wb2)
-        {
-            // Compare worksheet count
-            if (wb1.Worksheets.Count != wb2.Worksheets.Count)
-            {
-                Console.WriteLine($"Worksheet count mismatch: {wb1.Worksheets.Count} vs {wb2.Worksheets.Count}");
-                return false;
+                Console.WriteLine($"Error loading HTML: {ex.Message}");
+                return;
             }
 
-            // Compare cell values in the first worksheet (up to a reasonable range)
-            Worksheet ws1 = wb1.Worksheets[0];
-            Worksheet ws2 = wb2.Worksheets[0];
-            Cells cells1 = ws1.Cells;
-            Cells cells2 = ws2.Cells;
+            // Step 3: Verify round‑trip fidelity by comparing cell values and formulas
+            Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
+            Cells loadedCells = loadedSheet.Cells;
 
-            // Determine the used range to compare
-            int maxRow = Math.Max(cells1.MaxDataRow, cells2.MaxDataRow);
-            int maxCol = Math.Max(cells1.MaxDataColumn, cells2.MaxDataColumn);
+            bool fidelityPassed = true;
 
-            for (int row = 0; row <= maxRow; row++)
+            // Helper local function to compare cell values and formulas
+            bool CompareCell(string address)
             {
-                for (int col = 0; col <= maxCol; col++)
+                var originalCell = cells[address];
+                var loadedCell = loadedCells[address];
+
+                // Compare string representations of values
+                string originalValue = originalCell.StringValue;
+                string loadedValue = loadedCell.StringValue;
+
+                if (originalValue != loadedValue)
                 {
-                    string val1 = cells1[row, col].StringValue;
-                    string val2 = cells2[row, col].StringValue;
+                    Console.WriteLine($"Value mismatch at {address}: Original='{originalValue}' Loaded='{loadedValue}'");
+                    return false;
+                }
 
-                    if (!string.Equals(val1, val2, StringComparison.Ordinal))
+                // Compare formulas if present
+                string originalFormula = originalCell.Formula;
+                string loadedFormula = loadedCell.Formula;
+
+                if (!string.IsNullOrEmpty(originalFormula) || !string.IsNullOrEmpty(loadedFormula))
+                {
+                    if (originalFormula != loadedFormula)
                     {
-                        Console.WriteLine($"Cell mismatch at {CellIndexToName(row, col)}: \"{val1}\" vs \"{val2}\"");
+                        Console.WriteLine($"Formula mismatch at {address}: Original='{originalFormula}' Loaded='{loadedFormula}'");
                         return false;
                     }
                 }
+
+                return true;
             }
 
-            // If we reach here, basic checks passed
-            return true;
-        }
+            // List of cells to verify (including data and formula cells)
+            string[] cellsToCheck = { "A1", "B1", "C1", "A2", "B2", "C2", "D2", "A3", "B3", "C3", "D3", "D4" };
 
-        /// <summary>
-        /// Converts zero‑based row/column indices to an Excel cell name (e.g., 0,0 => A1).
-        /// </summary>
-        private static string CellIndexToName(int row, int column)
-        {
-            // Convert column index to letters
-            string colName = "";
-            int dividend = column + 1;
-            while (dividend > 0)
+            foreach (string addr in cellsToCheck)
             {
-                int modulo = (dividend - 1) % 26;
-                colName = Convert.ToChar('A' + modulo) + colName;
-                dividend = (dividend - modulo) / 26;
+                if (!CompareCell(addr))
+                {
+                    fidelityPassed = false;
+                }
             }
 
-            // Row numbers are 1‑based
-            return $"{colName}{row + 1}";
+            // Output final result
+            if (fidelityPassed)
+            {
+                Console.WriteLine("Round‑trip fidelity verification PASSED. All checked cells match.");
+            }
+            else
+            {
+                Console.WriteLine("Round‑trip fidelity verification FAILED. See mismatches above.");
+            }
+
+            // Optional: clean up generated files (uncomment if desired)
+            // File.Delete(htmlPath);
         }
     }
 }

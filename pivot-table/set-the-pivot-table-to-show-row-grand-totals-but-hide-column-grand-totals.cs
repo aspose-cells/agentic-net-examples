@@ -1,66 +1,93 @@
-// Title: Set row grand totals visible and hide column grand totals in an Excel pivot table with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# how to display row grand totals in a pivot table | C# code to hide column grand totals in Excel pivot using Aspose.Cells | Enable row grand totals and disable column grand totals with Aspose.Cells .NET | Modify pivot table total settings programmatically in Aspose.Cells | Show row totals only in Excel pivot table via Aspose.Cells API
-// Tags: Aspose.Cells pivot row totals display | Aspose.Cells pivot column totals hide | C# configure pivot table totals Aspose.Cells | Excel pivot totals configuration .NET API | programmatic pivot table total control Aspose.Cells
+// Title: C# example: display row grand totals while suppressing column grand totals in an Aspose.Cells pivot table
+// Common Searches: Aspose.Cells C# pivot table show row grand total hide column total | set RowGrand true and ColumnGrand false in Aspose.Cells pivot | C# code to hide column grand totals in Excel pivot using Aspose.Cells | how to configure grand total visibility for a pivot table with Aspose.Cells for .NET | Aspose.Cells pivot table grand total settings example in C#
+// Tags: Aspose.Cells pivot row grand total | Aspose.Cells hide column grand total | C# Aspose.Cells pivot table configuration | Excel pivot grand total visibility Aspose.Cells | Aspose.Cells pivot refresh calculate
 
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable class
+using Aspose.Cells.Pivot;
 
-// The example loads an existing workbook, checks for a worksheet and a pivot table, retrieves the first pivot table, enables row grand totals, disables column grand totals, and saves the updated file.
-class Program
+namespace PivotGrandTotalsDemo
 {
-    static void Main()
+    // The sample creates a workbook, populates it with fruit, year, and amount data, adds a pivot table on the range A1:C7, assigns Fruit to rows, Year to columns, and Amount as the summed data field. It then enables row grand totals (RowGrand = true) and disables column grand totals (ColumnGrand = false), refreshes and calculates the pivot, and saves the file as PivotGrandTotalsDemo.xlsx.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // -------------------------------------------------
+                // Populate sample data for the pivot table
+                // -------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                // Data rows
+                string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+                int[] years   = { 2020, 2020, 2021, 2021, 2022, 2022 };
+                int[] amounts = { 50, 60, 70, 80, 90, 100 };
+
+                for (int i = 0; i < fruits.Length; i++)
+                {
+                    cells[i + 2, 0].PutValue(fruits[i]);   // Column A
+                    cells[i + 2, 1].PutValue(years[i]);    // Column B
+                    cells[i + 2, 2].PutValue(amounts[i]);  // Column C
+                }
+
+                // -------------------------------------------------
+                // Add a pivot table based on the data range
+                // -------------------------------------------------
+                // Data source range: A1:C7 (including header)
+                // Destination top‑left cell for the pivot table: E3
+                // Pivot table name: "FruitPivot"
+                PivotTableCollection pivots = sheet.PivotTables;
+                int pivotIndex = pivots.Add("=Sheet1!A1:C7", "E3", "FruitPivot");
+                PivotTable pivot = pivots[pivotIndex];
+
+                // -------------------------------------------------
+                // Configure the pivot fields
+                // -------------------------------------------------
+                // Row field: Fruit
+                // Column field: Year
+                // Data field: Amount (summed)
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // -------------------------------------------------
+                // Set grand total visibility
+                // -------------------------------------------------
+                // Show row grand totals
+                pivot.RowGrand = true;          // Show row grand totals
+
+                // Hide column grand totals
+                // The ColumnGrand property is marked as obsolete but still functional.
+                pivot.ColumnGrand = false;      // Hide column grand totals
+
+                // -------------------------------------------------
+                // Refresh and calculate the pivot table
+                // -------------------------------------------------
+                pivot.RefreshData();
+                pivot.CalculateData();
+
+                // -------------------------------------------------
+                // Save the workbook
+                // -------------------------------------------------
+                string outputPath = "PivotGrandTotalsDemo.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Ensure the workbook contains at least one worksheet
-            if (workbook.Worksheets.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: The workbook does not contain any worksheets.");
-                return;
+                Console.WriteLine("An error occurred while creating the pivot table:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (worksheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("Error: No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Retrieve the first pivot table in the worksheet
-            PivotTable pivotTable = worksheet.PivotTables[0];
-
-            // Show row grand totals
-            pivotTable.ShowRowGrandTotals = true;
-
-            // Hide column grand totals
-            pivotTable.ShowColumnGrandTotals = false;
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

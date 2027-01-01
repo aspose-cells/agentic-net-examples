@@ -1,64 +1,98 @@
-// Title: C# batch program to encrypt new Excel .xlsx workbooks in a folder with a timestamp‑generated password using Aspose.Cells
-// Common Searches: how to encrypt all .xlsx files in a folder with a timestamp password using Aspose.Cells in C# | C# code to batch protect Excel workbooks with a datetime‑based password via Aspose.Cells | skip already password‑protected Excel files when applying encryption in a batch with Aspose.Cells | generate a timestamp string for workbook encryption in C# Aspose.Cells example | save encrypted Excel workbooks back to the original location using Aspose.Cells .NET
-// Tags: batch encrypt .xlsx Aspose.Cells | timestamp password generation C# | skip existing workbook password Aspose.Cells | Workbook.Settings.Password usage | process Excel files in folder C# | encrypt newly created workbooks Aspose.Cells
-
 using System;
 using System.IO;
+using System.Threading;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The C# program scans a specified directory for .xlsx files, loads each workbook with Aspose.Cells, skips files that already require a password, creates a password from the current timestamp (yyyyMMddHHmmss), assigns it via Workbook.Settings.Password, and saves the workbook back, encrypting every newly created workbook in the folder.
-class WorkbookEncryptionBatch
+class Program
 {
-    static void Main()
-    {
-        // Folder containing the workbooks to encrypt
-        string folderPath = @"C:\Workbooks";
+    // Folder to monitor – change as needed or pass as first argument
+    private static string _watchFolder = @"C:\Temp\Workbooks";
 
-        if (!Directory.Exists(folderPath))
+    static void Main(string[] args)
+    {
+        // Allow overriding the folder from command line
+        if (args.Length > 0 && Directory.Exists(args[0]))
         {
-            Console.WriteLine($"Folder not found: {folderPath}");
+            _watchFolder = args[0];
+        }
+
+        if (!Directory.Exists(_watchFolder))
+        {
+            Console.WriteLine($"Error: Folder \"{_watchFolder}\" does not exist.");
             return;
         }
 
-        // Get all Excel files in the folder
-        string[] workbookFiles = Directory.GetFiles(folderPath, "*.xlsx");
+        Console.WriteLine($"Monitoring folder: {_watchFolder}");
+        Console.WriteLine("Press 'q' then ENTER to quit.");
 
-        foreach (string filePath in workbookFiles)
+        using (var watcher = new FileSystemWatcher())
+        {
+            watcher.Path = _watchFolder;
+            watcher.Filter = "*.*"; // watch all files, we'll filter by extension later
+            watcher.IncludeSubdirectories = false;
+            watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.CreationTime;
+
+            watcher.Created += OnCreated;
+            watcher.EnableRaisingEvents = true;
+
+            // Keep the application alive until the user quits
+            while (true)
+            {
+                var line = Console.ReadLine();
+                if (line != null && line.Trim().Equals("q", StringComparison.OrdinalIgnoreCase))
+                    break;
+            }
+        }
+    }
+
+    private static void OnCreated(object sender, FileSystemEventArgs e)
+    {
+        // Accept only Excel workbook extensions
+        string ext = Path.GetExtension(e.FullPath).ToLowerInvariant();
+        if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm" && ext != ".xlsb")
+            return;
+
+        // Ensure the file actually exists before attempting to open it
+        if (!File.Exists(e.FullPath))
+            return;
+
+        // The file may still be locked by the creating process – retry a few times
+        const int maxAttempts = 5;
+        int attempt = 0;
+        while (attempt < maxAttempts)
         {
             try
             {
-                if (!File.Exists(filePath))
+                // Load the workbook
+                var workbook = new Workbook(e.FullPath);
+
+                // Generate a timestamped password (e.g., 20231223104530)
+                string password = DateTime.Now.ToString("yyyyMMddHHmmss");
+
+                // Apply password protection (encrypt the workbook)
+                workbook.Settings.Password = password;
+
+                // Save the workbook back, preserving its original format
+                workbook.Save(e.FullPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Encrypted \"{Path.GetFileName(e.FullPath)}\" with password: {password}");
+                break; // success – exit retry loop
+            }
+            catch (IOException ioEx)
+            {
+                // File might still be in use – wait and retry
+                attempt++;
+                Thread.Sleep(500);
+                if (attempt == maxAttempts)
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    continue;
+                    Console.WriteLine($"Failed to process \"{e.Name}\" after {maxAttempts} attempts. IOException: {ioEx.Message}");
                 }
-
-                // Load the workbook; if it is already password‑protected, skip it
-                Workbook workbook;
-                try
-                {
-                    workbook = new Workbook(filePath);
-                }
-                catch (CellsException ex) when (ex.Message.Contains("Please provide password"))
-                {
-                    Console.WriteLine($"Skipping encrypted file (password required): {filePath}");
-                    continue;
-                }
-
-                // Generate a timestamped password (e.g., 20231122153045)
-                string timestampPassword = DateTime.Now.ToString("yyyyMMddHHmmss");
-
-                // Apply the password to the workbook (encryption)
-                workbook.Settings.Password = timestampPassword;
-
-                // Save the workbook back to the same file
-                workbook.Save(filePath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Encrypted: {Path.GetFileName(filePath)} with password {timestampPassword}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                Console.WriteLine($"Error encrypting \"{e.Name}\": {ex.Message}");
+                break; // non‑IO errors are not retryable
             }
         }
     }

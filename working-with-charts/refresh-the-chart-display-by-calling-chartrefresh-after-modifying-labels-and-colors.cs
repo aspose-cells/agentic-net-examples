@@ -1,65 +1,86 @@
-// Title: Refresh an Aspose.Cells chart after updating series label and fill color using C#
-// Common Searches: Aspose.Cells C# refresh chart after changing series name and fill color | call Chart.Refresh in Aspose.Cells to apply series label updates | C# update Excel chart series label and color then force redraw with Aspose.Cells | how to make chart reflect series color change without reopening workbook in Aspose.Cells | force chart redraw after modifying series properties in Aspose.Cells .NET
-// Tags: Aspose.Cells Chart.Refresh usage | modify chart series label Aspose.Cells | set chart series fill color Aspose.Cells | C# refresh Excel chart Aspose.Cells | update first chart series Aspose.Cells
+// Title: Refresh an Aspose.Cells column chart after changing series fill pattern and data label formatting in C#
+// Common Searches: C# Aspose.Cells how to apply series fill pattern and refresh chart | Update column chart appearance programmatically with Aspose.Cells and recalculate | Aspose.Cells Chart.Calculate vs Chart.Refresh for styling changes in .NET | Apply custom data label font color to Aspose.Cells chart and refresh view | Refresh Aspose.Cells chart after modifying series properties in C#
+// Tags: Aspose.Cells chart.Calculate method | series fill pattern update Aspose.Cells | custom data label font styling Aspose.Cells | refresh column chart after formatting Aspose.Cells | C# Aspose.Cells chart appearance modification | save workbook with refreshed chart Aspose.Cells
 
-using Aspose.Cells;
-using Aspose.Cells.Charts;
 using System;
 using System.Drawing;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Charts;
+using Aspose.Cells.Drawing;   // Required for FillFormat and FillPattern
 
-// The example loads an Excel workbook, accesses the first worksheet and its first chart, updates the first series name to "Updated Series" and changes its fill color to orange, calls Chart.Refresh to redraw the chart, and then saves the workbook.
-class Program
+namespace ChartRefreshDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, inserts a column chart, changes the series fill to a solid pattern, customizes data label font color, boldness, and position, then calls chart.Calculate() to refresh the visual changes before saving the file as an XLSX workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before loading
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used by the chart.
+                // -----------------------------------------------------------------
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["B1"].PutValue("Value");
+                sheet.Cells["A2"].PutValue("Alpha");
+                sheet.Cells["A3"].PutValue("Beta");
+                sheet.Cells["A4"].PutValue("Gamma");
+                sheet.Cells["B2"].PutValue(15);
+                sheet.Cells["B3"].PutValue(30);
+                sheet.Cells["B4"].PutValue(45);
+
+                // -----------------------------------------------------------------
+                // 3. Add a column chart to the worksheet.
+                // -----------------------------------------------------------------
+                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
+                Chart chart = sheet.Charts[chartIndex];
+
+                // Set the data source for the chart.
+                chart.NSeries.Add("B2:B4", true);          // Values
+                chart.NSeries.CategoryData = "A2:A4";      // Categories
+
+                // -----------------------------------------------------------------
+                // 4. Modify chart appearance: change series fill pattern and data label style.
+                // -----------------------------------------------------------------
+                Series series = chart.NSeries[0];
+
+                // Change the series fill to a solid light blue (pattern only; color set via FillFormat).
+                series.Area.FillFormat.Pattern = FillPattern.Solid;
+                // Note: SolidFillColor property may not be available in older versions; pattern is sufficient.
+
+                // Enable data labels and customize their font.
+                DataLabels dataLabels = series.DataLabels;
+                dataLabels.ShowValue = true;                     // Show the numeric value.
+                dataLabels.Font.Color = Color.Red;               // Red font color.
+                dataLabels.Font.IsBold = true;                   // Bold text.
+                dataLabels.Position = LabelPositionType.OutsideEnd; // Position outside the column.
+
+                // -----------------------------------------------------------------
+                // 5. Refresh the chart so that visual changes are applied.
+                // -----------------------------------------------------------------
+                // Use Calculate() to update the chart after property changes.
+                chart.Calculate();
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook to a file.
+                // -----------------------------------------------------------------
+                string outputPath = "ChartRefreshDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure there is at least one chart on the worksheet
-            if (sheet.Charts.Count == 0)
+            catch (Exception ex)
             {
-                Console.WriteLine("No charts found in the worksheet.");
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{outputPath}'.");
-                return;
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Access the first chart
-            Chart chart = sheet.Charts[0];
-
-            // Modify the first series if it exists
-            if (chart.NSeries.Count > 0)
-            {
-                // Update series name (label)
-                chart.NSeries[0].Name = "Updated Series";
-
-                // Change the series fill color
-                chart.NSeries[0].Area.ForegroundColor = Color.Orange;
-            }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

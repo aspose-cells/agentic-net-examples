@@ -1,47 +1,61 @@
-// Title: Convert an Excel workbook to PDF/A‑2b compliant PDF while preserving color profiles using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells convert .xlsx to PDF/A-2b preserving original color profiles | How to set PDF compliance to PDF/A-2b with Aspose.Cells PdfSaveOptions in .NET | Save Excel workbook as PDF/A-2b with accurate colors using Aspose.Cells example | Aspose.Cells PDF/A-2b export keeping embedded color profiles from Excel file | PdfSaveOptions Compliance property PDF/A-2b example for Excel to PDF conversion in C#
-// Tags: Aspose.Cells PdfSaveOptions PDF/A-2b compliance | Excel workbook to PDF/A-2b export C# | retain embedded color profiles during PDF conversion | set PdfCompliance.PdfA2b in Aspose.Cells | C# generate PDF/A-2b compliant document from Excel
-
 using System;
-using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, configures PdfSaveOptions with the Compliance property set to PdfCompliance.PdfA2b, and saves the file as a PDF/A‑2b document. Aspose.Cells automatically retains the workbook's original color profiles, ensuring accurate color reproduction in the resulting PDF.
-class Program
+namespace AsposeCellsPdfA2bExample
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
-
-        try
-        {
-            // Load the source workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            try
             {
-                // Set PDF/A‑2b compliance
-                Compliance = PdfCompliance.PdfA2b
-            };
+                // -----------------------------------------------------------------
+                // 1. Create a workbook with some colored content.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook successfully saved as PDF: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Cell A1
+                sheet.Cells["A1"].PutValue("Sample Text");
+                Style styleA1 = sheet.Cells["A1"].GetStyle();
+                styleA1.ForegroundColor = Color.FromArgb(255, 0, 120, 215); // blue shade
+                styleA1.Pattern = BackgroundType.Solid;
+                sheet.Cells["A1"].SetStyle(styleA1);
+
+                // Cell B2
+                sheet.Cells["B2"].PutValue("Another Cell");
+                Style styleB2 = sheet.Cells["B2"].GetStyle();
+                styleB2.ForegroundColor = Color.FromArgb(255, 200, 80, 0); // orange shade
+                styleB2.Pattern = BackgroundType.Solid;
+                sheet.Cells["B2"].SetStyle(styleB2);
+
+                // -----------------------------------------------------------------
+                // 2. Configure PDF save options for PDF/A‑2b compliance.
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Set PDF/A‑2b compliance.
+                    Compliance = PdfCompliance.PdfA2b,
+
+                    // Optional: keep one page per worksheet (helps visual verification).
+                    OnePagePerSheet = true
+                };
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook as PDF with the configured options.
+                // -----------------------------------------------------------------
+                string outputPath = "output_PdfA2b.pdf";
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully saved as PDF/A‑2b to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while converting the workbook to PDF/A‑2b:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

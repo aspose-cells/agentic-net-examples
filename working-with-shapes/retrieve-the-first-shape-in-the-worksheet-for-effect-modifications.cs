@@ -1,62 +1,71 @@
-// Title: How to retrieve the first shape in a worksheet and modify its ShadowEffect and GlowEffect with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get first shape from worksheet and change shadow properties | set glow effect on a worksheet shape using Aspose.Cells .NET | add rectangle shape when worksheet has no shapes Aspose.Cells example | modify shape shadow angle blur distance transparency Aspose.Cells C# | retrieve shape at index 0 and apply visual effects Aspose.Cells
-// Tags: retrieve first worksheet shape Aspose.Cells | modify shape shadow effect Aspose.Cells .NET | apply glow effect to shape Aspose.Cells C# | add rectangle shape if none Aspose.Cells | shape effect customization Aspose.Cells workbook
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace FirstShapeEffectDemo
+class Program
 {
-    // The example creates a new workbook, ensures a rectangle shape exists on the first worksheet, retrieves the first shape, and then customizes its ShadowEffect (angle, blur, distance, transparency, size) and GlowEffect (color, size, transparency) before saving the file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        // Path for the output workbook
+        const string outputPath = "FirstShapeEffectDemo.xlsx";
+
+        try
         {
-            // Create a new workbook
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            // 2. Add a rectangle shape to the worksheet
+            //    Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, height, width
+            Shape addedShape = sheet.Shapes.AddRectangle(1, 0, 0, 0, 100, 200);
+            addedShape.Name = "DemoRectangle";
 
-            // Ensure there is at least one shape.
-            // Add a rectangle shape if the worksheet has no shapes.
-            if (worksheet.Shapes.Count == 0)
+            Console.WriteLine($"Added shape: Name={addedShape.Name}, Type={addedShape.Type}");
+
+            // 3. Retrieve the first shape in the worksheet
+            if (sheet.Shapes.Count == 0)
             {
-                // Parameters: upper left row, upper left column, top, left, height, width
-                // Using row=1, column=0, top=0, left=0, height=100, width=200
-                worksheet.Shapes.AddRectangle(1, 0, 0, 0, 100, 200);
-                Console.WriteLine("Added a rectangle shape to the worksheet.");
+                Console.WriteLine("No shapes found in the worksheet.");
+                return;
             }
 
-            // Retrieve the first shape
-            Shape firstShape = worksheet.Shapes[0];
-            Console.WriteLine($"Retrieved first shape: Type={firstShape.Type}, Name={firstShape.Name}");
+            Shape firstShape = sheet.Shapes[0];
+            Console.WriteLine($"First shape retrieved: Name={firstShape.Name}, Type={firstShape.Type}");
 
-            // Modify effect properties - ShadowEffect as an example
+            // 4. Modify effect properties of the first shape
+
+            // 4a. Shadow effect
             ShadowEffect shadow = firstShape.ShadowEffect;
+            shadow.Angle = 45;          // lighting angle in degrees
+            shadow.Distance = 15;       // distance in points
+            shadow.Blur = 20;           // blur amount
+            shadow.Transparency = 0.3;  // 30% transparent
 
-            // Set various shadow properties
-            shadow.Angle = 135;          // Lighting angle in degrees
-            shadow.Blur = 20;            // Blur amount (0-100 points)
-            shadow.Distance = 15;        // Distance from shape (0-200 points)
-            shadow.Transparency = 0.4;   // 40% transparent
-            shadow.Size = 1.2;           // Size factor (0-2.0)
+            // Set a semi‑transparent red shadow color
+            CellsColor shadowColor = workbook.CreateCellsColor();
+            shadowColor.Argb = (128 << 24) | (255 << 16) | (0 << 8) | 0; // ARGB: 50% alpha, red
+            shadow.Color = shadowColor;
 
-            // Optionally modify glow effect as well
+            Console.WriteLine("Shadow effect configured (Angle=45, Distance=15, Blur=20, Transparency=0.3).");
+
+            // 4b. Glow effect
             GlowEffect glow = firstShape.Glow;
             CellsColor glowColor = workbook.CreateCellsColor();
-            glowColor.Color = System.Drawing.Color.Purple;
+            glowColor.Color = System.Drawing.Color.Blue;
             glow.Color = glowColor;
-            glow.Size = 8;               // Glow radius in points
-            glow.Transparency = 0.3;     // 30% transparent
+            glow.Size = 12;            // radius in points
+            glow.Transparency = 0.2;   // 20% transparent
 
-            Console.WriteLine("Modified ShadowEffect and GlowEffect of the first shape.");
+            Console.WriteLine("Glow effect configured (Color=Blue, Size=12, Transparency=0.2).");
 
-            // Save the workbook to verify changes
-            string outputPath = "FirstShapeEffectDemo.xlsx";
+            // 5. Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

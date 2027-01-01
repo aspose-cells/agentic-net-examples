@@ -1,41 +1,57 @@
-// Title: Parallel batch conversion of Excel workbooks to PDF with Aspose.Cells in C#
-// Common Searches: C# how to convert a list of .xlsx files to PDF using Aspose.Cells with Parallel.ForEach | example of multithreaded Excel to PDF conversion using Aspose.Cells .NET | batch process Excel workbooks to PDF in parallel for high throughput | Aspose.Cells parallel conversion of multiple Excel files to PDF in .NET Core | speed up Excel to PDF conversion using C# Parallel.ForEach and Aspose.Cells
-// Tags: Aspose.Cells parallel Excel to PDF conversion | C# batch workbook PDF generation Aspose.Cells | multithreaded Excel file conversion .NET | Parallel.ForEach Excel to PDF processing | save workbook as PDF using Aspose.Cells C# | high‑throughput Excel PDF conversion .NET
+// Title: Convert a folder of Excel workbooks to PDF in parallel with Aspose.Cells for .NET
+// Common Searches: C# example for converting every .xls* file in a folder to PDF using Aspose.Cells and Parallel.ForEach | How to use OnePagePerSheet when batch converting Excel workbooks to PDF with Aspose.Cells | Running a console application that loads an Aspose.Cells license and processes multiple Excel files concurrently | Best practice for high‑throughput Excel to PDF conversion in .NET with multithreading | Command line arguments for input and output directories in Aspose.Cells batch conversion script
+// Tags: parallel Excel to PDF conversion Aspose.Cells | batch workbook conversion .NET | multithreaded Excel file processing C# | folder based Excel to PDF conversion | Aspose.Cells license loading console
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-namespace ExcelToPdfBatch
+namespace BatchExcelToPdf
 {
-    // The sample lists Excel file paths, creates an output folder, and uses Parallel.ForEach with a degree of parallelism equal to the processor count to load each workbook via Aspose.Cells and save it as a PDF. It logs successes and errors for each file and reports when the batch conversion is complete.
+    // The program scans a given input directory (recursively) for Excel files (.xls, .xlsx, .xlsm, .xlsb), optionally loads an Aspose.Cells license, and uses Parallel.ForEach with a degree of parallelism equal to the processor count to convert each workbook to PDF. It sets the workbook's FileName, applies PdfSaveOptions (OnePagePerSheet = true, PdfA1b compliance), saves the PDF to an output folder, and logs success or error messages.
     class Program
     {
         static void Main(string[] args)
         {
-            // Example: list of Excel files to convert.
-            // In a real scenario, you might read these from a directory or an input source.
-            List<string> excelFiles = new List<string>
+            // Determine input and output directories
+            string inputDir = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "Input");
+            string outputDir = args.Length > 1 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "Output");
+
+            // Validate input directory
+            if (!Directory.Exists(inputDir))
             {
-                @"C:\Input\Report1.xlsx",
-                @"C:\Input\Report2.xls",
-                @"C:\Input\Report3.xlsx"
-                // Add more file paths as needed.
-            };
+                Console.Error.WriteLine($"Input directory does not exist: {inputDir}");
+                return;
+            }
 
-            // Destination folder for PDF files.
-            string outputFolder = @"C:\Output\PDFs";
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputDir);
 
-            // Ensure the output directory exists.
-            Directory.CreateDirectory(outputFolder);
+            // Optional: Load Aspose.Cells license if a license file is present
+            LoadLicenseIfExists();
 
-            // Use Parallel.ForEach to process files concurrently.
-            ParallelOptions parallelOptions = new ParallelOptions
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+
+            // Gather all Excel files recursively
+            var excelFiles = Directory.EnumerateFiles(inputDir, "*.*", SearchOption.AllDirectories)
+                                      .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                                      .ToList();
+
+            if (!excelFiles.Any())
             {
-                // Adjust the degree of parallelism based on the environment.
-                // Setting it to Environment.ProcessorCount is a common choice.
+                Console.WriteLine("No Excel files found to process.");
+                return;
+            }
+
+            Console.WriteLine($"Found {excelFiles.Count} Excel file(s). Starting conversion...");
+
+            // Parallel conversion
+            var parallelOptions = new ParallelOptions
+            {
                 MaxDegreeOfParallelism = Environment.ProcessorCount
             };
 
@@ -43,26 +59,56 @@ namespace ExcelToPdfBatch
             {
                 try
                 {
-                    // Load the Excel workbook.
-                    Workbook workbook = new Workbook(excelPath);
+                    // Load workbook
+                    var workbook = new Workbook(excelPath);
+                    // Set FileName property for external references (if any)
+                    workbook.FileName = excelPath;
 
-                    // Determine the output PDF file name.
-                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(excelPath);
-                    string pdfPath = Path.Combine(outputFolder, fileNameWithoutExt + ".pdf");
+                    // Prepare output PDF path
+                    string pdfFileName = Path.GetFileNameWithoutExtension(excelPath) + ".pdf";
+                    string pdfPath = Path.Combine(outputDir, pdfFileName);
 
-                    // Save the workbook as PDF.
-                    workbook.Save(pdfPath, SaveFormat.Pdf);
+                    // Configure PDF save options (example: one page per sheet)
+                    var pdfOptions = new PdfSaveOptions
+                    {
+                        OnePagePerSheet = true,
+                        Compliance = PdfCompliance.PdfA1b // optional compliance setting
+                    };
 
-                    Console.WriteLine($"Successfully converted: {excelPath} -> {pdfPath}");
+                    // Save as PDF
+                    workbook.Save(pdfPath, pdfOptions);
+
+                    Console.WriteLine($"[SUCCESS] Converted: {excelPath} -> {pdfPath}");
                 }
                 catch (Exception ex)
                 {
-                    // Log the error; in production you might write to a log file.
-                    Console.Error.WriteLine($"Error converting '{excelPath}': {ex.Message}");
+                    Console.Error.WriteLine($"[ERROR] Failed to convert '{excelPath}'. Exception: {ex.Message}");
                 }
             });
 
             Console.WriteLine("Batch conversion completed.");
+        }
+
+        private static void LoadLicenseIfExists()
+        {
+            try
+            {
+                string licensePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Aspose.Cells.lic");
+                if (File.Exists(licensePath))
+                {
+                    var license = new License();
+                    license.SetLicense(licensePath);
+                    Console.WriteLine("Aspose.Cells license loaded successfully.");
+                }
+                else
+                {
+                    Console.WriteLine("License file not found. Running in evaluation mode.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to load Aspose.Cells license. Exception: {ex.Message}");
+            }
         }
     }
 }

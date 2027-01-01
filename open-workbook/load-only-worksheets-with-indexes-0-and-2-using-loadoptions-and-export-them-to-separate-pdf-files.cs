@@ -1,75 +1,70 @@
-// Title: Export only worksheets 0 and 2 from an Excel workbook to separate PDF files using Aspose.Cells for .NET
-// Common Searches: C# how to save selected Excel worksheets as individual PDF files with Aspose.Cells | Aspose.Cells export specific sheet indexes to PDF in .NET | Create temporary workbook with one sheet and convert to PDF using Aspose.Cells | Load only certain worksheets from Excel and generate separate PDFs using Aspose.Cells | Aspose.Cells PDFSaveOptions OnePagePerSheet example C#
-// Tags: export worksheet by index to PDF Aspose.Cells | OnePagePerSheet PDFSaveOptions usage | add copy of worksheet to temporary workbook | validate sheet index range Aspose.Cells | C# generate individual PDF files from Excel sheets
+// Title: C# – Load only worksheets 0 and 2 with Aspose.Cells LoadOptions and save each as a separate PDF
+// Common Searches: Aspose.Cells C# load workbook and export only sheet index 0 to PDF | How to save selected worksheets as individual PDF files using Aspose.Cells in .NET | Using LoadOptions and PdfSaveOptions SheetSet to convert specific Excel sheets to PDF in C# | C# example for exporting multiple specific sheets from an XLSX to separate PDFs with Aspose.Cells | Aspose.Cells selective sheet export PDF C# LoadFormat Xlsx code sample
+// Tags: LoadOptions for selective worksheet loading | PdfSaveOptions SheetSet for single-sheet PDF export | C# Aspose.Cells export chosen sheets to PDF | convert specific Excel sheet indexes to PDF | Aspose.Cells partial workbook to PDF
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The C# program verifies the source Excel file, loads it with Aspose.Cells, selects worksheets at indexes 0 and 2, copies each into a temporary workbook, configures PdfSaveOptions with OnePagePerSheet enabled, and saves each sheet as a separate PDF (Sheet0.pdf, Sheet2.pdf). It includes index range checks and exception handling for robust execution.
-class Program
+namespace AsposeCellsLoadSpecificSheetsToPdf
 {
-    static void Main()
+    // The sample loads an XLSX workbook using Aspose.Cells LoadOptions, checks for worksheets at indexes 0 and 2, and for each valid index creates a PdfSaveOptions with a SheetSet that contains only that sheet. Each selected worksheet is then saved as an individual PDF file named "Sheet_{index}.pdf", with error handling for missing files and out‑of‑range indexes.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source Excel file
-            const string inputPath = "input.xlsx";
+            // Path to the source workbook. Adjust the file name/path as needed.
+            const string inputFile = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Verify that the input file exists.
+            if (!System.IO.File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: Input file \"{inputFile}\" not found.");
                 return;
             }
 
-            // Load the entire workbook (no custom filter needed)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define which worksheet indexes should be exported to PDF
-            int[] targetSheets = new int[] { 0, 2 };
-
-            foreach (int sheetIndex in targetSheets)
+            try
             {
-                // Ensure the requested sheet index is within the workbook range
-                if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                // Create LoadOptions. Here we explicitly set the format to Xlsx,
+                // but you can adjust the format based on your source file type.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // Load the workbook using the specified LoadOptions.
+                Workbook workbook = new Workbook(inputFile, loadOptions);
+                Console.WriteLine($"Workbook loaded successfully. Total sheets: {workbook.Worksheets.Count}");
+
+                // Define the indexes of the worksheets we want to export.
+                int[] targetSheetIndexes = { 0, 2 };
+
+                foreach (int sheetIndex in targetSheetIndexes)
                 {
-                    Console.WriteLine($"Warning: Sheet index {sheetIndex} is out of range.");
-                    continue;
-                }
+                    // Validate the sheet index.
+                    if (sheetIndex < 0 || sheetIndex >= workbook.Worksheets.Count)
+                    {
+                        Console.WriteLine($"Warning: Sheet index {sheetIndex} is out of range. Skipping.");
+                        continue;
+                    }
 
-                try
-                {
-                    string pdfFileName = $"Sheet{sheetIndex}.pdf";
-
-                    // Create a temporary workbook containing only the selected sheet
-                    Workbook tempWb = new Workbook();
-                    tempWb.Worksheets.Clear();
-
-                    // Add a copy of the selected worksheet by name (correct overload)
-                    string sheetName = workbook.Worksheets[sheetIndex].Name;
-                    tempWb.Worksheets.AddCopy(sheetName);
-
-                    // Configure PDF save options
+                    // Prepare PDF save options with a SheetSet that includes only the current sheet.
                     PdfSaveOptions pdfOptions = new PdfSaveOptions
                     {
-                        OnePagePerSheet = true
+                        // SheetSet constructor that accepts an array of zero‑based sheet indexes.
+                        SheetSet = new SheetSet(new int[] { sheetIndex })
                     };
 
-                    // Save the selected worksheet as a PDF
-                    tempWb.Save(pdfFileName, pdfOptions);
-                    Console.WriteLine($"Saved sheet {sheetIndex} to '{pdfFileName}'.");
-                }
-                catch (Exception exSheet)
-                {
-                    Console.WriteLine($"Failed to save sheet {sheetIndex}: {exSheet.Message}");
+                    // Define the output PDF file name.
+                    string outputPdf = $"Sheet_{sheetIndex}.pdf";
+
+                    // Save the selected sheet to PDF.
+                    workbook.Save(outputPdf, pdfOptions);
+                    Console.WriteLine($"Sheet {sheetIndex} saved to \"{outputPdf}\".");
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

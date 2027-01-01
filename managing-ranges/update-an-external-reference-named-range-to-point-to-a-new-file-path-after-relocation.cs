@@ -1,64 +1,110 @@
-// Title: Update an external named range to point to a new workbook file path using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells change external named range reference after moving source workbook | How to set RefersTo property for an external named range to a new file location in Aspose.Cells | Aspose.Cells update external range path programmatically in .NET | Modify external named range sheet and address with new workbook path using Aspose.Cells C# | Relocate external data source for a named range in an Excel file with Aspose.Cells
-// Tags: Aspose.Cells external named range update | C# RefersTo property external workbook | change external reference path Aspose.Cells | update named range external file location .NET | modify external range address Aspose.Cells
+// Title: How to update external linked named ranges to a new file path with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells change external link datasource for all linked workbooks | Update named range RefersTo that points to external file after moving the source file using Aspose.Cells | Replace external file path in Excel workbook external links and named ranges with Aspose.Cells | Aspose.Cells .NET update external references in workbook after relocating source file | Programmatically modify external link DataSource and named range reference in Excel using C#
+// Tags: Aspose.Cells external link source update | C# external named range RefersTo adjustment | Excel workbook external path replacement Aspose.Cells | manage ExternalLinkCollection with Aspose.Cells | update RefersTo property for external references C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads a workbook, retrieves an external named range, builds a new reference string that points to a different external workbook, sheet, and cell range, assigns this string to the named range's RefersTo property, and saves the workbook.
-class UpdateExternalReference
+namespace UpdateExternalReference
 {
-    static void Main()
+    // The sample program validates input arguments, loads a workbook, updates each external link's DataSource to a new file path, scans all named ranges for bracketed external references, replaces the old file name while preserving sheet references, and saves the modified workbook with an '_updated' suffix.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the workbook that contains the external named range
-            string workbookPath = @"C:\Data\MyWorkbook.xlsx";
-
-            // Verify that the workbook exists
-            if (!File.Exists(workbookPath))
+            // Validate arguments
+            if (args.Length < 2)
             {
-                Console.WriteLine($"Workbook not found: {workbookPath}");
+                Console.WriteLine("Usage: UpdateExternalReference.exe <workbookPath> <newExternalFilePath>");
                 return;
             }
 
-            // New external file path that the named range should point to
-            string newExternalFilePath = @"C:\Data\NewFolder\ExternalData.xlsx";
+            string workbookPath = args[0];
+            string newExternalPath = args[1];
 
-            // Name of the external named range to update
-            string externalRangeName = "MyExternalRange";
-
-            // Load the workbook
-            Workbook wb = new Workbook(workbookPath);
-
-            // Find the named range by name
-            Name namedRange = wb.Worksheets.Names[externalRangeName];
-
-            if (namedRange != null)
+            if (!File.Exists(workbookPath))
             {
-                // Build the new reference string.
-                // Format: '[C:\Data\NewFolder\ExternalData.xlsx]Sheet1'!$A$1:$B$10
-                string newSheetName = "Sheet1";               // target sheet in the external workbook
-                string newAddress = "$A$1:$B$10";             // target address in the external workbook
-                string newRef = $"'[${newExternalFilePath}]{newSheetName}'!{newAddress}";
-
-                // Update the reference of the named range
-                namedRange.RefersTo = newRef;
-
-                Console.WriteLine($"Named range '{externalRangeName}' updated to reference: {newRef}");
-            }
-            else
-            {
-                Console.WriteLine($"Named range '{externalRangeName}' not found.");
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
 
-            // Save the workbook
-            wb.Save(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            if (!File.Exists(newExternalPath))
+            {
+                Console.WriteLine($"Warning: New external file '{newExternalPath}' does not exist. The path will still be written to the workbook.");
+            }
+
+            try
+            {
+                // Load the workbook
+                using (Workbook workbook = new Workbook(workbookPath))
+                {
+                    // ------------------------------------------------------------
+                    // 1. Update all external links in the workbook
+                    // ------------------------------------------------------------
+                    ExternalLinkCollection externalLinks = workbook.Worksheets.ExternalLinks;
+                    if (externalLinks != null && externalLinks.Count > 0)
+                    {
+                        Console.WriteLine($"Found {externalLinks.Count} external link(s). Updating their DataSource...");
+
+                        for (int i = 0; i < externalLinks.Count; i++)
+                        {
+                            ExternalLink link = externalLinks[i];
+                            Console.WriteLine($"  Original link [{i}]: {link.DataSource}");
+                            link.DataSource = newExternalPath;
+                            Console.WriteLine($"  Updated link [{i}]: {link.DataSource}");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("No external links were found in the workbook.");
+                    }
+
+                    // ------------------------------------------------------------
+                    // 2. Update named ranges that reference the external file
+                    // ------------------------------------------------------------
+                    Console.WriteLine("Scanning named ranges for external references...");
+                    foreach (Name namedRange in workbook.Worksheets.Names)
+                    {
+                        // A typical external reference contains '[' and ']'
+                        if (!string.IsNullOrEmpty(namedRange.RefersTo) && namedRange.RefersTo.Contains("[") && namedRange.RefersTo.Contains("]"))
+                        {
+                            // Extract the old file name inside the brackets
+                            int startBracket = namedRange.RefersTo.IndexOf('[');
+                            int endBracket = namedRange.RefersTo.IndexOf(']');
+                            if (startBracket >= 0 && endBracket > startBracket)
+                            {
+                                string oldFileName = namedRange.RefersTo.Substring(startBracket + 1, endBracket - startBracket - 1);
+                                string newFileName = Path.GetFileName(newExternalPath);
+
+                                // Replace only the file name part, keep any sheet reference intact
+                                string updatedRefersTo = namedRange.RefersTo.Replace(oldFileName, newFileName);
+
+                                Console.WriteLine($"  Updating named range '{namedRange.Text}':");
+                                Console.WriteLine($"    Old RefersTo: {namedRange.RefersTo}");
+                                Console.WriteLine($"    New RefersTo: {updatedRefersTo}");
+
+                                namedRange.RefersTo = updatedRefersTo;
+                            }
+                        }
+                    }
+
+                    // ------------------------------------------------------------
+                    // 3. Save the modified workbook
+                    // ------------------------------------------------------------
+                    string outputDirectory = Path.GetDirectoryName(workbookPath);
+                    string outputFileName = Path.GetFileNameWithoutExtension(workbookPath) + "_updated" + Path.GetExtension(workbookPath);
+                    string outputPath = Path.Combine(outputDirectory, outputFileName);
+
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

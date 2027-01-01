@@ -1,32 +1,49 @@
-// Title: Auto‑fit an Excel column and then set a precise pixel width with SetColumnWidthPixel in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells auto fit column then set exact pixel width | SetColumnWidthPixel after AutoFitColumn example in .NET | How to fine‑tune Excel column width to 150 pixels using Aspose.Cells | Adjust column width in pixels after auto‑fit with Aspose.Cells C# | Aspose.Cells precise column sizing using SetColumnWidthPixel method
-// Tags: auto-fit column Aspose.Cells | SetColumnWidthPixel method | pixel‑exact column width Excel | C# column width fine‑tuning Aspose | Excel workbook column sizing .NET
+// Title: How to auto‑fit an Excel column and then set an exact pixel width with Cells.SetColumnWidthPixel in C# (Aspose.Cells)
+// Common Searches: C# Aspose.Cells set column width in pixels after AutoFitColumn | How to fine‑tune Excel column width to 200 pixels using Aspose.Cells for .NET | Aspose.Cells .NET precise column width control with SetColumnWidthPixel | AutoFitColumn then adjust column width by pixels in a C# workbook | Set exact pixel column width in generated Excel file using Aspose.Cells
+// Tags: auto‑fit column pixel adjustment Aspose.Cells | SetColumnWidthPixel method usage | exact pixel column width C# | Excel column width fine‑tuning Aspose | column width precision .NET
 
+using System;
 using Aspose.Cells;
 
-// Creates a workbook, adds data to column A, auto‑fits the column, then fine‑tunes its width to an exact pixel value (e.g., 150 px) using SetColumnWidthPixel, and saves the file.
-class Program
+namespace ColumnWidthFineTuneDemo
 {
-    static void Main()
+    // The example creates a workbook, auto‑fits column A based on its content, then uses Cells.SetColumnWidthPixel to set the column width to an exact pixel value (e.g., 200 px), and finally saves the file as an XLSX document.
+    class Program
     {
-        // Create a new workbook (lifecycle rule)
-        var workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Get the first worksheet
-        var sheet = workbook.Worksheets[0];
+                // Populate some data in column A (index 0) with varying lengths
+                worksheet.Cells["A1"].PutValue("Short");
+                worksheet.Cells["A2"].PutValue("A medium length text");
+                worksheet.Cells["A3"].PutValue("A very long piece of text that will cause the column to expand significantly after auto‑fit.");
 
-        // Sample data in column A (index 0)
-        sheet.Cells["A1"].PutValue("Header");
-        sheet.Cells["A2"].PutValue("This is a long piece of text that will trigger auto‑fit.");
-        sheet.Cells["A3"].PutValue("Short");
+                // Auto‑fit the column based on the current content
+                worksheet.AutoFitColumn(0);
 
-        // Auto‑fit column A to fit its content
-        sheet.AutoFitColumn(0);
+                // Retrieve the width after auto‑fit (in characters) for information
+                double widthAfterAutoFit = worksheet.Cells.GetColumnWidth(0);
+                Console.WriteLine($"Column A width after AutoFitColumn: {widthAfterAutoFit} characters.");
 
-        // Fine‑tune the width of column A to an exact pixel value (e.g., 150 pixels)
-        sheet.Cells.SetColumnWidthPixel(0, 150);
+                // Fine‑tune the column width to an exact pixel value (e.g., 200 pixels)
+                // Use Cells.SetColumnWidthPixel to set width in pixel units.
+                worksheet.Cells.SetColumnWidthPixel(0, 200);
+                Console.WriteLine("Column A width set to 200 pixels using Cells.SetColumnWidthPixel.");
 
-        // Save the workbook (lifecycle rule)
-        workbook.Save("AutoFitFineTuned.xlsx");
+                // Save the workbook to verify the result
+                string outputPath = "ColumnWidthFineTuneDemo.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+        }
     }
 }

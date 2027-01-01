@@ -1,37 +1,54 @@
-// Title: How to add a thick left border and light‑blue fill to a cell with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set thick left border on a single cell | C# apply light blue solid background to a specific cell using Aspose.Cells | Styling a cell with border and fill in Aspose.Cells .NET example | Create custom cell style with left border and background color in Aspose.Cells | Set cell style programmatically in Aspose.Cells workbook C#
-// Tags: left border styling Aspose.Cells | solid light blue fill Aspose.Cells | cell style definition Aspose.Cells | border with fill Aspose.Cells | save workbook with styled cell Aspose.Cells
-
-using Aspose.Cells;
+using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The example creates a workbook, defines a style that adds a thick left border and a light‑blue solid background, applies the style to cell A1, and saves the file as StyledCell.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-        // Access the target cell (e.g., A1)
-        Cell cell = sheet.Cells["A1"];
+            // Create a new style object
+            Style style = workbook.CreateStyle();
 
-        // Create a new style
-        Style style = workbook.CreateStyle();
+            // ---------- Configure the left border ----------
+            // Set the left border line style to Thick and a dark blue color
+            style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
+            style.Borders[BorderType.LeftBorder].Color = Color.DarkBlue;
 
-        // Apply a thick left border
-        style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
-        style.Borders[BorderType.LeftBorder].Color = Color.Black;
+            // ---------- Configure the background fill ----------
+            // Use a solid fill pattern with a light blue foreground color
+            style.Pattern = BackgroundType.Solid;
+            style.ForegroundColor = Color.LightBlue;
 
-        // Set a light blue background fill
-        style.ForegroundColor = Color.LightBlue;
-        style.Pattern = BackgroundType.Solid;
+            // ---------- Define which parts of the style should be applied ----------
+            // Apply border settings and cell shading (background) settings
+            StyleFlag flag = new StyleFlag
+            {
+                Borders = true,
+                CellShading = true
+            };
 
-        // Apply the style to the cell
-        cell.SetStyle(style);
+            // Apply the style to cell A1
+            Cell targetCell = cells["A1"];
+            targetCell.PutValue("Styled Cell");
+            targetCell.SetStyle(style, flag);
 
-        // Save the workbook
-        workbook.Save("StyledCell.xlsx");
+            // Save the workbook
+            string outputPath = "StyledCell.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during processing
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

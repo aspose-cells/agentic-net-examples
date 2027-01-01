@@ -1,96 +1,117 @@
-// Title: Insert a Year‑Over‑Year Growth % calculated column into an Excel sheet with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add calculated column for YoY growth percentage | How to compute year over year sales increase using SUMIFS in Aspose.Cells | Generate dynamic YoY growth formula in an Excel workbook with .NET | Apply percentage number format to a new column using Aspose.Cells | Create a YoY growth column based on previous year sales in C#
-// Tags: Aspose.Cells insert YoY growth field | C# SUMIFS previous year sales formula | Excel percentage style Aspose.Cells | dynamic Excel formula generation .NET | custom worksheet column addition Aspose.Cells
+// Title: Add a Year‑over‑Year growth calculated field to an Aspose.Cells pivot table using C#
+// Common Searches: how to add a calculated field for YoY growth in an Aspose.Cells pivot table using C# | Aspose.Cells C# example for year over year percentage calculation in pivot tables | C# code to format a pivot table calculated field as a percentage with Aspose.Cells | refresh pivot cache after adding a calculated field in Aspose.Cells for .NET | create a pivot table from a dynamic data range and add YoY growth field using Aspose.Cells
+// Tags: Aspose.Cells calculated field growth | pivot table percentage number format C# | pivot cache refresh Aspose.Cells | dynamic source range for pivot Aspose.Cells | C# create pivot table from workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Pivot;
 
-namespace YoYGrowthApp
+// The example checks for a source workbook, creates sample product‑year‑sales data if missing, loads the workbook, defines a dynamic data range, adds a new worksheet, creates a pivot table with Product rows, Year columns, and Sales values, then adds a calculated field named YoYGrowth using the formula ('Sales' - PrevYearSales) / PrevYearSales, formats this field as a percentage with two decimal places, refreshes the pivot cache, recalculates the pivot data, and saves the result to a new XLSX file.
+class Program
 {
-    // The example shows how to add a "YoY Growth %" column to the first worksheet of a workbook, build a SUMIFS formula that fetches the prior year's sales for each product, wrap the calculation with IFERROR, and format the result as a percentage with two decimal places using Aspose.Cells for .NET.
-    public class YoYGrowthCalculator
+    static void Main()
     {
-        // Adds a calculated column "YoY Growth %" to the first worksheet.
-        public static void AddYoYGrowth(Workbook workbook)
+        try
         {
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            // Path to the source data workbook
+            string dataPath = "data.xlsx";
 
-            int lastRow = cells.MaxDataRow; // zero‑based index
-
-            // Header for the new column (D)
-            cells[0, 3].PutValue("YoY Growth %");
-
-            // Build formulas for each data row
-            for (int row = 1; row <= lastRow; row++)
+            // Ensure the source workbook exists; if not, create sample data
+            if (!File.Exists(dataPath))
             {
-                string productCell = cells[row, 0].Name; // e.g., A2
-                string yearCell = cells[row, 1].Name;    // e.g., B2
-                string salesCell = cells[row, 2].Name;   // e.g., C2
-
-                string sumRange = "$C:$C";
-                string productRange = "$A:$A";
-                string yearRange = "$B:$B";
-
-                // SUMIFS to get previous year's sales for the same product
-                string prevYearSales = $"SUMIFS({sumRange}, {productRange}, {productCell}, {yearRange}, {yearCell}-1)";
-
-                // Complete formula with IFERROR
-                string formula = $"IFERROR(({salesCell}-{prevYearSales})/{prevYearSales},0)";
-
-                cells[row, 3].Formula = formula;
+                CreateSampleDataWorkbook(dataPath);
+                Console.WriteLine($"Sample data workbook created at '{dataPath}'.");
             }
 
-            // Format the new column as percentage with two decimal places
-            Style style = workbook.CreateStyle();
-            style.Number = 10; // 0.00%
-            StyleFlag flag = new StyleFlag { NumberFormat = true };
-            cells.CreateRange(1, 3, lastRow, 1).ApplyStyle(style, flag);
+            // Load the workbook containing product, year, and sales data
+            Workbook workbook = new Workbook(dataPath);
+            Worksheet dataSheet = workbook.Worksheets[0];
+            Cells cells = dataSheet.Cells;
+
+            // Define the source range for the pivot table (including headers)
+            int lastRow = cells.MaxDataRow + 1; // MaxDataRow is zero‑based
+            string sourceRange = $"A1:C{lastRow}";
+
+            // Add a new worksheet to host the pivot table
+            Worksheet pivotSheet = workbook.Worksheets.Add("Pivot");
+
+            // Destination cell for the pivot table (A3 => row 2, column 0, zero‑based)
+            int destRow = 2;
+            int destColumn = 0;
+
+            // Create the pivot table using the recommended overload
+            PivotTableCreateOptions options = new PivotTableCreateOptions
+            {
+                IsXlsClassic = true // preserve classic behavior
+            };
+            PivotTable pivotTable = pivotSheet.PivotTables.Add(sourceRange, destRow, destColumn, options);
+
+            // Add fields to the pivot table
+            pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivotTable.AddFieldToArea(PivotFieldType.Column, "Year");
+            pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+            // Add a calculated field for Year‑over‑Year growth percentage
+            string calcFieldName = "YoYGrowth";
+            string calcFormula = "=('Sales' - PrevYearSales) / PrevYearSales";
+            pivotTable.AddCalculatedField(calcFieldName, calcFormula);
+
+            // Format the calculated field as a percentage with two decimal places
+            PivotField growthField = pivotTable.DataFields[calcFieldName];
+            growthField.NumberFormat = "0.00%";
+
+            // Refresh the pivot cache and calculate the pivot data
+            pivotTable.PivotCache.Refresh();
+            pivotTable.CalculateData();
+
+            // Save the workbook with the new pivot table
+            string outputPath = "PivotYoYGrowth.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Pivot table with YoY growth saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 
-    class Program
+    /// <param name="path">File path where the workbook will be saved.</param>
+    private static void CreateSampleDataWorkbook(string path)
     {
-        static void Main(string[] args)
+        try
         {
-            string inputPath = "Input.xlsx";
-            string outputPath = "Output.xlsx";
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells c = ws.Cells;
 
-            try
+            // Headers
+            c["A1"].PutValue("Product");
+            c["B1"].PutValue("Year");
+            c["C1"].PutValue("Sales");
+
+            // Sample data for two years (2020 and 2021) and three products
+            string[] products = { "Apple", "Banana", "Cherry" };
+            int[] years = { 2020, 2021 };
+            Random rnd = new Random();
+
+            int row = 1; // zero‑based index; row 1 corresponds to Excel row 2
+            foreach (int year in years)
             {
-                // Ensure input file exists; create a sample if missing
-                if (!File.Exists(inputPath))
+                foreach (string product in products)
                 {
-                    Workbook sample = new Workbook();
-                    Worksheet ws = sample.Worksheets[0];
-                    Cells c = ws.Cells;
-
-                    // Header
-                    c[0, 0].PutValue("Product");
-                    c[0, 1].PutValue("Year");
-                    c[0, 2].PutValue("Sales");
-
-                    // Sample data
-                    c[1, 0].PutValue("A"); c[1, 1].PutValue(2020); c[1, 2].PutValue(100);
-                    c[2, 0].PutValue("A"); c[2, 1].PutValue(2021); c[2, 2].PutValue(150);
-                    c[3, 0].PutValue("B"); c[3, 1].PutValue(2020); c[3, 2].PutValue(200);
-                    c[4, 0].PutValue("B"); c[4, 1].PutValue(2021); c[4, 2].PutValue(250);
-
-                    sample.Save(inputPath);
+                    c[row, 0].PutValue(product);
+                    c[row, 1].PutValue(year);
+                    c[row, 2].PutValue(rnd.Next(1000, 5001));
+                    row++;
                 }
-
-                // Load workbook, add YoY growth column, and save result
-                Workbook wb = new Workbook(inputPath);
-                YoYGrowthCalculator.AddYoYGrowth(wb);
-                wb.Save(outputPath);
-
-                Console.WriteLine($"YoY Growth column added. Output saved to '{outputPath}'.");
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+
+            wb.Save(path, SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample data workbook: {ex.Message}");
         }
     }
 }

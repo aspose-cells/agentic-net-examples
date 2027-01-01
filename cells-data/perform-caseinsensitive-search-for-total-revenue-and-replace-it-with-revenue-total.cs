@@ -1,77 +1,54 @@
-// Title: Perform a case‑insensitive find‑and‑replace of the phrase “total revenue” with “Revenue Total” in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: asp.net c# find and replace text in Excel workbook case insensitive Aspose.Cells | replace all occurrences of 'total revenue' in .xlsx with Aspose.Cells C# | how to search cell values containing a phrase and update them using Aspose.Cells | using FindOptions to perform contains search in Excel sheets with Aspose.Cells | regex based case‑insensitive text replacement in Excel cells C# Aspose
-// Tags: case-insensitive find replace Aspose.Cells | Excel workbook text replacement C# | FindOptions contains search Aspose.Cells | regex replace cell values Aspose.Cells | iterate worksheets update text Aspose.Cells
+// Title: Replace text case‑insensitively in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# replace string in workbook without case sensitivity | How to change all occurrences of 'total revenue' to 'Revenue Total' in an XLSX file using Aspose.Cells | C# case‑insensitive find and replace across all worksheets with Aspose.Cells | Replace partial cell text in Excel using ReplaceOptions in Aspose.Cells .NET | Bulk text substitution in .xlsx using Aspose.Cells library
+// Tags: Aspose.Cells ReplaceOptions case-insensitive | Excel workbook text replace C# | bulk find replace Aspose.Cells XLSX | partial cell content replacement .NET | replace string across worksheets Aspose.Cells
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx file with Aspose.Cells, configures FindOptions for a case‑insensitive, contains search on cell values, iterates every worksheet, finds each cell containing the phrase “total revenue”, replaces it with “Revenue Total” using a Regex replace that ignores case, writes the updated string back to the cell, and saves the modified workbook as a new file while handling missing input and runtime errors.
-class Program
+namespace AsposeCellsReplaceDemo
 {
-    static void Main()
+    // The example loads an input.xlsx workbook with Aspose.Cells, configures ReplaceOptions for a case‑insensitive, non‑entire‑cell match, replaces every occurrence of the phrase "total revenue" with "Revenue Total" throughout all worksheets, reports the number of replacements, and saves the modified file as output.xlsx while handling missing files and runtime errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
             const string outputPath = "output.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Text to find (case‑insensitive) and its replacement
-            string searchText = "total revenue";
-            string replaceText = "Revenue Total";
-
-            // Configure find options for a case‑insensitive, contains search in cell values
-            FindOptions findOptions = new FindOptions
-            {
-                LookInType = LookInType.Values,
-                LookAtType = LookAtType.Contains,
-                CaseSensitive = false
-            };
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Find the first matching cell
-                Cell cell = sheet.Cells.Find(searchText, null, findOptions);
-
-                // Loop through all matches
-                while (cell != null)
+                // Verify that the input file exists to avoid FileNotFoundException
+                if (!File.Exists(inputPath))
                 {
-                    // Perform a case‑insensitive replacement within the cell's string value
-                    string originalValue = cell.StringValue;
-                    string newValue = Regex.Replace(
-                        originalValue,
-                        Regex.Escape(searchText),
-                        replaceText,
-                        RegexOptions.IgnoreCase);
-
-                    // Write the updated value back to the cell
-                    cell.PutValue(newValue);
-
-                    // Find the next matching cell starting after the current one
-                    cell = sheet.Cells.Find(searchText, cell, findOptions);
+                    Console.WriteLine($"Input file not found: \"{inputPath}\"");
+                    return;
                 }
-            }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Load the workbook from the input file
+                Workbook workbook = new Workbook(inputPath);
+
+                // Set replace options for case‑insensitive search
+                ReplaceOptions options = new ReplaceOptions
+                {
+                    CaseSensitive = false,
+                    MatchEntireCellContents = false
+                };
+
+                // Perform the replace across the entire workbook
+                int replacedCount = workbook.Replace("total revenue", "Revenue Total", options);
+                Console.WriteLine($"Total occurrences replaced: {replacedCount}");
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

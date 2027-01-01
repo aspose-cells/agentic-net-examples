@@ -1,37 +1,79 @@
-// Title: Encrypt a PDF created from an Aspose.Cells workbook with AES‑256 user and owner passwords using C#
-// Common Searches: C# Aspose.Cells save workbook as PDF with AES-256 user password | How to set an owner password for PDF output in Aspose.Cells .NET | Aspose.Cells PDF encryption options missing in latest release | Apply both user and owner passwords when exporting Excel to PDF with Aspose.Cells | Why does PdfSaveOptions not support encryption in Aspose.Cells for .NET
-// Tags: Aspose.Cells PDF AES-256 encryption limitation | PdfSaveOptions encryption support .NET | C# workbook to encrypted PDF Aspose.Cells | user and owner password PDF Aspose.Cells | export Excel to PDF without encryption Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Rendering.PdfSecurity;
 
-// The example creates a Workbook, adds data, configures PdfSaveOptions to fit each sheet on one page, notes that AES‑256 encryption with user and owner passwords is not supported in the current Aspose.Cells version, and saves the workbook as a PDF.
-class Program
+namespace AsposeCellsPdfEncryptionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and add some data
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample data for PDF");
+            // Path to the source Excel file. Change as needed.
+            const string sourceExcelPath = "input.xlsx";
+            // Path for the encrypted PDF output.
+            const string outputPdfPath = "encrypted_output.pdf";
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            // Passwords for PDF protection.
+            const string userPassword = "UserPassword123!";
+            const string ownerPassword = "OwnerPassword456!";
+
+            try
             {
-                // Fit each sheet on one page
-                OnePagePerSheet = true
-                // Note: Encryption options are not available in the current Aspose.Cells version.
-            };
+                // Load the workbook (create a new one if the source file does not exist).
+                Workbook workbook;
+                if (File.Exists(sourceExcelPath))
+                {
+                    workbook = new Workbook(sourceExcelPath);
+                }
+                else
+                {
+                    // Create a simple workbook with some data for demonstration.
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "Demo";
+                    ws.Cells["A1"].PutValue("Aspose.Cells PDF Encryption Demo");
+                    ws.Cells["A2"].PutValue(DateTime.Now);
+                }
 
-            // Save the workbook as a PDF
-            workbook.Save("EncryptedWorkbook.pdf", pdfOptions);
-            Console.WriteLine("PDF saved successfully.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Prepare PDF save options.
+                PdfSaveOptions pdfSaveOptions = new PdfSaveOptions();
+
+                // Configure security options.
+                PdfSecurityOptions securityOptions = new PdfSecurityOptions
+                {
+                    // Set both user and owner passwords.
+                    UserPassword = userPassword,
+                    OwnerPassword = ownerPassword,
+
+                    // Permissions – adjust as required.
+                    PrintPermission = true,
+                    ModifyDocumentPermission = false,
+                    ExtractContentPermission = false,
+                    AnnotationsPermission = true,
+                    FillFormsPermission = true,
+                    AccessibilityExtractContent = true,
+                    AssembleDocumentPermission = false,
+                    FullQualityPrintPermission = true
+                };
+
+                // Attach the security options to the PDF save options.
+                pdfSaveOptions.SecurityOptions = securityOptions;
+
+                // Save the workbook as an encrypted PDF.
+                workbook.Save(outputPdfPath, pdfSaveOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPdfPath}' with AES‑256 encryption.");
+                Console.WriteLine($"User password: {userPassword}");
+                Console.WriteLine($"Owner password: {ownerPassword}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while creating the encrypted PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

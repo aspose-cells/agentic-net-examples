@@ -1,43 +1,57 @@
-// Title: Retrieve each worksheet's paper width and height and store them in a C# dictionary with Aspose.Cells
-// Common Searches: Aspose.Cells get paper size of every worksheet in a workbook C# | C# loop through worksheets and read PageSetup PaperWidth and PaperHeight | store worksheet page dimensions in a dictionary using Aspose.Cells | extract sheet paper dimensions from an Excel file with Aspose.Cells .NET | read worksheet print layout size via Aspose.Cells PageSetup properties
-// Tags: Aspose.Cells worksheet page setup dimensions | C# dictionary of sheet paper sizes | iterate workbook worksheets Aspose.Cells | read PaperWidth PaperHeight Aspose.Cells | collect worksheet print dimensions .NET
-
 using System;
 using System.Collections.Generic;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, creates a Dictionary keyed by worksheet name, iterates through all worksheets, accesses each sheet's PageSetup to obtain PaperWidth and PaperHeight (in points), stores these values as a tuple in the dictionary, and then outputs the collected dimensions.
-class Program
+namespace WorksheetPaperSizeCollector
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Dictionary to hold sheet name as key and its paper width & height as value
-        var sheetPaperSizes = new Dictionary<string, (double Width, double Height)>();
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Access the PageSetup of the current worksheet
-            PageSetup pageSetup = sheet.PageSetup;
+            // Path to the Excel file. Use first command‑line argument if supplied, otherwise default.
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Retrieve paper width and height (in points)
-            double width = pageSetup.PaperWidth;
-            double height = pageSetup.PaperHeight;
+            if (!System.IO.File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: File not found – {workbookPath}");
+                return;
+            }
 
-            // Store the values in the dictionary using the sheet name as the key
-            sheetPaperSizes[sheet.Name] = (width, height);
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Dictionary to hold sheet name -> (paper width, paper height).
+                // Width and height are expressed in points (the unit used by Aspose.Cells PageSetup).
+                Dictionary<string, Tuple<double, double>> sheetPaperSizes = new Dictionary<string, Tuple<double, double>>();
+
+                // Iterate through all worksheets.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Access the PageSetup object for the current worksheet.
+                    PageSetup pageSetup = sheet.PageSetup;
+
+                    // PaperWidth and PaperHeight are double values representing the size in points.
+                    // If the properties are not set explicitly, they return the default values for the selected PaperSize.
+                    double width = pageSetup.PaperWidth;
+                    double height = pageSetup.PaperHeight;
+
+                    sheetPaperSizes[sheet.Name] = Tuple.Create(width, height);
+                }
+
+                // Output the collected information.
+                Console.WriteLine("Worksheet Paper Sizes (Width x Height in points):");
+                foreach (var kvp in sheetPaperSizes)
+                {
+                    Console.WriteLine($"- {kvp.Key}: {kvp.Value.Item1} x {kvp.Value.Item2}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
-
-        // Example usage: print collected paper sizes
-        foreach (var kvp in sheetPaperSizes)
-        {
-            Console.WriteLine($"Sheet: {kvp.Key}, Width: {kvp.Value.Width}, Height: {kvp.Value.Height}");
-        }
-
-        // (Optional) Save the workbook if any modifications were made
-        // workbook.Save("output.xlsx");
     }
 }

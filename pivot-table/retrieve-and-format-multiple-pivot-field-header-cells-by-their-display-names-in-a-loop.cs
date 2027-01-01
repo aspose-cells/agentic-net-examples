@@ -1,92 +1,122 @@
-// Title: Format pivot table header row and column with red bold font and yellow background using Aspose.Cells for .NET
-// Common Searches: how to change pivot table header font color and background in Aspose.Cells C# | apply custom style to first row and first column of a pivot table using Aspose.Cells .NET | loop through PivotTable.TableRange1 to style header cells in C# | set red bold text for Excel pivot field headers with Aspose.Cells API | format pivot table row and column headers programmatically in .NET workbook
-// Tags: Aspose.Cells pivot table header styling | C# apply cell style to PivotTable headers | Excel pivot field header formatting Aspose | PivotTable.TableRange1 iteration for styling | custom red bold yellow background style Aspose.Cells
+// Title: How to format multiple pivot table header cells by display name in a loop using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells get pivot table header cell by display name | Loop through pivot field display names and apply style with Aspose.Cells | Format pivot table row and column captions using Aspose.Cells .NET | Set background color and bold font for pivot table headers in C# | Programmatically retrieve and style pivot table header cells Aspose.Cells
+// Tags: pivot header cell retrieval Aspose.Cells | style pivot table captions C# | loop over pivot fields for formatting .NET | apply background color to pivot headers Aspose.Cells | bold font for pivot field display names C#
 
 using System;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot;   // Required for PivotTable and PivotField classes
+using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, accesses the first worksheet's pivot table, creates a style with red bold font and yellow background, and iterates over the pivot table's TableRange1 to apply the style to the header row and header column before saving the updated file.
-class PivotHeaderFormatter
+namespace AsposeCellsPivotDemo
 {
-    static void Main()
+    // The example creates a workbook, adds sample data, builds a pivot table, assigns custom display names to row, column, and data fields, then loops through those display names, retrieves each header cell with GetCellByDisplayName, applies a light‑blue solid background and bold dark‑blue font, and saves the result as an Excel file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {Path.GetFullPath(inputPath)}");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Assume the first worksheet contains the pivot table
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one pivot table
-            if (sheet.PivotTables.Count == 0)
-            {
-                Console.WriteLine("No pivot tables found in the worksheet.");
-                return;
-            }
-
-            // Get the first pivot table
-            PivotTable pivotTable = sheet.PivotTables[0];
-
-            // Create a style for the header cells
-            Style headerStyle = workbook.CreateStyle();
-            headerStyle.Font.Color = Color.Red;          // Red font color
-            headerStyle.Font.IsBold = true;              // Bold text
-            headerStyle.ForegroundColor = Color.Yellow; // Yellow background
-            headerStyle.Pattern = BackgroundType.Solid;
-
-            // Get the overall area of the pivot table (use TableRange1)
-            CellArea tableArea = pivotTable.TableRange1;
-
-            // Apply style to the first row (column headers)
-            for (int col = tableArea.StartColumn; col <= tableArea.EndColumn; col++)
-            {
-                Cell cell = sheet.Cells[tableArea.StartRow, col];
-                cell.SetStyle(headerStyle);
-            }
-
-            // Apply style to the first column (row headers)
-            for (int row = tableArea.StartRow; row <= tableArea.EndRow; row++)
-            {
-                Cell cell = sheet.Cells[row, tableArea.StartColumn];
-                cell.SetStyle(headerStyle);
-            }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
             try
             {
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // 2. Populate sample data for the pivot table
+                // Header row
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Region");
+                cells["C1"].PutValue("Sales");
+
+                // Data rows
+                string[,] data = new string[,]
+                {
+                    { "Apple",  "North", "1200" },
+                    { "Apple",  "South", "850"  },
+                    { "Banana", "North", "950"  },
+                    { "Banana", "South", "1100" },
+                    { "Cherry", "North", "400"  },
+                    { "Cherry", "South", "600"  }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 2, 0].PutValue(data[i, 0]); // Product
+                    cells[i + 2, 1].PutValue(data[i, 1]); // Region
+                    cells[i + 2, 2].PutValue(Convert.ToDouble(data[i, 2])); // Sales
+                }
+
+                // 3. Add a pivot table based on the data range
+                // Data range: A1:C7 (including header)
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+                PivotTable pivotTable = sheet.PivotTables[pivotIndex];
+
+                // 4. Add fields to the pivot table
+                // Row field: Product
+                // Column field: Region
+                // Data field: Sales
+                pivotTable.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivotTable.AddFieldToArea(PivotFieldType.Column, "Region");
+                pivotTable.AddFieldToArea(PivotFieldType.Data, "Sales");
+
+                // 5. Assign custom display names to the fields
+                // Row field display name
+                pivotTable.RowFields[0].DisplayName = "Item";
+                // Column field display name
+                pivotTable.ColumnFields[0].DisplayName = "Area";
+                // Data field display name
+                pivotTable.DataFields[0].DisplayName = "Total Sales";
+
+                // 6. Refresh and calculate the pivot table so that cells are generated
+                pivotTable.RefreshData();
+                pivotTable.CalculateData();
+
+                // 7. Define the list of display names whose header cells we want to format
+                string[] headerDisplayNames = new string[]
+                {
+                    "Item",          // Row header
+                    "Area",          // Column header
+                    "Total Sales"   // Data header (value field caption)
+                };
+
+                // 8. Loop through each display name, retrieve the corresponding cell, and apply formatting
+                foreach (string displayName in headerDisplayNames)
+                {
+                    Cell headerCell = pivotTable.GetCellByDisplayName(displayName);
+                    if (headerCell != null)
+                    {
+                        // Retrieve the current style, modify it, and reassign
+                        Style style = headerCell.GetStyle();
+
+                        // Set a solid background with a distinct color
+                        style.ForegroundColor = Color.LightBlue;
+                        style.Pattern = BackgroundType.Solid;
+
+                        // Make the font bold and change its color
+                        style.Font.IsBold = true;
+                        style.Font.Color = Color.DarkBlue;
+
+                        // Apply the modified style back to the cell
+                        headerCell.SetStyle(style);
+
+                        Console.WriteLine($"Formatted header cell for \"{displayName}\" at {headerCell.Name}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Warning: No cell found for display name \"{displayName}\".");
+                    }
+                }
+
+                // 9. Save the workbook to verify the result
+                string outputPath = "PivotHeaderFormattingDemo.xlsx";
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-            catch (Exception saveEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

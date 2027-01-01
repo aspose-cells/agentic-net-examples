@@ -1,46 +1,55 @@
-// Title: Set worksheet zoom to 110 % and export to PDF with embedded fonts using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells how to set worksheet zoom to 110 percent before saving as PDF | embed fonts when converting Excel worksheet to PDF with Aspose.Cells .NET | increase worksheet view zoom level for PDF export using Aspose.Cells PDFSaveOptions | Aspose.Cells PDF conversion custom zoom and font embedding example in C# | apply 110% zoom to first worksheet and create PDF with embedded fonts using Aspose.Cells
-// Tags: worksheet zoom aspnet cells c# | pdf conversion with embedded fonts aspnet cells | pdfsaveoptions font embedding c# | custom zoom level excel to pdf aspnet cells | set zoom property before pdf export c#
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a workbook, sets the first worksheet's Zoom property to 110 %, configures PdfSaveOptions (fonts are embedded by default), and saves the workbook as a PDF file.
-class Program
+namespace AsposeCellsZoomPdfExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and access the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SampleSheet";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Populate some sample data
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.20);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(0.80);
+                sheet.Cells["A4"].PutValue("Total");
+                sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-            // Example data (optional)
-            sheet.Cells["A1"].PutValue("Hello, Aspose.Cells!");
-            sheet.Cells["A2"].PutValue(DateTime.Now);
+                // Recalculate formulas so that the total is computed
+                workbook.CalculateFormula();
 
-            // Apply 110 percent zoom to the worksheet
-            sheet.Zoom = 110; // Zoom is expressed as a percentage
+                // Apply 110% zoom to the worksheet (valid range is 10 to 400)
+                sheet.Zoom = 110;
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Font embedding is enabled by default in recent Aspose.Cells versions.
-            // If the library version supports explicit settings, they can be added here.
+                // Configure PDF save options (fonts are embedded by default)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
 
-            // Define output file path
-            string outputPath = "Output.pdf";
+                // Define output PDF file path
+                string outputPdfPath = "ZoomedWorkbook.pdf";
 
-            // Save the workbook as a PDF with the specified options
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the workbook as PDF with the specified options
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"Workbook saved as PDF with 110% zoom: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

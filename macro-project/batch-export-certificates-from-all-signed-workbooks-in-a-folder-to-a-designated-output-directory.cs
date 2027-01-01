@@ -1,104 +1,133 @@
-// Title: How to batch export X509 certificates from digitally signed Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells extract certificates from signed .xlsx files in a folder | batch export digital signature certificates from multiple Excel workbooks using Aspose.Cells | save X509 certificate from Excel workbook digital signature to .cer file with C# | process all signed Excel files in a directory and export their certificates using Aspose.Cells | use reflection to access DigitalSignatureCollection in Aspose.Cells for certificate extraction
-// Tags: Aspose.Cells export certificate from DigitalSignatureCollection | batch process signed Excel workbooks C# | extract X509 certificate from .xlsx digital signature | save certificate as .cer file using Aspose.Cells | reflection based digital signature access Aspose.Cells
+// Title: Export digital certificates from all signed Excel workbooks in a folder using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells batch export certificates from signed Excel files | How to extract digital signatures from multiple workbooks with Aspose.Cells | Save X509Certificate2 from Excel workbook signatures to .cer files using .NET | Command‑line tool to export certificates from signed .xlsx files with Aspose.Cells | Retrieve and export digital certificates from signed Excel workbooks in C#
+// Tags: Aspose.Cells export workbook certificates C# | batch process signed Excel files .NET | retrieve digital signatures Aspose.Cells | save X509Certificate2 as .cer file C# | command line certificate extraction Excel
 
 using System;
 using System.IO;
+using System.Collections;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 
-// The example scans a given input directory for .xlsx files, loads each workbook with Aspose.Cells, uses reflection to obtain the DigitalSignatureCollection, iterates through each signature to retrieve its X509 certificate, exports the certificate in DER (.cer) format, and writes the certificates to a specified output folder with filenames that include the workbook name and signature index.
-class BatchExportCertificates
+namespace BatchExportCertificates
 {
-    static void Main(string[] args)
+    // A C# console application that takes a source and output folder, scans the source for Excel files, loads each workbook with Aspose.Cells, uses reflection to access the Signatures collection, extracts each X509Certificate2, exports it as a DER‑encoded .cer file named with the workbook base name and an index, and writes the certificates to the output directory while logging progress and errors.
+    class Program
     {
-        // Input folder containing signed workbooks
-        string inputFolder = @"C:\InputWorkbooks";
-
-        // Output folder where certificates will be saved
-        string outputFolder = @"C:\ExportedCertificates";
-
-        // Ensure the input directory exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
-        }
-
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputFolder))
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
-
-        // Process each Excel file in the input folder
-        foreach (string filePath in Directory.GetFiles(inputFolder, "*.xlsx"))
-        {
-            // Safety check: skip if the file does not exist
-            if (!File.Exists(filePath))
-                continue;
-
-            try
+            // Validate arguments
+            if (args.Length != 2)
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
+                Console.WriteLine("Incorrect number of arguments.");
+                Console.WriteLine("Usage: BatchExportCertificates.exe <sourceFolder> <outputFolder>");
+                return;
+            }
 
-                // Use reflection to obtain the DigitalSignatureCollection (avoids compile‑time dependency)
-                PropertyInfo sigCollectionProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-                if (sigCollectionProp == null)
+            string sourceFolder = args[0];
+            string outputFolder = args[1];
+
+            if (!Directory.Exists(sourceFolder))
+            {
+                Console.WriteLine($"Source folder does not exist: {sourceFolder}");
+                return;
+            }
+
+            // Ensure output folder exists
+            if (!Directory.Exists(outputFolder))
+            {
+                try
                 {
-                    Console.WriteLine($"No digital signature support in workbook: {filePath}");
+                    Directory.CreateDirectory(outputFolder);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to create output folder: {ex.Message}");
+                    return;
+                }
+            }
+
+            // Process each Excel file in the source folder (top level only)
+            string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in excelFiles)
+            {
+                // Filter supported Excel extensions
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xls" && ext != ".xlsx" && ext != ".xlsm" && ext != ".xlsb")
+                {
                     continue;
                 }
 
-                object sigCollection = sigCollectionProp.GetValue(workbook);
-                if (sigCollection == null)
-                    continue;
-
-                // Get the Count property of the collection
-                PropertyInfo countProp = sigCollection.GetType().GetProperty("Count");
-                int count = countProp != null ? (int)countProp.GetValue(sigCollection) : 0;
-                if (count == 0)
-                    continue;
-
-                // Iterate through each signature
-                for (int i = 0; i < count; i++)
+                if (!File.Exists(filePath))
                 {
-                    // Retrieve the signature via the indexer (Item property)
-                    PropertyInfo itemProp = sigCollection.GetType().GetProperty("Item");
-                    object signature = itemProp?.GetValue(sigCollection, new object[] { i });
-                    if (signature == null)
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
+                }
+
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Attempt to retrieve the Signatures collection via reflection
+                    PropertyInfo signaturesProp = workbook.GetType().GetProperty("Signatures", BindingFlags.Public | BindingFlags.Instance);
+                    if (signaturesProp == null)
+                    {
+                        Console.WriteLine("  Digital signature feature not available in this Aspose.Cells version.");
                         continue;
+                    }
 
-                    // Get the attached certificate
-                    PropertyInfo certProp = signature.GetType().GetProperty("Certificate");
-                    object certObj = certProp?.GetValue(signature);
-                    if (certObj == null)
+                    object signaturesObj = signaturesProp.GetValue(workbook);
+                    if (signaturesObj is not IEnumerable signaturesEnum)
+                    {
+                        Console.WriteLine("  No digital signatures found.");
                         continue;
+                    }
 
-                    // Export the certificate to DER format (.cer)
-                    MethodInfo exportMethod = certObj.GetType().GetMethod("Export", new[] { typeof(X509ContentType) });
-                    byte[] certBytes = exportMethod?.Invoke(certObj, new object[] { X509ContentType.Cert }) as byte[];
-                    if (certBytes == null || certBytes.Length == 0)
-                        continue;
+                    int certIndex = 0;
+                    foreach (object signature in signaturesEnum)
+                    {
+                        try
+                        {
+                            // Retrieve the Certificate property via reflection
+                            PropertyInfo certProp = signature.GetType().GetProperty("Certificate", BindingFlags.Public | BindingFlags.Instance);
+                            X509Certificate2 cert = certProp?.GetValue(signature) as X509Certificate2;
 
-                    // Build a unique file name: OriginalWorkbookName_SignatureIndex.cer
-                    string workbookName = Path.GetFileNameWithoutExtension(filePath);
-                    string certFileName = $"{workbookName}_Signature{i + 1}.cer";
-                    string certFilePath = Path.Combine(outputFolder, certFileName);
+                            if (cert == null)
+                            {
+                                Console.WriteLine("  Signature does not contain a certificate.");
+                                continue;
+                            }
 
-                    // Write the certificate to the output file
-                    File.WriteAllBytes(certFilePath, certBytes);
+                            // Export the certificate in DER encoded .cer format.
+                            byte[] certBytes = cert.Export(X509ContentType.Cert);
+
+                            string baseFileName = Path.GetFileNameWithoutExtension(filePath);
+                            string certFileName = $"{baseFileName}_cert_{certIndex}.cer";
+                            string certPath = Path.Combine(outputFolder, certFileName);
+
+                            File.WriteAllBytes(certPath, certBytes);
+                            Console.WriteLine($"  Exported certificate #{certIndex} to: {certFileName}");
+                            certIndex++;
+                        }
+                        catch (Exception innerEx)
+                        {
+                            Console.WriteLine($"  Error processing a signature: {innerEx.Message}");
+                        }
+                    }
+
+                    if (certIndex == 0)
+                    {
+                        Console.WriteLine("  No certificates were exported from this file.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  Error processing file '{filePath}': {ex.Message}");
                 }
             }
-            catch (Exception ex)
-            {
-                // Log the error and continue with the next file
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
-            }
-        }
 
-        Console.WriteLine("Certificate export completed.");
+            Console.WriteLine("Batch export completed.");
+        }
     }
 }

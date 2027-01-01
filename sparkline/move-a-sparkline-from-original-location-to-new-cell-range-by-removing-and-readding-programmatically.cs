@@ -1,6 +1,6 @@
-// Title: How to relocate a sparkline to a different cell range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# move sparkline to another cell range | programmatically change sparkline location in Excel with Aspose.Cells | remove sparkline and add it at new position using Aspose.Cells .NET | C# code to reposition a line sparkline in a workbook | Aspose.Cells example for moving sparkline between cells | update sparkline cell address in Excel via Aspose.Cells API
-// Tags: sparkline relocation using Aspose.Cells API | reassign sparkline to new cell range C# | update sparkline data range cell address Aspose.Cells .NET | sparkline group cell address manipulation | move sparkline within worksheet Aspose.Cells
+// Title: Programmatically move a sparkline to a new cell range in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: asp.net code to relocate a sparkline in Excel with Aspose.Cells | c# remove sparkline and add it at a different cell using Aspose.Cells API | how to change sparkline position programmatically in Aspose.Cells .NET | example of moving sparkline to another column in an Excel file with Aspose.Cells | Aspose.Cells tutorial for deleting and recreating a sparkline at a new location
+// Tags: Aspose.Cells sparkline relocation | Aspose.Cells move sparkline programmatically | Aspose.Cells sparkline group manipulation | Aspose.Cells add sparkline to new range | Aspose.Cells remove sparkline method
 
 using System;
 using System.IO;
@@ -9,109 +9,159 @@ using Aspose.Cells.Charts;
 
 namespace SparklineMover
 {
-    // The sample loads an existing workbook (or creates one with a line sparkline), finds the first sparkline in the first SparklineGroup, removes it, adds it back at a new row‑column location while keeping the original data range, and saves the modified workbook.
+    // The sample loads an existing workbook (or creates one with a line sparkline), extracts the first sparkline's data range and coordinates, removes that sparkline, then adds a new sparkline with the same data range at a shifted column position, and finally saves the workbook to a new file.
     class Program
     {
         static void Main(string[] args)
         {
             // Paths for the input and output workbooks
-            string inputPath = "SparklineDemo.xlsx";
+            string inputPath = "SparklineOriginal.xlsx";
             string outputPath = "SparklineMoved.xlsx";
 
-            // Ensure the input file exists; if not, create a sample workbook with a sparkline
-            if (!File.Exists(inputPath))
+            // Ensure Aspose.Cells license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
+
+            Workbook workbook = null;
+
+            // Load existing workbook if it exists; otherwise create a sample workbook with a sparkline.
+            if (File.Exists(inputPath))
             {
-                CreateSampleWorkbookWithSparkline(inputPath);
-                Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                    return;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook with a sparkline.");
+                workbook = CreateSampleWorkbookWithSparkline();
+                try
+                {
+                    workbook.Save(inputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
+                    return;
+                }
             }
 
+            // The worksheet that contains the sparkline (assume first worksheet)
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Verify that there is at least one sparkline group
+            if (sheet.SparklineGroups == null || sheet.SparklineGroups.Count == 0)
+            {
+                Console.WriteLine("No sparkline groups found in the worksheet. Nothing to move.");
+                return;
+            }
+
+            // Work with the first sparkline group
+            SparklineGroup sparklineGroup = sheet.SparklineGroups[0];
+            SparklineCollection sparklineCollection = sparklineGroup.Sparklines;
+
+            // Verify that there is at least one sparkline
+            if (sparklineCollection == null || sparklineCollection.Count == 0)
+            {
+                Console.WriteLine("Sparkline group exists but contains no sparklines. Nothing to move.");
+                return;
+            }
+
+            // Get the first sparkline (you could iterate over all if needed)
+            Sparkline originalSparkline = sparklineCollection[0];
+
+            // Store the original data range and location
+            string dataRange = originalSparkline.DataRange; // e.g., "A1:D1"
+            int originalRow = originalSparkline.Row;
+            int originalColumn = originalSparkline.Column;
+
+            Console.WriteLine($"Original sparkline located at Row={originalRow}, Column={originalColumn}, DataRange=\"{dataRange}\".");
+
+            // Remove the original sparkline
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Verify that the worksheet contains at least one sparkline group
-                if (sheet.SparklineGroups.Count == 0)
-                {
-                    Console.WriteLine("No sparkline groups found in the worksheet. Exiting.");
-                    return;
-                }
-
-                // For this example we work with the first sparkline group
-                SparklineGroup group = sheet.SparklineGroups[0];
-
-                // Verify that the group contains at least one sparkline
-                if (group.Sparklines.Count == 0)
-                {
-                    Console.WriteLine("The sparkline group does not contain any sparklines. Exiting.");
-                    return;
-                }
-
-                // Get the first sparkline to move
-                Sparkline sparklineToMove = group.Sparklines[0];
-
-                // Retrieve the data range of the sparkline (e.g., "A1:D1")
-                string dataRange = sparklineToMove.DataRange;
-
-                // Store the original location (row, column) for logging
-                int originalRow = sparklineToMove.Row;
-                int originalColumn = sparklineToMove.Column;
-
-                // Remove the sparkline from its current location
-                group.Sparklines.RemoveSparkline(sparklineToMove);
-                Console.WriteLine($"Removed sparkline from Row={originalRow}, Column={originalColumn}.");
-
-                // Define the new location for the sparkline (e.g., row 5, column 6 -> cell F6)
-                int newRow = 5;      // zero‑based index (row 6 in Excel)
-                int newColumn = 5;   // zero‑based index (column F in Excel)
-
-                // Add the sparkline back with the same data range but at the new location
-                int newSparklineIndex = group.Sparklines.Add(dataRange, newRow, newColumn);
-                Console.WriteLine($"Added sparkline at new location Row={newRow}, Column={newColumn} (index {newSparklineIndex}).");
-
-                // Save the modified workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with moved sparkline to '{outputPath}'.");
+                sparklineCollection.RemoveSparkline(originalSparkline);
+                Console.WriteLine("Original sparkline removed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while moving the sparkline:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"Failed to remove original sparkline: {ex.Message}");
+                return;
+            }
+
+            // Define new location for the sparkline (e.g., move one column to the right)
+            int newRow = originalRow;          // keep the same row
+            int newColumn = originalColumn + 2; // shift two columns to the right
+
+            // Add the sparkline at the new location using the same data range
+            try
+            {
+                int newIndex = sparklineCollection.Add(dataRange, newRow, newColumn);
+                Console.WriteLine($"New sparkline added at Row={newRow}, Column={newColumn}, DataRange=\"{dataRange}\" (Index={newIndex}).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to add new sparkline: {ex.Message}");
+                return;
+            }
+
+            // Save the modified workbook
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook with moved sparkline saved as \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save the workbook: {ex.Message}");
             }
         }
 
-        /// <param name="filePath">Full path where the workbook will be saved.</param>
-        private static void CreateSampleWorkbookWithSparkline(string filePath)
+        /// <returns>A Workbook instance with sample data and a sparkline.</returns>
+        private static Workbook CreateSampleWorkbookWithSparkline()
         {
-            // Create a new workbook and get the first worksheet
             Workbook wb = new Workbook();
             Worksheet ws = wb.Worksheets[0];
 
             // Populate sample data in A1:D1
             ws.Cells["A1"].PutValue(5);
             ws.Cells["B1"].PutValue(2);
-            ws.Cells["C1"].PutValue(8);
+            ws.Cells["C1"].PutValue(1);
             ws.Cells["D1"].PutValue(3);
 
-            // Define the cell area where the sparkline will be placed (E1)
-            CellArea sparklineLocation = new CellArea
+            // Define where the sparkline will be placed (E1)
+            CellArea location = new CellArea
             {
                 StartRow = 0,
                 EndRow = 0,
-                StartColumn = 4,
+                StartColumn = 4, // Column E (0‑based index)
                 EndColumn = 4
             };
 
-            // Add a sparkline group of type Line with the data range A1:D1
-            int groupIndex = ws.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, sparklineLocation);
+            // Add a sparkline group of type Line
+            int groupIndex = ws.SparklineGroups.Add(SparklineType.Line, "A1:D1", false, location);
             SparklineGroup group = ws.SparklineGroups[groupIndex];
 
-            // Add the sparkline to the group (the Add method also creates the sparkline at the location)
+            // Add the sparkline to the group (the Add method also creates the sparkline)
             group.Sparklines.Add("A1:D1", 0, 4);
 
-            // Save the workbook
-            wb.Save(filePath, SaveFormat.Xlsx);
+            // Optional: customize appearance
+            group.ShowHighPoint = true;
+            group.ShowLowPoint = true;
+            group.HighPointColor.Color = System.Drawing.Color.Green;
+            group.LowPointColor.Color = System.Drawing.Color.Red;
+            group.SeriesColor.Color = System.Drawing.Color.Orange;
+            group.LineWeight = 1.0;
+
+            return wb;
         }
     }
 }

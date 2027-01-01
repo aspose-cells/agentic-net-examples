@@ -1,107 +1,72 @@
-// Title: Disable text wrap for all chart data labels in every worksheet of an Excel file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# disable data label text wrapping for all charts in a workbook | How to turn off text wrap on chart data labels across multiple sheets with Aspose.Cells | Batch update Excel charts to set DataLabels.IsTextWrapped = false using .NET | Iterate worksheets and charts to remove data label wrapping in Aspose.Cells | C# code to process an Excel file and disable chart data label wrapping globally
-// Tags: Aspose.Cells chart data label wrap removal | DataLabels.IsTextWrapped false .NET | batch update Excel chart settings Aspose.Cells | iterate worksheets charts Aspose.Cells | automate chart label formatting C#
+// Title: How to batch disable text wrapping for chart data labels in all worksheets using Aspose.Cells for .NET
+// Common Searches: C# code to turn off text wrap on chart data labels for every sheet in an Excel file with Aspose.Cells | Iterate through all worksheets and charts to set DataLabels.IsTextWrapped = false in Aspose.Cells | Batch update Excel charts to remove data label wrapping using Aspose.Cells .NET API | Disable chart data label text wrapping across multiple worksheets programmatically | Aspose.Cells example for disabling text wrap on chart series data labels
+// Tags: Aspose.Cells chart data label wrap setting | C# batch processing of Excel chart series | DataLabels.IsTextWrapped usage Aspose.Cells | modify chart series labels across worksheets | automate Excel chart label formatting .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace ChartDataLabelWrapDisabler
+namespace BatchChartDataLabelWrap
 {
-    // The example loads an Excel workbook, iterates through each worksheet and every chart it contains, sets DataLabels.IsTextWrapped to false for all series to turn off text wrapping, and saves the modified workbook as a new file.
+    // The example loads an Excel workbook, iterates through every worksheet and each chart within, accesses each series' DataLabels, sets IsTextWrapped to false to turn off text wrapping, and saves the updated file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Determine input and output file paths.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
+
+            // Validate input file existence.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                string inputPath;
-                string outputPath;
-
-                if (args.Length >= 1)
-                {
-                    inputPath = args[0];
-                    Console.WriteLine($"Input workbook: {inputPath}");
-                }
-                else
-                {
-                    Console.Write("Enter the full path of the Excel workbook to process: ");
-                    inputPath = Console.ReadLine()?.Trim('"') ?? string.Empty;
-                }
-
-                if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
-                {
-                    Console.Error.WriteLine("Error: The specified input file does not exist.");
-                    return;
-                }
-
-                // Determine output path
-                if (args.Length >= 2)
-                {
-                    outputPath = args[1];
-                }
-                else
-                {
-                    string directory = Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory();
-                    string filenameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-                    string ext = Path.GetExtension(inputPath);
-                    outputPath = Path.Combine(directory, $"{filenameWithoutExt}_NoWrap{ext}");
-                }
-
-                Console.WriteLine($"Output workbook will be saved as: {outputPath}");
-
-                ProcessWorkbook(inputPath, outputPath);
-                Console.WriteLine("Processing completed successfully.");
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Unhandled exception: {ex.Message}");
-                Console.Error.WriteLine(ex.StackTrace);
-            }
-        }
-
-        /// <param name="inputPath">Path to the source workbook.</param>
-        /// <param name="outputPath">Path where the modified workbook will be saved.</param>
-        private static void ProcessWorkbook(string inputPath, string outputPath)
-        {
-            try
-            {
-                // Load the workbook (file existence already verified)
+                // Load the workbook.
                 Workbook workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook \"{inputPath}\" successfully.");
 
-                // Iterate through each worksheet
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Iterate through all worksheets.
+                foreach (Worksheet worksheet in workbook.Worksheets)
                 {
-                    Console.WriteLine($"Processing worksheet: {sheet.Name}");
+                    Console.WriteLine($"Processing worksheet \"{worksheet.Name}\"...");
 
-                    // Iterate through each chart in the worksheet
-                    foreach (Chart chart in sheet.Charts)
+                    // Iterate through all charts in the current worksheet.
+                    foreach (Chart chart in worksheet.Charts)
                     {
-                        Console.WriteLine($"  Processing chart of type {chart.Type}");
+                        Console.WriteLine($"  Found chart of type {chart.Type}.");
 
-                        // Iterate through each series in the chart
+                        // Iterate through all series of the chart.
                         foreach (Series series in chart.NSeries)
                         {
-                            // Access the DataLabels object (always non‑null)
+                            // Access the DataLabels object for the series.
                             DataLabels dataLabels = series.DataLabels;
 
-                            // Disable text wrapping
+                            // Disable text wrapping.
                             dataLabels.IsTextWrapped = false;
 
-                            Console.WriteLine($"    DataLabels.IsTextWrapped set to false for series.");
+                            // Optional: ensure data labels are visible (not required by the task).
+                            // dataLabels.ShowValue = true;
+
+                            Console.WriteLine($"    Series \"{series.Name}\" data labels text wrap disabled.");
                         }
                     }
                 }
 
-                // Save the modified workbook
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Save the modified workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.Error.WriteLine("An unexpected error occurred:");
+                Console.Error.WriteLine(ex.Message);
                 Console.Error.WriteLine(ex.StackTrace);
-                throw; // Re‑throw to allow outer handler to report
             }
         }
     }

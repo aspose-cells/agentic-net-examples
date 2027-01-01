@@ -1,90 +1,96 @@
-// Title: Copy a range with data, formulas, and formatting to another worksheet using PasteOptions in Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy range with formulas and style to a different worksheet | How to duplicate a styled Excel range to another sheet using PasteOptions in .NET | Copy range A1:C4 preserving formulas and cell formatting with Aspose.Cells | Using PasteOptions.PasteType.All to replicate a range in a new worksheet in C# | Duplicate Excel range including borders and background color with Aspose.Cells API
-// Tags: Aspose.Cells range copy using PasteOptions | preserve formulas and formatting during range duplication | copy styled range to another worksheet in C# | full range copy with PasteType.All | duplicate Excel range with borders and background color
+// Title: Duplicate an Excel range with data, formulas, and styles to another worksheet using Aspose.Cells PasteOptions in C#
+// Common Searches: Aspose.Cells C# copy a range with formulas and formatting to a different worksheet | How to use PasteOptions to duplicate a range preserving styles in Aspose.Cells | Copy Excel range including cell styles and formulas with Aspose.Cells .NET | Duplicate A1:C5 range to new sheet while keeping formulas using Aspose.Cells | C# example for copying range with PasteType.All in Aspose.Cells
+// Tags: range copy using PasteOptions API | preserve cell formatting and formulas Aspose.Cells | duplicate worksheet range C# example | PasteType.All copy operation Aspose.Cells | copy range A1:C5 to new worksheet
 
 using System;
 using Aspose.Cells;
 using System.Drawing;
 
-namespace DuplicateRangeDemo
+// The code creates a workbook, fills cells A1:C5 with numeric values, adds a SUM formula in D1, applies a bold light‑blue style to the source range, then copies A1:C5 to a new worksheet using a PasteOptions object set to PasteType.All, recalculates formulas, and saves the file as RangeDuplicated.xlsx.
+class Program
 {
-    // Demonstrates how to duplicate a cell range that includes values, formulas, and applied styles from one worksheet to another worksheet using Aspose.Cells for .NET, employing PasteOptions with PasteType.All and recalculating formulas before saving the workbook.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and get the first worksheet (source)
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet srcSheet = workbook.Worksheets[0];
+            srcSheet.Name = "Source";
+
+            // -----------------------------------------------------------------
+            // 2. Populate the source range with data, formulas and apply style
+            // -----------------------------------------------------------------
+            Cells srcCells = srcSheet.Cells;
+
+            // Fill some numeric data
+            for (int row = 0; row < 5; row++)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // -------------------- Source Worksheet --------------------
-                Worksheet srcSheet = workbook.Worksheets[0];
-                srcSheet.Name = "Source";
-
-                // Populate source range with data, formulas and style
-                srcSheet.Cells["A1"].PutValue("Item");
-                srcSheet.Cells["B1"].PutValue("Quantity");
-                srcSheet.Cells["C1"].PutValue("Total");
-
-                srcSheet.Cells["A2"].PutValue("Apple");
-                srcSheet.Cells["B2"].PutValue(10);
-                srcSheet.Cells["C2"].Formula = "=B2*1.5";
-
-                srcSheet.Cells["A3"].PutValue("Banana");
-                srcSheet.Cells["B3"].PutValue(5);
-                srcSheet.Cells["C3"].Formula = "=B3*0.8";
-
-                srcSheet.Cells["A4"].PutValue("Orange");
-                srcSheet.Cells["B4"].PutValue(8);
-                srcSheet.Cells["C4"].Formula = "=B4*1.2";
-
-                // Apply a style to the whole source range (A1:C4)
-                Style style = workbook.CreateStyle();
-                style.Font.Name = "Calibri";
-                style.Font.Size = 12;
-                style.Font.IsBold = true;
-                style.ForegroundColor = Color.LightYellow;
-                style.Pattern = BackgroundType.Solid;
-                style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-                style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-
-                Aspose.Cells.Range srcRange = srcSheet.Cells.CreateRange("A1:C4");
-                srcRange.ApplyStyle(style, new StyleFlag { All = true });
-
-                // -------------------- Destination Worksheet --------------------
-                int destIndex = workbook.Worksheets.Add();
-                Worksheet destSheet = workbook.Worksheets[destIndex];
-                destSheet.Name = "Destination";
-
-                // Destination range starting at E1 (size matches source range)
-                Aspose.Cells.Range destRange = destSheet.Cells.CreateRange("E1:G4");
-
-                // Configure paste options – only PasteType is required for full copy
-                PasteOptions pasteOptions = new PasteOptions
+                for (int col = 0; col < 3; col++)
                 {
-                    PasteType = PasteType.All
-                };
-
-                // Copy source range to destination range using the paste options
-                destRange.Copy(srcRange, pasteOptions);
-
-                // Recalculate formulas in the workbook
-                workbook.CalculateFormula();
-
-                // Save the workbook
-                string outputPath = "DuplicateRangeDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Range duplicated successfully. Workbook saved to '{outputPath}'.");
+                    srcCells[row, col].PutValue(row * 10 + col);
+                }
             }
-            catch (Exception ex)
+
+            // Add a formula that sums the first row
+            srcCells["D1"].Formula = "=SUM(A1:C1)";
+
+            // Apply a distinct style to the source range (A1:C5)
+            Style style = workbook.CreateStyle();
+            style.Font.Name = "Calibri";
+            style.Font.Size = 12;
+            style.Font.IsBold = true;
+            style.ForegroundColor = Color.LightBlue;
+            style.Pattern = BackgroundType.Solid;
+
+            Aspose.Cells.Range srcRange = srcCells.CreateRange("A1:C5");
+            srcRange.ApplyStyle(style, new StyleFlag { All = true });
+
+            // -----------------------------------------------------------------
+            // 3. Add a new worksheet that will receive the duplicated range
+            // -----------------------------------------------------------------
+            int destIndex = workbook.Worksheets.Add();
+            Worksheet destSheet = workbook.Worksheets[destIndex];
+            destSheet.Name = "Destination";
+
+            // -----------------------------------------------------------------
+            // 4. Define source and destination ranges
+            // -----------------------------------------------------------------
+            Aspose.Cells.Range destinationRange = destSheet.Cells.CreateRange("A1:C5");
+
+            // -----------------------------------------------------------------
+            // 5. Set up PasteOptions to copy everything (data, formulas, styles)
+            // -----------------------------------------------------------------
+            PasteOptions pasteOptions = new PasteOptions
             {
-                Console.WriteLine("An error occurred while duplicating the range:");
-                Console.WriteLine(ex.Message);
-            }
+                PasteType = PasteType.All, // copy everything
+                SkipBlanks = false,
+                Transpose = false
+            };
+
+            // -----------------------------------------------------------------
+            // 6. Perform the copy using the destination range's Copy method
+            // -----------------------------------------------------------------
+            destinationRange.Copy(srcRange, pasteOptions);
+
+            // -----------------------------------------------------------------
+            // 7. Recalculate formulas so that the copied formula shows a result
+            // -----------------------------------------------------------------
+            workbook.CalculateFormula();
+
+            // -----------------------------------------------------------------
+            // 8. Save the workbook
+            // -----------------------------------------------------------------
+            string outFile = "RangeDuplicated.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Range duplicated successfully. File saved as '{outFile}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while duplicating the range:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

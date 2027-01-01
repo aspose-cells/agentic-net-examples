@@ -1,123 +1,147 @@
-// Title: How to verify VBA project IsSigned and IsValidSigned after adding a digital signature with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells check VbaProject.IsSigned after signing a macro workbook | verify VBA project digital signature validity using Aspose.Cells API | programmatically sign .xlsm VBA project with X509Certificate2 and read IsValidSigned in C# | Aspose.Cells example for loading a signed workbook and determining VBA signature status | use DigitalSignature class to sign a VBA project and confirm signature properties
-// Tags: Aspose.Cells VBA digital signature API | C# check VbaProject signature status | sign .xlsm macro workbook with X509Certificate2 | validate VBA project signature using Aspose.Cells | DigitalSignature class for VBA project signing
+// Title: Check VbaProject.IsSigned after digitally signing a macro‑enabled Excel workbook with Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells add digital signature to VBA project and read IsSigned | How to check if a VBA project is signed after saving an .xlsm file with Aspose.Cells | Verify VBA project signature status using Aspose.Cells API in C# | Read VbaProject.IsValidSigned after programmatically signing a macro workbook | Programmatically sign an Excel macro‑enabled workbook and confirm signature with Aspose.Cells
+// Tags: Aspose.Cells VBA project digital signing C# | VbaProject IsSigned verification | sign .xlsm workbook programmatically | self‑signed X509 certificate for Excel macro | validate VBA project signature status
 
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 using Aspose.Cells.DigitalSignatures;
 
-namespace VbaSignatureCheck
+namespace AsposeCellsVbaSignatureDemo
 {
-    // The sample loads an X509Certificate2 from a PFX file, creates a temporary .xlsm workbook, adds a VBA module, signs the VbaProject with a DigitalSignature, saves the workbook, then reloads it to output the VbaProject.IsSigned and VbaProject.IsValidSigned properties.
+    // The example creates a macro‑enabled workbook, adds a VBA class module, generates a self‑signed X509 certificate, builds a DigitalSignature object, signs the VbaProject, prints the IsSigned and IsValidSigned flags before and after saving, reloads the saved file, and verifies the signature status again.
     class Program
     {
         static void Main(string[] args)
         {
-            // Expected arguments:
-            // 0 - Path to a PFX certificate file used for signing
-            // 1 - Password for the PFX certificate
-            // 2 - (Optional) Output path for the signed workbook
-            if (args.Length < 2)
-            {
-                Console.WriteLine("Usage: VbaSignatureCheck <certificatePath> <certificatePassword> [outputPath]");
-                return;
-            }
-
-            string certPath = args[0];
-            string certPassword = args[1];
-            string outputPath = args.Length >= 3
-                ? args[2]
-                : Path.Combine(Environment.CurrentDirectory, "SignedWorkbook.xlsm");
-
-            if (!File.Exists(certPath))
-            {
-                Console.WriteLine($"Error: Certificate file not found at '{certPath}'.");
-                return;
-            }
+            // Paths for temporary files
+            string tempDir = Path.Combine(Path.GetTempPath(), "AsposeVbaSignatureDemo");
+            Directory.CreateDirectory(tempDir);
+            string unsignedPath = Path.Combine(tempDir, "UnsignedWorkbook.xlsm");
+            string signedPath = Path.Combine(tempDir, "SignedWorkbook.xlsm");
 
             try
             {
-                // Load the certificate
-                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
-                Console.WriteLine("Certificate loaded successfully.");
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and save it as a macro‑enabled file
+                // ------------------------------------------------------------
+                Workbook wb = new Workbook();
+                wb.Save(unsignedPath, SaveFormat.Xlsm);
 
-                // -----------------------------------------------------------------
-                // Step 1: Create a new workbook and force creation of a VBA project
-                // -----------------------------------------------------------------
-                string tempMacroPath = Path.Combine(Path.GetTempPath(), $"temp_{Guid.NewGuid()}.xlsm");
-                using (Workbook wb = new Workbook())
+                // Reload the workbook so that the VBA project is initialized
+                if (!File.Exists(unsignedPath))
                 {
-                    wb.Save(tempMacroPath, SaveFormat.Xlsm);
+                    Console.WriteLine("Unsigned workbook not found.");
+                    return;
                 }
 
-                // Reload the workbook so that VbaProject is available
-                using (Workbook workbook = new Workbook(tempMacroPath))
+                wb = new Workbook(unsignedPath);
+                VbaProject vbaProject = wb.VbaProject;
+                if (vbaProject == null)
                 {
-                    // Clean up temporary file
-                    try { File.Delete(tempMacroPath); } catch { /* ignore */ }
+                    Console.WriteLine("Failed to obtain VBA project.");
+                    return;
+                }
 
-                    // -----------------------------------------------------------------
-                    // Step 2: Add a VBA module with simple code
-                    // -----------------------------------------------------------------
-                    VbaProject vbaProject = workbook.VbaProject;
-                    if (vbaProject == null)
+                // ------------------------------------------------------------
+                // 2. Add a VBA module with simple code
+                // ------------------------------------------------------------
+                // Use Class type (Standard type is not available in this version)
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
+                VbaModule module = vbaProject.Modules[moduleIndex];
+                module.Codes = @"Sub ShowMessage()
+    MsgBox ""Hello from Aspose.Cells VBA!""
+End Sub";
+
+                // ------------------------------------------------------------
+                // 3. Create a self‑signed certificate (no external files required)
+                // ------------------------------------------------------------
+                using (RSA rsa = RSA.Create(2048))
+                {
+                    var certRequest = new CertificateRequest(
+                        "cn=AsposeDemoCertificate",
+                        rsa,
+                        HashAlgorithmName.SHA256,
+                        RSASignaturePadding.Pkcs1);
+
+                    // Basic constraints - not a CA
+                    certRequest.CertificateExtensions.Add(
+                        new X509BasicConstraintsExtension(false, false, 0, false));
+
+                    // Key usage - digital signature
+                    certRequest.CertificateExtensions.Add(
+                        new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, false));
+
+                    // Create a self‑signed certificate valid for 1 year
+                    using (X509Certificate2 cert = certRequest.CreateSelfSigned(
+                        DateTimeOffset.Now.AddDays(-1),
+                        DateTimeOffset.Now.AddYears(1)))
                     {
-                        Console.WriteLine("Error: Unable to obtain VbaProject from the workbook.");
-                        return;
+                        // ------------------------------------------------------------
+                        // 4. Build a DigitalSignature object from the certificate
+                        // ------------------------------------------------------------
+                        DigitalSignature digitalSignature = new DigitalSignature(
+                            cert,
+                            "Signed by Aspose.Cells demo",
+                            DateTime.Now);
+
+                        // ------------------------------------------------------------
+                        // 5. Sign the VBA project
+                        // ------------------------------------------------------------
+                        vbaProject.Sign(digitalSignature);
+
+                        // ------------------------------------------------------------
+                        // 6. Verify the signature status before saving
+                        // ------------------------------------------------------------
+                        Console.WriteLine("After signing (in‑memory):");
+                        Console.WriteLine($"  IsSigned      = {vbaProject.IsSigned}");
+                        Console.WriteLine($"  IsValidSigned = {vbaProject.IsValidSigned}");
+
+                        // ------------------------------------------------------------
+                        // 7. Save the signed workbook
+                        // ------------------------------------------------------------
+                        wb.Save(signedPath, SaveFormat.Xlsm);
                     }
+                }
 
-                    // Use VbaModuleType.Class (standard module) – the enum does not contain 'Standard' in this version
-                    int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Class, "DemoModule");
-                    VbaModule module = vbaProject.Modules[moduleIndex];
-                    module.Codes = "Sub HelloWorld()\r\n    MsgBox \"Hello from Aspose.Cells!\"\r\nEnd Sub";
+                // ------------------------------------------------------------
+                // 8. Reload the saved workbook and check the signature again
+                // ------------------------------------------------------------
+                if (File.Exists(signedPath))
+                {
+                    Workbook signedWb = new Workbook(signedPath);
+                    VbaProject signedVba = signedWb.VbaProject;
 
-                    Console.WriteLine("VBA module added.");
-
-                    // -----------------------------------------------------------------
-                    // Step 3: Sign the VBA project using the loaded certificate
-                    // -----------------------------------------------------------------
-                    DigitalSignature vbaSignature = new DigitalSignature(certificate, "Signed by Aspose.Cells demo", DateTime.Now);
-                    vbaProject.Sign(vbaSignature);
-                    Console.WriteLine("VBA project signed.");
-
-                    // -----------------------------------------------------------------
-                    // Step 4: Save the signed workbook
-                    // -----------------------------------------------------------------
-                    string outputDir = Path.GetDirectoryName(outputPath);
-                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                    {
-                        Directory.CreateDirectory(outputDir);
-                    }
-
-                    workbook.Save(outputPath, SaveFormat.Xlsm);
-                    Console.WriteLine($"Signed workbook saved to: {outputPath}");
-
-                    // -----------------------------------------------------------------
-                    // Step 5: Reload and verify IsSigned / IsValidSigned properties
-                    // -----------------------------------------------------------------
-                    using (Workbook reloaded = new Workbook(outputPath))
-                    {
-                        VbaProject reloadedVba = reloaded.VbaProject;
-                        if (reloadedVba == null)
-                        {
-                            Console.WriteLine("Error: Reloaded workbook does not contain a VBA project.");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"IsSigned after signing: {reloadedVba.IsSigned}");
-                            Console.WriteLine($"IsValidSigned after signing: {reloadedVba.IsValidSigned}");
-                        }
-                    }
+                    Console.WriteLine("\nAfter reloading the saved file:");
+                    Console.WriteLine($"  IsSigned      = {signedVba.IsSigned}");
+                    Console.WriteLine($"  IsValidSigned = {signedVba.IsValidSigned}");
+                }
+                else
+                {
+                    Console.WriteLine("Signed workbook not found.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An exception occurred:");
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up temporary files (optional)
+                try
+                {
+                    if (File.Exists(unsignedPath)) File.Delete(unsignedPath);
+                    if (File.Exists(signedPath)) File.Delete(signedPath);
+                    if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+                }
+                catch
+                {
+                    // Ignored – cleanup is best‑effort
+                }
             }
         }
     }

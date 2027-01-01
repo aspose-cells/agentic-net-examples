@@ -1,50 +1,51 @@
-// Title: How to copy a worksheet and insert it immediately after the original sheet with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy worksheet and place it after the source sheet | AddCopy method to insert duplicated worksheet at a specific index in .NET | C# code to duplicate the first worksheet and rename the copy using Aspose.Cells | Save workbook after inserting a copied worksheet with Aspose.Cells | Insert copied Excel sheet directly after the original using Aspose.Cells API
-// Tags: Aspose.Cells AddCopy method usage | insert duplicated worksheet at specific index | rename copied worksheet programmatically | save workbook after worksheet copy C# | duplicate worksheet with index control Aspose.Cells
-
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook, copies the first worksheet, inserts the duplicate immediately after the original using the AddCopy method, optionally renames the new sheet, and saves the modified workbook to a new file.
-class Program
+namespace WorksheetCopyDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Create a new workbook (or load an existing one)
+                Workbook workbook = new Workbook();
+
+                // Access the first worksheet (index 0) and add some sample data
+                Worksheet originalSheet = workbook.Worksheets[0];
+                originalSheet.Name = "OriginalSheet";
+                originalSheet.Cells["A1"].PutValue("This is the original worksheet");
+                originalSheet.Cells["B2"].PutValue(12345);
+
+                // Add a copy of the original worksheet.
+                // AddCopy returns the index of the newly created copy (added at the end of the collection).
+                int copiedSheetIndex = workbook.Worksheets.AddCopy(0);
+                Worksheet copiedSheet = workbook.Worksheets[copiedSheetIndex];
+                copiedSheet.Name = "CopiedSheet";
+
+                // Move the copied sheet so that it appears directly after the original sheet.
+                // The desired index is original index + 1.
+                int targetIndex = originalSheet.Index + 1;
+                copiedSheet.MoveTo(targetIndex);
+
+                // Verify the order of worksheets
+                Console.WriteLine("Worksheet order after copy and reposition:");
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Console.WriteLine($"Index {i}: {workbook.Worksheets[i].Name}");
+                }
+
+                // Save the workbook to a file
+                string outputPath = "WorksheetCopyInserted.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Get the first worksheet (the one to be copied)
-            Worksheet originalSheet = workbook.Worksheets[0];
-
-            // Add a copy of the worksheet; the copy is placed directly after the source sheet
-            int copiedIndex = workbook.Worksheets.AddCopy(originalSheet.Index);
-
-            // Retrieve the newly copied worksheet
-            Worksheet copiedSheet = workbook.Worksheets[copiedIndex];
-
-            // Optionally rename the copied worksheet
-            copiedSheet.Name = originalSheet.Name + "_Copy";
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

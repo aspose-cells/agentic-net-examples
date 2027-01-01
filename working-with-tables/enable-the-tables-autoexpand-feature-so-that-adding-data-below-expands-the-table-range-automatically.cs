@@ -1,63 +1,112 @@
-// Title: How to make an Aspose.Cells ListObject table auto‑expand when adding rows in C#
-// Common Searches: Aspose.Cells C# add row below table and automatically extend ListObject range | Enable auto expand for Excel table created with Aspose.Cells .NET | C# Aspose.Cells expand ListObject when inserting new data rows | Automatically grow Excel table range using Aspose.Cells ListObject API | Aspose.Cells .NET dynamic table range expansion example
-// Tags: Aspose.Cells ListObject auto expand | C# expand Excel table range | Aspose.Cells add rows to table | dynamic ListObject range Aspose.Cells | Excel table auto‑grow Aspose .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Tables;
+using Aspose.Cells.Tables; // Required for ListObject and TableStyleType
 
-// The example creates a workbook, defines a ListObject over A1:C3, then inserts a new row directly below the table. Aspose.Cells automatically expands the ListObject to include the new row, and the file is saved as AutoExpandTable.xlsx.
-class Program
+namespace AsposeCellsTableAutoExpandDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path to the output Excel file
+            const string outputPath = "TableAutoExpandDemo.xlsx";
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Populate initial data for the table (A1:C3)
-            sheet.Cells["A1"].PutValue("ID");
-            sheet.Cells["B1"].PutValue("Name");
-            sheet.Cells["C1"].PutValue("Score");
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
 
-            sheet.Cells["A2"].PutValue(1);
-            sheet.Cells["B2"].PutValue("Alice");
-            sheet.Cells["C2"].PutValue(85);
+                // Populate initial data for the table (3 rows, 3 columns)
+                sheet.Cells["A1"].PutValue("ID");
+                sheet.Cells["B1"].PutValue("Name");
+                sheet.Cells["C1"].PutValue("Score");
 
-            sheet.Cells["A3"].PutValue(2);
-            sheet.Cells["B3"].PutValue("Bob");
-            sheet.Cells["C3"].PutValue(90);
+                sheet.Cells["A2"].PutValue(1);
+                sheet.Cells["B2"].PutValue("Alice");
+                sheet.Cells["C2"].PutValue(85);
 
-            // Define the range that will become a table (zero‑based indices)
-            int firstRow = 0;      // Row 1
-            int firstColumn = 0;   // Column A
-            int totalRows = 3;     // Header + 2 data rows
-            int totalColumns = 3;  // Columns A‑C
+                sheet.Cells["A3"].PutValue(2);
+                sheet.Cells["B3"].PutValue("Bob");
+                sheet.Cells["C3"].PutValue(92);
 
-            // Add a ListObject (table) to the worksheet; the last argument indicates that the range has headers
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, totalRows, totalColumns, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "MyTable";
+                // Define the range that will become a table (ListObject)
+                // The range includes the header row
+                int firstRow = 0;   // zero‑based index for row 1
+                int firstCol = 0;   // zero‑based index for column A
+                int totalRows = 3;  // header + 2 data rows
+                int totalCols = 3;  // columns A‑C
 
-            // Note: Aspose.Cells automatically expands the table when rows are added within the range,
-            // so explicit ShowAutoExpand property is not required.
+                // Add a ListObject (table) to the worksheet.
+                // The last parameter indicates that the range has a header row.
+                int tableIndex = sheet.ListObjects.Add(
+                    firstRow,
+                    firstCol,
+                    firstRow + totalRows - 1,
+                    firstCol + totalCols - 1,
+                    true);
 
-            // Add new data directly below the current table range
-            int newRowIndex = firstRow + totalRows; // Row after the current table
-            sheet.Cells[newRowIndex, firstColumn].PutValue(3);
-            sheet.Cells[newRowIndex, firstColumn + 1].PutValue("Charlie");
-            sheet.Cells[newRowIndex, firstColumn + 2].PutValue(78);
+                ListObject table = sheet.ListObjects[tableIndex];
 
-            // Save the workbook
-            workbook.Save("AutoExpandTable.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // OPTIONAL: Apply a built‑in table style for visual clarity
+                table.TableStyleType = TableStyleType.TableStyleMedium2;
+
+                // Add new data *below* the current table range.
+                sheet.Cells["A4"].PutValue(3);
+                sheet.Cells["B4"].PutValue("Charlie");
+                sheet.Cells["C4"].PutValue(78);
+
+                sheet.Cells["A5"].PutValue(4);
+                sheet.Cells["B5"].PutValue("Diana");
+                sheet.Cells["C5"].PutValue(91);
+
+                // Resize the table to include the new rows.
+                // The Resize method requires the hasHeaders flag.
+                try
+                {
+                    table.Resize(firstRow, firstCol, totalRows + 2, totalCols, true);
+                }
+                catch (Exception resizeEx)
+                {
+                    Console.WriteLine($"Resize failed: {resizeEx.Message}");
+                }
+
+                // Verify the expanded range using ListObject properties
+                try
+                {
+                    Console.WriteLine($"Table now covers rows {table.StartRow} to {table.EndRow}, columns {table.StartColumn} to {table.EndColumn}.");
+                }
+                catch (Exception rangeEx)
+                {
+                    Console.WriteLine($"Unable to retrieve table range: {rangeEx.Message}");
+                }
+
+                // Ensure the output directory exists (if a directory part is present)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Failed to save workbook: {saveEx.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

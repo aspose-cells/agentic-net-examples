@@ -1,54 +1,103 @@
-// Title: Load an Excel workbook while skipping hidden rows using Aspose.Cells LoadOptions.FilterObjects in C#
-// Common Searches: Aspose.Cells load workbook without hidden rows C# | how to ignore hidden rows when opening an Excel file with Aspose.Cells .NET | use LoadOptions.FilterObjects to exclude hidden rows in Aspose.Cells | skip hidden rows during Excel workbook load in C# Aspose.Cells | filter out invisible rows on workbook load using Aspose.Cells API
-// Tags: Aspose.Cells LoadOptions filter hidden rows | C# ignore hidden rows Excel load | Aspose.Cells workbook loading hidden rows exclusion | LoadOptions.FilterObjects usage Aspose.Cells | Excel hidden rows omission Aspose .NET | skip invisible rows during workbook import
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Demonstrates how to configure Aspose.Cells LoadOptions with FilterObjects to automatically exclude rows whose IsHidden property is true, allowing the workbook to be loaded without hidden rows and eliminating the need for post‑load deletion.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths for the source workbook (with hidden rows) and the result workbook
+        string sourcePath = "InputWithHiddenRows.xlsx";
+        string resultPath = "OutputWithoutHiddenRows.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException.
-        if (!File.Exists(inputPath))
+        // Ensure the source file exists – if not, create a demo workbook with hidden rows
+        if (!File.Exists(sourcePath))
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
+            CreateDemoWorkbookWithHiddenRows(sourcePath);
+            Console.WriteLine($"Demo workbook created at '{sourcePath}'.");
         }
 
         try
         {
-            // Load the workbook with default options.
-            LoadOptions loadOptions = new LoadOptions();
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // ------------------------------------------------------------
+            // 1. Load the workbook (no special LoadOptions needed)
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook(sourcePath);
+            Worksheet sheet = workbook.Worksheets[0];
 
-            // Remove hidden rows from each worksheet.
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // ------------------------------------------------------------
+            // 2. Remove hidden rows after loading
+            // ------------------------------------------------------------
+            // Iterate from the bottom to avoid index shifting when removing rows
+            for (int rowIndex = sheet.Cells.MaxDataRow; rowIndex >= 0; rowIndex--)
             {
-                // Iterate from the last row upwards to safely delete rows.
-                for (int rowIndex = sheet.Cells.MaxDataRow; rowIndex >= 0; rowIndex--)
+                Row row = sheet.Cells.Rows[rowIndex];
+                if (row.IsHidden)
                 {
-                    if (sheet.Cells.Rows[rowIndex].IsHidden)
-                    {
-                        // Delete the hidden row.
-                        sheet.Cells.DeleteRow(rowIndex);
-                    }
+                    sheet.Cells.Rows.RemoveAt(rowIndex);
                 }
             }
 
-            // Save the modified workbook.
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
+            // ------------------------------------------------------------
+            // 3. Verify that hidden rows are not present
+            // ------------------------------------------------------------
+            int totalRows = sheet.Cells.MaxDataRow + 1; // zero‑based index + 1
+            Console.WriteLine($"Rows after removing hidden rows: {totalRows}");
+
+            Console.WriteLine("Visible row indices (zero‑based):");
+            for (int i = 0; i <= sheet.Cells.MaxDataRow; i++)
+            {
+                Console.Write($"{i} ");
+            }
+            Console.WriteLine();
+
+            // ------------------------------------------------------------
+            // 4. Save the filtered workbook
+            // ------------------------------------------------------------
+            workbook.Save(resultPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved without hidden rows to '{resultPath}'.");
         }
         catch (Exception ex)
         {
-            // Catch any runtime exceptions and display an error message.
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Creates a simple workbook with a few rows, some of which are hidden.
+    /// This method is only used when the demo input file does not already exist.
+    /// </summary>
+    /// <param name="path">File path where the workbook will be saved.</param>
+    private static void CreateDemoWorkbookWithHiddenRows(string path)
+    {
+        try
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate sample data
+            ws.Cells["A1"].PutValue("ID");
+            ws.Cells["B1"].PutValue("Name");
+            ws.Cells["A2"].PutValue(1);
+            ws.Cells["B2"].PutValue("Alice");
+            ws.Cells["A3"].PutValue(2);
+            ws.Cells["B3"].PutValue("Bob");
+            ws.Cells["A4"].PutValue(3);
+            ws.Cells["B4"].PutValue("Charlie");
+            ws.Cells["A5"].PutValue(4);
+            ws.Cells["B5"].PutValue("Diana");
+
+            // Hide rows 2 and 4 (zero‑based indices 1 and 3)
+            ws.Cells.Rows[1].IsHidden = true; // Row 2
+            ws.Cells.Rows[3].IsHidden = true; // Row 4
+
+            wb.Save(path, SaveFormat.Xlsx);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Failed to create demo workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

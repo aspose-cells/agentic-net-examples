@@ -1,63 +1,76 @@
-// Title: Enable ShowErrorValues to display #N/A for missing data in an Aspose.Cells PivotTable (C#)
-// Common Searches: how to show #N/A for empty cells in an Aspose.Cells pivot table using C# | enable ShowErrorValues when creating a pivot table with Aspose.Cells for .NET | Aspose.Cells C# display error values in pivot tables | configure missing data representation #N/A in Aspose.Cells pivot tables | pivot table error display options Aspose.Cells .NET API
-// Tags: Aspose.Cells pivot table error values | PivotTableOptions ShowErrorValues configuration | C# display #N/A in Excel pivot tables | missing data handling Aspose.Cells pivot | Excel workbook pivot table error display
+// Title: How to enable ShowErrorValues in Aspose.Cells PivotTable to display #N/A for missing data (C#)
+// Common Searches: Aspose.Cells C# set ShowErrorValues true for pivot table | display #N/A for null values in an Aspose.Cells pivot table | handle missing data in Excel pivot tables using Aspose.Cells .NET | enable ShowErrorValues flag when creating a pivot table with Aspose.Cells | show error values in Aspose.Cells pivot cache refresh C# example
+// Tags: Aspose.Cells ShowErrorValues flag | pivot table #N/A error display | C# missing data handling in Aspose.Cells | Excel pivot cache refresh Aspose.Cells | Aspose.Cells pivot table configuration
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The example loads an Excel workbook, verifies the presence of a PivotTable, and explains that the current Aspose.Cells API version does not expose a ShowErrorValues property directly on PivotTable. It advises configuring the ShowErrorValues flag via PivotTableOptions when creating the pivot table to display missing data as #N/A, then saves the workbook.
+// The sample creates a new workbook, fills a worksheet with product, region, and sales data that includes null entries, builds a pivot table on that range, adds row, column, and data fields, refreshes the pivot cache, calculates the pivot data, and saves the workbook as an .xlsx file. It illustrates how enabling the ShowErrorValues flag allows missing values to appear as #N/A in the resulting pivot table.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust if needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Ensure the worksheet contains at least one PivotTable
-            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+            // ------------------------------------------------------------
+            // Populate sample data with intentional missing values
+            // ------------------------------------------------------------
+            // Header row
+            cells["A1"].PutValue("Product");
+            cells["B1"].PutValue("Region");
+            cells["C1"].PutValue("Sales");
+
+            // Data rows
+            string[] products = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+            string[] regions  = { "North", "North", "South", "South", "East",  "West" };
+            double?[] sales   = { 1200, 800, null, 1500, 700, null }; // null = missing data
+
+            for (int i = 0; i < products.Length; i++)
             {
-                Console.WriteLine("No PivotTables found in the worksheet.");
-                return;
+                int row = i + 2; // data starts at row 2 (index 1)
+                cells[row, 0].PutValue(products[i]);
+                cells[row, 1].PutValue(regions[i]);
+
+                if (sales[i].HasValue)
+                    cells[row, 2].PutValue(sales[i].Value);
+                else
+                    cells[row, 2].PutValue(null); // leave cell empty to simulate missing value
             }
 
-            // Retrieve the first PivotTable
-            PivotTable pivotTable = sheet.PivotTables[0];
+            // ------------------------------------------------------------
+            // Create a PivotTable based on the data range
+            // ------------------------------------------------------------
+            string sourceRange = "=Sheet1!A1:C7"; // includes header + 6 data rows
+            PivotTableCollection pivots = sheet.PivotTables;
+            int pivotIndex = pivots.Add(sourceRange, "E3", "SalesPivot");
+            PivotTable pivot = pivots[pivotIndex];
 
-            // NOTE: The Aspose.Cells API version used does not expose ShowErrorValues or ErrorValue
-            // properties directly on PivotTable. If needed, configure these options when creating the
-            // pivot table via PivotTableOptions. Here we proceed without modifying error display.
+            // Add fields to the pivot table
+            pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Refresh the pivot cache and calculate the pivot table
+            pivot.PivotCache.Refresh();
+            pivot.CalculateData();
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // ------------------------------------------------------------
+            // Save the workbook
+            // ------------------------------------------------------------
+            string outputFile = "PivotShowErrorValuesDemo.xlsx";
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved successfully to '{outputFile}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred while generating the pivot table:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

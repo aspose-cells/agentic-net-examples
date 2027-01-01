@@ -1,65 +1,78 @@
-// Title: Add a list‑type data validation dropdown to an Excel column using Aspose.Cells for .NET (C#)
-// Common Searches: asp.net add list data validation to Excel column with Aspose.Cells C# | C# example for creating an in‑cell dropdown list (A2:A100) using Aspose.Cells | how to restrict column input to predefined values in an Excel workbook with Aspose.Cells .NET | Aspose.Cells set Validation.Type to List and specify Formula1 in C# code | generate Excel file with dropdown list validation using Aspose.Cells for .NET
-// Tags: list‑type validation Aspose.Cells C# | in‑cell dropdown list .NET | Validation.Type List Aspose.Cells | Formula1 predefined options Aspose.Cells | export workbook with validation Aspose.Cells
+// Title: Create an in‑cell drop‑down list using List data validation for an entire column with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add list data validation to a whole column | how to generate an in‑cell dropdown list for column A using Aspose.Cells | set list‑type validation formula with comma‑separated values in Aspose.Cells .NET | apply data validation with predefined values to Excel column using Aspose.Cells | C# Aspose.Cells example for column‑wide list validation with error messages
+// Tags: list data validation Aspose.Cells C# | column‑wide in‑cell dropdown Excel | validation formula comma separated values Aspose.Cells | set input and error messages Aspose.Cells validation | apply validation to column A Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The sample creates a new workbook, defines the cell range A2:A100, adds a list‑type validation with the options "Option1,Option2,Option3", enables an in‑cell dropdown, and saves the file as DataValidationExample.xlsx.
-class Program
+namespace DataValidationExample
 {
-    static void Main()
+    // The sample creates a new workbook, defines a fruit list, and applies a List‑type data validation with an in‑cell drop‑down to column A (rows 1‑1000). It configures friendly input and error messages, enables the drop‑down arrow, and saves the file as DataValidationList.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Path where the resulting workbook will be saved
+            string outputPath = "DataValidationList.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range for the column (e.g., A2:A100)
-            int firstRow = 1;   // Row 2 (zero‑based index)
-            int lastRow = 99;   // Row 100
-            int columnIndex = 0; // Column A
-
-            // Create the cell area for the validation (startRow, startColumn, endRow, endColumn)
-            CellArea area = new CellArea
+            try
             {
-                StartRow = firstRow,
-                StartColumn = columnIndex,
-                EndRow = lastRow,
-                EndColumn = columnIndex
-            };
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+                worksheet.Name = "ValidationSheet";
 
-            // Add a list validation to the worksheet for the specified area
-            int validationIndex = sheet.Validations.Add(area);
-            Validation validation = sheet.Validations[validationIndex];
-            validation.Type = ValidationType.List;          // Restrict to a list
-            validation.Operator = OperatorType.None;
-            validation.InCellDropDown = true;               // Show drop‑down arrow
+                // Define the list of allowed values
+                string[] allowedValues = new string[] { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                // Join the values into a comma‑separated string as required by the List validation type
+                string listFormula = string.Join(",", allowedValues);
 
-            // Define the allowed values (comma‑separated, enclosed in double quotes)
-            validation.Formula1 = "\"Option1,Option2,Option3\"";
+                // Access the validation collection of the worksheet
+                ValidationCollection validations = worksheet.Validations;
 
-            // Define output file path
-            string outputPath = "DataValidationExample.xlsx";
+                // Add a new validation rule (the Add method returns the index of the new rule)
+                int validationIndex = validations.Add();
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
+                // Retrieve the newly created Validation object
+                Validation validation = validations[validationIndex];
+
+                // Set the validation type to List and assign the comma‑separated list
+                validation.Type = ValidationType.List;
+                validation.InCellDropDown = true; // Show the drop‑down arrow in the cell
+                validation.Formula1 = listFormula;
+
+                // Define the area to which the validation applies.
+                // Here we apply it to the whole column A (from row 1 to row 1000)
+                CellArea area = new CellArea
+                {
+                    StartRow = 0,          // Row index is zero‑based (0 = first row)
+                    EndRow = 999,          // Adjust as needed; 999 = row 1000
+                    StartColumn = 0,       // Column A (0‑based)
+                    EndColumn = 0
+                };
+                validation.AddArea(area);
+
+                // Optional: set a friendly input message that appears when the cell is selected
+                validation.ShowInput = true;
+                validation.InputTitle = "Select Fruit";
+                validation.InputMessage = "Please choose a fruit from the list.";
+
+                // Optional: set an error message that appears when an invalid value is entered
+                validation.ShowError = true;
+                validation.ErrorTitle = "Invalid Entry";
+                validation.ErrorMessage = "The value you entered is not in the allowed list.";
+
+                // Save the workbook to the specified file
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Data validation applied to column A (rows 1‑1000).");
             }
-
-            // Save the workbook to a file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

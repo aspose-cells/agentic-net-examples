@@ -1,15 +1,15 @@
-// Title: How to programmatically hide or show individual series in an Aspose.Cells waterfall chart (C#)
-// Common Searches: C# Aspose.Cells hide specific series in a waterfall chart | toggle visibility of waterfall chart series using Aspose.Cells API | set IsFiltered property for chart series in Aspose.Cells example | user input driven series show hide in Excel waterfall chart with Aspose.Cells | Aspose.Cells programmatic control of series visibility in waterfall chart
-// Tags: Aspose.Cells waterfall chart series visibility | C# chart series IsFiltered property | programmatic series hide show Excel | dynamic chart series filtering Aspose.Cells | Excel waterfall chart series control C#
+// Title: How to programmatically toggle visibility of individual Waterfall chart series using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# hide specific series in a Waterfall chart at runtime | set series IsFiltered property based on user input using Aspose.Cells .NET | programmatically show or hide waterfall chart series in Excel with Aspose.Cells | toggle visibility of chart series in an Aspose.Cells console application | C# console app to control Waterfall chart series visibility in generated XLSX
+// Tags: waterfall chart series IsFiltered Aspose.Cells | programmatic series hide show Excel .NET | Aspose.Cells NSeries visibility management | C# control chart series visibility | Excel waterfall chart series toggle Aspose
 
 using System;
-using System.Collections.Generic;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-namespace WaterfallSeriesVisibilityDemo
+namespace WaterfallSeriesVisibilityToggle
 {
-    // The example creates a workbook with sample data, adds a waterfall chart containing three series, reads series indices from console input, toggles each selected series' IsFiltered property to hide or show it, and saves the workbook as WaterfallSeriesVisibility.xlsx.
+    // The example creates a workbook, adds a Waterfall chart with multiple series, displays each series' hidden state, reads console commands to hide or show a selected series by setting Series.IsFiltered, and saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -17,116 +17,108 @@ namespace WaterfallSeriesVisibilityDemo
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a workbook and fill it with sample data for a waterfall chart
+                // 1. Create a new workbook and obtain the first worksheet.
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
                 sheet.Name = "Data";
 
-                // Sample categories
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for a Waterfall chart.
+                //    Column A – Categories, Column B – Values.
+                // -----------------------------------------------------------------
                 sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["A2"].PutValue("Start");
-                sheet.Cells["A3"].PutValue("Revenue");
-                sheet.Cells["A4"].PutValue("Cost");
-                sheet.Cells["A5"].PutValue("Profit");
-                sheet.Cells["A6"].PutValue("End");
-
-                // Sample values (waterfall works with positive/negative numbers)
                 sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["B2"].PutValue(0);    // Start (blank)
-                sheet.Cells["B3"].PutValue(120);  // Revenue
-                sheet.Cells["B4"].PutValue(-40);  // Cost
-                sheet.Cells["B5"].PutValue(80);   // Profit (calculated automatically)
-                sheet.Cells["B6"].PutValue(0);    // End (blank)
+
+                string[] categories = { "Start", "Revenue", "Cost", "Profit", "Tax", "End" };
+                double[] values = { 0, 120, -40, 80, -20, 0 };
+
+                for (int i = 0; i < categories.Length; i++)
+                {
+                    sheet.Cells[i + 2, 0].PutValue(categories[i]); // A column
+                    sheet.Cells[i + 2, 1].PutValue(values[i]);    // B column
+                }
 
                 // -----------------------------------------------------------------
-                // 2. Add a Waterfall chart
+                // 3. Add a Waterfall chart to the worksheet.
                 // -----------------------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 7, 0, 25, 10);
+                int chartIndex = sheet.Charts.Add(ChartType.Waterfall, 8, 0, 25, 10);
                 Chart chart = sheet.Charts[chartIndex];
-                chart.Title.Text = "Waterfall Demo";
+                chart.Title.Text = "Waterfall Example";
 
-                // Add the main series (the only series needed for a basic waterfall)
-                int seriesIdx = chart.NSeries.Add("B2:B6", true);
-                // Set category (X‑axis) data for the whole NSeries collection
-                chart.NSeries.CategoryData = "A2:A6";
+                // Add a single series that uses the values in column B.
+                // The categories are taken from column A.
+                chart.NSeries.Add("B2:B7", true);
+                chart.NSeries.CategoryData = "A2:A7";
 
-                // For demonstration, add two more dummy series that will be toggled.
-                // These series use the same data range but are displayed as separate columns.
-                // In a real waterfall you normally have a single series, but Aspose.Cells
-                // allows multiple series for the purpose of this demo.
-                int extraSeries1 = chart.NSeries.Add("B2:B6", true);
-                chart.NSeries[extraSeries1].Name = "Extra Series 1";
+                // For demonstration, we will add two additional dummy series.
+                // These series will be toggled on/off to illustrate visibility control.
+                // They are not part of the waterfall visual but serve as placeholders.
+                chart.NSeries.Add("B2:B7", true); // Series 1 (duplicate)
+                chart.NSeries.Add("B2:B7", true); // Series 2 (duplicate)
 
-                int extraSeries2 = chart.NSeries.Add("B2:B6", true);
-                chart.NSeries[extraSeries2].Name = "Extra Series 2";
+                // Set distinct names so the user can identify them.
+                chart.NSeries[0].Name = "Main Waterfall";
+                chart.NSeries[1].Name = "Aux Series 1";
+                chart.NSeries[2].Name = "Aux Series 2";
 
                 // -----------------------------------------------------------------
-                // 3. Display current visibility status of each series
+                // 4. Display current series visibility status.
                 // -----------------------------------------------------------------
-                Console.WriteLine("Current series visibility (false = visible, true = hidden):");
+                Console.WriteLine("Current series visibility (IsFiltered = true means hidden):");
                 for (int i = 0; i < chart.NSeries.Count; i++)
                 {
-                    Console.WriteLine($"  Series {i}: IsFiltered = {chart.NSeries[i].IsFiltered}");
+                    Series s = chart.NSeries[i];
+                    Console.WriteLine($"  [{i}] {s.Name} – Hidden: {s.IsFiltered}");
                 }
 
                 // -----------------------------------------------------------------
-                // 4. Ask user which series to toggle
+                // 5. Ask the user which series to toggle.
+                //    Input format: seriesIndex hide|show (e.g., "1 hide")
+                //    Enter an empty line to finish.
                 // -----------------------------------------------------------------
-                Console.WriteLine();
-                Console.WriteLine("Enter the indices of the series you want to toggle visibility.");
-                Console.WriteLine("Separate multiple indices with commas (e.g., 0,2).");
-                Console.Write("Your input: ");
-                string input = Console.ReadLine();
+                Console.WriteLine("\nEnter commands to toggle series visibility.");
+                Console.WriteLine("Format: <seriesIndex> <hide|show>");
+                Console.WriteLine("Example: 2 hide   (will hide series with index 2)");
+                Console.WriteLine("Press ENTER on an empty line to finish.\n");
 
-                if (!string.IsNullOrWhiteSpace(input))
+                while (true)
                 {
-                    string[] parts = input.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-                    List<int> indices = new List<int>();
+                    Console.Write("> ");
+                    string line = Console.ReadLine();
+                    if (string.IsNullOrWhiteSpace(line))
+                        break;
 
-                    foreach (string part in parts)
+                    string[] parts = line.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length != 2 ||
+                        !int.TryParse(parts[0], out int idx) ||
+                        idx < 0 || idx >= chart.NSeries.Count ||
+                        !(parts[1].Equals("hide", StringComparison.OrdinalIgnoreCase) ||
+                          parts[1].Equals("show", StringComparison.OrdinalIgnoreCase)))
                     {
-                        if (int.TryParse(part.Trim(), out int idx))
-                        {
-                            if (idx >= 0 && idx < chart.NSeries.Count)
-                                indices.Add(idx);
-                            else
-                                Console.WriteLine($"Index {idx} is out of range and will be ignored.");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Unable to parse '{part}' as an integer and will be ignored.");
-                        }
+                        Console.WriteLine("Invalid command. Please use the correct format.");
+                        continue;
                     }
 
-                    // -----------------------------------------------------------------
-                    // 5. Toggle visibility for the selected series
-                    // -----------------------------------------------------------------
-                    foreach (int idx in indices)
-                    {
-                        Series s = chart.NSeries[idx];
-                        // The IsFiltered property hides the series when set to true.
-                        // We toggle it: if it was hidden, make it visible; otherwise hide it.
-                        s.IsFiltered = !s.IsFiltered;
-                        Console.WriteLine($"Series {idx} visibility toggled. New IsFiltered = {s.IsFiltered}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No input received. No changes will be made.");
+                    bool hide = parts[1].Equals("hide", StringComparison.OrdinalIgnoreCase);
+                    Series targetSeries = chart.NSeries[idx];
+                    targetSeries.IsFiltered = hide; // true = hidden, false = visible
+
+                    Console.WriteLine($"Series [{idx}] \"{targetSeries.Name}\" is now {(hide ? "hidden" : "visible")}.");
                 }
 
                 // -----------------------------------------------------------------
-                // 6. Save the workbook
+                // 6. Save the workbook.
                 // -----------------------------------------------------------------
                 string outFile = "WaterfallSeriesVisibility.xlsx";
                 workbook.Save(outFile, SaveFormat.Xlsx);
-                Console.WriteLine();
-                Console.WriteLine($"Workbook saved as '{outFile}'. Open it to see the result.");
+                Console.WriteLine($"\nWorkbook saved to \"{outFile}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
     }

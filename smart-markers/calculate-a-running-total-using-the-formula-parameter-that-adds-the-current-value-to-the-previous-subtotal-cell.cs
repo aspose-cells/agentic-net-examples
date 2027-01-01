@@ -1,47 +1,73 @@
-// Title: Calculate a running total column in Excel with Aspose.Cells Formula property using C#
-// Common Searches: C# Aspose.Cells example for cumulative sum column in Excel | How to set a running total formula programmatically with Aspose.Cells | Using Aspose.Cells Formula to add current cell value to previous total in C# | Create dynamic Excel running total using Aspose.Cells workbook calculation | Aspose.Cells calculate running total across rows C# code sample
-// Tags: Aspose.Cells running total formula C# | dynamic Excel formula assignment Aspose.Cells | cumulative sum column generation C# | programmatic workbook calculation Aspose.Cells | Excel running total automation C#
+// Title: Create a running total column in an Excel worksheet using Aspose.Cells Formula with relative references in C#
+// Common Searches: Aspose.Cells C# set formula for cumulative sum across rows | how to calculate running total in Excel using Aspose.Cells Formula property | C# example of using relative cell reference for previous subtotal with Aspose.Cells | programmatically add running total column to workbook with Aspose.Cells .NET | Aspose.Cells calculate cumulative totals without manual iteration
+// Tags: cumulative sum formula Aspose.Cells C# | relative cell reference in Aspose.Cells formulas | running total column Excel Aspose.Cells | calculate formulas workbook Aspose.Cells .NET | populate worksheet with dynamic totals Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a new workbook, fills column A with numeric values, adds a "Running Total" header in column B, assigns B2 to reference A2, then dynamically builds formulas for B3‑B5 that add each A‑column value to the previous B‑column subtotal, evaluates all formulas, and saves the result as RunningTotal.xlsx.
-class RunningTotalExample
+namespace RunningTotalExample
 {
-    static void Main()
+    // The sample creates a new workbook, writes numeric values to column A, adds headers, and assigns formulas to column B that compute a running total by referencing the previous subtotal cell (B) and the current value (A). After invoking workbook.CalculateFormula(), it prints each row's value and running total, then saves the file as RunningTotal.xlsx.
+    class Program
     {
-        // Create a new workbook (using the provided create rule)
-        Workbook workbook = new Workbook();
-
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Populate column A with sample values (e.g., 10, 20, 30, 40)
-        sheet.Cells["A1"].PutValue("Value");
-        sheet.Cells["A2"].PutValue(10);
-        sheet.Cells["A3"].PutValue(20);
-        sheet.Cells["A4"].PutValue(30);
-        sheet.Cells["A5"].PutValue(40);
-
-        // Add header for running total column
-        sheet.Cells["B1"].PutValue("Running Total");
-
-        // Set formula for the first running total cell (B2 = A2)
-        sheet.Cells["B2"].Formula = "A2";
-
-        // Set formulas for subsequent cells to add current value to previous subtotal
-        // B3 = B2 + A3, B4 = B3 + A4, etc.
-        for (int row = 3; row <= 5; row++)
+        static void Main(string[] args)
         {
-            // Build formula string dynamically
-            string formula = $"B{row - 1}+A{row}";
-            sheet.Cells[$"B{row}"].Formula = formula;
+            // Initialize a new workbook.
+            Workbook workbook = new Workbook();
+
+            // Access the first worksheet.
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // Sample data: values in column A (index 0) starting from row 1 (zero‑based index).
+            double[] values = { 120.5, 85.0, 47.25, 200.0, 33.75 };
+
+            // Populate column A with the sample values.
+            for (int i = 0; i < values.Length; i++)
+            {
+                // Row index i+1 because we will place a header in row 0.
+                cells[i + 1, 0].PutValue(values[i]);
+            }
+
+            // Add a header for clarity.
+            cells[0, 0].PutValue("Value");
+            cells[0, 1].PutValue("Running Total");
+
+            // Set the running total formula in column B.
+            // B2 = A2 (first data row)
+            // B3 = B2 + A3, B4 = B3 + A4, etc.
+            // Use relative reference for the previous subtotal cell.
+            for (int i = 1; i <= values.Length; i++)
+            {
+                if (i == 1)
+                {
+                    // First row: running total equals the first value.
+                    cells[i, 1].Formula = $"=A{i + 1}";
+                }
+                else
+                {
+                    // Subsequent rows: previous total + current value.
+                    // Previous total is in B{i}, current value is in A{i+1}
+                    cells[i, 1].Formula = $"=B{i}+A{i + 1}";
+                }
+            }
+
+            // Calculate all formulas in the workbook.
+            workbook.CalculateFormula();
+
+            // Output the results to the console.
+            Console.WriteLine("Row\tValue\tRunning Total");
+            for (int i = 1; i <= values.Length; i++)
+            {
+                double val = cells[i, 0].DoubleValue;
+                double total = cells[i, 1].DoubleValue;
+                Console.WriteLine($"{i}\t{val}\t{total}");
+            }
+
+            // Save the workbook to a file.
+            string outputPath = "RunningTotal.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to: {outputPath}");
         }
-
-        // Calculate all formulas in the workbook
-        workbook.CalculateFormula();
-
-        // Save the workbook (using the provided save rule)
-        workbook.Save("RunningTotal.xlsx");
     }
 }

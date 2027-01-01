@@ -1,99 +1,156 @@
-// Title: Batch apply a seasonal color theme to multiple quarterly report Excel workbooks using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to apply a custom background and font color to all worksheets in a folder of .xlsx files with Aspose.Cells | How to automate seasonal theming of quarterly Excel reports using Aspose.Cells batch processing | Aspose.Cells example for styling the used range of every worksheet in multiple workbooks | Programmatically set light green background for Excel workbooks in bulk with Aspose.Cells .NET | Processing multiple Excel files to add a green seasonal theme using Aspose.Cells in C#
-// Tags: batch apply seasonal style Aspose.Cells .NET | style used range across multiple Excel workbooks C# | set worksheet background color programmatically Aspose.Cells | automate quarterly report theming Aspose.Cells | process multiple .xlsx files with Aspose.Cells batch job
+// Title: Apply a seasonal theme to multiple quarterly report workbooks using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to copy an Excel theme from a template workbook to every file in a directory with Aspose.Cells | How to batch apply a custom theme to .xls and .xlsx reports using Aspose.Cells | Apply a bold dark‑green header style to the first row of all worksheets while copying a theme in Aspose.Cells C# | Save processed workbooks in their original format after applying a theme with Aspose.Cells | Create an output folder automatically when running a batch Excel theme job in Aspose.Cells
+// Tags: apply seasonal theme across workbooks Aspose.Cells | batch processing Excel files Aspose.Cells C# | apply header row style across worksheets Aspose.Cells | preserve original Excel format on save Aspose.Cells | auto-create output folder Aspose.Cells batch job
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using System.Drawing;
 
-// Alias to avoid ambiguity with System.Range
-using AsposeRange = Aspose.Cells.Range;
-
-// The C# program scans a specified input directory for .xlsx quarterly reports, loads each workbook with Aspose.Cells, creates a light‑green background and dark‑green font style, applies the style to the used range of every worksheet, and saves the themed files to an output folder, handling missing files and runtime errors.
-class SeasonalThemeBatchJob
+namespace SeasonalThemeBatchJob
 {
-    static void Main()
+    // The C# console application validates input paths, loads a seasonal theme workbook once, enumerates all .xls and .xlsx files in a specified reports folder, copies the theme to each workbook, optionally styles the first‑row header with a bold dark‑green format, and saves the result either to a given output directory or overwrites the original files while preserving each workbook’s original file format.
+    class Program
     {
-        // Folder containing the quarterly report workbooks
-        string inputFolder = @"C:\QuarterlyReports\Input";
-        // Folder where the themed workbooks will be saved
-        string outputFolder = @"C:\QuarterlyReports\Output";
-
-        try
+        /// <param name="args">
+        /// args[0] - Path to the folder containing quarterly report workbooks.
+        /// args[1] - Path to the seasonal theme workbook (template that holds the desired theme).
+        /// args[2] (optional) - Path to the output folder. If omitted, original files are overwritten.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Ensure the input directory exists
-            if (!Directory.Exists(inputFolder))
+            try
             {
-                Console.WriteLine($"Input folder does not exist: {inputFolder}");
-                return;
-            }
-
-            // Ensure the output directory exists
-            Directory.CreateDirectory(outputFolder);
-
-            // Get all Excel files in the input folder (assumed to be .xlsx)
-            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx");
-
-            foreach (string filePath in workbookFiles)
-            {
-                // Verify the file exists before loading
-                if (!File.Exists(filePath))
+                // Validate arguments
+                if (args.Length < 2)
                 {
-                    Console.WriteLine($"File not found, skipping: {filePath}");
-                    continue;
+                    Console.WriteLine("Usage: SeasonalThemeBatchJob <ReportsFolder> <ThemeWorkbook> [OutputFolder]");
+                    return;
                 }
 
-                try
+                string reportsFolder = args[0];
+                string themeWorkbookPath = args[1];
+                string? outputFolder = args.Length >= 3 ? args[2] : null; // nullable to allow null assignment
+
+                if (!Directory.Exists(reportsFolder))
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(filePath);
+                    Console.WriteLine($"Error: Reports folder does not exist: {reportsFolder}");
+                    return;
+                }
 
-                    // Seasonal colors
-                    Color seasonalBackground = Color.FromArgb(220, 255, 230); // Light green
-                    Color seasonalFontColor = Color.FromArgb(0, 100, 0);      // Dark green
+                if (!File.Exists(themeWorkbookPath))
+                {
+                    Console.WriteLine($"Error: Theme workbook not found: {themeWorkbookPath}");
+                    return;
+                }
 
-                    // Apply style to each worksheet
-                    foreach (Worksheet sheet in workbook.Worksheets)
+                if (outputFolder != null && !Directory.Exists(outputFolder))
+                {
+                    Console.WriteLine($"Output folder does not exist. Creating: {outputFolder}");
+                    Directory.CreateDirectory(outputFolder);
+                }
+
+                // Load the theme workbook once – it will be used as the source for CopyTheme
+                using (Workbook themeWorkbook = new Workbook(themeWorkbookPath))
+                {
+                    // Get all Excel files in the reports folder (including .xls and .xlsx)
+                    string[] reportFiles = Directory.GetFiles(reportsFolder, "*.*", SearchOption.TopDirectoryOnly);
+                    int processedCount = 0;
+
+                    foreach (string reportPath in reportFiles)
                     {
-                        // Determine used range
-                        int maxRow = sheet.Cells.MaxDataRow;
-                        int maxCol = sheet.Cells.MaxDataColumn;
-
-                        // If the sheet is empty, skip styling
-                        if (maxRow < 0 || maxCol < 0)
+                        string extension = Path.GetExtension(reportPath).ToLowerInvariant();
+                        if (extension != ".xlsx" && extension != ".xls")
+                        {
+                            // Skip non‑Excel files
                             continue;
+                        }
 
-                        AsposeRange usedRange = sheet.Cells.CreateRange(0, 0, maxRow + 1, maxCol + 1);
+                        // Skip the theme workbook itself if it resides in the same folder
+                        if (Path.GetFullPath(reportPath).Equals(Path.GetFullPath(themeWorkbookPath), StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
 
-                        // Create and configure style
-                        Style seasonalStyle = workbook.CreateStyle();
-                        seasonalStyle.ForegroundColor = seasonalBackground;
-                        seasonalStyle.Pattern = BackgroundType.Solid;
-                        seasonalStyle.Font.Color = seasonalFontColor;
+                        // Ensure the report file exists before attempting to load
+                        if (!File.Exists(reportPath))
+                        {
+                            Console.WriteLine($"Warning: Report file not found (skipped): {reportPath}");
+                            continue;
+                        }
 
-                        // Apply style to the used range
-                        StyleFlag flag = new StyleFlag { All = true };
-                        usedRange.ApplyStyle(seasonalStyle, flag);
+                        try
+                        {
+                            using (Workbook reportWorkbook = new Workbook(reportPath))
+                            {
+                                // Apply the seasonal theme from the template workbook
+                                reportWorkbook.CopyTheme(themeWorkbook);
+
+                                // OPTIONAL: Apply a simple header style to the first row of each worksheet
+                                ApplyHeaderStyle(reportWorkbook);
+
+                                // Determine where to save the modified workbook
+                                string savePath;
+                                if (outputFolder != null)
+                                {
+                                    string fileName = Path.GetFileName(reportPath);
+                                    savePath = Path.Combine(outputFolder, fileName);
+                                }
+                                else
+                                {
+                                    // Overwrite the original file
+                                    savePath = reportPath;
+                                }
+
+                                // Save the workbook using the same format it was loaded with
+                                SaveFormat format = extension == ".xls" ? SaveFormat.Excel97To2003 : SaveFormat.Xlsx;
+                                reportWorkbook.Save(savePath, format);
+                                Console.WriteLine($"Processed: {Path.GetFileName(reportPath)}");
+                                processedCount++;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to process '{reportPath}': {ex.Message}");
+                        }
                     }
 
-                    // Save the themed workbook to the output folder, preserving the original file name
-                    string fileName = Path.GetFileName(filePath);
-                    string outputPath = Path.Combine(outputFolder, fileName);
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Processed and saved: {outputPath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Batch job completed. Total workbooks processed: {processedCount}");
                 }
             }
-
-            Console.WriteLine("Seasonal theme applied to all quarterly reports.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="workbook">The workbook to modify.</param>
+        private static void ApplyHeaderStyle(Workbook workbook)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            // Create a style once and reuse it
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.Font.Color = System.Drawing.Color.White;
+            headerStyle.ForegroundColor = System.Drawing.Color.DarkGreen;
+            headerStyle.Pattern = BackgroundType.Solid;
+
+            StyleFlag styleFlag = new StyleFlag
+            {
+                FontBold = true,
+                FontColor = true,
+                CellShading = true
+            };
+
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                // Assume the first row (row 0) contains headers
+                Cells cells = sheet.Cells;
+                int lastColumn = cells.MaxColumn + 1; // MaxColumn is zero‑based
+                if (lastColumn == 0) continue; // Empty sheet
+
+                // Create a range that covers the header row
+                Aspose.Cells.Range headerRange = cells.CreateRange(0, 0, 1, lastColumn);
+                headerRange.ApplyStyle(headerStyle, styleFlag);
+            }
         }
     }
 }

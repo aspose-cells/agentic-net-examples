@@ -1,57 +1,66 @@
-// Title: Hide rows 5‑10 in an Excel worksheet and save as PDF using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# hide rows 5 to 10 before exporting workbook to PDF | How to programmatically hide multiple rows in an Excel file with Aspose.Cells and generate a PDF | C# example for setting Row.IsHidden property and saving the workbook as PDF using Aspose.Cells | Convert Excel to PDF after hiding specific rows with Aspose.Cells .NET | Aspose.Cells hide rows range and export to PDF in a C# console application
-// Tags: row.IsHidden Aspose.Cells C# | hide multiple rows Excel .NET | Excel to PDF conversion after row visibility change | create output directory before saving PDF Aspose.Cells | load workbook and modify row visibility Aspose.Cells
+// Title: C# example: Hide rows 5‑10 in an Excel sheet and export the workbook to PDF with Aspose.Cells
+// Common Searches: C# Aspose.Cells hide rows 5 to 10 before converting Excel to PDF | How to programmatically hide a range of rows in an Excel file using Aspose.Cells .NET | Export Excel workbook to PDF while keeping specific rows hidden with Aspose.Cells | Aspose.Cells hide row range and save as PDF in a console application | Hide rows 5‑10 in worksheet and generate PDF using Aspose.Cells for .NET
+// Tags: worksheet.Cells.HideRow method | Aspose.Cells hide rows before PDF export | Excel to PDF conversion with hidden rows .NET | C# console application Aspose.Cells PDF generation | programmatic row visibility control Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program checks for the presence of 'input.xlsx', loads it with Aspose.Cells, accesses the first worksheet, hides rows 5 through 10 by setting each Row's IsHidden property to true, ensures the output folder exists, and then saves the modified workbook as 'output.pdf' in PDF format, handling errors gracefully.
-class Program
+namespace HideRowsAndExportPdf
 {
-    static void Main()
+    // The sample loads an Excel workbook (default "input.xlsx" or a path supplied via command line), accesses the first worksheet, hides rows 5 through 10 using Worksheet.Cells.HideRow, ensures the output directory exists, and saves the modified workbook as a PDF with the same base name, handling errors appropriately.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Determine the input Excel file path.
+            // If a path is supplied as a command‑line argument it will be used,
+            // otherwise the program expects a file named "input.xlsx" in the same folder as the executable.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Validate that the input file exists.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                Environment.Exit(1);
             }
 
-            // Load the existing Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (index 0)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Hide rows 5 through 10 (zero‑based indices 4 to 9)
-            for (int rowIndex = 4; rowIndex <= 9; rowIndex++)
+            try
             {
-                // Use the IsHidden property of Row objects
-                sheet.Cells.Rows[rowIndex].IsHidden = true;
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Access the first worksheet (index 0). Adjust if a different sheet is required.
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Hide rows 5 through 10 (zero‑based indices 4‑9).
+                for (int rowIndex = 4; rowIndex <= 9; rowIndex++)
+                {
+                    // Hide the row using the Cells collection.
+                    worksheet.Cells.HideRow(rowIndex);
+                }
+
+                // Define the output PDF file name.
+                string outputPdfPath = Path.ChangeExtension(inputPath, ".pdf");
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPdfPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Successfully saved PDF to \"{outputPdfPath}\" with rows 5‑10 hidden.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.Error.WriteLine("An error occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Environment.Exit(1);
             }
-
-            // Export the modified workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

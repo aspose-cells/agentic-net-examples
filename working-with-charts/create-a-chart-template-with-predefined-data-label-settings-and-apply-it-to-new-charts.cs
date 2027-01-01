@@ -1,129 +1,143 @@
-// Title: How to create a reusable chart template with custom data label formatting and apply it to other charts using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy data label settings from one chart to another | Create chart template with predefined data labels in Aspose.Cells .NET | Apply custom data label font and number format to a new column chart using Aspose.Cells | Reuse chart style template across multiple worksheets with Aspose.Cells | C# Aspose.Cells example for copying DataLabels properties between charts
-// Tags: chart template data label configuration Aspose.Cells | copy data label properties C# Aspose.Cells | custom data label formatting column chart .NET | reuse chart style template Excel Aspose.Cells | apply data label settings to new chart Aspose.Cells
+// Title: Create a reusable chart template with custom data label settings and apply it to another chart using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# copy data label formatting from one chart to another | Create chart template with predefined data labels in Aspose.Cells .NET | Apply custom data label properties programmatically to Excel charts using Aspose.Cells | Reuse data label settings across multiple charts with Aspose.Cells for .NET | Set custom font and position for chart data labels in Aspose.Cells C#
+// Tags: chart template creation with Aspose.Cells | custom data label formatting Aspose.Cells | copy data label properties between charts C# | apply data label template to Excel chart .NET | column chart data label settings Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
 namespace ChartTemplateDemo
 {
-    // The example creates an Excel workbook, defines a template worksheet with a column chart whose data label properties (value, category name, position, font style, background, separator, number format) are set, then adds another worksheet with its own data and a new column chart, copies the template's DataLabels settings to the new chart via a helper method, prints the applied settings, and saves the file as XLSX.
+    // The example builds a workbook that serves as a chart template, configures data label properties (value, category name, position, font style, background, separator, number format) on the template series, saves it, then creates a second workbook with different data, adds a new column chart, and copies the template's data label settings to the new chart's series via a helper method before saving the result.
     class Program
     {
         static void Main(string[] args)
         {
-            const string outputPath = "ChartTemplateDemo.xlsx";
-
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // ------------------------------------------------------------
+                // Step 1: Create a workbook that will serve as the chart template
+                // ------------------------------------------------------------
+                Workbook templateWb = new Workbook();
+                Worksheet templateWs = templateWb.Worksheets[0];
 
-                // -------------------------------------------------
-                // 1. Create a worksheet that will hold the chart template
-                // -------------------------------------------------
-                Worksheet templateSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-                templateSheet.Name = "Template";
+                // Populate sample data for the template chart
+                templateWs.Cells["A1"].PutValue("Category");
+                templateWs.Cells["A2"].PutValue("A");
+                templateWs.Cells["A3"].PutValue("B");
+                templateWs.Cells["A4"].PutValue("C");
+                templateWs.Cells["A5"].PutValue("D");
 
-                // Sample data for the template chart
-                templateSheet.Cells["A1"].PutValue("Category");
-                templateSheet.Cells["B1"].PutValue("Value");
-                templateSheet.Cells["A2"].PutValue("A");
-                templateSheet.Cells["A3"].PutValue("B");
-                templateSheet.Cells["A4"].PutValue("C");
-                templateSheet.Cells["B2"].PutValue(10);
-                templateSheet.Cells["B3"].PutValue(20);
-                templateSheet.Cells["B4"].PutValue(30);
+                templateWs.Cells["B1"].PutValue("Value");
+                templateWs.Cells["B2"].PutValue(10);
+                templateWs.Cells["B3"].PutValue(20);
+                templateWs.Cells["B4"].PutValue(30);
+                templateWs.Cells["B5"].PutValue(40);
 
-                // Add a column chart that will serve as the template
-                int templateChartIndex = templateSheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-                Chart templateChart = templateSheet.Charts[templateChartIndex];
-                templateChart.NSeries.Add("B2:B4", true);
-                templateChart.NSeries.CategoryData = "A2:A4";
+                // Add a chart that will become the template
+                int tmplChartIdx = templateWs.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart tmplChart = templateWs.Charts[tmplChartIdx];
 
-                // -------------------------------------------------
-                // 2. Configure DataLabels on the template chart
-                // -------------------------------------------------
-                Series templateSeries = templateChart.NSeries[0];
-                DataLabels templateDl = templateSeries.DataLabels;
+                // Set the data range for the template chart
+                tmplChart.NSeries.Add("B2:B5", true);
+                tmplChart.NSeries.CategoryData = "A2:A5";
 
-                templateDl.ShowValue = true;
-                templateDl.ShowCategoryName = true;
-                templateDl.Position = LabelPositionType.InsideEnd;
-                templateDl.Font.Color = Color.DarkBlue;
-                templateDl.Font.Size = 10;
-                templateDl.Font.IsBold = true;
-                templateDl.BackgroundMode = BackgroundMode.Transparent;
-                templateDl.SeparatorType = DataLabelsSeparatorType.Comma;
-                templateDl.NumberFormat = "0.00";
-                templateDl.ApplyFont();
+                // ------------------------------------------------------------
+                // Step 2: Define the desired DataLabel settings on the template
+                // ------------------------------------------------------------
+                Series tmplSeries = tmplChart.NSeries[0];
+                DataLabels tmplDataLabels = tmplSeries.DataLabels;
 
-                // -------------------------------------------------
-                // 3. Create a worksheet that will receive a chart based on the template
-                // -------------------------------------------------
-                Worksheet dataSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-                dataSheet.Name = "Data1";
+                tmplDataLabels.ShowValue = true;
+                tmplDataLabels.ShowCategoryName = true;
+                tmplDataLabels.Position = LabelPositionType.InsideEnd;
+                tmplDataLabels.Font.Color = Color.DarkBlue;
+                tmplDataLabels.Font.Size = 10;
+                tmplDataLabels.Font.IsBold = true;
+                tmplDataLabels.BackgroundMode = BackgroundMode.Transparent;
+                tmplDataLabels.SeparatorType = DataLabelsSeparatorType.Comma;
+                tmplDataLabels.IsAutoText = true;
+                tmplDataLabels.NumberFormat = "0.00";
 
-                // Different data for the new chart
-                dataSheet.Cells["A1"].PutValue("Category");
-                dataSheet.Cells["B1"].PutValue("Value");
-                dataSheet.Cells["A2"].PutValue("X");
-                dataSheet.Cells["A3"].PutValue("Y");
-                dataSheet.Cells["A4"].PutValue("Z");
-                dataSheet.Cells["B2"].PutValue(15);
-                dataSheet.Cells["B3"].PutValue(25);
-                dataSheet.Cells["B4"].PutValue(35);
+                // Apply the font settings to all data label objects
+                tmplDataLabels.ApplyFont();
 
-                // -------------------------------------------------
-                // 4. Create a new chart on the data sheet and apply the template settings
-                // -------------------------------------------------
-                int newChartIndex = dataSheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
-                Chart newChart = dataSheet.Charts[newChartIndex];
+                // ------------------------------------------------------------
+                // Step 3: (Optional) Save the template workbook for inspection
+                // ------------------------------------------------------------
+                string templatePath = "ChartTemplateWorkbook.xlsx";
+                templateWb.Save(templatePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Template workbook saved to: {templatePath}");
 
-                // Bind the new chart to its data
-                newChart.NSeries.Add("B2:B4", true);
-                newChart.NSeries.CategoryData = "A2:A4";
+                // ------------------------------------------------------------
+                // Step 4: Create a new workbook where the template will be applied
+                // ------------------------------------------------------------
+                Workbook targetWb = new Workbook();
+                Worksheet targetWs = targetWb.Worksheets[0];
 
-                // Copy DataLabels settings from the template series
-                CopyDataLabelSettings(templateDl, newChart.NSeries[0].DataLabels);
+                // Populate different data for the target chart
+                targetWs.Cells["A1"].PutValue("Category");
+                targetWs.Cells["A2"].PutValue("W");
+                targetWs.Cells["A3"].PutValue("X");
+                targetWs.Cells["A4"].PutValue("Y");
+                targetWs.Cells["A5"].PutValue("Z");
 
-                // -------------------------------------------------
-                // 5. Output a few DataLabels properties to verify they were applied
-                // -------------------------------------------------
-                DataLabels newDl = newChart.NSeries[0].DataLabels;
-                Console.WriteLine("DataLabels on the new chart:");
-                Console.WriteLine($"  ShowValue: {newDl.ShowValue}");
-                Console.WriteLine($"  ShowCategoryName: {newDl.ShowCategoryName}");
-                Console.WriteLine($"  Position: {newDl.Position}");
-                Console.WriteLine($"  Font Color: {newDl.Font.Color}");
-                Console.WriteLine($"  NumberFormat: {newDl.NumberFormat}");
+                targetWs.Cells["B1"].PutValue("Value");
+                targetWs.Cells["B2"].PutValue(15);
+                targetWs.Cells["B3"].PutValue(25);
+                targetWs.Cells["B4"].PutValue(35);
+                targetWs.Cells["B5"].PutValue(45);
 
-                // -------------------------------------------------
-                // 6. Save the workbook
-                // -------------------------------------------------
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Add a fresh chart that will receive the template settings
+                int targetChartIdx = targetWs.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+                Chart targetChart = targetWs.Charts[targetChartIdx];
+
+                // Set the data range for the new chart (the data itself can differ)
+                targetChart.NSeries.Add("B2:B5", true);
+                targetChart.NSeries.CategoryData = "A2:A5";
+
+                // ------------------------------------------------------------
+                // Step 5: Apply the previously defined template settings to the new chart
+                // ------------------------------------------------------------
+                ApplyDataLabelTemplate(tmplSeries, targetChart.NSeries[0]);
+
+                // ------------------------------------------------------------
+                // Step 6: Save the resulting workbook
+                // ------------------------------------------------------------
+                string resultPath = "ChartWithAppliedTemplate.xlsx";
+                targetWb.Save(resultPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Result workbook saved to: {resultPath}");
+
+                Console.WriteLine("Chart template creation and application completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
 
-        private static void CopyDataLabelSettings(DataLabels source, DataLabels target)
+        private static void ApplyDataLabelTemplate(Series source, Series target)
         {
-            target.ShowValue = source.ShowValue;
-            target.ShowCategoryName = source.ShowCategoryName;
-            target.Position = source.Position;
-            target.Font.Color = source.Font.Color;
-            target.Font.Size = source.Font.Size;
-            target.Font.IsBold = source.Font.IsBold;
-            target.BackgroundMode = source.BackgroundMode;
-            target.SeparatorType = source.SeparatorType;
-            target.NumberFormat = source.NumberFormat;
-            target.ApplyFont();
+            if (source == null || target == null) return;
+
+            DataLabels srcLabels = source.DataLabels;
+            DataLabels tgtLabels = target.DataLabels;
+
+            tgtLabels.ShowValue = srcLabels.ShowValue;
+            tgtLabels.ShowCategoryName = srcLabels.ShowCategoryName;
+            tgtLabels.Position = srcLabels.Position;
+            tgtLabels.Font.Color = srcLabels.Font.Color;
+            tgtLabels.Font.Size = srcLabels.Font.Size;
+            tgtLabels.Font.IsBold = srcLabels.Font.IsBold;
+            tgtLabels.BackgroundMode = srcLabels.BackgroundMode;
+            tgtLabels.SeparatorType = srcLabels.SeparatorType;
+            tgtLabels.IsAutoText = srcLabels.IsAutoText;
+            tgtLabels.NumberFormat = srcLabels.NumberFormat;
+
+            // Apply the font settings to all data label objects
+            tgtLabels.ApplyFont();
         }
     }
 }

@@ -1,43 +1,55 @@
-// Title: Combine non‑contiguous cells B2:B10 and F2:F10 into a union range and fill them with light yellow using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells create union range for B2:B10 and F2:F10 | how to apply background color to non‑adjacent cells with Aspose.Cells | using WorksheetCollection.CreateUnionRange to set a fill style in .NET | Aspose.Cells example applying light yellow fill to a union range | apply StyleFlag CellShading to multiple address blocks in C#
-// Tags: WorksheetCollection.CreateUnionRange with multiple address blocks | apply solid fill to union range Aspose.Cells | StyleFlag CellShading for noncontiguous cells | C# Aspose.Cells light yellow background | saving union range to .xlsx using Aspose.Cells
+// Title: How to create a union range for B2:B10 and F2:F10 and apply a light‑yellow fill with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create union range B2:B10,F2:F10 and set background color | Apply solid light yellow style to non‑contiguous cells using WorksheetCollection.CreateUnionRange | C# code to highlight multiple columns in Excel with Aspose.Cells union range | Set style flag for union range formatting in Aspose.Cells .NET | Save workbook after styling union range with Aspose.Cells
+// Tags: WorksheetCollection.CreateUnionRange styling example | light yellow fill for union range Aspose.Cells | noncontiguous range background formatting .NET | union range style flag usage Aspose.Cells | export styled union range to XLSX
 
-using Aspose.Cells;
 using System;
 using System.Drawing;
+using Aspose.Cells;
 
-// The sample creates a new workbook, builds a union range covering B2:B10 and F2:F10, defines a style with a light‑yellow solid fill, applies the style to the union range using a StyleFlag, and saves the result as UnionRangeYellow.xlsx.
-class Program
+namespace AsposeCellsUnionRangeDemo
 {
-    static void Main()
+    // The sample creates a new workbook, defines a union range that combines cells B2:B10 and F2:F10 on the first worksheet, builds a style with a solid light‑yellow fill, applies the style to the entire union range using a StyleFlag that enables all attributes, assigns a sample value to the range, and saves the workbook as UnionRangeYellowFill.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook with a default worksheet
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet (default sheet)
-            Worksheet sheet = workbook.Worksheets[0];
+                // Get the worksheet collection
+                WorksheetCollection worksheets = workbook.Worksheets;
 
-            // Combine the two address blocks into a union range (sheet index 0)
-            UnionRange unionRange = workbook.Worksheets.CreateUnionRange("B2:B10,F2:F10", 0);
+                // Create a union range that combines B2:B10 and F2:F10 on the first worksheet (index 0)
+                UnionRange unionRange = worksheets.CreateUnionRange("B2:B10,F2:F10", 0);
 
-            // Define a style with a light yellow solid fill
-            Style yellowStyle = workbook.CreateStyle();
-            yellowStyle.ForegroundColor = Color.LightYellow;
-            yellowStyle.Pattern = BackgroundType.Solid;
+                // Create a style with a solid light yellow fill
+                Style fillStyle = workbook.CreateStyle();
+                fillStyle.Pattern = BackgroundType.Solid;
+                fillStyle.ForegroundColor = Color.LightYellow;
 
-            // Apply the fill style to the entire union range
-            unionRange.ApplyStyle(yellowStyle, new StyleFlag() { CellShading = true });
+                // Apply the style to the entire union range
+                // Using StyleFlag.All ensures all style attributes (including fill) are applied
+                StyleFlag flag = new StyleFlag { All = true };
+                unionRange.ApplyStyle(fillStyle, flag);
 
-            // Save the workbook to a file
-            string outputPath = "UnionRangeYellow.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+                // Optionally, set a value to verify the range is correctly addressed
+                unionRange.Value = "Highlighted";
+
+                // Save the workbook to a file
+                string outputPath = "UnionRangeYellowFill.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,63 +1,98 @@
-// Title: Extract merged cell ranges and their start/end addresses from an Excel workbook using Aspose.Cells in C#
-// Common Searches: c# get merged cell ranges from an xlsx file using Aspose.Cells | how to list start and end addresses of merged cells with Aspose.Cells | enumerate merged areas in each worksheet Aspose.Cells C# example | Aspose.Cells read merged cell coordinates for layout analysis | retrieve merged cell ranges and convert to A1 notation in C#
-// Tags: Aspose.Cells get merged cell areas | C# enumerate merged ranges in Excel workbook | convert merged cell indices to A1 address Aspose | Excel merged cell extraction using Aspose.Cells | output merged range start end coordinates C#
-
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+namespace LightCellsMergedRangesDemo
 {
-    // The program loads an Excel workbook with Aspose.Cells, iterates each worksheet, obtains all merged CellArea objects via Cells.GetMergedAreas(), reads their start and end row/column indices, converts those indices to A1‑style addresses using CellsHelper.CellIndexToName, and prints the sheet name along with each merged range (e.g., A1:C3) to the console.
+    // Simple container for merged range coordinates
+    public class MergedRangeInfo
+    {
+        public int StartRow { get; set; }
+        public int StartColumn { get; set; }
+        public int EndRow { get; set; }
+        public int EndColumn { get; set; }
+
+        public override string ToString()
+        {
+            // Convert zero‑based indexes to Excel style (e.g., A1)
+            string startAddress = CellsHelper.CellIndexToName(StartRow, StartColumn);
+            string endAddress = CellsHelper.CellIndexToName(EndRow, EndColumn);
+            return $"{startAddress}:{endAddress}";
+        }
+    }
+
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
-            // Path to the workbook to be analyzed
-            string inputPath = "input.xlsx";
+            // Determine the input file path.
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"File not found: {inputPath}");
+                Console.WriteLine($"Error: File not found – {inputPath}");
                 return;
             }
 
+            // List that will receive merged range information.
+            var mergedRanges = new List<MergedRangeInfo>();
+
             try
             {
-                // Load the workbook (standard API, suitable for reading merged cells)
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook (standard mode – LightCells not available in this version).
+                var workbook = new Workbook(inputPath);
 
-                // Iterate through each worksheet in the workbook
+                // Collect merged ranges from each worksheet.
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Get all merged cell areas in the current worksheet
-                    CellArea[] mergedAreas = sheet.Cells.GetMergedAreas();
-
-                    // Iterate through each merged area
-                    foreach (CellArea area in mergedAreas)
+                    foreach (CellArea area in sheet.Cells.MergedCells)
                     {
-                        // Start coordinates (zero‑based indices)
-                        int startRow = area.StartRow;
-                        int startColumn = area.StartColumn;
-
-                        // End coordinates (zero‑based indices)
-                        int endRow = area.EndRow;
-                        int endColumn = area.EndColumn;
-
-                        // Convert indices to A1 style addresses for readability
-                        string startAddress = CellsHelper.CellIndexToName(startRow, startColumn);
-                        string endAddress = CellsHelper.CellIndexToName(endRow, endColumn);
-
-                        // Output the merged range with sheet name
-                        Console.WriteLine($"Sheet: {sheet.Name} - Merged Range: {startAddress}:{endAddress}");
+                        mergedRanges.Add(new MergedRangeInfo
+                        {
+                            StartRow = area.StartRow,
+                            StartColumn = area.StartColumn,
+                            EndRow = area.EndRow,
+                            EndColumn = area.EndColumn
+                        });
                     }
+                }
+
+                // Output merged ranges.
+                Console.WriteLine($"Merged ranges found in \"{inputPath}\":");
+                if (mergedRanges.Count == 0)
+                {
+                    Console.WriteLine("  (none)");
+                }
+                else
+                {
+                    foreach (var range in mergedRanges)
+                    {
+                        Console.WriteLine($"  {range}");
+                    }
+                }
+
+                // Demonstrate that the workbook is fully usable after loading.
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Cells["A1"].PutValue($"Merged ranges: {mergedRanges.Count}");
+
+                string outputPath = "output_with_info.xlsx";
+
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved with info to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving workbook:");
+                    Console.WriteLine(saveEx.Message);
                 }
             }
             catch (Exception ex)
             {
-                // Handle any runtime errors gracefully
-                Console.WriteLine($"Error processing workbook: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

@@ -1,52 +1,100 @@
-// Title: Capture font substitution warnings when converting Excel to PDF with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells .NET how to get font substitution warnings during Excel to PDF conversion | log missing font messages when saving workbook as PDF using Aspose.Cells C# | retrieve font fallback warnings after rendering XLSX to PDF with Aspose.Cells | detect unavailable font warnings in Aspose.Cells PDF export C# | check font substitution details after converting Excel file to PDF in .NET
-// Tags: Aspose.Cells PDF export font substitution | C# retrieve font warnings Excel to PDF | Aspose.Cells missing font detection | log font fallback during PDF conversion | Excel workbook PDF rendering font warnings
-
 using System;
-using System.IO;
+using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook and saves it as a PDF using Aspose.Cells for .NET. It highlights that the current Aspose.Cells version does not expose an API to retrieve font substitution warnings, and advises developers to consult the latest documentation or alternative methods for capturing missing‑font information.
-class Program
+namespace FontSubstitutionWarningDemo
 {
-    static void Main()
+    // Custom warning callback that captures font substitution warnings
+    public class FontWarningHandler : IWarningCallback
     {
-        try
-        {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+        // Store all captured warnings
+        public List<WarningInfo> CapturedWarnings { get; } = new List<WarningInfo>();
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+        public void Warning(WarningInfo warningInfo)
+        {
+            // Only interested in font substitution warnings
+            if (warningInfo.WarningType == WarningType.FontSubstitution)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                CapturedWarnings.Add(warningInfo);
+                Console.WriteLine($"[Font Substitution] {warningInfo.Description}");
+            }
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            // Path to the source Excel file (you can replace this with your own file)
+            const string inputPath = "sample.xlsx";
+            // Path to the generated PDF file
+            const string outputPath = "sample.pdf";
+
+            // Ensure we have a workbook to work with
+            Workbook workbook;
+            if (System.IO.File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                // Create a simple workbook with a cell that uses a non‑existent font
+                workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Demo";
+
+                // Put some text
+                Cell cell = sheet.Cells["A1"];
+                cell.PutValue("This text uses a missing font");
+
+                // Apply a style with a font that does not exist on the system
+                Style style = workbook.CreateStyle();
+                style.Font.Name = "NonExistentFont12345";
+                cell.SetStyle(style);
+
+                // Save the temporary Excel file for reference (optional)
+                workbook.Save(inputPath);
+                Console.WriteLine($"Created temporary workbook '{inputPath}'.");
+            }
+
+            // Prepare PDF save options and attach the warning callback
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                // You can set any PDF options you need here (e.g., compliance, one page per sheet, etc.)
+                OnePagePerSheet = true,
+                // Attach the custom warning handler
+                WarningCallback = new FontWarningHandler()
+            };
+
+            // Perform the conversion to PDF
+            try
+            {
+                workbook.Save(outputPath, pdfOptions);
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during PDF conversion: {ex.Message}");
                 return;
             }
 
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Set PDF save options (default options can be used)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Retrieve and log the captured font substitution warnings
+            if (pdfOptions.WarningCallback is FontWarningHandler handler && handler.CapturedWarnings.Count > 0)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("\n=== Font Substitution Warnings ===");
+                foreach (var warning in handler.CapturedWarnings)
+                {
+                    Console.WriteLine($"- Description : {warning.Description}");
+                    Console.WriteLine($"  Corrected   : {warning.CorrectedObject}");
+                    Console.WriteLine($"  ErrorObject : {warning.ErrorObject}");
+                    Console.WriteLine();
+                }
             }
-
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook saved as PDF: {outputPath}");
-
-            // NOTE: Font substitution warnings are not available in the current Aspose.Cells version.
-            // If needed, refer to the latest Aspose.Cells documentation for the appropriate API.
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+            else
+            {
+                Console.WriteLine("\nNo font substitution warnings were reported.");
+            }
         }
     }
 }

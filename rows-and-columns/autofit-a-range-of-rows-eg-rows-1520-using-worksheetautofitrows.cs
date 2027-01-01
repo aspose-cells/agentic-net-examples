@@ -1,12 +1,12 @@
-// Title: Auto‑fit rows 15‑20 in an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to auto‑fit a specific range of rows in Excel | How to use Worksheet.AutoFitRows to adjust rows 15 to 20 in .NET | Programmatically set row height for multiple rows using Aspose.Cells | Auto‑fit rows in Excel workbook with Aspose.Cells without specifying options
-// Tags: Aspose.Cells auto-fit rows range | Worksheet.AutoFitRows C# example | adjust Excel row height programmatically .NET | auto fit multiple rows Aspose.Cells | set row height automatically in Excel using Aspose
+// Title: Auto‑fit rows 15‑20 in an Excel worksheet using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# example to auto‑fit rows 15 to 20 in an XLSX file | how to use Worksheet.AutoFitRows for a specific row range in .NET | C# code to adjust row height of wrapped text rows with Aspose.Cells
+// Tags: Worksheet.AutoFitRows method usage | auto‑fit row height Aspose.Cells XLSX | apply text wrap style before auto‑fit rows C# | adjust Excel row heights for a range using Aspose.Cells | auto‑fit rows in .NET with Worksheet.AutoFitRows
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first Worksheet, and calls Worksheet.AutoFitRows(14, 5) to automatically adjust the height of rows 15 through 20. It ensures the output directory exists, saves the file as "AutoFitRows.xlsx", and reports success while handling any exceptions.
+// The sample creates a workbook, fills rows 15‑20 with long and multiline wrapped text, enables text wrapping on the cells, calls Worksheet.AutoFitRows(14, 19) to automatically adjust the heights of those rows, auto‑fits all columns, and saves the file as AutoFitRows_15_20.xlsx on the desktop.
 class Program
 {
     static void Main()
@@ -16,30 +16,43 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
+            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Auto‑fit rows 15‑20 (zero‑based index: 14‑19)
-            // Overload without options to avoid enum compatibility issues
-            sheet.AutoFitRows(14, 5);
-
-            // Define output file path
-            string outputPath = "AutoFitRows.xlsx";
-
-            // Ensure the directory exists (if a directory part is present)
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Populate rows 15‑20 (zero‑based indices 14‑19) with sample data
+            for (int row = 14; row <= 19; row++)
             {
-                Directory.CreateDirectory(outputDir);
+                // Column A: long text that will require row height adjustment
+                string longText = $"This is a very long text for row {row + 1} that should cause the row height to increase when auto‑fitted.";
+                sheet.Cells[row, 0].PutValue(longText);
+                Style styleA = sheet.Cells[row, 0].GetStyle();
+                styleA.IsTextWrapped = true;
+                sheet.Cells[row, 0].SetStyle(styleA);
+
+                // Column B: multiline text with explicit line breaks
+                string multiLine = $"Line1{Environment.NewLine}Line2{Environment.NewLine}Line3 for row {row + 1}";
+                sheet.Cells[row, 1].PutValue(multiLine);
+                Style styleB = sheet.Cells[row, 1].GetStyle();
+                styleB.IsTextWrapped = true;
+                sheet.Cells[row, 1].SetStyle(styleB);
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Auto‑fit rows 15‑20 (indices 14‑19)
+            sheet.AutoFitRows(14, 19);
+
+            // Auto‑fit columns for better visibility
+            sheet.AutoFitColumns();
+
+            // Save the workbook to the user's Desktop
+            string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            string outputFile = Path.Combine(desktopPath, "AutoFitRows_15_20.xlsx");
+            workbook.Save(outputFile, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to: {outputFile}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.Error.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

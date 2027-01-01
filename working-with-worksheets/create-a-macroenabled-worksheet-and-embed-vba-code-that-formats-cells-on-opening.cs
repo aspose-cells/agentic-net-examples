@@ -1,41 +1,69 @@
-// Title: Generate a macro‑enabled XLSM workbook with sample data using Aspose.Cells for .NET
-// Common Searches: how to create an .xlsm workbook with Aspose.Cells in C# | saving a workbook as macro enabled XLSM using Aspose.Cells .NET API | Aspose.Cells C# example for generating a macro enabled Excel file | programmatically add data to a macro enabled worksheet with Aspose.Cells | C# code to produce an XLSM file without using Excel interop
-// Tags: Aspose.Cells create macro enabled workbook | C# save workbook as XLSM | Aspose.Cells add cell values programmatically | generate XLSM without COM interop | macro enabled Excel file creation Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example creates a new Workbook, names the first worksheet, writes values to cells A1 and B1, and saves the file as a macro‑enabled XLSM workbook using the Aspose.Cells for .NET library.
-class Program
+namespace AsposeCellsVbaDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (default format is XLSX)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Output file path (saved in the same folder as the executable)
+                string outputPath = "MacroEnabledWorkbook.xlsm";
 
-            // Access the first worksheet and set its name
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "Sheet1";
+                // Create a new workbook (default format is XLSX)
+                Workbook workbook = new Workbook();
 
-            // Populate sample data
-            sheet.Cells["A1"].PutValue("Hello");
-            sheet.Cells["B1"].PutValue("World");
+                // Access the first worksheet and add some sample data
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
 
-            // Define output file path
-            string outputPath = "MacroEnabledWorkbook.xlsm";
+                sheet.Cells["A1"].PutValue("Header1");
+                sheet.Cells["B1"].PutValue("Header2");
+                sheet.Cells["A2"].PutValue(123);
+                sheet.Cells["B2"].PutValue(456);
 
-            // Save the workbook as a macro‑enabled file (XLSM)
-            workbook.Save(outputPath, SaveFormat.Xlsm);
+                // -----------------------------------------------------------------
+                // Add VBA code that runs when the workbook is opened.
+                // The code formats the range A1:B2 (yellow background, bold font).
+                // -----------------------------------------------------------------
 
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
+                // Get the VBA project associated with the workbook.
+                // The VbaProject object is always available; it becomes part of the file
+                // when the workbook is saved as a macro‑enabled format (XLSM).
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Add a Document‑type module (equivalent to the ThisWorkbook module).
+                // The name "ThisWorkbook" is conventional for workbook‑level events.
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Document, "ThisWorkbook");
+
+                // Retrieve the newly added module.
+                VbaModule vbaModule = vbaProject.Modules[moduleIndex];
+
+                // VBA code for the Workbook_Open event.
+                // Note: Use CRLF (\r\n) for line breaks as required by the Aspose.Cells API.
+                vbaModule.Codes =
+                    "Private Sub Workbook_Open()\r\n" +
+                    "    Dim ws As Worksheet\r\n" +
+                    "    Set ws = ThisWorkbook.Worksheets(1)\r\n" +
+                    "    ws.Range(\"A1:B2\").Interior.Color = RGB(255, 255, 0)\r\n" +
+                    "    ws.Range(\"A1:B2\").Font.Bold = True\r\n" +
+                    "End Sub";
+
+                // Save the workbook as a macro‑enabled file (XLSM).
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+
+                Console.WriteLine($"Macro‑enabled workbook created successfully: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Any exception will be written to the console – no failures are hidden.
+                Console.WriteLine("An error occurred while creating the macro‑enabled workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

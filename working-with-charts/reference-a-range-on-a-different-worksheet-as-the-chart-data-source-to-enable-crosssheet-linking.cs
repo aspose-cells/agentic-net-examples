@@ -1,51 +1,65 @@
-// Title: How to reference a range on another worksheet as the data source for a column chart using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set column chart series to a range on a different worksheet | reference DataSheet!A1:B5 for chart series in Aspose.Cells .NET | create a chart on one sheet using data from another sheet with Aspose.Cells | cross‑sheet chart data source example Aspose.Cells for .NET | Aspose.Cells NSeries.Add external worksheet range C#
-// Tags: Aspose.Cells set chart series range across worksheets | Aspose.Cells column chart data from another sheet | Aspose.Cells NSeries.Add external range | Aspose.Cells cross‑sheet chart linking | Aspose.Cells chart data source reference
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook with a 'DataSheet' containing sample values, adds a 'ChartSheet', inserts a column chart, and uses NSeries.Add to set the chart's data series to the range A1:B5 on 'DataSheet', demonstrating cross‑sheet chart data linking in Aspose.Cells for .NET.
 class Program
 {
     static void Main()
     {
-        try
+        // Create a new workbook
+        Workbook workbook = new Workbook();
+
+        // -----------------------------------------------------------------
+        // Worksheet that will contain the chart
+        // -----------------------------------------------------------------
+        Worksheet chartSheet = workbook.Worksheets[0];
+        chartSheet.Name = "ChartSheet";
+
+        // -----------------------------------------------------------------
+        // Worksheet that will hold the source data (different sheet)
+        // -----------------------------------------------------------------
+        int dataSheetIdx = workbook.Worksheets.Add();
+        Worksheet dataSheet = workbook.Worksheets[dataSheetIdx];
+        dataSheet.Name = "DataSheet";
+
+        // Populate source data on DataSheet
+        dataSheet.Cells["A1"].PutValue("Month");
+        dataSheet.Cells["B1"].PutValue("Sales");
+
+        string[] months = { "Jan", "Feb", "Mar", "Apr", "May" };
+        for (int i = 0; i < months.Length; i++)
         {
-            // Create a new workbook
-            var workbook = new Workbook();
+            // Column A – month names
+            dataSheet.Cells[i + 2, 0].PutValue(months[i]);
 
-            // Worksheet that will contain the chart
-            var chartSheet = workbook.Worksheets[0];
-            chartSheet.Name = "ChartSheet";
-
-            // Add a new worksheet for source data
-            var dataSheet = workbook.Worksheets[workbook.Worksheets.Add()];
-            dataSheet.Name = "DataSheet";
-
-            // Fill sample data in DataSheet (range A1:B5)
-            double[,] sampleData = new double[,] { { 1, 10 }, { 2, 20 }, { 3, 30 }, { 4, 40 }, { 5, 50 } };
-            for (int row = 0; row < 5; row++)
-            {
-                dataSheet.Cells[row, 0].PutValue(sampleData[row, 0]); // X values
-                dataSheet.Cells[row, 1].PutValue(sampleData[row, 1]); // Y values
-            }
-
-            // Add a column chart to ChartSheet
-            int chartIndex = chartSheet.Charts.Add(ChartType.Column, 5, 0, 25, 10);
-            var chart = chartSheet.Charts[chartIndex];
-            chart.Title.Text = "Cross‑Sheet Data Chart";
-
-            // Reference the data range on DataSheet for the series
-            chart.NSeries.Add("DataSheet!A1:B5", true);
-
-            // Save the workbook
-            workbook.Save("CrossSheetChart.xlsx");
+            // Column B – sales figures
+            dataSheet.Cells[i + 2, 1].PutValue((i + 1) * 10);
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+
+        // -----------------------------------------------------------------
+        // Add a chart on ChartSheet and link it to the range on DataSheet
+        // -----------------------------------------------------------------
+        // Parameters: chart type, top row, left column, bottom row, right column
+        int chartIdx = chartSheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+        Chart chart = chartSheet.Charts[chartIdx];
+        chart.Title.Text = "Monthly Sales (Cross‑Sheet)";
+
+        // Define the data range and category range on the other worksheet.
+        // Use single quotes around the sheet name in case it contains spaces.
+        string valuesRange = "'DataSheet'!$B$2:$B$6";
+        string categoryRange = "'DataSheet'!$A$2:$A$6";
+
+        // Add the series (vertical = true means values are taken column‑wise)
+        chart.NSeries.Add(valuesRange, true);
+        chart.NSeries.CategoryData = categoryRange;
+
+        // Optionally set the series name from a cell on the source sheet
+        chart.NSeries[0].Name = "'DataSheet'!$B$1";
+
+        // -----------------------------------------------------------------
+        // Save the workbook
+        // -----------------------------------------------------------------
+        workbook.Save("CrossSheetChart.xlsx", SaveFormat.Xlsx);
+        Console.WriteLine("Workbook saved as CrossSheetChart.xlsx");
     }
 }

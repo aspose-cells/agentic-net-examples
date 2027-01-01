@@ -1,79 +1,90 @@
-// Title: Export a VBA project's signing certificate to a temporary .cer file and load it into X509Certificate2 with Aspose.Cells for .NET
-// Common Searches: C# export VBA project signing certificate from .xlsm using Aspose.Cells | how to load an exported VBA certificate into X509Certificate2 in .NET | Aspose.Cells ExportCertificate method example for retrieving VBA certificate | read VBA macro signing certificate details with C# and Aspose.Cells | using reflection to call ExportCertificate on a VBA project in Aspose.Cells
-// Tags: Aspose.Cells export VBA certificate | load X509Certificate2 from .cer file C# | inspect VBA signing certificate .NET | reflection invoke ExportCertificate method | temporary certificate file cleanup C# | read VBA project certificate Aspose.Cells
+// Title: Export a signed VBA project certificate to a temporary .cer file and load it into X509Certificate2 with Aspose.Cells for .NET
+// Common Searches: how to extract a VBA project certificate from an .xlsm workbook using Aspose.Cells C# | C# code to export VBA signature certificate to a temporary file with Aspose.Cells | load X509Certificate2 from VBA certificate bytes after extracting with Aspose.Cells | check if VBA project is signed and read its certificate details in .NET
+// Tags: export VBA project certificate to .cer using Aspose.Cells | load X509Certificate2 from VBA certificate byte array | inspect signed VBA project certificate in C# | temporary file cleanup after certificate export | Aspose.Cells VbaProject IsSigned verification
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 using System.Security.Cryptography.X509Certificates;
 
-// The sample loads an .xlsm workbook, checks for a VBA project, uses reflection to call the ExportCertificate method and writes the signing certificate to a temporary .cer file, reads the file into an X509Certificate2 object, prints certificate details (subject, issuer, thumbprint, validity dates), and finally deletes the temporary file while handling possible errors.
-class Program
+namespace AsposeCellsVbaCertificateExport
 {
-    static void Main()
+    // The example loads an Excel workbook, accesses its VBA project, verifies the project is signed, extracts the raw certificate data, writes it to a temporary .cer file, creates an X509Certificate2 object from the data, displays key certificate properties, and finally deletes the temporary file.
+    class Program
     {
-        const string inputPath = "input.xlsm";
-
-        // Ensure the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file not found: {inputPath}");
-            return;
-        }
+            // Path to the Excel file that contains a signed VBA project.
+            // You can pass the path as a command‑line argument or modify the string below.
+            string workbookPath = args.Length > 0 ? args[0] : "SignedWorkbook.xlsm";
 
-        Workbook workbook;
-        try
-        {
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Verify that the workbook contains a VBA project
-        if (workbook.VbaProject == null)
-        {
-            Console.WriteLine("The workbook does not contain a VBA project.");
-            return;
-        }
-
-        try
-        {
-            // Attempt to locate the ExportCertificate method via reflection (available in newer versions)
-            var exportMethod = workbook.VbaProject.GetType().GetMethod(
-                "ExportCertificate",
-                new[] { typeof(string) });
-
-            if (exportMethod != null)
+            if (!File.Exists(workbookPath))
             {
-                // Export the VBA project's certificate to a temporary file
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access the VBA project.
+                VbaProject vbaProject = workbook.VbaProject;
+
+                // Verify that the VBA project is signed.
+                if (!vbaProject.IsSigned)
+                {
+                    Console.WriteLine("The VBA project in the workbook is not signed. No certificate data available.");
+                    return;
+                }
+
+                // Retrieve the raw certificate data.
+                byte[] certRawData = vbaProject.CertRawData;
+
+                if (certRawData == null || certRawData.Length == 0)
+                {
+                    Console.WriteLine("Certificate raw data is empty.");
+                    return;
+                }
+
+                // Export the certificate to a temporary file.
                 string tempCertPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".cer");
-                exportMethod.Invoke(workbook.VbaProject, new object[] { tempCertPath });
+                File.WriteAllBytes(tempCertPath, certRawData);
+                Console.WriteLine($"Certificate exported to temporary file: {tempCertPath}");
 
-                // Load the exported certificate (using byte[] ctor to avoid obsolete API)
-                var certBytes = File.ReadAllBytes(tempCertPath);
-                var certificate = new X509Certificate2(certBytes);
+                // Load the certificate into an X509Certificate2 object.
+                X509Certificate2 certificate = new X509Certificate2(certRawData);
 
-                // Display certificate information
-                Console.WriteLine($"Subject: {certificate.Subject}");
-                Console.WriteLine($"Issuer: {certificate.Issuer}");
-                Console.WriteLine($"Thumbprint: {certificate.Thumbprint}");
-                Console.WriteLine($"Valid From: {certificate.NotBefore}");
-                Console.WriteLine($"Valid To: {certificate.NotAfter}");
+                // Display certificate information.
+                Console.WriteLine("=== Certificate Information ===");
+                Console.WriteLine($"Subject        : {certificate.Subject}");
+                Console.WriteLine($"Issuer         : {certificate.Issuer}");
+                Console.WriteLine($"Thumbprint     : {certificate.Thumbprint}");
+                Console.WriteLine($"Not Before     : {certificate.NotBefore}");
+                Console.WriteLine($"Not After      : {certificate.NotAfter}");
+                Console.WriteLine($"Serial Number  : {certificate.SerialNumber}");
+                Console.WriteLine($"Signature Algo : {certificate.SignatureAlgorithm.FriendlyName}");
+                Console.WriteLine($"Public Key Algo: {certificate.PublicKey.Oid.FriendlyName}");
+                Console.WriteLine("=== End of Certificate ===");
 
-                // Clean up the temporary certificate file
-                File.Delete(tempCertPath);
+                // Clean up the temporary file.
+                try
+                {
+                    File.Delete(tempCertPath);
+                    Console.WriteLine("Temporary certificate file deleted.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Unable to delete temporary file. {ex.Message}");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("ExportCertificate method is not available in this Aspose.Cells version.");
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred while processing the VBA certificate: {ex.Message}");
         }
     }
 }

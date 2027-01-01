@@ -1,82 +1,124 @@
-// Title: Add a Fruit slicer to a pivot table and freeze rows above it using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to attach a slicer to a pivot table using Aspose.Cells | How to keep an Excel slicer visible while scrolling with Aspose.Cells | Programmatically freeze rows above a slicer in a .xlsx file using Aspose.Cells | Aspose.Cells example for creating a slicer for the Fruit field in a pivot table | Freeze panes at row 16 after adding a slicer with Aspose.Cells C#
-// Tags: Aspose.Cells slicer‑pivot linkage C# | freeze panes after slicer insertion Aspose.Cells | C# create pivot table with slicer Aspose.Cells | Aspose.Cells set frozen rows after slicer placement | Excel slicer creation via Aspose.Cells .NET
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
 namespace SlicerPivotFreezeDemo
 {
-    // The sample creates a workbook, populates it with fruit, year, and amount data, builds a pivot table, adds a slicer linked to the Fruit field, freezes rows above the slicer to keep it visible during scrolling, and saves the file as an XLSX workbook using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path where the resulting workbook will be saved
-            const string outputPath = "SlicerPivotFreezeDemo.xlsx";
-
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // 2. Populate sample data that will be used for the pivot table
-                //    A column – Fruit, B column – Year, C column – Amount
-                sheet.Cells["A1"].PutValue("Fruit");
-                sheet.Cells["B1"].PutValue("Year");
-                sheet.Cells["C1"].PutValue("Amount");
+                // -----------------------------------------------------------------
+                // 2. Populate sample data that will be used for the PivotTable.
+                // -----------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
 
-                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
-                int[] years =   { 2020,   2020,   2020,   2021,   2021,   2021,   2022,   2022,   2022 };
-                int[] amounts = { 50,    70,    90,    60,    80,    100,   55,    75,    95 };
+                // Data rows
+                string[] fruits = { "Apple", "Banana", "Apple", "Banana", "Apple", "Banana" };
+                int[] years =   { 2020,   2020,   2021,   2021,   2022,   2022 };
+                double[] amt =  { 120,    80,    150,    90,    130,    85 };
 
                 for (int i = 0; i < fruits.Length; i++)
                 {
-                    sheet.Cells[i + 1, 0].PutValue(fruits[i]);   // Column A
-                    sheet.Cells[i + 1, 1].PutValue(years[i]);    // Column B
-                    sheet.Cells[i + 1, 2].PutValue(amounts[i]);  // Column C
+                    int row = i + 2; // Data starts at row 2 (A2)
+                    cells[$"A{row}"].PutValue(fruits[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amt[i]);
                 }
 
-                // 3. Create a pivot table based on the data range A1:C9
-                PivotTableCollection pivots = sheet.PivotTables;
-                int pivotIndex = pivots.Add("=Sheet1!A1:C9", "E3", "FruitPivot");
-                PivotTable pivot = pivots[pivotIndex];
+                // -----------------------------------------------------------------
+                // 3. Create a PivotTable based on the data range.
+                // -----------------------------------------------------------------
+                string sourceRange = "A1:C7";          // source including headers
+                int destRow = 2;   // zero‑based row for cell E3
+                int destCol = 4;   // zero‑based column for cell E3
 
-                // Configure the pivot fields
+                // Use the non‑obsolete overload
+                PivotTableCreateOptions ptOptions = new PivotTableCreateOptions
+                {
+                    IsXlsClassic = true   // preserve original behavior
+                };
+                PivotTableCollection pivots = sheet.PivotTables;
+
+                // Depending on the Aspose.Cells version, Add may return an index or a PivotTable.
+                // The following works for versions where Add returns a PivotTable.
+                PivotTable pivot = pivots.Add(sourceRange, destRow, destCol, ptOptions);
+
+                // Configure fields
                 pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Year");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
                 pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
 
-                // Refresh and calculate the pivot data
-                pivot.RefreshData();   // Preferred over the obsolete RefreshData()
+                // Refresh data using the recommended API
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // 4. Add a slicer linked to the pivot table for the "Fruit" field
-                //    Place the slicer starting at column A (index 0) and row 13 (index 12)
-                int slicerIndex = sheet.Slicers.Add(pivot, 0, 12, "FruitSlicer");
+                // -----------------------------------------------------------------
+                // 4. Add a Slicer linked to the PivotTable.
+                // -----------------------------------------------------------------
+                int slicerRow = 0;   // top‑left row (0‑based)
+                int slicerCol = 0;   // top‑left column (0‑based)
+                string slicerName = "FruitSlicer";
+
+                // Add returns the index of the newly created slicer
+                int slicerIndex = sheet.Slicers.Add(pivot, slicerRow, slicerCol, slicerName);
                 Slicer slicer = sheet.Slicers[slicerIndex];
 
-                // Optional: set a style for better visibility (if supported)
-                // slicer.Style = SlicerStyleType.SlicerStyleLight1; // Commented out because Style property may be unavailable in some versions
+                // Explicit connection (optional, Add already links it)
+                slicer.AddPivotConnection(pivot);
 
-                // 5. Freeze rows above the slicer so that the slicer stays visible while scrolling
-                // Freeze panes just above row 16 (i.e., rows 1‑15 are frozen)
-                sheet.FreezePanes("A16", 0, 0);
+                // Adjust slicer size using the non‑obsolete Shape properties
+                slicer.Shape.WidthPt = 150;
+                slicer.Shape.HeightPt = 200;
 
-                // 6. Save the workbook
+                // -----------------------------------------------------------------
+                // 5. Freeze the rows that contain the slicer so it stays visible.
+                // -----------------------------------------------------------------
+                // Approximate number of rows occupied by the slicer (1 Excel row ≈ 15 points)
+                int approxRowsOccupied = (int)Math.Ceiling(slicer.Shape.HeightPt / 15.0);
+                int freezeRow = slicerRow + approxRowsOccupied + 1; // +1 to keep slicer rows visible
+
+                // Freeze panes: freeze 'freezeRow' rows, no columns frozen
+                sheet.FreezePanes(freezeRow, 0, freezeRow, 0);
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "SlicerPivotFreezeDemo.xlsx";
+
+                // Ensure the directory exists (in case a path is provided)
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("The slicer is linked to the pivot table and the rows containing the slicer are frozen.");
+                Console.WriteLine($"Slicer '{slicerName}' linked to PivotTable and rows 1-{freezeRow - 1} are frozen.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while creating the workbook:");
+                // Runtime safety: report any unexpected errors.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

@@ -1,19 +1,20 @@
-// Title: Merge Excel theme palettes from two workbooks, giving primary workbook colors priority, with Aspose.Cells for .NET
-// Common Searches: how to merge theme colors from two Excel files using Aspose.Cells C# | Aspose.Cells set theme color when primary workbook color is transparent | C# combine Excel theme palettes with primary workbook precedence | copy theme palette between workbooks using Aspose.Cells .NET | apply secondary workbook theme colors as fallback in Aspose.Cells
-// Tags: merge excel theme palette Aspose.Cells | setthemecolor method Aspose.Cells | themecolortype enumeration C# | primary workbook theme precedence | fallback to secondary theme color when primary transparent
+// Title: Combine theme palettes of two Excel workbooks, giving priority to the primary workbook’s colors with Aspose.Cells for .NET
+// Common Searches: how to copy theme colors from one workbook to another using Aspose.Cells C# | C# merge Excel theme palettes with primary workbook precedence | Aspose.Cells set theme color from primary workbook when merging files | programmatically combine Excel theme palettes in .NET | merge two .xlsx files theme colors using Aspose.Cells API
+// Tags: merge workbook theme colors Aspose.Cells | primary workbook color priority | SetThemeColor API C# | ThemeColorType usage .NET | copy workbook content Aspose.Cells
 
 using System;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 
 namespace ThemePaletteMerger
 {
-    // Merges the theme palettes of two Excel workbooks using Aspose.Cells for .NET, preserving the primary workbook's colors unless they are fully transparent, and saves the result to a new file.
+    // The utility loads a primary and a secondary workbook, copies the primary workbook into a new workbook, iterates through all ThemeColorType values, and sets each theme color in the merged workbook to the primary workbook's color when defined, otherwise to the secondary's color, then saves the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            if (args.Length < 3)
+            if (args.Length != 3)
             {
                 Console.WriteLine("Incorrect number of arguments.");
                 Console.WriteLine("Usage: ThemePaletteMerger.exe <primary.xlsx> <secondary.xlsx> <output.xlsx>");
@@ -24,45 +25,48 @@ namespace ThemePaletteMerger
             string secondaryPath = args[1];
             string outputPath = args[2];
 
+            // Verify input files exist
+            if (!File.Exists(primaryPath))
+            {
+                Console.WriteLine($"Primary workbook not found: {primaryPath}");
+                return;
+            }
+
+            if (!File.Exists(secondaryPath))
+            {
+                Console.WriteLine($"Secondary workbook not found: {secondaryPath}");
+                return;
+            }
+
             try
             {
-                // Load the two source workbooks
+                // Load the two workbooks
                 Workbook primaryWb = new Workbook(primaryPath);
                 Workbook secondaryWb = new Workbook(secondaryPath);
 
-                // We'll merge the theme into the primary workbook (it already contains its worksheets)
-                // If you need a completely new workbook, uncomment the following line and copy sheets as required:
-                // Workbook mergedWb = new Workbook();
-                // mergedWb.Worksheets.AddCopy(primaryWb.Worksheets[0]); // example of copying sheets
-                Workbook mergedWb = primaryWb; // using primary as the base
+                // Create a new workbook and copy the primary workbook's content into it
+                Workbook mergedWb = new Workbook();
+                mergedWb.Copy(primaryWb);
 
-                // Iterate over all ThemeColorType values (12 standard theme slots)
+                // Merge theme colors – primary colors take precedence
                 foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
                 {
-                    // Retrieve the theme color from each workbook
                     Color primaryColor = primaryWb.GetThemeColor(type);
                     Color secondaryColor = secondaryWb.GetThemeColor(type);
 
-                    // Decide which color to keep.
-                    // Primary workbook colors have precedence.
-                    // If the primary color is completely transparent (ARGB == 0) we fall back to secondary.
-                    Color finalColor = primaryColor;
-                    if (primaryColor.ToArgb() == 0 && secondaryColor.ToArgb() != 0)
-                    {
-                        finalColor = secondaryColor;
-                    }
+                    // Use primary color if it is defined; otherwise fallback to secondary
+                    Color chosenColor = !primaryColor.IsEmpty ? primaryColor : secondaryColor;
 
-                    // Apply the resolved color to the merged workbook
-                    mergedWb.SetThemeColor(type, finalColor);
+                    mergedWb.SetThemeColor(type, chosenColor);
                 }
 
                 // Save the merged workbook
                 mergedWb.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Merged workbook saved successfully to \"{outputPath}\".");
+                Console.WriteLine($"Merged workbook saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during the merge operation:");
+                Console.WriteLine("An error occurred during the merge process:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

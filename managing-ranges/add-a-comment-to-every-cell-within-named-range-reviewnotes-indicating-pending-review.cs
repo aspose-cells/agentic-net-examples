@@ -1,6 +1,6 @@
-// Title: Add a hidden "Pending review" comment to each cell in the "ReviewNotes" named range using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# add comment to every cell in a named range | How to set a hidden "Pending review" comment for a range in Excel with Aspose.Cells | C# code to add comments to cells defined by a named range using Aspose.Cells | Iterate through named range cells and add a comment with Aspose.Cells example | Add pending review note to cells in the ReviewNotes range via Aspose.Cells .NET
-// Tags: Aspose.Cells add hidden comment to named range cells | C# iterate named range cells Aspose.Cells | Aspose.Cells comment.Note property set | Aspose.Cells save workbook after comment modification | Excel pending review comment Aspose.Cells .NET
+// Title: Add a visible “Pending review” comment to each cell in the named range "ReviewNotes" using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# add a comment to every cell in a named range | How to insert reviewer notes into an Excel named range with Aspose.Cells | C# code to add visible comments to cells defined by a named range in a workbook | Iterate through a named range and attach comments using Aspose.Cells .NET | Save workbook after programmatically adding comments to a range with Aspose.Cells
+// Tags: add comment to cells Aspose.Cells C# | named range comment insertion Aspose.Cells | visible cell comment Excel Aspose.Cells | iterate named range cells Aspose.Cells | save workbook after comment addition Aspose.Cells
 
 using System;
 using System.IO;
@@ -8,27 +8,19 @@ using Aspose.Cells;
 
 namespace ReviewNotesCommenter
 {
-    // The example loads an Excel workbook, retrieves the "ReviewNotes" named range, iterates over each cell in that range, adds (or replaces) a hidden comment with the note "Pending review", and saves the updated workbook to the specified output file.
+    // The example loads an Excel workbook, retrieves the named range "ReviewNotes", loops through each cell in that range, and adds a visible comment authored by "Reviewer" with the note "Pending review". After processing, the workbook is saved to a new file. The code includes checks for missing files, absent named ranges, comment insertion errors, and save failures.
     class Program
     {
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length < 1)
-            {
-                Console.WriteLine("Usage: ReviewNotesCommenter <inputWorkbookPath> [outputWorkbookPath]");
-                return;
-            }
+            // Input and output file paths (adjust as needed)
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            string inputPath = args[0];
-            string outputPath = args.Length >= 2
-                ? args[1]
-                : "Reviewed_" + Path.GetFileName(inputPath);
-
-            // Ensure the input file exists before attempting to load it
+            // Verify that the input file exists to avoid FileNotFoundException
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                Console.WriteLine($"Input file \"{inputPath}\" was not found.");
                 return;
             }
 
@@ -38,7 +30,7 @@ namespace ReviewNotesCommenter
                 Workbook workbook = new Workbook(inputPath);
 
                 // Retrieve the named range "ReviewNotes"
-                // Use GetRangeByName to obtain the Aspose.Cells.Range object
+                // Use GetRangeByName which is available across Aspose.Cells versions
                 Aspose.Cells.Range reviewRange = workbook.Worksheets.GetRangeByName("ReviewNotes");
                 if (reviewRange == null)
                 {
@@ -46,37 +38,43 @@ namespace ReviewNotesCommenter
                     return;
                 }
 
-                // The range belongs to a specific worksheet
-                Worksheet sheet = reviewRange.Worksheet;
-                if (sheet == null)
-                {
-                    Console.WriteLine("Unable to determine the worksheet for the named range.");
-                    return;
-                }
+                // The worksheet that contains the named range
+                Worksheet ws = reviewRange.Worksheet;
 
-                // Iterate through each cell in the range and add a comment
-                for (int r = 0; r < reviewRange.RowCount; r++)
+                // Iterate over every cell in the range and add a comment
+                for (int i = 0; i < reviewRange.RowCount; i++)
                 {
-                    for (int c = 0; c < reviewRange.ColumnCount; c++)
+                    for (int j = 0; j < reviewRange.ColumnCount; j++)
                     {
-                        // Get the actual cell coordinates in the worksheet
-                        int rowIndex = reviewRange.FirstRow + r;
-                        int colIndex = reviewRange.FirstColumn + c;
+                        int row = reviewRange.FirstRow + i;
+                        int column = reviewRange.FirstColumn + j;
 
-                        // Convert cell coordinates to an A1 style address
-                        string cellAddress = CellsHelper.CellIndexToName(rowIndex, colIndex);
-
-                        // Add a comment (or replace existing one) to the cell
-                        int commentIndex = sheet.Comments.Add(cellAddress);
-                        Comment comment = sheet.Comments[commentIndex];
-                        comment.Note = "Pending review";
-                        comment.IsVisible = false; // Keep the comment hidden by default
+                        try
+                        {
+                            // Add a comment to the cell (author: "Reviewer", note: "Pending review")
+                            int commentIndex = ws.Comments.Add(row, column);
+                            Comment comment = ws.Comments[commentIndex];
+                            comment.Author = "Reviewer";
+                            comment.Note = "Pending review";
+                            comment.IsVisible = true; // make the comment visible by default
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to add comment to cell ({row}, {column}): {ex.Message}");
+                        }
                     }
                 }
 
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Comments added successfully. Workbook saved to \"{outputPath}\".");
+                try
+                {
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Comments added successfully. Workbook saved to \"{outputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                }
             }
             catch (Exception ex)
             {

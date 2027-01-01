@@ -1,151 +1,135 @@
-// Title: C# program to validate Excel workbook formulas and export error cells to a CSV report using Aspose.Cells
-// Common Searches: Aspose.Cells C# find cells with #DIV/0! or other formula errors in a workbook | how to generate a CSV list of formula errors from an Excel file with Aspose.Cells | C# calculate all formulas and capture error values using Aspose.Cells | scan all worksheets for formula errors and export results to CSV in .NET | detect and report Excel formula errors programmatically with Aspose.Cells
-// Tags: Aspose.Cells formula error detection | Aspose.Cells CSV error report generation | Aspose.Cells workbook calculation | Aspose.Cells cell iteration | CellValueType.IsError handling
+// Title: Generate a CSV report of formula errors in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: how to list cells with #DIV/0! errors using Aspose.Cells C# | Aspose.Cells C# generate CSV of invalid formulas in a workbook | detect and export Excel formula errors to CSV with Aspose.Cells .NET | C# code to scan a workbook for formula errors after calculation using Aspose.Cells | retrieve error cells after Workbook.CalculateFormula in Aspose.Cells
+// Tags: Aspose.Cells formula error extraction | CSV export of Excel formula errors C# | Workbook.CalculateFormula Aspose.Cells | CellValueType.IsError handling Aspose.Cells | iterate worksheets cells for errors Aspose.Cells
 
 using System;
-using System.IO;
 using System.Collections.Generic;
-using System.Text;
+using System.IO;
 using Aspose.Cells;
 
-namespace FormulaValidator
+namespace FormulaValidationReport
 {
-    // The example loads an Excel workbook with Aspose.Cells, forces a full formula calculation, iterates through every worksheet cell, identifies cells whose Type is IsError, collects sheet name, cell address, formula text, and the error string, and writes these details to a UTF‑8 CSV file with proper escaping.
+    // The example loads an Excel workbook with Aspose.Cells, forces calculation of all formulas, iterates through each worksheet and cell, captures cells whose type is IsError, and records the worksheet name, cell address, formula text, and error message. It then writes these details to a CSV file (defaulting to the same folder as the input) and prints a console summary of the processed workbook and total errors found.
     class Program
     {
         private class FormulaErrorInfo
         {
-            public string SheetName { get; set; } = string.Empty;
-            public string CellName { get; set; } = string.Empty;
-            public string Formula { get; set; } = string.Empty;
-            public string ErrorValue { get; set; } = string.Empty;
+            public string WorksheetName { get; set; }
+            public string CellName { get; set; }
+            public string Formula { get; set; }
+            public string ErrorText { get; set; }
         }
 
         static void Main(string[] args)
         {
             // ------------------------------------------------------------
-            // Argument handling
+            // 1. Determine the input workbook path.
             // ------------------------------------------------------------
-            if (args.Length < 1 || args.Length > 2)
+            if (args.Length == 0)
             {
-                Console.WriteLine("Usage: FormulaValidator.exe <inputWorkbookPath> [outputReportPath]");
-                Console.WriteLine("  <inputWorkbookPath>   Path to the Excel workbook to be validated.");
-                Console.WriteLine("  [outputReportPath]    Optional path for the CSV report. Default: FormulaErrorsReport.csv");
+                Console.WriteLine("Usage: FormulaValidationReport.exe <input-workbook-path> [<output-report-path>]");
                 return;
             }
 
             string inputPath = args[0];
-            string reportPath = args.Length == 2 ? args[1] : "FormulaErrorsReport.csv";
-
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
                 return;
             }
 
+            // Optional output report path; default to CSV in the same folder.
+            string reportPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(inputPath) ?? ".", "FormulaErrorsReport.csv");
+
             try
             {
                 // ------------------------------------------------------------
-                // Load workbook
+                // 2. Load the workbook.
                 // ------------------------------------------------------------
-                Console.WriteLine($"Loading workbook \"{inputPath}\"...");
                 Workbook workbook = new Workbook(inputPath);
 
                 // ------------------------------------------------------------
-                // Calculate all formulas (this will also populate error values)
+                // 3. Force calculation of all formulas.
                 // ------------------------------------------------------------
-                Console.WriteLine("Calculating all formulas...");
                 workbook.CalculateFormula();
 
                 // ------------------------------------------------------------
-                // Scan for formula errors
+                // 4. Scan all worksheets and cells for formula errors.
                 // ------------------------------------------------------------
                 List<FormulaErrorInfo> errors = new List<FormulaErrorInfo>();
 
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    int maxRow = sheet.Cells.MaxDataRow;
-                    int maxCol = sheet.Cells.MaxDataColumn;
+                    Cells cells = sheet.Cells;
 
-                    for (int row = 0; row <= maxRow; row++)
+                    // Iterate through all used cells to reduce overhead.
+                    foreach (Cell cell in cells)
                     {
-                        for (int col = 0; col <= maxCol; col++)
+                        // Skip cells that do not contain a formula.
+                        if (string.IsNullOrEmpty(cell.Formula))
+                            continue;
+
+                        // After calculation, a cell that resulted in an error will have
+                        // CellValueType.IsError as its type.
+                        if (cell.Type == CellValueType.IsError)
                         {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Skip cells without a formula
-                            if (string.IsNullOrEmpty(cell.Formula))
-                                continue;
-
-                            // After calculation, a cell that resulted in an error will have Type == CellValueType.IsError
-                            if (cell.Type == CellValueType.IsError)
+                            errors.Add(new FormulaErrorInfo
                             {
-                                errors.Add(new FormulaErrorInfo
-                                {
-                                    SheetName = sheet.Name,
-                                    CellName = cell.Name,
-                                    Formula = cell.Formula,
-                                    ErrorValue = cell.StringValue // e.g., "#DIV/0!"
-                                });
-                            }
+                                WorksheetName = sheet.Name,
+                                CellName = cell.Name,
+                                Formula = cell.Formula,
+                                ErrorText = cell.StringValue // e.g. "#DIV/0!"
+                            });
                         }
                     }
                 }
 
                 // ------------------------------------------------------------
-                // Write report
+                // 5. Generate the report.
                 // ------------------------------------------------------------
-                Console.WriteLine($"Found {errors.Count} formula error(s). Writing report to \"{reportPath}\"...");
+                GenerateCsvReport(errors, reportPath);
 
-                try
-                {
-                    using (StreamWriter writer = new StreamWriter(reportPath, false, Encoding.UTF8))
-                    {
-                        // CSV header
-                        writer.WriteLine("SheetName,CellName,Formula,ErrorValue");
-
-                        foreach (var err in errors)
-                        {
-                            // Escape double quotes in fields
-                            string sheetEsc = EscapeCsv(err.SheetName);
-                            string cellEsc = EscapeCsv(err.CellName);
-                            string formulaEsc = EscapeCsv(err.Formula);
-                            string errorEsc = EscapeCsv(err.ErrorValue);
-
-                            writer.WriteLine($"{sheetEsc},{cellEsc},{formulaEsc},{errorEsc}");
-                        }
-                    }
-
-                    Console.WriteLine("Report generation completed.");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine("Failed to write the report:");
-                    Console.WriteLine(ex.Message);
-                }
-
-                if (errors.Count > 0)
-                {
-                    Console.WriteLine("Sample of problematic cells:");
-                    foreach (var err in errors.GetRange(0, Math.Min(5, errors.Count)))
-                    {
-                        Console.WriteLine($"  Sheet: {err.SheetName}, Cell: {err.CellName}, Formula: {err.Formula}, Error: {err.ErrorValue}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No formula errors detected.");
-                }
+                // ------------------------------------------------------------
+                // 6. Output summary to console.
+                // ------------------------------------------------------------
+                Console.WriteLine($"Processed workbook: {Path.GetFileName(inputPath)}");
+                Console.WriteLine($"Total formula errors found: {errors.Count}");
+                Console.WriteLine($"Report written to: {reportPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
             }
         }
 
-        private static string EscapeCsv(string field)
+        /// <summary>
+        /// Writes the list of formula errors to a CSV file.
+        /// </summary>
+        /// <param name="errors">Collection of error information.</param>
+        /// <param name="outputPath">Destination CSV file path.</param>
+        private static void GenerateCsvReport(List<FormulaErrorInfo> errors, string outputPath)
+        {
+            using (StreamWriter writer = new StreamWriter(outputPath, false))
+            {
+                // Header
+                writer.WriteLine("Worksheet,Cell,Formula,Error");
+
+                // Data rows
+                foreach (var err in errors)
+                {
+                    // Escape commas in formula or error text by surrounding with double quotes.
+                    string escapedFormula = EscapeForCsv(err.Formula);
+                    string escapedError = EscapeForCsv(err.ErrorText);
+                    writer.WriteLine($"{EscapeForCsv(err.WorksheetName)},{EscapeForCsv(err.CellName)},{escapedFormula},{escapedError}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Escapes a string for CSV output (handles commas, quotes, newlines).
+        /// </summary>
+        private static string EscapeForCsv(string field)
         {
             if (field == null)
                 return string.Empty;
@@ -156,10 +140,7 @@ namespace FormulaValidator
                 string escaped = field.Replace("\"", "\"\"");
                 return $"\"{escaped}\"";
             }
-            else
-            {
-                return field;
-            }
+            return field;
         }
     }
 }

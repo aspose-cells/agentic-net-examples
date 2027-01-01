@@ -1,61 +1,66 @@
-// Title: Remove an opening password from an Excel workbook and save an unprotected copy using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load password‑protected .xlsx and export without password | How to programmatically delete workbook opening password with Aspose.Cells | C# example to open encrypted Excel file using LoadOptions.Password and save plain version | Remove workbook protection and write new file with Aspose.Cells .NET | Save unprotected copy of a protected Excel workbook using Aspose.Cells API
-// Tags: remove opening password Aspose.Cells | load protected Excel workbook C# | clear Workbook.Settings.Password | save workbook without password Aspose.Cells | Aspose.Cells password removal workflow
+// Title: C# program to remove workbook password protection with Aspose.Cells and save the unprotected Excel file
+// Common Searches: how to unprotect an Excel workbook using Aspose.Cells in C# | remove workbook password and save as new file with Aspose.Cells .NET | C# code sample for loading a password‑protected Excel file and saving it without protection | Aspose.Cells command line tool to strip password from .xlsx | unprotect Excel workbook with supplied password and export to different location using Aspose.Cells
+// Tags: Aspose.Cells workbook unprotect C# | remove Excel workbook password programmatically | save unprotected .xlsx with Aspose.Cells | load protected workbook using Aspose.Cells | command line password removal Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample checks that the source Excel file exists, creates the output folder if needed, loads the password‑protected workbook using LoadOptions.Password, clears the opening password by setting Workbook.Settings.Password to null, and saves the workbook as a new unprotected .xlsx file, handling any errors that may occur.
-class RemoveWorkbookPassword
+namespace RemoveWorkbookPassword
 {
-    static void Main()
+    // A console application that accepts an input Excel file, its password, and an output path. It verifies the file exists, loads the workbook with Aspose.Cells, checks for workbook protection, removes the password using Workbook.Unprotect, and saves the unprotected workbook to the specified location, handling errors gracefully.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths for the source (protected) and destination (unprotected) workbooks
-            string sourcePath = @"C:\Input\ProtectedWorkbook.xlsx";
-            string destinationPath = @"C:\Output\UnprotectedWorkbook.xlsx";
-
-            // Password used to open the protected workbook
-            string openingPassword = "YourPassword";
-
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
+            // Validate arguments
+            if (args.Length < 3)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                Console.WriteLine("Usage: RemoveWorkbookPassword.exe <inputFile> <password> <outputFile>");
                 return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(destinationPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            string inputFile = args[0];
+            string password = args[1];
+            string outputFile = args[2];
+
+            // Verify input file existence
+            if (!File.Exists(inputFile))
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Error: Input file not found -> {inputFile}");
+                return;
             }
 
-            // Load the workbook with the opening password
-            LoadOptions loadOptions = new LoadOptions
+            try
             {
-                Password = openingPassword
-            };
+                // Load the workbook (no need for LoadOptions because we are dealing with workbook protection,
+                // not file encryption)
+                Workbook workbook = new Workbook(inputFile);
 
-            Workbook workbook = new Workbook(sourcePath, loadOptions);
+                // Check if the workbook is actually protected with a password
+                if (workbook.IsWorkbookProtectedWithPassword)
+                {
+                    // Attempt to unprotect using the supplied password
+                    workbook.Unprotect(password);
+                    Console.WriteLine("Workbook password removed successfully.");
+                }
+                else
+                {
+                    Console.WriteLine("Warning: The workbook is not protected with a password.");
+                }
 
-            // Remove the opening password
-            workbook.Settings.Password = null;
-
-            // NOTE: Workbook-level protection (structure/windows) removal is omitted
-            // because the Workbook.Protection property may not be available in all versions.
-            // If needed, use workbook.Protection methods in a version that supports it.
-
-            // Save the workbook without any password protection
-            workbook.Save(destinationPath, SaveFormat.Xlsx);
-            Console.WriteLine("Workbook saved without password.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Save the unprotected workbook to the specified location.
+                // Aspose.Cells infers the format from the file extension.
+                workbook.Save(outputFile);
+                Console.WriteLine($"Unprotected workbook saved to: {outputFile}");
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details for troubleshooting
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

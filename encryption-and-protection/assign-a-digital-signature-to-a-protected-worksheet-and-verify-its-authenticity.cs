@@ -1,178 +1,158 @@
-// Title: How to Add and Verify a Digital Signature on a Password‑Protected Excel Worksheet Using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to sign a password‑protected Excel sheet with an X509 certificate using Aspose.Cells | verify digital signatures in an Aspose.Cells workbook after protecting the worksheet | apply digital signature with reason and location to an .xlsx file in Aspose.Cells .NET | use reflection to access DigitalSignatureCollection in Aspose.Cells when the API is not directly exposed | save an unsigned workbook, add a digital signature, and validate it with Aspose.Cells
-// Tags: Aspose.Cells add digital signature to protected worksheet | Aspose.Cells verify X509Certificate2 signature in Excel file | C# protect worksheet then sign workbook with Aspose.Cells | Aspose.Cells DigitalSignatureCollection reflection workaround | digital signature reason and location in .xlsx using Aspose.Cells
+// Title: Add a digital signature to a password‑protected worksheet and verify it with Aspose.Cells for .NET
+// Common Searches: how to digitally sign a password‑protected Excel worksheet using Aspose.Cells in C# | C# protect an Excel sheet with a password and attach a digital signature | retrieve and validate digital signatures from an Aspose.Cells workbook | create a self‑signed X509 certificate in .NET for signing Excel files | verify worksheet protection password after loading a signed workbook with Aspose.Cells
+// Tags: Aspose.Cells digital signature workbook | protect worksheet with password Aspose.Cells | self‑signed X509 certificate generation .NET | verify digital signature Aspose.Cells | load signed Excel file C# | worksheet protection verification Aspose.Cells
 
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.DigitalSignatures;
 
-// The example creates a workbook, populates sample data, protects the first worksheet with a password, and saves it as an unsigned .xlsx file. It then loads the file, uses reflection to obtain the DigitalSignatureCollection, and adds a digital signature (including reason and location) with an X509Certificate2 certificate. After saving the signed workbook, the code reloads it, enumerates any signatures, and verifies each one against the same certificate, outputting the signature's reason, location, and validation result.
-class DigitalSignatureDemo
+namespace AsposeCellsDigitalSignatureDemo
 {
-    static void Main()
+    // The example creates a new workbook, protects its first worksheet with a password, generates an in‑memory self‑signed X509 certificate, adds a digital signature to the workbook, saves it as XLSX, then reloads the file to confirm the worksheet password and enumerate the attached digital signatures, displaying each signature's comments, timestamp, validity, and certificate subject.
+    class Program
     {
-        // Paths for certificate and workbook files
-        string certPath = @"C:\Certificates\mycert.pfx";
-        string certPassword = "certPassword";
-
-        string unsignedFile = @"C:\Temp\ProtectedWorkbook.xlsx";
-        string signedFile = @"C:\Temp\ProtectedAndSignedWorkbook.xlsx";
-
-        // Load certificate once for later verification
-        X509Certificate2 cert = null;
-        try
+        static void Main(string[] args)
         {
-            if (!File.Exists(certPath))
+            const string outputPath = "SignedProtectedWorkbook.xlsx";
+            const string worksheetPassword = "SheetPass123";
+            const string certPassword = "CertPass123";
+            const string certSubject = "DemoCertificate";
+
+            try
             {
-                Console.WriteLine($"Certificate file not found: {certPath}");
-                return;
-            }
+                // 1. Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "ProtectedSheet";
 
-            // Load the certificate (obsolete warning is acceptable for demo purposes)
-            cert = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading certificate: {ex.Message}");
-            return;
-        }
+                // Add some sample data
+                sheet.Cells["A1"].PutValue("This worksheet is protected and digitally signed.");
 
-        try
-        {
-            // -------------------------------------------------
-            // 1. Create a workbook, add data and protect a sheet
-            // -------------------------------------------------
-            Workbook wb = new Workbook();
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "SensitiveData";
+                // 2. Protect the worksheet with a password
+                sheet.Protection.AllowDeletingColumn = false;
+                sheet.Protection.AllowDeletingRow = false;
+                sheet.Protection.AllowFormattingCell = false;
+                sheet.Protection.Password = worksheetPassword;
+                sheet.Protect(ProtectionType.All);
+                Console.WriteLine("Worksheet protected with password.");
 
-            // Sample data
-            ws.Cells["A1"].PutValue("ID");
-            ws.Cells["B1"].PutValue("Name");
-            ws.Cells["A2"].PutValue(1);
-            ws.Cells["B2"].PutValue("Alice");
-            ws.Cells["A3"].PutValue(2);
-            ws.Cells["B3"].PutValue("Bob");
+                // 3. Create a self‑signed X509 certificate in memory
+                X509Certificate2 certificate = CreateSelfSignedCertificate(certSubject, certPassword);
+                Console.WriteLine("Self‑signed certificate created.");
 
-            // Protect the worksheet
-            ws.Protect(ProtectionType.All, "sheetPassword", null);
+                // 4. Build a digital signature using the certificate
+                DigitalSignature signature = new DigitalSignature(
+                    certificate,
+                    "Demo digital signature for protected worksheet",
+                    DateTime.UtcNow);
 
-            // Ensure the output directory exists
-            string unsignedDir = Path.GetDirectoryName(unsignedFile) ?? Directory.GetCurrentDirectory();
-            Directory.CreateDirectory(unsignedDir);
+                // 5. Attach the signature to the workbook
+                DigitalSignatureCollection signatures = new DigitalSignatureCollection();
+                signatures.Add(signature);
+                workbook.SetDigitalSignature(signatures);
+                Console.WriteLine("Digital signature attached to workbook.");
 
-            // Save the workbook (still unsigned)
-            wb.Save(unsignedFile, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during workbook creation/protection: {ex.Message}");
-            return;
-        }
+                // 6. Save the signed workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
 
-        try
-        {
-            // -------------------------------------------------
-            // 2. Load the workbook and apply a digital signature (if supported)
-            // -------------------------------------------------
-            if (!File.Exists(unsignedFile))
-            {
-                Console.WriteLine($"Unsigned workbook not found: {unsignedFile}");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // Verification phase
+                // -----------------------------------------------------------------
 
-            // Load the workbook to be signed
-            Workbook signedWb = new Workbook(unsignedFile);
-
-            // Use reflection/dynamic to access DigitalSignatureCollection (avoids compile‑time dependency)
-            var dscProp = signedWb.GetType().GetProperty("DigitalSignatureCollection");
-            if (dscProp != null)
-            {
-                var dsc = dscProp.GetValue(signedWb);
-                var addMethod = dsc.GetType().GetMethod("Add", new[] { typeof(X509Certificate2), typeof(string), typeof(string) });
-                addMethod?.Invoke(dsc, new object[] { cert, "Document approved", "Head Office" });
-                Console.WriteLine("Digital signature added.");
-            }
-            else
-            {
-                Console.WriteLine("DigitalSignatureCollection not supported in this Aspose.Cells version. Skipping signing.");
-            }
-
-            // Ensure the output directory exists
-            string signedDir = Path.GetDirectoryName(signedFile) ?? Directory.GetCurrentDirectory();
-            Directory.CreateDirectory(signedDir);
-
-            // Save the (potentially) signed workbook
-            signedWb.Save(signedFile, SaveFormat.Xlsx);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during signing process: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // -------------------------------------------------
-            // 3. Verify the digital signature(s) in the signed workbook (if supported)
-            // -------------------------------------------------
-            if (!File.Exists(signedFile))
-            {
-                Console.WriteLine($"Signed workbook not found: {signedFile}");
-                return;
-            }
-
-            Workbook verifyWb = new Workbook(signedFile);
-            var dscProp = verifyWb.GetType().GetProperty("DigitalSignatureCollection");
-            if (dscProp == null)
-            {
-                Console.WriteLine("DigitalSignatureCollection not supported; cannot verify signatures.");
-                return;
-            }
-
-            var dsc = dscProp.GetValue(verifyWb);
-            var countProp = dsc.GetType().GetProperty("Count");
-            int count = (int)(countProp?.GetValue(dsc) ?? 0);
-
-            if (count == 0)
-            {
-                Console.WriteLine("No digital signatures found.");
-            }
-            else
-            {
-                var getItemMethod = dsc.GetType().GetMethod("get_Item");
-                for (int i = 0; i < count; i++)
+                // 7. Reload the workbook from disk (ensure the file exists)
+                if (!File.Exists(outputPath))
                 {
-                    var sig = getItemMethod?.Invoke(dsc, new object[] { i });
-                    if (sig == null) continue;
+                    Console.WriteLine($"Error: The file '{outputPath}' was not found.");
+                    return;
+                }
 
-                    // Verify the signature using the loaded certificate
-                    var verifyMethod = sig.GetType().GetMethod("Verify", new[] { typeof(X509Certificate2) });
-                    bool isValid = (bool)(verifyMethod?.Invoke(sig, new object[] { cert }) ?? false);
+                Workbook loadedWorkbook;
+                try
+                {
+                    loadedWorkbook = new Workbook(outputPath);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                    return;
+                }
 
-                    // Retrieve Reason and Location (property names may vary)
-                    var reasonProp = sig.GetType().GetProperty("Reason");
-                    var locationProp = sig.GetType().GetProperty("Location");
-                    string reason = reasonProp?.GetValue(sig)?.ToString() ?? "N/A";
-                    string location = locationProp?.GetValue(sig)?.ToString() ?? "N/A";
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
 
-                    Console.WriteLine($"Signature Reason: {reason}");
-                    Console.WriteLine($"Signature Location: {location}");
-                    Console.WriteLine($"Signature Valid: {isValid}");
+                // 8. Verify worksheet protection password
+                bool isPasswordCorrect = loadedSheet.Protection.VerifyPassword(worksheetPassword);
+                Console.WriteLine($"Worksheet password verification result: {isPasswordCorrect}");
+
+                // 9. Retrieve and inspect digital signatures
+                DigitalSignatureCollection loadedSignatures = loadedWorkbook.GetDigitalSignature();
+
+                if (loadedSignatures == null)
+                {
+                    Console.WriteLine("No digital signatures found in the loaded workbook.");
+                }
+                else
+                {
+                    bool anySignature = false;
+                    foreach (DigitalSignature ds in loadedSignatures)
+                    {
+                        anySignature = true;
+                        Console.WriteLine("----- Digital Signature Info -----");
+                        Console.WriteLine($"Comments   : {ds.Comments}");
+                        Console.WriteLine($"Signed on  : {ds.SignTime:u}");
+                        Console.WriteLine($"Is Valid   : {ds.IsValid}");
+                        Console.WriteLine($"Certificate Subject: {ds.Certificate?.Subject ?? "None"}");
+                    }
+
+                    if (!anySignature)
+                    {
+                        Console.WriteLine("No digital signatures found in the loaded workbook.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private static X509Certificate2 CreateSelfSignedCertificate(string subjectName, string password)
+        {
+            using (RSA rsa = RSA.Create(2048))
+            {
+                var request = new CertificateRequest(
+                    $"CN={subjectName}",
+                    rsa,
+                    HashAlgorithmName.SHA256,
+                    RSASignaturePadding.Pkcs1);
+
+                // Basic constraints - not a CA
+                request.CertificateExtensions.Add(
+                    new X509BasicConstraintsExtension(false, false, 0, false));
+
+                // Key usage - digital signature
+                request.CertificateExtensions.Add(
+                    new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, false));
+
+                // Subject Key Identifier
+                request.CertificateExtensions.Add(
+                    new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
+
+                // Create the self‑signed certificate valid for one year
+                DateTimeOffset notBefore = DateTimeOffset.UtcNow.AddDays(-1);
+                DateTimeOffset notAfter = notBefore.AddYears(1);
+                using (X509Certificate2 cert = request.CreateSelfSigned(notBefore, notAfter))
+                {
+                    // Export as PFX with the supplied password
+                    byte[] pfxBytes = cert.Export(X509ContentType.Pfx, password);
+                    // Re‑import to get a certificate that has a private key usable by Aspose
+                    return new X509Certificate2(pfxBytes, password, X509KeyStorageFlags.Exportable);
                 }
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during verification: {ex.Message}");
-        }
-
-        // -------------------------------------------------
-        // 4. Clean up (optional)
-        // -------------------------------------------------
-        // Uncomment the following line to delete the temporary unsigned file
-        // if (File.Exists(unsignedFile)) File.Delete(unsignedFile);
     }
 }

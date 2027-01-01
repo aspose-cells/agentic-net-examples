@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Document Properties Agent
 category: document-properties
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Read, add, update, remove, copy, and audit Excel workbook metadata in C#
 primary_apis: [BuiltInDocumentPropertyCollection, CustomDocumentPropertyCollection, DocumentProperty]
 related_categories: [../manage-workbook/, ../open-workbook/, ../save-workbook/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 49
 ---
 
 # Document Properties Agent Instructions
@@ -77,3 +80,9 @@ Verify collection members and property conversions against the installed package
 
 The example is done when collection, property name/type, privacy treatment, and persisted result are explicit and verified.
 
+
+## Release catalog
+
+This category contains **49** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `document-properties` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Properties`, `Aspose.Cells.Charts`, `Aspose.Cells.Metadata`, `Aspose.Cells.Rendering`, `System`, `System.IO`, `System.Collections.Generic`, `System.Linq`, `System.Text.Json`, `System.Globalization`, `System.Text`, `System.Text.RegularExpressions`. Import only the namespaces required by the selected source file.

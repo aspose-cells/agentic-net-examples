@@ -1,99 +1,128 @@
-// Title: How to clone page setup from a template worksheet to a new sheet using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy page setup from one worksheet to another | clone print area and margins of an Excel sheet with Aspose.Cells .NET | duplicate worksheet header and footer settings programmatically using Aspose.Cells | transfer page orientation and paper size to a new worksheet in C# | apply template worksheet page setup to a newly created sheet with Aspose.Cells | copy worksheet print options like gridlines and headings using Aspose.Cells API
-// Tags: clone worksheet page setup Aspose.Cells | replicate worksheet print settings Aspose.Cells C# | duplicate header footer configuration Aspose.Cells | transfer orientation paper size Aspose.Cells .NET | apply template page setup new sheet Aspose.Cells | Aspose.Cells page setup copy example
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
 namespace ClonePageSetupDemo
 {
-    // The example loads a template workbook, extracts the PageSetup of its first worksheet, creates a new workbook with a new sheet, and copies all page‑setup properties—including print area, title rows/columns, orientation, paper size, zoom, margins, headers, footers, print options, and centering—into the new sheet before saving the result as an XLSX file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the template workbook that contains the source worksheet.
-            // Ensure this file exists in the same directory as the executable or provide a full path.
-            const string templatePath = "TemplateWorkbook.xlsx";
-
-            // Path where the resulting workbook will be saved.
-            const string outputPath = "ClonedPageSetupWorkbook.xlsx";
+            // Paths for the template and the result workbook.
+            string templatePath = "Template.xlsx";
+            string resultPath = "ClonedPageSetup.xlsx";
 
             try
             {
-                // Load the template workbook.
+                // ------------------------------------------------------------
+                // Step 1 – Ensure a template workbook exists.
+                // If the file does not exist we create a simple one with
+                // a few page‑setup settings so the demo can run anywhere.
+                // ------------------------------------------------------------
+                if (!File.Exists(templatePath))
+                {
+                    Console.WriteLine($"Template file \"{templatePath}\" not found. Creating a default template...");
+
+                    Workbook templateWb = new Workbook();
+                    Worksheet tmplWs = templateWb.Worksheets[0];
+                    tmplWs.Name = "TemplateSheet";
+
+                    // Set some page‑setup properties on the template sheet.
+                    PageSetup tmplSetup = tmplWs.PageSetup;
+                    tmplSetup.PrintArea = "A1:D20";
+                    tmplSetup.PrintTitleRows = "1:2";
+                    tmplSetup.PrintTitleColumns = "A:B";
+                    tmplSetup.Orientation = PageOrientationType.Landscape;
+                    tmplSetup.PaperSize = PaperSizeType.PaperA4;
+                    tmplSetup.Zoom = 85;
+                    tmplSetup.LeftMargin = 0.5;
+                    tmplSetup.RightMargin = 0.5;
+                    tmplSetup.TopMargin = 0.75;
+                    tmplSetup.BottomMargin = 0.75;
+                    tmplSetup.SetHeader(0, "&G"); // placeholder for picture
+                    tmplSetup.SetHeader(1, "Cloned PageSetup Demo");
+                    tmplSetup.SetHeader(2, "&D");
+                    tmplSetup.SetFooter(0, "Page &P of &N");
+
+                    // Add a few cells so the template is not empty.
+                    tmplWs.Cells["A1"].PutValue("Template Header");
+                    tmplWs.Cells["A2"].PutValue("Data 1");
+                    tmplWs.Cells["B2"].PutValue(123);
+                    tmplWs.Cells["A3"].PutValue("Data 2");
+                    tmplWs.Cells["B3"].PutValue(456);
+
+                    templateWb.Save(templatePath);
+                    Console.WriteLine($"Default template saved as \"{templatePath}\".");
+                }
+
+                // ------------------------------------------------------------
+                // Step 2 – Load the template workbook.
+                // ------------------------------------------------------------
                 Workbook templateWorkbook = new Workbook(templatePath);
+                Worksheet templateSheet = templateWorkbook.Worksheets[0]; // first sheet as template
 
-                // Assume the worksheet we want to copy the page setup from is the first sheet.
-                Worksheet sourceSheet = templateWorkbook.Worksheets[0];
-                PageSetup sourcePageSetup = sourceSheet.PageSetup;
+                // ------------------------------------------------------------
+                // Step 3 – Create a new workbook and add a fresh worksheet.
+                // ------------------------------------------------------------
+                Workbook newWorkbook = new Workbook(); // contains one default sheet
+                // Add a new sheet (the default sheet will be kept as a placeholder)
+                int newSheetIndex = newWorkbook.Worksheets.Add();
+                Worksheet newSheet = newWorkbook.Worksheets[newSheetIndex];
+                newSheet.Name = "ClonedSheet";
 
-                // Create a new workbook (or you could add a sheet to the same workbook).
-                Workbook resultWorkbook = new Workbook();
+                // ------------------------------------------------------------
+                // Step 4 – Clone the PageSetup from the template sheet.
+                // ------------------------------------------------------------
+                PageSetup srcSetup = templateSheet.PageSetup;
+                PageSetup dstSetup = newSheet.PageSetup;
 
-                // Add a new worksheet to the result workbook.
-                int newSheetIndex = resultWorkbook.Worksheets.Add();
-                Worksheet targetSheet = resultWorkbook.Worksheets[newSheetIndex];
-                targetSheet.Name = "ClonedPageSetupSheet";
+                // Direct property copies
+                dstSetup.PrintArea = srcSetup.PrintArea;
+                dstSetup.PrintTitleRows = srcSetup.PrintTitleRows;
+                dstSetup.PrintTitleColumns = srcSetup.PrintTitleColumns;
+                dstSetup.Orientation = srcSetup.Orientation;
+                dstSetup.PaperSize = srcSetup.PaperSize;
+                dstSetup.Zoom = srcSetup.Zoom;
+                dstSetup.LeftMargin = srcSetup.LeftMargin;
+                dstSetup.RightMargin = srcSetup.RightMargin;
+                dstSetup.TopMargin = srcSetup.TopMargin;
+                dstSetup.BottomMargin = srcSetup.BottomMargin;
 
-                // Get the PageSetup object of the target sheet.
-                PageSetup targetPageSetup = targetSheet.PageSetup;
+                // Header and Footer (three sections: left, center, right)
+                for (int i = 0; i < 3; i++)
+                {
+                    // Header
+                    string headerText = srcSetup.GetHeader(i);
+                    if (!string.IsNullOrEmpty(headerText))
+                    {
+                        dstSetup.SetHeader(i, headerText);
+                    }
 
-                // ---- Clone the page setup properties ----
-                // Basic print settings
-                targetPageSetup.PrintArea = sourcePageSetup.PrintArea;
-                targetPageSetup.PrintTitleRows = sourcePageSetup.PrintTitleRows;
-                targetPageSetup.PrintTitleColumns = sourcePageSetup.PrintTitleColumns;
+                    // Footer
+                    string footerText = srcSetup.GetFooter(i);
+                    if (!string.IsNullOrEmpty(footerText))
+                    {
+                        dstSetup.SetFooter(i, footerText);
+                    }
+                }
 
-                // Orientation and paper size
-                targetPageSetup.Orientation = sourcePageSetup.Orientation;
-                targetPageSetup.PaperSize = sourcePageSetup.PaperSize;
+                // ------------------------------------------------------------
+                // Step 5 – Add some sample data to the new sheet (optional).
+                // ------------------------------------------------------------
+                newSheet.Cells["A1"].PutValue("This sheet uses the cloned page setup.");
+                newSheet.Cells["A2"].PutValue("Check print preview to see margins, orientation, etc.");
 
-                // Scaling / zoom
-                targetPageSetup.Zoom = sourcePageSetup.Zoom;
-                targetPageSetup.FitToPagesTall = sourcePageSetup.FitToPagesTall;
-                targetPageSetup.FitToPagesWide = sourcePageSetup.FitToPagesWide;
-
-                // Margins (in inches)
-                targetPageSetup.LeftMargin = sourcePageSetup.LeftMargin;
-                targetPageSetup.RightMargin = sourcePageSetup.RightMargin;
-                targetPageSetup.TopMargin = sourcePageSetup.TopMargin;
-                targetPageSetup.BottomMargin = sourcePageSetup.BottomMargin;
-                targetPageSetup.HeaderMargin = sourcePageSetup.HeaderMargin;
-                targetPageSetup.FooterMargin = sourcePageSetup.FooterMargin;
-
-                // Header and footer text
-                targetPageSetup.SetHeader(0, sourcePageSetup.GetHeader(0));
-                targetPageSetup.SetHeader(1, sourcePageSetup.GetHeader(1));
-                targetPageSetup.SetHeader(2, sourcePageSetup.GetHeader(2));
-
-                targetPageSetup.SetFooter(0, sourcePageSetup.GetFooter(0));
-                targetPageSetup.SetFooter(1, sourcePageSetup.GetFooter(1));
-                targetPageSetup.SetFooter(2, sourcePageSetup.GetFooter(2));
-
-                // Print options
-                targetPageSetup.PrintGridlines = sourcePageSetup.PrintGridlines;
-                targetPageSetup.PrintHeadings = sourcePageSetup.PrintHeadings;
-                targetPageSetup.PrintComments = sourcePageSetup.PrintComments;
-                targetPageSetup.PrintQuality = sourcePageSetup.PrintQuality;
-
-                // Centering options
-                targetPageSetup.CenterHorizontally = sourcePageSetup.CenterHorizontally;
-                targetPageSetup.CenterVertically = sourcePageSetup.CenterVertically;
-
-                // Any other properties you need can be added here following the same pattern.
-
-                // Save the result workbook.
-                resultWorkbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Page setup cloned successfully from '{sourceSheet.Name}' to '{targetSheet.Name}'.");
-                Console.WriteLine($"Result workbook saved to: {outputPath}");
+                // ------------------------------------------------------------
+                // Step 6 – Save the result workbook.
+                // ------------------------------------------------------------
+                newWorkbook.Save(resultPath);
+                Console.WriteLine($"Workbook with cloned page setup saved as \"{resultPath}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("An error occurred while cloning the page setup:");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine(ex.StackTrace);
+                Console.WriteLine("An error occurred while cloning the page setup:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

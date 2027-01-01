@@ -1,68 +1,86 @@
-// Title: Benchmark Aspose.Cells .NET workbook save performance using default OoxmlSaveOptions (fast vs optimal)
-// Common Searches: how to measure Aspose.Cells workbook save time in C# | compare save speed of an .xlsx file with Aspose.Cells OoxmlSaveOptions | benchmark default compression performance when saving Excel with Aspose.Cells | using Stopwatch to profile Aspose.Cells save operation in .NET | determine fastest save settings for Aspose.Cells workbook in C#
-// Tags: Aspose.Cells OoxmlSaveOptions performance | C# benchmark workbook save duration | measure Excel .xlsx save speed Aspose.Cells | Stopwatch profiling Aspose.Cells save | default compression speed Aspose.Cells
-
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an input.xlsx workbook, saves it twice to output_level1.xlsx and output_level9.xlsx using default OoxmlSaveOptions, measures each save with Stopwatch, reports the elapsed milliseconds, and indicates which save was faster or if they performed equally.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Path to the source workbook
+        // Path to the source workbook (must exist in the working directory)
         string inputPath = "input.xlsx";
 
-        // Verify that the input file exists to avoid FileNotFoundException
         if (!File.Exists(inputPath))
         {
             Console.WriteLine($"Error: Input file '{inputPath}' not found.");
             return;
         }
 
+        // Load the workbook
+        Workbook workbook;
         try
         {
-            // Load the workbook (read operation)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Output file names for each compression level
-            string outputLevel1 = "output_level1.xlsx";
-            string outputLevel9 = "output_level9.xlsx";
-
-            // -------------------- Save with default compression (fast) --------------------
-            var optionsLevel1 = new OoxmlSaveOptions(SaveFormat.Xlsx);
-            // Note: Specific compression level settings are not available in the current Aspose.Cells version.
-
-            Stopwatch sw = Stopwatch.StartNew();                     // start timing
-            workbook.Save(outputLevel1, optionsLevel1);               // save operation
-            sw.Stop();                                                // stop timing
-            long timeLevel1 = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Save with default (fast) compression took {timeLevel1} ms.");
-
-            // -------------------- Save with default compression (optimal) --------------------
-            var optionsLevel9 = new OoxmlSaveOptions(SaveFormat.Xlsx);
-            // Note: Specific compression level settings are not available in the current Aspose.Cells version.
-
-            sw.Restart();                                            // restart timing
-            workbook.Save(outputLevel9, optionsLevel9);               // save operation
-            sw.Stop();                                                // stop timing
-            long timeLevel9 = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Save with default (optimal) compression took {timeLevel9} ms.");
-
-            // -------------------- Performance comparison --------------------
-            if (timeLevel1 < timeLevel9)
-                Console.WriteLine("First save is faster.");
-            else if (timeLevel1 > timeLevel9)
-                Console.WriteLine("Second save is faster.");
-            else
-                Console.WriteLine("Both saves have identical performance.");
+            workbook = new Workbook(inputPath);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors during processing
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error loading workbook: {ex.Message}");
+            return;
         }
+
+        // Prepare save options for compression levels
+        var level1Options = new XlsbSaveOptions
+        {
+            CompressionType = OoxmlCompressionType.Level1   // Fast saving, lower compression
+        };
+
+        var level9Options = new XlsbSaveOptions
+        {
+            CompressionType = OoxmlCompressionType.Level9   // Maximum compression, slower saving
+        };
+
+        // Save with Level 1 compression and measure performance
+        string outLevel1 = "output_level1.xlsb";
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            workbook.Save(outLevel1, level1Options);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving with Level1 compression: {ex.Message}");
+            return;
+        }
+        stopwatch.Stop();
+        long timeLevel1Ms = stopwatch.ElapsedMilliseconds;
+        long sizeLevel1Bytes = new FileInfo(outLevel1).Length;
+
+        // Save with Level 9 compression and measure performance
+        string outLevel9 = "output_level9.xlsb";
+        stopwatch.Restart();
+        try
+        {
+            workbook.Save(outLevel9, level9Options);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving with Level9 compression: {ex.Message}");
+            return;
+        }
+        stopwatch.Stop();
+        long timeLevel9Ms = stopwatch.ElapsedMilliseconds;
+        long sizeLevel9Bytes = new FileInfo(outLevel9).Length;
+
+        // Output comparison results
+        Console.WriteLine("Compression Performance Comparison:");
+        Console.WriteLine($"Level 1 (fast) - Time: {timeLevel1Ms} ms, Size: {sizeLevel1Bytes} bytes");
+        Console.WriteLine($"Level 9 (max)  - Time: {timeLevel9Ms} ms, Size: {sizeLevel9Bytes} bytes");
+        Console.WriteLine();
+
+        double speedRatio = timeLevel1Ms == 0 ? double.NaN : (double)timeLevel9Ms / timeLevel1Ms;
+        double sizeRatio = sizeLevel1Bytes == 0 ? double.NaN : (double)sizeLevel9Bytes / sizeLevel1Bytes;
+
+        Console.WriteLine($"Speed Ratio (Level9 / Level1): {(double.IsNaN(speedRatio) ? "N/A" : speedRatio.ToString("F2"))}");
+        Console.WriteLine($"Size Ratio  (Level9 / Level1): {(double.IsNaN(sizeRatio) ? "N/A" : sizeRatio.ToString("F2"))}");
     }
 }

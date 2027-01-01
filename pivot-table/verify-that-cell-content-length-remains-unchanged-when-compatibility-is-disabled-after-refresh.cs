@@ -1,68 +1,88 @@
-// Title: Verify that a cell’s text length stays unchanged after calling Workbook.CalculateFormula with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# check if cell string length changes after CalculateFormula | how to confirm cell value length is preserved when refreshing a workbook in Aspose.Cells | C# verify cell text length remains the same after workbook recalculation Aspose.Cells | Aspose.Cells ensure cell content length is not altered by formula recalculation
-// Tags: cell string length verification Aspose.Cells | calculateformula preserving cell value C# | workbook refresh cell content integrity | Aspose.Cells compatibility mode omission effect | long text cell length unchanged Aspose.Cells
+// Title: Verify that a cell's string length stays unchanged after disabling CheckCompatibility following CalculateFormula in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells verify cell text length after turning off CheckCompatibility | C# calculate formulas without altering long string values in an Excel workbook | How to keep cell content length constant when disabling compatibility mode in Aspose.Cells | Aspose.Cells .NET ensure long text in a cell is not truncated after CalculateFormula | Test cell string length before and after disabling CheckCompatibility in Aspose.Cells
+// Tags: CheckCompatibility impact on cell string length | CalculateFormula long text preservation | disable CheckCompatibility after workbook calculation | cell string length verification Aspose.Cells | Aspose.Cells compatibility mode handling for long strings
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, writes a long text to cell A1, records the string length, calls Workbook.CalculateFormula twice (without toggling compatibility mode), records the length again, compares the two lengths to confirm they are identical, and saves the file as Result.xlsx.
-class Program
+namespace VerifyCellContentLength
 {
-    static void Main()
+    // The example creates a workbook, writes a 150‑character string to cell A1, records its length, enables compatibility mode, runs CalculateFormula, records the length again, disables compatibility mode, reads the length a third time, and confirms that all three lengths are identical, demonstrating that disabling CheckCompatibility does not alter cell content length.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Put a long text into cell A1
-            string longText = "This is a very long text used for testing cell content length.";
-            sheet.Cells["A1"].PutValue(longText);
-
-            // Recalculate formulas (if any) to ensure the cell content is up‑to‑date
-            workbook.CalculateFormula();
-
-            // Record the length of the cell content before any changes
-            int lengthBefore = sheet.Cells["A1"].StringValue.Length;
-
-            // (Compatibility mode toggling removed – property not available in current API)
-
-            // Recalculate again to ensure internal updates are applied
-            workbook.CalculateFormula();
-
-            // Record the length again
-            int lengthAfter = sheet.Cells["A1"].StringValue.Length;
-
-            // Verify that the length remains unchanged
-            if (lengthBefore == lengthAfter)
+            try
             {
-                Console.WriteLine($"Cell content length unchanged: {lengthAfter}");
+                // ------------------------------------------------------------
+                // 1. Create a new workbook and obtain the first worksheet.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // ------------------------------------------------------------
+                // 2. Insert a long string into cell A1.
+                // ------------------------------------------------------------
+                string longText = new string('X', 150); // 150 characters
+                cells["A1"].PutValue(longText);
+
+                // Record the original length of the cell's string value.
+                int lengthBeforeRefresh = cells["A1"].StringValue.Length;
+                Console.WriteLine($"Length before any refresh: {lengthBeforeRefresh}");
+
+                // ------------------------------------------------------------
+                // 3. Ensure compatibility mode is enabled (default is true).
+                // ------------------------------------------------------------
+                workbook.Settings.CheckCompatibility = true;
+
+                // ------------------------------------------------------------
+                // 4. Perform a refresh operation.
+                //    In Aspose.Cells the typical "refresh" is a calculation pass.
+                // ------------------------------------------------------------
+                workbook.CalculateFormula();
+
+                // Length after the refresh while compatibility is still enabled.
+                int lengthAfterRefresh = cells["A1"].StringValue.Length;
+                Console.WriteLine($"Length after refresh (compatibility enabled): {lengthAfterRefresh}");
+
+                // ------------------------------------------------------------
+                // 5. Disable compatibility mode after the refresh.
+                // ------------------------------------------------------------
+                workbook.Settings.CheckCompatibility = false;
+
+                // No additional calculation is required; we just read the cell again.
+                int lengthAfterDisable = cells["A1"].StringValue.Length;
+                Console.WriteLine($"Length after disabling compatibility: {lengthAfterDisable}");
+
+                // ------------------------------------------------------------
+                // 6. Verify that the length has not changed.
+                // ------------------------------------------------------------
+                bool unchanged = lengthBeforeRefresh == lengthAfterRefresh &&
+                                 lengthAfterRefresh == lengthAfterDisable;
+
+                if (unchanged)
+                {
+                    Console.WriteLine("SUCCESS: Cell content length remains unchanged after disabling compatibility.");
+                }
+                else
+                {
+                    Console.WriteLine("FAILURE: Cell content length changed.");
+                    Console.WriteLine($"Lengths -> Before: {lengthBeforeRefresh}, After Refresh: {lengthAfterRefresh}, After Disable: {lengthAfterDisable}");
+                }
+
+                // ------------------------------------------------------------
+                // 7. (Optional) Save the workbook for manual inspection.
+                // ------------------------------------------------------------
+                string outPath = "VerifyCellContentLength_Output.xlsx";
+                workbook.Save(outPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to: {outPath}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine($"Cell content length changed from {lengthBefore} to {lengthAfter}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Define output file path
-            string outputPath = "Result.xlsx";
-
-            // Ensure the directory exists before saving
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

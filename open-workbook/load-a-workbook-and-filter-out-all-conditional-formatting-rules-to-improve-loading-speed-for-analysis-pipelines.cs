@@ -1,29 +1,73 @@
-// Title: Remove all conditional formatting from an Excel workbook using Aspose.Cells for .NET to improve load performance
-// Common Searches: Aspose.Cells C# clear all conditional formatting to speed up workbook loading | how to delete conditional formatting rules from each worksheet with Aspose.Cells | optimize Excel file load time by removing conditional formats in .NET | C# code to clear ConditionalFormattings collection in Aspose.Cells | remove conditional formatting from large Excel files using Aspose.Cells
-// Tags: Aspose.Cells conditional formatting removal | Excel load performance improvement Aspose.Cells | C# clear ConditionalFormattings API | remove worksheet conditional formats .NET | optimize large Excel workbook loading Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet, clears the ConditionalFormattings collection to delete all conditional formatting rules, and saves the cleaned workbook, resulting in faster load times for downstream analysis.
-class Program
+namespace ConditionalFormattingFilterDemo
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook from file
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Iterate through each worksheet in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Entry point of the program.
+        /// Usage: ConditionalFormattingFilterDemo.exe <inputFilePath> [outputFilePath]
+        /// If outputFilePath is omitted, the workbook will be saved as "filtered_<inputFileName>" in the same directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Access the collection of conditional formatting rules
-            ConditionalFormattingCollection cfCollection = sheet.ConditionalFormattings;
+            if (args.Length < 1)
+            {
+                Console.WriteLine("Error: Input file path is required.");
+                Console.WriteLine("Usage: ConditionalFormattingFilterDemo.exe <inputFilePath> [outputFilePath]");
+                return;
+            }
 
-            // Remove all conditional formatting rules to improve loading speed
-            cfCollection.Clear();
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            string outputPath;
+            if (args.Length >= 2)
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                string directory = Path.GetDirectoryName(inputPath) ?? string.Empty;
+                string filename = Path.GetFileNameWithoutExtension(inputPath);
+                string extension = Path.GetExtension(inputPath);
+                outputPath = Path.Combine(directory, $"filtered_{filename}{extension}");
+            }
+
+            try
+            {
+                // Load the workbook without any special load options.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Remove all conditional formatting rules from each worksheet.
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.ConditionalFormattings.Clear();
+                }
+
+                Console.WriteLine($"Workbook loaded from \"{inputPath}\" and conditional formatting removed.");
+                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Console.WriteLine($"  Sheet {i + 1}: {workbook.Worksheets[i].Name}");
+                }
+
+                // Save the cleaned workbook.
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-
-        // Save the modified workbook to a new file
-        workbook.Save("output.xlsx");
     }
 }

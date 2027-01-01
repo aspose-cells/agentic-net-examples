@@ -1,65 +1,102 @@
-// Title: Changing radar chart data label font size to 12 pt and color to blue with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set radar chart data label font size 12 | Change radar chart label color to blue using Aspose.Cells .NET | C# code to format data labels on a radar chart with Aspose.Cells | How to customize radar chart data label appearance in Aspose.Cells for .NET | Set font size and color of radar chart labels in a generated Excel file using Aspose.Cells
-// Tags: radar chart data label formatting Aspose.Cells | set data label font size 12 Aspose.Cells | change data label color blue Aspose.Cells | Aspose.Cells radar chart label styling .NET | customize chart data labels C# Aspose.Cells
+// Title: Format radar chart data label font size to 12 pt and color to blue using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set radar chart data label font size to 12 points | How to change radar chart data label color to blue with Aspose.Cells | Apply font styling to each point label in a radar chart using Aspose.Cells .NET | Aspose.Cells example for formatting radar chart data labels | Set data label font properties for radar chart series in C#
+// Tags: radar chart label font formatting Aspose.Cells | set data label color blue .NET | customize radar chart data label size C# | apply font settings to chart points Aspose.Cells | Aspose.Cells radar chart data label styling
 
 using System;
 using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example creates a workbook, populates it with sample data, adds a radar chart, enables data labels for the first series, sets the data label font size to 12 points and the color to blue, and saves the file as RadarChart.xlsx.
-class Program
+namespace RadarChartDataLabelFormatting
 {
-    static void Main()
+    // The example creates a workbook, populates sample data, adds a radar chart, enables data labels, and then sets the data label font to 12 pt blue for both series‑level and individual point labels before saving the file as RadarChartWithFormattedDataLabels.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (lifecycle create rule)
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate sample data for the radar chart
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Series1");
-            cells["C1"].PutValue("Series2");
-            cells["A2"].PutValue("A");
-            cells["A3"].PutValue("B");
-            cells["A4"].PutValue("C");
-            cells["A5"].PutValue("D");
-            cells["B2"].PutValue(4);
-            cells["B3"].PutValue(5);
-            cells["B4"].PutValue(3);
-            cells["B5"].PutValue(7);
-            cells["C2"].PutValue(6);
-            cells["C3"].PutValue(2);
-            cells["C4"].PutValue(8);
-            cells["C5"].PutValue(5);
+                // Populate sample data for the radar chart
+                // Category labels in column A
+                sheet.Cells["A1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Speed");
+                sheet.Cells["A3"].PutValue("Reliability");
+                sheet.Cells["A4"].PutValue("Comfort");
+                sheet.Cells["A5"].PutValue("Safety");
+                sheet.Cells["A6"].PutValue("Efficiency");
 
-            // Add a radar chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Radar, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
+                // Series 1 values in column B
+                sheet.Cells["B1"].PutValue("Model X");
+                sheet.Cells["B2"].PutValue(80);
+                sheet.Cells["B3"].PutValue(70);
+                sheet.Cells["B4"].PutValue(90);
+                sheet.Cells["B5"].PutValue(85);
+                sheet.Cells["B6"].PutValue(75);
 
-            // Define the data series for the chart
-            chart.NSeries.Add("B2:C5", true);
+                // Series 2 values in column C
+                sheet.Cells["C1"].PutValue("Model Y");
+                sheet.Cells["C2"].PutValue(75);
+                sheet.Cells["C3"].PutValue(80);
+                sheet.Cells["C4"].PutValue(85);
+                sheet.Cells["C5"].PutValue(80);
+                sheet.Cells["C6"].PutValue(70);
 
-            // Enable data labels for the first series
-            chart.NSeries[0].DataLabels.ShowValue = true;
+                // Add a radar chart to the worksheet
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = sheet.Charts.Add(ChartType.Radar, 8, 0, 25, 10);
+                Chart radarChart = sheet.Charts[chartIndex];
 
-            // Set data label font size to 12 points and color to blue
-            chart.NSeries[0].DataLabels.Font.Size = 12;
-            chart.NSeries[0].DataLabels.Font.Color = Color.Blue;
+                // Set the data source for the chart
+                // Series data (values) are in B2:B6 and C2:C6, categories are in A2:A6
+                radarChart.NSeries.Add("B2:B6", true);
+                radarChart.NSeries[0].Name = "Model X";
 
-            // Determine output file path
-            string outputPath = "RadarChart.xlsx";
+                radarChart.NSeries.Add("C2:C6", true);
+                radarChart.NSeries[1].Name = "Model Y";
 
-            // Save the workbook (lifecycle save rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Set common category data for all series
+                radarChart.NSeries.CategoryData = "A2:A6";
+
+                // Enable data labels for each series
+                foreach (Series series in radarChart.NSeries)
+                {
+                    series.DataLabels.ShowValue = true;
+                }
+
+                // Apply font formatting (size 12 pt, blue color) to all data labels
+                const int startIndex = 0;
+                const int length = 100; // Large enough to cover the whole label text
+
+                foreach (Series series in radarChart.NSeries)
+                {
+                    // Series‑level data labels
+                    FontSetting seriesLabelFont = series.DataLabels.Characters(startIndex, length);
+                    seriesLabelFont.Font.Size = 12;
+                    seriesLabelFont.Font.Color = Color.Blue;
+
+                    // Individual point data labels (ensures overrides are also formatted)
+                    foreach (ChartPoint point in series.Points)
+                    {
+                        FontSetting pointLabelFont = point.DataLabels.Characters(startIndex, length);
+                        pointLabelFont.Font.Size = 12;
+                        pointLabelFont.Font.Color = Color.Blue;
+                    }
+                }
+
+                // Save the workbook
+                string outputPath = "RadarChartWithFormattedDataLabels.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

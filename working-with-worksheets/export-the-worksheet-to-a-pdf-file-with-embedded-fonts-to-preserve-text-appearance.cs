@@ -1,51 +1,74 @@
-// Title: Export an Excel worksheet to PDF with embedded fonts using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet to PDF with all fonts embedded | how to enable font embedding in PdfSaveOptions when converting Excel to PDF | save specific worksheet as PDF preserving text appearance Aspose.Cells | Aspose.Cells PDF conversion embed fonts example C# | handle missing input Excel file before exporting to PDF with Aspose.Cells
-// Tags: Aspose.Cells PdfSaveOptions FontEmbeddingMode | C# export specific worksheet as PDF Aspose.Cells | preserve text appearance with embedded fonts Aspose.Cells PDF | handle file-not-found before PDF export Aspose.Cells | configure PDF conversion settings Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, optionally selects a worksheet, configures PdfSaveOptions to embed fonts (using FontEmbeddingMode), and saves the result as a PDF while checking for a missing source file and catching runtime exceptions.
-class ExportWorksheetToPdf
+namespace ExportWorksheetToPdfWithEmbeddedFonts
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Path to the output PDF file
+            const string outputPdfPath = "WorksheetWithEmbeddedFonts.pdf";
 
-        try
-        {
-            // Load the workbook from the existing Excel file
-            Workbook workbook = new Workbook(inputPath);
+            try
+            {
+                // ------------------------------------------------------------
+                // 1. Create a sample workbook and populate it with data.
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "SampleData";
 
-            // (Optional) Activate the worksheet you want to export
-            // workbook.Worksheets.ActiveSheetIndex = 0; // first worksheet
+                // Add some text using a font that is not a standard PDF font.
+                // This will force the font to be embedded.
+                const string customFontName = "Arial Unicode MS";
+                const int customFontSize = 14; // Font.Size expects an integer value
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Create a style that uses the custom font.
+                Style style = workbook.CreateStyle();
+                style.Font.Name = customFontName;
+                style.Font.Size = customFontSize;
+                style.Font.IsBold = true;
+                style.Font.Color = System.Drawing.Color.DarkBlue;
 
-            // The FontEmbeddingMode property may not be available in older Aspose.Cells versions.
-            // If it exists, you can uncomment the following line to embed all fonts:
-            // pdfOptions.FontEmbeddingMode = FontEmbeddingMode.EmbedAll;
+                // Apply the style to a range of cells.
+                for (int row = 0; row < 10; row++)
+                {
+                    for (int col = 0; col < 5; col++)
+                    {
+                        Cell cell = sheet.Cells[row, col];
+                        cell.PutValue($"R{row + 1}C{col + 1}");
+                        cell.SetStyle(style);
+                    }
+                }
 
-            // Save the workbook (or the active worksheet) as a PDF
-            workbook.Save(outputPath, pdfOptions);
+                // ------------------------------------------------------------
+                // 2. Configure PDF save options to embed fonts.
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Embed standard Windows fonts (Arial Unicode MS will be embedded automatically).
+                    EmbedStandardWindowsFonts = true,
 
-            Console.WriteLine($"PDF successfully created at \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any runtime exceptions and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Keep one page per worksheet (useful for multi‑sheet workbooks).
+                    OnePagePerSheet = true
+                };
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook as PDF with the configured options.
+                // ------------------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine("Workbook successfully exported to PDF with embedded fonts:");
+                Console.WriteLine($"  Output file: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred while exporting the worksheet to PDF:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

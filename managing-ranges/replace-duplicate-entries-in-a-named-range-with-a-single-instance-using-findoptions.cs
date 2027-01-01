@@ -1,89 +1,102 @@
-// Title: How to remove duplicate values from a named range in an Excel file using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove duplicate cells within a named range | C# code to clear duplicate entries in an Excel named range using Aspose.Cells | Eliminate repeated values in a specific named range with Aspose.Cells .NET | How to keep only the first occurrence of each value in an Excel named range using Aspose.Cells | Aspose.Cells workbook remove duplicate values from range programmatically
-// Tags: Aspose.Cells remove duplicate values named range | C# Aspose.Cells clear duplicate cells | Excel named range duplicate elimination using Aspose.Cells | Aspose.Cells hashset based duplicate detection | Aspose.Cells iterate range cells .NET
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace ReplaceDuplicatesInNamedRange
+class Program
 {
-    // The example loads an Excel workbook, accesses a specified named range, iterates through each cell, tracks encountered values with a case‑insensitive HashSet, clears any subsequent duplicate cells, and saves the updated file.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        const string inputPath = "SampleWithDuplicates.xlsx";
+        const string outputPath = "SampleWithoutDuplicates.xlsx";
+
+        // Ensure the sample workbook exists.
+        if (!File.Exists(inputPath))
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-            const string namedRangeName = "MyRange"; // Change to your actual named range
+            CreateSampleWorkbook(inputPath);
+            Console.WriteLine($"Sample workbook created at '{inputPath}'.");
+        }
 
-            try
+        try
+        {
+            // Load the workbook safely.
+            Workbook workbook = new Workbook(inputPath);
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Fixed range for demonstration (A1:A10).
+            const string rangeRef = "A1:A10";
+
+            // Create a Range object for the specified address.
+            Aspose.Cells.Range range = sheet.Cells.CreateRange(rangeRef);
+
+            // Use default FindOptions (no need to set unavailable properties).
+            FindOptions findOptions = new FindOptions();
+
+            // Iterate through each cell in the range and clear duplicates.
+            for (int r = range.FirstRow; r < range.FirstRow + range.RowCount; r++)
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                for (int c = range.FirstColumn; c < range.FirstColumn + range.ColumnCount; c++)
                 {
-                    Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                    return;
-                }
+                    Cell currentCell = sheet.Cells[r, c];
+                    object cellValue = currentCell.Value;
 
-                // Load the workbook
-                Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0];
+                    // Skip empty cells.
+                    if (cellValue == null)
+                        continue;
 
-                // Retrieve the named range from the global names collection
-                Name namedRange = workbook.Worksheets.Names[namedRangeName];
-                if (namedRange == null)
-                {
-                    Console.WriteLine($"Named range \"{namedRangeName}\" not found.");
-                    return;
-                }
-
-                // Get the address that the named range refers to (e.g., "A1:C10")
-                string rangeAddress = namedRange.RefersTo ?? string.Empty;
-                if (rangeAddress.StartsWith("="))
-                    rangeAddress = rangeAddress.Substring(1);
-
-                // Create a Range object for easier iteration
-                Aspose.Cells.Range range = worksheet.Cells.CreateRange(rangeAddress);
-
-                // Keep track of values we have already processed (case‑insensitive)
-                HashSet<string> processedValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                // Iterate through each cell in the range
-                for (int row = 0; row < range.RowCount; row++)
-                {
-                    for (int col = 0; col < range.ColumnCount; col++)
+                    try
                     {
-                        Cell cell = worksheet.Cells[range.FirstRow + row, range.FirstColumn + col];
-                        string cellValue = cell.StringValue?.Trim();
+                        // Find the next occurrence of the same value after the current cell.
+                        Cell duplicate = sheet.Cells.Find(cellValue, currentCell, findOptions);
 
-                        // Skip empty cells
-                        if (string.IsNullOrEmpty(cellValue))
-                            continue;
-
-                        // If the value has already been seen, clear the duplicate cell
-                        if (processedValues.Contains(cellValue))
+                        // If a duplicate is found and it is a different cell, clear it.
+                        if (duplicate != null &&
+                            !(duplicate.Row == currentCell.Row && duplicate.Column == currentCell.Column))
                         {
-                            cell.PutValue(string.Empty);
-                        }
-                        else
-                        {
-                            // First occurrence – remember it
-                            processedValues.Add(cellValue);
+                            duplicate.PutValue(string.Empty);
+                            Console.WriteLine($"Duplicate value '{cellValue}' at {duplicate.Name} cleared.");
                         }
                     }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing cell {currentCell.Name}: {ex.Message}");
+                    }
                 }
+            }
 
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Duplicate entries removed. Workbook saved as \"{outputPath}\".");
-            }
-            catch (Exception ex)
+            // Save the modified workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved without duplicates at '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Creates a sample workbook with duplicate entries in column A.
+    /// </summary>
+    /// <param name="path">File path to save the workbook.</param>
+    private static void CreateSampleWorkbook(string path)
+    {
+        try
+        {
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Populate column A with duplicate values.
+            string[] values = { "Apple", "Banana", "Apple", "Cherry", "Banana", "Date", "Apple", "Cherry", "Date", "Fig" };
+            for (int i = 0; i < values.Length; i++)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
-                Console.WriteLine(ex.Message);
+                ws.Cells[i, 0].PutValue(values[i]); // Column A (index 0)
             }
+
+            wb.Save(path);
+            Console.WriteLine($"Sample workbook saved at '{path}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create sample workbook: {ex.Message}");
         }
     }
 }

@@ -1,140 +1,159 @@
-// Title: Compare two Excel workbooks for value and style differences using Aspose.Cells in C# (.NET)
-// Common Searches: compare two Excel files cell by cell with Aspose.Cells C# | detect formatting mismatches between workbooks using Aspose.Cells .NET | Aspose.Cells visual consistency check for .xlsx files in C# | C# code to compare worksheet values and styles in Excel workbooks | verify that removing unused styles does not change workbook appearance with Aspose.Cells
-// Tags: cell-by-cell workbook comparison Aspose.Cells | style mismatch detection Excel .NET | worksheet range comparison Aspose.Cells | visual consistency verification Excel files C# | unused style impact analysis Aspose.Cells
+// Title: Compare two Excel workbooks for visual consistency after removing unused styles with Aspose.Cells in C#
+// Common Searches: C# render Excel worksheets to PNG and compare images with Aspose.Cells | Aspose.Cells remove unused styles and verify workbook appearance stays unchanged | Programmatically check visual differences between two .xlsx files in .NET | How to compare rendered Excel sheets byte by byte using Aspose.Cells | Validate that cleaning up the style pool does not affect Excel layout in C#
+// Tags: Aspose.Cells visual workbook comparison | remove unused styles Aspose.Cells | render worksheet to PNG Aspose.Cells | byte array equality check C# | SheetRender image comparison .NET
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Drawing;
 
-// The example loads two .xlsx workbooks, validates their existence, and uses Aspose.Cells for .NET to compare them worksheet by worksheet. It checks worksheet counts and names, determines the maximum used range, then iterates through each cell to compare values and key style attributes such as font, size, color, fill, alignment, and text wrapping. All differences are collected and printed, allowing developers to confirm that removing unused styles does not affect the visual appearance of the workbook.
-class WorkbookComparer
+// The example loads an original workbook, saves a control copy with all styles, creates a second copy, removes unused styles, and saves it. It then renders each worksheet of both files to high‑resolution PNG images using ImageOrPrintOptions and SheetRender, compares the resulting byte arrays sheet by sheet, and reports whether the visual appearance remains identical after the style cleanup.
+class Program
 {
+    // Paths – adjust as needed
+    private const string OriginalFile = "Original.xlsx";
+    private const string WithUnusedStylesFile = "WithUnusedStyles.xlsx";
+    private const string WithoutUnusedStylesFile = "WithoutUnusedStyles.xlsx";
+
     static void Main()
     {
-        // Paths to the workbooks to compare
-        string pathWithUnusedStyles = "Workbook_WithUnusedStyles.xlsx";
-        string pathWithoutUnusedStyles = "Workbook_WithoutUnusedStyles.xlsx";
-
         try
         {
-            // Verify that the input files exist
-            if (!File.Exists(pathWithUnusedStyles))
-                throw new FileNotFoundException($"File not found: {pathWithUnusedStyles}");
-            if (!File.Exists(pathWithoutUnusedStyles))
-                throw new FileNotFoundException($"File not found: {pathWithoutUnusedStyles}");
-
-            // Load the two workbooks
-            Workbook wbWith = new Workbook(pathWithUnusedStyles);
-            Workbook wbWithout = new Workbook(pathWithoutUnusedStyles);
-
-            // Perform visual comparison
-            List<string> differences = CompareWorkbooks(wbWith, wbWithout);
-
-            // Output the comparison result
-            if (differences.Count == 0)
+            // Ensure the original workbook exists
+            if (!File.Exists(OriginalFile))
             {
-                Console.WriteLine("Workbooks are visually consistent.");
+                Console.WriteLine($"Error: Original file '{OriginalFile}' not found.");
+                return;
             }
-            else
-            {
-                Console.WriteLine("Differences found:");
-                foreach (string diff in differences)
-                {
-                    Console.WriteLine(diff);
-                }
-            }
+
+            // 1. Load the original workbook
+            Workbook originalWb = new Workbook(OriginalFile);
+
+            // 2. Save a copy that keeps all styles (control)
+            originalWb.Save(WithUnusedStylesFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Saved control workbook to '{WithUnusedStylesFile}'.");
+
+            // 3. Create a second copy and remove unused styles
+            Workbook cleanedWb = new Workbook(OriginalFile);
+            int styleCountBefore = cleanedWb.CountOfStylesInPool;
+            cleanedWb.RemoveUnusedStyles();
+            int styleCountAfter = cleanedWb.CountOfStylesInPool;
+            cleanedWb.Save(WithoutUnusedStylesFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Removed unused styles. Styles before: {styleCountBefore}, after: {styleCountAfter}.");
+            Console.WriteLine($"Saved cleaned workbook to '{WithoutUnusedStylesFile}'.");
+
+            // 4. Compare visual consistency
+            bool areVisuallyIdentical = CompareWorkbooksVisually(WithUnusedStylesFile, WithoutUnusedStylesFile);
+            Console.WriteLine($"Visual consistency result: {(areVisuallyIdentical ? "IDENTICAL" : "DIFFERENT")}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 
-    // Compares two workbooks cell‑by‑cell for value and style consistency
-    static List<string> CompareWorkbooks(Workbook wb1, Workbook wb2)
+    private static bool CompareWorkbooksVisually(string fileA, string fileB)
     {
-        var diffs = new List<string>();
-
         try
         {
-            // Compare worksheet counts
-            if (wb1.Worksheets.Count != wb2.Worksheets.Count)
+            // Verify both files exist before loading
+            if (!File.Exists(fileA) || !File.Exists(fileB))
             {
-                diffs.Add($"Worksheet count mismatch: {wb1.Worksheets.Count} vs {wb2.Worksheets.Count}");
+                Console.WriteLine("One or both workbook files are missing.");
+                return false;
             }
 
-            int sheetCount = Math.Min(wb1.Worksheets.Count, wb2.Worksheets.Count);
-            for (int i = 0; i < sheetCount; i++)
+            Workbook wbA = new Workbook(fileA);
+            Workbook wbB = new Workbook(fileB);
+
+            if (wbA.Worksheets.Count != wbB.Worksheets.Count)
             {
-                Worksheet ws1 = wb1.Worksheets[i];
-                Worksheet ws2 = wb2.Worksheets[i];
+                Console.WriteLine("Worksheet count mismatch.");
+                return false;
+            }
 
-                // Compare worksheet names
-                if (ws1.Name != ws2.Name)
-                    diffs.Add($"Worksheet {i} name mismatch: '{ws1.Name}' vs '{ws2.Name}'");
+            // Rendering options – high quality to minimise false differences
+            ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
+            {
+                ImageType = ImageType.Png,
+                OnePagePerSheet = true,
+                Transparent = false,
+                HorizontalResolution = 150,
+                VerticalResolution = 150
+                // GridlineType and IsCellAutoFit are optional and omitted for compatibility
+            };
 
-                // Determine the used range for each sheet
-                AsposeRange used1 = ws1.Cells.MaxDisplayRange;
-                AsposeRange used2 = ws2.Cells.MaxDisplayRange;
+            bool allMatch = true;
 
-                int endRow1 = (used1 != null) ? used1.FirstRow + used1.RowCount - 1 : -1;
-                int endRow2 = (used2 != null) ? used2.FirstRow + used2.RowCount - 1 : -1;
-                int endCol1 = (used1 != null) ? used1.FirstColumn + used1.ColumnCount - 1 : -1;
-                int endCol2 = (used2 != null) ? used2.FirstColumn + used2.ColumnCount - 1 : -1;
+            for (int i = 0; i < wbA.Worksheets.Count; i++)
+            {
+                string sheetName = wbA.Worksheets[i].Name;
 
-                int maxRow = Math.Max(endRow1, endRow2);
-                int maxCol = Math.Max(endCol1, endCol2);
-
-                // Iterate through all cells within the combined used range
-                for (int row = 0; row <= maxRow; row++)
+                using (MemoryStream msA = new MemoryStream())
+                using (MemoryStream msB = new MemoryStream())
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    // Render each worksheet separately
+                    SheetRender srA = new SheetRender(wbA.Worksheets[i], imgOptions);
+                    SheetRender srB = new SheetRender(wbB.Worksheets[i], imgOptions);
+
+                    // Ensure page counts match
+                    if (srA.PageCount != srB.PageCount)
                     {
-                        Cell cell1 = ws1.Cells[row, col];
-                        Cell cell2 = ws2.Cells[row, col];
+                        Console.WriteLine($"Page count mismatch on sheet '{sheetName}'.");
+                        allMatch = false;
+                        continue;
+                    }
 
-                        // Compare cell values (including null/empty)
-                        object val1 = cell1.Value;
-                        object val2 = cell2.Value;
-                        if (!Equals(val1, val2))
-                        {
-                            diffs.Add($"Value mismatch at {ws1.Name}!{CellReference(row, col)}: '{val1}' vs '{val2}'");
-                        }
+                    // Render the first (and only) page to streams
+                    srA.ToImage(0, msA);
+                    srB.ToImage(0, msB);
 
-                        // Retrieve styles
-                        Style style1 = cell1.GetStyle();
-                        Style style2 = cell2.GetStyle();
+                    // Compare the resulting byte arrays
+                    byte[] bytesA = msA.ToArray();
+                    byte[] bytesB = msB.ToArray();
 
-                        // Compare key style attributes
-                        if (!style1.Font.Name.Equals(style2.Font.Name) ||
-                            style1.Font.Size != style2.Font.Size ||
-                            style1.Font.IsBold != style2.Font.IsBold ||
-                            style1.Font.Color != style2.Font.Color ||
-                            style1.ForegroundColor != style2.ForegroundColor ||
-                            style1.BackgroundColor != style2.BackgroundColor ||
-                            style1.HorizontalAlignment != style2.HorizontalAlignment ||
-                            style1.VerticalAlignment != style2.VerticalAlignment ||
-                            style1.IsTextWrapped != style2.IsTextWrapped)
-                        {
-                            diffs.Add($"Style mismatch at {ws1.Name}!{CellReference(row, col)}");
-                        }
+                    if (!ByteArraysAreEqual(bytesA, bytesB, out string diffInfo))
+                    {
+                        Console.WriteLine($"Difference found on sheet '{sheetName}': {diffInfo}");
+                        allMatch = false;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Sheet '{sheetName}' matches.");
                     }
                 }
             }
+
+            return allMatch;
         }
         catch (Exception ex)
         {
-            diffs.Add($"Comparison error: {ex.Message}");
+            Console.WriteLine($"Error during visual comparison: {ex.Message}");
+            return false;
         }
-
-        return diffs;
     }
 
-    // Helper to convert zero‑based row/column indices to A1 notation
-    static string CellReference(int row, int col)
+    // Compares two byte arrays; returns true if identical.
+    private static bool ByteArraysAreEqual(byte[] a, byte[] b, out string diffInfo)
     {
-        return CellsHelper.CellIndexToName(row, col);
+        diffInfo = string.Empty;
+
+        if (a.Length != b.Length)
+        {
+            diffInfo = $"Size mismatch ({a.Length} bytes vs {b.Length} bytes).";
+            return false;
+        }
+
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (a[i] != b[i])
+            {
+                diffInfo = $"Byte difference at position {i}.";
+                return false;
+            }
+        }
+
+        return true;
     }
 }

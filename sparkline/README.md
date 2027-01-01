@@ -4,20 +4,25 @@ description: C# examples for line, column, and win-loss sparklines, source range
 product: Aspose.Cells for .NET
 category: sparkline
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 40
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **40 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create Excel Sparklines in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for sparklines workflows in C# without Microsoft Excel. This category contains 39 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for sparklines workflows in C# without Microsoft Excel. This category contains 40 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Sparklines |
-| Examples | 39 standalone `.cs` files |
+| Examples | 40 standalone `.cs` files |
 | Primary APIs | `Worksheet.SparklineGroups`, `SparklineGroupCollection.Add`, `SparklineGroup`, `SparklineCollection` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -101,7 +106,7 @@ Expected outcome: One line sparkline using A1:A5 appears in B1.
 ```bash
 dotnet new console -n SparklineExample
 cd SparklineExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

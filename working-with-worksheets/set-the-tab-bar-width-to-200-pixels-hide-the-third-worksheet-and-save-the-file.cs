@@ -1,38 +1,44 @@
-// Title: Hide the third worksheet, note TabBarWidth limitation, and save the workbook using Aspose.Cells for .NET
-// Common Searches: how to hide a specific worksheet in an Aspose.Cells workbook using C# | does Aspose.Cells provide an API to set Excel tab bar width programmatically | save a workbook after changing worksheet visibility with Aspose.Cells .NET | Aspose.Cells C# example to hide the third sheet and export to XLSX | workaround for missing TabBarWidth property in Aspose.Cells
-// Tags: worksheet visibility control Aspose.Cells | tab bar width unsupported Aspose.Cells | export workbook to XLSX Aspose.Cells | Excel UI customization limitations Aspose.Cells | C# hide worksheet using Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example creates a new Workbook, hides the third worksheet (index 2) by setting its IsVisible property to false, documents that the TabBarWidth property is not available in the current Aspose.Cells API, and then saves the workbook as Result.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
-            {
-                // Create a new workbook (contains three default worksheets)
-                Workbook workbook = new Workbook();
+            // Create a new workbook (default contains one worksheet)
+            Workbook workbook = new Workbook();
 
-                // Hide the third worksheet (index 2, zero‑based)
-                Worksheet thirdSheet = workbook.Worksheets[2];
-                thirdSheet.IsVisible = false; // or thirdSheet.Visibility = WorksheetVisibility.Hidden;
+            // Add two more worksheets so we have at least three
+            int secondIndex = workbook.Worksheets.Add();
+            int thirdIndex = workbook.Worksheets.Add();
 
-                // The TabBarWidth property is not available in the current Aspose.Cells API.
-                // If required, adjust related settings using supported properties.
+            // Optionally give them names for clarity
+            workbook.Worksheets[0].Name = "Sheet1";
+            workbook.Worksheets[secondIndex].Name = "Sheet2";
+            workbook.Worksheets[thirdIndex].Name = "Sheet3";
 
-                // Save the workbook to a file
-                string outputPath = "Result.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            // Hide the third worksheet (index 2)
+            Worksheet thirdSheet = workbook.Worksheets[thirdIndex];
+            thirdSheet.IsVisible = false; // hides the sheet
+
+            // Set the tab bar width.
+            // SheetTabBarWidth is expressed in 1/1000 of the window width.
+            // Assuming a typical window width of 800 pixels, 200 pixels = 0.25 of the width.
+            // Therefore we set the value to 250 (0.25 * 1000).
+            workbook.Settings.SheetTabBarWidth = 250;
+
+            // Save the workbook to a file
+            string outputPath = "Result.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            Console.WriteLine("Third worksheet is hidden and tab bar width set to approx. 200 pixels.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

@@ -1,89 +1,95 @@
-// Title: Update PowerQueryFormulaItem.Value to point to a new CSV source file using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# change PowerQueryFormulaItem value to new CSV path | How to modify Power Query source file in an existing Excel workbook with Aspose.Cells | Set Csv.Document source in PowerQueryFormulaItems via reflection Aspose.Cells .NET | Update Power Query formula for a named query using Aspose.Cells API | Replace CSV file reference in Power Query connection of an XLSX using Aspose.Cells C#
-// Tags: set PowerQueryFormulaItem formula | Aspose.Cells change Power Query source path | C# modify Power Query CSV reference | Excel workbook Power Query formula edit | reflection access PowerQueryFormulaItems Aspose.Cells
+// Title: Update Power Query CSV source path in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: asp.net change Power Query CSV source file path with Aspose.Cells | C# program to modify PowerQueryFormulaItem source reference to a new CSV | how to edit DataMashup Power Query formula items for CSV file in Aspose.Cells | replace Excel Power Query CSV source path using Aspose.Cells library | update Power Query source path in existing workbook via C#
+// Tags: PowerQueryFormulaItem source path update | Aspose.Cells modify DataMashup CSV reference | C# edit Power Query formula items | Excel workbook Power Query source replacement | Aspose.Cells CSV source path programming
 
 using System;
-using System.Collections;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.QueryTables;
 
-// The example loads an existing workbook, obtains the PowerQueryFormulaItems collection via reflection to support multiple API versions, finds the item named "MyQuery", replaces its Value with a new Csv.Document formula that points to "C:\\NewFolder\\newfile.csv", and saves the modified workbook.
-class UpdatePowerQueryFormula
+namespace UpdatePowerQueryCsvSource
 {
-    static void Main()
+    // Loads an Excel workbook, accesses its DataMashup, iterates through PowerQueryFormulas and their items, finds the "Source" item or any value ending with ".csv", replaces the value with the new CSV file path wrapped in quotes, and saves the workbook to the specified output location.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            if (args.Length != 3)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: UpdatePowerQueryCsvSource <sourceWorkbookPath> <newCsvPath> <outputWorkbookPath>");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet worksheet = workbook.Worksheets[0];
+            string sourceWorkbookPath = args[0];
+            string newCsvPath = args[1];
+            string outputWorkbookPath = args[2];
 
-            // Try to obtain Power Query items via reflection (covers different API versions)
-            object pqItemsObj = null;
-            var pqProp = worksheet.GetType().GetProperty("PowerQueryFormulaItems");
-            if (pqProp != null)
+            if (!File.Exists(sourceWorkbookPath))
             {
-                pqItemsObj = pqProp.GetValue(worksheet);
-            }
-            else
-            {
-                var pqMethod = worksheet.GetType().GetMethod("GetPowerQueryFormulaItems");
-                if (pqMethod != null)
-                {
-                    pqItemsObj = pqMethod.Invoke(worksheet, null);
-                }
-            }
-
-            if (pqItemsObj == null)
-            {
-                Console.WriteLine("Power Query functionality is not available in this Aspose.Cells version.");
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to: {outputPath}");
+                Console.WriteLine($"Error: Source workbook not found at '{sourceWorkbookPath}'.");
                 return;
             }
 
-            // Iterate through the collection to find the target item
-            bool itemFound = false;
-            foreach (object item in (IEnumerable)pqItemsObj)
+            if (!File.Exists(newCsvPath))
             {
-                var nameProp = item.GetType().GetProperty("Name");
-                var valueProp = item.GetType().GetProperty("Value");
-                if (nameProp == null || valueProp == null) continue;
+                Console.WriteLine($"Error: New CSV file not found at '{newCsvPath}'.");
+                return;
+            }
 
-                string name = nameProp.GetValue(item) as string;
-                if (string.Equals(name, "MyQuery", StringComparison.OrdinalIgnoreCase))
+            try
+            {
+                // Load the workbook that contains Power Query formulas
+                Workbook workbook = new Workbook(sourceWorkbookPath);
+
+                // Access the DataMashup object which holds all Power Query formulas
+                DataMashup mashup = workbook.DataMashup;
+
+                bool anyItemUpdated = false;
+
+                // Iterate through each PowerQueryFormula in the workbook
+                foreach (PowerQueryFormula formula in mashup.PowerQueryFormulas)
                 {
-                    // Update the Power Query formula
-                    string newFormula = "let Source = Csv.Document(File.Contents(\"C:\\\\NewFolder\\\\newfile.csv\"),[Delimiter=\",\", Columns=5, Encoding=1252, QuoteStyle=QuoteStyle.None]) in Source";
-                    valueProp.SetValue(item, newFormula);
-                    Console.WriteLine("Power Query formula updated successfully.");
-                    itemFound = true;
-                    break;
+                    // Each formula contains a collection of items (parameters, literals, etc.)
+                    foreach (PowerQueryFormulaItem item in formula.PowerQueryFormulaItems)
+                    {
+                        // We are interested in items that represent the source file path.
+                        // Typically the item name is "Source" and its value contains the file reference.
+                        // Additionally, we check if the current value ends with ".csv" (case‑insensitive).
+                        if (string.Equals(item.Name, "Source", StringComparison.OrdinalIgnoreCase) ||
+                            (item.Value != null && item.Value.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            Console.WriteLine($"Found item to update:");
+                            Console.WriteLine($"  Formula Name : {formula.Name}");
+                            Console.WriteLine($"  Item Name    : {item.Name}");
+                            Console.WriteLine($"  Old Value    : {item.Value}");
+
+                            // Update the value to the new CSV file path.
+                            // Power Query expects the path to be wrapped in double quotes.
+                            string escapedPath = $"\"{newCsvPath}\"";
+                            item.Value = escapedPath;
+
+                            Console.WriteLine($"  New Value    : {item.Value}");
+                            anyItemUpdated = true;
+                        }
+                    }
+                }
+
+                if (!anyItemUpdated)
+                {
+                    Console.WriteLine("No PowerQueryFormulaItem matching a CSV source was found in the workbook.");
+                }
+                else
+                {
+                    // Save the modified workbook
+                    workbook.Save(outputWorkbookPath);
+                    Console.WriteLine($"Workbook saved successfully to '{outputWorkbookPath}'.");
                 }
             }
-
-            if (!itemFound)
+            catch (Exception ex)
             {
-                Console.WriteLine("PowerQueryFormulaItem with the specified name was not found.");
+                Console.WriteLine($"An exception occurred: {ex.Message}");
+                Console.WriteLine($"Stack Trace: {ex.StackTrace}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

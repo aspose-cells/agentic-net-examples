@@ -1,31 +1,63 @@
-// Title: Insert a row at index 15 in an Excel worksheet and export the workbook to PDF with Aspose.Cells for .NET
-// Common Searches: C# code to insert a row at a specific index in an Excel file using Aspose.Cells | How to save an edited Excel workbook as a PDF with Aspose.Cells .NET | Aspose.Cells insert rows before saving to PDF example | Convert modified Excel worksheet to PDF after adding rows in C# | Insert row at row 16 (zero based 15) with Aspose.Cells and export to PDF
-// Tags: insert rows Aspose.Cells C# | excel to pdf conversion Aspose.Cells | modify worksheet row index Aspose.Cells | save workbook as PDF .NET | Aspose.Cells row insertion example
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel file (input.xlsx) with Aspose.Cells, inserts a new row at zero‑based index 15 (the 16th row) on the first worksheet, and then saves the updated workbook as a PDF file (output.pdf).
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Path to the source Excel file
-        string inputPath = "input.xlsx";
+        static void Main(string[] args)
+        {
+            // Determine input Excel file path
+            string inputPath;
+            if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            {
+                inputPath = args[0];
+            }
+            else
+            {
+                // Default file name in the same directory as the executable
+                inputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "input.xlsx");
+            }
 
-        // Load the workbook
-        Workbook workbook = new Workbook(inputPath);
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Access the first worksheet (you can change the index or name as needed)
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Load the workbook from the specified Excel file
+                Workbook workbook = new Workbook(inputPath);
 
-        // Insert a new row at index 15 (zero‑based, so this is the 16th row in Excel)
-        sheet.Cells.InsertRows(15, 1);
+                // Access the first worksheet (you can change the index if needed)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Path for the resulting PDF file
-        string outputPath = "output.pdf";
+                // Insert a new row at index 15 (zero‑based). This will push existing rows 15 and below down.
+                // Using Cells.InsertRows(rowIndex, totalRows) to insert a single row.
+                worksheet.Cells.InsertRows(15, 1);
 
-        // Save the workbook as PDF
-        workbook.Save(outputPath, SaveFormat.Pdf);
+                // Optional: you can put a placeholder value in the newly inserted row to verify the operation
+                // worksheet.Cells[15, 0].PutValue("Inserted Row");
+
+                // Define the output PDF file path
+                string outputPdfPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.pdf");
+
+                // Save the workbook as PDF using the standard Save method.
+                // SaveFormat.Pdf ensures the file is written as a PDF document.
+                workbook.Save(outputPdfPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"Successfully inserted a row at index 15 and saved PDF to \"{outputPdfPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors
+                Console.Error.WriteLine($"An exception occurred: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

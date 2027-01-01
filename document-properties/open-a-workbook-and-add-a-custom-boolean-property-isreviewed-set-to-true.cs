@@ -1,49 +1,58 @@
-// Title: Add a custom Boolean document property named IsReviewed to an Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to add a custom Boolean document property to an Excel file using Aspose.Cells in C# | Aspose.Cells set custom property IsReviewed to true in a workbook | C# code to add and save a custom document property in an .xlsx file with Aspose.Cells | adding custom metadata to an Excel workbook using Aspose.Cells .NET API | save Excel workbook after adding a custom Boolean property with Aspose.Cells
-// Tags: custom boolean property Aspose.Cells | set IsReviewed Excel workbook C# | save workbook with custom metadata Aspose.Cells | Excel custom document properties .NET | Aspose.Cells workbook property API
+// Title: How to add or update a custom Boolean document property named IsReviewed in an Excel workbook using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# add a Boolean custom property called IsReviewed to an Excel file | how to set a custom document property to true in a .xlsx using Aspose.Cells | remove an existing custom property before adding a new one with Aspose.Cells .NET | programmatically create or update a Boolean property in a workbook via Aspose.Cells | save an Excel workbook after modifying its custom document properties in C#
+// Tags: Aspose.Cells custom boolean property addition | C# custom document property removal Aspose.Cells | update IsReviewed property in Excel workbook | persist custom property changes with SaveFormat.Xlsx | manage CustomDocumentPropertyCollection in .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Properties;
 
-// The example loads an existing Excel file (input.xlsx), adds a custom Boolean document property called "IsReviewed" with a value of true, and saves the updated workbook to output.xlsx. It includes checks for missing files, handles password‑protected workbooks, and catches general exceptions.
+// The example opens an existing Excel file (or creates a new workbook), removes any existing "IsReviewed" custom property, adds a Boolean custom document property named "IsReviewed" set to true, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
+        // Paths – adjust as needed
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
 
-        // Verify that the input file exists before attempting to load it
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+        Workbook workbook = null;
 
         try
         {
-            // Load the workbook (no password supplied). If the file is password‑protected,
-            // a CellsException will be thrown and handled in the catch block below.
-            var loadOptions = new LoadOptions(); // default options
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            // Open existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Opened workbook \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Console.WriteLine("Created a new workbook.");
+            }
 
-            // Add a custom Boolean property named "IsReviewed" and set it to true
-            workbook.CustomDocumentProperties.Add("IsReviewed", true);
+            // Access the custom document property collection
+            CustomDocumentPropertyCollection customProps = workbook.CustomDocumentProperties;
 
-            // Save the workbook with the new property
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (CellsException ex)
-        {
-            // Handles errors related to loading/saving the workbook, including password issues
-            Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+            // If the property already exists, remove it to avoid duplicates
+            if (customProps.Contains("IsReviewed"))
+            {
+                customProps.Remove("IsReviewed");
+                Console.WriteLine("Existing \"IsReviewed\" property removed.");
+            }
+
+            // Add the Boolean custom property "IsReviewed" and set it to true
+            customProps.Add("IsReviewed", true);
+            Console.WriteLine("Custom Boolean property \"IsReviewed\" added with value true.");
+
+            // Save the workbook
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handles any other unexpected errors
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

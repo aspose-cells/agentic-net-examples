@@ -1,62 +1,129 @@
-// Title: Copy a VBA module from one .xlsm workbook to another using Aspose.Cells for .NET (C#)
-// Common Searches: aspnet copy vba module from source xlsm to destination xlsm using Aspose.Cells C# | how to preserve VBA module attributes when moving between workbooks with Aspose.Cells | C# code to duplicate a VBA module in another workbook using Aspose.Cells | example of adding an existing VBA module to a different workbook with Aspose.Cells | transfer VBA code from one Excel file to another programmatically in .NET
-// Tags: Aspose.Cells copy VBA module C# | transfer VBA module between xlsm workbooks | preserve VBA code attributes Aspose.Cells | add VBA module to destination workbook .NET | VbaProject module cloning Aspose.Cells
+// Title: Copy a VBA module from one .xlsm workbook to another while preserving code and designer storage using Aspose.Cells for .NET (C#)
+// Common Searches: how to copy a VBA module from a macro‑enabled workbook to another workbook using Aspose.Cells C# | Aspose.Cells C# example for transferring VBA code and userform designer data between .xlsm files | preserve VBA designer storage when duplicating a module with Aspose.Cells in .NET | C# program to duplicate a VBA module from source.xlsm to destination.xlsm using Aspose.Cells | transfer VBA module code and designer storage between .xlsm workbooks in C#
+// Tags: duplicate VBA module Aspose.Cells C# | transfer VBA code between .xlsm workbooks | preserve VBA userform designer storage | add VbaProject module programmatically | save workbook as Xlsm with VBA
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-// The example loads a source and a destination .xlsm workbook, ensures both contain VBA projects, retrieves a specified VBA module from the source, adds a new module with the same type and name to the destination, copies the module's code (including attributes), and saves the updated workbook.
-class Program
+namespace VbaModuleCopyDemo
 {
-    static void Main()
+    // The example loads a macro‑enabled source workbook, selects a VBA module (by name or the first one), creates or loads a destination workbook, adds a new module with the same type and name, copies the module's source code, copies designer storage for UserForm modules, and saves the result as an Xlsm file, ensuring the VBA functionality is retained.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - path to source workbook (must be macro‑enabled, e.g., .xlsm)
+        /// args[1] - path to destination workbook (existing file or a new file name)
+        /// args[2] - (optional) name of the VBA module to copy; if omitted the first module is used
+        /// </param>
+        static void Main(string[] args)
         {
-            const string srcPath = "SourceWorkbook.xlsm";
-            const string destPath = "DestinationWorkbook.xlsm";
-            const string outputPath = "DestinationWorkbook_WithModule.xlsm";
-            const string moduleName = "Module1";
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: VbaModuleCopyDemo <source.xlsm> <dest.xlsm> [moduleName]");
+                return;
+            }
 
-            // Verify source and destination files exist
-            if (!File.Exists(srcPath))
-                throw new FileNotFoundException($"Source workbook not found: {srcPath}");
-            if (!File.Exists(destPath))
-                throw new FileNotFoundException($"Destination workbook not found: {destPath}");
+            string sourcePath = args[0];
+            string destPath = args[1];
+            string moduleNameToCopy = args.Length >= 3 ? args[2] : null;
 
-            // Load workbooks
-            Workbook srcWorkbook = new Workbook(srcPath);
-            Workbook destWorkbook = new Workbook(destPath);
+            if (!File.Exists(sourcePath))
+            {
+                Console.WriteLine($"Source file not found: {sourcePath}");
+                return;
+            }
 
-            // Access VBA projects
-            VbaProject srcVbaProject = srcWorkbook.VbaProject;
-            VbaProject destVbaProject = destWorkbook.VbaProject;
+            try
+            {
+                // Load source workbook (must be macro‑enabled to contain a VBA project)
+                Workbook sourceWb = new Workbook(sourcePath);
+                VbaProject sourceVba = sourceWb.VbaProject;
 
-            if (srcVbaProject == null)
-                throw new InvalidOperationException("Source workbook does not contain a VBA project.");
-            if (destVbaProject == null)
-                throw new InvalidOperationException("Destination workbook does not contain a VBA project.");
+                if (sourceVba == null || sourceVba.Modules.Count == 0)
+                {
+                    Console.WriteLine("Source workbook does not contain any VBA modules.");
+                    return;
+                }
 
-            // Retrieve the source module
-            VbaModule srcModule = srcVbaProject.Modules[moduleName];
-            if (srcModule == null)
-                throw new InvalidOperationException($"Module '{moduleName}' not found in source workbook.");
+                // Determine which module to copy
+                VbaModule sourceModule = null;
+                if (!string.IsNullOrEmpty(moduleNameToCopy))
+                {
+                    // Try to get by name
+                    try
+                    {
+                        sourceModule = sourceVba.Modules[moduleNameToCopy];
+                    }
+                    catch (ArgumentException)
+                    {
+                        Console.WriteLine($"Module named '{moduleNameToCopy}' not found in source workbook.");
+                        return;
+                    }
+                }
+                else
+                {
+                    // Use the first module
+                    sourceModule = sourceVba.Modules[0];
+                }
 
-            // Add a new module to the destination workbook (returns the index of the new module)
-            int newModuleIndex = destVbaProject.Modules.Add(srcModule.Type, srcModule.Name);
-            VbaModule destModule = destVbaProject.Modules[newModuleIndex];
+                Console.WriteLine($"Copying module '{sourceModule.Name}' (Type: {sourceModule.Type})");
 
-            // Copy the VBA code
-            destModule.Codes = srcModule.Codes;
+                // Load or create destination workbook
+                Workbook destWb;
+                if (File.Exists(destPath))
+                {
+                    destWb = new Workbook(destPath);
+                }
+                else
+                {
+                    // Create a new workbook; it will be saved as macro‑enabled later
+                    destWb = new Workbook();
+                }
 
-            // Save the updated destination workbook
-            destWorkbook.Save(outputPath);
-            Console.WriteLine($"Module '{moduleName}' copied successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                VbaProject destVba = destWb.VbaProject;
+                if (destVba == null)
+                {
+                    // This should not happen because Workbook always exposes a VbaProject instance,
+                    // but we keep the check for completeness.
+                    Console.WriteLine("Failed to obtain VBA project from destination workbook.");
+                    return;
+                }
+
+                // Add a new module to the destination with the same type and name
+                int destIndex = destVba.Modules.Add(sourceModule.Type, sourceModule.Name);
+                VbaModule destModule = destVba.Modules[destIndex];
+
+                // Copy the VBA source code
+                destModule.Codes = sourceModule.Codes;
+
+                // If the module is a Designer (UserForm) also copy its binary designer storage
+                if (sourceModule.Type == VbaModuleType.Designer)
+                {
+                    byte[] designerData = sourceVba.Modules.GetDesignerStorage(sourceModule.Name);
+                    if (designerData != null && designerData.Length > 0)
+                    {
+                        destVba.Modules.AddDesignerStorage(sourceModule.Name, designerData);
+                        Console.WriteLine("Designer storage copied.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("No designer storage found for the Designer module.");
+                    }
+                }
+
+                // Save the destination workbook as a macro‑enabled file
+                // Ensure the format is Xlsm (or Xlsb) to retain VBA
+                string savePath = Path.GetFullPath(destPath);
+                destWb.Save(savePath, SaveFormat.Xlsm);
+                Console.WriteLine($"Module copied successfully. Destination saved to: {savePath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the copy operation:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

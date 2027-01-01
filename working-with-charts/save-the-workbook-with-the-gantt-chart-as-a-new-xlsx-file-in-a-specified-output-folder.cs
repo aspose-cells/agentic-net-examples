@@ -1,95 +1,104 @@
-// Title: Save a Gantt chart workbook as an XLSX file to a custom output folder using Aspose.Cells for .NET (C#)
-// Common Searches: how to save an Aspose.Cells workbook as an xlsx file in a specific directory using C# | Aspose.Cells create Gantt chart and export to Excel file in custom folder | C# code to write an Aspose.Cells workbook with a Gantt chart to a user-defined output path | example of saving a Gantt chart workbook to a folder with Aspose.Cells .NET | Aspose.Cells .NET save Excel file to C:\OutputFolder
-// Tags: Aspose.Cells workbook save custom path | Aspose.Cells export Gantt chart to XLSX | Aspose.Cells bar chart Gantt representation | C# Aspose.Cells write Excel to folder | Aspose.Cells chart series hide start dates | Aspose.Cells convert DateTime to OADate
+// Title: Save an Excel workbook with a Gantt chart as a new XLSX file to a specific output folder using Aspose.Cells for .NET
+// Common Searches: how to save an Excel workbook with a chart to a custom folder using Aspose.Cells in C# | Aspose.Cells C# example for loading a workbook and saving it as a new XLSX file in a given directory | C# command‑line program to copy an Excel file containing a Gantt chart to another location with Aspose.Cells | save workbook as _GanttCopy.xlsx in a user‑specified output path using Aspose.Cells | detect charts in a workbook before saving with Aspose.Cells .NET
+// Tags: save workbook as xlsx Aspose.Cells .NET | load workbook and enumerate charts Aspose.Cells | create output folder before saving Excel file C# | append custom suffix to Excel filename Aspose.Cells | command‑line Excel copy utility Aspose.Cells C#
 
 using System;
 using System.IO;
-using System.Drawing;
 using Aspose.Cells;
-using Aspose.Cells.Charts;
+using Aspose.Cells.Charts; // Required for Chart and ChartType
 
-namespace GanttChartExample
+namespace GanttChartSaver
 {
-    // The example creates a new workbook, adds task, start date, and duration data, converts the dates to Excel serial numbers, builds a bar chart that mimics a Gantt chart (hiding the start‑date series and value axis), and then saves the workbook as "GanttChart.xlsx" in a specified output directory.
+    // The sample validates two command‑line arguments (input workbook path and output folder), ensures the input file exists and the output directory is created, loads the workbook with Aspose.Cells, optionally scans worksheets for any chart, builds a new filename by appending "_GanttCopy.xlsx", saves the workbook in XLSX format to the specified folder, and disposes the workbook resources.
     class Program
     {
         static void Main(string[] args)
         {
+            // Validate command‑line arguments
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: GanttChartSaver <inputWorkbookPath> <outputFolderPath>");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputFolder = args[1];
+
+            // Verify the input workbook exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
+                return;
+            }
+
+            // Ensure the output folder exists (or create it)
             try
             {
-                // Specify the output folder where the XLSX file will be saved
-                string outputFolder = @"C:\OutputFolder";
-
-                // Ensure the output directory exists
-                if (!Directory.Exists(outputFolder))
-                    Directory.CreateDirectory(outputFolder);
-
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "GanttData";
-
-                // Sample data for Gantt chart
-                // Columns: Task, Start Date, Duration (days)
-                sheet.Cells["A1"].PutValue("Task");
-                sheet.Cells["B1"].PutValue("Start Date");
-                sheet.Cells["C1"].PutValue("Duration");
-
-                sheet.Cells["A2"].PutValue("Planning");
-                sheet.Cells["B2"].PutValue(new DateTime(2023, 1, 1));
-                sheet.Cells["C2"].PutValue(5);
-
-                sheet.Cells["A3"].PutValue("Design");
-                sheet.Cells["B3"].PutValue(new DateTime(2023, 1, 6));
-                sheet.Cells["C3"].PutValue(8);
-
-                sheet.Cells["A4"].PutValue("Development");
-                sheet.Cells["B4"].PutValue(new DateTime(2023, 1, 14));
-                sheet.Cells["C4"].PutValue(15);
-
-                sheet.Cells["A5"].PutValue("Testing");
-                sheet.Cells["B5"].PutValue(new DateTime(2023, 1, 29));
-                sheet.Cells["C5"].PutValue(7);
-
-                // Convert start dates to numeric values (Excel date serial numbers)
-                for (int row = 2; row <= 5; row++)
-                {
-                    DateTime start = sheet.Cells[row, 1].DateTimeValue;
-                    sheet.Cells[row, 1].PutValue(start.ToOADate());
-                }
-
-                // Add a bar chart to simulate a Gantt chart
-                int chartIndex = sheet.Charts.Add(ChartType.Bar, 7, 0, 25, 10);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.Title.Text = "Project Schedule";
-
-                // Series 1: Start Date (invisible)
-                int seriesIndex = chart.NSeries.Add("B2:B5", true);
-                chart.NSeries[seriesIndex].Name = "Start";
-                // Hide the first series by making its fill transparent
-                chart.NSeries[seriesIndex].Area.ForegroundColor = Color.Transparent;
-
-                // Series 2: Duration (visible)
-                seriesIndex = chart.NSeries.Add("C2:C5", true);
-                chart.NSeries[seriesIndex].Name = "Duration";
-
-                // Set category axis labels (tasks)
-                chart.NSeries.CategoryData = "A2:A5";
-
-                // Hide value axis for a cleaner Gantt look
-                chart.ValueAxis.IsVisible = false;
-
-                // Save the workbook as a new XLSX file in the specified output folder
-                string outputPath = Path.Combine(outputFolder, "GanttChart.xlsx");
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully at: {outputPath}");
+                Directory.CreateDirectory(outputFolder);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error: Unable to create or access output folder '{outputFolder}'. {ex.Message}");
+                return;
+            }
+
+            Workbook workbook = null;
+            try
+            {
+                // Load the workbook from the specified file
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook loaded successfully from '{inputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Failed to load workbook. {ex.Message}");
+                return;
+            }
+
+            // Check for at least one chart in the workbook (Aspose.Cells does not have a Gantt chart type)
+            bool chartFound = false;
+            try
+            {
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Chart chart in sheet.Charts)
+                    {
+                        // Any chart presence is considered; specific Gantt type is not supported
+                        chartFound = true;
+                        Console.WriteLine($"Chart found in worksheet '{sheet.Name}', name '{chart.Name}'.");
+                        break;
+                    }
+                    if (chartFound) break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Warning: Unable to inspect charts. {ex.Message}");
+            }
+
+            if (!chartFound)
+            {
+                Console.WriteLine("Warning: No chart detected in the workbook. The file will still be saved.");
+            }
+
+            // Build the output file path
+            string inputFileName = Path.GetFileNameWithoutExtension(inputPath);
+            string outputPath = Path.Combine(outputFolder, $"{inputFileName}_GanttCopy.xlsx");
+
+            // Save the workbook as XLSX
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: Failed to save workbook. {ex.Message}");
+            }
+            finally
+            {
+                // Release resources
+                workbook?.Dispose();
             }
         }
     }

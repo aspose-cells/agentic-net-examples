@@ -1,43 +1,75 @@
-// Title: Export an Excel worksheet to PDF using Aspose.Cells for .NET (C#) while preserving vector graphics
-// Common Searches: how to export an .xlsx worksheet to PDF with vector graphics using Aspose.Cells in C# | Aspose.Cells C# example for saving workbook as PDF preserving SVG images | convert Excel file to PDF without rasterizing charts Aspose.Cells .NET | C# code to generate PDF from Excel while keeping graphics as vectors Aspose.Cells | save Excel workbook as PDF with high‑quality vector output using Aspose.Cells
-// Tags: Aspose.Cells export worksheet to PDF C# | preserve vector graphics in PDF export Aspose.Cells | Excel to PDF conversion with Aspose.Cells .NET | save workbook as PDF preserving SVG Aspose.Cells | high‑quality PDF generation from XLSX Aspose.Cells | Aspose.Cells PDF output with vector images C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an existing Excel file with Aspose.Cells, optionally activates the first worksheet, and saves the workbook as a PDF document, ensuring that any SVG or vector graphics in the worksheet are retained as vector elements in the resulting PDF.
-class Program
+namespace SvgWorksheetToPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input Excel file exists
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate some data so the SVG is not empty
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(120);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(85);
+                sheet.Cells["A4"].PutValue("Banana");
+                sheet.Cells["B4"].PutValue(150);
+
+                // -----------------------------------------------------------------
+                // 2. (Optional) Render the worksheet to SVG (vector format)
+                // -----------------------------------------------------------------
+                ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Svg,
+                    OnePagePerSheet = true
+                };
+
+                using (MemoryStream svgStream = new MemoryStream())
+                {
+                    SheetRender renderer = new SheetRender(sheet, svgOptions);
+                    renderer.ToImage(0, svgStream);
+                    svgStream.Position = 0;
+
+                    using (StreamReader reader = new StreamReader(svgStream))
+                    {
+                        string svgContent = reader.ReadToEnd();
+                        Console.WriteLine("SVG content generated (length: {0})", svgContent.Length);
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Save the workbook directly as PDF (vector content preserved)
+                // -----------------------------------------------------------------
+                string pdfPath = "WorksheetFromSvg.pdf";
+
+                // Ensure the output directory exists
+                string pdfDirectory = Path.GetDirectoryName(Path.GetFullPath(pdfPath));
+                if (!Directory.Exists(pdfDirectory))
+                {
+                    Directory.CreateDirectory(pdfDirectory);
+                }
+
+                // Save as PDF using Aspose.Cells (vector graphics are retained)
+                workbook.Save(pdfPath, SaveFormat.Pdf);
+
+                Console.WriteLine($"PDF generated successfully: {Path.GetFullPath(pdfPath)}");
             }
-
-            // Load the Excel workbook
-            var workbook = new Workbook(inputPath);
-
-            // Set the first worksheet as active (optional, default is 0)
-            workbook.Worksheets.ActiveSheetIndex = 0;
-
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred: " + ex.Message);
+            }
         }
     }
 }

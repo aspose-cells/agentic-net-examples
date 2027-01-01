@@ -1,14 +1,14 @@
-// Title: Process smart markers in a hidden worksheet with WorkbookDesigner and then unhide the sheet using Aspose.Cells for .NET
-// Common Searches: how to process smart markers on a hidden worksheet using Aspose.Cells WorkbookDesigner in C# | unhide a hidden sheet after WorkbookDesigner.Process execution with Aspose.Cells | enable UpdateReference to refresh formulas that refer to hidden worksheets in Aspose.Cells | populate smart markers from a DataTable for hidden sheet processing in Aspose.Cells | preserve unknown smart markers while processing hidden worksheets with Aspose.Cells
-// Tags: WorkbookDesigner hidden worksheet smart marker handling | make hidden sheets visible after Aspose.Cells processing | Aspose.Cells UpdateReference for hidden sheet formulas | C# bind DataTable to smart markers in Aspose.Cells | save processed workbook as XLSX with Aspose.Cells
+// Title: Process smart markers in hidden worksheets with WorkbookDesigner and unhide the sheets using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# process smart markers on a hidden worksheet | WorkbookDesigner include hidden sheets during smart marker processing | How to unhide Excel worksheets after WorkbookDesigner.Process in C# | Preserve unrecognized smart markers while processing hidden sheets with Aspose.Cells | C# example for smart marker replacement in hidden worksheets and later visibility
+// Tags: WorkbookDesigner process hidden worksheets | smart markers hidden sheet Aspose.Cells | unhide worksheets after smart marker processing C# | Aspose.Cells preserve unrecognized markers | C# Excel hidden sheet data binding with smart markers
 
 using System;
 using System.Data;
 using Aspose.Cells;
 
-namespace WorkbookDesignerHiddenSmartMarkers
+namespace WorkbookDesignerHiddenSheetsDemo
 {
-    // The example creates a workbook, adds a hidden worksheet containing smart markers, fills a DataTable that matches those markers, assigns the workbook and data source to a WorkbookDesigner, enables reference updates, processes the smart markers while preserving unrecognized ones, then makes all worksheets visible before saving the result as an XLSX file.
+    // This example demonstrates how to add a hidden worksheet containing smart markers, bind a DataTable as the data source, process all smart markers—including those on hidden sheets—using WorkbookDesigner, and then make the previously hidden worksheets visible before saving the workbook as an XLSX file.
     class Program
     {
         static void Main(string[] args)
@@ -16,71 +16,68 @@ namespace WorkbookDesignerHiddenSmartMarkers
             try
             {
                 // -----------------------------------------------------------------
-                // 1. Create a workbook and add a hidden worksheet that contains
-                //    smart markers.
+                // 1. Create a new workbook and add a hidden worksheet with smart markers
                 // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-
                 // Add a new worksheet that will be hidden
                 int hiddenSheetIndex = workbook.Worksheets.Add();
                 Worksheet hiddenSheet = workbook.Worksheets[hiddenSheetIndex];
                 hiddenSheet.Name = "HiddenData";
 
                 // Hide the worksheet
-                hiddenSheet.IsVisible = false;   // false = hidden, true = visible
+                hiddenSheet.IsVisible = false; // Set to false to hide
 
-                // Put some smart markers into the hidden sheet.
-                // The syntax "&=Data.ColumnName" tells Aspose.Cells to replace the
-                // marker with the value from the data source.
-                hiddenSheet.Cells["A1"].PutValue("&=Data.Name");
-                hiddenSheet.Cells["B1"].PutValue("&=Data.Age");
-                hiddenSheet.Cells["A2"].PutValue("&=Data.Name");
-                hiddenSheet.Cells["B2"].PutValue("&=Data.Age");
+                // Place a smart marker in the hidden sheet.
+                // The marker will be replaced with data from the DataTable named "Data".
+                hiddenSheet.Cells["A1"].PutValue("&=Data.Column1");
+                hiddenSheet.Cells["A2"].PutValue("&=Data.Column2");
 
                 // -----------------------------------------------------------------
-                // 2. Prepare a data source (DataTable) that matches the smart markers.
+                // 2. Prepare a DataTable that will be used as the data source
                 // -----------------------------------------------------------------
                 DataTable dt = new DataTable("Data");
-                dt.Columns.Add("Name", typeof(string));
-                dt.Columns.Add("Age", typeof(int));
+                dt.Columns.Add("Column1", typeof(string));
+                dt.Columns.Add("Column2", typeof(int));
 
-                dt.Rows.Add("Alice", 30);
-                dt.Rows.Add("Bob", 45);
-                dt.Rows.Add("Charlie", 28);
+                dt.Rows.Add("First", 100);
+                dt.Rows.Add("Second", 200);
+                dt.Rows.Add("Third", 300);
 
                 // -----------------------------------------------------------------
-                // 3. Configure WorkbookDesigner, assign the workbook and the data source.
+                // 3. Configure WorkbookDesigner to process smart markers
                 // -----------------------------------------------------------------
                 WorkbookDesigner designer = new WorkbookDesigner();
                 designer.Workbook = workbook;
-                designer.SetDataSource(dt);               // DataTable name defaults to its TableName ("Data")
-                designer.UpdateReference = true;          // Ensure formulas referencing hidden sheet are updated
 
-                // -----------------------------------------------------------------
-                // 4. Process smart markers. The boolean parameter indicates whether
-                //    unrecognized markers should be preserved (true = preserve).
-                // -----------------------------------------------------------------
+                // Set the DataTable as the data source. The table name ("Data") is used in the marker.
+                designer.SetDataSource(dt);
+
+                // Process all smart markers, including those in hidden worksheets.
+                // The boolean parameter indicates whether to preserve unrecognized markers (true = preserve).
                 designer.Process(true);
 
                 // -----------------------------------------------------------------
-                // 5. After processing, unhide all worksheets so the user can see the results.
+                // 4. Unhide the previously hidden worksheet after processing
                 // -----------------------------------------------------------------
-                foreach (Worksheet ws in designer.Workbook.Worksheets)
+                foreach (Worksheet ws in workbook.Worksheets)
                 {
-                    ws.IsVisible = true;
+                    if (!ws.IsVisible)
+                    {
+                        ws.IsVisible = true;
+                    }
                 }
 
                 // -----------------------------------------------------------------
-                // 6. Save the processed workbook.
+                // 5. Save the resulting workbook
                 // -----------------------------------------------------------------
                 string outputPath = "ProcessedWorkbook.xlsx";
-                designer.Workbook.Save(outputPath, SaveFormat.Xlsx);
-
+                workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while processing the workbook:");
+                // Any exception will be printed to the console – no failures are hidden.
+                Console.WriteLine("An error occurred:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
             }

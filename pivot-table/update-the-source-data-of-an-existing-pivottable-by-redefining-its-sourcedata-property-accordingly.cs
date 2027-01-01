@@ -1,100 +1,95 @@
-// Title: Update a PivotTable source range to include an extra column using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# change pivot table source range to add a column | How to modify PivotTable source data programmatically with Aspose.Cells | Refresh PivotTable after updating source range in .NET | ChangeDataSource method example for expanding PivotTable range in C# | Add new field to existing PivotTable source using Aspose.Cells
-// Tags: Aspose.Cells pivot source update | C# modify pivot table data source | Expand pivot source range Aspose.Cells | Refresh pivot after source change .NET | Add column to pivot source Aspose.Cells
-
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
 namespace UpdatePivotSourceData
 {
-    // The example creates a workbook with sample data, builds a PivotTable on columns A‑C, then expands its source range to include column D using the ChangeDataSource method, refreshes and recalculates the pivot, and saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
             // Path to the output workbook
-            string outputPath = "UpdatedPivotSource.xlsx";
+            const string outputPath = "UpdatedPivotTable.xlsx";
 
             try
             {
-                // ------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data.
-                // ------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
+                // Create a new workbook and get the first worksheet
+                var workbook = new Workbook();
+                var sheet = workbook.Worksheets[0];
+                sheet.Name = "Sheet1";
 
-                // Header row
-                cells["A1"].PutValue("Fruit");
-                cells["B1"].PutValue("Year");
-                cells["C1"].PutValue("Amount");
-                cells["D1"].PutValue("Region"); // Extra column that will be added later
+                // -------------------------------------------------
+                // Step 1: Populate initial source data (A1:C5)
+                // -------------------------------------------------
+                sheet.Cells["A1"].PutValue("Fruit");
+                sheet.Cells["B1"].PutValue("Year");
+                sheet.Cells["C1"].PutValue("Amount");
 
-                // Sample data (first 9 rows)
-                string[] fruits = { "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry", "Apple", "Banana", "Cherry" };
-                int[] years = { 2020, 2020, 2020, 2021, 2021, 2021, 2022, 2022, 2022 };
-                double[] amounts = { 50, 60, 70, 80, 90, 100, 110, 120, 130 };
-                string[] regions = { "North", "South", "East", "North", "South", "East", "North", "South", "East" };
+                string[] fruits = { "Apple", "Banana", "Cherry", "Date", "Elderberry" };
+                int[] years = { 2020, 2020, 2021, 2021, 2022 };
+                int[] amounts = { 50, 60, 70, 80, 90 };
 
                 for (int i = 0; i < fruits.Length; i++)
                 {
                     int row = i + 2; // Data starts at row 2
-                    cells[$"A{row}"].PutValue(fruits[i]);
-                    cells[$"B{row}"].PutValue(years[i]);
-                    cells[$"C{row}"].PutValue(amounts[i]);
-                    cells[$"D{row}"].PutValue(regions[i]); // Fill the extra column
+                    sheet.Cells[row, 0].PutValue(fruits[i]);   // Column A
+                    sheet.Cells[row, 1].PutValue(years[i]);    // Column B
+                    sheet.Cells[row, 2].PutValue(amounts[i]);  // Column C
                 }
 
-                // ------------------------------------------------------------
-                // 2. Create an initial PivotTable using the first three columns (A:C).
-                // ------------------------------------------------------------
-                // Define the initial source range (A1:C9)
-                string initialSource = "Sheet1!A1:C9";
+                // -------------------------------------------------
+                // Step 2: Create a PivotTable based on the initial range A1:C5
+                // -------------------------------------------------
+                // Add the pivot table at cell E2 with name "FruitPivot"
+                int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C5", "E2", "FruitPivot");
+                var pivot = sheet.PivotTables[pivotIndex];
 
-                // Add the PivotTable at cell E2 with name "FruitPivot"
-                int pivotIndex = sheet.PivotTables.Add(initialSource, "E2", "FruitPivot");
-                PivotTable pivot = sheet.PivotTables[pivotIndex];
-
-                // Configure the PivotTable fields
+                // Add fields to the pivot table
                 pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
                 pivot.AddFieldToArea(PivotFieldType.Column, "Year");
                 pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
 
-                // Apply a style (optional)
-                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium9;
-
-                // Refresh and calculate the initial PivotTable
-                pivot.RefreshData();
+                // Refresh and calculate to ensure the pivot is populated
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // ------------------------------------------------------------
-                // 3. Redefine the PivotTable's source data to include the fourth column (Region).
-                // ------------------------------------------------------------
-                // New source range now includes column D (A:D)
-                string newSource = "Sheet1!A1:D9";
+                // -------------------------------------------------
+                // Step 3: Extend the source data (add rows A6:C10)
+                // -------------------------------------------------
+                string[] moreFruits = { "Fig", "Grape", "Honeydew", "Kiwi", "Lemon" };
+                int[] moreYears = { 2022, 2022, 2023, 2023, 2023 };
+                int[] moreAmounts = { 100, 110, 120, 130, 140 };
 
-                // Update the source data (ChangeDataSource expects a string array in newer API versions)
-                pivot.ChangeDataSource(new string[] { newSource });
+                for (int i = 0; i < moreFruits.Length; i++)
+                {
+                    int row = i + 7; // New data starts at row 7 (A7)
+                    sheet.Cells[row, 0].PutValue(moreFruits[i]);   // Column A
+                    sheet.Cells[row, 1].PutValue(moreYears[i]);    // Column B
+                    sheet.Cells[row, 2].PutValue(moreAmounts[i]); // Column C
+                }
+
+                // -------------------------------------------------
+                // Step 4: Redefine the PivotTable's source data to include the new rows
+                // -------------------------------------------------
+                // The new source range now covers rows 1 through 10 (A1:C10)
+                // ChangeDataSource expects a string array; provide a single-element array.
+                pivot.ChangeDataSource(new string[] { "Sheet1!A1:C10" });
 
                 // Refresh and recalculate after changing the source
-                pivot.RefreshData();
+                pivot.PivotCache.Refresh();
                 pivot.CalculateData();
 
-                // ------------------------------------------------------------
-                // 4. Save the workbook.
-                // ------------------------------------------------------------
+                // -------------------------------------------------
+                // Step 5: Save the workbook
+                // -------------------------------------------------
                 workbook.Save(outputPath, SaveFormat.Xlsx);
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine("PivotTable source data was updated from:");
-                Console.WriteLine($"  Old source: {initialSource}");
-                Console.WriteLine($"  New source: {newSource}");
+                Console.WriteLine("PivotTable source data has been updated to include rows A1:C10.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while updating the PivotTable source data:");
+                Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
             }
         }
     }

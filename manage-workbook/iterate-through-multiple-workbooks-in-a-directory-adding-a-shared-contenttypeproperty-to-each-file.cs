@@ -1,100 +1,99 @@
-// Title: Add the same custom ContentTypeProperty to all Excel workbooks in a folder with Aspose.Cells for .NET
-// Common Searches: how can I add a custom ContentTypeProperty to every Excel file in a directory using Aspose.Cells C# | batch update IsNillable flag on a ContentTypeProperty across multiple workbooks with Aspose.Cells | C# code to apply the same metadata property to all .xlsx and .xls files in a folder | automate adding shared custom property to Excel workbooks using Aspose.Cells library | Aspose.Cells example for iterating over a folder and setting ContentTypeProperties
-// Tags: batch add ContentTypeProperty Aspose.Cells | set IsNillable flag on workbook property C# | apply shared metadata to multiple Excel files | iterate over folder to modify Excel workbooks Aspose.Cells | custom content type property automation .xlsx
-
 using System;
 using System.IO;
-using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Properties;
 
-namespace AddContentTypePropertyBatch
+namespace AddSharedContentTypeProperty
 {
-    // The C# program scans a given directory for Excel and ODS files, loads each workbook with Aspose.Cells, adds or updates a shared ContentTypeProperty named "SharedProperty" (value "SharedValue", type "text") with the IsNillable flag enabled, and saves the modified files to an output subfolder.
     class Program
     {
+        /// <summary>
+        /// Adds (or updates) a shared ContentTypeProperty to every workbook found in a directory.
+        /// </summary>
+        /// <param name="args">
+        /// args[0] (optional) – path to the directory containing workbooks.
+        /// If omitted, the program uses a folder named "Workbooks" located next to the executable.
+        /// </param>
         static void Main(string[] args)
         {
-            // Determine the directory that contains the workbooks.
-            // If a path is supplied as the first argument it is used,
-            // otherwise the current working directory is used.
-            string inputDirectory = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+            // ----- Configuration -------------------------------------------------
+            // Directory that holds the workbooks
+            string directoryPath = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Workbooks");
 
-            if (!Directory.Exists(inputDirectory))
-            {
-                Console.WriteLine($"Error: The directory \"{inputDirectory}\" does not exist.");
-                return;
-            }
-
-            // Create an output folder to store the modified workbooks.
-            string outputDirectory = Path.Combine(inputDirectory, "output");
-            Directory.CreateDirectory(outputDirectory);
-
-            // Supported Excel file extensions.
-            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".ods" };
-
-            // Gather all workbook files in the input directory.
-            var workbookFiles = Directory.GetFiles(inputDirectory)
-                                         .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-                                         .ToArray();
-
-            if (workbookFiles.Length == 0)
-            {
-                Console.WriteLine("No workbook files were found in the specified directory.");
-                return;
-            }
-
-            // Define the shared ContentTypeProperty that will be added to each workbook.
+            // The shared property to add / update
             const string propertyName = "SharedProperty";
             const string propertyValue = "SharedValue";
-            const string propertyType = "text";
+            const string propertyType = "text"; // Allowed types: text, number, date, boolean, etc.
 
-            foreach (string filePath in workbookFiles)
+            // ---------------------------------------------------------------------
+
+            if (!Directory.Exists(directoryPath))
+            {
+                Console.WriteLine($"Error: Directory does not exist – \"{directoryPath}\"");
+                return;
+            }
+
+            // Supported workbook extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".ods" };
+
+            string[] files = Directory.GetFiles(directoryPath);
+            if (files.Length == 0)
+            {
+                Console.WriteLine($"No files found in \"{directoryPath}\".");
+                return;
+            }
+
+            foreach (string filePath in files)
             {
                 try
                 {
-                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                    if (Array.IndexOf(extensions, ext) < 0)
+                    {
+                        Console.WriteLine($"Skipping non‑workbook file: {Path.GetFileName(filePath)}");
+                        continue;
+                    }
 
-                    // Load the workbook.
+                    Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook
                     Workbook workbook = new Workbook(filePath);
 
-                    // Try to retrieve an existing property with the same name.
-                    ContentTypeProperty existingProperty = null;
-                    try
+                    // Determine whether the property already exists
+                    bool propertyExists = false;
+                    foreach (ContentTypeProperty existingProp in workbook.ContentTypeProperties)
                     {
-                        existingProperty = workbook.ContentTypeProperties[propertyName];
-                    }
-                    catch
-                    {
-                        // Indexer throws if the property does not exist; ignore.
-                    }
-
-                    if (existingProperty != null)
-                    {
-                        // Update the existing property.
-                        existingProperty.Value = propertyValue;
-                        existingProperty.Type = propertyType;
-                        existingProperty.IsNillable = true;
-                    }
-                    else
-                    {
-                        // Add a new property and set its IsNillable flag.
-                        workbook.ContentTypeProperties.Add(propertyName, propertyValue, propertyType);
-                        workbook.ContentTypeProperties[propertyName].IsNillable = true;
+                        if (string.Equals(existingProp.Name, propertyName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Update existing property
+                            existingProp.Value = propertyValue;
+                            existingProp.Type = propertyType;
+                            existingProp.IsNillable = true;
+                            propertyExists = true;
+                            break;
+                        }
                     }
 
-                    // Save the modified workbook to the output folder, preserving the original file name.
-                    string outputPath = Path.Combine(outputDirectory, Path.GetFileName(filePath));
-                    workbook.Save(outputPath);
-                    Console.WriteLine($"Saved updated workbook to \"{outputPath}\".");
+                    // Add the property if it was not found
+                    if (!propertyExists)
+                    {
+                        int index = workbook.ContentTypeProperties.Add(propertyName, propertyValue, propertyType);
+                        // The Add method returns the index of the newly added property
+                        ContentTypeProperty addedProp = workbook.ContentTypeProperties[index];
+                        addedProp.IsNillable = true;
+                    }
+
+                    // Overwrite the original file
+                    workbook.Save(filePath);
+                    Console.WriteLine($"Successfully saved: {Path.GetFileName(filePath)}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing \"{filePath}\": {ex.Message}");
+                    Console.WriteLine($"Failed to process \"{Path.GetFileName(filePath)}\": {ex.Message}");
                 }
             }
 
-            Console.WriteLine("All files have been processed.");
+            Console.WriteLine("Operation completed.");
         }
     }
 }

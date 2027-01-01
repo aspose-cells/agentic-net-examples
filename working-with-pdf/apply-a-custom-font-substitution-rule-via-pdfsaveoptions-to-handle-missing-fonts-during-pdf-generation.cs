@@ -1,47 +1,81 @@
-// Title: Configure font substitution with PdfSaveOptions for Excel-to-PDF conversion using Aspose.Cells in C#
-// Common Searches: c# aspose.cells set font substitution when saving workbook to pdf | map missing Excel font to Arial using PdfSaveOptions in Aspose.Cells | replace unavailable fonts during Excel to PDF export with Aspose.Cells .NET | how to apply custom font fallback for PDF generation in Aspose.Cells C# | use FontSettings.SubstitutionFonts with PdfSaveOptions for PDF output
-// Tags: pdfsaveoptions custom font substitution aspnet | excel to pdf font fallback aspose cells | missing font mapping pdf export csharp | font substitution rule aspose cells pdf | configure font settings for pdf conversion .net
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example verifies the input Excel file, loads it into an Aspose.Cells Workbook, optionally adds a substitution rule (e.g., mapping a missing font to Arial) via FontSettings.SubstitutionFonts, creates a PdfSaveOptions object, and saves the workbook as a PDF using those options while handling any runtime exceptions.
-class Program
+namespace AsposeCellsPdfFontSubstitutionDemo
 {
-    static void Main()
+    // Custom warning callback to display any warnings (e.g., font substitution warnings)
+    class RenderingWarningCallback : IWarningCallback
     {
-        try
+        public void Warning(WarningInfo warningInfo)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Font substitution is optional; if the current Aspose.Cells version supports it,
-            // you can uncomment the following lines:
-            // workbook.FontSettings.SubstitutionFonts.Add("MissingFont", "Arial");
-
-            // Create PDF save options (default options are sufficient for this example)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine($"Workbook successfully converted to PDF: {outputPath}");
+            // Use the non‑obsolete Type property
+            Console.WriteLine($"[Warning] Type: {warningInfo.Type}, Description: {warningInfo.Description}");
         }
-        catch (Exception ex)
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and add some data
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Put some text into a cell
+                cells["A1"].PutValue("This text uses a missing font.");
+
+                // -----------------------------------------------------------------
+                // 2. Apply a style that references a font that does NOT exist on the system
+                // -----------------------------------------------------------------
+                Style style = workbook.CreateStyle();
+                style.Font.Name = "NonExistentFont";   // Intentionally wrong font name
+                style.Font.Size = 14;
+                style.Font.IsBold = true;
+                cells["A1"].SetStyle(style);
+
+                // -----------------------------------------------------------------
+                // 3. Configure PDF save options with a default font substitution
+                // -----------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // When a font is missing, Aspose.Cells will substitute it with this font
+                    DefaultFont = "Arial",
+                    // Capture any warnings that occur during rendering
+                    WarningCallback = new RenderingWarningCallback()
+                };
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook as PDF using the configured options
+                // -----------------------------------------------------------------
+                string outputPath = "MissingFontSubstituted.pdf";
+
+                // Ensure the output directory exists (if a directory part is present)
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Save the workbook to PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"PDF successfully saved to '{outputPath}'.");
+                Console.WriteLine("If the original font was missing, it has been substituted with Arial.");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected errors are reported here
+                Console.WriteLine("An error occurred during PDF generation:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

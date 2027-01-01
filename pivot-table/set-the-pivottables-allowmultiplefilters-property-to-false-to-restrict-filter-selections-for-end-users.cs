@@ -1,55 +1,65 @@
-// Title: Disable multiple filter selections in an Excel PivotTable with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set PivotTable AllowMultipleFilters to false | how to prevent multi‑select filter in Excel PivotTable using Aspose.Cells | restrict PivotTable filter to single choice with Aspose.Cells .NET | Aspose.Cells PivotTable API does not expose AllowMultipleFilters property | example code to disable multiple filters in a PivotTable with Aspose.Cells
-// Tags: Aspose.Cells PivotTable single filter selection | C# set AllowMultipleFilters property in PivotTable | Excel PivotTable filter limitation Aspose.Cells | .NET PivotTable API missing AllowMultipleFilters | disable multi‑select filter using Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 
-// The sample loads a workbook, checks for a PivotTable on the first worksheet, retrieves the first PivotTable, and notes that the current Aspose.Cells version does not expose the AllowMultipleFilters property, then saves the workbook unchanged.
 class Program
 {
     static void Main()
     {
         try
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
-
-            // Verify that the input file exists
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
-            // Load the workbook containing the PivotTable
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index or name as needed)
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
 
-            // Ensure the worksheet contains at least one PivotTable
-            if (sheet.PivotTables == null || sheet.PivotTables.Count == 0)
+            // Populate sample data for the pivot table
+            cells["A1"].PutValue("Category");
+            cells["B1"].PutValue("Region");
+            cells["C1"].PutValue("Sales");
+
+            // Sample rows
+            var data = new object[,]
             {
-                Console.WriteLine("No PivotTables found in the first worksheet.");
-                return;
+                { "Fruit",     "North", 120 },
+                { "Fruit",     "South", 150 },
+                { "Vegetable", "North",  80 },
+                { "Vegetable", "South",  90 },
+                { "Fruit",     "North", 130 },
+                { "Vegetable", "South", 110 }
+            };
+
+            for (int r = 0; r < data.GetLength(0); r++)
+            {
+                cells[r + 1, 0].PutValue(data[r, 0]);
+                cells[r + 1, 1].PutValue(data[r, 1]);
+                cells[r + 1, 2].PutValue(Convert.ToDouble(data[r, 2]));
             }
 
-            // Retrieve the first PivotTable
-            PivotTable pivotTable = sheet.PivotTables[0];
+            // Add a pivot table based on the data range
+            int pivotIndex = sheet.PivotTables.Add("=Sheet1!A1:C7", "E3", "SalesPivot");
+            PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // The Aspose.Cells version used does not expose an AllowMultipleFilters property.
-            // If needed, this section can be updated when the appropriate API becomes available.
+            // Add fields to the pivot table
+            pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+            pivot.AddFieldToArea(PivotFieldType.Column, "Region");
+            pivot.AddFieldToArea(PivotFieldType.Data, "Sales");
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            // Restrict users to a single filter per field
+            pivot.AllowMultipleFiltersPerField = false;
+
+            // Refresh and calculate the pivot table data
+            pivot.RefreshData();
+            pivot.CalculateData();
+
+            // Save the workbook
+            string outputPath = "PivotAllowMultipleFiltersFalse.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

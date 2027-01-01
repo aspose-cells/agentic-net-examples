@@ -1,76 +1,136 @@
-// Title: Load an Excel workbook and process only visible worksheets in C# with Aspose.Cells
-// Common Searches: how to load an Excel file and iterate only visible worksheets with Aspose.Cells C# | skip hidden worksheets during Excel processing using Aspose.Cells .NET | trim whitespace from cell values while looping through used cells in Aspose.Cells | process each visible sheet sequentially and then save the workbook in C# | check worksheet IsVisible property before reading cells with Aspose.Cells
-// Tags: visible worksheet iteration Aspose.Cells C# | hidden sheet exclusion Aspose.Cells | used cells traversal Aspose.Cells | cell string trimming Aspose.Cells | workbook save after modification Aspose.Cells
-
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel file with Aspose.Cells, iterates through all worksheets, processes only those where IsVisible is true, trims whitespace from string cell values while traversing used rows and columns, writes the results to the console, and saves the modified workbook to a new file.
-class Program
+namespace AsposeCellsLightCellsDemo
 {
-    static void Main()
+    // Custom LightCellsDataProvider that writes each cell's address and value to the console.
+    class ConsoleLightCellsDataProvider : LightCellsDataProvider
     {
-        // Paths to the source and destination Excel files
-        string inputPath = "input.xlsx";
-        string outputPath = "output.xlsx";
+        private readonly int _targetSheetIndex;
 
-        try
+        public ConsoleLightCellsDataProvider(int targetSheetIndex)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
+            _targetSheetIndex = targetSheetIndex;
+        }
+
+        // Called for each sheet. Return true only for the sheet we want to process.
+        public bool StartSheet(int sheetIndex)
+        {
+            return sheetIndex == _targetSheetIndex;
+        }
+
+        // Called when a new row starts. No special handling needed.
+        public void StartRow(Row row) { }
+
+        // Continue to the next row.
+        public int NextRow()
+        {
+            return 1;
+        }
+
+        // Called when a new cell starts. Write its address and value to the console.
+        public void StartCell(Cell cell)
+        {
+            string address = cell.Name; // A1 style address.
+            string value = cell.Value?.ToString() ?? string.Empty;
+            Console.WriteLine($"Sheet[{_targetSheetIndex}] {address} = {value}");
+        }
+
+        // Continue to the next cell.
+        public int NextCell()
+        {
+            return 1;
+        }
+
+        // Gather string values.
+        public bool IsGatherString()
+        {
+            return true;
+        }
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            const string inputPath = "input.xlsx";
+
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
                 return;
             }
 
-            // Load the workbook (using the standard load rule)
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Process only visible worksheets
-                if (!sheet.IsVisible)
-                    continue;
+                // Load the workbook.
+                LoadOptions loadOptions = new LoadOptions();
+                Workbook workbook = new Workbook(inputPath, loadOptions);
 
-                // Iterate through all used cells in the current visible sheet
-                Cells cells = sheet.Cells;
-                int maxRow = cells.MaxDataRow;
-                int maxCol = cells.MaxDataColumn;
+                Console.WriteLine($"Workbook loaded successfully. Total worksheets: {workbook.Worksheets.Count}");
 
-                for (int row = 0; row <= maxRow; row++)
+                // Process each visible worksheet.
+                for (int sheetIdx = 0; sheetIdx < workbook.Worksheets.Count; sheetIdx++)
                 {
-                    for (int col = 0; col <= maxCol; col++)
+                    Worksheet sheet = workbook.Worksheets[sheetIdx];
+
+                    if (!sheet.IsVisible)
                     {
-                        Cell cell = cells[row, col];
-                        if (cell == null || cell.Value == null)
-                            continue;
+                        Console.WriteLine($"Skipping hidden worksheet: '{sheet.Name}'.");
+                        continue;
+                    }
 
-                        // Retrieve the cell value as a string
-                        string cellValue = cell.StringValue;
+                    Console.WriteLine($"\n--- Processing visible worksheet: '{sheet.Name}' ---");
 
-                        // Example processing: trim whitespace from string values
-                        if (!string.IsNullOrEmpty(cellValue))
+                    // Apply a simple filter to any ListObject (table) on the sheet.
+                    if (sheet.ListObjects.Count > 0)
+                    {
+                        foreach (ListObject listObj in sheet.ListObjects)
                         {
-                            string processedValue = cellValue.Trim();
+                            try
+                            {
+#pragma warning disable CS0618 // Suppress obsolete warning for Filter()
+                                AutoFilter autoFilter = listObj.Filter();
+#pragma warning restore CS0618
 
-                            // (Optional) Perform additional logic with processedValue here
-                            // For demonstration, we simply write it to the console
-                            Console.WriteLine($"Sheet: {sheet.Name}, Row: {row + 1}, Column: {col + 1}, Value: {processedValue}");
+                                // Example: show rows where the first column value > 0.
+                                autoFilter.Custom(0, FilterOperatorType.GreaterThan, 0);
+                                string tableName = listObj.DisplayName ?? $"Table_{sheetIdx}";
+                                Console.WriteLine($"Applied filter on ListObject '{tableName}' (first column > 0).");
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.WriteLine($"Failed to apply filter on a ListObject: {ex.Message}");
+                            }
                         }
                     }
-                }
-            }
 
-            // Save the workbook after processing (using the standard save rule)
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected exceptions and display an error message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // Set up LightCells processing using TxtSaveOptions.
+                    TxtSaveOptions txtOptions = new TxtSaveOptions
+                    {
+                        Encoding = Encoding.UTF8,
+                        LightCellsDataProvider = new ConsoleLightCellsDataProvider(sheetIdx)
+                    };
+
+                    // Save to a memory stream; the provider handles the output.
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        workbook.Save(ms, txtOptions);
+                    }
+
+                    Console.WriteLine($"Finished processing worksheet: '{sheet.Name}'.");
+                }
+
+                Console.WriteLine("\nAll visible worksheets have been processed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+            }
         }
     }
 }

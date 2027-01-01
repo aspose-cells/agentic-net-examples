@@ -1,83 +1,115 @@
-// Title: Batch convert every worksheet of multiple XLSX files to 150 DPI PNG images using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export each worksheet of an Excel file to PNG at 150 DPI | How to batch convert a directory of .xlsx files to high‑resolution PNG images in .NET | Aspose.Cells render Excel sheets to separate PNG files with custom DPI | Loop through multiple workbooks and save sheets as PNG using Aspose.Cells C# | Set image resolution to 150 DPI when converting Excel to PNG with Aspose.Cells
-// Tags: Aspose.Cells batch XLSX to PNG conversion | ImageOrPrintOptions 150 DPI setting | SheetRender PNG rendering | individual PNG per worksheet | process multiple workbooks in folder C#
+// Title: Convert multiple XLSX workbooks to high‑resolution PNG images (150 DPI) in C# using Aspose.Cells
+// Common Searches: C# batch convert Excel .xlsx files to PNG with 150 DPI using Aspose.Cells | How to render each worksheet of an XLSX workbook as a single PNG image in .NET | Aspose.Cells ImageOrPrintOptions set resolution 150 DPI for PNG export | Save all worksheets from multiple Excel files to PNG in a specific output folder with C# | Process a directory of .xlsx files and export each sheet to PNG using Aspose.Cells
+// Tags: Aspose.Cells batch XLSX to PNG conversion | ImageOrPrintOptions set 150 DPI PNG | SheetRender render worksheet to single PNG | C# sanitize worksheet name for file path | export Excel workbook pages as PNG files
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The C# program scans a specified input folder for .xlsx files, loads each workbook with Aspose.Cells, configures ImageOrPrintOptions to 150 DPI, and uses SheetRender to export every worksheet as an individual PNG file into an output directory, handling missing files and rendering errors.
-class Program
+namespace BatchXlsxToPng
 {
-    static void Main()
+    // The C# program scans an input folder for .xlsx files, loads each workbook with Aspose.Cells, and iterates through all worksheets. It configures ImageOrPrintOptions to produce PNG images at 150 DPI and forces one page per sheet. Using SheetRender, each worksheet (or page) is saved as a PNG file with a file‑system‑safe name into a designated output folder, handling errors per file.
+    class Program
     {
-        // Folder containing source XLSX files
-        string inputFolder = @"C:\InputXlsx";
-
-        // Folder where PNG images will be saved
-        string outputFolder = @"C:\OutputPng";
-
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
-
-        // Verify the input directory exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder does not exist: {inputFolder}");
-            return;
+            // Determine input and output directories
+            string inputFolder;
+            string outputFolder;
+
+            if (args.Length >= 2)
+            {
+                inputFolder = args[0];
+                outputFolder = args[1];
+            }
+            else
+            {
+                Console.WriteLine("Usage: BatchXlsxToPng <inputFolder> <outputFolder>");
+                Console.WriteLine("No arguments supplied, using default folders relative to executable.");
+                inputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "InputXlsx");
+                outputFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OutputPng");
+            }
+
+            if (!Directory.Exists(inputFolder))
+            {
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
+                return;
+            }
+
+            // Ensure output folder exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Get all .xlsx files (including .xls if needed)
+            string[] xlsxFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+
+            if (xlsxFiles.Length == 0)
+            {
+                Console.WriteLine($"No XLSX files found in {inputFolder}");
+                return;
+            }
+
+            foreach (string filePath in xlsxFiles)
+            {
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                    // Load workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Iterate through each worksheet
+                    for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
+                    {
+                        Worksheet sheet = workbook.Worksheets[sheetIndex];
+
+                        // Configure image options
+                        ImageOrPrintOptions options = new ImageOrPrintOptions
+                        {
+                            ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                            HorizontalResolution = 150,
+                            VerticalResolution = 150,
+                            OnePagePerSheet = true // Render the whole sheet on a single page
+                        };
+
+                        // Create SheetRender for the current worksheet
+                        SheetRender sheetRender = new SheetRender(sheet, options);
+
+                        // Render each page (normally one page because of OnePagePerSheet)
+                        for (int pageIndex = 0; pageIndex < sheetRender.PageCount; pageIndex++)
+                        {
+                            string safeSheetName = MakeFileSystemSafe(sheet.Name);
+                            string outputFileName = $"{Path.GetFileNameWithoutExtension(filePath)}_{safeSheetName}_page{pageIndex + 1}.png";
+                            string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                            // Save the rendered page to PNG file
+                            sheetRender.ToImage(pageIndex, outputPath);
+                            Console.WriteLine($"  Saved: {outputFileName}");
+                        }
+
+                        // Dispose the render object
+                        sheetRender.Dispose();
+                    }
+
+                    // Dispose workbook (optional, as it implements IDisposable)
+                    workbook.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine("Batch conversion completed.");
         }
 
-        // Process each XLSX file in the input folder
-        foreach (string xlsxPath in Directory.GetFiles(inputFolder, "*.xlsx"))
+        private static string MakeFileSystemSafe(string name)
         {
-            try
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                // Ensure the file still exists before loading
-                if (!File.Exists(xlsxPath))
-                {
-                    Console.WriteLine($"File not found: {xlsxPath}");
-                    continue;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(xlsxPath);
-
-                // Configure image export options: PNG format at 150 DPI
-                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-                {
-                    // Default format is PNG; explicit setting omitted to avoid API mismatch
-                    HorizontalResolution = 150,
-                    VerticalResolution = 150,
-                    OnePagePerSheet = true // Export each sheet as a single image
-                };
-
-                // Export each worksheet to a separate PNG file
-                for (int i = 0; i < workbook.Worksheets.Count; i++)
-                {
-                    try
-                    {
-                        Worksheet sheet = workbook.Worksheets[i];
-                        SheetRender renderer = new SheetRender(sheet, imgOptions);
-
-                        // Build output file name: OriginalFileName_SheetN.png
-                        string pngPath = Path.Combine(
-                            outputFolder,
-                            $"{Path.GetFileNameWithoutExtension(xlsxPath)}_Sheet{i + 1}.png");
-
-                        // Render the first (and only) page of the sheet to PNG
-                        renderer.ToImage(0, pngPath);
-                    }
-                    catch (Exception exSheet)
-                    {
-                        Console.WriteLine($"Error rendering sheet {i + 1} of '{xlsxPath}': {exSheet.Message}");
-                    }
-                }
+                name = name.Replace(c, '_');
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing file '{xlsxPath}': {ex.Message}");
-            }
+            return name;
         }
     }
 }

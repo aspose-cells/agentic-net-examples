@@ -1,34 +1,62 @@
-// Title: AutoFit a worksheet column after inserting multiline wrapped text with Aspose.Cells for .NET (C#)
-// Common Searches: aspnet c# autosize column after adding line breaks with Aspose.Cells | how to make Excel column fit wrapped multiline text using Aspose.Cells | Aspose.Cells AutoFitColumn not working with text wrap in C# | set multiline string in cell and auto adjust column width Aspose.Cells .NET | enable text wrapping and auto size column for cell A1 using Aspose.Cells C#
-// Tags: AutoFitColumn with text wrapping Aspose.Cells | multiline cell value line breaks C# Aspose.Cells | adjust column width for wrapped cells Aspose.Cells .NET | set IsTextWrapped property Excel cell Aspose.Cells | Excel column auto sizing after PutValue newline Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
 
-// The example creates a workbook, writes a multiline string (using \n) into cell A1, enables text wrapping, calls AutoFitColumn(0) to resize the first column so all wrapped lines are visible, and saves the file as Output.xlsx.
-class Program
+namespace AutoFitColumnMultilineDemo
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            // Define output file path (in the current directory)
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "AutoFitColumnMultiline.xlsx");
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-        // Insert multiline text into cell A1 (use \n for line breaks)
-        Cell cell = sheet.Cells["A1"];
-        cell.PutValue("Line 1\nLine 2\nLine 3");
+                // Access the first worksheet (index 0)
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Enable text wrapping so all lines are displayed
-        Style style = cell.GetStyle();
-        style.IsTextWrapped = true;
-        cell.SetStyle(style);
+                // Choose the column to work with (e.g., column B -> index 1)
+                int targetColumnIndex = 1; // B
 
-        // AutoFit the column (column index 0) to ensure full visibility of the multiline text
-        sheet.AutoFitColumn(0);
+                // Insert multiline text into a cell in the target column
+                // Using Environment.NewLine for platform‑independent line breaks
+                Cell cell = worksheet.Cells[0, targetColumnIndex]; // Row 0 (A1 style), column B
+                cell.PutValue($"First line{Environment.NewLine}Second line{Environment.NewLine}Third line");
 
-        // Save the workbook
-        workbook.Save("Output.xlsx");
+                // Enable text wrapping so the multiline content is displayed correctly
+                Style style = cell.GetStyle();
+                style.IsTextWrapped = true;
+                cell.SetStyle(style);
+
+                // Optionally, set a larger row height to see the effect before autofit
+                // (AutoFitRows can be called later if needed)
+                worksheet.AutoFitRow(0); // Ensure the row height fits the wrapped text
+
+                // Display column width before autofit
+                double widthBefore = worksheet.Cells.GetColumnWidth(targetColumnIndex);
+                Console.WriteLine($"Column width before AutoFitColumn: {widthBefore}");
+
+                // AutoFit the column to make the full multiline text visible
+                worksheet.AutoFitColumn(targetColumnIndex);
+
+                // Display column width after autofit
+                double widthAfter = worksheet.Cells.GetColumnWidth(targetColumnIndex);
+                Console.WriteLine($"Column width after AutoFitColumn: {widthAfter}");
+
+                // Save the workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output any errors that occur during processing
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

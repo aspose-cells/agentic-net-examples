@@ -1,77 +1,71 @@
-// Title: Cut a range with formulas and paste it to another location while preserving references using Aspose.Cells for .NET
-// Common Searches: how to cut a range of cells that contain formulas and move them with Aspose.Cells in C# | preserving formula references when moving a block of cells using Aspose.Cells .NET | cut and paste a range with formulas and clear the source in Aspose.Cells C# example | copy a formula range to a new area and adjust cell references automatically Aspose.Cells | move cells with formulas to a different worksheet location using Aspose.Cells API
-// Tags: cut range with formulas Aspose.Cells | copy range preserving references Aspose.Cells | clear source range after copy Aspose.Cells | adjust formulas on range move Aspose.Cells | same-size destination range Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using CellsRange = Aspose.Cells.Range;
 
-// The example loads a workbook, defines a source range containing formulas (e.g., B2:D5), creates an equally sized destination range (e.g., G10), copies the source to the destination so that formula references are automatically updated, clears the original cells to emulate a cut operation, and saves the modified workbook.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Paths for input and output workbooks.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
+            Workbook workbook;
+
+            // Load existing workbook or create a sample one if it does not exist.
+            if (File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
-                return;
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "Sheet1";
+
+                // Sample data and formulas.
+                ws.Cells["A1"].PutValue(10);
+                ws.Cells["B1"].PutValue(20);
+                ws.Cells["C1"].Formula = "=A1+B1";
+
+                ws.Cells["A2"].PutValue(5);
+                ws.Cells["B2"].PutValue(7);
+                ws.Cells["C2"].Formula = "=A2+B2";
+
+                // Save the sample workbook for future runs.
+                workbook.Save(inputPath);
+                Console.WriteLine($"Created sample workbook \"{inputPath}\" with formulas.");
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
+            // Work with the first worksheet.
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // -------------------------------------------------
-            // Define the source range that contains formulas
-            // Example: cells B2:D5 (zero‑based indices)
-            // -------------------------------------------------
-            int srcFirstRow = 1;      // Row 2
-            int srcFirstColumn = 1;   // Column B
-            int srcRows = 4;          // 4 rows (2,3,4,5)
-            int srcColumns = 3;       // 3 columns (B,C,D)
+            // Define the source range that contains formulas.
+            Aspose.Cells.Range sourceRange = worksheet.Cells.CreateRange("A1:C2");
 
-            // Create the source range object
-            CellsRange sourceRange = sheet.Cells.CreateRange(srcFirstRow, srcFirstColumn, srcRows, srcColumns);
+            // Destination start cell (E1). Row and column indices are zero‑based.
+            int destFirstRow = 0;      // Row 1
+            int destFirstColumn = 4;   // Column E (A=0, B=1, C=2, D=3, E=4)
 
-            // -------------------------------------------------
-            // Define the destination top‑left cell for the paste
-            // Example: cell G10
-            // -------------------------------------------------
-            int destFirstRow = 9;     // Row 10
-            int destFirstColumn = 6;  // Column G
+            // Move the range; relative formula references are adjusted automatically.
+            sourceRange.MoveTo(destFirstRow, destFirstColumn);
+            Console.WriteLine($"Moved range \"{sourceRange.Address}\" to start at cell {CellsHelper.ColumnIndexToName(destFirstColumn)}{destFirstRow + 1}.");
 
-            // Create the destination range with the same size as the source
-            CellsRange destRange = sheet.Cells.CreateRange(destFirstRow, destFirstColumn, srcRows, srcColumns);
+            // Recalculate formulas after the move.
+            workbook.CalculateFormula();
 
-            // Copy the range to the new location within the same worksheet.
-            // Formulas are automatically adjusted to preserve correct references.
-            sourceRange.Copy(destRange);
-
-            // Clear the original range to achieve a "cut" operation.
-            sourceRange.Clear();
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
+            // Save the modified workbook.
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Output full exception details for debugging.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.ToString());
         }
     }
 }

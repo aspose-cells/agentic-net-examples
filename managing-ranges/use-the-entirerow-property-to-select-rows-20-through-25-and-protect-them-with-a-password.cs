@@ -1,26 +1,22 @@
-// Title: How to lock rows 20‑25 in an Excel worksheet with a password using Aspose.Cells C# EntireRow range
-// Common Searches: C# Aspose.Cells lock rows 20 to 25 with password | protect specific rows in Excel using EntireRow property Aspose.Cells | apply locked style to a range of rows and protect worksheet in C# | Aspose.Cells protect worksheet rows with password example | select rows via CreateRange and EntireRow in Aspose.Cells C#
-// Tags: Aspose.Cells EntireRow range | locked style application C# | worksheet protection password Aspose.Cells | protect specific rows Excel C# | save workbook as XLSX Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
 namespace ProtectRowsExample
 {
-    // The example creates a new workbook, fills it with sample data, selects rows 20‑25 using the EntireRow property, applies a locked style to those rows, protects the worksheet with a password via ProtectionType.All, and saves the file as ProtectedRows.xlsx.
+    // Alias to avoid ambiguity with System.Range
+    using AsposeRange = Aspose.Cells.Range;
+
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Initialize a new workbook
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-
-                // Access the first worksheet
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // OPTIONAL: Fill some data to visualize the protection
+                // OPTIONAL: Fill some sample data for demonstration
                 for (int row = 0; row < 30; row++)
                 {
                     for (int col = 0; col < 5; col++)
@@ -29,31 +25,49 @@ namespace ProtectRowsExample
                     }
                 }
 
-                // Select rows 20 through 25 using the EntireRow property
-                Aspose.Cells.Range rows20to25 = sheet.Cells.CreateRange("A20:A25").EntireRow;
+                // ------------------------------------------------------------
+                // Step 1: Unlock all cells in the worksheet (by default they are locked)
+                // This allows us to lock only the rows we are interested in.
+                // ------------------------------------------------------------
+                Style unlockedStyle = workbook.CreateStyle();
+                unlockedStyle.IsLocked = false;
+                StyleFlag unlockedFlag = new StyleFlag { Locked = true };
+                sheet.Cells.ApplyStyle(unlockedStyle, unlockedFlag);
 
-                // Create a style with the Locked property set to true
+                // ------------------------------------------------------------
+                // Step 2: Create a range that covers rows 20 through 25 (0‑based index 19‑24)
+                // We'll use column A as the start column and column Z as the end column
+                // to ensure the range spans the whole row width.
+                // ------------------------------------------------------------
+                // "A20:Z25" covers rows 20‑25 completely.
+                AsposeRange rowsRange = sheet.Cells.CreateRange("A20:Z25").EntireRow;
+
+                // ------------------------------------------------------------
+                // Step 3: Lock the selected rows.
+                // ------------------------------------------------------------
                 Style lockedStyle = workbook.CreateStyle();
                 lockedStyle.IsLocked = true;
+                StyleFlag lockedFlag = new StyleFlag { Locked = true };
+                rowsRange.ApplyStyle(lockedStyle, lockedFlag);
 
-                // Apply the locked style to the selected rows
-                StyleFlag styleFlag = new StyleFlag();
-                styleFlag.All = true; // Apply all style attributes (including locked)
-                rows20to25.ApplyStyle(lockedStyle, styleFlag);
-
-                // Protect the worksheet with a password
-                string password = "MySecretPassword";
+                // ------------------------------------------------------------
+                // Step 4: Protect the worksheet with a password.
+                // This will enforce the lock on the rows while leaving other cells editable.
+                // ------------------------------------------------------------
+                string password = "StrongPassword123";
+                // The Protect method requires the old password parameter; pass null or empty string if not changing it.
                 sheet.Protect(ProtectionType.All, password, null);
 
                 // Save the workbook
                 string outputPath = "ProtectedRows.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                Console.WriteLine($"Workbook saved to '{outputPath}'. Rows 20-25 are now protected with password '{password}'.");
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Rows 20‑25 are locked and the worksheet is protected with the password.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

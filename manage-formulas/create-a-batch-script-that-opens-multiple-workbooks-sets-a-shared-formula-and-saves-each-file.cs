@@ -1,71 +1,100 @@
-// Title: Batch apply a shared SUM formula to all .xlsx workbooks in a folder using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells set shared formula for a range across multiple workbooks | process every .xlsx file in a directory and add a shared formula with Aspose.Cells | apply SUM(B1:B10) as a shared formula to column A in many Excel files programmatically | iterate through Excel workbooks folder and set shared formulas using Aspose.Cells C# | batch update Excel workbooks to use shared formulas in Aspose.Cells .NET
-// Tags: batch shared formula Aspose.Cells C# | apply shared formula to range Aspose.Cells | process multiple .xlsx workbooks C# | set shared formula programmatically Aspose.Cells | update Excel files in folder Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program scans a specified folder for .xlsx files, loads each workbook with Aspose.Cells, sets the formula SUM(B1:B10) as a shared formula in cells A1:A10 of the first worksheet, saves the workbook back to its original location, and logs the processing outcome while handling missing files and exceptions.
-class BatchSharedFormula
+namespace BatchSharedFormula
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the console application.
+        /// Usage:
+        ///   BatchSharedFormula.exe [folderPath] [optional:outputFolder]
+        /// If no arguments are supplied, the program will look for Excel files in the current directory.
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Folder containing the workbooks
-            string folderPath = @"C:\Workbooks";
+            // Determine source folder
+            string sourceFolder;
+            string outputFolder;
 
-            if (!Directory.Exists(folderPath))
+            if (args.Length >= 1 && Directory.Exists(args[0]))
             {
-                Console.WriteLine($"Folder not found: {folderPath}");
-                return;
+                sourceFolder = args[0];
+            }
+            else
+            {
+                sourceFolder = Directory.GetCurrentDirectory();
+                Console.WriteLine($"No valid source folder supplied. Using current directory: {sourceFolder}");
             }
 
-            // Get all Excel files in the folder (you can adjust the pattern as needed)
-            string[] files = Directory.GetFiles(folderPath, "*.xlsx");
-
-            foreach (string filePath in files)
+            // Determine output folder
+            if (args.Length >= 2 && Directory.Exists(args[1]))
             {
-                if (!File.Exists(filePath))
-                {
-                    Console.WriteLine($"File not found (skipped): {filePath}");
-                    continue;
-                }
-
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Access the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Define the range where the shared formula will be applied (A1:A10)
-                int startRow = 0;   // Row 1 (zero‑based)
-                int endRow   = 9;   // Row 10
-                int column   = 0;   // Column A
-
-                // Set the original formula in the first cell of the range
-                Cell firstCell = cells[startRow, column];
-                firstCell.Formula = "SUM(B1:B10)";
-
-                // Apply the shared formula to the rest of the cells in the range
-                for (int row = startRow + 1; row <= endRow; row++)
-                {
-                    // Share the formula from the first cell (A1)
-                    cells[row, column].SetSharedFormula(firstCell.Formula, startRow, column);
-                }
-
-                // Save the workbook (overwrites the original file)
-                workbook.Save(filePath);
-                Console.WriteLine($"Processed: {Path.GetFileName(filePath)}");
+                outputFolder = args[1];
+            }
+            else
+            {
+                outputFolder = Path.Combine(sourceFolder, "Processed");
+                Directory.CreateDirectory(outputFolder);
+                Console.WriteLine($"Output folder set to: {outputFolder}");
             }
 
-            Console.WriteLine("Shared formulas applied to all workbooks.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            // Get all Excel files in the source folder (xlsx, xls, xlsb, csv)
+            string[] excelFiles = Directory.GetFiles(sourceFolder, "*.*", SearchOption.TopDirectoryOnly);
+            var supportedExtensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".csv" };
+            int processedCount = 0;
+
+            foreach (string filePath in excelFiles)
+            {
+                if (Array.IndexOf(supportedExtensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // skip unsupported files
+
+                try
+                {
+                    Console.WriteLine($"Processing file: {Path.GetFileName(filePath)}");
+
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // Ensure the workbook can handle the shared formula range
+                    // Set a generous limit to avoid the MaxRowsOfSharedFormula restriction
+                    workbook.Settings.MaxRowsOfSharedFormula = 1000000;
+
+                    // Process each worksheet in the workbook
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        Cells cells = sheet.Cells;
+
+                        // Determine the number of rows to apply the shared formula.
+                        // We'll use the maximum of existing data rows and a minimum of 1.
+                        int lastDataRow = cells.MaxDataRow; // zero‑based index
+                        int totalRows = Math.Max(lastDataRow + 1, 1); // at least one row
+
+                        // Define the shared formula (example: each B column cell equals the A column cell in the same row)
+                        string formula = "=A1";
+
+                        // Apply the shared formula starting at B1 and extending down totalRows rows, 1 column wide.
+                        // SetSharedFormula will automatically adjust the relative references for each row.
+                        cells["B1"].SetSharedFormula(formula, totalRows, 1);
+                    }
+
+                    // Build output file name
+                    string outputFileName = Path.GetFileNameWithoutExtension(filePath) + "_shared" + Path.GetExtension(filePath);
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+
+                    // Save the modified workbook
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Saved processed file to: {outputPath}");
+                    processedCount++;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing '{Path.GetFileName(filePath)}': {ex.Message}");
+                }
+            }
+
+            Console.WriteLine($"Batch processing completed. {processedCount} file(s) processed.");
         }
     }
 }

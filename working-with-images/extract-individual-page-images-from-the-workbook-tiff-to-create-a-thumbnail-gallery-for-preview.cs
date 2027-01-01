@@ -1,86 +1,142 @@
-// Title: Generate PNG thumbnails for each page of an Excel workbook using Aspose.Cells in C#
-// Common Searches: c# Aspose.Cells render each worksheet page as a PNG thumbnail | how to create a thumbnail gallery from Excel workbook pages with Aspose.Cells | extract individual page images from an Excel file to PNG files using Aspose.Cells | save workbook pages as low‑resolution PNG files for preview in .NET
-// Tags: WorkbookRender render Excel pages to PNG | ImageOrPrintOptions low DPI thumbnail generation | Aspose.Cells extract workbook pages as images | C# create thumbnail gallery from Excel workbook | save rendered pages to folder
+// Title: Create a PNG thumbnail gallery of Excel worksheet pages using Aspose.Cells SheetRender in C#
+// Common Searches: C# how to render each Excel worksheet page to PNG and combine them into a thumbnail gallery with Aspose.Cells | Aspose.Cells SheetRender generate low‑resolution thumbnails for Excel sheet pages in .NET | generate preview gallery of Excel pages as PNG thumbnails using Aspose.Cells in C# | extract page images from an Excel workbook and assemble them into a single gallery image with Aspose.Cells | C# code to save Excel worksheet pages as PNG and build a thumbnail grid using Aspose.Cells
+// Tags: SheetRender export pages to PNG | Aspose.Cells generate low‑dpi thumbnails | add picture objects to worksheet cells | create image grid layout in Excel workbook | ImageOrPrintOptions set DPI for rendering | batch render Excel pages as images
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;   // Required for ImageType enum
+using Aspose.Cells.Drawing;
 
-namespace ExtractTiffPagesToThumbnails
+namespace WorkbookTiffThumbnailGallery
 {
-    // The sample loads an Excel workbook, configures ImageOrPrintOptions for PNG output with reduced DPI, uses WorkbookRender to obtain the page count, iterates through each page, and writes each rendered page as a separate PNG file into a Thumbnails folder, producing a ready‑to‑use thumbnail gallery for preview.
+    // The sample validates input paths, loads an Excel workbook, uses SheetRender with high‑ and low‑resolution ImageOrPrintOptions to save each worksheet page as a full‑size PNG and a thumbnail PNG, then collects the thumbnails, creates a new workbook, adjusts column widths and row heights, inserts each thumbnail into cells, and finally renders the sheet to a single PNG thumbnail gallery.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths – adjust as needed
-            string workbookPath = "input.xlsx";          // source workbook
-            string thumbnailFolder = "Thumbnails";       // folder for thumbnail images
-
             try
             {
-                // ------------------------------------------------------------
-                // 1. Verify workbook file exists
-                // ------------------------------------------------------------
+                // -----------------------------------------------------------------
+                // 1. Validate and prepare input / output locations
+                // -----------------------------------------------------------------
+                string workbookPath = "SampleWorkbook.xlsx";          // <-- change to your workbook file
+                string pagesFolder = "ExtractedPages";               // folder for full‑size page images
+                string thumbsFolder = "Thumbnails";                  // folder for thumbnail images
+                string galleryPath = "ThumbnailGallery.png";         // final gallery image
+
+                // Verify the input workbook exists
                 if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Workbook not found: {workbookPath}");
+                    Console.WriteLine($"Workbook file not found: {workbookPath}");
                     return;
                 }
 
-                // ------------------------------------------------------------
-                // 2. Load the workbook
-                // ------------------------------------------------------------
-                Workbook workbook = new Workbook(workbookPath);
+                // Ensure output directories exist
+                Directory.CreateDirectory(pagesFolder);
+                Directory.CreateDirectory(thumbsFolder);
 
-                // ------------------------------------------------------------
-                // 3. Prepare rendering options for PNG thumbnails
-                // ------------------------------------------------------------
-                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                // -----------------------------------------------------------------
+                // 2. Load workbook and render each page to PNG (full size)
+                // -----------------------------------------------------------------
+                Workbook wb = new Workbook(workbookPath);
+                Worksheet sheet = wb.Worksheets[0];
+
+                // Options for full‑size rendering
+                ImageOrPrintOptions fullSizeOptions = new ImageOrPrintOptions
                 {
-                    ImageType = ImageType.Png,          // render as PNG (thumbnail)
-                    OnePagePerSheet = false,            // render each page separately
-                    HorizontalResolution = 150,         // lower DPI for smaller size
-                    VerticalResolution = 150
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
                 };
 
-                // ------------------------------------------------------------
-                // 4. Ensure output folder exists
-                // ------------------------------------------------------------
-                if (!Directory.Exists(thumbnailFolder))
-                {
-                    Directory.CreateDirectory(thumbnailFolder);
-                }
+                SheetRender fullRender = new SheetRender(sheet, fullSizeOptions);
+                int pageCount = fullRender.PageCount;
+                Console.WriteLine($"Worksheet contains {pageCount} page(s).");
 
-                // ------------------------------------------------------------
-                // 5. Render each page to a PNG file (thumbnail)
-                // ------------------------------------------------------------
-                WorkbookRender wbRender = new WorkbookRender(workbook, renderOptions);
-                int pageCount = wbRender.PageCount;
-                Console.WriteLine($"Workbook contains {pageCount} page(s).");
+                // Options for thumbnail rendering (lower resolution)
+                ImageOrPrintOptions thumbOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96
+                };
+
+                SheetRender thumbRender = new SheetRender(sheet, thumbOptions);
 
                 for (int i = 0; i < pageCount; i++)
                 {
-                    try
-                    {
-                        string thumbPath = Path.Combine(thumbnailFolder, $"thumb_page_{i + 1}.png");
-                        wbRender.ToImage(i, thumbPath);   // render page i directly to PNG
-                        Console.WriteLine($"Saved thumbnail: {thumbPath}");
-                    }
-                    catch (Exception pageEx)
-                    {
-                        Console.WriteLine($"Error processing page {i + 1}: {pageEx.Message}");
-                    }
+                    // Save full‑size page
+                    string pagePath = Path.Combine(pagesFolder, $"Page_{i + 1}.png");
+                    fullRender.ToImage(i, pagePath);
+                    Console.WriteLine($"Saved page image: {pagePath}");
+
+                    // Save thumbnail page
+                    string thumbPath = Path.Combine(thumbsFolder, $"Thumb_{i + 1}.png");
+                    thumbRender.ToImage(i, thumbPath);
+                    Console.WriteLine($"Saved thumbnail: {thumbPath}");
                 }
 
-                Console.WriteLine("Thumbnail gallery creation completed successfully.");
+                // -----------------------------------------------------------------
+                // 3. Assemble thumbnails into a gallery image using a new workbook
+                // -----------------------------------------------------------------
+                string[] thumbFiles = Directory.GetFiles(thumbsFolder, "Thumb_*.png");
+                if (thumbFiles.Length == 0)
+                {
+                    Console.WriteLine("No thumbnails found – aborting gallery creation.");
+                    return;
+                }
+
+                const int columns = 3;
+                int rows = (int)Math.Ceiling(thumbFiles.Length / (double)columns);
+
+                // Create a workbook to hold the gallery
+                Workbook galleryWb = new Workbook();
+                Worksheet gallerySheet = galleryWb.Worksheets[0];
+                gallerySheet.Name = "Gallery";
+
+                // Set column widths and row heights to accommodate thumbnails (approx. 200px)
+                double columnWidth = 30; // Approx. 200 pixels
+                double rowHeight = 150;  // Approx. 150 pixels
+
+                for (int c = 0; c < columns; c++)
+                {
+                    gallerySheet.Cells.SetColumnWidth(c, columnWidth);
+                }
+
+                for (int r = 0; r < rows; r++)
+                {
+                    gallerySheet.Cells.SetRowHeight(r, rowHeight);
+                }
+
+                // Insert each thumbnail picture into the appropriate cell
+                for (int index = 0; index < thumbFiles.Length; index++)
+                {
+                    int col = index % columns;
+                    int row = index / columns;
+                    string thumbFile = thumbFiles[index];
+
+                    // Add picture anchored to the cell (row, column)
+                    gallerySheet.Pictures.Add(row, col, thumbFile);
+                }
+
+                // Render the gallery sheet to a PNG image
+                ImageOrPrintOptions galleryOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                SheetRender galleryRender = new SheetRender(gallerySheet, galleryOptions);
+                galleryRender.ToImage(0, galleryPath);
+                Console.WriteLine($"Thumbnail gallery saved to: {galleryPath}");
+
+                Console.WriteLine("Process completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
         }
     }

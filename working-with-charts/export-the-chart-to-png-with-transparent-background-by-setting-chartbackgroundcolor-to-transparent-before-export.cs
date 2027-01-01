@@ -1,17 +1,16 @@
-// Title: Export a column chart to a PNG image with a transparent background using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export chart to PNG with transparent background | How to make chart background transparent when saving as PNG in Aspose.Cells | Generate PNG of an Excel column chart with transparency using Aspose.Cells C# | Set PlotArea background transparent before chart image export Aspose.Cells | ImageOrPrintOptions Transparent true for chart PNG in Aspose.Cells C#
-// Tags: export chart to png with transparency aspose.cells | set plotarea background transparent aspose.cells | imageorprintoptions transparent png c# | column chart png export aspose.cells | asp.net excel chart transparent background
+// Title: Export a column chart to a transparent PNG using Aspose.Cells in C#
+// Common Searches: how to export an Aspose.Cells chart as a PNG with transparent background in C# | Aspose.Cells C# export chart with no background color | set chart background transparent before saving to PNG with Aspose.Cells | C# example for ImageOrPrintOptions Transparent PNG chart export | generate a column chart PNG file with transparency using Aspose.Cells
+// Tags: chart toimage transparent png Aspose.Cells | imageorprintoptions transparent png C# | export column chart Aspose.Cells | set chart background color transparent Aspose.Cells | transparent background chart image C#
 
 using System;
-using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 using Aspose.Cells.Rendering;
+using System.Drawing;
 
-namespace ExportChartTransparent
+namespace ChartExportDemo
 {
-    // Creates a workbook, adds sample data and a column chart, sets the chart's PlotArea background to transparent, configures ImageOrPrintOptions with Transparent = true for PNG output, and saves the chart as 'TransparentChart.png'.
+    // The sample creates a workbook, adds data, inserts a column chart, configures ImageOrPrintOptions with Transparent=true, and calls chart.ToImage to save the chart as a PNG file that has a transparent background.
     class Program
     {
         static void Main(string[] args)
@@ -20,57 +19,42 @@ namespace ExportChartTransparent
             {
                 // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                Worksheet worksheet = workbook.Worksheets[0];
 
                 // Populate sample data for the chart
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-                sheet.Cells["A2"].PutValue("A");
-                sheet.Cells["B2"].PutValue(10);
-                sheet.Cells["A3"].PutValue("B");
-                sheet.Cells["B3"].PutValue(20);
-                sheet.Cells["A4"].PutValue("C");
-                sheet.Cells["B4"].PutValue(30);
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("A");
+                worksheet.Cells["B2"].PutValue(10);
+                worksheet.Cells["A3"].PutValue("B");
+                worksheet.Cells["B3"].PutValue(20);
+                worksheet.Cells["A4"].PutValue("C");
+                worksheet.Cells["B4"].PutValue(30);
 
-                // Add a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
-                Chart chart = sheet.Charts[chartIndex];
+                // Add a column chart to the worksheet
+                int chartIndex = worksheet.Charts.Add(ChartType.Column, 5, 0, 15, 5);
+                Chart chart = worksheet.Charts[chartIndex];
 
-                // Set the data range for the series and categories
+                // Set the data range for the chart
                 chart.NSeries.Add("B2:B4", true);
                 chart.NSeries.CategoryData = "A2:A4";
 
-                // Make the chart area background transparent
-                chart.PlotArea.Area.BackgroundColor = Color.Transparent;
-                // Optionally set full transparency (1.0 = completely clear)
-                chart.PlotArea.Area.Transparency = 1.0;
-
-                // Prepare image export options with transparent background
+                // Configure image options for a transparent PNG
                 ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
                     ImageType = Aspose.Cells.Drawing.ImageType.Png,
-                    Transparent = true // Generate PNG with transparent background
+                    Transparent = true
                 };
 
-                // Export the chart to a PNG file
-                string outputPath = "TransparentChart.png";
+                // Export the chart to a PNG file with transparent background
+                string outputFile = "chart.png";
+                chart.ToImage(outputFile, imgOptions);
 
-                // Ensure the output directory exists (if any)
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                chart.ToImage(outputPath, imgOptions);
-
-                Console.WriteLine($"Chart exported successfully to '{outputPath}' with a transparent background.");
+                Console.WriteLine($"Chart successfully exported to '{outputFile}' with a transparent background.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while exporting the chart:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"Error: {ex.Message}");
             }
         }
     }

@@ -1,29 +1,77 @@
-// Title: Set A4 paper size and landscape orientation for PDF export using Aspose.Cells in C#
-// Common Searches: how to export a worksheet to PDF with A4 landscape using Aspose.Cells C# | Aspose.Cells set page setup to A4 and landscape before saving as PDF | C# Aspose.Cells PDF export custom paper size and orientation | change PDF page orientation to landscape in Aspose.Cells workbook | set PaperSizeType.PaperA4 and PageOrientationType.Landscape for PDF output Aspose.Cells
-// Tags: Aspose.Cells PDF page size A4 | Aspose.Cells PDF landscape orientation | C# PageSetup PaperSizeType A4 usage | C# PageSetup orientation landscape usage | Aspose.Cells workbook export to PDF with custom layout | Aspose.Cells configure PDF page settings programmatically
-
 using System;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example creates a Workbook, iterates through each Worksheet, sets PageSetup.PaperSize to PaperA4 and PageSetup.Orientation to Landscape, then saves the workbook as a PDF file.
-class Program
+namespace AsposeCellsPdfExport
 {
-    static void Main()
+    class Program
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook();
-
-        // Iterate through all worksheets to set PDF page settings
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Set the paper size to A4
-            sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+            try
+            {
+                // Path to the input Excel file (if you have one). If not, we will create a sample workbook.
+                string inputPath = "input.xlsx";
+                Workbook workbook;
 
-            // Set the orientation to landscape
-            sheet.PageSetup.Orientation = PageOrientationType.Landscape;
+                if (File.Exists(inputPath))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from '{inputPath}'.");
+                }
+                else
+                {
+                    // Create a new workbook with some sample data
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleData";
+
+                    ws.Cells["A1"].PutValue("Item");
+                    ws.Cells["B1"].PutValue("Quantity");
+                    ws.Cells["A2"].PutValue("Apples");
+                    ws.Cells["B2"].PutValue(120);
+                    ws.Cells["A3"].PutValue("Oranges");
+                    ws.Cells["B3"].PutValue(85);
+                    ws.Cells["A4"].PutValue("Total");
+                    ws.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+                    // Calculate formulas so that the total is evaluated before PDF export
+                    workbook.CalculateFormula();
+
+                    Console.WriteLine("Created a sample workbook with data.");
+                }
+
+                // Configure page setup for each worksheet: A4 size and landscape orientation
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    sheet.PageSetup.PaperSize = PaperSizeType.PaperA4;
+                    sheet.PageSetup.Orientation = PageOrientationType.Landscape;
+                }
+
+                // Prepare PDF save options (optional: you can customize further)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one page per worksheet (set to false to allow multiple sheets on same page)
+                    OnePagePerSheet = false,
+                    // Ensure the PDF respects the page setup we defined
+                    Compliance = PdfCompliance.PdfA1b
+                };
+
+                // Output PDF file path
+                string outputPdf = "output.pdf";
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPdf}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during PDF export:");
+                Console.WriteLine(ex.Message);
+            }
         }
-
-        // Save the workbook as a PDF with the configured page settings
-        workbook.Save("output.pdf", SaveFormat.Pdf);
     }
 }

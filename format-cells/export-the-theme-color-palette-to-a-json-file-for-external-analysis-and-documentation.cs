@@ -1,119 +1,112 @@
-// Title: Export Excel workbook theme color palette to a JSON file with Aspose.Cells for .NET (C#)
-// Common Searches: how to extract Excel theme colors to a JSON file using Aspose.Cells in C# | Aspose.Cells C# export workbook theme palette as JSON | C# code to get ARGB values of Excel theme colors with Aspose.Cells | save Excel theme color palette to JSON using the Aspose.Cells .NET library | retrieve ThemeColorType values from a workbook and serialize to JSON in C#
-// Tags: Aspose.Cells GetThemeColor JSON export | export workbook theme palette .NET | serialize Excel theme colors System.Text.Json | ThemeColorType enumeration Aspose.Cells usage | C# extract theme color ARGB values
+// Title: How to export an Excel workbook's theme color palette to JSON with Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export workbook theme colors to a JSON file | How to retrieve Excel theme palette using Aspose.Cells GetThemeColor | Save Excel theme color palette as JSON with Aspose.Cells .NET | Aspose.Cells GetThemeColor enumeration example in C# | Export Excel theme colors for documentation using Aspose.Cells
+// Tags: Aspose.Cells GetThemeColor JSON export | Excel theme palette extraction .NET | serialize theme colors to JSON C# | retrieve workbook theme colors Aspose.Cells | theme color palette documentation JSON
 
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
 namespace ExportThemePalette
 {
-    // Simple DTO for JSON serialization
-    // The example loads an Excel workbook (or creates a default one if the file is missing), iterates through all ThemeColorType values, obtains each color via Workbook.GetThemeColor, captures the index, type name, a default tint, and the ARGB hex string in ThemeColorInfo objects, serializes the collection to indented JSON using System.Text.Json, and writes the result to a specified JSON file.
-    public class ThemeColorInfo
-    {
-        public int Index { get; set; }
-        public string ColorType { get; set; } = string.Empty;
-        public double Tint { get; set; }
-        public string ColorArgb { get; set; } = string.Empty; // Hex representation of the color
-    }
-
+    // The example loads an Excel workbook (creating a minimal one if missing), iterates through all ThemeColorType values with Workbook.GetThemeColor, captures each color's index, type name, and RGB hex value, serializes the collection to indented JSON, and writes the result to a theme_palette.json file placed beside the source workbook, then disposes the workbook resources.
     class Program
     {
+        // DTO for JSON serialization of theme colors
+        public class ThemeColorInfo
+        {
+            public int Index { get; set; }
+            public string ColorType { get; set; } = string.Empty;
+            public string Rgb { get; set; } = string.Empty;
+            public double Tint { get; set; } = 0.0; // Tint not exposed; default to 0
+        }
+
         static void Main(string[] args)
         {
-            // Validate arguments
-            if (args.Length == 0)
+            // ------------------------------------------------------------
+            // 1. Determine the source workbook file
+            // ------------------------------------------------------------
+            string workbookPath = args.Length > 0 ? args[0] : "sample.xlsx";
+
+            // Ensure the workbook exists; create a minimal one if missing
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine("Usage: ExportThemePalette <excel-file-path> [output-json-path]");
-                return;
+                Console.WriteLine($"File \"{workbookPath}\" not found. Creating a new workbook with default theme.");
+                var newWb = new Workbook();
+                newWb.Save(workbookPath, SaveFormat.Xlsx);
+                newWb.Dispose();
             }
-
-            string excelPath = args[0];
-            string jsonPath = args.Length > 1 ? args[1] : "theme_palette.json";
-
-            // Ensure the Aspose.Cells license is set if you have one.
-            // License license = new License();
-            // license.SetLicense("Aspose.Cells.lic");
 
             Workbook workbook = null;
-
             try
             {
-                if (File.Exists(excelPath))
-                {
-                    // Load the workbook from the supplied file
-                    workbook = new Workbook(excelPath);
-                }
-                else
-                {
-                    Console.WriteLine($"File \"{excelPath}\" not found. Creating a new workbook with default theme.");
-                    workbook = new Workbook();
-                }
+                // ------------------------------------------------------------
+                // 2. Load the workbook
+                // ------------------------------------------------------------
+                workbook = new Workbook(workbookPath);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                Console.WriteLine($"Failed to load workbook \"{workbookPath}\": {ex.Message}");
                 return;
             }
 
-            // Extract theme colors. Since Workbook.Theme returns a string in this API version,
-            // we retrieve colors via GetThemeColor for each ThemeColorType.
-            List<ThemeColorInfo> palette = new List<ThemeColorInfo>();
-
             try
             {
-                ThemeColorType[] types = (ThemeColorType[])Enum.GetValues(typeof(ThemeColorType));
-                for (int i = 0; i < types.Length; i++)
-                {
-                    ThemeColorType type = types[i];
-                    // Get the actual color for the theme type
-                    System.Drawing.Color color = workbook.GetThemeColor(type);
+                // ------------------------------------------------------------
+                // 3. Retrieve theme colors via GetThemeColor for each ThemeColorType
+                // ------------------------------------------------------------
+                var palette = new List<ThemeColorInfo>();
+                var types = Enum.GetValues(typeof(ThemeColorType));
 
-                    ThemeColorInfo info = new ThemeColorInfo
+                int index = 0;
+                foreach (ThemeColorType type in types)
+                {
+                    try
                     {
-                        Index = i,
-                        ColorType = type.ToString(),
-                        Tint = 0.0, // Tint information is not exposed via this API; default to 0
-                        ColorArgb = $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}"
-                    };
-                    palette.Add(info);
+                        Color color = workbook.GetThemeColor(type);
+                        palette.Add(new ThemeColorInfo
+                        {
+                            Index = index,
+                            ColorType = type.ToString(),
+                            Rgb = ColorTranslator.ToHtml(color),
+                            Tint = 0.0 // Tint information not available via API
+                        });
+                    }
+                    catch (Exception innerEx)
+                    {
+                        Console.WriteLine($"Unable to retrieve theme color for {type}: {innerEx.Message}");
+                    }
+                    index++;
+                }
+
+                // ------------------------------------------------------------
+                // 4. Serialize to JSON
+                // ------------------------------------------------------------
+                string jsonOutput = JsonSerializer.Serialize(palette, new JsonSerializerOptions { WriteIndented = true });
+
+                // ------------------------------------------------------------
+                // 5. Write JSON to file
+                // ------------------------------------------------------------
+                string jsonPath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? string.Empty, "theme_palette.json");
+                try
+                {
+                    File.WriteAllText(jsonPath, jsonOutput);
+                    Console.WriteLine($"Theme palette exported successfully to \"{jsonPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to write JSON file: {ex.Message}");
                 }
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine($"Error extracting theme colors: {ex.Message}");
-                return;
-            }
-
-            // Serialize the palette to JSON with indentation for readability.
-            var jsonOptions = new JsonSerializerOptions
-            {
-                WriteIndented = true
-            };
-
-            string jsonString;
-            try
-            {
-                jsonString = JsonSerializer.Serialize(palette, jsonOptions);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error serializing to JSON: {ex.Message}");
-                return;
-            }
-
-            // Write JSON to the output file.
-            try
-            {
-                File.WriteAllText(jsonPath, jsonString);
-                Console.WriteLine($"Theme palette exported successfully to \"{jsonPath}\".");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error writing JSON file: {ex.Message}");
+                // ------------------------------------------------------------
+                // 6. Clean up
+                // ------------------------------------------------------------
+                workbook?.Dispose();
             }
         }
     }

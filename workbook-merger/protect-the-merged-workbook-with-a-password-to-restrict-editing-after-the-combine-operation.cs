@@ -1,52 +1,63 @@
-// Title: Merge two Excel workbooks and protect the combined file with a password using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells merge two .xlsx files and set workbook password protection | How to protect workbook structure after combining worksheets with Aspose.Cells .NET | Aspose.Cells protect merged workbook with password in C# example | AddCopy worksheets from another workbook and apply protection using Aspose.Cells | Protect merged Excel file from editing using Aspose.Cells Protect method
-// Tags: Aspose.Cells workbook merging with password protection | Workbook.Protect method with ProtectionType.All in C# | AddCopy worksheets from another workbook Aspose.Cells | combine multiple .xlsx files using Aspose.Cells | protect merged Excel file structure .NET
+// Title: Combine multiple Excel workbooks and apply structure password protection with Aspose.Cells for .NET (C#)
+// Common Searches: C# combine several Excel files into one workbook and protect its structure with a password using Aspose.Cells | Aspose.Cells .NET protect merged workbook from editing after Combine operation | Set workbook structure protection password after merging workbooks in C# | Save combined Excel workbook with password‑protected structure using Aspose.Cells | Prevent sheet modifications in a merged workbook with Aspose.Cells Protect method
+// Tags: Aspose.Cells workbook combine C# | Aspose.Cells protect structure password | merged workbook password protection .NET | combine Excel files lock structure Aspose | Workbook.Protect Structure Aspose.Cells | save combined workbook as xlsx Aspose
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads two Excel workbooks, copies each worksheet from the second workbook into the first using AddCopy, applies full workbook protection with a password via Protect(ProtectionType.All, password), and saves the result as a protected merged file while handling missing files and exceptions.
+// The example loads the first Excel file as a base workbook, iteratively combines additional workbooks using Workbook.Combine, applies structure protection with a password via Workbook.Protect, and saves the protected merged workbook as an XLSX file.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Expected arguments:
+        //   args[0] - path where the merged workbook will be saved
+        //   args[1..n] - paths of the workbooks to be combined
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <outputWorkbookPath> <inputWorkbook1> [<inputWorkbook2> ...]");
+            return;
+        }
+
+        string outputPath = args[0];
+        string[] inputFiles = new string[args.Length - 1];
+        Array.Copy(args, 1, inputFiles, 0, inputFiles.Length);
+
+        // Verify that each input file exists before proceeding
+        foreach (string file in inputFiles)
+        {
+            if (!File.Exists(file))
+            {
+                Console.WriteLine($"Error: Input file not found - {file}");
+                return;
+            }
+        }
+
         try
         {
-            const string firstFile = "Book1.xlsx";
-            const string secondFile = "Book2.xlsx";
-            const string outputFile = "MergedProtected.xlsx";
-            const string password = "YourPasswordHere";
+            // Load the first workbook; it will serve as the base workbook
+            Workbook mergedWorkbook = new Workbook(inputFiles[0]);
 
-            // Verify input files exist
-            if (!File.Exists(firstFile))
-                throw new FileNotFoundException($"Input file not found: {firstFile}");
-            if (!File.Exists(secondFile))
-                throw new FileNotFoundException($"Input file not found: {secondFile}");
-
-            // Load the first workbook (the target workbook)
-            Workbook mergedWorkbook = new Workbook(firstFile);
-
-            // Load the second workbook to be merged
-            Workbook workbookToMerge = new Workbook(secondFile);
-
-            // Copy each worksheet from the second workbook into the first workbook
-            foreach (Worksheet ws in workbookToMerge.Worksheets)
+            // Combine the remaining workbooks into the base workbook
+            for (int i = 1; i < inputFiles.Length; i++)
             {
-                // AddCopy expects the source worksheet name, not the Worksheet object itself
-                mergedWorkbook.Worksheets.AddCopy(ws.Name);
+                Workbook wbToCombine = new Workbook(inputFiles[i]);
+                mergedWorkbook.Combine(wbToCombine);
             }
 
-            // Protect the merged workbook (structure, windows, etc.)
-            mergedWorkbook.Protect(ProtectionType.All, password);
+            // Protect the merged workbook's structure with a password
+            // ProtectionType.Structure prevents adding, deleting, renaming, moving, or hiding worksheets
+            string password = "MySecretPassword";
+            mergedWorkbook.Protect(ProtectionType.Structure, password);
 
-            // Save the protected workbook
-            mergedWorkbook.Save(outputFile);
-            Console.WriteLine($"Workbooks merged and saved to '{outputFile}'.");
+            // Save the protected workbook to the specified output path
+            mergedWorkbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Successfully merged and protected workbook saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

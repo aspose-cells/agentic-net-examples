@@ -1,87 +1,111 @@
-// Title: How to apply a consistent color palette to every chart series in an Excel workbook and save it as XLS using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells change chart series colors across all worksheets and export to XLS | apply same fill and border colors to every chart in a workbook with Aspose.Cells .NET | iterate through worksheets and charts to set a uniform palette in Aspose.Cells C# example | save modified workbook as Excel 97-2003 format using Aspose.Cells after updating chart colors | Aspose.Cells chart series color customization across multiple sheets C#
-// Tags: apply uniform chart series colors Aspose.Cells | iterate worksheets charts Aspose.Cells C# | set series fill border color Aspose.Cells | save workbook as Excel97 XLS Aspose.Cells | chart color palette automation .NET
-
 using System;
 using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an existing XLSX workbook, defines a fixed array of colors, and iterates through each worksheet and each chart to assign those colors to the fill and border of every series. After processing all charts, the workbook is saved in the Excel 97‑2003 (XLS) format, with error handling for missing files and save failures.
-class Program
+namespace ApplyUniformChartPalette
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point of the program.
+        /// Expected arguments:
+        ///   args[0] - Path to the source workbook (any supported format, e.g., .xlsx)
+        ///   args[1] - Path where the resulting .xls file will be saved
+        /// </summary>
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
+            if (args.Length < 2)
+            {
+                Console.WriteLine("Usage: ApplyUniformChartPalette <inputWorkbookPath> <outputXlsPath>");
+                return;
+            }
 
-            // Verify that the input file exists before attempting to load it
+            string inputPath = args[0];
+            string outputPath = args[1];
+
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file not found: {inputPath}");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Define a uniform color palette to be applied to all chart series
-            Color[] uniformPalette = new Color[]
-            {
-                Color.Blue,
-                Color.Red,
-                Color.Green,
-                Color.Orange,
-                Color.Purple
-            };
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                // Iterate through each chart on the worksheet
-                foreach (Chart chart in sheet.Charts)
-                {
-                    try
-                    {
-                        // Apply colors from the uniform palette to each series in the chart
-                        int colorIdx = 0;
-                        foreach (Series series in chart.NSeries)
-                        {
-                            Color clr = uniformPalette[colorIdx % uniformPalette.Length];
-
-                            // Set the fill color of the series
-                            series.Area.ForegroundColor = clr;
-
-                            // Set the border (line) color of the series
-                            series.Border.Color = clr;
-
-                            colorIdx++;
-                        }
-                    }
-                    catch (Exception exChart)
-                    {
-                        Console.WriteLine($"Error processing chart '{chart.Name}': {exChart.Message}");
-                    }
-                }
-            }
-
-            // Save the modified workbook as an XLS file
-            string outputPath = "output.xls";
             try
             {
-                workbook.Save(outputPath, SaveFormat.Excel97To2003);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Load the workbook (auto-detect format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Define a uniform palette (adjust colors as needed)
+                Color[] uniformPalette = new Color[]
+                {
+                    Color.FromArgb(0, 112, 192),   // Blue
+                    Color.FromArgb(255, 192, 0),   // Orange
+                    Color.FromArgb(112, 173, 71),  // Green
+                    Color.FromArgb(255, 0, 0),     // Red
+                    Color.FromArgb(128, 0, 128),   // Purple
+                    Color.FromArgb(0, 176, 80),    // Light Green
+                    Color.FromArgb(255, 0, 255),   // Magenta
+                    Color.FromArgb(0, 0, 0)        // Black (fallback)
+                };
+
+                // Iterate through all worksheets and their charts
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Chart chart in sheet.Charts)
+                    {
+                        try
+                        {
+                            // Apply the uniform palette to each series in the chart
+                            for (int i = 0; i < chart.NSeries.Count; i++)
+                            {
+                                Color seriesColor = uniformPalette[i % uniformPalette.Length];
+
+                                // Set fill color (Area) for the series
+                                chart.NSeries[i].Area.ForegroundColor = seriesColor;
+
+                                // Set line (border) color for the series
+                                chart.NSeries[i].Border.Color = seriesColor;
+                            }
+
+                            // Set a neutral plot area background if available
+                            if (chart.PlotArea?.Area != null)
+                            {
+                                chart.PlotArea.Area.ForegroundColor = Color.White;
+                            }
+                        }
+                        catch (Exception exChart)
+                        {
+                            Console.WriteLine($"Error processing chart on sheet '{sheet.Name}': {exChart.Message}");
+                        }
+                    }
+                }
+
+                // Ensure the output directory exists
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Prepare save options for XLS format
+                XlsSaveOptions saveOptions = new XlsSaveOptions
+                {
+                    MatchColor = true,            // Match to the 56‑color XLS palette
+                    RefreshChartCache = true      // Refresh chart cache with new colors
+                };
+
+                // Save the workbook as XLS
+                workbook.Save(outputPath, saveOptions);
+
+                Console.WriteLine($"Workbook saved successfully as XLS to: {outputPath}");
             }
-            catch (Exception exSave)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Error saving workbook: {exSave.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

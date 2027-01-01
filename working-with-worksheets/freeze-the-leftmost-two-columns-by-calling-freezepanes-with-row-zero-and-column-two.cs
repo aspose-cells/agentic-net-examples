@@ -1,12 +1,6 @@
-// Title: Freeze the first two columns of an Excel worksheet with Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells example to freeze the leftmost two columns in Excel | How to use FreezePanes to lock first two columns in a .NET workbook | Aspose.Cells FreezePanes parameters for freezing columns only | Saving an Excel file after freezing columns using Aspose.Cells C# | Freeze columns without rows in Aspose.Cells worksheet
-// Tags: Aspose.Cells FreezePanes left columns | C# freeze first two columns Excel | Aspose.Cells worksheet freeze panes usage | save workbook with frozen columns Aspose.Cells | Excel column freeze Aspose.Cells .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample creates a new Workbook, accesses the first worksheet, calls FreezePanes(0,2,0,2) to freeze the leftmost two columns, ensures the output folder exists, and saves the file as FrozenColumns.xlsx.
 class Program
 {
     static void Main()
@@ -16,30 +10,34 @@ class Program
             // Create a new workbook
             Workbook workbook = new Workbook();
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Access the first worksheet
+            Worksheet worksheet = workbook.Worksheets[0];
 
-            // Freeze the leftmost two columns (row index = 0, column index = 2)
-            // Parameters: row, column, totalRows, totalColumns
-            sheet.FreezePanes(0, 2, 0, 2);
-
-            // Define output file path
-            string outputPath = "FrozenColumns.xlsx";
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            // Populate some sample data to visualize the freeze effect
+            for (int row = 0; row < 20; row++)
             {
-                Directory.CreateDirectory(outputDir);
+                for (int col = 0; col < 10; col++)
+                {
+                    worksheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
+                }
             }
 
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            // Freeze the leftmost two columns.
+            // row = 0 (first row), column = 2 (third column) -> freeze area ends before column 2
+            // freezedRows = 0 (no frozen rows), freezedColumns = 2 (freeze two columns)
+            worksheet.FreezePanes(0, 2, 0, 2);
+
+            // Save the workbook to a file
+            string outputPath = "FreezeLeftTwoColumns.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

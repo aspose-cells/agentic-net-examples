@@ -1,57 +1,75 @@
-// Title: Detect whether an OOXML (.xlsx) workbook is password‑protected without a password using Aspose.Cells for .NET
-// Common Searches: how to check if an .xlsx file is encrypted with Aspose.Cells in C# without providing a password | detect password protection on an Excel workbook using LoadOptions Auto in Aspose.Cells | determine if a workbook is encrypted before opening it with Aspose.Cells for .NET | identify encrypted OOXML workbook format without a password using Aspose.Cells C# | use CellsException to find out if an Excel file requires a password in Aspose.Cells
-// Tags: aspocells encrypted file detection | loadoptions auto format usage | cellsexception password required handling | c# write detection result file | xlsx format identification without password
+// Title: Detect whether an OOXML Excel workbook is encrypted without a password using Aspose.Cells FileFormatUtil in C#
+// Common Searches: C# detect encrypted XLSX file without providing password using Aspose.Cells | How to check if an Excel workbook is password protected without opening it in .NET | Aspose.Cells FileFormatUtil detect encryption status of OOXML workbook programmatically | Determine file format and encryption flag of an Excel file in C# without loading the workbook | Get encryption flag of XLSM file using Aspose.Cells without supplying password
+// Tags: Aspose.Cells FileFormatUtil DetectFileFormat | detect encrypted OOXML workbook C# | Excel encryption status without password | file format and encryption flag detection | write detection result to text file
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The program checks for the presence of an .xlsx file, creates a LoadOptions instance with LoadFormat.Auto, and attempts to load the workbook without a password. If loading succeeds, it records that the file is not encrypted and notes the detected format; if a CellsException indicating a missing password is caught, it records that the workbook is encrypted and specifies the OOXML format. All outcomes are written to result.txt.
-class Program
+namespace DetectEncryptedOoxmlWorkbook
 {
-    static void Main()
+    // A C# console utility that accepts a workbook path, verifies the file exists, and uses Aspose.Cells FileFormatUtil.DetectFileFormat to retrieve the FileFormatType and IsEncrypted flag without opening the workbook or providing a password. It reports the file name, full path, detected format, encryption status, and whether the format is OOXML (XLSX/XLSM/XLSB), prints the information to the console, and saves the same report to a DetectionResult.txt file in the source directory, handling errors gracefully.
+    class Program
     {
-        // Path to the encrypted OOXML workbook
-        string filePath = "encrypted.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(filePath))
+        /// <param name="args">
+        /// Expected single argument: full path to the workbook file to be examined.
+        /// </param>
+        static void Main(string[] args)
         {
-            File.WriteAllText("result.txt", $"Error: File '{filePath}' not found.");
-            return;
-        }
-
-        // Use LoadOptions with auto detection of the format
-        LoadOptions loadOptions = new LoadOptions(LoadFormat.Auto);
-
-        try
-        {
-            // Attempt to load the workbook without providing a password
-            Workbook workbook = new Workbook(filePath, loadOptions);
-
-            // If loading succeeds, the workbook is not encrypted
-            string format = loadOptions.LoadFormat.ToString();
-            File.WriteAllText("result.txt", $"Not encrypted. Format: {format}");
-        }
-        catch (CellsException ex)
-        {
-            // Aspose.Cells throws CellsException when a password is required
-            if (ex.Message != null && ex.Message.IndexOf("Password", StringComparison.OrdinalIgnoreCase) >= 0)
+            // Validate arguments
+            if (args == null || args.Length != 1)
             {
-                // The workbook is encrypted; format is OOXML (Xlsx)
-                string format = LoadFormat.Xlsx.ToString();
-                File.WriteAllText("result.txt", $"Encrypted workbook detected. Format: {format}");
+                Console.WriteLine("Usage: DetectEncryptedOoxmlWorkbook <path-to-workbook>");
+                return;
             }
-            else
+
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
             {
-                // Other CellsException errors
-                File.WriteAllText("result.txt", $"CellsException: {ex.Message}");
+                Console.WriteLine($"Error: File not found - \"{workbookPath}\"");
+                return;
+            }
+
+            try
+            {
+                // Use Aspose.Cells utility to detect file format without opening the workbook.
+                // This works even if the file is password‑protected because it only inspects the
+                // package structure and header bytes.
+                FileFormatInfo formatInfo = FileFormatUtil.DetectFileFormat(workbookPath);
+
+                // Build a human‑readable result string.
+                string result = $"File: {Path.GetFileName(workbookPath)}{Environment.NewLine}" +
+                                $"Full Path: {Path.GetFullPath(workbookPath)}{Environment.NewLine}" +
+                                $"Detected Format: {formatInfo.FileFormatType}{Environment.NewLine}" +
+                                $"Is Encrypted: {formatInfo.IsEncrypted}{Environment.NewLine}" +
+                                $"Is OOXML (XLSX/XLSM/XLSB): {IsOoxml(formatInfo.FileFormatType)}";
+
+                // Output to console.
+                Console.WriteLine(result);
+
+                // Record the result to a text file placed in the same directory as the input file.
+                string resultFilePath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "DetectionResult.txt");
+                File.WriteAllText(resultFilePath, result);
+                Console.WriteLine($"Detection result written to: {resultFilePath}");
+            }
+            catch (Exception ex)
+            {
+                // Any unexpected exception (e.g., corrupted file) is reported.
+                Console.WriteLine($"An error occurred while detecting the file format: {ex.Message}");
             }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Helper that determines whether a given FileFormatType belongs to the OOXML family.
+        /// </summary>
+        /// <param name="format">The FileFormatType reported by Aspose.Cells.</param>
+        /// <returns>True if the format is XLSX, XLSM, or XLSB; otherwise false.</returns>
+        private static bool IsOoxml(FileFormatType format)
         {
-            // Any other unexpected error
-            File.WriteAllText("result.txt", $"Error: {ex.Message}");
+            return format == FileFormatType.Xlsx ||
+                   format == FileFormatType.Xlsm ||
+                   format == FileFormatType.Xlsb;
         }
     }
 }

@@ -1,117 +1,105 @@
-// Title: Batch convert multiple Excel workbooks to HTML with RemoveUnusedStyles and ExportGridLines using Aspose.Cells for .NET and compare save performance
-// Common Searches: c# batch convert excel files to html with Aspose.Cells and clean up unused styles | how to enable gridlines when saving a workbook to html using Aspose.Cells .NET | benchmark html save time for default versus optimized options in Aspose.Cells | process all xlsx files in a directory and generate html output with Aspose.Cells | measure performance impact of RemoveUnusedStyles and ExportGridLines in Aspose.Cells
-// Tags: batch workbook html conversion Aspose.Cells | unused style cleanup Aspose.Cells | gridlines export option Aspose.Cells | html save performance benchmark Aspose.Cells | c# excel folder processing Aspose.Cells
+// Title: Batch convert multiple Excel workbooks to HTML with RemoveUnusedStyles and ExportGridLines while measuring save performance in C# using Aspose.Cells
+// Common Searches: C# Aspose.Cells batch convert .xlsx files to HTML with unused style removal | How to enable grid lines when saving Excel to HTML using Aspose.Cells | Measure time difference between default and custom HtmlSaveOptions in Aspose.Cells | Impact of RemoveUnusedStyles on HTML export performance with Aspose.Cells | Save several workbooks to HTML and compare processing time using Aspose.Cells
+// Tags: batch html conversion aspose.cells | removeunusedstyles aspose.cells | exportgridlines htmlsaveoptions | save performance comparison aspose.cells | excel to html c# aspose.cells
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
 using Aspose.Cells;
 
-namespace AsposeCellsBatchProcessing
+namespace BatchWorkbookProcessing
 {
-    // The C# program scans a given folder for Excel workbooks (xlsx, xls, xlsb, xlsm, csv), creates separate output directories for default and optimized HTML, and for each file performs two saves: one with default HtmlSaveOptions and another after calling RemoveUnusedStyles() and setting ExportGridLines = true. Stopwatch records the elapsed milliseconds for each save, logging the times and any errors, and finally reports the total files processed and the locations of the generated HTML files.
+    // The C# program scans a folder for .xlsx files, creates separate output directories, and processes each workbook twice: once with default HTML save settings and once after calling RemoveUnusedStyles and enabling ExportGridLines via HtmlSaveOptions. It records the elapsed milliseconds for each save using Stopwatch, prints a comparison table (default, custom, difference), and writes the resulting HTML files to the respective folders.
     class Program
     {
         static void Main(string[] args)
         {
-            // Determine input and output directories
-            string inputFolder = args.Length > 0 ? args[0] : "InputWorkbooks";
-            string outputFolderOptimized = Path.Combine("Output", "Optimized");
-            string outputFolderDefault = Path.Combine("Output", "Default");
+            // Determine the folder containing the workbooks.
+            // If a folder path is supplied as the first argument, use it; otherwise use a default relative path.
+            string inputFolder = args.Length > 0 ? args[0] : Path.Combine(Directory.GetCurrentDirectory(), "InputWorkbooks");
+            string outputFolderDefault = Path.Combine(Directory.GetCurrentDirectory(), "Output_Default");
+            string outputFolderCustom = Path.Combine(Directory.GetCurrentDirectory(), "Output_Custom");
 
-            // Ensure output directories exist
-            Directory.CreateDirectory(outputFolderOptimized);
+            // Ensure output directories exist.
             Directory.CreateDirectory(outputFolderDefault);
+            Directory.CreateDirectory(outputFolderCustom);
 
-            // Verify input folder exists
             if (!Directory.Exists(inputFolder))
             {
-                Console.WriteLine($"Input folder '{inputFolder}' does not exist.");
+                Console.WriteLine($"Input folder does not exist: {inputFolder}");
                 return;
             }
 
-            // Supported workbook extensions
-            string[] extensions = new[] { ".xlsx", ".xls", ".xlsb", ".xlsm", ".csv" };
-
-            // Collect all workbook files
-            var workbookFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.AllDirectories);
-            int processedCount = 0;
-
-            foreach (var filePath in workbookFiles)
+            string[] workbookFiles = Directory.GetFiles(inputFolder, "*.xlsx", SearchOption.TopDirectoryOnly);
+            if (workbookFiles.Length == 0)
             {
-                // Skip unsupported files
-                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLower()) < 0)
-                    continue;
+                Console.WriteLine($"No .xlsx files found in {inputFolder}");
+                return;
+            }
 
-                // Ensure the file actually exists (safety check)
+            Console.WriteLine($"Found {workbookFiles.Length} workbook(s) in \"{inputFolder}\".");
+            Console.WriteLine();
+
+            // Header for results
+            Console.WriteLine("{0,-30} {1,15} {2,15} {3,15}", "Workbook", "Default (ms)", "Custom (ms)", "Diff (ms)");
+            Console.WriteLine(new string('-', 80));
+
+            foreach (string filePath in workbookFiles)
+            {
+                string fileName = Path.GetFileNameWithoutExtension(filePath);
+
+                // Verify the file exists before attempting to load it.
                 if (!File.Exists(filePath))
                 {
                     Console.WriteLine($"File not found: {filePath}");
                     continue;
                 }
 
-                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(filePath);
-                Console.WriteLine($"Processing file: {filePath}");
-
-                // ---------- Default processing (no style removal, gridlines off) ----------
                 try
                 {
-                    Stopwatch swDefault = Stopwatch.StartNew();
-
-                    // Load workbook
+                    // ---------- Default processing ----------
                     Workbook wbDefault = new Workbook(filePath);
+                    string defaultOutputPath = Path.Combine(outputFolderDefault, $"{fileName}_default.html");
 
-                    // Default HTML save options (ExportGridLines defaults to false)
-                    HtmlSaveOptions defaultOptions = new HtmlSaveOptions();
-
-                    // Save HTML
-                    string defaultOutputPath = Path.Combine(outputFolderDefault, $"{fileNameWithoutExt}_default.html");
-                    wbDefault.Save(defaultOutputPath, defaultOptions);
-
+                    Stopwatch swDefault = Stopwatch.StartNew();
+                    // Save to HTML with default options (ExportGridLines = false, styles unchanged)
+                    wbDefault.Save(defaultOutputPath, SaveFormat.Html);
                     swDefault.Stop();
-                    Console.WriteLine($"  Default save time: {swDefault.ElapsedMilliseconds} ms");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"  Error during default processing of '{filePath}': {ex.Message}");
-                }
+                    long defaultMs = swDefault.ElapsedMilliseconds;
 
-                // ---------- Optimized processing (remove unused styles, export gridlines) ----------
-                try
-                {
-                    Stopwatch swOptimized = Stopwatch.StartNew();
-
-                    // Load workbook
-                    Workbook wbOptimized = new Workbook(filePath);
+                    // ---------- Custom processing ----------
+                    // Reload workbook to start from a clean state
+                    Workbook wbCustom = new Workbook(filePath);
+                    string customOutputPath = Path.Combine(outputFolderCustom, $"{fileName}_custom.html");
 
                     // Remove unused styles
-                    wbOptimized.RemoveUnusedStyles();
+                    wbCustom.RemoveUnusedStyles();
 
-                    // HTML save options with gridlines exported
-                    HtmlSaveOptions optimizedOptions = new HtmlSaveOptions
+                    // Configure HtmlSaveOptions to export grid lines
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                     {
                         ExportGridLines = true
                     };
 
-                    // Save HTML
-                    string optimizedOutputPath = Path.Combine(outputFolderOptimized, $"{fileNameWithoutExt}_optimized.html");
-                    wbOptimized.Save(optimizedOutputPath, optimizedOptions);
+                    Stopwatch swCustom = Stopwatch.StartNew();
+                    wbCustom.Save(customOutputPath, htmlOptions);
+                    swCustom.Stop();
+                    long customMs = swCustom.ElapsedMilliseconds;
 
-                    swOptimized.Stop();
-                    Console.WriteLine($"  Optimized save time: {swOptimized.ElapsedMilliseconds} ms");
+                    // Output the timing comparison
+                    long diff = customMs - defaultMs;
+                    Console.WriteLine("{0,-30} {1,15} {2,15} {3,15}", fileName, defaultMs, customMs, diff);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"  Error during optimized processing of '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing \"{fileName}\": {ex.Message}");
                 }
-
-                processedCount++;
             }
 
             Console.WriteLine();
-            Console.WriteLine($"Batch processing completed. Total files processed: {processedCount}");
-            Console.WriteLine($"Optimized HTML files are located in: {Path.GetFullPath(outputFolderOptimized)}");
-            Console.WriteLine($"Default HTML files are located in: {Path.GetFullPath(outputFolderDefault)}");
+            Console.WriteLine("Processing completed.");
+            Console.WriteLine($"Default HTML files are saved in: {outputFolderDefault}");
+            Console.WriteLine($"Custom HTML files (unused styles removed, grid lines exported) are saved in: {outputFolderCustom}");
         }
     }
 }

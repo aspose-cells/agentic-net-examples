@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Tables Agent
 category: working-with-tables
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create and manage structured Excel tables in C#
 primary_apis: [Worksheet.ListObjects, ListObjectCollection.Add, ListObject, ListColumn, TableStyleType, TableToRangeOptions]
 search_intents: [create Excel table C#, style ListObject, filter Excel table, add totals row, convert table to range]
 related_categories: [../cells-data/, ../managing-ranges/, ../calculate-formulas/, ../slicer/, ../pivot-table/]
+package_version: 26.11.0
+file_count: 120
 ---
 
 # Aspose.Cells Tables Agent Instructions
@@ -98,3 +100,9 @@ Use `ListObjects.Add` to create a table, `TableStyleType` for a built-in style, 
 
 The example compiles, runs, creates or changes a real `ListObject`, verifies semantic table state and persisted output, and contains no unrelated query or UI dependency.
 
+
+## Release catalog
+
+This category contains **120** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-tables` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Tables`, `Aspose.Cells.ExternalConnections`, `Aspose.Cells.Pivot`, `Aspose.Cells.Utility`, `Aspose.Cells.Slicers`, `Aspose.Cells.Charts`, `Aspose.Cells.Rendering`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Linq`, `System.Data`, `System.Globalization`, `System.Text`, `System.Threading.Tasks`. Import only the namespaces required by the selected source file.

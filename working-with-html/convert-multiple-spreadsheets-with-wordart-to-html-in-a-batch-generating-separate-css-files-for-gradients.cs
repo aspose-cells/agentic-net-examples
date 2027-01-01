@@ -1,71 +1,121 @@
-// Title: Batch convert multiple Excel workbooks containing WordArt to HTML with external image files using Aspose.Cells for .NET
-// Common Searches: how to batch convert Excel workbooks with WordArt to HTML using Aspose.Cells in C# | aspnet convert all .xlsx files in a folder to HTML with external images | Aspose.Cells export WordArt graphics as separate image files when saving to HTML | C# loop to process multiple Excel files and save each as HTML using HtmlSaveOptions | disable base64 image embedding in Aspose.Cells HTML export
-// Tags: batch excel to html conversion Aspose.Cells | export wordart as external images html | HtmlSaveOptions ExportImagesAsBase64 false | process multiple xlsx files c# | save workbook as html external resources
+// Title: Batch convert Excel workbooks with WordArt to HTML and generate separate CSS files using Aspose.Cells for .NET
+// Common Searches: asp.net c# batch export excel files containing WordArt to html with aspose.cells | how to save multiple workbooks as html while preserving WordArt gradients using Aspose.Cells | c# convert all xlsx files in a folder to html with separate css resource folders | asp.net export WordArt shapes to html and create accompanying resource directory | batch process excel to html preserving WordArt styling Aspose.Cells
+// Tags: Aspose.Cells batch HTML export | Excel WordArt to HTML conversion | C# generate HTML resource folder | HtmlSaveOptions export images as files | preserve WordArt gradients Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-// The example iterates through every .xlsx file in a specified input folder, loads each workbook with Aspose.Cells, configures HtmlSaveOptions to write images (including WordArt) as separate files instead of embedding them as base64, and saves each workbook as an individual HTML file in an output folder, with error handling for missing files and I/O issues.
-class Program
+namespace WordArtBatchHtmlExport
 {
-    static void Main()
+    // The utility scans a specified input directory for Excel workbooks, logs any WordArt shapes, and uses Aspose.Cells with HtmlSaveOptions to save each workbook as HTML. Images are exported as separate files and CSS resources—including gradient styles—are placed in dedicated folders, enabling batch conversion of multiple files while retaining WordArt appearance.
+    class Program
     {
-        // Folder containing the source Excel files
-        string inputFolder = @"C:\InputExcels";
-
-        // Folder where the HTML files will be written
-        string outputFolder = @"C:\OutputHtml";
-
-        // Verify input folder exists
-        if (!Directory.Exists(inputFolder))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input folder not found: '{inputFolder}'.");
-            return;
-        }
+            // Resolve input and output directories
+            string inputFolder = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Input");
+            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Output");
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputFolder);
+            Console.WriteLine($"Input folder : {inputFolder}");
+            Console.WriteLine($"Output folder: {outputFolder}");
 
-        try
-        {
-            // Process each .xlsx file in the input folder
-            foreach (string excelPath in Directory.GetFiles(inputFolder, "*.xlsx"))
+            // Validate folders
+            if (!Directory.Exists(inputFolder))
             {
-                // Verify the file exists before attempting to load
-                if (!File.Exists(excelPath))
+                Console.WriteLine($"Error: Input folder does not exist -> {inputFolder}");
+                return;
+            }
+
+            Directory.CreateDirectory(outputFolder);
+
+            // Get all supported Excel files
+            string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
+            if (excelFiles.Length == 0)
+            {
+                Console.WriteLine("No Excel files found in the input folder.");
+                return;
+            }
+
+            foreach (string filePath in excelFiles)
+            {
+                string ext = Path.GetExtension(filePath).ToLowerInvariant();
+                if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm")
+                {
+                    // Skip non‑Excel files
                     continue;
+                }
+
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"Warning: File not found -> {filePath}");
+                    continue;
+                }
 
                 try
                 {
-                    // Load the workbook
-                    Workbook workbook = new Workbook(excelPath);
+                    Console.WriteLine($"\nProcessing file: {Path.GetFileName(filePath)}");
 
-                    // Configure HTML save options
-                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+                    // Load the workbook
+                    Workbook workbook = new Workbook(filePath);
+
+                    // OPTIONAL: Log WordArt shapes (helps verify they are present)
+                    LogWordArtShapes(workbook);
+
+                    // Prepare HTML save options
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                     {
-                        // Export images as separate files (not embedded as base64)
+                        // Export the whole workbook (all worksheets)
+                        ExportActiveWorksheetOnly = false,
+
+                        // Save images as separate files (not Base64)
                         ExportImagesAsBase64 = false
                     };
 
-                    // Determine the output HTML file path
-                    string htmlPath = Path.Combine(outputFolder,
-                        Path.GetFileNameWithoutExtension(excelPath) + ".html");
+                    // Determine output paths
+                    string fileBaseName = Path.GetFileNameWithoutExtension(filePath);
+                    string htmlFilePath = Path.Combine(outputFolder, $"{fileBaseName}.html");
 
-                    // Save the workbook as HTML using the configured options
-                    workbook.Save(htmlPath, htmlOptions);
+                    // Save the workbook as HTML
+                    workbook.Save(htmlFilePath, htmlOptions);
+
+                    Console.WriteLine($"Successfully saved HTML to: {htmlFilePath}");
+                    Console.WriteLine("CSS and image resources are stored in the accompanying folder:");
+                    Console.WriteLine($"  {Path.GetFileNameWithoutExtension(htmlFilePath)}_files");
                 }
                 catch (Exception ex)
                 {
-                    // Log any errors for the current file and continue processing remaining files
-                    Console.WriteLine($"Error processing '{excelPath}': {ex.Message}");
+                    Console.WriteLine($"Failed to process '{Path.GetFileName(filePath)}'. Exception: {ex.Message}");
                 }
             }
+
+            Console.WriteLine("\nBatch conversion completed.");
         }
-        catch (Exception ex)
+
+        private static void LogWordArtShapes(Workbook workbook)
         {
-            // Log unexpected errors (e.g., access issues) and exit
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            int totalWordArt = 0;
+            foreach (Worksheet sheet in workbook.Worksheets)
+            {
+                foreach (Shape shape in sheet.Shapes)
+                {
+                    if (shape.IsWordArt)
+                    {
+                        totalWordArt++;
+                        Console.WriteLine($"  WordArt found - Sheet: '{sheet.Name}', Shape: '{shape.Name}', Text: '{shape.HtmlText}'");
+                    }
+                }
+            }
+
+            if (totalWordArt == 0)
+            {
+                Console.WriteLine("  No WordArt shapes detected in this workbook.");
+            }
+            else
+            {
+                Console.WriteLine($"  Total WordArt shapes in workbook: {totalWordArt}");
+            }
         }
     }
 }

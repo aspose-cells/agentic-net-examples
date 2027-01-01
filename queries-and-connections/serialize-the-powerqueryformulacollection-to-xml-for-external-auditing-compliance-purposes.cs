@@ -1,85 +1,116 @@
-// Title: Export worksheet PowerQuery formulas to XML with Aspose.Cells in C#
-// Common Searches: how can I extract Power Query formulas from an Excel file using Aspose.Cells C# | C# code to save PowerQueryFormulaCollection as an XML document for audit compliance | using reflection to access PowerQueryFormulaCollection in Aspose.Cells | serialize Power Query formula names and expressions to XML with Aspose.Cells .NET | export Power Query formulas to XML for compliance reporting in C#
-// Tags: Aspose.Cells PowerQueryFormulaCollection XML export | C# reflection Power Query formula extraction | Excel audit compliance Power Query XML generation | serialize worksheet Power Query formulas
+// Title: Export Power Query formulas from an Excel workbook to XML with Aspose.Cells for .NET (C#)
+// Common Searches: how to export Power Query formulas from an Excel file to XML using Aspose.Cells in C# | Aspose.Cells .NET code to serialize PowerQueryFormulaCollection to an XML document | C# example for extracting Power Query definitions from a workbook and saving as XML | generate XML audit file of Power Query formulas in Excel with Aspose.Cells | save PowerQueryFormulaCollection to XML for compliance reporting in .NET | convert Excel DataMashup Power Query formulas to XML with Aspose.Cells library
+// Tags: Aspose.Cells PowerQueryFormulaCollection export to XML | C# extract Power Query definitions from Excel workbook | DataMashup Power Query formula serialization .NET | audit compliance XML generation from Excel data mashup | PowerQueryFormulaItem XML mapping using Aspose.Cells | serialize Power Query collection with Aspose.Cells C#
 
 using System;
 using System.IO;
-using System.Xml;
+using System.Xml.Linq;
 using Aspose.Cells;
+using Aspose.Cells.QueryTables;
 
-// The example loads an Excel workbook with Aspose.Cells, uses reflection to obtain the worksheet's PowerQueryFormulaCollection, iterates through each formula to read its Name and Formula properties, builds an XML document with <Formula> elements containing these attributes, creates the output folder if needed, and writes the XML file for external auditing or compliance purposes.
-class PowerQueryFormulaSerializer
+namespace AsposeCellsPowerQueryXmlExport
 {
-    static void Main()
+    // The C# program loads an Excel workbook via Aspose.Cells, accesses its DataMashup PowerQueryFormulas collection, iterates through each PowerQueryFormula and any associated PowerQueryFormulaItems, builds a structured XML document containing all formula properties and item details, and writes the XML to a user‑specified path while handling file validation and directory creation errors.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "PowerQueryFormulas.xml";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Expect two arguments: input workbook path and output XML path
+            if (args.Length != 2)
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                Console.WriteLine("Usage: AsposeCellsPowerQueryXmlExport <inputWorkbookPath> <outputXmlPath>");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            string outputPath = args[1]; // corrected index
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Prepare XML document
-            XmlDocument xmlDoc = new XmlDocument();
-            XmlElement root = xmlDoc.CreateElement("PowerQueryFormulas");
-            xmlDoc.AppendChild(root);
-
-            // Use reflection to access PowerQueryFormulaCollection (avoids compile‑time dependency)
-            var pqCollectionProp = worksheet.GetType().GetProperty("PowerQueryFormulaCollection");
-            if (pqCollectionProp != null)
+            // Validate input file existence
+            if (!File.Exists(inputPath))
             {
-                var pqCollection = pqCollectionProp.GetValue(worksheet, null);
-                if (pqCollection != null)
+                Console.WriteLine($"Error: Input workbook not found at '{inputPath}'.");
+                return;
+            }
+
+            // Ensure output directory exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
-                    var enumerable = pqCollection as System.Collections.IEnumerable;
-                    if (enumerable != null)
-                    {
-                        foreach (var pqFormula in enumerable)
-                        {
-                            if (pqFormula == null) continue;
-
-                            var nameProp = pqFormula.GetType().GetProperty("Name");
-                            var formulaProp = pqFormula.GetType().GetProperty("Formula");
-
-                            string name = nameProp?.GetValue(pqFormula)?.ToString() ?? string.Empty;
-                            string formula = formulaProp?.GetValue(pqFormula)?.ToString() ?? string.Empty;
-
-                            XmlElement formulaElem = xmlDoc.CreateElement("Formula");
-                            formulaElem.SetAttribute("Name", name);
-                            formulaElem.SetAttribute("Formula", formula);
-                            root.AppendChild(formulaElem);
-                        }
-                    }
+                    Directory.CreateDirectory(outputDir);
                 }
             }
-            else
+            catch (Exception dirEx)
             {
-                Console.WriteLine("Power Query formulas are not supported in this version of Aspose.Cells.");
+                Console.WriteLine($"Error creating output directory: {dirEx.Message}");
+                return;
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the XML document
-            xmlDoc.Save(outputPath);
-            Console.WriteLine($"PowerQuery formulas have been serialized to \"{outputPath}\"");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Access the Power Query formulas collection
+                PowerQueryFormulaCollection formulas = workbook.DataMashup?.PowerQueryFormulas;
+
+                // Create the root XML element
+                XElement root = new XElement("PowerQueryFormulas");
+
+                if (formulas != null && formulas.Count > 0)
+                {
+                    foreach (PowerQueryFormula formula in formulas)
+                    {
+                        if (formula == null) continue;
+
+                        XElement formulaElement = new XElement("PowerQueryFormula",
+                            new XElement("Name", formula.Name ?? string.Empty),
+                            new XElement("Description", formula.Description ?? string.Empty),
+                            new XElement("GroupName", formula.GroupName ?? string.Empty),
+                            new XElement("Type", formula.Type.ToString()),
+                            new XElement("FormulaDefinition", formula.FormulaDefinition ?? string.Empty)
+                        );
+
+                        // Serialize items if any
+                        var items = formula.PowerQueryFormulaItems;
+                        if (items != null && items.Count > 0)
+                        {
+                            XElement itemsElement = new XElement("Items");
+                            foreach (PowerQueryFormulaItem item in items)
+                            {
+                                if (item == null) continue;
+
+                                XElement itemElement = new XElement("Item",
+                                    new XElement("Name", item.Name ?? string.Empty),
+                                    new XElement("ItemType", item.ItemType.ToString()),
+                                    new XElement("TextValue", item.TextValue ?? string.Empty),
+                                    new XElement("Value", item.Value?.ToString() ?? string.Empty)
+                                );
+                                itemsElement.Add(itemElement);
+                            }
+                            formulaElement.Add(itemsElement);
+                        }
+
+                        root.Add(formulaElement);
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("No Power Query formulas found in the workbook.");
+                }
+
+                // Build the XDocument and save
+                XDocument doc = new XDocument(new XDeclaration("1.0", "utf-8", "yes"), root);
+                doc.Save(outputPath);
+
+                Console.WriteLine($"Power Query formulas successfully serialized to XML at '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

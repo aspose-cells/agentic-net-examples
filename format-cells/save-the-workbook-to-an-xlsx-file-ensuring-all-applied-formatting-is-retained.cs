@@ -1,46 +1,98 @@
-// Title: Save a formatted workbook to XLSX while preserving all cell styles using Aspose.Cells for .NET
-// Common Searches: c# aspso.cells save workbook to xlsx with header style retained | how to preserve cell formatting when exporting to xlsx using Aspose.Cells | auto‑fit columns then save Excel file with Aspose.Cells .NET | export a styled worksheet to XLSX format with Aspose.Cells
-// Tags: save workbook to xlsx preserving formatting aspso.cells | apply bold header style aspso.cells | auto fit columns before saving aspso.cells | export styled worksheet to xlsx aspso.cells | retain cell styles during export aspso.cells
+// Title: Save an Aspose.Cells workbook to XLSX with all cell formatting retained using C#
+// Common Searches: how to export a workbook to XLSX with styles using Aspose.Cells C# | Aspose.Cells C# keep header formatting when saving Excel file | preserve number format and borders when saving XLSX with Aspose.Cells | C# Aspose.Cells save workbook after applying auto‑fit columns | save formatted Excel workbook to file path using Aspose.Cells SaveFormat.Xlsx
+// Tags: save workbook to XLSX Aspose.Cells C# | retain cell styling on Excel export | header row formatting with Aspose.Cells | currency column number format Aspose.Cells | auto‑fit columns before workbook save
 
+using System;
+using System.IO;
 using Aspose.Cells;
 using System.Drawing;
 
-// The example creates a workbook, adds data, applies a bold gray header style, auto‑fits columns, and saves the file as FormattedReport.xlsx in XLSX format, ensuring all formatting is retained.
+// The program loads or creates an Excel workbook, adds sample data, applies bold header styling with a light‑blue background and borders, formats the price column as currency, auto‑fits columns, and saves the file as an XLSX while preserving all applied formatting.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPath = "output_formatted.xlsx";
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
-        Cells cells = sheet.Cells;
+        Workbook workbook = null;
 
-        // Populate some data
-        cells["A1"].PutValue("Name");
-        cells["B1"].PutValue("Score");
-        cells["A2"].PutValue("Alice");
-        cells["B2"].PutValue(85);
-        cells["A3"].PutValue("Bob");
-        cells["B3"].PutValue(92);
+        try
+        {
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
+            {
+                Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                workbook = new Workbook(inputPath);
+            }
+            else
+            {
+                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                workbook = new Workbook();
+            }
 
-        // Create a style for the header row
-        Style headerStyle = workbook.CreateStyle();
-        headerStyle.Font.IsBold = true;
-        headerStyle.ForegroundColor = Color.LightGray;
-        headerStyle.Pattern = BackgroundType.Solid;
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
 
-        // Apply the style to header cells
-        StyleFlag flag = new StyleFlag();
-        flag.All = true;
-        cells["A1"].SetStyle(headerStyle, flag);
-        cells["B1"].SetStyle(headerStyle, flag);
+            // Populate some sample data (if the sheet is empty)
+            if (sheet.Cells.MaxDataRow <= 0 && sheet.Cells.MaxDataColumn <= 0)
+            {
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(1.20);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(0.80);
+            }
 
-        // Auto-fit columns to display content properly
-        sheet.AutoFitColumns();
+            // Apply formatting to the header row (A1:B1)
+            Style headerStyle = workbook.CreateStyle();
+            headerStyle.Font.IsBold = true;
+            headerStyle.ForegroundColor = Color.LightBlue;
+            headerStyle.Pattern = BackgroundType.Solid;
+            headerStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+            headerStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+            headerStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+            headerStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
 
-        // Save the workbook to an XLSX file, preserving all formatting
-        workbook.Save("FormattedReport.xlsx", SaveFormat.Xlsx);
+            StyleFlag headerFlag = new StyleFlag
+            {
+                FontBold = true,
+                CellShading = true,
+                Borders = true
+            };
+
+            // Apply the style to the range A1:B1
+            Aspose.Cells.Range headerRange = sheet.Cells.CreateRange("A1:B1");
+            headerRange.ApplyStyle(headerStyle, headerFlag);
+
+            // Apply number format to the price column (B column)
+            Style priceStyle = workbook.CreateStyle();
+            priceStyle.Number = 10; // Currency format with two decimal places
+            StyleFlag priceFlag = new StyleFlag { NumberFormat = true };
+            int lastRow = sheet.Cells.MaxDataRow + 1;
+            Aspose.Cells.Range priceRange = sheet.Cells.CreateRange($"B2:B{lastRow}");
+            priceRange.ApplyStyle(priceStyle, priceFlag);
+
+            // Auto-fit columns to display content nicely
+            sheet.AutoFitColumns();
+
+            // Save the workbook to XLSX ensuring all formatting is retained
+            Console.WriteLine($"Saving formatted workbook to \"{outputPath}\"...");
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine("Workbook saved successfully with all formatting preserved.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("An error occurred while processing the workbook:");
+            Console.Error.WriteLine(ex.Message);
+        }
+        finally
+        {
+            // Clean up resources
+            workbook?.Dispose();
+        }
     }
 }

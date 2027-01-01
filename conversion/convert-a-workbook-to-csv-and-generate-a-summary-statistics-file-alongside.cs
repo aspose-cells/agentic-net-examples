@@ -1,100 +1,166 @@
-// Title: Convert an Excel workbook to individual CSV files for each worksheet and generate a summary statistics report using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export each worksheet of an .xlsx to separate CSV files | How to create a workbook summary (total rows, columns, cells) while converting Excel to CSV in .NET | Save active worksheet as CSV with Aspose.Cells and write a summary text file | C# code to generate CSV files from all sheets and produce a summary report using Aspose.Cells | Aspose.Cells .NET get total rows and columns across all worksheets
-// Tags: export worksheets to CSV Aspose.Cells | calculate workbook total rows columns cells Aspose | write summary statistics file C# | set active worksheet before CSV save Aspose | clear print area for CSV export Aspose.Cells
+// Title: Convert an Excel workbook to CSV and generate a worksheet summary statistics file using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export first worksheet to CSV with comma delimiter | How to create a summary statistics text file from an Excel sheet using Aspose.Cells | Save Excel workbook as CSV and calculate numeric totals with Aspose.Cells .NET | Generate per‑column numeric aggregates while converting Excel to CSV in C# | Command‑line tool to convert Excel to CSV and output summary report using Aspose.Cells
+// Tags: Aspose.Cells TxtSaveOptions CSV conversion | Excel worksheet numeric summary Aspose.Cells | C# per‑column numeric aggregation | generate summary report from Excel data .NET | command‑line Excel to CSV utility Aspose.Cells
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
 namespace WorkbookToCsvWithSummary
 {
-    // The example loads an .xlsx workbook with Aspose.Cells, creates an output folder, iterates through every worksheet, records the used row and column ranges to accumulate total rows, columns, and cells, activates each sheet, clears any print area, saves each sheet as an individual .csv file, and finally writes a text file containing the workbook's worksheet count and aggregated row, column, and cell statistics along with generation details.
+    // The example loads an Excel workbook, saves the first worksheet as a UTF‑8 CSV file using TxtSaveOptions with a comma separator, then scans all populated cells to compute total rows, total columns, non‑empty cell count, numeric cell count, sum and average of numeric values, and per‑column numeric counts, sums, and averages. The calculated metrics are written to a separate UTF‑8 text file (named *_summary.txt*) in the chosen output directory.
     class Program
     {
         static void Main(string[] args)
         {
-            // Input Excel file path
-            string inputFile = @"C:\Data\SourceWorkbook.xlsx";
-
-            // Output folder for CSV files and summary
-            string outputFolder = @"C:\Data\Output";
-
             try
             {
-                // Ensure the input file exists
-                if (!File.Exists(inputFile))
+                // Validate arguments
+                if (args.Length < 1 || args.Length > 2)
                 {
-                    Console.WriteLine($"Input file not found: {inputFile}");
+                    Console.WriteLine("Usage: WorkbookToCsvWithSummary <inputWorkbookPath> [outputDirectory]");
                     return;
                 }
 
-                // Create output directory if it does not exist
-                Directory.CreateDirectory(outputFolder);
-
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(inputFile);
-
-                // Variables for summary statistics
-                int totalWorksheets = workbook.Worksheets.Count;
-                long totalRows = 0;
-                long totalColumns = 0;
-                long totalCells = 0;
-
-                // Iterate through each worksheet and save as CSV
-                foreach (Worksheet sheet in workbook.Worksheets)
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
                 {
-                    // Determine the used range for accurate row/column counts
-                    int maxRow = sheet.Cells.MaxDataRow;       // zero‑based index
-                    int maxCol = sheet.Cells.MaxDataColumn;   // zero‑based index
-
-                    // Update summary counters (add 1 because indexes are zero‑based)
-                    totalRows += (maxRow + 1);
-                    totalColumns += (maxCol + 1);
-                    totalCells += (long)(maxRow + 1) * (maxCol + 1);
-
-                    // Prepare CSV file name
-                    string csvFileName = Path.Combine(outputFolder, $"{sheet.Name}.csv");
-
-                    // Set the current worksheet as active
-                    workbook.Worksheets.ActiveSheetIndex = sheet.Index;
-
-                    // Clear any print area restrictions
-                    sheet.PageSetup.PrintArea = string.Empty;
-
-                    try
-                    {
-                        // Save the active worksheet as CSV
-                        workbook.Save(csvFileName, SaveFormat.CSV);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Failed to save sheet '{sheet.Name}' as CSV: {ex.Message}");
-                    }
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
                 }
 
-                // Build summary content
-                string summaryContent =
-                    $"Workbook Summary Statistics{Environment.NewLine}" +
-                    $"--------------------------------{Environment.NewLine}" +
-                    $"Source File: {Path.GetFileName(inputFile)}{Environment.NewLine}" +
-                    $"Total Worksheets: {totalWorksheets}{Environment.NewLine}" +
-                    $"Total Rows (across all sheets): {totalRows}{Environment.NewLine}" +
-                    $"Total Columns (across all sheets): {totalColumns}{Environment.NewLine}" +
-                    $"Total Cells (approximate): {totalCells}{Environment.NewLine}" +
-                    $"CSV files generated in: {outputFolder}{Environment.NewLine}" +
-                    $"Generation Time: {DateTime.Now}{Environment.NewLine}";
+                string outputDir = args.Length == 2 ? args[1] : Path.GetDirectoryName(Path.GetFullPath(inputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Console.WriteLine($"Output directory \"{outputDir}\" does not exist. Creating it.");
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Write summary to a text file
-                string summaryFilePath = Path.Combine(outputFolder, "WorkbookSummary.txt");
-                File.WriteAllText(summaryFilePath, summaryContent);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+                Worksheet sheet = workbook.Worksheets[0]; // Process first worksheet only
 
-                Console.WriteLine("Conversion to CSV completed.");
-                Console.WriteLine("Summary statistics written to: " + summaryFilePath);
+                // Prepare CSV output path
+                string csvFileName = Path.GetFileNameWithoutExtension(inputPath) + ".csv";
+                string csvPath = Path.Combine(outputDir, csvFileName);
+
+                // Save as CSV using TxtSaveOptions with comma separator
+                TxtSaveOptions csvOptions = new TxtSaveOptions
+                {
+                    Separator = ',',               // Use comma as delimiter
+                    Encoding = System.Text.Encoding.UTF8,
+                    ExportAllSheets = false,      // Export only the active sheet
+                    KeepSeparatorsForBlankRow = false,
+                    TrimLeadingBlankRowAndColumn = true
+                };
+                workbook.Save(csvPath, csvOptions);
+                Console.WriteLine($"Workbook saved as CSV to \"{csvPath}\".");
+
+                // Generate summary statistics
+                SummaryStatistics stats = ComputeSummary(sheet);
+                string summaryPath = Path.Combine(outputDir, Path.GetFileNameWithoutExtension(inputPath) + "_summary.txt");
+                WriteSummary(stats, summaryPath);
+                Console.WriteLine($"Summary statistics written to \"{summaryPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine("An unexpected error occurred:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        private class SummaryStatistics
+        {
+            public int TotalRows { get; set; }
+            public int TotalColumns { get; set; }
+            public int NonEmptyCellCount { get; set; }
+            public int NumericCellCount { get; set; }
+            public double NumericSum { get; set; }
+            public double NumericAverage => NumericCellCount == 0 ? 0 : NumericSum / NumericCellCount;
+            public Dictionary<int, ColumnStats> PerColumnStats { get; } = new Dictionary<int, ColumnStats>();
+        }
+
+        /// <summary>
+        /// Statistics for a single column.
+        /// </summary>
+        private class ColumnStats
+        {
+            public int NumericCount { get; set; }
+            public double Sum { get; set; }
+            public double Average => NumericCount == 0 ? 0 : Sum / NumericCount;
+        }
+
+        /// <summary>
+        /// Computes summary statistics for the given worksheet.
+        /// </summary>
+        private static SummaryStatistics ComputeSummary(Worksheet sheet)
+        {
+            SummaryStatistics stats = new SummaryStatistics();
+
+            Cells cells = sheet.Cells;
+            int maxRow = cells.MaxDataRow;      // Zero‑based index of last row with data
+            int maxCol = cells.MaxDataColumn;   // Zero‑based index of last column with data
+
+            stats.TotalRows = maxRow + 1;
+            stats.TotalColumns = maxCol + 1;
+
+            for (int row = 0; row <= maxRow; row++)
+            {
+                for (int col = 0; col <= maxCol; col++)
+                {
+                    Cell cell = cells[row, col];
+                    if (cell == null || cell.Type == CellValueType.IsNull)
+                        continue;
+
+                    stats.NonEmptyCellCount++;
+
+                    if (cell.Type == CellValueType.IsNumeric)
+                    {
+                        double val = cell.DoubleValue;
+                        stats.NumericCellCount++;
+                        stats.NumericSum += val;
+
+                        if (!stats.PerColumnStats.TryGetValue(col, out ColumnStats colStat))
+                        {
+                            colStat = new ColumnStats();
+                            stats.PerColumnStats[col] = colStat;
+                        }
+
+                        colStat.NumericCount++;
+                        colStat.Sum += val;
+                    }
+                }
+            }
+
+            return stats;
+        }
+
+        /// <summary>
+        /// Writes the computed statistics to a text file.
+        /// </summary>
+        private static void WriteSummary(SummaryStatistics stats, string filePath)
+        {
+            using (StreamWriter writer = new StreamWriter(filePath, false, System.Text.Encoding.UTF8))
+            {
+                writer.WriteLine("=== Worksheet Summary Statistics ===");
+                writer.WriteLine($"Total Rows (including empty trailing rows): {stats.TotalRows}");
+                writer.WriteLine($"Total Columns (including empty trailing columns): {stats.TotalColumns}");
+                writer.WriteLine($"Non‑empty Cells: {stats.NonEmptyCellCount}");
+                writer.WriteLine($"Numeric Cells: {stats.NumericCellCount}");
+                writer.WriteLine($"Sum of Numeric Values: {stats.NumericSum.ToString(CultureInfo.InvariantCulture)}");
+                writer.WriteLine($"Average of Numeric Values: {stats.NumericAverage.ToString(CultureInfo.InvariantCulture)}");
+                writer.WriteLine();
+                writer.WriteLine("--- Per‑Column Numeric Statistics ---");
+                writer.WriteLine("ColumnIndex\tNumericCount\tSum\tAverage");
+                foreach (var kvp in stats.PerColumnStats)
+                {
+                    int colIndex = kvp.Key;
+                    ColumnStats colStat = kvp.Value;
+                    writer.WriteLine($"{colIndex}\t{colStat.NumericCount}\t{colStat.Sum.ToString(CultureInfo.InvariantCulture)}\t{colStat.Average.ToString(CultureInfo.InvariantCulture)}");
+                }
             }
         }
     }

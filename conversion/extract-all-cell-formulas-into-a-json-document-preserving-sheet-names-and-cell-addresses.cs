@@ -1,6 +1,6 @@
-// Title: Extract all Excel cell formulas to a JSON file while preserving sheet names and A1 addresses using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells extract workbook formulas to JSON with sheet names | How to export Excel formulas as JSON using Aspose.Cells .NET | Save cell formulas with addresses to a JSON file in C# | Aspose.Cells iterate used range and retrieve formulas for each worksheet | Serialize extracted formulas to indented JSON using System.Text.Json | Extract formulas from a password‑protected Excel workbook with Aspose.Cells
-// Tags: extract Excel formulas to JSON Aspose.Cells | Aspose.Cells get cell formula C# | serialize workbook formulas System.Text.Json | iterate used range cells Aspose.Cells | map sheet name to cell address Aspose.Cells | export workbook formulas without password Aspose.Cells
+// Title: Extract Excel cell formulas with addresses to a JSON file using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells how to export all worksheet formulas to JSON | extract cell address and formula from an Excel workbook using Aspose.Cells | save Excel formulas as a JSON document with sheet names in .NET | iterate through worksheets and collect formulas with Aspose.Cells API | convert Excel workbook formulas to JSON using System.Text.Json in C#
+// Tags: Aspose.Cells formula extraction JSON | C# iterate cells with IsFormula | System.Text.Json workbook formula serialization | preserve worksheet names in formula export | collect cell address and formula Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,87 +8,91 @@ using System.IO;
 using System.Text.Json;
 using Aspose.Cells;
 
-namespace ExtractFormulasApp
+namespace ExtractFormulasToJson
 {
-    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet's used range, captures non‑empty formulas keyed by their A1 address, groups them by sheet name, and writes the resulting dictionary to a formatted JSON file using System.Text.Json, with error handling for Aspose.Cells‑specific and general exceptions.
-    class ExtractFormulasToJson
+    // Simple DTO to hold address and formula
+    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its populated cells, captures cells where IsFormula is true, records the cell address and raw formula in a DTO, groups the results by sheet name in a dictionary, and then serializes the dictionary to an indented JSON file using System.Text.Json.
+    public class CellFormulaInfo
+    {
+        public string Address { get; set; }
+        public string Formula { get; set; }
+    }
+
+    class Program
     {
         static void Main(string[] args)
         {
-            // Path to the source Excel file
-            string excelPath = "input.xlsx";
-
-            // Path to the output JSON file
-            string jsonPath = "formulas.json";
-
-            // Verify that the input file exists
-            if (!File.Exists(excelPath))
+            // Expect the first argument to be the path of the input workbook.
+            // If not provided, show usage and exit.
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The file \"{excelPath}\" was not found.");
+                Console.WriteLine("Usage: ExtractFormulasToJson <input-workbook-path> [output-json-path]");
+                return;
+            }
+
+            string inputPath = args[0];
+            string outputPath = args.Length > 1 ? args[1] : "formulas.json";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
                 return;
             }
 
             try
             {
-                // Load the workbook (no password supplied)
-                var loadOptions = new LoadOptions(); // default options
-                Workbook workbook = new Workbook(excelPath, loadOptions);
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
 
-                // Dictionary to hold sheet name -> (cell address -> formula) mappings
-                var workbookFormulas = new Dictionary<string, Dictionary<string, string>>();
+                // Prepare the container: sheet name -> list of formulas
+                var workbookFormulas = new Dictionary<string, List<CellFormulaInfo>>(StringComparer.OrdinalIgnoreCase);
 
                 // Iterate through each worksheet
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Dictionary for the current sheet's formulas
-                    var sheetFormulas = new Dictionary<string, string>();
+                    string sheetName = sheet.Name;
+                    var formulasInSheet = new List<CellFormulaInfo>();
 
-                    // Get the used range of the sheet to limit iteration
-                    Cells cells = sheet.Cells;
-                    int maxRow = cells.MaxDataRow;
-                    int maxColumn = cells.MaxDataColumn;
-
-                    // Loop through all cells in the used range
-                    for (int row = 0; row <= maxRow; row++)
+                    // Iterate through all cells in the sheet
+                    // Using the Cells collection enumerator is efficient because it only visits cells that have data.
+                    foreach (Cell cell in sheet.Cells)
                     {
-                        for (int col = 0; col <= maxColumn; col++)
+                        // Check if the cell actually contains a formula.
+                        // The IsFormula property is true for cells that have a formula string (including "=" prefix).
+                        if (cell.IsFormula)
                         {
-                            Cell cell = cells[row, col];
-                            // Check if the cell contains a formula
-                            if (!string.IsNullOrEmpty(cell.Formula))
+                            formulasInSheet.Add(new CellFormulaInfo
                             {
-                                // Use the cell's name (e.g., "A1") as the key
-                                string address = cell.Name;
-                                sheetFormulas[address] = cell.Formula;
-                            }
+                                Address = cell.Name, // e.g., "A1"
+                                Formula = cell.Formula // the raw formula string, e.g., "=SUM(B2:B5)"
+                            });
                         }
                     }
 
-                    // Add the sheet's formulas to the main dictionary if any formulas exist
-                    if (sheetFormulas.Count > 0)
+                    // Only add the sheet entry if we found at least one formula.
+                    if (formulasInSheet.Count > 0)
                     {
-                        workbookFormulas[sheet.Name] = sheetFormulas;
+                        workbookFormulas[sheetName] = formulasInSheet;
                     }
                 }
 
-                // Serialize the dictionary to JSON with indentation for readability
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                string jsonString = JsonSerializer.Serialize(workbookFormulas, jsonOptions);
+                // Serialize the dictionary to JSON with indentation for readability.
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                };
+                string jsonOutput = JsonSerializer.Serialize(workbookFormulas, jsonOptions);
 
-                // Write the JSON string to the output file
-                File.WriteAllText(jsonPath, jsonString);
-
-                Console.WriteLine($"Formulas extracted to {jsonPath}");
-            }
-            catch (CellsException ex)
-            {
-                // Handles Aspose.Cells specific errors (e.g., password protection)
-                Console.WriteLine($"Aspose.Cells error: {ex.Message}");
+                // Write JSON to the output file.
+                File.WriteAllText(outputPath, jsonOutput);
+                Console.WriteLine($"Successfully extracted formulas to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                // Handles any other unexpected errors
-                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                // Catch any unexpected errors and display them.
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

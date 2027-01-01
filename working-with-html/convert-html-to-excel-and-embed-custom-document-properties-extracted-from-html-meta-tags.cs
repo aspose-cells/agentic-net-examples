@@ -1,95 +1,125 @@
-// Title: Convert an HTML file to an Excel workbook and embed HTML meta tag values as custom document properties using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells load HTML from string and save as XLSX with custom properties | How to read meta tags from an HTML file and add them to an Excel workbook's custom document properties in .NET | Aspose.Cells HtmlLoadOptions example for extracting meta information and storing it in workbook properties | Convert HTML to Excel while preserving meta data as custom properties using C# | Using regex to parse HTML meta tags and set Workbook.CustomDocumentProperties in Aspose.Cells
-// Tags: Aspose.Cells HtmlLoadOptions load HTML string | Workbook.CustomDocumentProperties add meta tag values | C# regex extract HTML meta name content | HTML to XLSX conversion with custom properties | Save workbook as Xlsx using Aspose.Cells
+// Title: Convert an HTML file to Excel (.xlsx) and transfer HTML meta tag values into custom document properties using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells convert HTML to XLSX while preserving meta tag data | How to read <meta> tags from an HTML file and add them as custom document properties in an Excel workbook using Aspose.Cells | Aspose.Cells HtmlLoadOptions example for extracting meta information and saving as .xlsx | Create Excel file from HTML and embed custom properties from meta name attributes in .NET | Command line tool to convert HTML to Excel and map meta tags to workbook custom properties
+// Tags: initializing workbook from HTML with Aspose.Cells | embedding HTML meta tags as custom workbook properties | C# regular expression for meta tag parsing | saving workbook as Xlsx with Aspose.Cells | error handling for file path validation in C#
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The sample reads an HTML file, extracts <meta> name/content pairs with a regular expression, loads the HTML into an Aspose.Cells Workbook via HtmlLoadOptions, adds each pair as a custom document property, and saves the result as an .xlsx workbook.
-class HtmlToExcelWithCustomProperties
+namespace HtmlToExcelWithProperties
 {
-    static void Main(string[] args)
+    // The example loads an HTML file into an Aspose.Cells Workbook using HtmlLoadOptions, extracts <meta> tags (name or property) with a C# regular expression, adds each tag as a custom document property (replacing any existing entry), and saves the workbook as an .xlsx file. It supports optional command‑line output paths, creates missing directories, and includes basic error handling.
+    class Program
     {
-        try
+        /// <param name="args">
+        /// args[0] - Path to the source HTML file.
+        /// args[1] - (Optional) Path to the output Excel file. If omitted, the output will be created in the same folder as the source with the same name and .xlsx extension.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Input HTML file path
-            string htmlPath = @"C:\Input\sample.html";
-
-            // Output Excel file path
-            string excelPath = @"C:\Output\sample.xlsx";
-
-            // Verify input file exists
-            if (!File.Exists(htmlPath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Input HTML file not found: {htmlPath}");
+                Console.WriteLine("Usage: HtmlToExcelWithProperties <sourceHtmlPath> [outputExcelPath]");
                 return;
             }
 
-            // Ensure output directory exists
-            string outputDir = Path.GetDirectoryName(excelPath);
-            if (!Directory.Exists(outputDir))
-                Directory.CreateDirectory(outputDir);
-
-            // Load HTML content
-            string htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
-
-            // Parse HTML to extract meta tags (name/content)
-            var metaProperties = ExtractMetaProperties(htmlContent);
-
-            // Load HTML into Aspose.Cells workbook
-            var loadOptions = new HtmlLoadOptions();
-            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(htmlContent)))
+            string htmlPath = args[0];
+            if (!File.Exists(htmlPath))
             {
-                Workbook workbook = new Workbook(stream, loadOptions);
+                Console.WriteLine($"Error: HTML file not found at '{htmlPath}'.");
+                return;
+            }
 
-                // Add extracted meta tags as custom document properties
-                foreach (var kvp in metaProperties)
+            string outputPath;
+            if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
+            {
+                outputPath = args[1];
+            }
+            else
+            {
+                string directory = Path.GetDirectoryName(htmlPath) ?? Directory.GetCurrentDirectory();
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(htmlPath);
+                outputPath = Path.Combine(directory, fileNameWithoutExt + ".xlsx");
+            }
+
+            // Ensure the output directory exists
+            try
+            {
+                string outDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
                 {
-                    if (workbook.CustomDocumentProperties.Contains(kvp.Key))
-                        workbook.CustomDocumentProperties[kvp.Key].Value = kvp.Value;
-                    else
-                        workbook.CustomDocumentProperties.Add(kvp.Key, kvp.Value);
+                    Directory.CreateDirectory(outDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.WriteLine("Failed to create output directory:");
+                Console.WriteLine(dirEx.Message);
+                return;
+            }
+
+            try
+            {
+                // Load HTML into a workbook using HtmlLoadOptions
+                HtmlLoadOptions loadOptions = new HtmlLoadOptions();
+                Workbook workbook = new Workbook(htmlPath, loadOptions);
+
+                // Read HTML content safely
+                string htmlContent;
+                try
+                {
+                    htmlContent = File.ReadAllText(htmlPath);
+                }
+                catch (Exception readEx)
+                {
+                    Console.WriteLine("Failed to read HTML file:");
+                    Console.WriteLine(readEx.Message);
+                    return;
                 }
 
-                // Save the workbook to Excel format
-                workbook.Save(excelPath, SaveFormat.Xlsx);
+                // Regex to extract meta tags with name/property attributes
+                var metaTagPattern = new Regex(
+                    @"<meta\s+(?:name|property)\s*=\s*[""'](?<name>[^""']+)[""']\s+content\s*=\s*[""'](?<content>[^""']*)[""']\s*/?>",
+                    RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+                MatchCollection matches = metaTagPattern.Matches(htmlContent);
+                if (matches.Count == 0)
+                {
+                    Console.WriteLine("No meta tags with name/property attributes were found in the HTML.");
+                }
+                else
+                {
+                    foreach (Match match in matches)
+                    {
+                        string propName = match.Groups["name"].Value.Trim();
+                        string propValue = match.Groups["content"].Value.Trim();
+
+                        if (string.IsNullOrEmpty(propName))
+                            continue;
+
+                        // Remove existing property with the same name, if any
+                        if (workbook.CustomDocumentProperties[propName] != null)
+                        {
+                            workbook.CustomDocumentProperties.Remove(propName);
+                        }
+
+                        // Add the new custom document property
+                        workbook.CustomDocumentProperties.Add(propName, propValue);
+                        Console.WriteLine($"Added custom document property: {propName} = {propValue}");
+                    }
+                }
+
+                // Save the workbook as Excel
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"HTML successfully converted to Excel. Output saved at: {outputPath}");
             }
-
-            Console.WriteLine($"Excel file created successfully at: {excelPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    /// <param name="html">The raw HTML string.</param>
-    /// <returns>A dictionary of meta name => content.</returns>
-    private static Dictionary<string, string> ExtractMetaProperties(string html)
-    {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        // Regex to match <meta ... name="..." ... content="..." ...>
-        string pattern = @"<meta\s+[^>]*?(?:name\s*=\s*[""'](?<name>[^""']+)[""']|content\s*=\s*[""'](?<content>[^""']+)[""'])(?:\s+[^>]*?(?:name\s*=\s*[""'](?<name2>[^""']+)[""']|content\s*=\s*[""'](?<content2>[^""']+)[""']))?[^>]*?>";
-        foreach (Match match in Regex.Matches(html, pattern, RegexOptions.IgnoreCase | RegexOptions.Singleline))
-        {
-            string name = match.Groups["name"].Success ? match.Groups["name"].Value :
-                          match.Groups["name2"].Success ? match.Groups["name2"].Value : null;
-            string content = match.Groups["content"].Success ? match.Groups["content"].Value :
-                             match.Groups["content2"].Success ? match.Groups["content2"].Value : null;
-
-            if (!string.IsNullOrWhiteSpace(name) && content != null)
+            catch (Exception ex)
             {
-                name = name.Trim();
-                content = content.Trim();
-                result[name] = content; // later values overwrite earlier ones
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        return result;
     }
 }

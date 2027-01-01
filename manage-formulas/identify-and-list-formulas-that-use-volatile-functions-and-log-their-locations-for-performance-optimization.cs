@@ -1,122 +1,165 @@
-// Title: Identify and export volatile Excel formulas with their sheet‑cell addresses using Aspose.Cells for .NET
-// Common Searches: C# code to list cells that contain volatile functions like NOW or RAND using Aspose.Cells | how to generate a report of volatile formulas in an .xlsx workbook with Aspose.Cells .NET | scan an Excel workbook for volatile formulas and save sheet!cell locations to a text file in C# | Aspose.Cells find and log volatile functions for performance optimization in .NET applications | enumerate cells with volatile Excel formulas and export their addresses using the Aspose.Cells API
-// Tags: volatile formula detection with Aspose.Cells | export volatile formula locations to text file | scan workbook for volatile functions C# | Aspose.Cells performance optimization of formulas | list sheet cell addresses of volatile Excel functions
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
 namespace VolatileFormulaScanner
 {
-    // The example loads an Excel workbook with Aspose.Cells, iterates each worksheet's used range, checks every formula cell against a predefined list of volatile functions (e.g., NOW, RAND, OFFSET), records matching cells as "SheetName!CellAddress", prints the locations to the console, and writes them to a text report for performance analysis.
     class Program
     {
-        // List of volatile functions in Excel (case‑insensitive)
-        private static readonly string[] VolatileFunctions = new[]
-        {
-            "NOW()", "TODAY()", "RAND()", "RANDBETWEEN()", "OFFSET()", "INDIRECT()", "INFO()", "CELL()", "GETPIVOTDATA()", "RTD()", "AREAS()", "CHOOSE()", "HYPERLINK()",
-            "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "INFO", "CELL", "GETPIVOTDATA", "RTD", "AREAS", "CHOOSE", "HYPERLINK"
-        };
-
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects the first command‑line argument to be the path of the Excel workbook to analyse.
+        /// If no argument is supplied, the program looks for "input.xlsx" in the current directory.
+        /// </summary>
         static void Main(string[] args)
         {
+            // -----------------------------------------------------------------
+            // 1. Resolve input file
+            // -----------------------------------------------------------------
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            // -----------------------------------------------------------------
+            // 2. Load workbook
+            // -----------------------------------------------------------------
+            Workbook workbook;
             try
             {
-                // Path to the Excel file to be analyzed
-                string inputPath = "input.xlsx";
+                workbook = new Workbook(inputPath);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+            // -----------------------------------------------------------------
+            // 3. Scan all worksheets for volatile formulas
+            // -----------------------------------------------------------------
+            var volatileFormulas = new List<VolatileFormulaInfo>();
 
-                // Load the workbook (using Aspose.Cells)
-                Workbook workbook;
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception loadEx)
-                {
-                    Console.WriteLine($"Failed to load workbook: {loadEx.Message}");
-                    return;
-                }
-
-                // Collection to store locations of volatile formulas
-                List<string> volatileFormulaLocations = new List<string>();
-
-                // Iterate through each worksheet
+            try
+            {
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Get the used range of the worksheet to limit iteration
-                    AsposeRange usedRange = sheet.Cells.MaxDisplayRange;
+                    Cells cells = sheet.Cells;
 
-                    // If the worksheet is empty, skip it
-                    if (usedRange == null || usedRange.RowCount == 0 || usedRange.ColumnCount == 0)
-                        continue;
-
-                    int startRow = usedRange.FirstRow;
-                    int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                    int startCol = usedRange.FirstColumn;
-                    int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                    // Iterate through each cell in the used range
-                    for (int row = startRow; row <= endRow; row++)
+                    // Iterate only over cells that actually contain a formula
+                    foreach (Cell cell in cells)
                     {
-                        for (int col = startCol; col <= endCol; col++)
+                        if (!cell.IsFormula) continue;
+
+                        string formula = cell.Formula ?? string.Empty;
+                        var volatileFuncs = GetVolatileFunctionNames(formula).ToList();
+
+                        if (volatileFuncs.Count > 0)
                         {
-                            Cell cell = sheet.Cells[row, col];
-
-                            // Check if the cell contains a formula
-                            if (cell.IsFormula)
+                            volatileFormulas.Add(new VolatileFormulaInfo
                             {
-                                string formula = cell.Formula;
-
-                                // Simple detection: check if any volatile function name appears in the formula string (case‑insensitive)
-                                foreach (string volatileFunc in VolatileFunctions)
-                                {
-                                    if (formula.IndexOf(volatileFunc, StringComparison.OrdinalIgnoreCase) >= 0)
-                                    {
-                                        // Record the location: SheetName!CellName
-                                        string location = $"{sheet.Name}!{cell.Name}";
-                                        volatileFormulaLocations.Add(location);
-                                        // No need to check other volatile functions for this cell
-                                        break;
-                                    }
-                                }
-                            }
+                                SheetName = sheet.Name,
+                                CellName = cell.Name,          // e.g. "B5"
+                                Formula = formula,
+                                VolatileFunctions = volatileFuncs
+                            });
                         }
                     }
-                }
-
-                // Output the results
-                Console.WriteLine("Volatile formulas found at the following locations:");
-                foreach (string loc in volatileFormulaLocations)
-                {
-                    Console.WriteLine(loc);
-                }
-
-                // Optionally, write the locations to a text file for further analysis
-                string outputPath = "VolatileFormulasReport.txt";
-                try
-                {
-                    File.WriteAllLines(outputPath, volatileFormulaLocations);
-                    Console.WriteLine($"Report saved to: {outputPath}");
-                }
-                catch (Exception writeEx)
-                {
-                    Console.WriteLine($"Failed to write report: {writeEx.Message}");
                 }
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.Error.WriteLine($"Error while scanning formulas: {ex.Message}");
+                return;
             }
+
+            // -----------------------------------------------------------------
+            // 4. Output results
+            // -----------------------------------------------------------------
+            if (volatileFormulas.Count == 0)
+            {
+                Console.WriteLine("No volatile formulas were found in the workbook.");
+                return;
+            }
+
+            Console.WriteLine("Volatile formulas detected:");
+            Console.WriteLine(new string('=', 80));
+
+            foreach (var info in volatileFormulas)
+            {
+                Console.WriteLine($"Sheet   : {info.SheetName}");
+                Console.WriteLine($"Cell    : {info.CellName}");
+                Console.WriteLine($"Formula : {info.Formula}");
+                Console.WriteLine($"Volatile Functions : {string.Join(", ", info.VolatileFunctions)}");
+                Console.WriteLine(new string('-', 80));
+            }
+
+            // Optional: write to a log file in the same folder as the input workbook
+            string logPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(inputPath)) ?? "", "VolatileFormulasLog.txt");
+            try
+            {
+                using (StreamWriter writer = new StreamWriter(logPath, false))
+                {
+                    writer.WriteLine("Volatile formulas report");
+                    writer.WriteLine($"Generated on: {DateTime.Now}");
+                    writer.WriteLine(new string('=', 80));
+
+                    foreach (var info in volatileFormulas)
+                    {
+                        writer.WriteLine($"Sheet   : {info.SheetName}");
+                        writer.WriteLine($"Cell    : {info.CellName}");
+                        writer.WriteLine($"Formula : {info.Formula}");
+                        writer.WriteLine($"Volatile Functions : {string.Join(", ", info.VolatileFunctions)}");
+                        writer.WriteLine(new string('-', 80));
+                    }
+                }
+
+                Console.WriteLine($"Report written to \"{logPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to write log file: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Extracts the names of volatile functions used in a formula.
+        /// The method performs a simple case‑insensitive search based on a known list of volatile functions.
+        /// </summary>
+        private static IEnumerable<string> GetVolatileFunctionNames(string formula)
+        {
+            if (string.IsNullOrEmpty(formula))
+                yield break;
+
+            string[] knownVolatile = new[]
+            {
+                "NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT",
+                "INFO", "CELL", "AREAS", "ERROR.TYPE", "GET.CELL"
+            };
+
+            string formulaUpper = formula.ToUpperInvariant();
+
+            foreach (string func in knownVolatile)
+            {
+                if (formulaUpper.Contains(func + "("))
+                    yield return func;
+            }
+        }
+
+        /// <summary>
+        /// Simple DTO to hold information about a volatile formula.
+        /// </summary>
+        private class VolatileFormulaInfo
+        {
+            public string SheetName { get; set; } = string.Empty;
+            public string CellName { get; set; } = string.Empty;
+            public string Formula { get; set; } = string.Empty;
+            public List<string> VolatileFunctions { get; set; } = new List<string>();
         }
     }
 }

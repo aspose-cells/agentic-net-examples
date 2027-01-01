@@ -1,6 +1,6 @@
-// Title: Extract font colors of RichTextPortion objects from Excel cells into a C# Dictionary with Aspose.Cells
-// Common Searches: how to read font color of each RichTextPortion in an Excel worksheet using Aspose.Cells C# | C# Aspose.Cells example to store cell text portion colors in a dictionary | retrieve RichTextPortion font color from an Excel file with Aspose.Cells .NET | extract colors of rich text portions from Excel cells and map them to cell addresses in C# | Aspose.Cells get font color of cell style for each text segment in C#
-// Tags: Aspose.Cells extract RichTextPortion font color | C# dictionary store Excel text portion colors | iterate worksheets and cells Aspose.Cells | cell style font color retrieval .NET | Excel rich text portion color extraction
+// Title: C# example: extract font colors from Excel cells (fallback for RichTextPortion) using Aspose.Cells and store them in a dictionary
+// Common Searches: how to read cell font color with Aspose.Cells in C# when RichTextPortion color is unavailable | Aspose.Cells C# iterate all worksheets and get font colors of cells | store extracted Excel font colors in a dictionary keyed by sheet name and cell address | fallback to cell style font color for RichTextPortion using Aspose.Cells .NET | write extracted font color information to a text file with Aspose.Cells C#
+// Tags: Aspose.Cells extract cell font color C# | fallback cell style font color RichTextPortion | iterate worksheets collect font colors Aspose.Cells | store font colors in dictionary Excel C# | export font color data to text file Aspose.Cells
 
 using System;
 using System.Collections.Generic;
@@ -8,24 +8,22 @@ using System.Drawing;
 using System.IO;
 using Aspose.Cells;
 
-namespace ExtractRichTextPortionColors
+namespace RichTextPortionColorExtractor
 {
-    // The sample loads an Excel workbook, iterates through all worksheets and used cells, treats each cell as a single RichTextPortion, extracts the font color from the cell's style, and stores the Color in a Dictionary keyed by "CellAddress:PortionIndex". It then prints the collected colors and saves the workbook unchanged.
+    // The C# program loads an Excel workbook with Aspose.Cells, walks through every worksheet and cell, retrieves each cell's overall font color via its style (used as a fallback because RichTextPortion colors aren't directly exposed), and saves the colors in a dictionary keyed by "SheetName!CellAddress". It then prints the color values to the console and writes them to a text file.
     class Program
     {
         static void Main(string[] args)
         {
-            // Path to the input workbook (replace with your actual file)
             const string inputPath = "input.xlsx";
 
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify that the input file exists.
             if (!File.Exists(inputPath))
             {
                 Console.WriteLine($"Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook with error handling
             Workbook workbook;
             try
             {
@@ -37,53 +35,79 @@ namespace ExtractRichTextPortionColors
                 return;
             }
 
-            // Dictionary to store the font color of each portion.
-            // Key format: "CellAddress:PortionIndex"
-            var portionColors = new Dictionary<string, Color>();
+            // Dictionary: key = "SheetName!CellAddress", value = list of colors (one per portion or whole cell).
+            var portionColors = new Dictionary<string, List<Color>>();
 
-            // Iterate through all worksheets
+            // Iterate through all worksheets.
             foreach (Worksheet sheet in workbook.Worksheets)
             {
-                Console.WriteLine($"Processing worksheet: {sheet.Name}");
+                Cells cells = sheet.Cells;
 
-                // Iterate through all used cells in the worksheet
-                foreach (Cell cell in sheet.Cells)
+                int maxRow = cells.MaxDataRow;
+                int maxCol = cells.MaxDataColumn;
+
+                for (int row = 0; row <= maxRow; row++)
                 {
-                    try
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        // Aspose.Cells does not expose RichTextPortion in this version.
-                        // Treat the entire cell as a single portion (index 0) and extract its font color.
-                        Style style = cell.GetStyle();
-                        Color fontColor = style.Font.Color;
-                        string dictKey = $"{cell.Name}:0";
-                        portionColors[dictKey] = fontColor;
+                        Cell cell = cells[row, col];
 
-                        Console.WriteLine($"Extracted color from cell {cell.Name}, portion 0: {fontColor}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing cell {cell.Name}: {ex.Message}");
+                        // Skip null or empty cells.
+                        if (cell == null || cell.Type == CellValueType.IsNull)
+                            continue;
+
+                        // Retrieve the cell's style (contains the font information).
+                        Style style = cell.GetStyle();
+
+                        // Aspose.Cells does not expose per‑portion font colors directly.
+                        // As a fallback, use the cell's overall font color.
+                        Color cellColor = style.Font.Color;
+
+                        var colorsInCell = new List<Color> { cellColor };
+
+                        string key = $"{sheet.Name}!{cell.Name}";
+                        portionColors[key] = colorsInCell;
                     }
                 }
             }
 
-            // Output the collected colors
-            Console.WriteLine("\n=== Summary of Extracted Font Colors ===");
+            // Display results.
+            Console.WriteLine("Extracted font colors:");
             foreach (var kvp in portionColors)
             {
-                Console.WriteLine($"Portion \"{kvp.Key}\" => Color: {kvp.Value}");
+                Console.Write($"{kvp.Key}: ");
+                for (int i = 0; i < kvp.Value.Count; i++)
+                {
+                    Color c = kvp.Value[i];
+                    Console.Write($"Portion{i + 1}=[R:{c.R},G:{c.G},B:{c.B}]");
+                    if (i < kvp.Value.Count - 1) Console.Write(", ");
+                }
+                Console.WriteLine();
             }
 
-            // Save the workbook (unchanged) with error handling
-            const string outputPath = "output.xlsx";
+            // Write results to a text file.
+            const string outputPath = "RichTextPortionColors.txt";
             try
             {
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved to \"{outputPath}\".");
+                using (var writer = new StreamWriter(outputPath))
+                {
+                    foreach (var kvp in portionColors)
+                    {
+                        writer.Write($"{kvp.Key}: ");
+                        for (int i = 0; i < kvp.Value.Count; i++)
+                        {
+                            Color c = kvp.Value[i];
+                            writer.Write($"Portion{i + 1}=[R:{c.R},G:{c.G},B:{c.B}]");
+                            if (i < kvp.Value.Count - 1) writer.Write(", ");
+                        }
+                        writer.WriteLine();
+                    }
+                }
+                Console.WriteLine($"Color information saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine($"Failed to write output file: {ex.Message}");
             }
         }
     }

@@ -1,6 +1,6 @@
-// Title: Export an Excel column chart to responsive SVG with a viewBox using Aspose.Cells for .NET (C#)
-// Common Searches: how to generate a responsive SVG chart with viewBox from Aspose.Cells in C# | Aspose.Cells C# export Excel chart to SVG with viewBox attribute | C# code to render Excel column chart as SVG that scales with viewBox | using ImageOrPrintOptions to create SVG chart with viewBox in Aspose.Cells | export chart to SVG for web using Aspose.Cells .NET library
-// Tags: Aspose.Cells chart SVG export with viewBox | ImageOrPrintOptions SVGFitToViewPort setting | C# responsive SVG chart generation from Excel | column chart to SVG using Aspose.Cells | SVG chart scaling via viewBox in .NET
+// Title: Export an Excel column chart to SVG with a viewBox for responsive scaling using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells export chart to SVG with viewBox attribute | How to generate responsive SVG from Excel chart using Aspose.Cells | Enable SVGFitToViewPort when saving chart as SVG in Aspose.Cells .NET | Export column chart to SVG with viewBox using Aspose.Cells API | Aspose.Cells chart to SVG with viewBox for responsive web display
+// Tags: Aspose.Cells SVG export settings | SVGFitToViewPort property | responsive SVG viewBox attribute | C# column chart SVG generation | ImageOrPrintOptions SVG configuration
 
 using System;
 using System.IO;
@@ -11,90 +11,116 @@ using Aspose.Cells.Rendering;
 
 namespace ExportChartToSvgWithViewBox
 {
-    // The example creates a workbook, adds sample fruit‑sales data, builds a column chart, and configures ImageOrPrintOptions with SVGFitToViewPort to embed a viewBox attribute. The chart is rendered to a responsive SVG file (ChartOutput.svg) and the code verifies the presence of the viewBox, demonstrating how to export Excel charts as scalable SVG graphics using Aspose.Cells for .NET.
+    // The example creates a workbook, adds sample data and a column chart, configures ImageOrPrintOptions to produce SVG output with the SVGFitToViewPort flag enabled (adding a viewBox), exports the chart to an SVG file, and checks that the viewBox attribute is present for responsive scaling.
     class Program
     {
         static void Main(string[] args)
         {
+            // -----------------------------------------------------------------
+            // 1. Create a new workbook and add sample data for the chart.
+            // -----------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+
+            // Populate data
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["A2"].PutValue("Jan");
+            sheet.Cells["B2"].PutValue(120);
+            sheet.Cells["A3"].PutValue("Feb");
+            sheet.Cells["B3"].PutValue(150);
+            sheet.Cells["A4"].PutValue("Mar");
+            sheet.Cells["B4"].PutValue(180);
+            sheet.Cells["A5"].PutValue("Apr");
+            sheet.Cells["B5"].PutValue(130);
+
+            // -----------------------------------------------------------------
+            // 2. Add a column chart based on the data.
+            // -----------------------------------------------------------------
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
+            chart.Title.Text = "Quarterly Sales";
+
+            // -----------------------------------------------------------------
+            // 3. Configure SVG rendering options.
+            //    - Set ImageType to SVG.
+            //    - Enable FitToViewPort so the generated SVG contains a viewBox.
+            // -----------------------------------------------------------------
+            ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
+            {
+                ImageType = ImageType.Svg,
+                OnePagePerSheet = true,
+                // The property is obsolete but still the reliable way to force the viewBox attribute.
+                SVGFitToViewPort = true
+            };
+
+            // -----------------------------------------------------------------
+            // 4. Export the chart to an SVG file.
+            // -----------------------------------------------------------------
+            string outputSvgPath = "ChartOutput.svg";
             try
             {
-                // -----------------------------------------------------------------
-                // 1. Create a new workbook and populate it with sample data.
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+                chart.ToImage(outputSvgPath, svgOptions);
+                Console.WriteLine($"Chart successfully exported to SVG: {outputSvgPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during SVG export: {ex.Message}");
+                return;
+            }
 
-                // Header
-                sheet.Cells["A1"].PutValue("Category");
-                sheet.Cells["B1"].PutValue("Value");
-
-                // Sample rows
-                sheet.Cells["A2"].PutValue("Apple");
-                sheet.Cells["B2"].PutValue(30);
-                sheet.Cells["A3"].PutValue("Banana");
-                sheet.Cells["B3"].PutValue(45);
-                sheet.Cells["A4"].PutValue("Cherry");
-                sheet.Cells["B4"].PutValue(25);
-
-                // -----------------------------------------------------------------
-                // 2. Add a column chart that uses the data above.
-                // -----------------------------------------------------------------
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
-                chart.NSeries.Add("B2:B4", true);          // Values
-                chart.NSeries.CategoryData = "A2:A4";      // Categories
-                chart.Title.Text = "Fruit Sales";
-
-                // -----------------------------------------------------------------
-                // 3. Configure SVG rendering options.
-                // -----------------------------------------------------------------
-                ImageOrPrintOptions svgOptions = new ImageOrPrintOptions
+            // -----------------------------------------------------------------
+            // 5. Verify that the SVG contains a viewBox attribute.
+            // -----------------------------------------------------------------
+            try
+            {
+                if (File.Exists(outputSvgPath))
                 {
-                    ImageType = ImageType.Svg,
-                    OnePagePerSheet = true,
-                    SVGFitToViewPort = true,   // Generates viewBox (obsolete but functional)
-                    SvgCssPrefix = "chart_"    // Optional CSS prefix (obsolete but functional)
-                };
-
-                // -----------------------------------------------------------------
-                // 4. Render the chart to an SVG file.
-                // -----------------------------------------------------------------
-                string svgPath = "ChartOutput.svg";
-                chart.ToImage(svgPath, svgOptions);
-                Console.WriteLine($"Chart exported to SVG: {svgPath}");
-
-                // -----------------------------------------------------------------
-                // 5. Verify that the SVG contains a viewBox attribute.
-                // -----------------------------------------------------------------
-                if (File.Exists(svgPath))
-                {
-                    string svgContent = File.ReadAllText(svgPath);
-                    bool hasViewBox = svgContent.Contains("viewBox");
+                    string svgContent = File.ReadAllText(outputSvgPath);
+                    bool hasViewBox = svgContent.Contains("viewBox=");
                     Console.WriteLine($"SVG contains viewBox attribute: {hasViewBox}");
-
-                    // Show a snippet of the SVG header for confirmation.
-                    int headerEnd = svgContent.IndexOf('>');
-                    if (headerEnd > 0)
+                    if (!hasViewBox)
                     {
-                        Console.WriteLine("SVG header snippet:");
-                        Console.WriteLine(svgContent.Substring(0, Math.Min(200, headerEnd + 1)));
+                        Console.WriteLine("Warning: viewBox attribute not found. The SVG may not scale responsively.");
                     }
                 }
                 else
                 {
-                    Console.WriteLine($"Error: SVG file not found at path '{svgPath}'.");
+                    Console.WriteLine("SVG file was not created.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Error reading SVG file: {ex.Message}");
             }
 
             // -----------------------------------------------------------------
-            // 6. Keep console window open when run from IDE.
+            // 6. Optional: display a short snippet of the SVG for manual inspection.
             // -----------------------------------------------------------------
-            Console.WriteLine("Press any key to exit...");
-            Console.ReadKey();
+            Console.WriteLine("\n--- SVG Header Preview ---");
+            try
+            {
+                if (File.Exists(outputSvgPath))
+                {
+                    using (StreamReader reader = new StreamReader(outputSvgPath))
+                    {
+                        for (int i = 0; i < 5; i++)
+                        {
+                            string line = reader.ReadLine();
+                            if (line == null) break;
+                            Console.WriteLine(line);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore preview errors.
+            }
+
+            Console.WriteLine("\nProgram completed.");
         }
     }
 }

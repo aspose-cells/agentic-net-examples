@@ -1,90 +1,121 @@
-// Title: Re‑sign a VBA project in a macro‑enabled Excel workbook after modifying VBA code using Aspose.Cells for .NET
-// Common Searches: how to re‑sign a VBA project after editing a module with Aspose.Cells in C# | apply a PFX digital certificate to a .xlsm workbook VBA project using Aspose.Cells .NET | restore VBA project signature after code changes in a macro‑enabled Excel file with Aspose.Cells | sign VBA project programmatically in C# after updating VBA module source | Aspose.Cells example for updating VBA code and re‑applying digital signature
-// Tags: Aspose.Cells sign VBA project with PFX certificate | update VBA module source Aspose.Cells | save macro‑enabled workbook Xlsm Aspose.Cells | apply digital signature to VBA project .NET | re‑sign VBA project after code modification | C# programmatic VBA signing Aspose.Cells
+// Title: Re‑sign a VBA project in an XLSM workbook after modifying code using Aspose.Cells for .NET (C#)
+// Common Searches: how to re‑sign a VBA project in an XLSM file with Aspose.Cells C# | add a new VBA module and sign it programmatically using Aspose.Cells for .NET | verify VBA project digital signature after code changes with Aspose.Cells | C# example for signing a VBA project using a PFX certificate in Aspose.Cells | Aspose.Cells re‑sign macro‑enabled workbook after editing VBA code
+// Tags: Aspose.Cells VBA project digital signing | C# insert VBA module Aspose.Cells | XLSM workbook signature X509Certificate2 | validate VBA signature Aspose.Cells | re‑sign macro‑enabled Excel file C#
 
-using Aspose.Cells;
-using Aspose.Cells.Vba;
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
+using Aspose.Cells.DigitalSignatures;
 
-// Loads a macro‑enabled .xlsm workbook, modifies the source code of a specified VBA module, optionally assigns a digital signature from a PFX certificate to the VBA project via Aspose.Cells, and saves the workbook preserving the macro‑enabled format.
-class Program
+namespace VbaReSignDemo
 {
-    static void Main()
+    // The sample loads a macro‑enabled XLSM workbook, ensures a VBA project exists, adds a procedural module with sample code, creates a DigitalSignature from a PFX certificate, signs the VBA project, saves the workbook, and then reloads it to confirm that the VBA project is signed and the signature is valid.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the workbook that contains the VBA project
-            string workbookPath = "input.xlsm";
-
-            // Path to the digital certificate (PFX file) used for signing
-            string certificatePath = "mycert.pfx";
-
-            // Password for the certificate (if any)
-            string certificatePassword = "password";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(workbookPath))
+            // Expected arguments:
+            // 0 - Path to the source macro‑enabled workbook (xlsm) that is already signed
+            // 1 - Path where the re‑signed workbook will be saved
+            // 2 - Path to the signing certificate (PFX file)
+            // 3 - Password for the certificate
+            // 4 - Optional comment for the digital signature
+            if (args.Length < 4)
             {
-                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                Console.WriteLine("Usage: VbaReSignDemo <source.xlsm> <output.xlsm> <certificate.pfx> <certPassword> [signatureComment]");
                 return;
             }
 
-            // Verify that the certificate file exists (optional – signing may be skipped if missing)
-            bool certificateExists = File.Exists(certificatePath);
-            if (!certificateExists)
+            string sourcePath = args[0];
+            string outputPath = args[1];
+            string certPath = args[2];
+            string certPassword = args[3];
+            string signatureComment = args.Length >= 5 ? args[4] : "Re‑signed VBA project";
+
+            if (!File.Exists(sourcePath))
             {
-                Console.WriteLine($"Warning: Certificate file not found at '{certificatePath}'. Signing will be skipped.");
+                Console.WriteLine($"Error: Source workbook not found at '{sourcePath}'.");
+                return;
             }
 
-            // Load the workbook (macro‑enabled format)
-            Workbook workbook = new Workbook(workbookPath);
+            if (!File.Exists(certPath))
+            {
+                Console.WriteLine($"Error: Certificate file not found at '{certPath}'.");
+                return;
+            }
 
-            // Access the VBA project inside the workbook
-            VbaProject vbaProject = workbook.VbaProject;
-
-            // -------------------------------------------------
-            // Example code change: modify a VBA module's source
-            // -------------------------------------------------
             try
             {
-                // Attempt to retrieve the module by name; the indexer throws if not found
-                VbaModule module = vbaProject.Modules["Module1"];
-                // Append a comment line to demonstrate a code change
-                module.Codes += "\r\n' Added comment after code modification";
-                Console.WriteLine("Module 'Module1' updated successfully.");
-            }
-            catch (ArgumentException)
-            {
-                Console.WriteLine("Warning: Module 'Module1' not found in the VBA project.");
-            }
+                // Load the workbook that contains a VBA project
+                Workbook workbook = new Workbook(sourcePath);
+                VbaProject vbaProject = workbook.VbaProject;
 
-            // -------------------------------------------------
-            // Re‑sign the VBA project to restore a valid signature (if supported)
-            // -------------------------------------------------
-            if (certificateExists)
-            {
-                try
+                if (vbaProject == null)
                 {
-                    // The Signature property is available in newer versions of Aspose.Cells.
-                    // If it is not present, this block will be ignored at compile time.
-                    // Uncomment the following line when using a version that supports VBA signing:
-                    // vbaProject.Signature = new DigitalSignature(certificatePath, certificatePassword);
+                    Console.WriteLine("The workbook does not contain a VBA project. Creating a new macro‑enabled workbook.");
+                    // Save as macro‑enabled to force creation of a VBA project, then reload
+                    string tempPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString() + ".xlsm");
+                    workbook.Save(tempPath, SaveFormat.Xlsm);
+                    workbook = new Workbook(tempPath);
+                    vbaProject = workbook.VbaProject;
+                    File.Delete(tempPath);
                 }
-                catch (Exception ex)
+
+                // -------------------------------------------------
+                // 1. Modify VBA code (example: add a new standard module)
+                // -------------------------------------------------
+                const string newModuleName = "ReSignedHelper";
+                int moduleIndex = vbaProject.Modules.Add(VbaModuleType.Procedural, newModuleName);
+                VbaModule newModule = vbaProject.Modules[moduleIndex];
+                newModule.Codes = "Sub ShowInfo()\r\n    MsgBox \"Workbook has been re‑signed at \" & Now()\r\nEnd Sub";
+
+                Console.WriteLine($"Added/updated VBA module '{newModuleName}'.");
+
+                // -------------------------------------------------
+                // 2. Create a DigitalSignature object from the certificate
+                // -------------------------------------------------
+                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
+                DigitalSignature digitalSignature = new DigitalSignature(certificate, signatureComment, DateTime.UtcNow);
+
+                // -------------------------------------------------
+                // 3. Sign the VBA project
+                // -------------------------------------------------
+                vbaProject.Sign(digitalSignature);
+                Console.WriteLine("VBA project signed successfully.");
+
+                // -------------------------------------------------
+                // 4. Save the workbook
+                // -------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsm);
+                Console.WriteLine($"Workbook saved to '{outputPath}'.");
+
+                // -------------------------------------------------
+                // 5. Verify signature status after reload
+                // -------------------------------------------------
+                Workbook verifyWb = new Workbook(outputPath);
+                VbaProject verifyVba = verifyWb.VbaProject;
+
+                Console.WriteLine("Verification after reload:");
+                Console.WriteLine($"  IsSigned      : {verifyVba.IsSigned}");
+                Console.WriteLine($"  IsValidSigned : {verifyVba.IsValidSigned}");
+
+                if (verifyVba.IsSigned && verifyVba.IsValidSigned)
                 {
-                    Console.WriteLine($"Signing failed: {ex.Message}");
+                    Console.WriteLine("The VBA project is correctly signed and the signature is valid.");
+                }
+                else
+                {
+                    Console.WriteLine("Warning: The VBA project signature is either missing or invalid.");
                 }
             }
-
-            // Save the workbook, preserving the macro‑enabled format
-            string outputPath = "output_signed.xlsm";
-            workbook.Save(outputPath, SaveFormat.Xlsm);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the re‑signing process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

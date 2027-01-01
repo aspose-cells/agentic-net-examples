@@ -1,45 +1,90 @@
-// Title: Protect an Excel worksheet while allowing cell formatting and verify that cell value edits are blocked in the UI using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells protect worksheet but allow formatting C# | how to check worksheet IsProtected property with Aspose.Cells .NET | prevent users from editing cell values in Excel UI using Aspose.Cells | verify worksheet protection status after calling Protect in C# | save a protected .xlsx workbook while keeping formatting enabled with Aspose.Cells
-// Tags: worksheet protection with formatting enabled | full protection mode Aspose.Cells | IsProtected property verification | UI edit restriction Excel Aspose.Cells | export protected .xlsx workbook
-
 using System;
+using System.Drawing;
 using Aspose.Cells;
 
-// The example creates a new workbook, adds data to cells A1 and B1, applies full protection to the first worksheet with sheet.Protect(ProtectionType.All), prints the IsProtected flag, attempts to change a cell value programmatically (which succeeds because protection only affects the Excel UI), and saves the file as ProtectedWorksheet.xlsx.
-class WorksheetProtectionDemo
+namespace WorksheetProtectionDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Name = "ProtectedSheet";
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "ProtectedSheet";
 
-            // Add some sample data to cells A1 and B1
-            sheet.Cells["A1"].PutValue("Original Value");
-            sheet.Cells["B1"].PutValue(123);
+                // Populate some sample data in cells A1:B3
+                sheet.Cells["A1"].PutValue("Item");
+                sheet.Cells["B1"].PutValue("Quantity");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["B2"].PutValue(10);
+                sheet.Cells["A3"].PutValue("Orange");
+                sheet.Cells["B3"].PutValue(20);
 
-            // Protect the worksheet (all protection options enabled)
-            sheet.Protect(ProtectionType.All);
+                // Configure protection options:
+                // - Allow users to format cells (background color, font, etc.)
+                // - Disallow editing cell contents
+                Protection protection = sheet.Protection;
+                protection.AllowFormattingCell = true;          // allow formatting
+                protection.AllowFormattingColumn = true;        // optional, also allow column formatting
+                protection.AllowFormattingRow = true;           // optional, also allow row formatting
+                protection.AllowEditingContent = false;        // block editing of cell values
+                protection.Password = "SecurePwd123";
 
-            // Verify protection status using the Worksheet.IsProtected property
-            Console.WriteLine("Worksheet is protected: " + sheet.IsProtected);
+                // Apply protection to the worksheet with the password
+                sheet.Protect(ProtectionType.All, "SecurePwd123", null);
 
-            // Attempt to edit a cell value programmatically
-            // Note: Aspose.Cells API allows changes regardless of protection;
-            // the protection affects the Excel UI, not the API.
-            sheet.Cells["A1"].PutValue("Attempted Change");
+                Console.WriteLine("Worksheet protected. Formatting is allowed, editing content is blocked.");
 
-            // Save the workbook to verify the protection in Excel
-            string outputPath = "ProtectedWorksheet.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine("Workbook saved as " + outputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
+                // -----------------------------------------------------------------
+                // Verify that formatting a cell is allowed
+                // -----------------------------------------------------------------
+                try
+                {
+                    // Change background color of cell A2 (should succeed)
+                    Style style = sheet.Cells["A2"].GetStyle();
+                    style.ForegroundColor = Color.LightGreen;
+                    style.Pattern = BackgroundType.Solid;
+                    sheet.Cells["A2"].SetStyle(style);
+
+                    Console.WriteLine("Cell formatting succeeded as expected.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Unexpected error while formatting cell: " + ex.Message);
+                }
+
+                // -----------------------------------------------------------------
+                // Verify that editing a cell value is blocked
+                // -----------------------------------------------------------------
+                try
+                {
+                    // Attempt to change the value of a locked cell (should throw CellsException)
+                    sheet.Cells["B2"].PutValue(999);
+                    Console.WriteLine("ERROR: Cell value was changed despite protection.");
+                }
+                catch (CellsException cex)
+                {
+                    // Expected path: editing is blocked
+                    Console.WriteLine("Cell editing blocked as expected. Exception: " + cex.Message);
+                }
+                catch (Exception ex)
+                {
+                    // Any other exception is also reported
+                    Console.WriteLine("Unexpected exception while editing cell: " + ex.Message);
+                }
+
+                // Save the workbook to verify the protection in Excel
+                string outputPath = "ProtectedWorksheet.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{outputPath}'. Open it in Excel to see protection in effect.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred: " + ex.Message);
+            }
         }
     }
 }

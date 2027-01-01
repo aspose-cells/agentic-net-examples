@@ -1,87 +1,81 @@
-// Title: Create a JPEG image from an Excel worksheet with 80% quality using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export worksheet to JPEG with specific quality setting | How to set JPEG compression level when rendering Excel sheet to image in .NET | Aspose.Cells ImageOrPrintOptions Quality property example for JPEG output | Render Excel worksheet as high‑resolution JPEG using SheetRender in C# | Save Excel sheet as JPEG with 80 percent quality using Aspose.Cells API
-// Tags: ImageOrPrintOptions JPEG quality configuration | SheetRender ToImage method example | Aspose.Cells JPEG rendering options | C# Excel worksheet image export workflow | OnePagePerSheet rendering flag
+// Title: Generate a JPEG image from an Excel worksheet with 80% quality using Aspose.Cells for .NET
+// Common Searches: C# render Excel worksheet to JPEG with custom quality using Aspose.Cells | Aspose.Cells ImageOrPrintOptions set JPEG quality to 80 percent in .NET | Export first sheet of a workbook as a JPEG image with 150 DPI using SheetRender | Create JPEG from Excel file with specific compression level in C# Aspose.Cells | Render Excel worksheet page to high‑resolution JPEG in .NET
+// Tags: worksheet to jpeg rendering Aspose.Cells | ImageOrPrintOptions JPEG quality setting | SheetRender export Excel sheet as image | custom JPEG compression Aspose.Cells .NET | set DPI for Excel to JPEG conversion
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using Aspose.Cells.Drawing;
 
-namespace WorksheetToJpegExample
+namespace WorksheetToJpeg
 {
-    // The example loads (or creates) an Excel workbook, configures ImageOrPrintOptions to output JPEG with Quality=80, sets OnePagePerSheet and 150 dpi resolution, and uses SheetRender to render the first worksheet to a JPEG file.
+    // The example loads or creates an Excel workbook, configures ImageOrPrintOptions for JPEG format with 80% quality and 150 DPI, uses SheetRender to convert the first worksheet page to a JPEG file, and properly disposes all resources.
     class Program
     {
         static void Main(string[] args)
         {
-            // Define paths for the input workbook and the output JPEG image
-            string inputFile = "SampleData.xlsx";
-            string outputFile = "WorksheetImage.jpg";
+            // Paths for input workbook and output JPEG image
+            string inputFile = "input.xlsx";
+            string outputFile = "worksheet_image.jpg";
+
+            Workbook workbook = null;
+            SheetRender sheetRender = null;
 
             try
             {
-                Workbook workbook;
-
-                // Try to load an existing workbook; if it does not exist, create one with sample data
+                // Load an existing workbook if it exists; otherwise create a sample workbook
                 if (File.Exists(inputFile))
                 {
                     workbook = new Workbook(inputFile);
-                    Console.WriteLine($"Loaded workbook from \"{inputFile}\".");
                 }
                 else
                 {
                     workbook = new Workbook();
                     Worksheet ws = workbook.Worksheets[0];
+                    ws.Name = "SampleSheet";
 
-                    // Populate the worksheet with some sample data
-                    ws.Cells["A1"].PutValue("Product");
-                    ws.Cells["B1"].PutValue("Quantity");
-                    ws.Cells["A2"].PutValue("Apple");
-                    ws.Cells["B2"].PutValue(120);
-                    ws.Cells["A3"].PutValue("Orange");
-                    ws.Cells["B3"].PutValue(85);
-                    ws.Cells["A4"].PutValue("Banana");
-                    ws.Cells["B4"].PutValue(150);
+                    // Populate some sample data
+                    ws.Cells["A1"].PutValue("Aspose.Cells");
+                    ws.Cells["A2"].PutValue("Generate JPEG");
+                    ws.Cells["B1"].PutValue(123);
+                    ws.Cells["B2"].PutValue(DateTime.Now);
+                    ws.Cells["C1"].PutValue("Quality 80%");
 
-                    // Save the sample workbook for future runs
+                    // Save the sample workbook for reference
                     workbook.Save(inputFile);
-                    Console.WriteLine($"Created sample workbook \"{inputFile}\" with test data.");
                 }
 
-                // Access the first worksheet (or any specific worksheet you need)
+                // Get the first worksheet (you can change the index as needed)
                 Worksheet worksheet = workbook.Worksheets[0];
 
                 // Configure image rendering options
-                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                ImageOrPrintOptions options = new ImageOrPrintOptions
                 {
-                    // Set the output format to JPEG
-                    ImageType = ImageType.Jpeg,
-
-                    // Set JPEG quality to 80 percent (value range is 0‑100)
-                    Quality = 80,
-
-                    // Render the whole sheet on a single page (optional, but often desired for images)
-                    OnePagePerSheet = true,
-
-                    // Optional: increase resolution for sharper output
-                    HorizontalResolution = 150,
+                    ImageType = Aspose.Cells.Drawing.ImageType.Jpeg, // JPEG format
+                    Quality = 80,                                   // JPEG quality (0‑100)
+                    HorizontalResolution = 150,                     // Optional DPI settings
                     VerticalResolution = 150
                 };
 
-                // Create a SheetRender object with the worksheet and rendering options
-                SheetRender sheetRender = new SheetRender(worksheet, renderOptions);
+                // Create a SheetRender object with the worksheet and options
+                sheetRender = new SheetRender(worksheet, options);
 
-                // Render the first (and only) page to a JPEG file
+                // Render the first page of the worksheet to a JPEG file
+                // (If the worksheet spans multiple pages, you can loop over sheetRender.PageCount)
                 sheetRender.ToImage(0, outputFile);
 
-                Console.WriteLine($"Worksheet successfully rendered to JPEG image \"{outputFile}\" with 80% quality.");
+                Console.WriteLine($"Worksheet successfully rendered to JPEG with 80% quality: {outputFile}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during the rendering process:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.Error.WriteLine("An error occurred while generating the JPEG image:");
+                Console.Error.WriteLine(ex.Message);
+            }
+            finally
+            {
+                // Clean up resources
+                sheetRender?.Dispose();
+                workbook?.Dispose();
             }
         }
     }

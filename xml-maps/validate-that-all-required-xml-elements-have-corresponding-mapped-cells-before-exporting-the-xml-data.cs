@@ -1,26 +1,26 @@
-// Title: Validate required XML elements are mapped to cells before exporting XML with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells verify required XML elements have mapped cells before ExportXml | How to use GetAreasOfXmlMapQuery to detect unmapped XML nodes in a workbook | Validate XML schema required fields are linked to worksheet cells with Aspose.Cells | ExportXml only after confirming all required XML paths are mapped in C# | Aspose.Cells example for checking missing XML map queries before export
-// Tags: Validate XML map required elements Aspose.Cells | GetAreasOfXmlMapQuery C# | ExportXml after validation Aspose.Cells | XML schema mapping verification .NET | Worksheet XML map cell area check
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Xml;
+using System.Xml.Schema;
 using Aspose.Cells;
+using Aspose.Cells.Tables;
 
 namespace XmlMapValidationDemo
 {
-    // The sample creates a temporary XSD schema and matching XML file, adds an XML map to a new Aspose.Cells workbook, imports the XML data, defines required XPath element paths, and uses GetAreasOfXmlMapQuery to ensure each required element has at least one mapped cell area. If all required elements are mapped, ExportXml writes the XML file; otherwise, missing elements are reported and the export is aborted. Temporary files are cleaned up after execution.
     class Program
     {
         static void Main(string[] args)
         {
-            // Paths for temporary files
-            string schemaPath = "schema.xsd";
-            string xmlPath = "data.xml";
-            string outputXmlPath = "exported.xml";
-
-            // Create a simple XSD schema defining required elements
-            string xsdContent = @"<?xml version='1.0' encoding='utf-8'?>
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Prepare sample XSD (if not already present)
+                // -----------------------------------------------------------------
+                const string xsdFile = "sample.xsd";
+                if (!File.Exists(xsdFile))
+                {
+                    string xsdContent = @"<?xml version='1.0' encoding='utf-8'?>
 <xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>
   <xs:element name='Data'>
     <xs:complexType>
@@ -28,8 +28,8 @@ namespace XmlMapValidationDemo
         <xs:element name='Item' maxOccurs='unbounded'>
           <xs:complexType>
             <xs:sequence>
-              <xs:element name='Name' type='xs:string'/>   <!-- required -->
-              <xs:element name='Value' type='xs:integer'/> <!-- required -->
+              <xs:element name='Name' type='xs:string' />
+              <xs:element name='Value' type='xs:integer' />
             </xs:sequence>
           </xs:complexType>
         </xs:element>
@@ -37,85 +37,181 @@ namespace XmlMapValidationDemo
     </xs:complexType>
   </xs:element>
 </xs:schema>";
+                    File.WriteAllText(xsdFile, xsdContent);
+                    Console.WriteLine($"Created sample XSD file: {xsdFile}");
+                }
 
-            // Create a simple XML file that matches the schema
-            string xmlContent = @"<?xml version='1.0' encoding='utf-8'?>
-<Data>
-  <Item>
-    <Name>Item1</Name>
-    <Value>100</Value>
-  </Item>
-  <Item>
-    <Name>Item2</Name>
-    <Value>200</Value>
-  </Item>
-</Data>";
+                // -----------------------------------------------------------------
+                // 2. Load the XSD and extract required element XPath strings
+                // -----------------------------------------------------------------
+                List<string> requiredPaths = GetRequiredElementPathsFromXsd(xsdFile);
+                Console.WriteLine("Required XML element paths extracted from XSD:");
+                foreach (var p in requiredPaths)
+                    Console.WriteLine($"  {p}");
 
-            // Write schema and XML to disk (Aspose.Cells expects file paths)
-            File.WriteAllText(schemaPath, xsdContent);
-            File.WriteAllText(xmlPath, xmlContent);
-
-            try
-            {
-                // 1. Create a new workbook
+                // -----------------------------------------------------------------
+                // 3. Create a workbook and add the XmlMap based on the XSD
+                // -----------------------------------------------------------------
                 Workbook workbook = new Workbook();
-
-                // 2. Add the XML map based on the XSD schema
-                int mapIndex = workbook.Worksheets.XmlMaps.Add(schemaPath);
+                Worksheet worksheet = workbook.Worksheets[0];
+                int mapIndex = workbook.Worksheets.XmlMaps.Add(xsdFile);
                 XmlMap xmlMap = workbook.Worksheets.XmlMaps[mapIndex];
+                Console.WriteLine($"XmlMap added with name: {xmlMap.Name}");
 
-                // 3. Import XML data into the first worksheet (creates the mapping)
-                workbook.ImportXml(xmlPath, "Sheet1", 0, 0);
+                // -----------------------------------------------------------------
+                // 4. Manually map cells to the XML elements (demo purpose)
+                // -----------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Name");
+                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["A2"].PutValue("Item1");
+                worksheet.Cells["B2"].PutValue(100);
+                worksheet.Cells["A3"].PutValue("Item2");
+                worksheet.Cells["B3"].PutValue(200);
 
-                // 4. Retrieve the worksheet where data was imported
-                Worksheet worksheet = workbook.Worksheets["Sheet1"];
+                // Create a ListObject (table). Binding to XmlMap is not required for validation.
+                ListObjectCollection tables = worksheet.ListObjects;
+                int tableIdx = tables.Add(0, 0, 2, 1, true); // rows 0‑2, cols 0‑1
+                ListObject table = tables[tableIdx];
+                table.ShowHeaderRow = true;
+                table.ShowTotals = false;
+                Console.WriteLine("Created ListObject.");
 
-                // 5. Define the required XML element paths (XPath style without namespace)
-                // These paths must match the ones used in the XSD.
-                List<string> requiredPaths = new List<string>
-                {
-                    "/Data/Item/Name",
-                    "/Data/Item/Value"
-                };
-
-                // 6. Validate that each required path has at least one mapped cell area
-                List<string> missingElements = new List<string>();
+                // -----------------------------------------------------------------
+                // 5. Validate that every required XML element has at least one mapped cell
+                // -----------------------------------------------------------------
+                bool allMapped = true;
                 foreach (string path in requiredPaths)
                 {
-                    // GetAreasOfXmlMapQuery returns an array of CellArea objects that are linked to the path
+                    // Use the modern API to retrieve mapped areas.
                     CellArea[] areas = worksheet.GetAreasOfXmlMapQuery(path, xmlMap);
                     if (areas == null || areas.Length == 0)
                     {
-                        missingElements.Add(path);
+                        Console.WriteLine($"ERROR: No cell mapping found for required XML element path '{path}'.");
+                        allMapped = false;
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Mapped '{path}' to {areas.Length} cell area(s).");
                     }
                 }
 
-                // 7. Report validation result
-                if (missingElements.Count == 0)
+                if (!allMapped)
                 {
-                    // All required elements are mapped – proceed with export
-                    workbook.ExportXml(xmlMap.Name, outputXmlPath);
-                    Console.WriteLine($"All required XML elements are mapped. Export succeeded to '{outputXmlPath}'.");
+                    Console.WriteLine("Validation failed – not all required XML elements are mapped. Export aborted.");
+                    return;
                 }
-                else
+
+                // -----------------------------------------------------------------
+                // 6. Export the workbook data to XML using the validated XmlMap
+                // -----------------------------------------------------------------
+                const string outputXml = "ExportedData.xml";
+                try
                 {
-                    Console.WriteLine("Validation failed. The following required XML elements have no mapped cells:");
-                    foreach (string missing in missingElements)
-                    {
-                        Console.WriteLine($"  - {missing}");
-                    }
-                    Console.WriteLine("Export aborted.");
+                    workbook.ExportXml(xmlMap.Name, outputXml);
+                    Console.WriteLine($"XML exported successfully to '{outputXml}'.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"ERROR: Failed to export XML. {ex.Message}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
             }
-            finally
+        }
+
+        /// <summary>
+        /// Loads an XSD file and returns a list of XPath strings for all elements
+        /// that are required (minOccurs &gt; 0). The returned paths are absolute
+        /// starting from the root element (e.g. "/Data/Item/Name").
+        /// </summary>
+        private static List<string> GetRequiredElementPathsFromXsd(string xsdPath)
+        {
+            var requiredPaths = new List<string>();
+            XmlSchemaSet schemaSet = new XmlSchemaSet();
+
+            using (FileStream fs = new FileStream(xsdPath, FileMode.Open, FileAccess.Read))
             {
-                // Clean up temporary files (optional)
-                if (File.Exists(schemaPath)) File.Delete(schemaPath);
-                if (File.Exists(xmlPath)) File.Delete(xmlPath);
+                XmlSchema schema = XmlSchema.Read(fs, (sender, e) =>
+                {
+                    Console.WriteLine($"XSD Read Warning/Error: {e.Message}");
+                });
+                if (schema != null)
+                {
+                    schemaSet.Add(schema);
+                }
+            }
+
+            schemaSet.Compile();
+
+            foreach (XmlSchema schema in schemaSet.Schemas())
+            {
+                foreach (XmlSchemaObject item in schema.Items)
+                {
+                    if (item is XmlSchemaElement rootElement)
+                    {
+                        string rootPath = "/" + rootElement.Name;
+                        ProcessSchemaElement(rootElement, rootPath, requiredPaths);
+                    }
+                }
+            }
+
+            return requiredPaths;
+        }
+
+        /// <summary>
+        /// Recursively walks through an XmlSchemaElement and collects paths of elements
+        /// that have minOccurs &gt; 0 (i.e., required). Complex types are traversed further.
+        /// </summary>
+        private static void ProcessSchemaElement(XmlSchemaElement element, string currentPath, List<string> paths)
+        {
+            // Determine if the element is required
+            bool isRequired = (element.MinOccurs > 0);
+            if (isRequired)
+            {
+                // Add the path for required elements (including complex ones)
+                paths.Add(currentPath);
+            }
+
+            // If the element has a complex type, explore its child elements.
+            if (element.ElementSchemaType is XmlSchemaComplexType complexType && complexType.Particle != null)
+            {
+                switch (complexType.Particle)
+                {
+                    case XmlSchemaSequence sequence:
+                        foreach (XmlSchemaObject child in sequence.Items)
+                        {
+                            if (child is XmlSchemaElement childElement)
+                            {
+                                string childPath = $"{currentPath}/{childElement.Name}";
+                                ProcessSchemaElement(childElement, childPath, paths);
+                            }
+                        }
+                        break;
+
+                    case XmlSchemaChoice choice:
+                        foreach (XmlSchemaObject child in choice.Items)
+                        {
+                            if (child is XmlSchemaElement childElement)
+                            {
+                                string childPath = $"{currentPath}/{childElement.Name}";
+                                ProcessSchemaElement(childElement, childPath, paths);
+                            }
+                        }
+                        break;
+
+                    case XmlSchemaAll all:
+                        foreach (XmlSchemaObject child in all.Items)
+                        {
+                            if (child is XmlSchemaElement childElement)
+                            {
+                                string childPath = $"{currentPath}/{childElement.Name}";
+                                ProcessSchemaElement(childElement, childPath, paths);
+                            }
+                        }
+                        break;
+                }
             }
         }
     }

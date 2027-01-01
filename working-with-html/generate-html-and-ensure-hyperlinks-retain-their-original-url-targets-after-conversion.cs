@@ -1,59 +1,60 @@
-// Title: Convert an Excel .xlsx file to HTML with Aspose.Cells for .NET while preserving hyperlink URLs (C#)
-// Common Searches: Aspose.Cells C# export Excel workbook to HTML keep hyperlink URLs | How to retain original link targets when saving .xlsx as .html using Aspose.Cells | C# code to convert Excel to HTML with hyperlinks intact via Aspose.Cells | Saving Excel file as HTML with Aspose.Cells while retaining link URLs in .NET | Aspose.Cells HtmlSaveOptions keep links during conversion from .xlsx to .html
-// Tags: Aspose.Cells HtmlSaveOptions ExportHyperlinks | Excel workbook HTML export C# | Workbook.Save HTML Aspose.Cells .NET | ExportActiveWorksheetOnly false Aspose.Cells | Convert .xlsx to .html Aspose.Cells
+// Title: Convert an Excel workbook to HTML with Aspose.Cells in C# while preserving hyperlink URLs
+// Common Searches: how to keep hyperlink URLs when converting Excel to HTML using Aspose.Cells in C# | Aspose.Cells C# export workbook to HTML preserving links | C# save Excel file as HTML with original hyperlink targets Aspose | convert multiple worksheets to a single HTML file Aspose.Cells C# | set UTF-8 encoding for HTML export with Aspose.Cells C#
+// Tags: Aspose.Cells HtmlSaveOptions hyperlink preservation | C# Excel to HTML conversion using Aspose.Cells | HTML export with UTF-8 encoding Aspose.Cells | export all worksheets to HTML Aspose.Cells | retain original hyperlink URLs Aspose.Cells
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.Cells;
+using Aspose.Cells.Saving;
 
-// The example loads an Excel workbook using Aspose.Cells, configures HtmlSaveOptions (ExportHyperlinks enabled by default), ensures the output directory exists, and saves the file as HTML, guaranteeing that all original hyperlink URLs are retained in the generated HTML.
+// This C# console program validates input arguments, loads an Excel workbook with Aspose.Cells, configures HtmlSaveOptions to export all worksheets using UTF-8 encoding, and saves the workbook as an HTML file. The generated HTML retains the original hyperlink URLs from the source workbook.
 class Program
 {
     static void Main(string[] args)
     {
-        // Determine input and output file paths.
-        // If not provided via command‑line arguments, use default file names in the executable's directory.
-        string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
-        string outputPath = args.Length > 1 ? args[1] : "output.html";
+        // Validate input arguments
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input_excel_file> <output_html_file>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        // Ensure the input file exists to avoid FileNotFoundException
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file not found: {inputPath}");
+            return;
+        }
 
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(inputPath))
-            {
-                Console.Error.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook from the specified Excel file.
+            // Load the workbook from the specified Excel file
             Workbook workbook = new Workbook(inputPath);
 
-            // Configure HTML save options.
-            // ExportHyperlinks is enabled by default; explicit setting is not required in current API version.
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Configure HTML save options
+            HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
             {
-                ExportActiveWorksheetOnly = false
+                // Export all worksheets (set to true to export only the active sheet)
+                ExportActiveWorksheetOnly = false,
+
+                // Use UTF-8 encoding for the generated HTML
+                Encoding = Encoding.UTF8
             };
 
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as an HTML file using the configured options.
-            workbook.Save(outputPath, htmlOptions);
+            // Save the workbook as HTML
+            workbook.Save(outputPath, saveOptions);
 
             Console.WriteLine($"Successfully converted '{inputPath}' to HTML.");
             Console.WriteLine($"Output file: {outputPath}");
-            Console.WriteLine("All hyperlinks have been preserved with their original URL targets.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("An error occurred during conversion:");
-            Console.Error.WriteLine(ex.Message);
-            Console.Error.WriteLine(ex.StackTrace);
+            Console.WriteLine("An error occurred during conversion:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

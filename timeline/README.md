@@ -4,20 +4,25 @@ description: C# examples for creating, accessing, positioning, styling, connecti
 product: Aspose.Cells for .NET
 category: timeline
 language: C#
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
+package_version: 26.11.0
+framework: net10.0
+file_count: 23
 ---
+
+Release snapshot: **Aspose.Cells 26.11.0**, **23 examples**, target **`net10.0`**, documentation date **2026-12-29**. Counts and filenames match the release ZIP and [`index.json`](../index.json). Build and run the selected example in your environment before reuse.
 
 # Create Excel PivotTable Timelines in C# with Aspose.Cells for .NET
 
-Use Aspose.Cells for .NET for timelines workflows in C# without Microsoft Excel. This category contains 25 standalone examples with answer-first guidance and verifiable outcomes.
+Use Aspose.Cells for .NET for timelines workflows in C# without Microsoft Excel. This category contains 23 standalone examples with answer-first guidance and verifiable outcomes.
 
 | Repository fact | Value |
 | --- | --- |
 | Product | Aspose.Cells for .NET |
 | Language | C# |
 | Category | Timelines |
-| Examples | 25 standalone `.cs` files |
+| Examples | 23 standalone `.cs` files |
 | Primary APIs | `Worksheet.Timelines`, `TimelineCollection.Add`, `Timeline`, `PivotTable` |
 | Microsoft Excel required | No |
 | Agent instructions | [`AGENTS.md`](AGENTS.md) |
@@ -66,13 +71,11 @@ Expected outcome: A timeline linked to the PivotTable date field is saved at H2.
 
 ### Create and access
 
-- [Insert a timeline for sales data](load-an-excel-worksheet-insert-a-timeline-for-sales-data-and-export-the-sheet-to-pdf.cs)
 - [Create a timeline from date data](create-a-timeline-using-a-custom-template-file-then-replace-placeholder-text-with-dynamic-project-names.cs)
 
 ### Layout and output
 
 - [Export a timeline to a stream](export-a-timeline-directly-to-a-memory-stream-in-pdf-format-for-further-processing-without-disk-io.cs)
-- [Apply a dark theme and render](apply-a-dark-theme-to-a-timeline-change-axis-colors-and-render-the-result-to-a-pdf.cs)
 
 ### Source workflows
 
@@ -95,7 +98,7 @@ Expected outcome: A timeline linked to the PivotTable date field is saved at H2.
 ```bash
 dotnet new console -n TimelineExample
 cd TimelineExample
-dotnet add package Aspose.Cells
+dotnet add package Aspose.Cells --version 26.11.0
 ```
 
 Copy one example into `Program.cs`, then run:

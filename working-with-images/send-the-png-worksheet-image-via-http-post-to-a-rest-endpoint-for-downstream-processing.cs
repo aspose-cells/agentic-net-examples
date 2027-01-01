@@ -1,7 +1,3 @@
-// Title: Render an Excel worksheet to PNG and upload it with HttpClient multipart/form-data in C# using Aspose.Cells
-// Common Searches: how to render an Excel worksheet as PNG and send it with HttpClient in C# | Aspose.Cells convert worksheet to image stream for HTTP POST | upload Excel sheet image to REST API using multipart/form-data .NET | C# code to post worksheet PNG to web service endpoint | sending generated PNG from workbook to a web API with HttpClient
-// Tags: Aspose.Cells worksheet PNG rendering | C# HttpClient multipart/form-data image upload | Excel sheet image POST to REST endpoint | convert worksheet to image stream Aspose.Cells | upload PNG to web API using .NET
-
 using System;
 using System.IO;
 using System.Net.Http;
@@ -9,85 +5,90 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
-using System.Drawing.Imaging;
 
-// The example loads an Excel workbook, renders the first worksheet to a PNG image in memory with Aspose.Cells, then builds a multipart/form-data request containing the PNG and posts it to a specified REST endpoint using HttpClient, with error handling for file access, workbook loading, and HTTP failures.
-class Program
+namespace AsposeCellsImagePost
 {
-    static async Task Main(string[] args)
+    class Program
     {
-        // Path to the Excel file
-        string workbookPath = "input.xlsx";
+        // Replace with the actual endpoint you want to POST the image to.
+        private const string RestEndpoint = "https://example.com/api/upload";
 
-        // REST endpoint that will receive the PNG image
-        string endpointUrl = "https://example.com/api/upload";
-
-        try
+        static async Task Main(string[] args)
         {
-            await SendWorksheetImageAsync(workbookPath, endpointUrl);
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    static async Task SendWorksheetImageAsync(string workbookPath, string endpointUrl)
-    {
-        // Verify that the workbook file exists
-        if (!File.Exists(workbookPath))
-            throw new FileNotFoundException($"Workbook file not found: {workbookPath}");
-
-        // Load the workbook from the specified file
-        Workbook workbook;
-        try
-        {
-            workbook = new Workbook(workbookPath);
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException("Failed to load workbook.", ex);
-        }
-
-        // Get the first worksheet (index 0)
-        Worksheet worksheet = workbook.Worksheets[0];
-
-        // Set rendering options (default image format is PNG)
-        ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
-        {
-            OnePagePerSheet = true
-        };
-
-        // Render the worksheet to an image in memory
-        SheetRender sheetRender = new SheetRender(worksheet, imgOptions);
-        using (MemoryStream imageStream = new MemoryStream())
-        {
-            // Render the first page (page index 0) of the worksheet
-            sheetRender.ToImage(0, imageStream);
-            imageStream.Position = 0;
-
-            // Prepare an HTTP client for the POST request
-            using (HttpClient httpClient = new HttpClient())
+            try
             {
-                // Build multipart/form-data content with the PNG image
-                using (MultipartFormDataContent multipart = new MultipartFormDataContent())
-                {
-                    ByteArrayContent imageContent = new ByteArrayContent(imageStream.ToArray());
-                    imageContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
-                    multipart.Add(imageContent, "file", "worksheet.png");
+                // 1. Create a workbook and populate it with sample data.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-                    // Send the POST request to the REST endpoint
-                    HttpResponseMessage response;
-                    try
+                // Sample data
+                sheet.Cells["A1"].PutValue("Name");
+                sheet.Cells["B1"].PutValue("Score");
+                sheet.Cells["A2"].PutValue("Alice");
+                sheet.Cells["B2"].PutValue(85);
+                sheet.Cells["A3"].PutValue("Bob");
+                sheet.Cells["B3"].PutValue(92);
+                sheet.Cells["A4"].PutValue("Charlie");
+                sheet.Cells["B4"].PutValue(78);
+
+                // 2. Configure rendering options for PNG output.
+                ImageOrPrintOptions renderOptions = new ImageOrPrintOptions
+                {
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true,
+                    HorizontalResolution = 300,
+                    VerticalResolution = 300
+                };
+
+                // 3. Render the first (and only) page of the worksheet to a memory stream.
+                using (MemoryStream imageStream = new MemoryStream())
+                {
+                    SheetRender renderer = new SheetRender(sheet, renderOptions);
+                    if (renderer.PageCount == 0)
                     {
-                        response = await httpClient.PostAsync(endpointUrl, multipart);
-                        response.EnsureSuccessStatusCode();
+                        Console.WriteLine("No pages were generated for the worksheet.");
+                        return;
                     }
-                    catch (Exception ex)
+
+                    // Render page 0 (first page) to the stream.
+                    renderer.ToImage(0, imageStream);
+                    imageStream.Position = 0; // Reset stream position for reading.
+
+                    // 4. Prepare HTTP client and content.
+                    using (HttpClient httpClient = new HttpClient())
                     {
-                        throw new HttpRequestException("Failed to upload image.", ex);
+                        using (var content = new MultipartFormDataContent())
+                        {
+                            var imageContent = new StreamContent(imageStream);
+                            imageContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                            // The name "file" and filename "worksheet.png" can be adjusted as needed by the API.
+                            content.Add(imageContent, "file", "worksheet.png");
+
+                            Console.WriteLine($"Posting PNG image to {RestEndpoint} ...");
+                            HttpResponseMessage response = await httpClient.PostAsync(RestEndpoint, content);
+
+                            if (response.IsSuccessStatusCode)
+                            {
+                                Console.WriteLine($"Success! Server responded with status code {(int)response.StatusCode}.");
+                                string responseBody = await response.Content.ReadAsStringAsync();
+                                Console.WriteLine("Response body:");
+                                Console.WriteLine(responseBody);
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Failed to post image. Status code: {(int)response.StatusCode} ({response.ReasonPhrase})");
+                                string errorBody = await response.Content.ReadAsStringAsync();
+                                Console.WriteLine("Error details:");
+                                Console.WriteLine(errorBody);
+                            }
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.ToString());
             }
         }
     }

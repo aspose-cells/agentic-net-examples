@@ -1,49 +1,66 @@
-// Title: Generate a Pie Chart from cells A1:A5 and place it on a new worksheet using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create pie chart from a range and add it to a separate worksheet | How to add a pie chart to a new sheet in an Excel file with Aspose.Cells .NET | C# example for inserting a pie chart using Aspose.Cells and setting data source to Data!A1:A5 | Aspose.Cells generate chart on another worksheet programmatically | Create chart sheet with pie chart in Aspose.Cells C# tutorial
-// Tags: pie chart generation Aspose.Cells C# | add chart to new worksheet Aspose.Cells | chart data source range Aspose.Cells | Aspose.Cells chart sheet creation .NET | Excel pie chart programmatic insertion C#
-
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Charts; // Required for Chart and ChartType
+using Aspose.Cells.Charts;
 
-// The sample creates a new workbook, fills cells A1‑A5 on a worksheet named "Data" with numeric values, adds a second worksheet called "ChartSheet", inserts a Pie chart positioned at the top‑left of the new sheet, links the chart's series to the range Data!A1:A5, sets a title, and saves the file as "PieChartExample.xlsx" using Aspose.Cells for .NET.
-class Program
+namespace PieChartExample
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook
+                Workbook workbook = new Workbook();
 
-            // Get the first worksheet (default) and fill sample data in A1:A5
-            Worksheet dataSheet = workbook.Worksheets[0];
-            dataSheet.Name = "Data";
-            dataSheet.Cells["A1"].PutValue(10);
-            dataSheet.Cells["A2"].PutValue(20);
-            dataSheet.Cells["A3"].PutValue(30);
-            dataSheet.Cells["A4"].PutValue(25);
-            dataSheet.Cells["A5"].PutValue(15);
+                // -------------------------------------------------
+                // Step 1: Populate source data (A1:A5) in the first worksheet
+                // -------------------------------------------------
+                Worksheet dataSheet = workbook.Worksheets[0];
+                dataSheet.Name = "Data";
 
-            // Add a new worksheet to host the chart
-            Worksheet chartSheet = workbook.Worksheets.Add("ChartSheet");
+                // Example numeric data for the pie chart
+                dataSheet.Cells["A1"].PutValue(30);
+                dataSheet.Cells["A2"].PutValue(20);
+                dataSheet.Cells["A3"].PutValue(15);
+                dataSheet.Cells["A4"].PutValue(25);
+                dataSheet.Cells["A5"].PutValue(10);
 
-            // Add a pie chart to the new worksheet (positioned at row 0, column 0, spanning 20 rows and 10 columns)
-            int chartIndex = chartSheet.Charts.Add(ChartType.Pie, 0, 0, 20, 10);
-            Chart pieChart = chartSheet.Charts[chartIndex];
+                // -------------------------------------------------
+                // Step 2: Add a new worksheet that will host the chart
+                // -------------------------------------------------
+                Worksheet chartSheet = workbook.Worksheets.Add("PieChart");
 
-            // Set the data source for the pie chart (range A1:A5 on the Data sheet)
-            pieChart.NSeries.Add("Data!A1:A5", true);
+                // -------------------------------------------------
+                // Step 3: Insert a pie chart on the new worksheet
+                // -------------------------------------------------
+                // Parameters: chart type, upper left row, upper left column, lower right row, lower right column
+                int chartIndex = chartSheet.Charts.Add(ChartType.Pie, 5, 0, 20, 5);
+                Chart pieChart = chartSheet.Charts[chartIndex];
 
-            // Optional: set chart title
-            pieChart.Title.Text = "Sample Pie Chart";
+                // Set the data range for the pie chart.
+                // The range is taken from the "Data" sheet (A1:A5).
+                // Use the full sheet reference to avoid ambiguity.
+                pieChart.NSeries.Add("'Data'!A1:A5", true);
 
-            // Save the workbook to a file
-            workbook.Save("PieChartExample.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Optional: set a title for the chart
+                pieChart.Title.Text = "Sample Pie Chart";
+
+                // Optional: display data labels (show percentages)
+                pieChart.NSeries[0].DataLabels.ShowPercentage = true;
+
+                // -------------------------------------------------
+                // Step 4: Save the workbook
+                // -------------------------------------------------
+                string outputPath = "PieChartExample.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the pie chart:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

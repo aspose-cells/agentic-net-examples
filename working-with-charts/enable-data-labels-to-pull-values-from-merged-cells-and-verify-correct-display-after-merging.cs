@@ -1,71 +1,83 @@
-// Title: Show a merged cell value as the category label for all points in an Aspose.Cells column chart (C#)
-// Common Searches: how to use a merged cell as XValues for a column chart in Aspose.Cells C# | Aspose.Cells display the same category name for every data point after merging cells | C# chart series data labels showing merged cell text instead of individual cell values | set chart series XValues to B2:B5 merged range Aspose.Cells | verify merged cell label appears correctly in Aspose.Cells generated Excel file
-// Tags: assign XValues to merged cells Aspose.Cells C# | show category name on data labels from merged cell | column chart series with unified merged label | check merged cell label rendering in Excel chart | Aspose.Cells handling of merged cells for chart labels
+// Title: Link chart data labels to merged cells and verify display using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# chart data labels from a merged cell range | link column chart data labels to merged cells using Aspose.Cells | verify that merged cell values are displayed in chart data labels in .NET | enable ShowCellRange for series data labels in Aspose.Cells chart | example of merging cells and using them as data label source in Aspose.Cells
+// Tags: Aspose.Cells chart linked source merged cells | C# column chart data labels ShowCellRange | merged cell label verification Aspose.Cells | Aspose.Cells save workbook as xlsx | chart series data labels from cell range
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-namespace AsposeCellsMergedLabelDemo
+// The sample creates a workbook, fills columns A, B, and C with categories, values, and label texts, merges C2:C3, adds a column chart, links the series data labels to the range C2:C4 with ShowCellRange enabled, forces calculation, saves the file as MergedCellDataLabels.xlsx, and prints the merged cell content and data‑label settings to confirm correct display.
+class Program
 {
-    // The example creates a workbook, fills column A with numeric data and column B with a label that is merged across rows B2:B5, then adds a column chart. The series uses A2:A5 for values and sets XValues to the merged cells B2:B5. Data labels are configured to display the category name (the merged label) while hiding the numeric values. The expected label is printed for verification before saving the workbook as MergedLabelChart.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main()
+        try
         {
-            try
+            // 1. Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            Cells cells = sheet.Cells;
+
+            // 2. Populate sample data for the chart
+            // Categories
+            cells["A2"].PutValue("Jan");
+            cells["A3"].PutValue("Feb");
+            cells["A4"].PutValue("Mar");
+
+            // Values
+            cells["B2"].PutValue(120);
+            cells["B3"].PutValue(150);
+            cells["B4"].PutValue(180);
+
+            // Data label source values (some will be merged)
+            cells["C2"].PutValue("Low");
+            cells["C3"].PutValue("Medium");
+            cells["C4"].PutValue("High");
+
+            // 3. Merge cells C2:C3 to test merged‑cell label source
+            Aspose.Cells.Range mergeRange = sheet.Cells.CreateRange("C2", "C3");
+            mergeRange.Merge();
+
+            // 4. Add a column chart
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 6, 0, 20, 15);
+            Chart chart = sheet.Charts[chartIndex];
+
+            // 5. Set the data series for the chart
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
+
+            // 6. Configure data labels to pull values from the (merged) cell range
+            Series series = chart.NSeries[0];
+            series.DataLabels.ShowValue = false;          // we only want the linked source
+            series.DataLabels.ShowCellRange = true;       // enable pulling from cell range
+            series.DataLabels.LinkedSource = "C2:C4";     // includes the merged cells
+
+            // 7. Force calculation (not strictly required for this example but good practice)
+            workbook.CalculateFormula();
+
+            // 8. Save the workbook so the chart can be inspected manually if needed
+            string outFile = "MergedCellDataLabels.xlsx";
+            string outDir = Path.GetDirectoryName(Path.GetFullPath(outFile));
+            if (!Directory.Exists(outDir))
             {
-                // Create a new workbook (create rule)
-                Workbook workbook = new Workbook();
-
-                // Access the first worksheet
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
-
-                // Populate data values in column A
-                cells["A1"].PutValue("Value");
-                cells["A2"].PutValue(10);
-                cells["A3"].PutValue(20);
-                cells["A4"].PutValue(30);
-                cells["A5"].PutValue(40);
-
-                // Populate label text in column B (to be merged)
-                cells["B1"].PutValue("Label");
-                cells["B2"].PutValue("MergedLabel"); // This value will be used for all data points
-
-                // Merge cells B2:B5 so that the label is a single merged cell
-                sheet.Cells.Merge(1, 1, 4, 1); // rows 1‑4 (zero‑based), column 1 (B)
-
-                // Create a column chart
-                int chartIndex = sheet.Charts.Add(ChartType.Column, 7, 0, 20, 10);
-                Chart chart = sheet.Charts[chartIndex];
-
-                // Add a series to the chart (values from A2:A5)
-                int seriesIndex = chart.NSeries.Add("A2:A5", true);
-                Series series = chart.NSeries[seriesIndex];
-
-                // Set the X‑values (category labels) to the merged range B2:B5
-                series.XValues = "B2:B5";
-
-                // Enable data labels to show the category (label) name
-                series.DataLabels.ShowCategoryName = true;
-                series.DataLabels.ShowValue = false; // hide the numeric value for clarity
-
-                // Verify that the data label text matches the merged cell value
-                // After merging, all cells in B2:B5 return the value of the top‑left cell (B2)
-                string expectedLabel = cells["B2"].StringValue;
-                Console.WriteLine("Expected data label (merged cell value): " + expectedLabel);
-
-                // Save the workbook (save rule)
-                string outputPath = "MergedLabelChart.xlsx";
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {Path.GetFullPath(outputPath)}");
+                Directory.CreateDirectory(outDir);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred: " + ex.Message);
-            }
+            workbook.Save(outFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{outFile}'.");
+
+            // 9. Verification
+            // Verify that the merged cell C2 contains the expected value ("Low")
+            string mergedCellValue = cells["C2"].StringValue;
+            Console.WriteLine($"Merged cell C2 value (should be 'Low'): '{mergedCellValue}'");
+
+            // Verify that the DataLabels property is correctly set
+            Console.WriteLine($"DataLabels.ShowCellRange: {series.DataLabels.ShowCellRange}");
+            Console.WriteLine($"DataLabels.LinkedSource: {series.DataLabels.LinkedSource}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

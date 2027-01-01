@@ -1,48 +1,73 @@
-// Title: How to export large numeric values to HTML without scientific notation using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# export large integer to HTML without scientific notation | How to keep full numeric value in HTML output using Aspose.Cells .NET | Set custom number format for a cell before saving as HTML in Aspose.Cells | Prevent exponential format for big numbers in Aspose.Cells HTMLSaveOptions | C# Aspose.Cells HTML export retain decimal representation for large numbers
-// Tags: HTML export custom number format Aspose.Cells | suppress scientific notation Aspose.Cells | large integer HTML output .NET | cell style custom format Aspose.Cells | HtmlSaveOptions number format control
+// Title: How to avoid exponential notation for large numbers when exporting to HTML with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export large double values to HTML without scientific notation | set number format to plain decimal for HTMLSaveOptions in Aspose.Cells | avoid exponential notation in HTML output of big numbers using Aspose.Cells .NET | apply custom number format 0 to cells before saving as HTML with Aspose.Cells | Aspose.Cells HTML export large numeric values as text vs number
+// Tags: custom number format 0 Aspose.Cells | HTMLSaveOptions plain decimal export | large numeric values HTML export .NET | disable scientific notation Excel to HTML | cell style number format Aspose.Cells C#
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace LargeNumberExportExample
+namespace PreventExponentialNotationHtmlExport
 {
-    // The example creates a workbook, writes a very large double to cell A1, applies a custom style with the format "0" to force plain decimal display, and saves the workbook as HTML using HtmlSaveOptions, ensuring the exported HTML shows the full number without scientific (exponential) notation.
+    // The example creates a workbook, writes 15‑ to 19‑digit double values into cells, applies a custom number format "0" to force plain decimal representation, configures HtmlSaveOptions, and saves the workbook as HTML, ensuring large numbers appear without scientific (exponential) notation.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Prepare output directory
+                string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
 
-                // Access the first worksheet
+                // Path for the generated HTML file
+                string htmlPath = Path.Combine(outputDir, "LargeNumbers.html");
+
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
                 Worksheet sheet = workbook.Worksheets[0];
 
-                // Insert a large numeric value that would normally be shown in exponential notation
-                double largeNumber = 123456789012345.0;
-                sheet.Cells["A1"].PutValue(largeNumber);
+                // Populate cells with large numeric values
+                double[] largeNumbers = new double[]
+                {
+                    123456789012345,          // 15 digits
+                    1234567890123456,         // 16 digits
+                    12345678901234567,        // 17 digits
+                    123456789012345678,       // 18 digits
+                    1234567890123456789       // 19 digits
+                };
 
-                // Define a custom number format that forces plain decimal representation (no scientific notation)
-                Style style = workbook.CreateStyle();
-                style.Custom = "0"; // Shows the full integer without exponent
-                sheet.Cells["A1"].SetStyle(style);
+                for (int i = 0; i < largeNumbers.Length; i++)
+                {
+                    // Write the value to column A (A1, A2, ...)
+                    Cell cell = sheet.Cells[i, 0];
+                    cell.PutValue(largeNumbers[i]);
 
-                // Prepare HTML save options
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
-                // The default behavior exports the cell's formatted value, which preserves the custom format.
+                    // Apply a custom number format that forces plain decimal representation
+                    Style style = cell.GetStyle();
+                    style.Custom = "0";
+                    cell.SetStyle(style);
+                }
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
+                // The custom number format applied to cells will be respected during export.
+                // If you prefer exporting values as strings, uncomment the following line:
+                // htmlOptions.ExportCellValueAsString = true;
 
                 // Save the workbook as HTML
-                string outputPath = "LargeNumberExport.html";
-                workbook.Save(outputPath, htmlOptions);
+                workbook.Save(htmlPath, htmlOptions);
 
-                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                Console.WriteLine("HTML export completed successfully.");
+                Console.WriteLine($"File saved at: {htmlPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while exporting the workbook:");
+                Console.WriteLine("An error occurred during HTML export:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

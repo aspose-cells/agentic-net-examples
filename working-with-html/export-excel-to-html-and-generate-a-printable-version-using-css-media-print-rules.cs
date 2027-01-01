@@ -1,78 +1,149 @@
-// Title: Generate printable HTML from an Excel workbook using Aspose.Cells for .NET with an external @media print stylesheet (C#)
-// Common Searches: how to export an Excel worksheet to HTML with a separate printable CSS file using Aspose.Cells in C# | Aspose.Cells C# add external stylesheet link to exported HTML for print media | create @media print rules for HTML output generated from Excel with Aspose.Cells | export only the active worksheet to HTML and embed images as Base64 using Aspose.Cells | programmatically insert a CSS link into Aspose.Cells generated HTML in C#
-// Tags: Aspose.Cells HTML export external CSS | C# printable HTML from Excel workbook | HtmlSaveOptions active worksheet only | inject link tag into Aspose.Cells HTML output | @media print styling for Aspose.Cells generated HTML
+// Title: Generate printable HTML from an Excel workbook using Aspose.Cells for .NET with @media print CSS
+// Common Searches: how to generate printable HTML from Excel using Aspose.Cells C# | add custom @media print stylesheet to Aspose.Cells HTML export in .NET | export Excel workbook to HTML and hide gridlines for printing with Aspose.Cells | use HtmlSaveOptions to create printable HTML version of a workbook in C# | inject print CSS into Aspose.Cells generated HTML file
+// Tags: Aspose.Cells printable HTML export | C# HtmlSaveOptions custom print stylesheet | remove gridlines in Aspose.Cells HTML for print | apply @media print rules to Aspose.Cells output | page break styling in Aspose.Cells generated HTML
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The C# program loads an Excel file, writes a CSS file containing general table styles and @media print rules, configures HtmlSaveOptions to export only the active worksheet with images as Base64, saves the workbook as HTML, and then injects a <link> element referencing the external stylesheet into the generated HTML's <head> section.
-class Program
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The sample program creates a workbook, then uses Aspose.Cells HtmlSaveOptions to save it as standard HTML and as a printable HTML file. For the printable version it injects a <style> block containing @media print CSS that adjusts colors, hides gridlines and toolbar elements, adds page breaks, and sets page margins before writing the final HTML to disk.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.html";
-            const string cssFileName = "printStyles.css";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputFile))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputFile}' was not found.");
-                return;
+                // Create output directory
+                string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+                Directory.CreateDirectory(outputDirectory);
+
+                // Generate a sample workbook
+                Workbook workbook = CreateSampleWorkbook();
+
+                // Export plain HTML
+                string plainHtmlPath = Path.Combine(outputDirectory, "Workbook.html");
+                ExportWorkbookToHtml(workbook, plainHtmlPath, false);
+
+                // Export printable HTML with @media print CSS
+                string printableHtmlPath = Path.Combine(outputDirectory, "Workbook_Printable.html");
+                ExportWorkbookToHtml(workbook, printableHtmlPath, true);
+
+                Console.WriteLine("Export completed successfully.");
+                Console.WriteLine($"Plain HTML: {plainHtmlPath}");
+                Console.WriteLine($"Printable HTML: {printableHtmlPath}");
             }
-
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputFile);
-
-            // CSS content with @media print rules
-            string cssContent = @"
-                /* General table styling */
-                table { border-collapse: collapse; }
-                td, th { border: 1px solid #ccc; padding: 5px; }
-
-                /* Print‑specific styling */
-                @media print {
-                    .no-print { display: none !important; }
-                    @page { margin: 1cm; }
-                    table { width: 100% !important; font-size: 10pt; }
-                }
-            ";
-
-            // Write the CSS to an external file
-            File.WriteAllText(cssFileName, cssContent);
-
-            // Configure HTML export options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            catch (Exception ex)
             {
-                ExportActiveWorksheetOnly = true,
-                ExportImagesAsBase64 = true
-            };
-
-            // Export the workbook to HTML
-            workbook.Save(outputFile, htmlOptions);
-
-            // Insert a link to the external CSS file into the generated HTML
-            if (File.Exists(outputFile))
-            {
-                string html = File.ReadAllText(outputFile);
-                string linkTag = $"<link rel=\"stylesheet\" type=\"text/css\" href=\"{cssFileName}\" />";
-                int headPos = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
-                if (headPos != -1)
-                {
-                    int insertPos = headPos + "<head>".Length;
-                    html = html.Insert(insertPos, Environment.NewLine + linkTag + Environment.NewLine);
-                    File.WriteAllText(outputFile, html);
-                }
+                Console.WriteLine("An error occurred during export:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            Console.WriteLine($"HTML file '{outputFile}' generated successfully.");
         }
-        catch (Exception ex)
+
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            // Header
+            ws.Cells["A1"].PutValue("Product");
+            ws.Cells["B1"].PutValue("Category");
+            ws.Cells["C1"].PutValue("Price");
+            ws.Cells["D1"].PutValue("Quantity");
+            ws.Cells["E1"].PutValue("Total");
+
+            // Data rows
+            ws.Cells["A2"].PutValue("Apple");
+            ws.Cells["B2"].PutValue("Fruit");
+            ws.Cells["C2"].PutValue(0.5);
+            ws.Cells["D2"].PutValue(120);
+            ws.Cells["E2"].Formula = "C2*D2";
+
+            ws.Cells["A3"].PutValue("Bread");
+            ws.Cells["B3"].PutValue("Bakery");
+            ws.Cells["C3"].PutValue(1.2);
+            ws.Cells["D3"].PutValue(80);
+            ws.Cells["E3"].Formula = "C3*D3";
+
+            ws.Cells["A4"].PutValue("Milk");
+            ws.Cells["B4"].PutValue("Dairy");
+            ws.Cells["C4"].PutValue(0.9);
+            ws.Cells["D4"].PutValue(150);
+            ws.Cells["E4"].Formula = "C4*D4";
+
+            // Auto‑fit columns for better appearance
+            ws.AutoFitColumns();
+
+            // Show gridlines (property name in Aspose.Cells is IsGridlinesVisible)
+            ws.IsGridlinesVisible = true;
+
+            return wb;
+        }
+
+        /// <summary>
+        /// Exports a workbook to an HTML file. If <paramref name="addPrintCss"/> is true,
+        /// a @media print CSS block is injected to make the output printer‑friendly.
+        /// </summary>
+        private static void ExportWorkbookToHtml(Workbook workbook, string outputPath, bool addPrintCss)
+        {
+            try
+            {
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportActiveWorksheetOnly = true,
+                    ExportGridLines = true,
+                    ExportImagesAsBase64 = true
+                };
+
+                // Save to memory stream, then manipulate HTML
+                using (MemoryStream htmlStream = new MemoryStream())
+                {
+                    workbook.Save(htmlStream, htmlOptions);
+                    htmlStream.Position = 0;
+                    string htmlContent = new StreamReader(htmlStream).ReadToEnd();
+
+                    if (addPrintCss)
+                    {
+                        const string printableCss = @"
+<style>
+@media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .gridlines { display: none !important; }
+    .aspose-toolbar, .aspose-navigation { display: none !important; }
+    .aspose-sheet { page-break-after: always; }
+    @page { margin: 1cm; }
+}
+</style>";
+
+                        int headCloseIdx = htmlContent.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+                        if (headCloseIdx >= 0)
+                        {
+                            htmlContent = htmlContent.Insert(headCloseIdx, printableCss);
+                        }
+                        else
+                        {
+                            htmlContent = printableCss + htmlContent;
+                        }
+                    }
+
+                    // Ensure the directory exists before writing
+                    string dir = Path.GetDirectoryName(outputPath);
+                    if (!Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    File.WriteAllText(outputPath, htmlContent);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to export HTML to '{outputPath}': {ex.Message}");
+                throw;
+            }
         }
     }
 }

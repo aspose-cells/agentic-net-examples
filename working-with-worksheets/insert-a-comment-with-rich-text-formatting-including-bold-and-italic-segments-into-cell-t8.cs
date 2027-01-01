@@ -1,52 +1,71 @@
-// Title: Add a bold and italic formatted comment to cell T8 using Aspose.Cells for .NET
-// Common Searches: how to add a formatted comment with bold and italic text to a specific cell using Aspose.Cells C# | Aspose.Cells C# example for inserting a comment into cell T8 and making it visible | C# code to create an Excel comment with author and rich‑text styling using Aspose.Cells | Aspose.Cells comment API set bold italic text in Excel comment C# | save workbook with visible comment in cell T8 using Aspose.Cells .NET
-// Tags: Aspose.Cells add comment C# | Excel comment formatting Aspose.Cells | cell T8 comment visibility | Aspose.Cells rich text comment limitation | save workbook with comment Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
-namespace AsposeCellsExamples
+namespace CommentRichTextDemo
 {
-    // The example creates a new Workbook, accesses the first Worksheet, adds a comment to cell T8, assigns an author, sets plain text (rich‑text not supported in this version), makes the comment visible, and saves the file as CommentWithRichText.xlsx.
     class Program
     {
-        static void Main()
+        static void Main(string[] args)
         {
             try
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Path where the output workbook will be saved
+                string outputPath = "CommentRichText.xlsx";
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Add a comment to cell T8
-                int commentIndex = worksheet.Comments.Add("T8");
-                Comment comment = worksheet.Comments[commentIndex];
-                comment.Author = "Author";
-
-                // Set the comment text (rich‑text not supported in this version)
-                comment.Note = "Bold Segment and Italic Segment";
-
-                // Make the comment visible
-                comment.IsVisible = true;
-
-                // Define output path and ensure the directory exists
-                string outputPath = "CommentWithRichText.xlsx";
+                // Ensure the directory for the output file exists
                 string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
                 if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
                 {
                     Directory.CreateDirectory(outputDir);
                 }
 
-                // Save the workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define the cell address where the comment will be placed
+                string cellAddress = "T8";
+
+                // Add a comment to the specified cell
+                int commentIndex = worksheet.Comments.Add(cellAddress);
+                Comment comment = worksheet.Comments[commentIndex];
+
+                // Full comment text containing both bold and italic parts
+                string commentText = "Bold text and Italic text";
+
+                // Assign the plain text to the comment (required before accessing the shape)
+                comment.Note = commentText;
+
+                // Access the comment shape to apply rich‑text formatting
+                CommentShape commentShape = comment.CommentShape;
+
+                // Set the entire comment text (required before formatting)
+                commentShape.Text = commentText;
+
+                // Apply bold formatting to the word "Bold"
+                // Create a Font object from the shape and modify its properties
+                Font boldFont = commentShape.Font;
+                boldFont.IsBold = true;
+                // Apply the font to the specific range within the comment text
+                commentShape.FormatCharacters(0, 4, boldFont, new StyleFlag { Font = true });
+
+                // Apply italic formatting to the word "Italic"
+                Font italicFont = commentShape.Font;
+                italicFont.IsItalic = true;
+                // "Italic" starts at index 14 and has length 6
+                commentShape.FormatCharacters(14, 6, italicFont, new StyleFlag { Font = true });
+
+                // Save the workbook to the specified file
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"A comment with rich text has been added to cell {cellAddress}.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
         }
     }

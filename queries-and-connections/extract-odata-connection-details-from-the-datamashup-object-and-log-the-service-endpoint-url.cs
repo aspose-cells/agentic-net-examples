@@ -1,9 +1,8 @@
-// Title: Extract OData.Feed service endpoint URLs from Power Query formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells read Power Query formulas and retrieve OData.Feed URLs | How to get OData service endpoints from an Excel DataMashup with Aspose.Cells | Log OData.Feed connection strings from a workbook using Aspose.Cells .NET | Programmatically parse Power Query formulas to find OData URLs in C# | Extract OData.Feed URLs from Excel files via Aspose.Cells API
-// Tags: Aspose.Cells DataMashup OData extraction | C# extract OData.Feed URLs from Excel | Power Query formula parsing with Aspose.Cells | log OData service endpoints in .NET | regex detection of OData.Feed URLs in workbook
+// Title: Extract OData.Feed service URLs from an Excel workbook's DataMashup using Aspose.Cells for .NET
+// Common Searches: C# read Power Query OData.Feed connection string from Excel with Aspose.Cells | how to list OData service URLs defined in workbook DataMashup via Aspose.Cells | parse OData.Feed URLs from Power Query formulas using Aspose.Cells .NET | retrieve OData connection details from an Excel file programmatically in C# | Aspose.Cells example to extract OData.Feed endpoint from DataMashup object
+// Tags: Aspose.Cells DataMashup OData.Feed extraction | C# parse Power Query formulas for OData URLs | Excel workbook OData connection retrieval using Aspose.Cells | regular expression OData.Feed URL parsing in C# | log OData service endpoint from workbook DataMashup
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using Aspose.Cells;
@@ -11,36 +10,35 @@ using Aspose.Cells.QueryTables;
 
 namespace ODataConnectionExtractor
 {
-    // The example loads an Excel workbook with Aspose.Cells, accesses its DataMashup object, iterates through all Power Query formulas, applies a regular expression to locate OData.Feed calls, extracts the service endpoint URLs, and writes each discovered URL to the console along with a summary list.
+    // The sample loads an Excel workbook with Aspose.Cells, accesses its DataMashup, iterates through Power Query formulas, and uses a regular expression to capture the URL argument of any OData.Feed calls. It prints each formula name and the discovered service endpoint, handling missing data and errors gracefully.
     class Program
     {
-        /// <param name="args">Command‑line arguments.</param>
         static void Main(string[] args)
         {
+            if (args.Length == 0)
+            {
+                Console.WriteLine("Usage: ODataConnectionExtractor.exe <excelFilePath>");
+                return;
+            }
+
+            string filePath = args[0];
+
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"Error: File not found - {filePath}");
+                return;
+            }
+
             try
             {
-                // Validate input arguments
-                if (args.Length != 1)
-                {
-                    Console.WriteLine("Usage: ODataConnectionExtractor <path-to-workbook>");
-                    return;
-                }
-
-                string workbookPath = args[0];
-                if (!File.Exists(workbookPath))
-                {
-                    Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
-                    return;
-                }
-
                 // Load the workbook
-                Workbook workbook = new Workbook(workbookPath);
+                Workbook workbook = new Workbook(filePath);
 
                 // Access the DataMashup object
                 DataMashup mashup = workbook.DataMashup;
                 if (mashup == null)
                 {
-                    Console.WriteLine("The workbook does not contain any DataMashup (Power Query) data.");
+                    Console.WriteLine("The workbook does not contain any DataMashup information.");
                     return;
                 }
 
@@ -52,48 +50,46 @@ namespace ODataConnectionExtractor
                     return;
                 }
 
-                // Prepare a list to hold discovered OData URLs
-                List<string> odataUrls = new List<string>();
+                bool anyODataFound = false;
 
-                // Regular expression to capture the URL argument of OData.Feed(...)
-                // Handles both double‑quoted and single‑quoted strings.
-                Regex odataRegex = new Regex(@"OData\.Feed\(\s*[""'](?<url>[^""']+)[""']", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+                // Regular expression to capture the first string literal argument of OData.Feed(...)
+                // Example formula fragment: OData.Feed("https://services.odata.org/V4/Northwind/Northwind.svc/")
+                Regex odataRegex = new Regex(@"OData\.Feed\s*\(\s*""([^""]+)""", RegexOptions.IgnoreCase);
 
-                // Iterate through each formula and look for OData.Feed usage
                 foreach (PowerQueryFormula formula in formulas)
                 {
-                    if (string.IsNullOrEmpty(formula.FormulaDefinition))
+                    string definition = formula.FormulaDefinition;
+                    if (string.IsNullOrEmpty(definition))
                         continue;
 
-                    Match match = odataRegex.Match(formula.FormulaDefinition);
-                    if (match.Success)
+                    // Look for the OData.Feed function call
+                    if (definition.IndexOf("OData.Feed", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        string url = match.Groups["url"].Value;
-                        odataUrls.Add(url);
-                        Console.WriteLine($"Found OData connection in formula \"{formula.Name}\":");
-                        Console.WriteLine($"  Service Endpoint URL: {url}");
+                        Match match = odataRegex.Match(definition);
+                        if (match.Success)
+                        {
+                            string url = match.Groups[1].Value;
+                            Console.WriteLine($"OData connection found:");
+                            Console.WriteLine($"  Formula Name : {formula.Name}");
+                            Console.WriteLine($"  Service URL  : {url}");
+                            anyODataFound = true;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"OData.Feed detected in formula '{formula.Name}' but the URL could not be parsed.");
+                            anyODataFound = true; // Considered found even if parsing failed
+                        }
                     }
                 }
 
-                if (odataUrls.Count == 0)
+                if (!anyODataFound)
                 {
-                    Console.WriteLine("No OData.Feed connections were detected in any Power Query formula.");
-                }
-                else
-                {
-                    Console.WriteLine();
-                    Console.WriteLine("Summary of extracted OData service endpoints:");
-                    foreach (string url in odataUrls)
-                    {
-                        Console.WriteLine($"- {url}");
-                    }
+                    Console.WriteLine("No OData.Feed connections were detected in the workbook.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
             }
         }
     }

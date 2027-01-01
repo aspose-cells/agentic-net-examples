@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Charts Agent
 category: working-with-charts
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, customize, inspect, and render Excel charts in C#
 primary_apis: [Worksheet.Charts, ChartCollection.Add, Chart, Chart.NSeries, Series, Axis, DataLabels]
 search_intents: [create Excel chart C#, add chart series Aspose.Cells, combo chart secondary axis, export Excel chart to PNG]
 related_categories: [../cells-data/, ../calculate-formulas/, ../working-with-images/, ../working-with-pdf/]
+package_version: 26.11.0
+file_count: 508
 ---
 
 # Aspose.Cells Charts Agent Instructions
@@ -101,3 +103,9 @@ Use `Worksheet.Charts.Add` to create, `NSeries.Add` for values, and `NSeries.Cat
 
 The example compiles, runs, binds the intended ranges, validates chart semantics and persisted output, and introduces no unrelated charting or UI library.
 
+
+## Release catalog
+
+This category contains **508** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `working-with-charts` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Charts`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering`, `Aspose.Cells.Pivot`, `Aspose.Cells.Tables`, `Aspose.Cells.Slicers`, `System`, `System.IO`, `System.Drawing`, `System.Globalization`, `System.Collections.Generic`, `System.Linq`, `System.Diagnostics`, `System.Reflection`, `System.Text`, `System.Threading.Tasks`, `System.Net.Http`, `System.Data`, `System.Text.Json`, `System.Threading`, `System.Timers`. Import only the namespaces required by the selected source file.

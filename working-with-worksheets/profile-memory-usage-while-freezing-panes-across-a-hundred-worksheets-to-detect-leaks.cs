@@ -1,108 +1,109 @@
-// Title: C# example to profile memory usage while applying Freeze Panes to 100 worksheets using Aspose.Cells
-// Common Searches: how to detect memory leaks when applying freeze panes to many worksheets with Aspose.Cells in C# | C# code to profile memory consumption of an Aspose.Cells workbook after each FreezePanes call | measure memory usage per worksheet while adding freeze panes in Aspose.Cells | performance testing of FreezePanes across 100 sheets using Aspose.Cells .NET | using GC.GetTotalMemory to monitor Aspose.Cells workbook memory during pane freezing
-// Tags: freeze panes memory profiling Aspose.Cells | Aspose.Cells workbook memory leak detection | C# garbage collection memory measurement Aspose.Cells | processing 100 worksheets performance Aspose.Cells | measure per‑sheet memory usage Aspose.Cells
-
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
 
-namespace FreezePanesMemoryProfile
+namespace MemoryLeakProfiler
 {
-    // The sample creates a Workbook, iterates through 100 worksheets, adds or renames each sheet, applies FreezePanes to the first row and column, inserts simple data, forces garbage collection, records total memory after each sheet with GC.GetTotalMemory, outputs the differences to identify potential leaks, and finally saves the workbook.
     class Program
     {
         static void Main(string[] args)
         {
-            try
-            {
-                // List to hold memory usage after each worksheet processing
-                List<long> memoryUsage = new List<long>();
+            // Ensure Aspose.Cells license is set if you have one.
+            // License license = new License();
+            // license.SetLicense("Aspose.Cells.lic");
 
-                // Force a full garbage collection before starting the test
+            // Create a new workbook (in memory, no file needed)
+            using (Workbook workbook = new Workbook())
+            {
+                // Remove the default sheet and add 100 new worksheets
+                workbook.Worksheets.Clear();
+                const int sheetCount = 100;
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    workbook.Worksheets.Add($"Sheet{i + 1}");
+                }
+
+                // Warm up the GC and get a baseline memory measurement
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
+                long baseline = GC.GetTotalMemory(true);
+                Console.WriteLine($"Baseline memory (bytes): {baseline:N0}");
 
-                // Record initial memory usage
-                long initialMemory = GC.GetTotalMemory(true);
-                Console.WriteLine($"Initial memory: {initialMemory} bytes");
+                // Store memory usage after each FreezePanes call
+                List<long> memoryAfterFreeze = new List<long>(sheetCount);
 
-                // Create a new workbook
-                Workbook workbook = new Workbook();
-
-                // Process 100 worksheets
-                for (int i = 0; i < 100; i++)
+                // Freeze panes on each worksheet and record memory usage
+                for (int i = 0; i < sheetCount; i++)
                 {
-                    try
+                    Worksheet ws = workbook.Worksheets[i];
+
+                    // Populate a few cells to make the worksheet realistic
+                    ws.Cells["A1"].PutValue($"Data in {ws.Name}");
+                    ws.Cells["B2"].PutValue(i);
+                    ws.Cells["C3"].PutValue(DateTime.Now);
+
+                    // Freeze panes at cell C3 (row 3, column 3)
+                    // The overload FreezePanes(string cellName, int totalRows, int totalColumns)
+                    // freezes rows above and columns to the left of the specified cell.
+                    ws.FreezePanes("C3", 3, 3);
+
+                    // Force a full garbage collection after each operation to get a clearer picture
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect();
+
+                    long currentMemory = GC.GetTotalMemory(true);
+                    memoryAfterFreeze.Add(currentMemory);
+                    Console.WriteLine($"After freezing sheet {i + 1}/{sheetCount}: {currentMemory:N0} bytes (Δ {currentMemory - baseline:N0})");
+                }
+
+                // Analyze the memory deltas
+                Console.WriteLine();
+                Console.WriteLine("Memory usage delta per sheet (bytes):");
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    long delta = memoryAfterFreeze[i] - baseline;
+                    Console.WriteLine($"Sheet {i + 1}: {delta:N0}");
+                }
+
+                // Optional: Save the workbook to a temporary file to verify it is still functional
+                string tempPath = Path.Combine(Path.GetTempPath(), $"FreezePanesTest_{Guid.NewGuid()}.xlsx");
+                try
+                {
+                    workbook.Save(tempPath, SaveFormat.Xlsx);
+                    Console.WriteLine();
+                    Console.WriteLine($"Workbook saved successfully to: {tempPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error saving workbook: {ex.Message}");
+                }
+
+                // Clean up the temporary file
+                try
+                {
+                    if (File.Exists(tempPath))
                     {
-                        Worksheet sheet;
-
-                        // The first worksheet already exists in the workbook
-                        if (i == 0)
-                        {
-                            sheet = workbook.Worksheets[0];
-                            sheet.Name = $"Sheet{i + 1}";
-                        }
-                        else
-                        {
-                            // Add a new worksheet and obtain the Worksheet object directly
-                            sheet = workbook.Worksheets.Add($"Sheet{i + 1}");
-                        }
-
-                        // Apply Freeze Panes (freeze first row and first column)
-                        // Use the overload that specifies total rows and columns to avoid version issues
-                        sheet.FreezePanes(1, 1, sheet.Cells.MaxDataRow + 1, sheet.Cells.MaxDataColumn + 1);
-
-                        // Optionally add some data to make the sheet realistic
-                        sheet.Cells["A1"].PutValue("Header");
-                        sheet.Cells["B2"].PutValue(i);
-
-                        // Force garbage collection to get a more accurate measurement
-                        GC.Collect();
-                        GC.WaitForPendingFinalizers();
-                        GC.Collect();
-
-                        // Record memory usage after processing this worksheet
-                        long currentMemory = GC.GetTotalMemory(true);
-                        memoryUsage.Add(currentMemory);
-                        Console.WriteLine($"After processing Sheet{i + 1}: {currentMemory} bytes (Δ {currentMemory - initialMemory} bytes)");
-                    }
-                    catch (Exception sheetEx)
-                    {
-                        Console.WriteLine($"Error processing sheet {i + 1}: {sheetEx.Message}");
+                        File.Delete(tempPath);
                     }
                 }
-
-                // Analyze memory usage to detect potential leaks
-                Console.WriteLine("\nMemory usage differences between consecutive sheets:");
-                for (int i = 1; i < memoryUsage.Count; i++)
+                catch (Exception ex)
                 {
-                    long diff = memoryUsage[i] - memoryUsage[i - 1];
-                    Console.WriteLine($"Sheet {i + 1} - Sheet {i}: {diff} bytes");
+                    Console.WriteLine($"Error deleting temporary file: {ex.Message}");
                 }
-
-                // Save the workbook (optional, demonstrates lifecycle usage)
-                string outputPath = "FreezePanesTest.xlsx";
-
-                // Ensure the directory exists before saving
-                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"\nWorkbook saved to '{Path.GetFullPath(outputPath)}'.");
-
-                Console.WriteLine("\nProcessing complete. Press any key to exit.");
-                Console.ReadKey();
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred: {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-            }
+
+            // Final GC to release all managed resources before program exit
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Console.WriteLine();
+            Console.WriteLine("Memory profiling completed. Press any key to exit.");
+            Console.ReadKey();
         }
     }
 }

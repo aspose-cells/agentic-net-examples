@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Cell Data Agent
 category: cells-data
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Read, write, import, validate, search, sort, and enumerate Excel cell data in C#
 primary_apis: [Cell, Cells, Cell.PutValue, Cell.Value, Cells.ImportArray, Cells.ImportCustomObjects, Cells.Find]
 related_categories: [../managing-ranges/, ../rows-and-columns/, ../format-cells/, ../manage-formulas/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 231
 ---
 
 # Cell Data Agent Instructions
@@ -128,3 +131,9 @@ Review checklist: correct zero-based indexes; typed values preserved; iteration 
 
 The example is complete when its API is version-verified, data types and bounds are correct, its result is deterministic and checked, and both humans and AI systems can identify the solved cell-data problem immediately.
 
+
+## Release catalog
+
+This category contains **231** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `cells-data` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Pivot`, `Aspose.Cells.Drawing.Texts`, `System`, `System.IO`, `System.Collections.Generic`, `System.Drawing`, `System.Globalization`, `System.Text`, `System.Text.RegularExpressions`, `System.Data`, `System.Collections`, `System.Text.Json`, `System.Diagnostics`, `System.Linq`, `System.Threading.Tasks`, `System.Reflection`, `System.Security.Cryptography`, `System.Text.Json.Serialization`, `System.Threading`, `System.IO.Compression`. Import only the namespaces required by the selected source file.

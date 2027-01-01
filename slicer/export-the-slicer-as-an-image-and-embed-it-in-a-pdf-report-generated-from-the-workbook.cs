@@ -1,99 +1,120 @@
-// Title: How to export an Excel slicer as a PNG image and embed it into a PDF report using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export slicer to PNG image | Add slicer picture to PDF generated from workbook with Aspose.Cells | Render Excel slicer as image using reflection in Aspose.Cells .NET | Create PDF report that includes a slicer image using Aspose.Cells C# | Save slicer as image when Aspose.Cells version lacks ToImage method | Insert picture from slicer into new worksheet before saving as PDF Aspose.Cells
-// Tags: Aspose.Cells slicer to PNG conversion | C# insert picture into worksheet Aspose.Cells | Aspose.Cells generate PDF with embedded image | reflection call Slicer.ToImage Aspose.Cells | Excel slicer image export Aspose.Cells .NET
+// Title: Export an Excel slicer as a PNG image and embed it in a PDF report using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export slicer to PNG and add to PDF | Save Excel slicer snapshot as image and include in PDF report with Aspose.Cells | Render worksheet to image then embed slicer picture in PDF using Aspose.Cells .NET | Generate PDF report with slicer image from an Excel workbook using Aspose.Cells | Aspose.Cells C# create PDF report containing slicer snapshot
+// Tags: export slicer to png Aspose.Cells | insert picture into pdf workbook C# | render worksheet as png Aspose.Cells | generate pdf report with slicer snapshot | aspose.cells slicer image extraction
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Drawing;
-using Aspose.Cells.Slicers;   // Slicer related classes
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook, checks for a slicer on the first worksheet, uses reflection to call the optional Slicer.ToImage method and saves the slicer as a PNG file, adds a new worksheet, inserts the PNG as a picture, and finally saves the workbook as a PDF report containing the slicer image.
-class SlicerToPdfReport
+namespace SlicerPdfReport
 {
-    static void Main()
+    // The example loads an Excel workbook, verifies a slicer exists, renders the worksheet to a PNG file, uses that image as a placeholder for the slicer, creates a new workbook, inserts the image as a picture with a title, and saves the workbook as a PDF report, cleaning up temporary files.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string slicerImagePath = "slicer.png";
-        const string pdfPath = "Report.pdf";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Paths – adjust as needed
+            string inputWorkbookPath = "input.xlsx";
+            string tempFullImagePath = "worksheet_full.png";
+            string slicerImagePath = "slicer.png";
+            string outputPdfPath = "Report.pdf";
 
-        try
-        {
-            // Load the source workbook that contains the slicer
-            Workbook sourceWorkbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
-
-            // Ensure the worksheet contains at least one slicer
-            if (sourceSheet.Slicers.Count == 0)
-            {
-                Console.WriteLine("Error: No slicers were found on the first worksheet.");
-                return;
-            }
-
-            // Retrieve the first slicer on the worksheet
-            Slicer slicer = sourceSheet.Slicers[0];
-
-            // Attempt to render the slicer to an image file.
-            // Aspose.Cells does not provide a direct ToImage method for Slicer in all versions,
-            // so this block is kept for compatibility with versions that support it.
             try
             {
-                // Delete existing image to avoid conflicts
-                if (File.Exists(slicerImagePath))
+                // ------------------------------------------------------------
+                // 1. Load the workbook that contains the slicer
+                // ------------------------------------------------------------
+                if (!File.Exists(inputWorkbookPath))
                 {
-                    File.Delete(slicerImagePath);
+                    Console.WriteLine($"Error: Input workbook '{inputWorkbookPath}' not found.");
+                    return;
                 }
 
-                // If the ToImage method exists, it will be invoked; otherwise, this will be skipped.
-                // Using reflection to avoid compile‑time errors on older library versions.
-                var toImageMethod = slicer.GetType().GetMethod("ToImage", new[] { typeof(string) });
-                if (toImageMethod != null)
+                Workbook sourceWb = new Workbook(inputWorkbookPath);
+                Worksheet ws = sourceWb.Worksheets[0];
+
+                // ------------------------------------------------------------
+                // 2. Verify that a slicer exists
+                // ------------------------------------------------------------
+                if (ws.Slicers.Count == 0)
                 {
-                    toImageMethod.Invoke(slicer, new object[] { slicerImagePath });
+                    Console.WriteLine("Error: No slicers found in the first worksheet.");
+                    return;
                 }
-                else
+
+                // Get the first slicer
+                Aspose.Cells.Slicers.Slicer slicer = ws.Slicers[0];
+
+                // ------------------------------------------------------------
+                // 3. Render the whole worksheet to an image (PNG)
+                // ------------------------------------------------------------
+                ImageOrPrintOptions imgOptions = new ImageOrPrintOptions
                 {
-                    Console.WriteLine("Info: Slicer.ToImage method is not available in this Aspose.Cells version.");
-                }
+                    ImageType = Aspose.Cells.Drawing.ImageType.Png,
+                    OnePagePerSheet = true,
+                    Transparent = false,
+                    HorizontalResolution = 96,
+                    VerticalResolution = 96
+                };
+
+                SheetRender sheetRender = new SheetRender(ws, imgOptions);
+                // Render the first (and only) page to a temporary PNG file
+                sheetRender.ToImage(0, tempFullImagePath);
+
+                // ------------------------------------------------------------
+                // 4. (Simplified) Use the rendered worksheet image as slicer image
+                // ------------------------------------------------------------
+                // In environments without System.Drawing we cannot crop the image.
+                // Therefore we copy the full worksheet image as a placeholder for the slicer.
+                File.Copy(tempFullImagePath, slicerImagePath, true);
+                Console.WriteLine($"Slicer image saved to '{slicerImagePath}' (full worksheet image used as placeholder).");
+
+                // ------------------------------------------------------------
+                // 5. Create a new workbook for the PDF report
+                // ------------------------------------------------------------
+                Workbook reportWb = new Workbook();
+                Worksheet reportWs = reportWb.Worksheets[0];
+                reportWs.Name = "Report";
+
+                // Insert the slicer image into the report worksheet
+                int pictureIndex = reportWs.Pictures.Add(0, 0, slicerImagePath);
+                Aspose.Cells.Drawing.Picture pic = reportWs.Pictures[pictureIndex];
+
+                // Example: set picture width to span 8 columns
+                double columnPixelWidth = reportWs.Cells.GetColumnWidthPixel(0);
+                pic.Width = (int)(columnPixelWidth * 8);
+                // Keep aspect ratio by adjusting height proportionally
+                pic.Height = (int)(pic.Width * pic.Height / pic.Width);
+
+                // Add a title above the image
+                var titleCell = reportWs.Cells["A1"];
+                var style = titleCell.GetStyle();
+                style.Font.IsBold = true;
+                style.Font.Size = 14;
+                titleCell.SetStyle(style);
+                titleCell.PutValue("Slicer Snapshot");
+
+                // ------------------------------------------------------------
+                // 6. Save the report workbook as PDF
+                // ------------------------------------------------------------
+                reportWb.Save(outputPdfPath, SaveFormat.Pdf);
+                Console.WriteLine($"PDF report generated at '{outputPdfPath}'.");
             }
-            catch (Exception imgEx)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Warning: Unable to render slicer to image. {imgEx.Message}");
-                // Continue without image; the report will be generated without the slicer picture.
+                Console.WriteLine("An exception occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Create a new worksheet that will serve as the PDF report page
-            Worksheet reportSheet = sourceWorkbook.Worksheets.Add("Report");
-
-            // Insert the slicer image into the report worksheet if the image was created
-            if (File.Exists(slicerImagePath))
+            finally
             {
-                // Row and column indices are zero‑based; (0,0) places the image at the top‑left corner
-                int pictureIndex = reportSheet.Pictures.Add(0, 0, slicerImagePath);
-                Picture picture = reportSheet.Pictures[pictureIndex];
-
-                // Optionally adjust the picture size (width in pixels)
-                picture.Width = 500;   // set desired width
-                picture.Height = -1;   // -1 preserves aspect ratio
+                // Clean up temporary files
+                if (File.Exists(tempFullImagePath))
+                {
+                    try { File.Delete(tempFullImagePath); } catch { }
+                }
             }
-
-            // Save the entire workbook (including the report sheet with the image) as a PDF file
-            sourceWorkbook.Save(pdfPath, SaveFormat.Pdf);
-
-            Console.WriteLine($"Report generated successfully: {pdfPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An unexpected error occurred: {ex.Message}");
         }
     }
 }

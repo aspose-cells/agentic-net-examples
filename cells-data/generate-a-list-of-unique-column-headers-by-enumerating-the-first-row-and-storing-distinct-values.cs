@@ -1,77 +1,110 @@
-// Title: How to enumerate the first row of an Excel worksheet and retrieve distinct column headers with Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells read first row and get unique header names from Excel | extract distinct column headings from the top row using Aspose.Cells .NET | list unique headers in an Excel sheet with Aspose.Cells C# example | avoid duplicate column names when reading Excel headers with Aspose.Cells | use MaxDataColumn to iterate first‑row cells in Aspose.Cells C#
-// Tags: enumerate first row cells Aspose.Cells | retrieve distinct Excel headers C# | case‑insensitive header collection Aspose.Cells | MaxDataColumn iteration Aspose.Cells | unique column names extraction .NET | hashset header deduplication C#
+// Title: Extract distinct column headers from the first row of an Excel worksheet with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to list unique headers from the first row of an Excel sheet using Aspose.Cells | how to get distinct column names in the top row with Aspose.Cells .NET | retrieve non‑duplicate header values from row 1 of an Excel file in C# | using Aspose.Cells to enumerate first‑row cells and collect unique headers | read Excel first row and output case‑insensitive unique column titles with Aspose.Cells
+// Tags: extract unique column headers Aspose.Cells | enumerate first row cells C# | MaxDataColumn determine last populated column | case‑insensitive header HashSet .NET | read Excel worksheet headers Aspose.Cells
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an Excel workbook with Aspose.Cells, accesses the first worksheet, determines the last populated column via MaxDataColumn, and iterates over each cell in the first row. It trims each cell value, skips blanks, and adds the header to a case‑insensitive HashSet, automatically discarding duplicates, then prints the distinct column headers.
-class UniqueColumnHeaders
+namespace UniqueColumnHeaders
 {
-    static void Main()
+    // The sample program accepts a path to an Excel file, loads it with Aspose.Cells, verifies that at least one worksheet exists, and uses Cells.MaxDataColumn to locate the last occupied column in row 0. It iterates over each cell in that row, trims the string value, skips empty entries, and adds the header to a case‑insensitive HashSet to guarantee uniqueness. Finally, it prints the distinct column headers found or indicates none were present, with comprehensive error handling for missing files and empty workbooks.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">Command‑line arguments.</param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        Workbook workbook;
-
-        try
-        {
-            // Load the workbook (any loading errors are caught below)
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
-
-        try
-        {
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // HashSet to store distinct header values (case‑insensitive)
-            HashSet<string> uniqueHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            // Determine the last column with data in the first row
-            int lastColumn = sheet.Cells.MaxDataColumn;
-
-            // Enumerate cells in the first row (row index 0)
-            for (int col = 0; col <= lastColumn; col++)
+            // Validate arguments
+            if (args == null || args.Length != 1)
             {
-                // Get the cell value as string and trim whitespace
-                string header = sheet.Cells[0, col].StringValue?.Trim();
-
-                // Skip empty cells
-                if (string.IsNullOrEmpty(header))
-                    continue;
-
-                // Add to the set (duplicates are ignored automatically)
-                uniqueHeaders.Add(header);
+                Console.WriteLine("Usage: UniqueColumnHeaders <excel-file-path>");
+                return;
             }
 
-            // Output the unique headers
-            Console.WriteLine("Unique column headers:");
-            foreach (string header in uniqueHeaders)
+            string inputPath = args[0];
+
+            // Verify that the file exists
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine(header);
+                Console.WriteLine($"Error: File not found – \"{inputPath}\"");
+                return;
             }
 
-            // Optionally, save the workbook if modifications were made
-            // workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Runtime error: {ex.Message}");
+            try
+            {
+                // Load the workbook (auto‑detect format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Ensure there is at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    Console.WriteLine("Error: The workbook does not contain any worksheets.");
+                    return;
+                }
+
+                // Work with the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Determine the last column that contains data in the first row
+                // MaxDataColumn returns the zero‑based index of the last column with data.
+                int lastColumnIndex = cells.MaxDataColumn;
+
+                // If the sheet is completely empty, MaxDataColumn will be -1
+                if (lastColumnIndex < 0)
+                {
+                    Console.WriteLine("The first row contains no data.");
+                    return;
+                }
+
+                // Use a HashSet to store distinct header values (case‑insensitive)
+                HashSet<string> uniqueHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                // Enumerate cells in the first row (row index 0)
+                for (int col = 0; col <= lastColumnIndex; col++)
+                {
+                    Cell cell = cells[0, col];
+                    // Treat null or empty cells as non‑header values
+                    if (cell == null || cell.Value == null)
+                        continue;
+
+                    string header = cell.StringValue?.Trim();
+
+                    // Skip empty strings after trimming
+                    if (string.IsNullOrEmpty(header))
+                        continue;
+
+                    // Add to the set; HashSet ensures uniqueness
+                    if (uniqueHeaders.Add(header))
+                    {
+                        // Header was newly added – you could handle it here if needed
+                    }
+                }
+
+                // Output the results
+                Console.WriteLine("Unique column headers found in the first row:");
+                if (uniqueHeaders.Count == 0)
+                {
+                    Console.WriteLine("(none)");
+                }
+                else
+                {
+                    int index = 1;
+                    foreach (string header in uniqueHeaders)
+                    {
+                        Console.WriteLine($"{index}. {header}");
+                        index++;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected exceptions and display a meaningful message
+                Console.WriteLine($"An error occurred while processing the file: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

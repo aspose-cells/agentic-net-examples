@@ -1,112 +1,133 @@
-// Title: Set slicer position, size, column layout and style in an Excel workbook using Aspose.Cells for .NET and keep the settings unchanged after saving and reloading
-// Common Searches: Aspose.Cells C# how to set slicer top and left pixel coordinates | preserve slicer dimensions after saving workbook with Aspose.Cells .NET | change slicer number of columns and style in a pivot table using Aspose.Cells | verify slicer properties after reloading an Excel file with Aspose.Cells | Aspose.Cells set slicer style type programmatically in C#
-// Tags: slicer position configuration Aspose.Cells | slicer dimensions persistence .NET | slicer column count setting Aspose.Cells | apply slicer style Aspose.Cells | pivot table slicer placement verification
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
 using Aspose.Cells.Slicers;
 
-// The example creates a workbook with sample data, adds a pivot table, inserts a slicer linked to the pivot, configures its TopPixel, LeftPixel, WidthPixel, HeightPixel, NumberOfColumns, and StyleType, saves the file, reloads it, and compares the slicer's properties before and after to confirm that placement, size, layout, and style persist.
-class Program
+namespace SlicerPlacementDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // -------------------- Create workbook and sample data --------------------
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
-            Cells cells = worksheet.Cells;
+            const string filePath = "SlicerPlacementDemo.xlsx";
 
-            // Header row
-            cells["A1"].PutValue("Category");
-            cells["B1"].PutValue("Product");
-            cells["C1"].PutValue("Amount");
+            try
+            {
+                // -------------------------------------------------
+                // 1. Create a workbook and populate it with data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Sample rows
-            cells["A2"].PutValue("Fruit");
-            cells["B2"].PutValue("Apple");
-            cells["C2"].PutValue(10);
+                // Sample data for a pivot table
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Quantity");
 
-            cells["A3"].PutValue("Fruit");
-            cells["B3"].PutValue("Banana");
-            cells["C3"].PutValue(15);
+                cells["A2"].PutValue("Fruit");
+                cells["B2"].PutValue("Apple");
+                cells["C2"].PutValue(10);
 
-            cells["A4"].PutValue("Vegetable");
-            cells["B4"].PutValue("Carrot");
-            cells["C4"].PutValue(8);
+                cells["A3"].PutValue("Fruit");
+                cells["B3"].PutValue("Banana");
+                cells["C3"].PutValue(15);
 
-            // -------------------- Create a pivot table --------------------
-            int pivotIndex = worksheet.PivotTables.Add("A1:C4", "E1", "PivotTable1");
-            PivotTable pivotTable = worksheet.PivotTables[pivotIndex];
-            pivotTable.AddFieldToArea(PivotFieldType.Row, "Category");
-            pivotTable.AddFieldToArea(PivotFieldType.Column, "Product");
-            pivotTable.AddFieldToArea(PivotFieldType.Data, "Amount");
-            pivotTable.RefreshData();
-            pivotTable.CalculateData();
+                cells["A4"].PutValue("Vegetable");
+                cells["B4"].PutValue("Carrot");
+                cells["C4"].PutValue(8);
 
-            // -------------------- Add a slicer linked to the pivot table --------------------
-            // Destination cell (where the slicer will be placed) must be a valid cell address.
-            int slicerIndex = worksheet.Slicers.Add(pivotTable, "E5", "Category");
-            Slicer slicer = worksheet.Slicers[slicerIndex];
+                cells["A5"].PutValue("Vegetable");
+                cells["B5"].PutValue("Tomato");
+                cells["C5"].PutValue(12);
 
-            // -------------------- Set slicer placement (position, size, style) --------------------
-            slicer.TopPixel = 100;          // distance from the top of the worksheet (in pixels)
-            slicer.LeftPixel = 400;         // distance from the left side (in pixels)
-            slicer.WidthPixel = 150;        // width of the slicer (in pixels)
-            slicer.HeightPixel = 200;       // height of the slicer (in pixels)
-            slicer.NumberOfColumns = 1;     // single column layout
-            slicer.StyleType = SlicerStyleType.SlicerStyleLight2; // built‑in style
+                // -------------------------------------------------
+                // 2. Add a pivot table based on the data range
+                // -------------------------------------------------
+                // Data range: A1:C5, destination for pivot table: E1
+                int pivotIndex = sheet.PivotTables.Add("A1:C5", "E1", "PivotTable1");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
 
-            // -------------------- Save the workbook --------------------
-            string filePath = "SlicerPlacementDemo.xlsx";
-            workbook.Save(filePath, SaveFormat.Xlsx);
+                // Add fields to the pivot table
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Row, "Product");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Quantity");
+                // By default data is shown in columns, so no need to set DataOnRows
 
-            // -------------------- Reload the workbook and verify placement --------------------
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"The file '{filePath}' was not found after saving.");
+                // Refresh to calculate the pivot (use updated API)
+                pivot.PivotCache.Refresh();
+                pivot.CalculateData();
 
-            Workbook reloadedWorkbook = new Workbook(filePath);
-            Worksheet reloadedWorksheet = reloadedWorkbook.Worksheets[0];
+                // -------------------------------------------------
+                // 3. Add a slicer linked to the pivot table
+                // -------------------------------------------------
+                int slicerIndex = sheet.Slicers.Add(pivot, "Category", "CategorySlicer");
+                Slicer slicer = sheet.Slicers[slicerIndex];
 
-            // Assuming only one slicer exists on the sheet
-            if (reloadedWorksheet.Slicers.Count == 0)
-                throw new InvalidOperationException("No slicer found in the reloaded worksheet.");
+                // -------------------------------------------------
+                // 4. Set slicer placement (position, size, columns)
+                // -------------------------------------------------
+                slicer.TopPixel = 100;      // distance from top of the worksheet (in pixels)
+                slicer.LeftPixel = 300;     // distance from left of the worksheet (in pixels)
+                slicer.HeightPixel = 150;   // height in pixels
+                slicer.WidthPixel = 200;    // width in pixels
+                slicer.NumberOfColumns = 2; // display items in two columns
+                slicer.StyleType = SlicerStyleType.SlicerStyleLight2; // optional style
 
-            Slicer reloadedSlicer = reloadedWorksheet.Slicers[0];
+                // -------------------------------------------------
+                // 5. Save the workbook
+                // -------------------------------------------------
+                workbook.Save(filePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to '{filePath}'.");
 
-            Console.WriteLine("=== Original slicer placement ===");
-            PrintSlicerInfo(slicer);
+                // -------------------------------------------------
+                // 6. Reload the workbook and verify slicer placement
+                // -------------------------------------------------
+                if (!File.Exists(filePath))
+                {
+                    Console.WriteLine($"ERROR: File '{filePath}' not found after saving.");
+                    return;
+                }
 
-            Console.WriteLine("\n=== Reloaded slicer placement ===");
-            PrintSlicerInfo(reloadedSlicer);
+                Workbook loadedWorkbook = new Workbook(filePath);
+                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
 
-            bool placementUnchanged =
-                slicer.TopPixel == reloadedSlicer.TopPixel &&
-                slicer.LeftPixel == reloadedSlicer.LeftPixel &&
-                slicer.WidthPixel == reloadedSlicer.WidthPixel &&
-                slicer.HeightPixel == reloadedSlicer.HeightPixel &&
-                slicer.NumberOfColumns == reloadedSlicer.NumberOfColumns &&
-                slicer.StyleType == reloadedSlicer.StyleType;
+                // The slicer we added is the only slicer in the sheet, retrieve it
+                if (loadedSheet.Slicers.Count == 0)
+                {
+                    Console.WriteLine("ERROR: No slicer found after reloading the workbook.");
+                    return;
+                }
 
-            Console.WriteLine($"\nPlacement unchanged after save/load: {placementUnchanged}");
+                Slicer loadedSlicer = loadedSheet.Slicers[0];
+
+                // Compare each property with the original values
+                bool placementUnchanged =
+                    loadedSlicer.TopPixel == slicer.TopPixel &&
+                    loadedSlicer.LeftPixel == slicer.LeftPixel &&
+                    loadedSlicer.HeightPixel == slicer.HeightPixel &&
+                    loadedSlicer.WidthPixel == slicer.WidthPixel &&
+                    loadedSlicer.NumberOfColumns == slicer.NumberOfColumns &&
+                    loadedSlicer.StyleType == slicer.StyleType;
+
+                Console.WriteLine("\n--- Slicer Placement Verification ---");
+                Console.WriteLine($"TopPixel          : Expected={slicer.TopPixel}, Actual={loadedSlicer.TopPixel}");
+                Console.WriteLine($"LeftPixel         : Expected={slicer.LeftPixel}, Actual={loadedSlicer.LeftPixel}");
+                Console.WriteLine($"HeightPixel       : Expected={slicer.HeightPixel}, Actual={loadedSlicer.HeightPixel}");
+                Console.WriteLine($"WidthPixel        : Expected={slicer.WidthPixel}, Actual={loadedSlicer.WidthPixel}");
+                Console.WriteLine($"NumberOfColumns   : Expected={slicer.NumberOfColumns}, Actual={loadedSlicer.NumberOfColumns}");
+                Console.WriteLine($"StyleType         : Expected={slicer.StyleType}, Actual={loadedSlicer.StyleType}");
+                Console.WriteLine($"Placement unchanged after reload: {(placementUnchanged ? "YES" : "NO")}");
+
+                // Keep console window open when run outside of IDE
+                Console.WriteLine("\nPress any key to exit...");
+                Console.ReadKey();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    static void PrintSlicerInfo(Slicer s)
-    {
-        Console.WriteLine($"Name            : {s.Name}");
-        Console.WriteLine($"TopPixel        : {s.TopPixel}");
-        Console.WriteLine($"LeftPixel       : {s.LeftPixel}");
-        Console.WriteLine($"WidthPixel      : {s.WidthPixel}");
-        Console.WriteLine($"HeightPixel     : {s.HeightPixel}");
-        Console.WriteLine($"NumberOfColumns : {s.NumberOfColumns}");
-        Console.WriteLine($"StyleType       : {s.StyleType}");
     }
 }

@@ -1,42 +1,54 @@
-// Title: How to insert the current date into an Excel worksheet using Aspose.Cells smart marker with the TODAY() formula in C#
-// Common Searches: C# Aspose.Cells smart marker to display today's date in Excel | Using WorkbookDesigner to evaluate TODAY() formula in a smart marker | Insert dynamic date with smart marker formula in Aspose.Cells C# example | Aspose.Cells smart marker syntax for Formula(TODAY()) in C# | Generate Excel file with current date using Aspose.Cells smart markers
-// Tags: smart-marker formula today c# | Aspose.Cells dynamic date insertion | WorkbookDesigner evaluate smart marker formulas | generate excel file with current date | excel smart marker date placeholder
+// Title: Use Aspose.Cells C# Smart Marker to Insert TODAY() Formula for Current Date in Excel
+// Common Searches: how to insert a TODAY() formula using Aspose.Cells smart markers in C# | Aspose.Cells C# example for setting a cell formula via smart marker | populate current date in an Excel workbook with Aspose.Cells WorkbookDesigner | C# code to bind a DataTable to a smart marker that writes a formula | generate Excel file with dynamic date using Aspose.Cells smart marker
+// Tags: Aspose.Cells smart marker formula insertion | C# WorkbookDesigner set cell formula | Excel TODAY() function via smart marker | dynamic date generation in Excel using Aspose.Cells | bind DataTable to smart marker Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using System.Data;
+using Aspose.Cells;
 
-// The example creates a new workbook, places a smart marker «CurrentDate:Formula(TODAY())» in cell A1, processes it with WorkbookDesigner to evaluate the TODAY() function, and saves the result as SmartMarkerDate.xlsx.
+// The example creates a new workbook, places a smart marker '&=CurrentDate:Formula' in cell A1, provides a DataTable with the string "TODAY()" for the CurrentDate field, binds the table to a WorkbookDesigner, processes the smart marker so the cell's formula becomes TODAY(), and saves the result as SmartMarker_TodayFormula.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // 1. Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
-
-            // Access the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Template";
 
-            // Insert a smart marker that uses the Formula parameter with TODAY() to insert the current date
-            // Smart marker syntax: «FieldName:Formula(Expression)»
-            sheet.Cells["A1"].PutValue("«CurrentDate:Formula(TODAY())»");
+            // 2. Insert a smart marker that will be replaced by a formula.
+            // The syntax "&=FieldName:Formula" tells the designer to set the cell's
+            // formula to the value of the field. We will supply the value "TODAY()".
+            sheet.Cells["A1"].PutValue("&=CurrentDate:Formula");
 
-            // Process the smart markers using WorkbookDesigner (no data source required for formula evaluation)
+            // 3. Prepare a data source with a single column "CurrentDate"
+            // containing the string "TODAY()". The designer will use this string
+            // as the formula text.
+            DataTable dt = new DataTable("Data");
+            dt.Columns.Add("CurrentDate", typeof(string));
+            DataRow row = dt.NewRow();
+            row["CurrentDate"] = "TODAY()";
+            dt.Rows.Add(row);
+
+            // 4. Create a WorkbookDesigner, bind the data source and process the smart markers
             WorkbookDesigner designer = new WorkbookDesigner(workbook);
+            designer.SetDataSource(dt);
             designer.Process();
 
-            // Define output file path
-            string outputPath = "SmartMarkerDate.xlsx";
+            // 5. Verify that the cell now contains the TODAY() formula
+            string formula = sheet.Cells["A1"].Formula;
+            Console.WriteLine($"Cell A1 formula after processing: {formula}");
 
-            // Save the resulting workbook
+            // 6. Save the resulting workbook
+            string outputPath = "SmartMarker_TodayFormula.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            Console.WriteLine($"Workbook saved to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

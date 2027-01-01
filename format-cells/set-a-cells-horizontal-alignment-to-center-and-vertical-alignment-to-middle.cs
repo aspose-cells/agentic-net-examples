@@ -1,36 +1,46 @@
-// Title: How to center text horizontally and vertically in an Excel cell using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set cell horizontal alignment to center | C# Aspose.Cells align cell content vertically middle | center text in Excel cell using Aspose.Cells .NET API | apply both horizontal and vertical alignment to a cell with Aspose.Cells | Aspose.Cells style object set alignment center C# example
-// Tags: Aspose.Cells cell alignment API C# | Excel cell style horizontal center Aspose | Excel cell style vertical middle Aspose | TextAlignmentType.Center in Aspose.Cells | C# modify cell style Aspose.Cells
+// Title: How to center text horizontally and vertically in a specific Excel cell using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set cell horizontal alignment to center and vertical alignment to middle | C# example of using StyleFlag to align Excel cell content both ways with Aspose.Cells | Center text in cell B2 using Aspose.Cells .NET API | Apply combined horizontal and vertical alignment to a single cell in Aspose.Cells | How to use Aspose.Cells style to center Excel cell content in C#
+// Tags: Aspose.Cells set cell alignment C# | horizontal vertical alignment style Aspose.Cells | StyleFlag alignment application .NET | center Excel cell content using Aspose.Cells | C# save workbook with aligned cell Xlsx
 
+using System;
 using Aspose.Cells;
 
-// The example creates a workbook, accesses cell A1, retrieves its Style object, sets HorizontalAlignment and VerticalAlignment to TextAlignmentType.Center, reapplies the style to the cell, and saves the file as AlignedCell.xlsx.
+// The example creates a workbook, writes text to cell B2, defines a style with both horizontal and vertical alignment set to Center, applies it via a StyleFlag, and saves the file as AlignedCell.xlsx.
 class Program
 {
     static void Main()
     {
-        // Create a new workbook (or load an existing one)
-        Workbook workbook = new Workbook(); // create rule
+        try
+        {
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+            // Choose a cell (e.g., B2) and put some text into it
+            Cell cell = worksheet.Cells["B2"];
+            cell.PutValue("Centered Text");
 
-        // Get the cell you want to format (e.g., A1)
-        Cell cell = sheet.Cells["A1"];
+            // Create a style and set horizontal and vertical alignment to center
+            Style style = workbook.CreateStyle();
+            style.HorizontalAlignment = TextAlignmentType.Center;
+            style.VerticalAlignment = TextAlignmentType.Center;
 
-        // Retrieve the current style of the cell
-        Style style = cell.GetStyle();
+            // Define which style attributes to apply
+            StyleFlag flag = new StyleFlag();
+            flag.HorizontalAlignment = true;
+            flag.VerticalAlignment = true;
 
-        // Set horizontal alignment to center
-        style.HorizontalAlignment = TextAlignmentType.Center;
+            // Apply the style to the cell
+            cell.SetStyle(style, flag);
 
-        // Set vertical alignment to middle (center)
-        style.VerticalAlignment = TextAlignmentType.Center;
-
-        // Apply the modified style back to the cell
-        cell.SetStyle(style);
-
-        // Save the workbook (save rule)
-        workbook.Save("AlignedCell.xlsx");
+            // Save the workbook to a file
+            string outputPath = "AlignedCell.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+            Console.WriteLine($"Cell alignment set successfully. Workbook saved to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
+        }
     }
 }

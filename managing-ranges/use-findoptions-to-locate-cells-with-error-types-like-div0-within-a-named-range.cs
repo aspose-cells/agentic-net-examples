@@ -1,78 +1,115 @@
-// Title: Locate cells with Excel error values (e.g., #DIV/0!) inside a named range using Aspose.Cells for .NET
-// Common Searches: how to get addresses of cells that contain #DIV/0! in a named range with Aspose.Cells C# | Aspose.Cells C# iterate over a named range and identify cells with error values | retrieve error cells from a specific named range using Aspose.Cells for .NET | C# find cells where CellValueType.IsError is true inside a workbook named range | search for Excel error values in a defined range with Aspose.Cells API
-// Tags: Aspose.Cells locate error cells in named range | C# iterate named range error values Aspose.Cells | Excel error value detection Aspose.Cells .NET | retrieve cell addresses with IsError Aspose.Cells | named range cell error extraction C#
-
 using System;
-using System.Collections.Generic;
-using System.IO;
 using Aspose.Cells;
-using AsposeRange = Aspose.Cells.Range;
 
-// The example loads an Excel workbook, obtains a named range, loops through each cell in that range, checks for error values (such as #DIV/0!) using the CellValueType.IsError flag, collects the cell addresses, and prints the list of error cells.
-class FindErrorCellsInNamedRange
+namespace FindErrorCellsInNamedRange
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "Input.xlsx";
-        const string rangeName = "MyRange";
-
-        // Verify that the input workbook exists
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Retrieve the named range
-            AsposeRange range = workbook.Worksheets.GetRangeByName(rangeName);
-            if (range == null)
+            try
             {
-                Console.WriteLine($"Named range \"{rangeName}\" not found.");
-                return;
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a sample workbook (or load an existing one)
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-            // List to hold addresses of cells containing error values
-            List<string> errorCells = new List<string>();
+                // Access the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Iterate through all cells in the range
-            int startRow = range.FirstRow;
-            int startColumn = range.FirstColumn;
-            int rowCount = range.RowCount;
-            int columnCount = range.ColumnCount;
+                // Populate data and a formula that will generate a division‑by‑zero error
+                cells["A1"].PutValue(10);
+                cells["B1"].PutValue(0);
+                cells["C1"].Formula = "=A1/B1"; // #DIV/0!
 
-            for (int i = 0; i < rowCount; i++)
-            {
-                for (int j = 0; j < columnCount; j++)
+                // D1 contains a valid formula
+                cells["D1"].Formula = "=SUM(A1:B1)";
+
+                // Force calculation so that error values are materialized
+                workbook.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 2. Define a named range that includes the cells we want to search
+                // -----------------------------------------------------------------
+                int nameIndex = workbook.Worksheets.Names.Add("ErrorRange");
+                Name errorRangeName = workbook.Worksheets.Names[nameIndex];
+                errorRangeName.RefersTo = "=Sheet1!$A$1:$D$1";
+
+                // Retrieve the actual range object for convenience
+                Aspose.Cells.Range errorRange = workbook.Worksheets.GetRangeByName("ErrorRange");
+
+                // Compute the last row/column of the range (Range does not expose LastRow/LastColumn)
+                int rangeFirstRow = errorRange.FirstRow;
+                int rangeFirstColumn = errorRange.FirstColumn;
+                int rangeLastRow = rangeFirstRow + errorRange.RowCount - 1;
+                int rangeLastColumn = rangeFirstColumn + errorRange.ColumnCount - 1;
+
+                // -----------------------------------------------------------------
+                // 3. Configure FindOptions (default options are sufficient for this case)
+                // -----------------------------------------------------------------
+                FindOptions findOptions = new FindOptions(); // use defaults (search in values)
+
+                // The error text we are interested in
+                const string divZeroError = "#DIV/0!";
+
+                // -----------------------------------------------------------------
+                // 4. Search within the named range using Find
+                // -----------------------------------------------------------------
+                // Starting cell for the search – the top‑left cell of the range
+                Cell startCell = cells[rangeFirstRow, rangeFirstColumn];
+
+                Console.WriteLine($"Searching for error \"{divZeroError}\" inside named range \"{errorRangeName.Text}\"...");
+
+                bool anyFound = false;
+                while (true)
                 {
-                    Cell cell = range.Worksheet.Cells[startRow + i, startColumn + j];
+                    // Perform the search; Find returns a Cell object (null if not found)
+                    Cell foundCell = cells.Find(divZeroError, startCell, findOptions);
 
-                    // Check if the cell contains an error value
-                    if (cell.Type == CellValueType.IsError)
+                    if (foundCell == null)
+                        break; // No more matches
+
+                    // Verify that the found cell is still inside the named range
+                    if (foundCell.Row > rangeLastRow || foundCell.Column > rangeLastColumn)
+                        break; // Outside the range – stop searching
+
+                    Console.WriteLine("Found error at cell: " + foundCell.Name);
+                    anyFound = true;
+
+                    // Prepare the next start cell – the cell right after the found one
+                    int nextRow = foundCell.Row;
+                    int nextCol = foundCell.Column + 1;
+
+                    if (nextCol > rangeLastColumn)
                     {
-                        // Collect the cell address (e.g., "A1")
-                        errorCells.Add(cell.Name);
+                        nextCol = rangeFirstColumn;
+                        nextRow++;
                     }
+
+                    if (nextRow > rangeLastRow)
+                        break; // Passed the bottom of the range
+
+                    startCell = cells[nextRow, nextCol];
                 }
-            }
 
-            // Output the results
-            Console.WriteLine($"Cells with error values in named range \"{rangeName}\":");
-            foreach (string address in errorCells)
+                if (!anyFound)
+                {
+                    Console.WriteLine($"No cells with error \"{divZeroError}\" were found in the named range.");
+                }
+
+                // -----------------------------------------------------------------
+                // 5. Save the workbook (optional – demonstrates that the file is valid)
+                // -----------------------------------------------------------------
+                string outputPath = "FindErrorCellsResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine(address);
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // (Optional) Save the workbook if modifications are made
-            // workbook.Save("Output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

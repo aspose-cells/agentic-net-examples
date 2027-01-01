@@ -1,79 +1,89 @@
-// Title: Copy a column between worksheets while preserving original width, data types, and formatting using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells copy column from Sheet1 to Sheet2 while keeping original column width in C# | C# copy entire Excel column with original data types and formatting using Aspose.Cells | How to set destination column width equal to source column with Aspose.Cells .NET | Iterate rows to duplicate column values and styles between worksheets in Aspose.Cells | Copy column B to column D in an Excel workbook programmatically with Aspose.Cells for .NET
-// Tags: copy column between worksheets Aspose.Cells | preserve column width Aspose.Cells .NET | copy cell values with data types Aspose.Cells | transfer cell style Aspose.Cells | set column width from source Aspose.Cells
+// Title: Copy a column between worksheets while keeping its width and data types using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells copy column from source sheet to destination sheet preserving column width C# | C# copy Excel column with formatting and data types using Aspose.Cells | How to retain column width when moving a column between worksheets in Aspose.Cells | Copy column and keep row heights Aspose.Cells .NET example | Using Cells.CopyColumn to duplicate a column with formulas in C#
+// Tags: Cells.CopyColumn usage Aspose.Cells | maintain column width during copy Aspose.Cells | duplicate worksheet column with data types C# | copy column formatting Aspose.Cells .NET | set column width programmatically Aspose.Cells
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, ensures the source and destination worksheets exist, copies all cells from a source column to a target column row by row, preserving each cell's value type and style, and matches the destination column width to the source before saving the updated file.
-class Program
+namespace CopyColumnExample
 {
-    static void Main()
+    // The example loads an Excel workbook, selects a source worksheet (named "Source" or the first sheet) and a destination worksheet (named "Destination" or creates one), copies column A to column B with Cells.CopyColumn to preserve data, formulas, and formatting, copies the source column's width to the destination column, optionally copies row heights for used rows, and saves the result as a new XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source workbook
-            string sourcePath = "source.xlsx";
+            // Paths to the input and output Excel files.
+            // Ensure the input file exists at the specified location.
+            string inputFilePath = "input.xlsx";
+            string outputFilePath = "output.xlsx";
 
-            // Ensure the source file exists; create a minimal workbook if it does not
-            if (!File.Exists(sourcePath))
+            try
             {
-                Workbook tempWb = new Workbook();
-                tempWb.Worksheets.Add("Sheet1");
-                tempWb.Worksheets.Add("Sheet2");
-                // Optionally add sample data to Sheet1 column B
-                tempWb.Worksheets["Sheet1"].Cells["B1"].PutValue("Sample");
-                tempWb.Save(sourcePath);
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFilePath);
+
+                // Get the source worksheet. Change the name or index as needed.
+                Worksheet sourceSheet = workbook.Worksheets["Source"];
+                if (sourceSheet == null)
+                {
+                    // Fallback to the first worksheet if the named sheet does not exist.
+                    sourceSheet = workbook.Worksheets[0];
+                    Console.WriteLine("Source worksheet named 'Source' not found. Using the first worksheet.");
+                }
+
+                // Get (or create) the destination worksheet.
+                Worksheet destinationSheet = workbook.Worksheets["Destination"];
+                if (destinationSheet == null)
+                {
+                    // Add a new worksheet at the end of the workbook.
+                    int newIndex = workbook.Worksheets.Add();
+                    destinationSheet = workbook.Worksheets[newIndex];
+                    destinationSheet.Name = "Destination";
+                    Console.WriteLine("Destination worksheet not found. Created a new worksheet named 'Destination'.");
+                }
+
+                // Define the column indexes (zero‑based).
+                // Example: copy column A (index 0) from source to column B (index 1) in destination.
+                int sourceColumnIndex = 0;      // Column A
+                int destinationColumnIndex = 1; // Column B
+
+                // -----------------------------------------------------------------
+                // 1. Copy the column data, formulas, formatting, and data types.
+                // -----------------------------------------------------------------
+                // The Cells collection provides an overload that copies a column
+                // from one worksheet to another while preserving data types.
+                destinationSheet.Cells.CopyColumn(sourceSheet.Cells, sourceColumnIndex, destinationColumnIndex);
+
+                // ---------------------------------------------------------------
+                // 2. Preserve the column width.
+                // ---------------------------------------------------------------
+                // Get the width of the source column (in characters).
+                double sourceColumnWidth = sourceSheet.Cells.GetColumnWidth(sourceColumnIndex);
+                // Apply the same width to the destination column.
+                destinationSheet.Cells.SetColumnWidth(destinationColumnIndex, sourceColumnWidth);
+
+                // ---------------------------------------------------------------
+                // 3. (Optional) Preserve row heights for rows that contain data.
+                // ---------------------------------------------------------------
+                // If you also need to keep row heights, iterate through the used rows.
+                int maxRow = Math.Max(sourceSheet.Cells.MaxDataRow, destinationSheet.Cells.MaxDataRow);
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    // Get the height of the source row.
+                    double sourceRowHeight = sourceSheet.Cells.GetRowHeight(row);
+                    // Apply it to the destination row.
+                    destinationSheet.Cells.SetRowHeight(row, sourceRowHeight);
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Column copied successfully. Output saved to '{outputFilePath}'.");
             }
-
-            // Load the workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Get or create the source worksheet
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"];
-            if (sourceSheet == null)
+            catch (Exception ex)
             {
-                sourceSheet = workbook.Worksheets.Add("Sheet1");
+                Console.WriteLine("An error occurred while copying the column:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Get or create the destination worksheet
-            Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
-            if (destinationSheet == null)
-            {
-                destinationSheet = workbook.Worksheets.Add("Sheet2");
-            }
-
-            // Define source and destination column indexes (0‑based)
-            int sourceColumnIndex = 1;      // Column B
-            int destinationColumnIndex = 3; // Column D
-
-            // Preserve column width
-            double sourceColumnWidth = sourceSheet.Cells.GetColumnWidth(sourceColumnIndex);
-            destinationSheet.Cells.SetColumnWidth(destinationColumnIndex, sourceColumnWidth);
-
-            // Determine the last row with data in the source column
-            int lastRow = sourceSheet.Cells.MaxDataRow;
-
-            // Copy each cell (value, data type, style)
-            for (int row = 0; row <= lastRow; row++)
-            {
-                Cell srcCell = sourceSheet.Cells[row, sourceColumnIndex];
-                Cell destCell = destinationSheet.Cells[row, destinationColumnIndex];
-
-                // Copy the cell value (preserves the underlying data type)
-                destCell.PutValue(srcCell.Value);
-
-                // Copy the cell style (number format, font, alignment, etc.)
-                destCell.SetStyle(srcCell.GetStyle());
-            }
-
-            // Save the modified workbook
-            workbook.Save("output.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

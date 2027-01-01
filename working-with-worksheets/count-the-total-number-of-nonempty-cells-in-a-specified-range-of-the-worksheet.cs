@@ -1,86 +1,104 @@
-// Title: How to count non‑empty cells in a defined range (A1:C10) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# count filled cells in range A1:C10 | C# get number of non‑blank cells in Excel worksheet using Aspose.Cells | Iterate over Aspose.Cells range and count cells with values | How to determine non‑empty cell count in a specific Excel range with Aspose.Cells .NET | Count non‑empty cells in a worksheet range without loading entire sheet Aspose.Cells
-// Tags: populated cells count Aspose.Cells | create Excel range Aspose.Cells C# | iterate worksheet cells Aspose.Cells | cell value null verification Aspose.Cells | load and save workbook Aspose.Cells
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing workbook, creates a range (A1:C10) on the first worksheet, iterates through each cell, increments a counter when the cell's Value is not null, prints the total number of populated cells, and saves the workbook to a new file.
-class Program
+namespace CountNonEmptyCellsInRange
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Counts the total number of non‑empty cells in a specified range of the first worksheet.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line arguments:
+        /// args[0] – path to an existing Excel file (any format supported by Aspose.Cells).
+        /// args[1] – range address in A1 notation (e.g., "A1:C10").
+        /// If arguments are omitted, a sample workbook is created in‑memory and the range "A1:C5" is used.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Input workbook path
-            string inputPath = "input.xlsx";
-
-            // Verify the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
-
-            // Load the workbook
-            Workbook workbook;
             try
             {
-                workbook = new Workbook(inputPath);
+                // Determine workbook source
+                Workbook workbook;
+                string workbookPath = null; // Will remain null if no file is supplied
+
+                if (args.Length > 0 && File.Exists(args[0]))
+                {
+                    workbookPath = args[0];
+                    workbook = new Workbook(workbookPath);
+                    Console.WriteLine($"Loaded workbook from \"{workbookPath}\".");
+                }
+                else
+                {
+                    // Create a sample workbook with some data
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "SampleSheet";
+
+                    // Populate sample data (some cells empty, some filled)
+                    sheet.Cells["A1"].PutValue("Header1");
+                    sheet.Cells["B1"].PutValue("Header2");
+                    sheet.Cells["C1"].PutValue("Header3");
+
+                    sheet.Cells["A2"].PutValue(123);
+                    sheet.Cells["B2"].PutValue("Text");
+                    // C2 left empty
+
+                    sheet.Cells["A3"].PutValue(DateTime.Now);
+                    // B3 and C3 left empty
+
+                    sheet.Cells["A4"].PutValue("Another");
+                    sheet.Cells["B4"].PutValue(45.67);
+                    sheet.Cells["C4"].PutValue(true);
+
+                    // D column left completely empty to demonstrate range limits
+                    Console.WriteLine("Created an in‑memory sample workbook.");
+                }
+
+                // Determine the range to evaluate
+                string rangeAddress = (args.Length > 1) ? args[1] : "A1:C5";
+                Worksheet targetSheet = workbook.Worksheets[0];
+
+                // Fully qualify Aspose.Cells.Range to avoid ambiguity with System.Range
+                Aspose.Cells.Range range = targetSheet.Cells.CreateRange(rangeAddress);
+
+                // Validate that the range is within the worksheet bounds
+                if (range.FirstRow < 0 || range.FirstColumn < 0 ||
+                    range.FirstRow + range.RowCount > targetSheet.Cells.MaxDataRow + 1 ||
+                    range.FirstColumn + range.ColumnCount > targetSheet.Cells.MaxDataColumn + 1)
+                {
+                    Console.WriteLine($"Warning: Specified range \"{rangeAddress}\" exceeds the used area of the sheet. " +
+                                      "Empty cells outside the used area will be counted as empty, which is expected.");
+                }
+
+                // Count non‑empty cells (a cell is considered non‑empty if its Value is not null)
+                int nonEmptyCount = 0;
+                foreach (Cell cell in range)
+                {
+                    if (cell.Value != null)
+                    {
+                        nonEmptyCount++;
+                    }
+                }
+
+                Console.WriteLine($"Range \"{rangeAddress}\" contains {nonEmptyCount} non‑empty cell(s).");
+
+                // Optional: Save the workbook to verify the data (only if a file path was supplied)
+                if (!string.IsNullOrEmpty(workbookPath))
+                {
+                    string outPath = Path.Combine(
+                        Path.GetDirectoryName(workbookPath) ?? ".",
+                        $"Processed_{Path.GetFileName(workbookPath)}");
+                    workbook.Save(outPath);
+                    Console.WriteLine($"Workbook saved after processing to \"{outPath}\".");
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Define the range to inspect
-            string rangeAddress = "A1:C10";
-
-            // Create an Aspose.Cells.Range explicitly to avoid ambiguity with System.Range
-            Aspose.Cells.Range range = worksheet.Cells.CreateRange(rangeAddress);
-
-            // Count non‑empty cells in the range
-            int nonEmptyCellCount = 0;
-            foreach (Cell cell in range)
-            {
-                // A cell is considered non‑empty if its Value is not null
-                if (cell.Value != null)
-                {
-                    nonEmptyCellCount++;
-                }
-            }
-
-            Console.WriteLine($"Total non‑empty cells in range {rangeAddress}: {nonEmptyCellCount}");
-
-            // Save the workbook (optional if modifications were made)
-            string outputPath = "output.xlsx";
-
-            // Ensure the directory for the output file exists
-            try
-            {
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-                {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

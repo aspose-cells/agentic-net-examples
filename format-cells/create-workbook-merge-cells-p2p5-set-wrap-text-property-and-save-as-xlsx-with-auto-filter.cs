@@ -1,11 +1,6 @@
-// Title: Create an XLSX workbook, merge cells P2:P5, enable text wrap, and add an AutoFilter using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# merge cells P2 to P5 and wrap text | how to apply an AutoFilter to range A1:D10 with Aspose.Cells | save a workbook with merged cells as XLSX using Aspose.Cells .NET | set text wrapping on a merged range in Aspose.Cells C# | create a new workbook and define an AutoFilter with Aspose.Cells
-// Tags: merge cells P2:P5 Aspose.Cells .NET | enable text wrap merged cell Aspose.Cells | define autofilter range A1:D10 Aspose.Cells | save workbook as XLSX Aspose.Cells | create workbook with merged cells Aspose.Cells
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example creates a new workbook, merges the range P2:P5 on the first worksheet, applies a style that enables text wrapping to the merged cell, sets an AutoFilter for the range A1:D10, and saves the file as MergedWrapAutoFilter.xlsx in XLSX format using Aspose.Cells for .NET.
 class Program
 {
     static void Main()
@@ -13,23 +8,50 @@ class Program
         // Create a new workbook
         Workbook workbook = new Workbook();
 
-        // Get the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+        // Access the first worksheet
+        Worksheet worksheet = workbook.Worksheets[0];
 
-        // Merge cells P2:P5 (column P = index 15, rows 2-5 = indices 1-4)
-        sheet.Cells.Merge(1, 15, 4, 1); // startRow, startColumn, totalRows, totalColumns
+        // -------------------------------------------------
+        // 1. Merge cells P2:P5 (column P = index 15, rows 2-5)
+        // -------------------------------------------------
+        // Merge starting at row 2 (index 1), column P (index 15), spanning 4 rows and 1 column
+        worksheet.Cells.Merge(1, 15, 4, 1);
 
-        // Create a style with wrap text enabled
+        // -------------------------------------------------
+        // 2. Set wrap text property for the merged cell
+        // -------------------------------------------------
         Style wrapStyle = workbook.CreateStyle();
-        wrapStyle.IsTextWrapped = true;
+        wrapStyle.IsTextWrapped = true;               // Enable text wrapping
+        // Apply the style to the top‑left cell of the merged range (P2)
+        worksheet.Cells["P2"].SetStyle(wrapStyle);
 
-        // Apply the wrap style to the merged cell (top-left cell of the merged range)
-        sheet.Cells["P2"].SetStyle(wrapStyle);
+        // Optionally put some long text to demonstrate wrapping
+        worksheet.Cells["P2"].PutValue("This is a long piece of text that should wrap inside the merged cells P2:P5.");
 
-        // Define an AutoFilter range (adjust as needed; here we use A1:D10)
-        sheet.AutoFilter.Range = "A1:D10";
+        // -------------------------------------------------
+        // 3. Add sample data and apply an AutoFilter
+        // -------------------------------------------------
+        // Populate a small table (A1:B5) to have something to filter
+        worksheet.Cells["A1"].PutValue("Item");
+        worksheet.Cells["B1"].PutValue("Category");
+        worksheet.Cells["A2"].PutValue("Laptop");
+        worksheet.Cells["B2"].PutValue("Electronics");
+        worksheet.Cells["A3"].PutValue("Shirt");
+        worksheet.Cells["B3"].PutValue("Clothing");
+        worksheet.Cells["A4"].PutValue("Phone");
+        worksheet.Cells["B4"].PutValue("Electronics");
+        worksheet.Cells["A5"].PutValue("Pants");
+        worksheet.Cells["B5"].PutValue("Clothing");
 
-        // Save the workbook as XLSX
-        workbook.Save("MergedWrapAutoFilter.xlsx", SaveFormat.Xlsx);
+        // Apply AutoFilter to the range containing the table
+        worksheet.AutoFilter.Range = "A1:B5";
+
+        // -------------------------------------------------
+        // 4. Save the workbook as XLSX
+        // -------------------------------------------------
+        string outputPath = "MergedWrapAutoFilter.xlsx";
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+
+        Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
     }
 }

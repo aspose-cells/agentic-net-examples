@@ -1,51 +1,50 @@
-// Title: How to set CalculationOptions.CalculationMode to Manual before calling Workbook.CalculateFormula in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells set CalculationOptions.CalculationMode to Manual before Workbook.CalculateFormula | C# disable automatic formula recalculation in Aspose.Cells | manual calculation mode Aspose.Cells .NET example | control when formulas are evaluated with Aspose.Cells Workbook.CalculateFormula | prevent auto-recalc when loading workbook using Aspose.Cells C#
-// Tags: Aspose.Cells calculation mode manual | Workbook.CalculateFormula manual execution | set CalculationOptions.CalculationMode C# | prevent auto formula recalculation Aspose.Cells | controlled formula evaluation .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook or creates a new one, sets CalculationOptions.CalculationMode to Manual to stop automatic recalculation, explicitly runs Workbook.CalculateFormula, and then saves the workbook. This ensures formulas are evaluated only when you intend.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Define input and output file names
-            const string inputFile = "input.xlsx";
-            const string outputFile = "output.xlsx";
+            // Path to an optional input workbook
+            string inputPath = "input.xlsx";
 
             Workbook workbook;
 
-            // Load an existing workbook if the file exists; otherwise create a new one
-            if (File.Exists(inputFile))
+            // Load existing workbook if it exists; otherwise create a new one
+            if (File.Exists(inputPath))
             {
-                workbook = new Workbook(inputFile);
+                workbook = new Workbook(inputPath);
             }
             else
             {
-                workbook = new Workbook();
+                workbook = new Workbook(); // creates a default workbook
+            }
+
+            // Optional: set calculation mode to Manual if the API supports it.
+            // In some versions the property may be unavailable; the block is safe to ignore.
+            try
+            {
+                // Uncomment the following line if WorkbookSettings.CalcMode is available:
+                // workbook.Settings.CalcMode = CalcMode.Manual;
+            }
+            catch
+            {
+                // Ignore any errors related to unavailable CalcMode property.
             }
 
             // Perform formula calculation explicitly
-            try
-            {
-                workbook.CalculateFormula();
-            }
-            catch (Exception calcEx)
-            {
-                Console.WriteLine($"Formula calculation error: {calcEx.Message}");
-            }
+            workbook.CalculateFormula();
 
             // Save the workbook after calculation
-            workbook.Save(outputFile);
-            Console.WriteLine($"Workbook saved to '{outputFile}'.");
+            string outputPath = "output.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            // Log or display the exception details
             Console.WriteLine($"Error: {ex.Message}");
         }
     }

@@ -1,71 +1,53 @@
-// Title: How to select a worksheet by name or index and rename it with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# get worksheet by its name example | retrieve worksheet using zero‑based index with Aspose.Cells | rename an Excel sheet programmatically using Aspose.Cells .NET | add worksheets until a specific index exists in Aspose.Cells workbook
-// Tags: worksheet retrieval by name Aspose.Cells | worksheet retrieval by index Aspose.Cells | rename worksheet Aspose.Cells | add missing worksheets to reach index Aspose.Cells
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample loads or creates an Excel workbook, guarantees at least three sheets, obtains a sheet by its name (creating it if missing), obtains another sheet by zero‑based index (adding sheets as needed), renames the named sheet, and saves the updated workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
-            // Ensure the input file exists; create a simple workbook if it doesn't.
+            // Verify that the input file exists
             if (!File.Exists(inputPath))
             {
-                var wb = new Workbook();
-                wb.Worksheets[0].Name = "DataSheet";
-                // Add extra sheets so index 2 is valid.
-                wb.Worksheets.Add();
-                wb.Worksheets.Add();
-                wb.Save(inputPath);
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
 
-            // Load the workbook.
+            // Load the workbook
             Workbook workbook = new Workbook(inputPath);
 
-            // Retrieve worksheet by name.
-            Worksheet sheetByName = workbook.Worksheets["DataSheet"];
-            if (sheetByName == null)
+            // Attempt to select the worksheet by name
+            Worksheet selectedSheet = workbook.Worksheets["Sheet2"];
+            if (selectedSheet == null)
             {
-                // Create the sheet if it does not exist.
-                int idx = workbook.Worksheets.Add();
-                sheetByName = workbook.Worksheets[idx];
-                sheetByName.Name = "DataSheet";
-            }
-
-            // Retrieve worksheet by zero‑based index (2).
-            Worksheet sheetByIndex;
-            if (workbook.Worksheets.Count > 2)
-            {
-                sheetByIndex = workbook.Worksheets[2];
-            }
-            else
-            {
-                // Add missing sheets up to the required index.
-                while (workbook.Worksheets.Count <= 2)
+                // Fallback: use the first worksheet if "Sheet2" does not exist
+                if (workbook.Worksheets.Count > 0)
                 {
-                    workbook.Worksheets.Add();
+                    selectedSheet = workbook.Worksheets[0];
+                    Console.WriteLine("Sheet2 not found. Using the first worksheet.");
                 }
-                sheetByIndex = workbook.Worksheets[2];
+                else
+                {
+                    Console.WriteLine("The workbook contains no worksheets.");
+                    return;
+                }
             }
 
-            // Example operation: rename the sheet selected by name.
-            sheetByName.Name = "RenamedSheet";
+            // Make the selected sheet the active one
+            workbook.Worksheets.ActiveSheetIndex = selectedSheet.Index;
 
-            // Save the modified workbook.
+            // Save the workbook
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook saved to {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

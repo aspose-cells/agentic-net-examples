@@ -1,43 +1,78 @@
-// Title: Convert an Excel workbook with WordArt shapes to PDF while preserving gradient fills using Aspose.Cells for .NET
-// Common Searches: c# aspnet convert excel file containing wordart to pdf preserving gradient fill | aspocells export workbook with wordart shapes to pdf with accurate colors | how to keep wordart gradient shading when saving excel as pdf in .net | pdfsaveoptions settings for rendering wordart correctly in aspocells | convert xlsx to pdf with shape formatting using aspocells c#
-// Tags: Aspose.Cells PDFSaveOptions shape rendering | Excel WordArt to PDF conversion | gradient fill preservation in PDF export | C# workbook to PDF with shapes | Aspose.Cells preserve WordArt formatting
+// Title: Convert an Excel workbook with WordArt to PDF while preserving gradient fills using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells convert Excel file containing WordArt to PDF with gradient fill retention | how to keep WordArt gradient colors when saving .xlsx as PDF using Aspose.Cells | Aspose.Cells PDFSaveOptions settings for preserving WordArt visual fidelity in .NET | example code to enumerate WordArt shapes before exporting Excel to PDF with Aspose.Cells | convert each worksheet to a separate PDF page while maintaining WordArt formatting in C#
+// Tags: Aspose.Cells PDFSaveOptions WordArt preservation | Excel to PDF conversion gradient fill accuracy | C# enumerate WordArt shapes Aspose.Cells | PDF/A-1b compliance Excel export Aspose.Cells | OnePagePerSheet PDF export Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Drawing;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook that may contain WordArt objects, configures PdfSaveOptions, and saves the file as a PDF, ensuring that gradient fills and other shape formatting are retained in the output.
-class Program
+namespace WordArtToPdfConverter
 {
-    static void Main()
+    // The sample program validates input arguments, loads an .xlsx workbook with Aspose.Cells, logs any WordArt shapes found, configures PdfSaveOptions (including PDF/A‑1b compliance and OnePagePerSheet) to retain visual fidelity of gradient fills, and saves the workbook as a PDF while handling errors.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
-
-            // Verify that the input workbook exists
-            if (!File.Exists(inputPath))
+            // Validate command‑line arguments
+            if (args.Length < 1 || args.Length > 2)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: WordArtToPdfConverter <input.xlsx> [output.pdf]");
                 return;
             }
 
-            // Load the workbook (may contain WordArt objects)
-            Workbook workbook = new Workbook(inputPath);
+            string inputPath = args[0];
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-            // Note: RasterizationResolution property is not available in the current Aspose.Cells version.
-            // If needed, adjust other options such as OnePagePerSheet, etc.
+            string outputPath = args.Length == 2 ? args[1] : Path.ChangeExtension(inputPath, ".pdf");
 
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF successfully saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook safely
+                Workbook workbook = new Workbook(inputPath);
+
+                // Log WordArt shapes found (optional, helps verify presence)
+                int wordArtCount = 0;
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    foreach (Shape shape in sheet.Shapes)
+                    {
+                        if (shape.IsWordArt)
+                        {
+                            wordArtCount++;
+                            Console.WriteLine(
+                                $"Found WordArt in sheet \"{sheet.Name}\" at position (Row:{shape.UpperLeftRow}, Column:{shape.UpperLeftColumn})");
+                        }
+                    }
+                }
+                Console.WriteLine($"Total WordArt shapes detected: {wordArtCount}");
+
+                // Configure PDF save options to preserve visual fidelity
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Use PDF/A‑1b compliance for broad compatibility
+                    Compliance = PdfCompliance.PdfA1b,
+
+                    // Render each worksheet on a separate page (keeps layout intact)
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the options
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Conversion successful. PDF saved to \"{outputPath}\"");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

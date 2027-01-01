@@ -1,51 +1,87 @@
-// Title: Convert an Excel workbook to PDF with JPEG compression set to 50% quality using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# save workbook as PDF with JPEG quality 50 | set JPEG compression level when exporting Excel to PDF using Aspose.Cells | reduce PDF image size from Excel conversion Aspose.Cells .NET | how to specify JpegQuality in PdfSaveOptions Aspose.Cells | C# convert .xlsx to compressed PDF with 50% image quality
-// Tags: Aspose.Cells PdfSaveOptions JpegQuality | Excel to PDF conversion with JPEG compression | C# set PDF image compression Aspose.Cells | reduce PDF file size Aspose.Cells .NET | export workbook to PDF with 50% image quality
+// Title: Convert an Excel workbook to PDF with 50% JPEG image quality using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set JPEG quality to 50 when saving workbook as PDF | How to reduce PDF image size during Excel to PDF conversion with Aspose.Cells | C# PdfSaveOptions SetImageResample example for 50% JPEG compression | Convert .xlsx to .pdf with low-quality JPEG images using Aspose.Cells | Aspose.Cells PDF export with custom image compression settings
+// Tags: Aspose.Cells PdfSaveOptions image resample | Excel workbook to PDF with JPEG compression | C# configure JPEG quality Aspose.Cells | Workbook.Save PDF with custom image quality | Aspose.Cells PDF generation image compression
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file (or creates a new workbook), configures PdfSaveOptions to use JPEG compression with a quality of 50%, ensures the output directory exists, and saves the workbook as a PDF. It demonstrates how to lower PDF image size during Excel‑to‑PDF conversion using Aspose.Cells for .NET.
-class Program
+namespace AsposeCellsPdfConversion
 {
-    static void Main()
+    // The sample loads an Excel workbook (creating a simple one if missing), sets PdfSaveOptions to resample images with a JPEG quality of 50% via SetImageResample(0, 50), and saves the workbook as a PDF, demonstrating how to control image compression during conversion.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
+            // Define input and output file paths
+            string inputFile = "input.xlsx";
+            string outputFile = "output.pdf";
 
-            // Load existing workbook if it exists; otherwise create a new one with sample data.
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
+                // Ensure the input workbook exists; if not, create a simple sample workbook
+                if (!File.Exists(inputFile))
+                {
+                    CreateSampleWorkbook(inputFile);
+                    Console.WriteLine($"Sample workbook created at '{inputFile}'.");
+                }
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook '{inputFile}' loaded successfully.");
+
+                // Configure PDF save options with JPEG compression quality set to 50%
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Set image resampling: keep original PPI (0) and JPEG quality 50%
+                // If you prefer a specific PPI, replace 0 with the desired value (e.g., 96).
+                pdfOptions.SetImageResample(0, 50);
+
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputFile, pdfOptions);
+                Console.WriteLine($"Workbook successfully converted to PDF with JPEG quality 50% at '{outputFile}'.");
             }
-            else
+            catch (Exception ex)
             {
-                workbook = new Workbook();
-                workbook.Worksheets[0].Cells["A1"].PutValue("Sample data");
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Configure PDF save options (default settings are used here).
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Ensure the output directory exists.
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the workbook as a PDF using the configured options.
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
         }
-        catch (Exception ex)
+
+        /// <param name="path">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                Workbook wb = new Workbook();
+                Worksheet ws = wb.Worksheets[0];
+
+                // Populate some sample data
+                ws.Cells["A1"].PutValue("Product");
+                ws.Cells["B1"].PutValue("Quantity");
+                ws.Cells["C1"].PutValue("Price");
+
+                ws.Cells["A2"].PutValue("Apple");
+                ws.Cells["B2"].PutValue(120);
+                ws.Cells["C2"].PutValue(0.5);
+
+                ws.Cells["A3"].PutValue("Banana");
+                ws.Cells["B3"].PutValue(80);
+                ws.Cells["C3"].PutValue(0.3);
+
+                ws.Cells["A4"].PutValue("Orange");
+                ws.Cells["B4"].PutValue(150);
+                ws.Cells["C4"].PutValue(0.4);
+
+                // Save the workbook
+                wb.Save(path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Failed to create sample workbook:");
+                Console.WriteLine(ex.Message);
+                throw;
+            }
         }
     }
 }

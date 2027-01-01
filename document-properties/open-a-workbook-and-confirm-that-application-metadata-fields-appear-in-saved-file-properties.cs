@@ -1,61 +1,49 @@
-// Title: How to set and confirm the Application built‑in document property in an Excel workbook with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set Application built‑in document property in existing .xlsx | Read built‑in Application property from a workbook using Aspose.Cells | Check Excel file metadata after saving with Aspose.Cells .NET | Update and verify Excel document properties programmatically in C# | Persist workbook metadata when saving with Aspose.Cells
-// Tags: modify Application built‑in property Aspose.Cells | retrieve built‑in document properties Aspose.Cells | Excel file metadata persistence using Aspose.Cells | update workbook built‑in properties C# | verify document property after workbook save .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing .xlsx file, changes the built‑in Application document property to "Aspose.Cells", saves the workbook, reloads it, and confirms that the Application property persists, handling missing files and exceptions.
 class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Create a new workbook
+            Workbook workbook = new Workbook();
+
+            // Add custom application metadata via custom document properties
+            workbook.CustomDocumentProperties.Add("ApplicationName", "MyAsposeApp");
+            workbook.CustomDocumentProperties.Add("ApplicationVersion", "2.5.0");
+
+            // Save the workbook
+            string filePath = "MetadataDemo.xlsx";
+            workbook.Save(filePath, SaveFormat.Xlsx);
+            Console.WriteLine($"Workbook saved to '{filePath}'.");
+
+            // Verify that the file exists before loading
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                Console.WriteLine($"Error: File '{filePath}' was not found.");
                 return;
             }
 
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Load the saved workbook
+            Workbook loadedWorkbook = new Workbook(filePath);
 
-            // Set the built‑in Application property via its Value member
-            var appProp = workbook.BuiltInDocumentProperties["Application"];
-            if (appProp != null)
-            {
-                appProp.Value = "Aspose.Cells";
-            }
+            // Retrieve custom document properties
+            var customProps = loadedWorkbook.CustomDocumentProperties;
 
-            // Save the workbook with the updated metadata
-            workbook.Save(outputPath);
+            // Access the application metadata fields safely
+            string appName = customProps["ApplicationName"]?.ToString() ?? "N/A";
+            string appVersion = customProps["ApplicationVersion"]?.ToString() ?? "N/A";
 
-            // Reload the saved workbook to verify the metadata persisted
-            Workbook reloaded = new Workbook(outputPath);
-
-            // Retrieve the Application property value
-            string? appProperty = reloaded.BuiltInDocumentProperties["Application"]?.Value?.ToString();
-
-            // Output verification result
-            if (!string.IsNullOrEmpty(appProperty))
-            {
-                Console.WriteLine("Application metadata field found: " + appProperty);
-            }
-            else
-            {
-                Console.WriteLine("Application metadata field not found.");
-            }
+            // Output the results for confirmation
+            Console.WriteLine($"ApplicationName: {appName}");
+            Console.WriteLine($"ApplicationVersion: {appVersion}");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a message
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

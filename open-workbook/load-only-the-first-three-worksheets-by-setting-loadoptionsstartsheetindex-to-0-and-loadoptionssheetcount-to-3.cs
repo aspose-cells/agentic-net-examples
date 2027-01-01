@@ -1,50 +1,61 @@
-// Title: Load only the first three worksheets from an Excel file using Aspose.Cells LoadOptions in C#
-// Common Searches: Aspose.Cells C# load first three worksheets only | How to limit worksheet loading with LoadOptions in Aspose.Cells .NET | C# example for reading a subset of sheets from an .xlsx file using Aspose.Cells | Use LoadOptions.StartSheetIndex and SheetCount to load specific sheets in Aspose.Cells | Read only the initial sheets of a workbook with Aspose.Cells for .NET
-// Tags: Aspose.Cells LoadOptions sheet count limitation | C# load specific worksheets from Excel workbook | Aspose.Cells StartSheetIndex property usage | limit workbook worksheets on load Aspose.Cells | trim Excel file to first three sheets C#
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample demonstrates how to open an Excel workbook with Aspose.Cells while restricting the load to the first three worksheets by configuring LoadOptions.StartSheetIndex = 0 and LoadOptions.SheetCount = 3, then saves the trimmed workbook to a new file, handling missing files and runtime exceptions.
-class Program
+namespace LoadFirstThreeSheetsDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Path to the source Excel file. Adjust the path as needed.
+            string sourceFile = "input.xlsx";
 
-            // Ensure the input file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            // Path for the output file that will contain only the first three worksheets.
+            string outputFile = "output_first_three_sheets.xlsx";
+
+            // Verify that the source file exists.
+            if (!File.Exists(sourceFile))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: The file \"{sourceFile}\" does not exist.");
                 return;
             }
 
-            // Load the workbook from the input file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Keep only the first three worksheets (if more exist)
-            const int maxSheets = 3;
-            while (workbook.Worksheets.Count > maxSheets)
+            try
             {
-                // Remove worksheets from the end to preserve the first three
-                workbook.Worksheets.RemoveAt(workbook.Worksheets.Count - 1);
+                // Load the workbook without specifying sheet limits (LoadOptions does not support StartSheetIndex/SheetCount).
+                Workbook workbook = new Workbook(sourceFile);
+
+                // Determine how many sheets to keep (maximum three).
+                int sheetsToKeep = Math.Min(3, workbook.Worksheets.Count);
+
+                // Remove any sheets beyond the first three.
+                while (workbook.Worksheets.Count > sheetsToKeep)
+                {
+                    // Remove at the index equal to the number of sheets we want to keep.
+                    workbook.Worksheets.RemoveAt(sheetsToKeep);
+                }
+
+                // Report how many worksheets were retained.
+                Console.WriteLine($"Workbook loaded. Worksheets retained: {workbook.Worksheets.Count}");
+
+                // List the names of the retained worksheets.
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Console.WriteLine($"  Sheet {i + 1}: {workbook.Worksheets[i].Name}");
+                }
+
+                // Save the workbook containing only the first three sheets.
+                workbook.Save(outputFile, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputFile}\" containing only the first three sheets.");
             }
-
-            // Optional: display the number of loaded worksheets
-            Console.WriteLine($"Loaded sheets: {workbook.Worksheets.Count}");
-
-            // Save the (potentially trimmed) workbook to the output file
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Output detailed error information.
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

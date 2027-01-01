@@ -1,54 +1,90 @@
-// Title: Delete a specific VBA module from an Excel workbook with Aspose.Cells for .NET (C#) and save the updated file
-// Common Searches: C# code to remove a VBA module from an .xlsx using Aspose.Cells | Aspose.Cells .NET remove module from VbaProject by index example | how to delete VBA modules in a workbook and save changes with Aspose.Cells | remove VBA module programmatically in C# and export new workbook | Aspose.Cells workbook.VbaProject.Modules.RemoveAt usage guide
-// Tags: Aspose.Cells VBA module removal C# | Workbook.VbaProject.Modules.RemoveAt method | delete VBA module by index Aspose.Cells | save workbook after VBA changes .NET | check VbaProject existence before removal
+// Title: Remove a VBA module by index from an Excel workbook and save as a macro‑enabled file using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete a specific VBA module from an .xlsm file with Aspose.Cells | How to use Aspose.Cells VbaModuleCollection.RemoveAt to remove a macro module | Saving workbook after removing a VBA module using Aspose.Cells .NET | Remove VBA module at given index and preserve remaining macros in Excel with Aspose.Cells | Aspose.Cells example for deleting a VBA module and saving as Xlsb
+// Tags: Aspose.Cells VbaModuleCollection.RemoveAt | delete VBA module C# Aspose.Cells | save macro-enabled workbook Aspose.Cells | remove VBA module from .xlsm Aspose.Cells | modify VBA project Aspose.Cells .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The example checks that the source Excel file exists, loads it into an Aspose.Cells Workbook, verifies the presence of a VBA project and a valid module index, removes the specified VBA module using Modules.RemoveAt, and then saves the modified workbook to a new file while handling potential exceptions.
-class Program
+namespace RemoveVbaModuleDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, checks for a VBA project, validates a supplied module index, removes the targeted VBA module using VbaModuleCollection.RemoveAt, and then saves the workbook in a macro‑enabled format (Xlsm or Xlsb) to persist the changes.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                return;
+                // Validate arguments
+                if (args.Length < 2)
+                {
+                    Console.WriteLine("Usage: RemoveVbaModuleDemo <inputFile> <outputFile> [moduleIndex]");
+                    return;
+                }
+
+                string inputPath = args[0];
+                string outputPath = args[1];
+                int moduleIndex = 0;
+
+                if (args.Length >= 3 && !int.TryParse(args[2], out moduleIndex))
+                {
+                    Console.WriteLine("Invalid module index supplied. It must be an integer.");
+                    return;
+                }
+
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file does not exist: {inputPath}");
+                    return;
+                }
+
+                // Load the workbook (auto‑detect format)
+                Workbook workbook = new Workbook(inputPath);
+
+                // Access the VBA project
+                VbaProject vbaProject = workbook.VbaProject;
+                if (vbaProject == null)
+                {
+                    Console.WriteLine("The workbook does not contain a VBA project.");
+                    return;
+                }
+
+                // Access the collection of modules
+                VbaModuleCollection modules = vbaProject.Modules;
+                if (modules == null || modules.Count == 0)
+                {
+                    Console.WriteLine("No VBA modules found in the project.");
+                    return;
+                }
+
+                if (moduleIndex < 0 || moduleIndex >= modules.Count)
+                {
+                    Console.WriteLine($"Module index out of range. Valid range: 0 – {modules.Count - 1}");
+                    return;
+                }
+
+                // Display information about the module that will be removed
+                VbaModule moduleToRemove = modules[moduleIndex];
+                Console.WriteLine($"Removing module at index {moduleIndex}: Name = \"{moduleToRemove.Name}\", Type = {moduleToRemove.Type}");
+
+                // Remove the module using RemoveAt
+                modules.RemoveAt(moduleIndex);
+                Console.WriteLine("Module removed successfully.");
+
+                // Save the workbook. Use a macro‑enabled format to preserve any remaining VBA.
+                SaveFormat saveFormat = Path.GetExtension(outputPath).Equals(".xlsb", StringComparison.OrdinalIgnoreCase)
+                    ? SaveFormat.Xlsb
+                    : SaveFormat.Xlsm;
+
+                workbook.Save(outputPath, saveFormat);
+                Console.WriteLine($"Workbook saved to: {outputPath}");
             }
-
-            // Load the workbook from the existing file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Index of the VBA module to remove (adjust as needed)
-            int moduleIndex = 0;
-
-            // Ensure the workbook contains a VBA project and the index is valid
-            if (workbook.VbaProject != null && moduleIndex >= 0 && moduleIndex < workbook.VbaProject.Modules.Count)
+            catch (Exception ex)
             {
-                // Remove the specified VBA module
-                workbook.VbaProject.Modules.RemoveAt(moduleIndex);
-                Console.WriteLine($"Module at index {moduleIndex} removed.");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
-            else
-            {
-                Console.WriteLine("No VBA modules to remove or index out of range.");
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

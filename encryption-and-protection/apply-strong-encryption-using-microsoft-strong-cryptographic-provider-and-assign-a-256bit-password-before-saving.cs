@@ -1,11 +1,11 @@
-// Title: Encrypt an Excel workbook with 256‑bit Microsoft Strong Cryptographic Provider using Aspose.Cells for .NET
-// Common Searches: how to encrypt an XLSX file with 256‑bit Microsoft Strong Cryptographic Provider in C# using Aspose.Cells | Aspose.Cells set workbook password and strong encryption for Excel in .NET | C# example for applying StrongCryptographicProvider encryption to a workbook with Aspose.Cells | save encrypted Excel workbook with 256‑bit key using Aspose.Cells API | using SetEncryptionOptions to protect Excel files with strong encryption in Aspose.Cells
-// Tags: Aspose.Cells workbook encryption 256-bit | Microsoft Strong Cryptographic Provider Aspose.Cells | SetEncryptionOptions C# Excel encryption | Encrypt XLSX with Aspose.Cells | Workbook password protection Aspose.Cells .NET | StrongCryptographicProvider encryption option
+// Title: Encrypt an Excel workbook with a 256‑bit password using Aspose.Cells and Microsoft Strong Cryptographic Provider (C#)
+// Common Searches: how to encrypt an .xlsx file with a 256‑bit password using Aspose.Cells in C# | Aspose.Cells set workbook password and apply Microsoft Strong Cryptographic Provider encryption | C# example for applying strong cryptographic provider to an Excel workbook with Aspose.Cells | save encrypted Excel workbook with 256‑bit key using Aspose.Cells SetEncryptionOptions | protect Excel file with strong encryption using Aspose.Cells .NET library
+// Tags: Aspose.Cells workbook strong encryption 256-bit | SetEncryptionOptions Microsoft Strong Cryptographic Provider | Encrypt Excel file with password Aspose.Cells C# | Workbook password protection Aspose.Cells | Save encrypted .xlsx using Aspose.Cells
 
 using System;
 using Aspose.Cells;
 
-// The sample creates a workbook, fills it with data and a formula, calculates the formula, assigns a password, applies 256‑bit encryption via the Microsoft Strong Cryptographic Provider using Aspose.Cells' SetEncryptionOptions, and saves the encrypted file as EncryptedWorkbook.xlsx.
+// The sample creates a workbook, fills it with data and a formula, calculates the formula, assigns a 256‑bit password, applies Microsoft Strong Cryptographic Provider encryption via SetEncryptionOptions, and saves the file as an encrypted .xlsx.
 class Program
 {
     static void Main()
@@ -16,22 +16,26 @@ class Program
             Workbook workbook = new Workbook();
 
             // Access the first worksheet and add some sample data
-            Worksheet worksheet = workbook.Worksheets[0];
-            worksheet.Name = "SampleData";
-            worksheet.Cells["A1"].PutValue("Item");
-            worksheet.Cells["B1"].PutValue("Price");
-            worksheet.Cells["A2"].PutValue("Apple");
-            worksheet.Cells["B2"].PutValue(2.5);
-            worksheet.Cells["A3"].PutValue("Orange");
-            worksheet.Cells["B3"].PutValue(1.8);
-            worksheet.Cells["A4"].PutValue("Total:");
-            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Calculate formulas to ensure the total is computed
+            sheet.Cells["A1"].PutValue("Item");
+            sheet.Cells["B1"].PutValue("Price");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(2.5);
+            sheet.Cells["A3"].PutValue("Orange");
+            sheet.Cells["B3"].PutValue(1.8);
+            sheet.Cells["A4"].PutValue("Total:");
+            sheet.Cells["B4"].Formula = "=SUM(B2:B3)";
+
+            // Calculate formulas so the total is evaluated
             workbook.CalculateFormula();
 
-            // Set a strong password (the password itself is a string; the key length is defined separately)
-            string password = "MyStrong256BitPassword!@#123";
+            // Define a strong 256‑bit password (the password string itself can be any length;
+            // Aspose.Cells will derive a 256‑bit key from it when using the strong provider)
+            string password = "MyStrong256BitPassword!@#1234567890ABCDEF";
+
+            // Assign the password to the workbook
             workbook.Settings.Password = password;
 
             // Apply strong encryption using Microsoft Strong Cryptographic Provider with a 256‑bit key
@@ -45,7 +49,10 @@ class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            // Report any errors without suppressing them
+            Console.Error.WriteLine("An error occurred while creating or saving the workbook:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

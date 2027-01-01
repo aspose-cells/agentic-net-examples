@@ -1,39 +1,79 @@
-// Title: Read the IsAutomaticPaperSize setting for every worksheet and store it in a C# dictionary using Aspose.Cells
-// Common Searches: C# Aspose.Cells read IsAutomaticPaperSize for each worksheet in a workbook | store worksheet page‑setup automatic paper size flag in a dictionary with Aspose.Cells .NET | iterate through all worksheets and get IsAutomaticPaperSize property using Aspose.Cells | retrieve automatic paper size setting for multiple sheets in an Excel file with Aspose.Cells | dictionary of worksheet names and IsAutomaticPaperSize values in C#
-// Tags: Aspose.Cells worksheet page setup IsAutomaticPaperSize | C# dictionary mapping worksheet names to page setup flags | iterate workbook worksheets Aspose.Cells .NET | read automatic paper size setting Excel Aspose.Cells | page setup property extraction Aspose.Cells
-
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, loops through each worksheet, reads the IsAutomaticPaperSize flag from the worksheet's PageSetup, stores the boolean result in a Dictionary keyed by worksheet name, and then outputs the worksheet names with their corresponding flag values.
-class Program
+namespace WorksheetPaperSizeReader
 {
-    static void Main()
+    class Program
     {
-        // Path to the Excel file
-        string filePath = "input.xlsx";
-
-        // Load the workbook
-        Workbook workbook = new Workbook(filePath);
-
-        // Dictionary to store worksheet name and its IsAutomaticPaperSize value
-        Dictionary<string, bool> automaticPaperSizeMap = new Dictionary<string, bool>();
-
-        // Iterate through all worksheets in the workbook
-        foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Reads the IsAutomaticPaperSize property for every worksheet in a workbook
+        /// and stores the results in a dictionary keyed by worksheet name.
+        /// </summary>
+        /// <param name="args">
+        /// Optional command‑line argument: path to the input Excel file.
+        /// If omitted, the program looks for "input.xlsx" in the current directory.
+        /// </param>
+        static void Main(string[] args)
         {
-            // Read the IsAutomaticPaperSize property from the worksheet's PageSetup
-            bool isAutomatic = sheet.PageSetup.IsAutomaticPaperSize;
+            // Determine the input file path
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-            // Store the result in the dictionary using the worksheet name as the key
-            automaticPaperSizeMap[sheet.Name] = isAutomatic;
-        }
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-        // Example usage: print the results
-        foreach (var kvp in automaticPaperSizeMap)
-        {
-            Console.WriteLine($"Worksheet: {kvp.Key}, IsAutomaticPaperSize: {kvp.Value}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Dictionary to hold worksheet name -> IsAutomaticPaperSize value
+                Dictionary<string, bool> automaticPaperSizeMap = new Dictionary<string, bool>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Access the PageSetup of the worksheet
+                    PageSetup pageSetup = sheet.PageSetup;
+
+                    // Read the IsAutomaticPaperSize property
+                    bool isAutomatic = pageSetup.IsAutomaticPaperSize;
+
+                    // Store the result using the worksheet's name as the key
+                    automaticPaperSizeMap[sheet.Name] = isAutomatic;
+                }
+
+                // Output the collected results
+                Console.WriteLine("IsAutomaticPaperSize values for each worksheet:");
+                foreach (KeyValuePair<string, bool> kvp in automaticPaperSizeMap)
+                {
+                    Console.WriteLine($"  Worksheet \"{kvp.Key}\": {kvp.Value}");
+                }
+
+                // (Optional) Save the results to a text file for later inspection
+                string outputPath = Path.Combine(Path.GetDirectoryName(inputPath) ?? ".", "IsAutomaticPaperSizeResults.txt");
+                using (StreamWriter writer = new StreamWriter(outputPath, false))
+                {
+                    writer.WriteLine("Worksheet,IsAutomaticPaperSize");
+                    foreach (KeyValuePair<string, bool> kvp in automaticPaperSizeMap)
+                    {
+                        writer.WriteLine($"{kvp.Key},{kvp.Value}");
+                    }
+                }
+
+                Console.WriteLine($"Results have also been written to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any unexpected errors without swallowing them
+                Console.Error.WriteLine("An exception occurred while processing the workbook:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

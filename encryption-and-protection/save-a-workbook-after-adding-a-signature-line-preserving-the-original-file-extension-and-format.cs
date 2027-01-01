@@ -1,91 +1,108 @@
-// Title: Add a digital signature to an Excel workbook and save it with the original file extension using Aspose.Cells for .NET
-// Common Searches: C# how to sign an existing XLSX file with a PFX certificate using Aspose.Cells and keep the same file format | Aspose.Cells .NET save signed workbook preserving original extension | Programmatically add a digital signature to an Excel workbook and output a _signed file without format conversion | Detect workbook format and apply digital signature only to OOXML files with Aspose.Cells C# example | Load an Excel file, sign it, and save it as the same type using Aspose.Cells
-// Tags: digital signature addition with Aspose.Cells C# | preserve workbook format on save Aspose.Cells | sign XLSX workbook using PFX certificate | output signed Excel file with original extension | OOXML digital signing Aspose.Cells
-
 using System;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
 using Aspose.Cells.DigitalSignatures;
 
-// The example loads a workbook, detects its format, optionally adds a digital signature using a provided PFX certificate for OOXML files (XLSX, XLSB), builds an output path that appends "_signed" while retaining the original extension, and saves the workbook preserving its original format.
-class Program
+namespace AddSignatureAndSave
 {
-    static void Main(string[] args)
+    class Program
     {
-        // ------------------------------------------------------------
-        // Expected arguments:
-        //   0 - Path to the source workbook (required)
-        //   1 - Path to a PFX certificate file (optional, needed for signing)
-        //   2 - Password for the PFX certificate (optional)
-        // ------------------------------------------------------------
-        if (args.Length == 0)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: Program <inputWorkbookPath> [certificatePath] [certificatePassword]");
-            return;
-        }
-
-        string inputPath = args[0];
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: File not found -> {inputPath}");
-            return;
-        }
-
-        string certPath = args.Length > 1 ? args[1] : null;
-        string certPassword = args.Length > 2 ? args[2] : null;
-
-        try
-        {
-            // Load the workbook preserving its original format
-            Workbook workbook = new Workbook(inputPath);
-            Console.WriteLine($"Loaded workbook: {inputPath}");
-            Console.WriteLine($"Detected format: {workbook.FileFormat}");
-
-            // Digital signatures are only supported for OOXML formats (XLSX, XLSB)
-            bool canSign = workbook.FileFormat == FileFormatType.Xlsx ||
-                            workbook.FileFormat == FileFormatType.Xlsb;
-
-            if (canSign && !string.IsNullOrEmpty(certPath) && File.Exists(certPath))
+            // Expected arguments:
+            // 1. Input workbook file path (required)
+            // 2. Certificate file path (PFX) (required for signing)
+            // 3. Certificate password (optional, default empty)
+            // 4. Signature comment (optional, default "Signed by Aspose.Cells")
+            if (args.Length < 2)
             {
-                // Load the certificate (must contain a private key)
-                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
-                Console.WriteLine($"Certificate loaded: {certPath}");
-
-                // Create a digital signature instance
-                DigitalSignature signature = new DigitalSignature(
-                    certificate,
-                    "Signed by Aspose.Cells demo",
-                    DateTime.UtcNow);
-
-                // Add the signature to a collection and attach it to the workbook
-                DigitalSignatureCollection collection = new DigitalSignatureCollection();
-                collection.Add(signature);
-                workbook.AddDigitalSignature(collection);
-                Console.WriteLine("Digital signature added to the workbook.");
+                Console.WriteLine("Usage: AddSignatureAndSave <inputWorkbook> <certificatePfx> [certificatePassword] [signatureComment]");
+                return;
             }
-            else if (!canSign)
+
+            string inputPath = args[0];
+            string certPath = args[1];
+            string certPassword = args.Length >= 3 ? args[2] : string.Empty;
+            string signatureComment = args.Length >= 4 ? args[3] : "Signed by Aspose.Cells";
+
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine("The workbook format does not support digital signatures. Skipping signing step.");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            if (!File.Exists(certPath))
+            {
+                Console.WriteLine($"Error: Certificate file \"{certPath}\" does not exist.");
+                return;
+            }
+
+            // Determine the file extension (including the dot) and normalize it
+            string extension = Path.GetExtension(inputPath).ToLowerInvariant();
+
+            // Load the workbook
+            Workbook workbook = null;
+            try
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Workbook \"{inputPath}\" loaded successfully. Detected format: {workbook.FileFormat}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to load workbook: {ex.Message}");
+                return;
+            }
+
+            // Only OOXML formats support digital signatures (XLSX, XLSM, XLSB)
+            bool canSign = extension == ".xlsx" || extension == ".xlsm" || extension == ".xlsb";
+
+            if (canSign)
+            {
+                try
+                {
+                    // Load the certificate (must contain a private key)
+                    X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
+                    Console.WriteLine($"Certificate \"{certPath}\" loaded successfully.");
+
+                    // Create a digital signature instance
+                    DigitalSignature digitalSignature = new DigitalSignature(certificate, signatureComment, DateTime.Now);
+
+                    // Add the signature to a collection
+                    DigitalSignatureCollection signatureCollection = new DigitalSignatureCollection();
+                    signatureCollection.Add(digitalSignature);
+
+                    // Attach the digital signature to the workbook
+                    workbook.AddDigitalSignature(signatureCollection);
+                    Console.WriteLine("Digital signature added to the workbook.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to add digital signature: {ex.Message}");
+                    // Continue without signing – the workbook will still be saved
+                }
             }
             else
             {
-                Console.WriteLine("Certificate not provided or not found. Skipping digital signature.");
+                Console.WriteLine($"The file format \"{extension}\" does not support digital signatures. The workbook will be saved unchanged.");
             }
 
-            // Build output file name: same extension, same directory, suffix "_signed"
-            string directory = Path.GetDirectoryName(inputPath);
-            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
-            string extension = Path.GetExtension(inputPath);
-            string outputPath = Path.Combine(directory, $"{fileNameWithoutExt}_signed{extension}");
-
-            // Save the workbook; Aspose.Cells infers the format from the file extension
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved preserving original format: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Save the workbook preserving the original extension and format.
+            // Using the same file path overwrites the original file.
+            try
+            {
+                // Aspose.Cells infers the format from the file extension when using Save(string)
+                workbook.Save(inputPath);
+                Console.WriteLine($"Workbook saved successfully to \"{inputPath}\" preserving the original format.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
+            finally
+            {
+                workbook?.Dispose();
+            }
         }
     }
 }

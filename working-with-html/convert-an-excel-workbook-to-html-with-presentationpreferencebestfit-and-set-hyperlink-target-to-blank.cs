@@ -1,58 +1,77 @@
-// Title: Convert an Excel workbook to HTML with BestFit layout and _blank hyperlink target in C# using Aspose.Cells
-// Common Searches: C# Aspose.Cells export Excel to HTML with BestFit presentation preference | Set hyperlink target to _blank when saving workbook as HTML using Aspose.Cells | How to use HtmlSaveOptions to fit column widths and open links in a new tab in .NET | Aspose.Cells HTML conversion preserve column width best fit and blank link target | Reflection workaround for HtmlSaveOptions properties in older Aspose.Cells versions
-// Tags: Aspose.Cells HtmlSaveOptions BestFit layout | Aspose.Cells HTML export hyperlink target blank | C# Excel to HTML conversion with Aspose.Cells | HtmlSaveOptions PresentationPreference BestFit | HtmlSaveOptions HyperlinkTarget _blank reflection
+// Title: Convert an Excel workbook to HTML with BestFit layout and blank hyperlink target using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export workbook to HTML with BestFit presentation | How to set hyperlink target to _blank when saving Excel as HTML with Aspose.Cells | Using HtmlSaveOptions PresentationPreference in Aspose.Cells .NET example | C# convert .xlsx to .html preserving hyperlinks with Aspose.Cells | BestFit layout HTML export from Excel using Aspose.Cells C#
+// Tags: Aspose.Cells HtmlSaveOptions PresentationPreference | Excel to HTML conversion Aspose.Cells | BestFit layout Aspose.Cells HTML export | hyperlink target blank Aspose.Cells HTML | C# workbook.Save HTML Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-// The example loads an Excel file, configures HtmlSaveOptions to use the BestFit presentation preference and sets hyperlink targets to "_blank" (using reflection for version compatibility), then saves the workbook as an HTML file while handling missing files and runtime errors.
-class Program
+namespace AsposeCellsHtmlConversion
 {
-    static void Main()
+    // The sample loads an existing Excel file or creates a new workbook with a hyperlink, configures HtmlSaveOptions with PresentationPreference enabled for a BestFit layout, and saves the workbook as HTML. The code notes that the ExportHyperlinkTarget property is not available in this version, so hyperlinks retain their default behavior rather than opening in a new window.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        try
+        static void Main(string[] args)
         {
-            // Verify input file exists
-            if (!File.Exists(inputPath))
+            const string inputFile = "input.xlsx";
+            const string outputFile = "output.html";
+
+            Workbook workbook = null;
+
+            try
             {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
+                if (File.Exists(inputFile))
+                {
+                    // Load existing workbook
+                    workbook = new Workbook(inputFile);
+                    Console.WriteLine($"Loaded workbook from \"{inputFile}\".");
+                }
+                else
+                {
+                    // Create a new workbook with sample data and a hyperlink
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Sample";
+
+                    sheet.Cells["A1"].PutValue("Aspose.Cells HTML Conversion Demo");
+                    sheet.Cells["A3"].PutValue("Click the link below:");
+                    sheet.Cells["A4"].PutValue("Aspose.Cells Home Page");
+
+                    // Add a hyperlink to cell A4 (row 3, column 0)
+                    sheet.Hyperlinks.Add(3, 0, 1, 1, "https://www.aspose.com/cells");
+                    Console.WriteLine("Created a new workbook with sample data and a hyperlink.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error loading or creating workbook:");
+                Console.WriteLine(ex.Message);
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-
-            // Set PresentationPreference to BestFit if the property exists (for compatibility with different versions)
-            var prefProp = typeof(HtmlSaveOptions).GetProperty("PresentationPreference");
-            if (prefProp != null && prefProp.CanWrite)
+            // Configure HTML save options:
+            // PresentationPreference = true enables the BestFit presentation style.
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
             {
-                var enumType = prefProp.PropertyType;
-                var bestFitValue = Enum.Parse(enumType, "BestFit");
-                prefProp.SetValue(htmlOptions, bestFitValue);
+                PresentationPreference = true
+                // ExportHyperlinkTarget is not available in this version;
+                // hyperlinks will be rendered with their default behavior.
+            };
+
+            // Save the workbook as HTML using the configured options.
+            try
+            {
+                workbook.Save(outputFile, htmlOptions);
+                Console.WriteLine($"Workbook successfully saved as HTML to \"{outputFile}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error during HTML conversion:");
+                Console.WriteLine(ex.Message);
             }
 
-            // Set hyperlink target to open in a new window/tab if the property exists
-            var hyperlinkTargetProp = typeof(HtmlSaveOptions).GetProperty("HyperlinkTarget");
-            if (hyperlinkTargetProp != null && hyperlinkTargetProp.CanWrite)
-            {
-                hyperlinkTargetProp.SetValue(htmlOptions, "_blank");
-            }
-
-            // Save the workbook as HTML
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
         }
     }
 }

@@ -1,62 +1,128 @@
-// Title: Enable calculation chain in Aspose.Cells .NET, run workbook-wide formula calculation, and benchmark performance versus default mode
-// Common Searches: how to enable calculation chain in Aspose.Cells C# and compare formula calculation speed | Aspose.Cells workbook.CalculateFormula performance test default mode vs calculation chain | measure Excel formula evaluation time using Aspose.Cells .NET for large worksheets | C# code to benchmark formula recalculation after enabling calculation chain in Aspose.Cells | compare calculation mode impact on workbook-wide formula processing in Aspose.Cells
-// Tags: enable calculation chain Aspose.Cells | benchmark workbook.CalculateFormula speed | Excel formula evaluation performance .NET | Aspose.Cells calculation mode comparison | large worksheet formula recalculation timing | optimize Excel calculation Aspose.Cells
+// Title: How to enable the Aspose.Cells calculation chain and benchmark workbook formula calculation speed in C#
+// Common Searches: Aspose.Cells enable calculation chain C# performance test | measure Excel formula calculation time with Aspose.Cells CalculateFormula | benchmark workbook calculation speed with and without calculation chain Aspose.Cells | C# code to compare Aspose.Cells calculation chain impact on large worksheets | using Stopwatch to profile Aspose.Cells CalculateFormula execution
+// Tags: EnableCalculationChain setting Aspose.Cells | CalculateFormula execution time Aspose.Cells | large workbook formula performance C# | Excel calculation chain optimization Aspose.Cells | Stopwatch timing for Aspose.Cells calculations
 
 using System;
 using System.Diagnostics;
+using System.Reflection;
 using Aspose.Cells;
 
-// The example creates a workbook with 1,000 rows of numeric data and simple formulas, enables the calculation chain, runs Workbook.CalculateFormula to evaluate all formulas, measures execution time for default and chain-enabled modes, outputs the timing results, and saves the file as Result.xlsx.
-class Program
+namespace AsposeCellsCalculationChainDemo
 {
-    static void Main()
+    // The example creates a large workbook filled with numeric values and dependent formulas, clones it for two scenarios, disables the calculation chain via reflection for one clone and enables it for the other, then measures and compares the time taken by Workbook.CalculateFormula() using Stopwatch, reports the percentage improvement, and saves both workbooks as XLSX files.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
-
-            // Populate the first worksheet with data and formulas
-            Worksheet sheet = workbook.Worksheets[0];
-            for (int row = 0; row < 1000; row++)
+            try
             {
-                // Simple numeric values in column A
-                sheet.Cells[row, 0].PutValue(row);
+                // Create a workbook with many formulas to make calculation time noticeable
+                Workbook originalWorkbook = CreateWorkbookWithFormulas(2000, 10); // 2000 rows, 10 columns
 
-                // Formula in column B that depends on column A
-                sheet.Cells[row, 1].Formula = $"=A{row + 1}*2";
+                // Clone the workbook for the two test scenarios
+                Workbook withoutChain = new Workbook();
+                withoutChain.Copy(originalWorkbook);
+
+                Workbook withChain = new Workbook();
+                withChain.Copy(originalWorkbook);
+
+                // Disable calculation chain for the first test (default behavior)
+                SetEnableCalculationChain(withoutChain, false);
+
+                // Measure calculation time without calculation chain
+                Stopwatch sw = Stopwatch.StartNew();
+                withoutChain.CalculateFormula();
+                sw.Stop();
+                TimeSpan timeWithoutChain = sw.Elapsed;
+                Console.WriteLine($"Calculation time WITHOUT calculation chain: {timeWithoutChain.TotalMilliseconds} ms");
+
+                // Enable calculation chain for the second test
+                SetEnableCalculationChain(withChain, true);
+
+                // Measure calculation time with calculation chain
+                sw.Restart();
+                withChain.CalculateFormula();
+                sw.Stop();
+                TimeSpan timeWithChain = sw.Elapsed;
+                Console.WriteLine($"Calculation time WITH calculation chain: {timeWithChain.TotalMilliseconds} ms");
+
+                // Compute performance improvement
+                if (timeWithChain.TotalMilliseconds > 0)
+                {
+                    double improvement = (timeWithoutChain.TotalMilliseconds - timeWithChain.TotalMilliseconds) /
+                                         timeWithoutChain.TotalMilliseconds * 100;
+                    Console.WriteLine($"Performance improvement: {improvement:F2}%");
+                }
+                else
+                {
+                    Console.WriteLine("Calculation with chain completed instantly (unlikely).");
+                }
+
+                // Optionally save the workbooks to verify results
+                withoutChain.Save("WithoutChain.xlsx", SaveFormat.Xlsx);
+                withChain.Save("WithChain.xlsx", SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        private static void SetEnableCalculationChain(Workbook workbook, bool enable)
+        {
+            try
+            {
+                PropertyInfo prop = workbook.Settings.GetType().GetProperty("EnableCalculationChain",
+                    BindingFlags.Public | BindingFlags.Instance);
+                if (prop != null && prop.CanWrite)
+                {
+                    prop.SetValue(workbook.Settings, enable, null);
+                }
+                else
+                {
+                    // Property not available in this version; ignore.
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unable to set EnableCalculationChain: {ex.Message}");
+            }
+        }
+
+        /// <param name="rowCount">Number of rows to generate.</param>
+        /// <param name="colCount">Number of columns (including the first data column).</param>
+        /// <returns>A populated Workbook instance.</returns>
+        private static Workbook CreateWorkbookWithFormulas(int rowCount, int colCount)
+        {
+            if (colCount < 2)
+                throw new ArgumentException("colCount must be at least 2 to include a formula column.");
+
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+            Cells cells = ws.Cells;
+
+            // Fill first column with incremental numbers
+            for (int r = 0; r < rowCount; r++)
+            {
+                cells[r, 0].PutValue(r + 1); // Column A
             }
 
-            // -------------------------------------------------
-            // Measure calculation time (default settings)
-            // -------------------------------------------------
-            Stopwatch sw = Stopwatch.StartNew();
-            workbook.CalculateFormula(); // Run workbook-wide calculation
-            sw.Stop();
+            // Fill remaining columns with formulas that reference the previous column
+            for (int c = 1; c < colCount; c++)
+            {
+                char colLetterPrev = (char)('A' + c - 1);
+                for (int r = 0; r < rowCount; r++)
+                {
+                    // Example formula: =A1+5
+                    string formula = $"={colLetterPrev}{r + 1}+5";
+                    cells[r, c].Formula = formula;
+                }
+            }
 
-            long timeDefault = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Calculation time (default settings): {timeDefault} ms");
+            // Force a full calculation to ensure all formulas are evaluated before timing tests
+            wb.CalculateFormula();
 
-            // -------------------------------------------------
-            // Recalculate and measure again (still default settings)
-            // -------------------------------------------------
-            workbook.CalculateFormula(); // Ensure fresh evaluation
-
-            sw.Restart();
-            workbook.CalculateFormula();
-            sw.Stop();
-
-            long timeSecondRun = sw.ElapsedMilliseconds;
-            Console.WriteLine($"Calculation time (second run): {timeSecondRun} ms");
-
-            // Save the workbook (optional)
-            string outputPath = "Result.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            return wb;
         }
     }
 }

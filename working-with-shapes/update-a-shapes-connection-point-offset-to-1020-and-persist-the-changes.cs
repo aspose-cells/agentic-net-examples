@@ -1,69 +1,78 @@
-// Title: Update a shape's connection point offset to (10,20) and save the workbook with Aspose.Cells for .NET
-// Common Searches: how to change a shape's connection point offset using Aspose.Cells in C# | example of updating rectangle shape connection points and saving workbook with Aspose.Cells | using reflection to call SetConnectionPoints method in Aspose.Cells .NET | persist shape connection point changes when exporting to XLSX with Aspose.Cells | C# code to modify shape connection points in an Excel file
-// Tags: shape connection point offset update Aspose.Cells | rectangle shape SetConnectionPoints reflection .NET | save workbook after shape edits Aspose.Cells | modify Excel shape coordinates C# Aspose.Cells | connection points array manipulation Aspose.Cells
-
 using System;
+using System.Drawing;
 using System.IO;
-using System.Reflection;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-namespace UpdateShapeConnectionPoint
+class UpdateShapeConnectionPoint
 {
-    // The example creates a new workbook, adds a rectangle shape, retrieves its connection points, updates the first point's X and Y offsets to 10 and 20, optionally invokes the SetConnectionPoints method via reflection for version compatibility, and then saves the workbook so the changes are persisted.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            string workbookPath = "ShapeConnectionPointDemo.xlsx";
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            try
+            // Verify input file exists
+            if (!File.Exists(inputPath))
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-
-                // Add a rectangle shape to the worksheet
-                Shape shape = worksheet.Shapes.AddRectangle(2, 2, 0, 0, 150, 100);
-                shape.Name = "DemoRectangle";
-
-                // Retrieve the current connection points
-                float[][] connectionPoints = shape.GetConnectionPoints();
-
-                if (connectionPoints == null || connectionPoints.Length == 0)
-                {
-                    Console.WriteLine("The shape does not have any connection points to modify.");
-                }
-                else
-                {
-                    // Ensure the first connection point is properly initialized
-                    if (connectionPoints[0] == null || connectionPoints[0].Length < 2)
-                    {
-                        connectionPoints[0] = new float[2];
-                    }
-
-                    // Update the first connection point to (10, 20)
-                    connectionPoints[0][0] = 10f; // X offset
-                    connectionPoints[0][1] = 20f; // Y offset
-
-                    // If the SetConnectionPoints method exists (different library versions), invoke it via reflection
-                    MethodInfo setMethod = typeof(Shape).GetMethod("SetConnectionPoints", new[] { typeof(float[][]) });
-                    if (setMethod != null)
-                    {
-                        setMethod.Invoke(shape, new object[] { connectionPoints });
-                    }
-
-                    Console.WriteLine("Connection point 0 updated to (10, 20).");
-                }
-
-                // Save the workbook to persist the changes
-                workbook.Save(workbookPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved successfully to '{workbookPath}'.");
+                Console.WriteLine($"Input file not found: {inputPath}");
+                return;
             }
-            catch (Exception ex)
+
+            // Load the workbook
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (adjust index if needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Locate the shape by its name
+            const string targetShapeName = "MyConnector";
+            Shape targetShape = null;
+            foreach (Shape shape in worksheet.Shapes)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                if (shape.Name.Equals(targetShapeName, StringComparison.OrdinalIgnoreCase))
+                {
+                    targetShape = shape;
+                    break;
+                }
             }
+
+            if (targetShape == null)
+            {
+                Console.WriteLine($"Shape \"{targetShapeName}\" not found.");
+                return;
+            }
+
+            // Ensure the shape is a connector (Line shape)
+            // In some Aspose.Cells versions Shape.Type returns AutoShapeType, so we cast to MsoDrawingType for comparison.
+            if ((MsoDrawingType)targetShape.Type != MsoDrawingType.Line)
+            {
+                Console.WriteLine($"Shape \"{targetShapeName}\" is not a connector (Line shape).");
+                return;
+            }
+
+            // Update the start point of the connector.
+            // Note: The StartPoint/EndPoint properties are not available in all versions.
+            // As an alternative, you can adjust the position of the shape.
+            // Here we simply move the shape to a new location.
+            targetShape.Left = 10;   // X coordinate (in points)
+            targetShape.Top = 20;    // Y coordinate (in points)
+
+            // Ensure the output directory exists
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

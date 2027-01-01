@@ -1,84 +1,117 @@
-// Title: Convert an Excel workbook to CSV with formulas evaluated using Aspose.Cells for .NET
-// Common Searches: how to save an .xlsx worksheet as a CSV file with calculated values using Aspose.Cells C# | Aspose.Cells convert Excel to CSV after evaluating all formulas | C# code to handle missing or password‑protected Excel file when exporting to CSV with Aspose.Cells | export first worksheet to CSV with formula results using Aspose.Cells .NET | calculate workbook formulas before CSV export Aspose.Cells example
-// Tags: evaluate formulas before CSV export Aspose.Cells | save worksheet as CSV with calculated values C# | handle password protected workbook Aspose.Cells | fallback sample workbook creation Aspose.Cells | Aspose.Cells SaveFormat.Csv usage
+// Title: Convert an Excel workbook to separate UTF-8 CSV files with evaluated formulas using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export each worksheet to CSV after calculating formulas | How to save Excel sheets as CSV with formula results using Aspose.Cells .NET | C# batch convert workbook to multiple CSV files preserving calculated values Aspose.Cells | Generate CSV files from Excel workbook with safe sheet names using Aspose.Cells | Export Excel worksheets to UTF-8 comma‑separated CSV in .NET with formula evaluation
+// Tags: calculate formulas Aspose.Cells workbook | save worksheet as CSV TxtSaveOptions | export multiple worksheets to CSV .NET | sanitize sheet name for file system | UTF-8 comma-separated CSV export Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
+using Aspose.Cells;
 
-// The example loads an Excel file, creates a sample workbook if the source is missing or password‑protected, evaluates all formulas with CalculateFormula, and then saves the first worksheet as a CSV file containing the computed values, with comprehensive error handling.
-class Program
+namespace WorkbookToCsvExport
 {
-    static void Main()
+    // The C# program validates input and output paths, loads an Excel workbook with Aspose.Cells, forces formula calculation, then iterates through all worksheets. For each sheet it sanitizes the name, sets the sheet as active, and saves it as an individual UTF-8 comma‑separated CSV file using TxtSaveOptions, handling errors for missing files, directory creation, and per‑sheet export failures.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.csv";
-
-        try
+        static void Main(string[] args)
         {
-            Workbook workbook;
-
-            if (File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length != 2)
             {
-                // Attempt to load the workbook; handle password‑protected files gracefully
-                try
-                {
-                    workbook = new Workbook(inputPath);
-                }
-                catch (Exception ex) when (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    Console.WriteLine("The input workbook is password protected. A sample workbook will be created instead.");
-                    workbook = CreateSampleWorkbook();
-                }
-                catch (Exception ex)
-                {
-                    // Any other loading issue – create a sample workbook
-                    Console.WriteLine($"Failed to load workbook: {ex.Message}. Creating a sample workbook.");
-                    workbook = CreateSampleWorkbook();
-                }
-            }
-            else
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found. Creating a sample workbook.");
-                workbook = CreateSampleWorkbook();
-                try
-                {
-                    workbook.Save(inputPath);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to save sample workbook: {ex.Message}");
-                }
+                Console.WriteLine("Usage: WorkbookToCsvExport <inputWorkbookPath> <outputDirectory>");
+                return;
             }
 
-            // Evaluate all formulas so cells contain calculated values
-            workbook.CalculateFormula();
+            string inputWorkbookPath = args[0];
+            string outputDirectory = args[1];
 
-            // Export the first worksheet to CSV (formulas are saved as evaluated results)
+            // Verify input file exists
+            if (!File.Exists(inputWorkbookPath))
+            {
+                Console.WriteLine($"Error: Input workbook not found at '{inputWorkbookPath}'.");
+                return;
+            }
+
+            // Verify (or create) output directory
             try
             {
-                workbook.Save(outputPath, SaveFormat.Csv);
-                Console.WriteLine($"CSV file saved to '{outputPath}'.");
+                if (!Directory.Exists(outputDirectory))
+                {
+                    Directory.CreateDirectory(outputDirectory);
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save CSV file: {ex.Message}");
+                Console.WriteLine($"Error: Unable to create or access output directory '{outputDirectory}'. Details: {ex.Message}");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputWorkbookPath);
+
+                // Ensure all formulas are calculated so that their results are stored as values
+                workbook.CalculateFormula();
+
+                // Iterate through each worksheet and save it as an individual CSV file
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    try
+                    {
+                        Worksheet sheet = workbook.Worksheets[i];
+                        workbook.Worksheets.ActiveSheetIndex = i; // Make this sheet active
+
+                        string safeSheetName = GetSafeFileName(sheet.Name);
+                        string csvFilePath = Path.Combine(outputDirectory, $"{safeSheetName}.csv");
+
+                        // Save the active worksheet to CSV (UTF‑8, comma separator)
+                        TxtSaveOptions saveOptions = new TxtSaveOptions
+                        {
+                            Separator = ',',
+                            Encoding = Encoding.UTF8
+                        };
+                        workbook.Save(csvFilePath, saveOptions);
+
+                        Console.WriteLine($"Worksheet '{sheet.Name}' exported to '{csvFilePath}'.");
+                    }
+                    catch (Exception exSheet)
+                    {
+                        Console.WriteLine($"Failed to export worksheet index {i}: {exSheet.Message}");
+                    }
+                }
+
+                Console.WriteLine("All worksheets have been processed.");
+            }
+            catch (Exception ex)
+            {
+                // Catch any unexpected errors and report them
+                Console.WriteLine($"An error occurred during processing: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
 
-    // Creates a simple workbook with sample data and a formula
-    private static Workbook CreateSampleWorkbook()
-    {
-        var wb = new Workbook();
-        var ws = wb.Worksheets[0];
-        ws.Cells["A1"].PutValue(10);
-        ws.Cells["A2"].PutValue(20);
-        ws.Cells["A3"].Formula = "=SUM(A1:A2)";
-        return wb;
+        private static string GetSafeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                name = name.Replace(c, '_');
+            }
+
+            // Trim whitespace and limit length to a reasonable size
+            name = name.Trim();
+            if (name.Length > 100)
+            {
+                name = name.Substring(0, 100);
+            }
+
+            // If the name becomes empty after sanitization, fallback to a GUID
+            if (string.IsNullOrEmpty(name))
+            {
+                name = Guid.NewGuid().ToString();
+            }
+
+            return name;
+        }
     }
 }

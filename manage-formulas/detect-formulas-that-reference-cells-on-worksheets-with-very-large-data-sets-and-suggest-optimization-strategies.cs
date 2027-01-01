@@ -1,91 +1,157 @@
-// Title: C# program to detect formulas that reference large worksheets and provide optimization recommendations using Aspose.Cells
-// Common Searches: how to scan an Excel workbook for formulas that reference sheets larger than 100k rows using Aspose.Cells C# | Aspose.Cells C# detect cross-sheet formula references that may degrade performance | C# find formulas that point to large worksheets and get optimization tips with Aspose.Cells | identify and optimize formulas referencing big data ranges in Excel via Aspose.Cells .NET | using Aspose.Cells to list formulas that reference massive sheets and suggest named range usage
-// Tags: cross-sheet formula detection Aspose.Cells | large worksheet formula performance C# | Excel formula optimization using named ranges Aspose.Cells | manual calculation mode recommendation Aspose.Cells | limit whole column references Aspose.Cells
-
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
+using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Revisions;
 
-// The example loads an Excel workbook with Aspose.Cells, flags worksheets exceeding 100,000 rows or 10,000 columns as large, iterates through all formula cells, extracts sheet references via regex, and reports any formulas that point to those large sheets. For each occurrence it prints optimization suggestions such as using named ranges or tables, restricting reference ranges, preferring SUMIFS/COUNTIFS, enabling manual calculation mode, and off‑loading heavy calculations to helper sheets.
-class FormulaOptimizer
+namespace FormulaOptimizationDemo
 {
-    // Thresholds to consider a worksheet as having a very large data set
-    const int LargeRowCount = 100000;   // e.g., >100k rows
-    const int LargeColumnCount = 10000; // e.g., >10k columns
-
-    static void Main(string[] args)
+    class Program
     {
-        // Path to the workbook to analyze
-        string workbookPath = "InputWorkbook.xlsx";
+        // Thresholds that define a "very large" worksheet.
+        // Adjust these values based on your environment and performance expectations.
+        const int LargeRowThreshold = 50000;   // rows
+        const int LargeColumnThreshold = 1000; // columns
 
-        // Load the workbook (Aspose.Cells handles creation/loading internally)
-        Workbook workbook = new Workbook(workbookPath);
-
-        // Build a lookup of worksheets that are considered large
-        var largeSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            if (sheet.Cells.MaxDataRow + 1 > LargeRowCount ||
-                sheet.Cells.MaxDataColumn + 1 > LargeColumnCount)
+            // ------------------------------------------------------------
+            // 1. Load the workbook
+            // ------------------------------------------------------------
+            string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
+
+            if (!File.Exists(workbookPath))
             {
-                largeSheets.Add(sheet.Name);
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
-        }
 
-        // If no large sheets exist, nothing to optimize
-        if (largeSheets.Count == 0)
-        {
-            Console.WriteLine("No worksheets exceed the defined large data thresholds.");
-            return;
-        }
-
-        // Regex to capture sheet references in formulas (e.g., 'Sheet1'!A1 or Sheet2!B5)
-        Regex sheetRefRegex = new Regex(@"(?:(?:'(?<sheet>[^']+)'|(?<sheet>[^'!]+))!)", RegexOptions.Compiled);
-
-        // Iterate through all worksheets and their cells containing formulas
-        foreach (Worksheet sheet in workbook.Worksheets)
-        {
-            // Get the range that actually contains data (including formulas)
-            var maxRow = sheet.Cells.MaxDataRow;
-            var maxCol = sheet.Cells.MaxDataColumn;
-
-            for (int row = 0; row <= maxRow; row++)
+            Workbook workbook;
+            try
             {
-                for (int col = 0; col <= maxCol; col++)
+                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook '{Path.GetFileName(workbookPath)}' loaded successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                return;
+            }
+
+            // ------------------------------------------------------------
+            // 2. Identify large worksheets
+            // ------------------------------------------------------------
+            var largeSheets = new HashSet<string>();
+            WorksheetCollection worksheets = workbook.Worksheets;
+
+            for (int i = 0; i < worksheets.Count; i++)
+            {
+                Worksheet ws = worksheets[i];
+                int maxRow = ws.Cells.MaxDataRow + 1; // MaxDataRow is zero‑based
+                int maxCol = ws.Cells.MaxDataColumn + 1; // MaxDataColumn is zero‑based
+
+                if (maxRow >= LargeRowThreshold || maxCol >= LargeColumnThreshold)
                 {
-                    Cell cell = sheet.Cells[row, col];
-                    if (cell.IsFormula)
+                    largeSheets.Add(ws.Name);
+                    Console.WriteLine($"[Large Sheet Detected] '{ws.Name}' has {maxRow} rows and {maxCol} columns.");
+                }
+            }
+
+            if (largeSheets.Count == 0)
+            {
+                Console.WriteLine("No worksheets exceed the defined large data thresholds.");
+            }
+
+            // ------------------------------------------------------------
+            // 3. Scan formulas that reference large worksheets
+            // ------------------------------------------------------------
+            var problematicFormulas = new List<(string Sheet, string Cell, string Formula, string ReferencedSheet)>();
+
+            for (int i = 0; i < worksheets.Count; i++)
+            {
+                Worksheet ws = worksheets[i];
+                Cells cells = ws.Cells;
+
+                // Iterate only through cells that contain formulas
+                foreach (Cell cell in cells)
+                {
+                    if (!cell.IsFormula) continue;
+
+                    try
                     {
-                        string formula = cell.Formula;
+                        // Get all precedent areas for this formula
+                        ReferredAreaCollection precedents = cell.GetPrecedents();
 
-                        // Find all sheet references inside the formula
-                        var matches = sheetRefRegex.Matches(formula);
-                        foreach (Match match in matches)
+                        foreach (ReferredArea area in precedents)
                         {
-                            string referencedSheet = match.Groups["sheet"].Value.Trim();
+                            // The SheetName property may contain a single sheet or a range like "Sheet1:Sheet3"
+                            // For simplicity, we split on ':' and check each sheet name.
+                            string[] referencedSheets = area.SheetName.Split(new[] { ':' }, StringSplitOptions.RemoveEmptyEntries);
 
-                            // If the referenced sheet is large, suggest optimization
-                            if (largeSheets.Contains(referencedSheet))
+                            foreach (string refSheet in referencedSheets)
                             {
-                                Console.WriteLine($"Formula in {sheet.Name}!{cell.Name} references large sheet '{referencedSheet}'.");
-                                Console.WriteLine("Optimization suggestions:");
-                                Console.WriteLine("- Use named ranges or tables to limit the referenced area.");
-                                Console.WriteLine("- Replace whole‑column/whole‑row references with specific ranges.");
-                                Console.WriteLine("- Consider using SUMIFS/COUNTIFS with criteria ranges instead of array formulas.");
-                                Console.WriteLine("- Enable manual calculation mode and recalculate only when needed.");
-                                Console.WriteLine("- If possible, move heavy calculations to a separate helper sheet.");
-                                Console.WriteLine();
-                                // Once we have reported for this cell, break to avoid duplicate messages
-                                break;
+                                if (largeSheets.Contains(refSheet.Trim('\'', '\"')))
+                                {
+                                    problematicFormulas.Add((ws.Name, cell.Name, cell.Formula, refSheet));
+                                    Console.WriteLine($"[Problem] Formula '{cell.Formula}' in {ws.Name}!{cell.Name} references large sheet '{refSheet}'.");
+                                }
                             }
                         }
                     }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing formula in {ws.Name}!{cell.Name}: {ex.Message}");
+                    }
                 }
             }
-        }
 
-        // Optionally, save a copy of the workbook with comments added (not required by the task)
-        // workbook.Save("OptimizedWorkbook.xlsx");
+            // ------------------------------------------------------------
+            // 4. Output optimization suggestions
+            // ------------------------------------------------------------
+            Console.WriteLine();
+            Console.WriteLine("=== Optimization Suggestions ===");
+            if (problematicFormulas.Count == 0)
+            {
+                Console.WriteLine("No formulas referencing large worksheets were found.");
+            }
+            else
+            {
+                foreach (var entry in problematicFormulas)
+                {
+                    Console.WriteLine();
+                    Console.WriteLine($"Worksheet : {entry.Sheet}");
+                    Console.WriteLine($"Cell      : {entry.Cell}");
+                    Console.WriteLine($"Formula   : {entry.Formula}");
+                    Console.WriteLine($"References: {entry.ReferencedSheet}");
+
+                    Console.WriteLine("Suggested Optimizations:");
+                    Console.WriteLine("  1. Use named ranges or structured tables on the large sheet to limit the calculation scope.");
+                    Console.WriteLine("  2. Replace volatile functions (e.g., INDIRECT, OFFSET) with direct references where possible.");
+                    Console.WriteLine("  3. Enable fast formula calculation (if supported by your Aspose.Cells version).");
+                    Console.WriteLine("  4. If the formula does not need to be recalculated on every change, set calculation mode to Manual:");
+                    Console.WriteLine("       workbook.Settings.CalcMode = CalculationMode.Manual;");
+                    Console.WriteLine("       workbook.CalculateFormula(); // after all data is ready");
+                    Console.WriteLine("  5. Consider moving heavy calculations to a separate helper worksheet that aggregates data using SUMIFS, INDEX/MATCH, etc., and then reference the aggregated result.");
+                }
+            }
+
+            // ------------------------------------------------------------
+            // 5. Apply a generic optimization (recalculate) and save
+            // ------------------------------------------------------------
+            try
+            {
+                // Recalculate formulas (fast calculation is applied automatically if supported)
+                workbook.CalculateFormula();
+
+                string outputPath = Path.Combine(Path.GetDirectoryName(workbookPath) ?? "", "Optimized_" + Path.GetFileName(workbookPath));
+                workbook.Save(outputPath);
+                Console.WriteLine();
+                Console.WriteLine($"Optimized workbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error during optimization/save: {ex.Message}");
+            }
+        }
     }
 }

@@ -1,65 +1,85 @@
-// Title: Unmerge cells B2:C2, copy its original value to D2, and save the workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# unmerge a specific range while preserving the original value | Copy value from merged cells to another cell after unmerging with Aspose.Cells | C# code to unmerge B2:C2 in an existing Excel file and write the value to D2 using Aspose.Cells | How to save changes after unmerging cells in a workbook with Aspose.Cells for .NET | Retrieve top‑left value of a merged range before unmerging in Aspose.Cells
-// Tags: unmerge range Aspose.Cells C# | get merged cell top-left value Aspose.Cells | copy cell value to adjacent cell Aspose.Cells | save updated Excel workbook Aspose.Cells | verify input file existence C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using AsposeRange = Aspose.Cells.Range;
 
-namespace AsposeCellsExample
+class Program
 {
-    // The example loads an existing Excel workbook, captures the value from the top‑left cell of the merged range B2:C2, unmerges that range, writes the captured value to the adjacent cell D2, and saves the modified file, while handling missing input files and runtime exceptions.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main()
+        // Paths to the input and output Excel files.
+        // Adjust these paths as needed for your environment.
+        string inputPath = "input.xlsx";
+        string outputPath = "output.xlsx";
+
+        try
         {
-            try
+            // Ensure the input file exists; if not, create a sample workbook.
+            if (!File.Exists(inputPath))
             {
-                string inputPath = "input.xlsx";
-                string outputPath = "output.xlsx";
+                Workbook sampleWb = new Workbook();
+                Worksheet sampleWs = sampleWb.Worksheets[0];
+                Cells sampleCells = sampleWs.Cells;
 
-                // Verify that the input file exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Input file not found: {inputPath}");
-                    return;
-                }
+                // Put a sample value in B2 and merge B2:C2.
+                sampleCells["B2"].PutValue("Sample Value");
+                // Merge(startRow, startColumn, totalRows, totalColumns)
+                sampleWs.Cells.Merge(1, 1, 1, 2); // B2:C2
 
-                // Load the existing workbook
-                Workbook workbook = new Workbook(inputPath);
-
-                // Get the first worksheet (adjust index if needed)
-                Worksheet sheet = workbook.Worksheets[0];
-
-                // Define the merged range B2:C2 (zero‑based indices)
-                int startRow = 1;      // B2 row index
-                int startColumn = 1;   // B column index
-                int totalRows = 1;     // only one row
-                int totalColumns = 2;  // B and C columns
-
-                // Retrieve the value from the top‑left cell of the merged range (B2)
-                Cell mergedCell = sheet.Cells[startRow, startColumn];
-                object originalValue = mergedCell.Value;
-
-                // Unmerge the cells B2:C2 using the Range API
-                AsposeRange mergedRange = sheet.Cells.CreateRange(startRow, startColumn, totalRows, totalColumns);
-                mergedRange.UnMerge();
-
-                // Copy the original value to an adjacent cell (e.g., D2)
-                int adjacentColumn = startColumn + totalColumns; // D column index (3)
-                Cell adjacentCell = sheet.Cells[startRow, adjacentColumn];
-                adjacentCell.PutValue(originalValue);
-
-                // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                sampleWb.Save(inputPath);
+                Console.WriteLine($"Input file not found. Created sample workbook at \"{inputPath}\".");
             }
-            catch (Exception ex)
+
+            // Load the existing workbook.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (index 0).
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
+
+            // Define the range to be unmerged (B2:C2).
+            string startCell = "B2";
+            string endCell = "C2";
+
+            // Retrieve the original value from the merged cell (top‑left cell).
+            Cell mergedCell = cells[startCell];
+            object originalValue = mergedCell.Value;
+
+            // Check if the start cell is actually merged.
+            if (!mergedCell.IsMerged)
             {
-                // Catch any unexpected errors
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Cell {startCell} is not merged. No unmerge operation will be performed.");
             }
+            else
+            {
+                // Create the range object and unmerge it.
+                AsposeRange range = cells.CreateRange(startCell, endCell);
+                range.UnMerge();
+                Console.WriteLine($"Unmerged cells {startCell}:{endCell}.");
+            }
+
+            // Determine the adjacent cell to copy the original value (D2).
+            string adjacentCellAddress = "D2";
+            Cell adjacentCell = cells[adjacentCellAddress];
+            adjacentCell.PutValue(originalValue);
+            Console.WriteLine($"Copied original value \"{originalValue}\" to cell {adjacentCellAddress}.");
+
+            // Ensure the output directory exists.
+            string outputDir = Path.GetDirectoryName(outputPath);
+            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            {
+                Directory.CreateDirectory(outputDir);
+            }
+
+            // Save the modified workbook.
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Report any errors that occur during processing.
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

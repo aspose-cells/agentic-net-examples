@@ -1,47 +1,63 @@
-// Title: How to count all comments in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get total comment count from an Excel file | sum comments across all worksheets with Aspose.Cells library | retrieve number of comments in each sheet using Aspose.Cells for .NET | enumerate workbook comments collection Aspose.Cells C# | calculate total comments in a workbook programmatically with Aspose.Cells
-// Tags: Aspose.Cells count workbook comments C# | iterate worksheets comment collection Aspose.Cells | aggregate Excel comments using Aspose.Cells API | load workbook and sum comments Aspose.Cells | handle missing Excel file exception Aspose.Cells
+// Title: How to count all threaded comments in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells count threaded comments in an Excel workbook | Get total number of threaded comments from .xlsx file using Aspose.Cells | Iterate through worksheet comments to sum threaded comment count with Aspose.Cells | Aspose.Cells API to retrieve threaded comment collection size in C# | Calculate total threaded comment count across all sheets in a workbook using Aspose.Cells
+// Tags: threaded comment aggregation Aspose.Cells | worksheet comment enumeration C# | ThreadedCommentCollection usage Aspose.Cells | load .xlsx workbook Aspose.Cells | sum comment threads across sheets C#
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel file with Aspose.Cells, iterates through every worksheet, adds up the entries in each sheet's Comments collection, and prints the total number of comments while safely handling missing files and runtime errors.
-class Program
+namespace ThreadedCommentCounter
 {
-    static void Main()
+    // The example loads an Excel workbook with Aspose.Cells, walks through each worksheet and its comments, adds up the Count of each comment's ThreadedComments collection, and prints the total number of threaded comments found in the file.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" was not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            int totalComments = 0;
-
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Validate command‑line arguments
+            if (args.Length == 0)
             {
-                // Use the regular Comments collection (ThreadedComments are not available in older versions)
-                totalComments += sheet.Comments?.Count ?? 0;
+                Console.WriteLine("Usage: ThreadedCommentCounter <workbook_path>");
+                return;
             }
 
-            // Output the total number of comments in the workbook
-            Console.WriteLine("Total comments in the workbook: " + totalComments);
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine("An error occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
+            string workbookPath = args[0];
+
+            if (!File.Exists(workbookPath))
+            {
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+
+                int totalThreadedComments = 0;
+
+                // Iterate through each worksheet
+                foreach (Worksheet worksheet in workbook.Worksheets)
+                {
+                    // Iterate through each comment in the worksheet
+                    foreach (Comment comment in worksheet.Comments)
+                    {
+                        // Each comment may contain a collection of threaded comments
+                        ThreadedCommentCollection threadedComments = comment.ThreadedComments;
+
+                        if (threadedComments != null)
+                        {
+                            totalThreadedComments += threadedComments.Count;
+                        }
+                    }
+                }
+
+                Console.WriteLine($"Total number of threaded comments in \"{Path.GetFileName(workbookPath)}\": {totalThreadedComments}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

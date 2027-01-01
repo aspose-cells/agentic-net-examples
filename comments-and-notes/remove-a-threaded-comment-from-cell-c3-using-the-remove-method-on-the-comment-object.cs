@@ -1,61 +1,77 @@
-// Title: How to delete a threaded comment from cell C3 using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# remove threaded comment from a specific cell | delete threaded comment in an Excel workbook with Aspose.Cells .NET | remove comment thread from cell C3 programmatically Aspose.Cells | using ThreadedComments.RemoveAt to clear a threaded comment in C# | clear threaded discussion from a comment in an Aspose.Cells worksheet
-// Tags: Aspose.Cells ThreadedComments.RemoveAt method | C# delete threaded comment in Excel workbook | remove threaded comment from worksheet cell | Aspose.Cells comment management API | Excel threaded comment removal C#
+// Title: Remove a threaded comment from cell C3 in an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# code to delete a threaded comment in an Excel file using Aspose.Cells | Aspose.Cells remove comment from specific cell C3 | How to use worksheet.Comments.RemoveAt to delete comments in Aspose.Cells | Delete parent comment and its threaded replies with Aspose.Cells .NET | Remove threaded comment author and comment from workbook using Aspose.Cells
+// Tags: Aspose.Cells worksheet.Comments.RemoveAt | delete threaded comment Aspose.Cells C# | remove Excel comment programmatically Aspose | C# Aspose.Cells comment removal example | threaded comment deletion Aspose.Cells workbook
 
 using System;
 using Aspose.Cells;
 
-// The example creates a workbook, adds a regular comment to cell C3, defines a threaded comment author, inserts a threaded comment, removes it with ThreadedComments.RemoveAt, and saves the file as "RemovedThreadedComment.xlsx".
-class Program
+namespace RemoveThreadedCommentDemo
 {
-    static void Main()
+    // The example creates a new workbook, adds a regular comment and a threaded comment to cell C3, then removes the parent comment (which also deletes its threaded comments) using worksheet.Comments.RemoveAt, saves the file as RemovedThreadedComment.xlsx, and verifies that the comment no longer exists.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to output file
-            const string outputPath = "RemovedThreadedComment.xlsx";
+            try
+            {
+                // Path where the workbook will be saved
+                string outputPath = "RemovedThreadedComment.xlsx";
 
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // ------------------------------------------------------------
-            // 1. Add a regular comment to cell C3 (required to host threaded comments)
-            // ------------------------------------------------------------
-            int commentIndex = worksheet.Comments.Add("C3");
-            Comment comment = worksheet.Comments[commentIndex];
-            comment.Note = "Parent comment for threaded discussion";
+                // ------------------------------------------------------------
+                // STEP 1: Add a regular comment to cell C3 and then add a threaded comment
+                // ------------------------------------------------------------
+                // Add a comment to cell C3 (row index 2, column index 2)
+                int commentIndex = worksheet.Comments.Add(2, 2);
+                Comment comment = worksheet.Comments[commentIndex];
+                comment.Note = "Parent comment";
 
-            // ------------------------------------------------------------
-            // 2. Add a threaded comment author to the workbook
-            // ------------------------------------------------------------
-            ThreadedCommentAuthorCollection authors = workbook.Worksheets.ThreadedCommentAuthors;
-            int authorId = authors.Add("Demo Author", "demo_user@example.com", "DemoProvider");
-            ThreadedCommentAuthor author = authors[authorId];
+                // Ensure there is at least one threaded comment author
+                ThreadedCommentAuthorCollection authors = workbook.Worksheets.ThreadedCommentAuthors;
+                int authorId = authors.Add("Demo Author", "demo_user", "demo_provider");
+                ThreadedCommentAuthor author = authors[authorId];
 
-            // ------------------------------------------------------------
-            // 3. Add a threaded comment to the comment we just created
-            // ------------------------------------------------------------
-            int threadedIndex = comment.ThreadedComments.Add("This is a threaded comment that will be removed", author);
-            ThreadedComment threadedComment = comment.ThreadedComments[threadedIndex];
+                // Add a threaded comment to the comment we just created
+                int threadedCommentIndex = comment.ThreadedComments.Add("This is a threaded comment to be removed", author);
+                ThreadedComment threadedComment = comment.ThreadedComments[threadedCommentIndex];
 
-            Console.WriteLine($"Added threaded comment at index {threadedIndex} with text: \"{threadedComment.Notes}\"");
+                Console.WriteLine($"Added threaded comment at index {threadedCommentIndex} with text: \"{threadedComment.Notes}\"");
 
-            // ------------------------------------------------------------
-            // 4. Remove the threaded comment using the RemoveAt method on the collection
-            // ------------------------------------------------------------
-            comment.ThreadedComments.RemoveAt(threadedIndex);
-            Console.WriteLine("Threaded comment removed successfully.");
+                // ------------------------------------------------------------
+                // STEP 2: Remove the threaded comment from cell C3
+                // ------------------------------------------------------------
+                // Removing the parent comment also removes all its threaded comments
+                worksheet.Comments.RemoveAt(commentIndex);
+                Console.WriteLine("Comment (and its threaded comments) removed from cell C3.");
 
-            // ------------------------------------------------------------
-            // 5. Save the workbook to verify the comment has been removed
-            // ------------------------------------------------------------
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // ------------------------------------------------------------
+                // STEP 3: Save the workbook to verify the removal
+                // ------------------------------------------------------------
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\". Open it to confirm that cell C3 no longer contains a comment.");
+
+                // Optional: Verify removal programmatically
+                bool commentExists = false;
+                foreach (Comment c in worksheet.Comments)
+                {
+                    if (c.Row == 2 && c.Column == 2)
+                    {
+                        commentExists = true;
+                        break;
+                    }
+                }
+
+                Console.WriteLine(commentExists
+                    ? "Verification failed: comment still exists."
+                    : "Verification succeeded: comment successfully removed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
         }
     }
 }

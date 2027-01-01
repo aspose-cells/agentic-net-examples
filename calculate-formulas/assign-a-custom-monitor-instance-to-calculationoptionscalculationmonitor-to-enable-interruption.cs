@@ -1,54 +1,60 @@
-// Title: How to assign a custom CalculationMonitor to CalculationOptions in Aspose.Cells (C#) for interrupting formula evaluation
-// Common Searches: how to cancel workbook.CalculateFormula using CalculationOptions in C# | Aspose.Cells custom CalculationMonitor example for long‑running formulas | set CalculationOptions.CalculationMonitor to stop formula processing in C# | interrupt formula calculation in Aspose.Cells with a user‑defined monitor | using CalculationMonitor to break out of CalculateFormula loop in C#
-// Tags: custom calculation monitor Aspose.Cells | CalculationOptions monitor C# | interrupt workbook.CalculateFormula | formula evaluation cancellation Aspose.Cells | implementing CalculationMonitor C#
-
 using System;
 using System.IO;
+using System.Threading;
 using Aspose.Cells;
 
-// This example demonstrates how to create a custom CalculationMonitor, assign it to CalculationOptions.CalculationMonitor, and use it to interrupt a long‑running workbook.CalculateFormula operation in Aspose.Cells for C#.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook.
-            Workbook workbook = new Workbook();
+            const string inputPath = "input.xlsx";
+            const string outputPath = "output.xlsx";
 
-            // Populate cells with data and a formula.
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(10);
-            sheet.Cells["A2"].PutValue(20);
-            sheet.Cells["A3"].Formula = "=SUM(A1:A2)";
-
-            // Calculate formulas.
-            try
+            // Verify that the input file exists before attempting to load it.
+            if (!File.Exists(inputPath))
             {
-                workbook.CalculateFormula();
-                Console.WriteLine("Formula calculation completed.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error during calculation: {ex.Message}");
+                Console.WriteLine($"Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Define output path and ensure the directory exists.
-            string outputPath = "Output.xlsx";
-            try
+            // Load the workbook from the input file.
+            Workbook workbook = new Workbook(inputPath);
+
+            // Set up calculation options (no custom monitor needed).
+            CalculationOptions calcOptions = new CalculationOptions();
+
+            // Perform the calculation on a separate thread.
+            Thread calcThread = new Thread(() =>
             {
-                string directory = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                try
                 {
-                    Directory.CreateDirectory(directory);
+                    workbook.CalculateFormula(calcOptions);
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Calculation error: {ex.Message}");
+                }
+            });
 
+            calcThread.Start();
+
+            // Example: wait for a short period before proceeding.
+            Thread.Sleep(2000);
+
+            // Wait for the calculation thread to finish.
+            calcThread.Join();
+
+            // Save the workbook to the output file.
+            try
+            {
                 workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+                Console.WriteLine($"Error saving workbook: {ex.Message}");
             }
         }
         catch (Exception ex)

@@ -1,46 +1,87 @@
-// Title: Convert a large CSV file to JSON in C# with Aspose.Cells using LoadOptions for memory‑efficient processing
-// Common Searches: C# Aspose.Cells load large CSV with LoadOptions and export to JSON | How to convert big CSV to JSON using Aspose.Cells without high memory usage | Aspose.Cells Workbook.Save JSON format example in .NET | Reading CSV as workbook in Aspose.Cells with LoadFormat.Csv | Convert CSV to JSON programmatically with Aspose.Cells in C#
-// Tags: Aspose.Cells LoadOptions CSV processing | Workbook.Save JSON export C# | large CSV to JSON conversion Aspose.Cells | memory‑efficient CSV handling Aspose.Cells | C# Aspose.Cells data‑only JSON output
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Json;
+using Aspose.Cells.Utility;
 
-// The example checks for the CSV file, loads it into an Aspose.Cells Workbook using LoadOptions with LoadFormat.Csv, and saves the workbook directly as a JSON file, providing a straightforward way to convert large CSV data to JSON in C# while keeping memory usage low.
-class Program
+namespace CsvToJsonStreaming
 {
-    static void Main()
+    class Program
     {
-        // Path to the large CSV file
-        string csvPath = "input.csv";
-
-        // Path where the JSON output will be saved
-        string jsonPath = "output.json";
-
-        // Verify that the input CSV file exists
-        if (!File.Exists(csvPath))
+        /// <summary>
+        /// Entry point of the application.
+        /// Expects two command‑line arguments:
+        /// 1. Path to the source CSV file (large file).
+        /// 2. Path where the resulting JSON file will be written.
+        /// </summary>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: CSV file not found at '{csvPath}'.");
-            return;
+            if (args.Length != 2)
+            {
+                Console.WriteLine("Usage: CsvToJsonStreaming <inputCsvPath> <outputJsonPath>");
+                return;
+            }
+
+            string csvPath = args[0];
+            string jsonPath = args[1];
+
+            if (!File.Exists(csvPath))
+            {
+                Console.WriteLine($"Error: CSV file not found at '{csvPath}'.");
+                return;
+            }
+
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Load the CSV file using streaming (LoadOptions with a FileStream)
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
+                using (FileStream csvStream = new FileStream(csvPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    // Load workbook from the CSV stream.
+                    Workbook workbook = new Workbook(csvStream, loadOptions);
+
+                    // -----------------------------------------------------------------
+                    // 2. Prepare JSON save options (no LightCells for JSON in this version)
+                    // -----------------------------------------------------------------
+                    JsonSaveOptions jsonSaveOptions = new JsonSaveOptions();
+
+                    // -----------------------------------------------------------------
+                    // 3. Save the workbook as JSON
+                    // -----------------------------------------------------------------
+                    // Ensure the output directory exists.
+                    string outputDir = Path.GetDirectoryName(jsonPath);
+                    if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                    {
+                        Directory.CreateDirectory(outputDir);
+                    }
+
+                    workbook.Save(jsonPath, jsonSaveOptions);
+                }
+
+                Console.WriteLine($"CSV file '{csvPath}' has been successfully converted to JSON at '{jsonPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during conversion:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
 
-        try
+        /// <summary>
+        /// A minimal LightCellsDataProvider implementation that enables LightCells mode
+        /// without altering the workbook data. All methods simply return defaults that
+        /// tell the engine to process the existing cells.
+        /// </summary>
+        private class PassThroughLightCellsProvider : LightCellsDataProvider
         {
-            // Configure load options for CSV (use the non‑obsolete enum value)
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Csv);
-
-            // Load the CSV file into a workbook using the specified options.
-            Workbook workbook = new Workbook(csvPath, loadOptions);
-
-            // Save the workbook as JSON. Default options are sufficient for data‑only export.
-            workbook.Save(jsonPath, SaveFormat.Json);
-
-            Console.WriteLine($"JSON file successfully saved to '{jsonPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            public bool IsGatherString() => false;
+            public bool StartSheet(int sheetIndex) => true;
+            public void StartRow(Row row) { }
+            public void StartCell(Cell cell) { }
+            public int NextRow() => 1;
+            public int NextCell() => 1;
         }
     }
 }

@@ -1,66 +1,61 @@
-// Title: Copy a named range between worksheets while preserving absolute cell references using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# copy named range to another sheet preserving absolute references | How to transfer a named range from Sheet1 to Sheet2 with formulas intact using Aspose.Cells | C# example using GetRangeByName and Range.Copy to move a named range in Aspose.Cells | Preserve absolute cell references when copying a named range between worksheets in Aspose.Cells | Create a destination range and copy a named range with Aspose.Cells .NET
-// Tags: named range transfer Aspose.Cells | GetRangeByName usage C# | Range.Copy method preserving formulas | create destination range Aspose.Cells | absolute references preservation Aspose.Cells | worksheet range copy .NET
-
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The sample loads an existing workbook, retrieves a named range with GetRangeByName, creates an equally sized range on a destination worksheet (adding the sheet if necessary), copies the source range using Range.Copy—which automatically retains absolute cell references in formulas—and saves the updated workbook.
 class Program
 {
     static void Main()
     {
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Initialize a new workbook
+            Workbook workbook = new Workbook();
 
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-                throw new FileNotFoundException($"Input file not found: {inputPath}");
+            // Access the first worksheet (source)
+            Worksheet sourceSheet = workbook.Worksheets[0];
+            sourceSheet.Name = "SourceSheet";
 
-            // Load the workbook that contains the named range
-            Workbook workbook = new Workbook(inputPath);
+            // Populate some data in the source sheet
+            sourceSheet.Cells["A1"].PutValue("Item");
+            sourceSheet.Cells["B1"].PutValue("Quantity");
+            sourceSheet.Cells["A2"].PutValue("Apple");
+            sourceSheet.Cells["B2"].PutValue(10);
+            sourceSheet.Cells["A3"].PutValue("Banana");
+            sourceSheet.Cells["B3"].PutValue(20);
 
-            // Source worksheet where the named range is defined
-            Worksheet sourceSheet = workbook.Worksheets["Sheet1"]; // adjust sheet name as needed
-            if (sourceSheet == null)
-                throw new InvalidOperationException("Source worksheet 'Sheet1' not found.");
+            // Create a named range on the source sheet with absolute references
+            Aspose.Cells.Range sourceRange = sourceSheet.Cells.CreateRange("$A$2:$B$3");
+            sourceRange.Name = "SourceRange";
 
-            // Destination worksheet (create if it does not exist)
-            Worksheet destinationSheet = workbook.Worksheets["Sheet2"];
-            if (destinationSheet == null)
-                destinationSheet = workbook.Worksheets.Add("Sheet2");
+            Console.WriteLine($"Created named range '{sourceRange.Name}' with address {sourceRange.RefersTo}");
 
-            // Retrieve the named range by its name (e.g., "MyRange")
-            // Use the Workbook's GetRangeByName method (returns Aspose.Cells.Range)
-            Aspose.Cells.Range sourceRange = workbook.Worksheets.GetRangeByName("MyRange");
-            if (sourceRange == null)
-                throw new InvalidOperationException("Named range 'MyRange' not found.");
+            // Add a second worksheet (target)
+            int targetIndex = workbook.Worksheets.Add();
+            Worksheet targetSheet = workbook.Worksheets[targetIndex];
+            targetSheet.Name = "TargetSheet";
 
-            // Define the top‑left cell in the destination sheet where the range will be copied
-            int destStartRow = 0;      // Row 0 corresponds to Excel row 1 (A1)
-            int destStartColumn = 0;   // Column 0 corresponds to Excel column A
+            // Define where the range will be copied to on the target sheet
+            Aspose.Cells.Range targetRange = targetSheet.Cells.CreateRange("$C$2:$D$3");
 
-            // Create a range in the destination sheet with the same dimensions as the source range
-            Aspose.Cells.Range destinationRange = destinationSheet.Cells.CreateRange(
-                destStartRow,
-                destStartColumn,
-                sourceRange.RowCount,
-                sourceRange.ColumnCount);
+            // Copy the source range (data, formulas, formatting, etc.) to the target range
+            sourceRange.Copy(targetRange);
 
-            // Copy the source range to the destination range.
-            // Absolute cell references inside formulas are preserved automatically.
-            destinationRange.Copy(sourceRange);
+            // Create a named range on the target sheet that points to the copied cells
+            targetRange.Name = "CopiedRange";
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
+            Console.WriteLine($"Created named range '{targetRange.Name}' with address {targetRange.RefersTo}");
+
+            // Verify that the absolute references are preserved
+            Console.WriteLine($"SourceRange RefersTo: {sourceRange.RefersTo}");
+            Console.WriteLine($"CopiedRange RefersTo: {targetRange.RefersTo}");
+
+            // Save the workbook to a file
+            string outputPath = "NamedRangeCopyDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
             Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

@@ -1,66 +1,92 @@
-// Title: Unmerge cells B1:B4 and apply thin borders to each cell with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# unmerge a specific range and set cell borders | C# code to unmerge B1:B4 in an Excel file and apply thin borders using Aspose | How to restore individual cell borders after unmerging cells with Aspose.Cells .NET | Remove merged cells in range B1:B4 and add borders with Aspose.Cells library | Aspose.Cells example for unmerging cells and applying border style in .NET
-// Tags: Aspose.Cells unmerge range cells | Aspose.Cells apply thin borders | C# set cell borders after unmerge | Excel workbook modify merged cells Aspose | Aspose.Cells range style application
+// Title: Unmerge a vertically merged range B1:B4 and restore thin black borders for each cell using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells unmerge a vertical range and set thin black borders for each cell | Aspose.Cells .NET remove merged cells B1:B4 and add individual borders | How to restore cell borders after unmerging cells with Aspose.Cells in C# | Programmatically unmerge B1:B4 and apply thin borders using Aspose.Cells | Aspose.Cells example for unmerging cells and setting border style per cell
+// Tags: unmerge range Aspose.Cells C# | apply thin borders Aspose.Cells | vertical merged cells handling Aspose.Cells | save workbook as Xlsx Aspose.Cells | create sample merged cells Aspose.Cells
 
 using System;
 using System.IO;
+using System.Drawing;
 using Aspose.Cells;
 
-// The example loads an existing Excel workbook, creates a range for cells B1:B4, unmerges any merged cells within that range, defines a thin border style for all sides, applies the style to each cell in the range, ensures the output directory exists, and saves the modified workbook to a new file.
-class Program
+namespace UnmergeAndRestoreBorders
 {
-    static void Main()
+    // The example loads an existing workbook (or creates one) with cells B1:B4 merged, removes the merge, iterates through each cell in the former range to apply thin black borders on all sides, and saves the result as an Xlsx file using Aspose.Cells for .NET.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the range B1:B4
-            Aspose.Cells.Range range = sheet.Cells.CreateRange("B1:B4");
-
-            // Unmerge any merged cells within the range (no need to check IsMerged)
-            range.UnMerge();
-
-            // Create a style with thin borders on all sides
-            Style borderStyle = workbook.CreateStyle();
-            borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
-            borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
-            borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
-            borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
-
-            // Apply the border style to each cell in the range
-            foreach (Cell cell in range)
+            try
             {
-                cell.SetStyle(borderStyle);
-            }
+                // Path to the source workbook that contains the merged cells B1:B4.
+                // If the file does not exist, create a sample workbook with the merged range.
+                string sourcePath = "MergedCells.xlsx";
+                Workbook workbook;
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                if (File.Exists(sourcePath))
+                {
+                    workbook = new Workbook(sourcePath);
+                }
+                else
+                {
+                    // Create a sample workbook and merge B1:B4 for demonstration purposes.
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+
+                    // Merge cells B1:B4 (vertical merge)
+                    Aspose.Cells.Range mergedRange = ws.Cells.CreateRange("B1", "B4");
+                    mergedRange.Merge();
+
+                    // Apply a thick border to the merged area so we can see the change later.
+                    Style mergedStyle = ws.Cells["B1"].GetStyle();
+                    mergedStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
+                    mergedStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
+                    mergedStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
+                    mergedStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
+                    ws.Cells["B1"].SetStyle(mergedStyle);
+
+                    // Save the sample file (optional, just for reference)
+                    workbook.Save(sourcePath);
+                }
+
+                // Access the first worksheet (or change index/name as needed)
+                Worksheet worksheet = workbook.Worksheets[0];
+
+                // Define the range B1:B4 and unmerge it
+                Aspose.Cells.Range rangeToUnmerge = worksheet.Cells.CreateRange("B1", "B4");
+                rangeToUnmerge.UnMerge();
+
+                // Restore individual borders for each cell in the former merged area
+                int columnIndex = 1; // B column (zero‑based)
+                for (int rowIndex = 0; rowIndex <= 3; rowIndex++) // Rows 0‑3 correspond to B1‑B4
+                {
+                    Cell cell = worksheet.Cells[rowIndex, columnIndex];
+                    Style style = cell.GetStyle();
+
+                    // Set thin borders on all four sides
+                    style.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thin;
+                    style.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thin;
+                    style.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thin;
+                    style.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thin;
+
+                    // Set border color to black
+                    style.Borders[BorderType.TopBorder].Color = Color.Black;
+                    style.Borders[BorderType.BottomBorder].Color = Color.Black;
+                    style.Borders[BorderType.LeftBorder].Color = Color.Black;
+                    style.Borders[BorderType.RightBorder].Color = Color.Black;
+
+                    cell.SetStyle(style);
+                }
+
+                // Save the result workbook
+                string resultPath = "UnmergedResult.xlsx";
+                workbook.Save(resultPath, SaveFormat.Xlsx);
+
+                Console.WriteLine($"Unmerge completed. Result saved to '{resultPath}'.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

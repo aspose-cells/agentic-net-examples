@@ -1,98 +1,132 @@
-// Title: C# program to compare paper size, width, and height of two Excel worksheets with Aspose.Cells and log differences
-// Common Searches: how to compare paper size of two worksheets using Aspose.Cells in C# | C# Aspose.Cells example to detect different page setup dimensions between sheets | log mismatched paper width and height of Excel worksheets with Aspose.Cells | compare worksheet page setup properties (PaperSize, PaperWidth, PaperHeight) in .NET | Aspose.Cells code to list differences in sheet printing settings
-// Tags: compare worksheet page setup Aspose.Cells | detect paper size mismatch Excel C# | log paper dimension differences Aspose.Cells | retrieve paper width height worksheet Aspose | Aspose.Cells page setup comparison example
-
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Aspose.Cells;
 
-namespace PaperDimensionComparer
+namespace PaperDimensionsComparer
 {
-    // The sample loads an Excel workbook, checks that two specified worksheets exist, accesses each sheet's PageSetup, and compares the PaperSize enum, PaperWidth, and PaperHeight values. Any mismatches are collected and written to the console for review.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   0 - Path to the Excel workbook file.
+        ///   1 - Name (or index) of the first worksheet to compare.
+        ///   2 - Name (or index) of the second worksheet to compare.
+        /// </summary>
         static void Main(string[] args)
         {
-            // Path to the Excel file (adjust as needed)
-            string filePath = @"C:\Path\To\YourWorkbook.xlsx";
+            const string logFileName = "PaperDimensionsComparisonLog.txt";
 
-            // Names of the worksheets to compare
-            string firstSheetName = "Sheet1";
-            string secondSheetName = "Sheet2";
+            // Ensure a clean log file at each run.
+            if (File.Exists(logFileName))
+                File.Delete(logFileName);
 
-            // Verify that the file exists before attempting to load it
-            if (!File.Exists(filePath))
+            void Log(string message)
             {
-                Console.WriteLine($"Error: The file \"{filePath}\" was not found.");
-                return;
+                Console.WriteLine(message);
+                File.AppendAllText(logFileName, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}{Environment.NewLine}");
             }
 
             try
             {
-                // Load the workbook
-                Workbook workbook = new Workbook(filePath);
-
-                // Retrieve the worksheets; validate their existence
-                Worksheet firstSheet = workbook.Worksheets[firstSheetName];
-                Worksheet secondSheet = workbook.Worksheets[secondSheetName];
-
-                if (firstSheet == null)
+                // Validate arguments.
+                if (args.Length < 3)
                 {
-                    Console.WriteLine($"Error: Worksheet \"{firstSheetName}\" does not exist in the workbook.");
+                    Log("Insufficient arguments. Usage: PaperDimensionsComparer.exe <workbookPath> <sheet1> <sheet2>");
                     return;
                 }
 
-                if (secondSheet == null)
+                string workbookPath = args[0];
+                string sheetIdentifier1 = args[1];
+                string sheetIdentifier2 = args[2];
+
+                if (!File.Exists(workbookPath))
                 {
-                    Console.WriteLine($"Error: Worksheet \"{secondSheetName}\" does not exist in the workbook.");
+                    Log($"Workbook file not found: {workbookPath}");
                     return;
                 }
 
-                // Get the page setup objects for each sheet
-                PageSetup firstSetup = firstSheet.PageSetup;
-                PageSetup secondSetup = secondSheet.PageSetup;
+                // Load the workbook.
+                Workbook workbook = new Workbook(workbookPath);
+                Log($"Workbook loaded: {workbookPath}");
 
-                // List to collect any differences found
-                List<string> differences = new List<string>();
+                // Resolve worksheets (by name or by zero‑based index).
+                Worksheet ws1 = GetWorksheet(workbook, sheetIdentifier1);
+                Worksheet ws2 = GetWorksheet(workbook, sheetIdentifier2);
 
-                // Compare Paper Size (enum)
-                if (firstSetup.PaperSize != secondSetup.PaperSize)
+                if (ws1 == null || ws2 == null)
                 {
-                    differences.Add($"PaperSize differs: {firstSheetName} = {firstSetup.PaperSize}, {secondSheetName} = {secondSetup.PaperSize}");
+                    Log("One or both worksheets could not be resolved. Comparison aborted.");
+                    return;
                 }
 
-                // Compare Paper Width (points)
-                if (Math.Abs(firstSetup.PaperWidth - secondSetup.PaperWidth) > 0.01)
-                {
-                    differences.Add($"PaperWidth differs: {firstSheetName} = {firstSetup.PaperWidth} pt, {secondSheetName} = {secondSetup.PaperWidth} pt");
-                }
+                Log($"Comparing worksheets: \"{ws1.Name}\" (Index {ws1.Index}) vs \"{ws2.Name}\" (Index {ws2.Index})");
 
-                // Compare Paper Height (points)
-                if (Math.Abs(firstSetup.PaperHeight - secondSetup.PaperHeight) > 0.01)
-                {
-                    differences.Add($"PaperHeight differs: {firstSheetName} = {firstSetup.PaperHeight} pt, {secondSheetName} = {secondSetup.PaperHeight} pt");
-                }
+                // Retrieve PageSetup objects.
+                PageSetup ps1 = ws1.PageSetup;
+                PageSetup ps2 = ws2.PageSetup;
 
-                // Output the results
-                if (differences.Count == 0)
-                {
-                    Console.WriteLine("No differences in paper dimensions were found between the specified worksheets.");
-                }
-                else
-                {
-                    Console.WriteLine("Differences found:");
-                    foreach (string diff in differences)
-                    {
-                        Console.WriteLine(diff);
-                    }
-                }
+                // Compare PaperSize (enum), PaperWidth, PaperHeight, and Orientation.
+                CompareProperty("PaperSize", ps1.PaperSize.ToString(), ps2.PaperSize.ToString(), Log);
+                CompareProperty("Orientation", ps1.Orientation.ToString(), ps2.Orientation.ToString(), Log);
+                CompareDoubleProperty("PaperWidth (points)", ps1.PaperWidth, ps2.PaperWidth, Log);
+                CompareDoubleProperty("PaperHeight (points)", ps1.PaperHeight, ps2.PaperHeight, Log);
+                CompareDoubleProperty("TopMargin (points)", ps1.TopMargin, ps2.TopMargin, Log);
+                CompareDoubleProperty("BottomMargin (points)", ps1.BottomMargin, ps2.BottomMargin, Log);
+                CompareDoubleProperty("LeftMargin (points)", ps1.LeftMargin, ps2.LeftMargin, Log);
+                CompareDoubleProperty("RightMargin (points)", ps1.RightMargin, ps2.RightMargin, Log);
+
+                Log("Comparison completed.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors and display a friendly message
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Log($"Unexpected error: {ex.Message}");
+                Log($"StackTrace: {ex.StackTrace}");
             }
+        }
+
+        /// <summary>
+        /// Retrieves a worksheet from the workbook using either its name or its zero‑based index.
+        /// Returns null if the worksheet cannot be found.
+        /// </summary>
+        private static Worksheet GetWorksheet(Workbook workbook, string identifier)
+        {
+            // Try by name first.
+            Worksheet ws = workbook.Worksheets[identifier];
+            if (ws != null)
+                return ws;
+
+            // If not found by name, try parsing as integer index.
+            if (int.TryParse(identifier, out int index))
+            {
+                if (index >= 0 && index < workbook.Worksheets.Count)
+                    return workbook.Worksheets[index];
+            }
+
+            // Worksheet not found.
+            return null;
+        }
+
+        /// <summary>
+        /// Compares two string properties and logs the result.
+        /// </summary>
+        private static void CompareProperty(string propertyName, string value1, string value2, Action<string> log)
+        {
+            if (value1 == value2)
+                log($"{propertyName}: SAME ({value1})");
+            else
+                log($"{propertyName}: DIFFERENT (Worksheet1 = {value1} | Worksheet2 = {value2})");
+        }
+
+        /// <summary>
+        /// Compares two double properties with a tolerance and logs the result.
+        /// </summary>
+        private static void CompareDoubleProperty(string propertyName, double val1, double val2, Action<string> log, double tolerance = 0.001)
+        {
+            if (Math.Abs(val1 - val2) <= tolerance)
+                log($"{propertyName}: SAME ({val1:F3})");
+            else
+                log($"{propertyName}: DIFFERENT (Worksheet1 = {val1:F3} | Worksheet2 = {val2:F3})");
         }
     }
 }

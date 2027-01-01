@@ -1,89 +1,89 @@
-// Title: Export each worksheet from a merged Excel workbook to separate CSV files using Aspose.Cells for .NET
-// Common Searches: C# code to save every sheet of a merged .xlsx as individual CSV files with Aspose.Cells | How to iterate worksheets in Aspose.Cells and export them to CSV in .NET | Aspose.Cells .NET export multiple worksheets to separate CSV files with UTF-8 encoding | Create CSV files for each worksheet after merging workbooks using Aspose.Cells | Save each worksheet as CSV using TxtSaveOptions in Aspose.Cells C#
-// Tags: Aspose.Cells TxtSaveOptions CSV export | C# iterate workbook worksheets | save single-sheet workbook as CSV | UTF-8 encoding for CSV with Aspose.Cells | output folder for CSV exports in .NET | export merged workbook sheets to separate CSV files
-
 using System;
 using System.IO;
-using System.Text;
 using Aspose.Cells;
 
 namespace ExportWorksheetsToCsv
 {
-    // The example loads a merged Excel file, ensures an output directory exists, loops through all worksheets, copies each sheet into a new single‑sheet workbook, builds a safe CSV filename, configures TxtSaveOptions with UTF‑8 encoding, and saves each sheet as an individual CSV file while logging successes and errors.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   1. Path to the merged workbook file (required).
+        ///   2. Output directory for CSV files (optional, defaults to the current directory).
+        /// </summary>
         static void Main(string[] args)
         {
-            // Path to the merged workbook (adjust as needed)
-            string workbookPath = "merged.xlsx";
-
-            // Verify that the source workbook exists
-            if (!File.Exists(workbookPath))
-            {
-                Console.WriteLine($"Error: The workbook file '{workbookPath}' was not found.");
-                return;
-            }
-
-            // Directory where CSV files will be saved
-            string outputDirectory = "CsvExports";
-
-            // Ensure the output directory exists
-            if (!Directory.Exists(outputDirectory))
-            {
-                Directory.CreateDirectory(outputDirectory);
-            }
-
-            Workbook workbook = null;
             try
             {
+                // Validate arguments
+                if (args.Length == 0)
+                {
+                    Console.WriteLine("Usage: ExportWorksheetsToCsv <mergedWorkbookPath> [outputDirectory]");
+                    return;
+                }
+
+                string workbookPath = args[0];
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                    return;
+                }
+
+                string outputDir = args.Length > 1 ? args[1] : Directory.GetCurrentDirectory();
+                if (!Directory.Exists(outputDir))
+                {
+                    Console.WriteLine($"Output directory '{outputDir}' does not exist. Attempting to create it.");
+                    Directory.CreateDirectory(outputDir);
+                }
+
                 // Load the merged workbook
-                workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loading workbook from '{workbookPath}'...");
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Prepare CSV save options (comma‑separated)
+                TxtSaveOptions csvOptions = new TxtSaveOptions(SaveFormat.Csv);
+                csvOptions.Separator = ','; // Ensure standard CSV delimiter
+                csvOptions.Encoding = System.Text.Encoding.UTF8;
+
+                // Export each worksheet individually
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet sheet = workbook.Worksheets[i];
+                    // Set the active sheet so that Save writes only this sheet
+                    workbook.Worksheets.ActiveSheetIndex = i;
+
+                    // Build a safe file name (remove invalid path characters)
+                    string safeSheetName = GetSafeFileName(sheet.Name);
+                    string csvFilePath = Path.Combine(outputDir, $"{safeSheetName}.csv");
+
+                    Console.WriteLine($"Exporting worksheet '{sheet.Name}' to '{csvFilePath}'...");
+                    workbook.Save(csvFilePath, csvOptions);
+                }
+
+                Console.WriteLine("Export completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine($"An unexpected error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
 
-            // Iterate through each worksheet in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+        /// <summary>
+        /// Returns a file‑system safe version of a worksheet name by removing or replacing invalid characters.
+        /// </summary>
+        private static string GetSafeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                try
-                {
-                    // Create a new workbook containing only the current worksheet
-                    Workbook singleSheetWorkbook = new Workbook();
-
-                    // Get the default (first) worksheet in the new workbook
-                    Worksheet newSheet = singleSheetWorkbook.Worksheets[0];
-
-                    // Copy the source worksheet's content into the new workbook
-                    newSheet.Copy(sheet);
-                    newSheet.Name = sheet.Name;
-
-                    // Build a safe CSV file name (replace invalid file chars)
-                    string safeSheetName = string.Join("_", sheet.Name.Split(Path.GetInvalidFileNameChars()));
-                    string csvFilePath = Path.Combine(outputDirectory, $"{safeSheetName}.csv");
-
-                    // Configure CSV save options
-                    TxtSaveOptions saveOptions = new TxtSaveOptions(SaveFormat.Csv)
-                    {
-                        // Example: set delimiter and encoding if needed
-                        // Separator = ',',
-                        Encoding = Encoding.UTF8
-                    };
-
-                    // Save the single-sheet workbook as CSV
-                    singleSheetWorkbook.Save(csvFilePath, saveOptions);
-
-                    Console.WriteLine($"Exported worksheet '{sheet.Name}' to CSV: {csvFilePath}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to export worksheet '{sheet.Name}': {ex.Message}");
-                }
+                name = name.Replace(c, '_');
             }
-
-            Console.WriteLine("All worksheets have been processed.");
+            // Trim whitespace and limit length to avoid OS limits
+            name = name.Trim();
+            if (name.Length > 100)
+                name = name.Substring(0, 100);
+            return string.IsNullOrEmpty(name) ? "Sheet" : name;
         }
     }
 }

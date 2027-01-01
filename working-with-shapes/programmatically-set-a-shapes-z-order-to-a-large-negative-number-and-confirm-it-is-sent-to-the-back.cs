@@ -1,41 +1,73 @@
-// Title: How to set a shape's Z‑order to a negative value to send it to the back with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set shape ZOrderPosition to negative | move Excel shape behind other objects using Aspose.Cells | retrieve current Z‑order of a shape after setting in Aspose.Cells | example of shape layering order manipulation in Aspose.Cells .NET | send rectangle shape to back of worksheet programmatically Aspose.Cells
-// Tags: Aspose.Cells shape ZOrderPosition negative | C# Excel shape layering Aspose.Cells | set shape Z-order Aspose.Cells .NET | move shape to back worksheet Aspose.Cells | verify shape Z-order value C#
+// Title: How to send a shape to the back with a large negative Z‑order using Aspose.Cells for .NET and verify its position
+// Common Searches: Aspose.Cells C# move shape to back using ToFrontOrBack with a negative value | check ZOrderPosition of shapes after sending one to the back in Aspose.Cells | set shape Z-order to a large negative number in Aspose.Cells .NET example | verify overlapping rectangle order after adjusting Z-order with Aspose.Cells
+// Tags: Aspose.Cells ToFrontOrBack negative Z-order | C# shape Z-order manipulation Aspose.Cells | Aspose.Cells verify shape ZOrderPosition | Aspose.Cells overlapping shapes order handling | Aspose.Cells save workbook Xlsx after shape ordering
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a new workbook, adds a rectangle shape to the first worksheet, assigns a large negative ZOrderPosition to push the shape to the back, prints the resulting Z‑order value, and saves the workbook as ZOrderDemo.xlsx.
-class Program
+namespace ShapeZOrderDemo
 {
-    static void Main()
+    // The example creates a workbook, adds two overlapping rectangle shapes, uses ToFrontOrBack(-1000) to move the first shape to the back, reads the ZOrderPosition of both shapes to confirm the backmost placement, and saves the result as an XLSX file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // Add two overlapping rectangle shapes
+                // Shape A will be added first (initially at the back)
+                Shape shapeA = worksheet.Shapes.AddRectangle(20, 20, 150, 150, 0, 0);
+                shapeA.Name = "ShapeA";
+                shapeA.Fill.FillType = FillType.Solid;
+                shapeA.Fill.SolidFill.Color = System.Drawing.Color.LightCoral;
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: shape type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(MsoDrawingType.Rectangle, 1, 1, 0, 0, 100, 50);
+                // Shape B will be added second (initially in front of Shape A)
+                Shape shapeB = worksheet.Shapes.AddRectangle(80, 80, 150, 150, 0, 0);
+                shapeB.Name = "ShapeB";
+                shapeB.Fill.FillType = FillType.Solid;
+                shapeB.Fill.SolidFill.Color = System.Drawing.Color.LightSeaGreen;
 
-            // Set the Z‑order to a large negative number to push the shape to the back
-            shape.ZOrderPosition = -1000;
+                // Display initial Z-order positions
+                Console.WriteLine("Initial Z-order positions:");
+                Console.WriteLine($"  {shapeA.Name}: {shapeA.ZOrderPosition}");
+                Console.WriteLine($"  {shapeB.Name}: {shapeB.ZOrderPosition}");
 
-            // Confirm the Z‑order value (the shape should now be at the back)
-            int currentZOrder = shape.ZOrderPosition;
-            Console.WriteLine($"Shape Z‑order after setting: {currentZOrder}");
+                // Send ShapeA to the back using a large negative number
+                // According to the API, any value < 0 moves the shape to the back.
+                shapeA.ToFrontOrBack(-1000);
 
-            // Save the workbook
-            workbook.Save("ZOrderDemo.xlsx");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Refresh the Z-order positions after the operation
+                Console.WriteLine("\nAfter sending ShapeA to back (ToFrontOrBack(-1000)):");
+                Console.WriteLine($"  {shapeA.Name}: {shapeA.ZOrderPosition}");
+                Console.WriteLine($"  {shapeB.Name}: {shapeB.ZOrderPosition}");
+
+                // Verify that ShapeA is now the backmost shape
+                // The backmost shape should have the smallest ZOrderPosition (typically 0)
+                if (shapeA.ZOrderPosition <= shapeB.ZOrderPosition)
+                {
+                    Console.WriteLine("\nVerification succeeded: ShapeA is at the back of the Z-order.");
+                }
+                else
+                {
+                    Console.WriteLine("\nVerification failed: ShapeA is not at the back as expected.");
+                }
+
+                // Save the workbook to inspect the result visually if needed
+                string outputPath = "ShapeZOrderResult.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

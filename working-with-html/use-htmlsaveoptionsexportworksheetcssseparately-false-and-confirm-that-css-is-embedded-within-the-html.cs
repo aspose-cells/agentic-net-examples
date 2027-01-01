@@ -1,47 +1,76 @@
-// Title: How to embed worksheet CSS directly in HTML when exporting an Excel workbook with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells export workbook to HTML with inline CSS | prevent separate CSS file when saving Excel as HTML using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportWorksheetCSSSeparately false example code | verify generated HTML contains <style> tag after Aspose.Cells export | embed worksheet styles in HTML output with Aspose.Cells C#
-// Tags: Aspose.Cells embed CSS in HTML output | HtmlSaveOptions ExportWorksheetCSSSeparately false | C# save workbook as HTML with inline stylesheet | verify inline <style> tag in Aspose.Cells HTML export | Excel to HTML conversion with embedded CSS using Aspose.Cells
+// Title: Embedding worksheet CSS directly into a single HTML file using Aspose.Cells HtmlSaveOptions in C#
+// Common Searches: Aspose.Cells C# save workbook as HTML with embedded CSS | set ExportWorksheetCSSSeparately false to embed CSS in generated HTML | verify that CSS is inside a <style> tag after saving workbook to HTML with Aspose.Cells | how to produce single‑file HTML output with CSS and images Base64 using Aspose.Cells | C# example for embedding worksheet CSS in HTML via HtmlSaveOptions
+// Tags: HtmlSaveOptions ExportWorksheetCSSSeparately false | embed worksheet CSS in HTML Aspose.Cells | single-file HTML export with base64 images C# | verify embedded CSS style tag Aspose.Cells | C# workbook to HTML with inline CSS
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample creates a workbook, applies formatting, sets HtmlSaveOptions.ExportWorksheetCSSSeparately to false so the CSS is embedded, saves the workbook as HTML, reads the file to check for a <style> tag, and outputs the file path along with a boolean indicating whether the CSS was embedded.
-class HtmlExportDemo
+namespace AsposeCellsHtmlCssDemo
 {
-    static void Main()
+    // The sample creates a workbook, configures HtmlSaveOptions with ExportWorksheetCSSSeparately set to false (and optional Base64 image embedding), saves the workbook as a single HTML file, reads the output, and confirms that a <style> tag is present while no external <link> tag exists, demonstrating that CSS is embedded directly within the HTML.
+    class Program
     {
-        // Create a new workbook and add some data with formatting
-        Workbook workbook = new Workbook();
-        Worksheet sheet = workbook.Worksheets[0];
-        sheet.Name = "Sample";
+        static void Main(string[] args)
+        {
+            // Path for the output HTML file
+            string outputHtmlPath = "WorkbookWithEmbeddedCss.html";
 
-        // Populate cells
-        sheet.Cells["A1"].PutValue("Header");
-        sheet.Cells["A2"].PutValue(123);
-        sheet.Cells["B2"].PutValue(456);
+            // 1. Create a new workbook and add some sample data
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Products";
 
-        // Apply some formatting to generate CSS
-        Style headerStyle = workbook.CreateStyle();
-        headerStyle.Font.IsBold = true;
-        headerStyle.Font.Color = System.Drawing.Color.Blue;
-        sheet.Cells["A1"].SetStyle(headerStyle);
+            sheet.Cells["A1"].PutValue("Product");
+            sheet.Cells["B1"].PutValue("Price");
+            sheet.Cells["A2"].PutValue("Apple");
+            sheet.Cells["B2"].PutValue(1.20);
+            sheet.Cells["A3"].PutValue("Banana");
+            sheet.Cells["B3"].PutValue(0.80);
+            sheet.Cells["A4"].PutValue("Cherry");
+            sheet.Cells["B4"].PutValue(2.50);
 
-        // Configure HTML save options to embed CSS within the HTML
-        HtmlSaveOptions saveOptions = new HtmlSaveOptions();
-        saveOptions.ExportWorksheetCSSSeparately = false; // Embed CSS
+            // 2. Configure HtmlSaveOptions
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+            {
+                // Ensure CSS is embedded inside the HTML file
+                ExportWorksheetCSSSeparately = false,
 
-        // Define output HTML file path
-        string htmlPath = "ExportedWorkbook.html";
+                // Optional: embed images as Base64 to keep everything in one file
+                ExportImagesAsBase64 = true,
 
-        // Save the workbook as HTML with the specified options
-        workbook.Save(htmlPath, saveOptions);
+                // Keep gridlines for visual verification (not required for CSS test)
+                ExportGridLines = true
+            };
 
-        // Verify that CSS is embedded by checking for a <style> tag in the HTML file
-        string htmlContent = File.ReadAllText(htmlPath);
-        bool cssEmbedded = htmlContent.Contains("<style");
+            // 3. Save the workbook as HTML
+            workbook.Save(outputHtmlPath, htmlOptions);
+            Console.WriteLine($"Workbook saved to '{outputHtmlPath}' with ExportWorksheetCSSSeparately = false.");
 
-        Console.WriteLine($"HTML file saved to: {Path.GetFullPath(htmlPath)}");
-        Console.WriteLine($"CSS embedded within HTML: {cssEmbedded}");
+            // 4. Verify that CSS is embedded by reading the generated HTML
+            string htmlContent = File.ReadAllText(outputHtmlPath);
+
+            bool containsStyleTag = htmlContent.IndexOf("<style", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool containsLinkTag = htmlContent.IndexOf("<link", StringComparison.OrdinalIgnoreCase) >= 0;
+
+            Console.WriteLine();
+            Console.WriteLine("Verification Results:");
+            Console.WriteLine($"- <style> tag present: {(containsStyleTag ? "YES" : "NO")}");
+            Console.WriteLine($"- <link> tag (external CSS) present: {(containsLinkTag ? "YES" : "NO")}");
+
+            if (containsStyleTag && !containsLinkTag)
+            {
+                Console.WriteLine("SUCCESS: CSS is embedded within the HTML as expected.");
+            }
+            else
+            {
+                Console.WriteLine("FAILURE: CSS is not embedded as expected. Check the ExportWorksheetCSSSeparately setting.");
+            }
+
+            // Keep console window open when run outside of an IDE
+            Console.WriteLine();
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+        }
     }
 }

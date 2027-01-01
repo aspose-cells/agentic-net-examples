@@ -1,59 +1,92 @@
-// Title: Enable background refresh for Excel query tables using Aspose.Cells in C# to improve UI responsiveness
-// Common Searches: how to configure query tables for background refresh with Aspose.Cells in C# | Aspose.Cells .NET enable asynchronous refresh of Excel data connections | C# example to set RefreshOnLoad for Excel query tables using Aspose | improve application UI while loading large Excel workbooks with Aspose.Cells
-// Tags: querytable RefreshOnLoad Aspose.Cells | asynchronous Excel data connection C# | UI responsiveness workbook loading Aspose | iterate worksheets querytables .NET | set querytable properties programmatically
+// Title: C# example: enable background refresh for external data connections and pivot tables in an Aspose.Cells workbook
+// Common Searches: c# enable background refresh for external data connections in Aspose.Cells | how to refresh all connections asynchronously with Aspose.Cells .NET | set BackgroundRefresh = true for every data connection in a workbook using Aspose.Cells | run workbook.RefreshAll on a background thread to avoid UI blocking in C# | refresh pivot tables without freezing the UI using Aspose.Cells
+// Tags: backgroundrefresh property Aspose.Cells | asynchronous workbook refresh Aspose.Cells | refreshall method external connections Aspose.Cells | pivot table background refresh C# | save workbook after data refresh Aspose.Cells
 
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-namespace AsposeCellsExample
+namespace BackgroundRefreshDemo
 {
-    // The example loads a workbook, iterates through each worksheet's QueryTables, and demonstrates where to enable background (asynchronous) refresh such as the RefreshOnLoad property when supported, then saves the updated workbook.
+    // The sample loads a workbook, checks for external data connections, sets each connection's BackgroundRefresh property to true, refreshes all connections and pivot tables on a background thread while reporting progress, and finally saves the refreshed workbook.
     class Program
     {
-        static void Main(string[] args)
-        {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.xlsx";
+        // Path to the workbook that contains at least one external data connection.
+        private const string InputFilePath = "input.xlsx";
+        private const string OutputFilePath = "output.xlsx";
 
+        static async Task Main(string[] args)
+        {
             try
             {
-                // Verify that the input file exists
-                if (!File.Exists(inputPath))
+                // Verify that the input file exists.
+                if (!File.Exists(InputFilePath))
                 {
-                    Console.WriteLine($"Input file not found: {inputPath}");
+                    Console.WriteLine($"Error: Input file \"{InputFilePath}\" not found.");
                     return;
                 }
 
-                // Load the workbook from the input file
-                Workbook workbook = new Workbook(inputPath);
+                // Load the workbook.
+                Console.WriteLine("Loading workbook...");
+                Workbook workbook = new Workbook(InputFilePath);
 
-                // Iterate through all worksheets and their query tables
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // Ensure the workbook actually contains external connections.
+                if (workbook.DataConnections.Count == 0)
                 {
-                    foreach (QueryTable queryTable in sheet.QueryTables)
-                    {
-                        // Aspose.Cells does not expose a RefreshOnLoad property in some versions.
-                        // If needed, additional settings can be applied here.
-                        // Example (if available): queryTable.RefreshOnLoad = true;
-                    }
+                    Console.WriteLine("The workbook does not contain any external data connections.");
+                    return;
                 }
 
-                // Ensure the output directory exists
-                string outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Enable background refresh for each connection.
+                Console.WriteLine("Enabling BackgroundRefresh for all connections...");
+                foreach (ExternalConnection conn in workbook.DataConnections)
                 {
-                    Directory.CreateDirectory(outputDir);
+                    Console.WriteLine($"- Connection \"{conn.Name}\": BackgroundRefresh = {conn.BackgroundRefresh} -> true");
+                    conn.BackgroundRefresh = true;
                 }
 
-                // Save the modified workbook to the output file
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to {outputPath}");
+                // Start the refresh operation on a background thread.
+                Console.WriteLine("Starting asynchronous refresh of external connections...");
+                var refreshTask = Task.Run(() => RefreshAllConnections(workbook));
+
+                // Simulate UI responsiveness by reporting progress while the refresh runs.
+                while (!refreshTask.IsCompleted)
+                {
+                    Console.Write(".");
+                    await Task.Delay(500); // pause half a second
+                }
+
+                // Await the task to capture any exceptions.
+                await refreshTask;
+
+                Console.WriteLine("\nRefresh completed successfully.");
+
+                // Save the workbook with refreshed data.
+                Console.WriteLine($"Saving refreshed workbook to \"{OutputFilePath}\"...");
+                workbook.Save(OutputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved.");
             }
             catch (Exception ex)
             {
-                // Handle any runtime exceptions
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine($"\nUnhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <param name="workbook">The workbook whose connections will be refreshed.</param>
+        private static void RefreshAllConnections(Workbook workbook)
+        {
+            try
+            {
+                // RefreshAll refreshes external data connections (respecting BackgroundRefresh) and pivot tables.
+                workbook.RefreshAll();
+            }
+            catch (Exception refreshEx)
+            {
+                Console.WriteLine($"\nError during data connection refresh: {refreshEx.Message}");
+                throw; // re‑throw to be observed by the awaiting task
             }
         }
     }

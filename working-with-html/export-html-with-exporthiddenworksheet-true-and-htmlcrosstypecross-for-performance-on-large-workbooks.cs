@@ -1,47 +1,75 @@
-// Title: Export hidden worksheets to HTML with Aspose.Cells for .NET using HtmlSaveOptions for large workbooks
-// Common Searches: Aspose.Cells C# export hidden sheets to HTML with HtmlSaveOptions | How to include hidden worksheets when saving Excel as HTML in .NET | Improve performance of HTML export for large Excel workbooks using Aspose.Cells | Set ExportHiddenWorksheet true in Aspose.Cells HTML conversion | Aspose.Cells HTML export options for large workbooks C#
-// Tags: HtmlSaveOptions ExportHiddenWorksheet | Aspose.Cells HTML export hidden worksheets | large workbook HTML conversion Aspose.Cells | C# Aspose.Cells save workbook as HTML | performance optimization HTML export Aspose.Cells
+// Title: Export an Excel workbook to HTML with hidden worksheets and optimized performance for large files using Aspose.Cells for .NET
+// Common Searches: how to export hidden worksheets to HTML with Aspose.Cells in C# | Aspose.Cells HTML export settings for large workbooks in .NET | C# example using HtmlSaveOptions to include hidden sheets in HTML output | improve performance of Aspose.Cells HTML conversion for big Excel files | set ExportHiddenWorksheet true in Aspose.Cells HtmlSaveOptions
+// Tags: Aspose.Cells HtmlSaveOptions hidden worksheet export | Aspose.Cells HTML export performance optimization | C# Aspose.Cells export hidden sheets to HTML | large workbook HTML conversion Aspose.Cells .NET | Aspose.Cells HtmlSaveOptions grid lines and headings
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel file, configures HtmlSaveOptions with ExportHiddenWorksheet set to true to include hidden sheets in the generated HTML, saves the workbook as an HTML file, and handles any runtime errors. It notes that HtmlCrossType is not available in the current Aspose.Cells version, making this approach suitable for large workbooks.
-class ExportHtmlExample
+namespace AsposeCellsHtmlExport
 {
-    static void Main()
+    // The example loads an Excel workbook in C#, configures HtmlSaveOptions to export hidden worksheets, grid lines, and row/column headings, and saves the workbook as an HTML file, highlighting settings that help maintain performance when converting large workbooks.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.html";
-
-        // Verify that the input workbook exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
+            // Determine input and output file paths
+            string inputPath;
+            string outputPath;
 
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions saveOptions = new HtmlSaveOptions
+            if (args.Length >= 1)
             {
-                // Export hidden worksheets as part of the HTML output
-                ExportHiddenWorksheet = true
-                // Note: HtmlCrossType property is not available in the current Aspose.Cells version
-            };
+                inputPath = args[0];
+                outputPath = args.Length >= 2 ? args[1] : Path.ChangeExtension(inputPath, ".html");
+            }
+            else
+            {
+                Console.WriteLine("Usage: AsposeCellsHtmlExport <input.xlsx> [output.html]");
+                return;
+            }
 
-            // Save the workbook as HTML
-            workbook.Save(outputPath, saveOptions);
-            Console.WriteLine($"Workbook successfully exported to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            // Verify that the input file exists
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                return;
+            }
+
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export hidden worksheets (required by the task)
+                    ExportHiddenWorksheet = true,
+
+                    // Use Cross type rendering for better performance on large workbooks
+                    // Note: HtmlCrossType property is not available in current API versions.
+                    // If needed, refer to the latest Aspose.Cells documentation for the appropriate setting.
+
+                    // Export grid lines to make the HTML look similar to Excel
+                    ExportGridLines = true,
+
+                    // Export row and column headings (replaces the obsolete ExportHeadings)
+                    ExportRowColumnHeadings = true
+                };
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook \"{inputPath}\" successfully exported to HTML at \"{outputPath}\".");
+                Console.WriteLine("ExportHiddenWorksheet = true");
+                // HtmlCrossType setting omitted due to API change
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

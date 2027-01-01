@@ -1,50 +1,84 @@
-// Title: How to add a semi‑transparent diagonal text watermark to every page when saving an Excel workbook as PDF with Aspose.Cells PdfSaveOptions in C#
-// Common Searches: C# Aspose.Cells add diagonal CONFIDENTIAL watermark to PDF output | set semi transparent text watermark using PdfSaveOptions in Aspose.Cells | Aspose.Cells PdfSaveOptions watermark text property example C# | convert Excel to PDF with custom watermark using Aspose.Cells library | Aspose.Cells PDF export with rotated watermark text C# code sample | configure watermark opacity in Aspose.Cells PDF conversion
-// Tags: Aspose.Cells PdfSaveOptions watermark text | C# add diagonal watermark to PDF | Excel to PDF conversion confidential watermark | semi transparent PDF watermark Aspose.Cells | rotate watermark text Aspose.Cells PDF export | PDF watermark opacity configuration C#
-
 using System;
 using System.Drawing;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example shows how to configure a semi‑transparent, rotated text watermark for each page when converting an Excel workbook to PDF using Aspose.Cells PdfSaveOptions in C#. It includes commented code that creates a PdfWatermark with text, color, opacity, font size, and rotation angle, then saves the workbook as a PDF.
-class Program
+namespace AsposeCellsWatermarkPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            // Path to the output PDF file
+            const string outputPdfPath = "WorkbookWithWatermark.pdf";
 
-            // Populate the worksheet with sample data
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue("Sample Data");
-            sheet.Cells["A2"].PutValue(123);
-            sheet.Cells["A3"].PutValue(DateTime.Now);
+            try
+            {
+                // -------------------------------------------------
+                // 1. Create a sample workbook with some data
+                // -------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Configure PDF save options
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
+                // Populate a few rows of data
+                cells["A1"].PutValue("Product");
+                cells["B1"].PutValue("Quantity");
+                cells["C1"].PutValue("Price");
 
-            // NOTE: PdfWatermark class is not available in the referenced Aspose.Cells version.
-            // If a later version is added, the watermark can be configured as shown below:
-            // var watermark = new Aspose.Cells.Pdf.PdfWatermark
-            // {
-            //     Text = "CONFIDENTIAL",
-            //     Color = Color.FromArgb(128, 255, 0, 0),
-            //     FontSize = 72,
-            //     FontName = "Arial",
-            //     RotationAngle = -45
-            // };
-            // pdfOptions.Watermark = watermark;
+                cells["A2"].PutValue("Apple");
+                cells["B2"].PutValue(120);
+                cells["C2"].PutValue(0.5);
 
-            // Save the workbook as a PDF
-            string outputPath = "OutputWithWatermark.pdf";
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"PDF saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                cells["A3"].PutValue("Banana");
+                cells["B3"].PutValue(85);
+                cells["C3"].PutValue(0.3);
+
+                cells["A4"].PutValue("Total");
+                cells["B4"].Formula = "SUM(B2:B3)";
+                cells["C4"].Formula = "SUMPRODUCT(B2:B3,C2:C3)";
+
+                // Calculate formulas so that totals are evaluated before saving
+                workbook.CalculateFormula();
+
+                // -------------------------------------------------
+                // 2. Configure PDF save options with a semi‑transparent watermark
+                // -------------------------------------------------
+                // Create a rendering font for the watermark text
+                RenderingFont watermarkFont = new RenderingFont("Arial", 48f)
+                {
+                    Bold = true,
+                    Color = Color.Gray
+                };
+
+                // Create a text watermark using the rendering font
+                RenderingWatermark watermark = new RenderingWatermark("CONFIDENTIAL", watermarkFont)
+                {
+                    Opacity = 0.5f,          // 50% opacity
+                    Rotation = 45,           // rotate 45 degrees
+                    ScaleToPagePercent = 50, // occupy 50% of page width
+                    IsBackground = false     // place on top of page content
+                };
+
+                // Set PDF save options and assign the watermark
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Watermark = watermark,
+                    OnePagePerSheet = false // ensure watermark appears on every page
+                };
+
+                // -------------------------------------------------
+                // 3. Save the workbook as PDF with the watermark applied
+                // -------------------------------------------------
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully with watermark at: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred while creating the PDF with watermark:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

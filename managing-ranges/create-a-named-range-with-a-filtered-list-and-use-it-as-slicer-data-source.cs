@@ -1,6 +1,6 @@
-// Title: Create a named range from a filtered table column and attach a slicer using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# create named range for a ListObject column without the header row | How to add a slicer to an Excel worksheet from a table column with Aspose.Cells | Programmatically enable auto‑filter on a table and link a slicer in C# using Aspose.Cells | Generate an XLSX workbook with a named range and slicer via Aspose.Cells .NET | Reference table column data as a named range for slicer source in Aspose.Cells
-// Tags: Aspose.Cells ListObject column named range | Aspose.Cells worksheet slicer addition | Aspose.Cells auto‑filter table setup | Aspose.Cells export to XLSX format | Aspose.Cells C# slicer data source
+// Title: Create a named range from a filtered Excel table and attach a slicer using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# create named range that references a filtered table column | Add a slicer to an Excel worksheet based on a ListObject column with Aspose.Cells .NET | Apply AutoFilter to a ListObject and use the filtered column as slicer source in C# | Generate an XLSX file with a named range and slicer using Aspose.Cells for .NET | C# Aspose.Cells example for table filter and slicer binding
+// Tags: named range from ListObject column Aspose.Cells | slicer bound to table column Aspose.Cells | AutoFilter on Excel table Aspose.Cells | export XLSX with slicer Aspose.Cells | C# filtered table example Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -9,64 +9,96 @@ using Aspose.Cells.Slicers;
 
 namespace AsposeCellsSlicerDemo
 {
-    // The example creates a new workbook, fills it with sample Category and Value data, converts the range into a ListObject with auto‑filter enabled, defines a named range that points to the data cells of the Category column, adds a slicer linked to that table column, and saves the file as an XLSX workbook.
+    // The sample program creates a new workbook, fills it with sample sales data, converts the range into an Excel table (ListObject) named "SalesData", applies an AutoFilter to display only rows where the Category is "Fruit", defines a named range "FilteredCategory" that references the table's Category column, adds a slicer linked to that column, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
             try
             {
-                // 1. Create a new workbook and get the first worksheet
+                // Create a new workbook and get the first worksheet
                 Workbook workbook = new Workbook();
                 Worksheet worksheet = workbook.Worksheets[0];
                 worksheet.Name = "DataSheet";
 
-                // 2. Populate sample data (Category and Value columns)
+                // ------------------------------------------------------------
+                // 1. Populate sample data (including a header row)
+                // ------------------------------------------------------------
+                // Header
                 worksheet.Cells["A1"].PutValue("Category");
-                worksheet.Cells["B1"].PutValue("Value");
+                worksheet.Cells["B1"].PutValue("SubCategory");
+                worksheet.Cells["C1"].PutValue("Amount");
+                worksheet.Cells["D1"].PutValue("Date");
 
-                string[] categories = { "A", "B", "A", "C", "B", "A", "C", "B", "C", "A" };
-                for (int i = 0; i < categories.Length; i++)
+                // Data rows
+                string[,] data = new string[,]
                 {
-                    worksheet.Cells[i + 1, 0].PutValue(categories[i]);          // Column A
-                    worksheet.Cells[i + 1, 1].PutValue((i + 1) * 10);        // Column B
+                    { "Fruit", "Apple",  "120", "2024-01-01" },
+                    { "Fruit", "Banana", "80",  "2024-01-02" },
+                    { "Fruit", "Orange", "150", "2024-01-03" },
+                    { "Vegetable", "Carrot", "60", "2024-01-01" },
+                    { "Vegetable", "Broccoli", "90", "2024-01-02" },
+                    { "Vegetable", "Spinach", "70", "2024-01-03" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    for (int j = 0; j < data.GetLength(1); j++)
+                    {
+                        // Convert numeric strings to numbers where appropriate
+                        if (j == 2 && double.TryParse(data[i, j], out double num))
+                            worksheet.Cells[i + 2, j].PutValue(num);
+                        else if (j == 3 && DateTime.TryParse(data[i, j], out DateTime dt))
+                            worksheet.Cells[i + 2, j].PutValue(dt);
+                        else
+                            worksheet.Cells[i + 2, j].PutValue(data[i, j]);
+                    }
                 }
 
-                // 3. Convert the range into a table (ListObject)
-                // Table range: from A1 to B{categories.Length + 1}
-                int firstRow = 0;
-                int firstCol = 0;
-                int lastRow = categories.Length; // includes header row
-                int lastCol = 1;
-
-                int tableIndex = worksheet.ListObjects.Add(firstRow, firstCol, lastRow, lastCol, true);
+                // ------------------------------------------------------------
+                // 2. Convert the range into a ListObject (Excel Table)
+                // ------------------------------------------------------------
+                // Table covers A1:D7 (header + 6 data rows)
+                int tableIndex = worksheet.ListObjects.Add(0, 0, 6, 3, true);
                 ListObject table = worksheet.ListObjects[tableIndex];
-                table.DisplayName = "CategoryTable";
-                table.ShowHeaderRow = true;
-                table.HasAutoFilter = true; // AutoFilter is enabled by default for tables
+                table.DisplayName = "SalesData";
+                table.ShowTableStyleFirstColumn = true;
+                table.ShowTableStyleLastColumn = true;
+                table.ShowTableStyleRowStripes = true;
+                table.ShowTotals = true;
+                table.ListColumns[2].TotalsCalculation = TotalsCalculation.Sum; // Sum of Amount column
 
-                // 4. Create a named range that refers to the data part of the Category column
-                // The data part excludes the header row.
-                string columnLetter = CellsHelper.ColumnIndexToName(table.StartColumn);
-                int dataStartRow = table.StartRow + 2; // +1 for zero‑based, +1 to skip header
-                int dataEndRow = table.EndRow + 1;     // zero‑based to 1‑based conversion
+                // ------------------------------------------------------------
+                // 3. Apply an AutoFilter to show only "Fruit" rows
+                // ------------------------------------------------------------
+                if (table.AutoFilter != null)
+                {
+                    // Filter on the "Category" column (index 0) for value "Fruit"
+                    table.AutoFilter.Filter(0, "Fruit");
+                    // Refresh the worksheet's autofilter to apply the change
+                    worksheet.AutoFilter.Refresh();
+                }
 
-                string refersTo = $"=DataSheet!${columnLetter}${dataStartRow}:${columnLetter}${dataEndRow}";
-                int nameIndex = workbook.Worksheets.Names.Add("CategoryRange");
-                Name categoryRange = workbook.Worksheets.Names[nameIndex];
-                categoryRange.RefersTo = refersTo;
+                // ------------------------------------------------------------
+                // 4. Create a named range that points to the filtered column
+                // ------------------------------------------------------------
+                int nameIdx = workbook.Worksheets.Names.Add("FilteredCategory");
+                Name filteredName = workbook.Worksheets.Names[nameIdx];
+                // Reference the whole column of the table (including header)
+                filteredName.RefersTo = $"=SalesData[{table.ListColumns[0].Name}]";
 
-                // 5. Add a slicer that uses the Category column of the table as its data source
-                // The slicer will be placed starting at cell D2 (row index 1, column index 3)
-                worksheet.Slicers.Add(table, table.ListColumns[0], 1, 3);
+                // ------------------------------------------------------------
+                // 5. Add a slicer that uses the table column as its data source
+                // ------------------------------------------------------------
+                // Place the slicer starting at cell F2 (row index 1, column index 5)
+                worksheet.Slicers.Add(table, table.ListColumns[0], 1, 5);
 
+                // ------------------------------------------------------------
                 // 6. Save the workbook
-                string outputPath = "NamedRangeSlicerDemo.xlsx";
+                // ------------------------------------------------------------
+                string outputPath = "NamedRangeFilteredSlicerDemo.xlsx";
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine($"Named range 'CategoryRange' refers to: {refersTo}");
-                Console.WriteLine("Slicer added for the 'Category' column of the table.");
             }
             catch (Exception ex)
             {

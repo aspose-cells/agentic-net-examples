@@ -1,62 +1,81 @@
-// Title: Creating a time‑based InterruptMonitor to limit Aspose.Cells workbook loading in C#
-// Common Searches: how to set a timeout for loading an Excel workbook with Aspose.Cells in .NET | c# example of using InterruptMonitor to stop workbook load after a specific duration | Aspose.Cells load options with custom interrupt monitor for large files | prevent long‑running workbook load in C# using Aspose.Cells timeout | configure maximum load time for Excel files with Aspose.Cells .NET API
-// Tags: Aspose.Cells workbook load timeout | C# interrupt monitor for Excel loading | time‑based load cancellation Aspose.Cells | LoadOptions interrupt monitor usage | prevent excessive workbook load duration
+// Title: Abort loading a large Excel workbook after 10 seconds with Aspose.Cells InterruptMonitor in C#
+// Common Searches: C# Aspose.Cells how to stop workbook loading after a time limit | set a 10 second timeout for loading an .xlsx file using InterruptMonitor | catch CellsException Interrupted when loading large Excel files in C# | use System.Threading.Timer to cancel Aspose.Cells workbook load | configure LoadOptions.InterruptMonitor to prevent long Excel load times
+// Tags: Aspose.Cells InterruptMonitor workbook load timeout | C# timer based cancellation of Excel file loading | LoadOptions with InterruptMonitor for large .xlsx files | Handling CellsException Interrupted in Aspose.Cells | Prevent excessive processing time when opening Excel workbooks
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using Aspose.Cells;
 
-namespace WorkbookLoadingWithInterrupt
+namespace InterruptMonitorDemo
 {
-    // Dummy monitor class kept for reference; not used because IInterruptMonitor is unavailable in this version.
-    // The example shows how to create a simple TimeBasedInterruptMonitor that uses a Stopwatch to enforce a maximum loading duration, demonstrates checking file existence, configuring LoadOptions, and loading a workbook with Aspose.Cells in C#. Although the IInterruptMonitor interface is not available in this version, the pattern illustrates how to integrate a custom monitor to abort loading after a ten‑second limit and handle any exceptions that arise.
-    public class TimeBasedInterruptMonitor
-    {
-        private readonly Stopwatch _stopwatch;
-        private readonly TimeSpan _maxDuration;
-
-        public TimeBasedInterruptMonitor(TimeSpan maxDuration)
-        {
-            _maxDuration = maxDuration;
-            _stopwatch = Stopwatch.StartNew();
-        }
-
-        // Returns true while the allowed time has not elapsed.
-        public bool Continue()
-        {
-            return _stopwatch.Elapsed < _maxDuration;
-        }
-    }
-
+    // The example creates an InterruptMonitor and a System.Threading.Timer that triggers after 10 seconds, calling Interrupt on the monitor. LoadOptions.InterruptMonitor is set before constructing the Workbook, so if loading exceeds the timeout a CellsException with code Interrupted is thrown and caught; otherwise the workbook loads and basic worksheet information is displayed.
     class Program
     {
-        static void Main()
-        {
-            // Path to the workbook to be loaded.
-            string filePath = "input.xlsx";
+        // Duration after which the loading operation will be aborted (in milliseconds)
+        private const int TimeoutMilliseconds = 10_000;
 
-            // Verify that the input file exists to avoid FileNotFoundException.
-            if (!File.Exists(filePath))
+        static void Main(string[] args)
+        {
+            // Determine the workbook file to load
+            string workbookPath = args.Length > 0 ? args[0] : "largeWorkbook.xlsx";
+
+            if (!File.Exists(workbookPath))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"Error: The file \"{workbookPath}\" does not exist.");
                 return;
             }
 
-            // Configure load options. InterruptMonitor is omitted because the required interface is unavailable.
-            LoadOptions loadOptions = new LoadOptions();
+            // Create an InterruptMonitor instance
+            InterruptMonitor monitor = new InterruptMonitor();
+
+            // Set up a timer that will trigger the interrupt after the timeout
+            Timer interruptTimer = new Timer(state =>
+            {
+                Console.WriteLine("Timeout reached – interrupting workbook load.");
+                monitor.Interrupt();
+            }, null, Timeout.Infinite, Timeout.Infinite);
+
+            // Start the timer
+            interruptTimer.Change(TimeoutMilliseconds, Timeout.Infinite);
 
             try
             {
-                // Load the workbook.
-                Workbook workbook = new Workbook(filePath, loadOptions);
-                Console.WriteLine("Workbook loaded successfully.");
-                // Further processing can be done here.
+                // Configure load options with the interrupt monitor
+                LoadOptions loadOptions = new LoadOptions
+                {
+                    InterruptMonitor = monitor
+                };
+
+                Console.WriteLine($"Starting to load workbook \"{workbookPath}\"...");
+
+                // Load the workbook using the load options (this operation respects the InterruptMonitor)
+                Workbook workbook = new Workbook(workbookPath, loadOptions);
+
+                // Loading completed before the timeout
+                Console.WriteLine("Workbook loaded successfully within the allowed time.");
+
+                // Cancel the timer as it is no longer needed
+                interruptTimer.Change(Timeout.Infinite, Timeout.Infinite);
+
+                // (Optional) Perform a simple operation to prove the workbook is usable
+                Console.WriteLine($"Number of worksheets: {workbook.Worksheets.Count}");
+                Console.WriteLine($"First worksheet name: {workbook.Worksheets[0].Name}");
+            }
+            catch (CellsException ex) when (ex.Code == ExceptionType.Interrupted)
+            {
+                Console.WriteLine("Loading was interrupted due to timeout (10 seconds).");
+                Console.WriteLine($"Exception message: {ex.Message}");
             }
             catch (Exception ex)
             {
-                // Handle errors such as corrupted files or other load failures.
-                Console.WriteLine($"Workbook loading failed: {ex.Message}");
+                Console.WriteLine("An unexpected error occurred while loading the workbook:");
+                Console.WriteLine(ex.ToString());
+            }
+            finally
+            {
+                // Ensure the timer is disposed
+                interruptTimer.Dispose();
             }
         }
     }

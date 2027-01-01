@@ -1,55 +1,72 @@
-// Title: Display monetary values with a currency symbol using smart markers in Aspose.Cells C#
-// Common Searches: how to format currency values with smart markers in Aspose.Cells using C# | C# example of Aspose.Cells smart markers applying built-in currency format | using &{Amount:C} in smart markers to show currency in Excel workbook | Aspose.Cells WorkbookDesigner smart markers currency formatting tutorial | C# code to prepend currency symbol to numbers with smart markers
-// Tags: WorkbookDesigner smart markers currency formatting | Aspose.Cells built-in currency format | C# Excel export monetary values | smart markers monetary formatting Aspose.Cells | Excel workbook currency symbol smart markers
+// Title: How to prepend a custom currency symbol to smart marker values using Aspose.Cells SetVariable in C#
+// Common Searches: C# Aspose.Cells SetVariable example for adding currency symbol to smart markers | prepend dollar sign to price smart markers with Aspose.Cells WorkbookDesigner | using Aspose.Cells smart markers to format monetary values with a variable currency symbol | Aspose.Cells SetDataSource variable for currency symbol in Excel export C# | how to bind a currency symbol variable to smart markers in Aspose.Cells | Excel smart markers with custom prefix for price column using Aspose.Cells C#
+// Tags: Aspose.Cells SetVariable for currency symbol | smart markers custom prefix in Excel | WorkbookDesigner variable binding C# | Excel monetary value formatting Aspose.Cells | C# smart markers with variable currency
 
 using System;
 using System.Data;
+using System.IO;
 using Aspose.Cells;
 
-// The example creates a new workbook, builds a DataTable with product names and amounts, inserts smart markers into cells (including the built‑in currency format &{Amount:C}), processes the markers with WorkbookDesigner, and saves the result as SmartMarkerCurrency.xlsx.
-class SmartMarkerCurrencyExample
+namespace SmartMarkerCurrencyExample
 {
-    static void Main()
+    // Demonstrates using WorkbookDesigner.SetDataSource to define a "CurrencySymbol" variable, then applying it in smart markers ("&=$CurrencySymbol&=Price") so each price value is prefixed with the specified currency symbol before exporting the workbook to XLSX.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            try
+            {
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "Template";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+                // 2. Build a simple template with smart markers.
+                // Header row
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Price");
 
-            // Prepare sample data
-            DataTable dt = new DataTable("Sales");
-            dt.Columns.Add("Product", typeof(string));
-            dt.Columns.Add("Amount", typeof(double));
-            dt.Rows.Add("Widget", 1234.56);
-            dt.Rows.Add("Gadget", 7890.12);
-            dt.Rows.Add("Doohickey", 345.67);
+                // Data rows using smart markers.
+                // &= indicates a smart marker. The variable "CurrencySymbol" will be
+                // prepended to the value of the "Price" field.
+                sheet.Cells["A2"].PutValue("&=Product");
+                sheet.Cells["B2"].PutValue("&=$CurrencySymbol&=Price");
 
-            // Insert smart markers
-            // Header row
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Revenue");
-            // Data rows with smart markers
-            sheet.Cells["A2"].PutValue("&=Product");
-            // Use built‑in currency format instead of a custom variable
-            sheet.Cells["B2"].PutValue("&{Amount:C}");
+                // 3. Prepare a DataTable that will be bound to the smart markers.
+                DataTable dt = new DataTable("Products");
+                dt.Columns.Add("Product", typeof(string));
+                dt.Columns.Add("Price", typeof(double));
 
-            // Use WorkbookDesigner to process smart markers
-            WorkbookDesigner designer = new WorkbookDesigner(workbook);
-            // Set the data source and process the smart markers
-            designer.SetDataSource(dt);
-            designer.Process();
+                dt.Rows.Add("Apple", 1.25);
+                dt.Rows.Add("Banana", 0.80);
+                dt.Rows.Add("Orange", 1.10);
 
-            // Save the workbook
-            string outputPath = "SmartMarkerCurrency.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // 4. Create a WorkbookDesigner, set the data source and the variable.
+                WorkbookDesigner designer = new WorkbookDesigner(workbook);
+                designer.SetDataSource(dt);                     // Bind the DataTable.
+                designer.SetDataSource("CurrencySymbol", "$"); // Currency symbol variable.
+
+                // 5. Process the smart markers.
+                designer.Process();
+
+                // 6. Save the result.
+                string outputPath = "SmartMarkerCurrencyResult.xlsx";
+
+                // Ensure the directory exists before saving.
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook generated successfully: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

@@ -1,53 +1,90 @@
-// Title: Recalculate all PivotTables in an Excel workbook with Aspose.Cells for .NET before saving
-// Common Searches: Aspose.Cells C# how to refresh pivot tables before saving workbook | calculate pivot table data programmatically using Aspose.Cells .NET | recalculate all pivot tables in an existing Excel file with Aspose.Cells | C# Aspose.Cells PivotTable.CalculateData example | update pivot cache in Excel workbook using Aspose.Cells before export | refresh pivot tables after modifying source data with Aspose.Cells
-// Tags: Aspose.Cells PivotTable.CalculateData usage | refresh pivot tables .NET Excel | iterate worksheets pivot tables C# | calculate pivot data before workbook save | programmatic pivot cache refresh Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Pivot; // Required for PivotTable and PivotTableCollection
+using Aspose.Cells.Pivot;
 
-// The sample loads an existing Excel file with Aspose.Cells, iterates through each worksheet and its PivotTableCollection, calls PivotTable.CalculateData() on every pivot table to ensure the cached data is up‑to‑date, and then saves the workbook to a new file while handling potential errors.
-class Program
+namespace PivotTableCalculateDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Iterate through all worksheets in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Access the collection of pivot tables on the current worksheet
-                PivotTableCollection pivotTables = sheet.PivotTables;
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-                // Recalculate each pivot table's data
-                foreach (PivotTable pivot in pivotTables)
+                // -----------------------------------------------------------------
+                // 2. Populate sample data for the pivot table.
+                // -----------------------------------------------------------------
+                // Header row
+                cells["A1"].PutValue("Fruit");
+                cells["B1"].PutValue("Year");
+                cells["C1"].PutValue("Amount");
+
+                // Data rows
+                string[] fruits = { "Grape", "Blueberry", "Kiwi", "Cherry", "Grape", "Blueberry", "Kiwi", "Cherry" };
+                int[] years = { 2020, 2020, 2020, 2020, 2021, 2021, 2021, 2021 };
+                int[] amounts = { 50, 60, 70, 80, 90, 100, 110, 120 };
+
+                for (int i = 0; i < fruits.Length; i++)
                 {
-                    pivot.CalculateData();
+                    int row = i + 2; // Data starts at row 2 (A2, B2, C2)
+                    cells[$"A{row}"].PutValue(fruits[i]);
+                    cells[$"B{row}"].PutValue(years[i]);
+                    cells[$"C{row}"].PutValue(amounts[i]);
                 }
-            }
 
-            // Save the workbook after pivot data has been calculated
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime exceptions gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 3. Add a pivot table based on the data range.
+                // -----------------------------------------------------------------
+                // Define the source range (including headers)
+                string sourceRange = "=Sheet1!A1:C9";
+
+                // Destination cell for the top‑left corner of the pivot table
+                string destinationCell = "E12";
+
+                // Add the pivot table to the worksheet
+                int pivotIndex = sheet.PivotTables.Add(sourceRange, destinationCell, "FruitYearPivot");
+                PivotTable pivot = sheet.PivotTables[pivotIndex];
+
+                // -----------------------------------------------------------------
+                // 4. Configure the pivot fields (rows, columns, data).
+                // -----------------------------------------------------------------
+                pivot.AddFieldToArea(PivotFieldType.Row, "Fruit");
+                pivot.AddFieldToArea(PivotFieldType.Column, "Year");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+
+                // Optional: set a style for better visual appearance
+                pivot.PivotTableStyleType = PivotTableStyleType.PivotTableStyleMedium10;
+
+                // -----------------------------------------------------------------
+                // 5. Refresh the pivot cache and calculate the pivot data.
+                // -----------------------------------------------------------------
+                // RefreshData gathers source data into the internal cache.
+                pivot.RefreshData();
+
+                // CalculateData writes the calculated results from the cache into the worksheet.
+                // This step is crucial; without it, cell values inside the pivot range may be incorrect.
+                pivot.CalculateData();
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "PivotTableOutput.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                // Any exception is reported to the console – failures are never hidden.
+                Console.Error.WriteLine("An error occurred while creating the pivot table:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,68 +1,84 @@
-// Title: Enable AutoFilter on a worksheet table and show rows where Score exceeds a threshold using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# enable auto filter on a range and filter numeric column | C# filter rows where Score column > 50 using Aspose.Cells AutoFilter | Apply numeric criteria to a worksheet column with Aspose.Cells .NET | Set AutoFilter range and filter by threshold in Aspose.Cells workbook | Save filtered Excel file after applying AutoFilter with Aspose.Cells C#
-// Tags: auto-filter range Aspose.Cells C# | numeric column filter Aspose.Cells | filter rows by threshold Aspose.Cells | apply criteria filter Aspose.Cells worksheet | save filtered workbook Aspose.Cells
-
 using System;
+using System.IO;
 using Aspose.Cells;
 
-namespace AutoFilterExample
+namespace AsposeCellsAutoFilterDemo
 {
-    // The example creates a new workbook, builds a two‑column table (ID and Score) with ten rows, defines the AutoFilter range (A1:B11), applies a numeric filter to display only rows where the Score column is greater than a specified threshold, and saves the filtered result to 'FilteredResult.xlsx'.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths for input and output files
+            string inputPath = "input.xlsx";
+            string outputPath = "filtered.xlsx";
+
+            // Threshold value for the filter (rows with values greater than this will be shown)
+            double threshold = 50.0;
+
+            Workbook workbook; // Will be assigned in the loading/creation block
+
             try
             {
-                // Create a new workbook and get the first worksheet
-                Workbook workbook = new Workbook();
-                Worksheet worksheet = workbook.Worksheets[0];
-                Cells cells = worksheet.Cells;
-
-                // -------------------------------------------------
-                // 1. Populate sample data (a simple table)
-                // -------------------------------------------------
-                // Header row
-                cells["A1"].PutValue("ID");
-                cells["B1"].PutValue("Score");
-
-                // Data rows (10 rows with incremental scores)
-                for (int i = 0; i < 10; i++)
+                // Load an existing workbook if it exists; otherwise create a sample workbook
+                if (File.Exists(inputPath))
                 {
-                    // ID column (1‑based)
-                    cells[i + 1, 0].PutValue(i + 1);
-                    // Score column (10, 20, ..., 100)
-                    cells[i + 1, 1].PutValue((i + 1) * 10);
+                    Console.WriteLine($"Loading workbook from \"{inputPath}\"...");
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    Console.WriteLine("Input file not found. Creating a sample workbook with test data...");
+
+                    workbook = new Workbook();
+                    Worksheet ws = workbook.Worksheets[0];
+                    Cells cells = ws.Cells;
+
+                    // Header row
+                    cells["A1"].PutValue("ID");
+                    cells["B1"].PutValue("Name");
+                    cells["C1"].PutValue("Score");
+
+                    // Sample data rows
+                    object[,] data = new object[,]
+                    {
+                        { 1, "Alice",   45 },
+                        { 2, "Bob",     78 },
+                        { 3, "Charlie", 62 },
+                        { 4, "Diana",   30 },
+                        { 5, "Eve",     90 }
+                    };
+                    cells["A2"].PutValue(data);
                 }
 
-                // -------------------------------------------------
-                // 2. Enable Auto‑Filter on the table range
-                // -------------------------------------------------
-                // Define the range that contains the table (including header)
-                // A1:B11 covers the header row plus the 10 data rows
-                worksheet.AutoFilter.Range = "A1:B11";
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // -------------------------------------------------
-                // 3. Apply a filter to show only rows where Score > threshold
-                // -------------------------------------------------
-                double threshold = 50.0;
+                // Determine the used range of the worksheet
+                int lastRow = worksheet.Cells.MaxDataRow;      // zero‑based index
+                int lastCol = worksheet.Cells.MaxDataColumn;   // zero‑based index
 
-                // Use Filter method with a criteria string that includes the operator
-                worksheet.AutoFilter.Filter(1, ">" + threshold);
+                // Build the address string for the range (e.g., "A1:C6")
+                string rangeAddress = $"A1:{CellsHelper.CellIndexToName(lastRow, lastCol)}";
 
-                // -------------------------------------------------
-                // 4. Save the workbook to a file
-                // -------------------------------------------------
-                string outputPath = "FilteredResult.xlsx";
+                // Enable AutoFilter on the determined range
+                worksheet.AutoFilter.Range = rangeAddress;
+
+                // Apply a filter on the third column (Score) to show rows where Score > threshold
+                // Column index is zero‑based, so column C is index 2
+                string criteria = ">" + threshold;
+                worksheet.AutoFilter.AddFilter(2, criteria);
+
+                // Refresh the filter to apply the criteria
+                worksheet.AutoFilter.Refresh();
+
+                // Save the filtered workbook
                 workbook.Save(outputPath);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine($"Auto‑filter applied: showing rows where Score > {threshold}.");
+                Console.WriteLine($"Filtered workbook saved successfully to \"{outputPath}\".");
             }
             catch (Exception ex)
             {
                 Console.WriteLine("An error occurred while processing the workbook:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

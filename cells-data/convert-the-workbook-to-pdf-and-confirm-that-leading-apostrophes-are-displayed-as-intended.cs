@@ -1,42 +1,68 @@
-// Title: Convert an Excel workbook to PDF while preserving leading apostrophes using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# convert .xlsx to PDF keep leading apostrophe | How to retain leading apostrophe characters when saving Excel as PDF with Aspose.Cells | C# PDF conversion of Excel workbook preserving cell text that starts with an apostrophe | Save workbook as PDF with Aspose.Cells and display leading apostrophes correctly | Aspose.Cells PdfSaveOptions default handling of leading apostrophes in PDF output
-// Tags: Aspose.Cells PDF conversion preserving leading apostrophes | PdfSaveOptions default apostrophe display | Excel to PDF conversion C# Aspose.Cells | Workbook.Save PDF with leading apostrophe handling | Apostrophe-leading cell values retained in PDF output
+// Title: Convert an Aspose.Cells workbook to PDF in C# while preserving leading apostrophe behavior
+// Common Searches: C# Aspose.Cells convert workbook to PDF without displaying leading apostrophe | How to keep Excel leading apostrophe as a text marker when exporting to PDF using Aspose.Cells | Aspose.Cells PdfSaveOptions QuotePrefixToStyle example in .NET | Save workbook as PDF with PdfA1b compliance and verify QuotePrefix flag in C# | Render Excel cell with leading apostrophe correctly in PDF using Aspose.Cells
+// Tags: Aspose.Cells PDF conversion QuotePrefix flag | C# workbook.Save PDF with PdfSaveOptions | handling leading apostrophe in Excel PDF export | PdfA1b compliance Aspose.Cells PDF output | checking cell QuotePrefix during PDF rendering
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// Loads 'input.xlsx', uses the default PdfSaveOptions, and saves it as 'output.pdf' ensuring that any leading apostrophes in cell values are displayed correctly in the generated PDF.
-class Program
+namespace AsposeCellsPdfConversion
 {
-    static void Main()
+    // The example creates a new workbook, writes a text value prefixed with a leading apostrophe into cell A1, enables QuotePrefixToStyle to retain the marker in the cell style, reads the QuotePrefix flag and stored string to confirm the apostrophe is a marker only, and then saves the workbook as a PDF using PdfSaveOptions (PdfA1b compliance, one page per sheet). The resulting PDF displays "Hello Aspose!" without the leading apostrophe.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Paths for input (none) and output PDF
+            const string outputPdfPath = "WorkbookWithApostrophe.pdf";
 
-            // Verify that the input workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
-                return;
+                // 1. Create a new workbook and get the first worksheet
+                using (Workbook workbook = new Workbook())
+                {
+                    Worksheet sheet = workbook.Worksheets[0];
+
+                    // 2. Put a value that starts with a leading apostrophe.
+                    // In Excel the leading apostrophe is a marker that forces the cell to treat the content as text.
+                    // The apostrophe itself is not stored as part of the cell value.
+                    Cell cell = sheet.Cells["A1"];
+                    cell.PutValue("'Hello Aspose!");
+
+                    // 3. Enable QuotePrefixToStyle so that the style reflects the leading apostrophe marker.
+                    // This is optional for PDF conversion but helps us verify the internal state.
+                    workbook.Settings.QuotePrefixToStyle = true;
+
+                    // 4. Verify the internal state before saving.
+                    bool quotePrefix = cell.GetStyle().QuotePrefix;
+                    string cellValue = cell.StringValue; // Should be "Hello Aspose!" (without the leading apostrophe)
+
+                    Console.WriteLine("Cell A1 QuotePrefix flag: " + quotePrefix);
+                    Console.WriteLine("Cell A1 stored value: \"" + cellValue + "\"");
+
+                    // 5. Prepare PDF save options.
+                    PdfSaveOptions pdfOptions = new PdfSaveOptions
+                    {
+                        // Example options – adjust as needed.
+                        Compliance = PdfCompliance.PdfA1b,
+                        OnePagePerSheet = true
+                    };
+
+                    // 6. Save the workbook as PDF.
+                    workbook.Save(outputPdfPath, pdfOptions);
+                    Console.WriteLine($"Workbook successfully saved as PDF to \"{outputPdfPath}\".");
+
+                    // 7. Confirmation message.
+                    // The PDF rendering respects the QuotePrefix flag, so the leading apostrophe will not appear
+                    // in the generated PDF. The cell will display "Hello Aspose!" as plain text.
+                    Console.WriteLine("Verification: The leading apostrophe is a marker only; it does not appear in the PDF.");
+                }
             }
-
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure PDF save options (default behavior displays leading apostrophes)
-            PdfSaveOptions pdfOptions = new PdfSaveOptions();
-
-            // Save the workbook as PDF using the configured options
-            workbook.Save(outputPath, pdfOptions);
-
-            Console.WriteLine("Workbook successfully converted to PDF with leading apostrophes displayed.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the conversion process:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

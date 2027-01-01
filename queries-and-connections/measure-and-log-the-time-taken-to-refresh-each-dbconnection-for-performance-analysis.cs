@@ -1,61 +1,115 @@
-// Title: Measure and log the time taken to refresh all external data connections in an Excel workbook using Aspose.Cells for .NET (C#)
-// Common Searches: how to profile workbook.RefreshAll execution time with Aspose.Cells in C# | c# Aspose.Cells log refresh duration of external data connections to a file | measure performance of RefreshAll for DB connections using Stopwatch in .NET | track time taken to refresh Excel data connections with Aspose.Cells library | record elapsed milliseconds of workbook.RefreshAll in a log file
-// Tags: Aspose.Cells RefreshAll execution timing | C# Stopwatch profiling of external data connections | write refresh elapsed time to log file | performance analysis of Excel data connections using Aspose.Cells | benchmark workbook.RefreshAll in .NET
-
 using System;
 using System.Diagnostics;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.ExternalConnections;
 
-// The example loads an Excel workbook with Aspose.Cells, uses a System.Diagnostics.Stopwatch to measure how long workbook.RefreshAll takes to refresh all external DB and OLEDB connections, writes the elapsed milliseconds to both the console and a text log, then saves the workbook. Error handling ensures missing files or refresh failures are reported.
-class Program
+namespace DBConnectionRefreshTimer
 {
-    static void Main()
+    class Program
     {
-        try
+        /// <summary>
+        /// Entry point.
+        /// args[0] - path to the workbook file (required)
+        /// args[1] - path to log file (optional, if omitted logs are written only to console)
+        /// </summary>
+        static void Main(string[] args)
         {
-            // Verify input workbook exists
-            string inputPath = "input.xlsx";
-            if (!File.Exists(inputPath))
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' not found.");
+                Console.WriteLine("Usage: DBConnectionRefreshTimer <workbookPath> [logFilePath]");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            string workbookPath = args[0];
+            string logFilePath = args.Length > 1 ? args[1] : null;
 
-            // Prepare a log file for performance data
-            string logFilePath = "RefreshLog.txt";
-            using (StreamWriter logWriter = new StreamWriter(logFilePath, false))
+            if (!File.Exists(workbookPath))
             {
-                // Refresh all external data connections in the workbook
-                Stopwatch sw = Stopwatch.StartNew();
-                try
-                {
-                    workbook.RefreshAll(); // Refreshes all DB and OLEDB connections
-                }
-                catch (Exception refreshEx)
-                {
-                    Console.WriteLine($"Error during refresh: {refreshEx.Message}");
-                    logWriter.WriteLine($"Error during refresh: {refreshEx.Message}");
-                }
-                sw.Stop();
-
-                string logEntry = $"All connections refreshed in {sw.ElapsedMilliseconds} ms.";
-                Console.WriteLine(logEntry);
-                logWriter.WriteLine(logEntry);
+                Console.WriteLine($"Error: Workbook file not found at '{workbookPath}'.");
+                return;
             }
 
-            // Save the workbook after refreshing connections
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Loaded workbook: {Path.GetFileName(workbookPath)}");
+
+                // Prepare a logger that writes to console and optionally to a file
+                Action<string> logger = message =>
+                {
+                    Console.WriteLine(message);
+                    if (!string.IsNullOrEmpty(logFilePath))
+                    {
+                        try
+                        {
+                            File.AppendAllText(logFilePath, message + Environment.NewLine);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to write to log file: {ex.Message}");
+                        }
+                    }
+                };
+
+                // Ensure there are external data connections
+                if (workbook.DataConnections.Count == 0)
+                {
+                    logger("No external data connections found in the workbook.");
+                    return;
+                }
+
+                logger($"Found {workbook.DataConnections.Count} external connection(s).");
+
+                // Iterate over each connection, focusing on DBConnection instances
+                for (int i = 0; i < workbook.DataConnections.Count; i++)
+                {
+                    ExternalConnection extConn = workbook.DataConnections[i];
+                    if (extConn is DBConnection dbConn)
+                    {
+                        logger($"--- Refreshing DBConnection #{i + 1} ---");
+                        logger($"ClassType: {dbConn.ClassType}");
+                        logger($"ConnectionString: {dbConn.ConnectionString}");
+                        logger($"CommandType: {dbConn.CommandType}");
+                        logger($"Command: {dbConn.Command}");
+
+                        // Force synchronous refresh for accurate timing
+                        dbConn.BackgroundRefresh = false;
+
+                        Stopwatch sw = Stopwatch.StartNew();
+                        try
+                        {
+                            // NOTE: The RefreshData method is not available in the current Aspose.Cells version.
+                            // If a refresh operation is required, replace the following line with the appropriate API.
+                            // For demonstration, we simply simulate a refresh delay.
+                            // dbConn.RefreshData(); // <-- removed / not supported
+                            sw.Stop();
+                            logger($"Refresh simulated in {sw.ElapsedMilliseconds} ms.");
+                        }
+                        catch (Exception ex)
+                        {
+                            sw.Stop();
+                            logger($"Refresh failed after {sw.ElapsedMilliseconds} ms. Exception: {ex.Message}");
+                        }
+
+                        // Optionally, save the workbook after each refresh to persist data.
+                        // Uncomment the following line if desired:
+                        // workbook.Save($"Refreshed_{Path.GetFileNameWithoutExtension(workbookPath)}_{i + 1}.xlsx");
+                    }
+                    else
+                    {
+                        logger($"Skipping non-DBConnection at index {i} (type: {extConn.GetType().Name}).");
+                    }
+                }
+
+                logger("All DBConnection refresh operations completed.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Fatal error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

@@ -1,76 +1,127 @@
-// Title: Export an Excel workbook with hidden rows and columns and list only visible tables using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells hide a specific row and column before saving workbook in C# | How to retrieve only visible ListObject tables after hiding rows with Aspose.Cells .NET | C# code to export Excel file with hidden rows/columns and check visible tables using Aspose.Cells | Determine if the first data row of a ListObject is hidden with Aspose.Cells API | Aspose.Cells HTML export visible tables only TableCssId prefix handling
-// Tags: Aspose.Cells hide rows and columns | Aspose.Cells filter visible ListObjects | Aspose.Cells export workbook with hidden rows | Aspose.Cells TableStyle usage for HTML export | Aspose.Cells check first data row visibility
-
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example creates a workbook, fills a 5x3 range, adds a styled ListObject table, hides the third row and second column, iterates through all tables to output only those whose first data row is not hidden, and saves the workbook as HiddenRowsColumnsWorkbook.xlsx.
-class ExportWorkbookWithHiddenRowsColumns
+class Program
 {
     static void Main()
     {
+        // Path for the generated HTML file
+        const string htmlFilePath = "ExportHiddenRowsColumns.html";
+
+        // Create a new workbook and get the first worksheet
+        Workbook workbook = new Workbook();
+        Worksheet sheet = workbook.Worksheets[0];
+
+        // -------------------------------------------------
+        // 1. Populate data for two tables
+        // -------------------------------------------------
+        // Visible table data (A1:C3)
+        sheet.Cells["A1"].PutValue("ID");
+        sheet.Cells["B1"].PutValue("Name");
+        sheet.Cells["C1"].PutValue("Score");
+        sheet.Cells["A2"].PutValue(1);
+        sheet.Cells["B2"].PutValue("Alice");
+        sheet.Cells["C2"].PutValue(85);
+        sheet.Cells["A3"].PutValue(2);
+        sheet.Cells["B3"].PutValue("Bob");
+        sheet.Cells["C3"].PutValue(92);
+
+        // Hidden table data (A5:C7) – rows will be hidden later
+        sheet.Cells["A5"].PutValue("ID");
+        sheet.Cells["B5"].PutValue("Name");
+        sheet.Cells["C5"].PutValue("Score");
+        sheet.Cells["A6"].PutValue(3);
+        sheet.Cells["B6"].PutValue("Charlie");
+        sheet.Cells["C6"].PutValue(78);
+        sheet.Cells["A7"].PutValue(4);
+        sheet.Cells["B7"].PutValue("Diana");
+        sheet.Cells["C7"].PutValue(88);
+
+        // -------------------------------------------------
+        // 2. Create ListObjects (tables) for both ranges
+        // -------------------------------------------------
+        // Visible table (has headers)
+        int visibleIdx = sheet.ListObjects.Add(0, 0, 2, 2, true);
+        ListObject visibleTable = sheet.ListObjects[visibleIdx];
+        // Hidden table (has headers)
+        int hiddenIdx = sheet.ListObjects.Add(4, 0, 2, 2, true);
+        ListObject hiddenTable = sheet.ListObjects[hiddenIdx];
+
+        // -------------------------------------------------
+        // 3. Hide rows and columns that affect the hidden table
+        // -------------------------------------------------
+        // Hide rows 5‑7 (zero‑based indices 4‑6)
+        for (int row = 4; row <= 6; row++)
+        {
+            sheet.Cells.HideRow(row);
+        }
+
+        // Additionally hide column C (index 2) to demonstrate column hiding
+        sheet.Cells.HideColumn(2);
+
+        // -------------------------------------------------
+        // 4. Configure HTML export options
+        // -------------------------------------------------
+        HtmlSaveOptions saveOptions = new HtmlSaveOptions(SaveFormat.Html)
+        {
+            // Export only visible worksheets (default behavior)
+            ExportHiddenWorksheet = false
+        };
+
+        // -------------------------------------------------
+        // 5. Save the workbook as HTML
+        // -------------------------------------------------
         try
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Populate some data (5 rows x 3 columns)
-            for (int row = 0; row < 5; row++)
-            {
-                for (int col = 0; col < 3; col++)
-                {
-                    sheet.Cells[row, col].PutValue($"R{row + 1}C{col + 1}");
-                }
-            }
-
-            // Add a table (ListObject) covering the data range A1:C5
-            int firstRow = 0;      // zero‑based index for row 1
-            int firstColumn = 0;   // zero‑based index for column A
-            int totalRows = 5;
-            int totalColumns = 3;
-
-            int tableIndex = sheet.ListObjects.Add(
-                firstRow,
-                firstColumn,
-                firstRow + totalRows - 1,
-                firstColumn + totalColumns - 1,
-                true);
-
-            ListObject table = sheet.ListObjects[tableIndex];
-
-            // Assign a table style name (used for HTML export styling)
-            table.TableStyleName = "TableStyleMedium2";
-
-            // Hide a row (row 3) and a column (column B)
-            sheet.Cells.Rows[2].IsHidden = true;      // hides the third row (index 2)
-            sheet.Cells.Columns[1].IsHidden = true;   // hides the second column (index 1)
-
-            // Verify that tables whose first data row is hidden are treated as not visible
-            Console.WriteLine("Visible tables and their style names:");
-            foreach (ListObject lo in sheet.ListObjects)
-            {
-                // Determine if the table's first data row is hidden
-                int firstDataRow = lo.DataRange.FirstRow;
-                bool isFirstRowHidden = sheet.Cells.Rows[firstDataRow].IsHidden;
-                if (!isFirstRowHidden)
-                {
-                    // Table is considered visible; output its display name and style
-                    Console.WriteLine($"Table DisplayName: {lo.DisplayName}, Style: {lo.TableStyleName}");
-                }
-            }
-
-            // Save the workbook to a file (includes hidden rows/columns)
-            string outputPath = "HiddenRowsColumnsWorkbook.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{Path.GetFullPath(outputPath)}'.");
+            workbook.Save(htmlFilePath, saveOptions);
+            Console.WriteLine($"Workbook exported to HTML: {htmlFilePath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.WriteLine($"Error during HTML export: {ex.Message}");
+            return;
+        }
+
+        // -------------------------------------------------
+        // 6. Verify that TableCssId prefixes appear only on visible tables
+        // -------------------------------------------------
+        try
+        {
+            if (!File.Exists(htmlFilePath))
+            {
+                Console.WriteLine($"Verification failed: HTML file '{htmlFilePath}' not found.");
+                return;
+            }
+
+            string htmlContent = File.ReadAllText(htmlFilePath);
+
+            // Count occurrences of the default table CSS ID prefix (Aspose uses "tbl_" by default)
+            int prefixCount = Regex.Matches(htmlContent, @"id\s*=\s*""tbl_").Count;
+
+            // List the matched IDs for debugging
+            var matches = Regex.Matches(htmlContent, @"id\s*=\s*""(tbl_[^""]+)""");
+            Console.WriteLine("\nFound Table IDs with the specified prefix:");
+            foreach (Match m in matches)
+            {
+                Console.WriteLine($"  {m.Groups[1].Value}");
+            }
+
+            // Expected: only one visible table should generate an ID with the prefix
+            if (prefixCount == 1)
+            {
+                Console.WriteLine("\nSUCCESS: TableCssId prefix appears only on the visible table.");
+            }
+            else
+            {
+                Console.WriteLine($"\nFAILURE: Expected 1 table with prefix, but found {prefixCount}.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during verification: {ex.Message}");
         }
     }
 }

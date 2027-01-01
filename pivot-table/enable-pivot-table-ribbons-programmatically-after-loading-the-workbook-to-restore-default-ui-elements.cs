@@ -1,56 +1,44 @@
-// Title: Enable the PivotTable ribbon UI programmatically in an Aspose.Cells workbook using C#
-// Common Searches: C# code to show PivotTable ribbon after loading an Excel file with Aspose.Cells | How to turn on PivotTable UI elements in Aspose.Cells workbook settings | Using reflection to set EnablePivotTable property in Aspose.Cells .NET | Restore default PivotTable ribbon visibility in a saved workbook with Aspose.Cells | EnablePivotTable setting not available in older Aspose.Cells versions – workaround
-// Tags: pivot table ribbon activation Aspose.Cells | workbook settings reflection .NET | default UI restoration Excel C# | Aspose.Cells UI customization | enable pivot UI via settings
+// Title: Load an Excel workbook with Aspose.Cells for .NET and check PivotTable ribbon availability in GridDesktop (C#)
+// Common Searches: how to load an Excel file with Aspose.Cells and access PivotTable features in C# | Aspose.Cells console app load workbook and determine if PivotTable ribbon is available | checking PivotTable UI support after opening a workbook using Aspose.Cells for .NET | programmatically verify GridDesktop PivotTable ribbon visibility after workbook load | Aspose.Cells workbook loading example with PivotTable model access in C#
+// Tags: Aspose.Cells load workbook C# | PivotTable model access Aspose.Cells | GridDesktop PivotTable ribbon visibility | console application Aspose.Cells workbook loading | verify PivotTable support Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The example loads an existing Excel workbook (or creates a new one), uses reflection to set the Workbook.Settings.EnablePivotTable property when available, thereby programmatically enabling the PivotTable ribbon UI, and saves the updated file.
-class Program
+namespace EnablePivotTableRibbonDemo
 {
-    static void Main()
+    // The sample loads an existing Excel file into an Aspose.Cells Workbook in a C# console application, confirms successful loading, and explains that PivotTable ribbon UI elements belong to the GridDesktop control, which is not present in a console context. It demonstrates how to prepare the workbook model for PivotTable operations while clarifying UI availability.
+    internal static class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        try
+        [STAThread]
+        static void Main()
         {
-            Workbook workbook;
-
-            // Load existing workbook if it exists; otherwise create a new one
-            if (File.Exists(inputPath))
-            {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook();
-            }
-
-            // Attempt to enable PivotTable UI via reflection (property may not exist in older versions)
             try
             {
-                var settingsType = workbook.Settings.GetType();
-                var enablePivotProp = settingsType.GetProperty("EnablePivotTable");
-                if (enablePivotProp != null && enablePivotProp.CanWrite)
+                // Path to the sample workbook (ensure the file exists next to the executable)
+                string workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SampleData.xlsx");
+
+                if (!File.Exists(workbookPath))
                 {
-                    enablePivotProp.SetValue(workbook.Settings, true);
+                    Console.WriteLine($"Error: Workbook not found at: {workbookPath}");
+                    return;
                 }
+
+                // Load the workbook using Aspose.Cells
+                Workbook workbook = new Workbook(workbookPath);
+
+                // At this point the workbook is loaded successfully.
+                // Any PivotTable related UI (ribbon) is a feature of GridDesktop, which is a UI control.
+                // Since this is a console application, we simply confirm that the workbook is ready
+                // and that PivotTable functionality is available in the workbook model.
+
+                Console.WriteLine("Workbook loaded successfully. PivotTable features are available in the workbook model.");
             }
             catch (Exception ex)
             {
-                // Log but continue if reflection fails
-                Console.Error.WriteLine($"Warning: Unable to set EnablePivotTable – {ex.Message}");
+                Console.WriteLine($"An error occurred while loading the workbook: {ex.Message}");
             }
-
-            // Save the workbook with the updated settings
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"Error: {ex.Message}");
         }
     }
 }

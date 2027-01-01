@@ -1,143 +1,127 @@
-// Title: Batch convert Excel workbooks to HTML with conditional ExportGridLines based on worksheet border detection using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells batch convert xlsx to html exportgridlines only when borders are present | how to detect borders in an Excel worksheet with Aspose.Cells before saving as HTML | save multiple Excel files as HTML using Aspose.Cells and preserve hidden worksheets | set HtmlSaveOptions.ExportGridLines dynamically based on cell border style in C# | convert all workbooks in a folder to HTML with Aspose.Cells and conditional grid lines
-// Tags: batch excel to html conversion Aspose.Cells | conditional ExportGridLines HtmlSaveOptions | worksheet border detection Aspose.Cells | preserve hidden worksheets Aspose.Cells HTML export | export entire workbook Aspose.Cells HtmlSaveOptions
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
 namespace BatchWorkbookConversion
 {
-    // The program scans an input folder for Excel files, loads each workbook with Aspose.Cells, checks all worksheets for any visible cell borders, sets HtmlSaveOptions.ExportGridLines to true only when borders are found, and saves each workbook as an HTML file in an output folder, preserving hidden sheets and exporting the entire workbook.
     class Program
     {
+        /// <summary>
+        /// Entry point of the program.
+        /// Expects two arguments:
+        ///   1. Input folder containing Excel workbooks (*.xlsx, *.xls, *.xlsm, etc.)
+        ///   2. Output folder where HTML files will be saved.
+        /// If arguments are missing, the program uses default folders relative to the executable.
+        /// </summary>
         static void Main(string[] args)
         {
-            try
+            // Resolve input and output directories
+            string inputFolder = args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Input");
+            string outputFolder = args.Length > 1 ? args[1] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Output");
+
+            // Ensure input folder exists
+            if (!Directory.Exists(inputFolder))
             {
-                // Define input and output directories (modify as needed or pass via args).
-                string inputFolder = @"InputWorkbooks";
-                string outputFolder = @"OutputHtml";
+                Console.WriteLine($"Input folder does not exist: \"{inputFolder}\".");
+                return;
+            }
 
-                // Verify input folder exists.
-                if (!Directory.Exists(inputFolder))
+            // Ensure output directory exists
+            Directory.CreateDirectory(outputFolder);
+
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xlsx", ".xls", ".xlsm", ".xlsb", ".csv", ".ods" };
+
+            // Enumerate files
+            var files = Directory.GetFiles(inputFolder);
+            if (files.Length == 0)
+            {
+                Console.WriteLine($"No files found in \"{inputFolder}\".");
+                return;
+            }
+
+            foreach (var filePath in files)
+            {
+                try
                 {
-                    Console.WriteLine($"Input folder '{inputFolder}' does not exist.");
-                    return;
-                }
-
-                // Ensure output folder exists.
-                Directory.CreateDirectory(outputFolder);
-
-                // Retrieve all files in the input folder.
-                string[] excelFiles = Directory.GetFiles(inputFolder, "*.*", SearchOption.TopDirectoryOnly);
-                if (excelFiles.Length == 0)
-                {
-                    Console.WriteLine("No files found in the input folder.");
-                    return;
-                }
-
-                foreach (string filePath in excelFiles)
-                {
-                    // Process only supported Excel extensions.
-                    string ext = Path.GetExtension(filePath).ToLowerInvariant();
-                    if (ext != ".xlsx" && ext != ".xls" && ext != ".xlsm")
+                    if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
                     {
                         Console.WriteLine($"Skipping unsupported file: {Path.GetFileName(filePath)}");
                         continue;
                     }
 
-                    // Ensure the file actually exists before attempting to load.
                     if (!File.Exists(filePath))
                     {
                         Console.WriteLine($"File not found: {filePath}");
                         continue;
                     }
 
-                    try
+                    Console.WriteLine($"Processing \"{Path.GetFileName(filePath)}\"...");
+
+                    // Load workbook
+                    using (Workbook workbook = new Workbook(filePath))
                     {
-                        Console.WriteLine($"Processing: {Path.GetFileName(filePath)}");
+                        // Determine if any worksheet contains borders
+                        bool hasBorders = WorkbookContainsBorders(workbook);
 
-                        // Load the workbook.
-                        Workbook workbook = new Workbook(filePath);
-
-                        // Determine whether any worksheet contains borders.
-                        bool workbookHasBorders = false;
-                        foreach (Worksheet ws in workbook.Worksheets)
-                        {
-                            if (WorksheetContainsBorders(ws))
-                            {
-                                workbookHasBorders = true;
-                                break;
-                            }
-                        }
-
-                        // Configure HTML save options.
+                        // Configure HTML save options
                         HtmlSaveOptions htmlOptions = new HtmlSaveOptions
                         {
-                            // Export grid lines only when borders are present.
-                            ExportGridLines = workbookHasBorders,
-
-                            // Export the whole workbook (not only the active sheet).
-                            ExportActiveWorksheetOnly = false,
-
-                            // Keep hidden worksheets in the output.
-                            ExportHiddenWorksheet = true
+                            ExportGridLines = hasBorders,          // Toggle based on border presence
+                            ExportActiveWorksheetOnly = false,     // Export whole workbook
+                            ExportHiddenWorksheet = true           // Keep default behavior
                         };
 
-                        // Build output file name.
+                        // Build output file name (same base name, .html extension)
                         string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".html";
                         string outputPath = Path.Combine(outputFolder, outputFileName);
 
-                        // Save the workbook as HTML.
+                        // Save to HTML
                         workbook.Save(outputPath, htmlOptions);
 
-                        Console.WriteLine($"Saved HTML: {outputFileName} (ExportGridLines = {htmlOptions.ExportGridLines})");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error processing file '{Path.GetFileName(filePath)}': {ex.Message}");
+                        Console.WriteLine($"Saved HTML to \"{outputPath}\". ExportGridLines = {hasBorders}");
                     }
                 }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing \"{Path.GetFileName(filePath)}\": {ex.Message}");
+                }
+            }
 
-                Console.WriteLine("Batch conversion completed.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Unexpected error: {ex.Message}");
-            }
+            Console.WriteLine("Batch conversion completed.");
         }
 
-        /// <param name="worksheet">Worksheet to examine.</param>
-        /// <returns>True if a border is found; otherwise false.</returns>
-        private static bool WorksheetContainsBorders(Worksheet worksheet)
+        /// <summary>
+        /// Checks whether any cell in any worksheet of the given workbook has a border applied.
+        /// </summary>
+        /// <param name="workbook">The workbook to inspect.</param>
+        /// <returns>True if at least one cell has a border; otherwise false.</returns>
+        private static bool WorkbookContainsBorders(Workbook workbook)
         {
-            // Determine the used range to limit iteration.
-            int maxRow = worksheet.Cells.MaxDataRow;
-            int maxCol = worksheet.Cells.MaxDataColumn;
-
-            // Empty sheet – no borders.
-            if (maxRow < 0 || maxCol < 0)
-                return false;
-
-            for (int row = 0; row <= maxRow; row++)
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                for (int col = 0; col <= maxCol; col++)
-                {
-                    Cell cell = worksheet.Cells[row, col];
-                    Style style = cell.GetStyle();
+                // Determine the used range to limit iteration
+                int maxRow = sheet.Cells.MaxDataRow;
+                int maxCol = sheet.Cells.MaxDataColumn;
 
-                    // Examine each border side using the correct BorderType members.
-                    if (HasVisibleBorder(style.Borders[BorderType.LeftBorder]) ||
-                        HasVisibleBorder(style.Borders[BorderType.RightBorder]) ||
-                        HasVisibleBorder(style.Borders[BorderType.TopBorder]) ||
-                        HasVisibleBorder(style.Borders[BorderType.BottomBorder]) ||
-                        HasVisibleBorder(style.Borders[BorderType.DiagonalDown]) ||
-                        HasVisibleBorder(style.Borders[BorderType.DiagonalUp]) ||
-                        HasVisibleBorder(style.Borders[BorderType.Vertical]) ||
-                        HasVisibleBorder(style.Borders[BorderType.Horizontal]))
+                // If the sheet is empty, continue to next sheet
+                if (maxRow < 0 || maxCol < 0)
+                    continue;
+
+                for (int row = 0; row <= maxRow; row++)
+                {
+                    for (int col = 0; col <= maxCol; col++)
                     {
-                        return true;
+                        Cell cell = sheet.Cells[row, col];
+                        // Skip empty cells (no style information)
+                        if (cell == null)
+                            continue;
+
+                        Style style = cell.GetStyle();
+
+                        // Examine all four border types
+                        if (HasAnyBorder(style))
+                            return true;
                     }
                 }
             }
@@ -146,13 +130,22 @@ namespace BatchWorkbookConversion
         }
 
         /// <summary>
-        /// Determines whether the specified border is visible.
+        /// Determines whether the provided style has any border line style other than None.
         /// </summary>
-        /// <param name="border">Border to evaluate.</param>
-        /// <returns>True if the border is visible; otherwise false.</returns>
-        private static bool HasVisibleBorder(Border border)
+        /// <param name="style">Cell style to examine.</param>
+        /// <returns>True if any border is set; otherwise false.</returns>
+        private static bool HasAnyBorder(Style style)
         {
-            return border != null && border.LineStyle != CellBorderType.None;
+            // BorderType enumeration includes: Top, Bottom, Left, Right, DiagonalDown, DiagonalUp, etc.
+            foreach (BorderType borderType in Enum.GetValues(typeof(BorderType)))
+            {
+                // Some border types (e.g., DiagonalDown) may not be relevant for gridlines,
+                // but checking all does not hurt.
+                if (style.Borders[borderType].LineStyle != CellBorderType.None)
+                    return true;
+            }
+
+            return false;
         }
     }
 }

@@ -1,47 +1,101 @@
-// Title: Export an Excel workbook to a single HTML file with a worksheet navigation pane using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells export all worksheets to one HTML file with a navigation sidebar | How to generate an HTML page with links to each sheet from an XLSX using Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false example in .NET | Save Excel workbook as HTML with sheet tabs navigation using C#
-// Tags: Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly false | c# export workbook to single html file | html navigation pane for multiple Excel sheets | Aspose.Cells generate html with sheet links | convert xlsx to html using Aspose.Cells
+// Title: Generate a single self‑contained HTML file with a worksheet navigation pane from an Excel workbook using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells export all worksheets to one HTML file with navigation links | How to create a self‑contained HTML report from Excel using Aspose.Cells and embed images as Base64 | Aspose.Cells HtmlSaveOptions settings to include worksheet navigation pane in HTML output | Programmatically create a sample Excel workbook in C# before converting to HTML with Aspose.Cells | Export Excel grid lines to HTML using Aspose.Cells
+// Tags: export workbook to HTML with navigation pane Aspose.Cells | HtmlSaveOptions ExportActiveWorksheetOnly false | embed images as base64 in HTML Aspose.Cells | create sample Excel workbook programmatically C# | preserve grid lines in HTML export Aspose.Cells
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// This C# example loads an existing XLSX file, sets HtmlSaveOptions.ExportActiveWorksheetOnly to false, and saves the workbook as a single HTML document. Aspose.Cells automatically creates a navigation pane that links to each worksheet section, providing a consolidated HTML view of all sheets with basic error handling.
-class ExportExcelToHtmlWithNavigation
+namespace ExcelToHtmlWithNavigation
 {
-    static void Main()
+    // The program checks for a file named sample.xlsx, creates a three‑sheet workbook (Sales, Inventory, Summary) if it does not exist, loads the workbook, configures HtmlSaveOptions to export all worksheets into a single self‑contained HTML file with embedded Base64 images, visible grid lines, and an automatic navigation pane linking each worksheet, then saves the output as sample.html.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            string inputPath = "input.xlsx";
-            string outputPath = "output.html";
+            // Define input and output file paths
+            string inputFile = "sample.xlsx";
+            string outputFile = "sample.html";
 
-            // Ensure the input Excel file exists before attempting to load it
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
+                // Ensure the input workbook exists; if not, create a sample workbook
+                if (!File.Exists(inputFile))
+                {
+                    CreateSampleWorkbook(inputFile);
+                    Console.WriteLine($"Sample workbook created at '{Path.GetFullPath(inputFile)}'.");
+                }
+
+                // Load the workbook (File.Exists already checked)
+                Workbook workbook = new Workbook(inputFile);
+                Console.WriteLine($"Workbook '{inputFile}' loaded successfully. Worksheets count: {workbook.Worksheets.Count}");
+
+                // Configure HTML save options
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    // Export all worksheets into a single HTML file
+                    ExportActiveWorksheetOnly = false,
+
+                    // Export images as Base64 to make the HTML self‑contained
+                    ExportImagesAsBase64 = true,
+
+                    // Keep grid lines visible for better readability
+                    ExportGridLines = true
+                };
+
+                // Save the workbook as HTML with the navigation pane (enabled by default when multiple worksheets are exported)
+                workbook.Save(outputFile, htmlOptions);
+                Console.WriteLine($"Workbook successfully exported to HTML at '{Path.GetFullPath(outputFile)}'.");
             }
-
-            // Load the source Excel workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Configure HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            catch (Exception ex)
             {
-                // Export all worksheets (not only the active one)
-                ExportActiveWorksheetOnly = false
-                // The navigation pane that links to each worksheet is generated automatically
-                // when multiple worksheets are exported.
-            };
-
-            // Save the workbook as an HTML file
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook successfully saved to {outputPath}");
+                Console.Error.WriteLine("An error occurred during the export process:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
-        catch (Exception ex)
+
+        /// <param name="filePath">The file path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string filePath)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Create a new workbook (contains one default worksheet)
+                Workbook wb = new Workbook();
+
+                // Worksheet 1 – Sales
+                Worksheet ws1 = wb.Worksheets[0];
+                ws1.Name = "Sales";
+                ws1.Cells["A1"].PutValue("Product");
+                ws1.Cells["B1"].PutValue("Quantity");
+                ws1.Cells["A2"].PutValue("Apple");
+                ws1.Cells["B2"].PutValue(120);
+                ws1.Cells["A3"].PutValue("Banana");
+                ws1.Cells["B3"].PutValue(85);
+
+                // Worksheet 2 – Inventory
+                Worksheet ws2 = wb.Worksheets.Add("Inventory");
+                ws2.Cells["A1"].PutValue("Item");
+                ws2.Cells["B1"].PutValue("Stock");
+                ws2.Cells["A2"].PutValue("Laptop");
+                ws2.Cells["B2"].PutValue(45);
+                ws2.Cells["A3"].PutValue("Monitor");
+                ws2.Cells["B3"].PutValue(78);
+
+                // Worksheet 3 – Summary
+                Worksheet ws3 = wb.Worksheets.Add("Summary");
+                ws3.Cells["A1"].PutValue("Report generated on:");
+                ws3.Cells["B1"].PutValue(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+
+                // Save the workbook to the specified path
+                wb.Save(filePath, SaveFormat.Xlsx);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Failed to create sample workbook:");
+                Console.Error.WriteLine(ex.Message);
+                throw;
+            }
         }
     }
 }

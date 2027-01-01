@@ -1,77 +1,90 @@
-// Title: Convert an Excel workbook to PDF without scaling using Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# export Excel to PDF preserving original page size | disable automatic scaling when saving workbook as PDF with Aspose.Cells | set worksheet page setup zoom 100% for PDF conversion Aspose.Cells .NET | prevent FitToPagesWide and FitToPagesTall from affecting PDF output in Aspose.Cells | convert XLSX to PDF without page fit scaling using Aspose.Cells in C#
-// Tags: Aspose.Cells PDF export without scaling | page setup scaling options Aspose.Cells | disable FitToPagesWide FitToPagesTall Aspose.Cells | preserve original dimensions Excel to PDF C# | SaveFormat.Pdf scaling control Aspose.Cells
+// Title: Convert an Excel workbook to PDF without scaling (preserve original size) using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# export Excel to PDF with original page dimensions | How to disable FitToPages scaling when saving a workbook as PDF in .NET | Set worksheet PageSetup Zoom to 100% for PDF conversion with Aspose.Cells | Preserve exact layout during Excel to PDF conversion using Aspose.Cells | C# code to convert .xlsx to PDF without page scaling in Aspose.Cells
+// Tags: Aspose.Cells PDFSaveOptions page scaling | Excel to PDF conversion no scaling Aspose.Cells | Worksheet PageSetup Zoom 100 Aspose.Cells | disable FitToPagesWide FitToPagesTall Aspose.Cells | C# workbook.Save PDF without scaling
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The C# program checks for the input XLSX file, loads it with Aspose.Cells (handling password errors), iterates through each worksheet to set PageSetup.Zoom to 100 and both FitToPagesWide and FitToPagesTall to 0, thereby disabling automatic scaling, and finally saves the workbook as a PDF while preserving the original page dimensions.
-class Program
+namespace WorkbookToPdfConverter
 {
-    static void Main()
+    // The example loads an Excel workbook, sets each worksheet's PageSetup.Zoom to 100 and clears FitToPagesWide/FitToPagesTall to prevent any scaling, then saves the workbook as a PDF using PdfSaveOptions with OnePagePerSheet disabled. It also handles command‑line arguments, default file paths, and ensures the output directory exists.
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.pdf";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{inputPath}\" was not found.");
-            return;
-        }
+            // Determine input and output file paths.
+            // If arguments are provided, use them; otherwise use default file names in the executable directory.
+            string inputPath;
+            string outputPath;
 
-        Workbook workbook = null;
-
-        try
-        {
-            // Load the workbook (no password provided)
-            workbook = new Workbook(inputPath);
-        }
-        catch (CellsException ex)
-        {
-            // Handle password‑protected files
-            if (ex.Message != null && ex.Message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (args.Length >= 2)
             {
-                Console.WriteLine("Error: The workbook is password protected. Provide a valid password to open it.");
+                inputPath = args[0];
+                outputPath = args[1];
             }
             else
             {
-                Console.WriteLine($"Error loading workbook: {ex.Message}");
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                inputPath = Path.Combine(exeDir, "input.xlsx");
+                outputPath = Path.Combine(exeDir, "output.pdf");
+                Console.WriteLine("Usage: WorkbookToPdfConverter <input.xlsx> <output.pdf>");
+                Console.WriteLine("No arguments supplied – using default files:");
+                Console.WriteLine($"  Input : {inputPath}");
+                Console.WriteLine($"  Output: {outputPath}");
             }
-            return;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error loading workbook: {ex.Message}");
-            return;
-        }
 
-        try
-        {
-            // Ensure workbook was loaded successfully
-            if (workbook == null)
+            try
             {
-                Console.WriteLine("Error: Workbook could not be initialized.");
-                return;
-            }
+                // Verify that the input file exists.
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Error: Input file not found – \"{inputPath}\"");
+                    return;
+                }
 
-            // Disable automatic scaling for each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
+
+                // Apply page scaling settings to each worksheet (no scaling).
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    // Set Zoom to 100% (no scaling).
+                    sheet.PageSetup.Zoom = 100;
+
+                    // Disable FitToPages scaling.
+                    sheet.PageSetup.FitToPagesWide = 0;
+                    sheet.PageSetup.FitToPagesTall = 0;
+                }
+
+                // Ensure the output directory exists.
+                string outputDir = Path.GetDirectoryName(outputPath);
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                // Prepare PDF save options.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Keep each worksheet on its own pages.
+                    OnePagePerSheet = false
+                    // ImageCompression option removed – not required for this scenario.
+                };
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully converted \"{inputPath}\" to PDF with no scaling.");
+                Console.WriteLine($"PDF saved at: {outputPath}");
+            }
+            catch (Exception ex)
             {
-                PageSetup pageSetup = sheet.PageSetup;
-                pageSetup.Zoom = 100;               // 100% zoom (no scaling)
-                pageSetup.FitToPagesWide = 0;       // Disable FitToPagesWide
-                pageSetup.FitToPagesTall = 0;       // Disable FitToPagesTall
+                Console.Error.WriteLine("An unexpected error occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
             }
-
-            // Save the workbook as PDF preserving original dimensions
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"PDF saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error during processing or saving: {ex.Message}");
         }
     }
 }

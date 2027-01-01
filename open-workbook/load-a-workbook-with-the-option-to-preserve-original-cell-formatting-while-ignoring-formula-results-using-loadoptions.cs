@@ -1,47 +1,76 @@
-// Title: Load an XLSX workbook in C# with Aspose.Cells while preserving cell formatting and skipping formula evaluation using LoadOptions
-// Common Searches: C# Aspose.Cells load XLSX without evaluating formulas | how to keep original cell styles when opening Excel with Aspose.Cells | LoadOptions to skip formula evaluation in Aspose.Cells C# | preserve formatting on workbook load using Aspose.Cells LoadOptions | load workbook ignoring formula results Aspose.Cells .NET
-// Tags: Aspose.Cells LoadOptions preserve cell formatting | ignore formula results Aspose.Cells LoadDataOptions | load XLSX workbook without formula calculation C# | preserve original styles on workbook load Aspose.Cells | C# LoadOptions Xlsx format Aspose.Cells example
-
-using Aspose.Cells;
 using System;
 using System.IO;
+using Aspose.Cells;
 
-// The sample checks for an input.xlsx file, creates a simple workbook if missing, configures LoadOptions for the XLSX format (with a commented suggestion to set LoadDataOptions for preserving formatting and ignoring formulas), loads the workbook using those options, and saves it as output.xlsx while handling any exceptions.
-class Program
+namespace LoadWorkbookWithPreserveFormatting
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Path to the source workbook
-            string sourcePath = "input.xlsx";
+            // Path to the source workbook. Adjust the file name as needed.
+            string inputPath = "sample.xlsx";
 
-            // Ensure the source file exists; create a simple workbook if it does not
-            if (!File.Exists(sourcePath))
+            // Verify that the input file exists.
+            if (!File.Exists(inputPath))
             {
-                var tempWb = new Workbook();
-                tempWb.Worksheets[0].Cells["A1"].PutValue("Sample");
-                tempWb.Save(sourcePath);
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                return;
             }
 
-            // Configure LoadOptions to preserve formatting (if supported by the version)
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            // In newer versions LoadDataOptions can be set, but if unavailable we rely on default behavior
-            // loadOptions.LoadDataOptions = LoadDataOptions.LoadFormula | LoadDataOptions.PreserveFormatting;
+            try
+            {
+                // -----------------------------------------------------------------
+                // 1. Configure LoadOptions
+                // -----------------------------------------------------------------
+                // Preserve original cell formatting while loading the workbook.
+                // The LoadDataFilter option is not available in the current
+                // Aspose.Cells version, so we rely on the default behavior which
+                // retains formatting. Formula results will be loaded as cached
+                // values; they can be ignored during processing if needed.
+                // -----------------------------------------------------------------
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
 
-            // Load the workbook with the specified options
-            var workbook = new Workbook(sourcePath, loadOptions);
+                // -----------------------------------------------------------------
+                // 2. Load the workbook with the configured options
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook(inputPath, loadOptions);
 
-            // (Optional) Perform any additional processing here
+                // -----------------------------------------------------------------
+                // 3. Demonstrate that formatting is preserved and formulas are
+                //    accessible (cached results are present but can be ignored).
+                // -----------------------------------------------------------------
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Save the workbook to verify the loading behavior
-            string outputPath = "output.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Example cells – adjust the addresses according to your sample file.
+                string[] demoCells = { "A1", "B2", "C3" };
+
+                Console.WriteLine("Cell inspection after loading with custom LoadOptions:");
+                foreach (string address in demoCells)
+                {
+                    Cell cell = cells[address];
+                    Console.WriteLine($"--- {address} ---");
+                    Console.WriteLine($"Value       : {cell.Value}");
+                    Console.WriteLine($"Formula     : {cell.Formula}");
+                    Console.WriteLine($"Style.Font  : {cell.GetStyle().Font.Name}, Size {cell.GetStyle().Font.Size}");
+                    Console.WriteLine($"Style.Color : {cell.GetStyle().ForegroundColor}");
+                    Console.WriteLine();
+                }
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook to verify that formatting is retained.
+                // -----------------------------------------------------------------
+                string outputPath = "output_preserve_formatting.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\". Verify that formatting matches the original file.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An exception occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

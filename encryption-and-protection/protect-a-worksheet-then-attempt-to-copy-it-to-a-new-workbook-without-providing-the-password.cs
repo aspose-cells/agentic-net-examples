@@ -1,47 +1,54 @@
-// Title: Copy a password‑protected worksheet to another workbook without supplying the password using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# copy a protected worksheet to a new workbook without entering the password | How to retain worksheet protection when using Worksheets.AddCopy in Aspose.Cells | Copying a password‑protected Excel sheet programmatically with Aspose.Cells .NET API | Duplicate a protected sheet in Aspose.Cells without providing the password
-// Tags: Aspose.Cells Worksheets.AddCopy protected sheet | retain worksheet protection flag Aspose.Cells | duplicate Excel sheet without password C# | protected worksheet copy operation Aspose.Cells | C# copy protected worksheet to new workbook
-
 using System;
 using Aspose.Cells;
 
-// The example creates a source workbook, protects its first worksheet with a password, and then copies that protected worksheet into a new workbook using Worksheets.AddCopy without providing the password. The copied sheet retains its protection flag, and both workbooks are saved.
-class Program
+class WorksheetProtectionDemo
 {
     static void Main()
     {
         try
         {
-            // Create a source workbook and protect its first worksheet
+            // Create a source workbook and add some data
             Workbook sourceWorkbook = new Workbook();
             Worksheet sourceSheet = sourceWorkbook.Worksheets[0];
             sourceSheet.Name = "ProtectedSheet";
+            sourceSheet.Cells["A1"].PutValue("Sensitive Data");
+            sourceSheet.Cells["A2"].PutValue(12345);
 
-            // Protect the worksheet with a password (oldPassword is not required here, pass empty string)
-            sourceSheet.Protect(ProtectionType.All, "MyPassword", string.Empty);
+            // Protect the worksheet with a password.
+            // The third argument (oldPassword) is not required here, so pass null.
+            sourceSheet.Protect(ProtectionType.All, "SecretPassword", null);
 
-            // (Optional) Save the source workbook
-            sourceWorkbook.Save("Source.xlsx");
+            // Save the source workbook (optional, for verification)
+            sourceWorkbook.Save("SourceWorkbook.xlsx");
 
-            // Create a destination workbook
+            // Create a new workbook where the sheet will be copied
             Workbook destinationWorkbook = new Workbook();
 
-            // Copy the protected worksheet to the new workbook without providing the password
-            // The copy operation succeeds; the protection flag is retained on the copied sheet.
+            // Copy the protected worksheet by name (AddCopy expects a sheet name)
             destinationWorkbook.Worksheets.AddCopy(sourceSheet.Name);
-            Console.WriteLine("Worksheet copied successfully.");
 
-            // Verify that the copied sheet is still protected
-            Worksheet copiedSheet = destinationWorkbook.Worksheets[destinationWorkbook.Worksheets.Count - 1];
-            Console.WriteLine("Copied sheet protected: " + copiedSheet.IsProtected);
+            // Save the destination workbook to observe the result
+            destinationWorkbook.Save("DestinationWorkbook.xlsx");
 
-            // Save the destination workbook
-            destinationWorkbook.Save("Destination.xlsx");
+            // Demonstrate that the copied sheet is still protected by trying to unprotect without a password
+            Worksheet copiedSheet = destinationWorkbook.Worksheets["ProtectedSheet"];
+            try
+            {
+                // This will throw an exception because the password is required
+                copiedSheet.Unprotect();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Unable to unprotect the copied sheet without a password: " + ex.Message);
+            }
+
+            // Properly unprotect using the correct password (optional)
+            copiedSheet.Unprotect("SecretPassword");
+            Console.WriteLine("Copied sheet successfully unprotected with the correct password.");
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine("An unexpected error occurred: " + ex.Message);
         }
     }
 }

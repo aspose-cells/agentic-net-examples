@@ -1,52 +1,54 @@
-// Title: How to obtain and log a chart's parent worksheet name using the Chart.Worksheet property in Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells get worksheet name from a chart object | using Chart.Worksheet to identify a chart's sheet in Aspose.Cells | log parent worksheet of a chart with Aspose.Cells .NET example | retrieve chart's parent sheet name via Aspose.Cells API | diagnostic logging of chart worksheet name in C# Aspose.Cells
-// Tags: Chart.Worksheet property Aspose.Cells | chart parent worksheet retrieval C# | log chart worksheet name Aspose.Cells | diagnostic logging Excel chart sheet .NET | access chart worksheet via Aspose.Cells API
+// Title: Get the parent worksheet of a chart using Chart.Worksheet and print its name with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# retrieve worksheet name from a chart object | how to access the worksheet that contains a chart in Aspose.Cells | using Chart.Worksheet property to identify chart's parent sheet in .NET | log chart's parent worksheet name for debugging Aspose.Cells | C# Aspose.Cells get chart's parent worksheet reference
+// Tags: Chart.Worksheet Aspose.Cells API | get chart parent worksheet C# | output chart worksheet name .NET | debugging chart location Aspose.Cells | access chart container sheet Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
 
-// The example loads an Excel workbook, accesses the first chart on the first worksheet, uses the Chart.Worksheet property to get the chart's parent worksheet, and writes the worksheet's name to the console, including file existence checks and exception handling.
-class ChartParentWorksheetDemo
+// Creates a workbook, adds sample data and a column chart, accesses the chart's parent worksheet via the Chart.Worksheet property, prints the worksheet name to the console, and saves the file as an .xlsx document.
+class Program
 {
     static void Main()
     {
-        const string inputPath = "input.xlsx";
-
         try
         {
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+            // Access the first worksheet and give it a meaningful name
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "DataSheet";
 
-            // Assume the first worksheet contains at least one chart
-            Worksheet firstSheet = workbook.Worksheets[0];
-            if (firstSheet.Charts.Count == 0)
-            {
-                Console.WriteLine("No charts found in the first worksheet.");
-                return;
-            }
+            // Populate sample data for the chart
+            sheet.Cells["A1"].PutValue("Category");
+            sheet.Cells["A2"].PutValue("A");
+            sheet.Cells["A3"].PutValue("B");
+            sheet.Cells["A4"].PutValue("C");
+            sheet.Cells["B1"].PutValue("Value");
+            sheet.Cells["B2"].PutValue(10);
+            sheet.Cells["B3"].PutValue(20);
+            sheet.Cells["B4"].PutValue(30);
 
-            // Get the first chart on the worksheet
-            Chart chart = firstSheet.Charts[0];
+            // Add a column chart to the worksheet
+            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 8);
+            Chart chart = sheet.Charts[chartIndex];
+            chart.NSeries.Add("B2:B4", true);
+            chart.NSeries.CategoryData = "A2:A4";
 
-            // Access the chart's parent worksheet via Chart.Worksheet
+            // Retrieve the parent worksheet via Chart.Worksheet
             Worksheet parentWorksheet = chart.Worksheet;
+            Console.WriteLine("Chart's parent worksheet name: " + parentWorksheet.Name);
 
-            // Log the name of the parent worksheet
-            Console.WriteLine($"Chart's parent worksheet name: {parentWorksheet.Name}");
+            // Save the workbook to verify the chart was created
+            string outputPath = "ChartParentWorksheetDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine("Workbook saved to: " + outputPath);
         }
         catch (Exception ex)
         {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred: " + ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,41 +1,86 @@
-// Title: Iterate all shapes on an Excel worksheet and list each shape's name, type, and absolute row/column coordinates using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells list all shapes in a worksheet with their positions | how to get shape name, type and cell coordinates with Aspose.Cells .NET | iterate ShapeCollection to retrieve row and column indexes in Aspose.Cells | Aspose.Cells example for reading shape dimensions and location in C#
-// Tags: iterate worksheet shape collection Aspose.Cells | retrieve shape name and type Aspose.Cells | get shape absolute row column indexes Aspose.Cells | read shape dimensions pixels Aspose.Cells | Aspose.Cells shape enumeration .NET
-
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample loads an Excel workbook, accesses the first worksheet, and loops through its ShapeCollection. For each shape it determines a fallback name, obtains the runtime type, reads the UpperLeftRow and UpperLeftColumn indexes (absolute coordinates), and reports the width and height in pixels. Results are printed to the console, with error handling for missing files and individual shape processing failures.
 class Program
 {
     static void Main(string[] args)
     {
-        // Path to the Excel file.
-        string filePath = "input.xlsx";
+        // Determine the workbook file to work with.
+        string workbookPath = args.Length > 0 ? args[0] : "input.xlsx";
 
-        // Verify that the input file exists.
-        if (!File.Exists(filePath))
+        // If the file does not exist, create a sample workbook with a few shapes.
+        if (!File.Exists(workbookPath))
         {
-            Console.WriteLine($"Error: The file \"{filePath}\" does not exist.");
+            Console.WriteLine($"File \"{workbookPath}\" not found. Creating a sample workbook with shapes.");
+
+            try
+            {
+                Workbook sampleWb = new Workbook();
+                Worksheet ws = sampleWb.Worksheets[0];
+                ws.Name = "SampleSheet";
+
+                // Add a rectangle shape.
+                Shape rect = ws.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 1, 0, 0, 100, 80);
+                rect.Name = "MyRectangle";
+
+                // Add a textbox shape.
+                int tbIndex = ws.TextBoxes.Add(5, 2, 120, 60);
+                TextBox tb = ws.TextBoxes[tbIndex];
+                tb.Name = "MyTextBox";
+                tb.Text = "Hello Aspose.Cells";
+
+                // Add a picture shape (use a tiny embedded PNG if not present).
+                string imgPath = "sample.png";
+                if (!File.Exists(imgPath))
+                {
+                    // 1x1 red pixel PNG (base64 encoded).
+                    const string base64Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XK6cAAAAASUVORK5CYII=";
+                    byte[] pngBytes = Convert.FromBase64String(base64Png);
+                    File.WriteAllBytes(imgPath, pngBytes);
+                }
+
+                int picIndex = ws.Pictures.Add(8, 3, imgPath);
+                Picture pic = ws.Pictures[picIndex];
+                pic.Name = "MyPicture";
+
+                // Save the sample workbook.
+                sampleWb.Save(workbookPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Sample workbook saved as \"{workbookPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error while creating sample workbook: {ex.Message}");
+                return;
+            }
+        }
+
+        // Load the workbook.
+        Workbook workbook;
+        try
+        {
+            workbook = new Workbook(workbookPath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load workbook \"{workbookPath}\": {ex.Message}");
             return;
         }
 
-        try
+        // Iterate through each worksheet.
+        foreach (Worksheet worksheet in workbook.Worksheets)
         {
-            // Load the workbook.
-            Workbook workbook = new Workbook(filePath);
-
-            // Use the first worksheet.
-            Worksheet worksheet = workbook.Worksheets[0];
-
-            // Get the collection of shapes on the worksheet.
+            Console.WriteLine($"\nWorksheet: {worksheet.Name}");
             ShapeCollection shapes = worksheet.Shapes;
 
-            Console.WriteLine($"Worksheet \"{worksheet.Name}\" contains {shapes.Count} shape(s).");
-            Console.WriteLine();
+            if (shapes == null || shapes.Count == 0)
+            {
+                Console.WriteLine("  No shapes found on this worksheet.");
+                continue;
+            }
 
+            // List each shape.
             for (int i = 0; i < shapes.Count; i++)
             {
                 try
@@ -45,34 +90,30 @@ class Program
                     // Shape name (fallback if empty).
                     string shapeName = string.IsNullOrEmpty(shape.Name) ? $"Shape_{i}" : shape.Name;
 
-                    // Determine shape type using runtime type name (compatible with all versions).
+                    // Use the runtime type name as the shape type.
                     string shapeType = shape.GetType().Name;
 
-                    // Absolute position (zero‑based row/column indexes).
-                    int upperLeftRow = shape.UpperLeftRow;
-                    int upperLeftColumn = shape.UpperLeftColumn;
+                    // Absolute coordinates (row/column indices are zero‑based).
+                    int upperRow = shape.UpperLeftRow;
+                    int upperColumn = shape.UpperLeftColumn;
 
-                    // Size in pixels (cast to int for display).
-                    int widthPixels = (int)shape.Width;
-                    int heightPixels = (int)shape.Height;
+                    // Width and height in pixels.
+                    int width = (int)shape.Width;
+                    int height = (int)shape.Height;
 
-                    Console.WriteLine($"Shape {i + 1}:");
-                    Console.WriteLine($"  Name     : {shapeName}");
-                    Console.WriteLine($"  Type     : {shapeType}");
-                    Console.WriteLine($"  Position : Row {upperLeftRow}, Column {upperLeftColumn}");
-                    Console.WriteLine($"  Size     : Width {widthPixels}px, Height {heightPixels}px");
-                    Console.WriteLine();
+                    Console.WriteLine($"  Shape #{i + 1}");
+                    Console.WriteLine($"    Name      : {shapeName}");
+                    Console.WriteLine($"    Type      : {shapeType}");
+                    Console.WriteLine($"    Position  : Row {upperRow}, Column {upperColumn}");
+                    Console.WriteLine($"    Size (px) : Width = {width}, Height = {height}");
                 }
-                catch (Exception shapeEx)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing shape at index {i}: {shapeEx.Message}");
+                    Console.WriteLine($"  Error processing shape #{i + 1}: {ex.Message}");
                 }
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An exception occurred while processing the workbook:");
-            Console.WriteLine(ex.Message);
-        }
+
+        Console.WriteLine("\nShape enumeration completed.");
     }
 }

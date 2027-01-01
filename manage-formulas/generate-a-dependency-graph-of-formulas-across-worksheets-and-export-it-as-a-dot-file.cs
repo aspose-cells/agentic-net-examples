@@ -1,87 +1,137 @@
-// Title: Generate a cross‑worksheet formula dependency graph and export it to a GraphViz DOT file using Aspose.Cells for .NET (C#)
-// Common Searches: c# Aspose.Cells create formula dependency graph across multiple sheets | export Excel formula relationships to GraphViz DOT using Aspose.Cells | how to extract cell references from formulas in a workbook with Aspose.Cells | build directed graph of Excel formulas for visualization in C# | Aspose.Cells generate DOT file for formula dependency analysis
-// Tags: Aspose.Cells formula dependency extraction | cross‑worksheet cell reference graph | export formula graph to DOT format | C# GraphViz DOT generation from Excel | directed graph of Excel formulas
-
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Text;
 using Aspose.Cells;
 
 namespace FormulaDependencyGraph
 {
-    // The example loads an Excel workbook with Aspose.Cells, iterates all worksheets, identifies cells containing formulas, parses each formula with a regular expression to capture referenced cells (including sheet names), builds a set of nodes and directed edges representing source‑to‑target dependencies, and writes the resulting graph in GraphViz DOT syntax to a specified output file.
     class Program
     {
+        /// <summary>
+        /// Entry point of the application.
+        /// Expected arguments:
+        ///   1. Path to the source Excel workbook (required)
+        ///   2. Path to the output DOT file (optional, defaults to "formula_graph.dot" in the current directory)
+        /// </summary>
         static void Main(string[] args)
         {
-            // Input Excel file path
-            string inputPath = "input.xlsx";
-            // Output DOT file path
-            string outputPath = "dependency_graph.dot";
-
-            // Load the workbook using Aspose.Cells
-            Workbook workbook = new Workbook(inputPath);
-
-            // Containers for graph nodes and edges
-            HashSet<string> nodes = new HashSet<string>();
-            List<(string From, string To)> edges = new List<(string, string)>();
-
-            // Regular expression to capture cell references (with optional sheet name)
-            Regex refRegex = new Regex(@"(?:(?<sheet>[^!]+)!)?(?<cell>\$?[A-Z]+\$?\d+)", RegexOptions.Compiled);
-
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                // Iterate through all cells that contain formulas
-                foreach (Cell cell in sheet.Cells)
+                // Validate arguments
+                if (args.Length < 1)
                 {
-                    if (string.IsNullOrEmpty(cell.Formula))
-                        continue; // Skip non‑formula cells
+                    Console.WriteLine("Usage: FormulaDependencyGraph <input.xlsx> [output.dot]");
+                    return;
+                }
 
-                    // Full address of the formula cell (including sheet name)
-                    string target = $"{sheet.Name}!{cell.Name}";
-                    nodes.Add(target);
+                string inputPath = args[0];
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+                    return;
+                }
 
-                    // Find all cell references inside the formula
-                    foreach (Match match in refRegex.Matches(cell.Formula))
+                string outputPath = args.Length >= 2 ? args[1] : Path.Combine(Directory.GetCurrentDirectory(), "formula_graph.dot");
+
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Prepare collections for nodes and edges
+                var nodes = new HashSet<string>();
+                var edges = new HashSet<string>();
+
+                // Iterate through all worksheets
+                foreach (Worksheet sheet in workbook.Worksheets)
+                {
+                    string sheetName = sheet.Name;
+
+                    // Iterate through all cells in the worksheet
+                    foreach (Cell cell in sheet.Cells)
                     {
-                        string refSheet = match.Groups["sheet"].Success ? match.Groups["sheet"].Value : sheet.Name;
-                        string refCell = match.Groups["cell"].Value;
-                        string source = $"{refSheet}!{refCell}";
+                        // Process only cells that contain a formula
+                        if (!string.IsNullOrEmpty(cell.Formula))
+                        {
+                            string targetNode = $"{Escape(sheetName)}!{Escape(CellsHelper.CellIndexToName(cell.Row, cell.Column))}";
+                            nodes.Add(targetNode);
 
-                        nodes.Add(source);
-                        edges.Add((source, target));
+                            // Get the cells/ranges that this formula depends on
+                            ReferredAreaCollection precedents = cell.GetPrecedents();
+
+                            if (precedents != null)
+                            {
+                                foreach (ReferredArea area in precedents)
+                                {
+                                    // Determine the sheet where the precedent resides
+                                    string precedentSheet = string.IsNullOrEmpty(area.SheetName) ? sheetName : area.SheetName;
+
+                                    // Enumerate all cells inside the referred area
+                                    int startRow = area.StartRow;
+                                    int endRow = area.EndRow;
+                                    int startCol = area.StartColumn;
+                                    int endCol = area.EndColumn;
+
+                                    // If the area is not an explicit range (single cell), treat start==end
+                                    if (!area.IsArea)
+                                    {
+                                        endRow = startRow;
+                                        endCol = startCol;
+                                    }
+
+                                    for (int r = startRow; r <= endRow; r++)
+                                    {
+                                        for (int c = startCol; c <= endCol; c++)
+                                        {
+                                            string sourceNode = $"{Escape(precedentSheet)}!{Escape(CellsHelper.CellIndexToName(r, c))}";
+                                            nodes.Add(sourceNode);
+                                            edges.Add($"    \"{sourceNode}\" -> \"{targetNode}\";");
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-            }
 
-            // Write the graph in DOT format
-            using (StreamWriter writer = new StreamWriter(outputPath))
+                // Write the DOT file
+                using (var writer = new StreamWriter(outputPath, false, Encoding.UTF8))
+                {
+                    writer.WriteLine("digraph FormulaDependencyGraph {");
+                    writer.WriteLine("    rankdir=LR;"); // Left‑to‑right layout (optional)
+
+                    // Optionally declare nodes (not strictly required for DOT, but makes the file clearer)
+                    foreach (string node in nodes)
+                    {
+                        writer.WriteLine($"    \"{node}\";");
+                    }
+
+                    // Write edges
+                    foreach (string edge in edges)
+                    {
+                        writer.WriteLine(edge);
+                    }
+
+                    writer.WriteLine("}");
+                }
+
+                Console.WriteLine($"Dependency graph successfully written to \"{outputPath}\".");
+            }
+            catch (Exception ex)
             {
-                writer.WriteLine("digraph FormulaDependencyGraph {");
-                writer.WriteLine("    rankdir=LR;"); // optional layout direction
-
-                // Declare nodes (optional, DOT allows implicit node creation)
-                foreach (string node in nodes)
-                {
-                    // Escape double quotes in names
-                    string safeNode = node.Replace("\"", "\\\"");
-                    writer.WriteLine($"    \"{safeNode}\";");
-                }
-
-                // Declare edges
-                foreach (var edge in edges)
-                {
-                    string from = edge.From.Replace("\"", "\\\"");
-                    string to = edge.To.Replace("\"", "\\\"");
-                    writer.WriteLine($"    \"{from}\" -> \"{to}\";");
-                }
-
-                writer.WriteLine("}");
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
+        }
 
-            Console.WriteLine($"Dependency graph exported to '{outputPath}'.");
+        /// <summary>
+        /// Escapes double quotes and backslashes for DOT identifiers.
+        /// </summary>
+        private static string Escape(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+
+            return text.Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
     }
 }

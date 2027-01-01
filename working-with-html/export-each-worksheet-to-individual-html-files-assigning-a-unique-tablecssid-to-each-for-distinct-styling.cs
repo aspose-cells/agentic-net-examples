@@ -1,117 +1,120 @@
-// Title: Export each worksheet of an Excel workbook to separate HTML files with distinct TableCssId using Aspose.Cells for .NET
-// Common Searches: C# Aspose.Cells export individual worksheets to separate HTML files | How to set a unique TableCssId for each worksheet when saving as HTML with Aspose.Cells | Saving Excel sheets as separate HTML pages with custom table IDs in .NET | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly per sheet example | Sanitize worksheet names for HTML file output using Aspose.Cells
-// Tags: Aspose.Cells HTML export per worksheet | custom TableCssId for Aspose.Cells HTML tables | using HtmlSaveOptions to export single worksheet | worksheet name sanitization for file paths | C# generate multiple HTML files from Excel workbook
+// Title: Export each Excel worksheet to a separate HTML file with a unique TableCssId using Aspose.Cells for .NET
+// Common Searches: C# Aspose.Cells export individual worksheets to separate HTML files | how to assign a unique TableCssId for each worksheet when saving as HTML with Aspose.Cells | Aspose.Cells HtmlSaveOptions ExportActiveWorksheetOnly example in .NET | sanitize worksheet names for safe HTML file names using Aspose.Cells | generate distinct HTML table IDs per worksheet in a C# Aspose.Cells project
+// Tags: export worksheet to html Aspose.Cells | HtmlSaveOptions TableCssId configuration | ExportActiveWorksheetOnly option usage | filename sanitization for html output | unique html table id per worksheet
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
-// The sample loads an Excel workbook, creates an output folder, and iterates through all worksheets. For each sheet it configures HtmlSaveOptions with ExportActiveWorksheetOnly and a unique TableCssId derived from the sheet index and a sanitized name, then saves the sheet as an individual HTML file. Helper methods ensure valid file names and HTML IDs.
-class Program
+namespace ExportWorksheetsToHtml
 {
-    static void Main(string[] args)
+    // The sample loads an Excel workbook, loops through all worksheets, and saves each one as an individual HTML file. HtmlSaveOptions is configured to export only the active sheet and to assign a unique TableCssId based on the sheet index and a sanitized sheet name. Helper methods ensure file names and HTML IDs are valid, producing distinct HTML files that can be styled separately.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Input Excel file – change the path as needed.
-            string inputFile = "input.xlsx";
-
-            if (!File.Exists(inputFile))
+            // Validate input arguments
+            if (args.Length == 0)
             {
-                Console.WriteLine($"Error: The file '{inputFile}' does not exist.");
+                Console.WriteLine("Usage: ExportWorksheetsToHtml <excel-file-path>");
                 return;
             }
 
-            // Load the workbook.
-            Workbook workbook;
+            string excelPath = args[0];
+
+            if (!File.Exists(excelPath))
+            {
+                Console.WriteLine($"Error: The file \"{excelPath}\" does not exist.");
+                return;
+            }
+
             try
             {
-                workbook = new Workbook(inputFile);
+                // Load the workbook
+                Workbook workbook = new Workbook(excelPath);
+                int sheetCount = workbook.Worksheets.Count;
+
+                Console.WriteLine($"Workbook loaded successfully. Contains {sheetCount} worksheet(s).");
+
+                // Directory for output HTML files (same folder as the source file)
+                string outputDirectory = Path.GetDirectoryName(Path.GetFullPath(excelPath)) ?? Directory.GetCurrentDirectory();
+                string baseFileName = Path.GetFileNameWithoutExtension(excelPath);
+
+                for (int i = 0; i < sheetCount; i++)
+                {
+                    // Activate the current worksheet
+                    workbook.Worksheets.ActiveSheetIndex = i;
+                    Worksheet sheet = workbook.Worksheets[i];
+
+                    // Prepare HTML save options
+                    HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                    {
+                        // Export only the active worksheet
+                        ExportActiveWorksheetOnly = true,
+
+                        // Assign a unique TableCssId for distinct styling
+                        // The TableCssId is used as the id attribute of the <table> element in the generated HTML.
+                        TableCssId = $"tbl_{i}_{SanitizeId(sheet.Name)}",
+
+                        // Optional: make the HTML more presentation‑oriented
+                        PresentationPreference = true
+                    };
+
+                    // Build output file name
+                    string safeSheetName = SanitizeFileName(sheet.Name);
+                    string htmlFileName = $"{baseFileName}_{safeSheetName}.html";
+                    string htmlFullPath = Path.Combine(outputDirectory, htmlFileName);
+
+                    // Save the active worksheet as HTML
+                    workbook.Save(htmlFullPath, htmlOptions);
+
+                    Console.WriteLine($"Worksheet \"{sheet.Name}\" exported to \"{htmlFullPath}\" with TableCssId=\"{htmlOptions.TableCssId}\".");
+                }
+
+                Console.WriteLine("All worksheets have been exported successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load workbook: {ex.Message}");
-                return;
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
+        }
 
-            // Directory where HTML files will be saved.
-            string outputDir = Path.Combine(Path.GetDirectoryName(inputFile) ?? "", "HtmlSheets");
-            try
+        private static string SanitizeFileName(string name)
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                Directory.CreateDirectory(outputDir);
+                name = name.Replace(c, '_');
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to create output directory: {ex.Message}");
-                return;
-            }
+            return name;
+        }
 
-            // Iterate through each worksheet and export it to a separate HTML file.
-            for (int i = 0; i < workbook.Worksheets.Count; i++)
+        /// <summary>
+        /// Removes characters that are illegal in HTML id attributes.
+        /// </summary>
+        private static string SanitizeId(string id)
+        {
+            // HTML id must start with a letter and can contain letters, digits, hyphens, underscores, colons, and periods.
+            // Replace any disallowed character with an underscore.
+            char[] result = new char[id.Length];
+            for (int i = 0; i < id.Length; i++)
             {
-                Worksheet sheet = workbook.Worksheets[i];
-                string sheetName = sheet.Name;
-
-                // Create HTML save options.
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                char ch = id[i];
+                if (i == 0 && !char.IsLetter(ch))
                 {
-                    // Export only the current worksheet.
-                    ExportActiveWorksheetOnly = true,
-
-                    // Assign a unique CSS id to the generated HTML table.
-                    TableCssId = $"tbl_{i}_{SanitizeId(sheetName)}"
-                };
-
-                // Build the output file name.
-                string safeSheetName = SanitizeFileName(sheetName);
-                string outputFile = Path.Combine(outputDir,
-                    $"{Path.GetFileNameWithoutExtension(inputFile)}_{safeSheetName}.html");
-
-                try
-                {
-                    // Save the current worksheet as HTML.
-                    workbook.Save(outputFile, htmlOptions);
-                    Console.WriteLine($"Worksheet '{sheetName}' exported to '{outputFile}'.");
+                    result[i] = '_';
                 }
-                catch (Exception ex)
+                else if (char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' || ch == ':' || ch == '.')
                 {
-                    Console.WriteLine($"Failed to export worksheet '{sheetName}': {ex.Message}");
+                    result[i] = ch;
+                }
+                else
+                {
+                    result[i] = '_';
                 }
             }
-
-            Console.WriteLine("Export completed.");
+            return new string(result);
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
-    }
-
-    // Replace invalid filename characters with underscores.
-    private static string SanitizeFileName(string name)
-    {
-        foreach (char c in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(c, '_');
-        }
-        return name;
-    }
-
-    // Ensure HTML id is valid: start with a letter, contain only allowed characters.
-    private static string SanitizeId(string id)
-    {
-        // Allowed characters: letters, digits, hyphen, underscore, colon, period.
-        // Replace any other character with an underscore.
-        string pattern = @"[^A-Za-z0-9\-\_:\.]";
-        string result = Regex.Replace(id, pattern, "_");
-
-        // Ensure it does not start with a digit.
-        if (result.Length > 0 && char.IsDigit(result, 0))
-        {
-            result = "_" + result;
-        }
-        return result;
     }
 }

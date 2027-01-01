@@ -1,22 +1,75 @@
-// Title: Hide the first worksheet tab and export the workbook to a new file with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells hide first worksheet tab C# and save as new workbook | set worksheet IsVisible false and export workbook using Aspose.Cells .NET | how to make a worksheet tab invisible before saving with Aspose.Cells | C# code to hide a sheet tab and create a copy of the workbook | Aspose.Cells hide worksheet tab then save to different file name
-// Tags: worksheet tab visibility control Aspose.Cells | hide initial worksheet Aspose.Cells C# | export workbook with hidden sheet Aspose.Cells | save workbook to new file after visibility change Aspose.Cells | IsVisible property usage Aspose.Cells
-
+using System;
+using System.IO;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file, sets the first worksheet’s IsVisible property to false to hide its tab, and then saves the workbook as a new XLSX file.
-class Program
+namespace AsposeCellsWorksheetVisibility
 {
-    static void Main()
+    class Program
     {
-        // Load the existing spreadsheet
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            // Determine input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "output.xlsx";
 
-        // Make the first worksheet tab invisible
-        Worksheet firstSheet = workbook.Worksheets[0];
-        firstSheet.IsVisible = false;
+            try
+            {
+                // Ensure the input file exists; if not, create a simple workbook for demonstration
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a sample workbook.");
+                    CreateSampleWorkbook(inputPath);
+                }
 
-        // Export to a new file
-        workbook.Save("output.xlsx");
+                // Load the workbook
+                Workbook workbook = new Workbook(inputPath);
+
+                // Verify that the workbook contains at least one worksheet
+                if (workbook.Worksheets.Count == 0)
+                {
+                    throw new InvalidOperationException("The workbook does not contain any worksheets.");
+                }
+
+                // Set the first worksheet (index 0) to invisible
+                Worksheet firstSheet = workbook.Worksheets[0];
+                firstSheet.IsVisible = false;
+                Console.WriteLine($"Worksheet \"{firstSheet.Name}\" visibility set to false.");
+
+                // Save the modified workbook to the output file
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("An error occurred:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
+        }
+
+        /// <summary>
+        /// Creates a simple workbook with three worksheets and saves it to the specified path.
+        /// </summary>
+        /// <param name="path">File path where the workbook will be saved.</param>
+        private static void CreateSampleWorkbook(string path)
+        {
+            Workbook wb = new Workbook();
+
+            // First sheet (will be hidden later)
+            Worksheet sheet1 = wb.Worksheets[0];
+            sheet1.Name = "Sheet1";
+            sheet1.Cells["A1"].PutValue("Visible data on Sheet1");
+
+            // Second sheet
+            Worksheet sheet2 = wb.Worksheets.Add("Sheet2");
+            sheet2.Cells["A1"].PutValue("Data on Sheet2");
+
+            // Third sheet
+            Worksheet sheet3 = wb.Worksheets.Add("Sheet3");
+            sheet3.Cells["A1"].PutValue("Data on Sheet3");
+
+            wb.Save(path, SaveFormat.Xlsx);
+            Console.WriteLine($"Sample workbook created at \"{path}\".");
+        }
     }
 }

@@ -1,38 +1,82 @@
-// Title: Set worksheet print resolution to 300 DPI using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set worksheet print resolution to 300 DPI | How to configure high‑resolution printing for an Excel worksheet with Aspose.Cells | C# example for 300 DPI Excel output using Aspose.Cells page setup | Set Excel worksheet DPI in .NET with Aspose.Cells API
-// Tags: Aspose.Cells worksheet print DPI configuration | C# set Excel print resolution Aspose.Cells | high‑resolution worksheet printing .NET | Aspose.Cells page setup zoom placeholder DPI | 300 DPI Excel output Aspose.Cells
-
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample creates a new Workbook, accesses the first Worksheet, and assigns PageSetup.Zoom = 100 as a placeholder because the PrintResolution property is not available in the current Aspose.Cells API. The workbook is then saved as Output.xlsx.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // -----------------------------------------------------------------
+            // 1. Load an existing workbook or create a new one with sample data.
+            // -----------------------------------------------------------------
+            const string inputPath = "input.xlsx";
+            Workbook workbook;
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+            if (System.IO.File.Exists(inputPath))
+            {
+                workbook = new Workbook(inputPath);
+                Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+            }
+            else
+            {
+                workbook = new Workbook();
+                Worksheet ws = workbook.Worksheets[0];
+                ws.Name = "SampleSheet";
+                ws.Cells["A1"].PutValue("High‑DPI Print Test");
+                ws.Cells["A2"].PutValue(DateTime.Now);
+                ws.Cells["B1"].PutValue("Value");
+                ws.Cells["B2"].PutValue(12345);
+                Console.WriteLine("Created a new workbook with sample data.");
+            }
 
-            // The PrintResolution property is not available in the current Aspose.Cells API.
-            // As an example, set the page zoom to 100% (default) to ensure normal scaling.
-            worksheet.PageSetup.Zoom = 100;
+            // ---------------------------------------------------------------
+            // 2. Configure print (render) resolution to 300 DPI.
+            //    The HorizontalResolution and VerticalResolution properties of
+            //    ImageOrPrintOptions control the DPI for image rendering.
+            // ---------------------------------------------------------------
+            ImageOrPrintOptions printOptions = new ImageOrPrintOptions
+            {
+                // Set both axes to 300 DPI for high‑quality output.
+                HorizontalResolution = 300,
+                VerticalResolution   = 300,
 
-            // Define the output file path
-            string outputPath = "Output.xlsx";
+                // Render to PNG (lossless) so the DPI setting is preserved.
+                ImageType = Aspose.Cells.Drawing.ImageType.Png
+            };
 
-            // Save the workbook
+            // ---------------------------------------------------------------
+            // 3. Render each worksheet to image files using the 300‑DPI options.
+            // ---------------------------------------------------------------
+            for (int sheetIndex = 0; sheetIndex < workbook.Worksheets.Count; sheetIndex++)
+            {
+                Worksheet sheet = workbook.Worksheets[sheetIndex];
+                SheetRender renderer = new SheetRender(sheet, printOptions);
+
+                for (int page = 0; page < renderer.PageCount; page++)
+                {
+                    string outFile = $"Sheet{sheetIndex + 1}_Page{page + 1}_300dpi.png";
+                    renderer.ToImage(page, outFile);
+                    Console.WriteLine($"Saved \"{outFile}\" (300 DPI).");
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // 4. (Optional) Save the workbook itself to verify that the source
+            //    file remains unchanged apart from any modifications you may have
+            //    performed.
+            // ---------------------------------------------------------------
+            const string outputPath = "output.xlsx";
             workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {Path.GetFullPath(outputPath)}");
+            Console.WriteLine($"Workbook saved as \"{outputPath}\".");
+
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine("An error occurred:");
+            Console.WriteLine(ex.Message);
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,68 +1,91 @@
-// Title: How to upgrade encryption of a password‑protected Excel workbook to AES‑256 using Aspose.Cells for .NET
-// Common Searches: c# upgrade encryption of existing encrypted xlsx to AES256 with Aspose.Cells | load password protected workbook and re‑save with stronger encryption using Aspose.Cells .NET | change encryption algorithm of an encrypted Excel file programmatically in C# | Aspose.Cells reapply password to enable default AES256 encryption | verify upgraded encryption of Excel file after saving with Aspose.Cells
-// Tags: enhance workbook security Aspose.Cells | reapply password to trigger AES256 | load encrypted XLSX with LoadOptions | save workbook with OoxmlSaveOptions encryption | verify encryption by reloading workbook
+// Title: Upgrade a password‑protected Excel workbook to AES‑256 encryption and save it with Aspose.Cells for .NET (C#)
+// Common Searches: C# code to change the password of an encrypted .xlsx file using Aspose.Cells | how to re‑encrypt an existing Excel workbook with stronger AES256 algorithm in .NET | load an encrypted workbook with Aspose.Cells and save it with a new password | upgrade Excel file encryption from default to AES‑256 using Aspose.Cells for C# | verify upgraded workbook encryption after saving with Aspose.Cells
+// Tags: upgrade Excel workbook encryption Aspose.Cells | apply AES256 password protection C# | re‑save encrypted XLSX with new password Aspose.Cells | set workbook.Settings.Password Aspose.Cells | verify workbook encryption after save .NET
 
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
 namespace UpgradeWorkbookEncryption
 {
-    // The example loads an AES‑encrypted XLSX file using LoadOptions with the original password, reassigns the same password to invoke Aspose.Cells' default AES‑256 encryption, saves the workbook with OoxmlSaveOptions, and then reloads the saved file to confirm that the stronger encryption has been applied.
+    // The example checks that the source file exists, loads the password‑protected XLSX using LoadOptions, assigns a new password (which triggers Aspose.Cells to use AES‑256 encryption), disables default encryption, saves the workbook to a new file, and finally reloads the output to confirm the upgraded encryption works.
     class Program
     {
         static void Main(string[] args)
         {
+            // Paths to the input (encrypted) and output (re‑encrypted) workbooks.
             const string inputPath = "encrypted_input.xlsx";
-            const string outputPath = "encrypted_upgraded.xlsx";
-            const string password = "myPassword";
+            const string outputPath = "upgraded_encryption_output.xlsx";
+
+            // Password required to open the existing encrypted workbook.
+            const string currentPassword = "oldPassword";
+
+            // Password for the upgraded workbook (can be the same or new).
+            const string newPassword = "newStrongPassword";
 
             try
             {
-                // Verify that the input file exists
+                // -----------------------------------------------------------------
+                // 1. Verify input file exists.
+                // -----------------------------------------------------------------
                 if (!File.Exists(inputPath))
                 {
                     Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
-                // Load the encrypted workbook using the provided password
-                var loadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
-                Console.WriteLine($"Loading workbook \"{inputPath}\" with password...");
-                var workbook = new Workbook(inputPath, loadOptions);
-                Console.WriteLine($"Workbook loaded. IsEncrypted: {workbook.Settings.IsEncrypted}");
-
-                // Re‑apply the password (this will use the default encryption algorithm, which is AES256 in recent versions)
-                workbook.Settings.Password = password;
-
-                // Ensure the output directory exists
-                var outputDir = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // -----------------------------------------------------------------
+                // 2. Load the encrypted workbook using the current password.
+                // -----------------------------------------------------------------
+                var loadOptions = new LoadOptions(LoadFormat.Xlsx)
                 {
-                    Directory.CreateDirectory(outputDir);
-                }
-
-                // Save options – only need to set CreateDirectory; password and algorithm are handled via WorkbookSettings
-                var saveOptions = new OoxmlSaveOptions(SaveFormat.Xlsx)
-                {
-                    CreateDirectory = true
+                    Password = currentPassword
                 };
 
-                Console.WriteLine($"Saving workbook to \"{outputPath}\" with upgraded encryption...");
-                workbook.Save(outputPath, saveOptions);
+                Console.WriteLine($"Loading workbook \"{inputPath}\" with password \"{currentPassword}\"...");
+                var workbook = new Workbook(inputPath, loadOptions);
 
-                // Verify that the upgraded file can be opened with the same password
-                var verifyLoadOptions = new LoadOptions(LoadFormat.Xlsx) { Password = password };
+                Console.WriteLine($"Workbook loaded. IsEncrypted = {workbook.Settings.IsEncrypted}");
+
+                // -----------------------------------------------------------------
+                // 3. Upgrade encryption by setting a new password.
+                //    Aspose.Cells automatically uses a strong algorithm (AES256) when a password is set.
+                // -----------------------------------------------------------------
+                workbook.Settings.Password = newPassword;               // Set (or reset) the password.
+                workbook.Settings.IsDefaultEncrypted = false;           // Ensure default encryption is not used.
+
+                Console.WriteLine("Encryption upgraded (new password applied).");
+
+                // -----------------------------------------------------------------
+                // 4. Save the workbook with the new encryption settings.
+                // -----------------------------------------------------------------
+                Console.WriteLine($"Saving upgraded workbook to \"{outputPath}\"...");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+
+                // -----------------------------------------------------------------
+                // 5. Verify the saved file can be opened with the new password.
+                // -----------------------------------------------------------------
+                if (!File.Exists(outputPath))
+                {
+                    Console.WriteLine($"Failed to create output file: {outputPath}");
+                    return;
+                }
+
+                var verifyLoadOptions = new LoadOptions(LoadFormat.Xlsx)
+                {
+                    Password = newPassword
+                };
+
                 var verifyWorkbook = new Workbook(outputPath, verifyLoadOptions);
-                Console.WriteLine($"Verification load succeeded. IsEncrypted: {verifyWorkbook.Settings.IsEncrypted}");
-
+                Console.WriteLine($"Verification load successful. IsEncrypted = {verifyWorkbook.Settings.IsEncrypted}");
                 Console.WriteLine("Encryption upgrade completed successfully.");
             }
             catch (Exception ex)
             {
+                // Report any errors (file not found, wrong password, I/O error, etc.).
                 Console.WriteLine("An error occurred during the encryption upgrade process:");
                 Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
     }

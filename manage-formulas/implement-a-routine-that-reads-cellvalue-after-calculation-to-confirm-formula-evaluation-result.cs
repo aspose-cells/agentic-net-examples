@@ -1,34 +1,67 @@
-// Title: Read a calculated cell value after evaluating formulas with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# get value of cell after workbook.CalculateFormula | How to retrieve evaluated result of an Excel formula using Aspose.Cells .NET | Read formula output from a specific cell after calculation in Aspose.Cells | C# Aspose.Cells example to display calculated cell value | Access cell.Value after calling CalculateFormula in Aspose.Cells
-// Tags: calculate formulas then read cell value Aspose.Cells | retrieve evaluated cell result .NET | Aspose.Cells workbook.CalculateFormula example | read cell.Value after formula evaluation C# | access evaluated Excel cell using Aspose.Cells
-
 using System;
 using Aspose.Cells;
 
-// The example loads an Excel workbook, forces all formulas to be calculated with workbook.CalculateFormula(), accesses a target cell (e.g., A1), reads its evaluated Value property, and writes the result to the console.
-class Program
+namespace AsposeCellsFormulaCheck
 {
-    static void Main()
+    class Program
     {
-        // Load an existing workbook (replace with your actual file path)
-        Workbook workbook = new Workbook("input.xlsx");
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-        // Ensure all formulas in the workbook are calculated
-        workbook.CalculateFormula();
+                // Populate some data in column A (A1:A3)
+                worksheet.Cells["A1"].PutValue(10);
+                worksheet.Cells["A2"].PutValue(20);
+                worksheet.Cells["A3"].PutValue(30);
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // Set a formula in B2 to sum the values in A1:A3
+                Cell formulaCell = worksheet.Cells["B2"];
+                formulaCell.Formula = "=SUM(A1:A3)";
 
-        // Specify the cell you want to check (e.g., A1)
-        Cell targetCell = sheet.Cells["A1"];
+                // Before calculation, the cell's Value will be the formula string
+                Console.WriteLine("Before calculation:");
+                Console.WriteLine($"Cell B2 Formula: {formulaCell.Formula}");
+                Console.WriteLine($"Cell B2 Value (raw): {formulaCell.Value ?? "null"}");
 
-        // Read the evaluated value after calculation
-        object evaluatedValue = targetCell.Value;
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
 
-        // Output the result to the console
-        Console.WriteLine($"Value of {targetCell.Name} after calculation: {evaluatedValue}");
+                // After calculation, read the evaluated value
+                Console.WriteLine("\nAfter calculation:");
+                // The Value property returns an object; we can cast or use ToString()
+                object evaluatedValue = formulaCell.Value;
+                Console.WriteLine($"Cell B2 Evaluated Value (object): {evaluatedValue}");
+                // For convenience, also display as string and numeric types if possible
+                Console.WriteLine($"Cell B2 StringValue: {formulaCell.StringValue}");
+                Console.WriteLine($"Cell B2 DoubleValue: {formulaCell.DoubleValue}");
 
-        // (Optional) Save the workbook if you made any changes
-        // workbook.Save("output.xlsx");
+                // Verify that the result matches the expected sum (10+20+30 = 60)
+                double expected = 60.0;
+                if (Math.Abs(formulaCell.DoubleValue - expected) < 1e-9)
+                {
+                    Console.WriteLine("\nFormula evaluation confirmed: result is correct.");
+                }
+                else
+                {
+                    Console.WriteLine($"\nFormula evaluation mismatch: expected {expected}, got {formulaCell.DoubleValue}");
+                }
+
+                // Optionally, save the workbook to inspect the result manually
+                string outputPath = "FormulaCheckResult.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"\nWorkbook saved to: {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                // Output any unexpected errors; do not hide failures
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+        }
     }
 }

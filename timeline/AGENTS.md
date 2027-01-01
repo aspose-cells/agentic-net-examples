@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Timelines Agent
 category: timeline
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for creating, accessing, positioning, styling, connecting, removing, and rendering Excel PivotTable timelines based on date fields
 primary_apis: [Worksheet.Timelines, TimelineCollection.Add, Timeline, PivotTable]
 search_intents: [create Excel timeline in C#, add timeline to PivotTable, filter PivotTable by date, remove Excel timeline]
 related_categories: [../pivot-table/, ../slicer/, ../working-with-pdf/, ../working-with-charts/]
+package_version: 26.11.0
+file_count: 23
 ---
 
 # Aspose.Cells Timelines Agent Instructions
@@ -316,3 +318,9 @@ Interpret one developer intent
 
 A `timeline` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **23** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `timeline` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Drawing`, `Aspose.Cells.Pivot`, `Aspose.Cells.Timelines`, `System`, `System.IO`, `System.Drawing`, `System.Collections.Generic`, `System.Text.Json`. Import only the namespaces required by the selected source file.

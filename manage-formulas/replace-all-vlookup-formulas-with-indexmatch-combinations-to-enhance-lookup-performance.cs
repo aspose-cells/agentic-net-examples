@@ -1,86 +1,131 @@
-// Title: Convert VLOOKUP formulas to INDEX‑MATCH in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: c# Aspose.Cells replace VLOOKUP with INDEX MATCH in an existing workbook | programmatically change VLOOKUP formulas to INDEX-MATCH using Aspose.Cells | batch convert VLOOKUP to INDEX MATCH in Excel files with C# | how to update Excel formulas from VLOOKUP to INDEX-MATCH with Aspose.Cells | regex based VLOOKUP to INDEX-MATCH transformation in C#
-// Tags: replace VLOOKUP with INDEX-MATCH Aspose.Cells | batch formula transformation C# Excel | regex formula conversion Aspose.Cells | optimize lookup performance Excel C# | programmatic workbook formula update | Aspose.Cells formula manipulation
-
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's used range, detects cells containing VLOOKUP formulas, uses a regular expression to extract the arguments, and replaces each VLOOKUP with an equivalent INDEX‑MATCH expression before saving the updated file.
-class VlookupToIndexMatchConverter
+class Program
 {
-    static void Main()
+    /// <summary>
+    /// Entry point of the program.
+    /// Expects two command‑line arguments:
+    /// 1. Path to the source Excel file.
+    /// 2. Path where the modified Excel file will be saved.
+    /// </summary>
+    static void Main(string[] args)
     {
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: Program.exe <input.xlsx> <output.xlsx>");
+            return;
+        }
+
+        string inputPath = args[0];
+        string outputPath = args[1];
+
+        if (!File.Exists(inputPath))
+        {
+            Console.WriteLine($"Error: Input file \"{inputPath}\" does not exist.");
+            return;
+        }
+
         try
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists before loading
-            if (!File.Exists(inputPath))
-            {
-                Console.WriteLine($"Input file '{inputPath}' not found.");
-                return;
-            }
-
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath); // {LoadWorkbook}
+            Workbook workbook = new Workbook(inputPath);
 
-            // Regex to capture VLOOKUP arguments
-            Regex vlookupRegex = new Regex(
-                @"VLOOKUP\s*\(\s*(?<lookup>[^,]+)\s*,\s*(?<table>[^,]+)\s*,\s*(?<col>\d+)\s*(?:,\s*(?<range>[^)]+))?\s*\)",
-                RegexOptions.IgnoreCase);
+            // Replace VLOOKUP formulas with INDEX‑MATCH equivalents
+            ReplaceVlookupWithIndexMatch(workbook);
 
-            // Iterate through all worksheets
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Save the modified workbook
+            workbook.Save(outputPath);
+            Console.WriteLine($"Successfully saved the updated workbook to \"{outputPath}\".");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while processing the workbook:");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Scans all worksheets and cells in the given workbook, finds formulas that start with VLOOKUP,
+    /// and replaces them with an equivalent INDEX‑MATCH formula.
+    /// </summary>
+    /// <param name="workbook">The workbook to process.</param>
+    private static void ReplaceVlookupWithIndexMatch(Workbook workbook)
+    {
+        foreach (Worksheet sheet in workbook.Worksheets)
+        {
+            // Determine the used range to avoid iterating over the entire sheet
+            int maxRow = sheet.Cells.MaxDataRow;
+            int maxCol = sheet.Cells.MaxDataColumn;
+
+            for (int row = 0; row <= maxRow; row++)
             {
-                // Get the used range (as Aspose.Cells.Range object)
-                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
-                if (usedRange == null || usedRange.RowCount == 0 || usedRange.ColumnCount == 0)
-                    continue; // Skip empty sheets
-
-                int startRow = usedRange.FirstRow;
-                int endRow = usedRange.FirstRow + usedRange.RowCount - 1;
-                int startCol = usedRange.FirstColumn;
-                int endCol = usedRange.FirstColumn + usedRange.ColumnCount - 1;
-
-                // Iterate through each cell in the used range
-                for (int row = startRow; row <= endRow; row++)
+                for (int col = 0; col <= maxCol; col++)
                 {
-                    for (int col = startCol; col <= endCol; col++)
+                    Cell cell = sheet.Cells[row, col];
+                    if (cell == null || string.IsNullOrEmpty(cell.Formula))
+                        continue;
+
+                    string formula = cell.Formula.Trim();
+
+                    // Check for VLOOKUP (case‑insensitive) at the start of the formula
+                    if (formula.StartsWith("=VLOOKUP", StringComparison.OrdinalIgnoreCase))
                     {
-                        Cell cell = sheet.Cells[row, col];
-
-                        // Process only cells that contain a VLOOKUP formula
-                        if (cell.IsFormula && cell.Formula.Contains("VLOOKUP", StringComparison.OrdinalIgnoreCase))
+                        string newFormula = ConvertVlookupToIndexMatch(formula);
+                        if (!string.IsNullOrEmpty(newFormula))
                         {
-                            string originalFormula = cell.Formula;
-
-                            // Replace VLOOKUP with INDEX-MATCH
-                            string newFormula = vlookupRegex.Replace(originalFormula, match =>
-                            {
-                                string lookup = match.Groups["lookup"].Value.Trim();
-                                string table = match.Groups["table"].Value.Trim();
-                                string colIndex = match.Groups["col"].Value.Trim();
-
-                                // Construct INDEX-MATCH formula (exact match)
-                                return $"INDEX({table}, MATCH({lookup}, INDEX({table},0,1), 0), {colIndex})";
-                            });
-
+                            Console.WriteLine($"Replacing formula in {sheet.Name}!{cell.Name}:");
+                            Console.WriteLine($"  Old: {formula}");
+                            Console.WriteLine($"  New: {newFormula}");
                             cell.Formula = newFormula;
                         }
                     }
                 }
             }
+        }
+    }
 
-            // Save the modified workbook
-            workbook.Save(outputPath); // {SaveWorkbook}
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
-        }
+    /// <summary>
+    /// Converts a VLOOKUP formula string to an INDEX‑MATCH formula string.
+    /// Supports the standard four‑argument VLOOKUP syntax.
+    /// If the formula cannot be parsed, returns null.
+    /// </summary>
+    /// <param name="vlookupFormula">The original VLOOKUP formula (including leading '=')</param>
+    /// <returns>Equivalent INDEX‑MATCH formula or null if conversion fails.</returns>
+    private static string ConvertVlookupToIndexMatch(string vlookupFormula)
+    {
+        // Remove the leading '=' and the function name
+        // Expected format: =VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])
+        int startParen = vlookupFormula.IndexOf('(');
+        int endParen = vlookupFormula.LastIndexOf(')');
+        if (startParen < 0 || endParen < 0 || endParen <= startParen)
+            return null; // malformed
+
+        string argsContent = vlookupFormula.Substring(startParen + 1, endParen - startParen - 1);
+        // Split arguments by commas – VLOOKUP arguments never contain commas themselves
+        string[] args = argsContent.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+        if (args.Length < 3 || args.Length > 4)
+            return null; // unsupported number of arguments
+
+        // Trim whitespace from each argument
+        for (int i = 0; i < args.Length; i++)
+            args[i] = args[i].Trim();
+
+        string lookupValue = args[0];
+        string tableArray = args[1];
+        string colIndexNum = args[2];
+        string rangeLookup = args.Length == 4 ? args[3] : "FALSE";
+
+        // Determine match_type for MATCH based on range_lookup
+        // FALSE (exact) -> 0, TRUE (approx) -> 1
+        string matchType = (rangeLookup.Equals("TRUE", StringComparison.OrdinalIgnoreCase) ||
+                            rangeLookup.Equals("1")) ? "1" : "0";
+
+        // Build INDEX‑MATCH formula:
+        // =INDEX(tableArray, MATCH(lookupValue, INDEX(tableArray,0,1), matchType), colIndexNum)
+        string indexMatchFormula = $"=INDEX({tableArray}, MATCH({lookupValue}, INDEX({tableArray},0,1), {matchType}), {colIndexNum})";
+
+        return indexMatchFormula;
     }
 }

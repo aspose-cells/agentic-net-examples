@@ -1,71 +1,207 @@
-// Title: How to replace themed cell colors with explicit RGB values in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# how to strip theme formatting from Excel cells while preserving colors | convert Excel theme-based cell colors to fixed RGB values using Aspose.Cells .NET | programmatically write explicit foreground and background colors to each cell in a workbook with Aspose.Cells | iterate over all worksheets and cells to resolve theme colors in Aspose.Cells | save an XLSX file without any theme references using Aspose.Cells for .NET
-// Tags: resolve theme colors to RGB Aspose.Cells | explicit cell style color assignment C# | remove workbook theme references programmatically | iterate worksheets cells set style colors | workaround missing IsThemeEnabled property
-
 using System;
+using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsThemeResolver
+namespace ThemeConversionDemo
 {
-    // The example loads an XLSX file with Aspose.Cells, walks through every worksheet and cell, reads each cell’s resolved ForegroundColor and BackgroundColor, reassigns those same RGB values back to the style, thereby removing any theme dependencies, and saves the workbook as a new file.
     class Program
     {
         static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            // Paths – adjust as needed
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
 
             try
             {
-                // Verify that the input workbook exists to avoid FileNotFoundException
-                if (!File.Exists(inputPath))
-                {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-                    return;
-                }
-
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
 
-                // NOTE: In recent Aspose.Cells versions the IsThemeEnabled property has been removed.
-                // The following loop forces the resolved RGB values to be written back to each cell,
-                // effectively eliminating any theme references without needing to toggle the theme flag.
+                // -----------------------------------------------------------------
+                // 1. Preserve the original theme colors (so we can restore later)
+                // -----------------------------------------------------------------
+                var originalThemeColors = new Dictionary<ThemeColorType, Color>();
+                foreach (ThemeColorType type in Enum.GetValues(typeof(ThemeColorType)))
+                {
+                    // Some ThemeColorType values are not used in a theme; GetThemeColor will still return a Color.
+                    originalThemeColors[type] = workbook.GetThemeColor(type);
+                }
 
-                // Iterate through all worksheets and cells to make the resolved colors explicit
+                // -----------------------------------------------------------------
+                // 2. Disable the theme by converting all themed formatting to explicit colors
+                // -----------------------------------------------------------------
                 foreach (Worksheet sheet in workbook.Worksheets)
                 {
                     Cells cells = sheet.Cells;
+
+                    // Iterate through all used cells only for performance
                     foreach (Cell cell in cells)
                     {
-                        // Get the current style
+                        // Retrieve the current style of the cell
                         Style style = cell.GetStyle();
+                        bool styleChanged = false;
 
-                        // Retrieve the resolved foreground and background colors
-                        Color foreColor = style.ForegroundColor;
-                        Color backColor = style.BackgroundColor;
+                        // ----- Font Theme Color -----
+                        // Font.ThemeColor is a ThemeColor object when the font color is theme‑based.
+                        if (style.Font.ThemeColor != null)
+                        {
+                            ThemeColor fontTheme = style.Font.ThemeColor;
+                            Color explicitColor = ApplyTint(workbook.GetThemeColor(fontTheme.ColorType), fontTheme.Tint);
+                            style.Font.Color = explicitColor;
+                            style.Font.ThemeColor = null; // Remove theme reference
+                            styleChanged = true;
+                        }
 
-                        // Re‑assign the same colors to the style.
-                        // This writes the explicit RGB values into the cell style,
-                        // removing any theme reference.
-                        style.ForegroundColor = foreColor;
-                        style.BackgroundColor = backColor;
+                        // ----- Foreground Theme Color (for patterns, borders, etc.) -----
+                        if (style.ForegroundThemeColor != null)
+                        {
+                            ThemeColor fgTheme = style.ForegroundThemeColor;
+                            Color explicitColor = ApplyTint(workbook.GetThemeColor(fgTheme.ColorType), fgTheme.Tint);
+                            style.ForegroundColor = explicitColor;
+                            style.ForegroundThemeColor = null;
+                            styleChanged = true;
+                        }
 
-                        // Apply the updated style back to the cell
-                        cell.SetStyle(style);
+                        // ----- Background Theme Color -----
+                        if (style.BackgroundThemeColor != null)
+                        {
+                            ThemeColor bgTheme = style.BackgroundThemeColor;
+                            Color explicitColor = ApplyTint(workbook.GetThemeColor(bgTheme.ColorType), bgTheme.Tint);
+                            style.BackgroundColor = explicitColor;
+                            style.BackgroundThemeColor = null;
+                            styleChanged = true;
+                        }
+
+                        // If any change was made, write the style back to the cell
+                        if (styleChanged)
+                        {
+                            cell.SetStyle(style);
+                        }
                     }
                 }
 
+                // -----------------------------------------------------------------
+                // 3. Re‑enable the original theme (restore the theme colors)
+                // -----------------------------------------------------------------
+                foreach (var kvp in originalThemeColors)
+                {
+                    workbook.SetThemeColor(kvp.Key, kvp.Value);
+                }
+
                 // Save the modified workbook
-                workbook.Save(outputPath);
-                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook processed successfully. Saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                // Catch any unexpected errors to prevent the application from crashing
-                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// Applies the tint value to a base color.
+        /// Aspose.Cells does not expose a direct method for tinting, so this helper
+        /// approximates the effect using the standard Excel tint algorithm.
+        /// </summary>
+        /// <param name="baseColor">The original theme color.</param>
+        /// <param name="tint">Tint value ranging from -1.0 (darken) to 1.0 (lighten).</param>
+        /// <returns>A new Color with the tint applied.</returns>
+        private static Color ApplyTint(Color baseColor, double tint)
+        {
+            // If tint is zero, return the original color.
+            if (Math.Abs(tint) < 0.0001)
+                return baseColor;
+
+            // Convert to HSL, apply tint, then convert back.
+            // This is a simplified approximation.
+            double h, s, l;
+            RgbToHsl(baseColor, out h, out s, out l);
+
+            if (tint > 0)
+            {
+                // Lighten
+                l += (1 - l) * tint;
+            }
+            else
+            {
+                // Darken
+                l *= (1 + tint);
+            }
+
+            l = Math.Max(0, Math.Min(1, l));
+            return HslToRgb(h, s, l);
+        }
+
+        private static void RgbToHsl(Color color, out double h, out double s, out double l)
+        {
+            double r = color.R / 255.0;
+            double g = color.G / 255.0;
+            double b = color.B / 255.0;
+
+            double max = Math.Max(r, Math.Max(g, b));
+            double min = Math.Min(r, Math.Min(g, b));
+
+            h = s = l = (max + min) / 2.0;
+
+            if (Math.Abs(max - min) < 0.0001)
+            {
+                h = s = 0; // achromatic
+            }
+            else
+            {
+                double d = max - min;
+                s = l > 0.5 ? d / (2.0 - max - min) : d / (max + min);
+
+                if (max == r)
+                {
+                    h = (g - b) / d + (g < b ? 6 : 0);
+                }
+                else if (max == g)
+                {
+                    h = (b - r) / d + 2;
+                }
+                else // max == b
+                {
+                    h = (r - g) / d + 4;
+                }
+
+                h /= 6.0;
+            }
+        }
+
+        private static Color HslToRgb(double h, double s, double l)
+        {
+            double r, g, b;
+
+            if (Math.Abs(s) < 0.0001)
+            {
+                r = g = b = l; // achromatic
+            }
+            else
+            {
+                Func<double, double, double, double> hue2rgb = (p, q, t) =>
+                {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1.0 / 6) return p + (q - p) * 6 * t;
+                    if (t < 1.0 / 2) return q;
+                    if (t < 2.0 / 3) return p + (q - p) * (2.0 / 3 - t) * 6;
+                    return p;
+                };
+
+                double q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                double p = 2 * l - q;
+                r = hue2rgb(p, q, h + 1.0 / 3);
+                g = hue2rgb(p, q, h);
+                b = hue2rgb(p, q, h - 1.0 / 3);
+            }
+
+            return Color.FromArgb(
+                (int)Math.Round(r * 255),
+                (int)Math.Round(g * 255),
+                (int)Math.Round(b * 255));
         }
     }
 }

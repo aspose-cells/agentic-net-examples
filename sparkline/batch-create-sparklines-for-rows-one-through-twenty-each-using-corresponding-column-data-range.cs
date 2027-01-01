@@ -1,70 +1,77 @@
-// Title: Create line sparklines for rows 1‑20 from each column’s data range and place them in column V using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells add a line sparkline for each row based on its column data | how to generate multiple sparklines in a worksheet with Aspose.Cells .NET | Aspose.Cells create sparkline groups for rows 1 to 20 in column V | batch create sparklines from vertical ranges using Aspose.Cells C# example | customize sparkline colors and markers in Aspose.Cells C# code
-// Tags: create line sparkline groups Aspose.Cells | sparkline batch generation C# | vertical data range sparkline Aspose.Cells | place sparklines in column V Aspose.Cells | customize sparkline colors Aspose.Cells
+// Title: Create line sparklines for rows 1‑20 using individual A:D source ranges in a C# Aspose.Cells workbook
+// Common Searches: how to add a line sparkline for each row in an Aspose.Cells C# workbook | batch generate sparklines from A to D columns for rows 1 to 20 using Aspose.Cells | Aspose.Cells C# example for setting different sparkline source ranges per row | customize high and low point colors of sparklines in Aspose.Cells C# | save an Excel file with sparklines created by Aspose.Cells in C#
+// Tags: add line sparklines per row Aspose.Cells C# | sparkline group custom high low colors Aspose.Cells | batch sparkline source range generation Aspose.Cells | save workbook with sparklines Aspose.Cells Xlsx | populate sample data columns A-D Aspose.Cells
 
 using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
+using System.Drawing;
 
-namespace SparklineBatchDemo
+// The example creates a new workbook, fills columns A‑D with sample data for rows 1‑20, defines a sparkline location in column F, adds a line sparkline group with a placeholder range, customizes high/low point colors and line weight, then iterates over each row to add a sparkline whose source range matches that row's A:D cells, and finally saves the workbook as an XLSX file.
+class Program
 {
-    // The sample program builds a new workbook, fills cells A1:T20 with random numbers, then loops through rows 1‑20 to add a line sparkline group for each row. Each sparkline uses the vertical range of its corresponding column (e.g., A1:A20) and is placed in column V. The sparkline groups are customized to show high and low points with green and red markers, a blue series line, and a line weight of 0.75. Finally, the workbook is saved as SparklinesBatch.xlsx.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
             // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
             Worksheet sheet = workbook.Worksheets[0];
-            Cells cells = sheet.Cells;
 
-            // Populate sample data in columns A to T (20 columns) and rows 1 to 20
-            Random rnd = new Random();
-            for (int row = 0; row < 20; row++)          // rows 0‑19 correspond to Excel rows 1‑20
+            // Populate sample data in columns A (0) to D (3) for rows 1‑20
+            for (int row = 0; row < 20; row++)
             {
-                for (int col = 0; col < 20; col++)      // columns 0‑19 correspond to A‑T
+                for (int col = 0; col < 4; col++)
                 {
-                    cells[row, col].PutValue(rnd.Next(1, 100));
+                    // Example data: (row index + 1) * (column index + 1)
+                    sheet.Cells[row, col].PutValue((row + 1) * (col + 1));
                 }
             }
 
-            // Column index where sparklines will be placed (V = 22nd column, zero‑based index 21)
-            const int sparklineColumnIndex = 21; // V
-
-            // Loop through rows 1‑20 and create a sparkline for each row using its own column data range
-            for (int i = 0; i < 20; i++) // i = 0‑19 => Excel rows 1‑20
+            // Define the area where the sparklines will be placed (column F, rows 1‑20)
+            CellArea sparklineLocation = new CellArea
             {
-                // Determine the column letter for the current row (A‑T)
-                string dataColumnLetter = CellsHelper.ColumnIndexToName(i);
-                // Build the vertical data range for this column (e.g., "A1:A20")
-                string dataRange = $"{dataColumnLetter}1:{dataColumnLetter}20";
+                StartRow = 0,   // Row 1 (zero‑based)
+                EndRow = 19,    // Row 20
+                StartColumn = 5, // Column F (zero‑based)
+                EndColumn = 5
+            };
 
-                // Define the location cell for the sparkline (V row i+1)
-                CellArea location = new CellArea
-                {
-                    StartRow = i,
-                    EndRow = i,
-                    StartColumn = sparklineColumnIndex,
-                    EndColumn = sparklineColumnIndex
-                };
+            // Add a sparkline group. Provide a dummy data range (first row) because the API
+            // requires a non‑empty range; each sparkline will later use its own source range.
+            int groupIndex = sheet.SparklineGroups.Add(
+                SparklineType.Line,
+                "A1:D1",          // dummy range
+                false,
+                sparklineLocation);
 
-                // Add a sparkline group: Line type, vertical data, placed at the location cell
-                int groupIndex = sheet.SparklineGroups.Add(SparklineType.Line, dataRange, true, location);
+            SparklineGroup group = sheet.SparklineGroups[groupIndex];
 
-                // Optional: customize the sparkline group (e.g., color, markers)
-                SparklineGroup group = sheet.SparklineGroups[groupIndex];
-                group.ShowHighPoint = true;
-                group.ShowLowPoint = true;
-                group.HighPointColor.Color = System.Drawing.Color.Green;
-                group.LowPointColor.Color = System.Drawing.Color.Red;
-                group.SeriesColor.Color = System.Drawing.Color.Blue;
-                group.LineWeight = 0.75;
+            // Optional: customize the appearance of the sparkline group
+            group.ShowHighPoint = true;
+            group.ShowLowPoint = true;
+            group.HighPointColor.Color = Color.Green;
+            group.LowPointColor.Color = Color.Red;
+            group.LineWeight = 1.0;
+            group.SeriesColor = workbook.CreateCellsColor();
+            group.SeriesColor.Color = Color.Blue;
+
+            // Add a sparkline for each row (1‑20) using the corresponding row's data range A:D
+            for (int row = 0; row < 20; row++)
+            {
+                string dataRange = $"A{row + 1}:D{row + 1}";
+                group.Sparklines.Add(dataRange, row, 5); // column 5 = F
             }
 
-            // Save the workbook
+            // Save the workbook with the sparklines
             string outputPath = "SparklinesBatch.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
+
             Console.WriteLine($"Workbook saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

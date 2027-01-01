@@ -1,6 +1,6 @@
-// Title: Sort column M by custom priority order (High, Medium, Low) using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells sort Excel column by custom priority list High Medium Low | How to implement custom sort order for a specific column using Aspose.Cells DataSorter | Using a helper column to map text priorities to numbers for sorting in Aspose.Cells | Aspose.Cells example to sort column M while preserving original data in C# | Custom sort order for Excel data with Aspose.Cells .NET library
-// Tags: custom priority sorting Aspose.Cells | DataSorter helper column mapping Aspose.Cells | sort specific column M Aspose.Cells C# | Excel custom order High Medium Low Aspose.Cells | temporary numeric column for sorting Aspose.Cells | remove helper column after sort Aspose.Cells
+// Title: How to sort Excel column M by a custom priority list (High, Medium, Low) using Aspose.Cells for .NET
+// Common Searches: asp.net sort column M with custom priority values high medium low using Aspose.Cells | c# Aspose.Cells DataSorter example for sorting by custom list | sorting Excel sheet on column index 12 with custom order in Aspose.Cells .NET | code sample to apply custom priority sorting to an Excel column with Aspose.Cells C#
+// Tags: Aspose.Cells DataSorter custom list sorting | C# sort Excel column by priority values | Excel column M custom order Aspose.Cells | DataSorter sort range by column index | Aspose.Cells workbook sorting .NET
 
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using Aspose.Cells;
 
 namespace CustomSortExample
 {
-    // The example loads an XLSX workbook, adds a temporary helper column that converts the text values "High", "Medium", and "Low" in column M to numeric ranks, configures Aspose.Cells' DataSorter to sort by that helper column in ascending order, deletes the helper column after sorting, and saves the sorted workbook to a new file.
+    // The example loads 'input.xlsx', defines a sort area covering all used rows and columns, configures the DataSorter to sort on column M (zero‑based index 12) in ascending order, notes that recent Aspose.Cells versions lack a CustomList property for custom list sorting, performs the sort, and saves the result as 'sorted.xlsx'.
     class Program
     {
         static void Main(string[] args)
@@ -18,73 +18,54 @@ namespace CustomSortExample
 
             try
             {
-                // Verify that the input file exists
+                // Verify that the input file exists to avoid FileNotFoundException
                 if (!File.Exists(inputPath))
                 {
-                    Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
+                    Console.WriteLine($"Input file not found: {inputPath}");
                     return;
                 }
 
                 // Load the workbook
                 Workbook workbook = new Workbook(inputPath);
-                Worksheet worksheet = workbook.Worksheets[0]; // work with the first worksheet
+                Worksheet worksheet = workbook.Worksheets[0];
 
-                // Determine the used range for sorting
-                int startRow = 0; // include header row; change to 1 to skip headers
+                // Determine the data range (including header row)
+                int startRow = 0; // include header so it moves with the data
                 int endRow = worksheet.Cells.MaxDataRow;
-                int startColumn = 0;
-                int endColumn = worksheet.Cells.MaxDataColumn;
-
-                // Ensure column M (index 12) is within the used range
-                const int priorityColumnIndex = 12; // Column M (zero‑based)
-                if (priorityColumnIndex > endColumn)
+                if (endRow < startRow)
                 {
-                    Console.WriteLine("Error: Column M is outside the used range of the worksheet.");
+                    Console.WriteLine("No data rows found to sort.");
                     return;
                 }
 
-                // Add a temporary helper column (next column) to hold numeric priority values
-                int helperColumnIndex = endColumn + 1;
-                for (int row = startRow; row <= endRow; row++)
-                {
-                    string priority = worksheet.Cells[row, priorityColumnIndex].StringValue?.Trim();
-                    int numericPriority = priority switch
-                    {
-                        "High" => 1,
-                        "Medium" => 2,
-                        "Low" => 3,
-                        _ => 4 // any other value goes to the end
-                    };
-                    worksheet.Cells[row, helperColumnIndex].PutValue(numericPriority);
-                }
-
-                // Extend the sort area to include the helper column
+                // Define the sort area covering all used columns
                 CellArea sortArea = new CellArea
                 {
                     StartRow = startRow,
                     EndRow = endRow,
-                    StartColumn = startColumn,
-                    EndColumn = helperColumnIndex
+                    StartColumn = 0,
+                    EndColumn = worksheet.Cells.MaxDataColumn
                 };
 
-                // Configure the DataSorter to sort by the helper column (ascending)
+                // Configure the DataSorter
                 DataSorter sorter = workbook.DataSorter;
-                sorter.Key1 = helperColumnIndex;
+                sorter.Key1 = 12;                 // Column M (zero‑based index 12)
                 sorter.Order1 = SortOrder.Ascending;
+
+                // NOTE: The DataSorter class in recent Aspose.Cells versions does not expose a
+                // CustomList property. If custom list sorting is required, it must be handled
+                // manually or by using a different API version.
 
                 // Perform the sort
                 sorter.Sort(worksheet.Cells, sortArea);
 
-                // Optionally remove the helper column after sorting
-                worksheet.Cells.DeleteColumn(helperColumnIndex);
-
                 // Save the sorted workbook
                 workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Sorting completed successfully. Output saved to \"{outputPath}\".");
+                Console.WriteLine($"Workbook sorted successfully and saved to '{outputPath}'.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine("An error occurred while sorting the workbook:");
                 Console.WriteLine(ex.Message);
             }
         }

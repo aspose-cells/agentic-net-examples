@@ -1,73 +1,62 @@
-// Title: Create a rectangle shape linked to a cell and display its value in scientific notation using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set shape text to cell value with scientific notation | how to add a rectangle shape linked to a worksheet cell using Aspose.Cells | verify shape text after saving and reloading an Excel file with Aspose.Cells | format cell value as scientific notation and assign to shape in .NET | link Excel shape to cell value programmatically with Aspose.Cells
-// Tags: rectangle shape linked to worksheet cell Aspose.Cells | shape text formatted as scientific notation C# | load workbook to validate shape content Aspose.Cells | assign cell value to shape text Aspose.Cells .NET | custom number format for shape text Aspose.Cells
+// Title: Add a rectangle shape linked to a worksheet cell and display its value in scientific notation using the TEXT function with Aspose.Cells for .NET
+// Common Searches: how to set a shape's text to a TEXT formula that formats a cell value in scientific notation using Aspose.Cells C# | link a rectangle shape to a cell and apply scientific notation formatting in Aspose.Cells .NET | verify shape formula output matches C# scientific format in an Aspose.Cells workbook | display cell A1 value as 0.00E+00 inside a shape with Aspose.Cells API | calculate shape text after assigning =TEXT(A1,"0.00E+00") in Aspose.Cells
+// Tags: add rectangle shape linked to cell Aspose.Cells | shape text formula TEXT scientific notation | evaluate shape formula Aspose.Cells .NET | compare shape evaluated text with C# format | save workbook with shape Aspose.Cells Xlsx
 
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example creates a workbook, writes a numeric value to cell A1, adds a rectangle shape, sets the shape's text to the cell value formatted in scientific notation, saves the file, reloads it, and prints the shape's text to confirm the formatting.
-class Program
+namespace ShapeLinkWithScientificNotation
 {
-    static void Main()
+    // The example creates a new workbook, writes a numeric value to cell A1, adds a rectangle shape, assigns the shape's text to the formula =TEXT(A1,"0.00E+00"), forces formula calculation, retrieves the evaluated text, compares it with the same value formatted in C# using scientific notation, prints the verification result, and saves the workbook as ShapeLinkScientificNotation.xlsx.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // ---------- Create a new workbook ----------
-            Workbook workbook = new Workbook();
-
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Put a numeric value in cell A1
-            Cell cell = sheet.Cells["A1"];
-            cell.PutValue(1234567.89);
-
-            // Add a rectangle shape to the worksheet
-            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
-            Shape shape = sheet.Shapes.AddShape(
-                MsoDrawingType.Rectangle, // shape type
-                2,    // upper left row (zero‑based)
-                1,    // upper left column (zero‑based)
-                0,    // top offset in pixels
-                0,    // left offset in pixels
-                100,  // height in pixels
-                200   // width in pixels
-            );
-
-            // Format the cell value in scientific notation and assign to the shape's text
-            string formatted = string.Format("{0:0.00E+00}", cell.Value);
-            shape.Text = formatted;
-
-            // ---------- Save the workbook ----------
-            string filePath = "ShapeLinkedToCell.xlsx";
-            workbook.Save(filePath);
-
-            // ---------- Load the workbook to verify ----------
-            if (File.Exists(filePath))
+            try
             {
-                Workbook loadedWorkbook = new Workbook(filePath);
-                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
-                if (loadedSheet.Shapes.Count > 0)
-                {
-                    Shape loadedShape = loadedSheet.Shapes[0];
-                    string displayedText = loadedShape.Text;
-                    Console.WriteLine("Shape text (should be in scientific notation): " + displayedText);
-                }
-                else
-                {
-                    Console.WriteLine("No shapes found in the loaded workbook.");
-                }
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
+
+                // Put a numeric value into cell A1
+                double numericValue = 1234567.89;
+                cells["A1"].PutValue(numericValue);
+
+                // Add a rectangle shape to the worksheet
+                // Parameters: upperLeftRow, top, upperLeftColumn, left, height, width
+                Shape shape = sheet.Shapes.AddRectangle(1, 0, 1, 0, 100, 200);
+
+                // Set the shape's text to a formula that uses TEXT with scientific notation
+                // The format string "0.00E+00" forces scientific notation with two decimal places.
+                shape.Text = "=TEXT(A1,\"0.00E+00\")";
+
+                // Force formula calculation so that the shape's text is evaluated
+                workbook.CalculateFormula();
+
+                // Retrieve the evaluated text from the shape
+                string evaluatedText = shape.Text;
+
+                // Expected result using the same format (C# formatting for verification)
+                string expectedText = numericValue.ToString("0.00E+00");
+
+                // Output verification results
+                Console.WriteLine("Numeric value in A1: " + numericValue);
+                Console.WriteLine("Shape formula: =TEXT(A1,\"0.00E+00\")");
+                Console.WriteLine("Evaluated shape text: " + evaluatedText);
+                Console.WriteLine("Expected text (C# format): " + expectedText);
+                Console.WriteLine("Verification: " + (evaluatedText == expectedText ? "PASS" : "FAIL"));
+
+                // Save the workbook to verify the shape visually if needed
+                string outputPath = "ShapeLinkScientificNotation.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine("Workbook saved to: " + outputPath);
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Error: The file was not saved correctly.");
+                Console.WriteLine("An error occurred: " + ex.Message);
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

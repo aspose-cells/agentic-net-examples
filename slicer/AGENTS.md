@@ -1,18 +1,20 @@
-﻿---
+---
 name: Aspose.Cells Slicers Agent
 category: slicer
 product: Aspose.Cells for .NET
 language: C#
-framework: .NET
+framework: net10.0
 repository: agentic-net-examples
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: C# examples for creating table and PivotTable slicers, connecting caches, selecting items, formatting, positioning, removing, and rendering slicers
 primary_apis: [Worksheet.Slicers, SlicerCollection.Add, Slicer, SlicerCache, ListObject, PivotTable]
 search_intents: [create Excel slicer in C#, add slicer to PivotTable, select slicer items, remove Excel slicer]
 related_categories: [../pivot-table/, ../working-with-tables/, ../timeline/, ../working-with-pdf/]
+package_version: 26.11.0
+file_count: 83
 ---
 
 # Aspose.Cells Slicers Agent Instructions
@@ -325,3 +327,9 @@ Interpret one developer intent
 
 A `slicer` example is done only when it is technically correct, version-verified, deterministic where possible, safe, runnable, result-checked, clearly named, independently understandable, and retrievable by developers and AI systems.
 
+
+## Release catalog
+
+This category contains **83** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `slicer` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Slicers`, `Aspose.Cells.Pivot`, `Aspose.Cells.Rendering`, `Aspose.Cells.Tables`, `Aspose.Cells.Drawing`, `Aspose.Cells.Charts`, `Aspose.Cells.Rendering.PdfSecurity`, `Aspose.Cells.Vba`, `System`, `System.IO`, `System.Collections.Generic`, `System.Linq`, `System.Diagnostics`, `System.IO.Compression`, `System.Text.Json`, `System.Threading.Tasks`. Import only the namespaces required by the selected source file.

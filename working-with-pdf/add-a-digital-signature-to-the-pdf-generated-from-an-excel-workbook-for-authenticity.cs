@@ -1,41 +1,103 @@
-// Title: How to add a digital signature to a PDF created from an Excel workbook using Aspose.Cells and Aspose.Pdf in C#
-// Common Searches: C# sign PDF generated from Excel with Aspose.Cells and Aspose.Pdf | apply digital certificate to PDF output after workbook.Save in .NET | how to use Aspose.Pdf to digitally sign a PDF produced by Aspose.Cells | secure PDF generated from an .xlsx file with electronic signature in C# | programmatically add a digital signature to a PDF converted from Excel using Aspose libraries | add authenticity to PDF created from Excel workbook in a .NET application
-// Tags: Aspose.Cells Excel to PDF conversion C# | Aspose.Pdf digital signature implementation | programmatic PDF signing with Aspose libraries | C# apply electronic signature to converted PDF | digital certificate PDF signing Aspose | ensure PDF authenticity after Excel conversion
-
 using System;
 using System.IO;
+using System.Security.Cryptography.X509Certificates;
 using Aspose.Cells;
+using Aspose.Cells.DigitalSignatures;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel workbook with Aspose.Cells, saves it as a PDF, and outlines how to subsequently apply a digital signature using Aspose.Pdf to guarantee the PDF’s authenticity. It includes file existence checks and exception handling for robust execution.
-class Program
+namespace ExcelToSignedPdf
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Paths for source Excel and output PDF
-            string excelPath = "input.xlsx";
-            string pdfPath = "output.pdf";
+            // Expected arguments:
+            // 1. Path to the source Excel file (e.g., "sample.xlsx")
+            // 2. Path to the PFX certificate file (e.g., "mycert.pfx")
+            // 3. Password for the PFX file
+            // 4. Output PDF file path (e.g., "signed_output.pdf")
+            if (args.Length != 4)
+            {
+                Console.WriteLine("Usage: ExcelToSignedPdf <excelPath> <pfxPath> <pfxPassword> <outputPdfPath>");
+                return;
+            }
 
-            // Ensure the Excel file exists before loading
+            string excelPath = args[0];
+            string pfxPath = args[1];
+            string pfxPassword = args[2];
+            string outputPdfPath = args[3];
+
+            // Validate input files
             if (!File.Exists(excelPath))
             {
                 Console.WriteLine($"Error: Excel file not found at '{excelPath}'.");
                 return;
             }
 
-            // Load the Excel workbook
-            Workbook workbook = new Workbook(excelPath);
+            if (!File.Exists(pfxPath))
+            {
+                Console.WriteLine($"Error: Certificate file not found at '{pfxPath}'.");
+                return;
+            }
 
-            // Save the workbook as PDF
-            workbook.Save(pdfPath, SaveFormat.Pdf);
+            // Temporary PDF file that will be created before final output
+            string tempPdfPath = Path.Combine(Path.GetDirectoryName(outputPdfPath) ?? "", "temp_unsigned.pdf");
 
-            Console.WriteLine($"Workbook successfully saved as PDF: '{pdfPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // -------------------------------------------------
+                // Step 1: Load the Excel workbook
+                // -------------------------------------------------
+                Workbook workbook = new Workbook(excelPath);
+
+                // -------------------------------------------------
+                // Step 2: Add a digital signature to the workbook
+                // -------------------------------------------------
+                X509Certificate2 cert = new X509Certificate2(pfxPath, pfxPassword, X509KeyStorageFlags.Exportable);
+                DigitalSignature digitalSignature = new DigitalSignature(cert, "Document approved", DateTime.Now);
+                DigitalSignatureCollection signatures = new DigitalSignatureCollection { digitalSignature };
+                workbook.AddDigitalSignature(signatures);
+                Console.WriteLine("Digital signature added to the workbook.");
+
+                // -------------------------------------------------
+                // Step 3: Save the signed workbook as PDF (unsigned PDF)
+                // -------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    Compliance = PdfCompliance.PdfA1b,
+                    OnePagePerSheet = true
+                };
+
+                workbook.Save(tempPdfPath, pdfOptions);
+                Console.WriteLine($"Workbook saved as PDF to temporary file: {tempPdfPath}");
+
+                // -------------------------------------------------
+                // Step 4: Move the temporary PDF to the final output path
+                // -------------------------------------------------
+                File.Copy(tempPdfPath, outputPdfPath, overwrite: true);
+                Console.WriteLine($"Signed PDF saved to: {outputPdfPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
+            finally
+            {
+                // Clean up the temporary PDF file
+                try
+                {
+                    if (File.Exists(tempPdfPath))
+                    {
+                        File.Delete(tempPdfPath);
+                    }
+                }
+                catch
+                {
+                    // Ignored – if deletion fails, the file will remain for manual cleanup.
+                }
+            }
         }
     }
 }

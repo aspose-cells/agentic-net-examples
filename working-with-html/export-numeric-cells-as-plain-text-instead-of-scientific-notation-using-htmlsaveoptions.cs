@@ -1,39 +1,59 @@
-// Title: Save a workbook to HTML with Aspose.Cells for .NET while keeping numeric cells as plain text instead of scientific notation
-// Common Searches: Aspose.Cells C# export workbook to HTML without scientific notation | how to keep large numbers as plain text in HTML output using Aspose.Cells | prevent scientific notation for small floating‑point values in Aspose.Cells HTML save | convert numeric cell values to string before saving as HTML with Aspose.Cells .NET
-// Tags: html export numeric formatting Aspose.Cells | disable scientific notation Aspose.Cells HTML | convert cell values to string Aspose.Cells | save workbook as html plain text numbers | Aspose.Cells numeric cell formatting HTML output
+// Title: Export numeric cells as plain text in HTML with Aspose.Cells HtmlSaveOptions (C#)
+// Common Searches: Aspose.Cells C# export Excel to HTML without scientific notation | how to force numeric cells to display as plain text in HTML using Aspose.Cells | set cell number format to text before saving workbook as HTML with Aspose.Cells C# | prevent scientific notation for large numbers in HTML output with Aspose.Cells | HtmlSaveOptions configuration to keep numeric values as strings in HTML
+// Tags: Aspose.Cells HtmlSaveOptions numeric plain text | cell style number format 49 Aspose.Cells | export large numbers as text HTML Aspose.Cells | C# numeric formatting for HTML export Aspose.Cells | HTML output plain‑text numbers Aspose.Cells
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-// The example creates a Workbook, writes a large integer and a tiny floating‑point number that would normally appear in scientific notation, configures HtmlSaveOptions, and saves the file as HTML. Because the current API lacks a direct ExportCellValueAsString option, the code notes that you must adjust cell formatting or explicitly convert numeric values to strings before saving to retain plain‑text representation.
-class Program
+namespace ExportNumericAsPlainText
 {
-    static void Main()
+    // The example creates a workbook, writes large and small numeric values that would normally appear in scientific notation, applies a text number format (Number = 49) to those cells, configures HtmlSaveOptions (grid lines, base64 images, inline CSS), and saves the workbook as an HTML file where the numeric cells are rendered as plain text rather than scientific notation.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook (or load an existing one)
-            Workbook workbook = new Workbook();
+            try
+            {
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
 
-            // Populate some numeric cells for demonstration
-            Worksheet sheet = workbook.Worksheets[0];
-            sheet.Cells["A1"].PutValue(1234567890L);      // large integer
-            sheet.Cells["A2"].PutValue(1.23e-10);        // small number that may appear in scientific notation
+                // Populate cells with numeric values that would normally be displayed in scientific notation
+                sheet.Cells["A1"].PutValue(12345678901234567890.0); // Large integer
+                sheet.Cells["A2"].PutValue(0.000000123456);        // Small decimal
+                sheet.Cells["A3"].PutValue(1.23e+30);              // Explicit scientific notation
+                sheet.Cells["A4"].PutValue(-9.87e-25);             // Negative small number
 
-            // Set HTML save options
-            HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html);
-            // Note: ExportCellValueAsString is not available in the current API version.
-            // If needed, adjust cell formatting or convert values to strings before saving.
+                // Apply a text number format to force plain‑text display
+                Style plainTextStyle = workbook.CreateStyle();
+                plainTextStyle.Number = 49; // Text format
+                sheet.Cells["A1"].SetStyle(plainTextStyle);
+                sheet.Cells["A2"].SetStyle(plainTextStyle);
+                sheet.Cells["A3"].SetStyle(plainTextStyle);
+                sheet.Cells["A4"].SetStyle(plainTextStyle);
 
-            // Save the workbook to HTML using the configured options
-            string outputPath = "output.html";
-            workbook.Save(outputPath, htmlOptions);
-            Console.WriteLine($"Workbook saved to: {Path.GetFullPath(outputPath)}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                // Configure HTML save options (without the non‑existent ExportNumericAsString property)
+                HtmlSaveOptions htmlOptions = new HtmlSaveOptions
+                {
+                    ExportGridLines = true,
+                    ExportImagesAsBase64 = true,
+                    ExportWorksheetCSSSeparately = false
+                };
+
+                // Define output file path
+                string outputPath = "NumericPlainTextExport.html";
+
+                // Save the workbook as HTML using the configured options
+                workbook.Save(outputPath, htmlOptions);
+
+                Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+                Console.WriteLine("Numeric cells are exported as plain text (no scientific notation).");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("An error occurred during the export process:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

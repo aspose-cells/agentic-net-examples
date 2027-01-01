@@ -1,43 +1,59 @@
-// Title: Remove workbook structure protection with a password using Aspose.Cells for .NET and save the unprotected file
-// Common Searches: c# asp.net unprotect workbook structure with password using aspose.cells | how to load a password‑protected Excel file and save it unprotected with Aspose.Cells | example code for Workbook.Unprotect method in Aspose.Cells .NET | remove Excel workbook windows and structure protection programmatically in C# | asp.net core unprotect protected.xlsx and create unprotected.xlsx using Aspose.Cells
-// Tags: Workbook.Unprotect password Aspose.Cells | unprotect workbook structure Aspose.Cells | remove Excel protection C# Aspose.Cells | save unprotected workbook Aspose.Cells | load password protected Excel file Aspose.Cells
+// Title: Unprotect an Excel workbook’s structure with a password and save the result using Aspose.Cells for .NET
+// Common Searches: C# code to remove workbook structure protection with a password using Aspose.Cells | How to load a password‑protected .xlsx and save it unprotected with Aspose.Cells .NET | Aspose.Cells unprotect workbook example with custom input and output paths | Programmatically disable Excel workbook protection in C# and export the file | Unprotect protected.xlsx and create unprotected.xlsx using Aspose.Cells library
+// Tags: Aspose.Cells workbook unprotect password | C# remove Excel workbook structure protection | save unprotected workbook Aspose.Cells | load protected .xlsx with password Aspose.Cells | Workbook.Unprotect method usage
 
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// Loads a password‑protected Excel workbook (protected.xlsx) with Aspose.Cells, calls Workbook.Unprotect using the supplied password to clear structure and window protection, then saves the resulting unprotected workbook as unprotected.xlsx, including file‑existence checks and exception handling.
-class Program
+namespace UnprotectWorkbookDemo
 {
-    static void Main()
+    // The sample loads a password‑protected Excel file, checks its protection status, calls Workbook.Unprotect with the supplied password to remove the workbook structure protection, verifies the change, and then saves the unprotected workbook to a new file, handling missing files and errors gracefully.
+    class Program
     {
-        const string inputPath = "protected.xlsx";
-        const string outputPath = "unprotected.xlsx";
-        const string password = "YourPasswordHere";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <param name="args">
+        /// Optional command‑line arguments:
+        ///   args[0] - path to the protected workbook (default: "protected.xlsx")
+        ///   args[1] - password used to protect the workbook (default: "myPassword")
+        ///   args[2] - path for the unprotected output workbook (default: "unprotected.xlsx")
+        /// </param>
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Input file '{inputPath}' not found.");
-            return;
-        }
+            // Determine file paths and password, falling back to defaults if not supplied.
+            string inputPath = args.Length > 0 ? args[0] : "protected.xlsx";
+            string password = args.Length > 1 ? args[1] : "myPassword";
+            string outputPath = args.Length > 2 ? args[2] : "unprotected.xlsx";
 
-        try
-        {
-            // Load the protected workbook
-            var workbook = new Workbook(inputPath);
+            // Validate the input file.
+            if (!File.Exists(inputPath))
+            {
+                Console.Error.WriteLine($"Error: The input file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Unprotect the workbook (structure and windows) using the password
-            workbook.Unprotect(password);
+            try
+            {
+                // Load the protected workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            // Save the unprotected workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // Display current workbook protection status (structure/window).
+                Console.WriteLine($"Workbook protection status before unprotect: {workbook.Settings.IsProtected}");
+
+                // Unprotect the workbook structure using the supplied password.
+                workbook.Unprotect(password);
+
+                // Verify that the workbook is now unprotected.
+                Console.WriteLine($"Workbook protection status after unprotect: {workbook.Settings.IsProtected}");
+
+                // Save the unprotected workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Unprotected workbook saved to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors (e.g., wrong password, corrupted file).
+                Console.Error.WriteLine($"An error occurred while unprotecting the workbook: {ex.Message}");
+            }
         }
     }
 }

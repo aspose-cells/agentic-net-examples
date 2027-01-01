@@ -1,6 +1,6 @@
-// Title: How to keep an Aspose.Cells workbook digitally signed after password encryption and decryption in C#
-// Common Searches: C# Aspose.Cells preserve digital signature when saving workbook with password protection | Load encrypted Excel file with Aspose.Cells and verify signature remains | Remove password from an Aspose.Cells workbook without losing its digital signature | Check IsDigitallySigned after decrypting a password‑protected XLSX using Aspose.Cells | Apply a digital signature to a workbook then encrypt it with Aspose.Cells .NET
-// Tags: Aspose.Cells password‑protected workbook signature handling | C# digital signature retention after workbook encryption | LoadOptions encrypted XLSX signature verification | SetDigitalSignature on encrypted Excel file | IsDigitallySigned property after decryption
+// Title: How to retain a digital signature on an Excel workbook after encrypting and decrypting it with Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# encrypt XLSX without removing existing digital signature | verify digital signature after opening password protected workbook using Aspose.Cells | C# save signed workbook with password then reload and keep signature Aspose.Cells | preserve workbook digital signature during OOXML encryption Aspose.Cells .NET | load encrypted Excel file and check IsDigitallySigned property Aspose.Cells
+// Tags: digital signature preservation during workbook encryption | Aspose.Cells password‑protected XLSX with signature | Workbook.Settings.Password OOXML encryption | LoadOptions.Password for opening encrypted Excel | IsDigitallySigned verification after decryption
 
 using System;
 using System.IO;
@@ -9,24 +9,24 @@ using Aspose.Cells;
 using Aspose.Cells.DigitalSignatures;
 using Aspose.Cells.Saving;
 
-// The example creates an Excel workbook, attaches a digital signature from a PFX certificate, saves the file with password protection, reloads it using LoadOptions, removes the password, and confirms that the digital signature remains present and valid throughout the encryption‑decryption cycle.
+// The example creates a workbook, applies a digital signature using a PFX certificate, encrypts the signed file by setting Workbook.Settings.Password, saves it, reloads the password‑protected workbook via LoadOptions.Password, decrypts by saving without a password, and finally confirms the signature survived the encrypt/decrypt cycle using IsDigitallySigned and GetDigitalSignature.
 class Program
 {
     static void Main(string[] args)
     {
         // Expected arguments:
-        // 0 - Path to a PFX certificate file that contains a private key.
-        // 1 - Password for the PFX file.
-        // 2 - (Optional) Folder where the demo files will be written.
-        if (args.Length < 2)
+        // 1. Path to the PFX certificate file (must contain a private key)
+        // 2. Password for the PFX file
+        // 3. Directory where output files will be written
+        if (args.Length < 3)
         {
-            Console.WriteLine("Usage: Program.exe <certificate.pfx> <certPassword> [outputFolder]");
+            Console.WriteLine("Usage: Program.exe <certificate.pfx> <pfxPassword> <outputDirectory>");
             return;
         }
 
         string certPath = args[0];
         string certPassword = args[1];
-        string outputFolder = args.Length >= 3 ? args[2] : Directory.GetCurrentDirectory();
+        string outputDir = args[2];
 
         if (!File.Exists(certPath))
         {
@@ -34,121 +34,101 @@ class Program
             return;
         }
 
-        // Ensure output folder exists
-        Directory.CreateDirectory(outputFolder);
+        if (!Directory.Exists(outputDir))
+        {
+            Console.WriteLine($"Output directory does not exist. Creating: {outputDir}");
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // Prepare file names
-        string unsignedPath = Path.Combine(outputFolder, "UnsignedWorkbook.xlsx");
-        string encryptedPath = Path.Combine(outputFolder, "EncryptedSignedWorkbook.xlsx");
-        string decryptedPath = Path.Combine(outputFolder, "DecryptedSignedWorkbook.xlsx");
+        // File names used in the demo
+        string signedFile = Path.Combine(outputDir, "SignedWorkbook.xlsx");
+        string encryptedFile = Path.Combine(outputDir, "SignedEncryptedWorkbook.xlsx");
+        string decryptedFile = Path.Combine(outputDir, "SignedDecryptedWorkbook.xlsx");
 
         try
         {
-            // -------------------------------------------------
-            // 1. Create a workbook and add some sample data.
-            // -------------------------------------------------
-            using (Workbook workbook = new Workbook())
-            {
-                Worksheet sheet = workbook.Worksheets[0];
-                sheet.Name = "Demo";
-                sheet.Cells["A1"].PutValue("Aspose.Cells Digital Signature Demo");
-                sheet.Cells["A2"].PutValue(DateTime.Now);
+            // ------------------------------------------------------------
+            // 1. Create a simple workbook and add some data
+            // ------------------------------------------------------------
+            Workbook workbook = new Workbook();
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Demo";
+            sheet.Cells["A1"].PutValue("Aspose.Cells Digital Signature Demo");
+            sheet.Cells["A2"].PutValue(DateTime.Now);
 
-                // -------------------------------------------------
-                // 2. Load the certificate and create a digital signature.
-                // -------------------------------------------------
-                X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
-                DigitalSignature signature = new DigitalSignature(certificate,
-                                                                 "Signed by Aspose.Cells demo",
-                                                                 DateTime.UtcNow);
+            // ------------------------------------------------------------
+            // 2. Load the certificate and create a digital signature
+            // ------------------------------------------------------------
+            X509Certificate2 certificate = new X509Certificate2(certPath, certPassword);
+            DigitalSignature signature = new DigitalSignature(certificate, "Signed by Aspose.Cells demo", DateTime.UtcNow);
+            DigitalSignatureCollection signatures = new DigitalSignatureCollection { signature };
 
-                DigitalSignatureCollection signatures = new DigitalSignatureCollection();
-                signatures.Add(signature);
+            // ------------------------------------------------------------
+            // 3. Attach the signature to the workbook
+            // ------------------------------------------------------------
+            workbook.SetDigitalSignature(signatures);
 
-                // -------------------------------------------------
-                // 3. Attach the signature to the workbook.
-                // -------------------------------------------------
-                workbook.SetDigitalSignature(signatures);
+            // Verify that the signature is present before any encryption
+            Console.WriteLine($"Before encryption - IsDigitallySigned: {workbook.IsDigitallySigned}");
 
-                // Verify that the signature is present before any encryption.
-                Console.WriteLine($"Before encryption - IsDigitallySigned: {workbook.IsDigitallySigned}");
+            // ------------------------------------------------------------
+            // 4. Save the signed workbook (plain, for reference)
+            // ------------------------------------------------------------
+            workbook.Save(signedFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Signed workbook saved to: {signedFile}");
 
-                // -------------------------------------------------
-                // 4. Save the workbook with encryption (password protection).
-                // -------------------------------------------------
-                workbook.Settings.Password = "EncryptPwd123!"; // encryption password
-                workbook.Save(encryptedPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved encrypted to: {encryptedPath}");
-            }
+            // ------------------------------------------------------------
+            // 5. Encrypt the signed workbook while saving
+            // ------------------------------------------------------------
+            // Set password on workbook settings for OOXML encryption
+            workbook.Settings.Password = "EncryptPwd123!";
+            workbook.Save(encryptedFile, SaveFormat.Xlsx);
+            // Clear password from settings after saving
+            workbook.Settings.Password = null;
+            Console.WriteLine($"Encrypted (password‑protected) workbook saved to: {encryptedFile}");
 
-            // -------------------------------------------------
-            // 5. Load the encrypted workbook using the same password.
-            // -------------------------------------------------
-            if (!File.Exists(encryptedPath))
-            {
-                Console.WriteLine($"Encrypted file not found: {encryptedPath}");
-                return;
-            }
-
+            // ------------------------------------------------------------
+            // 6. Load the encrypted workbook using the password
+            // ------------------------------------------------------------
             LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
             {
                 Password = "EncryptPwd123!"
             };
+            Workbook loadedEncrypted = new Workbook(encryptedFile, loadOptions);
+            Console.WriteLine($"Loaded encrypted workbook - IsDigitallySigned: {loadedEncrypted.IsDigitallySigned}");
 
-            using (Workbook encryptedWorkbook = new Workbook(encryptedPath, loadOptions))
+            // ------------------------------------------------------------
+            // 7. Decrypt by saving without a password
+            // ------------------------------------------------------------
+            loadedEncrypted.Save(decryptedFile, SaveFormat.Xlsx);
+            Console.WriteLine($"Decrypted workbook saved to: {decryptedFile}");
+
+            // ------------------------------------------------------------
+            // 8. Verify that the signature survived the encrypt/decrypt cycle
+            // ------------------------------------------------------------
+            Workbook finalWorkbook = new Workbook(decryptedFile);
+            Console.WriteLine($"Final workbook - IsDigitallySigned: {finalWorkbook.IsDigitallySigned}");
+
+            // Optionally enumerate signatures to show they are still accessible
+            DigitalSignatureCollection finalSignatures = finalWorkbook.GetDigitalSignature();
+            if (finalSignatures != null)
             {
-                // Verify that the digital signature survived the encryption round‑trip.
-                Console.WriteLine($"After decryption - IsDigitallySigned: {encryptedWorkbook.IsDigitallySigned}");
-
-                // -------------------------------------------------
-                // 6. Save the workbook again without encryption (plain file).
-                // -------------------------------------------------
-                encryptedWorkbook.Settings.Password = null; // remove password
-                encryptedWorkbook.Save(decryptedPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Decrypted workbook saved to: {decryptedPath}");
-            }
-
-            // -------------------------------------------------
-            // 7. Load the plain (decrypted) workbook and confirm the signature still exists.
-            // -------------------------------------------------
-            if (!File.Exists(decryptedPath))
-            {
-                Console.WriteLine($"Decrypted file not found: {decryptedPath}");
-                return;
-            }
-
-            using (Workbook finalWorkbook = new Workbook(decryptedPath))
-            {
-                Console.WriteLine($"Final check - IsDigitallySigned: {finalWorkbook.IsDigitallySigned}");
-
-                // Enumerate signatures and display their comments and timestamps.
-                DigitalSignatureCollection finalSignatures = finalWorkbook.GetDigitalSignature();
-                if (finalSignatures != null)
+                int count = 0;
+                foreach (DigitalSignature ds in finalSignatures)
                 {
-                    int count = 0;
-                    foreach (DigitalSignature ds in finalSignatures)
-                    {
-                        count++;
-                        Console.WriteLine($"Signature {count}:");
-                        Console.WriteLine($"  Comments : {ds.Comments}");
-                        Console.WriteLine($"  SignTime : {ds.SignTime:u}");
-                        Console.WriteLine($"  IsValid  : {ds.IsValid}");
-                    }
-
-                    if (count == 0)
-                    {
-                        Console.WriteLine("No digital signatures found in the final workbook.");
-                    }
+                    count++;
+                    Console.WriteLine($"Signature {count}: Comments=\"{ds.Comments}\", SignTime={ds.SignTime}, IsValid={ds.IsValid}");
                 }
-                else
-                {
-                    Console.WriteLine("No digital signatures found in the final workbook.");
-                }
+                Console.WriteLine($"Total signatures after decryption: {count}");
+            }
+            else
+            {
+                Console.WriteLine("No digital signatures found after decryption.");
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred during the process:");
+            Console.WriteLine("An error occurred:");
             Console.WriteLine(ex.Message);
             Console.WriteLine(ex.StackTrace);
         }

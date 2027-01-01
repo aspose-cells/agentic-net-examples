@@ -1,94 +1,155 @@
-// Title: How to extract a shape's glow color and validate it against a custom palette using Aspose.Cells for .NET
-// Common Searches: C# read glow effect color from Excel shape with Aspose.Cells | Aspose.Cells compare shape GlowColor to a predefined ARGB list | Check if Excel shape glow matches brand colors in a .NET application | Retrieve EffectFormat GlowColor property from workbook shapes using Aspose.Cells | Validate consistency of shape glow colors across worksheets in C#
-// Tags: shape glow color extraction Aspose.Cells | compare shape GlowColor with palette C# | EffectFormat GlowColor usage Aspose.Cells | Excel shape color validation .NET | dynamic access to shape EffectFormat Aspose.Cells
-
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The example loads an Excel workbook, defines a list of acceptable ARGB glow colors, iterates through each worksheet and its shapes, dynamically accesses each shape's EffectFormat to obtain the GlowColor (when supported), compares the retrieved color to the predefined palette, outputs the comparison result for each shape, and saves the workbook.
-class GlowColorChecker
+namespace GlowColorConsistencyCheck
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";
-        const string outputPath = "output.xlsx";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        /// <summary>
+        /// Predefined palette of acceptable glow colors.
+        /// Adjust the list as needed for your consistency rules.
+        /// </summary>
+        private static readonly List<Color> Palette = new List<Color>
         {
-            Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
-            return;
-        }
-
-        Workbook workbook;
-        try
-        {
-            // Load the workbook
-            workbook = new Workbook(inputPath);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to load workbook: {ex.Message}");
-            return;
-        }
-
-        // Predefined palette of acceptable glow colors
-        List<Color> palette = new List<Color>
-        {
-            Color.FromArgb(255, 255, 0, 0),   // Red
-            Color.FromArgb(255, 0, 255, 0),   // Green
-            Color.FromArgb(255, 0, 0, 255),   // Blue
-            Color.FromArgb(255, 255, 255, 0)  // Yellow
+            Color.Red,
+            Color.Green,
+            Color.Blue,
+            Color.Orange,
+            Color.Purple,
+            Color.Black
         };
 
-        // Iterate through all worksheets
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            // Iterate through all shapes on the worksheet
-            foreach (Shape shape in sheet.Shapes)
+            try
             {
-                // Use dynamic to access EffectFormat at runtime (covers versions where the property may be missing)
-                Color glowColor = Color.Empty;
-                try
+                // ------------------------------------------------------------
+                // Input handling
+                // ------------------------------------------------------------
+                if (args.Length == 0)
                 {
-                    dynamic dynShape = shape;
-                    glowColor = dynShape.EffectFormat?.GlowColor ?? Color.Empty;
-                }
-                catch
-                {
-                    // Property not available; keep glowColor as Empty
+                    Console.WriteLine("Usage: GlowColorConsistencyCheck.exe <inputWorkbookPath> [shapeIndex]");
+                    Console.WriteLine("  <inputWorkbookPath> : Path to the Excel file containing shapes.");
+                    Console.WriteLine("  [shapeIndex]        : Optional zero‑based index of the shape to examine (default 0).");
+                    return;
                 }
 
-                if (glowColor != Color.Empty)
+                string workbookPath = args[0];
+                int shapeIndex = 0;
+                if (args.Length > 1 && !int.TryParse(args[1], out shapeIndex))
                 {
-                    // Compare against the predefined palette
-                    bool isInPalette = palette.Exists(c => c.ToArgb() == glowColor.ToArgb());
+                    Console.WriteLine("Invalid shape index supplied. It must be an integer.");
+                    return;
+                }
 
-                    // Output the result
-                    Console.WriteLine($"Shape '{shape.Name}' on sheet '{sheet.Name}':");
-                    Console.WriteLine($"  Glow Color = ARGB({glowColor.A}, {glowColor.R}, {glowColor.G}, {glowColor.B})");
-                    Console.WriteLine($"  Consistent with palette: {isInPalette}");
+                // ------------------------------------------------------------
+                // Load workbook
+                // ------------------------------------------------------------
+                if (!File.Exists(workbookPath))
+                {
+                    Console.WriteLine($"Error: File not found – \"{workbookPath}\"");
+                    return;
+                }
+
+                Workbook workbook = new Workbook(workbookPath);
+                Console.WriteLine($"Workbook \"{workbookPath}\" loaded successfully.");
+
+                // ------------------------------------------------------------
+                // Locate the shape
+                // ------------------------------------------------------------
+                Shape targetShape = null;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    if (shapeIndex < ws.Shapes.Count)
+                    {
+                        targetShape = ws.Shapes[shapeIndex];
+                        Console.WriteLine($"Shape found on worksheet \"{ws.Name}\" at index {shapeIndex}.");
+                        break;
+                    }
+                    else
+                    {
+                        // Adjust index for next worksheet
+                        shapeIndex -= ws.Shapes.Count;
+                    }
+                }
+
+                if (targetShape == null)
+                {
+                    Console.WriteLine("Error: Specified shape index exceeds the total number of shapes in the workbook.");
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // Extract Glow color
+                // ------------------------------------------------------------
+                GlowEffect glowEffect = targetShape.Glow;
+                if (glowEffect == null)
+                {
+                    Console.WriteLine("The shape does not have a GlowEffect object.");
+                    return;
+                }
+
+                CellsColor glowCellsColor = glowEffect.Color;
+                if (glowCellsColor == null)
+                {
+                    Console.WriteLine("GlowEffect exists but its Color property is null.");
+                    return;
+                }
+
+                Color actualGlowColor = glowCellsColor.Color; // System.Drawing.Color
+                Console.WriteLine($"Extracted Glow Color: ARGB = {actualGlowColor.ToArgb():X8} (R={actualGlowColor.R}, G={actualGlowColor.G}, B={actualGlowColor.B})");
+
+                // ------------------------------------------------------------
+                // Consistency check against palette
+                // ------------------------------------------------------------
+                bool isInPalette = Palette.Any(p => p.ToArgb() == actualGlowColor.ToArgb());
+
+                if (isInPalette)
+                {
+                    Console.WriteLine("Result: The glow color matches one of the predefined palette colors. ✅");
                 }
                 else
                 {
-                    Console.WriteLine($"Shape '{shape.Name}' on sheet '{sheet.Name}' has no glow effect or effect not supported.");
+                    Console.WriteLine("Result: The glow color does NOT match any palette entry. ❌");
+                    Console.WriteLine("Palette colors (ARGB):");
+                    foreach (var p in Palette)
+                    {
+                        Console.WriteLine($"  - {p.ToArgb():X8} (R={p.R}, G={p.G}, B={p.B})");
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // Optional: Save a copy with a visual indicator (e.g., add alternative text)
+                // ------------------------------------------------------------
+                try
+                {
+                    string outputPath = Path.Combine(
+                        Path.GetDirectoryName(workbookPath) ?? ".",
+                        Path.GetFileNameWithoutExtension(workbookPath) + "_checked.xlsx");
+
+                    // Use AlternativeText to store the check result on the shape
+                    targetShape.AlternativeText = isInPalette
+                        ? "Glow color OK."
+                        : "Glow color NOT in palette.";
+
+                    workbook.Save(outputPath);
+                    Console.WriteLine($"Workbook saved with annotation to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine($"Warning: Unable to save annotated workbook – {saveEx.Message}");
                 }
             }
-        }
-
-        // Save the workbook (optional, as no modifications are made)
-        try
-        {
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unhandled exception: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

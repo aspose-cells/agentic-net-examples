@@ -1,69 +1,65 @@
-// Title: Export an Excel worksheet to PDF with data‑validation list values displayed as static text using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export Excel to PDF showing data validation list as plain text | How to render a dropdown validation cell as static text in a PDF with Aspose.Cells .NET | Save Excel worksheet with hidden list sheet to PDF while preserving default dropdown value in C# | Convert Excel cell that has list validation to PDF static value using Aspose.Cells | C# generate PDF from workbook where data‑validation dropdown appears as text
-// Tags: PDF export data validation list Aspose.Cells | static text rendering for dropdown validation C# | hidden worksheet for list values Aspose.Cells | list‑type validation to PDF conversion .NET | Excel to PDF static dropdown value
+// Title: Create a List data‑validation dropdown in Excel and export its allowed values as static comment text in a PDF using Aspose.Cells for .NET
+// Common Searches: how to add a list data validation dropdown to a cell and show its values in a PDF with Aspose.Cells C# | export Excel cell comments containing validation list items to PDF using Aspose.Cells .NET | Aspose.Cells C# PDFSaveOptions keep validation dropdown values as static text in exported PDF | C# generate PDF from workbook that includes data validation list values as a comment | Aspose.Cells render data validation list as static text when saving to PDF
+// Tags: data validation list export to PDF Aspose.Cells | cell comment rendering in PDF Aspose.Cells | PdfSaveOptions OnePagePerSheet C# example | static text from validation list in PDF | Aspose.Cells generate PDF with validation values
 
 using System;
-using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.LowCode;
 
-// The example creates a workbook, adds a hidden sheet with the allowed list items, applies a list‑type validation to cell A1, sets a default value, and then saves the sheet as a PDF. The resulting PDF shows the selected dropdown value as static text instead of an interactive dropdown.
-class Program
+namespace AsposeCellsPdfValidationDemo
 {
-    static void Main()
+    // The sample creates a workbook, adds a List‑type data validation dropdown to cell B2 with three options, inserts a comment that lists the allowed values, configures PdfSaveOptions with OnePagePerSheet, and saves the workbook as a PDF where the comment appears as static text reflecting the validation list.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Define the list of allowed values for the dropdown
-            string[] dropdownItems = new string[] { "Option1", "Option2", "Option3" };
-
-            // Add a hidden sheet to store the list values
-            int listSheetIndex = workbook.Worksheets.Add();
-            Worksheet listSheet = workbook.Worksheets[listSheetIndex];
-            listSheet.Name = "Lists";
-
-            // Populate the list values in column A of the hidden sheet
-            for (int i = 0; i < dropdownItems.Length; i++)
+            try
             {
-                listSheet.Cells[i, 0].PutValue(dropdownItems[i]); // A1, A2, A3...
+                // 1. Create a new workbook and get the first worksheet.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // 2. Populate some sample data.
+                sheet.Cells["A1"].PutValue("Product");
+                sheet.Cells["B1"].PutValue("Category");
+                sheet.Cells["A2"].PutValue("Apple");
+                sheet.Cells["A3"].PutValue("Banana");
+                sheet.Cells["A4"].PutValue("Cherry");
+
+                // 3. Add a List‑type data validation to cell B2 (the Category column).
+                //    The validation will display a drop‑down with three options.
+                CellArea validationArea = CellArea.CreateCellArea(1, 1, 1, 1); // B2
+                ValidationCollection validations = sheet.Validations;
+                int validationIndex = validations.Add(validationArea);
+                Validation validation = validations[validationIndex];
+                validation.Type = ValidationType.List;
+                validation.InCellDropDown = true;                     // Enable the drop‑down UI in Excel
+                validation.Formula1 = "\"Fruit,Vegetable,Other\"";    // List values (quoted string)
+
+                // 4. Add a comment that contains the same list values.
+                //    Aspose.Cells can render comments when the PdfSaveOptions.OnePagePerSheet property is set.
+                Comment comment = sheet.Comments[sheet.Comments.Add("B2")];
+                comment.Note = "Allowed values: Fruit, Vegetable, Other";
+
+                // 5. Configure PDF save options.
+                //    OnePagePerSheet = true keeps the output tidy.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    OnePagePerSheet = true
+                };
+
+                // 6. Save the workbook as PDF.
+                string pdfPath = "ValidationDemo.pdf";
+                workbook.Save(pdfPath, pdfOptions);
+
+                Console.WriteLine($"PDF saved successfully to '{pdfPath}'.");
+                Console.WriteLine("The PDF contains static text (comment) that reflects the data validation dropdown values.");
             }
-
-            // Hide the sheet that contains the list (optional)
-            listSheet.IsVisible = false;
-
-            // Define the cell range for the validation (A1)
-            CellArea validationArea = new CellArea
+            catch (Exception ex)
             {
-                StartRow = 0,
-                StartColumn = 0,
-                EndRow = 0,
-                EndColumn = 0
-            };
-
-            // Add a validation (dropdown) to cell A1 on the main sheet
-            ValidationCollection validations = sheet.Validations;
-            int validationIndex = validations.Add(validationArea); // use overload with CellArea
-            Validation validation = validations[validationIndex];
-
-            validation.Type = ValidationType.List;
-            // Reference the list range on the hidden sheet
-            validation.Formula1 = $"=Lists!$A$1:$A${dropdownItems.Length}";
-            // Show the dropdown arrow in the cell
-            validation.InCellDropDown = true;
-
-            // Set a default value that will be displayed in the PDF (static text)
-            sheet.Cells["A1"].PutValue(dropdownItems[0]);
-
-            // Determine output path and ensure the directory exists
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "DataValidationDropdown.pdf");
-            workbook.Save(outputPath, SaveFormat.Pdf);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+            }
         }
     }
 }

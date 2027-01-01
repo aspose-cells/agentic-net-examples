@@ -1,62 +1,68 @@
-// Title: Generate an XLSX file with threaded comments and replies from multiple authors using Aspose.Cells for .NET
-// Common Searches: how to add threaded comments with multiple authors in Aspose.Cells C# | Aspose.Cells C# example for replying to a threaded comment in Excel | save Excel workbook with threaded comments as .xlsx using Aspose.Cells | add a threaded comment to cell A1 with Aspose.Cells .NET | create threaded comment authors and assign them to comments in Aspose.Cells
-// Tags: add threaded comments Aspose.Cells .NET | multiple comment authors Excel Aspose.Cells | threaded comment reply Aspose.Cells | save workbook as XLSX with comments Aspose.Cells | initialize workbook and set cell values Aspose.Cells
+// Title: Create an Excel workbook, add threaded comments with multiple authors to specific cells, and save it as XLSX using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells add threaded comment to a cell with author | how to set multiple threaded comment authors in Aspose.Cells workbook | save Excel file with threaded comments using Aspose.Cells .NET | example of adding replies to Excel threaded comments in C# | Aspose.Cells create workbook and insert threaded notes programmatically
+// Tags: Aspose.Cells threaded comments API | add threaded comment to Excel cell C# | multiple comment authors Aspose.Cells | save workbook with comments Xlsx Aspose | programmatic Excel threaded notes .NET
 
 using System;
 using Aspose.Cells;
 
-namespace ThreadedCommentsDemo
+// The sample creates a new Workbook, registers two threaded comment authors, and uses a helper method to place regular comments followed by threaded comments (including replies) on cells A1, B2, and C3. Each threaded comment records the author, text, and creation time. Finally, the workbook is saved as "ThreadedCommentsDemo.xlsx" in XLSX format.
+class Program
 {
-    // The sample creates a new Workbook, defines two threaded comment authors (Alice and Bob), adds threaded comments and replies to cells A1, B2, and C3, sets cell values for context, and saves the result as ThreadedCommentsDemo.xlsx in XLSX format using Aspose.Cells for .NET.
-    class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Add threaded comment authors to the workbook
+            int authorId1 = workbook.Worksheets.ThreadedCommentAuthors.Add("Alice", "alice@example.com", "A1");
+            int authorId2 = workbook.Worksheets.ThreadedCommentAuthors.Add("Bob", "bob@example.com", "B1");
+
+            ThreadedCommentAuthor author1 = workbook.Worksheets.ThreadedCommentAuthors[authorId1];
+            ThreadedCommentAuthor author2 = workbook.Worksheets.ThreadedCommentAuthors[authorId2];
+
+            // Helper method to add a threaded comment to a specific cell
+            void AddThreadedComment(string cellName, string commentText, ThreadedCommentAuthor author)
             {
-                // Create a new workbook
-                Workbook workbook = new Workbook();
+                // Ensure the cell exists (optional, but makes the example clearer)
+                worksheet.Cells[cellName].PutValue($"Cell {cellName}");
 
-                // Access the first worksheet
-                Worksheet worksheet = workbook.Worksheets[0];
+                // Add a regular comment placeholder (required before adding threaded comments)
+                int commentIndex = worksheet.Comments.Add(cellName);
+                Comment comment = worksheet.Comments[commentIndex];
 
-                // Add two threaded comment authors
-                int authorId1 = workbook.Worksheets.ThreadedCommentAuthors.Add("Alice", "alice@example.com", "A1");
-                int authorId2 = workbook.Worksheets.ThreadedCommentAuthors.Add("Bob", "bob@example.com", "B1");
+                // Add the threaded comment to the comment
+                int threadedIndex = comment.ThreadedComments.Add(commentText, author);
+                ThreadedComment threadedComment = comment.ThreadedComments[threadedIndex];
 
-                ThreadedCommentAuthor authorAlice = workbook.Worksheets.ThreadedCommentAuthors[authorId1];
-                ThreadedCommentAuthor authorBob = workbook.Worksheets.ThreadedCommentAuthors[authorId2];
-
-                // Add threaded comments to multiple cells
-                // Cell A1 (row 0, column 0)
-                worksheet.Comments.AddThreadedComment(0, 0, "First comment by Alice", authorAlice);
-                // Add a reply from Bob to the same cell
-                worksheet.Comments.AddThreadedComment(0, 0, "Reply from Bob", authorBob);
-
-                // Cell B2 (row 1, column 1)
-                worksheet.Comments.AddThreadedComment(1, 1, "Bob's comment on B2", authorBob);
-
-                // Cell C3 (row 2, column 2)
-                worksheet.Comments.AddThreadedComment(2, 2, "Alice adds a note to C3", authorAlice);
-                // Another comment on C3 by Bob
-                worksheet.Comments.AddThreadedComment(2, 2, "Bob follows up on C3", authorBob);
-
-                // Optionally, set some cell values so the comments are visible in context
-                worksheet.Cells["A1"].PutValue("Item A1");
-                worksheet.Cells["B2"].PutValue("Item B2");
-                worksheet.Cells["C3"].PutValue("Item C3");
-
-                // Save the workbook in XLSX format
-                string outputPath = "ThreadedCommentsDemo.xlsx";
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-
-                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                // Optionally set additional properties
+                threadedComment.CreatedTime = DateTime.Now;
+                threadedComment.Notes = commentText;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred while creating the workbook with threaded comments:");
-                Console.WriteLine(ex.Message);
-            }
+
+            // Add threaded comments to multiple cells
+            AddThreadedComment("A1", "Initial comment from Alice", author1);
+            AddThreadedComment("A1", "Reply from Bob", author2);
+
+            AddThreadedComment("B2", "Bob's observation", author2);
+            AddThreadedComment("B2", "Alice adds clarification", author1);
+
+            AddThreadedComment("C3", "First note by Alice", author1);
+            AddThreadedComment("C3", "Second note by Alice", author1);
+            AddThreadedComment("C3", "Bob responds", author2);
+
+            // Save the workbook in XLSX format
+            string outputPath = "ThreadedCommentsDemo.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
+
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred while creating the workbook:");
+            Console.WriteLine(ex.Message);
         }
     }
 }

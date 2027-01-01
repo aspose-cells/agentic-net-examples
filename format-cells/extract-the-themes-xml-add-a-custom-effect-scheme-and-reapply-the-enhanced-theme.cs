@@ -1,109 +1,119 @@
-// Title: Add a custom effect scheme to an Excel workbook’s theme using Aspose.Cells for .NET (C#)
-// Common Searches: how to add a custom effect scheme to an Excel theme with Aspose.Cells in C# | extract and edit workbook theme XML using Aspose.Cells C# | apply modified theme XML to a workbook with Aspose.Cells | C# add innerShadow effect to Excel theme via Aspose.Cells | Aspose.Cells ThemeXml property example for custom effects
-// Tags: Aspose.Cells add effectScheme to theme XML | C# modify Excel theme effect scheme | Aspose.Cells ThemeXml property usage | innerShadow element in Excel theme XML | update workbook theme with custom effect scheme
+// Title: C# example: extract an Excel workbook's theme XML, insert a custom blur effect into the fmtScheme, and reapply the updated theme using Aspose.Cells
+// Common Searches: how to extract the theme XML from an XLSX file with Aspose.Cells in C# | C# code to add a blur effect to the fmtScheme of an Excel theme using Aspose.Cells | using reflection to set modified theme XML back into a workbook with Aspose.Cells | example of modifying the <a:effectLst> element in Excel theme XML via Aspose.Cells | apply custom effect scheme to Excel workbook theme programmatically in .NET
+// Tags: extract theme xml Aspose.Cells C# | add blur effect to fmtScheme | set modified theme xml via reflection | modify a:effectLst in Excel theme | enhance workbook theme with XDocument | Aspose.Cells theme manipulation example
 
 using System;
 using System.IO;
+using System.Reflection;
 using System.Xml.Linq;
 using Aspose.Cells;
 
-// The example loads an existing XLSX file, retrieves its theme XML through the Workbook.Theme dynamic object, parses the XML, creates a custom <effectScheme> containing an <innerShadow> definition, removes any existing scheme with the same name, appends the new scheme to the <themeElements> node, writes the modified XML back to the workbook via the ThemeXml property, and saves the updated workbook.
-class ThemeEnhancer
+namespace ThemeEnhancer
 {
-    static void Main()
+    // The sample loads an XLSX workbook, uses reflection to call Workbook.GetThemeXml, parses the XML with XDocument, adds a blur effect to the <a:effectLst> inside the fmtScheme, then invokes Workbook.SetThemeXml via reflection to apply the changed theme and saves the workbook.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
             const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
+            const string outputPath = "output_enhanced_theme.xlsx";
 
-            // Verify input file exists
+            // Verify that the input file exists before attempting to load it.
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine($"Error: Input file \"{inputPath}\" not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the workbook's theme using dynamic to avoid compile‑time dependency on Theme type
-            dynamic theme = workbook.Theme;
-            if (theme == null)
+            try
             {
-                Console.WriteLine("The workbook does not contain a theme.");
-                return;
-            }
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputPath);
 
-            string themeXml = theme.ThemeXml as string;
-            if (string.IsNullOrEmpty(themeXml))
-            {
-                Console.WriteLine("The workbook's theme XML is empty.");
-                return;
-            }
-
-            // Parse the theme XML
-            XDocument themeDoc = XDocument.Parse(themeXml);
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-
-            // Locate the <a:themeElements> element
-            XElement themeElements = themeDoc.Root.Element(a + "themeElements");
-            if (themeElements == null)
-            {
-                throw new InvalidOperationException("The theme XML does not contain a themeElements node.");
-            }
-
-            // Create a custom effect scheme
-            XElement customEffectScheme = new XElement(a + "effectScheme",
-                new XAttribute("name", "CustomEffectScheme"),
-                new XElement(a + "innerShadow",
-                    new XAttribute("blurRad", "40000"),
-                    new XAttribute("dist", "20000"),
-                    new XAttribute("dir", "5400000"),
-                    new XAttribute("sx", "100000"),
-                    new XAttribute("sy", "100000"),
-                    new XAttribute("kx", "0"),
-                    new XAttribute("ky", "0"),
-                    new XAttribute("algn", "tl"),
-                    new XElement(a + "srgbClr", new XAttribute("val", "000000"))
-                )
-            );
-
-            // Remove any existing scheme with the same name
-            foreach (XElement scheme in themeElements.Elements(a + "effectScheme"))
-            {
-                if ((string)scheme.Attribute("name") == "CustomEffectScheme")
+                // -----------------------------------------------------------------
+                // 1. Extract the theme's XML (using reflection – available in newer versions).
+                // -----------------------------------------------------------------
+                string originalThemeXml = null;
+                MethodInfo getThemeXmlMethod = typeof(Workbook).GetMethod("GetThemeXml", BindingFlags.Public | BindingFlags.Instance);
+                if (getThemeXmlMethod != null)
                 {
-                    scheme.Remove();
-                    break;
+                    originalThemeXml = getThemeXmlMethod.Invoke(workbook, null) as string;
                 }
+
+                if (string.IsNullOrWhiteSpace(originalThemeXml))
+                {
+                    Console.WriteLine("The workbook does not contain a theme XML or the API is unavailable.");
+                    return;
+                }
+
+                Console.WriteLine("Original theme XML extracted successfully.");
+
+                // -----------------------------------------------------------------
+                // 2. Add a custom effect scheme to the theme XML.
+                // -----------------------------------------------------------------
+                XDocument themeDoc = XDocument.Parse(originalThemeXml);
+                XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+
+                // Locate the <a:fmtScheme> element.
+                XElement fmtScheme = themeDoc.Root
+                    ?.Element(a + "themeElements")
+                    ?.Element(a + "fmtScheme");
+
+                if (fmtScheme == null)
+                {
+                    Console.WriteLine("The theme does not contain a <a:fmtScheme> element. Cannot add effect scheme.");
+                    return;
+                }
+
+                // Ensure an <a:effectLst> element exists.
+                XElement effectLst = fmtScheme.Element(a + "effectLst");
+                if (effectLst == null)
+                {
+                    effectLst = new XElement(a + "effectLst");
+                    fmtScheme.Add(effectLst);
+                }
+
+                // Add a simple blur effect as an example.
+                XElement customBlurEffect = new XElement(a + "blur",
+                    new XAttribute("rad", "40000")); // radius in EMUs
+
+                effectLst.Add(customBlurEffect);
+
+                // Convert the modified document back to a string.
+                string enhancedThemeXml = themeDoc.Declaration != null
+                    ? themeDoc.Declaration + Environment.NewLine + themeDoc.ToString()
+                    : themeDoc.ToString();
+
+                // -----------------------------------------------------------------
+                // 3. Reapply the enhanced theme to the workbook (using reflection).
+                // -----------------------------------------------------------------
+                MethodInfo setThemeXmlMethod = typeof(Workbook).GetMethod("SetThemeXml", BindingFlags.Public | BindingFlags.Instance);
+                if (setThemeXmlMethod != null)
+                {
+                    setThemeXmlMethod.Invoke(workbook, new object[] { enhancedThemeXml });
+                }
+                else
+                {
+                    Console.WriteLine("SetThemeXml method is not available in this Aspose.Cells version.");
+                    return;
+                }
+
+                // Save the modified workbook.
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Enhanced workbook saved to \"{outputPath}\".");
             }
-
-            // Append the new scheme
-            themeElements.Add(customEffectScheme);
-
-            // Serialize the modified XML (preserve XML declaration if present)
-            string modifiedThemeXml = themeDoc.Declaration != null
-                ? themeDoc.Declaration.ToString() + themeDoc.ToString()
-                : themeDoc.ToString();
-
-            // Apply the modified theme back to the workbook
-            theme.ThemeXml = modifiedThemeXml;
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            catch (NotSupportedException nsEx)
             {
-                Directory.CreateDirectory(outputDir);
+                // The GetThemeXml/SetThemeXml methods may not be supported in the current Aspose.Cells version.
+                Console.WriteLine("The current Aspose.Cells version does not support direct theme XML manipulation.");
+                Console.WriteLine(nsEx.Message);
             }
-
-            // Save the updated workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine("An unexpected error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

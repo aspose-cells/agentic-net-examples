@@ -1,51 +1,60 @@
-// Title: Apply 0.5‑inch margins to every worksheet and export to PDF using Aspose.Cells PdfSaveOptions in C#
-// Common Searches: C# code to set 0.5 inch page margins before saving Excel as PDF with Aspose.Cells | How to apply uniform margins to all worksheets when exporting to PDF using Aspose.Cells | Aspose.Cells PdfSaveOptions example for custom page margins in C# | Setting top, bottom, left, right margins in Excel workbook for PDF output via Aspose.Cells
-// Tags: Aspose.Cells worksheet page margins points | PdfSaveOptions configure PDF page layout C# | Excel workbook margin adjustment for PDF export | Uniform half‑inch margins with Aspose.Cells | C# Aspose.Cells PDF conversion margin settings
-
 using System;
 using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Rendering;
 
-namespace AsposeCellsExample
+namespace AsposeCellsPdfMarginExample
 {
-    // The sample loads or creates a workbook, sets each worksheet's top, bottom, left, and right margins to 36 points (0.5 inches), configures default PdfSaveOptions, and saves the workbook as a PDF file.
     class Program
     {
         static void Main(string[] args)
         {
+            // Define input and output file paths
+            string inputFile = "input.xlsx";
+            string outputFile = "output.pdf";
+
             try
             {
-                // Input workbook path (optional)
-                string inputPath = "input.xlsx";
+                Workbook workbook;
 
-                // Load existing workbook if the file exists; otherwise create a new empty workbook
-                Workbook workbook = File.Exists(inputPath)
-                    ? new Workbook(inputPath)
-                    : new Workbook();
-
-                // Set 0.5‑inch margins (0.5 inch = 36 points) for each worksheet
-                const double marginPoints = 36.0;
-                foreach (Worksheet sheet in workbook.Worksheets)
+                // If the input file does not exist, create a simple workbook for demonstration
+                if (!File.Exists(inputFile))
                 {
-                    sheet.PageSetup.TopMargin = marginPoints;
-                    sheet.PageSetup.BottomMargin = marginPoints;
-                    sheet.PageSetup.LeftMargin = marginPoints;
-                    sheet.PageSetup.RightMargin = marginPoints;
+                    Console.WriteLine($"Input file \"{inputFile}\" not found. Creating a sample workbook.");
+                    workbook = new Workbook();
+                    Worksheet sheet = workbook.Worksheets[0];
+                    sheet.Name = "Sample";
+                    sheet.Cells["A1"].PutValue("Aspose.Cells PDF Margin Demo");
+                    sheet.Cells["A2"].PutValue("This PDF will have 0.5 inch margins on all sides.");
+                    workbook.Save(inputFile, SaveFormat.Xlsx);
+                    Console.WriteLine($"Sample workbook saved as \"{inputFile}\".");
+                }
+                else
+                {
+                    // Load the existing workbook
+                    workbook = new Workbook(inputFile);
                 }
 
-                // Configure PDF save options (default options are sufficient for this example)
+                // Set 0.5 inch margins (72 points = 1 inch)
+                const double marginInPoints = 0.5 * 72.0;
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    ws.PageSetup.TopMargin = marginInPoints;
+                    ws.PageSetup.BottomMargin = marginInPoints;
+                    ws.PageSetup.LeftMargin = marginInPoints;
+                    ws.PageSetup.RightMargin = marginInPoints;
+                }
+
+                // Configure PDF save options (no margin property needed)
                 PdfSaveOptions pdfOptions = new PdfSaveOptions();
 
-                // Save the workbook as PDF with the custom margin settings
-                string outputPath = "output.pdf";
-                workbook.Save(outputPath, pdfOptions);
-
-                Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
+                // Save the workbook as PDF using the configured options
+                workbook.Save(outputFile, pdfOptions);
+                Console.WriteLine($"PDF successfully saved with custom margins to \"{outputFile}\".");
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine("An error occurred while processing the workbook:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

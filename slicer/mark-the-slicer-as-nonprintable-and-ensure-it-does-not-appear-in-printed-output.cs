@@ -1,75 +1,92 @@
-// Title: Mark an Excel slicer as non‑printable with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set slicer IsPrint to false | how to hide slicer from printed Excel file using Aspose.Cells | make Excel slicer non‑printable programmatically in .NET | using reflection to change slicer print property in Aspose.Cells | prevent slicer from appearing in printed workbook with Aspose.Cells API | set slicer print option off in C# Aspose.Cells example
-// Tags: Aspose.Cells slicer non‑printable configuration | C# reflection set slicer IsPrint property | Excel slicer print suppression using Aspose.Cells | Aspose.Cells workbook save without slicer printing | disable slicer printing .NET API
-
-using Aspose.Cells;
-using Aspose.Cells.Slicers;
 using System;
-using System.IO;
-using System.Reflection;
+using Aspose.Cells;
+using Aspose.Cells.Pivot;
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Rendering;
+using Aspose.Cells.Tables;
 
-// The example loads an Excel workbook, checks the first worksheet for slicers, and uses reflection to set the slicer's IsPrint property to false (if supported) so the slicer is excluded from printed output, then saves the modified workbook.
-class Program
+namespace SlicerNonPrintableDemo
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            Workbook workbook;
-
-            // Load existing workbook or create a new one if the file is missing
-            if (File.Exists(inputPath))
+            try
             {
-                workbook = new Workbook(inputPath);
-            }
-            else
-            {
-                workbook = new Workbook(); // creates a default workbook with one worksheet
-                Console.WriteLine($"Input file '{inputPath}' not found. A new workbook was created.");
-            }
+                // Output file names
+                const string excelOutput = "SlicerNonPrintableDemo.xlsx";
+                const string pdfOutput = "SlicerNonPrintableDemo.pdf";
 
-            // Access the first worksheet
-            Worksheet worksheet = workbook.Worksheets[0];
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // If there is at least one slicer, attempt to make it non‑printable
-            if (worksheet.Slicers.Count > 0)
-            {
-                Slicer slicer = worksheet.Slicers[0];
+                // ------------------------------------------------------------
+                // 1. Populate sample data
+                // ------------------------------------------------------------
+                worksheet.Cells["A1"].PutValue("Category");
+                worksheet.Cells["B1"].PutValue("Amount");
+                worksheet.Cells["A2"].PutValue("Food");
+                worksheet.Cells["B2"].PutValue(120);
+                worksheet.Cells["A3"].PutValue("Food");
+                worksheet.Cells["B3"].PutValue(80);
+                worksheet.Cells["A4"].PutValue("Drink");
+                worksheet.Cells["B4"].PutValue(150);
+                worksheet.Cells["A5"].PutValue("Drink");
+                worksheet.Cells["B5"].PutValue(70);
 
-                // Use reflection to set the IsPrint property if it exists (covers different library versions)
-                try
+                // ------------------------------------------------------------
+                // 2. Convert the range into a Table (ListObject)
+                // ------------------------------------------------------------
+                int tableIndex = worksheet.ListObjects.Add(0, 0, 4, 1, true);
+                ListObject table = worksheet.ListObjects[tableIndex];
+                // Set a display name for the table
+                table.DisplayName = "SalesTable";
+
+                // ------------------------------------------------------------
+                // 3. Add a PivotTable based on the Table
+                // ------------------------------------------------------------
+                PivotTableCollection pivots = worksheet.PivotTables;
+                int pivotIdx = pivots.Add("=SalesTable", "E3", "SalesPivot");
+                PivotTable pivot = pivots[pivotIdx];
+                pivot.AddFieldToArea(PivotFieldType.Row, "Category");
+                pivot.AddFieldToArea(PivotFieldType.Data, "Amount");
+                pivot.CalculateData();
+
+                // ------------------------------------------------------------
+                // 4. Add a Slicer linked to the Table
+                // ------------------------------------------------------------
+                int slicerIdx = worksheet.Slicers.Add(table, table.ListColumns[0], "G1");
+                Slicer slicer = worksheet.Slicers[slicerIdx];
+                slicer.Name = "CategorySlicer";
+
+                // ------------------------------------------------------------
+                // 5. Mark the slicer as non‑printable
+                // ------------------------------------------------------------
+                // Use the IsPrintable property (IsPrint is obsolete and removed)
+                slicer.IsPrintable = false;
+
+                // ------------------------------------------------------------
+                // 6. Save the workbook as Excel
+                // ------------------------------------------------------------
+                workbook.Save(excelOutput, SaveFormat.Xlsx);
+                Console.WriteLine($"Excel file saved to {excelOutput}");
+
+                // ------------------------------------------------------------
+                // 7. Save the workbook as PDF – the slicer will be omitted
+                // ------------------------------------------------------------
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
                 {
-                    PropertyInfo isPrintProp = slicer.GetType().GetProperty("IsPrint", BindingFlags.Public | BindingFlags.Instance);
-                    if (isPrintProp != null && isPrintProp.CanWrite)
-                    {
-                        isPrintProp.SetValue(slicer, false);
-                        Console.WriteLine("Slicer set to non‑printable.");
-                    }
-                    else
-                    {
-                        Console.WriteLine("The slicer does not support the 'IsPrint' property in this version of Aspose.Cells.");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Failed to modify slicer print setting: {ex.Message}");
-                }
+                    OnePagePerSheet = true,
+                    Compliance = PdfCompliance.PdfA1b
+                };
+                workbook.Save(pdfOutput, pdfOptions);
+                Console.WriteLine($"PDF file saved to {pdfOutput}");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("No slicers found on the worksheet.");
+                Console.WriteLine($"An error occurred: {ex.Message}");
             }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 }

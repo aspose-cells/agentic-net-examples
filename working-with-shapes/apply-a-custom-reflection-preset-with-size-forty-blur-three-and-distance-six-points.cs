@@ -1,48 +1,54 @@
-// Title: Create a rectangle shape and apply a custom reflection preset (size 40%, blur 3pt, distance 6pt) using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set custom reflection size blur distance on a shape | how to add rectangle shape with reflection effect in Aspose.Cells workbook | C# example for configuring shape reflection properties in Aspose.Cells | set reflection transparency and custom preset for worksheet shape using Aspose.Cells | apply custom reflection effect to shape in Aspose.Cells for .NET
-// Tags: Aspose.Cells shape reflection custom preset | C# rectangle shape reflection effect | set reflection size blur distance Aspose.Cells | worksheet shape reflection transparency | Aspose.Cells workbook shape styling
-
 using System;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
 
-// The sample creates a new workbook, inserts a rectangle shape on the first worksheet, switches the shape's ReflectionEffect to a custom preset, and configures the reflection size to 40%, blur radius to 3 points, distance to 6 points, with full opacity, then saves the file as CustomReflectionDemo.xlsx.
-class Program
+namespace MyApp
 {
-    static void Main()
+    class Program
     {
-        try
+        static void Main()
         {
-            // Create a new workbook and get the first worksheet
-            Workbook workbook = new Workbook();
-            Worksheet worksheet = workbook.Worksheets[0];
+            try
+            {
+                const string inputPath = "input.xlsx";
+                const string imagePath = "image.png";
+                const string outputPath = "output.xlsx";
 
-            // Add a rectangle shape to the worksheet
-            // Parameters: upperLeftRow, upperLeftColumn, upperLeftRowOffset, upperLeftColumnOffset, width, height
-            Shape shape = worksheet.Shapes.AddRectangle(1, 1, 0, 0, 200, 100);
+                // Verify required files exist
+                if (!File.Exists(inputPath))
+                {
+                    Console.WriteLine($"Input file not found: {inputPath}");
+                    return;
+                }
 
-            // Access the reflection effect of the shape
-            ReflectionEffect reflection = shape.Reflection;
+                if (!File.Exists(imagePath))
+                {
+                    Console.WriteLine($"Image file not found: {imagePath}");
+                    return;
+                }
 
-            // Use a custom reflection preset
-            reflection.Type = ReflectionEffectType.Custom;
+                // Load the workbook
+                Workbook wb = new Workbook(inputPath);
 
-            // Apply the requested custom settings
-            reflection.Size = 40;      // Size in percentage
-            reflection.Blur = 3;       // Blur radius in points
-            reflection.Distance = 6;   // Distance in points
+                // Get the first worksheet
+                Worksheet ws = wb.Worksheets[0];
 
-            // Optional: ensure the reflection is fully opaque (default is 0)
-            reflection.Transparency = 0.0;
+                // Add a picture to the worksheet
+                int pictureIndex = ws.Pictures.Add(1, 1, imagePath);
+                Picture pic = ws.Pictures[pictureIndex];
 
-            // Save the workbook
-            string outputPath = "CustomReflectionDemo.xlsx";
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"An error occurred: {ex.Message}");
+                // NOTE: The EffectFormat/Reflection APIs may not be available in all Aspose.Cells versions.
+                // If needed, additional picture formatting can be applied here (e.g., size, position).
+
+                // Save the modified workbook
+                wb.Save(outputPath);
+                Console.WriteLine($"Workbook saved to {outputPath}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
     }
 }

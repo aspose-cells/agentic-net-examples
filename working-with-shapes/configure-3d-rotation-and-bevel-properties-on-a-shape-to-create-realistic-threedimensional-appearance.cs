@@ -1,13 +1,8 @@
-// Title: Configure 3D rotation, bevel, extrusion, and lighting for a rectangle shape with Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells set rectangle shape 3D rotation X Y Z | How to apply top and bottom bevel to a shape using Aspose.Cells .NET | Aspose.Cells add extrusion height and material to a shape in C# | Setting lighting and contour for 3D formatted shape with Aspose.Cells | Create realistic 3D rectangle shape in Excel using Aspose.Cells API
-// Tags: Aspose.Cells shape ThreeDFormat rotation | Aspose.Cells rectangle shape bevel configuration | Aspose.Cells extrusion height and color | Aspose.Cells preset material and light rig | Aspose.Cells shape contour styling
-
 using System;
+using System.Drawing;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using System.Drawing;
 
-// The example creates a workbook, inserts a rectangle shape, and uses the shape's ThreeDFormat to define top and bottom bevels, extrusion height and color, X/Y/Z rotations, metal material, three‑point lighting with direction and angle, and a dark‑gray contour, then saves the file as ThreeDShapeDemo.xlsx.
 class Program
 {
     static void Main()
@@ -19,15 +14,23 @@ class Program
             Worksheet worksheet = workbook.Worksheets[0];
 
             // Add a rectangle shape to the worksheet
-            // Parameters: type, upper left row, upper left column, top, left, height, width
-            Shape shape = worksheet.Shapes.AddShape(MsoDrawingType.Rectangle, 2, 2, 10, 10, 150, 200);
-            shape.Name = "ThreeDShape";
-            shape.Text = "3D Demo";
+            // Parameters: type, upper left row, upper left column, top offset, left offset, height, width
+            Shape shape = worksheet.Shapes.AddShape(
+                MsoDrawingType.Rectangle, // shape type
+                2,   // upper left row
+                2,   // upper left column
+                10,  // top offset (points)
+                10,  // left offset (points)
+                150, // height (points)
+                200  // width (points)
+            );
 
-            // Access the shape's 3‑D formatting object
+            shape.Text = "3D Shape";
+
+            // Access the ThreeDFormat object of the shape
             ThreeDFormat threeD = shape.ThreeDFormat;
 
-            // ----- Bevel settings -----
+            // ---------- Bevel settings ----------
             // Top bevel
             threeD.TopBevelType = BevelType.SoftRound;
             threeD.TopBevelWidth = 12;   // points
@@ -35,36 +38,39 @@ class Program
 
             // Bottom bevel
             threeD.BottomBevelType = BevelType.Divot;
-            threeD.BottomBevelWidth = 8;
-            threeD.BottomBevelHeight = 8;
+            threeD.BottomBevelWidth = 8;   // points
+            threeD.BottomBevelHeight = 8;  // points
 
-            // ----- Extrusion settings -----
+            // ---------- Extrusion ----------
             threeD.ExtrusionHeight = 30; // points
-            threeD.ExtrusionColor.Color = Color.LightBlue;
 
-            // ----- Rotation settings (degrees) -----
-            threeD.RotationX = 30; // rotate around X‑axis
-            threeD.RotationY = 20; // rotate around Y‑axis
-            threeD.RotationZ = 15; // rotate around Z‑axis
+            // ---------- Rotation ----------
+            threeD.RotationX = 30; // degrees around X‑axis
+            threeD.RotationY = 20; // degrees around Y‑axis
+            threeD.RotationZ = 15; // degrees around Z‑axis
 
-            // ----- Material and lighting for realism -----
+            // ---------- Material & Lighting ----------
             threeD.Material = PresetMaterialType.Metal;
             threeD.Lighting = LightRigType.ThreePoint;
             threeD.LightingDirection = LightRigDirectionType.Top;
-            threeD.LightAngle = 45; // angle of the light source
+            threeD.LightAngle = 45; // degrees
 
-            // ----- Contour (edge) settings -----
+            // ---------- Contour ----------
+            // Retrieve the existing contour color object, modify it, and assign back
+            CellsColor contour = threeD.ContourColor;
+            contour.Color = Color.DarkGray;
+            contour.Transparency = 0; // fully opaque
+            threeD.ContourColor = contour;
             threeD.ContourWidth = 2; // points
-            threeD.ContourColor.Argb = Color.DarkGray.ToArgb();
 
             // Save the workbook
             string outputPath = "ThreeDShapeDemo.xlsx";
             workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Workbook successfully saved to '{outputPath}'.");
+            Console.WriteLine($"Workbook successfully saved to \"{outputPath}\".");
         }
         catch (Exception ex)
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

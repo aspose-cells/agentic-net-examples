@@ -1,75 +1,74 @@
-// Title: Load an Excel workbook with Italian locale, add subtotal SUM formulas, and export to PDF using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# load workbook with it-IT CultureInfo | Insert subtotal row with SUM formulas in an Aspose.Cells worksheet | Export Excel to PDF after adding subtotals using Aspose.Cells .NET | Set CultureInfo in LoadOptions when opening an Excel file with Aspose.Cells | Programmatically create subtotal calculations in C# with Aspose.Cells
-// Tags: cultureinfo loadoptions workbook Aspose.Cells | subtotal sum formula insertion Aspose.Cells | excel to pdf conversion Aspose.Cells C# | italian locale handling Aspose.Cells | c# insert subtotal calculations worksheet
+// Title: Create a C# program that loads an Excel workbook with Italian (it-IT) culture, adds sum subtotals, and exports it to PDF using Aspose.Cells
+// Common Searches: how to apply sum subtotals to an Excel sheet with Aspose.Cells in C# | set workbook culture to Italian it-IT using Aspose.Cells .NET | export Excel workbook with subtotals to PDF with Aspose.Cells C# | Aspose.Cells subtotal example grouping by first column | convert localized Excel file to PDF after adding subtotals in C#
+// Tags: Italian cultureinfo workbook Aspose.Cells | add sum subtotals Aspose.Cells C# | subtotal grouping column Aspose.Cells | export workbook to PDF Aspose.Cells | globalization Excel Aspose.Cells .NET
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-// The example checks for the presence of an input XLSX file, loads it with LoadOptions configured for the Italian (it-IT) culture, adds SUM formulas for selected columns in a subtotal row, labels the row, and saves the workbook as a PDF file using Aspose.Cells for .NET, with proper exception handling.
+// The sample loads an Excel file, sets the workbook's CultureInfo to Italian (it-IT), determines the used data range, applies a sum subtotal grouped by the first column on the second column, and saves the result as a PDF using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        // Paths – adjust as needed or pass via command‑line arguments
+        string inputPath = "input.xlsx";
+        string outputPath = "output.pdf";
+
         try
         {
-            // Input and output file paths
-            const string inputPath = "input.xlsx";
-            const string outputPdf = "output.pdf";
-
-            // Verify that the input file exists to avoid FileNotFoundException
+            // Verify input file exists
             if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"Error: Input file '{inputPath}' was not found.");
+                Console.Error.WriteLine($"Input file not found: '{inputPath}'");
                 return;
             }
 
-            // Set Italian culture for loading the workbook
-            CultureInfo italianCulture = new CultureInfo("it-IT");
-            LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx)
-            {
-                CultureInfo = italianCulture
-            };
-
             // Load the workbook
-            Workbook workbook = new Workbook(inputPath, loadOptions);
+            Workbook workbook = new Workbook(inputPath);
+
+            // Set the workbook culture to Italian (Italy)
+            workbook.Settings.CultureInfo = new CultureInfo("it-IT");
+
+            // Get the first worksheet
             Worksheet sheet = workbook.Worksheets[0];
 
-            // Define the range for which subtotals will be calculated
-            // Example: rows 0‑9 (first 10 rows) and columns 0‑3 (first 4 columns)
-            int startRow = 0;
-            int startColumn = 0;
-            int totalRows = 9;      // zero‑based index of the last row in the range
-            int totalColumns = 3;   // zero‑based index of the last column in the range
+            // Determine the data range
+            int startRow = sheet.Cells.MinDataRow;
+            int endRow = sheet.Cells.MaxDataRow;
+            int startColumn = sheet.Cells.MinDataColumn;
+            int endColumn = sheet.Cells.MaxDataColumn;
 
-            // Columns (zero‑based) for which we want to calculate sums
-            int[] subtotalColumns = new int[] { 1, 2 };
-
-            // Row where the subtotal formulas will be placed (just after the data range)
-            int subtotalRow = totalRows + 1;
-
-            // Insert SUM formulas for each specified column
-            foreach (int col in subtotalColumns)
+            // Define the area that contains the data
+            CellArea area = new CellArea
             {
-                // Build cell references for the start and end of the range (e.g., A1:A10)
-                string startCell = CellsHelper.CellIndexToName(startRow, col);
-                string endCell = CellsHelper.CellIndexToName(totalRows, col);
+                StartRow = startRow,
+                StartColumn = startColumn,
+                EndRow = endRow,
+                EndColumn = endColumn
+            };
 
-                // Set the formula in the subtotal row
-                sheet.Cells[subtotalRow, col].Formula = $"=SUM({startCell}:{endCell})";
-            }
+            // Column to group by (0‑based). Example: group by column A (index 0)
+            int groupBy = 0;
 
-            // Optionally, add a label for the subtotal row
-            sheet.Cells[subtotalRow, startColumn].PutValue("Subtotal");
+            // Columns on which subtotals will be calculated (e.g., column B – index 1)
+            int[] subtotalColumns = new int[] { 1 };
 
-            // Save the workbook as a PDF file
-            workbook.Save(outputPdf, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPdf}'.");
+            // Apply subtotals to the defined area
+            // Parameters: area, groupBy, function, subtotalColumns, replace, summaryBelowData, pageBreaks
+            sheet.Cells.Subtotal(area, groupBy, ConsolidationFunction.Sum, subtotalColumns, true, true, true);
+
+            // Save the workbook as PDF
+            workbook.Save(outputPath, SaveFormat.Pdf);
+
+            Console.WriteLine($"Workbook loaded from '{inputPath}', subtotals added, and saved as PDF to '{outputPath}'.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            Console.Error.WriteLine("An error occurred:");
+            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(ex.StackTrace);
         }
     }
 }

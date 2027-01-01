@@ -1,123 +1,105 @@
-// Title: Export Aspose.Cells workbook to HTML with separate CSS and check Firefox border rendering (C#)
-// Common Searches: how to export Excel workbook to HTML with separate CSS file using Aspose.Cells C# | Aspose.Cells C# generate HTML and CSS for custom cell borders | verify Firefox border rendering of HTML exported from Aspose.Cells | inspect generated CSS for cell borders after Aspose.Cells HTML save | apply different border styles to a range and export to HTML with Aspose.Cells C#
-// Tags: Aspose.Cells HTML export with custom borders | C# separate CSS generation from workbook | Firefox CSS border fallback testing | Aspose.Cells range style application | HtmlSaveOptions ExportActiveWorksheetOnly usage
+// Title: Enable SimilarBorderStyle in Aspose.Cells HTML export (C#) and check Firefox fallback border rendering
+// Common Searches: how to enable SimilarBorderStyle in HtmlSaveOptions using Aspose.Cells for .NET | inspect generated CSS border rules after exporting Excel to HTML with Aspose.Cells | verify Firefox fallback border rendering for HTML files created by Aspose.Cells | use reflection to set HtmlSaveOptions properties in C# Aspose.Cells example | export workbook with thick cell borders to HTML and locate style.css with Aspose.Cells
+// Tags: Aspose.Cells HTML export similarborderstyle | C# reflection set HtmlSaveOptions property | border CSS generation from Excel workbook | Firefox fallback border rendering HTML | presentationpreference option Aspose.Cells
 
 using System;
 using System.IO;
-using System.Text.RegularExpressions;
-using Aspose.Cells;
 using System.Drawing;
+using Aspose.Cells;
 
-namespace AsposeCellsBorderFallbackTest
+// The sample creates a workbook, applies thick black borders to a range, attempts to enable the SimilarBorderStyle option on HtmlSaveOptions via reflection, sets PresentationPreference, saves the workbook as HTML, locates the generated CSS file, prints any CSS lines containing "border", and instructs the user to open the HTML in Firefox to verify fallback border rendering.
+class Program
 {
-    // The example creates a workbook, applies distinct top, bottom, left, and right borders with various styles and colors to a range, and saves the workbook as HTML using HtmlSaveOptions that output CSS to a separate file. It then reads and prints the generated CSS (or embedded style block) and provides console instructions for manually inspecting the rendered borders in Firefox to confirm proper fallback behavior.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            try
+            // Create a new workbook and get the first worksheet
+            Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "TestSheet";
+
+            // Populate some sample data
+            worksheet.Cells["A1"].PutValue("Header");
+            worksheet.Cells["A2"].PutValue("Row1Col1");
+            worksheet.Cells["B2"].PutValue("Row1Col2");
+            worksheet.Cells["A3"].PutValue("Row2Col1");
+            worksheet.Cells["B3"].PutValue("Row2Col2");
+
+            // Apply thick black borders to the range A1:B3
+            Style borderStyle = workbook.CreateStyle();
+            borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
+            borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Thick;
+            borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Thick;
+            borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Thick;
+            borderStyle.Borders[BorderType.TopBorder].Color = Color.Black;
+            borderStyle.Borders[BorderType.BottomBorder].Color = Color.Black;
+            borderStyle.Borders[BorderType.LeftBorder].Color = Color.Black;
+            borderStyle.Borders[BorderType.RightBorder].Color = Color.Black;
+
+            StyleFlag flag = new StyleFlag { All = true };
+            worksheet.Cells.CreateRange("A1:B3").ApplyStyle(borderStyle, flag);
+
+            // Configure HTML save options
+            HtmlSaveOptions htmlOptions = new HtmlSaveOptions();
+
+            // Attempt to enable SimilarBorderStyle via reflection if the property exists
+            var similarBorderProp = typeof(HtmlSaveOptions).GetProperty("SimilarBorderStyle");
+            if (similarBorderProp != null && similarBorderProp.CanWrite)
             {
-                // -----------------------------------------------------------------
-                // 1. Prepare output folder
-                // -----------------------------------------------------------------
-                string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "output");
-                Directory.CreateDirectory(outputFolder);
+                similarBorderProp.SetValue(htmlOptions, true);
+                Console.WriteLine("SimilarBorderStyle enabled via reflection.");
+            }
+            else
+            {
+                Console.WriteLine("SimilarBorderStyle property not found on HtmlSaveOptions. Proceeding without it.");
+            }
 
-                // -----------------------------------------------------------------
-                // 2. Create a workbook with some styled cells
-                // -----------------------------------------------------------------
-                Workbook workbook = new Workbook();
-                Worksheet sheet = workbook.Worksheets[0];
+            // Prefer a more presentation‑friendly HTML output
+            htmlOptions.PresentationPreference = true;
 
-                // Fill sample data
-                sheet.Cells["A1"].PutValue("Header");
-                sheet.Cells["B2"].PutValue("Cell with borders");
-                sheet.Cells["C3"].PutValue("Another cell");
+            // Save the workbook as HTML
+            string htmlFileName = "FallbackBorderTest.html";
+            workbook.Save(htmlFileName, htmlOptions);
+            Console.WriteLine($"Workbook saved as HTML: {htmlFileName}");
 
-                // Create a style with distinct borders
-                Style borderStyle = workbook.CreateStyle();
-                borderStyle.Borders[BorderType.TopBorder].LineStyle = CellBorderType.Thick;
-                borderStyle.Borders[BorderType.TopBorder].Color = Color.Red;
+            // Determine the folder that contains the generated CSS files
+            string cssFolder = Path.GetFileNameWithoutExtension(htmlFileName) + "_files";
+            string cssFilePath = Path.Combine(cssFolder, "style.css");
 
-                borderStyle.Borders[BorderType.BottomBorder].LineStyle = CellBorderType.Dashed;
-                borderStyle.Borders[BorderType.BottomBorder].Color = Color.Green;
-
-                borderStyle.Borders[BorderType.LeftBorder].LineStyle = CellBorderType.Dotted;
-                borderStyle.Borders[BorderType.LeftBorder].Color = Color.Blue;
-
-                borderStyle.Borders[BorderType.RightBorder].LineStyle = CellBorderType.Double;
-                borderStyle.Borders[BorderType.RightBorder].Color = Color.Purple;
-
-                // Apply the style to a range (use fully qualified Aspose.Cells.Range to avoid ambiguity)
-                Aspose.Cells.Range range = sheet.Cells.CreateRange("B2:C3");
-                range.ApplyStyle(borderStyle, new StyleFlag { Borders = true });
-
-                // -----------------------------------------------------------------
-                // 3. Configure HTML export options
-                // -----------------------------------------------------------------
-                HtmlSaveOptions htmlOptions = new HtmlSaveOptions(SaveFormat.Html)
+            // Some versions may generate a differently named CSS file; fallback to any .css file in the folder
+            if (!File.Exists(cssFilePath) && Directory.Exists(cssFolder))
+            {
+                string[] cssFiles = Directory.GetFiles(cssFolder, "*.css");
+                if (cssFiles.Length > 0)
                 {
-                    ExportActiveWorksheetOnly = true,
-                    ExportWorksheetCSSSeparately = true // keep CSS in a separate file
-                };
-
-                string htmlFilePath = Path.Combine(outputFolder, "WorkbookWithBorders.html");
-                string cssFilePath = Path.Combine(outputFolder, "WorkbookWithBorders.css");
-
-                // -----------------------------------------------------------------
-                // 4. Save the workbook as HTML
-                // -----------------------------------------------------------------
-                workbook.Save(htmlFilePath, htmlOptions);
-                Console.WriteLine($"HTML file saved to: {htmlFilePath}");
-                Console.WriteLine($"CSS file saved to: {cssFilePath}");
-
-                // -----------------------------------------------------------------
-                // 5. Load the generated CSS and output relevant parts
-                // -----------------------------------------------------------------
-                if (File.Exists(cssFilePath))
-                {
-                    string cssContent = File.ReadAllText(cssFilePath);
-                    Console.WriteLine("\n--- Extracted CSS (first 500 characters) ---\n");
-                    Console.WriteLine(cssContent.Length > 500 ? cssContent.Substring(0, 500) + "..." : cssContent);
+                    cssFilePath = cssFiles[0];
                 }
-                else if (File.Exists(htmlFilePath))
+            }
+
+            // Inspect the CSS for border definitions
+            if (File.Exists(cssFilePath))
+            {
+                Console.WriteLine($"CSS file located: {cssFilePath}");
+                Console.WriteLine("---- Border‑related CSS rules ----");
+                foreach (string line in File.ReadLines(cssFilePath))
                 {
-                    // If CSS is embedded, extract from the HTML <style> block
-                    string htmlContent = File.ReadAllText(htmlFilePath);
-                    Match styleMatch = Regex.Match(htmlContent, @"<style[^>]*>(.*?)</style>", RegexOptions.Singleline);
-                    if (styleMatch.Success)
+                    if (line.IndexOf("border", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        string embeddedCss = styleMatch.Groups[1].Value.Trim();
-                        Console.WriteLine("\n--- Embedded CSS (first 500 characters) ---\n");
-                        Console.WriteLine(embeddedCss.Length > 500 ? embeddedCss.Substring(0, 500) + "..." : embeddedCss);
-                    }
-                    else
-                    {
-                        Console.WriteLine("No CSS block found in the generated HTML.");
+                        Console.WriteLine(line.Trim());
                     }
                 }
-                else
-                {
-                    Console.WriteLine("Neither CSS nor HTML files were generated.");
-                }
-
-                // -----------------------------------------------------------------
-                // 6. Instructions for manual verification in Firefox
-                // -----------------------------------------------------------------
-                Console.WriteLine("\n=== Manual Verification Steps ===");
-                Console.WriteLine("1. Open the generated HTML file in Firefox:");
-                Console.WriteLine($"   file://{htmlFilePath}");
-                Console.WriteLine("2. Press F12 to open Developer Tools.");
-                Console.WriteLine("3. Inspect the cells (e.g., the cell at B2).");
-                Console.WriteLine("4. Observe the computed CSS for borders. The browser should render combined borders where possible, falling back to individual borders when styles differ.");
-                Console.WriteLine("5. Compare the rendered borders with the CSS definitions printed above.");
             }
-            catch (Exception ex)
+            else
             {
-                Console.WriteLine("An error occurred during execution:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("CSS file not found. Unable to inspect border CSS.");
             }
+
+            Console.WriteLine("Open the generated HTML file in Firefox to verify fallback border rendering.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

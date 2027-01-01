@@ -1,93 +1,116 @@
-// Title: Generate a signed vs unsigned Excel workbook compliance report from a folder using Aspose.Cells in C#
-// Common Searches: C# Aspose.Cells code to list Excel workbooks that have digital signatures in a folder | How to create a compliance report of signed and unsigned Excel files with Aspose.Cells | Scan a directory for signed Excel workbooks using Aspose.Cells and output a text report | Aspose.Cells digital signature detection example for .xlsx and .xlsm files in C# | Generate workbook signature summary file for multiple Excel documents with Aspose.Cells
-// Tags: Aspose.Cells detect workbook digital signatures C# | C# generate signed workbook list from directory | Excel file signature compliance report using Aspose.Cells | Folder scan for signed Excel workbooks Aspose.Cells | Create text report of signed and unsigned workbooks C# | DigitalSignatureCollection reflection Aspose.Cells example
-
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.Cells;
+using Aspose.Cells.Vba;
 
-// The C# program scans a specified folder for Excel files, loads each workbook with Aspose.Cells, uses reflection to read the DigitalSignatureCollection count, classifies the files as signed or unsigned, and writes the results to a WorkbookSignatureReport.txt file for compliance review.
-class Program
+namespace WorkbookSignatureReport
 {
-    static void Main(string[] args)
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Determine the directory to scan – command‑line argument or default.
-            string directoryPath = args.Length > 0 ? args[0] : @"C:\Workbooks";
-
-            if (!Directory.Exists(directoryPath))
+            // Determine the directory to scan
+            string targetDirectory;
+            if (args.Length > 0)
             {
-                Console.WriteLine($"Directory does not exist: {directoryPath}");
+                targetDirectory = args[0];
+            }
+            else
+            {
+                Console.Write("Enter the full path of the directory to scan: ");
+                targetDirectory = (Console.ReadLine() ?? string.Empty).Trim('"');
+            }
+
+            if (string.IsNullOrWhiteSpace(targetDirectory) || !Directory.Exists(targetDirectory))
+            {
+                Console.WriteLine("The specified directory does not exist.");
                 return;
             }
 
-            // Lists to hold signed and unsigned workbook names.
-            List<string> signedWorkbooks = new List<string>();
-            List<string> unsignedWorkbooks = new List<string>();
+            // Supported Excel extensions
+            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb", ".xltx", ".xltm" };
 
-            // Supported Excel extensions.
-            string[] extensions = new[] { ".xls", ".xlsx", ".xlsm", ".xlsb" };
+            // Prepare the report data
+            var reportLines = new List<string>();
+            reportLines.Add("FilePath,DigitalSigned,VbaSigned");
 
-            // Scan files in the directory.
-            foreach (string filePath in Directory.GetFiles(directoryPath))
+            // Scan files
+            foreach (string filePath in Directory.EnumerateFiles(targetDirectory, "*.*", SearchOption.AllDirectories))
             {
-                // Process only supported Excel files.
-                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLower()) < 0)
-                    continue;
+                if (Array.IndexOf(extensions, Path.GetExtension(filePath).ToLowerInvariant()) < 0)
+                    continue; // skip non‑Excel files
 
                 if (!File.Exists(filePath))
-                    continue; // Safety check, though GetFiles should return existing files.
+                {
+                    Console.WriteLine($"File not found (skipped): {filePath}");
+                    continue;
+                }
+
+                bool digitalSigned = false;
+                bool vbaSigned = false;
+                bool loadSuccess = false;
 
                 try
                 {
-                    // Load workbook.
-                    Workbook workbook = new Workbook(filePath);
-
-                    // Attempt to read digital signatures via reflection (avoids compile‑time dependency on the property).
-                    int signatureCount = 0;
-                    var dscProp = workbook.GetType().GetProperty("DigitalSignatureCollection");
-                    if (dscProp != null)
+                    // Load the workbook. VBA projects are loaded automatically for macro‑enabled files.
+                    var loadOptions = new LoadOptions(LoadFormat.Auto);
+                    using (var workbook = new Workbook(filePath, loadOptions))
                     {
-                        var dsc = dscProp.GetValue(workbook);
-                        var countProp = dsc?.GetType().GetProperty("Count");
-                        if (countProp != null)
-                        {
-                            signatureCount = (int)countProp.GetValue(dsc);
-                        }
-                    }
+                        // Digital signature status
+                        digitalSigned = workbook.IsDigitallySigned;
 
-                    if (signatureCount > 0)
-                        signedWorkbooks.Add(Path.GetFileName(filePath));
-                    else
-                        unsignedWorkbooks.Add(Path.GetFileName(filePath));
+                        // VBA project signature status (if a VBA project exists)
+                        if (workbook.VbaProject != null)
+                        {
+                            vbaSigned = workbook.VbaProject.IsSigned;
+                        }
+
+                        loadSuccess = true;
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
+                    Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                }
+
+                if (loadSuccess)
+                {
+                    string line = $"{EscapeCsv(filePath)},{digitalSigned},{vbaSigned}";
+                    reportLines.Add(line);
+                    Console.WriteLine($"Processed: {Path.GetFileName(filePath)} | DigitalSigned: {digitalSigned} | VbaSigned: {vbaSigned}");
+                }
+                else
+                {
+                    // Record failure as error status
+                    string line = $"{EscapeCsv(filePath)},Error,Error";
+                    reportLines.Add(line);
                 }
             }
 
-            // Create compliance report.
-            string reportFile = Path.Combine(directoryPath, "WorkbookSignatureReport.txt");
-            using (StreamWriter writer = new StreamWriter(reportFile))
+            // Write CSV report
+            string reportPath = Path.Combine(targetDirectory, "WorkbookSignatureReport.csv");
+            try
             {
-                writer.WriteLine("Signed Workbooks:");
-                foreach (string name in signedWorkbooks)
-                    writer.WriteLine(name);
-
-                writer.WriteLine();
-                writer.WriteLine("Unsigned Workbooks:");
-                foreach (string name in unsignedWorkbooks)
-                    writer.WriteLine(name);
+                File.WriteAllLines(reportPath, reportLines);
+                Console.WriteLine($"\nReport written to: {reportPath}");
             }
-
-            Console.WriteLine($"Compliance report generated: {reportFile}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to write report file: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        /// <summary>
+        /// Escapes a CSV field by wrapping it in double quotes if needed and escaping internal quotes.
+        /// </summary>
+        private static string EscapeCsv(string field)
         {
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
+            {
+                return $"\"{field.Replace("\"", "\"\"")}\"";
+            }
+            return field;
         }
     }
 }

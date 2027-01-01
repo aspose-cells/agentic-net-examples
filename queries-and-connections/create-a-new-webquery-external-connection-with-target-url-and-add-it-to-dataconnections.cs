@@ -1,6 +1,6 @@
-// Title: How to add and configure a WebQueryConnection in an Aspose.Cells workbook using C#
-// Common Searches: Aspose.Cells C# create external WebQuery connection for HTML tables | set IsHtmlTables and HtmlFormatHandlingType on WebQueryConnection in C# | save workbook with persisted web query connection using Aspose.Cells | initialize WebQueryConnection by indexing DataConnections collection in C# | configure WebQueryConnection to treat text dates as dates Aspose.Cells
-// Tags: WebQueryConnection configuration Aspose.Cells C# | external web data connection Excel Aspose.Cells | HtmlFormatHandlingType All setting Aspose.Cells | persist web query in XLSX workbook Aspose | IsHtmlTables property usage Aspose.Cells
+// Title: How to create a WebQueryConnection, set its URL and HTML table options, and add it to a workbook’s DataConnections collection using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# create WebQueryConnection and specify target URL | set IsHtmlTables and IsTextDates properties for a web query in Aspose.Cells | add external web query to workbook DataConnections collection programmatically | save workbook with embedded WebQueryConnection using Aspose.Cells .NET | refresh HTML table data from a URL in an Excel file via Aspose.Cells
+// Tags: create WebQueryConnection Aspose.Cells | set WebQueryConnection URL .NET | enable HTML table extraction Aspose.Cells | configure IsTextDates property Aspose.Cells | add external connection to workbook DataConnections | save workbook with embedded web query Aspose.Cells
 
 using System;
 using Aspose.Cells;
@@ -8,7 +8,7 @@ using Aspose.Cells.ExternalConnections;
 
 namespace AsposeCellsWebQueryDemo
 {
-    // The example demonstrates creating an empty Workbook, accessing its DataConnections collection, adding a WebQueryConnection via the collection count index, setting the target URL, enabling HTML table extraction, treating text dates as dates, configuring HtmlFormatHandlingType to All, assigning a description, and saving the workbook as an XLSX file where the web query connection is persisted.
+    // The example demonstrates how to instantiate a WebQueryConnection via the workbook's DataConnections collection, assign a source URL, enable HTML table extraction and treat dates as text, provide a description, and then save the workbook with the web query embedded for later refresh.
     class Program
     {
         static void Main(string[] args)
@@ -18,37 +18,39 @@ namespace AsposeCellsWebQueryDemo
 
             try
             {
-                // Create a new empty workbook
+                // Create a new, empty workbook
                 Workbook workbook = new Workbook();
 
                 // Access the collection that holds external data connections
                 ExternalConnectionCollection connections = workbook.DataConnections;
 
-                // Add a new WebQueryConnection to the collection.
-                // The collection creates a new connection object when accessed at the index equal to Count.
+                // The collection's indexer creates a new connection when the index equals Count.
+                // Cast the newly created connection to WebQueryConnection.
                 WebQueryConnection webQuery = (WebQueryConnection)connections[connections.Count];
 
-                // Configure the web query connection
-                webQuery.Url = "https://example.com/data.html";   // target URL
-                webQuery.IsHtmlTables = true;                    // retrieve data from HTML tables
-                webQuery.IsTextDates = true;                     // treat text dates as dates
-                webQuery.HtmlFormat = HtmlFormatHandlingType.All; // handle all HTML formats
+                // Set the target URL for the web query.
+                // Replace this URL with the actual source you need.
+                webQuery.Url = "https://example.com/data.html";
 
-                // Optional: give the connection a friendly description
-                webQuery.ConnectionDescription = "Sample web query for demo purposes";
+                // Optional: configure how the web query parses the HTML.
+                // For example, retrieve only HTML tables and treat dates as text.
+                webQuery.IsHtmlTables = true;
+                webQuery.IsTextDates = true;
 
-                // Save the workbook – the connection is persisted inside the file
-                workbook.Save(outputPath, SaveFormat.Xlsx);
+                // Optional: give the connection a friendly description.
+                webQuery.ConnectionDescription = "Sample web query pulling HTML table data";
+
+                // Save the workbook. The connection is now part of the workbook and can be refreshed later.
+                workbook.Save(outputPath);
 
                 Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-                Console.WriteLine($"Web query URL: {webQuery.Url}");
+                Console.WriteLine($"Web query connection URL: {webQuery.Url}");
                 Console.WriteLine($"IsHtmlTables: {webQuery.IsHtmlTables}");
                 Console.WriteLine($"IsTextDates: {webQuery.IsTextDates}");
-                Console.WriteLine($"HtmlFormat: {webQuery.HtmlFormat}");
             }
             catch (Exception ex)
             {
-                // Report any errors that occur during creation or saving
+                // Report any errors that occur during creation or saving.
                 Console.WriteLine("An error occurred while creating the WebQuery connection:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);

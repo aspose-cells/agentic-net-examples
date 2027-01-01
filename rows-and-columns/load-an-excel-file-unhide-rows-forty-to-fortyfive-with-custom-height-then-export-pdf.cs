@@ -1,30 +1,62 @@
-// Title: How to unhide rows 40‑45, set a custom row height, and export an Excel worksheet to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# Aspose.Cells unhide rows 40 to 45 and set row height before PDF export | set custom row height for specific rows in Aspose.Cells and save as PDF | make hidden rows visible in an Excel workbook with Aspose.Cells .NET | Aspose.Cells export to PDF after adjusting row visibility and height | unhide multiple rows and define height in Aspose.Cells C# example
-// Tags: unhide rows Aspose.Cells C# | custom row height Aspose.Cells | export Excel to PDF Aspose.Cells | modify row visibility Aspose.Cells | row height adjustment PDF conversion Aspose.Cells
+// Title: How to unhide rows 40‑45, set a custom height, and save the worksheet as a PDF with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# unhide rows 40 to 45 and set row height before exporting to PDF | set custom row height for specific rows using Aspose.Cells .NET | export Excel worksheet to PDF with one page per sheet using PdfSaveOptions in C# | how to change row visibility and height in Aspose.Cells and generate PDF/A‑1b file | C# code to unhide hidden rows and convert Excel to PDF with Aspose.Cells
+// Tags: unhide rows Aspose.Cells C# | set row height Aspose.Cells | PdfSaveOptions OnePagePerSheet Aspose.Cells | export worksheet to PDF Aspose.Cells | PDF/A-1b compliance Aspose.Cells
 
-using Aspose.Cells;
 using System;
+using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The sample loads an Excel file, accesses the first worksheet, iterates rows 40‑45 (zero‑based indices 39‑44) to make each row visible and set its height to 25 points, and then saves the workbook as a PDF document.
+// The example loads an Excel workbook, unhides rows 40‑45, sets each row's height to 20 points, configures PDF save options (one page per sheet and PDF/A‑1b compliance), and saves the worksheet as a PDF file using Aspose.Cells for .NET.
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
-        // Load the Excel file
-        Workbook workbook = new Workbook("input.xlsx");
+        // Define input and output file paths
+        string inputPath = "input.xlsx";
+        string outputPdfPath = "output.pdf";
 
-        // Get the first worksheet (adjust index if needed)
-        Worksheet sheet = workbook.Worksheets[0];
-
-        // Unhide rows 40 to 45 (zero‑based index 39‑44) and set a custom height
-        for (int i = 39; i <= 44; i++)
+        // Verify that the input Excel file exists
+        if (!File.Exists(inputPath))
         {
-            Row row = sheet.Cells.Rows[i];
-            row.IsHidden = false;          // make the row visible
-            row.Height = 25;               // set custom height (points)
+            Console.WriteLine($"Error: The input file \"{inputPath}\" was not found.");
+            return;
         }
 
-        // Export the workbook to PDF
-        workbook.Save("output.pdf", SaveFormat.Pdf);
+        try
+        {
+            // Load the workbook from the specified Excel file
+            Workbook workbook = new Workbook(inputPath);
+
+            // Access the first worksheet (you can change the index or name as needed)
+            Worksheet worksheet = workbook.Worksheets[0];
+
+            // Unhide rows 40 to 45 (Excel rows are 1‑based, Aspose.Cells rows are 0‑based)
+            // Set a custom height of 20 points for each row
+            for (int rowIndex = 39; rowIndex <= 44; rowIndex++) // 39 = row 40, 44 = row 45
+            {
+                // Ensure the row exists in the collection; Aspose.Cells creates rows on demand
+                Row row = worksheet.Cells.Rows[rowIndex];
+                row.IsHidden = false;   // Unhide the row
+                row.Height = 20;        // Set custom height (points)
+            }
+
+            // Prepare PDF save options (optional customizations)
+            PdfSaveOptions pdfOptions = new PdfSaveOptions
+            {
+                OnePagePerSheet = true,          // Example option: one PDF page per worksheet
+                Compliance = PdfCompliance.PdfA1b // Example option: PDF/A‑1b compliance
+            };
+
+            // Save the workbook as a PDF using the defined options
+            workbook.Save(outputPdfPath, pdfOptions);
+
+            Console.WriteLine($"PDF successfully created at \"{outputPdfPath}\".");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during processing
+            Console.WriteLine($"An error occurred: {ex.Message}");
+        }
     }
 }

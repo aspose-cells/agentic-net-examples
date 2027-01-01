@@ -1,74 +1,139 @@
-// Title: Export dependent cells of a given formula to a CSV file with Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# export formula precedents to CSV | How to list cells referenced by a formula and save as CSV using Aspose.Cells | C# get precedent cell addresses from a workbook and write to CSV | Export dependent cell addresses of B2 formula to CSV with Aspose.Cells | Save Excel formula dependent cells to CSV file in .NET
-// Tags: Aspose.Cells GetPrecedents to CSV | C# extract precedent cell addresses | write Excel cell references to CSV file | list dependent cells of a formula Aspose.Cells | save formula referenced cells as CSV .NET
+// Title: Export dependent cells of an Excel formula to a CSV file using Aspose.Cells for .NET
+// Common Searches: how to get precedent cells of a formula with Aspose.Cells C# and save to CSV | C# code to list all cells referenced by a formula and export to UTF-8 CSV using Aspose.Cells | export Excel formula dependencies to CSV file with Aspose.Cells .NET library | retrieve external link references from a formula and write to CSV using Aspose.Cells | Aspose.Cells GetPrecedents example for exporting dependent cell addresses to CSV
+// Tags: Aspose.Cells GetPrecedents API usage | write dependent cells to CSV with C# | process ReferredAreaCollection for formula precedents | export external link references from Excel formula | CSV escaping for Excel cell values in .NET
 
-using Aspose.Cells;
 using System;
 using System.IO;
+using System.Text;
+using Aspose.Cells;
 
-// The example loads an XLSX workbook, verifies a target cell contains a formula, retrieves all precedent cell addresses via GetPrecedents, and writes each address to a CSV file with a header row.
-class ExportDependentCells
+// The sample loads an Excel workbook with Aspose.Cells, locates a cell containing a formula, obtains its precedent cells via GetPrecedents, iterates each ReferredArea (including external links), extracts sheet name, address, and value, applies proper CSV escaping, and writes the data to a UTF-8 CSV file with a header row.
+class Program
 {
-    static void Main()
+    private static string EscapeCsv(string field)
     {
-        // Paths
-        string sourcePath = "input.xlsx";
-        string csvPath = "dependent_cells.csv";
-        string formulaCellAddress = "B2";
+        if (field == null)
+            return "";
 
-        try
+        bool mustQuote = field.Contains(",") || field.Contains("\"") || field.Contains("\r") || field.Contains("\n");
+        if (mustQuote)
         {
-            // Verify source file exists
-            if (!File.Exists(sourcePath))
+            var sb = new StringBuilder();
+            sb.Append('\"');
+            foreach (char c in field)
             {
-                Console.WriteLine($"Source file not found: {sourcePath}");
+                if (c == '\"')
+                    sb.Append("\"\"");
+                else
+                    sb.Append(c);
+            }
+            sb.Append('\"');
+            return sb.ToString();
+        }
+        return field;
+    }
+
+    /// <summary>
+    /// Exports the cells referenced by a formula (its precedents) to a CSV file.
+    /// </summary>
+    /// <param name="excelPath">Path to the source workbook.</param>
+    /// <param name="cellAddress">Address of the cell that contains the formula (e.g., C1).</param>
+    /// <param name="csvPath">Path where the CSV file will be written.</param>
+    private static void ExportFormulaDependents(string excelPath, string cellAddress, string csvPath)
+    {
+        // Load the workbook
+        Workbook workbook = new Workbook(excelPath);
+
+        // Use the first worksheet (you can adapt this to select by name/index)
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Retrieve the cell that holds the formula
+        Cell formulaCell = worksheet.Cells[cellAddress];
+        if (formulaCell == null)
+        {
+            Console.WriteLine($"Cell {cellAddress} not found in the first worksheet.");
+            return;
+        }
+
+        // Ensure the cell actually contains a formula
+        if (string.IsNullOrEmpty(formulaCell.Formula))
+        {
+            Console.WriteLine($"Cell {cellAddress} does not contain a formula.");
+            return;
+        }
+
+        // Get the collection of referred areas (precedents)
+        ReferredAreaCollection referredAreas = formulaCell.GetPrecedents();
+
+        using (var writer = new StreamWriter(csvPath, false, Encoding.UTF8))
+        {
+            // Write CSV header
+            writer.WriteLine("SheetName,Address,Value,ExternalFile");
+
+            if (referredAreas == null || referredAreas.Count == 0)
+            {
+                Console.WriteLine($"Formula in {cellAddress} does not reference any other cells.");
                 return;
             }
 
-            // Load workbook
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Get first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Get the cell containing the formula
-            Cell formulaCell = sheet.Cells[formulaCellAddress];
-
-            // Ensure the cell has a formula
-            if (!formulaCell.IsFormula)
+            foreach (ReferredArea area in referredAreas)
             {
-                Console.WriteLine($"Cell {formulaCellAddress} does not contain a formula.");
-                return;
-            }
+                // Determine the sheet that contains the area
+                string sheetName = area.SheetName;
+                Worksheet targetSheet = workbook.Worksheets[sheetName];
 
-            // Retrieve precedent areas (cells referenced by the formula)
-            ReferredAreaCollection precedents = formulaCell.GetPrecedents();
+                // If the area is an external link we cannot resolve values from the current workbook
+                string externalFile = area.IsExternalLink ? area.ExternalFileName : "";
 
-            if (precedents == null || precedents.Count == 0)
-            {
-                Console.WriteLine($"No precedent cells found for {formulaCellAddress}.");
-                return;
-            }
-
-            // Write dependent cell addresses to CSV
-            using (StreamWriter writer = new StreamWriter(csvPath))
-            {
-                writer.WriteLine("DependentCell");
-
-                foreach (ReferredArea area in precedents)
+                // Iterate over each cell in the area
+                for (int row = area.StartRow; row <= area.EndRow; row++)
                 {
-                    for (int row = area.StartRow; row <= area.EndRow; row++)
+                    for (int col = area.StartColumn; col <= area.EndColumn; col++)
                     {
-                        for (int col = area.StartColumn; col <= area.EndColumn; col++)
+                        string address = CellsHelper.CellIndexToName(row, col);
+                        string value = "";
+
+                        if (!area.IsExternalLink && targetSheet != null)
                         {
-                            string address = CellsHelper.CellIndexToName(row, col);
-                            writer.WriteLine(address);
+                            object rawValue = targetSheet.Cells[row, col].Value;
+                            value = rawValue?.ToString() ?? "";
                         }
+
+                        // Write a CSV line
+                        writer.WriteLine($"{EscapeCsv(sheetName)},{EscapeCsv(address)},{EscapeCsv(value)},{EscapeCsv(externalFile)}");
                     }
                 }
             }
+        }
 
-            Console.WriteLine($"Dependent cells exported to {csvPath}");
+        Console.WriteLine($"Dependent cells exported successfully to \"{csvPath}\".");
+    }
+
+    static void Main(string[] args)
+    {
+        // Expected arguments:
+        // 1. Path to the Excel file
+        // 2. Cell address containing the formula (e.g., C1)
+        // 3. Output CSV file path
+        if (args.Length != 3)
+        {
+            Console.WriteLine("Usage: Program.exe <ExcelFilePath> <FormulaCellAddress> <OutputCsvPath>");
+            return;
+        }
+
+        string excelPath = args[0];
+        string formulaCellAddress = args[1];
+        string csvPath = args[2];
+
+        if (!File.Exists(excelPath))
+        {
+            Console.WriteLine($"Error: Excel file \"{excelPath}\" does not exist.");
+            return;
+        }
+
+        try
+        {
+            ExportFormulaDependents(excelPath, formulaCellAddress, csvPath);
         }
         catch (Exception ex)
         {

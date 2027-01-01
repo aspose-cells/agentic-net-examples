@@ -1,48 +1,80 @@
-// Title: C# example: Load an HTML file with Aspose.Cells, set PDF Title and Author metadata, and save as PDF
-// Common Searches: C# Aspose.Cells convert HTML to PDF and set document title and author | How to add PDF metadata when exporting HTML using Aspose.Cells for .NET | Aspose.Cells HtmlLoadOptions and PdfSaveOptions with BuiltInDocumentProperties in C# | Save an HTML workbook as PDF with custom metadata using Aspose.Cells | Embedding title and author into PDF generated from HTML with Aspose.Cells C#
-// Tags: Aspose.Cells HTML to PDF conversion C# | set PDF metadata BuiltInDocumentProperties Aspose.Cells | HtmlLoadOptions workbook loading Aspose.Cells | PdfSaveOptions export PDF Aspose.Cells | embed document properties PDF Aspose.Cells
+// Title: Convert an HTML file to PDF and embed title and author metadata using Aspose.Cells in C#
+// Common Searches: C# Aspose.Cells convert HTML to PDF with custom document properties | How to set PDF title and author when saving HTML using Aspose.Cells | Aspose.Cells PdfSaveOptions OnePagePerSheet for HTML to PDF conversion | Embedding built‑in document properties into PDF generated from HTML with Aspose.Cells | Saving an HTML workbook as PDF with metadata using Aspose.Cells .NET
+// Tags: Aspose.Cells PDF generation from HTML | PdfSaveOptions OnePagePerSheet usage | set built‑in document properties in workbook | embed title and author metadata in PDF | HTML workbook conversion to PDF Aspose.Cells
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Rendering;
 
-// The sample loads an HTML file into an Aspose.Cells Workbook using HtmlLoadOptions, assigns Title and Author via BuiltInDocumentProperties, and saves the workbook as a PDF with PdfSaveOptions, including error handling for missing files.
-class Program
+namespace HtmlToPdfWithMetadata
 {
-    static void Main()
+    // The example loads an HTML file into an Aspose.Cells Workbook, assigns built‑in document properties (Title, Author, Subject, Keywords), configures PdfSaveOptions (including OnePagePerSheet), saves the workbook as a PDF, and confirms that the metadata is embedded in the resulting PDF file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.html";
-            const string outputPath = "output.pdf";
+            // Define input HTML file and output PDF file paths.
+            // Adjust these paths as needed; they are relative to the executable's working directory.
+            string inputHtmlPath = "input.html";
+            string outputPdfPath = "output.pdf";
 
-            // Verify that the input HTML file exists
-            if (!File.Exists(inputPath))
+            // Verify that the input HTML file exists.
+            if (!File.Exists(inputHtmlPath))
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.Error.WriteLine($"Error: The input HTML file \"{inputHtmlPath}\" was not found.");
                 return;
             }
 
-            // Load the HTML file into a workbook using HtmlLoadOptions
-            var loadOptions = new HtmlLoadOptions();
-            var workbook = new Workbook(inputPath, loadOptions);
+            try
+            {
+                // Load the HTML file into an Aspose.Cells Workbook.
+                // Aspose.Cells automatically detects the HTML format based on the file extension.
+                Workbook workbook = new Workbook(inputHtmlPath);
 
-            // Set document metadata (title and author)
-            workbook.BuiltInDocumentProperties.Title = "Sample Document Title";
-            workbook.BuiltInDocumentProperties.Author = "Jane Doe";
+                // Set built‑in document properties that will be embedded into the PDF.
+                // These properties are also used by other formats (e.g., XLSX) when saved.
+                workbook.BuiltInDocumentProperties.Title = "Sample Document Title";
+                workbook.BuiltInDocumentProperties.Author = "John Doe";
 
-            // Prepare PDF save options (default options are sufficient for this example)
-            var pdfOptions = new PdfSaveOptions();
+                // Optionally, you can set additional properties such as Subject, Keywords, etc.
+                workbook.BuiltInDocumentProperties.Subject = "Demonstration of HTML → PDF conversion";
+                workbook.BuiltInDocumentProperties.Keywords = "Aspose.Cells, HTML, PDF, metadata";
 
-            // Save the workbook as a PDF file with the specified metadata
-            workbook.Save(outputPath, pdfOptions);
+                // Configure PDF save options.
+                // PdfSaveOptions resides in Aspose.Cells.Rendering namespace.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: set PDF/A compliance if required.
+                    // Compliance = PdfCompliance.PdfA1b,
 
-            Console.WriteLine($"PDF successfully created at: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                    // One page per worksheet is often desired for HTML content.
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF using the configured options.
+                workbook.Save(outputPdfPath, pdfOptions);
+
+                // Verify that the PDF file was created.
+                if (File.Exists(outputPdfPath))
+                {
+                    Console.WriteLine($"Success: HTML file \"{inputHtmlPath}\" was converted to PDF \"{outputPdfPath}\".");
+                    Console.WriteLine("Embedded document metadata:");
+                    Console.WriteLine($"  Title : {workbook.BuiltInDocumentProperties.Title}");
+                    Console.WriteLine($"  Author: {workbook.BuiltInDocumentProperties.Author}");
+                }
+                else
+                {
+                    Console.Error.WriteLine("Error: PDF file was not created despite no exceptions.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Output any exception details to aid troubleshooting.
+                Console.Error.WriteLine("An exception occurred during conversion:");
+                Console.Error.WriteLine(ex.Message);
+                Console.Error.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

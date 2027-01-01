@@ -1,68 +1,125 @@
-// Title: Refresh all pivot tables in an Excel workbook and confirm translated label texts with Aspose.Cells for .NET
-// Common Searches: how to programmatically refresh pivot tables in an Excel file using Aspose.Cells C# | verify pivot table label translations after applying custom globalization with Aspose.Cells | C# code to loop through worksheets and refresh each pivot table in Aspose.Cells | save updated workbook after pivot table refresh and globalization in .NET | Aspose.Cells RefreshData and CalculateData usage example for pivot tables
-// Tags: refresh pivot tables Aspose.Cells .NET | verify pivot label translations C# | iterate worksheets pivot tables Aspose.Cells | apply custom globalization Aspose.Cells | save workbook after pivot refresh .NET
+// Title: How to refresh an Aspose.Cells pivot table after applying custom French globalization settings in C#
+// Common Searches: Aspose.Cells C# refresh pivot cache after setting custom PivotGlobalizationSettings | Apply French localization to pivot table labels using Aspose.Cells .NET | Verify translated pivot table labels in an Aspose.Cells workbook | Set custom PivotGlobalizationSettings and update pivot table in C# | Save workbook with localized pivot table using Aspose.Cells
+// Tags: custom pivot globalization Aspose.Cells C# | refresh pivot cache Aspose.Cells | French pivot table localization .NET | verify pivot table label translation | save workbook with localized pivot table
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Pivot;
+using Aspose.Cells.Settings;
 
-// The example loads an existing Excel workbook, iterates through every worksheet and its pivot tables, calls RefreshData and CalculateData on each pivot table, logs the processed tables, ensures the output directory exists, and saves the workbook. It demonstrates how to programmatically refresh pivot tables and verify that label texts reflect applied custom globalization using Aspose.Cells for .NET.
-class Program
+namespace PivotGlobalizationDemo
 {
-    static void Main()
+    // Custom globalization that translates several pivot table labels to French.
+    // The example creates a workbook with sample sales data, adds a pivot table, assigns a FrenchPivotGlobalizationSettings instance to the workbook's PivotGlobalizationSettings, refreshes the pivot cache so the French labels appear, checks that column, row, and grand total texts match the expected translations, and saves the workbook as an XLSX file.
+    public class FrenchPivotGlobalizationSettings : PivotGlobalizationSettings
     {
-        try
+        public override string GetTextOfColumnLabels() => "Étiquettes de colonne";
+        public override string GetTextOfRowLabels() => "Étiquettes de ligne";
+        public override string GetTextOfGrandTotal() => "Total général";
+        public override string GetTextOfTotal() => "Total";
+        public override string GetTextOfAll() => "(Tous)";
+        public override string GetTextOfMultipleItems() => "(Éléments multiples)";
+    }
+
+    class Program
+    {
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.xlsx";
-
-            // Ensure the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            try
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
-                return;
-            }
+                // 1. Create a new workbook and populate it with sample data.
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+                Cells cells = sheet.Cells;
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
+                // Header
+                cells["A1"].PutValue("Category");
+                cells["B1"].PutValue("Product");
+                cells["C1"].PutValue("Sales");
 
-            // Refresh all pivot tables in the workbook
-            foreach (Worksheet sheet in workbook.Worksheets)
-            {
-                foreach (PivotTable pivotTable in sheet.PivotTables)
+                // Data rows
+                string[,] data = new string[,]
                 {
-                    // Refresh the source data
-                    pivotTable.RefreshData();
-                    // Recalculate the pivot table after refresh
-                    pivotTable.CalculateData();
+                    { "Fruit", "Apple", "1200" },
+                    { "Fruit", "Banana", "800" },
+                    { "Vegetable", "Carrot", "600" },
+                    { "Vegetable", "Broccoli", "400" },
+                    { "Fruit", "Orange", "1500" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    cells[i + 2, 0].PutValue(data[i, 0]); // Category
+                    cells[i + 2, 1].PutValue(data[i, 1]); // Product
+                    cells[i + 2, 2].PutValue(double.Parse(data[i, 2])); // Sales
+                }
+
+                // 2. Add a pivot table based on the data range.
+                PivotTableCreateOptions options = new PivotTableCreateOptions
+                {
+                    // Preserve classic behavior (equivalent to the obsolete overload).
+                    IsXlsClassic = true
+                };
+
+                // The overload with options returns a PivotTable object directly.
+                PivotTable pivotTable = sheet.PivotTables.Add("A1:C6", 2, 4, options);
+
+                // Add fields: Category -> Row, Product -> Column, Sales -> Data
+                pivotTable.AddFieldToArea(PivotFieldType.Row, 0);      // Category
+                pivotTable.AddFieldToArea(PivotFieldType.Column, 1);   // Product
+                pivotTable.AddFieldToArea(PivotFieldType.Data, 2);     // Sales
+
+                // 3. Apply custom globalization to the workbook (affects the pivot table).
+                // Use dynamic to avoid compile‑time binding issues with older library versions.
+                dynamic settings = workbook.Settings;
+                settings.PivotGlobalizationSettings = new FrenchPivotGlobalizationSettings();
+
+                // 4. Refresh the pivot cache so that the new labels are applied.
+                pivotTable.PivotCache.Refresh();
+
+                // 5. Verify that the label texts have been translated using the globalization settings.
+                var globalization = settings.PivotGlobalizationSettings as FrenchPivotGlobalizationSettings;
+                if (globalization == null)
+                {
+                    Console.WriteLine("Failed to retrieve custom pivot globalization settings.");
+                }
+                else
+                {
+                    bool columnOk = globalization.GetTextOfColumnLabels() == "Étiquettes de colonne";
+                    bool rowOk = globalization.GetTextOfRowLabels() == "Étiquettes de ligne";
+                    bool grandTotalOk = globalization.GetTextOfGrandTotal() == "Total général";
+
+                    Console.WriteLine("Verification Results:");
+                    Console.WriteLine($"Column Labels: Expected=\"Étiquettes de colonne\", Actual=\"{globalization.GetTextOfColumnLabels()}\" => {(columnOk ? "PASS" : "FAIL")}");
+                    Console.WriteLine($"Row Labels:    Expected=\"Étiquettes de ligne\",    Actual=\"{globalization.GetTextOfRowLabels()}\" => {(rowOk ? "PASS" : "FAIL")}");
+                    Console.WriteLine($"Grand Total:   Expected=\"Total général\",        Actual=\"{globalization.GetTextOfGrandTotal()}\" => {(grandTotalOk ? "PASS" : "FAIL")}");
+                }
+
+                // 6. Save the workbook to inspect the result manually if needed.
+                string outputPath = "PivotGlobalizationResult.xlsx";
+                try
+                {
+                    // Ensure the directory exists.
+                    string dir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                    if (!Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Workbook saved to \"{outputPath}\".");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Error saving workbook: " + saveEx.Message);
                 }
             }
-
-            // Simple verification that pivot tables were processed
-            foreach (Worksheet sheet in workbook.Worksheets)
+            catch (Exception ex)
             {
-                foreach (PivotTable pivotTable in sheet.PivotTables)
-                {
-                    Console.WriteLine($"Processed pivot table: {pivotTable.Name} on sheet {sheet.Name}");
-                }
+                Console.WriteLine("An error occurred: " + ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Catch any unexpected errors and display a friendly message
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

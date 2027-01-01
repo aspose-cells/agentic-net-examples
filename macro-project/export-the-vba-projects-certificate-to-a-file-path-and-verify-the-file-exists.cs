@@ -1,77 +1,92 @@
-// Title: Export a signed VBA project's certificate to a .cer file and verify its existence using Aspose.Cells for .NET (C#)
-// Common Searches: C# export signed VBA project certificate to .cer file using Aspose.Cells | Aspose.Cells retrieve VbaProject CertRawData and save as certificate file | verify certificate file creation after exporting VBA project certificate in .NET | check if VBA project is signed before exporting certificate with Aspose.Cells | write certificate raw bytes to file in C# Aspose.Cells example
-// Tags: Aspose.Cells VBA certificate export C# | VbaProject CertRawData extraction | save certificate bytes as .cer | file existence check after write C# | signed VBA project detection Aspose.Cells
+// Title: Export a signed VBA project's certificate to a file and verify its creation with Aspose.Cells for .NET (C#)
+// Common Searches: how to extract a VBA project certificate from an .xlsm workbook using Aspose.Cells C# | Aspose.Cells C# export signed VBA certificate to a .cer file | verify that the exported VBA certificate file exists after using Aspose.Cells | C# code to get CertRawData from VbaProject and save it to disk | save VBA project signing certificate from a macro-enabled Excel file with Aspose.Cells
+// Tags: Aspose.Cells VbaProject certificate extraction | write certificate raw data to file C# | verify exported certificate file presence | handle signed VBA projects in .xlsm workbooks | retrieve CertRawData from macro-enabled workbook
 
 using System;
 using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Vba;
 
-namespace AsposeCellsVbaCertificateExport
+// The example loads a macro-enabled workbook using Aspose.Cells, accesses its VbaProject, checks that the project is signed, extracts the raw certificate bytes via CertRawData, writes those bytes to a specified .cer file (creating the target directory if needed), and then confirms the export succeeded by verifying the file's existence and reporting its size.
+class Program
 {
-    // The example loads a macro‑enabled workbook, confirms the VBA project is signed, extracts the raw certificate data via VbaProject.CertRawData, writes the bytes to a .cer file, and then verifies that the certificate file was successfully created, handling missing files and exceptions.
-    class Program
+    /// <param name="args">
+    /// args[0] - Path to the input workbook (must be a macro-enabled file, e.g., .xlsm)  
+    /// args[1] - Destination file path for the exported certificate (e.g., C:\Temp\VbaCert.cer)
+    /// </param>
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
+        if (args == null || args.Length < 2)
         {
-            // Input workbook path – change this to the path of a macro‑enabled workbook that contains a signed VBA project.
-            string inputWorkbookPath = "SignedWorkbook.xlsm";
+            Console.WriteLine("Usage: Program.exe <inputWorkbookPath> <outputCertificatePath>");
+            return;
+        }
 
-            // Output certificate file path.
-            string outputCertificatePath = "VbaCertificate.cer";
+        string workbookPath = args[0];
+        string certOutputPath = args[1];
 
-            try
+        if (!File.Exists(workbookPath))
+        {
+            Console.WriteLine($"Error: Input workbook not found at '{workbookPath}'.");
+            return;
+        }
+
+        try
+        {
+            // Load the workbook (auto-detect format)
+            Workbook workbook = new Workbook(workbookPath);
+
+            // Access the VBA project
+            VbaProject vbaProject = workbook.VbaProject;
+
+            // Verify that the VBA project exists and is signed
+            if (vbaProject == null)
             {
-                // Verify the input workbook exists.
-                if (!File.Exists(inputWorkbookPath))
-                {
-                    Console.WriteLine($"Error: Input workbook not found at \"{Path.GetFullPath(inputWorkbookPath)}\".");
-                    return;
-                }
-
-                // Load the workbook.
-                Workbook workbook = new Workbook(inputWorkbookPath);
-
-                // Access the VBA project.
-                VbaProject vbaProject = workbook.VbaProject;
-
-                // Check whether the VBA project is signed.
-                if (!vbaProject.IsSigned)
-                {
-                    Console.WriteLine("The VBA project in the workbook is not signed. No certificate data to export.");
-                    return;
-                }
-
-                // Retrieve the raw certificate data.
-                byte[] certData = vbaProject.CertRawData;
-
-                if (certData == null || certData.Length == 0)
-                {
-                    Console.WriteLine("Certificate raw data is empty. Unable to export.");
-                    return;
-                }
-
-                // Write the certificate data to the specified file.
-                File.WriteAllBytes(outputCertificatePath, certData);
-                Console.WriteLine($"Certificate exported successfully to \"{Path.GetFullPath(outputCertificatePath)}\".");
-
-                // Verify that the file now exists.
-                if (File.Exists(outputCertificatePath))
-                {
-                    Console.WriteLine("Verification succeeded: Certificate file exists.");
-                }
-                else
-                {
-                    Console.WriteLine("Verification failed: Certificate file does not exist after write operation.");
-                }
+                Console.WriteLine("The workbook does not contain a VBA project.");
+                return;
             }
-            catch (Exception ex)
+
+            if (!vbaProject.IsSigned)
             {
-                // Output any unexpected errors.
-                Console.WriteLine("An exception occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
+                Console.WriteLine("The VBA project is not signed. No certificate data available.");
+                return;
             }
+
+            // Retrieve the raw certificate data
+            byte[] certData = vbaProject.CertRawData;
+
+            if (certData == null || certData.Length == 0)
+            {
+                Console.WriteLine("Certificate raw data is empty.");
+                return;
+            }
+
+            // Ensure the directory for the output file exists
+            string certDir = Path.GetDirectoryName(certOutputPath);
+            if (!string.IsNullOrEmpty(certDir) && !Directory.Exists(certDir))
+            {
+                Directory.CreateDirectory(certDir);
+            }
+
+            // Write the certificate to the specified file
+            File.WriteAllBytes(certOutputPath, certData);
+            Console.WriteLine($"Certificate exported to: {certOutputPath}");
+
+            // Verify that the file now exists
+            if (File.Exists(certOutputPath))
+            {
+                FileInfo info = new FileInfo(certOutputPath);
+                Console.WriteLine($"Verification succeeded. File size: {info.Length} bytes.");
+            }
+            else
+            {
+                Console.WriteLine("Verification failed: Certificate file was not created.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"An exception occurred: {ex.Message}");
+            Console.WriteLine(ex.StackTrace);
         }
     }
 }

@@ -1,13 +1,7 @@
-// Title: Generate a line chart with a 3‑period moving average series using an AVERAGE formula as the data source in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set chart series values with AVERAGE formula | How to calculate moving average for a chart series in Aspose.Cells .NET | Assign date range as X‑axis categories for a line chart using Aspose.Cells | Create line chart with dynamic data source formula in C# Aspose.Cells | Programmatically add moving average series to an Excel chart with Aspose.Cells
-// Tags: chart series formula source Aspose.Cells | 3‑period moving average chart .NET | assign X axis range Aspose.Cells | line chart generation C# Aspose.Cells | AVERAGE formula as series values Excel
-
+using System;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using System;
-using System.IO;
 
-// The example creates a new workbook, fills column A with sequential dates and column B with incremental numbers, adds a line chart, defines a series whose values are calculated by the AVERAGE formula over a three‑row range to produce a moving average, sets the dates range as the X‑axis categories, and saves the file as MovingAverageChart.xlsx.
 class Program
 {
     static void Main()
@@ -15,43 +9,68 @@ class Program
         try
         {
             // Create a new workbook
-            Workbook wb = new Workbook();
+            Workbook workbook = new Workbook();
 
-            // Get the first worksheet and name it
-            Worksheet ws = wb.Worksheets[0];
-            ws.Name = "Data";
+            // Access the first worksheet
+            Worksheet sheet = workbook.Worksheets[0];
+            sheet.Name = "Data";
 
-            // Fill sample data: dates in column A and numeric values in column B
-            for (int i = 0; i < 10; i++)
+            // Create a style for date formatting (built‑in date format)
+            Style dateStyle = workbook.CreateStyle();
+            dateStyle.Number = 14;
+
+            // Populate sample data (Date in column A, Value in column B)
+            for (int i = 0; i < 12; i++)
             {
-                ws.Cells[i, 0].PutValue(DateTime.Today.AddDays(i)); // A column (dates)
-                ws.Cells[i, 1].PutValue(10 + i * 2);               // B column (values)
+                // Date: start from 2023-01-01, increment by 1 month
+                DateTime dt = new DateTime(2023, 1, 1).AddMonths(i);
+                Cell dateCell = sheet.Cells[i + 1, 0];
+                dateCell.PutValue(dt);
+                dateCell.SetStyle(dateStyle);
+
+                // Simple deterministic value
+                double val = 50 + (i * 7) % 100;
+                sheet.Cells[i + 1, 1].PutValue(val);
             }
 
-            // Add a line chart to the worksheet (positioned below the data)
-            int chartIdx = ws.Charts.Add(ChartType.Line, 12, 0, 26, 10);
-            Chart chart = ws.Charts[chartIdx];
+            // Add a header row
+            sheet.Cells[0, 0].PutValue("Date");
+            sheet.Cells[0, 1].PutValue("Value");
+            sheet.Cells[0, 2].PutValue("3‑Period Moving Avg");
+
+            // Insert moving average formulas in column C (3‑period simple moving average)
+            // For rows 3..12 (index 2..11) calculate AVERAGE of the current and previous two values
+            for (int row = 2; row < 12; row++)
+            {
+                // Excel formula uses A1 style; column B is the source values
+                // Example for row 3 (index 2): =AVERAGE(B2:B4)
+                string formula = $"=AVERAGE(B{row}:B{row + 2})";
+                sheet.Cells[row + 1, 2].Formula = formula;
+            }
+
+            // Calculate all formulas so that the moving average values are materialized
+            workbook.CalculateFormula();
+
+            // Add a line chart to display the moving average
+            int chartIndex = sheet.Charts.Add(ChartType.Line, 0, 4, 20, 12);
+            Chart chart = sheet.Charts[chartIndex];
             chart.Title.Text = "3‑Period Moving Average";
 
-            // Add a series whose values are defined by a formula.
-            // The formula calculates a 3‑period moving average of column B.
-            int seriesIdx = chart.NSeries.Add("=AVERAGE(B1:B3)", true);
-            Series series = chart.NSeries[seriesIdx];
+            // Define the series: X values = Dates (A2:A13), Y values = Moving Avg (C2:C13)
+            string sheetName = sheet.Name;
+            string xRange = $"='{sheetName}'!$A$2:$A$13";
+            string yRange = $"='{sheetName}'!$C$2:$C$13";
 
-            // Use the dates column as the X‑axis (category) values
-            series.XValues = "A1:A10";
+            // Add the series and set its data source ranges
+            int seriesIndex = chart.NSeries.Add(yRange, true);
+            chart.NSeries[seriesIndex].XValues = xRange;
+            chart.NSeries[seriesIndex].Name = "Moving Avg";
 
-            // Ensure the output directory exists
-            string outputPath = "MovingAverageChart.xlsx";
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
+            // Save the workbook
+            string outFile = "MovingAverageChart.xlsx";
+            workbook.Save(outFile, SaveFormat.Xlsx);
 
-            // Save the workbook to a file
-            wb.Save(outputPath);
-            Console.WriteLine($"Workbook saved to {outputPath}");
+            Console.WriteLine($"Workbook saved to {outFile}");
         }
         catch (Exception ex)
         {

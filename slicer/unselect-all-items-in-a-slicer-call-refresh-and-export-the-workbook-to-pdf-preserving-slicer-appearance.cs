@@ -1,63 +1,76 @@
-// Title: How to clear all slicer selections, refresh slicers, and export an Excel workbook to PDF using Aspose.Cells for .NET (C#)
-// Common Searches: C# code to deselect all items in an Excel slicer with Aspose.Cells before exporting to PDF | Aspose.Cells .NET clear slicer selections and refresh slicer then save workbook as PDF | How to programmatically unselect slicer items and generate a PDF from Excel using Aspose.Cells | Remove slicer filters and export Excel to PDF with Aspose.Cells in C# | Aspose.Cells refresh slicer after clearing selections prior to PDF conversion
-// Tags: Aspose.Cells slicer selection reset C# | Aspose.Cells slicer refresh for PDF conversion | C# Aspose.Cells save workbook as PDF | Excel slicer API handling Aspose.Cells .NET | unselect slicer items Aspose.Cells
+// Title: Clear all slicer selections, refresh the workbook, and export to PDF while preserving slicer appearance using Aspose.Cells for .NET
+// Common Searches: Aspose.Cells C# clear all slicer selections before exporting to PDF | How to refresh pivot tables after changing slicer items with Aspose.Cells .NET | Export Excel workbook to PDF with slicer graphics preserved using Aspose.Cells | Programmatically unselect slicer items in a workbook with Aspose.Cells for .NET
+// Tags: slicer selection clearing Aspose.Cells | Workbook.RefreshAll after slicer change | preserve slicer graphics in PDF export | SlicerCacheItem.Selected manipulation C# | Aspose.Cells PDF export with slicer visuals
 
-using Aspose.Cells;
 using System;
-using System.IO;
+using Aspose.Cells;
+using Aspose.Cells.Slicers;
+using Aspose.Cells.Rendering;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through each worksheet's slicers to clear all selections and call Refresh, ensures the output directory exists, and then saves the workbook as a PDF, handling missing files and runtime exceptions.
-class Program
+namespace SlicerPdfExportDemo
 {
-    static void Main()
+    // The example loads an Excel workbook, iterates through each worksheet's slicers, sets every SlicerCacheItem.Selected flag to false to clear selections, calls Workbook.RefreshAll() to update pivots and data connections, and then saves the workbook as a PDF using PdfSaveOptions that retain the slicer graphics.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "input.xlsx";
-            const string outputPath = "output.pdf";
+            // Path to the source workbook that contains at least one slicer.
+            // Adjust the file name as needed; the file must exist in the same folder as the executable
+            // or provide a full path.
+            const string inputFile = "InputWithSlicer.xlsx";
+            const string outputPdf = "UnselectedSlicer.pdf";
 
-            // Verify that the input file exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            if (!System.IO.File.Exists(inputFile))
             {
-                Console.WriteLine($"Error: The file '{inputPath}' was not found.");
+                Console.WriteLine($"Error: The file \"{inputFile}\" was not found.");
                 return;
             }
 
-            // Load the workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // NOTE: Slicer manipulation requires a version of Aspose.Cells that includes the Slicer API.
-            // If the current library version does not support slicers, this block can be omitted.
-            // The following code is kept for reference and will be skipped if the Slicer type is unavailable.
-            /*
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                foreach (Aspose.Cells.Drawing.Slicer slicer in sheet.Slicers)
+                // Load the workbook.
+                Workbook workbook = new Workbook(inputFile);
+
+                // Iterate through all worksheets and their slicers.
+                foreach (Worksheet sheet in workbook.Worksheets)
                 {
-                    // Unselect all items in the slicer
-                    slicer.SlicerItems.ClearSelection();
+                    // The Slicers property gives access to the collection of slicers on the worksheet.
+                    foreach (Slicer slicer in sheet.Slicers)
+                    {
+                        // Obtain the cache that holds the slicer items.
+                        SlicerCache cache = slicer.SlicerCache;
 
-                    // Refresh the slicer to apply the changes
-                    slicer.Refresh();
+                        // Unselect every item in the slicer.
+                        foreach (SlicerCacheItem item in cache.SlicerCacheItems)
+                        {
+                            item.Selected = false;
+                        }
+
+                        Console.WriteLine($"All items in slicer \"{slicer.Name}\" on sheet \"{sheet.Name}\" have been unselected.");
+                    }
                 }
-            }
-            */
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                // Refresh all pivot tables / data connections so that the workbook reflects the new slicer state.
+                // Workbook.RefreshAll() refreshes pivot caches, tables, and charts.
+                workbook.RefreshAll();
+
+                // Prepare PDF save options. The default options already keep slicer graphics.
+                PdfSaveOptions pdfOptions = new PdfSaveOptions
+                {
+                    // Example: one page per worksheet (optional)
+                    OnePagePerSheet = true
+                };
+
+                // Save the workbook as PDF.
+                workbook.Save(outputPdf, pdfOptions);
+
+                Console.WriteLine($"Workbook has been saved to PDF file \"{outputPdf}\" with slicer appearance preserved.");
+            }
+            catch (Exception ex)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("An error occurred during processing:");
+                Console.WriteLine(ex.Message);
             }
-
-            // Export the workbook to PDF
-            workbook.Save(outputPath, SaveFormat.Pdf);
-            Console.WriteLine($"Workbook successfully saved as PDF to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

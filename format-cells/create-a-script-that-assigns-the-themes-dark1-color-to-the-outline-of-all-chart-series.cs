@@ -1,71 +1,95 @@
-// Title: Apply the workbook theme's Dark1 color to the outline of every chart series using Aspose.Cells for .NET (C#)
-// Common Searches: Aspose.Cells C# set chart series outline to theme Dark1 color | how to use workbook theme colors for chart series borders in .NET | apply uniform outline to all Excel chart series with Aspose.Cells | iterate through worksheets and charts to change series border color in C# | set series border visibility and theme color in Aspose.Cells charts
-// Tags: set chart series outline theme color Aspose.Cells | apply Dark1 theme color to Excel chart series C# | iterate workbook charts series border Aspose.Cells | chart series border visibility C# Aspose.Cells | theme color usage in Aspose.Cells charts
+// Title: Apply the theme's Dark1 color to the outline of every chart series using Aspose.Cells for .NET (C#)
+// Common Searches: C# Aspose.Cells set chart series border color to theme Dark1 | How to retrieve the theme Text1 color and use it for chart series outlines in Aspose.Cells | Programmatically make chart series borders visible and colored with Aspose.Cells .NET | Apply a theme-based outline color to all Excel chart series using Aspose.Cells API | Set chart series outline styling to the workbook theme with Aspose.Cells in C#
+// Tags: Aspose.Cells chart series outline formatting | GetThemeColor Dark1 Aspose.Cells | Excel chart series border styling .NET | Programmatic chart series border visibility C# | Theme-based chart outline color Aspose.Cells
 
 using System;
-using System.IO;
 using System.Drawing;
+using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Charts;
-using Aspose.Cells.Drawing;
 
-// The example creates a workbook, adds data and a column chart, retrieves the Dark1 color from the workbook's theme, then loops through all worksheets and charts to make each series border visible and assign the Dark1 theme color as the outline before saving the file.
-class Program
+namespace AssignDark1OutlineToChartSeries
 {
-    static void Main()
+    // The example loads or creates an Excel workbook, ensures a chart exists, retrieves the workbook's Dark1 (Text1) theme color via GetThemeColor, and then iterates through each chart and its series to set the series border color to that theme color and enable border visibility before saving the file.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            // Create a new workbook
-            Workbook workbook = new Workbook();
+            // Input and output file paths
+            string inputPath = args.Length > 0 ? args[0] : "Input.xlsx";
+            string outputPath = args.Length > 1 ? args[1] : "Output_Dark1Outline.xlsx";
 
-            // Get the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add sample data for the chart
-            sheet.Cells["A1"].PutValue("Category");
-            sheet.Cells["B1"].PutValue("Value");
-            sheet.Cells["A2"].PutValue("A");
-            sheet.Cells["A3"].PutValue("B");
-            sheet.Cells["A4"].PutValue("C");
-            sheet.Cells["B2"].PutValue(10);
-            sheet.Cells["B3"].PutValue(20);
-            sheet.Cells["B4"].PutValue(30);
-
-            // Add a column chart to the worksheet
-            int chartIndex = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
-            Chart chart = sheet.Charts[chartIndex];
-
-            // Add series to the chart
-            chart.NSeries.Add("B2:B4", true);
-            chart.NSeries.CategoryData = "A2:A4";
-
-            // Use a default color for series outline (fallback if theme color not available)
-            Color outlineColor = Color.Black;
-
-            // Assign the outline color to the border of every series in every chart
-            foreach (Worksheet ws in workbook.Worksheets)
+            try
             {
-                foreach (Chart ch in ws.Charts)
+                // Load the workbook (create a sample one if the file does not exist)
+                Workbook workbook;
+                if (File.Exists(inputPath))
                 {
-                    foreach (var series in ch.NSeries)
+                    workbook = new Workbook(inputPath);
+                }
+                else
+                {
+                    workbook = CreateSampleWorkbook();
+                }
+
+                // Get the first worksheet
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Ensure there is at least one chart; add a sample column chart if none exist
+                if (sheet.Charts.Count == 0)
+                {
+                    int chartIdx = sheet.Charts.Add(ChartType.Column, 5, 0, 20, 10);
+                    Chart sampleChart = sheet.Charts[chartIdx];
+                    sampleChart.NSeries.Add("B2:B5", true);
+                    sampleChart.NSeries.CategoryData = "A2:A5";
+                }
+
+                // Retrieve the theme's Dark1 color (mapped to Text1 in Aspose.Cells)
+                Color dark1Color = workbook.GetThemeColor(ThemeColorType.Text1);
+
+                // Apply the color to the outline of each series in every chart
+                foreach (Chart chart in sheet.Charts)
+                {
+                    foreach (Series series in chart.NSeries)
                     {
-                        series.Border.IsVisible = true;   // Ensure the border is visible
-                        series.Border.Color = outlineColor;
+                        series.Border.Color = dark1Color;
+                        series.Border.IsVisible = true; // Ensure the border is drawn
                     }
                 }
+
+                // Save the modified workbook
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
             }
-
-            // Define output file path
-            string outputPath = "output.xlsx";
-
-            // Save the workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{Path.GetFullPath(outputPath)}'.");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
         }
-        catch (Exception ex)
+
+        // Creates a simple workbook with sample data and a column chart
+        private static Workbook CreateSampleWorkbook()
         {
-            Console.WriteLine("An error occurred: " + ex.Message);
+            Workbook wb = new Workbook();
+            Worksheet ws = wb.Worksheets[0];
+
+            ws.Cells["A1"].PutValue("Category");
+            ws.Cells["B1"].PutValue("Value");
+            ws.Cells["A2"].PutValue("Jan");
+            ws.Cells["A3"].PutValue("Feb");
+            ws.Cells["A4"].PutValue("Mar");
+            ws.Cells["A5"].PutValue("Apr");
+            ws.Cells["B2"].PutValue(10);
+            ws.Cells["B3"].PutValue(20);
+            ws.Cells["B4"].PutValue(30);
+            ws.Cells["B5"].PutValue(25);
+
+            int chartIdx = ws.Charts.Add(ChartType.Column, 7, 0, 25, 12);
+            Chart chart = ws.Charts[chartIdx];
+            chart.NSeries.Add("B2:B5", true);
+            chart.NSeries.CategoryData = "A2:A5";
+
+            return wb;
         }
     }
 }

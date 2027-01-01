@@ -1,62 +1,90 @@
-// Title: Load an .xls workbook and enumerate its DataMashup queries using Aspose.Cells for .NET
-// Common Searches: asp.net load .xls file and get DataMashup queries with Aspose.Cells | c# read DataMashup property from a legacy Excel workbook using Aspose.Cells | enumerate the queries collection inside DataMashup of an .xls workbook in .NET | handle cases where DataMashup is missing when opening an .xls file with Aspose.Cells | use dynamic object to access DataMashup in Aspose.Cells C# example
-// Tags: open xls workbook Aspose.Cells | retrieve DataMashup queries .NET | dynamic DataMashup access in C# | handle absent DataMashup in workbook | count DataMashup queries Aspose.Cells
+// Title: Load an .xls workbook with Aspose.Cells for .NET and enumerate Power Query formulas via the DataMashup property
+// Common Searches: C# load .xls file using Aspose.Cells and get Power Query formulas | How to access DataMashup and list PowerQueryFormulaCollection in Aspose.Cells .NET | Example of enumerating Power Query formulas from an XLS workbook with Aspose.Cells | Aspose.Cells retrieve DataMashup Power Query definitions in C# | Saving an XLS workbook after reading DataMashup with Aspose.Cells
+// Tags: Aspose.Cells load xls workbook C# | DataMashup property access Aspose.Cells | PowerQueryFormulaCollection enumeration | retrieve Power Query formulas Aspose.Cells | save workbook with XlsSaveOptions C#
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.QueryTables;
 
-// The sample checks for the presence of an input.xls file, loads it into an Aspose.Cells Workbook, accesses the DataMashup property via a dynamic object, safely reads the Queries collection if available, outputs the number of queries, and includes robust exception handling for missing DataMashup or unexpected members.
-class Program
+namespace AsposeCellsDataMashupDemo
 {
-    static void Main()
+    // The sample creates a simple XLS file if missing, loads it with Aspose.Cells' Workbook class, accesses the DataMashup property, enumerates the PowerQueryFormulaCollection to display each formula's details, and finally saves the workbook using XlsSaveOptions.
+    class Program
     {
-        const string inputPath = "input.xls";
-
-        // Verify that the input file exists to avoid FileNotFoundException
-        if (!File.Exists(inputPath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"File not found: {inputPath}");
-            return;
-        }
+            // Path to the XLS workbook. Adjust as needed.
+            string workbookPath = "sample.xls";
 
-        try
-        {
-            // Load the workbook from the specified file
-            Workbook workbook = new Workbook(inputPath);
-
-            // Use dynamic to access DataMashup without compile‑time dependency
-            dynamic dataMashup = workbook.DataMashup;
-
-            if (dataMashup != null)
+            try
             {
-                try
+                // Ensure the workbook exists. If not, create a simple one and save as XLS.
+                if (!File.Exists(workbookPath))
                 {
-                    var queries = dataMashup.Queries;
-                    if (queries != null)
+                    Console.WriteLine($"File \"{workbookPath}\" not found. Creating a new workbook.");
+
+                    Workbook newWorkbook = new Workbook();
+                    Worksheet ws = newWorkbook.Worksheets[0];
+
+                    // Populate some sample data (no Power Query formulas will be present).
+                    ws.Cells["A1"].PutValue("Product");
+                    ws.Cells["B1"].PutValue("Quantity");
+                    ws.Cells["A2"].PutValue("Apple");
+                    ws.Cells["B2"].PutValue(10);
+                    ws.Cells["A3"].PutValue("Orange");
+                    ws.Cells["B3"].PutValue(15);
+
+                    // Save as XLS using XlsSaveOptions.
+                    XlsSaveOptions saveOptions = new XlsSaveOptions();
+                    newWorkbook.Save(workbookPath, saveOptions);
+
+                    Console.WriteLine($"Created workbook saved to \"{workbookPath}\".");
+                }
+
+                // Load the XLS workbook.
+                Console.WriteLine($"Loading workbook \"{workbookPath}\"...");
+                Workbook workbook = new Workbook(workbookPath);
+
+                // Access the DataMashup property.
+                DataMashup dataMashup = workbook.DataMashup;
+                if (dataMashup == null)
+                {
+                    Console.WriteLine("DataMashup property returned null.");
+                }
+                else
+                {
+                    // Retrieve Power Query formulas collection.
+                    PowerQueryFormulaCollection formulas = dataMashup.PowerQueryFormulas;
+
+                    Console.WriteLine($"Number of Power Query formulas in the workbook: {formulas.Count}");
+
+                    // Iterate and display basic information for each formula.
+                    for (int i = 0; i < formulas.Count; i++)
                     {
-                        Console.WriteLine($"Number of queries in DataMashup: {queries.Count}");
-                    }
-                    else
-                    {
-                        Console.WriteLine("DataMashup has no queries.");
+                        PowerQueryFormula formula = formulas[i];
+                        Console.WriteLine($"--- Formula #{i + 1} ---");
+                        Console.WriteLine($"Name: {formula.Name}");
+                        Console.WriteLine($"Group: {formula.GroupName}");
+                        Console.WriteLine($"Type: {formula.Type}");
+                        Console.WriteLine($"Definition: {formula.FormulaDefinition}");
+                        Console.WriteLine($"Description: {formula.Description}");
+                        Console.WriteLine($"Items count: {formula.PowerQueryFormulaItems.Count}");
                     }
                 }
-                catch (Exception innerEx)
-                {
-                    // Handle cases where the DataMashup object does not expose expected members
-                    Console.WriteLine($"Unable to read queries from DataMashup: {innerEx.Message}");
-                }
+
+                // Optionally, save the workbook again (no changes made in this demo).
+                string outputPath = "output.xls";
+                XlsSaveOptions outOptions = new XlsSaveOptions();
+                workbook.Save(outputPath, outOptions);
+                Console.WriteLine($"Workbook saved to \"{outputPath}\".");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("DataMashup is not available in this workbook.");
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any runtime errors gracefully
-            Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }
 }

@@ -1,111 +1,89 @@
-// Title: Import a DataTable into an Excel worksheet at row 0 to overwrite existing content with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# import DataTable starting at first row to replace existing sheet data | how to set firstRow offset to zero when importing a DataTable with Aspose.Cells | overwrite existing rows in an Excel worksheet using Aspose.Cells import dataset | C# write DataTable headers and rows to Excel sheet without shifting existing cells Aspose.Cells | replace worksheet content with new DataTable using Aspose.Cells for .NET
-// Tags: import DataTable to Excel worksheet Aspose.Cells | firstRow offset zero Aspose.Cells | overwrite worksheet rows Aspose.Cells | write DataTable headers Aspose.Cells | save workbook as Xlsx Aspose.Cells | manual DataTable import C# Aspose.Cells
+// Title: Import a DataTable into an Excel worksheet at A1 and overwrite existing cells using Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# import DataTable starting at A1 without appending existing rows | how to replace worksheet data when importing a DataTable using Aspose.Cells | set firstRow parameter to zero in Aspose.Cells import to overwrite sheet | C# Aspose.Cells write column headers and data rows over existing Excel content | overwrite Excel sheet content with new DataTable using Aspose.Cells API
+// Tags: import DataTable to Excel worksheet Aspose.Cells C# | overwrite existing worksheet cells Aspose.Cells | firstRow offset zero Aspose.Cells import | write column headers manually Aspose.Cells | save workbook as Xlsx Aspose.Cells C#
 
 using System;
 using System.Data;
+using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsGridWebImportDemo
+namespace AsposeCellsImportDemo
 {
-    // The example creates a DataTable, opens or adds a worksheet in a new Workbook, sets the start row and column to zero, writes column headers and row values directly to the cells, and saves the file as an Xlsx. Setting the firstRow offset to zero ensures the imported data overwrites any existing content on the sheet.
+    // Demonstrates how to import a DataTable into a new workbook, write column headers and rows starting at row 0 (A1) to replace any existing data on the worksheet, and save the file as an XLSX using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
         {
-            // ------------------------------------------------------------
-            // 1. Prepare a DataTable that will act as the source dataset
-            // ------------------------------------------------------------
-            DataTable sourceTable = new DataTable("People");
-            sourceTable.Columns.Add("Name", typeof(string));
-            sourceTable.Columns.Add("Age", typeof(int));
-
-            sourceTable.Rows.Add("Alice", 30);
-            sourceTable.Rows.Add("Bob", 25);
-            sourceTable.Rows.Add("Charlie", 35);
-
-            // ------------------------------------------------------------
-            // 2. Create a Workbook and a target worksheet
-            // ------------------------------------------------------------
-            Workbook workbook = new Workbook();
-
-            string targetSheetName = "ImportedData";
-            Worksheet sheet;
-
-            // Try to get an existing sheet; otherwise create a new one
             try
             {
-                sheet = workbook.Worksheets[targetSheetName];
-            }
-            catch
-            {
-                int index = workbook.Worksheets.Add();
-                sheet = workbook.Worksheets[index];
-                sheet.Name = targetSheetName;
-            }
+                // ------------------------------------------------------------
+                // 1. Prepare a sample DataTable (the source of the new dataset)
+                // ------------------------------------------------------------
+                DataTable sourceTable = new DataTable("Products");
+                sourceTable.Columns.Add("ID", typeof(int));
+                sourceTable.Columns.Add("Name", typeof(string));
+                sourceTable.Columns.Add("Price", typeof(double));
 
-            // ------------------------------------------------------------
-            // 3. Import the DataTable into the worksheet at row 0, column 0
-            // ------------------------------------------------------------
-            int startRow = 0;      // firstRow offset = 0 (overwrite existing data)
-            int startColumn = 0;   // firstColumn offset = 0
-            bool importColumnNames = true; // include header row
+                sourceTable.Rows.Add(1, "Apple", 2.5);
+                sourceTable.Rows.Add(2, "Orange", 1.8);
+                sourceTable.Rows.Add(3, "Banana", 1.2);
 
-            try
-            {
-                // Manual import (ImportDataTable may not be available in some versions)
-                int rowOffset = startRow;
-                int colOffset = startColumn;
+                // ------------------------------------------------------------
+                // 2. Create a Workbook and import the DataTable starting at A1 (row 0, column 0)
+                // ------------------------------------------------------------
+                Workbook workbook = new Workbook();
 
-                if (importColumnNames)
+                // Ensure the target worksheet exists (use the first sheet)
+                Worksheet sheet = workbook.Worksheets[0];
+                sheet.Name = "ImportedData";
+
+                // Import the DataTable manually (firstRow offset = 0 to overwrite any existing data)
+                Cells cells = sheet.Cells;
+                int startRow = 0;
+                int startColumn = 0;
+
+                // Write column headers
+                for (int col = 0; col < sourceTable.Columns.Count; col++)
                 {
-                    // Write column headers
-                    for (int c = 0; c < sourceTable.Columns.Count; c++)
-                    {
-                        sheet.Cells[rowOffset, colOffset + c].PutValue(sourceTable.Columns[c].ColumnName);
-                    }
-                    rowOffset++; // Move to next row for data
+                    cells[startRow, startColumn + col].PutValue(sourceTable.Columns[col].ColumnName);
                 }
 
                 // Write data rows
-                for (int r = 0; r < sourceTable.Rows.Count; r++)
+                for (int row = 0; row < sourceTable.Rows.Count; row++)
                 {
-                    for (int c = 0; c < sourceTable.Columns.Count; c++)
+                    for (int col = 0; col < sourceTable.Columns.Count; col++)
                     {
-                        sheet.Cells[rowOffset + r, colOffset + c].PutValue(sourceTable.Rows[r][c]);
+                        cells[startRow + 1 + row, startColumn + col].PutValue(sourceTable.Rows[row][col]);
                     }
+                }
+
+                // ------------------------------------------------------------
+                // 3. Save the workbook to an Excel file to verify the result
+                // ------------------------------------------------------------
+                string outputPath = "ImportedData.xlsx";
+
+                // Ensure the directory for the output file exists
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    Console.WriteLine($"Data imported successfully and saved to '{outputPath}'.");
+                }
+                catch (Exception saveEx)
+                {
+                    Console.WriteLine("Failed to save the workbook:");
+                    Console.WriteLine(saveEx.Message);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Import failed: " + ex.Message);
-                return;
-            }
-
-            // ------------------------------------------------------------
-            // 4. Verify that the data was imported at the expected location
-            // ------------------------------------------------------------
-            Console.WriteLine("Imported data (including header):");
-            int totalRows = sourceTable.Rows.Count + (importColumnNames ? 1 : 0);
-            for (int r = 0; r < totalRows; r++)
-            {
-                string name = sheet.Cells[r, 0].StringValue;
-                string age = sheet.Cells[r, 1].StringValue;
-                Console.WriteLine($"Row {r}: Name = {name}, Age = {age}");
-            }
-
-            // ------------------------------------------------------------
-            // 5. Save the workbook to an Excel file
-            // ------------------------------------------------------------
-            string outputPath = "ImportedData.xlsx";
-            try
-            {
-                workbook.Save(outputPath, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved to {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Saving to Excel failed: " + ex.Message);
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
             }
         }
     }

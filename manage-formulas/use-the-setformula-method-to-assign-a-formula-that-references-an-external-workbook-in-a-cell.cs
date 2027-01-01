@@ -1,27 +1,82 @@
-// Title: Set a cell formula that references an external workbook with Aspose.Cells in C#
-// Common Searches: Aspose.Cells C# set formula to external workbook cell | How to link a cell to another Excel file using SetFormula in Aspose.Cells | C# example of external workbook reference in Excel formula with Aspose.Cells | Assign external workbook reference to a cell using Aspose.Cells API
-// Tags: setformula external workbook reference c# | aspocells link cell to another workbook | c# assign external workbook formula | excel external workbook formula aspocells | save workbook after setting external formula c#
+// Title: How to set an external workbook reference formula in a cell with Aspose.Cells for .NET (C#)
+// Common Searches: Aspose.Cells C# set formula that points to another workbook | Create external link formula in Excel using Aspose.Cells SetFormula | Reference a cell from a different .xlsx file with Aspose.Cells .NET | Calculate external workbook formulas after assigning them in Aspose.Cells | Example of linking two Excel files via formula in Aspose.Cells
+// Tags: Aspose.Cells SetFormula external workbook | external reference formula C# Aspose.Cells | link two Excel files Aspose.Cells .NET | calculate external workbook formulas Aspose.Cells | assign external cell reference Aspose.Cells
 
 using System;
+using System.IO;
 using Aspose.Cells;
 
-// Demonstrates using Aspose.Cells in C# to set cell A1's formula to ='[ExternalWorkbook.xlsx]Sheet1'!B2, referencing another workbook, and then saving the result.
-class Program
+namespace ExternalFormulaDemo
 {
-    static void Main()
+    // The sample creates a source workbook (Source.xlsx) with data, saves it, then creates a target workbook (Target.xlsx). Using the SetFormula method, it assigns the formula ='[Source.xlsx]DataSheet'!A1 to cell A1 of the target workbook, calculates the formulas, saves the file, and displays the evaluated value, demonstrating how to reference and compute values from an external Excel file with Aspose.Cells for .NET.
+    class Program
     {
-        // Create a new workbook
-        Workbook workbook = new Workbook();
+        static void Main(string[] args)
+        {
+            try
+            {
+                // Paths for the workbooks
+                string sourcePath = Path.Combine(Directory.GetCurrentDirectory(), "Source.xlsx");
+                string targetPath = Path.Combine(Directory.GetCurrentDirectory(), "Target.xlsx");
 
-        // Access the first worksheet
-        Worksheet sheet = workbook.Worksheets[0];
+                // -----------------------------------------------------------------
+                // 1. Create the source workbook that will be referenced externally
+                // -----------------------------------------------------------------
+                Workbook sourceWb = new Workbook();
+                Worksheet sourceWs = sourceWb.Worksheets[0];
+                sourceWs.Name = "DataSheet";
 
-        // Set a formula in cell A1 that references an external workbook
-        // Example: reference cell B2 from Sheet1 of ExternalWorkbook.xlsx located in the same folder
-        string externalFormula = "='[ExternalWorkbook.xlsx]Sheet1'!B2";
-        sheet.Cells["A1"].Formula = externalFormula; // using the Formula property (equivalent to SetFormula)
+                // Put some sample data in the source workbook
+                sourceWs.Cells["A1"].PutValue(123);
+                sourceWs.Cells["B1"].PutValue("External");
+                sourceWs.Cells["C1"].PutValue(DateTime.Now);
 
-        // Save the workbook to a file
-        workbook.Save("Output.xlsx");
+                // Save the source workbook to disk
+                sourceWb.Save(sourcePath, SaveFormat.Xlsx);
+                Console.WriteLine($"Source workbook created at: {sourcePath}");
+
+                // -----------------------------------------------------------------
+                // 2. Create the target workbook where we will set an external formula
+                // -----------------------------------------------------------------
+                Workbook targetWb = new Workbook();
+                Worksheet targetWs = targetWb.Worksheets[0];
+                targetWs.Name = "ResultSheet";
+
+                // -----------------------------------------------------------------
+                // 3. Set an external reference formula in cell A1 of the target workbook
+                // -----------------------------------------------------------------
+                // Formula format: ='[FileName]SheetName'!CellReference
+                string externalFormula = $"='[{Path.GetFileName(sourcePath)}]DataSheet'!A1";
+
+                // Assign the formula to the cell
+                targetWs.Cells["A1"].Formula = externalFormula;
+                Console.WriteLine($"Formula set in Target workbook cell A1: {externalFormula}");
+
+                // -----------------------------------------------------------------
+                // 4. Calculate formulas in the target workbook
+                // -----------------------------------------------------------------
+                targetWb.CalculateFormula();
+
+                // -----------------------------------------------------------------
+                // 5. Save the target workbook
+                // -----------------------------------------------------------------
+                targetWb.Save(targetPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Target workbook saved at: {targetPath}");
+
+                // -----------------------------------------------------------------
+                // 6. Display the evaluated result from the target workbook
+                // -----------------------------------------------------------------
+                object result = targetWs.Cells["A1"].Value;
+                Console.WriteLine($"Evaluated value in Target!A1 (should match Source!A1): {result}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+            }
+
+            // Keep console window open when run from IDE
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+        }
     }
 }

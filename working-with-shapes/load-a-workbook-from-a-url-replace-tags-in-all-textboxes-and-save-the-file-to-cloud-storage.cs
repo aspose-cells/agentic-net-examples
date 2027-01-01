@@ -1,7 +1,3 @@
-// Title: Download an Excel workbook from a URL, replace placeholder tags in all TextBox shapes, and save the modified file locally with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# replace placeholder text in all TextBox shapes of a workbook downloaded from a URL | How to load an Excel file from a web address into a MemoryStream and modify TextBox content using Aspose.Cells | C# program to download an XLSX file, update TextBox tags, and save the result to a local folder with Aspose.Cells | Replace custom tags in Excel TextBox objects across worksheets using Aspose.Cells for .NET
-// Tags: download workbook via HttpClient Aspose.Cells | replace tag in TextBoxCollection Aspose.Cells | save workbook as Xlsx after shape text update | load workbook from MemoryStream Aspose.Cells | iterate worksheets TextBox shapes C# | modify Excel TextBox placeholder Aspose.Cells
-
 using System;
 using System.IO;
 using System.Net.Http;
@@ -11,101 +7,121 @@ using Aspose.Cells.Drawing;
 
 namespace AsposeCellsTextBoxTagReplacer
 {
-    // The example downloads an Excel workbook from a specified URL using HttpClient, loads it into Aspose.Cells from a MemoryStream, iterates through every worksheet to replace a given placeholder tag inside each TextBox shape, and then saves the updated workbook as an XLSX file to a local path.
     class Program
     {
+        // Entry point
         static async Task Main(string[] args)
         {
-            // Expect exactly four arguments: sourceUrl, tag, replacement, outputFilePath
+            // Validate arguments
             if (args.Length < 4)
             {
-                Console.WriteLine("Insufficient arguments. Usage:");
-                Console.WriteLine("AsposeCellsTextBoxTagReplacer <sourceUrl> <tag> <replacement> <outputFilePath>");
+                Console.WriteLine("Usage: AsposeCellsTextBoxTagReplacer <WorkbookUrlOrPath> <TagToReplace> <ReplacementText> <OutputDirectory> [BlobName]");
+                Console.WriteLine("Example: AsposeCellsTextBoxTagReplacer https://example.com/template.xlsx {{Name}} JohnDoe C:\\Outputs");
                 return;
             }
 
-            // Arguments
-            string sourceUrl = args[0];
+            string workbookSource = args[0];
             string tagToReplace = args[1];
             string replacementText = args[2];
-            string outputFilePath = args[3]; // Local path where the modified workbook will be saved
+            string outputDirectory = args[3];
+            string blobName = args.Length >= 5 ? args[4] : $"processed_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
 
             try
             {
-                // 1. Download the workbook from the URL
-                byte[] workbookBytes = await DownloadWorkbookAsync(sourceUrl);
-                Console.WriteLine($"Downloaded {workbookBytes.Length} bytes from {sourceUrl}.");
-
-                // 2. Load the workbook into Aspose.Cells
-                using (MemoryStream workbookStream = new MemoryStream(workbookBytes))
+                // 1. Load the workbook (from URL or local file)
+                Workbook workbook;
+                if (File.Exists(workbookSource))
                 {
-                    Workbook workbook = new Workbook(workbookStream);
-                    Console.WriteLine("Workbook loaded successfully.");
-
-                    // 3. Replace tags in all TextBoxes across all worksheets
-                    int totalReplacements = ReplaceTagsInTextBoxes(workbook, tagToReplace, replacementText);
-                    Console.WriteLine($"Tag replacement completed. Total TextBoxes modified: {totalReplacements}");
-
-                    // 4. Save the modified workbook to the specified local file
-                    SaveWorkbook(workbook, outputFilePath);
-                    Console.WriteLine($"Workbook saved locally as '{outputFilePath}'.");
+                    Console.WriteLine($"Loading workbook from local file: {workbookSource}");
+                    workbook = new Workbook(workbookSource);
                 }
+                else
+                {
+                    Console.WriteLine($"Downloading workbook from: {workbookSource}");
+                    byte[] workbookBytes = await DownloadFileAsync(workbookSource);
+                    using var workbookStream = new MemoryStream(workbookBytes);
+                    Console.WriteLine("Loading workbook into Aspose.Cells");
+                    workbook = new Workbook(workbookStream);
+                }
+
+                // 2. Replace tags in all TextBoxes across all worksheets
+                Console.WriteLine($"Replacing tag '{tagToReplace}' with '{replacementText}' in all TextBoxes");
+                ReplaceTagsInAllTextBoxes(workbook, tagToReplace, replacementText);
+
+                // 3. Save the modified workbook into a memory stream
+                Console.WriteLine("Saving modified workbook to memory");
+                using var outputStream = new MemoryStream();
+                workbook.Save(outputStream, SaveFormat.Xlsx);
+                outputStream.Position = 0; // Reset stream position for saving
+
+                // 4. Save the result to a local file (or to Azure Blob if desired)
+                string targetPath = Path.Combine(outputDirectory, blobName);
+                Console.WriteLine($"Saving result to local file: {targetPath}");
+                await SaveToFileAsync(outputStream, targetPath);
+
+                Console.WriteLine("Operation completed successfully.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred during processing:");
-                Console.WriteLine(ex.ToString());
+                Console.Error.WriteLine($"Error: {ex.Message}");
+                Console.Error.WriteLine(ex.StackTrace);
             }
         }
 
-        private static async Task<byte[]> DownloadWorkbookAsync(string url)
+        // Downloads a file from a given URL and returns its bytes
+        private static async Task<byte[]> DownloadFileAsync(string url)
         {
-            using (HttpClient httpClient = new HttpClient())
+            try
             {
+                using var httpClient = new HttpClient();
                 HttpResponseMessage response = await httpClient.GetAsync(url);
                 response.EnsureSuccessStatusCode();
                 return await response.Content.ReadAsByteArrayAsync();
             }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Failed to download file from '{url}': {ex.Message}");
+                throw;
+            }
         }
 
-        private static int ReplaceTagsInTextBoxes(Workbook workbook, string tag, string replacement)
+        // Iterates through all worksheets and their TextBoxes, performing tag replacement
+        private static void ReplaceTagsInAllTextBoxes(Workbook workbook, string tag, string replacement)
         {
-            int modifiedCount = 0;
-
-            foreach (Worksheet ws in workbook.Worksheets)
+            foreach (Worksheet sheet in workbook.Worksheets)
             {
-                TextBoxCollection textBoxes = ws.TextBoxes;
+                TextBoxCollection textBoxes = sheet.TextBoxes;
                 for (int i = 0; i < textBoxes.Count; i++)
                 {
                     TextBox tb = textBoxes[i];
                     if (!string.IsNullOrEmpty(tb.Text) && tb.Text.Contains(tag))
                     {
-                        tb.Text = tb.Text.Replace(tag, replacement);
-                        modifiedCount++;
+                        string original = tb.Text;
+                        tb.Text = original.Replace(tag, replacement);
+                        Console.WriteLine($"Worksheet '{sheet.Name}' TextBox #{i} updated.");
                     }
                 }
             }
-
-            return modifiedCount;
         }
 
-        private static void SaveWorkbook(Workbook workbook, string filePath)
+        // Saves a stream to a local file, ensuring the directory exists
+        private static async Task SaveToFileAsync(Stream dataStream, string filePath)
         {
             try
             {
-                // Ensure the directory exists
                 string directory = Path.GetDirectoryName(filePath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                 {
                     Directory.CreateDirectory(directory);
                 }
 
-                // Save the workbook
-                workbook.Save(filePath, SaveFormat.Xlsx);
+                using var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
+                dataStream.Position = 0;
+                await dataStream.CopyToAsync(fileStream);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to save workbook to '{filePath}': {ex.Message}");
+                Console.Error.WriteLine($"Failed to save file '{filePath}': {ex.Message}");
                 throw;
             }
         }

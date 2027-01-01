@@ -1,53 +1,75 @@
-// Title: Applying a custom red-negative number format to cells with formulas in an Excel workbook using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# apply custom number format to negative formula results | set red negative number style for calculated cells with Aspose.Cells | C# iterate worksheets and format cells that evaluate to negative using Aspose.Cells | how to format negative values in formula cells with Aspose.Cells .NET | apply custom number format after calculating formulas Aspose.Cells C#
-// Tags: custom negative number format Aspose.Cells | style formula cells based on calculated value | evaluate formulas before applying cell style | apply red negative formatting to Excel cells .NET | iterate all worksheets and set cell style Aspose
-
-using Aspose.Cells;
 using System;
+using Aspose.Cells;
 
-// The example loads an Excel workbook, forces formula calculation, defines a custom number format that shows negative numbers in red, iterates through every worksheet and cell, checks for formula cells with numeric results, applies the custom format only when the result is negative, and saves the updated workbook.
-class Program
+namespace ApplyCustomNumberFormat
 {
-    static void Main()
+    class Program
     {
-        // Load the workbook (create/load rule)
-        Workbook workbook = new Workbook("input.xlsx");
-
-        // Ensure all formulas are evaluated
-        workbook.CalculateFormula();
-
-        // Custom number format: positive numbers normal, negatives in red
-        string customNumberFormat = "#,##0.00;[Red]-#,##0.00";
-
-        // Iterate through each worksheet
-        foreach (Worksheet sheet in workbook.Worksheets)
+        static void Main(string[] args)
         {
-            Cells cells = sheet.Cells;
-
-            // Iterate through all used cells in the worksheet
-            foreach (Cell cell in cells)
+            try
             {
-                // Process only cells that contain a formula
-                if (cell.IsFormula)
+                // Create a new workbook and get the first worksheet
+                Workbook workbook = new Workbook();
+                Worksheet sheet = workbook.Worksheets[0];
+
+                // Populate some cells with values
+                sheet.Cells["A1"].PutValue(10);
+                sheet.Cells["A2"].PutValue(5);
+                sheet.Cells["A3"].PutValue(20);
+                sheet.Cells["A4"].PutValue(30);
+
+                // Add formulas – some will evaluate to negative numbers
+                sheet.Cells["B1"].Formula = "A1-A2"; // 5  (positive)
+                sheet.Cells["B2"].Formula = "A2-A1"; // -5 (negative)
+                sheet.Cells["B3"].Formula = "A3-A4"; // -10 (negative)
+                sheet.Cells["B4"].Formula = "A4-A3"; // 10 (positive)
+
+                // Calculate all formulas in the workbook
+                workbook.CalculateFormula();
+
+                // Define the custom number format (positive;negative)
+                // Positive numbers: normal, Negative numbers: red with minus sign
+                string customNumberFormat = "#,##0.00;[Red]-#,##0.00";
+
+                // Create a style that contains only the custom number format
+                Style negativeStyle = workbook.CreateStyle();
+                negativeStyle.Custom = customNumberFormat;
+
+                // Use StyleFlag to apply only the NumberFormat part of the style
+                StyleFlag numberFormatFlag = new StyleFlag();
+                numberFormatFlag.NumberFormat = true;
+
+                // Iterate through all cells that contain formulas
+                // and apply the custom format only when the evaluated result is negative
+                Aspose.Cells.Range usedRange = sheet.Cells.MaxDisplayRange;
+                foreach (Cell cell in usedRange)
                 {
-                    // Check if the calculated result is numeric
-                    if (cell.Type == CellValueType.IsNumeric)
+                    // Check if the cell contains a formula and holds a numeric result
+                    if (cell.IsFormula && cell.Type == CellValueType.IsNumeric)
                     {
                         double value = cell.DoubleValue;
-
-                        // Apply custom format only when the result is negative
                         if (value < 0)
                         {
-                            Style style = cell.GetStyle();
-                            style.Custom = customNumberFormat;
-                            cell.SetStyle(style);
+                            // Apply only the number format to this cell
+                            cell.SetStyle(negativeStyle, numberFormatFlag);
                         }
                     }
                 }
+
+                // Save the workbook to a file
+                string outputPath = "FormattedNegatives.xlsx";
+                workbook.Save(outputPath);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine("Cells with negative formula results now display using the custom number format.");
+            }
+            catch (Exception ex)
+            {
+                // Report any errors that occur during processing
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
             }
         }
-
-        // Save the modified workbook (save rule)
-        workbook.Save("output.xlsx");
     }
 }

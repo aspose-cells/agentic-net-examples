@@ -1,94 +1,129 @@
-// Title: C# wrapper for Aspose.Cells Workbook that logs constructor, Load and Save calls to a debug file for localization troubleshooting
-// Common Searches: how to log Aspose.Cells workbook Save overload parameters in C# | trace Load and Save method calls of Aspose.Cells for localization debugging | create a thread‑safe wrapper around Aspose.Cells Workbook to write method logs | debug runtime localization issues in Aspose.Cells by logging workbook operations | C# example of writing Aspose.Cells method call trace to a text file
-// Tags: Aspose.Cells workbook method call logging C# | thread‑safe file logging .NET | wrapper class for Aspose.Cells Workbook | debug localization runtime Aspose.Cells | log Save overload parameters Aspose.Cells | trace Load operation Aspose.Cells
-
 using System;
 using System.IO;
+using System.Reflection;
+using System.Resources;
+using System.Globalization;
 using Aspose.Cells;
 
-// The LoggingWorkbook class acts as a C# wrapper around Aspose.Cells Workbook, recording each constructor, static Load, and all Save overload invocations to a thread‑safe log file (method_calls.log) with timestamps and parameter details. It forwards the actual workbook operations to the underlying Workbook while exposing the Worksheets collection and the raw Workbook for advanced usage, enabling developers to troubleshoot localization behavior at runtime.
-public class LoggingWorkbook
+namespace AsposeCellsLocalizationDebug
 {
-    private readonly Workbook _workbook;
-    private static readonly string LogFilePath = "method_calls.log";
-    private static readonly object LogLock = new object();
-
-    private static void Log(string methodName, params string[] parameters)
+    // Simple static logger that appends messages to a debug file.
+    public static class DebugLogger
     {
-        lock (LogLock)
+        private static readonly string LogFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "localization_debug.log");
+        private static readonly object _lock = new object();
+
+        public static void Log(string message)
         {
-            string entry = $"{DateTime.UtcNow:O} - {methodName}({string.Join(", ", parameters)}){Environment.NewLine}";
-            File.AppendAllText(LogFilePath, entry);
+            lock (_lock)
+            {
+                try
+                {
+                    File.AppendAllText(LogFilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} - {message}{Environment.NewLine}");
+                }
+                catch
+                {
+                    // Swallow any logging errors – we never want logging to crash the app.
+                }
+            }
         }
     }
 
-    // Default constructor – creates a new empty workbook
-    public LoggingWorkbook()
+    // Custom ResourceManager that logs every resource lookup.
+    public class LoggingResourceManager : ResourceManager
     {
-        Log(nameof(LoggingWorkbook) + ".ctor", "default");
-        _workbook = new Workbook();
+        public LoggingResourceManager(string baseName, Assembly assembly) : base(baseName, assembly)
+        {
+            DebugLogger.Log($"LoggingResourceManager created for baseName='{baseName}', assembly='{assembly.FullName}'.");
+        }
+
+        public override string GetString(string name, CultureInfo culture)
+        {
+            string result = base.GetString(name, culture);
+            DebugLogger.Log($"Resource lookup: Name='{name}', Culture='{culture?.Name ?? "null"}', Result='{result ?? "null"}'.");
+            return result;
+        }
+
+        public override object GetObject(string name, CultureInfo culture)
+        {
+            object result = base.GetObject(name, culture);
+            DebugLogger.Log($"Resource object lookup: Name='{name}', Culture='{culture?.Name ?? "null"}', ResultType='{result?.GetType().FullName ?? "null"}'.");
+            return result;
+        }
     }
 
-    // Private constructor used by the Load method
-    private LoggingWorkbook(Workbook workbook)
+    class Program
     {
-        Log(nameof(LoggingWorkbook) + ".ctor", "loaded");
-        _workbook = workbook;
-    }
+        static void Main()
+        {
+            // Ensure the debug log starts fresh for each run.
+            try
+            {
+                string logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "localization_debug.log");
+                if (File.Exists(logPath))
+                {
+                    File.Delete(logPath);
+                }
+            }
+            catch { /* ignore */ }
 
-    // Static Load method – logs the call and returns a wrapped workbook
-    public static LoggingWorkbook Load(string fileName)
-    {
-        Log(nameof(Load), $"fileName=\"{fileName}\"");
-        Workbook wb = new Workbook(fileName);
-        return new LoggingWorkbook(wb);
-    }
+            DebugLogger.Log("Application started.");
 
-    // Save overloads – each logs its parameters before delegating to the underlying workbook
-    public void Save(string fileName)
-    {
-        Log(nameof(Save), $"fileName=\"{fileName}\"");
-        _workbook.Save(fileName);
-    }
+            try
+            {
+                // Set a custom ResourceManager that logs resource lookups.
+                // Adjust the base name if you have an actual .resx file embedded.
+                string resourceBaseName = "MyApp.CustomLocale";
+                var loggingResMgr = new LoggingResourceManager(resourceBaseName, Assembly.GetExecutingAssembly());
+                DebugLogger.Log("Custom ResourceManager instantiated.");
 
-    public void Save(string fileName, SaveFormat format)
-    {
-        Log(nameof(Save), $"fileName=\"{fileName}\", format={format}");
-        _workbook.Save(fileName, format);
-    }
+                // Load a workbook – replace the path with any valid Excel file.
+                string workbookPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sample.xlsx");
+                Workbook workbook;
 
-    public void Save(Stream stream, SaveFormat format)
-    {
-        Log(nameof(Save), $"stream, format={format}");
-        _workbook.Save(stream, format);
-    }
+                if (File.Exists(workbookPath))
+                {
+                    try
+                    {
+                        workbook = new Workbook(workbookPath);
+                        DebugLogger.Log($"Workbook loaded from '{workbookPath}'.");
+                    }
+                    catch (Exception ex)
+                    {
+                        DebugLogger.Log($"Error loading workbook: {ex.Message}");
+                        workbook = new Workbook(); // fallback to empty workbook
+                    }
+                }
+                else
+                {
+                    DebugLogger.Log($"Workbook file not found at '{workbookPath}'. Creating a new empty workbook.");
+                    workbook = new Workbook();
+                    workbook.Worksheets[0].Cells[0, 0].PutValue("Hello");
+                    workbook.Worksheets[0].Cells[0, 1].PutValue("World");
+                }
 
-    // Expose the Worksheets collection for normal workbook operations
-    public WorksheetCollection Worksheets => _workbook.Worksheets;
+                // Example operation: write a value and recalculate formulas.
+                workbook.Worksheets[0].Cells[1, 0].PutValue(123);
+                workbook.CalculateFormula();
 
-    // Expose the underlying Workbook in case advanced features are needed
-    public Workbook UnderlyingWorkbook => _workbook;
-}
+                // Save the workbook to a temporary file for verification.
+                string outputPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "output.xlsx");
+                try
+                {
+                    workbook.Save(outputPath, SaveFormat.Xlsx);
+                    DebugLogger.Log($"Workbook saved to '{outputPath}'.");
+                }
+                catch (Exception ex)
+                {
+                    DebugLogger.Log($"Error saving workbook: {ex.Message}");
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLogger.Log($"Unexpected error: {ex.Message}");
+            }
 
-// Example usage demonstrating creation, modification, saving, and loading with logging
-class Program
-{
-    static void Main()
-    {
-        // Create a new workbook (log constructor)
-        var wb = new LoggingWorkbook();
-
-        // Write some data
-        wb.Worksheets[0].Cells["A1"].PutValue("Localized Text");
-
-        // Save the workbook (log Save)
-        wb.Save("Sample.xlsx");
-
-        // Load the workbook (log Load)
-        var loadedWb = LoggingWorkbook.Load("Sample.xlsx");
-
-        // Verify that data is accessible after load
-        string value = loadedWb.Worksheets[0].Cells["A1"].StringValue;
-        Console.WriteLine($"Loaded cell value: {value}");
+            DebugLogger.Log("Application exited.");
+        }
     }
 }

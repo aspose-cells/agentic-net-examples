@@ -1,61 +1,133 @@
-// Title: Download an Excel workbook from a URL, process Smart Markers with Aspose.Cells, and save as Xlsx using C#
-// Common Searches: C# download Excel file from HTTP URL into memory stream for Aspose.Cells | How to use WorkbookDesigner to process smart markers after loading workbook from stream in C# | Saving processed workbook to Xlsx after smart marker processing with Aspose.Cells | Aspose.Cells smart markers example with remote workbook source in .NET
-// Tags: download excel workbook memory stream Aspose.Cells | process smart markers WorkbookDesigner C# | save workbook as xlsx Aspose.Cells | load workbook from url Aspose.Cells | smart markers processing remote template
+// Title: Download an Excel workbook from a URL, apply Aspose.Cells smart markers, and upload the processed file to Azure Blob storage using a SAS URL (C#)
+// Common Searches: C# download Excel workbook from HTTP URL and process smart markers with Aspose.Cells | How to use WorkbookDesigner to fill smart markers and save to Azure Blob in .NET | Upload a MemoryStream containing an XLSX file to Azure Blob storage using a SAS token in C# | Aspose.Cells example for loading a workbook from a remote URL and storing it in Azure Blob | Process smart markers from a DataTable and store the result in Azure Blob storage with C#
+// Tags: Aspose.Cells WorkbookDesigner smart marker processing | HttpClient download Excel workbook C# | MemoryStream XLSX save Aspose.Cells | Azure Blob upload stream with SAS token C# | smart marker data binding DataTable Aspose.Cells
 
 using System;
+using System.Data;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Aspose.Cells;
 
-// The example downloads an Excel template from a given URL into a memory stream, loads it into an Aspose.Cells Workbook, processes any Smart Markers using WorkbookDesigner, and then saves the resulting workbook as an Xlsx file, handling HTTP, I/O, and general exceptions.
-class Program
+namespace SmartMarkerToAzureBlob
 {
-    // Entry point
-    static async Task Main(string[] args)
+    // The program downloads an Excel workbook from a specified URL using HttpClient, fills smart markers with a DataTable via WorkbookDesigner, saves the updated workbook to a MemoryStream in XLSX format, and uploads the stream to Azure Blob storage through a SAS URL.
+    class Program
     {
-        try
+        // Entry point
+        static async Task Main(string[] args)
         {
-            // URL of the source workbook
-            const string workbookUrl = "https://example.com/template.xlsx";
+            // Expected arguments:
+            // args[0] - URL of the source Excel workbook (must be accessible via HTTP/HTTPS)
+            // args[1] - Azure Blob SAS URL (full URL including SAS token) for the resulting workbook
+            // args[2] - (optional) not used, kept for compatibility
+            // args[3] - (optional) not used, kept for compatibility
 
-            // Local path to save the processed workbook (replace with desired path)
-            const string outputFilePath = "ProcessedWorkbook.xlsx";
-
-            // Download the workbook from the URL into a memory stream
-            using (HttpClient httpClient = new HttpClient())
-            using (Stream workbookStream = await httpClient.GetStreamAsync(workbookUrl))
-            using (MemoryStream memoryStream = new MemoryStream())
+            if (args.Length < 2)
             {
-                await workbookStream.CopyToAsync(memoryStream);
-                memoryStream.Position = 0; // Reset stream position for reading
-
-                // Load the workbook using Aspose.Cells
-                Workbook workbook = new Workbook(memoryStream);
-
-                // Process Smart Markers using WorkbookDesigner
-                WorkbookDesigner designer = new WorkbookDesigner(workbook);
-                // If you have a data source, assign it here, e.g.:
-                // designer.SetDataSource(dataSource);
-                designer.Process();
-
-                // Save the processed workbook to a local file
-                workbook.Save(outputFilePath, SaveFormat.Xlsx);
+                Console.WriteLine("Usage: SmartMarkerToAzureBlob <WorkbookUrl> <BlobSasUrl>");
+                return;
             }
 
-            Console.WriteLine($"Workbook processed and saved to '{Path.GetFullPath(outputFilePath)}' successfully.");
+            string workbookUrl = args[0];
+            string blobSasUrl = args[1];
+
+            try
+            {
+                // 1. Download the workbook from the provided URL
+                Workbook workbook = await LoadWorkbookFromUrlAsync(workbookUrl);
+
+                // 2. Prepare sample data for smart markers
+                DataTable data = CreateSampleData();
+
+                // 3. Process smart markers using WorkbookDesigner
+                ProcessSmartMarkers(workbook, data);
+
+                // 4. Save the processed workbook to a memory stream
+                using (MemoryStream outputStream = new MemoryStream())
+                {
+                    workbook.Save(outputStream, SaveFormat.Xlsx);
+                    outputStream.Position = 0; // Reset stream position before upload
+
+                    // 5. Upload the stream to Azure Blob Storage via REST API
+                    await UploadToAzureBlobAsync(outputStream, blobSasUrl);
+                }
+
+                Console.WriteLine("Workbook processed and uploaded successfully.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
-        catch (HttpRequestException httpEx)
+
+        // Downloads an Excel file from a URL and returns an Aspose.Cells Workbook instance
+        private static async Task<Workbook> LoadWorkbookFromUrlAsync(string url)
         {
-            Console.Error.WriteLine($"Error downloading the workbook: {httpEx.Message}");
+            using (HttpClient httpClient = new HttpClient())
+            {
+                // Ensure we get a successful response
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+
+                // Read content as stream
+                using (Stream stream = await response.Content.ReadAsStreamAsync())
+                {
+                    // Load workbook from stream
+                    return new Workbook(stream);
+                }
+            }
         }
-        catch (IOException ioEx)
+
+        // Creates a simple DataTable that matches the expected smart marker fields
+        private static DataTable CreateSampleData()
         {
-            Console.Error.WriteLine($"File I/O error: {ioEx.Message}");
+            DataTable table = new DataTable("Employees");
+            table.Columns.Add("Name", typeof(string));
+            table.Columns.Add("Age", typeof(int));
+            table.Columns.Add("Department", typeof(string));
+
+            table.Rows.Add("Alice Johnson", 30, "Finance");
+            table.Rows.Add("Bob Smith", 45, "Engineering");
+            table.Rows.Add("Carol White", 28, "Marketing");
+
+            return table;
         }
-        catch (Exception ex)
+
+        // Executes the smart marker processing on the workbook
+        private static void ProcessSmartMarkers(Workbook workbook, DataTable dataSource)
         {
-            Console.Error.WriteLine($"Unexpected error: {ex.Message}");
+            // WorkbookDesigner works with the whole workbook
+            WorkbookDesigner designer = new WorkbookDesigner(workbook);
+
+            // Set the data source; the name "Employees" matches the DataTable.TableName
+            designer.SetDataSource(dataSource);
+
+            // Process all smart markers in the workbook
+            designer.Process();
+        }
+
+        // Uploads a stream to Azure Blob Storage using a SAS URL
+        private static async Task UploadToAzureBlobAsync(Stream contentStream, string blobSasUrl)
+        {
+            try
+            {
+                using (HttpClient httpClient = new HttpClient())
+                {
+                    // Azure Blob expects the content length header
+                    HttpContent httpContent = new StreamContent(contentStream);
+                    httpContent.Headers.Add("x-ms-blob-type", "BlockBlob");
+
+                    HttpResponseMessage response = await httpClient.PutAsync(blobSasUrl, httpContent);
+                    response.EnsureSuccessStatusCode();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to upload to Azure Blob: {ex.Message}");
+                throw;
+            }
         }
     }
 }

@@ -1,43 +1,70 @@
 // Title: Convert a password‑protected Excel workbook to PDF while preserving protection metadata with Aspose.Cells for .NET
-// Common Searches: Aspose.Cells convert password protected Excel file to PDF in C# | How to retain workbook protection metadata when exporting XLSX to PDF using Aspose.Cells | C# load encrypted .xlsx and save as PDF without losing protection with Aspose.Cells | Saving a protected Excel workbook to PDF while keeping protection settings in .NET | Aspose.Cells PDF export preserving Excel file protection attributes
-// Tags: protected workbook to PDF conversion Aspose.Cells | preserve Excel protection metadata PDF export | Aspose.Cells LoadOptions encrypted XLSX | PdfSaveOptions for protected workbook | C# Aspose.Cells export password protected Excel
+// Common Searches: Aspose.Cells C# convert encrypted XLSX to PDF preserving workbook protection | How to load a password‑protected Excel file and export to PDF using Aspose.Cells | Save protected Excel workbook as PDF without removing protection metadata in .NET | C# example for converting protected workbook to PDF with Aspose.Cells PdfSaveOptions | LoadOptions password handling for XLSX to PDF conversion Aspose.Cells
+// Tags: protected workbook PDF conversion Aspose.Cells | LoadOptions password XLSX Aspose.Cells | PdfSaveOptions for encrypted Excel to PDF | C# preserve workbook protection metadata | Aspose.Cells export protected Excel to PDF
 
 using System;
 using System.IO;
 using Aspose.Cells;
+using Aspose.Cells.Rendering;
 
-// The example checks for a password‑protected Excel file, loads it with LoadOptions to keep protection metadata, configures PdfSaveOptions, and saves the workbook as a PDF, handling any errors that may occur.
-class Program
+namespace ConvertProtectedWorkbookToPdf
 {
-    static void Main()
+    // The sample loads a password‑protected Excel workbook using LoadOptions, displays workbook and worksheet protection status, and saves it as a PDF with PdfSaveOptions, ensuring the original protection metadata remains intact.
+    class Program
     {
-        try
+        static void Main(string[] args)
         {
-            const string inputPath = "protected.xlsx";
-            const string outputPath = "protected_output.pdf";
-
-            // Verify that the source workbook exists to avoid FileNotFoundException
-            if (!File.Exists(inputPath))
+            // Validate arguments
+            if (args.Length < 1)
             {
-                Console.WriteLine($"Input file not found: {inputPath}");
+                Console.WriteLine("Usage: ConvertProtectedWorkbookToPdf.exe <inputWorkbookPath> [password]");
                 return;
             }
 
-            // Load the protected workbook (protection metadata is retained automatically)
-            var loadOptions = new LoadOptions(LoadFormat.Xlsx);
-            var workbook = new Workbook(inputPath, loadOptions);
+            string inputPath = args[0];
+            string password = args.Length >= 2 ? args[1] : null;
 
-            // Configure PDF save options (no explicit property for preserving protection in this version)
-            var pdfOptions = new PdfSaveOptions();
+            if (!File.Exists(inputPath))
+            {
+                Console.WriteLine($"Error: The file \"{inputPath}\" does not exist.");
+                return;
+            }
 
-            // Save the workbook as PDF
-            workbook.Save(outputPath, pdfOptions);
-            Console.WriteLine($"Workbook saved successfully to {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors
-            Console.WriteLine($"An error occurred: {ex.Message}");
+            try
+            {
+                // Load the workbook with optional password
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+                if (!string.IsNullOrEmpty(password))
+                {
+                    loadOptions.Password = password;
+                }
+
+                Workbook workbook = new Workbook(inputPath, loadOptions);
+
+                // Display protection information (for debugging / verification)
+                Console.WriteLine($"Workbook protected with password: {workbook.IsWorkbookProtectedWithPassword}");
+                for (int i = 0; i < workbook.Worksheets.Count; i++)
+                {
+                    Worksheet ws = workbook.Worksheets[i];
+                    Console.WriteLine($"Worksheet \"{ws.Name}\" protected: {ws.IsProtected}");
+                }
+
+                // Configure PDF save options (default options are sufficient)
+                PdfSaveOptions pdfOptions = new PdfSaveOptions();
+
+                // Determine output PDF path
+                string outputPath = Path.ChangeExtension(inputPath, ".pdf");
+
+                // Save the workbook as PDF
+                workbook.Save(outputPath, pdfOptions);
+
+                Console.WriteLine($"Successfully saved PDF to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

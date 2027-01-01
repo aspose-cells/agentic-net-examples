@@ -1,54 +1,58 @@
-// Title: Add and retrieve a comment on an Aspose.Cells ListObject (Excel table) using C#
-// Common Searches: how to set a comment on an Excel table (ListObject) with Aspose.Cells in C# | Aspose.Cells C# retrieve ListObject comment programmatically | example of adding metadata comment to a table using Aspose.Cells .NET | read table comment from a workbook created with Aspose.Cells | Aspose.Cells ListObject comment property usage in C# code
-// Tags: Aspose.Cells ListObject add comment C# | Aspose.Cells retrieve table comment .NET | Excel table comment handling with Aspose.Cells API | set ListObject comment programmatically | read ListObject comment property | Aspose.Cells workbook save with table comment
+// Title: How to set and retrieve a comment on an Aspose.Cells ListObject (Excel table) using C#
+// Common Searches: C# Aspose.Cells set comment on Excel table ListObject | retrieve comment from ListObject in Aspose.Cells .NET | how to add a description to a ListObject using Aspose.Cells | read ListObject comment programmatically with Aspose.Cells C# example | Aspose.Cells ListObject comment property usage in C#
+// Tags: Aspose.Cells add comment to ListObject | Aspose.Cells extract ListObject comment | C# set ListObject display name Aspose.Cells | Excel table metadata handling Aspose.Cells | Aspose.Cells ListObject comment usage example
 
 using System;
 using Aspose.Cells;
-using Aspose.Cells.Tables; // Required for ListObject
+using Aspose.Cells.Tables;
 
-// The example creates a workbook, adds a ListObject named SalesTable, assigns a descriptive comment via the Comment property, retrieves the comment back into a string, outputs it to the console, and saves the workbook as TableWithComment.xlsx.
+// The example creates a workbook, fills a range with sample data, adds a ListObject (Excel table), assigns a display name, sets a comment via the Comment property, reads the comment back, prints it, and saves the file.
 class Program
 {
     static void Main()
     {
         try
         {
-            // Create a new workbook
+            // Create a new workbook and get the first worksheet
             Workbook workbook = new Workbook();
+            Worksheet worksheet = workbook.Worksheets[0];
+            Cells cells = worksheet.Cells;
 
-            // Access the first worksheet
-            Worksheet sheet = workbook.Worksheets[0];
+            // Populate the worksheet with sample data (5 columns, 10 rows)
+            for (int col = 0; col < 5; col++)
+            {
+                // Header row
+                cells[0, col].PutValue(CellsHelper.ColumnIndexToName(col));
+            }
 
-            // Populate data that will be part of the table
-            sheet.Cells["A1"].PutValue("Product");
-            sheet.Cells["B1"].PutValue("Quantity");
-            sheet.Cells["A2"].PutValue("Apple");
-            sheet.Cells["B2"].PutValue(50);
-            sheet.Cells["A3"].PutValue("Banana");
-            sheet.Cells["B3"].PutValue(30);
+            for (int row = 1; row <= 10; row++)
+            {
+                for (int col = 0; col < 5; col++)
+                {
+                    cells[row, col].PutValue(row * col);
+                }
+            }
 
-            // Define the range for the table (including header row)
-            int firstRow = 0;          // zero‑based index for row 1
-            int firstColumn = 0;       // zero‑based index for column A
-            int totalRows = 3;         // header + 2 data rows
-            int totalColumns = 2;      // two columns: Product and Quantity
+            // Add a ListObject (Excel table) covering the populated range
+            ListObjectCollection tables = worksheet.ListObjects;
+            // Parameters: startRow, startColumn, endRow, endColumn, hasHeaders
+            int tableIdx = tables.Add(0, 0, 10, 4, true);
+            ListObject table = tables[tableIdx];
 
-            // Add a ListObject (table) to the worksheet
-            int tableIndex = sheet.ListObjects.Add(firstRow, firstColumn, firstRow + totalRows, firstColumn + totalColumns, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-            table.DisplayName = "SalesTable";
+            // Set a display name for easier identification
+            table.DisplayName = "SampleTable";
 
             // Add a comment describing the purpose of the table
-            table.Comment = "This table stores product sales quantities.";
+            table.Comment = "This table stores sample multiplication data for demonstration purposes.";
 
             // Retrieve the comment programmatically
-            string retrievedComment = table.Comment;
+            string commentText = table.Comment;
+            Console.WriteLine("Table Comment: " + commentText);
 
-            // Output the comment to the console
-            Console.WriteLine("Table Comment: " + retrievedComment);
-
-            // Save the workbook (optional)
-            workbook.Save("TableWithComment.xlsx");
+            // Save the workbook to disk
+            string outputPath = "TableCommentDemo.xlsx";
+            workbook.Save(outputPath);
+            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
         }
         catch (Exception ex)
         {

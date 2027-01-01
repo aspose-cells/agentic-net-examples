@@ -1,80 +1,103 @@
-// Title: Convert a specified cell range into a structured ListObject table in an existing Excel workbook with Aspose.Cells for .NET
-// Common Searches: how to add a ListObject table to an existing Excel file using Aspose.Cells C# | Aspose.Cells create structured table from a range of cells programmatically | C# command line tool to convert a cell range into an Excel table with Aspose | adding a header‑row table to a worksheet via Aspose.Cells API | save workbook after inserting ListObject table using Aspose.Cells .NET
-// Tags: Aspose.Cells ListObject table creation | convert cell range to structured table .NET | add table with header row Aspose.Cells | programmatic workbook modification Aspose.Cells | command‑line Excel table insertion C# | save workbook after ListObject addition
-
 using System;
-using System.IO;
 using Aspose.Cells;
 using Aspose.Cells.Tables;
 
-// The example loads an existing Excel workbook, validates command‑line arguments for input and output paths and a zero‑based cell range, adds a ListObject (structured table) over that range with a header row, ensures the output directory exists, and saves the modified workbook to the specified location.
-class ConvertListToTable
+namespace ConvertListObjectToTable
 {
-    static void Main(string[] args)
+    class Program
     {
-        // Expected arguments:
-        // 0 - input workbook path
-        // 1 - output workbook path
-        // 2 - start row (zero‑based)
-        // 3 - start column (zero‑based)
-        // 4 - end row (zero‑based)
-        // 5 - end column (zero‑based)
-        if (args.Length < 6)
+        static void Main(string[] args)
         {
-            Console.WriteLine("Usage: ConvertListToTable <inputPath> <outputPath> <startRow> <startColumn> <endRow> <endColumn>");
-            return;
-        }
-
-        string inputPath = args[0];
-        string outputPath = args[1];
-
-        // Validate input file existence
-        if (!File.Exists(inputPath))
-        {
-            Console.WriteLine($"Error: Input file not found at '{inputPath}'.");
-            return;
-        }
-
-        // Parse range indices
-        if (!int.TryParse(args[2], out int startRow) ||
-            !int.TryParse(args[3], out int startColumn) ||
-            !int.TryParse(args[4], out int endRow) ||
-            !int.TryParse(args[5], out int endColumn))
-        {
-            Console.WriteLine("Error: Start/End row and column values must be valid integers.");
-            return;
-        }
-
-        try
-        {
-            // Load the existing workbook
-            Workbook workbook = new Workbook(inputPath);
-
-            // Access the first worksheet (adjust index if needed)
-            Worksheet sheet = workbook.Worksheets[0];
-
-            // Add a ListObject (structured table) over the specified range.
-            // The last parameter 'true' indicates that the range includes a header row.
-            int tableIndex = sheet.ListObjects.Add(startRow, startColumn, endRow, endColumn, true);
-            ListObject table = sheet.ListObjects[tableIndex];
-
-            // Optional: apply a built‑in table style if needed.
-            // Aspose.Cells may not expose TableStyles in all versions; this block is omitted for compatibility.
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            try
             {
-                Directory.CreateDirectory(outputDir);
-            }
+                // -----------------------------------------------------------------
+                // 1. Create a new workbook and get the first worksheet.
+                // -----------------------------------------------------------------
+                Workbook workbook = new Workbook();
+                Worksheet worksheet = workbook.Worksheets[0];
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred: {ex.Message}");
+                // -----------------------------------------------------------------
+                // 2. Populate some sample data that will later become a table.
+                // -----------------------------------------------------------------
+                // Header row
+                worksheet.Cells["A1"].PutValue("Product");
+                worksheet.Cells["B1"].PutValue("Category");
+                worksheet.Cells["C1"].PutValue("Quantity");
+                worksheet.Cells["D1"].PutValue("Price");
+
+                // Data rows
+                string[,] data = new string[,]
+                {
+                    { "Apple",  "Fruit",   "50", "0.5" },
+                    { "Banana", "Fruit",   "30", "0.3" },
+                    { "Carrot", "Vegetable","20","0.2" },
+                    { "Detergent","Household","10","2.5" }
+                };
+
+                for (int i = 0; i < data.GetLength(0); i++)
+                {
+                    for (int j = 0; j < data.GetLength(1); j++)
+                    {
+                        worksheet.Cells[i + 1, j].PutValue(data[i, j]);
+                    }
+                }
+
+                // -----------------------------------------------------------------
+                // 3. Define the range that contains the data (including header).
+                // -----------------------------------------------------------------
+                // Rows are zero‑based. The range A1:D5 corresponds to:
+                // startRow = 0, startColumn = 0, endRow = 4, endColumn = 3
+                int startRow = 0;
+                int startColumn = 0;
+                int endRow = 4;   // 1 header + 4 data rows
+                int endColumn = 3;
+
+                // -----------------------------------------------------------------
+                // 4. Convert the defined range into a structured table (ListObject).
+                // -----------------------------------------------------------------
+                // The Add method creates a ListObject and automatically applies an
+                // auto‑filter if hasHeaders is true.
+                ListObjectCollection tables = worksheet.ListObjects;
+                int tableIndex = tables.Add(startRow, startColumn, endRow, endColumn, true);
+                ListObject table = tables[tableIndex];
+
+                // -----------------------------------------------------------------
+                // 5. Configure advanced table features.
+                // -----------------------------------------------------------------
+                // a) Give the table a meaningful display name.
+                table.DisplayName = "ProductTable";
+
+                // b) Show a totals row.
+                table.ShowTotals = true;
+
+                // c) Set totals calculation for the "Quantity" column (index 2) to SUM.
+                table.ListColumns[2].TotalsCalculation = TotalsCalculation.Sum;
+
+                // d) Set totals calculation for the "Price" column (index 3) to AVERAGE.
+                table.ListColumns[3].TotalsCalculation = TotalsCalculation.Average;
+
+                // e) Apply a built‑in table style.
+                table.TableStyleType = TableStyleType.TableStyleMedium9;
+
+                // f) Enable column stripe formatting for better readability.
+                table.ShowTableStyleColumnStripes = true;
+                table.ShowTableStyleRowStripes = true;
+
+                // -----------------------------------------------------------------
+                // 6. Save the workbook.
+                // -----------------------------------------------------------------
+                string outputPath = "ConvertedTable.xlsx";
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to '{outputPath}'.");
+                Console.WriteLine($"Table '{table.DisplayName}' created with totals row.");
+            }
+            catch (Exception ex)
+            {
+                // Any exception is reported directly – no hidden failures.
+                Console.WriteLine("An error occurred:");
+                Console.WriteLine(ex.Message);
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

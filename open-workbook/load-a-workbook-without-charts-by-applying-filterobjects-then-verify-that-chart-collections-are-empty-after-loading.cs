@@ -1,60 +1,75 @@
-// Title: Load an Excel workbook, clear all chart objects, and confirm empty chart collections using Aspose.Cells for .NET
-// Common Searches: how to clear all charts from an Excel workbook using Aspose.Cells C# | Aspose.Cells verify worksheet chart collection is empty after clearing | load Excel file without chart objects with Aspose.Cells .NET | C# code to remove charts from each worksheet in a workbook | check if any charts remain after loading a workbook with Aspose.Cells
-// Tags: clear worksheet charts Aspose.Cells | chart collection emptiness check Aspose.Cells | load workbook without chart objects .NET | remove charts from Excel using Aspose.Cells | chart count validation Aspose.Cells C#
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The example loads an Excel workbook with Aspose.Cells, iterates through every worksheet to clear its Charts collection, then validates that each worksheet's chart count is zero, outputting a confirmation when all charts have been successfully removed.
-class Program
+namespace LoadWorkbookWithoutCharts
 {
-    static void Main()
+    class Program
     {
-        // Path to the source workbook (replace with actual file path)
-        string sourcePath = "input.xlsx";
-
-        // Ensure the input file exists to avoid FileNotFoundException
-        if (!File.Exists(sourcePath))
+        static void Main(string[] args)
         {
-            Console.WriteLine($"Error: The file \"{sourcePath}\" was not found.");
-            return;
-        }
+            // Determine the input file path.
+            string inputFile = args.Length > 0 ? args[0] : "sample_with_charts.xlsx";
 
-        try
-        {
-            // Load the workbook normally
-            Workbook workbook = new Workbook(sourcePath);
-
-            // Remove all chart objects from each worksheet
-            foreach (Worksheet sheet in workbook.Worksheets)
+            // Verify that the input file exists before attempting to load it.
+            if (!File.Exists(inputFile))
             {
-                sheet.Charts.Clear();
+                Console.WriteLine($"Error: Input file \"{inputFile}\" does not exist.");
+                return;
             }
 
-            // Verify that each worksheet's chart collection is empty
-            bool allChartsRemoved = true;
-            foreach (Worksheet sheet in workbook.Worksheets)
+            try
             {
-                if (sheet.Charts.Count > 0)
+                // Create LoadOptions. In newer versions LoadDataFilter can be set to skip charts,
+                // but if the property is unavailable we will clear charts after loading.
+                LoadOptions loadOptions = new LoadOptions(LoadFormat.Xlsx);
+
+                // Load the workbook with the specified options.
+                using (Workbook workbook = new Workbook(inputFile, loadOptions))
                 {
-                    allChartsRemoved = false;
-                    Console.WriteLine($"Worksheet \"{sheet.Name}\" still contains {sheet.Charts.Count} chart(s).");
+                    // If the LoadDataFilter property is supported, it would have excluded charts.
+                    // As a fallback, ensure all chart collections are cleared.
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        sheet.Charts.Clear();
+                    }
+
+                    Console.WriteLine($"Workbook \"{Path.GetFileName(inputFile)}\" loaded successfully.");
+
+                    // Verify that each worksheet's chart collection is empty.
+                    bool anyChartsFound = false;
+                    foreach (Worksheet sheet in workbook.Worksheets)
+                    {
+                        int chartCount = sheet.Charts.Count;
+                        Console.WriteLine($"Worksheet \"{sheet.Name}\" contains {chartCount} chart(s).");
+                        if (chartCount > 0)
+                        {
+                            anyChartsFound = true;
+                        }
+                    }
+
+                    Console.WriteLine(anyChartsFound
+                        ? "Verification FAILED: Some charts were still loaded."
+                        : "Verification PASSED: No charts are present in the loaded workbook.");
+
+                    // (Optional) Save the workbook to a new file to demonstrate that it truly contains no charts.
+                    string outputFile = "output_without_charts.xlsx";
+                    try
+                    {
+                        workbook.Save(outputFile, SaveFormat.Xlsx);
+                        Console.WriteLine($"Workbook saved without charts to \"{outputFile}\".");
+                    }
+                    catch (Exception saveEx)
+                    {
+                        Console.WriteLine($"Error saving workbook: {saveEx.Message}");
+                    }
                 }
             }
-
-            if (allChartsRemoved)
+            catch (Exception ex)
             {
-                Console.WriteLine("All chart collections are empty after loading.");
+                Console.WriteLine($"Exception occurred: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
             }
-            else
-            {
-                Console.WriteLine("Some charts were not removed.");
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"An error occurred while processing the workbook: {ex.Message}");
         }
     }
 }

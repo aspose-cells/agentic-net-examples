@@ -1,15 +1,18 @@
-﻿---
+---
 name: Aspose.Cells Workbook Management Agent
 category: manage-workbook
 product: Aspose.Cells for .NET
 language: C#
 parent: ../AGENTS.md
 version: 3.0
-last_reviewed: 2026-11-14
-last_updated: 2026-11-14
+last_reviewed: 2026-12-29
+last_updated: 2026-12-29
 primary_intent: Create, configure, inspect, clean, copy, and manage Excel workbooks in C#
 primary_apis: [Workbook, WorkbookSettings, WorksheetCollection, ContentTypePropertyCollection, CustomXmlPartCollection]
 related_categories: [../open-workbook/, ../save-workbook/, ../working-with-worksheets/, ../document-properties/]
+package_version: 26.11.0
+framework: net10.0
+file_count: 62
 ---
 
 # Workbook Management Agent Instructions
@@ -92,3 +95,9 @@ Verify exact collection members and settings against the installed package. Comp
 
 The example is done when workbook ownership, scope, operation, affected state, security assumptions, output, and reopened postcondition are explicit and verified.
 
+
+## Release catalog
+
+This category contains **62** source files for Aspose.Cells **26.11.0** targeting **`net10.0`**. Select files from the `manage-workbook` entry in [`../index.json`](../index.json); confirm that the source implements the requested behavior before reuse.
+
+Namespaces observed across this category: `Aspose.Cells`, `Aspose.Cells.Properties`, `Aspose.Cells.Markup`, `Aspose.Cells.Drawing`, `Aspose.Cells.Rendering`, `Aspose.Cells.Charts`, `Aspose.Cells.Metadata`, `Aspose.Cells.Pivot`, `System`, `System.IO`, `System.Collections.Generic`, `System.Text`, `System.Drawing`, `System.Diagnostics`, `System.IO.Compression`, `System.Linq`, `System.Globalization`, `System.Text.RegularExpressions`. Import only the namespaces required by the selected source file.

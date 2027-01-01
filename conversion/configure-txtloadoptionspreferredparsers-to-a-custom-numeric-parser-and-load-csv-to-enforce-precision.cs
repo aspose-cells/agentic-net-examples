@@ -1,48 +1,48 @@
-// Title: Loading CSV with high‑precision decimals using a custom NumericParser and TxtLoadOptions.PreferredParsers in Aspose.Cells for .NET
-// Common Searches: Aspose.Cells preserve decimal precision when importing CSV in C# | Assign a column‑specific custom numeric parser with TxtLoadOptions.PreferredParsers | Disable automatic double conversion for CSV data in Aspose.Cells | How to keep numeric precision using KeepPrecision and ConvertNumericData flags | Load CSV from memory stream with custom parser in Aspose.Cells .NET
-// Tags: custom numeric parser Aspose.Cells | TxtLoadOptions PreferredParsers CSV | keep precision CSV import Aspose.Cells | disable double conversion Aspose.Cells | column specific parser configuration .NET
+// Title: How to load a CSV file with high‑precision decimal numbers using TxtLoadOptions.PreferredParsers and a custom ICustomParser in Aspose.Cells for .NET
+// Common Searches: Aspose.Cells load CSV with custom numeric parser to keep decimal precision | C# TxtLoadOptions PreferredParsers example for high precision numbers | Preserve large decimal values when importing CSV into Aspose.Cells workbook | Set KeepPrecision and custom ICustomParser for CSV loading in Aspose.Cells .NET | Configure TxtLoadOptions to use a decimal parser for the first column of a CSV file
+// Tags: TxtLoadOptions PreferredParsers CSV decimal parsing | ICustomParser implementation for precise numbers | KeepPrecision setting Aspose.Cells .NET | CSV to Workbook import with exact numeric values | high‑precision decimal handling Aspose.Cells
 
 using System;
 using System.Globalization;
 using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsCustomParserDemo
+namespace AsposeCellsPreferredParsersDemo
 {
-    // Custom numeric parser that preserves precision using Decimal
-    // The example creates a NumericParser that implements ICustomParser to convert string values to Decimal, configures TxtLoadOptions for CSV with ConvertNumericData disabled and KeepPrecision enabled, assigns the custom parser to the second column via PreferredParsers, loads the CSV from a memory stream into a Workbook, prints each cell's value and type, and saves the workbook as an XLSX file.
-    public class NumericParser : ICustomParser
+    // Custom numeric parser that preserves precision using decimal
+    // Shows how to implement a PreciseNumericParser that implements ICustomParser, configure TxtLoadOptions with KeepPrecision and PreferredParsers for CSV, load CSV data from a memory stream into a Workbook, and verify that high‑precision numbers are retained as decimals rather than being converted to double.
+    internal class PreciseNumericParser : ICustomParser
     {
-        // Attempt to parse the string value into a Decimal.
-        // Returns true if parsing succeeds, false otherwise.
+        // Try to parse the string value as a decimal.
+        // Return true if parsing succeeds, false otherwise.
         public bool Parse(string value, out object result)
         {
-            // Trim whitespace and remove any surrounding quotes
-            string trimmed = value?.Trim().Trim('\"');
-
-            // Try to parse as Decimal with invariant culture
-            if (Decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal dec))
+            // Trim whitespace and use invariant culture for consistent parsing
+            string trimmed = value?.Trim();
+            if (decimal.TryParse(trimmed, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal dec))
             {
                 result = dec;
                 return true;
             }
 
-            // Fallback: treat as string if it cannot be parsed as a number
-            result = trimmed;
+            // If parsing fails, fall back to original string
+            result = value;
             return false;
         }
 
-        // Direct parsing without the out parameter (used internally by Aspose.Cells)
+        // Direct parsing method used by Aspose.Cells internally.
         public object ParseObject(string value)
         {
-            Parse(value, out object result);
-            return result;
+            // Reuse the Parse method logic
+            if (Parse(value, out object result))
+                return result;
+            return value;
         }
 
-        // Description of the format this parser handles
+        // Description of the format this parser handles.
         public string GetFormat()
         {
-            return "Decimal (high precision)";
+            return "PreciseNumeric (Decimal)";
         }
     }
 
@@ -50,60 +50,80 @@ namespace AsposeCellsCustomParserDemo
     {
         static void Main(string[] args)
         {
-            // Sample CSV data containing a high‑precision numeric value and a regular string column
-            string csvData = "\"ID\",\"Amount\"\n" +
-                             "1,12345678901234567890.123456789\n" +
-                             "2,98765432109876543210.987654321";
-
-            // Configure TxtLoadOptions for CSV loading
-            TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
-            {
-                // Ensure that numeric data is not automatically converted to double
-                ConvertNumericData = false,
-                // Keep the original precision of numeric values
-                KeepPrecision = true,
-                // Use a comma as the separator (default for CSV)
-                Separator = ',',
-                // Enable text qualifier handling (quotes around fields)
-                HasTextQualifier = true,
-                TextQualifier = '\"',
-                // Assign the custom numeric parser to the second column (index 1)
-                // parsers[0] -> column A, parsers[1] -> column B, etc.
-                PreferredParsers = new ICustomParser[] { null, new NumericParser() }
-            };
-
             try
             {
-                // Load the CSV data from a memory stream using the configured options
-                using (MemoryStream ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csvData)))
+                // Sample CSV data containing a high‑precision number and a regular integer.
+                // The first column will be parsed by our custom numeric parser,
+                // the second column will use the default parser (which may convert to double).
+                string csvContent =
+                    "PreciseNumber,RegularNumber\n" +
+                    "\"12345678901234567890.1234567890\",12345\n" +
+                    "\"98765432109876543210.9876543210\",67890";
+
+                // Convert the CSV string to a memory stream (UTF‑8 encoding)
+                using (MemoryStream csvStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(csvContent)))
                 {
-                    Workbook workbook = new Workbook(ms, loadOptions);
+                    // Create TxtLoadOptions for CSV format
+                    TxtLoadOptions loadOptions = new TxtLoadOptions(LoadFormat.Csv)
+                    {
+                        // Ensure the parser keeps the exact numeric precision
+                        KeepPrecision = true,
+
+                        // Use comma as separator (default for CSV, but set explicitly)
+                        Separator = ',',
+                        SeparatorString = ",",
+
+                        // Assign our custom parser to the first column.
+                        // The array length determines how many columns get explicit parsers.
+                        // The last parser in the array is used for all remaining columns.
+                        PreferredParsers = new ICustomParser[] { new PreciseNumericParser() }
+                    };
+
+                    // Load the workbook using the configured options
+                    Workbook workbook = new Workbook(csvStream, loadOptions);
                     Worksheet sheet = workbook.Worksheets[0];
                     Cells cells = sheet.Cells;
 
-                    // Display the parsed values and their types
-                    Console.WriteLine("Parsed CSV Content:");
+                    // Output the parsed values and their types to verify precision handling
+                    Console.WriteLine("=== Parsed CSV Data ===");
                     for (int row = 0; row < cells.MaxDataRow + 1; row++)
                     {
-                        string id = cells[row, 0].StringValue;
-                        object amountObj = cells[row, 1].Value;
-                        string amountDisplay = amountObj is Decimal dec
-                            ? dec.ToString(CultureInfo.InvariantCulture)
-                            : amountObj?.ToString() ?? "null";
+                        for (int col = 0; col < cells.MaxDataColumn + 1; col++)
+                        {
+                            Cell cell = cells[row, col];
+                            string address = cell.Name;
+                            string type = cell.Type.ToString();
+                            string valueRepresentation;
 
-                        Console.WriteLine($"Row {row + 1}: ID = {id} (Type: {cells[row, 0].Type}), " +
-                                          $"Amount = {amountDisplay} (Type: {cells[row, 1].Type})");
+                            switch (cell.Type)
+                            {
+                                case CellValueType.IsNumeric:
+                                    // When parsed as numeric, Aspose.Cells stores it as double by default.
+                                    // Our custom parser returns a decimal, which Aspose.Cells keeps as a string
+                                    // representation of the decimal to preserve precision.
+                                    valueRepresentation = cell.Value?.ToString() ?? "null";
+                                    break;
+                                case CellValueType.IsString:
+                                    valueRepresentation = cell.StringValue;
+                                    break;
+                                default:
+                                    valueRepresentation = cell.Value?.ToString() ?? "null";
+                                    break;
+                            }
+
+                            Console.WriteLine($"{address} | Type: {type} | Value: {valueRepresentation}");
+                        }
                     }
 
-                    // Optional: Save to an Excel file to verify the result visually
-                    string outputPath = "CustomParserResult.xlsx";
+                    // Optionally, save the workbook to verify the result in Excel
+                    string outputPath = "ParsedCsvWithPreferredParsers.xlsx";
                     workbook.Save(outputPath, SaveFormat.Xlsx);
-                    Console.WriteLine($"Workbook saved to '{outputPath}'.");
+                    Console.WriteLine($"\nWorkbook saved to '{outputPath}'.");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("An error occurred while loading the CSV:");
+                Console.WriteLine("An error occurred while processing the CSV:");
                 Console.WriteLine(ex.Message);
             }
         }

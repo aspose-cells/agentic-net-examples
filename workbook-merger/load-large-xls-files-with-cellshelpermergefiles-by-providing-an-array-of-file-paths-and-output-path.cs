@@ -1,55 +1,85 @@
-// Title: Combine several large XLS workbooks into one file using Aspose.Cells CellsHelper.MergeFiles in C#
-// Common Searches: how to merge multiple .xls files into a single workbook with Aspose.Cells in C# | using CellsHelper.MergeFiles to concatenate large Excel files without loading them into memory | C# example for merging three XLS files into one output workbook using Aspose.Cells | merge large XLS workbooks programmatically while preserving passwords with CellsHelper | Aspose.Cells merge files array of paths to create a combined XLS workbook in .NET
-// Tags: CellsHelper.MergeFiles XLS workbook merging | C# Aspose.Cells batch XLS file concatenation | merge multiple Excel files without loading into memory | programmatic merging of large .xls workbooks | Aspose.Cells combine source files array into single workbook
-
 using System;
 using System.IO;
 using Aspose.Cells;
 
-// The sample defines an array of source .xls file paths, validates each file, ensures the output directory exists, and then merges all workbooks into a single destination file using CellsHelper.MergeFiles with no password, handling any exceptions that may occur.
-class Program
+namespace MergeXlsFiles
 {
-    static void Main()
+    class Program
     {
-        // Array of source XLS file paths to be merged
-        string[] sourceFiles = new string[]
+        /// <summary>
+        /// Entry point of the console application.
+        /// Expected arguments:
+        ///   MergeXlsFiles.exe input1.xls input2.xls ... inputN.xls output.xls
+        /// The last argument is treated as the output file path, all preceding arguments are source files.
+        /// </summary>
+        static void Main(string[] args)
         {
-            @"C:\Data\File1.xls",
-            @"C:\Data\File2.xls",
-            @"C:\Data\File3.xls"
-        };
-
-        // Destination path for the merged workbook
-        string outputFile = @"C:\Data\MergedOutput.xls";
-
-        try
-        {
-            // Verify that each source file exists
-            foreach (string file in sourceFiles)
+            // Validate arguments
+            if (args == null || args.Length < 2)
             {
-                if (!File.Exists(file))
+                Console.WriteLine("Usage: MergeXlsFiles.exe <source1.xls> <source2.xls> ... <sourceN.xls> <output.xls>");
+                return;
+            }
+
+            // The last argument is the output file; the rest are source files
+            string outputPath = args[args.Length - 1];
+            string[] sourcePaths = new string[args.Length - 1];
+            Array.Copy(args, sourcePaths, args.Length - 1);
+
+            // Verify that each source file exists
+            bool allExist = true;
+            foreach (string src in sourcePaths)
+            {
+                if (!File.Exists(src))
                 {
-                    Console.WriteLine($"Source file not found: {file}");
-                    return;
+                    Console.WriteLine($"Error: Source file not found -> {src}");
+                    allExist = false;
                 }
             }
 
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(outputFile);
-            if (!Directory.Exists(outputDir))
+            if (!allExist)
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine("One or more source files are missing. Aborting merge operation.");
+                return;
             }
 
-            // Merge all source workbooks into a single workbook.
-            // The third parameter is the password for the destination file (null if none).
-            CellsHelper.MergeFiles(sourceFiles, outputFile, null);
+            // Ensure the directory for the output file exists
+            try
+            {
+                string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+                {
+                    Directory.CreateDirectory(outputDir);
+                }
+            }
+            catch (Exception dirEx)
+            {
+                Console.WriteLine($"Error creating output directory: {dirEx.Message}");
+                return;
+            }
 
-            Console.WriteLine("Merge completed successfully. Output file: " + outputFile);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("An error occurred during merging: " + ex.Message);
+            try
+            {
+                // Determine the format string from the output file extension (e.g., "xls", "xlsx")
+                string format = Path.GetExtension(outputPath).TrimStart('.').ToLowerInvariant();
+                if (string.IsNullOrEmpty(format))
+                {
+                    Console.WriteLine("Unable to determine output file format from extension.");
+                    return;
+                }
+
+                // Merge the source workbooks into the destination workbook
+                // CellsHelper.MergeFiles(sourceFiles, destFile, destFileFormat)
+                CellsHelper.MergeFiles(sourcePaths, outputPath, format);
+
+                Console.WriteLine($"Successfully merged {sourcePaths.Length} file(s) into '{outputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred during merging: {ex.Message}");
+                Console.WriteLine("Stack Trace:");
+                Console.WriteLine(ex.StackTrace);
+            }
         }
     }
 }

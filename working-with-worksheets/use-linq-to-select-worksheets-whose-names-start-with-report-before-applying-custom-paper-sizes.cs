@@ -1,62 +1,104 @@
-// Title: Use LINQ to filter worksheets whose names start with "Report" and set their paper size to Letter with Aspose.Cells for .NET
-// Common Searches: how to use LINQ to select worksheets by name prefix in Aspose.Cells C# | set paper size to Letter for specific worksheets using Aspose.Cells | filter workbook worksheets case-insensitive with LINQ Aspose.Cells | apply standard paper size to multiple sheets in a .NET Excel file | Aspose.Cells change page setup for worksheets that start with Report
-// Tags: LINQ worksheet filtering Aspose.Cells | set worksheet paper size Aspose.Cells | case-insensitive worksheet name match C# | apply predefined paper size Letter Aspose.Cells | select worksheets by prefix using Cast
-
 using System;
 using System.IO;
 using System.Linq;
 using Aspose.Cells;
 
-// The example loads an existing workbook (or creates a new one if missing), uses LINQ to retrieve all worksheets whose names begin with "Report" (ignoring case), sets each selected sheet's PageSetup.PaperSize to PaperLetter, ensures the output directory exists, saves the workbook, and logs any exceptions.
-class Program
+namespace AsposeCellsLinqPaperSizeDemo
 {
-    static void Main()
+    class Program
     {
-        const string inputPath = "input.xlsx";   // path to the source workbook
-        const string outputPath = "output.xlsx"; // path where the modified workbook will be saved
-
-        try
+        static void Main(string[] args)
         {
-            // Load the workbook – if the file does not exist, create a new empty workbook
+            // Path to the input workbook. Change as needed.
+            string inputPath = "input.xlsx";
+            string outputPath = "output.xlsx";
+
             Workbook workbook;
+
+            // Load existing workbook if it exists; otherwise create a new one with sample data.
             if (File.Exists(inputPath))
             {
-                workbook = new Workbook(inputPath);
+                try
+                {
+                    workbook = new Workbook(inputPath);
+                    Console.WriteLine($"Loaded workbook from \"{inputPath}\".");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Failed to load workbook \"{inputPath}\": {ex.Message}");
+                    return;
+                }
             }
             else
             {
-                Console.WriteLine($"Input file \"{inputPath}\" not found. Creating a new workbook.");
+                // Create a new workbook with several worksheets for demonstration.
                 workbook = new Workbook();
+
+                // Default worksheet already exists; rename it.
+                workbook.Worksheets[0].Name = "ReportJanuary";
+
+                // Add additional worksheets.
+                int idx = workbook.Worksheets.Add();
+                workbook.Worksheets[idx].Name = "ReportFebruary";
+
+                idx = workbook.Worksheets.Add();
+                workbook.Worksheets[idx].Name = "DataSheet";
+
+                idx = workbook.Worksheets.Add();
+                workbook.Worksheets[idx].Name = "ReportSummary";
+
+                // Populate some cells so the file is not empty.
+                foreach (Worksheet ws in workbook.Worksheets)
+                {
+                    ws.Cells["A1"].PutValue($"This is worksheet \"{ws.Name}\"");
+                }
+
+                Console.WriteLine("Created a new workbook with sample worksheets.");
             }
 
-            // Select worksheets whose names start with "Report" (case‑insensitive)
-            var reportSheets = workbook.Worksheets
-                                       .Cast<Worksheet>()
-                                       .Where(ws => ws.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase));
+            // Use LINQ to select worksheets whose names start with "Report" (case‑insensitive).
+            var reportWorksheets = workbook.Worksheets
+                                            .Cast<Worksheet>()
+                                            .Where(ws => ws.Name.StartsWith("Report", StringComparison.OrdinalIgnoreCase))
+                                            .ToList();
 
-            // Apply a standard paper size to each selected worksheet
-            foreach (var sheet in reportSheets)
+            if (!reportWorksheets.Any())
             {
-                // Use a predefined paper size (e.g., Letter) instead of a custom size
-                sheet.PageSetup.PaperSize = PaperSizeType.PaperLetter;
+                Console.WriteLine("No worksheets with names starting with \"Report\" were found.");
             }
-
-            // Ensure the output directory exists
-            string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-            if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+            else
             {
-                Directory.CreateDirectory(outputDir);
+                Console.WriteLine($"Found {reportWorksheets.Count} worksheet(s) starting with \"Report\":");
+                foreach (var ws in reportWorksheets)
+                {
+                    Console.WriteLine($" - {ws.Name}");
+
+                    // Apply a custom paper size. Here we use PaperA4 as an example.
+                    // If a truly custom size is required, Aspose.Cells allows setting
+                    // PageSetup.CustomPaperSize (width and height in points) – omitted for brevity.
+                    ws.PageSetup.PaperSize = PaperSizeType.PaperA4;
+
+                    // Optionally, you can also adjust orientation or margins.
+                    ws.PageSetup.Orientation = PageOrientationType.Portrait;
+                    ws.PageSetup.LeftMargin = 0.5;
+                    ws.PageSetup.RightMargin = 0.5;
+                    ws.PageSetup.TopMargin = 0.5;
+                    ws.PageSetup.BottomMargin = 0.5;
+
+                    Console.WriteLine($"   -> PaperSize set to A4, orientation set to Portrait.");
+                }
             }
 
-            // Save the modified workbook
-            workbook.Save(outputPath);
-            Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors gracefully
-            Console.WriteLine("An error occurred:");
-            Console.WriteLine(ex.Message);
+            // Save the modified workbook.
+            try
+            {
+                workbook.Save(outputPath, SaveFormat.Xlsx);
+                Console.WriteLine($"Workbook saved successfully to \"{outputPath}\".");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to save workbook: {ex.Message}");
+            }
         }
     }
 }
